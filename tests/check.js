@@ -138,7 +138,7 @@ const MAP = [
   [/^js\/forge\.js$/, ['shop_free', 'coop_minishop']],
   [/^js\/duel\.js$/, ['duel', 'coop_duel']],
   [/^js\/(combat|player|element|classes|melee|runlog|blame|bosses6)\.js$|^js\/coop\/(versus|core|fxsync|team)\.js$|^tests\/coop\/versus_test\.js$/, ['coop_versus']], // (a fight between players after a clear: asked for, the blows and what holds the other, the bouts, the scores, one leaving)
-  [/^js\/coop\/(versus|team)\.js$|^tests\/coop\/versus3_test\.js$/, ['coop_versus3']], // (three in the room: the pair changes, the third watches)
+  [/^js\/coop\/(versus|team|watch)\.js$|^tests\/coop\/versus3_test\.js$/, ['coop_versus3']], // (three in the room: the winner stays in, the loser gives way, the third watches with the watched one's state on the screen)
   [/^js\/coop\/(vsbot|versus|core)\.js$|^js\/devmode\.js$|^tests\/coop\/vsbot_test\.js$/, ['coop_vsbot']], // (the fight against the machine, from the developer's panel: begun, fought, ended, nothing of it left)
   [/^js\/(multiboss|runplan|bosses|bosses4|bosses7|duel)\.js$|^js\/coop\/(host|client|bossobj|duel)\.js$|^tests\/(coop\/)?multiboss_test\.js$/, ['multiboss', 'coop_multiboss']], // (guardians in groups)
   [/^js\/runplan\.js$/, ['runplan', 'solo_smoke']],

@@ -1,8 +1,8 @@
 'use strict';
 // A fight between players, after a run is won (the clear screen's 対戦): in the last guardian's room, one against one, bout after bout until the
-// host ends it. With three, one watches, and the pair changes from bout to bout.
+// host ends it. With three or more, whoever wins stays in and whoever loses gives their place to the first of those waiting.
 //
-// The host runs it (H): who asked for it, whose turn it is, the clock of each phase, who won. Everyone follows its word ('vsg').
+// The host runs it (H): who asked for it, the line of those waiting, the clock of each phase, who won. Everyone follows its word ('vsg').
 //   off    the clear screen: two who ask for it start it, 10 s later (either may take it back until then)
 //   ready  3 s: both in their places, whole again, only looking around
 //   fight  until one is down
@@ -25,7 +25,7 @@
     const SCALE = 10, WAIT = 10, READY = 3, REST = 15, END = 3.6, REDO = 2.4, ULT = 0.75;
     const ON = { ready: 1, fight: 1, end: 1, rest: 1 };
     // what is known of it here: the host's last word
-    const S = { ph: 'none', n: 0, a: -1, b: -1, w: [], end: 0, rdy: [], sc: [], wn: -2, sp: null, nx: null, heard: 0, fell: new Set() };
+    const S = { ph: 'none', n: 0, a: -1, b: -1, w: [], end: 0, rdy: [], sc: [], wn: -2, row: 0, sp: null, nx: null, heard: 0, fell: new Set() };
     let rv = null, keep = null, prepN = 0, goT = 0;
     K.boutOn = () => !!(K.live && GM.won && GM.bout && ON[S.ph]);
     K.boutIn = (id) => id === S.a || id === S.b;
@@ -36,47 +36,53 @@
     const left = () => Math.max(0, (S.end - now()) / 1000);
 
     // ================================================================ the host: the run of it
-    const H = { ph: 'none', n: 0, turn: 0, w: [], a: -1, b: -1, end: 0, rdy: new Set(), sc: new Map(), downs: new Map(), wn: -2, redo: false, sp: null, nx: null, cast: 0, overN: 0 };
+    // (w: everyone who is in it, in the order they come up: the winner first, then those waiting, the one who lost last)
+    const H = { ph: 'none', n: 0, w: [], lost: -1, last: -1, row: 0, a: -1, b: -1, end: 0, rdy: new Set(), sc: new Map(), downs: new Map(), wn: -2, redo: false, sp: null, nx: null, cast: 0, overN: 0 };
     const here = () => [...K.players.values()].filter((rp) => rp.id === K.id || (!rp.gone && K.samePlace(rp))).map((rp) => rp.id);
-    const pairs = (L) => (L.length < 2 ? [] : L.length === 2 ? [[L[0], L[1]]] : L.map((id, i) => [id, L[(i + 1) % L.length]]));
     const fighters = () => { const L = here(); return H.w.filter((id) => L.includes(id)); };
-    const nextPair = () => { const p = pairs(fighters()); return p.length ? p[H.turn % p.length] : null; };
+    // (the winner stays on their own side, the next one comes in on the other)
+    const nextPair = () => { const L = fighters(); return L.length < 2 ? null : L[0] === H.b ? [L[1], L[0]] : [L[0], L[1]]; };
     const score = (id) => { let s = H.sc.get(id); if (!s) H.sc.set(id, (s = { win: 0, play: 0, dmg: 0, by: {}, name: nameOf(id) })); return s; };
     function cast() {
       H.cast = now();
       const sc = [...H.sc].map(([id, s]) => { let top = '', td = 0; for (const k in s.by) if (s.by[k] > td) { td = s.by[k]; top = k; } return [id, s.win, s.play, Math.round(s.dmg), top, s.name]; });
-      const m = { t: 'vsg', ph: H.ph, n: H.n, a: H.a, b: H.b, w: H.w.slice(), l: H.end ? r2(Math.max(0, (H.end - now()) / 1000)) : -1, r: [...H.rdy], sc, wn: H.wn, sp: H.sp || undefined, nx: H.nx || undefined };
+      const m = { t: 'vsg', ph: H.ph, n: H.n, a: H.a, b: H.b, w: H.w.slice(), l: H.end ? r2(Math.max(0, (H.end - now()) / 1000)) : -1, r: [...H.rdy], sc, wn: H.wn, k: H.row, sp: H.sp || undefined, nx: H.nx || undefined };
       K.send(m); hear(m);
     }
     const phase = (ph, sec) => { H.ph = ph; H.end = sec ? now() + sec * 1000 : 0; };
     function startBout() {
       const p = nextPair(); if (!p) { finish(); return; }
-      H.n++; H.a = p[0]; H.b = p[1]; H.wn = -2; H.redo = false; H.rdy.clear(); H.downs.clear(); H.nx = null;
+      H.n++; H.a = p[0]; H.b = p[1]; H.wn = -2; H.lost = -1; H.redo = false; H.rdy.clear(); H.downs.clear(); H.nx = null;
       for (const id of H.w) score(id);
       H.sp = spots();
       phase('ready', READY); cast();
     }
     // (winner: who won it, -1 a draw - both down at once: the same two again, and it is not counted)
+    function order(win, lose) {
+      const L = H.w.filter((id) => id !== win && id !== lose), was = H.w.includes(lose);
+      H.row = H.last === win ? H.row + 1 : 1; H.last = win; H.lost = was ? lose : -1; H.w = [win, ...L]; if (was) H.w.push(lose);
+    }
     function declare(winner) {
       if (H.ph !== 'fight' && H.ph !== 'ready') return;
       H.wn = winner; H.redo = winner < 0;
-      if (winner >= 0) { score(winner).win++; score(H.a).play++; score(H.b).play++; H.turn++; }
+      if (winner >= 0) { score(winner).win++; score(H.a).play++; score(H.b).play++; order(winner, winner === H.a ? H.b : H.a); }
       phase('end', H.redo ? REDO : END); cast();
     }
     // (straight into the bouts, the clear screen passed over; and the bout under way given up as a draw: the fight against the machine, vsbot.js)
-    function open(ids) { Object.assign(H, { w: ids.slice(), turn: 0, a: -1, b: -1, wn: -2, sp: null, nx: null }); H.sc.clear(); startBout(); }
+    function open(ids) { Object.assign(H, { w: ids.slice(), lost: -1, last: -1, row: 0, a: -1, b: -1, wn: -2, sp: null, nx: null }); H.sc.clear(); startBout(); }
     const draw = () => declare(-1);
     function finish() { H.wn = -2; H.overN = 0; H.nx = null; phase('over', 0); cast(); }
     function want(id, on) {
       if (H.ph === 'none' || H.ph === 'over') return;
       const i = H.w.indexOf(id);
-      if (on && i < 0) { H.w.push(id); if (H.ph !== 'off') score(id); if (K.homeOff) K.homeOff(id); } else if (!on && i >= 0 && H.ph === 'off') H.w.splice(i, 1); else return;
+      // (one who comes in between two bouts is ahead of the one who has just lost)
+      if (on && i < 0) { const k = H.w.indexOf(H.lost); if (k > 0) H.w.splice(k, 0, id); else H.w.push(id); if (H.ph !== 'off') score(id); if (K.homeOff) K.homeOff(id); } else if (!on && i >= 0 && H.ph === 'off') H.w.splice(i, 1); else return;
       if (H.ph === 'off') H.end = H.w.length >= 2 ? H.end || now() + WAIT * 1000 : 0;
       else if (H.ph === 'rest') H.nx = nextPair();
       cast();
     }
     function hostTick() {
-      if (H.ph === 'none') { if (GM.won && !K.hall && document.querySelector('#screens .victory-panel')) { Object.assign(H, { w: [], n: H.n, turn: 0, a: -1, b: -1, wn: -2, sp: null, nx: null }); H.sc.clear(); phase('off', 0); cast(); } return; }
+      if (H.ph === 'none') { if (GM.won && !K.hall && document.querySelector('#screens .victory-panel')) { Object.assign(H, { w: [], n: H.n, lost: -1, last: -1, row: 0, a: -1, b: -1, wn: -2, sp: null, nx: null }); H.sc.clear(); phase('off', 0); cast(); } return; }
       if (H.ph === 'off') {
         const L = here(), n0 = H.w.length; H.w = H.w.filter((id) => L.includes(id));
         if (H.w.length < 2) { if (H.end || n0 !== H.w.length) { H.end = 0; cast(); } } else if (H.end && now() >= H.end) { startBout(); return; }
@@ -141,7 +147,7 @@
       if (m.ph === 'over' && !GM.bout) return;
       if (!GM.won || (m.n < S.n && m.ph !== 'off')) return;
       const was = S.ph, wasN = S.n, w0 = S.w;
-      Object.assign(S, { ph: m.ph, n: m.n | 0, a: m.a, b: m.b, w: Array.isArray(m.w) ? m.w : [], end: m.l >= 0 ? now() + m.l * 1000 : 0, rdy: Array.isArray(m.r) ? m.r : [], sc: Array.isArray(m.sc) ? m.sc.filter(Array.isArray) : [], wn: m.wn, sp: Array.isArray(m.sp) ? m.sp : null, nx: Array.isArray(m.nx) ? m.nx : null, heard: now() });
+      Object.assign(S, { ph: m.ph, n: m.n | 0, a: m.a, b: m.b, w: Array.isArray(m.w) ? m.w : [], end: m.l >= 0 ? now() + m.l * 1000 : 0, rdy: Array.isArray(m.r) ? m.r : [], sc: Array.isArray(m.sc) ? m.sc.filter(Array.isArray) : [], wn: m.wn, row: m.k | 0, sp: Array.isArray(m.sp) ? m.sp : null, nx: Array.isArray(m.nx) ? m.nx : null, heard: now() });
       if (was === S.ph && wasN === S.n) {
         if (S.ph === 'off' && S.w.length > w0.length && !S.w.includes(K.id)) K.notice('come');
         if (S.ph === 'rest') restShow();
@@ -637,6 +643,7 @@
     #vs-call b{font-variant-numeric:tabular-nums}
     .vs-panel{width:min(760px,94vw);text-align:center}
     .vs-panel .vs-ttl{font:900 30px/1.2 'Cinzel','Noto Sans JP',serif;color:var(--gold2);letter-spacing:5px;text-shadow:0 1px 0 rgba(0,0,0,.95),0 0 20px rgba(201,164,92,.22)}
+    .vs-panel .vs-ttl small{margin-left:12px;font-size:.6em;color:var(--gold2)}
     .vs-panel .vs-next{font:700 15px 'Noto Sans JP',sans-serif;color:var(--text);margin-top:6px}
     .vs-panel .vs-next b{color:var(--gold2);font-variant-numeric:tabular-nums}
     .vs-panel .vs-tb{width:100%;border-collapse:collapse;margin:16px 0 4px;font:600 14px 'Noto Sans JP',sans-serif;color:#e8dcc4}
@@ -724,7 +731,7 @@
       if (first) { restUp = true; took = lostLast() ? RL.took() : null; }
       if (!restUp || S.ph !== 'rest' || GM.state !== 'modal' || G.InvUI.isOpen() || document.querySelector('#screens .choice')) return;
       const nx = S.nx || [], mine = nx.includes(K.id), ok = S.rdy.includes(K.id);
-      const s = G.ui.screen(`<div class="panel vs-panel"><div class="vs-ttl">${S.wn >= 0 ? nm(S.wn) + ' の勝ち' : ''}</div>
+      const s = G.ui.screen(`<div class="panel vs-panel"><div class="vs-ttl">${S.wn >= 0 ? nm(S.wn) + ' の勝ち' + (S.row > 1 ? `<small>${S.row}連勝</small>` : '') : ''}</div>
         <div class="vs-next">${nx.length ? `${nm(nx[0])} 対 ${nm(nx[1])}　` : ''}開始まで <b id="vs-t">${Math.ceil(left())}秒</b></div>
         ${table(S.sc, (id) => (S.rdy.includes(id) ? '<span class="ok">✅ 準備完了</span>' : nx.length && !nx.includes(id) ? '<span class="dim">👁 観戦</span>' : ''))}
         ${took ? `<div class="rl vs-took"><div class="rl-box rl-took"><div class="rl-h">直前に受けた攻撃</div>${took.html}</div></div>` : ''}
@@ -803,6 +810,6 @@
       if (!GM.bout || !K.boutIn(K.id) || !ON[S.ph]) return;
       K.send({ t: 'vsp', i: K.id, n: S.n, h: P.dead ? 0 : r2(P.hp), m: r2(P.stats.maxHp), o: P.os > 0 ? r2(P.os) : 0, s: r2(Math.max(cc.stun, cc.root, 0)) });
     };
-    K.VS = { S, H, cc, rival: () => rv, spots, cells, want, finish, ask, sayReady, reset, left, suffer, open, draw };
+    K.VS = { S, H, cc, rival: () => rv, spots, cells, want, finish, ask, sayReady, reset, left, suffer, open, draw, vit };
   };
 })();

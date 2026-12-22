@@ -1,6 +1,7 @@
 'use strict';
 // A fight between players with three in the room (js/coop/versus.js): two ask for it and the third watches; from the scores the third joins in,
-// and the pair changes from bout to bout, the one left out watching; one of them leaving lets the other two go on; the host gone, the scores come up.
+// and from there whoever wins stays in and whoever loses gives their place to the one waiting; the one who watches has the watched one's
+// health, gun, skills and their waits in place of their own; one of them leaving lets the other two go on; the host gone, the scores come up.
 //   node tests/coop/versus3_test.js      VS_OUT=folder: pictures of the one who watches
 const path = require('path'), fs = require('fs');
 const { serve, launch, sleep } = require('./cdp');
@@ -40,22 +41,28 @@ const PORT = +process.env.COOP_PORT || 9943, OUT = process.env.VS_OUT || '';
     console.log('      the third', JSON.stringify(w));
     check(w.dead && !w.rival && !w.foes && w.hud === 'block', 'the third watches: no foe of its own, the fight over its screen');
     check(await a.eval('!G.Coop.players.get(2).body || !G.Coop.players.get(2).body.root.visible'), 'and no figure of the third stands in the room');
+    // (the watched one's own state, in the place of the watcher's: read off both pages)
+    await a.eval("{ const s = G.player.skills.find((q) => q && !q.maxCharges); if (s) s.cd = Math.max(s.cd, 25); } 1"); await sleep(900);
+    const pan = await J(c, `(() => { const q = (s) => document.querySelector('#coop-watch ' + s), vis = (id) => getComputedStyle(document.getElementById(id)).visibility; return { on: document.documentElement.classList.contains('watching') && getComputedStyle(document.getElementById('coop-watch')).display === 'flex', nm: q('.wt-nm').textContent, hn: q('.wt-hn').textContent, sk: [...document.querySelectorAll('#coop-watch .wt-n')].map((e) => e.textContent), cd: [...document.querySelectorAll('#coop-watch .wt-row .ab:not(.small) .cdt')].map((e) => e.textContent), gun: (q('.wt-g.on span') || {}).textContent || '', am: q('.wt-am').textContent, own: ['hud-bl', 'hud-br', 'hud-bc'].map(vis) }; })()`);
+    const wat = P[pan.nm === 'Ann' ? 0 : 1], has = await J(wat, `{ sk: G.player.skills.filter(Boolean).map((s) => s.def.name), cd: G.player.skills.map((s) => (s ? s.cd : 0)), gun: G.player.meleeMode ? G.player.melee.def.name : G.player.weapon.def.name, hp: G.ui.hpN(G.player.hp), mag: G.player.weapon ? G.player.weapon.mag : -1 }`);
+    console.log('      the panel', JSON.stringify(pan), JSON.stringify(has));
+    check(pan.on && /Ann|Ben/.test(pan.nm) && pan.own.every((v) => v === 'hidden') && pan.sk.join() === has.sk.join() && pan.gun.trim() === has.gun && pan.hn.startsWith(String(has.hp)), 'the watched one\'s health, gun and skills stand in the place of one\'s own');
+    check(has.cd.every((t, i) => Math.abs((+pan.cd[i] || 0) - t) < 1.6), 'and the waits of their skills run on');
     if (OUT) { fs.mkdirSync(OUT, { recursive: true }); await c.send('Page.bringToFront'); await c.frames(3); await sleep(400); await c.shot(path.join(OUT, '30_watch.png')); }
     await fell(1); await each('end', 1); check(await c.eval('G.Coop.VS.S.wn === 0'), 'the first bout is Ann\'s, on the third\'s screen too');
     await each('rest', 1);
     if (OUT) { await c.send('Page.bringToFront'); await c.frames(3); await sleep(400); await c.shot(path.join(OUT, '31_watch_rest.png')); }
     check(await c.eval("!!document.getElementById('vs-in') && !document.getElementById('vs-ok') && !G.player.dead"), 'the third is offered a place');
     await c.eval("document.getElementById('vs-in').click(); 1"); await a.until('G.Coop.VS.S.w.includes(2)', 5000);
-    const seen = [];
     let nx = await J(a, 'G.Coop.VS.S.nx'); await ready([0, 1, 2]);
     for (let n = 2; n <= 5; n++) {
-      await each('fight', n, 30000); const p = await pair(); seen.push(p.slice().sort().join('')); const out = [0, 1, 2].find((i) => !p.includes(i));
+      await each('fight', n, 30000); const p = await pair(), out = [0, 1, 2].find((i) => !p.includes(i));
       if (n === 2) check(JSON.stringify(p) === JSON.stringify(nx), 'the pair is the one said on the scores ' + JSON.stringify(p));
       const st = await Promise.all(P.map((pg) => J(pg, '{ dead: G.player.dead, r: G.Coop.VS.rival() ? G.Coop.VS.rival().rid : -1, foes: G.enemies.list.length }')));
       check(st[out].dead && st[out].r === -1 && !st[p[0]].dead && !st[p[1]].dead && st[p[0]].r === p[1] && st[p[1]].r === p[0] && st.every((s, i) => s.foes === (i === out ? 0 : 1)), `bout ${n}: ${p} fight, ${out} watches`);
-      await fell(p[n % 2]); await each('rest', n, 15000); await ready([0, 1, 2]);
+      const win = p[1 - n % 2], side = 1 - n % 2; await fell(p[n % 2]); await each('rest', n, 15000);
+      nx = await J(a, 'G.Coop.VS.S.nx'); check(nx[side] === win && nx[1 - side] === out, `${win} won and stays on that side, ${out} comes in for ${p[n % 2]}: ${nx}`); await ready([0, 1, 2]);
     }
-    check(new Set(seen.slice(0, 3)).size === 3, 'over three bouts everyone fights everyone ' + seen.join(' '));
     // one leaves in the middle of a bout: the other two go on
     await each('fight', 6, 30000); const p6 = await pair(), lone = p6.includes(2) ? 2 : 1; // (never the host here)
     await P[lone].eval("G.Coop.quit(); 1"); await a.until("G.Coop.VS.S.ph === 'end'", 12000);

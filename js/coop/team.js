@@ -314,6 +314,7 @@
       const list = specOrder(), bout = K.boutOn(), lan = P.revives > 0 && !bout ? `${G.K('interact')} 魂の灯火で復活（残り ${P.revives}灯）` : '';
       let h;
       if (!list.length) {
+        K.Watch.at(null);
         // (nobody to watch: the view goes back to where you fell - it was left over the teammate watched last)
         G.camera.position.x = P.pos.x; G.camera.position.z = P.pos.z;
         // (everyone down: a lantern burns by itself after a moment, host.js checkWipe - yours by the key before that, or a teammate's)
@@ -324,6 +325,7 @@
         const rp = list[specI % list.length], c = G.camera, yaw = rp.yaw;
         c.position.set(rp.pos.x + Math.sin(yaw) * 3.4, rp.pos.y + 2.5, rp.pos.z + Math.cos(yaw) * 3.4);
         c.lookAt(rp.pos.x, rp.pos.y + 1.3, rp.pos.z);
+        K.Watch.at(rp); // (what they have and how they stand: watch.js)
         const flip = `${document.documentElement.classList.contains('m') ? 'タップ' : 'クリック'}で切替`;
         h = bout ? `${U.esc(rp.name)} を観戦中${list.length > 1 ? `<small>${flip}</small>` : ''}` : `${U.esc(rp.name)} を観戦中<small>${lan ? lan + '<br>' : ''}仲間の蘇生か次のエリアで復帰　${flip}</small>`;
       }
@@ -338,7 +340,7 @@
       const big = this.pileState || this.pileLandT > 0;
       if (big) K.own++;
       let r; try { r = pu.call(this, dt); } finally { if (big) K.own--; }
-      if (this.dead && K.live) K.specCam(); else { if (spec.style.display !== 'none') spec.style.display = 'none'; if (took.style.display !== 'none') took.style.display = 'none'; }
+      if (this.dead && K.live) K.specCam(); else { K.Watch.at(null); if (spec.style.display !== 'none') spec.style.display = 'none'; if (took.style.display !== 'none') took.style.display = 'none'; }
       // (down, watching a teammate from behind: no crosshair over them)
       const dn = !!(this.dead && K.live); if (downCls !== dn) { downCls = dn; document.documentElement.classList.toggle('coop-down', dn); }
       pingTick(dt);

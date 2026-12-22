@@ -449,6 +449,7 @@
         if (P.elBrittle > 0) want.push({ key: 'elbr', cls: 'bad st-el', icon: '💔', name: '脆化', col: '#d0b8ff', frac: Math.min(1, P.elBrittle / 5), t: P.elBrittle, badge: '' }); }
       // a slow draught healing (js/flask.js G.Brew): its time left
       { const bt = G.Brew && G.Brew.cur(P); if (bt && !P.dead) want.push({ key: 'brew', cls: 'st-brew', icon: bt.icon, name: bt.label || '', col: '#8ac46a', frac: Math.min(1, bt.t / (bt.max || bt.t)), t: bt.t, badge: '' }); }
+      PS.now = want; // (what is on you now, for one who watches: coop/watch.js)
       const keep = new Set(want.map((w) => w.key));
       for (const [key, el] of PS.els) if (!keep.has(key)) { el.classList.add('out'); PS.els.delete(key); setTimeout(() => el.remove(), 220); }
       want.forEach((w, i) => {

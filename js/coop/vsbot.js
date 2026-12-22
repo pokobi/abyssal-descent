@@ -216,6 +216,15 @@
       ps: (b.burn ? 1 : 0) | (b.psn ? 2 : 0) | (b.slT > 0 ? 8 : 0) | (b.fz > 0 ? 64 : 0), tb: '', k: b.cls, bz: 0, sf: 0, ub: 0, wa: 0, ch: b.cast ? (b.cast.id === 'wave' ? 2 : 1) : 0, mb: 0, ar: O.ar === 'same' && G.ArmorLook ? G.ArmorLook.code(P.equip) : '',
     });
     if (inBout(b) && b.ph !== 'none') K.hear(b.id, { t: 'vsp', i: b.id, n: b.n, h: b.dead ? 0 : r2(b.hp), m: r2(b.max), o: 0, s: r2(Math.max(b.stun, b.root, 0)) });
+    // (what it has and how it stands, four times a second, for you while you watch it: watch.js)
+    if (P.dead && inBout(b) && b.w && (b.vwT = (b.vwT || 0) - 1) < 0) {
+      b.vwT = 4; const lv = lvOf(), D = G.PStatus.DEFS, cd = b.cd, n = cd.dash.filter((q) => q <= 0).length, a = [b.w.id, '', ''], on = (k, t) => (t > 0 ? [[D[k].icon, D[k].name, r1(t), D[k].col]] : []);
+      K.hear(b.id, {
+        t: 'spv', i: b.id, s: lv.cd ? [0, ['shockwave', 1, 0, r1(Math.max(0, cd.wave)), 10 * lv.cd, 0, 0, cd.wave <= 0 ? 1 : 0], ['dash', 1, 0, n === 2 ? 0 : r1(Math.min(...cd.dash.filter((q) => q > 0))), 6 * lv.cd, n, 2, n ? 1 : 0]] : [],
+        w: b.mm ? [] : [a], m: b.mm ? a : 0, c: b.mm ? -1 : 0, a: b.mm ? 0 : [b.mag, b.s.mag], r: b.rl > 0 ? r2(1 - b.rl / Math.max(0.3, b.s.reload)) : 0, h: -1, o: 0, b: lv.cd ? ['g_frag', cd.frag <= 0 ? 1 : 0] : 0,
+        e: [...on('burn', b.burn ? b.burn.t : 0), ...on('poison', b.psn ? b.psn.t : 0), ...on('slow', b.slT), ...(b.fz > 0 ? [['🧊', '凍結', r1(b.fz), '#c8d4dc']] : [])],
+      });
+    }
   }
   // what was dealt to it since the last time, for the scores
   function told(b) {
@@ -751,7 +760,7 @@
       const guns = Object.keys(GUNS).map((a) => [a, G.WEAPON_ARCH[a] ? G.WEAPON_ARCH[a].cat : a]);
       return `${h.sec('対戦（CPU）')}
         <div class="dv-row">相手 ${sel('ai', Object.keys(LV).map((k) => [k, LV[k].name]))} 武器 ${sel('w', [['auto', '自動'], ...guns, ['melee', '近接武器']])} 防具 ${sel('ar', [['same', '自分と同じ'], ['none', 'なし']])}</div>
-        <div class="dv-row">人数 ${sel('n', [[1, 'CPU 1人'], [2, 'CPU 2人（交代で観戦）']])} 広間 ${sel('at', [['hall', '守護者の間'], ['last', '最終エリア']])} ${h.btn('vbGo', B ? '⚔️ 最初から始める' : '⚔️ 対戦を始める', 'pri')}</div>
+        <div class="dv-row">人数 ${sel('n', [[1, 'CPU 1人'], [2, 'CPU 2人（負けた側が交代）']])} 広間 ${sel('at', [['hall', '守護者の間'], ['last', '最終エリア']])} ${h.btn('vbGo', B ? '⚔️ 最初から始める' : '⚔️ 対戦を始める', 'pri')}</div>
         ${B ? `<div class="dv-row">${h.btn('vbDraw', '引き分けでやり直す')}${h.btn('vbEnd', '🏁 対戦を終える', 'warn')}</div>
         <div class="dv-row">今すぐ受ける ${NOW.map(([k, n]) => h.btn('vb_' + k, n)).join('')}</div>` : ''}`;
     },

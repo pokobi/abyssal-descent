@@ -268,7 +268,9 @@
     const Pr = G.Props, put = Pr.put, LG = G.LevelGen;
     lend(w); w._dressed = true; // (swept: none of the field's dirt, snow or fallen leaves on its floor, props.js P.dress)
     // (the light of the place is the hall's own, whatever field it stands under: no sky, a warm dusk of smoke under its lamps)
-    w.envOverride = { outdoor: undefined, sky: undefined, sunDir: undefined, sunCol: undefined, stars: false, night: false, fog: '#3a2014', fogD: 0.0095, amb: 1.12, hemiS: '#d0a888', hemiG: '#6a4630', hemiI: 1.15, moon: '#ffc890', moonI: 0.25 };
+    // (the fewer lamps the setting keeps lit at once, the more of the room's light is its own)
+    const ql = (G.save && G.save.data.settings.quality) || 'high', LK = ql === 'low' ? 2.1 : ql === 'med' ? 1.35 : 1;
+    w.envOverride = { outdoor: undefined, sky: undefined, sunDir: undefined, sunCol: undefined, stars: false, night: false, fog: '#3a2014', fogD: 0.0095, amb: LK * 1.05, hemiS: '#d0a888', hemiG: '#6a4630', hemiI: 1.15 * (0.6 + 0.4 * LK), moon: '#ffc890', moonI: 0.25 };
     const col = (x0, y0, z0, x1, y1, z1, surf) => { const q = w.addCollider(x0, y0, z0, x1, y1, z1, { surf: surf || 'wood' }); q.vis = true; return q; };
     const lamp0 = (x, y, z, o) => w.addLight(x, y, z, Object.assign({ flame: 0, emit: false, steady: true, color: '#ffc080', prio: 1 }, o));
     for (let x = 0; x <= W; x += 4) for (let z = 0; z <= D; z += 4) Pr.clearGrass(w, x, z, 3);

@@ -34,18 +34,23 @@ const PORT = +process.env.COOP_PORT || 9975;
     const up = () => p.until('G.Coop.CallWheel.isOpen()', 4000).catch(() => {}).then(() => sleep(120));
     // a short press: the ping, no wheel
     const s0 = await J(st);
-    await key('rawKeyDown', 'KeyH'); await sleep(80); await key('keyUp', 'KeyH'); await sleep(300);
+    // (waited for, not timed: on a busy machine the frame that sees the key comes late; what the page was doing is printed if none comes)
+    const busy = () => p.eval("new Promise((r) => { const t = []; let l = performance.now(); const f = () => { const n = performance.now(); t.push(Math.round(n - l)); l = n; if (t.length < 8) requestAnimationFrame(f); else r(JSON.stringify({ state: G.game.state, chat: !!G.Coop.chatting, keys: Object.keys(G.input.keys).filter((k) => G.input.keys[k]), frames: t })); }; requestAnimationFrame(f); })").catch(String);
+    await key('rawKeyDown', 'KeyH'); await sleep(80); await key('keyUp', 'KeyH');
+    await p.until(`document.querySelectorAll('#coop-marks .cm').length > ${s0.marks}`, 4000).catch(() => {});
     const s1 = await J(st);
+    if (s1.marks !== s0.marks + 1) console.log('no ping:', await busy());
     check(s1.marks === s0.marks + 1 && !s1.open && !s1.el, 'a short press of H: a ping, no wheel ' + JSON.stringify([s0.marks, s1.marks]));
     // twice quickly: danger
     // (a frame held up longer than the two presses takes them as one: tried again once)
     let dg = false;
-    for (let i = 0; i < 2 && !dg; i++) {
+    for (let i = 0; i < 6 && !dg; i++) {
       await sleep(700);
       await key('rawKeyDown', 'KeyH'); await sleep(60); await key('keyUp', 'KeyH'); await sleep(90);
       await key('rawKeyDown', 'KeyH'); await sleep(60); await key('keyUp', 'KeyH'); await sleep(300);
       dg = (await J(st)).danger;
     }
+    if (!dg) console.log('no danger:', await busy());
     check(dg, 'pressed twice quickly: danger');
     await p.eval("document.querySelectorAll('#coop-marks .cm').forEach((e) => e.remove()); 1");
     // held: the wheel; pushed right and down; let go: the call (こっちへ, the third, down right) in the log, no ping

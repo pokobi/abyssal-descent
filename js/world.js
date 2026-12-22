@@ -171,7 +171,7 @@
       }
       const sd = bio.sunDir, sl = sd ? Math.hypot(sd[0], sd[1], sd[2]) : 1;
       Object.assign(C, {
-        B, occ, hash, mark: new Uint32Array(nO + 1), st: 0, world: world && world.nf ? world : null, reach: reachInfo(world), outdoor: !!bio.outdoor,
+        B, occ, hash, mark: new Uint32Array(nO + 1), st: 0, world: world && world.nf ? world : null, reach: reachInfo(world), outdoor: !!bio.outdoor && !(world && world.indoor),
         sun: sd ? [sd[0] / sl, sd[1] / sl, sd[2] / sl] : null, bounds: world ? (world.fineBounds = []) : null, fc: new Map(), CP, kap: 1, lean: 0,
         field: world ? world.field || world.biome : null, terr: !!(world && world.colliders && world.colliders.some((c) => c.tg)),
         // the courses of stone in each material's picture (rows per repeat: textures.js / gfx.js bricks 8, ashlar 4, flags 4, marble 2)

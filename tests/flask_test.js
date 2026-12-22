@@ -56,7 +56,7 @@ const PORT = +process.env.COOP_PORT || 9930;
     r = await J(`const P = G.player, t = P.temps.get('regen_flask'); return { fl: P.flask, hp: P.hp, t: t && t.t, rate: t && t.mods.hpRegen, tile: (document.querySelector('#item-row .ab.flask .cnt') || {}).textContent, lv: +document.querySelector('#item-row .ab.flask').style.getPropertyValue('--lv'), cuts: document.querySelectorAll('#item-row .ab.flask .fl-cut').length, amt: (document.querySelector('#item-row .ab.flask .fl-amt') || {}).textContent };`);
     check(r.fl === MX - 1 && r.t > 1.4 && r.t <= 2, `it takes effect: ${r.fl} left, the HP coming back over 2 s (${r.rate && r.rate.toFixed(2)}/s, ${r.t && r.t.toFixed(2)} s left; it took effect at ${applyAt}s of the motion)`);
     // (game time, not the wall clock: a slow headless frame is cut short, so wait for the draught to run out)
-    await p.until(`!G.player.temps.has('regen_flask')`, 10000).catch(() => {});
+    await p.until(`!G.player.temps.has('regen_flask')`, 40000).catch(() => {});
     await sleep(200);
     r = await J(`const P = G.player; return { hp: P.hp, max: P.stats.maxHp, hm: P.stats.healMul, tile: (document.querySelector('#item-row .ab.flask .cnt') || {}).textContent, lv: +document.querySelector('#item-row .ab.flask').style.getPropertyValue('--lv'), cuts: document.querySelectorAll('#item-row .ab.flask .fl-cut').length, amt: !!document.querySelector('#item-row .ab.flask .fl-amt') };`);
     const want = 20 + r.max * 0.4 * (1 + r.hm);
@@ -65,9 +65,10 @@ const PORT = +process.env.COOP_PORT || 9930;
 
     // ---- cut short by a shot before it takes effect: none taken
     await p.eval('play(); G.player.hp = 20; 1');
+    // (the shot is counted in the page's own frames, a few after the draught is begun: by the wall clock it may come once it has taken effect)
+    await p.eval(`window._shot = 0; { let n = 0; const f = () => { if (G.ItemAnim.busy()) n++; if (n === 6) { G.input.mouse[0] = true; G.input.mpressed[0] = true; } if (n >= 6) window._shot++; if (window._shot === 4) { G.input.mouse[0] = false; G.input.mreleased[0] = true; return; } requestAnimationFrame(f); }; requestAnimationFrame(f); } 1`);
     await tap('Digit4');
-    await sleep(300);
-    await p.eval(`G.input.mouse[0] = true; G.input.mpressed[0] = true; 1`); await p.frames(3); await p.eval(`G.input.mouse[0] = false; G.input.mreleased[0] = true; 1`); await p.frames(3);
+    await p.until('window._shot >= 4', 10000).catch(() => {}); await p.frames(3);
     await sleep(2000);
     r = await J(`const P = G.player; return { fl: P.flask, busy: G.ItemAnim.busy(), regen: !!P.temps.get('regen_flask') };`);
     check(r.fl === MX - 1 && !r.busy, `a shot puts it down before it takes effect: still ${r.fl}`);

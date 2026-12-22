@@ -719,6 +719,11 @@
       const cu3 = K.catchUp;
       K.catchUp = function (to) { if (cu3) cu3.call(K, to); try { const s = SH.snap(); if (s) K.send(s, to); } catch (e) { console.error(e); } };
     }
+    // the casino's machines: each player's draws are their own (casino.js); the others see the machine turn and what it came to
+    if (G.Casino) {
+      G.Casino.net = (d) => { if (K.live) K.send({ t: 'czp', o: K.id, a: GM.area, d }); };
+      K.handlers.czp = function (m, from) { if (K.role === 'host') K.relay(m, from); if (m.a === GM.area && m.o !== K.id) G.Casino.remote(m.d); };
+    }
     if (G.SkillStone) {
       const SS = G.SkillStone;
       SS.onTake = (id, q, src) => { if (K.live && src === 'shrine') K.send({ t: 'ost', o: K.id, a: GM.area, k: id }); };

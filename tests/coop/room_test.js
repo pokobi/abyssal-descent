@@ -47,6 +47,20 @@ const PORT = +process.env.COOP_PORT || 9961;
         await g.eval(`(() => { const b = document.querySelector('#screens #c-cancel, #screens #pw-close, #screens #alch-close'); if (b) b.click(); if (G.InvUI.isOpen()) G.InvUI.close(); })(); 1`);
         await sleep(100);
       }
+      if (kind === 'casino') { // its machines (casino.js): walked up to from the front, looked at, pressed; the other side sees them turn
+        for (const k of ['slot', 'table', 'lot']) {
+          const near = "G.world.casino.list.find((m) => m.kind === '" + k + "')";
+          await g.eval(`(() => { const P = G.player, m = ${near}, d = m.kind === 'slot' ? 1.5 : 2.2; G.ui.clearScreen(); G.game.state = 'playing'; P.pos.set(m.x + Math.sin(m.ry) * d, 0.05, m.z + Math.cos(m.ry) * d); P.vel.set(0, 0, 0); })(); 1`);
+          await sleep(250);
+          await g.eval(`(() => { const P = G.player, m = ${near}, o = G.camera.position, dx = m.at.x - o.x, dy = m.at.y - o.y, dz = m.at.z - o.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(dy, Math.hypot(dx, dz)); })(); 1`);
+          await sleep(250);
+          await g.eval(`G.input.pressed[G.BIND.interact[0]] = true; 1`);
+          const on = await g.until(`!!${near}.play`, 3000).then(() => true, () => false), seen = on && await h.until(`!!${near}.play`, 3000).then(() => true, () => false);
+          await g.until(`!${near}.play`, 9000).catch(() => {}); await sleep(200);
+          check(on && seen, `casino: the ${k} turns for the guest (${on}) and is seen by the host (${seen})`);
+        }
+        await g.eval('G.enemies.clear(); 1'); await h.eval('G.enemies.clear(); 1');
+      }
       check(errs() === b, `${kind}: ${count} things used, no errors` + (errs() > b ? ' ' + h.errs.concat(g.errs).slice(-2).join(' | ').slice(0, 420) : ''));
       await g.eval(`G.ui.clearScreen(); G.game.state = 'playing'; 1`);
       n = n + 1 >= 6 ? n + 3 : n + 1;

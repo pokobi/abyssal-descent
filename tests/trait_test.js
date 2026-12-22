@@ -164,17 +164,22 @@ window.T = {
         bonus(); GM.run.coins = 100; let t = GM.run.coinsTotal; C.payout(50, 'x', 20); out.payout = GM.run.coins - 100; out.earned = GM.run.coinsTotal - t; out.ev0 = ev;
         bonus(); GM.run.coins = 100; C.coins(50); out.coins = GM.run.coins - 100; out.ev1 = ev; ev = 0;
         R.setup_bank(P.pos.clone()); const bank = last(); bonus(); GM.run.coins = 0; GM.run.bank = 500; t = GM.run.coinsTotal; bank.opts()[2].run(); out.bank = GM.run.coins; out.bankLeft = GM.run.bank; out.bankEarned = GM.run.coinsTotal - t;
-        R.setup_casino(P.pos.clone()); const cas = last(); bonus(); GM.run.coins = 1000; t = GM.run.coinsTotal; Math.random = () => 0; cas.opts()[0].run(); Math.random = r0; out.dbl = GM.run.coins - 1000; out.dblEarned = GM.run.coinsTotal - t;
-        bonus(); GM.run.coins = 100000; t = GM.run.coinsTotal; const sp = GM.price(150); Math.random = () => 0; cas.opts()[2].run(); Math.random = r0; out.slot = (GM.run.coins - 100000) / sp; out.slotEarned = (GM.run.coinsTotal - t) / sp; Math.random = () => 0.99; for (let k = 0; k < 4; k++) cas.opts()[2].run(); Math.random = r0; out.slotLeft = [cas.opts()[2].disabled, cas.opts()[2].label, GM.run.lots && GM.run.lots.s];
+        // (the casino's machines, made here without their room: what is won is owed to the run until they stop, then handed over - casino.js)
+        const CZ = G.Casino, w0 = G.world.casino, mk = (kind) => ({ kind, i: 0, k: 0, at: P.pos.clone(), top: P.pos.clone(), tray: P.pos.clone(), rotor: { rotation: { y: 0 } }, chips: [{}, {}], phi: [0, 0, 0] });
+        G.world.casino = { list: [] }; GM.run.lots = null;
+        const settle = () => { const L = GM.run.lots; out.owed = [L.w, L.e]; CZ.tick(0); };
+        bonus(); GM.run.coins = 1000; t = GM.run.coinsTotal; CZ.use(mk('table'), 0); out.mid = GM.run.coins; settle(); out.dbl = GM.run.coins - 1000; out.dblEarned = GM.run.coinsTotal - t;
+        bonus(); GM.run.coins = 100000; t = GM.run.coinsTotal; const sp = GM.price(150); CZ.use(mk('slot'), 0); settle(); out.slot = (GM.run.coins - 100000) / sp; out.slotEarned = (GM.run.coinsTotal - t) / sp;
+        { const r = []; for (let k = 0; k < 4; k++) r.push(CZ.use(mk('slot'), 0.99)); r.push(CZ.use(mk('slot'), 0.99)); out.slotLeft = [r[3] && !r[4], CZ.left().s]; } G.world.casino = w0;
         const gm = G.Areas.EVENTS.find((x) => x.id === 'gambler'); bonus(); GM.run.coins = 1000; t = GM.run.coinsTotal; Math.random = () => 0; gm.opts()[0].run(); Math.random = r0; out.gamble = GM.run.coins - 1000; out.gambleEarned = GM.run.coinsTotal - t;
         out.ev = ev;
       } finally { G.buffs.emit = e0; Math.random = r0; P.recalc(); }
       return out;`);
     check(pay.payout === 50 && pay.earned === 20 && pay.ev0 === 0 && pay.coins === 100 && pay.ev1 >= 1, `a payout is handed over as it is (+${pay.payout}, ${pay.earned} of it counted as gained, no onCoin); coins picked up still take the bonus (+${pay.coins})`);
     check(pay.bank === 500 && pay.bankLeft === 0 && pay.bankEarned === 0, `the bank gives back what it holds (${pay.bank} of 500 with coin gain +100%; ${pay.bankEarned} counted as gained)`);
-    check(pay.dbl === 250 && pay.dblEarned === 250 && pay.slot === 49 && pay.slotEarned === 49 && pay.gamble === 300 && pay.gambleEarned === 300 && pay.ev === 0,
-      `a won bet pays what it says: 倍か無か +${pay.dbl} on a stake of 250, the slot's jackpot ${pay.slot + 1} times the price, 骸骨の賭博師 +${pay.gamble} on 300; only the winnings count as gained, no onCoin (${pay.ev})`);
-    check(pay.slotLeft && pay.slotLeft[0] === true && pay.slotLeft[2] === 0 && /終了/.test(pay.slotLeft[1]), `the slot machine: five turns a visit, then closed (${JSON.stringify(pay.slotLeft)})`);
+    check(pay.mid === 750 && pay.dbl === 250 && pay.dblEarned === 250 && pay.slot === 49 && pay.slotEarned === 49 && pay.gamble === 300 && pay.gambleEarned === 300 && pay.ev === 0,
+      `a won bet pays what it says: ルーレット +${pay.dbl} on a stake of 250 (at once, before the ball falls, only the stake is gone: ${pay.mid}), the slot's jackpot ${pay.slot + 1} times the price, 骸骨の賭博師 +${pay.gamble} on 300; only the winnings count as gained, no onCoin (${pay.ev})`);
+    check(pay.slotLeft && pay.slotLeft[0] === true && pay.slotLeft[1] === 0, `the slot machines: five turns a visit between them, then closed (${JSON.stringify(pay.slotLeft)})`);
 
     // ---------------- 喰魂の大鎌: its layers through a save made in the middle of an area
     const dv = await J(p, `T.as('assault'); T.clean(); G.weapons.devour = 3; const S = JSON.parse(JSON.stringify(G.MidSave.snapshot())); G.weapons.devour = 0; G.MidSave.apply(S); return { saved: S.player.devour, back: G.weapons.devour };`);

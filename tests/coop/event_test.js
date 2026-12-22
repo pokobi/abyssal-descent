@@ -119,13 +119,14 @@ const MUTE = "try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     for (const pg of [h, g]) await pg.running();
     await sleep(1500);
     check(await g.eval('G.Coop.fpOk === true'), 'both sides built the casino alike');
-    const casino = "G.world.interactables.find((x) => x.type === 'npc' && x.ev && x.ev.id === 'casino')";
-    check(await g.eval(`!!${casino}`), 'the guest finds the croupier');
-    // the draw's luck is fixed for the test: 0.5 is a plain chest, 0.01 the mimic (rooms2.js setup_casino)
-    const draw = (r) => g.eval(`(() => { G.game.run.coins += 20000; const it = ${casino}; G.Areas.runEvent(it); const c = [...document.querySelectorAll('#screens .choice')].find((x) => x.textContent.includes('宝箱くじ')); if (!c) return false; const R = Math.random; Math.random = () => ${r}; try { c.click(); } finally { Math.random = R; } setTimeout(() => { G.ui.clearScreen(); G.game.state = 'playing'; }, 100); return true; })()`);
+    check(await g.eval('!!(G.world.casino && G.world.casino.reels && G.world.casino.list.length === 19)'), 'the guest finds the machines');
+    // the draw is fixed for the test: the wheel turned as far as r of its rim (casino.js CZ.use) - 0.05 a plain chest, 0.98 the mimic
+    const draw = (r) => g.eval(`(() => { G.game.run.coins += 20000; const m = G.world.casino.list.find((x) => x.kind === 'lot'); return G.Casino.use(m, ${r}); })()`);
+    const turns = (pg) => pg.eval("!!G.world.casino.list.find((x) => x.kind === 'lot').play");
     {
       const a0 = JSON.parse(await chests(h)).length, b0 = JSON.parse(await chests(g)).length;
-      check(await draw(0.5), 'the guest draws the chest lottery');
+      check(await draw(0.05), 'the guest turns the chest wheel');
+      await h.until("!!G.world.casino.list.find((x) => x.kind === 'lot').play", 3000).catch(() => {}); check(await turns(h), 'the host sees it turn');
       await g.until(`G.world.interactables.filter((x) => x.type === 'chest').length > ${b0}`, 15000).catch(() => {});
       await sleep(500);
       const ch1 = JSON.parse(await chests(h)), cg1 = JSON.parse(await chests(g));
@@ -138,7 +139,8 @@ const MUTE = "try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     {
       const f0 = await alive(h);
       await h.eval('window.__born = []; 1');
-      check(await draw(0.01), 'the guest draws again: the mimic');
+      await g.until("!G.world.casino.list.find((x) => x.kind === 'lot').play", 9000).catch(() => {});
+      check(await draw(0.98), 'the guest turns it again: the mimic');
       await h.until(`G.enemies.list.filter((e) => e.alive && !e.custom && !e.ally).length >= ${f0 + 2}`, 8000).catch(() => {}); await sleep(1200); // (they come once the draw has been shown)
       const fh = await alive(h), fg = await alive(g);
       console.log('foes born on the host since the draw:', await h.eval('JSON.stringify(window.__born)'), 'now:', await h.eval("JSON.stringify(G.enemies.list.filter((e) => e.alive && !e.custom && !e.ally).map((e) => [e._nid, e.def.id, !!e.elite, !!e.graveSpawn, !!e.raisedBy, !!e.stalker, Math.round(e.pos.x), Math.round(e.pos.z)]))"));

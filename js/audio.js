@@ -22,7 +22,7 @@
   // reverb with early reflections whose high end dies first, a far echo outdoors), what is behind you is duller, a shot has weight under
   // it, the metal of the action and the place answering back, a blast throws debris that falls after it. 'classic': as it was.
   const NEW = () => true;   // (the old synthesized set is no longer offered: an old save's 'classic' is passed over)
-  const outdoor = () => { const b = G.world && G.world.mats && G.world.mats.biome; return !!(b && b.outdoor); };
+  const outdoor = () => { const b = G.world && G.world.mats && G.world.mats.biome; return !!(b && b.outdoor && !G.world.indoor); };
   A.volume = G.save.data.settings.volume;
   A.listener = { x: 0, y: 0, z: 0 };
 

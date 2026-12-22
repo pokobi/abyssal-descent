@@ -225,7 +225,7 @@
   // ---------------- perimeter & gates ----------------
   function perimeter(w, rng, W, D, opts) {
     opts = opts || {};
-    const OUT = w.mats.biome.outdoor; // 'ruins' | 'sky' | undefined
+    const IN = !!w.indoor, OUT = IN ? undefined : w.mats.biome.outdoor; // 'ruins' | 'sky' | undefined (IN: a hall of its own under any field, the casino's: plain walls, dressed by who builds it)
     const H = OUT === 'ruins' ? Math.min(opts.h || WALL_H, 8) : (opts.h || WALL_H), TOP = opts.top || WALL_TOP;
     const gh = 6;
     if (OUT) opts.beams = 0;
@@ -243,7 +243,7 @@
     const inCove = (x0, x1, y0) => !!cove && x1 > cove.x0 - 0.05 && x0 < cove.x1 + 0.05 && y0 < cove.y1 + 0.05;
     // the kind of enclosure (wallKind): what the walls are drawn as. The cemetery's and the village's walls are drawn stone by stone
     // (dressWalls): their boxes only stop you. The others are drawn as the boxes they are, dressed by dressWalls with what a wall has
-    const K = wallKind(w), own = K === 'cemetery' || K === 'village', faces = [], bts = [];
+    const K = IN ? 'hall' : wallKind(w), own = K === 'cemetery' || K === 'village', faces = [], bts = [];
     const wbox = (side, x0, y0, z0, x1, y1, z1, a, b) => { faces.push({ side, a0: a, a1: b, y0, y1 }); return own ? hard(w, 'block', x0, y0, z0, x1, y1, z1) : w.solid('block', x0, y0, z0, x1, y1, z1, { uv: 4 }); };
     const wallBlock = (side, xa, xb, ya, yb) => {
       const alongX = side === 'N' || side === 'S';
@@ -327,7 +327,7 @@
       if (side === 'N') { sh('wall', x - bw, 0, 0, x + bw, bh, bd); cap(x - bw - 0.05, bh, 0, x + bw + 0.05, bh + 0.35, bd + 0.08); }
     };
     const sp = 8;
-    for (let z = sp; z < D - 2; z += sp) {
+    for (let z = sp; !IN && z < D - 2; z += sp) {
       if (opts.voidArena && z < opts.arenaD + 2) continue;
       if (OUT === 'sky') { if (z % 16 === 0 && !opts.noBal && z < (opts.balD ?? D)) { P().brazier(w, 1.4, 0, z, 1); P().brazier(w, W - 1.4, 0, z, 1); } continue; }
       const sNot = (side, zz, r) => nts.some((n) => n.side === side && zz + r > n.a0 && zz - r < n.a1); // strata: no buttress / torch / banner where a room is dug into the wall
@@ -338,7 +338,7 @@
       if (rng.chance(0.25) && !sNot('W', z - sp / 2, 1.5)) P().banner(w, 0, Math.min(8.5, H - 1), z - sp / 2, 'px', Math.min(4, H - 3));
       if (rng.chance(0.25) && !sNot('E', z - sp / 2, 1.5)) P().banner(w, W, Math.min(8.5, H - 1), z - sp / 2, 'nx', Math.min(4, H - 3));
     }
-    for (let x = sp; x < W - 2; x += sp) {
+    for (let x = sp; !IN && x < W - 2; x += sp) {
       const notched = (side, xx, r) => nts.some((n) => n.side === side && xx + r > n.a0 && xx - r < n.a1); // strata: no buttress or torch where a room is dug into the wall
       if (Math.abs(x - W / 2) > 5 && OUT !== 'sky' && !notched('S', x, 0.8)) butt(x, 0, 'S');
       if (gxs.every((g) => Math.abs(x - g) > 5.2) && !notched('N', x, 0.8) && !opts.openNorth) butt(x, 0, 'N');
@@ -346,7 +346,7 @@
       if (gxs.every((g) => Math.abs(x - sp / 2 - g) > 4.8) && !notched('N', x - sp / 2, 0.3) && !opts.openNorth) P().torch(w, x - sp / 2, 3.3, 0, 'pz');
     }
     } // (end of the walls: a bare perimeter skips everything above)
-    { const tg = LG._tag; LG._tag = 'walls'; try { dressWalls(w, mason(w), K, { W, D, H, TOP, faces, bts, gxs, opts, bare, cove, sideZ0: opts.voidArena ? opts.arenaD : 0, wins: opts.windows || [] }); } finally { LG._tag = tg; } }
+    if (!IN) { const tg = LG._tag; LG._tag = 'walls'; try { dressWalls(w, mason(w), K, { W, D, H, TOP, faces, bts, gxs, opts, bare, cove, sideZ0: opts.voidArena ? opts.arenaD : 0, wins: opts.windows || [] }); } finally { LG._tag = tg; } }
     // entrance gate (decorative, closed portcullis on the south wall)
     // the entrance gate sits on whatever ground the south end has (boss roads start far below)
     gateFrame(w, W / 2, D, 'S', opts.southY || 0, OUT === 'sky'); w.gateY = opts.southY || 0;
@@ -3769,20 +3769,20 @@
   LG.room = function (area, seed, kind, gates) {
     const rng = new G.RNG(seed);
     const W = 40, D = 34;
-    const w = new G.World(W, D, G.Tex.biomeFor(area));
+    const w = new G.World(W, D, G.Tex.biomeFor(area)); w.indoor = kind === 'casino';
     w._fmask = new Uint8Array(W * D); w._floorDone = {}; w.platTops = [];
-    // the place round the room: the field's own (field_rooms.js), or the stone hall
-    const shell = LG.shellFor && LG.shellFor(w);
+    // the place round the room: the field's own (field_rooms.js), or the stone hall (the casino's is a hall of its own: casino.js)
+    const shell = kind !== 'casino' && LG.shellFor && LG.shellFor(w);
     if (shell) shell(w, rng, W, D, { kind, gates });
     else {
       floors(w, W, D, null, kind === 'shrine' ? 'cobble' : 'floor');
       perimeter(w, rng, W, D, { h: 10, top: 16, beams: 0, gates });
-      if (kind !== 'trial') {
+      if (kind !== 'trial' && kind !== 'casino') {
         for (let z = 6; z < D - 4; z += 7) w.solid('woodDark', 0, 9.2, z - 0.35, W, 9.9, z + 0.35, { uv: 2 });
         P().chandelier(w, W / 2, 6, D / 2, 9.2);
       }
     }
-    for (const [x, z] of [[3, 4], [W - 3, 4], [3, D - 4], [W - 3, D - 4]]) P().brazier(w, x, 0, z, 1);
+    if (kind !== 'casino') for (const [x, z] of [[3, 4], [W - 3, 4], [3, D - 4], [W - 3, D - 4]]) P().brazier(w, x, 0, z, 1);
     const cz = D / 2 + 1;
     w.npcSpots = [];
     if (kind === 'event') {
@@ -3856,7 +3856,7 @@
     } else if (G.Rooms2 && G.Rooms2.KINDS.includes(kind)) {
       const c = new THREE.Vector3(W / 2, 0, cz);
       w.npcSpots.push(c);
-      G.Rooms2.decor(w, kind, c, rng);
+      G.Rooms2.decor(w, kind, c, rng, gates);
     } else if (G.Rooms3 && G.Rooms3.KINDS.includes(kind)) G.Rooms3.build(w, kind, W, D, cz); // (the training hall: rooms3.js)
     else if (G.Arsenal && G.Arsenal.KINDS.includes(kind)) G.Arsenal.build(w, kind, W, D, cz); // (the armoury: arsenal.js)
     w.spawn = { x: W / 2, y: 0, z: D - 4.5, yaw: 0 };

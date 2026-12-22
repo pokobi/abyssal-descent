@@ -69,8 +69,8 @@
       try { return runEv.call(G.Areas, it); } finally { ev.opts = o0; }
     };
     const eventRun = (o) => asked(() => o.run());
-    // (what a draw at the casino brings comes once its reels or its coin have stopped, after the choice itself: rooms2.js R2.play)
-    if (G.Rooms2 && G.Rooms2.play) { const pl0 = G.Rooms2.play; G.Rooms2.play = function (o, done) { return pl0.call(G.Rooms2, o, done && (() => asked(done))); }; }
+    // (what the casino's chest wheel brings, once it has stopped: casino.js)
+    if (G.Casino) G.Casino.bring = (fn) => asked(fn);
     function asked(run) {
       const sp = GM.spawnEnemy, want = [];
       GM.spawnEnemy = (q) => { want.push(Object.assign(K.plain(q || {}), q && q.def ? { d: q.def.id } : {})); return null; };

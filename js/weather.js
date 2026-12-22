@@ -24,7 +24,7 @@
   // of a low passage, the road of the turn above). The area's own vault (one collider over nearly all of it: the sky of a hall under
   // the ground) is not a roof, nor is anything gone (a broken tile, a sunk pillar).
   W.roofed = function (x, y, z, h) {
-    const w = G.world; if (!w || !w.query) return false;
+    const w = G.world; if (!w || !w.query) return false; if (w.indoor) return true;
     const top = y + (h || 1.7);
     for (const c of w.query(x - 0.05, top, z - 0.05, x + 0.05, top + 40, z + 0.05)) {
       if (c.alive === false || c.enemyOnly || c.y0 < top - 0.05) continue;

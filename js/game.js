@@ -296,7 +296,7 @@
     const B0 = w.envOverride ? Object.assign({}, w.mats.biome, w.envOverride) : w.mats.biome;
     // the area's sky (skyvary.js): a mood of the field drawn from the run's seed, laid over its light and fog; what falls from it
     // also counts in the fight (weather.js). A guardian's hall always has the field's own sky.
-    const sv = G.Sky && GM.stage && GM.stage !== 'title' ? G.Sky.choose(w, GM.area, GM.stage) : null; w.sky = sv;
+    const sv = G.Sky && !w.indoor && GM.stage && GM.stage !== 'title' ? G.Sky.choose(w, GM.area, GM.stage) : null; w.sky = sv;
     const B = G.Sky ? G.Sky.env(B0, sv) : B0;
     GM._fogBase = B.fogD; const qk = (QP[G.save.data.settings.quality] || QP.high);
     scene.fog.color.set(B.fog); scene.fog.density = B.fogD * qk.fogK;
@@ -2550,6 +2550,7 @@
     if (G.SkillStone) G.SkillStone.consider(consider); // (a skill stone on the floor, the stones of a shrine of trial: skillstone.js, shrine.js)
     if (G.Lobby) G.Lobby.consider(consider); // (the stations of the hall of descent, lobby.js)
     if (G.Arsenal) G.Arsenal.consider(consider); // (the three plinths of the armoury, arsenal.js)
+    if (G.Casino) G.Casino.consider(consider); // (the casino's machines, casino.js)
     if (G.Arena2) G.Arena2.consider(consider); // (a beacon of a defense to mend, arena2.js)
     if (GM.shop) {
       for (const o of GM.shop.offers) if (!o.sold) { consider(o.pos, 0.6, { type: 'offer', o }); retag(o); }
@@ -3116,8 +3117,8 @@
     GM._ambT = (GM._ambT || 0) - dt;
     if (GM._ambT <= 0) {
       GM._ambT = U.rand(0.6, 2.2);
-      if (Math.random() < 0.5 && !w.mats.biome.outdoor) G.sfx.drip(V(cp.x + U.rand(-15, 15), 2, cp.z + U.rand(-15, 15)));
-      if (w.mats.biome.outdoor && Math.random() < 0.5) G.sfx.wind && G.sfx.wind(w.mats.biome.outdoor === 'sky' ? 1 : 0.6);
+      if (Math.random() < 0.5 && !w.mats.biome.outdoor && !w.indoor) G.sfx.drip(V(cp.x + U.rand(-15, 15), 2, cp.z + U.rand(-15, 15)));
+      if (w.mats.biome.outdoor && !w.indoor && Math.random() < 0.5) G.sfx.wind && G.sfx.wind(w.mats.biome.outdoor === 'sky' ? 1 : 0.6);
       let near = null, nd = 1e9; for (const s of w.lightSources) if (s.flame > 0.8) { const d = (s.fp || s.pos).distanceToSquared(cp); if (d < nd) { nd = d; near = s; } }   // (a fire is heard from where it burns, not from where its light is set)
       if (near && nd < 64) G.sfx.crackle(near.fp || near.pos);
       if (w.lavaZones.length && Math.random() < 0.5) { const z = U.pick(w.lavaZones); G.sfx.lava(V((z.x0 + z.x1) / 2, z.y || 0, (z.z0 + z.z1) / 2)); }
@@ -3126,7 +3127,7 @@
     updateFinalField(dt);
     if (GM.stage === 'boss') updateDread(dt);
     else if (GM.mood && Math.random() < dt * 10) { const c = GM.mood.p; G.fx.add.spawn(cp.x + U.rand(-12, 12), cp.y + U.rand(-1.5, 4), cp.z + U.rand(-12, 12), U.rand(-0.2, 0.2), U.rand(0.1, 0.5), U.rand(-0.2, 0.2), 3, 0.05, 0.01, c[0], c[1], c[2], 0.7, 0, 0); }
-    const OUT = w.mats.biome.outdoor;
+    const OUT = w.indoor ? null : w.mats.biome.outdoor;
     if (OUT === 'ruins' && Math.random() < dt * 6) G.fx.norm.spawn(cp.x + U.rand(-14, 14), cp.y + U.rand(5, 9), cp.z + U.rand(-14, 14), U.rand(-0.6, 0.6), -U.rand(0.6, 1.1), U.rand(-0.6, 0.6), 9, 0.07, 0.07, 0.75, 0.5, 0.18, 0.9, 0, 0);
     if (OUT === 'sky' && Math.random() < dt * 8) G.fx.norm.spawn(cp.x + U.rand(-14, 14), cp.y + U.rand(-1, 6), cp.z + U.rand(-14, 14), U.rand(0.6, 1.4), U.rand(-0.05, 0.1), U.rand(-0.2, 0.2), 7, 0.05, 0.05, 1, 0.97, 0.85, 0.7, 0, 0);
     for (const a of w.animated) {
@@ -3392,6 +3393,7 @@
     G.HpGuide.update(gdt);
     G.Rift.update(gdt);
     if (G.SkillStone) G.SkillStone.tick(gdt); // (skill stones, foes' skills, the shrine of trial: skillstone.js, foeskill.js, shrine.js)
+    if (G.Casino) G.Casino.tick(gdt); // (the casino's machines and what they owe, casino.js)
     if (G.Lobby) G.Lobby.tick(gdt); // (the hall of descent: its lift and its rules, lobby.js)
     if (G.Guide) G.Guide.tick(gdt); // (the guide: the hall's goals, the first run's notes - guide.js)
     if (GM.stage === 'boss' && GM.bossStartT > 0) { GM.bossStartT -= gdt; if (GM.bossStartT <= 0) G.bosses.startArea(GM.area, G.world); }

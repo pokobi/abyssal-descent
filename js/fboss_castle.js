@@ -20,6 +20,7 @@
   const BREATH = { sweep: 1.0, thrust: 0.9, charge: 1.7 };   // seconds he stands catching his breath after these
   const WEAK = 1.35;                // struck harder while he catches his breath
   const SPEED = [3.6, 4.2];
+  const JAV_LEAD = 13;              // a javelin is thrown at most this far ahead of you (a run all the way through its flight: 12.5)
   const K = 2.3;                    // modelled at a man's measure, stood well over twice as tall
   const SPF = 1.75, SPB = 0.78;     // the spear: grip to blade tip, grip to butt
 
@@ -482,7 +483,10 @@
           this.pr = kt > 0 ? 24 : 9;
           if (a.t >= tn) {
             a.thrown++; this.J.javH.visible = false;
-            const P = Pl(), from = this.handW(), aim = P.pos.clone().addScaledVector(P.vel, 0.5).setY(0), w = this.world;
+            // (where you will be as it lands, however far off you are - at most JAV_LEAD m ahead of you, so one flung along by a
+            // grapple or a dash does not send it across the hall)
+            const P = Pl(), from = this.handW(), aim = P.pos.clone().setY(0), w = this.world;
+            for (let i = 0; i < 3; i++) { const fly = U.clamp(hd(from, aim) / 24, 0.55, 1.15), k = Math.min(fly, JAV_LEAD / (Math.hypot(P.vel.x, P.vel.z) || 1)); aim.set(P.pos.x + P.vel.x * k, 0, P.pos.z + P.vel.z * k); }
             aim.x += U.rand(-1.2, 1.2); aim.z += U.rand(-1.2, 1.2); aim.x = U.clamp(aim.x, 3, w.W - 3); aim.z = U.clamp(aim.z, 3, (w.arenaD || w.D) - 3);
             const T = U.clamp(hd(from, aim) / 24, 0.55, 1.15), g = 16;
             const vel = V((aim.x - from.x) / T, (aim.y - from.y + 0.5 * g * T * T) / T, (aim.z - from.z) / T);

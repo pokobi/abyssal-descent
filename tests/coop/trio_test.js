@@ -60,6 +60,7 @@ const PORT = +process.env.COOP_PORT || 9801;
     await h.eval('for (const e of G.enemies.list) if (e.alive) { e.noReward = true; e.hp = 0; G.combat.killEnemy(e, { src: "clear" }, 0); } G.game.clearArea(); G.ui.clearScreen(); G.game.state = "playing"; 1');
     for (const p of [a, b]) await p.until('G.game.areaCleared', 8000);
     await sleep(1500);
+    check((await Promise.all([h, a, b].map((p) => p.boon()))).every(Boolean), 'each has chosen the boon of the clear');
     const toGate = (who) => who.eval('(() => { G.ui.clearScreen(); G.game.state = "playing"; const w = G.world, ex = w.exits.find((x) => x.open); const t = w.triggers.find((q) => q.kind === "exit" && q.exit === ex); const r = t._r; G.player.pos.set((r.x0 + r.x1) / 2, G.player.pos.y, (r.z0 + r.z1) / 2); G.player.vel.set(0, 0, 0); return 1; })()');
     await toGate(h); await toGate(a);
     await sleep(2000);

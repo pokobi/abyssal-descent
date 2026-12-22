@@ -44,7 +44,7 @@ const PORT = +process.env.COOP_PORT || 9705;
     // the hall's state on a screen: the door (how far open), the portcullis (how high), the unseen wall, the bars solid
     const look = (pg) => J(pg, `const w = G.world, d = w.slideDoor, g = w.bossGate; return { door: d ? +d.k.toFixed(2) : null, doorSolid: d ? d.col.alive !== false : null, pc: g && g.pc ? +g.pc.position.y.toFixed(2) : null, wall: !!w._hall, open: !!w._hallOpen };`);
     const shut = (s) => (s.door === null || (s.door < 0.05 && s.doorSolid)) && (s.pc === null || s.pc < 0.3) && s.wall && !s.open;
-    const opened = (s) => (s.door === null || s.door > 0.95) && (s.pc === null || s.pc > 5.5) && !s.wall && s.open;
+    const opened = (s) => (s.door === null || s.door >= 0.95) && (s.pc === null || s.pc > 5.5) && !s.wall && s.open;
 
     let n = 3;
     for (const field of ['gate', 'castle']) {

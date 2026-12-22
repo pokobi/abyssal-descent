@@ -75,22 +75,22 @@ const PORT = +process.env.COOP_PORT || 9451;
     if (bad) console.log('  diag', await g.eval("JSON.stringify({ st: G.game.state, live: G.Coop.live, area: G.game.area, t: +G.game.time.toFixed(1), pl: window.__plN || 0, pls: window.__plsN || 0 })"), await h.eval("JSON.stringify({ st: G.game.state, area: G.game.area, t: +G.game.time.toFixed(1) })"));
     check(seen > 20 && bad === 0, `pillars: over ~35 s of turns the guest's pillars keep in step with the host's (${seen} sinking sightings, ${bad} out of step${worst ? ' — ' + worst : ''})`);
     // a screen that lost its way (as if it missed the word) asks and is put right
-    await g.eval("if (!window.__plsN) { window.__plsN = 0; const f = G.Coop.handlers.pls; G.Coop.handlers.pls = function (m) { window.__plsN++; return f.apply(this, arguments); }; } 1");
+    // (the answer to it is waited for: the word for everyone, every few seconds, is not one - that says so of itself, per)
+    await g.eval("window.__plsA = 0; { const f = G.Coop.handlers.pls; G.Coop.handlers.pls = function (m) { const r = f.apply(this, arguments); if (!m.per) window.__plsA++; return r; }; } 1");
     await g.eval("G.world.pillars.slice(0, 8).forEach((q) => { q.st = q.st === 'down' ? 'up' : 'down'; q.t = 0; q.col.alive = q.st !== 'down'; }); G.world._gq = false; 1");
-    await g.until('window.__plsN > 0', 5000).catch(() => {});
-    await sleep(500);
+    const told = await g.until('window.__plsA > 0', 10000).then(() => true, () => false);
     {
       const [a, b] = await Promise.all([sts(h), sts(g)]);
       const off = a.filter((s, i) => !near(s, b[i])).length;
       if (off) {
-        const [da, db] = await Promise.all([h.eval("JSON.stringify(G.world.pillars.slice(0, 12).map((q) => [q.st, +q.t.toFixed(2), +(q.next - q.t).toFixed(1)]))"), g.eval("JSON.stringify({ n: window.__plsN, gq: G.world._gq, p: G.world.pillars.slice(0, 12).map((q) => [q.st, +q.t.toFixed(2), !!q.go]) })")]);
+        const [da, db] = await Promise.all([h.eval("JSON.stringify(G.world.pillars.slice(0, 12).map((q) => [q.st, +q.t.toFixed(2), +(q.next - q.t).toFixed(1)]))"), g.eval("JSON.stringify({ n: window.__plsA, gq: G.world._gq, p: G.world.pillars.slice(0, 12).map((q) => [q.st, +q.t.toFixed(2), !!q.go]) })")]);
         console.log('  host ', da); console.log('  guest', db);
       }
       // (the collider of a pillar in the same state on both sides must agree: one caught between two states as the screens are read may not)
       const cols = await Promise.all([h.eval("JSON.stringify(G.world.pillars.map((q) => [q.st, q.col.alive]))"), g.eval("JSON.stringify(G.world.pillars.map((q) => [q.st, q.col.alive]))")]);
       const ca = JSON.parse(cols[0]), cb = JSON.parse(cols[1]);
       const coff = ca.filter((v, i) => v[0] === cb[i][0] && v[1] !== cb[i][1]).length;
-      check(off === 0 && coff === 0, `pillars: a guest that lost its way asks the host and is put right (${off} out of step, ${coff} colliders differ)`);
+      check(told && off === 0 && coff === 0, `pillars: a guest that lost its way asks the host and is put right (${off} out of step, ${coff} colliders differ)`);
     }
     check(e0() === before, `pillars: no page errors${e0() > before ? ' — ' + h.errs.concat(g.errs).slice(-2).join(' | ').slice(0, 300) : ''}`);
 
@@ -137,7 +137,9 @@ const PORT = +process.env.COOP_PORT || 9451;
       await h.eval(`G.world.iceTiles[${A.k}].t = 23.8; 1`);
       const fr = await g.until(`G.world.iceTiles[${A.k}].hp === 2 && G.world.iceTiles[${A.k}].col.alive`, 5000).then(() => true, () => false);
       check(fr && await same(), `ice: it freezes over on the host's word, on both screens`);
-      // a screen that lost its way asks and is put right (every tile, whole ones too)
+      // a screen that lost its way asks and is put right (every tile, whole ones too) - by the answer to it: the host's regular word to
+      // everyone, every 4 s, is held back meanwhile
+      await h.eval('G.world._gsT = -60; 1');
       await g.eval(`(() => { const F = G.FieldGen, w = G.world; [${spots.map((s) => s.k).join(',')}].forEach((kk) => { const t = w.iceTiles[kk]; t.hp = t.hp === 2 ? 0 : 2; t.col.alive = t.hp > 0; }); w._gq = false; })(); 1`);
       check(await g.until(`G.world.iceTiles.map((t) => t.hp).join('') === ${JSON.stringify(await ice(h))}`, 5000).then(() => true, () => false), `ice: a guest that lost its way asks the host and is put right`);
     }

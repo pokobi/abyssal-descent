@@ -108,6 +108,15 @@ exports.launch = async function (port) {
             throw new Error(`the game's time stood still (${e.message}): ` + await this.eval("JSON.stringify({ state: G.game.state, time: G.game.time, warming: !!G.game._warming, trans: !!G.game.transitioning, hidden: document.hidden, locked: G.input.locked, screens: [...document.querySelectorAll('#screens > *')].map((s) => s.id || s.className).slice(0, 4) })").catch(() => '?'));
           }
         },
+        // The boon of the clear chosen, and the page back in play. A player with one still to choose is not at the gate, and nobody goes on
+        // (sync.js onFrame); a page with no hold of the pointer stands paused, and its boon waits for it to be back in play
+        async boon() {
+          for (let i = 0; i < 80; i++) {
+            if (await this.eval("(() => { const GM = G.game; if (!GM.rewardPending) { if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } return true; } if (GM.state === 'buff') { if (G.ui._buffApi) G.ui._buffApi.pick(0); } else if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } return false; })()")) return true;
+            await sleep(250);
+          }
+          return false;
+        },
         async shot(file) { const r = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(file, Buffer.from(r.result.data, 'base64')); },
         close() { try { ws.close(); } catch (e) { /* gone */ } return fetch(`http://127.0.0.1:${port}/json/close/${t.id}`).catch(() => {}); },
       };

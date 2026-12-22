@@ -44,7 +44,7 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
     for (let tr = 1, tries = 0; tr <= 2; tr++) {
       await h.until('G.bosses.active.state === "fight"', 12000).catch(() => {});
       await both("(() => { const b = G.bosses.active, v = new THREE.Vector3(); window.__rg = []; clearInterval(window.__ri); window.__ri = setInterval(() => { b.J.rings.forEach((m, i) => { if (m.visible && m.scale.x > 1) { m.getWorldPosition(v); __rg.push([i, m.scale.x, m.scale.y, v.y]); } }); }, 60); return 1; })()");
-      await h.eval("(() => { const b = G.bosses.active; if (b.act) b.end(0); b.act = { k: 'rings', t: 0, wind: 0.9 }; return 1; })()");
+      await h.eval("(() => { const b = G.bosses.active; if (b.act) b.end(0); b.act = { id: 'rings', t: 0, step: 0, wind: 0.9 }; return 1; })()");
       await sleep(7000);
       const sum = (l) => ({ rings: new Set(l.map((r) => r[0])).size, wide: +Math.max(0, ...l.map((r) => r[1])).toFixed(1), high: +Math.max(0, ...l.map((r) => r[2])).toFixed(2), low: +Math.min(99, ...l.map((r) => r[2])).toFixed(2), y: +Math.max(-99, ...l.map((r) => r[3])).toFixed(2) });
       const a = sum(await J(h, 'return __rg;')), b = sum(await J(g, 'return __rg;'));

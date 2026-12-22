@@ -25,7 +25,7 @@
   });
   MV.B.stoneSkin = {
     on(e, real, b) { if (real) { MV.shield(e, e.maxHp * 0.3, b); MV.sound('stoneSkin', e.pos, 1); FX().dust(e.pos.clone().setY(e.pos.y + 0.3), V(0, 1, 0), 0x8a7f70, 12); FX().ring(e.pos.clone().setY(e.pos.y + 0.1), 2.4, 0x8a7f70, 0.45); } },
-    off(e, real, b) { if (real) { const had = e.shield > (b.sh || 0) + 1; MV.unshield(e, b); if (had && e.alive) { MV.sound('stoneSkin', e.pos, 0); FX().dust(e.pos.clone().setY(e.pos.y + e.height * 0.4), V(0, 0, 0), 0x8a7f70, 8); } } if (e.alive) FX().debris(e.centerPos(), rock(), 8, 0.16, 3); },
+    off(e, real, b) { if (real) { const had = MV.unshield(e, b); if (had && e.alive) { MV.sound('stoneSkin', e.pos, 0); FX().dust(e.pos.clone().setY(e.pos.y + e.height * 0.4), V(0, 0, 0), 0x8a7f70, 8); } } if (e.alive) FX().debris(e.centerPos(), rock(), 8, 0.16, 3); },
     // (grit running down off it while it wears them)
     fx(e, dt, left, b) {
       const k = e.shield / (e.maxHp * 0.3), n = Math.ceil(U.clamp(k, 0, 1) * WEAR.length);

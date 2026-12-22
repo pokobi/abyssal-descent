@@ -97,6 +97,9 @@
     return r && r.run && r.run.rid && r.run.rid === d.rid ? d : null;
   };
 
+  // (a page that goes back into a room by itself does not make every field first: preload.js)
+  if (G.Load) G.Load.ways.push(() => K.byAddr() || !!readMark());
+
   // The lanterns burnt and who is down, in the area under way, put on the record as they change: taken up from the entrance, a run gives
   // back what was carried in - not the lanterns spent since, nor full health to one who was down
   let ledSig = '', ledA = -1;

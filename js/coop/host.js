@@ -148,7 +148,7 @@
         const sw = K.swap;
         fn(tgt); if (!tgt.isPlayer && (sw || (!P.dead && !hostSafe()))) fn(MV.me());
         const rest = alivePlayers().filter((rp) => rp !== sw && !arrSafe(rp)), go = () => { for (const rp of rest) if (!rp.dead) withTarget(rp, () => fn(MV.me())); };
-        if (sw) later.push(() => { if (!P.dead && !hostSafe()) fn(MV.me()); go(); }); else go();
+        if (sw) later.push(() => MV.mirror(() => { if (!P.dead && !hostSafe()) fn(MV.me()); go(); })); else go();
       };
     }
     // ---------------- foes go for whoever is nearest (a little stickiness so they do not flip between two) ----------------

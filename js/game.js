@@ -25,7 +25,7 @@
     const LD = G.Load;
     if (!window.THREE) { document.getElementById('ld-text').textContent = '⚠ Three.js を読み込めませんでした。インターネット接続を確認してください'; return; }
     G.initTmp();
-    try { LD.back = !!localStorage.getItem(CTX_RESUME) || !!sessionStorage.getItem(CTX_RESUME); } catch (e) { LD.back = false; } // (the page reloaded under a run: back into it soonest)
+    try { LD.back = !!localStorage.getItem(CTX_RESUME) || !!sessionStorage.getItem(CTX_RESUME) || !!sessionStorage.getItem(CTX_RESUME + '.lost') || LD.ways.some((f) => f()); } catch (e) { LD.back = false; } // (the page reloaded under a run, or for a lost picture: back into it soonest)
     LD.at('tex', 0);
     await G.Tex.init((k) => LD.at('tex', k));
     G.Props.init();
@@ -75,7 +75,7 @@
     G.on('lockerror', () => { if (GM.debug) return; if (GM.state === 'paused' || GM.state === 'resuming' || GM.state === 'playing') { GM.state = 'paused'; G.ui.clickToResume(); } });
     window.addEventListener('resize', onResize); onResize();
     // browsers keep audio muted until the page has been clicked / a key pressed: start the sound with the very first of those, wherever it lands (title screen included)
-    { const wake = () => { G.sfx.init(); window.removeEventListener('pointerdown', wake, true); window.removeEventListener('keydown', wake, true); }; window.addEventListener('pointerdown', wake, true); window.addEventListener('keydown', wake, true); }
+    { const wake = () => { if (!LD.done) { LD.woken = wake; return; } G.sfx.init(); window.removeEventListener('pointerdown', wake, true); window.removeEventListener('keydown', wake, true); }; window.addEventListener('pointerdown', wake, true); window.addEventListener('keydown', wake, true); }
     document.addEventListener('visibilitychange', () => { if (document.hidden && GM.state === 'playing') pause(); if (document.hidden) G.sfx.suspend(); else G.sfx.resume(); });
     // back in view (another app, a locked screen, the page restored from the browser's back-forward cache): the next frame counts its
     // time from now, not from before it was hidden, and the frame cap starts again (dt is held to 0.05 s all the same)
@@ -115,7 +115,7 @@
     if (G.Warm && G.Warm.keep) G.Warm.keep();
     // (the faces of the text, asked for at the start: ui.js. Waited for here a while, so that they do not arrive in the middle of play)
     if (G.ui.fontsReady) { LD.at('font', 0); await Promise.race([G.ui.fontsReady, new Promise((r) => setTimeout(r, 6000))]); }
-    LD.end();
+    LD.end(); if (LD.woken) LD.woken(); // (touched while it loaded: the sound from here)
     setTimeout(() => document.getElementById('loading').classList.add('done'), 300);
     requestAnimationFrame(frame);
     ctxAfterBoot();
@@ -174,6 +174,7 @@
       }
       localStorage.setItem(CTX_LOG, JSON.stringify(log));
     } catch (er) { /* storage unavailable: reloaded all the same */ }
+    if (G.Load && !G.Load.done) G.Load.tooMuch();
     try { sessionStorage.setItem(CTX_RESUME + '.lost', '1'); } catch (er) { /* (then the minute counts the reload too) */ }
     // (ctxSkip: a run with others in it comes back by a way of its own)
     try { if (GM.ctxSkip && GM.ctxSkip()) { /* that way */ } else if (GM.run && GM.slot && GM.loadRun()) sessionStorage.setItem(CTX_RESUME, JSON.stringify({ slot: GM.slot, t: now })); else if (G.Lobby && G.Lobby.active) sessionStorage.setItem(CTX_RESUME, JSON.stringify({ lobby: 1, t: now })); } catch (er) { /* then the title */ }
@@ -904,7 +905,7 @@
       const kit = W.kit ? W.kit() : null; if (kit) scene.add(kit);
       const p = W.worldAsync(20000); if (kit) scene.remove(kit);
       await p; W.kitGone(kit);
-    } finally { GM._warming = false; GM.stage = st0; GM.bossIds = ids0; }
+    } finally { if (!GM.run) { GM._warming = false; GM.stage = st0; GM.bossIds = ids0; } }
   };
   GM.bootAreaEnd = function () { setWorld(G.Lobby ? G.Lobby.build() : titleGen(false)); GM.titleT = 0; };
   // the screen looks of a run (invulnerability, buffs, statuses, low HP, the trial clock ...) are driven by the update while you play:

@@ -93,9 +93,9 @@
   // made before the page's first touch, put to sleep, its recordings all decoded and its written sounds all written - then laid aside.
   // Until the first touch there is no context for anyone, as before (a sound asked of a sleeping one would wait and come with all the
   // others at the touch); A.init takes it up again
-  let held = null, booting = false, owed = 0;
+  let held = null, booting = false, owed = 0, parked = [];
   // (a slice of that work: a little at a time while the page is played, all the page's time behind the loading screen)
-  const soon = (f, ms) => { owed++; setTimeout(() => { owed--; if (ctx) f(); }, booting ? 0 : ms); }, SL = () => (booting ? 30 : 4);
+  const soon = (f, ms) => { owed++; setTimeout(() => { owed--; if (ctx) f(); else if (held) parked.push(f); }, booting ? 0 : ms); }, SL = () => (booting ? 30 : 4);
   A.bootPrep = async function (say) {
     if (ctx || held) return;
     booting = true; A.init(); if (!ctx) { booting = false; return; }
@@ -112,7 +112,7 @@
     held = ctx; ctx = null;
   };
   A.init = function () {
-    if (held) { ctx = held; held = null; ctx.resume(); A.applySet(); return; }
+    if (held) { ctx = held; held = null; ctx.resume(); A.applySet(); const l = parked; parked = []; for (const f of l) soon(f, 16); return; } // (what the loading screen had no time for goes on)
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ctx = null; return; }
     const comp = ctx.createDynamicsCompressor();
@@ -352,7 +352,7 @@
     if (asked[f]) return asked[f];
     if (!ctx || !window.fetch) return Promise.resolve(false);
     return (asked[f] = fetch('snd/' + f).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('no ' + f))))
-      .then((ab) => new Promise((ok, no) => ctx.decodeAudioData(ab, ok, no))).then((b) => { bufs[f] = b; return b; }).catch(() => false));
+      .then((ab) => new Promise((ok, no) => (ctx || held).decodeAudioData(ab, ok, no))).then((b) => { bufs[f] = b; return b; }).catch(() => { setTimeout(() => { delete asked[f]; }, 20000); return false; })); // (asked for again a while later)
   };
   A.fetchSample = fetchBuf;
   // (all of them asked for at the start, so that a sound's first playing is already the recording)

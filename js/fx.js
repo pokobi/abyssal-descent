@@ -1017,6 +1017,7 @@
   // in the heat, so the guardians' own warnings still tell apart without turning into a pale lilac nobody fears)
   const _th = { h: 0, s: 0, l: 0 }, _tc = new THREE.Color(), HEAT = new THREE.Color(0xd04018);
   const teleSet = (o, color) => {
+    o.gen = (o.gen | 0) + 1; // (whose it is now: the circles and lanes are used again and again)
     const u = o.m.material.uniforms; _tc.set(color || 0xc02010); _tc.getHSL(_th, THREE.SRGBColorSpace);
     const violet = _th.s > 0.25 && _th.h > 0.68 && _th.h < 0.97;
     FX.tone(color || 0xc02010, u.uC.value); if (violet) u.uC.value.lerp(HEAT, 0.92);

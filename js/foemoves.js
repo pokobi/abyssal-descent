@@ -130,12 +130,18 @@
   // ------------------------------------------------ broken off
   // the marks of a move that will not come: gone from every floor (ended: it struck, or was done with - those that run out by themselves are let be)
   function drop(A, ended) {
-    const g = [];
-    for (const o of A.marks || []) if (o && o.active) { if (!ended) g.push([Math.round(o.m.position.x * 100) / 100, Math.round(o.m.position.z * 100) / 100]); G.fx.endTelegraph(o); }
-    if (A.marks) A.marks.length = 0;
+    MV.wipe(A.marks, !ended);
     if (A.m && A.m.stop && !ended) A.m.stop(A);
-    if (g.length && MV.net) MV.net({ t: 'mvx', g });
   }
+  // a warning kept in a list to be taken away with the rest of it - only while it is still this one: the circles and lanes are used again
+  // and again (fx.js), and one that has run out may by then be another foe's
+  MV.mark = (list, o) => { list.push({ o, n: o.gen }); return o; };
+  MV.wipe = function (list, tell) {
+    const g = [];
+    for (const { o, n } of list || []) if (o.active && o.gen === n) { g.push([Math.round(o.m.position.x * 100) / 100, Math.round(o.m.position.z * 100) / 100]); G.fx.endTelegraph(o); }
+    if (list) list.length = 0;
+    if (tell && g.length && MV.net) MV.net({ t: 'mvx', g });
+  };
   MV.unmark = function (g) { for (const [x, z] of g) for (const o of G.fx.teleAll()) if (o.active && Math.hypot(o.m.position.x - x, o.m.position.z - z) < 0.3) G.fx.endTelegraph(o); };
   function broken(e, A) {
     const s = e._mv, m = A.m;
@@ -192,9 +198,18 @@
   MV.unbuff = function (e, k) { const s = e._mv, i = s ? s.buffs.findIndex((b) => b.k === k) : -1; if (i < 0) return; const b = s.buffs[i]; s.buffs.splice(i, 1); sum(s); if (MV.B[k].off) MV.B[k].off(e, !e._rep, b); };
   const sm0 = C.speedMul;
   C.speedMul = function (e) { const v = sm0.call(this, e); return e && e._mv ? v * e._mv.sp : v; };
-  // a shield of up to n health put on it for as long as the buff b lasts: what is left of it then goes, what it had before stays
-  MV.shield = function (e, n, b) { if (b) { b.sh = e.shield || 0; b.shM = e.maxShield || 0; } e.maxShield = Math.max(e.maxShield || 0, n); e.shield = Math.max(e.shield || 0, n); };
-  MV.unshield = function (e, b) { if (b && b.sh !== undefined) { e.shield = Math.min(e.shield || 0, b.sh); e.maxShield = b.shM; } };
+  // a shield of up to n health put on it for as long as the buff b lasts: what is left of it then goes, what it had before stays - and what
+  // another such buff, still on, gave it (s.sh0, s.shM0: its own, from before the first of them). MV.unshield: whether any of it fell
+  const most = (s, b) => s.buffs.reduce((a, x) => (x !== b && x.sn ? Math.max(a, x.sn) : a), 0);
+  MV.shield = function (e, n, b) {
+    const s = st(e); if (b) { if (!most(s, b)) { s.sh0 = e.shield || 0; s.shM0 = e.maxShield || 0; } b.sn = n; }
+    e.maxShield = Math.max(e.maxShield || 0, n); e.shield = Math.max(e.shield || 0, n);
+  };
+  MV.unshield = function (e, b) {
+    if (!b || !b.sn) return false;
+    const s = st(e), was = e.shield || 0, n = most(s, b); b.sn = 0;
+    e.shield = Math.min(was, Math.max(s.sh0, n)); e.maxShield = Math.max(s.shM0, n); return was > e.shield + 1;
+  };
 
   // ------------------------------------------------ what every screen sees of it
   // i: which move (0: none), ph: 0 winding up or gathering, 1 striking, 2 broken off
@@ -298,9 +313,9 @@
   H.ahead = (e) => V(Math.sin(e.yaw), 0, Math.cos(e.yaw));
   H.turn = (d, a) => { const c = Math.cos(a), s = Math.sin(a); return V(d.x * c - d.z * s, d.y || 0, d.x * s + d.z * c); };
   // its marks on the floor, taken away by themselves if the move is broken off
-  H.ring = (A, c, r, dur, col) => { const o = G.fx.telegraph(V(c.x, c.y + 0.02, c.z), r, dur, col); A.marks.push(o); return o; };
-  H.fan = (A, p, yaw, r, half, dur, col) => { const o = G.fx.telegraph(V(p.x, p.y + 0.02, p.z), r, dur, col, [yaw, half]); A.marks.push(o); return o; };
-  H.lane = (A, a, b, w, dur, col) => { const o = G.fx.teleLine(a, b, w, dur, col); A.marks.push(o); return o; };
+  H.ring = (A, c, r, dur, col) => { const o = G.fx.telegraph(V(c.x, c.y + 0.02, c.z), r, dur, col); return MV.mark(A.marks, o); };
+  H.fan = (A, p, yaw, r, half, dur, col) => { const o = G.fx.telegraph(V(p.x, p.y + 0.02, p.z), r, dur, col, [yaw, half]); return MV.mark(A.marks, o); };
+  H.lane = (A, a, b, w, dur, col) => { const o = G.fx.teleLine(a, b, w, dur, col); return MV.mark(A.marks, o); };
   // walked floor at about that height
   H.walk = (x, z, y) => { const w = W(), i = w && w.nf ? w.navIdx(x, z, y + 1) : -1; return i >= 0 && !w.nb[i] && w.nf[i] > -50 && Math.abs(w.nf[i] - y) < 1.2 && !(w.reachMask && w.reachMask.length === w.nf.length && !w.reachMask[i]); };
   // how far it can go in a straight line along the floor from p, up to L

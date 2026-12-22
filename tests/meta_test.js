@@ -149,9 +149,9 @@ const KEY = 'abyssal_descent_save_v1';
       return { bad, lv: M.LV_MAX, ar: M.ARMOR_R[M.ARMOR_R.length - 1] };`);
     check(!cap.bad.length && cap.lv === 2 && cap.ar === 'uncommon', `every piece exists at its grade, none past rare; Lv3; uncommon armour (${cap.bad.join(', ') || 'all fine'})`);
 
-    // ---- the common branch in a new run: the coins, the first boon; a free first shop reroll
-    const c0 = await J(p, `const M = G.Meta, a = M.pts(); const c = [M.buy({ common: 'coins' }), M.buy({ common: 'coins' }), M.buy({ common: 'coins' }), M.buy({ common: 'coins' })]; return { c, cost: a - M.pts(), boon: M.buy({ common: 'boon' }), shop: M.buy({ common: 'freeShop' }) };`);
-    check(c0.c[0] && c0.c[1] && c0.c[2] && !c0.c[3] && c0.cost === 1240 && c0.boon && c0.shop, `the common items bought (the coins three times: 80 + 160 + 1,000 = ${c0.cost}, then refused)`);
+    // ---- the common branch in a new run: the coins, the first boon; no free shop reroll any more
+    const c0 = await J(p, `const M = G.Meta, a = M.pts(); const c = [M.buy({ common: 'coins' }), M.buy({ common: 'coins' }), M.buy({ common: 'coins' }), M.buy({ common: 'coins' })]; return { c, cost: a - M.pts(), boon: M.buy({ common: 'boon' }), shop: !!M.COMMON_BY.freeShop };`);
+    check(c0.c[0] && c0.c[1] && c0.c[2] && !c0.c[3] && c0.cost === 1240 && c0.boon && !c0.shop, `the common items bought (the coins three times: 80 + 160 + 1,000 = ${c0.cost}, then refused)`);
     // 頑健 / 練達: three steps each, 40 / 80 / 120, a fourth refused
     const hc = await J(p, `const M = G.Meta, o = { hp: [], cd: [] };
       for (const id of ['hp', 'cd']) for (let i = 0; i < 4; i++) { const a = M.pts(), ok = M.buy({ common: id }); o[id].push(ok ? a - M.pts() : 0); }
@@ -160,7 +160,7 @@ const KEY = 'abyssal_descent_save_v1';
     check(hc.mods && hc.mods.maxHp === 15 && hc.mods.skillCd === 0.1 && hc.mods.ultCd === 0.1, `...together: ${JSON.stringify(hc.mods)}`);
     await p.eval("G.Classes.remember('soldier'); G.ui.clearScreen(); G.game.startRun({ id: 'normal', lv: 0 }, 1); 1");
     await p.running(null, 90000);
-    const r1 = await J(p, "const GM = G.game; return { coins: GM.run.coins, boon: GM.run.metaBoon, free: GM.rerollCost(), shopFree: G.Meta.free('shop') };");
+    const r1 = await J(p, "const GM = G.game; return { coins: GM.run.coins, boon: GM.run.metaBoon, free: GM.rerollCost() };");
     check(r1.coins === 1000 && r1.boon === 'due', `a new run: ${r1.coins} coins (the third step), the first boon due`);
     // 頑健 / 練達 in the run from its start: the max hp (full), the skill's and the ultimate's cooldowns (as the status screen reads them)
     const hr = await J(p, `const M = G.Meta, P = G.player, A = G.abilities, mm = M.mods;
@@ -172,9 +172,11 @@ const KEY = 'abyssal_descent_save_v1';
     check(Math.abs(hr.rs - 0.9) < 1e-6 && Math.abs(hr.ru - 0.9) < 1e-6, `...the skill's cooldown ${hr.off.s.toFixed(2)} -> ${hr.on.s.toFixed(2)} s, the ultimate's ${hr.off.u.toFixed(2)} -> ${hr.on.u.toFixed(2)} s (x${hr.rs.toFixed(3)}, x${hr.ru.toFixed(3)})`);
     await p.eval("G.player.resetRun(); 1");
     check(await p.eval("G.game.run.coins === 1000"), 'the kit given again in the same run (a lantern, a resume) does not give the coins twice');
-    check(r1.free === 0 && r1.shopFree, 'the first shop reroll is free');
-    const r2 = await J(p, "const GM = G.game; GM.shop = GM.shop || { rerolls: 0, offers: [] }; GM.shop.rerolls = 1; try { GM.fillShop(); } catch (e) { /* no shop room here */ } return { free: G.Meta.free('shop'), cost: GM.rerollCost() };");
-    check(!r2.free && r2.cost > 0, `...once (then ${r2.cost})`);
+    check(r1.free > 0, `the shop's first reroll is paid for (${r1.free})`);
+    // ショップのリロール bought in an older save (taken off the table 2026-12-23): the points back whole, the mark gone, said once
+    const g3 = await J(p, `const M = G.Meta, m = G.save.data.meta, a = M.pts(); m.buy.freeShop = 2; M.dropGone(); const d = G.save.data.meta; return { d: M.pts() - a, back: d.back, what: (d.backWhat || []).join(), left: d.buy.freeShop || 0 };`);
+    check(g3.d === 0 && g3.back === 620 && /ショップのリロール/.test(g3.what) && !g3.left, `an older save's ショップのリロール is given back (${JSON.stringify(g3)})`);
+    await p.eval('delete G.save.data.meta.back; delete G.save.data.meta.backWhat; 1');
     // the armour workshop's first enchantment reroll free (防具工房のリロール), once an area: the price, the stand's tag, the screen's button
     const fr = await J(p, `const M = G.Meta, GM = G.game, FG = G.Forge, P = G.player; const before = M.free('forge'), bought = M.buy({ common: 'freeForge' });
       const it = G.Inv.makeArmor('ar_chest_plate_legendary'); P.equip.chest = it; P.recalc(); GM.run.coins = 5000;
@@ -186,12 +188,12 @@ const KEY = 'abyssal_descent_save_v1';
     check(!fr.before && fr.bought && fr.c0 === 0 && fr.lab0 === '無料！' && /無料/.test(fr.btn), `防具工房のリロール bought: the first enchantment reroll costs nothing, the stand says 無料！, the button 無料 (${fr.c0}, ${fr.lab0}, ${fr.btn.trim()})`);
     check(fr.n === 3 && fr.paid === 0 && !fr.after && fr.c1 > 0 && fr.lab1 !== '無料！' && fr.rr === 1 && fr.paid2 === fr.c1, `...used by the first reroll (paid ${fr.paid}); the next costs ${fr.c1} and is paid (${fr.paid2})`);
     // three steps each (120 / 500 / 1,500): as many free ones an area as steps bought, the armour workshop's own first on top in its room
-    const f3 = await J(p, `const M = G.Meta, GM = G.game, b = G.save.data.meta.buy, keep = [b.freeForge, b.freeShop], row = (id) => M.COMMON.find((r) => r.id === id);
+    const f3 = await J(p, `const M = G.Meta, GM = G.game, b = G.save.data.meta.buy, keep = b.freeForge, row = (id) => M.COMMON.find((r) => r.id === id);
       const a0 = GM.area, room = GM.stage === 'forge' ? 1 : 0, left = [];
-      for (const n of [1, 2, 3]) { b.freeForge = n; b.freeShop = n; GM.area = a0 + 7; left.push([M.freeLeft('forge'), M.freeLeft('shop')]); }
-      GM.area = a0; b.freeForge = keep[0]; b.freeShop = keep[1];
-      return { left, room, price: [row('freeForge').price, row('freeShop').price] };`);
-    check(JSON.stringify(f3.price) === '[[120,500,1500],[120,500,1500]]' && f3.left.every((l, i) => l[0] === i + 1 + f3.room && l[1] === i + 1), `the free re-rolls in three steps: prices ${JSON.stringify(f3.price)}, free ones an area by step ${JSON.stringify(f3.left)} (the room's own ${f3.room})`);
+      for (const n of [1, 2, 3]) { b.freeForge = n; GM.area = a0 + 7; left.push(M.freeLeft('forge')); }
+      GM.area = a0; b.freeForge = keep;
+      return { left, room, price: row('freeForge').price };`);
+    check(JSON.stringify(f3.price) === '[120,500,1500]' && f3.left.every((l, i) => l === i + 1 + f3.room), `the free re-rolls in three steps: prices ${JSON.stringify(f3.price)}, free ones an area by step ${JSON.stringify(f3.left)} (the room's own ${f3.room})`);
     // the first boon: offered a moment in
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.game.resume && G.game.resume(); 1");
     let boonUp = false; for (let i = 0; i < 100 && !boonUp; i++) { await p.eval("if (G.game.state === 'paused') G.game.state = 'playing'; 1"); await sleep(250); boonUp = await p.eval("G.game.run.metaBoon === 1 && !!document.querySelector('#screens .bs-cards')"); }

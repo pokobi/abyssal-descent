@@ -1,8 +1,8 @@
 'use strict';
 // 功績: points earned at the end of every run (the difficulty and how far it went) and kept across runs. They buy nothing for the run in
 // progress: only how the next ones start - the class's starting kit (a better or another gun, melee weapon, skill, a set of armour) and a few
-// things for every class (a boon chosen at the start, more max hp, shorter cooldowns, coins and kits to start with, the first reroll of a
-// run free). Kept small on purpose: the kit never goes past rare, a skill past Lv3, armour past uncommon. Anything
+// things for every class (a boon chosen at the start, more max hp, shorter cooldowns, coins and kits to start with, the first re-roll of
+// an area at the armour workshop free). Kept small on purpose: the kit never goes past rare, a skill past Lv3, armour past uncommon. Anything
 // bought can be refunded in full at any time.
 // The save: G.save.data.meta (one save for solo and co-op). Each player earns into their own save; what they bought works for them alone.
 (function () {
@@ -53,7 +53,6 @@
     { id: 'coins', icon: '🪙', name: '最初のコイン', desc: 'コインを持って出発する', steps: ['+150', '+300', '+1,000'], amount: [0, 150, 300, 1000], price: [80, 160, 1000] },
     // (the step is the number of free ones an area: M.freeLeft)
     { id: 'freeForge', icon: '⚒️', name: '防具工房のリロール', desc: 'エリアごとに防具のリロールが1／2／3回無料', steps: ['1回', '2回', '3回'], amount: [0, 1, 2, 3], price: [120, 500, 1500] },
-    { id: 'freeShop', icon: '🎲', name: 'ショップのリロール', desc: 'エリアごとにショップの品揃えの入れ替えが1／2／3回無料', steps: ['1回', '2回', '3回'], amount: [0, 1, 2, 3], price: [120, 500, 1500] },
     // (the lanterns a run starts with, on top of the difficulty's own: runplan.js R.startRevives -> M.lanterns)
     { id: 'lantern', icon: '🪔', name: '魂の灯火', desc: '魂の灯火を1つ／2つ多く持って出発', steps: ['+1', '+2'], amount: [0, 1, 2], price: [2000, 4000] },
     // (the class's 一の巻 chosen at the start; then the first guardian gives the 二の巻 and none after: M.tomeDue, CL.perkDue below.
@@ -149,15 +148,15 @@
   M.got = () => M.data().got;
   // has(id): a common item bought (its steps: has('coins') is 0, 1 or 2)
   M.has = (id) => (norm(data()).buy[id] | 0);
-  // the free uses of an area (forge: an enchantment re-roll / shop: the stock's change / dojo: a skill's level): free(kind) says whether
+  // the free uses of an area (forge: an enchantment re-roll / dojo: a skill's level): free(kind) says whether
   // one is still there, freeLeft(kind) how many, useFree(kind) spends one. What an area allows: the room's own first one (the armour
-  // workshop's, the training hall's - in that room only, not the merchant's hall's workshops) and the bought ones (freeForge / freeShop, a step each:
+  // workshop's, the training hall's - in that room only, not the merchant's hall's workshops) and the bought ones (freeForge, a step each:
   // anywhere, the armour workshop's on top of the room's own). Kept as the area last used in (metaFree[kind]) and how many were used
   // there (metaFree[kind + 'N']; an older save has the area alone: one used)
   const freeUsed = (GM, kind) => { const mf = GM.run.metaFree; return mf && mf[kind] === GM.area ? mf[kind + 'N'] || 1 : 0; };
   M.freeLeft = (kind) => {
     const GM = G.game; if (!GM || !GM.run || GM.run.lobby) return 0;
-    const id = kind === 'forge' ? 'freeForge' : kind === 'shop' ? 'freeShop' : null;
+    const id = kind === 'forge' ? 'freeForge' : null;
     const room = (kind === 'forge' || kind === 'dojo') && GM.stage === kind ? 1 : 0, bought = id && !GM.run.dev ? M.has(id) : 0;
     return Math.max(0, room + bought - freeUsed(GM, kind));
   };
@@ -629,22 +628,13 @@
     return s;
   };
 
-  // ---------------- the free first reroll of the shop (game.js GM.rerollCost / the altar's reroll) ----------------
-  {
-    const GM = G.game;
-    if (GM && GM.rerollCost && GM.fillShop) {
-      const rc = GM.rerollCost, fs = GM.fillShop;
-      GM.rerollCost = function () { return M.free('shop') ? 0 : rc.apply(this, arguments); };
-      GM.fillShop = function () { if (GM.shop && GM.shop.rerolls > 0) M.useFree('shop'); return fs.apply(this, arguments); };
-    }
-  }
-
   // Items taken off the shelf (the fifth skill slot: every player has it now, Player.maxSkills; the third card of the 秘伝の書, 2026-12-04):
   // one bought in an older save is refunded once, as it is read - the points come back whole (what is spent is counted from M.COMMON, so
   // the mark alone is left to take away), and the mark goes. The price paid (M.GONE's) is kept as m.back until the hall has said so once.
-  // (最初の回復薬, potion: 2026-12, the healing consumables gave way to the flask, js/flask.js)
-  M.GONE = { slot5: [], tome: [300], potion: [80] };
-  const GONE_NAME = { tome: '秘伝の書の選択肢', potion: '功績「最初の回復薬」' };
+  // (最初の回復薬, potion: 2026-12, the healing consumables gave way to the flask, js/flask.js. ショップのリロール, freeShop: 2026-12-23, the
+  // re-roll is cheap in coins as it is)
+  M.GONE = { slot5: [], tome: [300], potion: [80], freeShop: [120, 500, 1500] };
+  const GONE_NAME = { tome: '秘伝の書の選択肢', potion: '功績「最初の回復薬」', freeShop: '功績「ショップのリロール」' };
   function dropGone() {
     for (const id in M.GONE) {
       if (!(norm(data()).buy[id] > 0)) continue;
@@ -693,5 +683,5 @@
   };
 
   seed();
-  dropGone();
+  M.dropGone = dropGone; dropGone();
 })();

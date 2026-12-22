@@ -254,7 +254,7 @@
     shockwave: { k: 'charge', loop: 'air', up: { r: R }, spot: fanOf(FANS, 2), go: 'shockwave_go',
       // (the dust of the floor drawn in to the hands from ahead)
       fx: (S, dt) => { every(S, dt, 8 + 34 * S.p, 'a', () => { const f = level(), a = Math.atan2(f.z, f.x) + rnd(-0.9, 0.9), q = ground(a, rnd(1.6, 3.4)); if (!q) return; q.y += rnd(0.1, 1); const to = eyeAt(0, -0.24, 0.5), T = rnd(0.35, 0.5), v = P().vel; FX.norm.spawn(q.x, q.y, q.z, (to.x - q.x) / T + v.x, (to.y - q.y) / T, (to.z - q.z) / T + v.z, T, rnd(0.16, 0.3), 0.03, 0.62, 0.57, 0.49, 0.42, 0, 0.2); }); } },
-    emp: { k: 'charge', loop: 'spark', dmg: false, time: true, up: { r: R }, ring, say: `スタン時間最大${SC.K.s[2]}倍`,
+    emp: { k: 'charge', loop: 'spark', dmg: false, time: true, up: { r: R }, ring,
       fx: (S, dt) => { every(S, dt, 1 + 7 * S.p, 'a', () => { const q = eyeAt(rnd(-0.12, 0.12), -0.24, 0.5), g = ground(rnd(0, 6.283), rnd(0.8, 1.6 + S.p)); if (g) FX.arcBolt(q, g, { col: 0xc0d8ff, w: 0.03, life: 0.07, branches: 0, minSeg: 0.1, rough: 0.28, restrike: 0, k: 0.7 }); }); } },
     frostnova: { k: 'charge', loop: 'ice', dmg: false, time: true, up: { r: R }, ring, say: `凍結時間最大${SC.K.s[2]}倍`,
       fx: (S, dt) => { novaRime.fx(S); mist(S, dt, -0.26, 0.55, 5 + 14 * S.p); breath(S, dt); }, off: (S) => { novaRime.off(S); emptyOther(); } },

@@ -83,7 +83,7 @@
       case 'flight': return [['上昇の勢い', 100, 100 * (1 + 0.02 * L), '%', 0, false, 100 * (1 + 0.02 * L0)]];
       case 'dash': case 'dash2': return [['突進の距離', 100, 100 * (1 + 0.03 * L), '%', 0, false, 100 * (1 + 0.03 * L0)]];
       case 'sk_rushcut': return [['1体へのダメージ', A.rushCutDmg(sk, 'base'), A.rushCutDmg(sk), '', 0, false, A.rushCutDmg(sk, 'mid')], ['駆け抜ける距離', 11, A.rushDist(sk), 'm', 0, false, 11]];
-      case 'sk_shieldrush': return [row('正面からの被ダメ軽減', 'armor', 0.48, m.x_guard ? 0.6 : 0.48)];
+      case 'sk_shieldrush': return [['突進の距離', 8, A.shieldDist(sk), 'm', 0, false, 8], row('正面からの被ダメ軽減', 'armor', 0.48, m.x_guard ? 0.6 : 0.48)];
       case 'ricostorm': return [['跳弾のダメージ', 100, 100 * (1 + 0.06 * L), '%', 0, false, 100 * (1 + 0.06 * L0)]];
     }
     return [];

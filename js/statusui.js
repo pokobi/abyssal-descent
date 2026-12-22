@@ -10,10 +10,12 @@
   const R = (r) => UI.R(r);
   const esc = U.esc;
   const num = (v, dec) => { const d = dec ?? (Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2); return (+v.toFixed(d)).toString(); };
-  // a value compared with its base: lowerBetter flips the colours (cooldowns, reload); abs = the change is shown in points
+  // a value compared with its base: lowerBetter flips the colours (cooldowns, reload); abs = the change is shown in points; hi: the most it
+  // can come to (a skill held to gather it), shown as least〜most
+  const span = (v, hi, dec) => { const f = (x) => num(x, dec ?? (Math.abs(x) >= 100 ? 0 : 1)), a = f(v), b = f(hi); return a === b ? a : `${a}〜${b}`; };
   function dv(cur, base, o) {
     o = o || {};
-    const unit = o.unit || '', txt = (o.fmt ? o.fmt(cur) : num(cur, o.dec)) + unit;
+    const unit = o.unit || '', txt = (o.fmt ? o.fmt(cur) : o.hi != null ? span(cur, o.hi, o.dec) : num(cur, o.dec)) + unit;
     if (!base || Math.abs(cur - base) < Math.max(1e-6, Math.abs(base) * 0.005)) return `<b class="sv">${txt}</b>`;
     const pct = o.abs ? cur - base : (cur / base - 1) * 100, better = o.lowerBetter ? pct < 0 : pct > 0;
     // split: o.mid = the weapon's own value, before anything of yours (there are no forge levels any more, so it is mostly the base).
@@ -111,6 +113,7 @@
   const AREA_K = ['r', 'len', 'range', 'w'];
   const POW_K = ['dmg', 'dps', 'heal', 'hps'];
   // the class screen's preview (classes.js): the same card as here, for a level-0 skill, with the stats the class starts with
+  SU.span = span;
   SU.previewSkill = function (id, stats) {
     const pl = G.player; P = pl;
     const keep = [pl.stats, pl.buffs, pl.temps, pl._skm];
@@ -128,36 +131,41 @@
     const baseCd = ult ? d.cd : d.cd * A.SKILL_CD_MUL, cd = A.cdOf(sk), cdMid = A.cdOf(sk, true);
     const powBase = ult ? 1 : A.SKILL_POW_MUL, powMid = ult ? A.ultPower(sk, true) : A.power(sk, true);
     const pow = (ult ? A.ultPower(sk) : A.power(sk)) * (1 + st.dmg + st.skillDmg + (ult ? st.ultDmg || 0 : 0)); // 与ダメ and スキルダメージ add up, as in C.damageEnemy
+    // (held to gather it, js/skillcast.js: what a number of it comes to at the last step, where it grows)
+    const SC = G.SkillCast, held = SC && SC.kind(sk.id) === 'charge' ? SC.worth(sk, 3) : null, pHi = held ? SC.at(sk, 3, () => A.scaleP(sk)) : p;
+    const hi = (k, v) => { if (!held) return undefined; const x = v * (k === 'dmg' || k === 'dps' ? held.k : 1) * (p[k] ? pHi[k] / p[k] : 1); return x > v * 1.001 ? x : undefined; };
     const line = [`<span><label>クールタイム</label>${dv(cd, baseCd, { unit: '秒', lowerBetter: true, mid: cdMid })}</span>`], nums = [];
     // the actual numbers (what one hit / one second / one heal really amounts to with the current level and bonuses)
     const ek = A.effK(sk), ekMid = A.effK(sk, true); // heals grow with the effect factor, damage with the power factor
-    for (const [k, lab] of [['dmg', 'ダメージ'], ['dps', '毎秒ダメージ']]) if (p0[k] != null && p0[k] > 0) { const f = pow; line.push(`<span><label>${lab}</label>${dv(p0[k] * f, p0[k] * (k === 'heal' || k === 'hps' ? 1 : powBase), { dec: 0, mid: p0[k] * powMid })}</span>`); nums.push({ k, lab, v: p0[k] * f, dec: 0 }); }
+    for (const [k, lab] of [['dmg', 'ダメージ'], ['dps', '毎秒ダメージ']]) if (p0[k] != null && p0[k] > 0) { const f = pow; line.push(`<span><label>${lab}</label>${dv(p0[k] * f, p0[k] * (k === 'heal' || k === 'hps' ? 1 : powBase), { dec: 0, mid: p0[k] * powMid, hi: hi(k, p0[k] * f) })}</span>`); nums.push({ k, lab, v: p0[k] * f, hi: hi(k, p0[k] * f), dec: 0 }); }
     // what a level changes in the buff / heal skills goes into the description's own numbers (below); only the ones the text does not mention get a row
-    const eff = A.effInfo(sk).map((e) => ({ e, used: false })), effDv = (z) => dv(z.e[2], z.e[1], { mid: z.e[6], unit: z.e[3] === '倍' ? '' : z.e[3], dec: z.e[4] === undefined ? 0 : z.e[4], lowerBetter: !!z.e[5] });
-    for (const k of AREA_K) if (p0[k]) { const lab = k === 'len' ? '長さ' : k === 'range' ? '射程' : k === 'w' ? '幅' : '範囲'; line.push(`<span><label>${lab}</label>${dv(p[k], p0[k], { unit: 'm', mid: pMid[k] })}</span>`); nums.push({ k, lab, v: p[k], unit: 'm' }); break; }
-    if (p0.dur) { line.push(`<span><label>効果時間</label>${dv(p.dur, p0.dur, { unit: '秒', mid: pMid.dur })}</span>`); nums.push({ k: 'dur', lab: '効果時間', v: p.dur, unit: '秒' }); }
+    const effHi = held ? SC.at(sk, 3, () => A.effInfo(sk)) : null, eff = A.effInfo(sk).map((e, i) => ({ e, used: false, hi: effHi && effHi[i][2] > e[2] * 1.001 ? effHi[i][2] : undefined })), effDv = (z) => dv(z.e[2], z.e[1], { hi: z.hi, mid: z.e[6], unit: z.e[3] === '倍' ? '' : z.e[3], dec: z.e[4] === undefined ? 0 : z.e[4], lowerBetter: !!z.e[5] });
+    for (const k of AREA_K) if (p0[k]) { const lab = k === 'len' ? '長さ' : k === 'range' ? '射程' : k === 'w' ? '幅' : '範囲'; line.push(`<span><label>${lab}</label>${dv(p[k], p0[k], { unit: 'm', mid: pMid[k], hi: hi(k, p[k]) })}</span>`); nums.push({ k, lab, v: p[k], hi: hi(k, p[k]), unit: 'm' }); break; }
+    if (p0.dur) { line.push(`<span><label>効果時間</label>${dv(p.dur, p0.dur, { unit: '秒', mid: pMid.dur, hi: hi('dur', p.dur) })}</span>`); nums.push({ k: 'dur', lab: '効果時間', v: p.dur, hi: hi('dur', p.dur), unit: '秒' }); }
     if (sk.maxCharges > 1 || p0.charges) { line.push(`<span><label>チャージ</label>${dv(sk.maxCharges || 1, p0.charges || 1, { dec: 0, mid: p0.charges || 1 })}</span>`); nums.push({ k: 'charges', lab: 'チャージ', v: sk.maxCharges || 1, dec: 0 }); }
     // the description: numbers that come from the skill's own parameters are recomputed; every number is bold
     const used = new Set();
-    const desc = esc(d.desc).replace(/(\d+(?:\.\d+)?)(秒|m|体|個|本|%|倍)?/g, (all, n, u) => {
+    const desc = esc(d.desc).replace(/(\d+(?:\.\d+)?)(秒|m|体|個|本|%|倍)?/g, (all, n, u, at, str) => {
       const v = +n;
       let k = null;
       if (u === '秒') k = ['dur', 't'].find((x) => p0[x] === v && !used.has(x));
       else if (u === 'm') k = AREA_K.find((x) => p0[x] === v && !used.has(x));
       else if (!u) k = POW_K.concat(['n']).find((x) => p0[x] === v && !used.has(x));
       else if (u === '体' || u === '個' || u === '本') k = ['n'].find((x) => p0[x] === v && !used.has(x));
+      if (!k && u === 'm') { const z = eff.find((q) => q.e[3] === 'm' && q.e[1] === v); if (z) return effDv(z); }
+      if (!k && u === '秒' && held && held.t > 1 && /^スタン/.test(str.slice(at + all.length))) return dv(v, v, { unit: '秒', hi: v * held.t });
       if (!k) { const z = eff.find((q) => !q.used && (u === '%' || u === '倍' || !u) && ((u === '倍' || !u) ? Math.abs(q.e[1] - v) < 1e-6 && q.e[3] === '倍' : q.e[3] === '%' && (Math.round(q.e[1]) === v || Math.abs(q.e[1] - v) < 1e-6))); if (z) { z.used = true; return effDv(z) + (u === '倍' ? '倍' : ''); } }
       if (!k) return `<b class="sv">${n}${u || ''}</b>`;
       used.add(k);
       const cur = AREA_K.includes(k) || k === 'dur' ? p[k] : (k === 'heal' || k === 'hps') ? p0[k] * ek : POW_K.includes(k) ? p0[k] * pow : p[k]; // the real number: base x level x the skill power constant x bonuses
       const mid = AREA_K.includes(k) || k === 'dur' ? pMid[k] : (k === 'heal' || k === 'hps') ? p0[k] * ekMid : POW_K.includes(k) ? p0[k] * powMid : pMid[k];
-      return dv(cur, (k === 'heal' || k === 'hps') ? v : POW_K.includes(k) ? v * powBase : v, { mid, unit: u || '', dec: Number.isInteger(v) && Math.abs(cur - Math.round(cur)) < 0.05 ? 0 : 1 });
+      return dv(cur, (k === 'heal' || k === 'hps') ? v : POW_K.includes(k) ? v * powBase : v, { mid, hi: hi(k, cur), unit: u || '', dec: POW_K.includes(k) && cur >= 100 ? 0 : hi(k, cur) == null && Number.isInteger(v) && Math.abs(cur - Math.round(cur)) < 0.05 ? 0 : 1 });
     });
     const augs = [...P.buffs].filter(([id]) => G.BUFF_BY_ID[id] && G.BUFF_BY_ID[id].skill === sk.id);
     // (the card's own parts, for a page that lays them out itself: the codex, SU.skillParts)
-    // (nums: the same rows as plain numbers, for bars: { k, lab, v, unit, dec }; k the parameter (dmg, dps, r, len, range, w, dur, charges) or 'eff' for what else the skill does)
+    // (nums: the same rows as plain numbers, for bars: { k, lab, v, hi (its most, where it is held to gather), unit, dec }; k the parameter (dmg, dps, r, len, range, w, dur, charges) or 'eff' for what else the skill does)
     SU._parts = { cd: baseCd, rows: line.slice(1).concat(eff.filter((z) => !z.used).map((z) => `<span><label>${z.e[0]}</label>${effDv(z)}</span>`)).join(''), desc,
-      nums: nums.concat(eff.filter((z) => !z.used).map((z) => ({ k: 'eff', lab: z.e[0], v: z.e[2], unit: z.e[3] === '倍' ? '' : z.e[3], dec: z.e[4] }))) };
+      nums: nums.concat(eff.filter((z) => !z.used).map((z) => ({ k: 'eff', lab: z.e[0], v: z.e[2], hi: z.hi, unit: z.e[3] === '倍' ? '' : z.e[3], dec: z.e[4] }))) };
     const ready = A.ready(sk), left = sk.maxCharges ? `${sk.charges}/${sk.maxCharges}` : ready ? 'READY' : `${Math.ceil(sk.cd)}秒`;
     return `<div class="sc ${ult ? 'ult' : ''}" style="--rc:${R(d.rarity)}">
       <div class="sc-h"><span class="key">${key}</span><span class="ic">${d.icon}${G.Elem.badge(d)}</span><span class="nm">${esc(d.name)}${A.lvHTML(sk) ? `<b class="lv">${A.lvHTML(sk)}</b>` : ''}${ult ? '<em class="tag">ULT</em>' : ''}</span><span class="st ${ready ? 'ok' : ''}">${left}</span></div>

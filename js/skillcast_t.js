@@ -81,7 +81,7 @@
     spear: { k: 'charge', loop: 'steel' },
     fireball: { k: 'charge', loop: 'fire', up: { r: R } },
     magnet: { k: 'charge', loop: 'dark', up: { r: R } },
-    sk_shieldrush: { k: 'charge', loop: 'air', spot: rush((sk, i) => A.shieldDist(sk, false, i), (sk) => pOf(sk).w * 2), say: () => `距離最大+${A.CHARGE_CH[2]}m` },
+    sk_shieldrush: { k: 'charge', loop: 'air', spot: rush((sk, i) => A.shieldDist(sk, false, i), (sk) => pOf(sk).w * 2) },
     ult_mark: { k: 'charge', dmg: false, track: markTrack, spot: markSpot, say: '照準を合わせた敵を順に指定' },
     ult_bandolier: { k: 'charge', dmg: false, loop: 'steel', begin: (s) => { A.bandolierPlan(s.sk); }, go: 'ult_bandolier_go', say: '1か所に集中' },
     // ---- set where it is shown

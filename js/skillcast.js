@@ -45,13 +45,14 @@
   SC.now = () => S;
   SC.kind = (id) => (SC.T[id] ? SC.T[id].k : 'tap');
   // what the skill's card says of its key: [the press, what comes of it], null for one that just goes off. An entry's say: that text (a
-  // function of the id too); without one, a gathered one tells how much stronger it gets, one set down that its place is chosen
+  // function of the id too) beside how long it takes to gather in full - how much stronger it gets is in its numbers, least to most
+  // (statusui.js skillCard, SC.at) -, one set down that its place is chosen
   SC.way = function (id) {
     const T = SC.T[id], d = G.SKILL_BY_ID[id]; if (!T || !d) return null;
     const say = typeof T.say === 'function' ? T.say(id) : T.say;
     if (T.k === 'finish') return say ? ['もう一度押す', say] : null;
     if (T.k !== 'charge') return say ? ['発動', say] : T.k === 'place' ? ['発動', '場所を指定'] : null;
-    const k = d.ult ? SC.K.u : SC.K.s, L = []; if (T.dmg !== false) L.push(`ダメージ最大${k[2]}倍`); if (T.up && T.up.r && T.up.r[2] > 1) L.push(`範囲最大${T.up.r[2]}倍`); if (say) L.push(say);
+    const w = SC.worth({ id, def: d }, 3), L = []; if (w.k > 1 || w.t > 1 || w.up) L.push(`${(d.ult ? SC.STEP.u : SC.STEP.s)[1]}秒で最大`); if (say) L.push(say);
     return L.length ? ['長押し', L.join('・')] : null;
   };
   // going on now, and its key would spend the rest of it in one last blow
@@ -66,6 +67,8 @@
     const T = SC.T[sk.id] || {}, i = Math.max(0, Math.min(2, lv - 1)), ks = A.isUlt(sk) ? SC.K.u : SC.K.s;
     return { id: sk.id, lv: i + 1, i, k: T.dmg === false ? 1 : ks[i], t: T.time ? ks[i] : 1, up: T.up || null };
   };
+  // fn's answer as it would be for the skill held to that step (its numbers at the last one: statusui.js)
+  SC.at = function (sk, lv, fn) { const q = A.chg; A.chg = SC.worth(sk, lv); try { return fn(); } finally { A.chg = q; } };
 
   // ---------------- in hand / put away ----------------
   const POSE0 = { charge: 'cast_hold', place: 'cast_aim', peek: 'cast_aim' };

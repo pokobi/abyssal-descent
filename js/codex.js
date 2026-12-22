@@ -226,7 +226,7 @@
   const skRank = (n) => (n.k === 'dmg' || n.k === 'dps' || /ダメージ/.test(n.lab) ? 0 : n.k === 'r' || n.k === 'len' || n.k === 'range' || n.k === 'w' ? 1 : n.k === 'dur' ? 2 : 3);
   const way = (id) => { const w = G.SkillCast && G.SkillCast.way(id); return w ? `<span class="tag">${w[0]}：${U.esc(w[1])}</span>` : ''; };
   const skBars = (sp, ult) => (sp && sp.nums ? sp.nums.slice().sort((a, b) => skRank(a) - skRank(b)).map((n) => {
-    const t = +n.v.toFixed(n.dec ?? (Math.abs(n.v) < 10 ? 1 : 0)) + (n.unit || '');
+    const t = (n.hi != null ? G.StatusUI.span(n.v, n.hi, n.dec) : +n.v.toFixed(n.dec ?? (Math.abs(n.v) < 10 ? 1 : 0))) + (n.unit || '');
     return n.k === 'eff' ? `<div class="r cx-eff"><span>${SK_IC.eff}</span><span>${n.lab}</span><span class="v">${t}</span></div>` : bar(SK_IC[n.k], n.lab, n.v, skMax(ult, n.k), t);
   }).join('') : '');
   function renderDetail() {

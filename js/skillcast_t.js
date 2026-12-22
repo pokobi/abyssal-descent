@@ -1,0 +1,99 @@
+'use strict';
+// Which way each skill and ultimate is set off, and what is shown and gathered while it is in hand (skillcast.js: the kinds, and what an entry
+// may have). One that is not here goes off as its key goes down.
+(function () {
+  const SC = G.SkillCast, A = G.abilities, C = G.combat, U = G.U, V = U.V;
+  const P = () => G.player, R = SC.R;
+  // the numbers of a skill as its cast has them now (its augments and boons in them)
+  const pOf = (sk) => A.scaleP(sk);
+  // a circle where you aim, as far as the skill's own aim goes: r (sk) the reach of what lands there
+  const spot = (range, r) => (sk) => { const q = SC.aimAt(range), o = SC.ringAt(q.p, r(sk)); o.ok = q.ok; return o; };
+  const zone = (range) => spot(range, (sk) => pOf(sk).r);
+  const level = () => { const f = P().forward(); f.y = 0; return f.lengthSq() > 1e-6 ? f.normalize() : V(0, 0, -1); };
+  // the way a rush goes, on the floor (none while you look up or down it off the ground)
+  const rush = (len, w) => (sk, s) => { const p = P(); s.len = s.len === undefined ? len(sk, s.lv - 1) : s.len + (len(sk, s.lv - 1) - s.len) * 0.2; return p.grounded ? SC.bandAt(p.pos, level(), s.len, w(sk)) : null; };
+
+  // ---------------- 標的指定: the foes looked at while its key is held, one after another ----------------
+  // (the one nearest the sights within PICK of them is taken once it has been looked at for PICK_T s; a ring at its feet and a small one over
+  // its head from then on. Let go before any was taken, it marks those in sight as it always did)
+  const PICK = Math.cos(0.075), PICK_T = 0.1;
+  const seen = (e) => { const eye = G.camera.getWorldPosition(V()); return G.world.los(eye, e.centerPos()) || G.world.los(eye, V(e.pos.x, e.pos.y + (e.height || 1.6) * 0.9, e.pos.z)); };
+  function markTrack(s, dt) {
+    const max = A.markMax(s.sk), L = s.picks = (s.picks || []).filter((e) => e.alive && !e.dying);
+    if (L.length < max) {
+      const eye = G.camera.getWorldPosition(V()), f = P().forward(); let best = null, bk = PICK;
+      for (const e of G.enemies.inRadius(eye, 80)) {
+        if (!e.alive || e.ally || e.dying || L.includes(e)) continue;
+        const c = e.centerPos().sub(eye), l = c.length(), k = c.dot(f) / (l || 1);
+        // (a big one, or one close by, is as wide as it looks)
+        const wide = Math.cos(Math.min(0.6, Math.atan2((e.radius || 0.5) * 0.9, l) + 0.05));
+        if (k > Math.min(bk, wide) && (!best || k > bk) && seen(e)) { best = e; bk = Math.max(k, bk); }
+      }
+      if (best !== s.look) { s.look = best; s.lookT = 0; } else if (best && (s.lookT += dt) >= PICK_T) { L.push(best); s.look = null; if (G.sfx.markLock) G.sfx.markLock(L.length - 1); P().addShake(0.02); }
+    }
+    return L.length / Math.max(1, max);
+  }
+  const markSpot = (sk, s) => ({ ok: true, loops: [], marks: (s.picks || []).map((e) => [e.pos.x, e.pos.z, Math.max(0.7, (e.radius || 0.5) * 1.5), e.pos.y]) });
+
+  // ---------------- 剣舞: what is left of it, in six blades sent to one spot ----------------
+  const stormOn = () => { const p = P(); return !!(p.bladesUlt && p.bladesT > 0 && !(G.game.time - (A.stormAt || -9) < 0.6)); };
+  function stormEnd(sk) {
+    const p = P(), n = p.bladesN || 6, left = p.bladesT, dmg = (p.bladesDps * left) / n, r = p.bladesR || 3, t = G.game.time, aim = A.aim(60, true);
+    const to = aim.e ? aim.e.centerPos() : aim.point ? aim.point.clone() : p.chestPos().addScaledVector(p.forward(), 40);
+    p.bladesT = 0; p.bladesUlt = false;
+    for (let i = 0; i < n; i++) {
+      const a = t * 3.2 + 0.3 + (i / n) * Math.PI * 2, o = V(p.pos.x + Math.cos(a) * r, p.pos.y + 1, p.pos.z + Math.sin(a) * r);
+      // (a blade behind a wall comes from beside you)
+      const from = G.world.los(p.chestPos(), o) ? o : p.chestPos();
+      A.task(() => {
+        const pr = C.spawnProjectile({ kind: 'sblade', pos: from.clone(), vel: to.clone().sub(from).normalize().multiplyScalar(42), owner: 'player', dmg: C.scale(dmg), radius: 0.4, pierce: 99, life: 2.4,
+          info: { src: 'skill', sk: 'ult_bladestorm', ult: true, knock: 5 } });
+        if (pr) G.fx.sparks(from, null, 5, 0xe0e8ff, 5);
+        G.sfx.whoosh(0.5, 0.9 + i * 0.05);
+      }, 0.1 + i * 0.035);
+    }
+    if (G.CastAnim) G.CastAnim.play('ult_bladestorm_end');
+    p.addShake(0.12);
+  }
+
+  // ---------------- 不屈の城塞: what it stood up to, given back all round ----------------
+  const BACK = 0.3, BACK_R = 8;
+  const bastOn = () => { const p = P(), q = p.temps && p.temps.get('ult_bastion'); return !!(q && q.t > 0 && !(G.game.time - (A.bastAt || -9) < 0.6)); };
+  function bastEnd(sk) {
+    const p = P(), took = A.bastTook || 0, dmg = took * BACK * A.ultPower(sk), c = p.pos.clone(), dur = 0.3;
+    A.bastTook = 0; C.untemp('ult_bastion');
+    if (A.bastVx) { A.bastVx.end(0.15); A.bastVx = null; }
+    if (G.CastAnim) G.CastAnim.play('ult_bastion_end');
+    A.task(() => {
+      if (p.dead) return;
+      G.vfx.nova(c, BACK_R, dur, { style: 'gold' }); G.sfx.explosion && G.sfx.explosion(c, 0.7); G.sfx.magic(c, 'holy'); p.addShake(0.35);
+      A.radial(c, BACK_R, dur, (e) => {
+        const d = e.pos.clone().sub(c).setY(0); if (d.lengthSq() < 1e-4) d.copy(level()); d.normalize();
+        if (dmg >= 1) C.damageEnemy(e, dmg, { src: 'skill', sk: 'ult_bastion', ult: true, knock: 16, dir: d.setY(0.35) }); else e.knockback(d, 16);
+      });
+    }, 0.17);
+  }
+
+  SC.set({
+    // ---- held to gather
+    spear: { k: 'charge', loop: 'steel' },
+    fireball: { k: 'charge', loop: 'fire', up: { r: R } },
+    magnet: { k: 'charge', loop: 'dark', up: { r: R } },
+    sk_rushcut: { k: 'charge', loop: 'steel', spot: rush((sk, i) => A.rushDist(sk, false, i), (sk) => pOf(sk).w * 2), say: () => `距離最大+${A.RUSH_CH[2]}m` },
+    sk_shieldrush: { k: 'charge', loop: 'air', spot: rush((sk, i) => A.shieldDist(sk, false, i), (sk) => pOf(sk).w * 2), say: () => `距離最大+${A.CHARGE_CH[2]}m` },
+    ult_mark: { k: 'charge', dmg: false, track: markTrack, spot: markSpot, say: '照準を合わせた敵を順に指定' },
+    ult_bandolier: { k: 'charge', dmg: false, loop: 'steel', begin: (s) => { A.bandolierPlan(s.sk); }, go: 'ult_bandolier_go', say: '離すと投げる' },
+    // ---- set where it is shown
+    gravity: { k: 'place', spot: zone(40) },
+    decoy: { k: 'place', spot: (sk) => {
+      const q = SC.aimAt(8), o = SC.ringAt(q.p, 0.55); o.ok = q.ok; o.noCross = true;
+      if (A.skm(sk.id).x_twin) { const f = level(); o.marks = [[q.p.x - f.z * 3, q.p.z + f.x * 3, 0.55]]; }
+      o.yaw = P().yaw + Math.PI; return o;
+    }, ghost: () => (G.avatar && G.avatar.shade ? G.avatar.shade(SC.ghostMat(false)) : null) || new THREE.Group() },
+    ult_tsunami: { k: 'place', spot: (sk) => { const p = pOf(sk); return SC.bandAt(P().pos, level(), p.len, p.w); }, say: '向きを指定' },
+    // ---- shown while the key is down
+    // ---- its last blow
+    ult_bladestorm: { k: 'finish', on: stormOn, end: stormEnd, say: '残り時間分のダメージを照準へ放つ' },
+    ult_bastion: { k: 'finish', on: bastOn, end: bastEnd, say: () => `受け止めたダメージの${Math.round(BACK * 100)}%を周囲${BACK_R}mに放つ` },
+  });
+})();

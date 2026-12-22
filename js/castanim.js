@@ -377,6 +377,7 @@
   CA.TABLE = TABLE;
   CA.table = (o) => { Object.assign(TABLE, o); };
   CA.entryOf = (id) => TABLE[id] || CA.DEFAULT;
+  CA.has = (id) => !!TABLE[id];
   // what the motion of id would be: { move, dur, rel, delay, both, side } (seconds, at its speed)
   CA.info = function (id) {
     const e = CA.entryOf(id), mv = build(e); if (!mv) return null;

@@ -138,7 +138,7 @@ const play = 'G.ui.clearScreen(); G.game.state = "playing"; 1';
     check(!E(h).length && !E(g).length, 'no errors ' + E(h).concat(E(g)).slice(0, 4).join(' | ').slice(0, 600));
   } catch (e) {
     console.error(e); fails.push(String(e.message || e));
-    for (const [n, p] of [['host', h], ['guest', g]]) if (p) { try { console.log(n, await p.eval(`JSON.stringify({ live: G.Coop.live, role: G.Coop.role, room: G.Coop._inRoom, st: G.game.state, area: G.game.area, back: ${back}, cut: G.Coop._cut && { over: G.Coop._cut.over, note: G.Coop._cut.note }, late: G.Coop.lateInfo, sta: CoopNet.station, url: location.search })`)); console.log(n, p.errs.slice(0, 4).join(' | ').slice(0, 700)); } catch (x) { console.log(n, x.message); } }
+    for (const [n, p] of [['host', h], ['guest', g]]) if (p) { try { console.log(n, await p.eval(`JSON.stringify({ live: G.Coop.live, role: G.Coop.role, room: G.Coop._inRoom, st: G.game.state, area: G.game.area, back: ${back}, cut: G.Coop._cut && { over: G.Coop._cut.over, note: G.Coop._cut.note }, late: G.Coop.lateInfo, fp: String(G.Coop.fpOk), warm: !!G.game._warming, trans: !!G.game.transitioning, waits: !!G.Coop.late, load: (document.getElementById('ld-text') || {}).textContent, done: !!(document.getElementById('loading') || { classList: { contains: () => 1 } }).classList.contains('done'), lobby: !!(G.game.run && G.game.run.lobby), sta: CoopNet.station, url: location.search })`)); console.log(n, p.errs.slice(0, 4).join(' | ').slice(0, 700)); } catch (x) { console.log(n, x.message); } }
   } finally { ch.close(); srv.close(); }
   console.log(fails.length ? `\nRESUME TEST FAILED (${fails.length})` : '\nRESUME TEST PASSED');
   process.exit(fails.length ? 1 : 0);

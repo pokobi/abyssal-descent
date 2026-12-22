@@ -707,6 +707,7 @@
       sClass(el, 'empty', false);
       UI.setIc(el, sk.def.icon); UI.setEl(el, sk.def);
       const ready = G.abilities.ready(sk);
+      sClass(el, 'active-on', !!(G.SkillCast && G.SkillCast.ending(sk))); // (its key again: its last blow - skillcast.js)
       const mcd = Math.max(0.01, cap(sk.maxCd));
       const frac = sk.maxCharges ? (sk.charges > 0 ? 0 : sk.cd / mcd) : sk.cd / mcd;
       setCd(el, Math.max(0, Math.min(1, frac)), sk.maxCharges && sk.charges > 0 ? 0 : sk.cd, ready);
@@ -1359,6 +1360,7 @@
     const TABS = [
       ['ctrl', '🎮 操作', head('視点') + rowR('sens', '🖱️ マウス感度') + rowR('adsSens', '🎯 ADS感度倍率') + rowC('invertY', '↕️ 上下反転')
         + head('移動') + rowC('crouchToggle', '🧎 しゃがみ切替式') + rowC('autoSprint', `🏃 常に走る・${G.K('sprint')}で歩く`) + rowC('sprintTap', '🏃 スプリント切替式')
+        + head('スキル') + rowC('castRelease', '🎯 狙うスキルは押して離すと発動')
         + head('キー') + `<div class="set-row"><span>キー配置</span><button class="btn small" id="s-keys">キー設定を開く</button><span></span></div>`],
       ['view', '🖥️ 映像', head('見え方') + rowR('bright', '☀️ 明るさ') + rowR('fov', '👁️ 水平視野角')
         + head('画質') + `<div class="set-row"><span>画質</span><select id="s-quality"><option value="low">低</option><option value="med">中</option><option value="high">高</option></select><span></span></div>` + rowC('motionBlur', '💨 モーションブラー') + rowC('fullscreen', '⛶ 開始時フルスクリーン')
@@ -1398,7 +1400,7 @@
     }
     // (a row that does nothing under another setting is shown off: the toggle sprint while always running, the blur on low quality)
     const offRows = () => { for (const [id, off] of [['sprintTap', !!S.autoSprint], ['motionBlur', S.quality === 'low']]) { const inp = s.querySelector('#s-' + id); if (!inp) continue; inp.disabled = off; const r = inp.closest('.set-row'); if (r) r.style.opacity = off ? '0.45' : ''; } };
-    for (const id of ['dmgNums', 'crouchToggle', 'autoSprint', 'sprintTap', 'invertY', 'fullscreen', 'showFps', 'showSpeed', 'askTutorial', 'motionBlur']) { const inp = s.querySelector('#s-' + id); inp.onchange = () => { S[id] = inp.checked; G.save.write(); offRows(); }; }
+    for (const id of ['dmgNums', 'crouchToggle', 'autoSprint', 'sprintTap', 'invertY', 'castRelease', 'fullscreen', 'showFps', 'showSpeed', 'askTutorial', 'motionBlur']) { const inp = s.querySelector('#s-' + id); inp.onchange = () => { S[id] = inp.checked; G.save.write(); offRows(); }; }
     s.querySelector('#s-quality').onchange = (e) => { S.quality = e.target.value; G.save.write(); G.game.applyQuality(); offRows(); };
     offRows();
     s.querySelector('#s-back').onclick = () => { G.sfx.ui('click'); back(); };

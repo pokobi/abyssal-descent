@@ -45,13 +45,13 @@
   A.ultPower = (sk, bare) => Math.pow(1.25, bare ? (sk && sk.lv) || 0 : A.totalLv(sk)) * (1 + (!bare && sk ? A.skm(sk.id).dmg : 0));
   A.bastionRegenK = (sk, bare) => 1 + 0.04 * (bare ? (sk && sk.lv) || 0 : A.totalLv(sk));
   A.auras = [];
-  A.castUlt = function (sk) {
+  A.castUlt = function (sk, o) {
     env();
-    const prev = C.curSk; C.curSk = sk.id;
-    try { castUlt(sk); } finally { C.curSk = prev; }
+    const prev = C.curSk; C.curSk = sk.id; A.chg = (o && o.chg) || null;
+    try { castUlt(sk, o && o.place); } finally { C.curSk = prev; A.chg = null; }
   };
-  function castUlt(sk) {
-    const st = P.stats, def = sk.def, pw = A.ultPower(sk), id = sk.id, m = A.skm(id);
+  function castUlt(sk, place) {
+    const ch = A.chgOf(sk.id), st = P.stats, def = sk.def, pw = A.ultPower(sk) * ch.k, id = sk.id, m = A.skm(id);
     const p = A.scaleP(sk);
     const sc = (v) => v * pw, tmp = (a, d, s, i, l) => C.temp(a, d, A.effStats(sk, s), i, l);
     const info = { src: 'skill', ult: true };
@@ -62,7 +62,7 @@
       case 'ult_bastion': {
         tmp('ult_bastion', p.dur, { armor: m.x_fort ? 0.58 : 0.48, hpRegen: st.maxHp * (m.x_regen ? 0.015 : 0.009) * A.bastionRegenK(sk) }, '🏰', '不屈の城塞');
         // a golden barrier around you for as long as it lasts; a ring runs out to the 15 m it draws foes' aim from
-        VX.shield(P, 1.7, 0xffc040, p.dur, { c2: 0xfff4d0, alpha: 0.3, lift: 0.95 });
+        A.bastTook = 0; A.bastAt = G.game.time; A.bastVx = VX.shield(P, 1.7, 0xffc040, p.dur, { c2: 0xfff4d0, alpha: 0.3, lift: 0.95 });
         VX.nova(P.pos.clone(), 15, 0.45, { style: 'gold', dome: false });
         if (m.x_nova) { const c = P.pos.clone(); VX.nova(c, 8, 0.25, { style: 'gold' }); A.radial(c, 8, 0.25, (e) => { const to = e.pos.clone().sub(c).setY(0).normalize(); C.damageEnemy(e, sc(150), Object.assign({ knock: 20, dir: to.setY(0.5) }, info)); }); }
         G.fx.flash(P.chestPos(), 0xffd070, 80, 0.4, 16); G.sfx.magic(P.pos, 'holy'); G.sfx.shieldUp ? G.sfx.shieldUp() : G.sfx.bell();
@@ -241,7 +241,7 @@
         VX.nova(P.pos.clone(), 5, 0.3, { style: 'shock' }); G.fx.debris(P.pos.clone().add(V(0, 0.3, 0)), G.world.mats.rock, 8, 0.3, 6);
         G.sfx.monster(null, 'roar', 0.7, 0.8); P.addShake(0.5); break;
       }
-      case 'ult_bladestorm': P.bladesT = p.dur; P.bladesDps = sc(p.dps); P.bladesUlt = true; P.bladesN = 6; P.bladesR = 3 + (m.x_wide ? 1.5 : 0) + m.area * 3; P.bladesSk = id; G.sfx.whoosh(0.8, 0.6); break;
+      case 'ult_bladestorm': A.stormAt = G.game.time; P.bladesT = p.dur; P.bladesDps = sc(p.dps); P.bladesUlt = true; P.bladesN = 6; P.bladesR = 3 + (m.x_wide ? 1.5 : 0) + m.area * 3; P.bladesSk = id; G.sfx.whoosh(0.8, 0.6); break;
       case 'ult_execution': {
         // a red sigil under each foe within r; 2 s later (即決: 1 s) a blade of light comes down on every one still standing. Its other
         // upgrades (A.ultC, the block below): 罪の重さ (a share of what each took while marked, put on after the blade), 見せしめ (the foes
@@ -276,7 +276,7 @@
       }
       // (支援砲撃 / 突破 / 標的指定: their own block at the end of this file. False: nothing has gone off yet - the flare is only taken in
       // the hand, or put away again - and the cooldown waits)
-      default: ok = !!(A.ult3 && A.ult3(sk, { p, pw, sc, tmp, info, m }));
+      default: ok = !!(A.ult3 && A.ult3(sk, { p, pw, sc, tmp, info, m, ch, place }));
     }
     if (!ok) return;
     if (G.CastAnim) G.CastAnim.cast(id);   // (the arms' motion of the cast: castanim.js)
@@ -1169,7 +1169,7 @@
   A.cast = function (sk) {
     const b = brk();
     if (b) { if (!b.end && sk && A.isUlt(sk)) b.want = true; else if (sk) { G.sfx.ui('deny'); G.ui.abilityDeny(sk); } return; }
-    return cast0.call(A, sk);
+    return cast0.apply(A, arguments);
   };
   const wu0 = G.weapons.update;
   G.weapons.update = function (dt) {
@@ -1243,9 +1243,11 @@
       if (!G.world.los(eye, c) && !G.world.los(eye, V(c.x, e.pos.y + (e.height || 1.6) * 0.9, c.z))) continue;
       cand.push({ e, k: c.sub(eye).normalize().dot(fw) });
     }
-    if (!cand.length) { G.ui.toastSmall('💯 見えている敵がいない'); G.sfx.ui('deny'); G.ui.abilityDeny(sk); return false; }
+    // (o.place: the foes looked at while its key was held, in that order - skillcast_t.js. They are marked wherever they are by now)
+    const picks = Array.isArray(o.place) ? o.place.filter((e) => e.alive && !e.dying) : [];
+    if (!cand.length && !picks.length) { G.ui.toastSmall('💯 見えている敵がいない'); G.sfx.ui('deny'); G.ui.abilityDeny(sk); return false; }
     cand.sort((a, b) => b.k - a.k);
-    const m = A.skm(sk.id), list = cand.slice(0, p.n + MARK.more * m.x_more).map((x) => x.e), dur = p.dur;
+    const m = A.skm(sk.id), list = picks.length ? picks : cand.slice(0, A.markMax(sk)).map((x) => x.e), dur = p.dur;
     MK.list = list.slice();
     list.forEach((e, i) => {
       const d = 0.14 + i * 0.08;
@@ -1267,6 +1269,7 @@
   // your own blows; a teammate's blows on them are crits as before
   const MARK = { more: 4, ammo: 0.1, weak: 0.4, hunt: 1, first: 2.5, chain: 20 }, SLOW = { t: 1.5, k: 0.5 };
   const MK = { list: [], until: 0 };
+  A.markMax = (sk) => A.scaleP(sk).n + MARK.more * A.skm(sk.id).x_more;
   const ref = (e) => (e._nid !== undefined ? e._nid : e);
   function own(e, dur, m) {
     if (!e.alive) return;
@@ -1359,7 +1362,7 @@
   // fan: the spread (deg, the outer lines' angle apart); rel0 / relW: when the first pair of grenades leaves the hands and over how
   // long the rest follow (s into the motion); fuse0 / fuseStep: the left-most one's fuse and how much longer each next one's is
   // aimFan / aimPow: 狙い撒き's fan (a share of fan) and how much harder each is thrown; again: when 二投目's second motion starts (s after the first)
-  const BD = (A.BANDOLIER = { fan: 70, rel0: 0.79, relW: 0.12, fuse0: 1.45, fuseStep: 0.14, cap: { g_hole: 2, g_dyna: 2 }, cur: null, aimFan: 0.45, aimPow: 1.35, again: 1.5 });
+  const BD = (A.BANDOLIER = { fan: 70, rel0: 0.79, relW: 0.12, fuse0: 1.45, fuseStep: 0.14, cap: { g_hole: 2, g_dyna: 2 }, cur: null, aimFan: 0.45, aimPow: 1.35, again: 1.5, chFan: [1, 0.5, 0.12], early: 0.52 });
   // the kinds of n grenades, in the order they are drawn
   A.bandolierKinds = function (n) {
     // (what is carried: abilities.js grenOwned, with the 擲弾兵's endless 手榴弾 in it)
@@ -1382,30 +1385,38 @@
     if (sk.id === 'ult_bandolier') return bandolier(sk, o);
     return u3 ? u3.call(A, sk, o) : false;
   };
-  function bandolier(sk, o) {
-    const P = G.player, m = o.m || A.skm(sk.id), n = (sk.def.p.n || 8) + (m.x_more ? 4 : 0), per = Math.ceil(n / 2);
-    const kinds = A.bandolierKinds(n), pw = o.pw || A.ultPower(sk), area = G.game && G.game.area;
+  // which grenade goes where, and what each hand holds: called as the hands take them (held: skillcast_t.js), or as it goes off
+  A.bandolierPlan = function (sk, o) {
+    const m = (o && o.m) || A.skm(sk.id), ch = (o && o.ch) || A.ONE, n = (sk.def.p.n || 8) + (m.x_more ? 4 : 0), per = Math.ceil(n / 2);
+    // (held: the kinds the hands took are the ones thrown)
+    const kinds = ch.held && BD.kept && BD.kept.length === n ? BD.kept : A.bandolierKinds(n); BD.kept = kinds;
     // (the lines, left to right; the right hand throws the right half, each hand from the middle out as it sweeps away from it)
     const L = [];
-    const fan = BD.fan * (m.x_aim ? BD.aimFan : 1); // (狙い撒き: a narrower fan, thrown harder - throwOne)
+    // (狙い撒き: a narrower fan, thrown harder - throwOne; held to a step: narrower yet, all of them on one spot at the last - skillcast.js)
+    const fan = BD.fan * (m.x_aim ? BD.aimFan : 1) * BD.chFan[ch.i];
     for (let i = 0; i < n; i++) L.push({ i, a: n > 1 ? (i / (n - 1) - 0.5) * fan : 0, kind: null });
     const order = [];
     for (let j = 0; j < per; j++) { const r = Math.floor(n / 2) + j, l = Math.ceil(n / 2) - 1 - j; if (r < n) order.push({ ln: L[r], side: 1, j }); if (l >= 0 && l !== r) order.push({ ln: L[l], side: -1, j }); }
     order.forEach((x, k) => { x.ln.kind = kinds[k]; });
     // (what the hands hold: castanim_ults.js reads it as the motion starts - the kinds in each hand, from the middle out)
     BD.cur = { per, R: order.filter((x) => x.side > 0).map((x) => x.ln.kind), L: order.filter((x) => x.side < 0).map((x) => x.ln.kind), t0: G.game.time };
+    return { n, per, order };
+  };
+  function bandolier(sk, o) {
+    // (held: the grenades are out of their loops and crossed before the chest already, so they leave the hands BD.early s sooner)
+    const early = o.ch && o.ch.held ? BD.early : 0;
+    const P = G.player, m = o.m || A.skm(sk.id), pw = o.pw || A.ultPower(sk), area = G.game && G.game.area, { n, per, order } = A.bandolierPlan(sk, o);
     P.ubT = G.game.time;
-    for (const x of order) A.task(() => { if (P.dead || (G.game && G.game.area !== area)) return; throwOne(sk, x, pw, n); }, BD.relAt(x.j, per));
-    A.task(() => { if (G.sfx.bandolier) G.sfx.bandolier('draw'); }, 0.27);
-    A.task(() => { if (G.sfx.bandolier) G.sfx.bandolier('cross'); }, 0.5);
+    for (const x of order) A.task(() => { if (P.dead || (G.game && G.game.area !== area)) return; throwOne(sk, x, pw, n); }, BD.relAt(x.j, per) - early);
+    if (!early) { A.task(() => { if (G.sfx.bandolier) G.sfx.bandolier('draw'); }, 0.27); A.task(() => { if (G.sfx.bandolier) G.sfx.bandolier('cross'); }, 0.5); }
     if (!o.again) {
       // 補充: one of what you carry back in the pocket. 二投目: the whole motion again BD.again s on, as many thrown again
       if (m.x_refill) refill();
       if (m.x_twice) A.task(() => {
         if (P.dead || (G.game && G.game.area !== area)) return;
-        bandolier(sk, Object.assign({}, o, { again: true }));
+        bandolier(sk, Object.assign({}, o, { again: true, ch: Object.assign({}, o.ch || A.ONE, { held: false }) }));
         if (G.CastAnim && G.CastAnim.play) G.CastAnim.play('ult_bandolier');
-      }, BD.again);
+      }, BD.again - early);
     }
     return true;
   }

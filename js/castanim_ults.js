@@ -742,6 +742,86 @@
         if (L) { if (t < 1.4) { if (L.parent !== rig.L.hand) rig.L.hand.add(L); } else if (L.parent) L.parent.remove(L); show(L, t); }
       } };
   });
+  // held (skillcast.js): the first half of it, the fists kept crossed before the chest with the grenades fanned out under them, drawn in
+  // tighter and shaking at each step; let go, they are flung apart from there (_go: the second half alone, BD.early s sooner)
+  const bdBoth = (c, t, rig, on) => {
+    const see = (g) => { if (!g) return; const s = g.userData.slots; for (let j = 0; j < s.length; j++) s[j].visible = on(j, s.length); };
+    see(c.prop);
+    let L = bdSets.L; if (!L || L.userData.made !== c) { L = bdSet('L'); if (L) L.userData.made = c; }
+    if (L) { if (L.parent !== rig.L.hand) rig.L.hand.add(L); see(L); }
+  };
+  const BDX = [[-0.05, -0.125, -0.45], [-0.035, -0.185, -0.395]];
+  // (a hand laid by where its fingers point and which way its back looks. Held, the backs of the fists are to the eye, the fingers up
+  // along the line of the forearm, the grenades standing out between the knuckles)
+  const lay = (f, b) => { const z = new THREE.Vector3(-f[0], -f[1], -f[2]).normalize(), y = new THREE.Vector3(b[0], b[1], b[2]); y.addScaledVector(z, -y.dot(z)).normalize(); const e = new THREE.Euler().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(y, z), y, z)); return [e.x, e.y, e.z]; };
+  const BDH = lay([-0.62, 0.62, -0.48], [0.05, 0.55, 0.83]);
+  M('u_bandolier_ch', () => {
+    const TAKE = 0.27, k = (side) => {
+      const X = BDX[side > 0 ? 0 : 1], at = (x, y, z) => [X[0] + x, X[1] + y, X[2] + z], ks = [
+        { t: 0, p: LOW, q: LOWQ, f: 'relax' },
+        { t: 0.16, p: side > 0 ? [0.15, -0.47, -0.2] : [0.1, -0.4, -0.16], q: BDQ.grab, f: 'clawOpen', e: 'o' },
+        { t: TAKE, p: side > 0 ? [0.15, -0.48, -0.21] : [0.1, -0.41, -0.17], f: 'hold', e: 'b', s: 0.002 },
+        { t: 0.4, p: side > 0 ? [0.14, -0.22, -0.36] : [0.12, -0.25, -0.34], q: BDQ.up, e: 'o' },
+        { t: 0.56, p: X, q: BDH, e: 's' },
+        { t: 0.66, p: X, e: 's', s: 0.0012 },
+        { t: 0.8, p: at(-0.018, 0.012, 0.012), e: 'o', s: 0.002 },
+        { t: 1.34, p: at(-0.02, 0.01, 0.014), e: 's', s: 0.002 },
+        { t: 1.5, p: at(-0.036, 0.026, 0.026), e: 'o', s: 0.0034 }];
+      for (let t = 1.5, i = 0; t < 90; i++) { t += 0.95 + 0.12 * (i % 3); ks.push({ t, p: at(-0.036, 0.026 + (i % 2 ? 0.002 : -0.004), 0.026), e: 's', s: 0.0034 }); }
+      return ks;
+    };
+    return { dur: 90, hit: TAKE, both: true, prop: () => bdSet('R'), main: k(1), off: k(-1),
+      body: [{ t: 0 }, { t: 0.16, d: 0.02, p: -0.07, f: -0.01 }, { t: TAKE, d: 0.025, p: -0.075 }, { t: 0.56, p: 0.012, d: 0.006, f: -0.02 }, { t: 0.7, p: 0.012, d: 0.006, f: -0.02 },
+        { t: 0.84, d: 0.016, f: -0.028, p: 0.01 }, { t: 1.4, d: 0.016, f: -0.028, p: 0.01 }, { t: 1.56, d: 0.03, f: -0.036, p: 0.006, s: 0.0006 }, { t: 90, d: 0.03, f: -0.036, p: 0.006, s: 0.0006 }],
+      jolt: [[TAKE, 0.05]], snd: [[0, 'cl', 1.1], [0.14, 'cl', 1.2], [0.42, 'sw', 0.16, 0.14], [0.6, 'cl', 0.9], [0.72, 'cl', 0.9], [1.42, 'cl', 1.2]],
+      tick: (c, t, rig) => bdBoth(c, t, rig, () => t >= TAKE) };
+  });
+  M('u_bandolier_go', () => {
+    const BD = G.abilities && G.abilities.BANDOLIER, per = (BD && BD.cur && BD.cur.per) || 4, off = BD ? BD.early : 0.52;
+    const r0 = (BD ? BD.relAt(0, per) : 0.79) - off, r1 = (BD ? BD.relAt(per - 1, per) : 0.91) - off;
+    const k = (side) => [
+      { t: 0, p: BDX[side > 0 ? 0 : 1], q: BDH, f: 'hold' },
+      { t: r0 - 0.09, p: side > 0 ? [-0.1, -0.1, -0.4] : [-0.085, -0.155, -0.355], e: 's', s: 0.002 },
+      { t: r0, p: side > 0 ? [0.08, -0.09, -0.45] : [0.08, -0.12, -0.43], q: BDQ.rel, e: 'i' },
+      { t: r1, p: side > 0 ? [0.3, -0.08, -0.42] : [0.3, -0.1, -0.41], q: BDQ.out, f: 'splay', e: 'l' },
+      { t: r1 + 0.16, p: [0.44, -0.28, -0.22], q: [-0.4, -0.5, -0.3], f: 'relax', e: 'o' },
+      { t: 1.0, p: 'rest', q: RQ, f: 'rest', e: 's' }];
+    return { dur: 1.0, hit: r0, both: true, prop: () => bdSet('R'), main: k(1), off: k(-1),
+      body: [{ t: 0, d: 0.02, f: -0.03, p: 0.01 }, { t: r0 - 0.06, p: 0.024, f: -0.045, d: 0.02 }, { t: r1, p: -0.012, f: 0.055, d: 0.014 }, { t: 1.0 }],
+      jolt: [[r0 + 0.02, 0.07]], snd: [[0, 'cl', 1.1], [r0 - 0.03, 'sw', 0.5, 0.22]],
+      tick: (c, t, rig) => bdBoth(c, t, rig, (j, n) => t < (BD ? BD.relAt(j, n) - off : r0)) };
+  });
+
+  // 剣舞, its last blow: the arms laid out are gathered in over the breast, the hands' edges ahead, and thrust out together at the spot the
+  // blades go to; held there a moment, the fingers after them
+  M('u_bladestorm_end', () => {
+    const k = (d) => [
+      { t: 0, p: [0.31, -0.17, -0.38], q: Q.downOut, f: 'flat' },
+      { t: 0.08 + d, p: [0.13, -0.2, -0.3], q: [0.35, 0.25, -1.2], f: 'blade', e: 'o' },
+      { t: 0.15 + d, p: [0.055, -0.13, -0.56], q: [0.12, 0.04, -1.45], e: 'i', on: true },
+      { t: 0.21 + d, p: [0.056, -0.128, -0.565], e: 'b', s: 0.002 },
+      { t: 0.46, p: [0.062, -0.13, -0.56], e: 'l', s: 0.0012 },
+      { t: 0.62, p: [0.12, -0.24, -0.46], q: [0.2, 0.1, -1.1], f: 'relax', e: 's' },
+      { t: 0.9, p: 'rest', q: RQ, f: 'rest', e: 's' }];
+    return { dur: 0.9, hit: 0.15, both: true, main: k(0), off: k(0.02),
+      body: [{ t: 0 }, { t: 0.08, f: -0.03, p: 0.01 }, { t: 0.18, f: 0.075, p: -0.012, d: 0.01 }, { t: 0.46, f: 0.05, d: 0.008 }, { t: 0.9 }],
+      jolt: [[0.15, 0.12]], snd: [[0, 'cl', 1], [0.04, 'sw', 0.4, 0.14], [0.5, 'cl', 0.8]] };
+  });
+  // 不屈の城塞, its last blow: the braced fists drawn in across the breast, the head put down over them, and struck out and down to both
+  // sides, the breast thrown open
+  M('u_bastion_end', () => {
+    const k = (d, up) => [
+      { t: 0, p: [0.2, -0.17, -0.45], q: Q.lowFist, f: 'fist' },
+      { t: 0.09 + d, p: [-0.03, -0.15 + up, -0.36], q: [0.35, 1.1, -0.35], e: 'o', s: 0.002 },
+      { t: 0.13 + d, p: [-0.045, -0.145 + up, -0.35], e: 's', s: 0.004 },
+      { t: 0.2, p: [0.26, -0.13, -0.47], q: [0.1, -0.2, -0.5], e: 'i', on: true },
+      { t: 0.27, p: [0.33, -0.2, -0.42], q: [-0.1, -0.35, -0.5], e: 'o', s: 0.003 },
+      { t: 0.5, p: [0.32, -0.21, -0.42], e: 'l', s: 0.0014 },
+      { t: 0.95, p: 'rest', q: RQ, f: 'rest', e: 's' }];
+    return { dur: 0.95, hit: 0.18, both: true, main: k(0, 0.02), off: k(0.012, -0.03),
+      body: [{ t: 0, d: 0.02 }, { t: 0.12, d: 0.05, p: -0.03, f: -0.03, s: 0.0014 }, { t: 0.22, d: -0.01, p: 0.02, f: 0.06 }, { t: 0.5, f: 0.03, p: 0.006 }, { t: 0.95 }],
+      jolt: [[0.18, 0.2]], snd: [[0, 'cl', 1.2], [0.14, 'sw', 0.5, 0.18], [0.55, 'cl', 0.9]] };
+  });
   // (the left hand's grenades taken off it as any other motion starts - one cut short before they were thrown leaves them there)
   {
     const play0 = CA.play;
@@ -784,5 +864,9 @@
     ult_breach_twice: { m: 'u_breach_twice' }, //   二段叩き: hauled up and hammered down once more
     ult_mark: { m: 'u_mark' },                // 標的指定: the marks pointed out one by one
     ult_bandolier: { m: 'u_bandolier', side: 'R' },   // 絨毯爆撃: drawn from the bandolier, crossed, flung apart
+    ult_bandolier_ch: { m: 'u_bandolier_ch', side: 'R' },   //   held: crossed before the chest, drawn in tighter step by step
+    ult_bandolier_go: { m: 'u_bandolier_go', side: 'R' },   //   flung apart from there
+    ult_bladestorm_end: { m: 'u_bladestorm_end' },          // 剣舞, its last blow: the blades sent to one spot
+    ult_bastion_end: { m: 'u_bastion_end' },                // 不屈の城塞, its last blow: what it stood up to given back
   });
 })();

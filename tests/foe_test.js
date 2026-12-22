@@ -66,6 +66,8 @@ const only = process.argv.slice(2);
         const e = G.enemies.spawn(def, 10, new THREE.Vector3(at[1].x, at[1].y + (def.flyer ? 3 : 0), at[1].z), { noLoot: true, packChild: true });
         if (!e) return JSON.stringify({ err: 'no spawn' });
         e.state = 'chase'; e.atkCd = 0.2; e.aware = true;
+        // (with others beside it, js/foemoves.js, which one it takes is drawn: this one asked for by name, till it has been done)
+        const T = G.FoeMoves && G.FoeMoves.of && G.FoeMoves.of(e), own = !!T && T.some((m) => m.id === '${attack}');
         const hp0 = G.game.run.dmgTaken || 0;
         let attacked = false, ended = false, maxT = 0;
         // (a few tries: a lunge can fall short from where it happened to start; it should land within some 10 s. An attack still under way
@@ -74,7 +76,7 @@ const only = process.argv.slice(2);
         // (what the start of a run still makes ready - a busy machine makes it longer), and the foe stands frozen through them; counted on
         // the wall, the first foe tried lost most of its 10 s to that and did not attack, or its lunge started on the far side of a hang)
         const gt0 = GM.time, w0 = performance.now(), gt = () => GM.time - gt0;
-        for (let i = 0; performance.now() - w0 < 60000; i++) { await sl(50); if (e.attackState && (def.skills || ['${attack}']).includes(e.attackState.kind)) attacked = true; if (attacked && !e.attackState) ended = true; if (attacked && ended && gt() > 3 && ((G.game.run.dmgTaken || 0) > hp0 || '${attack}' === 'raise')) break; if (gt() >= 10 && !(attacked && !ended)) break; if (gt() >= 15) break; P.hp = P.stats.maxHp; P.invulnT = 0; }
+        for (let i = 0; performance.now() - w0 < 60000; i++) { await sl(50); if (e.attackState && (def.skills || ['${attack}']).includes(e.attackState.kind)) attacked = true; if (own && !attacked && e._mv && !e.attackState) e._mv.force = '${attack}'; if (attacked && !e.attackState) ended = true; if (attacked && ended && gt() > 3 && ((G.game.run.dmgTaken || 0) > hp0 || '${attack}' === 'raise')) break; if (gt() >= 10 && !(attacked && !ended)) break; if (gt() >= 15) break; P.hp = P.stats.maxHp; P.invulnT = 0; }
         const others = G.enemies.list.filter((o) => o.alive && o !== e && o.raisedBy !== e).map((o) => o.def.id), took = (G.game.run.dmgTaken || 0) - hp0, raised = G.enemies.list.filter((o) => o.alive && o.raisedBy === e).length;
         const model = !!(e.model && e.model.group && e.model.hits && e.model.hits.length);
         e.alive = false; e.remove && e.remove(); G.enemies.clear();

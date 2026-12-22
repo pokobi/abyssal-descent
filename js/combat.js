@@ -933,6 +933,7 @@
       if (P.elBrittle > 0) amount *= 1.15;
       if (G.Classes && G.Classes.allyGuard()) amount *= 0.75;
     }
+    if (!fall && P.temps.has('ult_bastion')) G.abilities.bastTook = (G.abilities.bastTook || 0) + amount; // (不屈の城塞: what it stood up to, given back by its last blow - skillcast_t.js)
     const ctx = { amount, red: 0, src: info.src || 'melee', attacker: info.attacker, elem: info.elem };
     G.buffs.emit('preDamaged', ctx);
     if (ctx.block) return 0;
@@ -1043,6 +1044,7 @@
       case 'dyna': for (let i = 0; i < 3; i++) add(PG.cyl8, mats.ceramic, 0.035, 0.25, 0.035, (i - 1) * 0.07, 0, 0); break;
       case 'mine': add(PG.cyl, mats.iron, 0.2, 0.06, 0.2); add(PG.sph, Object.getPrototypeOf(mats).glow || mats.glow, 0.03, 0.03, 0.03, 0, 0.04, 0); break; // (your own mine keeps its warm lamp in the blue depths: the area's materials are a wrapped copy there, world.js G.Blue.mats)
       case 'bolt': case 'arrow': add(PG.box, mats.woodDark, 0.025, 0.025, 0.7); add(PG.cone, mats.iron, 0.03, 0.1, 0.03, 0, 0, -0.38, -Math.PI / 2); add(PG.box, mats.cloth2, 0.005, 0.06, 0.12, 0, 0, 0.3); break;
+      case 'sblade': { const b = add(PG.oct3, new THREE.MeshStandardMaterial({ color: 0xe0e8ff, metalness: 1, roughness: 0.18, emissive: 0x5068a8, emissiveIntensity: 0.8 }), 0.13, 0.035, 0.8); b.castShadow = true; glow(0x7088d8, 0.42); break; } // (剣舞's blades sent off: skillcast_t.js)
       case 'nail': add(PG.box, mats.iron, 0.012, 0.012, 0.12); break;
       case 'harpoon': add(PG.box, mats.iron, 0.03, 0.03, 1.0); add(PG.cone, mats.iron, 0.06, 0.2, 0.06, 0, 0, -0.55, -Math.PI / 2); break;
       case 'sickle': { if (!C._sickGeo) C._sickGeo = new THREE.TorusGeometry(0.42, 0.06, 4, 14, Math.PI * 1.25); const b = new THREE.Mesh(C._sickGeo, mats.iron); g.add(b); add(PG.box, mats.woodDark, 0.05, 0.42, 0.05, 0.42, -0.2, 0); glow(0xff8030, 0.5); break; } // (the scarecrow's: spun as it flies)
@@ -1071,6 +1073,8 @@
     G.scene.add(g);
     return g;
   }
+  // a shot's own model to hold in the hand (castanim_hold.js): one of its own, never given back to the shots
+  C.shotModel = (kind) => { const m = projMesh(kind); if (m.parent) m.parent.remove(m); return m; };
   function releaseMesh(m) { m.visible = false; (projMeshes[m.userData.kind] = projMeshes[m.userData.kind] || []).push(m); }
   // a guardian falls: its shots, fields and anything it still had queued vanish with it
   C.purgeHostile = function () {
@@ -1110,6 +1114,7 @@
     // (how far behind the hand, along the line of sight, its drawn start is: a long thing - a spear, a stake - further, so that the whole
     // of it lies ahead of the eye; and how small a ball of fire or water is drawn as it leaves the hand, growing to its own size)
     if (p.mesh.userData.visS) { p.mesh.scale.setScalar(1); p.mesh.userData.visS = false; }
+    if (p.swell > 1) { p.mesh.scale.setScalar(p.swell); p.mesh.userData.visS = true; } // (one held to gather is larger: skillcast.js)
     // a throwable's own model drawn smaller (the little ones a blast scatters: lookS); set every time, the models being used again
     if (typeof o.look === 'string' && o.look.startsWith('gl_')) p.mesh.scale.setScalar(o.lookS || 1);
     // (the shots with a point are shaped with it to -z, and an object's lookAt turns its +z to where it looks: they flew point last.
@@ -1119,7 +1124,7 @@
       const vk = VIS_K[p.kind] || VIS_K.def, vf = G.CastAnim.visFrom(vk[0]);
       if (vf) {
         p.vis = { off: vf.sub(p.pos), T: G.CastAnim.VIS_T || 0.12, s0: vk[1] }; p.mesh.position.add(p.vis.off);
-        if (vk[1] < 1) { p.mesh.scale.setScalar(vk[1]); p.mesh.userData.visS = true; }
+        if (vk[1] < 1) { p.mesh.scale.setScalar(vk[1] * (p.swell || 1)); p.mesh.userData.visS = true; }
         if (p.vel.lengthSq() > 0.01) { const fl = p.headFwd ? -1 : 1; p.mesh.lookAt(p.mesh.position.x + p.vel.x * fl, p.mesh.position.y + p.vel.y * fl, p.mesh.position.z + p.vel.z * fl); }
       }
     }
@@ -1137,9 +1142,9 @@
     if (k >= 1 || p.stuck) { visEnd(p); return; }
     const e = k * k * (3 - 2 * k);
     p.mesh.position.addScaledVector(p.vis.off, 1 - e);
-    if (p.mesh.userData.visS) p.mesh.scale.setScalar(p.vis.s0 + (1 - p.vis.s0) * e);
+    if (p.mesh.userData.visS) p.mesh.scale.setScalar((p.vis.s0 + (1 - p.vis.s0) * e) * (p.swell || 1));
   }
-  function visEnd(p) { p.vis = null; if (p.mesh.userData.visS) { p.mesh.scale.setScalar(1); p.mesh.userData.visS = false; } }
+  function visEnd(p) { p.vis = null; if (p.mesh.userData.visS) { p.mesh.scale.setScalar(p.swell || 1); p.mesh.userData.visS = p.swell > 1; } }
   function trail(p, dt) {
     if (p.look) { G.GrenFX.trail(p, dt); return; }
     const pos = p.vis ? p.mesh.position : p.pos;   // (what it sheds is shed where it is seen)

@@ -488,6 +488,7 @@
     try { const o = bodyAll(); if (o) kit.add(o); } catch (e) { if (W.log) console.warn('warm kit bodies', e); }
     try { const o = G.Rift && G.Rift.kitObj ? G.Rift.kitObj() : null; if (o) kit.add(o); } catch (e) { if (W.log) console.warn('warm kit rift', e); }
     try { const o = G.WallAim && G.WallAim.kitObj ? G.WallAim.kitObj() : null; if (o) kit.add(o); } catch (e) { if (W.log) console.warn('warm kit wall preview', e); }   // (石壁's preview: wallaim.js)
+    try { const o = G.SkillCast && G.SkillCast.kitObj ? G.SkillCast.kitObj() : null; if (o) kit.add(o); } catch (e) { if (W.log) console.warn('warm kit skill cast', e); }   // (what a skill shows on the floor before it goes off: skillcast.js)
     try { kit.add(meleeAll()); } catch (e) { if (W.log) console.warn('warm kit melee', e); }
     try { const w = G.world; if (w) kit.add(hiddenCasters(w)); } catch (e) { if (W.log) console.warn('warm kit casters', e); }
     return kit;

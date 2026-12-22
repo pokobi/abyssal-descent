@@ -164,7 +164,7 @@
           G.ui.abilityFlash(sk);
         }
       }
-      if (I.hit('skill' + (i + 1))) A.cast(sk);
+      if (I.hit('skill' + (i + 1))) A.key(sk, i);
     }
     // consumables
     if (!P.duelLock) { A.updateItemKeys(dt); G.GrenHold.update(dt); } // a duel (duel.js) seals items and throwables
@@ -232,16 +232,24 @@
   }
   A.aim = aim;
 
-  A.cast = function (sk) {
+  // What the step a held skill was let go at is worth to its cast (skillcast.js SC.worth): lv, i its step from 0, k its strength, t the
+  // time of a stun or a freeze, up what of its numbers grows. ONE: a skill just pressed. A.chg: while a cast goes off, its own
+  A.ONE = { lv: 1, i: 0, k: 1, t: 1, up: null };
+  A.chg = null;
+  A.chgOf = (id) => (A.chg && A.chg.id === id ? A.chg : A.ONE);
+  // a skill's key pressed (skillcast.js has its own way for those that are held or placed)
+  A.key = (sk) => A.cast(sk);
+  // o: { chg, place } from skillcast.js; left out, it goes off as a short press does, where you aim
+  A.cast = function (sk, o) {
     if (!sk || P.dead) return;
     if (P.rewinding) { G.sfx.ui('deny'); G.ui.abilityDeny(sk); return; } // (巻き戻し's way back under way: rewind.js)
     if (P.liftLock || P.duelLock) { G.sfx.ui('deny'); G.ui.abilityDeny(sk); return; } // held up by the last guardian's gravity reversal (bosses6.js) / in a duel (duel.js)
     if (!A.ready(sk)) { G.sfx.ui('deny'); G.ui.abilityDeny(sk); return; }
     if (A.MOVE_SK.has(sk.id)) P.cutUse();
-    if (A.isUlt(sk)) return A.castUlt(sk);
-    const id = sk.id, CA = G.CastAnim;
+    if (A.isUlt(sk)) return A.castUlt(sk, o);
+    const id = sk.id, CA = G.CastAnim, chg = (o && o.chg) || null, place = o && o.place;
     if (CA && CA.pending(id)) return;   // (its throw is being swung: it goes off as the hand comes through)
-    const run = () => { const prev = C.curSk; C.curSk = id; try { castSkill(sk); } finally { C.curSk = prev; } };
+    const run = () => { const prev = C.curSk; C.curSk = id; A.chg = chg; try { castSkill(sk, place); } finally { C.curSk = prev; A.chg = null; } };
     // a throw holds its effect back until the hand is swung through (at most CA.MAX_DELAY s: castanim.js)
     if (CA && CA.hold(id, run)) return;
     run();
@@ -349,12 +357,13 @@
       if (p.dur) p.dur *= dk;
     }
     if (!p.dmg && !p.dps && p.range) p.range *= 1 + 0.04 * L; // a pure-utility jump goes farther
+    { const up = bare ? null : A.chgOf(sk.id).up, i = A.chgOf(sk.id).i; if (up && i) for (const k in up) { const u = up[k]; if (p[k] !== undefined) p[k] = u[0] === '+' ? p[k] + u[i + 1] : p[k] * u[i]; } } // (held to a step: skillcast.js)
     if (sk.id === 'barrier' || sk.id === 'ult_timestop') p.dur *= 1 + 0.04 * L; // (the only two whose level stretches the time; every other duration stays as it is)
     return p;
   };
   function castSkill(sk, place) {
-    const p = A.scaleP(sk), m = A.skm(sk.id);
-    const sc = (v) => v * A.power(sk);
+    const p = A.scaleP(sk), m = A.skm(sk.id), ch = A.chgOf(sk.id);
+    const sc = (v) => v * A.power(sk) * ch.k;
     const ek = A.effK(sk), tmp = (a, d, s, i, l) => C.temp(a, d, A.effStats(sk, s), i, l);
     const id = sk.id;
     const later = (fn, ms) => A.later(id, fn, ms);
@@ -573,7 +582,7 @@
         const kind = id === 'spear' ? 'spear' : id === 'icespear' ? 'icespear' : 'fireball';
         for (const ang of fan(m.x_triple)) {
           const d = d0.clone().applyAxisAngle(V(0, 1, 0), ang), k = 1; // (the side ones as hard as the middle one)
-          const pr = { kind, pos: o.clone(), vel: d.multiplyScalar(id === 'fireball' ? 40 : 65), grav: id === 'spear' ? 3 : 0, owner: 'player', dmg: sc(p.dmg) * k, radius: 0.25, pierce: id === 'fireball' ? 0 : 99, life: 4, info: { src: 'skill', shieldMul: p.shieldMul || 1, knock: 6 } };
+          const pr = { kind, pos: o.clone(), vel: d.multiplyScalar(id === 'fireball' ? 40 : 65 * [1, 1.15, 1.35][ch.i]), swell: id === 'fireball' ? [1, 1.25, 1.6][ch.i] : 1, grav: id === 'spear' ? 3 : 0, owner: 'player', dmg: sc(p.dmg) * k, radius: 0.25, pierce: id === 'fireball' ? 0 : 99, life: 4, info: { src: 'skill', shieldMul: p.shieldMul || 1, knock: 6 } };
           // (氷槍 throws water with its ice: the foe freezes - element.js EL.wet; 永久凍結: a second longer)
           if (id === 'icespear') pr.onHitEnemy = (e) => { G.Elem.wet(e); if (m.x_deep && e.alive && e._elFrozen && e.st.frozen > 0) e.st.frozen += 1; };
           if (id === 'fireball') { pr.explode = p.r; pr.info = { src: 'skill', burn: true, color: 0xff8030 }; if (m.x_napalm) pr.onDetonate = (q) => { C.explode(q.pos, q.explode, q.dmg, Object.assign({ src: 'explosion' }, q.info)); /* (an onDetonate takes the place of the blast: the fireball's own blast first, then the fire left behind) */ const g = q.pos.clone(); const fl = G.world.floorBelow(g.x, g.y + 0.5, g.z); if (fl > -50) g.y = fl; C.zone(g, p.r * 0.7, 4, 'fire', sc(28)); }; }
@@ -680,7 +689,7 @@
         break;
       }
       case 'decoy': {
-        const a = aim(8);
+        const a = place && place.at ? { floorPt: place.at.clone() } : aim(8);
         const mk = (pt) => { const d = C.addDecoy(pt, p.dur, sc(p.dmg) * (m.x_nova ? 1.5 : 1)); if (d && m.x_nova) d.explodeR = 8; };
         mk(a.floorPt); G.vfx.burst(a.floorPt.clone().add(V(0, 1, 0)), 1.2, 0x90a8c0);
         if (m.x_twin) { const f = P.forward(); f.y = 0; f.normalize(); mk(a.floorPt.clone().add(V(-f.z * 3, 0, f.x * 3))); }
@@ -749,7 +758,7 @@
       case 'magnet': {
         const o = P.handPos(); const a = aim(50, true); const tgt = a.e ? a.e.centerPos() : a.point;
         const d = tgt.sub(o).normalize();
-        C.spawnProjectile({ kind: 'darkorb', pos: o, vel: d.multiplyScalar(45), owner: 'player', dmg: sc(p.dmg), explode: p.r, radius: 0.3, life: 3, info: { src: 'skill' }, onDetonate: (pr) => {
+        C.spawnProjectile({ kind: 'darkorb', pos: o, vel: d.multiplyScalar(45), swell: [1, 1.2, 1.5][ch.i], owner: 'player', dmg: sc(p.dmg), explode: p.r, radius: 0.3, life: 3, info: { src: 'skill' }, onDetonate: (pr) => {
           const pt = pr.pos.clone();
           C.zone(pt, p.r, m.x_pull ? 2.0 : 1.0, 'gravity', 0, { onEnd: () => { C.explode(pt, p.r * 0.7, sc(p.dmg), { src: 'skill', color: 0xa060ff }); if (m.x_twin) later(() => C.explode(pt, p.r * 0.7, sc(p.dmg) * 0.6, { src: 'skill', color: 0xa060ff }), 600); } });
           G.sfx.magic(pt, 'dark');
@@ -848,7 +857,9 @@
   const rushMelee = () => P.melee || G.weapons.makeMelee(G.BARE_MELEE || 'fists');
   // (範囲拡張 and the skill-range boons stretch the run as they widen its reach)
   const rushStretch = (sk, bare) => (bare || !sk.def.p.w ? 1 : A.scaleP(sk).w / sk.def.p.w);
-  A.rushDist = (sk, bare) => (11 + (!bare && A.skm(sk.id).x_far ? 3 : 0)) * rushStretch(sk, bare);
+  // (RUSH_CH, CHARGE_CH: how much further each runs for the step it was held to - skillcast.js; i left out: of the cast going off)
+  A.RUSH_CH = [0, 2, 5]; A.CHARGE_CH = [0, 1.5, 4];
+  A.rushDist = (sk, bare, i) => (11 + (!bare && A.skm(sk.id).x_far ? 3 : 0) + (bare ? 0 : A.RUSH_CH[i === undefined ? A.chgOf(sk.id).i : i])) * rushStretch(sk, bare);
   A.rushRate = function () { const s = G.weapons.meleeStats(rushMelee()); return Math.max(A.RUSH_FLOOR, s.dmg / Math.max(0.15, s.swing)); };
   A.rushRaw = (sk) => A.rushRate() * A.RUSH_K * A.power(sk);
   // one foe's cut for the status card: base (the weapon as it comes, Lv1), mid (the levels alone), else all of it (与ダメ and 近接ダメージ
@@ -869,10 +880,10 @@
     if (P.grounded && d.y < 0.05) d.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw));
     d.normalize();
     const mel = rushMelee(), ms = G.weapons.meleeStats(mel);
-    const R = A.rush = { sk, id: sk.id, m, t: 0, d, dist: A.rushDist(sk), went: 0, sp: 0, going: false, w: p.w, hit: new Set(), n: 0, raw: A.rushRaw(sk), ms,
+    const R = A.rush = { sk, id: sk.id, m, t: 0, d, dist: A.rushDist(sk), went: 0, sp: 0, going: false, w: p.w, hit: new Set(), n: 0, raw: A.rushRaw(sk) * A.chgOf(sk.id).k, ms,
       el: G.Elem && G.Elem.wEl ? G.Elem.wEl(mel) : null, a: P.chestPos(), prev: P.pos.clone(), pts: [], area: G.game.area, landed: false, reset: false, ended: false };
     R.pts.push(R.a.clone());
-    P.dragT = A.RUSH_WIND + 0.05; P.invulnT = Math.max(P.invulnT || 0, 0.3);
+    P.dragT = A.RUSH_WIND + 0.05; P.invulnT = Math.max(P.invulnT || 0, 0.3, A.RUSH_WIND + R.dist / A.RUSH_SP + 0.04);
     C.temp('sk_rushcut', 0.55, {}, '🔪', '居合斬り');
     if (G.sfx.rushCut) G.sfx.rushCut(1, P.chestPos()); else G.sfx.whoosh(0.3, 1);
     A.flow((dt) => rushTick(R, dt));
@@ -993,7 +1004,7 @@
   // comes from the front (70 degrees either side of the view) is cut by the guard for the charge and a moment after (A.rushGuard).
   // A wall stops it with a crash; a foe thrown into a wall hits it (stone dust, a dull blow: 壁打ち strikes and stuns it again).
   A.CHARGE_SP = 20; A.CHARGE_WIND = 0.1; A.CHARGE_KNOCK = 18;
-  A.shieldDist = (sk, bare) => (8 + (!bare && A.skm(sk.id).x_far ? 3 : 0)) * rushStretch(sk, bare);
+  A.shieldDist = (sk, bare, i) => (8 + (!bare && A.skm(sk.id).x_far ? 3 : 0) + (bare ? 0 : A.CHARGE_CH[i === undefined ? A.chgOf(sk.id).i : i])) * rushStretch(sk, bare);
   // 盾突進's icon: a round shield of old bronze driven forward, the streaks of the rush behind it (its own drawing: the anvil it had
   // was the travelling smith's, GM.SVC_FORGE)
   {
@@ -1012,7 +1023,7 @@
     if (A.charge) return false;
     if (P.grapple && P.grapple.state === 'attached' && P.detachGrapple) P.detachGrapple(false);
     const d = V(-Math.sin(P.yaw), 0, -Math.cos(P.yaw));
-    const R = A.charge = { sk, id: sk.id, m, t: 0, d, dist: A.shieldDist(sk), went: 0, sp: 0, going: false, w: p.w, hit: new Set(), n: 0, dmg: p.dmg * A.power(sk), stun: p.t,
+    const R = A.charge = { sk, id: sk.id, m, t: 0, d, dist: A.shieldDist(sk), went: 0, sp: 0, going: false, w: p.w, hit: new Set(), n: 0, dmg: p.dmg * A.power(sk) * A.chgOf(sk.id).k, stun: p.t,
       prev: P.pos.clone(), area: G.game.area, stepT: 0.04, dipT: 0 };
     A.guard = { cut: A.effStats(sk, { armor: m.x_guard ? 0.6 : 0.48 }).armor, until: Infinity, area: G.game.area };
     P.dragT = A.CHARGE_WIND + 0.05;

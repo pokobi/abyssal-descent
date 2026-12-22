@@ -224,6 +224,7 @@
   };
   // (in the codex the damage first, then the reach, the time, the rest - the cooldown after them all; the status card keeps its own order)
   const skRank = (n) => (n.k === 'dmg' || n.k === 'dps' || /ダメージ/.test(n.lab) ? 0 : n.k === 'r' || n.k === 'len' || n.k === 'range' || n.k === 'w' ? 1 : n.k === 'dur' ? 2 : 3);
+  const way = (id) => { const w = G.SkillCast && G.SkillCast.way(id); return w ? `<span class="tag">${w[0]}：${U.esc(w[1])}</span>` : ''; };
   const skBars = (sp, ult) => (sp && sp.nums ? sp.nums.slice().sort((a, b) => skRank(a) - skRank(b)).map((n) => {
     const t = +n.v.toFixed(n.dec ?? (Math.abs(n.v) < 10 ? 1 : 0)) + (n.unit || '');
     return n.k === 'eff' ? `<div class="r cx-eff"><span>${SK_IC.eff}</span><span>${n.lab}</span><span class="v">${t}</span></div>` : bar(SK_IC[n.k], n.lab, n.v, skMax(ult, n.k), t);
@@ -318,11 +319,11 @@
     } else if (tab === 'ult') {
       html += skBars(sp, true);
       { const cd = sp ? sp.cd : o.cd; html += bar('⏳', 'クールタイム', cd, 160, +cd.toFixed(1) + '秒'); }
-      html += `<div><span class="tag">🔑 ${G.input.skillKey(0)}</span>${(() => { const c = G.Classes && G.Classes.LIST.find((x) => x.ult === o.id); return c ? `<span class="tag">🎁 ${c.icon}${c.name}の初期装備</span><span class="tag">🪙 ${U.fmt(o.price)}</span>` : `<span class="tag">🪙 ${U.fmt(o.price)}</span>`; })()}</div>`;
+      html += `<div><span class="tag">🔑 ${G.input.skillKey(0)}</span>${way(o.id)}${(() => { const c = G.Classes && G.Classes.LIST.find((x) => x.ult === o.id); return c ? `<span class="tag">🎁 ${c.icon}${c.name}の初期装備</span><span class="tag">🪙 ${U.fmt(o.price)}</span>` : `<span class="tag">🪙 ${U.fmt(o.price)}</span>`; })()}</div>`;
     } else if (tab === 'skill') {
       html += skBars(sp, false);
       { const cd = sp ? sp.cd : o.cd; html += bar('⏳', 'クールタイム', cd, 35, +cd.toFixed(1) + '秒'); }
-      html += `<div><span class="tag">🔑 ${G.input.skillKeys().join(' / ')}</span>${o.p.charges && !sp ? `<span class="tag">🔋 チャージ ${o.p.charges}</span>` : ''}<span class="tag">🪙 ${U.fmt(o.price)}</span></div>`;
+      html += `<div><span class="tag">🔑 ${G.input.skillKeys().join(' / ')}</span>${way(o.id)}${o.p.charges && !sp ? `<span class="tag">🔋 チャージ ${o.p.charges}</span>` : ''}<span class="tag">🪙 ${U.fmt(o.price)}</span></div>`;
     } else if (tab === 'buff') {
       html += `<div><span class="tag">${G.ui.catLabel(o.cat)}</span><span class="tag">${o.max > 1 ? '📚 最大' + o.max + '重ね' : '✨ 固有'}</span></div>`;
     }

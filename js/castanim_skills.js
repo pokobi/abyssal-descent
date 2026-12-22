@@ -1048,4 +1048,6 @@
     overdrive: { m: 'sk_slap' },                                 // 弾幕: the gun slapped awake
     ricostorm: { m: 'sk_zigzag' },                               // 乱反射: a ricochet's way traced
   });
+  // (what the holds of castanim_hold.js are made with)
+  CA.KIT = { heldBlade, heldShield, gripFist, qHeld, held, SLANT: HILT_SLANT };
 })();

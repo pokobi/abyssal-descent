@@ -120,6 +120,8 @@
   // a skill as it is before anything of yours (level 0, the bare stats): its real cooldown, its rows (damage, reach, time, charges, what
   // else it does) and its description with the real numbers in it - the numbers the fight uses, not the table's (the codex)
   SU.skillParts = function (id) { SU._parts = null; SU.previewSkill(id, Object.assign({}, G.PLAYER_BASE)); return SU._parts; };
+  // (its key held, or pressed again: js/skillcast.js)
+  const wayRow = (id) => { const w = G.SkillCast && G.SkillCast.way(id); return w ? `<div class="sc-w"><label>${w[0]}</label>${esc(w[1])}</div>` : ''; };
   function skillCard(sk, key) {
     const A = G.abilities, st = P.stats, d = sk.def, ult = !!d.ult;
     const p0 = d.p, p = A.scaleP(sk), pMid = A.scaleP(sk, true);
@@ -160,7 +162,7 @@
     return `<div class="sc ${ult ? 'ult' : ''}" style="--rc:${R(d.rarity)}">
       <div class="sc-h"><span class="key">${key}</span><span class="ic">${d.icon}${G.Elem.badge(d)}</span><span class="nm">${esc(d.name)}${A.lvHTML(sk) ? `<b class="lv">${A.lvHTML(sk)}</b>` : ''}${ult ? '<em class="tag">ULT</em>' : ''}</span><span class="st ${ready ? 'ok' : ''}">${left}</span></div>
       <div class="sc-l">${line.concat(eff.filter((z) => !z.used).map((z) => `<span><label>${z.e[0]}</label>${effDv(z)}</span>`)).join('')}</div>
-      <div class="sc-d">${desc}</div>${skLegend}
+      <div class="sc-d">${desc}</div>${wayRow(d.id)}${skLegend}
       ${augs.length ? `<div class="sc-a">${augs.map(([id, n]) => { const b = G.BUFF_BY_ID[id]; return `<span ${UI.tipAttr(b)} style="--rc:${R(b.rarity)}">${b.icon}${n > 1 ? `<sub>${n}</sub>` : ''}</span>`; }).join('')}</div>` : ''}</div>`;
   }
   function pileCard() {

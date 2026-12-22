@@ -283,7 +283,7 @@
       rot(J.chest, (rp.ads || 0) * 0.08, (rp.ads || 0) * -0.18, 0, k);
     }
     swapArm(B, dt, J, R, L);
-    bandolierArms(B, rp, dt, J, R, L);
+    castArms(B, rp, dt, J, R, L); bandolierArms(B, rp, dt, J, R, L);
     rot(J.head, rp.sp ? -0.2 : -pitch * 0.5, 0, 0, k);
     // the guard: the stance your own body takes in third person (avatar.js), laid over the pose
     if (rp.mm || J.gk) G.avatar.guardLayer(J, B.gH, { on: !!(rp.mm && rp.gd), kind: rp.mm ? G.avatar.guardKind(G.MELEE_BY_ID[rp.w]) : 'fist', sp: amp, pitch, low: rp.cr, slide: rp.cr && !air && sp > 6.5, air }, dt);
@@ -498,8 +498,20 @@
   // thrown ones are seen by fxsync.js), then back to the gun. Laid over whatever the arms were doing
   const UB = [[0, -0.2, -0.3, 0.1], [0.16, -0.35, -1.9, 0.35], [0.3, -0.4, -1.9, 0.3], [0.45, -1.2, -1.5, 0.6], [0.62, -1.35, -1.2, 0.95],
     [0.76, -1.4, -1.25, 1.0], [0.84, -1.5, -0.35, -0.6], [0.95, -1.35, -0.1, -1.25], [1.15, -0.9, -0.3, -0.7], [1.5, -1.5, -0.4, 0.2]];
+  // a skill in hand (skillcast.js; rp.ch: 1 - 3 the step it has gathered to, 4 aimed at a spot on the floor, 5 絨毯爆撃's fists held crossed):
+  // the left hand off the gun, drawn up beside the shoulder, higher and further back at each step, the body sunk and turned after it; or
+  // put out ahead over the ground; or both fists before the chest. Laid over what the arms were doing, eased in and out
+  function castArms(B, rp, dt, J, R, L) {
+    const c = rp.ch | 0; if (c) B.chN = c;
+    B.chK = Math.max(0, Math.min(1, (B.chK || 0) + (c ? dt : -dt) / 0.16)); if (!B.chK) return;
+    const n = B.chN, kk = Math.min(1, dt * 26) * B.chK, tr = n === 3 ? Math.sin(performance.now() * 0.05) * 0.02 : 0;
+    if (n === 5) { rot(R.sh, -1.35, 0, -0.95, kk); rot(R.el, -1.2, 0, 0, kk); rot(L.sh, -1.27, 0, 0.95, kk); rot(L.el, -1.2, 0, 0, kk); rot(J.chest, 0.08, 0, 0, kk); return; }
+    if (n === 4) { rot(L.sh, -1.3, 0, 0.16, kk); rot(L.el, -0.18, 0, 0, kk); rot(J.chest, 0.08, 0.1, 0, kk); return; }
+    rot(L.sh, -0.95 - 0.22 * n + tr, 0, -0.35 - 0.12 * n, kk); rot(L.el, -1.35 - 0.12 * n + tr, 0, 0, kk); rot(J.chest, 0.03 * n, 0.12 * n, 0, kk);
+  }
   function bandolierArms(B, rp, dt, J, R, L) {
-    if (rp.ub && !B.ubOn) { B.ubOn = 1; B.ubT = 0; } else if (!rp.ub && B.ubT >= 1.5) B.ubOn = 0;
+    // (held crossed first: the draw is done, it goes on from there)
+    if (rp.ub && !B.ubOn) { B.ubOn = 1; B.ubT = B.chK > 0 && B.chN === 5 ? 0.62 : 0; } else if (!rp.ub && B.ubT >= 1.5) B.ubOn = 0;
     if (B.ubT === undefined || B.ubT >= 1.5) return;
     B.ubT += dt;
     const t = Math.min(1.5, B.ubT); let i = 0; while (i < UB.length - 2 && t > UB[i + 1][0]) i++;

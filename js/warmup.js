@@ -169,6 +169,18 @@
   // kind), one model of every enemy kind. Without them the first of each to appear in play made the
   // page wait for its shader on the spot (0.1 - 0.5 s here, up to a second on a machine whose driver compiles slowly: the first
   // foe searched, the first mini shop). The enemies are built once a session; the rest each area (it uses the area's own materials).
+  // The kit as an area asks for it, and that kit let go once its shaders are made: the shapes cut for it alone are taken off the GPU (they
+  // stayed there, some fifty more with every area). A shape made before it, or shared, is another's and stays; one a cache keeps is only
+  // sent up again when it is next drawn
+  W.kit = function () {
+    const g0 = new THREE.BufferGeometry().id, kit = W.lateKit ? W.lateKit() : null; if (kit) kit.userData.g0 = g0;
+    return kit;
+  };
+  W.kitGone = function (kit) {
+    if (!kit || kit.userData.g0 == null) return;
+    const g0 = kit.userData.g0, keep = W._enemies; if (keep && keep.parent === kit) kit.remove(keep);
+    kit.traverse((o) => { const g = o.geometry; if (g && g.id > g0 && !g.userData.shared) g.dispose(); });
+  };
   W.lateKit = function () {
     const w = G.world, GM = G.game; if (!w || !w.mats || !GM) return null;
     const kit = new THREE.Group(); kit.name = 'warmKit'; kit.position.set(0, -800, 0);

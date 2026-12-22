@@ -2367,6 +2367,9 @@
       const own = new Set();
       this.group.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : null; if (ms) for (const m of ms) if (m && m.map && m.map.userData && m.map.userData.own) own.add(m.map); });
       for (const t of own) t.dispose();
+      // (the far country's materials know their world, levelgen.js farMat, and the renderer keeps every material with a shader of its own
+      // for good: through them every area of a run stayed in memory, some 20 MB each)
+      if (this._far) this._far.mtn.userData.w = this._far.bld.userData.w = null;
     }
   }
   World.SKY_Y = 500; // the top of a skyCap: high over anything a hook or a jump reaches

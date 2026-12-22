@@ -901,9 +901,9 @@
     } finally { R.field = keepField; R._blueGen = false; }
     GM._warming = true; if (kind === 'boss') GM.stage = 'boss'; // (the guardian's own body comes with the kit of its hall)
     try {
-      const kit = W.lateKit ? W.lateKit() : null; if (kit) scene.add(kit);
+      const kit = W.kit ? W.kit() : null; if (kit) scene.add(kit);
       const p = W.worldAsync(20000); if (kit) scene.remove(kit);
-      await p;
+      await p; W.kitGone(kit);
     } finally { GM._warming = false; GM.stage = st0; GM.bossIds = ids0; }
   };
   GM.bootAreaEnd = function () { setWorld(G.Lobby ? G.Lobby.build() : titleGen(false)); GM.titleT = 0; };
@@ -1282,10 +1282,10 @@
       const fade = document.getElementById('fade'), had = fade.classList.contains('on');
       fade.classList.add('on'); GM._warming = true;
       // (what turns up later in the area, as samples: their shaders made now with the rest; the compile is started at once, so they leave at once)
-      const kit = G.Warm.lateKit ? G.Warm.lateKit() : null; if (kit) G.scene.add(kit);
+      const kit = G.Warm.kit ? G.Warm.kit() : null; if (kit) G.scene.add(kit);
       // (and, while the drivers compile, where the gates' signs will hang and their faces: areas.js prepClear - they held the clear's frame)
       const prep = G.Areas.prepClear ? G.Areas.prepClear(w) : null;
-      GM._warmP = Promise.all([G.Warm.worldAsync(), prep, G.AutoQ ? G.AutoQ.warm() : null]).then(() => { if (G.world === w) firstFrameAhead(); GM._warming = false; if (!had) fade.classList.remove('on'); });
+      GM._warmP = Promise.all([G.Warm.worldAsync(), prep, G.AutoQ ? G.AutoQ.warm() : null]).then(() => { if (G.world === w) firstFrameAhead(); GM._warming = false; if (!had) fade.classList.remove('on'); if (kit) G.Warm.kitGone(kit); });
       if (kit) G.scene.remove(kit);
     } else { if (G.Warm) G.Warm.world(); if (G.Areas.prepClear) G.Areas.prepClear(w); }
   };
@@ -3086,7 +3086,7 @@
   GM.recordRun = recordRun;
 
   // ---------------- world ambience ----------------
-  const flameAcc = new Map();
+  const flameAcc = new WeakMap(); // (by the light itself: a Map kept the last areas' lights, and their worlds with them)
   const FIRE_COL = [0xff4a10, 0xff6a18, 0xff8a28, 0xffb040];
   const BLUE_COL = [0x1040ff, 0x2a6aff, 0x4a8aff, 0x80b8ff];
   function updateFireBeds(w, cp, dt) {

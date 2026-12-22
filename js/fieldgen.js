@@ -551,6 +551,14 @@
       text: { sub: '— 回廊の奥へ —', icon: '🚪', obj: '回廊の奥へ進め' },
     },
   };
+  // The guardian's field is entered by its gate and no other way: over the whole wall between the road and the arena, from under the floor
+  // up into the sky, stands an unseen one that leaves only the gate's opening free (World.skyCap: a body, a leap and a blink are held by
+  // it, shots, sight and the hook pass). The wall drawn is 4.6 m high in some fields and a bank of earth beside it 6 m: one walked over it
+  F.gateSeal = function (w) {
+    const g = w.bossGate; if (!g) return;
+    const x0 = g.x - g.w / 2, x1 = g.x + g.w / 2;
+    w.skyCap(-4, -12, g.z0, x0, g.z1); w.skyCap(x1, -12, g.z0, w.W + 4, g.z1); w.skyCap(x0, g.slide ? g.slide.dh : 7, g.z0, x1, g.z1);
+  };
   F.shellOf = (field) => F.SHELL[field] || (field === 'grave' ? F.SHELL.grave : F.SHELL.hall);
   LG.boss = function (area, seed, bossId) {
     const ids = Array.isArray(bossId) ? bossId : [bossId]; bossId = ids[0]; // (a hall for a group: laid out for the first; the nest ledge if any of them uses it)
@@ -585,6 +593,7 @@
     }
     if (!outdoor && SH.shafts !== false) H.lightShafts(w, rng, W, AD, 3);
     H.fireTops(w, { boss: true, AD });
+    F.gateSeal(w);
     w.spawn = { x: W / 2, y: 0, z: D - 4.5, yaw: 0 };
     w.isBoss = true;
     // judge reachability with the stone door open (it opens as you arrive)

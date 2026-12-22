@@ -427,11 +427,31 @@
       }
     };
 
+    // ---------------- the host's warnings on the floor ----------------
+    // each by its number (host.js teleOut): where the host's lies now, eased to between its words, and the end of one called off half way
+    const teIn = new Map(); // n -> { o: the pool's entry, t: how far it had run, to: [n, x, y, z, ry] }
+    K.teleIn = (n, o) => { if (n > 0 && o) teIn.set(n, { o, t: o.t, to: null }); };
+    const teleOn = (s) => s.o.active && s.o.t >= s.t; // (its clock gone back: the entry was taken for another)
+    K.handlers.tv = function (m) {
+      for (const a of m.m) { const s = Array.isArray(a) && a.length > 4 && a.every((v) => Number.isFinite(v)) && teIn.get(a[0]); if (s) s.to = a; }
+      for (const n of m.e) { const s = teIn.get(n); if (s && teleOn(s)) G.fx.endTelegraph(s.o); teIn.delete(n); }
+    };
+    function stepTeles(dt) {
+      const k = 1 - Math.exp(-dt * 20);
+      for (const [n, s] of teIn) {
+        if (!teleOn(s)) { teIn.delete(n); continue; }
+        s.t = s.o.t; const a = s.to; if (!a) continue;
+        const p = s.o.m.position, r = s.o.m.rotation, d = a[4] - r.y;
+        p.x += (a[1] - p.x) * k; p.y += (a[2] - p.y) * k; p.z += (a[3] - p.z) * k; r.y += Math.atan2(Math.sin(d), Math.cos(d)) * k;
+      }
+    }
+
     // ---------------- sending and receiving ----------------
     const base = K.onFrame;
     let sendT = 0;
     K.onFrame = function (dt) {
       if (base) base(dt);
+      if (teIn.size) stepTeles(dt);
       if (!here()) return;
       sendT -= dt;
       sndN = 0;
@@ -454,6 +474,8 @@
         if (z.sid && z.t >= z.dur - 0.4) { z.t = z.dur - 0.4; z.hold = (z.hold || 0) + dt; if (z.hold > 10) { endCopy(i); continue; } }   // (its maker's not gone yet: thin, not gone - at its very end its cloud would go and be poured anew)
         const rp = K.players.get(z.who); if (z.fol && rp) z.pos.copy(rp.pos);
         zoneVisual(z, gdt);
+        // a guest's whirl, well or hands: the foes are the host's, so it is here that they are drawn in and held
+        if (gdt > 0 && K.role === 'host' && K.live && !K.boutOn()) C.zoneHold(z, gdt, true);
         // a healing field heals whoever stands in it
         if (z.hps && !P.dead && !K.boutOn() && Math.hypot(P.pos.x - z.pos.x, P.pos.z - z.pos.z) < z.r) C.heal(z.hps * gdt, true);
         // a friend's smoke can hides whoever stands in it, as one's own does: smokeT here goes out with this player's state (ps 16), and the
@@ -494,8 +516,8 @@
           else if (kind === 'd') { K._net = true; try { ad.call(C, V(...a.p), a.dur, 0); } finally { K._net = false; } }
           else if (kind === 'z') {
             const cz = { pos: V(...a.p), r: a.r, dur: a.dur, t: 0, kind: a.k, who: a.who, fol: a.fol, hps: a.hps, bw: a.bw | 0, can: a.can | 0, sid: a.sid | 0 }; vz.push(cz);   // (bw: a 石壁's field, gone with the wall: putWall; can: a smoke can lies there, vfx.js VX.smokeCloud)
-            // what pulls or blinds has to work on the real foes
-            if (K.role === 'host' && K.live && !K.boutOn() && (a.k === 'gravity' || a.k === 'smoke')) { K._net = true; try { const hz = zn.call(C, V(...a.p), a.r, a.dur + (cz.sid ? 30 : 0), a.k, 0, {}); if (a.k === 'smoke' && hz) { hz.noLook = 1; if (cz.sid) cz.hz = hz; } } finally { K._net = false; } }
+            // what blinds has to work on the real foes (what draws them in or holds them: C.zoneHold, tickViz)
+            if (K.role === 'host' && K.live && !K.boutOn() && a.k === 'smoke') { K._net = true; try { const hz = zn.call(C, V(...a.p), a.r, a.dur + (cz.sid ? 30 : 0), a.k, 0, {}); if (hz) { hz.noLook = 1; if (cz.sid) cz.hz = hz; } } finally { K._net = false; } }
           }
           else if (kind === 'ze') { const i = vz.findIndex((z) => z.who === a.who && z.sid === a.sid); if (i >= 0) smokeGone(i); }
           else if (kind === 'a') vAuras.push({ id: a.id, k: a.k, t: a.t, r: a.r, col: a.col, fol: a.fol, who: a.who, heal: a.heal, c: a.c ? V(...a.c) : null, pt: a.pt ? V(...a.pt) : null, age: 0 });

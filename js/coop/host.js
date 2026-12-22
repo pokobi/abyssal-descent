@@ -337,8 +337,29 @@
     const tg = FX.telegraph, tl = FX.teleLine;
     // (sent in real seconds: a guardian whose clock runs fast fills its warnings as fast, FX.teleK - a guest, without that clock, saw them still filling as the blow fell)
     const real = (dur) => dur / (FX.teleK || 1);
-    FX.telegraph = function (p, r, dur, color, fan) { if (K.live) K.send({ t: 'tg', a: fan ? [K.vec(p), r, real(dur), color, fan.map((v) => Math.round(v * 1000) / 1000)] : [K.vec(p), r, real(dur), color] }); return tg.call(FX, p, r, dur, color, fan); };
-    FX.teleLine = function (a, b, width, dur, color) { if (K.live) K.send({ t: 'tl', a: [K.vec(a), K.vec(b), width, real(dur), color] }); return tl.call(FX, a, b, width, dur, color); };
+    // every warning given out has a number and is followed until it goes: one that moves or turns with whoever gathers it, and one called off
+    // half way, do the same on the guests' pages (sendTeles, each net beat; K.handlers.tv, fxsync.js). What lies on the floor is read, not
+    // what moved it: some guardians move it by hand
+    let teN = 0, teEnd = [];
+    const teles = new Map(); // the pool's entry -> { n, x, y, z, ry }: as the guests have it
+    const teleOut = (o, n) => {
+      const s = teles.get(o); if (s) { teEnd.push(s.n); teles.delete(o); } // (its entry taken for another warning: the old one is over)
+      if (n && o && o.m) { const p = o.m.position; teles.set(o, { n, x: p.x, y: p.y, z: p.z, ry: o.m.rotation.y }); }
+      return o;
+    };
+    function sendTeles() {
+      const mv = [];
+      for (const [o, s] of teles) {
+        if (!o.active) { teles.delete(o); if (o.t < o.ml - 0.05) teEnd.push(s.n); continue; } // (run out by itself: it does so there too)
+        const p = o.m.position, ry = o.m.rotation.y;
+        if (Math.abs(p.x - s.x) < 0.02 && Math.abs(p.y - s.y) < 0.02 && Math.abs(p.z - s.z) < 0.02 && Math.abs(ry - s.ry) < 0.01) continue;
+        s.x = p.x; s.y = p.y; s.z = p.z; s.ry = ry;
+        mv.push([s.n, ...K.vec(p), Math.round(ry * 1000) / 1000]);
+      }
+      if (mv.length || teEnd.length) { K.send({ t: 'tv', m: mv, e: teEnd }); teEnd = []; }
+    }
+    FX.telegraph = function (p, r, dur, color, fan) { const n = K.live ? ++teN : 0; if (n) K.send({ t: 'tg', n, a: fan ? [K.vec(p), r, real(dur), color, fan.map((v) => Math.round(v * 1000) / 1000)] : [K.vec(p), r, real(dur), color] }); return teleOut(tg.call(FX, p, r, dur, color, fan), n); };
+    FX.teleLine = function (a, b, width, dur, color) { const n = K.live ? ++teN : 0; if (n) K.send({ t: 'tl', n, a: [K.vec(a), K.vec(b), width, real(dur), color] }); return teleOut(tl.call(FX, a, b, width, dur, color), n); };
 
     // ---------------- areas ----------------
     const ea = GM.enterArea;
@@ -725,6 +746,7 @@
       if (!GM.run || !G.world) return;
       updateFields(dt);
       surviveStream(dt);
+      sendTeles();
       snapT -= dt;
       if (snapT <= 0) { snapT = 0.066; K.sendEnemies(); K.sendBoss(); }
       objT -= dt;

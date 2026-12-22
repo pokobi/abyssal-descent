@@ -1425,6 +1425,16 @@
     C.zones.push(z);
     return z;
   };
+  // what an area does to the foes in it all the time it lasts: a whirl and a well of gravity draw them in. far: another player's, whose own
+  // page can neither move nor hold the foes that stand here (coop/fxsync.js) - then the hands' hold too, given with their blows above
+  C.zoneHold = function (z, dt, far) {
+    const p = z.pos, r = z.r;
+    if (z.kind === 'whirl') { for (const e of G.enemies.inRadius(p, r)) { if (C.unmoved(e) || e.def.big) continue; const d = p.clone().sub(e.pos); d.y = 0; const l = d.length(); if (l > 0.8) G.enemies.pullTo(e, d.normalize(), Math.min(l, 2.5 * dt)); } }
+    if (z.kind === 'gravity') {
+      for (const e of G.enemies.inRadius(p, r * 1.2)) { if (C.unmoved(e)) continue; const d = p.clone().sub(e.pos); d.y = 0; const l = d.length(); if (l > 0.5) G.enemies.pullTo(e, d.normalize(), Math.min(l, 9 * dt)); e.st.stun = Math.max(e.st.stun || 0, 0.1); }
+    }
+    if (far && z.kind === 'grasp') for (const e of G.enemies.inRadius(p, r)) { if ((Math.abs(e.pos.y - p.y) > 3 && !e.def.flyer) || (G.Shrine && G.Shrine.cut(p, e.pos))) continue; e.st.root = Math.max(e.st.root || 0, 0.35); }
+  };
   function updateZones(dt) {
     const pl = G.player;
     for (let i = C.zones.length - 1; i >= 0; i--) {
@@ -1481,10 +1491,7 @@
           if (z.kind === 'smoke' && C.inSmoke(z, pl.pos)) pl.smokeT = 0.6;
         }
       }
-      if (z.kind === 'whirl') { for (const e of G.enemies.inRadius(p, r)) { if (C.unmoved(e) || e.def.big) continue; const d = p.clone().sub(e.pos); d.y = 0; const l = d.length(); if (l > 0.8) G.enemies.pullTo(e, d.normalize(), Math.min(l, 2.5 * dt)); } }
-      if (z.kind === 'gravity') {
-        for (const e of G.enemies.inRadius(p, r * 1.2)) { if (C.unmoved(e)) continue; const d = p.clone().sub(e.pos); d.y = 0; const l = d.length(); if (l > 0.5) G.enemies.pullTo(e, d.normalize(), Math.min(l, 9 * dt)); e.st.stun = Math.max(e.st.stun || 0, 0.1); }
-      }
+      C.zoneHold(z, dt);
       if (z.t >= z.dur) { G.vfx.zoneEnd(z); if (z.onEnd) G.abilities.withSk(z.sk || null, z.onEnd)(z); const j = C.zones.indexOf(z); if (j >= 0) C.zones.splice(j, 1); } // (by itself, not by its place: the list may have changed under the loop)
     }
   }

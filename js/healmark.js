@@ -4,7 +4,8 @@
 // (ui.js UI.lowK: from half health down, stronger the lower) and beating with the heart (ui.js UI.beatAt): a lamp over it and its water
 // brighter, a pale column of light standing up from it, and while it is out of view a mark at the screen's edge pointing to it (drawn
 // as the hunted foes' marks are, placed by the same reckoning: enemies.js E.edgeAt).
-// Only one that would take you now: not used, the HP short of full, the price in hand; never while you are down. Each screen by its own
+// Only one that would take you now: not used, the HP short of full, the price in hand; never while you are down, nor from the guardian's
+// gate falling shut behind you until it is dead (its road's basin is out of reach then - pokobi, 2026-12-23). Each screen by its own
 // player: the HP, the coins, the fountain's draught (GM.shop, made on each screen), the basin's (GM.run.treated) and the shrine's prayer
 // (it.used, not sent between screens) are each player's own, and are what the use itself checks - so a guest's screen shows what that
 // guest could use, and nothing is sent.
@@ -39,6 +40,7 @@
   // ---------------- what would take you now (the point it stands on, or null) ----------------
   function where(kind, w, coins) {
     const GM = G.game;
+    if (GM.stage === 'boss' && GM.bossEngaged && !GM.areaCleared) return null;
     if (kind === 'fount') { const S = GM.shop; return w.fountainPos && GM.stage === 'shop' && S && S.w === w && !S.fountUsed && coins >= GM.fountainCost() ? w.fountainPos : null; }
     if (kind === 'basin') { const B = w.basin; return B && !G.Rooms2.basinUsed() && coins >= GM.fountainCost() ? B.pos : null; }
     if (!w.altarPos) return null; // (the shrine: only a rest room has an altar)

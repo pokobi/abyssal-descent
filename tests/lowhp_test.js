@@ -117,6 +117,11 @@ const HELP = `
     await sleep(1500);
     r = await J(`const B = G.world.basin; return { s: hm('basin'), hlW: B.hlW, hlL: B.hlL, em: B.water.material.emissiveIntensity, li: B.light.intensity, I0: B.I0 };`);
     check(r.s.shown && r.s.lamp > 0 && r.hlW > 0 && r.em > 1.01 && r.li > r.I0 * 1.01, `the basin shown, its own water (${r.em.toFixed(2)}) and light (${r.li.toFixed(2)} of ${r.I0}) raised`);
+    // (the fight with the guardian on, the flag set by hand for a moment: nothing shown until it is over)
+    await p.eval('G.game.bossEngaged = true; 1'); await sleep(1200);
+    r = await J(`const s = hm('basin'); G.game.bossEngaged = false; return s;`);
+    check(!r.shown && r.k === 0 && !r.mark, 'the guardian fought: the basin not shown');
+    await sleep(1500); check((await hm('basin')).shown, '(the flag back: shown again)');
     await p.eval('G.Rooms2.useBasin(); 1'); await sleep(1500);
     r = await J(`const B = G.world.basin; return { s: hm('basin'), used: G.Rooms2.basinUsed(), hlW: B.hlW, hlL: B.hlL };`);
     check(r.used && !r.s.shown && r.s.k === 0 && !r.hlW && !r.hlL, 'drawn: gone, its water and light back as they were');

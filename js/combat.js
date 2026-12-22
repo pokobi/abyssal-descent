@@ -912,6 +912,7 @@
   C.damagePlayer = function (amount, info) {
     if (!P || P.dead || (G.game.state !== 'playing' && G.game.state !== 'inv')) return 0;
     info = info || {};
+    if (G.game._warming) return 0; // (the area still being made ready behind the black: a shared game goes on meanwhile where it is ready - game.js enterArea)
     if (P.invulnT > 0 || (G.game.dev && G.game.dev.god) || (G.Lobby && G.Lobby.active)) return 0; // (the hall of descent hurts nobody: lobby.js)
     if (P.rewinding) return 0; // (巻き戻し's way back: nothing reaches you - no blow, shot, blast, ground, fall or status: rewind.js)
     if (G.Arrival && G.Arrival.safe()) return 0; // (nor the lift chamber, before its threshold is once crossed: arrival.js)

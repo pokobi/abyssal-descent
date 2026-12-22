@@ -590,9 +590,9 @@
       // 薙ぎ払い: the spade cocked back to the right, swept round in front at chest height (crouch under it or step back); in the
       // last phase it comes back the other way
       a_sweep(a, dt) {
-        const s = this.ps, W = a.wind || (this.phase >= 3 ? 0.8 : 0.95), SW = 0.42, rev = !!a.rev, th0 = rev ? 1.75 : -2.3, th1 = rev ? -2.3 : 1.75;
-        const c = this.pos.clone().addScaledVector(this.fwd(), 4.8);
-        if (!a.tele) { a.tele = G.fx.telegraph(c, 5.5, W, 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('sweep', '⚠ 薙ぎ払い — しゃがむか下がれ'); } else if (a.t < W) G.fx.teleMove(a.tele, c);
+        const s = this.ps, W = Math.max(a.wind || 0, this.phase >= 3 ? 0.8 : 0.95), SW = 0.42, rev = !!a.rev, th0 = rev ? 1.75 : -2.3, th1 = rev ? -2.3 : 1.75;
+        // (its warning: the very sector the blade goes through, about him, turning with him; full as the blade is half way round)
+        if (!a.tele) { a.tele = G.fx.telegraph(this.pos.clone().setY(0), 9.3, W + SW / 2 - a.t, 0xff5030, [this.yaw, 1.72]); G.sfx.attackWind(this.pos, true); this.hint('sweep', '⚠ 薙ぎ払い — しゃがむか下がれ'); } else if (a.t < W) { G.fx.teleMove(a.tele, this.pos.clone().setY(0)); a.tele.m.rotation.y = this.yaw; }
         if (a.t < W) {
           this.face(Pl().pos, dt, 3);
           const k = seg(a.t, 0, W * 0.7);
@@ -617,8 +617,8 @@
       // 叩きつけ: up overhead and down in front - the blow where it lands (sidestep), a ring of shock out across the floor (jump it);
       // the blade then stuck in the ground while he hauls it out
       a_slam(a, dt) {
-        const s = this.ps, W = a.wind || (this.phase >= 3 ? 0.9 : 1.05), DN = 0.2, ST = STUCK[this.phase - 1];
-        if (!a.c) { a.c = V(); a.tele = G.fx.telegraph(a.c.copy(this.pos).addScaledVector(this.fwd(), 3.8), 2.9, W, 0xff4020); G.sfx.attackWind(this.pos, true); this.hint('slam', '⚠ 叩きつけ — 衝撃はジャンプ'); }
+        const s = this.ps, W = Math.max(a.wind || 0, this.phase >= 3 ? 0.9 : 1.05), DN = 0.2, ST = STUCK[this.phase - 1];
+        if (!a.c) { a.c = V(); a.tele = G.fx.telegraph(a.c.copy(this.pos).addScaledVector(this.fwd(), 3.8), 2.9, W + DN, 0xff4020); G.sfx.attackWind(this.pos, true); this.hint('slam', '⚠ 叩きつけ — 衝撃はジャンプ'); }
         if (a.t < W) {
           if (a.t < W * 0.6) { this.face(Pl().pos, dt, 2.4); a.c.copy(this.pos).addScaledVector(this.fwd(), 3.8).setY(0); G.fx.teleMove(a.tele, a.c); }
           const k = seg(a.t, 0, W * 0.8);
@@ -721,7 +721,8 @@
           const w = this.world; a.to.x = U.clamp(a.to.x, 3, w.W - 3); a.to.z = U.clamp(a.to.z, 3, (w.arenaD || w.D) - 3);
           const h = G.world.raycast ? G.world.raycast(V(a.from.x, 1, a.from.z), a.dir, L) : null; if (h && h.t < L) a.to.copy(a.from).addScaledVector(a.dir, Math.max(4, h.t - 1.2));
           for (let k = 0; k < 12 && !floorOK(a.to.x, a.to.z) && hd(a.to, a.from) > 4; k++) a.to.addScaledVector(a.dir, -1.5);   // (it lands on floor)
-          G.fx.teleLine(a.from, a.to, 3.4, W - UN, 0xff4020); this.hint('throw', '⚠ 棺投げ — 線から出ろ'); G.sfx.chain && G.sfx.chain(0.6, 0.7);
+          G.fx.teleLine(a.from, a.to, 3.4, W - UN, 0xff4020); G.fx.telegraph(a.to, 3, W - UN + FL, 0xff4020);   // (the lane it flies down, and the blast where it lands)
+          this.hint('throw', '⚠ 棺投げ — 線から出ろ'); G.sfx.chain && G.sfx.chain(0.6, 0.7);
           a.yaw = Math.atan2(a.dir.x, a.dir.z);
         }
         this.yaw += U.wrapAngle(a.yaw - this.yaw) * Math.min(1, dt * 5);

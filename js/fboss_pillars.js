@@ -1097,7 +1097,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           if (t >= a.W) {
             a.go = true; a.landT = a.t + 0.75; this.pz.crouch = 0; this.pz.mouth = 0.9;
             // (the spot taken again as it leaps, where you are going: its circle shown for the flight)
-            const T2 = this.aimFloor(P.pos.clone().addScaledVector(P.vel, 0.3)); if (hd(T2, a.T) < 9) { a.T = T2; this.tl(a, G.fx.telegraph(a.T, 4.5, 0.75, TELE)); }
+            const T2 = this.aimFloor(P.pos.clone().addScaledVector(P.vel, 0.3)); if (hd(T2, a.T) < 9) { if (a.tele && a.tele.active) G.fx.endTelegraph(a.tele); a.T = T2; a.tele = this.tl(a, G.fx.telegraph(a.T, 4.5, 0.75, TELE)); }   // (the first circle goes: it does not come down there)
             const to = V(a.T.x - this.bp.x, 0, a.T.z - this.bp.z).normalize();
             this.leapTo(a.T.clone().addScaledVector(to, -1.0), UP, to, 0.75, a.from === 'floor' ? 3.2 : 1.8, 'floor', null);
             G.sfx.monster(this.bp.clone(), 'hiss', 0.65, 1.1);
@@ -1111,7 +1111,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           a.rest = a.t;
         }
         if (a.hit && a.t - a.rest > 0.75) {
-          if (++a.i < a.n) { a.T = this.aimFloor(P.pos); a.W = 0.7; a.t0 = a.t; a.go = false; a.hit = false; a.from = 'floor'; this.tl(a, G.fx.telegraph(a.T, 4.5, a.W + 0.75, TELE)); return false; }
+          if (++a.i < a.n) { a.T = this.aimFloor(P.pos); a.W = 0.7; a.t0 = a.t; a.go = false; a.hit = false; a.from = 'floor'; a.tele = this.tl(a, G.fx.telegraph(a.T, 4.5, a.W + 0.75, TELE)); return false; }
           return true;
         }
         return false;
@@ -1128,13 +1128,15 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         if (!a.dir) {
           const M = J.head.localToWorld(V(0, 0, 1.2));
           a.M = M; a.dir = V(P.pos.x - M.x, P.pos.y + 1.0 - M.y, P.pos.z - M.z).normalize(); a.W = 0.95;
-          a.lane = this.tl(a, G.fx.teleLine(V(M.x, 0, M.z), V(M.x + a.dir.x * 21, 0, M.z + a.dir.z * 21), 1.4, a.W, TELE));
+          a.lane = this.tl(a, G.fx.teleLine(V(M.x, 0, M.z), V(M.x + a.dir.x * 21, 0, M.z + a.dir.z * 21), 2.4, a.W, TELE));
           G.sfx.monster(M, 'hiss', 0.9, 0.9);
         }
         this.lookAt.copy(a.M).addScaledVector(a.dir, 10);
         if (!a.shot) {
           this.pz.mouth = 1; this.pz.rear = this.mode === 'floor' ? 0.35 : 0; this.pz.sac = 0.3;
           if (a.t < a.W - 0.2) { const M = J.head.localToWorld(V(0, 0, 1.2)); a.dir.lerp(V(P.pos.x - M.x, P.pos.y + 1.0 - M.y, P.pos.z - M.z).normalize(), Math.min(1, dt * 1.5)).normalize(); }
+          // (the lane follows its aim, so that the tongue goes down the lane you see)
+          if (a.lane && a.lane.active) { const M = J.head.localToWorld(V(0, 0, 1.2)), h = Math.hypot(a.dir.x, a.dir.z) || 1, dx = a.dir.x / h, dz = a.dir.z / h; a.lane.m.position.set(M.x + dx * 10.5, a.lane.m.position.y, M.z + dz * 10.5); a.lane.m.rotation.y = Math.atan2(dx, dz); }
           if (a.t >= a.W) { a.shot = true; a.len = 0.5; this.tgA = { out: true, tip: V() }; this.tongueHp = 1; this.tg.alive = true; G.sfx.whoosh && G.sfx.whoosh(0.25, 1, false); }
           return false;
         }
@@ -1316,7 +1318,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           if (!o.live) continue;
           o.t += dt; if (o.t < 0) continue;
           // (one that falls on you: where you are as it starts to fall)
-          if (o.onP) { o.onP = false; const q = P.pos.clone().addScaledVector(P.vel, 0.35).setY(0); if (this.floorOK(q.x, q.z)) { o.T.set(q.x, this.floorY(q.x, q.z) ?? 0, q.z); o.M.set(q.x, 16, q.z); o.v.set(0, (o.T.y - 16) / o.ft + 0.5 * G_ACC * o.ft, 0); } o.tele = G.fx.telegraph(o.T, o.r, o.ft, TELE); }
+          if (o.onP) { o.onP = false; const q = P.pos.clone().addScaledVector(P.vel, 0.35).setY(0); if (this.floorOK(q.x, q.z)) { o.T.set(q.x, this.floorY(q.x, q.z) ?? 0, q.z); o.M.set(q.x, 16, q.z); o.v.set(0, (o.T.y - 16) / o.ft + 0.5 * G_ACC * o.ft, 0); } o.tele = G.fx.telegraph(o.T, o.r, o.ft / this.rate(), TELE); }   // (its fall is on its own clock: the circle full as it lands)
           o.m.visible = true;
           const k = Math.min(o.t, o.ft), p = o.M.clone().addScaledVector(o.v, k); p.y -= 0.5 * G_ACC * k * k;
           o.m.position.copy(this.root.worldToLocal(p)); o.m.rotation.x += o.spin.x * dt; o.m.rotation.y += o.spin.y * dt;
@@ -1377,7 +1379,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         a.dir = V(P.pos.x - this.bp.x, 0, P.pos.z - this.bp.z).normalize();
         const from = this.bp.clone(); let L = 6;
         while (L < 30 && this.inHall(from.x + a.dir.x * L, from.z + a.dir.z * L, 3) && this.floorOK(from.x + a.dir.x * L, from.z + a.dir.z * L)) L += 1;
-        this.tl(a, G.fx.teleLine(from.clone().setY(0), from.clone().addScaledVector(a.dir, L).setY(0), 3.4, W, TELE));
+        this.tl(a, G.fx.teleLine(from.clone().setY(0), from.clone().addScaledVector(a.dir, L).setY(0), 5.2, W, TELE));
         G.sfx.monster(this.bp.clone().setY(1), 'hiss', 0.6, 1.0); G.sfx.attackWind && G.sfx.attackWind(this.bp, true);
       }
       // 落石: up onto a pillar near you, wound about its head; it shakes the pillar and stones fall round it and on you
@@ -1442,7 +1444,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           if (a.hidden && !this._camoTip) { this._camoTip = true; G.ui.toastSmall('🦎 柱に化けた'); }
           if (t > a.hold || a.found) {
             a.out = true; a.t2 = a.t; this.pz.camo = 0; a.hidden = false;
-            if (!a.found) { a.T = this.aimFloor(P.pos); this.tl(a, G.fx.telegraph(a.T, 4, 0.65, TELE)); G.sfx.monster(this.bp.clone(), 'screech', 0.6, 1.1); for (const e of this.J.eyes) e.glint.visible = true; this.glintT = 0.4; }
+            if (!a.found) { a.T = this.aimFloor(P.pos); this.tl(a, G.fx.telegraph(a.T, 4, 0.65 + 0.55, TELE)); G.sfx.monster(this.bp.clone(), 'screech', 0.6, 1.1); for (const e of this.J.eyes) e.glint.visible = true; this.glintT = 0.4; }
           }
           return false;
         }

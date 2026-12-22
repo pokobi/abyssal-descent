@@ -795,7 +795,7 @@
           if (!a.sw) { a.sw = 1; sfx('whoosh', 0.9, 1.0); sfx('chain', 0.5, 0.6); }
           // the hook is what hits: near it and low enough
           const h = this.hookP;
-          if (!a.hitP && Math.hypot(P.pos.x - h.x, P.pos.z - h.z) < 2.6 && P.pos.y < h.y - HOOK_H + 0.3) {
+          if (!a.hitP && Math.hypot(P.pos.x - h.x, P.pos.z - h.z) < 2.6 && P.pos.y < Math.min(h.y - HOOK_H + 0.3, 1.0)) {   // (jumped, however high the falls have swung it)
             a.hitP = true; this.hit(a.dmg, 'melee', h.clone(), null);
             const tg = T1.set(P.pos.x - this.pos.x, 0, P.pos.z - this.pos.z).normalize(); const side = T2.set(tg.z, 0, -tg.x).multiplyScalar(a.dir || 1);
             P.vel.addScaledVector(side, 9).addScaledVector(tg, 6); P.vel.y = Math.max(P.vel.y, 4); FX().sparks(h.clone(), null, 10, 0xffd8a8, 8); sfx('impact', h.clone(), 'metal');
@@ -808,9 +808,10 @@
         return a.t > W + 0.55 + a.rec;
       }
       // hook drop: the jib swung over you, the hook let fall onto the circle, a shock along the floor from it
+      // (it is let go at W + 0.15 and falls in real time, about 0.31 s: the circle is full as it lands)
       a_hook(a, dt, rdt) {
         const P = Pl(), T = this.T, W = a.wind;
-        if (!a.c) { a.c = this.clampReach(P.pos.clone().setY(0)); this.hookAim = a.c; a.tc = G.fx.telegraph(a.c.clone(), a.r, W + 0.35, COL.phys); sfx('chain', 0.8, 0.7); sfx('plantFoeNet', this.pos.clone().setY(6), 'mMove'); }
+        if (!a.c) { a.c = this.clampReach(P.pos.clone().setY(0)); this.hookAim = a.c; a.tc = G.fx.telegraph(a.c.clone(), a.r, W + 0.15 + 0.31 * this.atkRate(), COL.phys); sfx('chain', 0.8, 0.7); sfx('plantFoeNet', this.pos.clone().setY(6), 'mMove'); }
         if (a.t < W + 0.15) {
           this.faceOff(a.c, rdt, 3, 0.35); this.aimCrane(a.c, 7.6); T.hookL = 1.0; T.crouch = 0.2; T.lean = -0.05;
           return false;
@@ -844,7 +845,7 @@
           this.face(a.aim, rdt, 3.5);
           this.aimArm(a.aim); T.jaw = 1; T.crouch = 0.25; T.lean = 0.05; T.twist = -0.15;
           const o = this.pos.clone().setY(0.05), e = o.clone().add(T1.copy(a.aim).sub(o).setY(0).normalize().multiplyScalar(28));
-          if (!a.tl && a.t >= W - 0.45) { a.tl = G.fx.teleLine(o, e, 1.6, (W - a.t), COL.phys); a.tele = [a.tl]; sfx('plantFoeNet', wr.clone(), 'mCharge'); }
+          if (!a.tl && a.t >= W - 0.45) { a.tl = G.fx.teleLine(o, e, 2.8, (W - a.t), COL.phys); a.tele = [a.tl]; sfx('plantFoeNet', wr.clone(), 'mCharge'); }
           return false;
         }
         if (!a.shot) { a.shot = 1; g.mode = 'fly'; g.p.copy(wr); g.dir.copy(a.aim).sub(wr).normalize(); g.v.copy(g.dir).multiplyScalar(44); g.flown = 0; sfx('chain', 0.6, 1.1); sfx('whoosh', 0.5, 0.8); T.jaw = 1; }

@@ -335,8 +335,10 @@
       return res;
     };
     const tg = FX.telegraph, tl = FX.teleLine;
-    FX.telegraph = function (p, r, dur, color, fan) { if (K.live) K.send({ t: 'tg', a: fan ? [K.vec(p), r, dur, color, fan.map((v) => Math.round(v * 1000) / 1000)] : [K.vec(p), r, dur, color] }); return tg.call(FX, p, r, dur, color, fan); };
-    FX.teleLine = function (a, b, width, dur, color) { if (K.live) K.send({ t: 'tl', a: [K.vec(a), K.vec(b), width, dur, color] }); return tl.call(FX, a, b, width, dur, color); };
+    // (sent in real seconds: a guardian whose clock runs fast fills its warnings as fast, FX.teleK - a guest, without that clock, saw them still filling as the blow fell)
+    const real = (dur) => dur / (FX.teleK || 1);
+    FX.telegraph = function (p, r, dur, color, fan) { if (K.live) K.send({ t: 'tg', a: fan ? [K.vec(p), r, real(dur), color, fan.map((v) => Math.round(v * 1000) / 1000)] : [K.vec(p), r, real(dur), color] }); return tg.call(FX, p, r, dur, color, fan); };
+    FX.teleLine = function (a, b, width, dur, color) { if (K.live) K.send({ t: 'tl', a: [K.vec(a), K.vec(b), width, real(dur), color] }); return tl.call(FX, a, b, width, dur, color); };
 
     // ---------------- areas ----------------
     const ea = GM.enterArea;

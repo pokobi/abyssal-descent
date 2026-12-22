@@ -1060,7 +1060,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           // where the head comes down: ahead of it, a little to its left (the hammer's side)
           const side = V(dir.z, 0, -dir.x);
           a.T = this.pos.clone().addScaledVector(dir, a.step + 6.2).addScaledVector(side, 0.9).setY(0);
-          this.tl(a, this.tele(a.T, 3.4, W + GO * 0.5));
+          this.tl(a, this.tele(a.T, 3.4, W + GO));
           G.sfx.attackWind(this.pos, true);
         }
         const t = a.t;
@@ -1116,7 +1116,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         this.bt.twist = this.bp.twist = lerp(0.35, -0.3, e); this.bt.lean = this.bp.lean = lerp(-0.05, 0.4, e); this.bt.crouch = this.bp.crouch = 0.5;
         S.tgt = [lerp(0.15, -0.1, e), lerp(0.45, -1.22, e), lerp(0.2, 0.05, e), lerp(1.9, 0.05, e), lerp(1.5, 1.2, e), 0]; this.snapArm(S);
         if (k < 1) this.moveBy(4.5 * this.rate() * (1 - k), dt, a.dir);
-        if (!a.hitP && k > 0.35) {
+        if (!a.hitP && k > 0.35 && t < W + GO + 0.3) {   // (not once the spear is drawn back)
           const o = a.o, dx = P.pos.x - o.x, dz = P.pos.z - o.z, al = dx * a.dir.x + dz * a.dir.z, lat = Math.abs(dx * a.dir.z - dz * a.dir.x);
           if (al > -1 && al < L + 1 && lat < 1.35 && P.pos.y < 3.5) { a.hitP = true; this.hit(NUM.dmg.thrust, 'melee', P.pos.clone()); P.vel.addScaledVector(a.dir, 9); P.vel.y = Math.max(P.vel.y, 3); }
           if (k > 0.6 && !a.spk) { a.spk = true; const tp = this.tipW(S, 1, vb); G.fx.dust(tp.setY(0.1), V(0, 1, 0), 0x6a645e, 6); }
@@ -1146,6 +1146,11 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           a.ln = this.teleL(from.clone().setY(0.06), from.clone().addScaledVector(dir, 40).setY(0.06), 0.45, AIM, this.var.glow); this.tl(a, a.ln);
           this.charge('X', 1);
         }
+        // (the line follows its aim, so that the bolt goes down the line you see)
+        if (a.aim && a.ln && a.ln.active) {
+          const dir = P.chestPos().addScaledVector(P.vel, 0.22).sub(from).setY(0).normalize();
+          a.ln.m.position.set(from.x + dir.x * 20, a.ln.m.position.y, from.z + dir.z * 20); a.ln.m.rotation.y = Math.atan2(dir.x, dir.z);
+        }
         if (a.i < n && a.t >= a.nt) {
           a.i++; a.aim = false; a.nt = a.t + AIM + GAP; a.loose = 0.18;
           G.fx.endTeleLine(a.ln);
@@ -1166,7 +1171,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           this.armTo(D, [-0.55, -1.4, -0.15, 1.45, 0.1, 0], 5);
           if (a.t >= G1 - W && !a.ln) {
             a.dir = this.fwd(); a.yaw = this.yaw;
-            a.ln = this.tl(a, this.teleL(this.pos.clone().setY(0.05), this.pos.clone().addScaledVector(a.dir, L).setY(0.05), 3.8, W));
+            a.ln = this.tl(a, this.teleL(this.pos.clone().setY(0.05), this.pos.clone().addScaledVector(a.dir, L).setY(0.05), 5.2, W));
             G.sfx.attackWind(this.pos, true); this.tip('bash', '⚠ 突進 — 横へ');
           }
           if (a.ln) { this.yaw += wrap(a.yaw - this.yaw) * Math.min(1, dt * 8); this.charge('D', (a.t - (G1 - W)) / W); }
@@ -1211,7 +1216,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         if (k < 1) this.moveBy(3.5 * this.rate() * (1 - k), dt, a.dir);
         this.root.updateMatrixWorld(true);
         const hp = J.hand.getWorldPosition(vc);
-        if (!a.hitP && k > 0.15 && !P.dead && (a.hp0 ? this.segD(a.hp0, hp) : 9) < 1.4) {
+        if (!a.hitP && k > 0.15 && a.t < W + GO + 0.1 && !P.dead && (a.hp0 ? this.segD(a.hp0, hp) : 9) < 1.4) {   // (only as it reaches out: not on the way back)
           a.hitP = true; a.held = true; a.ht = 0; a.tick = 0.5; this.hit(NUM.dmg.grab, 'melee', P.pos.clone()); Gm.grip = 1;
           G.sfx.impact(hp, 'metal'); G.sfx.chain && G.sfx.chain(0.4, 0.6); this.tip('grab2', '✋ 掴まれた — 手を撃て');
           return false;
@@ -1256,7 +1261,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           a.leg = hd(l0, P.pos) < hd(l1, P.pos) ? 0 : 1;
           const side = V(Math.cos(this.yaw), 0, -Math.sin(this.yaw)).multiplyScalar(J.legs[a.leg].s * HIP_X);
           a.T = this.pos.clone().add(side).addScaledVector(this.fwd(), 1.4).setY(0);
-          this.tl(a, this.tele(a.T, 5.2, W + GO * 0.5));
+          this.tl(a, this.tele(a.T, 5.2, W + GO));
           G.sfx.attackWind(this.pos, true);
         }
         if (a.t < W) {
@@ -1430,7 +1435,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         if (!a.s) { a.s = true; this.busy(a, ['H']); G.sfx.attackWind(h.pos, true); }
         if (a.t < W) {
           a.T = P.pos.clone().setY(0);
-          if (a.t > W - 0.75 && !a.tel) { a.tel = true; a.T0 = a.T.clone(); this.tl(a, this.tele(a.T0, 3.6, 0.75 + GO * 0.5)); }
+          if (a.t > W - 0.75 && !a.tel) { a.tel = true; a.T0 = a.T.clone(); this.tl(a, this.tele(a.T0, 3.6, 0.75 + GO)); }
           this.hoverTo(a.tel ? a.T0 : a.T, 7.5, dt, a.tel ? 14 : 9); h.tLean = -0.3;
           this.armTo(Hm, [0.15, -2.95, 0.3, 1.25, 0.7, 0], 5); this.charge('H', a.t / W);
           return false;

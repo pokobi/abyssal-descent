@@ -325,7 +325,7 @@
             const a0 = this.alt;
             if (!this.clearTo(tg.x, tg.z, a0, 1.6)) { if (a.sh) G.fx.endTelegraph(a.sh); this.end(0.3); return false; }   // (a pillar between: not this time)
             a.p0 = p0; a.tg = tg; a.e = end; a.a0 = a0; a.kt = d0 / (d0 + hd(tg, end) || 1); a.hitP = false; a.side = V(-dir.z, 0, dir.x);
-            a.tl = G.fx.teleLine(p0, end, 3.4, ((W - t) / this.atkRate() + 0.6) * this.atkRate(), 0xff5030);
+            a.tl = G.fx.teleLine(p0, end, 6.0, ((W - t) / this.atkRate() + 0.6) * this.atkRate(), 0xff5030);   // (as wide as its body strikes: 3.2 m to each side)
           }
           return false;
         }
@@ -355,7 +355,8 @@
         if (a.t < W) { const k = seg(a.t, 0, W); Object.assign(this.ps, { bp: -0.35 * k, lift: 0.9 * k, flap: 0.3, fold: 0, hp: 0.2 }); this.fr = 4; return false; }
         if (a.t < W + DUR) {
           Object.assign(this.ps, { bp: -0.45, lift: 0.2, flap: 1.25, fold: 0, jaw: 0.4 }); this.fr = 13;
-          this.face(Pp.pos, dt, 0.5); a.f = this.fwd(); a.e = a.o.clone().addScaledVector(a.f, LEN);   // (it turns a little after you as it beats)
+          this.face(Pp.pos, dt, 0.5); a.f = this.fwd(); a.e = a.o.clone().addScaledVector(a.f, LEN);   // (it turns a little after you as it beats, and its lane on the floor with it)
+          if (a.tl && a.tl.active) { a.tl.m.position.set((a.o.x + a.e.x) / 2, a.tl.m.position.y, (a.o.z + a.e.z) / 2); a.tl.m.rotation.y = this.yaw; }
           a.pt = (a.pt || 0) - dt;
           if (a.pt <= 0) {
             a.pt = 0.3; G.sfx.whoosh(0.5, 0.9);

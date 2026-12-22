@@ -356,7 +356,7 @@
       // under it, or be out of its reach). Twice in phase 2, the second the other way
       a_reap(a, dt) {
         const s = this.ps, W = Math.max(a.wind || 0.95, 0.75), SW = 0.32, R = 9.5, n = this.phase >= 2 ? 2 : 1, Pp = Pl();
-        if (!a.tele) { a.tele = G.fx.telegraph(this.pos.clone().setY(0), R, W, 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('reap', '⚠ 大鎌 — しゃがむか離れろ'); }
+        if (!a.tele) { a.tele = G.fx.telegraph(this.pos.clone().setY(0), R, W + SW / 2, 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('reap', '⚠ 大鎌 — しゃがむか離れろ'); }
         if (a.t < W) {
           this.face(Pp.pos, dt, 3);
           const dh = this.playerDistH(); if (dh > 4 && a.t < W * 0.8) { const f = this.fwd(); this.groundMove(f.x, f.z, 6.5 * this.speedK, dt, this.S.radius); this.mv = 0.5; this.walk = (this.walk || 0) + dt * 4; }
@@ -378,7 +378,7 @@
             const f = this.fwd(), dh = this.playerDistH(), tx = (Pp.pos.x - this.pos.x) / (dh || 1), tz = (Pp.pos.z - this.pos.z) / (dh || 1);
             G.sfx.whoosh(0.85, 0.5); G.vfx.slash(this.pos.clone().setY(2.2), f, R, 2.6, 0xc8c0a8, { tilt: 0.04, dur: 0.18, r0: 2.0, cw: dir < 0 });
             if (dh < R + 0.3 && f.x * tx + f.z * tz > -0.3 && !Pp.crouching && Pp.pos.y < 3.2) { this.hit(DM.reap * (i ? 0.85 : 1), 'melee', this.pos.clone()); Pp.vel.x += -f.z * 9 * dir; Pp.vel.z += f.x * 9 * dir; Pp.vel.y = Math.max(Pp.vel.y, 3); }
-            if (i + 1 < n) a.tele2 = G.fx.telegraph(this.pos.clone().setY(0), R, 0.45, 0xff3010);
+            if (i + 1 < n) a.tele2 = G.fx.telegraph(this.pos.clone().setY(0), R, SW + 0.45, 0xff3010);   // (full as the second blow lands)
           }
         }
         return a.t > W + n * (SW + 0.45) + 0.4;
@@ -391,7 +391,7 @@
           this.face(Pp.pos, dt, 6);
           const o = this.pos.clone().addScaledVector(this.fwd(), 2.6).setY(0), base = Math.atan2(Pp.pos.x - o.x, Pp.pos.z - o.z);
           a.o = o; a.L = [];
-          for (let i = 0; i < 3; i++) { const an = base + (i - 1) * 0.32, e = o.clone().add(V(Math.sin(an) * LEN, 0, Math.cos(an) * LEN)); a.L.push({ o, e, s: 0, hitP: false, tele: G.fx.teleLine(o, e, WID, W + LEN / SPD, 0xff5030) }); }
+          for (let i = 0; i < 3; i++) { const an = base + (i - 1) * 0.32, e = o.clone().add(V(Math.sin(an) * LEN, 0, Math.cos(an) * LEN)); a.L.push({ o, e, s: 0, tele: G.fx.teleLine(o, e, WID, W + 0.1 + LEN / SPD * this.atkRate(), 0xff5030) }); }   // (the ridges run in real time, whatever his quickness: the lanes stay lit till they have passed)
           G.sfx.attackWind(this.pos, true); this.hint('furrow', '⚠ 畝が走る — 線から出るか跳べ');
         }
         if (a.t < W) {
@@ -405,7 +405,7 @@
         if (!a.hitD && a.t >= W + 0.1) {
           a.hitD = true; const c = this.tipW().setY(0);
           G.fx.dust(c, V(0, 1, 0), 0x5a4a32, 12); G.fx.debris(c.clone().setY(0.3), (G.world.mats && G.world.mats.dirt) || this.M.wood, 10, 0.2, 7); G.sfx.explosion(c, 0.9); Pp.addShake(0.5);
-          if (hd(Pp.pos, c) < 2.6 && Pp.pos.y < 2) { this.hit(DM.furrow, 'aoe', c); Pp.vel.y = Math.max(Pp.vel.y, 5); }
+          if (hd(Pp.pos, c) < 2.6 && Pp.pos.y < 2) { a.hitP = true; this.hit(DM.furrow, 'aoe', c); Pp.vel.y = Math.max(Pp.vel.y, 5); }
         }
         let live = false;
         const tr = (a.t - W - 0.1) / this.atkRate();
@@ -415,9 +415,9 @@
             const p = l.o.clone().lerp(l.e, l.s / LEN);
             if (this.inHall(p.x, p.z, 0.5)) { G.fx.dust(p.clone().setY(0.2), V(0, 1, 0), 0x5a4a32, 5); G.fx.debris(p.clone().setY(0.4), (G.world.mats && G.world.mats.dirt) || this.M.wood, 2, 0.16, 5); if (Math.floor(l.s / 4.8) !== Math.floor(s0 / 4.8)) G.sfx.impact(p, 'stone'); }
           }
-          if (!l.hitP && l.s > 0 && l.s < LEN) {
+          if (!a.hitP && l.s > 0 && l.s < LEN) {   // (once in one attack: near its start the three lanes lie over each other)
             const along = segK(Pp.pos.x, Pp.pos.z, l.o, l.e), side = segD(Pp.pos.x, Pp.pos.z, l.o, l.e);
-            if (side < WID / 2 + 0.35 && Math.abs(along - l.s) < 1.3 && Pp.pos.y < 0.9) { l.hitP = true; this.hit(DM.furrow, 'aoe', l.o); Pp.vel.y = Math.max(Pp.vel.y, 6); Pp.addShake(0.3); }
+            if (side < WID / 2 + 0.35 && Math.abs(along - l.s) < 1.3 && Pp.pos.y < 0.9) { a.hitP = true; this.hit(DM.furrow, 'aoe', l.o); Pp.vel.y = Math.max(Pp.vel.y, 6); Pp.addShake(0.3); }
           }
         }
         if (this.phase >= 2 && tr > 0 && !a.fired && !live) { a.fired = true; for (const l of a.L) for (let i = 2; i <= 8; i += 3) this.fireAt(l.o.clone().lerp(l.e, i / 9), 1.6, 3.5); }
@@ -544,7 +544,7 @@
         const lay = () => {
           const o = this.pos.clone().setY(0), lead = Pp.pos.clone().addScaledVector(Pp.vel, 0.3), an = Math.atan2(lead.x - o.x, lead.z - o.z), e = o.clone();
           for (let d = 1; d <= 24; d++) { const x = o.x + Math.sin(an) * d, z = o.z + Math.cos(an) * d; if (!this.inHall(x, z, 3)) break; e.set(x, 0, z); if (d > hd(o, lead) + 6) break; }
-          return { o, e, t: 0, tele: G.fx.teleLine(o, e, 4, a.step ? AIM : W, 0xff3010) };
+          return { o, e, t: 0, tele: G.fx.teleLine(o, e, 4.8, a.step ? AIM : W, 0xff3010) };   // (as wide as its body strikes)
         };
         if (!a.L) { a.L = lay(); G.sfx.attackWind(this.pos, true); this.hint('blaze', '🔥 火走り — 線から横へ'); G.sfx.monster && G.sfx.monster(this.pos, 'roar', 0.35, 1.4); }
         const pose = { pit: 0.5, hy: -0.15, hp: -0.1, sre: 0.2, sry: -0.9, sy: 0.9, fre: 0.2, fry: 0.9, fy: 0.9 };

@@ -710,11 +710,13 @@
       // 大顎: up on her legs, the jaws thrown wide (the mouth open: shoot it), then a lunge and the jaws slammed shut in front of her
       // (back off or step aside). From phase 2 a second bite from the other side
       a_snap(a, dt) {
-        const s = this.ps, W0 = a.wind || 0.78, LU = 0.2, n = this.phase >= 2 ? 2 : 1, B1 = W0 + LU + 0.2, W1 = 0.5;
+        const s = this.ps, W0 = Math.max(a.wind || 0, 0.78), LU = 0.2, n = this.phase >= 2 ? 2 : 1, B1 = W0 + LU + 0.2, W1 = 0.5;
         const i = n > 1 && a.t >= B1 ? 1 : 0, W = i ? W1 : W0, t = a.t - (i ? B1 : 0), sd = i ? -1 : 1;
         a.brk = W0;
         if (!a.tl) { a.tl = []; this.hint('snap'); G.sfx.attackWind(this.pos, true); }
-        if (!a.tl[i]) { a.tl[i] = 1; this.tg(a, G.fx.telegraph(this.pos.clone().addScaledVector(this.fwd(), 5.6), 3.3, W, 0xff5030)); if (i) G.sfx.monster(this.pos, 'chitter', 0.6, 1); }
+        // (its warning: the very sector the jaws close on, from where the lunge ends, turning with it)
+        const c = this.pos.clone().addScaledVector(this.fwd(), 11 * LU * 0.6).setY(0);
+        if (!a.tl[i]) { a.tl[i] = G.fx.telegraph(c, 7.2, W + LU * 0.6, 0xff5030, [this.yaw, 0.99]); this.tg(a, a.tl[i]); if (i) G.sfx.monster(this.pos, 'chitter', 0.6, 1); } else if (t < W) { G.fx.teleMove(a.tl[i], c); a.tl[i].m.rotation.y = this.yaw; }
         if (t < W) {
           if (t < W * 0.75) this.face(Pl().pos, dt, 3);
           const k = seg(t, 0, W * 0.8);
@@ -737,7 +739,7 @@
       // 突進: the front legs scrape, the head and the shield lowered like a ram, then down a lane at speed. Into a pillar or a wall: she
       // is dazed and stones come down from the roof about her (step aside of the lane; lead her into a pillar)
       a_charge(a, dt) {
-        const s = this.ps, W = a.wind || 1.0, SPD = 19, MAXL = 30;
+        const s = this.ps, W = Math.max(a.wind || 0, 1.0), SPD = 19, MAXL = 30;
         a.brk = W;
         if (!a.dir) {
           const P = Pl(); a.dir = P.pos.clone().sub(this.pos).setY(0); a.dir.normalize();
@@ -745,7 +747,7 @@
           a.from = this.pos.clone(); let L = MAXL;
           const h = G.world.raycast ? G.world.raycast(V(a.from.x, 1.2, a.from.z), a.dir, MAXL) : null; if (h && h.t < L) L = Math.max(4, h.t);
           a.to = a.from.clone().addScaledVector(a.dir, L); this.inArena(a.to, 2.6);
-          this.tg(a, G.fx.teleLine(a.from, a.to, 5.2, W, 0xff4020)); this.hint('charge'); G.sfx.monster(this.pos, 'chitter', 0.5, 1); a.run = 0;
+          this.tg(a, G.fx.teleLine(a.from, a.to, 6.0, W - a.t, 0xff4020)); this.hint('charge'); G.sfx.monster(this.pos, 'chitter', 0.5, 1); a.run = 0;
         }
         this.yaw += U.wrapAngle(a.yaw - this.yaw) * Math.min(1, dt * 7);
         if (a.t < W) {
@@ -806,7 +808,7 @@
       // 結晶の柱: reared up on her hind legs, the front legs stamped down, and crystals burst up out of the floor in a lane towards you
       // (in two more lanes from phase 2: step out of them)
       a_spikes(a, dt) {
-        const s = this.ps, W = a.wind || 0.95, DN = 0.16, nL = this.phase >= 3 ? 3 : this.phase >= 2 ? 2 : 1, N = this.phase >= 3 ? 10 : 8, GAP = 1.9;
+        const s = this.ps, W = Math.max(a.wind || 0, 0.95), DN = 0.16, nL = this.phase >= 3 ? 3 : this.phase >= 2 ? 2 : 1, N = this.phase >= 3 ? 10 : 8, GAP = 1.9;
         a.brk = W;
         if (!a.lanes) {
           const P = Pl(), d0 = a.yaw = Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z), offs = nL === 1 ? [0] : nL === 2 ? [-0.22, 0.22] : [-0.42, 0, 0.42];
@@ -850,7 +852,7 @@
       }
       // 結晶の礫: hunched, the crystals of her back flare, and shards fly off them at you in fans (strafe between, or behind a pillar)
       a_shards(a, dt) {
-        const s = this.ps, W = a.wind || 0.85, nV = this.phase >= 2 ? 4 : 3, GAP = 0.42;
+        const s = this.ps, W = Math.max(a.wind || 0, 0.85), nV = this.phase >= 2 ? 4 : 3, GAP = 0.42;
         a.brk = W;
         if (!a.hn) { a.hn = 1; this.hint('shards'); G.sfx.chime && G.sfx.chime(this.pos); }
         const k = seg(a.t, 0, W);
@@ -869,7 +871,7 @@
       // 酸: the head thrown back, the throat filling with acid (the mouth glows green), then gobs spat in arcs that burst into pools
       // (leave the marks; the pools stay a while)
       a_acid(a, dt) {
-        const s = this.ps, W = a.wind || 0.9, n = this.phase >= 2 ? 5 : 3;
+        const s = this.ps, W = Math.max(a.wind || 0, 0.9), n = this.phase >= 2 ? 5 : 3;
         a.brk = W; this.acidOn = true;
         if (!a.hn) { a.hn = 1; this.hint('acid'); G.sfx.monster(this.pos, 'hiss', 0.7, 1); }
         if (a.t < W) {
@@ -964,7 +966,7 @@
             const P = Pl(); L.dir = P.pos.clone().sub(this.pos).setY(0).normalize(); L.from = this.pos.clone(); let len = 32;
             const h = G.world.raycast ? G.world.raycast(V(L.from.x, 1.5, L.from.z), L.dir, len) : null; if (h && h.t < len) len = Math.max(3, h.t);
             L.to = L.from.clone().addScaledVector(L.dir, len); this.inArena(L.to, 2.6); L.run = 0;
-            this.tg(a, G.fx.teleLine(L.from, L.to, 5.0, AIM, 0xff4020)); G.sfx.stoneGrind && G.sfx.stoneGrind(this.pos, 0.5);
+            this.tg(a, G.fx.teleLine(L.from, L.to, 5.4, AIM, 0xff4020)); G.sfx.stoneGrind && G.sfx.stoneGrind(this.pos, 0.5);
           }
           this.yaw += U.wrapAngle(Math.atan2(L.dir.x, L.dir.z) - this.yaw) * Math.min(1, dt * 8);
           this.rollA = (this.rollA || 0) + dt * 2; return false;

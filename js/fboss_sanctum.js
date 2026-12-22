@@ -672,16 +672,17 @@
           T.twist = (-0.55 + 1.15 * e) * dir; T.crouch = 0.12; T.lean = 0.1; T.roll = -0.04 * dir;
           T.rh[0] = -0.2 + Math.sin(an) * 0.32; T.rh[1] = 0.22; T.rh[2] = 0.12 + Math.cos(an) * 0.3; T.rd[0] = Math.sin(an); T.rd[1] = -0.14; T.rd[2] = Math.cos(an);
           if (!a.sw) { a.sw = 1; sfx('whoosh', 0.9, 1.2); VX().slash(this.pos.clone().setY(0.9), this.fwd(T1).clone(), a.r, 4.2, this.J.v.glow, { tilt: 0.05, cw: dir < 0, dur: 0.45 }); }
-          // the head of the spear is what hits: within its reach and low enough (it passes at the knee)
-          const d = this.playerDistH();
-          if (!a.hitP && d < a.r && d > 2 && P.pos.y < 1.15 && s > 0.15 && s < 0.85) {
-            const tg = T1.set(P.pos.x - this.pos.x, 0, P.pos.z - this.pos.z).normalize(), f = this.fwd(T2);
-            if (tg.dot(f) > -0.35) { a.hitP = true; this.hit(a.dmg, 'melee', this.spearTip(), null); const side = T2.set(tg.z, 0, -tg.x).multiplyScalar(-dir); P.vel.addScaledVector(side, 8).addScaledVector(tg, 6); P.vel.y = Math.max(P.vel.y, 3.5); sfx('impact', P.pos.clone(), 'stone'); }
+          // the head of the spear is what hits: as it passes you, within its reach and low enough (it passes at the knee)
+          const d = this.playerDistH(), psi = an + T.twist, pv = a.psi ?? -1.85 * dir, pa = U.wrapAngle(Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z) - this.yaw);
+          a.psi = psi;
+          if (!a.hitP && d < a.r && d > 2 && P.pos.y < 1.15) {
+            const tg = T1.set(P.pos.x - this.pos.x, 0, P.pos.z - this.pos.z).normalize();
+            if (pa > Math.min(pv, psi) - 0.1 && pa < Math.max(pv, psi) + 0.1) { a.hitP = true; this.hit(a.dmg, 'melee', this.spearTip(), null); const side = T2.set(tg.z, 0, -tg.x).multiplyScalar(-dir); P.vel.addScaledVector(side, 8).addScaledVector(tg, 6); P.vel.y = Math.max(P.vel.y, 3.5); sfx('impact', P.pos.clone(), 'stone'); }
           }
           if (Math.random() < 0.6) FX().dust(this.spearTip().setY(0.1), YV, 0xb8b0a0, 2);
           return false;
         }
-        if (a.combo > 1 && (a.n || 1) < a.combo) { a.n = (a.n || 1) + 1; a.t = W * 0.45; a.tc = null; a.hitP = false; a.sw = 0; return false; }
+        if (a.combo > 1 && (a.n || 1) < a.combo) { a.n = (a.n || 1) + 1; a.t = W * 0.45; a.tc = null; a.hitP = false; a.sw = 0; a.psi = undefined; return false; }
         return a.t > W + 0.5 + a.rec;
       }
       // thrust: the spear drawn back to the shoulder and aimed down a lane, then a lunge along it (step out of the lane)
@@ -732,7 +733,7 @@
           lerp3(T.rh, IDLE.rh, [-0.32, 0.35, 0.05], e); lerp3(T.lh, IDLE.lh, [0.34, 0.32, 0.08], e);
           if (!a.tele && a.t >= W - 0.7) {
             const f = this.fwd(T2).clone(), o = this.pos.clone().addScaledVector(f, 3).setY(0.05); a.tele = []; a.f = f;
-            for (const an of [-0.45, 0, 0.45]) { const d = f.clone().applyAxisAngle(YV, an); a.tele.push(G.fx.teleLine(o, o.clone().addScaledVector(d, a.r), 2.4, W - a.t, COL.wind)); }
+            for (const an of [-0.45, 0, 0.45]) { const d = f.clone().applyAxisAngle(YV, an); a.tele.push(G.fx.teleLine(o, o.clone().addScaledVector(d, a.r), 2.4, W + 0.22 - a.t, COL.wind)); }   // (till the beat itself)
             sfx('wind', 0.8);
           }
           if (!a.s0) { a.s0 = 1; sfx('whoosh', 1.0, 0.8, true); }
@@ -827,7 +828,7 @@
           const m = new THREE.Mesh(new THREE.PlaneGeometry(a.wid * 1.15, a.len * 1.1), this.J.M.heavy); m.renderOrder = 2; m.rotation.x = -Math.PI / 2; m.rotation.z = -Math.atan2(a.f.x, a.f.z);
           const c = a.a0.clone().lerp(a.a1, 0.5); m.position.set(c.x, 0.08, c.z); this.own(m);
           this.heavy = { m, a0: a.a0.clone(), a1: a.a1.clone(), wid: a.wid, t: a.hold, tick: 0, dmg: a.dmg };
-          this.heavy.tl = G.fx.teleLine(a.a0, a.a1, a.wid, a.hold, COL.holy); // (the heavy half marked as long as it lasts)
+          this.heavy.tl = G.fx.teleLine(a.a0, a.a1, a.wid, a.hold * this.atkRate(), COL.holy); // (the heavy half marked as long as it lasts: it lasts in real time)
           sfx('gravDrop'); sfx('rumble', 1.2, 0.8); Pl().addShake(0.5);
           for (let i = 0; i < 8; i++) FX().dust(a.a0.clone().lerp(a.a1, i / 7).addScaledVector(a.r, U.rand(-a.wid * 0.4, a.wid * 0.4)), YV, 0xd8d0c0, 6);
         }
@@ -976,7 +977,9 @@
           }
           if (this._wr) {
             this._wrT += dt; const rf = 13 * Math.min(1, this._wrT / 0.65), d = this.playerDistH();
-            if (!this._wh && this._wrT < 0.7 && Math.abs(d - rf) < 1.0 && P.pos.y < this.statLift + 0.8) { this._wh = 1; this.hit(NUM.dmg.wake, 'aoe', this.wakeC.clone(), null); P.vel.y = Math.max(P.vel.y, 3); }
+            // (jumped: the feet over the floor under them, be it the hall's or its plinth's)
+            const fl = this.world.floorBelow ? Math.max(0, this.world.floorBelow(P.pos.x, P.pos.y + 0.05, P.pos.z)) : 0;
+            if (!this._wh && this._wrT < 0.7 && Math.abs(d - rf) < 1.0 && P.pos.y < this.statLift + 0.8 && P.pos.y - fl < 0.8) { this._wh = 1; this.hit(NUM.dmg.wake, 'aoe', this.wakeC.clone(), null); P.vel.y = Math.max(P.vel.y, 3); }
           }
           // down off the plinth to the front
           if (this.wakeT > 0.9) {

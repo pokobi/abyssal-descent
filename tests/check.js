@@ -93,6 +93,7 @@ const T = {
   bounty: ['tests/bounty_test.js'],
   armorlook: ['tests/armorlook_test.js'],
   inspect: ['tests/coop/inspect_test.js'],
+  cost: ['tests/coop/cost_test.js'],
   // (long: the audit runs a whole shared run, some 4-8 minutes - put with the long ones, last)
   sync_audit: ['tests/coop/sync_audit_test.js'], coop_hall_inv: ['tests/coop/hall_inv_audit_test.js'],
 };
@@ -103,6 +104,9 @@ const MAP = [
   // (the run's clock: counted in played time, stopped by a menu / a hidden tab / loading; the areas' times; kept through a mid-area save; written down once at the end; the 功績's row, the 功績 unchanged; co-op: the host's time on every page, a late one's own time apart)
   [/^js\/(runclock|game|midsave|meta|util|codex)\.js$|^tests\/runtime_test\.js$/, ['runtime']],
   [/^js\/runclock\.js$|^js\/coop\/(core|host|client)\.js$|^tests\/coop\/runtime_test\.js$/, ['coop_runtime']],
+  // (in a shared run a boon's hold on the foes and the areas is everyone's: a guest's hardship on the host's foes, told in both logs, gone with
+  // the guest; one more chest by a guest's 宝探し, the same on both pages)
+  [/^js\/coop\/(toll|host|client|back)\.js$|^js\/(data_buffs|depth)\.js$|^tests\/coop\/cost_test\.js$/, ['cost']],
   // (what a save holds is plain data: every boon held and its hooks run, both saves small, quick and read back - a foe kept in a boon's state lost every save, 2026-12-18)
   [/^js\/(data_buffs|midsave|util|player|combat|classes|skillaug|inventory|haul)\.js$|^js\/game\.js$|^tests\/save_plain_test\.js$/, ['save_plain']],
   [/^js\/(data_armor|inventory|forge|element)\.js$|^tests\/armor_main_test\.js$/, ['armor_main']], // (armour mains and enchantments: the shares, older pieces loaded, the main's re-roll; node only)

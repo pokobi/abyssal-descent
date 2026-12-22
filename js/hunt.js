@@ -51,9 +51,9 @@
   // ---------------- health: a share of the area's budget ----------------
   // all the foes of an ordinary fight of area n together, in health (the waves' budget is in foes' weights: a weight is 100 health)
   H.total = function (n) {
-    const GM = G.game, P = G.player, B = GM.foeBudget(n), L0 = G.Run.enemyLv(n);
+    const GM = G.game, B = GM.foeBudget(n), L0 = G.Run.enemyLv(n);
     const perLv = (G.Nums.foeHp(L0 - 1) + G.Nums.foeHp(L0)) / 2; // (an ordinary foe comes at its level or one above)
-    return B.budget * 100 * perLv * Math.max(0.3, 1 + (P.stats.enemyHp || 0)) * GM.areaMods.hp * GM.partyHp();
+    return B.budget * 100 * perLv * Math.max(0.3, 1 + G.Toll.stat('enemyHp')) * GM.areaMods.hp * GM.partyHp();
   };
 
   // ---------------- which ----------------

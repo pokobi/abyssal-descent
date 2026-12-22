@@ -1048,9 +1048,8 @@
       this.eliteMod = null; // (the old elite traits are mutations now: an elite always carries one, see depth.js)
       // elements (element.js): what its blows carry, what it was born with, what it resists
       this.elAtk = def.el || def.auFix || null; this.auFix = def.auFix || null; this.elRes = def.elRes ? Object.assign({}, def.elRes) : null;
-      const st = P.stats;
       const L = level - 1;
-      const hpScale = G.Nums.foeHp(L) * Math.max(0.3, 1 + st.enemyHp) * (opts.hpMul || 1);
+      const hpScale = G.Nums.foeHp(L) * Math.max(0.3, 1 + G.Toll.stat('enemyHp')) * (opts.hpMul || 1);
       this.maxHp = Math.round(def.hp * hpScale * (this.elite ? 2.6 : 1));
       this.hp = this.maxHp;
       const ease = G.game.area <= 2 ? 0.7 : G.game.area <= 4 ? 0.82 : G.game.area <= 7 ? 0.92 : 1;
@@ -1410,7 +1409,7 @@
       A.t += dt;
       const l = distH || 1;
       const dirx = toT.x / l, dirz = toT.z / l;
-      const end = (cd) => { this.attackState = null; this.atk = 0; this.wind = 0; this.atkCd = (cd ?? def.cd) * (this.eliteMod && this.eliteMod.id === 'rage' ? 0.7 : 1) * (P.has('pact_fury') ? 0.8 : 1) * U.rand(0.85, 1.2); if (this.tele) { G.fx.endTelegraph(this.tele); this.tele = null; } };
+      const end = (cd) => { this.attackState = null; this.atk = 0; this.wind = 0; this.atkCd = (cd ?? def.cd) * (this.eliteMod && this.eliteMod.id === 'rage' ? 0.7 : 1) * Math.pow(0.8, G.Toll.n('pact_fury', this)) * U.rand(0.85, 1.2); if (this.tele) { G.fx.endTelegraph(this.tele); this.tele = null; } };
       const hitPlayer = (dmg, src) => { if (tgt.decoy) { tgt.decoy.t -= 1; return; } if (tgt.ally) { tgt.ally.hurt(dmg); return; } const dealtP = C.damagePlayer(dmg, { src: src || 'melee', attacker: this, pos: this.pos.clone(), elem: def.elem }); if (this.mut && dealtP > 0) G.Depth.onPlayerHit(this, dealtP); if (this.eliteMod && this.eliteMod.id === 'vamp') this.hp = Math.min(this.maxHp, this.hp + dmg * 0.35); if (P.temps.has('thornarmor') && (src || 'melee') === 'melee') C.damageEnemy(this, dmg * 1.2 + C.scale(8), { src: 'skill', proc: true }); };
       const inWind = A.t < A.wind;
       this.wind = inWind ? A.t / A.wind : 0;

@@ -47,6 +47,7 @@
   #coop-chat{position:fixed;right:14px;bottom:175px;z-index:790;width:330px;display:flex;flex-direction:column;align-items:flex-end;gap:2px;pointer-events:none;font:600 13px 'Noto Sans JP',sans-serif;color:#f2e6cc;text-shadow:0 1px 2px #000}
   #coop-chat div{padding:1px 6px;background:rgba(10,8,6,.5);border-radius:3px;transition:opacity .5s}
   #coop-chat div.sys{color:#c9bda6;font-size:12px}#coop-chat b{color:var(--pc,#ffd27a)}
+  #coop-chat div.cost{color:#ffd9b8;font-size:13px;background:rgba(58,16,10,.72);border-left:3px solid #e0703c}html.m #coop-chat div.cost{font-size:15px}
   #coop-chatin{position:fixed;right:14px;bottom:145px;z-index:9100;width:330px;padding:6px 9px;background:#0c0a08;border:1px solid rgba(255,200,80,.6);border-radius:4px;color:#f2e6cc;font:600 13px 'Noto Sans JP',sans-serif;display:none;outline:none}
   #coop-chat.up{bottom:208px}
   #coop-quick{position:fixed;right:14px;bottom:179px;z-index:9100;display:none;flex-wrap:nowrap;justify-content:flex-end;gap:4px;pointer-events:none;font:600 12px 'Noto Sans JP',sans-serif}
@@ -88,12 +89,17 @@
     const v = V();
 
     // ---------------- messages ----------------
-    K.feed = function (html, sys, id) {
-      const d = document.createElement('div'); if (sys) d.className = 'sys';
+    // (keep: a marked line (.cost), its seconds: the plain ones do not push it out, and its time runs only while the fight is in view - not
+    // under a choice of boons, a menu, the dark between two areas)
+    const inView = () => !['buff', 'modal', 'paused', 'title'].includes(GM.state) && !GM.transitioning && !GM._warming;
+    K.feed = function (html, sys, id, keep) {
+      const d = document.createElement('div'); d.className = (sys ? 'sys' : '') + (keep ? ' cost' : '');
       if (id !== undefined) d.style.setProperty('--pc', colOf(id));
       d.innerHTML = html; log.appendChild(d);
-      while (log.children.length > 7) log.firstChild.remove();
-      setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 600); }, 9000);
+      while (log.children.length > 7) (log.querySelector('div:not(.cost)') || log.firstChild).remove();
+      const off = () => { d.style.opacity = '0'; setTimeout(() => d.remove(), 600); };
+      if (!keep) { setTimeout(off, 9000); return; }
+      let left = keep; const iv = setInterval(() => { if (d.isConnected && inView()) left -= 0.5; if (left <= 0 || !d.isConnected) { clearInterval(iv); off(); } }, 500);
     };
     K.handlers.ch = function (m, from) {
       K.feed(`<b>${U.esc(m.n)}</b> ${U.esc(m.x)}`, false, m.i);

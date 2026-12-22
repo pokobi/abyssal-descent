@@ -353,19 +353,20 @@
   add('k_master', '剣聖', '⚔️', 'mythic', 'melee', '近接ダメージ+60%・近接攻撃の間隔-20%・重撃の隙-40%。', { mods: { meleeDmg: 0.6, meleeCd: 0.2, meleeRecover: 0.4 } });
 
   // ---------- abyssal pacts (offered after every boss from area 25: a lasting hardship + a lasting reward) ----------
+  // (forAll: the hardship is worked by the foes and the area - whoever stands there with its holder bears it too; G.Toll, below)
   const pact = (id, name, icon, desc, def) => add(id, name, icon, 'epic', 'pact', desc, Object.assign({ pact: true }, def));
-  pact('pact_horde', '群れの誓い', '👥', '【代償】各波の敵+1（エリア上限10体）\n【報酬】コイン獲得量+20%', { mods: { coinMul: 0.2 } });
-  pact('pact_elite', '精鋭の誓い', '👑', '【代償】精鋭の出現率+15%\n【報酬】幸運+0.4・高レアが出やすい', { mods: { luck: 0.4 } });
-  pact('pact_mutate', '変異の誓い', '🧬', '【代償】敵が変異する確率+25%\n【報酬】与ダメ+12%', { mods: { dmg: 0.12 } });
-  pact('pact_anomaly', '異変の誓い', '🌀', '【代償】戦闘エリアで必ず異変が起きる\n【報酬】加護の選択肢+1', { mods: { buffChoices: 1 } });
+  pact('pact_horde', '群れの誓い', '👥', '【代償】各波の敵+1（エリア上限10体）\n【報酬】コイン獲得量+20%', { forAll: true, mods: { coinMul: 0.2 } });
+  pact('pact_elite', '精鋭の誓い', '👑', '【代償】精鋭の出現率+15%\n【報酬】幸運+0.4・高レアが出やすい', { forAll: true, mods: { luck: 0.4 } });
+  pact('pact_mutate', '変異の誓い', '🧬', '【代償】敵が変異する確率+25%\n【報酬】与ダメ+12%', { forAll: true, mods: { dmg: 0.12 } });
+  pact('pact_anomaly', '異変の誓い', '🌀', '【代償】戦闘エリアで必ず異変が起きる\n【報酬】加護の選択肢+1', { forAll: true, mods: { buffChoices: 1 } });
   pact('pact_thirst', '渇きの誓い', '🏜️', '【代償】回復量-25%\n【報酬】会心率+8%', { mods: { healMul: -0.25, critChance: 0.08 } });
   pact('pact_swift', '速い獣の誓い', '🐆', '【代償】敵の移動速度+12%\n【報酬】移動速度+8%', { mods: { enemySpeed: 0.12, moveSpeed: 0.08 } });
-  pact('pact_fang', '鋭い牙の誓い', '🦷', '【代償】敵の投射物の速度+25%\n【報酬】リロード速度+20%', { mods: { reloadSpeed: 0.2 } });
-  pact('pact_merciless', '無慈悲の誓い', '💀', '【代償】深層の敵は全て変異・変異数+1\n【報酬】魂の灯火+1（即時）', {});
-  pact('pact_night', '常夜の誓い', '🌑', '【代償】戦闘エリアは常に暗黒\n【報酬】ヘッドショット倍率+40%', { mods: { headMul: 0.4 } });
-  pact('pact_hunted', '狩られる誓い', '👁️', '【代償】戦闘エリアで必ず追跡者が現れる\n【報酬】コイン獲得量+25%', { mods: { coinMul: 0.25 } });
+  pact('pact_fang', '鋭い牙の誓い', '🦷', '【代償】敵の投射物の速度+25%\n【報酬】リロード速度+20%', { forAll: true, mods: { reloadSpeed: 0.2 } });
+  pact('pact_merciless', '無慈悲の誓い', '💀', '【代償】深層の敵は全て変異・変異数+1\n【報酬】魂の灯火+1（即時）', { forAll: true });
+  pact('pact_night', '常夜の誓い', '🌑', '【代償】戦闘エリアは常に暗黒\n【報酬】ヘッドショット倍率+40%', { forAll: true, mods: { headMul: 0.4 } });
+  pact('pact_hunted', '狩られる誓い', '👁️', '【代償】戦闘エリアで必ず追跡者が現れる\n【報酬】コイン獲得量+25%', { forAll: true, mods: { coinMul: 0.25 } });
   pact('pact_glass', 'ガラスの誓い', '🥂', '【代償】最大HP-20%\n【報酬】与ダメ+25%', { mods: { maxHpPct: -0.2, dmg: 0.25 } });
-  pact('pact_fury', '激昂の誓い', '😤', '【代償】敵の攻撃間隔-20%\n【報酬】連射速度+12%', { mods: { fireRate: 0.12 } });
+  pact('pact_fury', '激昂の誓い', '😤', '【代償】敵の攻撃間隔-20%\n【報酬】連射速度+12%', { forAll: true, mods: { fireRate: 0.12 } });
 
   // ---------- relics: expensive passive artefacts sold in shops (max 3) ----------
   const relic = (id, name, icon, price, desc, def) => add(id, name, icon, (def && def.rarity) || 'legendary', 'relic', desc, Object.assign({ relic: true, price }, def));
@@ -568,4 +569,24 @@
   G.buffNeedOk = (b) => !b.need || !!(G.player && G.player.has(b.need));
   G.BUFFS = BUFFS;
   G.BUFF_BY_ID = Object.fromEntries(BUFFS.map((b) => [b.id, b]));
+
+  // ---------- what a boon does to the foes and the areas, not to its holder alone ----------
+  // The foes, their blows and the area being made ask here, never the holder's own stats and boons: with one player in the game it is
+  // that player's, with more it is everyone's together (whoever wraps it adds the others').
+  //   T.stat(k, e)  one of T.STATS as it bears on the foe e (without e: on the next to come, and on the area)
+  //   T.n(id, e)    how many hold that pact (its number is worked out once for each)
+  //   T.dmg(info)   how much harder a foe's blow lands on you, as a share (combat.js damagePlayer). info.tl: what lay on the foe that sent it off
+  //   T.reaches(b)  the boon touches the foes or the areas;  T.hard(b): for the worse
+  //   T.words(b, n) what it costs everyone, out of its own description (n of them: said so where a number is put on)
+  const T = (G.Toll = { STATS: ['enemyDmg', 'enemyHp', 'enemySpeed', 'extraEnemies', 'extraChests'] });
+  T.stat = (k) => G.player.stats[k] || 0;
+  T.n = (id) => G.player.buffs.get(id) || 0;
+  T.dmg = () => G.player.stats.enemyDmg || 0;
+  T.reaches = (b) => !!(b.forAll || (b.mods && T.STATS.some((k) => b.mods[k])));
+  T.hard = (b) => !!(b.forAll || (b.mods && T.STATS.some((k) => k !== 'extraChests' && b.mods[k] > 0)));
+  T.words = (b, n) => {
+    const L = b.desc.split('\n').map((s) => s.replace(/。$/, '')), c = L.find((s) => s.startsWith('【代償】'));
+    const t = c ? c.slice('【代償】'.length) : L[0].split('、').filter((s) => s.includes('敵')).join('・') || L[0];
+    return n > 1 && /[+-]\d/.test(t) ? `${t} ×${n}` : t;
+  };
 })();

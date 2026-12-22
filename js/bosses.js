@@ -26,7 +26,7 @@
       this.def = def; this.level = level; this.world = world;
       const L = Math.max(0, level - 5);
       const RN = G.Run, an = G.game.area || level;
-      this.hpScale = G.Nums.bossHp(L) * Math.max(0.3, 1 + P.stats.enemyHp) * RN.bossHpMul(an) * (BS.hpShare || 1); // (hpShare: the share of one guardian's health each of a group carries, multiboss.js)
+      this.hpScale = G.Nums.bossHp(L) * Math.max(0.3, 1 + G.Toll.stat('enemyHp')) * RN.bossHpMul(an) * (BS.hpShare || 1); // (hpShare: the share of one guardian's health each of a group carries, multiboss.js)
       this.dmgScale = G.Nums.bossDmg(L) * RN.bossDmgMul(an);
       { const tk = RN.bossTierK && def && RN.bossTierK(def.id, an); if (tk) { this.hpScale *= tk.hp; this.dmgScale *= tk.dmg; } } // (away from its own depth: that depth's strength, runplan.js)
       this.loop = Math.floor((level - 1) / 25);

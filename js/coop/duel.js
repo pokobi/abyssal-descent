@@ -82,7 +82,7 @@
       BS.update = function (dt) {
         const d0 = D.cur;
         // in a duel the guardian aims only at the duellist: the host's own target swapping (and its sending of effects) stays out of it
-        if (d0 && K.live) { K.live = false; try { bu.call(BS, dt); } finally { K.live = true; } }
+        if (d0 && K.live) { K.live = false; K._still = 1; try { bu.call(BS, dt); } finally { K.live = true; K._still = 0; } }
         else bu.call(BS, dt);
         if (pend) { const b = pend; pend = null; if (b === BS.active && !b.dead && !D.cur) D.begin(b); }
         if (BS.multiOn() && BS.active !== BS.list.find((q) => !q._gone)) return; // (a group: the clocks below run once a frame, with the first of it)

@@ -1402,7 +1402,7 @@
     pool = pool || enemyPool(n);
     const cap = GM.enemyCap(n);
     const avgW = pool.reduce((s, p) => s + GM.foeWeight(p[0]) * p[1], 0) / Math.max(1e-6, pool.reduce((s, p) => s + p[1], 0));
-    const mulE = 1 + (P.stats.extraEnemies || 0); // curses / blessings that change how many foes come
+    const mulE = 1 + G.Toll.stat('extraEnemies'); // curses / blessings that change how many foes come
     return { budget: cap * avgW * 1.8 * Math.max(0.4, mulE), cap, avgW, mulE };
   };
   // (what one player more adds to an area's foes, as a share of them: 0 alone - a shared game sets it, coop/host.js)
@@ -1438,10 +1438,11 @@
     let at = 0;
     for (const wv of plan) { wv.defs = []; for (let i = 0; i < wv.n; i++) wv.defs.push(defs[at++ % defs.length]); }
     // pact_horde: one more foe in every wave, at most 10 extra per area. Drawn with a stream of its own so the area's seeded rolls stay the same with or without the pact.
-    if (P.has('pact_horde')) {
+    const horde = G.Toll.n('pact_horde');
+    if (horde) {
       const hr = new G.RNG((GM.seed ^ U.hashStr('horde' + n)) >>> 0);
       let extra = 10;
-      for (const wv of plan) { if (extra <= 0) break; wv.defs.push(hr.weighted(pool, (p) => p[1])[0]); wv.n++; extra--; }
+      for (let k = 0; k < horde; k++) for (const wv of plan) { if (extra <= 0) break; wv.defs.push(hr.weighted(pool, (p) => p[1])[0]); wv.n++; extra--; }
     }
     plan.overflow = overflow;
     return plan;
@@ -1506,14 +1507,14 @@
     const pos = V(c.x, c.y + (def.flyer ? (opts.at ? 1.4 : 3) : 0), c.z);
     const mods = GM.areaMods || { hp: 1, dmg: 1 };
     // (opts.lv / hpMul / scale / dmgMul: a foe made to measure - the elite hunt's, hunt.js - not rolled as an elite)
-    const elite = !opts.lv && (opts.elite || r.chance(Math.min(0.24, Math.max(0, n - 2) * 0.016) + (GM.stage === 'cursed' ? 0.3 : 0) + (P.has('pact_elite') ? 0.15 : 0)));
+    const elite = !opts.lv && (opts.elite || r.chance(Math.min(0.24, Math.max(0, n - 2) * 0.016) + (GM.stage === 'cursed' ? 0.3 : 0) + 0.15 * G.Toll.n('pact_elite')));
     const lvl = opts.lv || G.Run.enemyLv(n) + r.int(0, 1) + (elite ? 2 : 0);
     const cyc = G.bosses.cycleOf(n);
     const e = G.enemies.spawn(def, lvl, pos, { elite, hpMul: opts.hpMul || mods.hp, scale: (opts.scale || 1) * (1 + 0.08 * Math.min(3, cyc)) });
     if (cyc > 0) GM.applyCycleVariant(e, cyc);
     e.dmg *= mods.dmg * (opts.dmgMul || 1);
     // curse-empowered foes (cursed arena / curses that strengthen enemies) wear a violet aura
-    if (mods.cursed || P.stats.enemyDmg > 0 || P.stats.enemyHp > 0) { e.cursed = true; e.makeCurseRing(0x9a30ff); }
+    if (mods.cursed || G.Toll.stat('enemyDmg') > 0 || G.Toll.stat('enemyHp') > 0) { e.cursed = true; e.makeCurseRing(0x9a30ff); }
     if (mods.cursed && GM.stage === 'cursed') e.speed *= 1.12; // the arena's curse also quickens them
     if (opts.mark) { e.marked = true; e.markTarget && e.markTarget(false); }
     if (opts.grave) { e.graveSpawn = true; e.ignoreCount = true; } // raised by a spawn grave: outside the cap, the waves and the kill target

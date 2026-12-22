@@ -92,6 +92,8 @@ html:not(.altp) #route-bar .rt-bar:has(.rt-seg.cur) .rt-seg:not(.cur) { display:
 html:not(.m) #hud-L #coop-chat { position: relative; left: auto; right: auto; bottom: auto; width: 100%; align-items: flex-start; margin: 0 0 10px; z-index: auto; font-size: 14px; }
 html:not(.m) #hud-L #coop-chat div { padding: 2px 8px; background: linear-gradient(90deg, rgba(10, 8, 6, 0.66), rgba(10, 8, 6, 0.4) 70%, rgba(10, 8, 6, 0)); border-left: 2px solid rgba(201, 164, 92, 0.5); border-radius: 0; }
 html:not(.m) #hud-L #coop-chat div.sys { font-size: 13px; }
+/* (a hardship someone took that everyone bears: coop/toll.js) */
+html:not(.m) #hud-L #coop-chat div.cost { padding: 3px 8px; font-size: 14px; color: #ffd9b8; background: linear-gradient(90deg, rgba(74, 20, 12, 0.82), rgba(58, 16, 10, 0.6) 70%, rgba(40, 12, 8, 0.12)); border-left: 3px solid #e0703c; }
 html:not(.m) #hud-L #coop-chat:empty { display: none; }
 html:not(.m) #hud-L #coop-chat.up { margin-bottom: 50px; }
 html:not(.m) body #coop-chatin { left: var(--hud-pad); right: auto; bottom: calc(var(--bl-h, 120px) + 32px); width: var(--lw); box-sizing: border-box; }

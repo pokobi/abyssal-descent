@@ -277,7 +277,7 @@
       if (!K.ff || P.dead || GM.state === 'dead' || !G.world || K.boutOn()) return; // (in a bout the blast itself strikes: versus.js)
       const p = K.v3(m && m.p); if (!p || !(+m.d > 0)) return;
       const d = P.pos.distanceTo(p);
-      if (d < m.r) { C.damagePlayer(m.d * G.GRENADE_SELF / ((C.ENEMY_DMG || 1) * Math.max(0.1, 1 + P.stats.enemyDmg)), { src: 'explosion', pos: p, blW: (K.players.get(m.who) || {}).name, blA: (typeof m.k === 'string' && (G.RunLog.nameOf(m.k) || [])[1]) || undefined }); if (m.sl) C.selfSlow(m.sl); }
+      if (d < m.r) { C.damagePlayer(m.d * G.GRENADE_SELF / ((C.ENEMY_DMG || 1) * Math.max(0.1, 1 + G.Toll.dmg())), { src: 'explosion', pos: p, blW: (K.players.get(m.who) || {}).name, blA: (typeof m.k === 'string' && (G.RunLog.nameOf(m.k) || [])[1]) || undefined }); if (m.sl) C.selfSlow(m.sl); }
     };
 
     // a decoy draws the foes, whoever set it down (the foes are the host's)

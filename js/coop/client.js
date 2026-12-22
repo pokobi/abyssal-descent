@@ -131,7 +131,7 @@
     // ---------------- areas ----------------
     const ea = GM.enterArea, sr = GM.startRun;
     GM.enterArea = function (n, kind) {
-      if (!fromHost) { K.send({ t: 'gate', n, kind }); return; }
+      if (!fromHost) { K.tollSay(); K.send({ t: 'gate', n, kind }); return; }
       // joining a run under way: the first area is the one the others are in
       if (K.late) { n = K.late.n; kind = K.late.kind; GM.route = (K.late.route || []).slice(0, -1); K.late = null; }
       GM.seed = seed0;
@@ -150,7 +150,7 @@
     // (a run under way: the host's state of it (core.js K.runState) - and, coming back after a lost line, what this player had (K.mine), its
     // save not counting the run a second time)
     K.handlers.late = function (m) {
-      K.late = m; seed0 = m.seed; fromHost = true; K._pcHost = m.pc || 1;
+      K.late = m; seed0 = m.seed; fromHost = true; K._pcHost = m.pc || 1; K.tollBuild(m.ws); // (toll.js)
       K._lootK = typeof m.lk === 'number' ? { a: m.n, k: m.lk } : null; // (each one's share of a foe's things here: host.js scaleFoes)
       if (m.snap) G.save.data.records.runs = Math.max(0, (G.save.data.records.runs || 0) - 1);
       try { K.started(); G.Run.set(m.diff, m.lv); G.Run._nextLegacy = !!m.of; G.Run.nextFields = m.fl || null; sr.call(GM, { id: m.diff, lv: m.lv }, 0); } finally { fromHost = false; G.Run.nextFields = null; }
@@ -224,6 +224,7 @@
     K.saveNow = () => saveMe(true); // (said as the page goes, before its goodbye: core.js pagehide)
     K.handlers.area = function (m) {
       seed0 = m.seed; K._pcHost = m.pc || 1; // (the area's chests: built for as many players as the host built it for)
+      K.tollBuild(m.ws); // (and from the same boons: toll.js)
       K._lootK = typeof m.lk === 'number' ? { a: m.n, k: m.lk } : null; // (each one's share of a foe's things here: host.js scaleFoes)
       if (typeof m.rt === 'number' && GM.run && !GM.run.lobby && !GM.run._timeEnd) GM.run.playT = m.rt; // (the run's time is the host's: the area left closes on it, runclock.js)
       fromHost = true;
@@ -502,7 +503,7 @@
     };
     K.handlers.dmg = function (m) {
       if (!Number.isFinite(+m.a) || !(+m.a >= 0)) return;
-      const d = C.damagePlayer(+m.a, { src: m.s, elem: m.e, el: m.l || undefined, fixed: !!m.f, pos: K.v3(m.p), attacker: striker(m.ai, m.n), blW: m.w || m.n, blA: m.k });
+      const d = C.damagePlayer(+m.a, { src: m.s, elem: m.e, el: m.l || undefined, fixed: !!m.f, pos: K.v3(m.p), attacker: striker(m.ai, m.n), blW: m.w || m.n, blA: m.k, tl: m.tl });
       // (how much of a blow this one's armour lets through, said when it changes: what a foe that drinks its blood takes from it on the host - host.js.
       // More than the blow itself when the frenzy and a weakness add to it: x2.5 and a grenadier's x1.2 close by go past 3)
       if (d > 0 && m.a > 0) { const r = Math.round(Math.min(5, d / m.a) * 20) / 20; if (r !== K._tk) { K._tk = r; K.send({ t: 'tk', r }); } }

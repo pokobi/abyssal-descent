@@ -41,18 +41,18 @@
   D.mutChance = function (n) {
     if (n < 12) return 0;
     let p = Math.min(0.8, (n - 11) * 0.035);
-    if (P.has('pact_mutate')) p = Math.min(0.95, p + 0.25);
+    { const k = G.Toll.n('pact_mutate'); if (k) p = Math.min(0.95, p + 0.25 * k); }
     if (GM.stage === 'cursed') p = Math.min(0.95, p + 0.2);
     return p;
   };
-  D.mutCount = (n) => 1 + (n >= 30 ? 1 : 0) + (n >= 55 ? 1 : 0) + (P.has('pact_merciless') ? 1 : 0);
+  D.mutCount = (n) => 1 + (n >= 30 ? 1 : 0) + (n >= 55 ? 1 : 0) + G.Toll.n('pact_merciless');
 
   D.onSpawn = function (e, opts) {
     const n = G.Run.depthArea(GM.area);
     if (opts && opts.noMut) return;
     // from the depth where mutations begin (area 12) an elite always carries one (what the old elite traits were), on top of the ordinary draw;
     // before that an elite is the plain tougher kind
-    const rolled = Math.random() < D.mutChance(n) || (P.has('pact_merciless') && n >= 12);
+    const rolled = Math.random() < D.mutChance(n) || (G.Toll.n('pact_merciless') > 0 && n >= 12);
     const eliteMut = e.elite && n >= 12;
     if (!rolled && !eliteMut) return;
     const pool = U.shuffle(D.MUTS.slice());
@@ -454,12 +454,12 @@
     if (!COMBAT_KINDS.includes(kind) || kind === 'trial') return;
     n = G.Run.depthArea(n);
     let chance = n < 14 ? 0 : Math.min(0.75, 0.3 + (n - 14) * 0.025);
-    if (P.has('pact_anomaly')) chance = 1;
+    if (G.Toll.n('pact_anomaly')) chance = 1;
     // drawn from the run seed and the area, so entering the same area again (a soul lantern restarts it) gives the same anomaly
     const rng = new G.RNG((GM.seed ^ U.hashStr('anom' + GM.area + kind)) >>> 0);
     if (rng.next() < chance) A.list.push(D.ANOMS[Math.floor(rng.next() * D.ANOMS.length)].id);
-    if (P.has('pact_night') && !A.list.includes('darkness')) A.list.push('darkness');
-    if (P.has('pact_hunted') && !A.list.includes('stalker')) A.list.push('stalker');
+    if (G.Toll.n('pact_night') && !A.list.includes('darkness')) A.list.push('darkness');
+    if (G.Toll.n('pact_hunted') && !A.list.includes('stalker')) A.list.push('stalker');
     if (!A.list.length) return;
     for (const id of A.list) { G.save.mark('items', 'anom_' + id); D['start_' + id] && D['start_' + id](A); }
     const names = A.list.map((id) => D.ANOM_BY_ID[id].icon + ' ' + D.ANOM_BY_ID[id].name).join('　');
@@ -505,7 +505,7 @@
     A.dark.spot = spot;
   };
   D.start_meteor = function (A) { A.meteorT = 4; };
-  D.start_stalker = function (A) { A.stalkT = P.has('pact_hunted') && !A.list.includes('stalker') ? 50 : 40; };
+  D.start_stalker = function (A) { A.stalkT = G.Toll.n('pact_hunted') && !A.list.includes('stalker') ? 50 : 40; };
   D.start_miasma = function (A) {
     A.fogs = [];
     const w = G.world;

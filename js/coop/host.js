@@ -11,7 +11,8 @@
     Math.random = () => r.next();
     try { return fn(); } finally { Math.random = m; }
   };
-  // levels: what the level generator draws from Math.random must match too, and a boon of one player must not change the map of the other
+  // levels: what the level generator draws from Math.random must match too, and a boon that changes the map changes
+  // it for everyone alike: every page builds from the host's count of what all hold (toll.js), never from its own player's
   // (in a shared run only: alone, the levels are solo's own)
   K.wrapLevels = function () {
     const L = G.LevelGen;
@@ -22,7 +23,7 @@
         const seed = a[1];
         // (the others are told first: building an area holds this page for some seconds on a slow machine, and that silence is not a lost line - core.js)
         if (K.building) K.building();
-        if (k === 'generate') a[2] = Object.assign({}, a[2], { extraChests: 0, chestMul: K.chestMul ? K.chestMul() : 1 }); // (chests: as many again for each player)
+        if (k === 'generate') a[2] = Object.assign({}, a[2], { extraChests: K.areaChests ? K.areaChests() : 0, chestMul: K.chestMul ? K.chestMul() : 1 }); // (chests: as many again for each player; one more by a boon - 宝探し, anyone's: toll.js - is one more for all, not for each)
         return K.seeded(seed ^ 0x5eed, () => f.apply(L, a));
       };
     }
@@ -214,7 +215,7 @@
       // weakness to one close by, thorns on it)
       const ai = a && a.pos && !a.isPlayer ? [a._nid != null ? a._nid : -1, r2(a.pos.x), r2(a.pos.z), r2(a.radius || 0.5)] : undefined;
       const bl = G.Blame.of(i, i.src || 'melee'); // (whose blow and what: worked out here, where the foe is)
-      K.send({ t: 'dmg', a: r2(amount), s: i.src, e: i.elem, l: i.el || (i.src !== 'dot' && i.src !== 'react' && a && a.elAtk) || undefined, f: i.fixed ? 1 : 0, p: i.pos ? [r2(i.pos.x), r2(i.pos.y), r2(i.pos.z)] : null, n: a && a.def ? a.def.name : null, ai, w: bl.who || undefined, k: bl.what }, rp.id);
+      K.send({ t: 'dmg', a: r2(amount), s: i.src, e: i.elem, l: i.el || (i.src !== 'dot' && i.src !== 'react' && a && a.elAtk) || undefined, f: i.fixed ? 1 : 0, p: i.pos ? [r2(i.pos.x), r2(i.pos.y), r2(i.pos.z)] : null, n: a && a.def ? a.def.name : null, ai, w: bl.who || undefined, k: bl.what, tl: K.tollOf(i) }, rp.id);
       // (what the guest is taken to have lost: the blow as its armour lets it through, by the share it last said - a foe that drinks blood heals by that)
       return amount * (rp.tk >= 0 ? rp.tk : 1);
     };
@@ -271,7 +272,7 @@
       const a0 = this.parts[0] && this.parts[0].pos ? this.parts[0] : this, ai = [-1, r2(a0.pos.x), r2(a0.pos.z), r2(a0.radius || 0.5)];
       for (const rp of alivePlayers()) {
         if (rp === sw || arrSafe(rp)) continue;
-        if (Math.hypot(rp.to.x - pos.x, rp.to.z - pos.z) < BS.SPLASH_R && Math.abs(rp.to.y - pos.y) < 4) K.send({ t: 'dmg', a: r2(dmg * this.dmgScale * 0.6), s: src, e: elem, p: [r2(pos.x), r2(pos.y), r2(pos.z)], n: this.def.name, ai, w: this.def.name, k: G.Blame.now(this.parts[0]) || undefined }, rp.id);
+        if (Math.hypot(rp.to.x - pos.x, rp.to.z - pos.z) < BS.SPLASH_R && Math.abs(rp.to.y - pos.y) < 4) K.send({ t: 'dmg', a: r2(dmg * this.dmgScale * 0.6), s: src, e: elem, p: [r2(pos.x), r2(pos.y), r2(pos.z)], n: this.def.name, ai, w: this.def.name, k: G.Blame.now(this.parts[0]) || undefined, tl: K.tollOf({ attacker: this.parts[0] }) }, rp.id);
       }
       if (sw && !K.swapDead && Math.hypot(tv0.x - pos.x, tv0.z - pos.z) < BS.SPLASH_R && Math.abs(tv0.y - pos.y) < 4) {
         const a = dmg * this.dmgScale * 0.6, by = this.parts[0], at = pos.clone(), blA = G.Blame.now(by) || undefined;
@@ -328,7 +329,7 @@
           for (const id of K.players.keys()) if (id) K.send(id === sw.id ? Object.assign({}, m, { h: 0 }) : m, id);
           if (!K.swapDead) {
             const at = pos.clone(), o = info;
-            later.push(() => { const d = P.pos.distanceTo(at); if (d < r + 0.4 && C.blastReaches(at)) C.damagePlayer(dmg * (1 - 0.5 * d / (r + 0.4)), { src: 'explosion', pos: at, attacker: o.attacker, elem: o.elem, blW: o.blW, blA: o.blA }); });
+            later.push(() => { const d = P.pos.distanceTo(at); if (d < r + 0.4 && C.blastReaches(at)) C.damagePlayer(dmg * (1 - 0.5 * d / (r + 0.4)), { src: 'explosion', pos: at, attacker: o.attacker, elem: o.elem, blW: o.blW, blA: o.blA, tl: o.tl }); });
           }
         }
       }
@@ -372,16 +373,18 @@
       known.clear(); K._cleared = false; K._engaged = false; K._objKey = '';
       if (P.dead) K.rise(P.pos, P.stats.maxHp * 0.5, false);
       K._svT = undefined;
+      K.tollFix(); // (what everyone's boons do to the areas and the foes, as this one is built: toll.js)
       ea.call(GM, n, kind);
       scaleFoes();
       K.clearBossObjsHost();
       // (ob: the objective panel as built here - the foes counted for every player - shown on the guest's page from the start, not its own count first)
-      const am = { t: 'area', n, kind, seed: GM.seed, diff: G.Run.cur.id, lv: G.Run.cur.lv, of: G.Run.legacy ? 1 : 0, fl: (GM.run && GM.run.fields) || null, fp: K.fingerprint(), fi: K.fpInfo(), fk: K.fpKinds(), pc: K._pcUsed || 1, ob: K.objSnap(), rt: GM.run && !GM.run.lobby ? +(GM.run.playT || 0).toFixed(2) : undefined, lk: K._lootK && K._lootK.a === n ? K._lootK.k : undefined, ri: K.runId() };
+      const am = { t: 'area', n, kind, seed: GM.seed, diff: G.Run.cur.id, lv: G.Run.cur.lv, of: G.Run.legacy ? 1 : 0, fl: (GM.run && GM.run.fields) || null, fp: K.fingerprint(), fi: K.fpInfo(), fk: K.fpKinds(), pc: K._pcUsed || 1, ob: K.objSnap(), rt: GM.run && !GM.run.lobby ? +(GM.run.playT || 0).toFixed(2) : undefined, lk: K._lootK && K._lootK.a === n ? K._lootK.k : undefined, ri: K.runId(), ws: K._tollA };
       K._fpArea = [am.fp, am.fi, am.fk]; // (the area as built: what one coming in later builds too - its clear's gates come after, with the word of it)
       K._fpSigArea = { n, s: K.fpSig() }; // (each thing in the way as built: said back to a guest whose world differs, K.handlers.fpq)
       if (late) { for (const id of K.players.keys()) if (id && !late.some((rp) => rp.id === id)) K.send(am, id); } else K.send(am);
       // (those who waited: the area as it now stands, as one coming into a run under way is given it)
       if (late) for (const rp of late) { if (K.players.has(rp.id)) K.lateJoin(rp.id, rp.name); }
+      K.tollTo();
     };
     // ---------------- more players, more foes (not tougher ones) ----------------
     // Each wave grows by the same share for every player beyond the first. The extra foes are drawn from the area's own pool with a stream of their own, so the seeded rolls
@@ -803,7 +806,8 @@
       // start - opens these, not a draw of its own weighed by its own bank. 'ready' sends them again for a clear still to come)
       if (K._gtLast && K._gtLast.n === GM.area + 1) K.send(K._gtLast, to);
       const fp = K._fpArea || [K.fingerprint(), K.fpInfo(), K.fpKinds()];
-      K.send(Object.assign({ t: 'late', pc: K._pcUsed || 1, fp: fp[0], fi: fp[1], fk: fp[2], snap: (snap && snap.d) || null, rs: K._lateAll ? 1 : 0, ob: K.objSnap(), lk: K._lootK && K._lootK.a === GM.area ? K._lootK.k : undefined }, K.runState()), to);
+      K.send(Object.assign({ t: 'late', pc: K._pcUsed || 1, fp: fp[0], fi: fp[1], fk: fp[2], snap: (snap && snap.d) || null, rs: K._lateAll ? 1 : 0, ob: K.objSnap(), lk: K._lootK && K._lootK.a === GM.area ? K._lootK.k : undefined, ws: K._tollA }, K.runState()), to);
+      K.tollTo(to);
     };
     // a guest whose world differs: the things in the way only the host has (where in the list, and their box) and the hashes of those only the guest has
     K.handlers.fpq = function (m, from) {

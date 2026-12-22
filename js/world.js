@@ -2385,6 +2385,10 @@
       }
     },
     reset() { for (const l of this.lights) { l.intensity = 0; l.userData.src = null; } },
+    // which of them are in the scene at all, by the quality (active). A shader is made for a number of lights: called as the quality is set
+    // (game.js applyQuality), so before the first shader of the start - counted only from the first frame drawn, all that the loading
+    // screen made on any quality but the highest was made for lights that never came, and made again in play
+    sync() { const act = Math.min(this.N, this.active || this.N); this.lights.forEach((l, i) => { l.visible = i < act; }); },
     update(dt, world, camPos, time) {
       if (!world) return;
       this.t -= dt;

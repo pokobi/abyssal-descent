@@ -102,11 +102,11 @@
     try { const p = ctx.suspend(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* asleep already */ }
     const nap = (ms) => new Promise((ok) => setTimeout(ok, ms)), t0 = performance.now(), late = (s) => performance.now() - t0 > s * 1000;
     const q = Object.values(asked); let n = 0; for (const p of q) p.then(() => n++, () => n++);
-    while (n < q.length && !late(45)) { say(0.6 * n / q.length, `録音 ${n}/${q.length}`); await nap(60); }
-    say(0.6, '合成音'); await nap(20);
+    while (n < q.length && !late(45)) { say(0.6 * n / q.length, n); await nap(60); }
+    say(0.6, n); await nap(20); let made = n;
     A.usePrep(); A.sndPrep(); if (NEW()) A.plantFoePrep(); A.boomPrep();
     let calm = 0; const most = () => owed + (usePrepQ ? usePrepQ.length : 0) + shotQ.length; let top = most() || 1;
-    while (calm < 5 && !late(80)) { const m = most(), busy = m || shotIdle || prepping || Object.keys(boomBusy).some((k) => boomBusy[k]); calm = busy ? 0 : calm + 1; top = Math.max(top, m); say(0.6 + 0.4 * (1 - m / top), '合成音'); await nap(40); }
+    while (calm < 5 && !late(80)) { const m = most(), busy = m || shotIdle || prepping || Object.keys(boomBusy).some((k) => boomBusy[k]); calm = busy ? 0 : calm + 1; top = Math.max(top, m); made = Math.max(made, n + top - m); say(0.6 + 0.4 * (1 - m / top), made); await nap(40); }
     booting = false; A.bootMs = Math.round(performance.now() - t0);
     try { const p = ctx.suspend(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* asleep already */ } // (a click on the loading screen woke it)
     held = ctx; ctx = null;

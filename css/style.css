@@ -543,7 +543,8 @@ html.m .cx-panel .cx-foot .btn { min-height: 40px; }
 @keyframes ldRun { from { transform: translateX(-110%); } to { transform: translateX(350%); } }
 .ld-row { display: flex; justify-content: space-between; align-items: baseline; width: min(460px, 78vw); margin-top: 11px; font-size: 14px; color: #d8c9a6; }
 .ld-row b { font-weight: 700; color: var(--gold2); font-variant-numeric: tabular-nums; }
-#ld-sub { width: min(460px, 78vw); min-height: 1.5em; margin-top: 2px; font-size: 12px; color: var(--dim); }
+#ld-sub { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; width: min(460px, 78vw); min-height: 1.5em; margin-top: 6px; font-size: 12px; color: var(--dim); }
+#ld-sub b { margin-left: 5px; font-weight: 600; color: #b8a888; font-variant-numeric: tabular-nums; }
 #fatal { position: absolute; left: 10px; bottom: 10px; z-index: 200; max-width: 60vw; padding: 10px; background: rgba(60,0,0,0.85); border: 1px solid #f55; font-size: 12px; border-radius: 6px; pointer-events: auto; max-height: 40vh; overflow: auto; }
 .clicklock { position: absolute; left: 50%; top: 64%; transform: translateX(-50%); padding: 10px 20px; background: var(--panel2); border: 1px solid var(--gold); border-radius: 8px; animation: pulse .8s infinite alternate; pointer-events: auto; cursor: pointer; }
 

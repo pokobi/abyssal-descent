@@ -23,6 +23,7 @@
 //   world     chests of each tier, a foe's skills, the skill stone, the 秘伝の書, the shrine of trial and its waves, the rooms
 //   ui        the inventory (with guns), the pause menu, the settings, the codex
 //   COOP_PORT=9962 node tests/shader_test.js [groups, e.g. fields,bosses]
+// SHADER_Q: the graphics step (high unless told; med and low light fewer lamps, and a shader is made for their number)
 const path = require('path'), fs = require('fs');
 process.env.COOP_W = process.env.COOP_W || '1600'; process.env.COOP_H = process.env.COOP_H || '900';
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -30,6 +31,7 @@ const ROOT = path.resolve(__dirname, '..');
 const PORT = +process.env.COOP_PORT || 9895;
 const ALL = ['classes', 'fields', 'guns', 'atts', 'melee', 'items', 'grenades', 'skills', 'foes', 'bosses', 'duel', 'gl', 'status', 'anoms', 'world', 'ui'];
 const GROUPS = (process.argv[2] || ALL.join(',')).split(',').filter(Boolean);
+const Q = process.env.SHADER_Q || 'high';
 const PAGE = fs.readFileSync(path.join(__dirname, 'shader_page.js'), 'utf8');
 
 (async () => {
@@ -72,12 +74,12 @@ const PAGE = fs.readFileSync(path.join(__dirname, 'shader_page.js'), 'utf8');
   };
   const times = [];
   try {
-    p = await ch.page(`http://127.0.0.1:${PORT}/index.html?pc=1`);
+    p = await ch.page(`http://127.0.0.1:${PORT}/index.html?pc=1`, `localStorage.getItem('abyssal_descent_save_v1') || localStorage.setItem('abyssal_descent_save_v1', JSON.stringify({ settings: { quality: '${Q}', volume: 0, askTutorial: false } }));`);
     await p.until("window.G && G.game && G.game.state === 'title'", 120000);
-    await p.eval("G.save.data.settings.volume = 0; G.save.data.settings.askTutorial = false; G.save.data.settings.quality = 'high'; G.sfx.setVolume && G.sfx.setVolume(0); 1");
+    await p.eval("G.save.data.settings.volume = 0; G.save.data.settings.askTutorial = false; G.sfx.setVolume && G.sfx.setVolume(0); 1");
     await p.until("document.getElementById('loading').classList.contains('done')", 180000);
     await p.eval(PAGE);
-    // the run: as a player starts it (quality high, the class screen's choice)
+    // the run: as a player starts it (the class screen's choice)
     await p.eval("G.Classes.remember && G.Classes.remember('soldier'); G.ui.clearScreen(); G.game.debug = true; G.game.startRun({ id: 'normal', lv: 0 }, 0); 1");
     await p.until('!!G.game.run && !!G.world', 60000); await settle(); await sleep(1500);
     await p.eval('Promise.race([G.ui.fontsReady || Promise.resolve(), new Promise((r) => setTimeout(r, 20000))]).then(() => 1)');

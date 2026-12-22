@@ -267,7 +267,7 @@
     if (moon.shadow.mapSize.x !== sz) { moon.shadow.mapSize.set(sz, sz); if (moon.shadow.map) { moon.shadow.map.dispose(); moon.shadow.map = null; } }
     camera.far = q.far; camera.updateProjectionMatrix();
     if (GM._fogBase !== undefined) { scene.fog.density = GM._fogBase * q.fogK; G.fx.setFog(scene.fog.color.getStyle(), scene.fog.density); }
-    G.LightPool.active = q.lights;
+    G.LightPool.active = q.lights; G.LightPool.sync();
     G.fx.keep = q.keep;
     if (G.Post) { G.Post.active = !!q.post && !G.Post.failed; G.Post.msaa = MC && MC.msaa != null ? Math.min(q.msaa || 0, MC.msaa) : q.msaa || 0; if (!G.Post.active) renderer.setRenderTarget(null); }
     GM.qualityMaterials();
@@ -3354,6 +3354,7 @@
       if (AQ) AQ.pre(now);
       FS.render();
       if (AQ) AQ.post();
+      if (G.Warm && G.Warm.keepNew) G.Warm.keepNew(); // (a shader made in play is made once: warmup.js)
     } catch (e) {
       console.error(e);
       if (!GM._errShown) { GM._errShown = true; const f = document.getElementById('fatal'); f.classList.remove('hidden'); f.innerHTML += '<div>⚠ ' + U.esc(e.message) + '<br><small>' + U.esc((e.stack || '').split('\n').slice(0, 3).join(' | ')) + '</small></div>'; setTimeout(() => { GM._errShown = false; }, 4000); }

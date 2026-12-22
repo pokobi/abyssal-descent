@@ -135,9 +135,6 @@
     S().quality = a.q; a.st = up ? 'done' : 'rev'; if (up) a.end = 'raised';
     G.save.write();
     try { G.game.applyQuality(); } catch (e) { /* the world is made for the setting all the same: setWorld reads it */ }
-    // (the lights of the pool beyond the new step's number left out of the scene now, as its next update does (world.js LightPool):
-    // a shader is made for the number of lights, and the warm-up behind this fade must make them for the number play will have)
-    const LP = G.LightPool; if (LP && LP.lights) { const act = Math.min(LP.N, LP.active || LP.N); LP.lights.forEach((l, i) => { l.visible = i < act; }); }
     ses.toast = a.q; ses.playS = 0; ses.reset(); ses.changed = true;
   };
   // ...and, with the area's own warm-up (game.js enterArea, the same black), the shaders of the new step for what that warm-up does not

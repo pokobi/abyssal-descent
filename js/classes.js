@@ -739,8 +739,11 @@
   // lights, its reflections, tone mapped to sRGB - and the reflections' blur are made before the first opening, which otherwise
   // stopped for them. The shaders are only started here (the drivers link them on threads of their own); the figures are drawn once
   // into the view when they are done (the first draw into a target of a kind makes some drivers build a shader again: post.js)
-  CL.warmView = function () {
-    if (PV.view || !pvInit()) return;
+  // (resolves when it is done: the loading screen waits for it, preload.js; asked for again once the page is idle, it has nothing to do)
+  let viewWarm = null;
+  CL.warmView = function () { return viewWarm || (viewWarm = new Promise((ok) => { try { warmFigures(ok); } catch (e) { ok(); } })); };
+  function warmFigures(ok) {
+    if (PV.view || !pvInit()) return ok();
     let g = null;
     try {
       g = new THREE.Group(); for (const c of CL.LIST) { try { g.add(figureOf(c).root); } catch (e) { /* made at its opening */ } }
@@ -749,17 +752,17 @@
     } catch (e) { /* made at the first opening */ }
     if (g) PV.scene.remove(g);
     pvDrop();
-    if (!g) return;
+    if (!g) return ok();
     const R = G.renderer, t0 = performance.now();
     const tick = () => {
       let pending = false; for (const p of R.info.programs || []) if (p && p.isReady && !p.isReady()) { pending = true; break; }
       if (pending && performance.now() - t0 < 10000) { setTimeout(tick, 50); return; }
-      if (PV.view || !pvInit()) return;   // (the screen is open: it draws its figure itself)
+      if (PV.view || !pvInit()) return ok();   // (the screen is open: it draws its figure itself)
       try { PV.scene.add(g); G.StatusUI.lend((R2) => { R2.setRenderTarget(PV.view.rt); R2.render(PV.scene, PV.cam); }); } catch (e) { /* drawn at the first opening */ }
-      PV.scene.remove(g); pvDrop();
+      PV.scene.remove(g); pvDrop(); ok();
     };
     setTimeout(tick, 50);
-  };
+  }
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   function figureOf(c) {
     const F = G.avatar.buildFigure(), J = F.J;

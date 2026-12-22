@@ -442,6 +442,11 @@
       const seen = new Set();
       for (const w of G.WEAPONS || []) { if (!w || w === d || seen.has('g:' + w.arch)) continue; seen.add('g:' + w.arch); try { g.add(G.weapons.displayModel(w, {})); } catch (e) { /* drawn at its first card */ } }
       for (const m of G.MELEE || []) { if (!m || seen.has('m:' + m.model)) continue; seen.add('m:' + m.model); try { g.add(G.weapons.meleeDisplayModel(m)); } catch (e) { /* drawn at its first card */ } }
+      // (and with each sight, and the rest of what is fitted to one: a sight's glass and the inside of its hood have shaders of their own,
+      // and the bag opened with one fitted stopped for them)
+      const sg = G.WEAPON_BY_ID && (G.WEAPON_BY_ID.n_scout || d), fit = new THREE.Group();
+      for (const a of G.ATTACHMENTS || []) if (sg && a && a.slot) { try { fit.add(G.weapons.displayModel(sg, { [a.slot]: a.id })); } catch (e) { /* drawn at its first card */ } }
+      try { g.add(G.Warm && G.Warm.standIns ? G.Warm.standIns(fit) : fit); } catch (e) { /* the same */ }
       PV.scene.add(g); PV.scene.updateMatrixWorld(true);
       PV.cam.position.set(0, 0.1, 1.2); PV.cam.lookAt(0, 0, 0);
       SU.lend((R) => { R.setRenderTarget(PV.view.rt); R.compile(PV.scene, PV.cam); R.render(PV.scene, PV.cam); });

@@ -11,21 +11,28 @@ const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 989
 
 (async () => {
   const fields = (process.argv[2] || 'grave,castle,foundry').split(',');
+  // (the graphics step, the second argument: med unless told. On any but the highest fewer lights are lit, and a shader is made for their
+  // number - all that the start made was once for the number of the highest)
+  const Q = process.argv[3] || 'med';
   const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1000), fails = [];
   const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
   try {
     // (what the page says it could not make: preload.js and warmup.js warn, and go on)
-    const p = await ch.page(`http://127.0.0.1:${PORT}/index.html?pc=1`, "window.__warn = []; { const w = console.warn; console.warn = function (...a) { if (/^(preload|warm)/.test(String(a[0]))) window.__warn.push(a.map((x) => (x && x.stack) || String(x)).join(' ').slice(0, 300)); return w.apply(this, a); }; }");
-    const seen = new Set(), pct = []; const t0 = Date.now();
+    const p = await ch.page(`http://127.0.0.1:${PORT}/index.html?pc=1`, `localStorage.getItem('abyssal_descent_save_v1') || localStorage.setItem('abyssal_descent_save_v1', JSON.stringify({ settings: { quality: '${Q}', volume: 0, askTutorial: false } }));` + "window.__warn = []; { const w = console.warn; console.warn = function (...a) { if (/^(preload|warm)/.test(String(a[0]))) window.__warn.push(a.map((x) => (x && x.stack) || String(x)).join(' ').slice(0, 300)); return w.apply(this, a); }; }");
+    const seen = new Set(), said = new Set(), pct = []; const t0 = Date.now();
     for (;;) {
       const s = JSON.parse(await p.eval("(() => { const g = (i) => (document.getElementById(i) || {}).textContent || '', l = document.getElementById('loading'); return JSON.stringify([g('ld-pct'), g('ld-text'), g('ld-sub'), !!l && l.classList.contains('done')]); })()").catch(() => '["","","",false]'));
-      if (s[1]) seen.add(s[1].replace(/を準備中.*/, '')); if (s[0]) pct.push(parseInt(s[0], 10));
+      if (s[1]) seen.add(s[1].replace(/を準備中.*/, '')); if (s[0]) pct.push(parseFloat(s[0])); said.add(s[1] + ' ' + s[2]);
       if (s[3]) break; if (Date.now() - t0 > 400000) throw new Error('the start never ended: ' + s.join(' '));
       await sleep(100);
     }
     console.log(`start ${((Date.now() - t0) / 1000).toFixed(1)}s`, await p.eval('JSON.stringify(G.Load.times)'));
     check(seen.size >= 6, `the loading screen says what is being made (${[...seen].join('、')})`);
     check(pct.every((v, i) => !i || v >= pct[i - 1]) && pct[pct.length - 1] === 100, 'its share only grows, to 100%');
+    const names = JSON.parse(await p.eval('JSON.stringify(Object.values(G.Tex.BIOMES).map((b) => b.name).concat(G.ENEMIES.map((e) => e.name), Object.values(G.BOSS_BY_ID).map((b) => b.name)).filter(Boolean))')), told = names.filter((n) => [...said].some((x) => x.includes(n)));
+    check(!told.length, 'no place, foe or guardian is named on it ' + told.slice(0, 4).join('、'));
+    const ct = JSON.parse(await p.eval('JSON.stringify(G.Load.counts())')); check(ct[0] > 1e6 && ct[1] > 10000 && ct[2] > 100 && ct[3] > 50, 'the counts ran up (points, parts, shaders, sounds: ' + ct.join(', ') + ')');
+    const lit = JSON.parse(await p.eval('JSON.stringify([G.LightPool.lights.filter((l) => l.visible).length, G.game.QP[G.save.data.settings.quality].lights, G.save.data.settings.quality])')); check(lit[0] === lit[1] && lit[2] === Q, `the lights of the graphics step (${lit})`);
     check(!p.errs.length, 'no error in the start ' + p.errs.slice(0, 2).join(' / '));
     const warn = JSON.parse(await p.eval('JSON.stringify(window.__warn)')); check(!warn.length, 'nothing it could not make ' + warn.slice(0, 3).join(' / '));
     const st = JSON.parse(await p.eval(`JSON.stringify({ state: G.game.state, stage: G.game.stage, lobby: !!(G.world && G.world.lobby), run: !!G.game.run, warming: !!G.game._warming, blue: !!G.Run._blueGen, foes: G.enemies.list.length, bosses: G.bosses.all().length, bossIds: G.game.bossIds || null, last: (G.save.data.lastFields || []).length,

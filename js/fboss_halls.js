@@ -774,8 +774,9 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         const op = (this.state === 'intro' ? clamp((this.introT - 4.2) / 1.2, 0, 1) : 1) * (this.dead ? clamp(1 - (this.deathT - 1) / 3, 0, 1) : 1);
         this.mG.opacity = (0.55 + rage * 0.35) * flick * op;
         this.mK.opacity = (0.18 + rage * 0.14) * flick * op;
-        // (its strength as it stood with a light of its own, whatever the area's lights are multiplied by; the pool sets it a little higher up)
-        if (this.light) { this.light.pos.set(0, 1.1, 1.2).applyMatrix4(J.upT.matrixWorld); this.light.pos.y -= 0.25; this.light.intensity = (5 + rage * 5) * 1.3 * flick * op / (G.LIGHT_K || 1); }
+        // (its strength as it stood with a light of its own, whatever the area's lights are multiplied by: a light of the pool fades sooner
+        // with distance, so a little more of it - the same on the floor and the plates some 3 to 4 m off. The pool sets it a little higher up)
+        if (this.light) { this.light.pos.set(0, 1.1, 1.2).applyMatrix4(J.upT.matrixWorld); this.light.pos.y -= 0.25; this.light.intensity = (5 + rage * 5) * 1.7 * flick * op / (G.LIGHT_K || 1); }
         J.coreU.scale.set(0.95, 1.0, 0.65).multiplyScalar(0.9 + 0.1 * Math.sin(this.t * 2.3)); J.coreL.scale.set(0.75, 0.8, 0.55).multiplyScalar(0.9 + 0.1 * Math.sin(this.t * 2.3 + 1));
         for (const a of this.arms) { const c = a.glow.scale.x / (0.3 * a.k); a.gm.opacity = Math.min(1, (0.5 + rage * 0.3) * op * flick + Math.max(0, c - 1) * 0.8); }
         J.flame.visible = this.split && !this.dead; if (J.flame.visible) { J.flame.scale.set(0.75 + Math.sin(this.t * 17) * 0.08, 1 + Math.sin(this.t * 11) * 0.2, 0.6); this.mF.opacity = 0.35 + 0.15 * Math.sin(this.t * 23); }

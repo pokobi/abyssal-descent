@@ -247,7 +247,7 @@
       }
       return r;
     };
-    // Who has it is the host's word: a guest asks for the thing first ('gq') and takes it up on the answer ('gy'), and the thing is kept for
+    // Who has it is the host's word: a guest asks for the thing first ('gtq') and takes it up on the answer ('gy'), and the thing is kept for
     // that one meanwhile (gr._by, 3 s at most). Two who reached for the same thing at once both had it before. Taken up: gone on every
     // screen ('gp'). No room for it: let go again ('gf'), with what is left of the stack.
     const asked = new Map(), kept = (gr, id) => gr._byT > performance.now() && gr._by !== id;
@@ -257,7 +257,7 @@
       if (K.role === 'guest') {
         if (gr._ask > performance.now()) return false;
         gr._ask = performance.now() + 2000; asked.set(gid, gr);
-        K.send({ t: 'gq', gid, a: GM.area });
+        K.send({ t: 'gtq', gid, a: GM.area });
         return false;
       }
       if (kept(gr, K.id)) return false;
@@ -265,7 +265,7 @@
       if (ok) K.send({ t: 'gp', gid }); else if (gr.it.n !== n0) K.send({ t: 'gf', gid, n: gr.it.n || 1 });
       return ok;
     };
-    K.handlers.gq = function (m, from) {
+    K.handlers.gtq = function (m, from) {
       if (K.role !== 'host') return;
       const gr = away(m) ? null : IV.ground.find((g) => g.gid === m.gid), ok = !!gr && !kept(gr, from);
       if (ok) { gr._by = from; gr._byT = performance.now() + 3000; }

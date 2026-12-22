@@ -8,7 +8,7 @@
 //   the one before); t2, t3: when those steps come (0.5 and 1.0 for a skill, 0.7 and 1.4 for an ultimate); from: a key on the way up
 //   shake: how much the hand trembles at each step (m), sway: how far it breathes (m)
 //   A pose: { p, q, f, el }. off: the same for the other hand (its own a, b, c), or true for the same as the main one, a hair later
-//   body: { a, b, c } the body's lean at each (d, f, p, r, y, s as in castanim.js)
+//   body: { a, b, c } the body's lean at each (d, f, r, s as in castanim.js; y and p, which turn the view, are left out: CH.hold)
 (function () {
   const CA = G.CastAnim, CH = (G.CastHold = {});
   const END = 90;
@@ -29,7 +29,9 @@
   };
   CH.hold = function (o) {
     const main = CH.keys(o, 0), off = o.off ? CH.keys(o.off === true ? o : Object.assign({}, o, { start: { p: 'rest', q: REST_Q, f: 'rest' }, from: null }, o.off === true ? null : o.off), 0.02) : null;
-    const B = o.body || {}, a = B.a || { d: 0.012, f: 0.01 }, b = Object.assign({}, a, B.b), c = Object.assign({}, b, B.c), t2 = o.t2 || 0.5, t3 = o.t3 || 1.0;
+    // (the view is what aims while it is in hand: the body may sink, lean in and roll, but never turns it off the aim - with the shield up
+    // the lane shown and the run itself went 6 degrees to the side of the sights)
+    const lv = (k) => Object.assign({}, k, { y: 0, p: 0 }), B = o.body || {}, a = lv(B.a || { d: 0.012, f: 0.01 }), b = lv(Object.assign({}, a, B.b)), c = lv(Object.assign({}, b, B.c)), t2 = o.t2 || 0.5, t3 = o.t3 || 1.0;
     return { dur: END, hit: 0, both: !!off, main, off, prop: o.prop, tick: o.tick, jolt: [], snd: [[0, 'cl', 0.9], [t2, 'cl', 0.7], [t3, 'cl', 1]],
       body: [{ t: 0 }, Object.assign({ t: 0.24 }, a), Object.assign({ t: t2 }, a), Object.assign({ t: t2 + 0.12 }, b), Object.assign({ t: t3 }, b), Object.assign({ t: t3 + 0.14 }, c), Object.assign({ t: END }, c)] };
   };
@@ -76,7 +78,7 @@
     const A = fist([0.235, -0.05, -0.42], T, [0.42, -0.34, -0.2]), B = fist([0.262, -0.02, -0.35], [0.06, -0.075, 1], [0.46, -0.26, -0.1]), C = fist([0.285, 0.012, -0.29], [0.065, -0.095, 1], [0.5, -0.18, -0.02]);
     return { take: 0.26, prop: heldSpear, a: Object.assign(A, { f: F }), b: B, c: C, start: { p: [0.3, -0.5, -0.3], q: A.q, f: F, el: [0.44, -0.5, 0] }, from: { p: [0.27, -0.24, -0.42], q: A.q, f: F, el: [0.44, -0.44, -0.12] },
       shake: [0.0006, 0.0014, 0.003], sway: 0.003, tick: (c, t) => { if (c.prop) { c.prop.visible = t > 0.03; c.prop.rotation.z = 0.05 + 0.09 * gather(t).p; } },
-      body: { a: { y: 0.03, r: -0.008, f: -0.006 }, b: { y: 0.055, r: -0.016, f: -0.018, d: 0.008 }, c: { y: 0.085, r: -0.026, f: -0.034, d: 0.018, s: 0.0006 } } };
+      body: { a: { r: -0.008, f: -0.006 }, b: { r: -0.016, f: -0.018, d: 0.008 }, c: { r: -0.026, f: -0.034, d: 0.018, s: 0.0006 } } };
   });
 
   // ---- 盾突進: the shield brought up before the shoulder, drawn in against it and the body sunk behind it step by step
@@ -84,7 +86,7 @@
     const P = G.player, tw = !!(P && P.melee && P.melee.def && P.melee.def.model === 'tower'), S = tw ? [0.12, -0.7, -0.26] : [0.13, -0.47, -0.37], Q = [0.06, 0.34, -1.57];
     return { take: 0.26, prop: KIT.heldShield, a: { p: S, q: Q, f: KIT.gripFist() }, b: { p: [S[0] - 0.012, S[1] + 0.022, S[2] + 0.03], q: [0.1, 0.42, -1.55] }, c: { p: [S[0] - 0.024, S[1] + 0.04, S[2] + 0.055], q: [0.13, 0.5, -1.53] },
       tick: (c, t) => { if (c.prop) c.prop.visible = t > 0.05; }, shake: [0.001, 0.0016, 0.003], sway: 0.003,
-      body: { a: { d: 0.03, y: 0.05, p: -0.015 }, b: { d: 0.06, y: 0.075, p: -0.03, f: -0.02 }, c: { d: 0.095, y: 0.1, p: -0.045, f: -0.04, r: 0.012, s: 0.0007 } } };
+      body: { a: { d: 0.03 }, b: { d: 0.06, f: -0.02 }, c: { d: 0.095, f: -0.04, r: 0.012, s: 0.0007 } } };
   });
 
   // ---- 火球: the left hand palm up before the body, a fire lit over it that grows as it is fed, the fingers spreading round it and the arm

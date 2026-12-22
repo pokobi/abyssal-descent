@@ -12,8 +12,9 @@
   const level = () => { const f = P().forward(); f.y = 0; return f.lengthSq() > 1e-6 ? f.normalize() : V(0, 0, -1); };
   // (for the other tables: skillcast_a.js - _d.js)
   SC.H = { pOf, spot, zone, level };
-  // the way a rush goes, on the floor (none while you look up or down it off the ground)
-  const rush = (len, w) => (sk, s) => { const p = P(); s.len = s.len === undefined ? len(sk, s.lv - 1) : s.len + (len(sk, s.lv - 1) - s.len) * 0.2; return p.grounded ? SC.bandAt(p.pos, level(), s.len, w(sk)) : null; };
+  // the way a rush goes, on the floor: in the air, on the floor under you
+  const foot = () => { const p = P(), c = p.pos.clone(); if (!p.grounded) { const f = G.world.floorBelow(c.x, c.y + 0.5, c.z); if (f > -50) c.y = f; } return c; };
+  const rush = (len, w) => (sk, s) => { s.len = s.len === undefined ? len(sk, s.lv - 1) : s.len + (len(sk, s.lv - 1) - s.len) * 0.2; return SC.bandAt(foot(), level(), s.len, w(sk)); };
 
   // ---------------- 標的指定: the foes looked at while its key is held, one after another ----------------
   // (the one nearest the sights within PICK of them is taken once it has been looked at for PICK_T s; a ring at its feet and a small one over

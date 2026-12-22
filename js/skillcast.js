@@ -310,10 +310,10 @@
   }
   // (from the height of the point before it: up a step or a slope, not onto a tombstone in its way)
   const floorAt = (x, y, z) => { const f = G.world.floorBelow(x, y + 0.5, z); return f > -50 && f > y - 3 ? f : y; };
-  // a line: pts [[x, z], ...], y (the floor it is about), closed, fade: how far in it is filled (m; the way in is to the left of the line's way)
+  // a line: pts [[x, z], ...] (or [x, z, the floor there]), y (the floor it is about), closed, fade: how far in it is filled (m; the way in is to the left of the line's way)
   function drawLoop(L, col, k) {
     const pts = L.pts, n = pts.length, R = [], cl = !!L.closed;
-    let h = L.y; for (let i = 0; i < n; i++) { h = floorAt(pts[i][0], h, pts[i][1]); R.push({ x: pts[i][0], z: pts[i][1], y: h + LIFT }); }
+    let h = L.y; for (let i = 0; i < n; i++) { h = pts[i][2] === undefined ? floorAt(pts[i][0], h, pts[i][1]) : pts[i][2]; R.push({ x: pts[i][0], z: pts[i][1], y: h + LIFT }); }
     const N = R.map((q, i) => { const a = R[cl ? (i + n - 1) % n : Math.max(0, i - 1)], b = R[cl ? (i + 1) % n : Math.min(n - 1, i + 1)], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1; return { x: -dz / l, z: dx / l }; });
     const w = (L.w || LW) / 2, fd = L.fade === undefined ? FADE : L.fade;
     for (let i = 0; i < (cl ? n : n - 1); i++) {
@@ -328,10 +328,13 @@
   // a band from c along f (level), len long, w wide
   SC.bandAt = function (c, f, len, w) {
     const s = { x: -f.z, z: f.x }, pt = (l, k) => [c.x + f.x * l + s.x * k, c.z + f.z * l + s.z * k], o = [], n = Math.max(2, Math.ceil(len / 0.8)), m = Math.max(2, Math.ceil(w / 0.8)), h = w / 2;
-    for (let i = 0; i < n; i++) o.push(pt(len * i / n, -h));
-    for (let i = 0; i < m; i++) o.push(pt(len, -h + w * i / m));
-    for (let i = 0; i < n; i++) o.push(pt(len * (1 - i / n), h));
-    for (let i = 0; i < m; i++) o.push(pt(0, h - w * i / m));
+    // (the floor under both its long sides is followed from where you stand: taken round the loop, the far side came back up a drop or a
+    // steep slope under the ground, and half of the band was gone. Three looks to a point: up a steep slope too)
+    const side = (k) => { const r = []; let y = c.y; for (let i = 0; i <= n * 3; i++) { const q = pt(len * i / (n * 3), k); y = floorAt(q[0], y, q[1]); if (i % 3 === 0) r.push([q[0], q[1], y]); } return r; }, A0 = side(-h), B0 = side(h);
+    for (let i = 0; i < n; i++) o.push(A0[i]);
+    for (let i = 0; i < m; i++) o.push(i ? pt(len, -h + w * i / m) : A0[n]);
+    for (let i = 0; i < n; i++) o.push(B0[n - i]);
+    for (let i = 0; i < m; i++) o.push(i ? pt(0, h - w * i / m) : B0[0]);
     // (a narrow one is filled to its middle)
     return { ok: true, at: c, loops: [{ pts: o, y: c.y, closed: true, fade: Math.min(FADE * 1.5, w / 2 - LW / 2), fill: w < FADE * 3 ? 0.07 : 0 }] };
   };

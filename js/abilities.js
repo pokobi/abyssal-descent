@@ -1020,6 +1020,8 @@
       const d = G.SKILL_BY_ID && G.SKILL_BY_ID.sk_shieldrush; if (d) d.icon = IC.ch('sk:shieldrush', '🐏');
     }
   }
+  // what speed you had, along the run alone (k: the share of it kept): none of it to the side, out of the lane
+  const chargeLine = (d, k) => { const v = (P.vel.x * d.x + P.vel.z * d.z) * k; P.vel.x = d.x * v; P.vel.z = d.z * v; };
   A.shieldRush = function (sk, p, m) {
     if (A.charge) return false;
     if (P.grapple && P.grapple.state === 'attached' && P.detachGrapple) P.detachGrapple(false);
@@ -1027,7 +1029,7 @@
     const R = A.charge = { sk, id: sk.id, m, t: 0, d, dist: A.shieldDist(sk), went: 0, sp: 0, going: false, w: p.w, hit: new Set(), n: 0, dmg: p.dmg * A.power(sk) * A.chgOf(sk.id).k, stun: p.t,
       prev: P.pos.clone(), area: G.game.area, stepT: 0.04, dipT: 0 };
     A.guard = { cut: A.effStats(sk, { armor: m.x_guard ? 0.6 : 0.48 }).armor, until: Infinity, area: G.game.area };
-    P.dragT = A.CHARGE_WIND + 0.05;
+    P.dragT = A.CHARGE_WIND + 0.05; chargeLine(d, 1);
     C.temp('sk_shieldrush', A.CHARGE_WIND + R.dist / A.CHARGE_SP + 0.3, {}, (G.SKILL_BY_ID.sk_shieldrush || {}).icon || '🐏', '盾突進');
     if (G.sfx.shieldCharge) G.sfx.shieldCharge(P.chestPos());
     A.flow((dt) => chargeTick(R, dt));
@@ -1037,7 +1039,7 @@
     if (A.charge !== R) return false;
     if (P.dead || G.game.area !== R.area) { chargeEnd(R, null); return false; }
     R.t += dt;
-    if (R.t < A.CHARGE_WIND) { const k = Math.exp(-14 * dt); P.vel.x *= k; P.vel.z *= k; P.dragT = Math.max(P.dragT, 0.05); return true; }
+    if (R.t < A.CHARGE_WIND) { chargeLine(R.d, Math.exp(-14 * dt)); P.dragT = Math.max(P.dragT, 0.05); return true; }
     if (R.going) {
       const moved = Math.hypot(P.pos.x - R.prev.x, P.pos.z - R.prev.z); R.went += moved;
       const stop = chargeHits(R);

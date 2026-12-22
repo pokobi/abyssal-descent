@@ -145,6 +145,20 @@ window.__s2 = {
     m = await J('JSON.stringify(__s2.moved())');
     const sdist = await J('JSON.stringify(G.abilities.shieldDist(__s2.s))');
     ok(m.along > sdist - 1.2 && m.along < sdist + 1.8, `盾突進 goes ~${sdist} m ahead (${m.along.toFixed(2)} m)`);
+    // (begun out of a run to the side: none of that is left in it)
+    await p.eval('__s2.clean(__s2.yaw, 0); G.player.vel.set(Math.cos(G.player.yaw) * 6.9, 0, -Math.sin(G.player.yaw) * 6.9); __s2.cast("sk_shieldrush"); __s2.run(0.8)');
+    m = await J('JSON.stringify(__s2.moved())');
+    ok(m.side < 0.1 && m.along > sdist - 1.2, `begun while you run sideways it goes straight ahead (${m.side.toFixed(2)} m to the side, ${m.along.toFixed(2)} m on)`);
+    // (its lane is shown in the air too, on the floor under you; and the view is not turned off the aim while the shield is up, nor on the run)
+    const lane = await J(`(() => { __s2.clean(__s2.yaw, 0); const P = G.player, sk = G.abilities.makeSlot('sk_shieldrush'), y0 = P.pos.y, f = P.forward(), T = G.SkillCast.T.sk_shieldrush, at = () => T.spot(sk, { lv: 1 });
+      const pts = (q) => q ? q.loops[0].pts.filter((v) => v.length > 2) : [], a = pts(at()); P.pos.y = y0 + 1.3; P.grounded = false; const b = pts(at()); P.pos.y = y0;
+      const mid = b.reduce((s, v) => [s[0] + v[0] / b.length, s[1] + v[1] / b.length], [0, 0]), dx = mid[0] - P.pos.x, dz = mid[1] - P.pos.z;
+      return JSON.stringify({ a: a.length, b: b.length, up: Math.max(0, ...b.map((v) => Math.abs(v[2] - y0))), off: Math.abs(dx * f.z - dz * f.x) }); })()`);
+    ok(lane.a > 10 && lane.b === lane.a && lane.up < 0.5 && lane.off < 0.05, `its lane stays on the floor while you jump, straight ahead (${JSON.stringify(lane)})`);
+    for (const mv of ['sk_shieldrush_ch', 'spear_ch', 'sk_shieldcharge']) {
+      const turn = await J(`(() => { __s2.clean(__s2.yaw, 0); G.CastAnim.play('${mv}'); let y = 0, d = 0; for (let i = 0; i < 78; i++) { G.game.step(1 / 60, 1); const b = G.CastAnim.body(); y = Math.max(y, Math.abs(b.y)); d = Math.max(d, Math.abs(b.d) + Math.abs(b.f)); } G.CastAnim.stop(); return JSON.stringify({ y, d }); })()`);
+      ok(turn.y < 1e-3 && turn.d > 0.005, `${mv}: the body moves, the view is not turned off the aim (${JSON.stringify(turn)})`);
+    }
     await p.eval('__s2.clean(__s2.yaw, 0); __s2.e = __s2.dummy(4); __s2.cast("sk_shieldrush"); __s2.run(0.45)');
     const hitS = await J(`(() => { const e = __s2.e; return JSON.stringify({ took: Math.round(1e6 - e.hp), stun: +((e.st && e.st.stun) || 0).toFixed(2), kb: !!(e.kbT > 0 || (e.vel && e.vel.length() > 1)), m: __s2.moved() }); })()`);
     console.log('      ' + JSON.stringify(hitS));

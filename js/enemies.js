@@ -2478,7 +2478,7 @@
         b.kl = e.level; b.kn = e.def.name; b.ke = ke; b.kc = kc; b.kmi = e.mutIcons || e.mutView; b.kp = e.pileRes; b.km = km; b.kg = kg; b.kh = e.hunt || 0; b.key = 1;
         b.el.classList.toggle('hunt', !!e.hunt); // (a guardian of the elite hunt: framed in gold, hunt.js)
         b.el.classList.toggle('grave', kg); b.el.classList.toggle('cursed', kc && !kg);
-        b.lv.textContent = e.boss ? '' : 'Lv.' + e.level;
+        b.lv.textContent = !e.boss ? 'Lv.' + e.level : e.hunt ? 'Lv.' + G.ui.bossLv(e.level) : ''; // (a great foe of an elite area: the level it has as a guardian)
         b.nm.textContent = e.def.name;
         // traits as chips: mutations, a champion's trait, shock resistance against the pile driver (at most 4, then "+n")
         const chips = [], names = [];

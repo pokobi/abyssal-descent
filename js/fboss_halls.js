@@ -1561,7 +1561,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       const lk = G.Warm.lateKit;
       G.Warm.lateKit = function () {
         const kit = lk.apply(this, arguments);
-        try { const w = G.world; if (kit && w && w.fbHalls && BS.buildModelOnly) { const m = BS.buildModelOnly(ID, 5); if (m) { m.root.traverse((o) => { o.visible = true; o.frustumCulled = false; }); kit.add(m.root); } } } catch (e) { /* made at the fight's start */ }
+        try { const w = G.world; if (kit && w && (w.fbHalls || w.abyssIds && w.abyssIds.includes(ID)) && BS.buildModelOnly) { const m = BS.buildModelOnly(ID, 5); if (m) { m.root.traverse((o) => { o.visible = true; o.frustumCulled = false; }); kit.add(m.root); } } } catch (e) { /* made at the fight's start */ }
         return kit;
       };
     }

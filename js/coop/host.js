@@ -86,6 +86,18 @@
         const to = f.v ? P.vel : P.pos, a = f.v || f.p; to.x += a[0]; to.y += a[1]; to.z += a[2];
       }
     };
+    // A push or a pull too small to be sent by itself - a steady draw is a little every frame, and the less the faster this page runs - is
+    // kept until it has come to something (rp.sm: v the speed, p the place), and counted in meanwhile as what is on its way is. One that
+    // ended before it did is let go
+    const SMALL_KEEP = 300;
+    const smallOf = (rp) => { const s = rp.sm; return s && s.w === G.world && performance.now() - s.at < SMALL_KEEP ? s : (rp.sm = { w: G.world, at: 0, v: [0, 0, 0], p: [0, 0, 0] }); };
+    // d more on what is kept: what is to be sent now, if it comes to enough, the rest of the rounding kept
+    const addSmall = (s, k, d, enough) => {
+      const a = s[k]; if (d[0] || d[1] || d[2]) { a[0] += d[0]; a[1] += d[1]; a[2] += d[2]; s.at = performance.now(); }
+      if (!enough(a)) return null;
+      const o = a.map(r2); s[k] = a.map((x, i) => x - o[i]); return o;
+    };
+    const MUCH_V = (a) => a[0] * a[0] + a[1] * a[1] + a[2] * a[2] > 1, MUCH_P = (a) => Math.abs(a[0]) + Math.abs(a[1]) + Math.abs(a[2]) > 0.05;
     // (what a blow aimed at a guest does to the host besides: worked out once the host is itself again)
     let later = [];
     function withTarget(rp, fn, ghost) {
@@ -99,12 +111,14 @@
       if (rp.field && rp.field.length === nd.length) w.ndist = rp.field;
       // (from nothing: a foe sets the longer of what is there and its own - against the host's own slow, a guest's shorter one was never told of)
       P.st.slow = 0; P.st.slowLv = 0; P.st.shock = 0;
+      const sm = ghost ? null : smallOf(rp);
+      if (sm) { P.vel.x += sm.v[0]; P.vel.y += sm.v[1]; P.vel.z += sm.v[2]; P.pos.x += sm.p[0]; P.pos.y += sm.p[1]; P.pos.z += sm.p[2]; }
       const vx = P.vel.x, vy = P.vel.y, vz = P.vel.z, px = P.pos.x, py = P.pos.y, pz = P.pos.z;
       const tp = P.temps;
       swTemps.clear(); if (rp.ps & 128) swTemps.set('thornarmor', THORN); P.temps = swTemps;
       try { return fn(); } finally {
-        const dx = P.vel.x - vx, dy = P.vel.y - vy, dz = P.vel.z - vz;
-        if (!ghost && dx * dx + dy * dy + dz * dz > 1) { const v = [r2(dx), r2(dy), r2(dz)]; K.send({ t: 'kick', v, q: oweFx(rp, { v }) }, rp.id); }
+        const v = sm && addSmall(sm, 'v', [P.vel.x - vx, P.vel.y - vy, P.vel.z - vz], MUCH_V);
+        if (v) K.send({ t: 'kick', v, q: oweFx(rp, { v }) }, rp.id);
         let o = null;
         const put = (k, v) => { (o || (o = {}))[k] = v; };
         SW.forEach((k, i) => { if (k === 'gravFreeAt') rp._gravFree = P[k]; else if (P[k] !== s1[i]) put(k, P[k] === undefined ? null : P[k]); P[k] = s0[i]; });
@@ -115,7 +129,8 @@
         if (P.pileState !== pile) { put('pile', 1); P.pileState = pile; }
         if (P.pullDir) put('pd', [r2(P.pullDir.x), r2(P.pullDir.y || 0), r2(P.pullDir.z)]);
         P.pullDir = pd;
-        if (Math.abs(P.pos.x - px) + Math.abs(P.pos.y - py) + Math.abs(P.pos.z - pz) > 0.05) put('dp', [r2(P.pos.x - px), r2(P.pos.y - py), r2(P.pos.z - pz)]);
+        const dp = sm && addSmall(sm, 'p', [P.pos.x - px, P.pos.y - py, P.pos.z - pz], MUCH_P);
+        if (dp) put('dp', dp);
         if (o && !ghost) K.send({ t: 'pfx', o, q: o.dp ? oweFx(rp, { p: o.dp }) : undefined }, rp.id);
         K.swap = null; K.ghost = false; w.ndist = nd; P.pos.copy(tv0); P.vel.copy(tv1); P.dead = d0; P.smokeT = smk; P.stats.invis = inv; P.grounded = gnd; P.temps = tp;
         if (later.length) { const l = later; later = []; for (const f of l) { try { f(); } catch (e) { console.error(e); } } }
@@ -474,7 +489,7 @@
         if (hs === 'bullet' && rp) mirrorGuest(e, (dh > 0 ? Math.min(hp0, dh) : 0) + Math.max(0, sh0 - (e.shield || 0)), rp);
       }
     };
-    // ---------------- a field's own guardian struck by a guest (client.js fixedCopy) ----------------
+    // ---------------- a field's own guardian, or one of the elite hunt, struck by a guest (client.js fixedCopy) ----------------
     // the blow as the guardian's own rules read it: w is [which of the part's spheres it struck (-1: none marked), its element], or 1 for a plain one
     const blowOf = (e, w, hs) => { const h = e.hitW[w === 1 ? -1 : w[0]]; return { src: hs || 'proc', part: h ? h.part : 'body', head: !!h && h.part === 'head', pos: h ? h.w.clone() : null, el: w === 1 ? null : G.Elem.of(w[1]) }; };
     // fn with "the player" standing where that guest does (from behind or not), its words over the guardian kept off this screen
@@ -486,7 +501,7 @@
     // what a blow of each guest is multiplied by now, place by place (K.mulKeys), for the numbers its own page shows: sent when it changes
     // (b._kLast set anew: the guardian is being told from the start to one who has just come in)
     function mulRow(b) {
-      if (b._fx === undefined) b._fx = G.Run.isFixedBoss(b.def.id);
+      if (b._fx === undefined) b._fx = G.Run.isFixedBoss(b.def.id) || !!b.hu;
       if (!b._fx) return undefined;
       const keys = K.mulKeys(b), out = {};
       for (const rp of K.players.values()) if (rp.id && rp.to) out[rp.id] = asGuest(rp, () => keys.map(([p, part]) => Math.round(p.dmgMul({ src: 'ask', part, head: part === 'head' }) * 1000) / 1000));

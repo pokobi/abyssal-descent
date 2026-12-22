@@ -123,7 +123,12 @@
     // (a field's own foe is built from its own plan, and some are shaped by which one they are - the miner, the pikeman: each of them is
     // built once, so that none has its body melted for the first time as it comes. Built and let go: its materials are those of the
     // one kept above, and the warm-up of every area need not draw it again)
-    if (!W._fieldFoes) { W._fieldFoes = true; for (const d of G.ENEMIES) if (d.fieldFoe) { try { G.enemies.buildModel(d, { scale: 1 }); } catch (e) { /* made when it first comes */ } } }
+    // (but for its instanced parts - the jailer's and the prisoner's chains, on a body of the same plan as another's: an instanced shape's
+    // shader is its own, and those are kept as samples)
+    if (!W._fieldFoes) {
+      W._fieldFoes = true;
+      for (const d of G.ENEMIES) if (d.fieldFoe) { try { const g = G.enemies.buildModel(d, { scale: 1 }).group, im = []; g.traverse((o) => { if (o.isInstancedMesh) im.push(o); }); for (const o of im) tmp.add(o); } catch (e) { /* made when it first comes */ } }
+    }
     // (and what a foe may turn into once it is out - unseen, elite, marked, cursed: enemies.js warmSamples)
     if (G.enemies.warmSamples) { try { tmp.add(G.enemies.warmSamples()); } catch (e) { /* ignore */ } }
     if (G.GrenFX) for (const it of G.ITEMS || []) if (it.cat === 'grenade') { try { tmp.add(G.GrenFX.build(it.id)); } catch (e) { /* ignore */ } } // every throwable's materials, so the first throw doesn't stall
@@ -172,6 +177,11 @@
       g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.6, 11, 12, 1, true), new THREE.MeshBasicMaterial(Object.assign({ fog: false }, base))));
       g.add(new THREE.Mesh(new THREE.RingGeometry(0.8, 1.0, 32), new THREE.MeshBasicMaterial(Object.assign({}, base))));
       return g;
+    });
+    // the band on the ground of a guard (avatar.js guardArc): coloured by its points, see-through, two-sided
+    add(() => {
+      const geo = new THREE.BufferGeometry(); for (const k of ['position', 'color']) geo.setAttribute(k, new THREE.Float32BufferAttribute([0, 0, 0, 0.1, 0, 0, 0, 0, 0.1], 3));
+      return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
     });
     return kit;
   };
@@ -345,6 +355,13 @@
       add(side, null, 0); add(side, null, 0.5);
       if (tex) { add(side, tex, 0); add(side, tex, 0.5); add(side, null, 0.5); }
     }
+    // (and of an instanced shape - a chain - and of one on bones - an arm of the flooded field's guardian: their shadows' shaders are
+    // their own. A plain one between each two: three picks the shader again where the kind of shape changes, not where only the map does)
+    const bg = geo.clone(), n = bg.attributes.position.count, sw = new Float32Array(n * 4); for (let i = 0; i < n; i++) sw[i * 4] = 1;
+    bg.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(n * 4), 4)); bg.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+    const inst = (m) => new THREE.InstancedMesh(geo, m, 1);
+    const boned = (m) => { const b = new THREE.Bone(), o = new THREE.SkinnedMesh(bg, m); o.add(b); o.updateMatrixWorld(true); o.bind(new THREE.Skeleton([b])); return o; };
+    for (const make of [inst, boned]) for (const map of tex ? [null, tex] : [null]) { const o = make(new THREE.MeshBasicMaterial({ map })); o.castShadow = true; kindsG.add(o); add(THREE.FrontSide, null, 0); }
     return kindsG;
   }
   function hiddenCasters(w) {

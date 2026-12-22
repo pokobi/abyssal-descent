@@ -367,7 +367,7 @@
     const dm = C.damageEnemy, ke = C.killEnemy, st0 = C.status, stun0 = C.stun;
     K.quietKill = K.makeQuietKill(ke);
     const remoteOf = (e) => e && (e._rep || (e.boss && e._nid));
-    // ---- a field's own guardian (fboss_*.js), built here as a copy
+    // ---- a field's own guardian (fboss_*.js), or one of the elite hunt (hunt.js), built here as a copy
     // How hard a blow lands on it hangs on what it is at (stunned, its spade stuck, its shield up ...), and some of them count the blows on a place: both
     // are the host's to know. The host says what a blow of yours is multiplied by now, place by place ('b' mu), and the numbers here are worked
     // out with that; what goes up is the blow without it, and where it struck, and the host puts its own dmgMul on it once and counts it (host.js blowOf).
@@ -687,7 +687,7 @@
       b.maxHp = m.mx; b.hp = m.hp;
       b.mbI = bi;
       b.parts.forEach((p, i) => { p._nid = BS.nid(bi, i); });
-      if (G.Run.isFixedBoss(b.def.id)) fixedCopy(b);
+      if (G.Run.isFixedBoss(b.def.id) || b.hu) fixedCopy(b);
       b.phaseText = () => b._ph || '';
       K.bossNodes = b._kNodes = K.nodesOf(b);
       K._pose = b._kPose = b._kNodes.map(() => null);

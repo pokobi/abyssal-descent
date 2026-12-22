@@ -85,7 +85,7 @@ const PAGE = fs.readFileSync(path.join(__dirname, 'shader_page.js'), 'utf8');
     const info = await J(`return { classes: G.Classes.LIST.map((c) => c.id), fields: [...new Set(G.Run.TIERS.flat().filter((f) => G.Run.isField(f)))], arch: [...new Set(G.WEAPONS.map((w) => w.arch))].map((a) => (G.WEAPONS.find((w) => w.arch === a && w.id !== 'starter') || G.WEAPONS.find((w) => w.arch === a)).id),
       optics: G.ATTACHMENTS.filter((a) => a.slot === 'optic').map((a) => a.id), atts: G.ATTACHMENTS.filter((a) => a.slot !== 'optic').map((a) => a.id), melee: G.MELEE.map((m) => m.id),
       items: G.ITEMS.filter((i) => i.cat !== 'grenade').map((i) => i.id), grens: G.ITEMS.filter((i) => i.cat === 'grenade').map((i) => i.id),
-      skills: G.SKILLS.map((s) => s.id), ults: G.ULTS.map((s) => s.id), foes: G.ENEMIES.map((e) => e.id), bosses: Object.keys(G.BOSS_BY_ID), duels: G.Duel && G.Duel.STYLE ? Object.keys(G.Duel.STYLE) : [],
+      skills: G.SKILLS.map((s) => s.id), ults: G.ULTS.map((s) => s.id), foes: G.ENEMIES.map((e) => e.id), bosses: Object.keys(G.BOSS_BY_ID), own: Object.fromEntries(Object.entries((G.Run && G.Run.FIELD_BOSS) || {}).map(([f, id]) => [id, f])), duels: G.Duel && G.Duel.STYLE ? Object.keys(G.Duel.STYLE) : [],
       moods: Object.fromEntries(Object.entries(G.Sky.V || {}).map(([f, l]) => [f, l.map((v) => v.id)])), fsk: G.FoeSkill && G.FoeSkill.SK ? Object.keys(G.FoeSkill.SK) : [] };`);
     console.log(`(${info.classes.length} classes, ${info.fields.length} fields, ${info.arch.length} kinds of gun, ${info.melee.length} melee weapons, ${info.foes.length} foes, ${info.bosses.length} guardians)`);
 
@@ -195,7 +195,7 @@ const PAGE = fs.readFileSync(path.join(__dirname, 'shader_page.js'), 'utf8');
         let n = 42; const got = [];
         for (const id of info.bosses) {
           await step('boss ' + id, `G.bosses._fa = G.bosses._fa || G.bosses.forArea; G.bosses.forArea = () => '${id}'; return 1`, 0);
-          n += 7; await enter('grave', 'boss', n);
+          n += 7; await enter(info.own[id] || 'grave', 'boss', n); // (a field's own guardian in that field: its shaders are made with that area's)
           await step('boss ' + id + ' gate', 'const P = G.player, w = G.world; P.pos.set(w.bossGate ? w.bossGate.x : w.W / 2, P.pos.y, (w.ledgeZ ? w.ledgeZ - 3 : w.arenaD - 5)); return 1', 3200);
           // (on a page whose frames come slowly the guardian takes longer to wake: waited for, up to 15 s)
           got.push(await step('boss ' + id + ' fight', 'for (let i = 0; i < 150 && !G.bosses.active; i++) await new Promise((r) => setTimeout(r, 100)); return G.bosses.active ? G.bosses.active.def.id : "none"', 6000));

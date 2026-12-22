@@ -459,6 +459,7 @@
       e.lastHitT = G.game.time;
       if (src !== 'dot') e.hitByT = G.game.time; // (struck or shot, not a burn's tick: arena2.js, a foe of a defense turns on whoever did it)
       e.flinch = Math.min(1, e.flinch + (src === 'dot' ? 0.05 : 0.35));
+      if (e.struck && src !== 'dot') e.struck(info, dealt); // (it gives the way the blow came: foemotion.js)
       if (!info.silent) {
         // colour = the element of the hit (white: none), a gold glow, bigger and leaning = a headshot, '!!' after the number = a crit, a reaction's damage in its own colour
         const ncls = src === 'dot' ? (info.elem === 'poison' ? 'poison' : 'dot') : src === 'react' ? 'rxn rx-' + (info.rx || 'blast') : (info.head ? 'head ' : '') + (er && er.el ? 'el-' + er.el : '') + (er && er.rx ? ' rxn' : '');

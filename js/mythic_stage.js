@@ -772,6 +772,7 @@
     const d = D[id], c = e.centerPos(), k = { e, id, kind: d.kill, t: 0, x0: e.model && e.model.inner ? e.model.inner.rotation.x : 0, sign: e.yaw > 0 ? 1 : -1, pose: !e.boss && !e.custom && !!(e.model && e.model.inner) };
     if (id === 'm_devour') lastSoul = c.clone();
     snd('kill', c, { id });
+    if (d.kill === 'gilt' || d.kill === 'cut' || d.kill === 'after' || d.kill === 'kneel' || d.kill === 'sink') e._fall = null; // (these lay it down their own way, tickKills)
     switch (d.kill) {
       case 'gilt': k.coat = coat(e, 'gilt'); k.dur = 3.2; k.hold = 0.4; for (let i = 0; i < 10; i++) addP(c, rnd(-1, 1), rnd(0, 1.5), rnd(-1, 1), rnd(0.6, 1.2), 0.04, 0.01, 0xc89a3a, 0.8, 2, 1); G.fx.flash(c, 0xb8862a, 20, 0.2, 6); break;
       case 'after': k.ghost = ghost(e); k.dur = 1.6; for (let i = 0; i < 6; i++) normP(c, rnd(-0.5, 0.5), rnd(0.3, 1), rnd(-0.5, 0.5), 1.4, 0.3, 0.9, 0xb8b4aa, 0.25, -0.2, 1); break;

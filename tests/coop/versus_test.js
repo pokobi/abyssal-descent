@@ -185,13 +185,14 @@ const ID = process.argv[2] || 'madman', OUT = process.env.VS_OUT || '';
     await g.eval("(() => { const P = G.player, k = Object.keys(G.Inv.counts(P, true))[0]; window.__gk = k; window.__gn = G.Inv.counts(P, true)[k]; for (const c of G.Inv.pcs(P)) if (G.Inv.count(c, 'item', k)) { G.Inv.take(c, 'item', k, 1); break; } P.flask = 0; P.skills[0].cd = 0; return 1; })()");
     await h.eval("G.combat.zone(G.player.pos.clone(), 3, 60, 'fire', 10, {}); 1"); await sleep(200);
     // down by the gun
-    await face(6); await g.eval('G.player.hp = 1; G.player.os = 0; G.player.st = {}; 1');
+    await face(6); await g.eval("{ const P = G.player, IV = G.Inv; IV.stow(P, IV.make('item', 'h_fairy', 1)); window.__fy = P.itemCount('h_fairy'); P.hp = 1; P.os = 0; P.st = {}; } 1");
     await h.eval('{ const w = G.player.weapon; if (w) { w.mag = G.weapons.stats(w).mag; w.reloading = false; } } __vs.fire = true; 1');
     await phase(h, 'end', 1, 20000); await h.eval('__vs.fire = false; 1'); await phase(g, 'end', 1, 5000);
     const e1 = await J(h, '{ wn: G.Coop.VS.S.wn, sc: G.Coop.VS.S.sc, feed: __vs.feed.slice(-2), ban: __vs.ban.slice(-1), alive: !!(G.Coop.VS.rival() && G.Coop.VS.rival().alive) }'), e1g = await J(g, '{ dead: G.player.dead, feed: __vs.feed.slice(-2), ban: __vs.ban.slice(-1) }');
     console.log('      end', JSON.stringify(e1), JSON.stringify(e1g));
     check(e1.wn === 0 && e1.sc.find((s) => s[0] === 0)[1] === 1 && e1.sc.find((s) => s[0] === 1)[2] === 1, 'the guest down: a win for the host, a bout played for both');
     check(e1g.dead && /Host が Guest を撃破/.test(e1g.feed.join()) && /Host が Guest を撃破/.test(e1.feed.join()), 'both are told who felled whom');
+    check(await g.eval("window.__fy > 0 && G.player.itemCount('h_fairy') === window.__fy"), 'the fairy bottle does not work in a bout, and is not used up'); await g.eval("for (let n = G.player.itemCount('h_fairy'); n > 0; n--) G.player.takeItem('h_fairy'); 1");
     await sleep(500); await shot(h, '07_end_host'); await shot(g, '08_end_guest');
     // ---------------- between the bouts
     await phase(h, 'rest', 1, 10000); await phase(g, 'rest', 1, 5000); await sleep(400);

@@ -1397,8 +1397,8 @@
         G.ui.toast('🐦 鳳凰 — 炎の中から復活！', 'good');
         return;
       }
-      // fairy bottle
-      if (this.itemCount('h_fairy') > 0) {
+      // fairy bottle (not in a bout between players: one who had more of them would only stand up more often)
+      if (!G.game.bout && this.itemCount('h_fairy') > 0) {
         this.takeItem('h_fairy');
         this.hp = this.stats.maxHp; this.invulnT = 1.5;
         G.ui.toast('🧚 妖精の小瓶が砕けて命を繋いだ！', 'good'); G.sfx.heal();

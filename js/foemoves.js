@@ -168,7 +168,8 @@
     } else if (A && A.reel && e.attackState !== A) s.A = null;
     // (reeling, once whatever broke it lets it move)
     if (s.reel > 0 && !e.attackState && !(T.stun > 0 || T.frozen > 0 || T.fear > 0) && e.state !== 'spawn') { const m = MV.of(e)[s.i - 1]; if (m) s.A = e.attackState = { kind: 'mv', t: REEL - s.reel, wind: 0, m, marks: [], reel: true, lockYaw: true }; }
-    else if (s.reel <= 0 && s.ph === 2 && !s.A) go(e, 0, 0);
+    // (broken off by a stun longer than the reeling: a moment to come to itself after it too, not a blow at once)
+    else if (s.reel <= 0 && s.ph === 2 && !s.A && !(T.stun > 0 || T.frozen > 0 || T.fear > 0)) { go(e, 0, 0); e.atkCd = Math.max(e.atkCd, 0.6); }
   }
   EP.update = function (dt) {
     if (!this.dying && this.alive && MV.of(this)) { st(this); tick(this, dt * G.game.enemyTimeScale); }

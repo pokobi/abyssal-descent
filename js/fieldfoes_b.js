@@ -19,7 +19,7 @@
   const base = { variant: 'field', vicon: '', flyer: false, hover: false, big: false, elem: null, el: null, elRes: null, shield: 0, revive: false, dodge: false, aura: false, undead: false, frontArmor: 0, split: false, web: false, cloak: false, blink: false, color: null, eye: null, orn: null, special: false, fieldFoe: true };
   const add = (o) => { const d = Object.assign({}, base, o); d.minArea = d.unlockK * 5 + 1; d.desc = d.desc + `\n【${G.Run && G.Run.FIELD_NAME ? o.fields.map((f) => G.Tex.BIOMES[f] ? G.Tex.BIOMES[f].name : f).join('・') : ''}限定】`; ENEMIES.push(d); return d; };
   add({ id: 'ff_knight', fields: ['castle'], plan: 'knight', name: '呪われた騎士', icon: '🛡️', hp: 230, dmg: 26, speed: 4.4, size: 1.12, attack: 'shieldpush', skills: ['wheel', 'shieldpush'], range: 5, cd: 2.2, ai: 'melee', h: 2.1, frontArmor: 0.65, shield: 0.25, undead: true, sound: 'groan', pitch: 0.7, unlockK: 1, rarity: 'rare', big: true,
-    desc: '血の月に呼び戻された古城の騎士。大盾を構えて押し進み、壁や胸壁の際まで押し込む。正面は固く、回り込むと剣を振り回す。' });
+    desc: '血の月に呼び戻された古城の騎士。大盾で壁際まで押し込み、回り込むと剣を振り回す。盾を捨てると守りを失う代わりに猛然と斬りかかる。' });
   add({ id: 'ff_leech', fields: ['flooded'], plan: 'leech', name: '大ヒル', icon: '🪱', hp: 85, dmg: 11, speed: 7.2, size: 1, attack: 'ambush', skills: ['slime', 'ambush'], range: 14, cd: 2.4, ai: 'flank', h: 0.75, sound: 'slosh', pitch: 0.8, unlockK: 2, rarity: 'uncommon', drain: 0.6,
     desc: '水路に潜む人ほどの大きさの蛭。水の中を寄ってきて足元から跳びつき、吸った血で傷を癒す。通路の上にいると粘液を吐きかける。' });
   add({ id: 'ff_miner', fields: ['mine'], plan: 'villager', name: '坑夫の亡者', icon: '⛏️', hp: 120, dmg: 18, speed: 5.2, size: 1.05, attack: 'blast', skills: ['pickstrike', 'blast'], range: 16, cd: 3.2, ai: 'melee', h: 1.75, undead: true, sound: 'groan', pitch: 0.75, unlockK: 2, rarity: 'common', color: '#6a5a48', eye: '#ffd060',

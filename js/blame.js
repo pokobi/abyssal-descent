@@ -55,7 +55,7 @@
     ff_sentinel: { sunray: '光線', ring: '光の輪', gather: '夕陽集め' },
     ff_slag: { slagslam: '叩き割り', spatter: '溶鉄のしぶき', redhot: '赤熱' },
     ff_icewarden: { shardline: '氷の棘', fists: '拳の打ちつけ', blizzard: '吹雪' },
-    ff_knight: { wheel: '回転斬り', shieldpush: '盾の押し込み', dropshield: '盾捨て' },
+    ff_knight: { wheel: '回転斬り', shieldpush: '盾の押し込み', ram: '刃の押し込み', dropshield: '盾捨て' },
     ff_rockwarden: { rockfall: '落石', rollrock: '大岩転がし', avalanche: '山崩し' },
     ff_gravecaller: { raise: '骸骨', hands: '足元からの手', bonebomb: '骸骨の爆発' },
     ff_seraph: { smite: '光の柱', cross: '十字の光', judgment: '裁きの光' },

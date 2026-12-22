@@ -1074,25 +1074,25 @@
   add({ id: 'ff_scarecrow', fields: ['hamlet'], plan: 'scarecrow', name: '動く案山子', icon: '🎃', hp: 115, dmg: 11, speed: 4.8, size: 1, attack: 'sickles', range: 22, cd: 2.8, ai: 'ranged', h: 2.4, hover: true, blink: true, sound: 'screech', pitch: 0.7, unlockK: 1, rarity: 'uncommon', color: '#7d6a44', eye: '#ff7a20',
     desc: '呪いが宿った畑の案山子。鎌を三本まとめて投げ、近づくと体ごと回って斬る。狙われると一瞬で別の場所に移る。' });
   add({ id: 'ff_sentinel', fields: ['dusk'], plan: 'golem', name: '廃都の番兵', icon: '🗿', hp: 250, dmg: 24, speed: 3.0, size: 0.72, attack: 'sunray', range: 30, cd: 4.2, ai: 'ranged', h: 2.3, shield: 0.3, sound: 'rumble', pitch: 1.1, unlockK: 1, rarity: 'uncommon', color: '#c8a878', eye: '#ffb050', orn: 'ember',
-    desc: '廃都の門を守っていた砂岩の像。目に夕陽を集め、足元に印した一筋の道へ光線を放つ。光る線の上から横へ逃げろ。' });
+    desc: '廃都の門を守っていた砂岩の像。印した一筋へ光線を放ち、床を這う光の輪を広げる。夕陽を集めた後の光線は三筋に分かれる。' });
   add({ id: 'ff_vulture', fields: ['dusk'], plan: 'bat', name: 'ハゲワシ', icon: '🦅', hp: 75, dmg: 15, speed: 10.5, size: 1.45, attack: 'divebomb', range: 22, cd: 3.0, ai: 'flyer', flyer: true, h: 1.1, sound: 'screech', pitch: 0.75, unlockK: 0, rarity: 'common', color: '#5a4030', eye: '#ffd070',
     desc: '夕空を旋回する大きな禿鷲。獲物の足元に狙いを定めて急降下する。離れると鋭い羽根を扇状に飛ばす。' });
   add({ id: 'ff_gravecaller', fields: ['catacombs'], plan: 'shaman', name: '墓守', icon: '🕯️', hp: 140, dmg: 10, speed: 4.4, size: 1, attack: 'raise', range: 20, cd: 8, ai: 'support', h: 2.0, sound: 'groan', pitch: 0.8, unlockK: 2, rarity: 'rare', color: '#2a2a30', eye: '#a0ff80', orn: 'wisps',
-    desc: '地下墓所の墓守の亡霊。祈りの声で床から骸骨を呼び起こす。呼ばれた骸骨は脆いが、祈祷師を倒さない限り湧き続ける。' });
+    desc: '地下墓所の墓守の亡霊。祈りの声で床から骸骨を呼び、足元から手を伸ばす。骸骨の目が強く光れば爆発の前触れ。' });
   add({ id: 'ff_archer', fields: ['castle'], plan: 'archer', name: '城の弓兵', icon: '🏹', hp: 70, dmg: 9, speed: 4.8, size: 1, attack: 'volley', range: 34, cd: 2.4, ai: 'ranged', h: 1.85, undead: true, sound: 'groan', pitch: 1.2, unlockK: 1, rarity: 'uncommon',
     desc: '城壁を守り続ける骸骨の弓兵。三本の矢をまとめて放つ。物陰に隠れた獲物には頭上から曲射を落とす。' });
   add({ id: 'ff_drowned', fields: ['flooded'], plan: 'drowned', name: '溺れ人', icon: '🫧', hp: 115, dmg: 14, speed: 4.4, size: 1.05, attack: 'grab', range: 2.6, cd: 2.2, ai: 'melee', h: 1.85, undead: true, el: 'water', elRes: { water: 0.5 }, sound: 'groan', pitch: 0.75, unlockK: 2, rarity: 'uncommon',
     desc: '水底から這い上がった溺死者。掴まれると水に引かれ、しばらく移動が遅くなる。離れた獲物には水を吐いて押し戻す。' });
   add({ id: 'ff_slag', fields: ['foundry'], plan: 'brute', name: '溶鉄の巨人', icon: '🌋', hp: 300, dmg: 30, speed: 4.0, size: 1.05, attack: 'slagslam', range: 4.2, cd: 2.8, ai: 'melee', h: 3.0, big: true, frontArmor: 0.35, el: 'fire', elRes: { fire: 0.6 }, elem: 'fire', sound: 'roar', pitch: 0.7, unlockK: 3, rarity: 'rare', color: '#3a3634', eye: '#ff7a20', orn: 'ember',
-    desc: '炉から溢れた鉱滓が固まった巨人。地面を叩き割り、その跡には溶けた鉄がしばらく残る。' });
+    desc: '炉から溢れた鉱滓が固まった巨人。地面を叩き割り、溶けた鉄を撒き散らす。赤熱すると歩いた跡まで燃え上がる。' });
   add({ id: 'ff_smith', fields: ['foundry'], plan: 'smith', name: '火吹き職人', icon: '🔥', hp: 130, dmg: 7, speed: 4.6, size: 1, attack: 'flame', range: 9, cd: 3.4, ai: 'ranged', h: 1.8, el: 'fire', elRes: { fire: 0.6 }, elem: 'fire', sound: 'groan', pitch: 0.9, unlockK: 3, rarity: 'uncommon',
     desc: '炉の番を続ける職工の亡霊。背負った筒から火を吹き、炎の帯でゆっくり薙ぐ。離れると油の筒を投げて吹き飛ばす。' });
   add({ id: 'ff_rimewraith', fields: ['frozen'], plan: 'wraith', name: '霜の亡霊', icon: '🥶', hp: 105, dmg: 11, speed: 5.2, size: 1, attack: 'frostfan', range: 26, cd: 2.8, ai: 'ranged', hover: true, blink: true, undead: true, el: 'ice', elRes: { ice: 0.6 }, elem: 'frost', sound: 'wail', pitch: 1.2, unlockK: 4, rarity: 'uncommon', color: '#a8d8f0', eye: '#e8ffff', orn: 'ice',
     desc: '氷窟に眠る者の凍った魂。追ってくる霜の弾を三つ放ち、床にも霜を走らせる。近づくと掻き消えるように移る。' });
   add({ id: 'ff_icewarden', fields: ['frozen'], plan: 'golem', name: '氷の番人', icon: '💠', hp: 320, dmg: 24, speed: 3.2, size: 0.85, attack: 'shardline', range: 16, cd: 3.6, ai: 'melee', h: 2.7, big: true, shield: 0.5, el: 'ice', elRes: { ice: 0.6 }, elem: 'frost', sound: 'rumble', pitch: 1.0, unlockK: 4, rarity: 'rare', color: '#9ac8e0', eye: '#e0f8ff', orn: 'crystal',
-    desc: '氷窟を守る結晶の巨人。床を叩くと、印した一筋に沿って氷の棘が突き上がる。厚い結晶の殻を持つ。' });
+    desc: '氷窟を守る結晶の巨人。一筋に突き上がる氷の棘を走らせ、近づけば両拳を打ちつける。吹雪をまとうと寄るだけで凍える。厚い結晶の殻を持つ。' });
   add({ id: 'ff_seraph', fields: ['sanctum'], plan: 'seraph', name: '堕天使', icon: '😇', hp: 140, dmg: 24, speed: 5.0, size: 1, attack: 'smite', range: 34, cd: 3.2, ai: 'ranged', hover: true, blink: true, sound: 'wail', pitch: 1.4, unlockK: 4, rarity: 'rare', eye: '#fff0c0',
-    desc: '偽りの空に仕える顔のない使徒。足元に光の輪を描き、そこへ天から光の柱を落とす。輪の外へ。' });
+    desc: '偽りの空に仕える顔のない使徒。足元の輪へ光の柱を落とし、十字の光で逃げ道を断つ。頭の輪が白く輝いたら遮蔽へ隠れろ。' });
   add({ id: 'ff_cloudguard', fields: ['sanctum'], plan: 'gargoyle', name: '天使像', icon: '🗽', hp: 125, dmg: 8, speed: 4.2, size: 1.05, attack: 'gust', range: 15, cd: 3.2, ai: 'ranged', flyer: true, h: 1.4, sound: 'screech', pitch: 0.6, unlockK: 4, rarity: 'uncommon', color: '#e8e4dc', eye: '#ffd090',
     desc: '神殿の縁に据えられた白い石像。翼を打って突風を起こし獲物を吹き飛ばす。真上に来たら石に戻って落ちてくる。落ちた後は隙だらけ。' });
   add({ id: 'ff_pikeman', fields: ['battlefield'], plan: 'knight', name: '亡霊の槍兵', icon: '🔱', hp: 160, dmg: 22, speed: 4.6, size: 1.02, attack: 'lancecharge', range: 16, cd: 3.6, ai: 'melee', h: 2.0, frontArmor: 0.35, undead: true, sound: 'groan', pitch: 0.8, unlockK: 0, rarity: 'common', color: '#6a6a62', eye: '#ff6a40',
@@ -1100,14 +1100,14 @@
   add({ id: 'ff_hookwraith', fields: ['shaft'], plan: 'wraith', name: '鎖の亡者', icon: '⛓️', hp: 110, dmg: 12, speed: 5.0, size: 1, attack: 'hook', range: 18, cd: 3.4, ai: 'ranged', hover: true, undead: true, sound: 'wail', pitch: 0.8, unlockK: 0, rarity: 'common', color: '#5a6070', eye: '#ffb050', orn: 'wisps',
     desc: '縦坑の昇降機に繋がれて死んだ坑夫の亡霊。鉤のついた鎖で獲物を引き寄せ、頭の高さで振り回す。縁の近くでは特に危ない。' });
   add({ id: 'ff_rockwarden', fields: ['shaft'], plan: 'golem', name: '岩の番人', icon: '🪨', hp: 260, dmg: 22, speed: 3.2, size: 0.8, attack: 'rockfall', range: 26, cd: 4.0, ai: 'ranged', h: 2.4, shield: 0.3, sound: 'rumble', pitch: 0.9, unlockK: 1, rarity: 'uncommon', color: '#7a7064', eye: '#ffd070',
-    desc: '縦坑の壁から削り出された石の番人。地を踏み鳴らすと、獲物の足元とその周りの三つの円に縁から岩が降ってくる。円の外へ。' });
+    desc: '縦坑の壁から削り出された石の番人。印した円へ岩を降らせ、大岩を転がす。両手を床につけたら山崩しの前触れ。' });
   add({ id: 'ff_sinker', fields: ['pillars'], plan: 'shaman', name: '石の手', icon: '🌑', hp: 150, dmg: 18, speed: 4.4, size: 1.05, attack: 'quake', range: 22, cd: 4.6, ai: 'ranged', h: 2.0, undead: true, sound: 'groan', pitch: 0.6, unlockK: 4, rarity: 'uncommon', color: '#3a2a4a', eye: '#c890ff', orn: 'wisps',
     desc: '石柱の海の底から来る影の祈祷師。獲物の足元を揺らし、闇の手に後を追わせる。足元が沈む柱ならすぐに沈み始める。' });
   // (the power station's two: the plant's live floors and wires do not hurt them, elecProof - elec.js)
   add({ id: 'ff_lineman', fields: ['plant'], plan: 'lineman', name: '感電した作業員', icon: '⚡', hp: 160, dmg: 18, speed: 3.9, size: 1, attack: 'shockgrab', range: 2.5, cd: 2.4, ai: 'melee', h: 1.8, undead: true, el: 'volt', elRes: { volt: 0.6 }, elem: 'shock', sound: 'groan', pitch: 0.8, unlockK: 3, rarity: 'common', eye: '#b8c4d0', elecProof: true, plantFx: 'lineman', deathZap: true,
     desc: '発電所で感電死した作業員の亡骸。掴まれるとしばらくしびれる。離れた獲物にはゆっくり追ってくる電気の玉を放つ。倒すと周囲へ放電する。' });
   add({ id: 'ff_rover', fields: ['plant'], plan: 'rover', name: '暴走した点検機', icon: '🚨', hp: 230, dmg: 20, speed: 4.6, size: 1.2, attack: 'surge', range: 15, cd: 3.8, ai: 'melee', h: 1.35, shield: 0.35, el: 'volt', elRes: { volt: 0.6 }, elem: 'shock', sound: 'machine', pitch: 1, unlockK: 3, rarity: 'uncommon', eye: '#ff5a30', elecProof: true, plantFx: 'rover',
-    desc: '壊れたまま動き続ける発電所の自走点検機。回転灯が回ると足元に引いた線の上を突進し、止まると周囲へ放電の輪を広げる。前のカメラが弱点で、電気の床や帯では傷つかない。' });
+    desc: '壊れたまま動き続ける発電所の自走点検機。線の上を突進して放電の輪を広げ、低い光線で床を薙ぐ。過充電が切れると動きが止まる。前のカメラが弱点。' });
   G.ENEMY_BY_ID = Object.fromEntries(ENEMIES.map((e) => [e.id, e]));
 
   // ---------------------------------------------------------------- what happens when they spawn / die

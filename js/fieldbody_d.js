@@ -372,7 +372,7 @@
     const tas = [joint(hips, -0.1, 0.0, 0.02), joint(hips, 0.1, 0.0, 0.02)]; for (const q of tas) put(q, Gm.tasset, steel);
     for (const A of arms) { put(A.sh, A.s < 0 ? Gm.paul : flipU(Gm.paul, 'd_kpa'), steel); put(A.sh, A.s < 0 ? Gm.rere : flipU(Gm.rere, 'd_kre'), steel); put(A.el, A.s < 0 ? Gm.vamb : flipU(Gm.vamb, 'd_kva'), steel); put(A.hand, A.s < 0 ? Gm.handR : Gm.handL, steel); }
     // (the pauldrons sit outward on the shoulder: the dome's middle out past the arm's pivot)
-    for (const A of arms) { const p = A.sh.children[0]; p.position.set(A.s * 0.02, 0.0, 0); }
+    for (const A of arms) { const p = A.sh.children.find((c) => c.isMesh); p.position.set(A.s * 0.02, 0.0, 0); }
     for (const l of L) { put(l.hip, Gm.cuisse, steel); put(l.kn, Gm.greave, steel); put(l.an, Gm.sabaton, steel); }
     put(head, Gm.helm, steel);
     for (const s of [-1, 1]) put(head, eyeGeo(), slit, s * 0.034, 0.18, 0.09, 0, 0, 0, 0.012);

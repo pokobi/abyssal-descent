@@ -361,7 +361,7 @@
     if (K.waitEl) K.waitEl.style.display = 'none';
     const b = K.backEl; b.style.display = 'flex'; b.onclick = null;
     const bad = /抜けた|全滅/.test(title);
-    b.innerHTML = `<div class="cb-box${bad ? ' bad' : ''}"><div class="cb-t">${title}</div><div class="cb-s">${sub || ''}</div>${K.statsHTML ? K.statsHTML() : ''}${mh}<div class="cb-b"><button class="btn primary" id="coop-quit">部屋を出る</button><button class="btn" id="coop-set">⚙ 設定</button></div></div>`;
+    b.innerHTML = `<div class="cb-box wide${bad ? ' bad' : ''}"><div class="cb-t">${title}</div><div class="cb-s">${sub || ''}</div>${K.statsHTML ? K.statsHTML() : ''}${G.RunLog.html(G.player.dead, mh)}<div class="cb-b"><button class="btn primary" id="coop-quit">部屋を出る</button><button class="btn" id="coop-set">⚙ 設定</button></div></div>`;
     document.getElementById('coop-quit').onclick = () => K.quit();
     document.getElementById('coop-set').onclick = () => { if (K.UI && K.UI.openSettings) K.UI.openSettings(); };
   };
@@ -415,7 +415,7 @@
     G.ui.showHud(false); G.ui.bossBar(null);
     for (const e of [K.hudEl, K.waitEl, K.msgEl]) if (e) e.style.display = 'none';
     const b = K.backEl; b.style.display = 'flex'; b.onclick = null;
-    b.innerHTML = `<div class="cb-box out"><div class="cb-t">ランから抜けた</div><div class="cb-s">${area > 0 ? `エリア ${area}（${G.Run.label()}）まで` : ''}</div>${stats}${mh}<div class="cb-b"><button class="btn primary" id="coop-out">⬇️ 降下口へ戻る</button></div></div>`;
+    b.innerHTML = `<div class="cb-box out wide"><div class="cb-t">ランから抜けた</div><div class="cb-s">${area > 0 ? `エリア ${area}（${G.Run.label()}）まで` : ''}</div>${stats}${G.RunLog.html(G.player.dead, mh)}<div class="cb-b"><button class="btn primary" id="coop-out">⬇️ 降下口へ戻る</button></div></div>`;
     const go = b.querySelector('#coop-out');
     go.onclick = () => { if (go.disabled) return; go.disabled = true; G.sfx.ui('click'); g.debug = true; location.href = pageUrl(); };
   }

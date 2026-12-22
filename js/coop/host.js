@@ -620,15 +620,15 @@
     // (combat.js). What a guest set going that is worked out here - its burning, poison and 漏電 ticking (e._dotBy: who put the statuses on last;
     // the host's own status takes it back, C.status above), a foe it threw into a wall (爆風, info.slamHit) - is put down to that guest here
     // and told to it ('dcr', twice a second), where it is added to its own count. Nothing about the damage itself changes.
-    const owed = new Map(); // guest id -> damage not yet told
-    K.owe = function (id, d) { if (id && d > 0) owed.set(id, (owed.get(id) || 0) + d); };
+    const owed = new Map(), owedBy = new Map(); // guest id -> damage not yet told; and by what it was (runlog.js)
+    K.owe = function (id, d, k) { if (!id || !(d > 0)) return; owed.set(id, (owed.get(id) || 0) + d); if (k) { const b = owedBy.get(id) || {}; b[k] = (b[k] || 0) + d; owedBy.set(id, b); } };
     K.flushOwed = function () {
       for (const [id, d] of owed) {
-        const rp = K.players.get(id);
-        if (rp) K.send({ t: 'dcr', a: Math.round(d * 100) / 100 }, id);
+        const rp = K.players.get(id), by = owedBy.get(id); if (by) for (const k in by) by[k] = Math.round(by[k] * 10) / 10;
+        if (rp) K.send({ t: 'dcr', a: Math.round(d * 100) / 100, b: by }, id);
         else { const o = GM.run && (GM.run._gone || []).find((g) => g.i === id); if (o && o.s) o.s.d = (+o.s.d || 0) + Math.round(d); } // (gone on the way: onto its line as last heard)
       }
-      owed.clear();
+      owed.clear(); owedBy.clear();
     };
     let dotBy = 0, dotE = null; // (while a foe's statuses tick for a guest: that guest and that foe)
     const us0 = C.updateStatus;
@@ -640,13 +640,13 @@
     };
     const dmo = C.damageEnemy;
     C.damageEnemy = function (e, amount, info) {
-      if (info && info.slamHit && info.remote !== undefined) { const r = dmo.call(C, e, amount, info); if (r > 0 && e && !e.ally) K.owe(info.remote, r); return r; }
+      if (info && info.slamHit && info.remote !== undefined) { const r = dmo.call(C, e, amount, info); if (r > 0 && e && !e.ally) K.owe(info.remote, r, 'o:slam'); return r; }
       if (!dotBy || e !== dotE || !info || (info.src !== 'dot' && info.src !== 'react') || info.remote !== undefined || info.ally) return dmo.call(C, e, amount, info);
       // the tick itself (what it sets off in turn - a kill's boons and the like - stays the host's)
       const by = dotBy; dotBy = 0;
       let r = 0;
       try { r = dmo.call(C, e, amount, info); } finally { dotBy = by; }
-      if (r > 0 && !e.ally && GM.run) { GM.run.dmgDealt = (GM.run.dmgDealt || 0) - r; K.owe(by, r); }
+      if (r > 0 && !e.ally && GM.run) { GM.run.dmgDealt = (GM.run.dmgDealt || 0) - r; const k = G.RunLog.key(info, info.src); G.RunLog.add(k, -r); K.owe(by, r, k); }
       return r;
     };
     let owT = 0;

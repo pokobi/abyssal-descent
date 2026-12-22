@@ -1753,7 +1753,7 @@
 
   UI.victory = function (o) {
     const r = G.game.run, R = G.Run;
-    const s = UI.screen(`<div class="panel victory-panel" style="width:min(780px,94vw);text-align:center">
+    const s = UI.screen(`<div class="panel victory-panel" style="width:min(980px,94vw);text-align:center">
       <div class="vic-title">CLEAR</div><div style="color:#e8d8b0;margin-top:-4px;letter-spacing:6px">深 淵 を 制 し た</div>
       <div class="vic-diff${R.look().t ? ' x' + R.look().t : ''}" style="--dc:${R.look().col};--dc2:${R.look().col2}">${R.look().icon} ${R.label()}</div>
       <div class="stats-grid">
@@ -1768,8 +1768,8 @@
       </div>
       ${o.unlock ? `<div class="vic-unlock">🔓 ${o.unlock} を解放</div>` : ''}
       <div style="font-size:13px;color:var(--dim)">${o.first ? '<b style="color:var(--gold2)">🏆 初クリア！</b>' : ''}</div>
-      ${G.Meta ? G.Meta.resultHTML() : ''}
-      <div style="display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap">
+      ${G.RunLog.html(false, G.Meta ? G.Meta.resultHTML() : '')}
+      <div class="end-btns" style="display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap">
         <button class="btn primary" id="v-title">⬇️ 降下口へ戻る</button><button class="btn" id="v-again">🎲 同じ条件でもう一度</button>
       </div></div>`, 'dim');
     s.querySelector('#v-title').onclick = () => { G.sfx.ui('click'); G.game.toLobby(); };
@@ -1788,11 +1788,11 @@
       </div>`;
   };
   UI.death = function (stats) {
-    const s = UI.screen(`<div class="panel end-panel" style="width:min(760px,94vw);text-align:center">
+    const s = UI.screen(`<div class="panel end-panel" style="width:min(980px,94vw);text-align:center">
       <div class="death-title">YOU DIED</div><div style="color:var(--dim);margin-top:-4px;letter-spacing:6px">力 尽 き た</div>
       ${endBoxes('生存時間')}
-      <div style="font-size:13px;color:var(--dim)">致命傷: ${U.esc(stats.cause || '不明')}${stats.newRecord ? '　·　<b style="color:var(--gold2)">🏆 新記録！</b>' : ''}</div>
-      ${G.Meta ? G.Meta.resultHTML() : ''}
+      <div style="font-size:13px;color:var(--dim)">${[G.RunLog.told() ? '' : '致命傷: ' + U.esc(stats.cause || '不明'), stats.newRecord ? '<b style="color:var(--gold2)">🏆 新記録！</b>' : ''].filter(Boolean).join('　·　')}</div>
+      ${G.RunLog.html(true, G.Meta ? G.Meta.resultHTML() : '')}
       <div class="end-btns" style="display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap">
         <button class="btn primary" id="d-title">⬇️ 降下口へ戻る</button><button class="btn" id="d-retry">🔁 同じ条件でもう一度</button>
       </div></div>`, 'dim');
@@ -1803,11 +1803,11 @@
   // the way back to the hall is the game's leaveRun (a shared run's goes out of the room)
   UI.retreat = function (o) {
     o = o || {};
-    const s = UI.screen(`<div class="panel end-panel retreat-panel" style="width:min(760px,94vw);text-align:center">
+    const s = UI.screen(`<div class="panel end-panel retreat-panel" style="width:min(980px,94vw);text-align:center">
       <div class="death-title quit-title">RETREAT</div><div class="quit-sub">撤 退</div>
       ${endBoxes('経過時間')}
       ${o.newRecord ? '<div style="font-size:13px"><b style="color:var(--gold2)">🏆 新記録！</b></div>' : ''}
-      ${G.Meta ? G.Meta.resultHTML() : ''}
+      ${G.RunLog.html(false, G.Meta ? G.Meta.resultHTML() : '')}
       <div class="end-btns" style="display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap">
         <button class="btn primary" id="q-title">⬇️ 降下口へ戻る</button><button class="btn" id="q-retry">🔁 同じ条件でもう一度</button>
       </div></div>`, 'dim');

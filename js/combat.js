@@ -14,7 +14,8 @@
         const b = G.BUFF_BY_ID[id];
         if (!b || !b.hooks || !b.hooks[ev]) continue;
         let st = pl.buffState[id]; if (!st) st = pl.buffState[id] = {};
-        try { b.hooks[ev](ctx, n, st); } catch (e) { console.warn('buff', id, e); }
+        const R = G.RunLog, c0 = R.cur; R.cur = R.boon(id); // (what it deals is this boon's: runlog.js)
+        try { b.hooks[ev](ctx, n, st); } catch (e) { console.warn('buff', id, e); } finally { R.cur = c0; }
       }
     },
   };
@@ -506,7 +507,7 @@
     if (crit && src === 'melee' && info.critSlash && e.alive && !info.proc) C.damageEnemy(e, amount * info.critSlash, { src: 'melee', proc: true, noBuffs: true, noMarker: true, pos: info.pos });
     if (src === 'skill' && !info.proc && !info.noTech && dealt + shieldDealt > 0) C.techOnHit(e, dealt + shieldDealt, info);
     { const skId = info.sk || ((src === 'skill' || src === 'explosion') && C.curSk); if (skId && !info.noSkOn && dealt + shieldDealt > 0 && C.skOnHit) C.skOnHit(e, dealt + shieldDealt, skId, info); }
-    if (G.game.run && !e.ally && !info.ally && info.remote === undefined) G.game.run.dmgDealt = (G.game.run.dmgDealt || 0) + dealt + shieldDealt; // the run's total damage (result screen; a friend's blow taken here - info.remote - is counted on that friend's own screen)
+    if (G.game.run && !e.ally && !info.ally && info.remote === undefined) { G.game.run.dmgDealt = (G.game.run.dmgDealt || 0) + dealt + shieldDealt; G.RunLog.add(G.RunLog.key(info, src), dealt + shieldDealt); } // the run's total damage (result screen; a friend's blow taken here - info.remote - is counted on that friend's own screen)
     return dealt + shieldDealt;
   };
   C.killEnemy = function (e, info, overkill) {
@@ -986,6 +987,7 @@
     if (info.elem === 'shock') { ps.shockLv = Math.min(3, (ps.shock > 0 ? ps.shockLv || 1 : 0) + 1); ps.shock = 0.6 * cl; }
     if (info.elem === 'web') { ps.slowLv = Math.min(3, (ps.slow > 0 ? ps.slowLv || 1 : 0) + 1); ps.slow = 2.5 * cl; }
     G.game.lastCause = info.cause || (info.attacker && info.attacker.def ? info.attacker.def.name : ({ melee: '近接攻撃', ranged: '遠距離攻撃', explosion: '爆発', aoe: '範囲攻撃', dot: '状態異常', fall: '奈落' }[ctx.src] || ctx.src)); // (info.cause: a place or a state - 溶岩, 炎上, 罠 ...)
+    G.RunLog.hurt(G.game.lastCause, dmg + osHit, P.hp, ctx.src);
     G.buffs.emit('onDamaged', { amount: dmg + osHit, raw: amount, src: ctx.src, attacker: info.attacker });
     if (P.hp <= 0) P.onLethal();
     return dmg;
@@ -1095,6 +1097,7 @@
       p.info = Object.assign({}, p.info || {}); if (!p.info.sk) p.info.sk = C.curSk;
       for (const k of ['onDetonate', 'onHitEnemy', 'onEnd']) if (p[k]) p[k] = G.abilities.withSk(p.info.sk, p[k]);
     }
+    if (p.owner === 'player' && G.RunLog.cur) p.info = Object.assign({ rk: G.RunLog.cur }, p.info || {}); // (sent off by a boon, or scattered by a throwable: its blows count there - runlog.js)
     if (p.owner === 'enemy' && P.has('pact_fang')) p.vel.multiplyScalar(1.25);
     p.mesh = projMesh(o.look || o.kind);
     p.mesh.position.copy(p.pos);
@@ -1374,6 +1377,9 @@
   function detonate(p) {
     const info = Object.assign({ src: 'explosion' }, p.info || {});
     if (p.owner === 'enemy') { C.explode(p.pos, p.explode, p.dmg, Object.assign(info, { enemy: true, attacker: p.attacker })); if (p.onEnd) p.onEnd(p); p.onEnd = null; return; }
+    G.RunLog.as(p.weapon && !info.weapon && !info.rk && !info.sk ? G.RunLog.key({ weapon: p.weapon }) : G.RunLog.key(info), () => blowUp(p, info));
+  }
+  function blowUp(p, info) {
     if (p.onDetonate) { p.onDetonate(p); return; }
     C.explode(p.pos, p.explode, p.dmg, info);
     if (p.cluster) for (let i = 0; i < p.cluster; i++) C.spawnProjectile({ kind: 'grenade', pos: p.pos.clone().add(V(0, 0.4, 0)), vel: V(U.rand(-6, 6), U.rand(5, 9), U.rand(-6, 6)), grav: 18, owner: 'player', dmg: p.dmg * (p.clusterK || 0.4), explode: p.explode * 0.6, fuse: U.rand(0.5, 1.0), bounce: true, info: Object.assign({}, info, { small: true, isCluster: true }) });
@@ -1389,6 +1395,7 @@
     if (opts && opts.enemy && G.game.time < (C.muteHostileUntil || 0)) return Object.assign({ pos: pos.clone(), r, dur, t: dur, kind }, opts);
     const z = Object.assign({ pos: pos.clone(), r, dur, t: 0, kind, dps: dps || 0, tick: 0 }, opts || {});
     if (!z.sk && C.curSk && !z.enemy) z.sk = C.curSk;
+    if (!z.enemy && !z.rk && G.RunLog.cur) z.rk = G.RunLog.cur;
     if (kind === 'acid' || kind === 'web') { G.fx.decal(V(pos.x, pos.y + 0.02, pos.z), V(0, 1, 0), 'splat', r * 2, true, kind === 'acid' ? 0x6a9a10 : 0xd8d8d0); }
     if (kind === 'fire' && r > 2) G.fx.decal(V(pos.x, pos.y + 0.02, pos.z), V(0, 1, 0), 'scorch', r * 1.8, true);
     C.zones.push(z);
@@ -1432,7 +1439,7 @@
             else C.damagePlayer(dmg, { src: 'aoe', elem: z.kind === 'acid' ? 'poison' : z.elem, pos: p });
           }
         } else {
-          const list = G.enemies.inRadius(p, r);
+          const list = G.enemies.inRadius(p, r), rk0 = G.RunLog.cur; G.RunLog.cur = z.rk || null;
           for (const e of list) {
             if (Math.abs(e.pos.y - p.y) > 3 && !e.def.flyer) continue;
             if (G.Shrine && G.Shrine.cut(p, e.pos)) continue; // (a zone stops at the shrine's veil)
@@ -1445,6 +1452,7 @@
             else if (z.kind === 'acid') { if (z.down) C.defDown(e, 'acidrain', z.down, iv + 0.15); if (dmg) C.damageEnemy(e, dmg, { src: 'skill', sk: z.sk, proc: true, noMarker: true }); } // 腐食の雨: 防御ダウン while inside
             else if (z.kind === 'arrowrain' || z.kind === 'grasp' || z.kind === 'holy') { C.damageEnemy(e, dmg * (z.kind === 'holy' && e.def.undead ? 3 : 1), { src: 'skill', sk: z.sk, proc: true, noMarker: true, armorPierce: !!z.armorPierce }); if (z.kind === 'grasp') e.st.root = Math.max(e.st.root || 0, 0.6); }
           }
+          G.RunLog.cur = rk0;
           if (z.kind === 'heal' && Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < r) { C.heal(z.hps * iv, true); pl.healZoneT = 0.6; }
           if (z.kind === 'smoke' && C.inSmoke(z, pl.pos)) pl.smokeT = 0.6;
         }
@@ -1461,7 +1469,7 @@
   C.dropMine = function (pos, dmg) {
     const m = projMesh('mine');
     m.position.copy(pos); m.position.y += 0.05;
-    C.mines.push({ pos: pos.clone(), mesh: m, dmg, r: 4, armed: 0.8, info: { src: 'explosion' } });
+    C.mines.push({ pos: pos.clone(), mesh: m, dmg, r: 4, armed: 0.8, info: { src: 'explosion', rk: G.RunLog.cur || undefined } });
   };
   function updateMines(dt) {
     for (let i = C.mines.length - 1; i >= 0; i--) {
@@ -1576,7 +1584,7 @@
       for (const e of G.enemies.inRadius(m.position, 0.9 + 0.3)) {
         if ((e._bladeT || 0) > t) continue;
         e._bladeT = t + 0.35;
-        C.damageEnemy(e, i < nb * 2 ? C.scale(14) : C.scale(pl.bladesDps * 0.35), { src: 'skill', sk: i < nb * 2 ? null : pl.bladesSk, ult: i >= nb * 2 && pl.bladesUlt, proc: true, noMarker: true });
+        C.damageEnemy(e, i < nb * 2 ? C.scale(14) : C.scale(pl.bladesDps * 0.35), { src: 'skill', sk: i < nb * 2 ? null : pl.bladesSk, rk: i < nb * 2 ? 'b:z_blades' : undefined, ult: i >= nb * 2 && pl.bladesUlt, proc: true, noMarker: true });
         G.fx.sparks(m.position, null, 4, 0xe0e8ff, 4);
       }
     }
@@ -1626,7 +1634,7 @@
     const x = info || {};
     // (a friend's blow, from the host's side: its plain damage, none of the host's own boons on it, as the friend's hits are taken)
     const hi = x.remote !== undefined ? { src: 'dot', silent: true, noBuffs: true, remote: x.remote, proc: true, noSkOn: true, slamHit: true }
-      : { src: 'explosion', grenade: !!x.grenade, weapon: x.weapon, sk: x.sk, noMarker: true, slamHit: true };
+      : { src: 'explosion', grenade: !!x.grenade, weapon: x.weapon, sk: x.sk, noMarker: true, slamHit: true, rk: 'o:slam' };
     C.slams.push({ e, dmg, t: 0.6, wait: 0.03, info: hi });
   };
   // (A foe thrown up to a wall is often stopped short of touching it: enemies.js halts a body where floor it cannot walk to begins - the

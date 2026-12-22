@@ -469,7 +469,7 @@
     const vic = G.ui.victory;
     // (the team's table, while there is a team: one alone has its numbers on the screen already)
     const team2 = () => [...K.players.keys()].some((id) => id !== K.id) || !!(GM.run && GM.run._gone && GM.run._gone.length);
-    G.ui.victory = function (o) { vic.call(G.ui, o); const p = document.querySelector('#screens .panel'); if (p && team2()) p.insertAdjacentHTML('beforeend', K.statsHTML()); };
+    G.ui.victory = function (o) { vic.call(G.ui, o); const p = document.querySelector('#screens .panel'); const q = p && p.querySelector('.stats-grid'); if (p && team2()) (q || p).insertAdjacentHTML(q ? 'afterend' : 'beforeend', K.statsHTML()); };
     // ---------------- a mercenary (rooms2.js): the one who hired it runs it, everyone else sees it ----------------
     // Its place, facing, blows and being down go out ten times a second, and the others draw the same body there, moving the same way.
     // What it does (its blows, its healing) stays with its owner: its blows reach the host as that player's own.

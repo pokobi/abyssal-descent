@@ -3006,7 +3006,7 @@
       const d = GM.loadRun(); if (!d || d.area !== GM.area || d.fallen) return;
       delete d.mid;
       d.revives = left; d.fallen = 1;
-      d.run = Object.assign({}, d.run, { playT: GM.run.playT || 0, selfT: GM.run.selfT || 0, dmgDealt: GM.run.dmgDealt || 0, lanterns: (GM.run.lanterns || 0) + 1 });
+      d.run = Object.assign({}, d.run, { playT: GM.run.playT || 0, selfT: GM.run.selfT || 0, dmgDealt: GM.run.dmgDealt || 0, log: GM.run.log, lanterns: (GM.run.lanterns || 0) + 1 });
       localStorage.setItem(GM.runKey(), JSON.stringify(d));
     } catch (e) { /* storage unavailable */ }
   };
@@ -3031,8 +3031,8 @@
     if (G.ItemAnim && G.ItemAnim.abort) G.ItemAnim.abort();
     for (const k of ['wardT', 'bladesT', 'invisT', 'smokeT', 'healZoneT', 'dragT', 'pullT', 'gravFreeAt', 'pileLandT']) P[k] = 0;
     P.healGauge = null; P.sprintToggle = false; P.sprinting = false; P._spCancel = false;
-    { const keepT = GM.run.playT || 0, keepS = GM.run.selfT || 0, keepD = GM.run.dmgDealt || 0, keepL = (GM.run.lanterns || 0) + 1; // time and damage dealt are totals of the whole run: a restart of the area does not take them back (nor the lanterns spent: 功績, meta.js)
-      GM.run = Object.assign({ coins: 0, coinsTotal: 0, kills: 0, headshots: 0, combo: 0, lastKillT: -10, multi: 0, multiT: -10, dmgTaken: 0, destroyed: 0, startT: 0, areasCleared: 0, shopVisits: 0 }, d.run, { combo: 0, lastKillT: -10, multiT: -10, playT: keepT, selfT: keepS, dmgDealt: keepD, lanterns: keepL }); }
+    { const keepT = GM.run.playT || 0, keepS = GM.run.selfT || 0, keepD = GM.run.dmgDealt || 0, keepG = GM.run.log, keepL = (GM.run.lanterns || 0) + 1; // time and damage dealt are totals of the whole run: a restart of the area does not take them back (nor the lanterns spent: 功績, meta.js)
+      GM.run = Object.assign({ coins: 0, coinsTotal: 0, kills: 0, headshots: 0, combo: 0, lastKillT: -10, multi: 0, multiT: -10, dmgTaken: 0, destroyed: 0, startT: 0, areasCleared: 0, shopVisits: 0 }, d.run, { combo: 0, lastKillT: -10, multiT: -10, playT: keepT, selfT: keepS, dmgDealt: keepD, log: keepG, lanterns: keepL }); }
     if (G.Haul) G.Haul.newArea(); // (what the life that ended still had on its way is gone with it: the bag is the checkpoint's)
     GM.applyPlayerSnap(d);
     P.revives = left;

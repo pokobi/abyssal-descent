@@ -11,6 +11,9 @@
 (function () {
   const IC = (G.Icons = {});
   const PATHS = G.ICON_PATHS || {};
+  // (plain arrows, drawn here: a barbed head on a shaft)
+  PATHS['arrow-s'] = 'M198 48h116v206h110L256 464 88 254h110z'; PATHS['arrow-n'] = 'M198 464h116V258h110L256 48 88 258h110z';
+  PATHS['arrow-e'] = 'M48 198v116h206v110l210-168L254 88v110z'; PATHS['arrow-w'] = 'M464 198v116H258v110L48 256 258 88v110z';
   const EMO = {
     '🛡': ['round-shield', '#9fbad6'],
     '🎯': ['bullseye', '#ff5a4a'],
@@ -312,6 +315,7 @@
     '📳': ['vibrating-smartphone', '#c9d2dc'],
     '⏪': ['anticlockwise-rotation', '#a8c8ff'],
     '🍒': ['cherry', '#e8404a'], '↪': ['ricochet', '#8fd0ff'],
+    '⬇': ['arrow-s', '#e8d6a4'], '⬆': ['arrow-n', '#e8d6a4'], '⬅': ['arrow-w', '#e8d6a4'], '➡': ['arrow-e', '#e8d6a4'],
   };
 
   // ---------------- colours ----------------

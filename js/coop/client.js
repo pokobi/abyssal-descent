@@ -186,7 +186,7 @@
       if (!GM.run || GM.run.lobby || P.dead) return;
       // (a run of its own: what was last said of the one before is no measure of this one - it goes at once)
       if (GM.run !== svRun) { svRun = GM.run; svKey = ''; }
-      const d = K.mine(), s = JSON.stringify(Object.assign({}, d, { hp: 0, os: 0, ts: 0, run: Object.assign({}, d.run, { playT: 0, dmgTaken: 0, dmgDealt: 0, destroyed: 0, combo: 0, lastKillT: 0, multi: 0, multiT: 0, gateW: 0 }) }));
+      const d = K.mine(), s = JSON.stringify(Object.assign({}, d, { hp: 0, os: 0, ts: 0, run: Object.assign({}, d.run, { playT: 0, dmgTaken: 0, dmgDealt: 0, log: 0, destroyed: 0, combo: 0, lastKillT: 0, multi: 0, multiT: 0, gateW: 0 }) }));
       const now = performance.now();
       if (!force && s === svKey && now - svT < 20000) return;
       svKey = s; svT = now;
@@ -421,7 +421,7 @@
       return r;
     };
     // what of the damage the host worked out was yours (your burning and poison ticking there, a foe you threw into a wall): host.js K.owe
-    K.handlers.dcr = function (m, from) { if (from === 0 && K.live && GM.run && !GM.run.lobby && m.a > 0) GM.run.dmgDealt = (GM.run.dmgDealt || 0) + m.a; };
+    K.handlers.dcr = function (m, from) { if (from !== 0 || !K.live || !GM.run || GM.run.lobby || !(m.a > 0)) return; GM.run.dmgDealt = (GM.run.dmgDealt || 0) + m.a; if (m.b && typeof m.b === 'object') for (const k in m.b) if (+m.b[k] > 0) G.RunLog.add(k, +m.b[k]); }; // (b: by what it was - runlog.js)
     function pushHit(e, dh, ds, kn, hs, nl, w) { const a = [e._nid, r2(Math.max(0, dh)), r2(Math.max(0, ds)), kn || 0, hs || 0]; if (nl || w) a.push(nl || 0); if (w) a.push(w); hits.push(a); }
     // the host's count of the nails in a foe (or in a guardian's parts), unless you have just put one in yourself and its word has not caught up
     K.applyNails = function (e, n) { if (!e || !e.st || e._nlT > performance.now() - 600) return; e.st.nails = n | 0; e.st.nailT = n ? 8 : 0; };

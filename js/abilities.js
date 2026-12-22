@@ -1244,7 +1244,7 @@
     const { o, vel } = G.GrenHold.launch(under);
     const dmg = C.scale(d.dmg);
     const kind = id === 'g_dyna' ? 'dyna' : 'grenade';
-    const pr = { kind, pos: o, vel, grav: 18, owner: 'player', dmg, radius: 0.12, life: 10, info: { src: 'explosion', grenade: true, shieldMul: d.shieldMul || 1, emp: !!d.emp } };
+    const pr = { kind, pos: o, vel, grav: 18, owner: 'player', dmg, radius: 0.12, life: 10, info: { src: 'explosion', grenade: true, rk: 'g:' + id, shieldMul: d.shieldMul || 1, emp: !!d.emp } };
     pr.fuse = d.fuse; pr.bounce = true; pr.explode = d.r;
     if (d.sticky) { pr.sticky = true; pr.bounce = false; }
     if (d.impact) pr.bounce = false; // (it breaks on what it meets first: combat.js, a projectile that bursts and does not bounce)

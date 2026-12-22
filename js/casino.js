@@ -261,14 +261,14 @@
     }
     g.putImageData(im, 0, 0);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(W / 5, D / 5); t.anisotropy = 8;
-    FLOOR = new THREE.MeshStandardMaterial({ map: t, roughness: 0.34, metalness: 0.04 }); FLOOR.envMapIntensity = 0.35; return FLOOR;
+    FLOOR = new THREE.MeshStandardMaterial({ map: t, roughness: 0.46, metalness: 0.03 }); FLOOR.envMapIntensity = 0.35; return FLOOR;
   }
   const moving = (o) => { o.userData.cz = true; if (o.geometry) o.geometry.userData.shared = true; return o; };
   CZ.build = function (w, W, D, c, gates) {
     const Pr = G.Props, put = Pr.put, LG = G.LevelGen;
     lend(w); w._dressed = true; // (swept: none of the field's dirt, snow or fallen leaves on its floor, props.js P.dress)
     // (the light of the place is the hall's own, whatever field it stands under: no sky, a warm dusk of smoke under its lamps)
-    w.envOverride = { outdoor: undefined, sky: undefined, sunDir: undefined, sunCol: undefined, stars: false, night: false, fog: '#3a2014', fogD: 0.0095, amb: 0.95, hemiS: '#d0a888', hemiG: '#6a4630', hemiI: 1.15, moon: '#ffc890', moonI: 0.25 };
+    w.envOverride = { outdoor: undefined, sky: undefined, sunDir: undefined, sunCol: undefined, stars: false, night: false, fog: '#3a2014', fogD: 0.0095, amb: 1.12, hemiS: '#d0a888', hemiG: '#6a4630', hemiI: 1.15, moon: '#ffc890', moonI: 0.25 };
     const col = (x0, y0, z0, x1, y1, z1, surf) => { const q = w.addCollider(x0, y0, z0, x1, y1, z1, { surf: surf || 'wood' }); q.vis = true; return q; };
     const lamp0 = (x, y, z, o) => w.addLight(x, y, z, Object.assign({ flame: 0, emit: false, steady: true, color: '#ffc080', prio: 1 }, o));
     for (let x = 0; x <= W; x += 4) for (let z = 0; z <= D; z += 4) Pr.clearGrass(w, x, z, 3);
@@ -328,7 +328,12 @@
     {
       const x = c.x - 7.4, z = c.z - 0.6, ry = 0.5, cs = Math.cos(ry), sn = Math.sin(ry);
       put(w, 'cz_wheelstand', x, 0, z, ry);
-      for (const [a, b, y1] of [[-0.75, 0.42, 3.0], [0, 0.5, 3.7], [0.75, 0.42, 3.0]]) { const px = x + a * cs, pz = z - a * sn; col(px - b, 0, pz - 0.42, px + b, y1, pz + 0.36); }
+      // (what stops you, in slices along its slanting face: the foot, the two posts, the wheel in its ring - open under its sides - and the sign)
+      const at = (a, d, hw, y0, y1) => { const px = x + a * cs + d * sn, pz = z - a * sn + d * cs; col(px - hw, y0, pz - hw, px + hw, y1, pz + hw); };
+      for (let a = -0.9; a < 1; a += 0.3) for (const d of [-0.36, -0.1, 0.16]) at(a, d, 0.17, 0, 0.14);
+      for (const q of [-1, 1]) { at(q * 0.78, -0.2, 0.11, 0.14, 0.6); at(q * 0.66, -0.2, 0.11, 0.6, 1.1); }
+      for (let a = -1.05; a < 1.1; a += 0.15) { const q = Math.sqrt(Math.max(0, 1.17 * 1.17 - a * a)); at(a, 0, 0.1, WH.y - q, WH.y + q); }
+      for (let a = -0.55; a < 0.6; a += 0.22) at(a, -0.02, 0.12, WH.y + WH.R + 0.1, WH.y + WH.R + 0.63);
       lamp0(x + sn * 1.5, 2.3, z + cs * 1.5, { intensity: 8, range: 7, color: '#ffc880', prio: 2 });
       machine('lot', x, z, ry, { at: V(x + sn * 0.15, 1.6, z + cs * 0.15), top: V(x + sn * 0.4, 1.9, z + cs * 0.4) });
     }

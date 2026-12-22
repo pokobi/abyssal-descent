@@ -30,6 +30,8 @@ const PORT = +process.env.COOP_PORT || 9975;
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.input.requestLock(); 1"); await sleep(600);
     const key = keyOf(p);
     const st = "const C = G.Coop.CallWheel; return { open: C.isOpen(), sel: C.sel(), marks: document.querySelectorAll('#coop-marks .cm').length, danger: [...document.querySelectorAll('#coop-marks .cm b')].some((b) => b.textContent === '危険！'), log: document.getElementById('coop-chat').textContent, yaw: G.player.yaw, ets: G.game.enemyTimeScale, ts: G.game.timeScale, el: !!document.querySelector('#iwheel.cw') };";
+    // (held: until the wheel is up - a frame held up on a busy machine brings it later than its quarter second)
+    const up = () => p.until('G.Coop.CallWheel.isOpen()', 4000).catch(() => {}).then(() => sleep(120));
     // a short press: the ping, no wheel
     const s0 = await J(st);
     await key('rawKeyDown', 'KeyH'); await sleep(80); await key('keyUp', 'KeyH'); await sleep(300);
@@ -47,7 +49,7 @@ const PORT = +process.env.COOP_PORT || 9975;
     check(dg, 'pressed twice quickly: danger');
     await p.eval("document.querySelectorAll('#coop-marks .cm').forEach((e) => e.remove()); 1");
     // held: the wheel; pushed right and down; let go: the call (こっちへ, the third, down right) in the log, no ping
-    await key('rawKeyDown', 'KeyH'); await sleep(450);
+    await key('rawKeyDown', 'KeyH'); await up();
     const h1 = await J(st);
     check(h1.open && h1.el && h1.sel === -1, 'H held: the wheel comes up, nothing picked yet ' + JSON.stringify({ open: h1.open, sel: h1.sel }));
     check(h1.ets === 1 && h1.ts === 1, 'the wheel slows nothing ' + JSON.stringify([h1.ets, h1.ts]));
@@ -60,21 +62,21 @@ const PORT = +process.env.COOP_PORT || 9975;
     const h3 = await J(st);
     check(!h3.open && !h3.el && /こっちへ/.test(h3.log) && h3.marks === 0, 'let go: the call written in your own log, no ping ' + JSON.stringify({ open: h3.open, marks: h3.marks, log: h3.log.slice(-40) }));
     // held and let go in the middle: nothing
-    await key('rawKeyDown', 'KeyH'); await sleep(450); await key('keyUp', 'KeyH'); await sleep(300);
+    await key('rawKeyDown', 'KeyH'); await up(); await key('keyUp', 'KeyH'); await sleep(300);
     const h4 = await J(st);
     check(!h4.open && h4.log === h3.log && h4.marks === 0, 'let go in the middle: nothing sent, no ping');
     // Alt held, the pointer out: the pointer steers it (straight down: 助けて)
     await key('rawKeyDown', 'AltLeft', 1); await sleep(300);
     check(await p.eval('!!G.input.free'), 'Alt held: the pointer out');
     await p.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 800, y: 450 + 150, button: 'none', modifiers: 1 });
-    await key('rawKeyDown', 'KeyH', 1); await sleep(450);
+    await key('rawKeyDown', 'KeyH', 1); await up();
     await p.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 801, y: 450 + 152, button: 'none', modifiers: 1 }); await sleep(200);
     const a1 = await J(st);
     await key('keyUp', 'KeyH', 1); await sleep(300); await key('keyUp', 'AltLeft'); await sleep(300);
     const a2 = await J(st);
     check(a1.open && a1.sel === 3 && /助けて/.test(a2.log), 'with the pointer out, the pointer steers it: 助けて ' + JSON.stringify({ sel: a1.sel }));
     // a menu over it closes it, sending nothing
-    await key('rawKeyDown', 'KeyH'); await sleep(450);
+    await key('rawKeyDown', 'KeyH'); await up();
     await push(p, 0, -15); await sleep(300);
     await p.eval("G.game.state = 'paused'; G.ui.pause(); 1"); await sleep(400);
     const m1 = await J(st);

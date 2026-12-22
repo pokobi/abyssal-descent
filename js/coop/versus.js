@@ -221,6 +221,33 @@
       stock = null;
       for (const c of touched) IV.changed(c);
     }
+    // your own build changed while it goes on (the developer's panel, vsbot.js): what was changed is there in the bouts to come, and after them
+    const plain = (o) => { const r = {}; for (const f in o || {}) { try { r[f] = JSON.stringify(o[f]); } catch (e) { console.error(e); } } return r; };
+    const flatOf = (o) => { const r = {}; for (const f in o) if (typeof o[f] !== 'object') r[f] = o[f]; return r; };
+    const tallyOf = (L) => { const r = {}; for (const q of L) r[q.id] = (r[q.id] || 0) + q.n; return r; };
+    function edit(fn) {
+      const k = keep, run = GM.run; if (!GM.bout || !k || !run) { fn(); return; }
+      const n0 = tallyOf(stacks()), b0 = plain(P.buffState), r0 = flatOf(run), kits = P.kits, out = P.dead;
+      fn();
+      if (!GM.bout || keep !== k || GM.run !== run) return;
+      if (out) { P.dead = true; if (!K.boutIn(K.id)) W.hidden(true); }
+      const b1 = plain(P.buffState), bs = JSON.parse(k.bs); for (const f of new Set([...Object.keys(b0), ...Object.keys(b1)])) if (b0[f] !== b1[f]) { if (b1[f] === undefined) delete bs[f]; else bs[f] = JSON.parse(b1[f]); }
+      k.bs = JSON.stringify(bs);
+      const r1 = flatOf(run); for (const f in r1) if (r1[f] !== r0[f]) k.run[f] = r1[f]; for (const f in r0) if (!(f in r1)) delete k.run[f];
+      if (P.kits !== kits) k.kits = P.kits;
+      // (what a bout uses up comes back after it: what was taken out by hand does not, what was put in does)
+      if (stock) {
+        const n1 = tallyOf(stacks());
+        for (const id of new Set([...Object.keys(n0), ...Object.keys(n1)])) {
+          let d = (n0[id] || 0) - (n1[id] || 0); if (d < 0) { stock.push({ c: P.bag, x: 0, y: 0, rot: false, id, n: -d }); continue; } if (d > 0 && !n1[id]) d = Infinity;
+          for (const q of stock) if (d > 0 && q.id === id) { const c = Math.min(q.n, d); q.n -= c; d -= c; }
+        }
+        stock = stock.filter((q) => q.n > 0);
+      }
+      if (S.ph === 'ready' && K.boutIn(K.id)) refit(); else if (S.ph === 'rest') P.hp = P.stats.maxHp;
+    }
+    // the clocks put on by ms: nothing went on meanwhile
+    function wait(ms) { if (H.end) H.end += ms; if (S.end) S.end += ms; goT += ms; for (const [id, t] of H.downs) H.downs.set(id, t + ms); }
     function throwables() {
       const have = Object.keys(IV.counts(P, true));
       if (!have.length) { const it = IV.make('item', 'g_frag', 1); it.n = IV.maxStack(it); IV.stow(P, it); P.grenadeSel = 'g_frag'; }
@@ -735,18 +762,18 @@
         <div class="vs-next">${nx.length ? `${nm(nx[0])} 対 ${nm(nx[1])}　` : ''}開始まで <b id="vs-t">${Math.ceil(left())}秒</b></div>
         ${table(S.sc, (id) => (S.rdy.includes(id) ? '<span class="ok">✅ 準備完了</span>' : nx.length && !nx.includes(id) ? '<span class="dim">👁 観戦</span>' : ''))}
         ${took ? `<div class="rl vs-took"><div class="rl-box rl-took"><div class="rl-h">直前に受けた攻撃</div>${took.html}</div></div>` : ''}
-        <div class="vs-btns">${mine ? `<button class="btn primary" id="vs-ok"${ok ? ' disabled' : ''}>✅ 準備完了</button>` : ''}${S.w.includes(K.id) ? '' : '<button class="btn primary" id="vs-in">⚔️ 参加する</button>'}<button class="btn" id="vs-bag">🎒 インベントリ</button>${host() ? '<button class="btn" id="vs-end">🏁 対戦を終える</button>' : ''}</div></div>`, 'dim');
+        <div class="vs-btns">${mine ? `<button class="btn primary" id="vs-ok"${ok ? ' disabled' : ''}>✅ 準備完了</button>` : ''}${S.w.includes(K.id) ? '' : '<button class="btn primary" id="vs-in">⚔️ 参加する</button>'}<button class="btn" id="vs-bag">🎒 インベントリ</button>${K.cpu ? '<button class="btn" id="vs-dev">🛠 ビルドを変える</button>' : ''}${host() ? '<button class="btn" id="vs-end">🏁 対戦モードを終了する</button>' : ''}</div></div>`, 'dim');
       const on = (id, f) => { const b = s.querySelector(id); if (b) b.onclick = f; };
-      on('#vs-ok', () => { if (!S.rdy.includes(K.id)) sayReady(); }); on('#vs-in', () => ask(true)); on('#vs-bag', bag);
+      on('#vs-ok', () => { if (!S.rdy.includes(K.id)) sayReady(); }); on('#vs-in', () => ask(true)); on('#vs-bag', bag); on('#vs-dev', () => { G.sfx.ui('open'); G.Dev.versus.build(); });
       on('#vs-end', () => { G.sfx.ui('click'); askEnd(() => restShow()); });
     }
     let took = null;
     const lostLast = () => S.wn >= 0 && S.wn !== K.id && K.boutIn(K.id);
     function bag() { if (S.ph !== 'rest' || GM.state !== 'modal') return; G.ui.clearScreen(); GM.state = 'playing'; G.InvUI.open(null); }
-    const askEnd = (back) => G.ui.choice('対戦を終えますか？', '', [{ icon: '🏁', label: '対戦を終える', onPick: () => { if (host() && ON[H.ph]) finish(); } }], back);
+    const askEnd = (back) => G.ui.choice('対戦モードを終了しますか？', '次の試合は始まりません。全員が最終結果に移り、降下口へ戻ります。', [{ icon: '🏁', label: '終了して最終結果へ', onPick: () => { if (host() && ON[H.ph]) finish(); } }], back);
     function overShow(sc) {
       restUp = false;
-      const s = G.ui.screen(`<div class="panel vs-panel"><div class="vs-ttl">対戦結果</div>${table(sc)}<div class="vs-btns"><button class="btn primary" id="vs-home">⬇️ 降下口へ戻る</button></div></div>`, 'dim');
+      const s = G.ui.screen(`<div class="panel vs-panel"><div class="vs-ttl">対戦終了<small>最終結果</small></div>${table(sc)}<div class="vs-btns"><button class="btn primary" id="vs-home">⬇️ 降下口へ戻る</button></div></div>`, 'dim');
       s.querySelector('#vs-home').onclick = () => { G.sfx.ui('click'); GM.toLobby(); };
       if (K.homeDraw) K.homeDraw(); // (with others there: together, once all are done with the scores - hall.js)
     }
@@ -758,7 +785,7 @@
       GM.state = 'modal'; restShow();
     };
     window.addEventListener('keydown', (e) => {
-      if (e.repeat || S.ph !== 'rest' || !GM.bout || GM.state !== 'modal' || G.InvUI.isOpen() || document.querySelector('#screens .choice') || (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName))) return;
+      if (e.repeat || S.ph !== 'rest' || !GM.bout || (K.hold && K.hold()) || GM.state !== 'modal' || G.InvUI.isOpen() || document.querySelector('#screens .choice') || (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName))) return;
       if (G.BIND.status.includes(e.code) || G.BIND.inventory.includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); bag(); }
     }, true);
     // the pause menu: the host may end it, and leaving in a bout is losing it
@@ -766,8 +793,8 @@
     G.ui.pause = function () {
       const r = pz.apply(this, arguments); if (!K.boutOn()) return r;
       const q = document.getElementById('p-quit'); if (!q) return r;
-      q.onclick = () => { G.sfx.ui('click'); G.ui.choice('抜けますか？', host() ? '対戦はここで終わります。' : S.ph === 'fight' && K.boutIn(K.id) ? 'この対戦は負けになります。' : '自分の降下口へ戻ります。', [{ icon: '🚪', label: '抜ける', onPick: () => K.quit() }], () => G.ui.pause()); };
-      if (host()) { const b = document.createElement('button'); b.className = 'btn'; b.id = 'p-vsend'; q.before(b); G.ui.put(b, '🏁 対戦を終える'); b.onclick = () => { G.sfx.ui('click'); askEnd(() => G.ui.pause()); }; }
+      q.onclick = () => { G.sfx.ui('click'); G.ui.choice('抜けますか？', host() ? '対戦モードもここで終了し、全員が降下口へ戻ります。' : S.ph === 'fight' && K.boutIn(K.id) ? 'この対戦は負けになります。' : '自分の降下口へ戻ります。', [{ icon: '🚪', label: '抜ける', onPick: () => K.quit() }], () => G.ui.pause()); };
+      if (host()) { const b = document.createElement('button'); b.className = 'btn'; b.id = 'p-vsend'; q.before(b); G.ui.put(b, '🏁 対戦モードを終了する'); b.onclick = () => { G.sfx.ui('click'); askEnd(() => G.ui.pause()); }; }
       return r;
     };
 
@@ -810,6 +837,6 @@
       if (!GM.bout || !K.boutIn(K.id) || !ON[S.ph]) return;
       K.send({ t: 'vsp', i: K.id, n: S.n, h: P.dead ? 0 : r2(P.hp), m: r2(P.stats.maxHp), o: P.os > 0 ? r2(P.os) : 0, s: r2(Math.max(cc.stun, cc.root, 0)) });
     };
-    K.VS = { S, H, cc, rival: () => rv, spots, cells, want, finish, ask, sayReady, reset, left, suffer, open, draw, vit };
+    K.VS = { S, H, cc, rival: () => rv, spots, cells, want, finish, ask, sayReady, reset, left, suffer, open, draw, vit, edit, wait, bag };
   };
 })();

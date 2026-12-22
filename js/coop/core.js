@@ -463,7 +463,7 @@
   function tick(now) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     K._fN = (K._fN || 0) + 1; if (now - (K._fT0 || 0) > 2000) { K.fps = Math.round(K._fN * 1000 / (now - (K._fT0 || now - 2000))); K._fN = 0; K._fT0 = now; }
-    if (!K.live) return;
+    if (!K.live || (K.hold && K.hold())) return; // (hold: a fight against the machine with the developer's panel up, vsbot.js)
     const g = GM();
     try {
       if (!g._warming && g.run && stopped(g.state)) { clearKeys(); g.step(Math.min(0.05, dt)); }
@@ -506,7 +506,7 @@
   function loop(now) { requestAnimationFrame(loop); tick(now); }
   // a tab that is not on screen gets no animation frames: the host still has to run the world for the others
   setInterval(() => {
-    if (!K.live || !GM().run) return;
+    if (!K.live || !GM().run || (K.hold && K.hold())) return;
     const now = performance.now(), el2 = Math.min(1, (now - last) / 1000);
     if (el2 < 0.25) return;
     const g = GM();

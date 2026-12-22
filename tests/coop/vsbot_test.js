@@ -2,7 +2,7 @@
 // The fight against the machine from the developer's panel (js/coop/vsbot.js, js/devmode.js's run tab), one page: begun from the title with the
 // panel's own button - a developer's run in a guardian's room, no guardian, no room opened, nothing on the line; the CPU walks about and its shots
 // land; yours land on it, it falls, the scores follow, it says it is ready and the next bout begins; every button of what may be laid on you does
-// its part; a bout given up as a draw begins again; ended, the way back to the hall leaves nothing of it: no line, no other player, no figure, no
+// its part; your own build changed between two bouts is there in the next, the clock standing while the panel is up; a bout given up as a draw begins again; ended, the way back to the hall leaves nothing of it: no line, no other player, no figure, no
 // number of a saved run or of a record. Without developer mode it does not start.
 //   node tests/coop/vsbot_test.js
 const path = require('path');
@@ -57,7 +57,19 @@ const PORT = +process.env.COOP_PORT || 9941;
     await p.eval('G.Dev.versus.bots()[0].hp = Math.min(2, G.Dev.versus.bots()[0].hp); 1');
     check(await phase('end', 1) && await p.eval('G.Coop.VS.S.wn === 0'), 'it falls: the bout is yours'); await p.eval('window.__vb.fire = false; 1');
     check(await phase('rest', 1) && await got('G.Coop.VS.S.rdy.includes(1)', 6000), 'between the bouts it says it is ready');
+    // ---------------- your own build changed there: the clock stands meanwhile, and what was changed is yours in the next bout
+    await p.eval("document.getElementById('vs-dev').click(); 1"); const act = (id) => p.eval(`(() => { const b = document.querySelector('#dev-panel [data-act="${id}"]'); if (!b) return false; b.click(); return true; })()`), page = (k) => p.eval(`document.querySelector('#dev-panel .dv-tab[data-t="${k}"]').click(); 1`);
+    check(await p.eval("!!document.querySelector('#dev-panel .dv-tab.on[data-t=gear]') && G.game.state === 'modal'"), 'the scores have the way to it');
+    const ids = await J("(() => { const g = G.WEAPONS.find((w) => w.rarity === 'rare' && !w.mythic && w.arch === 'rifle') || G.WEAPONS[3], P = G.player; return { g: g.id, s: G.SKILLS.find((s) => !s.ult && !P.skills.some((q) => q && q.id === s.id)).id, cls: G.Classes.LIST.find((c) => c.id !== P.cls).id }; })()");
+    const okA = [await act('g1-' + ids.g)]; okA.push(await act('wr' + await p.eval(`G.player.weapons.findIndex((w) => w.id === '${ids.g}')`) + '-epic'));
+    await page('skill'); okA.push(await act('ss2-' + ids.s)); await page('buff'); okA.push(await act('b+s_maxHp_1')); await page('stat'); okA.push(await act('cls_' + ids.cls)); await p.eval('G.game.run.coins = 0; 1'); okA.push(await act('addCoin'));
+    const buffs = await p.eval('G.player.buffs.size'), end0 = await p.eval('G.Coop.VS.S.end - performance.now()'); await sleep(1500); check(okA.every(Boolean), 'every button of it there ' + JSON.stringify(okA));
+    check(await p.eval("G.Coop.VS.S.ph === 'rest' && G.game.state === 'modal'"), 'nothing goes on behind it');
+    await p.eval("document.getElementById('dv-close').click(); 1"); await sleep(200); const end1 = await p.eval('G.Coop.VS.S.end - performance.now()');
+    check(Math.abs(end0 - end1) < 900 && await p.eval("!!document.getElementById('vs-ok') && G.game.state === 'modal'"), `closed: the scores, the time left as it was (${Math.round(end0)} / ${Math.round(end1)})`);
     await p.eval('G.Coop.VS.sayReady(); 1'); check(await phase('ready', 2, 5000) && await phase('fight', 2), 'the next bout');
+    const mine = await J(`(() => { const P = G.player, w = G.weapons.gunSlots()[1]; return { gun: w && w.id, rar: w && w.def.rarity, mag: w && w.mag, sk: P.skills[2] && P.skills[2].id, buffs: P.buffs.size, cls: P.cls, rc: G.game.run.cls, coins: G.game.run.coins, full: P.hp >= P.stats.maxHp - 0.01 }; })()`);
+    check(mine.gun === ids.g && mine.rar === 'epic' && mine.mag > 0 && mine.sk === ids.s && mine.buffs === buffs && buffs > 0 && mine.cls === ids.cls && mine.rc === ids.cls && mine.coins === 10000, 'the build as it was made ' + JSON.stringify(mine));
     check(await p.eval('(() => { const b = G.Dev.versus.bots()[0]; return b.hp === b.max && !b.dead; })()'), 'the CPU whole again');
     // ---------------- what may be laid on you at once, each by its button
     const seen = {

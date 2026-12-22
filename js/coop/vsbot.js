@@ -659,7 +659,7 @@
     D.keep = true; GM.enterArea = () => { GM.enterArea = ea; };
     try { GM.startRun({ id: df[0], lv: +df[1] || 0 }, null); } finally { GM.enterArea = ea; D.keep = false; }
   }
-  async function start(df) {
+  async function start(df, first) {
     env();
     if (busy || !D.on()) return;
     if (others()) { say('仲間がいる間は使えない'); return; }
@@ -678,9 +678,22 @@
       await new Promise((done) => { const f = () => (gone() || !GM._warming ? done() : setTimeout(f, 50)); setTimeout(f, 50); });
       if (gone()) return;
       if (others()) { say('仲間がいる間は使えない'); return; }
-      begin(owed);
+      begin(owed); if (first) build();
     } catch (e) { console.error(e); stop(); say('対戦を始められなかった'); } finally { busy = false; }
   }
+  // the panel up on the page of your guns: the fight stands still behind it (K.hold), and what is changed there is yours in the bouts to come
+  const panelUp = () => !!document.getElementById('dev-panel');
+  function build(n) {
+    if (!B || G.InvUI.isOpen()) return;
+    if (GM.state === 'resuming' && !(n >= 12)) { setTimeout(() => build((n || 0) + 1), 50); return; } // (the pointer first given or refused: given later it would put the game back in play under the panel)
+    if (K.VS.S.ph !== 'rest') { G.ui.clearScreen(); GM.state = 'modal'; } if (!panelUp()) D.open(null, 'gear');
+  }
+  let heldAt = 0;
+  K.hold = () => {
+    const on = !!B && panelUp(), t = performance.now();
+    if (on && !heldAt) heldAt = t; else if (!on && heldAt) { if (B) K.VS.wait(t - heldAt); heldAt = 0; }
+    return on;
+  };
   function begin(owed) {
     const MS = G.MythicStage && G.MythicStage.hooks, N = window.CoopNet;
     const keep = { owed, role: K.role, id: K.id, name: K.name, net: K.net, live: K.live, room: K._inRoom, cols: K.cols, players: [...K.players], admit: N && N.admit, slow: MS ? MS.slow : undefined };
@@ -747,10 +760,13 @@
     K.hear(b.id, { t: 'vsh', n: K.VS.S.n, to: K.id, i: b.id, h: [], c: [fn({ x: x / l, z: z / l }, l)] });
   }
   D.versus = {
-    on: () => !!B, start, stop, set: (k, v) => { if (fits[k] && fits[k](v)) { O[k] = v; keepO(); } }, opts: O, bots: () => (B ? [...B.bots.values()] : []), lay: (k) => { const q = NOW.find((o) => o[0] === k); if (q) lay(q[2], 0); },
+    on: () => !!B, start, stop, build: () => build(), bag: () => K.VS.bag(), edit: (fn) => { if (B) K.VS.edit(fn); else fn(); },
+    // (between two bouts, the scores up and nothing over them)
+    rest: () => !!B && K.VS.S.ph === 'rest' && GM.state === 'modal' && !G.InvUI.isOpen() && !document.querySelector('#screens .choice'), set: (k, v) => { if (fits[k] && fits[k](v)) { O[k] = v; keepO(); } }, opts: O, bots: () => (B ? [...B.bots.values()] : []), lay: (k) => { const q = NOW.find((o) => o[0] === k); if (q) lay(q[2], 0); },
     // acts: the buttons of the page (devmode.js ACT), h: { diff() the difficulty picked, drop() the panel gone for good, shut() closed back into the game }
     acts(ACT, h) {
       ACT.vbGo = () => { const df = h.diff(); h.drop(); start(df); };
+      ACT.vbSet = () => { const df = h.diff(); h.drop(); start(df, true); };
       ACT.vbDraw = () => { h.shut(); if (B) K.VS.draw(); };
       ACT.vbEnd = () => { h.shut(); if (B) K.VS.finish(); };
       for (const [k, , fn] of NOW) ACT['vb_' + k] = () => { if (!mine()) { say('戦闘中だけ使える'); return; } h.shut(); setTimeout(() => lay(fn, 0), 350); };
@@ -760,8 +776,9 @@
       const guns = Object.keys(GUNS).map((a) => [a, G.WEAPON_ARCH[a] ? G.WEAPON_ARCH[a].cat : a]);
       return `${h.sec('対戦（CPU）')}
         <div class="dv-row">相手 ${sel('ai', Object.keys(LV).map((k) => [k, LV[k].name]))} 武器 ${sel('w', [['auto', '自動'], ...guns, ['melee', '近接武器']])} 防具 ${sel('ar', [['same', '自分と同じ'], ['none', 'なし']])}</div>
-        <div class="dv-row">人数 ${sel('n', [[1, 'CPU 1人'], [2, 'CPU 2人（負けた側が交代）']])} 広間 ${sel('at', [['hall', '守護者の間'], ['last', '最終エリア']])} ${h.btn('vbGo', B ? '⚔️ 最初から始める' : '⚔️ 対戦を始める', 'pri')}</div>
-        ${B ? `<div class="dv-row">${h.btn('vbDraw', '引き分けでやり直す')}${h.btn('vbEnd', '🏁 対戦を終える', 'warn')}</div>
+        <div class="dv-row">人数 ${sel('n', [[1, 'CPU 1人'], [2, 'CPU 2人（負けた側が交代）']])} 広間 ${sel('at', [['hall', '守護者の間'], ['last', '最終エリア']])} ${h.btn('vbGo', B ? '⚔️ 最初から始める' : '⚔️ 対戦を始める', 'pri')}${B ? '' : h.btn('vbSet', '🛠 ビルドを組んでから始める')}</div>
+        ${B ? `<div class="dv-row">${h.btn('vbDraw', '引き分けでやり直す')}${h.btn('vbEnd', '🏁 対戦モードを終了する', 'warn')}</div>
+        <div class="dv-note">F9 でこのパネルを開いている間、対戦は止まる。武器・スキル・加護・クラス・防具の変更は次の試合にも残る。</div>
         <div class="dv-row">今すぐ受ける ${NOW.map(([k, n]) => h.btn('vb_' + k, n)).join('')}</div>` : ''}`;
     },
     wire(panel) { panel.querySelectorAll('[data-vb]').forEach((el) => { el.onchange = () => { const k = el.dataset.vb; D.versus.set(k, k === 'n' ? +el.value : el.value); }; }); },

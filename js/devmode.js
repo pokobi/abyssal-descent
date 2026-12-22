@@ -64,7 +64,7 @@
     window.addEventListener('keydown', (e) => {
       if (e.code !== 'F9' || !D.on()) return;
       e.preventDefault();
-      if (panel) D.close(); else if (GM.run && (GM.state === 'playing' || GM.state === 'paused' || GM.state === 'buff')) D.open(GM.state === 'paused' ? () => G.ui.pause() : null);
+      if (panel) D.close(); else if (GM.run && (GM.state === 'playing' || GM.state === 'paused' || GM.state === 'buff' || (D.versus && D.versus.rest()))) D.open(GM.state === 'paused' ? () => G.ui.pause() : null);
     }, true);
     // a live readout while dev mode is on
     setInterval(() => {
@@ -75,8 +75,9 @@
   };
 
   // ---------------- panel ----------------
-  D.open = function (backFn) {
-    back = backFn || null;
+  // (page: the tab it opens on)
+  D.open = function (backFn, page) {
+    back = backFn || null; if (page) tab = page;
     if (GM.run && GM.state !== 'title') {
       // remember where the crosshair points (spawns / teleports go there)
       const o = G.camera.position.clone(), d = P.forward();
@@ -95,10 +96,10 @@
   };
   const inRun = () => !!(GM.run && P.weapons && G.world && GM.state !== 'title');
   const after = () => { G.ui.refreshWeapon && G.ui.refreshWeapon(); G.ui.refreshItems && G.ui.refreshItems(); G.ui.buildAbilityRow && G.ui.buildAbilityRow(); G.ui._itemsDirty = true; stripSave(); if (panel && inRun() && GM.state === 'playing') GM.state = 'modal'; };
-  const act = (fn) => () => { try { fn(); } catch (e) { console.error(e); G.ui.toast('⚠ ' + e.message, 'warn'); } after(); render(); };
+  const act = (fn) => () => { try { if (D.versus) D.versus.edit(fn); else fn(); } catch (e) { console.error(e); G.ui.toast('⚠ ' + e.message, 'warn'); } after(); render(); };
   const toast = (t) => G.ui.toastSmall('🛠 ' + t);
 
-  const TABS = [['run', '🎮 ラン'], ['stat', '🧍 能力値'], ['gear', '🔫 武器'], ['skill', '🔮 スキル'], ['buff', '🌟 加護'], ['item', '🧪 アイテム'], ['spawn', '👹 出現'], ['world', '🌀 異変・他']];
+  const TABS = [['run', '🎮 ラン'], ['stat', '🧍 クラス・能力値'], ['gear', '🔫 武器'], ['skill', '🔮 スキル'], ['buff', '🌟 加護'], ['item', '🧪 アイテム'], ['spawn', '👹 出現'], ['world', '🌀 異変・他']];
   function render() {
     if (!panel) return;
     saveScroll();
@@ -120,6 +121,15 @@
   const R = (r) => G.ui.R(r || 'common');
   const ACT = {}; // data-act id -> fn
 
+  // the class and its 秘伝: on the run's page and with the rest of what you are
+  const clsRows = () => `<div class="dv-row">クラス ${(G.Classes ? G.Classes.LIST : []).map((c) => btn('cls_' + c.id, c.icon + ' ' + c.name, P.cls === c.id ? 'pri' : '')).join('')}</div>
+        <div class="dv-row">秘伝 ${(G.Classes && G.Classes.PERKS[P.cls] ? G.Classes.PERKS[P.cls].flat() : []).map((pk) => btn('pk_' + pk.id, pk.icon + ' ' + pk.name, (P.perks || []).indexOf(pk.id) >= 0 ? 'pri' : '')).join('')}</div>`;
+  function clsActs() {
+    // the class (its own effect and strengths; the gear in hand stays)
+    for (const c of G.Classes ? G.Classes.LIST : []) ACT['cls_' + c.id] = () => { P.cls = c.id; GM.run.cls = c.id; P._cs = null; P.perks = []; P.recalc(); P.hp = Math.min(P.hp, P.stats.maxHp); toast(`${c.icon} ${c.name}に変更（秘伝はなし）`); };
+    // 秘伝: on / off (a perk of the same scroll is swapped for it)
+    for (const id in (G.Classes ? G.Classes.PERK : {})) ACT['pk_' + id] = () => { const pk = G.Classes.PERK[id]; if (pk.cls !== P.cls) return; const had = (P.perks || []).indexOf(id) >= 0; P.perks = (P.perks || []).filter((x) => !G.Classes.PERK[x] || G.Classes.PERK[x].tier !== pk.tier); if (!had) P.perks.push(id); P._cs = null; P.recalc(); toast(`${pk.icon} 秘伝「${pk.name}」を${had ? '外した' : '付けた'}`); };
+  }
   const AREA_KINDS = ['combat', 'elite', 'cursed', 'defense', 'feast', 'shop', 'event', 'shrine', 'forge', 'alchemy', 'casino', 'bank', 'auction', 'merc', 'offering', 'dojo', 'arsenal', 'boss'];
   function body() {
     for (const k in ACT) delete ACT[k];
@@ -149,10 +159,7 @@
       ACT.bossNow = () => { const w = G.world; if (GM.stage !== 'boss' || !w.arenaCenter) return toast('ボスエリアではない'); P.pos.set(w.arenaCenter.x, (w.roadFloorY ? 0 : P.pos.y) + 0.1, w.ledgeZ ? w.ledgeZ - 4 : w.arenaD - 6); P.vel.set(0, 0, 0); }; // (the last field starts once you are on the tiles, past its ledge)
       ACT.gates = () => { G.Areas.openGates(true); GM.areaCleared = true; };
       ACT.next = () => { const n = GM.area + 1; GM.area = n; GM.enterArea(n, G.Run.isBoss(n) ? 'boss' : 'combat'); };
-      // the class (its own effect and strengths; the gear in hand stays)
-      for (const c of G.Classes ? G.Classes.LIST : []) ACT['cls_' + c.id] = () => { P.cls = c.id; GM.run.cls = c.id; P._cs = null; P.perks = []; P.recalc(); P.hp = Math.min(P.hp, P.stats.maxHp); toast(`${c.icon} ${c.name}に変更（秘伝はなし）`); };
-      // 秘伝: on / off (a perk of the same scroll is swapped for it)
-      for (const id in (G.Classes ? G.Classes.PERK : {})) ACT['pk_' + id] = () => { const pk = G.Classes.PERK[id]; if (pk.cls !== P.cls) return; const had = (P.perks || []).indexOf(id) >= 0; P.perks = (P.perks || []).filter((x) => !G.Classes.PERK[x] || G.Classes.PERK[x].tier !== pk.tier); if (!had) P.perks.push(id); P._cs = null; P.recalc(); toast(`${pk.icon} 秘伝「${pk.name}」を${had ? '外した' : '付けた'}`); };
+      clsActs();
       ACT.heal = () => { P.dead = false; P.hp = P.stats.maxHp; P.st = {}; };
       ACT.kill = () => { for (const e of G.enemies.list) if (e.alive && !e.boss) { e.hp = 0; G.combat.killEnemy(e, { src: 'clear', proc: true }, 0); } };
       ACT.killBoss = () => { for (const b of G.bosses.all()) if (b && !b.dead) { if (b.parts) for (const p of b.parts) p.hp = 0; b.hp = 0; b.kill(); } }; // (every guardian of a group)
@@ -185,14 +192,14 @@
         ${sec('戦闘')}
         <div class="dv-row">${btn('heal', '❤️ 全回復・状態異常解除')}${btn('kill', '💀 敵を全滅')}${btn('killBoss', '👑 ボスを倒す')}</div>
         <div class="dv-row">${tog('god', '無敵')}${tog('oneHit', '一撃必殺')}${tog('noCd', 'クールタイムなし')}${tog('freeze', '敵を停止')}</div>
-        <div class="dv-row">クラス ${(G.Classes ? G.Classes.LIST : []).map((c) => btn('cls_' + c.id, c.icon + ' ' + c.name, P.cls === c.id ? 'pri' : '')).join('')}</div>
-        <div class="dv-row">秘伝 ${(G.Classes && G.Classes.PERKS[P.cls] ? G.Classes.PERKS[P.cls].flat() : []).map((pk) => btn('pk_' + pk.id, pk.icon + ' ' + pk.name, (P.perks || []).indexOf(pk.id) >= 0 ? 'pri' : '')).join('')}</div>
+        ${clsRows()}
         <div class="dv-row">ゲーム速度 ${[0.25, 0.5, 1, 2, 4].map((v) => `<button class="dv-b${GM.dev.speed === v ? ' pri' : ''}" data-speed="${v}">×${v}</button>`).join('')}</div>` : '<div class="dv-note">ランを開始すると、エリア移動・能力値・装備などのタブが使えます。</div>'}
         ${sec('その他')}
         <div class="dv-row">${btn('codex', '📖 図鑑を全開放')}${btn('unlockAll', '🔓 全難易度を解放')}${btn('off', '⏏ デバッグモード終了', 'warn')}</div>
         <div class="dv-note">F9 でいつでもこのパネルを開閉できます。デバッグを使ったランは記録に残りません。</div>`;
     }
     if (tab === 'stat') {
+      clsActs();
       ACT.setBasic = () => {
         const g = (id) => +panel.querySelector('#' + id).value;
         P.permMaxHp = g('dv-pmh'); P.recalc(); P.hp = Math.min(P.stats.maxHp, Math.max(1, g('dv-hp'))); P.os = Math.max(0, g('dv-os'));
@@ -215,7 +222,8 @@
       };
       const SN = G.STAT_NAMES;
       const rows = keys.filter((k) => k !== 'maxHp' && (!query.stat || k.toLowerCase().includes(query.stat.toLowerCase()) || (SN[k] && SN[k][1].includes(query.stat)))).map((k) => `<div class="dv-st"><span>${SN[k] ? SN[k][0] + ' ' + SN[k][1] : ''}<small>${k}</small></span>${num('dvs-' + k, +(+P.stats[k]).toFixed(4), 0.01)}${P.devMods && P.devMods[k] ? '<em>✎</em>' : ''}</div>`).join('');
-      return `${sec('基本')}
+      return `${sec('クラス')}${clsRows()}
+        ${sec('基本')}
         <div class="dv-grid">
           <label>HP ${num('dv-hp', Math.ceil(P.hp))}</label><label>最大HP永続ボーナス ${num('dv-pmh', P.permMaxHp || 0)}</label>
           <label>オーバーシールド ${num('dv-os', Math.ceil(P.os || 0))}</label><label>コイン ${num('dv-coin', GM.run.coins)}</label>
@@ -231,17 +239,24 @@
       cur.forEach((w, i) => {
         ACT['wx' + i] = () => { if (P.weapons.length > 1) { GM.stashAtts(w); P.weapons.splice(i, 1); P.wIdx = 0; G.weapons.equip(false); } };
       });
-      const wl = G.WEAPONS.filter((o) => match('w', o)).map((o) => { ACT['gw-' + o.id] = () => GM.giveWeapon(o.id); return `<div class="dv-it" style="--rc:${R(o.rarity)}"><span>${o.icon} ${esc(o.name)} <small>${esc(o.cat || '')}</small></span>${btn('gw-' + o.id, '入手')}</div>`; }).join('');
+      // a gun onto one of the two keys, the one there gone for good; a rarity; a part taken off
+      const W = G.weapons, RAR = G.Armory ? G.Armory.rars : (d) => [d.rarity], lift = (w, r) => { w.def = G.armAt(w.def, r); w.ver++; w._sc = null; W.dirty = true; if (w !== P.melee) w.mag = W.stats(w).mag; P.recalc(); W.equip(true); };
+      const put = (i, id) => { const w = W.make(id), o = W.order().slice(), old = o[i]; o[i] = w; if (old) P.weapons[P.weapons.indexOf(old)] = w; else P.weapons.push(w); P.wOrder = o; P.wIdx = P.weapons.indexOf(w); P.meleeMode = false; W.dirty = true; W.equip(true); };
+      const rarRow = (w, k) => RAR(w.def).map((r) => { ACT[`wr${k}-${r}`] = () => lift(w, r); return btn(`wr${k}-${r}`, G.RARITY[r].name, w.def.rarity === r ? 'pri' : ''); }).join('');
+      const attRow = (w, k) => Object.entries(w.atts || {}).filter((e) => e[1] && G.ATT_BY_ID[e[1]]).map(([slot, id]) => { ACT[`wa${k}-${slot}`] = () => { delete w.atts[slot]; w.ver++; W.dirty = true; W.equip(true); }; return btn(`wa${k}-${slot}`, `${G.ATT_BY_ID[id].icon} ${esc(G.ATT_BY_ID[id].name)} ✕`); }).join('');
+      const more = (w, k) => { const r = RAR(w.def).length > 1 ? rarRow(w, k) : '', q = attRow(w, k); return r || q ? `<div class="dv-row" style="margin-left:14px">${r}${q}</div>` : ''; };
+      const wl = G.WEAPONS.filter((o) => match('w', o)).map((o) => { ACT['gw-' + o.id] = () => GM.giveWeapon(o.id); for (const i of [0, 1]) ACT[`g${i}-` + o.id] = () => put(i, o.id); return `<div class="dv-it" style="--rc:${R(o.rarity)}"><span>${o.icon} ${esc(o.name)} <small>${esc(o.cat || '')}</small></span>${btn('g0-' + o.id, '1')}${btn('g1-' + o.id, '2')}${btn('gw-' + o.id, '入手')}</div>`; }).join('');
       const ml = G.MELEE.filter((o) => match('m', o)).map((o) => { ACT['gm-' + o.id] = () => { G.Pawn.tradeIn(P.melee, true); P.melee = G.weapons.makeMelee(o.id); if (P.meleeMode) G.weapons.melee.equip(false); }; return `<div class="dv-it" style="--rc:${R(o.rarity)}"><span>${o.icon} ${esc(o.name)}</span>${btn('gm-' + o.id, '装備')}</div>`; }).join('');
       const al = G.ATTACHMENTS.filter((o) => match('a', o)).map((o) => {
         ACT['ga-' + o.id] = () => { const w = P.weapon; if (w && G.attOk(o, w)) { if (w.atts[o.slot]) P.attStash.push(w.atts[o.slot]); w.atts[o.slot] = o.id; w.ver++; G.weapons.equip(true); } else toast('今の武器には付かない'); };
         ACT['gs-' + o.id] = () => P.attStash.push(o.id);
-        return `<div class="dv-it" style="--rc:${R(o.rarity)}"><span>${o.icon} ${esc(o.name)} <small>${G.ATT_SLOTS[o.slot].name}</small></span>${btn('ga-' + o.id, '装着')}${btn('gs-' + o.id, 'インベントリ')}</div>`;
+        const blade = o.slot === 'core' && G.attOk(o, P.melee); if (blade) ACT['gb-' + o.id] = () => { P.melee.atts.core = o.id; P.melee.ver++; W.dirty = true; if (P.meleeMode) W.equip(true); };
+        return `<div class="dv-it" style="--rc:${R(o.rarity)}"><span>${o.icon} ${esc(o.name)} <small>${G.ATT_SLOTS[o.slot].name}</small></span>${btn('ga-' + o.id, '装着')}${blade ? btn('gb-' + o.id, '近接へ') : ''}${btn('gs-' + o.id, 'インベントリ')}</div>`;
       }).join('');
       return `${sec('所持武器')}
-        ${cur.map((w, i) => `<div class="dv-it" style="--rc:${R(w.def.rarity)}"><span>${i === P.wIdx ? '▶ ' : ''}${w.def.icon} ${esc(w.def.name)}</span>${btn('wx' + i, '捨てる', 'warn')}</div>`).join('')}
-        <div class="dv-it"><span>🗡️ ${esc(P.melee.def.name)}</span></div>
-        ${sec('銃')}${search('w', '銃を検索')}<div class="dv-list">${wl}</div>
+        ${cur.map((w, i) => `<div class="dv-it" style="--rc:${R(w.def.rarity)}"><span>${i === P.wIdx && !P.meleeMode ? '▶ ' : ''}${W.keyLabel(w)}${w.def.icon} ${esc(w.def.name)}</span>${btn('wx' + i, '捨てる', 'warn')}</div>${more(w, i)}`).join('')}
+        <div class="dv-it"><span>${P.melee.def.icon || '🗡️'} ${esc(P.melee.def.name)}</span></div>${more(P.melee, 'm')}
+        ${sec('銃（1・2：その枠の銃と入れ替え）')}${search('w', '銃を検索')}<div class="dv-list">${wl}</div>
         ${sec('近接武器')}${search('m', '近接武器を検索')}<div class="dv-list">${ml}</div>
         ${sec('アタッチメント（手に持つ銃へ）')}${search('a', 'アタッチメントを検索')}<div class="dv-list">${al}</div>`;
     }
@@ -292,7 +307,7 @@
       const ar = G.ARMOR.filter((o) => match('i', o)).map((o) => { ACT['ar-' + o.id] = () => G.Inv.give(P, 'armor', o.id, 1); ACT['are-' + o.id] = () => { const it = G.Inv.makeArmor(o.id); G.Inv.equip(P, it, null); }; return `<div class="dv-it" style="--rc:${R(o.rarity)}" title="${esc(o.desc)}"><span>${o.icon} ${esc(o.name)} <small>🛡${o.def} ⚖${o.weight}</small></span>${btn('ar-' + o.id, 'インベントリへ')}${btn('are-' + o.id, '装備')}</div>`; }).join('');
       const vl = G.VALUABLES.filter((o) => match('i', o)).map((o) => { ACT['vl-' + o.id] = () => G.Inv.give(P, 'valuable', o.id, cnt()); return `<div class="dv-it" style="--rc:${R(o.rarity)}"><span>${o.icon} ${esc(o.name)} <small>${o.value}🪙</small></span>${btn('vl-' + o.id, '+個数')}</div>`; }).join('');
       ACT.clearBag = () => { P.bag.items = []; for (const k in P.spec || {}) P.spec[k].items = []; G.Inv.changed(P.bag); };
-      ACT.openInv = () => { D.close(); setTimeout(() => G.InvUI.open(null), 50); };
+      ACT.openInv = () => { const r = D.versus && D.versus.rest(); D.close(); setTimeout(() => (r ? D.versus.bag() : G.InvUI.open(null)), 50); };
       return `${sec('インベントリ')}<div class="dv-row">${btn('openInv', '🎒 インベントリを開く')}${btn('clearBag', 'インベントリを空にする', 'warn')}</div>${search('i', 'アイテム・防具・金品を検索')}
         <div class="dv-row">個数 ${num('dv-icount', query.icount || 10)}<span class="dv-note">「+個数」はこの数だけ入る（アイテム・金品。入りきらない分は入らない）</span></div>
         ${sec('アイテム')}<div class="dv-list">${rows}</div>${sec('防具（125種）')}<div class="dv-list">${ar}</div>${sec('金品')}<div class="dv-list">${vl}</div>`;

@@ -81,6 +81,9 @@
   };
   const rc = R.compile;
   R.compile = function (sc) { S.depth++; const t = performance.now(); try { return rc.apply(this, arguments); } finally { scan(sc, performance.now() - t, 'compile'); S.depth--; } };
+  // (an area is built behind the black of its fade: what is made while enterArea itself runs - a surface baked for its walls - holds nobody)
+  const ea = GM && GM.enterArea;
+  if (ea) GM.enterArea = function () { S.depth++; try { return ea.apply(this, arguments); } finally { S.depth--; } };
   // (texture uploads made in a draw: a big picture sent the first time it is drawn holds that frame too)
   S.play = () => S.hits.filter((h) => !h.warm);
   S.sum = (ctxRe) => { const re = ctxRe ? new RegExp(ctxRe) : null; const by = {}; for (const h of S.play()) { if (re && !re.test(h.ctx)) continue; by[h.ctx] = (by[h.ctx] || 0) + h.n; } return by; };

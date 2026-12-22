@@ -517,8 +517,10 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           return { j, s, eye, inner, i, look: 0, nod: 0 };
         });
         fuse(J.upT);
-        // the light it gives (one, fixed)
-        J.light = new THREE.PointLight(0x9fd8ff, 7, 16, 1.6); J.light.position.set(0, 1.1, 1.2); J.upT.add(J.light); J.light.castShadow = false;
+        // the light it gives: one of the world's own lights lent to it (world.js LightPool), as the other guardians' are. A light of its
+        // own is one more in the scene, and every surface's shader is made for the number of lights: the hall's were all made twice
+        this.light = { pos: V(), color: 0x9fd8ff, intensity: 0, range: 16, flame: 0, emit: false, ph: 0, prio: 5, steady: true };
+        if (this.world && this.world.lightSources) this.world.lightSources.push(this.light);
         // ---- the arms
         this.arms = ARMS.map((d) => this.buildArm(d));
         this.armBy = {}; for (const a of this.arms) this.armBy[a.key] = a;
@@ -772,7 +774,8 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         const op = (this.state === 'intro' ? clamp((this.introT - 4.2) / 1.2, 0, 1) : 1) * (this.dead ? clamp(1 - (this.deathT - 1) / 3, 0, 1) : 1);
         this.mG.opacity = (0.55 + rage * 0.35) * flick * op;
         this.mK.opacity = (0.18 + rage * 0.14) * flick * op;
-        J.light.intensity = (5 + rage * 5) * flick * op;
+        // (its strength as it stood with a light of its own, whatever the area's lights are multiplied by; the pool sets it a little higher up)
+        if (this.light) { this.light.pos.set(0, 1.1, 1.2).applyMatrix4(J.upT.matrixWorld); this.light.pos.y -= 0.25; this.light.intensity = (5 + rage * 5) * 1.3 * flick * op / (G.LIGHT_K || 1); }
         J.coreU.scale.set(0.95, 1.0, 0.65).multiplyScalar(0.9 + 0.1 * Math.sin(this.t * 2.3)); J.coreL.scale.set(0.75, 0.8, 0.55).multiplyScalar(0.9 + 0.1 * Math.sin(this.t * 2.3 + 1));
         for (const a of this.arms) { const c = a.glow.scale.x / (0.3 * a.k); a.gm.opacity = Math.min(1, (0.5 + rage * 0.3) * op * flick + Math.max(0, c - 1) * 0.8); }
         J.flame.visible = this.split && !this.dead; if (J.flame.visible) { J.flame.scale.set(0.75 + Math.sin(this.t * 17) * 0.08, 1 + Math.sin(this.t * 11) * 0.2, 0.6); this.mF.opacity = 0.35 + 0.15 * Math.sin(this.t * 23); }
@@ -1510,13 +1513,14 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         const P = Pl(); if (P && P.dragT > 0 && ((this.act && this.act.held) || this.dead)) P.dragT = 0;
         for (const r of this.ringFx || []) if (r && !r.dead) r.dispose();
         this.ringFx = [null, null];
+        if (this.light) { this.light.intensity = 0; const L = this.world && this.world.lightSources, i = L ? L.indexOf(this.light) : -1; if (i >= 0) L.splice(i, 1); this.light = null; }
       }
       // ---------------------------------------------------------------- colours of one of a group (0 the first)
       setVariant(k) {
         const v = VAR[k % VAR.length] || VAR[0]; this.var = v; this.vk = k;
         this.mA.color.setHex(v.steel); this.mS.color.setHex(v.steel);
         this.mB.color.copy(new THREE.Color(v.steel)).lerp(new THREE.Color(0xe0e0dc), 0.5);
-        this.mG.color.setHex(v.glow); this.mK.color.setHex(v.glow); this.mF.color.setHex(v.glow); this.J.light.color.setHex(v.glow);
+        this.mG.color.setHex(v.glow); this.mK.color.setHex(v.glow); this.mF.color.setHex(v.glow); if (this.light) this.light.color = v.glow;
         for (const a of this.arms) a.gm.color.setHex(v.glow);
         this.mC.color.setHex(v.cloth); this.mW.color.setHex(v.wood);
       }

@@ -93,6 +93,13 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
     await g.eval('G.Inv.stow = __put; 1');
     await h.eval('G.Inv.pickUp(G.Inv.ground.find((o) => o.gid)); 1'); await sleep(400);
     check(still[0] === 1 && still[1] === 1 && await count(h) === nh + 1 && await g.eval('G.Inv.ground.filter((o) => o.gid).length') === 0, `no room for it: it lies there still on both pages (${still}), and the other can take it`);
+    // (and one only the guest reaches for is the guest's: with the host taking every one of them above, that a guest gets nothing went unseen)
+    for (const [who, pg] of [['the host', h], ['the guest', g]]) {
+      await pg.eval(`G.Inv.dropToGround(G.Inv.make('valuable', '${vid}', 1), G.player.pos.clone()); 1`); await sleep(300);
+      const n0 = await count(g); await g.eval('(() => { const x = G.Inv.ground.find((o) => o.gid); if (x) G.Inv.pickUp(x); return 1; })()'); await sleep(500);
+      const l = [await h.eval('G.Inv.ground.filter((o) => o.gid).length'), await g.eval('G.Inv.ground.filter((o) => o.gid).length')], got = await count(g) - n0;
+      check(got === 1 && !l[0] && !l[1], `one laid down by ${who}, the guest alone reaching for it: the guest has it (${got}), gone on both pages (${l})`);
+    }
     // ---- the boons left to choose ----
     const cards = (pg) => J(pg, "return { st: G.game.state, t: ((document.querySelector('#screens') || {}).textContent.match(/(CURSED SPOILS|OFFERING)[^\\\\n]{0,6}/) || [''])[0], rp: G.game.rewardPending, bn: G.game.run.boonN | 0, nm: [...document.querySelectorAll('#screens .card')].map((c) => c.textContent.replace(/\\\\s+/g, ' ').slice(0, 30)) };");
     const one = "(() => { const c = document.querySelector('#screens .card'); if (!c) return 0; c.click(); return 1; })()";

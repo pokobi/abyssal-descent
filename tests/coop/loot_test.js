@@ -165,7 +165,10 @@ const PORT = +process.env.COOP_PORT || 8961;
     // ---- the gate
     await h.eval('for (const e of G.enemies.list) if (e.alive) { e.noReward = true; e.hp = 0; G.combat.killEnemy(e, { src: "clear" }, 0); } G.game.clearArea(); G.ui.clearScreen(); G.game.state = "playing"; 1');
     await g.until('G.game.areaCleared', 8000);
-    await sleep(1500);
+    // (each chooses the clear's boon first: one with it still to choose is not at the gate, and nobody goes on - sync.js onFrame. A page
+    // with no hold of the pointer stands paused, and its boon waits for it to be back in play)
+    const boon = async (pg) => { for (let i = 0; i < 60; i++) { if (await pg.eval("(() => { const GM = G.game; if (!GM.rewardPending) { if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } return true; } if (GM.state === 'buff') { if (G.ui._buffApi) G.ui._buffApi.pick(0); } else if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } return false; })()")) return true; await sleep(250); } return false; };
+    check((await Promise.all([boon(h), boon(g)])).every(Boolean), 'each has chosen the boon of the clear');
     const toGate = (who) => who.eval('(() => { G.ui.clearScreen(); G.game.state = "playing"; const w = G.world, ex = w.exits.find((x) => x.open); const t = w.triggers.find((q) => q.kind === "exit" && q.exit === ex); const r = t._r; G.player.pos.set((r.x0 + r.x1) / 2, G.player.pos.y, (r.z0 + r.z1) / 2); G.player.vel.set(0, 0, 0); return !!ex; })()');
     check(await toGate(h), 'the gate is open');
     await sleep(2500);

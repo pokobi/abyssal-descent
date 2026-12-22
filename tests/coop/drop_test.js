@@ -248,6 +248,9 @@ const R = +process.env.ROLLS || 150; // (rolls of each foe's things, for the sha
     // or over it, to fall out of the gate at once)
     const toGate = (p) => p.eval('(() => { G.ui.clearScreen(); G.game.state = "playing"; const w = G.world, ex = w.exits.find((x) => x.open), t = w.triggers.find((q) => q.kind === "exit" && q.exit === ex), r = t._r; if (G.Tome) G.Tome.gate = () => false; const x = (r.x0 + r.x1) / 2, z = (r.z0 + r.z1) / 2, fy = w.floorBelow(x, 2.5, z); window.__gateFrom = [G.player.pos.x, G.player.pos.y, G.player.pos.z].map((v) => Math.round(v * 10) / 10); G.player.pos.set(x, (fy > -50 ? fy : 0) + 0.05, z); G.player.vel.set(0, 0, 0); return 1; })()');
     await sleep(1500);
+    // (the clear's boon chosen first on each page: one with it still to choose is not at the gate, and nobody goes on - sync.js onFrame)
+    const boon = async (p) => { for (let i = 0; i < 80; i++) { if (await p.eval("(() => { const GM = G.game; if (!GM.rewardPending) { if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } return true; } if (GM.state === 'buff') { if (G.ui._buffApi) G.ui._buffApi.pick(0); } else if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } return false; })()")) return true; await sleep(250); } return false; };
+    check((await Promise.all([h3, a3, b4].map(boon))).every(Boolean), 'each has chosen the boon of the clear');
     await toGate(h3);
     await h3.gameFor(3);
     console.log('      gate', await h3.eval('JSON.stringify({ at: G.Coop.players.get(0).at, w: G.game.run.gateW || null, from: window.__gateFrom, pos: [G.player.pos.x, G.player.pos.y, G.player.pos.z].map((v) => Math.round(v * 10) / 10), st: G.game.state, tr: !!G.game.transitioning, cl: G.game.areaCleared, area: G.game.area })'));

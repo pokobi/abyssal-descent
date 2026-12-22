@@ -106,9 +106,10 @@ const PORT = +process.env.COOP_PORT || 9975;
     await sleep(1500);
     const gk = keyOf(g);
     await g.eval('G.ui.clearScreen(); G.game.state = "playing"; 1');
-    await gk('rawKeyDown', 'KeyH'); await sleep(450);
+    // (the wheel is up on the first frame past its hold, and a page beside another has few frames: waited for, not timed)
+    await gk('rawKeyDown', 'KeyH'); await g.until('G.Coop.CallWheel.isOpen()', 8000).catch(() => {}); await sleep(200);
     // straight up: 了解
-    await push(g, 0, -15); await sleep(400);
+    await push(g, 0, -15); await g.until('G.Coop.CallWheel.sel() === 0', 5000).catch(() => {});
     const gs = await g.eval('G.Coop.CallWheel.sel()');
     await gk('keyUp', 'KeyH'); await sleep(300);
     await h.until("document.getElementById('coop-chat').textContent.includes('了解')", 6000).catch(() => {});

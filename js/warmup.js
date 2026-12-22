@@ -178,6 +178,13 @@
       g.add(new THREE.Mesh(new THREE.RingGeometry(0.8, 1.0, 32), new THREE.MeshBasicMaterial(Object.assign({}, base))));
       return g;
     });
+    // the shots that are things (an arrow's shaft, head and flights, a harpoon, a boulder: combat.js projMesh over gfx.js shotGeo): plain
+    // shapes in the area's own materials, some of which nothing else in the area may wear until the first one flies
+    add(() => {
+      const g = new THREE.Group(), geo = new THREE.BoxGeometry(0.1, 0.1, 0.1);
+      for (const k of ['iron', 'brass', 'woodDark', 'cloth2', 'rock']) { const mt = w.mats[k]; if (!mt || !mt.isMaterial) continue; const o = new THREE.Mesh(geo, mt); o.castShadow = true; g.add(o); }
+      return g;
+    });
     // the band on the ground of a guard (avatar.js guardArc): coloured by its points, see-through, two-sided
     add(() => {
       const geo = new THREE.BufferGeometry(); for (const k of ['position', 'color']) geo.setAttribute(k, new THREE.Float32BufferAttribute([0, 0, 0, 0.1, 0, 0, 0, 0, 0.1], 3));

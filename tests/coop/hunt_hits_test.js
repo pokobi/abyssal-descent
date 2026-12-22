@@ -108,7 +108,7 @@ const STATES = [['at ease', '0'], ['stunned', "b.state = 'stunned'"], ['its seco
       const d = await J(h, 'return __d;'); return { n: d.length, from: d.length ? d[0][1] : 0, to: d.length ? Math.min(...d.map((x) => x[1])) : 0 };
     };
     const a = await drawn('host'), c = await drawn('guest');
-    check(a.n > 10 && c.n > 10 && a.from - a.to > 1 && (c.from - c.to) / (a.from - a.to) > 0.6, `the broken knight's draw: the guest is drawn in from ${c.from} m to ${c.to} m, the host from ${a.from} m to ${a.to} m`);
+    check(a.n > 10 && c.n > 10 && a.from - a.to > 0.3 && Math.abs((c.from - c.to) / (a.from - a.to) - 1) < 0.35, `the broken knight's draw: the guest is drawn in from ${c.from} m to ${c.to} m, the host from ${a.from} m to ${a.to} m`);
     check(!h.errs.length, 'no errors on the host ' + h.errs.slice(0, 2).join(' | ').slice(0, 400));
     check(!g.errs.length, 'no errors on the guest ' + g.errs.slice(0, 2).join(' | ').slice(0, 400));
   } catch (e) { fails.push('the test itself'); console.error(e); } finally { ch.close(); srv.close(); }

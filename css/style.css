@@ -79,6 +79,8 @@ button { font-family: inherit; }
 #cast-arc.l2 .ca-fg { stroke: #e2bb66; }
 #cast-arc.l3 .ca-fg { stroke: #e08a4a; stroke-width: 3; }
 #cast-arc.hit svg { animation: cast-hit .22s ease-out; }
+#cast-arc.end .ca-fg { animation: cast-end .1s infinite alternate; }
+@keyframes cast-end { from { opacity: 1; } to { opacity: 0.25; } }
 @keyframes cast-hit { 0% { transform: scale(1.22); } 100% { transform: scale(1); } }
 #hitmarker { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: 0; }
 /* 鏡面 (depth.js D.mirAim): round the crosshair while it lies on a foe in the stance - a faceted ring blinking through the warning, the

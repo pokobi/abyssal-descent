@@ -434,8 +434,10 @@
       // (an item in use, abilities.js slowUse: no run. A slide still starts out of the run held, and puts the item down - startSlide)
       const useSlow = !!(G.abilities && G.abilities.slowUse && G.abilities.slowUse());
       const wantRun = this.sprintToggle && fwdIn > 0 && !ads && (!this.crouching || this._sjRun) && canSprintAfterShot && !G.weapons.reloadBlocksSprint() && !(this.st.shock > 0) && !(G.weapons.guarding && G.weapons.guarding());
-      this.sprinting = wantRun && !useSlow;
-      if (!this.sprinting && !useSlow && !S.autoSprint && !I.down('sprint') && this.sprintToggle && !this.sliding && !this._sjRun) this.sprintToggle = false; // the run broke: it does not resume by itself
+      // (a skill held to gather it, skillcast.js: no run, and no slide out of the run held)
+      const castSlow = !!(G.SkillCast && G.SkillCast.slows());
+      this.sprinting = wantRun && !useSlow && !castSlow;
+      if (!this.sprinting && !useSlow && !castSlow && !S.autoSprint && !I.down('sprint') && this.sprintToggle && !this.sliding && !this._sjRun) this.sprintToggle = false; // the run broke: it does not resume by itself
 
       // pile driver trigger: crouch in air
       this.pileCd = Math.max(0, (this.pileCd || 0) - dt);
@@ -497,6 +499,7 @@
       if (this.sprinting) targetSpeed = G.MOVE_BASE.sprint * (1 + st.moveSpeed + this.clsMove()) * this.moveMul();
       if (this.crouching && !this.sliding && !this._sjRun) targetSpeed = G.MOVE_BASE.crouch * (1 + st.moveSpeed * 0.5) * this.moveMul();
       if (G.abilities.slowUse && G.abilities.slowUse()) targetSpeed *= G.abilities.USE_MOVE;   // (an item in use: abilities.js)
+      else if (G.SkillCast && G.SkillCast.slows()) targetSpeed *= G.SkillCast.MOVE;
       // (羽根の銃床 on the gun in your hands: aiming does not slow you)
       if (G.weapons.adsT > 0.5 && !(!this.meleeMode && G.weapons.curStats && G.weapons.curStats.galeFire)) targetSpeed *= 0.62;
       if (this.st.slow > 0) targetSpeed *= Math.max(0.4, 0.7 - 0.1 * ((this.st.slowLv || 1) - 1));

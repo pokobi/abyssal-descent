@@ -2,7 +2,8 @@
 // How a skill or an ultimate is set off by its key. Four ways, one of them for each (SC.T, filled in by skillcast_t.js; a skill that is
 // not in it goes off as its key goes down, as ever):
 //   charge  held to gather it, let go to loose it. A short press is what it always was (step 1); held on it goes up a step at SC.STEP
-//           s, twice, and is stronger by SC.K for it. It stays at the third step for as long as the key is held.
+//           s, twice, and is stronger by SC.K for it. It is not kept so for long: SC.FULL s after the third step it goes off by itself (not
+//           標的指定, which gathers no strength). While it is held you walk at SC.MOVE of your pace, and neither run nor start a slide.
 //   place   the key takes it in hand and shows on the floor where it will be; fire sets it off there, the key again puts it away. With
 //           the setting castRelease (and always on a phone) it is held instead: shown while the key is down, set off as it is let go.
 //   peek    shown while the key is held (where a blink will end), set off as it is let go, no steps.
@@ -33,6 +34,8 @@
   SC.STEP = { s: [0.5, 1.0], u: [0.7, 1.4] };
   SC.K = { s: [1, 1.25, 1.6], u: [1, 1.2, 1.4] };
   SC.R = [1, 1.1, 1.25];
+  SC.FULL = 1.5; SC.MOVE = 0.6;
+  SC.slows = () => !!(S && S.on && S.kind === 'charge');   // (player.js: the walk)
   // (a press shorter than this is a tap: nothing is taken in hand for it, the gun goes on firing, a reload goes on)
   const HOLD_T = 0.12;
   let S = null;        // { kind, sk, T, slot, t, lv, on, rel, rot, area, weapon, melee, free, frame, spot, pose }
@@ -171,8 +174,8 @@
     } else if (s.kind === 'charge') {
       const st = A.isUlt(s.sk) ? SC.STEP.u : SC.STEP.s, lv = s.t >= st[1] ? 3 : s.t >= st[0] ? 2 : 1;
       if (lv > s.lv) { s.lv = lv; SND.step(s, lv); flashArc(lv); p.addShake(lv === 3 ? 0.06 : 0.03); if (s.T.step) s.T.step(s, lv); }
-      s.p = Math.min(1, s.t / st[1]);
-      arc(s.p, st[0] / st[1]);
+      s.p = Math.min(1, s.t / st[1]); s.left = st[1] + SC.FULL - s.t;
+      arc(s.p, st[0] / st[1]); if (arcEl) arcEl.classList.toggle('end', s.left < 0.6);   // (about to go off by itself: the arc flickers)
       if (s.T.ring) { const r = s.T.ring(s.sk, SC.worth(s.sk, s.lv)); s.shownR = s.shownR === undefined ? r : s.shownR + (r - s.shownR) * Math.min(1, dt * 12); show(SC.ringAt(p.pos, s.shownR), s); }
       else if (s.T.spot) { s.spot = s.T.spot(s.sk, s); show(s.spot, s); }
     } else { s.spot = s.T.spot(s.sk, s); show(s.spot, s); }
@@ -180,7 +183,7 @@
     if (s.T.fx) s.T.fx(s, dt);
     SND.tick(s, dt);
     p.castAim = { id: s.sk.id, k: s.kind, lv: s.lv };   // (the others see the body so: js/coop)
-    if (s.rel ? !down : I.mpressed[0] && s.free && !p.mantle) loose();
+    if (s.left <= 0 || (s.rel ? !down : I.mpressed[0] && s.free && !p.mantle)) loose();
   }
   const up0 = A.update;
   A.update = function (dt) { const r = up0.apply(A, arguments); tick(dt); return r; };

@@ -674,7 +674,7 @@
     const run = GM.run || {}, hall = noDrop(), MB = !!window.G_MOBILE;
     const tabs = TABS.map(([k, n, en]) => `<button class="${k === TAB ? 'on' : ''}" data-tab="${k}">${n}${MB ? '' : `<small>${en}</small>`}</button>`).join('');
     const k1 = tabKey(1), keys = MB ? '' : `<span class="iv-tabk"><kbd>${tabKey(-1)}</kbd>${k1 === tabKey(-1) ? '' : `<kbd>${k1}</kbd>`}</span>`;
-    const chips = `${hall ? '<span class="iv-chip">降下口</span>' : `<span class="iv-chip">${MB ? '' : 'エリア '}<b>${G.game.area}</b></span>`}<span class="iv-chip">❤<b>${Math.ceil(P.hp)}</b><small>/${st.maxHp}</small></span>${P.os > 0.5 ? `<span class="iv-chip os">🛡<b>+${Math.ceil(P.os)}</b></span>` : ''}<span class="iv-chip">🛡${MB ? '' : '防御 '}<b>${Math.round(def)}</b></span><span class="iv-chip">⚖${MB ? '' : '重さ '}<b>${(st.weight || 0).toFixed(1)}</b></span>${hall ? '' : `<span class="iv-chip gold">🪙<b>${U.fmt(run.coins || 0)}</b></span>`}`;
+    const chips = `${hall ? '<span class="iv-chip">降下口</span>' : `<span class="iv-chip">${MB ? '' : 'エリア '}<b>${G.game.area}</b></span>`}<span class="iv-chip">❤<b>${G.ui.hpN(P.hp)}</b><small>/${G.ui.hpN(st.maxHp)}</small></span>${P.os > 0.5 ? `<span class="iv-chip os">🛡<b>+${G.ui.hpN(P.os)}</b></span>` : ''}<span class="iv-chip">🛡${MB ? '' : '防御 '}<b>${Math.round(def)}</b></span><span class="iv-chip">⚖${MB ? '' : '重さ '}<b>${(st.weight || 0).toFixed(1)}</b></span>${hall ? '' : `<span class="iv-chip gold">🪙<b>${U.fmt(run.coins || 0)}</b></span>`}`;
     return `<div class="iv-tabs" role="tablist">${tabs}</div>${keys}<div class="iv-chips">${chips}</div>${MB ? '<button class="iv-x" id="iv-x" title="閉じる">✕</button>' : ''}`;
   }
   // the keys that turn the tabs (Q back, E on; looting, E closes, so Q alone goes round)

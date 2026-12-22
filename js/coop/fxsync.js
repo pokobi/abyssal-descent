@@ -179,7 +179,9 @@
     // sticks to it and goes with it. The foes are looked for along its flight, its fall included, up to the first wall, each counted
     // once; one that moves on meanwhile is let be. Bounces are not followed: one that meets the ground first goes on as before.
     const _a = V(), _b = V(), _d = V();
-    const nthFoe = (o, n) => {
+    // (what a shot of player who's can strike, along o + d x maxT: the foes; in a bout the one it is fought against - versus.js K.boutHits)
+    const struckBy = (who, o, d, maxT, seen, pad) => (K.boutOn() ? K.boutHits(who, o, d, maxT, seen, pad) : G.enemies.raycastAll(o, d, maxT, seen, pad));
+    const nthFoe = (o, n, who) => {
       const sp = o.vel.length(); if (!(sp > 0) || !G.enemies.raycastAll || !(n >= 1)) return null;
       const g = o.grav || 0, at = (t, out) => out.copy(o.pos).addScaledVector(o.vel, t).setY(o.pos.y + o.vel.y * t - 0.5 * g * t * t);
       const step = Math.min(0.1, Math.max(1 / 60, 3 / sp)), seen = new Set();
@@ -187,7 +189,7 @@
         const t1 = Math.min(o.life, t + step);
         at(t, _a); at(t1, _b); _d.subVectors(_b, _a); const L = _d.length(); if (L < 1e-6) continue; _d.divideScalar(L);
         const wh = G.world.raycast(_a, _d, L), end = wh ? wh.t : L;
-        for (const hit of G.enemies.raycastAll(_a, _d, end, seen, o.radius || 0.12)) {
+        for (const hit of struckBy(who, _a, _d, end, seen, o.radius || 0.12)) {
           if (!(hit.t >= 0) || hit.t > end) continue;
           seen.add(hit.e);
           if (seen.size >= n) return { t: t + (t1 - t) * hit.t / L, e: hit.e, p: _a.clone().addScaledVector(_d, hit.t) };
@@ -207,13 +209,13 @@
       const n = o.sticky || o.explode ? 1 : Math.floor(Math.max(0, o.pierce || 0)) + 1;
       // (a homing one turns: no flight to foresee. It is steered and ended as it flies: homeNow)
       if (o.homing && m.tg) o.target = G.enemies.list.find((e) => e._nid === m.tg && e.alive) || null;
-      const f = n <= 20 && !o.homing && !o.curve ? nthFoe(o, n) : null;
+      const f = n <= 20 && !o.homing && !o.curve ? nthFoe(o, n, m.who) : null;
       if (f && !o.sticky) o.life = Math.min(o.life, f.t);
       let p;
       K._pjNet = true;
       try { p = sp.call(C, o); } finally { K._pjNet = false; }
       if (f && o.sticky && p) sticks.push({ p, e: f.e, t: f.t, off: f.p.clone().sub(f.e.centerPos()) });
-      if ((o.homing || o.curve) && p) homers.push({ p, n, seen: new Set(), prev: p.pos.clone() });
+      if ((o.homing || o.curve) && p) homers.push({ p, n, who: m.who, seen: new Set(), prev: p.pos.clone() });
     };
     // (a sticky picture reaching its foe: stuck to it, as combat.js sticks a real one)
     const stickNow = () => {
@@ -234,11 +236,11 @@
       for (let i = homers.length - 1; i >= 0; i--) {
         const h = homers[i], p = h.p;
         if (!C.projectiles.includes(p) || p.stuck || p.life <= 0) { homers.splice(i, 1); continue; }
-        if (!p.target || !p.target.alive) p.target = G.enemies.nearest(p.pos, 30);
+        if (!p.target || !p.target.alive) p.target = K.boutOn() ? K.boutFoe(h.who) : G.enemies.nearest(p.pos, 30);
         _d.subVectors(p.pos, h.prev); const L = _d.length();
         if (L > 1e-6) {
           _d.divideScalar(L);
-          for (const hit of G.enemies.raycastAll(h.prev, _d, L, h.seen, p.radius || 0.12)) {
+          for (const hit of struckBy(h.who, h.prev, _d, L, h.seen, p.radius || 0.12)) {
             if (!(hit.t >= 0) || hit.t > L) continue;
             h.seen.add(hit.e);
             if (h.seen.size < h.n) continue;
@@ -272,7 +274,7 @@
     };
     // a grenade of someone else: 5% of its damage (G.GRENADE_SELF), as for its own thrower
     const friendly = (m) => {
-      if (!K.ff || P.dead || GM.state === 'dead' || !G.world) return;
+      if (!K.ff || P.dead || GM.state === 'dead' || !G.world || K.boutOn()) return; // (in a bout the blast itself strikes: versus.js)
       const p = K.v3(m && m.p); if (!p || !(+m.d > 0)) return;
       const d = P.pos.distanceTo(p);
       if (d < m.r) { C.damagePlayer(m.d * G.GRENADE_SELF / ((C.ENEMY_DMG || 1) * Math.max(0.1, 1 + P.stats.enemyDmg)), { src: 'explosion', pos: p, blW: (K.players.get(m.who) || {}).name, blA: (typeof m.k === 'string' && (G.RunLog.nameOf(m.k) || [])[1]) || undefined }); if (m.sl) C.selfSlow(m.sl); }
@@ -363,7 +365,7 @@
       const rp = K.players.get(a.who), c = a.k === 'beam' && a.pt ? a.pt : a.fol && rp ? rp.pos : a.c ? a.c : rp ? rp.pos : P.pos;
       G.vfx.auraTick(a, c, dt); // (the same look as the caster's own: vfx.js)
       // the sanctuary heals everyone inside it
-      if (a.k === 'holy' && a.heal && !P.dead && Math.hypot(P.pos.x - c.x, P.pos.z - c.z) < a.r) C.heal(P.stats.maxHp * a.heal * dt, true);
+      if (a.k === 'holy' && a.heal && !P.dead && !K.boutOn() && Math.hypot(P.pos.x - c.x, P.pos.z - c.z) < a.r) C.heal(P.stats.maxHp * a.heal * dt, true);
       if (a.k === 'stomp') { a.tick = (a.tick || 0) - dt; if (a.tick <= 0) { a.tick = 1.5; G.vfx.nova(c.clone(), a.r, 0.25, { style: 'shock', dome: false }); } }
     };
 
@@ -435,7 +437,7 @@
       sndN = 0;
       scanAuras();
       // time slowed or stopped by a guest's ultimate must slow the real foes: the host is told
-      if (K.role === 'guest' && K.live && GM.chronoT > 0 && !(K._chT > 0)) K.send({ t: 'cr', d: r2(GM.chronoT), s: GM.chronoSlow });
+      if (K.role === 'guest' && K.live && !K.boutOn() && GM.chronoT > 0 && !(K._chT > 0)) K.send({ t: 'cr', d: r2(GM.chronoT), s: GM.chronoSlow });
       K._chT = GM.chronoT;
       if (sendT <= 0) {
         sendT = 0.05;
@@ -453,10 +455,10 @@
         const rp = K.players.get(z.who); if (z.fol && rp) z.pos.copy(rp.pos);
         zoneVisual(z, gdt);
         // a healing field heals whoever stands in it
-        if (z.hps && !P.dead && Math.hypot(P.pos.x - z.pos.x, P.pos.z - z.pos.z) < z.r) C.heal(z.hps * gdt, true);
+        if (z.hps && !P.dead && !K.boutOn() && Math.hypot(P.pos.x - z.pos.x, P.pos.z - z.pos.z) < z.r) C.heal(z.hps * gdt, true);
         // a friend's smoke can hides whoever stands in it, as one's own does: smokeT here goes out with this player's state (ps 16), and the
         // host's foes lose them by it (host.js). (A cloak's smoke, 煙幕 - no can - is left hiding its own maker only.)
-        if (z.kind === 'smoke' && z.can && !z.gone && !P.dead && C.inSmoke && C.inSmoke(z, P.pos)) P.smokeT = Math.max(P.smokeT || 0, 0.6);
+        if (z.kind === 'smoke' && z.can && !z.gone && !P.dead && !K.boutOn() && C.inSmoke && C.inSmoke(z, P.pos)) P.smokeT = Math.max(P.smokeT || 0, 0.6);
         if (z.t >= z.dur) endCopy(i);
       } }
       for (let i = vAuras.length - 1; i >= 0; i--) {
@@ -493,7 +495,7 @@
           else if (kind === 'z') {
             const cz = { pos: V(...a.p), r: a.r, dur: a.dur, t: 0, kind: a.k, who: a.who, fol: a.fol, hps: a.hps, bw: a.bw | 0, can: a.can | 0, sid: a.sid | 0 }; vz.push(cz);   // (bw: a 石壁's field, gone with the wall: putWall; can: a smoke can lies there, vfx.js VX.smokeCloud)
             // what pulls or blinds has to work on the real foes
-            if (K.role === 'host' && K.live && (a.k === 'gravity' || a.k === 'smoke')) { K._net = true; try { const hz = zn.call(C, V(...a.p), a.r, a.dur + (cz.sid ? 30 : 0), a.k, 0, {}); if (a.k === 'smoke' && hz) { hz.noLook = 1; if (cz.sid) cz.hz = hz; } } finally { K._net = false; } }
+            if (K.role === 'host' && K.live && !K.boutOn() && (a.k === 'gravity' || a.k === 'smoke')) { K._net = true; try { const hz = zn.call(C, V(...a.p), a.r, a.dur + (cz.sid ? 30 : 0), a.k, 0, {}); if (a.k === 'smoke' && hz) { hz.noLook = 1; if (cz.sid) cz.hz = hz; } } finally { K._net = false; } }
           }
           else if (kind === 'ze') { const i = vz.findIndex((z) => z.who === a.who && z.sid === a.sid); if (i >= 0) smokeGone(i); }
           else if (kind === 'a') vAuras.push({ id: a.id, k: a.k, t: a.t, r: a.r, col: a.col, fol: a.fol, who: a.who, heal: a.heal, c: a.c ? V(...a.c) : null, pt: a.pt ? V(...a.pt) : null, age: 0 });
@@ -518,7 +520,7 @@
       TF.hooks.marks = (list) => { if (K.live && K.role === 'host') K.send({ t: 'tfm', a: list }); };
       K.handlers.tfm = function (m) { if (K.role === 'guest' && Array.isArray(m.a)) TF.applyMarks(m.a, foe); };
     }
-    K.handlers.cr = function (m) { if (K.role === 'host') { GM.slowTime(m.s, m.d); G.ui.toastSmall('⌛ 仲間が時間を操った'); } };
+    K.handlers.cr = function (m) { if (K.role === 'host' && !K.boutOn()) { GM.slowTime(m.s, m.d); G.ui.toastSmall('⌛ 仲間が時間を操った'); } };
     K.vizCount = () => vz.length + vAuras.length;
     K.clearViz = function () { for (const id of [...theirAllies.keys()]) dropAlly(id); for (const m of theirMines.values()) G.scene.remove(m); theirMines.clear(); myAllies.length = 0; for (const z of vz) G.vfx.zoneEnd(z); vz.length = 0; for (const a of vAuras) G.vfx.auraEnd(a); vAuras.length = 0; };
   };

@@ -92,6 +92,9 @@
   // Bosses are immune outright, but for the elite hunt's guardians (hunt.js): what holds a foe still holds them as it holds a foe.
   // C.ccBoss: a body out of reach of stun, freezing, fear, knockback and slows (every place that asks goes through it)
   C.ccBoss = (e) => !!(e && e.boss && !e.huCC);
+  // C.unmoved: a body nothing pulls, throws, pins or shakes (a guardian's part). A rival's (e.rival: it is struck as a guardian is, but
+  // stands on two feet) is moved as a foe's is
+  C.unmoved = (e) => !!(e && e.boss && !e.rival);
   C.stunImmune = (e) => C.ccBoss(e) || (e.mut && e.mut.nullify) || G.game.time < (e.stunImmuneUntil || 0);
   C.stun = function (e, d) {
     if (!e.alive || C.stunImmune(e)) return;
@@ -934,7 +937,9 @@
       if (P.elBrittle > 0) amount *= 1.15;
       if (G.Classes && G.Classes.allyGuard()) amount *= 0.75;
     }
-    if (!fall && P.temps.has('ult_bastion')) G.abilities.bastTook = (G.abilities.bastTook || 0) + amount; // (不屈の城塞: what it stood up to, given back by its last blow - skillcast_t.js)
+    // (info.rawK: how many times larger a blow counts where it is sent back - one who strikes on another scale than the foes do)
+    const rawK = info.rawK || 1;
+    if (!fall && P.temps.has('ult_bastion')) G.abilities.bastTook = (G.abilities.bastTook || 0) + amount * rawK; // (不屈の城塞: what it stood up to, given back by its last blow - skillcast_t.js)
     const ctx = { amount, red: 0, src: info.src || 'melee', attacker: info.attacker, elem: info.elem };
     G.buffs.emit('preDamaged', ctx);
     if (ctx.block) return 0;
@@ -950,7 +955,7 @@
     // 生贄: the foes around you take the blow instead (x3: their health runs on a bigger scale)
     if (dmg > 0 && P.temps.has('sk_scale') && G.abilities.scale && !fall) {
       const A = G.abilities, r = A.scale.r, foes = G.enemies.inRadius(P.pos, r).filter((e) => e.alive && !e.ally).slice(0, 3);
-      for (const e of foes) { G.fx.beam(P.chestPos(), e.centerPos(), 0xffe090, 0.05, 0.25); C.damageEnemy(e, dmg * 3, { src: 'skill', sk: 'sk_scale', proc: true, noMarker: true }); }
+      for (const e of foes) { G.fx.beam(P.chestPos(), e.centerPos(), 0xffe090, 0.05, 0.25); C.damageEnemy(e, dmg * 3 * rawK, { src: 'skill', sk: 'sk_scale', proc: true, noMarker: true }); }
       if (A.scale.heal) C.heal(dmg * 0.06, true);
       G.fx.ring(P.pos.clone().setY(P.pos.y + 1), 1, 0xffe090, 0.25);
       return 0;
@@ -970,11 +975,11 @@
     if (P.temps.has('ult_bastion') && G.PStatus && G.PStatus.guardHit) G.PStatus.guardHit(amount, dmg + osHit);
     const atk = info.attacker;
     if (atk && atk.alive && atk.isEnemy) {
-      if (P.temps.has('ult_bastion') && G.abilities.skm('ult_bastion').x_thorns) C.damageEnemy(atk, amount * 2, { src: 'skill', ult: true, sk: 'ult_bastion', proc: true, noBuffs: true });
-      if (P.temps.has('thornarmor') && ctx.src === 'melee') C.damageEnemy(atk, amount * (G.abilities.skm('thornarmor').x_reflect ? 2 : 1) * G.abilities.effK(P.skills.find((s) => s && s.id === 'thornarmor')), { src: 'skill', sk: 'thornarmor', proc: true, noBuffs: true });
+      if (P.temps.has('ult_bastion') && G.abilities.skm('ult_bastion').x_thorns) C.damageEnemy(atk, amount * 2 * rawK, { src: 'skill', ult: true, sk: 'ult_bastion', proc: true, noBuffs: true });
+      if (P.temps.has('thornarmor') && ctx.src === 'melee') C.damageEnemy(atk, amount * rawK * (G.abilities.skm('thornarmor').x_reflect ? 2 : 1) * G.abilities.effK(P.skills.find((s) => s && s.id === 'thornarmor')), { src: 'skill', sk: 'thornarmor', proc: true, noBuffs: true });
     }
     P.hp -= dmg;
-    if (G.Inv && G.Inv.wear && ctx.src !== 'dot' && ctx.src !== 'fall') G.Inv.wear(P, dmg + osHit); // worn armour takes the hit
+    if (G.Inv && G.Inv.wear && !G.game.bout && ctx.src !== 'dot' && ctx.src !== 'fall') G.Inv.wear(P, dmg + osHit); // worn armour takes the hit
     P.lastHurtT = G.game.time;
     G.game.run.dmgTaken += dmg + osHit;
     G.game.areaDamage += dmg + osHit;
@@ -993,7 +998,7 @@
     if (info.elem === 'web') { ps.slowLv = Math.min(3, (ps.slow > 0 ? ps.slowLv || 1 : 0) + 1); ps.slow = 2.5 * cl; }
     G.game.lastCause = G.Blame.say(bl.who, bl.what); // (info.cause: a place or a state - 溶岩, 炎上, 剣山 ...)
     G.RunLog.hurt(bl.who, bl.what, dmg + osHit, P.hp, ctx.src);
-    G.buffs.emit('onDamaged', { amount: dmg + osHit, raw: amount, src: ctx.src, attacker: info.attacker });
+    G.buffs.emit('onDamaged', { amount: dmg + osHit, raw: amount * rawK, src: ctx.src, attacker: info.attacker });
     if (P.hp <= 0) P.onLethal();
     return dmg;
   };
@@ -1476,9 +1481,9 @@
           if (z.kind === 'smoke' && C.inSmoke(z, pl.pos)) pl.smokeT = 0.6;
         }
       }
-      if (z.kind === 'whirl') { for (const e of G.enemies.inRadius(p, r)) { if (e.boss || e.def.big) continue; const d = p.clone().sub(e.pos); d.y = 0; const l = d.length(); if (l > 0.8) G.enemies.pullTo(e, d.normalize(), Math.min(l, 2.5 * dt)); } }
+      if (z.kind === 'whirl') { for (const e of G.enemies.inRadius(p, r)) { if (C.unmoved(e) || e.def.big) continue; const d = p.clone().sub(e.pos); d.y = 0; const l = d.length(); if (l > 0.8) G.enemies.pullTo(e, d.normalize(), Math.min(l, 2.5 * dt)); } }
       if (z.kind === 'gravity') {
-        for (const e of G.enemies.inRadius(p, r * 1.2)) { if (e.boss) continue; const d = p.clone().sub(e.pos); d.y = 0; const l = d.length(); if (l > 0.5) G.enemies.pullTo(e, d.normalize(), Math.min(l, 9 * dt)); e.st.stun = Math.max(e.st.stun || 0, 0.1); }
+        for (const e of G.enemies.inRadius(p, r * 1.2)) { if (C.unmoved(e)) continue; const d = p.clone().sub(e.pos); d.y = 0; const l = d.length(); if (l > 0.5) G.enemies.pullTo(e, d.normalize(), Math.min(l, 9 * dt)); e.st.stun = Math.max(e.st.stun || 0, 0.1); }
       }
       if (z.t >= z.dur) { G.vfx.zoneEnd(z); if (z.onEnd) G.abilities.withSk(z.sk || null, z.onEnd)(z); const j = C.zones.indexOf(z); if (j >= 0) C.zones.splice(j, 1); } // (by itself, not by its place: the list may have changed under the loop)
     }

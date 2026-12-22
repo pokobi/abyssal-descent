@@ -508,7 +508,7 @@
   function bump() {
     const t = now();
     for (const e of G.enemies.inRadius(P.pos, 3)) {
-      if (!e.alive || e.ally || e.boss || (e._tStep || 0) > t) continue;
+      if (!e.alive || e.ally || C.unmoved(e) || (e._tStep || 0) > t) continue;
       const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, l = Math.hypot(dx, dz);
       if (l > 0.5 + (e.radius || 0.5) + 0.2 || Math.abs(e.pos.y - P.pos.y) > 1.6) continue;
       e._tStep = t + STEP.gap;
@@ -1214,7 +1214,7 @@
       C.damageEnemy(e, sc(p.dmg) * mul, { src: 'skill', ult: true, knock: 14, dir: to.normalize() });
       if (e.alive && !C.ccBoss(e)) C.stun(e, 1.5);
       // 突き上げ: thrown up off the ground and marked (combat.js: +60% damage taken, a red cross daubed on it)
-      if (m.x_launch && e.alive && !e.boss) {
+      if (m.x_launch && e.alive && !C.unmoved(e)) {
         if (!e.flyer) { e.vel.y = Math.max(e.vel.y || 0, LAUNCH.vy); e.grounded = false; e.kbT = Math.max(e.kbT || 0, 0.8); }
         if (!(e.st.mark > 0)) { e.st.markMul = 1.6; e.st.markKillReset = false; }
         C.status(e, 'mark', LAUNCH.mark);
@@ -1543,7 +1543,7 @@
     } });
     // 影縫い: a foe struck from behind is pinned to his shadow a moment (not a guardian; a foe once in PIN_GAP s)
     hk('ult_shadow', 'x_pin', { onHit(c) {
-      env(); const e = c.e; if (!on('ult_shadow') || c.proc || c.src === 'ally' || !live(e) || e.boss) return;
+      env(); const e = c.e; if (!on('ult_shadow') || c.proc || c.src === 'ally' || !live(e) || C.unmoved(e)) return;
       const now = G.game.time; if (now - (e._pinT ?? -99) < K.PIN_GAP) return;
       const to = V(P.pos.x - e.pos.x, 0, P.pos.z - e.pos.z); if (to.lengthSq() < 1e-6) return; to.normalize();
       if (Math.sin(e.yaw || 0) * to.x + Math.cos(e.yaw || 0) * to.z >= -0.3) return; // (as melee.js reads a blow from behind)
@@ -1651,7 +1651,7 @@
       const c = P.pos.clone();
       VX.nova(c, K.ROAR_R, 0.3, { style: 'shout' });
       A.radial(c, K.ROAR_R, 0.3, (e) => {
-        if (e.ally || e.boss) return;
+        if (e.ally || C.unmoved(e)) return;
         const d = V(e.pos.x - c.x, 0, e.pos.z - c.z); if (d.lengthSq() < 1e-6) d.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); d.normalize(); d.y = 0.55; d.normalize();
         e.knockback(d, 20); C.stun(e, 1.5);
         G.fx.dust(e.pos.clone().add(V(0, 0.2, 0)), null, 0x8a7a60, 6);
@@ -1667,7 +1667,7 @@
   function trample(hit) {
     const now = G.game.time;
     for (const e of G.enemies.inRadius(P.pos, 2.4)) {
-      if (!live(e) || e.boss) continue;
+      if (!live(e) || C.unmoved(e)) continue;
       const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, d = Math.hypot(dx, dz);
       if (d > (e.radius || 0.5) + P.hw + 0.3) continue;
       if (e.pos.y > P.pos.y + P.height + 0.2 || e.pos.y + (e.height || 1.8) < P.pos.y - 0.3) continue;

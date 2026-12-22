@@ -50,15 +50,18 @@
     for (const id of K.players.keys()) if (id) K.net.send(id, m);
   };
   K.handlers = {};
+  // players are against each other just now (versus.js, which sets it): what one gives a team-mate is not given
+  K.boutOn = () => false;
   // (lr: the room's classes and who is ready, before the run - K.lobbyTick)
-  const gone = {}, FROM_HOST = { no: 1, room: 1, roster: 1, left: 1, diff: 1, gone: 1, lr: 1, ar: 1, sg: 1, aw: 1, ga: 1, gx: 1, sl: 1 }; // (ar: the lift chamber's state, coop/arrival.js; sg: a fight against the clock, coop/arena2.js; aw / ga / gx: the way back after a cut line, coop/back.js; sl: the host picks a record, hall.js)
+  const gone = {}, FROM_HOST = { no: 1, room: 1, roster: 1, left: 1, diff: 1, gone: 1, lr: 1, ar: 1, sg: 1, aw: 1, ga: 1, gx: 1, sl: 1, vsg: 1 }; // (ar: the lift chamber's state, coop/arrival.js; sg: a fight against the clock, coop/arena2.js; aw / ga / gx: the way back after a cut line, coop/back.js; sl: the host picks a record, hall.js; vsg: the bouts between players, versus.js)
   // what one waiting to come into a run under way may say: its class, that it comes in, that it goes (K.pend)
   const PEND_SAYS = { ls: 1, lj: 1, bye: 1, ch: 1 }; // (ch: the chat goes both ways while it waits - team.js)
   // What some kinds cannot do without, and what it must be (a: a list, o: an object, s: a word, n: a number): a message without it is let be
   // quietly - a page of another make, or a message cut short, is no reason for an error
   const SHAPE = { hit: { h: 'a' }, dd: { a: 'a' }, mvx: { g: 'a' }, ss: { a: 'a' }, ps: { a: 'a' }, xs: { a: 'a' }, ax: { a: 'a' }, gtq: { gid: 'n' }, gy: { gid: 'n' }, gf: { gid: 'n', n: 'n' }, es: { a: 'a' }, s: { e: 'a' }, kick: { v: 'a' }, pfx: { o: 'o' },
     zn: { a: 'a' }, bm: { a: 'a' }, tg: { a: 'a' }, tl: { a: 'a' }, bstart: { id: 's' }, bo: { d: 'o' }, bn: { r: 'a' }, copen: { id: 's' }, ctake: { id: 's' }, cgive: { id: 's', it: 'a' }, cs: { id: 's', d: 'o' },
-    cset: { id: 's', d: 'o' }, ar: { o: 'a' }, sh: { a: 'a', b: 'a' }, fx: { e: 'a' }, dmg: { a: 'n' }, gd: { p: 'a' }, mk: { p: 'a' }, wv: { w: 'n', n: 'n' }, dcr: { a: 'n' }, aw: { a: 'a' }, ga: { n: 'n', m: 'n' }, czp: { d: 'o' } };
+    cset: { id: 's', d: 'o' }, ar: { o: 'a' }, sh: { a: 'a', b: 'a' }, fx: { e: 'a' }, dmg: { a: 'n' }, gd: { p: 'a' }, mk: { p: 'a' }, wv: { w: 'n', n: 'n' }, dcr: { a: 'n' }, aw: { a: 'a' }, ga: { n: 'n', m: 'n' }, czp: { d: 'o' },
+    vsg: { ph: 's', n: 'n', w: 'a' }, vsh: { n: 'n', to: 'n', h: 'a', c: 'a' }, vsr: { n: 'n', to: 'n', h: 'a' }, vsd: { n: 'n', i: 'n' }, vst: { i: 'n', d: 'n' }, vsq: { w: 'n' }, vsy: { n: 'n' }, vsp: { i: 'n', n: 'n', h: 'n', m: 'n' } };
   const IS = { a: Array.isArray, o: (v) => !!v && typeof v === 'object' && !Array.isArray(v), s: (v) => typeof v === 'string' && v.length > 0, n: (v) => Number.isFinite(v) };
   const fits = (m) => { const sh = SHAPE[m.t]; if (!sh) return true; for (const k in sh) if (!IS[sh[k]](m[k])) return false; return true; };
   const onMsg = (from, m) => {
@@ -78,6 +81,8 @@
       h(m, from);
     } catch (e) { console.error(e); }
   };
+  // (a word said within this page, as if it had come over the line: vsbot.js)
+  K.hear = onMsg;
   // (with the HUD up, the word goes into the same short lines as the game's own toasts - the middle is one tier, ui.js UI.layoutCenter;
   // its box keeps the words all the same, and shows them itself where there is no HUD)
   K.msg = function (t) {
@@ -119,7 +124,7 @@
   // as the others see it (body.js), a figure of its own
   let me = null;
   function myBody(dt) {
-    const P = G.player, on = !!(K.live && P && P.dead && G.world);
+    const P = G.player, on = !!(K.live && P && P.dead && G.world && !(K.boutOn() && !K.boutIn(K.id))); // (one who only watches a bout has none in the room)
     if (!on) { if (me && me.body) me.body.root.visible = false; return; }
     if (!me) me = { id: K.id, name: '', pos: V(), vel: V(), to: V(), yaw: 0, pitch: 0, hp: 0, maxHp: 1, dead: true, rev: 0, body: null, w: '', ps: 0, tb: '', mm: 0, gnd: 1, cr: 0, sp: 0, ads: 0, rl: 0, sw: 0, gd: 0, pl: 0, gr: 0, at: null, rtt: 0 };
     me.id = K.id; me.pos.copy(P.pos); me.to.copy(P.pos); me.yaw = P.yaw; me.cls = P.cls; me.ar = G.ArmorLook ? G.ArmorLook.code(P.equip) : '';
@@ -158,16 +163,16 @@
     for (const rp of K.players.values()) {
       if (rp.id === K.id) continue;
       const pct = Math.round(Math.max(0, Math.min(1, rp.hp / (rp.maxHp || 1))) * 100), col = K.colOf(rp.id);
-      const tags = (rp.dead ? '<span class="ch-tag" style="color:#ff9a80;border-color:#ff7a60">ダウン</span>' : '') + (rp.at ? '<span class="ch-tag">🚪 門で待機</span>' : '') + (rp.inHall ? '<span class="ch-tag">⬇️ 降下口</span>' : '') + (rp.stats && rp.stats.tr !== undefined ? `<span class="ch-tag">🎯 ${rp.stats.tr}</span>` : '');
-      h += `<div class="ch-p${rp.dead ? ' down' : pct < 30 ? ' low' : ''}" style="--pc:${col}"><div class="ch-top"><div class="ch-ic">${G.U.esc((rp.name || '?').slice(0, 1))}</div><div class="ch-nm">${G.U.esc(rp.name)}</div><div class="ch-ping">${rp.rtt ? rp.rtt + 'ms' : ''}</div></div>`
-        + `<div class="ch-b"><i style="width:${pct}%"></i><b>${Math.max(0, Math.round(rp.hp))} / ${Math.round(rp.maxHp)}</b></div>`
-        + `<div class="ch-row"><span style="flex:1;min-width:0">${G.U.esc(wname(rp))}</span><span>🪔×${Math.max(0, rp.rev)}</span></div>${tags ? `<div class="ch-row ch-t">${tags}</div>` : ''}</div>`;
+      const tags = (K.boutOn() && !K.boutIn(rp.id) ? '<span class="ch-tag">👁 観戦</span>' : rp.dead ? '<span class="ch-tag" style="color:#ff9a80;border-color:#ff7a60">ダウン</span>' : '') + (rp.at ? '<span class="ch-tag">🚪 門で待機</span>' : '') + (rp.inHall ? '<span class="ch-tag">⬇️ 降下口</span>' : '') + (rp.stats && rp.stats.tr !== undefined ? `<span class="ch-tag">🎯 ${rp.stats.tr}</span>` : '');
+      h += `<div class="ch-p${rp.dead && !(K.boutOn() && !K.boutIn(rp.id)) ? ' down' : pct < 30 ? ' low' : ''}" style="--pc:${col}"><div class="ch-top"><div class="ch-ic">${G.U.esc((rp.name || '?').slice(0, 1))}</div><div class="ch-nm">${G.U.esc(rp.name)}</div><div class="ch-ping">${rp.rtt ? rp.rtt + 'ms' : ''}</div></div>`
+        + `<div class="ch-b"><i style="width:${pct}%"></i><b>${G.ui.hpN(Math.round(rp.hp))} / ${G.ui.hpN(Math.round(rp.maxHp))}</b></div>`
+        + `<div class="ch-row"><span style="flex:1;min-width:0">${G.U.esc(wname(rp))}</span>${K.boutOn() ? '' : `<span>🪔×${Math.max(0, rp.rev)}</span>`}</div>${tags ? `<div class="ch-row ch-t">${tags}</div>` : ''}</div>`;
     }
     h += K.awayCards();
     if (K.hudEl._h !== h) { G.ui.put(K.hudEl, h); K.hudEl._h = h; } // (in place: a card being pointed at stays the same node)
   }
   // 不屈の城塞 on a team-mate within 8 m: a quarter off what you suffer (G.Classes.allyGuard, read by C.damagePlayer)
-  G.Classes.allyGuard = function () { if (!K.live && !K.players.size) return false; for (const rp of K.players.values()) { if (rp.id === K.id || rp.dead || !rp.bz) continue; if (rp.to.distanceTo(G.player.pos) < 8) return true; } return false; };
+  G.Classes.allyGuard = function () { if ((!K.live && !K.players.size) || K.boutOn()) return false; for (const rp of K.players.values()) { if (rp.id === K.id || rp.dead || !rp.bz) continue; if (rp.to.distanceTo(G.player.pos) < 8) return true; } return false; };
   // what the hook is in, once it holds (player.js grapple.anchor): the collider (by its number, the same on every screen) and the point in
   // it - in the drawing that moves with it (1: a sliding door, a falling pillar), or off the collider's corner (0: a moving plate). The
   // others draw the line to that point of their own copy of it, so the line's end goes with it there (body.js K.hookEnd)
@@ -259,7 +264,7 @@
   // (forced: everyone is down and this lantern is the one that burns - no key, no first moment to wait out)
   K.lantern = function (forced) {
     const P = G.player;
-    if (!K.live || !P.dead || !(P.revives > 0) || (!forced && performance.now() - (K._downAt || 0) < 1200)) return false;
+    if (!K.live || K.boutOn() || !P.dead || !(P.revives > 0) || (!forced && performance.now() - (K._downAt || 0) < 1200)) return false;
     K.rise(P.pos, P.stats.maxHp, true); K.msg(`${forced ? '全員がダウン　' : ''}魂の灯火で復活（残り ${P.revives}灯）`);
     return true;
   };
@@ -497,7 +502,7 @@
     if (lostT > 0.8) { lostT = 0; g.state = 'playing'; G.ui.clearScreen(); g.resume(); }
   }
   // (a phone has neither of those keys; picking a teammate up, while there are teammates)
-  const coopHint = () => (document.documentElement.classList.contains('m') ? '' : G.K('ping') + ' ピン　Enter チャット　') + (K.live ? 'ダウンした仲間の横で ' + G.K('interact') + ' 長押しで蘇生' : '');
+  const coopHint = () => (document.documentElement.classList.contains('m') ? '' : G.K('ping') + ' ピン　Enter チャット　') + (K.live && !K.boutOn() ? 'ダウンした仲間の横で ' + G.K('interact') + ' 長押しで蘇生' : '');
   function loop(now) { requestAnimationFrame(loop); tick(now); }
   // a tab that is not on screen gets no animation frames: the host still has to run the world for the others
   setInterval(() => {
@@ -723,7 +728,7 @@
     const rp = K.pend.get(from); if (!rp) return;
     // (the host's own run, alone so far: the newcomer comes in at the next area, which is built for two - K.takeWaiting, host.js)
     if (!K.live && K.soloRun()) { if (G.Classes.BY[m.k]) rp.cls = m.k; if (!rp.lj) { rp.lj = 1; G.ui.toastSmall(`👥 ${rp.name} が次のエリアから参加する`); } K.send({ t: 'lw' }, from); return; }
-    if (!K.live) { K.pend.delete(from); K.send({ t: 'no', why: 'そのランは終わった' }, from); return; }
+    if (!K.live || K.boutOn()) { K.pend.delete(from); K.send({ t: 'no', why: 'そのランは終わった' }, from); return; } // (won, and the players at each other: nobody comes in)
     if (G.Classes.BY[m.k]) rp.cls = m.k;
     // (it builds the area next: waited for as for one that said so (K.handlers.wt) - its own word of it may come only once its page is free again)
     K.pend.delete(from); rp.seen = performance.now(); rp.waitT = rp.seen + 30000; K.players.set(from, rp);
@@ -817,7 +822,8 @@
   // room at station `code`. The game is wrapped for a room once, at the first try: another room after that is gone to on a fresh page.
   K.open = function (code, isHost, name) {
     if (K.net && K.role === 'host' && isHost) return;
-    if (K._opens) { K.name = name; GM().debug = true; location.href = isHost ? pageUrl() : qs.has('room') ? pageUrl(code, false) : pageUrl(null, false, code); return; }
+    // (wrapped as a host already with no room ever opened - a fight against the machine, vsbot.js: a host here goes on, a guest on a fresh page)
+    if (K._opens || (K._inst && !isHost)) { K.name = name; GM().debug = true; location.href = isHost ? pageUrl() : qs.has('room') ? pageUrl(code, false) : pageUrl(null, false, code); return; }
     K._opens = 1;
     K.code = code; K.name = name; K.role = isHost ? 'host' : 'guest';
     // (the host's settings of last time, when the room is made by hand - not when a test opens one by its address)
@@ -874,8 +880,10 @@
     K.installFx();
     K.installTeam();
     if (K.installDuel) K.installDuel();
+    if (K.installVersus) K.installVersus();
     if (K.onInstalled) K.onInstalled();
   }
+  K.install = install;
   // a page asking to come into a friend's hall, the friend asking to come into this one: this page is the host after all
   K.turnHost = function () {
     if (K._inst || K._inRoom || K.live || K.role !== 'guest') return false;
@@ -1176,7 +1184,7 @@
       // (putting the run aside is leaving it here: the one button, which says what stays)
       { const su = document.querySelector('#p-susp'); if (su) su.remove(); }
       if (q) { q.textContent = '🚪 抜ける'; q.onclick = () => { G.sfx.ui('click'); G.ui.choice('抜けますか？', K.role === 'host' ? (K.keptRun() ? '仲間のランもここで終わる。自分のランは続きから再開できる。' : '仲間のランもここで終わる。') : 'ランから抜けて降下口へ戻る。', [{ icon: '🚪', label: '抜ける', onPick: () => K.quit() }], () => G.ui.pause()); }; }
-      if (p) p.insertAdjacentHTML('beforeend', '<div style="margin-top:8px;font-size:11px;color:#c9a070">仲間といる間はメニュー中も時間が止まらない<br>' + coopHint() + '</div>' + (K.statsHTML ? K.statsHTML() : ''));
+      if (p) p.insertAdjacentHTML('beforeend', '<div style="margin-top:8px;font-size:11px;color:#c9a070">仲間といる間はメニュー中も時間が止まらない<br>' + coopHint() + '</div>' + (K.statsHTML && !K.boutOn() ? K.statsHTML() : ''));
     };
     const pu = G.player.update;
     // (down, your keys are taken away every frame. The key that burns a soul lantern - and the one that folds the last blows, team.js -

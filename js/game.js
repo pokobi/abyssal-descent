@@ -3372,7 +3372,7 @@
   }
   function update0(dt) {
     const S = G.save.data.settings;
-    GM.timeScale = (P.has('x_slowtime') && G.weapons.adsT > 0.5 ? 0.75 : 1) * (G.Duel ? G.Duel.timeK() : 1) * (G.MythicStage ? G.MythicStage.timeK() : 1); // a parry slows the world for a moment (duel.js); so does a mythic taken (mythic_stage.js)
+    GM.timeScale = (GM.bout ? GM.boutTime || 1 : P.has('x_slowtime') && G.weapons.adsT > 0.5 ? 0.75 : 1) * (G.Duel ? G.Duel.timeK() : 1) * (G.MythicStage ? G.MythicStage.timeK() : 1); // a parry slows the world for a moment (duel.js); so does a mythic taken (mythic_stage.js)
     const gdt = dt * GM.timeScale * (GM.dev ? GM.dev.speed : 1);
     GM.time += gdt;
     if (G.RunClock) G.RunClock.tick(dt * (GM.dev ? GM.dev.speed : 1)); // the run's time, GM.run.playT: the frame's own length, not slowed with the world (runclock.js)

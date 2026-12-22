@@ -2,6 +2,9 @@
 // HUD + menus. Everything is icon-first (emoji) with rarity colour coding.
 (function () {
   const UI = (G.ui = {});
+  // how many times larger the figures of your health (HP, overshield, the blows taken) are written than they are (the bars are not touched)
+  UI.hpK = 1;
+  UI.hpN = (v) => Math.ceil(Math.max(0, v) * UI.hpK - 1e-6);
   const U = G.U;
   const $ = (id) => document.getElementById(id);
   let P;
@@ -635,12 +638,12 @@
         ht._n = { os: ht.querySelector('.hp-os'), osN: ht.querySelector('.hp-os b'), cur: ht.querySelector('.hp-cur'), max: ht.querySelector('.hp-max'), rev: ht.querySelector('.revives'), revN: ht.querySelector('.revives b') };
         UI._hk = null;
       }
-      const n = ht._n, cur = Math.ceil(Math.max(0, P.hp)), os = P.os > 0.5 ? Math.ceil(P.os) : 0, rv = P.revives || 0;
-      const hk = cur + '|' + st.maxHp + '|' + os + '|' + rv;
+      const n = ht._n, cur = UI.hpN(P.hp), mxN = UI.hpN(st.maxHp), os = P.os > 0.5 ? UI.hpN(P.os) : 0, rv = P.revives || 0;
+      const hk = cur + '|' + mxN + '|' + os + '|' + rv;
       if (UI._hk !== hk) {
         const o = (UI._hk || '').split('|'); UI._hk = hk;
         if (o[0] !== String(cur)) n.cur.textContent = cur;
-        if (o[1] !== String(st.maxHp)) { n.max.textContent = '/ ' + st.maxHp; ht.style.setProperty('--hpd', String(st.maxHp).length); } // (the current figure keeps the width of the max's digits: the bar does not move as it changes)
+        if (o[1] !== String(mxN)) { n.max.textContent = '/ ' + mxN; ht.style.setProperty('--hpd', String(mxN).length); } // (the current figure keeps the width of the max's digits: the bar does not move as it changes)
         if (o[2] !== String(os)) { n.osN.textContent = '+' + os; n.os.classList.toggle('on', os > 0); }
         if (o[3] !== String(rv)) { n.revN.textContent = rv; n.rev.classList.toggle('none', rv <= 0); }
       }
@@ -754,7 +757,7 @@
         { const rows = Math.max(3, Math.floor((innerHeight - (UI._bTop || 170) - 230) / 38)); const cols = Math.max(4, Math.ceil(P.buffs.size / rows)); e.buffs.style.gridTemplateColumns = `repeat(${cols}, 34px)`; }
       }
       // temp effects
-      sHtml(e.tempfx, [...P.temps].filter(([id, t]) => t.t < 999 && !id.startsWith('regen_')).map(([, t]) => t).map((t) => `<div class="tfx">${t.icon}<span>${Math.ceil(t.t)}s</span></div>`).join('') + (P.os > 0 ? `<div class="tfx">💠${Math.ceil(P.os)}</div>` : ''));
+      sHtml(e.tempfx, [...P.temps].filter(([id, t]) => t.t < 999 && !id.startsWith('regen_')).map(([, t]) => t).map((t) => `<div class="tfx">${t.icon}<span>${Math.ceil(t.t)}s</span></div>`).join('') + (P.os > 0 ? `<div class="tfx">💠${UI.hpN(P.os)}</div>` : ''));
       // coins & meta
       sText(e.coinVal, U.fmt(G.game.run.coins));
       const r = G.game.run;
@@ -1571,7 +1574,7 @@
     const st = P.stats;
     const sideBuffs = [...P.buffs].map(([id, k]) => { const b = G.BUFF_BY_ID[id]; return `<div class="bicon" style="--rc:${R(b.rarity)}" ${UI.tipAttr(b)}>${b.icon}${k > 1 ? `<span class="st">${k}</span>` : ''}</div>`; }).join('');
     return `<div class="bs-wrap">
-      <div class="side-info"><h3 style="margin-top:0">❤️ HP <b style="float:right">${Math.ceil(P.hp)} / ${st.maxHp}</b></h3><div class="si-stat"><span>🪙 コイン</span><b>${U.fmt(G.game.run ? G.game.run.coins : 0)}</b></div><div class="si-stat"><span>🗺️ エリア</span><b>${G.game.area}</b></div>${UI.statsTable()}<h3>🌟 所持加護（${P.buffs.size}）</h3><div class="si-buffs">${sideBuffs || '<span style="color:var(--dim);font-size:12px;grid-column:1/-1">なし</span>'}</div></div>
+      <div class="side-info"><h3 style="margin-top:0">❤️ HP <b style="float:right">${UI.hpN(P.hp)} / ${UI.hpN(st.maxHp)}</b></h3><div class="si-stat"><span>🪙 コイン</span><b>${U.fmt(G.game.run ? G.game.run.coins : 0)}</b></div><div class="si-stat"><span>🗺️ エリア</span><b>${G.game.area}</b></div>${UI.statsTable()}<h3>🌟 所持加護（${P.buffs.size}）</h3><div class="si-buffs">${sideBuffs || '<span style="color:var(--dim);font-size:12px;grid-column:1/-1">なし</span>'}</div></div>
       <div class="bs-title">${opts.title || 'CHOOSE A BOON'}</div>
       <div class="bs-sub">${opts.sub || '加護を1つ選べ'}　<span class="bs-keys">クリック：選択 ／ ホイール：切替 → Enter：決定${opts.reroll ? ` ／ ${G.K('reload')}：リロール` : ''} ／ 選択中も${['forward', 'left', 'back', 'right'].map(G.K).join('')}で移動可能</span></div>
       <div class="bs-cards" data-n="${n}"${n > 4 ? ` data-rows="2" style="--cols:${Math.ceil(n / 2)}"` : ''}>${cards}</div>
@@ -2001,7 +2004,7 @@
     }
     if (vis(bb)) top0 = Math.max(top0, bTop + lcH.get(bb) * zz(bb) + (m ? 10 : 20));
     // (the survival clock, survclock.js, is kept hidden between its fights: only while it is up)
-    for (const id of ['trial-clock', 'trial-hud', 'ordeal-hud', 'surv-clock']) { const t = document.getElementById(id); if (t && (id !== 'surv-clock' || t.classList.contains('on'))) { lcWatch(t); if ((lcH.get(t) || 0) > 0) { if (m) { const z = zz(t); setTop(t, (mTop + 4) / z); top0 = Math.max(top0, mTop + 4 + lcH.get(t) * z * (id === 'trial-hud' ? 0.62 : 1) + 8); } else top0 = Math.max(top0, 86 + lcH.get(t) + 10); } } }
+    for (const id of ['trial-clock', 'trial-hud', 'ordeal-hud', 'surv-clock', 'vs-bar']) { const t = document.getElementById(id); if (t && (id !== 'surv-clock' || t.classList.contains('on'))) { lcWatch(t); if ((lcH.get(t) || 0) > 0) { if (m) { const z = zz(t); setTop(t, (mTop + 4) / z); top0 = Math.max(top0, mTop + 4 + lcH.get(t) * z * (id === 'trial-hud' ? 0.62 : 1) + 8); } else top0 = Math.max(top0, 86 + lcH.get(t) + 10); } } }
     { const t = document.getElementById('a2-hud'); if (t && t.classList.contains('on')) { lcWatch(t); const z = zz(t); if ((lcH.get(t) || 0) > 0) { if (m) setTop(t, (mTop + 4) / z); top0 = Math.max(top0, m ? mTop + 4 + lcH.get(t) * z + 8 : (50 + lcH.get(t)) * z + 14); } } } // (防衛 / 狂宴: arena2.js)
     // the great card
     const aa = document.getElementById('anom-alert');

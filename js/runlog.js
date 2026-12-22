@@ -90,7 +90,7 @@
   RL.took = function () {
     if (!RL.told()) return null;
     const end = RL.hits[RL.hits.length - 1].t, hits = RL.hits.filter((h) => end - h.t < 15).slice(-6), hpM = Math.max(1, G.player.stats.maxHp);
-    return { n: hits.length, sum: Math.round(hits.reduce((a, h) => a + h.d, 0)), html: hits.map((h, i) => { const last = i === hits.length - 1; return `<div class="rl-t${last ? ' last' : ''}" style="--w:${U.clamp(h.hp / hpM * 100, 0, 100).toFixed(1)}%"><em>${last ? '致命傷' : (end - h.t).toFixed(1) + '秒前'}</em><span>${h.w ? `<strong>${U.esc(h.w)}</strong>` : ''}${U.esc(h.n)}</span><b>-${U.fmt(Math.max(1, Math.round(h.d)))}</b><small>HP ${Math.max(0, Math.ceil(h.hp))}</small></div>`; }).join('') };
+    return { n: hits.length, sum: Math.round(hits.reduce((a, h) => a + h.d, 0) * (G.ui.hpK || 1)), html: hits.map((h, i) => { const last = i === hits.length - 1; return `<div class="rl-t${last ? ' last' : ''}" style="--w:${U.clamp(h.hp / hpM * 100, 0, 100).toFixed(1)}%"><em>${last ? '致命傷' : (end - h.t).toFixed(1) + '秒前'}</em><span>${h.w ? `<strong>${U.esc(h.w)}</strong>` : ''}${U.esc(h.n)}</span><b>-${U.fmt(Math.max(1, Math.round(h.d * (G.ui.hpK || 1))))}</b><small>HP ${G.ui.hpN(h.hp)}</small></div>`; }).join('') };
   };
   // fell: the last blows too (the screen of a fall). more: what else the screen shows of the run (its 功績, as html): beside the look back
   RL.html = function (fell, more) {

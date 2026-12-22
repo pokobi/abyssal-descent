@@ -235,7 +235,7 @@
     const hall = !!(G.Lobby && G.Lobby.active);
     const head = `<div class="sh">
       <div class="sh-t">STATUS<span>ホイールでスクロール</span></div>
-      <div class="sh-c">${hall ? '<span>降下口</span>' : `<span>エリア <b>${G.game.area}</b></span>`}<span>❤ <b>${Math.ceil(P.hp)}</b>/${st.maxHp}</span>${P.os > 0.5 ? `<span class="os">🛡 <b>+${Math.ceil(P.os)}</b></span>` : ''}${hall ? '' : `<span>🪙 <b>${U.fmt(run.coins || 0)}</b></span>`}<span>🪔 <b>${P.revives || 0}</b></span>${hall ? '' : `<span>撃破 <b>${run.kills || 0}</b></span>`}</div></div>`;
+      <div class="sh-c">${hall ? '<span>降下口</span>' : `<span>エリア <b>${G.game.area}</b></span>`}<span>❤ <b>${G.ui.hpN(P.hp)}</b>/${G.ui.hpN(st.maxHp)}</span>${P.os > 0.5 ? `<span class="os">🛡 <b>+${G.ui.hpN(P.os)}</b></span>` : ''}${hall ? '' : `<span>🪙 <b>${U.fmt(run.coins || 0)}</b></span>`}<span>🪔 <b>${P.revives || 0}</b></span>${hall ? '' : `<span>撃破 <b>${run.kills || 0}</b></span>`}</div></div>`;
     const empty = Math.max(0, st.weaponSlots - P.weapons.length);
     const CLS = G.Classes, cl = CLS && CLS.of(P.cls);
     const clsP = cl && cl.pas ? panel('CLASS', `${cl.icon} ${cl.name}`, `<div style="--cc:${cl.col}">${CLS.pasHTML(cl)}${CLS.perksHTML(cl, CLS.perksOf(P))}<div class="cls-pas-n">▼ 短所：${esc(cl.minus)}</div></div>`) : '';

@@ -103,7 +103,7 @@
     const n = GM.area || 1;
     return {
       st: GM.state, stage: GM.stage, field: w && w.field, blue: !!(w && w.blue), seg: R && R.seg ? R.seg(n) : 0,
-      fight: !!GM.bossEngaged && !GM.areaCleared, last: !!(R && R.isLast && R.isLast(n)),
+      fight: (!!GM.bossEngaged && !GM.areaCleared) || !!GM.bout, last: !!(R && R.isLast && R.isLast(n)),
     };
   }
   function trackNow() { if (B.force !== null) return B.force; const o = placeNow(); return o ? B.trackOf(o) : null; }
@@ -185,7 +185,7 @@
     sink.gain.value = B.silent ? 0 : 1;
     const GM = G.game, st = GM && GM.state;
     // death and the end of a run: the music lets go; nothing new starts until the title
-    const died = st !== 'title' && (st === 'dead' || !!(G.player && G.player.dead)), ended = died || (st !== 'title' && !!(GM && GM.won));
+    const bout = !!(GM && GM.bout), died = !bout && st !== 'title' && (st === 'dead' || !!(G.player && G.player.dead)), ended = !bout && (died || (st !== 'title' && !!(GM && GM.won))); // (GM.bout: a bout under way after the run is won)
     if (ended && !lastEnded) { if (cur) { fadeOut(cur, died ? 2.5 : 4); cur = null; } if (want) { drop(want); want = null; } }
     lastEnded = ended;
     if (lv <= 0) { if (cur) { fadeOut(cur, 0.4); cur = null; } if (want) { drop(want); want = null; } }

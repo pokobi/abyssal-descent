@@ -26,7 +26,7 @@
   // each: { icon, name, n (count badge), ready (bool), frac (cooldown progress 0..1, 1 = ready), note }
   function guards() {
     const out = [], t = G.game.time, mx = P.stats.maxHp, run = G.game.run;
-    if (P.revives > 0) out.push({ kind: 'revive', icon: '🪔', name: '魂の灯火', n: P.revives, ready: true, frac: 1, note: '死亡時に復活できる' });
+    if (P.revives > 0 && !G.game.bout) out.push({ kind: 'revive', icon: '🪔', name: '魂の灯火', n: P.revives, ready: true, frac: 1, note: '死亡時に復活できる' });
     const fairy = P.itemCount ? P.itemCount('h_fairy') : 0;
     if (fairy > 0) out.push({ kind: 'revive', icon: '🧚', name: '妖精の小瓶', n: fairy > 1 ? fairy : 0, ready: true, frac: 1, note: '死亡時にHP全回復で自動復活' });
     if (P.has('d_phoenix') && !P.phoenixUsed) out.push({ kind: 'revive', icon: '🐦', name: '不死鳥', ready: true, frac: 1, note: '1回だけHP全回復で復活＋大爆発' });

@@ -704,7 +704,7 @@
     const ALL_DOWN = 4;
     let allDownT = 0;
     function checkWipe(dt) {
-      if (!K.live || !P.dead) { allDownT = 0; return; }
+      if (!K.live || !P.dead || K.boutOn()) { allDownT = 0; return; }
       let who = -1, most = 0;
       if (P.revives > 0) { who = 0; most = P.revives; }
       for (const rp of K.players.values()) {

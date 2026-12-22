@@ -386,7 +386,7 @@
         break;
       }
       case 'anchorstorm': {
-        const list = G.enemies.inRadius(P.pos, p.r).filter((e) => !e.boss && G.world.los(P.chestPos(), e.centerPos())).slice(0, p.n + (m.x_more ? 4 : 0));
+        const list = G.enemies.inRadius(P.pos, p.r).filter((e) => !C.unmoved(e) && G.world.los(P.chestPos(), e.centerPos())).slice(0, p.n + (m.x_more ? 4 : 0));
         if (!list.length) { G.ui.toastSmall('⛓️ 対象がいない'); ok = false; break; }
         for (const e of list) { G.fx.beam(P.handPos(), e.centerPos(), 0x9a8a7a, 0.03, 0.35); const to = P.pos.clone().sub(e.pos).setY(0); e.knockback(to.normalize(), Math.min(24, P.pos.distanceTo(e.pos) * 2)); C.stun(e, 1.6); C.damageEnemy(e, sc(30), { src: 'skill' }); }
         if (m.x_slam) later(() => C.explode(P.pos.clone().add(V(0, 1, 0)), 4, sc(100), { src: 'skill', color: 0xc0a080 }), 350);
@@ -666,7 +666,7 @@
               G.fx.debris(pt, G.world.mats.rock, 2, 0.35, 5); G.fx.dust(pt, V(0, 1, 0), 0x7a6a50, 3);
               if (G.vfx.debug) G.vfx.dbgCircle(pt, 2.0);
               if (i % 3 === 0) G.sfx.breakObj(pt, 'stone');
-              for (const e of G.enemies.inRadius(pt, 2.0)) { if (hitSet.has(e)) continue; hitSet.add(e); C.damageEnemy(e, sc(p.dmg), { src: 'skill', knock: 4, dir: V(0, 1, 0) }); if (!e.boss) e.vel.y = 9; }
+              for (const e of G.enemies.inRadius(pt, 2.0)) { if (hitSet.has(e)) continue; hitSet.add(e); C.damageEnemy(e, sc(p.dmg), { src: 'skill', knock: 4, dir: V(0, 1, 0) }); if (!C.unmoved(e)) e.vel.y = 9; }
             }, i * 0.04);
           }
         }
@@ -1616,7 +1616,7 @@
     // 釘付け: a foe under it is slowed while he is (shafts driven in round his feet, a ring where he is held)
     if (m.x_pin) {
       for (const e of G.enemies.inRadius(z.pos, z.r)) {
-        if (!inRain(z, e) || e.boss) continue;
+        if (!inRain(z, e) || C.unmoved(e)) continue;
         C.slowFor(e, 0.25, K.PIN * m.x_pin);
         const ft = V(e.pos.x, e.pos.y + 0.06, e.pos.z), rr = Math.max(0.9, (e.radius || 0.5) * 2.2);
         if (!z._pinned.has(e)) { z._pinned.add(e); G.fx.ring(ft, rr, 0xd8c8a0, 0.5); }

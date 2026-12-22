@@ -490,7 +490,7 @@
       }
       if (this.pileState === 'fall' && this.stats.pileVacuum) {
         const g0 = w.groundAt(this.pos, this.hw, 60); const c = V(this.pos.x, g0 > -Infinity ? g0 : this.pos.y, this.pos.z);
-        for (const e of G.enemies.inRadius(c, 10)) { if (e.boss) continue; const d = c.clone().sub(e.pos); d.y = 0; const l = d.length(); if (l > 1) e.pos.addScaledVector(d.normalize(), Math.min(l, 16 * dt)); }
+        for (const e of G.enemies.inRadius(c, 10)) { if (G.combat.unmoved(e)) continue; const d = c.clone().sub(e.pos); d.y = 0; const l = d.length(); if (l > 1) e.pos.addScaledVector(d.normalize(), Math.min(l, 16 * dt)); }
       }
       if (this._knockSnap) { const k = this._knockSnap, kk = this._knockK || 0; this._knockSnap = null; if (Math.hypot(this.vel.x, this.vel.z) > Math.hypot(k.x, k.z) + 0.5) { this.vel.x = k.x + (this.vel.x - k.x) * kk; this.vel.z = k.z + (this.vel.z - k.z) * kk; } const ky = Math.max(k.y, 0); if (this.vel.y > ky + 0.5) this.vel.y = ky + (this.vel.y - ky) * kk; } // 根を張る (重装兵): the knock taken cut to kk of itself
       // ---- speed target ----
@@ -1064,11 +1064,11 @@
         s.tick += 0.5;
         const sc = (1 + 0.1 * (G.game.area - 1)) * dr;
         if (s.burn - worn > 1e-6) { G.combat.damagePlayer(1.6 * sc * (s.burnMul || 1) * G.combat.burnK(s.burnLv), { src: 'dot', elem: null, blW: s.burnBy, cause: '炎上' }); }
-        if (s.poison - worn > 1e-6) { G.combat.damagePlayer(0.8 * sc * (s.poisonStacks || 1), { src: 'dot', blW: s.poisonBy, cause: '毒' }); }
+        if (s.poison - worn > 1e-6) { G.combat.damagePlayer(0.8 * sc * (s.poisonStacks || 1) * (s.poisonMul || 1), { src: 'dot', blW: s.poisonBy, cause: '毒' }); }
       }
       if (s.burn > 0 && s.placeT !== undefined) { const now = G.game.time; if (now - s.placeT >= 1) { s.burnMul = 1; if (s.burnLv > 1 && now - (s.burnDn || 0) >= 0.5) { s.burnDn = now; s.burnLv--; } } } // (out of the fire: it cools)
       if (s.burn > 0) { s.burn -= sdt; if (s.burn <= 0) { s.burnMul = 1; s.burnLv = 0; s.placeT = undefined; s.burnBy = ''; } }
-      if (s.poison > 0) { s.poison -= sdt; if (s.poison <= 0) { s.poisonStacks = 0; s.poisonBy = ''; } }
+      if (s.poison > 0) { s.poison -= sdt; if (s.poison <= 0) { s.poisonStacks = 0; s.poisonBy = ''; s.poisonMul = 1; } }
     }
 
     // ---- slide ----
@@ -1194,7 +1194,7 @@
         // (the hook strikes iron bars it passes between for shots and sight; it goes through boxes that stand for nothing drawn, c.hookThrough)
         const h = G.world.raycast(o, d, range + 25, HOOK_RAY);
         if (h) this.grapplePreview = { point: h.point, normal: h.normal, ok: h.t <= range && !h.c.noGrapple, dist: h.t, c: h.c };
-        if (this.has('m_grapenemy')) { const eh = G.enemies.raycast(o, d, Math.min(range, h ? h.t : range), 0.3); if (eh && !eh.e.boss) this.grapplePreview = { point: o.clone().addScaledVector(d, eh.t), normal: d.clone().negate(), ok: true, dist: eh.t, enemy: eh.e }; }
+        if (this.has('m_grapenemy')) { const eh = G.enemies.raycast(o, d, Math.min(range, h ? h.t : range), 0.3); if (eh && !G.combat.unmoved(eh.e)) this.grapplePreview = { point: o.clone().addScaledVector(d, eh.t), normal: d.clone().negate(), ok: true, dist: eh.t, enemy: eh.e }; }
       }
       if (I.hit('grapple') && !this.handsBlocked() && !this.liftLock && !this.duelLock) {   // (handsBlocked: the pile driver, 突破)
         if (gr.state === 'attached' || gr.state === 'firing') this.detachGrapple(false);

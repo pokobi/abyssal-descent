@@ -282,7 +282,7 @@
     // (while the key is held on them the move keys push nothing - player.js holdsStill - so walking does not take you out of reach and
     // put it down; let go of the key, you move as before)
     P.holdsStill = () => rvT > 0 && I.down('interact') && !P.dead;
-    const specOrder = () => [...K.players.values()].filter((p) => p.id !== K.id && !p.dead);
+    const specOrder = () => [...K.players.values()].filter((p) => p.id !== K.id && !p.dead && (!K.boutOn() || K.boutIn(p.id)));
     let specI = 0;
     window.addEventListener('mousedown', () => { if (K.live && P.dead) specI++; });
     // (a phone: the view's finger brings no mouse events - mobile.js prevents them - so a short tap on the view itself, #m-look, switches;
@@ -311,20 +311,21 @@
     K.specCam = function () {
       tookShow();
       // (with a lantern left you wait too, watching, and the line says the key that burns it: core.js K.lantern)
-      const list = specOrder(), lan = P.revives > 0 ? `${G.K('interact')} 魂の灯火で復活（残り ${P.revives}灯）` : '';
+      const list = specOrder(), bout = K.boutOn(), lan = P.revives > 0 && !bout ? `${G.K('interact')} 魂の灯火で復活（残り ${P.revives}灯）` : '';
       let h;
       if (!list.length) {
         // (nobody to watch: the view goes back to where you fell - it was left over the teammate watched last)
         G.camera.position.x = P.pos.x; G.camera.position.z = P.pos.z;
         // (everyone down: a lantern burns by itself after a moment, host.js checkWipe - yours by the key before that, or a teammate's)
         const theirs = [...K.players.values()].some((p) => p.id !== K.id && p.rev > 0);
-        if (!lan && !theirs) { if (spec.style.display !== 'none') spec.style.display = 'none'; return; }
+        if (bout || (!lan && !theirs)) { if (spec.style.display !== 'none') spec.style.display = 'none'; return; }
         h = `全員がダウン<small>${lan ? lan + '<br>まもなく灯火の多い人の灯火で自動復活' : 'まもなく仲間の魂の灯火で復活'}</small>`;
       } else {
         const rp = list[specI % list.length], c = G.camera, yaw = rp.yaw;
         c.position.set(rp.pos.x + Math.sin(yaw) * 3.4, rp.pos.y + 2.5, rp.pos.z + Math.cos(yaw) * 3.4);
         c.lookAt(rp.pos.x, rp.pos.y + 1.3, rp.pos.z);
-        h = `${U.esc(rp.name)} を観戦中<small>${lan ? lan + '<br>' : ''}仲間の蘇生か次のエリアで復帰　${document.documentElement.classList.contains('m') ? 'タップ' : 'クリック'}で切替</small>`;
+        const flip = `${document.documentElement.classList.contains('m') ? 'タップ' : 'クリック'}で切替`;
+        h = bout ? `${U.esc(rp.name)} を観戦中${list.length > 1 ? `<small>${flip}</small>` : ''}` : `${U.esc(rp.name)} を観戦中<small>${lan ? lan + '<br>' : ''}仲間の蘇生か次のエリアで復帰　${flip}</small>`;
       }
       if (spec._h !== h) { spec._h = h; G.ui.put(spec, h); }
       spec.style.display = K.screenUp() ? 'none' : 'block'; // (it lay over a boon screen's heading)
@@ -375,6 +376,13 @@
     }
     function team(dt) {
       sweepMarks(dt);
+      // (in a bout nobody is marked, told of or got up here: versus.js shows who fights; nor under the screens of a run won - a mark lay over the scores)
+      if (K.boutOn() || GM.won) {
+        for (const rp of K.players.values()) { if (rp.mk) rp.mk.style.display = 'none'; rp._wd = rp.dead; }
+        if (rvT > 0 || rvGo) { rvT = 0; rvGo = false; rvWho = null; P.handsLow = false; tendOff(); G.sfx.holdToneEnd(false); }
+        helped = null; rvHide(); satTick(dt, -1);
+        return;
+      }
       for (const rp of K.players.values()) {
         if (rp.id === K.id) continue;
         // (one standing elsewhere - in the hall while you are in the run, or the other way round - has no mark here)
@@ -459,7 +467,7 @@
       try { if (up) G.sfx.heal(at); else if (m.h) G.sfx.heartbeat(0.4 + 0.6 * Math.max(0, Math.min(1, +m.k || 0)), at); } catch (e) { /* no sound now */ }
     };
     K.handlers.rv = function (m, from) {
-      if (!K.live) return; // (a run over - one on its result screen, or back in the hall - is not got up)
+      if (!K.live || K.boutOn()) return; // (a run over - one on its result screen, or back in the hall - is not got up, nor one down in a bout)
       if (K.role === 'host') { if (!revOk(from, m.to)) return; K.relay(m, from); if (m.to !== 0) { rvHeard(m, true); return; } }
       else if (m.to !== undefined && m.to !== K.id) { rvHeard(m, true); return; }
       if (P.dead) { helped = null; K.rise(P.pos, P.stats.maxHp * 0.4, false); K.msg(`${m.n} に蘇生された`); G.sfx.holdToneEnd(true); rvFlash(`${K.cleanName ? K.cleanName(m.n) : m.n} に蘇生された`, 1, true); }

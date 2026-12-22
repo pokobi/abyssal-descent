@@ -127,6 +127,11 @@
     const kindName = (k) => (T[k] ? T[k].icon + ' ' + T[k].name : { casino: '🎰 カジノ', bank: '🏦 銀行', auction: '🔨 競売', merc: '🗡️ 傭兵', offering: '🙏 献納' }[k] || k);
     if (tab === 'run') {
       ACT.start = () => { const df = panel.querySelector('#dv-diff').value.split(':'); if (panel) panel.remove(); panel = null; back = null; D.keep = true; GM.startRun({ id: df[0], lv: +df[1] || 0 }, null); D.keep = false; GM.run.dev = true; };
+      // a fight between players against the machine (its own file: js/coop/vsbot.js). drop: the panel gone, shut: closed, back into the game
+      if (D.versus) {
+        const drop = () => { if (panel) { saveScroll(); panel.remove(); } panel = null; back = null; };
+        D.versus.acts(ACT, { diff: () => panel.querySelector('#dv-diff').value.split(':'), drop, shut: () => { drop(); if (GM.state === 'modal' || GM.state === 'paused') { G.ui.clearScreen(); GM.resume(); } } });
+      }
       ACT.unlockAll = () => { const c = G.Run.rec(); c.easy = c.normal = c.hard = c.easy || 1; for (let k = 1; k <= G.Run.XMAX; k++) c['extra' + k] = c['extra' + k] || 1; G.save.write(); toast('全難易度を解放'); };
       ACT.go = () => {
         const n = Math.max(1, +panel.querySelector('#dv-area').value | 0), k = panel.querySelector('#dv-kind').value, b = panel.querySelector('#dv-boss').value;
@@ -170,6 +175,7 @@
         <div class="dv-row">難易度 <select id="dv-diff">${['easy', 'normal', 'hard'].map((k) => `<option value="${k}:0" ${G.Run.cur.id === k ? 'selected' : ''}>${G.Run.DIFFS[k].name}</option>`).join('')}${Array.from({ length: G.Run.XMAX }, (_, i) => `<option value="extra:${i + 1}" ${G.Run.cur.id === 'extra' && G.Run.cur.lv === i + 1 ? 'selected' : ''}>${G.Run.label({ id: 'extra', lv: i + 1 })}</option>`).join('')}</select></div>
         <div class="dv-row">${btn('start', '▶ 新しいランを開始')}${btn('startFinal', '🌑 新しいランでラスボスへ')}</div>
         ${fieldSec}
+        ${D.versus ? D.versus.html({ sec, btn }) : ''}
         ${inRun() ? `${sec('エリア移動')}
         <div class="dv-row">エリア ${num('dv-area', GM.area || 1)} 種類 <select id="dv-kind">${AREA_KINDS.map((k) => `<option value="${k}" ${k === GM.stage ? 'selected' : ''}>${kindName(k)}</option>`).join('')}</select></div>
         <div class="dv-row">ボス <select id="dv-boss"><option value="">（エリア番号どおり）</option>${bosses}</select> ${btn('go', '🚪 移動', 'pri')}</div>
@@ -354,6 +360,7 @@
     if (fs) fs.onchange = () => { D.pick.field = fs.value; savePick(); stripSave(); toast(fs.value ? `場所を「${G.Run.FIELD_NAME[fs.value]}」に指定（次のエリアから）` : '場所を自動（抽選）に戻した（次のエリアから）'); };
     const bs = panel.querySelector('#dv-blue');
     if (bs) bs.onchange = () => { D.pick.blue = bs.value === '' ? null : bs.value === '1'; savePick(); stripSave(); toast(`青の深層: ${bs.value === '' ? '自動' : bs.value === '1' ? 'オン' : 'オフ'}（次のエリアから）`); };
+    if (D.versus) D.versus.wire(panel);
     // typing in the panel must not drive the game
     panel.querySelectorAll('input, select').forEach((el) => el.addEventListener('keydown', (e) => e.stopPropagation()));
   }

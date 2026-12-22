@@ -73,10 +73,11 @@
   let lines = 0;
   // (on a run only once its first area is in: until then the hall, so the difficulty and the area said with it are the run's own, at once)
   const myState = () => {
-    const g = G.game, run = (K.live || K.soloRun()) && !!g.run && !g.run.lobby && (g.area | 0) > 0;
+    // (K.cpu: a fight against the machine, vsbot.js - alone, whatever the page's state)
+    const g = G.game, run = !K.cpu && (K.live || K.soloRun()) && !!g.run && !g.run.lobby && (g.area | 0) > 0;
     const d = run && g.run.diff && G.Run.DIFFS[g.run.diff.id] ? g.run.diff : G.Run.cur;
     const n = K.inRoom && K.inRoom() ? K.players.size : 1;
-    const s = { w: run ? 'run' : K.live || (LB() && LB().active) ? 'hall' : 'menu', d: d.id, lv: d.lv | 0, a: run ? g.area | 0 : 0, n, full: n >= K.MAX ? 1 : 0, pol: R().pol };
+    const s = { w: run ? 'run' : (K.live && !K.cpu) || (LB() && LB().active) ? 'hall' : 'menu', d: d.id, lv: d.lv | 0, a: run ? g.area | 0 : 0, n, full: n >= K.MAX ? 1 : 0, pol: R().pol };
     if (G.Tutorial && G.Tutorial.active) s.w = 'menu';
     // (the guide under way alone: the door is shut until it is over - guide.js GD.closed; said so on a friend's list)
     if (G.Guide && G.Guide.closed && G.Guide.closed()) s.g = 1;

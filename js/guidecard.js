@@ -143,6 +143,7 @@
   /* ---- where to go: the mark over the place, an arrow at the screen's edge ---- */
   #guide-mk{position:fixed;left:0;top:0;pointer-events:none;z-index:5;display:none;flex-direction:column;align-items:center;margin:-18px 0 0 -50px;width:100px}
   #guide-mk.on{display:flex}
+  #guide-mk.under{display:none}
   #guide-mk i{width:16px;height:16px;box-sizing:border-box;border:2px solid #f0d08a;background:rgba(201,164,92,.3);transform:rotate(45deg);box-shadow:0 0 12px rgba(240,208,138,.85),0 0 2px #000;animation:gmBob 1.1s ease-in-out infinite alternate}
   @keyframes gmBob{to{transform:translateY(-5px) rotate(45deg)}}
   #guide-mk b{margin-top:7px;font:600 13px/1.2 'Shippori Mincho',var(--serif,serif);color:#f4e0b0;text-align:center;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000;white-space:nowrap}
@@ -185,6 +186,9 @@
     mk = document.getElementById('guide-mk') || document.createElement('div');
     mk.id = 'guide-mk'; mk.innerHTML = '<s></s><i></i><b></b>';
     hud.appendChild(mk);
+    // (a screen up - the class bench's, the stele's: the way to the next thing is not drawn over it. The game stands then, so nothing else would take it down)
+    const scr = document.getElementById('screens');
+    if (scr && !scr._gmk) { scr._gmk = 1; new MutationObserver(() => mk.classList.toggle('under', !!scr.firstElementChild)).observe(scr, { childList: true }); }
     iris.style.setProperty('--gi-dim', CFG.iris.dim); iris.style.setProperty('--gi-close', CFG.iris.close + 's');
     // the card's buttons: Alt's pointer on a PC, a finger on a phone (the press is the button's own: the look under it is not touched)
     for (const t of ['pointerdown', 'touchstart', 'mousedown']) card.addEventListener(t, (e) => { if (e.target.closest && e.target.closest('button')) e.stopPropagation(); });

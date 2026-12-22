@@ -5,6 +5,7 @@
   const U = G.U;
   const w0 = () => G.world;
   const V = G.U.V;
+  const STEP_IN = [0.1, 0.55]; // (how far in over a step's edge its floor is looked for: Enemy.stepTop)
   let P, C, PG;
   // The game's feel was set on a 144 Hz screen. A share a that was taken once a frame there (a chance to act, how far it turns toward
   // where it looks) is, for a frame of dt, 1 − (1 − a)^(144·dt): the same per second at every frame rate, and a itself at 144 Hz
@@ -1717,7 +1718,7 @@
         if (dz && !this.edgeWay(w, this.pos, 0, dz * dt, 0, Math.sign(dz) * r, er, air)) { dz = 0; this.vel.z = 0; }
         if (dx && dz && !this.edgeWay(w, this.pos, dx * dt, dz * dt, Math.sign(dx) * r * 0.7, Math.sign(dz) * r * 0.7, er, air)) { if (Math.abs(dx) < Math.abs(dz)) dx = 0; else dz = 0; } // (round an outer corner of the edge)
       }
-      this.hitWallFlag = this.pushOut(dx * dt, dz * dt, this.pos.y + 0.6, this.pos.y + this.height);
+      this.hitWallFlag = this.pushOut(dx * dt, dz * dt, this.pos.y + 0.6, this.pos.y + this.height, this.grounded && !this.boss);
       // (nor is it shoved out over the edge by a wall it slid along: a railing's end, a pillar by the brink)
       if (edge && (this.pos.x !== sx || this.pos.z !== sz) && !this.edgeWay(w, (this._eq || (this._eq = V())).set(sx, this.pos.y, sz), this.pos.x - sx, this.pos.z - sz, 0, 0, er, air)) { this.pos.x = sx; this.pos.z = sz; }
       // nor ever on to floor you cannot walk to (a ledge a blow lifts it on to, a pit it is shoved down into, a wall's top): whatever moves
@@ -1841,7 +1842,19 @@
       const sx = -d.z / L * this.radius * 0.7, sz = d.x / L * this.radius * 0.7;
       return w.los(V(a.x + sx, a.y, a.z + sz), V(b.x + sx, b.y, b.z + sz)) && w.los(V(a.x - sx, a.y, a.z - sz), V(b.x - sx, b.y, b.z - sz));
     }
-    pushOut(dx, dz, y0, y1) {
+    // a step of 0.6 to 0.8 m: the ways take a walker up it (world.js canStep) and the ground test lifts it there (tick), but the walls of its
+    // body begin 0.6 m over its feet, so it was held off the step's face and pressed at it for good. True for a top the ways walk on
+    stepTop(c, cx, cz) {
+      if (c.dest || c.navIgnore || c.y1 > this.pos.y + 0.82) return false;
+      const w = G.world; if (!w.nf) return false;
+      const ux = cx - this.pos.x, uz = cz - this.pos.z, l = Math.hypot(ux, uz) || 1;
+      for (const q of STEP_IN) {
+        const i = w.navIdx(cx + ux / l * q, cz + uz / l * q, c.y1);
+        if (i >= 0 && !w.nb[i] && Math.abs(w.nf[i] - c.y1) < 0.06) return true;
+      }
+      return false;
+    }
+    pushOut(dx, dz, y0, y1, climb) {
       const w = G.world, r = this.radius * 0.8;
       this.pos.x += dx; this.pos.z += dz;
       let blocked = false;
@@ -1849,7 +1862,7 @@
       for (const c of a) {
         const cx = U.clamp(this.pos.x, c.x0, c.x1), cz = U.clamp(this.pos.z, c.z0, c.z1);
         let ox = this.pos.x - cx, oz = this.pos.z - cz; let d = Math.hypot(ox, oz);
-        if (d >= r) continue;
+        if (d >= r || climb && this.stepTop(c, cx, cz)) continue;
         if (d < 1e-4) { // center inside: push along least penetration
           // only the head is in it (a ceiling the body rose into): that is settled up and down, never by a throw to the slab's far edge
           if (c.y0 >= y1 - 0.5) continue;

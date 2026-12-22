@@ -35,7 +35,7 @@ const play = 'G.ui.clearScreen(); G.game.state = "playing"; 1';
   const god = async (p) => { await p.eval(`G.game.debug = true; G.game.dev = { god: true, speed: 1 }; ${play}`); };
   // (the page again, as the browser's reload button does it - the address without the test's room, as a player's has none)
   const reload = (p) => p.eval("G.game.debug = true; window.__old = 1; if (!/host=1/.test(location.search)) history.replaceState(null, '', location.pathname + location.search.replace(/room=[^&]*&?/, '')); location.reload(); 1");
-  const fresh = (p) => p.until('!window.__old && window.G && G.Coop && G.game', 60000);
+  const fresh = (p) => p.until('!window.__old && !!window.G && !!G.Coop && !!G.game', 60000);
   let h, g;
   try {
     h = await ch.page(url('Host', true));

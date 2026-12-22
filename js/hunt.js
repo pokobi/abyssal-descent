@@ -9,7 +9,8 @@
 //  - No duel, no ward to break first (its crystals, its lanterns): it is hurt from the first shot to the last. Its summons stay.
 //  - Where it fights: it stands up on its own ground (H.spots: the floor at the ground's height round its middle, to H.R_CAP) as the area
 //    begins, roars with the bell after the area's banner, and comes for you at once, going wherever that floor goes (never up or down
-//    off it, never off the field).
+//    off it, never off the field). Far from you, or with a wall between, it begins no move: it runs to you by the way round (H.coming).
+//  - Where each stands is shown all the time, on every screen: its shape through walls and from afar, a crown at the screen's edge.
 //  - Whom it goes for: as any foe (enemies.js target, H.aim): a decoy, the mercenary, an ally that draws foes, one unseen it loses and
 //    looks for where it saw them last. A hall's guardian goes on as it always has.
 //  - Health: together H.SHARE of all an ordinary fight of the same area would bring (game.js GM.foeBudget), shared out evenly. Blows:
@@ -86,7 +87,7 @@
   const cellOf = (w, x, z) => { const a = Math.floor(x) + (w.xo || 0), c = Math.floor(z) + (w.zo || 0); return a < 0 || c < 0 || a >= w.Wn || c >= w.Dn ? -1 : c * w.Wn + a; };
   // rng (the area's own draw): each middle is drawn from every ground about as wide as the widest there is (H.A_ANY of it), wherever
   // on the field it lies - not the widest and furthest alone, which was the same far end of a field every time. Without rng: the widest
-  H.A_ANY = 0.5;
+  H.A_ANY = 0.5; H.MAIN = 0.5;
   H.spots = function (w, k, start, rng) {
     const out = [];
     if (!w || !w.nf) return out;
@@ -117,6 +118,19 @@
     const near0 = (c) => ban[c] === 1;
     const taken = new Uint8Array(M), seen = new Int32Array(M), Q = new Int32Array(M);
     let mark = 0;
+    // (which joined piece of that floor each column is of, and how wide each piece is)
+    const cp = new Int32Array(M), wide = [0];
+    for (let c0 = 0; c0 < M; c0++) {
+      if (!g[c0] || cp[c0]) continue;
+      const id = wide.length; let h = 0, t = 0; Q[t++] = c0; cp[c0] = id;
+      while (h < t) {
+        const c = Q[h++], x = c % Wn;
+        if (x > 0 && g[c - 1] && !cp[c - 1]) { cp[c - 1] = id; Q[t++] = c - 1; } if (x < Wn - 1 && g[c + 1] && !cp[c + 1]) { cp[c + 1] = id; Q[t++] = c + 1; }
+        if (c >= Wn && g[c - Wn] && !cp[c - Wn]) { cp[c - Wn] = id; Q[t++] = c - Wn; } if (c + Wn < M && g[c + Wn] && !cp[c + Wn]) { cp[c + Wn] = id; Q[t++] = c + Wn; }
+      }
+      wide.push(t);
+    }
+    const most = wide.reduce((a, b) => Math.max(a, b), 0);
     // the floor joined to middle c0 within H.R_CAP of it and not taken: its cells
     const grow = (c0) => {
       mark++; let h = 0, t = 0; Q[t++] = c0; seen[c0] = mark;
@@ -150,7 +164,9 @@
         if (sc > bs) { bs = sc; best = c; bc = cells; }
       }
       if (rng && any.length) {
-        const top = anyA.reduce((a, b) => Math.max(a, b), 0), from = any.filter((c, i) => anyA[i] >= top * H.A_ANY);
+        // (on a wide piece of the floor while there is room on one: on a small one cut off from the rest it could never come to you)
+        let ix = any.map((c, i) => i); const on = ix.filter((i) => wide[cp[any[i]]] >= most * H.MAIN); if (on.length) ix = on;
+        const top = ix.reduce((a, i) => Math.max(a, anyA[i]), 0), from = ix.filter((i) => anyA[i] >= top * H.A_ANY).map((i) => any[i]);
         best = from[Math.floor(rng.next() * from.length)]; bc = grow(best);
       }
       if (best === null) break;
@@ -169,7 +185,7 @@
         }
       }
       mids.push([cx, cz]);
-      out.push({ x: cx, y: 0, z: cz, r: R, a: bc.length, m, g });
+      out.push({ x: cx, y: 0, z: cz, r: R, a: bc.length, m, g, d, cp });
     }
     return out;
   };
@@ -280,7 +296,7 @@
   const wards = (ph) => !!ph && typeof ph.fn === 'function' && /raiseTotems/.test(String(ph.fn));
   H.shape = function (b, e) {
     const id = b.def.id, k = H.kOf(id), ka = H.aOf(id), GM = G.game;
-    b.hu = { awake: false, c: e ? V(e.s.x, 0, e.s.z) : null, R: e ? e.s.r : 0, m: e ? e.s.m : null, g: e ? e.s.g : null, lx: e ? e.s.x : 0, lz: e ? e.s.z : 0 };
+    b.hu = { awake: false, c: e ? V(e.s.x, 0, e.s.z) : null, R: e ? e.s.r : 0, m: e ? e.s.m : null, g: e ? e.s.g : null, d: e ? e.s.d : null, cp: e ? e.s.cp : null, lx: e ? e.s.x : 0, lz: e ? e.s.z : 0 };
     // no duel (duel.js) and no ward that has to be broken first
     if (b.duelSt) b.duelSt = null;
     b.raiseTotems = function () {};
@@ -396,10 +412,13 @@
     if (t.swap) { Pl.pos.copy(t.pos); Pl.vel.set(0, 0, 0); H.swapT = t; }
     // (never the mercenary by the hall's own one-in-ten draw, bosses.js BS.update: whom it goes for is chosen above)
     b.onMerc = false; b._hadAct = true;
+    // far off, or out of its sight: it runs to them (its own walk, sent another way: groundMove and face below) and begins no move
+    const go = !b.act && !hidden(b) && H.coming(b, t.pos, dt), rg = b.S && b.S.range;
+    if (go) { hu.going = 1; b.cd = Math.max(b.cd || 0, 0.3); if (b.S) b.S.range = 0; }
     // slowed: its time runs slower
     let r;
     try { r = cc.slow > 0 ? up0.apply(this, [dt * (1 - cc.slow)].concat([].slice.call(arguments, 1))) : up0.apply(this, arguments); }
-    finally { if (t.swap) { H.swapT = null; Pl.pos.copy(p0); Pl.vel.copy(v0); } }
+    finally { if (go) { hu.going = 0; if (b.S) b.S.range = rg; } if (t.swap) { H.swapT = null; Pl.pos.copy(p0); Pl.vel.copy(v0); } }
     if (!b.dead) { rim(b, true); unwedge(b); }
     if (b.act && b.act.t > H.ACT_MAX) H.stop(b, 0.8);
     return r;
@@ -435,13 +454,123 @@
   BS.Boss.prototype.groundMove = function (dx, dz, speed, dt, r) {
     const hu = this.hu;
     if (!hu || !hu.g) return gm0.apply(this, arguments);
-    const x0 = this.pos.x, z0 = this.pos.z, hit = gm0.apply(this, arguments);
+    // (coming from afar: the way round and the pace are the run's, its legs that much quicker)
+    if (hu.going === 1 && hu.run && !this.act) {
+      hu.going = 2; const q = hu.run, k = q.v / Math.max(1, speed);
+      if (k > 1) this.walk = (this.walk || 0) + dt * ((this.S && this.S.stride) || 5) * Math.min(1.2, k - 1);
+      dx = q.x; dz = q.z; speed = q.v;
+    }
+    const x0 = this.pos.x, z0 = this.pos.z, hit = gm0.call(this, dx, dz, speed, dt, r);
     if (H.inside(this, this.pos.x, this.pos.z)) return hit;
     // (along the edge if it can: one way of the step kept)
     if (H.inside(this, this.pos.x, z0)) { this.pos.z = z0; return hit || RIM; }
     if (H.inside(this, x0, this.pos.z)) { this.pos.x = x0; return hit || RIM; }
     this.pos.x = x0; this.pos.z = z0;
     return hit || RIM;
+  };
+  const fc0 = BS.Boss.prototype.face;
+  BS.Boss.prototype.face = function (target, dt, rate) {
+    const hu = this.hu;
+    if (hu && hu.going && hu.run && !this.act) return fc0.call(this, BV.set(this.pos.x + hu.run.x * 5, 0, this.pos.z + hu.run.z * 5), dt, 8);
+    return fc0.apply(this, arguments);
+  };
+
+  // ---------------- one far from you: it comes, and strikes once it is there ----------------
+  // A move with no longest reach was begun from any distance, each one standing still, and it walked straight at you into whatever stood
+  // between: at the far end of a wide field it struck the air where it stood (pokobi, 2026-12-23). Now, further off than H.FAR (or than
+  // its own range and H.FAR_R more), or with a wall between for H.BLIND s, it begins none: it runs by the way round, over its own floor
+  // (H.g), the faster the further, until it sees you from its range and H.NEAR_R more. Where that floor ends short of you (you stand
+  // higher up) it goes to the nearest of it: there it strikes if it sees you or is near, and paces about if not. Never moved but by its legs.
+  H.FAR = 20; H.FAR_R = 10; H.NEAR = 9; H.NEAR_R = 5; H.BLIND = 0.8;
+  H.RUN0 = 6; H.RUN1 = 13; H.RUN_K = 0.35; // m/s: at 8 m of way left, at the most, and more for each metre of way (you run at 10.9)
+  H.GIVE = 6; // s: held up on its way for 4 s, it fights from where it is for this long
+  const DX = [1, -1, 0, 0, 1, 1, -1, -1], DZ = [0, 0, 1, -1, 1, -1, 1, -1], DC = [10, 10, 10, 10, 14, 14, 14, 14], RING = 64, FARV = 1e9;
+  let pc = null, pn = null; const head = new Int32Array(RING);
+  // the way (tenths of a metre, dearer along a wall) from every column of the piece of floor to column c0. A ring of lists by cost: no heap
+  H.flood = function (Wn, Dn, s, c0, r, D) {
+    const M = Wn * Dn, g = s.g, d = s.d, cap = M * 8;
+    if (!pc || pc.length < cap) { pc = new Int32Array(cap); pn = new Int32Array(cap); }
+    D.fill(FARV); head.fill(-1); D[c0] = 0; pc[0] = c0; pn[0] = -1; head[0] = 0;
+    let n = 1, left = 1;
+    for (let k = 0; left > 0; k++) {
+      let e = head[k % RING]; head[k % RING] = -1;
+      for (; e >= 0; e = pn[e]) {
+        left--; const c = pc[e]; if (D[c] !== k) continue;
+        const x = c % Wn, z = (c / Wn) | 0, pen = d[c] < r + 0.5 ? 40 : d[c] < r + 1.5 ? 10 : 0;
+        for (let i = 0; i < 8; i++) {
+          const nx = x + DX[i], nz = z + DZ[i]; if (nx < 0 || nz < 0 || nx >= Wn || nz >= Dn) continue;
+          const q = nz * Wn + nx; if (!g[q] || (i > 3 && (!g[z * Wn + nx] || !g[nz * Wn + x]))) continue;
+          const v = k + DC[i] + pen; if (v >= D[q] || n >= cap) continue;
+          D[q] = v; pc[n] = q; pn[n] = head[v % RING]; head[v % RING] = n++; left++;
+        }
+      }
+    }
+    return D;
+  };
+  // the column of its piece of floor to make for: where they stand, or the nearest to it
+  H.goal = function (Wn, s, id, ct, r) {
+    if (ct >= 0 && s.cp[ct] === id) return ct;
+    const tx = ct % Wn, tz = (ct / Wn) | 0; let best = -1, bd = Infinity;
+    for (let c = 0; c < s.cp.length; c++) { if (s.cp[c] !== id) continue; const x = c % Wn - tx, z = ((c / Wn) | 0) - tz, v = x * x + z * z + (s.d[c] < r + 0.5 ? 9 : 0); if (v < bd) { bd = v; best = c; } }
+    return best;
+  };
+  // which way from (x, z) by field D: towards the furthest of the next steps it can go to in a straight line. left: the way left (m)
+  H.heading = function (w, s, D, x, z, r) {
+    const Wn = w.Wn, xo = w.xo || 0, zo = w.zo || 0, c0 = cellOf(w, x, z);
+    if (c0 < 0 || D[c0] >= FARV) return null;
+    const left = D[c0] / 10; if (D[c0] < 15) return { end: true, left };
+    const own = Math.min(r + 0.5, s.d[c0]);
+    let c = c0, gx = 0, gz = 0, any = false;
+    for (let i = 0; i < 7; i++) {
+      const cx = c % Wn, cz = (c / Wn) | 0; let b = -1, bv = D[c];
+      for (let j = 0; j < 8; j++) {
+        const nx = cx + DX[j], nz = cz + DZ[j]; if (nx < 0 || nz < 0 || nx >= Wn || nz >= w.Dn) continue;
+        const q = nz * Wn + nx; if (!s.g[q] || (j > 3 && (!s.g[cz * Wn + nx] || !s.g[nz * Wn + cx]))) continue;
+        if (D[q] < bv) { bv = D[q]; b = q; }
+      }
+      if (b < 0) break;
+      c = b; const px = c % Wn - xo + 0.5, pz = ((c / Wn) | 0) - zo + 0.5;
+      if (any) { let ok = true; const l = Math.hypot(px - x, pz - z), m = Math.ceil(l * 2); for (let k = 1; k < m && ok; k++) { const q = cellOf(w, x + (px - x) * k / m, z + (pz - z) * k / m); ok = q >= 0 && !!s.g[q] && s.d[q] >= own; } if (!ok) break; }
+      gx = px; gz = pz; any = true;
+    }
+    const l = Math.hypot(gx - x, gz - z); if (!any || l < 1e-3) return { end: true, left };
+    return { x: (gx - x) / l, z: (gz - z) / l, left };
+  };
+  const EY = new THREE.Vector3(), TY = new THREE.Vector3();
+  // whether it comes to pos now, and how: b.hu.run { x, z, v }, or null (it fights)
+  H.coming = function (b, pos, dt) {
+    const hu = b.hu, w = G.world, r = BS.radiusOf(b), dh = Math.hypot(pos.x - b.pos.x, pos.z - b.pos.z), rg = (b.S && b.S.range) || 4;
+    hu.eyeT = (hu.eyeT || 0) - dt;
+    if (hu.eyeT <= 0) { hu.eyeT = 0.2 + Math.random() * 0.1; hu.eye = w.los(EY.set(b.pos.x, (b.y || 0) + Math.max(1, ((b.J && b.J.height) || 2) * 0.8), b.pos.z), TY.set(pos.x, pos.y + 1.2, pos.z)); }
+    hu.blind = hu.eye ? 0 : (hu.blind || 0) + dt;
+    const stop = () => { hu.run = null; hu.way2 = null; return null; };
+    if (hu.giveT > 0) { hu.giveT -= dt; return stop(); }
+    if (!(hu.run ? dh > Math.max(H.NEAR, rg + H.NEAR_R) || !hu.eye : dh > Math.max(H.FAR, rg + H.FAR_R) || (hu.blind > H.BLIND && dh > 3))) return stop();
+    // the field to where they are: made again once they have gone 1.5 m, at most every 0.35 s
+    const c = cellOf(w, b.pos.x, b.pos.z), id = c >= 0 && hu.cp ? hu.cp[c] : 0; if (!id) return stop();
+    const f = hu.fd || (hu.fd = { D: new Int32Array(w.Wn * w.Dn), id: 0, at: 0, x: 0, z: 0 });
+    f.at += dt;
+    if (f.id !== id || (f.at > 0.35 && Math.hypot(f.x - pos.x, f.z - pos.z) > 1.5)) {
+      const to = H.goal(w.Wn, hu, id, cellOf(w, U.clamp(pos.x, 1 - (w.xo || 0), w.Wn - (w.xo || 0) - 1), U.clamp(pos.z, 1 - (w.zo || 0), w.Dn - (w.zo || 0) - 1)), r);
+      if (to < 0) return stop();
+      H.flood(w.Wn, w.Dn, hu, to, r, f.D); f.id = id; f.at = 0; f.x = pos.x; f.z = pos.z;
+    }
+    let h = H.heading(w, hu, f.D, b.pos.x, b.pos.z, r); if (!h) return stop();
+    const pace = ((b.S && b.S.speed) || 4) * (b.speedK || 1), q = hu.way2 || (hu.way2 = { t: 0, x: b.pos.x, z: b.pos.z, n: 0, side: 1, sT: 0, v: pace, hold: 0, a: 0 });
+    // (the nearest its floor goes: seen from there, or close by, they are fought from there; unseen and far off it paces about)
+    if (h.end) {
+      if (hu.eye || dh < H.FAR) return stop();
+      q.hold -= dt; if (q.hold <= 0) { q.hold = 1.4 + Math.random() * 1.4; q.a = Math.random() * 6.28; }
+      q.t = 0; q.n = 0; q.x = b.pos.x; q.z = b.pos.z; q.v = pace * 0.6;
+      return (hu.run = { x: Math.cos(q.a), z: Math.sin(q.a), v: q.v });
+    }
+    q.v = U.damp(q.v, Math.max(pace, Math.min(H.RUN1, H.RUN0 + (Math.max(h.left, dh) - 8) * H.RUN_K)), 3, dt);
+    // (caught on something: aside for a moment, one way and then the other; for 4 s on end, let go of)
+    q.t += dt;
+    if (q.t > 1) { if (Math.hypot(b.pos.x - q.x, b.pos.z - q.z) < 0.8) { q.n++; q.side = -q.side; q.sT = 0.7; if (q.n >= 4) { hu.giveT = H.GIVE; return stop(); } } else q.n = 0; q.t = 0; q.x = b.pos.x; q.z = b.pos.z; }
+    let x = h.x, z = h.z;
+    if (q.sT > 0) { q.sT -= dt; const a = q.side * 1.25, cs = Math.cos(a), sn = Math.sin(a); x = h.x * cs - h.z * sn; z = h.x * sn + h.z * cs; }
+    return (hu.run = { x, z, v: q.v });
   };
   // the strongest hold on any of its bodies: t, how long it is held; ice, held by ice; slow, how much slower it goes
   function ccOf(b) {
@@ -545,6 +674,49 @@
   H.on = () => BS.list.some((b) => b && b.hu);
   const bb0 = G.ui.bossBars;
   G.ui.bossBars = function (list) { if (list && list.some((b) => b && b.hu)) return; return bb0.apply(this, arguments); };
+
+  // ---------------- where each stands, shown from the first to the last (pokobi, 2026-12-23) ----------------
+  // its shape in gold, through walls and from afar (its larger parts drawn again over everything: laid beside its body, not in it, as a
+  // shared game sends a body by its nodes). In plain sight near you its bar over it says it; past the bar's reach, off the screen or
+  // behind a wall a crown with the distance does (enemies.js E.edgeMark)
+  H.LIT = { wall: 0.34, far: 0.2, D: 25, N: 28 };
+  const LIT = new Map(), CP = new THREE.Vector3();
+  function lightUp(b) {
+    const mat = G.enemies.huntMat(), grp = new THREE.Group(), all = [];
+    b.root.updateMatrixWorld(true);
+    b.root.traverse((o) => {
+      const m = o.isMesh && (Array.isArray(o.material) ? o.material[0] : o.material);
+      if (!m || !o.geometry || o.isInstancedMesh || o.isSkinnedMesh || m.transparent || m.blending === THREE.AdditiveBlending) return;
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      all.push([o, o.geometry.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis()]);
+    });
+    for (const [o] of all.sort((p, q) => q[1] - p[1]).slice(0, H.LIT.N)) {
+      const x = new THREE.Mesh(o.geometry, mat); x.matrixAutoUpdate = false; x.matrix = o.matrixWorld; x.userData.of = o;
+      x.renderOrder = 4; x.castShadow = false; x.raycast = () => {}; grp.add(x);
+    }
+    grp.visible = false; G.scene.add(grp);
+    return { grp, mat, k: 0, t: 0, want: 0, at: performance.now() };
+  }
+  const putOut = (b, f) => { G.scene.remove(f.grp); f.mat.dispose(); LIT.delete(b); };
+  function shine() {
+    const live = BS.all().filter((b) => b && b.hu && !b.dead && b.root);
+    for (const [b, f] of LIT) if (!live.includes(b)) putOut(b, f);
+    for (const b of live) {
+      let f = LIT.get(b); if (!f) LIT.set(b, (f = lightUp(b)));
+      const now = performance.now(), dt = Math.min(0.1, (now - f.at) / 1000); f.at = now; f.t -= dt;
+      if (f.t <= 0) {
+        f.t = 0.2; CP.set(b.pos.x, (b.y || 0) + ((b.J && b.J.height) || 2) * 0.6, b.pos.z);
+        f.want = !G.world.los(G.camera.position, CP) ? H.LIT.wall : CP.distanceTo(G.camera.position) > H.LIT.D ? H.LIT.far : 0;
+      }
+      f.k = U.damp(f.k, b.root.visible ? f.want : 0, 8, dt);
+      f.mat.opacity = f.k; f.grp.visible = b.root.visible && f.k > 0.01;
+      if (f.grp.visible) for (const x of f.grp.children) { x.visible = x.userData.of.visible; x.matrixWorldNeedsUpdate = true; }
+    }
+  }
+  const cl0 = BS.clear;
+  BS.clear = function () { for (const [b, f] of LIT) putOut(b, f); return cl0.apply(this, arguments); };
+  const ub0 = G.enemies.updateBars;
+  G.enemies.updateBars = function () { const r = ub0.apply(this, arguments); if (LIT.size || H.on() || (BS.active && BS.active.hu)) shine(); return r; };
 
   // ---------------- one falls ----------------
   const df0 = BS.defeated;

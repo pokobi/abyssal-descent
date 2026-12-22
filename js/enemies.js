@@ -1016,6 +1016,8 @@
   const eliteRingMat = () => new THREE.MeshBasicMaterial({ color: G.fx.tone ? G.fx.tone(0xc89a40).multiplyScalar(0.55) : 0x8a6a2a, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }); // (a dull band of old gold, not a lit hoop)
   const hullMat = (col) => new THREE.MeshBasicMaterial({ color: col, side: THREE.BackSide, fog: false });
   const beamMat = (col) => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide, fog: false });
+  // (the shape of one of the elite hunt, seen through walls: hunt.js)
+  E.huntMat = () => new THREE.MeshBasicMaterial({ color: 0xd8a840, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false });
   const curseRingMat = () => new THREE.MeshBasicMaterial({ color: 0x140c10, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide }); // (a scorched ring on the floor, not a lit hexagon)
   // What a foe can turn into after it is built, as samples for the warm-up (warmup.js) to keep alive for good: a foe that goes unseen
   // (its materials all made see-through: another shader for each), the elite's band, a marked foe's outline and beam, the curse ring.
@@ -1029,7 +1031,7 @@
       try { const m = E.buildModel(d, { scale: 1 }); for (const x of m.M.all) x.transparent = true; g.add(m.group); } catch (e) { /* made when it first comes */ }
     }
     const PGl = G.Props.PG;
-    for (const mat of [eliteRingMat(), hullMat(0xd04a24), beamMat(0xd04a24), curseRingMat()]) g.add(new THREE.Mesh(PGl.box, mat));
+    for (const mat of [eliteRingMat(), hullMat(0xd04a24), beamMat(0xd04a24), curseRingMat(), E.huntMat()]) g.add(new THREE.Mesh(PGl.box, mat));
     return g;
   };
   const ELITE_MODS = [
@@ -2458,6 +2460,7 @@
       const show = e.alive && !e.burrowed && !(e.cloakOn) && e.state !== 'spawn' && (!e.untargetable || e.getUp) && (e.marked || (seen || G.game.time - e.lastHitT < 3 || e.showBar) && e.pos.distanceTo(P.pos) < (sharp ? 90 : 55));
       // (a fallen target's body stays in the list, still marked: its mark was made here and taken away below in the same frame, every frame)
       if (e.marked && e.alive) E.edgeMark(e, show);
+      else if (e.hunt && e.alive) E.edgeMark(e, show, 'hunt');
       else if (rest && rest.has(e)) E.edgeMark(e, show, 'rest');
       else if (E.marks.has(e)) E.marks.get(e).style.display = 'none';
       if (!show) { if (e.bar) { e.bar.el.style.display = 'none'; e.bar.used = false; e.bar = null; } continue; }
@@ -2514,17 +2517,18 @@
   };
   // off-screen pointer at the screen edge toward a living hunt target
   E.marks = new Map();
+  // (kind 'hunt': one of the elite hunt, pointed at from the first to the last; in front of you past its bar's reach, shown where it stands)
   // (kind 'rest': one of the last foes (E.restSet): a paler mark; in front of you but out of sight, it is shown where the foe stands)
   E.edgeMark = function (e, onScreenOk, kind) {
     const k = kind || 'tgt';
     let m = E.marks.get(e);
     if (m && m._k !== k) { m.remove(); E.marks.delete(e); m = null; }
-    if (!m) { m = document.createElement('div'); m._k = k; m.className = 'tgt-edge' + (k === 'rest' ? ' rest' : e.champion ? ' champ' : ''); m.innerHTML = `<i></i><span>${k === 'rest' ? '💀' : e.champion ? '👑' : '🎯'}</span><b></b>`; E.barRoot.appendChild(m); E.marks.set(e, m); }
+    if (!m) { m = document.createElement('div'); m._k = k; m.className = 'tgt-edge' + (k === 'rest' ? ' rest' : e.champion ? ' champ' : ''); m.innerHTML = `<i></i><span>${k === 'rest' ? '💀' : e.champion || k === 'hunt' ? '👑' : '🎯'}</span><b></b>`; E.barRoot.appendChild(m); E.marks.set(e, m); }
     const p = V(e.pos.x, e.pos.y + e.height * 0.6, e.pos.z);
     const proj = G.fx.project(p, scr);
     if (proj && onScreenOk) { m.style.display = 'none'; return; }
     const to = e.pos.clone().sub(P.pos);
-    if (proj && k === 'rest') {
+    if (proj && k !== 'tgt') {
       m.style.display = ''; m.style.left = scr.x + 'px'; m.style.top = scr.y + 'px';
       m.querySelector('i').style.display = 'none';
       m.querySelector('b').textContent = Math.round(to.length()) + 'm';

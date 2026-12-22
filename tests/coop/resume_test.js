@@ -29,7 +29,7 @@ const play = 'G.ui.clearScreen(); G.game.state = "playing"; 1';
   };
   const url = (n, host) => `http://127.0.0.1:${PORT}/index.html?room=${room}${host ? '&host=1' : ''}&name=${n}&local=1&lat=30&jit=10`;
   const back = "((document.getElementById('coop-back') || {}).style || {}).display === 'flex' ? document.getElementById('coop-back').textContent.replace(/\\s+/g, ' ') : ''";
-  const inRun = "window.G && G.Coop && G.Coop.live && G.game.run && !G.game.run.lobby && G.Coop.fpOk !== undefined && !G.game._warming && !G.game.transitioning";
+  const inRun = "window.G && G.Coop && G.Coop.live && G.game.run && !G.game.run.lobby && (G.Coop.role === 'host' || G.Coop.fpOk !== undefined) && !G.game._warming && !G.game.transitioning";
   // (what a player carries, and which run it is in)
   const me = "const P = G.player, R = G.game.run; return { area: G.game.area, cls: P.cls, coins: R.coins, iron: P.buffs.get('d_iron') || 0, rev: P.revives, rid: String(R.rid || '').replace(/\\.g$/, ''), fp: G.Coop.fpOk, n: G.Coop.players.size, seed: G.game.seed }";
   const god = async (p) => { await p.eval(`G.game.debug = true; G.game.dev = { god: true, speed: 1 }; ${play}`); };

@@ -1516,6 +1516,8 @@
     return true;
   };
   UI.choice = function (title, desc, options, cancel, opt) {
+    // (one way back is enough: with the button at the foot, the row that says the same is left out)
+    if (cancel && options.length > 1 && options[options.length - 1].label === 'やめる') options = options.slice(0, -1);
     // the money is shown once, in the framed box at the top right: a "所持 🪙n" written in the text is taken out of it (opt.coins: the box
     // without one - a counter you come back to shows it always)
     const coins = !!(opt && opt.coins) || /所持 🪙/.test(desc || '');

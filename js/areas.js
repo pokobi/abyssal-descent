@@ -1307,9 +1307,11 @@
       const W = innerWidth, H = innerHeight;
       let sx = _em.x, sy = _em.y;
       if (_em.z > 1) { sx = -sx; sy = -sy; } // behind: mirror so it points the way round
-      const out = _em.z > 1 || Math.abs(sx) > 0.9 || Math.abs(sy) > 0.85;
+      let out = _em.z > 1 || Math.abs(sx) > 0.9 || Math.abs(sy) > 0.85;
       if (out) { const k = Math.max(Math.abs(sx) / 0.9, Math.abs(sy) / 0.85, 0.001); sx /= k; sy /= k; if (_em.z > 1) sy = Math.max(sy, 0.85) * 1; }
-      m.style.display = ''; m.style.left = ((sx * 0.5 + 0.5) * W) + 'px'; m.style.top = ((-sy * 0.5 + 0.5) * H) + 'px';
+      let px = (sx * 0.5 + 0.5) * W, py = (-sy * 0.5 + 0.5) * H;
+      if (G.ui.markClamp) { const c = G.ui.markClamp(px, py, 38, 30, m); px = c[0]; py = c[1]; out = out || c[2]; } // (clear of the HUD's columns, the buttons and the other marks)
+      m.style.display = ''; m.style.left = Math.round(px) + 'px'; m.style.top = Math.round(py) + 'px';
       m.classList.toggle('edge', out);
       const d = Math.round(Math.hypot(P.pos.x - ex.x, P.pos.z - 0.5, (P.pos.y - 1.5)));
       if (ex.markDv !== d) { ex.markDv = d; ex.markD.textContent = d + 'm'; }

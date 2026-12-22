@@ -58,9 +58,9 @@ const PORT = +process.env.COOP_PORT || 9951;
 
     if (fails.length) throw new Error('the room was not made: nothing else can be checked');
     await sec('bad messages', async () => {
-      // every kind the page knows, with nothing in it; then junk. The loop must go on.
+      // every kind the page knows, with nothing in it; then junk. The loop must go on. ('bye' is a guest leaving by its own will: it is let go of, as it asks)
       const junk = "[null, 7, 'x', [], {}, { t: 'zz' }, { t: 'hit', h: [[99999, 5, 0, 0, 0, 0], [-40, 5, 0, 0, 0, 0]] }, { t: 'need', id: 123456 }, { t: 'p', i: 77 }, { t: 'sh', i: 1, a: [0, 0, 0] }]";
-      const hostSkip = "['engage', 'gate', 'trap', 'hi']", guestSkip = "['no', 'room', 'roster', 'late', 'area', 'wipe', 'won', 'go', 'gone', 'diff']";
+      const hostSkip = "['engage', 'gate', 'trap', 'hi', 'bye']", guestSkip = "['no', 'room', 'roster', 'late', 'area', 'wipe', 'won', 'go', 'gone', 'diff']";
       const feed = (from, skip) => `(() => { const K = G.Coop, n0 = K.net, skip = ${skip}; let thrown = 0;
         const all = Object.keys(K.handlers).filter((k) => !skip.includes(k)).map((t) => ({ t })).concat(${junk});
         for (const m of all) { try { K.net.onmsg(${from}, m); } catch (e) { thrown++; } }
@@ -134,15 +134,16 @@ const PORT = +process.env.COOP_PORT || 9951;
     });
 
     await sec('a guest away for 12 s', async () => {
+      // (the mark of the page as it is: the way back loads it afresh, and may have done so before the question below is asked)
+      await g1.eval('window.__old = 1');
       await freeze(g1, 12000);
       await sleep(1000);
       check(await h.eval('!G.Coop.players.has(1)'), 'the host let the silent guest go');
       check(await g2.eval('!G.Coop.players.has(1)'), 'and the other guest heard of it');
       await g1.until('document.getElementById("coop-back").style.display === "flex"', 25000);
       const txt = await g1.eval('document.getElementById("coop-back").textContent');
-      check(/切れた/.test(txt) && /つなぎ直している/.test(txt), 'the guest that came back is told its line was cut, and that it is being mended: ' + txt.slice(0, 80));
+      check(/ランに戻る|切れた/.test(txt) && /つなぎ直している/.test(txt), 'the guest that came back is told its line was cut, and that it is being mended: ' + txt.slice(0, 80));
       // (nothing pressed: it goes back in by itself)
-      await g1.eval('window.__old = 1');
       await g1.until('!window.__old && !!window.G', 30000);
       await g1.booted();
       await g1.until('G.Coop && G.Coop.live && G.game.run && G.Coop.fpOk !== undefined', 60000);

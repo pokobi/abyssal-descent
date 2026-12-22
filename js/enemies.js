@@ -1718,7 +1718,11 @@
         if (dz && !this.edgeWay(w, this.pos, 0, dz * dt, 0, Math.sign(dz) * r, er, air)) { dz = 0; this.vel.z = 0; }
         if (dx && dz && !this.edgeWay(w, this.pos, dx * dt, dz * dt, Math.sign(dx) * r * 0.7, Math.sign(dz) * r * 0.7, er, air)) { if (Math.abs(dx) < Math.abs(dz)) dx = 0; else dz = 0; } // (round an outer corner of the edge)
       }
-      this.hitWallFlag = this.pushOut(dx * dt, dz * dt, this.pos.y + 0.6, this.pos.y + this.height, this.grounded && !this.boss);
+      // (off its feet for a frame is still walking: a crack in the floor before a step dropped a small foe for one frame, the step was a wall
+      // to it in that frame, and it was thrown back from it again and again)
+      if (this.grounded) this._gT = G.game.time;
+      const afoot = !this.boss && (this.grounded || this.vel.y <= 0 && G.game.time - (this._gT ?? -9) < 0.15);
+      this.hitWallFlag = this.pushOut(dx * dt, dz * dt, this.pos.y + 0.6, this.pos.y + this.height, afoot);
       // (nor is it shoved out over the edge by a wall it slid along: a railing's end, a pillar by the brink)
       if (edge && (this.pos.x !== sx || this.pos.z !== sz) && !this.edgeWay(w, (this._eq || (this._eq = V())).set(sx, this.pos.y, sz), this.pos.x - sx, this.pos.z - sz, 0, 0, er, air)) { this.pos.x = sx; this.pos.z = sz; }
       // nor ever on to floor you cannot walk to (a ledge a blow lifts it on to, a pit it is shoved down into, a wall's top): whatever moves
@@ -1858,11 +1862,20 @@
       const w = G.world, r = this.radius * 0.8;
       this.pos.x += dx; this.pos.z += dz;
       let blocked = false;
-      const a = w.query(this.pos.x - r, y0, this.pos.z - r, this.pos.x + r, y1, this.pos.z + r);
+      // (the top of the step it is at. What stands on that top and is no more than 0.6 m high - a porch's low rails - is no wall to it up
+      // there, so not on the way up either: a brute, wider than the way between two rails, stood before such a step for good. A step is
+      // looked for from just over the feet: from half way up, the last one is a low one, no wall itself, and its rails still were)
+      const yq = climb ? Math.min(y0, this.pos.y + 0.2) : y0, a = w.query(this.pos.x - r, yq, this.pos.z - r, this.pos.x + r, y1, this.pos.z + r);
+      let up = -Infinity;
+      if (climb) for (const c of a) {
+        if (!(c.y1 > up) || c.y1 > this.pos.y + 0.82) continue;
+        const cx = U.clamp(this.pos.x, c.x0, c.x1), cz = U.clamp(this.pos.z, c.z0, c.z1);
+        if (Math.hypot(this.pos.x - cx, this.pos.z - cz) < r && this.stepTop(c, cx, cz)) up = c.y1;
+      }
       for (const c of a) {
         const cx = U.clamp(this.pos.x, c.x0, c.x1), cz = U.clamp(this.pos.z, c.z0, c.z1);
         let ox = this.pos.x - cx, oz = this.pos.z - cz; let d = Math.hypot(ox, oz);
-        if (d >= r || climb && this.stepTop(c, cx, cz)) continue;
+        if (d >= r || c.y1 <= y0 || c.y1 <= up || c.y0 >= up - 0.1 && c.y1 <= up + 0.6) continue;
         if (d < 1e-4) { // center inside: push along least penetration
           // only the head is in it (a ceiling the body rose into): that is settled up and down, never by a throw to the slab's far edge
           if (c.y0 >= y1 - 0.5) continue;

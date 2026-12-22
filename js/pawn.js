@@ -424,9 +424,11 @@
     const el = h.el; if (k <= 0) { el.style.display = 'none'; return; }
     _pv.set(sp.x, 3.0, sp.z + 1.4).project(G.camera);
     let sx = _pv.x, sy = _pv.y; const behind = _pv.z > 1; if (behind) { sx = -sx; sy = -sy; }
-    const out = behind || Math.abs(sx) > 0.9 || Math.abs(sy) > 0.85;
+    let out = behind || Math.abs(sx) > 0.9 || Math.abs(sy) > 0.85;
     if (out) { const q = Math.max(Math.abs(sx) / 0.9, Math.abs(sy) / 0.85, 0.001); sx /= q; sy /= q; if (behind) sy = Math.max(sy, 0.85); }
-    el.style.display = ''; el.style.opacity = (0.9 * k).toFixed(2); el.style.left = ((sx * 0.5 + 0.5) * innerWidth) + 'px'; el.style.top = ((-sy * 0.5 + 0.5) * innerHeight) + 'px';
+    let px = (sx * 0.5 + 0.5) * innerWidth, py = (-sy * 0.5 + 0.5) * innerHeight;
+    if (G.ui.markClamp) { const c = G.ui.markClamp(px, py, 38, 30, el); px = c[0]; py = c[1]; out = out || c[2]; } // (clear of the HUD's columns, the buttons and the other marks)
+    el.style.display = ''; el.style.opacity = (0.9 * k).toFixed(2); el.style.left = Math.round(px) + 'px'; el.style.top = Math.round(py) + 'px';
     el.classList.toggle('edge', out);
     const dd = Math.round(Math.hypot(P.pos.x - sp.x, P.pos.z - sp.z)); if (h.dv !== dd) { h.dv = dd; h.d.textContent = dd + 'm'; }
   };

@@ -506,7 +506,9 @@
     // under a menu. It used to run only tick's one step of 0.05 s a wake - a host's phone on another app ran the world at a twentieth of its
     // pace, a guest alone in a ritual circle waiting on it for minutes)
     // (one step fewer while paused: tick below takes that one itself, and the two together ran the world a step ahead of the wall each wake)
-    if (!g._warming) { try { clearKeys(); g.step(0.05, Math.max(1, Math.round(el2 / 0.05)) - (stopped(g.state) ? 1 : 0)); } catch (e) { console.error(e); } }
+    // (the keys let go of only when the page is out of sight: a frame late by a quarter of a second in full view let go of every key held -
+    // a walk stopped, a teammate half raised was put down again)
+    if (!g._warming) { try { if (document.hidden) clearKeys(); g.step(0.05, Math.max(1, Math.round(el2 / 0.05)) - (stopped(g.state) ? 1 : 0)); } catch (e) { console.error(e); } }
     tick(now);
   }, 100);
   function updateBack() {

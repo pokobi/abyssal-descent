@@ -31,6 +31,8 @@ const PORT = +process.env.COOP_PORT || 9836;
     await h.eval('G.Coop.begin(); 1');
     for (const p of [a, b]) await p.until('G.game.run && G.Coop.fpOk !== undefined', 60000);
     for (const p of [h, a, b]) await p.running();
+    // (no foe comes after these are gone: one that rams or swings knocks the reviver off the spot, as it does in the game)
+    await h.eval('G.game.startWave = () => {}; G.game.spawnEnemy = () => null; 1');
     for (const p of [h, a, b]) await p.eval("G.game.dev = { god: true, speed: 1 }; G.enemies.clear(); G.ui.clearScreen(); G.game.state = 'playing'; try { G.sfx.init(); } catch (e) { /* no sound */ } 1");
     // the sounds counted, with where they were given (none: one's own)
     const rec = "(() => { const S = G.sfx; window.SND = []; for (const fn of ['heartbeat', 'heal']) { const f = S[fn]; S[fn] = function () { const p = fn === 'heal' ? arguments[0] : arguments[1]; SND.push({ fn, p: p && p.isVector3 ? [p.x, p.y, p.z] : null }); return f.apply(S, arguments); }; } return 1; })()";

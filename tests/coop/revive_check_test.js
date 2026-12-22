@@ -27,6 +27,8 @@ const PORT = +process.env.COOP_PORT || 9910;
     await h.eval('G.Coop.begin(); 1');
     await g.until('G.game.run && G.Coop.fpOk !== undefined', 60000);
     for (const pg of [h, g]) await pg.running();
+    // (no foe comes after these are gone: one that rams or swings knocks the reviver off the spot, as it does in the game)
+    await h.eval('G.game.startWave = () => {}; G.game.spawnEnemy = () => null; 1');
     for (const pg of [h, g]) await pg.eval("G.game.dev = { god: true, speed: 1 }; G.enemies.clear(); G.ui.clearScreen(); G.game.state = 'playing'; 1");
     await sleep(1500);
     // the host down (no lantern: it stays down while the guest stands)

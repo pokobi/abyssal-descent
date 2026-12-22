@@ -292,8 +292,10 @@
     for (const q of w.deepWater || []) if (x > q.x0 - 0.8 && x < q.x1 + 0.8 && z > q.z0 - 0.8 && z < q.z1 + 0.8) return null;
     for (const q of w.fields || []) if ((q.kind === 'lava' || q.kind === 'poison' || q.kind === 'vent' || q.kind === 'water') && x > q.x0 - 0.8 && x < q.x1 + 0.8 && z > q.z0 - 0.8 && z < q.z1 + 0.8) return null;
     if (inGate(x, z)) return null;
-    let gy = -Infinity;
-    for (const [a, b] of [[0, 0], [-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]]) { const g = w.groundAt(V(x + a, f + 0.4, z + b), 0.05, 0.8); if (!(g > f - 0.12) || !(g < f + 0.12)) return null; gy = Math.max(gy, g); }
+    let gy = -Infinity, mid = null;
+    for (const [a, b] of [[0, 0], [-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]]) { const g = w.groundAt(V(x + a, f + 0.4, z + b), 0.05, 0.8); if (!(g > f - 0.12) || !(g < f + 0.12)) return null; if (mid === null) mid = g; gy = Math.max(gy, g); }
+    // (it lies as high as the highest of these: on a slope it hung in the air over its own middle)
+    if (gy - mid > 0.12) return null;
     if (w.voidBelow && w.voidBelow(x, gy + 0.2, z)) return null;
     const free = (x0, y0, z0, x1, y1, z1) => { if (!w.boxFree(x0, y0, z0, x1, y1, z1)) return false; for (const b of w.visBoxes || []) if (b[3] > x0 && b[0] < x1 && b[4] > y0 && b[1] < y1 && b[5] > z0 && b[2] < z1) return false; return true; };
     if (!free(x - 0.4, gy + 0.06, z - 0.4, x + 0.4, gy + 1.9, z + 0.4)) return null;

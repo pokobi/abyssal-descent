@@ -69,10 +69,12 @@ const PORT = +process.env.COOP_PORT || 9011;
     await h.eval('G.game.dev = { god: true, speed: 1 }; 1');
     // ---- a status the guest puts on a foe ticks on the host; one the host puts on shows on the guest
     await g.until(`${foes}.length >= 1`, 20000);
-    await g.eval(`(() => { const e = ${foes}[0]; window.__b = e._nid; G.combat.ignite(e, 2); })(); 1`);
-    await sleep(900);
-    const b = +(await g.eval('window.__b'));
-    check(await h.eval(`(() => { const e = G.enemies.list.find((x) => x._nid === ${b}); return !e || !e.alive || e.st.burn > 0; })()`), 'a burn put on by the guest burns on the host');
+    // (a foe that carries another element - wet with the rain, one of ice - boils or melts instead of catching (element.js EL.give): one
+    // that catches is looked for, the element taken off if there is none, and what each tried was like is said if none does)
+    const lit = JSON.parse(await g.eval(`JSON.stringify((() => { const E = G.Elem, tried = []; for (const bare of [false, true]) for (const e of ${foes}) { if (e.auFix || (e.mut && e.mut.nullify)) { tried.push([e.def.id, e.auFix || 'nullify']); continue; } if (bare) e.au = null; const was = E.auraOf(e); G.combat.ignite(e, 2); if (e.st.burn > 0) return { id: e._nid, was, burn: +e.st.burn.toFixed(1), tried }; tried.push([e.def.id, was]); } return { id: 0, tried }; })())`));
+    const sky = await g.eval('G.world.field + " " + ((G.Sky && (G.Sky.cur || G.Sky.id)) || "")');
+    const onHost = lit.id > 0 && await h.until(`(() => { const e = G.enemies.list.find((x) => x._nid === ${lit.id}); return !e || !e.alive || e.st.burn > 0; })()`, 4000).then(() => true, () => false);
+    check(onHost, `a burn put on by the guest burns on the host (${sky}, ${JSON.stringify(lit)})`);
     await h.until(`${foes}.length >= 1`, 20000);
     await h.eval(`(() => { const e = ${foes}[0]; window.__p = e._nid; G.combat.status(e, 'poison', 3); })(); 1`);
     const pz = +(await h.eval('window.__p'));

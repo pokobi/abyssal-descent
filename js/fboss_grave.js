@@ -678,7 +678,7 @@
             const T = U.clamp(hd(from, t) / 21, 0.75, 1.3), g = 18;
             const vel = V((t.x - from.x) / T, (t.y - from.y + 0.5 * g * T * T) / T, (t.z - from.z) / T);
             C().spawnProjectile({ kind: 'boulder', pos: from.clone(), vel, grav: g, owner: 'enemy', dmg: DM.clod * 0.5 * this.dmgScale, radius: 0.4, life: T + 0.05, attacker: this.main });
-            a.land.push({ c: t, T: a.t + T / this.atkRate(), done: false, tele: G.fx.telegraph(t, 1.8, T, 0xff5030) });
+            a.land.push({ c: t, T: a.t + T * this.atkRate(), done: false, tele: G.fx.telegraph(t, 1.8, T * this.atkRate(), 0xff5030) });
           }
           G.sfx.whoosh(0.6, 0.7); G.fx.dust(from, V(0, 1, 0), 0x5a4a38, 8);
         }

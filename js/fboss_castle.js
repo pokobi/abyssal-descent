@@ -487,8 +487,8 @@
             const T = U.clamp(hd(from, aim) / 24, 0.55, 1.15), g = 16;
             const vel = V((aim.x - from.x) / T, (aim.y - from.y + 0.5 * g * T * T) / T, (aim.z - from.z) / T);
             C().spawnProjectile({ kind: 'spear', pos: from.clone(), vel, grav: g, owner: 'enemy', dmg: DM.jav * 0.5 * this.dmgScale, radius: 0.35, life: T + 0.05, attacker: this.main });
-            a.land.push({ c: aim, T: a.t + T / this.atkRate(), done: false });
-            G.fx.telegraph(aim, 1.8, T / this.atkRate(), 0xff5030);
+            a.land.push({ c: aim, T: a.t + T * this.atkRate(), done: false });
+            G.fx.telegraph(aim, 1.8, T * this.atkRate(), 0xff5030);
             G.sfx.whoosh(0.7, 0.8);
           }
         } else { this.J.javH.visible = false; Object.assign(s, { pit: 0.2, yaw: 0.35, lm: 2, lx2: 0.26, ly2: 1.6, lz2: 0.7 }); }
@@ -520,7 +520,7 @@
         if (!ps[i]) {
           const c = P.pos.clone().addScaledVector(P.vel, 0.45).setY(0), w = this.world; c.x = U.clamp(c.x, 3, w.W - 3); c.z = U.clamp(c.z, 3, (w.arenaD || w.D) - 3);
           ps[i] = { c, from: this.hawkW.clone(), done: false };
-          G.fx.telegraph(c, R, MK / this.atkRate(), 0xff4020);
+          G.fx.telegraph(c, R, MK + 0.22, 0xff4020);
         }
         const p = ps[i], top = V(p.c.x, 9, p.c.z + 4);
         if (tt < MK) {

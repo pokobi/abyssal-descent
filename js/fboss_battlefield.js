@@ -450,7 +450,7 @@
         if (!a.e && a.t >= AIM) {
           const f = this.fwd(); a.f = f; a.o = this.pos.clone().setY(0); a.e = a.o.clone();
           for (let d = 1; d <= 34; d++) { const x = a.o.x + f.x * d, z = a.o.z + f.z * d; if (!this.inHall(x, z, 3.2)) break; a.e.set(x, 0, z); }
-          a.tele = G.fx.teleLine(a.o, a.e, 4.2, (W - AIM) / this.atkRate(), 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('charge', '⚠ 突撃 — 線から横へ');
+          a.tele = G.fx.teleLine(a.o, a.e, 4.2, W - AIM, 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('charge', '⚠ 突撃 — 線から横へ');
           G.sfx.monster(this.pos, 'roar', 1.5, 0.35);
         }
         if (a.t < W) { const k = seg(a.t, 0, W * 0.7); Object.assign(s, couch, { pit: lerp(0.08, 0.32, k), re: lerp(0.32, -0.03, k), paw: Math.max(0, Math.sin(a.t * 9)), hpit: 0.05 * k }); this.pr = 8; return false; }
@@ -473,7 +473,7 @@
       // 槍の薙ぎ: he leans out of the saddle and sweeps the lance round low across the front (jump it)
       a_sweep(a, dt) {
         const s = this.ps, W = Math.max(a.wind || 0.9, 0.75), SW = 0.38, R = 7.2;
-        if (!a.tele) { a.tele = G.fx.telegraph(this.pos.clone().setY(0), R, W / this.atkRate(), 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('sweep', '⚠ 槍の薙ぎ — 跳べ'); }
+        if (!a.tele) { a.tele = G.fx.telegraph(this.pos.clone().setY(0), R, W, 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('sweep', '⚠ 槍の薙ぎ — 跳べ'); }
         if (a.t < W) {
           this.face(Pl().pos, dt, 2.5);
           const k = seg(a.t, 0, W * 0.75);
@@ -498,7 +498,7 @@
         if (!a.c) {
           this.face(Pl().pos, dt, 8);
           a.c = this.pos.clone().addScaledVector(this.fwd(), 3.0).setY(0);
-          a.tele = G.fx.telegraph(a.c, R, (W + 0.12) / this.atkRate(), 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('rear', '⚠ 竿立ち — 円から離れろ');
+          a.tele = G.fx.telegraph(a.c, R, W + 0.12, 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('rear', '⚠ 竿立ち — 円から離れろ');
         }
         if (a.t < W) {
           const k = seg(a.t, 0, W * 0.8);
@@ -539,7 +539,7 @@
               for (let tr = 0; tr < 6 && !p; tr++) { const q = i === 0 ? ld.clone().add(V(U.rand(-0.8, 0.8), 0, U.rand(-0.8, 0.8))) : Pp.pos.clone().add(V(U.rand(-7, 7), 0, U.rand(-7, 7))); q.y = 0; if (this.inHall(q.x, q.z, 1.5)) p = q; }
               if (!p) continue;
               const T = 0.95;
-              a.vol.push({ c: p, T: a.t + T * this.atkRate(), done: false, tele: G.fx.telegraph(p, 2.1, T, 0xff5030) });
+              a.vol.push({ c: p, T: a.t + T * this.atkRate(), done: false, tele: G.fx.telegraph(p, 2.1, T * this.atkRate(), 0xff5030) });
               for (let j = 0; j < 3; j++) { const from = p.clone().add(V(U.rand(-0.8, 0.8) - 3, 16, U.rand(-0.8, 0.8))); C().spawnProjectile({ kind: 'arrow', pos: from, vel: V(3 / T, -16 / T, 0), owner: 'enemy', dmg: 0, radius: 0.1, life: T, attacker: this.main }); }
             }
             G.sfx.whoosh(0.5, 0.5);
@@ -583,7 +583,7 @@
             const vel = V((aim.x - from.x) / T, (aim.y - from.y + 0.5 * g * T * T) / T, (aim.z - from.z) / T);
             C().spawnProjectile({ kind: 'spear', pos: from.clone(), vel, grav: g, owner: 'enemy', dmg: DM.jav * 0.5 * this.dmgScale, radius: 0.35, life: T + 0.05, attacker: this.main });
             a.land.push({ c: aim, T: a.t + T * this.atkRate(), done: false });
-            G.fx.telegraph(aim, 1.9, T, 0xff5030); G.sfx.whoosh(0.7, 0.8);
+            G.fx.telegraph(aim, 1.9, T * this.atkRate(), 0xff5030); G.sfx.whoosh(0.7, 0.8);
           }
         } else { this.J.jav.visible = false; Object.assign(s, { yaw: yaw * 0.6, pit: 0.2, gx: -0.2, gy: 1.4, gz: 0.4, ry: yaw, re: 0.1 }); }
         for (const l of a.land) if (!l.done && a.t >= l.T) { l.done = true; G.fx.dust(l.c.clone().setY(0.2), V(0, 1, 0), DUST, 5); G.sfx.impact(l.c, 'wood'); if (hd(Pp.pos, l.c) < 1.9 && Pp.pos.y < 2.4) this.hit(DM.jav, 'aoe', l.c); }
@@ -594,7 +594,7 @@
         const s = this.ps, W0 = Math.max(a.wind || 0.6, 0.5), W1 = Math.max(0.42, 0.42 * this.atkRate()), SW = 0.2, Pp = Pl();
         if (!a.h) { a.h = true; a.i = 0; a.t0 = 0; this.hint('combo', '⚠ 連撃 — 下がれ'); }
         const i = a.i, W = i ? W1 : W0, lt = a.t - a.t0, R = i === 2 ? 3.6 : 3.4;
-        if (!a.tele) { a.c = this.pos.clone().addScaledVector(this.fwd(), 2.0).setY(0); a.tele = G.fx.telegraph(a.c, R, (W + SW * 0.5) / this.atkRate(), 0xff5030); G.sfx.attackWind(this.pos, i === 0); }
+        if (!a.tele) { a.c = this.pos.clone().addScaledVector(this.fwd(), 2.0).setY(0); a.tele = G.fx.telegraph(a.c, R, W + SW * 0.5, 0xff5030); G.sfx.attackWind(this.pos, i === 0); }
         const side = i === 1 ? -1 : 1;
         if (lt < W) {
           this.face(Pp.pos, dt, 6); a.c = this.pos.clone().addScaledVector(this.fwd(), 2.0).setY(0); G.fx.teleMove(a.tele, a.c);
@@ -626,7 +626,7 @@
         if (!a.e && a.t >= AIM) {
           const f = this.fwd(); a.f = f; a.o = this.pos.clone().setY(0); a.e = a.o.clone();
           for (let d = 1; d <= 18; d++) { const x = a.o.x + f.x * d, z = a.o.z + f.z * d; if (!this.inHall(x, z, 2)) break; a.e.set(x, 0, z); }
-          a.tele = G.fx.teleLine(a.o, a.e, 3.2, (W - AIM) / this.atkRate(), 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('rush', '⚠ 盾の突進 — 線から横へ');
+          a.tele = G.fx.teleLine(a.o, a.e, 3.2, W - AIM, 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('rush', '⚠ 盾の突進 — 線から横へ');
         }
         Object.assign(s, guard);
         if (a.t < W) { this.pr = 8; return false; }

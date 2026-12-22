@@ -315,7 +315,7 @@
           // its shadow on the floor follows you till it locks on (LOCK), then the line it will come down is drawn
           const LOCK = Math.max(AIM, W - 0.4), w = this.world;
           const aim = Pp.pos.clone().addScaledVector(Pp.vel, 0.5).setY(0); aim.x = U.clamp(aim.x, 4, w.W - 4); aim.z = U.clamp(aim.z, 4, (w.arenaD || w.D) - 4);
-          if (!a.sh) { a.sh = G.fx.telegraph(aim, 3.0, W / this.atkRate() + 0.9, 0xff5030); G.sfx.monster(this.pos, 'screech', 0.7, 0.7); this.hint('dive', '⚠ 急降下 — 影から横に出ろ'); }
+          if (!a.sh) { a.sh = G.fx.telegraph(aim, 3.0, (W / this.atkRate() + 0.9) * this.atkRate(), 0xff5030); G.sfx.monster(this.pos, 'screech', 0.7, 0.7); this.hint('dive', '⚠ 急降下 — 影から横に出ろ'); }
           else if (!a.p0) G.fx.teleMove(a.sh, aim);
           if (!a.p0 && t >= LOCK) {
             const tg = aim.clone();
@@ -325,7 +325,7 @@
             const a0 = this.alt;
             if (!this.clearTo(tg.x, tg.z, a0, 1.6)) { if (a.sh) G.fx.endTelegraph(a.sh); this.end(0.3); return false; }   // (a pillar between: not this time)
             a.p0 = p0; a.tg = tg; a.e = end; a.a0 = a0; a.kt = d0 / (d0 + hd(tg, end) || 1); a.hitP = false; a.side = V(-dir.z, 0, dir.x);
-            a.tl = G.fx.teleLine(p0, end, 3.4, (W - t) / this.atkRate() + 0.6, 0xff5030);
+            a.tl = G.fx.teleLine(p0, end, 3.4, ((W - t) / this.atkRate() + 0.6) * this.atkRate(), 0xff5030);
           }
           return false;
         }
@@ -351,7 +351,7 @@
         const Pp = Pl(), W = Math.max(a.wind || 1.0, 0.8), DUR = 1.5, LEN = 24, WID = 10;
         this.altTo(4.8, 2.5, dt);
         if (a.t < 0.45) this.face(Pp.pos, dt, 4);
-        if (!a.o && a.t >= 0.45) { a.o = this.pos.clone().setY(0); a.f = this.fwd(); a.e = a.o.clone().addScaledVector(a.f, LEN); a.tl = G.fx.teleLine(a.o, a.e, WID, (W - 0.45 + DUR) / this.atkRate(), 0x80b0ff); G.sfx.attackWind(this.pos, true); this.hint('gust', '💨 羽ばたき — 柱の陰か帯の外へ'); }
+        if (!a.o && a.t >= 0.45) { a.o = this.pos.clone().setY(0); a.f = this.fwd(); a.e = a.o.clone().addScaledVector(a.f, LEN); a.tl = G.fx.teleLine(a.o, a.e, WID, W - 0.45 + DUR, 0x80b0ff); G.sfx.attackWind(this.pos, true); this.hint('gust', '💨 羽ばたき — 柱の陰か帯の外へ'); }
         if (a.t < W) { const k = seg(a.t, 0, W); Object.assign(this.ps, { bp: -0.35 * k, lift: 0.9 * k, flap: 0.3, fold: 0, hp: 0.2 }); this.fr = 4; return false; }
         if (a.t < W + DUR) {
           Object.assign(this.ps, { bp: -0.45, lift: 0.2, flap: 1.25, fold: 0, jaw: 0.4 }); this.fr = 13;
@@ -378,7 +378,7 @@
         const Pp = Pl(), W = Math.max(a.wind || 0.9, 0.7), n = 3, GAP = 1.4, SPD = 12, R = 40, HW = 0.8;
         this.altTo(3.6, 2.5, dt); this.face(Pp.pos, dt, 2);
         Object.assign(this.ps, { bp: -0.3, lift: 0.7, flap: 0.5, jaw: 1, hp: 0.35 }); this.fr = 6;
-        if (!a.o) { a.o = this.pos.clone().setY(0); a.tele = G.fx.telegraph(a.o, 4.5, W / this.atkRate(), 0xb090ff); this.hint('rings', '⚠ 超音波 — 輪を跳べ'); a.g = []; }
+        if (!a.o) { a.o = this.pos.clone().setY(0); a.tele = G.fx.telegraph(a.o, 4.5, W, 0xb090ff); this.hint('rings', '⚠ 超音波 — 輪を跳べ'); a.g = []; }
         for (let i = 0; i < n; i++) {
           const t0 = W + i * GAP; if (a.t < t0) continue;
           const g = a.g[i] || (a.g[i] = { hit: false }), r = (a.t - t0) * SPD, m = this.J.rings[i];
@@ -408,7 +408,7 @@
           for (let i = 0; i < n; i++) {
             let p = null;
             for (let tr = 0; tr < 10 && !p; tr++) { const q = i < 3 ? Pp.pos.clone().addScaledVector(Pp.vel, (1.3 + i * 0.16) * (0.5 + 0.3 * i)).add(V(U.rand(-1, 1), 0, U.rand(-1, 1))) : Pp.pos.clone().add(V(U.rand(-11, 11), 0, U.rand(-11, 11))); q.y = 0; if (this.inHall(q.x, q.z, 2)) p = q; }
-            if (p) { const T = 1.3 + i * 0.16; a.rk.push({ c: p, T: a.t + T * this.atkRate(), done: false, tele: G.fx.telegraph(p, 2.4, T, 0xff5030) }); }
+            if (p) { const T = 1.3 + i * 0.16; a.rk.push({ c: p, T: a.t + T * this.atkRate(), done: false, tele: G.fx.telegraph(p, 2.4, T * this.atkRate(), 0xff5030) }); }
           }
         }
         for (const r of a.rk) if (!r.done && a.t >= r.T) {
@@ -433,7 +433,7 @@
           let L = null; for (let d = step; d >= 0 && !L; d -= 1.5) { const x = this.pos.x + dx * d, z = this.pos.z + dz * d; if (this.inHall(x, z, 4) && this.free(x, 1.6, z, 1.2) && this.clearTo(x, z, this.alt, 2)) L = V(x, 0, z); }
           if (!L && this.inHall(this.pos.x, this.pos.z, 2)) L = V(this.pos.x, 0, this.pos.z);   // (straight down where it is)
           if (!L) { this._why = 'crawl: no ground'; return true; }
-          a.L = L; a.p0 = this.pos.clone(); a.a0 = this.alt; a.tele = G.fx.telegraph(L, 2.8, LAND / this.atkRate() + 0.15, 0xff5030); this.hint('crawl', '⚠ 這い寄り — 離れろ（地上は撃ちどき）');
+          a.L = L; a.p0 = this.pos.clone(); a.a0 = this.alt; a.tele = G.fx.telegraph(L, 2.8, (LAND / this.atkRate() + 0.15) * this.atkRate(), 0xff5030); this.hint('crawl', '⚠ 這い寄り — 離れろ（地上は撃ちどき）');
           G.sfx.monster(this.pos, 'snarl', 0.6, 0.9);
         }
         if (a.t < LAND) {
@@ -449,7 +449,7 @@
           const dh = this.playerDistH(), f = this.fwd();
           if (dh > 3.5) this.groundMove(f.x, f.z, CRAWL[this.phase - 1] * this.speedK, dt, this.S.radius);
           if (Math.random() < dt * 6) G.fx.dust(this.pos.clone().setY(0.1), V(0, 1, 0), 0x5a5048, 2);
-          if (dh < 6.5 || a.t > a.c0 + MAXC) { a.b = a.t; a.o = this.pos.clone().setY(0); a.f = f; a.lu = U.clamp(dh - 1, 0, 7); a.e = a.o.clone().addScaledVector(f, a.lu + 5); a.tl = G.fx.teleLine(a.o, a.e, 3.6, BW / this.atkRate(), 0xff5030); G.sfx.attackWind(this.pos, true); }
+          if (dh < 6.5 || a.t > a.c0 + MAXC) { a.b = a.t; a.o = this.pos.clone().setY(0); a.f = f; a.lu = U.clamp(dh - 1, 0, 7); a.e = a.o.clone().addScaledVector(f, a.lu + 5); a.tl = G.fx.teleLine(a.o, a.e, 3.6, BW, 0xff5030); G.sfx.attackWind(this.pos, true); }
           return false;
         }
         const bt = a.t - a.b;

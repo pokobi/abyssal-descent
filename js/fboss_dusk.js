@@ -394,7 +394,7 @@
       // the bell dragged back over the floor from where it lies to his side (dmg: what it does to you in its way)
       haulBack(a, t0, dur, dmg) {
         const k = seg(a.t, t0, t0 + dur);
-        if (!a.hb) { a.hb = { from: (this.bW || this.restW()).clone() }; if (dmg) a.hb.lane = G.fx.teleLine(a.hb.from.clone().setY(0), this.pos.clone().setY(0), 3.4, Math.max(0.1, t0 - a.t) / this.atkRate() + 0.05, 0xff5030); }
+        if (!a.hb) { a.hb = { from: (this.bW || this.restW()).clone() }; if (dmg) a.hb.lane = G.fx.teleLine(a.hb.from.clone().setY(0), this.pos.clone().setY(0), 3.4, (Math.max(0.1, t0 - a.t) / this.atkRate() + 0.05) * this.atkRate(), 0xff5030); }
         if (a.t < t0) return false;
         const to = this.restW(_a);
         this.bW = (this.bW || V()).copy(a.hb.from).lerp(to, k);
@@ -412,7 +412,7 @@
       a_sweep(a, dt) {
         const s = this.ps, W = Math.max(a.wind || 1.0, 0.8), SW = 0.5, R = 8.5, OFF = 2.6;
         if (a.t < 0.25) this.face(Pl().pos, dt, 5);
-        if (!a.tele && a.t >= 0.25) { a.c = this.pos.clone().addScaledVector(this.fwd(), OFF).setY(0); a.tele = G.fx.telegraph(a.c, R, (W - 0.25) / this.atkRate(), 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('sweep', '⚠ 鐘の薙ぎ — 印の外へ下がれ'); }
+        if (!a.tele && a.t >= 0.25) { a.c = this.pos.clone().addScaledVector(this.fwd(), OFF).setY(0); a.tele = G.fx.telegraph(a.c, R, W - 0.25, 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('sweep', '⚠ 鐘の薙ぎ — 印の外へ下がれ'); }
         if (a.t < W) {
           const k = seg(a.t, 0, W * 0.85), th = lerp(-1.2, -2.4, k), rr = lerp(1.2, 2.0, k);
           Object.assign(s, { pit: lerp(0.34, 0.5, k), yaw: -0.75 * k, hy: -0.2 * k, bx: Math.sin(th) * rr, by: lerp(1.0, 0.85, k), bz: Math.cos(th) * rr, tg: 0.6 * k, bt: 0, lf: 0.32, rf: -0.3, lx: 0.14, rx: -0.14 });
@@ -440,7 +440,7 @@
             d.divideScalar(L); let r = Math.min(Math.max(L, 3), 9);
             while (r > 3 && !this.inHall(this.pos.x + d.x * r, this.pos.z + d.z * r, 2)) r -= 0.5;
             a.c = this.pos.clone().addScaledVector(d, r).setY(0);
-            a.tele = G.fx.telegraph(a.c, 3.2, (W - a.t + DN) / this.atkRate(), 0xff5030); G.sfx.attackWind(this.pos, true);
+            a.tele = G.fx.telegraph(a.c, 3.2, W - a.t + DN, 0xff5030); G.sfx.attackWind(this.pos, true);
             this.hint('drop', '⚠ 鐘落とし — 印から出て衝撃を跳べ');
           }
           const k = seg(a.t, 0, W * 0.8);
@@ -472,7 +472,7 @@
       a_toll(a, dt) {
         const s = this.ps, W = Math.max(a.wind || 1.35, 1.0), N = this.phase >= 2 ? 2 : 1, GAP = 0.9, RR = 17, RD = 1.2;
         if (a.t < 0.2) this.face(Pl().pos, dt, 4);
-        if (!a.tele) { a.tele = true; G.fx.telegraph(this.pos.clone().addScaledVector(this.fwd(), 2.6).setY(0), RR, W / this.atkRate(), 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('toll', '⚠ 鐘の音 — 背中の陰に入れ'); }
+        if (!a.tele) { a.tele = true; G.fx.telegraph(this.pos.clone().addScaledVector(this.fwd(), 2.6).setY(0), RR, W, 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('toll', '⚠ 鐘の音 — 背中の陰に入れ'); }
         const up = seg(a.t, 0, W * 0.6);
         Object.assign(s, { pit: lerp(0.34, 0.1, up), hp: lerp(-0.28, -0.05, up), bx: lerp(-1.05, -0.2, up), by: lerp(1.0, 2.35, up), bz: lerp(0.55, 1.15, up), tg: 0.15 * up, bt: 0, br: 0, lm: 2, st: c01(a.t / (W * 0.5)), lf: 0.25, rf: -0.25 });
         // each blow: the striker drawn back, then driven in
@@ -512,7 +512,7 @@
             const Pp = Pl(), w = this.world; let c = Pp.pos.clone().addScaledVector(Pp.vel, 0.6).setY(0);
             if (!this.inHall(c.x, c.z, 2)) c = Pp.pos.clone().setY(0);
             c.x = U.clamp(c.x, 3, w.W - 3); c.z = U.clamp(c.z, 3, (w.arenaD || w.D) - 3);
-            a.c = c; G.fx.telegraph(c, 3.5, (W - a.t + FL) / this.atkRate(), 0xff5030); G.sfx.attackWind(this.pos, true);
+            a.c = c; G.fx.telegraph(c, 3.5, W - a.t + FL, 0xff5030); G.sfx.attackWind(this.pos, true);
             this.hint('throw', '⚠ 鐘投げ — 印から離れ、戻りの線から出ろ');
           }
           return false;
@@ -550,7 +550,7 @@
             const Pp = Pl(), o = this.leftW().setY(0), d = Pp.pos.clone().sub(o).setY(0), L = d.length() || 1; d.divideScalar(L);
             let r = LEN; while (r > 4 && !this.inHall(o.x + d.x * r, o.z + d.z * r, 1)) r -= 1;
             l = a.ls[i] = { o, e: o.clone().addScaledVector(d, r), hit: false };
-            G.fx.teleLine(o, l.e, 1.9, (T0 - a.t) / this.atkRate(), 0xff5030); G.sfx.attackWind(this.pos, false);
+            G.fx.teleLine(o, l.e, 1.9, T0 - a.t, 0xff5030); G.sfx.attackWind(this.pos, false);
             this.hint('lash', '⚠ 鎖鎌 — 横へ動き続けろ');
           }
           if (a.t < T0) { busy = true; const h = this.leftW(), an = a.t * 14; this.cW = (this.cW || V()).set(h.x + Math.cos(an) * 1.6, h.y + 0.6 + Math.sin(an) * 1.2, h.z); Object.assign(s, { lx2: 0.55, ly2: 1.65, lz2: 0.0 }); continue; }
@@ -570,7 +570,7 @@
       // 大回し (phase 2): he turns on the spot with the bell out on the full chain; it sweeps a wide band round him (get in close under it)
       a_whirl(a, dt) {
         const s = this.ps, W = Math.max(a.wind || 1.0, 0.8), SPIN = 2.6, RIN = 3.3, ROUT = 10.5;
-        if (!a.tele) { a.tele = true; G.fx.telegraph(this.pos.clone().setY(0), ROUT, (W + SPIN) / this.atkRate(), 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('whirl', '⚠ 大回し — 懐に飛び込め'); }
+        if (!a.tele) { a.tele = true; G.fx.telegraph(this.pos.clone().setY(0), ROUT, W + SPIN, 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('whirl', '⚠ 大回し — 懐に飛び込め'); }
         const k = seg(a.t, 0, W), sp = a.t > W && a.t < W + SPIN ? 1 : 0;
         const th = lerp(-1.3, -2.1, k);
         Object.assign(s, { pit: lerp(0.34, 0.05, k), hy: -0.15, yaw: -0.3 * k, bx: Math.sin(th) * lerp(1.2, 3.1, k), by: lerp(1.0, 1.2, k), bz: Math.cos(th) * lerp(1.2, 3.1, k), tg: k, bt: 0, lm: 1, lf: 0.3, rf: -0.3, lx: 0.15, rx: -0.15 });

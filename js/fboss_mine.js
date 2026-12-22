@@ -791,7 +791,7 @@
       // a stone from the roof onto p in T seconds (its mark first)
       rock(p, T) {
         const H = 16, g = 2 * H / (T * T);
-        G.fx.telegraph(p, 1.9, T, 0xff4020);
+        G.fx.telegraph(p, 1.9, T * (G.fx.teleK || 1), 0xff4020); // (T: real seconds, as the stone falls)
         const rm = rockMat(this);
         C().spawnProjectile({ kind: 'boulder', pos: V(p.x, H, p.z), vel: V(0, 0, 0), grav: g, owner: 'enemy', dmg: DM.rock * this.dmgScale, explode: 1.9, radius: 0.7, life: T + 0.6, attacker: this.main, info: { color: 0x8a7a60 },
           onEnd: (q) => { G.fx.debris(q.pos.clone().setY(0.4), rm, 8, 0.25, 7); G.fx.dust(q.pos.clone().setY(0.2), UP, 0x6a5a48, 6); } });
@@ -892,7 +892,7 @@
             C().spawnProjectile({ kind: 'acid', pos: from.clone(), vel, grav: g, owner: 'enemy', dmg: DM.acid * this.dmgScale, explode: 2.1, radius: 0.45, life: T + 0.6, attacker: this.main, info: { color: 0x9ad040 },
               onEnd: (q) => { if (q.pos.y > -1) C().zone(V(q.pos.x, 0.05, q.pos.z), 2.2, 5, 'acid', dps, { enemy: true }); } });
             a.land.push({ c: t, T: a.t + T * this.atkRate(), done: false });
-            this.tg(a, G.fx.telegraph(t, 2.3, T, 0xa8e040));
+            this.tg(a, G.fx.telegraph(t, 2.3, T * this.atkRate(), 0xa8e040));
           }
           G.sfx.spit && G.sfx.spit(from); G.fx.smoke(from, 6, 0.8, 0x9ad040, 0.4, 0.6);
         }

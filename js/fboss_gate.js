@@ -340,7 +340,7 @@
         if (a.t < AIM) this.face(Pl().pos, dt, 4);
         if (!a.o && a.t >= AIM) {
           a.o = this.pos.clone().setY(0); a.e = a.o.clone().addScaledVector(this.fwd(), LEN); a.f = this.fwd();
-          a.tele = G.fx.teleLine(a.o, a.e, 3, (W - AIM) / this.atkRate(), 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('thrust', '⚠ 突き — 横に出ろ');
+          a.tele = G.fx.teleLine(a.o, a.e, 3, W - AIM, 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('thrust', '⚠ 突き — 横に出ろ');
         }
         if (a.t < W) {
           const k = seg(a.t, 0, W * 0.8);
@@ -365,7 +365,7 @@
       // 横薙ぎ: the ram swung round low at knee height in front (jump it)
       a_sweep(a, dt) {
         const s = this.ps, W = Math.max(a.wind || 1.0, 0.8), SW = 0.4, R = 8;
-        if (!a.tele) { a.tele = G.fx.telegraph(this.pos.clone().setY(0), R, W / this.atkRate(), 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('sweep', '⚠ 横薙ぎ — 跳んでかわせ'); }
+        if (!a.tele) { a.tele = G.fx.telegraph(this.pos.clone().setY(0), R, W, 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('sweep', '⚠ 横薙ぎ — 跳んでかわせ'); }
         if (a.t < W) {
           this.face(Pl().pos, dt, 2.5);
           const k = seg(a.t, 0, W * 0.75);
@@ -392,7 +392,7 @@
           this.face(Pl().pos, dt, 6);
           const Pp = Pl(), o = this.pos.clone().addScaledVector(this.fwd(), 3.4).setY(0), base = Math.atan2(Pp.pos.x - o.x, Pp.pos.z - o.z);
           a.c = o; a.L = [];
-          for (let i = 0; i < 3; i++) { const an = base + (i - 1) * 0.4, e = o.clone().add(V(Math.sin(an) * LEN, 0, Math.cos(an) * LEN)); a.L.push({ o, e, tele: G.fx.teleLine(o, e, WID, (W + DN + CR) / this.atkRate(), this.phase >= 2 ? 0xff3010 : 0xff5030) }); }
+          for (let i = 0; i < 3; i++) { const an = base + (i - 1) * 0.4, e = o.clone().add(V(Math.sin(an) * LEN, 0, Math.cos(an) * LEN)); a.L.push({ o, e, tele: G.fx.teleLine(o, e, WID, W + DN + CR, this.phase >= 2 ? 0xff3010 : 0xff5030) }); }
           G.sfx.attackWind(this.pos, true); this.hint('slam', '⚠ 地割れ — 線から出ろ');
         }
         if (a.t < W) {
@@ -432,7 +432,7 @@
         if (!a.e && a.t >= AIM) {
           const f = this.fwd(); a.f = f; a.o = this.pos.clone().setY(0); a.e = a.o.clone();
           for (let d = 1; d <= 26; d++) { const x = a.o.x + f.x * d, z = a.o.z + f.z * d; if (!this.inHall(x, z, 4)) break; a.e.set(x, 0, z); }
-          a.tele = G.fx.teleLine(a.o, a.e, 4.4, (W - AIM) / this.atkRate(), 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('charge', '⚠ 突進 — 横に出ろ');
+          a.tele = G.fx.teleLine(a.o, a.e, 4.4, W - AIM, 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('charge', '⚠ 突進 — 横に出ろ');
         }
         const lowered = { pit: 0.42, hy: -0.18, hz: 0.06, hp: -0.1, gx: -0.16, gy: 1.0, gz: 0.25, ry: 0.06, re: -0.06 };
         if (a.t < W) { const k = seg(a.t, 0, W * 0.7); Object.assign(s, { pit: lerp(0.14, 0.42, k), hy: -0.18 * k, gx: -0.16, gy: lerp(1.12, 1.0, k), gz: lerp(-0.04, 0.25, k), ry: lerp(0.36, 0.06, k), re: -0.06, lf: 0.3, rf: -0.4 }); this.pr = 6; if (Math.random() < dt * 8) G.fx.dust(this.pos.clone().setY(0.1), V(0, 1, 0), 0x6a5a48, 1); return false; }
@@ -454,7 +454,7 @@
             for (let i = 0; i < n; i++) {
               let p = null;
               for (let tr = 0; tr < 8 && !p; tr++) { const q = i < 2 ? Pp2.pos.clone().add(V(U.rand(-1.5, 1.5), 0, U.rand(-1.5, 1.5))) : c.clone().add(V(U.rand(-8, 8), 0, U.rand(-8, 8))); q.y = 0; if (this.inHall(q.x, q.z, 2)) p = q; }
-              if (p) a.rocks.push({ c: p, T: a.t + 1.1 + i * 0.12, done: false, tele: G.fx.telegraph(p, 2.4, (1.1 + i * 0.12) / this.atkRate(), 0xff5030) });
+              if (p) a.rocks.push({ c: p, T: a.t + 1.1 + i * 0.12, done: false, tele: G.fx.telegraph(p, 2.4, 1.1 + i * 0.12, 0xff5030) });
             }
             this.hint('rubble', '⚠ 瓦礫 — 印から離れろ');
           }
@@ -490,7 +490,7 @@
             const T = U.clamp(hd(from, t) / 20, 0.8, 1.35), g = 18;
             const vel = V((t.x - from.x) / T, (t.y - from.y + 0.5 * g * T * T) / T, (t.z - from.z) / T);
             C().spawnProjectile({ kind: 'boulder', pos: from.clone(), vel, grav: g, owner: 'enemy', dmg: DM.hurl * 0.5 * this.dmgScale, radius: 0.5, life: T + 0.05, attacker: this.main });
-            a.land.push({ c: t, T: a.t + T * this.atkRate(), done: false, tele: G.fx.telegraph(t, 2.2, T, 0xff5030) });
+            a.land.push({ c: t, T: a.t + T * this.atkRate(), done: false, tele: G.fx.telegraph(t, 2.2, T * this.atkRate(), 0xff5030) });
           }
           G.sfx.whoosh(0.7, 0.6); G.fx.dust(from, V(0, 1, 0), 0x6a5a48, 8);
         }
@@ -506,7 +506,7 @@
         this.pr = 5;
         this.wallOn = a.t > SET * 0.5 && a.t < SET + GO + OFF * 0.5;
         const c = this.pos.clone().addScaledVector(this.fwd(), 2.6).setY(0);
-        if (!a.tele && a.t > 0.1) a.tele = G.fx.telegraph(c, 2.4, (SET + GO) / this.atkRate(), 0xff5030); else if (a.tele) G.fx.teleMove(a.tele, c);
+        if (!a.tele && a.t > 0.1) a.tele = G.fx.telegraph(c, 2.4, SET + GO, 0xff5030); else if (a.tele) G.fx.teleMove(a.tele, c);
         if (a.t > SET && a.t < SET + GO) {
           this.face(Pp.pos, dt, 0.9);
           const f = this.fwd(); this.groundMove(f.x, f.z, 4.6 * this.speedK, dt, this.S.radius); this.mv = 0.6; this.walk = (this.walk || 0) + dt * 3.4; this.tread(dt);

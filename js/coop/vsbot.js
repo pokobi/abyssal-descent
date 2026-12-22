@@ -263,15 +263,15 @@
   }
   // stunned, frozen, held, thrown, slowed, set alight: as versus.js does it to you, the jump key hammered by its strength (lv.cut)
   function stun(b, sec) {
-    if (!(sec > 0.05) || b.inv > 0 || b.stun > 0 || b.fz > 0) return true;
+    const d = K.VS.brief(sec); if (!d || b.inv > 0 || b.stun > 0 || b.fz > 0) return true;
     if (b.clock < b.grace) return false;
-    b.stun = Math.min(8, sec) * lvOf().cut; b.cast = null; b.rl = 0; return true;
+    b.stun = d; b.cast = null; b.rl = 0; return true;
   }
   function suffer(b, c, by) {
     const k = c[0], x = +c[1] || 0, y = +c[2] || 0, z = +c[3] || 0, cut = lvOf().cut, F = EL.PFZ || { T: 2.8, MIN: 0.5, GRACE: 2 };
     if (k === 'st') return stun(b, x);
     if (b.inv > 0) return true;
-    if (k === 'fz') { if (b.fz > 0 || b.stun > 0) return true; if (b.clock < b.grace) return false; b.fz = F.T * Math.max(F.MIN, cut); b.cast = null; b.rl = 0; }
+    if (k === 'fz') { const d = K.VS.brief(x); if (!d || b.fz > 0 || b.stun > 0) return true; if (b.clock < b.grace) return false; b.fz = d; b.cast = null; b.rl = 0; }
     else if (k === 'rt') b.root = Math.max(b.root, Math.min(8, x) * cut);
     else if (k === 'tm') { if (x >= 0.85) return stun(b, y); const q = b.slow.find((s) => s.s === x); if (q) q.t = Math.max(q.t, y * cut); else b.slow.push({ s: x, t: y * cut }); }
     else if (k === 'kn') { b.vel.x += x; b.vel.z += z; if (y > 0) { b.vel.y = Math.max(b.vel.y, y); if (y > 1) b.gnd = false; } }

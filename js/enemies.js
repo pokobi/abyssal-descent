@@ -2203,7 +2203,7 @@
   };
   E.nearest = function (pos, r, excl) {
     let best = null, bd = r;
-    for (const e of E.list) { if (!e.alive || e === excl || e.burrowed || e.untargetable) continue; const d = (e.centerRef || e.pos).distanceTo(pos); if (d < bd) { bd = d; best = e; } }
+    for (const e of E.list) { if (!e.alive || e === excl || e.burrowed || e.untargetable || e.unseen) continue; const d = (e.centerRef || e.pos).distanceTo(pos); if (d < bd) { bd = d; best = e; } }
     return best;
   };
   function raySphere(o, d, c, r) {

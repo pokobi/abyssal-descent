@@ -357,6 +357,7 @@
     }
     function dropRival() { const e = rv; rv = null; if (!e) return; const rp = K.players.get(e.rid); if (rp) K.edge(rp.body, false); e.removed = true; e.alive = false; const i = E.list.indexOf(e); if (i >= 0) E.list.splice(i, 1); }
     function place(e, rp) {
+      e.unseen = !!(rp.ps & 16); // (what you have set down does not see it either: E.nearest)
       e.pos.copy(rp.pos); e.vel.copy(rp.vel); e.yaw = rp.yaw + Math.PI; e.height = 1.8 * (rp.szv || 1) * (rp.cr ? 0.72 : 1); e.radius = 0.45 * (rp.szv || 1);
       shape(e.hitW, { body: rp.body, sz: rp.szv || 1, pos: rp.pos, yaw: rp.yaw, h: e.height });
       e.centerRef.copy(e.hitW[1].w).lerp(e.hitW[2].w, 0.6);
@@ -505,30 +506,34 @@
       if (met.some((q) => q)) K.send({ t: 'vsr', n: S.n, to: id, i: K.id, h: met }, host() ? id : undefined);
     };
 
-    // ---------------- held: stunned, rooted, time stopped or slowed. Jump hammered shortens it, to half at the least; two seconds after a
-    // stun (or a freeze) nothing stuns again
+    // ---------------- held: stunned, frozen, rooted, time stopped or slowed. A stun, a freeze or time stopped lasts a tenth of what it does to
+    // a foe: what the hands were at is broken off, and little more; for two seconds after it nothing stuns again. One that would not hold a foe
+    // for 0.3 s (a well of gravity's, given anew each frame) does nothing here. The rest: jump hammered shortens it, to half at the least
+    const brief = (sec) => (sec >= 0.3 ? Math.max(0.1, Math.min(8, sec) * 0.1) : 0);
     const cc = {
-      stun: 0, t0: 0, el: 0, root: 0, r0: 0, re: 0, slow: [], grace: 0, mv: V(), why: '',
-      clear() { this.stun = this.t0 = this.el = this.root = this.r0 = this.re = 0; this.slow.length = 0; this.grace = 0; this.mv.set(0, 0, 0); if (GM.bout) GM.boutTime = 1; ccDraw(); },
+      stun: 0, t0: 0, el: 0, root: 0, r0: 0, re: 0, slow: [], grace: 0, mv: V(), why: '', toldT: 0, got: null, // (got: the last that held you, and for how long)
+      clear() { this.stun = this.t0 = this.el = this.root = this.r0 = this.re = 0; this.slow.length = 0; this.grace = this.toldT = 0; this.mv.set(0, 0, 0); if (GM.bout) GM.boutTime = 1; ccDraw(); },
     };
     const TAP = 0.22, MIN = 0.5, GRACE = 2;
     const proof = () => P.invulnT > 0 || P.rewinding;
     // (a skill held to gather or being aimed, a throwable, a flare, a wall: out of the hands, nothing of them spent - player.js stopActions
     // puts away what has the hands already, and this a key only just gone down, skillcast.js)
     const empty = () => { if (G.SkillCast) G.SkillCast.putAway(); };
+    // (its name stays up for a moment: the hold itself is over before it could be read)
+    const tell = (why, d) => { cc.why = why; cc.got = [why, d]; cc.toldT = now() + 700; };
     function stun(sec, why) {
-      if (!(sec > 0.05) || proof()) return true;
+      const d = brief(sec); if (!d || proof()) return true;
       if (cc.stun > 0) return true;
       if (P.elFrozen > 0) return true;
       if (now() < cc.grace || GM.time < (P.frzGrace || 0)) return false;
-      cc.stun = cc.t0 = Math.min(8, sec); cc.el = 0; cc.why = why || 'スタン';
+      cc.stun = cc.t0 = d; cc.el = 0; tell(why || 'スタン', d);
       empty(); P.stopActions('stun'); P.addShake(0.35); if (G.sfx.impact) G.sfx.impact(P.pos, 'metal');
       return true;
     }
     function suffer(c, who) {
       const k = c[0], x = +c[1] || 0, y = +c[2] || 0, z = +c[3] || 0;
       if (k === 'st') return stun(x);
-      if (k === 'fz') { if (proof() || P.elFrozen > 0) return true; if (cc.stun > 0 || now() < cc.grace) return cc.stun > 0; if (!EL.freezePlayer()) return false; empty(); return true; }
+      if (k === 'fz') { const d = brief(x); if (!d || proof() || P.elFrozen > 0) return true; if (cc.stun > 0 || now() < cc.grace) return cc.stun > 0; if (!EL.freezePlayer()) return false; P.elFrozen = P.frzT0 = d; empty(); tell('凍結', d); return true; }
       if (k === 'rt') { if (!proof() && x > cc.root) { cc.root = cc.r0 = Math.min(8, x); cc.re = 0; } return true; }
       if (k === 'tm') { if (proof()) return true; if (x >= 0.85) return stun(y, '時間停止'); const q = cc.slow.find((s) => s.s === x); if (q) { if (y > q.t) { q.t = y; q.t0 = Math.max(q.t0, y); } } else cc.slow.push({ s: x, t: y, t0: y, e: 0 }); return true; }
       if (k === 'kn') {
@@ -728,8 +733,9 @@
     }
     function ccDraw() {
       const q = cc.slow.reduce((a, s) => (s.t0 > 0.5 && (!a || s.t > a.t) ? s : a), null);
-      const r = cc.stun > 0 ? [cc.why, cc.stun / cc.t0] : cc.root > 0 ? ['移動不可', cc.root / cc.r0] : q ? ['時間減速', q.t / q.t0] : null;
-      show(hold, !!r && S.ph === 'fight' && !P.dead); if (!r) return;
+      const r = cc.root > 0 ? ['移動不可', cc.root / cc.r0] : q ? ['時間減速', q.t / q.t0] : null, told = now() < cc.toldT;
+      show(hold, (!!r || told) && S.ph === 'fight' && !P.dead);
+      if (told) { put(hold, `<b>${cc.why}</b>`); return; } if (!r) return;
       put(hold, `<b>${r[0]}</b><span><kbd>${U.esc(String(G.K('jump')))}</kbd>連打で短縮</span><div><em style="transform:scaleX(${U.clamp(r[1], 0, 1).toFixed(3)})"></em></div>`);
     }
     const ccTap = () => { hold.classList.remove('tap'); void hold.offsetWidth; hold.classList.add('tap'); if (G.sfx.mech) G.sfx.mech('click', 0, 0.35); };
@@ -837,6 +843,6 @@
       if (!GM.bout || !K.boutIn(K.id) || !ON[S.ph]) return;
       K.send({ t: 'vsp', i: K.id, n: S.n, h: P.dead ? 0 : r2(P.hp), m: r2(P.stats.maxHp), o: P.os > 0 ? r2(P.os) : 0, s: r2(Math.max(cc.stun, cc.root, 0)) });
     };
-    K.VS = { S, H, cc, rival: () => rv, spots, cells, want, finish, ask, sayReady, reset, left, suffer, open, draw, vit, edit, wait, bag };
+    K.VS = { S, H, cc, brief, rival: () => rv, spots, cells, want, finish, ask, sayReady, reset, left, suffer, open, draw, vit, edit, wait, bag };
   };
 })();

@@ -143,14 +143,10 @@ const ID = process.argv[2] || 'madman', OUT = process.env.VS_OUT || '';
     await h.until("__vs.met.includes('回避')", 3000).catch(() => {});
     check(await h.eval("__vs.met.includes('回避')") && (await vita()).hp === v0.max, 'a blow dodged takes nothing, and the one who struck is told');
     await sleep(1200);
-    // stunned: held, jump shortens it, then two seconds of peace
-    await h.eval('G.combat.stun(G.Coop.VS.rival(), 2); 1');
-    await g.until('G.Coop.VS.cc.stun > 0', 3000).catch(() => {});
-    const c0 = await g.eval('G.Coop.VS.cc.stun');
-    await shot(g, '06_stunned');
-    await g.eval('__vs.tap = 3; 1'); await sleep(250);
-    const c1 = await g.eval('G.Coop.VS.cc.stun');
-    check(c0 > 1 && c1 < c0 - 0.5, `stunned, and jump shortens it (${c0.toFixed(2)} -> ${c1.toFixed(2)})`);
+    // stunned: a tenth of its time, then two seconds of peace
+    const heldBy = async (why, sec) => { await g.until('!!G.Coop.VS.cc.got', 3000).catch(() => {}); const q = JSON.parse(await g.eval('JSON.stringify(G.Coop.VS.cc.got || [])')); check(q[0] === why && Math.abs(q[1] - sec) < 0.03, `${why}: a tenth of its time (${q})`); await g.eval('G.Coop.VS.cc.got = null; 1'); };
+    await g.eval('G.Coop.VS.cc.got = null; 1'); await h.eval('G.combat.stun(G.Coop.VS.rival(), 2); 1');
+    await heldBy('スタン', 0.2); await shot(g, '06_stunned');
     await g.until('G.Coop.VS.cc.stun <= 0', 5000); await h.eval('__vs.met = []; 1'); await sleep(900);
     await h.eval('G.Coop.VS.rival().st.stun = 0; 1'); await sleep(100); await h.eval('G.combat.stun(G.Coop.VS.rival(), 2); 1');
     await h.until("__vs.met.includes('スタン耐性')", 2500).catch(() => {});
@@ -179,13 +175,12 @@ const ID = process.argv[2] || 'madman', OUT = process.env.VS_OUT || '';
     const p3 = await g.eval('G.player.pos.x'); check(p3 < p2 - 1.5 && p3 > p2 - 2.5, `drawn in (${(p3 - p2).toFixed(2)} m)`);
     // frozen (after the peace)
     await g.eval('G.player.frzGrace = 0; G.Coop.VS.cc.grace = 0; 1'); await h.eval('G.Coop.VS.rival().st.frozen = 2; 1');
-    await g.until('G.player.elFrozen > 0', 3000).catch(() => {}); check(await g.eval('G.player.elFrozen > 0'), 'frozen');
+    await heldBy('凍結', 0.2);
     await g.eval('G.Elem.thawPlayer(true); G.player.frzGrace = 0; G.Coop.VS.cc.grace = 0; 1'); await sleep(900);
     // time: slowed for the other alone, stopped it holds it
     await h.eval('G.game.slowTime(0.5, 1.5); 1'); await g.until('G.game.boutTime < 0.6', 3000).catch(() => {});
     check(await g.eval('G.game.boutTime < 0.6') && await h.eval('G.game.boutTime === 1'), 'time slowed: the other\'s alone'); await g.until('G.game.boutTime === 1', 9000).catch(() => {});
-    await h.eval('G.game.slowTime(1, 1.5); 1'); await g.until('G.Coop.VS.cc.stun > 0', 3000).catch(() => {});
-    check(await g.eval("G.Coop.VS.cc.stun > 0 && G.Coop.VS.cc.why === '時間停止'"), 'time stopped: it stands still'); await g.until('!(G.Coop.VS.cc.stun > 0)', 5000).catch(() => {});
+    await h.eval('G.game.slowTime(1, 1.5); 1'); await heldBy('時間停止', 0.15); await g.until('!(G.Coop.VS.cc.stun > 0)', 5000).catch(() => {});
     // the bag used in the bout, and something left lying in the room
     await g.eval("(() => { const P = G.player, k = Object.keys(G.Inv.counts(P, true))[0]; window.__gk = k; window.__gn = G.Inv.counts(P, true)[k]; for (const c of G.Inv.pcs(P)) if (G.Inv.count(c, 'item', k)) { G.Inv.take(c, 'item', k, 1); break; } P.flask = 0; P.skills[0].cd = 0; return 1; })()");
     await h.eval("G.combat.zone(G.player.pos.clone(), 3, 60, 'fire', 10, {}); 1"); await sleep(200);

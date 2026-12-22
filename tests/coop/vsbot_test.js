@@ -73,11 +73,11 @@ const PORT = +process.env.COOP_PORT || 9941;
     check(await p.eval('(() => { const b = G.Dev.versus.bots()[0]; return b.hp === b.max && !b.dead; })()'), 'the CPU whole again');
     // ---------------- what may be laid on you at once, each by its button
     const seen = {
-      st: 'G.Coop.VS.cc.stun > 0', fz: 'G.player.elFrozen > 0', rt: 'G.Coop.VS.cc.root > 0', sl: 'G.player.st.slow > 0', pl: 'G.player.pos.distanceTo(window.__at) > 1', kn: 'G.player.pos.distanceTo(window.__at) > 1',
+      st: "(G.Coop.VS.cc.got || [])[0] === 'スタン'", fz: "(G.Coop.VS.cc.got || [])[0] === '凍結'", rt: 'G.Coop.VS.cc.root > 0', sl: 'G.player.st.slow > 0', pl: 'G.player.pos.distanceTo(window.__at) > 1', kn: 'G.player.pos.distanceTo(window.__at) > 1',
       tm: 'G.Coop.VS.cc.slow.length > 0', bn: 'G.player.st.burn > 0', po: 'G.player.st.poison > 0',
     };
     for (const k in seen) {
-      await p.eval("Object.assign(G.Coop.VS.cc, { stun: 0, root: 0, grace: 0, slow: [] }); G.player.elFrozen = 0; G.player.frzGrace = 0; G.player.st = {}; G.player.vel.set(0, 0, 0); window.__at = G.player.pos.clone(); 1");
+      await p.eval("Object.assign(G.Coop.VS.cc, { stun: 0, root: 0, grace: 0, slow: [], got: null }); G.player.elFrozen = 0; G.player.frzGrace = 0; G.player.st = {}; G.player.vel.set(0, 0, 0); window.__at = G.player.pos.clone(); 1");
       const there = await press('vb_' + k); check(there && await got(seen[k], 5000), 'the button lays it on you: ' + k); await sleep(150);
     }
     // ---------------- given up as a draw, then ended

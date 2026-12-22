@@ -802,7 +802,7 @@
   };
   UI.updateCompass = function () {
     const nowT = performance.now(); if (nowT - compassT < 33) return; compassT = nowT; // 30 Hz is plenty for a compass strip
-    if (document.documentElement.classList.contains('m')) return; // (a phone shows no compass: mobile.css)
+    if (document.documentElement.classList.contains('m')) return; // (a phone draws its own: mobilehud.js)
     const strip = UI.el.compass;
     if (cmpStrip !== strip) { cmpStrip = strip; strip.textContent = ''; for (const s of cmpPool) s.remove(); cmpPool.length = 0; }
     cmpN = 0;
@@ -870,8 +870,7 @@
     const key = String(o.icon) + '|' + String(txt).replace(/[0-9０-９.:]+/g, '#') + '|' + !!o.done;
     const now = performance.now();
     if (el._key !== key) { el._key = key; UI._obOpenUntil = now + 4500; }
-    // (a phone keeps a long task folded: opened, it would run down over the buttons beside the left column)
-    const open = (G.input && G.input.free) || (now < (UI._obOpenUntil || 0) && !document.documentElement.classList.contains('m'));
+    const open = (G.input && G.input.free) || now < (UI._obOpenUntil || 0);
     sClass(el, 'fold', !!UI._obLong && !open);
   };
   UI.clock = (t) => { t = Math.max(0, Math.ceil(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
@@ -1918,12 +1917,12 @@
     // the top-left panel's box (the middle keeps clear of it), and whether its task, written out in full, would make it taller than its
     // bound (UI.updateObjective folds it to one line then). The full body is laid out even while folded (out of sight), so it is measured.
     const r = tl.getBoundingClientRect(); lcTl = { right: r.right, bottom: r.bottom };
+    if (document.documentElement.classList.contains('m')) return; // (a phone's task is one line in the middle of the top: mobile.js)
     const ob = UI.el.objective, full = ob && ob._p ? ob.firstChild : null;
     if (!full || ob.style.display === 'none') return;
     const folded = ob.classList.contains('fold'), obH = ob.getBoundingClientRect().height, fullH = full.getBoundingClientRect().height;
     const unf = folded ? r.height - obH + fullH : r.height;
-    const m = document.documentElement.classList.contains('m');
-    const lim = m ? Math.min(innerHeight * 0.5, ((G.HudLay && G.HudLay.btnTop) || innerHeight) - r.top - 10) : Math.min(innerHeight * 0.44, 440);
+    const lim = Math.min(innerHeight * 0.44, 440);
     const long = unf > lim - (folded ? 12 : 0); // (a little give, so that it does not flicker at the bound)
     // (redrawn before the next frame, not from inside the observer: the panel's new size would be a loop warning)
     if (UI._obLong !== long) { UI._obLong = long; requestAnimationFrame(() => UI.updateObjective()); }
@@ -1992,19 +1991,18 @@
     // what holds the top: the compass, the guardian's bar, the clocks of a trial
     let top0 = H * (tut ? 0.3 : m ? 0.13 : 0.1);
     const bb = UI.el.boss; lcWatch(bb);
-    // (a phone: under the row of buttons at the top come the cards given the right column's top (hudlay.js HL.put), then the guardian's bar)
-    let bTop = 56;
+    // (a phone: which way one faces and the task are up there, or, in their place, the guardian's bar - mobile.js #m-top; the clocks come under them)
+    let bTop = 56, mTop = 0;
     if (m) {
-      const u = UI._mu || 1, chd = G.HudLay && G.HudLay.top ? G.HudLay.top() : null; lcWatch(chd);
-      bTop = 52 * u;
-      top0 = Math.max(top0, bTop + 6); // (a low phone: 13% of its height is the buttons' own foot - a card's top lay 3 px under the chat button)
-      if (chd && (lcH.get(chd) || 0) > 0) { bTop += lcH.get(chd) * zz(chd) + 6; top0 = Math.max(top0, bTop + 4); }
-      if (vis(bb)) setTop(bb, bTop / zz(bb));
+      const u = UI._mu || 1, mt = document.getElementById('m-top'); lcWatch(mt);
+      bTop = 8 * u; mTop = Math.max(26, 7 + (lcH.get(mt) || 0) / u) * u;
+      top0 = Math.max(top0, mTop + 8);
+      if (vis(bb)) { setTop(bb, bTop / zz(bb)); mTop = Math.max(mTop, bTop + lcH.get(bb) * zz(bb)); }
     }
     if (vis(bb)) top0 = Math.max(top0, bTop + lcH.get(bb) * zz(bb) + (m ? 10 : 20));
     // (the survival clock, survclock.js, is kept hidden between its fights: only while it is up)
-    for (const id of ['trial-clock', 'trial-hud', 'ordeal-hud', 'surv-clock']) { const t = document.getElementById(id); if (t && (id !== 'surv-clock' || t.classList.contains('on'))) { lcWatch(t); if ((lcH.get(t) || 0) > 0) top0 = Math.max(top0, (m ? 64 : 86) + lcH.get(t) + 10); } }
-    { const t = document.getElementById('a2-hud'); if (t && t.classList.contains('on')) { lcWatch(t); const z = zz(t); if ((lcH.get(t) || 0) > 0) top0 = Math.max(top0, ((m ? 10 : 50) + lcH.get(t)) * z + 14); } } // (防衛 / 狂宴: arena2.js)
+    for (const id of ['trial-clock', 'trial-hud', 'ordeal-hud', 'surv-clock']) { const t = document.getElementById(id); if (t && (id !== 'surv-clock' || t.classList.contains('on'))) { lcWatch(t); if ((lcH.get(t) || 0) > 0) { if (m) { const z = zz(t); setTop(t, (mTop + 4) / z); top0 = Math.max(top0, mTop + 4 + lcH.get(t) * z * (id === 'trial-hud' ? 0.62 : 1) + 8); } else top0 = Math.max(top0, 86 + lcH.get(t) + 10); } } }
+    { const t = document.getElementById('a2-hud'); if (t && t.classList.contains('on')) { lcWatch(t); const z = zz(t); if ((lcH.get(t) || 0) > 0) { if (m) setTop(t, (mTop + 4) / z); top0 = Math.max(top0, m ? mTop + 4 + lcH.get(t) * z + 8 : (50 + lcH.get(t)) * z + 14); } } } // (防衛 / 狂宴: arena2.js)
     // the great card
     const aa = document.getElementById('anom-alert');
     if (lcAA && lcAA !== aa) { if (lcRO) lcRO.unobserve(lcAA); lcAA._lcRO = false; lcAA = null; }
@@ -2040,7 +2038,7 @@
       setTop(big, y / zk); setScale(big, k);
       y += h * zk * k + 10;
     }
-    for (let i = 0; i < smEl.length; i++) { const el = smEl[i]; if (!el || !smOn[i]) continue; const zk = zz(el); setTop(el, y / zk); if (m) lcClear(el, y, zk, innerWidth * (el === smEl[0] || el === wg ? 0.57 : 0.5)); y += (lcH.get(el) || 0) * zk + 8; }
+    for (let i = 0; i < smEl.length; i++) { const el = smEl[i]; if (!el || !smOn[i]) continue; const zk = zz(el); setTop(el, y / zk); if (m) lcClear(el, y, zk, innerWidth * 0.5); y += (lcH.get(el) || 0) * zk + 8; }
     // the panel of a thing near you: under the crosshair, over the band
     const bc = document.getElementById('hud-bc'); lcWatch(bc);
     const band = H - 20 - (bc && !m ? (lcH.get(bc) || 120) * zz(bc) : 60) - 10; // (zz: a large screen draws the row with zoom, css/hud.css)

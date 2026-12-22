@@ -37,6 +37,7 @@
   const HOLD_T = 0.12;
   let S = null;        // { kind, sk, T, slot, t, lv, on, rel, rot, area, weapon, melee, free, frame, spot, pose }
   let hold0 = false;   // set off by the fire button: the button is not the gun's until it is let go
+  SC.offN = 0;
   SC.active = () => !!(S && S.on);
   SC.now = () => S;
   SC.kind = (id) => (SC.T[id] ? SC.T[id].k : 'tap');
@@ -93,6 +94,7 @@
   function putAway(soft) {
     if (!S) return;
     const s = S; clear();
+    if (s.on) SC.offN++; // (how often: the guide's practice of it)
     if (s.on && playing(s.pose)) CA.cut('switch');
     if (s.on && soft) G.sfx.mech('click', 0, 0.6);
   }
@@ -203,9 +205,9 @@
     if (!hintEl) { hintEl = document.createElement('div'); hintEl.id = 'gren-hint'; ((G.ui.el && G.ui.el.hud) || document.body).appendChild(hintEl); }
     const want = !!(on && S && S.kind === 'place');
     if (want) {
-      const M = mobile(), k = (s) => `<kbd>${s}</kbd>`, key = M ? 'スキル' : I.skillKey(S.slot), d = S.sk.def;
+      const k = (s) => `<kbd>${s}</kbd>`, key = I.skillKey(S.slot), d = S.sk.def;
       const go = S.rel ? `<span>${k(key)}離すと発動</span>` : `<span>${k('左クリック')}発動</span>`;
-      const alt = S.T.turn ? `<span>${k(M ? '構え' : '右クリック')}向きを変える</span>` : S.rel ? `<span>${k(M ? '構え' : '右クリック')}解除</span>` : '';
+      const alt = S.T.turn ? `<span>${k('右クリック')}向きを変える</span>` : S.rel ? `<span>${k('右クリック')}解除</span>` : '';
       hintEl.innerHTML = `<b>${d.icon} ${d.name}</b>${go}${alt}${S.rel ? '' : `<span>${k(key)}解除</span>`}`;
     }
     hintEl.classList.toggle('on', want);

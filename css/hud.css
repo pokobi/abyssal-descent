@@ -238,8 +238,8 @@ html:not(.m) #hud-R #hud-br { align-items: flex-end; }
 
 /* ================= a phone (html.m: mobile.css, mobile.js). The left column as on the PC (its pieces scaled by mobile.js hudScale);
    the right-hand pieces keep their own places round the buttons (the right column lends them its order only) ================= */
-html.m { --lw: 36vw; --rw: 0px; }
-html.m #hud-L { left: calc(var(--u) * 8 + env(safe-area-inset-left, 0px)); top: calc(var(--u) * 6); bottom: calc(var(--u) * 6); }
+html.m { --lw: 30vw; --rw: 0px; }
+html.m #hud-L { left: max(calc(var(--pu) * 26), calc(var(--pu) * 6 + env(safe-area-inset-left, 0px))); top: calc(var(--pu) * 10); bottom: calc(var(--pu) * 160); } /* (its foot over the stick; health stands on its own along the bottom: mobile.css) */
 html.m #hud-R, html.m #hud-rmid { display: contents; }
 html.m #hud-R .hud-spring, html.m #hud-band { display: none; }
 html.m #hud-L #hud-tl { max-width: none; }
@@ -254,18 +254,12 @@ html.m #hud-lmid #item-cards { width: 100% !important; }
 html.m #hud-L #coop-chat { position: relative; left: auto; right: auto; top: auto; bottom: auto; transform: none; width: 100%; align-items: flex-start; margin: 0 0 calc(var(--u) * 4); z-index: auto; zoom: 0.78; }
 html.m #hud-L #coop-chat:empty { display: none; }
 html.m #weapon-slots { display: none !important; }
-/* (the skills' tiles are the phone layer's own (mobile.js #m-tiles): the row's dividers left behind are not drawn) */
-html.m #hud-bc .ab-sep { display: none; }
 /* a button beside the left column (the left fire button, wherever it is put): the column's middle and the chat start right of it
    (hudlay.js HL.measure sets --m-lpad) */
 html.m #hud-lmid { padding-left: var(--m-lpad, 0px); }
 html.m #hud-L #coop-chat { box-sizing: border-box; padding-left: calc(var(--m-lpad, 0px) / 0.78); }
-/* the middle: between the left column and the buttons on the right (its pieces are drawn smaller with zoom, which shrinks vw too:
-   places and widths in % of the screen). From the top: the row of buttons, the team's cards, the guardian's bar (ui.js
-   UI.layoutCenter), then the great card and its lines */
-html.m #hud-rmid > #coop-hud { left: 57%; top: calc(var(--u) * 84); }
-html.m #bossbar, html.m #toasts, html.m #gain-host, html.m #anom-alert, html.m #interact-panel { left: 57%; }
-html.m #bossbar { width: 36%; }
+/* the middle (its pieces are drawn smaller with zoom, which shrinks vw too: places and widths in % of the screen). From the top: which way one
+   faces and the task, or the guardian's bar (ui.js UI.layoutCenter), then the great card and its lines */
 /* (a group of guardians: wider, each column's name smaller, so two or three names stay readable) */
 /* (mobile.css zooms #bossbar to 0.72: 84vw here is about 60vw on the screen - 60% came out as 43% and cut the names) */
 html.m #bossbar.multi { width: min(84vw, 1020px); }
@@ -279,8 +273,8 @@ html.m #anom-alert { min-width: 0; max-width: 36%; }
 html.m #toasts { max-width: 36%; gap: 3px; }
 html.m .toast { max-width: 100%; padding: 4px 14px; }
 html.m #interact-panel { min-width: 0; max-width: 36%; }
-html.m #wait-gauge { left: 57%; width: 25%; max-width: none; zoom: 0.8; } /* (clear of the reload button when a great card pushes it down) */
-html.m #banner { left: 39%; right: 25%; }
+html.m #wait-gauge { left: 50%; width: 25%; max-width: none; zoom: 0.8; } /* (clear of the reload button when a great card pushes it down) */
+html.m #banner { left: 25%; right: 25%; }
 
 /* ---- the flask's tile (ui.js UI.flEl / flaskTile, js/flask.js): a size up from the item tiles beside it, a bottle of dark glass drawn in
    it, its draught standing in the glass to the draughts left (--lv, moved here: --fl-t, over what is left of the drink while one is at
@@ -315,14 +309,10 @@ html.m #banner { left: 39%; right: 25%; }
 .ab.flask.ksel .fl-kit { background: rgba(58, 42, 20, 0.95); box-shadow: 0 0 0 1px #d8b070, 0 0 6px rgba(216, 176, 112, 0.5); }
 .ab.flask.ksel .fl-kit b { color: #ffe6b0; }
 .ab.flask.ksel .fl-glass { opacity: 0.5; }
-#m-tiles .ab.flask .fl-kit { right: 1px; top: 1px; }
 /* (the PC's tile likewise: the plate, 16px high and some 25px wide from the right edge, sat over the cork and neck at the middle - the
    bottle smaller and to the left while it is shown, its neck between the key and the plate and its foot clear of the count) */
 #hud-bc .ab.flask.kit .fl-glass { left: 6%; top: 8%; height: 62%; transform: none; }
 /* (the kit's plate over the bottle's neck on so small a button: the bottle a little lower and to the left while it is shown) */
-#m-tiles .ab.flask.kit .fl-glass { left: 42%; top: 16%; height: 62%; }
-#m-tiles .ab.flask .fl-kit i, #m-tiles .ab.flask .fl-kit i .gx { width: 11px; height: 11px; }
-#m-tiles .ab.flask .fl-kit b { font-size: 8px; }
 /* low on health, a draught left */
 .ab.flask.urge { animation: flurge 1.8s ease-in-out infinite; }
 @keyframes flurge { 0%, 100% { box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(176, 132, 84, 0.62), 0 0 0 2px rgba(0, 0, 0, 0.6); }
@@ -335,8 +325,6 @@ html.m #banner { left: 39%; right: 25%; }
   30% { box-shadow: inset 0 0 16px rgba(190, 90, 50, 0.5), 0 0 0 1px #d09a64, 0 0 16px rgba(210, 130, 70, 0.7); }
   100% { box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(176, 132, 84, 0.62), 0 0 0 2px rgba(0, 0, 0, 0.6); } }
 /* a phone: the tile is one of the row of buttons (mobile.js), square as they are; the count smaller */
-#m-tiles .ab.flask .fl-glass { top: 4%; height: 70%; }
-#m-tiles .ab.flask .cnt { font-size: 10px; bottom: 0; }
 /* ---- the big clock of a survival fight (survclock.js): under the compass, the seconds left large, a heading over them and a bar under
    them running down; from ten seconds a beat a second, from five a dull red; at the end the words 生き延びた a moment ---- */
 #surv-clock { position: absolute; left: 50%; top: 50px; transform: translateX(-50%); width: 220px; text-align: center; pointer-events: none; z-index: 5;

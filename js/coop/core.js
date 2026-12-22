@@ -28,9 +28,10 @@
   #coop-hud .ch-p.down .ch-b i{background:#7a2a20}#coop-hud .ch-p.down .ch-nm{color:#ff9a80}
   #coop-gate{position:fixed;left:50%;bottom:23%;transform:translateX(-50%);z-index:8300;padding:9px 20px;background:rgba(14,11,8,.92);border:1px solid rgba(255,200,80,.55);border-radius:4px;font:700 15px 'Noto Sans JP',sans-serif;color:#ffe2a0;display:none;pointer-events:none;text-align:center;line-height:1.5}
   #coop-gate small{display:block;font-size:11px;color:#a99d88;font-weight:500}
-  html.m #coop-hud{left:50%;right:auto;bottom:auto;top:calc(var(--u)*30);transform:translateX(-50%);flex-direction:row;gap:4px;zoom:.62}
-  html.m #coop-hud .ch-p{width:128px;padding:3px 6px 4px}html.m #coop-hud .ch-ic{display:none}html.m #coop-hud .ch-ping{display:none}html.m #coop-hud .ch-row:not(.ch-t){display:none}
-  html.m #coop-hud .ch-nm{font-size:12px}html.m #coop-hud .ch-b{margin-top:2px}
+  html.m #hud-L #coop-hud{position:static;gap:9px;margin-top:calc(var(--pu)*10);zoom:calc(var(--pu)/1px)}
+  html.m #coop-hud .ch-p{width:104px;padding:0;background:none;border:0;box-shadow:none}html.m #coop-hud .ch-ic,html.m #coop-hud .ch-ping,html.m #coop-hud .ch-b b,html.m #coop-hud .ch-row:not(.ch-t){display:none}
+  html.m #coop-hud .ch-nm{font:500 11.5px/1.2 var(--serif);color:#ece4d2}html.m #coop-hud .ch-b{height:3.5px;margin-top:3px;border:0;border-radius:2px;background:rgba(255,248,232,.22)}
+  html.m #coop-hud .ch-b i{background:#9fd18a}html.m #coop-hud .ch-p.low .ch-b i{background:#ee6f5a}html.m #coop-hud .ch-row{margin-top:3px;font-size:10.5px}
   html.m #coop-marks{zoom:.66}html.m #coop-gate,html.m #coop-rv,html.m #coop-msg,html.m #coop-spec{zoom:.7}
   html.m #coop-chat{right:auto;left:50%;transform:translateX(-50%);bottom:auto;top:calc(var(--u)*62);width:48vw;align-items:center;zoom:.7}
   #interact-panel .ip-note .coop-own{color:#b9ad93;font-weight:500}

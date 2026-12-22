@@ -28,7 +28,7 @@ const PIECES = String.raw`(() => {
   one('#hud-tl'); one('#hud-tr'); one('#hud-bl'); one('#hud-br'); one('#hud-bc');
   for (const id of ['hud-lmid', 'hud-rmid']) { const m = document.getElementById(id); if (m && getComputedStyle(m).display !== 'contents') { const mr = m.getBoundingClientRect(); for (const c of m.children) { if (!seen(c)) continue; const r = c.getBoundingClientRect(); if (r.height < 2) continue; add('#' + (c.id || id), c, { left: r.left, right: r.right, top: Math.max(r.top, mr.top), bottom: Math.min(r.bottom, mr.bottom) }); } } }
   one('#coop-chat'); one('#compass'); one('#bossbar');
-  // the guide's card (guidecard.js): on a PC it stands free (on a phone it is in the left column, counted there)
+  // the guide's card (guidecard.js): it stands free on a PC (on a phone too: over health)
   { const g = document.getElementById('guide'); if (g && g.classList.contains('on') && g.parentElement && g.parentElement.id === 'hud') add('#guide', g); }
   // the middle
   const aa = document.getElementById('anom-alert'); if (aa) add('#anom-alert', aa);
@@ -40,8 +40,8 @@ const PIECES = String.raw`(() => {
     if (m.matches('.tgt-edge') && (!document.documentElement.classList.contains('m') || m.querySelector('i').style.display === 'none')) continue; /* (the arrows to foes off the screen: kept in the free room on a phone, enemies.js E.edgeMark) */
     if (m.matches('.om, .tm, .sm, .fm, #guide-mk') && !m.classList.contains('off')) continue; /* (a mark over the thing itself, in view, goes with the world: only those pinned to the edge are the HUD's to place) */
     add('mark ' + (m.textContent || '').replace(/\s+/g, ' ').slice(0, 14), m); }
-  // a phone's buttons and tiles
-  for (const b of document.querySelectorAll('#m-btns .mb, #m-tiles .ab')) add('btn ' + (b.id || b.dataset.id || b.className.split(' ').slice(0, 2).join('.')), b);
+  // a phone's buttons, and the gun's name, the way and the goal beside them
+  for (const b of document.querySelectorAll('#m-btns .mb, #m-gun, #m-top')) add('btn ' + (b.id || b.dataset.id || b.className.split(' ').slice(0, 2).join('.')), b);
   one('#m-lantern'); one('#coop-spec'); one('#coop-qbtn');
   const bad = [], outside = [];
   for (const p of out) if (p.l < -1 || p.t < -1 || p.r > W + 1 || p.b > H + 1) outside.push(p.n + ' ' + [p.l, p.t, p.r, p.b].map(Math.round).join(','));

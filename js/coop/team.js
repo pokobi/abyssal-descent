@@ -53,13 +53,11 @@
   #coop-quick span{padding:2px 7px;background:rgba(12,10,8,.88);border:1px solid rgba(190,158,94,.45);border-radius:3px;color:#e8d6b0;white-space:nowrap}
   #coop-quick b{color:#ffd27a;margin-right:4px;font-weight:700}
   #coop-qbtn{position:fixed;z-index:9050;display:none;align-items:center;justify-content:center;width:calc(var(--u,1px)*40);height:calc(var(--u,1px)*40);
-    right:calc(env(safe-area-inset-right,0px) + var(--u,1px)*150);top:calc(var(--u,1px)*6);border-radius:50%;color:#e2cd9c;font-size:calc(var(--u,1px)*19);touch-action:none;
-    background:radial-gradient(circle at 50% 32%,rgba(40,35,28,.74),rgba(12,10,8,.74) 70%);border:1.5px solid rgba(201,164,92,.62);
-    box-shadow:inset 0 0 0 2px rgba(0,0,0,.45),inset 0 0 0 3px rgba(201,164,92,.16),0 2px 8px rgba(0,0,0,.55)}
+    right:calc(env(safe-area-inset-right,0px) + var(--pu,1px)*110);top:calc(var(--pu,1px)*26 - var(--u,1px)*20);color:#f4ead2;font-size:calc(var(--u,1px)*19);touch-action:none}
   html.m-play #coop-qbtn.on{display:flex}
-  #coop-qbtn svg{height:calc(var(--u,1px)*19);width:auto;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;overflow:visible;filter:drop-shadow(0 1px 1px rgba(0,0,0,.9))}
-  html.m-play.coop-qon #hud-tr{right:calc(var(--trR,0px) + var(--u,1px)*48)}
-  #coop-qbtn.open{color:#1a140c;background:radial-gradient(circle at 50% 35%,rgba(236,212,154,.86),rgba(170,132,66,.8) 72%)}
+  #coop-qbtn svg{height:calc(var(--u,1px)*19);width:auto;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;overflow:visible;filter:drop-shadow(0 0 2px rgba(0,0,0,.6))}
+  html.m-play.coop-qon #hud-tr{right:calc(var(--trR,0px) + var(--u,1px)*42)}
+  #coop-qbtn.open{color:#ffe3a0}
   #coop-qmenu{position:fixed;z-index:9060;display:none;flex-direction:column;gap:5px;right:calc(env(safe-area-inset-right,0px) + var(--u,1px)*128);top:calc(var(--u,1px)*52)}
   #coop-qmenu.on{display:flex}
   #coop-qmenu button{min-width:calc(var(--u,1px)*120);min-height:calc(var(--u,1px)*38);padding:0 14px;font:700 calc(var(--u,1px)*15) 'Noto Sans JP',sans-serif;color:#efe2c4;text-align:left;
@@ -156,7 +154,8 @@
     let pingT = -9;
     const THINGS = { chest: ['📦', '宝箱'], npc: ['❓', '人影'], shrine: ['⛩️', '祭壇'], anvil: ['⚒️', '金床'], cauldron: ['⚗️', '練成の釜'], celldoor: ['🚪', '扉'] };
     function pingAim() {
-      const c = G.camera, d = V(0, 0, -1).applyQuaternion(c.quaternion), o = c.position.clone();
+      // (a phone: at what was tapped - mobile.js pingAt)
+      const c = G.camera, d = G.mPingDir ? G.mPingDir.clone() : V(0, 0, -1).applyQuaternion(c.quaternion), o = c.position.clone();
       const hit = G.world.raycast(o, d, 90), t = hit ? hit.t : 40;
       const eh = G.enemies.raycast(o, d, t, 0.45, new Set());
       // (f: the foe itself, which your own mark follows; id: its number, which the others' marks follow)

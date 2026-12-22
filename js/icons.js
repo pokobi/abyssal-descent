@@ -346,7 +346,8 @@
   const SPEC = {}, FALLBACK = {};
   // overshield (next to the HP): a see-through light-blue shield with a pale rim
   const OS = () => [{ d: PATHS.shield || '', c: '#8fdcff', o: 0.62, ring: '#d8f4ff' }, { d: PATHS.shield || '', c: '#ffffff', o: 0.2, s: 0.6, x: 102, y: 90 }];
-  IC.def = function (key, layers, fallback) { SPEC[key] = layers; if (fallback) FALLBACK[key] = fallback; delete SVG[key]; dropImg(key); return key; };
+  const FLAT = {}; // (IC.flat's, below)
+  IC.def = function (key, layers, fallback) { SPEC[key] = layers; if (fallback) FALLBACK[key] = fallback; delete SVG[key]; delete FLAT[key]; dropImg(key); return key; };
   IC.has = (key) => !!SPEC[key];
   IC.keys = () => Object.keys(SPEC);
   // (emoji that still reached the page as the system's own coloured pictures: the coin - a disc with a raised rim and a lozenge struck
@@ -422,6 +423,29 @@
     return SVG[key];
   }
   IC.svg = svgOf;
+  // The same drawing flat and pale, with no dark edge but a breath of shadow round it: the phone's signs, which lie on glass (js/mobile.js).
+  // Every layer keeps its own colour, washed towards ivory, so that what is inside the shape can still be told. A data address, made once
+  IC.flat = function (key) {
+    if (FLAT[key]) return FLAT[key];
+    const layers = SPEC[key]; if (!layers) return '';
+    let sh = '', fl = '';
+    for (const l of layers) {
+      if (!l.d || l.back) continue;
+      const s = (l.s || 1) * (l.gk || 1);
+      let tf = '';
+      if (l.gr) tf += `rotate(${l.gr} 256 256) `;
+      if (l.gk) tf += `translate(256 256) scale(${l.gk}) translate(-256 -256) `;
+      if (l.s || l.x || l.y) tf += `translate(${l.x || 0} ${l.y || 0}) scale(${l.s || 1})`;
+      tf = tf ? ` transform="${tf.trim()}"` : '';
+      const fr = l.ev ? ' fill-rule="evenodd"' : '';
+      const g = hexRgb(l.c), lum = (g[0] * 0.3 + g[1] * 0.59 + g[2] * 0.11) / 255;
+      // (a dark layer comes up more than a light one: on the picture behind it a dark sign would not be seen)
+      const c = mix(l.c, '#f2ead6', 0.34 + 0.34 * (1 - lum));
+      sh += `<path${tf}${fr} d="${l.d}" stroke-width="${(26 / s).toFixed(1)}"/>`;
+      fl += `<path${tf}${fr} d="${l.d}" fill="${c}"${l.o != null ? ` opacity="${l.o}"` : ''}/>`;
+    }
+    return (FLAT[key] = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 552 552" width="138" height="138"><g fill="none" stroke="#120e08" stroke-opacity=".22" stroke-linejoin="round">${sh}</g>${fl}</svg>`));
+  };
   // ---------------- bitmap form (what the page shows) ----------------
   // An inline SVG is drawn path by path - its outline group through an offscreen layer of its own - into every tile it touches,
   // each time the tile is rasterised; and a screen that becomes visible (the inventory, opened) has all its tiles rasterised at

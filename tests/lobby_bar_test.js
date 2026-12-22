@@ -265,7 +265,7 @@ const PORT = +process.env.COOP_PORT || 9987;
     await m.eval(`G.save.data.settings.askTutorial = false; G.sfx.setVolume && G.sfx.setVolume(0); G.Lobby.enter({ noAsk: true }); G.ui.clearScreen(); G.game.state = 'playing'; G.input.requestLock();
       window.lay = () => { const box = (el) => { if (!el || !el.getClientRects().length) return null; const r = el.getBoundingClientRect(); return r.width && r.height ? [r.left, r.top, r.right, r.bottom] : null; };
         const mine = [...document.querySelectorAll('#lbar .lb-i')].map(box).filter(Boolean);
-        const others = [...document.querySelectorAll('#m-btns .mb, #coop-qbtn, #hud-br, #area-title, #area-sub, #hall-cls, #objective, #guide, #hud-bl, #ability-row, #item-row, #m-tiles > *')].map((e) => [e.id || e.dataset.id, box(e)]).filter((x) => x[1]);
+        const others = [...document.querySelectorAll('#m-btns .mb, #coop-qbtn, #hud-br, #area-title, #area-sub, #hall-cls, #objective, #guide, #hud-bl, #m-gun, #m-top')].map((e) => [e.id || e.dataset.id, box(e)]).filter((x) => x[1]);
         const hit = []; for (const a of mine) for (const [n, o] of others) if (a[0] < o[2] - 1 && a[2] > o[0] + 1 && a[1] < o[3] - 1 && a[3] > o[1] + 1) hit.push(n);
         return { n: mine.length, ids: [...document.querySelectorAll('#lbar .lb-i')].map((e) => e.dataset.id).join(), min: Math.min(...mine.map((a) => Math.min(a[2] - a[0], document.querySelector('#lbar .lb-ic').getBoundingClientRect().height))), hit: [...new Set(hit)], on: document.getElementById('lbar').classList.contains('on'), W: innerWidth, H: innerHeight,
           inside: mine.every((a) => a[0] >= 0 && a[2] <= innerWidth && a[1] >= 0 && a[3] <= innerHeight), top: Math.round(Math.min(...mine.map((a) => a[1]))),

@@ -12,7 +12,7 @@ const PORT = +process.env.COOP_PORT || 9981;
     const pc = await ch.page(`http://127.0.0.1:${PORT}/index.html?pc=1`);
     await pc.until("window.G && G.game && G.game.state === 'title'", 90000);
     check(await pc.eval('!document.getElementById("m-hometip")'), 'a PC page shows no iPhone note');
-    check(await pc.eval('!document.getElementById("m-ui") && !window.__mobile && !document.getElementById("m-tiles")'), 'a PC page has none of the phone layer');
+    check(await pc.eval('!document.getElementById("m-ui") && !window.__mobile && !document.getElementById("m-btns")'), 'a PC page has none of the phone layer');
     await pc.close();
     // iPhone: the page declares itself a home-screen app, and Safari is told how to get there
     const ip = await ch.page('about:blank');
@@ -42,16 +42,18 @@ const PORT = +process.env.COOP_PORT || 9981;
     await p.eval('(() => { const f = document.documentElement.requestFullscreen; window.__fsN = 0; document.documentElement.requestFullscreen = function () { window.__fsN++; return f.apply(this, arguments); }; })(); 1');
     const W = await p.eval('innerWidth'), H = await p.eval('innerHeight');
     console.log('screen', W, H, 'field', await p.eval('G.world.biome + (G.world.layout ? "/" + G.world.layout : "")'));
-    check(await p.eval('document.querySelectorAll("#m-tiles .ab").length') >= 9, 'skills and items are placed as buttons of their own');
+    // (the skills on one button, each a flick its own way; the thrown things, the grapple, the reload and the left trigger on buttons of their own)
+    check(await p.eval('["fire", "fireL", "ads", "tech", "jump", "crouch", "hook", "nade", "reload", "pause", "bag"].filter((id) => { const e = document.querySelector("#m-btns .mb[data-id=" + id + "]"); return !e || !e.getClientRects().length; }).join()') === '', 'every button of the fight is on the screen');
+    check(await p.eval('(() => { const P = G.player, n = P.skills.filter(Boolean).length, w = [...document.querySelectorAll("#m-btns .mb[data-id=tech] .sat, #m-btns .mb[data-id=tech] .mi, #m-btns .mb[data-id=tech] .pc")].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== "hidden" && /url/.test(getComputedStyle(e).backgroundImage)).length; return n > 0 && w >= n; })()'), 'and every skill had is drawn on the skills\' one ' + await p.eval('JSON.stringify([G.player.skills.map((s) => s && s.id), document.querySelector("#m-btns .mb[data-id=tech]").outerHTML.length])'));
     check(await p.eval('document.querySelector("[data-id=use]").style.display') === 'none', 'there is no interact button by default');
     // the buttons' signs are drawn (an emoji is drawn by the phone in its own bright colours), and nothing on the screen covers anything else
     check(await p.eval('[...document.querySelectorAll("#m-btns .mb")].every((b) => !!b.querySelector(".mi svg") && !/[\\u{1F300}-\\u{1FAFF}\\u2600-\\u27BF]/u.test(b.textContent))'), 'every button carries a drawn sign, no emoji');
-    check(await p.eval('document.querySelector("[data-id=ping]").style.display') !== 'none', 'the ping button alone too (the ping works alone)');
+    check(await p.eval('document.querySelector("[data-id=ping]").style.display') === 'none', 'nor a ping button (two taps on the view ping; a button of its own can be asked for in the layout screen)');
     // (at the sizes of real phones, landscape: the test's own window is far smaller than any phone. Round buttons are compared as circles)
     const touchF = (type, pts) => p.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([id, x, y]) => ({ id, x, y })) });
     for (const [sw, sh] of [[844, 390], [667, 375], [932, 430]]) {
       await p.send('Emulation.setDeviceMetricsOverride', { width: sw, height: sh, deviceScaleFactor: 1, mobile: false }); await sleep(400); await p.eval('window.__mobile.layout(); 1'); await sleep(500);
-      const lay = await p.eval(`(() => { const W = innerWidth, H = innerHeight, els = [...document.querySelectorAll('#m-btns .mb'), ...document.querySelectorAll('#m-tiles .ab')].filter((e) => e.offsetParent && getComputedStyle(e).display !== 'none'), bad = [];
+      const lay = await p.eval(`(() => { const W = innerWidth, H = innerHeight, els = [...document.querySelectorAll('#m-btns .mb')].filter((e) => e.offsetParent && getComputedStyle(e).display !== 'none'), bad = [];
         const R = els.map((e) => [e.dataset.id || e.className.split(' ').slice(0, 2).join('.'), e.getBoundingClientRect(), e.classList.contains('mb')]);
         for (const [n, r] of R) if (r.left < 0 || r.top < 0 || r.right > W || r.bottom > H) bad.push(n + ' off screen');
         for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) {
@@ -64,18 +66,17 @@ const PORT = +process.env.COOP_PORT || 9981;
         const hb = document.getElementById('hud-bl').getBoundingClientRect(), fr = document.querySelector('[data-id=fire]').getBoundingClientRect();
         return JSON.stringify({ W, H, n: R.length, bad, small, hp: Math.round(hb.right), fire: Math.round(fr.left) }); })()`);
       const lyo = JSON.parse(lay);
-      // (an empty place in the row - a skill not had - is not shown: mobile.js tileRow)
-      check(lyo.W === sw && lyo.n >= 12 && !lyo.bad.length, `${sw}x${sh}: the buttons and tiles lie apart, all on the screen ` + lay);
-      check(!lyo.small.length, `${sw}x${sh}: and none is smaller than ${sw >= 800 ? 40 : 31} px (a small phone: the tiles share less room) ` + lyo.small.join(','));
+      check(lyo.W === sw && lyo.n >= 11 && !lyo.bad.length, `${sw}x${sh}: the buttons lie apart, all on the screen ` + lay);
+      check(!lyo.small.length, `${sw}x${sh}: and none is smaller than ${sw >= 800 ? 40 : 31} px (a small phone: all of it smaller) ` + lyo.small.join(','));
       if (sw !== 844) continue;
-      // a tap on the weapon / ammo panel takes up the next weapon
-      { const tok0 = await p.eval('String(G.weapons.curTok() === "m" ? "m" : G.player.wIdx)'), wi = await p.eval('(() => { const r = document.getElementById("weapon-info").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()');
+      // a tap on the gun's name takes up the next weapon
+      { const tok0 = await p.eval('String(G.weapons.curTok() === "m" ? "m" : G.player.wIdx)'), wi = await p.eval('(() => { const r = document.getElementById("m-gun").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()');
         // (a tap is a finger down and up within 300 ms: a slow frame of the headless browser can hold the two apart for longer - then it is tapped once more)
         for (let i = 0; i < 2; i++) {
           await touchF('touchStart', [[3, wi[0], wi[1]]]); await touchF('touchEnd', []);
           if (await p.until(`String(G.weapons.curTok() === "m" ? "m" : G.player.wIdx) !== ${JSON.stringify(tok0)}`, 3000).then(() => true, () => false)) break;
         }
-        check(await p.eval('String(G.weapons.curTok() === "m" ? "m" : G.player.wIdx)') !== tok0, 'a tap on the ammo panel takes up the next weapon ' + await p.eval(`JSON.stringify([innerWidth, innerHeight, !!document.fullscreenElement, window.__fsN || 0, ${JSON.stringify(wi)}, (document.elementFromPoint(${wi[0]}, ${wi[1]}) || {}).id, G.game.state, G.input.locked])`));
+        check(await p.eval('String(G.weapons.curTok() === "m" ? "m" : G.player.wIdx)') !== tok0, 'a tap on the gun\'s name takes up the next weapon ' + await p.eval(`JSON.stringify([innerWidth, innerHeight, !!document.fullscreenElement, window.__fsN || 0, ${JSON.stringify(wi)}, (document.elementFromPoint(${wi[0]}, ${wi[1]}) || {}).id, G.game.state, G.input.locked])`));
         await p.eval('window.__mobile.tapKey(G.BIND.w1[0]); 1'); await p.until('G.player.meleeMode === false && G.weapons.switchT <= 0', 4000).catch(() => {}); }
     }
     await p.send('Emulation.clearDeviceMetricsOverride'); await sleep(400); await p.eval('window.__mobile.layout(); 1'); await sleep(300);
@@ -318,9 +319,9 @@ const PORT = +process.env.COOP_PORT || 9981;
     await p.eval('document.getElementById("m-layout").click(); 1');
     await sleep(300);
     const frames = await p.eval('[...document.querySelectorAll(".me-b.panel")].map((e) => e.textContent).join(",")');
-    check(frames.includes('コイン・時間') && frames.includes('HP・状態') && frames.includes('武器・弾') && frames.includes('エリア・目標'), 'the editor offers the information panels too (' + frames + ')');
+    check(frames.includes('コイン') && frames.includes('HP・薬瓶') && frames.includes('方位・目標') && frames.includes('エリア'), 'the editor offers the information panels too (' + frames + ')');
     const before = await p.eval('(() => { const r = document.getElementById("hud-tr").getBoundingClientRect(); return [r.left, r.top, r.width]; })()');
-    const fr = await p.eval('(() => { const e = [...document.querySelectorAll(".me-b.panel")].find((x) => x.textContent === "コイン・時間"), r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()');
+    const fr = await p.eval('(() => { const e = [...document.querySelectorAll(".me-b.panel")].find((x) => x.textContent === "コイン"), r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()');
     await touch('touchStart', [[11, fr[0], fr[1]]]); await touch('touchMove', [[11, fr[0] - 120, fr[1] + 90]]); await touch('touchEnd', []);
     await sleep(200);
     await p.eval('document.getElementById("me-done").click(); 1');
@@ -331,7 +332,7 @@ const PORT = +process.env.COOP_PORT || 9981;
     // its size
     await p.eval('G.game.state = "modal"; G.ui.settings(() => {}); document.getElementById("m-layout").click(); 1');
     await sleep(300);
-    await p.eval('(() => { const e = [...document.querySelectorAll(".me-b.panel")].find((x) => x.textContent === "コイン・時間"); e.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 31, clientX: 5, clientY: 5, bubbles: true })); e.dispatchEvent(new PointerEvent("pointerup", { pointerId: 31, bubbles: true })); const s = document.getElementById("me-size"); s.value = 1.6; s.oninput({ target: s }); })(); 1');
+    await p.eval('(() => { const e = [...document.querySelectorAll(".me-b.panel")].find((x) => x.textContent === "コイン"); e.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 31, clientX: 5, clientY: 5, bubbles: true })); e.dispatchEvent(new PointerEvent("pointerup", { pointerId: 31, bubbles: true })); const s = document.getElementById("me-size"); s.value = 1.6; s.oninput({ target: s }); })(); 1');
     await sleep(200);
     const zoomed = await p.eval('getComputedStyle(document.querySelector("#hud-tr > *")).zoom');
     check(+zoomed > 0.6 * 0.8 * 1.5, 'a panel can be made bigger (zoom ' + zoomed + ')');

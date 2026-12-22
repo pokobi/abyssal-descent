@@ -11,6 +11,7 @@
 
   GH.active = () => !!h;
   GH.winding = () => !!(h && h.ph === 'wind');
+  GH.idle = () => !!(h && h.ph === 'idle'); // (up and still: the phone's button winds it from here, mobile.js)
 
   // ---------------- viewmodel ----------------
   const POSE = {
@@ -181,6 +182,7 @@
     h.ph = 'lower'; h.t = 0; h.from = h.pose.slice();
   };
   function showHint(on) {
+    if (document.documentElement.classList.contains('m')) return; // (a phone says it beside the trigger: mobilehud.js)
     if (!hint) { hint = document.createElement('div'); hint.id = 'gren-hint'; (G.ui.el && G.ui.el.hud || document.body).appendChild(hint); }
     if (on && h) {
       const it = G.ITEM_BY_ID[h.id];

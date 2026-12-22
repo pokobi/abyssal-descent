@@ -13,6 +13,8 @@
 //  - Some of it stops time (CFG.pauseKinds: what is about where to look - the HP, the flask, the skills, the ammo, the task, a foe and
 //    its bar, a red circle, the gates): the world stands, all is dimmed but that one thing (the spotlight), and a key or a tap goes on.
 //    The practice of a control never stops time. In the first area at most CFG.holdsArea1 stops; past that they come as hints.
+//  - A phone's own practice of its buttons (TOUCH), once, for a save whose hall guide is long over: a skill flicked, held to gather it or to
+//    aim it, put away. A new player gets the same in the hall's goals; the station has it again.
 //  - Later, a short note the first time something is met (a chest, a merchant, a guardian...): it fades by itself, nothing stops.
 //  - Alone only (CFG.soloOnly): with others in the game nothing of it shows, and while it runs the door is shut to those who would
 //    join (the shared game asks GD.closed; it tells this page it is shared through GD.together - nothing here knows that game).
@@ -47,6 +49,8 @@
   const K = (a) => (phone() ? C().btn(a) : k(G.K(a)));
   const CLICK = () => pc(C().mouse('l'), C().btn('fire'));
   const RCLICK = () => pc(C().mouse('r'), C().btn('ads'));
+  // (what a thing taught is on the screen: a phone has its own - mobile.js G.mEl)
+  const at = (a, el) => (phone() && G.mEl ? G.mEl(a) : el);
   // (a page that is a test's - tests/coop/cdp.js marks it: time never stands and the door stays open, as the other tests expect)
   const soft = () => !!window.ABYSS_GUIDE_SOFT;
   // the shared game says when others are in it (js/coop/core.js puts its own here)
@@ -55,7 +59,7 @@
 
   // ---------------- what is kept ----------------
   // save.data.guide = { hall: { done: [step ids], end: bool }, seen: { id: 1 }, quiet: bool (a save from before: notes not shown),
-  //   fight: bool (the first area's hints over) }
+  //   fight: bool (the first area's hints over), touch: { done: [step ids], end: bool, told: bool } (the phone's practice) }
   const SAVE = () => {
     const d = G.save.data;
     if (!d.guide || typeof d.guide !== 'object') {
@@ -67,6 +71,8 @@
     const g = d.guide;
     if (!g.hall || typeof g.hall !== 'object') g.hall = { done: [], end: false };
     if (!Array.isArray(g.hall.done)) g.hall.done = [];
+    if (!g.touch || typeof g.touch !== 'object') g.touch = { done: [], end: false };
+    if (!Array.isArray(g.touch.done)) g.touch.done = [];
     if (!g.seen || typeof g.seen !== 'object') g.seen = {};
     if (g.fight === undefined) g.fight = !!g.quiet; // (a save from before the fight's hints: as its notes are)
     return g;
@@ -91,10 +97,23 @@
   const HUD_PAGES = () => [
     { title: 'HP', lines: [{ a: '0になると倒れる' }], at: () => ({ el: $('hp-wrap') || $('hud-bl') }) },
     { title: '薬瓶', lines: [{ k: K('flask'), a: `HPを${flaskPct()}%回復` }], sub: `${G.Flask ? G.Flask.max() : 3}回まで　守護者を倒すと補充`, at: () => ({ el: G.ui.flEl }) },
-    { title: 'スキル', lines: [{ k: skillKs(), a: 'スキル' }, { k: K('skill1'), a: 'アルティメット' }], sub: '暗い間はクールタイム', at: () => ({ el: abShown() }) },
-    { title: '残弾と弾薬', lines: [{ k: K('reload'), a: 'リロード' }], sub: '空になると自動でリロード', at: () => ({ el: $('weapon-info') }) },
+    { title: 'スキル', lines: [{ k: skillKs(), a: pc('スキル', 'はじいてスキル') }, { k: K('skill1'), a: pc('アルティメット', '上へはじいてアルティメット') }], sub: '暗い間はクールタイム', at: () => ({ el: at('skill1', abShown()) }) },
+    { title: pc('残弾と弾薬', '残弾'), lines: [{ k: K('reload'), a: 'リロード' }], sub: '空になると自動でリロード', at: () => ({ el: phone() ? [at('fire'), at('reload')].filter(Boolean) : $('weapon-info') }) },
+    ...(phone() ? [{ title: '武器', lines: [{ k: K('gun'), a: 'タップで持ち替え' }], at: () => ({ el: at('gun') }) }] : []),
     { title: '目標', lines: [{ a: 'ランではここに達成条件' }, { a: '達成すると奥の門が開く' }], at: () => ({ el: $('objective') }) },
   ];
+  // a skill gathered, one set down on a spot: the first there is of each (skillcast.js); held - on a phone the finger stays down - and put away
+  const ofKind = (kd) => (P().skills || []).findIndex((s) => s && G.SkillCast && G.SkillCast.kind(s.id) === kd);
+  const hasGren = () => (P().slotCells ? P().slotCells('g') : []).some((id) => id && G.abilities.grenHave(id) > 0);
+  // (a phone: the first skill there is, and which way its button is flicked for it)
+  const firstI = () => Math.max(1, (P().skills || []).findIndex((s, i) => i > 0 && s)), firstK = () => K('skill' + (firstI() + 1));
+  const firstA = () => ['上へはじいて', '左へはじいて', '下へはじいて', '右へはじいて', 'タップで'][firstI()] + 'スキル';
+  const HOLD = [
+    { k: () => K('skill' + (ofKind('charge') + 1)), a: () => '押し続けてためる　離すと発動', ok: (s) => s.gath, need: () => ofKind('charge') >= 0 },
+    { k: () => pc(`${K('skill' + (ofKind('place') + 1))}${CLICK()}`, K('skill' + (ofKind('place') + 1))), a: () => pc('場所を狙って発動', '押し続けて場所を狙う　離すと発動'), ok: (s) => s.spot, need: () => ofKind('place') >= 0 },
+  ];
+  const HOLDG = { k: () => K('grenade'), a: () => '押し続けて狙う　離すと投げる', ok: (s) => s.thrown, need: hasGren };
+  const OFF = [{ k: () => pc(RCLICK(), C().btn('off')), a: () => pc('ためる・狙う間に押して解除', '押し続けたまま運んで離すと解除'), ok: (s) => s.off, need: () => ofKind('charge') >= 0 || ofKind('place') >= 0 || (phone() && hasGren()) }];
   const HALL = [
     { id: 'look', title: '見回す・移動',
       parts: [
@@ -127,23 +146,24 @@
       sub: () => '頭に当てると大ダメージ' },
     { id: 'melee', title: '武器の切り替え・近接武器',
       parts: [
-        { k: () => `${K('w1')}${K('w2')}`, a: () => '銃の切り替え', ok: (s) => s.swap, need: () => (G.weapons.gunSlots ? G.weapons.gunSlots().filter(Boolean).length : 2) > 1 },
-        { k: () => `${K('w3')}${CLICK()}`, a: () => '近接武器で攻撃', ok: (s) => s.mhit },
+        { k: () => pc(`${K('w1')}${K('w2')}`, K('gun')), a: () => pc('銃の切り替え', 'タップで銃を持ち替え'), ok: (s) => s.swap, need: () => (G.weapons.gunSlots ? G.weapons.gunSlots().filter(Boolean).length : 2) > 1 },
+        { k: () => `${pc(K('w3'), K('gun'))}${CLICK()}`, a: () => pc('近接武器で攻撃', '近接武器に持ち替えて攻撃'), ok: (s) => s.mhit },
         { k: () => K('reload'), a: () => '近接武器で押し続けて防御', ok: (s) => s.guard },
       ],
-      sub: () => pc(`${C().mouse('r')} 重撃　${C().mouse('w')} 切り替え`, `${k('構え')} 重撃`) },
+      sub: () => pc(`${C().mouse('r')} 重撃　${C().mouse('w')} 切り替え`, `${K('ads')} 重撃`) },
     { id: 'skill', title: 'スキルとアルティメット',
       parts: [
-        { k: () => skillKs(), a: () => 'スキル', ok: (s) => s.sk, need: () => skillSlots().length > 0 },
-        { k: () => K('skill1'), a: () => 'アルティメット', ok: (s) => s.ult, need: () => !!ultSlot() },
+        { k: () => pc(skillKs(), firstK()), a: () => pc('スキル', firstA()), ok: (s) => s.sk, need: () => skillSlots().length > 0 },
+        { k: () => K('skill1'), a: () => pc('アルティメット', '上へはじいてアルティメット'), ok: (s) => s.ult, need: () => !!ultSlot() },
       ],
-      sub: () => '手に持つ型のアルティメットは再入力で解除' },
+      sub: () => pc('手に持つ型のアルティメットは再入力で解除', '指を置くと向きが出る') },
+    { id: 'hold', title: 'ためる・狙う・解除', parts: HOLD.concat(OFF), need: () => HOLD.concat(OFF).some((q) => q.need()) },
     { id: 'items', title: '投擲物と消耗品',
       parts: [
-        { k: () => `${K('grenade')}${CLICK()}`, a: () => '投擲物を構えて投げる', ok: (s) => s.thrown },
-        { k: () => K(SLOTKEY[multiSlot()] || 'grenade'), a: () => '長押しで種類を選択', ok: (s) => s.wheel, need: () => !!multiSlot() },
+        { k: () => pc(`${K('grenade')}${CLICK()}`, K('grenade')), a: () => pc('投擲物を構えて投げる', '押し続けて狙う　離すと投げる'), ok: (s) => s.thrown },
+        { k: () => K(SLOTKEY[multiSlot()] || 'grenade'), a: () => pc('長押しで種類を選択', multiSlot() === 'g' ? '上へはじいて種類を変更' : '長押しで種類を選択'), ok: (s) => s.wheel || s.kindSw, need: () => !!multiSlot() },
       ],
-      sub: () => `${K('flask')} 薬瓶　${K('item1')} 消耗品` },
+      sub: () => `${K('flask')} 薬瓶` + (phone() && !(G.mEl && G.mEl('item1')) ? '' : `　${K('item1')} 消耗品`) },
     { id: 'rope', title: 'グラップルとパイルドライバー',
       parts: [
         { k: () => K('grapple'), a: () => '長押しで壁や天井へグラップル', ok: (s) => s.grap },
@@ -161,48 +181,75 @@
       sub: () => '難易度は難易度の碑で変更' },
   ];
   GD.HALL = HALL;
+  // the phone's practice of its own buttons, for one who knows the game
+  const TOUCH = [
+    { id: 't_flick', title: 'スキルははじいて発動',
+      parts: [
+        { k: () => firstK(), a: () => firstA(), ok: (s) => s.sk, need: () => skillSlots().length > 0 },
+        { k: () => K('skill1'), a: () => '上へはじいてアルティメット', ok: (s) => s.ult, need: () => !!ultSlot() },
+      ],
+      sub: () => '指を置くと向きが出る' },
+    { id: 't_hold', title: 'ためる・狙う', parts: HOLD.concat(HOLDG), need: () => HOLD.concat(HOLDG).some((q) => q.need()) },
+    { id: 't_off', title: '解除', parts: OFF, need: () => OFF[0].need(),
+      sub: () => `${K('gun')} タップで持ち替え　${K('flask')} HPの表示をタップで薬瓶` },
+  ];
+  GD.TOUCH = TOUCH;
   // a station used (lobby.js L.prompt / L.open tell it): kept on the step that is up
   GD.used = function (id) { if (st) (st.used || (st.used = {}))[id] = true; if (id === 'armory') tourStart(); };
   const inRange = () => { const L = G.Lobby; if (!L || !L.LAYOUT) return false; return P().pos.x - L.LAYOUT.origin.x > L.LAYOUT.hall.x1 + 0.3; };
 
   // ---------------- the hall's run of goals ----------------
   let st = null, cur = -1, doneT = 0, holdT = 0;
-  const hallOn = () => GD.on() && !SAVE().hall.end && !!G.Lobby && G.Lobby.active;
-  const nextIdx = () => { const d = SAVE().hall.done; return HALL.findIndex((s) => !d.includes(s.id)); };
+  // (which goals: the hall's, or, those long over, the phone's practice once)
+  let Q = HALL;
+  const touchDue = () => phone() && SAVE().hall.end && !SAVE().touch.end;
+  const book = () => (Q === TOUCH ? SAVE().touch : SAVE().hall);
+  const closeBook = () => { const g = SAVE(); g.hall.end = true; if (phone()) g.touch.end = true; write(); };
+  const hallOn = () => GD.on() && (!SAVE().hall.end || touchDue()) && !!G.Lobby && G.Lobby.active;
+  const wanted = (s) => !s.need || s.need();
+  const nextIdx = () => { const d = book().done; return Q.findIndex((s) => !d.includes(s.id) && wanted(s)); };
+  const stepN = () => `${Q.filter((s, i) => i <= cur && (i === cur || wanted(s))).length} / ${Q.filter((s, i) => i === cur || wanted(s)).length}`;
   GD.hallActive = () => cur >= 0 && hallOn();
-  GD.state = () => ({ step: cur >= 0 ? HALL[cur].id : null, idx: cur, n: HALL.length, s: st, done: SAVE().hall.done.slice(), end: !!SAVE().hall.end,
+  GD.state = () => ({ step: cur >= 0 ? Q[cur].id : null, idx: cur, n: Q.length, s: st, done: book().done.slice(), end: !!book().end,
     hold: hold ? { id: hold.id, i: hold.i, n: hold.pages.length, stop: !!hold.stop } : null, hint: hintNow ? hintNow.id : null, fight: !SAVE().fight,
     tour: tour ? { i: tour.i, n: CLS_PAGES.length } : null });
   function begin(i) {
     cur = i; doneT = 0; holdT = 0;
     const p = P();
-    st = { turn: 0, dist: 0, runT: 0, jumps: 0, yaw: p.yaw, pitch: p.pitch, pos: p.pos.clone(), gr: p.grounded, w0: gunNow(), acts0: G.Inv ? G.Inv.acts || 0 : 0, used: {}, t0: GM().time };
+    st = { turn: 0, dist: 0, runT: 0, jumps: 0, yaw: p.yaw, pitch: p.pitch, pos: p.pos.clone(), gr: p.grounded, w0: gunNow(), g0: p.grenadeSel, off0: offs(), acts0: G.Inv ? G.Inv.acts || 0 : 0, used: {}, t0: GM().time };
     if (i >= 0) { const sk = skillSlots(); st.sk0 = sk.map((s) => [s.cd || 0, s.charges]); }
     render(true);
   }
   function finish(id, skipped) {
     if (tour) endTour();
-    const g = SAVE();
-    if (!g.hall.done.includes(id)) g.hall.done.push(id);
+    const b = book();
+    if (!b.done.includes(id)) b.done.push(id);
     write();
     if (!skipped) { G.sfx.ui('level'); } else G.sfx.ui('click');
     if (hold && hold.step) endHold();
     const n = nextIdx();
-    if (n < 0) { g.hall.end = true; write(); stopHall(); return; }
+    if (n < 0) { closeBook(); stopHall(); return; }
     begin(n);
   }
   function stopHall() { endTour(); if (hold && hold.step) endHold(); cur = -1; st = null; render(); C().mark(null); }
-  GD.skip = function () { if (cur < 0) return; finish(HALL[cur].id, true); };
-  GD.quit = function () { const g = SAVE(); g.hall.end = true; write(); G.sfx.ui('click'); stopHall(); };
+  GD.skip = function () { if (cur < 0) return; finish(Q[cur].id, true); };
+  GD.quit = function () { closeBook(); G.sfx.ui('click'); stopHall(); };
   // from the start again: the hall's goals, the first area's hints and the first run's notes
   GD.restart = function () {
     const g = SAVE(); g.hall = { done: [], end: false }; g.seen = {}; g.quiet = false; g.fight = false;
     G.save.data.settings.askTutorial = true; write();
     notes.length = 0; noteNow = null; hintNow = null; holdsN = 0;
     if (hold) endHold();
-    cur = -1; st = null;
+    cur = -1; st = null; Q = HALL;
     if (G.Lobby && G.Lobby.active && alone()) begin(Math.max(0, nextIdx()));
   };
+  // the phone's practice again
+  GD.practice = function () {
+    if (cur >= 0) GD.quit();
+    const g = SAVE(); g.hall.end = true; g.touch = { done: [], end: false }; G.save.data.settings.askTutorial = true; write();
+  };
+  // how often something in the hand has been put away unused (skillcast.js, grenhold.js)
+  const offs = () => ((G.SkillCast && G.SkillCast.offN) || 0) + ((G.GrenHold && G.GrenHold.offN) || 0);
   // the trackers of the step that is up
   function track(dt) {
     const p = P(), s = st;
@@ -224,29 +271,39 @@
     const sk = skillSlots(); sk.forEach((x, i) => { const o = s.sk0[i]; if ((x.cd || 0) > ((o && o[0]) || 0) + 0.01 || (o && x.charges < o[1])) s.sk = true; });
     s.sk0 = sk.map((x) => [x.cd || 0, x.charges]);
     const u = ultSlot(); if (u && (u.cd || 0) > 0.05) s.ult = true;
+    if (G.abilities.flareHeld && G.abilities.flareHeld()) s.ult = true;
+    // (one in the hand: gathered a step, or its place looked for a moment, and set off)
+    const now = G.SkillCast && G.SkillCast.active() ? G.SkillCast.now() : null;
+    if (now) s.held = { k: now.kind, up: now.kind === 'charge' ? now.lv > 1 || now.t > 0.6 : now.t > 0.4, n: offs() };
+    else if (s.held) { if (s.held.up && offs() === s.held.n) s[s.held.k === 'charge' ? 'gath' : 'spot'] = true; s.held = null; }
+    if (offs() > s.off0) s.off = true;
+    if (p.grenadeSel !== s.g0) s.kindSw = true;
     if (G.abilities.wheelOpen && G.abilities.wheelOpen()) s.wheel = true;
     if (p.grapple && p.grapple.state === 'attached') s.grap = true;
     if (p.pileState) s.pile = true;
-    if (HALL[cur] && HALL[cur].id === 'class' && stationNear('armory', 3.5)) s.bench = true;
+    const id = Q[cur] ? Q[cur].id : '';
+    if (id === 'class' && stationNear('armory', 3.5)) s.bench = true;
     if ((G.InvUI && G.InvUI.isOpen && G.InvUI.isOpen()) || (G.ui.statusOpen && G.ui.statusOpen())) s.open = true;
     if (s.open && G.Inv && (G.Inv.acts || 0) > s.acts0) s.arranged = true;
     // (the rope's goal: the rope and the drive come back at once, to be tried again)
-    if (HALL[cur] && HALL[cur].id === 'rope') { p.pileCd = Math.min(p.pileCd || 0, 0.5); p.grappleCd = Math.min(p.grappleCd || 0, 0.5); }
+    if (id === 'rope') { p.pileCd = Math.min(p.pileCd || 0, 0.5); p.grappleCd = Math.min(p.grappleCd || 0, 0.5); }
+    // (the skills' goals: likewise, but for a moment that shows the wait there is)
+    if (['skill', 'hold', 't_flick', 't_hold', 't_off'].includes(id)) for (const x of p.skills || []) if (x && (x.cd || 0) > 1.5) x.cd = 1.5;
   }
   const parts = (step) => (step.parts || []).filter((q) => !q.need || q.need());
   function hallTick(dt) {
     if (!hallOn()) { if (cur >= 0) stopHall(); return; }
     const L = G.Lobby;
     // the lift leaves: the hall's guide is over (what is left of it is in the station's list)
-    if (L.liftState && L.liftState().going) { SAVE().hall.end = true; write(); stopHall(); return; }
-    if (cur < 0) { const n = nextIdx(); if (n < 0) { SAVE().hall.end = true; write(); return; } begin(n); }
-    const step = HALL[cur];
+    if (L.liftState && L.liftState().going) { closeBook(); stopHall(); return; }
+    if (cur < 0) { Q = SAVE().hall.end ? TOUCH : HALL; const n = nextIdx(); if (n < 0) { closeBook(); return; } begin(n); }
+    const step = Q[cur];
     // Backspace held: this goal skipped
     const typing = document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
     if (!typing && I.keys.Backspace) { holdT += dt; if (holdT >= CFG.skipHold) { holdT = 0; delete I.keys.Backspace; GD.skip(); return; } } else holdT = 0;
     // a goal of pages: shown (time standing where it can), done when the last is closed
     if (step.pages) {
-      if (!hold) { if (canStop() || !CFG.pauseKinds[step.kind] || soft()) startHold(step.kind, step.pages(), () => { if (HALL[cur] === step) finish(step.id, false); }, step); }
+      if (!hold) { if (canStop() || !CFG.pauseKinds[step.kind] || soft()) startHold(step.kind, step.pages(), () => { if (Q[cur] === step) finish(step.id, false); }, step); }
       C().mark(null);
       return;
     }
@@ -262,13 +319,13 @@
 
   // ---------------- the card ----------------
   // (the buttons on it: Alt's pointer on a PC, a finger on a phone)
-  const skipFoot = () => `<span class="gd-sk">${k('Backspace')} 長押しで飛ばす<i></i></span><button data-a="skip">飛ばす</button><button data-a="quit">案内をやめる</button>`;
+  const skipFoot = () => `<span class="gd-sk">${k('Backspace')} 長押しで飛ばす<i></i></span><button data-a="skip">飛ばす</button><button data-a="quit">${Q === TOUCH ? '練習' : '案内'}をやめる</button>`;
   let skipBar = null, skipP = -1;
   function render(fresh) {
     if (hold) return; // (the pages hold the card)
     if (cur < 0 || !st) { if (!hintNow) C().show(null); return; }
-    const step = HALL[cur], ps = parts(step);
-    C().show({ kind: 'step', tag: '手引き', n: `${cur + 1} / ${HALL.length}`, title: step.title,
+    const step = Q[cur], ps = parts(step);
+    C().show({ kind: 'step', tag: Q === TOUCH ? '新しい操作' : '手引き', n: stepN(), title: step.title,
       lines: ps.map((q) => ({ k: q.k(), a: q.a(), ok: !!q.ok(st) })), sub: step.sub ? step.sub() : '', foot: skipFoot(), fresh, done: !!doneT });
     // (the skip's bar: its width alone, not the card written again)
     const p = Math.round(Math.min(1, holdT / CFG.skipHold) * 100);
@@ -293,7 +350,7 @@
     { title: 'いつでも変更', lines: ['降下口のクラス選びの台で変更'], sub: '閉じると今のクラスのまま', lit: ['#cls-back'] },
   ];
   let tour = null, tourRaf = 0, lit = [];
-  const tourOn = () => cur >= 0 && !!HALL[cur] && HALL[cur].id === 'class' && !!st && hallOn();
+  const tourOn = () => cur >= 0 && !!Q[cur] && Q[cur].id === 'class' && !!st && hallOn();
   const unlit = () => { for (const e of lit) e.classList.remove('gd-lit'); lit = []; };
   function tourStart() {
     if (!tourOn() || st.toured) return;
@@ -314,7 +371,7 @@
   function tourPage(scr, box) {
     const pg = CLS_PAGES[tour.i], n = CLS_PAGES.length, last = tour.i === n - 1;
     C().host(box);
-    C().show({ kind: 'hold', tag: '手引き', n: `${cur + 1} / ${HALL.length}　${tour.i + 1}/${n}`, title: pg.title, lines: pg.lines.map((a) => ({ k: '', a })), sub: pg.sub || '',
+    C().show({ kind: 'hold', tag: '手引き', n: `${stepN()}　${tour.i + 1}/${n}`, title: pg.title, lines: pg.lines.map((a) => ({ k: '', a })), sub: pg.sub || '',
       foot: `<button data-a="skip">飛ばす</button><button data-a="next" class="gd-go">${last ? '閉じる' : '次へ'}</button>`, fresh: tour.shown !== tour.i });
     unlit();
     for (const sel of pg.lit) { const e = scr.querySelector(sel); if (e) { e.classList.add('gd-lit'); lit.push(e); } }
@@ -379,7 +436,7 @@
     const h = hold; if (!h) return;
     const pg = h.pages[h.i], n = h.pages.length, lastP = h.i === n - 1;
     const foot = h.stop ? `<span class="gd-nx">${pc(`${k('Enter')} ${lastP ? '閉じる' : '次へ'}`, `タップで${lastP ? '閉じる' : '次へ'}`)}</span>` : '';
-    C().show({ kind: h.stop ? 'hold' : 'hint', tag: h.step ? '手引き' : 'ヒント', n: h.step ? `${cur + 1} / ${HALL.length}` + (n > 1 ? `　${h.i + 1}/${n}` : '') : n > 1 ? `${h.i + 1} / ${n}` : '',
+    C().show({ kind: h.stop ? 'hold' : 'hint', tag: h.step ? '手引き' : 'ヒント', n: h.step ? stepN() + (n > 1 ? `　${h.i + 1}/${n}` : '') : n > 1 ? `${h.i + 1} / ${n}` : '',
       title: pg.title, lines: (pg.lines || []).map((q) => ({ k: q.k || '', a: q.a || '' })), sub: pg.sub || '', foot: h.step && !h.stop ? skipFoot() : foot, fresh: true });
     h.t = 0;
     // (the spotlight only while time stands: the game going on, nothing is dimmed)
@@ -502,7 +559,7 @@
     { id: 'f_reload', when: () => arena() && lowMag(), title: 'リロード', done: () => fs.rl,
       lines: () => [{ k: K('reload'), a: 'リロード' }] },
     { id: 'f_skill', when: () => arena() && fs.foeT > 10 && foesNear(20).length > 0 && skillReady() && !fs.sk, title: 'スキル', done: () => fs.sk,
-      lines: () => [{ k: skillKs(), a: 'スキル' }] },
+      lines: () => [{ k: pc(skillKs(), firstK()), a: pc('スキル', firstA()) }] },
     { id: 'f_rest', when: () => arena() && !!(G.enemies.restSet && G.enemies.restSet() && G.enemies.restSet().size), title: '残りの敵', done: () => false,
       lines: () => [{ a: '画面の端の印の方向' }] },
     { id: 'f_clear', when: () => GM().areaCleared && ARENA.includes(GM().stage) && GM().area > 0, title: '目標達成', done: () => false,
@@ -587,7 +644,7 @@
       text: () => '<b>属性反応</b>　残った属性に別の属性を当てる' },
     { id: 'lowhp', when: () => GM().area >= 2 && !P().dead && P().hp < P().stats.maxHp * 0.4,
       text: () => `${K('flask')} <b>薬瓶</b>　残り${G.Flask ? G.Flask.count() : 0}回` + (P() && P().revives > 0 ? '　倒れると<b>魂の灯火</b>でエリアの入口から再開' : '') },
-    { id: 'save', when: () => GM().area >= 2 && GM().slot && areaT() > 2, text: () => `<b>自動保存</b>　${pc(k('Esc'), k('ポーズ'))} から中断して後で再開` },
+    { id: 'save', when: () => GM().area >= 2 && GM().slot && areaT() > 2, text: () => `<b>自動保存</b>　${pc(k('Esc'), C().btn('pause'))} から中断して後で再開` },
     { id: 'enrage', when: () => { const E = GM().enrage; return !!(E && E.on && E.grace > 0 && E.t > 2); }, text: () => '<b>激化</b>　時間をかけると敵が強くなる' },
     room('shop', () => '<b>ショップ</b>　コインで武器・スキル・アイテムを購入　入口の<b>癒しの泉</b>はHPを少し回復（1回）'),
     room('forge', () => '<b>防具工房</b>　メインとエンチャントのリロール・防具の修理　最初のリロールは無料'),
@@ -613,7 +670,7 @@
     { id: 'h_merit', when: () => stationNear('merit', 4), text: () => '<b>功績の台</b>　ランで得た功績で次の出発を強化' },
     { id: 'h_bell', when: () => stationNear('bell', 4), text: () => '<b>フレンドの鐘</b>　フレンドを招待・フレンドのランに参加' },
     // (the row: not over the first goals, which are about the body; once the goals are past the bag, or there are none)
-    { id: 'h_bar', when: () => barUp() && hallT > 3 && (cur < 0 || HALL.findIndex((q) => q.id === 'bag') < cur),
+    { id: 'h_bar', when: () => barUp() && hallT > 3 && (cur < 0 || (Q === HALL && HALL.findIndex((q) => q.id === 'bag') < cur)),
       text: () => pc(`${k('Alt')}＋右上のボタンで台の画面を開く`, '右上のボタンで台の画面を開く') },
   ];
   GD.HALL_NOTES = HALL_NOTES;
@@ -675,6 +732,8 @@
       // (from the hall to a run and back: what was waiting is about the other place)
       if (inHall !== wasHall) { wasHall = inHall; notes.length = 0; noteNow = null; C().note(''); hallT = 0; hintNow = null; if (hold) endHold(); }
       if (hold && !hold.stop) softTick(dt);
+      // (the guide switched off: that the phone's buttons are new is said once, and where to try them)
+      if (inHall && !GD.on() && touchDue() && !SAVE().touch.told && hallT > 2 && GM().state === 'playing') { SAVE().touch.told = true; write(); G.ui.toast('スマホの操作を変更　手引きの台で練習できる', 'good'); }
       if (inHall) { hallT += dt; hallTick(dt); noteTick(dt, true); return; }
       if (cur >= 0) stopHall();
       fightTick(dt);
@@ -708,6 +767,8 @@
   const wrap = () => {
     const A = G.abilities;
     if (A && A.releaseGrenade && !A.releaseGrenade._gd) { const r0 = A.releaseGrenade; A.releaseGrenade = function () { if (st) st.thrown = true; return r0.apply(this, arguments); }; A.releaseGrenade._gd = 1; }
+    const GH = G.GrenHold;
+    if (GH && GH.putAway && !GH.putAway._gd) { const a0 = GH.putAway; GH.putAway = function () { if (GH.active()) GH.offN = (GH.offN || 0) + 1; return a0.apply(this, arguments); }; GH.putAway._gd = 1; }
     const F = G.fx;
     if (F && F.telegraph && !F.telegraph._gd) { const t0 = F.telegraph; F.telegraph = function (p, r) { try { if (p && GM() && GM().run && !GM().run.lobby) tele = { x: p.x, y: p.y, z: p.z, r: r || 1, t: GM().time }; } catch (e) { /* ignore */ } return t0.apply(this, arguments); }; F.telegraph._gd = 1; }
   };
@@ -716,14 +777,15 @@
 
   // ---------------- the 手引き station (lobby.js): again from the start, or a page of what each thing does ----------------
   const LIST = [
-    { name: '動く', lines: () => [pc(`${k('マウス')} 見回す　${k(WASD())} 移動`, '画面の右側をドラッグで見回す　左のスティックで移動'), `${K('sprint')} スプリント　止まる・撃つ・構えると解除`, `${K('jump')} ジャンプ　段差の前で押し続けてよじ登る`, `${K('crouch')} しゃがみ　スプリント中でスライディング`, `${K('grapple')} グラップル　長押しで壁や天井に掛けて巻き取る`, `グラップル中に ${K('jump')} 大ジャンプ`, `高い空中で ${K('crouch')} パイルドライバー　高所からほど強い`] },
-    { name: '撃つ', lines: () => [`${CLICK()} 撃つ`, `${RCLICK()} ${pc('押し続けて構える', '構える・解除')}`, `${K('reload')} リロード　空になると自動`, '頭に当てると大ダメージ', `${K('w1')} ${K('w2')}${pc(` ${C().mouse('w')}`, '')} 銃の切り替え`] },
-    { name: '近接武器', lines: () => [`${K('w3')} 近接武器に切り替え`, `${CLICK()} 連撃　${RCLICK()} 重撃`, `${K('reload')} 押し続けて防御　正面からの被ダメを軽減`, '軽い近接武器ほど移動が速い'] },
-    { name: 'スキルとアルティメット', lines: () => [`${G.input.skillKeys().map(k).join(' ')} スキル`, `${K('skill1')} アルティメット`, 'スキルは商人・遭遇・試練の祠・敵が落とす刻石で入手'] },
-    { name: '投擲物と消耗品', lines: () => [`${K('grenade')} 投擲物を構える → ${CLICK()} 投げる・${RCLICK()} 下投げ`, `${K('flask')} 薬瓶を飲む（${G.Flask ? G.Flask.max() : 0}回）　守護者を倒すと補充`, `${K('flask')} 長押しで薬瓶・救急キット・酒を選択`, `救急キットの所持は${G.Medkit ? G.Medkit.MAX : 3}個まで`, pc(`救急キット：インベントリで ${k('外へドラッグ')}・${k('右クリック長押し')} 足元に1個落とす。誰でも拾える`, '救急キット：インベントリで外へドラッグ・長押し→「1個落とす」 足元に1個落とす。誰でも拾える'), `${K('item1')} 消耗品を使う`, `${K('grenade')} ${K('item1')} 長押しで種類を選択`, '自分の爆発でも吹き飛ばされる'] },
+    { name: '動く', lines: () => [pc(`${k('マウス')} 見回す　${k(WASD())} 移動`, '画面の右側をドラッグで見回す　左のスティックで移動'), `${K('sprint')} スプリント　止まる・撃つ・構えると解除`, `${K('jump')} ジャンプ　段差の前で押し続けてよじ登る`, `${K('crouch')} しゃがみ　スプリント中でスライディング`, `${K('grapple')} グラップル　長押しで壁や天井に掛けて巻き取る`, `グラップル中に ${K('jump')} 大ジャンプ`, `高い空中で ${K('crouch')} パイルドライバー　高所からほど強い`, ...(phone() ? ['景色を2回タップでピン'] : [])] },
+    { name: '撃つ', lines: () => [`${CLICK()} 撃つ`, `${RCLICK()} ${pc('押し続けて構える', '構える・解除')}`, `${K('reload')} リロード　空になると自動`, '頭に当てると大ダメージ', pc(`${K('w1')} ${K('w2')} ${C().mouse('w')} 銃の切り替え`, `${K('gun')} タップで持ち替え　横へはじいて前後の武器`)] },
+    { name: '近接武器', lines: () => [`${pc(K('w3'), K('gun'))} 近接武器に切り替え`, `${CLICK()} 連撃　${RCLICK()} 重撃`, `${K('reload')} 押し続けて防御　正面からの被ダメを軽減`, '軽い近接武器ほど移動が速い'] },
+    { name: 'スキルとアルティメット', lines: () => [...(phone() ? [`${firstK()} スキルのボタンを左・下・右へはじく　真ん中はタップ`, `${K('skill1')} 上へはじいてアルティメット`, '押し続けるとためる・場所を狙う　離すと発動', `${C().btn('off')} 運んで離すと解除`]
+      : [`${G.input.skillKeys().map(k).join(' ')} スキル`, `${K('skill1')} アルティメット`, 'ためるスキルは押し続けて離す', `場所を狙うスキルは ${CLICK()} で発動`, `${RCLICK()} ためる・狙う間に押して解除`]), 'スキルは商人・遭遇・試練の祠・敵が落とす刻石で入手'] },
+    { name: '投擲物と消耗品', lines: () => [...(phone() ? [`${K('grenade')} 押し続けて狙う　離すと投げる`, `${K('grenade')} タップで構える → ${CLICK()} 投げる・${RCLICK()} 下投げ`, `${K('grenade')} 上へはじいて次の種類　そのまま止めると一覧`] : [`${K('grenade')} 投擲物を構える → ${CLICK()} 投げる・${RCLICK()} 下投げ`]), `${K('flask')} 薬瓶を飲む（${G.Flask ? G.Flask.max() : 0}回）　守護者を倒すと補充`, `${K('flask')} 長押しで薬瓶・救急キット・酒を選択`, `救急キットの所持は${G.Medkit ? G.Medkit.MAX : 3}個まで`, pc(`救急キット：インベントリで ${k('外へドラッグ')}・${k('右クリック長押し')} 足元に1個落とす。誰でも拾える`, '救急キット：インベントリで外へドラッグ・長押し→「1個落とす」 足元に1個落とす。誰でも拾える'), `${K('item1')} 消耗品を使う`, `${pc(K('grenade') + ' ', '')}${K('item1')} 長押しで種類を選択`, '自分の爆発でも吹き飛ばされる'] },
     { name: 'インベントリ', lines: () => [`${K('status')} インベントリを開く・閉じる`, pc(`ドラッグで移動　${k('R')} 回転　${k('右クリック')} メニュー　${k('ダブルクリック')} 使用・装備`, 'ドラッグで移動　長押しでメニュー　ダブルタップで使用・装備'), '枠の外へドラッグで捨てる　⇅ 整理で並べ替える', 'ドロップは自動で入手。あふれた分は門の箱へ', 'アタッチメントは銃の枠へドラッグして装着', '開いている間も時間は進む'] },
     { name: '属性', lines: () => ['炎・水・氷・雷は当たった敵に8秒残る', '残った属性に別の属性を当てると反応が起きて両方消える', '風と地は残らない', '風は残った属性を周りへ広げる', '地は残った属性を結晶にする', '種類と効き目は図鑑の「属性反応」'] },
-    { name: 'エリアの流れ', lines: () => ['昇降機の間では敵に見つからず攻撃もできない', '出口の帳を抜けると戻れない', '左上の目標を達成すると加護を1つ選択して奥の門が開く', '門の上の札が行き先。くぐると戻れない', '加護はラン中ずっと続く強化', '数エリアごとに守護者。その手前は必ずショップ', '時間をかけると敵が激化する', '倒れると魂の灯火を1つ使ってエリアの入口から再開', `進行は自動保存。${pc(k('Esc'), k('ポーズ'))} から中断できる`] },
+    { name: 'エリアの流れ', lines: () => ['昇降機の間では敵に見つからず攻撃もできない', '出口の帳を抜けると戻れない', `${pc('左上', '上')}の目標を達成すると加護を1つ選択して奥の門が開く`, '門の上の札が行き先。くぐると戻れない', '加護はラン中ずっと続く強化', '数エリアごとに守護者。その手前は必ずショップ', '時間をかけると敵が激化する', '倒れると魂の灯火を1つ使ってエリアの入口から再開', `進行は自動保存。${pc(k('Esc'), C().btn('pause'))} から中断できる`] },
     { name: '降下口', lines: () => ['難易度の碑：難易度の選択・中断したランの再開', 'クラス選びの台：クラスと初期装備を変更', '降下時に弾薬・耐久・所持数を全回復', '防具のエンチャントはランから戻るたびに変わる', '功績の台：ランで得た功績で次の出発を強化', 'フレンドの鐘：フレンドを招待・フレンドのランに参加', pc(`${k('Alt')}＋右上のボタン・${k('Alt')}＋数字 台の画面を開く`, '右上のボタンで台の画面を開く'), '昇降機に2秒乗ると降下'] },
   ];
   GD.LIST = LIST;
@@ -740,10 +802,11 @@
   const opt = (a, b, sm) => `<button class="hs-opt${sm ? '' : ' one'}" data-a="${a}"><b>${b}</b>${sm ? `<small>${sm}</small>` : ''}</button>`;
   GD.menu = function (close) {
     const going = GD.hallActive();
-    const body = `<div class="hs-opts${going ? '' : ' gd-two'}">${opt('restart', '案内を最初から受ける', '')}${opt('list', '操作の一覧', '')}${going ? opt('quit', '案内をやめる', 'この台で受け直せる') : ''}</div>`;
+    const body = `<div class="hs-opts${going ? '' : ' gd-two'}">${opt('restart', '案内を最初から受ける', '')}${phone() ? opt('touch', '指の操作の練習', '') : ''}${opt('list', '操作の一覧', '')}${going ? opt('quit', '案内をやめる', 'この台で受け直せる') : ''}</div>`;
     const s = sheet('手引き', '', body, close);
     s.querySelector('[data-a=restart]').onclick = () => { G.sfx.ui('select'); GD.restart(); close(); G.ui.toast('案内を最初から始めた', 'good'); };
     s.querySelector('[data-a=list]').onclick = () => { G.sfx.ui('click'); listMenu(close); };
+    const t = s.querySelector('[data-a=touch]'); if (t) t.onclick = () => { G.sfx.ui('select'); GD.practice(); close(); };
     const q = s.querySelector('[data-a=quit]'); if (q) q.onclick = () => { G.sfx.ui('click'); GD.quit(); close(); };
   };
   function listMenu(close) {

@@ -335,7 +335,7 @@ const SHOTS = process.env.SHOTS || '';
     await p.eval("G.ui.clearScreen(); 1");
     check(!p.errs.length, 'no errors ' + p.errs.slice(0, 3).join(' | ').slice(0, 600));
 
-    // ---- a phone: the same card in the phone's words, in the left column, its buttons pressed by a finger
+    // ---- a phone: the same card in the phone's words, over health, its buttons pressed by a finger
     process.env.COOP_W = '844'; process.env.COOP_H = '390';
     const m = await ch.page(`http://127.0.0.1:${PORT}/index.html?mobile=1`);
     const MJ = async (expr) => JSON.parse(await m.eval(`JSON.stringify((() => { ${expr} })())`));
@@ -344,10 +344,10 @@ const SHOTS = process.env.SHOTS || '';
     await m.until("window.G && G.game && G.game.state === 'title'", 90000); await m.booted(); await m.eval(HELP);
     await m.eval("G.save.data.settings.volume = 0; G.sfx.setVolume && G.sfx.setVolume(0); G.game.debug = true; G.Lobby.enter(); play()"); await m.gameFor(0.5);
     const p1 = await MJ("const b = document.querySelector('#guide button[data-a=\"skip\"]'); const r = b && b.getBoundingClientRect(), c = document.getElementById('guide'); return { s: gs().step, card: card(), parent: c && c.parentElement.id, btn: !!r && r.width > 0 && getComputedStyle(b).display !== 'none', w: r ? Math.round(r.width) : 0, h: r ? Math.round(r.height) : 0 };");
-    check(p1.s === 'look' && /右側をドラッグ/.test(p1.card) && /左のスティック/.test(p1.card) && !/WASD|マウス/.test(p1.card) && p1.parent === 'hud-lmid', 'a phone: the goal in the phone\'s words, in the left column ' + JSON.stringify({ c: p1.card.slice(0, 90), parent: p1.parent }));
+    check(p1.s === 'look' && /右側をドラッグ/.test(p1.card) && /左のスティック/.test(p1.card) && !/WASD|マウス/.test(p1.card) && p1.parent === 'hud', 'a phone: the goal in the phone\'s words, free over the HUD ' + JSON.stringify({ c: p1.card.slice(0, 90), parent: p1.parent }));
     check(p1.btn && p1.h >= 40 && p1.w >= 48, 'a phone: the card has buttons a finger can press ' + JSON.stringify(p1));
     // (it lies over none of the phone's buttons)
-    const p1b = await MJ("const c = document.getElementById('guide').getBoundingClientRect(), hit = []; for (const b of document.querySelectorAll('#m-btns .mb, #m-tiles .ab')) { const r = b.getBoundingClientRect(); if (!r.width || getComputedStyle(b).display === 'none') continue; if (r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top) hit.push(b.dataset.id || b.className); } return hit;");
+    const p1b = await MJ("const c = document.getElementById('guide').getBoundingClientRect(), hit = []; for (const b of document.querySelectorAll('#m-btns .mb')) { const r = b.getBoundingClientRect(); if (!r.width || getComputedStyle(b).display === 'none') continue; if (r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top) hit.push(b.dataset.id || b.className); } return hit;");
     check(!p1b.length, 'a phone: the card over none of the buttons ' + JSON.stringify(p1b));
     if (SHOTS) { await m.frames(4); await m.shot(path.join(SHOTS, 'progress_guide_17_phone.png')); }
     await m.eval("document.querySelector('#guide button[data-a=\"skip\"]').click(); 1"); await m.gameFor(0.3);
@@ -357,7 +357,7 @@ const SHOTS = process.env.SHOTS || '';
     // the class's goal on a phone: in the left column, then on the card lent into the class screen; 飛ばす there
     await m.eval("G.Guide.skip(); 1"); await m.gameFor(0.3);
     const pc0 = await MJ("return { s: gs().step, card: card(), parent: document.getElementById('guide').parentElement.id };");
-    check(pc0.s === 'class' && /タップでクラス画面を開く/.test(pc0.card) && pc0.parent === 'hud-lmid', 'a phone: the class\'s goal in the left column ' + JSON.stringify({ s: pc0.s, c: pc0.card.slice(0, 80), parent: pc0.parent }));
+    check(pc0.s === 'class' && /タップでクラス画面を開く/.test(pc0.card) && pc0.parent === 'hud', 'a phone: the class\'s goal there too ' + JSON.stringify({ s: pc0.s, c: pc0.card.slice(0, 80), parent: pc0.parent }));
     await m.eval("G.Lobby.open('armory'); 1");
     await m.until("!!document.querySelector('#screens .cls-model > #guide.on')", 8000).catch(() => {});
     const pc1 = await MJ(ovl + " const b = document.querySelector('#guide button[data-a=\"next\"]'), br = b && b.getBoundingClientRect(); return { t: gs().tour, hit, btn: br ? [Math.round(br.width), Math.round(br.height)] : null };");
@@ -365,7 +365,7 @@ const SHOTS = process.env.SHOTS || '';
     if (SHOTS) { await m.frames(4); await sleep(500); await m.shot(path.join(SHOTS, 'progress_guide_18b_phone_class.png')); }
     await m.eval("document.querySelector('#guide button[data-a=\"skip\"]').click(); 1"); await sleep(200);
     const pc2 = await MJ("return { s: gs().step, t: gs().tour, lent: !!document.querySelector('#screens #guide'), lit: document.querySelectorAll('#screens .gd-lit').length, parent: document.getElementById('guide').parentElement.id, scr: !!document.querySelector('#screens .cls-wrap') };");
-    check(pc2.s === 'hud' && !pc2.t && !pc2.lent && !pc2.lit && pc2.parent === 'hud-lmid' && pc2.scr, 'a phone: 飛ばす on the screen - the goal skipped, the card back in its column, the screen still up ' + JSON.stringify(pc2));
+    check(pc2.s === 'hud' && !pc2.t && !pc2.lent && !pc2.lit && pc2.parent === 'hud' && pc2.scr, 'a phone: 飛ばす on the screen - the goal skipped, the card back in its place, the screen still up ' + JSON.stringify(pc2));
     await m.eval("G.Lobby.closeUI(); play(); 1");
     // the screen's parts on a phone: a tap goes on
     await m.until("!!(G.Guide.state().hold && G.Guide.state().hold.stop)", 6000).catch(() => {});

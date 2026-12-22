@@ -3,6 +3,7 @@
 // Smartphone / tablet layer.  Loaded ONLY when index.html detects a touch device (window.G_MOBILE); a PC never runs any of this.
 // It drives the game through the same inputs the keyboard and mouse use (window key / mouse events and G.input.mx/my), so no
 // game code had to change:   left stick = move   right side drag = look   buttons = fire / aim / jump / crouch / reload / ...
+// The skills and the throwables are flicked. What the buttons show is drawn by js/mobilehud.js.
 // Pointer lock does not exist on phones, so "locked" is emulated: requestLock() / exitLock() just flip G.input.locked and emit
 // the same 'lockchange' event, which keeps pausing / resuming exactly as on the PC.
 // ---------------------------------------------------------------------------------------------------------------------------
@@ -12,18 +13,26 @@
   const GMr = () => G.game;
   const $ = (id) => doc.getElementById(id);
   let lastTouch = 0;
+  // what this file and the drawing of the phone's own signs (js/mobilehud.js, loaded after it) share
+  const MH = (G.MHud = { els: {}, endSlot: -1, offOn: false });
 
   // the menus are drawn at this share of the size a landscape phone allows (more on a screen at once); the player's own factor counts from it
   const MENU_K = 0.85;
   // ---- first launch on a phone: medium graphics (a phone's own caps hold whatever is chosen: game.js MOBILE_CAP) ----
   // (mobileInit 1: a phone that played before 2026-12-12, when the first launch chose low - put to medium once; and its menus'
-  // factor, counted from the larger size then, said in the new count: the same size on the screen)
+  // factor, counted from the larger size then, said in the new count: the same size on the screen. 3: the buttons of 2026-12-23, laid out
+  // anew - places set for the old ones are dropped once, and how strong they are drawn; the hall's row of menus, i_lb, stays where it was put)
   try {
     const S = G.save.data.settings;
+    if ((S.mobileInit | 0) < 3) {
+      const lb = S.mLayout && S.mLayout.i_lb;
+      if (S.mLayout) S.mLayout = lb ? { i_lb: lb } : {};
+      S.mOpacity = undefined; if ((S.mobileInit | 0) === 2) { S.mobileInit = 3; G.save.write(); }
+    }
     if ((S.mobileInit | 0) < 2) {
       if (!S.mobileInit) S.fullscreen = false;
       if (S.mMenu) S.mMenu = S.mMenu / MENU_K;
-      S.mobileInit = 2; S.quality = 'med'; G.save.write(); if (G.game && G.game.applyQuality && G.game.state) G.game.applyQuality();
+      S.mobileInit = 3; S.quality = 'med'; G.save.write(); if (G.game && G.game.applyQuality && G.game.state) G.game.applyQuality();
     }
   } catch (e) { /* ignore */ }
 
@@ -42,7 +51,7 @@
   // texts that name a key ("[4 で使用]", "Tab で…") name the on-screen button instead
   // (the four ways of the stick are one control: texts that list all four, "WASD", say "スティック" once - back / left / right name nothing)
   const TOUCH_NAME = { forward: 'スティック', back: '', left: '', right: '', jump: 'ジャンプボタン', sprint: 'スティック全押し', crouch: 'しゃがみ', reload: 'リロード',
-    interact: '対象をタップ', grapple: 'グラップル', grenade: '投擲', cycleGrenade: '投擲の長押し', skill1: 'ULT', skill2: 'スキル1', skill3: 'スキル2', skill4: 'スキル3', skill5: 'スキル4', flask: '薬瓶', item1: '消耗品',
+    interact: '対象をタップ', grapple: 'グラップル', grenade: '投擲', cycleGrenade: '投擲を上へはじく', skill1: 'ULT', skill2: 'スキル1', skill3: 'スキル2', skill4: 'スキル3', skill5: 'スキル4', flask: '薬瓶', item1: '消耗品',
     w1: '武器1', w2: '武器2', w3: '近接', status: 'バッグ', inventory: 'バッグ', ping: 'ピン' };
   const keyName0 = I.keyName;
   // (down, no target can be tapped: the line that offers a soul lantern names no control - its own button says it, below)
@@ -61,10 +70,14 @@
   function fireDown() { if (fireN++ === 0) mouseEv('mousedown', 0); }
   function fireUp() { if (fireN > 0 && --fireN === 0) mouseEv('mouseup', 0); }
   function releaseAll() {
+    // (a skill or a throwable in the hand is put away, not set off by its key coming up)
+    if (castOn()) G.SkillCast.putAway();
+    if (F) { const w = F.wind; F = null; if (w) G.GrenHold.putAway(true); if (MH.petals) MH.petals(null); btnOf('off').el.classList.remove('on'); }
+    adsHeld = false; gunTap = null; gunEl.classList.remove('press');
     for (const c of [...down]) ku(c);
     if (adsOn) { adsOn = false; mouseEv('mouseup', 2); }
     if (fireN > 0) { fireN = 0; mouseEv('mouseup', 0); }
-    stick.id = null; if (stickEl) stickEl.classList.remove('on');
+    stick.id = null; stickEl.classList.remove('on'); stickHome();
     aimers.length = 0;
     for (const a of ['forward', 'back', 'left', 'right']) ku(bind(a));
     ku(bind('sprint'));
@@ -87,7 +100,7 @@
 
   // ---- DOM ----
   const ui = doc.createElement('div'); ui.id = 'm-ui';
-  ui.innerHTML = '<div id="m-look"></div><div id="m-stickzone"></div><div id="m-stick"><i></i></div>';
+  ui.innerHTML = '<div id="m-look"></div><div id="m-stickzone"></div><div id="m-stick"><svg class="md" viewBox="0 0 96 96" fill="none"></svg><span class="kn"></span></div>';
   const btnLayer = doc.createElement('div'); btnLayer.id = 'm-btns';
   const rot = doc.createElement('div'); rot.id = 'm-rotate'; rot.innerHTML = '<div><div class="mr-ic"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="1.6"/><path d="M10.6 4.6h2.8M11 19.2h2"/></svg></div><div class="mr-t">横向きにしてください</div></div>';
   const app = $('app');
@@ -96,63 +109,99 @@
   app.appendChild(rot);
   const lookEl = $('m-look'), stickZone = $('m-stickzone'), stickEl = $('m-stick');
 
-  // ---- the buttons' signs: line drawings in the HUD's old gold (an emoji is drawn by the phone in its own bright colours - a toy water pistol for "fire") ----
+  // ---- the buttons' signs: thin line drawings (24 x 24), pale on the picture itself ----
   const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const ICON = {
     // a cartridge, point up
     fire: svg('<path d="M9.2 9.5 C9.2 6 10.4 3.6 12 2.6 C13.6 3.6 14.8 6 14.8 9.5"/><path d="M8.6 9.5h6.8v10.2H8.6z"/><path d="M8 19.7h8v1.9H8z"/><path d="M8.6 12.2h6.8"/>'),
+    // (with a blade in the hands: a sword for the trigger, a falling cleaver's edge for the heavy blow, a shield for the guard)
+    blade: svg('<path d="M20 3.6 18.8 8 10.2 16.6 7.4 13.8 16 5.2z"/><path d="M5.4 12.4l6.2 6.2M8.4 15.6 4 20"/>'),
+    heavy: svg('<path d="M4.6 6.4C9.8 2.8 17 4.2 19.8 10.4 14.6 8.2 9.6 9.2 6.2 13.4"/><path d="M6.2 13.4 4.6 6.4M12.6 13v7.4M9.4 17.4l3.2 3.2 3.2-3.2"/>'),
+    guard: svg('<path d="M12 3 19 5.8v5.6c0 4.7-2.9 7.8-7 9.6-4.1-1.8-7-4.9-7-9.6V5.8z"/><path d="M12 6.4v11"/>'),
     // the sight picture: a ring, its cross and a dot
-    ads: svg('<circle cx="12" cy="12" r="7.6"/><path d="M12 1.8v5.2M12 17v5.2M1.8 12H7M17 12h5.2"/><circle cx="12" cy="12" r="1.1" class="f"/>'),
-    jump: svg('<path d="M5 13.5 12 6.5l7 7"/><path d="M5 19 12 12l7 7" opacity=".55"/><path d="M5 3.4h14"/>'),
-    crouch: svg('<path d="M5 10.5 12 17.5l7-7"/><path d="M5 5 12 12l7-7" opacity=".55"/><path d="M5 20.6h14"/>'),
-    reload: svg('<path d="M19.2 12.6A7.3 7.3 0 1 1 16.8 6.6"/><path d="M17.6 2.6v4.6h-4.6"/>'),
+    ads: svg('<circle cx="12" cy="12" r="6.6"/><path d="M12 2.4v5M12 16.6v5M2.4 12h5M16.6 12h5"/><circle cx="12" cy="12" r="1.2" class="f"/>'),
+    // (a throwable in the hand: the low throw; one of the skills: turned, or its last place taken back)
+    lob: svg('<path d="M4 17.5C7 9.5 13 7.5 18.6 12.4"/><path d="M19.4 7.4v5.4H14"/><circle cx="4.6" cy="19" r="1.5" class="f"/>'),
+    turn: svg('<path d="M4.6 10.4A7.8 7.8 0 0 1 18.4 7.6M19.4 13.6A7.8 7.8 0 0 1 5.6 16.4"/><path d="M18.8 3.4v4.6h-4.6M5.2 20.6V16h4.6"/>'),
+    back: svg('<path d="M9 5 4.4 9.6 9 14.2"/><path d="M4.8 9.6h9a5.2 5.2 0 0 1 0 10.4H9.4"/>'),
+    jump: svg('<path d="M5.5 5h13M5.5 13.5 12 8l6.5 5.5M5.5 19 12 13.5l6.5 5.5"/>'),
+    crouch: svg('<path d="M5.5 5 12 10.5 18.5 5M5.5 10.5 12 16l6.5-5.5M5.5 19h13"/>'),
+    slide: svg('<path d="M3.5 19h17M5.5 5.5 15 14M15 7.5V14H8.5"/>'),
+    pile: svg('<path d="M12 2.8v11M7.6 9.6 12 14.2l4.4-4.6M3.5 19.5h5l1.6-2.6M20.5 19.5h-5l-1.6-2.6"/>'),
+    reload: svg('<path d="M19 12.6A7.1 7.1 0 1 1 16.7 6.8"/><path d="M17.4 2.8v4.4H13"/>'),
     use: svg('<path d="M8 12.5V5.2a1.3 1.3 0 0 1 2.6 0V11"/><path d="M10.6 10V3.8a1.3 1.3 0 0 1 2.6 0V11"/><path d="M13.2 10.2V5a1.3 1.3 0 0 1 2.6 0v6.6"/><path d="M15.8 9.4a1.3 1.3 0 0 1 2.6 0v4.4c0 4.4-2.6 7.6-6.6 7.6-2.6 0-4.2-1.3-5.4-3.4L4.2 14.4a1.3 1.3 0 0 1 2.2-1.4L8 15"/>'),
-    pause: svg('<path d="M8.2 5v14M15.8 5v14" stroke-width="2.6"/>'),
+    pause: svg('<path d="M3 6h18M3 12h18M3 18h18"/>'),
     // a satchel: flap, strap, buckle
-    bag: svg('<path d="M4.2 9.4h15.6v10.4a1.2 1.2 0 0 1-1.2 1.2H5.4a1.2 1.2 0 0 1-1.2-1.2z"/><path d="M4.2 9.4 6 5.6h12l1.8 3.8"/><path d="M8.6 5.6V3.8h6.8v1.8"/><path d="M10 9.4v3.8h4V9.4"/>'),
+    bag: svg('<path d="M4.2 9.4h15.6v10.4a1.2 1.2 0 0 1-1.2 1.2H5.4a1.2 1.2 0 0 1-1.2-1.2z"/><path d="M4.2 9.4 6 5.6h12l1.8 3.8M8.6 5.6V3.8h6.8v1.8M10 9.4v3.8h4V9.4"/>'),
     ping: svg('<path d="M12 21.4s-6.4-6.2-6.4-11a6.4 6.4 0 0 1 12.8 0c0 4.8-6.4 11-6.4 11z"/><circle cx="12" cy="10.4" r="2.2"/>'),
+    x: svg('<path d="M4.5 4.5l15 15M19.5 4.5l-15 15"/>'),
+    // how a skill is set off: held to gather it, set where it is shown, pressed again
+    charge: svg('<path d="M5 19v-4M12 19v-8M19 19V5" stroke-width="3.4"/>'),
+    place: svg('<ellipse cx="12" cy="14" rx="9" ry="5"/><path d="M12 3v10M9 10.4l3 3 3-3"/>'),
+    finish: svg('<circle cx="8.6" cy="12" r="5.6"/><circle cx="15.4" cy="12" r="5.6"/>'),
   };
-  // ---- buttons (sizes and offsets are in "u", 1u = viewport height / 360) ----
-  // side: r = measured from the right edge, l = from the left;  by = centre height above the bottom;  ty = centre below the top. Measured inside the screen's
-  // safe area (the notch, the rounded corners and the home bar are kept clear). nm: the name in the layout editor where the button shows no text of its own
+  // a small lozenge; the thin rim of a round button d wide, a lozenge on each side it can be flicked to
+  const loz = (x, y, r, c) => `<path${c ? ` class="${c}"` : ''} d="M${x} ${y - r}l${r} ${r}-${r} ${r}-${r}-${r}z"/>`;
+  const rim = (d, to, w) => { const c = d / 2, at = { up: [c, 0.8], down: [c, d - 0.8], left: [0.8, c], right: [d - 0.8, c] };
+    return `<svg class="md" viewBox="0 0 ${d} ${d}" fill="none"><circle class="hr" cx="${c}" cy="${c}" r="${c - 0.8}" stroke-width="${w || 1.1}"/>${(to || []).map((n) => loz(at[n][0], at[n][1], 2.7, 'lz')).join('')}</svg>`; };
+  // ---- buttons (sizes and offsets in "p", 1 p = viewport height / 390) ----
+  // side: r = measured from the right edge, l = from the left; by = centre height above the bottom; ty = centre below the top. Measured inside the
+  // screen's safe area (the notch, the rounded corners and the home bar are kept clear). t: its name in the layout editor. d, u: pressed, let go.
+  // look: a finger on it steers the view too. flick: it is flicked (below). only: is there one at all; sh: is it shown just now.
+  // cls mv: what stays plain to see while a skill is in the hand (the moves)
+  const grenOn = () => !!(G.GrenHold && G.GrenHold.active()), castOn = () => !!(G.SkillCast && G.SkillCast.active());
   const BTN = [
-    { id: 'fire', lbl: ICON.fire, t: '射撃', s: 88, side: 'r', x: 70, by: 82, cls: 'fire', d: fireDown, u: fireUp, look: true },
-    { id: 'fireL', lbl: ICON.fire, t: '射撃', s: 56, side: 'l', x: 40, by: 172, cls: 'fire', d: fireDown, u: fireUp, look: true },
-    // (a little higher than it used to be, so that the row of skill and item tiles along the bottom passes under it on a small phone)
-    { id: 'ads', lbl: ICON.ads, t: '構え', s: 54, side: 'r', x: 160, by: 72, cls: 'ads', d: () => { const P = G.player; if (P && P.meleeMode) { mouseEv('mousedown', 2); setTimeout(() => mouseEv('mouseup', 2), 70); } else setAds(!adsOn); }, tog: 'ads' },
-    { id: 'jump', lbl: ICON.jump, t: 'ジャンプ', s: 54, side: 'r', x: 58, by: 176, d: () => kd(bind('jump')), u: () => ku(bind('jump')) },
-    { id: 'crouch', lbl: ICON.crouch, t: 'しゃがみ', s: 46, side: 'r', x: 134, by: 138, d: () => kd(bind('crouch')), u: () => ku(bind('crouch')) },
-    { id: 'reload', lbl: ICON.reload, t: 'リロード', s: 44, side: 'r', x: 214, by: 98, d: () => { const P = G.player; if (P && P.meleeMode) kd(bind('reload')); else tapKey(bind('reload')); }, u: () => ku(bind('reload')) },
-    { id: 'use', lbl: ICON.use, t: '調べる', s: 46, side: 'r', x: 210, by: 154, d: () => kd(bind('interact')), u: () => ku(bind('interact')) },
-    { id: 'pause', lbl: ICON.pause, t: '', nm: 'ポーズ', s: 40, side: 'r', x: 26, ty: 26, cls: 'sys', d: () => { asPlaying(); tapKey('KeyI'); } },
-    { id: 'bag', lbl: ICON.bag, t: '', nm: 'バッグ', s: 40, side: 'r', x: 74, ty: 26, cls: 'sys', d: () => { asPlaying(); if (G.InvUI && G.InvUI.isOpen()) G.InvUI.close(); else tapKey(bind('status') || 'Tab'); } },
-    // a ping, where the game has one (the team play page adds its key; nothing else does)
-    { id: 'ping', lbl: ICON.ping, t: '', nm: 'ピン', s: 40, side: 'r', x: 122, ty: 26, cls: 'sys', d: () => { const k = bind('ping'); if (k) tapKey(k); }, only: () => !!bind('ping') },
+    { id: 'fire', ic: 'fire', t: '射撃', s: 80, side: 'r', x: 108, by: 98, cls: 'fire', w: 1.8, d: fireDown, u: fireUp, look: true, in: `<svg class="md" viewBox="0 0 80 80" fill="none"><circle class="pr" cx="40" cy="40" r="39.2" pathLength="100" transform="rotate(-90 40 40)"/></svg>${ICON.reload.replace('<svg ', '<svg class="rl" ')}<i class="pc"></i><b class="n"></b><small></small>` },
+    { id: 'fireL', ic: 'fire', t: '左の射撃', s: 56, side: 'l', x: 64, by: 200, cls: 'fire', d: fireDown, u: fireUp, look: true, only: () => opts().mFireL !== false },
+    { id: 'ads', ic: 'ads', t: '構え', s: 46, side: 'r', x: 192, by: 58, d: adsDown, u: adsUp },
+    { id: 'tech', t: 'スキル', s: 68, side: 'r', x: 194, by: 144, cls: 'art', flick: true, bare: true },
+    { id: 'jump', ic: 'jump', t: 'ジャンプ', s: 50, side: 'r', x: 40, by: 160, cls: 'mv', d: () => kd(bind('jump')), u: () => ku(bind('jump')) },
+    { id: 'crouch', ic: 'crouch', t: 'しゃがみ', s: 48, side: 'r', x: 38, by: 48, cls: 'mv', d: () => kd(bind('crouch')), u: () => ku(bind('crouch')), in: '<span class="t"></span>' },
+    { id: 'hook', t: 'グラップル', s: 50, side: 'r', x: 114, by: 194, cls: 'mv art', d: () => kd(bind('grapple')), u: () => ku(bind('grapple')), in: '<i class="pc"></i><span class="t"></span>' },
+    { id: 'nade', t: '投擲', s: 44, side: 'r', x: 188, by: 233, cls: 'art', to: ['up'], flick: true, in: '<i class="pc"></i><span class="c"></span>' },
+    { id: 'end', t: '締め', s: 48, side: 'r', x: 286, by: 144, cls: 'art mv endb', bare: true, sh: () => MH.endSlot >= 0, d: () => { const i = MH.endSlot; if (i >= 0) tapKey(bind('skill' + (i + 1))); }, in: '<svg class="md" viewBox="0 0 48 48" fill="none"><circle class="hr" cx="24" cy="24" r="23"/><circle class="pr" cx="24" cy="24" r="23" pathLength="100" transform="rotate(-90 24 24)"/></svg><i class="pc"></i><span class="c"></span><em>締め</em>' },
+    { id: 'reload', ic: 'reload', t: 'リロード', s: 44, side: 'r', x: 252, by: 96, cls: 'mv', d: () => { const P = G.player; if (P && P.meleeMode) kd(bind('reload')); else tapKey(bind('reload')); }, u: () => ku(bind('reload')) },
+    { id: 'off', ic: 'x', t: '解除', s: 54, side: 'r', x: 66, by: 286, cls: 'off mv', sh: () => MH.offOn, d: () => putOff(), in: '<em>解除</em>' },
+    { id: 'use', ic: 'use', t: '調べる', s: 46, side: 'r', x: 302, by: 92, cls: 'mv', sh: () => !!((G.mHoldUse && G.mHoldUse()) || (opts().mUseBtn && lastUse)), d: () => kd(bind('interact')), u: () => ku(bind('interact')) },
+    // (a ping: two taps on the view do it too, wherever the game has its key)
+    { id: 'ping', ic: 'ping', t: 'ピン', s: 40, side: 'r', x: 40, by: 214, only: () => !!bind('ping') && !!opts().mPing, d: () => { const k = bind('ping'); if (k) tapKey(k); } },
+    { id: 'pause', ic: 'pause', t: 'ポーズ', s: 46, side: 'r', x: 40, ty: 26, cls: 'sys', bare: true, d: () => { asPlaying(); tapKey('KeyI'); } },
+    { id: 'bag', ic: 'bag', t: 'バッグ', s: 46, side: 'r', x: 86, ty: 26, cls: 'sys', bare: true, d: () => { asPlaying(); if (G.InvUI && G.InvUI.isOpen()) G.InvUI.close(); else tapKey(bind('status') || 'Tab'); } },
   ];
+  const btnOf = (id) => BTN.find((b) => b.id === id);
   // (the game's keys only answer in the state they expect: a button on screen means the state is "playing" even if the game was left in "resuming")
   function asPlaying() { const GM = GMr(); if (GM && GM.state === 'resuming') { GM.state = 'playing'; G.ui.clearScreen(); } }
+  const buzz = (n) => { if (navigator.vibrate && !opts().mNoVib) { try { navigator.vibrate(n); } catch (er) { /* ignore */ } } };
+  // the sights: a press takes them up, the next puts them down. With a blade: the heavy blow. With a throwable in the hand: held, the low throw.
+  // With a skill in the hand: turned, its last place taken back, or put away (skillcast.js, as the PC's right button)
+  let adsHeld = false;
+  function adsDown() {
+    const P = G.player;
+    if (castOn()) { I.mpressed[2] = true; return; }
+    if (P && P.meleeMode && !grenOn()) { mouseEv('mousedown', 2); setTimeout(() => mouseEv('mouseup', 2), 70); }
+    else if (grenOn()) { setAds(false); adsHeld = true; mouseEv('mousedown', 2); }
+    else setAds(!adsOn);
+  }
+  function adsUp() { if (adsHeld) { adsHeld = false; mouseEv('mouseup', 2); } }
   const btnEls = [];
   for (const b of BTN) {
     const el = doc.createElement('div'); el.className = 'mb ' + (b.cls || ''); el.dataset.id = b.id;
-    el.innerHTML = `<span class="mi">${b.lbl}</span>${b.t && b.s >= 44 ? `<span class="mt">${b.t}</span>` : ''}`;
-    btnLayer.appendChild(el); btnEls.push(el); b.el = el; b.pid = null;
+    // (.mx: its inside, drawn at the size of the table and scaled to the button's; .mi: its sign, which the guide's cards show too)
+    el.innerHTML = `<div class="mx" style="width:${b.s}px;height:${b.s}px">${b.bare ? '' : rim(b.s, b.to, b.w)}${b.ic ? `<span class="mi">${ICON[b.ic]}</span>` : ''}${b.in || ''}</div>`;
+    btnLayer.appendChild(el); btnEls.push(el); b.el = el; b.mx = el.firstChild; b.pid = null; MH.els[b.id] = el;
     // A press ends when its own pointer lets go, wherever that is heard: the pause and bag buttons vanish under the finger the moment the menu opens, and a pointerup that
     // never reaches a hidden button used to leave it "held" for good (its next taps were ignored).
-    b.end = (e) => { if (b.pid === null || (e && e.pointerId !== b.pid)) return; const id = b.pid; b.pid = null; lastTouch = performance.now(); if (b.look) aimEnd({ pointerId: id }); el.classList.remove('press'); if (b.u) b.u(); };
+    b.end = (e) => { if (b.pid === null || (e && e.pointerId !== b.pid)) return; const id = b.pid; b.pid = null; lastTouch = performance.now(); if (b.look) aimEnd({ pointerId: id }); el.classList.remove('press'); if (b.flick) flickEnd(e || null, !e); else if (b.u) b.u(); };
     el.addEventListener('pointerdown', (e) => {
       if (b.pid !== null) b.end();
       b.pid = e.pointerId; lastTouch = performance.now();
       if (b.look) aimAdd(e, false);
       try { el.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ }
       e.preventDefault(); el.classList.add('press');
-      if (b.tog) el.classList.toggle('lit', !adsOn); // ads toggles on / off
-      if (b.d) b.d();
-      if (navigator.vibrate && !opts().mNoVib) { try { navigator.vibrate(8); } catch (er) { /* ignore */ } }
+      if (b.flick) flickDown(b, e); else if (b.d) b.d();
+      buzz(8);
     });
-    el.addEventListener('pointermove', (e) => {
-      if (e.pointerId !== b.pid || !b.look) return;
-      aimMove(e);
-    });
+    el.addEventListener('pointermove', (e) => { if (e.pointerId !== b.pid) return; if (b.flick) flickMove(e); else if (b.look) aimMove(e); });
     el.addEventListener('pointerup', b.end); el.addEventListener('pointercancel', b.end); el.addEventListener('lostpointercapture', b.end);
   }
   // the same for anything that ended somewhere else: every finger that lifts lets go of what it held (after the elements' own handlers have run)
@@ -163,6 +212,114 @@
     if (tiles.has(e.pointerId)) tileEnd(e);
   };
   window.addEventListener('pointerup', liftAll); window.addEventListener('pointercancel', liftAll);
+
+  // ---- the two buttons that are flicked ----
+  // The skills: the ultimate up, the first three left, down and right, the fourth in the middle (with no fourth, the first there is). A finger put on it
+  // brings up what lies each way (mobilehud.js petals); let go in the middle or a way out, that skill goes off. One that is gathered or set down on a
+  // spot is taken in the hand while the finger stays down: from then on the finger steers the view, and letting go sets it off - or, let go over the
+  // mark 解除, puts it away. The game's own keys do all of it (skillcast.js, held by its key): here only when they go down and come up.
+  // The throwables: a tap takes one up (the trigger throws it); held, it is wound up, the finger aims, let go throws; up: the next kind (held: the wheel).
+  const SLOT = { up: 0, left: 1, down: 2, right: 3 };
+  const skills = () => (G.player && G.player.skills) || [];
+  MH.midSlot = () => { const s = skills(); for (const i of [4, 1, 2, 3]) if (s[i]) return i; return -1; };
+  const slotOf = (n) => { const i = n === 'mid' ? MH.midSlot() : n in SLOT ? SLOT[n] : -1; return i >= 0 && skills()[i] ? i : -1; };
+  const holds = (i) => { const sk = skills()[i], S = G.SkillCast; if (!sk || !S) return false; const k = S.kind(sk.id); return (k === 'charge' || k === 'place' || k === 'peek') && G.abilities.ready(sk); };
+  const FLICK = 18; // (how far a finger goes, in p, to mean a way)
+  const now = () => performance.now();
+  let F = null, flickT = 0; // F: the finger down on one of them. sel: 'mid', a way, or null (come back to the middle: nothing); key: the key it holds down
+  function petals(on) { if (F) F.pets = on; MH.petals(on && F ? F.b.id : null, F ? F.sel : null); }
+  function flickDown(b, e) {
+    if (F) flickEnd(null, true);
+    F = { b, pid: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t0: now(), sel: 'mid', selT: now(), out: false, key: null, held: false, off: false, dead: false, pets: false, wind: 0 };
+    // (one set down at several spots is still in the hand between two of them: the finger goes on with it at once)
+    if (b.id === 'tech' && castOn()) take(G.SkillCast.now().slot);
+    if (!flickT) flickT = setInterval(flickTick, 16);
+  }
+  function take(i) { F.slot = i; F.key = bind('skill' + (i + 1)); F.keyT = now(); kd(F.key); }
+  // (its key let go without setting it off: put away first. The press itself taken back too, if no frame has read it yet)
+  function dropKey(k) { I.pressed[k] = false; if (G.SkillCast) G.SkillCast.putAway(); ku(k); }
+  function flickDead() { const f = F; if (!f) return; f.dead = true; aimEnd({ pointerId: f.pid }); petals(false); if (f.key) { ku(f.key); f.key = null; } if (f.wind === 2) fireUp(); f.wind = 0; }
+  const inHand = (f) => { petals(false); aimAdd({ pointerId: f.pid, clientX: f.x, clientY: f.y }, false, true); buzz(10); };
+  function flickTick() {
+    const f = F, t = now();
+    if (!f) { clearInterval(flickT); flickT = 0; return; }
+    if (f.dead || f.wheel) return;
+    if (f.b.id === 'tech') {
+      if (f.key) {
+        const on = castOn();
+        if (on && !f.held) { f.held = true; f.heldT = t; inHand(f); }
+        else if (!on && (f.held || t - f.keyT > 450)) flickDead(); // (it went off, or was put away by something else: a stagger, the fall, a screen)
+        return;
+      }
+      const i = f.sel ? slotOf(f.sel) : -1;
+      if (i >= 0 && holds(i) && t - f.selT >= (f.sel === 'mid' ? 240 : 60)) return take(i);
+    } else {
+      if (f.sel === 'up' && t - f.selT > 150 && G.abilities.grenOwned().length > 1) { f.wheel = true; f.key = bind('grenade'); f.keyT = t; petals(false); kd(f.key); return; }
+      if (f.sel === 'mid' && !f.wind && t - f.t0 > 200 && G.abilities.grenOwned().length) { f.wind = 1; f.windT = t; inHand(f); if (!grenOn()) tapKey(bind('grenade')); }
+      if (f.wind === 1) { if (G.GrenHold.idle()) { f.wind = 2; f.windT = t; fireDown(); } else if (t - f.windT > 1200) flickDead(); return; }
+      if (f.wind === 2) { if (t - f.windT > 300 && !G.GrenHold.winding()) flickDead(); return; }
+    }
+    if (!f.pets && t - f.t0 > 90) petals(true);
+  }
+  function flickSel(f, n) { if (n === f.sel) return; f.sel = n; f.selT = now(); if (n && n !== 'mid') f.out = true; if (f.pets) petals(true); }
+  function flickMove(e) {
+    const f = F; if (!f || e.pointerId !== f.pid) return;
+    const u = pu(), dx = e.clientX - f.x0, dy = e.clientY - f.y0;
+    const way = Math.hypot(dx, dy) < FLICK * u ? null : Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
+    const mx = e.clientX - f.x, my = e.clientY - f.y; f.x = e.clientX; f.y = e.clientY;
+    if (f.dead) return;
+    if (f.wheel) { I.mx += mx; I.my += my; return; }
+    if (f.held || f.wind) {
+      // (the middle's one taken up while the finger was still making up its mind: for half a second a way out still means that way)
+      if (f.held && f.sel === 'mid' && way && now() - f.heldT < 500 && slotOf(way) >= 0 && slotOf(way) !== f.slot) { const k = f.key; f.key = null; f.held = false; aimEnd({ pointerId: f.pid }); dropKey(k); flickSel(f, way); petals(true); return; }
+      aimMove(e);
+      const [ox, oy] = centre(btnOf('off')), off = Math.hypot(e.clientX - ox, e.clientY - oy) < sizeOf(btnOf('off')) / 2 + 16 * u;
+      if (off !== f.off) { f.off = off; btnOf('off').el.classList.toggle('on', off); buzz(8); }
+      return;
+    }
+    if (f.key) { if (!way || way === f.sel || slotOf(way) < 0) return; const k = f.key; f.key = null; dropKey(k); }
+    flickSel(f, way || (f.out ? null : 'mid'));
+  }
+  function flickEnd(e, cut) {
+    const f = F; if (!f || (e && e.pointerId !== f.pid)) return;
+    petals(false); F = null; aimEnd({ pointerId: f.pid });
+    btnOf('off').el.classList.remove('on');
+    const off = cut || f.off || !e || e.type !== 'pointerup';
+    if (f.wheel) {
+      // (let go before the wheel came up: the next kind, not one taken in the hand)
+      if (now() - f.keyT < 235) { G.abilities.press = null; I.pressed[f.key] = false; ku(f.key); if (!off) tapKey(bind('cycleGrenade')); } else ku(f.key);
+      return;
+    }
+    if (f.dead) return;
+    if (f.b.id === 'tech') {
+      if (f.key) { if (off) dropKey(f.key); else ku(f.key); return; }
+      if (off) return;
+      const i = f.sel ? slotOf(f.sel) : -1;
+      if (i >= 0) tapKey(bind('skill' + (i + 1)));
+      else if (f.sel === 'mid' && skills().some(Boolean)) { MH.petals('tech', null); clearTimeout(MH._peek); MH._peek = setTimeout(() => { if (!F) MH.petals(null); }, 900); }
+      return;
+    }
+    if (f.wind === 2) { fireUp(); if (off) G.GrenHold.putAway(true); return; }
+    if (f.wind === 1) { if (off) setTimeout(() => G.GrenHold.putAway(true), 90); else throwSoon(); return; }
+    if (off) return;
+    if (f.sel === 'mid') tapKey(bind('grenade')); else if (f.sel === 'up') tapKey(bind('cycleGrenade'));
+  }
+  // (held, and let go before the hand was ready with it: thrown as soon as it is)
+  function throwSoon() {
+    const t0 = now(); let t1 = 0;
+    const id = setInterval(() => {
+      const t = now();
+      if (t1) { if (t - t1 > 140) { clearInterval(id); fireUp(); } return; }
+      if (G.GrenHold.idle()) { t1 = t; fireDown(); } else if (t - t0 > 1200) clearInterval(id);
+    }, 16);
+  }
+  // the mark 解除, tapped (one in the hand between two of its spots; a second finger while the first still holds it)
+  function putOff() {
+    if (F && (F.key || F.wind) && !F.wheel) { const f = F, k = f.key, w = f.wind; f.key = null; f.wind = 0; flickDead(); if (k) dropKey(k); if (w === 2) fireUp(); if (w) G.GrenHold.putAway(true); return; }
+    if (castOn()) G.SkillCast.putAway();
+    { const r = MH.ready(); if (r && r.i >= 0) tapKey(bind('skill' + (r.i + 1))); }
+    if (grenOn()) { const n = fireN; G.GrenHold.putAway(true); if (n > 0) { fireN = 0; mouseEv('mouseup', 0); } }
+  }
   // the extra "inventory close" button while the bag is open
   const closeBtn = doc.createElement('div'); closeBtn.id = 'm-close'; closeBtn.textContent = '✕ 閉じる';
   closeBtn.addEventListener('pointerdown', (e) => {
@@ -194,14 +351,16 @@
     if (n > 0) lanBtn.querySelector('small').textContent = `残り${n}灯`; else lanEnd();
   }
 
+
   // ---- look ----
-  // Only one finger steers the view, however many are on the glass. A finger on the look area beats a finger on a fire button, and among equals the first one down
-  // keeps it: press fire with the index finger while the thumb aims and the aim stays with the thumb; lift the thumb and the next finger takes over without a jump.
+  // Only one finger steers the view, however many are on the glass. The finger that holds a skill or a throwable aims it, before any other. A finger on the
+  // look area beats a finger on a fire button, and among equals the first one down keeps it: press fire with the index finger while the thumb aims and the
+  // aim stays with the thumb; lift the thumb and the next finger takes over without a jump.
   const LOOK_K = 2.3;
   function addLook(dx, dy) { I.mx += dx * LOOK_K; I.my += dy * LOOK_K; }
   const aimers = [];
-  const aimOwner = () => aimers.find((a) => a.area) || aimers[0];
-  function aimAdd(e, area) { aimers.push({ id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now(), area }); }
+  const aimOwner = () => aimers.find((a) => a.first) || aimers.find((a) => a.area) || aimers[0];
+  function aimAdd(e, area, first) { aimers.push({ id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now(), area, first: !!first }); }
   function aimMove(e) {
     const a = aimers.find((q) => q.id === e.pointerId); if (!a) return;
     if (a === aimOwner()) addLook(e.clientX - a.x, e.clientY - a.y);
@@ -214,11 +373,20 @@
     try { lookEl.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ }
   });
   lookEl.addEventListener('pointermove', aimMove);
+  // a tap on the view: what lies there is used; two taps, where nothing was: a ping there. With a skill in the hand: it is turned
+  let tapT = -1e9, tapX = 0, tapY = 0, tapUsed = false;
   const lookEnd = (e) => {
-    const a = aimEnd(e); lastTouch = performance.now();
-    if (a && e.type === 'pointerup' && performance.now() - a.t0 < 280 && Math.hypot(e.clientX - a.x0, e.clientY - a.y0) < 14) tapTarget(e.clientX, e.clientY);
+    const a = aimEnd(e), t = performance.now(); lastTouch = t;
+    if (!a || e.type !== 'pointerup' || t - a.t0 >= 280 || Math.hypot(e.clientX - a.x0, e.clientY - a.y0) >= 14) return;
+    if (castOn()) { const s = G.SkillCast.now(); if (s.T.turn || (s.pts && s.pts.length)) I.mpressed[2] = true; return; }
+    if (bind('ping') && !tapUsed && t - tapT < 330 && Math.hypot(e.clientX - tapX, e.clientY - tapY) < 44) { tapT = -1e9; pingAt(e.clientX, e.clientY); return; }
+    tapT = t; tapX = e.clientX; tapY = e.clientY; tapUsed = false;
+    tapTarget(e.clientX, e.clientY);
   };
   lookEl.addEventListener('pointerup', lookEnd); lookEl.addEventListener('pointercancel', lookEnd);
+  const rayAt = (x, y) => { const c = G.camera; return new THREE.Vector3(x / window.innerWidth * 2 - 1, -(y / window.innerHeight) * 2 + 1, 0.5).unproject(c).sub(c.position).normalize(); };
+  // (G.mPingDir: the way the ping goes, for the one frame that reads its key; coop/team.js)
+  function pingAt(x, y) { const GM = GMr(), k = bind('ping'); if (!k || !GM || GM.state !== 'playing' || !I.locked) return; G.mPingDir = rayAt(x, y); I.pressed[k] = true; }
 
   // ---- tapping what you want to search, open or talk to ----
   // The game picks what can be used from where the crosshair points, so a tap asks it the same question about the tapped spot: for one unseen frame the view points
@@ -231,7 +399,7 @@
     const GM = GMr(), P = G.player;
     if (!GM || GM.state !== 'playing' || !I.locked || tap || P.dead) return;
     holdFrame();
-    const c = G.camera, v = new THREE.Vector3(x / window.innerWidth * 2 - 1, -(y / window.innerHeight) * 2 + 1, 0.5).unproject(c).sub(c.position).normalize();
+    const v = rayAt(x, y);
     tap = { yaw: P.yaw, pitch: P.pitch };
     P.yaw = Math.atan2(-v.x, -v.z); P.pitch = Math.asin(Math.max(-1, Math.min(1, v.y)));
   }
@@ -244,18 +412,20 @@
     R.clear = function (a, b, c) { if (!tap) clear0.call(R, a, b, c); };
   }
   const endTap = () => {
+    if (G.mPingDir) G.mPingDir = null;
     if (!tap) return;
     const t = tap; tap = null;
-    if (lastUse) { const k = bind('interact'); if (k) I.pressed[k] = true; }
+    if (lastUse) { tapUsed = true; const k = bind('interact'); if (k) I.pressed[k] = true; }
     else { const P = G.player; P.yaw = t.yaw; P.pitch = t.pitch; }
   };
 
-  // ---- floating move stick ----
+  // ---- the stick: it rests at the lower left, and comes under the thumb wherever that is put down ----
   const stick = { id: null, ox: 0, oy: 0 };
-  const stickR = () => 56 * unit() * (opts().mStick || 1);
+  const stickR = () => 52 * pu() * (opts().mStick || 1);
+  function stickHome() { stickEl.style.left = sa.l + 96 * pu() + 'px'; stickEl.style.top = window.innerHeight - sa.b - 98 * pu() + 'px'; stickEl.lastElementChild.style.transform = ''; }
   function stickSet(dx, dy) {
     const R = stickR(), len = Math.hypot(dx, dy), k = len > R ? R / len : 1, nx = dx * k, ny = dy * k;
-    const knob = stickEl.firstElementChild; knob.style.transform = `translate(${nx}px, ${ny}px)`;
+    stickEl.lastElementChild.style.transform = `translate(${nx}px, ${ny}px)`;
     const dz = 0.26 * R;
     (ny < -dz ? kd : ku)(bind('forward')); (ny > dz ? kd : ku)(bind('back'));
     (nx < -dz ? kd : ku)(bind('left')); (nx > dz ? kd : ku)(bind('right'));
@@ -266,7 +436,6 @@
     lastTouch = performance.now(); e.preventDefault();
     if (stick.id !== null) return;
     stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY;
-    root.classList.add('m-stick-used'); // (the stick's word on the ground is no longer needed once it has been used: css/mobile.css)
     try { stickZone.setPointerCapture(stick.id); } catch (er) { /* ignore */ }
     stickEl.style.left = stick.ox + 'px'; stickEl.style.top = stick.oy + 'px'; stickEl.classList.add('on');
     stickSet(0, 0);
@@ -274,57 +443,49 @@
   stickZone.addEventListener('pointermove', (e) => { if (e.pointerId === stick.id) stickSet(e.clientX - stick.ox, e.clientY - stick.oy); });
   const stickEnd = (e) => {
     if (e.pointerId !== stick.id) return;
-    stick.id = null; lastTouch = performance.now(); stickEl.classList.remove('on');
+    stick.id = null; lastTouch = performance.now(); stickEl.classList.remove('on'); stickHome();
     for (const a of ['forward', 'back', 'left', 'right', 'sprint']) ku(bind(a));
   };
   stickZone.addEventListener('pointerup', stickEnd); stickZone.addEventListener('pointercancel', stickEnd);
 
-  // ---- the HUD's own skill / item / weapon tiles are touch buttons too ----
+  // ---- what of the HUD is pressed too: health (the flask: a sip, held the wheel), the pocket beside it, the panel of a thing near you ----
   const hud = $('hud');
   const tileCode = (el) => {
-    const U = G.ui;
-    if (el.closest('#weapon-slots')) { const w = el.closest('.wslot'); return w && w.dataset.w ? bind('w' + w.dataset.w) : null; }
-    const ab = el.closest('.ab'); if (!ab || !U) return null;
-    const i = U.abEls ? U.abEls.indexOf(ab) : -1;
-    if (i >= 0) return bind('skill' + (i + 1));
-    if (ab === U.pileEl) return bind('crouch');
-    if (ab === U.grEl) return bind('grapple');
-    if (ab === U.gnEl) return bind('grenade');
-    if (ab === U.flEl) return bind('flask');
-    const k = U.itEls ? U.itEls.indexOf(ab) : -1;
-    return k >= 0 ? bind('item' + (k + 1)) : null;
+    const U = G.ui, ab = el.closest('.ab');
+    if (ab) { const k = U.itEls ? U.itEls.indexOf(ab) : -1; return ab === U.flEl ? bind('flask') : k >= 0 ? bind('item' + (k + 1)) : null; }
+    return el.closest('#hp-wrap') ? bind('flask') : el.closest('#interact-panel') ? bind('interact') : null;
   };
-  const tiles = new Map(); // pointerId -> { code, x, y }
+  const tiles = new Map(); // pointerId -> { code, x, y, look }
   hud.addEventListener('pointerdown', (e) => {
-    // the weapon / ammo panel: a tap takes up the next weapon in order (the mouse wheel's turn on the PC: a bigger mark than the slots' small names);
-    // a finger that drags from it aims, as anywhere on the view
-    if (e.target.closest && e.target.closest('#weapon-info')) {
-      lastTouch = performance.now(); e.preventDefault(); aimAdd(e, true); wiTap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };
-      try { e.target.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ }
-      return;
-    }
-    if (!e.target.closest || !e.target.closest('.ab, .wslot')) return;
-    const code = tileCode(e.target); if (!code) return;
+    const code = e.target.closest && tileCode(e.target); if (!code) return;
     lastTouch = performance.now(); e.preventDefault();
-    tiles.set(e.pointerId, { code, x: e.clientX, y: e.clientY });
+    tiles.set(e.pointerId, { code, x: e.clientX, y: e.clientY, look: code === bind('interact') });
     try { e.target.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ }
-    kd(code);
+    kd(code); buzz(8);
   });
-  let wiTap = null;
   hud.addEventListener('pointermove', (e) => {
-    if (wiTap && e.pointerId === wiTap.id) { aimMove(e); return; }
     const t = tiles.get(e.pointerId); if (!t) return;
-    // holding a tile opens the item / weapon wheel; the finger then steers it exactly like the mouse does
-    I.mx += e.clientX - t.x; I.my += e.clientY - t.y; t.x = e.clientX; t.y = e.clientY;
+    // holding one opens its wheel; the finger then steers it exactly like the mouse does
+    const dx = e.clientX - t.x, dy = e.clientY - t.y; t.x = e.clientX; t.y = e.clientY;
+    if (t.look) addLook(dx, dy); else { I.mx += dx; I.my += dy; }
   });
   const tileEnd = (e) => { const t = tiles.get(e.pointerId); if (!t) return; tiles.delete(e.pointerId); lastTouch = performance.now(); ku(t.code); };
   hud.addEventListener('pointerup', tileEnd); hud.addEventListener('pointercancel', tileEnd);
-  const wiEnd = (e) => {
-    if (!wiTap || e.pointerId !== wiTap.id) return;
-    const w = wiTap; wiTap = null;
-    if (e.type === 'pointerup' && performance.now() - w.t < 300 && Math.hypot(e.clientX - w.x, e.clientY - w.y) < 14 && I.locked && GMr() && GMr().state === 'playing') I.wheel += 1;
+
+  // ---- the weapon in hand, beside health: a tap takes up the next one, a flick to a side the next or the one before (the PC's mouse wheel) ----
+  const gunEl = doc.createElement('div'); gunEl.id = 'm-gun'; gunEl.className = 'm-avoid';
+  gunEl.innerHTML = '<div class="mx"><u><i class="pc"></i><b></b></u><s><i class="pc"></i><b></b></s><i class="pc g"></i><span></span></div>';
+  btnLayer.appendChild(gunEl); MH.gun = gunEl;
+  let gunTap = null;
+  gunEl.addEventListener('pointerdown', (e) => { e.preventDefault(); lastTouch = performance.now(); gunTap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() }; gunEl.classList.add('press'); buzz(8); try { gunEl.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ } });
+  const gunEnd = (e) => {
+    if (!gunTap || e.pointerId !== gunTap.id) return;
+    const g = gunTap, dx = e.clientX - g.x, dy = e.clientY - g.y; gunTap = null; lastTouch = performance.now(); gunEl.classList.remove('press');
+    if (e.type !== 'pointerup' || !I.locked || !GMr() || GMr().state !== 'playing') return;
+    if (Math.abs(dx) >= FLICK * pu() && Math.abs(dx) > Math.abs(dy)) I.wheel += dx > 0 ? -1 : 1;
+    else if (performance.now() - g.t < 400) I.wheel += 1;
   };
-  window.addEventListener('pointerup', wiEnd); window.addEventListener('pointercancel', wiEnd);
+  for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, gunEnd);
 
   // ---- the bag: an item being carried turns when a second finger taps (the R key of the PC) ----
   // The bag follows its dragging finger through window-wide pointer events that do not ask which finger moved, so the second finger's own events are kept from it.
@@ -364,18 +525,9 @@
 
   // ---- layout, orientation, visibility ----
   const unit = () => Math.max(0.78, Math.min(1.5, window.innerHeight / 360));
-  // the HUD's skill / item tiles live in a layer of their own, so each can be placed like a button
-  const tileLayer = doc.createElement('div'); tileLayer.id = 'm-tiles'; hud.appendChild(tileLayer);
-  // (their row is laid out to fit the room between the HP panel and the fire button: tileRow below. g: the group, a wider gap between groups)
-  const TILES = [
-    { id: 'ult', t: 'ULT', g: 0, get: () => G.ui.abEls && G.ui.abEls[0] }, { id: 's1', t: 'スキル1', g: 0, get: () => G.ui.abEls && G.ui.abEls[1] },
-    { id: 's2', t: 'スキル2', g: 0, get: () => G.ui.abEls && G.ui.abEls[2] }, { id: 's3', t: 'スキル3', g: 0, get: () => G.ui.abEls && G.ui.abEls[3] },
-    { id: 's4', t: 'スキル4', g: 0, get: () => G.ui.abEls && G.ui.abEls[4] },
-    { id: 'pile', t: 'パイル', g: 1, get: () => G.ui.pileEl }, { id: 'grap', t: 'グラップル', g: 1, get: () => G.ui.grEl },
-    // (the flask on what was the first consumable's button, the one pocket on the second's: a place the player set for them is kept)
-    { id: 'gren', t: '投擲', g: 2, get: () => G.ui.gnEl }, { id: 'it1', t: '薬瓶', g: 2, get: () => G.ui.flEl },
-    { id: 'it2', t: '消耗品', g: 2, get: () => G.ui.itEls && G.ui.itEls[0] },
-  ].map((t) => Object.assign(t, { side: 'c', s: 36, x: 0, by: 22, lbl: t.t, tile: true }));
+  // (the pieces of play are drawn on a sheet 390 high: css --pu is this one in px)
+  const pu = () => unit() * 360 / 390;
+  MH.pu = pu;
   // the screen's safe area in px (the notch, the rounded corners, the home bar): read from CSS env() through a hidden probe
   const sa = { l: 0, r: 0, t: 0, b: 0 };
   const probe = doc.createElement('div');
@@ -383,48 +535,26 @@
   doc.body.appendChild(probe);
   function readSafe() { try { const cs = getComputedStyle(probe); sa.t = parseFloat(cs.paddingTop) || 0; sa.r = parseFloat(cs.paddingRight) || 0; sa.b = parseFloat(cs.paddingBottom) || 0; sa.l = parseFloat(cs.paddingLeft) || 0; } catch (e) { /* ignore */ } }
   readSafe();
-  // the row of tiles: as big as the room allows (30..40 u), between the HP panel's right edge and the fire button's left edge, on the bottom edge.
-  // Where the ten tiles are short of room (a small phone) the gaps close up first; only below that do the tiles go under 30 u
-  let rowEdge = -1, rowSig = '';
-  const tileEmpty = (tl) => !!(tl.el && tl.el.classList.contains('empty'));
-  const tileSig = () => TILES.map((tl) => (tileEmpty(tl) ? 0 : 1)).join('');
-  function tileRow() {
-    const u = unit(), W = window.innerWidth, S = opts(), hb = doc.getElementById('hud-bl'), hr = hb ? hb.getBoundingClientRect() : null;
-    const movedHp = S.mLayout.i_bl && S.mLayout.i_bl.x !== undefined, fire = BTN[0], fo = S.mLayout.fire;
-    let L = sa.l + 8 * u;
-    if (!movedHp) L = Math.max(L, hr && hr.width > 4 ? hr.right : sa.l + 150 * u);
-    rowEdge = hr ? Math.round(hr.right) : -1;
-    L += 6 * u;
-    const R = (fo && fo.x !== undefined) ? W - sa.r - 120 * u : centre(fire)[0] - sizeOf(fire) / 2 - 6 * u;
-    // (an empty place - a skill not had, no grenade, no consumable - is not shown: css/mobile.css; the others close up)
-    rowSig = tileSig();
-    const row = TILES.filter((tl) => (!tl.only || tl.only()) && !tileEmpty(tl)), n = row.length, room = R - L, fit = (g1, g2) => (room - (n - 3) * g1 - 2 * g2) / n;
-    const tight = fit(4 * u, 9 * u) < 30 * u, gap = (tight ? 2.5 : 4) * u, gg = (tight ? 6 : 9) * u;
-    const t = Math.max(26 * u, Math.min(40 * u, fit(gap, gg))), total = n * t + (n - 3) * gap + 2 * gg;
-    let x = L + Math.max(0, (room - total) / 2) + t / 2;
-    row.forEach((tl, i) => { if (i && tl.g !== row[i - 1].g) x += gg - gap; tl.cx = x; tl.s = t / u; tl.by = (t / 2 + 4 * u) / u; x += t + gap; });
-  }
-  // (a HUD row built anew - the keys changed, a run resumed - leaves its old tiles here: they go, and the row is laid out again)
-  const adopt = () => {
-    let fresh = false;
-    for (const t of TILES) {
-      const el = t.get() || null;
-      if (t.el && t.el !== el && t.el.parentNode === tileLayer) { t.el.remove(); fresh = true; }
-      if (el && el.parentNode !== tileLayer) { tileLayer.appendChild(el); fresh = true; }
-      t.el = el;
-    }
-    if (fresh) { tileRow(); for (const t of TILES) place(t); }
-  };
-  // The HUD's information panels can be placed too: S.mLayout[id] = { x, y (the panel's top left corner, 0..1 of the screen), s (size factor) }.
-  // def: where it sits (in u) until it is moved, only used to draw its frame in the editor while the HUD is not on screen.
-  const PANELS = [
-    { id: 'i_tl', t: 'エリア・目標', sel: '#hud-tl', def: (W, H, u) => ({ x: 10 * u, y: 6 * u, w: 150 * u, h: 50 * u }) },
-    { id: 'i_tr', t: 'コイン・時間', sel: '#hud-tr', def: (W, H, u) => ({ x: W - 100 * u - 84 * u, y: 6 * u, w: 84 * u, h: 22 * u }) },
-    { id: 'i_br', t: '武器・弾薬', sel: '#hud-br', def: (W, H, u) => ({ x: W - 10 * u - 110 * u, y: 50 * u, w: 110 * u, h: 58 * u }) },
-    { id: 'i_bl', t: 'HP・状態', sel: '#hud-bl', def: (W, H, u) => ({ x: 8 * u, y: H - 6 * u - 40 * u, w: 170 * u, h: 40 * u }) },
-  ].map((p) => Object.assign(p, { panel: true }));
-  const panelEl = (p) => doc.querySelector(p.sel);
+  // what the player has chosen: S.mLayout = { id: { x, y (centre, 0..1 of the screen), s (size factor) } }, S.mBtnK (every button's size), S.mHud (the
+  // information's), S.mOpacity (how strong the buttons are), S.mStick, S.mFireL / S.mUseBtn / S.mPing (the buttons one can do without)
+  const opts = () => { const S = G.save.data.settings; if (!S.mLayout) S.mLayout = {}; return S; };
+  MH.opts = opts;
   const factor = (id) => { const o = opts().mLayout[id]; return (o && o.s) || 1; };
+  // the weapon in hand is one of the pieces that are placed as the buttons are (its box is oblong; on a narrow phone it is the drawing alone)
+  const GUN = { id: 'gun', t: '武器', side: 'r', x: 0, by: 29, w: 178, h: 38, rect: true, el: gunEl, mx: gunEl.firstChild };
+  const ITEMS = BTN.concat([GUN]);
+  const wide = () => (window.innerWidth - sa.l - sa.r) / pu();
+  // The HUD's information: S.mLayout[id] = { x, y (the panel's top left corner, 0..1 of the screen), s (size factor) }.
+  // def: where it sits (in p) until it is moved, only used to draw its frame in the editor while the HUD is not on screen.
+  const PANELS = [
+    { id: 'i_tl', t: 'エリア', sel: '#hud-tl', def: () => ({ x: 26, y: 10, w: 150, h: 34 }) },
+    { id: 'i_top', t: '方位・目標', sel: '#m-top', def: (W) => ({ x: W / 2 - 110, y: 6, w: 220, h: 42 }) },
+    { id: 'i_tr', t: 'コイン', sel: '#hud-tr', def: (W) => ({ x: W - 114 - 56, y: 8, w: 56, h: 20 }) },
+    { id: 'i_bl', t: 'HP・薬瓶', sel: '#hud-bl', def: (W, H) => ({ x: hpBox().x, y: H - 48, w: hpBox().w, h: 38 }) },
+  ].map((p) => Object.assign(p, { panel: true }));
+  // health takes what is left between the stick and the weapon, 196 to 252 p
+  const hpBox = () => { const R = wide() - 226 - GUN.w - 10, w = Math.max(196, Math.min(252, R - 128)); return { x: R - w, w }; };
+  const panelEl = (p) => doc.querySelector(p.sel);
   function placePanels() {
     const W = window.innerWidth, H = window.innerHeight;
     for (const p of PANELS) {
@@ -438,79 +568,94 @@
       if (r.width) { if (r.right > W) el.style.left = Math.max(0, W - r.width) + 'px'; if (r.bottom > H) el.style.top = Math.max(0, H - r.height) + 'px'; }
     }
   }
-  // what the player has chosen: S.mLayout = { id: { x, y (centre, 0..1 of the screen), s (size factor) } }, S.mHud, S.mOpacity, S.mStick, S.mUseBtn
-  const opts = () => { const S = G.save.data.settings; if (!S.mLayout) S.mLayout = {}; return S; };
-  const ITEMS = BTN.concat(TILES);
   const centre = (b) => {
-    const u = unit(), W = window.innerWidth, H = window.innerHeight, o = opts().mLayout[b.id];
+    const u = pu(), W = window.innerWidth, H = window.innerHeight, o = opts().mLayout[b.id];
     if (o && o.x !== undefined) return [o.x * W, o.y * H];
-    return [b.side === 'r' ? W - sa.r - b.x * u : b.side === 'c' ? (b.cx !== undefined ? b.cx : W / 2 + b.x * u) : sa.l + b.x * u, b.ty !== undefined ? sa.t + b.ty * u : H - sa.b - b.by * u];
+    return [b.side === 'r' ? W - sa.r - b.x * u : sa.l + b.x * u, b.ty !== undefined ? sa.t + b.ty * u : H - sa.b - b.by * u];
   };
-  const sizeOf = (b) => { const o = opts().mLayout[b.id]; return b.s * unit() * ((o && o.s) || 1); };
-  // where the buttons are, shown or not (another file's layout keeps clear of them while they are hidden: lobby_bar.js)
-  G.mBtnBoxes = () => BTN.filter((b) => b.id !== 'use' && (!b.only || b.only())).map((b) => { const s = sizeOf(b), [cx, cy] = centre(b); return { left: cx - s / 2, top: cy - s / 2, right: cx + s / 2, bottom: cy + s / 2, width: s, height: s }; });
+  const dims = (b) => { const k = pu() * factor(b.id) * (opts().mBtnK || 1); return b.rect ? [b.w * k, b.h * k] : [b.s * k, b.s * k]; };
+  const sizeOf = (b) => dims(b)[0];
+  MH.box = (id) => { const b = id === 'gun' ? GUN : btnOf(id), [cx, cy] = centre(b); return { cx, cy, r: sizeOf(b) / 2, k: sizeOf(b) / (b.rect ? b.w : b.s) }; };
+  // where the buttons are, shown or not (another file's layout keeps clear of them while they are hidden: lobby_bar.js). Those that come up
+  // only while something is in the hand or in reach are not counted
+  G.mBtnBoxes = () => BTN.filter((b) => b.id !== 'use' && b.id !== 'off' && b.id !== 'end' && (!b.only || b.only())).map((b) => { const s = sizeOf(b), [cx, cy] = centre(b); return { left: cx - s / 2, top: cy - s / 2, right: cx + s / 2, bottom: cy + s / 2, width: s, height: s }; });
   function place(b) {
     const el = b.el; if (!el) return;
-    const s = sizeOf(b), [cx, cy] = centre(b);
-    el.style.width = el.style.height = s + 'px'; el.style.fontSize = s * (b.tile ? 0.5 : 0.42) + 'px';
-    el.style.left = cx - s / 2 + 'px'; el.style.top = cy - s / 2 + 'px';
+    const [w, h] = dims(b), [cx, cy] = centre(b);
+    el.style.width = w + 'px'; el.style.height = h + 'px'; el.style.left = cx - w / 2 + 'px'; el.style.top = cy - h / 2 + 'px';
+    if (b.rect) { b.mx.style.width = b.w + 'px'; b.mx.style.height = b.h + 'px'; }
+    b.mx.style.transform = `scale(${(w / (b.rect ? b.w : b.s)).toFixed(4)})`;
   }
-  // the HUD's size: every panel scales together (1 = the default, already smaller than before)
+  // the HUD's size: every panel scales together. (a tablet's taller screen shows the middle's cards bigger, as it does the buttons)
   const hudCss = doc.createElement('style'); doc.head.appendChild(hudCss);
-  // (a tablet's taller screen shows the panels bigger, as it does the buttons; a narrow phone gives the HP bar less length, so that the tiles keep their size)
   const devK = () => Math.max(1, Math.min(1.45, window.innerHeight / 390));
   function hudScale() {
-    const S = opts(), k = 0.8 * (S.mHud || 1) * devK(), z = (v, id) => (v * k * (id ? factor(id) : 1)).toFixed(3), wu = (window.innerWidth - sa.l - sa.r) / unit(), fb = factor('i_bl') * (wu < 660 ? 0.64 : wu < 700 ? 0.78 : 1);
-    hudCss.textContent = `html.m #hud-tl > * { zoom: ${z(0.78, 'i_tl')}; } html.m #hud-L #guide { zoom: ${z((G.GuideCard && G.GuideCard.CFG.phoneZoom) || 0.9, 'i_tl')}; }html.m #hud-tr > * { zoom: ${z(0.62, 'i_tr')}; } html.m #hud-br > * { zoom: ${z(0.62, 'i_br')}; } html.m #hud-buffs { zoom: ${z(0.62, 'i_bf')}; }
-      html.m #hud-bl > *, html.m #pstatus { zoom: ${z(0.6, 'i_bl')}; }
-      html.m #interact-panel { zoom: ${z(0.62)}; } html.m #bossbar { zoom: ${z(0.72)}; } html.m #toasts { zoom: ${z(0.72)}; } html.m #banner { zoom: ${z(0.7)}; }
-      html.m #item-cards, html.m #gain-host, html.m #anom-alert { zoom: ${z(0.66)}; } html.m #pile-ind, html.m #gren-hint, html.m #airjump-hint { zoom: ${z(0.7)}; }
-      html.m #hp-bars { width: calc(var(--u) * 170 / ${z(0.6, 'i_bl')} * ${(k * fb).toFixed(3)}); }`;
-    const op = S.mOpacity === undefined ? 1 : S.mOpacity;
-    btnLayer.style.opacity = op; tileLayer.style.opacity = op;
+    const S = opts(), h = S.mHud || 1, k = 0.8 * h * devK(), z = (v, id) => (v * k * (id ? factor(id) : 1)).toFixed(3), q = (v, id) => (v * h * pu() * (id ? factor(id) : 1)).toFixed(3);
+    // (the guide's card: right of the stick and the left trigger, over health, clear of the crosshair)
+    const gz = z((G.GuideCard && G.GuideCard.CFG.phoneZoom) || 0.9), gl = sa.l + 152 * pu(), gw = Math.max(168 * pu(), Math.min(240 * pu(), window.innerWidth / 2 - 40 * pu() - gl));
+    hudCss.textContent = `html.m #hud-tl > * { zoom: ${q(1, 'i_tl')}; } html.m #guide { zoom: ${gz}; left: ${(gl / gz).toFixed(1)}px; bottom: ${((sa.b + 62 * pu()) / gz).toFixed(1)}px; width: ${(gw / gz).toFixed(1)}px; } html.m #m-top > * { zoom: ${q(1, 'i_top')}; } html.m #hud-tr > * { zoom: ${q(1, 'i_tr')}; }
+      html.m #hud-bl > * { zoom: ${q(1, 'i_bl')}; } html.m #hud-bl > #pstatus, html.m #hud-bl > #pguard, html.m #hud-bl > #pallies, html.m #hud-bl > #tempfx { zoom: ${q(0.62, 'i_bl')}; }
+      html.m #bossbar { zoom: ${q(1)}; } html.m #interact-panel { zoom: ${z(0.62)}; } html.m #toasts { zoom: ${z(0.72)}; } html.m #banner { zoom: ${z(0.7)}; }
+      html.m #item-cards, html.m #gain-host, html.m #anom-alert { zoom: ${z(0.66)}; } html.m #pile-ind, html.m #airjump-hint { zoom: ${z(0.7)}; }`;
+    // how strong the buttons are drawn: 1 is the pale glass they are made of; under it they fade as a whole, over it the glass and the rims fill in
+    const op = S.mOpacity === undefined ? 1 : S.mOpacity, t = Math.max(0, Math.min(1, op - 1));
+    btnLayer.style.opacity = Math.min(1, op); stickEl.style.setProperty('--so', Math.min(1, op));
+    root.style.setProperty('--fa', (0.2 + 0.42 * t).toFixed(3)); root.style.setProperty('--ra', (0.62 + 0.36 * t).toFixed(3));
   }
   // the menus' size: MENU_K of what a landscape phone allows (they scroll when taller; from a tablet up, of the full size), times S.mMenu,
   // the player's factor - the slider's ends are its only bounds
   const menuZoom = () => Math.max(0.72, Math.min(1, window.innerHeight / 520)) * MENU_K * (opts().mMenu || 1);
+  // the middle of the top: which way one faces, and the task under it
+  const hudTop = doc.createElement('div'); hudTop.id = 'm-top';
+  hudTop.innerHTML = '<canvas id="m-cmp" width="220" height="16"></canvas>';
+  hud.appendChild(hudTop); hudTop.appendChild($('objective')); MH.cmp = hudTop.firstChild;
+  // the flask and the pocket's item stand beside health (made anew by ui.js buildAbilityRow: the old ones go)
+  function adopt() {
+    const U = G.ui, w = $('hp-wrap'), fl = U.flEl, it = U.itEls && U.itEls[0]; if (!w || !fl) return;
+    if (fl.parentNode === w && (!it || it.parentNode === w)) return;
+    for (const o of w.querySelectorAll('.ab')) if (o !== fl && o !== it) o.remove();
+    w.appendChild(fl); if (it) w.appendChild(it);
+  }
   function layout() {
-    const u = unit();
+    const u = pu();
     readSafe();
-    root.style.setProperty('--u', u + 'px');
+    root.style.setProperty('--u', unit() + 'px'); root.style.setProperty('--pu', u + 'px');
     root.style.setProperty('--vh1', window.innerHeight + 'px');
     root.style.setProperty('--mz', menuZoom().toFixed(3));
-    // (the coins / time panel sits left of the system buttons at the top right, the ping's among them when there is one)
-    root.style.setProperty('--trR', (sa.r + (bind('ping') ? 148 : 100) * u) + 'px');
+    root.style.setProperty('--trR', (sa.r + 114 * u) + 'px'); // (the coins end left of the buttons at the top right)
+    GUN.w = wide() < 760 ? 84 : 178; GUN.x = 226 + GUN.w / 2; gunEl.classList.toggle('nar', GUN.w < 100);
+    { const b = hpBox(), f = factor('i_bl'); root.style.setProperty('--hp-l', (sa.l + b.x * u) + 'px'); root.style.setProperty('--hp-b', (sa.b + 10 * u) + 'px'); root.style.setProperty('--hp-w', (b.w * u * f) + 'px'); }
     adopt();
     hudScale();
-    tileRow();
     for (const b of ITEMS) place(b);
-    stickEl.style.setProperty('--r', stickR() + 'px');
+    stickEl.style.setProperty('--r', stickR() + 'px'); if (stick.id === null) stickHome();
     placePanels();
     if (G.HudLay) G.HudLay.onFoot = () => { if (root.classList.contains('m')) placePanels(); }; // (the health block grows upward with its statuses: a moved one is put back on the screen as it does)
     if (G.HudLay && G.HudLay.measure) G.HudLay.measure(); // (the HUD's columns keep clear of the buttons where they now are: hudlay.js)
+    if (MH.fit) MH.fit();
   }
   window.addEventListener('resize', layout); window.addEventListener('orientationchange', () => setTimeout(layout, 120));
   // (the address bar coming and going changes the visible height without always firing a resize on the window)
   if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (Math.abs(window.innerHeight - parseFloat(root.style.getPropertyValue('--vh1'))) > 1) layout(); });
   layout();
-  // the tile row follows the HP panel's width (its numbers grow, the HUD comes up after the title)
-  // (and the places that are shown: a skill learnt, a grenade picked up)
-  setInterval(() => { const hb = doc.getElementById('hud-bl'), r = hb ? Math.round(hb.getBoundingClientRect().right) : -1; if ((r !== rowEdge || tileSig() !== rowSig) && !doc.getElementById('m-edit')) { tileRow(); for (const t of TILES) place(t); if (G.HudLay && G.HudLay.measure) G.HudLay.measure(); } }, 400);
 
-  // The task panel at the top left: one line on a phone (the task, its bar, the chests left), written out in full only for a few seconds
-  // after the task changes (ui.js opens it then: UI._obOpenUntil) - and never a long one, which would run down over the buttons. The run's
-  // way (the field's areas, the guardian ahead) is shown with it, and goes with it (css/mobile.css m-obopen).
+  // The task, in the middle of the top: one line (the task, its bar, the chests left). For a few seconds after it changes (ui.js: UI._obOpenUntil)
+  // what it asks for stands under it, and the run's way (the field's areas, the guardian ahead) under the area's name (css/mobile.css m-obopen).
   const updOb = G.ui.updateObjective;
   G.ui.updateObjective = function () {
     const r = updOb.apply(this, arguments), el = G.ui.el && G.ui.el.objective;
     if (el) {
-      // (the way's line goes by the clock alone: tied to the fold, the panel's height - measured for the fold, ui.js lcPlaceTl - would
-      // change with it and the two would chase each other)
-      const recent = !!(I.free || performance.now() < (G.ui._obOpenUntil || 0)), open = (recent && !G.ui._obLong) || el.style.display === 'none';
-      if (el.classList.contains('fold') === open) el.classList.toggle('fold', !open);
+      const recent = performance.now() < (G.ui._obOpenUntil || 0);
+      if (!el.classList.contains('fold')) el.classList.add('fold');
       if (root.classList.contains('m-obopen') !== recent) root.classList.toggle('m-obopen', recent);
     }
     return r;
+  };
+  // a control as it is on the screen, by its action's name - its element, or null while it is not there (the lessons point at it: guide.js, guidecard.js)
+  G.mEl = function (a) {
+    const id = { fire: 'fire', ads: 'ads', jump: 'jump', crouch: 'crouch', pile: 'crouch', grapple: 'hook', grenade: 'nade', cycleGrenade: 'nade', reload: 'reload', interact: 'use', status: 'bag', inventory: 'bag', ping: 'ping', off: 'off', end: 'end', w1: 'gun', w2: 'gun', w3: 'gun', gun: 'gun' }[a] || (/^skill\d$/.test(a) ? 'tech' : null);
+    const el = a === 'flask' ? G.ui.flEl : a === 'item1' ? G.ui.itEls && G.ui.itEls[0] : a === 'hp' ? $('hp-wrap') : a === 'stick' ? stickEl : a === 'objective' ? $('objective') : id === 'gun' ? gunEl : id ? btnOf(id).el : null;
+    return el && el.getClientRects().length ? el : null;
   };
   // the pause menu: its buttons two to a row (one under another, they ran past a phone's height)
   const pause0 = G.ui.pause;
@@ -563,7 +708,7 @@
     const play = (st === 'playing' || st === 'resuming') && !portrait;
     root.classList.toggle('m-play', play);
     root.classList.toggle('m-inv', st === 'inv');
-    // (down, watching the others: the fighting buttons and tiles have nothing to do - only the system buttons and the lantern's stay)
+    // (down, watching the others: the fighting buttons have nothing to do - only the system buttons and the lantern's stay)
     { const dn = play && !!(G.player && G.player.dead); if (root.classList.contains('m-down') !== dn) root.classList.toggle('m-down', dn); }
     lanTick();
     { const on = play && !!lastUse; if (root.classList.contains('m-use') !== on) root.classList.toggle('m-use', on); }
@@ -571,16 +716,15 @@
     wasOn = play;
     unstick();
     adopt();
-    // the interact button, for those who keep it, shows only when there is something to use; a fallen teammate needs it held
-    { const use = BTN.find((b) => b.id === 'use'); use.el.style.display = (G.mHoldUse && G.mHoldUse()) || (opts().mUseBtn && lastUse) ? '' : 'none'; } // (G.mHoldUse: something else to be held on the button now - set by whoever has one)
-    // ads button light follows the real state
-    const ads = btnLayer.querySelector('[data-id=ads]'); if (ads) ads.classList.toggle('lit', adsOn);
-    // the reload button dim while a reload would do nothing (rounds not spent, or a gun with no reload: weapons.js W.reloadIdle); in the
-    // hands' fighting it is the guard, never dim
-    { const P = G.player, W = G.weapons, rb = BTN.find((b) => b.id === 'reload').el, idle = !!(P && W && W.reloadIdle && !P.meleeMode && W.reloadIdle(P.weapon, W.curStats));
-      if (rb.classList.contains('idle') !== idle) rb.classList.toggle('idle', idle); }
-    // buttons that exist only where the game has their key (the ping)
-    for (const b of BTN) if (b.only) { const on = b.only(); b.el.style.display = on ? '' : 'none'; if (on !== b.wasOnly) { b.wasOnly = on; layout(); } }
+    // something in the hand that can be put away (the mark 解除), a skill whose last blow waits for its key (the button 締め)
+    MH.offOn = play && (castOn() || grenOn() || !!MH.ready()); root.classList.toggle('m-off', MH.offOn);
+    MH.endSlot = play && G.SkillCast && G.player ? skills().findIndex((sk) => sk && G.SkillCast.ending(sk)) : -1;
+    // the buttons that are there only sometimes: with what they are for (only: not there at all in some games or settings - laid out again)
+    for (const b of BTN) {
+      const is = !b.only || !!b.only(), on = is && (!b.sh || !!b.sh());
+      if (b.wasOn !== on) { b.wasOn = on; b.el.style.display = on ? '' : 'none'; }
+      if (b.only && is !== b.wasOnly) { b.wasOnly = is; layout(); }
+    }
     // an item being carried in the bag: the second finger's tap turns it (the R key of the PC)
     root.classList.toggle('m-drag', !!doc.querySelector('.iv-ghost'));
     wake(!!GM && !!GM.run && st !== 'title' && !portrait && !doc.hidden);
@@ -597,48 +741,59 @@
       } catch (e) { wlAsk = false; wlNo = performance.now(); }
     } else if (!on && wl) { const l = wl; wl = null; try { l.release(); } catch (e) { /* ignore */ } }
   }
-  const loop = () => { tick(); requestAnimationFrame(loop); };
+  const loop = () => { tick(); if (MH.tick) MH.tick(root.classList.contains('m-play')); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
   // also on a timer and on every lock change, so the controls appear even when frames are throttled
   setInterval(tick, 200);
   G.on('lockchange', () => setTimeout(tick, 0));
-  // ---- settings: where every button sits and how big it is ----
-  function editor(back) {
+  // ---- settings: where every button sits, how big and how strong it is ----
+  function editor(back, keep) {
     const S = opts(), ed = doc.createElement('div'); ed.id = 'm-edit';
+    const rg = (id, t, a, b, v) => `<label>${t}<input type="range" id="${id}" min="${a}" max="${b}" step="0.05" value="${v}"></label>`, ck = (id, t, on) => `<label class="me-c"><input type="checkbox" id="${id}"${on ? ' checked' : ''}>${t}</label>`;
     ed.innerHTML = `<div id="me-bar">
-      <b id="me-name">ボタン・情報パネルを動かす／タップで選択</b>
-      <label>大きさ<input type="range" id="me-size" min="0.5" max="2" step="0.05" value="1"></label>
-      <label>UI全体<input type="range" id="me-hud" min="0.6" max="1.4" step="0.05" value="${S.mHud || 1}"></label>
-      <label>濃さ<input type="range" id="me-op" min="0.25" max="1" step="0.05" value="${S.mOpacity === undefined ? 1 : S.mOpacity}"></label>
-      <label>スティック<input type="range" id="me-stick" min="0.6" max="1.6" step="0.05" value="${S.mStick || 1}"></label>
-      <label class="me-c"><input type="checkbox" id="me-use"${S.mUseBtn ? ' checked' : ''}>調べるボタンも出す</label>
-      <button id="me-reset">初期配置</button><button id="me-done">完了</button></div>`;
+      <div class="me-r"><b id="me-name">ドラッグで移動　タップで選択</b>${rg('me-size', '選択中の大きさ', 0.5, 2, 1)}<button id="me-one" disabled>戻す</button></div>
+      <div class="me-r two">${rg('me-all', 'ボタン全体', 0.7, 1.4, S.mBtnK || 1)}${rg('me-hud', '情報全体', 0.6, 1.4, S.mHud || 1)}${rg('me-op', '濃さ', 0.25, 2, S.mOpacity === undefined ? 1 : S.mOpacity)}${rg('me-stick', 'スティック', 0.6, 1.6, S.mStick || 1)}</div>
+      <div class="me-r">${ck('me-firel', '左の射撃', S.mFireL !== false)}${ck('me-use', '調べる', S.mUseBtn)}${bind('ping') ? ck('me-ping', 'ピン', S.mPing) : ''}</div>
+      <div class="me-r"><button id="me-reset">初期配置</button><button id="me-done">完了</button></div></div>`;
     doc.body.appendChild(ed);
+    const q = (s) => ed.querySelector(s);
     let sel = null;
     const ps = new Map();
+    const base = (b) => { const o = S.mLayout[b.id]; return o || (S.mLayout[b.id] = {}); };
     const draw = (b) => {
       const p = ps.get(b);
       if (b.grp) return drawGrp(b, p);
-      if (b.panel) { const s = factor(b.id), o = S.mLayout[b.id]; p.style.width = b.bw * s + 'px'; p.style.height = b.bh * s + 'px'; p.style.left = (o && o.x !== undefined ? o.x * window.innerWidth : b.x0) + 'px'; p.style.top = (o && o.x !== undefined ? o.y * window.innerHeight : b.y0) + 'px'; p.style.fontSize = '11px'; return; }
-      const s = sizeOf(b), [cx, cy] = centre(b); p.style.width = p.style.height = s + 'px'; p.style.left = cx - s / 2 + 'px'; p.style.top = cy - s / 2 + 'px'; p.style.fontSize = Math.max(9, s * 0.2) + 'px';
+      if (b.panel) { const s = factor(b.id), o = S.mLayout[b.id]; p.style.width = b.bw * s + 'px'; p.style.height = b.bh * s + 'px'; p.style.left = (o && o.x !== undefined ? o.x * window.innerWidth : b.x0) + 'px'; p.style.top = (o && o.x !== undefined ? o.y * window.innerHeight : b.y0) + 'px'; return; }
+      const [w, h] = dims(b), [cx, cy] = centre(b); p.style.width = w + 'px'; p.style.height = h + 'px'; p.style.left = cx - w / 2 + 'px'; p.style.top = cy - h / 2 + 'px';
     };
-    const pick = (b) => { sel = b; for (const [q, p] of ps) p.classList.toggle('sel', q === b); ed.querySelector('#me-name').textContent = b.t || b.nm || b.id; ed.querySelector('#me-size').value = (S.mLayout[b.id] && S.mLayout[b.id].s) || 1; };
-    // (the frames of the information panels are drawn first so that a button lying over one stays reachable)
-    for (const b of ITEMS) {
-      if (b.id === 'use' && !S.mUseBtn) continue;
-      if (b.only && !b.only()) continue;
-      const p = doc.createElement('div'); p.className = 'me-b' + (b.tile ? ' tile' : ''); p.textContent = b.t || b.nm;
-      ed.appendChild(p); ps.set(b, p); draw(b);
-      let pid = null, ox = 0, oy = 0;
-      p.addEventListener('pointerdown', (e) => { e.preventDefault(); pid = e.pointerId; try { p.setPointerCapture(pid); } catch (er) { /* ignore */ } const [cx, cy] = centre(b); ox = e.clientX - cx; oy = e.clientY - cy; pick(b); ed.classList.add('drag'); });
-      p.addEventListener('pointermove', (e) => {
-        if (e.pointerId !== pid) return;
-        const o = S.mLayout[b.id] || (S.mLayout[b.id] = {});
-        o.x = Math.max(0.02, Math.min(0.98, (e.clientX - ox) / window.innerWidth)); o.y = Math.max(0.03, Math.min(0.97, (e.clientY - oy) / window.innerHeight));
-        draw(b);
-      });
+    // (buttons that lie on one another are marked: a finger would find the wrong one)
+    const laps = () => {
+      const L = [...ps.keys()].filter((b) => !b.grp && !b.panel && !b.rect), hit = new Set();
+      for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = centre(L[i]), b = centre(L[j]); if (Math.hypot(a[0] - b[0], a[1] - b[1]) < (sizeOf(L[i]) + sizeOf(L[j])) / 2 * 0.8) { hit.add(L[i]); hit.add(L[j]); } }
+      for (const b of L) ps.get(b).classList.toggle('lap', hit.has(b));
+    };
+    const all = () => { for (const b of ps.keys()) draw(b); laps(); };
+    const pick = (b) => { sel = b; for (const [o, p] of ps) p.classList.toggle('sel', o === b); q('#me-name').textContent = b.t || b.id; q('#me-size').value = factor(b.id); q('#me-one').disabled = false; };
+    // a frame that is dragged: at(e, dx, dy) puts the piece where the finger has taken it, from(e) says how far the finger is from its handle
+    const dragged = (p, b, from, at) => {
+      let pid = null, o = null;
+      p.addEventListener('pointerdown', (e) => { e.preventDefault(); pid = e.pointerId; try { p.setPointerCapture(pid); } catch (er) { /* ignore */ } o = from(e); pick(b); ed.classList.add('drag'); });
+      p.addEventListener('pointermove', (e) => { if (e.pointerId !== pid) return; at(e.clientX - o[0], e.clientY - o[1]); draw(b); laps(); });
       const up = (e) => { if (e.pointerId === pid) { pid = null; ed.classList.remove('drag'); } };
       p.addEventListener('pointerup', up); p.addEventListener('pointercancel', up);
+    };
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), W = () => window.innerWidth, H = () => window.innerHeight;
+    // the information: a frame the size of the real panel (or of its usual size while the HUD is not up), dragged by its top left corner.
+    // (drawn first, so that a button lying over one stays reachable)
+    for (const b of PANELS) {
+      const el = panelEl(b), r = el ? el.getBoundingClientRect() : null, u = pu(), d = b.def(wide(), H() / u), real = r && r.width > 6 && r.height > 6, s0 = factor(b.id);
+      b.bw = (real ? r.width : d.w * u) / s0; b.bh = (real ? r.height : d.h * u) / s0; b.x0 = real ? r.left : sa.l + d.x * u; b.y0 = real ? r.top : d.y * u;
+      const p = doc.createElement('div'); p.className = 'me-b panel'; p.textContent = b.t;
+      ed.appendChild(p); ps.set(b, p); draw(b);
+      dragged(p, b, (e) => { const bx = p.getBoundingClientRect(); return [e.clientX - bx.left, e.clientY - bx.top]; }, (x, y) => {
+        const w = b.bw * factor(b.id), h = b.bh * factor(b.id), o = base(b);
+        o.x = clamp(x / W(), 0, 1 - w / W()); o.y = clamp(y / H(), 0, 1 - h / H()); placePanels();
+      });
     }
     // groups of buttons another file places itself (the hall's row of menus, lobby_bar.js G.mGroups): a frame round where its buttons go, a ring
     // for each, dragged by its top left corner and sized as one; b.cells() is where they go with S.mLayout[b.id] as it is now, b.apply() puts them there
@@ -656,53 +811,41 @@
       const p = doc.createElement('div'); p.className = 'me-b panel grp';
       p.innerHTML = `<b></b><small></small>`; p.querySelector('b').textContent = b.t; p.querySelector('small').textContent = (b.note && b.note()) || '';
       ed.appendChild(p); ps.set(b, p); draw(b);
-      let pid = null, ox = 0, oy = 0;
-      p.addEventListener('pointerdown', (e) => { e.preventDefault(); pid = e.pointerId; try { p.setPointerCapture(pid); } catch (er) { /* ignore */ } ox = e.clientX - b.box[0]; oy = e.clientY - b.box[1]; pick(b); ed.classList.add('drag'); });
-      p.addEventListener('pointermove', (e) => {
-        if (e.pointerId !== pid) return;
-        const o = S.mLayout[b.id] || (S.mLayout[b.id] = {});
-        o.x = Math.max(0, Math.min(1, (e.clientX - ox) / window.innerWidth)); o.y = Math.max(0, Math.min(1, (e.clientY - oy) / window.innerHeight));
-        draw(b); if (b.apply) b.apply();
-      });
-      const up = (e) => { if (e.pointerId === pid) { pid = null; ed.classList.remove('drag'); } };
-      p.addEventListener('pointerup', up); p.addEventListener('pointercancel', up);
+      dragged(p, b, (e) => [e.clientX - b.box[0], e.clientY - b.box[1]], (x, y) => { const o = base(b); o.x = clamp(x / W(), 0, 1); o.y = clamp(y / H(), 0, 1); if (b.apply) b.apply(); });
     }
-    // the information panels: a frame the size of the real panel (or of its usual size while the HUD is not up), dragged by its top left corner
-    for (const b of PANELS) {
-      const el = panelEl(b), r = el ? el.getBoundingClientRect() : null, d = b.def(window.innerWidth, window.innerHeight, unit()), real = r && r.width > 6 && r.height > 6, s0 = factor(b.id);
-      b.bw = (real ? r.width : d.w) / s0; b.bh = (real ? r.height : d.h) / s0; b.x0 = real ? r.left : d.x; b.y0 = real ? r.top : d.y;
-      const p = doc.createElement('div'); p.className = 'me-b panel'; p.textContent = b.t;
+    for (const b of ITEMS) {
+      if ((b.id === 'use' && !S.mUseBtn) || (b.only && !b.only())) continue;
+      const p = doc.createElement('div'); p.className = 'me-b' + (b.rect ? ' rect' : ' rnd') + (b.id === 'fire' || b.id === 'fireL' ? ' fire' : '');
+      p.innerHTML = `${b.ic ? `<span>${ICON[b.ic]}</span>` : ''}<em>${b.t}</em>`;
       ed.appendChild(p); ps.set(b, p); draw(b);
-      let pid = null, ox = 0, oy = 0;
-      p.addEventListener('pointerdown', (e) => { e.preventDefault(); pid = e.pointerId; try { p.setPointerCapture(pid); } catch (er) { /* ignore */ } const bx = p.getBoundingClientRect(); ox = e.clientX - bx.left; oy = e.clientY - bx.top; pick(b); ed.classList.add('drag'); });
-      p.addEventListener('pointermove', (e) => {
-        if (e.pointerId !== pid) return;
-        const W = window.innerWidth, H = window.innerHeight, w = b.bw * factor(b.id), h = b.bh * factor(b.id), o = S.mLayout[b.id] || (S.mLayout[b.id] = {});
-        o.x = Math.max(0, Math.min(1 - w / W, (e.clientX - ox) / W)); o.y = Math.max(0, Math.min(1 - h / H, (e.clientY - oy) / H));
-        draw(b); placePanels();
-      });
-      const up = (e) => { if (e.pointerId === pid) { pid = null; ed.classList.remove('drag'); } };
-      p.addEventListener('pointerup', up); p.addEventListener('pointercancel', up);
+      dragged(p, b, (e) => { const [cx, cy] = centre(b); return [e.clientX - cx, e.clientY - cy]; }, (x, y) => { const o = base(b); o.x = clamp(x / W(), 0.02, 0.98); o.y = clamp(y / H(), 0.03, 0.97); });
     }
-    ed.querySelector('#me-size').oninput = (e) => { if (!sel) return; const o = S.mLayout[sel.id] || (S.mLayout[sel.id] = {}); o.s = +e.target.value; if (sel.panel && o.x === undefined) { o.x = sel.x0 / window.innerWidth; o.y = sel.y0 / window.innerHeight; } draw(sel); if (sel.panel) { hudScale(); placePanels(); } if (sel.grp && sel.apply) sel.apply(); };
-    ed.querySelector('#me-hud').oninput = (e) => { S.mHud = +e.target.value; hudScale(); };
-    ed.querySelector('#me-op').oninput = (e) => { S.mOpacity = +e.target.value; hudScale(); };
-    ed.querySelector('#me-stick').oninput = (e) => { S.mStick = +e.target.value; };
-    ed.querySelector('#me-use').onchange = (e) => { S.mUseBtn = e.target.checked; };
-    ed.querySelector('#me-reset').onclick = () => { S.mLayout = {}; S.mHud = S.mOpacity = S.mStick = S.mMenu = undefined; G.save.write(); ed.remove(); layout(); for (const g of (G.mGroups || [])) if (g.apply) g.apply(); editor(back); };
-    ed.querySelector('#me-done').onclick = () => { G.save.write(); ed.remove(); layout(); for (const g of (G.mGroups || [])) if (g.apply) g.apply(); if (back) back(); };
+    laps();
+    if (keep) for (const b of ps.keys()) if (b.id === keep) pick(b);
+    const again = () => { G.save.write(); ed.remove(); layout(); for (const g of (G.mGroups || [])) if (g.apply) g.apply(); editor(back, sel && sel.id); };
+    q('#me-size').oninput = (e) => { if (!sel) return; const o = base(sel); o.s = +e.target.value; if (sel.panel && o.x === undefined) { o.x = sel.x0 / W(); o.y = sel.y0 / H(); } draw(sel); laps(); if (sel.panel) { hudScale(); placePanels(); } if (sel.grp && sel.apply) sel.apply(); };
+    q('#me-one').onclick = () => { if (!sel) return; delete S.mLayout[sel.id]; again(); };
+    q('#me-all').oninput = (e) => { S.mBtnK = +e.target.value; all(); };
+    q('#me-hud').oninput = (e) => { S.mHud = +e.target.value; hudScale(); };
+    q('#me-op').oninput = (e) => { S.mOpacity = +e.target.value; hudScale(); ed.style.setProperty('--eo', Math.min(1, S.mOpacity)); };
+    q('#me-stick').oninput = (e) => { S.mStick = +e.target.value; };
+    q('#me-firel').onchange = (e) => { S.mFireL = e.target.checked; again(); };
+    q('#me-use').onchange = (e) => { S.mUseBtn = e.target.checked; again(); };
+    if (q('#me-ping')) q('#me-ping').onchange = (e) => { S.mPing = e.target.checked; again(); };
+    q('#me-reset').onclick = () => { S.mLayout = {}; S.mHud = S.mOpacity = S.mStick = S.mMenu = S.mBtnK = S.mFireL = S.mUseBtn = S.mPing = undefined; sel = null; again(); };
+    q('#me-done').onclick = () => { G.save.write(); ed.remove(); layout(); for (const g of (G.mGroups || [])) if (g.apply) g.apply(); if (back) back(); };
   }
   // The settings, on a phone: the layout screen first; the mouse's sensitivity is the drag's; what a phone has no use for (keys, the PC's fullscreen box, the
-  // frame counter that is not shown) is taken out; the touch options (the menus' size, the buttons' buzz) are put in under 操作
+  // frame counter that is not shown, letting go to set a skill off: a phone always does) is taken out; the touch options are put in under 操作
   const settings0 = G.ui.settings;
   G.ui.settings = function (back) {
     settings0.call(G.ui, back);
     const pan = doc.querySelector('#screens .panel'), p = pan && pan.querySelector('h2'); if (!p) return;
-    p.insertAdjacentHTML('afterend', '<button class="btn" id="m-layout" style="width:100%;margin-bottom:8px">ボタン配置・UIの大きさ</button>');
+    p.insertAdjacentHTML('afterend', '<button class="btn" id="m-layout" style="width:100%;margin-bottom:8px">ボタン配置・大きさ・濃さ</button>');
     doc.getElementById('m-layout').onclick = () => editor(() => G.ui.settings(back));
     const row = (sel) => { const e = pan.querySelector(sel); return e && e.closest('.set-row'); };
     const sens = row('#s-sens'); if (sens && sens.firstElementChild) sens.firstElementChild.textContent = 'ドラッグの視点感度';
-    for (const sel of ['#s-keys', '#s-fullscreen', '#s-showFps', '#s-showSpeed']) {
+    for (const sel of ['#s-keys', '#s-fullscreen', '#s-showFps', '#s-showSpeed', '#s-castRelease']) {
       const r = row(sel); if (!r) continue;
       const h = r.previousElementSibling; r.remove();
       if (h && h.classList.contains('set-head') && (!h.nextElementSibling || h.nextElementSibling.classList.contains('set-head'))) h.remove();
@@ -725,14 +868,15 @@
     const keys = doc.querySelector('#screens .keys'); if (!keys) return;
     const k = (a, b) => `<kbd>${a}</kbd><span>${b}</span>`;
     keys.innerHTML = k('左側をドラッグ', '移動／いっぱいに倒すとスプリント') + k('右側をドラッグ', '視点移動')
-      + k('射撃', '射撃／近接武器では連撃') + k('構え', '構える・解除／近接武器では重撃／投擲物は下投げ')
-      + k('ジャンプ', 'ジャンプ／段差の前で押し続けてよじ登る／水中で浮上') + k('しゃがみ', 'しゃがみ／スプリント中はスライディング')
-      + k('パイル', '空中でパイルドライバー') + k('リロード', 'リロード／近接武器では押し続けて防御')
-      + k('グラップル', '押し続けて巻き取り／離すと解除／ジャンプで大ジャンプ') + k('対象をタップ', '調べる・宝箱・商人・扉')
-      + k('アルティメット・スキル1〜3', '発動／インベントリで入れ替え') + k('投擲', '投擲物を構える → 射撃で投げる／長押しで種類を選択')
-      + k('薬瓶', `飲む（${G.Flask ? G.Flask.max() : 0}回）／守護者を倒すと補充／長押しで救急キットと切り替え`) + k('消耗品', '使用／長押しで種類を選択') + k('右上の武器の枠', 'タップで武器の切り替え')
-      + k('バッグ', 'インベントリ・装備・ステータス') + k('インベントリ内', 'ドラッグで移動／長押しでメニュー／ダブルタップで使用・移動／ドラッグ中に2本目の指でタップして回転') + k('ポーズ', 'ポーズ・図鑑・設定・操作方法')
-      + (bind('ping') ? k('ピン', '視線の先にピンを立てる') : '');
+      + k('射撃', '射撃／近接武器では連撃') + k('構え', '構える・解除／近接武器では重撃／投擲物は下投げ') + k('リロード', 'リロード／近接武器では押し続けて防御')
+      + k('ジャンプ', 'ジャンプ／段差の前で押し続けてよじ登る／水中で浮上') + k('しゃがみ', 'しゃがみ／スプリント中はスライディング／空中でパイルドライバー')
+      + k('グラップル', '押し続けて巻き取り／離すと解除／ジャンプで大ジャンプ')
+      + k('スキルをはじく', '上：アルティメット／左・下・右：スキル1〜3') + k('スキルをタップ', 'スキル4／持っていなければ最初のスキル')
+      + k('はじいて押し続ける', '力をためる・場所を狙う／指を動かして視点移動／離すと発動') + k('「解除」の上で離す', '発動せずにしまう') + k('締め', '発動中のスキルの締め')
+      + k('投擲', '構える → 射撃で投げる／押し続けて狙い、離すと投げる') + k('投擲を上へはじく', '次の種類／はじいて押し続けると種類を選択')
+      + k('HP・薬瓶', `飲む（${G.Flask ? G.Flask.max() : 0}回）／守護者を倒すと補充／押し続けて救急キットと切り替え`) + k('薬瓶の隣', '消耗品を使用／押し続けて種類を選択') + k('武器の名前', 'タップか左右へはじいて持ち替え')
+      + k('対象をタップ', '調べる・宝箱・商人・扉') + (bind('ping') ? k('景色を2回タップ', 'ピンを立てる') : '')
+      + k('バッグ', 'インベントリ・装備・ステータス') + k('インベントリ内', 'ドラッグで移動／長押しでメニュー／ダブルタップで使用・移動／ドラッグ中に2本目の指でタップして回転') + k('右上の線', 'ポーズ・図鑑・設定・操作方法');
   };
   // ---- iPhone / iPad: the browser's bars cannot be hidden from the page; an app added to the home screen has none. Until the game is opened
   // that way, a full-screen card says how, every time the page is opened ("このまま遊ぶ" hides it for this time only). In an app's own browser
@@ -771,5 +915,7 @@
     // (upright with the lock on, the phone never turns the page: say where the lock is)
     const ms = rot.querySelector('.mr-t'); if (ms) ms.insertAdjacentHTML('afterend', '<div class="mr-s mr-ios">横にならない時はコントロールセンターの「画面縦向きのロック」を切ってください</div>');
   }
-  window.__mobile = { kd, ku, tapKey, releaseAll, layout, editor };
+  Object.assign(MH, { ICON, loz, rim, sa, stickEl, layer: btnLayer, adsOn: () => adsOn, firing: () => fireN > 0 });
+  { const s = stickEl.querySelector('.md'); s.innerHTML = rim(96, ['up', 'right', 'down', 'left'], 1.2).replace(/^<svg[^>]*>|<\/svg>$/g, ''); }
+  window.__mobile = { kd, ku, tapKey, releaseAll, layout, editor, btn: (id) => btnOf(id), box: MH.box };
 })();

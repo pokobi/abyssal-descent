@@ -47,24 +47,24 @@
     HL.measure();
   };
 
-  // boxes other parts make and ask a place for (HL.put): 'right' - the top of the right column's middle (a phone: under the top row of
-  // buttons, ui.js UI.layoutCenter); 'left-foot' - over the left column's foot (its lines kept, the oldest fading at the top)
+  // boxes other parts make and ask a place for (HL.put): 'right' - the top of the right column's middle (a phone: the left column,
+  // under the area's name); 'left-foot' - over the left column's foot (its lines kept, the oldest fading at the top)
   HL.slots = [];
   HL.put = function (el, where) { if (el && !HL.slots.some((s) => s[0] === el)) HL.slots.push([el, where]); HL.adopt(); };
-  HL.top = () => { const s = HL.slots.find((x) => x[1] === 'right'); return s ? s[0] : null; };
   // the boxes other parts make for themselves, into their places (each looked for by its name; cheap)
   HL.adopt = function () {
     if (!L) return;
+    const phone = document.documentElement.classList.contains('m');
     for (const [el, where] of HL.slots) {
-      if (where === 'right' && el.parentNode !== rmid) rmid.insertBefore(el, rmid.firstChild);
+      if (where === 'right' && phone) { if (el.parentNode !== L) L.insertBefore(el, lmid); }
+      else if (where === 'right' && el.parentNode !== rmid) rmid.insertBefore(el, rmid.firstChild);
       else if (where === 'left-foot' && el.parentNode !== L) { L.insertBefore(el, footL); HL._chat = el; HL._ro.observe(el); HL._mo.observe(el, { childList: true }); }
     }
     const lf = $('loot-feed'); if (lf && lf.parentNode !== lmid) lmid.insertBefore(lf, lmid.firstChild);
     const ic = $('item-cards'); if (ic && ic.parentNode !== lmid) lmid.appendChild(ic);
-    // the guide's card (guidecard.js): on a phone, at the foot of the column's middle - there it keeps clear of the button beside the
-    // column, and its own buttons can be pressed; on a PC it stands free over the HUD (its place: guidecard.js)
-    const m = document.documentElement.classList.contains('m'), want = m ? lmid : $('hud');
-    if (want && !(G.ui && G.ui.pressing && G.ui.pressing())) { const g = $('guide'); if (g && !g.classList.contains('gd-lent') && (g.parentNode !== want || (m && g.nextElementSibling))) want.appendChild(g); }
+    // the guide's card (guidecard.js) stands free over the HUD (its place: guidecard.js; on a phone mobile.js hudScale)
+    const hud = $('hud');
+    if (hud && !(G.ui && G.ui.pressing && G.ui.pressing())) { const g = $('guide'); if (g && !g.classList.contains('gd-lent') && g.parentNode !== hud) hud.appendChild(g); }
   };
 
   // the free room between the columns and above the band (read after the page's layout: the observer above, a resize)
@@ -82,22 +82,20 @@
       b.t = Math.round(56 * u); // (under the row of buttons at the top)
       // a phone's button lying over the left column between its top panel and its foot (the left fire button, where the player put
       // it): the column's middle and the chat start right of it (css/hud.css --m-lpad)
-      const tl = $('hud-tl'), top = tl ? tl.getBoundingClientRect().bottom : lr.top, bot = footL ? footL.getBoundingClientRect().top : lr.bottom;
-      let pad = 0, bTop = H;
+      const tl = $('hud-tl'), top = tl ? tl.getBoundingClientRect().bottom : lr.top, bot = lr.bottom;
+      let pad = 0;
       for (const e of document.querySelectorAll('#m-btns .mb')) {
         const r = e.getBoundingClientRect();
         if (!r.width || r.left > lr.left + lr.width * 0.5) continue;
-        if (r.top > lr.top + 20) bTop = Math.min(bTop, r.top); // (the top panel's room ends over it: ui.js lcPlaceTl)
         if (r.bottom < top || r.top > bot) continue;
         pad = Math.max(pad, r.right - lr.left + 6);
       }
-      HL.btnTop = Math.round(bTop);
       // (the marks keep right of what the left column really shows: its pieces may be wider than the column)
       let right = lr.right;
       for (const e of [tl, ...(lmid ? lmid.children : []), HL._chat]) if (e && e.isConnected) { const r = e.getBoundingClientRect(); if (r.width && r.height) right = Math.max(right, r.right); }
       b.l = Math.round(Math.min(W * 0.5, right + 10));
-      // (over the phone's row of tiles at the bottom)
-      let tTop = H; for (const e of document.querySelectorAll('#m-tiles .ab')) { const r = e.getBoundingClientRect(); if (r.width) tTop = Math.min(tTop, r.top); }
+      // (over health and the weapon in hand, along the bottom)
+      let tTop = H; for (const e of [footL, $('m-gun')]) { const r = e ? e.getBoundingClientRect() : null; if (r && r.width) tTop = Math.min(tTop, r.top); }
       b.b = Math.round(Math.min(b.b, tTop - 12));
       pad = Math.round(pad);
       // (set before the next frame, not here: from inside the observer it would resize what the observer watches - a loop warning)

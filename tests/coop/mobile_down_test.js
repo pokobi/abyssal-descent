@@ -1,7 +1,7 @@
 'use strict';
 // A phone down in a shared run: the soul lantern is burnt by a button of its own (the PC's interact key: core.js K.lantern, team.js
 // G.mLantern, mobile.js #m-lantern). Host on a PC page, the guest on a phone page (touch, held sideways) at three sizes.
-//  - down with lanterns left: after the first moment of the fall the button shows, the fighting buttons and tiles are gone, the system
+//  - down with lanterns left: after the first moment of the fall the button shows, the fighting buttons are gone, the system
 //    buttons stay, and nothing of the HUD lies over the button; the line at the top names no control a phone has no use for
 //  - a real finger's tap on the button gets the guest up where it fell, one lantern spent
 //  - down with none left: no button
@@ -42,10 +42,10 @@ const SHOTS = process.env.MD_SHOTS || '';
     const READ = String.raw`(() => {
       const seen = (el) => { if (!el || !el.isConnected) return false; for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05) return false; } const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1; };
       const b = document.getElementById('m-lantern'), on = seen(b), r = on ? b.getBoundingClientRect() : null, W = innerWidth, H = innerHeight, over = [];
-      if (r) for (const s of ['#hud-tl', '#hud-tr', '#hud-bl', '#hud-br', '#coop-spec', '#coop-chat', '#coop-hud', '#toasts', '#gain-host', '#coop-msg', '#m-btns .mb', '#m-tiles .ab', '#coop-qbtn']) for (const e of document.querySelectorAll(s)) {
+      if (r) for (const s of ['#hud-tl', '#hud-tr', '#hud-bl', '#hud-br', '#coop-spec', '#coop-chat', '#coop-hud', '#toasts', '#gain-host', '#coop-msg', '#m-btns .mb', '#m-gun', '#m-top', '#coop-qbtn']) for (const e of document.querySelectorAll(s)) {
         if (!seen(e)) continue; const q = e.getBoundingClientRect(), x = Math.min(r.right, q.right) - Math.max(r.left, q.left), y = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top);
         if (x > 1 && y > 1) over.push(s + ' ' + Math.round(x) + 'x' + Math.round(y)); }
-      const fight = [...document.querySelectorAll('#m-btns .mb:not(.sys), #m-tiles .ab')].filter(seen).map((e) => e.dataset.id || e.className.split(' ')[1] || 'ab');
+      const fight = [...document.querySelectorAll('#m-btns .mb:not(.sys)')].filter(seen).map((e) => e.dataset.id || e.className.split(' ')[1] || 'ab');
       const sys = [...document.querySelectorAll('#m-btns .mb.sys')].filter(seen).length;
       const at = r ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null;
       return JSON.stringify({ on, box: r ? [r.left, r.top, r.width, r.height].map(Math.round) : null, inside: !!r && r.left >= 0 && r.top >= 0 && r.right <= W && r.bottom <= H, top: !!at && (at === b || b.contains(at)), over, fight, sys,
@@ -64,7 +64,7 @@ const SHOTS = process.env.MD_SHOTS || '';
       if (SHOTS) await g.shot(path.join(SHOTS, `down_${W}x${H}.png`));
       check(r.on && r.inside && r.top && /灯火で復活/.test(r.txt) && /残り2灯/.test(r.txt), `${W}x${H}: down with two lanterns: the button shows, on the screen and on top ${JSON.stringify([r.box, r.txt, r.st, r.cls, r.scr])}`);
       check(!r.over.length, `${W}x${H}: nothing of the HUD lies over it ${r.over.join(' | ')}`);
-      check(!r.fight.length && r.sys >= 2, `${W}x${H}: the fighting buttons and tiles are put away, the system buttons stay (${r.fight.join(',')} / ${r.sys})`);
+      check(!r.fight.length && r.sys >= 2, `${W}x${H}: the fighting buttons are put away, the system buttons stay (${r.fight.join(',')} / ${r.sys})`);
       check(!/対象をタップ/.test(r.spec), `${W}x${H}: the line at the top names no tap on a target "${r.spec}"`);
       if (first) {
         // a real finger on the button: up where it fell, a lantern spent

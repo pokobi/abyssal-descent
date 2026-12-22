@@ -653,7 +653,7 @@
 #a2-marks .a2m.hit .a2m-g { box-shadow: 0 0 0 1px #ffd0a0; }
 #a2-marks .a2m.low.hit .a2m-i { font-size: 32px; filter: drop-shadow(0 0 11px #ff3a20) drop-shadow(0 0 4px #ff3a20); animation-duration: .3s; }
 body.inv-open #a2-hud, html.scr-dim #a2-hud, body.inv-open #a2-marks, html.scr-dim #a2-marks { visibility: hidden; }
-html.m #a2-hud { left: 57%; top: 10px; zoom: 0.55; }
+html.m #a2-hud { zoom: 0.55; }
 html.m #a2-hud .a2-h { font-size: 17px; }
 `;
   document.head.appendChild(css);

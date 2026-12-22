@@ -256,7 +256,8 @@
     }
     // (the phone's buttons hidden - a screen up, the layout editor open: where they were when the row was last placed here, or where mobile.js
     // puts them when shown)
-    const btns = rects('#m-btns .mb');
+    // (the button a thing in the hand is put away with comes and goes: the row is out of sight meanwhile, css/mobile.css m-off)
+    const btns = rects('#m-btns .mb:not([data-id=off]):not([data-id=end])');
     const ck = [W, H, n, k].join();
     if (!btns.length && lastAuto && lastAuto.k === ck) return lastAuto.r;
     const L = rects(LEFTS), B = (btns.length ? btns : G.mBtnBoxes ? G.mBtnBoxes() : []).concat(rects('.m-avoid')) /* (.m-avoid: another button of the phone's at the top, placed by its own script) */, R = B.concat(rects('#hud-br'));

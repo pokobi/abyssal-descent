@@ -57,7 +57,8 @@
   #guide .gd-p{display:flex;align-items:center;gap:10px;min-height:2.05em;padding:1px 0;color:#e6dac0}
   #guide .gd-p .gd-kc{flex:none;display:flex;align-items:center;gap:3px;min-width:2.2em}
   #guide.nok .gd-p .gd-kc{display:none}
-  #guide .gd-p .gd-a{flex:1;min-width:0}
+  #guide .gd-p .gd-a{flex:1;min-width:0;word-break:keep-all;overflow-wrap:anywhere} /* (a line goes on where a phrase ends, not in the middle of a word) */
+  @supports (word-break:auto-phrase){#guide .gd-p .gd-a,#guide .gd-s{word-break:auto-phrase}}
   #guide .gd-p .gd-ck{flex:none;width:15px;height:15px;box-sizing:border-box;border:1.5px solid rgba(201,164,92,.6);transform:rotate(45deg) scale(.8);transition:transform .25s,background .25s,border-color .25s}
   #guide .gd-p.ok{color:#a9c79a}
   #guide .gd-p.ok .gd-ck{background:#8fbf72;border-color:#d6f0bf;box-shadow:0 0 8px rgba(143,191,114,.75);transform:rotate(45deg) scale(1)}
@@ -83,6 +84,16 @@
   .gd-bt.tile{border-radius:5px;font-size:1.15em;line-height:1;background:linear-gradient(180deg,#2c241a,#120e0a);box-shadow:inset 0 0 0 1.5px rgba(201,164,92,.7),0 1px 3px rgba(0,0,0,.6)}
   .gd-bt.tile .ico,.gd-bt.tile img,.gd-bt.tile svg{width:78%;height:78%}
   .gd-bt.ult{box-shadow:inset 0 0 0 2px rgba(240,200,110,.95),0 0 8px rgba(240,200,110,.55)}
+  .gd-pc{display:grid;place-items:center;width:64%;height:64%;background:center/contain no-repeat;font-style:normal;font-size:1.3em;line-height:1}
+  /* a phone: glass and a thin rim, as the buttons are; a wedge on the side a skill's button is flicked to */
+  html.m .gd-bt{position:relative;color:#f4ead2;background:rgba(70,63,53,.55);box-shadow:inset 0 0 0 1.2px rgba(241,228,196,.62)}
+  html.m .gd-bt.fire{background:rgba(176,78,54,.6)}
+  html.m .gd-bt.ult{box-shadow:inset 0 0 0 1.4px #ffe08c}
+  .gd-bt[class*=' w-']::after{content:'';position:absolute;width:0;height:0;border:.26em solid transparent}
+  .gd-bt.w-up::after{left:50%;top:-.5em;margin-left:-.26em;border-bottom-color:#ffe3a0;border-top-width:0}
+  .gd-bt.w-down::after{left:50%;bottom:-.5em;margin-left:-.26em;border-top-color:#ffe3a0;border-bottom-width:0}
+  .gd-bt.w-left::after{left:-.5em;top:50%;margin-top:-.26em;border-right-color:#ffe3a0;border-left-width:0}
+  .gd-bt.w-right::after{right:-.5em;top:50%;margin-top:-.26em;border-left-color:#ffe3a0;border-right-width:0}
   #guide .gd-kc .gd-bt+.gd-bt{margin-left:2px}
   #guide .gd-f{display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:7px;border-top:1px solid rgba(201,164,92,.18);font-size:calc(var(--gd-fs) - 2.5px);color:#9e927a}
   #guide .gd-f:empty{display:none}
@@ -94,7 +105,7 @@
   #guide button{display:none;pointer-events:auto;cursor:pointer;font:600 13px/1 'Shippori Mincho',var(--serif,serif);color:#ead8ac;padding:6px 10px;border-radius:2px;border:1px solid rgba(201,164,92,.6);background:linear-gradient(180deg,rgba(46,39,30,.95),rgba(16,13,10,.95))}
   #guide button:hover{color:#fff3d6;border-color:rgba(236,212,154,.95)}
   html.altp #guide button,html.m #guide button{display:inline-block}
-  html.m #guide button{font-size:19px;min-height:62px;padding:0 18px;touch-action:none} /* (62 drawn at the column's size: about 44 px under a finger) */
+  html.m #guide button{flex:1 1 auto;font-size:17px;min-height:58px;padding:0 8px;white-space:nowrap;touch-action:none;color:#f4ead2;background:rgba(70,63,53,.5);border-color:rgba(241,228,196,.42);border-radius:5px} /* (58 at the size it is drawn: about 44 px under a finger) */
   html.altp #guide .gd-sk,html.m #guide .gd-sk{display:none}
   /* the time a hint stays: a thin line along the foot running down */
   #guide .gd-tm{position:absolute;left:0;right:0;bottom:0;height:2px;transform-origin:0 50%;background:linear-gradient(90deg,#8a6a34,#e0c27e);opacity:0;will-change:transform}
@@ -119,8 +130,9 @@
   #guide.mini .gd-b,#guide.mini .gd-s,#guide.mini .gd-f{display:none} /* (a note stays: it is about the thing near you) */
   #guide.mini .gd-t{margin-bottom:0;font-size:calc(var(--gd-t) - 3px)}
   html.altp #guide.mini .gd-f{display:flex} /* (Alt held: its buttons there to be pressed, folded or not) */
-  /* a phone: in the left column's flow, under the task */
-  html.m #guide{position:relative;left:auto;top:auto;width:100%;transform:none !important;margin-top:8px;padding:9px 12px 10px 14px}
+  /* a phone: over health, right of the stick and of the left trigger (its place and width: mobile.js hudScale), lighter */
+  html.m #guide{top:auto;transform:none !important;padding:9px 12px 10px 14px;--gd-bg:rgba(30,27,23,.86);background:var(--gd-bg);box-shadow:0 0 0 1px rgba(241,228,196,.3),0 6px 20px rgba(0,0,0,.4);border-radius:5px;text-shadow:none}
+  html.m #guide::before{display:none}
   html.m #guide{--gd-fs:17px;--gd-t:20px;--gd-k:14px}
 
   /* ---- the spotlight ---- */
@@ -269,10 +281,20 @@
   // ---------------- keys and buttons as pictures ----------------
   GC.k = (s) => `<kbd>${U.esc(String(s))}</kbd>`;
   // a phone's button for an action, drawn as it is on the screen (its line drawing or its tile's icon); a key as a keycap where there is none
-  const RB = { fire: 'fire', ads: 'ads', jump: 'jump', crouch: 'crouch', reload: 'reload', interact: 'use', status: 'bag', inventory: 'bag' };
-  const tileOf = (a) => { const u = G.ui || {}, m = /^skill(\d)$/.exec(a); if (m) return u.abEls && u.abEls[+m[1] - 1]; return { flask: u.flEl, grenade: u.gnEl, item1: u.itEls && u.itEls[0], grapple: u.grEl }[a] || null; };
+  const RB = { fire: 'fire', ads: 'ads', jump: 'jump', crouch: 'crouch', pile: 'crouch', reload: 'reload', interact: 'use', status: 'bag', inventory: 'bag', pause: 'pause', ping: 'ping', off: 'off' };
+  const tileOf = (a) => { const u = G.ui || {}; return { flask: u.flEl, item1: u.itEls && u.itEls[0] }[a] || null; };
+  // (a skill: its picture with a mark on the side its button is flicked to; the throwable, the grapple, the weapon in hand: their pictures)
+  const picOf = (a) => {
+    const P = G.player || {}, m = /^skill(\d)$/.exec(a), it = (id) => { const d = id && G.ITEM_BY_ID[id]; return d ? d.icon : ''; };
+    if (m) { const s = P.skills && P.skills[+m[1] - 1]; return s ? [s.def.icon, ['up', 'left', 'down', 'right', ''][+m[1] - 1]] : null; }
+    return a === 'grenade' ? [it(P.grenadeSel) || '💣', ''] : a === 'grapple' ? ['⚓', ''] : null;
+  };
   GC.btn = function (a) {
     if (RB[a]) { const e = document.querySelector(`#m-btns .mb[data-id="${RB[a]}"] .mi`); if (e) return `<span class="gd-bt${a === 'fire' ? ' fire' : ''}">${e.innerHTML}</span>`; }
+    // (the weapon in hand: as its plate on the screen shows it)
+    if (/^(gun|w\d)$/.test(a)) { const e = document.querySelector('#m-gun .g'); return `<span class="gd-bt tile"><i class="gd-pc" style="${e ? U.esc(e.getAttribute('style') || '') : ''}">${e ? e.innerHTML : ''}</i></span>`; }
+    const pc = picOf(a);
+    if (pc) { const ky = G.Icons && G.Icons.keyOf(String(pc[0]).replace(/\uFE0F/g, '')), d = ky ? G.Icons.flat(ky) : ''; return `<span class="gd-bt${pc[1] ? ' w-' + pc[1] : ''}${a === 'skill1' ? ' ult' : ''}"><i class="gd-pc"${d ? ` style="background-image:url(&quot;${U.esc(d)}&quot;)"` : ''}>${d ? '' : G.Icons ? G.Icons.of(pc[0]) : pc[0]}</i></span>`; }
     const t = tileOf(a);
     if (t) {
       // (the flask's tile draws its bottle; the others carry an icon)
@@ -371,25 +393,13 @@
   }
   // a phone: the card stays in the left column, moved down within it toward the thing taught (no lower than the buttons under it)
   function phoneAim() {
-    const hb = irisOn && holeBox && kindNow === 'hold' ? holeBox : null;
-    if (!hb) { if (card.style.top) card.style.top = ''; aimAt(null, null); return; }
-    const q0 = card.getBoundingClientRect(), dy0 = parseFloat(card.style.top) || 0, sc = card.offsetHeight ? q0.height / card.offsetHeight : 1;
-    const top0 = q0.top - dy0 * sc, bot0 = q0.bottom - dy0 * sc, g = CFG.near.gapPhone;
-    let dy = 0;
-    if (hb.t > bot0 + g) {
-      // (as far down as the gap above the hole allows, and not over a button that is not the one taught)
-      let lim = hb.t - g - bot0;
-      for (const b of document.querySelectorAll('#m-btns .mb, #m-tiles .ab, #hud-bl')) {
-        const r = b.getBoundingClientRect(); if (!r.width || r.right <= q0.left || r.left >= q0.right || r.top < bot0) continue;
-        if (r.left >= hb.l && r.right <= hb.r && r.top >= hb.t && r.bottom <= hb.b) continue;
-        lim = Math.min(lim, r.top - g - bot0);
-      }
-      dy = Math.max(0, lim);
-    }
-    const css = dy > 0.5 ? Math.round(dy / sc) + 'px' : '';
-    if (card.style.top !== css) card.style.top = css;
-    const cb = { l: q0.left, t: top0 + dy, r: q0.right, b: bot0 + dy };
-    aimAt(cb, hb, holeRound);
+    const hb = irisOn && holeBox && kindNow === 'hold' ? holeBox : null, st = card.style;
+    if (!hb) { if (st.top) st.left = st.top = st.bottom = ''; aimAt(null, null); return; }
+    const q = card.getBoundingClientRect(), sc = card.offsetHeight ? q.height / card.offsetHeight : 1, nb = nearBox(hb, q.width, q.height, innerWidth, innerHeight);
+    // (set in the card's own px: it is drawn with zoom)
+    if (nb) { const l = Math.round(nb.l / sc) + 'px', tp = Math.round(nb.t / sc) + 'px'; if (st.left !== l) st.left = l; if (st.top !== tp) { st.top = tp; st.bottom = 'auto'; } }
+    else if (st.top) st.left = st.top = st.bottom = '';
+    aimAt(nb || { l: q.left, t: q.top, r: q.right, b: q.bottom }, hb, holeRound);
   }
   function place() {
     placeNow = false;

@@ -1,5 +1,7 @@
 /* ABYSSAL DESCENT — smartphone layer. Loaded only on touch devices (see index.html); the PC never sees this file.
-   --u = viewport height / 360 (set from mobile.js). Every size below is in u so the layout holds on any phone, always landscape. */
+   --u = viewport height / 360, --pu = viewport height / 390 (set from mobile.js): sizes are in them so the layout holds on any phone, always landscape.
+   What is drawn over the picture while playing is thin glass: --fa how full a button is, --ra how strong its rim is (the layout editor's 濃さ), --ln the lines' ivory */
+html.m { --num: 'Cinzel', 'Spectral', serif; --ln: 241, 228, 196; --fa: .2; --ra: .62; }
 html.m, html.m body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 html.m #app { touch-action: none; }
 html.m #screens { touch-action: manipulation; }
@@ -10,30 +12,138 @@ html.m #fps, html.m #spd, html.m #dev-badge, html.m #dev-info { display: none !i
 #m-ui, #m-btns { position: absolute; inset: 0; pointer-events: none; display: none; }
 html.m-play #m-ui, html.m-play #m-btns { display: block; }
 #m-ui { z-index: 3; }
-#m-btns { z-index: 24; }
+#m-btns { z-index: 24; font-family: var(--serif, serif); text-shadow: 0 0 3px rgba(0,0,0,.62), 0 0 9px rgba(0,0,0,.42), 0 1px 1px rgba(0,0,0,.4); }
 #m-look { position: absolute; inset: 0; pointer-events: auto; }
 #m-stickzone { position: absolute; left: 0; bottom: 0; width: 40%; height: 70%; pointer-events: auto; }
-#m-stick { position: absolute; width: calc(var(--r) * 2); height: calc(var(--r) * 2); margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1); border-radius: 50%; border: 2px solid rgba(255,255,255,0.4); background: rgba(255,255,255,0.07); opacity: 0; transition: opacity .12s; pointer-events: none; }
+/* the thin rim of a round button, a lozenge on each side it can be flicked to */
+.md { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.md .hr { stroke: rgb(var(--ln)); stroke-opacity: var(--ra); }
+.md .lz { fill: #ead7a6; }
+#m-stick { position: absolute; width: calc(var(--r) * 1.85); height: calc(var(--r) * 1.85); margin: calc(var(--r) * -.925) 0 0 calc(var(--r) * -.925); opacity: calc(.55 * var(--so, 1)); transition: opacity .2s; pointer-events: none; }
 #m-stick.on { opacity: 1; }
-#m-stick i { position: absolute; left: 50%; top: 50%; width: 46%; height: 46%; margin: -23% 0 0 -23%; border-radius: 50%; background: rgba(255,255,255,0.36); border: 2px solid rgba(255,255,255,0.6); }
-html.m-play #m-stickzone::after { content: '移動'; position: absolute; left: calc(var(--u) * 52); bottom: calc(var(--u) * 44); color: rgba(255,255,255,0.18); font-size: calc(var(--u) * 22); font-weight: 900; letter-spacing: 2px; pointer-events: none; }
-.mb { position: absolute; pointer-events: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; touch-action: none; line-height: 1; color: #e2cd9c;
-  /* dark iron with a worn gold rim: an outer rim line, a black groove, a faint inner line */
-  background: radial-gradient(circle at 50% 32%, rgba(46,40,32,0.66), rgba(12,10,8,0.66) 70%); border: 1.5px solid rgba(201,164,92,0.62);
-  box-shadow: inset 0 0 0 2px rgba(0,0,0,0.45), inset 0 0 0 3px rgba(201,164,92,0.16), 0 2px 8px rgba(0,0,0,0.55); }
-.mb .mi { display: flex; width: 100%; height: 0.92em; align-items: center; justify-content: center; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.9)); }
-.mb .mi svg { height: 100%; width: auto; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+#m-stick .kn { position: absolute; left: 50%; top: 50%; width: 40%; height: 40%; margin: -20% 0 0 -20%; border-radius: 50%; background: rgba(var(--ln), .2); box-shadow: inset 0 0 0 1px rgba(var(--ln), .45); }
+/* a button: its box is where the finger is heard (mobile.js place), its inside is drawn at one size and scaled to it */
+.mb { position: absolute; pointer-events: auto; touch-action: none; }
+.mb > .mx { position: relative; box-sizing: border-box; transform-origin: 0 0; border-radius: 50%; display: grid; place-items: center; line-height: 1; color: #f4ead2; background: rgba(24,22,19,var(--fa)); transition: opacity .2s, background .12s; }
+.mb .mi { display: grid; place-items: center; width: 100%; height: 100%; }
+.mb .mi svg, .pet .way svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.mb .mi svg { width: 46%; height: 46%; filter: drop-shadow(0 0 1.5px rgba(0,0,0,.45)); }
 .mb .mi svg .f { fill: currentColor; stroke: none; }
-.mb .mt { font: 700 0.27em/1 var(--serif, serif); letter-spacing: 0.08em; margin-top: 0.3em; color: rgba(236,212,154,0.88); text-shadow: 0 1px 2px #000; white-space: nowrap; }
-.mb.fire { color: #f0d6b4; background: radial-gradient(circle at 50% 32%, rgba(112,34,22,0.66), rgba(36,10,6,0.68) 70%); border-color: rgba(214,152,104,0.72); }
-.mb.sys { background: radial-gradient(circle at 50% 32%, rgba(40,35,28,0.74), rgba(12,10,8,0.74) 70%); }
-.mb.sys .mi { height: 0.78em; }
-.mb.press { background: radial-gradient(circle at 50% 40%, rgba(120,100,64,0.62), rgba(30,24,16,0.7) 70%); transform: scale(0.93); }
-.mb.fire.press { background: radial-gradient(circle at 50% 40%, rgba(170,60,36,0.72), rgba(60,16,8,0.74) 70%); }
-.mb.lit { color: #1a140c; background: radial-gradient(circle at 50% 35%, rgba(236,212,154,0.86), rgba(170,132,66,0.8) 72%); border-color: var(--gold2, #ecd49a); }
-.mb.lit .mt { color: #1a140c; text-shadow: none; }
-/* a button with nothing to do now (the reload while rounds are not spent): faded to its rim, the sign greyed */
-.mb.idle { opacity: 0.38; filter: grayscale(0.85); }
+#m-btns .pc { display: block; background: center / contain no-repeat; font-style: normal; font-size: 24px; line-height: 1; text-align: center; }
+.mb .t, .mb .mid > b { position: absolute; font: 600 17px/1 var(--num); color: #fff; }
+.mb.press > .mx { background: rgba(236,214,164,.3); }
+.mb.lit > .mx { color: #2a1f0c; background: rgba(240,220,172,.82); text-shadow: none; }
+.mb.lit .mi svg { filter: none; }
+.mb.lit2 > .mx { background: rgba(236,214,164,.24); }
+/* a button with nothing to do now (the reload while rounds are not spent) */
+.mb.idle > .mx { opacity: .36; }
+.mb.sys > .mx { background: none; }
+.mb.sys .mi svg { width: 20px; height: 20px; filter: drop-shadow(0 0 2px rgba(0,0,0,.6)); }
+.mb.sys.press > .mx { opacity: .6; }
+/* the trigger: the rounds left, the magazine under them; reloading, a turning arrow and the rim filling */
+.mb.fire > .mx { background: rgba(176,78,54,calc(var(--fa) * .95)); }
+.mb.fire.press > .mx { background: rgba(214,104,72,.42); }
+.mb.fire .md .hr { stroke: #ffd9c4; stroke-opacity: calc(var(--ra) + .02); }
+.mb.fire .n { position: absolute; font: 600 26px/1 var(--num); color: #fffaf0; top: 24px; }
+.mb.fire .n.none, .mb.fire .pr { display: none; }
+.mb.fire small { position: absolute; bottom: 17px; font: 500 12px/1 var(--num); color: rgba(255,246,230,.74); }
+.mb.fire:not(.num) .n, .mb.fire:not(.num) small { display: none; }
+.mb[data-id=fire].num .mi, .mb[data-id=fire].thr .mi, .mb.fire .pc { display: none !important; }
+.mb.fire.thr .pc { display: block !important; width: 38px; height: 38px; }
+.mb.fire.low .n { color: #ff9a78; }
+.mb.fire.jp .n { font: 700 17px/1 var(--serif); top: 31px; }
+.mb.fire .rl { position: absolute; width: 30px; height: 30px; top: 18px; display: none; fill: none; stroke: #fffaf0; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.mb.fire.rl .rl { display: block; animation: mRl 1s linear infinite; }
+.mb.fire.rl .n { display: none; }
+.mb.fire.rl .pr { display: block; stroke: #ffe9c8; stroke-width: 2.4; }
+@keyframes mRl { to { transform: rotate(360deg); } }
+/* the skills' wheel: an arc for each way, filling as the skill comes back; the sign of each at its side, the fourth skill's in the middle */
+.mb .dial { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.dial .ways .bg { stroke: #f1e4c4; stroke-opacity: .22; stroke-width: 1.6; }
+.dial .ways .pr { stroke: #cdbf9c; stroke-opacity: .6; stroke-width: 1.6; }
+.dial .ways .full .pr { stroke: #f1e4c4; stroke-opacity: calc(var(--ra) + .2); }
+.dial .ways .full.ult .pr { stroke: #ffe08c; stroke-opacity: calc(var(--ra) + .26); stroke-width: 2; }
+.dial .none { display: none; }
+.dial .gather { display: none; }
+.dial .gather .bg { stroke: #f1e4c4; stroke-opacity: .25; stroke-width: 2.4; }
+.dial .gather .pr { stroke-width: 2.6; }
+.dial .v1 { stroke: #d8cdb0; } .dial .v2 { stroke: #e8c06a; } .dial .v3 { stroke: #f0914a; } .dial .v4 { stroke: #ffe08c; }
+.dial .l2, .dial .l3 { fill: #a89a78; } .dial .l2.on { fill: #ffe08c; } .dial .l3.on { fill: #ffb070; }
+.mb .mid { position: absolute; inset: 0; display: grid; place-items: center; }
+.mb .mid .pc { width: 37px; height: 37px; }
+.mb .mid.cd .pc { opacity: .32; }
+.mb .mid.none, .mb .sat.none { display: none; }
+.mb .mid .c { position: absolute; right: 13px; bottom: 11px; font: 600 12.5px/1 var(--num); color: #fff; }
+.mb .sat { position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; margin: -10px; transition: opacity .12s; }
+.mb .sat .pc { width: 100%; height: 100%; opacity: .92; font-size: 16px; }
+.mb .sat.up { width: 23px; height: 23px; margin: -11.5px; transform: translateY(-48px); } .mb .sat.down { transform: translateY(46px); } .mb .sat.left { transform: translateX(-47px); } .mb .sat.right { transform: translateX(47px); }
+.mb .sat.cd .pc { opacity: .36; }
+.mb .sat.up:not(.cd) .pc { filter: drop-shadow(0 0 4px rgba(255,216,120,.75)); }
+.mb .sat b { position: absolute; inset: 0; display: grid; place-items: center; font: 600 13px/1 var(--num); color: #fff; text-shadow: 0 0 3px rgba(0,0,0,.9), 0 0 6px rgba(0,0,0,.6); }
+.mb.on .sat, .mb.hand .sat, .mb.hand .ways { opacity: 0; }
+.mb.on > .mx { background: rgba(236,214,164,.3); }
+.mb.hand > .mx { background: rgba(240,214,150,.26); box-shadow: 0 0 20px rgba(255,220,150,.22); }
+.mb.hand .gather { display: block; }
+/* the grapple: plain to see where it would catch */
+.mb[data-id=hook] .pc { width: 27.5px; height: 27.5px; opacity: .42; }
+.mb[data-id=hook].can .pc, .mb[data-id=hook].on .pc { opacity: 1; }
+.mb[data-id=hook].can > .mx { background: rgba(236,214,164,calc(var(--fa) + .02)); }
+.mb[data-id=hook].cd .pc { opacity: .28; }
+.mb[data-id=nade] .pc { width: 26.5px; height: 26.5px; }
+.mb[data-id=nade] .c { position: absolute; right: 4px; bottom: 2px; font: 600 12.5px/1 var(--num); color: #fff; }
+.mb[data-id=nade].one .lz { display: none; }
+.mb[data-id=nade].hold > .mx { background: rgba(240,214,150,.26); }
+.mb[data-id=crouch].cd .mi { opacity: .36; }
+/* the last blow of a skill that is going on, its time running out round it */
+.mb.endb > .mx { background: rgba(240,214,150,.2); box-shadow: 0 0 16px rgba(255,220,150,.2); }
+.mb.endb .pc { width: 26px; height: 26px; }
+.mb.endb .pr { stroke: #ffe08c; stroke-width: 1.9; }
+.mb.endb .c { position: absolute; right: 5px; bottom: 5px; font: 600 12.5px/1 var(--num); color: #fff; }
+.mb em { position: absolute; left: 50%; transform: translateX(-50%); font: 600 12px/1 var(--serif); font-style: normal; white-space: nowrap; }
+.mb.endb em { bottom: -17px; color: #ffe08c; }
+/* put away what is in the hand */
+.mb.off > .mx { color: #ffe3da; background: rgba(170,66,48,calc(var(--fa) + .06)); transition: background .12s; }
+.mb.off .md .hr { stroke: #ffc4b0; }
+.mb.off .mi svg { width: 20px; height: 20px; }
+.mb.off em { bottom: -18px; }
+.mb.off.on > .mx { background: rgba(216,84,58,.86); }
+/* a finger on a button that is flicked: the rest steps back; a skill in the hand: the attacks step back, the moves stay */
+#m-btns.flicking .mb:not(.on):not(.sys) > .mx, #m-btns.flicking #m-gun { opacity: .14; }
+#m-btns.inhand .mb:not(.mv):not(.hand):not(.sys):not(.keep) > .mx, #m-btns.inhand #m-gun { opacity: .16; }
+#m-btns:is(.inhand, .ready) :is([data-id=reload], [data-id=use]) { visibility: hidden; }
+/* (the hall's row of buttons: out of the way of the button that puts a thing in the hand away) */
+html.m-off #lbar { visibility: hidden; }
+/* what lies each way, while the finger is down */
+.pet { position: absolute; width: 50px; height: 50px; margin: -25px; display: none; place-items: center; scale: calc(var(--pu) / 1px); pointer-events: none; color: #f4ead2; background: rgba(24,22,19,calc(var(--fa) + .2)); box-shadow: 0 0 0 1px rgba(var(--ln), .5); border-radius: 5px; }
+.pet.on { display: grid; }
+.pet .pc { width: 34px; height: 34px; }
+.pet.cd .pc { opacity: .3; }
+.pet > b { position: absolute; font: 600 18px/1 var(--num); color: #fff; }
+.pet.sel { background: rgba(236,206,140,.34); box-shadow: 0 0 0 1.4px #ffe9b8, 0 0 16px rgba(255,220,150,.35); transform: scale(1.12); }
+.pet em { position: absolute; white-space: nowrap; font: 600 13px/1 var(--serif); letter-spacing: .04em; color: var(--text, #ece4d2); text-shadow: 0 0 4px rgba(0,0,0,.7), 0 1px 2px rgba(0,0,0,.6); }
+.pet.sel em { color: #ffe3a0; }
+.pet.up em { top: -27px; } .pet.up.under em { top: 58px; } .pet.down em { bottom: -20px; } .pet.left em { right: 59px; } .pet.right em { left: 59px; }
+.pet.over em { left: auto; right: auto; top: -19px; } .pet.right.over em { right: 0; } .pet.left.over em { left: 0; }
+.pet .way { position: absolute; right: 1px; bottom: 1px; width: 13px; height: 13px; color: #ffe3a0; }
+.pet .way svg { display: block; width: 13px; height: 13px; stroke-width: 2; filter: drop-shadow(0 0 1px #000); }
+.pet .ult { position: absolute; top: -7px; left: 50%; transform: translateX(-50%); font: 600 9.5px/13px var(--num); letter-spacing: .1em; padding: 0 5px; border-radius: 3px; color: #2a1800; background: #f3dc9c; text-shadow: none; }
+.pet .ult.no { display: none; }
+/* what is in the hand, beside the trigger: its name, a lozenge for each step reached, what letting go does */
+#m-hl { position: absolute; right: calc(var(--pu) * 232 + env(safe-area-inset-right, 0px)); bottom: calc(var(--pu) * 62 + env(safe-area-inset-bottom, 0px)); display: none; grid-template-columns: 1fr auto; justify-items: end; gap: 6px 0; white-space: nowrap; text-align: right; pointer-events: none; scale: calc(var(--pu) / 1px); transform-origin: 100% 100%; }
+#m-hl.on { display: grid; }
+#m-hl b { font: 600 15px/1 var(--serif); color: #ffe3a0; }
+#m-hl small { grid-column: 1 / 3; font: 500 12px/1 var(--serif); color: var(--text, #ece4d2); }
+#m-hl .pips { margin-left: 10px; display: flex; gap: 6px; align-items: center; } #m-hl .no { display: none; }
+#m-hl .pips u { width: 7px; height: 7px; transform: rotate(45deg); background: rgba(var(--ln), .3); }
+#m-hl .pips .v1 { background: #d8cdb0; } #m-hl .pips .v2 { background: #e8c06a; } #m-hl .pips .v3 { background: #f0914a; }
+/* the weapon in hand and, dim, what a tap takes up */
+#m-gun { position: absolute; pointer-events: auto; touch-action: none; transition: opacity .2s; }
+#m-gun > .mx { transform-origin: 0 0; display: flex; align-items: center; justify-content: flex-end; gap: 7px; color: #f4ead2; font: 600 13px/1 var(--serif); white-space: nowrap; }
+#m-gun .pc { flex: none; width: 17px; height: 17px; font-size: 15px; } #m-gun .g { width: 22px; height: 22px; font-size: 20px; }
+#m-gun u, #m-gun s { display: flex; align-items: center; gap: 3px; text-decoration: none; opacity: .5; } #m-gun b { font: 600 12px/1 var(--num); } #m-gun .no { display: none; }
+#m-gun span { min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.5; }
+#m-gun.nar span, #m-gun.nar u { display: none; }
+#m-gun.press { opacity: .65; }
 #m-close { display: none; position: absolute; z-index: 90; right: calc(var(--u) * 10 + env(safe-area-inset-right, 0px)); top: calc(var(--u) * 8); min-height: 44px; box-sizing: border-box; padding: calc(var(--u) * 7) calc(var(--u) * 16); border-radius: 999px; background: rgba(14,12,10,0.88); border: 2px solid var(--gold, #d9b46a); color: #fff; font-weight: 900; font-size: calc(var(--u) * 15); }
 html.m-inv #m-close { display: block; }
 #m-rotate { display: none; position: fixed; inset: 0; z-index: 500; background: radial-gradient(ellipse at 50% 45%, #17130e, #050404 70%); color: var(--gold2, #ecd49a); align-items: center; justify-content: center; text-align: center; font-family: var(--serif, serif); }
@@ -64,67 +174,105 @@ html.m-inv #m-close { display: block; }
 #m-rotate .mr-ios { max-width: 300px; margin-left: auto; margin-right: auto; line-height: 1.5; }
 @keyframes mrrot { 0%, 20% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
 
-#m-tiles { position: absolute; inset: 0; pointer-events: none; }
-#m-tiles .ab { position: absolute; margin: 0; pointer-events: auto; touch-action: none; border-radius: 9px; }
-#m-tiles .ab .cdt { font-size: 0.6em; }
-#m-tiles .ab.ult { border-color: #ffd070; box-shadow: 0 0 12px rgba(255,208,112,0.45); background: radial-gradient(circle at 50% 35%, rgba(90,60,10,0.95), rgba(20,14,6,0.95)); }
-#m-tiles .ab.ult.ready { animation: ultReady 1.4s ease-in-out infinite; }
-#m-tiles .ab .ulttag { position: absolute; top: -7px; left: 50%; transform: translateX(-50%); font-size: 8px; font-weight: 900; letter-spacing: 1px; padding: 0 4px; border-radius: 3px; background: rgba(60,40,10,0.95); color: #ffd070; z-index: 3; }
-#m-tiles .ab .cnt { font-size: 10px; }
-html.m #hud-bc { pointer-events: none; }
-/* the iPhone's "add to home screen" note */
-/* the layout editor */
-#m-edit { position: fixed; inset: 0; z-index: 600; background: rgba(6,5,4,0.72); touch-action: none; font-family: 'Noto Sans JP', sans-serif; color: #e8d6b0; }
-#me-bar { position: absolute; left: 50%; top: 34%; transform: translateX(-50%); transition: opacity .15s; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; justify-content: center; width: min(62vw, 560px); padding: 5px 8px; background: rgba(14,11,8,0.94); border: 1px solid rgba(220,190,130,0.34); border-radius: 6px; font-size: 11px; z-index: 2; }
-#me-bar b { min-width: 7em; color: #ffd27a; font-size: 12px; }
-#me-bar label { display: flex; align-items: center; gap: 4px; }
-#me-bar input[type=range] { width: 74px; }
-#me-bar button { padding: 4px 10px; border-radius: 4px; font: inherit; font-weight: 700; background: linear-gradient(180deg, rgba(255,200,80,0.2), rgba(14,11,8,0.96)); border: 1px solid rgba(255,200,80,0.55); color: #ffe2a0; }
-.me-b { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.05; border-radius: 50%; background: rgba(255,255,255,0.14); border: 2px solid rgba(255,255,255,0.5); color: #fff; touch-action: none; font-weight: 700; }
-.me-b.tile { border-radius: 9px; }
-.me-b.panel { border-radius: 6px; border-style: dashed; background: rgba(120,170,255,0.12); border-color: rgba(150,190,255,0.7); font-size: 11px; z-index: -1; }
-.me-b.panel.sel { border-color: #ffd27a; background: rgba(255,210,122,0.2); }
-.me-b.grp { flex-direction: column; gap: 1px; border-color: rgba(222,196,140,0.8); background: rgba(222,196,140,0.08); }
-.me-b.grp i { position: absolute; box-sizing: border-box; border-radius: 50%; border: 1.5px solid rgba(240,222,180,0.5); pointer-events: none; }
-.me-b.grp b, .me-b.grp small { position: relative; padding: 0 5px; border-radius: 3px; background: rgba(10,8,6,0.72); text-shadow: 0 1px 2px #000; white-space: nowrap; }
+/* the layout editor: a frame for each button and each panel, and a bar of sliders in the middle that steps aside while one is dragged */
+#m-edit { position: fixed; inset: 0; z-index: 600; background: rgba(9,8,6,.8); touch-action: none; font-family: var(--serif, serif); color: #ece4d2; }
+#me-bar { position: absolute; left: 41%; top: 17%; transform: translateX(-50%); z-index: 2; display: grid; gap: 3px; width: max-content; max-width: 46vw; padding: 6px 12px; transition: opacity .15s; font-size: 12px; background: rgba(38,34,29,.92); border-radius: 6px; box-shadow: 0 0 0 1px rgba(var(--ln), .3), 0 8px 24px rgba(0,0,0,.4); }
+#me-bar .me-r { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 14px; }
+#me-bar .me-r.two { display: grid; grid-template-columns: auto auto; justify-content: space-evenly; }
+#me-bar .two label { justify-content: flex-end; }
+#me-bar b { min-width: 7em; color: #ffe3a0; font-size: 13px; font-weight: 600; }
+#me-bar label { display: flex; align-items: center; gap: 6px; min-height: 34px; white-space: nowrap; }
+#me-bar input[type=range] { width: 84px; height: 24px; }
+#me-bar input[type=checkbox] { width: 20px; height: 20px; }
+#me-bar button { min-height: 40px; padding: 4px 16px; border-radius: 5px; font: inherit; font-weight: 600; color: #f4ead2; background: rgba(70,63,53,.5); border: 0; box-shadow: 0 0 0 1px rgba(var(--ln), .42); }
+#me-bar button:disabled { opacity: .4; }
+#me-bar #me-done { color: #2c210e; background: linear-gradient(#f1dcab, #dcbf80); }
+.me-b { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; line-height: 1.05; border-radius: 50%; color: #f4ead2; background: rgba(241,228,196,.1); box-shadow: inset 0 0 0 1.2px rgba(var(--ln), .62); touch-action: none; font-weight: 600; }
+@media (max-width: 720px) { #me-bar input[type=range] { width: 60px; } }
+.me-b > span { position: absolute; inset: 0; display: grid; place-items: center; opacity: var(--eo, 1); }
+.me-b > span svg { width: 42%; height: 42%; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.me-b > span svg .f { fill: currentColor; stroke: none; }
+.me-b em { font: 600 11px/1 var(--serif, serif); font-style: normal; white-space: nowrap; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
+.me-b > span + em { position: absolute; bottom: -3px; }
+.me-b.fire { background: rgba(176,78,54,.26); }
+.me-b.rect { border-radius: 5px; }
+.me-b.panel { border-radius: 5px; white-space: nowrap; border: 1px dashed rgba(160,190,235,.7); box-shadow: none; background: rgba(120,160,230,.12); font-size: 11px; }
+.me-b.grp { gap: 1px; border-color: rgba(222,196,140,.8); background: rgba(222,196,140,.08); }
+.me-b.grp i { position: absolute; box-sizing: border-box; border-radius: 50%; border: 1.5px solid rgba(240,222,180,.5); pointer-events: none; }
+.me-b.grp b, .me-b.grp small { position: relative; padding: 0 5px; border-radius: 3px; background: rgba(10,8,6,.72); text-shadow: 0 1px 2px #000; white-space: nowrap; }
 .me-b.grp small { font-size: 10px; font-weight: 400; color: #e8d6b0; }
 .me-b.grp small:empty { display: none; }
-#m-edit.drag #me-bar { opacity: 0.15; pointer-events: none; }
-.me-b.sel { border-color: #ffd27a; background: rgba(255,210,122,0.28); }
-/* ---------- HUD: smaller, and out of the thumbs' way ---------- */
+#m-edit.drag #me-bar { opacity: .12; pointer-events: none; }
+.me-b.lap { box-shadow: inset 0 0 0 1.6px #ff7f62; }
+.me-b.sel { background: rgba(255,214,130,.3); box-shadow: inset 0 0 0 1.6px #ffe3a0; }
+.me-b.panel.sel { border-color: #ffe3a0; box-shadow: none; }
+/* ---------- HUD: bare on the picture, out of the thumbs' way (its pieces are drawn at the size of a screen 390 high and zoomed: mobile.js hudScale) ---------- */
+html.m #hud { text-shadow: 0 0 3px rgba(0,0,0,.62), 0 0 9px rgba(0,0,0,.42), 0 1px 1px rgba(0,0,0,.4); }
+/* (a breath of dark under what stands along the bottom) */
+html.m-play #hud::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--pu) * 70); background: linear-gradient(rgba(12,11,9,0), rgba(12,11,9,.24)); pointer-events: none; }
 html.m #crosshair { transform: scale(1.1); }
-html.m #compass, html.m #area-sub, html.m #run-meta, html.m #hud-buffs .bicon:nth-child(n+9), html.m #weapon-atts, html.m #grapple-ind, html.m #feed { display: none !important; }
-html.m #hud-tl { left: calc(var(--u) * 10 + env(safe-area-inset-left, 0px)); top: calc(var(--u) * 6); max-width: 36vw; }
-html.m #hud-tl > * { zoom: 0.62; }
-html.m #objective { min-width: 0; }
-html.m #hud-tr { right: var(--trR, calc(var(--u) * 100)); top: calc(var(--u) * 6); }
-html.m #hud-tr > * { zoom: 0.62; }
-html.m #hud-buffs { left: calc(var(--u) * 10); top: calc(var(--u) * 78); zoom: 0.62; max-height: 36vh; }
-html.m #hud-bl { left: calc(var(--u) * 8 + env(safe-area-inset-left, 0px)); bottom: calc(var(--u) * 6); }
-html.m #hud-bl > * { zoom: 0.6; }
-html.m #hp-bars { width: calc(var(--u) * 170 / 0.6); }
-html.m #pstatus { zoom: 0.6; }
-/* weapon info: top right, under the coins and the pause / bag buttons */
-html.m #hud-br { right: calc(var(--u) * 10 + env(safe-area-inset-right, 0px)); bottom: auto; top: calc(var(--u) * 50); }
-html.m #hud-br > * { zoom: 0.62; }
-html.m #weapon-info { min-width: 0; padding: 6px 10px; }
-html.m #ammo { font-size: 30px; }
-html.m #heat-gauge { height: 33px; gap: 6px; }
-html.m #heat-gauge .hg-bar { width: 112px; height: 11px; }
-html.m #heat-gauge .hg-s { font-size: 16px; min-width: 38px; }
-html.m .wslot { pointer-events: auto; padding: 8px 12px; touch-action: none; }
-/* skills / items along the bottom */
-html.m #ability-row, html.m #item-row { gap: calc(var(--u) * 6); }
-html.m .ab .key { display: none; }
-html.m .ab .cdt { font-size: calc(var(--u) * 14); }
-html.m .ab-sep { width: calc(var(--u) * 6); }
-html.m #interact-panel { zoom: 0.62; top: 40%; }
-html.m #bossbar { top: calc(var(--u) * 8); width: min(46vw, 560px); zoom: 0.72; }
-html.m #toasts { top: 16%; zoom: 0.72; }
-html.m #banner { zoom: 0.7; }
-html.m #item-cards, html.m #gain-host, html.m #anom-alert { zoom: 0.66; }
-html.m #pile-ind, html.m #gren-hint, html.m #airjump-hint { zoom: 0.7; }
-html.m #hp-wrap { padding: 6px 10px; }
+html.m #compass, html.m #area-sub, html.m #run-meta, html.m #hud-buffs, html.m #hud-br, html.m #hud-bc, html.m #grapple-ind, html.m #feed, html.m #gren-hint { display: none !important; }
+/* the top left: the area, its field, the run's time */
+html.m #hud-L #area-title { font: 600 14px/1.1 var(--num); letter-spacing: .03em; color: #f4ead2; white-space: nowrap; }
+html.m #area-title .ar-of { font: 500 11.5px/1 var(--num); color: rgba(236,228,210,.7); margin-left: 3px; }
+html.m #area-title .ar-diff { font: 600 11px/15px var(--serif); padding: 0 6px; vertical-align: 1px; }
+#m-arl { margin-top: 5px; display: flex; gap: 9px; font: 500 12px/1.1 var(--serif); letter-spacing: .02em; color: rgba(240,232,214,.86); white-space: nowrap; }
+#m-arl b { font: 600 12px/1.1 var(--num); } #m-arl.no { display: none; }
+/* the top's middle: which way one faces, the task under it (a guardian's bar takes the place of both) */
+#m-top { position: absolute; left: 50%; top: calc(var(--pu) * 6); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: calc(var(--pu) * 6); pointer-events: none; }
+#m-top.m-moved { position: fixed; transform: none; }
+#m-cmp { display: block; width: 220px; height: 16px; }
+body.boss-on #m-top, body.in-lobby #m-cmp { display: none; }
+html.m #m-top #objective { width: auto; min-width: 0; max-width: 44vw; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; font: 600 13px/1.35 var(--serif); }
+html.m #m-top #objective::before, html.m #m-top #objective::after { display: none; }
+html.m #m-top #objective .ob-line { display: flex; justify-content: center; gap: 6px; font-size: 13px; line-height: 18px; }
+html.m #m-top #objective .ob-line b { font: 600 15px/1 var(--num); color: #fff3d6; }
+html.m #m-top #objective .ob-line .obl-t { overflow: visible; }
+html.m #m-top #objective .ob-line .obl-x { font-size: 12.5px; }
+html.m #m-top #objective .ob-line .ob-ic { font-size: 14px; }
+html.m #m-top #objective .ob-line .obl-bar { flex-basis: 40px; height: 3px; background: rgba(255,248,232,.26); }
+html.m #m-top #objective .ob-full { position: static; visibility: visible; display: none; padding: 0; text-align: center; }
+html.m.m-obopen #m-top #objective .ob-full { display: block; }
+html.m #m-top #objective .ob-full > .ob-s:not(.ob-sub):not(.ob-anom) { display: none; }
+html.m #m-top #objective .ob-sub { padding: 0; margin: 2px 0 0; font-size: 12px; color: rgba(240,232,214,.86); }
+html.m #m-top #objective .ob-anom { font-size: 12px; margin-top: 2px; }
+/* the coins, left of the bag */
+html.m #hud-tr { right: var(--trR, calc(var(--pu) * 114)); top: calc(var(--pu) * 16); }
+html.m #coins { display: flex; align-items: center; gap: 5px; padding: 0; margin: 0; border: 0; background: none; box-shadow: none; font: 600 14px/1.3 var(--num); color: #f7e6bb; }
+html.m #coins::before, html.m #coins::after { display: none; }
+html.m #coins .coin-ic { font-size: 15px; line-height: 1; }
+/* health along the bottom, between the stick and the trigger: a thin line, its figures, the flask and the pocket's item. The whole of it is pressed: a sip */
+html.m #hud-L #hud-bl { position: fixed; left: var(--hp-l, 20%); bottom: var(--hp-b, 10px); width: var(--hp-w, 30%); align-items: stretch; pointer-events: none; }
+html.m #hud-bl > * { margin: 0 0 6px; } html.m #hud-bl > #tempfx { order: 0; } html.m #hud-bl > #hp-wrap { order: 9; margin: 0; }
+html.m #hud-L #hud-bl #hp-wrap { --hp-ra: 11px; --hp-rg: 1px; --hp-rb: 18px; --hp-minbar: 40px; height: 38px; padding: 0; gap: 8px; align-items: center; border: 0; background: none; box-shadow: none; pointer-events: auto; touch-action: none; }
+html.m #hp-wrap::before, html.m #hp-wrap::after { display: none; }
+html.m #hp-icon { font-size: 18px; height: auto; margin-top: 11px; }
+html.m #hp-bars { flex: 1 1 auto; width: auto; }
+html.m #hp-bars #os-bar { height: 3px; margin: calc((var(--hp-ra) - 3px) / 2) 0 auto; background: none; }
+html.m #hp-bars #hp-bar { height: 5px; border-radius: 3px; border: 0; margin: 0 0 calc((var(--hp-rb) - 5px) / 2); background: rgba(255,248,232,.26); box-shadow: 0 0 0 .6px rgba(0,0,0,.4), 0 0 8px rgba(0,0,0,.28); }
+:where(html.m) #hp-fill { background: #ee6f5a; box-shadow: none; }
+html.m #hp-text { font-family: var(--num); font-weight: 600; font-size: 17px; min-width: 0; }
+html.m #hp-text .hp-max { font: 500 11.5px/1 var(--num); color: rgba(236,228,210,.75); }
+html.m #hp-text .hp-os { font-size: 11px; }
+html.m #hp-text .revives { font-size: 12px; margin-left: 6px; padding-left: 6px; }
+html.m #hp-wrap > .ab { position: relative; flex: none; width: 34px; height: 38px; margin: 0; border: 0; background: none; box-shadow: none; animation: none; }
+html.m #hp-wrap > .ab::before, html.m #hp-wrap > .ab::after, html.m #hp-wrap > .ab :is(.key, .slotcap, .bar) { display: none; }
+html.m #hp-wrap > .ab.empty { display: none; }
+html.m #hp-wrap > .ab .ic { font-size: 22px; }
+html.m #hp-wrap > .ab .cnt { left: auto; right: 0; bottom: 1px; font: 600 12px/1 var(--num); color: #fff; }
+/* the states on you: small rings over it */
+html.m #pstatus .pst .pst-n, html.m #pstatus .pst .pst-t { font-size: 17px; }
+html.m #pstatus .pst .pst-b { font-size: 15px; }
+html.m #pguard .pg-tag { font-size: 14px; line-height: 16px; top: -10px; }
+html.m #pguard .pg-n { font-size: 15px; }
+html.m .tfx { font-size: 17px; }
+/* the middle */
+html.m #interact-panel { top: 40%; pointer-events: auto; touch-action: none; }
+html.m #bossbar { top: 8px; width: 330px; }
+html.m #boss-name { font: 600 15px/1.2 var(--serif); letter-spacing: .14em; color: #ffe2bd; text-shadow: 0 0 5px rgba(0,0,0,.65); }
+html.m #boss-bar { height: 5px; border: 0; border-radius: 3px; background: rgba(255,248,232,.2); box-shadow: 0 0 0 .5px rgba(0,0,0,.3); }
+:where(html.m) #boss-fill { background: #ee6f5a; box-shadow: none; }
+html.m #toasts { top: 16%; }
 
 /* ---------- menus, shops, pop-ups: scaled so they fit a phone-sized landscape screen ---------- */
 /* --mz (mobile.js): as large as the phone's height allows, full size on a tablet, times the player's own factor */
@@ -300,9 +448,6 @@ html.m .df-cards.solo { grid-template-columns: minmax(0, 60%) !important; justif
 html.m .bs-keys, html.m .pk-keys, html.m #status-overlay .sh-t > span { display: none !important; }
 /* the cards that announce new items stay out of the bag screen (they lay over its left column) */
 html.m body.inv-open #item-cards { display: none !important; }
-/* the weapon / ammo panel is a button: a tap takes up the next weapon */
-html.m #weapon-info { pointer-events: auto; touch-action: none; }
-html.m .wslot { min-height: 40px; box-sizing: border-box; }
 /* the guardian's perk (秘伝): its two cards side by side on a landscape phone (stacked, the second fell off the bottom), and the whole of it can scroll */
 html.m .pk-wrap { gap: 8px; justify-content: safe center; overflow-y: auto; padding: 10px 0; }
 html.m .pk-cards { flex-direction: row; gap: 14px; padding: 12px 14px; }
@@ -311,25 +456,21 @@ html.m .card.pk-card { width: min(36vw, 300px); min-height: 0; }
 html.m-drag body::after { content: '2本目の指でタップ：向きを変える'; position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 6px); transform: translateX(-50%); z-index: 700; pointer-events: none;
   padding: 5px 14px; font: 700 13px/1.2 var(--serif, serif); color: var(--gold2, #ecd49a); background: rgba(12,10,8,0.9); border: 1px solid rgba(201,164,92,0.5); }
 /* ---------- a phone's screen is small: less shown at all times (2026-12) ---------- */
-/* the run's way (the field's areas, the guardian ahead) only while the task panel is written out (mobile.js updateObjective: m-obopen) */
+/* the run's way (the field's areas, the guardian ahead) only for a while after the task has changed (mobile.js updateObjective: m-obopen) */
 html.m:not(.m-obopen) #route-bar { display: none; }
 /* the cards of new things at the left: the card in the middle (UI.gain) says the same */
 html.m #item-cards { display: none !important; }
-/* an empty place in the row of tiles (a skill not had, no grenade, no consumable): mobile.js tileRow closes the row up */
-#m-tiles .ab.empty { display: none; }
-/* the survival clock: in the free strip at the top between the task panel and the coins (under it the guardian's bar and the team's cards) */
-html.m #surv-clock { top: 0; zoom: 0.55; }
+/* the survival clock: under the task */
+html.m #surv-clock { top: calc(var(--pu) * 48 / .55); zoom: 0.55; }
 html.m #surv-clock .sv-h { font-size: 17px; }
 /* a thing to use under the crosshair: its panel, not the card of a thing got, in the middle (mobile.js m-use) */
 html.m-use #gain-host { visibility: hidden; }
 /* the chat's lines start right of the left fire button: its box too, not only its words (hudlay.js --m-lpad) */
 html.m #hud-L #coop-chat { padding-left: 0; margin-left: calc(var(--m-lpad, 0px) / 0.78); width: auto; }
-/* the word 移動 under the stick: until the stick is first used (mobile.js m-stick-used) */
-html.m-stick-used #m-stickzone::after { display: none; }
 /* the soul lantern among the guards: the health block counts the lanterns already */
 html.m #pguard .pg.revive { display: none; }
-/* down, watching the others: the fighting buttons and tiles have nothing to do (mobile.js m-down) */
-html.m-down #m-btns .mb:not(.sys), html.m-down #m-tiles { display: none !important; }
+/* down, watching the others: the fighting buttons have nothing to do (mobile.js m-down) */
+html.m-down #m-btns .mb:not(.sys), html.m-down #m-gun, html.m-down #m-hl, html.m-down .pet, html.m-down #m-stick { display: none !important; }
 /* the soul lantern's button, while down with one to burn (mobile.js) */
 #m-lantern { position: absolute; left: 50%; bottom: calc(var(--u) * 30 + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: none; pointer-events: auto; touch-action: none;
   align-items: center; gap: calc(var(--u) * 8); min-height: 52px; box-sizing: border-box; padding: calc(var(--u) * 8) calc(var(--u) * 22) calc(var(--u) * 8) calc(var(--u) * 16); border-radius: 999px;
@@ -349,20 +490,3 @@ html.m #screens .m-pcol > #p-resume { grid-column: 1 / -1; }
 /* what a finger presses on the menus: at least 44 px as drawn (the menus are drawn smaller by --mz) */
 html.m #screens :is(.btn, .hs-tab, .set-tab, .cx-grp, .mc-tab, .pw-tab, .cx-tab, .ar-sl, .ar-ch, .hs-opt, .choice, select, input[type=number], input[type=text], input:not([type])):not(#inv-ui *) { min-height: calc(44px / var(--mz, 0.72)); box-sizing: border-box; }
 html.m #screens :is(.pw-tab, .cx-tab):not(#inv-ui *) { display: inline-flex; align-items: center; justify-content: center; }
-/* the smallest words of the HUD drawn larger (the panels are drawn at about half size: mobile.js hudScale) */
-.mb .mt { font-size: max(8px, 0.27em); }
-html.m #hp-text .hp-max { font-size: 17px; }
-html.m #hp-text .revives { font-size: 16px; }
-html.m #hp-text .revives small { font-size: 14px; }
-html.m #pstatus .pst .pst-n { font-size: 16px; }
-html.m #pstatus .pst .pst-t { font-size: 16px; }
-html.m #pstatus .pst .pst-b { font-size: 15px; }
-html.m #pguard .pg-tag { font-size: 14px; line-height: 16px; top: -10px; }
-html.m #pguard .pg-n { font-size: 15px; }
-html.m .tfx { font-size: 16px; }
-html.m #area-title .ar-diff { font-size: 14px; }
-/* the layout editor's bar: controls a finger can work */
-#me-bar { font-size: 12px; gap: 6px 12px; padding: 7px 10px; }
-#me-bar input[type=range] { width: 84px; height: 24px; }
-#me-bar input[type=checkbox] { width: 20px; height: 20px; }
-#me-bar button { min-height: 44px; padding: 4px 16px; }

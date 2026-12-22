@@ -651,7 +651,7 @@ html.m .cx-panel .cx-foot .btn { min-height: 40px; }
 #trial-arrows { position: fixed; inset: 0; pointer-events: none; z-index: 6; }
 #trial-arrows i { position: absolute; font-style: normal; font-size: 30px; color: #ffd060; text-shadow: 0 0 8px rgba(255,180,40,0.9), 0 0 2px #000; }
 #trial-arrows i.w { color: #ff4030; text-shadow: 0 0 10px rgba(255,40,20,0.95); }
-html.m #trial-clock { zoom: 0.55; top: 14px; } /* (on a phone the clock sat over the middle of the view, where the targets come up) */
+html.m #trial-clock { zoom: 0.55; } /* (on a phone the clock sat over the middle of the view, where the targets come up; its top: ui.js UI.layoutCenter) */
 html.m #trial-hud { left: calc(50% + 34px); top: 6px; width: 260px; transform: scale(0.62); transform-origin: top left; }
 
 /* boon choice while still moving */

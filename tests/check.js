@@ -121,7 +121,7 @@ const MAP = [
   [/^js\/element\.js$/, ['element', 'skill']],
   [/^js\/classes\.js$/, ['class']],
   [/^js\/guide(card)?\.js$|^tests\/guide_test\.js$/, ['guide', 'mobile', 'hall', 'alone', 'hud_layout', 'noredraw']], // (the guide: the hall's goals one by one, done by doing them, skipped and quit, the run's first-time notes, its board, a phone)
-  [/^js\/(lobby|lobby_look|lobby_bar|game|ui|input|mobile|hudlay)\.js$|^js\/coop\/friends\.js$|^tests\/coop\/cdp\.js$/, ['guide']],
+  [/^js\/(lobby|lobby_look|lobby_bar|game|ui|input|mobile(hud)?|hudlay)\.js$|^js\/coop\/friends\.js$|^tests\/coop\/cdp\.js$/, ['guide']],
   [/^js\/(parts|pawn)\.js$/, ['parts', 'shop_free']],
   [/^js\/(inventory|invui)\.js$/, ['parts', 'shop_free', 'loot']],
   [/^js\/(invui|inventory|statusui|forge|lobby)\.js$|^css\/(style|skin|mobile)\.css$|^tests\/inventory_ui_test\.js$/, ['inv_ui']], // (the inventory screen by hand: tabs, card, lock, sweep, letting go where nothing takes it, the menu, closed, the hall)
@@ -140,8 +140,8 @@ const MAP = [
   [/^js\/(multiboss|runplan|bosses|bosses4|bosses7|duel)\.js$|^js\/coop\/(host|client|bossobj|duel)\.js$|^tests\/(coop\/)?multiboss_test\.js$/, ['multiboss', 'coop_multiboss']], // (guardians in groups)
   [/^js\/runplan\.js$/, ['runplan', 'solo_smoke']],
   [/^js\/(coop\/)?\w+\.js$|^tests\/xnames_test\.js$/, ['xnames']], // (the extra's names: extra / nightmare / abyss only through R.look / R.label - plain node, quick)
-  [/^js\/(mobile|input)\.js$/, ['mobile']],
-  [/^js\/(player|abilities|ui|input|mobile|invui|skillstone|devmode|midsave|ultimates|codex|guide)\.js$|^js\/game\.js$|^tests\/slot5_test\.js$/, ['slot5']], // (the fourth skill slot, open from the start: on the HUD, taken, cast by its keys, swapped, saved and resumed (an older save too); the key settings; the phone's tiles)
+  [/^js\/(mobile(hud)?|input)\.js$/, ['mobile']],
+  [/^js\/(player|abilities|ui|input|mobile(hud)?|invui|skillstone|devmode|midsave|ultimates|codex|guide)\.js$|^js\/game\.js$|^tests\/slot5_test\.js$/, ['slot5']], // (the fourth skill slot, open from the start: on the HUD, taken, cast by its keys, swapped, saved and resumed (an older save too); the key settings; the phone's tiles)
   [/^js\/(abilities|ultimates|skillaug|grenfx|grenhold|itemanim)\.js$/, ['skill']],
   [/^js\/(ultimates|castanim_ults|castanim|combat|vfx|audio|classes|weapons|grenhold)\.js$|^js\/coop\/fxsync\.js$|^tests\/ults3_test\.js$/, ['ults3']], // (支援砲撃 held then thrown, its cooldown on the throw; 突破 stopped by a wall or a big foe; 標的指定's crit raised once)
   [/^js\/(ultimates|castanim_ults|skillaug|combat|vfx)\.js$|^js\/coop\/fxsync\.js$|^tests\/augnew_A_test\.js$/, ['augnew_A']], // (the new upgrades of 支援砲撃・突破・標的指定: each does what it says, the bare one does not)
@@ -150,7 +150,7 @@ const MAP = [
   [/^js\/(abilities|ultimates|skillaug|combat)\.js$|^tests\/skillaug_test\.js$/, ['skillaug']], // (a skill's upgrade never takes its own damage away)
   [/^js\/(ultimates|skillaug|castanim_ults|combat|abilities|enemies)\.js$|^tests\/augnew_B_test\.js$/, ['augnew_B']], // (組B's upgrades: 絨毯爆撃, 闇討ち, 弔いの鐘, 鬼神化, 神降ろし, 過充電 - each there with it, not without)
   [/^js\/(wallaim|abilities|castanim_skills|melee|grenhold)\.js$|^js\/coop\/(fxsync|body|core)\.js$|^tests\/wallaim_test\.js$/, ['wallaim']], // (石壁 readied then set down: the preview, the turn, one of your own, the warning, no shot, no blow through a wall, co-op)
-  [/^js\/(healmark|rooms2|areas|ui|enemies|gimmick|mobile)\.js$|^js\/game\.js$|^css\/style\.css$|^tests\/lowhp_test\.js$/, ['lowhp']], // (low on health: the fountain, the basin, the shrine shown while they would heal you; nothing of one area left in the next; the edge mark, off a phone's buttons)
+  [/^js\/(healmark|rooms2|areas|ui|enemies|gimmick|mobile(hud)?)\.js$|^js\/game\.js$|^css\/style\.css$|^tests\/lowhp_test\.js$/, ['lowhp']], // (low on health: the fountain, the basin, the shrine shown while they would heal you; nothing of one area left in the next; the edge mark, off a phone's buttons)
   [/^js\/(rooms2|midsave|fieldgen|levelgen|guide)\.js$|^js\/game\.js$|^tests\/basin_test\.js$/, ['basin']], // (the healing basin by a guardian's road: where it stands, its draught and price, once a road, kept by a save; no healing on the stone machine's menu)
   [/^js\/(bossabyss|bosses\d?c?|fieldgen|devmode|rift|runplan|multiboss|midsave)\.js$|^tests\/bossabyss_test\.js$/, ['bossabyss']], // (the deep form of the last guardian of extra: size, reach, falling floor, kill; the draw, a group of them; the other difficulties as they were)
   [/^js\/(survclock|game|ui|audio|midsave)\.js$|^css\/hud\.css$|^tests\/survive_test\.js$/, ['survive']], // (the big clock of a survival fight: shown, counting, the beat and the ticks, held with time, back from a save, the end)
@@ -204,8 +204,8 @@ const MAP = [
   [/^js\/(field_foundry|field_flooded|fields|player|world)\.js$|^tests\/works_test\.js$/, ['works']], // (the foundry's machines carry you; chest-deep water slows you) // (the sea of pillars: a pillar sinks with you on it and comes back up)
   [/^js\/(fieldfoes|fieldfoes_a|fieldfoes_b|enemies|data_enemies)\.js$/, ['foe']],
   [/^js\/(foemoves\w*|fieldfoes\w*|enemies|data_enemies|blame)\.js$|^tests\/foemoves_test\.js$/, ['foemoves']],
-  [/^js\/(player|weapons|data_weapons|data_buffs|data_armor|mobile|input|fields)\.js$|^tests\/feel_test\.js$/, ['feel']], // (a slide only out of a sprint; the recoil's size, its way back, what the parts take off, the phone's share)
-  [/^js\/(player|weapons|melee|abilities|ultimates|grenhold|itemanim|game|input|mobile|element)\.js$|^js\/coop\/team\.js$|^tests\/action_test\.js$/, ['action']], // (one action of the hands at a time: the one started last goes on)
+  [/^js\/(player|weapons|data_weapons|data_buffs|data_armor|mobile(hud)?|input|fields)\.js$|^tests\/feel_test\.js$/, ['feel']], // (a slide only out of a sprint; the recoil's size, its way back, what the parts take off, the phone's share)
+  [/^js\/(player|weapons|melee|abilities|ultimates|grenhold|itemanim|game|input|mobile(hud)?|element)\.js$|^js\/coop\/team\.js$|^tests\/action_test\.js$/, ['action']], // (one action of the hands at a time: the one started last goes on)
   [/^js\/(enemies|weather|world)\.js$|^tests\/rest_test\.js$/, ['rest']],
   [/^js\/(field_\w+|fieldgen\w*|terrain|props|world|strata|graves|gimmick\w*|levelgen)\.js$|^tests\/geom_audit\.js$/, ['geom']], // (what you see and what you hit agree: no floor to fall through, no wall to walk through)
   [/^js\/(field_rooms|fieldgen\w*|levelgen|props|areas|rooms2|rooms3|terrain|world)\.js$|^tests\/geom_audit\.js$/, ['geom_rooms']], // (the last foes pointed at and brought in; no weather under a roof) // (the new fields' own foes: drawn in their field, bodies, attacks)
@@ -267,11 +267,11 @@ const MAP = [
   // (the hall of descent shared: two in it see each other and each other's class, the host's difficulty reaches the guest, both aboard go down into the same run, back to the same hall after it)
   [/^js\/coop\/(core|lobby|net|hall|body|sync|fxsync|team|client|host)\.js$|^js\/lobby\.js$|^coop\.html$|^tests\/coop\/descent_lobby_test\.js$/, ['descent']],
   // (the ping and the chat alone: in the hall, a run, the training and on a phone; and the ping between two, as before)
-  [/^js\/coop\/(team|core)\.js$|^js\/(input|guide|mobile)\.js$|^tests\/coop\/(alone|ping)_test\.js$/, ['alone', 'ping']],
+  [/^js\/coop\/(team|core)\.js$|^js\/(input|guide|mobile(hud)?)\.js$|^tests\/coop\/(alone|ping)_test\.js$/, ['alone', 'ping']],
   [/^js\/lobby\.js$/, ['hall', 'class', 'scope']], // (the class test and the scope test start their runs at the hall's bench and lift)
   [/^js\/(game|ui|guide|classes|codex|combat|abilities|bgm|util)\.js$|^index\.html$|^tests\/lobby_solo_test\.js$/, ['hall']], // (the hall of descent alone: the title in it, its stations, the bench, its rules, the firing range, the lift, back after a death, the guide's board, the hooks a shared game takes over)
   // (what you carry in the hall of descent and the run it leads to: the merit kit dealt there, the once-a-run gifts in the run only, what was under way left behind, the skills' slots and the guns' keys kept for each class, nothing thrown away there - a phone too)
-  [/^js\/(lobby|invui|meta|player|game|skillaug|mobile)\.js$|^tests\/lobby_inv_audit_test\.js$/, ['hall_inv']],
+  [/^js\/(lobby|invui|meta|player|game|skillaug|mobile(hud)?)\.js$|^tests\/lobby_inv_audit_test\.js$/, ['hall_inv']],
   // (the hall's kit goes down as it was seen: its armour's enchantments, the layout; kept through a re-entry, a class change, a reload; dealt anew back from a run or for a row bought anew; counts filled; co-op: the guest's, back into the same run with the run's things)
   [/^js\/(hallkit|lobby|meta|game|inventory|player|classes)\.js$|^tests\/hall_kit_test\.js$/, ['hall_kit']],
   [/^js\/(hallkit|lobby|meta|game)\.js$|^js\/coop\/(host|client|core|hall)\.js$|^tests\/coop\/hall_kit_test\.js$/, ['coop_hall_kit']],
@@ -282,7 +282,7 @@ const MAP = [
   // (the calls' wheel: the ping's key held, a call picked by the mouse, sent; a short press still the ping)
   [/^js\/coop\/(callwheel|team|core)\.js$|^js\/(input|ui|player|abilities|freeptr)\.js$|^index\.html$|^tests\/coop\/callwheel_test\.js$/, ['callwheel']],
   // (the hall's row of menus: shown only walking the hall, Alt+1..9 open each screen, Alt lets the pointer out and back, Alt no action's key, a phone's buttons clear of the rest)
-  [/^js\/(lobby_bar|freeptr|game|lobby|input|mobile|ui|invui|codex|meta)\.js$|^js\/coop\/(friends|team|hall|callwheel|inspect)\.js$|^index\.html$|^tests\/lobby_bar_test\.js$/, ['lobby_bar']], // (the walkable lobby's look: every station, the targets rock and come back, the lever's handle, the banners, the preview renders)
+  [/^js\/(lobby_bar|freeptr|game|lobby|input|mobile(hud)?|ui|invui|codex|meta)\.js$|^js\/coop\/(friends|team|hall|callwheel|inspect)\.js$|^index\.html$|^tests\/lobby_bar_test\.js$/, ['lobby_bar']], // (the walkable lobby's look: every station, the targets rock and come back, the lever's handle, the banners, the preview renders)
   [/^js\/(lobby_stele|lobby|runplan|ui|hallui|lobby_bar|freeptr)\.js$|^js\/coop\/hall\.js$|^index\.html$|^tests\/lobby_stele_test\.js$/, ['lobby_stele', 'extralv']], // (the difficulty stele: its card, its screen, the sign and the stone, the extra's levels, the records, a guest, a phone)
   // (co-op as a whole: the host's and a guest's numbers side by side through a run - world, foes, coins, rerolls, coming back in, the awards; what each carries from the hall into a shared run)
   [/^js\/coop\//, ['sync_audit', 'coop_hall_inv']],

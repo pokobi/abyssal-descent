@@ -154,7 +154,7 @@ const HELP = `
     for (let i = 0; i < 24; i++) {
       await m.eval(`stand(G.world.fountainPos, 6); G.player.yaw += ${(i / 24) * Math.PI * 2}; 1`); await m.frames(4);
       const q = await JM(`const b = markBox('fount'); if (!b) return null;
-        const rs = (G.mBtnBoxes ? G.mBtnBoxes() : []).concat([...document.querySelectorAll('#hud-tl, #hud-tr, #hud-br, #hud-bl, #m-tiles > *, .m-avoid')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 2 && r.height > 2));
+        const rs = (G.mBtnBoxes ? G.mBtnBoxes() : []).concat([...document.querySelectorAll('#hud-tl, #hud-tr, #hud-br, #hud-bl, .m-avoid')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 2 && r.height > 2));
         const hit = rs.filter((r) => b.l + 4 < r.right && b.r - 4 > r.left && b.t + 4 < r.bottom && b.b - 4 > r.top).length;
         return { b, hit, W: innerWidth, H: innerHeight };`);
       if (!q) continue;

@@ -107,13 +107,13 @@
   // ---------------- the edge mark ----------------
   const phone = () => document.documentElement.classList.contains('m');
   const scr = { x: 0, y: 0 }, eo = {}, padNow = [0, 0], ctr = new THREE.Vector3(), to = new THREE.Vector3();
-  // on a phone: the buttons, the tiles, the HUD's panels, a guardian's bar and the phone's other top buttons (.m-avoid, as lobby_bar.js
+  // on a phone: the buttons, the HUD's panels, a guardian's bar and the phone's other top buttons (.m-avoid, as lobby_bar.js
   // keeps off them) - looked up at most twice a second
   let boxes = [], boxT = -1e9;
   function keepOut() {
     const t = performance.now(); if (t - boxT < 500) return boxes;
     boxT = t; boxes = G.mBtnBoxes ? G.mBtnBoxes() : [];
-    for (const el of document.querySelectorAll('#hud-tl, #hud-tr, #hud-br, #hud-bl, #bossbar, #m-tiles > *, .m-avoid')) { const r = el.getBoundingClientRect(); if (r.width > 2 && r.height > 2) boxes.push(r); }
+    for (const el of document.querySelectorAll('#hud-tl, #hud-tr, #hud-br, #hud-bl, #bossbar, .m-avoid')) { const r = el.getBoundingClientRect(); if (r.width > 2 && r.height > 2) boxes.push(r); }
     return boxes;
   }
   const blocked = (x, y) => { const hx = CFG.markBox[0], hy = CFG.markBox[1]; for (const r of keepOut()) if (x + hx > r.left && x - hx < r.right && y + hy > r.top && y - hy < r.bottom) return true; return false; };

@@ -91,7 +91,7 @@
     grappleRange: 'グラップルが届く距離。',
     luck: 'レアリティの高いアイテムが出やすくなる。',
   };
-  G.statTip = (k) => { const n = G.STAT_NAMES[k], d = G.STAT_DESC[k]; return n && d ? `data-tip="${('<b>' + n[0] + ' ' + n[1] + '</b><br>' + d).replace(/"/g, '&quot;')}"` : ''; };
+  G.statTip = (k) => { const n = G.STAT_NAMES[k], d = G.STAT_DESC[k]; return n && d ? `data-tip="${('<b>' + n[0] + ' ' + n[1] + '</b><br>' + d + (k === 'elMastery' && G.Elem && G.Elem.masteryTip ? G.Elem.masteryTip() : '')).replace(/"/g, '&quot;')}"` : ''; };
   G.STAT_NAMES = {
     elMastery: ['🔮', '属性熟練', 'n'], elRes_fire: ['🔥', '炎耐性', 'p'], elRes_water: ['💧', '水耐性', 'p'], elRes_ice: ['❄️', '氷耐性', 'p'], elRes_volt: ['⚡', '雷耐性', 'p'], elRes_wind: ['🌪️', '風耐性', 'p'], elRes_earth: ['🪨', '地耐性', 'p'],
     elDmg_fire: ['🔥', '炎属性ダメ', 'p'], elDmg_water: ['💧', '水属性ダメ', 'p'], elDmg_ice: ['❄️', '氷属性ダメ', 'p'], elDmg_volt: ['⚡', '雷属性ダメ', 'p'], elDmg_wind: ['🌪️', '風属性ダメ', 'p'], elDmg_earth: ['🪨', '地属性ダメ', 'p'],

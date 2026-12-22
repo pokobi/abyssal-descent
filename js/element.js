@@ -150,6 +150,17 @@
   EL.effMul = (id) => (1 + EL.effK(EL.mastery())) * (1 + sx('reactDmg') + sx('rx_' + id)) * cls();
   // amplifying reactions: the base factor plus mastery plus boons, added up
   EL.ampMul = (id, base) => base + EL.mulK(EL.mastery()) + sx('reactMul') + sx('rx_' + id) + (G.Classes ? G.Classes.ampAdd() : 0);
+  // what 属性熟練 gives as it stands now, for its row on the status screen (player.js G.statTip): each kind of reaction by the mastery alone,
+  // and with the reaction boons and the class where those add to it. Reactions with the same numbers share a line
+  EL.masteryTip = function () {
+    const M = EL.mastery(), eff = EL.effK(M), mul = EL.mulK(M), pc = (v) => `+${Math.round(v * 1000) / 10}%`, rows = [];
+    const put = (name, what, own, all) => { const r = rows.find((q) => q.what === what && pc(q.own) === pc(own) && pc(q.all) === pc(all)); if (r) r.n.push(name); else rows.push({ n: [name], what, own, all }); };
+    for (const id of ['blast', 'leak', 'swirl', 'shatter']) put(EL.RX[id].name, 'のダメージ', eff, EL.effMul(id) * (id === 'leak' ? 1 + sx('rxLeak') : 1) - 1);
+    for (const id of ['boil', 'thaw']) put(EL.RX[id].name, 'のダメージボーナス', mul, EL.ampMul(id, 0));
+    put(EL.RX.freeze.name, 'の時間', eff * 0.5, (1 + eff * 0.5) * cls() - 1);
+    put(EL.RX.brittle.name, 'の効果', eff * 0.5, (1 + eff * 0.5) * cls() - 1);
+    return `<div class="tt-rx"><em>属性熟練 ${Math.round(M * 10) / 10} の上昇量</em>${rows.map((r) => `<div><span>${r.n.join('・')}${r.what}</span><b>${pc(r.own)}</b></div>${pc(r.all) === pc(r.own) ? '' : `<small>加護・クラス込み ${pc(r.all)}</small>`}`).join('')}</div>`;
+  };
   EL.scale = (v) => (C ? C.scale(v) : v);
   // a foe's resistance to an element (0.7 = 70% less, negative = weak to it)
   // 旋風 lowers the resistance to the element it spread, on the foe it went off on and on every foe it reached: by SWIRL_DN (a guardian

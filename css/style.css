@@ -451,6 +451,11 @@ button { font-family: inherit; }
 #tooltip { position: fixed; z-index: 100; pointer-events: none; max-width: 300px; padding: 10px 12px; background: rgba(14,11,8,0.97); border: 1px solid var(--rc, var(--line)); border-radius: 8px; font-size: 12.5px; line-height: 1.5; box-shadow: 0 8px 30px rgba(0,0,0,0.7); }
 #tooltip .tt-name { font-weight: 900; font-size: 14px; color: var(--rc, var(--text)); }
 #tooltip .tt-cat { color: var(--dim); font-size: 11px; }
+#tooltip .tt-rx { margin-top: 7px; padding-top: 6px; border-top: 1px solid var(--line); }
+#tooltip .tt-rx em { display: block; font-style: normal; font-size: 11px; color: var(--dim); margin-bottom: 3px; }
+#tooltip .tt-rx div { display: flex; justify-content: space-between; gap: 14px; }
+#tooltip .tt-rx b { color: var(--gold2); white-space: nowrap; }
+#tooltip .tt-rx small { display: block; text-align: right; font-size: 11px; color: var(--dim); }
 
 /* death */
 .death-title { font-family: 'Cinzel', 'Noto Sans JP', serif; font-size: clamp(36px, 6vw, 70px); font-weight: 900; color: #c8322b; letter-spacing: 8px; text-shadow: 0 4px 30px #000; animation: titlein 1.2s; }

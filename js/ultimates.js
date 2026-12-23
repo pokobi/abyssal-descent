@@ -54,6 +54,7 @@
     try { castUlt(sk, o && o.place); } finally { C.curSk = prev; A.chg = null; }
   };
   function castUlt(sk, place) {
+    if (A.MOVE_SK.has(sk.id)) P.endMantle();
     const ch = A.chgOf(sk.id), st = P.stats, def = sk.def, pw = A.ultPower(sk) * ch.k, id = sk.id, m = A.skm(id);
     const p = A.scaleP(sk);
     const sc = (v) => v * pw, tmp = (a, d, s, i, l) => C.temp(a, d, A.effStats(sk, s), i, l);

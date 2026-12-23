@@ -1506,8 +1506,9 @@
             if (!(c.x1 > pos.x - hw && c.x0 < pos.x + hw && c.z1 > pos.z - hw && c.z0 < pos.z + hw && c.y0 < pos.y + h)) continue;
             const mid = inC(c), top = this.tTop(c, pos.x, pos.z), rise = top - pos.y;
             if (rise <= EPS) continue;
-            if (mid && rise <= (st.canStep ? STEP : 0.3) && this.boxFree(pos.x - hw, top + EPS, pos.z - hw, pos.x + hw, top + h, pos.z + hw)) {
-              pos.y = top + EPS * 0.5; if (rise > 0.3) res.stepped = Math.max(res.stepped, rise);
+            if (mid && rise <= (st.canStep ? STEP : 0.3)) {
+              if (this.boxFree(pos.x - hw, top + EPS, pos.z - hw, pos.x + hw, top + h, pos.z + hw)) { pos.y = top + EPS * 0.5; if (rise > 0.3) res.stepped = Math.max(res.stepped, rise); }
+              else { pos[ax] -= dv; vel[ax] = 0; res.hitWall = true; } // (no room up there, under a roof the slope rises to: no farther)
               continue;
             }
             if (!mid && rise <= STEP) continue;
@@ -1520,8 +1521,13 @@
               continue;
             }
           }
-          if (dv > 0) pos[ax] = (ax === 'x' ? c.x0 : c.z0) - hw - EPS;
-          else pos[ax] = (ax === 'x' ? c.x1 : c.z1) + hw + EPS;
+          const lo = ax === 'x' ? c.x0 : c.z0, hi = ax === 'x' ? c.x1 : c.z1, to = dv > 0 ? lo - hw - EPS : hi + hw + EPS;
+          // (put back against the face it met: no farther than it came in this step. A body that was in the thing before the step - brushed
+          // by a hair as it fell past, stood up into a roof, shut in by something that moved, a slope's column grown into a wall beside it -
+          // was set down at the thing's far edge: metres off along a fence, under the map off a floor. It may move out of it, or along it;
+          // farther in, this axis alone is stopped, and the way out is the stuck safety's, player.js)
+          if (Math.abs(to - pos[ax]) <= Math.abs(dv) + 0.06) pos[ax] = to;
+          else { if (!this.deeper(c, pos, ax, dv, hw)) continue; pos[ax] -= dv; }
           vel[ax] = 0; res.hitWall = true;
         }
       }
@@ -1532,19 +1538,36 @@
       this.query(pos.x - hw + EPS, pos.y - (PP ? TERR_M : 0), pos.z - hw + EPS, pos.x + hw - EPS, pos.y + h, pos.z + hw - EPS, tmp);
       for (const c of tmp) {
         if (PP && c.tg) { // (only the column under the middle is the ground; it never stands over you)
-          if (!inC(c)) continue;
           const top = this.tTop(c, pos.x, pos.z), up = top - pos.y;
+          if (!inC(c)) {
+            // (a neighbour passed over as a step that is a wall by now, the feet gone down beside it: the body is eased off its face)
+            if (up > STEP + 0.01 && c.y0 < pos.y + h) {
+              const xw = pos.x + hw - c.x0 < c.x1 - pos.x + hw, zn = pos.z + hw - c.z0 < c.z1 - pos.z + hw, ox = xw ? pos.x + hw - c.x0 : c.x1 - pos.x + hw, oz = zn ? pos.z + hw - c.z0 : c.z1 - pos.z + hw;
+              if (Math.min(ox, oz) > EPS) {
+                const s = Math.min(Math.min(ox, oz), 4 * dt), nx = pos.x + (ox < oz ? (xw ? -s : s) : 0), nz = pos.z + (ox < oz ? 0 : zn ? -s : s);
+                if (!this.query(nx - hw, pos.y + EPS, nz - hw, nx + hw, pos.y + h, nz + hw).some((q) => !q.tg)) { pos.x = nx; pos.z = nz; }
+              }
+            }
+            continue;
+          }
           if (up > 0 && up <= (dy <= 0 ? Math.max(0.6, -dy + 0.05) : 0.3)) { pos.y = top; if (dy <= 0) { if (vel.y < 0) res.landed = true; vel.y = 0; } }
           continue;
         }
         if (!(c.y1 > pos.y && c.y0 < pos.y + h)) continue;
         if (dy <= 0 && c.y1 - pos.y <= Math.max(0.6, -dy + 0.05)) { pos.y = c.y1; if (vel.y < 0) res.landed = true; vel.y = 0; }
-        else if (dy > 0) { pos.y = c.y0 - h - EPS; vel.y = 0; res.hitCeil = true; }
+        else if (dy > 0) { const to = c.y0 - h - EPS; pos.y = to >= pos.y - dy - 0.06 ? to : pos.y - dy; vel.y = 0; res.hitCeil = true; } // (a ceiling the head came up to; not one the body stood in already: that set it under the floor)
         else { // penetration from side while falling - push up if small, else leave to depenetrate
           if (c.y1 - pos.y < 0.6) { pos.y = c.y1; vel.y = 0; res.landed = true; }
         }
       }
       return res;
+    }
+    // a body at pos, in the box c since before this step along ax (by dv): does the step take it farther in? The shortest way out of it is
+    // asked, over its top or to a side: a step along the box, or towards that side, does not
+    deeper(c, pos, ax, dv, hw) {
+      const x = Math.min(pos.x + hw - c.x0, c.x1 - pos.x + hw), z = Math.min(pos.z + hw - c.z0, c.z1 - pos.z + hw), here = ax === 'x' ? x : z;
+      if (here > (ax === 'x' ? z : x) || c.y1 - pos.y < here) return false;
+      return ax === 'x' ? (dv > 0) === (pos.x + hw - c.x0 < c.x1 - pos.x + hw) : (dv > 0) === (pos.z + hw - c.z0 < c.z1 - pos.z + hw);
     }
     groundAt(pos, hw, maxDown) {
       // highest top under the footprint within maxDown below feet (while the player moves, a terrain's ground is its drawn surface under the middle)
@@ -2061,6 +2084,29 @@
       }
       return seen;
     }
+    // is there a way from node i to where you come in? No for a hole that one drops into and cannot step out of (the fallen stretch of the
+    // great bridge, the top of the arch in the shaft): a walker set down there stood against its side for good. Worked out once
+    leadsOut(i) {
+      if (this._outOf !== this.nf) {
+        this._outOf = this.nf; this._outM = null;
+        const W = this.Wn, D = this.Dn, N = this.N, L = this.L || 1, R = this.arrival && this.arrival.out, m = new Uint8Array(N * L);
+        const s = R ? this.navIdx(R.x, R.z, this.arrival.fy) : this.spawn ? this.navIdx(this.spawn.x, this.spawn.z, this.spawn.y) : -1;
+        if (s >= 0 && !this.nb[s]) {
+          const q = [s]; m[s] = 1; let n = 1, open = 0;
+          while (q.length) {
+            const b = q.pop(), c = b % N, x = c % W, z = (c / W) | 0;
+            for (let k = 0; k < 4; k++) {
+              const ax = x + (k === 0 ? 1 : k === 1 ? -1 : 0), az = z + (k === 2 ? 1 : k === 3 ? -1 : 0); if (ax < 0 || az < 0 || ax >= W || az >= D) continue;
+              for (let l = 0; l < L; l++) { const a = l * N + az * W + ax; if (this.nf[a] === -Infinity) break; if (!m[a] && this.canStep(a, b)) { m[a] = 1; n++; q.push(a); } }
+            }
+          }
+          const M = this.reachMask && this.reachMask.length === m.length ? this.reachMask : null;
+          if (M) for (let j = 0; j < M.length; j++) if (M[j]) open++;
+          if (n > open * 0.5) this._outM = m; // (else it says nothing: the place you come in at was shut off)
+        }
+      }
+      return !this._outM || this._outM[i] === 1;
+    }
     // Dijkstra on reversed edges from target => ndist[i] = cost to reach target from i
     // (src: only as far as a little past that cell, for one walker's own field on a world of one storey)
     updateFlow(tx, tz, ty, src) {
@@ -2115,9 +2161,11 @@
             const a = k * N + az * W + ax;
             if (this.nf[a] === -Infinity) break;
             if (!this.canStep(a, b) || (fe[a] >> dirIdx(-dx, -dz) & 1)) continue;
-            if (dx && dz) { // no corner cutting
+            // (no corner cutting: neither past a blocked cell nor past one too high to step on to, a wall's or a rock's - flowDir turns back
+            // from both, so a way counted through there was no way: a foe where nothing else led on stood still, or went straight at you)
+            if (dx && dz) {
               const c1 = this.land(a, az * W + bx), c2 = this.land(a, bz * W + ax);
-              if (blk(c1) || blk(c2) || this.cornerDrop(a, b, c1, c2) || (fe[a] >> dirIdx(-dx, 0) & 1) || (fe[a] >> dirIdx(0, -dz) & 1)) continue;
+              if (blk(c1) || blk(c2) || !this.canStep(a, c1) || !this.canStep(a, c2) || this.cornerDrop(a, b, c1, c2) || (fe[a] >> dirIdx(-dx, 0) & 1) || (fe[a] >> dirIdx(0, -dz) & 1)) continue;
             }
             const nd = dist[b] + (dx && dz ? 1.414 : 1) + this.npen[a];
             if (nd < dist[a]) { dist[a] = nd; push(a, nd); }
@@ -2307,6 +2355,7 @@
         const i = (this.L > 1 ? Math.floor(rng.next() * this.L) * this.N : 0) + z * this.Wn + x;
         if (this.nb[i] || this.nf[i] === -Infinity) continue;
         if (this.npen[i] > 0.4) continue;
+        if (!this.leadsOut(i)) continue;
         if (filter && !filter(x - this.xo + 0.5, z - this.zo + 0.5, i)) continue;
         return { x: x - this.xo + 0.5, y: this.nf[i], z: z - this.zo + 0.5, i };
       }

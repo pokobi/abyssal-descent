@@ -146,6 +146,7 @@
       const c = Array.isArray(m.c) ? m.c : [];
       src.cont = IV.container(+c[0] || 4, +c[1] || 3, typeof c[2] === 'string' ? c[2] : '', 'chest'); src.cont.items = items;
       spill0.call(GM, src);
+      if (K.saveSoon) K.saveSoon();
     };
     // ---- drops of healing out of a chest (game.js GM.healDrops): set down on every screen alike; the first one to take one has it, the
     // others are told it is gone
@@ -264,7 +265,7 @@
       if (K.live && !K._net && IV.ground.length > n) {
         const gr = IV.ground[IV.ground.length - 1];
         gr.gid = K.id * 1e6 + gidN++;
-        K.send(gdMsg(gr));
+        K.send(gdMsg(gr)); if (K.saveSoon) K.saveSoon();
       }
       return r;
     };
@@ -300,6 +301,7 @@
       // (the area left, or down, between the asking and the answer: let go, where it still lies)
       if (IV.ground.includes(gr) && !P.dead && pu.call(IV, gr)) K.send({ t: 'gp', gid: m.gid });
       else K.send({ t: 'gf', gid: m.gid, n: gr.it.n || 1 });
+      if (K.saveSoon) K.saveSoon();
     };
     K.handlers.gf = function (m, from) {
       const gr = IV.ground.find((g) => g.gid === m.gid);

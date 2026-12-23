@@ -1223,9 +1223,9 @@
       if (o.disabled) { G.sfx.ui('error'); return; }
       if (!ev.repeat) it.used = true;
       if (ev.repeat && it.model && it.model.act) it.model.act('deal');
-      const res = o.run() || {}, done = (r) => { if (shared) { it.used = !!r; AR.onDeal(it, o, r); } };
+      const c0 = GM.run.coins, res = o.run() || {}, done = (r) => { if (shared) { it.used = !!r; AR.onDeal(it, o, r); } };
       G.sfx.ui('select');
-      if (res.offer || res.boon) GM.boonSoon();
+      if (res.offer || res.boon || (res.sub && GM.run.coins < c0)) GM.boonSoon(); // (paid for, and what it brings chosen in a moment)
       if (!res.sub) done(res); else if (shared) it.used = false; // (what is asked next can still undo it: settled then)
       // keep the dialog open for repeat purchases (no mouse-lock round trip)
       if (res.reopen) { GM._keepModal = true; setTimeout(() => AR.runEvent(it), 0); }

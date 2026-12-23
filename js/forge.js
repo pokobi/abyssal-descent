@@ -122,7 +122,7 @@
     const it = G.world && G.world.interactables.find((q) => q.type === 'anvil'); if (it && it.model && it.model.act) it.model.act('deal'); // (the master of the workshop, keepfigs.js)
   };
   // paid for a re-roll, and its candidates not chosen from yet
-  FG.choosing = () => !!(S && S.cands) && GM().state === 'modal';
+  FG.choosing = () => !!(S && S.cands) && GM().state === 'modal' && FG.isOpen();
   const deny = (msg) => { G.sfx.ui('deny'); if (msg) G.ui.toastSmall(msg); };
   FG.open = function (tab, once, ws) {
     S = { tab: once || ws ? 'ench' : tab === 'fix' ? 'fix' : 'ench', sel: null, cands: null, slot: -1, once: once || null, ws: ws || null };

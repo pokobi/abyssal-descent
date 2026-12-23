@@ -104,7 +104,7 @@ const T = {
   arrival: ['tests/arrival_test.js'], coop_arrival: ['tests/coop/arrival_test.js'],
   startlock: ['tests/startlock_test.js'],
   metatome: ['tests/metatome_test.js'],
-  bounty: ['tests/bounty_test.js'], mpick: ['tests/mpick_test.js'], mthrow: ['tests/mthrow_test.js'], foewalk: ['tests/foewalk_test.js'],
+  bounty: ['tests/bounty_test.js'], mpick: ['tests/mpick_test.js'], mthrow: ['tests/mthrow_test.js'], foewalk: ['tests/foewalk_test.js'], footing: ['tests/footing_test.js'],
   keepers: ['tests/keepers_test.js'],
   merc: ['tests/merc_test.js'], coop_mercst: ['tests/coop/mercst_test.js'],
   armorlook: ['tests/armorlook_test.js'],
@@ -124,6 +124,7 @@ const T = {
   coop_dmgstat: ['tests/coop/dmgstat_test.js'], coop_downback: ['tests/coop/downback_test.js'], coop_drop: ['tests/coop/drop_test.js'], coop_marks: ['tests/coop/marks_test.js'],
   coop_mobile_down: ['tests/coop/mobile_down_test.js'], coop_rejoin: ['tests/coop/rejoin_test.js'], coop_robust: ['tests/coop/robust_test.js'], coop_scale: ['tests/coop/scale_test.js'],
   coop_solojoin: ['tests/coop/solojoin_test.js'], coop_sync_def: ['tests/coop/sync_def_test.js'], coop_trio: ['tests/coop/trio_test.js'], coop_duel_trio: ['tests/coop/duel_trio_test.js'],
+  coopread2: ['tests/coop/coopread2_test.js'],
   // (long ones, of a whole run: only with --all or when they are changed themselves)
   coop_extra: ['tests/coop/extra_test.js'], coop_long: ['tests/coop/long_test.js'],
 };
@@ -351,6 +352,8 @@ const MAP = [
   [/^js\/(hunt|huntup|bosses4|bosses5\w?|bosses7)\.js$|^tests\/hunt_logic_test\.js$/, ['hunt_logic']],
   // (how high the blows go: the judge and its plinths, leaps under low roofs, the great foes and one on a floor over theirs)
   [/^js\/(huntup|hunt|fboss_sanctum|world|enemies|bosses)\.js$|^tests\/reach_test\.js$/, ['reach']],
+  // (a body and what it stands in: low roofs, fences, a climb cut short by a blink; the routes and the steering; the foundry's stairs and carriages; no foe in a hole)
+  [/^js\/(world|player|abilities|ultimates|field_foundry)\.js$|^tests\/footing_test\.js$/, ['footing']],
   [/^js\/(world|enemies|fields\w*)\.js$|^tests\/foewalk_test\.js$/, ['foewalk']], // (a foe on foot gets out of the narrow places the routes' grid says little of)
   // (the twelve guardians that strike along the floor you stand on: each move from the hall's floor, from cover, from the highest ledge, stood through and jumped)
   [/^js\/(bosses|fboss_(battlefield|castle|catacombs|dusk|foundry|frozen|gate|grave|hamlet|mine|plant|shaft))\.js$|^tests\/boss_height_test\.js$/, ['boss_height']],
@@ -399,6 +402,7 @@ const MAP = [
   [/^js\/coop\/(back|core|net|body|hall)\.js$|^tests\/coop\/(downback|rejoin|robust|marks|solojoin|trio)_test\.js$/, ['coop_downback', 'coop_rejoin', 'coop_robust', 'coop_marks', 'coop_solojoin', 'coop_trio']],
   [/^js\/(duel|coop\/duel)\.js$|^tests\/coop\/duel_trio_test\.js$/, ['coop_duel_trio']],
   [/^js\/(mobile(hud)?|coop\/(team|core))\.js$|^tests\/coop\/mobile_down_test\.js$/, ['coop_mobile_down']],
+  [/^js\/coop\/(client|host|core|sync|friends|inspect)\.js$|^js\/(areas|forge|midsave)\.js$|^tests\/coop\/coopread2_test\.js$/, ['coopread2']], // (a guest's line cut on a choice paid for, at a drop, down, at a lantern)
   [/^tests\/coop\/extra_test\.js$/, ['coop_extra']], [/^tests\/coop\/long_test\.js$/, ['coop_long']],
 ];
 const want = new Set(), why = {};

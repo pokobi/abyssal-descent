@@ -187,10 +187,14 @@
     // line drops, you come back with what you had a moment before. (Health and the like change all through a fight and alone do not make it go)
     let svKey = '', svT = 0, svRun = null;
     const saveMe = (force) => {
-      if (!GM.run || GM.run.lobby || P.dead) return;
+      // (down as well: a friend's kill still brings coins and things, a boon still comes. Whether one is down and the HP are the host's word on
+      // each copy: host.js K.stampSaved)
+      if (!GM.run || GM.run.lobby) return;
       // (a boon paid for and not picked yet: what was carried before the price stands with the host till it is, as alone - midsave.js canSave. A
       // page closed on that screen came back with the price paid and no boon)
       if (GM._boonDue > performance.now() || (GM._boonUp && GM._boonUp.run === GM.run)) return;
+      // (the same for the two others that are paid before they are chosen: a box's skill with every slot full, a re-roll's three candidates)
+      if ((GM._swapOpen && GM.state === 'modal') || (G.Forge && G.Forge.choosing())) return;
       // (a run of its own: what was last said of the one before is no measure of this one - it goes at once)
       if (GM.run !== svRun) { svRun = GM.run; svKey = ''; }
       const d = K.mine(), s = JSON.stringify(Object.assign({}, d, { hp: 0, os: 0, ts: 0, run: Object.assign({}, d.run, { playT: 0, dmgTaken: 0, dmgDealt: 0, log: 0, destroyed: 0, combo: 0, lastKillT: 0, multi: 0, multiT: 0, gateW: 0 }) }));
@@ -228,6 +232,9 @@
     if (G.Meta && G.Meta.useFree) { const uf = G.Meta.useFree; G.Meta.useFree = function () { const r = uf.apply(this, arguments); if (r) soon(true); return r; }; }
     setInterval(() => { if (K.live) { try { watchRun(GM.run); saveMe(); } catch (e) { console.error(e); } } }, 250);
     K.saveNow = () => saveMe(true); // (said as the page goes, before its goodbye: core.js pagehide)
+    // (a thing taken up, set down or got out of a chest, a lantern burned: said at once as well, at the end of what is under way. The others hear
+    // of it at once, and a line lost before the next look came back with the thing doubled or gone)
+    K.saveSoon = () => soon(true);
     K.handlers.area = function (m) {
       seed0 = m.seed; K._pcHost = m.pc || 1; // (the area's chests: built for as many players as the host built it for)
       K.tollBuild(m.ws); // (and from the same boons: toll.js)

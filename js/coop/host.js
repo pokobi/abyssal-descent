@@ -848,19 +848,19 @@
     K.saved = K.saved || {}; // (kept: what a run taken up again brought back from its record - core.js continueRun)
     const saveKey = K.saveKey;
     const ofThisRun = (s) => !!s && s.r === K.runId();
-    K.handlers.sv = function (m, from) { const rp = K.players.get(from); if (rp && GM.run && !GM.run.lobby) K.saved[saveKey(rp)] = { name: rp.name, addr: rp.addr || '', fc: rp.fc || '', d: m.d, r: K.runId() }; };
+    K.handlers.sv = function (m, from) { const rp = K.players.get(from); if (rp && GM.run && !GM.run.lobby) { K.saved[saveKey(rp)] = { name: rp.name, addr: rp.addr || '', fc: rp.fc || '', d: m.d, r: K.runId() }; stamp(rp); } };
     // (what is kept is the kit as last sent, and the HP alone never makes it go (client.js saveMe): the HP and whether one is down, as the
-    // host hears them, are put on it every beat - one back after a lost line or a reload comes back with them, not at full HP, nor up again)
-    K.stampSaved = function () {
-      for (const rp of K.players.values()) {
-        if (rp.id === 0 || rp.first === undefined || rp.inHall) continue; // (still in the hall as a record is taken up: what is heard of it is not the run's)
-        const s = K.saved[saveKey(rp)]; if (!ofThisRun(s) || !s.d) continue;
-        s.d.down = rp.dead ? 1 : 0; s.d.hp = rp.dead ? 0 : Math.max(1, Math.round(+rp.hp || 0));
-        // (where it lies, and in which area: one back comes back there, where the others saw it fall - not at the area's start (in the
-        // first area the lift chamber, which nobody can go back into). Down in an area left since: the next one has got it up)
-        s.d.at = rp.dead ? [GM.area, r2(rp.pos.x), r2(rp.pos.y), r2(rp.pos.z)] : null;
-      }
+    // host hears them, are put on it every beat, and as it comes - one back after a lost line or a reload comes back with them, not at full HP,
+    // nor up again)
+    const stamp = (rp) => {
+      if (rp.id === 0 || rp.first === undefined || rp.inHall) return; // (still in the hall as a record is taken up: what is heard of it is not the run's)
+      const s = K.saved[saveKey(rp)]; if (!ofThisRun(s) || !s.d) return;
+      s.d.down = rp.dead ? 1 : 0; s.d.hp = rp.dead ? 0 : Math.max(1, Math.round(+rp.hp || 0));
+      // (where it lies, and in which area: one back comes back there, where the others saw it fall - not at the area's start (in the
+      // first area the lift chamber, which nobody can go back into). Down in an area left since: the next one has got it up)
+      s.d.at = rp.dead ? [GM.area, r2(rp.pos.x), r2(rp.pos.y), r2(rp.pos.z)] : null;
     };
+    K.stampSaved = function () { for (const rp of K.players.values()) stamp(rp); };
     K.lateJoin = function (to, name) {
       const me = K.players.get(to) || K.pend.get(to);
       // (what was kept for it in this run: under its page's own id, or - one back from another tab, or a browser opened again, under a new id

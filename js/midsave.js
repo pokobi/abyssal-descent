@@ -52,7 +52,7 @@
 
   // ------------------------------------------------------------------ snapshot
   // (an item in use and not yet in effect is out of the bag already: written down beside it, given back when the run is taken up again)
-  const inHand = () => { const A = G.abilities, id = A && A.usingId, l = id && G.ITEM_BY_ID[id] && G.ItemAnim && G.ItemAnim.left(id); return l && l[0] > 0 ? id : undefined; };
+  const inHand = MS.inHand = () => { const A = G.abilities, id = A && A.usingId, l = id && G.ITEM_BY_ID[id] && G.ItemAnim && G.ItemAnim.left(id); return l && l[0] > 0 ? id : undefined; };
   function objKey(kind, obj) { return obj ? obj.id : null; }
   const serCont = (c) => (c ? { cols: c.cols, rows: c.rows, name: c.name, kind: c.kind, items: c.items.map(G.Inv.ser) } : null);
   const deCont = (o) => {

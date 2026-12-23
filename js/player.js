@@ -472,10 +472,8 @@
       // ---- crouch state (head room check) ----
       const wantLow = wantCrouch || this.sliding;
       if (wantLow && !this.crouching) { this.crouching = true; }
-      else if (!wantLow && this.crouching) {
-        if (w.boxFree(this.pos.x - this.hw, this.pos.y + this.crouchH, this.pos.z - this.hw, this.pos.x + this.hw, this.pos.y + this.standH, this.pos.z + this.hw)) this.crouching = false;
-      }
-      if (this.crouching && S.crouchToggle && !S.autoSprint && this.sprintToggle && !this.sliding) { this.crouchToggle = false; this.crouching = false; }
+      else if (!wantLow && this.crouching && this.headRoom()) this.crouching = false;
+      if (this.crouching && S.crouchToggle && !S.autoSprint && this.sprintToggle && !this.sliding) { this.crouchToggle = false; if (this.headRoom()) this.crouching = false; }
       this.height = this.crouching ? this.crouchH : this.standH;
       this.eyeH = U.damp(this.eyeH, (this.crouching ? 1.02 : 1.62) * this.size, 14, dt);
 
@@ -571,7 +569,7 @@
           if (this.sliding) { const run = this._slideRun; this.endSlide(); if (run) this._sjRun = true; const hs = Math.hypot(this.vel.x, this.vel.z); if (hs > 0) { const k = Math.min(1.08, 15 / hs); this.vel.x *= k; this.vel.z *= k; } }
           this.grounded = false; this.coyote = 0; this.jumpBuf = 0; this.jumps = 1;
           G.sfx.jump(); G.buffs.emit('onJump', { air: false });
-          if (this.crouching && !wantCrouch) this.crouching = false;
+          if (this.crouching && !wantCrouch && this.headRoom()) this.crouching = false; // (under a low roof it stays down: stood up into the roof, the next step threw the body out at the roof's edge)
         // (in the air the jump off the ground counts as spent, taken or not: walking off a ledge - or thrown, or let go of the rope - left
         // it unused, and it could be made in mid-air with no 二段ジャンプ. Only what maxJumps adds past the first is a jump in the air)
         } else if (Math.max(1, this.jumps) < st.maxJumps && this.grapple.state !== 'attached') {
@@ -693,9 +691,18 @@
       // stuck safety (should never happen but keeps the game playable)
       if (!w.boxFree(this.pos.x - this.hw + 0.02, this.pos.y + 0.05, this.pos.z - this.hw + 0.02, this.pos.x + this.hw - 0.02, this.pos.y + this.height - 0.05, this.pos.z + this.hw - 0.02)) {
         this._stuckT = (this._stuckT || 0) + dt;
-        if (this._stuckT > 0.3) { w.depenetrate(this.pos, this.hw, this.height); this._stuckT = 0; }
+        if (this._stuckT > 0.3) { if (!this.duck()) w.depenetrate(this.pos, this.hw, this.height); this._stuckT = 0; }
       } else this._stuckT = 0;
       this.hitWall = hitWall;
+    }
+    // room to stand up from a crouch
+    headRoom() { const p = this.pos, r = this.hw; return G.world.boxFree(p.x - r, p.y + this.crouchH, p.z - r, p.x + r, p.y + this.standH, p.z + r); }
+    // stood where only a crouched body fits (a ledge climbed onto under something, a roof come down): down into a crouch. True if it did;
+    // it gets up by itself where there is room again (update)
+    duck() {
+      const p = this.pos, r = this.hw - 0.02;
+      if (this.crouching || !G.world.boxFree(p.x - r, p.y + 0.05, p.z - r, p.x + r, p.y + this.crouchH, p.z + r)) return false;
+      this.crouching = true; this.height = this.crouchH; return true;
     }
     // the bounds of the map set on p (feet), as on the player each step (see physics)
     clampBounds(p) {
@@ -1152,10 +1159,12 @@
       let top = -Infinity; for (const c of a) top = Math.max(top, c.y1);
       if (top - this.pos.y > 1.7 || top - this.pos.y < 0.45) return false;
       // must have room on top
-      const tx = this.pos.x + fx * 0.75 * this.size, tz = this.pos.z + fz * 0.75 * this.size;
+      // (not out past the map's bounds, to be drawn back from there; nothing to stand on within them: no climb)
+      const at = V(this.pos.x + fx * 0.75 * this.size, top + 0.01, this.pos.z + fz * 0.75 * this.size), to = this.clampBounds(at.clone()), tx = to.x, tz = to.z;
+      if ((tx !== at.x || tz !== at.z) && w.groundAt(to, this.hw, 0.1) === -Infinity) return false;
       if (!w.boxFree(tx - this.hw, top + 0.02, tz - this.hw, tx + this.hw, top + this.crouchH, tz + this.hw)) return false;
       if (!w.boxFree(this.pos.x - this.hw, this.pos.y + 0.1, this.pos.z - this.hw, this.pos.x + this.hw, top + this.crouchH, this.pos.z + this.hw)) return false;
-      this.mantle = { t: 0, dur: 0.24, from: this.pos.clone(), to: V(tx, top + 0.01, tz), vel: Math.max(5, this.speedH) };
+      this.mantle = { t: 0, dur: 0.24, from: this.pos.clone(), to, vel: Math.max(5, this.speedH) };
       this.vel.set(0, 0, 0);
       this.jumpBuf = 0;
       G.sfx.mantle();
@@ -1163,6 +1172,8 @@
     }
     updateMantle(dt) {
       const m = this.mantle;
+      // (put somewhere else since - a duel's ring, a way out of somewhere: the climb is over, not picked up again from there)
+      if (m.at && m.at.distanceToSquared(this.pos) > 0.36) { this.mantle = null; return; }
       m.t += dt;
       const k = Math.min(1, m.t / m.dur);
       const e = k < 0.6 ? k / 0.6 : 1;
@@ -1170,12 +1181,20 @@
       this.pos.z = U.lerp(m.from.z, m.to.z, k * k);
       this.pos.y = U.lerp(m.from.y, m.to.y, Math.sin(e * Math.PI / 2));
       this.landDip = -0.06 * Math.sin(k * Math.PI);
+      (m.at || (m.at = V())).copy(this.pos);
       if (k >= 1) {
-        this.mantle = null; this.grounded = true; this.jumps = 0;
         const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
         this.vel.set(fx * m.vel * 0.8, 0, fz * m.vel * 0.8);
-        G.world.depenetrate(this.pos, this.hw, this.crouchH);
+        this.endMantle();
       }
+    }
+    // up on the ledge. A skill that moves you (abilities.js A.MOVE_SK), cast on the way up, starts from there: with the climb still
+    // going, the next frame put you back on it, and a blink or a dash was spent for nothing
+    endMantle() {
+      const m = this.mantle; if (!m) return;
+      this.pos.copy(m.to); this.mantle = null; this.grounded = true; this.jumps = 0;
+      G.world.depenetrate(this.pos, this.hw, this.crouchH);
+      if (!this.headRoom()) this.duck(); // (only room for a crouch was asked up there)
     }
 
     // ---- grapple ----

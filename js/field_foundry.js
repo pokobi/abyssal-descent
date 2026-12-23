@@ -89,20 +89,49 @@
       walks.push({ x0, z0, x1, z1, y, ax });
     };
     // where two joined bays differ in height, a stair on the low one runs up to the catwalk's level along the edge they share
-    const joinBays = (a, b) => {
+    // (stairR: where each stair stands, with the floor before its foot. What is set on the bays keeps clear of them - a furnace stood in the
+    // foot of one, and the bays behind it were left with a stair nobody could climb)
+    const stairR = [], clearOf = (x0, z0, x1, z1) => !stairR.some((r) => x1 > r[0] - 0.2 && x0 < r[2] + 0.2 && z1 > r[1] - 0.2 && z0 < r[3] + 0.2), FOOT = 1.4;
+    const joinBays = (a, b, at) => {
       const y = Math.max(a.y, b.y), wd = 1.8, lo = a.y < b.y ? a : b.y < a.y ? b : null;
       if (lo) lo.stairs = true; // (no crucible over a bay with a stair in it: its pour wants the floor clear)
       if (a.r === b.r) {
-        const [l, rr] = a.c < b.c ? [a, b] : [b, a], z = rng.range(Math.max(l.z0, rr.z0) + 2.5, Math.min(l.z1, rr.z1) - 2.5);
+        const [l, rr] = a.c < b.c ? [a, b] : [b, a], z = at;
         catwalk(l.x1, z - wd / 2, rr.x0, z + wd / 2, y);
-        if (lo) { const run = LG.stairsLen(UP); if (lo === l) H.stairs(w, 'W', l.x1, z, wd, 0, UP, 'iron'); else H.stairs(w, 'E', rr.x0, z, wd, 0, UP, 'iron'); occ.mark(lo === l ? l.x1 - run - 0.5 : rr.x0, z - 1.5, lo === l ? l.x1 : rr.x0 + run + 0.5, z + 1.5); }
+        if (lo) { const run = LG.stairsLen(UP); if (lo === l) H.stairs(w, 'W', l.x1, z, wd, 0, UP, 'iron'); else H.stairs(w, 'E', rr.x0, z, wd, 0, UP, 'iron'); occ.mark(lo === l ? l.x1 - run - 0.5 : rr.x0, z - 1.5, lo === l ? l.x1 : rr.x0 + run + 0.5, z + 1.5); stairR.push(lo === l ? [l.x1 - run - FOOT, z - wd / 2, l.x1, z + wd / 2] : [rr.x0, z - wd / 2, rr.x0 + run + FOOT, z + wd / 2]); }
       } else {
-        const [t, bt] = a.r < b.r ? [a, b] : [b, a], x = rng.range(Math.max(t.x0, bt.x0) + 2.5, Math.min(t.x1, bt.x1) - 2.5);
+        const [t, bt] = a.r < b.r ? [a, b] : [b, a], x = at;
         catwalk(x - wd / 2, t.z1, x + wd / 2, bt.z0, y);
-        if (lo) { const run = LG.stairsLen(UP); if (lo === t) H.stairs(w, 'N', t.z1, x, wd, 0, UP, 'iron'); else H.stairs(w, 'S', bt.z0, x, wd, 0, UP, 'iron'); occ.mark(x - 1.5, lo === t ? t.z1 - run - 0.5 : bt.z0, x + 1.5, lo === t ? t.z1 : bt.z0 + run + 0.5); }
+        if (lo) { const run = LG.stairsLen(UP); if (lo === t) H.stairs(w, 'N', t.z1, x, wd, 0, UP, 'iron'); else H.stairs(w, 'S', bt.z0, x, wd, 0, UP, 'iron'); occ.mark(x - 1.5, lo === t ? t.z1 - run - 0.5 : bt.z0, x + 1.5, lo === t ? t.z1 : bt.z0 + run + 0.5); stairR.push(lo === t ? [x - wd / 2, t.z1 - run - FOOT, x + wd / 2, t.z1] : [x - wd / 2, bt.z0, x + wd / 2, bt.z0 + run + FOOT]); }
       }
     };
-    for (const key of links) { const [i, j] = key.split(':').map(Number); joinBays(bays[i], bays[j]); }
+    const joins = [...links].map((key) => {
+      const [a, b] = key.split(':').map((i) => bays[+i]), ax = a.r === b.r ? 'z' : 'x';
+      return { a, b, ax, at: rng.range(Math.max(a[ax + '0'], b[ax + '0']) + 2.5, Math.min(a[ax + '1'], b[ax + '1']) - 2.5) };
+    });
+    // Two stairs on one low bay (each is 7 m of its 10 m) crossed as the dice fell: the foot of one under the other, and a corner of the bay
+    // shut in between them. Those of a bay are moved along their edges, as little as it takes: two that rise to opposite edges stand side by
+    // side; of two that rise to edges with a corner between them, one keeps to the side where the other's foot is
+    for (const lo of bays) {
+      const S = joins.filter((q) => q.a.y !== q.b.y && (q.a.y < q.b.y ? q.a : q.b) === lo).map((q) => {
+        const hi = q.a === lo ? q.b : q.a, base = lo[q.ax + '0'];
+        return { q, base, v: q.at - base, up: q.ax === 'z' ? hi.c > lo.c : hi.r > lo.r };
+      });
+      if (S.length < 2) continue;
+      const by = (s, v, o) => (o.up ? v <= 2.15 : v >= BS - 2.15);
+      const ok = (s, v, o, u) => (s.q.ax === o.q.ax ? Math.abs(v - u) >= 2.2 : by(s, v, o) || by(o, u, s));
+      let best = null, bk = Infinity;
+      const tryAt = (n, vs, k) => {
+        if (k >= bk) return;
+        if (n === S.length) { bk = k; best = vs.slice(); return; }
+        for (const v of [S[n].v, 2.1, 3.9, 5, 6.1, BS - 2.1]) {
+          let c = Math.abs(v - S[n].v); for (let m = 0; m < n; m++) if (!ok(S[n], v, S[m], vs[m])) c += 100;
+          vs.push(v); tryAt(n + 1, vs, k + c); vs.pop();
+        }
+      };
+      tryAt(0, [], 0); S.forEach((s, i) => { s.q.at = s.base + best[i]; });
+    }
+    for (const q of joins) joinBays(q.a, q.b, q.at);
     // the landings: catwalks from each landing to two or three bays of the row by it (those stand low)
     for (const [r, zA, zB] of [[0, pz0, oz], [nR - 1, oz + (nR - 1) * PITCH + BS, pz1]]) {
       for (const c of U.shuffle([...Array(nC).keys()], () => rng.next()).slice(0, 3)) { const b = Bay(c, r), x = rng.range(b.x0 + 2.5, b.x1 - 2.5); catwalk(x - 1, Math.min(zA, zB), x + 1, Math.max(zA, zB), 0); }
@@ -136,11 +165,12 @@
     for (const b of U.shuffle(bays.slice(), () => rng.next())) {
       const t = rng.next(), x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2;
       if (b.y === 0 && !b.stairs && G.Gim && live < 2 && b.r > 0 && b.r < nR - 1) { G.Gim.addCrucible(w, x - 1, rng.range(6, 8), z, HT); live++; b.cru = true; occ.mark(b.x0 + 1, b.z0 + 1, b.x1 - 1, b.z1 - 1); w.platTops = w.platTops.filter((t) => !(t.cx > b.x0 && t.cx < b.x1 && t.cz > b.z0 && t.cz < b.z1)); continue; } // (its pour wants the floor clear: no chest there)
-      if (t < 0.3) smelter(w, rng, b.x0 + 1, b.z0 + 1, b.y);
+      // (the furnace: in the corner by the bay's far edge, in the other one where a stair stands in the first, nowhere where one stands in both)
+      if (t < 0.3) { const fx = [b.x0 + 1, b.x1 - 4.2].find((q) => clearOf(q, b.z0 + 1, q + 3.2, b.z0 + 4.55)); if (fx !== undefined) smelter(w, rng, fx, b.z0 + 1, b.y); }
       // (a casting table: molds of molten iron in it - lava as the melt is, fields.js: step on one and it burns - the others gone dark)
-      else if (t < 0.55) { w.solid('iron', x - 3, b.y, z - 1.5, x + 3, b.y + 0.45, z + 1.5, { uv: 1 }); for (let u = x - 2.5; u < x + 2.5; u += 1.4) { if (rng.chance(0.5) && G.Fields) { G.Fields.add(w, 'lava', u, z - 1.1, u + 1.0, z + 1.1, { y: b.y + 0.45, noLight: true }); moldR.push({ x0: u, z0: z - 1.1, x1: u + 1.0, z1: z + 1.1, y: b.y + 0.45 }); } else w.visual('dark', u, b.y + 0.45, z - 1.1, u + 1.0, b.y + 0.47, z + 1.1, { uv: 1, grad: false }); } }
-      else if (t < 0.75) { for (let k = 0; k < rng.int(3, 6); k++) w.solid(rng.chance(0.3) ? 'gold' : 'iron', x - 0.8, b.y + k * 0.22, z - 0.3 + (k % 2) * 0.4, x + 0.8, b.y + k * 0.22 + 0.2, z + 0.1 + (k % 2) * 0.4, { uv: 1 }); }
-      else if (rng.chance(0.5) && G.Fields) G.Fields.add(w, 'vent', x - 1.2, z - 1.2, x + 1.2, z + 1.2, { y: b.y });
+      else if (t < 0.55) { const ok = clearOf(x - 3, z - 1.5, x + 3, z + 1.5); if (ok) w.solid('iron', x - 3, b.y, z - 1.5, x + 3, b.y + 0.45, z + 1.5, { uv: 1 }); for (let u = x - 2.5; u < x + 2.5; u += 1.4) { const hot = rng.chance(0.5); if (!ok) continue; if (hot && G.Fields) { G.Fields.add(w, 'lava', u, z - 1.1, u + 1.0, z + 1.1, { y: b.y + 0.45, noLight: true }); moldR.push({ x0: u, z0: z - 1.1, x1: u + 1.0, z1: z + 1.1, y: b.y + 0.45 }); } else w.visual('dark', u, b.y + 0.45, z - 1.1, u + 1.0, b.y + 0.47, z + 1.1, { uv: 1, grad: false }); } }
+      else if (t < 0.75) { const ok = clearOf(x - 0.8, z - 0.3, x + 0.8, z + 0.5); for (let k = 0; k < rng.int(3, 6); k++) { const mk = rng.chance(0.3) ? 'gold' : 'iron'; if (ok) w.solid(mk, x - 0.8, b.y + k * 0.22, z - 0.3 + (k % 2) * 0.4, x + 0.8, b.y + k * 0.22 + 0.2, z + 0.1 + (k % 2) * 0.4, { uv: 1 }); } }
+      else if (rng.chance(0.5) && G.Fields && clearOf(x - 1.2, z - 1.2, x + 1.2, z + 1.2)) G.Fields.add(w, 'vent', x - 1.2, z - 1.2, x + 1.2, z + 1.2, { y: b.y });
       if (rng.chance(0.5)) P().barrel(w, b.x1 - 1.2, b.z1 - 1.2, b.y, rng, rng.chance(0.4));
       if (rng.chance(0.6)) P().brazier(w, b.x0 + 1.2, b.y, b.z1 - 1.2, 0.8, true);
     }
@@ -238,12 +268,19 @@
       if (!ddx && !ddy && !ddz) continue;
       const c = m.col, top0 = c.y1;
       const on = (p, r) => p.x > c.x0 - r && p.x < c.x1 + r && p.z > c.z0 - r && p.z < c.z1 + r && Math.abs(p.y - top0) < 0.2;
-      const ride = Pl && !Pl.dead && Pl.grounded && on(Pl.pos, hw * 0.6);
+      // (a lift takes up whoever any of it bears: only half on it, it rose through their feet)
+      const ride = Pl && !Pl.dead && Pl.grounded && on(Pl.pos, ddy ? hw - 0.02 : hw * 0.6);
       const foes = G.enemies.list.filter((e) => e.alive && !e._rep && !e.def.flyer && on(e.pos, 0)); // (its centre on the plate: one beside it stands on the bay, and was carried off out over the melt)
       c.x0 = m.x0 + nx; c.x1 = m.x1 + nx; c.z0 = m.z0 + nz; c.z1 = m.z1 + nz; c.y0 = m.y - 0.35 + ny; c.y1 = m.y + ny;
       m.ox = nx; m.oy = ny; m.oz = nz;
-      if (m.mesh) m.mesh.position.set((m.x0 + m.x1) / 2 + nx, m.y + ny, (m.z0 + m.z1) / 2 + nz);
-      if (ride) { Pl.pos.x += ddx; Pl.pos.z += ddz; Pl.pos.y = c.y1; }
+      // (drawn a hair higher: docked, it lies in the bay's floor, and the two tops flickered through each other)
+      if (m.mesh) m.mesh.position.set((m.x0 + m.x1) / 2 + nx, m.y + ny + 0.008, (m.z0 + m.z1) / 2 + nz);
+      // (carried through the world's own movement, as a belt does: what stands on the bay by its stop - a furnace, a stack of bars - holds
+      // you back, where the plate drew you into it and you were thrown out again to one side)
+      if (ride) {
+        Pl.pos.y = c.y1;
+        if (ddx || ddz) { w.pp = true; try { w.moveBox(Pl.pos, V(ddx / dt, 0, ddz / dt), dt, hw, Pl.height, {}); } finally { w.pp = false; } }
+      }
       for (const e of foes) { e.pos.x += ddx; e.pos.z += ddz; e.pos.y = c.y1; }
     }
     // the melt: a foe that is in it (thrown in, or fallen) is lost, its body laid out on the nearest ground by the edge, as one thrown

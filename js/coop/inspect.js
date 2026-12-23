@@ -196,7 +196,7 @@
     G.ui.statusOverlay(true, true);
     document.documentElement.classList.add('insp-on');
     paint(waitHTML(rp.name, '確認中…'));
-    onKey = (e) => { if (!openFor) return; if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) { snd('back'); IN.close(); } } };
+    onKey = (e) => { if (!openFor) return; if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) { snd('back'); g.escCloseT = performance.now(); IN.close(); } } }; // (escCloseT: no pause menu at the pointer that Esc lets go, js/hallui.js)
     window.addEventListener('keydown', onKey, true);
     snd('open');
     const me = openFor;

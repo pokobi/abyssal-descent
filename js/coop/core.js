@@ -249,6 +249,9 @@
   K.onDown = function () {
     const P = G.player;
     G.sfx.death();
+    // (the world goes on: what the hands were at is put down with you - an item not yet in effect goes back into the bag, it was used up on one
+    // who lay there, for nothing - and a leap or a lunge under way ends: it dragged the body on, and went off where it lay)
+    try { P.beginHands('down'); P.leap = P.lunge = null; P.dragT = P.glideT = 0; } catch (e) { console.error(e); }
     G.weapons.hidden(true);
     // (down in the air: nobody could reach you there - you lie on the floor below, or where you last stood when there is none)
     try {
@@ -281,6 +284,8 @@
     GM().deathFrozen = false;
     G.weapons.hidden(false);
     G.sfx.heal(); G.ui.showHud(true);
+    // (a lantern spent, and up by it, in this order: a line lost now is not one down again with the lantern gone. K.saveSoon: a guest's alone)
+    if (lantern && K.live) { K.sendSelf(); if (K.saveSoon) K.saveSoon(); }
   };
   // What a run hands over, in one place, to one coming into it under way (a newcomer, one back after its line was lost, everyone as a
   // record is taken up together - host.js K.lateJoin).
@@ -332,7 +337,8 @@
     if (g.run) for (const k of Object.keys(g.run)) if (!RUN_OWN.includes(k) && k[0] !== '_') run[k] = g.run[k];
     // (rp: a boon won and not chosen yet; us: what was used up in the area it stands in - the shrine, the people, the cauldron, the fountain)
     const rp = g.rewardPending;
-    return Object.assign(g.playerSnap(), { coins: g.run ? g.run.coins : 0, run, rp: rp ? { reward: rp.reward, boss: rp.boss, n: rp.n, k: rp.k, got: rp.got } : null, us: usedHere() });
+    // (hand: an item in use and not yet in effect, out of the bag already: given back to one who comes back, midsave.js)
+    return Object.assign(g.playerSnap(), { hand: G.MidSave && G.MidSave.inHand ? G.MidSave.inHand() : undefined, coins: g.run ? g.run.coins : 0, run, rp: rp ? { reward: rp.reward, boss: rp.boss, n: rp.n, k: rp.k, got: rp.got } : null, us: usedHere() });
   };
   const usable = (w) => w.interactables.filter((i) => i.type === 'npc' || i.type === 'shrine');
   function usedHere() {
@@ -354,6 +360,7 @@
     g.applyPlayerSnap(d);
     if (g.run && d.run && typeof d.run === 'object') for (const k of Object.keys(d.run)) if (!RUN_OWN.includes(k) && k[0] !== '_') g.run[k] = d.run[k];
     if (g.run && d.coins !== undefined) g.run.coins = d.coins;
+    if (d.hand && G.ITEM_BY_ID[d.hand]) G.Inv.give(G.player, 'item', d.hand, 1);
   };
   // (what stands over the view while down - whom you watch, the last blows: put away with the run, or it lay under the screen of its end)
   K.specOff = () => { for (const id of ['coop-spec', 'coop-took']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } };

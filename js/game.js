@@ -1234,6 +1234,7 @@
     if (G.Elem) G.Elem.clear();
     GM.area = n;
     GM.stage = kind;
+    GM._swapOpen = false;
     GM.spaceK = 0;
     GM.route = GM.route || []; GM.route.push(kind);
     const gates = G.Run.isBoss(n + 1) || G.Run.isPrep(n + 1) ? 1 : 3;
@@ -2128,7 +2129,7 @@
     const cur = ult && P.skills[0];
     // (no mid-area save while it is up: what brought it - a box, a shelf - is often paid for already, and a page closed on it would keep
     // the price and lose the skill; closed, the area comes back from before it: midsave.js canSave)
-    GM.state = 'modal'; GM._swapOpen = true; I.exitLock(); G.ui.showInteract(null);
+    GM.state = 'modal'; GM._swapOpen = true; GM._boonDue = 0; I.exitLock(); G.ui.showInteract(null);
     const end = (fn) => { GM._swapOpen = false; if (fn) fn(); if (GM._keepModal) { GM._keepModal = false; return; } GM.resume(); };
     G.ui.skillSwap({ def, nw: G.abilities.makeSlot(id), slots,
       title: o.title || (ult ? '🌟 アルティメットを入れ替える？' : '🔮 スキル枠が満杯'),
@@ -3052,6 +3053,7 @@
     G.ui.pause();
   }
   GM.resume = function () {
+    GM._swapOpen = false; // (its screen goes with this, whoever asks for it)
     G.GrenHold.ease(); G.abilities.flareEase(); // (one drawn back when the game was stopped is not thrown by the button's being forgotten)
     if (I.locked) { GM.state = 'playing'; G.ui.clearScreen(); I.softClear(); return; }
     GM.state = 'resuming';

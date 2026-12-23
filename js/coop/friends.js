@@ -476,7 +476,7 @@
     { const lv = $('#fr-leave'); if (lv) lv.onclick = () => { sfx('click'); G.ui.choice('抜けますか？', '自分の降下口へ戻る。', [{ icon: '🚪', label: '抜ける', onPick: () => K.quit() }], () => F.open(back0)); }; }
     $('#fr-back').onclick = () => { sfx('back'); close(); };
     const gen = s._gen; // (the screen drawn again in place is the same node: this drawing's key goes with it)
-    const k = (e) => { if (G.ui.gone(s, gen)) { window.removeEventListener('keydown', k, true); return; } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); window.removeEventListener('keydown', k, true); close(); } };
+    const k = (e) => { if (G.ui.gone(s, gen)) { window.removeEventListener('keydown', k, true); return; } if (e.key === 'Escape' && !e.isComposing) { e.preventDefault(); e.stopPropagation(); window.removeEventListener('keydown', k, true); G.game.escCloseT = performance.now(); close(); } }; // (escCloseT: the pointer the browser lets go at that Esc is taken back, no pause menu - as js/hallui.js does. An Esc that only ends a word being composed is the box's)
     window.addEventListener('keydown', k, true);
     wireBody(s);
     // (everyone is asked after now: what the list says is fresh)
@@ -550,7 +550,7 @@
     $('#fr-pback').onclick = back;
     { const rm = $('#fr-prm'); if (rm) rm.onclick = () => { sfx('click'); G.ui.choice(`${esc((e && e.n) || show(c))} を消す`, 'この人との記録も消える。相手の一覧には残る。', [{ icon: '🗑', label: '消す', onPick: () => { F.remove(c); F.open(back0); } }, { icon: '🚫', label: '消して受け付けない', onPick: () => { F.remove(c, true); F.open(back0); } }], () => F.plate(c)); }; }
     const gen = s._gen;
-    const k = (ev) => { if (G.ui.gone(s, gen)) { window.removeEventListener('keydown', k, true); return; } if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); window.removeEventListener('keydown', k, true); back(); } };
+    const k = (ev) => { if (G.ui.gone(s, gen)) { window.removeEventListener('keydown', k, true); return; } if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); window.removeEventListener('keydown', k, true); G.game.escCloseT = performance.now(); back(); } };
     window.addEventListener('keydown', k, true);
     if (friend && performance.now() - (asked.get(c) || -1e9) > 3000) asked.set(c, -1e9);
     poll();

@@ -166,7 +166,7 @@
       if (a.t < g.t0) continue;
       if (!g.started) { g.started = true; g.sr = FX().shockRing(a.o, col, RING_HW, R); G.sfx.explosion(a.o, 1.0); P.addShake(0.5); FX().dust(a.o, V(0, 1, 0), 0x7a6a50, 14); }
       const r = (a.t - g.t0) * speed;
-      if (g.sr) { if (r > R) { g.sr.dispose(); g.sr = null; } else g.sr.set(r, 1 - Math.max(0, r - R * 0.6) / (R * 0.4) * 0.6); } // the drawn band is exactly the hit band
+      if (g.sr) { if (r > R) { g.sr.dispose(); g.sr = null; } else g.sr.set(r, 1 - Math.max(0, r - R * 0.6) / (R * 0.4) * 0.25); } // the drawn band is exactly the hit band
       if (!g.hit && Math.abs(hd(P.pos, a.o) - r) < RING_HW && P.pos.y < 0.6) { g.hit = true; this.hurtPlayer(a.dmg || 28, 'aoe', a.o, a.elem); P.vel.y = Math.max(P.vel.y, 5); }
     }
     return a.t > W + (n - 1) * gap + R / speed;

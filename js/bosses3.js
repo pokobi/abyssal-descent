@@ -27,7 +27,7 @@
   function updateWaves(boss, dt) {
     for (let i = boss.waves.length - 1; i >= 0; i--) {
       const w = boss.waves[i];
-      w.r += w.speed * dt; w.sr.set(w.r, 1 - Math.max(0, w.r - w.maxR * 0.6) / (w.maxR * 0.4) * 0.6);
+      w.r += w.speed * dt; w.sr.set(w.r, 1 - Math.max(0, w.r - w.maxR * 0.6) / (w.maxR * 0.4) * 0.25);
       if (!w.hit && Math.abs(distH(P.pos, w.c) - w.r) < 0.75 && P.pos.y < 0.6) { w.hit = true; boss.hurtPlayer(w.dmg, 'aoe', w.c); P.vel.y = 6; }
       if (w.r >= w.maxR) { w.sr.dispose(); boss.waves.splice(i, 1); }
     }

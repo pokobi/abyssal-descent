@@ -1005,17 +1005,36 @@
     const R = Math.max(0.05, o.r * (o.start + (1 - o.start) * (1 - Math.pow(1 - k, 2)))), W = o.w * (0.6 + 0.8 * k), u = o.m.material.uniforms, S = (R + W * 2) * 2;
     o.m.scale.set(S, 1, S); u.uSX.value = u.uSZ.value = S; u.uR.value = R; u.uW.value = W; u.uA.value = Math.max(0, 1 - k * k);
   };
-  // a shock ring you jump over: a band of fixed width centred exactly on radius r (what the hit test uses): churned dust and grit, a hot
-  // line along its middle in the colour of what threw it, dust left behind it. On a plane that reaches maxR. set(r) every frame; it
-  // disappears by itself when it is no longer refreshed.
+  // a shock ring: a band of fixed width centred exactly on radius r (what the hit test uses). On a plane that reaches maxR. set(r) every
+  // frame; it disappears by itself when it is no longer refreshed. Two ways of drawing it (uHot):
+  // 1, one you must jump over: the floor broken and scorched across the whole band, cracks aglow in it, an unbroken line of ember just
+  //   inside its front edge (never thinner than two pixels, however far) and a fainter one along its back - the look of the warnings
+  //   (TELE_FS), so it reads as danger on a dark floor and on a pale one; fog dims it less than it dims the world.
+  // 0, what a blast or a skill sends over the floor and nobody has to jump: churned dust and grit, a little heat in its crease.
   const SR_VS = 'varying vec2 vP; varying vec2 vW; varying float vDepth; void main() { vP = position.xz; vW = (modelMatrix * vec4(position, 1.0)).xz; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDepth = -mv.z; gl_Position = projectionMatrix * mv; }';
-  const SR_FS = `uniform float uR; uniform float uHW; uniform vec3 uCol; uniform float uA; uniform float uSeed; uniform float uLit; uniform float uFogD; uniform vec3 uFogC; uniform vec4 uCl; varying vec2 vP; varying vec2 vW; varying float vDepth;
+  const SR_FS = `uniform float uR; uniform float uHW; uniform float uHot; uniform float uCold; uniform vec3 uCol; uniform float uA; uniform float uSeed; uniform float uLit; uniform float uFogD; uniform vec3 uFogC; uniform vec4 uCl; varying vec2 vP; varying vec2 vW; varying float vDepth;
     ${GNOISE}
     void main() {
       if (uCl.z > 0.0 && (uCl.w > 0.0 ? abs(vW.x - uCl.x) > uCl.z || abs(vW.y - uCl.y) > uCl.w : distance(vW, uCl.xy) > uCl.z)) discard;
-      float d = length(vP), e = abs(d - uR);
+      float d = length(vP), e = abs(d - uR), px = max(fwidth(d), 0.003);
       if (e > uHW + 3.0) discard;
-      float ang = atan(vP.y, vP.x), n = fbm(vec2(ang * max(uR, 1.0) * 0.9 + uSeed * 17.0, (d - uR) * 1.5)), n2 = fbm(vec2(ang * max(uR, 1.0) * 2.6 - uSeed * 5.0, (d - uR) * 4.0));
+      float ang = abs(atan(vP.y, vP.x)), n = fbm(vec2(ang * max(uR, 1.0) * 0.9 + uSeed * 17.0, (d - uR) * 1.5)), n2 = fbm(vec2(ang * max(uR, 1.0) * 2.6 - uSeed * 5.0, (d - uR) * 4.0));
+      if (uHot > 0.5) {
+        float ins = 1.0 - smoothstep(uHW - px, uHW, e), f = clamp((d - uR) / uHW * 0.5 + 0.5, 0.0, 1.0);   // (f: 0 at its back edge, 1 at its front)
+        float lw = min(max(0.055, px * 1.7), uHW * 0.6), wob = (vnoise(vec2(ang * max(uR, 1.0) * 1.3 + uSeed * 31.0, 0.5)) - 0.5) * 0.05;
+        float lo = d - uR - uHW + 0.09 + wob, li = d - uR + uHW - 0.09 + wob;
+        float crack = (1.0 - smoothstep(0.0, 0.04, abs(fbm(vP * 1.3 + uSeed * 13.0) - 0.5))) * ins;
+        float lines = (exp(-lo * lo / (lw * lw)) * (1.0 + 0.4 * n) + exp(-li * li / (lw * lw)) * 0.4) * (1.0 - smoothstep(uHW, uHW + px, e)) + crack * (0.2 + 0.6 * f);
+        float left = d < uR - uHW ? exp((d - uR + uHW) * 1.1) * 0.4 * (0.3 + 0.9 * n2) : 0.0;   // (the floor it has gone over, scuffed)
+        float lay = clamp(ins * (0.7 + 0.2 * n) + left, 0.0, 0.88) * uA;
+        if (lay < 0.01 && lines < 0.02) discard;
+        float fv = exp(-uFogD * uFogD * vDepth * vDepth * 0.3);
+        vec3 pale = mix(uCol, mix(vec3(1.0, 0.55, 0.18), vec3(0.8, 0.9, 1.0), uCold), 0.5);
+        vec3 lit = uCol * ins * (0.04 + 0.2 * f * f) * (1.0 - 0.7 * uCold) * (0.5 + n) + mix(uCol * 0.8, pale, smoothstep(0.7, 1.8, lines)) * min(lines, 2.0) * 1.15;
+        vec3 under = mix(vec3(0.14, 0.13, 0.115) * uLit, vec3(0.03, 0.016, 0.012), ins);
+        gl_FragColor = vec4(lit * uA * fv + mix(uFogC, under, fv) * lay, lay);
+        return;
+      }
       float band = 1.0 - smoothstep(uHW * 0.8, uHW, e);                                   // the part that hurts: exactly the width of the hit test
       float cx = (d - uR) / max(uHW * 0.2, 0.05), core = exp(-cx * cx) * (0.7 + 0.5 * n);     // a hot line along its middle
       float trail = d < uR ? exp(-(uR - d) * 0.8) * 0.32 * (0.4 + 0.9 * n) : 0.0;          // dust it leaves behind
@@ -1026,15 +1045,26 @@
       gl_FragColor = vec4(em * fogv + mix(uFogC, vec3(0.14, 0.13, 0.115) * uLit * (0.75 + 0.5 * n2), fogv) * a, a);
     }`;
   // ...and over the band, the dust it throws up: a low wall of it standing on the same radius, ragged at its top, rolling, lit at its
-  // foot by the blow's own colour (an open cylinder: x around it, y up it)
+  // foot by the blow's own colour (an open cylinder: x around it, y up it). On one you must jump over it is thick, unbroken all the way
+  // round and glows at its foot: how high it stands is about how high you have to be
   const SW_VS = `varying vec2 vUv; varying vec2 vW; varying float vDepth; varying float vFace; void main() { vUv = uv; vW = (modelMatrix * vec4(position, 1.0)).xz; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDepth = -mv.z; vFace = abs(dot(normalize(normalMatrix * normal), normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }`;
-  const SW_FS = `uniform float uR; uniform float uA; uniform float uSeed; uniform float uT; uniform vec3 uCol; uniform float uLit; uniform float uFogD; uniform vec3 uFogC; uniform vec4 uCl; varying vec2 vUv; varying vec2 vW; varying float vDepth; varying float vFace;
+  const SW_FS = `uniform float uR; uniform float uA; uniform float uHot; uniform float uSeed; uniform float uT; uniform vec3 uCol; uniform float uLit; uniform float uFogD; uniform vec3 uFogC; uniform vec4 uCl; varying vec2 vUv; varying vec2 vW; varying float vDepth; varying float vFace;
     ${GNOISE}
     void main() {
       if (uCl.z > 0.0 && (uCl.w > 0.0 ? abs(vW.x - uCl.x) > uCl.z || abs(vW.y - uCl.y) > uCl.w : distance(vW, uCl.xy) > uCl.z)) discard;
-      float x = vUv.x * 6.2832 * max(uR, 0.5), y = vUv.y;
+      float x = abs(vUv.x - 0.5) * 6.2832 * max(uR, 0.5), y = vUv.y;   // (both halves alike: no seam where it comes round)
       float n = fbm(vec2(x * 1.9 + uSeed * 31.0, y * 3.2 - uT * 1.8)), n2 = fbm(vec2(x * 4.6 - uSeed * 7.0, y * 6.0 - uT * 2.6));
       float top = 0.2 + 0.8 * fbm(vec2(x * 0.9 + uSeed * 3.0, 0.5));
+      if (uHot > 0.5) {
+        float body = (1.0 - smoothstep(top - 0.3, top, y)) * (0.6 + 0.4 * smoothstep(0.38, 0.62, n * 0.6 + n2 * 0.55));
+        float k = clamp(body * 0.9, 0.0, 0.88) * uA * smoothstep(0.02, 0.3, vFace);
+        if (k < 0.01) discard;
+        float fv = exp(-uFogD * uFogD * vDepth * vDepth * 0.5);
+        vec3 grit = vec3(1.0, 0.92, 0.82) * mix(0.14, 0.055, smoothstep(0.85, 1.0, uLit)) * (0.55 + 0.8 * n2);   // (paler than a dark floor; darker than a pale one, out in the light)
+        vec3 heat = uCol * (exp(-y * 5.5) * 0.6 * (0.4 + n) + 0.05 * smoothstep(top - 0.32, top - 0.08, y)) * k;
+        gl_FragColor = vec4(heat * fv + mix(uFogC, grit, fv) * k, k);
+        return;
+      }
       float dens = (1.0 - smoothstep(top - 0.5, top, y)) * smoothstep(0.0, 0.1, y) * smoothstep(0.4, 0.68, n * 0.6 + n2 * 0.55);
       float a = clamp(dens * 0.6, 0.0, 0.6) * uA * smoothstep(0.08, 0.55, vFace);   // (thin where it is seen edge-on: no bright line at its sides)
       if (a < 0.01) discard;
@@ -1044,10 +1074,12 @@
       gl_FragColor = vec4(em * fogv + mix(uFogC, dust, fogv) * a, a);
     }`;
   let swGeo = null;
-  const swMat = (color) => premul(new THREE.ShaderMaterial({ uniforms: { uR: { value: 1 }, uA: { value: 1 }, uSeed: { value: Math.random() }, uCol: { value: FX.tone(color || 0xffa040) }, uT: SU.uT, uLit: SU.uLit, uFogD: SU.uFogD, uFogC: SU.uFogC, uCl: { value: new THREE.Vector4(0, 0, 0, 0) } }, vertexShader: SW_VS, fragmentShader: SW_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  const swMat = (color, hot) => premul(new THREE.ShaderMaterial({ uniforms: { uR: { value: 1 }, uA: { value: 1 }, uHot: { value: hot ? 1 : 0 }, uSeed: { value: Math.random() }, uCol: { value: hot ? ringCol(color) : FX.tone(color || 0xffa040) }, uT: SU.uT, uLit: SU.uLit, uFogD: SU.uFogD, uFogC: SU.uFogC, uCl: { value: new THREE.Vector4(0, 0, 0, 0) } }, vertexShader: SW_VS, fragmentShader: SW_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
   const swGeom = () => { if (!swGeo) { swGeo = new THREE.CylinderGeometry(1, 1, 1, 72, 1, true); swGeo.translate(0, 0.5, 0); } return swGeo; };
   FX.shocks = [];
-  const srMat = (color, hw) => premul(new THREE.ShaderMaterial({ uniforms: { uR: { value: 0 }, uHW: { value: hw || 0.8 }, uCol: { value: FX.tone(color || 0xffa040) }, uA: { value: 1 }, uSeed: { value: Math.random() }, uLit: SU.uLit, uFogD: SU.uFogD, uFogC: SU.uFogC, uCl: { value: new THREE.Vector4(0, 0, 0, 0) } }, vertexShader: SR_VS, fragmentShader: SR_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  // the colour one that must be jumped burns in: as a warning's is (warnCol), and as bright whatever the colour it was asked for in
+  const ringCol = (color) => { const c = new THREE.Color(); warnCol(color || 0xffa040, c); return c.multiplyScalar(0.72 / Math.max(0.05, c.r, c.g, c.b)); };
+  const srMat = (color, hw, hot) => { const col = hot ? ringCol(color) : FX.tone(color || 0xffa040); return premul(new THREE.ShaderMaterial({ uniforms: { uR: { value: 0 }, uHW: { value: hw || 0.8 }, uHot: { value: hot ? 1 : 0 }, uCold: { value: hot ? coldOf(col) : 0 }, uCol: { value: col }, uA: { value: 1 }, uSeed: { value: Math.random() }, uLit: SU.uLit, uFogD: SU.uFogD, uFogC: SU.uFogC, uCl: { value: new THREE.Vector4(0, 0, 0, 0) } }, vertexShader: SR_VS, fragmentShader: SR_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide })); };
   // one ring's materials are kept for good (never disposed, drawn once at the warm-up): their shader programs stay made, so a ring that comes
   // and goes (every blast, every ground wave) never has its shaders made again on the spot (three.js drops a program with its last material)
   FX.srKeep = function () {
@@ -1061,9 +1093,10 @@
   // hw: half the band's width; the dust over it stands about three times as high as the band is wide, a metre and a bit at most
   // (a fifth, each: every screen of a co-op game draws this one for itself, so it is not sent to the others - coop/fxsync.js)
   // clip: [x, z, r], only the part of it within r of (x, z) - the ring as it goes over a plinth, laid at the plinth's top; or a box, [x, z, hx, hz]
-  FX.shockRing = function (c, color, hw, maxR, clip) {
+  // mild (a sixth): nobody has to jump it (VX.nova) - drawn as the dust of a blast
+  FX.shockRing = function (c, color, hw, maxR, clip, mild) {
     const R = maxR || 50, g = new THREE.PlaneGeometry(R * 2, R * 2); g.rotateX(-Math.PI / 2);
-    const mat = srMat(color, hw), wm = swMat(color), H = Math.min(1.3, Math.max(0.45, (hw || 0.8) * 1.6));
+    const mat = srMat(color, hw, !mild), wm = swMat(color, !mild), H = Math.min(1.3, Math.max(0.45, (hw || 0.8) * 1.6));
     if (clip && clip.length) { for (const q of [mat, wm]) q.uniforms.uCl.value.set(clip[0], clip[1], clip[2], clip[3] || 0); }
     const m = new THREE.Mesh(g, mat); m.position.set(c.x, c.y + 0.16, c.z); m.frustumCulled = false; m.renderOrder = 6; scene.add(m);
     const w = new THREE.Mesh(swGeom(), wm); w.position.set(c.x, c.y + 0.02, c.z); w.frustumCulled = false; w.renderOrder = 7; w.scale.set(0.01, H, 0.01); scene.add(w);
@@ -1077,12 +1110,17 @@
   // (a warning must read as danger: blue ones are frost; violet and pink ones are heat like the rest, a little of their own hue kept
   // in the heat, so the guardians' own warnings still tell apart without turning into a pale lilac nobody fears)
   const _th = { h: 0, s: 0, l: 0 }, _tc = new THREE.Color(), HEAT = new THREE.Color(0xd04018);
+  const warnCol = (color, out) => {
+    _tc.set(color); _tc.getHSL(_th, THREE.SRGBColorSpace);
+    const violet = _th.s > 0.25 && _th.h > 0.68 && _th.h < 0.97;
+    FX.tone(color, out); if (violet) out.lerp(HEAT, 0.92);
+    return violet;
+  };
   const teleSet = (o, color, clip) => {
     o.gen = (o.gen | 0) + 1; // (whose it is now: the circles and lanes are used again and again)
     o.col = color;
-    const u = o.m.material.uniforms; if (clip) u.uCl.value.set(clip[0], clip[1], clip[2], clip[3] || 0); else u.uCl.value.set(0, 0, 0, 0); _tc.set(color || 0xc02010); _tc.getHSL(_th, THREE.SRGBColorSpace);
-    const violet = _th.s > 0.25 && _th.h > 0.68 && _th.h < 0.97;
-    FX.tone(color || 0xc02010, u.uC.value); if (violet) u.uC.value.lerp(HEAT, 0.92);
+    const u = o.m.material.uniforms; if (clip) u.uCl.value.set(clip[0], clip[1], clip[2], clip[3] || 0); else u.uCl.value.set(0, 0, 0, 0);
+    const violet = warnCol(color || 0xc02010, u.uC.value);
     u.uCold.value = violet ? 0 : coldOf(u.uC.value); u.uSeed.value = Math.random(); u.uK.value = 0; u.uA.value = 0;
   };
   // fan: [which way (as a foe's yaw), how far to each side of it] - only that sector of the circle

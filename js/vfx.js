@@ -309,6 +309,8 @@
   };
   // c: centre (on the floor), r: radius (the hit radius), dur: time to reach it. o: { style, hk (how high the throw reaches / r),
   // lin (it runs out at an even pace, as the rings you jump do), clip [x, z, r] (only its part within r of (x, z): over a plinth's top) or [x, z, hx, hz] (in that box) }
+  // jump: it hurts as it passes and is to be jumped over (every lin one is, unless jump is false): drawn plainly, as FX.shockRing's own
+  // are; hw, half the width of what hurts, when it is not the band's own
   // Not a glowing dome: a blow running out over the floor. Its band on the floor sits exactly on the radius it has reached (the hit
   // uses the same curve); along its front, what it throws up (dust, frost, flame, arcs, soot, blood, spray), more where it is wider,
   // a fixed number in all however wide it goes.
@@ -316,7 +318,7 @@
     o = o || {};
     const S = NOVA_STYLE[o.style] || NOVA_STYLE.shock, med = MED[S.med] || MED.dust;
     const pos = c.clone();
-    const ring = G.fx.shockRing(pos, o.ground ?? S.ground, Math.max(0.35, Math.min(0.85, r * 0.06)), r + 2, o.clip), cl = o.clip;
+    const ring = G.fx.shockRing(pos, o.ground ?? S.ground, o.hw || Math.max(0.35, Math.min(0.85, r * 0.06)), r + 2, o.clip, !(o.jump ?? o.lin)), cl = o.clip;
     const life = dur + 0.45, total = Math.min(90, 14 + r * 9), sz = Math.min(1.8, Math.max(0.55, r / 5)), spd = r / Math.max(0.05, dur);
     if (S.flash && !cl) G.fx.flash(V(pos.x, pos.y + 1, pos.z), S.flash, 22 + r * 3, Math.min(0.4, dur + 0.1), r * 2 + 4);
     let t = 0, done = 0;

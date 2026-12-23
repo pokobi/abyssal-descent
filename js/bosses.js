@@ -332,7 +332,7 @@
         // expanding shockwave: hits grounded players as it passes
         const w = a.wave;
         w.r += dt * 16 * sp;
-        w.sr.set(w.r, Math.max(0.2, 1 - Math.max(0, w.r - 20) / 14 * 0.8));
+        w.sr.set(w.r, 1 - Math.max(0, w.r - 20) / 14 * 0.25);
         if (Math.random() < 0.8) { const an = Math.random() * 6.28; G.fx.dust(V(this.pos.x + Math.cos(an) * w.r, 0.1, this.pos.z + Math.sin(an) * w.r), V(0, 1, 0), 0x8a7a60, 1); }
         const d = this.playerDistH();
         if (!a.hitP && Math.abs(d - w.r) < 0.8 && P.pos.y < 0.6) { a.hitP = true; this.hurtPlayer(32, 'aoe'); P.vel.y = 6; }

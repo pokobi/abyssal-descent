@@ -91,8 +91,9 @@
     // second, and the other screens run their own copy on between two words. (each: one every screen draws for itself)
     const fring = FX.shockRing, rings = new Map();
     // (or the fifth is the part of it that is drawn, fx.js clip)
-    FX.shockRing = function (c, color, hw, maxR, x) {
-      const each = x === true, clip = Array.isArray(x) ? x : undefined, h = fring.call(FX, c, color, hw, maxR, clip);
+    // (mild, a sixth: only a wave's own ring is, and a wave is sent whole - what goes out from here is always one to jump)
+    FX.shockRing = function (c, color, hw, maxR, x, mild) {
+      const each = x === true, clip = Array.isArray(x) ? x : undefined, h = fring.call(FX, c, color, hw, maxR, clip, mild);
       if (each || !here() || K._fxNet || K._vxDepth > 0) return h;
       const id = K.id + '-w' + (++rid), at = K.vec(c), set0 = h.set, off0 = h.dispose; let last = 0;
       h.set = function (r, a) { set0.call(h, r, a); if (!own()) return; const now = performance.now(); if (now - last > 45) { last = now; push(['sr', { id, c: at, r: r2(r), a: a === undefined ? 1 : r2(a), n: Math.round(now), k: color, w: hw, m: maxR }]); } };

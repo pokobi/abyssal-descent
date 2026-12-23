@@ -75,6 +75,34 @@ const PORT = +process.env.COOP_PORT || 9927;
     await h.eval('G.combat.stun(S, 1); 1');
     check(await a.until('S.stunRes > 0.2', 2000).then(() => true, () => false), `a stun of the host's own counts for the guests (${await sNow(a)})`);
 
+    // ---- the same for ice: how long none holds it after a freeze is one count for all, and ice a guest shatters is gone everywhere
+    const ICE = (free) => `(() => { const e = S; e.au = null; ${free ? 'e.freezeImmuneUntil = 0; ' : ''}G.Elem.give(e, 'water'); G.Elem.give(e, 'ice'); return JSON.stringify([+(e.st.frozen || 0).toFixed(2), +(e.st.elSlow || 0).toFixed(2), +((e.freezeImmuneUntil || 0) - G.game.time).toFixed(2)]); })()`;
+    const iNow = (p) => p.eval('JSON.stringify([+(S.st.frozen || 0).toFixed(2), +(S.st.elSlow || 0).toFixed(2), +((S.freezeImmuneUntil || 0) - G.game.time).toFixed(2), !!S._elFrozen])').then(JSON.parse);
+    await h.eval('S.st = {}; S.au = null; S.freezeImmuneUntil = 0; 1');
+    for (const p of [a, b]) await p.until('!(S.st.frozen > 0) && !(S.freezeImmuneUntil > G.game.time)', 4000).catch(() => {});
+    const f1 = JSON.parse(await a.eval(ICE()));
+    await h.until('S.st.frozen > 0', 2000).catch(() => {});
+    const fh = await iNow(h);
+    check(f1[0] > 2 && fh[0] > f1[0] - 0.7 && fh[0] <= f1[0] + 0.01 && fh[2] > fh[0] + 3.5 && fh[3], `a guest's freeze holds as long on the host, and is counted there (guest ${f1}, host ${fh})`);
+    check(await b.until('S.freezeImmuneUntil > G.game.time + 3', 2000).then(() => true, () => false), `the other guest's page has the count too (${await iNow(b)})`);
+    await h.until('!(S.st.frozen > 0)', 9000); await sleep(300);
+    const f2 = JSON.parse(await b.eval(ICE())); await sleep(500);
+    const f2h = await iNow(h);
+    check(f2[0] === 0 && f2[1] > 1.5 && f2h[0] === 0 && f2h[1] > 0, `a second by the other guest only slows it (guest ${f2}, host ${f2h})`);
+    const f3 = JSON.parse(await b.eval(ICE(true))); await sleep(300);
+    const f3h = await iNow(h); await sleep(900);
+    const f3b = await iNow(b);
+    check(f3[0] > 2 && f3h[0] === 0 && f3b[0] === 0 && f3b[2] > 0, `one the guest thought would hold, with the host's count against it, does not (${f3} / host ${f3h} / after ${f3b})`);
+    const again = await Promise.all(all.map((p) => p.until('!(S.freezeImmuneUntil > G.game.time) && !(S.st.elSlow > 0)', 9000).then(() => true, () => false)));
+    await b.eval(ICE());
+    check(again.every(Boolean) && await h.until('S.st.frozen > 0', 2000).then(() => true, () => false), `and it can be frozen again after that (${again})`);
+    await a.until('S.st.frozen > 0 && S._elFrozen', 2000).catch(() => {});
+    const sh = JSON.parse(await a.eval(`(() => { const n = []; const f = G.Elem.after; G.Elem.after = function (e, id) { if (e === S) n.push(id); return f.apply(this, arguments); };
+      const hit = () => { if (S.alive) G.combat.damageEnemy(S, 5, { src: 'melee', heavy: true, pos: S.centerPos() }); };
+      return new Promise((ok) => { let i = 0; hit(); const iv = setInterval(() => { hit(); if (++i >= 8) { clearInterval(iv); G.Elem.after = f; ok(JSON.stringify(n.filter((x) => x === 'shatter'))); } }, 60); }); })()`));
+    const s4 = await Promise.all(all.map(iNow));
+    check(sh.length === 1 && s4.every((v) => v[0] === 0 && !v[3]) && s4[0][2] > 1, `ice a guest shatters breaks once, and the foe is free on every page (${sh.length}: ${JSON.stringify(s4)})`);
+
     // ---- a kill by the guest
     const fl = JSON.parse(await a.eval(`(() => { const C = G.combat, P = G.player, e = T.x, c0 = P.cls, w0 = G.weapons.adsT; const was = C.felled(e);
       C.damageEnemy(e, 1e6, { src: 'bullet', head: true, pos: e.centerPos() });

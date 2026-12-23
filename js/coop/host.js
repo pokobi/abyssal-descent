@@ -654,10 +654,11 @@
     // what the guests are told of a foe's statuses (shown there), and what a guest puts on a foe (merged in here, where it ticks)
     const SB = ['burn', 'poison', 'bleed', 'frozen', 'frost', 'shock', 'stun', 'slow', 'root', 'fear', 'mark', 'brittle', 'elSlow', 'leak', 'vuln', 'shellSlow', 'bane', 'swirlDn'];
     K.statusBits = (e) => { let b = 0; SB.forEach((k, i) => { if (e.st[k] > 0) b |= 1 << i; }); return b; };
-    // how used to stuns a foe is (combat.js C.stunIn), and how long none holds it yet: one count for all the players, kept here. 0: not at all
-    const stunRow = (e) => {
-      const t = GM.time, r = Math.max(0, (e.stunRes || 0) - (t - (e.stunResT ?? t)) * 0.2), l = Math.max(0, (e.stunImmuneUntil || 0) - t);
-      return r < 0.01 && !(l > 0) ? 0 : [r2(r), r2(l)];
+    // how used to stuns a foe is (combat.js C.stunIn), how long none holds it yet, and how long no freeze does (element.js EL.freezeIn): one count for
+    // all the players, kept here. 0: not at all
+    const holdRow = (e) => {
+      const t = GM.time, r = Math.max(0, (e.stunRes || 0) - (t - (e.stunResT ?? t)) * 0.2), l = Math.max(0, (e.stunImmuneUntil || 0) - t), f = Math.max(0, (e.freezeImmuneUntil || 0) - t);
+      return r < 0.01 && !(l > 0) && !(f > 0) ? 0 : f > 0 ? [r2(r), r2(l), r2(f)] : [r2(r), r2(l)];
     };
     // a guest's stuns, each as long as it was meant to be (its own page has seen to what stands between them: the shrine's veil)
     K.handlers.sn = function (m) {
@@ -687,7 +688,11 @@
     K.handlers.ss = function (m, from) {
       for (const [id, o] of m.a) {
         const e = find(id); if (!e || !e.alive || e.dying) continue;
-        for (const k in o) e.st[k] = Math.max(+e.st[k] || 0, o[k]);
+        for (const k in o) {
+          // (frozen: one held already is only held longer; a new one holds by the count kept here)
+          if (k === 'frozen' && !(e.st.frozen > 0)) { if (o.frozen > 0) G.Elem.freezeIn(e, Math.min(30, o.frozen)); continue; }
+          e.st[k] = Math.max(+e.st[k] || 0, o[k]);
+        }
         if (o.burn) { e.st.burnHit = G.game.time; if (e.st.burnUpT === undefined || e.st.burnUpT > G.game.time) e.st.burnUpT = G.game.time; G.combat.burnSet(e.st); } // (fire landing: its cooling waits, combat.js)
         if (o.swirlEl) e.st.swirlEl = o.swirlEl; // (the element 旋風 lowered last, not the larger index)
         e._dotBy = from;
@@ -747,18 +752,17 @@
     };
     let owT = 0;
     // a status a guest's reaction stopped (element.js): stopped here too, where it ticks
-    K.handlers.xs = function (m) { for (const [id, el] of m.a) { const e = find(id); if (e && e.alive) G.Elem.stopStatus(e, el); } };
+    K.handlers.xs = function (m) { for (const [id, el] of m.a) { const e = find(id); if (!e || !e.alive) continue; if (el === 'frozen') { e.st.frozen = 0; e._elFrozen = false; } else G.Elem.stopStatus(e, el); } };
     // a poison a guest spent at one blow (毒抜き: all of it; 毒爆: its stacks): spent here too
     K.handlers.ps = function (m) { for (const [id, all] of m.a) { const e = find(id); if (!e || !e.alive) continue; e.st.poisonStacks = 0; if (all) e.st.poison = 0; } };
     // the element a guest left on a foe, or spent in a reaction (element.js): taken as it is, with how much its ice slows (the most of what
     // laid it while it stays on, as EL.setAura has it)
     K.handlers.ax = function (m) {
-      for (const [id, ix, left, fz, sl] of m.a) {
+      for (const [id, ix, left, sl] of m.a) {
         const e = find(id); if (!e || !e.alive || e.auFix) continue;
         const el = ix ? G.Elem.of(ix) : null, was = e.au && e.au.el === el && e.au.t > GM.time ? e.au.slow || 0 : 0;
         e.au = el ? { el, t: GM.time + left } : null;
         if (el === 'ice' && Math.max(was, +sl || 0) > 0) e.au.slow = Math.min(0.9, Math.max(was, +sl || 0));
-        if (fz !== undefined) e._elFrozen = !!fz;
       }
     };
     // a trapped chest a guest opened: the same mimic as solo's (areas.js, not yet wrapped by sync.js here), once per chest, whoever came first
@@ -903,7 +907,7 @@
           add.push(esRow(e));
         }
         const fl = (e.burrowed ? 1 : 0) | (e.untargetable ? 2 : 0) | (e.invuln ? 4 : 0) | (e.st.stun > 0 ? 8 : 0) | (e.st.frozen > 0 ? 16 : 0) | (e.state === 'spawn' ? 32 : 0) | (e.model.group.visible ? 0 : 64) | (e._elFrozen ? 128 : 0);
-        snap.push([e._nid, r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), Math.round(e.hp), Math.round(e.shield), fl, r2(e.atk || 0), r2(e.wind || 0), r2(e.mv || 0), K.statusBits(e), [e.st.poisonStacks | 0, e.st.frostStacks | 0, e.st.burnLv | 0, e.st.markMul || 0, e.st.swirlDn > 0 ? e.st.swirlEl | 0 : 0], e.auFix ? 0 : G.Elem.idx(G.Elem.auraOf(e)), r2(G.Elem.auraLeft(e)), r2(e.st.brittleK || 0), K.ddRow(e), e.st.nails > 0 ? e.st.nails : 0, mirRow(e), e.getUp ? [r2(e.getUp.left), e.getUp.T, e.getUp.hp] : 0, G.FoeMoves ? G.FoeMoves.row(e) : 0, stunRow(e)]);
+        snap.push([e._nid, r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), Math.round(e.hp), Math.round(e.shield), fl, r2(e.atk || 0), r2(e.wind || 0), r2(e.mv || 0), K.statusBits(e), [e.st.poisonStacks | 0, e.st.frostStacks | 0, e.st.burnLv | 0, e.st.markMul || 0, e.st.swirlDn > 0 ? e.st.swirlEl | 0 : 0], e.auFix ? 0 : G.Elem.idx(G.Elem.auraOf(e)), r2(G.Elem.auraLeft(e)), r2(e.st.brittleK || 0), K.ddRow(e), e.st.nails > 0 ? e.st.nails : 0, mirRow(e), e.getUp ? [r2(e.getUp.left), e.getUp.T, e.getUp.hp] : 0, G.FoeMoves ? G.FoeMoves.row(e) : 0, holdRow(e)]);
       }
       if (add.length) K.send({ t: 'es', a: add });
       for (const [id, e] of known) {
@@ -950,7 +954,7 @@
       if (b.constructs) for (const c of b.constructs) if (!c._sent) { c._sent = true; K.send({ t: 'bcn', pi: b.parts.indexOf(c.p), tile: c.tile ? BS.terrain.tiles().indexOf(c.tile) : -1, seg: c.seg ? b.stg.segs.indexOf(c.seg) : -1 }); }
       if (b.holes) for (const h of b.holes) if (!h._sent) { h._sent = true; K.send({ t: 'bhl', c: K.vec(h.c) }); }
       K.send({ t: 'b', bi, pa: b.phase, cs: b.constructs ? b.constructs.map((c) => [b.parts.indexOf(c.p), r2(c.pos.x), r2(c.pos.y), r2(c.pos.z)]) : undefined, hp: Math.round(b.hp), sh: Math.round(b.shield || 0), mxs: Math.round(b.maxShield || 0), pos: K.vec(b.pos), yaw: r2(b.yaw), ph: b.phaseText ? b.phaseText() : '', nodes, parts,
-        mu: mulRow(b), dd: K.ddRow(b), ds: b.duelSt && b.duelSt.stunT > 0 ? r2(b.duelSt.stunT) : 0, nl: b.parts.some((p) => p.st && p.st.nails > 0) ? b.parts.map((p) => (p.st && p.st.nails) | 0) : 0, sr: b.hu && b.parts.some(stunRow) ? b.parts.map(stunRow) : 0,
+        mu: mulRow(b), dd: K.ddRow(b), ds: b.duelSt && b.duelSt.stunT > 0 ? r2(b.duelSt.stunT) : 0, nl: b.parts.some((p) => p.st && p.st.nails > 0) ? b.parts.map((p) => (p.st && p.st.nails) | 0) : 0, sr: b.hu && b.parts.some(holdRow) ? b.parts.map(holdRow) : 0,
         lk: b.K ? (b.linked ? 1 : 0) : undefined, kn: b.K ? b.K.map((q) => [q.down ? 1 : 0, r2(q.reviveT || 0), q.enraged ? 1 : 0]) : undefined,
         st: typeof b.state === 'string' ? b.state : '', tl:BS.terrain && G.world.final ? scan(BS.terrain.tiles()) : undefined, sg: b.stg ? scan(b.stg.segs) : undefined });
     }

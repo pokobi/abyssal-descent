@@ -380,6 +380,15 @@
     const p = e.centerPos(); p.y += (e.height || 1.6) * 0.45 + 0.35;
     G.fx.dmgNum(p, EL.RX[id].name, 'rxl rx-' + id);
   };
+  // a freeze itself: held for t s, and none holds again until 4 s after it (slowed instead). In a shared game how long none holds is one count for all
+  // the players: the host keeps it (coop/client.js, coop/host.js holdRow)
+  EL.freezeIn = function (e, t) {
+    const s = e.st, now = G.game.time;
+    if (now < (e.freezeImmuneUntil || 0)) { s.elSlow = Math.max(s.elSlow || 0, 2); return false; }
+    s.frozen = Math.max(s.frozen || 0, t); e._elFrozen = true;
+    e.freezeImmuneUntil = now + t + 4;
+    return true;
+  };
   // which elements each reaction is made of (元素の王: the skills of those elements cool down 1 s)
   const RX_ELS = { boil: ['fire', 'water'], thaw: ['fire', 'ice'], freeze: ['water', 'ice'], blast: ['fire', 'volt'], leak: ['volt', 'water'], brittle: ['ice', 'volt'], shatter: ['earth', 'ice'] };
   EL.after = function (e, id, withEl, opts) {
@@ -402,19 +411,15 @@
           else G.fx.sparks(pos, null, 5, 0xffc080, 4);
           break;
         case 'freeze': {
-          const s = e.st, now = G.game.time;
+          const s = e.st;
           const k = (1 + EL.effK(EL.mastery()) * 0.5) * cls() * ((opts && opts.frz) || 1);   // (frz: a cast that was gathered holds longer)
           if (G.combat.ccBoss(e)) { s.elSlow = Math.max(s.elSlow || 0, (3 + sx('rxFreezeT')) * k); }
-          else if (now >= (e.freezeImmuneUntil || 0)) {
-            const t = ((e.elite ? 1.5 : 3) + sx('rxFreezeT')) * k;
-            s.frozen = Math.max(s.frozen || 0, t); e._elFrozen = true;
-            e.freezeImmuneUntil = now + t + 4;
-          } else s.elSlow = Math.max(s.elSlow || 0, 2);
+          else EL.freezeIn(e, ((e.elite ? 1.5 : 3) + sx('rxFreezeT')) * k);
           G.sfx.ice(e.pos); G.fx.iceBurst(pos, 14, 3.5);
           break;
         }
         case 'shatter': {
-          e.st.frozen = 0; e._elFrozen = false;
+          e.st.frozen = 0; e._elFrozen = false; if (EL.onNetStop) EL.onNetStop(e, 'frozen');
           G.fx.iceBurst(pos, 30, 7, 1.5); G.fx.dust(pos, null, 0x9aa0a4, 4); G.sfx.ice(e.pos);
           rxHit(e, EL.scale(120) * EL.effMul('shatter'), 'shatter');
           break;

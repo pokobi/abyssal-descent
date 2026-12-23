@@ -281,10 +281,10 @@
     // sent to the host (C.status / C.stun below); nothing ticks damage here, so one burn is never counted twice.
     const SB = ['burn', 'poison', 'bleed', 'frozen', 'frost', 'shock', 'stun', 'slow', 'root', 'fear', 'mark', 'brittle', 'elSlow', 'leak', 'vuln', 'shellSlow', 'bane', 'swirlDn'];
     K.mirrorStatus = function (e, n, dt) {
-      // (spent: its poison went at one blow here a moment ago, which the host's word does not know of yet)
-      const s = e.st, mine = e._ssT > performance.now() - 600, spent = e._psT > performance.now() - 700;
+      // (spent: its poison went at one blow here a moment ago, which the host's word does not know of yet; broke: the ice on it was shattered here)
+      const s = e.st, mine = e._ssT > performance.now() - 600, spent = e._psT > performance.now() - 700, broke = e._brT > performance.now() - 700;
       SB.forEach((k, i) => {
-        if (n.sb & (1 << i) && !(spent && k === 'poison')) s[k] = Math.max(s[k] || 0, 0.5);
+        if (n.sb & (1 << i) && !(spent && k === 'poison') && !(broke && k === 'frozen')) s[k] = Math.max(s[k] || 0, 0.5);
         else if (!mine && s[k] > 0) s[k] = 0;
         else if (s[k] > 0) s[k] -= dt;
       });
@@ -349,11 +349,11 @@
         const n = e._n; n.pos.set(a[1], a[2], a[3]); n.yaw = a[4]; n.fl = a[7]; n.atk = a[8]; n.wind = a[9]; n.mv = a[10]; n.sb = a[11] | 0; n.sx = a[12];
         // the element on it (yours shows at once and is sent up; the host's word wins otherwise)
         if (!e.auFix && !(e._auT > now - 500)) e.au = a[13] ? { el: G.Elem.of(a[13]), t: GM.time + (a[14] || 0) } : null;
-        e._elFrozen = !!(a[7] & 128); if (a[15]) e.st.brittleK = a[15];
+        e._elFrozen = !!(a[7] & 128) && !(e._brT > now - 700); if (a[15]) e.st.brittleK = a[15];
         K.applyDD(e, a[16]); // (防御ダウン: the cracked shield on its bar, and what your own blows are worked out with)
         K.applyNails(e, a[17]);
         if (G.FoeMoves) G.FoeMoves.fromRow(e, a[20]); // (the move it is making, what strengthens it: foemoves.js)
-        K.applyStun(e, a[21]);
+        K.applyHold(e, a[21]);
         n.gu = a[19] || 0; n.guAt = now; // (down, to get up again: enemies.js E.riseShow)
         { const mw = a[18] || 0; if (mw >= 10) { e.mirOn = Math.max(0.001, mw - 10); e.mirWarn = 0; } else { e.mirOn = 0; e.mirWarn = mw; } } // (反射: host.js mirRow)
         // your own last hits are ahead of what the host has seen yet
@@ -467,7 +467,7 @@
     const SG = [['burn', 'burnPow', 'burnLv', 'burnDps', 'burnK', 'burnWR', 'burnWN'], ['swirlDn', 'swirlEl'], ['poison', 'poisonPow', 'poisonStacks'], ['frost', 'frostStacks'], ['frozen'], ['shock', 'shockLv'], ['stun'], ['slow'], ['root'], ['fear'], ['mark', 'markMul'], ['brittle', 'brittleK'], ['elSlow'], ['leak', 'leakK'], ['vuln'], ['shellSlow', 'shellSlowK'], ['bane']];
     const sendStatus = (e) => {
       const q = e._stSeen || {}, o = ssOut.get(e._nid) || {}; let any = false;
-      for (const g of SG) { if (g[0] === 'stun' ? !(e.st.stun > Math.max(q.stun || 0, stunSeen(e)) + 0.02) : !g.some((k) => e.st[k] !== q[k])) continue; for (const k of g) if (e.st[k]) { o[k] = e.st[k] === true ? 1 : +(+e.st[k]).toFixed(2); any = true; } }
+      for (const g of SG) { if (g[0] === 'stun' ? !(e.st.stun > Math.max(q.stun || 0, stunSeen(e)) + 0.02) : g[0] === 'frozen' ? !(e.st.frozen > (q.frozen || 0) + 0.02) : !g.some((k) => e.st[k] !== q[k])) continue; for (const k of g) if (e.st[k]) { o[k] = e.st[k] === true ? 1 : +(+e.st[k]).toFixed(2); any = true; } }
       if (!any) return;
       e._ssT = performance.now(); ssOut.set(e._nid, o);
     };
@@ -490,7 +490,7 @@
       return r;
     };
     // A stun goes up as how long it was meant to be ('sn'), not as what is left of it here: how used to stuns the foe is, is the host's count, one for
-    // all the players (host.js stunRow), and the host works out by it how long this one holds. Here it is shown at once by the count as last heard
+    // all the players (host.js holdRow), and the host works out by it how long this one holds. Here it is shown at once by the count as last heard
     const snOut = new Map();
     const stunSeen = (e) => Math.max(0, (e._snV || 0) - (GM.time - (e._snT || 0)));
     C.stunIn = function (e, d) {
@@ -500,11 +500,16 @@
       e._snV = e.st.stun || 0; e._snT = GM.time; e._ssT = e._srT = performance.now();
       const L = snOut.get(e._nid); if (L) L.push(r2(d)); else snOut.set(e._nid, [r2(d)]);
     };
-    // the host's count (host.js stunRow). For a moment after one of your own the larger of the two holds: the host has not heard of yours yet
-    K.applyStun = function (e, a) {
+    // (a freeze goes up with the other statuses, as long as it was meant to be: the host takes it or not by its own count, element.js EL.freezeIn)
+    const frz0 = G.Elem.freezeIn;
+    G.Elem.freezeIn = function (e, t) { const r = frz0.call(G.Elem, e, t); if (r && remoteOf(e)) e._frT = performance.now(); return r; };
+    // the host's counts (host.js holdRow). For a moment after one of your own the larger of the two holds: the host has not heard of yours yet
+    K.applyHold = function (e, a) {
       if (!e || !e.st) return;
-      const t = GM.time, r = a ? a[0] : 0, l = a ? a[1] : 0;
-      if (e.boss) { e._snV = e.st.stun || 0; e._snT = t; }
+      const t = GM.time, r = a ? a[0] : 0, l = a ? a[1] : 0, f = a && a[2] > 0 ? t + a[2] : 0, was = e.freezeImmuneUntil || 0;
+      if (e.boss) { e._snV = e.st.stun || 0; e._snT = t; (e._stSeen || (e._stSeen = {})).frozen = e.st.frozen || 0; }
+      // (left as it is while the two are all but the same)
+      if (e._frT > performance.now() - 600 ? f > was + 0.3 : Math.abs(f - was) > 0.3) e.freezeImmuneUntil = f;
       if (e._srT > performance.now() - 600) {
         if (l > 0) e.stunImmuneUntil = Math.max(e.stunImmuneUntil || 0, t + l);
         if (r > Math.max(0, (e.stunRes || 0) - (t - (e.stunResT ?? t)) * 0.2)) { e.stunRes = r; e.stunResT = t; }
@@ -514,14 +519,15 @@
     };
     // the element you leave on a foe (or spend in a reaction) goes up as it is; a reaction's lasting effects go up with the statuses
     const axOut = new Map();
-    G.Elem.onNetAura = function (e) { if (!remoteOf(e)) return; e._auT = performance.now(); axOut.set(e._nid, [e._nid, e.auFix ? 0 : G.Elem.idx(G.Elem.auraOf(e)), +G.Elem.auraLeft(e).toFixed(2), e._elFrozen ? 1 : 0, (e.au && e.au.slow) || 0]); };
+    G.Elem.onNetAura = function (e) { if (!remoteOf(e)) return; e._auT = performance.now(); axOut.set(e._nid, [e._nid, e.auFix ? 0 : G.Elem.idx(G.Elem.auraOf(e)), +G.Elem.auraLeft(e).toFixed(2), (e.au && e.au.slow) || 0]); };
     // a foe thrown up, and one dragged along by the hook (鷹の爪): done to the real one as well
     C.onToss = (e, vy) => { if (K.live && remoteOf(e) && !e.boss) K.send({ t: 'tsu', a: [e._nid, r2(vy)] }); };
     // (g, v: how near a chain draws it in and how fast, combat.js C.reel; none: the hook's own way)
     C.onReel = (e, g, v) => { if (K.live && remoteOf(e) && !e.boss) K.send(g ? { t: 'rel', n: e._nid, g: r2(g), v: r2(v) } : { t: 'rel', n: e._nid }); };
     G.Elem.onNetStatus = function (e) { if (remoteOf(e)) sendStatus(e); };
     const xsOut = [];
-    G.Elem.onNetStop = function (e, el) { if (remoteOf(e)) xsOut.push([e._nid, el]); };
+    // (el: an element whose status stops, or 'frozen': the ice on it shattered)
+    G.Elem.onNetStop = function (e, el) { if (!remoteOf(e)) return; xsOut.push([e._nid, el]); if (el === 'frozen') e._brT = performance.now(); };
     // (what of your build the burning and poison you put on count with where they tick, on the host: your 防御無視, 熱で緩む鎧, 総崩れ, poison and
     // damage-over-time boons - host.js C.defK)
     const dotBuild = () => [+(P.stats.defIgnore || 0).toFixed(3), P.has('el_heatarmor') ? 1 : 0, P.has('o_collapse') ? 1 : 0, +(P.stats.poisonDmg || 0).toFixed(3), +(P.stats.dotDmg || 0).toFixed(3)];
@@ -740,7 +746,7 @@
       K.applyDD(b, m.dd);
       if (m.mu) b._mu = m.mu[K.id];
       b.parts.forEach((p, i) => K.applyNails(p, m.nl ? m.nl[i] : 0));
-      if (b.hu) b.parts.forEach((p, i) => K.applyStun(p, m.sr ? m.sr[i] : 0));
+      if (b.hu) b.parts.forEach((p, i) => K.applyHold(p, m.sr ? m.sr[i] : 0));
       if (b.duelSt) b.duelSt.stunT = m.ds || 0;
       if (m.pa) b.phase = m.pa;
       if (m.cs && b.constructs) for (const [pi, x, y, z] of m.cs) { const c = b.constructs.find((q) => q.p === b.parts[pi]); if (c) c.pos.set(x, y, z); }

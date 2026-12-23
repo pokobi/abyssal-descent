@@ -111,8 +111,9 @@ const AREA0 = 6;
     }
 
     // ---------------- 2. a wave's coming ----------------
+    // (a survival area for two brings a foe every few seconds from the host besides, so it may never stand empty: its wave comes by its clock)
     await g.eval('window.__cue.length = 0; 1');
-    await h.eval('(() => { const GM = G.game; GM.startWave = GM.startWave0; delete GM.startWave0; for (const e of G.enemies.restLeft()) { e.hp = 0; G.combat.killEnemy(e, { src: "bullet" }, 0); } GM.objective.waveT = 0.2; return 1; })()');
+    await h.eval('(() => { const GM = G.game; GM.startWave = GM.startWave0; delete GM.startWave0; for (const e of G.enemies.restLeft()) { e.hp = 0; G.combat.killEnemy(e, { src: "bullet" }, 0); } GM.objective.waveT = 0.2; const O = GM.objective; if (O.kind === "survive") O.t = O.dur * O.wave / O.waves.length + 0.1; return 1; })()');
     await h.until('G.game.objective.wave >= 2', 20000);
     const n = await h.eval('G.game.objective.waves.length');
     await g.until('window.__cue.some((c) => c[0] === "banner")', 10000).catch(() => {});

@@ -369,13 +369,14 @@
     if (src === 'skill') add += st.skillDmg; if (info.ult) add += st.ultDmg || 0; // (an ultimate's own damage whatever its source: the grenades of 絨毯爆撃 are blasts)
     if (src === 'explosion') add += st.explosionDmg;
     if (info.grenade) add += st.grenadeDmg;
-    if (src === 'melee') add += st.meleeDmg;
+    if (src === 'melee') add += st.meleeDmg + (G.ArmorSet ? G.ArmorSet.meleeAdd() : 0);
     if (e.boss) add += st.bossDmg;
     if (e.elite || e.boss) add += st.eliteDmg + (info.eliteBonus || 0);
     if ((src === 'bullet' || info.blast) && (info.fired ? info.fired.ads : P.adsActive)) add += st.adsDmg;
     if (G.Classes && !info.enemy && src !== 'dot' && src !== 'react') add += G.Classes.dmgAdd(P, dist, src);
     // 属性ダメ: a hit of your own carrying an element (the gun's / blade's, a skill's, a grenade's), added with 与ダメ (not reactions, not ticks); elBonus: the 属性コア's, on its weapon's own attacks only
     const hel = G.Elem && src !== 'dot' ? G.Elem.preHit(e, info, src) : null; if (hel) add += (st['elDmg_' + hel] || 0) + (info.elBonus || 0);
+    if (hel && G.ArmorSet) G.ArmorSet.onElem(hel, info, src);
     if (src === 'dot' || src === 'react') add = 0; // (a reaction's strength is its own: 属性熟練 and the reaction boons, see element.js)
     let dmg = amount * Math.max(0.1, 1 + add);
     const baseHit = dmg; // what a status this hit applies is measured by (no crit, head or mark: those would make it swing wildly)
@@ -386,12 +387,13 @@
     // crits
     let crit = false, tmk = null;
     if (src === 'bullet' || src === 'melee' || src === 'skill' || src === 'ally' || info.blast) { // (info.blast: a gun's own round going off, one draw for all it reaches - C.explode)
-      let cc = st.critChance + (info.critBonus || 0) + (ctx.critAdd || 0); // (ctx.critAdd: a boon's preHit, 弱点打ち)
+      const cm = st.critMul + (G.ArmorSet ? G.ArmorSet.critMulAdd() : 0);
+      let cc = st.critChance + (G.ArmorSet ? G.ArmorSet.critAdd() : 0) + (info.critBonus || 0) + (ctx.critAdd || 0); // (ctx.critAdd: a boon's preHit, 弱点打ち)
       // 標的指定 (ultimates.js, vfx.js foeMark): on a marked foe every hit is a crit, at the usual crit multiplier (nothing added since 2026-11-29)
       const tm = e._tmarkUntil > G.game.time;
       // (the marker's own upgrades on a foe of his marks: more crit damage, the first blow harder, the front armour gone - ultimates.js C.tmarkHit)
       tmk = tm && C.tmarkHit ? C.tmarkHit(e, info, src) : null;
-      if (info.forceCrit || ctx.forceCrit || tm || (info.blast ? info.blast.r : Math.random()) < cc) { crit = true; if (info.blast) info.blast.crit = true; dmg *= (info.cloakAdd != null ? st.critMul + info.cloakAdd : info.forceCrit ? Math.max(info.cloakMul || 2.5, st.critMul) : st.critMul) + (tmk ? tmk.critAdd : 0) + (info.critMulAdd || 0); } // (透明化's first blow: your own crit multiplier and its bonus on top - info.cloakAdd)
+      if (info.forceCrit || ctx.forceCrit || tm || (info.blast ? info.blast.r : Math.random()) < cc) { crit = true; if (info.blast) info.blast.crit = true; dmg *= (info.cloakAdd != null ? cm + info.cloakAdd : info.forceCrit ? Math.max(info.cloakMul || 2.5, cm) : cm) + (tmk ? tmk.critAdd : 0) + (info.critMulAdd || 0); } // (透明化's first blow: your own crit multiplier and its bonus on top - info.cloakAdd)
       if (tmk && tmk.first) dmg *= tmk.first;
     }
     ctx.crit = crit; info.wasCrit = info0.wasCrit = crit; // (read back by the gun that fired: 月影, 魔弾の引き金)
@@ -498,6 +500,7 @@
     }
     ctx.dmg = dealt + shieldDealt; ctx.pos = pos;
     if (!info.proc && src !== 'dot' && dealt + shieldDealt > 0) C.defOnHit(e, info, src);
+    if (G.ArmorSet && dealt + shieldDealt > 0) G.ArmorSet.onHit(info, src);
     if (info.blast) ctx.nth = info.blast.n++; // (which of the foes in the blast this is: a round counts once for what counts rounds)
     // (what the boons deal of their own to a foe this blow has just felled would take the kill for itself: its headshot, its weapon, its overkill)
     if (!info.proc && src !== 'dot') { const down = e.hp <= 0; if (down) e._slain = true; try { G.buffs.emit('onHit', ctx); } finally { if (down) e._slain = false; } }
@@ -1020,6 +1023,8 @@
     let armor = info.fixed ? 0 : U.clamp(P.stats.armor + ctx.red, -1, 0.85);
     const iron = !info.fixed && G.Classes ? G.Classes.ironRed() : 0; // 鉄壁 (重装兵): its own factor, the total still at most 85%
     if (iron > 0) armor = Math.min(0.85, 1 - (1 - armor) * (1 - iron));
+    const press = !info.fixed && G.ArmorSet ? G.ArmorSet.red() : 0; // (four of 板金: its own factor too, under the same 85%)
+    if (press > 0) armor = Math.min(0.85, 1 - (1 - armor) * (1 - press));
     let dmg = amount * (1 - armor);
     // (what the guard took counts as damage taken too: the run's figure, and each one's on the team's board. So does the shield's: classes.js)
     if (G.weapons.guardAbsorb && !fall) { const d0 = dmg; dmg = G.weapons.guardAbsorb(dmg, info); if (d0 > dmg && G.game.run) G.game.run.dmgTaken = (G.game.run.dmgTaken || 0) + (d0 - dmg); }
@@ -1036,6 +1041,7 @@
     if (dmg > 0 && P.temps.has('ambrosia') && !fall) setTimeout(() => { if (!P.dead) C.heal(dmg * 0.5, true); }, 0); // (神酒)
     if (dmg <= 0) return 0;
     if (G.Classes && !info.fixed) G.Classes.onHurt();
+    if (G.ArmorSet) G.ArmorSet.onHurt(ctx.src);
     let osHit = 0;
     if (P.os > 0 && !fall) { osHit = Math.min(P.os, dmg); P.os -= osHit; dmg -= osHit; C.spendOs(osHit); }
     // lethal-blow protection (buffs: 踏みとどまり / 不死身): from high HP a single hit can't kill you outright

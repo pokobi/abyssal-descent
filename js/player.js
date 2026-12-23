@@ -611,7 +611,7 @@
       if (this.inWater) k *= 0.9;
       return k * (this.fieldSpeed || 1);
     }
-    clsMove() { return G.Classes ? G.Classes.moveAdd() : 0; } // 連斬 (剣士)
+    clsMove() { return (G.Classes ? G.Classes.moveAdd() : 0) + (G.ArmorSet ? G.ArmorSet.moveAdd() : 0); } // 連斬 (剣士), four of 布
     // what is in hand (data_weapons.js MOVE tiers, knife = 1). Nothing at all in hand (no stats yet): empty hands, as the fists, 1
     moveMul() { const mm = G.weapons.meleeMoveMul(); if (mm) return mm; const cs = G.weapons.curStats; return cs ? cs.moveMul : 1; }
 

@@ -952,7 +952,7 @@
     const m = rushMelee(), d = m.def;
     if (mode === 'base') return Math.max(A.RUSH_FLOOR, d.dmg / d.swing) * A.RUSH_K * A.SKILL_POW_MUL;
     if (mode === 'mid') return Math.max(A.RUSH_FLOOR, d.dmg / d.swing) * A.RUSH_K * A.power(sk, true);
-    const st = P.stats; return A.rushRaw(sk) * Math.max(0.1, 1 + (st.dmg || 0) + (st.meleeDmg || 0));
+    const st = P.stats; return A.rushRaw(sk) * Math.max(0.1, 1 + (st.dmg || 0) + (st.meleeDmg || 0) + (G.ArmorSet ? G.ArmorSet.meleeAdd() : 0));
   };
   // (a foe of the host's on a guest's screen stands at 1 until the host's word comes: that is its kill here)
   const felled = (e, h0) => !e.alive || ((e._rep || (e.boss && e._nid)) && e.hp <= 1 && h0 > 1);

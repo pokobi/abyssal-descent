@@ -1619,6 +1619,13 @@ html:not(.m) #inv-ui .iv-conthead { padding-left: calc(var(--u) * 16); }
 .ivc .ivt-main { font-size: calc(var(--u) * 23); }
 .ivc .ivt-fx { color: #ffd890; } .ivc .ivt-r b { color: #fff; } .ivc .ivt-d { line-height: 1.7; }
 .ivc .ivt-brk { color: #ff9a80; }
+/* the two lines of a material's set (armorset.js): dim until that many are worn */
+.ivt-set { display: flex; gap: 0.6em; align-items: baseline; font-size: 12px; line-height: 1.45; color: #8f8778; }
+.ivt-set b { flex: none; font-weight: 700; color: inherit; }
+.ivt-set.on { color: #e8dcc0; } .ivt-set.on b { color: #ffd890; }
+.ivc .ivt-set { font-size: calc(var(--u) * 17); }
+.ivc-sec.set { color: #c9a45c; } .ivc-sec.set::after { background: linear-gradient(90deg, rgba(201, 164, 92, 0.5), transparent); }
+.tfx.aset { border-color: var(--mc); } .tfx.aset.full span { color: #ffd890; }
 .ivc-price { display: flex; align-items: center; gap: 0.4em; margin-top: auto; padding-top: calc(var(--u) * 12); border-top: 1px solid rgba(201,164,92,0.25); font-size: calc(var(--u) * 20); }
 .ivc-price label { margin-right: 0.4em; }
 .ivc-price b { font: 700 calc(var(--u) * 26)/1 var(--cin); color: #ffd88a; }

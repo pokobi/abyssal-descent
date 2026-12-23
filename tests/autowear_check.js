@@ -22,6 +22,8 @@ for (const f of FILES) { try { vm.runInContext(read('js/' + f + '.js'), ctx, { f
 const G = ctx.G, IV = G.Inv, fails = [];
 const check = (ok, what) => { if (!ok) fails.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what); };
 
+// (what one piece is worth, by itself: without the sets of one material, which have a check of their own - armorset_check.js)
+G.ArmorSet = null;
 // ---- a player ----
 G.save = { data: { settings: {} }, write() {}, mark() {} };
 G.game = { run: { log: {} }, time: 0, area: 3 }; G.Meta = null; G.sfx = stub(); G.ui = { toastSmall() {}, toast() {}, feed() {} };

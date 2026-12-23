@@ -3486,6 +3486,7 @@
     G.combat.update(gdt);
     G.buffs.emit('tick', gdt);
     if (G.Classes) G.Classes.tick(gdt);
+    if (G.ArmorSet) G.ArmorSet.tick(gdt);
     FS.updateObjective(gdt);
     GM.updateEnrage(gdt);
     FS.updateHighFire(gdt);

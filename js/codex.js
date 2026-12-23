@@ -310,6 +310,7 @@
       html += bar('⚖️', '重さ', o.weight, 2.1, o.weight ? String(o.weight) : 'なし');
       html += `<div style="margin-top:8px"><span class="tag">${S.icon} 部位：${S.name}</span><span class="tag">🧵 素材：${M.name}</span><span class="tag">🪙 ${U.fmt(o.price)}</span></div>`;
       html += `<div style="margin-top:6px;font-size:12px;color:var(--dim)">メイン（1つ）</div><div style="display:flex;flex-wrap:wrap;gap:2px 12px">${G.mainPool(o.slot).map((m) => `<span style="color:#ffd890;font-weight:700">◆ ${U.esc(G.mainText({ id: o.id, main: { id: m.id } }))}</span>`).join('')}</div>`;
+      if (G.ArmorSet) html += `<div style="margin-top:6px;font-size:12px;color:var(--dim)">セット効果（${M.name}）</div>${G.ArmorSet.lines(o.mat, null)}`;
       html += `<div style="margin-top:6px;font-size:12px;color:var(--dim)">🔧 総耐久 <b style="color:var(--text)">${G.armorMaxDur(o)}</b></div>`;
       { const n = G.ENCH_SLOTS[o.rarity] || 0; html += `<div style="margin-top:6px;font-size:12px;color:var(--dim)">${n ? `エンチャントの枠 <b style="color:#c9a0ff">${'✦'.repeat(n)}</b>（${n}つ）。レアリティが高いほど高い値が出る。防具工房で1枠ずつリロールできる。` : 'エンチャント枠なし'}</div>`; }
     } else if (tab === 'valuable') {

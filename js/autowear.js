@@ -11,6 +11,8 @@
 //  - What cannot be told in either - move speed, luck, coins, the grapple - counts for little by itself. A kind you care about can be
 //    starred, two at most (IV.setStar, in the inventory screen; kept in the save): a piece with less of it never goes on by itself, one
 //    with more does, up to a loss of LOSS of firepower and toughness for a whole main's worth of it, less for less of it.
+//  - A set (armorset.js) counts: two of a material through the stats, four by what it comes to in a fight (AW.SET). Four of one material are
+//    never broken up by a piece that goes on by itself.
 //  - The wear of a piece settles only what is otherwise even; one about to break never goes on in place of a sound one.
 //  - A piece you took off by hand does not go back on by itself (it.off, the mark of this player's own: IV.handOff).
 (function () {
@@ -24,6 +26,8 @@
     POOL: 0.4,      // the health given back in a fight, as a share of the whole
     // plain worth, points (as percent) per 1.0 of a stat
     PLAIN: { moveSpeed: 80, cdr: 35, luck: 25, coinMul: 20, grappleCd: 15 },
+    // four of a material, as it stands on the whole in a fight (of what armorset.js gives at the most)
+    SET: { run: 0.25, cc: 0.2, cm: 0.4, elem: 40, fire: 0.25, red: 0.16, mel: 0.4 },
   });
 
   // ---- what can be starred ----
@@ -102,31 +106,33 @@
     const K = AW.PRIOR * (dps || 60), pw = prior.reduce((s, o) => s + o.w, 0) || 1;
     for (const o of prior) { o.w = o.w / pw * K; out.push(o); }
     const all = tot + K; for (const o of out) o.w /= all;
+    out.els = Math.min(4, new Set(out.filter((o) => o.el && o.w > 0.01).map((o) => o.el)).size); // (how many elements you land)
     return out;
   };
 
   // ---- the two sums ----
   const CRITS = { gun: 1, blast: 1, melee: 1, skill: 1 };
   // how hard (and how often) one source lands, on these stats
-  const landing = function (o, s) {
+  const four = (s, k) => !!s.setFour && !!G.ArmorSet && G.ArmorSet.BY[k].ix === s.setFour;
+  const landing = function (o, s, els) {
     let add = s.dmg || 0;
     if (o.cat === 'blast' || o.cat === 'nade') add += s.explosionDmg || 0;
     if (o.cat === 'nade') add += s.grenadeDmg || 0;
-    if (o.cat === 'melee') add += s.meleeDmg || 0;
+    if (o.cat === 'melee') add += (s.meleeDmg || 0) + (four(s, 'plate') ? AW.SET.mel : 0);
     if (o.cat === 'skill') add += s.skillDmg || 0;
     if (o.el) add += s['elDmg_' + o.el] || 0;
-    const M = Math.max(0, s.elMastery || 0);
+    const M = Math.max(0, (s.elMastery || 0) + (four(s, 'scale') ? AW.SET.elem * (els || 0) : 0)), lea = four(s, 'leather');
     let k = o.cat === 'react' ? 1 + G.Elem.effK(M) : Math.max(0.1, 1 + add);
-    if (CRITS[o.cat]) k *= 1 + Math.min(1, (s.critChance || 0) + o.c) * ((s.critMul || 1.5) - 1);
+    if (CRITS[o.cat]) k *= 1 + Math.min(1, (s.critChance || 0) + o.c + (lea ? AW.SET.cc : 0)) * ((s.critMul || 1.5) + (lea ? AW.SET.cm : 0) - 1);
     if (o.el) k *= 1 + 0.25 * G.Elem.mulK(M);   // (now and then it sets off a reaction that makes this very blow harder)
     k *= 2 / (2 - Math.min(1, Math.max(0, s.defIgnore || 0)));
-    if (o.cyc) { const r = o.cyc[1] / Math.max(0.3, 1 + (s.reloadSpeed || 0)) * AW.USE; k *= o.cyc[0] / (o.cyc[0] + r); }
+    if (o.cyc) { const r = o.cyc[1] / Math.max(0.3, 1 + (s.reloadSpeed || 0)) * AW.USE, m = o.cyc[0] / (four(s, 'chain') ? 1 + AW.SET.fire : 1); k *= o.cyc[0] / (m + r); }
     if (o.cat === 'skill') k *= 1 + (1 / (1 - Math.min(0.6, s.cdr || 0)) - 1) * AW.USE;
     return k;
   };
-  AW.fire = (src, s, ref) => src.reduce((t, o) => t + o.w * landing(o, s) / landing(o, ref), 0);
+  AW.fire = (src, s, ref) => src.reduce((t, o) => t + o.w * landing(o, s, src.els) / landing(o, ref, src.els), 0);
   // what it takes to bring you down
-  AW.tough = (s) => (s.maxHp || 1) * (1 + AW.POOL * Math.max(0, 1 + (s.healMul || 0))) / (G.combat && G.combat.defMul ? G.combat.defMul(s.defense) : 100 / (100 + (s.defense || 0))) / (1 - Math.min(0.85, Math.max(-1, s.armor || 0)));
+  AW.tough = (s) => (s.maxHp || 1) * (1 + AW.POOL * Math.max(0, 1 + (s.healMul || 0))) / (G.combat && G.combat.defMul ? G.combat.defMul(s.defense) : 100 / (100 + (s.defense || 0))) / (1 - Math.min(0.85, Math.max(-1, s.armor || 0))) / (four(s, 'plate') ? 1 - AW.SET.red : 1);
   // the share of toughness, 0.35 .. 0.7 (0.5: as much as firepower): by how many of your boons are for staying alive, rarer ones counting
   // more, against how many of those offered are (N0; the first few taken move it little)
   const DEF = new Set(['defense']), ATK = new Set(['offense', 'melee', 'skill', 'ult', 'element', 'attr', 'pile', 'summon']);
@@ -152,7 +158,7 @@
     X.stats = (slot, it) => P.statsWith(Object.assign({}, P.equip, { [slot]: it }), true);
     // [firepower, toughness] as logs against now
     X.ft = (s) => [Math.log(AW.fire(src, s, ref)), Math.log(AW.tough(s) / T0)];
-    X.val = (s) => { const [f, h] = X.ft(s); let v = 100 * 2 * ((1 - t) * f + t * h); for (const k in AW.PLAIN) v += AW.PLAIN[k] * ((s[k] || 0) - (ref[k] || 0)); return v; };
+    X.val = (s) => { const [f, h] = X.ft(s); let v = 100 * 2 * ((1 - t) * f + t * h) + (four(s, 'cloth') ? AW.PLAIN.moveSpeed * AW.SET.run : 0); for (const k in AW.PLAIN) v += AW.PLAIN[k] * ((s[k] || 0) - (ref[k] || 0)); return v; };
     return X;
   };
   const slotOf = (it) => { const d = it && G.ARMOR_BY_ID[it.id]; return d ? d.slot : null; };
@@ -168,6 +174,7 @@
     P = P || G.player; gain = gain || AW.GAIN;
     const slot = slotOf(a); if (!slot || a.broken) return false;
     if (!b || b.broken) return true;
+    if (G.ArmorSet) { const k = G.ArmorSet.fourOf(Object.assign({}, P.equip, { [slot]: b })); if (k && k !== G.ArmorSet.fourOf(Object.assign({}, P.equip, { [slot]: a }))) return false; }
     const fa = IV.durFrac(a), fb = IV.durFrac(b);
     if (fa <= AW.LOW && fb > AW.LOW) return false;
     X = X || AW.look(P);

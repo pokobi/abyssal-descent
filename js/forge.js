@@ -312,9 +312,11 @@
       return `<div class="fga-cat"><b>${C.name}</b><span>${items.map((s) => `<i>${esc(G.enchantText({ id: s.id, el: s.el, v: Math.round(s.v * 10) / 10 }))}</i>`).join('')}</span></div>`;
     }).join('');
     const broken = G.ARMOR_SLOTS.filter((Sl) => P.equip[Sl.id] && P.equip[Sl.id].broken).length;
+    const sets = !G.ArmorSet ? '' : G.ArmorSet.worn(P.equip).map((s) => { const D = G.ArmorSet.BY[s.mat]; return `<div class="fga-cat"><b>${G.ARMOR_MAT_BY_ID[s.mat].name}${s.n}</b><span><i>${esc(s.n === 2 ? D.twoText : D.fourText)}</i></span></div>`; }).join('');
     return `<div class="fga">${rows}</div>
       ${mains.length ? `<div class="fga-h">メイン</div>${mains.join('')}` : ''}
       <div class="fga-h">エンチャントの合計</div>${cats || '<div class="none">エンチャントなし</div>'}
+      ${sets ? `<div class="fga-h">セット効果</div>${sets}` : ''}
       ${broken ? `<div class="fga-warn">破損した防具 ${broken}点：修理するまで効果なし</div>` : ''}`;
   };
 

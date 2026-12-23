@@ -23,7 +23,7 @@
   W.stats = function (w) {
     // (a change of your stats marks W.dirty; it used to be picked up only by W.update, i.e. not while the game is paused / in a menu)
     if (W.dirty) { W.ver++; W.dirty = false; }
-    const dyn = (G.player.dynFireRate || 0) + (G.Classes ? G.Classes.fireAdd() : 0); // 連射狂: changes shot by shot without a recalc
+    const dyn = (G.player.dynFireRate || 0) + (G.Classes ? G.Classes.fireAdd() : 0) + (G.ArmorSet ? G.ArmorSet.fireAdd() : 0); // 連射狂, four of 鎖: changes shot by shot without a recalc
     const rld = G.Classes && G.Classes.reloadAdd ? G.Classes.reloadAdd() : 0; // (全力疾走 of the 突撃兵: the same, for the reload)
     if (w._sc && w._sc.ver === w.ver && w._sc.gv === W.ver && w._sc.dyn === dyn && w._sc.rld === rld) return w._sc.s;
     const d = w.def, st = G.player.stats, pl = G.player;
@@ -79,7 +79,7 @@
   W.dps = function (s) { return s.dmg * (s.pellets || 1) * s.rpm / 60; };
   // the DPS every screen shows (status, inventory): the gun's own numbers x 与ダメ; a melee weapon also takes 近接ダメージ
   W.dmgMul = () => Math.max(0.1, 1 + (G.player.stats.dmg || 0));
-  W.meleeDmgMul = () => { const st = G.player.stats; return Math.max(0.1, 1 + (st.dmg || 0) + (st.meleeDmg || 0)); };
+  W.meleeDmgMul = () => { const st = G.player.stats; return Math.max(0.1, 1 + (st.dmg || 0) + (st.meleeDmg || 0) + (G.ArmorSet ? G.ArmorSet.meleeAdd() : 0)); };
   // The shown numbers of a weapon, as it hits in your hands (its parts, your stats, 与ダメ / 近接ダメージ).
   // Every screen that shows a weapon's damage or DPS (shop, forge, inventory, status) takes them from here, so they can never disagree.
   W.gunView = (w) => {

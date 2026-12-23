@@ -600,6 +600,7 @@
       def += d.def;
       const m = IV.pieceMods(it); for (const k in m) s[k] = (s[k] || 0) + m[k];
     }
+    if (G.ArmorSet) G.ArmorSet.apply(s, equip); // (two and four of one material: armorset.js)
     s.defense = (s.defense || 0) + def;
     s.weight = wt;
     // weight slows you down (cloth weighs nothing; a full plate set is about -14%)

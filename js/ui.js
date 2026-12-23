@@ -757,7 +757,7 @@
         { const rows = Math.max(3, Math.floor((innerHeight - (UI._bTop || 170) - 230) / 38)); const cols = Math.max(4, Math.ceil(P.buffs.size / rows)); e.buffs.style.gridTemplateColumns = `repeat(${cols}, 34px)`; }
       }
       // temp effects
-      sHtml(e.tempfx, [...P.temps].filter(([id, t]) => t.t < 999 && !id.startsWith('regen_')).map(([, t]) => t).map((t) => `<div class="tfx">${t.icon}<span>${Math.ceil(t.t)}s</span></div>`).join('') + (P.os > 0 ? `<div class="tfx">💠${UI.hpN(P.os)}</div>` : ''));
+      sHtml(e.tempfx, [...P.temps].filter(([id, t]) => t.t < 999 && !id.startsWith('regen_')).map(([, t]) => t).map((t) => `<div class="tfx">${t.icon}<span>${Math.ceil(t.t)}s</span></div>`).join('') + (P.os > 0 ? `<div class="tfx">💠${UI.hpN(P.os)}</div>` : '') + (G.ArmorSet ? G.ArmorSet.hud() : ''));
       // coins & meta
       sText(e.coinVal, U.fmt(G.game.run.coins));
       const r = G.game.run;

@@ -839,6 +839,7 @@ html.m #inv-ui .ivc-st label, html.m #inv-ui .ivc-price label { font-size: var(-
 html.m #inv-ui .ivc-st b { font-size: calc(var(--u) * 15); font-weight: 600; line-height: 1.15; } html.m #inv-ui .ivc-st b.jp { font-size: calc(var(--u) * 13); font-weight: 600; }
 html.m #inv-ui .ivc-sec { font-size: var(--fsm); font-weight: 600; letter-spacing: .08em; margin-top: 2px; }
 html.m #inv-ui .ivc .ivt-en { font-size: max(11px, calc(var(--u) * 12.5)); }
+html.m #inv-ui .ivc .ivt-set { font-size: max(11px, calc(var(--u) * 12)); line-height: 1.35; }
 html.m #inv-ui .ivc .ivt-main { font-size: max(11.5px, calc(var(--u) * 14)); font-weight: 700; border-bottom-color: var(--gl-r); }
 html.m #inv-ui .ivc-price { padding-top: calc(var(--u) * 6); font-size: calc(var(--u) * 13); border-top: 1px solid var(--gl-r); } html.m #inv-ui .ivc-price b { font-size: calc(var(--u) * 16); font-weight: 600; }
 html.m #inv-ui .ivc-cmp { padding-top: 3px; font-size: max(11px, calc(var(--u) * 11.5)); border-top-color: var(--gl-r); }

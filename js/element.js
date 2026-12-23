@@ -140,7 +140,7 @@
   };
 
   // ---------------------------------------------------------------- numbers
-  EL.mastery = () => Math.max(0, (P && P.stats.elMastery) || 0);
+  EL.mastery = () => Math.max(0, ((P && P.stats.elMastery) || 0) + (G.ArmorSet ? G.ArmorSet.mastery() : 0)); // (four of 鱗: armorset.js)
   EL.effK = (M) => 2.5 * M / (M + 400);
   EL.mulK = (M) => 0.75 * M / (M + 400);
   const sx = (k) => (P && P.stats[k]) || 0;

@@ -307,7 +307,8 @@
     spray(x, y, z, ox, oz, v, s) { G.fx.norm.spawn(x, y + 0.25, z, ox * v * rnd(0.5, 0.9), rnd(0.8, 2.2), oz * v * rnd(0.5, 0.9), rnd(0.6, 1.0), 0.3 * s, 1.2 * s, 0.7, 0.74, 0.76, 0.34, 3, 2); if (Math.random() < 0.6) G.fx.drops.spawn(x, y + 0.3, z, ox * v * rnd(0.4, 0.9), rnd(2, 4.5), oz * v * rnd(0.4, 0.9), rnd(0.4, 0.7), rnd(0.008, 0.014), 0.62, 0.68, 0.72, 9.8, 0.4, 0.02); },
     arc(x, y, z, ox, oz, v, s) { if (Math.random() < 0.5) { const tx = -oz, tz = ox, L = rnd(0.5, 1.2) * s; G.fx.arcBolt(V(x - tx * L * 0.5, y + 0.06, z - tz * L * 0.5), V(x + tx * L * 0.5 + ox * rnd(-0.3, 0.3), y + rnd(0.05, 0.5), z + tz * L * 0.5 + oz * rnd(-0.3, 0.3)), { col: 0xc8d8f0, w: 0.04, life: rnd(0.05, 0.1), branches: 0, minSeg: 0.1 }); } else G.fx.norm.spawn(x, y + 0.1, z, ox * v * 0.4, rnd(0.2, 0.7), oz * v * 0.4, rnd(0.6, 1.0), 0.3 * s, 1.0 * s, 0.46, 0.45, 0.44, 0.22, -0.1, 2.4); },
   };
-  // c: centre (on the floor), r: radius (the hit radius), dur: time to reach it. o: { style, hk (how high the throw reaches / r) }
+  // c: centre (on the floor), r: radius (the hit radius), dur: time to reach it. o: { style, hk (how high the throw reaches / r),
+  // lin (it runs out at an even pace, as the rings you jump do), clip [x, z, r] (only its part within r of (x, z): over a plinth's top) or [x, z, hx, hz] (in that box) }
   // Not a glowing dome: a blow running out over the floor. Its band on the floor sits exactly on the radius it has reached (the hit
   // uses the same curve); along its front, what it throws up (dust, frost, flame, arcs, soot, blood, spray), more where it is wider,
   // a fixed number in all however wide it goes.
@@ -315,19 +316,19 @@
     o = o || {};
     const S = NOVA_STYLE[o.style] || NOVA_STYLE.shock, med = MED[S.med] || MED.dust;
     const pos = c.clone();
-    const ring = G.fx.shockRing(pos, o.ground ?? S.ground, Math.max(0.35, Math.min(0.85, r * 0.06)), r + 2);
+    const ring = G.fx.shockRing(pos, o.ground ?? S.ground, Math.max(0.35, Math.min(0.85, r * 0.06)), r + 2, o.clip), cl = o.clip;
     const life = dur + 0.45, total = Math.min(90, 14 + r * 9), sz = Math.min(1.8, Math.max(0.55, r / 5)), spd = r / Math.max(0.05, dur);
-    if (S.flash) G.fx.flash(V(pos.x, pos.y + 1, pos.z), S.flash, 22 + r * 3, Math.min(0.4, dur + 0.1), r * 2 + 4);
+    if (S.flash && !cl) G.fx.flash(V(pos.x, pos.y + 1, pos.z), S.flash, 22 + r * 3, Math.min(0.4, dur + 0.1), r * 2 + 4);
     let t = 0, done = 0;
     live.push({
       update(dt) {
         t += dt;
-        const k = Math.min(1, t / dur), R = r * ease(k);
+        const k = Math.min(1, t / dur), R = r * (o.lin ? k : ease(k));
         const fade = t < dur ? 1 : Math.max(0, 1 - (t - dur) / 0.45);
         ring.set(R, fade);
         // (the throw follows the area swept: as many as its share of the disc it has crossed this frame)
         const want = Math.round(total * (R * R) / (r * r)) - done;
-        for (let i = 0; i < want && done < total; i++, done++) { const an = Math.random() * 6.283, ox = Math.cos(an), oz = Math.sin(an), rr = R * rnd(0.9, 1.02); med(pos.x + ox * rr, pos.y, pos.z + oz * rr, ox, oz, spd * (1 - k * 0.8) * 0.25, sz, S); }
+        for (let i = 0; i < want && done < total; i++, done++) { const an = Math.random() * 6.283, ox = Math.cos(an), oz = Math.sin(an), rr = R * rnd(0.9, 1.02); if (cl && (cl[3] ? Math.abs(pos.x + ox * rr - cl[0]) > cl[2] || Math.abs(pos.z + oz * rr - cl[1]) > cl[3] : Math.hypot(pos.x + ox * rr - cl[0], pos.z + oz * rr - cl[1]) > cl[2])) continue; med(pos.x + ox * rr, pos.y, pos.z + oz * rr, ox, oz, spd * (1 - k * 0.8) * 0.25, sz, S); }
         return t < life;
       },
       dispose() { ring.dispose(); },

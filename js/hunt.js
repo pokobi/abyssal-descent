@@ -190,7 +190,7 @@
     return out;
   };
   // on the floor it may go on (the ground's height, joined or not)
-  H.inside = (b, x, z) => { const hu = b && b.hu; if (!hu || !hu.g) return true; const c = cellOf(G.world, x, z); return c >= 0 && hu.g[c] === 1; };
+  H.inside = (b, x, z) => { const hu = b && b.hu; if (!hu || !hu.g) return true; if (hu.as && hu.as.air && hu.as.k === 'dive' && b.act === hu.as.a) return true; if (hu.fy) return H.onLevel(hu.fy, x, z); const c = cellOf(G.world, x, z); return c >= 0 && hu.g[c] === 1; };
 
   // ---------------- the area ----------------
   H.plan = null;
@@ -406,15 +406,17 @@
   const up0 = BS.update;
   BS.update = function () {
     const b = BS.active;
+    if (b && b.hu && b.dead && H.feet(b)) { H.sink(b, arguments[0]); return H.at(b, H.feet(b), false, () => up0.apply(this, arguments)); }
     if (!b || !b.hu || !b.hu.c || b.dead || !auth()) return up0.apply(this, arguments);
     const hu = b.hu, dt = arguments[0], cc = ccOf(b);
     if (!hu.awake) H.wake(b);
+    H.settle(b, dt);
     // knocked: slid along its floor for a moment (as a wall stops it, its floor's edge stops it)
     if (hu.kb && hu.kb.t > 0) { const kb = hu.kb, l = Math.hypot(kb.x, kb.z); kb.t -= dt; if (l > 0.01) b.groundMove(kb.x / l, kb.z / l, l / 0.3, dt, BS.radiusOf(b)); if (kb.t <= 0) hu.kb = null; }
     // held (stunned, frozen, afraid): what it was doing is put away (its warnings fade, nothing of it lands), it stands dazed until it
     // is free, then goes on with its next move. Not while it is hidden or cannot be hurt (sunk into its shadow, a form's change)
     if (cc.t > 0 && !hidden(b)) {
-      if (!hu.cc) { hu.cc = 1; H.held(b, cc.t, cc.ice, fold(b)); }
+      if (!hu.cc) { hu.cc = 1; H.held(b, cc.t, cc.ice, fold(b)); H.settle(b, 0); }
       b.t = (b.t || 0) + dt; daze(b, dt, cc.ice); return;
     }
     if (hu.cc) { hu.cc = 0; b.cd = Math.max(b.cd || 0, 0.5); }
@@ -422,28 +424,34 @@
     // stands where "the player" is for this frame, and its blows land on that (BS.Boss hurtPlayer below)
     const t = H.aim(b, dt);
     if (t.lost) { b.t = (b.t || 0) + dt; seek(b, dt); return; }
+    H.sight(b, t.pos, t.swap, dt);
     const Pl = G.player, p0 = t.swap ? Pl.pos.clone() : null, v0 = t.swap ? Pl.vel.clone() : null;
     if (t.swap) { Pl.pos.copy(t.pos); Pl.vel.set(0, 0, 0); H.swapT = t; }
     // (never the mercenary by the hall's own one-in-ten draw, bosses.js BS.update: whom it goes for is chosen above)
     b.onMerc = false; b._hadAct = true;
     // far off, or out of its sight: it runs to them (its own walk, sent another way: groundMove and face below) and begins no move
-    const go = !b.act && !hidden(b) && H.coming(b, t.pos, dt), rg = b.S && b.S.range;
-    if (go) { hu.going = 1; b.cd = Math.max(b.cd || 0, 0.3); if (b.S) b.S.range = 0; }
+    const go = !b.act && !hidden(b) && H.coming(b, t.pos, dt, t.swap), rg = b.S && b.S.range;
+    if (go) { hu.going = 1; b.cd = Math.max(b.cd || 0, 0.3); if (b.S) b.S.range = 0.01; }
+    // (come to where it can get at them on their floor: it stays there for its blow)
+    const stay = !go && hu.holdT > 0 && rg !== undefined; if (hu.holdT > 0) hu.holdT -= dt; if (stay) b.S.range = Math.hypot(t.pos.x - b.pos.x, t.pos.z - b.pos.z);
     // slowed: its time runs slower
     let r;
-    try { r = cc.slow > 0 ? up0.apply(this, [dt * (1 - cc.slow)].concat([].slice.call(arguments, 1))) : up0.apply(this, arguments); }
-    finally { if (go) { hu.going = 0; if (b.S) b.S.range = rg; } if (t.swap) { H.swapT = null; Pl.pos.copy(p0); Pl.vel.copy(v0); } }
-    if (!b.dead) { rim(b, true); unwedge(b); }
+    try { r = H.turn(b, dt, () => (cc.slow > 0 ? up0.apply(this, [dt * (1 - cc.slow)].concat([].slice.call(arguments, 1))) : up0.apply(this, arguments))); }
+    finally { if (go) { hu.going = 0; if (b.S) b.S.range = rg; } if (stay) b.S.range = rg; if (t.swap) { H.swapT = null; Pl.pos.copy(p0); Pl.vel.copy(v0); } }
+    if (!b.dead && hu.airY == null && !(hu.run && hu.run.nav)) { if (!hu.fy || H.hop(b) < 0.3) rim(b, true, dt); unwedge(b); }
     if (b.act && b.act.t > H.ACT_MAX) H.stop(b, 0.8);
     return r;
   };
+  // how high it is over its floor in a move of its own
+  H.hop = (b) => (b.J.anim ? b.hYbase : b.hY) || 0;
   // come down in the middle of something that stands on its floor (a blink into a barrel): out by its nearest side. Its own steps push it
   // off what it touches from outside only (bosses.js groundMove), so it stood in there for the rest of its moves (hunt_boss_test, 2026-12-22)
   function unwedge(b) {
-    const w = G.world, p = b.pos; if (p.y > 0.3 || hidden(b)) return;
-    for (const c of w.query(p.x - 0.05, 0.9, p.z - 0.05, p.x + 0.05, 1.6, p.z + 0.05)) {
+    // (over it in a hop of its own: it goes on)
+    const w = G.world, p = b.pos, y = b.hu.fy || 0; if (p.y - y > 0.3 || H.hop(b) > 0.3 || hidden(b)) return;
+    for (const c of w.query(p.x - 0.05, y + 0.9, p.z - 0.05, p.x + 0.05, y + 1.6, p.z + 0.05)) {
       const r = BS.radiusOf(b), W = [[c.x0 - r, p.z], [c.x1 + r, p.z], [p.x, c.z0 - r], [p.x, c.z1 + r]]
-        .filter((q) => H.inside(b, q[0], q[1]) && !w.query(q[0] - 0.05, 0.9, q[1] - 0.05, q[0] + 0.05, 1.6, q[1] + 0.05).length)
+        .filter((q) => H.inside(b, q[0], q[1]) && !w.query(q[0] - 0.05, y + 0.9, q[1] - 0.05, q[0] + 0.05, y + 1.6, q[1] + 0.05).length)
         .sort((m, n) => Math.hypot(m[0] - p.x, m[1] - p.z) - Math.hypot(n[0] - p.x, n[1] - p.z))[0];
       if (!W) return;
       p.x = W[0]; p.z = W[1]; if (b.hu) { b.hu.lx = p.x; b.hu.lz = p.z; }
@@ -453,35 +461,50 @@
   }
   // kept on its floor: what took it off (a leap, a blink) leaves it at the floor's edge on the way back to its middle; a step off it is
   // not taken (the edge stops a charge as a wall would: its own move asks)
-  function rim(b, put) {
+  function rim(b, put, dt) {
     const hu = b.hu; if (!hu || !hu.g) return null;
-    if (H.inside(b, b.pos.x, b.pos.z)) { hu.lx = b.pos.x; hu.lz = b.pos.z; return null; }
+    if (H.inside(b, b.pos.x, b.pos.z)) { hu.lx = b.pos.x; hu.lz = b.pos.z; hu.nav = false; return null; }
     const dx = hu.c.x - b.pos.x, dz = hu.c.z - b.pos.z, l = Math.hypot(dx, dz);
     let x = hu.lx, z = hu.lz;
-    for (let t = 0.5; t < l; t += 0.5) { const qx = b.pos.x + dx / l * t, qz = b.pos.z + dz / l * t; if (H.inside(b, qx, qz)) { x = qx; z = qz; break; } }
-    b.pos.x = x; b.pos.z = z; hu.lx = x; hu.lz = z;
+    // (off the ground, or just come down to it by a way of its own: where it stood last, or the nearest place it may stand - none: it stays)
+    if (hu.fy || hu.nav) {
+      if (!H.inside(b, x, z)) { x = b.pos.x; z = b.pos.z; for (let i = 0; i < 40; i++) { const r = 1 + (i >> 3) * 0.5, a = i * PI4, qx = b.pos.x + Math.sin(a) * r, qz = b.pos.z + Math.cos(a) * r; if (H.inside(b, qx, qz)) { x = qx; z = qz; break; } } }
+    } else for (let t = 0.5; t < l; t += 0.5) { const qx = b.pos.x + dx / l * t, qz = b.pos.z + dz / l * t; if (H.inside(b, qx, qz)) { x = qx; z = qz; break; } }
+    if (hu.fy || hu.nav) { const ux = x - b.pos.x, uz = z - b.pos.z, u = Math.min(1, 8 * (dt || 0.02) / (Math.hypot(ux, uz) || 1)); x = b.pos.x + ux * u; z = b.pos.z + uz * u; }
+    else { hu.lx = x; hu.lz = z; }
+    b.pos.x = x; b.pos.z = z;
     if (put && b.root) { b.root.position.x = b.pos.x; b.root.position.z = b.pos.z; b.updateHits(); }
     return RIM;
   }
+  const PI4 = Math.PI / 4;
   const RIM = { x0: 0, x1: 0, y0: 0, y1: 0, z0: 0, z1: 0, rim: true };
   const gm0 = BS.Boss.prototype.groundMove;
   BS.Boss.prototype.groundMove = function (dx, dz, speed, dt, r) {
     const hu = this.hu;
     if (!hu || !hu.g) return gm0.apply(this, arguments);
+    if (hu.airY != null && !this.act) return null;
+    if (hu.airY == null && hu.fy && !hu.in) { hu.in = 1; try { return H.onOwn(this, () => this.groundMove(dx, dz, speed, dt, r)); } finally { hu.in = 0; } }
     // (coming from afar: the way round and the pace are the run's, its legs that much quicker)
     if (hu.going === 1 && hu.run && !this.act) {
       hu.going = 2; const q = hu.run, k = q.v / Math.max(1, speed);
       if (k > 1) this.walk = (this.walk || 0) + dt * ((this.S && this.S.stride) || 5) * Math.min(1.2, k - 1);
       dx = q.x; dz = q.z; speed = q.v;
+      if (q.nav) hu.nav = true;
+      if (q.nav) return H.really(() => H.stepUp(this, dx, dz, speed, dt));
     }
     const x0 = this.pos.x, z0 = this.pos.z, hit = gm0.call(this, dx, dz, speed, dt, r);
-    if (H.inside(this, this.pos.x, this.pos.z)) return hit;
+    if (hit && hu.going) H.smash(hit, this.pos);
+    // (out of what it has come to stand in - a narrow place it ran through - step by step)
+    { const l = Math.hypot(this.pos.x - x0, this.pos.z - z0), m = (speed + 5) * dt; if (l > m && l > 0.05) { this.pos.x = x0 + (this.pos.x - x0) * m / l; this.pos.z = z0 + (this.pos.z - z0) * m / l; } }
+    if (H.inside(this, this.pos.x, this.pos.z) || (hu.nav && !H.inside(this, x0, z0))) return hit;
     // (along the edge if it can: one way of the step kept)
     if (H.inside(this, this.pos.x, z0)) { this.pos.z = z0; return hit || RIM; }
     if (H.inside(this, x0, this.pos.z)) { this.pos.x = x0; return hit || RIM; }
     this.pos.x = x0; this.pos.z = z0;
     return hit || RIM;
   };
+  // what breaks (a fence, a crate) does not hold one on the run: the routes go through it (world.js buildNav)
+  H.smash = (c, at) => { const d = c.dest; if (!d || !d.alive) return false; H.really(() => G.combat.damageDestructible(d, 9999, at.clone().setY(d.pos ? d.pos.y : 0.6))); return true; };
   const fc0 = BS.Boss.prototype.face;
   BS.Boss.prototype.face = function (target, dt, rate) {
     const hu = this.hu;
@@ -552,14 +575,30 @@
   };
   const EY = new THREE.Vector3(), TY = new THREE.Vector3();
   // whether it comes to pos now, and how: b.hu.run { x, z, v }, or null (it fights)
-  H.coming = function (b, pos, dt) {
+  H.coming = function (b, pos, dt, swap) {
     const hu = b.hu, w = G.world, r = BS.radiusOf(b), dh = Math.hypot(pos.x - b.pos.x, pos.z - b.pos.z), rg = (b.S && b.S.range) || 4;
     hu.eyeT = (hu.eyeT || 0) - dt;
-    if (hu.eyeT <= 0) { hu.eyeT = 0.2 + Math.random() * 0.1; hu.eye = w.los(EY.set(b.pos.x, (b.y || 0) + Math.max(1, ((b.J && b.J.height) || 2) * 0.8), b.pos.z), TY.set(pos.x, pos.y + 1.2, pos.z)); }
+    if (hu.eyeT <= 0) { hu.eyeT = 0.2 + Math.random() * 0.1; hu.eye = w.los(EY.set(b.pos.x, H.feet(b) + (b.y || 0) + Math.max(1, ((b.J && b.J.height) || 2) * 0.8), b.pos.z), TY.set(pos.x, pos.y + 1.2, pos.z)); }
     hu.blind = hu.eye ? 0 : (hu.blind || 0) + dt;
     const stop = () => { hu.run = null; hu.way2 = null; return null; };
+    // (in sight of you, but its walk straight at you held up by something low for 0.7 s: by the way round it)
+    // (nor that way: penned in by what it leapt over, a fence of graves. Out of it by a leap at you: huntup.js takes it as across a gap)
+    if (hu.penT > 0) { hu.penT -= dt; if (dh < rg + 1) hu.penT = 0; }
+    else if (hu.goT > 0) { hu.goT -= dt; if (dh < rg + 0.5) hu.goT = 0; else if (hu.goT <= 0) { hu.penT = 8; hu.wayT = 0; } }
+    else if (!hu.run && Math.abs(hu.up) < H.LEV && !(hu.giveT > 0) && dh > rg + 1 && hu.kx !== undefined && Math.hypot(b.pos.x - hu.kx, b.pos.z - hu.kz) < 0.6 * dt) { if ((hu.stuckT = (hu.stuckT || 0) + dt) > 0.7) { hu.stuckT = 0; hu.goT = 3; } }
+    else hu.stuckT = 0;
+    hu.kx = b.pos.x; hu.kz = b.pos.z;
+    // (you on another floor, or it on one over the ground: huntup.js)
+    { const q = H.between(b, pos, dt, swap); if (q !== undefined) return q || stop(); }
     if (hu.giveT > 0) { hu.giveT -= dt; return stop(); }
-    if (!(hu.run ? dh > Math.max(H.NEAR, rg + H.NEAR_R) || !hu.eye : dh > Math.max(H.FAR, rg + H.FAR_R) || (hu.blind > H.BLIND && dh > 3))) return stop();
+    if (!(hu.goT > 0) && !(hu.run ? dh > Math.max(H.NEAR, rg + H.NEAR_R) || !hu.eye : dh > Math.max(H.FAR, rg + H.FAR_R) || (hu.blind > H.BLIND && dh > 1.5))) return stop();
+    // (as near as its floor goes and something still between: to the nearest place they are seen from)
+    if (hu.vw) {
+      const h = hu.eye ? null : H.toCell(b, hu.vw.x, hu.vw.z, dt);
+      if (h && !h.end) { const r = H.pace(b, h.x, h.z, h.left, dt); if (!r) hu.vw = null; return r; }
+      hu.vw = null; hu.viewT = 4; return stop();
+    }
+    if (hu.viewT > 0) { hu.viewT -= dt; if (dh < H.FAR) return stop(); }
     // the field to where they are: made again once they have gone 1.5 m, at most every 0.35 s
     const c = cellOf(w, b.pos.x, b.pos.z), id = c >= 0 && hu.cp ? hu.cp[c] : 0; if (!id) return stop();
     const f = hu.fd || (hu.fd = { D: new Int32Array(w.Wn * w.Dn), id: 0, at: 0, x: 0, z: 0 });
@@ -569,22 +608,51 @@
       if (to < 0) return stop();
       H.flood(w.Wn, w.Dn, hu, to, r, f.D); f.id = id; f.at = 0; f.x = pos.x; f.z = pos.z;
     }
-    let h = H.heading(w, hu, f.D, b.pos.x, b.pos.z, r); if (!h) return stop();
-    const pace = ((b.S && b.S.speed) || 4) * (b.speedK || 1), q = hu.way2 || (hu.way2 = { t: 0, x: b.pos.x, z: b.pos.z, n: 0, side: 1, sT: 0, v: pace, hold: 0, a: 0 });
-    // (the nearest its floor goes: seen from there, or close by, they are fought from there; unseen and far off it paces about)
-    if (h.end) {
-      if (hu.eye || dh < H.FAR) return stop();
-      q.hold -= dt; if (q.hold <= 0) { q.hold = 1.4 + Math.random() * 1.4; q.a = Math.random() * 6.28; }
+    const h = H.heading(w, hu, f.D, b.pos.x, b.pos.z, r); if (!h) return stop();
+    // (the nearest its floor goes: close by, they are fought from there; far off, no blow would come of it, it paces about)
+    if (h.end || way2(b).hold > 0) {
+      if (!hu.eye && dh < H.FAR && (hu.vw = H.view(b, pos))) return H.coming(b, pos, 0, swap);
+      if (dh < Math.max(H.FAR, rg + (hu.eye ? H.FAR_R : 0))) return stop();
+      const q = way2(b), pace = paceOf(b);
+      // (a stretch at a time, along its own ground, not back to that end a step after leaving it)
+      q.hold -= dt; if (q.hold <= 0) { q.hold = 1.4 + Math.random() * 1.4; for (let k = 0; k < 8; k++) { q.a = Math.random() * 6.28; if (H.inside(b, b.pos.x + Math.cos(q.a) * 4, b.pos.z + Math.sin(q.a) * 4)) break; } }
       q.t = 0; q.n = 0; q.x = b.pos.x; q.z = b.pos.z; q.v = pace * 0.6;
       return (hu.run = { x: Math.cos(q.a), z: Math.sin(q.a), v: q.v });
     }
-    q.v = U.damp(q.v, Math.max(pace, Math.min(H.RUN1, H.RUN0 + (Math.max(h.left, dh) - 8) * H.RUN_K)), 3, dt);
+    return H.pace(b, h.x, h.z, Math.max(h.left, dh), dt);
+  };
+  H.view = function (b, pos) {
+    const hu = b.hu, w = G.world, c0 = cellOf(w, b.pos.x, b.pos.z), id = c0 >= 0 ? hu.cp[c0] : 0; let best = null, bd = Infinity;
+    for (const r of [2, 3, 4.5, 6.5, 9, 12]) for (let i = 0; i < 14; i++) {
+      const an = i / 14 * Math.PI * 2 + r, x = pos.x + Math.sin(an) * r, z = pos.z + Math.cos(an) * r, d = Math.hypot(x - b.pos.x, z - b.pos.z) + r * 0.3, c = cellOf(w, x, z);
+      if (d >= bd || d < 1.6 || c < 0 || hu.cp[c] !== id || hu.d[c] < 1.4) continue;
+      if (!w.los(EY.set(x, (b.y || 0) + Math.max(1, ((b.J && b.J.height) || 2) * 0.8), z), TY.set(pos.x, pos.y + 1.2, pos.z))) continue;
+      bd = d; best = { x, z };
+    }
+    if (!best) hu.viewT = 4;
+    return best;
+  };
+  const paceOf = (b) => ((b.S && b.S.speed) || 4) * (b.speedK || 1);
+  const way2 = (b) => b.hu.way2 || (b.hu.way2 = { t: 0, x: b.pos.x, z: b.pos.z, n: 0, side: 1, sT: 0, v: paceOf(b), hold: 0, a: 0 });
+  // its run this way (hx, hz) with left metres to go; nav: over steps and floors (huntup.js)
+  H.pace = function (b, hx, hz, left, dt, nav) {
+    const hu = b.hu, q = way2(b);
+    q.v = U.damp(q.v, Math.max(paceOf(b), Math.min(H.RUN1, H.RUN0 + (left - 8) * H.RUN_K)), 3, dt);
     // (caught on something: aside for a moment, one way and then the other; for 4 s on end, let go of)
     q.t += dt;
-    if (q.t > 1) { if (Math.hypot(b.pos.x - q.x, b.pos.z - q.z) < 0.8) { q.n++; q.side = -q.side; q.sT = 0.7; if (q.n >= 4) { hu.giveT = H.GIVE; return stop(); } } else q.n = 0; q.t = 0; q.x = b.pos.x; q.z = b.pos.z; }
-    let x = h.x, z = h.z;
-    if (q.sT > 0) { q.sT -= dt; const a = q.side * 1.25, cs = Math.cos(a), sn = Math.sin(a); x = h.x * cs - h.z * sn; z = h.x * sn + h.z * cs; }
-    return (hu.run = { x, z, v: q.v });
+    if (q.t > 1) { if (Math.hypot(b.pos.x - q.x, b.pos.z - q.z) < 0.8) { q.n++; q.side = -q.side; q.sT = 0.7; if (q.n >= 4) { if (hu.goT > 0) hu.goT = 1e-3; else if (left > H.FAR + 10) { q.n = 0; q.sT = 1.4; q.t = 0; return (hu.run = { x: -hx, z: -hz, v: q.v, nav: !!nav }); } else hu.giveT = H.GIVE; hu.run = null; hu.way2 = null; return null; } } else q.n = 0; q.t = 0; q.x = b.pos.x; q.z = b.pos.z; }
+    // (no nearer to it for 3 s, as at a door too narrow for its own way: by the way every foe walks, for a while)
+    if (!(left > (q.best === undefined ? 1e9 : q.best) - 1)) { q.best = left; q.bt = 0; } else if ((q.bt += dt) > (hu.goT > 0 ? 1 : 3)) { q.best = left; q.bt = 0; if (!nav && !(hu.byWay > 0.6)) { hu.byWay = 12; if (hu.goT > 0) hu.goT = 6; } else if (hu.goT > 0) hu.goT = 1e-3; }
+    let x = hx, z = hz;
+    if (q.sT > 0) { q.sT -= dt; const a = q.side * 1.25, cs = Math.cos(a), sn = Math.sin(a); x = hx * cs - hz * sn; z = hx * sn + hz * cs; }
+    return (hu.run = { x, z, v: q.v, nav: !!nav });
+  };
+  // which way to a place of its own ground (x, z)
+  H.toCell = function (b, x, z, dt) {
+    const hu = b.hu, w = G.world, c = cellOf(w, b.pos.x, b.pos.z), id = c >= 0 && hu.cp ? hu.cp[c] : 0; if (!id) return null;
+    const f = hu.fp || (hu.fp = { D: new Int32Array(w.Wn * w.Dn), x: NaN, z: NaN });
+    if (f.x !== x || f.z !== z) { const to = H.goal(w.Wn, hu, id, cellOf(w, x, z), BS.radiusOf(b)); if (to < 0) return null; H.flood(w.Wn, w.Dn, hu, to, BS.radiusOf(b), f.D); f.x = x; f.z = z; }
+    return H.heading(w, hu, f.D, b.pos.x, b.pos.z, BS.radiusOf(b));
   };
   // the strongest hold on any of its bodies: t, how long it is held; ice, held by ice; slow, how much slower it goes
   function ccOf(b) {
@@ -619,16 +687,16 @@
     for (const o of G.fx.teleAll()) if (o.active && o.mbOwner === b) { gone.push([+o.m.position.x.toFixed(2), +o.m.position.z.toFixed(2)]); G.fx.endTelegraph(o); }
     if (b.state === 'stunned') b.state = 'fight';
     if (!(b.S && b.S.fly)) b.y = 0;
-    if (b.pos) b.pos.y = 0;
+    if (b.pos) b.pos.y = H.feet(b);
     return gone;
   }
   // dazed: stars over its head (ice: frost), its fight pose let go
   function daze(b, dt, ice) {
     b.mv = 0;
-    const top = topOf(b);
+    const top = topOf(b) + H.feet(b), y0 = (b.pos.y = H.feet(b));
     if (Math.random() < dt * 6) G.fx.sparks(V(b.pos.x, top - 0.2, b.pos.z), null, 2, ice ? 0xa8e0ff : 0xfff0a0, 2);
-    if (b.S && b.S.build) { b.pose = 'idle'; b.root.position.set(b.pos.x, (b.y || 0) + (b.J.dy || 0), b.pos.z); b.root.rotation.y = b.yaw; if (!ice) b.S.anim(b, dt * 0.4); }
-    else if (b.J && b.J.anim) { b.pose = { n: 'slam', k: 0.4, hit: 1 }; b.root.position.set(b.pos.x, 0, b.pos.z); b.root.rotation.y = b.yaw; if (!ice) b.J.anim(b, dt * 0.5); }
+    if (b.S && b.S.build) { b.pose = 'idle'; b.root.position.set(b.pos.x, y0 + (b.y || 0) + (b.J.dy || 0), b.pos.z); b.root.rotation.y = b.yaw; if (!ice) b.S.anim(b, dt * 0.4); }
+    else if (b.J && b.J.anim) { b.pose = { n: 'slam', k: 0.4, hit: 1 }; b.root.position.set(b.pos.x, y0, b.pos.z); b.root.rotation.y = b.yaw; if (!ice) b.J.anim(b, dt * 0.5); }
     else if (b.root) { b.root.position.copy(b.pos); b.root.rotation.y = b.yaw; }
     b.updateHits();
   }
@@ -648,8 +716,9 @@
         if (s.t > 1.2) { if (Math.hypot(b.pos.x - s.x, b.pos.z - s.z) < 0.5) { s.n++; s.side = s.n % 2 ? 1 : -1; s.sT = 1 + (s.n % 3) * 0.6; } else if (s.sT <= 0) s.n = 0; s.t = 0; s.x = b.pos.x; s.z = b.pos.z; }
       } else if (b.hu.way) b.hu.way = null;
     }
-    if (b.S && b.S.build) { b.pose = b.mv ? (b.S.runPose || 'idle') : 'idle'; b.root.position.set(b.pos.x, (b.y || 0) + (b.J.dy || 0), b.pos.z); b.root.rotation.y = b.yaw; b.S.anim(b, dt); }
-    else if (b.J && b.J.anim) { b.pose = { n: null, k: 0 }; b.hYbase = 0; b.root.position.set(b.pos.x, 0, b.pos.z); b.root.rotation.y = b.yaw; b.J.anim(b, dt); }
+    const y0 = (b.pos.y = H.feet(b));
+    if (b.S && b.S.build) { b.pose = b.mv ? (b.S.runPose || 'idle') : 'idle'; b.root.position.set(b.pos.x, y0 + (b.y || 0) + (b.J.dy || 0), b.pos.z); b.root.rotation.y = b.yaw; b.S.anim(b, dt); }
+    else if (b.J && b.J.anim) { b.pose = { n: null, k: 0 }; b.hYbase = 0; b.root.position.set(b.pos.x, y0, b.pos.z); b.root.rotation.y = b.yaw; b.J.anim(b, dt); }
     else if (b.root) { b.root.position.copy(b.pos); b.root.rotation.y = b.yaw; }
     b.updateHits();
   }
@@ -719,7 +788,7 @@
       let f = LIT.get(b); if (!f) LIT.set(b, (f = lightUp(b)));
       const now = performance.now(), dt = Math.min(0.1, (now - f.at) / 1000); f.at = now; f.t -= dt;
       if (f.t <= 0) {
-        f.t = 0.2; CP.set(b.pos.x, (b.y || 0) + ((b.J && b.J.height) || 2) * 0.6, b.pos.z);
+        f.t = 0.2; CP.set(b.pos.x, (b.pos.y || 0) + (b.y || 0) + ((b.J && b.J.height) || 2) * 0.6, b.pos.z);
         f.want = !G.world.los(G.camera.position, CP) ? H.LIT.wall : CP.distanceTo(G.camera.position) > H.LIT.D ? H.LIT.far : 0;
       }
       f.k = U.damp(f.k, b.root.visible ? f.want : 0, 8, dt);
@@ -752,7 +821,7 @@
     O.down++;
     // (the last of them: its chest where it fell)
     if (O.placed > 0 && O.down >= O.placed) {
-      const w = G.world, at = { pos: b.pos.clone().setY(0), yaw: b.yaw };
+      const w = G.world, hu = b.hu, q = hu && hu.airY != null && hu.arc, e2 = q && (q.d > 0 ? q.b : q.a), at = { pos: q ? V(e2.x, q.d > 0 ? q.y1 : q.y0, e2.z) : b.pos.clone().setY((hu && hu.fy) || 0), yaw: b.yaw };
       setTimeout(() => { if (G.world === w && GM.run) GM.spawnChestNear(2, at); }, 300);
     }
   };

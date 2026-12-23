@@ -326,7 +326,7 @@
       case 'leap': {
         if (inWind) { e.yaw = Math.atan2(A.c.x - e.pos.x, A.c.z - e.pos.z); return { x: 0, z: 0 }; }
         const dx = A.c.x - A.from.x, dz = A.c.z - A.from.z, hd = Math.hypot(dx, dz) || 1;
-        if (!A.go) { A.go = true; A.t0 = A.t; e.vel.y = (A.c.y - e.pos.y) / S.air + 0.5 * 22 * S.air; e.grounded = false; G.sfx.whoosh(0.3, 0.6); }
+        if (!A.go) { A.go = true; A.t0 = A.t; e.leapUp((A.c.y - e.pos.y) / S.air + 0.5 * 22 * S.air, A.c, S.air); G.sfx.whoosh(0.3, 0.6); }
         const run = A.t - A.t0;
         if (!A.hit && (run >= S.air || (run > S.air * 0.5 && e.grounded))) {
           A.hit = true; e.tele = null;

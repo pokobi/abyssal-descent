@@ -84,7 +84,7 @@
       const w = this.world;
       this.pos.x += dx * speed * dt; this.pos.z += dz * speed * dt;
       let blocked = false;
-      const a = w.query(this.pos.x - r, 0.8, this.pos.z - r, this.pos.x + r, 6, this.pos.z + r);
+      const a = w.query(this.pos.x - r, 0.8, this.pos.z - r, this.pos.x + r, this.hu ? G.Hunt.head(this) : 6, this.pos.z + r);
       for (const c of a) {
         const cx = U.clamp(this.pos.x, c.x0, c.x1), cz = U.clamp(this.pos.z, c.z0, c.z1);
         const ox = this.pos.x - cx, oz = this.pos.z - cz, d = Math.hypot(ox, oz);
@@ -909,13 +909,13 @@
             { const xa = BS.pickX('broodmother', this, dh); if (xa) this.act = xa; }
           }
         } else this.doAct(dt, sp);
-        if (this.groundT <= 0 && !this.act) { this.state = 'climb'; this.stateT = 1.5; this.from = this.pos.clone(); G.sfx.monster(this.pos, 'chitter', 0.5, 1.2); G.ui.toast('女王が巣へ退避した！ 卵嚢を壊せ！', 'warn'); }
+        if (this.groundT <= 0 && !this.act) { this.state = 'climb'; this.stateT = 1.5; this.from = this.pos.clone(); { const n = this.world.nestPos; this.arcH = BS.arcOf(this, this.from, V(n.x, n.y - 1, n.z + 1), 6); } G.sfx.monster(this.pos, 'chitter', 0.5, 1.2); G.ui.toast('女王が巣へ退避した！ 卵嚢を壊せ！', 'warn'); }
       } else if (this.state === 'climb') {
         this.stateT -= dt;
         const k = 1 - this.stateT / 1.5;
         const nest = this.world.nestPos;
         this.pos.lerpVectors(this.from, V(nest.x, 0, nest.z + 1), k);
-        this.pos.y = Math.sin(k * Math.PI) * 6 + k * (nest.y - 1);
+        this.pos.y = Math.sin(k * Math.PI) * this.arcH + k * (nest.y - 1);
         if (this.stateT <= 0) { this.state = 'nest'; this.nestT = 16; this.layEggs(); }
       } else if (this.state === 'nest') {
         this.nestT -= dt;
@@ -924,11 +924,11 @@
         if (this.webT <= 0) { this.webT = 2.2 / sp; this.shootWeb(1); }
         const alive = this.eggs.filter((e) => e.alive);
         for (const e of this.eggs) if (e.alive) { e.hatchT -= dt; e.holder.scale.setScalar(1 + Math.sin(this.t * 6 + e.idx) * 0.05 + (1 - e.hatchT / 10) * 0.3); if (e.hatchT <= 0) this.hatch(e); }
-        if (!alive.length || this.nestT <= 0) { this.state = 'drop'; this.stateT = 1.2; this.from = this.pos.clone(); this.to = V(P.pos.x, 0, P.pos.z); this.tg = this.tele(this.to, 5, 1.2, 0xc02010); G.sfx.monster(this.pos, 'roar', 0.6, 1); }
+        if (!alive.length || this.nestT <= 0) { this.state = 'drop'; this.stateT = 1.2; this.from = this.pos.clone(); this.to = V(P.pos.x, 0, P.pos.z); this.arcH = BS.arcOf(this, this.from, this.to, 4); this.tg = this.tele(this.to, 5, 1.2, 0xc02010); G.sfx.monster(this.pos, 'roar', 0.6, 1); }
       } else if (this.state === 'drop') {
         this.stateT -= dt;
         const k = 1 - this.stateT / 1.2;
-        this.pos.lerpVectors(this.from, this.to, k); this.pos.y = this.from.y * (1 - k) + Math.sin(k * Math.PI) * 4;
+        this.pos.lerpVectors(this.from, this.to, k); this.pos.y = this.from.y * (1 - k) + Math.sin(k * Math.PI) * this.arcH;
         if (this.stateT <= 0) {
           this.pos.y = 0; this.state = 'ground'; this.groundT = 16 / sp; this.cd = 1.5;
           G.sfx.explosion(this.pos, 1.4); G.fx.dust(this.pos, V(0, 1, 0), 0x7a6a50, 24); P.addShake(0.6);
@@ -958,7 +958,7 @@
         const wind = 0.4, dur = 0.8 / sp;
         if (a.t < wind) return;
         const k = Math.min(1, (a.t - wind) / dur);
-        this.pos.lerpVectors(a.from, a.to, k); this.pos.y = Math.sin(k * Math.PI) * 7;
+        this.pos.lerpVectors(a.from, a.to, k); this.pos.y = Math.sin(k * Math.PI) * a.to.arc;
         if (k >= 1 && !a.hit) { a.hit = true; this.pos.y = 0; G.sfx.explosion(this.pos, 1.2); G.fx.dust(this.pos, V(0, 1, 0), 0x7a6a50, 20); P.addShake(0.5); if (this.playerDistH() < 5) this.hurtPlayer(32, 'aoe'); }
         if (a.t > wind + dur + 0.5) { this.act = null; this.cd = 1.2; }
       } else if (a.k === 'web') {
@@ -1022,22 +1022,30 @@
   // the still parts of a guardian's body, joint by joint, into one surface each (with the full look on; made once for each shape)
   BS.melt = function (b) { if (b && b.root && G.GFX && G.GFX.fuse && G.Post && G.Post.active) { try { BS.regrainAll(b); G.GFX.fuse(b.root, {}, null, 'guardian', { still: true, free: true, round: b.meltRound || 0.28, blend: b.meltBlend || 0.022, pick: (c) => c.userData.st === 1 }); } catch (e) { /* it stays as built */ } } return b; };
   BS.order = ['colossus', 'wyrm', 'archon', 'executioner', 'broodmother'];
+  // The height of what "the player" stands on, or is over in the air (a block, a plinth, an upper floor; the floor of a hall is 0)
+  BS.standY = function () {
+    const w = G.world; if (P.grounded || !w || !w.floorBelow) return P.pos.y;
+    const y = w.floorBelow(P.pos.x, P.pos.y + 0.05, P.pos.z); return y > -50 ? y : -Infinity;
+  };
+  // How high a leap of b from a to c (h high in the open) goes under what hangs over its way (world.js arcRoom)
+  BS.arcOf = (b, a, c, h) => { const w = b.world || G.world; return w && w.arcRoom ? w.arcRoom(a, c, h, (b.J && b.J.height) || (b.main && b.main.height) || 3, BS.radiusOf(b) * 0.5) : h; };
   // Where a guardian's leap at `to` comes down: `to` itself where its arc (h high at its middle) goes over all that stands between; else as
-  // far along as it can go and still not pass through something (a pillar, a wall taller than the arc is there) - at the worst, where it stands
+  // far along as it can go and still not pass through something (a pillar, a wall taller than the arc is there) - at the worst, where it stands.
+  // Its arc: how high it goes on the way there (h, or less under a roof)
   BS.leapTo = function (b, to, h) {
-    const w = b.world, fr = b.pos, r = 0.4, dx = to.x - fr.x, dz = to.z - fr.z, L = Math.hypot(dx, dz);
-    if (!w || L < 0.5) return to;
+    const w = b.world, fr = b.pos, r = 0.4, dx = to.x - fr.x, dz = to.z - fr.z, L = Math.hypot(dx, dz), on = (p) => { p.arc = BS.arcOf(b, fr, p, h); return p; };
+    if (!w || L < 0.5) return on(to);
     for (let k = 1; k > 0.15; k -= 0.1) {
       const x1 = fr.x + dx * k, z1 = fr.z + dz * k;
       if (k < 1) { const fl = w.floorBelow(x1, 1.2, z1); if (fl < -0.3 || (b.hu && G.Hunt && !G.Hunt.inside(b, x1, z1))) continue; }
-      let ok = true;
+      let ok = true; const p = on(k === 1 ? to : V(x1, to.y, z1)), h1 = p.arc;
       for (let i = 1, n = Math.max(6, Math.ceil(L * k / 0.35)); i <= n && ok; i++) {
-        const f = i / n, x = fr.x + (x1 - fr.x) * f, z = fr.z + (z1 - fr.z) * f, y = Math.sin(f * Math.PI) * h;
+        const f = i / n, x = fr.x + (x1 - fr.x) * f, z = fr.z + (z1 - fr.z) * f, y = Math.sin(f * Math.PI) * h1;
         ok = !w.query(x - r, y + 0.9, z - r, x + r, y + 1.6, z + r).some((c) => c.y0 < 2.5);   // (what stands on the floor: a beam or a roof overhead does not shorten it)
       }
-      if (ok) return k === 1 ? to : V(x1, to.y, z1);
+      if (ok) return p;
     }
-    return V(fr.x, to.y, fr.z);
+    return on(V(fr.x, to.y, fr.z));
   };
   BS.forArea = function (area) { return BS.order[(Math.floor(area / 5) - 1) % BS.order.length]; };
   BS.has = (id) => !!CLS[id];

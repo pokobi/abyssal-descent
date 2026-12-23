@@ -1423,6 +1423,19 @@
       for (const c of a) if (c.y1 <= y + 0.02 && c.y1 > best) best = c.y1;
       return best;
     }
+    // How high a leap from a to b may take a body (tall m high, r m to each side of its middle) that would rise h m over the straight line
+    // between them at its middle: h itself under the open sky, less where something hangs over the way (looked at once, before the leap,
+    // at seven points of it), 0 where there is no room to rise at all: then it is a rush along the floor. Where and when it comes down
+    // do not change with it. Every leap of a foe asks this (enemies.js leapUp, bosses.js BS.arcOf)
+    arcRoom(a, b, h, tall, r) {
+      let H = h;
+      for (let i = 1; i < 8 && H > 0; i++) {
+        const k = i / 8, s = 4 * k * (1 - k), x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k, z = a.z + (b.z - a.z) * k;
+        const lo = y + Math.min(tall * 0.8, 2.4);   // (what comes down lower than this is a wall, not a roof)
+        for (const c of this.query(x - r, lo, z - r, x + r, y + tall + H * s + 0.05, z + r)) if (c.y0 > lo && !c.navIgnore && !c.dest) H = Math.min(H, Math.max(0, (c.y0 - y - tall - 0.05) / s));
+      }
+      return H;
+    }
     // ray vs world AABBs (2D DDA over hash cells). returns {t, point, normal, c} or null
     raycast(o, d, maxT, opts) {
       const st = ++this.stamp;
@@ -1770,10 +1783,12 @@
           const ex = DIRS[d][0], ez = DIRS[d][1], xx = x + ex, zz = z + ez; if (xx < 0 || zz < 0 || xx >= W || zz >= D) continue;
           const b = this.land(a, zz * W + xx); if (b < 0 || this.nb[b]) continue;
           const fb = this.nf[b]; if (fb < fa - 0.8) continue;
-          const h = Math.max(fa, fb) + 0.6, x1 = x0 + ex, z1 = z0 + ez;
+          const h = Math.max(fa, fb) + 0.6, x1 = x0 + ex, z1 = z0 + ez; let seam = 0; // (a stair's railing is made of pieces: right through the seam between two of them is no way either)
           for (const c of tmp) {
             if (c.dest || c.navIgnore || c.y1 <= h || c.y0 >= h + 0.6) continue;
             let t0 = 0, t1 = 1;
+            const at = ex ? ez ? 0 : z0 === c.z1 ? 1 : z0 === c.z0 ? 2 : 0 : x0 === c.x1 ? 1 : x0 === c.x0 ? 2 : 0;
+            if (at) { const p = ex ? (c.x0 - x0) * ex : (c.z0 - z0) * ez, q = ex ? (c.x1 - x0) * ex : (c.z1 - z0) * ez; if (Math.max(p, q) > 0 && Math.min(p, q) < 1 && (seam |= at) === 3) { bits |= 1 << d; break; } continue; }
             if (!ex) { if (x0 <= c.x0 || x0 >= c.x1) continue; } else { let p = (c.x0 - x0) / ex, q = (c.x1 - x0) / ex; if (p > q) { const s = p; p = q; q = s; } t0 = Math.max(t0, p); t1 = Math.min(t1, q); }
             if (!ez) { if (z0 <= c.z0 || z0 >= c.z1) continue; } else { let p = (c.z0 - z0) / ez, q = (c.z1 - z0) / ez; if (p > q) { const s = p; p = q; q = s; } t0 = Math.max(t0, p); t1 = Math.min(t1, q); }
             if (t0 < t1) { bits |= 1 << d; break; }

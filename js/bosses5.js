@@ -60,9 +60,9 @@
       a.init = true; sfxCast(this, a); pose(this, 1);
       const base = Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z), n = a.n || 3; a.L = [];
       for (let i = 0; i < n; i++) {
-        let ang;
-        if (a.mode === 'cross') ang = base + i * Math.PI / (n / 2) + (a.rot || 0.4);
-        else if (a.mode === 'around') ang = base + (i / n) * Math.PI * 2 + 0.2;
+        let ang; // (out in the field, the elite hunt, one of them goes where you stand: beside you all of them passed one who stood still)
+        if (a.mode === 'cross') ang = base + i * Math.PI / (n / 2) + (this.hu ? 0 : a.rot || 0.4);
+        else if (a.mode === 'around') ang = base + (i / n) * Math.PI * 2 + (this.hu ? 0 : 0.2);
         else ang = base + (i - (n - 1) / 2) * (a.spread || 0.45);
         const o = this.pos.clone().setY(0), e = o.clone().add(V(Math.sin(ang) * len, 0, Math.cos(ang) * len));
         a.L.push({ o, e, tele: FX().teleLine(o, e, wid, T, col) });
@@ -305,7 +305,7 @@
       if (el > w0) { s.ph = 'air'; s.t = a.t; this.hY = 0; }
     } else if (s.ph === 'air') {
       const f = Math.min(1, el / air);
-      this.pos.lerpVectors(s.from, s.c, f); this.pos.y = 0; this.hYbase = Math.sin(f * Math.PI) * (a.height || 6);
+      this.pos.lerpVectors(s.from, s.c, f); this.pos.y = 0; this.hYbase = Math.sin(f * Math.PI) * s.c.arc;
       if (f >= 1) {
         this.hYbase = 0; arenaClamp(this, this.pos);
         boom(s.c, r, col, () => { if (hd(P.pos, s.c) < r && P.pos.y < 1.3) { this.hurtPlayer(a.dmg || 30, 'aoe', s.c, a.elem); const kd = P.pos.clone().sub(s.c).setY(0).normalize(); P.vel.addScaledVector(kd, 10); P.vel.y = 5; } });

@@ -62,7 +62,7 @@
   const leap = (e, A, to, T, vy) => {
     const dx = to.x - e.pos.x, dz = to.z - e.pos.z, L = Math.hypot(dx, dz) || 1e-3;
     A.lv = { x: dx / L, z: dz / L, sp: L / T, T, t0: A.t };
-    e.vel.x = 0; e.vel.z = 0; e.vel.y = vy ?? (to.y - e.pos.y + 11 * T * T) / T; e.grounded = false;
+    e.vel.x = 0; e.vel.z = 0; e.leapUp(vy ?? (to.y - e.pos.y + 11 * T * T) / T, to, T);
   };
   const fly = (A) => (A.lv && A.t - A.lv.t0 < A.lv.T ? { x: A.lv.x, z: A.lv.z, speed: A.lv.sp } : { x: 0, z: 0, speed: 0 });
   // room straight along the floor from the foe to `to`: walkable, at its height, no step or wall in the way

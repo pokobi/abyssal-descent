@@ -333,8 +333,10 @@
   // ---------------- marks on the floor (warnings, the edge of a blast) ----------------
   // Drawn premultiplied: what is laid on the floor (soot, frost, dust) hides it by its alpha, what glows is added. So a mark reads
   // on a bright floor (it darkens it) and on a dark one (it glows), and nothing is a flat disc of colour.
-  const FLOOR_VS = `uniform float uSX; uniform float uSZ; varying vec2 vP; varying float vDepth;
-    void main() { vP = vec2(position.x * uSX, position.z * uSZ); vec4 mv = modelViewMatrix * vec4(position, 1.0); vDepth = -mv.z; gl_Position = projectionMatrix * mv; }`;
+  // uCl (x, z, r): only what lies within r of (x, z) in the world is drawn (the top of a plinth a mark goes over); r 0: all of it.
+  // (x, z, hx, hz): only what lies in the box hx, hz either way of it (a wall's walk, a roof: not out over their edges)
+  const FLOOR_VS = `uniform float uSX; uniform float uSZ; varying vec2 vP; varying vec2 vW; varying float vDepth;
+    void main() { vP = vec2(position.x * uSX, position.z * uSZ); vW = (modelMatrix * vec4(position, 1.0)).xz; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDepth = -mv.z; gl_Position = projectionMatrix * mv; }`;
   // A warning: the ground where the blow will land, heated. Read first, real second: the whole of what is hit shows from the first
   // moment as a dark red-hot stain (the floor seen through it) netted with glowing cracks, inside one unbroken line of ember that
   // runs just inside its edge (never thinner than two pixels, however far) with the heat thickest along it; as the blow comes it all
@@ -342,9 +344,10 @@
   // the last fifth it throbs. Cold colours: frost and a pale blue glow instead of soot and embers. Fog dims it less than it dims the
   // world. uLane: 0 = a circle of radius uR, 1 = a lane uHW either side of its line and uHL either way along it.
   const TELE_FS = `uniform float uR; uniform float uHW; uniform float uHL; uniform float uLane; uniform float uFan; uniform float uK; uniform float uA; uniform float uSeed; uniform float uCold;
-    uniform vec3 uC; uniform float uT; uniform float uLit; uniform float uFogD; uniform vec3 uFogC; varying vec2 vP; varying float vDepth;
+    uniform vec3 uC; uniform float uT; uniform float uLit; uniform float uFogD; uniform vec3 uFogC; uniform vec4 uCl; varying vec2 vP; varying vec2 vW; varying float vDepth;
     ${GNOISE}
     void main() {
+      if (uCl.z > 0.0 && (uCl.w > 0.0 ? abs(vW.x - uCl.x) > uCl.z || abs(vW.y - uCl.y) > uCl.w : distance(vW, uCl.xy) > uCl.z)) discard;
       float sd, prog, along, size;
       if (uLane < 0.5) { float d = length(vP); sd = d - uR; prog = d / max(uR, 0.01); along = atan(vP.y, vP.x) * max(uR, 0.5); size = uR;
         if (uFan < 3.1) { float o = abs(atan(vP.x, vP.y)) - uFan, s = o < 1.57 ? d * sin(o) : d; if (s > sd) { sd = s; along = d; } } }  // (a sector of it: uFan to each side of straight ahead)
@@ -399,7 +402,7 @@
     uniforms: Object.assign({ uSX: { value: 1 }, uSZ: { value: 1 }, uA: { value: 0 }, uSeed: { value: Math.random() }, uC: { value: new THREE.Color() }, uLit: SU.uLit, uFogD: SU.uFogD, uFogC: SU.uFogC, uT: SU.uT }, uni),
     vertexShader: FLOOR_VS, fragmentShader: fs, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
   }));
-  const teleMat = () => floorMat(TELE_FS, { uR: { value: 1 }, uHW: { value: 1 }, uHL: { value: 1 }, uLane: { value: 0 }, uFan: { value: 3.2 }, uK: { value: 0 }, uCold: { value: 0 } });
+  const teleMat = () => floorMat(TELE_FS, { uR: { value: 1 }, uHW: { value: 1 }, uHL: { value: 1 }, uLane: { value: 0 }, uFan: { value: 3.2 }, uK: { value: 0 }, uCold: { value: 0 }, uCl: { value: new THREE.Vector4(0, 0, 0, 0) } });
   const ringMat = () => floorMat(RING_FS, { uR: { value: 1 }, uW: { value: 0.3 } });
   // (cold: frost, not soot - a warning whose colour is bluer than it is red)
   const coldOf = (c) => (c.b > c.r * 1.15 ? 1 : 0);
@@ -951,10 +954,11 @@
   // a shock ring you jump over: a band of fixed width centred exactly on radius r (what the hit test uses): churned dust and grit, a hot
   // line along its middle in the colour of what threw it, dust left behind it. On a plane that reaches maxR. set(r) every frame; it
   // disappears by itself when it is no longer refreshed.
-  const SR_VS = 'varying vec2 vP; varying float vDepth; void main() { vP = position.xz; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDepth = -mv.z; gl_Position = projectionMatrix * mv; }';
-  const SR_FS = `uniform float uR; uniform float uHW; uniform vec3 uCol; uniform float uA; uniform float uSeed; uniform float uLit; uniform float uFogD; uniform vec3 uFogC; varying vec2 vP; varying float vDepth;
+  const SR_VS = 'varying vec2 vP; varying vec2 vW; varying float vDepth; void main() { vP = position.xz; vW = (modelMatrix * vec4(position, 1.0)).xz; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDepth = -mv.z; gl_Position = projectionMatrix * mv; }';
+  const SR_FS = `uniform float uR; uniform float uHW; uniform vec3 uCol; uniform float uA; uniform float uSeed; uniform float uLit; uniform float uFogD; uniform vec3 uFogC; uniform vec4 uCl; varying vec2 vP; varying vec2 vW; varying float vDepth;
     ${GNOISE}
     void main() {
+      if (uCl.z > 0.0 && (uCl.w > 0.0 ? abs(vW.x - uCl.x) > uCl.z || abs(vW.y - uCl.y) > uCl.w : distance(vW, uCl.xy) > uCl.z)) discard;
       float d = length(vP), e = abs(d - uR);
       if (e > uHW + 3.0) discard;
       float ang = atan(vP.y, vP.x), n = fbm(vec2(ang * max(uR, 1.0) * 0.9 + uSeed * 17.0, (d - uR) * 1.5)), n2 = fbm(vec2(ang * max(uR, 1.0) * 2.6 - uSeed * 5.0, (d - uR) * 4.0));
@@ -969,10 +973,11 @@
     }`;
   // ...and over the band, the dust it throws up: a low wall of it standing on the same radius, ragged at its top, rolling, lit at its
   // foot by the blow's own colour (an open cylinder: x around it, y up it)
-  const SW_VS = `varying vec2 vUv; varying float vDepth; varying float vFace; void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDepth = -mv.z; vFace = abs(dot(normalize(normalMatrix * normal), normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }`;
-  const SW_FS = `uniform float uR; uniform float uA; uniform float uSeed; uniform float uT; uniform vec3 uCol; uniform float uLit; uniform float uFogD; uniform vec3 uFogC; varying vec2 vUv; varying float vDepth; varying float vFace;
+  const SW_VS = `varying vec2 vUv; varying vec2 vW; varying float vDepth; varying float vFace; void main() { vUv = uv; vW = (modelMatrix * vec4(position, 1.0)).xz; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDepth = -mv.z; vFace = abs(dot(normalize(normalMatrix * normal), normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }`;
+  const SW_FS = `uniform float uR; uniform float uA; uniform float uSeed; uniform float uT; uniform vec3 uCol; uniform float uLit; uniform float uFogD; uniform vec3 uFogC; uniform vec4 uCl; varying vec2 vUv; varying vec2 vW; varying float vDepth; varying float vFace;
     ${GNOISE}
     void main() {
+      if (uCl.z > 0.0 && (uCl.w > 0.0 ? abs(vW.x - uCl.x) > uCl.z || abs(vW.y - uCl.y) > uCl.w : distance(vW, uCl.xy) > uCl.z)) discard;
       float x = vUv.x * 6.2832 * max(uR, 0.5), y = vUv.y;
       float n = fbm(vec2(x * 1.9 + uSeed * 31.0, y * 3.2 - uT * 1.8)), n2 = fbm(vec2(x * 4.6 - uSeed * 7.0, y * 6.0 - uT * 2.6));
       float top = 0.2 + 0.8 * fbm(vec2(x * 0.9 + uSeed * 3.0, 0.5));
@@ -985,10 +990,10 @@
       gl_FragColor = vec4(em * fogv + mix(uFogC, dust, fogv) * a, a);
     }`;
   let swGeo = null;
-  const swMat = (color) => premul(new THREE.ShaderMaterial({ uniforms: { uR: { value: 1 }, uA: { value: 1 }, uSeed: { value: Math.random() }, uCol: { value: FX.tone(color || 0xffa040) }, uT: SU.uT, uLit: SU.uLit, uFogD: SU.uFogD, uFogC: SU.uFogC }, vertexShader: SW_VS, fragmentShader: SW_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  const swMat = (color) => premul(new THREE.ShaderMaterial({ uniforms: { uR: { value: 1 }, uA: { value: 1 }, uSeed: { value: Math.random() }, uCol: { value: FX.tone(color || 0xffa040) }, uT: SU.uT, uLit: SU.uLit, uFogD: SU.uFogD, uFogC: SU.uFogC, uCl: { value: new THREE.Vector4(0, 0, 0, 0) } }, vertexShader: SW_VS, fragmentShader: SW_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
   const swGeom = () => { if (!swGeo) { swGeo = new THREE.CylinderGeometry(1, 1, 1, 72, 1, true); swGeo.translate(0, 0.5, 0); } return swGeo; };
   FX.shocks = [];
-  const srMat = (color, hw) => premul(new THREE.ShaderMaterial({ uniforms: { uR: { value: 0 }, uHW: { value: hw || 0.8 }, uCol: { value: FX.tone(color || 0xffa040) }, uA: { value: 1 }, uSeed: { value: Math.random() }, uLit: SU.uLit, uFogD: SU.uFogD, uFogC: SU.uFogC }, vertexShader: SR_VS, fragmentShader: SR_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  const srMat = (color, hw) => premul(new THREE.ShaderMaterial({ uniforms: { uR: { value: 0 }, uHW: { value: hw || 0.8 }, uCol: { value: FX.tone(color || 0xffa040) }, uA: { value: 1 }, uSeed: { value: Math.random() }, uLit: SU.uLit, uFogD: SU.uFogD, uFogC: SU.uFogC, uCl: { value: new THREE.Vector4(0, 0, 0, 0) } }, vertexShader: SR_VS, fragmentShader: SR_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
   // one ring's materials are kept for good (never disposed, drawn once at the warm-up): their shader programs stay made, so a ring that comes
   // and goes (every blast, every ground wave) never has its shaders made again on the spot (three.js drops a program with its last material)
   FX.srKeep = function () {
@@ -1001,9 +1006,11 @@
   };
   // hw: half the band's width; the dust over it stands about three times as high as the band is wide, a metre and a bit at most
   // (a fifth, each: every screen of a co-op game draws this one for itself, so it is not sent to the others - coop/fxsync.js)
-  FX.shockRing = function (c, color, hw, maxR) {
+  // clip: [x, z, r], only the part of it within r of (x, z) - the ring as it goes over a plinth, laid at the plinth's top; or a box, [x, z, hx, hz]
+  FX.shockRing = function (c, color, hw, maxR, clip) {
     const R = maxR || 50, g = new THREE.PlaneGeometry(R * 2, R * 2); g.rotateX(-Math.PI / 2);
     const mat = srMat(color, hw), wm = swMat(color), H = Math.min(1.3, Math.max(0.45, (hw || 0.8) * 1.6));
+    if (clip) { for (const q of [mat, wm]) q.uniforms.uCl.value.set(clip[0], clip[1], clip[2], clip[3] || 0); }
     const m = new THREE.Mesh(g, mat); m.position.set(c.x, c.y + 0.16, c.z); m.frustumCulled = false; m.renderOrder = 6; scene.add(m);
     const w = new THREE.Mesh(swGeom(), wm); w.position.set(c.x, c.y + 0.02, c.z); w.frustumCulled = false; w.renderOrder = 7; w.scale.set(0.01, H, 0.01); scene.add(w);
     const o = { m, life: 0.3,
@@ -1016,34 +1023,37 @@
   // (a warning must read as danger: blue ones are frost; violet and pink ones are heat like the rest, a little of their own hue kept
   // in the heat, so the guardians' own warnings still tell apart without turning into a pale lilac nobody fears)
   const _th = { h: 0, s: 0, l: 0 }, _tc = new THREE.Color(), HEAT = new THREE.Color(0xd04018);
-  const teleSet = (o, color) => {
+  const teleSet = (o, color, clip) => {
     o.gen = (o.gen | 0) + 1; // (whose it is now: the circles and lanes are used again and again)
-    const u = o.m.material.uniforms; _tc.set(color || 0xc02010); _tc.getHSL(_th, THREE.SRGBColorSpace);
+    o.col = color;
+    const u = o.m.material.uniforms; if (clip) u.uCl.value.set(clip[0], clip[1], clip[2], clip[3] || 0); else u.uCl.value.set(0, 0, 0, 0); _tc.set(color || 0xc02010); _tc.getHSL(_th, THREE.SRGBColorSpace);
     const violet = _th.s > 0.25 && _th.h > 0.68 && _th.h < 0.97;
     FX.tone(color || 0xc02010, u.uC.value); if (violet) u.uC.value.lerp(HEAT, 0.92);
     u.uCold.value = violet ? 0 : coldOf(u.uC.value); u.uSeed.value = Math.random(); u.uK.value = 0; u.uA.value = 0;
   };
   // fan: [which way (as a foe's yaw), how far to each side of it] - only that sector of the circle
-  FX.telegraph = function (p, r, dur, color, fan) {
+  // clip: [x, z, r] - only what of it lies within r of (x, z): the part of a wide one that goes over a plinth, laid at the plinth's top;
+  // [x, z, hx, hz]: only what of it lies in that box
+  FX.telegraph = function (p, r, dur, color, fan, clip) {
     const o = pools.tele.find((x) => !x.active) || pools.tele[0];
     o.active = true; o.t = 0; o.ml = dur / (FX.teleK || 1); o.r = r; // teleK: a guardian whose clock runs fast fills its warnings just as fast (they end exactly on the hit)
     o.m.position.set(p.x, p.y + 0.06, p.z);
     const S = (r + 0.5) * 2, u = o.m.material.uniforms; o.m.scale.set(S, 1, S); u.uSX.value = u.uSZ.value = S; u.uR.value = r; u.uFan.value = fan ? fan[1] : 3.2; o.m.rotation.set(0, fan ? fan[0] : 0, 0);
-    teleSet(o, color); o.m.visible = true;
+    teleSet(o, color, clip); o.m.visible = true;
     o.follow = null;
     return o;
   };
   // move a live warning circle (it keeps its fill progress)
   FX.teleMove = function (o, p) { if (!o || !o.active) return; o.m.position.set(p.x, p.y + 0.06, p.z); };
   // a lane from a to b, `width` wide, filling in from a toward b over `dur` seconds
-  FX.teleLine = function (a, b, width, dur, color) {
+  FX.teleLine = function (a, b, width, dur, color, clip) {
     const o = pools.teleL.find((x) => !x.active) || pools.teleL[0];
     const dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz) || 0.01;
     o.active = true; o.t = 0; o.ml = dur / (FX.teleK || 1);
     o.m.position.set((a.x + b.x) / 2, (a.y || 0) + 0.07, (a.z + b.z) / 2);
     const u = o.m.material.uniforms; o.m.rotation.set(0, Math.atan2(dx, dz), 0); o.m.scale.set(width + 1, 1, len + 1);
     u.uSX.value = width + 1; u.uSZ.value = len + 1; u.uHW.value = width / 2; u.uHL.value = len / 2;
-    teleSet(o, color); o.m.visible = true;
+    teleSet(o, color, clip); o.m.visible = true;
     return o;
   };
   FX.endTeleLine = function (o) { if (o) { o.active = false; o.m.visible = false; } };

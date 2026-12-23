@@ -82,7 +82,7 @@ const T = {
   armory: ['tests/armory_test.js'],
   armor_main: ['tests/armor_main_test.js'],
   descent: ['tests/coop/descent_lobby_test.js'],
-  comein: ['tests/coop/comein_test.js'], hits: ['tests/coop/hits_test.js'], fbsync: ['tests/coop/fbsync_test.js'], fboss_hits: ['tests/coop/fboss_hits_test.js'], hunt_hits: ['tests/coop/hunt_hits_test.js'], hunt_logic: ['tests/hunt_logic_test.js'], bossgate: ['tests/bossgate_test.js'],
+  comein: ['tests/coop/comein_test.js'], hits: ['tests/coop/hits_test.js'], fbsync: ['tests/coop/fbsync_test.js'], fboss_hits: ['tests/coop/fboss_hits_test.js'], hunt_hits: ['tests/coop/hunt_hits_test.js'], hunt_logic: ['tests/hunt_logic_test.js'], reach: ['tests/reach_test.js'], bossgate: ['tests/bossgate_test.js'],
   friends: ['tests/coop/friends_test.js'], entry: ['tests/coop/entry_test.js'], coop_resume: ['tests/coop/resume_test.js'],
   alone: ['tests/coop/alone_test.js'], ping: ['tests/coop/ping_test.js'],
   clean: ['tests/clean_test.js'],
@@ -276,8 +276,10 @@ const MAP = [
   [/^js\/coop\/(core|net|hall|friends|lobby)\.js$|^(index|coop)\.html$|^tests\/coop\/(friends|entry|comein)_test\.js$/, ['friends', 'entry', 'comein']],
   [/^js\/coop\/(host|client|sync|fxsync)\.js$|^tests\/coop\/hits_test\.js$/, ['hits']],
   [/^js\/fboss_\w+\.js$|^js\/coop\/(host|client|fxsync)\.js$|^tests\/coop\/(fbsync|fboss_hits)_test\.js$/, ['fbsync', 'fboss_hits']],
-  [/^js\/(hunt|bosses4|bosses5\w?|bosses7)\.js$|^js\/coop\/(host|client)\.js$|^tests\/coop\/hunt_hits_test\.js$/, ['hunt_hits']],
-  [/^js\/(hunt|bosses4|bosses5\w?|bosses7)\.js$|^tests\/hunt_logic_test\.js$/, ['hunt_logic']],
+  [/^js\/(hunt|huntup|bosses4|bosses5\w?|bosses7)\.js$|^js\/coop\/(host|client)\.js$|^tests\/coop\/hunt_hits_test\.js$/, ['hunt_hits']],
+  [/^js\/(hunt|huntup|bosses4|bosses5\w?|bosses7)\.js$|^tests\/hunt_logic_test\.js$/, ['hunt_logic']],
+  // (how high the blows go: the judge and its plinths, leaps under low roofs, the great foes and one on a floor over theirs)
+  [/^js\/(huntup|hunt|fboss_sanctum|world|enemies|bosses)\.js$|^tests\/reach_test\.js$/, ['reach']],
   [/^js\/(fieldgen\w*|field_\w+|world)\.js$|^tests\/bossgate_test\.js$/, ['bossgate']],
   // (the host gone in a run: a guest goes on alone from the area's entrance, its kit kept)
   [/^js\/coop\/(back|core|hall|host|client|net)\.js$|^js\/(game|midsave|meta|lobby_stele)\.js$|^tests\/coop\/resume_test\.js$/, ['coop_resume']],

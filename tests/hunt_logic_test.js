@@ -1,11 +1,12 @@
 'use strict';
-// What the great foes of an elite area do with where you stand (js/hunt.js, js/bosses4.js choose), solo. Each foe of H.OK alone in an elite
+// What the great foes of an elite area do with where you stand (js/hunt.js, js/huntup.js, js/bosses4.js choose), solo. Each foe of H.OK alone in an elite
 // area, you standing still and unhurt, the game stepped by hand; every move it begins is noted with how far off you were, whether it saw
 // you, and whether anything of that move came to you:
 //  far    from where you come in: how long until its first move, and from how near it is begun (none from beyond where it still comes)
 //  flat   10 m off on its own floor, in its sight: its moves reach you (none struck at the air), and it does not stand about
 //  wall   close by but behind something: it comes round, and begins no move it cannot see you for
-//  high   on a floor 2.5 m and more over its own: no blow from below that cannot go up there, over and over
+//  high   on a floor 2.5 m and more over its own: it comes up, or strikes there; no blow from below that cannot go up, over and over
+// Between its moves it goes on its legs: never further in a step than it runs.
 // The numbers of every foe are printed, the ones past the limits below fail.
 //   node tests/hunt_logic_test.js [ids, comma between] [fields, default grave,castle,foundry]
 const path = require('path');
@@ -30,13 +31,15 @@ const LIMIT = { hit: 0.6, blind: 0.1, air: 0.1, idle: 4, comeK: 1 / 7, come0: 7 
       window.__one = null; H.pick = () => [window.__one]; H.count = () => 1;
       window.__log = null; const last = () => (__log && __log.moves.length ? __log.moves[__log.moves.length - 1] : null);
       const dp = C.damagePlayer; C.damagePlayer = function (a, i) { const m = last(); if (m && a > 0) m.hit++; return dp.apply(this, arguments); };
-      const NO = new Set(['summon', 'shield', 'blink', 'mblink', 'clones', 'dodge']);
-      window.__sees = (b) => { const h = (b.J && b.J.height) || 2; return G.world.los(new THREE.Vector3(b.pos.x, (b.y || 0) + Math.max(1, h * 0.8), b.pos.z), new THREE.Vector3(P.pos.x, P.pos.y + 1.2, P.pos.z)); };
+      const NO = new Set(['summon', 'shield', 'blink', 'mblink', 'clones', 'dodge', 'wind']); // ('wind': the doll winds itself up)
+      window.__sees = (b) => { const h = (b.J && b.J.height) || 2; const a = new THREE.Vector3(b.pos.x, H.feet(b) + (b.y || 0) + Math.max(1, h * 0.8), b.pos.z), dx = P.pos.x - b.pos.x, dz = P.pos.z - b.pos.z, l = Math.hypot(dx, dz) || 1;
+        return [0, 0.35, -0.35].some((s) => G.world.los(a, new THREE.Vector3(P.pos.x - dz / l * s, P.pos.y + 1.2, P.pos.z + dx / l * s))); }; // (past a post as thin as an arm it sees you still)
       // you at (x, y, z) for secs, it from where it is (or from at): what it did
       window.__watch = (b, you, at, secs, low) => {
-        if (at) { b.pos.x = at.x; b.pos.z = at.z; b.hu.lx = at.x; b.hu.lz = at.z; b.hu.run = b.hu.way2 = null; b.hu.giveT = 0; b.hu.blind = 0; b.hu.eyeT = 0; }
+        if (at) { b.pos.x = at.x; b.pos.z = at.z; b.hu.lx = at.x; b.hu.lz = at.z; b.hu.run = b.hu.way2 = null; b.hu.giveT = 0; b.hu.blind = 0; b.hu.eyeT = 0;
+          Object.assign(b.hu, { fy: 0, airY: null, arc: null, as: null, nav: false, perch: null, none: false, gap: false, vw: null, goT: 0, penT: 0, byWay: 0, holdT: 0, navT: 0 }); b.pos.y = 0; b.hY = 0; if (b.J.anim) b.hYbase = 0; }
         if (b.act) H.stop(b, 0.5); b.hp = b.maxHp * (low ? 0.4 : 0.95);
-        const L = (window.__log = { moves: [], first: null, idle: 0, way0: Math.hypot(you.x - b.pos.x, you.z - b.pos.z), way: 0 });
+        const L = (window.__log = { moves: [], first: null, idle: 0, way0: Math.hypot(you.x - b.pos.x, you.z - b.pos.z), way: 0, jump: 0 });
         let act = null, idle = 0, blind = 0, x0 = b.pos.x, z0 = b.pos.z;
         for (let t = 0; t < secs && !b.dead; t += 0.05) {
           if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; }
@@ -45,14 +48,15 @@ const LIMIT = { hit: 0.6, blind: 0.1, air: 0.1, idle: 4, comeK: 1 / 7, come0: 7 
           if (b.hp < b.maxHp * 0.3) b.hp = b.maxHp * 0.4;
           const dh = Math.hypot(P.pos.x - b.pos.x, P.pos.z - b.pos.z), sees = __sees(b); blind = sees ? 0 : blind + 0.05;
           const v = Math.hypot(b.pos.x - x0, b.pos.z - z0) / 0.05; L.way += v * 0.05; x0 = b.pos.x; z0 = b.pos.z;
-          if (b.act && b.act !== act && b.act.t < 0.3) { const k = b.act.k || b.act.id || 'move'; if (L.first === null) L.first = t; L.moves.push({ k, id: b.act.id || '', d: dh, dy: P.pos.y - (b.y || 0), blind: blind > 1, hit: 0, go: !NO.has(k) && b.act.cd === undefined || (!NO.has(k) && !!b.act.id) }); }
+          if (t > 0.1 && !b.act && !act && H.feet(b) === b.pos.y && b.hu.airY == null) L.jump = Math.max(L.jump, v * 0.05);
+          if (b.act && b.act !== act && b.act.t < 0.3 && !b.act.edge) { /* (edge: a leap up onto the floor you are on, no blow) */ const k = b.act.k || b.act.id || 'move'; if (L.first === null) L.first = t; L.moves.push({ k, id: b.act.id || '', d: dh, dy: P.pos.y - H.feet(b) - (b.y || 0), blind: blind > 1 && k !== 'huup', hit: 0, go: !NO.has(k) && b.act.cd === undefined || (!NO.has(k) && !!b.act.id) }); }
           act = b.act;
           idle = !b.act && v < 0.3 && dh > ((b.S && b.S.range) || 4) + 1 ? idle + 0.05 : 0; L.idle = Math.max(L.idle, idle);
         }
         const M = L.moves.filter((m) => m.go), by = {};
         for (const m of M) { const r = (by[m.k + (m.id && m.id !== m.k ? ':' + m.id : '')] = by[m.k + (m.id && m.id !== m.k ? ':' + m.id : '')] || [0, 0]); r[0]++; if (m.hit) r[1]++; }
         window.__log = null;
-        return { way0: +L.way0.toFixed(0), first: L.first === null ? null : +L.first.toFixed(1), d1: L.moves.length ? +L.moves[0].d.toFixed(0) : null, n: M.length, hit: M.filter((m) => m.hit).length, blind: M.filter((m) => m.blind).length, idle: +L.idle.toFixed(1), end: +Math.hypot(you.x - b.pos.x, you.z - b.pos.z).toFixed(0), by };
+        return { way0: +L.way0.toFixed(0), first: L.first === null ? null : +L.first.toFixed(1), d1: L.moves.length ? +L.moves[0].d.toFixed(0) : null, n: M.length, all: L.moves.length, hit: M.filter((m) => m.hit).length, blind: M.filter((m) => m.blind).length, idle: +L.idle.toFixed(1), jump: +L.jump.toFixed(2), end: +Math.hypot(you.x - b.pos.x, you.z - b.pos.z).toFixed(0), by };
       };
       // places to stand: 'flat' about 10 m off in its sight, 'wall' 5 - 16 m off and out of it, 'high' over its floor near its edge
       window.__places = (b) => {
@@ -86,12 +90,15 @@ const LIMIT = { hit: 0.6, blind: 0.1, air: 0.1, idle: 4, comeK: 1 / 7, come0: 7 
       console.log(`${id} (${f})`); check(st && st.id === id, `${id}: stands in the area`); if (!st) continue;
       const far = await J(`return __watch(__b, { x: ${st.you[0]}, y: ${st.you[1]}, z: ${st.you[2]} }, null, 40, false);`); say('far', far);
       check(far.first !== null && far.first <= LIMIT.come0 + far.way0 * LIMIT.comeK, `${id} far: comes and strikes in time (${far.first} s for ${far.way0} m)`);
+      check(far.jump <= 1, `${id} far: comes on its legs (${far.jump} m in a step)`);
       check(far.d1 === null || far.d1 <= 31, `${id} far: its first move is begun near you (${far.d1} m)`);
       for (const [what, low] of [['flat', false], ['flat', true], ['wall', false], ['high', true]]) {
         const r = await J(`return __pl.${what} ? __watch(__b, __pl.${what}, __home, ${what === 'flat' ? 40 : 30}, ${low}) : null;`); say(what + (what === 'flat' ? (low ? ' 2' : ' 1') : ''), r); if (!r) continue;
         if (what === 'flat') check(r.n > 3 && r.hit >= r.n * LIMIT.hit, `${id} ${what}${low ? ' 2' : ' 1'}: its moves come to one standing still (${r.hit}/${r.n})`);
         if (what === 'high') check(r.n - r.hit <= Math.max(2, r.n * (1 - LIMIT.hit)), `${id} high: no blows from below that cannot reach (${r.n - r.hit}/${r.n} missed)`);
+        if (what === 'wall' || what === 'high') check(r.first !== null && (30 - r.first) / r.all <= 8, `${id} ${what}: strikes again and again, does not only run about (${r.all} moves in 30 s, the first after ${r.first} s)`);
         check(r.blind <= Math.max(1, r.n * LIMIT.blind), `${id} ${what}: begins no move out of sight (${r.blind}/${r.n})`);
+        check(r.jump <= 1, `${id} ${what}: goes on its legs (${r.jump} m in a step)`);
         check(r.idle <= LIMIT.idle, `${id} ${what}: does not stand about (${r.idle} s)`);
       }
     }

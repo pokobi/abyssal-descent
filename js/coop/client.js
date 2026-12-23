@@ -540,8 +540,8 @@
       if (m.h) wrapNet(() => C.explode(V(...p), r, dmg, o));
       else { const q = V(...p); G.fx.explosion(q, r, o.color || 0xff9a40); G.sfx.explosion(q, r / 4); }
     };
-    K.handlers.tg = function (m) { const [p, r, dur, col, fan] = m.a; K.teleIn(m.n, FX.telegraph(V(...p), r, dur, col, fan)); };
-    K.handlers.tl = function (m) { const [a, b, w, dur, col] = m.a; K.teleIn(m.n, FX.teleLine(V(...a), V(...b), w, dur, col)); };
+    K.handlers.tg = function (m) { const [p, r, dur, col, fan, clip] = m.a; K.teleIn(m.n, FX.telegraph(V(...p), r, dur, col, fan || undefined, clip)); };
+    K.handlers.tl = function (m) { const [a, b, w, dur, col, clip] = m.a; K.teleIn(m.n, FX.teleLine(V(...a), V(...b), w, dur, col, clip)); };
     // ---------------- the state of the area ----------------
     K.handlers.o = function (m) {
       const O = GM.objective; if (!O || O.kind === 'trial') return;

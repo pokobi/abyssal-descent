@@ -521,8 +521,8 @@
         if (!a.tgt) { a.tgt = this.pos.clone().setY(0); a.o = this.pos.clone(); }
         if (a.t < W + AIR) {
           const q = c01((a.t - W) / AIR);
-          if (!a.up) { a.up = true; G.fx.dust(this.pos.clone().setY(0.2), V(0, 1, 0), 0x6a5a40, 10); G.sfx.whoosh(0.5, 0.8); }
-          this.pos.x = lerp(a.o.x, a.tgt.x, q); this.pos.z = lerp(a.o.z, a.tgt.z, q); this.yOff = Math.sin(q * PI) * 6;
+          if (!a.up) { a.up = true; a.arc = BS.arcOf(this, a.o, a.tgt, 6); G.fx.dust(this.pos.clone().setY(0.2), V(0, 1, 0), 0x6a5a40, 10); G.sfx.whoosh(0.5, 0.8); }
+          this.pos.x = lerp(a.o.x, a.tgt.x, q); this.pos.z = lerp(a.o.z, a.tgt.z, q); this.yOff = Math.sin(q * PI) * a.arc;
           Object.assign(s, { hy: -0.1, pit: lerp(-0.2, 0.6, q), hp: 0.1, lf: 0.4, rf: 0.3, fx: 0.15, fy: lerp(1.8, 1.2, q), fz: 0.4, fre: lerp(0.9, -1.2, q), fry: 0, sx: -0.7, sy: 1.4, sre: 0.6, sry: -1.6 });
           this.pr = 12; return false;
         }

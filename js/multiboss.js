@@ -193,7 +193,7 @@
   // two of a group that walk into each other are eased apart
   function spread(list, dt) {
     for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
-      const a = list[i], b = list[j]; if (a.dead || b.dead) continue;
+      const a = list[i], b = list[j]; if (a.dead || b.dead || (a.hu && b.hu && Math.abs(a.pos.y - b.pos.y) > 2)) continue;
       const ra = BS.radiusOf(a), rb = BS.radiusOf(b);
       const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, l = Math.hypot(dx, dz), ov = ra + rb - l;
       if (ov <= 0) continue;

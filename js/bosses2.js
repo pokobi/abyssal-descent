@@ -524,12 +524,12 @@
         if (!a.pil) {
           const ps = this.world.bossPillars.slice().sort((p, q) => distH(q, P.pos) - distH(p, P.pos));
           a.pil = ps[Math.floor(Math.random() * Math.min(3, ps.length))].clone().setY(9);
-          a.from = this.pos.clone();
+          a.from = this.pos.clone(); a.arc = BS.arcOf(this, a.from, a.pil.clone().setY(8), 6);
           G.sfx.whoosh(0.4, 1.4);
         }
         const k = Math.min(1, a.t / 0.7);
         G.fx.tracer(this.muzzleW(), a.pil, 0x9a8aa0, 0.02, 0.05);
-        this.pos.copy(a.from).lerp(a.pil.clone().setY(0), k); this.pos.y = Math.sin(k * Math.PI) * 6 + k * 8;
+        this.pos.copy(a.from).lerp(a.pil.clone().setY(0), k); this.pos.y = Math.sin(k * Math.PI) * a.arc + k * 8;
         if (k >= 1) { this.act = null; this.state = 'air'; this.airT = 0; this.vy = 4; this.slam = null; }
       } else if (a.k === 'cloak') {
         if (!a.on) { a.on = true; this.setCloak(true); G.sfx.magic(this.pos, 'dark'); G.fx.smoke(this.pos.clone().setY(1.5), 10, 1.2, 0x100810, 0.4, 0.8); }

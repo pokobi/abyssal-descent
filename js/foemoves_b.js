@@ -104,7 +104,7 @@
     update(e, A, dt, tgt, toT) {
       if (!A.on) { if (A.t < A.wind * 0.5) { A.f = dirTo(toT); A.aim.copy(tgt.eye); } else A.lockYaw = true; return MV.STAND; } // (where they go is settled half way through)
       e.yaw = Math.atan2(A.f.x, A.f.z);
-      if (!A.hop) { A.hop = true; A.L = H.run(H.onFloor(e.pos), A.f.clone().negate(), A.L); e.vel.y = HOP.vy; e.grounded = false; MV.sound('impHop', e.pos); FX().dust(e.pos.clone().setY(e.pos.y + 0.06), A.f.clone().setY(0.3), 0x8a8070, 7); }
+      if (!A.hop) { A.hop = true; A.L = H.run(H.onFloor(e.pos), A.f.clone().negate(), A.L); e.leapUp(HOP.vy, e.pos.clone().addScaledVector(A.f, -A.L), HOP.T); MV.sound('impHop', e.pos); FX().dust(e.pos.clone().setY(e.pos.y + 0.06), A.f.clone().setY(0.3), 0x8a8070, 7); }
       if (A.i < 3 && A.s >= HOP.at[A.i]) {
         const sd = A.i % 2 ? -1 : 1, p = V(e.pos.x + A.f.x * 0.42 + A.f.z * 0.16 * sd, e.pos.y + 0.95 * e.model.scale, e.pos.z + A.f.z * 0.42 - A.f.x * 0.16 * sd); A.i++;
         H.shoot(e, cold(e) ? 'frostorb' : 'fireball', p, A.aim.clone().sub(p).normalize(), HOP.v, { dmg: e.dmg * 0.6, radius: 0.24, life: 3 }); MV.sound('impThrow', p); if (cold(e)) G.sfx.ice(p); else G.sfx.fire(p);

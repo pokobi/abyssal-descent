@@ -45,6 +45,9 @@
   const SPREAD = { 2: [-9, 9], 3: [0, -13, 13] }; // (where a group stands, multiboss.js: the plinths are set there too)
   const SC = 4.8;          // the figure is made at a man's measure (model units) and stood up this many times bigger
   const PLINTH = { r: 3.3, h: 1.3, z: -17 }; // its plinth: radius, height, how far north of the hall's middle
+  const TOP = PLINTH.h + 0.05, TOPR = PLINTH.r * 0.98; // (its top as you stand on it)
+  // how high what you stand on may be for a swing to come at its height, and for a shock along the floor to run up over it
+  const SWING_UP = 3.6, SHOCK_UP = 1.6;
   const DECOR = [[-16, -26], [16, -26], [-29, -10], [29, -10]]; // the small statues: off the hall's middle (x, z)
 
   // ================================================================ the figure, made once (shared by every body: the looks are on the materials)
@@ -338,7 +341,8 @@
   // ================================================================ the pose (joints from a few numbers; the same on the dormant copy)
   const _t = V(), _p = V(), _d = V(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _u = V(), _x = V(), _y = V(), _z = V(), _w = V();
   const UPV = V(0, 1, 0);
-  // the base pose a: { crouch, lean, twist, roll, rh:[x,y,z], rd:[x,y,z], rp:[x,y,z], lh, lp, tilt, wF, wU, wW, beat, headP, headY, gait:[zR,yR,pR,zL,yL,pL], lift, kneel }
+  // (rs: how far the shaft is let out through the hand, its head that much further off)
+  // the base pose a: { crouch, lean, twist, roll, rs, rh:[x,y,z], rd:[x,y,z], rp:[x,y,z], lh, lp, tilt, wF, wU, wW, beat, headP, headY, gait:[zR,yR,pR,zL,yL,pL], lift, kneel }
   function pose(J, a, t) {
     const H = HBo(), { hips, spine, head, arms, L } = J;
     J.lift.position.y = a.lift || 0;
@@ -364,8 +368,8 @@
     H.reach(Lf, P, a.lh[0], a.lh[1], a.lh[2], _p.set(a.lp[0], a.lp[1], a.lp[2]), null, 0);
     J.fig.updateMatrixWorld(true);
     // the spear: its grip where the right hand shut, its head along rd
-    gripAt(J, R, _t); J.spear.position.copy(_t);
-    _d.set(a.rd[0], a.rd[1], a.rd[2]).normalize(); _q.setFromUnitVectors(_z.set(0, 0, 1), _d); J.spear.quaternion.copy(_q);
+    gripAt(J, R, _t);
+    _d.set(a.rd[0], a.rd[1], a.rd[2]).normalize(); J.spear.position.copy(_t).addScaledVector(_d, a.rs || 0); _q.setFromUnitVectors(_z.set(0, 0, 1), _d); J.spear.quaternion.copy(_q);
     // the scales: hung from the left hand, upright in the world whatever the body does; the beam tilted
     gripAt(J, Lf, _t); J.scales.position.copy(_t);
     spine.getWorldQuaternion(_q).invert(); J.root.getWorldQuaternion(QR); J.scales.quaternion.copy(_q.multiply(QR));
@@ -392,7 +396,7 @@
   // up behind, the head bowed
   const PRAY = { crouch: 0.02, lean: 0.05, twist: 0, roll: 0, rh: [-0.03, 0.4, 0.17], rd: [0.08, 1, -0.12], rp: [-0.9, -0.5, -0.4], lh: [0.03, 0.42, 0.17], lp: [0.9, -0.5, -0.4], tilt: 0, wF: 1, wU: 0.15, wW: 0, beat: 0, headP: 0.42, headY: 0, gait: GAIT0, lift: 0, blow: 0 };
   const IDLE = { crouch: 0.03, lean: 0.03, twist: 0, roll: 0, rh: [-0.27, 0.2, 0.2], rd: [0.02, 1, 0.06], rp: [-0.8, -0.6, -0.3], lh: [0.28, 0.16, 0.24], lp: [0.8, -0.6, -0.3], tilt: 0, wF: 0.45, wU: 0, wW: 0, beat: 0, headP: 0.12, headY: 0, gait: GAIT0, lift: 0, blow: 0 };
-  const KEYS = ['crouch', 'lean', 'twist', 'roll', 'tilt', 'wF', 'wU', 'wW', 'beat', 'headP', 'headY', 'lift', 'blow', 'kneel'];
+  const KEYS = ['crouch', 'lean', 'twist', 'roll', 'tilt', 'wF', 'wU', 'wW', 'beat', 'headP', 'headY', 'lift', 'blow', 'kneel', 'rs'];
   const VKEYS = ['rh', 'rd', 'rp', 'lh', 'lp'];
   const copyPose = (src) => { const o = {}; for (const k of KEYS) o[k] = src[k] || 0; for (const k of VKEYS) o[k] = src[k].slice(); o.gait = (src.gait || GAIT0).slice(); return o; };
   const setPose = (dst, src) => { for (const k of KEYS) dst[k] = src[k] || 0; for (const k of VKEYS) { dst[k][0] = src[k][0]; dst[k][1] = src[k][1]; dst[k][2] = src[k][2]; } return dst; };
@@ -620,7 +624,7 @@
       endAct(quiet) {
         const a = this.act; this.act = null;
         const live = (t) => t && t.active && t.t < t.ml;
-        if (a && quiet) { for (const t of a.tele || []) if (live(t)) G.fx.endTeleLine(t); if (live(a.tc)) G.fx.endTelegraph(a.tc); }
+        if (a && quiet) { for (const t of a.tele || []) { this.offPlinths(t); if (live(t)) G.fx.endTeleLine(t); } this.offPlinths(a.tc); if (live(a.tc)) G.fx.endTelegraph(a.tc); }
         if (a && a.ray) { a.ray = null; }
         this.T.lift = 0; this.look.charge = 0;
         if (!quiet) this.cd = NUM.cd[Math.min(2, this.phase - 1)];
@@ -631,9 +635,36 @@
         const a = this.act, rate = this.atkRate();
         G.fx.teleK = rate;
         let done = false;
-        try { a.t += dt * rate; done = this['a_' + a.k] ? this['a_' + a.k](a, dt * rate, dt) : true; } finally { G.fx.teleK = 1; }
+        try {
+          a.t += dt * rate; done = this['a_' + a.k] ? this['a_' + a.k](a, dt * rate, dt) : true;
+          if (this.plinths) { this.onPlinths(a.tc); for (const t of a.tele || []) this.onPlinths(t); for (const p of a.pts || []) this.onPlinths(p.tc); if (this.heavy) this.onPlinths(this.heavy.tl); }
+        } finally { G.fx.teleK = 1; }
         if (done && this.act === a) this.endAct(false);
       }
+      // a warning laid on the hall's floor lies on the tops of the plinths it takes in too: the same one again up there, cut to the round
+      onPlinths(o) {
+        if (!o || !o.active || !o.m) return;
+        if (o._pg !== o.gen) { o._pg = o.gen; o.ups = []; }
+        const m = o.m, u = m.material.uniforms, lane = u.uLane.value > 0.5, left = (o.ml - o.t) * (G.fx.teleK || 1), sa = Math.sin(m.rotation.y), ca = Math.cos(m.rotation.y);
+        for (let i = 0; i < this.plinths.length; i++) {
+          const p = this.plinths[i], had = o.ups[i];
+          if (had) { if (had[0].active && had[0].gen === had[1]) { const n = had[0].m; n.position.x = m.position.x; n.position.z = m.position.z; n.rotation.y = m.rotation.y; } continue; }   // (it goes where the one below goes)
+          const dx = p.x - m.position.x, dz = p.z - m.position.z, clip = [p.x, p.z, TOPR];
+          if (lane ? Math.abs(dx * ca - dz * sa) > u.uHW.value + TOPR || Math.abs(dx * sa + dz * ca) > u.uHL.value + TOPR : Math.hypot(dx, dz) > o.r + TOPR) continue;
+          if (!G.fx.teleAll().some((z) => !z.active && (z.m.material.uniforms.uLane.value > 0.5) === lane)) return;   // (none to spare: those on the floor come first)
+          const c = V(m.position.x, TOP, m.position.z), L = u.uHL.value, q = lane ? G.fx.teleLine(c.clone().add(V(-sa * L, 0, -ca * L)), c.clone().add(V(sa * L, 0, ca * L)), u.uHW.value * 2, left, o.col, clip) : G.fx.telegraph(c, o.r, left, o.col, u.uFan.value < 3.15 ? [m.rotation.y, u.uFan.value] : undefined, clip);
+          if (q) o.ups[i] = [q, q.gen];
+        }
+      }
+      offPlinths(o) { if (!o || !o.ups || o._pg !== o.gen) return; for (const e of o.ups) if (e && e[0].active && e[0].gen === e[1]) G.fx.endTelegraph(e[0]); o.ups = null; }
+      // a shock running out along the floor from c to r in T seconds: over the plinths it meets it runs along their tops
+      shock(c, r, T, o) {
+        const q = Object.assign({ style: 'shock', dome: false, lin: true }, o);
+        VX().nova(c.clone(), r, T, q);
+        for (const p of this.plinths || []) if (hd(p, c) < r + TOPR) VX().nova(V(c.x, TOP, c.z), r, T, Object.assign({}, q, { clip: [p.x, p.z, TOPR] }));
+      }
+      // how far your feet are over the floor a shock runs along, be it the hall's or a plinth's top
+      feet() { const y = BS.standY(); return Pl().pos.y - (y > 0 && y <= SHOCK_UP ? y : 0); }
       hit(dmg, src, pos, elem) { this.hurtPlayer(dmg, src || 'melee', pos, elem); }
       fwd(o) { return (o || T0).set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
       partW(j, x, y, z) { j.updateWorldMatrix(true, false); return V(x, y, z).applyMatrix4(j.matrixWorld); }
@@ -653,7 +684,15 @@
       inSight(p) { const c = this.partW(this.J.spine, 0, 0.35, 0.15); return G.world.los(c, p); }
 
       // ================================================================ the attacks
-      // swipe: the spear drawn back across the right side, then swung round low before it (jump it, or be out of its reach)
+      // the spear's head brought to psi (from where it faces), at the knee over a floor at height y: the shaft let out through the hand,
+      // lifted clear of a plinth it comes over
+      sweepTo(psi, y) {
+        const g = this.J.spear.getWorldPosition(T3), an = this.yaw + psi, q = T2.set(this.pos.x + Math.sin(an) * 10, y + 0.7, this.pos.z + Math.cos(an) * 10);
+        if (this.plinths) for (const k of [0.55, 0.7, 0.85, 1]) { const x = lerp(g.x, q.x, k), z = lerp(g.z, q.z, k), lo = TOP + 0.3 - lerp(g.y, q.y, k); if (lo > 0 && this.plinths.some((p) => Math.hypot(p.x - x, p.z - z) < PLINTH.r + 0.1)) q.y += lo / k; }
+        this.aimDir(q, this.T.rd);
+      }
+      // swipe: the spear drawn back across the right side, then swung round low before it (jump it, or be out of its reach): low over the
+      // floor, or over the top of the plinth you are on
       a_swipe(a, dt, rdt) {
         const P = Pl(), T = this.T, W = a.wind;
         setPose(T, IDLE); T.wF = 0.3;
@@ -661,7 +700,9 @@
         if (a.t < W) {
           this.face(P.pos, rdt, 2.2);
           const e = ease(a.t / W);
-          T.twist = -0.55 * e * dir; T.crouch = 0.06 + 0.06 * e; T.lean = 0.08 * e; T.roll = 0.04 * e * dir;
+          // (at the height of what you stand on, as it is 0.3 s before it comes)
+          if (a.fy === undefined || a.t < W - 0.3 * this.atkRate()) { const y = BS.standY(); a.fy = y > 0 && y <= SWING_UP ? y : 0; }
+          T.twist = -0.55 * e * dir; T.crouch = 0.06 + 0.15 * e; T.lean = 0.08 * e; T.rs = 0.45 * e; T.roll = 0.04 * e * dir;
           lerp3(T.rh, IDLE.rh, dir > 0 ? [-0.42, 0.22, -0.12] : [0.25, 0.25, 0.2], e); T.rd[0] = -0.9 * dir; T.rd[1] = -0.12; T.rd[2] = -0.35; lerp3(T.lh, IDLE.lh, [0.34, 0.2, 0.12], e);
           if (!a.tc) { a.tc = G.fx.telegraph(this.pos.clone().setY(0), a.r, (W - a.t), COL.phys); sfx('attackWind', this.pos.clone().setY(5), true); sfx('stoneGrind', this.pos.clone().setY(4), 0.5); }
           return false;
@@ -669,17 +710,19 @@
         const s = (a.t - W) / 0.5;
         if (s <= 1) {
           const e = ease(s), an = (-1.3 + 2.6 * e) * dir;
-          T.twist = (-0.55 + 1.15 * e) * dir; T.crouch = 0.12; T.lean = 0.1; T.roll = -0.04 * dir;
-          T.rh[0] = -0.2 + Math.sin(an) * 0.32; T.rh[1] = 0.22; T.rh[2] = 0.12 + Math.cos(an) * 0.3; T.rd[0] = Math.sin(an); T.rd[1] = -0.14; T.rd[2] = Math.cos(an);
-          if (!a.sw) { a.sw = 1; sfx('whoosh', 0.9, 1.2); VX().slash(this.pos.clone().setY(0.9), this.fwd(T1).clone(), a.r, 4.2, this.J.v.glow, { tilt: 0.05, cw: dir < 0, dur: 0.45 }); }
-          // the head of the spear is what hits: as it passes you, within its reach and low enough (it passes at the knee)
+          T.twist = (-0.55 + 1.15 * e) * dir; T.crouch = 0.21; T.lean = 0.16; T.roll = -0.04 * dir; T.rs = 0.5;
+          T.rh[0] = -0.2 + Math.sin(an) * 0.32; T.rh[1] = 0.08; T.rh[2] = 0.12 + Math.cos(an) * 0.3;
+          { const e2 = ease(s + 0.12 * this.atkRate()); this.sweepTo((-1.85 + 3.75 * e2) * dir, a.fy); }   // (the arm follows a little late: sent on ahead by that)
+          if (!a.sw) { a.sw = 1; sfx('whoosh', 0.9, 1.2); VX().slash(this.pos.clone().setY(a.fy + 0.9), this.fwd(T1).clone(), a.r, 4.2, this.J.v.glow, { tilt: 0.05, cw: dir < 0, dur: 0.45 }); }
+          // the head of the spear is what hits: as it passes you, within its reach and low enough (it passes at the knee over what you
+          // stood on: jumped, or down off the plinth, it goes under or over you)
           const d = this.playerDistH(), psi = an + T.twist, pv = a.psi ?? -1.85 * dir, pa = U.wrapAngle(Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z) - this.yaw);
           a.psi = psi;
-          if (!a.hitP && d < a.r && d > 2 && P.pos.y < 1.15) {
+          if (!a.hitP && d < a.r && d > 2 && P.pos.y < a.fy + 1.15 && P.pos.y > a.fy - 0.9) {
             const tg = T1.set(P.pos.x - this.pos.x, 0, P.pos.z - this.pos.z).normalize();
             if (pa > Math.min(pv, psi) - 0.1 && pa < Math.max(pv, psi) + 0.1) { a.hitP = true; this.hit(a.dmg, 'melee', this.spearTip(), null); const side = T2.set(tg.z, 0, -tg.x).multiplyScalar(-dir); P.vel.addScaledVector(side, 8).addScaledVector(tg, 6); P.vel.y = Math.max(P.vel.y, 3.5); sfx('impact', P.pos.clone(), 'stone'); }
           }
-          if (Math.random() < 0.6) FX().dust(this.spearTip().setY(0.1), YV, 0xb8b0a0, 2);
+          if (Math.random() < 0.6) FX().dust(this.spearTip().setY(a.fy + 0.1), YV, 0xb8b0a0, 2);
           return false;
         }
         if (a.combo > 1 && (a.n || 1) < a.combo) { a.n = (a.n || 1) + 1; a.t = W * 0.45; a.tc = null; a.hitP = false; a.sw = 0; a.psi = undefined; return false; }
@@ -855,7 +898,7 @@
       dropHeavy() {
         const h = this.heavy; if (!h) return;
         if (h.m.parent) h.m.parent.remove(h.m); this.owned = this.owned.filter((o) => o !== h.m);
-        if (h.tl && h.tl.active && h.tl.t < h.tl.ml) G.fx.endTeleLine(h.tl);
+        this.offPlinths(h.tl); if (h.tl && h.tl.active && h.tl.t < h.tl.ml) G.fx.endTeleLine(h.tl);
         this.heavy = null;
       }
       // descent: up on its wings over the hall, over you a moment, then down onto the circle; the shock runs out over the floor (jump it)
@@ -888,10 +931,10 @@
         // (a breath between the blow and its ring: time to jump it)
         if (!a.rn && a.t - a.lt > 0.25) {
           const c = a.c; a.rn = 1;
-          VX().nova(c.clone(), a.ring, 0.7, { style: 'shock', dome: false, ground: COL.holy });
+          this.shock(c, a.ring, 0.7 / this.atkRate(), { ground: COL.holy });
         }
         const rs = a.t - a.lt - 0.25, rf = a.ring * Math.min(1, rs / 0.7), d = this.playerDistH();
-        if (!a.hitP && !a.rg && rs < 0.75 && d > a.r && Math.abs(d - rf) < 1.0 && P.pos.y < 0.8) { a.rg = 1; this.hit(NUM.dmg.ring, 'aoe', a.c.clone(), null); P.vel.y = Math.max(P.vel.y, 3); }
+        if (!a.hitP && !a.rg && rs < 0.75 && d > a.r && Math.abs(d - rf) < 1.0 && this.feet() < 0.8) { a.rg = 1; this.hit(NUM.dmg.ring, 'aoe', a.c.clone(), null); P.vel.y = Math.max(P.vel.y, 3); }
         T.crouch = rs < 0.6 ? 0.25 : 0.12; T.kneel = rs < a.rec * 0.7 ? 1 : 0; T.lean = rs < 0.6 ? 0.35 : 0.15;
         return rs + 0.25 > a.rec;
       }
@@ -924,12 +967,12 @@
           a.go = 1; a.lt = a.t; lk.charge = 0;
           const c = this.partW(J.spine, 0, 0.35, 0.15);
           FX().flash(c, J.v.glow, 260, 0.45, 80); sfx('starBurst'); sfx('explosion', c, 1.2); Pl().addShake(0.7);
-          VX().nova(this.pos.clone().setY(0), a.cover ? a.r : 16, 0.6, { style: 'shock', dome: true, ground: J.v.glow });
+          VX().nova(this.pos.clone().setY(0), a.cover ? a.r : 16, a.cover ? 0.6 : 0.6 / this.atkRate(), { style: 'shock', dome: true, ground: J.v.glow, lin: !a.cover });
           if (a.cover) { if (this.playerDistH() < a.r && this.inSight(P.chestPos())) this.hit(a.dmg, 'aoe', c.clone(), null); }
         }
         const s = a.t - a.lt, e = ease(Math.min(1, s / 0.25));
         T.wW = 1 - e; T.wU = 0.9 * e; T.wF = 0; T.lean = -0.25 * e; T.headP = -0.3 * e; lerp3(T.rh, [-0.12, 0.36, 0.16], [-0.42, 0.42, 0.1], e); lerp3(T.lh, [0.12, 0.36, 0.18], [0.44, 0.44, 0.1], e); T.rd[0] = -0.5; T.rd[1] = 0.8;
-        if (!a.cover) { const rf = 16 * Math.min(1, s / 0.6), d = this.playerDistH(); if (!a.rg && s < 0.65 && Math.abs(d - rf) < 1.0 && P.pos.y < 0.8) { a.rg = 1; this.hit(a.dmg * 0.6, 'aoe', this.pos.clone(), null); } }
+        if (!a.cover) { const rf = 16 * Math.min(1, s / 0.6), d = this.playerDistH(); if (!a.rg && s < 0.65 && Math.abs(d - rf) < 1.0 && this.feet() < 0.8) { a.rg = 1; this.hit(a.dmg * 0.6, 'aoe', this.pos.clone(), null); } }
         return s > a.rec;
       }
       // statue: it goes back up onto its plinth (or kneels where it is) and is stone again; the small statues of the hall wake and fight
@@ -977,19 +1020,17 @@
         if (gone || this.statT > NUM.statueMax) {
           if (!this.wakeT) {
             this.wakeT = 0.01;
-            this.wakeC = V(this.pos.x, 0, this.pos.z); G.fx.telegraph(this.wakeC.clone(), 3, 0.6, COL.holy); sfx('chant', 0.9, this.pos.clone().setY(9));
+            this.wakeC = V(this.pos.x, 0, this.pos.z); G.fx.telegraph(V(this.pos.x, this.statLift ? TOP : 0, this.pos.z), 3, 0.6, COL.holy); sfx('chant', 0.9, this.pos.clone().setY(9));
           }
         }
         if (this.wakeT) {
           this.wakeT += dt; lk.stone = Math.max(0, 1 - this.wakeT * 1.5); lk.core = 1.5;
           if (!this._wr && this.wakeT > 0.6) {
-            this._wr = 1; this._wrT = 0; VX().nova(this.wakeC.clone(), 13, 0.65, { style: 'shock', dome: false, ground: COL.holy }); FX().flash(this.pos.clone().setY(8), this.J.v.glow, 160, 0.3, 40); sfx('starRing'); Pl().addShake(0.6);
+            this._wr = 1; this._wrT = 0; this.shock(this.wakeC, 13, 0.65, { ground: COL.holy }); FX().flash(this.pos.clone().setY(8), this.J.v.glow, 160, 0.3, 40); sfx('starRing'); Pl().addShake(0.6);
           }
           if (this._wr) {
             this._wrT += dt; const rf = 13 * Math.min(1, this._wrT / 0.65), d = this.playerDistH();
-            // (jumped: the feet over the floor under them, be it the hall's or its plinth's)
-            const fl = this.world.floorBelow ? Math.max(0, this.world.floorBelow(P.pos.x, P.pos.y + 0.05, P.pos.z)) : 0;
-            if (!this._wh && this._wrT < 0.7 && Math.abs(d - rf) < 1.0 && P.pos.y < this.statLift + 0.8 && P.pos.y - fl < 0.8) { this._wh = 1; this.hit(NUM.dmg.wake, 'aoe', this.wakeC.clone(), null); P.vel.y = Math.max(P.vel.y, 3); }
+            if (!this._wh && this._wrT < 0.7 && Math.abs(d - rf) < 1.0 && this.feet() < 0.8) { this._wh = 1; this.hit(NUM.dmg.wake, 'aoe', this.wakeC.clone(), null); P.vel.y = Math.max(P.vel.y, 3); }
           }
           // down off the plinth to the front
           if (this.wakeT > 0.9) {

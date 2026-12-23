@@ -1420,7 +1420,7 @@
             return { x: 0, z: 0 };
           }
           if (inWind) return { x: 0, z: 0 };
-          if (!A.leapt) { A.leapt = true; const sp = A.kind === 'pounce' ? 13 : 12; const lead = Math.min(1, distH / sp); this.vel.x = (toT.x + tgt.vel.x * lead * 0.5) / Math.max(l, 1) * sp; this.vel.z = (toT.z + tgt.vel.z * lead * 0.5) / Math.max(l, 1) * sp; this.vel.y = 5.5; this.grounded = false; G.sfx.monster(this.pos, def.sound, def.pitch, 0.8); }
+          if (!A.leapt) { A.leapt = true; const sp = A.kind === 'pounce' ? 13 : 12; const lead = Math.min(1, distH / sp); this.vel.x = (toT.x + tgt.vel.x * lead * 0.5) / Math.max(l, 1) * sp; this.vel.z = (toT.z + tgt.vel.z * lead * 0.5) / Math.max(l, 1) * sp; this.leapUp(5.5); G.sfx.monster(this.pos, def.sound, def.pitch, 0.8); }
           this.atk = Math.min(1, (A.t - A.wind) * 4);
           if (!A.hit && this.centerPos().distanceTo(tgt.eye) < this.radius + 1.0) { A.hit = true; hitPlayer(this.dmg); G.vfx.slash(this.centerPos(), V(Math.sin(this.yaw), 0, Math.cos(this.yaw)), this.radius + 1.0, 1.7, 0xff7060, { tilt: 1.0, dur: 0.1, r0: this.radius * 0.5 }); }
           if (A.t - A.wind > 0.25 && this.grounded || A.t > 2) end();
@@ -1450,7 +1450,7 @@
         }
         case 'bounce': {
           if (inWind) return { x: 0, z: 0 };
-          if (!A.leapt) { A.leapt = true; const t = 0.7; this.vel.x = toT.x / t; this.vel.z = toT.z / t; this.vel.y = 7; this.grounded = false; G.sfx.monster(this.pos, 'slosh', def.pitch, 0.8); }
+          if (!A.leapt) { A.leapt = true; const t = 0.7; this.vel.x = toT.x / t; this.vel.z = toT.z / t; this.leapUp(7); G.sfx.monster(this.pos, 'slosh', def.pitch, 0.8); }
           this.atk = 0.5;
           if (A.t - A.wind > 0.2 && this.grounded && !A.hit) { A.hit = true; G.fx.ring(this.pos, 2.4 + this.radius, 0x6aa040, 0.35); G.vfx.area(this.pos.clone(), 2.4 + this.radius, 'acid', 0.4); G.sfx.monster(this.pos, 'slosh', def.pitch * 0.8, 1); if (Math.hypot(tgt.pos.x - this.pos.x, tgt.pos.z - this.pos.z) < 2.4 + this.radius && Math.abs(tgt.pos.y - this.pos.y) < 1.5) hitPlayer(this.dmg, 'aoe'); }
           if (A.hit || A.t > 2.5) end();
@@ -1598,7 +1598,7 @@
           if (this.erupt.t > 0.85) {
             this.pos.x = this.erupt.c.x; this.pos.z = this.erupt.c.z; this.pos.y = this.erupt.c.y;
             this.burrowed = false; this.model.group.visible = true; this.emergeT = 0; this.surfaceT = U.rand(3, 4.5);
-            this.vel.y = 9; this.grounded = false;
+            this.leapUp(9, this.pos);
             G.fx.debris(this.pos, G.world.mats.rock, 10, 0.3, 7); G.fx.dust(this.pos, V(0, 1, 0), 0x7a6a50, 16); G.sfx.explosion(this.pos, 0.6);
             if (Math.hypot(tgt.pos.x - this.pos.x, tgt.pos.z - this.pos.z) < 2.6 && tgt.isPlayer && Math.abs(tgt.pos.y - this.pos.y) < 1.5) { C.damagePlayer(this.dmg * 1.3, { src: 'melee', attacker: this, blA: '地中からの突き上げ', pos: this.pos.clone(), elem: this.def.elem }); P.vel.y = 7; }
             if (this.tele) { G.fx.endTelegraph(this.tele); this.tele = null; }
@@ -1754,11 +1754,14 @@
         }
       } else this.swimUpT = 0;
       // vertical / ground
-      this.vel.y -= 22 * dt;
+      // (a leap kept low under a roof falls slower until it is down, or until something else throws it: leapUp)
+      if (this.arcT > 0) { this.arcT -= dt; if (this.grounded || deepQ || this.vel.y > this.arcV + 0.01) this.arcT = 0; }
+      const grav = this.arcT > 0 ? this.arcG : 22;
+      this.vel.y -= grav * dt; this.arcV = this.vel.y;
       if (deepQ && deepQ.open && this.vel.y < -E.SINK_OPEN) this.vel.y = -E.SINK_OPEN; // (water with no bed, the frozen lake: a body sinks through it, it does not fall)
       // (in the air out of the water it rises and falls as it did on a 144 Hz screen, at any rate: by the speed after this frame's gravity,
       // and 22·dt·(dt − 1/144)/2 more - nothing at 144 Hz. A leap so goes as high and as far, and lands when it did, on any screen)
-      let ny = this.pos.y + this.vel.y * dt + (deepQ || this.grounded ? 0 : 11 * dt * (dt - H144));
+      let ny = this.pos.y + this.vel.y * dt + (deepQ || this.grounded ? 0 : grav / 2 * dt * (dt - H144));
       // rising (a blow, a leap): the head stops under what is over it. Without this the wall test (pushOut) found the body's centre inside
       // the slab the head had entered and threw it sideways to the slab's edge: a tall foe struck in a low room, out through its wall
       if (this.vel.y > 0 && !this.boss && !this.tramp && !deepQ) {
@@ -1831,6 +1834,15 @@
       w.query(x - 0.01, -60, z - 0.01, x + 0.01, y + 0.01, z + 0.01, out);
       let best = -100; for (const c of out) if (c.y1 <= y + 0.02 && c.y1 > best && c.y0 < yWas + 0.2) best = c.y1;
       out.length = 0; return best;
+    }
+    // off its feet at vy, to come down at `to` (the end of its run along the floor when not given) T s later: as high as that takes it
+    // under the open sky; lower under a roof, and lighter for as long as it lasts, so that it is down there at the same moment
+    leapUp(vy, to, T) {
+      const w = G.world, q = this.vel; T = T || vy / 11;
+      const far = (1 - Math.exp(-KB_K * T)) / KB_K, b = to || V(this.pos.x + q.x * far, this.pos.y, this.pos.z + q.z * far), h0 = 2.75 * T * T;
+      const h = w && w.arcRoom ? w.arcRoom(this.pos, b, h0, this.height, this.radius * 0.5) : h0;
+      q.y = vy; this.arcT = 0; this.grounded = false;
+      if (h < h0) { const h1 = Math.max(h, 0.04); q.y = (b.y - this.pos.y + 4 * h1) / T; this.arcG = 8 * h1 / (T * T); this.arcT = T + 0.05; this.arcV = q.y; }
     }
     ceilAbove(yTo) {
       const w = G.world, r = this.radius * 0.6, y0 = this.pos.y + 0.2, out = E._ceilQ || (E._ceilQ = []); // (from just over the feet: a slab it has begun to rise or dive into is a ceiling too, never a wall to be shoved sideways out of)
@@ -2307,6 +2319,8 @@
     // field is not made again for them. flowT is left run out, so the first frame a reader is there again makes it at once)
     let flowUse = false;
     if (flowT <= 0) for (const e of E.list) if (e.alive && !e.custom) { flowUse = true; break; }
+    // (the elite hunt's great foes come by it too, with no other foe left: huntup.js)
+    if (flowT <= 0 && !flowUse && G.Hunt && G.Hunt.byField && G.Hunt.byField()) flowUse = true;
     if (flowUse) {
       flowT = 0.3;
       const d = C.getDecoy();

@@ -212,7 +212,7 @@
     w.r += speed * dt * b.rate();
     if (w.sr) w.sr.set(w.r, Math.max(0, 1 - w.r / maxR) * 0.9 + 0.1);
     const P = Pl(), d = Math.hypot(P.pos.x - c.x, P.pos.z - c.z);
-    if (!w.hit && Math.abs(d - w.r) < 0.75 && P.pos.y < 0.9) { w.hit = true; b.hit(dmg, 'aoe', c); const k = flat(P.pos.clone().sub(c)); P.vel.addScaledVector(k, 7); P.vel.y = Math.max(P.vel.y, 4); }
+    if (!w.hit && (Math.abs(d - w.r) < 0.75 || (w.r < 1.4 && d < w.r)) && P.pos.y < 0.9) { w.hit = true; b.hit(dmg, 'aoe', c); const k = flat(P.pos.clone().sub(c)); P.vel.addScaledVector(k, 7); P.vel.y = Math.max(P.vel.y, 4); }
     if (Math.random() < 0.7) { const an = Math.random() * Math.PI * 2; G.fx.sparks(V(c.x + Math.cos(an) * w.r, 0.3, c.z + Math.sin(an) * w.r), V(0, 1, 0), 2, col, 3); }
     return false;
   }
@@ -367,7 +367,8 @@
     const P = Pl();
     if (a.t < 0.35) {
       const away = flat(this.pos.clone().sub(P.pos));
-      this.dash(away.x, away.z, 13, dt); this.hY = Math.sin(a.t / 0.35 * Math.PI) * 1.3; this.pose = 'dodge'; this.face(P.pos, dt, 12);
+      if (a.arc === undefined) a.arc = BS.arcOf(this, this.pos, this.pos.clone().addScaledVector(away, 4.5), 1.3);
+      this.dash(away.x, away.z, 13, dt); this.hY = Math.sin(a.t / 0.35 * Math.PI) * a.arc; this.pose = 'dodge'; this.face(P.pos, dt, 12);
       return false;
     }
     this.hY = 0; this.pose = 'throw'; this.face(P.pos, dt, 12);
@@ -411,7 +412,8 @@
       G.fx.beam(a.c.clone().setY(0.2), a.c.clone().setY(4.5), 0xe0e6ff, 0.12, 0.35); G.sfx.swing(true, 'blade'); G.sfx.explosion(a.c, 0.6);
       if (Math.hypot(P.pos.x - a.c.x, P.pos.z - a.c.z) < 2.6 && P.pos.y < 3) { this.hit(26, 'aoe', a.c); P.vel.y = Math.max(P.vel.y, 10); }
     }
-    this.hY = Math.max(0, Math.sin(Math.min(1, (a.t - UP) / 0.6) * Math.PI) * 2.2);
+    if (a.arc === undefined) a.arc = BS.arcOf(this, this.pos, this.pos, 2.2);
+    this.hY = Math.max(0, Math.sin(Math.min(1, (a.t - UP) / 0.6) * Math.PI) * a.arc);
     return a.t > UP + 0.7;
   }
   // 三日月: a spinning cut that sends a low crescent wave rolling out; jump over it (two in the second phase)
@@ -580,7 +582,7 @@
     if (a.st === 'air') {
       this.pose = 'leap';
       const f = Math.min(1, lt / air);
-      this.pos.lerpVectors(a.from, a.c, f); this.pos.y = 0; this.hY = Math.sin(f * Math.PI) * 3.4;
+      this.pos.lerpVectors(a.from, a.c, f); this.pos.y = 0; this.hY = Math.sin(f * Math.PI) * a.c.arc;
       this.trail(dt, 0.05, 0x60b0ff);
       if (f >= 1) {
         this.hY = 0;
@@ -823,7 +825,7 @@
     }
     const f = Math.min(1, (a.t - 0.4) / air);
     this.pose = 'spin'; this.yaw += dt * 9;
-    this.pos.lerpVectors(a.from, a.to, f); this.pos.y = 0; this.hY = Math.sin(f * Math.PI) * 6;
+    this.pos.lerpVectors(a.from, a.to, f); this.pos.y = 0; this.hY = Math.sin(f * Math.PI) * a.to.arc;
     this.trail(dt, 0.06, 0xff8040);
     const nb = this.phase > 1 ? 4 : 3;
     while (a.bombs.length < nb && f >= (a.bombs.length + 0.5) / nb) {

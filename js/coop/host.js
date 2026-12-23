@@ -359,8 +359,9 @@
       }
       if (mv.length || teEnd.length) { K.send({ t: 'tv', m: mv, e: teEnd }); teEnd = []; }
     }
-    FX.telegraph = function (p, r, dur, color, fan) { const n = K.live ? ++teN : 0; if (n) K.send({ t: 'tg', n, a: fan ? [K.vec(p), r, real(dur), color, fan.map((v) => Math.round(v * 1000) / 1000)] : [K.vec(p), r, real(dur), color] }); return teleOut(tg.call(FX, p, r, dur, color, fan), n); };
-    FX.teleLine = function (a, b, width, dur, color) { const n = K.live ? ++teN : 0; if (n) K.send({ t: 'tl', n, a: [K.vec(a), K.vec(b), width, real(dur), color] }); return teleOut(tl.call(FX, a, b, width, dur, color), n); };
+    const mil = (q) => q.map((v) => Math.round(v * 1000) / 1000);
+    FX.telegraph = function (p, r, dur, color, fan, clip) { const n = K.live ? ++teN : 0; if (n) K.send({ t: 'tg', n, a: [K.vec(p), r, real(dur), color].concat(fan || clip ? [fan ? mil(fan) : 0] : [], clip ? [mil(clip)] : []) }); return teleOut(tg.call(FX, p, r, dur, color, fan, clip), n); };
+    FX.teleLine = function (a, b, width, dur, color, clip) { const n = K.live ? ++teN : 0; if (n) K.send({ t: 'tl', n, a: [K.vec(a), K.vec(b), width, real(dur), color].concat(clip ? [mil(clip)] : []) }); return teleOut(tl.call(FX, a, b, width, dur, color, clip), n); };
 
     // ---------------- areas ----------------
     const ea = GM.enterArea;

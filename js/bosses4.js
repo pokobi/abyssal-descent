@@ -436,7 +436,8 @@
         }
         case 'slam': { // circle at self (or at the player)
           if (!a.c) { a.c = (a.at === 'player' ? P.pos.clone() : this.pos.clone().addScaledVector(fwd, a.off || 0)).setY(0); a.tele = G.fx.telegraph(a.c, a.r, wind, a.col || 0xff4020); sfxW(); }
-          if (a.t < wind) { if (a.at !== 'player') this.face(P.pos, dt, 2); this.hY = a.jump ? Math.sin(Math.min(1, a.t / wind) * Math.PI) * a.jump : 0; break; }
+          if (a.jump && a.arc === undefined) a.arc = BS.arcOf(this, this.pos, this.pos, a.jump);
+          if (a.t < wind) { if (a.at !== 'player') this.face(P.pos, dt, 2); this.hY = a.jump ? Math.sin(Math.min(1, a.t / wind) * Math.PI) * a.arc : 0; break; }
           this.pose.hit = 1;
           if (!a.done) {
             a.done = true; this.hY = 0;
@@ -463,7 +464,7 @@
           if (a.t < wind) { this.face(a.c, dt, 6); this.hY = -0.4 * this.pose.k; break; }
           const f = Math.min(1, (a.t - wind) / (a.air || 0.7));
           this.pos.lerpVectors(a.from, a.c, f); this.pos.y = 0;
-          this.hYbase = Math.sin(f * Math.PI) * (a.height || 7);
+          this.hYbase = Math.sin(f * Math.PI) * a.c.arc;
           if (f >= 1 && !a.done) {
             a.done = true; this.hYbase = 0;
             G.fx.explosion(a.c.clone().setY(0.4), a.r * 0.6, 0xffa060, { decal: false, noRing: true }); G.vfx.nova(a.c.clone(), a.r, 0.14, { style: 'shock', dome: false }); G.fx.debris(a.c.clone().setY(0.4), G.world.mats.rock, 8, 0.3, 8); G.sfx.explosion(a.c, 1.3); P.addShake(0.7);
@@ -482,8 +483,10 @@
             const aim = P.chestPos().add(P.vel.clone().multiplyScalar(a.lead || 0.25));
             const dir = aim.sub(from).normalize();
             const cnt = (a.n || 3) + (BS.diffRank && BS.diffRank() >= 2 ? 1 : 0), spr = a.spread || 0.25;
+            // (an even fan has its gap in the middle: turned by half a gap, one way and then the other, so that a shot goes where you stand)
+            const turn = cnt % 2 ? 0 : (a.step % 2 ? 1 : -1) * spr / (cnt - 1);
             for (let i = 0; i < cnt; i++) {
-              const off = cnt === 1 ? 0 : (i - (cnt - 1) / 2) * spr / Math.max(1, cnt - 1) * 2;
+              const off = cnt === 1 ? 0 : turn + (i - (cnt - 1) / 2) * spr / Math.max(1, cnt - 1) * 2;
               const d = dir.clone().applyAxisAngle(V(0, 1, 0), off);
               C().spawnProjectile({ kind: a.proj || 'darkorb', pos: from.clone(), vel: d.multiplyScalar(a.speed || 22), grav: a.grav || 0, owner: 'enemy', dmg: a.dmg * this.dmgScale, radius: a.rad || 0.45, life: a.life || 3.5, attacker: this.main, elem: a.elem, onHitPlayer: a.web ? () => { P.st.slow = 2.5; } : undefined, onEnd: a.pool ? (p) => C().zone(V(p.pos.x, 0.05, p.pos.z), 1.8, 4, a.pool, 8 * this.dmgScale, { enemy: true }) : undefined });
             }
@@ -497,7 +500,9 @@
           while ((a.step || 0) < (a.waves || 1) && a.t >= wind + (a.step || 0) * 0.5) {
             const k = a.step = (a.step || 0) + 1;
             const cnt = a.n || 16, from = this.pos.clone().setY(a.y || 1.4);
-            for (let i = 0; i < cnt; i++) { const an = (i + k * 0.5) / cnt * Math.PI * 2; C().spawnProjectile({ kind: a.proj || 'soul', pos: from.clone(), vel: V(Math.cos(an), 0, Math.sin(an)).multiplyScalar(a.speed || 12), owner: 'enemy', dmg: a.dmg * this.dmgScale, radius: 0.5, life: 4, attacker: this.main, elem: a.elem }); }
+            // (the elite hunt's: its first ring is turned so that one of it goes where you stand, the next so that you are in the gap)
+            if (a.an0 === undefined) a.an0 = this.hu ? Math.atan2(P.pos.z - this.pos.z, P.pos.x - this.pos.x) - Math.PI / cnt : 0;
+            for (let i = 0; i < cnt; i++) { const an = a.an0 + (i + k * 0.5) / cnt * Math.PI * 2; C().spawnProjectile({ kind: a.proj || 'soul', pos: from.clone(), vel: V(Math.cos(an), 0, Math.sin(an)).multiplyScalar(a.speed || 12), owner: 'enemy', dmg: a.dmg * this.dmgScale, radius: 0.5, life: 4, attacker: this.main, elem: a.elem }); }
             G.sfx.magic(this.pos, 'dark'); G.fx.ring(this.pos.clone().setY(0.3), 6, a.col || 0x9a50ff, 0.4);
           }
           if (a.t > wind + (a.waves || 1) * 0.5 + 0.5) this.end();

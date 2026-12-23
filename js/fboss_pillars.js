@@ -810,7 +810,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       // a leap: from where it is to p1 (on the surface whose normal is up1, heading fwd1) over T s, rising apex m; mode after
       leapTo(p1, up1, fwd1, T, apex, mode, then) {
         const q1 = frameQ(up1, fwd1, new THREE.Quaternion());
-        this.lp = { p0: this.bp.clone(), p1: p1.clone(), q0: this.qv.clone(), q1, up: up1.clone(), fwd: fwd1.clone(), T, t: 0, apex, mode, then };
+        this.lp = { p0: this.bp.clone(), p1: p1.clone(), q0: this.qv.clone(), q1, up: up1.clone(), fwd: fwd1.clone(), T, t: 0, apex: BS.arcOf(this, this.bp, p1, apex), mode, then };
         this.mode = 'air'; this.pil = null;
         G.sfx.whoosh && G.sfx.whoosh(0.5, 0.8, true);
       }

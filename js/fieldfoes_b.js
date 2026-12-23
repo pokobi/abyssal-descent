@@ -344,7 +344,7 @@
         if (A.t - A.rt < RISE) return STAND;
         A.ph = 'leap'; A.lt = A.t;
         const dx = A.c.x - e.pos.x, dz = A.c.z - e.pos.z, l = Math.hypot(dx, dz) || 1, sp = Math.min(11, l / 0.35);
-        e.vel.x = dx / l * sp; e.vel.z = dz / l * sp; e.vel.y = 5; e.grounded = false;
+        e.vel.x = dx / l * sp; e.vel.z = dz / l * sp; e.leapUp(5);
         G.fx.dust(e.pos.clone(), V(0, 1, 0), 0x8ab0a8, 8); G.sfx.monster(e.pos, 'slosh', 1.0, 1);
       }
       e.atk = 1;

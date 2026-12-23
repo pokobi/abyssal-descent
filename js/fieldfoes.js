@@ -1254,7 +1254,7 @@
     can: (e, tgt, toT, d) => (d < e.def.range && Math.abs(toT.y) < 2 ? 0.5 : null), // (it walks in close, then lunges: a lunge carries about 2 m)
     update(e, A, dt, tgt, toT, d, inWind) {
       if (inWind) return { x: 0, z: 0 };
-      if (!A.leapt) { A.leapt = true; const l = Math.max(d, 1), sp = 11; e.vel.x = toT.x / l * sp; e.vel.z = toT.z / l * sp; e.vel.y = 5; e.grounded = false; G.sfx.monster(e.pos, 'groan', e.def.pitch, 0.9); } // (a heavy lunge: the plain lunge's arc, a little slower)
+      if (!A.leapt) { A.leapt = true; const l = Math.max(d, 1), sp = 11; e.vel.x = toT.x / l * sp; e.vel.z = toT.z / l * sp; e.leapUp(5); G.sfx.monster(e.pos, 'groan', e.def.pitch, 0.9); } // (a heavy lunge: the plain lunge's arc, a little slower)
       e.atk = Math.min(1, (A.t - A.wind) * 4);
       if (!A.hit && Math.hypot(tgt.pos.x - e.pos.x, tgt.pos.z - e.pos.z) < e.radius + 1.15 && Math.abs(tgt.pos.y - e.pos.y) < 1.8) {
         A.hit = true; hitP(e, tgt, e.dmg);
@@ -1501,7 +1501,7 @@
     can: (e, tgt, toT, d) => (d < e.def.range && Math.abs(toT.y) < 2 ? 0.8 : null),
     update(e, A, dt, tgt, toT, d, inWind) {
       if (inWind) { if (!A.snd) { A.snd = true; sndNet(e.pos, 'wWind'); } e.yaw = Math.atan2(toT.x, toT.z); return { x: 0, z: 0 }; }
-      if (!A.leapt) { A.leapt = true; const l = Math.max(d, 1), sp = 7.5; e.vel.x = toT.x / l * sp; e.vel.z = toT.z / l * sp; e.vel.y = 3.4; e.grounded = false; }
+      if (!A.leapt) { A.leapt = true; const l = Math.max(d, 1), sp = 7.5; e.vel.x = toT.x / l * sp; e.vel.z = toT.z / l * sp; e.leapUp(3.4); }
       const t = A.t - A.wind;
       e.atk = Math.min(1, t * 5);
       if (!A.hit && Math.hypot(tgt.pos.x - e.pos.x, tgt.pos.z - e.pos.z) < e.radius + 1.0 && Math.abs(tgt.pos.y - e.pos.y) < 1.8) {

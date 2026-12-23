@@ -1021,7 +1021,7 @@
       }
       // 飛びかかり: the wing cases thrown open, the wings out, up into the air, over you, and down (leave the mark; jump its ring)
       a_dive(a, dt) {
-        const s = this.ps, OP = 0.6, UPT = 0.8, FLY = 1.3, LOCK = 1.0, DN = 0.24, HY = 7.5;
+        const s = this.ps, OP = 0.6, UPT = 0.8, FLY = 1.3, LOCK = 1.0, DN = 0.24, HY = a.arc ?? (a.arc = BS.arcOf(this, this.pos, Pl().pos.clone().setY(0), 7.5));
         a.brk = OP;
         Object.assign(s, { ely: 1, wing: 1, ant: 1, jaw: 0.4 });
         this.buzz = a.t > OP * 0.6 ? 1 : 0;

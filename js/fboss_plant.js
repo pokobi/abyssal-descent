@@ -939,7 +939,8 @@
         if (!a.tc) { a.tc = G.fx.telegraph(this.pos.clone().setY(0), a.r, (W + 0.3), COL.phys); sfx('plantFoeNet', this.pos.clone().setY(3), 'mCharge'); }
         if (a.t < W) { const e = ease(a.t / W); T.crouch = 0.3 + 1.2 * e; T.lean = 0.1 + 0.15 * e; T.cP = -0.9 * e - 0.4; T.aP = -0.9 * e - 0.3; T.cE = -0.3; T.aE = -0.4; this.face(P.pos, rdt, 1.5); return false; }
         const s = a.t - W;
-        if (s < 0.3) { this.jumpY = Math.sin(s / 0.3 * Math.PI) * 1.6; T.crouch = 0.1; T.lean = -0.05; return false; }
+        if (a.arc === undefined) a.arc = BS.arcOf(this, this.pos, this.pos, 1.6);
+        if (s < 0.3) { this.jumpY = Math.sin(s / 0.3 * Math.PI) * a.arc; T.crouch = 0.1; T.lean = -0.05; return false; }
         if (!a.land) {
           a.land = 1; this.jumpY = 0; T.crouch = 1.3; T.lean = 0.28; a.lt = a.t;
           const c = this.pos.clone().setY(0); VX().nova(c, a.r, 0.4, { style: 'shock', dome: false, ground: 0xffc080 }); VX().quake && VX().quake(c, a.r, this.fwd(T1).clone());
@@ -959,10 +960,10 @@
           if (!a.sw) { a.sw = 1; sfx('plantFoeNet', this.pos.clone().setY(3), 'mCharge'); sfx('mech', 'boltBack', 0, 1.4); }
           return false;
         }
-        if (!a.c) { a.c = this.solid(this.arenaClamp(P.pos.clone().setY(0)), this.S.radius); a.from = this.pos.clone(); a.tc = G.fx.telegraph(a.c.clone(), a.r, a.air + 0.05, COL.phys); FX().dust(this.pos.clone(), YV, 0x7a6a50, 14); sfx('whoosh', 1.0, 1.0); }
+        if (!a.c) { a.c = this.solid(this.arenaClamp(P.pos.clone().setY(0)), this.S.radius); a.from = this.pos.clone(); a.arc = BS.arcOf(this, a.from, a.c, a.height); a.tc = G.fx.telegraph(a.c.clone(), a.r, a.air + 0.05, COL.phys); FX().dust(this.pos.clone(), YV, 0x7a6a50, 14); sfx('whoosh', 1.0, 1.0); }
         const f = Math.min(1, (a.t - W) / a.air);
         if (f < 1) {
-          this.pos.lerpVectors(a.from, a.c, ease(f)); this.pos.y = 0; this.jumpY = Math.sin(f * Math.PI) * a.height; T.crouch = 0.1 + Math.abs(f - 0.5) * 0.8; T.lean = -0.1 + f * 0.3;
+          this.pos.lerpVectors(a.from, a.c, ease(f)); this.pos.y = 0; this.jumpY = Math.sin(f * Math.PI) * a.arc; T.crouch = 0.1 + Math.abs(f - 0.5) * 0.8; T.lean = -0.1 + f * 0.3;
           for (const ft of this.feet) { ft.sw = false; ft.lift = 1; }
           return false;
         }

@@ -719,7 +719,9 @@
       if (!b.on) { // landing: the rope dips and starts to swing
         const f = Math.min(12, Math.max(0, -(preVy || 0)));
         b.bobV += f * 0.1;
-        G.sfx.chain(0.25, 0.2 + f * 0.03);
+        // (off its edge and on again from one frame to the next is no new landing: it rang some thirty times a second there)
+        if (!(T - b.rang < 0.35)) G.sfx.chain(0.25, 0.2 + f * 0.03);
+        b.rang = T;
       }
       // it carries you only on its centre line and nudges you away from it (an inverted pendulum): steer with the side keys
       Pl.pos.z += dz * 2.6 * dt;

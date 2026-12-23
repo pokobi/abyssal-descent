@@ -1354,6 +1354,7 @@
     for (const o of G.enemies.inRadius(c, 10)) if (o.alive && !o.ally && !o._crown) { G.fx.beam(c, o.centerPos(), 0xffd040, 0.06, 0.3); W.crown(o); }
   };
   let xrMat = null, gxMat = null, xrOn = false, gxOn = false;
+  const sightOff = (e) => { for (const x of e._xr || []) x.removeFromParent(); if (e._gx) e._gx.removeFromParent(); e._xr = e._gx = null; };
   W.sightFx = function (s) {
     const ads = P.adsActive && !P.meleeMode;
     const xr = !!(ads && s && s.xray), gx = !!(ads && s && s.godEye);
@@ -1361,7 +1362,9 @@
     if (!xrMat) xrMat = new THREE.MeshBasicMaterial({ color: 0xff6a3a, transparent: true, opacity: 0.35, depthTest: false, depthWrite: false });
     if (!gxMat) gxMat = new THREE.SpriteMaterial({ color: 0xffd860, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false });
     for (const e of G.enemies.list) {
-      if (!e.alive || !e.model || !e.model.group) continue;
+      // (one that fell while you looked: the glow comes off its body, or it would stay lit through walls, aiming or not)
+      if (!e.alive) { sightOff(e); continue; }
+      if (!e.model || !e.model.group) continue;
       const near = e.pos.distanceTo(P.pos) < 70;
       if (xr && near && !e._xr) { e._xr = []; const ms = []; e.model.group.traverse((o) => { if (o.isMesh && o.geometry && !o.userData.tgtHull && !o.userData.xr && o.visible) ms.push(o); }); for (const o of ms) { const x = new THREE.Mesh(o.geometry, xrMat); x.userData.xr = true; x.renderOrder = 998; x.raycast = () => {}; o.add(x); e._xr.push(x); } } // (collected first: adding while walking the tree would walk into the new ones)
       if (e._xr) for (const x of e._xr) x.visible = xr && near;

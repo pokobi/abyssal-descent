@@ -715,6 +715,7 @@
   const MINE = new Set(['ult_barrage', 'ult_barrage_hold', 'ult_barrage_wind', 'ult_barrage_windU', 'ult_barrage_throw', 'ult_barrage_throwU', 'ult_barrage_away']);
   let FL = null;   // { sk, ph: 'take' | 'idle' | 'wind' | 'throw', t, under, btn, rel, queued, weapon, melee, area, lit, hiss, thrown, throwId }
   A.flareHeld = () => !!FL;
+  A.flareEase = () => { if (FL && FL.ph === 'wind') { FL.ph = 'idle'; FL.t = 0; FL.queued = -1; hideGuide(); } }; // (GH.ease's)
   const prop = () => (CA && CA.flareProp ? CA.flareProp() : null);
   // (while it is in the hand no other motion takes the arms - a skill goes off without one, as with a grenade in the hand - and the
   // buttons that throw it do not cut its motion short as they would a skill's: the sights' button, a fire press with a hand weapon)

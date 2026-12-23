@@ -95,7 +95,7 @@ const T = {
   arrival: ['tests/arrival_test.js'], coop_arrival: ['tests/coop/arrival_test.js'],
   startlock: ['tests/startlock_test.js'],
   metatome: ['tests/metatome_test.js'],
-  bounty: ['tests/bounty_test.js'], mpick: ['tests/mpick_test.js'],
+  bounty: ['tests/bounty_test.js'], mpick: ['tests/mpick_test.js'], mthrow: ['tests/mthrow_test.js'],
   merc: ['tests/merc_test.js'], coop_mercst: ['tests/coop/mercst_test.js'],
   armorlook: ['tests/armorlook_test.js'],
   groundlook: ['tests/groundlook_test.js'],
@@ -171,6 +171,7 @@ const MAP = [
   [/^js\/(multiboss|runplan|bosses|bosses4|bosses7|duel)\.js$|^js\/coop\/(host|client|bossobj|duel)\.js$|^tests\/(coop\/)?multiboss_test\.js$/, ['multiboss', 'coop_multiboss']], // (guardians in groups)
   [/^js\/runplan\.js$/, ['runplan', 'solo_smoke']],
   [/^js\/(coop\/)?\w+\.js$|^tests\/xnames_test\.js$/, ['xnames']], // (the extra's names: extra / nightmare / abyss only through R.look / R.label - plain node, quick)
+  [/^js\/(mobile(hud)?|grenhold|ultimates)\.js$|^tests\/mthrow_test\.js$/, ['mthrow']], // (a throw with two fingers down; the flare rolled by one press; drawn back and the game stopped)
   [/^js\/(mobile(hud)?|input)\.js$/, ['mobile']],
   [/^js\/(player|abilities|ui|input|mobile(hud)?|invui|skillstone|devmode|midsave|ultimates|codex|guide)\.js$|^js\/game\.js$|^tests\/slot5_test\.js$/, ['slot5']], // (the fourth skill slot, open from the start: on the HUD, taken, cast by its keys, swapped, saved and resumed (an older save too); the key settings; the phone's tiles)
   [/^js\/(abilities|ultimates|skillaug|grenfx|grenhold|itemanim)\.js$/, ['skill']],

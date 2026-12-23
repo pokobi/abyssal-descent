@@ -863,7 +863,7 @@
     K.onFrame = function (dt) {
       // (the hall of descent has no gates: hall.js)
       if (!G.world || !GM.run || K.hall) return;
-      if (G.world !== lastWorld) { lastWorld = G.world; lastArea = null; K._owned = []; prep(); at = null; choosing = false; for (const p of K.players.values()) { p.at = null; p.bn = 0; } }
+      if (G.world !== lastWorld) { lastWorld = G.world; lastArea = null; K._owned = (G.world.interactables || []).filter((it) => it.owner !== undefined); prep(); at = null; choosing = false; for (const p of K.players.values()) { p.at = null; p.bn = 0; } }
       hallDoor(G.world);
       if (GM.bossEngaged) hallOpen(G.world);
       hallGate(G.world, dt);

@@ -65,10 +65,14 @@
   const tapKey = (c) => { keyEv('keydown', c); setTimeout(() => keyEv('keyup', c), 45); };
   const mouseEv = (type, b) => { const e = new MouseEvent(type, { button: b, bubbles: true, cancelable: true }); e.__m = 1; window.dispatchEvent(e); };
   const bind = (a) => (G.BIND[a] && G.BIND[a][0]) || null;
-  let adsOn = false, fireN = 0;
+  let adsOn = false, fireN = 0, fireAside = 0; // fireAside: fingers still on a fire button whose press has been set aside (asideFire)
   function setAds(on) { if (on === adsOn) return; adsOn = on; mouseEv(on ? 'mousedown' : 'mouseup', 2); }
   function fireDown() { if (fireN++ === 0) mouseEv('mousedown', 0); }
   function fireUp() { if (fireN > 0 && --fireN === 0) mouseEv('mouseup', 0); }
+  // a finger lifted from a fire button; and the fire buttons held let go of for the hand's throw, which has the trigger for itself from there
+  // (left held, it wound the throw the moment it was up, and the first of the two fingers lifted threw it)
+  function fingerUp() { if (fireAside > 0) fireAside--; else fireUp(); }
+  function asideFire() { if (fireN > 0) { fireAside += fireN; fireN = 0; mouseEv('mouseup', 0); } }
   function releaseAll() {
     // (a skill or a throwable in the hand is put away, not set off by its key coming up)
     if (castOn()) G.SkillCast.putAway();
@@ -76,7 +80,7 @@
     adsHeld = false; gunTap = null; gunEl.classList.remove('press');
     for (const c of [...down]) ku(c);
     if (adsOn) { adsOn = false; mouseEv('mouseup', 2); }
-    if (fireN > 0) { fireN = 0; mouseEv('mouseup', 0); }
+    fireAside = 0; if (fireN > 0) { fireN = 0; mouseEv('mouseup', 0); }
     stick.id = null; stickEl.classList.remove('on'); stickHome();
     aimers.length = 0;
     for (const a of ['forward', 'back', 'left', 'right']) ku(bind(a));
@@ -151,8 +155,8 @@
   // cls mv: what stays plain to see while a skill is in the hand (the moves)
   const grenOn = () => !!(G.GrenHold && G.GrenHold.active()), castOn = () => !!(G.SkillCast && G.SkillCast.active());
   const BTN = [
-    { id: 'fire', ic: 'fire', t: '射撃', s: 80, side: 'r', x: 108, by: 98, cls: 'fire', w: 1.8, d: fireDown, u: fireUp, look: true, in: `<svg class="md" viewBox="0 0 80 80" fill="none"><circle class="pr" cx="40" cy="40" r="39.2" pathLength="100" transform="rotate(-90 40 40)"/></svg>${ICON.reload.replace('<svg ', '<svg class="rl" ')}<i class="pc"></i><b class="n"></b><small></small>` },
-    { id: 'fireL', ic: 'fire', t: '左の射撃', s: 56, side: 'l', x: 64, by: 200, cls: 'fire', d: fireDown, u: fireUp, look: true, only: () => opts().mFireL !== false },
+    { id: 'fire', ic: 'fire', t: '射撃', s: 80, side: 'r', x: 108, by: 98, cls: 'fire', w: 1.8, d: fireDown, u: fingerUp, look: true, in: `<svg class="md" viewBox="0 0 80 80" fill="none"><circle class="pr" cx="40" cy="40" r="39.2" pathLength="100" transform="rotate(-90 40 40)"/></svg>${ICON.reload.replace('<svg ', '<svg class="rl" ')}<i class="pc"></i><b class="n"></b><small></small>` },
+    { id: 'fireL', ic: 'fire', t: '左の射撃', s: 56, side: 'l', x: 64, by: 200, cls: 'fire', d: fireDown, u: fingerUp, look: true, only: () => opts().mFireL !== false },
     { id: 'ads', ic: 'ads', t: '構え', s: 46, side: 'r', x: 192, by: 58, d: adsDown, u: adsUp },
     { id: 'tech', t: 'スキル', s: 68, side: 'r', x: 194, by: 144, cls: 'art', flick: true, bare: true },
     { id: 'jump', ic: 'jump', t: 'ジャンプ', s: 50, side: 'r', x: 40, by: 160, cls: 'mv', d: () => kd(bind('jump')), u: () => ku(bind('jump')) },
@@ -172,14 +176,14 @@
   // (the game's keys only answer in the state they expect: a button on screen means the state is "playing" even if the game was left in "resuming")
   function asPlaying() { const GM = GMr(); if (GM && GM.state === 'resuming') { GM.state = 'playing'; G.ui.clearScreen(); } }
   const buzz = (n) => { if (navigator.vibrate && !opts().mNoVib) { try { navigator.vibrate(n); } catch (er) { /* ignore */ } } };
-  // the sights: a press takes them up, the next puts them down. With a blade: the heavy blow. With a throwable in the hand: held, the low throw.
+  // the sights: a press takes them up, the next puts them down. With a blade: the heavy blow. With a throwable or the flare in the hand: held, the low throw.
   // With a skill in the hand: turned, its last place taken back, or put away (skillcast.js, as the PC's right button)
   let adsHeld = false;
   function adsDown() {
     const P = G.player;
     if (castOn()) { I.mpressed[2] = true; return; }
-    if (P && P.meleeMode && !grenOn()) { mouseEv('mousedown', 2); setTimeout(() => mouseEv('mouseup', 2), 70); }
-    else if (grenOn()) { setAds(false); adsHeld = true; mouseEv('mousedown', 2); }
+    if (P && P.meleeMode && !grenOn()) { adsOn = false; mouseEv('mousedown', 2); setTimeout(() => mouseEv('mouseup', 2), 70); }
+    else if (grenOn() || (G.abilities.flareHeld && G.abilities.flareHeld())) { setAds(false); adsHeld = true; mouseEv('mousedown', 2); }
     else setAds(!adsOn);
   }
   function adsUp() { if (adsHeld) { adsHeld = false; mouseEv('mouseup', 2); } }
@@ -255,7 +259,7 @@
       if (i >= 0 && holds(i) && t - f.selT >= (f.sel === 'mid' ? 240 : 60)) return take(i);
     } else {
       if (f.sel === 'up' && t - f.selT > 150 && G.abilities.grenOwned().length > 1) { f.wheel = true; f.key = bind('grenade'); f.keyT = t; petals(false); kd(f.key); return; }
-      if (f.sel === 'mid' && !f.wind && t - f.t0 > 200 && G.abilities.grenOwned().length) { f.wind = 1; f.windT = t; inHand(f); if (!grenOn()) tapKey(bind('grenade')); }
+      if (f.sel === 'mid' && !f.wind && t - f.t0 > 200 && G.abilities.grenOwned().length) { f.wind = 1; f.windT = t; asideFire(); inHand(f); if (!grenOn()) tapKey(bind('grenade')); }
       if (f.wind === 1) { if (G.GrenHold.idle()) { f.wind = 2; f.windT = t; fireDown(); } else if (t - f.windT > 1200) flickDead(); return; }
       if (f.wind === 2) { if (t - f.windT > 300 && !G.GrenHold.winding()) flickDead(); return; }
     }

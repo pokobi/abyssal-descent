@@ -487,7 +487,7 @@
           if (a.rings.length > i || a.t < W + i * GAP) continue;
           const c = this.bellW().setY(0), Pp = Pl();
           a.rings.push({ c, t0: a.rt, hit: false });
-          G.vfx.nova(c.clone(), RR, RD, { style: 'shout', jump: true, hw: 1.0 }); G.sfx.ordeal && G.sfx.ordeal('bell', c, 1); G.sfx.bell && G.sfx.bell(); Pp.addShake(0.5);
+          G.vfx.nova(c.clone(), RR, RD, { style: 'shout', tall: 3.4, hw: 1.0 }); G.sfx.ordeal && G.sfx.ordeal('bell', c, 1); G.sfx.bell && G.sfx.bell(); Pp.addShake(0.5);
           G.fx.dust(this.bellW(), V(0, 1, 0), 0x8a7a60, 10);
         }
         const Pp = Pl(), f = this.fwd();

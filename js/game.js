@@ -3031,6 +3031,7 @@
     G.ui.pause();
   }
   GM.resume = function () {
+    G.GrenHold.ease(); G.abilities.flareEase(); // (one drawn back when the game was stopped is not thrown by the button's being forgotten)
     if (I.locked) { GM.state = 'playing'; G.ui.clearScreen(); I.softClear(); return; }
     GM.state = 'resuming';
     G.ui.clearScreen();

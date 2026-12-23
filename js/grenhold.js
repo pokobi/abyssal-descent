@@ -11,6 +11,8 @@
 
   GH.active = () => !!h;
   GH.winding = () => !!(h && h.ph === 'wind');
+  // (the buttons forgotten while the game stood still: back up and still, not thrown - game.js GM.resume)
+  GH.ease = () => { if (h && h.ph === 'wind') { h.ph = 'idle'; h.t = 0; hideGuide(); } };
   GH.idle = () => !!(h && h.ph === 'idle'); // (up and still: the phone's button winds it from here, mobile.js)
 
   // ---------------- viewmodel ----------------

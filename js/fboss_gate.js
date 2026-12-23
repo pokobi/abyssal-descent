@@ -436,7 +436,7 @@
         if (!a.e && a.t >= AIM) {
           const f = this.fwd(); a.f = f; a.o = this.pos.clone().setY(0); a.e = a.o.clone();
           for (let d = 1; d <= 26; d++) { const x = a.o.x + f.x * d, z = a.o.z + f.z * d; if (!this.inHall(x, z, 4)) break; a.e.set(x, 0, z); }
-          a.tele = G.fx.teleLine(a.o, a.e, 4.4, W - AIM, 0xff5030); a.sm = a.e.clone().addScaledVector(f, 3.5); G.fx.telegraph(a.sm, 3, W - AIM + hd(a.o, a.e) / 16 * this.atkRate(), 0xff5030); // (where the ram strikes as the run ends)
+          a.tele = G.fx.teleLine(a.o, a.e, 4.4, W - AIM, 0xff5030); a.sm = a.e.clone().addScaledVector(f, 3.5); a.smT = G.fx.telegraph(a.sm, 3, W - AIM + hd(a.o, a.e) / 16 * this.atkRate(), 0xff5030); // (where the ram strikes as the run ends)
           G.sfx.attackWind(this.pos, true); this.hint('charge', '⚠ 突進 — 横に出ろ');
         }
         const lowered = { pit: 0.42, hy: -0.18, hz: 0.06, hp: -0.1, gx: -0.16, gy: 1.0, gz: 0.25, ry: 0.06, re: -0.06 };
@@ -452,6 +452,7 @@
           if (!a.hitP && hd(Pp.pos, this.pos) < 2.8 && Pp.pos.y < 3.3) { a.hitP = true; this.hit(DM.charge, 'melee', this.pos.clone()); Pp.vel.addScaledVector(a.f, 9); Pp.vel.x += -a.f.z * 6; Pp.vel.z += a.f.x * 6; Pp.vel.y = Math.max(Pp.vel.y, 5); }
           if (left <= 0.5 || (moved < 0.02 && a.t > W + 0.2) || a.t > W + 3) {
             a.stop = a.t; const c = this.headW().setY(0), Pp2 = Pl();
+            if (hd(c, a.sm) >= 1.5) G.fx.endTelegraph(a.smT);
             G.fx.explosion(c.clone().setY(0.6), 2.2, 0x7a5a3a, { decal: false, noRing: true }); G.fx.debris(c.clone().setY(1.2), (G.world.mats && G.world.mats.rock) || this.M.stone, 14, 0.3, 9); G.sfx.explosion(c, 1.4); Pp2.addShake(0.7);
             // (only at its mark - not where a pillar stopped it short - and not on one the run itself has struck)
             if (!a.hitP && hd(c, a.sm) < 1.5 && hd(Pp2.pos, a.sm) < 3 && Pp2.pos.y < 3) this.hit(DM.charge * 0.6, 'aoe', c);

@@ -1057,11 +1057,12 @@
       float top = 0.2 + 0.8 * fbm(vec2(x * 0.9 + uSeed * 3.0, 0.5));
       if (uHot > 0.5) {
         float body = (1.0 - smoothstep(top - 0.3, top, y)) * (0.6 + 0.4 * smoothstep(0.38, 0.62, n * 0.6 + n2 * 0.55));
-        float k = clamp(body * 0.9, 0.0, 0.88) * uA * smoothstep(0.02, 0.3, vFace);
+        float tl = step(1.5, uHot);   // (a tall one: thinner, so that you see through it, and hardly lit)
+        float k = clamp(body * 0.9, 0.0, 0.88) * mix(1.0, 0.7, tl) * uA * smoothstep(0.02, 0.3, vFace);
         if (k < 0.01) discard;
         float fv = exp(-uFogD * uFogD * vDepth * vDepth * 0.5);
-        vec3 grit = vec3(1.0, 0.92, 0.82) * mix(0.14, 0.055, smoothstep(0.85, 1.0, uLit)) * (0.55 + 0.8 * n2);   // (paler than a dark floor; darker than a pale one, out in the light)
-        vec3 heat = uCol * (exp(-y * 5.5) * 0.6 * (0.4 + n) + 0.05 * smoothstep(top - 0.32, top - 0.08, y)) * k;
+        vec3 grit = vec3(1.0, 0.92, 0.82) * mix(0.14, 0.055, smoothstep(0.85, 1.0, uLit)) * (0.55 + 0.8 * n2) * (1.0 + tl);   // (paler than a dark floor; darker than a pale one, out in the light)
+        vec3 heat = uCol * (exp(-y * 5.5) * 0.6 * (0.4 + n) + 0.05 * smoothstep(top - 0.32, top - 0.08, y)) * k * mix(1.0, 0.3, tl);
         gl_FragColor = vec4(heat * fv + mix(uFogC, grit, fv) * k, k);
         return;
       }
@@ -1074,7 +1075,7 @@
       gl_FragColor = vec4(em * fogv + mix(uFogC, dust, fogv) * a, a);
     }`;
   let swGeo = null;
-  const swMat = (color, hot) => premul(new THREE.ShaderMaterial({ uniforms: { uR: { value: 1 }, uA: { value: 1 }, uHot: { value: hot ? 1 : 0 }, uSeed: { value: Math.random() }, uCol: { value: hot ? ringCol(color) : FX.tone(color || 0xffa040) }, uT: SU.uT, uLit: SU.uLit, uFogD: SU.uFogD, uFogC: SU.uFogC, uCl: { value: new THREE.Vector4(0, 0, 0, 0) } }, vertexShader: SW_VS, fragmentShader: SW_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  const swMat = (color, hot) => premul(new THREE.ShaderMaterial({ uniforms: { uR: { value: 1 }, uA: { value: 1 }, uHot: { value: +hot || 0 }, uSeed: { value: Math.random() }, uCol: { value: hot ? ringCol(color) : FX.tone(color || 0xffa040) }, uT: SU.uT, uLit: SU.uLit, uFogD: SU.uFogD, uFogC: SU.uFogC, uCl: { value: new THREE.Vector4(0, 0, 0, 0) } }, vertexShader: SW_VS, fragmentShader: SW_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
   const swGeom = () => { if (!swGeo) { swGeo = new THREE.CylinderGeometry(1, 1, 1, 72, 1, true); swGeo.translate(0, 0.5, 0); } return swGeo; };
   FX.shocks = [];
   // the colour one that must be jumped burns in: as a warning's is (warnCol), and as bright whatever the colour it was asked for in
@@ -1094,9 +1095,10 @@
   // (a fifth, each: every screen of a co-op game draws this one for itself, so it is not sent to the others - coop/fxsync.js)
   // clip: [x, z, r], only the part of it within r of (x, z) - the ring as it goes over a plinth, laid at the plinth's top; or a box, [x, z, hx, hz]
   // mild (a sixth): nobody has to jump it (VX.nova) - drawn as the dust of a blast
-  FX.shockRing = function (c, color, hw, maxR, clip, mild) {
+  // tall (a seventh, with mild): how high it stands, one that hurts and no jump clears (the bell's toll) - a thin wall, no heat at its foot
+  FX.shockRing = function (c, color, hw, maxR, clip, mild, tall) {
     const R = maxR || 50, g = new THREE.PlaneGeometry(R * 2, R * 2); g.rotateX(-Math.PI / 2);
-    const mat = srMat(color, hw, !mild), wm = swMat(color, !mild), H = Math.min(1.3, Math.max(0.45, (hw || 0.8) * 1.6));
+    const mat = srMat(color, hw, !mild), wm = swMat(color, tall ? 2 : !mild), H = tall || Math.min(1.3, Math.max(0.45, (hw || 0.8) * 1.6));
     if (clip && clip.length) { for (const q of [mat, wm]) q.uniforms.uCl.value.set(clip[0], clip[1], clip[2], clip[3] || 0); }
     const m = new THREE.Mesh(g, mat); m.position.set(c.x, c.y + 0.16, c.z); m.frustumCulled = false; m.renderOrder = 6; scene.add(m);
     const w = new THREE.Mesh(swGeom(), wm); w.position.set(c.x, c.y + 0.02, c.z); w.frustumCulled = false; w.renderOrder = 7; w.scale.set(0.01, H, 0.01); scene.add(w);

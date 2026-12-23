@@ -404,7 +404,7 @@
     const t = H.swapT;
     if (!t || !this.hu || this.dead) return hp0.apply(this, arguments);
     if (t.decoy) { t.decoy.t -= 1; return; }
-    if (t.ally) { const mc = BS.mercOf(); if (t.ally === mc) BS.hurtMerc(mc, dmg * this.dmgScale); else if (t.ally.boss) t.ally.boss(dmg * this.dmgScale); else if (t.ally.hurt) t.ally.hurt(dmg * this.dmgScale); return; }
+    if (t.ally) { const mc = BS.mercOf(); if (t.ally === mc) BS.hurtMerc(mc, dmg * this.dmgScale, elem); else if (t.ally.boss) t.ally.boss(dmg * this.dmgScale, elem); else if (t.ally.hurt) t.ally.hurt(dmg * this.dmgScale, elem); return; }
     return hp0.apply(this, arguments);
   };
   const up0 = BS.update;
@@ -429,8 +429,8 @@
     const t = H.aim(b, dt);
     if (t.lost) { b.t = (b.t || 0) + dt; seek(b, dt); return; }
     H.sight(b, t.pos, t.swap, dt);
-    const Pl = G.player, p0 = t.swap ? Pl.pos.clone() : null, v0 = t.swap ? Pl.vel.clone() : null;
-    if (t.swap) { Pl.pos.copy(t.pos); Pl.vel.set(0, 0, 0); H.swapT = t; }
+    const back = t.swap ? G.combat.standIn(t.pos, t.ally) : null;
+    if (back) H.swapT = t;
     // (never the mercenary by the hall's own one-in-ten draw, bosses.js BS.update: whom it goes for is chosen above)
     b.onMerc = false; b._hadAct = true;
     // far off, or out of its sight: it runs to them (its own walk, sent another way: groundMove and face below) and begins no move
@@ -441,7 +441,7 @@
     // slowed: its time runs slower
     let r;
     try { r = H.turn(b, dt, () => (cc.slow > 0 ? up0.apply(this, [dt * (1 - cc.slow)].concat([].slice.call(arguments, 1))) : up0.apply(this, arguments))); }
-    finally { if (go) { hu.going = 0; if (b.S) b.S.range = rg; } if (stay) b.S.range = rg; if (t.swap) { H.swapT = null; Pl.pos.copy(p0); Pl.vel.copy(v0); } }
+    finally { if (go) { hu.going = 0; if (b.S) b.S.range = rg; } if (stay) b.S.range = rg; if (back) { H.swapT = null; back(); } }
     if (!b.dead && hu.airY == null && !(hu.run && hu.run.nav)) { if (!hu.fy || H.hop(b) < 0.3) rim(b, true, dt); unwedge(b); }
     if (b.act && b.act.t > H.ACT_MAX) H.stop(b, 0.8);
     return r;

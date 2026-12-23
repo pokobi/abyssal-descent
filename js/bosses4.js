@@ -495,7 +495,7 @@
             for (let i = 0; i < cnt; i++) {
               const off = cnt === 1 ? 0 : turn + (i - (cnt - 1) / 2) * spr / Math.max(1, cnt - 1) * 2;
               const d = dir.clone().applyAxisAngle(V(0, 1, 0), off);
-              C().spawnProjectile({ kind: a.proj || 'darkorb', pos: from.clone(), vel: d.multiplyScalar(a.speed || 22), grav: a.grav || 0, owner: 'enemy', dmg: a.dmg * this.dmgScale, radius: a.rad || 0.45, life: a.life || 3.5, attacker: this.main, elem: a.elem, onHitPlayer: a.web ? () => { P.st.slow = 2.5; } : undefined, onEnd: a.pool ? (p) => C().zone(V(p.pos.x, 0.05, p.pos.z), 1.8, 4, a.pool, 8 * this.dmgScale, { enemy: true }) : undefined });
+              C().spawnProjectile({ kind: a.proj || 'darkorb', pos: from.clone(), vel: d.multiplyScalar(a.speed || 22), grav: a.grav || 0, owner: 'enemy', dmg: a.dmg * this.dmgScale, radius: a.rad || 0.45, life: a.life || 3.5, attacker: this.main, elem: a.elem, slow: a.web ? 2.5 : 0, onEnd: a.pool ? (p) => C().zone(V(p.pos.x, 0.05, p.pos.z), 1.8, 4, a.pool, 8 * this.dmgScale, { enemy: true }) : undefined });
             }
             G.sfx.magic(this.pos, a.snd || 'dark');
           }

@@ -96,7 +96,7 @@ const T = {
   startlock: ['tests/startlock_test.js'],
   metatome: ['tests/metatome_test.js'],
   bounty: ['tests/bounty_test.js'],
-  merc: ['tests/merc_test.js'],
+  merc: ['tests/merc_test.js'], coop_mercst: ['tests/coop/mercst_test.js'],
   armorlook: ['tests/armorlook_test.js'],
   groundlook: ['tests/groundlook_test.js'],
   leftover: ['tests/leftover_test.js'],
@@ -153,6 +153,9 @@ const MAP = [
   [/^js\/(bounty|meta|arrival|rooms2|midsave|runlog|flask|statusui)\.js$|^css\/meta\.css$|^tests\/bounty_test\.js$/, ['bounty']],
   // (the five mercenaries: figures, blows, down and up, healing, the next area, the great foes of an elite one on one storey and on several; the others' view of them)
   [/^js\/(mercfigs|rooms2|world|enemies|hunt|bosses|combat|warmup)\.js$|^tests\/merc_test\.js$/, ['merc']],
+  // (what the foes' blows leave on a mercenary: by your own rule; in co-op on the owner's page, seen on every one)
+  [/^js\/(pstatus|fieldfoes(_a|_b)?)\.js$/, ['merc']],
+  [/^js\/(rooms2|pstatus)\.js$|^js\/coop\/(team|fxsync)\.js$|^tests\/coop\/mercst_test\.js$/, ['coop_mercst']],
   [/^js\/(mercfigs|rooms2)\.js$|^js\/coop\/team\.js$/, ['coop_event']],
   [/^js\/(arrival|meta|tome)\.js$|^tests\/metatome_test\.js$/, ['metatome']], // (一の巻を持って出発: the 秘伝の書 laid in the lift chamber, picked up and chosen on, held in until then, laid again on a run taken up again; a phone's tap)
   // (armour: the enchantment slots by rarity, the main of each part, the workshop's re-roll and repair, a broken piece kept on and mended, old saves; the auto-wear)

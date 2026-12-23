@@ -39,7 +39,7 @@
   // ---------------------------------------------------------------- shared pieces (as fieldfoes.js's own)
   const endA = (e, cd) => { e.attackState = null; e.atk = 0; e.wind = 0; e.atkCd = (cd ?? e.def.cd) * (e.eliteMod && e.eliteMod.id === 'rage' ? 0.7 : 1) * Math.pow(0.8, G.Toll.n('pact_fury', e)) * U.rand(0.85, 1.2); if (e.tele) { G.fx.endTelegraph(e.tele); e.tele = null; } };
   const hitP = (e, tgt, dmg, src) => {
-    if (tgt.decoy) { tgt.decoy.t -= 1; return 0; } if (tgt.ally) { tgt.ally.hurt(dmg); return 0; }
+    if (tgt.decoy) { tgt.decoy.t -= 1; return 0; } if (tgt.ally) { tgt.ally.hurt(dmg, e.def.elem); return 0; }
     const P = Pl(), dealt = C().damagePlayer(dmg, { src: src || 'melee', attacker: e, pos: e.pos.clone(), elem: e.def.elem });
     if (e.mut && dealt > 0) G.Depth.onPlayerHit(e, dealt);
     if (e.eliteMod && e.eliteMod.id === 'vamp') e.hp = Math.min(e.maxHp, e.hp + dmg * 0.35);
@@ -233,7 +233,7 @@
       if (A.land == null && ((s > A.T - 0.05 && e.grounded) || s > A.T + 0.25)) {
         A.land = s; e.tele && G.fx.endTelegraph(e.tele); e.tele = null;
         show('th', arr(A.c), GHOUL.R);
-        if (hd(tgt.pos, A.c) < GHOUL.R + 0.25 && Math.abs(tgt.pos.y - A.c.y) < 1.8) { hitP(e, tgt, e.dmg * 1.3, 'aoe'); if (isP(tgt)) { const P = Pl(); P.st.slow = Math.max(P.st.slow || 0, 1.0); } }
+        if (hd(tgt.pos, A.c) < GHOUL.R + 0.25 && Math.abs(tgt.pos.y - A.c.y) < 1.8) { hitP(e, tgt, e.dmg * 1.3, 'aoe'); if (isP(tgt)) { const P = Pl(); P.st.slow = Math.max(P.st.slow || 0, 1.0); } else C().slowAlly(tgt, 1.0); }
       }
       if (A.land != null && s - A.land > 0.45) endA(e);
       return fly(A);
@@ -254,7 +254,7 @@
         if (segDistH(tgt.pos, A.a, A.b) < GHOUL.rakeW / 2 + 0.35 && Math.abs(tgt.pos.y - A.a.y) < 1.8) {
           hitP(e, tgt, e.dmg * 0.8, 'melee');
           // hooked: dragged in to it, into the pack, and slow to get away
-          if (isP(tgt)) { const P = Pl(); P.vel.x -= A.dir.x * GHOUL.pull; P.vel.z -= A.dir.z * GHOUL.pull; P.st.slow = Math.max(P.st.slow || 0, 1.2); }
+          if (isP(tgt)) { const P = Pl(); P.vel.x -= A.dir.x * GHOUL.pull; P.vel.z -= A.dir.z * GHOUL.pull; P.st.slow = Math.max(P.st.slow || 0, 1.2); } else C().slowAlly(tgt, 1.2);
         }
       }
       if (A.t - A.wind > 0.35) endA(e);
@@ -279,7 +279,7 @@
         A.done = true; show('dt', arr(A.a), arr(A.dir), ROB.dirtL); G.sfx.whoosh(0.3, 0.8);
         if (segDistH(tgt.pos, A.a, A.b) < ROB.dirtW / 2 + 0.3 && Math.abs(tgt.pos.y - A.a.y) < 2) {
           hitP(e, tgt, e.dmg * 0.5, 'melee');
-          if (isP(tgt)) { const P = Pl(); P.faBlind = 1.6; P.st.slow = Math.max(P.st.slow || 0, 1.5); }
+          if (isP(tgt)) { const P = Pl(); P.faBlind = 1.6; P.st.slow = Math.max(P.st.slow || 0, 1.5); } else C().slowAlly(tgt, 1.5);
         }
       }
       if (A.t - A.wind > 0.4) endA(e);
@@ -354,7 +354,7 @@
         else return { x: dir.x, z: dir.z, speed: 11 };
       }
       // hanging on: it goes where you go, you are slow, and it bites again until it is shot loose or lets go
-      if (isP(tgt)) { const P = Pl(); P.st.slow = Math.max(P.st.slow || 0, 0.45); }
+      if (isP(tgt)) { const P = Pl(); P.st.slow = Math.max(P.st.slow || 0, 0.45); } else C().slowAlly(tgt, 0.45);
       A.nt -= dt;
       if (A.nt <= 0) { A.nt = DOG.tick; hitP(e, tgt, e.dmg * DOG.bite, 'melee'); }
       if (s - A.h0 > DOG.hold || e.hp < A.hp0 - e.maxHp * DOG.letGo || d > 2.8) { endA(e); return { x: 0, z: 0, speed: 0 }; }
@@ -451,7 +451,7 @@
         A.bp = b;
         const f = floorAt(tgt.pos.x, tgt.pos.y, tgt.pos.z), up = f == null ? 9 : tgt.pos.y - f;
         if (segDistH(tgt.pos, a, b) < PRIS.chainW && up < PRIS.jump && Math.abs(tgt.pos.y - A.c.y) < 1.5) {
-          A.trip = true; hitP(e, tgt, e.dmg * 0.5, 'melee'); if (isP(tgt)) { const P = Pl(); P.st.slow = Math.max(P.st.slow || 0, 1.2); }
+          A.trip = true; hitP(e, tgt, e.dmg * 0.5, 'melee'); if (isP(tgt)) { const P = Pl(); P.st.slow = Math.max(P.st.slow || 0, 1.2); } else C().slowAlly(tgt, 1.2);
         }
       }
       if (s > r0 + PRIS.reel + 0.1) endA(e);
@@ -469,7 +469,7 @@
         const f = floorAt(tgt.pos.x, tgt.pos.y, tgt.pos.z), up = f == null ? 9 : tgt.pos.y - f;
         if (hd(tgt.pos, A.c) < PRIS.sweepR && up < PRIS.jump && Math.abs(tgt.pos.y - A.c.y) < 1.2) {
           hitP(e, tgt, e.dmg * 0.8, 'melee');
-          if (isP(tgt)) { const P = Pl(), o = flat(tgt.pos.x - A.c.x, tgt.pos.z - A.c.z); P.st.slow = Math.max(P.st.slow || 0, 1.4); P.vel.x += o.x * 5; P.vel.z += o.z * 5; }
+          if (isP(tgt)) { const P = Pl(), o = flat(tgt.pos.x - A.c.x, tgt.pos.z - A.c.z); P.st.slow = Math.max(P.st.slow || 0, 1.4); P.vel.x += o.x * 5; P.vel.z += o.z * 5; } else C().slowAlly(tgt, 1.4);
         }
       }
       if (A.t - A.wind > 0.3) endA(e);

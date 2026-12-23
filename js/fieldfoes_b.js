@@ -55,7 +55,7 @@
     return C().spawnProjectile({ kind, look, lookS: look ? 1.3 : undefined, pos: from.clone(), vel, grav: g, owner: 'enemy', dmg, radius: 0.25, life: T + 0.05, attacker: e, elem: e.def.elem || null });
   };
   const knock = (tgt, dx, dz, k, up) => { if (!isP(tgt)) return; const P = Pl(); P.vel.x += dx * k; P.vel.z += dz * k; P.vel.y = Math.max(P.vel.y, up ?? 3.5); P.grounded = false; };
-  const slowP = (tgt, s) => { if (isP(tgt)) { const P = Pl(); P.st.slow = Math.max(P.st.slow || 0, s); } };
+  const slowP = (tgt, s) => { if (isP(tgt)) { const P = Pl(); P.st.slow = Math.max(P.st.slow || 0, s); } else C().slowAlly(tgt, s); };
   // in the water of the area (w.waterZones: the flooded halls' floor, a stream), standing in it or under its face
   const inWater = (p) => { const w = G.world; for (const z of w.waterZones || []) { const y = z.y || 0; if (p.x > z.x0 && p.x < z.x1 && p.z > z.z0 && p.z < z.z1 && p.y < y + 0.35 && p.y > y - 1.5 - (z.deep || 0)) return true; } return false; };
   // how far a point is from the halls' lava trench (w.trench, strata.js), level only; Infinity if the area has none

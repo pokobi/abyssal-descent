@@ -99,10 +99,10 @@
     // an area blow that hits you also catches a mercenary standing within BS.SPLASH_R of its centre
     hurtPlayer(dmg, src, pos, elem) {
       if (this.dead) return;
-      if (BS.swapMerc) { BS.hurtMerc(BS.swapMerc, dmg * this.dmgScale); return; }
+      if (BS.swapMerc) { BS.hurtMerc(BS.swapMerc, dmg * this.dmgScale, elem); return; }
       C.damagePlayer(dmg * this.dmgScale, { src: src || 'melee', attacker: this.parts[0], pos: pos || this.pos.clone(), elem });
       const mc = (src === 'aoe' || src === 'explosion') && pos && BS.mercOf();
-      if (mc && Math.hypot(mc.ent.pos.x - pos.x, mc.ent.pos.z - pos.z) < BS.SPLASH_R && Math.abs(mc.ent.pos.y - pos.y) < 4) BS.hurtMerc(mc, dmg * this.dmgScale * 0.6);
+      if (mc && Math.hypot(mc.ent.pos.x - pos.x, mc.ent.pos.z - pos.z) < BS.SPLASH_R && Math.abs(mc.ent.pos.y - pos.y) < 4) BS.hurtMerc(mc, dmg * this.dmgScale * 0.6, elem);
     }
     playerDistH() { return Math.hypot(P.pos.x - this.pos.x, P.pos.z - this.pos.z); }
     // every summoned gimmick of one batch broken by the player (ward-eyes, egg sacs, shadow clones, abyss wedges, crystals...): the guardian itself
@@ -972,7 +972,7 @@
       for (let i = 0; i < n; i++) {
         const to = P.chestPos().add(V(U.rand(-2.5, 2.5) * (i ? 1 : 0), 0, U.rand(-2.5, 2.5) * (i ? 1 : 0)));
         const t = Math.max(0.5, from.distanceTo(to) / 22); const vel = to.clone().sub(from).divideScalar(t); vel.y += 0.5 * 6 * t;
-        C.spawnProjectile({ kind: 'web', pos: from.clone(), vel, grav: 6, owner: 'enemy', dmg: 8 * this.dmgScale, radius: 0.4, life: 5, attacker: this.main, elem: 'web', onHitPlayer: () => { P.st.slow = 3; G.ui.tint('web', 1.5); }, onEnd: (p) => C.zone(V(p.pos.x, Math.max(0, G.world.floorBelow(p.pos.x, p.pos.y + 0.5, p.pos.z)), p.pos.z), 2.5, 7, 'web', 0, { enemy: true }) });
+        C.spawnProjectile({ kind: 'web', pos: from.clone(), vel, grav: 6, owner: 'enemy', dmg: 8 * this.dmgScale, radius: 0.4, life: 5, attacker: this.main, elem: 'web', slow: 3, onHitPlayer: () => G.ui.tint('web', 1.5), onEnd: (p) => C.zone(V(p.pos.x, Math.max(0, G.world.floorBelow(p.pos.x, p.pos.y + 0.5, p.pos.z)), p.pos.z), 2.5, 7, 'web', 0, { enemy: true }) });
       }
       G.sfx.spit(from);
     }
@@ -1071,7 +1071,7 @@
   BS.SPLASH_R = 5;
   BS.MERC_P = 0.1;
   BS.mercOf = () => { const mc = G.Rooms2 && G.Rooms2.mercAlly; return mc && !mc.dead && mc.targetable && mc.targetable() ? mc : null; };
-  BS.hurtMerc = function (mc, v) { const m = G.game.run && G.game.run.merc; const cap = m ? G.Rooms2.mercStats(m).cap : v; mc.hurt(Math.min(v, cap * 0.5)); };
+  BS.hurtMerc = function (mc, v, elem) { const m = G.game.run && G.game.run.merc; const cap = m ? G.Rooms2.mercStats(m).cap : v; mc.hurt(Math.min(v, cap * 0.5), elem); };
   // a field's own guardian (fboss_*.js) falls the way the halls' old ones do, whatever its own fall shows: blasts about its body and the
   // ground shaking, then one great blast and the bell as it ends (ownBlast: its own fall has those blasts already). Run on every page.
   BS.fieldFall = function (b, dt) {
@@ -1112,9 +1112,8 @@
     b._hadAct = has;
     const mc = b.onMerc && BS.mercOf();
     if (!mc) { BS.swapMerc = null; hurried(b, dt); return; }
-    const P = G.player, p0 = P.pos.clone(), v0 = P.vel.clone();
-    P.pos.copy(mc.ent.pos); P.vel.set(0, 0, 0); BS.swapMerc = mc;
-    try { hurried(b, dt); } finally { BS.swapMerc = null; P.pos.copy(p0); P.vel.copy(v0); }
+    const back = G.combat.standIn(mc.ent.pos, mc); BS.swapMerc = mc;
+    try { hurried(b, dt); } finally { BS.swapMerc = null; back(); }
   };
   // the moment a guardian falls: its creations, fields, shots, warnings and summoned minions go with it
   BS.purgeHazards = function (b) {

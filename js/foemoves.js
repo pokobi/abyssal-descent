@@ -395,7 +395,7 @@
       if (o.up) P.vel.y = Math.max(P.vel.y, o.up);
       if (o.slow) P.st.slow = Math.max(P.st.slow || 0, o.slow);
       if (o.shake) MV.shake(o.shake);
-    }
+    } else if (o.slow) C.slowAlly(t, o.slow);
     return dealt;
   };
   H.shoot = (e, kind, from, dir, speed, o) => C.spawnProjectile(Object.assign({ kind, pos: from, vel: dir.clone().multiplyScalar(speed), grav: 0, owner: 'enemy', dmg: e.dmg, radius: 0.3, life: 4, attacker: e, elem: e.def.elem || null }, o || {}));

@@ -299,6 +299,17 @@
   // ally readability: cyan outline, an x-ray silhouette through walls, a name/Lv/HP tag, a ground ring,
   // and a screen-edge pointer while off-screen
   const ALLY_COL = 0x50d8ff;
+  // What the foes have left on it (n: PStatus.pack), about its body: the flames, the drip and the murk of a foe that burns or is poisoned
+  // (combat.js), the sparks of a stunned friend (coop/body.js). A slow shows in its walk
+  function ailFx(p, n, dt) {
+    const on = (k) => G.PStatus.packed(n, k) > 0, q = (r) => U.rand(-r, r);
+    if (on('burn') && Math.random() < dt * 14) G.fx.flameLick(p.x + q(0.3), p.y + U.rand(0.35, 1.5), p.z + q(0.3), 0.8);
+    if (on('poison')) {
+      if (Math.random() < dt * 16) G.fx.drops.spawn(p.x + q(0.2), p.y + U.rand(0.55, 1.45), p.z + q(0.2), 0, -0.2, 0, 0.6, 0.02, 0.24, 0.27, 0.07, 9.8, 0.3, 0.05);
+      if (Math.random() < dt * 8) G.fx.norm.spawn(p.x + q(0.35), p.y + 0.15, p.z + q(0.35), q(0.3), 0.08, q(0.3), 2.0, 0.45, 1.8, 0.34, 0.36, 0.14, 0.55, 0.04, 1.2);
+    }
+    if (on('shock') && Math.random() < dt * 8) G.fx.sparks(_tv.set(p.x, p.y + 1.1, p.z).clone(), null, 2, 0xfff0a0, 3);
+  }
   // (o: an optional { txt, col } for the tag's line and its colour; left out, it reads "ally <name> Lv")
   function allyFx(mdl, d, m, o) {
     const outline = new THREE.MeshBasicMaterial({ color: ALLY_COL, side: THREE.BackSide, transparent: true, opacity: 0.95, depthWrite: false });
@@ -317,16 +328,21 @@
       const h = new THREE.Mesh(o.geometry, outline); h.scale.setScalar(1.14); h.userData.allyFx = true; h.castShadow = false; o.add(h);
       const x = new THREE.Mesh(o.geometry, xray); x.userData.allyFx = true; x.renderOrder = 4; x.castShadow = false; o.add(x);
     }
-    const tagC = document.createElement('canvas'); tagC.width = 320; tagC.height = 96;
+    const tagC = document.createElement('canvas'); tagC.width = 320; tagC.height = 132; // (36 over the name: what is on it)
     const tagT = new THREE.CanvasTexture(tagC); tagT.colorSpace = THREE.SRGBColorSpace;
-    const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagT, transparent: true, depthTest: false, depthWrite: false })); tag.scale.set(2.0, 0.6, 1); tag.renderOrder = 8; G.scene.add(tag);
+    const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagT, transparent: true, depthTest: false, depthWrite: false })); tag.scale.set(2.0, 0.825, 1); tag.center.set(0.5, 48 / 132); tag.renderOrder = 8; G.scene.add(tag);
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.75, 0.9, 32), new THREE.MeshBasicMaterial({ color: ALLY_COL, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     ring.rotation.x = -Math.PI / 2; G.scene.add(ring);
     let last = '', host = null, el = null;
-    const draw = (hpK, down, downT, downs) => {
-      const key = `${m.lv}|${Math.round(hpK * 40)}|${down ? (downT === Infinity ? 'x' : Math.ceil(downT)) : -1}|${downs}`;
+    const draw = (hpK, down, downT, downs, ail) => {
+      const key = `${m.lv}|${Math.round(hpK * 40)}|${down ? (downT === Infinity ? 'x' : Math.ceil(downT)) : -1}|${downs}|${ail}`;
       if (key === last) return; last = key;
-      const g = tagC.getContext('2d'); g.clearRect(0, 0, 320, 96);
+      const g = tagC.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 320, 132);
+      const L = G.PStatus.marks(ail); if (L.length) {
+        g.font = '900 24px "Noto Sans JP","Segoe UI Emoji",sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,0.9)';
+        L.forEach((q, i) => { const x = 160 + (i - L.length / 2) * 62; g.fillStyle = q.col; G.Icons.fillText(g, q.icon, x, 18); g.strokeText(q.rm, x + 31, 19); g.fillText(q.rm, x + 31, 19); });
+      }
+      g.translate(0, 36);
       g.font = '900 30px "Noto Sans JP","Segoe UI Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,0.9)';
       const txt = o && o.txt ? o.txt : `${d.icon} 味方 ${d.name} Lv${m.lv}`;
@@ -349,7 +365,7 @@
         outline.opacity = 0.75 + 0.2 * Math.sin(t * 3);
         losT -= dt; if (losT <= 0) { losT = 0.2; hidden = !G.world.los(G.camera.position, p.clone().setY(p.y + 1.2)); }
         xk = U.damp(xk, hidden ? 1 : 0, 8, dt); xray.opacity = 0.32 * xk; xray.visible = xk > 0.01;
-        { const inf = a.info(); draw(a.hp / Math.max(1, inf.maxHp), a.down > 0, a.down, inf.downs); }
+        { const inf = a.info(), ail = inf.ail | 0; draw(a.hp / Math.max(1, inf.maxHp), a.down > 0, a.down, inf.downs, ail); if (ail) ailFx(p, ail, dt); }
         // off-screen pointer
         if (!host) { host = document.getElementById('ally-markers'); if (!host) { host = document.createElement('div'); host.id = 'ally-markers'; G.ui.el.hud.appendChild(host); } el = document.createElement('div'); el.className = 'am'; host.appendChild(el); }
         const v = _tv.set(p.x, p.y + 1.6, p.z).project(G.camera), Wd = window.innerWidth, Hd = window.innerHeight;
@@ -410,7 +426,7 @@
     // (begun in the lift chamber, arrival.js: a step ahead of you to the side with room, clear of its walls)
     { const A = G.Arrival, r = A && A.inside(P.pos) ? A.room() : null; if (r) pos.set(P.pos.x + (P.pos.x > r.cx + 0.6 ? -1.5 : 1.5), P.pos.y, Math.max(r.zi + 0.8, P.pos.z - 0.8)); }
     mdl.group.position.copy(pos); G.scene.add(mdl.group);
-    const ent = { pos: pos.clone(), vel: V(), yaw: 0, radius: 0.5, height: 2, cd: 0, blows: 0, shots: 0, tends: 0, aim: V(), to: null }; // (blows begun, landed, tendings: counted for the others' screens, team.js)
+    const ent = { pos: pos.clone(), vel: V(), yaw: 0, radius: 0.5, height: 2, cd: 0, blows: 0, shots: 0, tends: 0, flinches: 0, aim: V(), to: null }; // (blows begun, landed, tendings, blows it reeled under: counted for the others' screens, team.js)
     // the down penalty lasts for one area only: a new area starts with a clean slate
     if (m.dArea !== GM.area) { m.dArea = GM.area; m.downs = 0; }
     const dmg = () => R2.mercStats(m).dmg;
@@ -465,11 +481,67 @@
       return !w.barsBetween(ent.pos, V(x, y, z));
     }
     const mayStep = (x, z) => (layered() ? G.world.walkerSafe(ent.pos, x, z) : G.world.edgeSafe(ent.pos, x, z)); // never over the lava, off a slab's edge or into the void
+    // how much of its speed is left: slowed as you would be; under a shock it cannot run (run: false for a mere step)
+    const pace = (run) => (ally.st.slow > 0 ? C.slowK(ally.st) : 1) * (run !== false && ally.st.shock > 0 ? G.MOVE_BASE.walk / G.MOVE_BASE.sprint : 1);
+    // ---- what the foes leave on the floor (fire, acid, webs) ----
+    // It steps out of one it stands in and goes round one in its way, but for MIND seconds in all (given back at half the rate while none
+    // is in its way): then, or with nowhere to step to, it goes on as if they were not there for BEAR seconds. It neither stands about at
+    // the edge of one nor runs in and out of it
+    const MIND = 2.5, BEAR = 4, TURNS = [0.5, 0.9, 1.3, 1.7, 2.1], fields = [];
+    let fieldT = 0, minded = 0, bearT = 0, minding = false, clear = null, clearT = 0, side = 0, sideT = 0;
+    const inField = (x, z, m) => { for (const f of fields) if (Math.hypot(x - f.pos.x, z - f.pos.z) < f.r + m) return true; return false; };
+    function lookDown(dt, held) {
+      if (minding) minded += dt; else minded = Math.max(0, minded - dt * 0.5);
+      minding = false; bearT -= dt; sideT -= dt; if (sideT <= 0) side = 0;
+      if (minded > MIND) { minded = 0; bearT = BEAR; fields.length = 0; }
+      fieldT -= dt; if (fieldT > 0) return; fieldT = 0.2; fields.length = 0;
+      if (held || bearT > 0) return;
+      for (const z of C.zones) if (z.enemy && (z.dps > 0 || z.kind === 'web') && z.dur - z.t > 0.4 && Math.abs(z.pos.y - ent.pos.y) < 2 && Math.hypot(z.pos.x - ent.pos.x, z.pos.z - ent.pos.z) < z.r + 5) fields.push(z);
+    }
+    // the nearest spot clear of them all, a few steps off at most, that it can walk straight to (of two as near, the one nearer its foe, or you)
+    function clearSpot() {
+      const L = [], to = tgt ? tgt.pos : P.pos;
+      for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 6, sx = Math.sin(a), sz = Math.cos(a);
+        for (let r = 0.8; r < 5.8; r += 0.8) { const x = ent.pos.x + sx * r, z = ent.pos.z + sz * r; if (!inField(x, z, 0.45)) { L.push({ x, z, s: r + 0.25 * Math.hypot(to.x - x, to.z - z) }); break; } }
+      }
+      L.sort((a, b) => a.s - b.s);
+      return L.find((q) => straight(q.x, q.z, 0)) || null;
+    }
+    // Returns whether it is on its way out of one
+    function stepOut(dt) {
+      if (!fields.length) { clear = null; return false; }
+      clearT -= dt;
+      if (clear && (inField(clear.x, clear.z, 0.3) || Math.hypot(clear.x - ent.pos.x, clear.z - ent.pos.z) < 0.3)) clear = null;
+      if (!clear) {
+        if (clearT > 0 || !inField(ent.pos.x, ent.pos.z, 0)) return false;
+        clearT = 0.4; clear = clearSpot();
+        if (!clear) { bearT = BEAR; fields.length = 0; return false; }
+      }
+      const dx = clear.x - ent.pos.x, dz = clear.z - ent.pos.z, l = Math.hypot(dx, dz) || 1, s = 6 * pace(); dirv.x = dx / l; dirv.z = dz / l;
+      if (!mayStep(ent.pos.x + dirv.x * (s * dt + 0.3), ent.pos.z + dirv.z * (s * dt + 0.3))) { clear = null; minding = true; return false; }
+      G.enemies.groundMove(ent, dirv.x, dirv.z, Math.min(s, l / Math.max(dt, 1e-3)), dt); turn(Math.atan2(dirv.x, dirv.z), dt);
+      return (minding = true);
+    }
+    // a step the way dirv says, or round what lies in it (dirv: then the way it went). Returns whether it took one; if not, it waits at the edge
+    function walk(speed, dt) {
+      if (fields.length && !inField(ent.pos.x, ent.pos.z, 0)) {
+        const x = dirv.x, z = dirv.z, bad = (a, b) => inField(ent.pos.x + a * 0.7, ent.pos.z + b * 0.7, 0.25);
+        if (bad(x, z)) {
+          minding = true; let on = false;
+          const w = G.world, shut = (a, b) => { const j = w.nb ? w.navIdx(ent.pos.x + a * 0.7, ent.pos.z + b * 0.7, ent.pos.y) : 0; return j < 0 || (w.nb && w.nb[j]); }; // (a wall there, or lava)
+          const go = (a) => { const c = Math.cos(a), s = Math.sin(a), nx = x * c + z * s, nz = z * c - x * s; if (bad(nx, nz) || shut(nx, nz) || !mayStep(ent.pos.x + nx * (speed * dt + 0.5), ent.pos.z + nz * (speed * dt + 0.5))) return false; dirv.x = nx; dirv.z = nz; side = Math.sign(a); sideT = 0.8; return true; };
+          for (const k of side ? [side, -side] : [0]) { for (const a of TURNS) if (k ? go(a * k) : go(a) || go(-a)) { on = true; break; } if (on) break; } // (the side it began on, as long as it can)
+          if (!on) return false;
+        }
+      }
+      G.enemies.groundMove(ent, dirv.x, dirv.z, speed * pace(), dt);
+      return true;
+    }
     function stepAlong(dt, speed) {
       const w = G.world;
       if (!(w.flowDir(ent.pos.x, ent.pos.z, dirv, ent.pos.y, w.ndistM) || w.blockedDir(ent.pos.x, ent.pos.z, ent.pos.y, dirv, w.ndistM)) || !mayStep(ent.pos.x + dirv.x * (speed * dt + 0.5), ent.pos.z + dirv.z * (speed * dt + 0.5))) return false;
-      G.enemies.groundMove(ent, dirv.x, dirv.z, speed, dt);
-      return true;
+      return walk(speed, dt);
     }
     // a step towards (x, y, z): straight at it while the way is open, else round by the walking field. Returns whether it got on; 'no': no way there
     function goTo(who, x, y, z, stop, speed, dt) {
@@ -478,7 +550,7 @@
       let on = false;
       if (isOpen) {
         const dx = x - ox, dz = z - oz, l = Math.hypot(dx, dz) || 1; dirv.x = dx / l; dirv.z = dz / l;
-        if (mayStep(ox + dirv.x * (speed * dt + 0.3), oz + dirv.z * (speed * dt + 0.3))) { G.enemies.groundMove(ent, dirv.x, dirv.z, speed, dt); on = true; } else isOpen = false;
+        if (mayStep(ox + dirv.x * (speed * dt + 0.3), oz + dirv.z * (speed * dt + 0.3))) { if (!walk(speed, dt)) return false; on = true; } else isOpen = false;
       }
       if (!on) {
         fT -= dt;
@@ -486,10 +558,10 @@
         if (way) on = stepAlong(dt, speed);
         else { // (no floor leads there - one in the air over a pit: straight at it, as far as the ground goes)
           const dx = x - ox, dz = z - oz, l = Math.hypot(dx, dz) || 1; dirv.x = dx / l; dirv.z = dz / l;
-          if (mayStep(ox + dirv.x * (speed * dt + 0.5), oz + dirv.z * (speed * dt + 0.5))) { G.enemies.groundMove(ent, dirv.x, dirv.z, speed, dt); on = true; }
+          if (mayStep(ox + dirv.x * (speed * dt + 0.5), oz + dirv.z * (speed * dt + 0.5))) on = walk(speed, dt);
         }
       }
-      return on && Math.hypot(ent.pos.x - ox, ent.pos.z - oz) > speed * dt * 0.25;
+      return on && Math.hypot(ent.pos.x - ox, ent.pos.z - oz) > speed * pace() * dt * 0.25;
     }
     // a frame of fighting and following. Returns whether it walks
     function act(dt, held) {
@@ -497,6 +569,7 @@
       seekT -= dt; aimT -= dt;
       if (held) tgt = null;
       else if (!blow && (!tgt || !R2.mercFoe(tgt) || seekT <= 0)) { seekT = 0.5; const t = pickTarget(); if (t !== tgt) { tgt = t; aimT = 0; lostT = 0; } }
+      if (!blow && stepOut(dt)) return true;
       if (tgt) {
         const e = tgt, q = R2.mercSpan(e, ent.pos, S), gap = q.gap, up = q.up, qx = q.x, qz = q.z, big = !!e.multiPart, near = reaches(e);
         turn(Math.atan2(qx - ent.pos.x, qz - ent.pos.z), dt);
@@ -512,7 +585,7 @@
           moving = r; if (moving) { turn(Math.atan2(dirv.x, dirv.z), dt); lostT = 0; } else if ((lostT += dt) > 2) { skip.set(e, G.game.time + 3); tgt = null; seekT = 0.2; lostT = 0; }
         }
         // (nor does it stand inside a great one that has come over it)
-        if (big && !up && gap < 0.25 && !moving) { const dx = ent.pos.x - qx, dz = ent.pos.z - qz, l = Math.hypot(dx, dz) || 1; if (mayStep(ent.pos.x + dx / l * 0.5, ent.pos.z + dz / l * 0.5)) { G.enemies.groundMove(ent, dx / l, dz / l, 3, dt); moving = true; } }
+        if (big && !up && gap < 0.25 && !moving) { const dx = ent.pos.x - qx, dz = ent.pos.z - qz, l = Math.hypot(dx, dz) || 1; if (mayStep(ent.pos.x + dx / l * 0.5, ent.pos.z + dz / l * 0.5)) { G.enemies.groundMove(ent, dx / l, dz / l, 3 * pace(false), dt); moving = true; } }
         return moving;
       }
       // nobody to fight: stay with you
@@ -565,26 +638,37 @@
     function comeOut(dt) {
       const A = G.Arrival, r = A && A.inside(ent.pos) && !A.inside(P.pos) ? A.room() : null; if (!r) return false;
       const wide = Math.abs(ent.pos.x - r.cx) > A.GW - 0.9 && ent.pos.z > r.zF, tx = wide ? r.cx : ent.pos.x, tz = wide ? ent.pos.z : r.out.z;
-      const dx = tx - ent.pos.x, dz = tz - ent.pos.z, l = Math.hypot(dx, dz) || 1, s = Math.min(l, 7 * dt);
+      const dx = tx - ent.pos.x, dz = tz - ent.pos.z, l = Math.hypot(dx, dz) || 1, s = Math.min(l, 7 * pace() * dt);
       ent.pos.x += (dx / l) * s; ent.pos.z += (dz / l) * s; turn(Math.atan2(dx, dz), dt);
       return true;
     }
+    // what burning and poison take from it, every 0.5 s (combat.js C.wearStatus: your own rule). jolt: the current of a grip still going
+    // through it - { dmg, n: how many more, c: every c seconds, t }
+    const tick = (kind, v) => ally.hurt(v, null, true);
+    let jolt = null;
     const ally = R2.mercAlly = C.addAlly({
       t: 1e9, ent, mdl, hp: maxHp(), down: 0, lastHurt: -10,
+      st: {}, // (what the foes' blows have left on it, as your own P.st)
       taunt: d.taunt || 0,
       get foe() { return tgt; },
-      info() { const s = R2.mercStats(m); return { merc: true, icon: d.icon, name: d.name, lv: m.lv, hp: this.hp, maxHp: s.full, cap: s.cap, downs: s.downs, down: this.down, left: m.left, xp: m.xp || 0, need: m.lv >= MERC.cap ? 0 : mercNeed(m.lv) }; },
+      info() { const s = R2.mercStats(m); return { merc: true, icon: d.icon, name: d.name, lv: m.lv, hp: this.hp, maxHp: s.full, cap: s.cap, downs: s.downs, down: this.down, left: m.left, xp: m.xp || 0, need: m.lv >= MERC.cap ? 0 : mercNeed(m.lv), ail: G.PStatus.pack(this.st) }; },
       targetable() { return this.down <= 0 && !(G.Arrival && G.Arrival.mine()); }, // (waits with you in the lift chamber: arrival.js)
-      hurt(v) {
+      // elem: the blow's element, which leaves on it what it leaves on you; soft: a burn's, a poison's, a field's tick - it does not reel under it
+      hurt(v, elem, soft) {
         if (this.down > 0) return;
         if (d.reduce) v *= 1 - d.reduce;
-        if (v > this.hp * 0.02) fig.flinch();
-        this.hp -= v; this.lastHurt = G.game.time; G.fx.sparks(ent.pos.clone().add(V(0, 1.2, 0)), null, 4, 0xff3030, 2);
-        if (this.hp <= 0) {
-          this.hp = 0; blow = null; m.downs = (m.downs || 0) + 1; G.fx.dust(ent.pos.clone().setY(ent.pos.y + 0.1), V(0, 1, 0), 0x6a645a, 5);
+        if (!soft && v > this.hp * 0.02) { ent.flinches++; fig.flinch(); }
+        this.hp -= v; this.lastHurt = G.game.time; if (!soft) G.fx.sparks(ent.pos.clone().add(V(0, 1.2, 0)), null, 4, 0xff3030, 2);
+        if (this.hp > 0) { if (elem && v > 0) C.layStatus(this.st, elem, 1, ''); } else {
+          this.hp = 0; this.st = {}; jolt = null; blow = null; m.downs = (m.downs || 0) + 1; G.fx.dust(ent.pos.clone().setY(ent.pos.y + 0.1), V(0, 1, 0), 0x6a645a, 5);
           if (m.downs >= MERC.downMax) { this.down = Infinity; G.ui.toast(`${d.icon} ${d.name}が戦闘不能 — このエリアでは復帰しない`, 'bad'); }
           else { this.down = MERC.downT; G.ui.toast(`${d.icon} ${d.name}が戦闘不能（${MERC.downT}秒後に復帰・最大HP ${Math.round(100 - MERC.lock * 100 * m.downs)}%）`, 'warn'); }
         }
+      },
+      // what a foe's move lays by hand, not by its blow's element: 'slow' / 'shock', for a seconds; 'jolt', a damage every c seconds for b
+      lay(kind, a, b, c) {
+        if (this.down > 0 || !(a > 0)) return;
+        if (kind === 'jolt') { if (b > 0 && c > 0) jolt = { dmg: a, n: Math.round(b / c), c, t: 0 }; } else if (kind === 'slow' || kind === 'shock') this.st[kind] = Math.max(this.st[kind] || 0, a);
       },
       update(dt) {
         // stay on the floor: fall when standing on nothing (after a teleport / a ledge / a lowered floor), also while idle or downed
@@ -596,6 +680,9 @@
           if (this.down <= 0) { this.hp = maxHp() * 0.5; G.ui.toastSmall(`${d.icon} ${d.name}が復帰した`); }
           return;
         }
+        C.wearStatus(this.st, dt, dt, 1, 1, tick);
+        if (jolt) { jolt.t += dt; while (jolt && jolt.t >= jolt.c - 1e-6) { const j = jolt; j.t -= j.c; if (--j.n <= 0) jolt = null; this.hurt(j.dmg, 'shock', true); } }
+        if (this.down > 0) return; // (that was the end of it)
         if (this.hp > maxHp()) this.hp = maxHp();
         if (G.game.time - this.lastHurt > 5) this.hp = Math.min(maxHp(), this.hp + maxHp() * 0.04 * dt);
         // the medic: a slice of your max HP every few seconds while you are hurt (the bandage is taken out a moment before)
@@ -612,6 +699,7 @@
         const held = !!(G.Arrival && G.Arrival.mine()); // (you in the lift chamber: it stays by you, arrival.js)
         // the gates of the cells: a shut one in the way is simply opened
         if (!held && layered()) for (const dr of G.Strata.doors) if (dr.state === 'closed' && Math.abs(ent.pos.y - dr.y) < 2 && Math.abs(ent.pos.x - dr.plane) < 1.7 && ent.pos.z > dr.lo - 0.8 && ent.pos.z < dr.hi + 0.8) G.Strata.openDoor(dr);
+        lookDown(dt, held);
         const moving = comeOut(dt) || act(dt, held);
         if (!tgt && !moving && GM.areaCleared) fig.rest(0.6); // (it is over: at ease)
         fig.step(dt, { pos: ent.pos, yaw: ent.yaw, foe: tgt || blow ? ent.aim : null, run: moving });

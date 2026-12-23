@@ -384,8 +384,7 @@
       for (let i = myAllies.length - 1; i >= 0; i--) {
         const a = myAllies[i], g = a.m.group;
         if (!g.parent) { myAllies.splice(i, 1); push(['ax', a.id]); continue; }
-        const mc = G.Rooms2.mercAlly;
-        push(['al', { id: a.id, d: a.did, p: K.vec(g.position), y: r2(g.rotation.y), mc: mc && !mc.dead && mc.ent && mc.targetable() && mc.ent.pos.distanceTo(g.position) < 0.6 ? 1 : 0, tn: (mc && mc.taunt) || 0, who: K.id }]); // (down: gone for by nobody. tn: how far a shield bearer draws foes)
+        push(['al', { id: a.id, d: a.did, p: K.vec(g.position), y: r2(g.rotation.y) }]);
       }
       const seen = new Set();
       for (const m of C.mines) {
@@ -402,19 +401,28 @@
         K._net = true; let m; try { m = bm.call(G.enemies, def, { ally: true }); } finally { K._net = false; }
         G.scene.add(m.group); t = { m, walk: 0, to: V(...a.p), yaw: a.y, seen: 0 }; m.group.position.copy(t.to); theirAllies.set(a.id, t);
       }
-      t.to.set(...a.p); t.yaw = a.y; t.seen = 0; t.mc = a.mc; t.tn = +a.tn || 0; t.who = a.who; t.id = a.id;
+      t.to.set(...a.p); t.yaw = a.y; t.seen = 0;
     };
-    // a guest's mercenary is one more target for the host's foes; its wounds go back to its owner
+    // a guest's mercenary (K.mercs: team.js) is one more target for the host's foes; its wounds go back to its owner, and what they leave
+    // on it (el: the blow's element; lay: what the foe's hand does - said again only as it lasts longer than what was said before)
     if (K.role === 'host') {
       const Ep = G.enemies.Enemy.prototype, tg = Ep.target;
+      const toMerc = (t, who) => {
+        const say = (e) => K.send({ t: 'fx', e: [e], a: GM.area }, who), till = {};
+        return {
+          hurt(v, el) { say(['ah', r2(v), 0, el || 0]); }, boss(v, el) { say(['ah', r2(v), 1, el || 0]); },
+          lay(k, a, b, c) { if (k !== 'jolt') { const u = GM.time + a; if (u < (till[k] || 0) + 0.15) return; till[k] = u; } say(['ay', k, r2(a), b || 0, c || 0]); },
+        };
+      };
       Ep.target = function () {
         const r = tg.call(this);
         if (!K.live || !r.isPlayer) return r;
         let best = null, bd = this.pos.distanceTo(r.pos) * 0.85;
-        for (const t of theirAllies.values()) { if (!t.mc) continue; const d = t.to.distanceTo(this.pos); if (d < bd || (!best && d < t.tn)) { bd = d; best = t; } }
+        let who = 0;
+        for (const [id, t] of K.mercs || []) { if (!t.tg || t.world !== G.world) continue; const d = t.to.distanceTo(this.pos); if (d < bd || (!best && d < t.tn)) { bd = d; best = t; who = id; } }
         if (!best) return r;
         const t = best;
-        return { pos: t.to, eye: V(t.to.x, t.to.y + 1.3, t.to.z), vel: V(), invisible: false, isPlayer: false, ally: { hurt(v) { K.send({ t: 'fx', e: [['ah', t.id, r2(v)]] }, t.who); }, boss(v) { K.send({ t: 'fx', e: [['ah', t.id, r2(v), 1]] }, t.who); } } };
+        return { pos: t.to, eye: V(t.to.x, t.to.y + 1.3, t.to.z), vel: V(), invisible: false, isPlayer: false, ally: t.ally || (t.ally = toMerc(t, who)) };
       };
     }
     const dropAlly = (id) => { const t = theirAllies.get(id); if (t) { G.scene.remove(t.m.group); theirAllies.delete(id); } };
@@ -508,7 +516,8 @@
           else if (kind === 'x') friendly(a);
           else if (kind === 'wl') putWall(a);
           else if (kind === 'tu') putTurret(a);
-          else if (kind === 'ah') { const mc = G.Rooms2.mercAlly; if (mc && !mc.dead && mc.hurt) { if (ent[3]) G.bosses.hurtMerc(mc, +b || 0); else mc.hurt(b); } }
+          else if (kind === 'ah') { const mc = G.Rooms2.mercAlly, el = typeof ent[3] === 'string' ? ent[3] : null; if (mc && !mc.dead && a > 0) { if (b) G.bosses.hurtMerc(mc, +a, el); else mc.hurt(+a, el); } }
+          else if (kind === 'ay') { const mc = G.Rooms2.mercAlly; if (mc && !mc.dead) mc.lay(a, +b || 0, +ent[3] || 0, +ent[4] || 0); }
           else if (kind === 'al') putAlly(a);
           else if (kind === 'ax') dropAlly(a);
           else if (kind === 'mn') { const m = mineMesh(); m.position.set(...a.p); m.position.y += 0.05; G.scene.add(m); theirMines.set(a.id, m); }

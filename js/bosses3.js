@@ -927,7 +927,7 @@
             break;
           }
           case 'archon': { const w0 = G.world; for (let k = 0; k < 2; k++) setTimeout(() => { if (this.dead || G.world !== w0 || !['playing', 'inv', 'buff'].includes(G.game.state)) return; const n = 16, off = Math.random(); for (let i = 0; i < n; i++) { const a = (i + off) / n * Math.PI * 2, d = V(Math.cos(a), 0, Math.sin(a)); C.spawnProjectile({ kind: 'darkorb', pos: e.pos.clone().setY(1.3).addScaledVector(d, 1.5), vel: d.multiplyScalar(9), grav: 0, owner: 'enemy', dmg: 12 * this.dmgScale, radius: 0.4, attacker: this.avBody, life: 5 }); } }, k * 600); break; }
-          case 'broodmother': for (let i = 0; i < 5; i++) { const from = e.pos.clone().setY(2), to = P.chestPos().add(V(U.rand(-2, 2) * (i ? 1 : 0), 0, U.rand(-2, 2) * (i ? 1 : 0))); const t = Math.max(0.5, from.distanceTo(to) / 22), vel = to.clone().sub(from).divideScalar(t); vel.y += 3 * t; C.spawnProjectile({ kind: 'web', pos: from, vel, grav: 6, owner: 'enemy', dmg: 8 * this.dmgScale, radius: 0.4, life: 5, attacker: this.avBody, onHitPlayer: () => { P.st.slow = 3; } }); } break;
+          case 'broodmother': for (let i = 0; i < 5; i++) { const from = e.pos.clone().setY(2), to = P.chestPos().add(V(U.rand(-2, 2) * (i ? 1 : 0), 0, U.rand(-2, 2) * (i ? 1 : 0))); const t = Math.max(0.5, from.distanceTo(to) / 22), vel = to.clone().sub(from).divideScalar(t); vel.y += 3 * t; C.spawnProjectile({ kind: 'web', pos: from, vel, grav: 6, owner: 'enemy', dmg: 8 * this.dmgScale, radius: 0.4, life: 5, attacker: this.avBody, slow: 3 }); } break;
         }
       }
     }

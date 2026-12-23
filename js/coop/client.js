@@ -539,7 +539,7 @@
       if (o.dp && !(BS.active && BS.active.holes && BS.active.holes.length)) { P.pos.x += o.dp[0]; P.pos.y += o.dp[1]; P.pos.z += o.dp[2]; G.world.depenetrate(P.pos, P.hw, P.height); }
     };
     const wrapNet = (fn) => { net = true; try { fn(); } finally { net = false; } };
-    K.handlers.pj = function (m) { const o = K.unplain(m.o); if (!o.pos || !o.vel) return; if (o.explode) o.info = { pjx: 1 }; wrapNet(() => C.spawnProjectile(o)); };
+    K.handlers.pj = function (m) { const o = K.unplain(m.o); if (!o.pos || !o.vel) return; if (o.explode) o.info = { pjx: 1, elem: o.xel }; wrapNet(() => C.spawnProjectile(o)); };
     K.handlers.zn = function (m) { const [p, r, dur, kind, dps] = m.a; wrapNet(() => C.zone(V(...p), r, dur, kind, dps, K.unplain(m.o))); };
     K.handlers.bm = function (m) {
       const [p, r, dmg] = m.a, o = K.unplain(m.o);

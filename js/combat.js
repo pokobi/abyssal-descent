@@ -752,7 +752,8 @@
     if (ny > 0.2) G.fx.dust(P.pos.clone(), V(0, 1, 0), 0x6a6258, 8);
     G.sfx.whoosh(0.45, 0.9 * t, true); P.fovKick = Math.max(P.fovKick || 0, 8 * t);
   };
-  C.explode = function (pos, r, dmg, info) {
+  C.explode = function blast(pos, r, dmg, info) {
+    if (as && info && info.enemy) return C.asSelf(() => blast.call(C, pos, r, dmg, info));
     if (info && info.enemy) G.Blame.mark(info, info.attacker || G.Blame.actor); // (on what was given: it goes to the others with it)
     info = Object.assign({ src: 'explosion' }, info || {});
     if (!info.enemy && !info.sk && C.curSk) info.sk = C.curSk;
@@ -887,10 +888,66 @@
     G.game.run.destroyed++;
   };
 
+  // ---------------- what the foes' blows leave behind ----------------
+  // One rule for everyone they land on: s is a player's P.st or a mercenary's own (rooms2.js). cl: the share of its time that is left
+  // (免疫), who: the foe's name. A foe's attacks raise a burning to 5 at most; a fire where you stand has no cap and cools when you leave
+  // it (player.js placeFire). 免疫 on a slow, whoever lays it, is in C.wearStatus
+  C.layStatus = function (s, elem, cl, who) {
+    if (elem === 'fire') { const lv = s.burn > 0 ? s.burnLv || 1 : 0; if (!lv) { s.burnMul = 1; s.placeT = undefined; } s.burnLv = Math.max(lv, Math.min(5, lv + 1)); s.burn = Math.max(s.burn || 0, 3 * cl); s.burnBy = who; }
+    else if (elem === 'poison') { s.poisonStacks = Math.min(5, (s.poison > 0 ? s.poisonStacks || 0 : 0) + 1); s.poison = 4 * cl; s.poisonBy = who; }
+    else if (elem === 'shock') { s.shockLv = Math.min(3, (s.shock > 0 ? s.shockLv || 1 : 0) + 1); s.shock = 0.6 * cl; }
+    else if (elem === 'frost' || elem === 'web') { s.slowLv = Math.min(3, (s.slow > 0 ? s.slowLv || 1 : 0) + 1); s.slow = 2.5; }
+  };
+  // how fast a slow leaves them
+  C.slowK = (s) => Math.max(0.4, 0.7 - 0.1 * ((s.slowLv || 1) - 1));
+  // Its time running out, and what burning and poison take. sdt: dt as it wears off (armour: sooner), cl as above, k: what each tick is
+  // multiplied by, hit(kind, amount, s): deals it
+  C.wearStatus = function (s, dt, sdt, cl, k, hit) {
+    // (免疫: a slow wears off 2.5 times as fast; most are laid by a foe's own hand, not by a blow, where the rest are cut short)
+    if (s.slow > 0) { s.slow -= sdt / cl; if (s.slow <= 0) s.slowLv = 0; }
+    if (s.shock > 0) { s.shock -= sdt; if (s.shock <= 0) s.shockLv = 0; }
+    if (s.shellSlow > 0) s.shellSlow -= sdt;
+    // the ticks come every 0.5 s on the clock: what a frame runs past one is carried to the next (the same number of ticks at every frame
+    // rate). A tick is dealt by what is still there at its moment in the frame: none at or after the moment a burn / poison runs out
+    s.tick = (s.tick || 0) - dt;
+    if (s.tick < -0.5) s.tick = 0; // (a long stall: one tick, not a burst of them)
+    while (s.tick <= 0) {
+      const worn = (dt + s.tick) * (sdt / Math.max(1e-9, dt)); // (how much of each has worn off by the tick's moment)
+      s.tick += 0.5;
+      const sc = (1 + 0.1 * (G.game.area - 1)) * k;
+      if (s.burn - worn > 1e-6) hit('burn', 1.6 * sc * (s.burnMul || 1) * C.burnK(s.burnLv), s);
+      if (s.poison - worn > 1e-6) hit('poison', 0.8 * sc * (s.poisonStacks || 1) * (s.poisonMul || 1), s);
+    }
+    if (s.burn > 0 && s.placeT !== undefined) { const now = G.game.time; if (now - s.placeT >= 1) { s.burnMul = 1; if (s.burnLv > 1 && now - (s.burnDn || 0) >= 0.5) { s.burnDn = now; s.burnLv--; } } } // (out of the fire: it cools)
+    if (s.burn > 0) { s.burn -= sdt; if (s.burn <= 0) { s.burnMul = 1; s.burnLv = 0; s.placeT = undefined; s.burnBy = ''; } }
+    if (s.poison > 0) { s.poison -= sdt; if (s.poison <= 0) { s.poisonStacks = 0; s.poisonBy = ''; s.poisonMul = 1; } }
+  };
+  // a slow a foe lays by its own hand (not by its blow's element) on an ally it goes for: t seconds. You: P.st.slow, at the blow itself
+  C.slowAlly = (tgt, t) => { if (tgt && tgt.ally && tgt.ally.lay) tgt.ally.lay('slow', t); };
+  // While a guardian or a great foe goes for the mercenary or a decoy it works with "the player" standing where that one is (bosses.js,
+  // hunt.js). What it lays on "the player" by hand meanwhile is that one's: the mercenary's own (ally.st), or nobody's. What lands on you
+  // all the same - a blast you are in - finds you where you stand, and marks you (asSelf). Gives back what ends it
+  let as = null;
+  C.standIn = function (at, ally) {
+    const was = as, me = as = { pos: P.pos.clone(), vel: P.vel.clone(), st: P.st, blind: P.faBlind }, st = (ally && ally.st) || {};
+    P.pos.copy(at); P.vel.set(0, 0, 0); P.st = st;
+    return () => {
+      as = was; P.pos.copy(me.pos); P.vel.copy(me.vel); P.st = me.st; P.faBlind = me.blind;
+      if (ally && !ally.st && ally.lay) for (const k of ['slow', 'shock']) if (st[k] > 0) ally.lay(k, st[k]); // (another player's mercenary: worn on their page)
+    };
+  };
+  C.asSelf = function (fn) {
+    if (!as) return fn();
+    const me = as, pos = P.pos.clone(), vel = P.vel.clone(), st = P.st, blind = P.faBlind;
+    as = null; P.pos.copy(me.pos); P.vel.copy(me.vel); P.st = me.st; P.faBlind = me.blind;
+    try { return fn(); } finally { me.pos.copy(P.pos); me.vel.copy(P.vel); me.st = P.st; me.blind = P.faBlind; as = me; P.pos.copy(pos); P.vel.copy(vel); P.st = st; P.faBlind = blind; }
+  };
+
   // ---------------- damage to player ----------------
   C.ENEMY_DMG = 1.25; // tuned for a player wearing armour (defence)
   C.defMul = (def) => 100 / (100 + Math.max(0, def || 0));
-  C.damagePlayer = function (amount, info) {
+  C.damagePlayer = function hurt(amount, info) {
+    if (as) return C.asSelf(() => hurt.call(C, amount, info));
     if (!P || P.dead || (G.game.state !== 'playing' && G.game.state !== 'inv')) return 0;
     info = info || {};
     if (G.game._warming) return 0; // (the area still being made ready behind the black: a shared game goes on meanwhile where it is ready - game.js enterArea)
@@ -965,15 +1022,7 @@
     G.sfx.hurt(dmg + osHit);
     P.addShake(Math.min(0.6, 0.15 + (dmg + osHit) / 60), info.pos || (info.attacker && info.attacker.pos) || null); // (knocked away from what struck)
     P.hurtKick = Math.min(1, (dmg + osHit) / 25);
-    // statuses on player
-    const ps = P.st;
-    const cl = P.has('d_cleanse') ? 0.4 : 1;
-    // (a foe's attacks raise your burning to 5 at most; a fire where you stand has no cap and cools when you leave it: player.js placeFire)
-    if (info.elem === 'fire') { const lv = ps.burn > 0 ? ps.burnLv || 1 : 0; if (!lv) { ps.burnMul = 1; ps.placeT = undefined; } ps.burnLv = Math.max(lv, Math.min(5, lv + 1)); ps.burn = Math.max(ps.burn || 0, 3 * cl); ps.burnBy = bl.who; }
-    if (info.elem === 'frost') { ps.slowLv = Math.min(3, (ps.slow > 0 ? ps.slowLv || 1 : 0) + 1); ps.slow = 2.5; } // (免疫 on a slow, whoever lays it: player.js updateStatuses)
-    if (info.elem === 'poison') { ps.poisonStacks = Math.min(5, (ps.poison > 0 ? ps.poisonStacks || 0 : 0) + 1); ps.poison = 4 * cl; ps.poisonBy = bl.who; }
-    if (info.elem === 'shock') { ps.shockLv = Math.min(3, (ps.shock > 0 ? ps.shockLv || 1 : 0) + 1); ps.shock = 0.6 * cl; }
-    if (info.elem === 'web') { ps.slowLv = Math.min(3, (ps.slow > 0 ? ps.slowLv || 1 : 0) + 1); ps.slow = 2.5; }
+    C.layStatus(P.st, info.elem, P.has('d_cleanse') ? 0.4 : 1, bl.who);
     G.game.lastCause = G.Blame.say(bl.who, bl.what); // (info.cause: a place or a state - 溶岩, 炎上, 剣山 ...)
     G.RunLog.hurt(bl.who, bl.what, dmg + osHit, P.hp, ctx.src);
     G.buffs.emit('onDamaged', { amount: dmg + osHit, raw: amount * rawK, src: ctx.src, attacker: info.attacker });
@@ -1345,8 +1394,8 @@
       const q = a.clone().lerp(b, k / 4);
       const dy = U.clamp(q.y - c.y, 0, 2);
       if (Math.hypot(q.x - c.x, q.z - c.z, q.y - (c.y + dy)) < 0.55 + p.radius) {
-        if (p.explode) { p.pos.copy(q); detonate(p); mc.hurt(p.dmg * 0.6); return true; }
-        mc.hurt(p.dmg); G.fx.sparks(q, null, 6, 0xffa080, 4);
+        if (p.explode) { p.pos.copy(q); detonate(p); mc.hurt(p.dmg * 0.6, p.info && p.info.elem); return true; }
+        mc.hurt(p.dmg, p.elem); if (p.slow) mc.lay('slow', p.slow); G.fx.sparks(q, null, 6, 0xffa080, 4);
         return true;
       }
     }
@@ -1368,6 +1417,7 @@
         if (rad > 0.2 && !G.world.los(q, V(pl.pos.x, pl.pos.y + dy, pl.pos.z))) continue; // the edge of a big orb brushing past cover
         if (p.explode) { p.pos.copy(q); detonate(p); return true; }
         C.damagePlayer(p.dmg, { src: 'ranged', pos: p.pos.clone(), attacker: p.attacker, elem: p.elem, blW: p.blW, blA: p.blA, tl: p.tl });
+        if (p.slow) pl.st.slow = Math.max(pl.st.slow || 0, p.slow); // (a web's: said by the shot itself, which flies on every page)
         if (p.onHitPlayer) p.onHitPlayer(q);
         G.fx.sparks(q, null, 6, 0xffa080, 4);
         return true;
@@ -1449,6 +1499,12 @@
           if (Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < r && Math.abs(pl.pos.y - p.y) < 2 && !(G.Shrine && G.Shrine.cut(p, pl.pos))) {
             if (z.kind === 'web') { pl.st.slow = Math.max(pl.st.slow || 0, 0.7); }
             else C.damagePlayer(dmg, { src: 'aoe', elem: z.kind === 'acid' ? 'poison' : z.elem, pos: p, blW: z.blW, blA: z.blA || G.Blame.zone(z.kind), tl: z.tl, tick: true });
+          }
+          // and to the mercenary, whose page this is: as often, as much, with what it leaves
+          const mc = G.bosses.mercOf(), at = mc && mc.ent.pos;
+          if (mc && Math.hypot(at.x - p.x, at.z - p.z) < r && Math.abs(at.y - p.y) < 2 && !(G.Shrine && G.Shrine.cut(p, at))) {
+            if (z.kind === 'web') mc.lay('slow', 0.7);
+            else if (dmg > 0) mc.hurt(dmg, z.kind === 'acid' ? 'poison' : z.elem, true);
           }
         } else {
           const list = G.enemies.inRadius(p, r), rk0 = G.RunLog.cur; G.RunLog.cur = z.rk || null;

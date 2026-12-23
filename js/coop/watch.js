@@ -82,7 +82,7 @@
     (C.allies || []).filter((a) => a.info && !a.dead).slice(0, 8).forEach((a, i) => { const q = a.info(); if (q) d['y' + i] = YK.map((k) => (typeof q[k] === 'string' ? q[k] : q[k] === undefined ? '' : k === 't' ? Math.round(q[k] * 2) / 2 : q[k] === Infinity ? -1 : r1(q[k]))); });
     return { d, e };
   };
-  const YK = ['icon', 'name', 'lv', 'hp', 'maxHp', 'cap', 't', 'tMax', 'down', 'downs', 'merc', 'left', 'xp', 'need'];
+  const YK = ['icon', 'name', 'lv', 'hp', 'maxHp', 'cap', 't', 'tMax', 'down', 'downs', 'merc', 'left', 'xp', 'need', 'ail'];
   // what of it is new since it was last said (was: { d: key -> as written, e: key -> [seconds, when] }). A time left is said again only when it is
   // off what it should have run down to by now
   WT.diff = function (was, s, t) {

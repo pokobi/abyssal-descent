@@ -13,6 +13,8 @@
   const U = G.U, I = G.input;
   const V = G.U.V;
   const FIRE_STAGES = new Set(['combat', 'elite', 'cursed', 'boss']); // the areas where a brazier's or a torch's flames burn (fireTouch)
+  // what burning and poison take from you, every 0.5 s (combat.js C.wearStatus)
+  const tickYou = (kind, v, s) => G.combat.damagePlayer(v, kind === 'burn' ? { src: 'dot', elem: null, blW: s.burnBy, cause: '炎上' } : { src: 'dot', blW: s.poisonBy, cause: '毒' });
   const HIST_KEEP = 6; // how far back the rewind's history goes (s): its longest reach, 3 s + 長い巻き戻し's 2 s, and a second over
   // How a frame's change of speed is laid out along the way: the same path at every frame rate. The feel was tuned at 144 Hz, where a
   // frame changed the speed first and then moved at the new speed for the whole 1/144 s - a path that runs half a 144 Hz frame (LEAD)
@@ -505,7 +507,7 @@
       else if (G.SkillCast && G.SkillCast.slows()) targetSpeed *= G.SkillCast.MOVE;
       // (羽根の銃床 on the gun in your hands: aiming does not slow you)
       if (G.weapons.adsT > 0.5 && !(!this.meleeMode && G.weapons.curStats && G.weapons.curStats.galeFire)) targetSpeed *= 0.62;
-      if (this.st.slow > 0) targetSpeed *= Math.max(0.4, 0.7 - 0.1 * ((this.st.slowLv || 1) - 1));
+      if (this.st.slow > 0) targetSpeed *= G.combat.slowK(this.st);
       if (this.st.shellSlow > 0) targetSpeed *= 0.6; // 足止め: in a shell's blast of 支援砲撃 a moment ago (combat.js C.selfSlow)
       if (this.elFrozen > 0) targetSpeed = 0; // 凍結 on you (element.js)
       if (this.inWater) targetSpeed *= 0.9;
@@ -599,7 +601,7 @@
     // ground), as one share of it; your gear and class are not in it. A slide out of the run is held down with it (see startSlide)
     runDrag() {
       let k = 1;
-      if (this.st.slow > 0) k *= Math.max(0.4, 0.7 - 0.1 * ((this.st.slowLv || 1) - 1));
+      if (this.st.slow > 0) k *= G.combat.slowK(this.st);
       if (this.st.shellSlow > 0) k *= 0.6;
       if (this.elFrozen > 0) k = 0;
       if (this.inWater) k *= 0.9;
@@ -1058,27 +1060,9 @@
       if (this.yaw > Math.PI * 8 || this.yaw < -Math.PI * 8) this.yaw = U.wrapAngle(this.yaw);
     }
     updateStatuses(dt) {
-      const s = this.st;
       const sdt = dt / Math.max(0.3, 1 - (this.stats.statusRes || 0)); // armour: statuses wear off sooner
       const dr = Math.max(0.1, 1 - (this.stats.dotRes || 0));
-      // (免疫: a slow wears off 2.5 times as fast; most are laid by a foe's own hand, not by the blow in combat.js, where the rest are cut short)
-      const cl = this.has('d_cleanse') ? 0.4 : 1;
-      for (const k of ['slow', 'shock']) if (s[k] > 0) { s[k] -= k === 'slow' ? sdt / cl : sdt; if (s[k] <= 0) s[k + 'Lv'] = 0; }
-      if (s.shellSlow > 0) s.shellSlow -= sdt;
-      // the ticks come every 0.5 s on the clock: what a frame runs past one is carried to the next (the same number of ticks at every frame
-      // rate). A tick is dealt by what is still on you at its moment in the frame: none at or after the moment a burn / poison runs out
-      s.tick = (s.tick || 0) - dt;
-      if (s.tick < -0.5) s.tick = 0; // (a long stall: one tick, not a burst of them)
-      while (s.tick <= 0) {
-        const worn = (dt + s.tick) * (sdt / Math.max(1e-9, dt)); // (how much of each has worn off by the tick's moment)
-        s.tick += 0.5;
-        const sc = (1 + 0.1 * (G.game.area - 1)) * dr;
-        if (s.burn - worn > 1e-6) { G.combat.damagePlayer(1.6 * sc * (s.burnMul || 1) * G.combat.burnK(s.burnLv), { src: 'dot', elem: null, blW: s.burnBy, cause: '炎上' }); }
-        if (s.poison - worn > 1e-6) { G.combat.damagePlayer(0.8 * sc * (s.poisonStacks || 1) * (s.poisonMul || 1), { src: 'dot', blW: s.poisonBy, cause: '毒' }); }
-      }
-      if (s.burn > 0 && s.placeT !== undefined) { const now = G.game.time; if (now - s.placeT >= 1) { s.burnMul = 1; if (s.burnLv > 1 && now - (s.burnDn || 0) >= 0.5) { s.burnDn = now; s.burnLv--; } } } // (out of the fire: it cools)
-      if (s.burn > 0) { s.burn -= sdt; if (s.burn <= 0) { s.burnMul = 1; s.burnLv = 0; s.placeT = undefined; s.burnBy = ''; } }
-      if (s.poison > 0) { s.poison -= sdt; if (s.poison <= 0) { s.poisonStacks = 0; s.poisonBy = ''; s.poisonMul = 1; } }
+      G.combat.wearStatus(this.st, dt, sdt, this.has('d_cleanse') ? 0.4 : 1, dr, tickYou); // (the rule of it, the mercenaries' too: combat.js)
     }
 
     // ---- slide ----

@@ -523,6 +523,8 @@
     // What it does (its blows, its healing) stays with its owner: its blows reach the host as that player's own.
     // b: the blows it has begun, s: those that have landed and where the last one did, n: how often it has taken the bandage out - each is
     // done here as its number goes up; a: what it is facing up to (0: nobody)
+    // f: how often it has reeled under a blow (as b), st: what the foes have left on it (pstatus.js PS.pack), tg: whether a foe may go for
+    // it, tn: how far it draws them - the host's foes choose by these (fxsync.js)
     const R2 = G.Rooms2, mercs = new Map(); // owner's id -> { mdl (mercfigs.js), ty, world, to, yaw, down, t }
     const r2 = (v) => Math.round(v * 100) / 100;
     let mcT = 0, mcOn = false;
@@ -533,7 +535,7 @@
         const e = a.ent;
         mcOn = true;
         const inf = a.info(); // (for its tag: type, level, HP, this area's downs; d = seconds left down, -1 = out for this area)
-        K.send({ t: 'mc', i: K.id, ty: m.type, lv: m.lv, h: r2(a.hp / Math.max(1, inf.maxHp)), dn: inf.downs || 0, p: K.vec(e.pos), y: r2(e.yaw), b: e.blows, s: e.to ? [e.shots, ...K.vec(e.to)] : 0, n: e.tends, a: a.foe ? K.vec(e.aim) : 0, d: a.down === Infinity ? -1 : a.down > 0 ? Math.ceil(a.down) : 0, ar: GM.area });
+        K.send({ t: 'mc', i: K.id, ty: m.type, lv: m.lv, h: r2(a.hp / Math.max(1, inf.maxHp)), dn: inf.downs || 0, p: K.vec(e.pos), y: r2(e.yaw), b: e.blows, s: e.to ? [e.shots, ...K.vec(e.to)] : 0, n: e.tends, a: a.foe ? K.vec(e.aim) : 0, d: a.down === Infinity ? -1 : a.down > 0 ? Math.ceil(a.down) : 0, f: e.flinches, st: inf.ail || undefined, tg: a.targetable() ? 1 : 0, tn: a.taunt || undefined, ar: GM.area });
       } else if (mcOn) { mcOn = false; K.send({ t: 'mc', i: K.id, x: 1 }); }
     }
     function dropMerc(id) { const s = mercs.get(id); if (!s) return; G.scene.remove(s.mdl.group); s.mdl.fig.dispose(); if (s.fx) s.fx.dispose(); mercs.delete(id); }
@@ -548,7 +550,7 @@
         dropMerc(m.i);
         const mdl = MF.model(m.ty);
         mdl.group.position.set(m.p[0], m.p[1], m.p[2]); G.scene.add(mdl.group);
-        s = { mdl, ty: m.ty, world: G.world, to: V(m.p[0], m.p[1], m.p[2]), at: V(m.p[0], m.p[1], m.p[2]), yaw: m.y, vy: m.y, aim: null, dn: 0, dnT: 0, b: m.b, n: m.n, sn: m.s ? m.s[0] : 0, hp: 1 };
+        s = { mdl, ty: m.ty, world: G.world, to: V(m.p[0], m.p[1], m.p[2]), at: V(m.p[0], m.p[1], m.p[2]), yaw: m.y, vy: m.y, aim: null, dn: 0, dnT: 0, b: m.b, n: m.n, f: m.f, sn: m.s ? m.s[0] : 0, hp: 1 };
         // the same ally outline and tag as its owner sees, the tag in the owner's colour and naming them
         const rp = K.players.get(m.i);
         if (R2.allyFx) {
@@ -556,7 +558,7 @@
           const who = rp ? rp.name : '仲間';
           s.d = d; s.who = who; s.o = { txt: `${d.icon} ${who}の${d.name} Lv${s.ml.lv}`, col: colOf(m.i) };
           s.fx = R2.allyFx(mdl, d, s.ml, s.o);
-          s.a = { ent: { pos: s.at }, get hp() { return s.hp; }, get down() { return s.downT; }, info: () => ({ maxHp: 1, downs: s.dn }) };
+          s.a = { ent: { pos: s.at }, get hp() { return s.hp; }, get down() { return s.downT; }, info: () => ({ maxHp: 1, downs: s.dn, ail: s.ail }) };
         }
         mercs.set(m.i, s);
       }
@@ -565,7 +567,8 @@
       if (m.d === -1) s.dnT = 99; else if (m.d) { if (!s.down || Math.abs(s.dnT - m.d) > 1.3) s.dnT = m.d; } else s.dnT = 0;
       s.to.set(m.p[0], m.p[1], m.p[2]); s.yaw = +m.y || 0; s.down = !!m.d; s.downT = m.d === -1 ? Infinity : m.d || 0; s.t = performance.now();
       s.aim = Array.isArray(m.a) && m.a.every(Number.isFinite) ? (s.aim || V()).set(m.a[0], m.a[1], m.a[2]) : null;
-      if (up && m.h < s.hp - 0.02) fig.flinch();
+      if (up && m.f > s.f) fig.flinch(); s.f = m.f;
+      s.ail = m.st | 0; s.tg = !!m.tg; s.tn = +m.tn || 0;
       if (up && m.b > s.b) fig.blow(); s.b = m.b;
       if (up && m.n > s.n) fig.tend(); s.n = m.n;
       if (Array.isArray(m.s) && m.s.length === 4 && m.s.every(Number.isFinite)) {

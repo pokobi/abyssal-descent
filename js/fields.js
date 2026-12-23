@@ -128,6 +128,8 @@
   const footQ = [];
   // (what is under the feet, r round them: at the rim of a hole the body stands on the ice beside it, its middle over the water)
   const onIce = (w, p, r) => { footQ.length = 0; w.query(p.x - r, p.y - 0.1, p.z - r, p.x + r, p.y + 0.01, p.z + r, footQ); let b = null; for (const c of footQ) if (!b || c.y1 > b.y1 + 0.01 || (c.y1 > b.y1 - 0.01 && c.surf === 'ice')) b = c; footQ.length = 0; return !!b && b.surf === 'ice' && p.y - b.y1 < 0.06; };
+  // (water puts out whoever burns: you, the mercenary)
+  const douse = (s, at) => { if (!(s.burn > 0)) return; s.burn = 0; s.burnLv = 0; s.burnMul = 1; s.placeT = undefined; if (G.fx.smoke) G.fx.smoke(at.clone().setY(at.y + 0.5), 6, 0.6, 0x9aa4aa, 0.5, 0.8); };
   function envTick(dt) {
     const w = G.world, P = G.player, EL = G.Elem; if (!w || !EL) return;
     envT -= dt; if (envT > 0) return; envT = 0.25;
@@ -144,11 +146,12 @@
       if (!el && underDeep(w, P.pos, 0.25)) el = 'water';
       if (!el && ice && P.grounded && onIce(w, P.pos, P.hw - 0.02)) el = 'ice';
       if (el) {
-        if (el === 'water' && P.st.burn > 0) { P.st.burn = 0; P.st.burnLv = 0; P.st.burnMul = 1; P.st.placeT = undefined; G.fx.smoke && G.fx.smoke(P.pos.clone().setY(P.pos.y + 0.5), 6, 0.6, 0x9aa4aa, 0.5, 0.8); }
+        if (el === 'water') douse(P.st, P.pos);
         // (water and ice from the ground freeze you if the other is on you, element.js; the rest is only laid on)
         if (EL.envPlayer(el, 0, el === 'water' || el === 'ice') && !seen.k['el:' + el]) { seen.k['el:' + el] = true; G.ui.toastSmall(ELTIP[el]); }
       }
     }
+    { const mc = G.bosses.mercOf(), at = mc && mc.ent.pos; if (mc && mc.st && mc.st.burn > 0 && (zones.some(([z, k]) => k === 'water' && zoneAt(z, at, 0.25)) || underDeep(w, at, 0.25))) douse(mc.st, at); }
     for (const e of G.enemies.list) {
       if (!e.alive || e._rep || e.custom || e.flyer || e.burrowed) continue;
       let el = null;

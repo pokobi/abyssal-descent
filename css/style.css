@@ -719,6 +719,10 @@ html.m #trial-hud { left: calc(50% + 34px); top: 6px; width: 260px; transform: s
 #pallies .pa { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px; background: rgba(14,11,8,0.8); border: 1px solid rgba(160,170,230,0.35); width: 230px; box-sizing: border-box; }
 #pallies .pa.merc { border-color: rgba(170,180,255,0.75); box-shadow: 0 0 10px rgba(140,150,255,0.35); }
 #pallies .pa.down { opacity: 0.6; }
+/* what the foes have left on it: beside its box, two to a column, so that the box stays as it is */
+#pallies .pa { position: relative; }
+#pallies .pa-ail { position: absolute; left: 100%; top: 0; bottom: 0; margin-left: 6px; display: grid; grid-auto-flow: column; grid-template-rows: auto auto; align-content: center; gap: 1px 6px; font-size: 16px; line-height: 20px; white-space: nowrap; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+#pallies .pa-ail b { font-size: 13px; margin-left: 1px; }
 #pallies .pa-ic { font-size: 22px; }
 #pallies .pa-body { flex: 1; min-width: 0; }
 #pallies .pa-name { font-size: 12px; color: #dfe2ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -314,7 +314,7 @@
     // ---------------- things the foes make: every player's own copy flies and hits on its own machine ----------------
     const sp = C.spawnProjectile;
     C.spawnProjectile = function (o) {
-      if (K.live && o.owner === 'enemy' && o.explode) o.info = Object.assign({}, o.info, { pjx: 1 });
+      if (K.live && o.owner === 'enemy' && o.explode) { if (o.info && o.info.elem) o.xel = o.info.elem; o.info = Object.assign({}, o.info, { pjx: 1 }); } // (xel: what its blast leaves on whoever it catches)
       const p = sp.call(C, o);
       if (K.live && o.owner === 'enemy') K.send({ t: 'pj', o: K.plain(o) });
       return p;

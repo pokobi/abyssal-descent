@@ -1129,7 +1129,7 @@
   // you, as a foe's aim (enemies.js target() gives its own little record each time, never the player itself)
   const isP = (tgt) => !!(tgt && tgt.isPlayer && !tgt.probe && !tgt.sheltered);
   const hitP = (e, tgt, dmg, src) => {
-    if (tgt.decoy) { tgt.decoy.t -= 1; return 0; } if (tgt.ally) { tgt.ally.hurt(dmg); return 0; }
+    if (tgt.decoy) { tgt.decoy.t -= 1; return 0; } if (tgt.ally) { tgt.ally.hurt(dmg, e.def.elem); return 0; }
     const P = Pl(), dealt = C().damagePlayer(dmg, { src: src || 'melee', attacker: e, pos: e.pos.clone(), elem: e.def.elem });
     if (e.mut && dealt > 0) G.Depth.onPlayerHit(e, dealt);
     if (e.eliteMod && e.eliteMod.id === 'vamp') e.hp = Math.min(e.maxHp, e.hp + dmg * 0.35);
@@ -1258,7 +1258,7 @@
       e.atk = Math.min(1, (A.t - A.wind) * 4);
       if (!A.hit && Math.hypot(tgt.pos.x - e.pos.x, tgt.pos.z - e.pos.z) < e.radius + 1.15 && Math.abs(tgt.pos.y - e.pos.y) < 1.8) {
         A.hit = true; hitP(e, tgt, e.dmg);
-        if (isP(tgt)) { const P = Pl(); P.st.slow = Math.max(P.st.slow || 0, 2.5); G.ui.tint && G.ui.tint('web', 1.2); }
+        if (isP(tgt)) { const P = Pl(); P.st.slow = Math.max(P.st.slow || 0, 2.5); G.ui.tint && G.ui.tint('web', 1.2); } else C().slowAlly(tgt, 2.5);
         G.fx.norm && G.fx.norm.spawn(tgt.pos.x, tgt.pos.y + 0.4, tgt.pos.z, 0, 2, 0, 0.6, 0.3, 0.1, 0.5, 0.7, 0.8, 0.6, 4, 0);
       }
       if (A.t - A.wind > 0.3 && e.grounded || A.t > 2) endA(e);
@@ -1506,7 +1506,7 @@
       e.atk = Math.min(1, t * 5);
       if (!A.hit && Math.hypot(tgt.pos.x - e.pos.x, tgt.pos.z - e.pos.z) < e.radius + 1.0 && Math.abs(tgt.pos.y - e.pos.y) < 1.8) {
         A.hit = true; hitP(e, tgt, e.dmg);
-        if (isP(tgt)) { const P = Pl(); P.joltT = JOLT_T; P.joltDmg = e.dmg * 0.12; }
+        if (isP(tgt)) { const P = Pl(); P.joltT = JOLT_T; P.joltDmg = e.dmg * 0.12; } else if (tgt.ally && tgt.ally.lay) tgt.ally.lay('jolt', e.dmg * 0.12, JOLT_T, JOLT_TICK);
         const to = tgt.eye ? tgt.eye.clone() : tgt.pos.clone().setY(tgt.pos.y + 1.1);
         for (const a of e.model.J.arms) { a.hand.getWorldPosition(_a); G.fx.arcBolt(_a, to.clone().add(V((Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.3)), { col: ARC, w: 0.045, life: 0.14, branches: 1, rough: 0.3 }); }
         G.fx.sparks(to, null, 8, 0xd8e4ff, 4);

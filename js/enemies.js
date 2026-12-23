@@ -1410,7 +1410,7 @@
       const l = distH || 1;
       const dirx = toT.x / l, dirz = toT.z / l;
       const end = (cd) => { this.attackState = null; this.atk = 0; this.wind = 0; this.atkCd = (cd ?? def.cd) * (this.eliteMod && this.eliteMod.id === 'rage' ? 0.7 : 1) * Math.pow(0.8, G.Toll.n('pact_fury', this)) * U.rand(0.85, 1.2); if (this.tele) { G.fx.endTelegraph(this.tele); this.tele = null; } };
-      const hitPlayer = (dmg, src) => { if (tgt.decoy) { tgt.decoy.t -= 1; return; } if (tgt.ally) { tgt.ally.hurt(dmg); return; } const dealtP = C.damagePlayer(dmg, { src: src || 'melee', attacker: this, pos: this.pos.clone(), elem: def.elem }); if (this.mut && dealtP > 0) G.Depth.onPlayerHit(this, dealtP); if (this.eliteMod && this.eliteMod.id === 'vamp') this.hp = Math.min(this.maxHp, this.hp + dmg * 0.35); if (P.temps.has('thornarmor') && (src || 'melee') === 'melee') C.damageEnemy(this, dmg * 1.2 + C.scale(8), { src: 'skill', proc: true }); };
+      const hitPlayer = (dmg, src) => { if (tgt.decoy) { tgt.decoy.t -= 1; return; } if (tgt.ally) { tgt.ally.hurt(dmg, def.elem); return; } const dealtP = C.damagePlayer(dmg, { src: src || 'melee', attacker: this, pos: this.pos.clone(), elem: def.elem }); if (this.mut && dealtP > 0) G.Depth.onPlayerHit(this, dealtP); if (this.eliteMod && this.eliteMod.id === 'vamp') this.hp = Math.min(this.maxHp, this.hp + dmg * 0.35); if (P.temps.has('thornarmor') && (src || 'melee') === 'melee') C.damageEnemy(this, dmg * 1.2 + C.scale(8), { src: 'skill', proc: true }); };
       const inWind = A.t < A.wind;
       this.wind = inWind ? A.t / A.wind : 0;
       switch (A.kind) {
@@ -1564,7 +1564,7 @@
         const crumble = (p) => { G.fx.debris(p, G.world.mats.rock, 7, 0.07, 6); G.fx.dust(p, V(0, 1, 0), 0x8a8070, 5); G.sfx.breakObj(p, 'stone'); };
         pr.onHitPlayer = (q) => crumble(q); pr.onHitWorld = (wh) => crumble(wh.point);
       }
-      if (kind === 'web') pr.onHitPlayer = () => { P.st.slow = 3; G.ui.tint('web', 1.5); };
+      if (kind === 'web') { pr.slow = 3; pr.onHitPlayer = () => G.ui.tint('web', 1.5); }
       if (o.zone) pr.onEnd = (p) => { if (p.life > 0 || true) C.zone(V(p.pos.x, G.world.floorBelow(p.pos.x, p.pos.y + 0.5, p.pos.z), p.pos.z), 3, 5, 'acid', this.dmg * 0.6, { enemy: true, elem: 'poison' }); };
       C.spawnProjectile(pr);
       if (kind === 'rock') G.sfx.whoosh(0.22, 0.9); else if (kind === 'fireball' || kind === 'bigfire') G.sfx.fire(from); else if (kind === 'orb' || kind === 'frostorb') G.sfx.magic(from, 'dark'); else G.sfx.spit(from);
@@ -1620,7 +1620,7 @@
         this.atkCd = 1.2; this.atk = 1; G.sfx.monster(this.pos, 'snarl', 0.7, 0.8);
         if (tgt.isPlayer) C.damagePlayer(this.dmg * 0.8, { src: 'melee', attacker: this, blA: '噛みつき', pos: this.pos.clone(), elem: this.def.elem });
         else if (tgt.decoy) tgt.decoy.t -= 1;
-        else if (tgt.ally) tgt.ally.hurt(this.dmg * 0.8);
+        else if (tgt.ally) tgt.ally.hurt(this.dmg * 0.8, this.def.elem);
       }
       out.x = toT.x / l; out.z = toT.z / l; out.speed = this.speed * 0.7;
       return out;

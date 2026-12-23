@@ -193,7 +193,7 @@ const PORT = +process.env.COOP_PORT || 9571;
       P.smokeT = 0; place(); run(0.3, place);
       const dp = V(b.pos.x - 6, 0, b.pos.z); C.addDecoy(dp, 8, 0); run(0.3, place); const dec = b.hu.aim;
       for (const q of C.decoys) q.t = 0; run(0.3, place);
-      const mc = { ent: { pos: V(b.pos.x + 2, 0, b.pos.z) }, dead: false, targetable: () => true, hurt() {} };
+      const mc = { ent: { pos: V(b.pos.x + 2, 0, b.pos.z) }, dead: false, st: {}, targetable: () => true, hurt() {}, lay() {} };
       G.Rooms2.mercAlly = mc; const t = G.Hunt.aim(b, 0.05); G.Rooms2.mercAlly = null;
       return { seen, lost, toSeen, seenAt, dec, merc: t.ally === mc ? 'ally' : b.hu.aim };`);
     check(H2.seen === 'player' && H2.lost === 'lost', `(h) one unseen is lost (${JSON.stringify(H2)})`);

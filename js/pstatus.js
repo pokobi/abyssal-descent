@@ -12,6 +12,13 @@
     shellSlow: { icon: '💥', name: '足止め', col: '#d0a060', rgb: [0.72, 0.52, 0.28], noLv: true },   // (a shell of 支援砲撃: combat.js C.selfSlow)
   };
   const ORDER = ['burn', 'poison', 'shock', 'shellSlow', 'slow'];
+  const ROMAN = ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ'];
+  const lvOf = (s, k) => Math.max(1, k === 'poison' ? s.poisonStacks || 1 : s[k + 'Lv'] || 1);
+  // what the foes have left on someone, as one small number (a mercenary's: its tag, its line on the HUD, the others' screens) - 3 bits each
+  const PACK = ['burn', 'poison', 'shock', 'slow'];
+  PS.pack = (s) => PACK.reduce((n, k, i) => (s[k] > 0 ? n | Math.min(7, lvOf(s, k)) << i * 3 : n), 0);
+  PS.packed = (n, k) => n >> PACK.indexOf(k) * 3 & 7;
+  PS.marks = (n) => PACK.filter((k) => PS.packed(n, k)).map((k) => ({ k, icon: PS.DEFS[k].icon, col: PS.DEFS[k].col, rm: ROMAN[PS.packed(n, k)] }));
   const max = {}, prev = {};
   let host = null, vig = null, hpFill = null, ghost = null, acc = 0;
   PS.els = new Map();
@@ -454,8 +461,7 @@
       // persistent elements (rebuilding them every tick restarted their animations = flicker)
       const want = [];
       // (heal-over-time is shown on the HP bar only: no ring)
-      const ROMAN = ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ'];
-      for (const k of act) { const d = PS.DEFS[k], lv = Math.max(1, k === 'poison' ? s.poisonStacks || 1 : s[k + 'Lv'] || 1), rm = ROMAN[lv] || String(lv); want.push({ key: k, cls: 'bad st-' + k, col: d.col, icon: d.icon, name: d.name + (d.noLv ? '' : rm), frac: U.clamp(s[k] / (max[k] || 1), 0, 1), badge: d.noLv ? '' : rm, t: s[k] }); }
+      for (const k of act) { const d = PS.DEFS[k], lv = lvOf(s, k), rm = ROMAN[lv] || String(lv); want.push({ key: k, cls: 'bad st-' + k, col: d.col, icon: d.icon, name: d.name + (d.noLv ? '' : rm), frac: U.clamp(s[k] / (max[k] || 1), 0, 1), badge: d.noLv ? '' : rm, t: s[k] }); }
       // the element on you and what a reaction left on you (element.js)
       { const EL = G.Elem, au = EL && EL.playerAura();
         if (au) { const left = Math.max(0, P.au.t - G.game.time), D = EL.BY[au]; want.push({ key: 'el', cls: 'bad st-el', icon: D.icon, name: D.name + '属性', col: D.col, frac: Math.min(1, left / EL.SELF_T), t: left, badge: '' }); }

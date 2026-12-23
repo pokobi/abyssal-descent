@@ -129,6 +129,7 @@
       if (K.role !== 'host' || away(m)) return;
       const src = find(m.id);
       if (!src || src.taken) { K.send({ t: 'cgive', id: m.id, it: [] }, from); return; }
+      if (src.deal && K.chestOwner(src, from)) { K.send({ t: 'cgive', id: m.id, it: [], no: 1 }, from); return; } // (someone else's, by a deal in an encounter: event.js)
       ensure(src);
       src.taken = true; src.opened = true;
       const items = src.cont.items.splice(0); IV.ver++;
@@ -139,6 +140,7 @@
     K.handlers.cgive = function (m) {
       if (K.role === 'host') return;
       const src = find(m.id); if (!src) return;
+      if (m.no) { src.opened = false; src.openAnim = undefined; src.cont = src.pay = null; if (src.lid) G.Props.chestPose(src, 0); return; } // (not this one's: shut again)
       const items = (m.it || []).filter((o) => IV.def({ type: o.t, id: o.id })).map(IV.de);
       if (!m.ok) { src.pay = null; K.msg('中身は空'); return; } // (another had it open first: what opening it brings is theirs too)
       const c = Array.isArray(m.c) ? m.c : [];
@@ -658,12 +660,19 @@
       });
     };
     // only its owner opens it (the others are told whose it is); one whose owner is gone, or has been down for half a minute, is anybody's
+    const isDown = (rp) => (rp.id === K.id ? P.dead : rp.dead); // (one's own entry in K.players never says it)
+    // (id: who would open it. -1: one whose place is kept after a cut line - a deal's chest, event.js)
+    K.chestOwner = (it, id) => {
+      if (!K.live || !it || it.type !== 'chest' || it.owner === undefined || it.owner === id) return '';
+      if (it.owner === -1) return it.ownName;
+      const rp = K.players.get(it.owner);
+      return rp && !(isDown(rp) && (it._deadT || 0) > 30) ? (it.owner === K.id ? K.name || K.myName() : rp.name) : '';
+    };
+    GM.chestOf = (it) => K.chestOwner(it, K.id);
     const mo = GM.mayOpen;
     GM.mayOpen = function (it) {
-      if (K.live && it && it.type === 'chest' && it.owner !== undefined && it.owner !== K.id) {
-        const rp = K.players.get(it.owner);
-        if (rp && !(rp.dead && (it._deadT || 0) > 30)) { G.ui.toastSmall(`🔒 ${rp.name} の宝箱　自分の色の宝箱だけ開けられる`); G.sfx.ui('deny'); return; }
-      }
+      const own = GM.chestOf(it);
+      if (own) { G.ui.toastSmall(`🔒 ${own} の宝箱${it.deal ? '' : '　自分の色の宝箱だけ開けられる'}`); G.sfx.ui('deny'); return; }
       return mo.apply(GM, arguments);
     };
 
@@ -844,8 +853,9 @@
       const live = standing(), n = live.filter((p) => p.at).length, mine = at;
       const kinds = new Set(live.filter((p) => p.at).map((p) => p.at));
       let h = '';
-      const bn = live.filter((p) => p.bn);
+      const bn = live.filter((p) => p.bn), tk = K.talkers ? K.talkers() : [];   // (tk: with someone of an encounter, event.js)
       if (mine && n < live.length && bn.length) h = `⏳ ${bn.map((p) => U.esc(p.name)).join('・')} が加護を選択中（${n}/${live.length}）`;
+      else if (mine && n < live.length && tk.length) h = `⏳ ${tk.map(U.esc).join('・')} が話し中（${n}/${live.length}）`;
       else if (mine && n < live.length) h = mine === 'hall' ? `⏳ 全員が扉の前に集まると開く（${n}/${live.length}）` : `⏳ 全員が同じ門に入ると次のエリアへ（${n}/${live.length}）`;
       if (mine && kinds.size > 1) h = `⚠ 行き先が分かれている<small>${[...kinds].map(kindName).join(' / ')}</small>`;
       if (gateEl._h !== h) { gateEl._h = h; gateEl.innerHTML = h; gateEl.style.display = h ? 'block' : 'none'; }
@@ -857,7 +867,7 @@
       hallDoor(G.world);
       if (GM.bossEngaged) hallOpen(G.world);
       hallGate(G.world, dt);
-      for (const it of K._owned || []) { const rp = K.players.get(it.owner); it._deadT = rp && rp.dead ? (it._deadT || 0) + dt : 0; }
+      for (const it of K._owned || []) { const rp = K.players.get(it.owner); it._deadT = rp && isDown(rp) ? (it._deadT || 0) + dt : 0; }
       if (GM.area !== lastArea) { lastArea = GM.area; for (const id of Object.keys(locks)) delete locks[id]; hold = null; pending = null; boxHeld = false; G.ui.trialClock(-1); if (K.clearViz) K.clearViz(); }
       const me = K.players.get(K.id);
       let want = !P.dead && !GM.transitioning ? gateAt(P.pos) : null;

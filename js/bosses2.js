@@ -318,7 +318,7 @@
       return `🩸 血晶柱 残り ${this.pylons.filter((p) => !p.broken).length}/4 — 全て壊すと心臓が露出する`;
     }
     // (a pulse's ring is its own mesh in the scene: an act cut short - the heart laid bare, or felled - takes it away with it)
-    dropWave() { const w = this.act && this.act.wave; if (w && w.mesh) { G.scene.remove(w.mesh); w.mesh.geometry.dispose(); w.mesh.material.dispose(); w.mesh = null; } }
+    dropWave() { const w = this.act && this.act.wave; if (w && w.sr) { w.sr.dispose(); w.sr = null; } }
     extraDispose() { this.dropWave(); }
     pylonBroken(py) {
       if (py.broken) return;
@@ -376,10 +376,9 @@
       if (a.k === 'pulse') {
         if (!a.wave) {
           a.wave = { r: 2 }; G.ui.toastSmall('⚠ 鼓動の波 — ジャンプで越えろ！');
-          const m = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 64), new THREE.MeshBasicMaterial({ color: G.fx.tone(0xff3050), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-          m.rotation.x = -Math.PI / 2; m.position.set(c.x, 0.3, c.z); G.scene.add(m); a.wave.mesh = m; G.sfx.explosion(c, 1.2); P.addShake(0.3);
+          a.wave.sr = G.fx.shockRing(V(c.x, 0, c.z), 0xff3050, 0.9, 36); G.sfx.explosion(c, 1.2); P.addShake(0.3); // (drawn band = tested band, fx.js)
         }
-        const w = a.wave; w.r += dt * 14 * sp; w.mesh.scale.setScalar(w.r); w.mesh.material.opacity = Math.max(0, 1 - w.r / 34);
+        const w = a.wave; w.r += dt * 14 * sp; w.sr.set(w.r, 1 - Math.min(1, w.r / 34) * 0.25);
         if (!a.hitP && Math.abs(distH(P.pos, c) - w.r) < 0.9 && P.pos.y < 0.8) { a.hitP = true; this.hurtPlayer(26, 'aoe', c); P.vel.y = 6; }
         if (w.r > 34) { this.dropWave(); end(); }
       } else if (a.k === 'rain') {

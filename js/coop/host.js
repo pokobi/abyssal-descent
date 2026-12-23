@@ -472,29 +472,30 @@
       const rp = K.players.get(from); if (!rp || m.ar !== GM.area || GM.transitioning || !G.world) return;
       const p0 = P.pos.clone(); P.pos.copy(rp.to);
       try { for (const o of m.sp || []) { const q = Object.assign({}, o); if (o.d) q.def = G.ENEMY_BY_ID[o.d]; delete q.d; se.call(GM, q); } } finally { P.pos.copy(p0); }
-      if (m.amb) { GM.ambushReward = true; K._amb = { from, area: GM.area }; }
+      if (m.amb) { GM.ambushReward = true; K._amb = { from, area: GM.area, who: K.dealer(from) }; } // (who: whose the chest will be, gone by then or not - event.js)
     };
     // A chest an event sets down (GM.spawnChestNear) goes up on every side alike, at the same place in the world's list (what chests are
     // known by, sync.js); one a guest's choice sets down is asked for (chq) and set down here where that guest found room for it.
     const pch = G.Props.chest, scn = GM.spawnChestNear;
     // (kept for this area: one who comes in later builds the area afresh and is told them again, in order, before the chests' state - sync.js catchUp)
     const chestOut = (a) => { const c = { t: 'chn', a, i: G.world.interactables.length - 1, ar: GM.area }; if (!K._chn || K._chn.w !== G.world) K._chn = { w: G.world, l: [] }; K._chn.l.push(c); K.send(c); };
-    GM.spawnChestNear = function (tier, at0) {
-      if (!K.live) return scn.call(GM, tier, at0);
-      let at = null, p0 = null;
+    // (deal: the chest of a deal in an encounter - whoever made it has it, event.js K.dealChest)
+    GM.spawnChestNear = function (tier, at0, deal) {
+      if (!K.live) return scn.call(GM, tier, at0, deal);
+      let at = null, p0 = null, c = null;
       // (the reward of an ambush a guest sprang: before that guest)
-      const rp = K._amb && K._amb.area === GM.area && !GM.ambushReward ? K.players.get(K._amb.from) : null;
+      const by = K._amb && K._amb.area === GM.area && !GM.ambushReward ? K._amb : null, rp = by ? K.players.get(by.from) : null;
       if (K._amb && !GM.ambushReward) K._amb = null;
       if (rp && !rp.dead && !at0) { p0 = [P.pos.clone(), P.yaw, P.pitch]; P.pos.copy(rp.to); P.yaw = rp.yaw; P.pitch = 0; }
-      G.Props.chest = function (w, x, z, y, ry, t) { const r = pch.apply(this, arguments); at = [r2(x), r2(z), r2(y), r2(ry), t]; return r; };
-      try { return scn.call(GM, tier, at0); } finally { G.Props.chest = pch; if (p0) { P.pos.copy(p0[0]); P.yaw = p0[1]; P.pitch = p0[2]; } if (at) chestOut(at); }
+      G.Props.chest = function (w, x, z, y, ry, t) { c = pch.apply(this, arguments); at = [r2(x), r2(z), r2(y), r2(ry), t]; return c; };
+      try { return scn.call(GM, tier, at0, deal); } finally { G.Props.chest = pch; if (p0) { P.pos.copy(p0[0]); P.yaw = p0[1]; P.pitch = p0[2]; } if (at) chestOut(at); if (c && deal) K.dealChest(c, by ? by.who : null); }
     };
-    K.handlers.chq = function (m) {
+    K.handlers.chq = function (m, from) {
       const w = G.world; if (!w || m.ar !== GM.area || GM.transitioning) return;
-      const a = m.a;
-      pch.call(G.Props, w, a[0], a[1], a[2], a[3], a[4]); w.flushDeferred();
+      const a = m.a, c = pch.call(G.Props, w, a[0], a[1], a[2], a[3], a[4]); w.flushDeferred();
       G.fx.smoke(V(a[0], a[2], a[1]), 8, 1, 0x8a7a50, 0.5, 1);
       chestOut(a);
+      if (m.d) { c.deal = 1; K.dealChest(c, K.dealer(from)); }
     };
     K.handlers.engage = () => K.toHall();
     // Down with everyone in the room: a new run, into the record chosen (slot; 0 - the first empty one, core.js saveRun), or - resume - the

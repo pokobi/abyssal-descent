@@ -1216,7 +1216,7 @@
     try {
       if (kind === 'shop') w = G.LevelGen.shop(n, seed, gates);
       else if (kind === 'boss') w = G.LevelGen.boss(n, seed, G.bosses.setFor(n)); // (every guardian of the hall: one, or a group - multiboss.js)
-      else if (G.Areas.ROOMS.includes(kind) || kind === 'trial') w = G.LevelGen.room(n, seed, kind, gates);
+      else if (G.Areas.ROOMS.includes(kind) || kind === 'trial') w = G.LevelGen.room(n, seed, kind, gates, kind === 'event' ? G.Areas.folkN() : 0);
       else w = G.LevelGen.generate(n, seed, { extraChests: P.stats.extraChests, gates, kind });
     } finally { G.Run._blueGen = false; if (G.Arrival) G.Arrival.gen = false; }
     if (G.Arrival) G.Arrival.build(w, n, kind); // (the run's first area: the lift chamber round the spawn, arrival.js)
@@ -1908,14 +1908,16 @@
     if (!lastOne) G.ui.toast('🏆 守護者の秘宝箱が現れた！', 'good');
     clearArea({ boss: true });
   };
-  // (at: { pos, yaw } - set down there, a little before it, instead of before you)
-  GM.spawnChestNear = function (tier, at) {
+  // (at: { pos, yaw } - set down there, a little before it, instead of before you; deal: it comes of a deal in an encounter, areas.js - whoever
+  // made it has the chest)
+  GM.spawnChestNear = function (tier, at, deal) {
+    const put = (...a) => { const c = G.Props.chest(...a); if (c && deal) c.deal = 1; };
     const w = G.world, o = at ? at.pos : P.pos, yaw = at ? at.yaw : P.yaw;
     const f = at ? V(Math.sin(yaw), 0, Math.cos(yaw)) : P.forward(); f.y = 0; f.normalize();
     for (let d = at ? 0 : 2.5; d < 6; d += 0.5) {
       const pt = o.clone().addScaledVector(f, d);
       const g = w.groundAt(V(pt.x, pt.y + 0.5, pt.z), 0.4, 2);
-      if (g > -Infinity && w.boxFree(pt.x - 0.7, g + 0.05, pt.z - 0.7, pt.x + 0.7, g + 1, pt.z + 0.7)) { G.Props.chest(w, pt.x, pt.z, g, yaw, tier); w.flushDeferred(); G.fx.smoke(pt, 8, 1, 0x8a7a50, 0.5, 1); G.sfx.coins(4); return true; }
+      if (g > -Infinity && w.boxFree(pt.x - 0.7, g + 0.05, pt.z - 0.7, pt.x + 0.7, g + 1, pt.z + 0.7)) { put(w, pt.x, pt.z, g, yaw, tier); w.flushDeferred(); G.fx.smoke(pt, 8, 1, 0x8a7a50, 0.5, 1); G.sfx.coins(4); return true; }
     }
     // (no room straight ahead - up to a wall, over a pit: the nearest floor all round that can be walked to, in sight of whoever it is for)
     const eye = V(o.x, o.y + 1.5, o.z), ref = at ? 0 : o.y;
@@ -1924,7 +1926,7 @@
       if (!(g > -Infinity) || !w.boxFree(pt.x - 0.7, g + 0.05, pt.z - 0.7, pt.x + 0.7, g + 1, pt.z + 0.7)) continue;
       const i = w.navIdx ? w.navIdx(pt.x, pt.z, g + 0.5) : -1;
       if (i < 0 || (w.nb && w.nb[i]) || (w.reachMask && !w.reachMask[i]) || (!at && !w.los(eye, V(pt.x, g + 0.8, pt.z)))) continue;
-      pt.y = g; G.Props.chest(w, pt.x, pt.z, g, a, tier); w.flushDeferred(); G.fx.smoke(pt, 8, 1, 0x8a7a50, 0.5, 1); G.sfx.coins(4); return true;
+      pt.y = g; put(w, pt.x, pt.z, g, a, tier); w.flushDeferred(); G.fx.smoke(pt, 8, 1, 0x8a7a50, 0.5, 1); G.sfx.coins(4); return true;
     }
     G.combat.coins(Math.round(G.Run.income(150 + GM.area * 20)), null, '宝'); return false;
   };
@@ -2648,7 +2650,8 @@
       const cost = GM.rerollCost();
       G.ui.showInteract({ key: 'reroll' + coins, icon: '🎲', name: '運命の祭壇', cat: 'ショップの品揃えを入れ替える', desc: '売れ残りの商品を全て入れ替える。使うたびに価格が上がる。', note: withShopNote('', 'reroll'), price: cost, afford: coins >= cost, action: 'リロール' });
     } else if (best.type === 'npc') {
-      G.ui.showInteract({ key: 'npc' + best.it.ev.id, icon: best.it.ev.icon, name: best.it.ev.npc, rc: best.it.ev.rc || '#b080e0', cat: best.it.ev.cat || '話しかける', desc: best.it.ev.desc || '何か用があるようだ…', action: best.it.ev.act || '話す' }); // (a thing rather than a person - the training hall's stele - says so: ev.cat / desc / act)
+      const ev = best.it.ev, no = G.Areas.folkNote(best.it); // (no: why they cannot be spoken to just now - someone else is, or one's deals are made)
+      G.ui.showInteract({ key: 'npc' + ev.id + no, icon: ev.icon, name: ev.npc, rc: ev.rc || '#b080e0', cat: no ? U.esc(no) : ev.cat || '話しかける', desc: no ? '' : ev.desc || '何か用があるようだ…', action: no ? null : ev.act || '話す' }); // (a thing rather than a person - the training hall's stele - says so: ev.cat / desc / act)
     } else if (best.type === 'shrine') {
       G.ui.showInteract({ key: 'shrine', icon: '⛩️', name: '祈りの祠', rc: '#60d0c0', cat: '全回復・防具の修理＋強化を1つ', desc: '1回のみ', action: '祈る' });
     } else if (best.type === 'anvil') {
@@ -2676,8 +2679,8 @@
       if (I.hit('interact') && GM.mayOpen(it)) G.InvUI.open(it.cont, it);
       return;
     } else if (best.type === 'chest') {
-      const it = best.it;
-      G.ui.showInteract({ key: 'chest' + it.tier, icon: it.icon, name: GM.CHEST_NAMES[it.tier], rc: ['#b8b2a7', '#4d9be6', '#f0a030', '#ff68d8'][it.tier], cat: '宝箱', desc: '', action: '開ける' });
+      const it = best.it, own = GM.chestOf(it);
+      G.ui.showInteract({ key: 'chest' + it.tier + own, icon: it.icon, name: own ? `${own} の宝箱` : GM.CHEST_NAMES[it.tier], rc: ['#b8b2a7', '#4d9be6', '#f0a030', '#ff68d8'][it.tier], cat: own ? '🔒 ' + GM.CHEST_NAMES[it.tier] : '宝箱', desc: '', action: own ? null : '開ける' });
       if (I.hit('interact') && GM.mayOpen(it)) { G.sfx.chestUnlock && G.sfx.chestUnlock(it.pos); doInteract(best); }
       return;
     } else if (best.type === 'celldoor') {
@@ -2710,6 +2713,8 @@
   // whether a chest, a body or a cell's gate opens on the key now (one press: nothing to hold). Not with the hands taken (the pile
   // driver's slam); a hook may hold one back (returns false)
   GM.mayOpen = (it) => !P.handsBlocked();
+  // (a chest that is someone else's: their name, else nothing - a shared game's: coop/sync.js)
+  GM.chestOf = () => '';
   // ---------------- timed use (the fields' devices, gimmick.js): one press, keep looking at it ----------------
   GM.search = null;
   GM.startSearch = function (it, pos, base, icon, onDone, label) {

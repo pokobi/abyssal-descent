@@ -386,7 +386,7 @@
       this.invulnT = Math.max(0, (this.invulnT || 0) - dt);
       this.wardT = Math.max(0, this.wardT - dt); this.bladesT = Math.max(0, this.bladesT - dt);
       this.healZoneT = Math.max(0, (this.healZoneT || 0) - dt); this.smokeT = Math.max(0, (this.smokeT || 0) - dt);
-      for (const [id, tm] of this.temps) { tm.t -= dt; if (tm.t <= 0) { this.temps.delete(id); this.recalc(); } }
+      for (const [id, tm] of this.temps) { if (tm.hold && tm.hold === G.game.stage) continue; tm.t -= dt; if (tm.t <= 0) { this.temps.delete(id); this.recalc(); } }
       // regen & player statuses
       if (st.hpRegen > 0 && this.hp < st.maxHp) this.hp = Math.min(st.maxHp, this.hp + st.hpRegen * Math.max(0, 1 + (st.healMul || 0)) * dt);
       this.updateStatuses(dt);

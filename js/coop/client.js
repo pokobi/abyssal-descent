@@ -62,12 +62,12 @@
     // ---------------- what your choice at an event brings into the world (areas.js AR.EVENTS, rooms2.js) ----------------
     // What it does to you (coins, health, boons, things carried) is done here. Foes it calls up and the ambush's reward are asked of the host,
     // which brings them round you (host.js evw); a chest it sets down is asked of the host too and comes to everyone alike (chq / chn below).
-    const runEv = G.Areas.runEvent;
-    G.Areas.runEvent = function (it) {
+    const talk0 = G.Areas.talk;
+    G.Areas.talk = function (it) {
       const ev = it && it.ev, o0 = ev && ev.opts;
-      if (!o0) return runEv.call(G.Areas, it);
+      if (!o0) return talk0.call(G.Areas, it);
       ev.opts = function () { return o0.apply(this, arguments).map((o) => (o && o.run ? Object.assign({}, o, { run: () => eventRun(o) }) : o)); };
-      try { return runEv.call(G.Areas, it); } finally { ev.opts = o0; }
+      try { return talk0.call(G.Areas, it); } finally { ev.opts = o0; }
     };
     const eventRun = (o) => asked(() => o.run());
     // (what the casino's chest wheel brings, once it has stopped: casino.js)
@@ -82,10 +82,10 @@
       return r;
     }
     const pch = G.Props.chest, scn = GM.spawnChestNear;
-    GM.spawnChestNear = function (tier) {
+    GM.spawnChestNear = function (tier, at0, deal) {
       let at = null;
       G.Props.chest = function (w, x, z, y, ry, t) { at = [r2(x), r2(z), r2(y), r2(ry), t]; return null; };
-      try { return scn.call(GM, tier); } finally { G.Props.chest = pch; if (at) K.send({ t: 'chq', a: at, ar: GM.area }); }
+      try { return scn.call(GM, tier); } finally { G.Props.chest = pch; if (at) K.send({ t: 'chq', a: at, ar: GM.area, d: deal ? 1 : 0 }); }
     };
     // a chest set down by an event (anyone's): the same one, at the same place in the world's list, as on the host
     K.handlers.chn = function (m) {
@@ -164,7 +164,7 @@
         K.takeMine(m.snap);
         G.weapons.dirty = true; G.weapons.equip(true); G.ui.refreshWeapon(); G.ui.refreshItems();
         K.msg(m.rs ? `🔗 エリア ${m.n} の入口から再開` : '🔗 復帰　インベントリは切断前のまま');
-        if (!m.rs) K.takeUsed(m.snap.us);
+        if (!m.rs) K.takeUsed(m.snap.us); else { delete GM.run.deals; delete GM.run.box; } // (the area begun again: so are the deals of an encounter, areas.js)
         if (m.snap.rp && m.snap.rp.reward) { GM.rewardPending = Object.assign({}, m.snap.rp); GM.rewardIn(1400); } // (a boon won and not chosen as the line was lost)
         // (down when the line was lost: down again - a reload is no way up. Up, the HP is as the host last heard it: host.js K.stampSaved)
         // (it lies where it fell - host.js K.stampSaved keeps the place - so the others find it where they saw it go down. Down in an area

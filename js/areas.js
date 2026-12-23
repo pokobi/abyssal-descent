@@ -610,11 +610,11 @@
     { id: 'blood_altar', npc: '血の司祭', icon: '🩸', text: '「血を捧げよ。さすれば力を授けよう」',
       opts: () => [{ icon: '🩸', label: '血を捧げる', sub: '最大HP -10%（永続） → 上位の加護を選択', run: () => { P.permMaxHp -= Math.round(P.stats.maxHp * 0.1 / G.Classes.hpK(P)); P.recalc(); return { boon: 'boost' }; } }] },
     { id: 'gambler', npc: '骸骨の賭博師', icon: '🎲', text: '「賭けをしないか？ 所持金の3割を賭けて、勝てば倍だ」',
-      opts: () => { const bet = Math.floor(GM.run.coins * 0.3); return [{ icon: '🎲', label: `${bet}🪙 賭ける`, sub: '勝率50%：勝てば賭け金×2', disabled: bet < 20, run: () => { if (Math.random() < 0.5) { G.combat.payout(bet, '賭けに勝利', bet); G.ui.toast('🎲 勝った！', 'good'); } else { GM.run.coins -= bet; G.ui.toast(`🎲 負けた… -${bet}🪙`, 'warn'); } } }]; } },
+      opts: () => { const bet = Math.floor(GM.run.coins * 0.3); return [{ icon: '🎲', label: `${bet}🪙 賭ける`, sub: '勝率50%：勝てば賭け金×2', disabled: bet < 20, run: () => { if (Math.random() < 0.5) { G.combat.payout(bet, '賭けに勝利', bet); G.ui.toast('🎲 勝った！', 'good'); return { word: '賭けに勝った' }; } GM.run.coins -= bet; G.ui.toast(`🎲 負けた… -${bet}🪙`, 'warn'); return { word: '賭けに負けた' }; } }]; } },
     { id: 'cursed_spring', npc: '泉の番人', icon: '⛲', text: '「この泉の水は力を授ける。だが、時に呪いも運ぶ」',
-      opts: () => [{ icon: '🥤', label: '泉の水を飲む', sub: '50%で加護 / 50%で呪い', run: () => { G.sfx.drink(); if (Math.random() < 0.5) AR.randomGoodBuff(1); else AR.addCurse(); } }] },
+      opts: () => [{ icon: '🥤', label: '泉の水を飲む', sub: '50%で加護 / 50%で呪い', run: () => { G.sfx.drink(); return { got: Math.random() < 0.5 ? AR.randomGoodBuff(1) : AR.addCurse() }; } }] },
     { id: 'lost_soul', npc: '迷える魂', icon: '👻', text: '「…さむい…なにか…わけて…」\n施せば何かを返してくれそうだ。',
-      opts: () => [{ icon: '🪙', label: `${cost(80)}🪙 施す`, sub: 'レア以上の加護を1つ入手', disabled: GM.run.coins < cost(80) || !AR.goodBuffs(2).length, run: () => { GM.run.coins -= cost(80); AR.randomGoodBuff(2); } },
+      opts: () => [{ icon: '🪙', label: `${cost(80)}🪙 施す`, sub: 'レア以上の加護を1つ入手', disabled: GM.run.coins < cost(80) || !AR.goodBuffs(2).length, run: () => { GM.run.coins -= cost(80); return { got: AR.randomGoodBuff(2) }; } },
         { icon: '🗡️', label: '魂を斬り払う', sub: '+' + G.combat.coinsOf(cost(150)) + '🪙 ／ 呪い「狩られる者」', run: () => { G.combat.coins(cost(150), null, '魂の残り香'); AR.addCurse('c_hunted'); } }] },
     // a worn piece of armour forged anew: every enchantment on it at the top of what its rarity draws (G.enchantBand), for a curse
     { id: 'ghost_smith', npc: '亡霊の鍛冶師', icon: '⚒️', text: '「その鎧、鍛え直してやろう。代価は…お前の運だ」',
@@ -623,28 +623,31 @@
         const worn = G.ARMOR_SLOTS.map((S) => P.equip && P.equip[S.id]).filter((it) => it && G.ARMOR_BY_ID[it.id] && !it.broken && top(it));
         if (!worn.length) return [{ icon: '⚒️', label: '鍛えてもらう', sub: '鍛え直せる防具を装備していない', disabled: true, run: () => {} }];
         return worn.map((it) => { const d = G.ARMOR_BY_ID[it.id]; return { icon: G.armorIcon(d), label: `${d.name} を鍛えてもらう`, sub: `エンチャントの値が全て最大になる（${it.ench.map((e) => U.esc(G.enchantText(e))).join('・')}） ／ ランダムな呪い`,
-          run: () => { for (const e of it.ench) { const E = G.ENCHANT_BY_ID[e.id]; if (E && e.v < hi(it, E)) e.v = hi(it, E); } P.recalc(); G.ui.toast(`⚒️ ${d.name} を鍛え直した`, 'good'); AR.addCurse(); } }; }); } },
+          run: () => { for (const e of it.ench) { const E = G.ENCHANT_BY_ID[e.id]; if (E && e.v < hi(it, E)) e.v = hi(it, E); } P.recalc(); G.ui.toast(`⚒️ ${d.name} を鍛え直した`, 'good'); return { got: AR.addCurse() }; } }; }); } },
     { id: 'peddler', npc: '怪しい行商人', icon: '🎁', text: '「中身は開けてのお楽しみさ。損はさせない…たぶんね」',
       opts: () => [{ icon: '🎁', label: `謎の箱を買う（${cost(160)}🪙）`, sub: '武器／スキル／アイテム／呪い のどれか', disabled: GM.run.coins < cost(160), run: () => {
         GM.run.coins -= cost(160);
-        const r = Math.random();
+        // (a box handed back with others about, its seller still there: bought again it is the same box, not another draw)
+        const kept = GM.run.box && GM.run.box[0] === GM.area && !P.skills.some((s) => s && s.id === GM.run.box[1]) ? G.SKILL_BY_ID[GM.run.box[1]] : null;
+        const r = kept ? 0.3 : Math.random();
         if (r < 0.20) {
           const rw = Math.random();
           const tier = rw < 0.05 ? 4 : rw < 0.30 ? 3 : 2;
           const pool = G.WEAPONS.filter((x) => G.RARITY[x.rarity].tier === tier);
           const wd = U.pick(pool.length ? pool : G.WEAPONS.filter((x) => G.RARITY[x.rarity].tier >= 2));
           GM.giveWeapon(wd.id);
+          return { got: wd };
         } else if (r < 0.70) {
           // a skill you don't have yet (an item once you have them all)
-          const sk = r < 0.40 && U.pick(G.SKILLS.filter((x) => !x.ult && !P.skills.some((s) => s && s.id === x.id)));
+          const sk = kept || r < 0.40 && U.pick(G.SKILLS.filter((x) => !x.ult && !P.skills.some((s) => s && s.id === x.id)));
           // (every slot full: which to give up is asked; turned down, the box goes back and its price with it, as a shelf's goods are not bought)
-          const back = () => { GM.run.coins += cost(160); G.ui.toastSmall(`🎁 箱を返品（${cost(160)}🪙 返金）`); };
-          if (sk && !P.freeSkill()) return { sub: () => GM.giveSkill(sk.id, { onKeep: back, keepSub: `箱を返品・${cost(160)}🪙 返金` }) };
-          if (sk) GM.giveSkill(sk.id);
-          else { const it = U.pick(G.ITEMS.filter((x) => !x.noLoot && G.RARITY[x.rarity].tier >= 1)); P.addItem(it.id, 1); G.ui.itemCard(it, '[謎の箱]'); }
-        } else {
-          AR.addCurse();
+          const back = () => { GM.run.coins += cost(160); G.ui.toastSmall(`🎁 箱を返品（${cost(160)}🪙 返金）`); if (AR.shared()) GM.run.box = [GM.area, sk.id]; };
+          if (sk && !P.freeSkill()) return { sub: (again, done) => GM.giveSkill(sk.id, { onTaken: () => done({ got: sk }), onKeep: () => { back(); done(null); }, keepSub: `箱を返品・${cost(160)}🪙 返金` }) };
+          if (sk) { GM.giveSkill(sk.id); return { got: sk }; }
+          const it = U.pick(G.ITEMS.filter((x) => !x.noLoot && G.RARITY[x.rarity].tier >= 1)); P.addItem(it.id, 1); G.ui.itemCard(it, '[謎の箱]');
+          return { got: it };
         }
+        return { got: AR.addCurse() };
       } }] },
     { id: 'ambush', npc: '物乞いの老人', icon: '🧓', text: '「…近う寄れ…」\nどこか様子がおかしい',
       opts: () => [{ icon: '⚔️', label: '近づく', sub: '???', run: () => { G.ui.toast('罠だ！ 魔物が現れた！', 'warn'); for (let i = 0; i < 2 + Math.floor(GM.area / G.Run.CYCLE); i++) GM.spawnEnemy({ elite: true, near: true }); GM.ambushReward = true; } }] },
@@ -655,23 +658,33 @@
     { id: 'veteran', npc: '老兵', icon: '🪖', text: '「その落下の拳…まだ甘い。稽古をつけてやる」',
       opts: () => [{ icon: '🔨', label: '稽古を受ける', sub: 'HP30を失う → スキル・アルティメットの強化を1つ選ぶ', run: () => { P.hp = Math.max(1, P.hp - 30); return { boon: 'pile' }; } }] },
     { id: 'bard', npc: '吟遊詩人', icon: '🪕', text: '「一曲いかが？ 次の戦いで力が湧くよ」',
-      opts: () => [{ icon: '🎵', label: `歌を聴く（${cost(60)}🪙）`, sub: '120秒間 与ダメ+25%・移動速度+10%', disabled: GM.run.coins < cost(60), run: () => { GM.run.coins -= cost(60); G.combat.temp('bard', 120, { dmg: 0.25, moveSpeed: 0.1 }, '🪕'); } }] },
+      opts: () => [{ icon: '🎵', label: `歌を聴く（${cost(60)}🪙）`, sub: '120秒間 与ダメ+25%・移動速度+10%', disabled: GM.run.coins < cost(60), run: () => { GM.run.coins -= cost(60); G.combat.temp('bard', 120, { dmg: 0.25, moveSpeed: 0.1 }, '🪕', undefined, 'event'); } }] }, // (its time stands still in here: it is for the fight to come)
     { id: 'cartographer', npc: '地図描き', icon: '🗺️', text: '「この先に隠し宝がある。地図、要るかい？」',
-      opts: () => [{ icon: '🗺️', label: `地図を買う（${cost(70)}🪙）`, sub: 'この場に宝箱が出現する', disabled: GM.run.coins < cost(70), run: () => { GM.run.coins -= cost(70); GM.spawnChestNear(1); } }] },
+      opts: () => [{ icon: '🗺️', label: `地図を買う（${cost(70)}🪙）`, sub: 'この場に宝箱が出現する', disabled: GM.run.coins < cost(70), run: () => { GM.run.coins -= cost(70); GM.spawnChestNear(1, undefined, true); } }] },
   ];
+  // The people of an encounter (w.folk): each makes one deal and goes. Two stand there for a lone player; with others about (AR.shared) two for
+  // each (AR.folkN), and a word with one is asked for first - AR.talkGate says true: held, had later by AR.talk or not at all - as each
+  // talks with one alone. AR.onDeal is told what came of it (r: what run returned; null: handed back, no deal made and they stay),
+  // AR.folkNote says why one cannot be spoken to just now ('': they can). Alone nothing is asked of anybody. (set by: coop/event.js)
+  AR.folkN = () => 2; AR.shared = () => false; AR.talkGate = null; AR.onDeal = null; AR.folkNote = () => '';
+  AR.isFolk = (it) => !!(G.world && G.world.folk && G.world.folk.includes(it));
   AR.setupEvents = function () {
     const w = G.world;
+    if (GM.run) { delete GM.run.deals; delete GM.run.box; } // (the deals made and the box handed back in an area: [area, n], [area, the skill in it])
     // seeded so that a resumed area has the same visitors
     const er = new G.RNG((GM.seed ^ U.hashStr('events' + GM.area)) >>> 0);
     const evs = U.shuffle(AR.EVENTS.slice(), () => er.next()).slice(0, w.npcSpots.length);
-    w.npcSpots.forEach((pos, i) => {
+    w.folk = w.npcSpots.map((pos, i) => {
       const ev = evs[i];
       const def = ev.id === 'lost_soul' || ev.id === 'spirit' ? G.ENEMY_BY_ID.wraith_normal : ev.id === 'gambler' ? G.ENEMY_BY_ID.skeleton_bone : G.ENEMY_BY_ID.shaman_normal;
       const m = G.enemies.buildModel(def, {});
       m.group.position.copy(pos); w.group.add(m.group); AR.keeperCol(w, m);
-      w.lightSources.push({ pos: pos.clone().add(V(0, 2.6, 0.6)), color: '#d0a0ff', intensity: 6, range: 7, flame: 0, emit: false, ph: 0, prio: 2, steady: true });
-      w.interactables.push({ type: 'npc', ev, pos: pos.clone().add(V(0, 1.4, 0)), model: m, used: false });
+      const it = { type: 'npc', ev, pos: pos.clone().add(V(0, 1.4, 0)), model: m, used: false };
+      w.interactables.push(it); return it;
     });
+    // (a light over each of the two; more of them, one for each group: levelgen.js)
+    const L = w.npcLamps;
+    for (const pos of L || w.npcSpots.map((p) => p.clone().add(V(0, 2.6, 0.6)))) w.lightSources.push({ pos, color: '#d0a0ff', intensity: L ? 10 : 6, range: L ? 9 : 7, flame: 0, emit: false, ph: 0, prio: 2, steady: true });
   };
   // a keeper of a room (or the merchant on the road) stands where it is drawn: a round body you walk round, gone with it when it goes
   AR.keeperCol = function (w, m, gone) {
@@ -1200,19 +1213,21 @@
     renderGrid(false);
     if (keepState && keepState.scrollTop) invEl.scrollTop = keepState.scrollTop;
   };
-  AR.runEvent = function (it) {
+  AR.runEvent = function (it) { if (!(AR.talkGate && AR.talkGate(it))) AR.talk(it); };
+  AR.talk = function (it) {
     AR._alchIt = it;
-    const ev = it.ev;
+    const ev = it.ev, shared = AR.isFolk(it) && AR.shared();
     const opts = ev.opts();
     const choices = opts.map((o) => ({ icon: o.icon, label: o.label, sub: o.sub || '', disabled: o.disabled, onPick: () => {
       if (o.disabled) { G.sfx.ui('error'); return; }
       if (!ev.repeat) it.used = true;
-      const res = o.run() || {};
+      const res = o.run() || {}, done = (r) => { if (shared) { it.used = !!r; AR.onDeal(it, o, r); } };
       G.sfx.ui('select');
       if (res.offer || res.boon) GM.boonSoon();
+      if (!res.sub) done(res); else if (shared) it.used = false; // (what is asked next can still undo it: settled then)
       // keep the dialog open for repeat purchases (no mouse-lock round trip)
       if (res.reopen) { GM._keepModal = true; setTimeout(() => AR.runEvent(it), 0); }
-      if (res.sub) { GM._keepModal = true; setTimeout(() => res.sub(() => AR.runEvent(it)), 0); } // a sub-menu of this dialog; its back button reopens the dialog
+      if (res.sub) { GM._keepModal = true; setTimeout(() => res.sub(() => AR.runEvent(it), done), 0); } // a sub-menu of this dialog; its back button reopens the dialog
       if (res.offer) setTimeout(() => GM.offerBuffs(true, { filter: res.offer, title: 'OFFERING', sub: '捧げた分の加護 — 1つを選べ', onPicked: (b) => G.ui.itemCard(b, '[献納]', { now: true }), after: () => setTimeout(() => { if (G.world && G.world.interactables.includes(it)) AR.runEvent(it); }, 120) }), 60);
       if (res.boon === 'boost') setTimeout(() => GM.offerBuffs(true), 50);
       else if (res.boon === 'pile') setTimeout(() => GM.offerBuffs(false, { filter: G.isTech, title: 'SKILL TRAINING', sub: 'スキル・アルティメットの強化を1つ選べ' }), 50);
@@ -1332,6 +1347,6 @@
     }
     for (const ex of w.exits || []) if (ex.label) { ex.label.position.y = (ex.labelY || 10.4) + Math.sin(GM.time * 1.5 + ex.idx) * 0.12; }
     AR.exitMarks(w);
-    if (GM.ambushReward && G.enemies.aliveCount() === 0) { GM.ambushReward = false; GM.spawnChestNear(2); G.ui.toast('👑 待ち伏せを退けた！ 宝箱が残された', 'good'); }
+    if (GM.ambushReward && G.enemies.aliveCount() === 0) { GM.ambushReward = false; GM.spawnChestNear(2, undefined, true); G.ui.toast('👑 待ち伏せを退けた！ 宝箱が残された', 'good'); }
   };
 })();

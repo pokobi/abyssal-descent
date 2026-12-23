@@ -3766,7 +3766,25 @@
       w.finalArena = true;
     },
   };
-  LG.room = function (area, seed, kind, gates) {
+  // Where the people of an encounter stand, off the middle of the room, in the order they are drawn (areas.js AR.setupEvents): the two a lone
+  // player meets, then the rest beside them and further in, in twos and threes. The middle is left clear from the way in to the gates, and
+  // nobody stands hidden behind another as seen from the way in
+  LG.FOLK = [[-4, 0], [4, 0], [-6.5, 1.6], [7.2, 1.4], [-6.8, -1.3], [6.2, -2.3], [-3.4, -7.8], [-5.8, -9.4], [3.6, -8.2], [6, -9.6], [-2.6, -10.6], [2.9, -11.1], [10.6, -6.6]];
+  // (what comes with more than two of them, by the number from which it is there: a rug [x, z, wide, deep], a cluster of candles, one light
+  // for each group in place of one a head. Drawn with dice of its own: the room of a lone player is as it ever was)
+  const FOLK_KIT = [
+    { from: 3, rug: [-7, 0.1, 3.8, 5], candle: [-5.8, 0.1], lamp: [-5.2, 0.9] }, { from: 4, rug: [7, -0.2, 3.8, 5.2], candle: [5.8, -0.4], lamp: [5.5, 0.5] },
+    { from: 7, rug: [-4, -9.1, 5.2, 4.4], candle: [-3.9, -9.2], lamp: [-4.2, -8.4] }, { from: 9, rug: [4.3, -9.6, 5, 4.4], candle: [4.2, -9.7], lamp: [4.4, -8.8] }];
+  const moreFolk = (w, cx, cz, n, seed) => {
+    const rng = new G.RNG((seed ^ 0x3f01c) >>> 0), at = ([x, z], y) => new THREE.Vector3(cx + x, y, cz + z);
+    w.npcSpots = LG.FOLK.slice(0, n).map((q) => at(q, 0)); w.npcLamps = [];
+    for (const k of FOLK_KIT) if (n >= k.from) {
+      P().rug(w, cx + k.rug[0], cz + k.rug[1], 0, k.rug[2], k.rug[3], [0.2, 0.13, 0.26]); P().candles(w, cx + k.candle[0], 0, cz + k.candle[1], rng, false);
+      w.npcLamps.push(at(k.lamp, 2.6));
+    }
+  };
+  // (folk: how many people stand in an encounter - two, and two more for each player beyond the first: areas.js AR.folkN)
+  LG.room = function (area, seed, kind, gates, folk) {
     const rng = new G.RNG(seed);
     const W = 40, D = 34;
     const w = new G.World(W, D, G.Tex.biomeFor(area)); w.indoor = kind === 'casino';
@@ -3790,6 +3808,7 @@
       P().table(w, W / 2 - 7, cz - 4, 0, true, rng); P().bookshelf(w, 1, cz, 0, false, rng); P().bookshelf(w, W - 1, cz, 0, false, rng);
       w.npcSpots.push(new THREE.Vector3(W / 2 - 4, 0, cz), new THREE.Vector3(W / 2 + 4, 0, cz));
       P().candles(w, W / 2 - 4, 0, cz + 1.5, rng); P().candles(w, W / 2 + 4, 0, cz + 1.5, rng);
+      if (folk > 2) moreFolk(w, W / 2, cz, folk, seed);
     } else if (kind === 'shrine') {
       // raised altar dais with a statue
       w.solid('trim', W / 2 - 4, 0, cz - 3, W / 2 + 4, 0.25, cz + 3, { uv: 2 });

@@ -62,9 +62,10 @@
     for (let i = a.length - 1; i >= 0; i--) if (!(a[i].left > 0.01)) a.splice(i, 1);
   };
   C.timedShield = function (amount, dur, cap) { if (!P) return; const b = P.os; C.overshield(amount, cap); const add = P.os - b; if (add > 0) (P.tShields || (P.tShields = [])).push({ left: add, t: dur }); };
-  C.temp = function (id, dur, mods, icon, label) {
+  // (hold: a kind of area its time stands still in - the bard's song waits for the fight after it: player.js)
+  C.temp = function (id, dur, mods, icon, label, hold) {
     const ex = P.temps.get(id);
-    P.temps.set(id, { t: dur, max: dur, mods, icon: icon || '✨', label });
+    P.temps.set(id, { t: dur, max: dur, mods, icon: icon || '✨', label, hold });
     if (!ex) P.recalc(); else ex.t = dur;
     P.recalc();
   };

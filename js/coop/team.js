@@ -182,7 +182,9 @@
       };
       const IV = G.Inv;
       for (const g of IV.ground) { const df = IV.def(g.it); if (df) look(g.pos, df.icon, df.name, 'item'); }
-      for (const it of G.world.interactables) { const T = THINGS[it.type]; if (T && it.pos && !(it.type === 'chest' && it.opened && !(it.cont && it.cont.items.length))) look(it.pos, T[0], T[1], 'item'); }
+      // (one of an encounter's people, near enough for their name to be read: called by it, to say who goes to whom)
+      const who = (it) => K.live && G.Areas.isFolk(it) && P.pos.distanceTo(it.pos) < 5;
+      for (const it of G.world.interactables) { const T = who(it) ? [it.ev.icon, it.ev.npc] : THINGS[it.type]; if (T && it.pos && !(it.type === 'npc' && it.used) && !(it.type === 'chest' && it.opened && !(it.cont && it.cont.items.length))) look(it.pos, T[0], T[1], 'item'); }
       for (const ex of G.world.exits || []) if (ex.open) look(V(ex.x, 2, ex.z), '🚪', '門', 'item');
       for (const rp of K.players.values()) if (rp.id !== K.id) look(rp.pos.clone().setY(rp.pos.y + 1), '👤', rp.name, 'item');
       return best || { k: 'spot', ic: '📍', lb: '', p: o.addScaledVector(d, t - 0.1) };

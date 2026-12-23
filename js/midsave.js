@@ -80,7 +80,7 @@
     S.player = Object.assign(GM.playerSnap(), {
       pos: vec(P.pos), yaw: r2(P.yaw), pitch: r2(P.pitch),
       st: Object.assign({}, P.st),
-      temps: [...P.temps].filter(([, t]) => t.t < 9000).map(([id, t]) => [id, { t: t.t, max: t.max, mods: t.mods, icon: t.icon, label: t.label }]),
+      temps: [...P.temps].filter(([, t]) => t.t < 9000).map(([id, t]) => [id, { t: t.t, max: t.max, mods: t.mods, icon: t.icon, label: t.label, hold: t.hold }]),
       skillCd: P.skills.map((s) => (s ? { cd: s.cd, charges: s.charges, max: s.maxCharges || 0 } : null)),
       grappleCd: P.grappleCd || 0, pileCd: P.pileCd || 0, pileFree: !!P.pileFree, meleeMode: !!P.meleeMode, devour: G.weapons.devour || 0,
     });
@@ -91,7 +91,7 @@
     const chests = w.interactables.filter((i) => i.type === 'chest');
     const base = w.baseChests || 0;
     S.chests = chests.slice(0, base).map((c) => (c.opened ? 1 : c.trap ? 2 : 0)); // 1 opened, 2 trapped (vault mimics)
-    S.extraChests = chests.slice(base).map((c) => ({ x: r2(c.pos.x), y: r2(c.pos.y - 0.5), z: r2(c.pos.z), ry: c.mesh ? r2(c.mesh.rotation.y) : 0, tier: c.tier, opened: !!c.opened, trap: !!c.trap }));
+    S.extraChests = chests.slice(base).map((c) => ({ x: r2(c.pos.x), y: r2(c.pos.y - 0.5), z: r2(c.pos.z), ry: c.mesh ? r2(c.mesh.rotation.y) : 0, tier: c.tier, opened: !!c.opened, trap: !!c.trap, deal: c.deal })); // (deal: an event's, whoever dealt for it has it - game.js spawnChestNear)
     S.pickups = (G.combat.pickups || []).filter((p) => p.m && p.kind !== 'loot').map((p) => ({ kind: p.kind, pos: vec(p.m.position), value: p.value }));
     // what is left inside opened chests, the bodies lying about, things on the floor, and what the fallen carried (owed, or in the box: haul.js)
     S.chestCont = chests.map((c) => serCont(c.cont));
@@ -209,7 +209,7 @@
     const w = G.world;
     const chests = w.interactables.filter((i) => i.type === 'chest');
     (S.chests || []).forEach((st, i) => { const c = chests[i]; if (!c) return; c.trap = st === 2; if (st === 1 || st === true) openSilently(c); });
-    for (const c of S.extraChests || []) { const it = G.Props.chest(w, c.x, c.z, c.y, c.ry, c.tier); it.trap = c.trap; w.flushDeferred(); if (c.opened) openSilently(it); }
+    for (const c of S.extraChests || []) { const it = G.Props.chest(w, c.x, c.z, c.y, c.ry, c.tier); it.trap = c.trap; it.deal = c.deal; w.flushDeferred(); if (c.opened) openSilently(it); }
     // what was still inside (opened chests keep their loot; unopened ones roll it when you open them)
     w.interactables.filter((i) => i.type === 'chest').forEach((c, i) => { const o = S.chestCont && S.chestCont[i]; if (c.opened && o) c.cont = deCont(o); });
     for (const s of S.corpses || []) G.Inv.restoreCorpse(s);

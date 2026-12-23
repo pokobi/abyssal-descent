@@ -2,7 +2,8 @@
 // Events chosen by the guest (areas.js AR.EVENTS, client.js eventRun / host.js evw, chq, chn): two players on one machine (local channel,
 // a little delay). The guest springs the old beggar's ambush: the foes come round the guest and are seen on both sides, and once they are
 // down the chest they leave is on both sides, at the same place in the world's list, and the guest can search it and finds things in it.
-// The guest buys the cartographer's map: the chest is on both sides and has things in it. The host buys one: the guest sees it too.
+// The guest buys the cartographer's map: the chest is on both sides and has things in it. The host buys one: the guest sees it too. A chest
+// a deal brought is its maker's: the other one cannot open it. (Who talks with whom, and all else of an encounter shared out: event_share_test.js.)
 // Sound off.
 //   COOP_PORT=n node tests/coop/event_test.js [--lat=60] [--jit=30]
 const path = require('path');
@@ -44,15 +45,23 @@ const MUTE = "try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     check(await g.eval('G.Coop.fpOk === true'), 'both sides built the event area alike');
     const alive = (pg) => pg.eval('G.enemies.list.filter((e) => e.alive && !e.custom && !e.ally).length');
     const chests = (pg) => pg.eval('JSON.stringify(G.world.interactables.map((x, i) => [x, i]).filter(([x]) => x.type === "chest").map(([x, i]) => [i, Math.round(x.pos.x * 10) / 10, Math.round(x.pos.z * 10) / 10]))');
-    // the guest stands well away from the host
-    const gPos = await g.eval("(() => { const P = G.player, w = G.world, h = [...G.Coop.players.values()].find((p) => p.id === 0); let best = null; for (let k = 0; k < 400; k++) { const c = w.randomOpenCell(new G.RNG(k + 7), () => true); if (!c) continue; const d = Math.hypot(c.x - h.to.x, c.z - h.to.z); if (d > 14 && d < 40) { best = c; break; } } if (best) { P.pos.set(best.x, best.y + 0.1, best.z); P.vel.set(0, 0, 0); } return [Math.round(P.pos.x), Math.round(P.pos.z)]; })()");
-    await g.eval(`(() => { const P = G.player, x = ${gPos[0]}, z = ${gPos[1]}, y = P.pos.y; clearInterval(window.__pin); window.__pin = setInterval(() => { P.pos.x = x; P.pos.z = z; P.vel.set(0, 0, 0); }, 50); })(); 1`);
-    await sleep(800);
+    // the people of the area: one of them made the one the test wants, on both pages, and a page's player stood before them
+    const swap = async (i, id) => { for (const pg of [h, g]) await pg.eval(`G.world.folk[${i}].ev = G.Areas.EVENTS.find((e) => e.id === '${id}'); 1`); };
+    const talk = async (pg, i) => {
+      await pg.eval(`(() => { const P = G.player, q = G.world.folk[${i}].pos, y = P.pos.y; clearInterval(window.__pin); window.__pin = setInterval(() => { P.pos.x = q.x; P.pos.z = q.z + 1.3; P.vel.set(0, 0, 0); }, 50); P.pos.set(q.x, y, q.z + 1.3); P.yaw = 0; P.pitch = 0; })(); 1`);
+      await sleep(500);
+      // (a page with no hold of the pointer stands paused for a moment now and then: asked again)
+      for (let k = 0; k < 5; k++) { await pg.eval(`G.game.state === 'playing' && G.Areas.runEvent(G.world.folk[${i}]); 1`); if (await pg.until("G.game.state === 'modal'", 1200).catch(() => 0)) return true; }
+      return false;
+    };
+    check(await h.eval('G.world.folk.length') === 4 && await g.eval('G.world.folk.length') === 4, 'four people for two players, on both sides');
+    await swap(0, 'ambush'); await swap(1, 'cartographer'); await swap(2, 'cartographer');
+    // the guest stands by the old beggar, the host where it came in
+    const gPos = await g.eval("(() => { const q = G.world.folk[0].pos; return [q.x, q.z + 1.3]; })()");
     // ---- the guest springs the ambush ----
     const pick = (label) => `(() => { const c = [...document.querySelectorAll('#screens .choice')].find((x) => x.textContent.includes('${label}')); if (!c) return false; c.click(); return true; })()`;
     const c0h = JSON.parse(await chests(h)), c0g = JSON.parse(await chests(g));
-    await g.eval("G.Areas.runEvent({ type: 'npc', ev: G.Areas.EVENTS.find((e) => e.id === 'ambush'), pos: G.player.pos.clone(), used: false }); 1");
-    await sleep(300);
+    check(await talk(g, 0), 'the guest speaks to the old beggar');
     await h.eval("window.__evw = []; const hw = G.Coop.handlers.evw; G.Coop.handlers.evw = function (m, f) { window.__evw.push(JSON.stringify(m)); return hw.apply(this, arguments); }; 1");
     // (every foe that comes up on the host from here, and what called it up: an ambush that brings more than it should is told apart)
     await h.eval("window.__born = []; const sp = G.enemies.spawn; G.enemies.spawn = function (def) { const e = sp.apply(this, arguments); window.__born.push([def && def.id, Math.round(G.game.time * 10) / 10, (new Error().stack.split('\\n').slice(2, 5).map((s) => s.trim().replace(/^at /, '').replace(/\\(?https?:\\/\\/[^/]+\\//, '').replace(/\\)$/, '')).join(' < '))]); return e; }; 1");
@@ -77,6 +86,7 @@ const MUTE = "try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     const nh = c1h[c1h.length - 1], ng = c1g[c1g.length - 1];
     check(nh && ng && nh[0] === ng[0] && Math.abs(nh[1] - ng[1]) < 0.2 && Math.abs(nh[2] - ng[2]) < 0.2, 'the same chest, at the same place in the list and in the world');
     check(nh && Math.hypot(nh[1] - gPos[0], nh[2] - gPos[1]) < 8, 'it was set down before the guest');
+    check(await h.eval(`G.game.chestOf(G.world.interactables[${nh[0]}])`) === 'Guest' && await g.eval(`G.game.chestOf(G.world.interactables[${ng[0]}])`) === '', 'the chest is the guest\'s, who sprang the ambush');
     // the guest opens it: no screen; the host hands the guest all of it (game.js GM.spillChest, sync.js ctake / cgive)
     const open = (pg, i) => pg.eval(`(() => { const it = G.world.interactables[${i}]; it.opened = true; it.openAnim = 0; if (G.Coop.role === 'host') it.cont = G.Inv.chestLoot(it.tier); G.game.spillChest(it); })(); 1`);
     const items = (pg, i) => pg.eval(`(() => { const it = G.world.interactables[${i}]; return it.cont ? it.cont.items.length : -1; })()`);
@@ -97,23 +107,25 @@ const MUTE = "try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       check(await items(h, ng[0]) === 0 && await h.eval(`!!G.world.interactables[${ng[0]}].opened`), 'the host has it open and empty');
     }
     // ---- the cartographer's map, bought by the guest, then by the host ----
-    for (const [pg, who] of [[g, 'guest'], [h, 'host']]) {
+    for (const [pg, who, at] of [[g, 'guest', 1], [h, 'host', 2]]) {
       const a0 = JSON.parse(await chests(h)).length, b0 = JSON.parse(await chests(g)).length;
-      await pg.eval("G.game.run.coins += 5000; G.Areas.runEvent({ type: 'npc', ev: G.Areas.EVENTS.find((e) => e.id === 'cartographer'), pos: G.player.pos.clone(), used: false }); 1");
+      await pg.eval('G.game.run.coins += 5000; 1');
+      check(await talk(pg, at), `the ${who} speaks to a cartographer`);
       await sleep(300);
       check(await pg.eval(pick('地図を買う')), `the ${who} buys the map`);
       await sleep(1500);
       const ch1 = JSON.parse(await chests(h)), cg1 = JSON.parse(await chests(g));
       check(ch1.length === a0 + 1 && cg1.length === b0 + 1 && ch1[ch1.length - 1][0] === cg1[cg1.length - 1][0], `the map bought by the ${who}: the chest is on both sides, at the same place in the list`);
       const i = cg1[cg1.length - 1] && cg1[cg1.length - 1][0];
-      const other = pg === g ? h : g;
+      const other = pg === g ? h : g, own = pg === g ? 'Guest' : 'Host';
+      check(await other.eval(`G.game.chestOf(G.world.interactables[${i}])`) === own && !(await other.eval(`G.game.mayOpen(G.world.interactables[${i}])`)), `the ${who}'s chest is not the other's to open`);
       // (opened the new way, as above: no screen, what is in it flies to the one who opened it - counted by the beads that fly, haul.js)
-      const n = await spilled(other, i);
-      check(n > 0 && !(await other.eval('G.InvUI.isOpen()')), `the ${pg === g ? 'host' : 'guest'} opens the ${who}'s chest: no screen, its things fly to them (${n})`);
+      const n = await spilled(pg, i);
+      check(n > 0 && !(await pg.eval('G.InvUI.isOpen()')), `the ${who} opens it: no screen, its things fly to them (${n})`);
       await sleep(500);
     }
     // ---- the casino's chest lottery (rooms2.js), drawn by the guest: a chest, then a mimic ----
-    await g.eval('clearInterval(window.__pin); 1');
+    for (const pg of [h, g]) await pg.eval('clearInterval(window.__pin); 1');
     await h.eval("G.game.transitioning = false; G.Coop.go(3, 'casino'); 1");
     await g.until('G.game.area === 3 && G.game.stage === "casino" && G.Coop.fpOk !== undefined', 60000);
     for (const pg of [h, g]) await pg.running();

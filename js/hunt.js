@@ -603,11 +603,12 @@
       hu.vw = null; hu.viewT = 4; return stop();
     }
     if (hu.viewT > 0) { hu.viewT -= dt; if (dh < H.FAR) return stop(); }
-    // the field to where they are: made again once they have gone 1.5 m, at most every 0.35 s
+    // the field to where they are: made again once they have gone 1.5 m, at most every 0.35 s (at once when they are somewhere else altogether)
     const c = cellOf(w, b.pos.x, b.pos.z), id = c >= 0 && hu.cp ? hu.cp[c] : 0; if (!id) return stop();
     const f = hu.fd || (hu.fd = { D: new Int32Array(w.Wn * w.Dn), id: 0, at: 0, x: 0, z: 0 });
     f.at += dt;
-    if (f.id !== id || (f.at > 0.35 && Math.hypot(f.x - pos.x, f.z - pos.z) > 1.5)) {
+    const gone = Math.hypot(f.x - pos.x, f.z - pos.z);
+    if (f.id !== id || (f.at > 0.35 && gone > 1.5) || gone > 8) {
       const to = H.goal(w.Wn, hu, id, cellOf(w, U.clamp(pos.x, 1 - (w.xo || 0), w.Wn - (w.xo || 0) - 1), U.clamp(pos.z, 1 - (w.zo || 0), w.Dn - (w.zo || 0) - 1)), r);
       if (to < 0) return stop();
       H.flood(w.Wn, w.Dn, hu, to, r, f.D); f.id = id; f.at = 0; f.x = pos.x; f.z = pos.z;
@@ -618,8 +619,10 @@
       if (!hu.eye && dh < H.FAR && (hu.vw = H.view(b, pos))) return H.coming(b, pos, 0, swap);
       if (dh < Math.max(H.FAR, rg + (hu.eye ? H.FAR_R : 0))) return stop();
       const q = way2(b), pace = paceOf(b);
-      // (a stretch at a time, along its own ground, not back to that end a step after leaving it)
-      q.hold -= dt; if (q.hold <= 0) { q.hold = 1.4 + Math.random() * 1.4; for (let k = 0; k < 8; k++) { q.a = Math.random() * 6.28; if (H.inside(b, b.pos.x + Math.cos(q.a) * 4, b.pos.z + Math.sin(q.a) * 4)) break; } }
+      // (a stretch at a time, along its own ground, not back to that end a step after leaving it. Only while its floor does end short of
+      // them: each stretch began the next, and it paced about for good once they were within its reach again, but far off)
+      q.hold -= dt; if (q.hold <= 0 && !h.end) { hu.way2 = null; return H.pace(b, h.x, h.z, Math.max(h.left, dh), dt); }
+      if (q.hold <= 0) { q.hold = 1.4 + Math.random() * 1.4; for (let k = 0; k < 8; k++) { q.a = Math.random() * 6.28; if (H.inside(b, b.pos.x + Math.cos(q.a) * 4, b.pos.z + Math.sin(q.a) * 4)) break; } }
       q.t = 0; q.n = 0; q.x = b.pos.x; q.z = b.pos.z; q.v = pace * 0.6;
       return (hu.run = { x: Math.cos(q.a), z: Math.sin(q.a), v: q.v });
     }

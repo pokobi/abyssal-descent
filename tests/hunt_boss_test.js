@@ -199,6 +199,12 @@ const PORT = +process.env.COOP_PORT || 9571;
     check(H2.seen === 'player' && H2.lost === 'lost', `(h) one unseen is lost (${JSON.stringify(H2)})`);
     check(H2.seenAt < 1.5 && H2.toSeen < 6, `(h) lost: it goes to where it saw them last (${JSON.stringify(H2)})`);
     check(H2.dec === 'decoy' && H2.merc === 'ally', `(h) a decoy and the mercenary draw it (${JSON.stringify(H2)})`);
+    // (its floor had ended short of them far off, it paced about; they are within its reach again, as far off still: it comes)
+    const H4 = await J(`const GM = G.game, P = G.player, C = G.combat, w = G.world, b = ${live}[0]; for (const q of C.decoys) q.t = 0; P.smokeT = 0; G.Rooms2.mercAlly = null; let at = null, bd = 0;
+      for (let x = 2; x < w.W - 2; x += 2) for (let z = 2; z < w.D - 2; z += 2) { const d = Math.hypot(x - b.pos.x, z - b.pos.z); if (d > bd && G.Hunt.inside(b, x, z)) { bd = d; at = [x, z]; } }
+      const run = (s) => { for (let k = 0; k < s / 0.05; k++) { if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } P.hp = P.stats.maxHp; P.invulnT = 0; P.pos.set(at[0], 0.05, at[1]); P.vel.set(0, 0, 0); GM.step(0.05, 1); } };
+      run(0.5); b.hu.way2 = { t: 0, x: b.pos.x, z: b.pos.z, n: 0, side: 1, sT: 0, v: 3, hold: 1.5, a: 0 }; const d = () => +Math.hypot(b.pos.x - P.pos.x, b.pos.z - P.pos.z).toFixed(1), d0 = d(); run(9); return { id: b.id, d0, d1: d() };`);
+    check(H4.d0 > 25 && H4.d1 < H4.d0 - 10, `(h) far off and within its reach: it comes, it does not pace about for good (${JSON.stringify(H4)})`);
     const H3 = await J(`const BS = G.bosses, w = G.world, b = BS.start('houndlord', 9, Object.assign(Object.create(w), { isBoss: true, arenaCenter: new THREE.Vector3(w.W / 2, 0, w.D / 2) }));
       const r = { hu: !!b.hu, plain: G.Hunt.plain(b) || G.Hunt.plain(b.main) };
       b.dispose(); BS.active = null; G.enemies.list.splice(0, G.enemies.list.length, ...G.enemies.list.filter((e) => !e.removed)); return r;`);

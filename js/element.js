@@ -251,7 +251,9 @@
   // and returns it, for 属性ダメ (elDmg_*). A reaction's own damage, a status's ticks and a hit without an element: null.
   EL.preHit = function (e, info, src) {
     if (!e || !ownHit(info, src) || src === 'react') return null;
-    if (src === 'bullet' || src === 'melee') { const w = info.weapon || (src === 'melee' ? P && P.melee : null); if (EL.isChaos(w)) info.el = EL.chaosFor(e); }
+    // (a blast of its round too, where the round has no element of its own; not what its blows call down in an element of their own: 雷鳴の拳's bolt)
+    if ((src === 'bullet' || src === 'melee') && !(info.proc && info.el)) { const w = info.weapon || (src === 'melee' ? P && P.melee : null); if (EL.isChaos(w)) info.el = EL.chaosFor(e); }
+    else if (src === 'explosion' && info.el == null && !EL.GREN[info.gid] && EL.isChaos(info.weapon)) info.el = EL.chaosFor(e);
     return EL.hitEl(info, src);
   };
   // Called by C.damageEnemy before the hit lands (after EL.preHit). Returns { el, mul, rx } (or null for a hit without an element).

@@ -387,7 +387,9 @@
       const tx = P.pos.x - e.pos.x, tz = P.pos.z - e.pos.z, tl = Math.hypot(tx, tz) || 1;
       if ((fx * tx + fz * tz) / tl > 0.45) { dmg *= 1 - e.def.frontArmor; armored = true; }
     }
-    if (ctx.execute && !e.boss) dmg = e.hp + e.shield + 1;
+    // (struck down at one blow: past the front armour and the shield, either of which held it up. Not where no blow does it harm)
+    const exe = (info.forceExecute || (ctx.execute && !e.boss)) && dmg > 0;
+    if (exe) { e.shield = 0; dmg = e.hp + 1; }
     // ---- shields ----
     let shieldDealt = 0;
     if (e.shield > 0 && !info.armorPierce) { // (info.armorPierce: past the front armour and the shield both, 貫く矢)
@@ -623,7 +625,8 @@
       }
       case 'slow': s.slow = 4; break;
       case 'shellSlow': if (!(s.shellSlow > 0)) s.shellSlowK = 0.4; s.shellSlow = Math.max(s.shellSlow || 0, stacks); break;   // (支援砲撃's shells: stacks = the s it lasts, ultimates.js; -40%, or more by C.slowFor)
-      case 'mark': s.mark = stacks; break;
+      // (one of 死刑宣告's on it already: its harder mark and its longer time stay)
+      case 'mark': s.mark = Math.max(s.mark > 0 ? s.mark : 0, stacks); break;
       case 'bane': s.bane = Math.max(s.bane || 0, stacks); break;   // (stacks: the seconds; put on again, its time starts over and no more)
       case 'root': s.root = stacks; break;
     }

@@ -1470,7 +1470,7 @@
     if (d.maxHp) { P.permMaxHp += d.maxHp; P.recalc(); }
     if (d.ambrosia) C.temp('ambrosia', d.ambrosia, {}, it.icon, '神酒'); // (combat.js: half of each hit taken comes straight back)
     if (d.os) { C.overshield(d.os); G.sfx.mech('cell'); G.fx.bubble(P.chestPos(), 1.2, 0xa8d0ff); }
-    if (d.cleanse) { P.st = {}; }
+    if (d.cleanse) { P.st = {}; P.elLeak = 0; P.elBrittle = 0; P.au = null; } // (what a reaction left on you, too: element.js)
     if (d.resist) C.temp('item_resist', d.resist, { statusRes: 0.7, dotRes: 0.5 }, it.icon, '状態異常耐性'); // status time -70%, burn / poison damage -50% (see player.js updateStatuses)
     if (d.temp) C.temp('item_' + u.id, d.dur, d.temp, it.icon);
     if (d.brew) G.Brew.apply(id);

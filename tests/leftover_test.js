@@ -83,8 +83,8 @@ const PORT = +process.env.COOP_PORT || 9867;
 
     // ---- (g) a drop of healing let go of on its way
     const g = await J(p, `const GM = G.game, P = G.player, C = G.combat; C.pickups.slice().forEach((q) => G.scene.remove(q.m)); C.pickups.length = 0; GM.dev = null; P.dead = false; P.hp = P.stats.maxHp; P.vel.set(0, 0, 0);
-      const f = P.forward(), at = P.pos.clone().add(new THREE.Vector3(f.x * 2.6, 0.4, f.z * 2.6)), q = C.spawnPickup('orb', at, 0.02); for (let i = 0; i < 60; i++) C.update(0.05);
-      const lay = [q.m.position.x, q.m.position.z]; P.hp = P.stats.maxHp * 0.5; q.t = 2; for (let i = 0; i < 6; i++) C.update(0.05); const on = q.m.position.clone(); P.hp = P.stats.maxHp; let jump = 0; for (let i = 0; i < 40; i++) { const o = q.m.position.clone(); C.update(0.05); jump = Math.max(jump, Math.hypot(q.m.position.x - o.x, q.m.position.z - o.z)); }
+      const f = P.forward(), at = P.pos.clone().add(new THREE.Vector3(f.x * 2.6, 0.4, f.z * 2.6)), q = C.spawnPickup('orb', at, 0.02); for (let i = 0; i < 60; i++) C.update(0.05); q.m.position.x = at.x; q.m.position.z = at.z;
+      const lay = [q.m.position.x, q.m.position.z]; P.hp = P.stats.maxHp * 0.5; q.t = 2; for (let i = 0; i < 3; i++) C.update(0.05); const on = q.m.position.clone(); P.hp = P.stats.maxHp; let jump = 0; for (let i = 0; i < 40; i++) { const o = q.m.position.clone(); C.update(0.05); jump = Math.max(jump, Math.hypot(q.m.position.x - o.x, q.m.position.z - o.z)); }
       return { came: +Math.hypot(on.x - lay[0], on.z - lay[1]).toFixed(2), jump: +jump.toFixed(3), rest: !!q.rest, there: C.pickups.includes(q) };`);
     check(g.came > 0.2 && g.jump < 0.05 && g.rest && g.there, `(g) a drop of healing not wanted any more falls from where it is (${JSON.stringify(g)})`);
 

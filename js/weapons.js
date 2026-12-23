@@ -1315,10 +1315,15 @@
       b.e = best; b.pos = to; b.t = 3;
     }
   };
+  // a mark of the gun's own (+60%): 死刑宣告's lighter one on it becomes as heavy; what is left of that one's time and kill reset is let be
+  W.markPlain = function (e, s) {
+    const st = e.st; if (!(st.mark > 0)) { st.markMul = 1.6; st.markKillReset = false; } else st.markMul = Math.max(st.markMul || 1.6, 1.6);
+    G.combat.status(e, 'mark', s);
+  };
   // 王権 (crown): a crowned foe takes more damage; when it falls the crown jumps to every foe within 10 m
   W.crown = function (e) {
     if (!e || !e.alive || e._crown) return;
-    e._crown = true; G.combat.status(e, 'mark', 10);
+    e._crown = true; W.markPlain(e, 10);
     const c = e.centerPos(); G.fx.ring(c.clone().add(V(0, 0.8, 0)), 0.6, 0xffd040, 0.5); G.fx.sparks(c, null, 8, 0xffd040, 3);
   };
   W.onKillTrait = function (e, info) {
@@ -1736,7 +1741,7 @@
       if (s.chain) { G.combat.chain(h.e, s.chain, s.dmg * 0.6, 8, { src: 'bullet', proc: true, icdKey: 'w:' + w.def.id }); if (Math.random() < 0.35) G.fx.strike(h.e.centerPos()); }
       if (w.def.trait === 'shock' && Math.random() < 0.2) G.fx.strike(h.e.centerPos());
       if (w.def.trait === 'headhunter' && info.head && (w._hhN = (w._hhN || 0) + 1) >= 3) { w._hhN = 0; G.combat.refillN(2); } // (every third: at two for each one a big head was shot at without end, never a reload)
-      if (w.def.trait === 'voidmaw' && h.e.alive && !G.combat.unmoved(h.e)) { const to = P.pos.clone().sub(h.e.pos).setY(0); if (to.lengthSq() > 4) h.e.knockback(to.normalize(), 3.5); G.combat.status(h.e, 'mark', 3); }
+      if (w.def.trait === 'voidmaw' && h.e.alive && !G.combat.unmoved(h.e)) { const to = P.pos.clone().sub(h.e.pos).setY(0); if (to.lengthSq() > 4) h.e.knockback(to.normalize(), 3.5); W.markPlain(h.e, 3); }
       if (w.def.trait === 'hive' && W.bees.length < 12 && h.e.alive) W.bees.push({ e: h.e, pos: hp.clone(), t: 3, dmg: s.dmg * 0.6, w, area: G.game.area });
       if (w.def.trait === 'crown' && info.head) W.crown(h.e);
       if (w.def.trait === 'moon' && info.wasCrit && !h.e.alive) w.moonN = Math.min(5, (w.moonN || 0) + 2);

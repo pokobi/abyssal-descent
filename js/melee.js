@@ -876,7 +876,7 @@
   // 深淵の槍: a heavy blow throws it (a gravity well where it sticks); the next heavy blow calls it back through everything on the way
   W.spear = null;
   W.spearClear = function () { if (W.spear && W.spear.mesh) G.scene.remove(W.spear.mesh); W.spear = null; };
-  W.abyssSpear = function (o, f, dmg) {
+  W.abyssSpear = function (o, f, dmg, own) {
     const C = G.combat;
     if (W.spear && W.spear.area === G.game.area) {
       // the recall: from where it stuck to your hand, piercing every foe on the line
@@ -885,7 +885,7 @@
         if (!e.alive || e.ally) continue;
         const c = e.centerPos(), t = c.clone().sub(from).dot(d); if (t < 0 || t > L) continue;
         if (c.clone().sub(from.clone().addScaledVector(d, t)).length() > 1.5 + e.radius) continue;
-        C.damageEnemy(e, dmg * 1.4, { src: 'melee', pos: c, dir: d.clone(), knock: 6, shieldMul: 1.5 });
+        C.damageEnemy(e, dmg * 1.4, Object.assign({ src: 'melee', pos: c, dir: d.clone(), knock: 6, shieldMul: 1.5 }, own));
       }
       G.fx.beam(from, to, 0x9a6aff, 0.3, 0.35); G.fx.beam(from, to, 0xe0d0ff, 0.08, 0.25); G.sfx.whoosh(0.6, 1.2); G.sfx.chain && G.sfx.chain(0.4, 0.5);
       W.spearClear();
@@ -896,7 +896,7 @@
     const wh = G.world.raycast(o, f, 25), eh = G.enemies.raycast(o, f, wh ? wh.t : 25, 0.4);
     const L = eh ? eh.t : wh ? wh.t : 25, pos = o.clone().addScaledVector(f, Math.max(1, L - 0.2));
     G.fx.beam(o.clone().addScaledVector(f, 0.6), pos, 0x9a6aff, 0.12, 0.3);
-    for (const e of G.enemies.inRadius(pos, 2.5)) if (e.alive && !e.ally) C.damageEnemy(e, dmg * 1.2, { src: 'melee', pos: e.centerPos(), dir: f.clone(), knock: 5 });
+    for (const e of G.enemies.inRadius(pos, 2.5)) if (e.alive && !e.ally) C.damageEnemy(e, dmg * 1.2, Object.assign({ src: 'melee', pos: e.centerPos(), dir: f.clone(), knock: 5 }, own));
     const fl = G.world.floorBelow(pos.x, pos.y + 0.3, pos.z), ground = V(pos.x, fl > -50 ? fl : pos.y, pos.z);
     C.zone(ground, 4.5, 6, 'gravity', 0);
     const m = new THREE.Group();
@@ -945,7 +945,7 @@
       const backstab = !e.boss && ef.dot(toMe) < -0.3;
       const info = { src: 'melee', heavy, backstab, head, headMul: s.headMul, part: head ? 'head' : 'body', dir: f.clone(), knock: s.knock * (heavy ? 1.8 : 1), pos: e.centerPos(), elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(P.melee), elBonus: G.Elem.coreDmg(P.melee), burn: !!s.burn, iceSlow: s.iceSlow || 0, critSlash: s.critSlash || 0, shieldMul: s.shieldMul, critBonus: s.critChance, lifesteal: s.lifesteal };
       let d = dmg;
-      if (heavy && s.trait === 'reap' && !e.boss && e.hp < e.maxHp * 0.25) { d = e.hp + e.shield + 1; info.forceCrit = true; }
+      if (heavy && s.trait === 'reap' && !e.boss && e.hp < e.maxHp * 0.25) { d = e.hp + e.shield + 1; info.forceCrit = info.forceExecute = true; }
       C.damageEnemy(e, d, info);
       if (heavy) C.stun(e, s.trait === 'quake' ? 1.2 : s.trait === 'bash' ? 1.4 : 0.5);
       if (s.trait === 'thunder' && (heavy || Math.random() < 0.4)) { C.chain(e, 2, d * 0.35, 8, { src: 'melee', proc: true }); G.fx.strike(e.centerPos(), 0xcfe0ff, heavy); }
@@ -967,12 +967,12 @@
       for (const e of G.enemies.inRadius(pos, 4)) C.stun(e, 0.9);
       G.fx.ring(pos.clone().setY(pos.y + 0.1), 3.5, 0xd0b080, 0.4); G.fx.dust(pos, V(0, 1, 0), 0x8a7a60, 10); G.sfx.explosion(pos, 0.35); P.addShake(0.4);
     }
-    // heavy specials
+    // heavy specials (with the weapon's own element, its 属性コア and its chance of a crit, as its blows have)
     if (heavy) {
-      const tr = s.trait;
+      const tr = s.trait, own = { el: G.Elem.wEl(P.melee), elBonus: G.Elem.coreDmg(P.melee), critBonus: s.critChance };
       if (tr === 'quake') {
         const pos = P.pos.clone();
-        C.explode(pos, 4.8, dmg * 0.55, { src: 'melee', noFx: true, knock: 10, proc: true });
+        C.explode(pos, 4.8, dmg * 0.55, Object.assign({ src: 'melee', noFx: true, knock: 10, proc: true }, own));
         for (const e of G.enemies.inRadius(pos, 5.3)) C.stun(e, 1.2);
         G.fx.ring(pos.clone().setY(pos.y + 0.1), 5, 0xd0b080, 0.5); G.fx.dust(pos, V(0, 1, 0), 0x8a7a60, 16); G.sfx.explosion(pos, 0.5); P.addShake(0.6);
       } else if (tr === 'flameWave' || tr === 'beam') {
@@ -984,7 +984,7 @@
           if (targets.has(e)) continue;
           const c = e.centerPos(); const t = c.clone().sub(o).dot(f); if (t < 0 || t > L) continue;
           const perp = c.clone().sub(o.clone().addScaledVector(f, t)).length(); if (perp > wid + e.radius) continue;
-          C.damageEnemy(e, dmg * (bm ? 1.2 : 0.7), { src: 'melee', pos: c, dir: f.clone(), knock: 4, burn: tr === 'flameWave', noMarker: false, shieldMul: 1.4 });
+          C.damageEnemy(e, dmg * (bm ? 1.2 : 0.7), Object.assign({ src: 'melee', pos: c, dir: f.clone(), knock: 4, burn: tr === 'flameWave', noMarker: false, shieldMul: 1.4 }, own));
         }
         if (tr === 'flameWave') { G.fx.beam(from, to, 0xff7a20, 0.35, 0.3); for (let i = 0; i < 18; i++) { const p = from.clone().lerp(to, i / 18); G.fx.flameLick(p.x, p.y - 0.3, p.z, 1.2); } G.sfx.whoosh(0.5, 0.8); }
         else { G.fx.beam(from, to, 0xffe8a0, 0.55, 0.35); G.fx.beam(from, to, 0xffffff, 0.16, 0.25); G.fx.flash(from, 0xffe0a0, 30, 0.2, 10); G.sfx.launcher('rail'); }
@@ -999,18 +999,18 @@
         }
         G.fx.beam(o.clone().addScaledVector(f, 0.6), to, 0xe8f0ff, 0.08, 0.5); G.fx.beam(o.clone().addScaledVector(f, 0.6), to, 0x9ab8ff, 0.25, 0.35); G.sfx.whoosh(0.7, 1.4);
         setTimeout(() => {
-          for (const e of hit) if (e.alive) { const c = e.centerPos(); C.damageEnemy(e, dmg * 1.6, { src: 'melee', pos: c, dir: f.clone(), knock: 5, noMarker: false, shieldMul: 1.6 }); G.fx.sparks(c, null, 12, 0xffffff, 6); }
+          for (const e of hit) if (e.alive) { const c = e.centerPos(); C.damageEnemy(e, dmg * 1.6, Object.assign({ src: 'melee', pos: c, dir: f.clone(), knock: 5, noMarker: false, shieldMul: 1.6 }, own)); G.fx.sparks(c, null, 12, 0xffffff, 6); }
           if (hit.length) { G.sfx.impact && G.sfx.impact(P.pos, 'metal'); P.addShake(0.35); }
         }, 600);
       } else if (tr === 'abyssSpear') {
-        W.abyssSpear(o, f, dmg);
+        W.abyssSpear(o, f, dmg, own);
       } else if (tr === 'thunder') {
         let n = 0;
         for (const e of G.enemies.inRadius(o.clone().addScaledVector(f, 5), 7)) {
           if (n++ >= 4) break;
           const c = e.centerPos();
           G.fx.lightning(c.clone().add(V(U.rand(-1, 1), 14, U.rand(-1, 1))), c, 0xd8e4ff);
-          C.damageEnemy(e, dmg * 0.6, { src: 'melee', pos: c, el: 'volt', shieldMul: 2, noMarker: true });
+          C.damageEnemy(e, dmg * 0.6, { src: 'melee', pos: c, el: 'volt', critBonus: s.critChance, shieldMul: 2, noMarker: true });
         }
         if (n) { G.sfx.zap(o); G.fx.flash(o.clone().addScaledVector(f, 4), 0xc8d8ff, 40, 0.25, 14); P.addShake(0.4); }
       }

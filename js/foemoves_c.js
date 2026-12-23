@@ -240,7 +240,7 @@
   // (the charge asked for its own distance by backing off from you (fieldfoes.js decideMove, min); up close he has these now. How far off
   // the charge itself is made from is in its `can`, as it was)
   if (G.FieldFoes && G.FieldFoes.K.lancecharge) delete G.FieldFoes.K.lancecharge.min;
-  const JAB = { at: [0.07, 0.34, 0.61], r: 3.5, hw: 0.34, step: [0.75, 0.32, 0.32], len: 2.95, T: 1.05 };
+  const JAB = { at: [0.07, 0.34, 0.61], r: 3.5, hw: 0.34, step: [0.75, 0.32, 0.32], len: 2.6, T: 1.05 };
   const jab = (k, i) => bump(k, JAB.at[i] - 0.08, JAB.at[i] + 0.02, JAB.at[i] + 0.06, JAB.at[i] + 0.19);
   MV.S.pikeJab = (pos, i) => G.sfx.make(pos, 0.4, 0.85, (k) => { k.nz({ f: [['bandpass', 1100 + 150 * i, 1.5, 2900, 0.09]], g: 0.8, a: 0.025, d: 0.09 }); k.nz({ buf: 'brown', f: [['lowpass', 380]], g: 0.9, d: 0.08 }); k.nz({ t: k.t + 0.02, f: [['bandpass', k.vr(2300, 0.1), 9]], g: 0.3, d: 0.09 }); });
   const thrusts = {

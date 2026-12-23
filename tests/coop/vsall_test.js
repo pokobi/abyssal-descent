@@ -17,6 +17,7 @@ const PAGE = function setup() {
   const w = G.world, cx = w.W / 2, cz = w.D / 2, free = (y) => { for (let x = cx - 12; x < cx + 12; x += 4) for (let z = cz - 28; z < cz + 12; z += 4) if (!w.boxFree(x, y + 0.1, z, x + 4, y + 6, z + 4)) return false; return true; }, Y = [120, 200, 300, 450, 700].find(free) || 120, // (clear of what stands that high in a hall: a body let go in it is pushed out)
      home = V(cx, Y, cz + 6);
   w.addCollider(cx - 30, Y - 1, cz - 40, cx + 30, Y, cz + 30, { surf: 'stone' });
+  w.fireY = 0; w.fireRects = []; // (what stands high in a guardian's room is on fire: not this)
   const bot = T.bot = () => G.Dev.versus.bots()[0], rival = () => K.VS.rival();
   T.V = V; T.home = home; T.Y = Y;
   GM.dev = Object.assign(GM.dev || {}, { god: false, speed: 1 });

@@ -147,6 +147,18 @@
     if (on) { k.nz({ f: [['bandpass', 1300, 1.4, 3000, 0.12]], g: 0.8, a: 0.03, d: 0.12 }); k.nz({ buf: 'brown', f: [['lowpass', 420]], g: 0.8, d: 0.09 }); for (let i = 0; i < 4; i++) k.nz({ t: k.t + 0.02 + i * 0.035, f: [['bandpass', k.vr(1700, 0.3), 6]], g: 0.3, d: 0.02 }); }
     else { for (let i = 0; i < 5; i++) k.nz({ t: k.t + i * 0.055, f: [['bandpass', k.vr(1400, 0.35), 7]], g: 0.4, d: 0.022 }); k.nz({ t: k.t + 0.08, f: [['bandpass', 2600, 3, 3600, 0.25]], g: 0.16, a: 0.06, d: 0.22 }); }
   });
+  // its cut: the blade carried up behind its shoulder, then down across to the other side with a step of the front leg, the arm out along it
+  // (its sword is what reaches you: E.ARM.slash)
+  const slash = Object.assign({}, O.slash, {
+    pose(e, J, q) {
+      const S = J.spine, hip = S.parent, a = J.arms, w = q.ph ? 1 : ease(q.w * 1.5), k = q.ph ? ease(q.k / 0.16) : 0, m = w * (q.ph ? 1 - ease((q.k - 0.3) / 0.32) : 1), tr = q.ph ? 0 : 0.012 * q.w * sin(q.gt * 40);
+      q.add(hip.position, 'z', (-0.1 + 0.36 * k) * m); q.add(hip.position, 'y', (-0.04 - 0.09 * k) * m);
+      q.to(S.rotation, 'x', lerp(-0.12, 0.42, k), m); q.to(S.rotation, 'y', lerp(0.7, -0.6, k), m); q.to(J.head.rotation, 'y', lerp(-0.6, 0.5, k), m); q.to(J.head.rotation, 'x', lerp(0.1, -0.28, k), m);
+      q.to(a[1].sh.rotation, 'x', lerp(-2.4, -1.3, k) + tr, m); q.to(a[1].sh.rotation, 'z', lerp(0.5, -0.3, k), m); q.to(a[1].el.rotation, 'x', lerp(-1.0, -0.06, k), m); q.to(a[1].hand.rotation, 'x', lerp(0.9, 1.15, k), m);
+      q.to(a[0].sh.rotation, 'x', lerp(-0.95, 0.45, k), m); q.to(a[0].el.rotation, 'x', -0.8, m);
+      const F = J.L[0], B = J.L[1]; q.to(F.hip.rotation, 'x', lerp(-0.2, -0.75, k), m); q.to(F.kn.rotation, 'x', lerp(0.25, 0.6, k), m); q.to(B.hip.rotation, 'x', lerp(0.1, 0.55, k), m); q.to(B.kn.rotation, 'x', lerp(0.35, 0.2, k), m);
+    },
+  });
   const stepthrust = {
     id: 'stepthrust', k: 'n', melee: true, lockYaw: true,
     can(e, t, toT, d) { if (d < 3 || d > 6 || !lvl(toT, 1.4)) return null; return H.run(H.onFloor(e.pos), dirTo(toT), d - 1.2) > d - 1.9 ? 0.6 : null; },
@@ -175,7 +187,7 @@
       const F = J.L[0], B = J.L[1]; q.to(F.hip.rotation, 'x', lerp(-0.55, -1.02, k), m); q.to(F.kn.rotation, 'x', lerp(0.35, 1.0, k), m); q.to(B.hip.rotation, 'x', lerp(0.02, 0.82, k), m); q.to(B.kn.rotation, 'x', lerp(0.95, 0.12, k), m);
     },
   };
-  MV.set('skeleton', [O.slash, stepthrust]);
+  MV.set('skeleton', [slash, stepthrust]);
 
   // ------------------------------------------------ the slime: its bounce, and itself blown up tight till it bursts out over the floor
   const BR = 3.2, elHex = (d) => { const L = G.Elem && G.Elem.BY[d.el || d.auFix]; return L ? L.hex : 0; };

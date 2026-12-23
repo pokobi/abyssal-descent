@@ -22,7 +22,7 @@
 //   away(A)          true once what it sends is off by itself (a cask thrown, arrows in the air): that goes on to its end whatever is done to
 //                    the one who sent it. (An old attack says so itself, by A.thrown, A.let or A.fell, or by an away of its kind's own)
 //   pose(e, J, q)    how the body stands in it, on every screen, laid over its own standing and walking (q.add / q.to); own: false keeps the
-//                    kind's own wind-up and blow under it
+//                    kind's own wind-up and blow under it. (An old attack may be given one too)
 //   fx(e, q)         what comes off the body meanwhile, every frame, on every screen
 //   broke(e)         what is seen when it is broken off, besides the reeling (MV.scatter by itself)
 //   mul(e, ph)       what every blow on it is multiplied by meanwhile
@@ -92,10 +92,17 @@
   // closer: one that keeps its distance walks up as a foe of the blade does - and so does one of the blade whose reach is long for its strong
   // move's sake (the miner, 16 m for its charge: it stood where it was, some 6 m off, and did nothing till the charge was drawn)
   const nearDef = (d) => d._mvNear || (Object.defineProperty(d, '_mvNear', { value: Object.assign(Object.create(d), { ai: 'melee', range: 2.5 }), configurable: true }), d._mvNear);
+  // MV.CLOSE[key] = [at(e), from]: how near you one of this kind comes to stand, where its short blow reaches you - closer than its kind's
+  // reach (its longest blow's) would have it stop; from: it only closes in like that from this far off (farther out it stands as it would)
+  MV.CLOSE = {};
+  const closeDef = (d, r) => { const c = d._mvClose || (Object.defineProperty(d, '_mvClose', { value: Object.assign(Object.create(d), { range: 0 }), configurable: true }), d._mvClose); c.range = r; return c; };
   EP.decideMove = function (tgt, toT, d, dt) {
-    const s = this._mv, ai = this.def.ai;
-    if (!s || !(s.near > s.t) || ai === 'flyer' || ai === 'burrow' || ai === 'flee') return move0.call(this, tgt, toT, d, dt);
-    const df = this.def; this.def = nearDef(df);
+    const s = this._mv, ai = this.def.ai, df = this.def;
+    if (!s || ai === 'flyer' || ai === 'burrow' || ai === 'flee') return move0.call(this, tgt, toT, d, dt);
+    const near = s.near > s.t, c = MV.CLOSE[MV.keyOf(df)];
+    if (!near && !(c && d < c[1])) return move0.call(this, tgt, toT, d, dt);
+    let n = near ? nearDef(df) : df; if (c) n = closeDef(n, Math.min(n.range, c[0](this) / 0.7));
+    this.def = n;
     try { return move0.call(this, tgt, toT, d, dt); } finally { this.def = df; }
   };
 
@@ -104,7 +111,7 @@
     s.last = m.k; s.mid = m.id; s.did[m.id] = (s.did[m.id] || 0) + 1; s.near = 0;
     if (REST[m.k]) s.cd[m.id] = s.t + REST[m.k];
     e.wind = 0;
-    if (m.kind) { e.attackState = Object.assign({ kind: m.kind, t: 0, mid: m.id }, o); s.A = e.attackState; if (m.begin) m.begin(e, s.A); if (!m.quiet) G.sfx.attackWind(e.pos, e.big); return; }
+    if (m.kind) { e.attackState = Object.assign({ kind: m.kind, t: 0, mid: m.id }, o); s.A = e.attackState; if (m.pose) { s.A.pm = m; go(e, m.i, 0, s.A.wind); } if (m.begin) m.begin(e, s.A); if (!m.quiet) G.sfx.attackWind(e.pos, e.big); return; }
     const A = (e.attackState = Object.assign({ kind: 'mv', t: 0, wind: 0.6 }, o, { m, marks: [], s: -1 }));
     if (m.charge) { A.wind = m.charge; s.chg = true; s.got = 0; s.h0 = e.hp + (e.shield || 0); }
     if (m.lockYaw) A.lockYaw = true;
@@ -133,7 +140,9 @@
   // the marks an old attack lays (it keeps few of them itself) are kept with it as a move's own are, whatever lays them
   let keep = null;
   for (const k of ['telegraph', 'teleLine']) { const f = G.fx[k]; G.fx[k] = function () { const o = f.apply(this, arguments); return keep && o ? MV.mark(keep, o) : o; }; }
-  const old = (e, A, dt, tgt, toT, d) => { const k0 = keep; keep = A.marks || (A.marks = []); try { return upd0.call(e, dt, tgt, toT, d); } finally { keep = k0; if (away(A)) e.tele = null; } };
+  const old = (e, A, dt, tgt, toT, d) => { const k0 = keep; keep = A.marks || (A.marks = []); try { return upd0.call(e, dt, tgt, toT, d); } finally { keep = k0; if (away(A)) e.tele = null; if (A.pm && e.attackState === A) stand(e, A); } };
+  // (an old attack with a pose of its own: how far it has come, for that)
+  const stand = (e, A) => { const s = e._mv, on = A.t >= A.wind; if (on && s.ph !== 1) go(e, A.pm.i, 1, A.wind); s.pt = on ? A.t - A.wind : A.t; };
   EP.updateAttack = function (dt, tgt, toT, d) {
     const A = this.attackState, s = this._mv;
     if (!A || !s || s.A !== A) return upd0.call(this, dt, tgt, toT, d);
@@ -412,7 +421,7 @@
     lunge: { id: 'lunge', k: 'n', kind: 'lunge', melee: true, can: (e, t, toT, d) => (d < 6.5 && lvl(toT, 2.5) ? 0.35 : null) },
     pounce: { id: 'pounce', k: 'n', kind: 'pounce', melee: true, can: (e, t, toT, d) => (d < e.def.range && lvl(toT, 3) ? 0.4 : null) },
     web: { id: 'web', k: 'n', kind: 'pounce', melee: true, can: (e, t, toT, d) => (d < 18 ? { wind: 0.4, web: true } : null) },
-    slash: { id: 'slash', k: 'n', kind: 'slash', melee: true, can: (e, t, toT, d) => (d < e.def.range + e.radius && lvl(toT, 2) ? 0.45 : null) },
+    slash: { id: 'slash', k: 'n', kind: 'slash', melee: true, can: (e, t, toT, d) => (d < E.ARM.slash(e) - 0.05 && lvl(toT, 2) ? 0.45 : null) },
     slam: { id: 'slam', k: 'n', kind: 'slam', melee: true, can: (e, t, toT, d) => (d < e.def.range + e.radius * 0.5 && lvl(toT, 2.5) ? 0.9 : null) },
     bounce: { id: 'bounce', k: 'n', kind: 'bounce', melee: true, can: (e, t, toT, d) => (d < 6 && lvl(toT, 2.5) ? 0.45 : null) },
     swoop: { id: 'swoop', k: 'n', kind: 'swoop', can: (e, t, toT, d) => (d < 13 && !(e.repoT > 0) ? 0.35 : null) },
@@ -421,7 +430,7 @@
     spore: { id: 'spore', k: 'n', kind: 'spore', can: (e, t, toT, d) => (d < e.def.range ? 0.8 : null) },
     rockthrow: { id: 'rockthrow', k: 'n', kind: 'rockthrow', can: (e, t, toT, d) => (d < e.def.range ? { wind: 1.0, lockYaw: false } : null) },
     charge: { id: 'charge', k: 'n', kind: 'charge', melee: true, can: (e, t, toT, d) => (d > 4 && d < e.def.range && lvl(toT, 1.5) ? { wind: 0.75, lockYaw: true } : null) },
-    bite: { id: 'bite', k: 'n', kind: 'charge', melee: true, can: (e, t, toT, d) => (d < 3 ? { wind: 0.4, bite: true } : null) },
+    bite: { id: 'bite', k: 'n', kind: 'charge', melee: true, can: (e, t, toT, d) => (d < E.ARM.bite(e) - 0.1 ? { wind: 0.4, bite: true } : null) },
     boulder: { id: 'boulder', k: 'n', kind: 'boulder', can: (e, t, toT, d) => (d > 7 && d < e.def.range ? { wind: 0.9, throwing: true } : null) },
     stomp: { id: 'stomp', k: 'n', kind: 'boulder', melee: true, can: (e, t, toT, d) => (d < 4.2 + e.radius * 0.5 && lvl(toT, 2.5) ? { wind: 0.9, slam: true } : null) },
     dashslash: { id: 'dashslash', k: 'n', kind: 'dashslash', melee: true, can: (e, t, toT, d) => (d < e.def.range ? 0.35 : null), begin: (e) => e.setCloak(false) },

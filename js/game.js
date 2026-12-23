@@ -929,6 +929,7 @@
     if (G.HudX && G.HudX.clearFx) G.HudX.clearFx();
     if (G.HpGuide) G.HpGuide.clear();
     G.ui.gainClear();
+    for (const h of G.ui.dirHits.splice(0)) h.el.remove();
     for (const id of ['lowhp', 'dmg-flash', 'status-tint', 'trial-vig', 'mood-vig']) { const el = document.getElementById(id); if (el) { el.style.opacity = 0; delete el._s; } }
     G.ui.tintT = 0;
   };
@@ -1031,7 +1032,8 @@
     GM.route = []; GM.rewardPending = null;
     GM.enterArea(1, 'combat');
     if (G.Warm && !GM._uiWarmed) { GM._uiWarmed = true; G.Warm.ui(); }
-    setTimeout(() => { if (G.Flask) G.ui.itemCard(G.Flask.card(), `[${G.K('flask')} で飲む]`, { noBanner: true }); G.ui.itemCard(G.ITEM_BY_ID.g_frag, `[${G.K('grenade')} で構え→${document.documentElement.classList.contains('m') ? '射撃' : 'クリック'}で投擲]`, { noBanner: true }); G.ui.toastSmall(`💡 ${G.K('status')}：インベントリ・装備・ステータス`); }, 3200);
+    const run0 = GM.run; // (left before they are told: not in the hall, nor in the next run)
+    setTimeout(() => { if (GM.run !== run0 || GM.stage === 'title') return; if (G.Flask) G.ui.itemCard(G.Flask.card(), `[${G.K('flask')} で飲む]`, { noBanner: true }); G.ui.itemCard(G.ITEM_BY_ID.g_frag, `[${G.K('grenade')} で構え→${document.documentElement.classList.contains('m') ? '射撃' : 'クリック'}で投擲]`, { noBanner: true }); G.ui.toastSmall(`💡 ${G.K('status')}：インベントリ・装備・ステータス`); }, 3200);
   };
   // ---------------- attachments: stash & moving between weapons ----------------
   // A part taken off a weapon (by hand, a weapon traded in or given up): into the bag as it is, never fitted onto another weapon by
@@ -1729,7 +1731,7 @@
     } else if (O.kind === 'hunt') {
       if (O.markKilled >= O.targets && !moreWaves) clearArea();
     } else if (O.kind === 'elite') {
-      if (O.placed > 0 && O.down >= O.placed) clearArea();
+      if (O.down >= O.placed && (O.placed > 0 || (G.Hunt.plan && G.Hunt.plan.done))) clearArea(); // (no ground for any of them: not an area without an end)
     } else if (O.kind === 'ritual') {
       const DUR = 8;
       let inAltar = null;

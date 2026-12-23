@@ -212,6 +212,7 @@
 
   // ---------------- shown or not, and where ----------------
   function refresh() {
+    if (!G.ui.el) return; // (the page's first frames, before its screens are made: ui.js init)
     const gm = GM(), alt = held(), hudOn = !G.ui.el.hud.classList.contains('hidden');
     const portrait = phone() && innerHeight > innerWidth;
     const hall = inHall() && !portrait && (gm.state === 'playing' || alt) && hudOn;

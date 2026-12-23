@@ -41,6 +41,8 @@
   const onFloor = (p) => { const q = p.clone(), fy = floorAt(p.x, p.y, p.z); if (fy != null) q.y = fy; return q; };
   const inRing = (tgt, c, r, up, down) => Math.hypot(tgt.pos.x - c.x, tgt.pos.z - c.z) < r && tgt.pos.y - c.y < (up ?? 1.8) && tgt.pos.y - c.y > -(down ?? 1.2);
   const segDistH = (p, a, b) => { const abx = b.x - a.x, abz = b.z - a.z, l2 = abx * abx + abz * abz || 1e-6; const t = Math.max(0, Math.min(1, ((p.x - a.x) * abx + (p.z - a.z) * abz) / l2)); return Math.hypot(p.x - (a.x + abx * t), p.z - (a.z + abz * t)); };
+  // struck along a blow from a to b (hw: half as wide): not behind where it starts, and no farther past its end than half of you
+  const inStrip = (p, a, b, hw) => { const x = b.x - a.x, z = b.z - a.z, l = Math.hypot(x, z) || 1e-6, u = ((p.x - a.x) * x + (p.z - a.z) * z) / l; return u > -0.1 && u < l + 0.3 && Math.abs((p.x - a.x) * z - (p.z - a.z) * x) / l < hw; };
   const UP = new THREE.Vector3(0, 1, 0), _o = new THREE.Vector3(), _d = new THREE.Vector3();
   // how much room there is over a point (a roof or the gallery's ceiling within max m), max if none
   const roomAbove = (p, max) => { _o.set(p.x + 0.013, p.y + 0.4, p.z + 0.017); const h = G.world.raycast(_o, UP, max); return h ? h.t + 0.4 : max; };
@@ -92,7 +94,7 @@
       if (inWind) { e.yaw = Math.atan2(L.dir.x, L.dir.z); e.atk = 0.25; return STAND; }   // (atk: how the body shows it, on every screen - fieldfoes_beasts.js)
       e.atk = 1; e.yaw = Math.atan2(L.dir.x, L.dir.z);
       if (!A.p0) { A.p0 = e.pos.clone(); A.lp = e.pos.clone(); A.stuck = 0; G.sfx.stoneGrind(e.pos, 0.5); }
-      if (!A.hit && Math.hypot(tgt.pos.x - e.pos.x, tgt.pos.z - e.pos.z) < e.radius + 0.75 && Math.abs(tgt.pos.y - e.pos.y) < 1.6 && E.reaches(e, tgt)) {
+      if (!A.hit && Math.hypot(tgt.pos.x - e.pos.x, tgt.pos.z - e.pos.z) < e.radius + 0.55 && Math.abs(tgt.pos.y - e.pos.y) < 1.6 && E.reaches(e, tgt)) {
         A.hit = true; hitP(e, tgt, e.dmg, 'melee'); knock(tgt, L.dir.x, L.dir.z, 9, 4); G.sfx.impact(tgt.pos, 'stone');
       }
       const moved = Math.hypot(e.pos.x - A.lp.x, e.pos.z - A.lp.z); A.lp.copy(e.pos); A.stuck = moved < SP * dt * 0.2 ? A.stuck + dt : 0;
@@ -192,8 +194,11 @@
       if (!A.done) {
         A.done = true; e.atk = 1;
         for (const [a, b] of A.lines) for (let k = 1; k <= 3; k++) G.fx.dust(a.clone().lerp(b, k / 3), V(0, 1, 0), 0x6a5a48, 3);
+        // (the cracks themselves: the floor's own stone broken up along all three, one after the other from the pick)
+        const pts = []; for (let k = 1.1; k < LEN; k += 0.62) for (const [a, b] of A.lines) if (k < a.distanceTo(b)) pts.push(a.clone().lerp(b, k / a.distanceTo(b)));
+        if (pts.length) G.vfx.spikes(pts, { kind: 'rock', r: 0.45, h: 0.55, n: 2, dur: 0.6, step: 0.004 });
         G.sfx.impact(e.pos, 'stone'); G.sfx.stoneGrind(e.pos, 0.3);
-        for (const [a, b] of A.lines) if (segDistH(tgt.pos, a, b) < 0.75 && Math.abs(tgt.pos.y - a.y) < 1.5 && E.reaches(e, tgt)) { hitP(e, tgt, e.dmg, 'melee'); slowP(tgt, 2); break; }
+        for (const [a, b] of A.lines) if (inStrip(tgt.pos, a, b, 0.75) && Math.abs(tgt.pos.y - a.y) < 1.5 && E.reaches(e, tgt)) { hitP(e, tgt, e.dmg, 'melee'); slowP(tgt, 2); break; }
       }
       if (A.t - A.wind > 0.5) endA(e);
       return STAND;
@@ -201,8 +206,10 @@
   };
 
   // ---------------------------------------------------------------- 闇泳ぎのエイ
-  // A lane marked across you (from under it, on past you), then it glides down it fast: whoever is under it is struck, and one caught
+  // A lane marked across you (from under it, on past you), it sinks to the height of your chest, then it glides down it fast: whoever its
+  // wings pass over the lane is struck, and one caught
   // in the air (jumping from pillar to pillar) is struck down into the dark
+  const PASS = 1.6;   // (how high over your floor it is as it goes: its body hangs some 0.7 under that in the glide, fieldfoes_beasts.js)
   K.shadowpass = {
     can: (e, tgt, toT, d) => (d > 5 && d < e.def.range ? 0.9 : null),
     update(e, A, dt, tgt, toT, d, inWind) {
@@ -210,7 +217,8 @@
       if (!A.lane) {
         const dir = V(toT.x, 0, toT.z).normalize(), len = Math.min(26, d + 6), fy = floorAt(tgt.pos.x, tgt.pos.y, tgt.pos.z), y = fy != null ? fy : tgt.pos.y;
         const a = V(e.pos.x, y, e.pos.z);
-        A.lane = { a, b: a.clone().addScaledVector(dir, E.clearTo(a, dir, len, e.centerPos().y - y)), dir, len };
+        A.lane = { a, b: a.clone().addScaledVector(dir, Math.min(E.clearTo(a, dir, len, e.centerPos().y - y), E.clearTo(a, dir, len, PASS - 0.7))), dir, len };
+        A.low = y + PASS;
         G.fx.teleLine(a, A.lane.b, 2.6, A.wind, 0xb070ff);
         G.sfx.monster(e.pos, 'screech', 0.45, 0.9); A.lockYaw = true;
       }
@@ -220,7 +228,7 @@
       e.atk = 1;
       if (!A.p0) { A.p0 = e.pos.clone(); G.sfx.whoosh(0.6, 0.7); }
       const dy = e.pos.y - tgt.pos.y;
-      if (!A.hit && Math.hypot(tgt.pos.x - e.pos.x, tgt.pos.z - e.pos.z) < 1.9 && dy > -1.5 && dy < 6 && E.reaches(e, tgt)) {
+      if (!A.hit && Math.hypot(tgt.pos.x - e.pos.x, tgt.pos.z - e.pos.z) < 1.6 && dy > -0.2 && dy < 2.9 && E.reaches(e, tgt)) {
         A.hit = true; hitP(e, tgt, e.dmg, 'melee');
         if (isP(tgt)) { const P = Pl(); if (!P.grounded) { P.vel.y = Math.min(P.vel.y, -9); P.vel.x *= 0.3; P.vel.z *= 0.3; } }
         G.sfx.impact(tgt.pos, 'flesh');
@@ -245,7 +253,7 @@
       if (!A.done) {
         A.done = true; G.sfx.whoosh(0.3, 1.0);
         G.fx.sparks(A.b.clone().setY(A.b.y + 0.3), V(0, 1, 0), 5, 0xd090ff, 3);
-        if (segDistH(tgt.pos, A.a, A.b) < 0.8 && tgt.pos.y - A.a.y < 2 && tgt.pos.y - A.a.y > -1 && E.reaches(e, tgt)) { hitP(e, tgt, e.dmg, 'melee'); slowP(tgt, 1.5); }
+        if (inStrip(tgt.pos, A.a, A.b, 0.8) && tgt.pos.y - A.a.y < 2 && tgt.pos.y - A.a.y > -1 && E.reaches(e, tgt)) { hitP(e, tgt, e.dmg, 'melee'); slowP(tgt, 1.5); }
       }
       e.atk = 0.9 - 0.25 * Math.min(1, (A.t - A.wind) / 0.4);
       if (A.t - A.wind > 0.4) endA(e);
@@ -277,7 +285,7 @@
       // (the shield's face: just before it)
       const fx = e.pos.x + dir.x * (e.radius + 0.6), fz = e.pos.z + dir.z * (e.radius + 0.6);
       const along = (tgt.pos.x - e.pos.x) * dir.x + (tgt.pos.z - e.pos.z) * dir.z, side = Math.abs((tgt.pos.x - e.pos.x) * dir.z - (tgt.pos.z - e.pos.z) * dir.x);
-      if (!A.held && !A.done && along > 0 && along < e.radius + 1.3 && side < 1.2 && Math.abs(tgt.pos.y - e.pos.y) < 1.6 && E.reaches(e, tgt)) {
+      if (!A.held && !A.done && along > 0 && along < e.radius + 0.95 && side < 1.2 && Math.abs(tgt.pos.y - e.pos.y) < 1.6 && E.reaches(e, tgt)) {
         A.held = true; A.ht = 0; A.pin = 0;
         if (!isP(tgt)) { A.done = true; hitP(e, tgt, e.dmg * 0.5, 'melee'); }
         else A.lp = tgt.pos.clone();
@@ -416,11 +424,13 @@
     },
   };
   // close: the long key run straight out (a lane), then turned as in a lock (a ring at its end)
+  // (the point of the key comes KEY from its middle, for a body of size 1)
+  const KEY = 1.75, keyAt = (e) => KEY * e.model.scale;
   K.keythrust = {
     melee: true,
-    can: (e, tgt, toT, d) => (d <= 3.2 && Math.abs(toT.y) < 1.6 ? 0.7 : null),
+    can: (e, tgt, toT, d) => (d <= keyAt(e) + 0.15 && Math.abs(toT.y) < 1.6 ? 0.7 : null),
     update(e, A, dt, tgt, toT, d, inWind) {
-      const L = 3.6, TURN = 0.45, R = 1.4;
+      const L = keyAt(e), TURN = 0.45, R = 1.4;
       if (!A.a) {
         A.dir = V(toT.x, 0, toT.z).normalize(); A.a = onFloor(e.pos); const w = wallAlong(A.a, A.dir, L), l = w ? Math.max(1, w.t - 0.1) : L;
         A.b = A.a.clone().addScaledVector(A.dir, l); G.fx.teleLine(A.a, A.b, 0.9, A.wind, 0xe0a040); G.sfx.chain(0.35, 0.35);
@@ -430,8 +440,8 @@
       const s = A.t - A.wind;
       if (!A.done) {
         A.done = true; e.atk = 1; G.sfx.whoosh(0.35, 0.9);
-        if (segDistH(tgt.pos, A.a, A.b) < 0.45 + 0.35 && Math.abs(tgt.pos.y - A.a.y) < 1.8 && E.reaches(e, tgt)) hitP(e, tgt, e.dmg * 0.4, 'melee');
-        A.c = onFloor(A.a.clone().lerp(A.b, 0.8)); G.fx.telegraph(A.c, R, TURN, 0xe0a040);
+        if (inStrip(tgt.pos, A.a, A.b, 0.45 + 0.3) && Math.abs(tgt.pos.y - A.a.y) < 1.8 && E.reaches(e, tgt)) hitP(e, tgt, e.dmg * 0.4, 'melee');
+        A.c = onFloor(A.b); G.fx.telegraph(A.c, R, TURN, 0xe0a040);
       }
       if (s >= TURN && !A.turned) {
         A.turned = true; G.sfx.chain(0.6, 0.9); G.FieldFoesA.show('sw', A.c.toArray(), R);
@@ -482,16 +492,16 @@
   // close: the hot shovel dragged across the floor before it, throwing cinders in a ring there; they smoulder a moment
   K.cinders = {
     melee: true,
-    can: (e, tgt, toT, d) => (d <= 5 && Math.abs(toT.y) < 1.6 ? 0.6 : null),
+    can: (e, tgt, toT, d) => (d <= 3.7 && Math.abs(toT.y) < 1.6 ? 0.6 : null),
     update(e, A, dt, tgt, toT, d, inWind) {
-      const R = 2.6;
+      const R = 2;
       if (!A.c) { const l = Math.hypot(toT.x, toT.z) || 1, k = Math.min(1.8, d); A.c = onFloor(V(e.pos.x + toT.x / l * k, e.pos.y, e.pos.z + toT.z / l * k)); G.fx.telegraph(A.c, R, A.wind, 0xff6020); A.yaw = Math.atan2(toT.x, toT.z); A.lockYaw = true; }
       e.yaw = A.yaw;
       if (inWind) return STAND;
       const t = A.t - A.wind;
       if (!A.done) {
         A.done = true; e.atk = 1;
-        G.fx.sparks(A.c.clone().setY(A.c.y + 0.3), V(0, 1, 0), 14, 0xffa040, 5); G.sfx.fire(A.c, false); G.sfx.whoosh(0.3, 0.6);
+        G.fx.sparks(A.c.clone().setY(A.c.y + 0.3), V(0, 1, 0), 14, 0xffa040, 5); G.fx.ring(A.c.clone().setY(A.c.y + 0.08), R, 0xff7a28, 0.35); G.sfx.fire(A.c, false); G.sfx.whoosh(0.3, 0.6);
         C().zone(A.c.clone(), 1.6, 2, 'fire', e.dmg * 0.2, { enemy: true, elem: 'fire' });
         if (inRing(tgt, A.c, R, 1.6) && E.openAt(A.c, tgt)) hitP(e, tgt, e.dmg * 0.8, 'melee');
       }

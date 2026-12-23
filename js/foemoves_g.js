@@ -604,6 +604,7 @@
       if (every(e, q, 0.5 - 0.14 * w)) MV.S.keys(p, w);
     },
   };
+  MV.CLOSE.ff_jailer = [(e) => 1.12 * e.model.scale, 1e9];   // (as near as its shoulder reaches)
   MV.set('ff_jailer', [MV.sub('fa_jailer', 0, 'shove', 'n'), MV.sub('fa_jailer', 1, 'cage', 'b'), callprisoner]);
   MV.WARM.push(grateMesh);
 })();

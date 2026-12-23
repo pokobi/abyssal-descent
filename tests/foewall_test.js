@@ -16,16 +16,16 @@ const OFF = process.argv.includes('--off'), only = process.argv.slice(2).filter(
 const LIST = [
   ['spider_normal', 'pounce', 2.4], ['hound_normal', 'lunge', 2.4], ['hound_normal', 'runbite', 6.5], ['skeleton_normal', 'slash', 1.7], ['skeleton_normal', 'stepthrust', 3.4],
   ['slime_normal', 'bounce', 3], ['slime_normal', 'burst', 1.8], ['bat_normal', 'swoop', 6], ['core_volt', 'wave', 2.6], ['wraith_normal', 'pass', 6], ['mushroom_normal', 'shed', 1.8],
-  ['beetle_normal', 'charge', 6], ['beetle_normal', 'bite', 1.6], ['golem_normal', 'stomp', 2.6], ['brute_normal', 'slam', 2.4], ['brute_normal', 'sweep', 3], ['mantis_normal', 'dashslash', 5],
+  ['beetle_normal', 'charge', 6], ['beetle_normal', 'bite', 1.6], ['golem_normal', 'stomp', 2.6], ['brute_normal', 'slam', 2.4], ['brute_normal', 'sweep', 2], ['mantis_normal', 'dashslash', 5],
   ['mantis_normal', 'crescent', 10], ['mimic_trap', 'bounce', 3], ['mimic_trap', 'tongue', 7],
   ['ff_smith', 'flame', 5, { h: 1.1 }], ['ff_smith', 'cask', 11, { at: 'spot' }], ['ff_cloudguard', 'gust', 8, { h: 1.1 }], ['ff_cloudguard', 'stonefall', 6, { at: 'spot' }],
   ['ff_rover', 'surge', 6], ['ff_lineman', 'shockgrab', 2, { h: 1 }], ['ff_miner', 'pickstrike', 4, { h: 1 }], ['ff_miner', 'blast', 9, { at: 'spot' }],
   ['ff_voidray', 'sting', 4], ['ff_voidray', 'shadowpass', 8, { over: true }], ['ff_hookwraith', 'whirl', 3], ['ff_slag', 'slagslam', 2.6], ['ff_slag', 'spatter', 8, { at: 'spot' }],
-  ['ff_bonecrawler', 'leap', 6, { back: 1.4 }], ['ff_bonecrawler', 'crawl', 7], ['ff_crow', 'peck', 3], ['ff_dog', 'bite', 1.8], ['ff_ghoul', 'rake', 2.6], ['ff_robber', 'dirt', 3],
-  ['ff_robber', 'lantern', 8, { at: 'spot' }], ['ff_leech', 'slime', 7, { at: 'spot' }], ['ff_stoker', 'ladle', 8, { at: 'spot' }], ['ff_stoker', 'cinders', 2.4], ['ff_turnkey', 'keythrust', 2.6],
+  ['ff_bonecrawler', 'leap', 6, { back: 1.4 }], ['ff_bonecrawler', 'crawl', 7], ['ff_crow', 'peck', 3], ['ff_dog', 'bite', 1.8], ['ff_ghoul', 'rake', 2.1], ['ff_robber', 'dirt', 3],
+  ['ff_robber', 'lantern', 8, { at: 'spot' }], ['ff_leech', 'slime', 7, { at: 'spot' }], ['ff_stoker', 'ladle', 8, { at: 'spot' }], ['ff_stoker', 'cinders', 2.4], ['ff_turnkey', 'keythrust', 1.9],
   ['ff_turnkey', 'lock', 7, { at: 'spot' }], ['ff_vulture', 'divebomb', 7, { at: 'spot' }], ['ff_scarecrow', 'reap', 2.4], ['ff_drowned', 'grab', 2.2], ['ff_rimewraith', 'frostrun', 6],
   ['ff_pikeman', 'lancecharge', 6, { h: 1 }], ['ff_pikeman', 'thrusts', 2.6], ['ff_prisoner', 'sweep', 2], ['ff_prisoner', 'ball', 6, { at: 'spot' }], ['ff_orebeetle', 'oreroll', 7],
-  ['ff_orebeetle', 'oreshed', 2.8, { at: 'spot' }], ['ff_icewarden', 'fists', 2.2], ['ff_knight', 'shieldpush', 2.6], ['ff_knight', 'wheel', 2.6, { turned: true }], ['ff_rockwarden', 'rollrock', 9], ['ff_jailer', 'shove', 2.2],
+  ['ff_orebeetle', 'oreshed', 2.8, { at: 'spot' }], ['ff_icewarden', 'fists', 2.2], ['ff_knight', 'shieldpush', 2.6], ['ff_knight', 'wheel', 2.6, { turned: true }], ['ff_rockwarden', 'rollrock', 9], ['ff_jailer', 'shove', 1.35],
 ];
 
 function setup(off) {

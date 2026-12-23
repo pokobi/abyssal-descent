@@ -5,7 +5,9 @@
 //  - in its room: there when the black goes, on the floor it stands on, turned to you when you come near, moving; a deal makes it move
 //    otherwise than standing;
 //  - gone with the room: the shapes on the card come back to what they were, no more than the few lately met are held;
-//  - with no worker to be had they are made all the same, the same shapes.
+//  - with no worker to be had they are made all the same, the same shapes;
+//  - all this with every script asked for under a release's mark (?v=, as docs/tools/release.sh writes it into index.html): the worker starts, reads its
+//    own files under the same mark, and it is from it that the shapes come.
 //   COOP_PORT=9973 [SHOTS=<folder>] node tests/keepers_test.js      (about 2 min; the sound off)
 const path = require('path'), fs = require('fs');
 const { serve, launch } = require('./coop/cdp');
@@ -13,9 +15,13 @@ const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 997
 const ROOMS = [['shop', 'pawn'], ['alchemy', 'alch'], ['bank', 'bank'], ['auction', 'auction'], ['offering', 'offering'], ['casino', 'dealer'], ['forge', 'forge']], STEP = { pawn: 0.12 }; // STEP: the floor drawn inside the counter's ring stands so much over the ground (pawn.js)
 (async () => {
   const srv = await serve(ROOT, PORT), ch = await launch(+process.env.CDP_PORT || PORT + 1000);
+  // (the page as a release has it; what is asked for of js/ is written down)
+  const MARK = 'test', asked = [], plain = srv.listeners('request')[0]; srv.removeAllListeners('request');
+  srv.on('request', (q, r) => { if (q.url.startsWith('/js/')) asked.push(q.url); if (!q.url.startsWith('/index.html')) return plain(q, r); r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); r.end(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace(/(<script src="js\/[^"?]+)"/g, `$1?v=${MARK}"`)); });
+  const watch = "window.__wk = { urls: [], made: [], bad: [] }; window.Worker = class extends Worker { constructor(u, o) { super(u, o); if (!String(u).includes('keepwork.js')) return; __wk.urls.push(String(u)); this.addEventListener('message', (e) => (e.data && e.data.parts ? __wk.made.push(e.data.t) : __wk.bad.push(String(e.data && e.data.err).slice(0, 200)))); this.addEventListener('error', (e) => __wk.bad.push(String(e.message).slice(0, 200))); } };";
   const fails = [], check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
   try {
-    const p = await ch.page(`http://127.0.0.1:${PORT}/index.html?pc=1`);
+    const p = await ch.page(`http://127.0.0.1:${PORT}/index.html?pc=1`, watch);
     await p.until("window.G && G.game && G.game.state === 'title'", 200000); await p.booted(360000);
     const J = async (js) => JSON.parse(await p.eval(`(async () => JSON.stringify(await (async () => { ${js} })()))()`));
     const shot = async (n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.shot(path.join(SHOTS, 'keeper_' + n + '.png')); } };
@@ -50,6 +56,10 @@ const ROOMS = [['shop', 'pawn'], ['alchemy', 'alch'], ['bank', 'bank'], ['auctio
     // ---- without a worker
     const two = await J(`const KF = G.KeepFigs, KIT = KF.T.KIT, n = (K) => Object.keys(K.bones).sort().map((b) => b + Object.keys(K.bones[b]).filter((s) => s !== 'hull').sort().map((s) => s + K.bones[b][s].attributes.position.count).join()).join(' '); delete KIT.bard; KF.want(['bard'], true); for (let i = 0; i < 600 && !KIT.bard; i++) await new Promise((r) => setTimeout(r, 50)); const a = KIT.bard && n(KIT.bard); delete KIT.bard; const b = n(KF.kitOf('bard')); return { a, b };`);
     check(!!two.a && two.a === two.b, 'the same made here as in the worker' + (two.a === two.b ? '' : ': ' + two.a + ' / ' + two.b));
+    // ---- under a release's mark
+    const wk = await J('return __wk;'), own = asked.filter((u) => u.startsWith('/js/keepwork.js')), bare = asked.filter((u) => !u.includes('v=' + MARK)), twice = ['util.js', 'gfx.js', 'avatar.js', 'mercfigs.js', 'keepfigs.js', 'keepfolk.js'].filter((f) => asked.filter((u) => u === `/js/${f}?v=${MARK}`).length < 2);
+    check(wk.urls.length > 0 && !wk.bad.length && own.every((u) => u.startsWith(`/js/keepwork.js?v=${MARK}&three=`)) && !bare.length && !twice.length, `the worker and its files asked for under the release's mark (${wk.urls.length} started)` + [...wk.bad, ...bare, ...twice.map((f) => f + ' not asked for by the worker')].slice(0, 6).map((x) => ' | ' + x).join(''));
+    const unmade = [...met].filter((id) => !wk.made.includes(id)); check(!unmade.length && wk.made.includes('bard'), `every one of them came from the worker (${wk.made.length} shapes)` + (unmade.length ? ': not ' + unmade.join() : ''));
     check(!p.errs.length, 'no errors ' + p.errs.slice(0, 3).join(' | '));
   } catch (e) { fails.push(e.message); console.log('FAIL', e.message); } finally { await ch.close(); srv.close(); }
   console.log(fails.length ? `KEEPERS TEST FAILED (${fails.length})` : 'KEEPERS TEST PASSED'); process.exit(fails.length ? 1 : 0);

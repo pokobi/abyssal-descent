@@ -49,6 +49,8 @@
   const isP = (tgt) => tgt === Pl() || !!tgt.isPlayer;
   const hd = (a, b) => Math.hypot(b.x - a.x, b.z - a.z);
   const segDistH = (p, a, b) => { const abx = b.x - a.x, abz = b.z - a.z, l2 = abx * abx + abz * abz || 1e-6; const t = Math.max(0, Math.min(1, ((p.x - a.x) * abx + (p.z - a.z) * abz) / l2)); return Math.hypot(p.x - (a.x + abx * t), p.z - (a.z + abz * t)); };
+  // struck along a blow from a to b (hw: half as wide): not behind where it starts, and no farther past its end than half of you
+  const inStrip = (p, a, b, hw) => { const x = b.x - a.x, z = b.z - a.z, l = Math.hypot(x, z) || 1e-6, u = ((p.x - a.x) * x + (p.z - a.z) * z) / l; return u > -0.1 && u < l + 0.3 && Math.abs((p.x - a.x) * z - (p.z - a.z) * x) / l < hw; };
   // the floor under a point (from just over it); null over the void
   const floorAt = (x, y, z) => { const f = W().floorBelow(x, y + 0.5, z); return f > -50 ? f : null; };
   const spotOf = (p) => { const f = floorAt(p.x, p.y, p.z); return f == null ? null : V(p.x, f, p.z); };
@@ -216,7 +218,8 @@
   K.fa_crow = SUB([crowPeck, crowSpear]);
 
   // ---------------------------------------------------------------- 人喰いの村人 (廃村)
-  const GHOUL = { R: 1.7, vy: 4, rakeL: 3.6, rakeW: 1.4, pull: 8 };
+  const GHOUL = { R: 1.7, vy: 4, rakeL: 2.2, rakeW: 1.4, pull: 8 };   // (rakeL: how far the fork's head comes out, for a body of size 1)
+  const rakeAt = (e) => GHOUL.rakeL * e.model.scale;
   const ghoulDrop = {
     can(e, tgt, toT, d) {
       if (toT.y > -1.5 || toT.y < -7 || d < 1 || d > 9 || !e.grounded) return null;
@@ -240,18 +243,18 @@
     },
   };
   const ghoulRake = {
-    can(e, tgt, toT, d) { return d < 3.4 && Math.abs(toT.y) < 1.4 && e.hasLOS && !e.barredFrom(tgt) ? 0.55 : null; },
+    can(e, tgt, toT, d) { return d < rakeAt(e) + 0.15 && Math.abs(toT.y) < 1.4 && e.hasLOS && !e.barredFrom(tgt) ? 0.55 : null; },
     update(e, A, dt, tgt, toT, d, inWind) {
       if (!A.a) {
         A.dir = flat(toT.x, toT.z); A.a = e.pos.clone(); const f = floorAt(A.a.x, A.a.y, A.a.z); if (f != null) A.a.y = f;
-        A.b = A.a.clone().addScaledVector(A.dir, E.clearTo(A.a, A.dir, GHOUL.rakeL));
+        A.b = A.a.clone().addScaledVector(A.dir, E.clearTo(A.a, A.dir, rakeAt(e)));
         lane(A.a, A.b, GHOUL.rakeW, A.wind, 0xd03830);
       }
       if (inWind) { e.yaw = Math.atan2(A.dir.x, A.dir.z); return { x: 0, z: 0, speed: 0 }; }
       e.atk = 1;
       if (!A.done) {
-        A.done = true; show('rk', arr(A.a), arr(A.dir)); G.sfx.whoosh(0.25, 1.1);
-        if (segDistH(tgt.pos, A.a, A.b) < GHOUL.rakeW / 2 + 0.35 && Math.abs(tgt.pos.y - A.a.y) < 1.8 && E.reaches(e, tgt)) {
+        A.done = true; show('rk', arr(A.a), arr(A.dir), rakeAt(e)); G.sfx.whoosh(0.25, 1.1);
+        if (inStrip(tgt.pos, A.a, A.b, GHOUL.rakeW / 2 + 0.3) && Math.abs(tgt.pos.y - A.a.y) < 1.8 && E.reaches(e, tgt)) {
           hitP(e, tgt, e.dmg * 0.8, 'melee');
           // hooked: dragged in to it, into the pack, and slow to get away
           if (isP(tgt)) { const P = Pl(); P.vel.x -= A.dir.x * GHOUL.pull; P.vel.z -= A.dir.z * GHOUL.pull; P.st.slow = Math.max(P.st.slow || 0, 1.2); } else C().slowAlly(tgt, 1.2);
@@ -277,7 +280,7 @@
       e.atk = 1;
       if (!A.done) {
         A.done = true; show('dt', arr(A.a), arr(A.dir), hd(A.a, A.b)); G.sfx.whoosh(0.3, 0.8);
-        if (segDistH(tgt.pos, A.a, A.b) < ROB.dirtW / 2 + 0.3 && Math.abs(tgt.pos.y - A.a.y) < 2 && E.reaches(e, tgt)) {
+        if (inStrip(tgt.pos, A.a, A.b, ROB.dirtW / 2 + 0.3) && Math.abs(tgt.pos.y - A.a.y) < 2 && E.reaches(e, tgt)) {
           hitP(e, tgt, e.dmg * 0.5, 'melee');
           if (isP(tgt)) { const P = Pl(); P.faBlind = 1.6; P.st.slow = Math.max(P.st.slow || 0, 1.5); } else C().slowAlly(tgt, 1.5);
         }
@@ -366,7 +369,8 @@
   K.fa_dog.blind = true;   // (the leap over a fence is chosen by its own look over it, not by a clear line to your eyes)
 
   // ---------------------------------------------------------------- 牢番 (城門)
-  const JAIL = { R: 1.5, hold: 2.0, cageH: 3.4, shoveL: 3.2, shoveW: 1.6, knock: 12 };
+  const JAIL = { R: 1.5, hold: 2.0, cageH: 3.4, shoveL: 1.15, shoveW: 1.6, knock: 12 };   // (shoveL: how far its shoulder and hands come out, for a body of size 1)
+  const shoveAt = (e) => JAIL.shoveL * e.model.scale;
   const jailCage = {
     stop(A) { if (A.c && !A.done) show('off', 'cg', arr(A.c)); },
     can(e, tgt, toT, d) {
@@ -394,18 +398,18 @@
     },
   };
   const jailShove = {
-    can(e, tgt, toT, d) { return d < 3.0 && Math.abs(toT.y) < 1.4 && e.hasLOS && !e.barredFrom(tgt) ? 0.6 : null; },
+    can(e, tgt, toT, d) { return d < shoveAt(e) + 0.2 && Math.abs(toT.y) < 1.4 && e.hasLOS && !e.barredFrom(tgt) ? 0.6 : null; },
     update(e, A, dt, tgt, toT, d, inWind) {
       if (!A.a) {
         A.dir = flat(toT.x, toT.z); A.a = e.pos.clone(); const f = floorAt(A.a.x, A.a.y, A.a.z); if (f != null) A.a.y = f;
-        A.b = A.a.clone().addScaledVector(A.dir, E.clearTo(A.a, A.dir, JAIL.shoveL)); lane(A.a, A.b, JAIL.shoveW, A.wind, 0xe08a3a);
+        A.b = A.a.clone().addScaledVector(A.dir, E.clearTo(A.a, A.dir, shoveAt(e))); lane(A.a, A.b, JAIL.shoveW, A.wind, 0xe08a3a);
       }
       if (inWind) { e.yaw = Math.atan2(A.dir.x, A.dir.z); return { x: 0, z: 0, speed: 0 }; }
       const s = A.t - A.wind;
       e.atk = 1;
       if (!A.done) {
         A.done = true; G.sfx.monster(e.pos, 'groan', e.def.pitch * 0.9, 1);
-        if (segDistH(tgt.pos, A.a, A.b) < JAIL.shoveW / 2 + 0.35 && Math.abs(tgt.pos.y - A.a.y) < 1.8 && E.reaches(e, tgt)) {
+        if (inStrip(tgt.pos, A.a, A.b, JAIL.shoveW / 2 + 0.3) && Math.abs(tgt.pos.y - A.a.y) < 1.8 && E.reaches(e, tgt)) {
           hitP(e, tgt, e.dmg * 0.7, 'melee');
           if (isP(tgt)) {
             const P = Pl(); P.vel.x += A.dir.x * JAIL.knock; P.vel.z += A.dir.z * JAIL.knock; P.vel.y = Math.max(P.vel.y, 3.5); P.grounded = false;
@@ -426,7 +430,7 @@
   K.fa_jailer = SUB([jailShove, jailCage]);
 
   // ---------------------------------------------------------------- 囚人 (城門)
-  const PRIS = { R: 1.5, fly: 0.55, wait: 0.4, reel: 0.35, sweepR: 3.0, jump: 0.4, chainW: 0.85 };
+  const PRIS = { R: 1.2, fly: 0.55, wait: 0.4, reel: 0.35, sweepR: 3.0, jump: 0.4, chainW: 0.85 };
   const prisBall = {
     can(e, tgt, toT, d) { if (d < 4 || d > 9.5 || Math.abs(toT.y) > 2.5 || !e.hasLOS) return null; const c = spotOf(tgt.pos); if (!c) return null; e._faTo = c; return 0.85; },
     update(e, A, dt, tgt, toT, d, inWind) {
@@ -521,7 +525,7 @@
     bc(p) { const q = v3(p); G.fx.dust(q.setY(q.y + 0.3), V(0, 0.8, 0), 0xc8bca4, 12); },
     br(p, r) { const q = v3(p); G.vfx.spikes([q.clone()], { kind: 'bone', r, h: 1.1, n: 6, dur: 0.55 }); G.fx.dust(q, V(0, 1, 0), 0xc8bca4, 10); },
     th(p, r) { const q = v3(p); G.fx.ring(q.clone().setY(q.y + 0.05), r, 0x8a7a60, 0.3); G.fx.dust(q, V(0, 1, 0), 0x7a6a54, 10); nearShake(q, 0.3); },
-    rk(p, dir) { const q = v3(p), d = v3(dir); for (let i = 1; i <= 3; i++) G.fx.dust(q.clone().addScaledVector(d, i * 1.1).setY(q.y + 0.2), d.clone().setY(0.4), 0x6a5a44, 3); },
+    rk(p, dir, L) { const q = v3(p), d = v3(dir); for (let i = 1; i <= 3; i++) G.fx.dust(q.clone().addScaledVector(d, i * L / 3).setY(q.y + 0.2), d.clone().setY(0.4), 0x6a5a44, 3); },
     dt(p, dir, len) { const q = v3(p), d = v3(dir); for (let i = 1; i <= 5; i++) G.fx.dust(q.clone().addScaledVector(d, i * len / 5).setY(q.y + 0.6 + i * 0.05), d.clone().setY(0.3), 0x3e3022, 5); },
     wh(p) { const q = v3(p); G.fx.dust(q, V(0, 0.5, 0), 0x8a8070, 10); if (G.fx.debris && G.world && G.world.mats) G.fx.debris(q, G.world.mats.rock, 5, 0.14, 4); nearShake(q, 0.4); if (G.sfx.impact) G.sfx.impact(q, 'stone'); },
     sw(p, r) { G.vfx.nova(v3(p), r, 0.22, { style: 'shock', dome: false, ground: 0x8a8070, walls: 1.1 }); },
@@ -562,7 +566,7 @@
     bl(o) {
       const B = o.g.userData.ball;
       if (o.t < o.tf) { const u = o.t / o.tf; B.position.copy(o.a).lerp(o.c, u); B.position.y += 0.28 + 2.0 * 4 * u * (1 - u); }
-      else if (o.t < o.tf + o.tw) { B.position.copy(o.c).setY(o.c.y + 0.28); if (!o.hit) { o.hit = true; G.fx.dust(o.c, V(0, 1, 0), 0x6a6050, 12); if (G.fx.debris && G.world && G.world.mats) G.fx.debris(o.c.clone().setY(o.c.y + 0.2), G.world.mats.rock, 4, 0.12, 4); if (G.sfx.impact) G.sfx.impact(o.c, 'metal'); nearShake(o.c, 0.3); } }
+      else if (o.t < o.tf + o.tw) { B.position.copy(o.c).setY(o.c.y + 0.28); if (!o.hit) { o.hit = true; G.fx.dust(o.c, V(0, 1, 0), 0x6a6050, 12); G.vfx.nova(o.c, PRIS.R, 0.16, { style: 'shock', dome: false, ground: 0x8a8070, walls: 1.1 }); if (G.fx.debris && G.world && G.world.mats) G.fx.debris(o.c.clone().setY(o.c.y + 0.2), G.world.mats.rock, 4, 0.12, 4); if (G.sfx.impact) G.sfx.impact(o.c, 'metal'); nearShake(o.c, 0.3); } }
       else { const u = Math.min(1, (o.t - o.tf - o.tw) / o.tr); B.position.copy(o.c).lerp(o.h, u); B.position.y += 0.28; if (Math.random() < 0.5) G.fx.dust(B.position.clone(), V(0, 0.4, 0), 0x6a6050, 1); }
       linkTo(o.g.userData.link, o.h.clone().setY(o.h.y + 0.9), B.position);
       return o.t < o.tf + o.tw + o.tr;

@@ -60,19 +60,20 @@
   MV.set('golem', [O.boulder, O.stomp, stoneSkin]);
 
   // ------------------------------------------------ the ogre: its club brought down, an arm swept round at the height of a head, and its rage
-  const SW = { R: 4.5, half: 1.05, T: 0.55, hit: 0.13 };
+  // (R: how far out its hand goes round, for a body of size 1)
+  const SW = { R: 2.05, half: 1.05, T: 0.55, hit: 0.13 }, swR = (e) => SW.R * e.model.scale;
   MV.S.ogreSweep = (pos) => G.sfx.make(pos, 0.8, 0.9, (k) => { k.nz({ buf: 'brown', f: [['bandpass', 240, 0.9, 520, 0.22]], g: 1, a: 0.08, d: 0.3 }); k.nz({ t: k.t + 0.04, f: [['bandpass', 900, 1.2, 380, 0.25]], g: 0.35, a: 0.05, d: 0.22 }); k.tn({ f0: 95, f1: 52, g: 0.4, a: 0.05, d: 0.3 }); });
   const sweep = {
     id: 'sweep', k: 'n', melee: true, lockYaw: true,
-    can: (e, t, toT, d) => (d < SW.R - 0.2 && Math.abs(toT.y) < 1.8 ? 0.8 : null),
-    begin(e, A, t, toT) { A.yaw = Math.atan2(toT.x, toT.z); A.p = H.onFloor(e.pos); H.fan(A, A.p, A.yaw, SW.R, SW.half, 0.8, 0xff6040); G.sfx.monster(e.pos, e.def.sound, e.def.pitch * 0.9, 0.9); },
+    can: (e, t, toT, d) => (d < swR(e) + 0.15 && Math.abs(toT.y) < 1.8 ? 0.8 : null),
+    begin(e, A, t, toT) { A.yaw = Math.atan2(toT.x, toT.z); A.p = H.onFloor(e.pos); H.fan(A, A.p, A.yaw, swR(e) + 0.2, SW.half, 0.8, 0xff6040); G.sfx.monster(e.pos, e.def.sound, e.def.pitch * 0.9, 0.9); },
     update(e, A, dt, tgt) {
       e.yaw = A.yaw;
       if (!A.gone && A.t > A.wind - 0.06) { A.gone = true; MV.sound('ogreSweep', e.centerPos()); }
       if (A.on && !A.hit && A.s > SW.hit) {
         A.hit = true; const f = H.ahead(e);
-        G.vfx.slash(V(e.pos.x, e.pos.y + 1.45, e.pos.z), f, SW.R - 0.2, 2.1, 0xb0a490, { r0: SW.R - 1.3, tail: 0.8 });
-        MV.each(tgt, (t) => { if (H.inFan(t, e.pos, A.yaw, SW.R, SW.half) && !H.under(t) && t.pos.y - e.pos.y < 1.5 && E.reaches(e, t)) H.hit(e, t, 0.9, { knock: 7, up: 2, shake: 0.4 }); });
+        G.vfx.slash(V(e.pos.x, e.pos.y + 1.45, e.pos.z), f, swR(e) + 0.1, 2.1, 0xb0a490, { r0: swR(e) - 0.75, tail: 0.8 });
+        MV.each(tgt, (t) => { if (H.inFan(t, e.pos, A.yaw, swR(e), SW.half) && !H.under(t) && t.pos.y - e.pos.y < 1.5 && E.reaches(e, t)) H.hit(e, t, 0.9, { knock: 7, up: 2, shake: 0.4 }); });
       }
       if (A.on && A.s > SW.T) MV.end(e);
       return MV.STAND;
@@ -103,6 +104,7 @@
     },
     fx(e, q) { if (q.ph) return; steam(e, q.dt, 0.15 + q.w); const s = e._mv; if (!(s.sndT > q.gt)) { s.sndT = q.gt + 0.95 - 0.35 * q.w; G.sfx.monster(e.pos, e.def.sound, e.def.pitch * (0.75 + 0.2 * q.w), 0.35 + 0.35 * q.w); } },
   };
+  MV.CLOSE.brute = [(e) => swR(e) - 0.15, 1e9];   // (its fists' blow shakes the floor as far as ever; the arm swept round has to reach)
   MV.set('brute', [O.slam, sweep, rage]);
 
   // ------------------------------------------------ the mantis: its rush, a blade of air sent along the floor (jump it), its blades whetted for three rushes in a row

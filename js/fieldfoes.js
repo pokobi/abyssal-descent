@@ -1354,7 +1354,7 @@
     return Object.assign(floorLine(q, L.dir, L.len, SH.step), { i });
   });
   K.shardline = {
-    can: (e, tgt, toT, d) => (d < e.def.range ? 1.0 : null),
+    can: (e, tgt, toT, d) => (d < Math.min(e.def.range, SH.L + 1.2) ? 1.0 : null),
     update(e, A, dt, tgt, toT, d, inWind) {
       const HW = SH.hw;
       if (!A.lane) {

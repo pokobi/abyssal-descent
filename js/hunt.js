@@ -237,7 +237,7 @@
         BS._mbIdx = e.i; BS._mbN = nb; H.mk = e; w.arenaCenter = V(e.s.x, 0, e.s.z);
         let b = null;
         try { b = BS.start(e.id, q.n, w); } catch (err) { console.error(err); }
-        if (!b) continue;
+        if (!b) { e.down = true; continue; } // (it could not be made: the area does not wait for it)
         if (e.frac < 1) b.hp = Math.max(1, b.maxHp * e.frac);
         if (e.awake) b.hu.awake = true;
         b.mbI = e.i; BS.list[e.i] = b; e.b = b;

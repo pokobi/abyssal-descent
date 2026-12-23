@@ -143,6 +143,8 @@
       if (K.chatting) {
         e.stopImmediatePropagation();
         if (e.isComposing) return; // (Enter that settles a Japanese conversion is not "send")
+        if (e.code === 'Tab') e.preventDefault(); // (the line keeps the keys: gone from it, what is typed next would move you and press things)
+        if (document.activeElement !== input) input.focus();
         const qn = /^Digit[1-9]$/.test(e.code) && !input.value ? +e.code.slice(5) : 0;
         if (qn && qn <= QUICK.length) { e.preventDefault(); say(QUICK[qn - 1]); closeChat(); return; }
         if (e.code === 'Enter') {

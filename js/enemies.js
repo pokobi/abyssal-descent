@@ -1395,7 +1395,7 @@
       switch (k) {
         case 'lunge': if (distH < 6.5 && Math.abs(dy) < 2.5) begin(0.35); break;
         case 'pounce': if (distH < def.range && Math.abs(dy) < 3) begin(0.4); else if (distH < 18 && Math.random() < per144(0.02, this._fdt || H144)) begin(0.4, { web: true }); break; // (its web: a 2% chance a frame of a 144 Hz screen, about one every 0.35 s it waits, at any rate)
-        case 'slash': if (distH < atkRange + this.radius && Math.abs(dy) < 2) begin(0.45); break;
+        case 'slash': if (distH < E.ARM.slash(this) - 0.05 && Math.abs(dy) < 2) begin(0.45); break;
         case 'slam': if (distH < atkRange + this.radius * 0.5 && Math.abs(dy) < 2.5) begin(0.9); break;
         case 'bounce': if (distH < 6 && Math.abs(dy) < 2.5) begin(0.45); break;
         case 'swoop': if (distH < 13 && !(this.repoT > 0)) begin(0.35); break;
@@ -1403,7 +1403,7 @@
         case 'orb': if (distH < def.range) begin(0.6); break;
         case 'spore': if (distH < def.range) begin(0.8); break;
         case 'rockthrow': if (distH < def.range) begin(1.0, { lockYaw: false }); break;
-        case 'charge': if (distH > 4 && distH < def.range && Math.abs(dy) < 1.5) begin(0.75, { lockYaw: true }); else if (distH < 3) begin(0.4, { bite: true }); break;
+        case 'charge': if (distH > 4 && distH < def.range && Math.abs(dy) < 1.5) begin(0.75, { lockYaw: true }); else if (distH < E.ARM.bite(this) - 0.1) begin(0.4, { bite: true }); break;
         case 'boulder': if (distH > 7 && distH < def.range) begin(0.9, { throwing: true }); else if (distH < 4.2 + this.radius * 0.5 && Math.abs(dy) < 2.5) begin(0.9, { slam: true }); break;
         case 'dashslash': if (distH < def.range) { this.setCloak(false); begin(0.35); } break;
         case 'support': begin(0.8); break;
@@ -1436,7 +1436,7 @@
         case 'slash': {
           if (inWind) return { x: dirx, z: dirz, speed: this.speed * 0.2 };
           this.atk = Math.min(1, (A.t - A.wind) / 0.18);
-          if (!A.hit && A.t - A.wind > 0.1) { A.hit = true; const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw); G.vfx.slash(this.pos.clone().setY(this.pos.y + this.height * 0.5), V(fx, 0, fz), def.range + this.radius + 0.4, 2 * Math.acos(0.3), this.elite ? 0xffb080 : 0xffe8d8, { tilt: (Math.random() - 0.5) * 0.8, dur: 0.12, r0: this.radius * 0.6, cw: Math.random() < 0.5 }); if (distH < def.range + this.radius + 0.4 && (fx * dirx + fz * dirz) > 0.3 && Math.abs(toT.y) < 2 && E.reaches(this, tgt)) { hitPlayer(this.dmg); } G.sfx.melee(false); }
+          if (!A.hit && A.t - A.wind > 0.1) { A.hit = true; const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), L = E.ARM.slash(this); G.vfx.slash(this.pos.clone().setY(this.pos.y + this.height * 0.5), V(fx, 0, fz), L, 2 * Math.acos(0.3), this.elite ? 0xffb080 : 0xffe8d8, { tilt: (Math.random() - 0.5) * 0.8, dur: 0.12, r0: this.radius * 0.6, cw: Math.random() < 0.5 }); if (distH < L && (fx * dirx + fz * dirz) > 0.3 && Math.abs(toT.y) < 2 && E.reaches(this, tgt)) { hitPlayer(this.dmg); } G.sfx.melee(false); }
           if (A.t - A.wind > 0.45) end();
           return { x: 0, z: 0 };
         }
@@ -1511,7 +1511,7 @@
           return { x: 0, z: 0 };
         }
         case 'charge': {
-          if (A.bite) { if (inWind) return { x: 0, z: 0 }; if (!A.hit) { A.hit = true; this.atk = 1; if (distH < this.radius + 1.5 && Math.abs(toT.y) < 2 && E.reaches(this, tgt)) hitPlayer(this.dmg * 0.7); } if (A.t - A.wind > 0.3) end(1.2); return { x: 0, z: 0 }; }
+          if (A.bite) { if (inWind) return { x: 0, z: 0 }; if (!A.hit) { A.hit = true; this.atk = 1; if (distH < E.ARM.bite(this) && Math.sin(this.yaw) * dirx + Math.cos(this.yaw) * dirz > 0.7 && Math.abs(toT.y) < 2 && E.reaches(this, tgt)) hitPlayer(this.dmg * 0.7); } if (A.t - A.wind > 0.3) end(1.2); return { x: 0, z: 0 }; }
           if (inWind) { if (!A.dir) { this.yaw = Math.atan2(toT.x, toT.z); } if (Math.random() < 0.3) G.fx.dust(this.pos, V(0, 1, 0), 0x7a6a50, 1); A.dir = V(dirx, 0, dirz); this.yaw = Math.atan2(dirx, dirz); return { x: 0, z: 0 }; }
           if (!A.roar) { A.roar = true; G.sfx.monster(this.pos, 'roar', def.pitch * 1.2, 0.8); }
           this.atk = 0.5;
@@ -1531,7 +1531,7 @@
           if (inWind) return { x: 0, z: 0 };
           if (!A.dir) { A.dir = V(dirx, 0, dirz); G.sfx.monster(this.pos, 'hiss', def.pitch, 0.9); G.sfx.whoosh(0.25, 0.6); }
           this.atk = Math.min(1, (A.t - A.wind) * 4);
-          if (!A.hit && distH < this.radius + 1.6 && E.reaches(this, tgt)) { A.hit = true; hitPlayer(this.dmg); G.vfx.slash(this.centerPos(), A.dir, this.radius + 1.6, 2.2, 0xd0b0ff, { tilt: -0.6, dur: 0.1 }); }
+          if (!A.hit && distH < E.ARM.dash(this) && E.reaches(this, tgt)) { A.hit = true; hitPlayer(this.dmg); G.vfx.slash(this.centerPos(), A.dir, E.ARM.dash(this), 2.2, 0xd0b0ff, { tilt: -0.6, dur: 0.1 }); }
           if (A.hit || A.t - A.wind > 0.5) end();
           return { x: A.dir.x, z: A.dir.z, speed: 19 };
         }
@@ -1623,7 +1623,7 @@
       this.surfaceT -= dt;
       if (this.surfaceT <= 0) { this.burrowed = true; G.fx.dust(this.pos, V(0, 1, 0), 0x7a6a50, 12); G.sfx.monster(this.pos, 'rumble', 1.2, 0.7); this.atkCd = 1.5; return out; }
       // above ground: chase & bite
-      if (distH < this.radius + 2.2 && Math.abs(toT.y) < 2 && this.atkCd <= 0 && !this.vel.y && E.reaches(this, tgt)) {
+      if (distH < E.ARM.worm(this) && (Math.sin(this.yaw) * toT.x + Math.cos(this.yaw) * toT.z) / l > 0.5 && Math.abs(toT.y) < 2 && this.atkCd <= 0 && !this.vel.y && E.reaches(this, tgt)) {
         this.atkCd = 1.2; this.atk = 1; G.sfx.monster(this.pos, 'snarl', 0.7, 0.8);
         if (tgt.isPlayer) C.damagePlayer(this.dmg * 0.8, { src: 'melee', attacker: this, blA: '噛みつき', pos: this.pos.clone(), elem: this.def.elem });
         else if (tgt.decoy) tgt.decoy.t -= 1;
@@ -1670,7 +1670,9 @@
         const fl = w.navFloor(this.pos.x, this.pos.z, this.pos.y);
         // pressed against a wall: climb over it
         this.climb = this.hitWallFlag ? Math.min(7, (this.climb || 0) + dt * 6) : Math.max(0, (this.climb || 0) - dt * 1.5);
-        let ty = Math.max(isFinite(fl) ? fl : 0, P.pos.y) + (this.def.hover ? 0.2 : this.alt) + this.climb;
+        // (an attack may bring it down to a height of its own for as long as it lasts: low)
+        const dip = this.attackState && this.attackState.low;
+        let ty = (typeof dip === 'number' ? dip : Math.max(isFinite(fl) ? fl : 0, P.pos.y) + (this.def.hover ? 0.2 : this.alt)) + this.climb;
         if (this.airOn && w.navLayers > 1) { const b = this._band; ty = U.clamp(P.pos.y + (this.def.hover ? 0.2 : this.alt) + this.climb, b.lo, Math.max(b.lo, b.hi - this.height)); } // stay in the air band we are in: never through a slab
         // a roof, a ceiling, the rock over a tunnel: the underside of whatever is over it caps how high it goes (climbing over a wall or
         // following you up never takes it into them)
@@ -2298,6 +2300,9 @@
   E.bodyAt = (e) => (e.flyer ? e.centerPos() : V(e.pos.x, e.pos.y + U.clamp(e.height * 0.5, 1.1, 1.6), e.pos.z));
   E.reaches = (e, t) => E.open(E.bodyAt(e), t);
   E.openAt = (c, t) => E.open(V(c.x, c.y + 1.1, c.z), t);
+  // how far each blow struck with its own arm or jaws goes, from its middle to yours: to where the end of the blade or the jaws comes to as
+  // it strikes (measured on the bodies, and as big as they are) and half of you
+  E.ARM = { slash: (e) => 1.7 * e.model.scale + 0.35, bite: (e) => e.radius + 1.1, dash: (e) => e.radius + 0.85, worm: (e) => e.radius + 1.3 };
   // E.clearTo: how far along d from a (on the floor) it is clear, up to L, at h over the floor
   E.clearTo = (a, d, L, h) => { const r = G.world.raycast(V(a.x, a.y + (h || 1), a.z), d, L); return r ? r.t : L; };
   E.onDamaged = function (e, info) {

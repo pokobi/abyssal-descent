@@ -143,7 +143,7 @@
   // the skill a foe of this kind gets here: its element's first, then its kind's; one you do not have yet before one you have
   FS.choose = function (e) {
     const d = e.def, P = G.player;
-    const list = [...(BY_VARIANT[d.variant] || []), ...(TABLE[d.id] || []), ...(TABLE[d.plan] || [])];
+    const list = [...(BY_VARIANT[d.variant] || []), ...(TABLE[d.base || d.id] || []), ...(TABLE[d.plan] || [])];
     const valid = [...new Set(list)].filter((id) => SK[id] && G.SKILL_BY_ID[id] && G.SKILL_BY_ID[id].rarity !== 'mythic' && (!e.flyer || SK[id].fly));
     const pool = valid.length ? valid : (e.flyer ? ['chain', 'fireball'] : ['spikes', 'dash']).filter((id) => G.SKILL_BY_ID[id]);
     if (!pool.length) return null;

@@ -34,35 +34,44 @@
   ];
   const ENEMIES = [];
   const ELN0 = { fire: '炎', water: '水', ice: '氷', volt: '雷' };
-  for (const p of PLANS) {
+  const RAR = { abyss: 'legendary', crystal: 'epic', elder: 'epic', normal: 'common', bone: 'rare', shadow: 'rare' };
+  // What a kind of foe (p) comes to as one of the variants (v): the one sum for every foe with variants, the common ones here and the
+  // fields' own (fieldvars.js)
+  const vary = (p, v) => {
+    const el = v.el || p.el || null;
+    return {
+      name: v.prefix + p.name, vicon: v.icon,
+      hp: Math.round(p.hp * v.hp),
+      dmg: Math.round(p.dmg * v.dmg),
+      speed: p.speed * v.spd,
+      size: p.size * v.size,
+      h: p.h * v.size,
+      big: !!p.big || v.size > 1.25,
+      elem: v.elem || p.elem || null,
+      // elements (element.js): a foe that wields one strikes with it and resists it a little
+      el, elRes: v.el || !p.elRes ? (el ? { [el]: 0.25 } : null) : p.elRes,
+      shield: Math.max(p.shield || 0, v.shield || 0),
+      revive: !!p.revive || !!v.revive, dodge: !!p.dodge || !!v.dodge, aura: !!p.aura || !!v.aura,
+      undead: !!p.undead || !!v.undead, blink: !!p.blink || v.key === 'shadow',
+      pitch: p.pitch / Math.sqrt(v.size),
+      color: v.color, eye: v.eye, orn: v.orn,
+      rarity: RAR[v.key] || 'uncommon',
+    };
+  };
+  const varyDesc = (v) => (v.desc ? '\n【' + (v.prefix.replace('の', '') || v.key) + '】' + v.desc : '');
+  const elDesc = (el) => (el ? `\n攻撃が${ELN0[el]}属性を伴う。${ELN0[el]}属性に25%耐性。` : '');
+  for (const p0 of PLANS) {
+    const p = p0.key === 'imp' ? Object.assign({}, p0, { el: 'fire', elem: 'fire' }) : p0.key === 'mantis' ? Object.assign({}, p0, { dodge: true }) : p0;
     for (const v of VARIANTS) {
-      const id = p.key + '_' + v.key;
-      const e = {
-        id, plan: p.key, variant: v.key,
-        name: v.prefix + p.name,
-        icon: p.icon,
-        vicon: v.icon,
-        hp: Math.round(p.hp * v.hp),
-        dmg: Math.round(p.dmg * v.dmg),
-        speed: p.speed * v.spd,
-        size: p.size * v.size,
+      const s = vary(p, v);
+      ENEMIES.push(Object.assign({
+        id: p.key + '_' + v.key, plan: p.key, variant: v.key, icon: p.icon,
         attack: p.attack, range: p.range, cd: p.cd, ai: p.ai,
-        flyer: !!p.flyer, hover: !!p.hover, h: p.h * v.size,
-        big: !!p.big || v.size > 1.25,
-        elem: v.elem || (p.key === 'imp' ? 'fire' : null),
-        // elements (element.js): a foe that wields one strikes with it and resists it a little
-        el: v.el || (p.key === 'imp' ? 'fire' : null), elRes: v.el || p.key === 'imp' ? { [v.el || 'fire']: 0.25 } : null,
-        shield: Math.max(p.shield || 0, v.shield || 0),
-        revive: !!v.revive, dodge: !!v.dodge || p.key === 'mantis', aura: !!v.aura,
-        undead: !!p.undead || !!v.undead,
-        frontArmor: p.frontArmor || 0, split: !!p.split, web: !!p.web, cloak: !!p.cloak, blink: !!p.blink || v.key === 'shadow',
-        minArea: p.minArea + v.minAdd,
-        sound: p.sound, pitch: p.pitch / Math.sqrt(v.size),
-        color: v.color, eye: v.eye, orn: v.orn,
-        desc: p.desc + (v.desc ? '\n【' + (v.prefix.replace('の', '') || v.key) + '】' + v.desc : '') + (v.el || p.key === 'imp' ? `\n攻撃が${ELN0[v.el || 'fire']}属性を伴う。${ELN0[v.el || 'fire']}属性に25%耐性。` : ''),
-        rarity: v.key === 'abyss' ? 'legendary' : v.key === 'crystal' || v.key === 'elder' ? 'epic' : v.key === 'normal' ? 'common' : v.key === 'bone' || v.key === 'shadow' ? 'rare' : 'uncommon',
-      };
-      ENEMIES.push(e);
+        flyer: !!p.flyer, hover: !!p.hover,
+        frontArmor: p.frontArmor || 0, split: !!p.split, web: !!p.web, cloak: !!p.cloak,
+        minArea: p.minArea + v.minAdd, sound: p.sound,
+        desc: p.desc + varyDesc(v) + elDesc(s.el),
+      }, s));
     }
   }
   // special: treasure mimic (runs away with coins)
@@ -83,6 +92,7 @@
   // status-inflicting kinds (fire, webs, poison...) only show up from the 2nd-3rd stage on
   const PLAN_K = { hound: 0, skeleton: 0, slime: 0, bat: 0, imp: 1, spider: 1, brute: 1, eye: 2, beetle: 2, wraith: 2, mushroom: 3, golem: 3, shaman: 4, mantis: 4, worm: 5 };
   const VAR_K = { normal: 0, elder: 1, fire: 2, frost: 2, tide: 2, venom: 3, storm: 3, shadow: 4, bone: 5, crystal: 6, abyss: 8 };
+  G.FOE_VARY = { vary, varyDesc, elDesc, unlockK: VAR_K };
   for (const e of ENEMIES) if (!e.special) { e.unlockK = Math.max(PLAN_K[e.plan] ?? 0, VAR_K[e.variant] ?? 0); e.minArea = e.unlockK * 5 + 1; }
   // foes born with an element (element.js): it is always on them and never replaced; every other element sets off a reaction; their own does little (x0.3)
   const ELN = { fire: '炎', water: '水', ice: '氷', volt: '雷' };

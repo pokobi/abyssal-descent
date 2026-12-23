@@ -23,6 +23,7 @@
 //   world     chests of each tier, a foe's skills, the skill stone, the 秘伝の書, the shrine of trial and its waves, the rooms
 //   ui        the inventory (with guns), the pause menu, the settings, the codex
 //   COOP_PORT=9962 node tests/shader_test.js [groups, e.g. fields,bosses]
+// SHADER_FOES=^ff_.*_ : of the foes only those whose id fits (that one: the variants of the fields' own; all of them otherwise)
 // SHADER_ONLY: of the foes and the guardians only these, by id, a comma between (each in the area it would have had in the whole round)
 // SHADER_Q: the graphics step (high unless told; med and low light fewer lamps, and a shader is made for their number)
 const path = require('path'), fs = require('fs');
@@ -193,7 +194,7 @@ const PAGE = fs.readFileSync(path.join(__dirname, 'shader_page.js'), 'utf8');
         const srcs = [['bullet'], ['fire', 'fire'], ['ice', 'ice'], ['volt', 'volt'], ['explosion'], ['melee']];
         let k = 0; const got = [];
         // (a field's own foe in its field: its body and its shaders are made with that area's - warmup.js W.later)
-        const order = info.foes.slice().sort((a, b) => (info.home[a] || '').localeCompare(info.home[b] || ''));
+        const some = process.env.SHADER_FOES && new RegExp(process.env.SHADER_FOES), order = info.foes.filter((id) => !some || some.test(id)).sort((a, b) => (info.home[a] || '').localeCompare(info.home[b] || ''));
         for (const id of order) {
           if (left(id)) { k++; continue; }
           if (info.home[id] && info.home[id] !== field) await at(field = info.home[id]);
@@ -201,7 +202,7 @@ const PAGE = fs.readFileSync(path.join(__dirname, 'shader_page.js'), 'utf8');
           got.push(await step('foe ' + id, `WP.reset(); const e = WP.foe('${id}', 6); return e ? e.def.id : 'none'`, 2600));
           await step('foe ' + id + ' dies', `WP.killAll('${src}', ${el ? `'${el}'` : 'undefined'}); return 1`, 1600);
         }
-        ran = seen(got, order.filter((id) => !left(id)), `${info.foes.length} foes brought out and killed`);
+        { const ran_ = order.filter((id) => !left(id)); ran = seen(got, ran_, `${ran_.length} foes brought out and killed`); }
       } else if (g === 'bosses') {
         let n = 42; const got = [];
         for (const id of info.bosses) {

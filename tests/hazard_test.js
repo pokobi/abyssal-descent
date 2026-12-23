@@ -155,7 +155,7 @@ async function hotGrate() {
           const pick = (arr, k) => { for (let i = 0; i < k && arr.length; i++) { const c = arr[(i * 7 + 3) % arr.length]; const e = G.enemies.spawn(defs[(n++ * 5) % defs.length], 9, new THREE.Vector3(c.x, c.y, c.z), { noLoot: true }); if (e) { e.state = 'chase'; e.aware = true; } } };
           pick(across, 10); pick(nearMe, 5);
           // the field's own leapers too (the drowned grab, the bonecrawler pounce ...)
-          for (const d of G.ENEMIES.filter((d) => d.fields && d.fields.includes('${field}') && !d.flyer)) { const c = nearMe[n % Math.max(1, nearMe.length)] || me; const e = G.enemies.spawn(d, 9, new THREE.Vector3(c.x, c.y, c.z), { noLoot: true }); if (e) { e.state = 'chase'; e.aware = true; } n++; }
+          for (const d of G.ENEMIES.filter((d) => d.fields && !d.base && d.fields.includes('${field}') && !d.flyer)) { const c = nearMe[n % Math.max(1, nearMe.length)] || me; const e = G.enemies.spawn(d, 9, new THREE.Vector3(c.x, c.y, c.z), { noLoot: true }); if (e) { e.state = 'chase'; e.aware = true; } n++; }
           H.falls = 0; const spawned = G.enemies.list.filter((e) => e.alive).length;
           for (let t = 0; t < 120; t++) { await H.sl(100); P.hp = P.stats.maxHp; for (const e of G.enemies.list) if (e.alive && e.hp < e.maxHp) e.hp = e.maxHp; }
           const over = G.enemies.list.filter((e) => e.alive && !e.flyer && w.voidBelow(e.pos.x, e.pos.y, e.pos.z)).length;

@@ -123,7 +123,7 @@
     if (A && A.kind === 'fsk') return B.skill(A.id);
     const MV = G.FoeMoves, s = a._mv;
     if (!a.def) return '';
-    const T = (MV && FOE[MV.keyOf(a.def)]) || FOE[a.def.id] || {};
+    const T = (MV && FOE[MV.keyOf(a.def)]) || FOE[a.def.base || a.def.id] || {};
     // (a copy of another page's foe says which of its moves it is in: foemoves.js fromRow)
     const mid = s && (s.mid || (a._rep && s.i && ((MV.of(a) || [])[s.i - 1] || {}).id));
     if (mid) return T[mid] || KIND[mid] || '';

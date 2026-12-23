@@ -749,6 +749,8 @@
     if (CL && CL.warmView) { for (const c of cls) list.push({ k: 'figure ' + c.id, ms: 50, of: [], run: () => CL.warmFigure(c) }); list.push({ k: 'class screen', ms: 40, of: [], run: () => { CL.warmView(); } }); }
     for (const d of G.ENEMIES || []) {
       // (a foe of its own kind is asked for by id: its samples join those every area's late kit parks, for the shaders only it has)
+      // (its variants wear stuffs of the same kinds and the marks every common variant has: no shader more, so nothing more to make)
+      if (d.base) continue;
       if (d.fieldFoe) { list.push({ k: 'foe ' + d.id, ms: 120, of: d.fields || null, run: () => sample(E.buildModel(d, { scale: 1 }).group) }); continue; }
       if (seen.has(d.plan)) continue; seen.add(d.plan);
       list.push({ k: 'body ' + d.plan, ms: 60, run: () => E.buildModel(d, { scale: 1 }) });

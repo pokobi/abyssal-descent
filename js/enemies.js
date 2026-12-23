@@ -37,6 +37,22 @@
   // (a coat of its own kind for each, where gfx.js can make it: a pelt, a shell, a hide, a cloth)
   const XTEX = { golem: 'rock', gargoyle: 'rock', mimic: 'walnut', hound: 'fur', bat: 'fur', spider: 'chitin', beetle: 'chitin', mantis: 'chitin', brute: 'leather', imp: 'leather', worm: 'leather', mushroom: 'leather', wraith: 'weave', shaman: 'weave',
     villager: 'leather', scarecrow: 'weave', knight: 'steel', archer: 'bone', drowned: 'bone', leech: 'leather', smith: 'leather', seraph: 'bone' };
+  // what a variant's marks are made of (addOrnaments; fieldvars.js)
+  function ornMat(kind) {
+    let orn = null;
+    switch (kind) {
+      case 'horns': orn = new THREE.MeshStandardMaterial({ color: 0x3a3028, roughness: 0.5 }); break;
+      case 'ember': orn = new THREE.MeshStandardMaterial({ color: 0x2a1008, emissive: 0xff5a18, emissiveIntensity: 1.3 }); break;
+      case 'ice': orn = new THREE.MeshStandardMaterial({ color: 0x6e8a9c, roughness: 0.16, metalness: 0.1, transparent: true, opacity: 0.88, emissive: 0x0a1822, flatShading: true }); break;
+      case 'spikes': orn = new THREE.MeshStandardMaterial({ color: 0x464e28, emissive: 0x0c1200, roughness: 0.55 }); break;
+      case 'sparks': orn = new THREE.MeshStandardMaterial({ color: 0x202020, emissive: 0xffe070, emissiveIntensity: 1.3 }); break;
+      case 'wisps': orn = new THREE.MeshStandardMaterial({ color: 0x0a0810, emissive: 0x3a2060, emissiveIntensity: 0.7 }); break;
+      case 'bones': orn = new THREE.MeshStandardMaterial({ color: 0xa89e88, roughness: 0.7 }); break;
+      case 'crystal': orn = new THREE.MeshStandardMaterial({ color: 0x48648c, emissive: 0x122c54, emissiveIntensity: 0.5, roughness: 0.12, metalness: 0.3, flatShading: true }); break;
+      case 'abyss': orn = new THREE.MeshStandardMaterial({ color: 0x0a0408, emissive: 0x5a0610, emissiveIntensity: 0.5, roughness: 0.4 }); break;
+    }
+    return orn;
+  }
   function mkMats(def, opts) {
     const pc = PLANCOL[def.plan];
     const t = G.Tex.tex;
@@ -56,18 +72,7 @@
     const eye = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: eyeCol, emissiveIntensity: 2.2 });
     const dark = new THREE.MeshStandardMaterial({ color: 0x120c0a, roughness: 0.8 });
     const tooth = new THREE.MeshStandardMaterial({ color: 0xe8e0c8, roughness: 0.4 });
-    let orn = null;
-    switch (def.orn) {
-      case 'horns': orn = new THREE.MeshStandardMaterial({ color: 0x3a3028, roughness: 0.5 }); break;
-      case 'ember': orn = new THREE.MeshStandardMaterial({ color: 0x2a1008, emissive: 0xff5a18, emissiveIntensity: 1.3 }); break;
-      case 'ice': orn = new THREE.MeshStandardMaterial({ color: 0x6e8a9c, roughness: 0.16, metalness: 0.1, transparent: true, opacity: 0.88, emissive: 0x0a1822, flatShading: true }); break;
-      case 'spikes': orn = new THREE.MeshStandardMaterial({ color: 0x464e28, emissive: 0x0c1200, roughness: 0.55 }); break;
-      case 'sparks': orn = new THREE.MeshStandardMaterial({ color: 0x202020, emissive: 0xffe070, emissiveIntensity: 1.3 }); break;
-      case 'wisps': orn = new THREE.MeshStandardMaterial({ color: 0x0a0810, emissive: 0x3a2060, emissiveIntensity: 0.7 }); break;
-      case 'bones': orn = new THREE.MeshStandardMaterial({ color: 0xa89e88, roughness: 0.7 }); break;
-      case 'crystal': orn = new THREE.MeshStandardMaterial({ color: 0x48648c, emissive: 0x122c54, emissiveIntensity: 0.5, roughness: 0.12, metalness: 0.3, flatShading: true }); break;
-      case 'abyss': orn = new THREE.MeshStandardMaterial({ color: 0x0a0408, emissive: 0x5a0610, emissiveIntensity: 0.5, roughness: 0.4 }); break;
-    }
+    const orn = ornMat(def.orn);
     return { skin, sec, eye, dark, tooth, orn, all: [skin, sec, eye, dark, tooth].concat(orn ? [orn] : []) };
   }
 
@@ -975,7 +980,7 @@
     // (the blocks hung on each joint melted into one surface: gfx.js. Only with the full look on: it costs a moment at a body's first making)
     // (the kind named: a second body of it takes the first one's melting as it was found, gfx.js recipes)
     // (raw: left in its blocks - a sample for the warm-up, asked only for its materials: warmup.js)
-    if (!opts.raw && G.GFX && G.GFX.fuse && G.Post && G.Post.active) { try { G.GFX.fuse(inner, m, M, def.plan, { recipe: (def.id || def.plan) + (opts.ally ? '|ally' : '') + (opts.shield ? '|shield' : '') }); } catch (e) { /* the body stays as it was built */ } }
+    if (!opts.raw && G.GFX && G.GFX.fuse && G.Post && G.Post.active) { try { G.GFX.fuse(inner, m, M, def.plan, { recipe: (def.base || def.id || def.plan) + (opts.ally ? '|ally' : '') + (opts.shield ? '|shield' : '') }); } catch (e) { /* the body stays as it was built */ } }
     addOrnaments(m, def, M);
     const s = def.size * (opts.scale || 1);
     inner.scale.setScalar(s);
@@ -2176,7 +2181,7 @@
   }
   E.Enemy = Enemy;
   // (the new fields' foes, fieldfoes.js, build their bodies with the same parts and colours)
-  E._ = { B, PLANCOL, mesh, joint, leg };
+  E._ = { B, PLANCOL, mesh, joint, leg, ornMat };
 
   // ---------------- manager ----------------
   E.init = function () { P = G.player; C = G.combat; PG = G.Props.PG; E.bars = []; E.barRoot = document.getElementById('worldui'); };

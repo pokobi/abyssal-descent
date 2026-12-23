@@ -19,7 +19,8 @@ const only = process.argv.slice(2);
     await p.until('!!G.game.run && !!G.world', 30000);
     await p.running();
     await sleep(600);
-    const foes = await p.eval("JSON.stringify(G.ENEMIES.filter((e) => e.fields).map((e) => [e.id, e.fields[0], e.attack, e.name]))").then(JSON.parse);
+    const foes = await p.eval("JSON.stringify(G.ENEMIES.filter((e) => e.fields && !e.base).map((e) => [e.id, e.fields[0], e.attack, e.name]))").then(JSON.parse);
+    // (their variants, js/fieldvars.js, fight as they do: tests/ffvar_check.js)
     // (a retired field, R.RETIRED, is no longer drawn for a new run and has no foes of its own; of the first three, those given foes of their own count)
     const nf = await p.eval("G.Run.TIERS.flat().filter((f) => G.Run.ready(f) && f !== 'ruin' && !(G.Run.RETIRED && G.Run.RETIRED.has(f)) && (!['grave', 'gate', 'halls'].includes(f) || G.ENEMIES.some((e) => e.fields && e.fields.includes(f)))).length");
     check(foes.length === nf * 2, `two foes for each of the ${nf} new fields (${foes.length})`);

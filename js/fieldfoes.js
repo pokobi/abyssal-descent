@@ -114,7 +114,7 @@
 
   // 人喰いの村人: a stooped villager in what is left of a smock and a hood, a rope still about the neck, long arms, a hay fork
   B.villager = function (root, M, opts, def) {
-    const th = 0.6, hu = 0.45, hr = 0.13, al = 0.34, miner = !!(def && def.id === 'ff_miner');
+    const th = 0.6, hu = 0.45, hr = 0.13, al = 0.34, miner = !!(def && (def.base || def.id) === 'ff_miner');
     const Hm = humanoid(root, M, { leg: 0.82, torso: th, hunch: hu, head: hr, arm: al, footMat: M.skin });
     const rag = wear(M, miner ? 0x34302a : 0x3c352b, 'weave', { roughness: 1, side: THREE.DoubleSide }, 5), cord = wear(M, 0x6a5a40, 'weave', { roughness: 1 }, 7), hide = wear(M, 0x2e2018, 'leather');
     const wood = wear(M, 0x4a3524, 'walnut'), iron = wear(M, 0x3a3634, 'steel', { metalness: 0.7, roughness: 0.85 });
@@ -201,7 +201,7 @@
   // gauntlets, pointed shoes of iron; a great helm with its sight a slit and a fall of mail; a kite shield, a sword for two hands,
   // a cloak in tatters
   B.knight = function (root, M, opts, def) {
-    const th = 0.66, legL = 0.92, pike = !!(def && def.id === 'ff_pikeman');
+    const th = 0.66, legL = 0.92, pike = !!(def && (def.base || def.id) === 'ff_pikeman');
     const Hm = humanoid(root, M, { leg: legL, torso: th, width: 0.5, head: 0.15, noHead: true, footMat: M.skin, hipMat: M.skin });
     const trim = wear(M, 0x3e3526, 'steel', { metalness: 0.75, roughness: 0.85 }), mail = wear(M, 0x2e2e33, 'weave', { metalness: 0.65, roughness: 0.75 }), cloth = wear(M, 0x3a1318, 'weave', { roughness: 1, side: THREE.DoubleSide });
     const paint = wear(M, 0x2c1214, 'walnut', { roughness: 0.85 }), blade = wear(M, 0x85858c, 'steel', { metalness: 0.9, roughness: 0.5 }), hide = wear(M, 0x2a1c14, 'leather'), iron = wear(M, 0x3c3a3c, 'steel', { metalness: 0.8, roughness: 0.75 });

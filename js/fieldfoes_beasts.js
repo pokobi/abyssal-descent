@@ -591,7 +591,7 @@
       tpos.needsUpdate = true; geo.computeVertexNormals();
     }
     return {
-      J: { body, segs, mouth, ev }, h: 0.5, r: 0.42, mats: [], noCore: true, own: [geo],
+      J: { body, segs, mouth, ev, rad: RAD }, h: 0.5, r: 0.42, mats: [], noCore: true, own: [geo],
       hits: [{ n: segs[0], r: 0.16, part: 'head', o: V(0, 0.01, 0.07) }, { n: segs[3], r: 0.24, part: 'body' }, { n: segs[6], r: 0.27, part: 'body' }, { n: segs[9], r: 0.22, part: 'body' }],
       orn: { head: segs[0], back: segs[A], backZ: [0, 0], backY: 0.2 },
       animate(a) {

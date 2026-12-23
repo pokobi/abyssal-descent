@@ -363,10 +363,10 @@
     return named(Gm);
   });
 
-  B.cknight = function (root, M) {
+  B.cknight = function (root, M, opts, def) {
     const P = PK, Gm = knightGeo(), J = skeleton(root, P), T = P.T, hy0 = P.hipY;
     coat(M.skin, 'steel', { roughness: 0.36, metalness: 0.85 });
-    const steel = M.skin, cloth = mkMat(M, { roughness: 1 }, 'wool'), hide = mkMat(M, { roughness: 0.7 }, 'leather'), slit = glowM(M, 0xff2a18, 2.6), worn = mkMat(M, { roughness: 0.62, metalness: 0.6 }, 'castIron');
+    const steel = M.skin, cloth = mkMat(M, { roughness: 1 }, 'wool'), hide = mkMat(M, { roughness: 0.7 }, 'leather'), slit = glowM(M, def && def.base ? def.eye : 0xff2a18, 2.6), worn = mkMat(M, { roughness: 0.62, metalness: 0.6 }, 'castIron');
     const { hips, spine, head, arms, L } = J;
     put(spine, Gm.cuirass, steel); put(hips, Gm.seat, hide);
     const tas = [joint(hips, -0.1, 0.0, 0.02), joint(hips, 0.1, 0.0, 0.02)]; for (const q of tas) put(q, Gm.tasset, steel);

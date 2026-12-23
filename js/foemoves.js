@@ -37,7 +37,7 @@
   const MV = (G.FoeMoves = { T: {}, B: {}, V: {}, S: {}, WT, REST, SEEN, BREAK, REEL, LAST, STAND });
   MV.set = function (key, moves) { MV.T[key] = moves; moves.forEach((m, i) => { m.i = i + 1; }); return moves; };
   // the list a foe of this kind goes by: a field's own foe by its id, a common one by its plan (the elemental cores and the chest that bites apart)
-  MV.keyOf = (d) => (MV.T[d.id] ? d.id : d.fieldFoe ? null : d.id.startsWith('core_') ? 'core' : d.plan === 'mimic' ? (d.id === 'mimic_trap' ? 'mimic' : null) : d.plan);
+  MV.keyOf = (d) => (MV.T[d.base || d.id] ? d.base || d.id : d.fieldFoe ? null : d.id.startsWith('core_') ? 'core' : d.plan === 'mimic' ? (d.id === 'mimic_trap' ? 'mimic' : null) : d.plan);
   MV.of = (e) => { const k = MV.keyOf(e.def); return (k && MV.T[k]) || null; };
   const fresh = () => ({ t: 0, seen: 0, cd: {}, did: {}, last: '', near: 0, reel: 0, A: null, chg: false, got: 0, h0: 0, buffs: [], sp: 1, i: 0, ph: 0, pt: 0, w: 1, L: [], tail: null });
   const st = (e) => e._mv || (e._mv = fresh());

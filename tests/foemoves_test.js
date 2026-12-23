@@ -4,12 +4,14 @@
 // broken off by a hard blow; each has its name in the codex. Then what they share: a warning is taken away only while it is still its own, and
 // two strengthenings that each give a shield do not take each other's.
 //   node tests/foemoves_test.js [foe id ...]
+//   node tests/foemoves_test.js --vars [foe id ...]   the variants of the fields' own foes (js/fieldvars.js; of these foes): the same moves
+//                                                    on each, once to their end, then felled (a 骨の one twice)
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
 const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 9887;
-const only = process.argv.slice(2);
+const VARS = process.argv.includes('--vars'), only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 // (made only from a roof or a ledge above you: not on this flat ground)
-const ABOVE = new Set(['ff_ghoul drop']);
+const ABOVE = new Set(['ff_ghoul drop', 'ff_dog vault']); // (the vault: only with a fence between the two of you; foeclean_test brings both about)
 
 function setup() {
   const V = (x, y, z) => new THREE.Vector3(x, y, z), GM = G.game, P = G.player, MV = G.FoeMoves, H = MV.H, E = G.enemies, C = G.combat;
@@ -44,9 +46,12 @@ function setup() {
       let e; try { e = put(def, D, o); } catch (er) { r.errs.push(String(er.stack || er).slice(0, 240)); } if (!e) continue;
       const s = e._mv || {}; if (!e._mv) { r.errs.push('no moves on it'); return r; }
       if (o.turned) e.yaw += Math.PI;
+      // (one that keeps its distance has backed away from you by now: close to it again for what it does close by)
+      if (D <= 3.5) { P.pos.x = e.pos.x + FT.q.d.x * D; P.pos.z = e.pos.z + FT.q.d.z * D; }
       e.atkCd = 0; s.seen = 99; s.force = move;
       // (one that needs another of its own first: the bones it blows up are those it has raised)
-      if (FIRST[id + ' ' + move]) { s.force = FIRST[id + ' ' + move]; for (let i = 0; i < 600 && (s.force || e.attackState || s.i); i++) step(1); step(90); s.force = move; e.atkCd = 0; }
+      const first = FIRST[(def.base || id) + ' ' + move];
+      if (first) { s.force = first; for (let i = 0; i < 600 && (s.force || e.attackState || s.i); i++) step(1); step(90); s.force = move; e.atkCd = 0; }
       for (let i = 0; i < 60 * 22; i++) {
         try { step(1); } catch (er) { r.errs.push(String(er.stack || er).slice(0, 240)); if (r.errs.length > 2) return r; }
         const A = e.attackState;
@@ -62,6 +67,17 @@ function setup() {
     }
     clean(); return r;
   };
+  // felled: down for good, or down, up again and down; its body is taken away
+  FT.fall = (id) => {
+    const def = G.ENEMY_BY_ID[id], r = { errs: [], up: false, down: false, gone: false };
+    try {
+      const e = put(def, 9, {}); if (!e) { r.errs.push('not brought out'); return r; }
+      const hit = () => { for (let i = 0; i < 6 && e.alive && e.state !== 'revive'; i++) { C.damageEnemy(e, e.maxHp * 4 + (e.shield || 0), { src: 'bullet', proc: true, noBuffs: true, silent: true, pos: e.centerPos(), armorPierce: true }); step(6); } };
+      hit(); if (e.state === 'revive') { step(60 * 5); r.up = e.alive && e.state !== 'revive'; P.hp = P.stats.maxHp; hit(); }
+      r.down = !e.alive; step(60 * 8); r.gone = !E.list.includes(e);
+    } catch (er) { r.errs.push(String(er.stack || er).slice(0, 240)); }
+    clean(); return r;
+  };
   // (of the warnings a move put down, how many still stand as its own)
   const left = (L) => L.filter(({ o, n }) => o.active && o.gen === n).length;
   FT.shared = () => {
@@ -69,7 +85,7 @@ function setup() {
     // one warning runs out, its circle goes to another foe's; the first foe is broken off after that
     clean(); const L1 = [], L2 = [], a = MV.mark(L1, F.telegraph(at, 2, 1, 0xff4020)); F.endTelegraph(a);
     const b = MV.mark(L2, F.telegraph(at, 3, 1, 0xff4020)); let sent = 0; const n0 = MV.net; MV.net = () => { sent++; };
-    MV.wipe(L1, true); out.again = a === b; out.kept = b.active && !sent; MV.wipe(L2, true); out.gone = !b.active && sent === 1; MV.net = n0;
+    MV.wipe(L1, true); out.again = a.m === b.m; out.kept = b.active && !sent; MV.wipe(L2, true); out.gone = !b.active && sent === 1; MV.net = n0;
     // two shields at once: whichever runs out first leaves the other's
     const sh = (first) => {
       const e = put(G.ENEMY_BY_ID.golem_normal, 6, {}); e.shield = 0; e.maxShield = 0; const X = { x: 0.3, y: 0.2 };
@@ -88,22 +104,23 @@ function setup() {
   try {
     const p = await ch.page(`http://127.0.0.1:${PORT}/index.html?pc=1`); await p.booted();
     await p.eval("G.save.data.settings.askTutorial = false; G.sfx.setVolume(0); G.game.startRun({ id: 'normal', lv: 0 }, 0); 1"); await p.running(undefined, 120000);
-    const kinds = JSON.parse(await p.eval("JSON.stringify((() => { const MV = G.FoeMoves, seen = new Set(), out = []; for (const d of G.ENEMIES) { const k = MV.keyOf(d); if (!k || !MV.T[k] || seen.has(k)) continue; seen.add(k); out.push([d.id, d.name, (d.fields || ['grave'])[0], MV.T[k].map((m) => [m.id, !!m.charge]), G.Blame.moves(d) || []]); } return out; })())"));
-    const list = kinds.filter(([id]) => !only.length || only.includes(id)); check(list.length > 0, `${list.length} kinds with moves of their own`);
+    const kinds = JSON.parse(await p.eval("JSON.stringify((() => { const MV = G.FoeMoves, seen = new Set(), out = []; for (const d of G.ENEMIES) { const k = MV.keyOf(d); if (!k || !MV.T[k] || (VARS ? !d.base : seen.has(k))) continue; seen.add(k); out.push([d.id, d.name, (d.fields || ['grave'])[0], MV.T[k].map((m) => [m.id, !!m.charge]), G.Blame.moves(d) || [], d.base || d.id, !!d.revive]); } return out; })())".replace('VARS', VARS)));
+    const list = kinds.filter((k) => !only.length || only.includes(k[0]) || only.includes(k[5])); check(list.length > 0, `${list.length} kinds with moves of their own`);
     const fields = [...new Set(list.map((k) => k[2]))]; let set = false, n = 0;
     for (const f of fields) {
       await p.eval(`(async () => { G.Run._f0 = G.Run._f0 || G.Run.field; G.Run.field = () => '${f}'; G.enemies.clear(); G.game.transitioning = false; G.ui.clearScreen(); G.game.state = 'playing'; G.game.enterArea(3, 'combat'); return 1; })()`);
       if (set) await p.eval('(async () => { for (let k = 0; k < 400 && (G.game._warming || G.game.transitioning); k++) { try { G.game.step(1 / 60, 1); } catch (e) { /* being made */ } await new Promise((r) => setTimeout(r, 50)); } return 1; })()');
       else { await sleep(500); await p.running(undefined, 120000); await p.eval(`(${setup})()`); set = true; }
-      for (const [id, name, , moves, names] of list.filter((k) => k[2] === f)) {
+      for (const [id, name, , moves, names, base, revive] of list.filter((k) => k[2] === f)) {
         check(names.length >= moves.length || id.startsWith('core_'), ` ${id} ${name}: each of its moves is named in the codex (${names.join('・')} / ${moves.map((m) => m[0]).join(', ')})`);
         for (const [m, charge] of moves) {
-          if (ABOVE.has(id + ' ' + m)) continue;
+          if (ABOVE.has(base + ' ' + m)) continue;
           const r = JSON.parse(await p.eval(`JSON.stringify(FT.go('${id}', '${m}', 'run'))`)); n++;
           check(r.begun, ` ${id} ${m}: begins when it can`); if (!r.begun) { if (r.errs.length) console.log(r.errs[0]); continue; }
           check(r.over, ` ${id} ${m}: comes to its end`); check(!r.errs.length, ` ${id} ${m}: no error ${r.errs[0] || ''}`); check(!r.marks, ` ${id} ${m}: no warning left on the floor (${r.marks})`);
-          if (charge) { const b = JSON.parse(await p.eval(`JSON.stringify(FT.go('${id}', '${m}', 'break'))`)); check(b.broken && !b.errs.length && !b.marks, ` ${id} ${m}: a hard blow breaks it off ${JSON.stringify(b)}`); }
+          if (charge && !VARS) { const b = JSON.parse(await p.eval(`JSON.stringify(FT.go('${id}', '${m}', 'break'))`)); check(b.broken && !b.errs.length && !b.marks, ` ${id} ${m}: a hard blow breaks it off ${JSON.stringify(b)}`); }
         }
+        if (VARS) { const f = JSON.parse(await p.eval(`JSON.stringify(FT.fall('${id}'))`)); check(f.down && f.gone && f.up === revive && !f.errs.length, ` ${id} ${name}: falls${revive ? ', gets up once and falls' : ''} and is gone ${JSON.stringify(f)}`); }
       }
     }
     check(n > 0, `${n} moves gone through`);

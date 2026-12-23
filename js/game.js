@@ -1509,14 +1509,18 @@
     const k = Math.floor((Math.max(1, G.Run.depthArea(n)) - 1) / 5); // which foes have appeared by this depth
     const dn = Math.max(1, G.Run.depthArea(n));
     // (a field's own foes, fieldfoes.js, come only in that field, and often: FIELD_SHARE below - and from the first area the field is
-    // drawn at, in any difficulty: the depth a kind waits for, unlockK, is not asked of them, or a field met shallow would have none)
-    const pool = G.ENEMIES.filter((e) => !e.special && (!e.fields || e.fields.includes(B)) && (e.fields || (e.unlockK ?? 0) <= k) && !(e.fromArea > dn)).map((e) => [e, (e.fields ? 5 : e.variant === 'normal' ? 3 : e.variant === 'abyss' ? 0.5 : 1.4) * (fav.includes(e.plan) ? 2 : 1) * (vfav && e.variant === vfav ? 1.8 : 1) * ((e.unlockK ?? 0) === k && k > 0 ? 1.5 : 1)]);
+    // drawn at, in any difficulty: the depth a kind waits for, unlockK, is not asked of them, or a field met shallow would have none.
+    // Their variants, fieldvars.js, do wait for theirs)
+    const pool = G.ENEMIES.filter((e) => !e.special && (!e.fields || e.fields.includes(B)) && ((e.fields && !e.base) || (e.unlockK ?? 0) <= k) && !(e.fromArea > dn)).map((e) => [e, (e.variant === 'normal' || e.variant === 'field' ? 3 : e.variant === 'abyss' ? 0.5 : 1.4) * (fav.includes(e.plan) ? 2 : 1) * (vfav && e.variant === vfav ? 1.8 : 1) * ((e.unlockK ?? 0) === k && k > 0 ? 1.5 : 1)]);
     // The field's own foes are a set part of what comes, at any depth: both of its two there, two in five; only one of them there
     // yet, one in four. (Their weight alone thinned out as the depth brought more kinds in - a third of the foes on the surface,
     // a few in a hundred further down.) Between the two, and among the others, the weights above stand as they are.
-    const own = pool.filter((q) => q[0].fields), rest = pool.length - own.length;
+    // (One foe and its variants count as one here: they share out among themselves the weight the plain one has alone.)
+    const own = pool.filter((q) => q[0].fields), rest = pool.length - own.length, kin = new Map(), kinOf = (q) => q[0].base || q[0].id;
+    for (const q of own) { const s = kin.get(kinOf(q)) || { one: 0, all: 0 }; s.all += q[1]; if (!q[0].base) s.one = q[1]; kin.set(kinOf(q), s); }
+    for (const q of own) { const s = kin.get(kinOf(q)); q[1] *= s.one / s.all; }
     if (own.length && rest) {
-      const share = own.length > 1 ? FIELD_SHARE[1] : FIELD_SHARE[0], so = own.reduce((a, q) => a + q[1], 0), sr = pool.reduce((a, q) => a + q[1], 0) - so;
+      const share = kin.size > 1 ? FIELD_SHARE[1] : FIELD_SHARE[0], so = own.reduce((a, q) => a + q[1], 0), sr = pool.reduce((a, q) => a + q[1], 0) - so;
       const mul = (share / (1 - share)) * sr / so;
       for (const q of own) q[1] *= mul;
     }

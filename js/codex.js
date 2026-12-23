@@ -101,19 +101,23 @@
     const byName = (x, y) => ja.compare(plain(x), plain(y));
     // monsters: grouped by kind (hound, skeleton ...) in the order the kinds are written in, each group from the lowest rarity up
     const kindIdx = new Map(); for (const e of G.ENEMIES) if (!kindIdx.has(e.plan)) kindIdx.set(e.plan, kindIdx.size);
+    // (of one kind, a field's own foe is a group of itself with its variants, after the ones met anywhere)
+    const kin = (o) => (o.fieldFoe ? idx0.get(o.base || o.id) : -1), idx0 = new Map(G.ENEMIES.map((e, i) => [e.id, i]));
+    // (the depth it comes from: a field's own after all of them, whatever its variant's)
+    const from = (o) => (o.fields ? 9 + (o.base ? 1 + o.unlockK : 0) / 100 : o.unlockK ?? 9);
     const cmp = {
-      kind: (x, y) => (kindIdx.get(x.plan) ?? 99) - (kindIdx.get(y.plan) ?? 99) || tierOf(x) - tierOf(y) || (x.unlockK ?? 0) - (y.unlockK ?? 0) || byName(x, y),
+      kind: (x, y) => (kindIdx.get(x.plan) ?? 99) - (kindIdx.get(y.plan) ?? 99) || kin(x) - kin(y) || tierOf(x) - tierOf(y) || (x.unlockK ?? 0) - (y.unlockK ?? 0) || byName(x, y),
       rarity: (x, y) => tierOf(x) - tierOf(y) || catOf(tab, x).localeCompare(catOf(tab, y), 'ja', { numeric: true }) || byName(x, y),
       rarityHi: (x, y) => tierOf(y) - tierOf(x) || catOf(tab, x).localeCompare(catOf(tab, y), 'ja', { numeric: true }) || byName(x, y),
       cat: (x, y) => catOf(tab, x).localeCompare(catOf(tab, y), 'ja', { numeric: true }) || tierOf(y) - tierOf(x) || byName(x, y),
       name: byName,
-      area: (x, y) => (x.unlockK ?? 9) - (y.unlockK ?? 9) || byName(x, y),
+      area: (x, y) => from(x) - from(y) || byName(x, y),
       disc: (x, y) => (disc(tab, x) ? 1 : 0) - (disc(tab, y) ? 1 : 0) || tierOf(y) - tierOf(x) || idx.get(x) - idx.get(y),
     }[m];
     // an unmet monster / guardian shows no name, so it is never placed by its name: it keeps its own order after the known ones (before them when "未発見を先に")
     const known = a.filter((o) => !hidden(o)), unk = a.filter(hidden);
     if (m === 'disc') return unk.concat(known.sort(cmp));
-    if (m === 'area') return known.concat(unk).sort((x, y) => (x.unlockK ?? 9) - (y.unlockK ?? 9) || (hidden(x) - hidden(y)) || (hidden(x) ? idx.get(x) - idx.get(y) : byName(x, y)));
+    if (m === 'area') return known.concat(unk).sort((x, y) => from(x) - from(y) || (hidden(x) - hidden(y)) || (hidden(x) ? idx.get(x) - idx.get(y) : byName(x, y)));
     return known.sort(cmp).concat(unk);
   }
   const disc = (kind, o) => {
@@ -188,7 +192,8 @@
   // "depth" (area + the difficulty's depth offset), which runs past 40; the pool of foes is chosen from that depth (game.js enemyPool): a kind is in
   // from depth 5 * unlockK + 1. Extra grows with its level (+2 depth per level): shown for Extra 1.
   const firstSeen = (o) => {
-    if (o.fields) return o.fields.map((f) => G.Run.FIELD_NAME[f] || f).join('・'); // (its field's own: there wherever the field is)
+    const home = o.fields ? o.fields.map((f) => G.Run.FIELD_NAME[f] || f).join('・') : ''; // (its field's own: there wherever the field is, a variant of it from its depth on)
+    if (home && !o.base) return home;
     if (o.unlockK === undefined) return o.minArea ? `エリア ${o.minArea}〜` : '特定の場所';
     const R = G.Run, keep = R.cur, out = [];
     try {
@@ -200,7 +205,7 @@
       }
     } finally { R.cur = keep; }
     const seen = out.filter(Boolean);
-    return seen.length ? seen.join(' / ') : '—';
+    return seen.length ? (home ? `${home}（${seen.join(' / ')}）` : seen.join(' / ')) : home || '—';
   };
   function renderGrid() {
     const g = document.getElementById('cx-grid'); if (!g) return;
@@ -280,7 +285,7 @@
       html += bar('⚔️', '攻撃 (Lv.1)', o.dmg, 60);
       html += bar('👟', '移動速度', o.speed, 12, o.speed.toFixed(1));
       html += bar('📐', 'サイズ', o.size, 1.6, '×' + o.size.toFixed(2));
-      html += `<div style="margin-top:8px"><span class="tag">⚔️ 攻撃：${((G.Blame && G.Blame.moves(o)) || []).join('・') || ATK[o.attack] || '-'}</span><span class="tag">🧠 ${AI[o.ai] || o.ai}</span>${(() => { const E = G.Elem, el = o.auFix || o.el; if (!el || !E.BY[el]) return ''; const L = E.BY[el]; return o.auFix ? `<span class="tag" style="color:${L.col}">${L.icon} 常に${L.name}属性（${L.name}に70%耐性）</span>` : `<span class="tag" style="color:${L.col}">${L.icon} ${L.name}属性の攻撃（${L.name}に25%耐性）</span>`; })()}${o.shield ? `<span class="tag">💠 シールド ${Math.round(o.shield * 100)}%</span>` : ''}${o.flyer ? '<span class="tag">🦇 飛行</span>' : ''}${o.elem ? `<span class="tag">${{ fire: '🔥 炎上', frost: '🐌 鈍化', poison: '☠️ 毒', shock: '⚡ 電撃' }[o.elem]}を付与</span>` : ''}${o.revive ? '<span class="tag">☠ 復活</span>' : ''}${o.dodge ? '<span class="tag">🌫️ 回避</span>' : ''}${o.frontArmor ? '<span class="tag">🛡 正面装甲</span>' : ''}${o.undead ? '<span class="tag">💀 不死</span>' : ''}<span class="tag">🗺️ 出現 ${firstSeen(o)}</span><span class="tag">☠ 撃破 ${G.save.data.codex.kills[o.id] || 0}</span></div>`;
+      html += `<div style="margin-top:8px"><span class="tag">⚔️ 攻撃：${((G.Blame && G.Blame.moves(o)) || []).join('・') || ATK[o.attack] || '-'}</span><span class="tag">🧠 ${AI[o.ai] || o.ai}</span>${(() => { const E = G.Elem, el = o.auFix || o.el; if (!el || !E.BY[el]) return ''; const L = E.BY[el]; return o.auFix ? `<span class="tag" style="color:${L.col}">${L.icon} 常に${L.name}属性（${L.name}に70%耐性）</span>` : `<span class="tag" style="color:${L.col}">${L.icon} ${L.name}属性の攻撃（${L.name}に${Math.round(((o.elRes && o.elRes[el]) || 0) * 100)}%耐性）</span>`; })()}${o.shield ? `<span class="tag">💠 シールド ${Math.round(o.shield * 100)}%</span>` : ''}${o.flyer ? '<span class="tag">🦇 飛行</span>' : ''}${o.elem ? `<span class="tag">${{ fire: '🔥 炎上', frost: '🐌 鈍化', poison: '☠️ 毒', shock: '⚡ 電撃' }[o.elem]}を付与</span>` : ''}${o.revive ? '<span class="tag">☠ 復活</span>' : ''}${o.dodge ? '<span class="tag">🌫️ 回避</span>' : ''}${o.frontArmor ? '<span class="tag">🛡 正面装甲</span>' : ''}${o.undead ? '<span class="tag">💀 不死</span>' : ''}<span class="tag">🗺️ 出現 ${firstSeen(o)}</span><span class="tag">☠ 撃破 ${G.save.data.codex.kills[o.id] || 0}</span></div>`;
     } else if (bossy(tab)) {
       // stats from a real instance at its first appearance (same numbers the fight uses)
       // (one of the hunt: as it is there - its size and its blows by hunt.js; its health is a share of the area's foes, so no bar)
@@ -406,7 +411,8 @@
     const pool = fx ? [G.BOSS_BY_ID[fx]] : [...new Set(bases.flatMap((b) => (R.bossPool ? R.bossPool(b) : R.BOSS_POOLS[b] || [])))].map((id) => G.BOSS_BY_ID[id]).filter(Boolean);
     let h = `<div style="margin-top:8px;font-weight:700">🗺️ 登場する難易度・区分</div><div style="font-size:12.5px;line-height:1.7;color:#cfc4b0">${o.where.join('　/　') || '—'}</div>`;
     h += `<div style="margin-top:10px;font-weight:700">👑 守護者${fx ? '' : '（区分ごとに1体）'}</div><div style="margin-top:4px">${pool.map((b) => G.save.data.codex.bosses[b.id] ? `<span class="tag">${b.icon} ${U.esc(b.name)}</span>` : '<span class="tag">❔ ？？？</span>').join('')}</div>`;
-    const pool2 = G.game.enemyPool(13, o.key).slice().sort((a, b) => b[1] - a[1]).slice(0, 8);
+    const W2 = new Map(); for (const [e, w] of G.game.enemyPool(13, o.key)) { const d = (e.fieldFoe && G.ENEMY_BY_ID[e.base]) || e; W2.set(d, (W2.get(d) || 0) + w); } // (a field's own foe with all its variants: one of the list)
+    const pool2 = [...W2].sort((a, b) => b[1] - a[1]).slice(0, 8);
     h += `<div style="margin-top:10px;font-weight:700">👹 よく現れる敵</div><div style="margin-top:4px">${pool2.map(([e]) => G.save.data.codex.enemies[e.id] ? `<span class="tag">${e.icon} ${U.esc(e.name)}</span>` : '<span class="tag">❔ ？？？</span>').join('')}</div>`;
     return h;
   }

@@ -27,7 +27,7 @@ const FIELDS = { hamlet: 'bell', dusk: 'pillar', castle: 'oil', flooded: 'sluice
       const GM = G.game, V = (x, y, z) => new THREE.Vector3(x, y, z);
       window.T = {
         enter(field, n) { G.Run.field = () => field; G.Sky.force = null; G.enemies.clear(); GM.transitioning = false; G.ui.clearScreen(); GM.state = 'playing'; GM.enterArea(n, 'combat'); G.enemies.clear(); GM.objective = null; GM.waves = null; GM.dev = { god: true, speed: 1 }; GM.areaCleared = false; return G.world; },
-        foes(pts) { const defs = G.ENEMIES.filter((d) => !d.flyer && !d.boss && G.ENEMY_BY_ID[d.id] && !d.revive); return pts.map((c, i) => { const e = G.enemies.spawn(defs[(i * 3) % defs.length], 9, V(c[0], c[1] || 0, c[2]), { noLoot: true }); e.state = 'idle'; e.speed = 0; e.atkCd = 99; e.elite = false; return e; }); },
+        foes(pts) { const defs = G.ENEMIES.filter((d) => !d.base && !d.flyer && !d.boss && G.ENEMY_BY_ID[d.id] && !d.revive); return pts.map((c, i) => { const e = G.enemies.spawn(defs[(i * 3) % defs.length], 9, V(c[0], c[1] || 0, c[2]), { noLoot: true }); e.state = 'idle'; e.speed = 0; e.atkCd = 99; e.elite = false; return e; }); },
         st(list) { return list.map((e) => ({ hp: e.alive ? e.hp / e.maxHp : 0, alive: e.alive, stun: e.st.stun || 0, burn: e.st.burn || 0, au: G.Elem.auraOf(e), x: e.pos.x, z: e.pos.z, y: e.pos.y })); },
         me(x, y, z) { const P = G.player; P.pos.set(x, y, z); P.vel.set(0, 0, 0); P.hp = P.stats.maxHp; P.st.burn = 0; P.au = null; P.invulnT = 0; P.stats.dodge = 0; },
         cell(x, z) { return G.world.navIdx(x, z); },

@@ -120,6 +120,8 @@
     if (G.ForgeRoom) G.ForgeRoom.strike(kind, S && S.root); else G.sfx.ui('level');
     if (a) G.fx.sparks(a.clone().add(V(0, 0.3, 0)), V(0, 1, 0), kind === 'apply' ? 24 : 14, 0xffb060, 5);
   };
+  // paid for a re-roll, and its candidates not chosen from yet
+  FG.choosing = () => !!(S && S.cands) && GM().state === 'modal';
   const deny = (msg) => { G.sfx.ui('deny'); if (msg) G.ui.toastSmall(msg); };
   FG.open = function (tab, once, ws) {
     S = { tab: once || ws ? 'ench' : tab === 'fix' ? 'fix' : 'ench', sel: null, cands: null, slot: -1, once: once || null, ws: ws || null };

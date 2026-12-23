@@ -126,10 +126,11 @@
     if (st.techShock && Math.random() < 0.25 * st.techShock && e.alive) C.chain(e, 2, dealt * 0.3, 8, { src: 'skill', proc: true, noTech: true });
     if (st.techStun && e.alive && !C.ccBoss(e) && Math.random() < 0.15) C.stun(e, 0.6);
   };
+  // what an amount comes to with the boons that bring more coins
+  C.coinsOf = (amount) => Math.max(1, Math.round(amount * (1 + P.stats.coinMul)));
   C.coins = function (amount, pos, reason, isBonus) {
     if (!G.game.run || C._noCoins) return;
-    let a = amount * (1 + P.stats.coinMul);
-    a = Math.max(1, Math.round(a));
+    const a = C.coinsOf(amount);
     if (pos) {
       // drop physical coins that fly to the player
       const n = Math.min(8, Math.max(1, Math.ceil(a / 6)));

@@ -65,7 +65,7 @@
       ['エリア', `全 ${df.areas}　守護者 ${df.areas / R.CYCLE}`],
       ['敵のHP', `${U.fmt(hp0)} 〜 ${U.fmt(hp1)}`],
       ['魂の灯火', rev ? `${rev}${d.id === 'extra' ? '　増えない' : ''}` : '灯らない'],
-      ['ドロップ', d.id === 'easy' || d.id === 'normal' ? '深さどおり' : d.id === 'hard' ? '深さより良い　品揃えは少なめ' : 'さらに良い　品揃えは少なめ'],
+      ['ドロップ', d.id === 'easy' || d.id === 'normal' ? '深さどおり' : d.id === 'hard' ? '深さより良い　金品は少なめ' : 'さらに良い　金品は少なめ'],
     ].concat(nb > 1 ? [['守護者', `${nb}体同時`]] : []);
   }
   const rows = () => BASE.map((id) => ({ id, lv: 0 })).concat(canExtra() ? [{ id: 'extra', lv: xlvOf() }] : []);

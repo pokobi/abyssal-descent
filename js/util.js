@@ -255,6 +255,9 @@ window.G = window.G || {};
       if (what === 'settings' || what === 'all') this.data.settings = def.settings;
       if (what === 'progress' || what === 'all') {
         this.data.codex = def.codex; this.data.records = def.records; delete this.data.runlog;
+        // (all: whatever else is kept beside them goes too - the guide's steps, sets of gear, what is not to be picked up. The merits are cleared by meta.js)
+        if (what === 'all') for (const k of Object.keys(this.data)) if (!(k in def) && k !== 'meta') delete this.data[k];
+        if (what === 'all') this.data.settings.autoQ = { st: 'wait' };
         try { for (const k of ['abyss_run_v1', 'abyss_run_v1_s2', 'abyss_run_v1_s3']) localStorage.removeItem(k); } catch (e) { /* ignore */ }
       }
       // (_wipe: a write takes in the larger of each count already stored - write() above; a wipe is written as it is)

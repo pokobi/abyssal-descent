@@ -155,6 +155,8 @@
       if (K.live && l.length) K.send({ t: 'ho', a: GM.area, l: l.map((p) => { const id = K.id + ':' + (++orbN), q = p.m.position; p.nid = id; p.took = orbTook(id); return [id, +q.x.toFixed(2), +q.y.toFixed(2), +q.z.toFixed(2), p.b ? IP.state(p.b) : 0]; }) }); // (and how it sets out: it comes to rest at the same place on every screen)
       return l;
     };
+    // (one put back by a run taken up again, midsave.js: named as the others are, so that those who join are told of it - K.catchUp)
+    GM.orbBack = (p) => { p.nid = K.id + ':' + (++orbN); p.took = orbTook(p.nid); };
     K.handlers.ho = function (m, from) {
       if (K.role === 'host') K.relay(m, from);
       if (away(m)) return;

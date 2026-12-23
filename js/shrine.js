@@ -758,11 +758,11 @@
     const s = best.s, def = G.SKILL_BY_ID[s.id]; if (!def) return;
     const T = st.left, own = G.player.skills.find((k, i) => i > 0 && k && k.id === s.id);
     if (best.claim) {
-      G.ui.showInteract({ key: 'ordealc' + s.id, icon: def.icon, name: def.name, rc: G.ui.R(def.rarity), cat: `試練の祠 — スキル（${RN(def.rarity)}）`, desc: `${def.desc}<br><small>台に残った刻石から1つ選択（1人1つ・早い者勝ち）${own ? '・習得済み：入手で Lv+1' : ''}</small>`, action: '選ぶ' });
+      G.ui.showInteract({ key: 'ordealc' + s.id, icon: def.icon, name: def.name, rc: G.ui.R(def.rarity), cat: `試練の祠 — スキル（${RN(def.rarity)}）`, desc: `${def.desc}<br><small>台に残った刻石から1つ選択（1人1つ・早い者勝ち）${own ? ((own.lv || 0) >= G.abilities.MAXLV ? '・習得済み：最大レベル' : '・習得済み：入手で Lv+1') : ''}</small>`, action: '選ぶ' });
       if (I.hit('interact')) confirmClaim(s);
       return;
     }
-    G.ui.showInteract({ key: 'ordeal' + s.id, icon: def.icon, name: def.name, rc: G.ui.R(def.rarity), cat: `試練の祠 — スキル（${RN(def.rarity)}）`, desc: `${def.desc}<br><small>試練：囲いの中の敵を${T}秒以内に全て倒すとこのスキルを入手${own ? '・習得済み：入手で Lv+1' : ''}</small>`, action: '選ぶ' });
+    G.ui.showInteract({ key: 'ordeal' + s.id, icon: def.icon, name: def.name, rc: G.ui.R(def.rarity), cat: `試練の祠 — スキル（${RN(def.rarity)}）`, desc: `${def.desc}<br><small>試練：囲いの中の敵を${T}秒以内に全て倒すとこのスキルを入手${own ? ((own.lv || 0) >= G.abilities.MAXLV ? '・習得済み：最大レベル' : '・習得済み：入手で Lv+1') : ''}</small>`, action: '選ぶ' });
     if (I.hit('interact')) confirm(s);
   };
   function confirm(s) {

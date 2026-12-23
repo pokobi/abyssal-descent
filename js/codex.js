@@ -4,6 +4,7 @@
   const CX = (G.codex = {});
   CX.DEF_NOTE = '敵はみな防御でダメージを抑える。防御ダウン・防御無視の合計100%でダメージ+100%。';
   const U = G.U;
+  const onPhone = () => document.documentElement.classList.contains('m');
   let view = null, ctx = null, scene = null, cam = null, model = null, raf = 0, canvas = null, animState = null;
   const TABS = [
     ['buff', '🌟 加護', () => G.BUFFS.filter((b) => b.cat !== 'pact' && !b.skill)],
@@ -255,31 +256,31 @@
     if (tab === 'weapon') {
       const s = o;
       html += bar('💥', 'ダメージ', s.dmg * (s.pellets || 1), 320, Math.round(s.dmg) + (s.pellets > 1 ? '×' + s.pellets : ''));
-      html += bar('🔁', '連射 (RPM)', s.rpm, 1500);
+      html += bar('🔁', '連射', s.rpm, 1500, s.rpm + '/分');
       html += bar('📊', 'DPS', s.dmg * (s.pellets || 1) * s.rpm / 60, 450);
       if (G.heatGun(s)) { const ht = G.weapons.heatText(); html += bar('🔥', '過熱まで', G.weapons.HEAT.FILL, 15, ht.fill) + bar('♻️', '過熱で停止', 6 - G.weapons.HEAT.LOCK, 6, ht.lock); } // (無尽: no magazine, no reload)
-      else { html += bar('📦', '装弾数', s.mag, 250); html += bar('♻️', 'リロード', 6 - s.reload, 6, s.reload.toFixed(1) + 's'); }
+      else { html += bar('📦', '装弾数', s.mag, 250); html += bar('♻️', 'リロード', 6 - s.reload, 6, s.reload.toFixed(1) + '秒'); }
       html += bar('🎯', '精度', 8 - s.spread, 8, s.spread.toFixed(1) + '°');
       html += bar('📏', '射程', s.range, 250, s.range + 'm');
       html += bar('🔭', '倍率', s.zoom, 4.5, '×' + s.zoom.toFixed(2));
       html += `<div style="margin-top:8px">${s.auto ? '<span class="tag">🔁 フルオート</span>' : s.burst ? `<span class="tag">🔂 ${s.burst}点バースト</span>` : '<span class="tag">☝️ セミオート</span>'}${s.proj ? '<span class="tag">🚀 投射物</span>' : ''}${s.pierce ? `<span class="tag">➶ 貫通${s.pierce}</span>` : ''}${s.element && G.ELEM[s.element] ? `<span class="tag">${G.ELEM[s.element].icon} ${G.ELEM[s.element].name}付与</span>` : ''}${o.el && G.Elem.BY[o.el] ? `<span class="tag" style="color:${G.Elem.BY[o.el].col}">${G.Elem.BY[o.el].icon} ${G.Elem.BY[o.el].name}属性</span>` : ''}${G.traitInfo(o) ? `<span class="tag">${G.traitInfo(o).icon} ${G.traitInfo(o).name}: ${G.traitInfo(o).desc}</span>` : ''}<span class="tag">🪙 ${s.price ? U.fmt(s.price) : '初期装備'}</span></div>`;
     } else if (tab === 'melee') {
       html += bar('💥', 'ダメージ', o.dmg, 110);
-      html += bar('⚡', '攻撃間隔', 1 / o.swing, 5, o.swing.toFixed(2) + 's');
+      html += bar('⚡', '攻撃間隔', 1 / o.swing, 5, o.swing.toFixed(2) + '秒');
       html += bar('📊', 'DPS', o.dmg / o.swing, 200);
       html += bar('📏', 'リーチ', o.range, 4.5, o.range + 'm');
       html += bar('🔨', '重撃ダメージ', o.dmg * o.heavy[0], 320, String(Math.round(o.dmg * o.heavy[0])));
       html += bar('🔨', '重撃倍率', o.heavy[0], 3.5, Math.round(o.heavy[0] * 100) + '%');
       html += bar('👟', '移動速度', o.moveMul - 0.6, 0.4, '×' + o.moveMul.toFixed(2)); // (the knife = x1.00, the top; the bar runs from x0.60)
       if (o.guard) { html += bar('🛡️', 'ガード率', o.guard[0], 1, Math.round(o.guard[0] * 100) + '%'); html += bar('🔧', 'ガード耐久', o.guard[1], 240, String(o.guard[1])); html += bar('📐', 'ガード範囲', o.guard[2] * 2, 180, o.guard[2] * 2 + '°'); }
-      html += `<div style="margin-top:8px"><span class="tag">🔑 ${G.K('w3')} で持ち替え / 左：連撃 / 右：重撃</span>${o.traitDesc ? `<span class="tag">✦ ${o.traitDesc}</span>` : ''}${o.el && G.Elem.BY[o.el] ? `<span class="tag" style="color:${G.Elem.BY[o.el].col}">${G.Elem.BY[o.el].icon} ${G.Elem.BY[o.el].name}属性</span>` : ''}${o.critChance ? `<span class="tag">💢 会心率+${Math.round(o.critChance * 100)}%</span>` : ''}<span class="tag">🪙 ${o.price ? U.fmt(o.price) : '初期装備'}</span></div>`;
+      html += `<div style="margin-top:8px"><span class="tag">🔑 ${G.K('w3')} で持ち替え / ${onPhone() ? '射撃：連撃 / 構え：重撃' : '左：連撃 / 右：重撃'}</span>${o.traitDesc ? `<span class="tag">✦ ${o.traitDesc}</span>` : ''}${o.el && G.Elem.BY[o.el] ? `<span class="tag" style="color:${G.Elem.BY[o.el].col}">${G.Elem.BY[o.el].icon} ${G.Elem.BY[o.el].name}属性</span>` : ''}${o.critChance ? `<span class="tag">💢 会心率+${Math.round(o.critChance * 100)}%</span>` : ''}<span class="tag">🪙 ${o.price ? U.fmt(o.price) : '初期装備'}</span></div>`;
     } else if (tab === 'enemy') {
       const lv = Math.max(1, o.minArea);
       html += bar('❤️', 'HP (Lv.1)', o.hp, 900);
       html += bar('⚔️', '攻撃 (Lv.1)', o.dmg, 60);
       html += bar('👟', '移動速度', o.speed, 12, o.speed.toFixed(1));
       html += bar('📐', 'サイズ', o.size, 1.6, '×' + o.size.toFixed(2));
-      html += `<div style="margin-top:8px"><span class="tag">⚔️ 攻撃：${((G.Blame && G.Blame.moves(o)) || []).join('・') || ATK[o.attack] || '-'}</span><span class="tag">🧠 ${AI[o.ai] || o.ai}</span>${(() => { const E = G.Elem, el = o.auFix || o.el; if (!el || !E.BY[el]) return ''; const L = E.BY[el]; return o.auFix ? `<span class="tag" style="color:${L.col}">${L.icon} 常に${L.name}属性（${L.name}に70%耐性）</span>` : `<span class="tag" style="color:${L.col}">${L.icon} ${L.name}属性の攻撃（${L.name}に25%耐性）</span>`; })()}${o.shield ? `<span class="tag">💠 シールド ${Math.round(o.shield * 100)}%</span>` : ''}${o.flyer ? '<span class="tag">🦇 飛行</span>' : ''}${o.elem ? `<span class="tag">${{ fire: '🔥', frost: '❄️', poison: '☠️', shock: '⚡' }[o.elem]} 属性攻撃</span>` : ''}${o.revive ? '<span class="tag">☠ 復活</span>' : ''}${o.dodge ? '<span class="tag">🌫️ 回避</span>' : ''}${o.frontArmor ? '<span class="tag">🛡 正面装甲</span>' : ''}${o.undead ? '<span class="tag">💀 不死</span>' : ''}<span class="tag">🗺️ 出現 ${firstSeen(o)}</span><span class="tag">☠ 撃破 ${G.save.data.codex.kills[o.id] || 0}</span></div>`;
+      html += `<div style="margin-top:8px"><span class="tag">⚔️ 攻撃：${((G.Blame && G.Blame.moves(o)) || []).join('・') || ATK[o.attack] || '-'}</span><span class="tag">🧠 ${AI[o.ai] || o.ai}</span>${(() => { const E = G.Elem, el = o.auFix || o.el; if (!el || !E.BY[el]) return ''; const L = E.BY[el]; return o.auFix ? `<span class="tag" style="color:${L.col}">${L.icon} 常に${L.name}属性（${L.name}に70%耐性）</span>` : `<span class="tag" style="color:${L.col}">${L.icon} ${L.name}属性の攻撃（${L.name}に25%耐性）</span>`; })()}${o.shield ? `<span class="tag">💠 シールド ${Math.round(o.shield * 100)}%</span>` : ''}${o.flyer ? '<span class="tag">🦇 飛行</span>' : ''}${o.elem ? `<span class="tag">${{ fire: '🔥 炎上', frost: '🐌 鈍化', poison: '☠️ 毒', shock: '⚡ 電撃' }[o.elem]}を付与</span>` : ''}${o.revive ? '<span class="tag">☠ 復活</span>' : ''}${o.dodge ? '<span class="tag">🌫️ 回避</span>' : ''}${o.frontArmor ? '<span class="tag">🛡 正面装甲</span>' : ''}${o.undead ? '<span class="tag">💀 不死</span>' : ''}<span class="tag">🗺️ 出現 ${firstSeen(o)}</span><span class="tag">☠ 撃破 ${G.save.data.codex.kills[o.id] || 0}</span></div>`;
     } else if (bossy(tab)) {
       // stats from a real instance at its first appearance (same numbers the fight uses)
       // (one of the hunt: as it is there - its size and its blows by hunt.js; its health is a share of the area's foes, so no bar)
@@ -315,7 +316,7 @@
       html += `<div><span class="tag">🔑 ${G.K('flask')} 長押しで薬瓶と持ち替え</span><span class="tag">🎒 インベントリの枠を使わない</span></div>`;
       html += '<div style="margin-top:6px;font-size:12px;color:var(--dim)">功績の台の「救急キット」でラン開始時に1〜3個所持。守護者を倒しても補充されない。</div>';
     } else if (tab === 'item') {
-      html += `<div><span class="tag">${G.ITEM_CAT[o.cat].icon} ${G.ITEM_CAT[o.cat].name}</span><span class="tag">🔑 ${o.cat === 'grenade' ? `${G.K('grenade')} で構え→左クリック投擲/右クリック下投げ` : (o.passive ? '所持するだけで常時発動' : o.kit ? `インベントリで${o.data.chisel ? '武器' : '防具'}へドラッグ` : o.slot === 'heal' ? `${G.K('flask')} 長押しで選択` : `${G.K('item1')} で使用`)}</span><span class="tag">🪙 ${U.fmt(o.price)}</span></div>`;
+      html += `<div><span class="tag">${G.ITEM_CAT[o.cat].icon} ${G.ITEM_CAT[o.cat].name}</span><span class="tag">🔑 ${o.cat === 'grenade' ? `${G.K('grenade')} で構え→${onPhone() ? '射撃で投擲/構えで下投げ' : '左クリック投擲/右クリック下投げ'}` : (o.passive ? '所持するだけで常時発動' : o.kit ? `インベントリで${o.data.chisel ? '武器' : '防具'}へドラッグ` : o.slot === 'heal' ? `${G.K('flask')} 長押しで選択` : `${G.K('item1')} で使用`)}</span><span class="tag">🪙 ${U.fmt(o.price)}</span></div>`;
     } else if (tab === 'ult') {
       html += skBars(sp, true);
       { const cd = sp ? sp.cd : o.cd; html += bar('⏳', 'クールタイム', cd, 160, +cd.toFixed(1) + '秒'); }
@@ -364,9 +365,9 @@
     pillars: { icon: '🗿', rarity: 'epic', desc: '闇から立ち上がる無数の石柱の海。継ぎ目が光った柱は闇へ沈み、乗ったままだと一緒に沈む。入口から門までは沈まない柱の道がつながる。' },
     catacombs: { icon: '⚰️', rarity: 'rare', desc: '骨の棚が段々に積み上がる細長い納骨の大回廊。高さ4.5mと9mの二段の通路が続く。納骨室の鉄格子の扉を閉めれば、敵は叩き壊すまで足止めされる。' },
     castle: { icon: '🏰', rarity: 'rare', desc: '血の色の月の下、山の斜面に三段に築かれた古城。胸壁から飛び降りられるが、上るには階段しかない。外郭の大釜を傾けると、城壁の下に煮え油が流れて燃え上がる。' },
-    flooded: { icon: '🌊', rarity: 'rare', desc: '洞窟の底に沈んだ町。道は壁の上と屋根で、水中では移動が遅くジャンプもほぼできない。水門の車輪を回すと激流が通りを横切り、水の中の敵を押し流す。' },
-    foundry: { icon: '🔥', rarity: 'epic', desc: '溶けた鉄の湖の上に建つ、まだ機械の動く溶鉱炉。溶鉄に落ちると熱に弾き返されて元の地点に戻る。吊られたるつぼを撃つと真下に溶鉄が降り注ぐ。' },
-    frozen: { icon: '❄️', rarity: 'rare', desc: '凍りついた地底湖の上の氷窟。氷の床はよく滑り、爆発や落ちる氷柱でひびが入って二度目で割れる。水に落ちると最後に立っていた岸へ戻される。' },
+    flooded: { icon: '🌊', rarity: 'rare', desc: '洞窟の底に沈んだ町。道は壁の上と屋根で、水中では移動が遅い。ジャンプ長押しで浮き上がり、壁の上に上がれる。水門の車輪を回すと激流が通りを横切り、水の中の敵を押し流す。' },
+    foundry: { icon: '🔥', rarity: 'epic', desc: '溶けた鉄の湖の上に建つ、まだ機械の動く溶鉱炉。溶鉄に落ちると燃え続けるが、鉄のはしごで上がれる。吊られたるつぼを撃つと真下に溶鉄が降り注ぐ。' },
+    frozen: { icon: '❄️', rarity: 'rare', desc: '凍りついた地底湖の上の氷窟。氷の床はよく滑り、爆発や落ちる氷柱でひびが入って二度目で割れる。水に落ちても泳いで縁から上がれるが、深く沈むと奈落に呑まれる。' },
     sanctum: { icon: '☁️', rarity: 'epic', desc: '偽りの空に浮かぶ白い石の島々の神殿。雲の下は闇。島の縁の風の像を目覚めさせると、突風が敵を奈落へ押し流す。' },
     ruin: { icon: '🕳️', rarity: 'epic', desc: '蒼い炎が燃える迷宮の最奥の廃都。谷で二分された3階建てで、「湧き墓」が中層より多い。谷底と床の裂け目から噴く蒼炎に触れると高レベルの炎上。' },
     spire: { icon: '⛪', rarity: 'epic', desc: '奈落へ逆さに落ち、谷に挟まった大聖堂。天井だったヴォールトの上を歩く。交差部の大穴と東西の切れ目の先は奈落。' },

@@ -588,8 +588,10 @@
     G.ui.toast(`✨ 呪い${names}が解けた`, 'good');
     return cs.length;
   };
+  // (from what any draw may bring: none for a skill you do not have, no pact, no relic)
+  AR.goodBuffs = (minTier) => GM.buffPool().filter((b) => G.RARITY[b.rarity].tier >= (minTier || 0));
   AR.randomGoodBuff = function (minTier) {
-    const pool = G.BUFFS.filter((b) => b.cat !== 'curse' && G.RARITY[b.rarity].tier >= (minTier || 0) && (P.buffs.get(b.id) || 0) < b.max && G.buffNeedOk(b));
+    const pool = AR.goodBuffs(minTier);
     const b = U.pick(pool); if (!b) return null;
     P.addBuff(b.id); G.ui.itemCard(b, '[加護]'); G.ui.toast(`${b.icon} ${b.name} を入手`, 'good');
     return b;
@@ -612,8 +614,8 @@
     { id: 'cursed_spring', npc: '泉の番人', icon: '⛲', text: '「この泉の水は力を授ける。だが、時に呪いも運ぶ」',
       opts: () => [{ icon: '🥤', label: '泉の水を飲む', sub: '50%で加護 / 50%で呪い', run: () => { G.sfx.drink(); if (Math.random() < 0.5) AR.randomGoodBuff(1); else AR.addCurse(); } }] },
     { id: 'lost_soul', npc: '迷える魂', icon: '👻', text: '「…さむい…なにか…わけて…」\n施せば何かを返してくれそうだ。',
-      opts: () => [{ icon: '🪙', label: `${cost(80)}🪙 施す`, sub: 'レア以上の加護を1つ入手', disabled: GM.run.coins < cost(80), run: () => { GM.run.coins -= cost(80); AR.randomGoodBuff(2); } },
-        { icon: '🗡️', label: '魂を斬り払う', sub: '+' + cost(150) + '🪙 ／ 呪い「狩られる者」', run: () => { G.combat.coins(cost(150), null, '魂の残り香'); AR.addCurse('c_hunted'); } }] },
+      opts: () => [{ icon: '🪙', label: `${cost(80)}🪙 施す`, sub: 'レア以上の加護を1つ入手', disabled: GM.run.coins < cost(80) || !AR.goodBuffs(2).length, run: () => { GM.run.coins -= cost(80); AR.randomGoodBuff(2); } },
+        { icon: '🗡️', label: '魂を斬り払う', sub: '+' + G.combat.coinsOf(cost(150)) + '🪙 ／ 呪い「狩られる者」', run: () => { G.combat.coins(cost(150), null, '魂の残り香'); AR.addCurse('c_hunted'); } }] },
     // a worn piece of armour forged anew: every enchantment on it at the top of what its rarity draws (G.enchantBand), for a curse
     { id: 'ghost_smith', npc: '亡霊の鍛冶師', icon: '⚒️', text: '「その鎧、鍛え直してやろう。代価は…お前の運だ」',
       opts: () => { const hi = (it, E) => G.enchantBand(E, G.ARMOR_BY_ID[it.id].rarity)[1]; // (the top of what the piece's rarity draws)

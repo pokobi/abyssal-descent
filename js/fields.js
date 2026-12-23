@@ -102,7 +102,7 @@
     const w = G.world;
     if (w && w.iceTiles && G.FieldGen && G.FieldGen.iceHit && pos.y < 3) G.FieldGen.iceHit(w, pos.x, pos.z, Math.max(1.5, r * 0.8), 1); // (the frozen lake's ice cracks and breaks)
     if (!w || !w.fields) return;
-    for (const f of w.fields) if (f.kind === 'oil' && f.burnT <= 0 && pos.y < 3 && pos.x > f.x0 - r && pos.x < f.x1 + r && pos.z > f.z0 - r && pos.z < f.z1 + r) F.ignite(f);
+    for (const f of w.fields) if (f.kind === 'oil' && f.burnT <= 0 && Math.abs(pos.y - f.y) < 3 && pos.x > f.x0 - r && pos.x < f.x1 + r && pos.z > f.z0 - r && pos.z < f.z1 + r) F.ignite(f);
   };
   F.ignite = function (f) {
     f.burnT = 9;
@@ -161,11 +161,11 @@
       if (el === 'water' && e.st && e.st.burn) { e.st.burn = 0; e.st.burnLv = 0; }
     }
   }
-  // the first time you go into water with no bed under it (the frozen lake): how to keep afloat
+  // the first time you swim: how to keep afloat (open: no bed under it, the frozen lake - too far down is the abyss)
   function deepTip(w, P) {
     if (seen.k.deep || P.dead || !w.deepWater || !P.swimming) return;
-    if (!w.deepWater.some((d) => d.open && P.pos.x > d.x0 && P.pos.x < d.x1 && P.pos.z > d.z0 && P.pos.z < d.z1)) return;
-    seen.k.deep = true; G.ui.toastSmall(`💧 深い水：${G.K('jump')} 長押しで浮上・縁へ進みながら長押しで上陸・沈み続けると奈落`);
+    const at = w.deepWater.find((d) => P.pos.x > d.x0 && P.pos.x < d.x1 && P.pos.z > d.z0 && P.pos.z < d.z1); if (!at) return;
+    seen.k.deep = true; G.ui.toastSmall(`💧 深い水：${G.K('jump')} 長押しで浮上・縁へ進みながら長押しで上陸${at.open ? '・沈み続けると奈落' : ''}`);
   }
   function boilLava(f, dt, dist) {
     const cam = G.camera.position, blue = !!f.blue, y = f.y + 0.05;
@@ -224,16 +224,16 @@
         const n = Math.min(3.5, (f.x1 - f.x0) * (f.z1 - f.z0) * 0.12 + 0.6) * dt * 9;
         for (let k = Math.random() < n % 1 ? 1 : 0, m = Math.floor(n); k <= m; k++) G.fx.flameLick(U.rand(f.x0, f.x1), f.y + 0.06, U.rand(f.z0, f.z1), U.rand(1.7, 2.8), 0x4a9cff);
       }
-      if (f.kind === 'poison' && Math.random() < dt * 3) G.fx.norm.spawn(U.rand(f.x0, f.x1), 0.1, U.rand(f.z0, f.z1), 0, 0.4, 0, 1.4, 0.2, 0.7, 0.4, 0.85, 0.15, 0.5, -0.1, 0.5);
+      if (f.kind === 'poison' && Math.random() < dt * 3) G.fx.norm.spawn(U.rand(f.x0, f.x1), f.y + 0.1, U.rand(f.z0, f.z1), 0, 0.4, 0, 1.4, 0.2, 0.7, 0.4, 0.85, 0.15, 0.5, -0.1, 0.5);
       if (f.kind === 'vent' && Math.random() < dt * 14) G.fx.norm.spawn(U.rand(f.x0, f.x1), 0.2, U.rand(f.z0, f.z1), U.rand(-0.2, 0.2), U.rand(5, 9), U.rand(-0.2, 0.2), 0.7, 0.15, 0.6, 0.85, 0.92, 1, 0.35, 0, 0.6);
       if (f.kind === 'oil' && f.burnT > 0) {
         f.burnT -= dt;
-        if (Math.random() < dt * (f.x1 - f.x0) * (f.z1 - f.z0) * 3) G.fx.flameLick(U.rand(f.x0, f.x1), 0.05, U.rand(f.z0, f.z1), U.rand(1.6, 2.6));
+        if (Math.random() < dt * (f.x1 - f.x0) * (f.z1 - f.z0) * 3) G.fx.flameLick(U.rand(f.x0, f.x1), f.y + 0.05, U.rand(f.z0, f.z1), U.rand(1.6, 2.6));
       }
       // oil catches from fire zones and burning foes standing in it
       if (f.kind === 'oil' && f.burnT <= 0 && doTick) {
         if (C.zones.some((z) => z.kind === 'fire' && !z.enemy && z.pos.x > f.x0 - z.r && z.pos.x < f.x1 + z.r && z.pos.z > f.z0 - z.r && z.pos.z < f.z1 + z.r)) F.ignite(f);
-        else for (const e of G.enemies.list) if (e.alive && e.st && e.st.burn > 0 && inside(f, e.pos) && e.pos.y < 0.5) { F.ignite(f); break; }
+        else for (const e of G.enemies.list) if (e.alive && e.st && e.st.burn > 0 && inside(f, e.pos) && Math.abs(e.pos.y - f.y) < 0.5) { F.ignite(f); break; }
       }
       // ---- the player ----
       const onGround = P.grounded && feet.y < f.y + 0.25 && feet.y > f.y - 0.3;

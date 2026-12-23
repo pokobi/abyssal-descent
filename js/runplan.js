@@ -9,7 +9,7 @@
     easy: { name: 'イージー', en: 'EASY', icon: '🌙', col: '#7acb6a', areas: 14, mul: 0.65, segs: [['grave', 3], ['grave', 5]], draw: [[0], [0, 1]], depth: [0, 0], desc: '短めのラン。敵も穏やか。' },
     normal: { name: 'ノーマル', en: 'NORMAL', icon: '⚔️', col: '#e0c070', areas: 21, mul: 1, segs: [['grave', 3], ['gate', 5], ['halls', 7]], draw: [[0], [1, 2], [2, 3]], depth: [0, 0, 0], desc: '標準の難易度。' },
     hard: { name: 'ハード', en: 'HARD', icon: '🔥', col: '#e07040', areas: 21, mul: 1.5, segs: [['gate', 3], ['halls', 6], ['ruin', 9]], draw: [[0, 1], [1, 2], [2, 3]], depth: [0, 8, 16], desc: '手強い敵・深層の変異体・異変が現れる。' },
-    extra: { name: 'エクストラ', en: 'EXTRA', icon: '☠️', col: '#78b0f0', areas: 21, mul: 3, segs: [['ruin', 6], ['ruin', 10], ['ruin', 10]], draw: [[0, 1], [2, 3], [3]], depth: [6, 22, 34], desc: '最も過酷な難易度。魂の灯火は最初の1つだけ。' },
+    extra: { name: 'エクストラ', en: 'EXTRA', icon: '☠️', col: '#78b0f0', areas: 21, mul: 3, segs: [['ruin', 6], ['ruin', 10], ['ruin', 10]], draw: [[0, 1], [2, 3], [3]], depth: [6, 22, 34], desc: '最も過酷な難易度。ラン中に魂の灯火は増えない。' },
   };
   R.FIELD_NAME = { grave: '墓地', gate: '城門', halls: '大回廊', ruin: '廃墟', hamlet: '廃村', dusk: '夕暮れの都', catacombs: '地下墓所', castle: '古城', flooded: '水没回廊', foundry: '溶鉱炉', frozen: '氷窟', sanctum: '天空の神殿', battlefield: '古戦場', shaft: '大縦坑', mine: '廃坑', pillars: '石柱の海', spire: '逆さの尖塔', plant: '廃発電所' };
   // ---- the fields of a run: four depth tiers of three fields each. A difficulty's segments name the tier (by its first field, as above);

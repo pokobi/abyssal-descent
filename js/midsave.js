@@ -19,7 +19,7 @@
   };
   // (hold: a reason from outside not to write one now - an area whose foes were made for more than one player)
   MS.hold = null;
-  MS.canSave = () => !(MS.hold && MS.hold()) && GM && !GM.tutorial && G.world && GM.run && !GM.run.dev && !(G.Dev && G.Dev.on()) && GM.area && !GM.transitioning && !P.dead && ['playing', 'paused', 'resuming', 'modal', 'inv'].includes(GM.state) && GM.stage && GM.stage !== 'title' && !GM._restoring && !(GM._boonDue > performance.now()) && !(GM._shopDue > performance.now()) && !(GM._swapOpen && GM.state === 'modal');
+  MS.canSave = () => !(MS.hold && MS.hold()) && GM && !(G.Forge && G.Forge.choosing()) && !GM.tutorial && G.world && GM.run && !GM.run.dev && !(G.Dev && G.Dev.on()) && GM.area && !GM.transitioning && !P.dead && ['playing', 'paused', 'resuming', 'modal', 'inv'].includes(GM.state) && GM.stage && GM.stage !== 'title' && !GM._restoring && !(GM._boonDue > performance.now()) && !(GM._shopDue > performance.now()) && !(GM._swapOpen && GM.state === 'modal');
   MS.tick = function () {
     if (!MS.canSave()) return;
     const t0 = performance.now();
@@ -216,7 +216,7 @@
     if (G.Haul) G.Haul.load(S.haul);
     for (const g of S.ground || []) { if (G.Inv.def({ type: g.it.t, id: g.it.id })) G.Inv.dropToGround(G.Inv.de(g.it), V(...g.pos), { rest: g }); }
   }
-  function restorePickups(S) { for (const p of S.pickups || []) if (p.kind === 'coin') G.combat.spawnPickup(p.kind, V(...p.pos), p.value); } // (an older save's healing drops are left out: there are none any more)
+  function restorePickups(S) { for (const p of S.pickups || []) if (p.kind === 'coin' || (p.kind === 'orb' && p.value === GM.HEAL_DROP_K)) { const q = G.combat.spawnPickup(p.kind, V(...p.pos), p.value); if (q && p.kind === 'orb' && GM.orbBack) GM.orbBack(q); } } // (a drop of healing from before they went by your max HP is left out)
   function applyBoss(S) {
     const w = G.world;
     restoreChests(S); restorePickups(S);

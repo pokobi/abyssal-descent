@@ -456,9 +456,10 @@
     const own = P.skills.find((s, i) => i > 0 && s && s.id === t.id);
     const full = !P.freeSkill();
     const cat = `刻石 — スキル（${RN(def.rarity)}）${t.src === 'foe' ? '・敵から奪ったスキル' : '・試練の褒美'}`;
-    const note = own ? `<br><small>習得済み：拾うと Lv+1</small>` : full ? `<br><small>スキル枠が満杯：拾うと入れ替えるスキルを選択</small>` : '';
-    G.ui.showInteract({ key: 'st' + t.id + (own ? 'o' : full ? 'f' : ''), icon: def.icon, name: def.name, rc, cat, desc: def.desc + note, action: '拾う' });
-    if (I.hit('interact')) SS.take(t);
+    const top = !!own && (own.lv || 0) >= G.abilities.MAXLV;
+    const note = top ? '<br><small>習得済み：最大レベル</small>' : own ? `<br><small>習得済み：拾うと Lv+1</small>` : full ? `<br><small>スキル枠が満杯：拾うと入れ替えるスキルを選択</small>` : '';
+    G.ui.showInteract({ key: 'st' + t.id + (top ? 'm' : own ? 'o' : full ? 'f' : ''), icon: def.icon, name: def.name, rc, cat, desc: def.desc + note, action: top ? null : '拾う' });
+    if (!top && I.hit('interact')) SS.take(t);
   };
   // read: the stone being read ({ t, at })
   SS.reading = null;

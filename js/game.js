@@ -1014,7 +1014,7 @@
     GM.route = []; GM.rewardPending = null;
     GM.enterArea(1, 'combat');
     if (G.Warm && !GM._uiWarmed) { GM._uiWarmed = true; G.Warm.ui(); }
-    setTimeout(() => { if (G.Flask) G.ui.itemCard(G.Flask.card(), `[${G.K('flask')} で飲む]`, { noBanner: true }); G.ui.itemCard(G.ITEM_BY_ID.g_frag, `[${G.K('grenade')} で構え→クリックで投擲]`, { noBanner: true }); G.ui.toastSmall(`💡 ${G.K('status')}：インベントリ・装備・ステータス`); }, 3200);
+    setTimeout(() => { if (G.Flask) G.ui.itemCard(G.Flask.card(), `[${G.K('flask')} で飲む]`, { noBanner: true }); G.ui.itemCard(G.ITEM_BY_ID.g_frag, `[${G.K('grenade')} で構え→${document.documentElement.classList.contains('m') ? '射撃' : 'クリック'}で投擲]`, { noBanner: true }); G.ui.toastSmall(`💡 ${G.K('status')}：インベントリ・装備・ステータス`); }, 3200);
   };
   // ---------------- attachments: stash & moving between weapons ----------------
   // A part taken off a weapon (by hand, a weapon traded in or given up): into the bag as it is, never fitted onto another weapon by
@@ -1806,9 +1806,9 @@
       G.combat.coins(Math.round(G.Run.income(base)), null, 'エリアクリア');
     }
     const par = 45 + (O && O.total ? O.total * 3 : 40);
-    if (pay && !bossKill && stage !== 'trial' && t < par && !(O && O.noRush)) { const b = Math.round(G.Run.income((60 + n * 8) * (P.has('e_speedrun') ? 2 : 1))); setTimeout(() => { G.combat.coins(b, null, '速攻'); G.ui.feed(`⏱ 速攻ボーナス +${b}`, 'big'); }, 500); }
+    if (pay && !bossKill && stage !== 'trial' && t < par && !(O && O.noRush)) { const b = Math.round(G.Run.income((60 + n * 8) * (P.has('e_speedrun') ? 2 : 1))); setTimeout(() => { G.combat.coins(b, null, '速攻'); G.ui.feed(`⏱ 速攻ボーナス +${G.combat.coinsOf(b)}`, 'big'); }, 500); }
     const flawless = GM.areaDamage <= 0;
-    if (pay && flawless && stage !== 'trial') { const b = Math.round(G.Run.income((80 + n * 10) * (P.has('e_flawless') ? 2 : 1))); setTimeout(() => { G.combat.coins(b, null, '無傷'); G.ui.feed(`🏅 無傷ボーナス +${b}`, 'big'); }, 900); }
+    if (pay && flawless && stage !== 'trial') { const b = Math.round(G.Run.income((80 + n * 10) * (P.has('e_flawless') ? 2 : 1))); setTimeout(() => { G.combat.coins(b, null, '無傷'); G.ui.feed(`🏅 無傷ボーナス +${G.combat.coinsOf(b)}`, 'big'); }, 900); }
     if (pay) G.buffs.emit('onAreaClear', { flawless, time: t });
     if (stage !== 'trial') G.ui.banner(bossKill && G.Run.isLast(GM.area) ? 'FALLEN' : 'AREA CLEAR', bossKill ? (G.Run.isLast(GM.area) ? '— 最後の守護者は倒れた —' : '— 守護者は倒れた —') : '— 次の道を選べ —');
     if (G.Areas.later) G.Areas.later(2, () => G.sfx.ui('clear')); else G.sfx.ui('clear'); // (a frame of its own: its first making took 20 ms of the clear's frame)
@@ -2645,7 +2645,7 @@
     } else if (best.type === 'npc') {
       G.ui.showInteract({ key: 'npc' + best.it.ev.id, icon: best.it.ev.icon, name: best.it.ev.npc, rc: best.it.ev.rc || '#b080e0', cat: best.it.ev.cat || '話しかける', desc: best.it.ev.desc || '何か用があるようだ…', action: best.it.ev.act || '話す' }); // (a thing rather than a person - the training hall's stele - says so: ev.cat / desc / act)
     } else if (best.type === 'shrine') {
-      G.ui.showInteract({ key: 'shrine', icon: '⛩️', name: '祈りの祭壇', rc: '#60d0c0', cat: '全回復・防具の修理＋強化を1つ', desc: '1回のみ', action: '祈る' });
+      G.ui.showInteract({ key: 'shrine', icon: '⛩️', name: '祈りの祠', rc: '#60d0c0', cat: '全回復・防具の修理＋強化を1つ', desc: '1回のみ', action: '祈る' });
     } else if (best.type === 'anvil') {
       G.ui.showInteract({ key: 'anvil' + coins, icon: '⚒️', name: '工房の金床', rc: '#e08040', cat: '防具工房', desc: 'メインとエンチャントのリロール・防具の修理', action: '使う' });
     } else if (best.type === 'cauldron') {
@@ -2785,11 +2785,12 @@
       if (have) note += ` 所持 ×${have}`;
     } else if (o.kind === 'ult') {
       cat = `🌟 アルティメット [${G.input.skillKey(0)}] · CT ${ob.cd}秒`;
-      const cur = P.skills[0]; note = cur ? `⚠ 現在の ${cur.def.icon} ${cur.def.name} と入れ替え` : `${G.input.skillKey(0)}に装備`;
+      const cur = P.skills[0]; note = cur && cur.id === ob.id ? '習得済み' : cur ? `⚠ 現在の ${cur.def.icon} ${cur.def.name} と入れ替え` : `${G.input.skillKey(0)}に装備`;
     } else if (o.kind === 'skill') {
       cat = `🔮 スキル [${G.input.skillKeys().join('/')}] · CT ${Math.round(ob.cd * G.abilities.SKILL_CD_MUL)}秒`;
       const free = P.freeSkill();
-      if (!free) note = '⚠ スキル枠が満杯：購入時に交換する枠を選択';
+      if (P.skills.some((s) => s && s.id === ob.id)) note = '習得済み';
+      else if (!free) note = '⚠ スキル枠が満杯：購入時に交換する枠を選択';
       else note = `空き枠 ${G.input.skillKey(free)} に装備`;
     } else {
       const n = P.buffs.get(ob.id) || 0;
@@ -2847,6 +2848,8 @@
       if (run.coins < o.price) return deny('🪙 コインが足りない');
       const rack = !!(o.slot && o.slot.rack && (o.kind === 'weapon' || o.kind === 'melee') && G.Arsenal && G.Arsenal.rackTake);
       const done = () => { run.coins -= o.price; o.sold = true; GM.quietUntil = performance.now() + 1200; G.sfx.ui('buy'); if (rack) { for (const c of o.mesh.children) if (c !== o.disp) c.visible = false; } else { G.fx.sparks(o.pos, null, 20, 0xffd070, 4); G.fx.ring(o.pos.clone().setY(o.slot.y), 0.8, 0xffd070, 0.5); o.mesh.visible = false; } G.ui.showInteract(null); G.ui.toast(`${ob.icon} ${ob.name} を購入`, 'good'); if (o.kind !== 'item' && o.kind !== 'forge' && o.kind !== 'tome') G.ui.itemCard(ob, o.kind === 'skill' ? '[スキル]' : o.kind === 'ult' ? `[${G.input.skillKey(0)} アルティメット]` : o.kind === 'weapon' ? '[武器]' : o.kind === 'melee' ? `[近接：${G.K('w3')}]` : o.kind === 'revive' ? '[魂の灯火]' : o.kind === 'attachment' ? '[装着]' : '[加護]'); G.ui.refreshWeapon(); G.ui.refreshItems(); if (o.kind !== 'revive' && o.kind !== 'forge' && o.kind !== 'tome') G.save.mark(o.kind === 'buff' ? 'buffs' : 'items', ob.id); };
+      if ((o.kind === 'skill' || o.kind === 'ult') && P.skills.some((s) => s && s.id === ob.id)) return deny(`${ob.icon} ${ob.name} は習得済み`);
+      if ((o.kind === 'buff' || o.kind === 'relic') && (P.buffs.get(ob.id) || 0) >= ob.max) return deny(`${ob.icon} ${ob.name} はこれ以上入手できない`);
       if (o.kind === 'buff') { P.addBuff(ob.id); return done(); }
       if (o.kind === 'armor') { G.Inv.give(P, 'armor', ob.id, 1, { ench: (o.inst && o.inst.ench) || [], main: o.inst && o.inst.main }); return done(); }
       if (o.kind === 'revive') { P.revives++; G.sfx.ui('rare'); return done(); }
@@ -2879,13 +2882,13 @@
         const cur = P.skills[0]; if (!cur) return give();
         // (there is one ultimate slot: what you have goes for good - asked first, not swapped on one press; turned down, nothing is bought)
         const price = o.free ? '無料' : U.fmt(o.price) + '🪙';
-        return GM.skillSwap(ob.id, { keepLabel: 'やめる', keepSub: `${cur.def.icon} ${cur.def.name} のまま・お金は払わない`, why: `${ob.icon} <b>${ob.name}</b>（${price}）を使うには今の ${cur.def.icon} <b>${cur.def.name}</b> を手放します。手放したアルティメットは戻りません${cur.lv ? '。強化したレベルも失われます' : ''}。`,
+        return GM.skillSwap(ob.id, { keepLabel: 'やめる', keepSub: `${cur.def.icon} ${cur.def.name} のまま・コインは払わない`, why: `${ob.icon} <b>${ob.name}</b>（${price}）を使うには今の ${cur.def.icon} <b>${cur.def.name}</b> を手放します。手放したアルティメットは戻りません${cur.lv ? '。強化したレベルも失われます' : ''}。`,
           onPick: () => { P.skills[0].cd = 20; done(); } });
       }
       if (o.kind === 'skill') {
         const free = P.freeSkill();
         if (free) { P.skills[free] = G.abilities.makeSlot(ob.id); return done(); }
-        return GM.skillSwap(ob.id, { trade: true, keepLabel: 'やめる', keepSub: 'お金は払わない', why: `${ob.icon} <b>${ob.name}</b>（${o.free ? '無料' : U.fmt(o.price) + '🪙'}）を覚えるにはスキルを1つ手放します。手放したスキルは換金されます。`, onPick: () => done() });
+        return GM.skillSwap(ob.id, { trade: true, keepLabel: 'やめる', keepSub: 'コインは払わない', why: `${ob.icon} <b>${ob.name}</b>（${o.free ? '無料' : U.fmt(o.price) + '🪙'}）を覚えるにはスキルを1つ手放します。手放したスキルは換金されます。`, onPick: () => done() });
       }
       if (o.kind === 'attachment') {
         const ok = G.weapons.gunsInOrder().concat(ob.slot === 'core' && P.melee ? [P.melee] : []).map((pw) => [pw, P.weapons.indexOf(pw)]).filter(([pw]) => G.attOk(ob, pw)); // (a 属性コア fits the melee weapon too)

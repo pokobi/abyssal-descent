@@ -87,9 +87,9 @@ const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.ga
       })()`).then(JSON.parse);
       await sleep(700);
       // (the word over the bar is put there by the page's own next frames: looked for over a second, the hold is a longer one. A bar is
-      // only there for a foe in front of the camera: that guest looks at it)
+      // only there for a foe in front of the camera, over its head: that guest looks at it, up at one that stands close)
       const Gs = JSON.parse(await g.eval(`(async () => JSON.stringify(await (async () => { const b = G.bosses.list.find((q) => q && q.hu && (q.mbI | 0) === ${t.i}), m = b && b.main, bar = () => m && m.bar && m.bar.el;
-        for (let k = 0; k < 10 && !(bar() && bar().querySelector('.hn .op')); k++) { const P = G.player; P.yaw = Math.atan2(-(b.pos.x - P.pos.x), -(b.pos.z - P.pos.z)); P.pitch = 0; await new Promise((r) => setTimeout(r, 100)); }
+        for (let k = 0; k < 10 && !(bar() && bar().querySelector('.hn .op')); k++) { const P = G.player; P.yaw = Math.atan2(-(b.pos.x - P.pos.x), -(b.pos.z - P.pos.z)); P.pitch = Math.atan2(m.pos.y + m.height - G.camera.position.y, Math.hypot(b.pos.x - P.pos.x, b.pos.z - P.pos.z)) * 0.8; await new Promise((r) => setTimeout(r, 100)); }
         const el = bar();
         const left = ${JSON.stringify(H.at)}.filter(([x, z]) => G.fx.teleAll().some((o) => o.active && Math.hypot(o.m.position.x - x, o.m.position.z - z) < 0.3)).length;
         return { stun: m ? +(m.st.stun || 0).toFixed(2) : -1, chip: !!(el && el.querySelector('.hn .op')), icon: el ? el.querySelector('.st').textContent : '', left }; })()))()`));

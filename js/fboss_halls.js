@@ -1581,7 +1581,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     // ---- the entry, its depth and its element
     const def = { id: ID, name: '六つ腕の空鎧', title: 'THE HOLLOW ARMOUR', icon: '🛡', field: true,
       desc: '大回廊に並ぶ飾りの甲冑が寄り集まった巨体。中は空で、継ぎ目から青白い光が漏れる。',
-      mech: ['兜の中の光が弱点', '腕を落とすとその技は出ない', '構えた盾の正面は硬い', '薙ぎ払いは跳ぶ・回転斬りはしゃがむ', 'HP30%で上の胴が外れる'] };
+      mech: ['兜の中の光が弱点', '腕を落とすとその技は出ない', '構えた盾の正面は硬い', '薙ぎ払いは跳ぶ・回転斬りはしゃがむ', 'HP32%で上の胴が外れる'] };
     if (!G.BOSS_BY_ID[ID]) G.BOSSES.push(def);
     G.BOSS_BY_ID[ID] = G.BOSSES.find((b) => b.id === ID);
     if (G.Elem && G.Elem.BOSS) G.Elem.BOSS[ID] = ['ice', 'volt'];

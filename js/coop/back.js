@@ -178,7 +178,7 @@
     if (K._cut) return;
     const g = GM(), c = (K._cut = { code: o.code, until: o.until || Date.now() + WAIT, title: o.title || 'ホストとの接続が切れた', boot: !!o.boot, note: '', ga: null, over: '' });
     if (!c.boot) {
-      closeNet(); K.live = false; K._post = true;
+      closeNet(); K.live = false; K._post = true; if (K.Watch) K.Watch.at(null);
       g.state = 'modal'; G.input.exitLock(); G.ui.clearScreen(); G.ui.statusOverlay(false); if (G.InvUI.isOpen()) G.InvUI.close();
       for (const e of [K.hudEl, K.waitEl, K.msgEl, document.getElementById('coop-gate'), document.getElementById('coop-spec'), document.getElementById('coop-rv')]) if (e) e.style.display = 'none';
       K.notice('out');

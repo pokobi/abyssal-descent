@@ -206,6 +206,7 @@
 
   // ---------------- its beat ----------------
   let last = 0, slow = 0, was = false;
+  MH.fresh = () => { last = 0; slow = 0; }; // (all of it again at the next beat: another is drawn in it from here on, js/coop/watch.js)
   MH.tick = function (play) {
     if (!play || !G.player || !G.player.stats || !G.game || !G.game.run || !G.ui.abEls) { if (was) { was = false; MH.petals(null); cls(hl, 'on', false); cls(layer, 'inhand', false); cls(layer, 'ready', false); } return; }
     const t = performance.now(); if (t - last < 32) return; last = t; was = true;

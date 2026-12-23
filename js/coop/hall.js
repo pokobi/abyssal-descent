@@ -373,7 +373,7 @@
     const g = GM(), P = G.player;
     // (the run's 功績, as this player leaves it. Not twice: K.payRun)
     K.payRun('quit');
-    K.live = false; K._post = false; goWait = 0;
+    K.live = false; K._post = false; goWait = 0; if (K.Watch) K.Watch.at(null);
     for (const e of [K.backEl, K.waitEl, K.msgEl, document.getElementById('coop-gate'), document.getElementById('coop-spec'), document.getElementById('coop-rv')]) if (e) e.style.display = 'none';
     if (K.hudEl) K.hudEl.style.display = 'none';
     if (K.clearViz) K.clearViz();

@@ -230,18 +230,19 @@
     host.appendChild(arcEl); arcFg = arcEl.querySelector('.ca-fg'); arcN = arcEl.querySelector('.ca-nt');
     arcFg.setAttribute('stroke-dasharray', ARC_L.toFixed(1));
   }
-  function arc(p, first) {
+  function arc(p, first, of) {
     const on = p > 0;
     if (!arcEl) { if (!on) return; arcMake(); if (!arcEl) return; }
     if (on !== arcOn) { arcOn = on; arcEl.classList.toggle('on', on); }
     if (!on) { if (arcLv) { arcLv = 0; arcEl.className = ''; } return; }
-    const lv = S ? S.lv : 1;
+    const lv = of || (S ? S.lv : 1);
     if (lv !== arcLv) {
       arcLv = lv; arcEl.classList.toggle('l2', lv === 2); arcEl.classList.toggle('l3', lv === 3);
       arcN.setAttribute('d', (first ? [first, 1] : []).map((q) => { const a = q * Math.PI * 2 - Math.PI / 2, c = Math.cos(a), n = Math.sin(a); return `M${(c * 24).toFixed(1)} ${(n * 24).toFixed(1)}L${(c * 30).toFixed(1)} ${(n * 30).toFixed(1)}`; }).join(''));
     }
     arcFg.setAttribute('stroke-dashoffset', (ARC_L * (1 - p)).toFixed(1));
   }
+  SC.arc = arc;   // (of: the step of the one watched - js/coop/watch.js)
   function flashArc() { if (!arcEl) return; arcEl.classList.remove('hit'); void arcEl.offsetWidth; arcEl.classList.add('hit'); }
 
   // ---------------- its sounds ----------------

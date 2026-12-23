@@ -565,6 +565,7 @@
     if (id) { el.style.setProperty('--mc', rgbHex(D[id].col)); if (!ln) { ln = document.createElement('div'); ln.className = 'myth-line'; el.appendChild(ln); } }
     else if (ln) ln.remove();
   }
+  MS.hudSet = hudSet;
   MS.hudOn = () => { const el = document.getElementById('weapon-info'); return !!(el && el.classList.contains('myth')); };
 
   // ---------------------------------------------------------------- fired: each gun's own muzzle, trail and sound; its effect made plain

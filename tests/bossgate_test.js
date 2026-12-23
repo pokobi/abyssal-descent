@@ -24,7 +24,8 @@ const FIELDS = 'battlefield,castle,catacombs,dusk,flooded,foundry,frozen,gate,gr
       const g = w.bossGate, out = { in: [], inN: 0, wide: 0, pass: [], shut: [], blink: 0, top: 0, wall: 0 }, V = (x, y, z) => new THREE.Vector3(x, y, z);
       w.pp = true;
       const run = (at, v, secs, dt, end) => { const q = at.clone(), u = v.clone(); for (let t = 0; t < secs; t += dt) { u.x = v.x; u.z = v.z; u.y = Math.max(-40, u.y - 22 * dt); const r = w.moveBox(q, u, dt, HW, HT, { canStep: true }); if (r.landed) u.y = Math.max(0, u.y); if (end(q)) return true; if (q.y < -30) return false; } return false; };
-      const north = (q) => q.z < g.z0 - 0.4, south = (q) => q.z > g.z1 + 0.4;
+      // (a body that has fallen under w.killY is dead by then, not past the wall: over the clouds there is no floor beside the bridge)
+      const up_ = (q) => q.y > (w.killY || -12), north = (q) => q.z < g.z0 - 0.4 && up_(q), south = (q) => q.z > g.z1 + 0.4 && up_(q);
       if (w.slideDoor) w.slideDoor.col.alive = false;
       // 1. over the wall, from the road
       for (let x = 0.6; x < w.W - 0.5; x += 1) {
@@ -63,7 +64,7 @@ const FIELDS = 'battlefield,castle,catacombs,dusk,flooded,foundry,frozen,gate,gr
     for (const f of ['battlefield', 'gate'].filter((q) => fields.includes(q))) {
       const r = JSON.parse(await p.eval(`(async () => {
         const GM = G.game, P = G.player, I = G.input, R = G.Run, keep = R.field; R.field = () => '${f}';
-        try { await GM.enterArea(R.CYCLE); } finally { R.field = keep; }
+        try { await GM.enterArea(R.CYCLE, 'boss'); } finally { R.field = keep; }
         const nap = (ms) => new Promise((ok) => setTimeout(ok, ms)); for (let i = 0; i < 400 && (GM.state !== 'playing' || GM._warming || !G.world.bossGate); i++) await nap(100);
         const w = G.world, g = w.bossGate, out = { stage: GM.stage, field: w.field, low: 1e9, over: [], through: false, woke: false }, step = (n) => { for (let i = 0; i < n; i++) { if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } P.hp = P.stats.maxHp; P.dead = false; GM.step(1 / 30, 1); } };
         const key = (c, on) => window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: c, key: c, bubbles: true }));

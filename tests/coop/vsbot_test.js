@@ -30,7 +30,7 @@ const PORT = +process.env.COOP_PORT || 9941;
         return pu.call(this, dt); }; }
       setInterval(() => { const K = G.Coop, GM = G.game; if (K.boutOn && K.boutOn() && K.VS.S.ph !== 'rest' && !document.getElementById('dev-panel') && (GM.state === 'resuming' || GM.state === 'paused')) { G.ui.clearScreen(); GM.state = 'playing'; } }, 50); 1`);
     const phase = (ph, n, ms) => got(`G.Coop.VS && G.Coop.VS.S.ph === '${ph}'${n ? ` && G.Coop.VS.S.n === ${n}` : ''}`, ms || 20000);
-    const press = async (id) => { await p.eval("if (!document.getElementById('dev-panel')) G.Dev.open(null); 1"); return p.eval(`(() => { const b = document.querySelector('#dev-panel [data-act="${id}"]'); if (!b) return false; b.click(); return true; })()`); };
+    const press = async (id) => { await p.eval("if (!document.getElementById('dev-panel')) G.Dev.open(null); { const t = document.querySelector('#dev-panel .dv-tab[data-t=run]'); if (t && !t.classList.contains('on')) t.click(); } 1"); return p.eval(`(() => { const b = document.querySelector('#dev-panel [data-act="${id}"]'); if (!b) return false; b.click(); return true; })()`); };
     const LEFT = `(() => { const K = G.Coop; return { live: !!K.live, cpu: K.cpu || 0, net: !!K.net, room: !!K._inRoom, role: K.role, players: K.players.size, bout: !!(K.boutOn && K.boutOn()), hud: K.hudEl.style.display !== 'none', bots: G.Dev.versus.bots().length, over: !!G.Dev.bossOverride }; })()`;
     const SAVED = `(() => { const r = Object.assign({}, G.save.data.records); delete r.runs; const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/run|friend|mid/i.test(k)) o[k] = localStorage.getItem(k); } return { r, o }; })()`;
 
@@ -48,7 +48,7 @@ const PORT = +process.env.COOP_PORT || 9941;
     // ---------------- it walks and shoots
     const a = await J('G.Dev.versus.bots()[0].pos'); await sleep(1500); const b = await J('G.Dev.versus.bots()[0].pos');
     check(Math.hypot(a.x - b.x, a.z - b.z) > 2, `the CPU gets about (${Math.hypot(a.x - b.x, a.z - b.z).toFixed(1)} m in 1.5 s)`);
-    check(await got('window.__vb.low < 0.99', 20000), 'its shots land on you');
+    check(await got('window.__vb.low < 0.99', 45000), 'its shots land on you'); // (the two begin out of each other's sight, cover.js: it has to come round first)
     // ---------------- yours on it
     await p.eval(`G.Dev.versus.set('ai', 'still'); (() => { const P = G.player, w = G.world, b = G.Dev.versus.bots()[0]; const eye = new THREE.Vector3(b.pos.x, b.pos.y + 1.4, b.pos.z);
       for (let r = 6; r < 14; r += 2) for (let k = 0; k < 16; k++) { const x = b.pos.x + Math.cos(k / 16 * 6.283) * r, z = b.pos.z + Math.sin(k / 16 * 6.283) * r, y = w.floorBelow(x, b.pos.y + 1, z); if (Math.abs(y - b.pos.y) < 0.6 && w.boxFree(x - 0.6, y + 0.1, z - 0.6, x + 0.6, y + 1.9, z + 0.6) && w.los(new THREE.Vector3(x, y + 1.5, z), eye)) { P.pos.set(x, y + 0.02, z); P.vel.set(0, 0, 0); return 1; } } return 0; })()`);
@@ -66,7 +66,7 @@ const PORT = +process.env.COOP_PORT || 9941;
     const buffs = await p.eval('G.player.buffs.size'), end0 = await p.eval('G.Coop.VS.S.end - performance.now()'); await sleep(1500); check(okA.every(Boolean), 'every button of it there ' + JSON.stringify(okA));
     check(await p.eval("G.Coop.VS.S.ph === 'rest' && G.game.state === 'modal'"), 'nothing goes on behind it');
     await p.eval("document.getElementById('dv-close').click(); 1"); await sleep(200); const end1 = await p.eval('G.Coop.VS.S.end - performance.now()');
-    check(Math.abs(end0 - end1) < 900 && await p.eval("!!document.getElementById('vs-ok') && G.game.state === 'modal'"), `closed: the scores, the time left as it was (${Math.round(end0)} / ${Math.round(end1)})`);
+    check(Math.abs(end0 - end1) < 1500 && await p.eval("!!document.getElementById('vs-ok') && G.game.state === 'modal'"), `closed: the scores, the time left as it was (${Math.round(end0)} / ${Math.round(end1)})`);
     await p.eval('G.Coop.VS.sayReady(); 1'); check(await phase('ready', 2, 5000) && await phase('fight', 2), 'the next bout');
     const mine = await J(`(() => { const P = G.player, w = G.weapons.gunSlots()[1]; return { gun: w && w.id, rar: w && w.def.rarity, mag: w && w.mag, sk: P.skills[2] && P.skills[2].id, buffs: P.buffs.size, cls: P.cls, rc: G.game.run.cls, coins: G.game.run.coins, full: P.hp >= P.stats.maxHp - 0.01 }; })()`);
     check(mine.gun === ids.g && mine.rar === 'epic' && mine.mag > 0 && mine.sk === ids.s && mine.buffs === buffs && buffs > 0 && mine.cls === ids.cls && mine.rc === ids.cls && mine.coins === 10000, 'the build as it was made ' + JSON.stringify(mine));

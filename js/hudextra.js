@@ -133,6 +133,13 @@
     G.player && G.player.addShake && G.player.addShake(0.35);
     setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 600); }, 6200);
   };
+  // nothing kept of the one drawn until now (another is drawn in the same pieces from here on: js/coop/watch.js)
+  HX.hudReset = function () {
+    acc = 0; invMax = 0; lastInv = 0; HX._invOn = false;
+    for (const el of [guardEl, allyEl]) if (el) { el.innerHTML = ''; el._h = ''; }
+    if (invVig) invVig.style.opacity = 0;
+    const f = G.ui.el.hpFill; if (f) f.classList.remove('hp-inv', 'hp-inv-end');
+  };
   // leaving a run: the golden screen edge of invulnerability goes out (and its closing chime does not play at the next start)
   HX.clearFx = function () {
     if (invVig) invVig.style.opacity = 0;

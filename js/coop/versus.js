@@ -47,11 +47,13 @@
       H.cast = now();
       const sc = [...H.sc].map(([id, s]) => { let top = '', td = 0; for (const k in s.by) if (s.by[k] > td) { td = s.by[k]; top = k; } return [id, s.win, s.play, Math.round(s.dmg), top, s.name]; });
       const m = { t: 'vsg', ph: H.ph, n: H.n, a: H.a, b: H.b, w: H.w.slice(), l: H.end ? r2(Math.max(0, (H.end - now()) / 1000)) : -1, r: [...H.rdy], sc, wn: H.wn, k: H.row, sp: H.sp || undefined, nx: H.nx || undefined };
+      if (K.Cover) K.Cover.tell(m);
       K.send(m); hear(m);
     }
     const phase = (ph, sec) => { H.ph = ph; H.end = sec ? now() + sec * 1000 : 0; };
     function startBout() {
       const p = nextPair(); if (!p) { finish(); return; }
+      if (K.Cover) K.Cover.bout(H.redo); // (what there is to hide behind, cover.js: up before the two are given their places. After a draw the same again)
       H.n++; H.a = p[0]; H.b = p[1]; H.wn = -2; H.lost = -1; H.redo = false; H.rdy.clear(); H.downs.clear(); H.nx = null;
       for (const id of H.w) score(id);
       H.sp = spots();
@@ -129,6 +131,8 @@
     }
     function spots() {
       const w = G.world, c = w.arenaCenter || V(w.W / 2, 0, w.D / 2), by = new Map(), eye = (q) => V(q.x, q.y + 1.5, q.z);
+      const twins = K.Cover && K.Cover.spots(w), out = (P2) => { if (Math.random() < 0.5) P2.reverse(); return P2.map((q) => [r2(q.x), r2(q.y), r2(q.z), r2(Math.atan2(-(c.x - q.x), -(c.z - q.z)))]); };
+      if (twins) return out(twins);
       let L = []; try { L = cells(); } catch (e) { console.error(e); }
       for (const q of L) { const a = by.get(q.s) || []; a.push(q); by.set(q.s, a); }
       const pick = []; for (const a of by.values()) { a.sort((p, q) => q.d - p.d); pick.push(...U.shuffle(a.slice(0, Math.max(4, a.length >> 2))).slice(0, 2)); }
@@ -138,14 +142,14 @@
         const s = Math.min(48, d) + (w.los(eye(p), eye(q)) ? 0 : 14) + Math.random() * 5; if (s > bs) { bs = s; best = [p, q]; }
       }
       if (!best) best = [{ x: c.x - 7, y: w.floorBelow(c.x - 7, c.y + 3, c.z), z: c.z }, { x: c.x + 7, y: w.floorBelow(c.x + 7, c.y + 3, c.z), z: c.z }];
-      if (Math.random() < 0.5) best.reverse();
-      return best.map((q) => [r2(q.x), r2(q.y), r2(q.z), r2(Math.atan2(-(c.x - q.x), -(c.z - q.z)))]);
+      return out(best);
     }
 
     // ================================================================ everyone: the host's word followed
     function hear(m) {
       if (m.ph === 'over' && !GM.bout) return;
       if (!GM.won || (m.n < S.n && m.ph !== 'off')) return;
+      if (K.Cover) K.Cover.hear(m);
       const was = S.ph, wasN = S.n, w0 = S.w;
       Object.assign(S, { ph: m.ph, n: m.n | 0, a: m.a, b: m.b, w: Array.isArray(m.w) ? m.w : [], end: m.l >= 0 ? now() + m.l * 1000 : 0, rdy: Array.isArray(m.r) ? m.r : [], sc: Array.isArray(m.sc) ? m.sc.filter(Array.isArray) : [], wn: m.wn, row: m.k | 0, sp: Array.isArray(m.sp) ? m.sp : null, nx: Array.isArray(m.nx) ? m.nx : null, heard: now() });
       if (was === S.ph && wasN === S.n) {
@@ -191,7 +195,7 @@
     }
     // it is over, or left: nothing of it stays
     function leave() {
-      const was = GM.bout; GM.bout = false; GM.boutTime = 1; G.ui.hpK = 1; prepN = 0; cc.clear();
+      const was = GM.bout; GM.bout = false; GM.boutTime = 1; G.ui.hpK = 1; prepN = 0; cc.clear(); if (K.Cover) K.Cover.clear();
       if (was) {
         sweep(); RL.hits = [];
         const run = GM.run;
@@ -200,7 +204,7 @@
       }
       keep = null; stock = null; hudOff();
     }
-    const reset = () => { if (GM.bout) leave(); S.ph = 'none'; S.w = []; H.ph = 'none'; H.w = []; };
+    const reset = () => { if (GM.bout) leave(); else if (K.Cover) K.Cover.clear(); S.ph = 'none'; S.w = []; H.ph = 'none'; H.w = []; };
 
     // ---------------- whole again: health, magazines, the flask, the throwables, the skills (the ultimate at three quarters)
     let stock = null;
@@ -306,6 +310,7 @@
     }
     function rest() {
       sweep(); if (P.dead) up(); P.hp = P.stats.maxHp; P.st = {}; W.hidden(false);
+      if (S.sp && !G.world.bodyFree(P.pos, P.hw, 1.8)) P.pos.set(S.sp[0][0], S.sp[0][1] + 0.02, S.sp[0][2]); // (who only watched was set down in the middle, where something may stand now)
       if (K.boutIn(K.id)) restock();
       shut(); GM.state = 'modal'; I.exitLock(); restShow(true);
     }
@@ -824,6 +829,7 @@
       if (of0) of0.apply(this, arguments);
       if (!GM.won) { if (S.ph !== 'none' || H.ph !== 'none') reset(); return; }
       if (host()) hostTick();
+      if (K.Cover) K.Cover.tick(H.ph === 'off' && H.end ? 'wait' : H.ph);
       callDraw();
       if (!GM.bout) return;
       mark(true, S.ph === 'end'); timeTick(dt); barDraw(); midDraw(); ccDraw();

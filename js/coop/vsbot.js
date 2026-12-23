@@ -136,9 +136,9 @@
   }
   // the places worth going to: versus.js's own cells of the room
   function places(w) {
-    if (B.pw === w) return B.places;
+    const n = K.Cover ? K.Cover.n : 0; if (B.pw === w && B.pn === n) return B.places; // (cover.js: other things to go round, other places)
     let L = []; try { L = K.VS.cells(); } catch (e) { console.error(e); }
-    B.pw = w; B.places = L.map((q) => V(q.x, q.y, q.z));
+    B.pw = w; B.pn = n; B.places = L.map((q) => V(q.x, q.y, q.z));
     return B.places;
   }
 
@@ -216,15 +216,24 @@
       ps: (b.burn ? 1 : 0) | (b.psn ? 2 : 0) | (b.slT > 0 ? 8 : 0) | (b.fz > 0 ? 64 : 0), tb: '', k: b.cls, bz: 0, sf: 0, ub: 0, wa: 0, ch: b.cast ? (b.cast.id === 'wave' ? 2 : 1) : 0, mb: 0, ar: O.ar === 'same' && G.ArmorLook ? G.ArmorLook.code(P.equip) : '',
     });
     if (inBout(b) && b.ph !== 'none') K.hear(b.id, { t: 'vsp', i: b.id, n: b.n, h: b.dead ? 0 : r2(b.hp), m: r2(b.max), o: 0, s: r2(Math.max(b.stun, b.root, 0)) });
-    // (what it has and how it stands, four times a second, for you while you watch it: watch.js)
-    if (P.dead && inBout(b) && b.w && (b.vwT = (b.vwT || 0) - 1) < 0) {
-      b.vwT = 4; const lv = lvOf(), D = G.PStatus.DEFS, cd = b.cd, n = cd.dash.filter((q) => q <= 0).length, a = [b.w.id, '', ''], on = (k, t) => (t > 0 ? [[D[k].icon, D[k].name, r1(t), D[k].col]] : []);
-      K.hear(b.id, {
-        t: 'spv', i: b.id, s: lv.cd ? [0, ['shockwave', 1, 0, r1(Math.max(0, cd.wave)), 10 * lv.cd, 0, 0, cd.wave <= 0 ? 1 : 0], ['dash', 1, 0, n === 2 ? 0 : r1(Math.min(...cd.dash.filter((q) => q > 0))), 6 * lv.cd, n, 2, n ? 1 : 0]] : [],
-        w: b.mm ? [] : [a], m: b.mm ? a : 0, c: b.mm ? -1 : 0, a: b.mm ? 0 : [b.mag, b.s.mag], r: b.rl > 0 ? r2(1 - b.rl / Math.max(0.3, b.s.reload)) : 0, h: -1, o: 0, b: lv.cd ? ['g_frag', cd.frag <= 0 ? 1 : 0] : 0,
-        e: [...on('burn', b.burn ? b.burn.t : 0), ...on('poison', b.psn ? b.psn.t : 0), ...on('slow', b.slT), ...(b.fz > 0 ? [['🧊', '凍結', r1(b.fz), '#c8d4dc']] : [])],
-      });
+    // (what it has and how it stands, ten times a second, for you while you watch it: watch.js, whose words these are)
+    if (P.dead && inBout(b) && b.w && (b.vwT = (b.vwT || 0) - 1) < 0) { b.vwT = 1; K.hear(b.id, sheet(b)); }
+  }
+  function sheet(b) {
+    const lv = lvOf(), cd = b.cd, n = cd.dash.filter((q) => q <= 0).length, a = [b.w.id, '', ''], rl = b.rl > 0, on = [b.burn ? b.burn.t : 0, b.psn ? b.psn.t : 0, b.slT];
+    const d = { hp: r2(b.hp), cl: b.cls, nk: (P.skills || []).length, nw: b.mm ? 0 : 1, wi: b.mm ? -1 : 0, mm: b.mm ? 1 : 0, od: b.mm ? [-2, -2, -1] : [0, -2, -1], ad: r1(b.ads), mv: (b.run ? 1 : 0) | (b.cr ? 2 : 0) | (b.gnd ? 4 : 0) }, e = { 's.burn': on[0], 's.poison': on[1], 's.slow': on[2] };
+    for (const k in G.PLAYER_BASE) if (typeof G.PLAYER_BASE[k] === 'number' && G.PLAYER_BASE[k]) d['s.' + k] = G.PLAYER_BASE[k];
+    d['s.maxHp'] = r2(b.max);
+    if (b.mm) d.me = a;
+    else { d.w0 = a.concat([b.mag, rl ? 1 : 0, Math.max(0.3, b.s.reload), 0, '']); d.ws = [b.s.mag, 0, b.s.pellets || 1, 0]; d.sp = r1(b.s.spread); if (rl) e.r0 = b.rl; }
+    if (lv.cd) {
+      d.k1 = ['shockwave', 0, 10 * lv.cd, 0, 0]; e.k1 = Math.max(0, cd.wave);
+      d.k2 = ['dash', 0, 6 * lv.cd, n, 2]; if (n < 2) e.k2 = Math.min(...cd.dash.filter((q) => q > 0));
+      d.gd = 'g_frag'; if (cd.frag <= 0) d['g.g_frag'] = 1;
     }
+    if (on.some((t) => t > 0)) d.st = [1, 1, 1, 1, 1];
+    if (b.fz > 0) { b.fzN = Math.max(b.fzN || 0, b.fz); d.fz = r1(b.fzN); e.fz = b.fz; } else b.fzN = 0;
+    return { t: 'spv', i: b.id, n: (b.vwN = (b.vwN || 0) + 1), g: r2(G.game.time), f: 1, d, e };
   }
   // what was dealt to it since the last time, for the scores
   function told(b) {

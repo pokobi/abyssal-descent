@@ -53,7 +53,7 @@ const PORT = +process.env.COOP_PORT || 8831;
     // (the tone is counted, not heard: the sound's context made on both pages, the volume at 0)
     for (const pg of [h, g]) await pg.eval('try { G.sfx.init(); } catch (e) { /* no sound */ } 1');
     await g.gameFor(1.2);
-    check(await g.eval("G.Post.set.sat < 0.4 && document.documentElement.classList.contains('coop-down')"), 'down: the world greyed for the one down, no crosshair over the teammate watched');
+    check(await g.eval("G.Post.set.sat < 0.4 && document.documentElement.classList.contains('coop-down')"), 'down: the world greyed for the one down');
     await h.eval("(() => { const I = G.input, od = I.down; I.down = function (k) { return (k === 'interact' && !!window.RVHOLD) || od.apply(this, arguments); }; const P = G.player, rp = G.Coop.players.get(1); P.pos.set(rp.pos.x + 1.2, rp.pos.y, rp.pos.z); P.vel.set(0, 0, 0); P.invulnT = 9999; G.game.rewardPending = null; G.ui.clearScreen(); G.game.state = 'playing'; return 1; })()");
     // (the bar: how far it is filled, in %; -1 not shown)
     const rvBar = "(() => { const r = document.getElementById('coop-rv'), i = r && r.querySelector('.rv-f'); return i && r.style.display !== 'none' ? (parseFloat((i.style.transform || '').replace('scaleX(', '')) || 0) * 100 : -1; })()";

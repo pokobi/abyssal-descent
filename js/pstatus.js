@@ -161,7 +161,7 @@
     el.textContent = `🛡 ${Math.max(1, Math.round(raw - taken))} 軽減`;
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   };
-  function updateLook(id, look, dt, t, P, tmp) {
+  function updateLook(id, look, dt, t, P, tmp, seen) {
     if (!bvig) { bvig = document.createElement('div'); bvig.id = 'buff-vig'; document.body.appendChild(bvig); }
     guardT = Math.max(0, guardT - dt * 2.5);
     if (hpFill) hpFill.classList.toggle('hp-guard', !!(look && look.shield));
@@ -173,7 +173,7 @@
     bvig.style.setProperty('--lc', look.col);
     bvig.style.opacity = Math.min(1, (look.ult || look.shield ? 0.6 : 0.38) + pulse * (look.ult ? 0.25 : 0.12) + guardT * 0.5).toFixed(2);
     if (look.inv) tmp = null;
-    if (look.ult && !look.shield) ultFx(look, P, dt, t);
+    if (look.ult && !look.shield && !seen) ultFx(look, P, dt, t);
     if (tmp && tmp.t < 2) {
       const k = 1 - tmp.t / 2;
       bvig.style.opacity = (0.3 + Math.abs(Math.sin(t * (10 + k * 22))) * 0.7).toFixed(2);
@@ -186,7 +186,7 @@
     bvig.classList.toggle('ult', !!look.ult && !look.shield);
     bvig.classList.toggle('skill', !look.ult && !look.shield && !look.inv);
     if (look.inv) { const left = G.player.invulnT || 0; bvig.style.opacity = (left < 1 ? 0.35 + Math.abs(Math.sin(t * (14 + (1 - left) * 20))) * 0.65 : 0.85 + pulse * 0.15).toFixed(2); }
-    if (!look.shield) { if (bubble) { bubble.visible = false; shards.visible = false; } return; }
+    if (!look.shield || seen) { if (bubble) { bubble.visible = false; shards.visible = false; } return; }
     // the barrier around your body (third person) and golden plates orbiting you (visible at the view edges)
     ensureBubble();
     if (bubble.parent !== G.scene) { G.scene.add(bubble); G.scene.add(shards); }
@@ -396,16 +396,31 @@
   if (G.Elem) G.Elem.onFrostTap = () => PS.frostTap();
   // (the hands and the gun while frozen: a cold white on them, frost motes off the hand)
   const FROZEN = { rgb: [0.78, 0.85, 0.9], col: '200,214,224', glow: 0.32, mote: [0.85, 0.9, 0.94], body: 0.06 };
-  PS.update = function (dt) {
+  // (watching another: the HUD's part of it - the rings, the bar, the edges of the screen - is drawn for the one watched, PS.seen, called while
+  // G.player stands for them: js/coop/watch.js. PS.away: your own leaves the HUD alone meanwhile. What is of the body - the hands, the motes,
+  // the ice - stays yours, and so do its sounds)
+  PS.away = false;
+  PS.update = function (dt) { run(dt, false); };
+  PS.seen = function (dt) { run(dt, true); };
+  // nothing of what the HUD shows kept, for another to be drawn in it from the beginning
+  PS.hudReset = function () {
+    if (!host) return;
+    for (const k of ORDER) { max[k] = 0; prev[k] = 0; if (hpFill) hpFill.classList.remove('hp-' + k); }
+    if (hpFill) { hpFill._top = null; hpFill.classList.remove('hp-guard'); }
+    PS.els.clear(); host.textContent = ''; acc = 0; invLast = 0; invMax = 0; endId = null; guardT = 0;
+    if (ghost) { ghost._w = '0.0%'; ghost.style.width = '0%'; ghost._o = 0; ghost.style.opacity = 0; }
+    for (const el of [vig, bvig, ghostVig]) if (el) el.style.opacity = 0;
+    if (vig) vig.dataset.st = '';
+  };
+  function run(dt, seen) {
     const P = G.player; if (!P || !P.st) return;
     ensureDom();
-    updateFrost(dt, P);
-    const s = P.st, act = [];
+    if (!seen) updateFrost(dt, P);
+    const s = P.st, act = [], hud = seen || !PS.away;
     for (const k of ORDER) {
       const v = s[k] > 0 ? s[k] : 0;
       // a status that was (re)applied grows -> remember its full length for the ring gauge
-      if (v > (prev[k] || 0) + 1e-3) max[k] = Math.max(v, 0.1);
-      prev[k] = v;
+      if (hud) { if (v > (prev[k] || 0) + 1e-3) max[k] = Math.max(v, 0.1); prev[k] = v; }
       if (v > 0) act.push(k);
     }
     const t = G.game.time;
@@ -424,7 +439,7 @@
       // (a slow draught: its whole share; the one it would take the place of no longer counts)
       if (G.Brew && G.Brew.is(id) && IA && IA.busy() && IA.left(id) && IA.left(id)[0] > 0) { const bt = G.Brew.cur(P); pending += G.Brew.amount(id, P) - (bt && bt.mods ? bt.t * bt.mods.hpRegen * Math.max(0, 1 + (P.stats.healMul || 0)) : 0); } }
     const mx = P.stats.maxHp;
-    if (ghost) {
+    if (ghost && hud) {
       // heal-over-time (bandage, regen potion) and a healing item being used: a guide segment shows where the HP bar will end up
       const hpNow = Math.max(0, P.hp);
       const tgt = pending > 0 && !P.dead ? Math.min(mx, hpNow + pending) : 0;
@@ -433,8 +448,8 @@
       if (ghost._o !== go) { ghost._o = go; ghost.style.opacity = go; }
     }
     // ---- HUD icons with ring gauges (throttled) ----
-    acc -= dt;
-    if (acc <= 0) {
+    if (hud) acc -= dt;
+    if (hud && acc <= 0) {
       acc = 0.06;
       // persistent elements (rebuilding them every tick restarted their animations = flicker)
       const want = [];
@@ -449,7 +464,6 @@
         if (P.elBrittle > 0) want.push({ key: 'elbr', cls: 'bad st-el', icon: '💔', name: '脆化', col: '#d0b8ff', frac: Math.min(1, P.elBrittle / 5), t: P.elBrittle, badge: '' }); }
       // a slow draught healing (js/flask.js G.Brew): its time left
       { const bt = G.Brew && G.Brew.cur(P); if (bt && !P.dead) want.push({ key: 'brew', cls: 'st-brew', icon: bt.icon, name: bt.label || '', col: '#8ac46a', frac: Math.min(1, bt.t / (bt.max || bt.t)), t: bt.t, badge: '' }); }
-      PS.now = want; // (what is on you now, for one who watches: coop/watch.js)
       const keep = new Set(want.map((w) => w.key));
       for (const [key, el] of PS.els) if (!keep.has(key)) { el.classList.add('out'); PS.els.delete(key); setTimeout(() => el.remove(), 220); }
       want.forEach((w, i) => {
@@ -476,7 +490,8 @@
       if (hpFill) { const hpTop = s.burn > 0 ? 'burn' : s.poison > 0 ? 'poison' : null; if (hpFill._top !== hpTop) { hpFill._top = hpTop; for (const k of ORDER) hpFill.classList.toggle('hp-' + k, k === hpTop); } }
     }
     // ---- screen: strong coloured edges + a light full-screen wash, each status with its own motion ----
-    if (top) {
+    if (!hud) { /* the edges of the screen are the watched one's */ }
+    else if (top) {
       const d = PS.DEFS[top];
       const [r, g, b] = d.rgb.map((v) => Math.round(v * 255));
       let a = 0.6, spread = 55, wash = 0.035;
@@ -492,11 +507,16 @@
     } else { vig.style.opacity = 0; if (vig.dataset.st) vig.dataset.st = ''; } // (the mark written only when it changes: every frame it was an attribute change)
     // ---- active self-buff look (the body tint only when no status is showing) ----
     const iv = P.invulnT || 0;
-    if (iv > invLast + 0.05) invMax = iv; invLast = iv;
-    const invOn = iv > 0 && invMax >= 0.6 && iv < 1e6;
-    const [lookId, lookTmp] = pickLook(P, invOn);
+    if (hud) { if (iv > invLast + 0.05) invMax = iv; invLast = iv; }
+    const invOn = hud && iv > 0 && invMax >= 0.6 && iv < 1e6;
+    const [lookId, lookTmp] = hud ? pickLook(P, invOn) : [null, null];
     const look = lookId ? PS.LOOKS[lookId] : null;
-    updateLook(lookId, look, dt, t, P, lookTmp);
+    if (hud) updateLook(lookId, look, dt, t, P, lookTmp, seen);
+    if (seen) {
+      if (healing && P.hp < mx && !top) { vig.style.boxShadow = `inset 0 0 120px 20px rgba(90,255,140,${(0.12 + Math.sin(t * 4) * 0.05).toFixed(2)})`; vig.style.opacity = 1; }
+      if (ghostVig && (P.stats.invis || 0) > 0) ghostVig.style.opacity = (0.8 + 0.2 * Math.sin(t * 2.2)).toFixed(2);
+      return;
+    }
     updateInvis(dt, t, P);
     const frozen = P.elFrozen > 0 && !P.dead;
     const vis = frozen ? FROZEN : invOn ? look : top ? PS.DEFS[top] : look;
@@ -541,7 +561,7 @@
       else if (k === 'slow') G.fx.norm.spawn(base.x, base.y, base.z, 0, -0.1, 0, 1.0, tp ? 0.08 : 0.03, tp ? 0.12 : 0.05, 0.75, 0.88, 1, 0.6, 0, 1);
       else if (k === 'shellSlow') G.fx.norm.spawn(base.x, base.y, base.z, U.rand(-0.15, 0.15), -U.rand(0.2, 0.6), U.rand(-0.15, 0.15), 0.8, tp ? 0.1 : 0.035, tp ? 0.16 : 0.06, 0.55, 0.45, 0.32, 0.7, 0.8, 1);   // (grit and dust falling off you)
     }
-  };
+  }
   // leaving a run (title, the clear screen): the update stops there, so the screen looks it drives are put out here
   PS.clearFx = function () {
     for (const el of [vig, bvig, ghostVig]) if (el) el.style.opacity = 0;

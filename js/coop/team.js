@@ -32,9 +32,15 @@
   #coop-rv.fail{border-color:#ff6a54;color:#ffb8aa}#coop-rv.fail .rv-n{color:#ffd2c8}#coop-rv.fail .rv-f{background:linear-gradient(#ff8f78,#b8301f)}
   #coop-rv.done{border-color:#d8ffe0;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 22px rgba(150,255,180,.75)}#coop-rv.done .rv-f{background:linear-gradient(#ffffff,#a6f7bb)}
   #coop-rv.out{opacity:0}
-  html.coop-down #crosshair{visibility:hidden}
-  #coop-spec{position:fixed;left:50%;top:12%;transform:translateX(-50%);z-index:8300;padding:7px 18px;background:rgba(14,11,8,.9);border:1px solid rgba(220,190,130,.4);border-radius:4px;font:700 14px 'Noto Sans JP',sans-serif;color:#ffe2a0;display:none;pointer-events:none;text-align:center}
-  #coop-spec small{display:block;font-size:11px;font-weight:500;color:#a99d88}
+  html.coop-down:not(.watching) #crosshair{visibility:hidden}
+  #coop-spec{position:fixed;left:50%;top:54px;transform:translateX(-50%);z-index:8300;padding:6px 46px 7px;white-space:nowrap;font:600 15px/1.45 var(--serif);color:#ece4d2;text-shadow:0 1px 3px #000;display:none;pointer-events:none;text-align:center;
+    background:linear-gradient(90deg,transparent,rgba(201,164,92,.75) 22%,rgba(236,212,154,.9) 50%,rgba(201,164,92,.75) 78%,transparent) 0 0/100% 1px no-repeat,linear-gradient(90deg,transparent,rgba(201,164,92,.55) 22%,rgba(201,164,92,.55) 78%,transparent) 0 100%/100% 1px no-repeat,
+      linear-gradient(90deg,transparent,rgba(13,11,8,.84) 20%,rgba(13,11,8,.84) 80%,transparent)}
+  #coop-spec em{font-style:normal;font-size:13px;letter-spacing:.18em;color:#c9b58a;margin-right:12px}
+  #coop-spec b{font-weight:700;font-size:17px;color:var(--pc,#ffe2a0)}
+  #coop-spec small{display:block;font-size:12px;font-weight:500;color:#cfc4ac}
+  #coop-spec small span{margin:0 7px}
+  #coop-spec kbd{display:inline-block;padding:0 6px;margin-right:6px;border:1px solid rgba(201,164,92,.6);border-radius:3px;background:rgba(201,164,92,.12);font:inherit;font-size:11px;line-height:1.45;color:#ecd49a}
   #coop-took{position:fixed;right:18px;top:30%;z-index:8290;width:350px;box-sizing:border-box;padding:7px 12px 8px;background:rgba(14,11,8,.86);border:1px solid rgba(220,190,130,.34);border-radius:4px;
     font:500 13px 'Noto Sans JP',sans-serif;color:#ddd0b4;display:none;pointer-events:none}
   #coop-took .tk-h{display:flex;align-items:baseline;gap:8px;font-weight:700;color:#ffe2a0;margin-bottom:4px}
@@ -43,6 +49,7 @@
   #coop-took.shut{width:auto;background:rgba(14,11,8,.6)}#coop-took.shut .tk-h{margin:0;font-size:12px}
   html.m #coop-took{top:calc(var(--u,1px)*96);right:calc(env(safe-area-inset-right,0px) + var(--u,1px)*12);width:min(300px,38vw);padding:5px 9px;font-size:11px}
   html.m #coop-took .rl-t{font-size:11px;gap:5px;padding:1px 2px 3px}html.m #coop-took.shut{width:auto}
+  html.m.watching #coop-took{right:auto;left:calc(env(safe-area-inset-left,0px) + var(--u,1px)*12);top:calc(var(--u,1px)*128);width:min(270px,32vw)}html.m.watching #coop-took.shut{width:auto}
   html.m #coop-took .tk-h{pointer-events:auto;touch-action:none;min-height:calc(var(--u,1px)*30);align-items:center}
   #coop-chat{position:fixed;right:14px;bottom:175px;z-index:790;width:330px;display:flex;flex-direction:column;align-items:flex-end;gap:2px;pointer-events:none;font:600 13px 'Noto Sans JP',sans-serif;color:#f2e6cc;text-shadow:0 1px 2px #000}
   #coop-chat div{padding:1px 6px;background:rgba(10,8,6,.5);border-radius:3px;transition:opacity .5s}
@@ -289,8 +296,8 @@
     // put it down; let go of the key, you move as before)
     P.holdsStill = () => rvT > 0 && I.down('interact') && !P.dead;
     const specOrder = () => [...K.players.values()].filter((p) => p.id !== K.id && !p.dead && (!K.boutOn() || K.boutIn(p.id)));
-    let specI = 0;
-    window.addEventListener('mousedown', () => { if (K.live && P.dead) specI++; });
+    let specI = 0, specId = -1; // (how many further on; the one watched)
+    window.addEventListener('mousedown', () => { if (K.live && P.dead && !K.screenUp()) specI++; }); // (a click on a screen is the screen's)
     // (a phone: the view's finger brings no mouse events - mobile.js prevents them - so a short tap on the view itself, #m-look, switches;
     // the buttons and tiles over it do not)
     let specTap = null;
@@ -317,7 +324,8 @@
     K.specCam = function () {
       tookShow();
       // (with a lantern left you wait too, watching, and the line says the key that burns it: core.js K.lantern)
-      const list = specOrder(), bout = K.boutOn(), lan = P.revives > 0 && !bout ? `${G.K('interact')} 魂の灯火で復活（残り ${P.revives}灯）` : '';
+      // (a phone has a button of its own for it)
+      const list = specOrder(), bout = K.boutOn(), lan = P.revives > 0 && !bout, burn = lan && !isM() ? `<span><kbd>${G.K('interact')}</kbd>魂の灯火で復活（残り${P.revives}灯）</span>` : '';
       let h;
       if (!list.length) {
         K.Watch.at(null);
@@ -326,17 +334,17 @@
         // (everyone down: a lantern burns by itself after a moment, host.js checkWipe - yours by the key before that, or a teammate's)
         const theirs = [...K.players.values()].some((p) => p.id !== K.id && p.rev > 0);
         if (bout || (!lan && !theirs)) { if (spec.style.display !== 'none') spec.style.display = 'none'; return; }
-        h = `全員がダウン<small>${lan ? lan + '<br>まもなく灯火の多い人の灯火で自動復活' : 'まもなく仲間の魂の灯火で復活'}</small>`;
+        h = `全員がダウン<small>${burn ? burn + '<br>' : ''}${lan ? 'まもなく灯火の多い人の灯火で自動復活' : 'まもなく仲間の魂の灯火で復活'}</small>`;
       } else {
-        const rp = list[specI % list.length], c = G.camera, yaw = rp.yaw;
-        c.position.set(rp.pos.x + Math.sin(yaw) * 3.4, rp.pos.y + 2.5, rp.pos.z + Math.cos(yaw) * 3.4);
-        c.lookAt(rp.pos.x, rp.pos.y + 1.3, rp.pos.z);
-        K.Watch.at(rp); // (what they have and how they stand: watch.js)
-        const flip = `${document.documentElement.classList.contains('m') ? 'タップ' : 'クリック'}で切替`;
-        h = bout ? `${U.esc(rp.name)} を観戦中${list.length > 1 ? `<small>${flip}</small>` : ''}` : `${U.esc(rp.name)} を観戦中<small>${lan ? lan + '<br>' : ''}仲間の蘇生か次のエリアで復帰　${flip}</small>`;
+        const at = Math.max(0, list.findIndex((p) => p.id === specId)), rp = list[(at + specI) % list.length];
+        K.Watch.at(rp); K.Watch.cam(rp); // (your own HUD with what they have in it, and the view from behind them: watch.js)
+        if (specId !== rp.id) { specId = rp.id; spec.style.setProperty('--pc', K.colOf(rp.id)); }
+        const flip = list.length > 1 ? `<span><kbd>${isM() ? 'タップ' : 'クリック'}</kbd>切り替え</span>` : '', sm = [burn, bout ? '' : '<span>仲間の蘇生か次のエリアで復帰</span>', flip].join('');
+        h = `<em>観戦中</em><b>${U.esc(rp.name)}</b>${sm ? `<small>${sm}</small>` : ''}`;
       }
+      specI = 0;
       if (spec._h !== h) { spec._h = h; G.ui.put(spec, h); }
-      spec.style.display = K.screenUp() ? 'none' : 'block'; // (it lay over a boon screen's heading)
+      { const v = K.screenUp() ? 'none' : 'block'; if (spec.style.display !== v) spec.style.display = v; } // (it lay over a boon screen's heading)
     };
     const pu = P.update;
     let downCls = false;
@@ -347,7 +355,7 @@
       if (big) K.own++;
       let r; try { r = pu.call(this, dt); } finally { if (big) K.own--; }
       if (this.dead && K.live) K.specCam(); else { K.Watch.at(null); if (spec.style.display !== 'none') spec.style.display = 'none'; if (took.style.display !== 'none') took.style.display = 'none'; }
-      // (down, watching a teammate from behind: no crosshair over them)
+      // (down with nobody to watch: no crosshair)
       const dn = !!(this.dead && K.live); if (downCls !== dn) { downCls = dn; document.documentElement.classList.toggle('coop-down', dn); }
       pingTick(dt);
       return r;

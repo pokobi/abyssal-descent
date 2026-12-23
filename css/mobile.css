@@ -470,7 +470,14 @@ html.m #hud-L #coop-chat { padding-left: 0; margin-left: calc(var(--m-lpad, 0px)
 /* the soul lantern among the guards: the health block counts the lanterns already */
 html.m #pguard .pg.revive { display: none; }
 /* down, watching the others: the fighting buttons have nothing to do (mobile.js m-down) */
-html.m-down #m-btns .mb:not(.sys), html.m-down #m-gun, html.m-down #m-hl, html.m-down .pet, html.m-down #m-stick { display: none !important; }
+html.m-down:not(.watching) #m-btns .mb:not(.sys), html.m-down:not(.watching) #m-gun, html.m-down #m-hl, html.m-down .pet, html.m-down #m-stick { display: none !important; }
+/* what the one watched has in hand is read off the same signs, with no button's face round them and no finger heard (js/coop/watch.js) */
+html.m-down.watching #m-btns .mb:not(.sys):not(:is([data-id=fire], [data-id=tech], [data-id=hook], [data-id=nade], [data-id=crouch])) { display: none !important; }
+html.m-down.watching #m-btns .mb[data-id=crouch]:not(.cd) { display: none !important; }
+html.m-down.watching :is(#m-btns .mb:not(.sys), #m-btns .mb:not(.sys) *, #m-gun, #m-gun *, #hp-wrap, #hp-wrap *) { pointer-events: none !important; }
+html.m-down.watching #m-btns .mb:not(.sys) > .mx { background: none; box-shadow: none; opacity: .72; }
+html.m-down.watching #m-btns .mb:not(.sys):not(.rl):not([data-id=tech]) .md { display: none; }
+html.m-down.watching #m-lantern { bottom: calc(var(--u) * 96 + env(safe-area-inset-bottom, 0px)); }
 /* the soul lantern's button, while down with one to burn (mobile.js) */
 #m-lantern { position: absolute; left: 50%; bottom: calc(var(--u) * 30 + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: none; pointer-events: auto; touch-action: none;
   align-items: center; gap: calc(var(--u) * 8); min-height: 52px; box-sizing: border-box; padding: calc(var(--u) * 8) calc(var(--u) * 22) calc(var(--u) * 8) calc(var(--u) * 16); border-radius: 999px;

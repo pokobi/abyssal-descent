@@ -107,6 +107,11 @@
   C.stun = function (e, d) {
     if (!e.alive || C.stunImmune(e)) return;
     if (e.ordeal && G.Shrine && G.Shrine.blockStatus(e, 'stun')) return; // (the shrine's veil between you: shrine.js)
+    C.stunIn(e, d);
+  };
+  // the stun itself, each one shorter than the last while they come close together, and none for a while after. In a shared game how used to them a
+  // foe is, is one count for all the players: the host keeps it (coop/client.js, coop/host.js 'sn')
+  C.stunIn = function (e, d) {
     const now = G.game.time;
     e.stunRes = Math.max(0, (e.stunRes || 0) - (now - (e.stunResT ?? now)) * 0.2); e.stunResT = now;
     const dur = d * (1 - Math.min(0.8, e.stunRes));
@@ -124,7 +129,7 @@
   };
   // a status written on a foe by hand, not through C.status / C.stun: in a shared game the one who keeps the foe is told of it (element.js's own hook)
   C.told = (e) => { if (G.Elem && G.Elem.onNetStatus) G.Elem.onNetStatus(e); };
-  C.fear = function (e, d) { if (!e.alive || C.ccBoss(e)) return; e.st.fear = Math.max(e.st.fear || 0, d); C.told(e); };
+  C.fear = function (e, d) { if (!e.alive || C.ccBoss(e) || C.mutHas(e, 'nullify')) return; e.st.fear = Math.max(e.st.fear || 0, d); C.told(e); };
   // a foe thrown up off the ground (its climb, m/s). onToss, onReel (the hook drags one along: player.js): a shared game's, for a foe kept elsewhere
   C.toss = function (e, vy) { e.vel.y = vy; if (C.onToss) C.onToss(e, vy); };
   // drawn in by a chain of who's (yours, if nobody is named) to stop gap m from them, at v m/s and slower at the end: round no wall, over no edge, never past

@@ -43,17 +43,37 @@ const PORT = +process.env.COOP_PORT || 9927;
     await a.until(`${JSON.stringify(ids)}.every((n) => G.enemies.list.some((e) => e._nid === n && e.alive))`, 8000);
     await a.eval(`window.T = Object.fromEntries(['n', 'r', 'x'].map((k, i) => [k, G.enemies.list.find((e) => e._nid === ${JSON.stringify(ids)}[i])])); 1`);
     const st = JSON.parse(await a.eval(`(() => { const C = G.combat, o = {};
-      for (const k of ['n', 'x']) { const e = T[k]; e.au = null; C.status(e, 'slow'); C.stun(e, 2); G.Elem.give(e, 'ice'); o[k] = [+(e.st.slow || 0) > 0, +(e.st.stun || 0) > 0, G.Elem.auraOf(e) || '']; }
+      for (const k of ['n', 'x']) { const e = T[k]; e.au = null; C.status(e, 'slow'); C.stun(e, 2); C.fear(e, 3); G.Elem.give(e, 'ice'); o[k] = [+(e.st.slow || 0) > 0, +(e.st.stun || 0) > 0, G.Elem.auraOf(e) || '', +(e.st.fear || 0) > 0]; }
       return JSON.stringify(o); })()`));
-    check(st.x[0] && st.x[1] && st.x[2] === 'ice', `a plain foe takes a guest's slow, stun and ice (${st.x})`);
-    check(!st.n[0] && !st.n[1] && !st.n[2], `one with 無効化 takes none of them from a guest (${st.n})`);
+    check(st.x[0] && st.x[1] && st.x[2] === 'ice' && st.x[3], `a plain foe takes a guest's slow, stun, ice and fright (${st.x})`);
+    check(!st.n[0] && !st.n[1] && !st.n[2] && !st.n[3], `one with 無効化 takes none of them from a guest (${st.n})`);
     await sleep(400);
-    const hs = JSON.parse(await h.eval(`JSON.stringify(['n', 'x'].map((k) => { const e = T[k]; return [+(e.st.slow || 0) > 0, +(e.st.stun || 0) > 0, G.Elem.auraOf(e) || '']; }))`));
-    check(!hs[0][0] && !hs[0][1] && !hs[0][2] && hs[1][0] && hs[1][1], `and so it stands on the host (${JSON.stringify(hs)})`);
+    const hs = JSON.parse(await h.eval(`JSON.stringify(['n', 'x'].map((k) => { const e = T[k]; return [+(e.st.slow || 0) > 0, +(e.st.stun || 0) > 0, G.Elem.auraOf(e) || '', +(e.st.fear || 0) > 0]; }))`));
+    check(!hs[0][0] && !hs[0][1] && !hs[0][2] && !hs[0][3] && hs[1][0] && hs[1][1] && hs[1][3], `and so it stands on the host (${JSON.stringify(hs)})`);
     const dk = JSON.parse(await a.eval(`(() => { const C = G.combat; return JSON.stringify(['n', 'x'].map((k) => { C.defDown(T[k], 'tst', 0.4, 1, { raw: true }); return C.defK(T[k], {}, 'bullet', false); })); })()`));
     check(dk[0] > 1 && dk[0] < dk[1] - 0.05, `防御ダウン counts for half on 鉄面 for a guest (x${dk.map((v) => v.toFixed(3)).join(' / x')})`);
     const pl = JSON.parse(await a.eval(`(() => { const C = G.combat; return JSON.stringify([T.r.pileRes, ...['r', 'x'].map((k) => { const e = T[k]; e.defDown = null; e.au = null; e.st = {}; return C.damageEnemy(e, 100, { src: 'explosion', pile: true, noBuffs: true, proc: true, silent: true }); })]); })()`));
     check(pl[0] === 2 && Math.abs(pl[1] / pl[2] - 0.45) < 0.02, `衝撃耐性Ⅱ takes a guest's pile driver down to 45% (${pl.map((v) => Math.round(v * 10) / 10)})`);
+
+    // ---- how used to stuns a foe is, is one count for all the players: two guests stun it by turns
+    const sid = await h.eval(`(() => { const d = T.x.def, p = G.Coop.players.get(1).to, e = G.enemies.spawn(d, 1, new THREE.Vector3(p.x + 3, p.y, p.z + 1.5), {}); Object.assign(e, { maxHp: 5000, hp: 5000, ignoreCount: true, noReward: true }); window.S = e; return new Promise((ok) => { const w = () => (e._nid ? ok(e._nid) : setTimeout(w, 20)); w(); }); })()`);
+    for (const p of [a, b]) { await p.until(`G.enemies.list.some((e) => e._nid === ${sid} && e.alive)`, 8000); await p.eval(`window.S = G.enemies.list.find((e) => e._nid === ${sid}); 1`); }
+    const sNow = (p) => p.eval('JSON.stringify([+(S.st.stun || 0).toFixed(2), +(S.stunRes || 0).toFixed(2), G.combat.stunImmune(S)])').then(JSON.parse);
+    await a.eval('G.combat.stun(S, 2); 1');
+    await h.until('S.st.stun > 0', 2000).catch(() => {});
+    const s1 = await sNow(h);
+    check(s1[0] > 1.6 && s1[0] <= 2 && s1[1] > 0.45 && !s1[2], `a guest's first stun of 2 s holds in full on the host, and is counted there (${s1})`);
+    check(await b.until('S.stunRes > 0.3', 2000).then(() => true, () => false), `the other guest's page has the count too (${await sNow(b)})`);
+    await b.eval('G.combat.stun(S, 2); 1');
+    const im = await Promise.all(all.map((p) => p.until('G.combat.stunImmune(S)', 2000).then(() => true, () => false)));
+    check(im.every(Boolean), `the second, by the other guest, is the last for a while on every page (${im})`);
+    await a.eval('G.combat.stun(S, 9); 1'); await sleep(400);
+    const s2n = await sNow(h);
+    check(s2n[0] < 2 && s2n[2], `a third, by the first guest, does nothing (${s2n})`);
+    const free = await Promise.all(all.map((p) => p.until('!G.combat.stunImmune(S) && !(S.st.stun > 0)', 9000).then(() => true, () => false)));
+    check(free.every(Boolean), `and it can be stunned again on every page after that (${free})`);
+    await h.eval('G.combat.stun(S, 1); 1');
+    check(await a.until('S.stunRes > 0.2', 2000).then(() => true, () => false), `a stun of the host's own counts for the guests (${await sNow(a)})`);
 
     // ---- a kill by the guest
     const fl = JSON.parse(await a.eval(`(() => { const C = G.combat, P = G.player, e = T.x, c0 = P.cls, w0 = G.weapons.adsT; const was = C.felled(e);

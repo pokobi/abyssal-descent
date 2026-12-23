@@ -6,6 +6,7 @@
   const DIRS = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
   const dirIdx = (dx, dz) => { const k = (dz + 1) * 3 + dx + 1; return k > 4 ? k - 1 : k; }; // (the index in DIRS)
   const DIAG = DIRS.map((d) => (d[0] && d[1] ? 1 : 0));
+  const CRACK = 0.3; // (m: the sky pillars stand 0.26 apart)
   const DXI = DIRS.map((d) => (d[0] && d[1] ? dirIdx(d[0], 0) : -1)), DZI = DIRS.map((d) => (d[0] && d[1] ? dirIdx(0, d[1]) : -1));
 
   // ---------------- geometry batching ----------------
@@ -1797,6 +1798,13 @@
         this.nfe[a] = bits;
       }
     }
+    // the diagonal step from a to b goes by the corner of two more cells: with the floor of one of them (c1, c2) well below both ends, the
+    // body's middle passes over nothing there. A narrow one (an imp along the drowned town's wall walk) fell off, climbed up again by the
+    // stairs and was sent round the same corner, for good. The routes go by the other cell instead
+    cornerDrop(a, b, c1, c2) {
+      const nf = this.nf, m = Math.min(nf[a], nf[b]) - 0.8;
+      return nf[c1] < m || nf[c2] < m;
+    }
     // the node you end up on stepping from node a into cell cb (the highest surface no more than a step above you); -1: none
     land(a, cb) {
       if (this.L === 1) return cb;
@@ -2082,7 +2090,7 @@
           for (let e = rs[b], e1 = rs[b + 1]; e < e1; e++) {
             const a = ra[e], d = rd[e];
             if (nb[a] || (fe[a] >> d & 1)) continue;
-            if (DIAG[d]) { const c1 = adj[a * 8 + DXI[d]], c2 = adj[a * 8 + DZI[d]]; if (c1 < 0 || c2 < 0 || nb[c1] || nb[c2] || (fe[a] >> DXI[d] & 1) || (fe[a] >> DZI[d] & 1)) continue; }
+            if (DIAG[d]) { const c1 = adj[a * 8 + DXI[d]], c2 = adj[a * 8 + DZI[d]]; if (c1 < 0 || c2 < 0 || nb[c1] || nb[c2] || (fe[a] >> DXI[d] & 1) || (fe[a] >> DZI[d] & 1) || this.cornerDrop(a, b, c1, c2)) continue; }
             const nd = dist[b] + (DIAG[d] ? 1.414 : 1) + pen[a];
             if (nd < dist[a]) { dist[a] = nd; push(a, nd); }
           }
@@ -2107,7 +2115,8 @@
             if (this.nf[a] === -Infinity) break;
             if (!this.canStep(a, b) || (fe[a] >> dirIdx(-dx, -dz) & 1)) continue;
             if (dx && dz) { // no corner cutting
-              if (blk(this.land(a, az * W + bx)) || blk(this.land(a, bz * W + ax)) || (fe[a] >> dirIdx(-dx, 0) & 1) || (fe[a] >> dirIdx(0, -dz) & 1)) continue;
+              const c1 = this.land(a, az * W + bx), c2 = this.land(a, bz * W + ax);
+              if (blk(c1) || blk(c2) || this.cornerDrop(a, b, c1, c2) || (fe[a] >> dirIdx(-dx, 0) & 1) || (fe[a] >> dirIdx(0, -dz) & 1)) continue;
             }
             const nd = dist[b] + (dx && dz ? 1.414 : 1) + this.npen[a];
             if (nd < dist[a]) { dist[a] = nd; push(a, nd); }
@@ -2148,7 +2157,7 @@
         for (let e = rs[b], e1 = rs[b + 1]; e < e1; e++) {
           const a = ra[e], d = rd[e];
           if (nb[a] || (fe[a] >> d & 1)) continue;
-          if (DIAG[d]) { const c1 = adj[a * 8 + DXI[d]], c2 = adj[a * 8 + DZI[d]]; if (c1 < 0 || c2 < 0 || nb[c1] || nb[c2] || (fe[a] >> DXI[d] & 1) || (fe[a] >> DZI[d] & 1)) continue; }
+          if (DIAG[d]) { const c1 = adj[a * 8 + DXI[d]], c2 = adj[a * 8 + DZI[d]]; if (c1 < 0 || c2 < 0 || nb[c1] || nb[c2] || (fe[a] >> DXI[d] & 1) || (fe[a] >> DZI[d] & 1) || this.cornerDrop(a, b, c1, c2)) continue; }
           const nd = dist[b] + (DIAG[d] ? 1.414 : 1) + pen[a];
           if (nd < dist[a]) { dist[a] = nd; push(a, nd); }
         }
@@ -2157,9 +2166,11 @@
     }
     // (x, y, z) is in a cell the routes leave out because something stands in part of it (half a stair's width beside a wall, the foot of
     // a pillar): sets out towards the cell of the route beside it that is nearest the target. flowDir has no heading there, and a foe then
-    // went straight at its target - into that wall, where it stayed. null where the cell is open, or nothing beside it is on a route
+    // went straight at its target - into that wall, where it stayed. null where the cell is open, or nothing beside it is on a route.
+    // (The grid does not know what part of the cell is taken: with the wall between it and that nearest one - a stair half a cell wide along
+    // a house's wall, the way behind a parapet - it pressed at the wall for good. Such a cell is passed over for the nearest it gets to)
     blockedDir(x, z, y, out, field) {
-      const i = this.navIdx(x, z, y); if (i < 0 || !this.nb[i]) return null;
+      const i = this.navIdx(x, z, y); if (i < 0 || !(this.nb[i] || this.nf[i] > y + 1)) return null; // (or the cell's middle is under something tall beside it)
       const W = this.Wn, nd = field || this.ndist, ic = i % this.N, ix = ic % W, iz = (ic / W) | 0, lo = this.L > 1 ? -2.6 : -6.5;
       let best = Infinity, bd = -1;
       for (let d = 0; d < 8; d++) {
@@ -2169,10 +2180,36 @@
         if (dx && dz) { const c1 = this.land(i, az * W + ix), c2 = this.land(i, iz * W + ax); if (c1 < 0 || c2 < 0 || this.nb[c1] || this.nb[c2]) continue; } // (not round a corner)
         best = nd[a]; bd = d;
       }
-      if (bd < 0) return null;
-      out.x = ix - this.xo + DIRS[bd][0] + 0.5 - x; out.z = iz - this.zo + DIRS[bd][1] + 0.5 - z;
+      if (bd >= 0) { out.x = ix - this.xo + DIRS[bd][0] + 0.5; out.z = iz - this.zo + DIRS[bd][1] + 0.5; }
+      if (bd < 0 || !this.wayClear(x, y, z, out.x, out.z)) {
+        const L = [];
+        for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+          const ax = ix + dx, az = iz + dz; if (ax < 0 || az < 0 || ax >= W || az >= this.Dn) continue;
+          const px = ax - this.xo + 0.5, pz = az - this.zo + 0.5, n = this.navIdx(px, pz, y + 0.2); if (this.nb[n] || !(nd[n] < Infinity) || this.nf[n] > y + 0.8 || this.nf[n] < y + lo) continue;
+          L.push([nd[n] + Math.hypot(px - x, pz - z), px, pz]);
+        }
+        const c = L.sort((p, q) => p[0] - q[0]).find((q) => this.wayClear(x, y, z, q[1], q[2]));
+        if (c) { out.x = c[1]; out.z = c[2]; } else if (bd < 0) return null;
+      }
+      out.x -= x; out.z -= z;
       const l = Math.hypot(out.x, out.z) || 1; out.x /= l; out.z /= l;
       return out;
+    }
+    // can a body standing at (x, y, z) walk straight to (tx, tz)? Nothing that is a wall to it on the way (one it already stands against is
+    // only one if it goes nearer), and no void
+    wayClear(x, y, z, tx, tz) {
+      const q = this._wcQ || (this._wcQ = []), n = Math.ceil(Math.hypot(tx - x, tz - z) / 0.25), R = 0.25;
+      q.length = 0; this.query(Math.min(x, tx) - R, y + 0.62, Math.min(z, tz) - R, Math.max(x, tx) + R, y + 1.6, Math.max(z, tz) + R, q);
+      const far = (c, px, pz) => Math.hypot(px - Math.max(c.x0, Math.min(px, c.x1)), pz - Math.max(c.z0, Math.min(pz, c.z1)));
+      let ok = true;
+      for (const c of q) {
+        if (c.dest || c.navIgnore) continue; const d0 = Math.min(R, far(c, x, z)) - 0.02;
+        for (let k = 1; k <= n && ok; k++) if (far(c, x + (tx - x) * k / n, z + (tz - z) * k / n) < d0) ok = false;
+        if (!ok) break;
+      }
+      q.length = 0;
+      if (ok && this.L === 1) for (let k = 1; k <= n && ok; k++) if (this.openVoid(x + (tx - x) * k / n, y, z + (tz - z) * k / n)) ok = false;
+      return ok;
     }
     // direction toward target following the flow field (null if unreachable)
     flowDir(x, z, out, y, field) {
@@ -2189,7 +2226,7 @@
         const a = this.land(i, az * W + ax);
         if (a < 0) continue;
         let c1 = -1, c2 = -1;
-        if (dx && dz) { c1 = this.land(i, az * W + ix); c2 = this.land(i, iz * W + ax); if (c1 < 0 || c2 < 0 || this.nb[c1] || this.nb[c2] || !this.canStep(i, c1) || !this.canStep(i, c2) || this.dropBarred(i, c1) || this.dropBarred(i, c2)) continue; }
+        if (dx && dz) { c1 = this.land(i, az * W + ix); c2 = this.land(i, iz * W + ax); if (c1 < 0 || c2 < 0 || this.nb[c1] || this.nb[c2] || !this.canStep(i, c1) || !this.canStep(i, c2) || this.dropBarred(i, c1) || this.dropBarred(i, c2) || this.cornerDrop(i, a, c1, c2)) continue; }
         if (fe && ((fe[i] >> dirIdx(dx, dz) & 1) || (dx && dz && ((fe[i] >> dirIdx(dx, 0) & 1) || (fe[i] >> dirIdx(0, dz) & 1))))) continue; // (nor over a fence)
         if (!this.canStep(i, a) || this.dropBarred(i, a, c1, c2)) continue; // never steer into a cell we can't actually walk into
         if (nd[a] < best) { best = nd[a]; bx = dx; bz = dz; }
@@ -2220,6 +2257,8 @@
       const b = this.navIdx(nx, nz);
       if (b >= 0 && !this.nearVoid(b)) return true; // (far from any void: nothing to check)
       if (!this.openVoid(nx, p.y, nz)) return true;
+      // (a crack between two floors, narrower than a foot is long - two of the sky pillars side by side: it steps over it)
+      const l = Math.hypot(nx - p.x, nz - p.z); if (l > 1e-4 && Math.abs(this.floorBelow(nx + (nx - p.x) / l * CRACK, p.y + 0.85, nz + (nz - p.z) / l * CRACK) - p.y) < 0.85) return true;
       return !!airborne && this.openVoid(p.x, p.y, p.z);
     }
     // is nav cell i within 2 m of the void (at ground level)? Worked out once per area. Near it the ground under each step is looked up

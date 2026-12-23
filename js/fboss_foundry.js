@@ -885,7 +885,8 @@
         if (a.t < a.down + a.run + a.warn) return false;
         if (!a.up) {
           a.up = true; this.slickK = 0; this.body.untargetable = false;
-          G.combat.explode(a.at.clone().setY(0.5), 4.8, NUM.dmg.erupt * this.dmgScale, { enemy: true, attacker: this.body, elem: 'fire', color: 0xff9a40 });
+          // (from the height of the floor they stand on, one the melt gets to: from the hall's, one on low cover was out of the blast's sight, though the melt closed over them)
+          G.combat.explode(a.at.clone().setY(this.floorOf(UP.sink) + 0.5), 4.8, NUM.dmg.erupt * this.dmgScale, { enemy: true, attacker: this.body, elem: 'fire', color: 0xff9a40 });
           if (hd(P.pos, a.at) < 5.2 && P.pos.y < 5.2) P.vel.y = Math.max(P.vel.y, 7.5);
           G.combat.zone(a.at.clone(), 3.6, 5, 'fbmelt', NUM.dps.erupt * this.dmgScale, { enemy: true, elem: 'fire', flat: true });
           if (a.reheat) this.reheat(); else this.heat = Math.min(1, this.heat + 0.35);

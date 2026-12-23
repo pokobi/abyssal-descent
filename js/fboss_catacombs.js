@@ -436,7 +436,7 @@
       // 尾の薙ぎ: the head runs a tight circle and the whole body sweeps round after it, low over the floor (jump it as it passes,
       // or get out of its reach)
       a_lash(a, dt) {
-        const W = a.wind || 0.95, SP = this.phase >= 2 ? 0.95 : 1.05, R0 = 2.3 * K, RW = 7.4 * K, turns = this.phase >= 2 ? 1.5 : 1, LO = -0.15 * K, fy = this.swingY(a, W); // (fy: the floor the body goes over, theirs: bosses.js)
+        const W = a.wind || 0.95, SP = this.phase >= 2 ? 0.95 : 1.05, R0 = 2.3 * K, RW = 4.36 * K, turns = this.phase >= 2 ? 1.5 : 1, LO = -0.15 * K, fy = this.swingY(a, W); // (RW: as far out as its legs' tips pass, measured: 8.5 m. fy: the floor the body goes over, theirs: bosses.js)
         if (!a.c) {
           a.c = this.pos.clone().addScaledVector(this.fwd(), R0).setY(0); inHall(this.world, a.c, 3);
           a.a0 = Math.atan2(this.pos.x - a.c.x, this.pos.z - a.c.z); a.dir = Math.random() < 0.5 ? 1 : -1; a.pa = null; a.hits = 0;

@@ -95,7 +95,7 @@ const T = {
   arrival: ['tests/arrival_test.js'], coop_arrival: ['tests/coop/arrival_test.js'],
   startlock: ['tests/startlock_test.js'],
   metatome: ['tests/metatome_test.js'],
-  bounty: ['tests/bounty_test.js'], mpick: ['tests/mpick_test.js'], mthrow: ['tests/mthrow_test.js'],
+  bounty: ['tests/bounty_test.js'], mpick: ['tests/mpick_test.js'], mthrow: ['tests/mthrow_test.js'], foewalk: ['tests/foewalk_test.js'],
   merc: ['tests/merc_test.js'], coop_mercst: ['tests/coop/mercst_test.js'],
   armorlook: ['tests/armorlook_test.js'],
   groundlook: ['tests/groundlook_test.js'],
@@ -305,6 +305,7 @@ const MAP = [
   [/^js\/(hunt|huntup|bosses4|bosses5\w?|bosses7)\.js$|^tests\/hunt_logic_test\.js$/, ['hunt_logic']],
   // (how high the blows go: the judge and its plinths, leaps under low roofs, the great foes and one on a floor over theirs)
   [/^js\/(huntup|hunt|fboss_sanctum|world|enemies|bosses)\.js$|^tests\/reach_test\.js$/, ['reach']],
+  [/^js\/(world|enemies|fields\w*)\.js$|^tests\/foewalk_test\.js$/, ['foewalk']], // (a foe on foot gets out of the narrow places the routes' grid says little of)
   // (the twelve guardians that strike along the floor you stand on: each move from the hall's floor, from cover, from the highest ledge, stood through and jumped)
   [/^js\/(bosses|fboss_(battlefield|castle|catacombs|dusk|foundry|frozen|gate|grave|hamlet|mine|plant|shaft))\.js$|^tests\/boss_height_test\.js$/, ['boss_height']],
   [/^js\/(fieldgen\w*|field_\w+|world)\.js$|^tests\/bossgate_test\.js$/, ['bossgate']],

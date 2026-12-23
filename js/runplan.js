@@ -83,9 +83,9 @@
   // Every name / colour / crown of the extra on screen comes from R.look(d); nothing else spells them out.
   R.XMAX = 11;
   R.XT = [
-    { name: 'エクストラ', en: 'EXTRA', from: 1, to: 5, crowns: 1, col: '#78b0f0', col2: '#a8c8ec', bg: '#1e2738', desc: '魂の灯火は最初の1つだけ。' },
-    { name: 'ナイトメア', en: 'NIGHTMARE', from: 6, to: 10, crowns: 2, col: '#b48cf0', col2: '#d4bcf6', bg: '#2a1e3c', desc: '守護者が2体同時に現れる。魂の灯火は最初の1つだけ。' },
-    { name: 'アビス', en: 'ABYSS', from: 11, to: 11, crowns: 3, col: '#e0584a', col2: '#f1c862', bg: '#3a1512', desc: '守護者が3体同時に現れる。魂の灯火は最初の1つだけ。' },
+    { name: 'エクストラ', en: 'EXTRA', from: 1, to: 5, crowns: 1, col: '#78b0f0', col2: '#a8c8ec', bg: '#1e2738', desc: 'ラン中に魂の灯火は増えない。' },
+    { name: 'ナイトメア', en: 'NIGHTMARE', from: 6, to: 10, crowns: 2, col: '#b48cf0', col2: '#d4bcf6', bg: '#2a1e3c', desc: '守護者が2体同時に現れる。ラン中に魂の灯火は増えない。' },
+    { name: 'アビス', en: 'ABYSS', from: 11, to: 11, crowns: 3, col: '#e0584a', col2: '#f1c862', bg: '#3a1512', desc: '守護者が3体同時に現れる。ラン中に魂の灯火は増えない。' },
   ];
   R.xtOf = (lv) => { lv = Math.max(1, Math.min(R.XMAX, lv | 0 || 1)); return R.XT.findIndex((x) => lv >= x.from && lv <= x.to); };
   // R.look(d): how difficulty d (default the run's) is shown. t: 0 for easy / normal / hard, 1-3 for the extra's three; n: the level

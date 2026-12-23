@@ -119,7 +119,7 @@ const AREA0 = 6;
     const cue = JSON.parse(await g.eval('JSON.stringify(window.__cue)'));
     console.log('      the guest\'s cues: ' + cue.map((c) => c.join(':')).join(' | ').slice(0, 400));
     check(cue.some((c) => c[0] === 'feed' && c[1].includes(`第2波/${n}`)), `the guest's feed says 第2波/${n}`);
-    check(cue.some((c) => c[0] === 'banner' && c[1] === `第2波 / ${n}`), `the guest's banner says 第2波 / ${n}`);
+    check(cue.some((c) => c[0] === 'banner' && c[1] === `第2波/${n}`), `the guest's banner says 第2波/${n}`);
     check(cue.some((c) => c[0] === 'onWave' && c[1] === '2'), 'the guest\'s boons hear the wave (onWave 2)');
     if (kind === 'hunt' && await h.eval('G.enemies.list.some((e) => e.alive && e.marked && e.waveNo === 2)')) check(cue.some((c) => c[0] === 'toast' && /標的出現/.test(c[1])), 'the guest is told of the marked foe');
     r = await waitSame(8000, normS);

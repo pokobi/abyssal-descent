@@ -62,7 +62,7 @@ const SHOTS = process.env.MD_SHOTS || '';
       await sleep(300);
       const r = JSON.parse(await g.eval(READ));
       if (SHOTS) await g.shot(path.join(SHOTS, `down_${W}x${H}.png`));
-      check(r.on && r.inside && r.top && /灯火で復活/.test(r.txt) && /残り2灯/.test(r.txt), `${W}x${H}: down with two lanterns: the button shows, on the screen and on top ${JSON.stringify([r.box, r.txt, r.st, r.cls, r.scr])}`);
+      check(r.on && r.inside && r.top && /灯火で復活/.test(r.txt) && /残り 2灯/.test(r.txt), `${W}x${H}: down with two lanterns: the button shows, on the screen and on top ${JSON.stringify([r.box, r.txt, r.st, r.cls, r.scr])}`);
       check(!r.over.length, `${W}x${H}: nothing of the HUD lies over it ${r.over.join(' | ')}`);
       check(!r.fight.length && r.sys >= 2, `${W}x${H}: the fighting buttons are put away, the system buttons stay (${r.fight.join(',')} / ${r.sys})`);
       check(!/対象をタップ/.test(r.spec), `${W}x${H}: the line at the top names no tap on a target "${r.spec}"`);

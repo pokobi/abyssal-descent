@@ -117,7 +117,7 @@
       else for (const [id, name, n] of rs) {
         if (id < 0 || !hard(n).length) continue;
         const o = was.find((r) => r[0] === id && r[1] === name);
-        if (o) for (const b of hard(n)) { const d = n[b] - (o[2][b] || 0); if (d > 0) { say(`⚠ <b>${esc(name)}</b> が「${esc(by(b).name)}」を取得　${esc(T.words(by(b), d))}`, id); any = true; } }
+        if (o) for (const b of hard(n)) { const d = n[b] - (o[2][b] || 0); if (d > 0) { say(`⚠ <b>${esc(name)}</b> が「${esc(by(b).name)}」を入手　${esc(T.words(by(b), d))}`, id); any = true; } }
         // (one who has come in with some: back from a cut line, with what was in force all the while, nothing is new)
         else if (!was.some((r) => r[0] < 0 && r[1] === name && JSON.stringify(r[2]) === JSON.stringify(n))) { say(`⚠ <b>${esc(name)}</b> の代償　${line(n)}`, id); any = true; }
       }

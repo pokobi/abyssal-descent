@@ -327,7 +327,7 @@
       tookShow();
       // (with a lantern left you wait too, watching, and the line says the key that burns it: core.js K.lantern)
       // (a phone has a button of its own for it)
-      const list = specOrder(), bout = K.boutOn(), lan = P.revives > 0 && !bout, burn = lan && !isM() ? `<span><kbd>${G.K('interact')}</kbd>魂の灯火で復活（残り${P.revives}灯）</span>` : '';
+      const list = specOrder(), bout = K.boutOn(), lan = P.revives > 0 && !bout, burn = lan && !isM() ? `<span><kbd>${G.K('interact')}</kbd>魂の灯火で復活（残り ${P.revives}灯）</span>` : '';
       let h;
       if (!list.length) {
         K.Watch.at(null);

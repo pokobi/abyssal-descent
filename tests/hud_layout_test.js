@@ -102,13 +102,13 @@ const FEED = "G.ui.feed('ヘッドショット', 'hs'); G.ui.feed('骸骨の兵 
 const ALERTS = String.raw`(() => {
   G.ui.bossBar({ lv: 6, name: '骸骨の王', title: '納骨堂の主', hp: 6400, max: 10000, shield: 800, maxShield: 2000, phase: '第二相 — 骨の嵐' });
   const ids = Object.keys(G.Depth.ANOM_BY_ID).slice(0, 2); G.HudX.anomalyAlert(ids);
-  G.ui.banner('第2波 / 3', '— 次の波が現れた —');
+  G.ui.banner('第2波/3', '— 次の波が現れた —');
   G.ui.toast('⚠ 精鋭が現れた', 'warn'); G.ui.toast('🔥 激化まで 0:30'); G.Coop.msg('Kaito が門に着いた');
   G.ui.gain(G.ITEMS.find((i) => i.cat !== 'grenade' && i.rarity === 'epic') || G.ITEMS[3], '[5] で使用・長押しで選択', { now: true });
   return ids.length; })()`;
 // (a group of guardians: n bars side by side, as multiboss.js gives them)
 const GROUP = (n) => `(() => { G.ui.bossBars([['軋む砦の城主', 6400], ['六つ腕の空鎧', 9000], ['凍てつく番人', 2100]].slice(0, ${n}).map(([name, hp], i) => ({ level: 24, def: { name, title: '' }, hp, maxHp: 10000, _barO: { lv: 24, name, title: '', hp, max: 10000, shield: 500, maxShield: i ? 0 : 1000, phase: i ? '' : '第二相 — 骨の嵐' } }))); return 1; })()`;
-const BANNER_GAIN = String.raw`(() => { const a = document.getElementById('anom-alert'); if (a) a.remove(); G.ui.banner('第3波 / 3', '— 最後の波 —'); G.ui.gain(G.ITEMS.filter((i) => i.cat !== 'grenade')[5], '[5] で使用', { now: true }); G.ui.toast('門で仲間を待っている'); return 1; })()`;
+const BANNER_GAIN = String.raw`(() => { const a = document.getElementById('anom-alert'); if (a) a.remove(); G.ui.banner('第3波/3', '— 最後の波 —'); G.ui.gain(G.ITEMS.filter((i) => i.cat !== 'grenade')[5], '[5] で使用', { now: true }); G.ui.toast('門で仲間を待っている'); return 1; })()`;
 const ENRAGE = "(() => { const E = G.game.enrage; if (E) { E.on = true; E.grace = E.grace || 150; E.t = 20; E.lv = 0; } return !!E; })()";
 const LONG_OBJ = String.raw`(() => { const o = G.game.objective; o._t0 = o._t0 || o.text; o.text = () => '祭壇で詠唱せよ。光の柱の円に立ち続ける。敵は倒さなくてもよいが、円の外に出ると詠唱が少しずつ戻る。三つの祭壇すべてで詠唱を終えれば門が開く'; o.sub = () => '<span class="wv">第一の祭壇</span>円の中に立ち続けて詠唱を進める。精鋭が近くにいると詠唱が遅くなる'; return 1; })()`;
 const SHORT_OBJ = "(() => { const o = G.game.objective; if (o._t0) { o.text = o._t0; o.sub = null; } return 1; })()";

@@ -316,9 +316,9 @@
     ['t_magic', 'trigger', '魔弾の引き金', '🔮', 'legendary', 650, { 'critChain+': 3 }, null, '会心時、次の射撃も必ず会心になる（最大3回連続）。', GUNLIKE],
     // ミシック
     ['c_chaos', 'core', '混沌の属性コア', '🌈', 'mythic', 1400, { 'chaos+': 1, 'elDmg+': 0.4 }, null, '命中のたびに武器（銃・近接）の属性が敵に付いている属性と反応する属性へ切り替わる。全属性ダメ+40%。', NOEL],
-    ['g_eternal', 'mag', '永久弾倉', '🔄', 'mythic', 1400, { 'noReload+': 1 }, 'infdrum', 'リロードがなくなる。毎秒装弾数の15%ずつ自動で補充される。', GUNLIKE],
+    ['g_eternal', 'mag', '永久弾倉', '🔄', 'mythic', 1400, { 'noReload+': 1 }, 'infdrum', 'リロードがなくなる。構えている間、毎秒装弾数の15%ずつ自動で補充される。', GUNLIKE],
     ['a_soul', 'ammo', '魂喰らいの弾', '👻', 'mythic', 1400, { 'soulAmmo+': 1 }, null, 'この武器で倒すたびに、エリア内で与ダメ+1%（最大+40%）。次のエリアには半分を持ち越す。', GUNLIKE],
-    ['o_god', 'optic', '神の眼', '🌟', 'mythic', 1400, { adsTime: 0.77, 'godEye+': 1 }, 'god', 'ADS中、敵の弱点（頭）が光って見える。ADS中の弱点への命中は必ず会心。ADS速度+30%。', GUNLIKE],
+    ['o_god', 'optic', '神の眼', '🌟', 'mythic', 1400, { adsTime: 0.77, 'godEye+': 1 }, 'god', 'ADS中、敵の弱点（頭）が光って見える。ADS中の弱点への命中は必ず会心。ADS速度+23%。', GUNLIKE],
     ['t_time', 'trigger', '時穿ちの引鉄', '⏳', 'mythic', 1400, { 'echoShot+': 1 }, null, '撃った弾が0.5秒後に同じ軌道でもう一度飛ぶ（ダメージ60%）。', GUNLIKE],
   ];
   const ATTACHMENTS = AT.map(([id, slot, name, icon, rarity, price, mods, visual, desc, compat]) => ({ id, slot, name, icon, rarity, price, mods, visual, desc, compat, kind: 'attachment' }));

@@ -352,7 +352,7 @@
     const n = (G.mLantern && G.mLantern()) | 0;
     if (n === lanN) return;
     lanN = n; lanBtn.classList.toggle('on', n > 0);
-    if (n > 0) lanBtn.querySelector('small').textContent = `残り${n}灯`; else lanEnd();
+    if (n > 0) lanBtn.querySelector('small').textContent = `残り ${n}灯`; else lanEnd();
   }
 
 

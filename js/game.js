@@ -1266,7 +1266,7 @@
       G.Rooms2.setupRoadMerchant();
     } else if (G.Areas.ROOMS.includes(kind)) {
       if (kind === 'event') { G.Areas.setupEvents(); GM.objective = { icon: '❓', text: () => `${G.KDo('interact', '人影に話しかけろ')} ／ 準備ができたら門へ`, done: true }; }
-      if (kind === 'shrine') { G.Areas.setupShrine(); GM.objective = { icon: '⛩️', text: () => G.KDo('interact', '祭壇で祈れ'), done: true }; }
+      if (kind === 'shrine') { G.Areas.setupShrine(); GM.objective = { icon: '⛩️', text: () => G.KDo('interact', '祠で祈れ'), done: true }; }
       if (G.Rooms2.KINDS.includes(kind)) G.Rooms2.setup(kind);
       if (G.Rooms3 && G.Rooms3.KINDS.includes(kind)) G.Rooms3.setup(kind);
       if (G.Arsenal && G.Arsenal.KINDS.includes(kind)) G.Arsenal.setup(kind);
@@ -1496,7 +1496,7 @@
   // what a wave's coming says and sounds like (also played on a screen that does not run the waves itself)
   GM.waveCue = function (kind, wave, count) {
     if (kind === 'ritual') { if (wave > 1) { G.ui.feed('🕯️ 儀式に呼応して魔物が這い出た', 'big'); G.ui.banner(`第${wave}波`, '— 儀式に呼応して魔物が這い出る —'); } }
-    else if (count > 1) { G.ui.feed(`⚔️ 第${wave}波/${count}`, 'big'); if (wave > 1) G.ui.banner(`第${wave}波 / ${count}`, wave === count ? '— 最後の波 —' : '— 次の波が現れた —'); }
+    else if (count > 1) { G.ui.feed(`⚔️ 第${wave}波/${count}`, 'big'); if (wave > 1) G.ui.banner(`第${wave}波/${count}`, wave === count ? '— 最後の波 —' : '— 次の波が現れた —'); }
     // (a survival fight begins with a heading and a cue of its own: its clock, not its foes, ends it - survclock.js)
     const O = GM.objective;
     if (kind === 'survive' && wave === 1 && G.SurvClock && O && O.dur > 0) { G.SurvClock.start(O.dur); return; }
@@ -2377,7 +2377,7 @@
     GM.run.shopVisits++;
     const S = GM.shop = { offers: [], rerolls: 0, w };
     GM.fillShop();
-    S.lines = ['ほう…生きてここまで来たか。', '金さえあれば、何でも揃うさ。', '深淵の底には何があるか、知りたいかね？', 'この先の守護者は手強いぞ。', '武器は高いが、命よりは安い。', '良い品を選ぶといい。次は無いかもしれん。'];
+    S.lines = ['ほう…生きてここまで来たか。', '金さえあれば、何でも揃うさ。', '深淵の底には何があるか、知りたいかね？', 'この先の守護者は手強いぞ。', '武器は高いが、命よりは安い。', '良い品を選ぶといい。次はないかもしれん。'];
     S.talkT = 2;
     G.Pawn.setup(w);
     buildWsTags(w);

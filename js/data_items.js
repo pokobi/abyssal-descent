@@ -55,6 +55,9 @@
   // (key 4 is the flask's: js/flask.js)
   // the fairy bottle (a free revive) is far too strong to be common: whenever a drop / shop roll lands on it, it only stays with this chance
   G.FAIRY_KEEP = 0.01;
+  // (a shop's mythic roll has nothing else to turn to: there it stays with this chance - about 3% of a shelf's rolls at the deepest - and else the
+  // roll is made again among the lower rarities, never for the whetstone: game.js pickItem)
+  G.FAIRY_SHOP = 0.3;
   // the mythic consumables are two: of the mythic rolls among them the whetstone has this share, the fairy bottle the rest. (Until 2026-12 the
   // whetstone was legendary. A mythic roll is as common as a legendary one or commoner past depth 45, so an even split - or what is thinned
   // of the bottle falling to it - would have made it easier to find than it had been.)

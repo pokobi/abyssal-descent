@@ -6,8 +6,8 @@
 //             areas (T.reaches). A guest says its own as it changes (cst), the host tells everyone the whole of it (csa). One cut off is still
 //             in it while its place is kept (back.js K.away), out of what the host keeps of its things: pulling the plug at a gate frees
 //             nobody of anything. One who has left is out of it, and so is what they brought.
-//   how much  the shares of all are added up as solo adds what one holds, never shared out. A chest more (宝探し) counts up to what one may
-//             hold of it. 脱力, which weakens blows on its holder, stays its holder's own.
+//   how much  the shares of all are added up as solo adds what one holds, never shared out. A chest more (宝探し) and what weakens the foes
+//             (呪詛, 重い空気) count up to what one may hold of it. 脱力, which weakens blows on its holder, stays its holder's own.
 //   when      an area is built on every page from the counts the host built it from (ws, with 'area' and 'late'). A foe keeps what lay on it
 //             as it came (e._tl) - its health, speed, blows - and so does what it sends off (o.tl, o.fg): what changes later is for the next.
 //   told      whoever takes a hardship: a marked line in everyone's log (team.js K.feed). One who comes in is told once what is in force.
@@ -23,15 +23,15 @@
 
     // ---------------- everyone's, added up ----------------
     // n: how many hold each; st: what they come to. Never changed once made: a foe keeps the one it came under
-    // (the foes' speed: never under 30%, as their health - more than one player alone can ever take from it)
-    const LEAST = 0.3;
+    // (what weakens the foes - 呪詛, 重い空気 - comes to no more than one player's most of it, however many hold it; what makes them harder is
+    // everyone's in full)
+    const most = (k, b) => (k === 'extraChests' || b.mods[k] < 0 ? b.max : Infinity);
     const tally = (n) => {
       const st = {}; for (const k of T.STATS) st[k] = 0;
       for (const id in n) {
         const b = by(id), m = b && b.mods; if (!m) continue;
-        for (const k of T.STATS) if (m[k] && !(k === 'enemyDmg' && m[k] < 0)) st[k] += m[k] * (k === 'extraChests' ? Math.min(n[id], b.max) : n[id]);
+        for (const k of T.STATS) if (m[k] && !(k === 'enemyDmg' && m[k] < 0)) st[k] += m[k] * Math.min(n[id], most(k, b));
       }
-      st.enemySpeed = Math.max(LEAST - 1, st.enemySpeed);
       return { n, st };
     };
     const NONE = tally({});

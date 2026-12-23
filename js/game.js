@@ -2201,8 +2201,12 @@
     const wf = (k) => w0(k) * (k === 'legendary' ? G.Inv.LEG_ITEM_W : 1); // (a legendary one: half as often - inventory.js)
     if (!(order.reduce((t, k) => t + wf(k), 0) > 0)) return pickBy(r, arr, luck);
     const rar = r.weighted(order, wf); let c = arr.filter((o) => o.rarity === rar);
-    if (rar === 'mythic') c = G.mythPool(c, r.next()); // (the whetstone or the fairy bottle: data_items.js)
-    return G.thinFairy(() => (G.Classes ? G.Classes.pick(r, c) : r.pick(c)));
+    if (rar === 'mythic') { // (the whetstone or the fairy bottle: data_items.js)
+      c = G.mythPool(c, r.next());
+      const lower = order.filter((k) => k !== 'mythic' && wf(k) > 0);
+      if (lower.length && c.some((o) => o.id === 'h_fairy') && r.next() >= G.FAIRY_SHOP) { const k = r.weighted(lower, wf); c = arr.filter((o) => o.rarity === k); }
+    }
+    return G.Classes ? G.Classes.pick(r, c) : r.pick(c);
   }
   // the armour shelf is where gear is bought: epic at the least (pokobi 2026-12-04), a little less of the legendary in the first few areas
   function pickArmor(r, luck) {

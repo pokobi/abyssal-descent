@@ -13,6 +13,10 @@ const ROOT = path.resolve(__dirname, '..');
 const args = process.argv.slice(2), ALL = args.includes('--all'), DRY = args.includes('--dry');
 const SKIP = (args.find((a) => a.startsWith('--skip=')) || '').slice(7).split(',').filter(Boolean);
 const ref = args.find((a) => !a.startsWith('--'));
+{ // (an option it does not know - --help, a slip - says how it is used and runs nothing: the tests would start a browser)
+  const odd = args.find((a) => a.startsWith('-') && !['--all', '--dry'].includes(a) && !a.startsWith('--skip='));
+  if (odd) { console.log(`unknown option ${odd}. usage: node tests/check.js [ref] [--all] [--dry] [--skip=a,b]`); process.exit(odd === '--help' || odd === '-h' ? 0 : 2); }
+}
 const X = { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'ignore'] }; // (git's line-ending warnings stay quiet)
 const git = (...a) => execFileSync('git', a, X).split('\n').map((s) => s.trim()).filter(Boolean);
 const gitText = (...a) => execFileSync('git', a, X);

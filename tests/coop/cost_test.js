@@ -52,6 +52,12 @@ const near = (a, b, e) => Math.abs(a - b) < (e || 0.005);
     const f2 = await foe(2);
     check(near(f2.hp / f0.hp, 1.4), `taken by both: HP x${(f2.hp / f0.hp).toFixed(3)}`);
     await h.eval("G.player.buffs.delete('t_chaos'); G.player.recalc(); for (const e of [__f0, __f1, __f2]) { e.alive = false; e.remove(); e.removed = true; } 1");
+    // ---- what weakens the foes: everyone's together no more than one player's most of it ----
+    for (const pg of [h, g]) await pg.eval("for (const b of ['x_curse', 'x_curse', 'x_heavyair', 'x_heavyair', 'x_heavyair']) G.player.addBuff(b); 1");
+    await sleep(900);
+    const weak = await J(h, "return ['enemyHp', 'enemySpeed'].map((k) => +G.Toll.stat(k).toFixed(3));");
+    check(near(weak[0], 0.2 - 0.2) && near(weak[1], 0.12 - 0.24), `呪詛 x2 and 重い空気 x3 on both: HP ${weak[0]}, speed ${weak[1]} with the guest's own hardships`);
+    await both("for (const b of ['x_curse', 'x_heavyair']) G.player.buffs.delete(b); G.player.recalc(); 1"); await sleep(700);
     // ---- 宝探し: the same area made without and with it ----
     const chests = (pg) => J(pg, "return [G.game.area, G.Coop.fpOk, ...G.world.interactables.filter((i) => i.type === 'chest').map((i) => [i.pos.x, i.pos.z].map((v) => +v.toFixed(1)).join('/'))];");
     const enter = async (n) => {

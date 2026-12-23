@@ -20,8 +20,7 @@
 //   melee, blind, once, lockYaw, after (the rest after a charge), w (a weight of its own)
 //   stop(A)          the pictures of a move that will not come, taken away (its marks on the floor go by themselves)
 //   away(A)          true once what it sends is off by itself (a cask thrown, arrows in the air): that goes on to its end whatever is done to
-//                    the one who sent it. (An old attack says so itself, by A.thrown, A.let or A.fell)
-//   loose            held by ice or by the foot while it strikes, it is over, whether a mark of it is still out or not; false: never for that
+//                    the one who sent it. (An old attack says so itself, by A.thrown, A.let or A.fell, or by an away of its kind's own)
 //   pose(e, J, q)    how the body stands in it, on every screen, laid over its own standing and walking (q.add / q.to); own: false keeps the
 //                    kind's own wind-up and blow under it
 //   fx(e, q)         what comes off the body meanwhile, every frame, on every screen
@@ -79,7 +78,9 @@
     if (this.atkCd > 0 || this.state === 'spawn' || this.burrowed) return;
     const s = st(this);
     if (s.force) { const m = M.find((x) => x.id === s.force), a = m && m.can(this, tgt, toT, d); if (a != null && a !== false) { s.force = null; begin(this, m, a, tgt, toT, d); } return; } // (asked for by name: the checks)
-    const L = open(this, M, tgt, toT, d); if (!L.length) return;
+    const L = open(this, M, tgt, toT, d);
+    // (only its strong move reaches as far as this and that one is spent: closer, or it would stand there for good)
+    if (!L.length) { if (this.hasLOS && d < this.def.range && !(s.near > s.t) && M.some((m) => m.k === 'b' && (s.last === 'b' || s.cd[m.id] > s.t))) s.near = s.t + Math.max(NEAR, this.def.cd); return; }
     const wt = (m) => m.w || WT[m.k];
     let sum = 0; for (const [m] of L) sum += wt(m);
     if (!L.some(([m]) => m.k === 'n')) for (const m of M) if (m.k === 'n') sum += wt(m);
@@ -150,8 +151,8 @@
   // What had left it by then (a charge thrown, a spear let go, ice running along the floor) goes on by itself to where its mark lies,
   // whatever is done to the one who sent it, and lands there as it would have: neither a mark that comes to nothing nor a blow without one
   const AWAY = [], OWN = ['attackState', 'atk', 'wind', 'atkCd', 'tele', 'yaw'];
-  const away = (A) => (A.kind === 'mv' ? !!(A.m.away && !A.reel && A.m.away(A)) : A.t >= A.wind && !!(A.thrown || A.let || A.fell));
-  const stopped = (e, A, all) => { if (!all && away(A)) { e.tele = null; AWAY.push({ e, A }); } else drop(A); };
+  const away = (A) => { const m = A.m || A.sub || FF.K[A.kind]; return m && m.away ? !A.reel && !!m.away(A) : A.kind !== 'mv' && A.t >= A.wind && !!(A.thrown || A.let || A.fell); };
+  const stopped = (e, A, all) => { if (!e.attackState || e.attackState === A) e.tele = null; if (!all && away(A)) AWAY.push({ e, A }); else drop(A); };
   MV.toward = (e, fn) => fn();   // (the shared game: with the one e goes for as "the player", host.js)
   // one frame of it, the foe's own turn untouched. True: over
   function onward(e, A, dt) {
@@ -175,14 +176,12 @@
     return r;
   };
   E.clear = function () { const r = clear0.apply(this, arguments); for (const o of AWAY) MV.wipe(o.A.marks); AWAY.length = 0; return r; };
-  // held by ice or by the foot: a wind-up comes to nothing. So does a blow whose mark is still out - the mark runs on, and the blow would
-  // come after it, unseen - with the rest of one that was made. What goes on with its body alone (a charge) is gone on with once it is free
-  const lit = (A) => !!A.marks && A.marks.some(({ o, n }) => o.active && o.gen === n);
+  // held by ice or by the foot: it is over, as a stun ends it, whether it had struck by then or not. What was still to come of it (the
+  // rest of a charge, a second blow) would come once it is free again, long after its mark has run out, with nothing to warn of it
   function held(e, A) {
-    const off = away(A), m = A.m;
-    if (A.t >= A.wind && !off && !(m && m.loose) && (!lit(A) || (m && m.loose === false))) return;
+    const wind = A.t < A.wind && !away(A);
     stopped(e, A); e._mv.A = null;
-    if (A.t < A.wind && !off) { e.attackState = null; e.wind = e.atk = 0; e.atkCd = Math.max(e.atkCd, 0.6); }
+    if (wind) { e.attackState = null; e.wind = e.atk = 0; e.atkCd = Math.max(e.atkCd, 0.6); }
     else { FF.endA(e); e.atkCd *= rate(e); }
     go(e, 0, 0);
   }
@@ -339,8 +338,8 @@
     if (d > 0 && cam < 60) for (const b of s.buffs) { const B = MV.B[b.k]; if (this._rep && b.t !== Infinity) b.t = Math.max(0.01, b.t - d); if (B.fx) B.fx(this, d, b.t, b); }
     if (s.kit && d > 0) { s.kit = false; for (const k in this._mvKit) { const g = this._mvKit[k]; if (g._fn === s.fn) s.kit = true; else g.visible = false; } }
   };
-  // (all: taken off the floor with whatever it had sent)
-  const quiet = (e, all) => { const s = e._mv; if (!s) return; strip(e); s.kit = false; for (const k in e._mvKit) e._mvKit[k].visible = false; s.tail = null; if (s.A) stopped(e, s.A, all); s.A = null; s.chg = false; s.i = 0; s.reel = 0; if (s.mul) { e.dmgMul = undefined; s.mul = false; } };
+  // (all: taken off the floor with whatever it had sent. The blow itself is let go of with it: one that gets up again does not go on with it)
+  const quiet = (e, all) => { const s = e._mv; if (!s) return; strip(e); s.kit = false; for (const k in e._mvKit) e._mvKit[k].visible = false; s.tail = null; if (s.A) { stopped(e, s.A, all); if (e.attackState === s.A) { e.attackState = null; e.wind = 0; } } s.A = null; s.chg = false; s.i = 0; s.reel = 0; if (s.mul) { e.dmgMul = undefined; s.mul = false; } };
   EP.die = function (info) { strip(this); const k0 = keep; keep = null; let r; try { r = die0.call(this, info); } finally { keep = k0; } if (this.dying || !this.alive || this.state === 'revive' || this.state === 'undying') { const s = this._mv; if (s) { quiet(this, !!(info && info.src === 'clear')); for (const b of s.buffs.slice()) MV.unbuff(this, b.k); } } return r; };
   EP.remove = function () { quiet(this, true); for (const k in this._mvKit) this._mvKit[k].traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); return rem0.apply(this, arguments); };
   const rise0 = E.riseShow;

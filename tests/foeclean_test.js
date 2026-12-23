@@ -2,11 +2,13 @@
 // A blow stopped short leaves nothing behind, solo, the game's clock stepped by hand and nothing drawn. Three rules, whoever's blow it is:
 // the warnings of what will not come are gone within two frames; nothing strikes but where a warning lies (what had already left its hand
 // goes on to its ring, js/foemoves.js AWAY, js/multiboss.js BS.loose); and it makes its next blow as if nothing had been.
-//  a. foes: every move of every kind, frozen and felled as it winds up, frozen and felled as it strikes; stunned and held by the foot for
-//     one move of each kind; the great worm's bite, and its coming up, once you are lost to it; the rings of the rock fall and the quake
+//  a. foes: every move of every kind, frozen and felled as it winds up, frozen and felled as it strikes; stunned and held by the foot both
+//     times for one move of each kind; the great worm's bite, and its coming up, once you are lost to it
 //  b. guardians of the halls whose moves are cut short by what is done to them (HALL below): every move of theirs; what is their own of it -
 //     feet, arms, the pillar's lane, the lances, the clod; a pool goes with the one of a pair whose it is
 //  c. great foes of the elite hunt: held, and losing sight of you, one of two and by itself; copies, wisps and rings go with the move
+// Only the one stopped is looked at: the weather is held still (its bolts mark and strike the ground by themselves), the other foes keep
+// their blows to themselves, and a shot in the air or a pool on the floor is seen for what it is.
 //   node tests/foeclean_test.js [foes | halls | hunt] [foe or guardian id ...]
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -18,32 +20,58 @@ function setup() {
   const V = (x, y, z) => new THREE.Vector3(x, y, z), GM = G.game, C = G.combat;
   window.requestAnimationFrame = () => 0; G.renderer.render = () => {}; G.renderer.compile = () => {};
   GM.dev = { god: true, speed: 1 };
-  const T = (window.FC = { V, hits: null });
+  G.Weather.reset(); G.Weather.update = () => {};
+  const T = (window.FC = { V, hits: null, shots: null, trail: [], foe: null, alone: false });
   // a warning's own ground: the circle or the lane drawn, the player's own width added
   const over = (o, x, z, pad) => {
     const m = o.m, dx = x - m.position.x, dz = z - m.position.z, u = m.material.uniforms;
-    if (!u.uHW) { const f = u.uFan.value; return Math.hypot(dx, dz) <= o.r + pad && (f > 3.1 || Math.hypot(dx, dz) < 1.5 || Math.abs(G.U.wrapAngle(Math.atan2(dx, dz) - m.rotation.y)) < f + 0.35); }
+    if (!u.uLane.value) { const f = u.uFan.value; return Math.hypot(dx, dz) <= o.r + pad && (f > 3.1 || Math.hypot(dx, dz) < 1.5 || Math.abs(G.U.wrapAngle(Math.atan2(dx, dz) - m.rotation.y)) < f + 0.35); }
     const a = m.rotation.y, c = Math.cos(a), s = Math.sin(a); return Math.abs(dx * c - dz * s) <= u.uHW.value + pad && Math.abs(dx * s + dz * c) <= u.uHL.value + pad;
   };
   T.lit = (f) => G.fx.teleAll().filter((o) => o.active && (!f || f(o)));
   T.xz = (o) => [+o.m.position.x.toFixed(1), +o.m.position.z.toFixed(1), +(o.r || o.m.scale.z).toFixed(1), +(o.t / o.ml).toFixed(2)];
-  // every blow at the player: who, what, and whether a warning lay there (now, or in the frame before: it ends on the hit)
-  let was = [];
-  const dp0 = C.damagePlayer;
-  C.damagePlayer = function (d, o) {
-    if (T.hits) { const p = G.player.pos, all = was.concat(T.lit()); T.hits.push({ t: +GM.time.toFixed(2), src: o && o.src, k: o && o.blA, by: o && o.attacker && (o.attacker.name || (o.attacker.def && o.attacker.def.id)), seen: all.some((o2) => over(o2, p.x, p.z, 0.6)), full: Math.max(0, ...all.filter((o2) => over(o2, p.x, p.z, 0.6)).map((o2) => o2.t / o2.ml)) }); return 0; }
-    return dp0.apply(this, arguments);
+  // the warnings as they lay in the last tenth of a second (a blow comes as its warning ends, or a frame or two after), and every place one
+  // has lain since T.trail was emptied
+  const NOW = 0.1; let recent = [], now = 0;
+  const copy = (o) => { const u = o.m.material.uniforms, q = {}; for (const k of ['uLane', 'uHW', 'uHL', 'uFan']) q[k] = { value: u[k].value }; return { o, n: o.gen, r: o.r, t: o.t, ml: o.ml, m: { position: { x: o.m.position.x, z: o.m.position.z }, rotation: { y: o.m.rotation.y }, material: { uniforms: q } } }; };
+  const look = () => {
+    const L = T.lit().map(copy); recent.push({ t: now, L }); while (recent[0].t < now - NOW - 1e-6) recent.shift();
+    for (const c of L) { let p = null; for (const q of T.trail) if (q.o === c.o && q.n === c.n) p = q; if (!p || Math.hypot(p.m.position.x - c.m.position.x, p.m.position.z - c.m.position.z) > 0.2) T.trail.push(c); }
   };
-  T.step = (n, dt, f) => { const P = G.player; for (let i = 0; i < n; i++) { was = T.lit(); P.hp = P.stats.maxHp; P.dead = false; if (f && f(i) === true) return i; GM.step(dt || 1 / 60, 1); if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } } return n; };
+  // every blow at the player: who, what, whether a warning lay there (seen) or had lain there since the blow was begun (trail); a shot or a
+  // burst (combat.js names whose it was, tl), a pool's burning (tick)
+  const dp0 = C.damagePlayer, sp0 = C.spawnProjectile;
+  C.damagePlayer = function (d, o) {
+    if (!T.hits) return dp0.apply(this, arguments);
+    const p = G.player.pos, L = T.lit().concat(...recent.map((q) => q.L)).filter((q) => over(q, p.x, p.z, 0.6)), a = o && o.attacker;
+    const h = { t: +now.toFixed(2), src: o && o.src, k: o && o.blA, by: a && (a.name || (a.def && a.def.id)), seen: L.length > 0, trail: L.length > 0 || T.trail.some((q) => over(q, p.x, p.z, 0.6)), full: Math.max(0, ...L.map((q) => q.t / q.ml)) };
+    if (o && 'tl' in o) h.shot = 1; if (o && o.tick) h.pool = 1;
+    Object.defineProperty(h, 'who', { value: a || null }); T.hits.push(h); return 0;
+  };
+  C.spawnProjectile = function (o) { if (T.shots && o && o.owner === 'enemy') T.shots.push(o.attacker || null); return sp0.apply(this, arguments); };
+  T.step = (n, dt, f) => {
+    const P = G.player;
+    for (let i = 0; i < n; i++) {
+      P.hp = P.stats.maxHp; P.dead = false; if (f && f(i) === true) return i;
+      if (T.foe || T.alone) for (const o of G.enemies.list) if (o !== T.foe) { o.atkCd = 1e9; if (o.attackState) { o.attackState = null; o.atk = o.wind = 0; } }
+      look(); now += dt || 1 / 60; GM.step(dt || 1 / 60, 1); if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; }
+    }
+    return n;
+  };
   // (what goes on burning or lying where it was set - a pool, a cloud - is seen by itself; a shot too)
-  T.blind = () => T.hits.filter((h) => !h.seen && !/zone|pool|dot|bullet|proj/.test(h.src || ''));
+  const plain = (h) => !h.shot && !h.pool && !/zone|pool|dot|bullet|proj/.test(h.src || '');
+  T.blind = () => T.hits.filter((h) => !h.seen && plain(h));
+  // of the blows of e (or of nobody by name): off: what it had sent goes on, along where its warnings have lain
+  T.unseen = (e, off) => T.hits.filter((h) => (h.who === e || !h.who) && plain(h) && !(off ? h.trail : h.seen));
   return 1;
 }
 
 function foes() {
   const { V } = FC, GM = G.game, P = G.player, MV = G.FoeMoves, H = MV.H, E = G.enemies, C = G.combat, T = FC;
   const FIRST = { 'ff_gravecaller bonebomb': 'raise' };
-  let spot = null;
+  // (what some want of the ground: to stand on a roof over you, a low fence between, water under it)
+  const GROUND = { 'ff_ghoul drop': { roof: 3 }, 'ff_dog vault': { fence: 0.9 }, 'ff_leech ambush': { pond: 0.3 } };
+  let spot = null, built = [], pond = null;
   const place = (L) => {
     if (spot && spot.w === G.world && spot.l >= L - 0.1) return spot;
     const w = G.world; let best = null, bs = -1;
@@ -54,7 +82,11 @@ function foes() {
     }
     return (spot = best);
   };
-  const clean = () => { E.clear(); G.fx.clearTelegraphs(); C.projectiles.length = 0; for (const z of C.zones || []) z.t = z.dur; GM.objective = null; GM.waves = null; };
+  const level = () => { for (const c of built) G.world.removeCollider(c); built = []; };
+  const clean = () => {
+    T.foe = null; E.clear(); G.fx.clearTelegraphs(); C.projectiles.length = 0; for (const z of C.zones || []) z.t = z.dur; GM.objective = null; GM.waves = null;
+    level(); const w = G.world; if (pond && w.waterZones) w.waterZones = w.waterZones.filter((z) => z !== pond); pond = null;
+  };
   const put = (def, D, o) => {
     clean(); const q = place(19); if (!q) return null;
     P.pos.copy(q.p).addScaledVector(q.d, Math.min(D, q.l)); P.vel.set(0, 0, 0); P.yaw = Math.atan2(q.d.x, q.d.z);
@@ -62,18 +94,24 @@ function foes() {
     e.state = 'chase'; e.stateT = 0; e.aware = true; e.atkCd = 9; e.yaw = Math.atan2(q.d.x, q.d.z); if (e.flyer) e.pos.y += 2.4;
     if (o.hp) { e.hp = e.maxHp * o.hp; e.shield = 0; }
     if (o.friend) { const f = E.spawn(G.ENEMY_BY_ID[o.friend], 9, q.p.clone().add(V(-q.d.z * 2, 0, q.d.x * 2)), { noLoot: true, packChild: true }); if (f) { f.state = 'chase'; f.stateT = 0; f.atkCd = 1e9; f.hp = f.maxHp * 0.6; } }
-    T.step(20); return e;
+    const w = G.world, box = (c, r, h) => built.push(w.addCollider(c.x - r, q.p.y, c.z - r, c.x + r, q.p.y + h, c.z + r));
+    if (o.roof) { box(q.p, 1.2, o.roof); e.pos.y = q.p.y + o.roof + 0.02; }
+    if (o.fence) for (let i = -2; i <= 2; i++) box(q.p.clone().addScaledVector(q.d, D / 2).add(V(-q.d.z * i * 0.5, 0, q.d.x * i * 0.5)), 0.3, o.fence);
+    if (o.pond) { pond = { x0: q.p.x - 30, x1: q.p.x + 30, z0: q.p.z - 30, z1: q.p.z + 30, y: q.p.y + o.pond }; w.waterZones = (w.waterZones || []).concat(pond); }
+    T.foe = e; T.step(20, 0, () => { if (o.roof) { e.pos.set(q.p.x, q.p.y + o.roof + 0.02, q.p.z); e.vel.set(0, 0, 0); } }); return e;
   };
   const near = {}; // (from where each was begun: asked for from there first the next time)
   const beginIt = (id, move) => {
     const def = G.ENEMY_BY_ID[id], k = id + ' ' + move, all = [];
-    for (const o of [{}, { friend: 'skeleton_normal' }, { friend: 'skeleton_normal', hp: 0.45 }, { turned: true }]) for (const D of [3.5, 8, 5.5, 2, 11, 15]) all.push([o, D]);
+    for (const o of [{}, { friend: 'skeleton_normal' }, { friend: 'skeleton_normal', hp: 0.45 }, { turned: true }]) for (const D of [3.5, 8, 5.5, 2, 11, 15]) all.push([GROUND[k] ? Object.assign({}, o, GROUND[k]) : o, D]);
     if (near[k]) all.unshift(near[k]);
     for (const [o, D] of all) {
       const e = put(def, D, o); if (!e || !e._mv) continue; const s = e._mv; if (o.turned) e.yaw += Math.PI;
+      // (one that keeps its distance has backed away from you by now: close to it again for what it does close by)
+      if (D <= 3.5 && !GROUND[k]) { P.pos.x = e.pos.x + spot.d.x * D; P.pos.z = e.pos.z + spot.d.z * D; }
       e.atkCd = 0; s.seen = 99; s.force = move;
       if (FIRST[k]) { s.force = FIRST[k]; T.step(600, 0, () => !(s.force || e.attackState || s.i)); T.step(90); s.force = move; e.atkCd = 0; }
-      T.step(D > 5 ? 600 : 75, 0, () => {
+      T.trail = []; T.step(D > 5 ? 600 : 75, 0, () => {
         if (def.plan === 'worm' && !e.burrowed && D > 5 && e.pos.distanceTo(P.pos) < 5.2) P.pos.copy(spot.p);
         return !s.force && !!e.attackState;
       });
@@ -87,21 +125,29 @@ function foes() {
   };
   // when: 'wind' | 'strike'
   T.cut = (id, move, when, what) => {
-    const r = { begun: false }, e = beginIt(id, move); if (!e) return r; r.begun = true;
+    // (not to be begun where they stand: once more, somewhere else)
+    let e = beginIt(id, move); if (!e) { spot = null; e = beginIt(id, move); }
+    const r = { begun: !!e }; if (!e) return r;
     const A = e.attackState, w = A.wind || 0;
     if (when === 'wind' && !(w > 0.1)) { r.none = true; return r; }
     const n = T.step(60 * 8, 0, () => e.attackState !== A || (when === 'wind' ? A.t >= w * 0.6 : A.t >= w + 0.05));
     if (e.attackState !== A || n >= 60 * 8) { r.none = true; return r; }
-    const mk = (A.marks || []).filter(({ o, n: g }) => o.active && o.gen === g), at = mk.length ? mk[mk.length - 1].o.m.position.clone() : null;
-    r.had = T.lit().length; for (const o of E.list) o.atkCd = 1e9; DO[what](e); T.step(2);
-    r.left = T.lit().map(T.xz); r.at = at && [+at.x.toFixed(1), +at.z.toFixed(1)];
+    // stopped now (and what it had strengthened itself by gone: that is seen on it, and strikes by itself). What is out by then: its warnings (gone two frames later, unless what it had sent is off by itself: its time runs on)
+    const mk = (A.marks || []).filter(({ o, n: g }) => o.active && o.gen === g).sort((a, b) => (a.o.ml - a.o.t) - (b.o.ml - b.o.t)), at = mk.length ? mk[mk.length - 1].o.m.position.clone() : null;
+    const was = T.lit().map((o) => [o, o.gen]), t0 = A.t; T.shots = []; DO[what](e); if (e._mv) for (let i = 0; i < 4 && e._mv.buffs.length; i++) MV.unbuff(e, e._mv.buffs[0].k); T.step(2); r.off = A.t > t0 + 1e-6; r.had = was.length;
+    const mine = T.lit((o) => what !== 'felled' || was.some(([q, g]) => q === o && g === o.gen)); r.rings = mine.length; r.left = r.off ? [] : mine.map(T.xz);
     if (at) P.pos.set(at.x, at.y + 0.02, at.z); P.vel.set(0, 0, 0); const stand = P.pos.clone();
-    T.hits = []; T.step(60 * 4, 0, () => { P.pos.copy(stand); P.vel.set(0, 0, 0); for (const o of E.list) if (o.atkCd < 5) o.atkCd = 1e9; });
-    r.hits = T.hits.length; r.blind = T.blind(); T.hits = null; r.late = T.lit().map(T.xz);
+    T.hits = []; T.step(60 * 5, 0, () => { P.pos.copy(stand); P.vel.set(0, 0, 0); if (e.atkCd < 5) e.atkCd = 1e9; e._spewT = 1; }); // (_spewT: the worm's own wait)
+    r.hits = T.hits.filter((h) => h.who === e || !h.who).length; r.blind = T.unseen(e, r.off); r.shot = r.off ? 0 : T.shots.filter((q) => q === e).length; T.hits = T.shots = null; r.late = T.lit().map(T.xz);
     if (what !== 'felled') {
-      // its next: from where it began this one
-      const [o, D] = near[id + ' ' + move]; void o; P.pos.copy(spot.p).addScaledVector(spot.d, Math.min(D, spot.l)); e.atkCd = 0; if (e._mv) { e._mv.seen = 99; e._mv.cd = {}; }
-      r.next = T.step(60 * 14, 0, () => !!e.attackState || !!e.erupt || !e.alive || e.atkCd > 0.2) < 60 * 14;
+      // its next: from where it began this one, over open floor
+      level(); e._spewT = 0;
+      const D = near[id + ' ' + move][1]; P.pos.copy(spot.p).addScaledVector(spot.d, Math.min(D, spot.l)); e.atkCd = 0; if (e._mv) { e._mv.seen = 99; e._mv.cd = {}; }
+      const goes = () => T.step(60 * 14, 0, () => !!e.attackState || !!e.erupt || !e.alive || e.atkCd > 0.2) < 60 * 14; r.next = goes();
+      // (caught on something of the ground on its way back, never in sight of you: that is its walking, not the blow stopped. It is told
+      // apart and printed; set down before you, it must still do its next)
+      if (!r.next && !e.hasLOS && !e.burrowed) { r.caught = [e.pos, P.pos].map((q) => [q.x, q.y, q.z].map((c) => +c.toFixed(1))); e.pos.set(spot.p.x, spot.p.y + (e.flyer ? 2.4 : 0.02), spot.p.z); e.vel.set(0, 0, 0); r.next = goes(); }
+      if (!r.next) r.why = [e.state, +e.pos.distanceTo(P.pos).toFixed(1), e._mv && e._mv.last, !!e.hasLOS, +(e.pos.y - P.pos.y).toFixed(1)];
     }
     clean(); return r;
   };
@@ -113,17 +159,21 @@ function foes() {
     const D0 = C.decoys[C.decoys.length - 1], t0 = D0.t; out.bit = T.step(240, 0, () => { e.surfaceT = 30; return e.atkCd > 0.5; }) < 240; T.step(3); out.far = +e.pos.distanceTo(P.pos).toFixed(1); out.you = T.hits.length; out.dec = +(t0 - D0.t).toFixed(1); for (const q of C.decoys) q.t = 0;
     e = put(def, 3, {}); e.burrowed = true; e.atkCd = 0; T.hits = [];
     out.ring = T.step(240, 0, () => !!(e.erupt && e.erupt.t > 0.3)) < 240; e.st.frozen = 1.4; T.step(2); out.left = T.lit().length;
-    const at = P.pos.clone(); let blind = 0; T.step(60 * 6, 0, () => { P.pos.copy(at); const b = e.burrowed, lit = T.lit().length; T._w = [b, lit]; return false; });
-    blind = T.blind().length; out.blind = blind; out.next = !!T.hits.length || !!e.erupt || !e.burrowed; T.hits = null; clean(); return out;
+    // (its coming up, that is: up out of the floor it bites as well)
+    const at = P.pos.clone(); T.step(60 * 6, 0, () => { P.pos.copy(at); });
+    out.blind = T.unseen(e).filter((h) => /突き上げ/.test(h.k || '')).length; out.hits = T.hits.map((h) => [h.t, h.src, h.k, h.seen]); out.next = !!T.hits.length || !!e.erupt || !e.burrowed; T.hits = null; clean(); return out;
   };
   return 1;
 }
 
 function halls() {
   const { V } = FC, GM = G.game, P = G.player, BS = G.bosses, T = FC, C = G.combat;
-  C.playerHitsOnly = 0;
+  C.playerHitsOnly = 0; T.alone = true;
   const me = () => BS.active || BS.all()[0];
-  const mine = (b) => T.lit((o) => o.mbOwner === b), fast = (b) => mine(b).filter((o) => !o.free);
+  // (what is in the air already comes down on its ring whatever becomes of its thrower: marked free, or the ring of a stone, a gob, a drum on its way)
+  const AIR = { fb_pillars: (b) => b.objs.rocks.filter((o) => o.live), fb_flooded: (b) => b.objs.globs.filter((o) => o.live).concat(b.objs.drums.filter((o) => o.state === 'fly')) };
+  const flying = (b) => (AIR[b.def.id] ? AIR[b.def.id](b).map((o) => o.tele) : []);
+  const mine = (b) => T.lit((o) => o.mbOwner === b), fast = (b) => { const F = flying(b); return mine(b).filter((o) => !o.free && !F.includes(o)); };
   T.moves = () => { const b = me(); return b.attackList ? b.attackList() : b.S.attacks.map((a) => a.id || a.k); };
   const ready = (b) => {
     if (b.def.id === 'fb_frozen') { b.phase = 2; if (b.chestOut) { b.chestP.hp = 1; b.refreeze(); } }
@@ -148,21 +198,21 @@ function halls() {
     T.step(400, 1 / 30, () => { b.cd = 99; return b.state === 'fight' && !b.act; }); ready(b); b.cd = 99; far(b); T.step(3); far(b);
     force(b, i); const A = b.act;
     // cut as its first warning has been out a moment, or as the last of its blows is under way
-    let lit = 0; const n = T.step(60 * 9, 0, () => { b.hp = Math.max(b.hp, b.maxHp * 0.9); if (!b.act || b.act !== A) return true; const f = fast(b); if (f.length) lit++; return when === 'late' ? f.some((o) => o.t / o.ml > 0.85) : lit > 14; });
+    let lit = 0; const n = T.step(60 * 9, 0, () => { b.hp = Math.max(b.hp, b.maxHp * 0.9); if (!b.act || b.act !== A) return true; const f = mine(b); if (f.length) lit++; return when === 'late' ? f.some((o) => o.t / o.ml > 0.85) : lit > 14; });
     if (!b.act || b.act !== A || n >= 60 * 9) { r.none = true; rest(b); return r; }
-    const F = fast(b), at = F[F.length - 1].m.position.clone(); r.had = F.length; r.k = A.k;
+    const F = mine(b), at = F[F.length - 1].m.position.clone(), lt = F[F.length - 1]; r.had = F.length; r.k = A.k;
     if (CUT[id](b) === false) { r.none = true; rest(b); return r; }
-    T.step(2); r.off = b.act !== A; r.left = fast(b).map(T.xz); r.loose = mine(b).length;
+    T.step(2); r.off = b.act !== A; r.left = fast(b).map(T.xz); r.loose = mine(b).length; const comes = lt.active && !r.left.length;
     P.pos.set(at.x, 0.05, at.z); const s = P.pos.clone(); T.hits = [];
     T.step(60 * 3, 0, () => { b.cd = 99; P.pos.copy(s); P.vel.set(0, 0, 0); });
-    r.hits = T.hits.length; r.blind = T.blind(); T.hits = null;
+    r.hits = T.hits.length; r.blind = T.blind(); T.hits = null; if (comes) r.came = r.hits > 0; r.late = fast(b).map(T.xz);
     // on its feet, and at its next
     T.step(60 * 9, 1 / 30, () => b.state === 'fight' && !b.act); far(b); b.cd = 0; r.next = T.step(60 * 8, 1 / 30, () => { if (b.graceT > 0) b.graceT = 0; return !!b.act; }) < 60 * 8; r.st = b.state;
     rest(b); return r;
   };
   // what is each one's own
   T.own = () => {
-    const b = me(), id = b.def.id, L = T.moves(), out = {}, go = (k, f, s) => { T.step(400, 1 / 30, () => { b.cd = 99; return b.state === 'fight' && !b.act; }); ready(b); b.cd = 99; far(b); force(b, L.indexOf(k)); const A = b.act; const n = T.step((s || 9) * 60, 0, () => { b.hp = Math.max(b.hp, b.maxHp * 0.9); return b.act !== A || f(A); }); return b.act === A && n < (s || 9) * 60 ? A : null; };
+    const b = me(), id = b.def.id, L = T.moves(), out = {}, go = (k, f, s, at) => { T.step(400, 1 / 30, () => { b.cd = 99; return b.state === 'fight' && !b.act; }); ready(b); b.cd = 99; far(b); if (at) at(); force(b, L.indexOf(k)); const A = b.act; const n = T.step((s || 9) * 60, 0, () => { b.hp = Math.max(b.hp, b.maxHp * 0.9); return b.act !== A || !!f(A); }); return b.act === A && n < (s || 9) * 60 ? A : null; };
     if (id === 'fb_plant') {
       const A = go('leap', () => b.jumpY > 1.5); out.air = !!A; b.insulBroken(1); T.step(2); out.lift = b.feet.filter((f) => f.lift).length; out.y = b.jumpY;
       T.step(60 * 8, 1 / 30, () => b.state === 'fight'); let sw = 0; const w = G.world.arenaCenter; T.step(150, 1 / 30, () => { b.cd = 99; P.pos.set(w.x + (b.pos.x > w.x ? -14 : 14), 0.05, w.z); if (b.feet.some((f) => f.sw)) sw++; }); out.steps = sw;
@@ -186,7 +236,9 @@ function halls() {
       let m = null; const A = go('lances', (a) => { const p = (a.pts || []).find((q) => q.m); m = p && p.m; return !!m; }); out.lance = !!A; b.hp = b.maxHp * 0.58; T.step(2); T.step(50); out.hung = !!(m && m.parent); out.ok = out.lance && !out.hung;
     }
     if (id === 'fb_pillars') {
-      const A = go('topple', (a) => a.pill && a.pill.st === 'crack' && a.pill.lane); out.crack = !!A; const p = A && A.pill, l = p && p.lane; b.flinch(); T.step(2); out.st = p && p.st; out.lane = !!(l && l.active); T.step(90); out.later = p && p.st; out.ok = out.crack && out.st === 'up' && !out.lane && out.later === 'up';
+      // (beside a pillar that stands: those thrown down rise again in a while)
+      const up = () => b.standing().filter((q) => q !== b.pil && b.floorOK(q.x, q.z + 3.4, 1)); T.step(1200, 1 / 30, () => { b.cd = 99; return up().length > 0; });
+      const A = go('topple', (a) => a.pill && a.pill.st === 'crack' && a.pill.lane, 9, () => { const q = up()[0]; if (q) P.pos.set(q.x, 0.05, q.z + 3.4); }); out.crack = !!A; const p = A && A.pill, l = p && p.lane; b.flinch(); T.step(2); out.st = p && p.st; out.lane = !!(l && l.active); T.step(90); out.later = p && p.st; out.ok = out.crack && out.st === 'up' && !out.lane && out.later === 'up';
     }
     if (id === 'fb_foundry') {
       const n0 = C.zones.length; const A = go('spit', () => C.zones.length > n0 && C.zones.some((z) => z.kind === 'fbmelt'), 12); out.pool = !!A || C.zones.some((z) => z.kind === 'fbmelt'); out.whose = C.zones.filter((z) => z.kind === 'fbmelt').every((z) => z.mbOwner === b);
@@ -196,15 +248,19 @@ function halls() {
   };
   // a pair: the pool of the one felled goes, the other's stays
   T.pair = () => {
-    const [a, b] = BS.all(), out = { n: BS.all().length }, z = (o) => C.zones.filter((q) => q.kind === 'fbmelt' && q.mbOwner === o && q.t > 0).length;
-    for (const o of [a, b]) { o.cd = 99; o.act = { k: 'spit', t: 0 }; o.state = 'fight'; }
-    T.step(60 * 9, 0, () => { a.cd = b.cd = 99; return z(a) > 0 && z(b) > 0; }); out.before = [z(a), z(b)]; for (const q of a.parts) q.hp = 0; a.hp = 0; a.kill(); T.step(3); out.after = [z(a), z(b)]; out.up = !b.dead; out.ok = out.before[0] > 0 && out.before[1] > 0 && !out.after[0] && out.after[1] > 0 && out.up; return out;
+    const [a, b] = BS.all(), out = { n: BS.all().length }; if (!b) { const R = G.Run; return Object.assign(out, { ok: false, cur: R.cur, count: R.bossCount(7), set: R.bossSetFor(7), list: BS.list.length, area: GM.area, stage: GM.stage, going: !!GM.transitioning, warming: !!GM._warming, at: BS.all().map((o) => o.state) }); }
+    const z = (o) => C.zones.filter((q) => q.kind === 'fbmelt' && q.mbOwner === o && q.t > 0).length;
+    // (one after the other: two of a pair are never in such a move at once)
+    const wait = (n, dt, f) => T.step(n, dt, () => { a.cd = b.cd = 99; return f(); });
+    for (const o of [a, b]) { wait(400, 1 / 30, () => [a, b].every((q) => q.state === 'fight' && !q.act)); far(o); force(o, T.moves().indexOf('spit')); wait(60 * 9, 0, () => z(o) > 0); }
+    out.before = [z(a), z(b)]; for (const q of a.parts) q.hp = 0; a.hp = 0; a.kill(); T.step(3); out.after = [z(a), z(b)]; out.up = !b.dead; out.ok = out.before[0] > 0 && out.before[1] > 0 && !out.after[0] && out.after[1] > 0 && out.up; return out;
   };
   return 1;
 }
 
 function hunt() {
   const { V } = FC, P = G.player, BS = G.bosses, T = FC, C = G.combat, H = G.Hunt;
+  T.alone = true;
   const live = () => BS.list.concat(BS.active ? [BS.active] : []).filter((b, i, l) => b && b.hu && !b._gone && !b.dead && l.indexOf(b) === i);
   T.great = () => live().map((b) => [b.def.id, b.S.attacks.map((a) => a.id || a.k)]);
   T.only = (id) => { for (const b of live()) if (b.def.id !== id) { for (const q of b.parts) q.hp = 0; b.hp = 0; b.kill(); } T.step(120, 1 / 30); return live().length; };
@@ -216,8 +272,9 @@ function hunt() {
     st.stun = st.frozen = 0; P.smokeT = 0; T.step(60 * 5, 1 / 30, () => { calm(); return !b.act && !b.hu.cc; }); b.hp = b.maxHp; b.phase = 2;
     const near = () => { P.vel.set(0, 0, 0); for (const [dx, dz] of [[7, 0], [-7, 0], [0, 7], [0, -7], [4, 0], [-4, 0]]) if (H.inside(b, b.pos.x + dx, b.pos.z + dz)) { P.pos.set(b.pos.x + dx, b.pos.y + 0.05, b.pos.z + dz); return; } };
     near(); T.step(10, 1 / 30, calm); G.fx.clearTelegraphs(); b.act = Object.assign({ t: 0, step: 0 }, at); b.pose = b.S.build ? b.pose : { n: at.pose || null, k: 0, head: at.head }; b.hu.awake = true;
+    // (not while it is sunk out of sight or cannot be hurt: nothing holds it then, hunt.js: as it comes up)
     let k = 0; const A = b.act, props = () => (b.objs || []).filter((o) => o !== b.shade && o.parent).length;
-    const n = T.step(60 * 7, 0, () => { calm(); if (b.act !== A) return true; if (T.lit((o) => o.mbOwner === b).length || props() || (A.fx && A.fx.length)) k++; return k > 12; });
+    const n = T.step(60 * 7, 0, () => { calm(); if (b.act !== A) return true; if (T.lit((o) => o.mbOwner === b).length || props() || (A.fx && A.fx.length)) k++; return k > 12 && b.root.visible && !b.main.invuln; });
     if (b.act !== A || n >= 60 * 7) { r.none = true; return r; }
     r.had = T.lit((o) => o.mbOwner === b).length; r.props = props(); r.fx = (A.fx || []).length;
     const at1 = T.lit((o) => o.mbOwner === b).map((o) => o.m.position.clone()).pop();
@@ -250,20 +307,21 @@ function hunt() {
     // ---------------- a. foes ----------------
     if (does('foes')) {
       await area(3, 'grave', 'combat'); await p.eval(`(${foes})()`);
-      const kinds = await J("(() => { const MV = G.FoeMoves, seen = new Set(), out = []; for (const d of G.ENEMIES) { const k = MV.keyOf(d); if (!k || !MV.T[k] || seen.has(k)) continue; seen.add(k); out.push([d.id, MV.T[k].map((m) => [m.id, !!(m.kind || m.away || m.loose || m.stop)])]); } return out; })()");
-      let n = 0, away = 0; const miss = [];
+      const kinds = await J("(() => { const MV = G.FoeMoves, seen = new Set(), out = []; for (const d of G.ENEMIES) { const k = MV.keyOf(d); if (!k || !MV.T[k] || seen.has(k)) continue; seen.add(k); out.push([d.id, MV.T[k].map((m) => m.id)]); } return out; })()");
+      let n = 0, away = 0; const miss = [], caught = [];
       for (const [id, moves] of kinds.filter(([k]) => want(k))) {
         let first = true;
-        for (const [m, own] of moves) {
-          const L = [['wind', 'frozen']]; if (own) L.push(['wind', 'felled'], ['strike', 'frozen'], ['strike', 'felled']); if (first) L.push(['wind', 'stun'], ['wind', 'root']);
+        for (const m of moves) {
+          const L = []; for (const when of ['wind', 'strike']) { L.push([when, 'frozen'], [when, 'felled']); if (first) L.push([when, 'stun'], [when, 'root']); }
           for (const [when, what] of L) {
             const r = await J(`FC.cut('${id}', '${m}', '${when}', '${what}')`); if (!r.begun) { miss.push(id + ' ' + m); break; } if (r.none) continue; n++; first = false;
-            if (when === 'strike') { if (r.left.length) { away++; check(r.hits > 0 || r.left.length > 1, ` ${id} ${m} ${what} as it strikes: the ring left is struck`); console.log(`      ${id} ${m} (${what}, off by itself): rings ${r.left.length}, blows there ${r.hits}`); } r.left = r.late; }
-            bad(r, `${id} ${m}, ${what} as it ${when === 'wind' ? 'winds up' : 'strikes'}`);
+            const w = `${id} ${m}, ${what} as it ${when === 'wind' ? 'winds up' : 'strikes'}`;
+            if (r.off) { away++; if (r.rings) check(r.hits > 0, ` ${w}: the ring of what it had sent is struck`); }
+            check(!r.shot, ` ${w}: nothing more is shot (${r.shot})`); check(!r.late.length, ` ${w}: no warning stays on the floor (${JSON.stringify(r.late)})`); bad(r, w); if (r.caught) caught.push(w + ' ' + JSON.stringify(r.caught)); if (r.why) console.log('      ' + JSON.stringify(r.why));
           }
         }
       }
-      check(n > 0, `a. ${n} blows of ${kinds.length} kinds stopped short (${away} had left the hand: they go on to their rings)`); if (miss.length) console.log('      not begun here: ' + miss.join(', ')); clock('foes');
+      check(n > 0, `a. ${n} blows of ${kinds.length} kinds stopped short (${away} had left the hand: they go on to their rings)`); if (miss.length) console.log('      not begun here: ' + miss.join(', ')); if (caught.length) console.log('      caught on the ground on its way back to you (where, and you): ' + caught.join('; ')); clock('foes');
       if (!only.length) {
         const w = await J('FC.worm()'); check(w.bit && w.you === 0 && w.dec > 0, `a. the great worm bites the decoy it goes for, not you ${w.far} m off ${JSON.stringify(w)}`); check(w.ring && !w.left && !w.blind && w.next, 'a. held under the floor as its ring runs: no ring left, it does not come up unseen, and comes again');
       }
@@ -271,19 +329,22 @@ function hunt() {
     // ---------------- b. guardians ----------------
     if (does('halls')) {
       let first = true;
+      // (in at the hall's door, till its guardians, n of them, are through with their coming)
+      const enter = async (n) => {
+        await p.eval("(() => { const w = G.world, P = G.player; P.pos.set(w.arenaCenter.x, 0.1, w.ledgeZ ? w.ledgeZ - 4 : w.arenaD - 6); P.vel.set(0, 0, 0); return 1; })()");
+        await p.eval(`(() => { FC.step(900, 1 / 30, () => G.bosses.all().length === ${n} && G.bosses.all().every((b) => !b._intro && b.state !== "intro")); return 1; })()`);
+      };
       for (const f of ['frozen', 'grave', 'shaft', 'foundry', 'plant', 'sanctum', 'pillars', 'flooded', 'halls'].filter((k) => want(k) || want('fb_' + k))) {
         await area(7, f, 'boss', null, 'G.bosses.all().length === 1 && !G.bosses.all().some((b) => b._intro || b.state === "intro")');
-        await p.eval("(() => { const w = G.world, P = G.player; P.pos.set(w.arenaCenter.x, 0.1, w.ledgeZ ? w.ledgeZ - 4 : w.arenaD - 6); P.vel.set(0, 0, 0); return 1; })()");
-        await p.eval('(() => { FC.step(900, 1 / 30, () => G.bosses.all().length === 1 && G.bosses.all().every((b) => !b._intro && b.state !== "intro")); return 1; })()');
-        if (first) { await p.eval(`(${halls})()`); first = false; }
+        await enter(1); if (first) { await p.eval(`(${halls})()`); first = false; }
         const L = await J('FC.moves()'); let n = 0; const row = [];
         for (let i = 0; i < L.length; i++) for (const when of ['early', 'late']) {
           const r = await J(`FC.hall(${i}, '${when}')`); if (r.none) { row.push(L[i] + (when === 'late' ? "'" : '') + ' -'); continue; } n++; row.push(`${L[i]}${when === 'late' ? "'" : ''} ${r.had}>${r.left.length}${r.loose ? '+' + r.loose : ''}`);
-          check(r.off, ` fb_${f} ${L[i]}: cut short`); bad(r, `fb_${f} ${L[i]} (${when})`);
+          check(r.off, ` fb_${f} ${L[i]}: cut short`); if (r.came !== undefined) check(r.came, ` fb_${f} ${L[i]} (${when}): what was in the air comes down on its ring`); check(!r.late.length, ` fb_${f} ${L[i]} (${when}): no warning stays on the floor (${JSON.stringify(r.late)})`); bad(r, `fb_${f} ${L[i]} (${when})`);
         }
         console.log('      ' + row.join('  ')); check(n > 0, `b. fb_${f}: ${n} moves cut short`);
         const o = await J('FC.own()'); if (o) check(o.ok, `b. fb_${f}: its own ${JSON.stringify(o)}`); clock(f);
-        if (f === 'foundry') { await area(7, f, 'boss', { id: 'extra', lv: 6 }, 'G.bosses.all().length === 2 && !G.bosses.all().some((b) => b._intro || b.state === "intro")'); const q = await J('FC.pair()'); check(q.ok, `b. a pair: the pools of the one felled go with it, the other's stay ${JSON.stringify(q)}`); }
+        if (f === 'foundry') { await area(7, f, 'boss', { id: 'extra', lv: 6 }, 'G.bosses.all().length === 2 && !G.bosses.all().some((b) => b._intro || b.state === "intro")'); await enter(2); const q = await J('FC.pair()'); check(q.ok, `b. a pair: the pools of the one felled go with it, the other's stay ${JSON.stringify(q)}`); }
       }
     }
     // ---------------- c. the hunt ----------------

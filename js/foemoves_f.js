@@ -487,6 +487,8 @@
     },
     broke(e, m) { MV.scatter(e, m); FX().iceBurst(e.centerPos(), 16, 4, 1.4); },
   };
+  // (the spikes run out along the lane by themselves: they are up, and hurt, whatever is done to it by then)
+  G.FieldFoes.K.shardline.away = (A) => !!A.done && !A.hit;
   MV.set('ff_icewarden', [MV.old('shardline'), fists, blizzard]);
 
   // ================================================================ the cursed knight: its push, its wheel; the shield thrown away - both hands on the sword, quicker, nothing before it any more

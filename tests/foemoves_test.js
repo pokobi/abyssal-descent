@@ -11,7 +11,7 @@ const { serve, launch, sleep } = require('./coop/cdp');
 const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 9887;
 const VARS = process.argv.includes('--vars'), only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 // (made only from a roof or a ledge above you: not on this flat ground)
-const ABOVE = new Set(['ff_ghoul drop', 'ff_dog vault']); // (the vault: only with a fence between the two of you; foeclean_test brings both about)
+const ABOVE = new Set(['ff_ghoul drop']);
 
 function setup() {
   const V = (x, y, z) => new THREE.Vector3(x, y, z), GM = G.game, P = G.player, MV = G.FoeMoves, H = MV.H, E = G.enemies, C = G.combat;
@@ -29,7 +29,9 @@ function setup() {
     return best;
   };
   const step = (n) => { for (let i = 0; i < n; i++) { GM.step(1 / 60, 1); if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } } };
-  const clean = () => { E.clear(); G.fx.clearTelegraphs(); C.projectiles.length = 0; GM.objective = null; GM.waves = null; };
+  // (what one wants of the ground: a low fence between)
+  const GROUND = { 'ff_dog vault': { fence: 0.9 } }; let built = [];
+  const clean = () => { for (const c of built) G.world.removeCollider(c); built = []; E.clear(); G.fx.clearTelegraphs(); C.projectiles.length = 0; GM.objective = null; GM.waves = null; };
   const put = (def, D, o) => {
     clean(); const q = (FT.q = place(D + 4)); if (!q) return null;
     P.pos.copy(q.p).addScaledVector(q.d, Math.min(D, q.l)); P.vel.set(0, 0, 0); P.dead = false; P.hp = P.stats.maxHp; P.yaw = Math.atan2(q.d.x, q.d.z);
@@ -37,17 +39,18 @@ function setup() {
     e.state = 'chase'; e.stateT = 0; e.aware = true; e.atkCd = 9; e.yaw = Math.atan2(q.d.x, q.d.z); if (e.flyer) e.pos.y += 2.4;
     if (o.hp) { e.hp = e.maxHp * o.hp; e.shield = 0; }
     if (o.friend) { const f = E.spawn(G.ENEMY_BY_ID[o.friend], 9, q.p.clone().add(V(-q.d.z * 2, 0, q.d.x * 2)), { noLoot: true, packChild: true }); if (f) { f.state = 'chase'; f.stateT = 0; f.atkCd = 1e9; f.hp = f.maxHp * 0.6; } }
+    if (o.fence) for (let i = -2; i <= 2; i++) { const c = q.p.clone().addScaledVector(q.d, D / 2).add(V(-q.d.z * i * 0.5, 0, q.d.x * i * 0.5)); built.push(G.world.addCollider(c.x - 0.3, q.p.y, c.z - 0.3, c.x + 0.3, q.p.y + o.fence, c.z + 0.3)); }
     step(30); return e;
   };
   // asked for by name from one place after another until it is begun. what: 'run' to its end, 'break' a hard blow while it gathers
   FT.go = (id, move, what) => {
     const def = G.ENEMY_BY_ID[id], r = { begun: false, over: false, errs: [], marks: 0, broken: false }; let own = [];
     for (const o of [{}, { friend: 'skeleton_normal' }, { friend: 'skeleton_normal', hp: 0.45 }, { turned: true }]) for (const D of [2, 3.5, 5.5, 8, 11, 15]) {
-      let e; try { e = put(def, D, o); } catch (er) { r.errs.push(String(er.stack || er).slice(0, 240)); } if (!e) continue;
+      let e; try { e = put(def, D, Object.assign({}, o, GROUND[(def.base || id) + ' ' + move])); } catch (er) { r.errs.push(String(er.stack || er).slice(0, 240)); } if (!e) continue;
       const s = e._mv || {}; if (!e._mv) { r.errs.push('no moves on it'); return r; }
       if (o.turned) e.yaw += Math.PI;
       // (one that keeps its distance has backed away from you by now: close to it again for what it does close by)
-      if (D <= 3.5) { P.pos.x = e.pos.x + FT.q.d.x * D; P.pos.z = e.pos.z + FT.q.d.z * D; }
+      if (D <= 3.5 && !GROUND[(def.base || id) + ' ' + move]) { P.pos.x = e.pos.x + FT.q.d.x * D; P.pos.z = e.pos.z + FT.q.d.z * D; }
       e.atkCd = 0; s.seen = 99; s.force = move;
       // (one that needs another of its own first: the bones it blows up are those it has raised)
       const first = FIRST[(def.base || id) + ' ' + move];

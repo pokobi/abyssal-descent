@@ -285,7 +285,7 @@
   });
   MV.V.spew = (p, d) => { FX().dust(p, d.clone().multiplyScalar(2.2).setY(0.3), 0x6a5a48, 14); for (let i = 0; i < 16; i++) { const a = R(-0.5, 0.5), c = Math.cos(a), s = sin(a), v = R(4, 11); FX().norm.spawn(p.x, p.y, p.z, (d.x * c - d.z * s) * v, R(0, 3.2), (d.x * s + d.z * c) * v, R(0.5, 0.9), R(0.05, 0.11), 0.05, 0.26, 0.21, 0.16, 1, 9, 0.4); } };
   const spew = {
-    id: 'spew', k: 'n', lockYaw: true, loose: false,   // (its rocks are shots of their own)
+    id: 'spew', k: 'n', lockYaw: true,   // (its rocks are shots of their own)
     can: (e, t, toT, d) => (!e.burrowed && e.grounded && d >= 5 && d <= 14 && Math.abs(toT.y) < 2.5 ? SP.W : null),
     begin(e, A, t, toT) {
       A.d = H.flat(toT.x, toT.z); A.yaw = Math.atan2(toT.x, toT.z); A.p = H.onFloor(e.pos); A.to = t.pos.clone(); A.cd = e._spewCd || 0;
@@ -295,11 +295,11 @@
     update(e, A, dt) {
       e.yaw = A.yaw; e.surfaceT -= dt;   // (it does not stay up any the longer for it)
       if (A.on && !A.shot && A.s > 0.05) {
-        A.shot = true; const from = H.at(e.model.J.mouth, 0, 0, 0.25), D = Math.max(3, Math.hypot(A.to.x - from.x, A.to.z - from.z)), T = D / SP.v, vy = (A.to.y + 1.0 - from.y) / T + SP.g * T / 2;
+        A.shot = true; e._spewT = 1.7; const from = H.at(e.model.J.mouth, 0, 0, 0.25), D = Math.max(3, Math.hypot(A.to.x - from.x, A.to.z - from.z)), T = D / SP.v, vy = (A.to.y + 1.0 - from.y) / T + SP.g * T / 2;
         for (let i = 0; i < SP.n; i++) { const d = H.turn(A.d, (i - 1) * SP.half), v = V(d.x * SP.v, vy, d.z * SP.v), l = v.length(); H.shoot(e, 'rock', from.clone(), v.divideScalar(l), l, { dmg: e.dmg * 0.5, radius: 0.26, grav: SP.g, life: 2.5 }); }
         MV.show('spew', from, A.d); MV.sound('spew', from, 1);
       }
-      if (A.on && A.s > 0.6) { MV.end(e); e._spewT = 1.7; e.atkCd = Math.max(0.6, A.cd - A.t); }
+      if (A.on && A.s > 0.6) { MV.end(e); e.atkCd = Math.max(0.6, A.cd - A.t); }
       return MV.STAND;
     },
     // its fore end rears up off the floor and back, its throat working, ring after ring swelling up toward the head; then the head is flung forward, the mouth wide

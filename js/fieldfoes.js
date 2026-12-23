@@ -1553,7 +1553,7 @@
   // wind 0..1 over it; the run is atk 1)
   K.surge = {
     min: 3.5,
-    can: (e, tgt, toT, d) => (d < e.def.range && (d > 3.5 || e._backT > 1.2) && Math.abs(toT.y) < 2 ? 1.0 : null),
+    can: (e, tgt, toT, d) => (d < e.def.range && (d >= 3.5 || e._backT > 1.2) && Math.abs(toT.y) < 2 ? 1.0 : null),
     update(e, A, dt, tgt, toT, d, inWind) {
       const R = 3.2, RW = 0.6, SP = 12;
       if (!A.lane) {

@@ -1212,7 +1212,7 @@
       // status: feared, stunned
       let mx = 0, mz = 0, speed = this.speed * sm;
       const st = this.st;
-      if (st.stun > 0 || st.frozen > 0 || st.root > 0) { this.wind = 0; if (this.tele) { G.fx.endTelegraph(this.tele); this.tele = null; } if (this.attackState && st.stun > 0) { this.attackState = null; this.atk = 0; } }
+      if (st.stun > 0 || st.frozen > 0 || st.root > 0) { this.wind = 0; if (this.tele) { G.fx.endTelegraph(this.tele); this.tele = null; } if (this.attackState) { this.attackState = null; this.atk = 0; } } // (held in any way, the blow is over: gone on with once it is free, it would come unseen)
       else if (st.fear > 0) { const l = distH || 1; mx = -toT.x / l; mz = -toT.z / l; speed *= 1.1; this.attackState = null; this.wind = 0; if (this.tele) { G.fx.endTelegraph(this.tele); this.tele = null; } }
       else if (this.attackState) { const r = this.updateAttack(sdt, tgt, toT, distH); if (r) { mx = r.x; mz = r.z; speed = r.speed ?? speed; } }
       else if (probe) { const r = this.probeMove(probe, toT, distH, sdt); mx = r.x; mz = r.z; speed *= r.k; }

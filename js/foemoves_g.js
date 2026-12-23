@@ -102,7 +102,7 @@
     return o;
   };
   const rollrock = {
-    id: 'rollrock', k: 'n', lockYaw: true, loose: true, stop: callOff,
+    id: 'rollrock', k: 'n', lockYaw: true, stop: callOff,
     can: (e, t, toT, d) => { if (!(d > 6 && d < 18 && lvl(toT, 1.6))) return null; const f = H.flat(toT.x, toT.z), p = H.onFloor(e.pos); return H.run(p.clone().addScaledVector(f, 1.1), f, d - 1.6) > d - 2.2 ? RK.W : null; },
     begin(e, A, t, toT) {
       const f = (A.f = H.flat(toT.x, toT.z)), p = H.onFloor(e.pos); A.a = p.addScaledVector(f, 1.2); A.L = Math.max(4, H.run(A.a, f, RK.L)); A.b = A.a.clone().addScaledVector(f, A.L);

@@ -1190,7 +1190,11 @@
     P.recalc();
     P.hp = Math.min(P.stats.maxHp, d.hp || P.stats.maxHp); P.os = d.os || 0; P.tShields = (d.ts || []).map((s) => ({ left: +s.left || 0, t: +s.t || 0 }));
     P.miserArea = d.miserArea;
-    for (const id of coresBack) P.attStash.push(id); // (cores taken off weapons that carry an element of their own go to the stash)
+    for (const it of P.bag ? P.bag.items : []) { // (the guns put away too)
+      const g = it.type === 'gun' && it.gun, def = g && G.WEAPON_BY_ID[it.id]; if (!def || !g.atts) continue;
+      for (const [slot, id] of Object.entries(g.atts)) if (G.ATT_BY_ID[id] && !G.attOk(G.ATT_BY_ID[id], { def, el: g.el })) { coresBack.push(id); delete g.atts[slot]; }
+    }
+    for (const id of coresBack) P.attStash.push(id); // (what a weapon cannot take goes to the stash: a core on one with an element of its own, a part a launcher has no use for)
     G.weapons.dirty = true;
   };
   GM.enterArea = function (n, kind) {

@@ -1320,10 +1320,12 @@
     const st = e.st; if (!(st.mark > 0)) { st.markMul = 1.6; st.markKillReset = false; } else st.markMul = Math.max(st.markMul || 1.6, 1.6);
     G.combat.status(e, 'mark', s);
   };
-  // 王権 (crown): a crowned foe takes more damage; when it falls the crown jumps to every foe within 10 m
+  // 王権 (crown): a crowned foe takes more damage for CROWN_T s, and can be crowned again once that has run out; when it falls the crown
+  // jumps to every foe within 10 m that never wore it
+  const CROWN_T = 10;
   W.crown = function (e) {
-    if (!e || !e.alive || e._crown) return;
-    e._crown = true; W.markPlain(e, 10);
+    if (!e || !e.alive || (e._crown && (e._crownT || 0) > G.game.time)) return;
+    e._crown = true; e._crownT = G.game.time + CROWN_T; W.markPlain(e, CROWN_T);
     const c = e.centerPos(); G.fx.ring(c.clone().add(V(0, 0.8, 0)), 0.6, 0xffd040, 0.5); G.fx.sparks(c, null, 8, 0xffd040, 3);
   };
   W.onKillTrait = function (e, info) {
@@ -1804,20 +1806,27 @@
     }
   };
 
+  W.projSpeed = (w, s) => s.proj.speed * (w.def.range > 0 ? s.range / w.def.range : 1);
   W.fireProjectile = function (w, s, muzzle, o, dir) {
     const pj = s.proj;
+    // what it was fired with, for the boons that ask when it lands (it may be a second and a half later): aimed or not, the rounds left, 撃ち始め
+    const fired = { ads: !!P.adsActive, mag: w.mag, first: !!(P.buffState.h_firstb && P.buffState.h_firstb.on) };
     // aim correction: aim the projectile from the muzzle toward the crosshair target point
     const wh = G.world.raycast(o, dir, 200);
     const target = wh ? wh.point : o.clone().addScaledVector(dir, 200);
     const d = target.clone().sub(muzzle).normalize();
     if (wh && wh.t < 2) d.copy(dir);
-    const speed = pj.speed * (1 + (P.stats.projSpeed || 0) + (s.glRound ? P.stats.throwPow || 0 : 0)); // (a launcher's throwable flies faster with what throws farther: 投擲の名手)
+    // (its range has no say in where it ends or how hard it lands: what is added to the gun's range makes it fly that much faster)
+    const speed = W.projSpeed(w, s) * (1 + (s.glRound ? P.stats.throwPow || 0 : 0)); // (a launcher's throwable flies faster with what throws farther: 投擲の名手)
     const base = {
       kind: pj.kind, pos: muzzle.clone(), vel: d.multiplyScalar(speed), grav: pj.grav, owner: 'player', dmg: s.dmg * (1 + (s.soulAmmo ? soulOf(w) : 0)), radius: pj.kind === 'rocket' ? 0.25 : 0.12, weapon: w,
       headMul: s.headMul, pierce: s.pierce || 0, life: 6,
-      info: { src: 'bullet', weapon: w, elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(w), elBonus: G.Elem.coreDmg(w), burn: s.burn, iceSlow: s.iceSlow, shieldMul: s.shieldMul, critBonus: s.critChance, critMulAdd: s.critMul || 0, headMul: s.headMul, eliteBonus: s.eliteDmg || 0 },
+      info: { src: 'bullet', weapon: w, elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(w), elBonus: G.Elem.coreDmg(w), burn: s.burn, iceSlow: s.iceSlow, shieldMul: s.shieldMul, critBonus: s.critChance, critMulAdd: s.critMul || 0, headMul: s.headMul, eliteBonus: s.eliteDmg || 0, fired },
     };
-    if (pj.explode) { base.explode = pj.explode; base.info = { src: 'explosion', weapon: w, elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(w), elBonus: G.Elem.coreDmg(w), burn: s.burn, iceSlow: s.iceSlow, icd: 2.5, icdKey: 'w:' + w.def.id, shieldMul: s.shieldMul, eliteBonus: s.eliteDmg || 0 }; if (w.def.trait === 'cluster') { base.cluster = w.def.tp.n; base.clusterK = w.def.tp.k; } }
+    if (pj.explode) { base.explode = pj.explode; base.info = { src: 'explosion', weapon: w, elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(w), elBonus: G.Elem.coreDmg(w), burn: s.burn, iceSlow: s.iceSlow, icd: 2.5, icdKey: 'w:' + w.def.id, shieldMul: s.shieldMul, critBonus: s.critChance, critMulAdd: s.critMul || 0, eliteBonus: s.eliteDmg || 0, shot: true, fired }; if (w.def.trait === 'cluster') { base.cluster = w.def.tp.n; base.clusterK = w.def.tp.k; } }
+    // 魔弾の引き金 on one: a sure crit when the last was one, and its own blasts told of (those it scatters are rounds of the same shot)
+    if (pj.explode && s.forceCrit) { base.info.forceCrit = true; base.info.cloakMul = 1; }
+    if (pj.explode && s.critChain) base.info.onBlast = (x) => critRun(w, s, x);
     // (a grenade launcher's or a rocket launcher's round throws you too when it goes off near you: combat.js C.selfKnock)
     if (pj.explode && (w.def.arch === 'gl' || w.def.arch === 'rocket')) base.info.launcher = true;
     if (pj.fuse) { base.fuse = pj.fuse; base.bounce = !!pj.bounce; }
@@ -1839,7 +1848,7 @@
       };
     }
     if (pj.kind === 'grenade') base.onHitEnemyExplode = true;
-    // what a round does to the foe it strikes (a bolt, a nail, a harpoon; a blast is no crit and has none of these)
+    // what a round does to the foe it strikes (a bolt, a nail, a harpoon; a blast has none of these: its crits are drawn in C.explode)
     const hits = [];
     if (s.pull || w.def.pull) hits.push((e) => { if (!G.combat.ccBoss(e)) { const toMe = P.pos.clone().sub(e.pos).setY(0); e.knockback(toMe.normalize(), Math.min(22, toMe.length() * 2.2)); G.combat.stun(e, 0.8); } G.sfx.chain(0.4, 0.4); });
     if (!pj.explode) {
@@ -1877,6 +1886,7 @@
     const xi = { weapon: w, gid, noSelf: true, shieldMul: (gd.shieldMul || 1) * (s.shieldMul || 1), eliteBonus: s.eliteDmg || 0, elBonus: G.Elem.coreDmg(w) };
     if (!gd.elem && s.elem) { xi.elem = s.elem; xi.elemChance = s.elemChance; }
     if (!gel && wel) { xi.el = wel; xi.icd = 2.5; xi.icdKey = 'w:' + w.def.id; }
+    for (const k of ['shot', 'fired', 'critBonus', 'critMulAdd', 'forceCrit', 'cloakMul', 'onBlast']) if (plain[k] !== undefined) xi[k] = plain[k]; // (a round of the gun's all the same)
     if (s.iceSlow) xi.iceSlow = s.iceSlow;
     if (!gel && s.burn) xi.burn = s.burn;
     const el2 = gel && s.iceSlow && wel === 'ice' && gel !== 'ice' ? 'ice' : null; // (霜嵐's ice on a kind that has an element of its own, laid before its blast)

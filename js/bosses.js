@@ -1087,6 +1087,16 @@
   // (a field's own guardian: runplan.js R.FIELD_BOSS. Not def.field, which the older ones that fight on open ground carry too - they have
   // the blasts of their own fall, and would get these on top)
   BS.ownHall = (b) => !!(b && b.def && G.Run && Object.values(G.Run.FIELD_BOSS || {}).includes(b.def.id));
+  // 激昂の誓い: the wait between a guardian's attacks runs out 1.25 times as fast for each one taken (-20%, as the lesser foes' own:
+  // enemies.js). What its update took off the wait - its own, each of the twins', its copies' - is taken off again by the rest; the attacks
+  // and their warnings are as long as ever
+  const hurried = function (b, dt) {
+    const n = G.Toll ? G.Toll.n('pact_fury', b) : 0;
+    if (!(n > 0)) return b.update(dt);
+    const who = [b].concat(b.K || [], b.clones || []), was = who.map((o) => o.cd), r = b.update(dt), k = Math.pow(1.25, n) - 1;
+    who.forEach((o, i) => { const d = was[i] - o.cd; if (d > 0 && d < dt * 8 && o.cd > 0) o.cd -= d * k; }); // (d too large: a wait set anew, not one run down)
+    return r;
+  };
   BS.update = function (dt) {
     const b = BS.active; if (!b) return;
     if (b.dead) {
@@ -1101,10 +1111,10 @@
     if (!has) b.onMerc = false;
     b._hadAct = has;
     const mc = b.onMerc && BS.mercOf();
-    if (!mc) { BS.swapMerc = null; b.update(dt); return; }
+    if (!mc) { BS.swapMerc = null; hurried(b, dt); return; }
     const P = G.player, p0 = P.pos.clone(), v0 = P.vel.clone();
     P.pos.copy(mc.ent.pos); P.vel.set(0, 0, 0); BS.swapMerc = mc;
-    try { b.update(dt); } finally { BS.swapMerc = null; P.pos.copy(p0); P.vel.copy(v0); }
+    try { hurried(b, dt); } finally { BS.swapMerc = null; P.pos.copy(p0); P.vel.copy(v0); }
   };
   // the moment a guardian falls: its creations, fields, shots, warnings and summoned minions go with it
   BS.purgeHazards = function (b) {

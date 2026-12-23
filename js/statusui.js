@@ -56,9 +56,9 @@
       tile('連射', dv(s.rpm, d.rpm, { unit: '/分', dec: 0, mid: s0.rpm })),
       ...(G.heatGun(d) ? [tile('過熱まで', `<b class="sv">${G.weapons.heatText().fill}</b>`), tile('過熱で停止', `<b class="sv">${G.weapons.heatText().lock}</b>`)] // (無尽: no magazine, no reload)
         : [tile('装弾数', dv(s.mag, d.mag, { dec: 0, mid: s0.mag })), tile('リロード', dv(s.reload, d.reload, { unit: '秒', lowerBetter: true, mid: s0.reload }))]),
-      tile('射程', dv(s.range, d.range, { unit: 'm', dec: 0, mid: s0.range })),
+      d.proj ? tile('弾速', dv(G.weapons.projSpeed(w, s), d.proj.speed, { unit: 'm/秒', dec: 0, mid: d.proj.speed })) : tile('射程', dv(s.range, d.range, { unit: 'm', dec: 0, mid: s0.range })),
       tile('会心率', dv(crit * 100, B.critChance * 100, { unit: '%', dec: 0, abs: true, mid: (B.critChance + (s0.critChance || 0)) * 100 })),
-      tile('会心ダメージ', dv((st.critMul - 1) * 100, (B.critMul - 1) * 100, { unit: '%', dec: 0, abs: true, mid: (B.critMul - 1) * 100 })),
+      tile('会心ダメージ', dv((st.critMul - 1 + (s.critMul || 0)) * 100, (B.critMul - 1) * 100, { unit: '%', dec: 0, abs: true, mid: (B.critMul - 1) * 100 })),
       tile('ヘッドショット', dv(s.headMul, d.headMul, { unit: '倍', mid: s0.headMul })),
     ].join('');
     const attDesc = (() => { const on = Object.keys(G.ATT_SLOTS).map((sl) => w.atts[sl] && G.ATT_BY_ID[w.atts[sl]]).filter(Boolean); return on.length ? `<div class="wc-attd">${on.map((a) => `<div><span>${a.icon} ${esc(a.name)}</span>${esc(a.desc || '')}</div>`).join('')}</div>` : ''; })();
@@ -76,12 +76,12 @@
         </div>
       </div>
       <div class="wc-grid">${tiles}</div>${legend}
-      <div class="wc-att">${atts}</div>${G.weapons.FALLOFF[d.arch] ? `<div class="wc-attd"><div><span>📉 距離減衰</span></div></div>` : `<div class="wc-attd"><div><span>🎯 減衰なし</span></div></div>`}${trait ? `<div class="wc-attd"><div><span>${trait.icon} ${esc(trait.name)}</span>${esc(trait.desc)}</div></div>` : ''}${attDesc}</div>`;
+      <div class="wc-att">${atts}</div>${G.weapons.FALLOFF[d.arch] && !d.proj ? `<div class="wc-attd"><div><span>📉 距離減衰</span></div></div>` : `<div class="wc-attd"><div><span>🎯 減衰なし</span></div></div>`}${trait ? `<div class="wc-attd"><div><span>${trait.icon} ${esc(trait.name)}</span>${esc(trait.desc)}</div></div>` : ''}${attDesc}</div>`;
   }
   function meleeCard() {
     const m = P.melee, d = m.def, s = G.weapons.meleeStats(m), st = P.stats, B = G.PLAYER_BASE;
     const dmgMul = G.weapons.meleeDmgMul(); // 与ダメ + 近接ダメージ (both always apply to a melee weapon) count in the shown damage and DPS
-    const crit = st.critChance + (s.critChance || 0), dps = G.weapons.meleeDps(m), dps0 = d.dmg / d.swing;
+    const crit = st.critChance + (s.critChance || 0) + (d.mcat === 'blade' && P.has('k_weaponway') ? 0.2 : 0), dps = G.weapons.meleeDps(m), dps0 = d.dmg / d.swing;
     const tiles = [
       tile('ダメージ', dv(s.dmg * dmgMul, d.dmg, { mid: d.dmg })),
       tile('攻撃間隔', dv(s.swing, d.swing, { unit: '秒', lowerBetter: true, mid: d.swing })),

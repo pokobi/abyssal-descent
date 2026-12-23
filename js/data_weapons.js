@@ -136,7 +136,7 @@
     execute: { icon: '⚰️', name: '処刑', txt: (t) => `ボス・精鋭以外のHP${pc(t.hp)}未満の敵を即死させる` },
     double: { icon: '👯', name: '二重射撃', txt: (t) => `${pc(t.p)}で弾が2発発射される` },
     killReload: { icon: '♻️', name: '即装填', txt: () => '撃破時、即座に全弾装填' },
-    explosiveRounds: { icon: '💥', name: '炸裂弾', txt: (t) => `着弾点で爆発する（半径${t.r}m・弾のダメージの${pc(t.k)}）` },
+    explosiveRounds: { icon: '💥', name: '炸裂弾', txt: (t) => `敵に命中すると爆発する（半径${t.r}m・弾のダメージの${pc(t.k)}）` },
     headhunter: { icon: '🎯', name: '首狩り', txt: () => 'ヘッドショット3回ごとに弾薬を2発補充' },
     chainHit: { icon: '⛓️', name: '連鎖雷', txt: (t) => `命中時${t.p >= 1 ? 'に必ず' : pc(t.p) + 'で'}雷撃が近くの敵${t.n}体へ連鎖（弾のダメージの${pc(t.k)}）` },
     knockback: { icon: '💨', name: '衝撃', txt: () => '敵を大きくノックバックする' },
@@ -215,6 +215,9 @@
   const SLOT = { optic: { name: '光学', icon: '🔭' }, muzzle: { name: 'マズル', icon: '🔇' }, barrel: { name: 'バレル', icon: '📏' }, mag: { name: 'マガジン', icon: '📦' }, under: { name: 'アンダー', icon: '✊' }, stock: { name: 'ストック', icon: '🪵' }, ammo: { name: '弾薬', icon: '🔸' }, trigger: { name: 'トリガー', icon: '☝️' }, core: { name: '属性コア', icon: '🔮' } };
   const NOT_PROJ = (w) => !w.proj && !w.flame;
   const GUNLIKE = (w) => !w.flame;
+  // a gun whose rounds strike a foe themselves: not one that works by its blast alone (a rocket, a launcher's round), which has no headshot, goes
+  // through nobody and leaves nothing in the foe it hits
+  const DIRECT = (w) => GUNLIKE(w) && !(w.proj && w.proj.explode);
   const NOEL = (w) => !w.el;
   const SHOTGUN = (w) => (w.pellets || 1) > 1;
   // high-magnification optics: not on handguns or shotguns
@@ -240,12 +243,12 @@
     ['m_choke', 'muzzle', 'フルチョーク', '🎯', 'uncommon', 240, { spread: 0.62, adsSpread: 0.62, range: 1.25 }, 'choke', '散弾の拡散-38%・射程+25%。', SHOTGUN],
     ['m_supp2', 'muzzle', '大型サプレッサー', '🤫', 'rare', 380, { recV: 0.82, recH: 0.82, bloomRec: 0.82, dmg: 1.06 }, 'supp2', '銃声を消して敵が寄ってくる範囲が狭くなる。ダメージ+6%・縦の反動-18%・横の振れ-18%。', NOT_PROJ],
     ['m_flash', 'muzzle', 'フラッシュハイダー', '✴️', 'common', 160, { recH: 0.85, bloomRec: 0.9, spread: 0.92 }, 'flash', 'マズルフラッシュを抑える。横の振れ-15%・拡散-8%。', GUNLIKE],
-    ['b_long', 'barrel', 'ロングバレル', '📏', 'common', 220, { range: 1.4, dmg: 1.08, adsTime: 1.1 }, null, '射程+40%・ダメージ+8%・ADS速度-10%。', GUNLIKE],
+    ['b_long', 'barrel', 'ロングバレル', '📏', 'common', 220, { range: 1.4, dmg: 1.08, adsTime: 1.1 }, null, '射程+40%・ダメージ+8%・ADS速度-10%。矢や擲弾などを撃ち出す武器は弾速+40%。', GUNLIKE],
     ['b_short', 'barrel', 'ショートバレル', '📐', 'common', 180, { adsTime: 0.8, moveMul: 1.05, spread: 1.1 }, null, 'ADS速度+20%・移動速度+5%・拡散+10%。', GUNLIKE],
     ['b_heavy', 'barrel', 'ヘビーバレル', '🧱', 'uncommon', 300, { dmg: 1.15, rpm: 0.92 }, null, 'ダメージ+15%・連射速度-8%。', GUNLIKE],
     ['b_fluted', 'barrel', 'フルートバレル', '🌀', 'uncommon', 300, { rpm: 1.1 }, null, '連射速度+10%。', GUNLIKE],
     ['b_match', 'barrel', 'マッチグレードバレル', '🎯', 'rare', 360, { spread: 0.7, adsSpread: 0.7 }, null, '拡散-30%。', GUNLIKE],
-    ['b_rifled', 'barrel', 'ライフリング強化', '🧿', 'rare', 380, { headMul: 1.18 }, null, 'ヘッドショット倍率+18%。', GUNLIKE],
+    ['b_rifled', 'barrel', 'ライフリング強化', '🧿', 'rare', 380, { headMul: 1.18 }, null, 'ヘッドショット倍率+18%。ロケットランチャー・グレネードランチャーには装着不可。', DIRECT],
     ['b_master', 'barrel', '鍛造バレル', '⚜️', 'epic', 520, { dmg: 1.15, rpm: 1.08, spread: 0.85 }, null, 'ダメージ+15%・連射速度+8%・拡散-15%。', GUNLIKE],
     ['g_ext', 'mag', '拡張マガジン', '📦', 'common', 220, { mag: 1.4 }, 'ext', '装弾数+40%。', GUNLIKE],
     ['g_drum', 'mag', 'ドラムマガジン', '🥁', 'uncommon', 320, { mag: 2.0, reload: 1.3, moveMul: 0.96 }, 'drum', '装弾数+100%・リロード時間+30%・移動速度-4%。', GUNLIKE],
@@ -258,7 +261,7 @@
     ['u_bipod', 'under', 'バイポッド', '🦵', 'uncommon', 240, { 'crouchRecoil+': 0.5 }, 'bipod', 'しゃがみ時の反動-50%。', GUNLIKE],
     ['u_stab', 'under', 'ジャイロスタビライザー', '🧭', 'rare', 380, { recV: 0.8, recH: 0.65, recStack: 0.85, bloomRec: 0.7, spread: 0.85 }, 'gyro', '縦の反動-20%・横の振れ-35%・連射での積み重なり-15%・拡散-15%。', GUNLIKE],
     ['k_light', 'stock', 'ライトストック', '🪶', 'common', 180, { moveMul: 1.06, adsTime: 0.9 }, 'light', '移動速度+6%・ADS速度+10%。', GUNLIKE],
-    ['k_heavy', 'stock', 'ヘビーストック', '🪵', 'common', 200, { recStack: 0.55, recRet: 1.5, bloomRec: 0.75, moveMul: 0.97 }, 'heavy', '連射で反動が積み重なる量-45%・撃ち止めた後に照準が戻る量と速さ+50%・移動速度-3%。', GUNLIKE],
+    ['k_heavy', 'stock', 'ヘビーストック', '🪵', 'common', 200, { recStack: 0.55, recRet: 1.5, bloomRec: 0.75, moveMul: 0.97 }, 'heavy', '連射で反動が積み重なる量-45%・撃ち止めた後に照準が戻る速さ+33%・戻る量最大+50%・移動速度-3%。', GUNLIKE],
     ['k_tac', 'stock', 'タクティカルストック', '🛡️', 'uncommon', 260, { 'moveSpread+': -0.35 }, 'tac', '移動中の拡散-35%。', GUNLIKE],
     ['k_skel', 'stock', 'スケルトンストック', '🦴', 'rare', 340, { moveMul: 1.08, adsTime: 0.8, 'sprintFire+': 1 }, 'skel', '移動速度+8%・ADS速度+20%。撃った直後でもすぐスプリントに戻れる。', GUNLIKE],
     ['a_hollow', 'ammo', 'ホローポイント弾', '🔸', 'common', 240, { dmg: 1.12, shieldMul: 0.6 }, null, 'ダメージ+12%（シールドへのダメージ-40%）。', NOT_PROJ],
@@ -266,23 +269,23 @@
     ['a_reduced', 'ammo', '減装弾', '🪶', 'uncommon', 320, { recoil: 0.75, dmg: 0.95 }, null, '反動-25%・ダメージ-5%。', GUNLIKE],
     ['a_match', 'ammo', 'マッチ弾', '🎯', 'uncommon', 320, { 'critMul+': 0.15 }, null, '会心ダメージ+15%。', GUNLIKE],
     ['a_toxic', 'ammo', '毒弾', '☠️', 'uncommon', 320, { 'elem': 'poison', 'elemChance+': 0.35 }, null, '35%で毒付与。', GUNLIKE],
-    ['a_sabot', 'ammo', 'サボット弾', '📏', 'rare', 360, { range: 1.25, headMul: 1.1 }, null, '射程+25%・ヘッドショット倍率+10%。', GUNLIKE],
-    ['a_explo', 'ammo', '炸裂弾頭', '💥', 'epic', 520, { 'explo+': 1 }, null, '着弾時に小爆発（半径1.6m）。', NOT_PROJ],
+    ['a_sabot', 'ammo', 'サボット弾', '📏', 'rare', 360, { range: 1.25, headMul: 1.1 }, null, '射程+25%・ヘッドショット倍率+10%。矢や擲弾などを撃ち出す武器は弾速+25%。', GUNLIKE],
+    ['a_explo', 'ammo', '炸裂弾頭', '💥', 'epic', 520, { 'explo+': 1 }, null, '敵に命中すると小爆発が起きる（半径1.6m）。', NOT_PROJ],
     ['a_rico', 'ammo', '跳弾弾', '↪️', 'rare', 380, { 'ricochet+': 0.35 }, null, '35%で近くの敵へ跳弾。', NOT_PROJ],
     ['a_silver', 'ammo', '銀の弾丸', '🥈', 'rare', 400, { 'eliteDmg+': 0.25 }, null, '精鋭・ボスへのダメージ+25%。', GUNLIKE],
     ['a_slug', 'ammo', 'スラッグ弾', '⚫', 'uncommon', 260, { 'slug+': 1 }, null, '散弾を一発の重い弾に変える。射程・精度が大幅に向上。', SHOTGUN],
-    ['a_pierce', 'ammo', '貫通弾', '➶', 'rare', 420, { 'pierce+': 1 }, null, '敵を1体追加で貫通。', GUNLIKE],
-    ['a_bleed', 'ammo', '破砕弾', '🔨', 'uncommon', 280, { 'shred+': 1 }, null, '同じ敵に当て続けると、1発ごとに与ダメ+3%（最大+30%）。1.5秒当てないとリセット。', GUNLIKE],
+    ['a_pierce', 'ammo', '貫通弾', '➶', 'rare', 420, { 'pierce+': 1 }, null, '敵を1体追加で貫通。ロケットランチャー・グレネードランチャーには装着不可。', DIRECT],
+    ['a_bleed', 'ammo', '破砕弾', '🔨', 'uncommon', 280, { 'shred+': 1 }, null, '同じ敵に当て続けると、1発ごとに与ダメ+3%（最大+30%）。1.5秒当てないとリセット。ロケットランチャー・グレネードランチャーには装着不可。', DIRECT],
     // the enemy's defence (combat.js C.defK / C.defOnHit)
     ['a_hardcore', 'ammo', 'タングステン弾', '🔩', 'legendary', 650, { 'defIgnore+': 0.6 }, null, '防御無視+60%。', GUNLIKE],
-    ['a_drill', 'ammo', '削岩弾', '⛏️', 'epic', 520, { 'gnaw+': 1 }, null, '命中時、その敵に防御ダウン3%（重複で最大30%・最後の命中から4秒）。', GUNLIKE],
+    ['a_drill', 'ammo', '削岩弾', '⛏️', 'epic', 520, { 'gnaw+': 1 }, null, '命中時、その敵に防御ダウン3%（重複で最大30%・最後の命中から4秒）。ロケットランチャー・グレネードランチャーには装着不可。', DIRECT],
     ['o_reflex', 'optic', 'リフレックスサイト', '🟠', 'common', 190, { adsTime: 0.8, adsSpread: 0.9 }, 'reflex', '等倍の照準器。ADS速度+20%・ADS時の拡散-10%。', GUNLIKE],
     ['o_marksman', 'optic', 'マークスマンスコープ', '🔍', 'rare', 400, { magnify: 3, headMul: 1.12, adsSpread: 0.8, range: 1.15 }, 'x3', '3倍。射程+15%・ヘッドショット倍率+12%。ハンドガン・SMG・ショットガン・矢や擲弾などを撃ち出す武器には装着不可。', SCOPE_LONG],
     ['m_amp', 'muzzle', '増幅マズル', '🔊', 'uncommon', 250, { dmg: 1.1, recoil: 1.1 }, 'amp', 'ダメージ+10%・反動+10%。', GUNLIKE],
-    ['b_ceramic', 'barrel', 'セラミックバレル', '🏺', 'uncommon', 290, { range: 1.2, spread: 0.85 }, null, '射程+20%・拡散-15%。', GUNLIKE],
+    ['b_ceramic', 'barrel', 'セラミックバレル', '🏺', 'uncommon', 290, { range: 1.2, spread: 0.85 }, null, '射程+20%・拡散-15%。矢や擲弾などを撃ち出す武器は弾速+20%。', GUNLIKE],
     ['g_belt', 'mag', '給弾ベルト', '🎗️', 'rare', 360, { mag: 1.3, reload: 0.85 }, 'belt', '装弾数+30%・リロード時間-15%。', GUNLIKE],
     ['u_handstop', 'under', 'ハンドストップ', '🖐️', 'common', 190, { recFirst: 0.6, recV: 0.92, bloomRec: 0.85, spread: 0.92 }, 'handstop', '撃ち始めの数発の跳ね上がり-40%・縦の反動-8%・拡散-8%。', GUNLIKE],
-    ['k_cheek', 'stock', 'チークレスト', '🧣', 'uncommon', 250, { adsSpread: 0.8, recRet: 1.25, recH: 0.88, bloomRec: 0.9 }, 'cheek', 'ADS時の拡散-20%・撃ち止めた後に照準が戻る量と速さ+25%・横の振れ-12%。', GUNLIKE],
+    ['k_cheek', 'stock', 'チークレスト', '🧣', 'uncommon', 250, { adsSpread: 0.8, recRet: 1.25, recH: 0.88, bloomRec: 0.9 }, 'cheek', 'ADS時の拡散-20%・撃ち止めた後に照準が戻る速さ+17%・戻る量最大+25%・横の振れ-12%。', GUNLIKE],
     ['a_tracer', 'ammo', '曳光弾', '✨', 'common', 230, { dmg: 1.06, 'eliteDmg+': 0.1 }, null, 'ダメージ+6%。精鋭・ボスへのダメージ+10%。', GUNLIKE],
     ['a_hunter', 'ammo', '狩猟弾', '🏹', 'rare', 380, { 'eliteDmg+': 0.2, headMul: 1.1 }, null, '精鋭・ボスへのダメージ+20%。ヘッドショット倍率+10%。', GUNLIKE],
     ['t_match', 'trigger', '競技用トリガー', '🏁', 'uncommon', 280, { spread: 0.9, rpm: 1.06 }, null, '拡散-10%・連射速度+6%。', GUNLIKE],

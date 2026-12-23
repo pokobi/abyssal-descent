@@ -5,6 +5,14 @@
 //  (e) 闘気 twice heals twice; 突進の勢い is at its most in a slide; (f) 帯電した杭 goes to those outside the blow only;
 //  (g) スキル拡張 and 持続詠唱 on 雄叫び, 回転刃 and 連鎖雷; (h) 金貨の盾 pays nothing for what cannot be taken off; (i) 免疫 on a slow laid by hand;
 //  (j) an execute goes through a shield and plate; (k) the chaos core in a launcher's blast; (l) marks do not shrink; (m) holy water clears a leak.
+// And those stronger than their words (2026-12-23, the user's: down to the words): (n) 金剛 stores half of what the guard took, once; (o) 万病 is +50%
+//  on burning and on poison, once; (p) 喰魂の大鎌's layers count in its own blows only.
+// Up to their words: (q) 王の印章 crowns the same foe again once its mark is out; (r) 元素の王 on 沸騰 and 熱融, once; (s) 武器の真髄's blade adds to the
+//  chance of a crit; (t) 回避本能 runs its second from the slide's end; (u) イージス waits for a blow; (v) 激昂の誓い shortens a guardian's wait too.
+// Rockets and launchers: (w) their blasts crit, one draw a blast, by the gun's parts and yours, a hand's throw as before; (x) they take no part that
+//  does nothing on them, and a save's comes back to the stash; (y) the gun's boons count a blast once, by what it was fired with; (z) range is speed.
+// Boons that undid each other: (A) the pile driver reaches 14 m at most, its ring and its blow alike; (B) 毒爆 bursts at the most stacks there are;
+//  (C) 火葬 with 氷葬, (D) 焼けた杭 with 凍った杭: one or the other on each foe, and as before with one alone.
 //   node tests/saysdoes_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -99,6 +107,98 @@ const PORT = +process.env.COOP_PORT || 9867;
     // ---- (m) holy water
     const m = await J(p, "const P = T.clear(); P.elLeak = 5; P.elBrittle = 5; P.st = { burn: 3, burnLv: 2 }; G.abilities.applyItem('h_water'); return { leak: P.elLeak, brittle: P.elBrittle, au: P.au || null, burn: P.st.burn || 0 };");
     check(!m.leak && !m.brittle && !m.au && !m.burn, `(m) holy water clears what a reaction left too (${JSON.stringify(m)})`);
+
+    // ---- (n) 金剛
+    const n = await J(p, "const P = T.clear([['k_kongo', 1]]); G.buffs.emit('onGuard', { cut: 35, amount: 100 }); return { store: (P.buffState.k_kongo || {}).store };");
+    check(n.store === 50, `(n) half of what the guard took is stored (${JSON.stringify(n)})`);
+
+    // ---- (o) 万病
+    const o = await J(p, `const C = G.combat; const run = (ids) => { T.clear(ids); const e = T.foe(5); G.Elem.setAura(e, 'fire', 9); C.status(e, 'burn', 1); const burnK = e.st.burnK, burnT = e.st.burn; e.st = {}; C.status(e, 'poison', 4); const poisonT = e.st.poison;
+      let tick = 0; const de = C.damageEnemy; C.damageEnemy = function (q, d, i) { if (i && i.elem === 'poison') tick = d; return 0; }; try { e.st.tick = 0; C.updateStatus(e, 0.01); } finally { C.damageEnemy = de; } return { burnK, burnT, poisonT, tick }; };
+      const a = run(), b = run([['x_master', 1]]); return { burn: +(b.burnK / a.burnK).toFixed(3), poison: +(b.tick / a.tick).toFixed(3), burnT: +(b.burnT / a.burnT).toFixed(3), poisonT: +(b.poisonT / a.poisonT).toFixed(3) };`);
+    check(o.burn === 1.5 && o.poison === 1.5 && o.burnT === 1.5 && o.poisonT === 1.5, `(o) burning and poison half as strong again, half as long again (${JSON.stringify(o)})`);
+
+    // ---- (p) 喰魂の大鎌
+    const pd = await J(p, `const C = G.combat, W = G.weapons, P = T.clear(), was = [P.melee, P.meleeMode, W.devour || 0];
+      const swing = (id, layers) => { G.enemies.clear(); T.foe(1.6); P.melee = W.makeMelee(id); P.meleeMode = true; P.pitch = 0; W.devour = layers; let d = 0; const de = C.damageEnemy; C.damageEnemy = function (q, a, i) { if (i && i.src === 'melee' && !i.proc && !d) d = a; return 0; };
+        try { W.updateMeleeMode(0.001); Object.assign(W.ms, { ph: 'light', t: 0, dur: 9, hitAt: 0, hitDone: false }); W.updateMeleeMode(0.001); } finally { C.damageEnemy = de; W.stopSwing(); } return d; };
+      const other = G.MELEE.find((d) => d.mcat === 'blade' && d.trait !== 'devour').id, r = { own: +(swing('m_devour', 10) / swing('m_devour', 0)).toFixed(3), other: +(swing(other, 10) / swing(other, 0)).toFixed(3) };
+      P.melee = was[0]; P.meleeMode = was[1]; W.devour = was[2]; return r;`);
+    check(pd.own === 1.8 && pd.other === 1, `(p) its layers in its own blows, none in another's (${JSON.stringify(pd)})`);
+
+    // ---- (q) 王の印章
+    const q = await J(p, `const W = G.weapons, GM = G.game; T.clear(); const e = T.foe(5), t0 = GM.time, r = {}; W.crown(e); r.first = e.st.mark; e.st.mark = 4; W.crown(e); r.on = e.st.mark; e.st.mark = 0; GM.time = t0 + 10.1; W.crown(e); r.again = e.st.mark; r.mul = e.st.markMul; GM.time = t0;
+      const o = T.foe(8); e.hp = 0; W.onKillTrait(e, { src: 'bullet' }); r.jump = o.st.mark; return r;`);
+    check(q.first === 10 && q.on === 4 && q.again === 10 && q.mul === 1.6 && q.jump === 10, `(q) crowned again once the mark has run out, not before; it jumps as it did (${JSON.stringify(q)})`);
+
+    // ---- (r) 元素の王
+    const r = await J(p, "const E = G.Elem, run = (ids) => { T.clear(ids); return [E.ampMul('boil', 2), E.ampMul('thaw', 2), E.effMul('blast')]; }; const a = run(), b = run([['x_myth', 1]]); return a.map((v, i) => +(b[i] / v).toFixed(3));");
+    check(r.every((v) => v === 1.6), `(r) 沸騰, 熱融 and the others 60% harder (${JSON.stringify(r)})`);
+
+    // ---- (s) 武器の真髄
+    const s = await J(p, `const W = G.weapons, P = T.clear([['k_weaponway', 1]]), was = P.melee; P.melee = W.makeMelee(G.MELEE.find((d) => d.mcat === 'blade').id); const c = { src: 'melee', bonus: 0, e: null }; G.buffs.emit('preHit', c);
+      const rnd = Math.random; let n = 0; P.stats.critChance = 0.5; const e = T.foe(3); Math.random = () => 0.65; try { const i = { src: 'melee', pos: e.centerPos() }; G.combat.damageEnemy(e, 10, i); n = i.wasCrit; } finally { Math.random = rnd; } P.recalc(); P.melee = was; return { add: c.critAdd, force: !!c.forceCrit, at65: n };`);
+    check(s.add === 0.2 && !s.force && s.at65, `(s) +20% on the chance itself: 50% is 70% (${JSON.stringify(s)})`);
+
+    // ---- (t) 回避本能
+    const t = await J(p, "const P = T.clear([['m_dashdodge', 1]]), left = () => +(P.temps.get('m_dashdodge') || { t: 0 }).t.toFixed(2), r = {}; P.sliding = true; G.buffs.emit('tick', 0.016); r.start = left(); P.temps.get('m_dashdodge').t = 0.2; G.buffs.emit('tick', 0.016); r.late = left(); P.sliding = false; G.buffs.emit('tick', 0.016); r.end = left(); T.clear([['m_dashdodge', 1]]); G.buffs.emit('onDash', {}); r.dash = left(); return r;");
+    check(t.start === 1 && t.late === 1 && t.end === 1 && t.dash === 1, `(t) a whole second left at the slide's end (${JSON.stringify(t)})`);
+
+    // ---- (u) イージス
+    const u = await J(p, "const GM = G.game, C = G.combat, P = T.clear([['d_aegis', 1]]); GM.dev = null; const s = (P.buffState.d_aegis = { ready: true, t: 0 }), take = (i) => { P.invulnT = 0; P.hp = P.stats.maxHp; C.damagePlayer(5, i); return [s.ready, P.hp < P.stats.maxHp]; }; return { dot: take({ src: 'dot' }), fall: take({ src: 'fall' }), lava: take({ src: 'aoe', tick: true }), leak: take({ src: 'react', fixed: true }), blow: take({ src: 'melee' }) };");
+    check([u.dot, u.fall, u.lava, u.leak].every((v) => v[0] && v[1]) && !u.blow[0] && !u.blow[1], `(u) held through ticks and a fall, spent on a blow (${JSON.stringify(u)})`);
+
+    // ---- (v) 激昂の誓い
+    const v = await J(p, "const B = G.bosses, was = B.active; const gap = (ids) => { T.clear(ids); const b = B.active = { cd: 3, pos: G.player.pos.clone(), update(dt) { this.cd -= dt; } }; let n = 0; while (b.cd > 0 && n < 999) { B.update(0.016); n++; } return n * 0.016; }; try { const a = gap(), b = gap([['pact_fury', 1]]); return { a: +a.toFixed(2), b: +b.toFixed(2), k: +(b / a).toFixed(2) }; } finally { B.active = was; T.clear(); }");
+    check(Math.abs(v.k - 0.8) < 0.02, `(v) a guardian's wait is a fifth shorter (${JSON.stringify(v)})`);
+
+    // ---- (w) crits of a rocket and a launcher's round
+    await p.eval(`T.round = (id, atts, gren, mag) => { const W = G.weapons, C = G.combat, P = G.player, w = W.make(id); Object.assign(w.atts, atts || {}); w.ver++; if (mag !== undefined) w.mag = mag; let b = null; const sp = C.spawnProjectile; C.spawnProjectile = (o) => { b = o; return o; };
+        try { W.fireProjectile(w, gren ? Object.assign({}, W.stats(w), { glRound: gren }) : W.stats(w), P.eyePos(), P.eyePos(), P.forward()); } finally { C.spawnProjectile = sp; } return b; };
+      T.go = (b) => { const C = G.combat, es = [T.foe(5), T.foe(5, 0, 0.15), T.foe(5, 0, -0.15)], at = es[0].centerPos(); b.info.noFx = true; if (b.onDetonate) b.onDetonate({ pos: at, dmg: b.dmg, explode: b.explode }); else C.explode(at, b.explode, b.dmg, b.info); const r = es.map((e) => e.maxHp - e.hp); G.enemies.clear(); return r; }; 1`);
+    const w = await J(p, `const P = T.clear(), lost = (cc, id, atts, gren) => { P.stats.critChance = cc; const v = T.go(T.round(id, atts, gren))[0]; return v; }, k = (id, atts, gren) => +(lost(1, id, atts, gren) / lost(0, id, {}, gren)).toFixed(3), r = {};
+      r.rocket = k('k_bastion'); r.match = k('k_bastion', { ammo: 'a_match' }); r.gl = k('q_thumper', null, 'g_frag'); r.part = T.round('k_bastion', { trigger: 't_crit' }).info.critBonus;
+      P.stats.critChance = 0.5; let same = 0, hit = 0; for (let i = 0; i < 40; i++) { const v = T.go(T.round('k_bastion')).map((x) => Math.round(x)), top = Math.round(v[0]); const c = [v[1] / v[0], v[2] / v[0]]; if (Math.abs(c[0] - c[1]) < 0.02 && c[0] > 0.8 && c[0] < 1.2) same++; r.lo = Math.min(r.lo || 1e9, top); r.hi = Math.max(r.hi || 0, top); }
+      r.same = same; r.spread = +(r.hi / r.lo).toFixed(2); const hand = (cc) => { P.stats.critChance = cc; const e = T.foe(5); G.abilities.grenadeEffect('g_frag', e.centerPos(), 100); const v = e.maxHp - e.hp; G.enemies.clear(); return v; }; r.hand = +(hand(1) / hand(0)).toFixed(3); P.recalc(); return r;`);
+    check(w.rocket === 1.5 && w.match === 1.65 && w.gl === 1.5 && w.part === 0.1 && w.same === 40 && w.spread === 1.5 && w.hand === 1, `(w) a blast crits, all of it or none (${JSON.stringify(w)})`);
+
+    // ---- (x) parts a launcher has no use for
+    const x = await J(p, `const GM = G.game, P = T.clear(), ok = (a, g) => G.attOk(G.ATT_BY_ID[a], G.WEAPON_BY_ID[g]), no = ['b_rifled', 'a_pierce', 'a_bleed', 'a_drill'], yes = ['t_crit', 'a_match', 'o_hunter', 'o_seer', 't_magic', 'b_long']; const boom = G.WEAPONS.filter((g) => g.proj && g.proj.explode).map((g) => g.id);
+      const r = { n: boom.length, none: boom.every((g) => no.every((a) => !ok(a, g))), all: boom.every((g) => yes.every((a) => ok(a, g))), bolt: [...no, ...yes].every((a) => ok(a, 'c_hunter')) };
+      const was = P.weapons, gun = G.weapons.make('k_bastion'), put = G.weapons.make('q_thumper'); gun.atts.barrel = 'b_rifled'; gun.atts.trigger = 't_crit'; put.atts.ammo = 'a_pierce'; P.weapons = [gun]; P.wIdx = 0; const it = GM.gunItem(put), s = G.Inv.findSpot(P.bag, it); if (s) { Object.assign(it, s); P.bag.items.push(it); } r.room = !!s;
+      GM.saveRun(3, 'combat'); GM.applyPlayerSnap(GM.loadRun()); const st = [...P.attStash], g2 = P.weapons[0]; r.gun = [g2.id, g2.atts.barrel || null, g2.atts.trigger || null]; r.back = [st.includes('b_rifled'), st.includes('a_pierce')]; P.attStash = []; P.bag.items = P.bag.items.filter((q) => q.id !== 'q_thumper'); P.weapons = was; P.recalc(); return r;`);
+    check(x.n === 7 && x.none && x.all && x.bolt && x.gun[0] === 'k_bastion' && !x.gun[1] && x.gun[2] === 't_crit' && x.back[0] && (x.back[1] || !x.room), `(x) no part that does nothing, those a save has are back in the stash (${JSON.stringify(x)})`);
+
+    // ---- (y) the gun's boons in a blast
+    const y = await J(p, `const C = G.combat, r = {}, P = T.clear(), one = (ids, mag, st) => { T.clear(ids); P.stats.critChance = 0; if (st) P.buffState.h_firstb = st; const b = T.round('k_bastion', null, null, mag); return b; }, base = T.go(one([], 9))[0], k = (b) => +(T.go(b)[0] / base).toFixed(3);
+      r.last = k(one([['h_last', 1]], 1)); r.notLast = k(one([['h_last', 1]], 5)); r.first = k(one([['h_firstb', 1]], 9, { k: 2, on: true })); const ads = P.adsActive; P.adsActive = false; let b = one([['h_hip', 1]], 9); P.adsActive = true; r.hip = k(b); b = one([['h_ads', 1]], 9); P.adsActive = false; r.ads = k(b); r.adsMod = 1 + P.stats.adsDmg; b = one([['h_ads', 1]], 9); P.adsActive = true; r.noAds = k(b); P.adsActive = ads;
+      let bolts = 0; const sb = C.soulBolt; C.soulBolt = () => { bolts++; }; try { for (let i = 0; i < 4; i++) { const q = one([], 9); P.buffs = new Map([['h_echo', 1]]); if (!i) P.buffState = {}; else P.buffState = r.st; T.go(q); r.st = P.buffState; } } finally { C.soulBolt = sb; } r.bolts = bolts; delete r.st; P.recalc(); T.clear(); return r;`);
+    check(y.last === 2 && y.notLast === 1 && y.first === 1.3 && y.hip === 1.15 && Math.abs(y.ads - y.adsMod) < 0.002 && y.adsMod > 1 && y.noAds === 1 && y.bolts === 1, `(y) the gun's boons in a blast, one round one count (${JSON.stringify(y)})`);
+
+    // ---- (z) range is speed
+    const z = await J(p, "T.clear(); const v = (id, atts) => T.round(id, atts).vel.length(); const r = G.WEAPONS.filter((g) => g.proj).map((g) => [+(v(g.id) / g.proj.speed).toFixed(3), +(v(g.id, { barrel: 'b_long' }) / g.proj.speed).toFixed(3)]); return { n: r.length, plain: r.every((q) => q[0] === 1), long: r.every((q) => q[1] === 1.4) };");
+    check(z.n === 15 && z.plain && z.long, `(z) a longer barrel, a faster round on all fifteen (${JSON.stringify(z)})`);
+
+    // ---- (A) the pile driver's reach
+    const A1 = await J(p, `const P = T.clear([['p_myth', 1], ['p_rad3', 4]]), r = { r: +P.pileRadius().toFixed(2), shown: +P.pileInfo().radius.toFixed(2) }; const plain = T.clear([]).pileRadius(); r.base = +plain.toFixed(2);
+      T.clear([['p_myth', 1], ['p_rad3', 4]]); const near = T.foe(13), far = T.foe(16), rs = [], ring = G.fx.ring; G.fx.ring = function (a, b) { rs.push(+b.toFixed(1)); return ring.apply(this, arguments); }; try { P.pileStartY = P.pos.y + 5; P.pileImpact(); } finally { G.fx.ring = ring; }
+      r.ring = Math.max(...rs); r.near = near.maxHp - near.hp > 0; r.far = far.maxHp - far.hp > 0; r.los = G.combat.pileLos(P.pos.clone().add(new THREE.Vector3(0, 0.3, 0)), near); G.enemies.clear(); P.pileLandT = 0; return r;`);
+    check(A1.r === 14 && A1.shown === 14 && A1.base === 5.5 && A1.ring === 14 && (A1.near || !A1.los) && !A1.far, `(A) 14 m at most (${JSON.stringify(A1)})`);
+
+    // ---- (B) 毒爆
+    const B1 = await J(p, `const C = G.combat, run = (ids) => { T.clear(ids); const e = T.foe(5), gas = G.fx.gas; let n = 0, at = 0; G.fx.gas = () => { n++; }; try { for (let i = 1; i <= 25 && !n; i++) { C.status(e, 'poison', 1); at = i; } } finally { G.fx.gas = gas; } const r = [n, at, e.st.poisonStacks]; G.enemies.clear(); return r; };
+      return { plain: run([['x_toxburst', 1]]), more: run([['x_toxburst', 1], ['h_corrode', 1]]), most: run([['x_toxburst', 1], ['h_corrode', 2]]) };`);
+    check(B1.plain[1] === 8 && B1.more[1] === 13 && B1.most[1] === 18 && [B1.plain, B1.more, B1.most].every((q) => q[0] === 1 && q[2] === 0), `(B) bursts at the most it can hold (${JSON.stringify(B1)})`);
+
+    // ---- (C) 火葬 and 氷葬, (D) 焼けた杭 and 凍った杭
+    const D1 = await J(p, `const C = G.combat, EL = G.Elem, n = (es) => [es.filter((e) => EL.auraOf(e) === 'fire').length, es.filter((e) => EL.auraOf(e) === 'ice').length], six = () => [0, 1, 2, 3, 4, 5].map((i) => T.foe(3, 0, -0.4 + i * 0.16)), r = {};
+      const kill = (ids) => { T.clear(ids); const es = six(); G.buffs.emit('onKill', { e: es[0], pos: es[2].pos.clone(), src: 'bullet' }); const v = n(es); G.enemies.clear(); return v; };
+      r.ash = kill([['k_ash', 1]]); r.grave = kill([['k_icegrave', 1]]); r.both = kill([['k_ash', 1], ['k_icegrave', 1]]);
+      const pile = (ids) => { const P = T.clear(ids); C.zones.length = 0; const es = six(); P.pileStartY = P.pos.y; P.pileImpact(); const v = n(es), z = C.zones.find((q) => q.kind === 'fire'), ice = es.filter((e) => EL.auraOf(e) === 'ice'); const h0 = ice.map((e) => e.hp); if (z) { z.tick = 0; C.update(1 / 60); } const w = n(es), burnt = ice.filter((e) => e.st.burn > 0).length, hurt = ice.filter((e, i) => e.hp < h0[i]).length; C.zones.length = 0; G.enemies.clear(); P.pileLandT = 0; return [v, w, burnt, !!z && hurt === ice.length]; };
+      r.pFire = pile([['p_fire', 1]]); r.pFrost = pile([['p_frost', 1]]); r.pBoth = pile([['p_fire', 1], ['p_frost', 1]]); return r;`);
+    const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    check(eq(D1.ash, [6, 0]) && eq(D1.grave, [0, 6]) && eq(D1.both, [3, 3]), `(C) 火葬 and 氷葬, half each (${JSON.stringify([D1.ash, D1.grave, D1.both])})`);
+    check(eq(D1.pFire[0], [6, 0]) && eq(D1.pFrost[0], [0, 6]) && eq(D1.pBoth[0], [3, 3]) && eq(D1.pBoth[1], [3, 3]) && D1.pBoth[2] === 0 && D1.pBoth[3], `(D) 焼けた杭 and 凍った杭, half each, and the fire on the ground keeps to its own (${JSON.stringify([D1.pFire, D1.pFrost, D1.pBoth])})`);
 
     check(!p.errs.length, 'no errors ' + p.errs.join(' | ').slice(0, 400));
   } catch (e) { fails.push(String(e)); console.error(e); } finally { ch.close(); srv.close(); }

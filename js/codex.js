@@ -261,7 +261,7 @@
       if (G.heatGun(s)) { const ht = G.weapons.heatText(); html += bar('🔥', '過熱まで', G.weapons.HEAT.FILL, 15, ht.fill) + bar('♻️', '過熱で停止', 6 - G.weapons.HEAT.LOCK, 6, ht.lock); } // (無尽: no magazine, no reload)
       else { html += bar('📦', '装弾数', s.mag, 250); html += bar('♻️', 'リロード', 6 - s.reload, 6, s.reload.toFixed(1) + '秒'); }
       html += bar('🎯', '精度', 8 - s.spread, 8, s.spread.toFixed(1) + '°');
-      html += bar('📏', '射程', s.range, 250, s.range + 'm');
+      html += s.proj ? bar('📏', '弾速', s.proj.speed, 150, s.proj.speed + 'm/秒') : bar('📏', '射程', s.range, 250, s.range + 'm');
       html += bar('🔭', '倍率', s.zoom, 4.5, '×' + s.zoom.toFixed(2));
       html += `<div style="margin-top:8px">${s.auto ? '<span class="tag">🔁 フルオート</span>' : s.burst ? `<span class="tag">🔂 ${s.burst}点バースト</span>` : '<span class="tag">☝️ セミオート</span>'}${s.proj ? '<span class="tag">🚀 投射物</span>' : ''}${s.pierce ? `<span class="tag">➶ 貫通${s.pierce}</span>` : ''}${s.element && G.ELEM[s.element] ? `<span class="tag">${G.ELEM[s.element].icon} ${G.ELEM[s.element].name}付与</span>` : ''}${o.el && G.Elem.BY[o.el] ? `<span class="tag" style="color:${G.Elem.BY[o.el].col}">${G.Elem.BY[o.el].icon} ${G.Elem.BY[o.el].name}属性</span>` : ''}${G.traitInfo(o) ? `<span class="tag">${G.traitInfo(o).icon} ${G.traitInfo(o).name}: ${G.traitInfo(o).desc}</span>` : ''}<span class="tag">🪙 ${s.price ? U.fmt(s.price) : '初期装備'}</span></div>`;
     } else if (tab === 'melee') {

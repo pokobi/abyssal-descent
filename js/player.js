@@ -43,7 +43,7 @@
     bossDmg: 0, eliteDmg: 0, pierce: 0, ricochet: 0, doubleShot: 0, knock: 0, shopDiscount: 0, buffChoices: 3, buffRerolls: 0, weaponSlots: 2, ammoSave: 0,
     healMul: 0, flaskTime: 0, enemyDmg: 0, enemySpeed: 0, enemyHp: 0, infAmmo: 0, lowGrav: 0, soulLantern: 0, adsDmg: 0, hipSpread: 0, extraChests: 0, chestBonus: 0,
     throwPow: 0, invis: 0, extraEnemies: 0, defense: 0, weight: 0, statusRes: 0, dotRes: 0,
-    grappleBase: 0, guardHp: 0, elMastery: 0, elRes_fire: 0, elRes_water: 0, elRes_ice: 0, elRes_volt: 0, elRes_wind: 0, elRes_earth: 0, reactDmg: 0, reactMul: 0,
+    grappleBase: 0, guardHp: 0, elMastery: 0, elRes_fire: 0, elRes_water: 0, elRes_ice: 0, elRes_volt: 0, elRes_wind: 0, elRes_earth: 0, reactDmg: 0, reactMul: 0, reactAmp: 0,
     elDmg_fire: 0, elDmg_water: 0, elDmg_ice: 0, elDmg_volt: 0, elDmg_wind: 0, elDmg_earth: 0, // a hit carrying that element: added to dmg (combat.js; not the reactions)
     elIcd: 0, elAuraT: 0, elSelfT: 0, elSelfRes: 0, rxFreezeT: 0, rxBlastR: 0, rxLeak: 0, rxCrystal: 0, rxBrittle: 0, rxSwirlR: 0, rxSwirlT: 0, // (the element boons: element.js)
     skillCd: 0, skillRad: 0, skillDur: 0, skillCharges: 0, techShock: 0, techStun: 0, techShield: 0,
@@ -867,7 +867,7 @@
       for (const f of w.fireSpots) if (!f.off && Math.abs(p.x - f.x) < hw + f.r && Math.abs(p.z - f.z) < hw + f.r && p.y < f.y1 && top > f.y0) { hot = true; break; }
       if (!hot) return;
       this._fireT = (this._fireT || 0) - dt;
-      if (this._fireT <= 0) { this._fireT = Math.max(0, this._fireT + 0.5); G.combat.damagePlayer(1.5 + G.game.area * 0.15, { src: 'aoe', elem: 'fire', cause: '炎' }); }
+      if (this._fireT <= 0) { this._fireT = Math.max(0, this._fireT + 0.5); G.combat.damagePlayer(1.5 + G.game.area * 0.15, { src: 'aoe', elem: 'fire', cause: '炎', tick: true }); }
       this.placeFire(1, 1, 2);
     }
     // A fire where you stand (lava, an open fire, a pool of melt) sets you alight at its own heat (mul: how many times an ordinary
@@ -902,7 +902,7 @@
         // Anything else lying on the ground, easily stepped in by mistake - a patch, a trench, a trough, blue fire - hurts half as much)
         const deep = !!z.lavaDeep;
         // (every 0.4 s stood in it: what a frame runs past the moment is carried, the same count at every frame rate)
-        if (this._lavaT <= 0) { this._lavaT = Math.max(0, this._lavaT + 0.4); G.combat.damagePlayer(deep ? 5 + G.game.area * 0.6 : 2.5 + G.game.area * 0.3, { src: 'aoe', elem: 'fire', cause: '溶岩' }); G.sfx.lava(this.pos); }
+        if (this._lavaT <= 0) { this._lavaT = Math.max(0, this._lavaT + 0.4); G.combat.damagePlayer(deep ? 5 + G.game.area * 0.6 : 2.5 + G.game.area * 0.3, { src: 'aoe', elem: 'fire', cause: '溶岩', tick: true }); G.sfx.lava(this.pos); }
         // deep lava sets you alight with a fierce, long burn (it hurts several times more than an ordinary one); shallow lava with a short,
         // mild one (a fiercer burn already on you is not softened by it)
         if (deep) this.placeFire(4, 3, 5); else this.placeFire(1.5, 1, 2);
@@ -1327,8 +1327,8 @@
     pileReady() { return (this.pileCd || 0) <= 0 || this.pileFree; }
     // diminishing: every pile boon used to add a flat +60% with no end, which outran enemy HP by far deep in a run
     pileLvMul() { return 1 + 0.5 * Math.pow(this.pileLevel(), 0.8); }
-    // shockwave radius, capped at twice the base
-    pileRadius() { const st = this.stats, up = 1 + 0.4 * (this.buffs.get('m_pileup') || 0); return Math.min(11, 5.5 * (1 + st.pileRadius) * up * (1 + this.pileLevel() * 0.02)); }
+    // shockwave radius (m), 14 at most
+    pileRadius() { const st = this.stats, up = 1 + 0.4 * (this.buffs.get('m_pileup') || 0); return Math.min(14, 5.5 * (1 + st.pileRadius) * up * (1 + this.pileLevel() * 0.02)); }
     // final pile driver numbers (same formulas as pileImpact) for the status screen
     pileInfo() {
       const st = this.stats, lvl = this.pileLevel();
@@ -1371,10 +1371,10 @@
       G.buffs.emit('onPile', { pos: pos.clone(), dmg, r });
       for (const e of hitList) {
         if (st.pileStun) G.combat.stun(e, 1.5);
-        if (st.pileFrost && G.Elem) G.Elem.give(e, 'ice'); // 凍った杭 (a wet foe freezes; with another element on the pile, after its own)
+        if (st.pileFrost && G.Elem && !(st.pileFire && G.Elem.side(e) === 'fire')) G.Elem.give(e, 'ice'); // 凍った杭 (a wet foe freezes; with another element on the pile, after its own)
       }
       if (st.pileShock) G.combat.chain(pos, 4, dmg * 0.4, r * 2.5, { src: 'skill', pile: true, not: hitList });
-      if (st.pileFire) G.combat.zone(this.pos.clone(), r * 0.7, 5, 'fire', G.combat.scale(28));
+      if (st.pileFire) G.combat.zone(this.pos.clone(), r * 0.7, 5, 'fire', G.combat.scale(28), { pile: true });
       if (st.pileShield) G.combat.overshield(30 * st.pileShield, 90);
       if (st.pileHeal) G.combat.heal(st.pileHeal * hitList.length);
       G.fx.ring(this.pos, r, 0xe0c090, 0.5);

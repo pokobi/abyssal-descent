@@ -918,7 +918,7 @@
     if (heavy && def.mcat === 'axe' && P.has('k_weaponway')) range *= 1.5; // (武器の真髄: the axe's heavy blow)
     if (W.meleeReach) range = W.meleeReach(range, heavy, o, f, s.arc); // (a skill's longer reach, shown as it swings: 巨人化's 巨人の腕, ultimates.js)
     const arc = cleave ? -1.1 : heavy ? s.arc - 0.12 : s.arc;
-    let dmg = s.dmg * (heavy ? s.heavy[0] : 1) * (1 + 0.08 * (W.devour || 0));
+    let dmg = s.dmg * (heavy ? s.heavy[0] : 1) * (def.trait === 'devour' ? 1 + 0.08 * (W.devour || 0) : 1); // (喰魂の大鎌: its own layers, in its own blows)
     const maxT = s.trait === 'pierceLine' || cleave ? 99 : s.trait === 'sweep' || s.trait === 'reap' ? 8 : heavy ? 5 : 3;
     const targets = new Map();
     const ray = G.enemies.raycastAll(o, f, range, null, 0.45);

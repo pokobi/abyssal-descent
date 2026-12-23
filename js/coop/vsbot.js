@@ -516,7 +516,7 @@
         const m = { kind: pj.kind, pos: far < 0.9 ? e : a, vel: v.multiplyScalar(pj.speed), grav: pj.grav || 0, radius: pj.kind === 'rocket' ? 0.25 : 0.12, life: 6 };
         if (pj.explode) m.explode = pj.explode; if (pj.fuse) { m.fuse = pj.fuse; m.bounce = !!pj.bounce; }
         launch(b, m, (o, g) => {
-          if (pj.explode) { look(b, [['f', 'explosion', [at(o), pj.explode, 0xff9a40]]]); blast(b, o, pj.explode, s.dmg, key, el); }
+          if (pj.explode) { look(b, [['f', 'explosion', [at(o), pj.explode, 0xff9a40]]]); blast(b, o, pj.explode, s.dmg * crit(), key, el); }
           else if (g) { const hd = g.part === 'head'; strike(b, s.dmg * (hd ? s.headMul : 1) * crit(), 'bullet', key, el, hd); }
         });
       } else {

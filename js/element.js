@@ -148,15 +148,17 @@
   // 反応強化 (術士): a third factor of its own
   const cls = () => 1 + (G.Classes ? G.Classes.rxMul() : 0);
   EL.effMul = (id) => (1 + EL.effK(EL.mastery())) * (1 + sx('reactDmg') + sx('rx_' + id)) * cls();
-  // amplifying reactions: the base factor plus mastery plus boons, added up
-  EL.ampMul = (id, base) => base + EL.mulK(EL.mastery()) + sx('reactMul') + sx('rx_' + id) + (G.Classes ? G.Classes.ampAdd() : 0);
+  // amplifying reactions: the base factor plus mastery plus boons, added up (EL.ampPlus); 元素の王 (reactAmp) then multiplies the whole, once:
+  // the blow that set the reaction off lands that much harder
+  EL.ampPlus = (id) => EL.mulK(EL.mastery()) + sx('reactMul') + sx('rx_' + id) + (G.Classes ? G.Classes.ampAdd() : 0);
+  EL.ampMul = (id, base) => (base + EL.ampPlus(id)) * (1 + sx('reactAmp'));
   // what 属性熟練 gives as it stands now, for its row on the status screen (player.js G.statTip): each kind of reaction by the mastery alone,
   // and with the reaction boons and the class where those add to it. Reactions with the same numbers share a line
   EL.masteryTip = function () {
     const M = EL.mastery(), eff = EL.effK(M), mul = EL.mulK(M), pc = (v) => `+${Math.round(v * 1000) / 10}%`, rows = [];
     const put = (name, what, own, all) => { const r = rows.find((q) => q.what === what && pc(q.own) === pc(own) && pc(q.all) === pc(all)); if (r) r.n.push(name); else rows.push({ n: [name], what, own, all }); };
     for (const id of ['blast', 'leak', 'swirl', 'shatter']) put(EL.RX[id].name, 'のダメージ', eff, EL.effMul(id) * (id === 'leak' ? 1 + sx('rxLeak') : 1) - 1);
-    for (const id of ['boil', 'thaw']) put(EL.RX[id].name, 'のダメージボーナス', mul, EL.ampMul(id, 0));
+    for (const id of ['boil', 'thaw']) put(EL.RX[id].name, 'のダメージボーナス', mul, EL.ampPlus(id));
     put(EL.RX.freeze.name, 'の時間', eff * 0.5, (1 + eff * 0.5) * cls() - 1);
     put(EL.RX.brittle.name, 'の効果', eff * 0.5, (1 + eff * 0.5) * cls() - 1);
     return `<div class="tt-rx"><em>属性熟練 ${Math.round(M * 10) / 10} の上昇量</em>${rows.map((r) => `<div><span>${r.n.join('・')}${r.what}</span><b>${pc(r.own)}</b></div>${pc(r.all) === pc(r.own) ? '' : `<small>加護・クラス込み ${pc(r.all)}</small>`}`).join('')}</div>`;
@@ -236,6 +238,11 @@
   }
   EL.pair = pair;
 
+  // Fire and ice laid by one stroke of yours (火葬 with 氷葬, 焼けた杭 with 凍った杭): on the same foe the one would only undo the other, so with
+  // both each foe takes one of them, the next foe the other, and keeps to it. With one alone nobody asks
+  const SIDE = new WeakMap(); let sideN = 0;
+  EL.side = (e) => { let s = SIDE.get(e); if (!s) SIDE.set(e, s = sideN++ % 2 ? 'ice' : 'fire'); return s; };
+
   const ownHit = (info, src) => !info.enemy && !info.ally && src !== 'dot' && src !== 'ally';
   // the element a player's hit carries (null = none)
   EL.hitEl = function (info, src) {
@@ -251,6 +258,7 @@
   // and returns it, for 属性ダメ (elDmg_*). A reaction's own damage, a status's ticks and a hit without an element: null.
   EL.preHit = function (e, info, src) {
     if (!e || !ownHit(info, src) || src === 'react') return null;
+    if (info.pile && info.el === undefined && P && P.has('p_fire') && P.has('p_frost')) info.el = EL.side(e);
     // (a blast of its round too, where the round has no element of its own; not what its blows call down in an element of their own: 雷鳴の拳's bolt)
     if ((src === 'bullet' || src === 'melee') && !(info.proc && info.el)) { const w = info.weapon || (src === 'melee' ? P && P.melee : null); if (EL.isChaos(w)) info.el = EL.chaosFor(e); }
     else if (src === 'explosion' && info.el == null && !EL.GREN[info.gid] && EL.isChaos(info.weapon)) info.el = EL.chaosFor(e);

@@ -332,7 +332,7 @@
       return 0;
     }
     const dist = P.pos.distanceTo(e.pos);
-    const ctx = { e, bonus: 0, head: !!info.head, src, dist, weapon: info.weapon, proc: !!info.proc, execute: false, crit: false, part: info.part, lowHit: info.lowHit, shieldBonus: 0, heavy: !!info.heavy, backstab: !!info.backstab, forceCrit: false, pile: !!info.pile, sk: info.sk || ((src === 'skill' || src === 'explosion') && C.curSk) || null, ult: !!info.ult };
+    const ctx = { e, bonus: 0, head: !!info.head, src, dist, weapon: info.weapon, proc: !!info.proc, execute: false, crit: false, part: info.part, lowHit: info.lowHit, blast: info.blast || null, nth: 0, fired: info.fired || null, shieldBonus: 0, heavy: !!info.heavy, backstab: !!info.backstab, forceCrit: false, pile: !!info.pile, sk: info.sk || ((src === 'skill' || src === 'explosion') && C.curSk) || null, ult: !!info.ult };
     if (!info.noBuffs && src !== 'dot') G.buffs.emit('preHit', ctx);
     let add = st.dmg + ctx.bonus;
     if (src === 'skill') add += st.skillDmg; if (info.ult) add += st.ultDmg || 0; // (an ultimate's own damage whatever its source: the grenades of 絨毯爆撃 are blasts)
@@ -341,7 +341,7 @@
     if (src === 'melee') add += st.meleeDmg;
     if (e.boss) add += st.bossDmg;
     if (e.elite || e.boss) add += st.eliteDmg + (info.eliteBonus || 0);
-    if (P.adsActive && src === 'bullet') add += st.adsDmg;
+    if ((src === 'bullet' || info.blast) && (info.fired ? info.fired.ads : P.adsActive)) add += st.adsDmg;
     if (G.Classes && !info.enemy && src !== 'dot' && src !== 'react') add += G.Classes.dmgAdd(P, dist, src);
     // 属性ダメ: a hit of your own carrying an element (the gun's / blade's, a skill's, a grenade's), added with 与ダメ (not reactions, not ticks); elBonus: the 属性コア's, on its weapon's own attacks only
     const hel = G.Elem && src !== 'dot' ? G.Elem.preHit(e, info, src) : null; if (hel) add += (st['elDmg_' + hel] || 0) + (info.elBonus || 0);
@@ -354,13 +354,13 @@
     if (info.head) dmg *= info.headMul || 2;
     // crits
     let crit = false, tmk = null;
-    if (src === 'bullet' || src === 'melee' || src === 'skill' || src === 'ally') {
+    if (src === 'bullet' || src === 'melee' || src === 'skill' || src === 'ally' || info.blast) { // (info.blast: a gun's own round going off, one draw for all it reaches - C.explode)
       let cc = st.critChance + (info.critBonus || 0) + (ctx.critAdd || 0); // (ctx.critAdd: a boon's preHit, 弱点打ち)
       // 標的指定 (ultimates.js, vfx.js foeMark): on a marked foe every hit is a crit, at the usual crit multiplier (nothing added since 2026-11-29)
       const tm = e._tmarkUntil > G.game.time;
       // (the marker's own upgrades on a foe of his marks: more crit damage, the first blow harder, the front armour gone - ultimates.js C.tmarkHit)
       tmk = tm && C.tmarkHit ? C.tmarkHit(e, info, src) : null;
-      if (info.forceCrit || ctx.forceCrit || tm || Math.random() < cc) { crit = true; dmg *= (info.cloakAdd != null ? st.critMul + info.cloakAdd : info.forceCrit ? Math.max(info.cloakMul || 2.5, st.critMul) : st.critMul) + (tmk ? tmk.critAdd : 0) + (info.critMulAdd || 0); } // (透明化's first blow: your own crit multiplier and its bonus on top - info.cloakAdd)
+      if (info.forceCrit || ctx.forceCrit || tm || (info.blast ? info.blast.r : Math.random()) < cc) { crit = true; if (info.blast) info.blast.crit = true; dmg *= (info.cloakAdd != null ? st.critMul + info.cloakAdd : info.forceCrit ? Math.max(info.cloakMul || 2.5, st.critMul) : st.critMul) + (tmk ? tmk.critAdd : 0) + (info.critMulAdd || 0); } // (透明化's first blow: your own crit multiplier and its bonus on top - info.cloakAdd)
       if (tmk && tmk.first) dmg *= tmk.first;
     }
     ctx.crit = crit; info.wasCrit = info0.wasCrit = crit; // (read back by the gun that fired: 月影, 魔弾の引き金)
@@ -467,6 +467,7 @@
     }
     ctx.dmg = dealt + shieldDealt; ctx.pos = pos;
     if (!info.proc && src !== 'dot' && dealt + shieldDealt > 0) C.defOnHit(e, info, src);
+    if (info.blast) ctx.nth = info.blast.n++; // (which of the foes in the blast this is: a round counts once for what counts rounds)
     if (!info.proc && src !== 'dot') G.buffs.emit('onHit', ctx);
     G.enemies.onDamaged(e, info);
     if (e.mut) G.Depth.onHurt(e, info, dealt + shieldDealt);
@@ -621,7 +622,7 @@
         const max = 8 + (st.poisonStacks || 0);
         s.poisonPow = Math.max(s.poison > 0 ? s.poisonPow || 0 : 0, dotPow('poison', C.scale(POISON_FLOOR)));
         s.poisonStacks = Math.min(max, (s.poisonStacks || 0) + stacks); s.poison = C.dotT(5);
-        if (P.has('x_toxburst') && s.poisonStacks >= 5) {
+        if (P.has('x_toxburst') && s.poisonStacks >= max) { // (at its most, whatever that is with 猛毒: the stacks are worth having first)
           s.poisonStacks = 0;
           G.fx.gas(e.centerPos(), 10, 1.5);
           for (const o of C.inRadius(e.pos, 4)) { C.damageEnemy(o, C.scale(30), { src: 'buff', proc: true, silent: o !== e }); if (o !== e) C.status(o, 'poison', 2); }
@@ -755,6 +756,9 @@
     info = Object.assign({ src: 'explosion' }, info || {});
     if (!info.enemy && !info.sk && C.curSk) info.sk = C.curSk;
     if (!info.enemy) r *= 1 + P.stats.explosionRadius;
+    // a gun's own round going off (info.shot: a rocket, a launcher's round and what they scatter; weapons.js W.fireProjectile): it crits as a
+    // shot does, by the gun's chance and yours, and takes the gun's boons. Drawn once a blast (r): a crit on every foe in it or on none
+    info.blast = info.shot && !info.proc && !info.enemy ? { r: Math.random(), crit: false, n: 0 } : null;
     if (!info.noFx) {
       if (info.small) { G.fx.explosion(pos, r * 0.7, info.color || 0xff9a40, { noSmoke: false, decal: false }); G.sfx.explosion(pos, 0.4); }
       else { G.fx.explosion(pos, r, info.color || 0xff9a40); G.sfx.explosion(pos, r / 4); }
@@ -785,6 +789,7 @@
       const dir = e.pos.clone().sub(pos).setY(0); dir.y = 0.5; dir.normalize();
       C.damageEnemy(e, dmg * k, Object.assign({}, info, { pos: e.centerPos(), dir, knock: kb, slam: slam ? dmg * k * 0.5 : 0, noMarker: true }));
     }
+    if (info.blast && info.blast.n && info.onBlast) info.onBlast({ wasCrit: info.blast.crit }); // (told to the gun that fired: 魔弾の引き金)
     for (const ds of G.world.destructibles) if (ds.alive && ds.pos.distanceTo(pos) < r + 0.5) C.damageDestructible(ds, dmg, pos);
     if (G.Strata.doors.length) for (const dr of G.Strata.doorsNear(pos, r + 0.5)) G.Strata.hitDoor(dr, dmg, 'explosion');
     if (G.Gim && G.Gim.list.length) G.Gim.blast(pos, r); // (a field's device in the blast: gimmick.js)
@@ -912,7 +917,7 @@
     // (info.rawK: how many times larger a blow counts where it is sent back - one who strikes on another scale than the foes do)
     const rawK = info.rawK || 1;
     if (!fall && P.temps.has('ult_bastion')) G.abilities.bastTook = (G.abilities.bastTook || 0) + amount * rawK; // (不屈の城塞: what it stood up to, given back by its last blow - skillcast_t.js)
-    const ctx = { amount, red: 0, src: info.src || 'melee', attacker: info.attacker, elem: info.elem, fixed: !!info.fixed }; // (fixed: nothing takes any off it)
+    const ctx = { amount, red: 0, src: info.src || 'melee', attacker: info.attacker, elem: info.elem, fixed: !!info.fixed, tick: !!info.tick }; // (fixed: nothing takes any off it; tick: the ground you stand on, again and again)
     G.buffs.emit('preDamaged', ctx);
     if (ctx.block) return 0;
     if (P.pileState === 'charge') ctx.red += 0.3; // (the pile driver's wind-up: 30% less taken)
@@ -1442,14 +1447,16 @@
           // hazard to the player
           if (Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < r && Math.abs(pl.pos.y - p.y) < 2 && !(G.Shrine && G.Shrine.cut(p, pl.pos))) {
             if (z.kind === 'web') { pl.st.slow = Math.max(pl.st.slow || 0, 0.7); }
-            else C.damagePlayer(dmg, { src: 'aoe', elem: z.kind === 'acid' ? 'poison' : z.elem, pos: p, blW: z.blW, blA: z.blA || G.Blame.zone(z.kind), tl: z.tl });
+            else C.damagePlayer(dmg, { src: 'aoe', elem: z.kind === 'acid' ? 'poison' : z.elem, pos: p, blW: z.blW, blA: z.blA || G.Blame.zone(z.kind), tl: z.tl, tick: true });
           }
         } else {
           const list = G.enemies.inRadius(p, r), rk0 = G.RunLog.cur; G.RunLog.cur = z.rk || null;
           for (const e of list) {
             if (Math.abs(e.pos.y - p.y) > 3 && !e.def.flyer) continue;
             if (G.Shrine && G.Shrine.cut(p, e.pos)) continue; // (a zone stops at the shrine's veil)
-            if (z.kind === 'fire') C.damageEnemy(e, dmg, { src: 'skill', sk: z.sk, el: z.el, burn: true, silent: false, proc: true, noMarker: true });
+            // (焼けた杭's fire with 凍った杭 yours too: a foe on the ice's side is hurt by it and does not catch)
+            const cold = z.pile && P.stats.pileFrost && G.Elem && G.Elem.side(e) === 'ice';
+            if (z.kind === 'fire') C.damageEnemy(e, dmg, { src: 'skill', sk: z.sk, el: cold ? null : z.el, burn: !cold, silent: false, proc: true, noMarker: true });
             else if (z.kind === 'poison') { C.status(e, 'poison', z.stacks || 1); if (dmg) C.damageEnemy(e, dmg, { src: 'skill', sk: z.sk, proc: true, noMarker: true }); }
             else if (z.kind === 'frost') { if (G.Elem) G.Elem.give(e, z.el || G.Elem.skEl(z.sk) || 'ice'); }
             else if (z.kind === 'smoke') e.blindT = 1;

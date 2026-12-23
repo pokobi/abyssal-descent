@@ -119,6 +119,7 @@
     const a = G.world && (G.world.anvilPos || (G.world.workshop && G.world.workshop.forge)); // (the merchant's hall's forge too)
     if (G.ForgeRoom) G.ForgeRoom.strike(kind, S && S.root); else G.sfx.ui('level');
     if (a) G.fx.sparks(a.clone().add(V(0, 0.3, 0)), V(0, 1, 0), kind === 'apply' ? 24 : 14, 0xffb060, 5);
+    const it = G.world && G.world.interactables.find((q) => q.type === 'anvil'); if (it && it.model && it.model.act) it.model.act('deal'); // (the master of the workshop, keepfigs.js)
   };
   // paid for a re-roll, and its candidates not chosen from yet
   FG.choosing = () => !!(S && S.cands) && GM().state === 'modal';

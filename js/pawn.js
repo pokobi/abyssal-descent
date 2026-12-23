@@ -31,6 +31,7 @@
     return v;
   };
   function pay(v, what) {
+    if (PW.npc && PW.npc.act) PW.npc.act('deal');
     GM().run.coins += v;
     G.sfx.coins && G.sfx.coins(Math.min(8, 2 + Math.floor(v / 200)));
     G.sfx.ui('buy');
@@ -378,10 +379,9 @@
   // ---------------- the counter in the merchant hall ----------------
   PW.setup = function (w) {
     if (!w.sellPos) return;
-    const def = G.ENEMY_BY_ID.skeleton_normal || G.ENEMY_BY_ID.imp_normal || G.ENEMIES[0];
-    const m = G.enemies.buildModel(def, { ally: true });
-    if (w.pawnNpc) { m.group.position.set(w.pawnNpc.x, 0, w.pawnNpc.z); m.group.rotation.y = w.pawnNpc.ry; } else { m.group.position.set(w.sellPos.x - 1.6, 0, w.sellPos.z); m.group.rotation.y = Math.PI / 2; }
-    w.group.add(m.group);
+    const q = w.pawnNpc, m = G.KeepFigs.model('pawn', { yaw: q ? q.ry : Math.PI / 2, turn: 0.6 });
+    if (q) m.group.position.set(q.x, 0.12, q.z); else m.group.position.set(w.sellPos.x - 1.6, 0, w.sellPos.z); // (the counter's own floor is a step up)
+    w.group.add(m.group); (w.keepers || (w.keepers = [])).push(m);
     w.lightSources.push({ pos: w.sellPos.clone().add(new THREE.Vector3(0, 2.2, 0)), color: '#ffe0a0', intensity: 7, range: 7, flame: 0, emit: false, ph: 0, prio: 1.6, steady: true });
     PW.npc = m;
     PW.hintStart(w);

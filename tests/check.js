@@ -106,6 +106,7 @@ const T = {
   startlock: ['tests/startlock_test.js'],
   metatome: ['tests/metatome_test.js'],
   bounty: ['tests/bounty_test.js'], mpick: ['tests/mpick_test.js'], mthrow: ['tests/mthrow_test.js'], foewalk: ['tests/foewalk_test.js'],
+  keepers: ['tests/keepers_test.js'],
   merc: ['tests/merc_test.js'], coop_mercst: ['tests/coop/mercst_test.js'],
   armorlook: ['tests/armorlook_test.js'],
   groundlook: ['tests/groundlook_test.js'],
@@ -166,6 +167,8 @@ const MAP = [
   [/^js\/(bounty|meta|arrival|rooms2|midsave|runlog|flask|statusui)\.js$|^css\/meta\.css$|^tests\/bounty_test\.js$/, ['bounty']],
   // (the five mercenaries: figures, blows, down and up, healing, the next area, the great foes of an elite one on one storey and on several; the others' view of them)
   [/^js\/(mercfigs|rooms2|world|enemies|hunt|bosses|combat|warmup)\.js$|^tests\/merc_test\.js$/, ['merc']],
+  // (the people of the rooms and of the encounters: made in a worker and without one, each in its place, gone with the room, the same shapes let go of)
+  [/^js\/(keepfigs|keepfolk|keepwork|mercfigs|areas|rooms2|casino|pawn|forge|forgeroom)\.js$|^tests\/keepers_test\.js$/, ['keepers']],
   // (what the foes' blows leave on a mercenary: by your own rule; in co-op on the owner's page, seen on every one)
   [/^js\/(pstatus|fieldfoes(_a|_b)?)\.js$/, ['merc']],
   [/^js\/(rooms2|pstatus)\.js$|^js\/coop\/(team|fxsync)\.js$|^tests\/coop\/mercst_test\.js$/, ['coop_mercst']],

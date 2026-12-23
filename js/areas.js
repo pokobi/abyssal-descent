@@ -328,7 +328,7 @@
     // very rarely the travelling merchant carries a revive charm
     if (Math.random() < 0.05) { const o = S.offers.find((x) => x.kind !== 'weapon'); if (o) { o.kind = 'revive'; o.obj = GM.REVIVE; o.price = Math.round(GM.revivePrice() * 1.1 / 10) * 10; } }
     for (const o of S.offers) GM.buildPedestal(o, w);
-    if (w.roadMerchant) { const m = G.enemies.buildModel(G.ENEMY_BY_ID.shaman_normal, {}); m.group.position.copy(w.roadMerchant); m.group.rotation.y = Math.PI / 2; w.group.add(m.group); AR.keeperCol(w, m); }
+    if (w.roadMerchant) { const m = (S.keeper = G.KeepFigs.model('road', { yaw: Math.PI / 2, turn: 1.4 })); m.group.position.copy(w.roadMerchant); w.group.add(m.group); AR.keeperCol(w, m); (w.keepers || (w.keepers = [])).push(m); }
     if (quiet) return;
     if (!roadside) { const s0 = w.miniSlots[1] || w.miniSlots[0]; G.fx.smoke(s0 ? V(s0.x, s0.y - 0.65, s0.z) : V(w.W / 2, 0.5, 12), 14, 1.5, 0x5a4a30, 0.6, 1.2); G.ui.toast('🛒 北の門の前に旅の商人が店を広げた', 'good'); }
     else setTimeout(() => G.ui.toastSmall('🛒 道の脇に商人がいる'), 3200);
@@ -668,16 +668,15 @@
   // AR.folkNote says why one cannot be spoken to just now ('': they can). Alone nothing is asked of anybody. (set by: coop/event.js)
   AR.folkN = () => 2; AR.shared = () => false; AR.talkGate = null; AR.onDeal = null; AR.folkNote = () => '';
   AR.isFolk = (it) => !!(G.world && G.world.folk && G.world.folk.includes(it));
+  AR.folkOf = (area, n) => { const er = new G.RNG((GM.seed ^ U.hashStr('events' + area)) >>> 0); return U.shuffle(AR.EVENTS.slice(), () => er.next()).slice(0, n); };
   AR.setupEvents = function () {
     const w = G.world;
     if (GM.run) { delete GM.run.deals; delete GM.run.box; } // (the deals made and the box handed back in an area: [area, n], [area, the skill in it])
     // seeded so that a resumed area has the same visitors
-    const er = new G.RNG((GM.seed ^ U.hashStr('events' + GM.area)) >>> 0);
-    const evs = U.shuffle(AR.EVENTS.slice(), () => er.next()).slice(0, w.npcSpots.length);
+    const evs = AR.folkOf(GM.area, w.npcSpots.length);
     w.folk = w.npcSpots.map((pos, i) => {
       const ev = evs[i];
-      const def = ev.id === 'lost_soul' || ev.id === 'spirit' ? G.ENEMY_BY_ID.wraith_normal : ev.id === 'gambler' ? G.ENEMY_BY_ID.skeleton_bone : G.ENEMY_BY_ID.shaman_normal;
-      const m = G.enemies.buildModel(def, {});
+      const m = G.KeepFigs.model(ev.id, { quick: ev.id === 'ambush' }); // (each a person of his own: keepfolk.js)
       m.group.position.copy(pos); w.group.add(m.group); AR.keeperCol(w, m);
       const it = { type: 'npc', ev, pos: pos.clone().add(V(0, 1.4, 0)), model: m, used: false };
       w.interactables.push(it); return it;
@@ -698,8 +697,8 @@
   const alchCauldron = () => G.world && G.world.interactables.find((i) => i.type === 'cauldron');
   AR.setupAlchemy = function () {
     const w = G.world;
-    const m = G.enemies.buildModel(G.ENEMY_BY_ID.shaman_normal, {});
-    m.group.position.copy(w.npcSpots[0]); w.group.add(m.group); AR.keeperCol(w, m);
+    const m = G.KeepFigs.model('alch', { yaw: 0, turn: 1.3 });
+    m.group.position.copy(w.npcSpots[0]); w.group.add(m.group); AR.keeperCol(w, m); m.group.position.y = Math.max(0.2, w.npcSpots[0].y); // (on the hearth's step)
     const light = { pos: w.cauldronPos.clone().add(V(0, 1.1, 0)), color: '#58ff98', intensity: 9, range: 10, flame: 0, emit: false, ph: 0, prio: 3, steady: true };
     w.lightSources.push(light);
     w.interactables.push({ type: 'cauldron', pos: w.cauldronPos.clone(), used: 0, model: m, light });
@@ -725,6 +724,7 @@
   AR.extinguishAlchemy = alchExtinguish;
   function alchFx() {
     const cz = alchCauldron();
+    if (cz && cz.model && cz.model.act) cz.model.act('deal');
     if (cz) { cz.used = (cz.used || 0) + 1; if (cz.used >= ALCH_MAX) alchExtinguish(cz); }
     // one more left: the transmutation panel comes straight back (the second use was easy to miss)
     if (cz && cz.used < ALCH_MAX) { GM._keepModal = true; setTimeout(() => { if (GM.stage !== 'title' && !P.dead) AR.useAlchemy(); }, 350); }
@@ -1221,6 +1221,7 @@
     const choices = opts.map((o) => ({ icon: o.icon, label: o.label, sub: o.sub || '', disabled: o.disabled, onPick: () => {
       if (o.disabled) { G.sfx.ui('error'); return; }
       if (!ev.repeat) it.used = true;
+      if (ev.repeat && it.model && it.model.act) it.model.act('deal');
       const res = o.run() || {}, done = (r) => { if (shared) { it.used = !!r; AR.onDeal(it, o, r); } };
       G.sfx.ui('select');
       if (res.offer || res.boon) GM.boonSoon();
@@ -1267,7 +1268,7 @@
   };
   AR.setupForge = function () {
     const w = G.world;
-    const m = (G.ForgeRoom && G.ForgeRoom.keeper()) || G.enemies.buildModel(G.ENEMY_BY_ID.brute_normal, { scale: 0.75 });
+    const m = G.KeepFigs.model('forge', { yaw: 0, turn: 1.2 });
     m.group.position.copy(w.npcSpots[0]); w.group.add(m.group); AR.keeperCol(w, m);
     w.interactables.push({ type: 'anvil', pos: w.anvilPos.clone(), used: 0, model: m });
   };
@@ -1340,10 +1341,10 @@
   // ---------------- per-frame ----------------
   AR.update = function (dt) {
     AR.updateTrial(dt);
-    const w = G.world;
+    const w = G.world; G.KeepFigs.tick(dt);
     for (const it of w.interactables) {
       if (it.model && it.model.animate) it.model.animate({ walk: 0, mv: 0, atk: 0, wind: Math.max(0, Math.sin(GM.time * 0.9)) * 0.25, flinch: 0, t: GM.time });
-      if (it.model && it.type === 'npc') { const to = P.pos.clone().sub(it.model.group.position); if (!it.model.turns) it.model.group.rotation.y = Math.atan2(to.x, to.z); if (it.used && it.model.group.visible) { it.model.group.visible = false; AR.keeperCol(G.world, it.model, true); G.fx.smoke(it.pos, 12, 1, 0x4a3a5a, 0.6, 1.2); } }
+      if (it.model && it.type === 'npc') { const to = P.pos.clone().sub(it.model.group.position); if (!it.model.turns) it.model.group.rotation.y = Math.atan2(to.x, to.z); if (it.model.group.visible && (it.model.leave ? it.model.leave(it.used, GM.time) : it.used)) { it.model.group.visible = false; AR.keeperCol(G.world, it.model, true); G.fx.smoke(it.pos, 12, 1, 0x4a3a5a, 0.6, 1.2); } }
     }
     for (const ex of w.exits || []) if (ex.label) { ex.label.position.y = (ex.labelY || 10.4) + Math.sin(GM.time * 1.5 + ex.idx) * 0.12; }
     AR.exitMarks(w);

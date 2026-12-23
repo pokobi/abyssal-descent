@@ -22,10 +22,10 @@
   const pay = (v) => { GM.run.coins -= Math.round(v); G.sfx.coins(3); GM.quietUntil = performance.now() + 1200; };
   const gain = (v, label, earned) => C.payout(v, label, earned); // (handed back as it is: no coin-gain bonus on a stake or a deposit)
 
-  function npc(def, pos, ev, light) {
+  function npc(def, pos, ev, light, up) { // (up: how high the step is that he stands on)
     const w = G.world;
-    const m = def.group ? def : G.enemies.buildModel(def, {}); // (a body of its own, or a foe's)
-    m.group.position.copy(pos); w.group.add(m.group); if (G.Areas.keeperCol) G.Areas.keeperCol(w, m);
+    const m = typeof def === 'string' ? G.KeepFigs.model(def) : def; // (who keeps the room: keepfigs.js, or a mercenary's own body)
+    m.group.position.copy(pos); w.group.add(m.group); if (G.Areas.keeperCol) G.Areas.keeperCol(w, m); if (up) m.group.position.y += up;
     w.lightSources.push({ pos: pos.clone().add(V(0, 2.6, 0.6)), color: light || '#ffd080', intensity: 7, range: 8, flame: 0, emit: false, ph: 0, prio: 2, steady: true });
     w.interactables.push({ type: 'npc', ev, pos: pos.clone().add(V(0, 1.4, 0)), model: m, used: false });
   }
@@ -158,7 +158,7 @@
 
   // ---------------- bank ----------------
   R2.setup_bank = function (c) {
-    npc(G.ENEMY_BY_ID.shaman_normal, c, {
+    npc('bank', c, {
       id: 'bank', npc: '深淵銀行の番人', icon: '🏦', repeat: true,
       get text() { return `「預ければエリアをクリアするたびに8%の利息を付けてやろう。引き出しは銀行でのみ」<br>預金 🏦${fmt(GM.run.bank || 0)}　所持 🪙${fmt(coins())}`; },
       opts: () => [
@@ -188,7 +188,7 @@
     const ar = new G.RNG((GM.seed ^ U.hashStr('auction' + GM.area)) >>> 0);
     const lots = U.shuffle(lotPool(), () => ar.next()).slice(0, 3).map((l) => Object.assign(l, { price: Math.round(GM.price(l.value) * 0.55 / 10) * 10, rival: GM.price(l.value) * (0.85 + ar.next() * 0.6), sold: false, mine: false }));
     R2.lots = lots;
-    npc(G.ENEMY_BY_ID.shaman_normal, c, {
+    npc('auction', c, {
       id: 'auction', npc: '仮面の競売人', icon: '🔨', repeat: true,
       get text() { return `「さぁ本日の目玉だ。競り相手は手強いぞ…」<br>所持 🪙${fmt(coins())}`; },
       opts: () => lots.filter((l) => !l.sold).map((l) => {
@@ -734,7 +734,7 @@
   // ---------------- offering altar ----------------
   R2.setup_offering = function (c) {
     R2.offerN = 0;
-    npc(G.ENEMY_BY_ID.wraith_normal, c, {
+    npc('offering', c, {
       id: 'offering', npc: '黄金の祭司', icon: '🏛️', repeat: true, pick: true,
       get text() { return `「捧げよ。捧げた分だけ、深淵は応えよう」<br>所持 🪙${fmt(coins())}`; },
       opts: () => {
@@ -759,6 +759,6 @@
           })(),
         ];
       },
-    }, '#ffe090');
+    }, '#ffe090', 0.3);
   };
 })();

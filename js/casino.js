@@ -389,7 +389,7 @@
   let W0 = null;
   CZ.setup = function (c) {
     const w = (W0 = G.world), GM = G.game;
-    const m = G.enemies.buildModel(G.ENEMY_BY_ID.skeleton_bone, {}); m.group.position.copy(c); w.group.add(m.group); if (G.Areas.keeperCol) G.Areas.keeperCol(w, m); CZ.dealer = m;
+    const m = G.KeepFigs.model('dealer', { yaw: 0, turn: 1.0 }); m.group.position.copy(c); w.group.add(m.group); if (G.Areas.keeperCol) G.Areas.keeperCol(w, m); CZ.dealer = m;
     GM.objective = { icon: '🎰', text: () => 'カジノ — 準備ができたら門へ', done: true };
   };
 
@@ -461,7 +461,7 @@
     if (K && K.reels) {
       for (const m of K.list) { const p = m.play; if (!p) continue; p.t += dt; if (p.own) own = true; step(K, m, p); if (p.t >= p.end) { m.play = null; if (p.own) finish(m, p); if (m.kind === 'table') { m.chips[1].visible = p.own && p.v.win; m.chipsT = GM.time + 1.6; if (!p.v.win) m.chips[0].visible = false; } } }
       for (const m of K.list) if (m.chipsT && GM.time > m.chipsT) { m.chipsT = 0; if (!m.play) for (const q of m.chips) q.visible = false; }
-      if (CZ.dealer && W0 === w && CZ.dealer.animate) { CZ.dealer.animate({ walk: 0, mv: 0, atk: 0, wind: Math.max(0, Math.sin(GM.time * 0.9)) * 0.25, flinch: 0, t: GM.time }); const g = CZ.dealer.group, q = P().pos; g.rotation.y = clamp(Math.atan2(q.x - g.position.x, q.z - g.position.z), -1.1, 1.1); }
+      if (CZ.dealer && W0 === w && CZ.dealer.animate) { CZ.dealer.animate({ t: GM.time }); }
     }
     // (what a machine still owed when its page was closed, or when you left it turning)
     const L = R && R.lots;

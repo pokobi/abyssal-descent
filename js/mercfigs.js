@@ -21,7 +21,7 @@
   const MATS = {};
   function mat(k) {
     if (MATS[k]) return MATS[k];
-    const o = { cloth: { roughness: 0.95 }, hide: { roughness: 0.78 }, steel: { roughness: 0.62, metalness: 0.72 }, skin: { roughness: 0.68 } }[k];
+    const o = { cloth: { roughness: 0.95 }, hide: { roughness: 0.78 }, steel: { roughness: 0.62, metalness: 0.72 }, skin: { roughness: 0.68 }, gloss: { roughness: 0.3 } }[k];
     const m = new THREE.MeshStandardMaterial(Object.assign({ color: 0xffffff, vertexColors: true }, o)); m.name = 'merc_' + k;
     const KC = G.avatar.KC, tx = { cloth: ['weave', 0.55], hide: ['leather', 0.5], steel: ['steel', 0.5] }[k];
     if (tx) KC.grain(m, tx[0], tx[1]);
@@ -29,9 +29,11 @@
   }
   const sheetMat = (k) => MATS['2' + k] || (MATS['2' + k] = (() => { const m = mat(k).clone(); m.side = THREE.DoubleSide; m.name = 'merc_' + k; return m; })());
   // a carved solid: fn a distance, col(x, y, z, nx, ny, nz) -> [r, g, b], darker where it closes on itself; drop(x, y, z): left out
-  function carve(fn, lo, hi, cell, col, o) {
+  // (carveG: the same a little at a time, a breath at each yield, for what is made behind the game: keepfigs.js)
+  function carve(fn, lo, hi, cell, col, o) { const q = carveG(fn, lo, hi, cell, col, o); let r; do r = q.next(); while (!r.done); return r.value; }
+  function* carveG(fn, lo, hi, cell, col, o) {
     o = o || {};
-    const g = G.GFX.S.mesh(fn, lo, hi, cell), P = g.attributes.position.array, N = g.attributes.normal.array, I = g.index.array, n0 = P.length / 3;
+    const g = yield* G.GFX.S.meshG(fn, lo, hi, cell), P = g.attributes.position.array, N = g.attributes.normal.array, I = g.index.array, n0 = P.length / 3;
     const map = new Int32Array(n0).fill(-1), idx = []; let n = 0;
     for (let i = 0; i < I.length; i += 3) {
       const a = I[i], b = I[i + 1], c = I[i + 2];
@@ -40,7 +42,7 @@
     }
     const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), cl = new Float32Array(n * 3), k = o.uv || 5, aok = o.ao === undefined ? 0.6 : o.ao;
     for (let v = 0; v < n0; v++) {
-      const j = map[v]; if (j < 0) continue;
+      const j = map[v]; if (j < 0) continue; if (v % 700 === 0) yield;
       const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2], nx = N[v * 3], ny = N[v * 3 + 1], nz1 = N[v * 3 + 2], ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz1);
       pos[j * 3] = x; pos[j * 3 + 1] = y; pos[j * 3 + 2] = z; nor[j * 3] = nx; nor[j * 3 + 1] = ny; nor[j * 3 + 2] = nz1;
       if (ay > ax && ay > az) { uv[j * 2] = x * k; uv[j * 2 + 1] = z * k; } else if (ax > az) { uv[j * 2] = z * k; uv[j * 2 + 1] = y * k; } else { uv[j * 2] = x * k; uv[j * 2 + 1] = y * k; }
@@ -129,6 +131,7 @@
 
   // ==== the body common to all: distances of its parts in their bones' frames (g: the thickness of what is worn) ===================
   const B0 = { body: 0.95, chest: 0.12, head: 0.58, shx: 0.235, shy: 0.47, L1: 0.3, L2: 0.29, hipx: 0.1, hipy: -0.06, T1: 0.43, T2: 0.385, sole: 0.075 };
+  const BODY = B0; // (a kit may bring bones of its own lengths: K.B, keepfigs.js)
   const TEAL = 0x3f9c92;
   const S = () => G.GFX.S;
   const torso = (s, x, y, z, g) => {
@@ -206,8 +209,8 @@
     const n = d.n, m = d.m, c = n + 1, N = c * (m + 1); this.d = d; this.c = c; this.N = N;
     this.p = new Float32Array(N * 3); this.nor = new Float32Array(N * 3); this.big = new Float32Array(N * 3); this.r = new Float32Array(N * 3); this.fresh = true;
     if (!share.tops) { share.tops = []; for (let i = 0; i < c; i++) { const u = i / n; share.tops.push({ t: d.top(u), o: nrm(d.out(u)), L: d.len(u), f: (d.deep || 0) * Math.cos(u * PI * 2 * (d.folds || 4) + (d.fo || 0)) }); }
-      const uv = new Float32Array(N * 2), col = new Float32Array(N * 3), idx = [], w = d.wide || 1.2, L0 = d.len(0.5);
-      for (let j = 0; j <= m; j++) for (let i = 0; i < c; i++) { const k = j * c + i, v = j / m, q = d.col(i / n, v); uv[k * 2] = i / n * w * 5; uv[k * 2 + 1] = v * L0 * 5; col[k * 3] = q[0]; col[k * 3 + 1] = q[1]; col[k * 3 + 2] = q[2]; }
+      const uv = new Float32Array(N * 2), col = new Float32Array(N * 3), idx = [], w = d.wide || 1.2, L0 = d.len(0.5), gk = d.grain || 5;
+      for (let j = 0; j <= m; j++) for (let i = 0; i < c; i++) { const k = j * c + i, v = j / m, q = d.col(i / n, v); uv[k * 2] = i / n * w * gk; uv[k * 2 + 1] = v * L0 * gk; col[k * 3] = q[0]; col[k * 3 + 1] = q[1]; col[k * 3 + 2] = q[2]; }
       for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = j * c + i, b = a + 1, e = a + c; idx.push(a, e, b, b, e, e + 1); }
       share.uv = new THREE.BufferAttribute(uv, 2); share.col = new THREE.BufferAttribute(col, 3); share.idx = new THREE.BufferAttribute(new Uint16Array(idx), 1); }
     this.T = share.tops;
@@ -230,6 +233,10 @@
   };
   // O, q: its bone in the figure's space; caps: [a, b, ra, rb] what it must stay outside of; w: the way it is blown (against its walk)
   Cloth.prototype.step = function (dt, O, q, caps, w) {
+    if (this.base) { // (a panel lying on another sheet: that one's points, a little further out)
+      const B = this.base, q0 = this.d.over, w0 = B.c - 1, P = this.p, Q = this.nor; for (let j = 0; j <= this.d.m; j++) for (let i = 0; i < this.c; i++) { const a = (((q0.c0 + i) % w0) + w0) % w0, k = (j * this.c + i) * 3, s = ((j + (q0.r0 || 0)) * B.c + a) * 3, u = QM.rot(q, B.T[a].o); for (let e = 0; e < 3; e++) { P[k + e] = B.p[s + e] + u[e] * q0.out; Q[k + e] = B.nor[s + e]; } }
+      this.g.attributes.position.needsUpdate = this.g.attributes.normal.needsUpdate = true; return;
+    }
     const d = this.d, c = this.c, m = d.m, p = this.p, nor = this.nor, T = this.T, dn = nrm(add(sc(QM.rot(q, [0, -1, 0]), d.stiff || 0.3), [0, -1 + (d.stiff || 0.3), 0]));
     for (let i = 0; i < c; i++) {
       const s = T[i], A = add(O, QM.rot(q, s.t)), o = QM.rot(q, s.o);
@@ -289,7 +296,7 @@
   const WQ = [0.5, 0.5, 0.5, 0.5]; // (set below: a weapon's own axes in the hand)
   function Figure(type) {
     if (!QM) { QM = G.avatar.QM; const q = QM.basis([1, 0, 0], [0, 0, 1], [0, -1, 0]); for (let i = 0; i < 4; i++) WQ[i] = q[i]; }
-    const K = (this.K = kitOf(type)); this.type = type; this.P = K.P;
+    const K = (this.K = kitOf(type)); this.type = type; this.P = K.P; const B0 = (this.B = K.B || BODY);
     const root = (this.group = new THREE.Group()), N = (this.N = {}), g = (n, p, x, y, z) => { const o = (N[n] = new THREE.Group()); o.position.set(x, y, z); p.add(o); return o; };
     g('body', root, 0, B0.body, 0); g('chest', N.body, 0, B0.chest, 0); g('head', N.chest, 0, B0.head, 0);
     for (let i = 0; i < 2; i++) {
@@ -298,8 +305,8 @@
     }
     const w = K.wepIn === undefined ? 0 : K.wepIn; g('wep', N['ha' + w], (w ? 1 : -1) * GRIP[0], GRIP[1], GRIP[2]); setQ(N.wep, WQ); g('off', K.offOn ? N[K.offOn] : root, 0, 0, 0);
     this.hulls = [];
-    for (const b of BONES) { const o = K.bones[b]; if (!o) continue; for (const s in o) { if (s === 'hull') continue; const m = new THREE.Mesh(o[s], mat(s)); m.castShadow = true; N[b].add(m); } this.hulls.push({ o: N[b], g: o.hull }); }
-    this.cloth = K.cloths.map((d, i) => { const c = new Cloth(d, K.shares[i] || (K.shares[i] = {})); root.add(c.mesh); this.hulls.push({ o: root, g: c.h }); return c; });
+    for (const b of BONES) { const o = K.bones[b]; if (!o) continue; for (const s in o) { if (s === 'hull') continue; const m = new THREE.Mesh(o[s], mat(s)); m.castShadow = true; N[b].add(m); } if (o.hull) this.hulls.push({ o: N[b], g: o.hull }); }
+    this.cloth = K.cloths.map((d, i) => { const c = new Cloth(d, K.shares[i] || (K.shares[i] = {})); root.add(c.mesh); this.hulls.push({ o: root, g: c.h }); return c; }); for (const c of this.cloth) if (c.d.over) c.base = this.cloth[c.d.over.of];
     if (K.extra) K.extra(this);
     this.feet = [0, 1].map(() => ({ x: 0, y: 0, z: 0, yaw: 0, st: 0, on: true, x0: 0, y0: 0, z0: 0, yaw0: 0, pitch: 0 }));
     this.ph = 0; this.v = [0, 0]; this.sp = 0; this.at = null; this.yaw = 0; this.new = true; this.blowT = -1; this.tendT = -1; this.fl = 0; this.fls = 1; this.rd = 0; this.go = 0; this.dnT = 0; this.lie = 0; this.y = 0.93; this.t = Math.random() * 9; this.restT = 0; this.look = [0, 0]; this.bi = 0;
@@ -314,10 +321,10 @@
   Figure.prototype.flinch = function (s) { this.fl = 1; this.fls = s || (Math.random() < 0.5 ? -1 : 1); };
   Figure.prototype.rest = function (t) { this.restT = t; };
   // where the ground is under a foot: G.world's floor there, if it is no more than a high step off the one it stands on
-  const ground = (x, y, z) => { const w = G.world; if (!w || !w.groundAt) return y; const g = w.groundAt(V3(x, y + 0.5, z), 0.06, 1.1); return g > -Infinity && Math.abs(g - y) < 0.5 ? g : y; };
+  const groundAt = (x, y, z) => { const w = G.world; if (!w || !w.groundAt) return y; const g = w.groundAt(V3(x, y + 0.5, z), 0.06, 1.1); return g > -Infinity && Math.abs(g - y) < 0.5 ? g : y; };
   // the feet: where each stands, set down and lifted by the way the body goes (never dragged along the ground)
   Figure.prototype.legs = function (dt, o, f0, f1) {
-    const F = this.feet, sp = this.sp, x = o.pos.x, y = o.pos.y, z = o.pos.z, sn = Math.sin(o.yaw), cs = Math.cos(o.yaw), W = (q) => [x + q[0] * cs + q[1] * sn, z - q[0] * sn + q[1] * cs];
+    const F = this.feet, ground = this.K.flat ? (a, b) => b : groundAt, sp = this.sp, x = o.pos.x, y = o.pos.y, z = o.pos.z, sn = Math.sin(o.yaw), cs = Math.cos(o.yaw), W = (q) => [x + q[0] * cs + q[1] * sn, z - q[0] * sn + q[1] * cs];
     const walk = sp > 0.6, run = U.clamp((sp - 1.6) / 4, 0, 1), be = 0.62 - 0.3 * run, SL = U.clamp(0.62 + 0.36 * sp, 0.8, 3.1);
     this.be = be; this.run = run;
     if (walk) {
@@ -344,7 +351,7 @@
     this.was = walk;
   };
   Figure.prototype.step = function (dt, o) {
-    const N = this.N, P = this.P, K = this.K, root = this.group, H = MF.HIT[this.type] || 0; this.t += dt;
+    const N = this.N, P = this.P, K = this.K, B0 = this.B, root = this.group, H = MF.HIT[this.type] || 0; this.t += dt;
     // ---- how it goes: read off where it has been put (its owner's and everyone else's figure alike)
     const at = this.at || (this.at = [o.pos.x, o.pos.y, o.pos.z]), mx = o.pos.x - at[0], mz = o.pos.z - at[2], jump = this.new || hyp(mx, mz) > 1.2 || Math.abs(o.pos.y - at[1]) > 1.5;
     if (jump) { this.v = [0, 0]; for (let i = 0; i < 2; i++) { const f = i ? P.idle.f1 : P.idle.f0, q = this.feet[i]; q.x = o.pos.x + f[0] * Math.cos(o.yaw) + f[1] * Math.sin(o.yaw); q.z = o.pos.z - f[0] * Math.sin(o.yaw) + f[1] * Math.cos(o.yaw); q.y = o.pos.y; q.yaw = o.yaw + f[2]; q.on = true; q.lift = 0; } for (const c of this.cloth) c.fresh = true; this.new = false; this.was = false; }
@@ -357,6 +364,7 @@
     this.rd = U.damp(this.rd, o.foe ? 1 : 0, o.foe ? 9 : 3, dt); this.go = U.damp(this.go, U.clamp((sp - 0.5) / 3, 0, 1), 10, dt); if (this.restT > 0) this.restT -= dt;
     const rest = P.rest ? ss(0, 0.4, this.restT) * (1 - this.rd) : 0;
     let p = blend(blend(P.idle, P.rest || P.idle, rest), P.ready, ss(0, 1, this.rd)); p = blend(p, P.run, ss(0, 1, this.go));
+    if (K.mind) p = K.mind(this, p, o, dt) || p; // (what the hands and the back are at, of a keeper: keepfigs.js)
     const st = p; let blow = false;
     if (this.blowT >= 0) { const T = P.blow[this.bi % P.blow.length]; this.blowT += dt; if (this.blowT >= T[T.length - 1][0]) this.blowT = -1; else { p = along2(T, this.blowT, p); blow = true; } }
     if (this.tendT >= 0) { const T = P.tend; this.tendT += dt; if (!T || this.tendT >= T[T.length - 1][0]) this.tendT = -1; else { p = along2(T, this.tendT, p); blow = true; } }
@@ -406,13 +414,13 @@
     }
     this.dbg = A;
     // ---- the head: toward the foe, or a glance about
-    { let hy = p.hy, hp = p.hp; if (o.foe && !down) { const f = loc(o.foe.x, o.foe.y, o.foe.z), a = Math.atan2(f[0], f[2]), e = -Math.atan2(f[1] - SC[1] - 0.12, hyp(f[0], f[2]) || 1); hy = U.clamp(a, -1.35, 1.35); hp = U.clamp(e, -0.6, 0.6); } else if (!down) { hy += 0.35 * ss(0.2, 0.9, Math.sin(this.t * 0.43)) - 0.35 * ss(0.2, 0.9, -Math.sin(this.t * 0.37 + 1)); }
+    { let hy = p.hy, hp = p.hp; if (o.foe && !down) { const f = loc(o.foe.x, o.foe.y, o.foe.z), a = Math.atan2(f[0], f[2]), e = -Math.atan2(f[1] - SC[1] - 0.12, hyp(f[0], f[2]) || 1); hy = U.clamp(a, -1.35, 1.35); hp = U.clamp(e, -0.6, 0.6) + (this.nod || 0); } else if (!down && !K.still) { hy += 0.35 * ss(0.2, 0.9, Math.sin(this.t * 0.43)) - 0.35 * ss(0.2, 0.9, -Math.sin(this.t * 0.37 + 1)); }
       const k = dt * 9; this.look[0] += U.clamp(hy - this.look[0], -k, k); this.look[1] += U.clamp(hp - this.look[1], -k, k);
       const w = 1 - lie, dy = U.clamp(this.look[0] - tt, -1.25, 1.25), q = QM.mul(QM.eul(0, tt + dy, 0), QM.eul(this.look[1] + 0.12 * fk, 0, 0)), qh = lie > 0.99 ? QM.mul(qc, QM.eul(p.hp, 0.35, 0)) : lie > 0 ? slerp(QM.mul(qc, QM.eul(p.hp, 0.35, 0)), q, w) : q;
       setQ(N.head, QM.mul(QM.inv(qc), qh)); this.qh = qh; }
     // ---- the hands
     const swing = (i) => { const s = i ? 1 : -1, k = go * p[i ? 'lf' : 'rf'] * (0.35 + 0.65 * run); return [s * -0.03 * k * sw * s, 0.05 * k * Math.abs(sw), s * 0.2 * k * sw]; };
-    const G0 = add(SC, add(p.R, swing(0))), G1 = add(SC, add(p.L, swing(1))); G0[1] += 0.004 * br; G1[1] += 0.004 * br;
+    const G0 = add(SC, add(p.R, swing(0))), G1 = add(SC, add(p.L, swing(1))); G0[1] += 0.004 * br; G1[1] += 0.004 * br; if (K.grab) K.grab(this, p, G0, G1); // (hands that are on something its chest carries)
     const floor = 0.05; if (lie > 0) { G0[1] = Math.max(G0[1], floor); G1[1] = Math.max(G1[1], floor); }
     let D0 = nrm(p.RD); if (lie > 0 && K.len) D0 = nrm([D0[0], Math.max(D0[1], (0.03 - G0[1]) / K.len), D0[2]]);
     const arm = (i, Gp, D, kn, kw, free, pole) => {
@@ -436,7 +444,7 @@
     if (K.hold) K.hold(this, p, o, dt, a0, a1);
     // ---- what hangs
     { const wx = this.v[0] * cs - this.v[1] * sn, wz = this.v[0] * sn + this.v[1] * cs, gs = 0.014 * Math.sin(this.t * 1.3) + 0.01 * Math.sin(this.t * 3.1), w = [-wx * 0.055 + gs, U.clamp(sp * 0.012, 0, 0.1), -wz * 0.055 + 0.01];
-      for (const c of this.cloth) { const bd = c.d.bone === 'chest', cp = c.d.caps ? caps.concat(c.d.caps(this)) : caps; c.step(Math.min(dt, 0.05), bd ? Oc : O, bd ? qc : qb, cp, w); } }
+      for (const c of this.cloth) { if (c.d.bone === 'head') { c.step(Math.min(dt, 0.05), add(Oc, QM.rot(qc, [0, B0.head, 0])), this.qh, c.d.caps ? c.d.caps(this) : [], w); continue; } const bd = c.d.bone === 'chest', cp = c.d.caps ? caps.concat(c.d.caps(this)) : caps; c.step(Math.min(dt, 0.05), bd ? Oc : O, bd ? qc : qb, cp, w); } }
     if (K.after) K.after(this, p, o, dt);
   };
   function slerp(a, b, t) { let c = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]; const s = c < 0 ? -1 : 1; c = Math.min(1, c * s); const h = Math.acos(c), n = Math.sin(h), x = n < 1e-4 ? 1 - t : Math.sin((1 - t) * h) / n, y = (n < 1e-4 ? t : Math.sin(t * h) / n) * s, q = [a[0] * x + b[0] * y, a[1] * x + b[1] * y, a[2] * x + b[2] * y, a[3] * x + b[3] * y], l = hyp(q[0], q[1], q[2], q[3]) || 1; return [q[0] / l, q[1] / l, q[2] / l, q[3] / l]; }
@@ -472,6 +480,16 @@
     a: { cw: 0.084, ck: 1.0, jaw: 1.02, jw: 0.0185, chin: 1.06, br: 1.08, nl: 1.0, nw: 0.94, wing: 0.86, lp: 0.78, hol: 0.35, op: 0.0022, ol: 0.0034, sock: 0.9, iris: 0.86 },
     b: { cw: 0.081, ck: 1.02, jaw: 0.95, jw: 0.0165, chin: 0.92, br: 0.92, nl: 1.02, nw: 0.86, wing: 0.8, lp: 0.86, hol: 0.2, op: 0.0028, ol: 0.0036, sock: 0.9, iris: 0.86 },
   };
+  // the lids: thin shells over the eyes, their edges dark with lashes. sk: the skin's colour
+  function lids(K, P, sk) {
+    const AB = G.avatar.B;
+    for (const e of [-1, 1]) for (const up of [1, 0]) {
+      const E = AB.EYB, r = E.r + 0.0014, f = (u, v) => { const q = (up ? u : 1 - u) * 2 - 1, az = q * 1.32 * e * (e > 0 ? 1 : 1), k = Math.sin(az) * r * e, ln = up ? P.op - 22 * k * k : -P.ol + 18 * k * k + 0.08 * k, e0 = Math.asin(U.clamp(ln / r, -0.95, 0.95)), e1 = up ? 1.25 : -1.2, el = up ? e1 + (e0 - e1) * v : e1 + (e0 - e1) * v, w = Math.asin(U.clamp(Math.sin(az), -1, 1)); return [e * E.x + Math.sin(w) * Math.cos(el) * r, E.y + Math.sin(el) * r, E.z + Math.cos(w) * Math.cos(el) * r]; };
+      const g = G.avatar.KC.sheet(f, { nu: 10, nv: 4, th: 0.0011, rim: 0, col: (u, v) => (v > 0.88 && up ? sc(sk, 0.16) : up ? [sk[0] * (0.62 - 0.26 * v), sk[1] * (0.56 - 0.26 * v), sk[2] * (0.55 - 0.26 * v)] : sc(sk, 0.7 - 0.12 * v)) }), N = g.attributes.normal, Q = g.attributes.position; // (its outside away from the eye, whichever way the rows ran)
+      let s1 = 0; for (let i = 0; i < 20; i++) s1 += (Q.getX(i) - e * E.x) * N.getX(i) + (Q.getY(i) - E.y) * N.getY(i) + (Q.getZ(i) - E.z) * N.getZ(i); if (s1 < 0) { for (let i = 0; i < N.array.length; i++) N.array[i] *= -1; const I = g.index.array; for (let i = 0; i < I.length; i += 3) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; } }
+      K.on('head', 'skin', g);
+    }
+  }
   const FC = {};
   // o: { f (which face), skin, beard (0..1 stubble or more), bh its hair, brow, iris, lift, keep(x, y, z), marks(x, y, z, c) }
   function head(K, o) {
@@ -488,13 +506,7 @@
       return o.marks ? o.marks(x, y, z, c) : c;
     });
     K.on('head', 'skin', g0, AB.eyesB(o.iris, P, o.skin).clone());
-    // (the lids: thin shells over the eyes, their edges dark with lashes)
-    for (const e of [-1, 1]) for (const up of [1, 0]) {
-      const E = AB.EYB, r = E.r + 0.0014, f = (u, v) => { const q = (up ? u : 1 - u) * 2 - 1, az = q * 1.32 * e * (e > 0 ? 1 : 1), k = Math.sin(az) * r * e, ln = up ? P.op - 22 * k * k : -P.ol + 18 * k * k + 0.08 * k, e0 = Math.asin(U.clamp(ln / r, -0.95, 0.95)), e1 = up ? 1.25 : -1.2, el = up ? e1 + (e0 - e1) * v : e1 + (e0 - e1) * v, w = Math.asin(U.clamp(Math.sin(az), -1, 1)); return [e * E.x + Math.sin(w) * Math.cos(el) * r, E.y + Math.sin(el) * r, E.z + Math.cos(w) * Math.cos(el) * r]; };
-      const g = G.avatar.KC.sheet(f, { nu: 10, nv: 4, th: 0.0011, rim: 0, col: (u, v) => (v > 0.88 && up ? sc(sk, 0.16) : up ? [sk[0] * (0.62 - 0.26 * v), sk[1] * (0.56 - 0.26 * v), sk[2] * (0.55 - 0.26 * v)] : sc(sk, 0.7 - 0.12 * v)) }), N = g.attributes.normal, Q = g.attributes.position; // (its outside away from the eye, whichever way the rows ran)
-      let s1 = 0; for (let i = 0; i < 20; i++) s1 += (Q.getX(i) - e * E.x) * N.getX(i) + (Q.getY(i) - E.y) * N.getY(i) + (Q.getZ(i) - E.z) * N.getZ(i); if (s1 < 0) { for (let i = 0; i < N.array.length; i++) N.array[i] *= -1; const I = g.index.array; for (let i = 0; i < I.length; i += 3) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; } }
-      K.on('head', 'skin', g);
-    }
+    lids(K, P, sk);
     let br = null; AB.browsB({ V3, dm: (g, q) => { br = q; }, plain() {} }, null, F.fn, 0, o.lift, o.tilt || 0.0004); if (br) K.on('head', 'skin', tone(br.clone(), sc(o.brow ? lin(o.brow) : hr, 1)));
     return F.fn;
   }
@@ -880,6 +892,9 @@
     K.P = { idle: WR(0.5), ready: WR(0), run: WR(0.3), rest: null, blow: [[[0, null], [1, null]]] };
   };
 
+  // (the tools of all this, for the people of the rooms: keepfigs.js)
+  MF.T = { V3, ss, mix, lin, nz, nz2, mat, MATS, carve, carveG, dye, tone, put, along, box, cyl, ball, lathe, tube, onto, strap, plate, buckle, rivet, same, WHITE, tint, cat, mirror, upperArm, foreArm, thigh, shin, bootD, handG, GRIP, add, sub, sc, dot, cross, nrm, reach, setQ, slerp, pose, blend, along2, Figure, KIT, KEYS, lids, loft, steelDye, woodDye, ring, oval, hug, hung, BODY };
+
   // ==== what the game asks of it =====================================================================================================
   // a body to put beside a foe's own (enemies.js buildModel): { group, hulls (its outline for an ally's mark: rooms2.js allyFx), fig, tagY
   // and tagD: how high its name stands, up and down }. animate: as the keeper of a room (areas.js) - he writes, and looks up at who comes
@@ -928,7 +943,8 @@
   MF.warmKit = function () {
     const g = new THREE.Group(), b = tone(box(0.1, 0.1, 0.1), 0x808080), bare = new THREE.BufferGeometry(); bare.setAttribute('position', b.attributes.position.clone()); bare.setIndex(b.index ? b.index.clone() : null);
     const put1 = (geo, m, sh) => { const o = new THREE.Mesh(geo, m); o.castShadow = !!sh; g.add(o); };
-    for (const k of ['cloth', 'hide', 'steel', 'skin']) { put1(b, mat(k), true); put1(b, sheetMat(k), true); }
+    for (const k of ['cloth', 'hide', 'steel', 'skin', 'gloss']) { put1(b, mat(k), true); put1(b, sheetMat(k), true); }
+    if (G.KeepFigs) G.KeepFigs.warmKit(put1, b);
     for (const side of [THREE.BackSide, THREE.FrontSide]) put1(bare, new THREE.MeshBasicMaterial({ color: 0x50d8ff, side, transparent: true, opacity: 0, depthWrite: false, depthTest: side === THREE.BackSide, blending: side === THREE.BackSide ? THREE.NormalBlending : THREE.AdditiveBlending }));
     return g;
   };

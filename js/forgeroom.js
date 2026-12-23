@@ -7,8 +7,7 @@
 //    harness, mail, a padded jack, a brigandine, a harness half fitted)
 //  - FR.build(w, W, D, cz): sets it all down round the anvil. The anvil's colliders, where it is used from and where the master
 //    stands are as they were. Nothing here draws on the level's dice: what varies goes by where a thing stands (props.js hsh)
-//  - FR.keeper(): the master - the common figure (avatar.js) as a smith: shirt sleeves rolled, a leather apron, gauntlets, a beard,
-//    a hammer and tongs; he looks at whoever comes near and turns the hammer in his hand now and then
+//    (the master himself: keepfigs.js MAKE.forge)
 //  - FR.strike(kind, root): the workshop's screen (forge.js) when a piece is re-rolled ('roll'), a candidate taken ('apply') or a
 //    piece mended ('fix'): hammer blows and the hiss of the quench (audio.js A.forge), sparks over the piece, the piece glowing
 //    white-hot and cooling, the panel jolting with each blow
@@ -817,83 +816,6 @@
   const TOPLIGHT = 0.9 + 0.035 + 0.1;
   // each stand's trunk as dressed: half its width across the shoulders (arms, pauldrons), half its depth, the top of its head
   const STAND_BOX = { plate: [0.3, 0.2, 2.0], sallet: [0.24, 0.2, 1.92], mail: [0.34, 0.2, 1.97], jack: [0.34, 0.14, 1.84], brig: [0.34, 0.2, 1.97], half: [0.2, 0.15, 1.62] };
-
-  // ---------------- the master ----------------
-  FR.keeper = function () {
-    const AV = G.avatar; if (!AV || !AV.buildFigure) return null;
-    const F = AV.buildFigure(), J = F.J, M = J.M, PG = G.Props.PG, GE = AV.geo();
-    // a shirt of undyed wool, dark breeches, hide gauntlets and boots; the hair and the beard going grey
-    M.suit.color.setHex(0x4e4436); M.glove.color.setHex(0x3e2b1d); M.boot.color.setHex(0x2a2018); M.hair.color.setHex(0x3c3630); M.skin.color.setHex(0x8e5c46);
-    const TX = (n) => (G.GFX && G.GFX.tex ? G.GFX.tex(n) : null);
-    const mat = (col, tex, uvk, o) => { const m = new THREE.MeshStandardMaterial(Object.assign({ color: col, roughness: 0.82 }, o || {})); const t = tex && TX(tex); if (t) { m.map = t.map; m.normalMap = t.normalMap; m.roughnessMap = t.orm; m.aoMap = t.orm; m.userData.uvk = uvk; } return m; };
-    const lea = mat(0x4f3422, 'leather', 4), leaD = mat(0x2c1d13, 'leather', 5), breech = mat(0x2a2622, 'weave', 8), roll = mat(0x5a4e3e, 'weave', 8), hair = mat(0x4a433b, null, 0, { roughness: 0.95 });
-    const iron = mat(0x55524f, null, 0, { metalness: 0.75, roughness: 0.45 }), wood = mat(0x6a5038, null, 0, { roughness: 0.7 }), skin = M.skin;
-    // what is put on, gathered by joint and material and merged: a mesh or two a joint
-    const bags = new Map();
-    const put = (joint, m, g) => { const k = joint.uuid + m.uuid; if (!bags.has(k)) bags.set(k, { joint, m, list: [] }); bags.get(k).list.push(g); };
-    const S = (g, sx, sy, sz, x, y, z, rx, ry, rz) => xf(g.clone(), [x || 0, y || 0, z || 0], [rx || 0, ry || 0, rz || 0], [sx, sy, sz]);
-    // the sleeves rolled to the elbow: bare forearms, the roll of the sleeve; gauntlet cuffs of hide
-    for (const A of J.arms) {
-      put(A.el, skin, S(PG.sph, 0.054, 0.135, 0.058, 0, -0.1, 0.004)); put(A.el, skin, S(PG.cyl8, 0.044, 0.22, 0.046, 0, -0.17, 0));
-      put(A.el, roll, S(GE.tube, 0.066, 0.05, 0.068, 0, -0.01, 0)); put(A.el, roll, S(GE.ring, 0.066, 0.066, 0.12, 0, -0.035, 0, HX)); put(A.el, roll, S(GE.ring, 0.068, 0.068, 0.14, 0, 0.012, 0, HX));
-      put(A.hand, leaD, S(GE.cuff, 0.058, 0.09, 0.06, 0, 0.05, 0)); put(A.hand, leaD, S(GE.ring, 0.058, 0.06, 0.16, 0, 0.005, 0, HX));
-    }
-    // breeches over the legs to the boots
-    for (const Lg of J.legs) { put(Lg.hip, breech, S(PG.sph, 0.096, 0.255, 0.104, 0, -0.19, 0.005)); put(Lg.kn, breech, S(PG.cyl8, 0.056, 0.2, 0.06, 0, -0.1, -0.004)); put(Lg.kn, breech, S(PG.sph, 0.068, 0.14, 0.076, 0, -0.1, -0.012)); }
-    // the apron of hide from the breast to below the knee, its neck strap and its ties, a pocket with a pair of punches in it
-    {
-      const prof = [[0.46, 0.098], [0.4, 0.122], [0.33, 0.14], [0.2, 0.146], [0.1, 0.14], [-0.02, 0.148], [-0.14, 0.15], [-0.3, 0.152], [-0.48, 0.15], [-0.62, 0.152]];
-      const fz = (y) => { for (let i = 0; i + 1 < prof.length; i++) { const a = prof[i], b = prof[i + 1]; if (y <= a[0] && y >= b[0]) { const t = (a[0] - y) / (a[0] - b[0]); return a[1] + (b[1] - a[1]) * t; } } return 0.15; };
-      const Y0 = -0.62, Y1 = 0.46, wf = (v) => { const y = Y0 + (Y1 - Y0) * v; return y > 0.12 ? 0.11 + (0.46 - y) * 0.18 : y > 0.0 ? 0.172 + (0.12 - y) * 0.45 : 0.226 + Math.min(0.03, -y * 0.05); };
-      const zf = (x, v) => { const y = Y0 + (Y1 - Y0) * v; return fz(y) + 0.008 - x * x * (y < -0.1 ? 0.55 : 1.5) + Math.sin(x * 26 + 0.5) * 0.006 * Math.max(0, -y - 0.1); };
-      put(J.chest, lea, sheet(Y0, Y1, wf, zf, 20, 12, 0.008, (u) => 0.012 * Math.sin(u * 4 + 1)));
-      put(J.chest, leaD, tube([[0.1, 0.45, 0.11], [0.12, 0.54, 0.06], [0.07, 0.6, -0.04], [0, 0.6, -0.08], [-0.07, 0.6, -0.04], [-0.12, 0.54, 0.06], [-0.1, 0.45, 0.11]], 0.009, 5, 20));
-      const belt = []; for (let i = 0; i <= 16; i++) { const a = i / 16 * Math.PI; belt.push([Math.cos(a) * 0.2, 0.06, 0.02 - Math.sin(a) * 0.16]); } put(J.chest, leaD, tube(belt, 0.009, 5, false));
-      put(J.chest, leaD, tube([[0.0, 0.06, -0.14], [0.03, 0.02, -0.16], [0.05, -0.1, -0.15]], 0.008, 4, 6)); put(J.chest, leaD, tube([[0.0, 0.06, -0.14], [-0.04, 0.02, -0.16], [-0.06, -0.12, -0.15]], 0.008, 4, 6));
-      put(J.chest, leaD, sheet(-0.2, -0.06, () => 0.08, (x) => fz(-0.13) + 0.016 - x * x * 1.2, 2, 4, 0.004));
-      put(J.chest, iron, S(PG.cyl8, 0.007, 0.12, 0.007, 0.03, -0.05, 0.172, 0, 0, 0.1)); put(J.chest, iron, S(PG.cyl8, 0.006, 0.1, 0.006, 0.05, -0.06, 0.17, 0, 0, -0.08));
-    }
-    // a beard full and square, a moustache, brows; the hair cropped
-    put(J.head, hair, S(PG.sph, 0.08, 0.072, 0.052, 0, 0.025, 0.082)); put(J.head, hair, S(PG.sph, 0.05, 0.05, 0.04, 0, -0.025, 0.092));
-    for (const s of [-1, 1]) { put(J.head, hair, S(PG.sph, 0.03, 0.065, 0.045, s * 0.072, 0.07, 0.058)); put(J.head, hair, S(PG.sph, 0.03, 0.012, 0.016, s * 0.022, 0.074, 0.114, 0, 0, s * 0.35)); put(J.head, hair, S(PG.box, 0.036, 0.009, 0.012, s * 0.042, 0.158, 0.1, 0.2, 0, -s * 0.12)); }
-    // the hammer hanging from his right hand by the end of its haft, tongs hanging from the left
-    const hm = hammer('cross', 0.38); const RH = J.arms[0].hand;
-    for (const g of hm.wood) put(RH, wood, xf(g, [0, 0.0, 0.01], [Math.PI, 0, 0]));
-    for (const g of hm.iron) put(RH, iron, xf(g, [0, 0.0, 0.01], [Math.PI, 0, 0]));
-    const LH = J.arms[1].hand;
-    for (const g of tongs(0.5, 0.015)) put(LH, iron, xf(g, [0.0, -0.035, 0.0], [Math.PI, 0, 0]));
-    for (const b of bags.values()) { const mesh = new THREE.Mesh(GEO().merge(b.list), b.m); mesh.castShadow = true; b.joint.add(mesh); }
-    // the stance: the weight on one leg, both arms easy at his sides
-    const root = new THREE.Group(); root.add(F.root);
-    const pose = { rsh: [-0.08, 0, 0.1], rel: [-0.3, 0.1, 0], lsh: [0.05, 0, -0.1], lel: [-0.2, 0, 0] };
-    const rot = (o, a) => o.rotation.set(a[0], a[1], a[2]);
-    rot(J.arms[0].sh, pose.rsh); rot(J.arms[0].el, pose.rel); rot(J.arms[1].sh, pose.lsh); rot(J.arms[1].el, pose.lel);
-    J.legs[0].hip.rotation.set(0.02, 0, 0.04); J.legs[1].hip.rotation.set(-0.05, 0, -0.03); J.legs[1].kn.rotation.set(0.1, 0, 0);
-    J.body.rotation.z = 0.02;
-    let look = 0, lookP = 0;
-    const m = {
-      group: root, J, cols: [],
-      animate(a) {
-        const t = a.t || 0, P = G.player;
-        // breathing, the weight shifting slowly
-        J.chest.rotation.x = 0.03 * Math.sin(t * 1.5); J.body.rotation.z = 0.02 + 0.012 * Math.sin(t * 0.31);
-        // he looks at whoever is near (turned no further than his neck goes)
-        if (P && P.pos) {
-          root.updateMatrixWorld(); const dx = P.pos.x - root.position.x, dz = P.pos.z - root.position.z, d = Math.hypot(dx, dz);
-          const want = d < 9 ? Math.max(-1.0, Math.min(1.0, Math.atan2(dx, dz) - root.rotation.y)) : 0.25 * Math.sin(t * 0.2);
-          const wantP = d < 9 ? Math.max(-0.3, Math.min(0.25, -Math.atan2((P.pos.y + 1.6) - 1.65, Math.max(0.5, d)))) : 0.1;
-          look += (want - look) * 0.06; lookP += (wantP - lookP) * 0.06;
-          J.head.rotation.set(lookP, look * 0.75, 0); J.chest.rotation.y = look * 0.25;
-        }
-        // now and then he lifts the hammer, turns it in his hand and looks it over
-        const ph = (t % 7.3) / 7.3, k = ph < 0.25 ? Math.sin(ph / 0.25 * Math.PI) : 0;
-        J.arms[0].sh.rotation.set(pose.rsh[0] - 0.25 * k, pose.rsh[1], pose.rsh[2]);
-        J.arms[0].el.rotation.set(pose.rel[0] - 1.2 * k, pose.rel[1] + 0.5 * k, pose.rel[2]);
-        J.arms[0].hand.rotation.set(-1.6 * k, -0.5 * k, 0.2 * k);
-      },
-    };
-    return m;
-  };
 
   // ---------------- the moment on the workshop's screen ----------------
   // kind: 'roll' (a re-roll: three blows, sparks), 'apply' (a candidate taken: one heavy blow and the quench), 'fix' (a repair: blows

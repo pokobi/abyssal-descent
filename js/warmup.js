@@ -837,6 +837,7 @@
   };
   W.worldAsync = function () {
     const p = wa.apply(this, arguments), GM = G.game;
-    return GM && GM._warming && MF.needed().length ? Promise.all([p, MF.warm()]).then((r) => r[0]) : p;
+    const more = !GM || !GM._warming ? [] : [MF.needed().length ? MF.warm() : null, G.KeepFigs && G.KeepFigs.needed().length ? G.KeepFigs.warm() : null].filter(Boolean); // (and the people of the rooms: keepfigs.js)
+    return more.length ? Promise.all([p, ...more]).then((r) => r[0]) : p;
   };
 })();

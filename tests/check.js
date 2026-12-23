@@ -37,7 +37,7 @@ const T = {
   parts: ['tests/parts_test.js'], shop_free: ['tests/shop_free_test.js'], duel: ['tests/duel_test.js'], multiboss: ['tests/multiboss_test.js'], runplan: ['tests/runplan_test.js'], xnames: ['tests/xnames_test.js'],
   mobile: ['tests/mobile_test.js'], guide: ['tests/guide_test.js'], quality: ['tests/quality_test.js'], trial: ['tests/trial_test.js'], boss_hp: ['tests/boss_hp_test.js'],
   skill: ['tests/coop/skill_test.js'], coop: ['tests/coop/coop_test.js'], world: ['tests/coop/world_test.js'], sky: ['tests/coop/sky_test.js'], coop_elec: ['tests/coop/elec_test.js'], coop_rest: ['tests/coop/rest_test.js'],
-  run: ['tests/coop/run_test.js', 'normal', '5'], field: ['tests/field_test.js'], foe: ['tests/foe_test.js'], coop_duel: ['tests/coop/duel_test.js'], coop_versus: ['tests/coop/versus_test.js'], coop_versus3: ['tests/coop/versus3_test.js'], coop_vsbot: ['tests/coop/vsbot_test.js'], coop_vscover: ['tests/coop/vscover_test.js'], coop_multiboss: ['tests/coop/multiboss_test.js'], bossobj: ['tests/coop/bossobj_test.js'],
+  run: ['tests/coop/run_test.js', 'normal', '5'], field: ['tests/field_test.js'], foe: ['tests/foe_test.js'], coop_duel: ['tests/coop/duel_test.js'], coop_versus: ['tests/coop/versus_test.js'], coop_vsroom: ['tests/coop/vsroom_test.js'], coop_vsall: ['tests/coop/vsall_test.js'], coop_versus3: ['tests/coop/versus3_test.js'], coop_vsbot: ['tests/coop/vsbot_test.js'], coop_vscover: ['tests/coop/vscover_test.js'], coop_multiboss: ['tests/coop/multiboss_test.js'], bossobj: ['tests/coop/bossobj_test.js'],
   lobby: ['tests/coop/lobby_test.js'], coop_ritual: ['tests/coop/ritual_test.js'], coop_event: ['tests/coop/event_test.js'], hazard: ['tests/hazard_test.js'], device: ['tests/device_test.js'], chest: ['tests/chest_test.js'], water: ['tests/water_test.js'], coop_device: ['tests/coop/device_test.js'], coop_ground: ['tests/coop/ground_test.js'], rest: ['tests/rest_test.js'], geom: ['tests/geom_audit.js', 'all', 'combat', '1'], geom_rooms: ['tests/geom_audit.js', 'all', 'shop,event,shrine,forge,alchemy,dojo,arsenal,boss', '1'], signs: ['tests/geom_audit.js', 'all', 'combat,shop,event,shrine,forge,alchemy,boss', '1', 'signs'], shopview: ['tests/geom_audit.js', 'all', 'shop', '1', 'shopview'], swim: ['tests/swim_test.js'], grapple: ['tests/grapple_test.js'], rim: ['tests/rim_test.js'], skillaug: ['tests/skillaug_test.js'], perk: ['tests/perk_test.js'], tome: ['tests/tome_test.js'], dojo: ['tests/dojo_test.js'], trait: ['tests/trait_test.js'], scope: ['tests/scope_test.js'], flyer: ['tests/flyer_test.js'], reuse: ['tests/reuse_test.js'], shader: ['tests/shader_test.js'], clear: ['tests/clear_test.js'], coop_perk: ['tests/coop/perk_test.js'], warm: ['tests/warm_test.js'], free: ['tests/free_test.js'], bat: ['tests/bat_test.js'], bossfield: ['tests/bossfield_test.js'], fieldrot: ['tests/fieldrot_test.js'], extralv: ['tests/extralv_test.js'], minishop: ['tests/geom_audit.js', 'all', 'combat', '1', 'mini'], loot: ['tests/coop/loot_test.js'], give: ['tests/give_test.js'], gimmick: ['tests/gimmick_test.js'], shop: ['tests/shop_test.js'], fx: ['tests/coop/fx_test.js'], room: ['tests/coop/room_test.js'], playtest: ['tests/coop/playtest_test.js'], pillar: ['tests/pillar_test.js'], works: ['tests/works_test.js'], feel: ['tests/feel_test.js'], action: ['tests/action_test.js'], freeze: ['tests/freeze_test.js'], coop_folk: ['tests/coop/event_share_test.js'],
   lobby: ['tests/coop/lobby_test.js'], coop_ritual: ['tests/coop/ritual_test.js'], coop_event: ['tests/coop/event_test.js'], hazard: ['tests/hazard_test.js'], device: ['tests/device_test.js'], chest: ['tests/chest_test.js'], water: ['tests/water_test.js'], coop_device: ['tests/coop/device_test.js'], coop_ground: ['tests/coop/ground_test.js'], rest: ['tests/rest_test.js'], geom: ['tests/geom_audit.js', 'all', 'combat', '1'], geom_rooms: ['tests/geom_audit.js', 'all', 'shop,event,shrine,forge,alchemy,arsenal,boss', '1'], signs: ['tests/geom_audit.js', 'all', 'combat,shop,event,shrine,forge,alchemy,boss', '1', 'signs'], shopview: ['tests/geom_audit.js', 'all', 'shop', '1', 'shopview'], swim: ['tests/swim_test.js'], grapple: ['tests/grapple_test.js'], rim: ['tests/rim_test.js'], skillaug: ['tests/skillaug_test.js'], perk: ['tests/perk_test.js'], tome: ['tests/tome_test.js'], trait: ['tests/trait_test.js'], scope: ['tests/scope_test.js'], flyer: ['tests/flyer_test.js'], reuse: ['tests/reuse_test.js'], shader: ['tests/shader_test.js'], clear: ['tests/clear_test.js'], coop_perk: ['tests/coop/perk_test.js'], warm: ['tests/warm_test.js'], free: ['tests/free_test.js'], bat: ['tests/bat_test.js'], bossfield: ['tests/bossfield_test.js'], fieldrot: ['tests/fieldrot_test.js'], extralv: ['tests/extralv_test.js'], minishop: ['tests/geom_audit.js', 'all', 'combat', '1', 'mini'], loot: ['tests/coop/loot_test.js'], give: ['tests/give_test.js'], gimmick: ['tests/gimmick_test.js'], shop: ['tests/shop_test.js'], fx: ['tests/coop/fx_test.js'], room: ['tests/coop/room_test.js'], playtest: ['tests/coop/playtest_test.js'], pillar: ['tests/pillar_test.js'], works: ['tests/works_test.js'], feel: ['tests/feel_test.js'], action: ['tests/action_test.js'], freeze: ['tests/freeze_test.js'], mythic_stage: ['tests/mythic_stage_test.js'], heat: ['tests/heat_test.js'], coop_folk: ['tests/coop/event_share_test.js'],
   ffvar: ['tests/ffvar_check.js'], boot: ['tests/boot_test.js'], leak: ['tests/leak_test.js'], foemoves: ['tests/foemoves_test.js'], foeclean: ['tests/foeclean_test.js'], foewall: ['tests/foewall_test.js'],
@@ -54,11 +54,18 @@ const T = {
   fan: ['tests/fan_test.js'],
   augnew_C: ['tests/augnew_C_test.js'],
   skills2: ['tests/skills2_test.js'],
+  skillnew_a: ['tests/skillnew_a_test.js'], coop_skillnew_a: ['tests/coop/skillnew_a_test.js'],
+  skillnew_b: ['tests/skillnew_b_test.js'],
+  skillfull_b: ['tests/skillfull_b_test.js'],
+  skillfull_c: ['tests/skillfull_c_test.js'],
+  coop_skillnew_b: ['tests/coop/skillnew_b_test.js'],
+  skillfull_a: ['tests/skillfull_a_test.js'],
   bandolier: ['tests/bandolier_test.js'],
   augnew_B: ['tests/augnew_B_test.js'],
   augnew_D: ['tests/augnew_D_test.js'],
   rewind: ['tests/rewind_test.js'], coop_rewind: ['tests/coop/rewind_test.js'],
   wallaim: ['tests/wallaim_test.js'],
+  skillcast: ['tests/skillcast_test.js', 'skills'], skillcast_ult: ['tests/skillcast_test.js', 'ults', 'leak'], skillcast_phone: ['tests/skillcast_test.js', 'phone'], coop_skillcast: ['tests/coop/skillcast_test.js'], castboon: ['tests/castboon_test.js'],
   basin: ['tests/basin_test.js'],
   lowhp: ['tests/lowhp_test.js'],
   roadshop: ['tests/roadshop_test.js'], coop_roadshop: ['tests/coop/roadshop_test.js'],
@@ -70,6 +77,7 @@ const T = {
   gl: ['tests/gl_test.js'],
   grenadier: ['tests/grenadier_test.js'],
   screens: ['tests/screens_test.js'],
+  keys_ui: ['tests/keys_ui_test.js'],
   sway: ['tests/sway_test.js'],
   autoq: ['tests/autoq_test.js'],
   coop_minishop: ['tests/coop/minishop_test.js'],
@@ -131,6 +139,8 @@ const MAP = [
   [/^js\/(foeskill|skillstone|enemies|fieldfoes|fieldfoes_a|fieldfoes_b|data_enemies|combat|abilities|fx)\.js$|^js\/game\.js$|^tests\/foeskill_test\.js$/, ['foeskill']],
   [/^js\/(ultimates|castanim_ults|skillaug|grenfx|abilities|combat|data_items|audio)\.js$|^js\/coop\/(core|body)\.js$|^tests\/bandolier_test\.js$/, ['bandolier']], // (擲弾兵's 絨毯爆撃: the fan, the kinds carried in turn, nothing spent, the fuses in turn, its branches)
   [/^js\/(abilities|castanim_skills|skillaug|classes|data_items|pstatus|vfx)\.js$|^tests\/skills2_test\.js$/, ['skills2']], // (剣士's 居合斬り and 重装兵's 盾突進: the way, the wall, the cut, the kill's cooldown, the knock and the stun, the guard ahead)
+  [/^js\/(skillnew_a|skillcast|abilities|ultimates|skillaug|data_items)\.js$|^tests\/skillnew_a_test\.js$/, ['skillnew_a']], // (鋼線, 迫撃砲, 列車砲, and a skill set at several spots: numbers, times, counts, put away, nothing left)
+  [/^js\/skillnew_a\.js$|^js\/coop\/fxsync\.js$|^tests\/coop\/skillnew_a_test\.js$/, ['coop_skillnew_a']], // (the same three in co-op: the blows and the hold on the host, seen on the other's page, gone with one who leaves)
   [/^js\/coop\/(client|host|core|fxsync)\.js$|^tests\/coop\/rest_test\.js$/, ['coop_rest']], // (co-op: a friend's burn and poison by the friend's own numbers, nails counted once and on the host's clock, a friend's gun heard as it is)
   [/^js\/elec\.js$|^js\/coop\/sync\.js$|^js\/field_plant\.js$|^tests\/coop\/elec_test\.js$/, ['coop_elec']], // (the power plant's live devices in co-op: the host decides, a guest follows, a box either of them breaks stops it for both)
   [/^js\/game\.js$|^tests\/quality_test\.js$/, ['quality']], // (the quality setting changed in a run: normal maps set aside on low come back whole on high, clones too, no error)
@@ -168,6 +178,8 @@ const MAP = [
   [/^js\/(combat|player|element|classes|melee|runlog|blame|bosses6)\.js$|^js\/coop\/(versus|core|fxsync|team)\.js$|^tests\/coop\/versus_test\.js$/, ['coop_versus']], // (a fight between players after a clear: asked for, the blows and what holds the other, the bouts, the scores, one leaving)
   [/^js\/coop\/(team|watch)\.js$|^js\/(ui|pstatus|hudextra|hpguide|flask|mobilehud)\.js$|^css\/(hud|mobile)\.css$|^tests\/coop\/watch_test\.js$/, ['coop_watch', 'coop_watch_m']], // (down, watching a teammate: your own HUD with what they have in it)
   [/^js\/coop\/(versus|team|watch)\.js$|^tests\/coop\/versus3_test\.js$/, ['coop_versus3']], // (three in the room: the winner stays in, the loser gives way, the third watches with the watched one's state on the screen)
+  [/^js\/coop\/(venue|versus|vsbot|cover)\.js$|^js\/(world|levelgen|fieldgen\w*|bossabyss|multiboss)\.js$|^tests\/coop\/(vsroom_test|vs_rig)\.js$/, ['coop_vsroom']], // (the rooms the bouts are fought in, drawn for each; their floor whole however long one lasts)
+  [/^js\/(combat|abilities|ultimates|skill\w+|weapons|melee|data_\w+|element|buffs|mythic\w*|enemies)\.js$|^js\/coop\/(versus|vsbot|fxsync)\.js$|^tests\/coop\/(vsall_test|vs_rig)\.js$/, ['coop_vsall']], // (every skill, ultimate, throwable, weapon and boon: what works on a guardian works on the other player)
   [/^js\/coop\/(vsbot|versus|core)\.js$|^js\/devmode\.js$|^tests\/coop\/vsbot_test\.js$/, ['coop_vsbot']], // (the fight against the machine, from the developer's panel: begun, fought, ended, nothing of it left)
   [/^js\/coop\/(cover|versus|vsbot)\.js$|^js\/world\.js$|^tests\/coop\/vscover_test\.js$/, ['coop_vscover']], // (what there is to hide behind in a bout: up, the same on every page, stops what it should, the CPU among it, gone after)
   [/^js\/(multiboss|runplan|bosses|bosses4|bosses7|duel)\.js$|^js\/coop\/(host|client|bossobj|duel)\.js$|^tests\/(coop\/)?multiboss_test\.js$/, ['multiboss', 'coop_multiboss']], // (guardians in groups)
@@ -176,6 +188,11 @@ const MAP = [
   [/^js\/(mobile(hud)?|grenhold|ultimates)\.js$|^tests\/mthrow_test\.js$/, ['mthrow']], // (a throw with two fingers down; the flare rolled by one press; drawn back and the game stopped)
   [/^js\/(mobile(hud)?|input)\.js$/, ['mobile']],
   [/^js\/(player|abilities|ui|input|mobile(hud)?|invui|skillstone|devmode|midsave|ultimates|codex|guide)\.js$|^js\/game\.js$|^tests\/slot5_test\.js$/, ['slot5']], // (the fourth skill slot, open from the start: on the HUD, taken, cast by its keys, swapped, saved and resumed (an older save too); the key settings; the phone's tiles)
+  [/^js\/(skillfull_c|skillaug|abilities|ultimates|combat|enemies)\.js$|^tests\/skillfull_c_test\.js$/, ['skillfull_c']], // (折り返し・避雷針・朝日・血の池・数珠つなぎ・雷雲・引き波・二本目の光線: on a tap, held in full, what is left)
+  [/^js\/(skillnew_b|skillcast|abilities|combat|enemies|bosses|hunt|data_items)\.js$|^tests\/skillnew_b_test\.js$/, ['skillnew_b']], // (投網・電磁砲: the steps, the reach, the wall, standing still, what is held and for how long, the flyer on the ground, nothing left behind)
+  [/^js\/(skillfull_a|skillaug|abilities|combat|enemies)\.js$|^tests\/skillfull_a_test\.js$/, ['skillfull_a']], // (串刺し・火の尾・鉄くず・破城槌・氷柱・水たまり・くさび・風下: on a tap, held in full, what is left)
+  [/^js\/(skillfull_b|skillaug|abilities|ultimates|combat|enemies|bosses|hunt|element)\.js$|^tests\/skillfull_b_test\.js$/, ['skillfull_b']], // (真空・焼き切り・霜柱・名指し・地盤沈下・せり上がり・氷河期・引きずり込み・水柱: on a tap, held in full, a guardian, a guest's, what is left)
+  [/^js\/skillnew_b\.js$|^js\/coop\/(fxsync|client|host)\.js$|^tests\/coop\/skillnew_b_test\.js$/, ['coop_skillnew_b']], // (the guest's 投網 and 電磁砲: the blow, the hold, the flyer, the guardian's part on the host; what the host sees of them)
   [/^js\/(abilities|ultimates|skillaug|grenfx|grenhold|itemanim)\.js$/, ['skill']],
   [/^js\/(ultimates|castanim_ults|castanim|combat|vfx|audio|classes|weapons|grenhold)\.js$|^js\/coop\/fxsync\.js$|^tests\/ults3_test\.js$/, ['ults3']], // (支援砲撃 held then thrown, its cooldown on the throw; 突破 stopped by a wall or a big foe; 標的指定's crit raised once)
   [/^js\/(ultimates|castanim_ults|skillaug|combat|vfx)\.js$|^js\/coop\/fxsync\.js$|^tests\/augnew_A_test\.js$/, ['augnew_A']], // (the new upgrades of 支援砲撃・突破・標的指定: each does what it says, the bare one does not)
@@ -184,6 +201,12 @@ const MAP = [
   [/^js\/(abilities|ultimates|skillaug|combat)\.js$|^tests\/skillaug_test\.js$/, ['skillaug']], // (a skill's upgrade never takes its own damage away)
   [/^js\/(ultimates|skillaug|castanim_ults|combat|abilities|enemies)\.js$|^tests\/augnew_B_test\.js$/, ['augnew_B']], // (組B's upgrades: 絨毯爆撃, 闇討ち, 弔いの鐘, 鬼神化, 神降ろし, 過充電 - each there with it, not without)
   [/^js\/(wallaim|abilities|castanim_skills|melee|grenhold)\.js$|^js\/coop\/(fxsync|body|core)\.js$|^tests\/wallaim_test\.js$/, ['wallaim']], // (石壁 readied then set down: the preview, the turn, one of your own, the warning, no shot, no blow through a wall, co-op)
+  // (how each skill is set off, held, set down or ended, every entry of the table: as before by a short press, its steps, where it was shown, put away, nothing left behind; on a phone; a guest's on the host)
+  [/^js\/(skillcast\w*|castanim\w*|abilities|ultimates|skillaug|classes|combat|data_items|player|input)\.js$|^tests\/skillcast_test\.js$/, ['skillcast', 'skillcast_ult']],
+  [/^js\/(skillcast|castanim_hold|mobile(hud)?|input)\.js$|^tests\/skillcast_test\.js$/, ['skillcast_phone']],
+  // (the eight boons for the skills held to gather: when they are offered, what each does, the fourth step, the card)
+  [/^js\/(skillcast\w*|skillnew_b|castanim_hold|abilities|ultimates|data_buffs|player|statusui)\.js$|^tests\/castboon_test\.js$/, ['castboon']],
+  [/^js\/(skillcast\w*|castanim_hold|abilities|ultimates)\.js$|^js\/coop\/(core|body|client|host|fxsync)\.js$|^tests\/coop\/skillcast_test\.js$/, ['coop_skillcast']],
   [/^js\/(healmark|rooms2|areas|ui|enemies|gimmick|mobile(hud)?)\.js$|^js\/game\.js$|^css\/style\.css$|^tests\/lowhp_test\.js$/, ['lowhp']], // (low on health: the fountain, the basin, the shrine shown while they would heal you; nothing of one area left in the next; the edge mark, off a phone's buttons)
   [/^js\/(rooms2|midsave|fieldgen|levelgen|guide)\.js$|^js\/game\.js$|^tests\/basin_test\.js$/, ['basin']], // (the healing basin by a guardian's road: where it stands, its draught and price, once a road, kept by a save; no healing on the stone machine's menu)
   [/^js\/(bossabyss|bosses\d?c?|fieldgen|devmode|rift|runplan|multiboss|midsave)\.js$|^tests\/bossabyss_test\.js$/, ['bossabyss']], // (the deep form of the last guardian of extra: size, reach, falling floor, kill; the draw, a group of them; the other difficulties as they were)
@@ -264,6 +287,7 @@ const MAP = [
   [/^js\/(enemies|data_enemies)\.js$/, ['bat']], // (the bats' swoop: never at the air, never into a wall)
   [/^js\/runplan\.js$|^tests\/bossfield_test\.js$/, ['bossfield']],
   [/^js\/(runplan|ui)\.js$/, ['extralv']], // (the extra level picked last time is picked again; the highest cleared opens the next)
+  [/^js\/(input|freeptr|ui|invui|hudextra)\.js$|^tests\/keys_ui_test\.js$/, ['keys_ui']], // (the pointer's hold come late, a tap of Alt, the key settings and the status sheet taken away, Q / E on the bag's tabs, crouch as a toggle, what a run left to show)
   [/^js\/(ui|classes|warmup|tome|invui|statusui|duel)\.js$|^css\/|^tests\/screens_test\.js$/, ['screens']], // (the screens first shown in play - Tab, boon, 秘伝, a guardian's duel - drawn unseen by the warm-ups, not opened by it, and their first showing holds no frame)
   [/^js\/(itemanim|hand|melee|castanim)\.js$|^tests\/sway_test\.js$/, ['sway']], // (the first-person hand on a melee weapon: no jitter in a sprint)
   [/^js\/(autoq|util)\.js$|^tests\/autoq_test\.js$/, ['autoq']], // (the graphics step picked for the machine on a first visit)

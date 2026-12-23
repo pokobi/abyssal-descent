@@ -144,5 +144,6 @@
   HX.clearFx = function () {
     if (invVig) invVig.style.opacity = 0;
     HX._invOn = false; lastInv = 0;
+    { const a = document.getElementById('anom-alert'); if (a) a.remove(); }
   };
 })();

@@ -362,8 +362,9 @@
   .fp-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:0 22px}
   .fp-cols > div{min-width:0}
   .fp-tab{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
-  .fp-tab th,.fp-tab td{padding:6px 6px;text-align:right;border-bottom:1px solid rgba(170,138,84,.14);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .fp-tab th:first-child{text-align:left;width:30%;color:#e6d3a6;font-weight:700}
+  .fp-tab th,.fp-tab td{padding:6px 4px;text-align:right;border-bottom:1px solid rgba(170,138,84,.14);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fp-tab th:first-child{text-align:left;width:28%;color:#e6d3a6;font-weight:700}
+  .fp-tab th:nth-child(3){width:21%}
   .fp-tab thead th{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--gold);border-bottom-color:rgba(201,164,92,.4)}
   .fp-tab thead th:first-child{color:var(--gold)}
   .fp-tab td{color:#e4d7ba;font-variant-numeric:tabular-nums}

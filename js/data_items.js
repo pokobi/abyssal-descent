@@ -151,6 +151,12 @@
     // the 剣士's and the 重装兵's own (abilities.js A.rushCut / A.shieldRush). w: the reach either side of the way run (the hit test's)
     ['sk_rushcut', '居合斬り', '🔪', 'uncommon', 2800, 13, '視線の先へ11m駆け抜け、通り道の敵を近接武器で斬る。この技で倒すとクールタイムをリセット。', { w: 1.2 }],
     ['sk_shieldrush', '盾突進', '🐏', 'uncommon', 2700, 12, '盾を構えて前へ8m突進。ぶつかった敵をノックバック・1.5秒スタン。突進中は正面からの被ダメ-48%。', { dmg: 110, w: 1.2, t: 1.5 }],
+    // set at several spots one after another (skillnew_a.js). len: the longest wire; n, how many cuts one lasts, how many spots
+    ['sk_wire', '鋼線', '🪤', 'rare', 3200, 14, '2本の杭の間に最大10mの鋼線を張る。触れた敵に129ダメージと2秒の足止め（精鋭は1秒）。足止めはボスと強敵には無効。12秒経つか6回切ると消える。', { len: 10, dur: 12, dmg: 129, n: 6 }],
+    ['sk_mortar', '迫撃砲', '🧯', 'epic', 4200, 16, '最大3か所へ順に砲撃する。1秒後から0.4秒ごとに着弾。1発ごとに半径4mへ176ダメージ。', { n: 3, r: 4, dmg: 176 }],
+    // (skillnew_b.js)
+    ['sk_net', '投網', '🥅', 'uncommon', 2800, 12, '照準地点へ半径3mの網を投げて敵を2秒足止め。飛行中の敵は落下、ボスは鈍化30%。', { r: 3, dur: 2, dmg: 41 }],
+    ['sk_rail', '電磁砲', '🪡', 'legendary', 5100, 14, '射程80mの鉄弾を放ち、一直線の敵を全て貫く。', { dmg: 224 }],
   ];
   G.SKILLS = SK.map(([id, name, icon, rarity, price, cd, desc, p]) => ({ id, name, icon, rarity, price, cd, desc, p, kind: 'skill' }));
   G.SKILL_BY_ID = Object.fromEntries(G.SKILLS.map((s) => [s.id, s]));

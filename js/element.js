@@ -216,8 +216,9 @@
     EL._oc = true; try { C.damageEnemy(t, C.scale(15), { src: 'buff', proc: true, el: 'volt', icdKey: 'h_overcurrent', noMarker: true }); } finally { EL._oc = false; }
   };
   // the ice skills that freeze by themselves (寒波, 氷槍, 絶対零度, 冷凍弾) throw water with their ice: water goes on with the blow, and the
-  // two react (freezing is water and ice, never ice alone). Before the blow or after it: the pair is the same
-  EL.wet = function (e) { if (e && e.alive && !e.ally) EL.give(e, 'water'); };
+  // two react (freezing is water and ice, never ice alone). Before the blow or after it: the pair is the same. frz: a cast that was gathered
+  // holds longer - given here too, for the water may be what sets it off (寒波: the ice on the floor is on the foe before the wave is)
+  EL.wet = function (e, frz) { if (e && e.alive && !e.ally) EL.give(e, 'water', frz > 1 ? { frz } : null); };
   EL.netAura = function (e) { if (EL.onNetAura) EL.onNetAura(e); }; // (co-op hooks in from js/coop)
 
   // the reaction an element b sets off on an element a already there (null = none)

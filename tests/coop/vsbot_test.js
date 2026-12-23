@@ -58,12 +58,12 @@ const PORT = +process.env.COOP_PORT || 9941;
     check(await phase('end', 1) && await p.eval('G.Coop.VS.S.wn === 0'), 'it falls: the bout is yours'); await p.eval('window.__vb.fire = false; 1');
     check(await phase('rest', 1) && await got('G.Coop.VS.S.rdy.includes(1)', 6000), 'between the bouts it says it is ready');
     // ---------------- your own build changed there: the clock stands meanwhile, and what was changed is yours in the next bout
-    await p.eval("document.getElementById('vs-dev').click(); 1"); const act = (id) => p.eval(`(() => { const b = document.querySelector('#dev-panel [data-act="${id}"]'); if (!b) return false; b.click(); return true; })()`), page = (k) => p.eval(`document.querySelector('#dev-panel .dv-tab[data-t="${k}"]').click(); 1`);
+    const end0 = await p.eval("(() => { const l = G.Coop.VS.S.end - performance.now(); document.getElementById('vs-dev').click(); return l; })()"); const act = (id) => p.eval(`(() => { const b = document.querySelector('#dev-panel [data-act="${id}"]'); if (!b) return false; b.click(); return true; })()`), page = (k) => p.eval(`document.querySelector('#dev-panel .dv-tab[data-t="${k}"]').click(); 1`);
     check(await p.eval("!!document.querySelector('#dev-panel .dv-tab.on[data-t=gear]') && G.game.state === 'modal'"), 'the scores have the way to it');
     const ids = await J("(() => { const g = G.WEAPONS.find((w) => w.rarity === 'rare' && !w.mythic && w.arch === 'rifle') || G.WEAPONS[3], P = G.player; return { g: g.id, s: G.SKILLS.find((s) => !s.ult && !P.skills.some((q) => q && q.id === s.id)).id, cls: G.Classes.LIST.find((c) => c.id !== P.cls).id }; })()");
     const okA = [await act('g1-' + ids.g)]; okA.push(await act('wr' + await p.eval(`G.player.weapons.findIndex((w) => w.id === '${ids.g}')`) + '-epic'));
     await page('skill'); okA.push(await act('ss2-' + ids.s)); await page('buff'); okA.push(await act('b+s_maxHp_1')); await page('stat'); okA.push(await act('cls_' + ids.cls)); await p.eval('G.game.run.coins = 0; 1'); okA.push(await act('addCoin'));
-    const buffs = await p.eval('G.player.buffs.size'), end0 = await p.eval('G.Coop.VS.S.end - performance.now()'); await sleep(1500); check(okA.every(Boolean), 'every button of it there ' + JSON.stringify(okA));
+    const buffs = await p.eval('G.player.buffs.size'); await sleep(1500); check(okA.every(Boolean), 'every button of it there ' + JSON.stringify(okA));
     check(await p.eval("G.Coop.VS.S.ph === 'rest' && G.game.state === 'modal'"), 'nothing goes on behind it');
     await p.eval("document.getElementById('dv-close').click(); 1"); await sleep(200); const end1 = await p.eval('G.Coop.VS.S.end - performance.now()');
     check(Math.abs(end0 - end1) < 1500 && await p.eval("!!document.getElementById('vs-ok') && G.game.state === 'modal'"), `closed: the scores, the time left as it was (${Math.round(end0)} / ${Math.round(end1)})`);
@@ -80,9 +80,15 @@ const PORT = +process.env.COOP_PORT || 9941;
       await p.eval("Object.assign(G.Coop.VS.cc, { stun: 0, root: 0, grace: 0, slow: [], got: null }); G.player.elFrozen = 0; G.player.frzGrace = 0; G.player.st = {}; G.player.vel.set(0, 0, 0); window.__at = G.player.pos.clone(); 1");
       const there = await press('vb_' + k); check(there && await got(seen[k], 5000), 'the button lays it on you: ' + k); await sleep(150);
     }
-    // ---------------- a turret set down by you strikes it, though it is never still
-    const tq = await J("(() => { const P = G.player, b = G.Dev.versus.bots()[0]; P.hp = P.stats.maxHp; const f = P.pos.clone(); G.combat.spawnTurret(f, 20, G.combat.scale(30)); return { hp: b.hp }; })()");
-    check(await got(`G.Dev.versus.bots()[0].hp < ${tq.hp} - 0.5`, 14000), 'your turret strikes the CPU');
+    // ---------------- a turret set down by you strikes it, though it is never still (set down where it sees it: each bout is in another room)
+    const tq = await J(`(() => { const P = G.player, b = G.Dev.versus.bots()[0]; P.hp = P.stats.maxHp; const w = G.world, eye = new THREE.Vector3(b.pos.x, b.pos.y + 1.2, b.pos.z); let f = P.pos.clone();
+      for (let r = 10; r > 3; r -= 2) for (let k = 0; k < 16; k++) { const x = b.pos.x + Math.cos(k / 16 * 6.283) * r, z = b.pos.z + Math.sin(k / 16 * 6.283) * r, y = w.floorBelow(x, b.pos.y + 1, z); if (Math.abs(y - b.pos.y) < 0.6 && w.boxFree(x - 0.4, y + 0.1, z - 0.4, x + 0.4, y + 1.5, z + 0.4) && w.los(new THREE.Vector3(x, y + 1.1, z), eye)) { f.set(x, y, z); r = 0; break; } }
+      const C = G.combat, Q = window.__tq = { shots: 0, hits: 0, ph: [], room: G.Coop.Venue && G.Coop.Venue.now ? String(G.Coop.Venue.now()) : '' }, sp = C.spawnProjectile, de = C.damageEnemy; Q.off = () => { C.spawnProjectile = sp; C.damageEnemy = de; };
+      C.spawnProjectile = function (o) { if (o && o.info && o.info.src === 'ally') Q.shots++; return sp.apply(this, arguments); }; C.damageEnemy = function (e, a, i) { const r = de.apply(this, arguments); if (i && i.src === 'ally' && r > 0) Q.hits++; return r; };
+      Q.t = C.spawnTurret(f, 20, C.scale(30)); return { hp: b.hp, from: f.distanceTo(b.pos) }; })()`);
+    const tk = await got(`G.Dev.versus.bots()[0].hp < ${tq.hp} - 0.5`, 14000); await sleep(3000);
+    const tz = await J("(() => { const Q = window.__tq; Q.off(); const b = G.Dev.versus.bots()[0]; return { shots: Q.shots, hits: Q.hits, ph: G.Coop.VS.S.ph, n: G.Coop.VS.S.n, left: +Q.t.t.toFixed(1), panel: !!document.getElementById('dev-panel'), state: G.game.state, inv: b.inv > 0, on: G.combat.allies.includes(Q.t), room: Q.room }; })()");
+    check(tk && tz.hits > 0, 'your turret strikes the CPU ' + JSON.stringify(Object.assign({ from: +tq.from.toFixed(1) }, tz)));
     // ---------------- given up as a draw, then ended
     await press('vbDraw'); check(await phase('end', 2, 4000) && await p.eval('G.Coop.VS.S.wn === -1') && await phase('ready', 3), 'a draw, and the same again');
     await phase('fight', 3); await press('vbEnd'); check(await got("!!document.getElementById('vs-home')", 8000), 'ended: the scores');

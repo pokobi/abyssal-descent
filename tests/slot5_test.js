@@ -28,9 +28,10 @@ const PORT = +process.env.COOP_PORT || 9993;
     const st = () => J(`(() => { const P = G.player; return { n: P.skills.length, max: P.maxSkills(), ids: P.skills.map((s) => (s ? s.id : null)), lv: P.skills.map((s) => (s ? s.lv || 0 : 0)),
       ab: G.ui.abEls.length, row: document.querySelectorAll('#ability-row .ab').length, keys: [...document.querySelectorAll('#ability-row .ab .key')].map((e) => e.textContent), sk: G.input.skillKeys() }; })()`);
     const frame = () => sleep(250);
-    // (skills that go off anywhere with no foe about - the one that lands in the last slot is cast below - and none the class starts with)
+    // (skills that go off anywhere with no foe about, by their key alone (not one set down where it is shown, skillcast.js) - the one that lands in
+    // the last slot is cast below - and none the class starts with)
     const SK = await J(`(() => { const kit = G.player.skills[1] && G.player.skills[1].id, pref = ['shockwave', 'frostnova', 'emp', 'chrono', 'healaura', 'blink', 'dash2'];
-      const ok = (id) => G.SKILL_BY_ID[id] && !G.SKILL_BY_ID[id].ult && id !== kit;
+      const ok = (id) => G.SKILL_BY_ID[id] && !G.SKILL_BY_ID[id].ult && id !== kit && !(G.SkillCast && G.SkillCast.kind(id) === 'place');
       return pref.filter(ok).concat(G.SKILLS.filter((s) => ok(s.id) && !s.mythic && !pref.includes(s.id)).map((s) => s.id)); })()`);
     const press = async (code) => { await p.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { code: '${code}', key: '${code}', bubbles: true })); 1`); await sleep(120); await p.eval(`window.dispatchEvent(new KeyboardEvent('keyup', { code: '${code}', key: '${code}', bubbles: true })); 1`); await frame(); };
 

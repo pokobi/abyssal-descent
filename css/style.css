@@ -68,7 +68,7 @@ button { font-family: inherit; }
 #crosshair.ring .ch-ring { display: block; }
 #crosshair.ring .ch-t, #crosshair.ring .ch-b, #crosshair.ring .ch-l, #crosshair.ring .ch-r, #crosshair.ads .ch-ring { opacity: 0; }
 #crosshair.grapple-ok .ch-dot { background: #f0c060; width: 5px; height: 5px; left: -2.5px; top: -2.5px; }
-/* a skill held to gather (skillcast.js): the arc round the crosshair, a notch at each of its two steps */
+/* a skill held to gather (skillcast.js): the arc round the crosshair, a notch at each of its steps; at the fourth it is white hot */
 #cast-arc { position: absolute; left: -32px; top: -32px; width: 64px; height: 64px; opacity: 0; transition: opacity .12s; pointer-events: none; }
 #cast-arc.on { opacity: 1; }
 #cast-arc svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 1.5px rgba(0,0,0,0.85)); }
@@ -78,6 +78,8 @@ button { font-family: inherit; }
 #cast-arc .ca-nt { fill: none; stroke: rgba(236,226,206,0.6); stroke-width: 1.5; }
 #cast-arc.l2 .ca-fg { stroke: #e2bb66; }
 #cast-arc.l3 .ca-fg { stroke: #e08a4a; stroke-width: 3; }
+#cast-arc.l4 .ca-fg { stroke: #fff0d2; stroke-width: 4; }
+#cast-arc.l4 svg { filter: drop-shadow(0 0 1.5px rgba(0,0,0,0.85)) drop-shadow(0 0 2.5px #e8702a); }
 #cast-arc.hit svg { animation: cast-hit .22s ease-out; }
 #cast-arc.end .ca-fg { animation: cast-end .1s infinite alternate; }
 @keyframes cast-end { from { opacity: 1; } to { opacity: 0.25; } }
@@ -390,13 +392,19 @@ button { font-family: inherit; }
 .title-ver { position: absolute; right: max(18px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); font-size: 11px; color: var(--dim); opacity: 0.7; letter-spacing: 0.04em; pointer-events: none; }
 .title-rec { margin-top: 18px; font-size: 13px; color: var(--dim); text-align: center; }
 .keys { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 6px 14px; font-size: 13px; margin-top: 10px; }
-.keys kbd { display: inline-block; min-width: 26px; padding: 2px 6px; background: #2a2219; border: 1px solid #5a4a32; border-bottom-width: 3px; border-radius: 4px; text-align: center; font-family: inherit; font-size: 12px; color: var(--gold2); }
+.keys kbd { display: inline-block; align-self: start; min-width: 26px; padding: 2px 6px; background: #2a2219; border: 1px solid #5a4a32; border-bottom-width: 3px; border-radius: 4px; text-align: center; font-family: inherit; font-size: 12px; color: var(--gold2); }
 
 .panel { pointer-events: auto; background: rgba(16,13,10,0.95); border: 1px solid var(--line); border-radius: 12px; padding: 26px 30px; box-shadow: 0 20px 60px rgba(0,0,0,0.7); animation: popin .25s; max-height: 92vh; overflow: auto; }
 .panel h2 { margin: 0 0 16px; font-family: 'Cinzel', 'Noto Sans JP', serif; color: var(--gold2); letter-spacing: 2px; }
 .panel h3 { margin: 14px 0 8px; color: var(--gold); font-size: 15px; }
 .row { display: flex; gap: 10px; align-items: center; }
 .col { display: flex; flex-direction: column; gap: 10px; }
+
+/* the words of the screens: no line left with a character or two on it */
+#screens, #inv-ui, #status-overlay, #interact-panel, #tooltip, #item-cards, #objective, #coop-lobby, #coop-back, .iv-tip { text-wrap-style: pretty; }
+/* a long screen on a PC: its heading and its foot stand still, what is between them scrolls (nothing runs over the frame and its corners) */
+html:not(.m) .panel:has(> .pn-scroll) { display: flex; flex-direction: column; overflow: hidden; }
+html:not(.m) .panel > .pn-scroll { flex: 0 1 auto; min-height: 0; overflow-y: auto; margin: 0 -12px; padding: 2px 12px 6px; }
 
 /* settings */
 .set-row { display: grid; grid-template-columns: 200px 1fr 92px; gap: 12px; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 14px; }
@@ -417,13 +425,20 @@ button { font-family: inherit; }
 .set-body > .set-page[hidden] { display: block; visibility: hidden; }
 .set-head { margin: 14px 0 2px; color: var(--gold); font-size: 12px; letter-spacing: 2px; opacity: .85; border-bottom: 1px solid rgba(220,190,130,0.18); padding-bottom: 3px; }
 .set-page > .set-head:first-child { margin-top: 6px; }
+/* (a low window: the rows closer, so that the way out stands on the panel without a scroll) */
+@media (max-height: 760px) {
+  html:not(.m) .set-panel { padding-top: 16px; padding-bottom: 18px; }
+  html:not(.m) .set-panel .set-head { margin-top: 9px; }
+  html:not(.m) .set-panel .set-row { padding: 4px 0; }
+  html:not(.m) .set-panel .hs-foot { margin-top: 10px !important; }
+}
 .set-row .set-unit { display: inline-block; width: 14px; margin-left: 3px; text-align: left; }
 .set-row .set-num:focus { outline: 1px solid var(--gold); }
 
 /* buff select */
 .bs-wrap { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .bs-title { font-family: 'Cinzel', 'Noto Sans JP', serif; font-size: 36px; font-weight: 900; color: var(--gold2); letter-spacing: 4px; text-shadow: 0 4px 20px #000; animation: rise .5s; }
-.bs-sub { color: var(--dim); margin-top: 4px; font-size: 14px; }
+.bs-sub { color: var(--dim); margin-top: 4px; font-size: 14px; text-align: center; }
 .bs-cards { display: flex; gap: 26px; margin-top: 30px; perspective: 1000px; }
 .card { pointer-events: auto; cursor: pointer; width: 250px; min-height: 340px; padding: 20px 18px; border-radius: 14px; position: relative;
   background: linear-gradient(170deg, rgba(40,33,24,0.97), rgba(14,11,8,0.97)); border: 2px solid var(--rc); box-shadow: 0 10px 40px rgba(0,0,0,0.6), inset 0 0 30px color-mix(in srgb, var(--rc) 18%, transparent);
@@ -433,7 +448,7 @@ button { font-family: inherit; }
 .card .c-icon { width: 96px; height: 96px; margin: 16px 0 12px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 54px;
   background: radial-gradient(circle, color-mix(in srgb, var(--rc) 35%, transparent), rgba(0,0,0,0) 70%); border: 1px solid color-mix(in srgb, var(--rc) 60%, transparent); }
 .card .c-name { font-size: 19px; font-weight: 900; }
-.card .c-cat { font-size: 11px; color: var(--dim); margin-top: 3px; }
+.card .c-cat { font-size: 11px; color: var(--dim); margin-top: 3px; word-break: keep-all; overflow-wrap: anywhere; }
 .card .c-desc { font-size: 13.5px; margin-top: 12px; line-height: 1.6; color: #e0d6c2; }
 .card .c-stack { margin-top: auto; padding-top: 12px; font-size: 12px; color: var(--gold); }
 .card .c-key { position: absolute; top: 10px; left: 12px; font-size: 12px; font-weight: 900; color: var(--gold2); opacity: 0.8; }
@@ -445,6 +460,8 @@ button { font-family: inherit; }
 .side-info .si-buffs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 8px; }
 .bs-actions { margin-top: 24px; display: flex; gap: 12px; }
 .bs-peek { position: absolute; right: 24px; top: 120px; }
+/* (a narrower window: under the purse, clear of the cards) */
+@media (max-width: 1400px) { html:not(.m) .bs-peek { top: 68px; } html:not(.m) .bs-peek .btn { padding: 7px 18px; font-size: 13px; letter-spacing: 0.03em; } }
 
 @media (max-width: 1400px) { .side-info { width: 220px; font-size: 12px; padding: 10px; } .bs-wrap { padding-left: 230px; } .card { width: 205px; min-height: 300px; padding: 16px 12px; } .card .c-icon { width: 76px; height: 76px; font-size: 42px; } .bs-cards { gap: 14px; } }
 /* tooltip */
@@ -490,7 +507,7 @@ button { font-family: inherit; }
 .cx-item:hover, .cx-item.sel { background: rgba(217,180,106,0.1); }
 .cx-item .ci { position: relative; font-size: 22px; width: 28px; text-align: center; flex-shrink: 0; }
 .cx-item .ci small { position: absolute; right: -6px; bottom: -4px; font-size: 11px; }
-.cx-item .cn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cx-item .cn { min-width: 0; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .cx-item.undisc { opacity: 0.55; }
 .cx-detail { border-left: 1px solid var(--line); padding: 18px; overflow: hidden auto; }
 .cx-detail .cd-icon { font-size: 56px; text-align: center; }
@@ -525,6 +542,9 @@ button { font-family: inherit; }
 .cx-tools .cx-sort, .cx-tools .cx-sp { margin-left: auto; }
 .cx-panel .cx-head input { margin-left: 0; width: 200px; }
 .cx-panel .cx-foot { justify-content: flex-end; margin-top: 0; padding-top: 8px; }
+html:not(.m) .cx-panel .cx-foot { padding: 8px 18px 4px; } /* (clear of the corner fittings) */
+/* (a low window: the model gives way, its numbers seen without a scroll) */
+@media (max-height: 760px) { html:not(.m) .cx-detail { padding-top: 10px; } html:not(.m) .cx-detail canvas { width: 263px !important; height: 180px !important; } html:not(.m) .cx-detail .cd-desc { margin-top: 8px; } html:not(.m) .cx-detail .cd-stats { margin-top: 6px; } }
 /* a phone: the heading and the tools on one line, the two rows of tabs a finger presses */
 html.m .codex.cx-panel { inset: 1.5vh 1.5vw; padding: 8px 12px 6px; }
 html.m .cx-panel .cx-head { display: grid; grid-template-columns: auto 1fr; gap: 5px 10px; padding-bottom: 6px; }
@@ -1143,7 +1163,7 @@ html.m #trial-hud { left: calc(50% + 34px); top: 6px; width: 260px; transform: s
 
 /* key configuration */
 .kc-note { font-size: 12px; color: var(--dim); margin-bottom: 10px; line-height: 1.6; }
-.kc-row { padding: 3px 0; }
+.set-row.kc-row { grid-template-columns: 1fr auto; padding: 3px 0; }
 .kc-btn { min-width: 150px; font-weight: 800; letter-spacing: 0.05em; }
 .kc-btn.wait { background: #ffcf7a; color: #1a1206; animation: tgPulse 0.6s ease-in-out infinite alternate; }
 
@@ -1273,6 +1293,9 @@ body.inv-loot #inv-ui { background: radial-gradient(ellipse at 60% 45%, rgba(24,
 /* the screen's own messages stay readable above it; what the HUD was saying before it opened (a hint, the area's banner, the cards
    of things first picked up, the big pickup notice) is kept out of the way while it is open (invui.js marks the old toasts iv-hush) */
 body.inv-open #toasts, body.inv-open #feed { z-index: 70; }
+/* (between its tabs and its numbers, not over the bag; its place is set each frame, ui.js layoutCenter) */
+html:not(.m) body.inv-open #toasts { top: 9px !important; }
+body.inv-open #toasts > .iv-hush { position: absolute; }
 body.inv-open :is(#banner, #item-cards, #gain-host, #toasts > .iv-hush) { visibility: hidden !important; }
 #inv-ui kbd { display: inline-block; min-width: 1.7em; padding: 0.14em 0.45em 0.1em; text-align: center; font: 700 0.78em/1.2 var(--cin); color: #e8dcc0; border: 1px solid #0a0908; border-radius: 2px; }
 #inv-ui .dim { color: #6e6350; }
@@ -1439,11 +1462,14 @@ body.inv-open :is(#banner, #item-cards, #gain-host, #toasts > .iv-hush) { visibi
 .iv-sums div { display: flex; align-items: center; gap: 0.5em; padding: calc(var(--u) * 9) calc(var(--u) * 12); background: #110e0b; font-size: calc(var(--u) * 15); color: #8a7e68; }
 .iv-sums b { margin-left: auto; font: 700 calc(var(--u) * 23)/1 var(--cin); color: #fff; }
 .iv-sums + .iv-hd { margin-top: calc(var(--u) * 26); margin-bottom: 0; }
-/* (clear of the corner fittings, which do not get smaller with the screen) */
-.iv-colL > .iv-hd, .iv-extra .iv-hd { padding-left: max(calc(var(--u) * 8), calc(26px - var(--u) * 22)); }
-#inv-ui .iv-bagbar { padding-left: max(0px, calc(22px - var(--u) * 22)); }
+/* (clear of the corner fittings: skin.css) */
+.iv-colL > .iv-hd, .iv-extra .iv-hd { padding-left: calc(var(--u) * 8); }
+html:not(.m) :is(.iv-colL > .iv-hd, .iv-extra .iv-hd) { padding-left: calc(var(--u) * 16); }
+html:not(.m) .iv-extra > .iv-kv:first-child { padding: 0 calc(var(--u) * 14) 0 calc(var(--u) * 14); }
+html:not(.m) #inv-ui .iv-bagbar { padding: 0 calc(var(--u) * 16); }
 #inv-ui .iv-strip { padding-top: max(calc(var(--u) * 20), 30px) !important; padding-bottom: max(calc(var(--u) * 20), 26px) !important; }
-#inv-ui .iv-conthead { padding-left: max(calc(var(--u) * 6), calc(26px - var(--u) * 22)); }
+#inv-ui .iv-conthead { padding-left: calc(var(--u) * 6); }
+html:not(.m) #inv-ui .iv-conthead { padding-left: calc(var(--u) * 16); }
 /* the skills */
 #inv-ui .iv-sks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(var(--u) * 8); margin-top: max(12px, calc(var(--u) * 18)); }
 #inv-ui .iv-sk { position: relative; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 5); min-width: 0; padding: 0; border: 0; background: none; box-shadow: none; cursor: grab; }
@@ -1457,7 +1483,7 @@ body.inv-open :is(#banner, #item-cards, #gain-host, #toasts > .iv-hush) { visibi
 #inv-ui .iv-sk .sb kbd.kw4 { font-size: max(11px, calc(var(--u) * 12)); padding: 1px 3px; letter-spacing: -0.02em; }
 #inv-ui .iv-sk .sb kbd.kw7 { font-size: max(10.5px, calc(var(--u) * 11.5)); padding: 1px 2px; letter-spacing: -0.05em; }
 .iv-sk .sic { font-size: calc(var(--u) * 34); line-height: 1; }
-.iv-sk .snm { max-width: 100%; font: 700 calc(var(--u) * 14)/1.15 var(--jp); color: #e2d6bc; text-align: center; overflow: hidden; line-break: strict; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; word-break: break-all; min-height: 2.3em; }
+.iv-sk .snm { max-width: 100%; font: 700 calc(var(--u) * 14)/1.15 var(--jp); color: #e2d6bc; text-align: center; overflow: hidden; line-break: strict; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; word-break: break-all; text-wrap-style: balance; min-height: 2.3em; }
 .iv-sk .slv { position: absolute; right: 2px; bottom: 2px; font: 700 calc(var(--u) * 11)/1 var(--cin); color: #d8c8a4; padding: 2px 3px 1px; background: rgba(6,5,4,0.85); }
 .iv-sk .slv .lv-m { display: inline; } .iv-sk .slv i { font-style: normal; } .iv-sk .slv .sdb { color: #f0c060; }
 .iv-sk .sst { max-width: 100%; margin-top: auto; font: 700 calc(var(--u) * 11)/1 var(--cin); color: #8a7e68; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .iv-sk .sst.ok { color: #6ef08a; }
@@ -1860,6 +1886,10 @@ html.m #inv-ui .iv-stp .sp-b:has(.rt-bar), html.m #inv-ui .iv-stp .sp-b:has(.fga
 .pw-panel .pw-head span { font-size: 14px; }
 .pw-tab { padding: 5px 13px; font-size: 14.5px; }
 .pw-list { max-height: 56vh; gap: 5px; }
+/* (the list gives way to the head and the foot: one scroll, and the way out always on the panel) */
+html:not(.m) .pw-panel { display: flex; flex-direction: column; overflow: hidden; }
+html:not(.m) .pw-panel > * { flex: none; }
+html:not(.m) .pw-panel > .pw-list { flex: 0 1 auto; min-height: 0; }
 .pw-row { padding: 9px 13px; gap: 13px; }
 .pw-row .pw-ic { font-size: 28px; width: 36px; }
 .pw-row .pw-t small { font-size: 12px; }
@@ -1924,12 +1954,13 @@ html.m .bs-wrap { padding-left: 24px; }
 /* ---------------- transmutation hall (練成所) ---------------- */
 /* Built from the inventory screen's own pieces: the same dark frame (thin gold-grey border, small radius), the same panel header, item tiles with a
    rarity-tinted square and a white ring on hover, the same green "fits here" pulse, dashed empty slots and a gold-edged action button. */
-.panel.alch-panel { width: min(1140px, 96vw); max-height: 92vh; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; padding: 14px 16px 16px; background: rgba(14,11,8,0.97); border: 1px solid rgba(220,190,130,0.34); border-radius: 6px; font-size: 14px; }
-.alch-ph { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; padding-bottom: 8px; border-bottom: 1px solid rgba(220,190,130,0.16); color: #e8d6b0; }
-.alch-ph > b { font-size: 17px; letter-spacing: 1px; color: #e8d6b0; }
+.panel.alch-panel { width: min(1140px, 96vw); max-height: 92vh; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; padding: 20px 24px 22px; font-size: 14px; }
+.alch-ph { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 0 4px 9px; border-bottom: 1px solid rgba(201,164,92,0.28); color: #e8d6b0; }
+.alch-ph > b { font-family: var(--display); font-size: 23px; font-weight: 700; letter-spacing: 0.14em; color: var(--gold2); text-shadow: 0 1px 0 #000, 0 0 16px rgba(201,164,92,0.25); }
+html.m .panel.alch-panel { padding: 14px 16px 16px; } html.m .alch-ph > b { font-size: 17px; letter-spacing: 1px; }
 .alch-ph > span { flex: 1; min-width: 240px; font-size: 12.5px; color: #a99d88; }
 .alch-ph > span b { color: #ffd27a; }
-.alch-uses { display: flex; align-items: center; gap: 8px; padding: 3px 10px; border-radius: 4px; background: rgba(0,0,0,0.3); border: 1px solid rgba(220,190,130,0.34); font-size: 12.5px; color: #a99d88; white-space: nowrap; }
+.alch-uses { margin-left: auto; display: flex; align-items: center; gap: 8px; padding: 3px 10px; border-radius: 4px; background: rgba(0,0,0,0.3); border: 1px solid rgba(220,190,130,0.34); font-size: 12.5px; color: #a99d88; white-space: nowrap; }
 .alch-uses b { color: #ffd27a; }
 .alch-dots { display: flex; gap: 5px; }
 .alch-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; border: 1px solid rgba(220,190,130,0.4); background: rgba(0,0,0,0.6); }
@@ -2118,13 +2149,14 @@ html.m *::-webkit-scrollbar { width: 6px; height: 6px; }
 .cls-bar em { font-style: normal; text-align: right; color: #f0dcae; }
 .cls-kv { display: flex; gap: 8px; font-size: 12px; } .cls-kv span { flex: none; width: 70px; color: #a99d88; } .cls-kv b { color: #e0d4bc; font-weight: 500; }
 .cls-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.cls-foot > span:last-child { display: flex; align-items: stretch; gap: 10px; }
 .cls-note { font-size: 12px; color: #a99d88; }
 @media (max-width: 900px) { html:not(.m) .cls-main { grid-template-columns: 180px 1fr; } html:not(.m) .cls-view { grid-template-columns: 1fr; grid-template-rows: 260px minmax(0, 1fr); } html:not(.m) .cls-cols { grid-template-columns: 1fr; } }
 
 /* the parts workbench (parts.js): the weapons on the left, the one chosen on the right (what it goes up to, the numbers before and after,
    the parts it takes), the parts held along the foot. Dark iron and old gold; the rarity colours only in the names and the fine lines */
 .pb-wrap { position: relative; width: min(1100px, 96vw); height: min(680px, 94vh); display: flex; flex-direction: column; gap: 10px; padding: 18px 22px 16px; border: 1px solid #070605; border-radius: 3px; color: var(--text); }
-.pb-head { display: flex; justify-content: space-between; align-items: center; padding: 0 6px; }
+.pb-head { display: flex; justify-content: space-between; align-items: center; padding: 0 16px; }
 .pb-title { font-family: var(--display); font-size: 23px; font-weight: 700; color: var(--gold2); letter-spacing: 0.14em; text-shadow: 0 1px 0 #000, 0 0 16px rgba(201,164,92,0.25); }
 .pb-tag { font-family: var(--serif); font-size: 12px; font-weight: 700; letter-spacing: 0.12em; padding: 1px 9px; margin-left: 12px; vertical-align: 4px; color: var(--gold2); border: 1px solid rgba(201,164,92,0.55); border-radius: 2px; background: rgba(0,0,0,0.35); }
 .pb-tag.free { color: #b9d8a4; border-color: rgba(150,190,120,0.55); }
@@ -2186,7 +2218,7 @@ html.m *::-webkit-scrollbar { width: 6px; height: 6px; }
 .pb-side.fin .pb-sec { display: none; }
 @keyframes pbIn { from { box-shadow: inset 0 0 0 1px #fff7dc, 0 0 22px rgba(236,212,154,0.45); } }
 .pb-empty { margin: auto; text-align: center; color: var(--dim); line-height: 1.8; }
-.pb-foot { display: flex; align-items: flex-end; gap: 12px; padding-top: 8px; border-top: 1px solid rgba(170,138,84,0.25); }
+.pb-foot { display: flex; align-items: flex-end; gap: 12px; padding: 8px 16px 0; border-top: 1px solid rgba(170,138,84,0.25); }
 .pb-mix { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .pb-mh { display: flex; align-items: baseline; gap: 12px; }
 .pb-mh b { font-size: 13px; letter-spacing: 0.18em; color: var(--gold); white-space: nowrap; }
@@ -2677,8 +2709,8 @@ html.m :is(#inv-ui .iv-grid, body) > .iv-it :is(.iv-val, .iv-def, .iv-n) { paddi
 /* ---- a skill coming with every slot full: the new one beside the ones held (ui.js UI.skillSwap) ---- */
 .panel.skp { width: min(1040px, 96vw); padding: 22px 26px 20px; }
 .panel.skp.one { width: min(820px, 96vw); }
-.skp h2 { margin-bottom: 6px; }
-.skp-why { font-size: 13.5px; color: #ddd3c0; line-height: 1.6; }
+.skp h2 { margin-bottom: 6px; text-align: center; }
+.skp-why { font-size: 13.5px; color: #ddd3c0; line-height: 1.6; text-align: center; }
 .skp-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 18px; margin-top: 14px; align-items: start; }
 .skp.one .skp-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .skp-lab { font: 700 12px/1.2 var(--serif, serif); letter-spacing: 0.18em; color: var(--gold); padding-bottom: 5px; margin-bottom: 8px; border-bottom: 1px solid rgba(201,164,92,0.28); }
@@ -2696,6 +2728,11 @@ html.m :is(#inv-ui .iv-grid, body) > .iv-it :is(.iv-val, .iv-def, .iv-n) { paddi
 /* (the way out stays in sight at the panel's foot when the cards do not all fit - a phone - and the panel scrolls) */
 .skp-act { position: sticky; bottom: -20px; z-index: 2; display: flex; justify-content: flex-end; align-items: center; gap: 14px; margin: 6px -26px -20px; padding: 12px 26px 16px; background: linear-gradient(180deg, rgba(17,15,12,0), rgba(17,15,12,0.97) 34%); }
 .skp-act span { font-size: 12.5px; color: var(--dim); }
+/* (a PC: the cards scroll between the heading and the way out, and the frame is left whole) */
+html:not(.m) .panel.skp { display: flex; flex-direction: column; overflow: hidden; }
+html:not(.m) .skp > * { flex: none; }
+html:not(.m) .skp > .skp-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; margin: 12px -6px 0; padding: 2px 6px; }
+html:not(.m) .skp > .skp-act { position: static; margin: 10px 0 0; padding: 0 14px 4px; background: none; }
 .skp .wc-legend, .skp .sc-a { display: none; }
 .skp .sc { border: 1px solid rgba(255,255,255,0.08); border-left: 3px solid var(--rc); background: rgba(255,255,255,0.025); padding: 0.65em 0.8em; display: flex; flex-direction: column; gap: 0.4em; font-size: 13px; }
 .skp .sc.ult { background: linear-gradient(90deg, rgba(255,210,120,0.08), rgba(255,255,255,0.02)); }

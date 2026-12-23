@@ -1090,7 +1090,7 @@
   add({ id: 'ff_rimewraith', fields: ['frozen'], plan: 'wraith', name: '霜の亡霊', icon: '🥶', hp: 105, dmg: 11, speed: 5.2, size: 1, attack: 'frostfan', range: 26, cd: 2.8, ai: 'ranged', hover: true, blink: true, undead: true, el: 'ice', elRes: { ice: 0.6 }, elem: 'frost', sound: 'wail', pitch: 1.2, unlockK: 4, rarity: 'uncommon', color: '#a8d8f0', eye: '#e8ffff', orn: 'ice',
     desc: '氷窟に眠る者の凍った魂。追ってくる霜の弾を三つ放ち、床にも霜を走らせる。近づくと掻き消えるように移る。' });
   add({ id: 'ff_icewarden', fields: ['frozen'], plan: 'golem', name: '氷の番人', icon: '💠', hp: 320, dmg: 24, speed: 3.2, size: 0.85, attack: 'shardline', range: 16, cd: 3.6, ai: 'melee', h: 2.7, big: true, shield: 0.5, el: 'ice', elRes: { ice: 0.6 }, elem: 'frost', sound: 'rumble', pitch: 1.0, unlockK: 4, rarity: 'rare', color: '#9ac8e0', eye: '#e0f8ff', orn: 'crystal',
-    desc: '氷窟を守る結晶の巨人。一筋に突き上がる氷の棘を走らせ、近づけば両拳を打ちつける。吹雪をまとうと寄るだけで凍える。厚い結晶の殻を持つ。' });
+    desc: '氷窟を守る結晶の巨人。一筋に突き上がる氷の棘を走らせ、近づけば両拳を打ちつける。吹雪を纏うと寄るだけで凍える。厚い結晶の殻を持つ。' });
   add({ id: 'ff_seraph', fields: ['sanctum'], plan: 'seraph', name: '堕天使', icon: '😇', hp: 140, dmg: 24, speed: 5.0, size: 1, attack: 'smite', range: 34, cd: 3.2, ai: 'ranged', hover: true, blink: true, sound: 'wail', pitch: 1.4, unlockK: 4, rarity: 'rare', eye: '#fff0c0',
     desc: '偽りの空に仕える顔のない使徒。足元の輪へ光の柱を落とし、十字の光で逃げ道を断つ。頭の輪が白く輝いたら遮蔽へ隠れろ。' });
   add({ id: 'ff_cloudguard', fields: ['sanctum'], plan: 'gargoyle', name: '天使像', icon: '🗽', hp: 125, dmg: 8, speed: 4.2, size: 1.05, attack: 'gust', range: 15, cd: 3.2, ai: 'ranged', flyer: true, h: 1.4, sound: 'screech', pitch: 0.6, unlockK: 4, rarity: 'uncommon', color: '#e8e4dc', eye: '#ffd090',

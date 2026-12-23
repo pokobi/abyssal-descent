@@ -67,8 +67,8 @@ html.m-play #m-ui, html.m-play #m-btns { display: block; }
 .dial .gather { display: none; }
 .dial .gather .bg { stroke: #f1e4c4; stroke-opacity: .25; stroke-width: 2.4; }
 .dial .gather .pr { stroke-width: 2.6; }
-.dial .v1 { stroke: #d8cdb0; } .dial .v2 { stroke: #e8c06a; } .dial .v3 { stroke: #f0914a; } .dial .v4 { stroke: #ffe08c; }
-.dial .l2, .dial .l3 { fill: #a89a78; } .dial .l2.on { fill: #ffe08c; } .dial .l3.on { fill: #ffb070; }
+.dial .v1 { stroke: #d8cdb0; } .dial .v2 { stroke: #e8c06a; } .dial .v3 { stroke: #f0914a; } .dial .v4 { stroke: #ffe08c; } .dial .v5 { stroke: #fff4de; filter: drop-shadow(0 0 1.5px #ff7a2a); }
+.dial .l2, .dial .l3, .dial .l4 { fill: #a89a78; } .dial .l2.on { fill: #ffe08c; } .dial .l3.on { fill: #ffb070; } .dial .l4.on { fill: #fff4de; }
 .mb .mid { position: absolute; inset: 0; display: grid; place-items: center; }
 .mb .mid .pc { width: 37px; height: 37px; }
 .mb .mid.cd .pc { opacity: .32; }
@@ -135,7 +135,7 @@ html.m-off #lbar { visibility: hidden; }
 #m-hl small { grid-column: 1 / 3; font: 500 12px/1 var(--serif); color: var(--text, #ece4d2); }
 #m-hl .pips { margin-left: 10px; display: flex; gap: 6px; align-items: center; } #m-hl .no { display: none; }
 #m-hl .pips u { width: 7px; height: 7px; transform: rotate(45deg); background: rgba(var(--ln), .3); }
-#m-hl .pips .v1 { background: #d8cdb0; } #m-hl .pips .v2 { background: #e8c06a; } #m-hl .pips .v3 { background: #f0914a; }
+#m-hl .pips .v1 { background: #d8cdb0; } #m-hl .pips .v2 { background: #e8c06a; } #m-hl .pips .v3 { background: #f0914a; } #m-hl .pips .v5 { background: #fff4de; }
 /* the weapon in hand and, dim, what a tap takes up */
 #m-gun { position: absolute; pointer-events: auto; touch-action: none; transition: opacity .2s; }
 #m-gun > .mx { transform-origin: 0 0; display: flex; align-items: center; justify-content: flex-end; gap: 7px; color: #f4ead2; font: 600 13px/1 var(--serif); white-space: nowrap; }

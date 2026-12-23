@@ -729,6 +729,8 @@
   const lay = (f, b) => { const z = new THREE.Vector3(-f[0], -f[1], -f[2]).normalize(), y = new THREE.Vector3(b[0], b[1], b[2]); y.addScaledVector(z, -y.dot(z)).normalize(); const e = new THREE.Euler().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(y, z), y, z)); return [e.x, e.y, e.z]; };
   const BDH = lay([-0.62, 0.62, -0.48], [0.05, 0.55, 0.83]);
   M('u_bandolier_ch', () => {
+    // (its steps as they come now, drawn in all the faster for them: castanim_hold.js stepsNow)
+    const st = G.CastHold && G.CastHold.stepsNow(), z = st ? st[0] / 0.7 : 1, at1 = (t) => (t < 1.56 ? t * z : t - 1.56 * (1 - z)), as = (L) => (z === 1 ? L : L.map((q) => (Array.isArray(q) ? [at1(q[0])].concat(q.slice(1)) : Object.assign({}, q, { t: at1(q.t) }))));
     const TAKE = 0.27, k = (side) => {
       const X = BDX[side > 0 ? 0 : 1], at = (x, y, z) => [X[0] + x, X[1] + y, X[2] + z], ks = [
         { t: 0, p: LOW, q: LOWQ, f: 'relax' },
@@ -743,11 +745,11 @@
       for (let t = 1.5, i = 0; t < 90; i++) { t += 0.95 + 0.12 * (i % 3); ks.push({ t, p: at(-0.036, 0.026 + (i % 2 ? 0.002 : -0.004), 0.026), e: 's', s: 0.0034 }); }
       return ks;
     };
-    return { dur: 90, hit: TAKE, both: true, prop: () => bdSet('R'), main: k(1), off: k(-1),
-      body: [{ t: 0 }, { t: 0.16, d: 0.02, p: -0.07, f: -0.01 }, { t: TAKE, d: 0.025, p: -0.075 }, { t: 0.56, p: 0.012, d: 0.006, f: -0.02 }, { t: 0.7, p: 0.012, d: 0.006, f: -0.02 },
-        { t: 0.84, d: 0.016, f: -0.028, p: 0.01 }, { t: 1.4, d: 0.016, f: -0.028, p: 0.01 }, { t: 1.56, d: 0.03, f: -0.036, p: 0.006, s: 0.0006 }, { t: 90, d: 0.03, f: -0.036, p: 0.006, s: 0.0006 }],
-      jolt: [[TAKE, 0.05]], snd: [[0, 'cl', 1.1], [0.14, 'cl', 1.2], [0.42, 'sw', 0.16, 0.14], [0.6, 'cl', 0.9], [0.72, 'cl', 0.9], [1.42, 'cl', 1.2]],
-      tick: (c, t, rig) => bdBoth(c, t, rig, () => t >= TAKE) };
+    return { dur: 90, hit: TAKE * z, both: true, prop: () => bdSet('R'), main: as(k(1)), off: as(k(-1)),
+      body: as([{ t: 0 }, { t: 0.16, d: 0.02, p: -0.07, f: -0.01 }, { t: TAKE, d: 0.025, p: -0.075 }, { t: 0.56, p: 0.012, d: 0.006, f: -0.02 }, { t: 0.7, p: 0.012, d: 0.006, f: -0.02 },
+        { t: 0.84, d: 0.016, f: -0.028, p: 0.01 }, { t: 1.4, d: 0.016, f: -0.028, p: 0.01 }, { t: 1.56, d: 0.03, f: -0.036, p: 0.006, s: 0.0006 }, { t: 90, d: 0.03, f: -0.036, p: 0.006, s: 0.0006 }]),
+      jolt: as([[TAKE, 0.05]]), snd: as([[0, 'cl', 1.1], [0.14, 'cl', 1.2], [0.42, 'sw', 0.16, 0.14], [0.6, 'cl', 0.9], [0.72, 'cl', 0.9], [1.42, 'cl', 1.2]]),
+      tick: (c, t, rig) => bdBoth(c, t, rig, () => t >= TAKE * z) };
   });
   M('u_bandolier_go', () => {
     const BD = G.abilities && G.abilities.BANDOLIER, per = (BD && BD.cur && BD.cur.per) || 4, off = BD ? BD.early : 0.52;

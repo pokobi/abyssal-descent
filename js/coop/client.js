@@ -279,7 +279,7 @@
     }
     // The host's statuses are what a foe really has: they are shown from its snapshots (and tick there). A status you put on it yourself shows at once and is
     // sent to the host (C.status / C.stun below); nothing ticks damage here, so one burn is never counted twice.
-    const SB = ['burn', 'poison', 'bleed', 'frozen', 'frost', 'shock', 'stun', 'slow', 'root', 'fear', 'mark', 'brittle', 'elSlow', 'leak', 'vuln', 'shellSlow', 'bane', 'swirlDn'];
+    const SB = ['burn', 'poison', 'bleed', 'frozen', 'frost', 'shock', 'stun', 'slow', 'root', 'fear', 'mark', 'brittle', 'elSlow', 'leak', 'vuln', 'shellSlow', 'bane', 'swirlDn', 'net', 'bslow'];
     K.mirrorStatus = function (e, n, dt) {
       // (spent: its poison went at one blow here a moment ago, which the host's word does not know of yet; broke: the ice on it was shattered here)
       const s = e.st, mine = e._ssT > performance.now() - 600, spent = e._psT > performance.now() - 700, broke = e._brT > performance.now() - 700;
@@ -433,6 +433,8 @@
     // what of the damage the host worked out was yours (your burning and poison ticking there, a foe you threw into a wall): host.js K.owe
     K.handlers.dcr = function (m, from) { if (from !== 0 || !K.live || !GM.run || GM.run.lobby || !(m.a > 0)) return; GM.run.dmgDealt = (GM.run.dmgDealt || 0) + m.a; if (m.b && typeof m.b === 'object') for (const k in m.b) if (+m.b[k] > 0) G.RunLog.add(k, +m.b[k]); }; // (b: by what it was - runlog.js)
     function pushHit(e, dh, ds, kn, hs, nl, w, hd) { const a = [e._nid, r2(Math.max(0, dh)), r2(Math.max(0, ds)), kn || 0, hs || 0]; if (nl || w || hd) a.push(nl || 0); if (w || hd) a.push(w || 0); if (hd) a.push(1); hits.push(a); }
+    // 数珠つなぎ and 引き波 of your own (skillfull_c.js): the host's foes are chained, and carried, by the host
+    if (G.abilities.fullC) { G.abilities.fullC.onNetTie = (a) => K.send({ t: 'lnk', a }); G.abilities.fullC.onNetEbb = (n, o, d) => K.send({ t: 'udt', n, o: [r2(o.x), r2(o.y), r2(o.z)], d: [+d.x.toFixed(3), +d.z.toFixed(3)] }); }
     // the host's count of the nails in a foe (or in a guardian's parts), unless you have just put one in yourself and its word has not caught up
     K.applyNails = function (e, n) { if (!e || !e.st || e._nlT > performance.now() - 600) return; e.st.nails = n | 0; e.st.nailT = n ? 8 : 0; };
     // 防御ダウン (combat.js C.defDown / C.defStack) you put on a foe: worked out here with your build (総崩れ's x1.5 included), shown at once, and sent
@@ -460,11 +462,11 @@
       return ke.call(C, e, info, ov);
     };
     // a status you put on a foe is worked out here with your build, then handed to the host in full (it ticks the damage there)
-    const SS = ['burn', 'burnPow', 'burnLv', 'burnDps', 'burnK', 'burnWR', 'burnWN', 'swirlDn', 'swirlEl', 'poison', 'poisonPow', 'poisonStacks', 'frost', 'frostStacks', 'frozen', 'shock', 'shockLv', 'stun', 'slow', 'root', 'fear', 'mark', 'markMul', 'brittle', 'brittleK', 'elSlow', 'leak', 'leakK', 'vuln', 'shellSlow', 'shellSlowK', 'bane'];
+    const SS = ['burn', 'burnPow', 'burnLv', 'burnDps', 'burnK', 'burnWR', 'burnWN', 'swirlDn', 'swirlEl', 'poison', 'poisonPow', 'poisonStacks', 'frost', 'frostStacks', 'frozen', 'shock', 'shockLv', 'stun', 'slow', 'root', 'fear', 'mark', 'markMul', 'brittle', 'brittleK', 'elSlow', 'leak', 'leakK', 'vuln', 'shellSlow', 'shellSlowK', 'bane', 'net', 'bslow'];
     const ssOut = new Map();
     // Only the kinds that changed go up. The rest are the host's own, shown here with half a second kept on each (mirrorStatus): sent back with
     // every tick of a fire, they were put on anew each time, and a stun or a fright on a foe that was kept burning never ran out.
-    const SG = [['burn', 'burnPow', 'burnLv', 'burnDps', 'burnK', 'burnWR', 'burnWN'], ['swirlDn', 'swirlEl'], ['poison', 'poisonPow', 'poisonStacks'], ['frost', 'frostStacks'], ['frozen'], ['shock', 'shockLv'], ['stun'], ['slow'], ['root'], ['fear'], ['mark', 'markMul'], ['brittle', 'brittleK'], ['elSlow'], ['leak', 'leakK'], ['vuln'], ['shellSlow', 'shellSlowK'], ['bane']];
+    const SG = [['burn', 'burnPow', 'burnLv', 'burnDps', 'burnK', 'burnWR', 'burnWN'], ['swirlDn', 'swirlEl'], ['poison', 'poisonPow', 'poisonStacks'], ['frost', 'frostStacks'], ['frozen'], ['shock', 'shockLv'], ['stun'], ['slow'], ['root'], ['fear'], ['mark', 'markMul'], ['brittle', 'brittleK'], ['elSlow'], ['leak', 'leakK'], ['vuln'], ['shellSlow', 'shellSlowK'], ['bane'], ['net'], ['bslow']];
     const sendStatus = (e) => {
       const q = e._stSeen || {}, o = ssOut.get(e._nid) || {}; let any = false;
       for (const g of SG) { if (g[0] === 'stun' ? !(e.st.stun > Math.max(q.stun || 0, stunSeen(e)) + 0.02) : g[0] === 'frozen' ? !(e.st.frozen > (q.frozen || 0) + 0.02) : !g.some((k) => e.st[k] !== q[k])) continue; for (const k of g) if (e.st[k]) { o[k] = e.st[k] === true ? 1 : +(+e.st[k]).toFixed(2); any = true; } }
@@ -525,6 +527,10 @@
     // (g, v: how near a chain draws it in and how fast, combat.js C.reel; none: the hook's own way)
     C.onReel = (e, g, v) => { if (K.live && remoteOf(e) && !e.boss) K.send(g ? { t: 'rel', n: e._nid, g: r2(g), v: r2(v) } : { t: 'rel', n: e._nid }); };
     G.Elem.onNetStatus = function (e) { if (remoteOf(e)) sendStatus(e); };
+    // (せり上がり・水柱・氷河期・引きずり込み: what a foe is to be moved by is done on the host, skillfull_b.js. Not in a bout: the rival is moved
+    // from your own page - to the host, whose rival you may be, it would be you that is meant)
+    if (G.abilities.fullB) G.abilities.fullB.toHost = (m) => { if (!K.live || K.role !== 'guest' || K.boutOn()) return false; K.send({ t: 'skb', k: m.k, a: m.a, v: m.v }); return true; };
+    if (G.abilities.fullA) G.abilities.fullA.onNetHaul = (e, f, l) => { if (e._rep) K.send({ t: 'skw', n: e._nid, d: [+f.x.toFixed(3), +f.z.toFixed(3)], l: +l.toFixed(2) }); }; // (串刺し: the host carries it)
     const xsOut = [];
     // (el: an element whose status stops, or 'frozen': the ice on it shattered)
     G.Elem.onNetStop = function (e, el) { if (!remoteOf(e)) return; xsOut.push([e._nid, el]); if (el === 'frozen') e._brT = performance.now(); };

@@ -19,7 +19,7 @@
     ['ult_inferno', '煉獄', '🏮', 'epic', 7800, 120, '8秒間、自分の周囲12mを業火で包んで敵を炎上させる。', { r: 12, dur: 8, dps: 110 }],
     ['ult_shadow', '闇討ち', '🥷', 'epic', 8200, 125, '10秒間透明になり、会心率+60%・会心ダメージ+50%。', { dur: 10 }],
     ['ult_orbital', '衛星砲', '🛰️', 'legendary', 9400, 130, '6秒間、照準地点を追う天からの光線が地上を焼き払う。', { dur: 6, dps: 360, r: 3.2 }],
-    ['ult_sanctuary', '結界', '⛩️', 'epic', 7200, 120, '10秒間、足元に結界を展開。結界内では毎秒HP1.2%回復・敵に継続ダメージと鈍化。', { r: 10, dur: 10, dps: 70 }],
+    ['ult_sanctuary', '結界', '⛩️', 'epic', 7200, 120, '10秒間、結界を展開。結界内では毎秒HP1.2%回復・敵に継続ダメージと鈍化。', { r: 10, dur: 10, dps: 70 }],
     ['ult_bloodstorm', '血の雨', '🧛', 'epic', 8000, 120, '8秒間、周囲15mの敵からHPを吸い続けて与ダメの5%を回復する。', { r: 15, dur: 8, dps: 110 }],
     ['ult_overcharge', '過充電', '🔋', 'epic', 6800, 95, '全スキルとグラップルのクールタイムを即リセット。10秒間、スキルのクールタイム-70%。', { dur: 10 }],
     ['ult_titan', '巨人化', '🗿', 'epic', 8600, 140, '12秒間、最大HP+80%・近接ダメージ+150%・パイルドライバーのダメージ+100%・被ダメ-20%。', { dur: 12 }],
@@ -34,6 +34,8 @@
     ['ult_mark', '標的指定', '💯', 'epic', 8200, 120, '見えている敵を照準に近い順に8体まで指定する。8秒間、指定した敵は壁越しに見えてどこに当てても会心。', { n: 8, dur: 8 }],
     // (擲弾兵's first ultimate since 2026-11-29: its own block at the end of this file)
     ['ult_bandolier', '絨毯爆撃', '💣', 'epic', 7800, 120, '前方へ扇状にグレネードを8個投げ撒く。所持している投擲物の種類が混ざる。所持数は減らない。', { n: 8 }],
+    // (skillnew_a.js: len the line the shells walk along, one every len / n of it)
+    ['ult_train', '列車砲', '🚂', 'legendary', 9200, 130, '始点から36mの線に沿って巨大な砲弾を6発落とす。1発ごとに半径6mへ480ダメージ。', { len: 36, r: 6, n: 6, dmg: 480 }],
   ];
   G.ULTS = UL.map(([id, name, icon, rarity, price, cd, desc, p]) => ({ id, name, icon, rarity, price, cd, desc, p, kind: 'ult', ult: true }));
   for (const u of G.ULTS) G.SKILL_BY_ID[u.id] = u;
@@ -73,9 +75,9 @@
       case 'ult_meteor': {
         // each one: a warning circle on the floor, a burning rock that falls into it in exactly 1 s, and the blast as it lands
         // (none falls in the next area: those still to come stay behind with this one)
-        const c = aimPt(60), n = p.n + (m.x_more ? 5 : 0), er = p.r * (1 + (st.explosionRadius || 0)), w0 = G.world;
+        const c = place && place.at ? place.at.clone() : aimPt(60), n = p.n + (m.x_more ? 5 : 0), er = p.r * (1 + (st.explosionRadius || 0)), fall = A.fallPlan(sk, n - 1, true), w0 = G.world;
         for (let i = 0; i < n; i++) {
-          const pt = i ? c.clone().add(V(U.rand(-p.r, p.r), 0, U.rand(-p.r, p.r))) : c.clone();
+          const pt = i ? c.clone().add(V(fall[i - 1][0] * p.r, 0, fall[i - 1][1] * p.r)) : c.clone();
           A.task(() => {
             if (G.world !== w0) return;
             const fl = G.world.floorBelow(pt.x, pt.y + 3, pt.z); if (fl > -50) pt.y = fl;
@@ -146,7 +148,7 @@
         G.ui.tint('rage', p.dur); G.sfx.monster(null, 'roar', 1.3, 0.6); break;
       case 'ult_blackhole': {
         // a gravity well (its black heart and the disk turning round it: vfx.js, through the zone), then it collapses into a blast of r x 0.75
-        const pt = aimPt(45);
+        const pt = place && place.at ? place.at.clone() : aimPt(45);
         C.zone(pt, p.r, p.dur, 'gravity', 0, { onEnd: () => { C.explode(pt.clone().add(V(0, 1, 0)), p.r * 0.75, sc(p.dmg) * (m.x_crush ? 1.6 : 1), Object.assign({ color: 0xa070ff }, info)); VX.nova(pt.clone(), p.r * 0.75 * (1 + (P.stats.explosionRadius || 0)), 0.25, { style: 'dark' }); P.addShake(0.6); } });
         if (m.x_tear) C.zone(pt, p.r, p.dur, 'grasp', sc(80), { interval: 0.5 });
         G.sfx.magic(pt, 'dark'); G.sfx.rumble(p.dur, 0.8); break;
@@ -158,7 +160,7 @@
           VX.nova(c, p.r, dur, { style: 'emp', dome: false });
           const n = A.radial(c, p.r, dur, (e) => {
             const q = e.centerPos();
-            VX.pillar(e.pos.clone(), 0.7, 30, 0x9ab8ff, 0.28, { c2: 0xffffff, ground: false, speed: 10 });
+            VX.pillar(e.pos.clone(), [0.7, 0.9, 1.15][ch.i], 30, 0x9ab8ff, 0.28, { c2: 0xffffff, ground: false, speed: 10 });
             G.fx.lightning(q.clone().add(V(U.rand(-3, 3), 30, U.rand(-3, 3))), q, 0xe0e8ff);
             G.fx.ring(e.pos.clone(), 2, 0xc0d8ff, 0.3); G.fx.flash(q, 0xc0d0ff, 40, 0.15, 14);
             C.damageEnemy(e, sc(p.dmg) * k, Object.assign({ el: 'volt' }, info)); if (!C.ccBoss(e)) C.stun(e, m.x_stun ? 3 : 1.5);
@@ -168,6 +170,7 @@
         };
         if (!strike(1)) G.ui.toastSmall('⚡ 雷は天を裂いた — 敵がいない');
         if (m.x_twice) A.task(() => strike(1), 1.0);
+        if (m.x_cloud && A.full(id)) A.fullC.cloud(p.r, sc(p.dmg)); // (雷雲: skillfull_c.js)
         break;
       }
       case 'ult_phoenix':
@@ -182,13 +185,14 @@
         G.sfx.mech('boltBack'); G.sfx.mech('boltFwd', 0.15); break;
       case 'ult_legion': {
         const n = p.n + (m.x_more ? 5 : 0), L = A.ultC ? A.ultC.legion(m, p.dur, sc(p.dmg), m.x_explode ? sc(150) : 0) : null; // (its upgrades: the block below)
-        for (let i = 0; i < n; i++) { const a = A.summonSkeleton(P.pos.clone().add(V(Math.cos(i * 6.28 / n) * 2.5, 0, Math.sin(i * 6.28 / n) * 2.5)), p.dur, sc(p.dmg), m.x_explode ? sc(150) : 0, L ? L.opt() : undefined); if (L) L.add(a); }
+        for (let i = 0; i < n; i++) { const at = place && place.marks && place.marks[i], a = A.summonSkeleton(at ? V(at[0], at[3], at[1]) : P.pos.clone().add(V(Math.cos(i * 6.28 / n) * 2.5, 0, Math.sin(i * 6.28 / n) * 2.5)), p.dur, sc(p.dmg), m.x_explode ? sc(150) : 0, Object.assign({ yaw: P.yaw + Math.PI }, L ? L.opt() : null)); if (L) L.add(a); }
         G.sfx.monster(P.pos, 'groan', 1.1, 0.8); break;
       }
       case 'ult_tsunami': {
         // a wall of water rises in front of you and rolls 30 m along your aim: each foe in its lane is hit when its leading edge reaches him
         const f = P.forward(); f.y = 0; f.normalize();
         const a = P.pos.clone(), speed = 22, mid = a.clone().addScaledVector(f, p.len / 2);
+        const ebb = m.x_ebb ? A.fullC.ebb(a, f, p, speed, m.x_second ? 0.8 : 0) : null; // (引き波: skillfull_c.js)
         const wave = (k) => {
           const W = VX.wave(a, f, p.len, p.w, speed, { start: 1.5 });
           if (VX.debug) VX.dbgLane(a, f, p.len, p.w);
@@ -199,7 +203,7 @@
               if (hit.has(e)) continue;
               const rx = e.pos.x - a.x, rz = e.pos.z - a.z, along = rx * f.x + rz * f.z, side = Math.abs(rx * f.z - rz * f.x);
               if (along < -1 || along > front || side > p.w / 2) continue;
-              hit.add(e); C.damageEnemy(e, sc(p.dmg) * k, Object.assign({ knock: 22 * k, dir: f.clone().setY(0.4) }, info));
+              hit.add(e); if (ebb) ebb.add(e); C.damageEnemy(e, sc(p.dmg) * k, Object.assign({ knock: 22 * k, dir: f.clone().setY(0.4) }, info));
             }
             t += dt;
             return t <= W.travel + 0.05;
@@ -212,9 +216,9 @@
       }
       case 'ult_cryo': {
         // a dome of frost swells out to r, freezing each foe as it reaches him; spikes of ice burst up along its edge
-        const c = P.pos.clone(), dur = 0.6, hit = [];
+        const c = P.pos.clone(), dur = 0.6, hit = [], age = m.x_iceage && A.full(id) ? A.fullB.iceAge(c, p.r, dur) : null; // (氷河期: skillfull_b.js)
         VX.nova(c, p.r, dur, { style: 'ice' }); VX.area(c, p.r, 'frost', dur + 1.6, { grow: dur });
-        A.radial(c, p.r, dur, (e) => { hit.push(e); G.Elem.wet(e); C.damageEnemy(e, sc(p.dmg), Object.assign({ el: 'ice', frz: ch.t }, info)); });
+        A.radial(c, p.r, dur, (e) => { hit.push(e); G.Elem.wet(e, ch.t); C.damageEnemy(e, sc(p.dmg), Object.assign({ el: 'ice', frz: ch.t }, info)); if (age) age(e); });
         if (m.x_shatter) A.task(() => { for (const e of hit) if (e.alive) { C.damageEnemy(e, sc(p.dmg), Object.assign({ el: 'ice' }, info)); G.fx.sparks(e.centerPos(), null, 10, 0xd8f0ff, 5); VX.spikes([e.pos.clone()], { kind: 'ice', r: 1.2, h: 1.6, n: 4, dur: 0.5 }); } G.sfx.ice(P.pos); }, 1.5);
         if (m.x_armor) tmp('ult_cryo_armor', 8, { armor: 0.24 }, '🛡️');
         G.fx.flash(P.chestPos(), 0xd8f0ff, 70, 0.4, 30); G.sfx.magic(P.pos, 'ice'); break;
@@ -229,8 +233,8 @@
         if (A.augB) A.augB.shadow(sk, m, p.dur);
         VX.nova(P.pos.clone(), 4, 0.3, { style: 'dark' }); G.fx.smoke(P.pos.clone().add(V(0, 0.6, 0)), 18, 1.3, 0x1a1024, 0.5, 1.3);
         G.sfx.magic(P.pos, 'dark'); break;
-      case 'ult_orbital': A.auras.push({ kind: 'beam', t: p.dur, r: p.r, dps: sc(p.dps), pt: aimPt(70), track: m.x_track ? 9 : 3, sk: id }); G.sfx.zap && G.sfx.zap(P.pos); break;
-      case 'ult_sanctuary': { const c = P.pos.clone(); A.auras.push({ kind: 'holy', t: p.dur, r: p.r, dps: sc(p.dps), c, heal: (m.x_heal ? 0.02 : 0.012) * A.effK(sk), follow: !!m.x_follow, sk: id }); VX.nova(c, p.r, 0.35, { style: 'holy', dome: false }); G.sfx.magic(P.pos, 'holy'); break; }
+      case 'ult_orbital': A.auras.push({ kind: 'beam', t: p.dur, r: p.r, dps: sc(p.dps), pt: place && place.at ? place.at.clone() : aimPt(70), track: m.x_track ? 9 : 3, sk: id }); if (m.x_twin) A.fullC.twin(A.auras[A.auras.length - 1]); G.sfx.zap && G.sfx.zap(P.pos); break;
+      case 'ult_sanctuary': { const c = place && place.at && !m.x_follow ? place.at.clone() : P.pos.clone(); A.auras.push({ kind: 'holy', t: p.dur, r: p.r, dps: sc(p.dps), c, heal: (m.x_heal ? 0.02 : 0.012) * A.effK(sk), follow: !!m.x_follow, sk: id }); VX.nova(c, p.r, 0.35, { style: 'holy', dome: false }); G.sfx.magic(P.pos, 'holy'); break; }
       case 'ult_bloodstorm': A.auras.push({ kind: 'drain', t: p.dur, at: G.game.time, r: p.r, dps: sc(p.dps), follow: true, ls: m.x_ls ? 0.08 : 0.05, big: !!m.x_ls, over: !!m.x_over, sk: id }); VX.nova(P.pos.clone(), p.r, 0.4, { style: 'blood', dome: false }); G.sfx.magic(P.pos, 'dark'); break;
       case 'ult_overcharge':
         P.ocCd = Math.max(0.12, 0.3 * Math.pow(0.95, A.totalLv(sk))); C.cdResetAll(); P.pileCd = 0; tmp('ult_overcharge', p.dur, { skillDmg: m.x_power ? 0.3 : 0, moveSpeed: m.x_volt ? 0.2 : 0 }, '🔋', '過充電');
@@ -283,7 +287,7 @@
       }
       // (支援砲撃 / 突破 / 標的指定: their own block at the end of this file. False: nothing has gone off yet - the flare is only taken in
       // the hand, or put away again - and the cooldown waits)
-      default: ok = !!(A.ult3 && A.ult3(sk, { p, pw, sc, tmp, info, m, ch, place }));
+      default: ok = A.newCast && A.newCast[id] ? !!A.newCast[id](sk, p, m, sc, place) : !!(A.ult3 && A.ult3(sk, { p, pw, sc, tmp, info, m, ch, place }));
     }
     if (!ok) return;
     if (G.CastAnim) G.CastAnim.cast(id);   // (the arms' motion of the cast: castanim.js)
@@ -318,7 +322,7 @@
         if (a.t <= 0) A.auras.splice(i, 1);
         continue;
       }
-      if (a.kind === 'beam') a.pt.lerp(A.aim(70).floorPt, Math.min(1, dt * (a.track || 3)));
+      if (a.seek) a.seek(dt); else if (a.kind === 'beam') a.pt.lerp(A.aim(70).floorPt, Math.min(1, dt * (a.track || 3)));
       VX.auraTick(a, c, dt); // (its look: vfx.js, the same on every screen)
       if (a.tick <= 0) {
         a.tick = 0.5;
@@ -428,7 +432,7 @@
     // time let go: a ring of it runs back out over the ground
     VX.nova(P.pos.clone(), 30, 0.45, { style: 'time', dome: false });
     if (m.x_after) for (const e of G.enemies.list) {
-      if (!e.alive || e.ally || e.boss) continue;
+      if (!e.alive || e.ally || C.unmoved(e)) continue;
       C.slowFor(e, AFTER.t, AFTER.k);
       G.fx.ring(V(e.pos.x, e.pos.y + 0.06, e.pos.z), Math.max(0.6, (e.radius || 0.5) * 1.6), 0x9cc8ff, 0.4);
     }
@@ -656,7 +660,7 @@
         for (const w of WATCH) if (w.set.has(e)) w.acc.set(e, (w.acc.get(e) || 0) + r);
       }
       if ((src === 'bullet' || src === 'melee') && !info.proc && LG && LG.m.x_cmd && legionOn()) aim(e);
-      if (src === 'melee' && !info.proc && e.alive && !e.boss && on('ult_titan') && skm('ult_titan').x_throw) throwFoe(e, amount);
+      if (src === 'melee' && !info.proc && e.alive && !C.unmoved(e) && on('ult_titan') && skm('ult_titan').x_throw) throwFoe(e, amount);
     } catch (er) { console.error(er); }
     return r;
   };
@@ -1145,7 +1149,7 @@
         if (fw < -er || Math.abs(sd) > er + P.hw + 0.45) continue;
         if (e.pos.y > P.pos.y + P.height + 0.2 || e.pos.y + (e.height || 1.8) < P.pos.y - 0.3) continue;
         hitAt.set(e, now);
-        const big = e.boss || e.big || (e.def && e.def.plan === 'golem');
+        const big = C.unmoved(e) || e.big || (e.def && e.def.plan === 'golem');
         const kd = f.clone().multiplyScalar(0.75).addScaledVector(side, (sd < 0 ? -1 : 1) * 0.6); kd.y = 0.55; kd.normalize();
         C.damageEnemy(e, sc(p.hit), { src: 'skill', ult: true, knock: big ? 0 : 18, dir: kd, pos: e.centerPos() });
         // (轢き潰し: every one met stunned longer, a big one too - the stars knocked out of it)
@@ -1249,7 +1253,7 @@
     const fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     const cand = [];
     for (const e of G.enemies.inRadius(eye, 80)) {
-      if (!e.alive || e.ally || e.dying) continue;
+      if (!e.alive || e.ally || e.dying || e.unseen) continue;
       const c = e.centerPos();
       if (!fr.containsPoint(c)) continue;
       if (!G.world.los(eye, c) && !G.world.los(eye, V(c.x, e.pos.y + (e.height || 1.6) * 0.9, c.z))) continue;

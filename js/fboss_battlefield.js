@@ -745,7 +745,7 @@
     const BS = G.bosses; if (!BS || !BS.Boss || BS.CLS[ID]) return;
     define();
     const def = { id: ID, name: '首無しの騎将', title: 'THE HEADLESS MARSHAL', icon: '🐎', field: true,
-      desc: '首の無い鎧の将。骨の軍馬で古戦場を駆け、破れた軍旗で矢を呼ぶ。',
+      desc: '首のない鎧の将。骨の軍馬で古戦場を駆け、破れた軍旗で矢を呼ぶ。',
       mech: ['首の切り口が弱点', '突撃は横へ・槍の薙ぎは跳ぶ・竿立ちは円から離れる', '矢の雨は旗を撃ち倒すと止まり将がよろめく', 'HP50%で馬が倒れ剣と盾で迫る'] };
     if (!G.BOSS_BY_ID[ID]) G.BOSSES.push(def);
     G.BOSS_BY_ID = Object.fromEntries(G.BOSSES.map((b) => [b.id, b]));

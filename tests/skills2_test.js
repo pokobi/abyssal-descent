@@ -144,7 +144,8 @@ window.__s2 = {
     for (const [id, kind] of [['spear', 'spear'], ['icespear', 'icespear'], ['fireball', 'fireball'], ['waterbolt', 'waterorb']]) {
       const fly = await J(`(() => { __s2.clean(__s2.yaw, 0.03); const P = G.player, e = __s2.dummy(9), s = new THREE.Vector3(Math.cos(P.yaw), 0, -Math.sin(P.yaw));
         e.pos.addScaledVector(s, e.radius + 0.5); e.model.group.position.copy(e.pos); e.updateHits(); const o = P.eyePos(), d = P.forward(); __s2.cast('${id}');
-        const q = G.combat.projectiles.find((p) => p.kind === '${kind}' && p.owner === 'player'); let off = 0, far = 0;
+        let q = null; for (let i = 0; i < 12 && !(q = G.combat.projectiles.find((p) => p.kind === '${kind}' && p.owner === 'player')); i++) G.game.step(1 / 60, 1); let off = 0, far = 0; // (it goes as the hand comes through: CA.MAX_DELAY, 0.12 s)
+       
         for (let i = 0; q && i < 18 && far < 13 && !q.stuck && G.combat.projectiles.includes(q); i++) { G.game.step(1 / 60, 1); const v = q.pos.clone().sub(o); far = v.dot(d); off = Math.max(off, v.addScaledVector(d, -far).length()); }
         return JSON.stringify({ found: !!q, off: +off.toFixed(3), far: +far.toFixed(1) }); })()`);
       ok(fly.found && fly.off < 0.03 && fly.far > 8, `${id} flies where the sights are (${JSON.stringify(fly)})`);

@@ -90,9 +90,9 @@
   window.addEventListener('keydown', (e) => {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
     // (a key being set in the key settings: Alt is not taken - it is kept for the hall's row of menus, lobby_bar.js)
-    if (I.capturing && ALT.has(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); if (G.ui && G.ui.toastSmall) G.ui.toastSmall('Alt は割り当てられません'); return; }
+    if (ALT.has(e.code) && waits()) { e.preventDefault(); e.stopImmediatePropagation(); if (G.ui && G.ui.toastSmall) G.ui.toastSmall('Alt は割り当てられません'); return; }
     // (nor I: it opens and closes the pause menu, game.js)
-    if (I.capturing && e.code === 'KeyI') { e.preventDefault(); e.stopImmediatePropagation(); if (G.ui && G.ui.toastSmall) G.ui.toastSmall('I はポーズ用のため割り当てられません'); return; }
+    if (e.code === 'KeyI' && waits()) { e.preventDefault(); e.stopImmediatePropagation(); if (G.ui && G.ui.toastSmall) G.ui.toastSmall('I はポーズ用のため割り当てられません'); return; }
     // (frozen solid: the bag stays shut - its keys open it straight from here, game.js; the menu still opens)
     if (I.frozen && I.frozen() && ((B.status || []).includes(e.code) || (B.inventory || []).includes(e.code))) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (!e.repeat) I.pressed[e.code] = true;
@@ -114,7 +114,9 @@
   I.capturing = false;
   const synth = (type, code) => { try { window.dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true, cancelable: true })); } catch (err) { /* ignore */ } };
   const BTN = { 1: 'MouseMiddle', 3: 'Mouse4', 4: 'Mouse5' };
-  const wantPseudo = (c) => I.capturing || bound.has(c);
+  // (the key settings taken away while a key was waited for - a shared game's own screen: nothing waits any more)
+  const waits = () => { if (I.capturing && !document.querySelector('#screens .kc-btn.wait')) I.capturing = false; return I.capturing; };
+  const wantPseudo = (c) => waits() || bound.has(c);
   window.addEventListener('mousedown', (e) => {
     const pc = BTN[e.button];
     if (pc && wantPseudo(pc)) { e.preventDefault(); synth('keydown', pc); }
@@ -132,7 +134,7 @@
   window.addEventListener('auxclick', (e) => { if (e.button >= 3 && (wantPseudo(BTN[e.button]) || I.locked)) e.preventDefault(); }, true);
   window.addEventListener('wheel', (e) => {
     const c = e.deltaY < 0 ? 'WheelUp' : e.deltaY > 0 ? 'WheelDown' : null;
-    if (!c || !(I.capturing || (I.locked && bound.has(c)))) return;
+    if (!c || !((I.locked && bound.has(c)) || waits())) return;
     e.preventDefault(); synth('keydown', c); setTimeout(() => synth('keyup', c), 80);
   }, { passive: false, capture: true });
   window.addEventListener('contextmenu', (e) => { if (I.locked || (G.game && G.game.state === 'playing')) e.preventDefault(); });
@@ -151,9 +153,9 @@
     // a wheel direction that is bound to an action no longer switches weapons
     if ((I.locked && !bound.has(e.deltaY < 0 ? 'WheelUp' : 'WheelDown')) || (G.game && G.game.state === 'buff')) { I.wheel += Math.sign(e.deltaY); }
   }, { passive: true });
-  // safety net so Ctrl+W during crouch-walk can't silently kill a run
+  // safety net so Ctrl+W during crouch-walk can't silently kill a run (the bag is up and you still walk in it; the view on its way back)
   window.addEventListener('beforeunload', (e) => {
-    if (G.game && !G.game.debug && (G.game.state === 'playing' || G.game.state === 'paused' || G.game.state === 'buff')) { e.preventDefault(); e.returnValue = ''; }
+    if (G.game && !G.game.debug && ['playing', 'paused', 'buff', 'inv', 'resuming'].includes(G.game.state)) { e.preventDefault(); e.returnValue = ''; }
   });
 
   // A pointer lock with raw (unadjusted) input can take hundreds of ms to come back on some Windows setups, and the page stalls meanwhile
@@ -164,7 +166,11 @@
   I.lockStats = { n: 0, last: 0, max: 0, plain: () => rawSlow };
   // the actions whose keys stay held when the lock is let go in the window (the bag is up and you still walk in it): wherever they are bound
   const KEEP_ACTS = ['forward', 'back', 'left', 'right', 'sprint', 'crouch', 'jump'];
+  // The lock comes some time after it is asked for. One asked for and then given up before it came (the bag shut and opened again at once,
+  // a second boon right after the first) is let go as it arrives: taken, it left the screen that is up without a pointer, or shut it
+  let unwanted = false;
   document.addEventListener('pointerlockchange', () => {
+    if (unwanted && document.pointerLockElement === I.el) { lockT0 = 0; document.exitPointerLock(); return; }
     const was = I.locked;
     I.locked = document.pointerLockElement === I.el;
     if (I.locked && lockT0) {
@@ -184,14 +190,14 @@
     if (!I.el) return;
     // Esc drops out of fullscreen along with the pointer lock: going back into the game goes back into fullscreen too
     if (G.save && G.save.data && G.save.data.settings.fullscreen) I.fullscreen();
-    lockT0 = performance.now();
+    lockT0 = performance.now(); unwanted = false;
     try {
       if (rawSlow) { I.el.requestPointerLock(); return; }
       const p = I.el.requestPointerLock({ unadjustedMovement: true });
       if (p && p.catch) p.catch(() => { try { const p2 = I.el.requestPointerLock(); if (p2 && p2.catch) p2.catch(() => G.emit('lockerror')); } catch (e) { G.emit('lockerror'); } });
     } catch (e) { try { I.el.requestPointerLock(); } catch (e2) { G.emit('lockerror'); } }
   };
-  I.exitLock = function () { if (document.pointerLockElement) document.exitPointerLock(); };
+  I.exitLock = function () { unwanted = true; if (document.pointerLockElement) document.exitPointerLock(); };
   I.fullscreen = function () {
     const de = document.documentElement;
     if (!document.fullscreenElement && de.requestFullscreen) {

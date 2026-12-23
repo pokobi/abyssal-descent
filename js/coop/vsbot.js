@@ -186,7 +186,7 @@
     const q = Array.isArray(m.sp) ? m.sp[m.a === b.id ? 0 : 1] : null;
     Object.assign(b, {
       dead: !inBout(b), max: P.stats.maxHp, hp: P.stats.maxHp, cr: false, run: false, ads: 0, gnd: true, wx: 0, wz: 0, cool: 0, rl: 0, burst: 0, trig: 0, rest: 0, sw: 0, swHit: false, cast: null,
-      stun: 0, fz: 0, root: 0, grace: 0, slow: [], slT: 0, slLv: 0, inv: 0, burn: null, psn: null, tk: 0, tkBy: {}, lastBy: -1, lastKey: '', hurt: 9, mv: V(), sv: V(),
+      stun: 0, fz: 0, root: 0, grace: 0, slow: [], slT: 0, slLv: 0, inv: 0, burn: null, psn: null, tk: 0, tkBy: {}, lastBy: -1, lastKey: '', hurt: 9, mv: V(), hl: null, sv: V(),
       path: null, pi: 0, goT: 0, cutT: 0, stT: 0, stN: 0, stAt: V(), hopT: U.rand(1.5, 3.5), crT: 0, hide: 0, hid: false, lookT: 0, vis: 0, seeT: 0, lost: 9, mem: null, memT: 0,
       ex: 0, ey: 0, tx: 0, ty: 0, errT: 0, head: false, headT: 0, thinkT: U.rand(1.2, 2.4), cd: { dash: [0, 0], wave: U.rand(2, 4), frag: U.rand(4, 8), flash: U.rand(7, 13) }, h: [], c: [], kx: 0, kz: 0, shT: 0,
     });
@@ -285,6 +285,7 @@
     else if (k === 'tm') { if (x >= 0.85) return stun(b, y); const q = b.slow.find((s) => s.s === x); if (q) q.t = Math.max(q.t, y * cut); else b.slow.push({ s: x, t: y * cut }); }
     else if (k === 'kn') { b.vel.x += x; b.vel.z += z; if (y > 0) { b.vel.y = Math.max(b.vel.y, y); if (y > 1) b.gnd = false; } }
     else if (k === 'pl') { b.mv.x += x; b.mv.y += y; b.mv.z += z; }
+    else if (k === 'hl') { b.hl = K.VS.towed(c, by, b.pos); if (b.hl) { b.vel.y = Math.max(b.vel.y, b.hl.up); b.gnd = false; } }
     else if (k === 'sl') { b.slLv = x >= 0.55 ? 4 : x >= 0.45 ? 3 : x >= 0.35 ? 2 : 1; b.slT = Math.max(b.slT, Math.min(8, y)); }
     else if (k === 'bn') { if (!b.burn || b.burn.by === by || b.burn.lv <= x) b.burn = { lv: x, v: y / 10, t: Math.min(20, z), k: b.burn ? b.burn.k : 0.5, by }; }
     else if (k === 'po') b.psn = { v: Math.max(1, x | 0) * y / 10, t: Math.min(20, z), k: b.psn ? b.psn.k : 0.5, by };
@@ -319,6 +320,7 @@
         w.moveBox(b.pos, go, h, HW, tall, { canStep: true, stepH: 0.5 }); if (mv.y * k > 0.02) { b.gnd = false; b.vel.y = Math.max(b.vel.y, 0); }
         mv.multiplyScalar(1 - k); if (mv.lengthSq() < 1e-5) mv.set(0, 0, 0);
       }
+      if (b.hl && (b.dead || b.inv > 0 || !K.VS.tow(b.hl, b.pos, b.vel, dt))) b.hl = null;
       for (let left = dt; left > 1e-5;) {
         const v = b.vel, h = Math.min(left, Math.hypot(v.x, v.z) > 14 ? 1 / 120 : 1 / 60); left -= h;
         if (b.gnd) { const dx = tx - v.x, dz = tz - v.z, dl = Math.hypot(dx, dz), s = Math.min(dl, (spd > 0 && wl > 0 ? 70 : 45) * h); if (dl > 0) { v.x += dx / dl * s; v.z += dz / dl * s; } }
@@ -656,11 +658,10 @@
   const others = () => K.role === 'guest' || (K.live && !B) || (!B && (K.players.size > 1 || K.pend.size > 0));
   // the room as after its guardian: nothing to fight in it, the gate behind closed
   function bare() {
-    const w = G.world, g = w.bossGate;
+    const w = G.world;
     GM.bossEngaged = true; GM.areaCleared = true; GM.bossStartT = 0; GM.dreadLifted = false; GM.objective = null; GM.gateDrop = 0;
     G.bosses.clear(); G.enemies.clear();
-    if (w.ledgeZ) G.bosses.terrain.seal(w);
-    if (g) { w.addCollider(g.x - g.w / 2, 0, g.z0, g.x + g.w / 2, 7, g.z1 + 0.2, { surf: 'metal' }); if (g.pc) g.pc.position.y = 0; }
+    K.Venue.shut(w);
   }
   // a new developer's run whose first area is not built: the guardian's room is entered instead of it
   function newRun(df) {
@@ -739,7 +740,7 @@
     D.bossOverride = null;
     if (GM.run === k.owed.run && k.owed.rp) GM.rewardPending = k.owed.rp;
     // (the run goes on from here: the ways on open, as after a guardian)
-    if (stay && GM.run === k.owed.run && G.world && GM.stage === 'boss') { if (!G.Run.isLast(GM.area)) step(() => G.Areas.openGates(true)); if (GM.rewardPending) GM.rewardIn(900, GM.rewardPending); }
+    if (stay && GM.run === k.owed.run && G.world && GM.stage === 'boss') { step(() => K.Venue.home()); if (!G.Run.isLast(GM.area)) step(() => G.Areas.openGates(true)); if (GM.rewardPending) GM.rewardIn(900, GM.rewardPending); }
   }
   // every way out of it goes through stop first
   let wrapped = false;
@@ -758,7 +759,7 @@
   // (what may be laid on you at once: the words a rival's blow brings, versus.js 'vsh'. d: the way to the CPU, l: how far)
   const NOW = [
     ['st', 'スタン', () => ['st', 2]], ['fz', '凍結', () => ['fz', 2.8]], ['rt', '足止め', () => ['rt', 2]], ['sl', '減速', () => ['sl', 0.45, 3]],
-    ['pl', '引き寄せ', (d, l) => { const k = U.clamp(l - 2, 0, 8); return ['pl', r2(d.x * k), 0, r2(d.z * k)]; }], ['kn', 'ノックバック', (d) => ['kn', r2(-d.x * 16.7), 4, r2(-d.z * 16.7)]], ['tm', '時間減速', () => ['tm', 0.5, 3]],
+    ['pl', '引き寄せ', () => ['hl', 1.65, 24]], ['kn', 'ノックバック', (d) => ['kn', r2(-d.x * 16.7), 4, r2(-d.z * 16.7)]], ['tm', '時間減速', () => ['tm', 0.5, 3]],
     ['bn', '炎上', () => ['bn', 1, r2(10 * 1.6 * (1 + 0.1 * (GM.area - 1)) * C.burnK(1) * (C.ENEMY_DMG || 1)), 4]], ['po', '毒', () => ['po', 3, r2(10 * 0.8 * (1 + 0.1 * (GM.area - 1)) * (C.ENEMY_DMG || 1)), 5]],
   ];
   // the CPU you are up against, while the fight is on

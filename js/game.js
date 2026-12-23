@@ -333,6 +333,8 @@
     G.abilities.rebuildVisuals();
   }
 
+  GM.setWorld = setWorld;
+
   // ---------------- the sky of the open-air fields (dungeons keep the fogged void) ----------------
   // One dome, drawn at infinity (the draw distance never cuts it) after everything solid, so that only the sky that shows is shaded.
   // Along each line of sight d it lays down, in this order:
@@ -926,6 +928,7 @@
     if (G.PStatus && G.PStatus.clearFx) G.PStatus.clearFx();
     if (G.HudX && G.HudX.clearFx) G.HudX.clearFx();
     if (G.HpGuide) G.HpGuide.clear();
+    G.ui.gainClear();
     for (const id of ['lowhp', 'dmg-flash', 'status-tint', 'trial-vig', 'mood-vig']) { const el = document.getElementById(id); if (el) { el.style.opacity = 0; delete el._s; } }
     G.ui.tintT = 0;
   };
@@ -3073,7 +3076,10 @@
   };
   GM.playerDied = function () {
     if (G.Haul) G.Haul.settle(); // (what was on its way to you is put away as you fall: haul.js)
+    if (G.SkillCast) G.SkillCast.putAway(); if (G.WallAim) G.WallAim.putAway(); // (a skill in hand, and what it showed on the floor)
     GM.state = 'dead';
+    // (felled with the bag open by something off the world's own beat - a body going off: it would stay up under the lantern's prompt)
+    if (G.InvUI && G.InvUI.isOpen()) G.InvUI.close();
     G.sfx.death();
     let rec = null, settled = false;
     const settle = () => { if (settled) return; settled = true; GM.clearRun(); rec = recordRun(); if (G.Meta) G.Meta.award({ end: 'death' }); };

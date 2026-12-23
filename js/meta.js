@@ -545,8 +545,8 @@
     };
     const clsRow = (c) => { const sp = M.spent({ buy: {}, cls: { [c.id]: m.cls[c.id] || {} } }); return `<button class="mt-clsb" data-c="${c.id}" style="--cc:${c.col}"><span class="mt-clsi">${c.icon}</span><b>${esc(c.name)}</b>${kitLines(c)}<small>${sp ? `${W.icon}${U.fmt(sp)}` : '—'}</small></button>`; };
     const HU = G.HallUI, s = UI.screen(`<div class="panel mt-wrap">${HU ? HU.title('merit', W.table) : `<h2>${W.icon} ${W.table}</h2>`}${purse()}${lead()}
-      <div class="mt-sec">${W.common}</div><div class="mt-grid">${M.COMMON.map(card).join('')}</div>
-      <div class="mt-sec">${W.cls}</div><div class="mt-clss">${CLS().LIST.map(clsRow).join('')}</div>
+      <div class="pn-scroll"><div class="mt-sec">${W.common}</div><div class="mt-grid">${M.COMMON.map(card).join('')}</div>
+      <div class="mt-sec">${W.cls}</div><div class="mt-clss">${CLS().LIST.map(clsRow).join('')}</div></div>
       <div class="mt-foot"><button class="btn small" id="mt-all">${W.refundAll}</button><button class="btn" id="mt-back">↩ ${HU ? HU.leaveWord(back) : W.back}</button></div></div>`, 'dim mt-screen');
     // (marked as the table: a class's branch opened from here goes back to it in one step, and its 功績の台 button is that same step -
     // the table is never opened again over a branch, so that 戻る never walks back through screens stacked one on another)
@@ -632,7 +632,7 @@
     const HU = G.HallUI, TB = HU && o.tabs, head = TB ? HU.title('armory', 'クラス選びの台') + TB.html('tree') : `<h2>${c.icon} ${esc(c.name)}の強化</h2>`;
     const s = UI.screen(`<div class="panel mc-wrap${TB ? ' hs-tabbed' : ''}"${TB ? '' : ' data-sig="mc"'} style="--cc:${c.col}">${head}${purse()}${lead()}
       <div class="mc-tabs">${tabs}</div>
-      <div class="mc-main"><div class="mc-body">${body}</div>${sum}</div>
+      <div class="pn-scroll"><div class="mc-main"><div class="mc-body">${body}</div>${sum}</div></div>
       <div class="mt-foot"><button class="btn small" id="mc-all">このクラスを払い戻す</button><button class="btn small" id="mc-table">${HU ? HU.ic('merit') : W.icon + ' '}${W.table}</button><button class="btn" id="mc-back">↩ ${HU ? HU.leaveWord(back) : W.back}</button></div></div>`, TB ? 'solid mt-screen' : 'dim mt-screen'); // (the bench's: the backdrop of its first tab)
     const again = () => M.openClass(c.id, back, o);
     s.querySelectorAll('[data-g]').forEach((b) => { b.onclick = () => { if (M.buy({ cls: c.id, grade: b.dataset.g })) sfx('buy'); again(); }; });

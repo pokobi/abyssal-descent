@@ -33,10 +33,14 @@
   const arcD = (r, a0, a1) => { const q = (a) => [34 + Math.cos(a) * r, 34 + Math.sin(a) * r].map((v) => v.toFixed(2)).join(' '); return `M${q(a0)}A${r} ${r} 0 0 1 ${q(a1)}`; };
   const tech = els.tech.firstChild;
   tech.innerHTML = `<svg class="dial" viewBox="0 0 68 68" fill="none"><g class="ways">${WAYS.map((w, i) => { const d = arcD(32, MID[i] - HALF, MID[i] + HALF); return `<g class="w${i}"><path class="bg" d="${d}"/><path class="pr" d="${d}" pathLength="100"/></g>`; }).join('')}</g>`
-    + `<g class="gather"><circle class="bg" cx="34" cy="34" r="31.6"/><circle class="pr" cx="34" cy="34" r="31.6" pathLength="100" transform="rotate(-90 34 34)"/>${loz(34, 65.6, 3.2, 'l2')}${loz(34, 2.4, 3.2, 'l3')}</g></svg>`
+    + `<g class="gather"><circle class="bg" cx="34" cy="34" r="31.6"/><circle class="pr" cx="34" cy="34" r="31.6" pathLength="100" transform="rotate(-90 34 34)"/>${loz(34, 2.4, 3.2, 'l2')}${loz(34, 2.4, 3.2, 'l3')}${loz(34, 2.4, 3.2, 'l4')}</g></svg>`
     + `<span class="mid"><i class="pc"></i><b></b><span class="c"></span></span>${WAYS.map((w) => `<span class="sat ${w}"><i class="pc"></i><b></b></span>`).join('')}`;
   const T = { ways: WAYS.map((w, i) => ({ g: tech.querySelector('.w' + i), pr: tech.querySelector('.w' + i + ' .pr'), sat: tech.querySelector('.sat.' + w), ic: tech.querySelector('.sat.' + w + ' .pc'), t: tech.querySelector('.sat.' + w + ' b') })),
-    mid: tech.querySelector('.mid'), mic: tech.querySelector('.mid .pc'), mt: tech.querySelector('.mid b'), mc: tech.querySelector('.mid .c'), pr: tech.querySelector('.gather .pr'), l2: tech.querySelector('.l2'), l3: tech.querySelector('.l3') };
+    mid: tech.querySelector('.mid'), mic: tech.querySelector('.mid .pc'), mt: tech.querySelector('.mid b'), mc: tech.querySelector('.mid .c'), pr: tech.querySelector('.gather .pr'), l2: tech.querySelector('.l2'), l3: tech.querySelector('.l3'), l4: tech.querySelector('.l4') };
+  // (the lozenges stand on the ring where the steps are, f 0..1 of it: two of them, at the half and the end; more, or elsewhere, as it is in the hand)
+  const HALVES = [0.5, 1], VC = (lv) => 'v' + (lv > 3 ? 5 : lv);
+  const steps = (f) => [T.l2, T.l3, T.l4].forEach((e, i) => { cls(e, 'none', f[i] === undefined); att(e, 'transform', `rotate(${((f[i] || 0) * 360).toFixed(1)} 34 34)`); });
+  steps(HALVES);
   // what a slot holds: its skill, the wait left (0: it can be used), how far back it is, its charges, whether a duel or a guardian has locked it
   const slot = (i) => {
     const sk = G.player.skills && G.player.skills[i]; if (!sk) return null;
@@ -55,9 +59,9 @@
     cls(els.tech, 'hand', hand); cls(T.mid, 'none', !m);
     if (m) { pic(T.mic, m.sk.def.icon); txt(T.mt, hand ? '' : secs(m.cd)); cls(T.mid, 'cd', !hand && (!m.ok || m.lock)); txt(T.mc, !hand && m.many ? m.n : ''); }
     if (hand) {
-      const ch = now.kind === 'charge', p = ch ? U.clamp(now.p || 0, 0, 1) : 1;
-      att(T.pr, 'stroke-dasharray', (p * 100).toFixed(1) + ' 200'); att(T.pr, 'class', 'pr v' + (ch ? now.lv : 4));
-      cls(T.l2, 'on', !ch || now.lv >= 2); cls(T.l3, 'on', !ch || now.lv >= 3);
+      const ch = now.kind === 'charge', p = ch ? U.clamp(now.a || 0, 0, 1) : 1;
+      att(T.pr, 'stroke-dasharray', (p * 100).toFixed(1) + ' 200'); att(T.pr, 'class', 'pr ' + (ch ? VC(now.lv) : 'v4')); steps(ch && now.nt && !now.T.track ? now.nt : HALVES);
+      cls(T.l2, 'on', !ch || now.lv >= 2); cls(T.l3, 'on', !ch || now.lv >= 3); cls(T.l4, 'on', ch && now.lv > 3);
     }
   }
 
@@ -90,7 +94,7 @@
   };
 
   // ---------------- what is in the hand, said beside the trigger ----------------
-  const hl = doc.createElement('div'); hl.id = 'm-hl'; hl.innerHTML = '<b></b><span class="pips"><u></u><u></u><u></u></span><small></small>'; layer.appendChild(hl);
+  const hl = doc.createElement('div'); hl.id = 'm-hl'; hl.innerHTML = '<b></b><span class="pips"><u></u><u></u><u></u><u></u></span><small></small>'; layer.appendChild(hl);
   const HL = { nm: hl.children[0], pips: hl.children[1], how: hl.children[2] };
   function handTick(now) {
     const g = G.GrenHold, hand = !!(now && now.on), gr = !hand && !!(g && g.active()), wind = gr && g.winding(), fl = !hand && !gr && MH.ready();
@@ -98,8 +102,8 @@
     if (hand) {
       const ch = now.kind === 'charge', pts = now.T.pts, n = now.pts ? now.pts.length : 0;
       txt(HL.nm, now.sk.def.name); cls(HL.pips, 'no', !ch && !pts);
-      const N = pts ? pts.max : 3, on = pts ? n : now.lv;
-      for (let i = 0; i < 3; i++) { const d = HL.pips.children[i]; cls(d, 'no', i >= N); att(d, 'class', (i < on ? 'v' + (pts ? 1 : now.lv) : '') + (i >= N ? ' no' : '')); }
+      const N = pts ? pts.max : now.st ? now.st.length + 1 : 3, on = pts ? n : now.lv;
+      for (let i = 0; i < 4; i++) { const d = HL.pips.children[i]; cls(d, 'no', i >= N); att(d, 'class', (i < on ? VC(pts ? 1 : now.lv) : '') + (i >= N ? ' no' : '')); }
       txt(HL.how, ch ? '離すと発動' : pts ? `離すと設置　${n}/${pts.max}` : now.kind === 'peek' ? '離すと終了' : '動かして狙う　離すと発動');
     } else if (gr) { const it = G.ITEM_BY_ID[G.player.grenadeSel]; txt(HL.nm, it ? it.name : ''); cls(HL.pips, 'no', true); txt(HL.how, wind ? '離すと投げる' : '射撃で投げる'); }
     else if (fl) { txt(HL.nm, fl.def.name); cls(HL.pips, 'no', true); txt(HL.how, fl.wall ? '射撃で置く　構えで向きを変える' : '射撃で投げる　構えで下投げ'); }

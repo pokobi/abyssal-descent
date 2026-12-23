@@ -75,9 +75,9 @@
     for (const id of cnt) { const n = P.itemCount(id); if (n > 0) d['i.' + id] = n; }
     d.gd = P.grenadeSel || ''; for (const id of A.grenOwned()) d['g.' + id] = some(A.grenHave(id));
     if (GH && GH.active()) d.gh = GH.winding() ? 2 : 1;
-    // the hands: what is being used (and how many more after it), a skill gathered or aimed ([slot, kind, step, how far, its first notch])
+    // the hands: what is being used (and how many more after it), a skill gathered or aimed ([slot, kind, step, how far, where its steps are])
     if (A.usingId && IA && IA.busy()) { const l = IA.left(A.usingId); if (l) { const q = A.useQueue; d.us = [A.usingId, q && q.id === A.usingId ? q.left : 0, P.healGauge ? P.healGauge.icon || '' : '']; left('us', l[0]); } }
-    { const c = SC && SC.now(); if (c && c.on) { const T = c.kind === 'charge' && !c.T.track ? (A.isUlt(c.sk) ? SC.STEP.u : SC.STEP.s) : null; d.ca = [c.slot, c.kind, c.lv | 0, r2(c.p), T ? r2(T[0] / T[1]) : 0]; } }
+    { const c = SC && SC.now(); if (c && c.on) d.ca = [c.slot, c.kind, c.lv | 0, r2(c.p), ...(Array.isArray(c.nt) ? c.nt.slice(0, 4).map(r2) : [])]; }
     // who fights beside them (hudextra.js)
     (C.allies || []).filter((a) => a.info && !a.dead).slice(0, 8).forEach((a, i) => { const q = a.info(); if (q) d['y' + i] = YK.map((k) => (typeof q[k] === 'string' ? q[k] : q[k] === undefined ? '' : k === 't' ? Math.round(q[k] * 2) / 2 : q[k] === Infinity ? -1 : r1(q[k]))); });
     return { d, e };
@@ -185,7 +185,7 @@
     const f = L('fl'); O.flask = f[0] | 0; O.kits = f[1] | 0; O.healSel = f[2] || 'flask'; O.grenadeSel = D('gd') || null; V.gh = N('gh');
     const u = L('us'), ky = u[0] && u[2] ? u[0] + ':' + u[1] : ''; V.us = u[0] ? { id: u[0], t: 0 } : null; V.A.usingId = u[0] || null; V.A.useQueue = u[1] > 0 ? { id: u[0], left: u[1] | 0 } : null;
     if (V.hgK !== ky) { V.hgK = ky; V.hg = ky ? { t: 0, id: u[0], icon: u[2] } : null; }
-    const c = L('ca'), cs = c.length ? O.skills[c[0]] : null; V.cast = cs ? { on: true, slot: c[0] | 0, kind: String(c[1]), lv: U.clamp(c[2] | 0, 1, 3), p: U.clamp(+c[3] || 0, 0, 1), first: +c[4] || 0, sk: cs, T: {}, pts: null } : null;
+    const c = L('ca'), cs = c.length ? O.skills[c[0]] : null; V.cast = cs ? { on: true, slot: c[0] | 0, kind: String(c[1]), lv: U.clamp(c[2] | 0, 1, 4), p: U.clamp(+c[3] || 0, 0, 1), first: c.slice(4, 8).map((q) => U.clamp(+q || 0, 0, 1)), sk: cs, T: {}, pts: null } : null;
     V.allies = [];
     for (let i = 0; i < 8; i++) { const a = L('y' + i); if (!a.length) continue; const o = {}; YK.forEach((k, j) => { if (a[j] !== '' && a[j] !== undefined) o[k] = a[j]; }); if (o.down < 0) o.down = Infinity; o.t0 = o.t; V.allies.push({ o, info: () => o }); }
     V.arm = [O.weapons.map((w) => w.id + w.def.rarity + w.el + Object.values(w.atts)).join('|'), O.melee.id + O.melee.def.rarity + O.melee.el, L('od').join(), O.wIdx, O.meleeMode, st.weaponSlots].join('/');

@@ -7,8 +7,8 @@
   const lvl = (toT, h) => Math.abs(toT.y) < h, lerp = (a, b, k) => a + (b - a) * k;
   const dirTo = (toT) => H.flat(toT.x, toT.z), side = (f) => V(f.z, 0, -f.x);
   const along = (t, p, f) => (t.x - p.x) * f.x + (t.z - p.z) * f.z, off = (t, p, f) => Math.abs((t.x - p.x) * f.z - (t.z - p.z) * f.x);
-  // struck by it once: again within a step of where it was struck a frame ago is the same one (there is no telling them apart by name)
-  const once = G.FoeMoves.once;
+  // struck by it once
+  const once = MV.once;
   // whoever the front of what runs down its line (at s1 now) has come to since a frame ago
   const sweep = (A, tgt, s1, hw, up, fn, see) => {
     const s0 = (A.s1 === undefined ? 0 : A.s1) - 0.4; A.s1 = s1; const p = A.p, f = A.f, n = (A.n = (A.n || 0) + 1);

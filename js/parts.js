@@ -178,7 +178,7 @@
       <div class="pb-head"><div class="pb-title">🔧 部品の作業台<span class="pb-tag${free ? ' free' : ''}">${free ? '無料' : '有料'}</span></div><div class="pb-coins"></div></div>
       <div class="pb-rule">1つ上のレアリティの部品${PT.NEED}つで武器のレアリティ+1</div>
       <div class="pb-main"><div class="pb-list"></div><div class="pb-side"></div></div>
-      <div class="pb-foot"><div class="pb-mix"><div class="pb-mh"><b>${PT.ICON} 部品の合成</b><span>同じレアリティの部品${PT.NEED}つを1つ上のレアリティの部品1つに</span></div><div class="pb-parts"></div></div><button class="btn" id="pb-close">閉じる</button></div></div>`, window.G_MOBILE ? 'pb-screen dim' : 'pb-screen');
+      <div class="pb-foot"><div class="pb-mix"><div class="pb-mh"><b>${PT.ICON} 部品の合成</b><span>同じレアリティの部品${PT.NEED}つを1つ上のレアリティの部品1つに</span></div><div class="pb-parts"></div></div><button class="btn" id="pb-close">閉じる</button></div></div>`, 'dim pb-screen');
     const wrap = s.querySelector('.pb-wrap'), list = wrap.querySelector('.pb-list'), side = wrap.querySelector('.pb-side'), strip = wrap.querySelector('.pb-parts');
     const hov = (root) => root.querySelectorAll('button').forEach((b) => { if (!b._hv) { b._hv = 1; b.addEventListener('mouseenter', () => G.sfx.ui('hover')); } });
     const close = () => { UI.clearScreen(); gm.resume(); };

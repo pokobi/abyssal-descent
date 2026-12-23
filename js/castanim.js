@@ -961,7 +961,7 @@
   };
 
   // ------------------------------------------------ the body: laid on the view only while it is drawn
-  const BODY = { d: 0, f: 0, p: 0, r: 0, y: 0, s: 0 }, BK = ['d', 'f', 'p', 'r', 'y', 's'], _bt = {};
+  const BODY = { d: 0, f: 0, p: 0, r: 0, y: 0, s: 0 }, BK = ['d', 'f', 'p', 'r', 'y', 's'], _bt = {}, BODY_IN = 0.12;
   // the body of motion c at time t (its keys eased smoothly one to the next; r and y turned over for the left hand)
   function bodyAt(c, t, out) {
     for (const k of BK) out[k] = 0;
@@ -1090,7 +1090,7 @@
     const oneHand = !mv.both && side < 0 && (melee ? ml.free : !!grip);
     const c = cur = { id, t: opts.freeze !== undefined ? opts.freeze : 0, freeze: opts.freeze, dur: mv.dur, rel: mv.rel, oneHand, lower: !oneHand, both: mv.both, side,
       w: P.weapon, melee, fire: opts.fire || null, fired: false, area: G.game && G.game.area, tick: mv.tick, grip, gun, gripQ: gp && gp.q, gripF: gp && gp.F, relP: mv.relP, relTip: false, hit: mv.hit,
-      body: mv.body, jolt: mv.jolt.slice(), snd: mv.snd, si: 0, arms: [], from };
+      body: mv.body, jolt: mv.jolt.slice(), snd: mv.snd, si: 0, arms: [], from, body0: from ? Object.assign({}, BODY) : null };
     const main = side < 0 ? rig.L : rig.R, other = side < 0 ? rig.R : rig.L;
     c.arms.push({ A: main, ks: resolve(mv.main, c, main.side) });
     if (mv.both) c.arms.push({ A: other, ks: resolve(mv.off || mv.main, c, other.side) });
@@ -1152,7 +1152,7 @@
     const toGrip = c.oneHand && !c.melee && !!c.grip && why !== 'melee' && why !== 'switch';
     const from = armsNow(c), fl = from[-1], hi = toGrip && fl && fl.P.y > -0.14, T1 = hi ? BACK_HI : BACK_T;
     const b = Object.assign({}, c, { t: 0, dur: T1, rel: Infinity, hit: Infinity, fire: null, fired: true, lower: false, body: null, jolt: [], snd: [], si: 0,
-      tick: null, prop: null, back: why, toGrip, arms: [], from });
+      tick: null, prop: null, back: why, toGrip, arms: [], from, body0: Object.assign({}, BODY) });
     for (const a of c.arms) {
       const g = toGrip && a.A.side < 0;
       // (a hand raised high is brought down outside the shoulder, below the view, and onto the fore-end from below as the gun's own
@@ -1237,6 +1237,8 @@
     if (cur && cur.freeze !== undefined) bodyAt(cur, cur.t, BODY);
     else {
       if (cur) bodyAt(cur, cur.t + dt, _bt); else for (const k of BK) _bt[k] = 0;
+      // (one motion taken up from another, a hold put away: the body goes over from where it was, not at a jump)
+      if (cur && cur.body0 && cur.t < BODY_IN) { const k0 = 1 - smooth(0, BODY_IN, cur.t + dt); for (const k of BK) _bt[k] += (cur.body0[k] - _bt[k]) * k0; }
       for (const k of BK) BODY[k] = cur ? _bt[k] : U.damp(BODY[k], 0, 14, dt);
     }
     if (!cur) return;

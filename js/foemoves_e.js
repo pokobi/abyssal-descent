@@ -107,11 +107,11 @@
 
   // ------------------------------------------------ the mantis: its rush, a blade of air sent along the floor (jump it), its blades whetted for three rushes in a row
   const CR = { hw: 1.2, v: 19, L: 19, o: 0.9 };
-  // caught as what runs along the lane from a passes it: true once for each (got: where those caught already stood)
-  const passed = (t, a, d, s0, s1, hw, got) => {
+  // how far down the lane from a the one is whom what runs along it has come to since a frame ago (-1: it has not)
+  const passed = (t, a, d, s0, s1, hw) => {
     const x = t.pos.x - a.x, z = t.pos.z - a.z, u = x * d.x + z * d.z;
     if (u < s0 - 0.4 || u > s1 + 0.15 || Math.abs(x * d.z - z * d.x) > hw + 0.3) return -1;
-    return got.some((p) => Math.hypot(p.x - t.pos.x, p.z - t.pos.z) < 0.45) ? -1 : Math.max(0, u);
+    return Math.max(0, u);
   };
   MV.S.crescent = (pos) => G.sfx.make(pos, 0.9, 0.95, (k) => { k.nz({ f: [['bandpass', 1500, 1.6, 420, 0.3]], g: 0.8, a: 0.01, d: 0.32 }); k.nz({ t: k.t + 0.03, f: [['bandpass', 5200, 5, 3000, 0.25]], g: 0.3, a: 0.004, d: 0.24 }); k.nz({ t: k.t + 0.08, buf: 'brown', f: [['bandpass', 260, 0.8, 120, 0.6]], g: 0.7, a: 0.05, d: 0.6 }); });
   MV.V.crescent = (a, dir, len, broke) => {
@@ -122,18 +122,18 @@
     id: 'crescent', k: 'n', lockYaw: true, away: (A) => !!A.t0,
     can(e, t, toT, d) { if (d < 8 || d > 18 || Math.abs(toT.y) > 1.5) return null; return H.run(H.onFloor(e.pos), H.flat(toT.x, toT.z), d) > d - 1.2 ? 0.7 : null; },
     begin(e, A, t, toT, d) {
-      e.setCloak(false); A.d = H.flat(toT.x, toT.z); A.yaw = Math.atan2(toT.x, toT.z); A.p = H.onFloor(e.pos); A.L = H.run(A.p, A.d, CR.L); A.got = [];
+      e.setCloak(false); A.d = H.flat(toT.x, toT.z); A.yaw = Math.atan2(toT.x, toT.z); A.p = H.onFloor(e.pos); A.L = H.run(A.p, A.d, CR.L);
       H.lane(A, A.p.clone().addScaledVector(A.d, 0.7), A.p.clone().addScaledVector(A.d, A.L), CR.hw * 2, 0.76 + (d - CR.o) / CR.v, 0xe07838); G.sfx.monster(e.pos, 'hiss', e.def.pitch * 1.15, 0.8);
     },
     update(e, A, dt, tgt) {
       e.yaw = A.yaw;
       if (A.on && A.s > 0.06 && !A.t0) { A.t0 = A.s; A.u = CR.o; MV.show('crescent', A.p.clone().addScaledVector(A.d, CR.o).setY(A.p.y + 0.3), A.d, A.L - CR.o, A.L < CR.L - 0.1 ? 1 : 0); MV.sound('crescent', e.centerPos()); }
       if (A.t0 && A.u < A.L) {
-        const s0 = A.u, s1 = (A.u = Math.min(A.L, CR.o + (A.s - A.t0) * CR.v)), { p, d, got } = A;
+        const s0 = A.u, s1 = (A.u = Math.min(A.L, CR.o + (A.s - A.t0) * CR.v)), { p, d } = A;
         MV.each(tgt, (t) => {
-          const u = passed(t, p, d, s0, s1, CR.hw, got); if (u < 0) return;
-          const f = H.floor(p.x + d.x * u, p.y, p.z + d.z * u), y = f == null ? p.y : f; if (H.over(t, y) || t.pos.y < y - 1.2 || !E.openAt(p, t)) return;
-          got.push(t.pos.clone()); H.hit(e, t, 0.8, { src: 'aoe', dir: d, knock: 5, up: 1.5, shake: 0.35 });
+          const u = passed(t, p, d, s0, s1, CR.hw); if (u < 0) return;
+          const f = H.floor(p.x + d.x * u, p.y, p.z + d.z * u), y = f == null ? p.y : f; if (H.over(t, y) || t.pos.y < y - 1.2 || !E.openAt(p, t) || !MV.once(A, t)) return;
+          H.hit(e, t, 0.8, { src: 'aoe', dir: d, knock: 5, up: 1.5, shake: 0.35 });
         });
       }
       if (A.on && A.s > 0.6 && !(A.u < A.L)) MV.end(e);
@@ -162,7 +162,7 @@
       if (!(b.gap > 0) || A) return;
       if (T.stun > 0 || T.frozen > 0 || T.fear > 0 || T.root > 0) return MV.unbuff(e, 'whet');
       e.atkCd = Math.max(e.atkCd, 0.4); b.gap -= dt;
-      if (b.gap <= 0) { e.setCloak(false); e.wind = e.atk = 0; e.attackState = { kind: 'dashslash', t: 0, wind: 0.42 }; G.sfx.attackWind(e.pos, e.big); }
+      if (b.gap <= 0) { e.setCloak(false); e.wind = e.atk = 0; e.attackState = { kind: 'dashslash', t: 0, wind: 0.42 }; e._mv.mid = 'dashslash'; G.sfx.attackWind(e.pos, e.big); }
     },
     fx(e, dt) { if (Math.random() < dt * 5) { const p = H.at(e.model.J.arms[Math.random() < 0.5 ? 0 : 1].el, 0, R(0.15, 0.7), 0.08); FX().sparks(p, null, 1, 0xffb870, 1.6); } },
   };

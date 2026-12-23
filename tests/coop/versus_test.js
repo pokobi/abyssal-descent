@@ -2,7 +2,8 @@
 // A fight between two players after a clear (js/coop/versus.js), a host and a guest over a laggy link (COOP_LAT / COOP_JIT, default 40 / 20 ms):
 // asked for by both on the clear screen, 10 s later the first bout; a blow lands on the other's own machine at a tenth, through its defence, its
 // health shown ten times as large; stuns, freezes, slows, fires, throws and pulls reach it, and jump shortens what holds it; the one who falls has
-// lost, the scores follow; the next bout starts whole again (the ultimate at three quarters) with nothing of the last one left; the host ends it,
+// lost, the scores follow; the next bout starts whole again (the ultimate at three quarters) with nothing of the last one left, in another room, the
+// same for both (the rest of that: vsroom_test.js), its floor whole however long it lasts; the host ends it,
 // both see the scores and go back to the hall, the run's own numbers as they were. Then again, with the guest leaving in the middle of a bout.
 //   node tests/coop/versus_test.js [boss id]      VS_OUT=folder: pictures of each screen (COOP_W / COOP_H: their size)
 const path = require('path'), fs = require('fs');
@@ -62,9 +63,9 @@ const ID = process.argv[2] || 'madman', OUT = process.env.VS_OUT || '';
     };
     const phase = (pg, ph, n, ms) => pg.until(`G.Coop.VS.S.ph === '${ph}'${n ? ` && G.Coop.VS.S.n === ${n}` : ''}`, ms || 20000);
     // the guest d metres before the host, both looking at each other, the way between them free
-    const face = async (d) => {
+    const face = async (d, back) => { // (back: as many metres open behind the guest too - the hall's cover stands elsewhere each bout)
       const at = await J(h, `(() => { const w = G.world, c = w.arenaCenter; for (let r = 0; r < 20; r += 2) for (let a = 0; a < 16; a++) { const x = c.x + Math.cos(a / 16 * 6.283) * r, z = c.z + Math.sin(a / 16 * 6.283) * r, y = w.floorBelow(x, c.y + 3, z); if (y < -40) continue;
-        const ok = [0, ${d / 2}, ${d}].every((k) => { const f = w.floorBelow(x + k, y + 1, z); return Math.abs(f - y) < 0.1 && w.boxFree(x + k - 0.6, f + 0.1, z - 0.6, x + k + 0.6, f + 1.9, z + 0.6); }); if (ok && w.los(new THREE.Vector3(x, y + 1.4, z), new THREE.Vector3(x + ${d}, y + 1.4, z))) return [x, y, z]; } return null; })()`);
+        const ok = [${[0, d / 2, d].concat(back ? Array.from({ length: back }, (_, i) => d + i + 1) : []).join()}].every((k) => { const f = w.floorBelow(x + k, y + 1, z); return Math.abs(f - y) < 0.1 && w.boxFree(x + k - 0.6, f + 0.1, z - 0.6, x + k + 0.6, f + 1.9, z + 0.6); }); if (ok && w.los(new THREE.Vector3(x, y + 1.4, z), new THREE.Vector3(x + ${d}, y + 1.4, z))) return [x, y, z]; } return null; })()`);
       if (!at) throw new Error('no free ground to face each other on');
       await h.eval(`(() => { const P = G.player; P.pos.set(${at[0]}, ${at[1] + 0.02}, ${at[2]}); P.vel.set(0, 0, 0); P.yaw = -Math.PI / 2; P.pitch = 0; return 1; })()`);
       await g.eval(`(() => { const P = G.player; P.pos.set(${at[0] + d}, ${at[1] + 0.02}, ${at[2]}); P.vel.set(0, 0, 0); P.yaw = Math.PI / 2; P.pitch = 0; return 1; })()`);
@@ -167,12 +168,21 @@ const ID = process.argv[2] || 'madman', OUT = process.env.VS_OUT || '';
     check(po.n === 2 && po.lost > 0, 'poisoned: two stacks ' + JSON.stringify(po));
     await g.eval('G.player.st = {}; G.player.hp = G.player.stats.maxHp; 1');
     // thrown and drawn
-    await face(8);
+    await face(8, 3);
     const p0 = await g.eval('G.player.pos.x'); await h.eval('G.Coop.VS.rival().knockback(new THREE.Vector3(1, 0, 0), 8); 1'); await sleep(700);
     const p1 = await g.eval('G.player.pos.x'); check(p1 > p0 + 0.6, `thrown back (${(p1 - p0).toFixed(2)} m)`);
     await face(8);
     const p2 = await g.eval('G.player.pos.x'); await h.eval('G.Coop.VS.rival().pos.x -= 2; 1'); await sleep(700);
     const p3 = await g.eval('G.player.pos.x'); check(p3 < p2 - 1.5 && p3 > p2 - 2.5, `drawn in (${(p3 - p2).toFixed(2)} m)`);
+    // hauled in: set down in front of the one who hauls, not past them (鉄鎖 by its key; a hook)
+    const CHAIN = "(() => { const P = G.player, sk = G.abilities.makeSlot('anchorstorm'), c = G.BIND.skill2[0]; sk.cd = 0; window.__sk1 = P.skills[1]; P.skills[1] = sk; G.input.pressed[c] = true; G.input.keys[c] = true; setTimeout(() => { G.input.keys[c] = false; G.input.released[c] = true; }, 60); return 1; })()";
+    for (const [what, js, stop, d] of [['a chain', CHAIN, 1.65, 9], ['a chain from near', CHAIN, 1.65, 3], ['a hook', 'G.Coop.VS.rival().haul(2.2, 28); 1', 2.2, 8]]) {
+      await face(d); await g.eval("(() => { const P = G.player, h = G.Coop.players.get(0), w = window.__hn = { near: 99, u: P.update }; G.Coop.VS.cc.grace = 0; P.hp = P.stats.maxHp; P.update = function () { const r = w.u.apply(this, arguments); w.near = Math.min(w.near, P.pos.x - h.to.x); return r; }; return 1; })()");
+      await h.eval(js); await sleep(2200); const q = await J(g, '[+(G.player.pos.x - G.Coop.players.get(0).to.x).toFixed(2), +window.__hn.near.toFixed(2)]'); await g.eval('G.player.update = window.__hn.u; G.player.hp = G.player.stats.maxHp; 1');
+      if (js === CHAIN) await h.eval('G.player.skills[1] = window.__sk1; 1');
+      check(Math.abs(q[0] - stop) < 0.35 && q[1] > stop - 0.35, `${what} from ${d} m: set down ${q[0]} m before the host, ${q[1]} at the nearest`);
+    }
+    await g.eval('G.player.vel.set(0, 0, 0); G.Coop.VS.cc.got = null; 1');
     // frozen (after the peace)
     await g.eval('G.player.frzGrace = 0; G.Coop.VS.cc.grace = 0; 1'); await h.eval('G.Coop.VS.rival().st.frozen = 2; 1');
     await heldBy('凍結', 0.2);
@@ -215,6 +225,9 @@ const ID = process.argv[2] || 'madman', OUT = process.env.VS_OUT || '';
     check(n2.hp === n2.max && Math.abs(n2.u - 0.25) < 0.03 && n2.fl === n2.fm && n2.gr >= n2.gn && !n2.st.length, 'whole again: health, the flask, what was thrown; the ultimate at 75%');
     check(n2h.z === 0 && n2h.m === 0 && n2h.foes === 1 && n2.foes === 1, 'nothing of the first bout is left');
     await phase(h, 'fight', 2); await phase(g, 'fight', 2);
+    // (the room: another one of the run's guardians', the same for both)
+    const ROOM = '[G.Coop.Venue.at(), G.world.field, G.world.W, G.world.bossStyle && G.world.bossStyle.arena, G.world.colliders.length]', rh = await J(h, ROOM), rg = await J(g, ROOM);
+    check(rh[0] !== 5 && await h.eval(`G.Run.isBoss(${rh[0]})`) && JSON.stringify(rh.slice(0, 4)) === JSON.stringify(rg.slice(0, 4)), 'in another room, the same for both ' + JSON.stringify([rh, rg]));
     // the blade
     await face(1.6); await g.eval('G.player.hp = 3; 1'); await h.eval('G.player.meleeMode = true; G.weapons.dirty = true; 1'); await sleep(500);
     await h.eval('__vs.fire = true; __vs.semi = true; 1'); await phase(h, 'end', 2, 20000).catch(() => {}); await h.eval('__vs.fire = false; 1');
@@ -226,6 +239,10 @@ const ID = process.argv[2] || 'madman', OUT = process.env.VS_OUT || '';
     await Promise.all([h, g].map((pg) => pg.eval("(() => { const P = G.player; P.hp = 0.5; G.Coop.VS.S; G.combat.damagePlayer(50, { src: 'fall', cause: '落下' }); return 1; })()")));
     await phase(h, 'end', 3, 5000); check(await h.eval("G.Coop.VS.S.wn === -1 && G.Coop.VS.S.sc.every((s) => s[2] === 2)"), 'both down at once: a draw, not counted');
     await phase(h, 'fight', 4, 12000); await phase(g, 'fight', 4); check(await h.eval('G.Coop.VS.S.a === 0 && G.Coop.VS.S.b === 1'), 'and fought again by the same two');
+    // ---------------- a bout that lasts: the floor stays as it was, for both
+    const grid = '(() => { const w = G.world; let s = ""; for (let z = 2; z < 75; z += 1.5) for (let x = 2; x < 75; x += 1.5) s += w.floorBelow(x, 2.5, z) < -20 ? "." : "#"; return s; })()', f0 = await J(h, grid);
+    await h.eval('{ const v = G.Coop.VS, d = (240 - v.fightT()) * 1000; v.H.f0 -= d; v.S.t0 -= d; } 1'); await sleep(1500);
+    const fh = await J(h, grid), fg = await J(g, grid); check(fh === f0 && fg === f0 && await h.eval("G.Coop.VS.S.ph === 'fight'"), 'four minutes in, the floor is whole for both');
     // ---------------- the host ends it, from the pause
     await h.eval("__vs.hold = true; G.game.state = 'paused'; G.ui.pause(); 1"); await sleep(200); await shot(h, '12_pause_host');
     check(await h.eval("!!document.getElementById('p-vsend') && !document.getElementById('p-susp')"), 'the host\'s pause offers the end of it');

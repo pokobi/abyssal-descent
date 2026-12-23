@@ -125,7 +125,7 @@
       };
     }
     // 居合斬り・盾突進 (abilities.js): the wake and the cuts, and their sounds (each given where it is, so that it is heard from there)
-    for (const fn of ['rushTrail', 'rushMark']) {
+    for (const fn of ['rushTrail', 'rushMark', 'railShot', 'netCast']) {
       const f = VX[fn]; if (!f) continue;
       VX[fn] = function () {
         if (own() && !(K._vxDepth > 0)) push(['v', fn, Array.prototype.map.call(arguments, enc)]);
@@ -133,11 +133,20 @@
         try { return f.apply(VX, arguments); } finally { K._vxDepth--; }
       };
     }
-    for (const fn of ['rushCut', 'rushSever', 'shieldCharge', 'shieldSlam', 'rewind']) {
+    for (const fn of ['rushCut', 'rushSever', 'shieldCharge', 'shieldSlam', 'rewind', 'railShot', 'netThrow']) {
       const f = G.sfx[fn]; if (!f) continue;
       G.sfx[fn] = function () {
         if (own() && sndN < 10) { sndN++; push(['s', fn, Array.prototype.map.call(arguments, enc)]); }
         return f.apply(G.sfx, arguments);
+      };
+    }
+    // the pictures of the newer skills name themselves (VX.shared: skillnew_a.js): sent as they were called, their sounds are made in them
+    for (const fn of VX.shared || []) {
+      const f = VX[fn]; if (!f) continue;
+      VX[fn] = function () {
+        if (own() && !(K._vxDepth > 0)) push(['v', fn, Array.prototype.map.call(arguments, enc)]);
+        K._vxDepth = (K._vxDepth || 0) + 1;
+        try { return f.apply(VX, arguments); } finally { K._vxDepth--; }
       };
     }
     // what the guardian does happens only on the host: its effects are sent, as for a skill (its fall and the last guardian's change of form run on every machine)
@@ -161,7 +170,7 @@
     A.summonSkeleton = withOwn(A.summonSkeleton);
 
     // ---------------- projectiles ----------------
-    const PJ = ['kind', 'look', 'grav', 'life', 'radius', 'fuse', 'bounce', 'sticky', 'explode', 'pierce', 'homing', 'lookS']; // (lookS: a grenade launcher's little ones, クラスター弾, drawn as small: combat.js)
+    const PJ = ['kind', 'look', 'grav', 'life', 'radius', 'fuse', 'bounce', 'sticky', 'explode', 'pierce', 'homing', 'lookS', 'swell']; // (lookS: a grenade launcher's little ones, クラスター弾, drawn as small: combat.js; swell: one held to gather is larger, skillcast.js)
     const sp = C.spawnProjectile;
     C.spawnProjectile = function (o) {
       const p = sp.call(C, o);
@@ -169,6 +178,7 @@
         const m = { pos: enc(o.pos), vel: enc(o.vel), who: K.id };
         if (o.homing && o.target && o.target._nid) m.tg = o.target._nid; // (the foe a homing one is aimed at: the same foe on every screen)
         for (const k of PJ) if (o[k] !== undefined && typeof o[k] !== 'function' && typeof o[k] !== 'object') m[k] = o[k];
+        if (p && p.rate) m.rate = p.rate; // (combat.js C.shotRate)
         if (p && p.curve) m.curve = p.curve; // (誘導弾 of the 擲弾兵: set as the shot was made, combat.js)
         push(['p', m]);
       }
@@ -206,7 +216,9 @@
       const p0 = K.v3(m && m.pos && m.pos.$v), v0 = K.v3(m && m.vel && m.vel.$v); if (!p0 || !v0) return;
       const o = { owner: 'remote', dmg: 0, info: { src: 'explosion', remoteViz: true }, pos: p0, vel: v0 };
       for (const k of PJ) if (m[k] !== undefined) o[k] = m[k];
+      if (o.swell !== undefined) o.swell = Math.max(1, Math.min(2, +o.swell || 1));
       if (m.curve > 0) o.curve = m.curve;
+      if (m.rate > 1) o.rate = Math.min(4, m.rate);
       o.life = Math.min(o.life || 6, 8);
       // (the foe it ends at: the first if it sticks or bursts, else the one past as many as it pierces)
       const n = o.sticky || o.explode ? 1 : Math.floor(Math.max(0, o.pierce || 0)) + 1;
@@ -293,7 +305,7 @@
     const ad = C.addDecoy;
     C.addDecoy = function (pos, dur, x) {
       const r = ad.call(C, pos, dur, x);
-      if (K.live && !K._net) push(['d', { p: K.vec(pos), dur: r2(dur) }]);
+      if (K.live && !K._net) push(['d', { p: K.vec(pos), dur: r2(dur), who: K.id }]);
       return r;
     };
     // ---------------- things a skill sets down: walls (they stop everyone), the bolt turret ----------------
@@ -326,8 +338,8 @@
       Array.prototype.push.call(C.walls, { t: a.t, remove() { col.alive = false; G.scene.remove(mesh); G.fx.debris(V((x0 + x1) / 2, y0 + 1, (z0 + z1) / 2), G.world.mats.block, 10, 0.3, 4); } });
     };
     const tu = C.spawnTurret;
-    C.spawnTurret = function (pos, dur, dmg) { const r = tu.call(C, pos, dur, dmg); if (here() && !K._net) push(['tu', { p: K.vec(pos), t: r2(dur) }]); return r; };
-    const putTurret = (a) => { K._net = true; let r; try { r = tu.call(C, V(...a.p), a.t, 0); } finally { K._net = false; } if (r) { r.update = function () {}; r.info = () => null; } };
+    C.spawnTurret = function (pos, dur, dmg, yaw) { const r = tu.call(C, pos, dur, dmg, yaw); if (here() && !K._net) push(['tu', { p: K.vec(pos), t: r2(dur), y: r2(yaw || 0) }]); return r; };
+    const putTurret = (a) => { K._net = true; let r; try { r = tu.call(C, V(...a.p), a.t, 0, a.y); } finally { K._net = false; } if (r) { r.update = function () {}; r.info = () => null; } };
     // ---------------- zones ----------------
     const zn = C.zone, vz = [];
     // smoke ends on every screen when it ends on its maker's: each screen's game clock runs at its own pace (a slow frame counts for at most
@@ -339,7 +351,7 @@
       if (here() && !(opts && opts.enemy) && !K._net) {
         const sid = kind === 'smoke' && z ? ++zSeq : 0;
         if (sid) mySmoke.push({ z, sid });
-        push(['z', { p: K.vec(pos), r: r2(r), dur: r2(dur), k: kind, who: K.id, fol: opts && opts.follow ? 1 : 0, hps: (opts && opts.hps) || 0, bw: C.curSk === 'barrier' ? 1 : 0, can: opts && opts.can ? 1 : 0, sid }]);
+        push(['z', { p: K.vec(pos), r: r2(r), dur: r2(dur), k: kind, who: K.id, fol: opts && opts.follow ? 1 : 0, hps: (opts && opts.hps) || 0, bw: C.curSk === 'barrier' ? 1 : 0, can: opts && opts.can ? 1 : 0, sid, dr: opts && opts.drift ? [r2(opts.drift[0]), r2(opts.drift[1])] : 0 }]); // (dr: 風下, the way it drifts - skillfull_a.js)
       }
       return z;
     };
@@ -481,6 +493,7 @@
       }
       tickViz(dt);
       if (rings.size) tickRings();
+      if (VX.ownersHere) VX.ownersHere((w) => w === P || w.id === undefined || K.players.get(w.id) === w);   // (what one who has left had strung: gone with them)
       for (let i = mySmoke.length - 1; i >= 0; i--) if (!C.zones.includes(mySmoke[i].z)) { push(['ze', { who: K.id, sid: mySmoke[i].sid }]); mySmoke.splice(i, 1); }
       { const gt = GM.time; if (vzGT === null || !(gt >= vzGT)) vzGT = gt; const gdt = Math.min(0.1, gt - vzGT); vzGT = gt;
       for (let i = vz.length - 1; i >= 0; i--) {
@@ -529,9 +542,9 @@
           else if (kind === 'ax') dropAlly(a);
           else if (kind === 'mn') { const m = mineMesh(); m.position.set(...a.p); m.position.y += 0.05; G.scene.add(m); theirMines.set(a.id, m); }
           else if (kind === 'mx') { const m = theirMines.get(a); if (m) { G.scene.remove(m); theirMines.delete(a); } }
-          else if (kind === 'd') { K._net = true; try { ad.call(C, V(...a.p), a.dur, 0); } finally { K._net = false; } }
+          else if (kind === 'd') { K._net = true; try { const q = ad.call(C, V(...a.p), a.dur, 0); if (q) q.who = a.who; } finally { K._net = false; } }
           else if (kind === 'z') {
-            const cz = { pos: V(...a.p), r: a.r, dur: a.dur, t: 0, kind: a.k, who: a.who, fol: a.fol, hps: a.hps, bw: a.bw | 0, can: a.can | 0, sid: a.sid | 0 }; vz.push(cz);   // (bw: a 石壁's field, gone with the wall: putWall; can: a smoke can lies there, vfx.js VX.smokeCloud)
+            const cz = { pos: V(...a.p), r: a.r, dur: a.dur, t: 0, kind: a.k, who: a.who, fol: a.fol, hps: a.hps, bw: a.bw | 0, can: a.can | 0, sid: a.sid | 0, drift: Array.isArray(a.dr) && Math.abs(a.dr[0]) <= 1 && Math.abs(a.dr[1]) <= 1 ? [+a.dr[0], +a.dr[1]] : null }; vz.push(cz);   // (bw: a 石壁's field, gone with the wall: putWall; can: a smoke can lies there, vfx.js VX.smokeCloud)
             // what blinds has to work on the real foes (what draws them in or holds them: C.zoneHold, tickViz)
             if (K.role === 'host' && K.live && !K.boutOn() && a.k === 'smoke') { K._net = true; try { const hz = zn.call(C, V(...a.p), a.r, a.dur + (cz.sid ? 30 : 0), a.k, 0, {}); if (hz) { hz.noLook = 1; if (cz.sid) cz.hz = hz; } } finally { K._net = false; } }
           }

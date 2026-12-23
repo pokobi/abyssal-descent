@@ -30,7 +30,12 @@ window.__d = {
       const yaw = P.yaw + k * Math.PI / 8, f = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
       const h = w.raycast(P.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), f, 16);
       if (!h && best == null) best = yaw;
-      if (h && h.t > 7 && h.t < 14 && this.wallYaw == null && Math.abs(h.normal.y) < 0.3) { this.wallYaw = yaw; this.wallD = h.t; }
+      // (the wall stands before the foe too, at its own height, on the same floor: not a ledge or a beam the look alone meets)
+      if (h && h.t > 7 && h.t < 14 && this.wallYaw == null && Math.abs(h.normal.y) < 0.3) {
+        const q = P.pos.clone().addScaledVector(f, h.t - 2.6), fl = w.floorBelow(q.x, q.y + 1, q.z), s = new THREE.Vector3(-f.z, 0, f.x);
+        const met = Math.abs(fl - P.pos.y) < 0.3 && [[0.5, 0], [1.2, 0], [0.9, 0.4], [0.9, -0.4]].every(([y, k]) => { const g = w.raycast(new THREE.Vector3(q.x, fl + y, q.z).addScaledVector(s, k), f, 4); return g && g.t > 1.6 && Math.abs(g.normal.y) < 0.3; });
+        if (met) { this.wallYaw = yaw; this.wallD = h.t; }
+      }
     }
     this.home = P.pos.clone(); this.yaw = best == null ? P.yaw : best;
     return best != null;

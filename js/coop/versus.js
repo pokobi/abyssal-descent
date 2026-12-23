@@ -15,6 +15,8 @@
 // on the other's own machine through C.damagePlayer, a tenth of it: its armour, guard, shields and boons do what they do against a foe.
 // Health is shown ten times as large while a bout is on (UI.hpK). Whose health it is keeps the count of it, and says when it is down ('vsd').
 //   'vsq' asks for a fight / takes it back    'vsy' ready for the next bout    'vsp' a fighter's health, 20 times a second
+//   'vsw' the next bout's room is up here (venue.js)
+//   'vsc' a tear in the air (次元斬): where, and for how long
 //   'vsr' what the blows met (a dodge, a parry ...)    'vst' what was dealt, for the scores: counted by the one it was dealt to
 (function () {
   const K = G.Coop, U = G.U, V = U.V;
@@ -25,7 +27,7 @@
     const SCALE = 10, WAIT = 10, READY = 3, REST = 15, END = 3.6, REDO = 2.4, ULT = 0.75;
     const ON = { ready: 1, fight: 1, end: 1, rest: 1 };
     // what is known of it here: the host's last word
-    const S = { ph: 'none', n: 0, a: -1, b: -1, w: [], end: 0, rdy: [], sc: [], wn: -2, row: 0, sp: null, nx: null, heard: 0, fell: new Set() };
+    const S = { ph: 'none', n: 0, a: -1, b: -1, w: [], end: 0, rdy: [], sc: [], wn: -2, row: 0, sp: null, nx: null, heard: 0, fell: new Set(), t0: 0, tEnd: 0 };
     let rv = null, keep = null, prepN = 0, goT = 0;
     K.boutOn = () => !!(K.live && GM.won && GM.bout && ON[S.ph]);
     K.boutIn = (id) => id === S.a || id === S.b;
@@ -34,10 +36,12 @@
     const nameOf = (id) => { if (id === K.id) return K.name || ''; const rp = K.players.get(id); if (rp) return rp.name; const s = S.sc.find((q) => q[0] === id); return s ? s[5] : ''; };
     const nm = (id) => U.esc(nameOf(id));
     const left = () => Math.max(0, (S.end - now()) / 1000);
+    // how long the bout has been fought, in seconds; it stands still once that is decided
+    const fightT = () => (S.ph === 'fight' ? Math.max(0, (now() - S.t0) / 1000) : S.ph === 'end' ? S.tEnd : 0);
 
     // ================================================================ the host: the run of it
     // (w: everyone who is in it, in the order they come up: the winner first, then those waiting, the one who lost last)
-    const H = { ph: 'none', n: 0, w: [], lost: -1, last: -1, row: 0, a: -1, b: -1, end: 0, rdy: new Set(), sc: new Map(), downs: new Map(), wn: -2, redo: false, sp: null, nx: null, cast: 0, overN: 0 };
+    const H = { ph: 'none', n: 0, w: [], lost: -1, last: -1, row: 0, a: -1, b: -1, end: 0, rdy: new Set(), sc: new Map(), downs: new Map(), wn: -2, redo: false, sp: null, nx: null, cast: 0, overN: 0, vn: 0, f0: 0 };
     const here = () => [...K.players.values()].filter((rp) => rp.id === K.id || (!rp.gone && K.samePlace(rp))).map((rp) => rp.id);
     const fighters = () => { const L = here(); return H.w.filter((id) => L.includes(id)); };
     // (the winner stays on their own side, the next one comes in on the other)
@@ -46,13 +50,14 @@
     function cast() {
       H.cast = now();
       const sc = [...H.sc].map(([id, s]) => { let top = '', td = 0; for (const k in s.by) if (s.by[k] > td) { td = s.by[k]; top = k; } return [id, s.win, s.play, Math.round(s.dmg), top, s.name]; });
-      const m = { t: 'vsg', ph: H.ph, n: H.n, a: H.a, b: H.b, w: H.w.slice(), l: H.end ? r2(Math.max(0, (H.end - now()) / 1000)) : -1, r: [...H.rdy], sc, wn: H.wn, k: H.row, sp: H.sp || undefined, nx: H.nx || undefined };
+      const m = { t: 'vsg', ph: H.ph, n: H.n, a: H.a, b: H.b, w: H.w.slice(), l: H.end ? r2(Math.max(0, (H.end - now()) / 1000)) : -1, r: [...H.rdy], sc, wn: H.wn, k: H.row, sp: H.sp || undefined, nx: H.nx || undefined, vn: H.vn || undefined, ft: H.ph === 'fight' ? r2((now() - H.f0) / 1000) : undefined };
       if (K.Cover) K.Cover.tell(m);
       K.send(m); hear(m);
     }
     const phase = (ph, sec) => { H.ph = ph; H.end = sec ? now() + sec * 1000 : 0; };
     function startBout() {
       const p = nextPair(); if (!p) { finish(); return; }
+      if (K.Venue && !H.vn) H.vn = K.Venue.at(); // (the first one where the last guardian fell)
       if (K.Cover) K.Cover.bout(H.redo); // (what there is to hide behind, cover.js: up before the two are given their places. After a draw the same again)
       H.n++; H.a = p[0]; H.b = p[1]; H.wn = -2; H.lost = -1; H.redo = false; H.rdy.clear(); H.downs.clear(); H.nx = null;
       for (const id of H.w) score(id);
@@ -71,7 +76,7 @@
       phase('end', H.redo ? REDO : END); cast();
     }
     // (straight into the bouts, the clear screen passed over; and the bout under way given up as a draw: the fight against the machine, vsbot.js)
-    function open(ids) { Object.assign(H, { w: ids.slice(), lost: -1, last: -1, row: 0, a: -1, b: -1, wn: -2, sp: null, nx: null }); H.sc.clear(); startBout(); }
+    function open(ids) { Object.assign(H, { w: ids.slice(), lost: -1, last: -1, row: 0, a: -1, b: -1, wn: -2, sp: null, nx: null, vn: 0 }); H.sc.clear(); startBout(); }
     const draw = () => declare(-1);
     function finish() { H.wn = -2; H.overN = 0; H.nx = null; phase('over', 0); cast(); }
     function want(id, on) {
@@ -84,17 +89,17 @@
       cast();
     }
     function hostTick() {
-      if (H.ph === 'none') { if (GM.won && !K.hall && document.querySelector('#screens .victory-panel')) { Object.assign(H, { w: [], n: H.n, lost: -1, last: -1, row: 0, a: -1, b: -1, wn: -2, sp: null, nx: null }); H.sc.clear(); phase('off', 0); cast(); } return; }
+      if (H.ph === 'none') { if (GM.won && !K.hall && document.querySelector('#screens .victory-panel')) { Object.assign(H, { w: [], n: H.n, lost: -1, last: -1, row: 0, a: -1, b: -1, wn: -2, sp: null, nx: null, vn: 0 }); H.sc.clear(); phase('off', 0); cast(); } return; }
       if (H.ph === 'off') {
         const L = here(), n0 = H.w.length; H.w = H.w.filter((id) => L.includes(id));
         if (H.w.length < 2) { if (H.end || n0 !== H.w.length) { H.end = 0; cast(); } } else if (H.end && now() >= H.end) { startBout(); return; }
-      } else if (H.ph === 'ready') { if (now() >= H.end) { phase('fight', 0); cast(); } }
+      } else if (H.ph === 'ready') { if (now() >= H.end) { phase('fight', 0); H.f0 = now(); cast(); } }
       else if (H.ph === 'fight') {
         // (a moment is waited for the other's word too: both down at once is a draw)
         const d = [...H.downs]; if (d.length && (d.length > 1 || now() - d[0][1] > 400)) declare(d.length > 1 ? -1 : d[0][0] === H.a ? H.b : H.a);
       } else if (H.ph === 'end') {
-        if (now() >= H.end) { if (H.redo) startBout(); else if (fighters().length < 2) finish(); else { H.nx = nextPair(); H.rdy.clear(); phase('rest', REST); cast(); } }
-      } else if (H.ph === 'rest') { if (now() >= H.end || (H.nx && H.nx.every((id) => H.rdy.has(id)))) { startBout(); return; } }
+        if (now() >= H.end) { if (H.redo) startBout(); else if (fighters().length < 2) finish(); else { H.nx = nextPair(); H.rdy.clear(); if (K.Venue) H.vn = K.Venue.draw(H.vn); phase('rest', REST); cast(); } }
+      } else if (H.ph === 'rest') { if ((now() >= H.end || (H.nx && H.nx.every((id) => H.rdy.has(id)))) && (!K.Venue || K.Venue.all(H.nx, H.n, H.vn, (now() - H.end) / 1000))) { startBout(); return; } }
       if (now() - H.cast > 1000 && (H.ph !== 'over' || H.overN++ < 3)) cast();
     }
     K.handlers.vsq = function (m, from) { if (host()) want(from, !!m.w); };
@@ -149,8 +154,11 @@
     function hear(m) {
       if (m.ph === 'over' && !GM.bout) return;
       if (!GM.won || (m.n < S.n && m.ph !== 'off')) return;
+      if (K.Venue) { try { K.Venue.hear(m); } catch (e) { console.error(e); } }
       if (K.Cover) K.Cover.hear(m);
       const was = S.ph, wasN = S.n, w0 = S.w;
+      // (how long this fight has gone on, by the host's clock: taken once, and again only when it is well off)
+      if (m.ph === 'fight' && m.ft >= 0) { const t = now() - m.ft * 1000; if (was !== 'fight' || m.n !== wasN || Math.abs(t - S.t0) > 300) S.t0 = t; } else if (was === 'fight') S.tEnd = fightT();
       Object.assign(S, { ph: m.ph, n: m.n | 0, a: m.a, b: m.b, w: Array.isArray(m.w) ? m.w : [], end: m.l >= 0 ? now() + m.l * 1000 : 0, rdy: Array.isArray(m.r) ? m.r : [], sc: Array.isArray(m.sc) ? m.sc.filter(Array.isArray) : [], wn: m.wn, row: m.k | 0, sp: Array.isArray(m.sp) ? m.sp : null, nx: Array.isArray(m.nx) ? m.nx : null, heard: now() });
       if (was === S.ph && wasN === S.n) {
         if (S.ph === 'off' && S.w.length > w0.length && !S.w.includes(K.id)) K.notice('come');
@@ -164,7 +172,7 @@
       const ph = S.ph;
       if (ph === 'off') return;
       if ((ph === 'ready' || ph === 'fight') && prepN !== S.n) prep();
-      if (ph === 'fight') { goT = now() + 900; cc.clear(); if (G.sfx.bell) G.sfx.bell(); }
+      if (ph === 'fight') { goT = now() + 900; cc.clear(); if (G.sfx.bell) G.sfx.bell(); if (K.boutIn(K.id)) opening(); }
       else if (ph === 'end') ended();
       else if (ph === 'rest') { if (GM.bout) rest(); }
       else if (ph === 'over') over();
@@ -195,16 +203,19 @@
     }
     // it is over, or left: nothing of it stays
     function leave() {
-      const was = GM.bout; GM.bout = false; GM.boutTime = 1; G.ui.hpK = 1; prepN = 0; cc.clear(); if (K.Cover) K.Cover.clear();
+      const was = GM.bout; GM.bout = false; GM.boutTime = 1; G.ui.hpK = 1; prepN = 0; cc.clear(); rooms();
       if (was) {
         sweep(); RL.hits = [];
         const run = GM.run;
         if (keep && run) { const T = { playT: 1, selfT: 1 }; for (const f in run) if (typeof run[f] !== 'object' && !(f in keep.run) && !T[f]) delete run[f]; for (const f in keep.run) if (!T[f]) run[f] = keep.run[f]; run.log = keep.log; GM.areaDamage = keep.areaDamage; P.phoenixUsed = keep.phoenix; P.miserArea = keep.miser; }
         if (P.dead) up(); W.hidden(false);
       }
-      keep = null; stock = null; hudOff();
+      try { if (stock) ungift(tallyOf(stock)); } catch (e) { console.error(e); }
+      keep = null; stock = null; gift = null; hudOff();
     }
-    const reset = () => { if (GM.bout) leave(); else if (K.Cover) K.Cover.clear(); S.ph = 'none'; S.w = []; H.ph = 'none'; H.w = []; };
+    // (what stood in the room for them, the room to come)
+    const rooms = () => { for (const q of [K.Cover, K.Venue]) if (q) { try { q.clear(); } catch (e) { console.error(e); } } };
+    const reset = () => { if (GM.bout) leave(); else rooms(); S.ph = 'none'; S.w = []; H.ph = 'none'; H.w = []; };
 
     // ---------------- whole again: health, magazines, the flask, the throwables, the skills (the ultimate at three quarters)
     let stock = null;
@@ -224,6 +235,15 @@
       }
       stock = null;
       for (const c of touched) IV.changed(c);
+      ungift(want);
+    }
+    // the fight begins: what your boons do as an area begins, they do for each bout. Not those of a shrine, which are for the next area and
+    // gone after it, and no coins. What of it went into the bag (弾薬帯) is out of it again after the bout
+    let gift = null;
+    const ungift = (want) => { const L = gift; gift = null; if (!L) return; const n = tallyOf(stacks()); for (const id in L) { const k = Math.min(L[id], (n[id] || 0) - (want[id] || 0)); if (k > 0) IV.takeAll(P, 'item', id, k); } };
+    function opening() {
+      const n0 = tallyOf(stacks()); G.buffs.emit('onAreaStart', { bout: true }, (b) => !b.shrine && b.id !== 'e_interest');
+      const n1 = tallyOf(stacks()); gift = {}; for (const id in n1) if (n1[id] > (n0[id] || 0)) gift[id] = n1[id] - (n0[id] || 0);
     }
     // your own build changed while it goes on (the developer's panel, vsbot.js): what was changed is there in the bouts to come, and after them
     const plain = (o) => { const r = {}; for (const f in o || {}) { try { r[f] = JSON.stringify(o[f]); } catch (e) { console.error(e); } } return r; };
@@ -251,14 +271,14 @@
       if (S.ph === 'ready' && K.boutIn(K.id)) refit(); else if (S.ph === 'rest') P.hp = P.stats.maxHp;
     }
     // the clocks put on by ms: nothing went on meanwhile
-    function wait(ms) { if (H.end) H.end += ms; if (S.end) S.end += ms; goT += ms; for (const [id, t] of H.downs) H.downs.set(id, t + ms); }
+    function wait(ms) { if (H.end) H.end += ms; if (S.end) S.end += ms; goT += ms; H.f0 += ms; S.t0 += ms; for (const [id, t] of H.downs) H.downs.set(id, t + ms); }
     function throwables() {
       const have = Object.keys(IV.counts(P, true));
       if (!have.length) { const it = IV.make('item', 'g_frag', 1); it.n = IV.maxStack(it); IV.stow(P, it); P.grenadeSel = 'g_frag'; }
       for (const c of IV.pcs(P)) { let t = false; for (const o of c.items) if (o.type === 'item' && have.includes(o.id) && o.n < IV.maxStack(o)) { o.n = IV.maxStack(o); t = true; } if (t) IV.changed(c); }
     }
     function refit() {
-      restock(); throwables(); stock = stacks();
+      restock(); gift = null; throwables(); stock = stacks();
       for (const k of ['wardT', 'bladesT', 'invisT', 'smokeT', 'healZoneT', 'dragT', 'pullT', 'gravFreeAt', 'pileLandT', 'pileCd', 'grappleCd']) P[k] = 0;
       P.healGauge = null; P.sprintToggle = false; P.sprinting = false; P._spCancel = false; P.temps = new Map(); P.tShields = []; P.os = 0; P.lastGuardT = undefined; P.miserArea = undefined; P.phoenixUsed = false; P._cs = null;
       try { P.buffState = JSON.parse(keep.bs); } catch (e) { P.buffState = {}; }
@@ -344,17 +364,30 @@
     function makeRival() {
       const id = foeId(), rp = K.players.get(id); dropRival(); if (!rp) return;
       const model = new THREE.Group(); model.inner = new THREE.Group(); model.add(model.inner);
+      // (what is drawn on a foe's figure - the marker's outline, a sight that sees through walls - is drawn on the player's own)
+      Object.defineProperty(model, 'group', { get() { const q = K.players.get(id), b = q && q.body && q.body.root; return b && b.parent ? b : model; } });
       const pos = rp.pos.clone(), hitW = volumes();
       const e = {
         isEnemy: true, custom: true, rival: true, alive: true, boss: true, huCC: true, elite: false, noBar: true, noReward: true, ignoreCount: true, aware: true,
         def: { id: 'rival', name: nameOf(id), plan: 'human', frontArmor: 0 }, st: {}, level: G.Run.enemyLv ? G.Run.enemyLv(GM.area) : 1, shield: 0, maxShield: 0, maxHp: (rp.maxHp || 100) * SCALE,
         radius: 0.45, height: 1.8, pos, vel: V(), yaw: 0, centerRef: V(pos.x, pos.y + 1.1, pos.z), hitW, model, bloodColor: 0x9a1a14, lastHitT: -10, flinch: 0, elRes: null,
-        rid: id, _h: (rp.maxHp || 100) * SCALE, _acc: 0, _at: pos.clone(), _v: V(), _was: {}, _sent: {}, _tick: false, _dot: {}, _kn: V(), _ccT: 0,
+        rid: id, _h: (rp.maxHp || 100) * SCALE, _acc: 0, _at: pos.clone(), _v: V(), _was: {}, _sent: {}, _tick: false, _dot: {}, _kn: V(), _ccT: 0, losT: 0, hasLOS: true,
         centerPos() { return this.centerRef.clone(); },
         knockback(dir, f) { if (!dir || !(f > 0)) return; this._kn.x += dir.x * f; this._kn.z += dir.z * f; this._kn.y = Math.max(this._kn.y, Math.min(4, f * 0.25)); },
+        // hauled in by a chain or a hook, at v m/s, to stop m before you (at: before that point) and never past it. Its own page moves it ('hl'): it
+        // alone knows where it stands by now, and moved from here it would go on by as far as the word is late (a well of gravity, by such a
+        // pull each frame, threw it to and fro over its middle). What draws all the while says it anew four times a second at the most
+        haul(stop, v, at) {
+          if (S.ph !== 'fight' || P.dead) return; const c = at || P.pos, l = Math.hypot(c.x - this.pos.x, c.z - this.pos.z) - stop, t = now(), h = this._hlAt; if (!(l > 0) || (at && h && t < h.t && h.x === at.x && h.z === at.z)) return;
+          this._hlAt = at ? { x: at.x, z: at.z, t: t + U.clamp(l / v * 1000 + 100, 250, 1300) } : null; this._hl = t + (l / v + 0.4) * 1000; ccQ.push(at ? ['hl', r2(stop), v, r2(at.x), r2(at.z)] : ['hl', r2(stop), v]);
+        },
         die() { if (!this._fell) return false; this.alive = false; return true; },
-        // (c, a point of it: where that will be in t s, the way it is going - what is shot at it by itself is aimed there, combat.js C.aimAt)
-        lead(c, t) { const q = K.players.get(this.rid); c.x += this._v.x * t; c.z += this._v.z * t; if (q && !q.gnd) c.y += this._v.y * t - 11 * t * t; return c; },
+        // (c, a point of it: where that will be in t s - what is shot at it by itself is aimed there, combat.js C.aimAt. It is struck where it is
+        // drawn, and it is drawn after where it was last told to be, K.FOLLOW of the way a second: just turned about, it goes on the old way still)
+        lead(c, t) {
+          const q = K.players.get(this.rid); if (!q) return c; const k = K.FOLLOW, E = 1 - Math.exp(-k * t), on = (a) => (q.to[a] - this.pos[a]) * E + this._v[a] * (t - E / k);
+          c.x += on('x'); c.z += on('z'); if (!q.gnd) c.y += on('y') - 11 * t * t; return c;
+        },
         remove() { this.removed = true; this.alive = false; if (rv === this) rv = null; },
         update(dt) { if (!this.removed && this.alive) rivalTick(this, dt); },
       };
@@ -362,7 +395,7 @@
       rv = e; pend.length = 0; ccQ.length = 0; last = null;
       place(e, rp); E.add(e);
     }
-    function dropRival() { const e = rv; rv = null; if (!e) return; const rp = K.players.get(e.rid); if (rp) K.edge(rp.body, false); e.removed = true; e.alive = false; const i = E.list.indexOf(e); if (i >= 0) E.list.splice(i, 1); }
+    function dropRival() { const e = rv; rv = null; orbs(null, false); tears.L.length = 0; if (!e) return; const rp = K.players.get(e.rid); if (rp) K.edge(rp.body, false); e.removed = true; e.alive = false; const i = E.list.indexOf(e); if (i >= 0) E.list.splice(i, 1); }
     function place(e, rp) {
       e.unseen = !!(rp.ps & 16); // (what you have set down does not see it either: E.nearest)
       e.pos.copy(rp.pos); e.vel.copy(rp.vel); e.yaw = rp.yaw + Math.PI; e.height = 1.8 * (rp.szv || 1) * (rp.cr ? 0.72 : 1); e.radius = 0.45 * (rp.szv || 1);
@@ -371,6 +404,49 @@
       e.model.position.copy(e.pos); e.model.rotation.y = e.yaw;
       e._at.copy(e.pos); e._v.copy(e.vel);
     }
+    // what takes a foe's shots out of the air takes the other's: the orbs about it (水晶玉: ps 256, turned by the fight's own clock, so they are
+    // at the same place for both) and the tear it has cut (次元斬: 'vsc'). A shot is ended on the page that flies it, its picture on the other
+    const tears = { L: [] }, orbS = [], orbP = [];
+    const segD = (p, c) => { const x = c[3] - c[0], y = c[4] - c[1], z = c[5] - c[2], k = U.clamp(((p.x - c[0]) * x + (p.y - c[1]) * y + (p.z - c[2]) * z) / (x * x + y * y + z * z || 1), 0, 1); return Math.hypot(p.x - c[0] - x * k, p.y - c[1] - y * k, p.z - c[2] - z * k); };
+    P.orbClock = () => (GM.bout ? fightT() : GM.time);
+    function orbs(rp, on, seen) { // (seen: one who cannot be seen has them still, unseen as well)
+      orbP.length = 0; const ot = fightT();
+      while (on && orbS.length < 3) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.Tex.spr.soft, color: 0xc0d8ff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); s.scale.setScalar(0.45); G.scene.add(s); orbS.push(s); }
+      orbS.forEach((s, i) => {
+        s.visible = on && seen; if (!on) return; if (s.parent !== G.scene) G.scene.add(s);
+        const a = -ot * 2 + i / 3 * Math.PI * 2; s.position.set(rp.pos.x + Math.cos(a) * 1.3, rp.pos.y + 1.2 + Math.sin(ot * 3 + i) * 0.2, rp.pos.z + Math.sin(a) * 1.3); orbP.push(s.position);
+      });
+    }
+    function cutDown(rp, live) {
+      orbs(rp, live && !!(rp.ps & 256) && !rp.dead, !(rp.ps & 16));
+      if (!live) return;
+      for (const r of A.rifts) if (!r.told) { r.told = true; K.send({ t: 'vsc', n: S.n, to: rp.id, i: K.id, c: r.cuts.map(([a, b]) => [a.x, a.y, a.z, b.x, b.y, b.z].map(r2)), l: r2(r.t) }, host() ? rp.id : undefined); }
+      const t = now(), his = tears.L; for (let i = his.length - 1; i >= 0; i--) if (t > his[i].end) his.splice(i, 1);
+      if (!orbP.length && !his.length && !(P.orbPositions || []).length && !A.rifts.length) return;
+      for (let i = C.projectiles.length - 1; i >= 0; i--) {
+        const p = C.projectiles[i]; if (!p || p.stuck || p.life <= 0) continue; const mine = p.owner === 'player'; if (!mine && p.owner !== 'remote') continue;
+        const orb = (mine ? orbP : P.orbPositions || []).some((o) => o.distanceTo(p.pos) < 0.7);
+        if (!orb && !(mine ? his.some((r) => r.c.some((c) => segD(p.pos, c) < 1.2)) : A.rifts.some((r) => r.cuts.some(([a, b]) => segD(p.pos, [a.x, a.y, a.z, b.x, b.y, b.z]) < 1.2)))) continue;
+        G.fx.sparks(p.pos, null, 10, 0xd0e0ff, 5); if (orb) G.sfx.hitShield(p.pos); C.dropProjectile(p);
+      }
+    }
+    K.handlers.vsc = function (m, from) {
+      if (m.to !== K.id) { if (host() && K.players.has(m.to)) { m.i = from; K.net.send(m.to, m); } return; }
+      if (m.n !== S.n || (host() ? from : m.i) !== foeId() || !(m.l > 0)) return;
+      const c = m.c.slice(0, 4).filter((q) => Array.isArray(q) && q.length === 6 && q.every(Number.isFinite)); if (c.length) tears.L.push({ c, end: now() + Math.min(20, m.l) * 1000 });
+    };
+    // a decoy of its own draws what you have set down and raised, as one of yours draws the foes (enemies.js target): while it stands they go for
+    // it over the one who set it down, and each blow it takes wears a second off it. Nothing of yours finds one who is unseen
+    const lureOf = (d) => d.lure || (d.lure = {
+      isEnemy: true, custom: true, rival: true, boss: true, huCC: true, lure: d, get alive() { return d.t > 0 && C.decoys.includes(d); }, def: { id: 'rival', name: '', plan: 'human', frontArmor: 0 }, st: {}, level: 1, hp: 1, maxHp: 1, shield: 0, maxShield: 0,
+      radius: 0.45, height: 1.8, pos: d.pos, vel: V(), yaw: 0, hitW: [], centerRef: V(d.pos.x, d.pos.y + 1.1, d.pos.z), centerPos() { return this.centerRef.clone(); }, lead: (c) => c, knockback() {}, bloodColor: 0x8090a0,
+    });
+    const theirs = (pos, r) => C.decoys.find((d) => d.t > 0 && d.who === rv.rid && d.pos.distanceTo(pos) < r) || null;
+    { const p0 = C.prey, g0 = C.getDecoy;
+      C.prey = function (pos, r, e) { if (!rv || !K.boutOn()) return p0.apply(this, arguments); const d = theirs(pos, r); if (d) return lureOf(d); const q = p0.apply(this, arguments); return q === rv && rv.unseen ? null : q; };
+      C.getDecoy = function () { return K.boutOn() ? C.decoys.find((d) => d.t > 0 && d.who === undefined) || null : g0.apply(this, arguments); }; }
+    // (a bolt that seeks it ends there)
+    const lured = () => { for (const p of C.projectiles) { const e = p.target; if (e && e.lure && p.life > 0 && p.pos.distanceTo(e.centerRef) < 0.8) { p.life = 0; e.lure.t -= 1; } } };
     // each frame: what has been done to it since the last one is told to the other - how it was thrown and drawn, what it was stunned, frozen,
     // slowed and set alight with - and it is put where the other is
     function rivalTick(e, dt) {
@@ -381,7 +457,7 @@
         const kx = e._kn.x + e.vel.x - e._v.x, ky = Math.max(e._kn.y, e.vel.y - e._v.y), kz = e._kn.z + e.vel.z - e._v.z;
         if (Math.hypot(kx, kz) > 0.05 || ky > 0.05) { const l = Math.hypot(kx, kz), c = l > 24 ? 24 / l : 1; q.push(['kn', r2(kx * c), r2(Math.min(14, ky)), r2(kz * c)]); }
         const mx = e.pos.x - e._at.x, my = e.pos.y - e._at.y, mz = e.pos.z - e._at.z;
-        if (Math.hypot(mx, my, mz) > 0.004) q.push(['pl', +mx.toFixed(3), +my.toFixed(3), +mz.toFixed(3)]);
+        if (Math.hypot(mx, my, mz) > 0.004 && !(t < e._hl)) q.push(['pl', +mx.toFixed(3), +my.toFixed(3), +mz.toFixed(3)]);
         const w = e._was, sent = e._sent, rose = (k, by) => (s[k] || 0) > (w[k] || 0) + by;
         if (rose('stun', 0.05)) { q.push(['st', r2(s.stun)]); sent.stun = t; }
         if (rose('frozen', 0.05)) { q.push(['fz', r2(s.frozen)]); sent.frozen = t; }
@@ -402,7 +478,11 @@
       if (s.poison > 0 && gone('poison') && !(ps & 2)) { s.poison = 0; s.poisonStacks = 0; }
       for (const k of LIVE) e._was[k] = s[k] || 0;
       e.flinch = Math.max(0, e.flinch - dt * 3);
-      if (e._acc > 0) { const d = e._acc; e._acc = 0; if (live) blow(d, { src: 'skill' }); }
+      if (e._acc > 0) { const d = e._acc / tough(); e._acc = 0; if (live) blow(d, { src: 'skill' }); }
+      cutDown(rp, live);
+      // (whether it could see you from where it stands, as a foe's: what strikes one not on to you asks it)
+      if ((e.losT -= dt) <= 0) { e.losT = 0.2; e.hasLOS = G.world.los(V(e.pos.x, e.pos.y + e.height * 0.9, e.pos.z), P.chestPos()); }
+      lured();
       place(e, rp);
       flush(e);
     }
@@ -433,14 +513,19 @@
       if (h.length > 24) { const rest = h.slice(23), one = rest[0].slice(); one[0] = r1(rest.reduce((a, q) => a + q[0], 0)); h = h.slice(0, 23).concat([one]); }
       K.send({ t: 'vsh', n: S.n, to: e.rid, i: K.id, h, c }, host() ? e.rid : undefined);
     }
+    // (諸刃の剣: the foes of one who holds it have more health. The other's own stays as it is: what is dealt to it is less by as much.
+    // 鋭い牙の誓い: what is shot at one who holds it comes faster)
+    const tough = () => { let v = 1; for (const [id, n] of P.buffs) { const b = G.BUFF_BY_ID[id], m = b && b.mods; if (m && m.enemyHp > 0) v += m.enemyHp * n; } return v; };
+    C.shotRate = () => { const rp = GM.bout && S.ph === 'fight' && rv ? K.players.get(rv.rid) : null; return rp && rp._vf > 0 ? Math.pow(C.FANG, rp._vf) : 1; };
     const de0 = C.damageEnemy;
     C.damageEnemy = function (e, amount, info) {
       if (!e || !e.rival) return de0.apply(this, arguments);
+      if (e.lure) { e.lure.t -= 1; G.fx.sparks(e.centerPos(), null, 6, 0x9ab0c8, 3); return 0; }
       if (e !== rv || S.ph !== 'fight' || !e.alive || (P.dead && now() - fellAt > 300)) return 0;
       const a0 = e._acc; e._acc = 0;
       let r = 0;
       try { r = de0.apply(this, arguments); } finally {
-        const d = e._acc; e._acc = a0;
+        const d = e._acc / tough(); e._acc = a0;
         if (d > 0) { const f = info || {}; if (e._tick && f.src === 'dot') e._dot[f.elem === 'poison' ? 'p' : 'f'] = d; else blow(d, f); }
       }
       return r;
@@ -459,7 +544,7 @@
       const id = host() ? from : m.i, rp = K.players.get(id); if (!rp) return;
       if (host()) { m.i = id; K.relay(m, from); }
       if (m.n !== S.n) return;
-      rp._vh = +m.h || 0; rp._vm = +m.m || 1; rp._vo = +m.o || 0; rp._vc = +m.s || 0; rp._vn = m.n;
+      rp._vh = +m.h || 0; rp._vm = +m.m || 1; rp._vo = +m.o || 0; rp._vc = +m.s || 0; rp._vf = U.clamp(m.f | 0, 0, 9); rp._vn = m.n;
       if (rv && rv.rid === id) { rv._h = Math.max(1, rp._vh * SCALE); rv.maxHp = Math.max(1, rp._vm * SCALE); }
     };
 
@@ -519,8 +604,8 @@
     // (element.js), a stun is over too soon for it. The rest: jump hammered shortens it, to half at the least
     const brief = (sec) => (sec >= 0.3 ? Math.max(0.1, Math.min(8, sec) * 0.1) : 0);
     const cc = {
-      stun: 0, t0: 0, root: 0, r0: 0, re: 0, slow: [], grace: 0, mv: V(), why: '', toldT: 0, got: null, // (got: the last that held you, and for how long)
-      clear() { this.stun = this.t0 = this.root = this.r0 = this.re = 0; this.slow.length = 0; this.grace = this.toldT = 0; this.mv.set(0, 0, 0); if (GM.bout) GM.boutTime = 1; ccDraw(); },
+      stun: 0, t0: 0, root: 0, r0: 0, re: 0, slow: [], grace: 0, mv: V(), hl: null, why: '', toldT: 0, got: null, // (got: the last that held you, and for how long)
+      clear() { this.stun = this.t0 = this.root = this.r0 = this.re = 0; this.slow.length = 0; this.grace = this.toldT = 0; this.mv.set(0, 0, 0); this.hl = null; if (GM.bout) GM.boutTime = 1; ccDraw(); },
     };
     const TAP = 0.22, MIN = 0.5, GRACE = 2;
     const proof = () => P.invulnT > 0 || P.rewinding;
@@ -551,6 +636,7 @@
         return true;
       }
       if (k === 'pl') { if (!proof()) { cc.mv.x += x; cc.mv.y += y; cc.mv.z += z; } return true; }
+      if (k === 'hl') { if (!proof() && (cc.hl = towed(c, foeId(), P.pos))) { P.vel.y = Math.max(P.vel.y, cc.hl.up); P.grounded = false; P.coyote = 0; } return true; }
       const cl = P.has('d_cleanse') ? 0.4 : 1, st = P.st;
       if (proof()) return true;
       if (k === 'sl') { st.slowLv = x >= 0.55 ? 4 : x >= 0.45 ? 3 : x >= 0.35 ? 2 : 1; st.slow = Math.max(st.slow || 0, Math.min(8, y)); return true; } // (免疫 on a slow: player.js updateStatuses)
@@ -558,6 +644,19 @@
       if (k === 'bn') { const lv = Math.max(1, x | 0); if (st.burn > 0 && st.burnBy !== who && (st.burnLv || 1) > lv) return true; st.burnLv = lv; st.placeT = undefined; st.burnMul = y / SCALE / (1.6 * ar * C.burnK(lv) * dm); st.burn = Math.max(0.05, Math.min(20, z) * cl); st.burnBy = who; return true; }
       if (k === 'po') { st.poisonStacks = Math.max(1, x | 0); st.poisonMul = y / SCALE / (0.8 * ar * dm); st.poison = Math.max(0.05, Math.min(20, z) * cl); st.poisonBy = who; return true; }
       return true;
+    }
+    // hauled in ('hl': stop, speed, the point if it is not the one who hauls): straight there, set down stop m before it, let go where something
+    // stands in the way. A body's place p and speed v, each frame; false once it is over
+    function towed(c, id, p) {
+      const q = { id, stop: U.clamp(+c[1] || 0, 0.5, 6), v: U.clamp(+c[2] || 0, 1, 40), at: Number.isFinite(c[3]) && Number.isFinite(c[4]) ? { x: c[3], z: c[4] } : null, t: 0, still: 0 }, to = towTo(q); if (!to) return null;
+      q.l = Math.hypot(to.x - p.x, to.z - p.z); if (!(q.l > q.stop)) return null; q.max = Math.min(1.5, (q.l - q.stop) / q.v + 0.3); q.up = Math.min(4, (q.l - q.stop) * 0.5) * Math.min(1, q.v / 24); return q;
+    }
+    const towTo = (q) => { const rp = q.at || q.id === K.id ? null : K.players.get(q.id); return q.at || (q.id === K.id ? P.pos : rp && rp.to); };
+    function tow(q, p, v, dt) {
+      const to = towTo(q); q.t += dt; if (!to || q.t > q.max) return false;
+      const x = to.x - p.x, z = to.z - p.z, l = Math.hypot(x, z), go = l - q.stop; q.still = q.l - l < 2 * dt && q.t > dt * 1.5 ? q.still + dt : 0; q.l = l;
+      if (go < 0.06 || q.still > 0.1) { v.x = v.z = 0; return false; }
+      const s = Math.min(q.v * Math.min(1, 0.4 + q.t * 6), go / Math.max(1e-3, dt)); v.x = x / l * s; v.z = z / l * s; return true;
     }
     // the keys of a move held back this frame, jump taken as a tap at what holds you
     const tapped = () => { let t = false; for (const k of G.BIND.jump || []) if (I.pressed[k]) { t = true; delete I.pressed[k]; } return t; };
@@ -574,6 +673,7 @@
         if (tap) ccTap();
         GM.boutTime = Math.max(0.05, 1 - m);
       } else if (GM.boutTime !== 1) GM.boutTime = 1;
+      if (cc.hl && (proof() || !tow(cc.hl, P.pos, P.vel, dt))) cc.hl = null;
       const v = cc.mv; if (v.x || v.y || v.z) {
         const k = Math.min(1, dt * 20), st = { canStep: true, stepH: 0.5 }, h = Math.max(1e-4, dt);
         const go = V(v.x * k / h, v.y * k / h, v.z * k / h);
@@ -832,6 +932,7 @@
       if (K.Cover) K.Cover.tick(H.ph === 'off' && H.end ? 'wait' : H.ph);
       callDraw();
       if (!GM.bout) return;
+      if (K.Venue) K.Venue.tick(dt);
       mark(true, S.ph === 'end'); timeTick(dt); barDraw(); midDraw(); ccDraw();
       if (S.ph === 'rest') { const t = document.getElementById('vs-t'), v = Math.ceil(left()) + '秒'; if (t && t.textContent !== v) t.textContent = v; }
       sT -= dt; if (sT <= 0) { sT = 0.5; if (fighting()) sendDealt(); }
@@ -849,8 +950,8 @@
     K.onNet = function () {
       if (on0) on0.apply(this, arguments);
       if (!GM.bout || !K.boutIn(K.id) || !ON[S.ph]) return;
-      K.send({ t: 'vsp', i: K.id, n: S.n, h: P.dead ? 0 : r2(P.hp), m: r2(P.stats.maxHp), o: P.os > 0 ? r2(P.os) : 0, s: r2(Math.max(cc.stun, cc.root, 0)) });
+      K.send({ t: 'vsp', i: K.id, n: S.n, h: P.dead ? 0 : r2(P.hp), m: r2(P.stats.maxHp), o: P.os > 0 ? r2(P.os) : 0, s: r2(Math.max(cc.stun, cc.root, 0)), f: P.buffs.get('pact_fang') || undefined });
     };
-    K.VS = { S, H, cc, brief, rival: () => rv, spots, cells, want, finish, ask, sayReady, reset, left, suffer, open, draw, vit, edit, wait, bag };
+    K.VS = { S, H, cc, brief, rival: () => rv, spots, cells, want, finish, ask, sayReady, reset, left, suffer, open, draw, vit, edit, wait, bag, fightT, towed, tow };
   };
 })();

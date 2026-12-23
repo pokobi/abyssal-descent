@@ -448,7 +448,7 @@
     if (g.state === 'playing') { g.state = 'modal'; G.input.exitLock(); }
     const pol = R().pol, P = [['open', 'いつでも入れる'], ['ask', '承諾してから'], ['closed', '入れない']];
     const s = G.ui.screen(`<div class="panel mt-wrap fr-wrap" data-sig="fr">${G.HallUI ? G.HallUI.title('bell', 'フレンド') : '<h2>🔔 フレンド</h2>'}
-      <div class="mt-sec">自分</div>
+      <div class="pn-scroll"><div class="mt-sec">自分</div>
       <div class="fr-me"><div class="fr-row"><input class="fr-in" id="fr-name" maxlength="12" value="${esc(F.name())}" autocomplete="off" spellcheck="false" aria-label="名前"><button class="btn small" id="fr-rename">名前を変更</button></div>
         <div class="fr-code" id="fr-code">${show(F.code())}<small>自分のコード</small></div>
         <div class="fr-row"><button class="btn small" id="fr-link">招待リンクをコピー</button><button class="btn small" id="fr-copy">コードをコピー</button></div></div>
@@ -457,7 +457,7 @@
       <div class="fr-err" id="fr-err">${addFor ? '招待リンクのコード' : ''}</div>
       <div id="fr-body">${body()}</div>
       <div class="mt-sec">参加の受け付け</div>
-      <div class="fr-pol">${P.map(([k, t]) => `<button class="btn small${pol === k ? ' on' : ''}" data-pol="${k}">${t}</button>`).join('')}</div>
+      <div class="fr-pol">${P.map(([k, t]) => `<button class="btn small${pol === k ? ' on' : ''}" data-pol="${k}">${t}</button>`).join('')}</div></div>
       <div class="mt-foot"><button class="btn small" id="fr-rules">${ICN('rules', '📜 ')}決まり</button>${K.inRoom && K.inRoom() && K.role === 'guest' && !K.live ? `<button class="btn small" id="fr-leave">${ICN('door', '🚪 ')}抜ける</button>` : ''}<button class="btn" id="fr-back">↩ ${back0 ? '戻る' : '閉じる'}</button></div></div>`, 'dim mt-screen');
     scrEl = s;
     const $ = (q) => s.querySelector(q);
@@ -541,7 +541,7 @@
     const g = G.game;
     if (g.state === 'playing') { g.state = 'modal'; G.input.exitLock(); }
     const h = plateHTML(c), friend = !!(e && e.st === 'ok');
-    const s = G.ui.screen(`<div class="panel mt-wrap fr-wrap" data-sig="fr-${c}"><div id="fr-pv">${h}</div>
+    const s = G.ui.screen(`<div class="panel mt-wrap fr-wrap" data-sig="fr-${c}"><div class="pn-scroll" id="fr-pv">${h}</div>
       <div class="mt-foot">${friend ? `<button class="mt-ref" id="fr-prm">フレンドから消す</button>` : ''}<span class="hs-sp"></span><button class="btn" id="fr-pback">↩ 戻る</button></div></div>`, 'dim mt-screen');
     scrEl = s;
     const $ = (q) => s.querySelector(q), v = $('#fr-pv');

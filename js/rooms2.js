@@ -181,7 +181,7 @@
     for (const w of G.WEAPONS) if (w.mythic && !P.weapons.some((pw) => pw.id === w.id)) pool.push({ kind: 'weapon', obj: w, value: w.price });
     for (const m of G.MELEE) if (m.mythic && P.melee.id !== m.id) pool.push({ kind: 'melee', obj: m, value: m.price });
     for (const b of G.BUFFS) if (b.cat === 'relic' && !P.has(b.id)) pool.push({ kind: 'relic', obj: b, value: b.price });
-    for (const b of G.BUFFS) if ((b.rarity === 'legendary' || b.rarity === 'mythic') && !b.relic && !b.pact && b.cat !== 'curse' && !b.skill && (P.buffs.get(b.id) || 0) < b.max) pool.push({ kind: 'buff', obj: b, value: b.rarity === 'mythic' ? 5200 : 2600 });
+    for (const b of G.BUFFS) if ((b.rarity === 'legendary' || b.rarity === 'mythic') && !b.relic && !b.pact && b.cat !== 'curse' && !b.skill && (P.buffs.get(b.id) || 0) < b.max && G.buffNeedOk(b)) pool.push({ kind: 'buff', obj: b, value: b.rarity === 'mythic' ? 5200 : 2600 });
     return pool;
   }
   R2.setup_auction = function (c) {

@@ -668,7 +668,7 @@
   MS.hit = function (w, e, hp, info, s) {
     if (!w || !w.def || !e) return;
     const id = w.def.id, d = D[id]; if (!d) return;
-    if (id === 'y_maw' && !e.boss) {
+    if (id === 'y_maw' && !G.combat.unmoved(e)) {
       const es = wS(e), now = performance.now();
       if (now - (es.maw || 0) > 200) {
         es.maw = now; proc(id, hp);

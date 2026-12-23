@@ -99,6 +99,8 @@
     letGo(); mark();
     G.emit('freeptr', false);
     const gm = GM();
+    // (a tap so short that the browser has not let the pointer go yet: taken back once it has - game.js onLock -, not the pause menu)
+    if (relock && gm.state === 'playing' && I.locked) gm.escCloseT = performance.now();
     if (relock && gm.state === 'playing' && !I.locked) {
       I.requestLock();
       // (a browser that will not give it without a click: the game's own "click to resume")

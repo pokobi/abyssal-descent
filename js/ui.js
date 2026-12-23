@@ -1033,7 +1033,7 @@
     const o = UI.el.statusOv;
     // (while the inventory is only drawn, unseen, the column is its own and is put away with it: invui.js ghost. A pause leaves it be;
     // the status sheet shown for real puts the drawing away first)
-    if (!on) { if (UI._ghost) return; if (!o._parked) o.classList.add('hidden'); if (G.StatusUI) G.StatusUI.unmount(); return; }
+    if (!on) { if (UI._ghost) return; if (!o._parked) o.classList.add('hidden'); if (G.StatusUI) G.StatusUI.unmount(); UI.tt.style.display = 'none'; return; }
     if (UI._ghost && G.InvUI && G.InvUI.endGhost) G.InvUI.endGhost();
     // holding Tab auto-repeats keydown: only build the sheet once per press, otherwise it keeps jumping back to the top
     if (!o.classList.contains('hidden') && !o._parked && !force) return;
@@ -1327,7 +1327,7 @@
   UI.help = function (back) {
     const S = G.save.data.settings;
     const k = (a, b) => `<kbd>${a}</kbd><span>${b}</span>`;
-    const s = UI.screen(`<div class="panel help-panel" style="width:min(820px,94vw)">${G.HallUI ? G.HallUI.title('keys', '操作方法') : '<h2>🎮 操作方法</h2>'}
+    const s = UI.screen(`<div class="panel help-panel" style="width:min(920px,94vw)">${G.HallUI ? G.HallUI.title('keys', '操作方法') : '<h2>🎮 操作方法</h2>'}
       <div class="keys">
         ${k(['forward', 'left', 'back', 'right'].map(G.K).join(' '), '移動')}${k(G.K('jump'), 'ジャンプ・段差の前で長押しでよじ登り')}${k('空中で' + G.K('crouch'), 'パイルドライバー')}
         ${k(G.K('sprint'), S.autoSprint ? '押している間 歩く' : S.sprintTap === false ? '押している間 スプリント' : 'スプリント・1回押すと継続')}${k(G.BIND.crouch.map(G.input.codeName).filter((v, i, a) => a.indexOf(v) === i).join(' / '), 'しゃがみ・スプリント中はスライディング')}
@@ -1443,10 +1443,10 @@
     const render = () => {
       I.capturing = !!waiting;
       const rows = I.BIND_LIST.map(([a, label]) => { const sl = I.slots(a); return `<div class="set-row kc-row"><span>${String(label).replace(/[\p{Extended_Pictographic}️‍]\s*/gu, '')}</span><span class="kc-btns">${[0, 1].map((i) => { const w = waiting && waiting.a === a && waiting.i === i; return `<button class="btn small kc-btn${w ? ' wait' : ''}" data-a="${a}" data-i="${i}">${w ? '入力待ち…' : I.codeName(sl[i])}</button>`; }).join('')}</span></div>`; }).join('');
-      const s = UI.screen(`<div class="panel" style="width:min(680px,94vw);max-height:90vh;overflow:auto">${G.HallUI ? G.HallUI.title('keys', 'キー設定') : '<h2>⌨️ キー設定</h2>'}
+      const s = UI.screen(`<div class="panel" style="width:min(680px,94vw);max-height:90vh">${G.HallUI ? G.HallUI.title('keys', 'キー設定') : '<h2>⌨️ キー設定</h2>'}
         <div class="kc-note">枠をクリックしてキー・ホイール・サイドボタンを入力してください。Esc で取消・右クリックで空にします。ほかの操作で使用中のキーはそちらから外れます。</div>
-        ${rows}
-        <div style="margin-top:18px;display:flex;justify-content:space-between"><button class="btn small" id="kc-reset">↺ 初期設定に戻す</button><button class="btn" id="kc-back">↩ 戻る</button></div></div>`, 'dim');
+        <div class="pn-scroll">${rows}</div>
+        <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center"><button class="btn small" id="kc-reset">↺ 初期設定に戻す</button><button class="btn" id="kc-back">↩ 戻る</button></div></div>`, 'dim');
       s.querySelectorAll('.kc-btn').forEach((b) => {
         b.onclick = () => { G.sfx.ui('click'); waiting = { a: b.dataset.a, i: +b.dataset.i }; render(); };
         b.oncontextmenu = (ev) => { ev.preventDefault(); snap(); S.keys[b.dataset.a][+b.dataset.i] = null; waiting = null; done(); G.sfx.ui('click'); render(); };
@@ -1492,9 +1492,14 @@
       G.sfx.ui('open'); UI.clearScreen(); UI.statusOverlay(true, true);
       const o = UI.el.statusOv; o.insertAdjacentHTML('beforeend', '<button class="btn" id="st-back" style="position:fixed;right:4vw;bottom:4vh;z-index:30">↩ 戻る</button>');
       const back = () => { window.removeEventListener('keydown', onEsc, true); UI.statusOverlay(false); UI.pause(); };
-      const onEsc = (e) => { if (e.code === 'Escape' || e.code === 'KeyI') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) back(); } };
+      const sb = o.querySelector('#st-back');
+      const onEsc = (e) => {
+        // (the sheet put away by another way than its button - a shared game's own screen: this key goes with it)
+        if (!sb.isConnected || o.classList.contains('hidden')) { window.removeEventListener('keydown', onEsc, true); return; }
+        if (e.code === 'Escape' || e.code === 'KeyI') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) back(); }
+      };
       window.addEventListener('keydown', onEsc, true);
-      o.querySelector('#st-back').onclick = () => { G.sfx.ui('click'); back(); };
+      sb.onclick = () => { G.sfx.ui('click'); back(); };
     };
     s.querySelector('#p-codex').onclick = () => { G.sfx.ui('open'); G.codex.open(() => UI.pause()); };
     s.querySelector('#p-settings').onclick = () => { G.sfx.ui('open'); UI.settings(() => UI.pause()); };
@@ -1815,7 +1820,7 @@
         <div class="stat-box"><div class="sv">⚔️ ${U.fmt(Math.round(r.dmgDealt || 0))}</div><div class="sl">与えたダメージ</div></div>
         <div class="stat-box"><div class="sv">🪙 ${U.fmt(r.coinsTotal)}</div><div class="sl">獲得コイン</div></div>
         <div class="stat-box"><div class="sv">⏱ ${U.time(r.playT !== undefined ? r.playT : G.game.time - r.startT)}</div><div class="sl">クリアタイム</div></div>
-        <div class="stat-box"><div class="sv">🌟 ${P.buffs.size}</div><div class="sl">取得加護</div></div>
+        <div class="stat-box"><div class="sv">🌟 ${P.buffs.size}</div><div class="sl">入手した加護</div></div>
         <div class="stat-box"><div class="sv">🩸 ${U.fmt(Math.round(r.dmgTaken || 0))}</div><div class="sl">受けたダメージ</div></div>
         <div class="stat-box"><div class="sv">🪔 ${P.revives || 0}</div><div class="sl">残った灯火</div></div>
       </div>
@@ -1837,7 +1842,7 @@
         <div class="stat-box"><div class="sv">⚔️ ${U.fmt(Math.round(r.dmgDealt || 0))}</div><div class="sl">与えたダメージ</div></div>
         <div class="stat-box"><div class="sv">🪙 ${U.fmt(r.coinsTotal)}</div><div class="sl">獲得コイン</div></div>
         <div class="stat-box"><div class="sv">⏱ ${U.time(r.playT !== undefined ? r.playT : G.game.time - r.startT)}</div><div class="sl">${time}</div></div>
-        <div class="stat-box"><div class="sv">🌟 ${P.buffs.size}</div><div class="sl">取得加護</div></div>
+        <div class="stat-box"><div class="sv">🌟 ${P.buffs.size}</div><div class="sl">入手した加護</div></div>
       </div>`;
   };
   UI.death = function (stats) {
@@ -1898,6 +1903,8 @@
     gainSeen.set(key, now);
     gainQ.push({ o, hint, key, now: !!(opts && opts.now) }); if (!gainBusy) gainNext(); // now: show over an open dialog instead of waiting for it to close
   };
+  // leaving a run: what was still to be shown of it is not shown in the hall or in the next run
+  UI.gainClear = function () { gainQ.length = 0; const h = document.getElementById('gain-host'); if (h) h.textContent = ''; };
   function gainKind(o) {
     // [style, tag, family label]: boons (permanent blessings) and gear (things you carry / use) look clearly different
     if (o.kind === 'buff') return o.curse || o.cat === 'curse' ? ['curse', '呪いを受けた', '呪い CURSE'] : o.cat === 'relic' ? ['boon relic', '遺物を獲得', '遺物 RELIC'] : o.cat === 'pact' ? ['curse', '誓いを結んだ', '誓約 PACT'] : ['boon', '加護を獲得', '加護 BOON'];

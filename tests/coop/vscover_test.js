@@ -30,7 +30,8 @@ const PORT = +process.env.COOP_PORT || 9985, FIELD = process.argv[2] || 'castle'
       window.__sum = () => { const w = G.world; let h = 0; for (let i = 0; i < w.nf.length; i++) h = (Math.imul(h, 31) + Math.round(Math.max(-99, w.nf[i]) * 50) * 2 + (w.nb[i] ? 1 : 0)) | 0; return h; };
       { const on = (V) => { const o = V.open; V.open = function () { const w = G.world; window.__cv.n0 = w.colliders.length; window.__cv.nav = window.__sum(); window.__cv.none = !G.Coop.Cover.here(); return o.apply(this, arguments); }; return V; };
         if (G.Coop.VS) on(G.Coop.VS); else Object.defineProperty(G.Coop, 'VS', { configurable: true, enumerable: true, get: () => undefined, set(V) { Object.defineProperty(G.Coop, 'VS', { value: on(V), writable: true, configurable: true, enumerable: true }); } }); }
-      { const C = G.Coop.Cover, s = C.bout; C.bout = function () { const t = performance.now(); s.apply(this, arguments); window.__cv.ms.push(Math.round(performance.now() - t)); }; } 1`);
+      { const C = G.Coop.Cover, s = C.bout; C.bout = function () { const t = performance.now(), w = G.world; if (!C.here()) { window.__cv.n0 = w.colliders.length; window.__cv.nav = window.__sum(); } // (each bout is in another room)
+          s.apply(this, arguments); window.__cv.ms.push(Math.round(performance.now() - t)); }; } 1`);
     const phase = (ph, n, ms) => got(`G.Coop.VS && G.Coop.VS.S.ph === '${ph}'${n ? ` && G.Coop.VS.S.n === ${n}` : ''}`, ms || 20000);
     const HERE = '(() => { const b = G.Coop.Cover.here(); return b && { n: b.L.length, d: b.d, cols: b.on.length, y: b.y, box: b.on.reduce((s, c) => s + c.x0 * 3 + c.y1 * 5 + c.z0 * 7 + c.x1, 0).toFixed(2) }; })()';
     await p.eval("G.Dev.versus.start(['normal', '0']); 1");
@@ -58,7 +59,7 @@ const PORT = +process.env.COOP_PORT || 9985, FIELD = process.argv[2] || 'castle'
       o.lows = b.L.filter((l) => l.k === 'L' || l.k === 'U').length; return o; })()`);
     check(st.ray === st.n && st.los === st.n && st.walk === st.n, 'shots, sight and a body are stopped by every one of them ' + JSON.stringify(st));
     check(st.low === st.lows && st.high === st.lows, 'the low ones: crouching behind them is out of sight, standing one shoots over them');
-    const br = await J(`(() => { const b = G.Coop.Cover.here(), l = b.L[b.L.length - 1], n = b.on.filter((c) => c.alive !== false).length; for (let i = 0; i < 6; i++) G.combat.explode(new THREE.Vector3(l.x, b.y + 1, l.z), 5, 9999, { src: 'skill' }); return [n, b.on.filter((c) => c.alive !== false).length, G.Coop.Cover.here() === b]; })()`);
+    const br = await J(`(() => { const b = G.Coop.Cover.here(), R = G.Coop.VS.rival().pos, l = b.L.filter((q) => Math.hypot(q.x - R.x, q.z - R.z) > 10).pop(), n = b.on.filter((c) => c.alive !== false).length; for (let i = 0; i < 6; i++) G.combat.explode(new THREE.Vector3(l.x, b.y + 1, l.z), 5, 9999, { src: 'skill' }); return [n, b.on.filter((c) => c.alive !== false).length, G.Coop.Cover.here() === b]; })()`);
     check(br[0] === br[1] && br[2], 'no blast breaks it ' + JSON.stringify(br));
     // ---------------- the CPU among it
     await p.eval(`G.Dev.versus.set('ai', 'normal'); { const c = window.__cv, w = G.world; c.t = setInterval(() => { const b = G.Dev.versus.bots()[0], S = G.Coop.VS.S; if (!b || S.ph !== 'fight') { c.at = null; return; } const H = G.Coop.Cover.here(); if (H && H.on.some((k) => b.pos.x > k.x0 - 0.2 && b.pos.x < k.x1 + 0.2 && b.pos.z > k.z0 - 0.2 && b.pos.z < k.z1 + 0.2 && b.pos.y + 0.6 < k.y1 && b.pos.y + 1.5 > k.y0)) c.bad++;
@@ -71,7 +72,7 @@ const PORT = +process.env.COOP_PORT || 9985, FIELD = process.argv[2] || 'castle'
     await p.eval(`(() => { const I = G.input, P = G.player; window.__fire = setInterval(() => { const R = G.Coop.VS.rival(); if (!R || G.Coop.VS.S.ph !== 'fight') { I.mouse[0] = false; clearInterval(window.__fire); return; } const t = R.hitW[1].w, dx = t.x - P.pos.x, dz = t.z - P.pos.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(t.y - P.pos.y - P.eyeH, Math.hypot(dx, dz)); I.mouse[0] = !I.mouse[0]; if (I.mouse[0]) I.mpressed[0] = true; }, 60); return 1; })()`);
     check(await phase('rest', 2, 20000), 'the second bout is won'); await sleep(1500); await p.eval('G.Coop.VS.sayReady(); 1');
     check(await phase('ready', 3, 30000), 'the third is made ready'); const b = await J(HERE);
-    check(!!b && b.n >= 10 && (b.d[0] & 3) !== (a.d[0] & 3), 'it stands another way now ' + JSON.stringify(b));
+    check(!!b && b.n >= 10 && (b.d[2] !== a.d[2] ? b.d[1] !== a.d[1] : (b.d[0] & 3) !== (a.d[0] & 3)), 'it stands another way now ' + JSON.stringify(b));
     const ms = await J('window.__cv.ms'); console.log('     ms to put it up, bout by bout: ' + ms.join(' ')); check(ms[ms.length - 1] < 120, 'made ahead between the bouts: no long stop at the start');
     // ---------------- ended
     await p.eval('clearInterval(window.__cv.t); G.Coop.VS.finish(); 1'); check(await got("!!document.getElementById('vs-home')", 8000), 'ended: the scores');

@@ -1224,10 +1224,11 @@
       else for (let i = 0; i < pos.count; i++) G0.i.push(base + i);
     }
     // world (optional): the area these boxes are of; its reach decides what is worked finely, and it keeps the bounds of what was drawn
-    build(mats, parent, shadows, world) {
+    build(mats, parent, shadows, world) { const out = []; for (const m of this.building(mats, parent, shadows, world)) if (m) out.push(m); return out; }
+    // (a mesh at a time)
+    *building(mats, parent, shadows, world) {
       if (this.bx) Fine.shape(this, world, mats);
-      this.occ = null;
-      const out = [];
+      this.occ = null; yield null;
       for (const k in this.g) {
         const d = this.g[k];
         if (!d.p.length) continue;
@@ -1243,10 +1244,9 @@
         m.castShadow = shadows !== false && k !== 'water' && k !== 'lava' && k !== 'web' && k !== 'vine';
         m.receiveShadow = true;
         m.matrixAutoUpdate = false; m.updateMatrix();
-        parent.add(m); out.push(m);
+        parent.add(m); yield m;
       }
       this.g = {};
-      return out;
     }
   }
   G.Batch = Batch;
@@ -2325,14 +2325,16 @@
     }
 
     flushDeferred() { const d = this.deferred; this.deferred = []; for (const f of d) f(this.group); }
-    finalize(scene, quality) {
+    finalize(scene, quality) { const it = this.finalizing(quality); while (!it.next().done); scene.add(this.group); }
+    // (its steps one by one: a room laid out while another is still on the screen, coop/venue.js)
+    *finalizing(quality) {
       if (this.blue) for (const s of this.lightSources) this.blueLight(s); // (the ones the generators pushed themselves: candles, fixtures, room lamps)
       if (G.Props && G.Props.meadow && quality !== 'low') { try { G.Props.meadow(this); } catch (e) { console.error('meadow', e); } }   // (grass over the open turf: props.js)
-      for (const f of this.deferred) f(this.group);
+      yield;
+      for (const f of this.deferred) { f(this.group); yield; }
       this.deferred = [];
-      this.mergeStatic();
-      this.batch.build(this.mats, this.group, quality !== 'low', this);
-      scene.add(this.group);
+      this.mergeStatic(); yield;
+      yield* this.batch.building(this.mats, this.group, quality !== 'low', this);
     }
     // Draw calls: the props, trees, rocks ... the generators add as single meshes are merged, per material, into one mesh each
     // (same geometry, material, position and shadows, so they look the same; ~600 draw calls an area become a few dozen).

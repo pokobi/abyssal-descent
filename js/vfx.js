@@ -338,7 +338,7 @@
     });
     // style extras
     if (o.style === 'ice') VX.spikes(ringPts(pos, r * 0.92, Math.min(40, Math.round(r * 2.2))).filter((p) => far(Math.atan2(p.z - pos.z, p.x - pos.x)) > r * 0.92), { kind: 'ice', r: 0.5, h: Math.min(2.2, 0.6 + r * 0.09), n: 2, dur: 1.4, delay: dur * 0.85 });
-    if (o.style === 'holy') for (let i = 0; i < 6; i++) { const a = Math.random() * 6.28, d = Math.random() * r * 0.8; VX.pillar(V(pos.x + Math.cos(a) * d, pos.y, pos.z + Math.sin(a) * d), 0.75, 6 + Math.random() * 4, 0xffe8a0, 0.6, { delay: Math.random() * dur, ground: false, soft: true }); }   // (shafts of light through dust, wide and soft)
+    // (the holy one: its light on the ground and in the dust it throws; no columns of light)
     if (o.style === 'emp') for (let i = 0; i < 6; i++) { const a = Math.random() * 6.28; setGameTimeout(() => { const R2 = Math.min(r * 0.8, far(a)), hk = o.hk ?? S.hk; G.fx.lightning(V(pos.x, pos.y + r * hk * 0.5, pos.z), V(pos.x + Math.cos(a) * R2, pos.y + 0.1, pos.z + Math.sin(a) * R2), 0xc8d8f0); }, Math.random() * dur); }
     return { pos, r, dur };
   };
@@ -666,6 +666,37 @@
       gl_FragColor = vec4(col * fogv * 1.6, clamp(a, 0.0, 1.0));
     }`;
   function fireMat(tint) { return mk(FIRE_VS, FIRE_FS, { uA: { value: 1 }, uHeat: { value: 1 }, uSeed: { value: Math.random() }, uTint: { value: col3(tint ?? 0xffffff) } }, { blending: THREE.AdditiveBlending }); }
+  // ---- a flame as it looks held or thrown: vec4 flame(p, t, heat), p from -1.8 to 1.8 across and up to 2.6 along the way it licks, premultiplied
+  VX.FLAME = `
+    float fh21(vec2 p) { p = fract(p * vec2(234.34, 435.345)); p += dot(p, p + 34.23); return fract(p.x * p.y); }
+    float fvn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(fh21(i), fh21(i + vec2(1.0, 0.0)), f.x), mix(fh21(i + vec2(0.0, 1.0)), fh21(i + vec2(1.0, 1.0)), f.x), f.y); }
+    float ffbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * fvn(p); p = p * 2.07 + vec2(3.1, 1.7); a *= 0.5; } return v; }
+    vec4 flame(vec2 p, float t, float heat) {
+      float up = smoothstep(-0.5, 1.7, p.y);
+      float big = ffbm(p * vec2(1.5, 1.05) + vec2(1.7, -t * 2.1)), fine = ffbm(p * vec2(3.4, 2.1) + vec2(big * 2.2, -t * 4.3));
+      p.x += (big - 0.47) * (0.35 + 1.5 * up); p.y += 0.1;
+      float r = length(vec2(p.x * (1.0 + 0.55 * max(p.y, 0.0)), p.y < 0.0 ? p.y * 1.08 : p.y * 0.6));
+      float d = 1.0 - r + (fine - 0.47) * (0.35 + 1.15 * up), a = smoothstep(0.02, 0.3, d);
+      if (a < 0.01) return vec4(0.0);
+      float h = smoothstep(0.05, 0.85, d) * (0.72 + 0.28 * heat) + (big - 0.47) * 0.35;
+      vec3 c = mix(vec3(0.34, 0.055, 0.01), vec3(1.0, 0.33, 0.05), smoothstep(0.02, 0.34, h));
+      c = mix(c, vec3(1.35, 0.8, 0.3), smoothstep(0.3, 0.62, h)); c = mix(c, vec3(1.7, 1.45, 1.05), smoothstep(0.6, 0.95, h));
+      return vec4(c * a, a * (0.35 + 0.5 * smoothstep(0.1, 0.6, h)));
+    }`;
+  // a ball of fire in flight, 1 across from its middle: turned to you wherever it is seen from, its flames drawn out behind it (+z is its way)
+  const FLY_VS = `varying vec2 vP; varying float vDepth;
+    void main() {
+      vP = position.xy; vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); float s = max(1e-4, length(modelMatrix[0].xyz));
+      vec2 b = (viewMatrix * vec4(-modelMatrix[2].xyz, 0.0)).xy / s + vec2(0.0, 0.3); float l = length(b); vec2 u = l > 1e-3 ? b / l : vec2(0.0, 1.0);
+      c.xy += (vec2(u.y, -u.x) * position.x + u * position.y * (0.75 + 0.5 * min(l, 1.0))) * s; vDepth = -c.z; gl_Position = projectionMatrix * c;
+    }`;
+  const FLY_FS = `uniform float uT; uniform float uSeed; uniform float uFogD; varying vec2 vP; varying float vDepth; ${VX.FLAME}
+    void main() { vec4 c = flame(vP, uT * 1.5 + uSeed * 9.0, 0.8) * exp(-uFogD * uFogD * vDepth * vDepth * 0.6); if (c.a < 0.004) discard; gl_FragColor = c; }`;
+  let flyG = null;
+  VX.flameBall = function () {
+    if (!flyG) flyG = new THREE.PlaneGeometry(3.6, 4.2).translate(0, 0.5, 0);
+    const m = new THREE.Mesh(flyG, premul(mk(FLY_VS, FLY_FS, { uSeed: { value: Math.random() } }, { side: THREE.DoubleSide }))); m.frustumCulled = false; m.renderOrder = 8; m.raycast = () => {}; return m;
+  };
   VX.fireMat = fireMat; VX.shellMat = (c1, c2, style) => (style === 'spiral' ? smokeBallMat() : shellMat(tone(c1), tone(c2 ?? 0xffffff), style));
   // ---- the body of a blast. Not a glowing ball: a mass of puffs, round swells with sharp creases between them, that rolls upward as
   // it is seen. All of it burns white at first; then the crowns of the puffs go to soot while fire still shows in the creases, and at
@@ -942,7 +973,7 @@
   const ZONE_AREA = { fire: 'fire', poison: 'poison', heal: 'heal', holy: 'holy', frost: 'frost', gravity: 'gravity', whirl: 'whirl', grasp: 'grasp', arrowrain: 'arrowrain', acid: 'acid', web: 'web' };
   VX.zoneTick = function (z, dt) {
     if (z.noLook) return;   // (one drawn already by another: a teammate's smoke on the host's screen, coop/fxsync.js)
-    const p = z.pos, r = z.r, left = z.dur - z.t, k = Math.min(1, left * 2), R = Math.random;
+    const p = z.pos, r = z.kind === 'gravity' ? z.r * G.combat.WELL : z.r, left = z.dur - z.t, k = Math.min(1, left * 2), R = Math.random;
     const kind = ZONE_AREA[z.kind];
     if (kind && (!z.vx || z.vx.dead)) z.vx = VX.area(p, r, kind, Infinity, { alpha: z.enemy ? 0.92 : 1, lease: 0.3 });
     if (z.vx) { z.vx.touch(); z.vx.pos.copy(p); z.vx.r = r; if (left < 0.35) z.vx.end(Math.max(0.05, left)); }
@@ -1172,7 +1203,8 @@
   // set(a, b, r, rv) every frame: r is its radius, the reach of its hit test; rv (optional) a flatter height for a low beam you jump over.
   // It fades away a moment after it stops being set.
   const UP = V(0, 1, 0), _bx = V(), _bz = V(), _bm = new THREE.Matrix4();
-  // ('chain' for its colour: links of iron from a to b instead - r half a link's width, rv how far it hangs in the middle. All there are at once are one mesh)
+  // ('chain' for its colour: links of iron from a to b instead - r half a link's width, rv how far it hangs in the middle; hide, from: not drawn on
+  // this screen, or from elsewhere than what the others are told. All there are at once are one mesh)
   const CHAIN_MAX = 2000, CHAIN_P = 2.3; let chains = null;
   function chainMesh() {
     if (chains) return chains;
@@ -1182,10 +1214,10 @@
   }
   const _cp = V(), _cd = V(), _cn = V(), _cs = V();
   function layChain(h) {
-    const M = chainMesh(), L = h.a.distanceTo(h.b), n = Math.min(CHAIN_MAX - M.count, Math.ceil(L / (h.r * CHAIN_P))); if (!(L > 0.05) || n < 1) return;
-    _cd.subVectors(h.b, h.a);
+    const M = chainMesh(), A = h.from || h.a, L = A.distanceTo(h.b), n = Math.min(CHAIN_MAX - M.count, Math.ceil(L / (h.r * CHAIN_P))); if (!(L > 0.05) || n < 1) return;
+    _cd.subVectors(h.b, A);
     for (let i = 0; i < n; i++) {
-      const u = (i + 0.5) / n; _cp.copy(h.a).addScaledVector(_cd, u); _cp.y -= 4 * u * (1 - u) * h.sag;
+      const u = (i + 0.5) / n; _cp.copy(A).addScaledVector(_cd, u); _cp.y -= 4 * u * (1 - u) * h.sag;
       _bx.copy(_cd); _bx.y -= 4 * (1 - 2 * u) * h.sag; _bx.normalize(); _cn.crossVectors(_bx, UP); if (_cn.lengthSq() < 1e-4) _cn.set(1, 0, 0); _cn.normalize(); _bz.crossVectors(_bx, _cn);
       if (i & 1) { _cs.copy(_cn); _cn.copy(_bz); _bz.copy(_cs).negate(); }
       _bm.makeBasis(_bx, _cn, _bz).scale(_cs.setScalar(h.r)).setPosition(_cp); M.setMatrixAt(M.count++, _bm);
@@ -1194,7 +1226,7 @@
   function chainRay() {
     const h = { t: 0, seen: -9, gone: false, a: V(), b: V(), r: 0.045, sag: 0,
       set(a, b, r, sag) { this.a.copy(a); this.b.copy(b); this.r = r || 0.045; this.sag = sag || 0; this.seen = this.t; },
-      update(dt) { this.t += dt; if (this.t - Math.max(0, this.seen) > 0.12) return false; if (this.seen >= 0) layChain(this); return true; },
+      update(dt) { this.t += dt; if (this.t - Math.max(0, this.seen) > 0.12) return false; if (this.seen >= 0 && !this.hide) layChain(this); return true; },
       dispose() { this.gone = true; } };
     live.push(h); return h;
   }
@@ -1357,7 +1389,7 @@
     add(new THREE.Mesh(areaGeo, areaMat('fire'))); add(new THREE.Mesh(areaGeo, areaMat('poison')));
     add(new THREE.Mesh(domeGeo, shellMat(0xffffff, 0xffffff, 'energy')));
     add(new THREE.Mesh(cylGeo, beamMat(0xffffff))); add(new THREE.Mesh(areaGeo, curtMat(0xffffff)));
-    add(new THREE.Mesh(sphGeo, fireMat())); add(new THREE.Mesh(blastGeo, blastMat()));
+    add(new THREE.Mesh(sphGeo, fireMat())); add(VX.flameBall()); add(new THREE.Mesh(blastGeo, blastMat()));
     add(new THREE.Mesh(arcGeo(0.5, 1, 1, 4), mk(SLASH_VS, SLASH_FS, { uP: { value: 0 }, uA: { value: 0 }, uC: { value: col3(0xffffff) }, uTail: { value: 0.5 } }, { blending: THREE.AdditiveBlending, side: THREE.DoubleSide })));
     add(new THREE.Mesh(waveGeo(4, 2), mk(WAVE_VS, WAVE_FS, { uA: { value: 0 }, uHalf: { value: 2 } }, { side: THREE.DoubleSide })));
     add(new THREE.Mesh(arcGeo(0.5, 1, 1, 4), crescentMat(0xffffff)));

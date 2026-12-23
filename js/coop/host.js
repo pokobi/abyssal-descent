@@ -156,6 +156,7 @@
       MV.shake = (v) => { if (!K.swap) shake0(v); };
       const mine = (who) => Object.assign(MV.me(), { who }); // (who: that nobody is taken for the one beside them, MV.once)
       MV.low = () => (K.swap ? !!K.swap.cr : low0());
+      MV.who = () => (K.swap ? K.swap.id : 0);
       MV.each = function (tgt, fn) {
         if (!K.live) return each0(tgt, fn);
         const sw = K.swap;
@@ -542,7 +543,7 @@
       for (const [id, dh, ds, kn, hs, nl, w, hd] of m.h) {
         const e = find(id); if (!e || !e.alive || e.dying) continue;
         const sh0 = e.shield || 0, hp0 = e.hp;
-        if (ds && e.shield > 0) { e.shield = Math.max(0, e.shield - ds); if (e.shield <= 0 && e.onShieldBreak) e.onShieldBreak(); }
+        if (ds && e.shield > 0) { e.shield = Math.max(0, e.shield - ds); if (e.shield <= 0 && e.onShieldBreak) e.onShieldBreak(); if (G.abilities.fullC) G.abilities.fullC.struck(e, sh0 - e.shield); } // (struck: 数珠つなぎ, skillfull_c.js; what goes into its health is counted there itself)
         if (dh > 0) {
           // the guest's machine already worked out armour, marks, shields, 脆化, the nails in it and the defence (its own 防御無視, the 防御ダウン the host sends
           // it, the duel's break): this is the plain result. Nothing of the host's own is put on it again (C.defK would add the host's 防御無視 and count the
@@ -606,10 +607,14 @@
         e.spotT = Math.max(e.spotT || 0, E.SPOT.dur); e._spotBy = rp.id; // (struck in close it goes for the one who struck it, invisible or not: solo's E.onDamaged)
       }
     }
+    // (串刺し of a guest: the foe its spear has struck is carried off here, skillfull_a.js)
+    K.handlers.skw = (m) => { if (K.live && G.abilities.fullA) G.abilities.fullA.haulNet(find(m.n), m.d, m.l); };
     // 防御ダウン a guest put on a foe (client.js): the share and time it came to there, merged in as it is (the guest's own 総崩れ is already in it)
     K.handlers.dd = function (m) {
       for (const [nid, id, v, t] of m.a) { const e = find(nid); if (e && (e.alive || e.multiPart)) C.defDown(e, id, v, t, { raw: true }); }
     };
+    // (a guest's upgrades that move a foe: skillfull_b.js)
+    K.handlers.skb = (m) => { if (K.live && G.abilities.fullB) G.abilities.fullB.fromGuest(m, find); };
     // the 防御ダウン on a foe (or the guardian) by source, as the guests are told of it
     K.ddRow = function (h) {
       if (!h || !h.defDown) return 0;
@@ -652,7 +657,7 @@
       }
     };
     // what the guests are told of a foe's statuses (shown there), and what a guest puts on a foe (merged in here, where it ticks)
-    const SB = ['burn', 'poison', 'bleed', 'frozen', 'frost', 'shock', 'stun', 'slow', 'root', 'fear', 'mark', 'brittle', 'elSlow', 'leak', 'vuln', 'shellSlow', 'bane', 'swirlDn'];
+    const SB = ['burn', 'poison', 'bleed', 'frozen', 'frost', 'shock', 'stun', 'slow', 'root', 'fear', 'mark', 'brittle', 'elSlow', 'leak', 'vuln', 'shellSlow', 'bane', 'swirlDn', 'net', 'bslow'];
     K.statusBits = (e) => { let b = 0; SB.forEach((k, i) => { if (e.st[k] > 0) b |= 1 << i; }); return b; };
     // how used to stuns a foe is (combat.js C.stunIn), how long none holds it yet, and how long no freeze does (element.js EL.freezeIn): one count for
     // all the players, kept here. 0: not at all
@@ -753,6 +758,10 @@
     let owT = 0;
     // a status a guest's reaction stopped (element.js): stopped here too, where it ticks
     K.handlers.xs = function (m) { for (const [id, el] of m.a) { const e = find(id); if (!e || !e.alive) continue; if (el === 'frozen') { e.st.frozen = 0; e._elFrozen = false; } else G.Elem.stopStatus(e, el); } };
+    // 数珠つなぎ and 引き波 of a guest (skillfull_c.js): its foes are chained here, and what goes from one into the others is that guest's; carried back here
+    if (G.abilities.fullC) G.abilities.fullC.onOwe = (id, d) => K.owe(id, d, 's:anchorstorm');
+    K.handlers.lnk = (m, from) => { if (K.live && G.abilities.fullC) G.abilities.fullC.tie(m.a.slice(0, 16).map(find), from); };
+    K.handlers.udt = (m) => { if (K.live && G.abilities.fullC) G.abilities.fullC.ebbNet(m.n.slice(0, 60).map(find), m.o, m.d); };
     // a poison a guest spent at one blow (毒抜き: all of it; 毒爆: its stacks): spent here too
     K.handlers.ps = function (m) { for (const [id, all] of m.a) { const e = find(id); if (!e || !e.alive) continue; e.st.poisonStacks = 0; if (all) e.st.poison = 0; } };
     // the element a guest left on a foe, or spent in a reaction (element.js): taken as it is, with how much its ice slows (the most of what

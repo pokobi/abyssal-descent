@@ -4,6 +4,8 @@
 //   charge  held to gather it, let go to loose it. A short press is what it always was (step 1); held on it goes up a step at SC.STEP
 //           s, twice, and is stronger by SC.K for it. It is not kept so for long: SC.FULL s after the third step it goes off by itself (not
 //           標的指定, which gathers no strength). While it is held you walk at SC.MOVE of your pace, and neither run nor start a slide.
+//           What the boons make of it is asked for, never read off the tables: SC.steps (手早い仕込み; もう一息: a fourth step), SC.full
+//           (長い息), SC.move and SC.light (すり足), SC.worth (引き絞り), SC.early (早上がり), A.consume below (抜き打ち).
 //   place   the key takes it in hand and shows on the floor where it will be; fire sets it off there, the key again puts it away. With
 //           the setting castRelease (and always on a phone) it is held instead: shown while the key is down, set off as it is let go.
 //   peek    shown while the key is held (where a blink will end), set off as it is let go, no steps.
@@ -13,15 +15,24 @@
 // item, a grenade, another skill, the pile driver, being frozen, death, a screen opened, another area. Nothing is spent by that.
 //
 // An entry of SC.T: { k, ... }
-//   charge: up: { r: [1, 1.1, 1.25], n: ['+', 0, 1, 3] } what of the skill's numbers grows with the step (abilities.js scaleP: times, or
-//     '+' added; r is the common one, SC.R). dmg: false where its strength stays as it is. time: true, its stun or freeze grows (the
+//   charge: up: { r: [1, 1.1, 1.25, 1.4], n: ['+', 0, 1, 3, 5] } what of the skill's numbers grows with the step (abilities.js scaleP: times, or
+//     '+' added; r is the common one, SC.R; the last of them is the fourth step's: a skill's needs it, an ultimate's has none). kills: true, it deals no damage of its own (引き絞り is not offered for it alone). dmg: false where its strength stays as it is. time: true, its stun or freeze grows (the
 //     cast reads A.chg.t). ring: (sk) => how far it reaches, drawn round you on the floor as it grows. fx(S, dt): what gathers at the
 //     hands, each frame. pose: the arms' motion while it is held (castanim_skills.js; without, '<id>_ch' if there is one, else 'cast_hold').
-//     loop: the kind of its gathering sound (SND.loop). track(S, dt) => 0..1: it gathers something else than strength (標的指定: the foes
+//     loop: the kind of its gathering sound (LOOP below; or a function of its own, as those are). track(S, dt) => 0..1: it gathers something else than strength (標的指定: the foes
 //     looked at), S.picks handed on to the cast as its place. go: the motion of the cast when it was held (else the cast's own)
+//     steps: [1, 2], ks: [1, 1.6, 2.4]: its own times of the steps and what each is worth, in place of SC.STEP and SC.K (no fourth step). still: true, you
+//     stand while it is held: the move keys, the jump and the grapple do nothing (a blow still pushes you, and you fall)
 //   place, peek: spot(sk, S) => { ok, loops: [loop], marks: [[x, z, r]], ... } (SC.ringAt, SC.bandAt build it), handed on to the cast as its
-//     place. turn: true, the sights' button turns it (S.rot). ghost: () => Object3D, set at sp.at with sp.yaw. pose, fx: as above
-//   finish: on(sk) => is it going on now; end(sk) the last blow. left(sk) => { n, of, t }: one pressed several times (弔いの鐘), what is left
+//     place. turn: true, the sights' button turns it (S.rot). ghost: () => Object3D, set at sp.at with sp.yaw (made once; fresh: true, anew
+//     each time it is taken in hand). pose, fx, go: as above (go may be a function of S)
+//   place, pts: { min, max, idle, words }: set at several spots, one after another. Each press of fire puts the one shown (sp.pt, else sp.at) into
+//     S.pts; it goes off with the last of them, or, once there are min, by its key again; the sights' button takes the last one back (none
+//     there: puts it away). Held and let go instead (castRelease, a phone), each hold puts one, and idle s after the last (where it has an
+//     idle) it goes off with those there are. spot(sk, S) shows the next one; those put and the line on to the next are drawn here (ptsShown;
+//     pts.mark: (q, i, S) => loops, its own way of showing one; pts.line false: no line). words: what each is called beside its key
+//     '<id>_put' in the arms' table: the motion as one is put, its last pose held on. The cast is handed the list as its place
+//   finish: on(sk) => is it going on now; end(sk) the last blow; rest(sk) => the seconds it would still have gone on. left(sk) => { n, of, t }: one pressed several times (弔いの鐘), what is left
 //   say: what its card tells of holding (or pressing again) beside the strength (SC.way)
 // The motions, the glow and the sound are only told apart by the entry; the rules above are the same for all.
 (function () {
@@ -32,10 +43,28 @@
   SC.set = (o) => { Object.assign(SC.T, o); };
   // the steps: s, how strong; for a skill and for an ultimate. R, T: how far, how long (a stun, a freeze), where an entry asks for them
   SC.STEP = { s: [0.5, 1.0], u: [0.7, 1.4] };
-  SC.K = { s: [1, 1.25, 1.6], u: [1, 1.2, 1.4] };
-  SC.R = [1, 1.1, 1.25];
+  // (the fourth of K.s and R: a skill's with もう一息, NEXT s after the third; LONG: no stun or freeze grows past it)
+  SC.K = { s: [1, 1.25, 1.6, 2.2], u: [1, 1.2, 1.4] };
+  SC.R = [1, 1.1, 1.25, 1.4];
+  SC.NEXT = 1; SC.LONG = 2;
+  const ksOf = (id, ult) => (SC.T[id] && SC.T[id].ks) || (ult ? SC.K.u : SC.K.s);
   SC.FULL = 1.5; SC.MOVE = 0.6;
-  SC.slows = () => !!(S && S.on && S.kind === 'charge');   // (player.js: the walk)
+  const boon = (id) => { const p = P(); return (p && p.buffs && p.buffs.get(id)) || 0; };
+  const ultId = (id) => !!(G.SKILL_BY_ID[id] && G.SKILL_BY_ID[id].ult);
+  // one that can be held to a fourth step (a skill that gathers strength in the common steps), and whether it is now
+  SC.canFour = (id) => { const T = SC.T[id]; return !!T && T.k === 'charge' && !T.steps && !T.track && !ultId(id); };
+  SC.top = (id) => (boon('sc_fourth') && SC.canFour(id) ? 4 : 3);
+  // the times its steps come at, as the boons have it now (bare: without any): the second, the third (, the fourth)
+  SC.quick = () => Math.max(0.2, 1 - 0.2 * boon('sc_quick'));
+  SC.steps = function (id, bare) {
+    const T = SC.T[id] || {}, st = T.steps || (ultId(id) ? SC.STEP.u : SC.STEP.s), q = bare ? 1 : SC.quick(), o = st.map((t) => t * q);
+    if (!bare && SC.top(id) > 3) o.push(o[1] + SC.NEXT * q);
+    return o;
+  };
+  SC.full = () => SC.FULL + 2 * boon('sc_long');
+  SC.slows = () => !!(S && S.on && S.kind === 'charge');   // (player.js: the walk, the run and the slide)
+  SC.move = () => (boon('sc_light') ? 0.9 : SC.MOVE);
+  SC.light = () => !!(SC.slows() && !S.T.still && boon('sc_light'));   // (a slide may be started)
   // (a press shorter than this is a tap: nothing is taken in hand for it, the gun goes on firing, a reload goes on)
   const HOLD_T = 0.12;
   let S = null;        // { kind, sk, T, slot, t, lv, on, rel, rot, area, weapon, melee, free, frame, spot, pose }
@@ -47,12 +76,13 @@
   // what the skill's card says of its key: [the press, what comes of it], null for one that just goes off. An entry's say: that text (a
   // function of the id too) beside how long it takes to gather in full - how much stronger it gets is in its numbers, least to most
   // (statusui.js skillCard, SC.at) -, one set down that its place is chosen
-  SC.way = function (id) {
+  // bare: as it is without any boon (the codex)
+  SC.way = function (id, bare) {
     const T = SC.T[id], d = G.SKILL_BY_ID[id]; if (!T || !d) return null;
-    const say = typeof T.say === 'function' ? T.say(id) : T.say;
+    const say = typeof T.say === 'function' ? T.say(id, bare) : T.say;
     if (T.k === 'finish') return say ? ['もう一度押す', say] : null;
     if (T.k !== 'charge') return say ? ['発動', say] : T.k === 'place' ? ['発動', '場所を指定'] : null;
-    const w = SC.worth({ id, def: d }, 3), L = []; if (w.k > 1 || w.t > 1 || w.up) L.push(`${(d.ult ? SC.STEP.u : SC.STEP.s)[1]}秒で最大`); if (say) L.push(say);
+    const w = SC.worth({ id, def: d }, 3), L = []; if (w.k > 1 || w.t > 1 || w.up) L.push(`${+SC.steps(id, bare).pop().toFixed(2)}秒で最大`); if (say) L.push(say);
     return L.length ? ['長押し', L.join('・')] : null;
   };
   // going on now, and its key would spend the rest of it in one last blow
@@ -62,11 +92,14 @@
   const mobile = () => document.documentElement.classList.contains('m');
   const byRelease = () => mobile() || !!(G.save && G.save.data && G.save.data.settings.castRelease);
   const deny = (sk) => { G.sfx.ui('deny'); G.ui.abilityDeny(sk); };
-  // what a step is worth, handed to the cast (A.chg while it goes off)
+  // what a step is worth, handed to the cast (A.chg while it goes off). n: the step from 0; i the same, no further than the third's 2 (what
+  // a cast has in threes - a colour, a shake - is the third's at the fourth)
   SC.worth = function (sk, lv) {
-    const T = SC.T[sk.id] || {}, i = Math.max(0, Math.min(2, lv - 1)), ks = A.isUlt(sk) ? SC.K.u : SC.K.s;
-    return { id: sk.id, lv: i + 1, i, k: T.dmg === false ? 1 : ks[i], t: T.time ? ks[i] : 1, up: T.up || null };
+    const T = SC.T[sk.id] || {}, ult = A.isUlt(sk), ks = ksOf(sk.id, ult), n = Math.max(0, Math.min(SC.top(sk.id), lv) - 1), j = Math.min(n, ks.length - 1);
+    return { id: sk.id, lv: n + 1, n, i: Math.min(2, n), k: (T.dmg === false ? 1 : ks[j]) * (n > 1 && !ult && boon('sc_draw') ? 1.25 : 1), t: T.time ? Math.min(SC.LONG, ks[j]) : 1, up: T.up || null };
   };
+  // (one of SC.K's ratios at its last step now, for a text: how long a freeze gets)
+  SC.longest = (id, bare) => Math.min(SC.LONG, ksOf(id, ultId(id))[bare ? 2 : SC.top(id) - 1]);
   // fn's answer as it would be for the skill held to that step (its numbers at the last one: statusui.js)
   SC.at = function (sk, lv, fn) { const q = A.chg; A.chg = SC.worth(sk, lv); try { return fn(); } finally { A.chg = q; } };
 
@@ -76,17 +109,19 @@
   const playing = (id) => { const c = CA && CA.current ? CA.current() : null; return !!(c && c.id === id); };
   function take(sk, slot, T) {
     const p = P();
-    if (p.dead || p.rewinding || p.liftLock || p.duelLock || (p.handsBlocked && p.handsBlocked()) || !A.ready(sk)) return deny(sk);
+    if (p.handsBlocked && p.handsBlocked()) return A.cast(sk);   // (the pile driver's fall, 突破: no hand free to hold it, it goes as a press always did)
+    if (p.dead || p.rewinding || p.liftLock || p.duelLock || !A.ready(sk)) return deny(sk);
     if (T.can && !T.can(sk)) return deny(sk);
     S = { kind: T.k, sk, T, slot, t: 0, lv: 1, on: false, rel: T.k !== 'place' || byRelease(), rot: 0, area: G.game.area, weapon: p.weapon, melee: !!p.meleeMode,
-      free: !I.mouse[0], frame: G.game.frameN | 0, spot: null, pose: poseOf(T, sk.id) };
+      free: !I.mouse[0], frame: G.game.frameN | 0, spot: null, pose: poseOf(T, sk.id), pts: T.pts ? [] : null, idle: 0, dn: true, p: 0, q: 0 };
+    if (T.k === 'charge') { const st = (S.st = SC.steps(sk.id)); S.nt = st.map((t) => t / st[st.length - 1]); }   // (its steps' times, and where they are on the arc)
     if (T.k === 'place' && !S.rel) engage();
   }
   // (held long enough to be meant, or taken in hand by its press: the hands take it)
   function engage() {
     const p = P();
     p.handsHooks = p.handsHooks || {};
-    if (!p.handsHooks.cast) p.handsHooks.cast = { active: () => !!S, stop: () => putAway(false), word: null };
+    if (!p.handsHooks.cast) p.handsHooks.cast = { active: () => !!(S && S.on), stop: () => putAway(false), word: null };
     p.beginHands('cast');
     if (!S) return;
     S.on = true;
@@ -106,16 +141,18 @@
   }
   function clear() {
     if (!S) return;
+    const on = S.on;
     if (S.T.off) S.T.off(S);
     S = null; P().castAim = null;
     hint(false); arc(0); hideShown(); SND.stop();
-    const W = G.weapons; if (W && W.anim) W.anim.throwT = 0;
+    const W = G.weapons; if (on && W && W.anim) W.anim.throwT = 0;
   }
   SC.putAway = () => putAway(false);
   // it goes off: the step it had come to, the place it was shown at
   function loose() {
     const s = S, sk = s.sk, o = {};
-    if (s.kind === 'charge') { o.chg = SC.worth(sk, s.lv); o.chg.held = s.on; if (s.picks && s.picks.length) o.place = s.picks; }
+    if (s.pts) o.place = s.pts;
+    else if (s.kind === 'charge') { o.chg = SC.worth(sk, s.lv); o.chg.held = s.on; if (s.picks && s.picks.length) o.place = s.picks; }
     else {
       const sp = s.T.spot ? s.T.spot(sk, s) : null;
       if (sp && !sp.ok) { if (s.rel) putAway(false); else s.free = false; G.sfx.ui('deny'); G.ui.toastSmall(`${sk.def.icon} 使えない場所`); return; }
@@ -124,7 +161,7 @@
     clear();
     if (s.kind === 'place' && !s.rel) hold0 = true;
     A.lastCastOk = undefined;
-    go = s.on && s.T.go ? { id: sk.id, as: s.T.go } : null;
+    go = s.on && s.T.go ? { id: sk.id, as: typeof s.T.go === 'function' ? s.T.go(s) : s.T.go } : null;
     try { A.cast(sk, o); } finally { go = null; }
     if (s.on && playing(s.pose)) CA.cut('switch');   // (it did not go off, or it has no motion of its own: the hands come down)
   }
@@ -138,15 +175,36 @@
     if (!sk) return;
     const T = SC.T[sk.id];
     if (S) {
-      if (S.sk === sk) { if (S.kind === 'place' && !S.rel) putAway(true); return; }
+      if (S.sk === sk) { if (S.kind === 'place' && !S.rel) { if (ptsReady(S)) loose(); else putAway(true); } return; }
       if (!A.ready(sk) && !SC.ending(sk)) return deny(sk);
-      putAway(false);
+      if (!S.on && S.rel && !S.pts) loose(); else putAway(false);   // (a short press of the one before, its key not up yet: it goes off)
     }
     // (as the skill's own doing: what it deals counts as its, and the others see it - js/coop/fxsync.js)
-    if (T && T.k === 'finish' && T.on(sk)) return P().dead ? undefined : A.withSk(sk.id, () => T.end(sk))();
+    if (T && T.k === 'finish' && T.on(sk)) {
+      const p = P(); if (p.dead) return; if (p.rewinding || p.liftLock || p.duelLock) return deny(sk);
+      const left = T.rest ? T.rest(sk) : 0; A.withSk(sk.id, () => T.end(sk))();
+      if (!T.on(sk)) SC.early(sk, left);
+      return;
+    }
     if (!T || T.k === 'tap' || T.k === 'finish') return A.cast(sk);
     take(sk, slot, T);
   };
+  // 早上がり: an ultimate ended by its key with `left` s of it still to go (弔いの鐘 says so itself, at its last toll: skillcast_d.js)
+  SC.early = function (sk, left) {
+    if (!(left > 0) || !boon('sc_early') || !(sk.cd > 0)) return;
+    const c = sk.cd; sk.cd = Math.max(0, c - 2 * left); G.ui.toastSmall(`🚪 早上がり：クールタイム-${Math.max(1, Math.round(c - sk.cd))}秒`);
+  };
+  // 抜き打ち: a skill that can be held, let go before its second step: the cooldown it has just started is a quarter shorter (one with
+  // charges whose cooldown was running already: a quarter of one off it)
+  const cons0 = A.consume;
+  A.consume = function (sk) {
+    const c = sk.cd, n = sk.charges, r = cons0.apply(A, arguments);
+    if (sk.cd > 0 && (sk.maxCharges ? sk.charges < n : sk.cd > c) && SC.kind(sk.id) === 'charge' && !A.isUlt(sk) && !A.chgOf(sk.id).n && boon('sc_snap')) sk.cd = Math.max(0.01, sk.cd - 0.25 * (sk.cd > c ? sk.cd : A.cdOf(sk)));
+    return r;
+  };
+  // (what is thrown at the fourth step is larger still than the third's: seen only, combat.js swell)
+  const sp0 = G.combat.spawnProjectile;
+  G.combat.spawnProjectile = function (o) { if (A.chg && A.chg.n > 2 && o && o.owner === 'player') o.swell = Math.min(2, (o.swell || 1) * 1.25); return sp0.apply(this, arguments); };
 
   // ---------------- each frame (after the skills' keys: A.update) ----------------
   function tick(dt) {
@@ -159,8 +217,8 @@
     s.frame = fN; s.t += dt;
     const down = I.down('skill' + (s.slot + 1));
     if (!s.on) {
-      if (s.rel && !down) return loose();
-      if (s.t < HOLD_T) return;
+      if (s.rel && !down && !s.pts) return loose();
+      if (s.t < HOLD_T && !(s.pts && !down)) return;
       if (p.handsBlocked && p.handsBlocked()) return putAway(false);
       engage(); if (!S) return;
     }
@@ -168,25 +226,66 @@
     W.anim.throwT = 0.6;   // (the gun neither fires nor swings while it is in hand: weapons.js, melee.js)
     if (!I.mouse[0]) s.free = true;
     if (I.mpressed[2]) {
-      if (!s.T.turn) return putAway(true);
-      s.rot ^= 1; G.sfx.mech('grab', 0, 0.4);
+      if (s.pts && s.pts.length) ptsBack(s);
+      else if (!s.T.turn) return putAway(true);
+      else { s.rot ^= 1; G.sfx.mech('grab', 0, 0.4); }
     }
     if (s.kind === 'charge' && s.T.track) {
-      s.p = s.T.track(s, dt); arc(Math.max(0.001, s.p), 0);
+      s.a = s.p = s.T.track(s, dt); arc(Math.max(0.001, s.p), 0);
       if (s.T.spot) show(s.T.spot(s.sk, s), s);
     } else if (s.kind === 'charge') {
-      const st = A.isUlt(s.sk) ? SC.STEP.u : SC.STEP.s, lv = s.t >= st[1] ? 3 : s.t >= st[0] ? 2 : 1;
-      if (lv > s.lv) { s.lv = lv; SND.step(s, lv); flashArc(lv); p.addShake(lv === 3 ? 0.06 : 0.03); if (s.T.step) s.T.step(s, lv); }
-      s.p = Math.min(1, s.t / st[1]); s.left = st[1] + SC.FULL - s.t;
-      arc(s.p, st[0] / st[1]); if (arcEl) arcEl.classList.toggle('end', s.left < 0.6);   // (about to go off by itself: the arc flickers)
+      // (p: how far to the third step, 0..1; q: from there to the fourth, where it has one; a: to the last it has)
+      const st = s.st, end = st[st.length - 1]; let lv = 1; while (lv <= st.length && s.t >= st[lv - 1]) lv++;
+      if (lv > s.lv) { s.lv = lv; SND.step(s, lv); flashArc(lv); p.addShake(0.03 * (lv - 1)); if (s.T.step) s.T.step(s, lv); }
+      s.p = Math.min(1, s.t / st[1]); s.q = end > st[1] ? U.clamp((s.t - st[1]) / (end - st[1]), 0, 1) : 0; s.left = end + SC.full() - s.t;
+      s.a = Math.min(1, s.t / end); arc(s.a, s.nt); if (arcEl) arcEl.classList.toggle('end', s.left < 0.6);   // (about to go off by itself: the arc flickers)
       if (s.T.ring) { const r = s.T.ring(s.sk, SC.worth(s.sk, s.lv)); s.shownR = s.shownR === undefined ? r : s.shownR + (r - s.shownR) * Math.min(1, dt * 12); show(SC.ringAt(p.pos, s.shownR), s); }
       else if (s.T.spot) { s.spot = s.T.spot(s.sk, s); show(s.spot, s); }
     } else { s.spot = s.T.spot(s.sk, s); show(s.spot, s); }
-    if (!playing(s.pose) && CA && CA.play) CA.play(s.pose);
-    if (s.T.fx) s.T.fx(s, dt);
+    if (!playing(s.pose) && CA && CA.play) { if (s.pts) s.pose = poseOf(s.T, s.sk.id); CA.play(s.pose); }
+    if (s.T.fx) s.T.fx(s, dt * (1 + 0.5 * s.q));   // (on its way to a fourth step: half as much again of it)
     SND.tick(s, dt);
     p.castAim = { id: s.sk.id, k: s.kind, lv: s.lv };   // (the others see the body so: js/coop)
+    if (s.pts) return ptsTick(s, down, dt);
     if (s.left <= 0 || (s.rel ? !down : I.mpressed[0] && s.free && !p.mantle)) loose();
+  }
+
+  // ---------------- several spots, one after another (an entry's pts) ----------------
+  // (enough of them are there for its key to set it off before the last)
+  const ptsReady = (s) => !!(s.pts && s.T.pts.min < s.T.pts.max && s.pts.length >= s.T.pts.min);
+  function ptsTick(s, down, dt) {
+    const Q = s.T.pts; let put = false;
+    if (s.rel) {
+      put = s.dn && !down; s.dn = down;
+      if (Q.idle && !down && !put && ptsReady(s)) { s.idle += dt; if (s.idle >= Q.idle) return loose(); arc(s.idle / Q.idle, 0); } else { s.idle = 0; arc(0); }
+    } else put = I.mpressed[0] && s.free && !P().mantle;
+    if (put) ptsPut(s);
+  }
+  function ptsPut(s) {
+    const Q = s.T.pts, sp = s.spot;
+    if (!sp || sp.ok === false) { G.sfx.ui('deny'); G.ui.toastSmall(`${s.sk.def.icon} 使えない場所`); if (s.rel && !s.pts.length) putAway(false); return; }
+    s.pts.push(sp.pt || sp.at.clone());
+    if (Q.put) Q.put(s, s.pts.length);
+    if (s.pts.length >= Q.max) return loose();
+    const id = s.sk.id + '_put'; if (CA && CA.has && CA.has(id) && CA.play(id)) s.pose = id;
+    G.sfx.mech('click', 0, 0.8); hint(true);
+  }
+  function ptsBack(s) { s.pts.pop(); s.idle = 0; if (s.T.pts.back) s.T.pts.back(s); G.sfx.mech('grab', 0, 0.4); hint(true); }
+  // those put, each with a small ring and as many strokes in it as its turn, and the way on from each to the next (the last: to where the next will be)
+  function ptsShown(s, sp, k) {
+    const Q = s.T.pts, L = s.pts, y = P().yaw, rx = Math.cos(y), rz = -Math.sin(y);
+    L.forEach((q, i) => {
+      const c = q.at || q;
+      if (Q.mark) { for (const l of Q.mark(q, i, s)) drawLoop(l, COL.ok, (l.k === undefined ? 1 : l.k) * k); }
+      else {
+        drawLoop({ pts: SC.ringPts(c.x, c.z, 0.55, 18), y: c.y, closed: true, fade: 0, w: 0.07 }, COL.ok, k);
+        for (let j = 0; j <= i; j++) { const o = (j - i / 2) * 0.2, x = c.x + rx * o, z = c.z + rz * o; drawLoop({ pts: [[x + rz * 0.22, z - rx * 0.22], [x - rz * 0.22, z + rx * 0.22]], y: c.y, fade: 0, w: 0.07 }, COL.ok, k); }
+      }
+      const to = L[i + 1] ? L[i + 1].at || L[i + 1] : sp && sp.at; if (Q.line === false || !to) return;
+      const d = Math.hypot(to.x - c.x, to.z - c.z), n = Math.min(48, Math.max(2, Math.round(d / 0.45))), pts = []; if (d < 1) return;
+      for (let j = 0; j <= n; j++) { const u = (0.55 + (d - 0.55) * j / n) / d; pts.push([c.x + (to.x - c.x) * u, c.z + (to.z - c.z) * u]); }
+      drawLoop({ pts, y: c.y, fade: 0, w: 0.05, dash: true }, L[i + 1] || !sp || sp.ok !== false ? COL.ok : COL.bad, 0.6 * k);
+    });
   }
   const up0 = A.update;
   A.update = function (dt) { const r = up0.apply(A, arguments); tick(dt); return r; };
@@ -204,6 +303,17 @@
     try { return wu0.apply(G.weapons, arguments); } finally { I.mouse[0] = m0; I.mouse[2] = m2; I.mpressed[0] = p0; I.mpressed[2] = p2; }
   };
 
+  // (one held standing: the body is moved by nothing you press meanwhile - player.js holdsStill, and the keys of the jump and the grapple
+  // held back while the body is moved, as the gun's are above)
+  const PP = G.Player.prototype, pu0 = PP.update, NOT_STILL = ['jump', 'grapple'], stands = () => true;
+  PP.update = function () {
+    if (!(S && S.on && S.T.still) || this !== P()) return pu0.apply(this, arguments);
+    const h0 = this.holdsStill, was = [], K = I.keys, D = I.pressed;
+    for (const a of NOT_STILL) for (const k of G.BIND[a] || []) { was.push([k, K[k], D[k]]); K[k] = false; D[k] = false; }
+    this.holdsStill = stands;
+    try { return pu0.apply(this, arguments); } finally { this.holdsStill = h0; for (const [k, a, b] of was) { if (a && I.keys === K) K[k] = a; if (b && I.pressed === D) D[k] = b; } }
+  };
+
   // ---------------- the keys shown (the grenade's own box: style.css #gren-hint) ----------------
   let hintEl = null;
   function hint(on) {
@@ -212,11 +322,22 @@
     const want = !!(on && S && S.kind === 'place');
     if (want) {
       const k = (s) => `<kbd>${s}</kbd>`, key = I.skillKey(S.slot), d = S.sk.def;
+      if (S.pts) { hintEl.innerHTML = ptsHint(S, k, key, '右クリック'); hintEl.classList.toggle('on', true); return; }
       const go = S.rel ? `<span>${k(key)}離すと発動</span>` : `<span>${k('左クリック')}発動</span>`;
       const alt = S.T.turn ? `<span>${k('右クリック')}向きを変える</span>` : S.rel ? `<span>${k('右クリック')}解除</span>` : '';
       hintEl.innerHTML = `<b>${d.icon} ${d.name}</b>${go}${alt}${S.rel ? '' : `<span>${k(key)}解除</span>`}`;
     }
     hintEl.classList.toggle('on', want);
+  }
+
+  // (several spots: which one is next, the one before taken back, and how to go off with fewer)
+  function ptsHint(s, k, key, alt) {
+    const Q = s.T.pts, i = s.pts.length, d = s.sk.def, w = Q.words && Q.words[i] ? Q.words[i] : i === Q.max - 1 ? '発動' : `${i + 1}か所目`, L = [];
+    L.push(`${k(s.rel ? key : '左クリック')}${s.rel ? '離すと' : ''}${w}`);
+    if (ptsReady(s)) L.push(s.rel ? `${k(Q.idle + '秒')}発動` : `${k(key)}発動`);
+    L.push(`${k(alt)}${i ? '1つ戻す' : '解除'}`);
+    if (!s.rel && !ptsReady(s)) L.push(`${k(key)}解除`);
+    return `<b>${d.icon} ${d.name}</b>` + L.map((q) => `<span>${q}</span>`).join('');
   }
 
   // ---------------- the steps, round the crosshair ----------------
@@ -230,6 +351,7 @@
     host.appendChild(arcEl); arcFg = arcEl.querySelector('.ca-fg'); arcN = arcEl.querySelector('.ca-nt');
     arcFg.setAttribute('stroke-dasharray', ARC_L.toFixed(1));
   }
+  // (at: where its steps are on it, 0..1; none for one that has no steps)
   function arc(p, first, of) {
     const on = p > 0;
     if (!arcEl) { if (!on) return; arcMake(); if (!arcEl) return; }
@@ -237,8 +359,8 @@
     if (!on) { if (arcLv) { arcLv = 0; arcEl.className = ''; } return; }
     const lv = of || (S ? S.lv : 1);
     if (lv !== arcLv) {
-      arcLv = lv; arcEl.classList.toggle('l2', lv === 2); arcEl.classList.toggle('l3', lv === 3);
-      arcN.setAttribute('d', (first ? [first, 1] : []).map((q) => { const a = q * Math.PI * 2 - Math.PI / 2, c = Math.cos(a), n = Math.sin(a); return `M${(c * 24).toFixed(1)} ${(n * 24).toFixed(1)}L${(c * 30).toFixed(1)} ${(n * 30).toFixed(1)}`; }).join(''));
+      arcLv = lv; arcEl.classList.toggle('l2', lv === 2); arcEl.classList.toggle('l3', lv === 3); arcEl.classList.toggle('l4', lv > 3);
+      arcN.setAttribute('d', (first || []).map((q) => { const a = q * Math.PI * 2 - Math.PI / 2, c = Math.cos(a), n = Math.sin(a); return `M${(c * 24).toFixed(1)} ${(n * 24).toFixed(1)}L${(c * 30).toFixed(1)} ${(n * 30).toFixed(1)}`; }).join(''));
     }
     arcFg.setAttribute('stroke-dashoffset', (ARC_L * (1 - p)).toFixed(1));
   }
@@ -246,7 +368,8 @@
   function flashArc() { if (!arcEl) return; arcEl.classList.remove('hit'); void arcEl.offsetWidth; arcEl.classList.add('hit'); }
 
   // ---------------- its sounds ----------------
-  // taken in hand: the cloth of the sleeves and a low breath of air drawn in; each step: a short knock, lower and heavier the higher; while
+  // taken in hand: the cloth of the sleeves and a low breath of air drawn in; each step: a short knock, lower and heavier the higher (the
+  // fourth: a blow under it that runs down out of hearing, and the grain that follows goes on up, louder); while
   // it is held the sound of what gathers (loop: air, fire, water, ice, spark, stone, steel, dark, holy), a grain of it every tenth of a second
   const LOOP = {
     air: (k, a) => k.nz({ f: [['bandpass', k.vr(420 + 500 * a, 0.15), 1.1]], g: 0.16 + 0.2 * a, a: 0.06, d: 0.16 }),
@@ -263,6 +386,11 @@
     t: 0,
     take(s) { G.sfx.mech('grab', 0, 0.5); SND.t = 0; },
     step(s, lv) {
+      if (lv > 3) return G.sfx.make(null, 0.75, 0.7, (k) => {
+        k.nz({ buf: 'brown', f: [['lowpass', 190, 0.9]], g: 1.7, a: 0.002, d: 0.26 });
+        k.tn({ f0: 96, f1: 38, g: 0.62, a: 0.002, d: 0.34 }); k.tn({ type: 'triangle', f0: 61, f1: 33, g: 0.3, a: 0.004, d: 0.42 });
+        k.nz({ f: [['bandpass', 1050, 4]], g: 0.34, a: 0.001, d: 0.05 }); k.nz({ t: k.t + 0.05, f: [['bandpass', 620, 3]], g: 0.2, a: 0.004, d: 0.12 });
+      }, 0.1);
       G.sfx.make(null, 0.5, 0.55, (k) => {
         k.nz({ buf: 'brown', f: [['lowpass', lv === 3 ? 260 : 420, 0.8]], g: 1.1, a: 0.002, d: lv === 3 ? 0.16 : 0.09 });
         k.tn({ f0: lv === 3 ? 118 : 160, f1: lv === 3 ? 62 : 96, g: 0.45, a: 0.002, d: lv === 3 ? 0.2 : 0.1 });
@@ -273,7 +401,7 @@
       if (s.kind !== 'charge') return;
       SND.t -= dt; if (SND.t > 0) return;
       SND.t = 0.1;
-      const fn = LOOP[s.T.loop || 'air'], a = s.p || 0;
+      const fn = typeof s.T.loop === 'function' ? s.T.loop : LOOP[s.T.loop || 'air'], a = (s.p || 0) + 0.35 * (s.q || 0);
       G.sfx.make(null, 0.3, 0.2 + 0.35 * a, (k) => fn(k, a), 0.1);
     },
     stop() { SND.t = 0; },
@@ -311,11 +439,12 @@
   }
   // (from the height of the point before it: up a step or a slope, not onto a tombstone in its way)
   const floorAt = (x, y, z) => { const f = G.world.floorBelow(x, y + 0.5, z); return f > -50 && f > y - 3 ? f : y; };
-  // a line: pts [[x, z], ...] (or [x, z, the floor there]), y (the floor it is about), closed, fade: how far in it is filled (m; the way in is to the left of the line's way)
+  // a line: pts [[x, z], ...] (or [x, z, the floor there]), y (the floor it is about), closed, fade: how far in it is filled (m; a closed one inwards whichever way round it goes, an open one to the left of its way)
   function drawLoop(L, col, k) {
     const pts = L.pts, n = pts.length, R = [], cl = !!L.closed;
     let h = L.y; for (let i = 0; i < n; i++) { h = pts[i][2] === undefined ? floorAt(pts[i][0], h, pts[i][1]) : pts[i][2]; R.push({ x: pts[i][0], z: pts[i][1], y: h + LIFT }); }
-    const N = R.map((q, i) => { const a = R[cl ? (i + n - 1) % n : Math.max(0, i - 1)], b = R[cl ? (i + 1) % n : Math.min(n - 1, i + 1)], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1; return { x: -dz / l, z: dx / l }; });
+    let inw = 1; if (cl) { let ar = 0; for (let i = 0; i < n; i++) { const a = R[i], b = R[(i + 1) % n]; ar += a.x * b.z - b.x * a.z; } if (ar < 0) inw = -1; }
+    const N = R.map((q, i) => { const a = R[cl ? (i + n - 1) % n : Math.max(0, i - 1)], b = R[cl ? (i + 1) % n : Math.min(n - 1, i + 1)], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1; return { x: -dz / l * inw, z: dx / l * inw }; });
     const w = (L.w || LW) / 2, fd = L.fade === undefined ? FADE : L.fade;
     for (let i = 0; i < (cl ? n : n - 1); i++) {
       const j = (i + 1) % n; if (L.dash && i % 2) continue;
@@ -355,6 +484,7 @@
     if (o.m.parent !== G.scene) G.scene.add(o.m);
     o.n = 0;
     for (const L of sp.loops || []) drawLoop(L, col, (L.k === undefined ? 1 : L.k) * k);
+    if (s && s.pts && s.pts.length) ptsShown(s, sp, k);
     const y0 = sp.at ? sp.at.y : P().pos.y;
     for (const m of sp.marks || []) drawLoop({ pts: SC.ringPts(m[0], m[1], m[2] || 0.35, 14), y: m[3] === undefined ? y0 : m[3], closed: true, fade: 0, w: 0.06 }, col, k);
     if (sp.at && sp.r && !sp.noCross) { const c = sp.at, e = Math.min(0.45, sp.r * 0.2); drawLoop({ pts: [[c.x - e, c.z], [c.x + e, c.z]], y: c.y, fade: 0, w: 0.06 }, col, k); drawLoop({ pts: [[c.x, c.z - e], [c.x, c.z + e]], y: c.y, fade: 0, w: 0.06 }, col, k); }
@@ -363,7 +493,7 @@
     o.m.visible = true;
     const mk = s && s.T.ghost;
     if (mk) {
-      if (!s.gh) { s.gh = s.T._gh = s.T._gh || mk(); }
+      if (!s.gh) { s.gh = s.T._gh = (!s.T.fresh && s.T._gh) || mk(); }
       if (s.gh.parent !== G.scene) G.scene.add(s.gh);
       const at = sp.ghost || sp.at; s.gh.position.set(at.x, at.y, at.z); s.gh.rotation.set(0, sp.yaw === undefined ? P().yaw : sp.yaw, 0); s.gh.visible = true;
       if (o.ghost !== s.gh || o.bad !== (sp.ok === false)) { o.bad = sp.ok === false; const M = SC.ghostMat(o.bad); s.gh.traverse((x) => { if (x.isMesh) x.material = M; }); }

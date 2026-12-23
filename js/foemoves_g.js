@@ -44,8 +44,8 @@
   const partOf = (e, j, n) => { const c = e._gPart || (e._gPart = {}); if (c[n] === undefined) c[n] = e.model.J[j].children.find((g) => g.children.some((m) => m.geometry && m.geometry.name === n)) || null; return c[n]; };
   const turn3 = (q, o, x, y, z, k) => { q.to(o.rotation, 'x', x, k); q.to(o.rotation, 'y', y, k); q.to(o.rotation, 'z', z, k); };
   const scaleOf = (J) => J.hips.parent.getWorldScale(T1).y || 1;
-  // struck once by the same thing: where someone was caught is kept, and one near there a frame later is the same one
-  const once = (A, t, n) => { const L = A.L0 || (A.L0 = []); const m = L.find((o) => o[2] < n && G.FoeMoves.same(o, t)); if (m) { m[0] = t.pos.x; m[1] = t.pos.z; return false; } L.push([t.pos.x, t.pos.z, n, t.who]); return true; };
+  // struck once by the same thing
+  const once = MV.once;
   // a blow of what strengthens it: put down to that, not to the move it happens to be in (blame.js reads mid)
   const as = (e, id, fn) => { const s = e._mv, m = s.mid; s.mid = id; try { return fn(); } finally { s.mid = m; } };
   const lvl = (toT, h) => Math.abs(toT.y) < h;

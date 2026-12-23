@@ -46,12 +46,13 @@
   MV.net = null;                 // sends to the others
   MV.most = () => 1;             // how many may gather at once
   MV.low = () => G.player.crouching || G.player.sliding;
+  // which player the one looked at now is (0: this page's own), and whoever a blow A has not struck yet: true once for each. (Told apart by
+  // who they are: by where they stood when struck, one who ran along with a wave was struck again every 1.8 m of it)
+  MV.who = () => 0;
+  MV.once = (A, t) => { const L = A.L0 || (A.L0 = []), k = t.who !== undefined ? t.who : t.isPlayer ? MV.who() : t.ally || t.decoy || t; if (L.includes(k)) return false; L.push(k); return true; };
   const me = () => { const P = G.player; return { pos: P.pos, eye: P.chestPos(), vel: P.vel, invisible: false, isPlayer: true }; };
   MV.me = me;
   MV.shake = (v) => { const P = G.player; if (P.addShake) P.addShake(v); };   // the screen of the one struck
-  // struck once by the same thing: whom, or where someone was caught, is kept; one near there a frame later is the same one
-  MV.same = (q, t) => (q[3] === undefined && t.who === undefined ? Math.hypot(q[0] - t.pos.x, q[1] - t.pos.z) < 1.8 : q[3] === t.who);
-  MV.once = (A, t, n) => { const L = A.L0 || (A.L0 = []); if (L.some((q) => q[2] < n && MV.same(q, t))) return false; L.push([t.pos.x, t.pos.z, n, t.who]); return true; };
   // fn(t) for the one it goes for and then for everyone else a blow may catch (fn only looks whether t is caught, and hurts)
   MV.each = (tgt, fn) => { fn(tgt); if (!tgt.isPlayer && !G.player.dead && !(G.Arrival && G.Arrival.safe())) fn(me()); };
 
@@ -272,7 +273,7 @@
     if (i) s.tail = null;
     s.i = i; s.ph = ph; s.pt = 0; if (w) s.w = w;
     const m = i && M ? M[i - 1] : null;
-    if (m && m.mul && ph < 2) e.dmgMul = () => m.mul(e, s.ph); else if (s.mul) e.dmgMul = undefined;
+    if (m && m.mul && ph < 2) e.dmgMul = () => (s.mul ? m.mul(e, s.ph) : 1); else if (s.mul) e.dmgMul = undefined;
     s.mul = !!(m && m.mul && ph < 2);
     if (ph === 2 && m) (m.broke || MV.scatter)(e, m);
   }

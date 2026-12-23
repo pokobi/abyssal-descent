@@ -277,11 +277,12 @@
     return p;
   }
 
-  // What the step a held skill was let go at is worth to its cast (skillcast.js SC.worth): lv, i its step from 0, k its strength, t the
-  // time of a stun or a freeze, up what of its numbers grows. ONE: a skill just pressed. A.chg: while a cast goes off, its own
-  A.ONE = { lv: 1, i: 0, k: 1, t: 1, up: null };
+  // What the step a held skill was let go at is worth to its cast (skillcast.js SC.worth): lv, n its step from 0 (0..3), i the same but
+  // no more than 2 (what the cast has in threes), k its strength, t the time of a stun or a freeze, up what of its numbers grows. ONE: a skill just pressed. A.chg: while a cast goes off, its own
+  A.ONE = { lv: 1, n: 0, i: 0, k: 1, t: 1, up: null };
   A.chg = null;
   A.chgOf = (id) => (A.chg && A.chg.id === id ? A.chg : A.ONE);
+  A.full = (id) => A.chgOf(id).i >= 2;   // (asked in the cast itself: held to the last step, or past it)
   // a skill's key pressed (skillcast.js has its own way for those that are held or placed)
   A.key = (sk) => A.cast(sk);
   // o: { chg, place } from skillcast.js; left out, it goes off as a short press does, where you aim
@@ -393,6 +394,15 @@
     const ok = fl > -50 && A.wallFits(x, y, z, ux, uz, d.hw, d.ht, d.h, A.ownWallNow());
     return { x, y, z, ux, uz, hw: d.hw, ht: d.ht, h: d.h, ok };
   };
+  // 流星群, 隕石雨: where the stones beside the first one fall, in parts of its reach each way ([-1..1, -1..1] each). Drawn for the cast to
+  // come, so that they fall where the floor showed them while it was in hand (put away and taken up again, the same); take: this is that cast
+  const falls = new WeakMap();
+  A.fallPlan = function (sk, n, take) {
+    let L = falls.get(sk); if (!L || L.length !== n) falls.set(sk, (L = Array.from({ length: n }, () => [U.rand(-1, 1), U.rand(-1, 1)])));
+    if (take) falls.delete(sk);
+    return L;
+  };
+  A.HEAL_REACH = 8;
   A.scaleP = function (sk, bare) {
     const p = Object.assign({}, sk.def.p), L = bare ? (sk && sk.lv) || 0 : A.totalLv(sk);
     if (!bare) {
@@ -402,10 +412,24 @@
       if (p.dur) p.dur *= dk;
     }
     if (!p.dmg && !p.dps && p.range) p.range *= 1 + 0.04 * L; // a pure-utility jump goes farther
-    { const up = bare ? null : A.chgOf(sk.id).up, i = A.chgOf(sk.id).i; if (up && i) for (const k in up) { const u = up[k]; if (p[k] !== undefined) p[k] = u[0] === '+' ? p[k] + u[i + 1] : p[k] * u[i]; } } // (held to a step: skillcast.js)
+    { const up = bare ? null : A.chgOf(sk.id).up, i = A.chgOf(sk.id).n; if (up && i) for (const k in up) { const u = up[k]; if (p[k] !== undefined) p[k] = u[0] === '+' ? p[k] + u[i + 1] : p[k] * u[i]; } } // (held to a step: skillcast.js)
     if (sk.id === 'barrier' || sk.id === 'ult_timestop') p.dur *= 1 + 0.04 * L; // (the only two whose level stretches the time; every other duration stays as it is)
     return p;
   };
+  // ブリンク: where the body ends (what its key held shows too: skillcast_b.js). How far: up to what the view meets from the eye (bars and
+  // the rock round an area too), short of it; the body is then put along the view as far as that, and only as far as it has room on the
+  // way (A.bodyWay): met on the way, a floor or a ceiling is gone along, a stair climbed
+  A.blinkTo = function (range) {
+    const d = P.forward(); d.y = U.clamp(d.y, -0.3, 0.5); d.normalize();
+    const wh = G.world.raycast(P.pos.clone().add(V(0, P.eyeH || 1.62, 0)), d, range, { ghost: true, bars: true });
+    return A.bodyWay(P.pos.clone(), d, wh ? Math.max(0, wh.t - 0.7) : range).pos;
+  };
+  // 雷落とし: the speed it is leapt off with
+  A.leapVel = function (sk) { const f = P.forward(), k = A.skm(sk.id).x_far ? 1.4 : 1; f.y = 0; f.normalize(); return V(f.x * 16 * k, 11, f.z * 16 * k); };
+  // 地雷散布: how many, and how far off the way you face each is thrown (rad)
+  A.mineFan = function (sk, p) { const n = p.n + (A.skm(sk.id).x_more ? 3 : 0), o = []; for (let i = 0; i < n; i++) o.push((i - (n - 1) / 2) * 0.25 * 5 / n * 1.2); return o; };
+  // (thrown up at 4 m/s and falling at 18: the speed that brings it from a down onto b)
+  A.lobOnto = function (a, b) { const T = (4 + Math.sqrt(Math.max(0, 16 + 36 * (a.y - b.y)))) / 18; return V((b.x - a.x) / T, 4, (b.z - a.z) / T); };
   function castSkill(sk, place) {
     const p = A.scaleP(sk), m = A.skm(sk.id), ch = A.chgOf(sk.id), ult = A.isUlt(sk);
     // (a reach or a time written here and not in the skill's own numbers, p: it grows with the same boons, as scaleP has it)
@@ -422,9 +446,9 @@
       case 'groundpound': {
         // a shock runs out over the floor (a fan of ±66°, a full ring with 全周) and hits each foe as its front reaches him; rock bursts up along it
         const f = P.forward(); f.y = 0; f.normalize();
-        const c = P.pos.clone(), dur = 0.3;
+        const c = P.pos.clone(), dur = 0.3, lift = m.x_heave && A.full(id) ? A.fullB.heave(sc(p.dmg)) : null; // (せり上がり: skillfull_b.js)
         if (m.x_full) G.vfx.nova(c, p.r, dur, { style: 'shock', dome: false }); else G.vfx.fan(c, f, p.r, Math.acos(0.4), dur, { near: 0.5, col: 0xe8c890 });
-        A.radial(c, p.r, dur, (e) => { const to = e.pos.clone().sub(c).setY(0).normalize(); C.damageEnemy(e, sc(p.dmg), { src: 'skill', knock: 10, dir: to.clone().setY(0.5) }); C.stun(e, m.x_stun ? 2 : 0.8); },
+        A.radial(c, p.r, dur, (e) => { const to = e.pos.clone().sub(c).setY(0).normalize(); const got = C.damageEnemy(e, sc(p.dmg), { src: 'skill', knock: 10, dir: to.clone().setY(0.5) }); C.stun(e, m.x_stun ? 2 : 0.8); if (lift && got > 0) lift(e); },
           (e) => { if (m.x_full) return true; const to = e.pos.clone().sub(c).setY(0); const l = to.length(); return !(l > 0.5 && to.divideScalar(l).dot(f) < 0.4); });
         const dirs = m.x_full ? [0, 1, 2, 3, 4, 5, 6, 7].map((k) => f.clone().applyAxisAngle(V(0, 1, 0), k * Math.PI / 4)) : [f, f.clone().applyAxisAngle(V(0, 1, 0), 0.5), f.clone().applyAxisAngle(V(0, 1, 0), -0.5)];
         for (const df of dirs) for (let i = 1; i <= 10; i++) { const d = i * p.r / 10, pt = c.clone().addScaledVector(df, d); const fl = G.world.floorBelow(pt.x, pt.y + 1.5, pt.z); if (fl > -50) pt.y = fl; G.vfx.spikes([pt], { kind: 'rock', r: 0.7, h: 0.7 + 0.5 * (1 - i / 10), n: 2, dur: 0.45, delay: G.vfx.novaTime(d, p.r, dur) }); }
@@ -438,6 +462,7 @@
         // (e.haul: a rival, whose own page moves it)
         for (const e of list) { if (e.haul) e.haul(e.radius + 1.2, 24); else C.reel(e, e.radius + 1.2, 24); C.stun(e, 1.6); C.damageEnemy(e, sc(30), { src: 'skill' }); }
         A.chainsTo(list, m.x_slam ? () => C.explode(P.pos.clone().add(V(0, 1, 0)), 4, sc(100), { src: 'skill', color: 0xc0a080 }) : null);
+        if (m.x_tie && A.full(id)) A.fullC.tie(list); // (数珠つなぎ: skillfull_c.js)
         G.sfx.chain(0.6, 0.8);
         break;
       }
@@ -463,14 +488,8 @@
         break;
       }
       case 'blink': {
-        const d = P.forward(); d.y = U.clamp(d.y, -0.3, 0.5); d.normalize();
         const from = P.chestPos(), fromFeet = P.pos.clone();
-        // how far: up to what the view meets from the eye (bars and the rock round an area too), short of it; the body is then put along
-        // the view as far as that, and only as far as it has room on the way (A.bodyWay): met on the way, a floor or a ceiling is gone
-        // along, a stair climbed
-        const wh = G.world.raycast(P.pos.clone().add(V(0, P.eyeH || 1.62, 0)), d, p.range, { ghost: true, bars: true });
-        const dist = wh ? Math.max(0, wh.t - 0.7) : p.range;
-        P.pos.copy(A.bodyWay(fromFeet, d, dist).pos);
+        P.pos.copy(A.blinkTo(p.range));
         P.vel.multiplyScalar(0.4); P.grounded = false;
         G.fx.smoke(from, 10, 0.8, 0x5a5652, 0.5, 0.8); G.fx.dust(P.pos.clone(), new THREE.Vector3(0, 1, 0), 0x7a746a, 6); // (the air it left rushing in: a puff of dust where it stood and where it is)
         G.vfx.burst(from, 1.1, 0x8a8580); G.vfx.burst(P.chestPos(), 0.9, 0x8a8580); G.vfx.tube(from, P.chestPos(), 0.35, 0xa8a4a0, 0.25, { alpha: 0.3, speed: 10, core: false });
@@ -486,11 +505,12 @@
         G.vfx.nova(P.pos.clone(), 30, 0.6, { style: 'time', hk: 0.25 });
         G.sfx.magic(P.pos, 'dark'); G.sfx.rumble(0.8, 0.5); G.ui.tint('chrono', p.dur); break;
       case 'shockwave': {
+        const back = m.x_vacuum && A.full(id) ? A.fullB.vacuum(P.pos.clone(), P.forward(), p.r, m.x_full ? Math.PI : Math.acos(0.35), sc(p.dmg), p.shieldMul, m.x_double ? 0.4 : 0) : null; // (真空: skillfull_b.js)
         const wave = (k) => {
           const o = P.chestPos(), c = P.pos.clone(), f = P.forward(); f.y = 0; f.normalize();
           const dur = 0.25;
           if (m.x_full) G.vfx.nova(c, p.r, dur, { style: 'shock', dome: false }); else G.vfx.fan(c, f, p.r, Math.acos(0.35), dur, { near: 2, col: 0xe8dcc0 });
-          A.radial(o, p.r, dur, (e) => { const to = e.pos.clone().sub(c).setY(0).normalize(); C.damageEnemy(e, sc(p.dmg) * k, { src: 'skill', shieldMul: p.shieldMul, knock: 18 * k, dir: to.clone().setY(0.4), emp: true }); },
+          A.radial(o, p.r, dur, (e) => { const to = e.pos.clone().sub(c).setY(0).normalize(); C.damageEnemy(e, sc(p.dmg) * k, { src: 'skill', shieldMul: p.shieldMul, knock: 18 * k, dir: to.clone().setY(0.4), emp: true }); if (back) back(e); },
             (e) => { if (m.x_full) return true; const to = e.pos.clone().sub(c).setY(0); const l = to.length(); to.divideScalar(l || 1); return !(to.dot(f) < 0.35 && l > 2); });
           G.sfx.whoosh(0.4, 1.0); G.sfx.explosion(o, 0.4); P.addShake(0.3);
           G.ItemPhys.blast(c, p.r, false, m.x_full ? null : f);
@@ -500,9 +520,9 @@
         break;
       }
       case 'emp': {
-        const o = P.chestPos(), dur = 0.3;
+        const o = P.chestPos(), dur = 0.3, burn = m.x_fuse && A.full(id); // (焼き切り: skillfull_b.js)
         G.vfx.nova(P.pos.clone(), p.r, dur, { style: 'emp' });
-        const n = A.radial(o, p.r, dur, (e) => { const had = e.shield > 0; C.damageEnemy(e, sc(p.dmg), { src: 'skill', shieldMul: p.shieldMul, emp: true, stunK: ch.t }); if (had) C.stun(e, 3 * ch.t); else if (m.x_stunall && !C.ccBoss(e)) C.stun(e, 1.2 * ch.t); });
+        const n = A.radial(o, p.r, dur, (e) => { const had = e.shield > 0, sh0 = e.shield; C.damageEnemy(e, sc(p.dmg), { src: 'skill', shieldMul: p.shieldMul, emp: true, stunK: ch.t }); if (burn) A.fullB.fuse(e, sh0); if (had) C.stun(e, 3 * ch.t); else if (m.x_stunall && !C.ccBoss(e)) C.stun(e, 1.2 * ch.t); });
         if (m.x_absorb && n) C.timedShield(Math.min(60, 6 * n), 8, 150);
         for (const b of G.bosses.all()) if (b.emp) b.emp(o, p.r);
         G.fx.flash(o, 0xa8d0ff, 60, 0.2, 20);
@@ -512,22 +532,25 @@
       case 'chain': case 'chain2': {
         const a = aim(40 * (1 + wide), true);
         if (!a.e) { G.ui.toastSmall('⚡ 対象がいない'); ok = false; break; }
-        G.fx.lightning((G.CastAnim && G.CastAnim.visFrom && G.CastAnim.visFrom()) || P.handPos(), a.e.centerPos(), 0xe0ecff);   // (drawn from the finger tip that lets it go: castanim.js)
+        const from = (G.CastAnim && G.CastAnim.visFrom && G.CastAnim.visFrom()) || P.handPos();   // (drawn from the finger tip that lets it go: castanim.js)
+        G.fx.lightning(from, a.e.centerPos(), 0xe0ecff);
+        for (let i = 0; i < ch.i; i++) G.fx.arcBolt(from, a.e.centerPos(), { col: 0xe0ecff, w: 0.1 + 0.05 * i, life: 0.2, rough: 0.3, branches: 3 });   // (held: more than one channel of it at once)
         C.damageEnemy(a.e, sc(p.dmg), { src: 'skill', shieldMul: 2 });
-        C.chain(a.e, p.n - 1 + (m.x_jumps ? 3 : 0), sc(p.dmg) * 0.8, 12 * (1 + wide), { src: 'skill' });
+        const hs = C.chain(a.e, p.n - 1 + (m.x_jumps ? 3 : 0), sc(p.dmg) * 0.8, 12 * (1 + wide), { src: 'skill' });
+        if (A.full(id)) { if (m.x_back) A.fullC.back(id, hs, sc(p.dmg)); if (m.x_rod) A.fullC.rod(a.e, sc(p.dmg)); } // (折り返し・避雷針: skillfull_c.js)
         G.sfx.zap(a.e.pos);
         break;
       }
       case 'firestorm': {
-        const a = aim(40); C.zone(a.floorPt, p.r, p.dur, 'fire', sc(p.dps)); G.vfx.nova(a.floorPt.clone(), p.r, 0.3, { style: 'fire', dome: false }); G.fx.fireBurst(a.floorPt.clone(), p.r * 0.6);
+        const a = place && place.at ? { floorPt: place.at.clone() } : aim(40); C.zone(a.floorPt, p.r, p.dur, 'fire', sc(p.dps)); G.vfx.nova(a.floorPt.clone(), p.r, 0.3, { style: 'fire', dome: false }); G.fx.fireBurst(a.floorPt.clone(), p.r * 0.6);
         if (m.x_pull) C.zone(a.floorPt, p.r, p.dur * 0.6, 'gravity', 0);
         if (m.x_twin) C.zone(P.pos.clone(), p.r * 0.6, p.dur, 'fire', sc(p.dps) * 0.6);
         G.sfx.fire(a.floorPt, true); handFx(0xff9a40); break;
       }
       case 'frostnova': {
-        const o = P.chestPos(), dur = 0.3, hit = [];
+        const o = P.chestPos(), dur = 0.3, hit = [], hoar = m.x_hoar && A.full(id) ? A.fullB.hoar(ch.t) : null; // (霜柱: skillfull_b.js)
         G.vfx.nova(P.pos.clone(), p.r, dur, { style: 'ice' });
-        A.radial(o, p.r, dur, (e) => { hit.push(e); G.Elem.wet(e); C.damageEnemy(e, sc(p.dmg), { src: 'skill', frz: ch.t }); });
+        A.radial(o, p.r, dur, (e) => { hit.push(e); G.Elem.wet(e, ch.t); C.damageEnemy(e, sc(p.dmg), { src: 'skill', frz: ch.t }); if (hoar) hoar(e); });
         if (m.x_shatter) A.task(() => { for (const e of hit) if (e.alive && e.st && (e.st.frozen > 0 || (G.Elem && G.Elem.laid(e) === 'ice'))) { C.damageEnemy(e, sc(p.dmg), { src: 'skill' }); G.fx.sparks(e.centerPos(), null, 10, 0xd8f0ff, 5); G.vfx.spikes([e.pos.clone()], { kind: 'ice', r: 1, h: 1.3, n: 3, dur: 0.45 }); } G.sfx.ice(P.pos); }, 1.2);
         if (m.x_armor) tmp('frost_armor', 5, { armor: 0.2 }, '🛡️');
         for (let i = 0; i < 30; i++) { const an = Math.random() * 6.28; G.fx.norm.spawn(P.pos.x, P.pos.y + 0.3, P.pos.z, Math.cos(an) * U.rand(6, 14), U.rand(0, 2), Math.sin(an) * U.rand(6, 14), 0.7, 0.3, 1.0, 0.85, 0.93, 1.0, 0.6, 0, 3); }
@@ -535,7 +558,7 @@
         break;
       }
       case 'gravity': {
-        const a = aim(40); const pt = a.floorPt.clone();
+        const a = place && place.at ? { floorPt: place.at.clone() } : aim(40), pt = a.floorPt.clone();
         const ck = m.x_crush ? 1.6 : 1, rk = m.x_crush ? 1.4 : 1;
         C.zone(pt, p.r, p.dur, 'gravity', 0, { onEnd: () => C.explode(pt.clone().add(V(0, 1, 0)), p.r * 0.6 * rk, sc(p.dmg) * ck, { src: 'skill', color: 0xa070ff }) });
         if (m.x_tear) C.zone(pt, p.r, p.dur, 'grasp', sc(40), { interval: 0.5 });
@@ -543,47 +566,53 @@
         break;
       }
       case 'healaura': {
+        // (set down where it was shown, HEAL_REACH m off at the most: skillcast_a.js. What it heals is whoever stands in it; the armour is your
+        // own for as long as it lasts, wherever you stand. 巡る泉 goes with you, so it begins at your feet)
+        const c = place && place.at && !m.x_follow ? place.at.clone() : P.pos.clone();
         // (巡る泉: said as the spring is made, so that the others in co-op are told it goes with you - set afterwards, theirs stayed where it was cast)
-        C.zone(P.pos.clone(), p.r, p.dur, 'heal', 0, { hps: p.hps * ek * (m.x_potent ? 1.6 : 1), interval: 0.25, follow: !!m.x_follow });
+        C.zone(c, p.r, p.dur, 'heal', 0, { hps: p.hps * ek * (m.x_potent ? 1.6 : 1), interval: 0.25, follow: !!m.x_follow });
         tmp('healaura', p.dur, { armor: m.x_armor ? 0.28 : 0.16 }, '💚');
         if (m.x_purge) { P.st = {}; G.ui.toastSmall('✨ 状態異常を浄化'); }
-        G.vfx.nova(P.pos.clone(), p.r, 0.3, { style: 'heal', dome: false });
+        G.vfx.nova(c.clone(), p.r, 0.3, { style: 'heal', dome: false });
         G.sfx.heal(); break;
       }
       case 'drain': {
         let tot = 0;
-        for (const e of G.enemies.inRadius(P.pos, p.r)) { tot += C.damageEnemy(e, sc(p.dmg), { src: 'skill' }); G.fx.beam(e.centerPos(), P.chestPos(), 0xc02030, 0.05, 0.4); }
+        for (const e of G.enemies.inRadius(P.pos, p.r)) { tot += C.damageEnemy(e, sc(p.dmg), { src: 'skill' }); G.fx.beam(e.centerPos(), P.chestPos(), 0xc02030, [0.05, 0.07, 0.1][ch.i], 0.4); }
         if (tot <= 0) { G.ui.toastSmall('🩸 範囲内に敵がいない'); ok = false; break; }
         G.vfx.area(P.pos.clone(), p.r, 'blood', 0.6);
         const room = P.stats.maxHp - P.hp, h = C.leech(tot * (m.x_heal ? 0.125 : 0.075), true, !!m.x_heal);
         if (m.x_over && h > room) C.timedShield(Math.min(80, h - room), 8, 150);
+        if (m.x_pool && A.full(id)) A.fullC.pool(p.r, sc(p.dmg), m.x_heal ? 0.125 : 0.075, m.x_over, !!m.x_heal); // (血の池: skillfull_c.js)
         G.sfx.magic(P.pos, 'dark');
         break;
       }
       case 'turret': {
-        const a = aim(6), n = m.x_twin ? 2 : 1;
+        const a = aim(6), n = m.x_twin ? 2 : 1, at = place && place.marks;
         const f = P.forward(); f.y = 0; f.normalize(); const side = V(-f.z, 0, f.x);
-        for (let i = 0; i < n; i++) { const pt = a.floorPt.clone().addScaledVector(side, n > 1 ? (i ? 1.2 : -1.2) : 0); const t = C.spawnTurret(pt, p.dur, sc(p.dmg)); if (m.x_rapid && t) t.rate = 1.5; }
+        for (let i = 0; i < n; i++) { const pt = at ? V(at[i][0], at[i][3], at[i][1]) : a.floorPt.clone().addScaledVector(side, n > 1 ? (i ? 1.2 : -1.2) : 0); const t = C.spawnTurret(pt, p.dur, sc(p.dmg), P.yaw + Math.PI); if (m.x_rapid && t) t.rate = 1.5; }
         break;
       }
       case 'mines': {
         const f = P.forward(); f.y = 0; f.normalize();
-        const n = p.n + (m.x_more ? 3 : 0);
-        for (let i = 0; i < n; i++) {
-          const d = f.clone().applyAxisAngle(V(0, 1, 0), (i - (n - 1) / 2) * 0.25 * 5 / n * 1.2);
-          const pr = { kind: 'mine', pos: P.handPos(), vel: d.multiplyScalar(U.rand(7, 10)).add(V(0, 4, 0)), grav: 18, owner: 'player', dmg: sc(p.dmg), explode: 4 * (1 + wide), mine: true, info: { src: 'explosion', sk: id, cluster: m.x_cluster ? 5 : 0 } };
+        // (place: where each comes down as it was shown, thrown there from where the hand is by now; null: over an edge, its way then)
+        const fan = A.mineFan(sk, p), land = place && place.land;
+        for (let i = 0; i < fan.length; i++) {
+          const d = f.clone().applyAxisAngle(V(0, 1, 0), fan[i]), o = P.handPos();
+          const pr = { kind: 'mine', pos: o, vel: land ? (land[i] ? A.lobOnto(o, land[i]) : place.way[i].clone()) : d.multiplyScalar(U.rand(7, 10)).add(V(0, 4, 0)), grav: 18, owner: 'player', dmg: sc(p.dmg), explode: 4 * (1 + wide), mine: true, info: { src: 'explosion', sk: id, cluster: m.x_cluster ? 5 : 0 } };
           C.spawnProjectile(pr);
         }
         G.sfx.throwG();
         break;
       }
       case 'sk_rift': {
-        // 次元斬: a 12 m tear along the aim, at chest height; touching it erases plain foes and enemy shots, elites / guardians take heavy damage
+        // 次元斬: a 12 m tear along the aim or across it, at chest height, where it was shown (place.cuts: skillcast_b.js); touching it erases
+        // plain foes and enemy shots, elites / guardians take heavy damage
         const len = p.len * (m.x_long ? 1.5 : 1), dur = p.dur + (m.x_linger ? 3 : 0);
-        const f = P.forward(), o = P.chestPos().addScaledVector(f, 1.2);
-        const cuts = [[o.clone(), o.clone().addScaledVector(f, len)]];
-        if (m.x_twin) { const side = V(-f.z, 0, f.x).normalize(), mid = o.clone().addScaledVector(f, len / 2); cuts.push([mid.clone().addScaledVector(side, -len / 2), mid.clone().addScaledVector(side, len / 2)]); }
-        for (const [a, b] of cuts) G.vfx.tube(a, b, 1.1, 0x4a4250, dur, { c2: 0xd0c8d4, speed: 6 }); // (a tear in the air: dark, its edge pale)
+        const f = P.forward(), o = P.chestPos().addScaledVector(f, 1.2), shown = place && place.cuts;
+        const cuts = shown ? shown.map(([a, b]) => [a.clone(), b.clone()]) : [[o.clone(), o.clone().addScaledVector(f, len)]];
+        if (m.x_twin && !shown) { const side = V(-f.z, 0, f.x).normalize(), mid = o.clone().addScaledVector(f, len / 2); cuts.push([mid.clone().addScaledVector(side, -len / 2), mid.clone().addScaledVector(side, len / 2)]); }
+        for (const [a, b] of cuts) G.vfx.tear(a, b, 1.1, dur); // (a tear in the air, black inside: skillfull_c.js)
         A.rifts.push({ cuts, t: dur, dmg: sc(p.dmg), hit: new Map(), area: G.game.area });
         G.sfx.magic(P.pos, 'dark'); G.sfx.whoosh(0.8, 1.6);
         break;
@@ -610,14 +639,14 @@
         break;
       }
       case 'meteor': {
-        const a = aim(50); const pt = a.floorPt.clone();
+        const a = place && place.at ? { floorPt: place.at.clone() } : aim(50); const pt = a.floorPt.clone();
         const drop = (q, r, dmg, delay) => {
           const tg = G.fx.telegraph(q, r, 1.2 + delay, 0xff7020);
           const start = q.clone().add(V(8, 30, -6));
           later(() => C.spawnProjectile({ kind: 'bigfire', pos: start, vel: q.clone().sub(start).divideScalar(1.2), owner: 'player', dmg, explode: r, life: 1.25, radius: 0.5, info: { src: 'skill', color: 0xff7020 }, onEnd: () => { G.fx.endTelegraph(tg); G.vfx.nova(q.clone(), r * (1 + (P.stats.explosionRadius || 0)), 0.25, { style: 'fire', dome: false }); G.fx.debris(q.clone().add(V(0, 0.5, 0)), G.world.mats.rock, 6, 0.3, 7); if (m.x_crater) C.zone(q, r * 0.7, 5, 'fire', sc(30)); } }), delay * 1000);
         };
         drop(pt, p.r, sc(p.dmg), 0);
-        if (m.x_shower) for (let i = 0; i < 3; i++) drop(pt.clone().add(V(U.rand(-p.r, p.r), 0, U.rand(-p.r, p.r))), p.r * 0.6, sc(p.dmg) * 0.5, 0.35 + i * 0.3);
+        if (m.x_shower) A.fallPlan(sk, 3, true).forEach((f, i) => drop(pt.clone().add(V(f[0] * p.r, 0, f[1] * p.r)), p.r * 0.6, sc(p.dmg) * 0.5, 0.35 + i * 0.3));
         G.sfx.rumble(1.4, 0.8);
         break;
       }
@@ -626,11 +655,15 @@
         const kind = id === 'spear' ? 'spear' : id === 'icespear' ? 'icespear' : 'fireball';
         for (const ang of fan(m.x_triple)) {
           const d = d0.clone().applyAxisAngle(V(0, 1, 0), ang), k = 1; // (the side ones as hard as the middle one)
-          const pr = { kind, vel: d.multiplyScalar(id === 'fireball' ? 40 : 65 * [1, 1.15, 1.35][ch.i]), swell: id === 'fireball' ? [1, 1.25, 1.6][ch.i] : 1, grav: 0, owner: 'player', dmg: sc(p.dmg) * k, radius: 0.25, pierce: id === 'fireball' ? 0 : 99, life: 4, info: { src: 'skill', shieldMul: p.shieldMul || 1, knock: 6 } };
+          const pr = { kind, vel: d.multiplyScalar(id === 'fireball' ? 40 : 65 * [1, 1.15, 1.35][ch.i]), swell: id === 'fireball' ? [1, 1.25, 1.6][ch.i] : id === 'icespear' ? [1, 1.2, 1.5][ch.i] : 1, grav: 0, owner: 'player', dmg: sc(p.dmg) * k, radius: 0.25, pierce: id === 'fireball' ? 0 : 99, life: 4, info: { src: 'skill', shieldMul: p.shieldMul || 1, knock: 6 } };
           // (氷槍 throws water with its ice: the foe freezes - element.js EL.wet; 永久凍結: a second longer)
-          if (id === 'icespear') pr.onHitEnemy = (e) => { G.Elem.wet(e); if (m.x_deep && e.alive && e._elFrozen && e.st.frozen > 0) e.st.frozen += 1; };
+          // (held: what it freezes stays frozen ch.t times as long, whichever of its ice and its water comes to it last)
+          if (id === 'icespear') { pr.info.frz = ch.t; pr.onHitEnemy = (e) => {
+            G.Elem.wet(e, ch.t); if (!m.x_deep || !e.alive || !e._elFrozen || !(e.st.frozen > 0)) return;
+            e.st.frozen += 1; if (G.Elem.onNetStatus) G.Elem.onNetStatus(e);
+          }; }
           if (id === 'fireball') { pr.explode = p.r; pr.info = { src: 'skill', burn: true, color: 0xff8030 }; if (m.x_napalm) pr.onDetonate = (q) => { C.explode(q.pos, q.explode, q.dmg, Object.assign({ src: 'explosion' }, q.info)); /* (an onDetonate takes the place of the blast: the fireball's own blast first, then the fire left behind) */ const g = q.pos.clone(); const fl = G.world.floorBelow(g.x, g.y + 0.5, g.z); if (fl > -50) g.y = fl; C.zone(g, p.r * 0.7, 4, 'fire', sc(28)); }; }
-          sightShot(pr, o);
+          const shot = sightShot(pr, o); if (A.fullA) A.fullA.shot(id, shot, m, ch, sc); /* (串刺し・氷柱・火の尾: skillfull_a.js) */
         }
         G.sfx.whoosh(0.3, 0.8); if (id === 'fireball') G.sfx.fire(o); if (id === 'icespear') G.sfx.ice(o);
         break;
@@ -640,15 +673,15 @@
         const o = P.handPos(), d0 = P.forward();
         for (const ang of fan(m.x_triple)) {
           const d = d0.clone().applyAxisAngle(V(0, 1, 0), ang), k = 1; // (the side ones as hard as the middle one)
-          sightShot({ kind: 'waterorb', vel: d.multiplyScalar(48), grav: 0, owner: 'player', dmg: sc(p.dmg) * k, radius: 0.25, pierce: 0, life: 4, explode: p.r, info: { src: 'skill', color: 0x3f9dff, small: true } }, o);
+          sightShot({ kind: 'waterorb', vel: d.multiplyScalar(48), swell: [1, 1.25, 1.6][ch.i], grav: 0, owner: 'player', dmg: sc(p.dmg) * k, radius: 0.25, pierce: 0, life: 4, explode: p.r, info: { src: 'skill', color: 0x3f9dff, small: true }, onEnd: m.x_puddle && A.full(id) ? (q) => A.fullA.puddle(q, p.r) : undefined }, o);
         }
         G.sfx.whoosh(0.3, 1.1);
         break;
       }
       case 'whirlpool': {
         // 渦潮: a whirl of water on the floor: it soaks, hurts and draws the small ones in
-        const a = aim(40); const pt = a.floorPt.clone();
-        C.zone(pt, p.r * (m.x_wide ? 1.3 : 1), p.dur, 'whirl', sc(p.dmg));
+        const a = place && place.at ? { floorPt: place.at.clone() } : aim(40); const pt = a.floorPt.clone();
+        C.zone(pt, p.r * (m.x_wide ? 1.3 : 1), p.dur, 'whirl', sc(p.dmg), { onEnd: m.x_spout ? A.fullB.spout(sc(100)) : null }); // (水柱: skillfull_b.js)
         G.sfx.whoosh(0.8, 0.5);
         break;
       }
@@ -659,10 +692,10 @@
         // it stops; 縫い付け x_nail: a foe the stake itself strikes is thrown back along it - A.augD.nail)
         const o = P.handPos(); const a = aim(80, true); const tgt = a.e ? a.e.centerPos() : a.wh ? a.wh.point : a.o.clone().addScaledVector(a.d, 80);
         const d = tgt.sub(o).normalize(), dir = d.clone();
-        const down = p.down + 0.1 * (m.x_deep || 0), dt0 = p.t + 4 * (m.x_linger || 0), r = p.r, dmg = sc(p.dmg);
+        const down = p.down + 0.1 * (m.x_deep || 0), dt0 = p.t + 4 * (m.x_linger || 0), r = p.r, dmg = sc(p.dmg), wedge = m.x_wedge && A.full(id);
         const struck = (e) => { if (m.x_nail && A.augD && e.alive) A.augD.nail(e, dir); };
         const blow = (pt, skip) => {
-          G.vfx.nova(pt.clone(), r, 0.22, { style: 'shock', dome: false });
+          { const f = G.world.floorBelow(pt.x, pt.y + 0.2, pt.z); G.vfx.nova(f > pt.y - 3 ? V(pt.x, f, pt.z) : pt.clone(), r, 0.22, { style: 'shock', dome: false }); }   // (over the floor under it, not in the air at the height it struck)
           G.fx.sparks(pt, null, 22, 0xffd8a0, 8); G.fx.debris(pt, G.world.mats.rock, 5, 0.25, 6); G.fx.dust(pt, V(0, 1, 0), 0x7a6a50, 6);
           G.sfx.impact(pt, 'metal'); G.sfx.explosion(pt, 0.35); P.addShake(0.15);
           for (const e of G.enemies.inRadius(pt, r + 3)) {
@@ -673,15 +706,16 @@
         };
         if (m.x_pierce) {
           let pr = null, done = false;
-          const end = (at) => { if (done || !pr) return; done = true; blow(at.clone(), pr.hit); };
-          pr = C.spawnProjectile({ kind: 'harpoon', pos: o, vel: d.multiplyScalar(70), grav: 1.5, owner: 'player', dmg, pierce: 99, radius: 0.2, life: 3,
+          const end = (at) => { if (done || !pr) return; done = true; blow(at.clone(), pr.hit); if (wedge) A.fullA.wedge(at, null, dmg, dir); };
+          pr = C.spawnProjectile({ kind: 'harpoon', pos: o, vel: d.multiplyScalar(70), swell: [1, 1.2, 1.45][ch.i], grav: 1.5, owner: 'player', dmg, pierce: 99, radius: 0.2, life: 3,
             info: { src: 'skill', sk: 'sk_pile', shieldMul: 1.5, headMul: 1, knock: 4, dir: dir.clone().setY(0.3).normalize(), noMarker: true },
             onHitEnemy: (e, hp) => { G.fx.sparks(hp, null, 12, 0xffd8a0, 7); G.fx.blood(hp, dir.clone(), e.bloodColor, 6); G.sfx.impact(hp, 'metal'); if (e.alive) C.defDown(e, 'sk_pile', down, dt0); struck(e); },
             onHitWorld: (wh) => end(wh.point), onEnd: (q) => end(q.pos) });
         } else {
-          C.spawnProjectile({ kind: 'harpoon', pos: o, vel: d.multiplyScalar(70), grav: 1.5, owner: 'player', dmg, explode: r, radius: 0.2, life: 3, info: { src: 'skill', shieldMul: 1.5 }, onDetonate: (pr) => {
+          C.spawnProjectile({ kind: 'harpoon', pos: o, vel: d.multiplyScalar(70), swell: [1, 1.2, 1.45][ch.i], grav: 1.5, owner: 'player', dmg, explode: r, radius: 0.2, life: 3, info: { src: 'skill', shieldMul: 1.5 }, onDetonate: (pr) => {
             blow(pr.pos.clone(), null);
             for (const e of pr.hit) struck(e);
+            if (wedge) { const e = [...pr.hit].find((o) => o.alive) || null; A.fullA.wedge(pr.pos, e, dmg, dir, !!(e && m.x_nail && !C.unmoved(e))); }
           } });
         }
         G.sfx.whoosh(0.25, 1.3); G.sfx.mech('grab');
@@ -690,7 +724,7 @@
       case 'sk_acid': {
         // 腐食の雨: acid rain over the spot you aim at for dur s: 防御ダウン while inside and a little damage every second
         // (the pool's look: the acid zone, vfx.js; the rain: combat.js updateZones)
-        const a = aim(45); const r = p.r + 2 * (m.x_wide || 0);
+        const a = place && place.at ? { floorPt: place.at.clone() } : aim(45); const r = p.r + 2 * (m.x_wide || 0);
         C.zone(a.floorPt, r, p.dur, 'acid', sc(p.dps), { rain: true, down: p.down + 0.1 * (m.x_thick || 0), interval: 0.5 });
         G.sfx.whoosh(0.8, 0.45); G.sfx.spit(a.floorPt);
         break;
@@ -751,9 +785,7 @@
       case 'blades': if (P.bladesUlt && P.bladesT > 0) { G.ui.toastSmall('⚔️ 剣舞の最中'); ok = false; break; } // (it would put out the ultimate's storm)
         P.bladesT = p.dur; P.bladesDps = sc(p.dps); P.bladesN = 6 + (m.x_more ? 3 : 0); P.bladesR = 3 + (m.x_wide ? 1.5 : 0) + wide * 3; P.bladesSk = id; P.bladesUlt = false; G.sfx.whoosh(0.5, 0.8); break;
       case 'leap': {
-        const f = P.forward(); f.y = 0; f.normalize();
-        const k = m.x_far ? 1.4 : 1;
-        P.vel.set(f.x * 16 * k, 11, f.z * 16 * k); P.grounded = false;
+        P.vel.copy(A.leapVel(sk)); P.grounded = false;
         P.leap = { t: 0, r: p.r, dmg: sc(p.dmg), sk: id };
         G.vfx.nova(P.pos.clone(), 2.5, 0.2, { style: 'emp', dome: false });
         G.sfx.whoosh(0.5, 1.0, true); G.sfx.zap(P.pos);
@@ -766,11 +798,12 @@
         for (const e of targets) { C.status(e, 'mark', p.dur); e.st.markMul = 1 + 0.4 * (1 + 0.5 * (ek - 1)); e.st.markKillReset = true; C.told(e); G.vfx.area(e.pos.clone(), 1.2, 'mark', p.dur, { follow: e, col: [0xff3a2a, 0xff9070], alpha: 0.85 }); }
         G.sfx.magic(a.e.pos, 'dark'); break;
       }
-      case 'toxic': { const a = aim(40); C.zone(a.floorPt, p.r, p.dur, 'poison', sc(18), { stacks: m.x_virulent ? 2 : 1 }); G.sfx.spit(a.floorPt); break; }
+      case 'toxic': { const a = place && place.at ? { floorPt: place.at.clone() } : aim(40); C.zone(a.floorPt, p.r, p.dur, 'poison', sc(18), { stacks: m.x_virulent ? 2 : 1, drift: m.x_drift ? A.fullA.wind(a.floorPt) : undefined }); G.sfx.spit(a.floorPt); break; }
       case 'ricostorm': G.vfx.motes(P, 0xffe0a0, p.dur, 10); G.weapons._ricoMul = 1 + 0.06 * A.totalLv(sk); tmp('ricostorm', p.dur, { dmg: m.x_dmg ? 0.2 : 0, fireRate: m.x_rate ? 0.25 : 0 }, '↪️'); break;
       case 'grasp': {
-        const a = aim(40), pt = a.floorPt.clone();
-        C.zone(pt, p.r, p.dur, 'grasp', sc(p.dps), { interval: 0.25, onEnd: m.x_crush ? () => C.explode(pt.clone().add(V(0, 1, 0)), p.r * 0.7, sc(150), { src: 'skill', color: 0x6a2080 }) : null });
+        const a = place && place.at ? { floorPt: place.at.clone() } : aim(40), pt = a.floorPt.clone();
+        const z = C.zone(pt, p.r, p.dur, 'grasp', sc(p.dps), { interval: 0.25, onEnd: m.x_crush ? () => C.explode(pt.clone().add(V(0, 1, 0)), p.r * 0.7, sc(150), { src: 'skill', color: 0x6a2080 }) : null });
+        if (m.x_drag) A.fullB.drag(z); // (引きずり込み: skillfull_b.js)
         G.sfx.magic(a.floorPt, 'dark'); break;
       }
       case 'holynova': {
@@ -779,19 +812,22 @@
         A.radial(o, p.r, dur, (e) => C.damageEnemy(e, sc(p.dmg) * (e.def.undead ? 3 : 1), { src: 'skill', knock: 6 }));
         C.heal(p.heal * ek * (m.x_heal ? 2 : 1));
         if (m.x_sanct) C.zone(P.pos.clone(), p.r * 0.6, 5, 'holy', sc(30), { interval: 0.5 });
-        G.fx.flash(o, 0xffe8a0, 70, 0.3, 25);
-        for (let i = 0; i < 30; i++) { const an = Math.random() * 6.28; G.fx.add.spawn(P.pos.x, P.pos.y + 1, P.pos.z, Math.cos(an) * U.rand(5, 12), U.rand(-1, 3), Math.sin(an) * U.rand(5, 12), 0.7, 0.2, 0.02, 1.4, 1.2, 0.7, 1, 0, 2); }
+        if (m.x_dawn && A.full(id)) A.fullC.dawn(p.r); // (朝日: skillfull_c.js)
+        G.fx.flash(o, 0xffe8a0, [70, 95, 130][ch.i], 0.3, 25);
+        for (let i = 0; i < [30, 45, 70][ch.i]; i++) { const an = Math.random() * 6.28, c = Math.cos(an), s = Math.sin(an), q = U.rand(1.4, 2.4); G.fx.add.spawn(P.pos.x + c * q, P.pos.y + U.rand(0.5, 1.6), P.pos.z + s * q, c * U.rand(5, 12), U.rand(-1, 3), s * U.rand(5, 12), 0.7, 0.05, 0.015, 1.4, 1.2, 0.7, 1, 0, 2); } // (motes, begun clear of the eye)
         G.sfx.bell();
         break;
       }
-      case 'summon': { const n = p.n + (m.x_more ? 3 : 0); for (let i = 0; i < n; i++) A.summonSkeleton(P.pos.clone().add(V(Math.cos(i * 6.28 / n) * 2, 0, Math.sin(i * 6.28 / n) * 2)), p.dur, sc(p.dmg), m.x_explode ? sc(100) : 0); G.sfx.monster(P.pos, 'groan', 1.3, 0.6); break; }
+      case 'summon': { const n = p.n + (m.x_more ? 3 : 0); for (let i = 0; i < n; i++) A.summonSkeleton(place && place.marks ? V(place.marks[i][0], place.marks[i][3], place.marks[i][1]) : P.pos.clone().add(V(Math.cos(i * 6.28 / n) * 2, 0, Math.sin(i * 6.28 / n) * 2)), p.dur, sc(p.dmg), m.x_explode ? sc(100) : 0, { yaw: P.yaw + Math.PI }); G.sfx.monster(P.pos, 'groan', 1.3, 0.6); break; }
       case 'harvest': {
+        // (the ordinary foes alone: no elite, no great one, no guardian)
         let n = 0; const th = m.x_thresh ? 0.45 : 0.3;
         for (const e of G.enemies.inRadius(P.pos, p.r)) {
-          if (e.boss || e.hp > e.maxHp * th) continue;
+          if (e.boss || e.elite || e.hp > e.maxHp * th) continue;
           G.fx.beam(e.centerPos(), P.chestPos(), 0x9fd8ff, 0.04, 0.5);
           C.damageEnemy(e, e.hp + e.shield + 1, { src: 'skill', fixed: true, forceExecute: true }); n++;
         }
+        if (m.x_named && A.full(id)) n += A.fullB.named(p.r); // (名指し: skillfull_b.js)
         if (!n) { G.ui.toastSmall('⚰️ 収穫できる魂がない'); ok = false; break; }
         G.vfx.area(P.pos.clone(), p.r, 'dark', 0.6, { col: [0x2a4a6a, 0x9fd8ff] });
         C.heal((m.x_heal ? 3.5 : 1.5) * n * ek); G.sfx.magic(P.pos, 'dark'); G.ui.feed(`魂の収穫 ×${n}`, 'big');
@@ -800,10 +836,11 @@
       }
       case 'magnet': {
         const o = P.handPos(); const a = aim(50, true); const tgt = a.e ? a.e.centerPos() : a.point;
-        const d = tgt.sub(o).normalize();
+        const d = tgt.sub(o).normalize(), scrap = m.x_scrap && A.full(id);
         C.spawnProjectile({ kind: 'darkorb', pos: o, vel: d.multiplyScalar(45), swell: [1, 1.2, 1.5][ch.i], owner: 'player', dmg: sc(p.dmg), explode: p.r, radius: 0.3, life: 3, info: { src: 'skill' }, onDetonate: (pr) => {
           const pt = pr.pos.clone();
           C.zone(pt, p.r, m.x_pull ? 2.0 : 1.0, 'gravity', 0, { onEnd: () => { C.explode(pt, p.r * 0.7, sc(p.dmg), { src: 'skill', color: 0xa060ff }); if (m.x_twin) later(() => C.explode(pt, p.r * 0.7, sc(p.dmg) * 0.6, { src: 'skill', color: 0xa060ff }), 600); } });
+          if (scrap) A.fullA.scrap(pt, p.r, m.x_pull ? 2.0 : 1.0);
           G.sfx.magic(pt, 'dark');
         } });
         break;
@@ -855,16 +892,17 @@
       case 'sk_shieldrush': ok = A.shieldRush(sk, p, m); break;
       case 'warcry': { const c = P.pos.clone(), dur = 0.35; G.vfx.nova(c, p.r, dur, { style: 'shout' }); A.radial(c, p.r, dur, (e) => C.fear(e, m.x_long ? 5 : 3)); tmp('warcry', 8 * (1 + long), { dmg: m.x_rally ? 0.45 : 0.25 }, '📯'); G.sfx.monster(null, 'roar', 1.5, 0.5); break; }
       case 'arrowrain': {
-        const a = aim(45), z = C.zone(a.floorPt, p.r, p.dur, 'arrowrain', sc(p.dps), { interval: 0.25 });
+        const a = place && place.at ? { floorPt: place.at.clone() } : aim(45), z = C.zone(a.floorPt, p.r, p.dur, 'arrowrain', sc(p.dps), { interval: 0.25 });
         if (A.augD) A.augD.rain(z, m); // (釘付け, 追い矢, 貫く矢, 止めの斉射)
         G.sfx.whoosh(0.8, 0.6); break;
       }
       case 'quake': {
+        const sink = m.x_sink && A.full(id); // (地盤沈下: skillfull_b.js)
         const shake = (k) => {
-          const c = P.pos.clone(), dur = 0.35;
+          const c = P.pos.clone(), dur = 0.35, low = sink ? A.fullB.sink(dur) : null;
           G.vfx.nova(c, p.r, dur, { style: 'shock', dome: false });
           for (let i = 0, n = Math.round(p.r * 2.2 * k); i < n; i++) { const an = Math.random() * 6.28, d = Math.sqrt(Math.random()) * p.r * 0.95, q = V(c.x + Math.cos(an) * d, c.y, c.z + Math.sin(an) * d); const fl = G.world.floorBelow(q.x, q.y + 2, q.z); if (fl > -50) q.y = fl; G.vfx.spikes([q], { kind: 'rock', r: 0.8, h: 0.9, n: 2, dur: 0.5, delay: G.vfx.novaTime(d, p.r, dur) }); }
-          A.radial(c, p.r, dur, (e) => { C.damageEnemy(e, sc(p.dmg) * k, { src: 'skill' }); C.stun(e, (m.x_long ? 3.5 : 2) * k); }, (e) => !(e.def.flyer && !e.grounded));
+          A.radial(c, p.r, dur, (e) => { C.damageEnemy(e, sc(p.dmg) * k, { src: 'skill' }); C.stun(e, (m.x_long ? 3.5 : 2) * k); if (low) low(e); }, (e) => !(e.def.flyer && !e.grounded));
           P.addShake(k); G.sfx.rumble(1.2, 1.2 * k); G.sfx.explosion(P.pos, 1.2 * k);
           for (let i = 0; i < 20; i++) { const an = Math.random() * 6.28, d = Math.random() * p.r; G.fx.dust(V(c.x + Math.cos(an) * d, c.y + 0.1, c.z + Math.sin(an) * d), V(0, 1, 0), 0x7a6a50, 2); }
         };
@@ -879,7 +917,9 @@
         if (m.x_dive) P.leap = { t: -0.6, r: 6 * (1 + m.area), dmg: sc(140), sk: id, maxT: p.dur + 6 };
         G.vfx.nova(P.pos.clone(), 3, 0.25, { style: 'shock', dome: false });
         G.sfx.whoosh(0.6, 1.0, true); P.fovKick = 12; for (let i = 0; i < 20; i++) G.fx.norm.spawn(P.pos.x, P.pos.y, P.pos.z, U.rand(-3, 3), U.rand(-1, 0), U.rand(-3, 3), 0.6, 0.3, 1.2, 0.8, 0.8, 0.8, 0.4, 0, 2); break;
-      default: ok = false;
+      case 'sk_net': ok = A.netThrow(sk, p, ch, sc(p.dmg)); break;   // (skillnew_b.js)
+      case 'sk_rail': ok = A.railShot(sk, p, ch, sc(p.dmg)); break;   // (skillnew_b.js)
+      default: ok = !!(A.newCast && A.newCast[id] && A.newCast[id](sk, p, m, sc, place)); // (skillnew_a.js)
     }
     A.lastCastOk = ok;
     if (ok) { A.consume(sk); G.sfx.ui('skill'); if (P.cutReload) P.cutReload(); } // (a skill that went off puts down a reload under way: player.js cutReload)
@@ -902,7 +942,7 @@
   const rushStretch = (sk, bare) => (bare || !sk.def.p.w ? 1 : A.scaleP(sk).w / sk.def.p.w);
   // (CHARGE_CH: how much further 盾突進 runs for the step it was held to - skillcast.js; i left out: of the cast going off. 居合斬り goes
   // off as its key goes down, up and down the view as well)
-  A.CHARGE_CH = [0, 1.5, 4];
+  A.CHARGE_CH = [0, 1.5, 4, 6];
   A.rushDist = (sk, bare) => (11 + (!bare && A.skm(sk.id).x_far ? 3 : 0)) * rushStretch(sk, bare);
   A.rushRate = function () { const s = G.weapons.meleeStats(rushMelee()); return Math.max(A.RUSH_FLOOR, s.dmg / Math.max(0.15, s.swing)); };
   A.rushRaw = (sk) => A.rushRate() * A.RUSH_K * A.power(sk);
@@ -1048,7 +1088,7 @@
   // comes from the front (70 degrees either side of the view) is cut by the guard for the charge and a moment after (A.rushGuard).
   // A wall stops it with a crash; a foe thrown into a wall hits it (stone dust, a dull blow: 壁打ち strikes and stuns it again).
   A.CHARGE_SP = 20; A.CHARGE_WIND = 0.1; A.CHARGE_KNOCK = 18;
-  A.shieldDist = (sk, bare, i) => (8 + (!bare && A.skm(sk.id).x_far ? 3 : 0) + (bare ? 0 : A.CHARGE_CH[i === undefined ? A.chgOf(sk.id).i : i])) * rushStretch(sk, bare);
+  A.shieldDist = (sk, bare, i) => (8 + (!bare && A.skm(sk.id).x_far ? 3 : 0) + (bare ? 0 : A.CHARGE_CH[i === undefined ? A.chgOf(sk.id).n : i])) * rushStretch(sk, bare);
   // 盾突進's icon: a round shield of old bronze driven forward, the streaks of the rush behind it (its own drawing: the anvil it had
   // was the travelling smith's, GM.SVC_FORGE)
   {
@@ -1072,6 +1112,7 @@
     const R = A.charge = { sk, id: sk.id, m, t: 0, d, dist: A.shieldDist(sk), went: 0, sp: 0, going: false, w: p.w, hit: new Set(), n: 0, dmg: p.dmg * A.power(sk) * A.chgOf(sk.id).k, stun: p.t,
       prev: P.pos.clone(), area: G.game.area, stepT: 0.04, dipT: 0 };
     A.guard = { cut: A.effStats(sk, { armor: m.x_guard ? 0.6 : 0.48 }).armor, until: Infinity, area: G.game.area };
+    if (m.x_ram && A.full(sk.id)) A.fullA.ram(R); // (破城槌: skillfull_a.js)
     P.dragT = A.CHARGE_WIND + 0.05; chargeLine(d, 1);
     C.temp('sk_shieldrush', A.CHARGE_WIND + R.dist / A.CHARGE_SP + 0.3, {}, (G.SKILL_BY_ID.sk_shieldrush || {}).icon || '🐏', '盾突進');
     if (G.sfx.shieldCharge) G.sfx.shieldCharge(P.chestPos());
@@ -1123,9 +1164,9 @@
       const c = e.centerPos(), rim = P.pos.clone().addScaledVector(d, 0.75).addScaledVector(rt, -0.2); rim.y += 1.15;
       G.fx.sparks(rim, V(rt.x * side, 0.5, rt.z * side), 14, 0xffd8a0, 6);
       G.fx.dust(c, kd, 0x8a8070, 4);
-      if (e.boss) { C.damageEnemy(e, R.dmg, { src: 'skill', pos: c }); stop = 'boss'; }
+      if (C.unmoved(e)) { C.damageEnemy(e, R.dmg, { src: 'skill', pos: c, shieldMul: R.sm }); stop = 'boss'; }
       else {
-        C.damageEnemy(e, R.dmg, { src: 'skill', pos: c, dir: kd, knock: kn });
+        C.damageEnemy(e, R.dmg, { src: 'skill', pos: c, dir: kd, knock: kn, shieldMul: R.sm });
         C.stun(e, R.stun);
         chargeSlamWatch(R, e, kd, kn);
       }
@@ -1203,7 +1244,7 @@
   // ---------------- ally skeletons ----------------
   // o (亡者の軍勢's upgrades, ultimates.js): { bow (a hooded one with a longbow, shooting from afar), shield (a shield on its arm; the
   // drawing of the foes is C.tauntOf), poison (its blows poison), focus() (the foe it is to go for first, null: the nearest), focusK (its
-  // damage on that one) }. Returns the ally ({ ent, bow, ... }: what the upgrades read)
+  // damage on that one), yaw (the way it stands as it comes up) }. Returns the ally ({ ent, bow, ... }: what the upgrades read)
   const BOW = { range: 20, near: 6, cd: 1.2, speed: 60 };
   A.summonSkeleton = function (pos, dur, dmg, boom, o) {
     const sk = C.curSk;
@@ -1216,7 +1257,7 @@
     // it climbs out of a dark circle in the floor, through a burst of bone
     G.vfx.area(pos.clone(), 1.3, 'dark', 1.5, { col: [0x2a2028, 0x6a5a68] }); G.vfx.spikes([pos.clone()], { kind: 'bone', r: 1.4, h: 0.8, n: 5, dur: 0.45 });
     G.fx.smoke(pos.clone().add(V(0, 0.3, 0)), 8, 1, 0x3a2a4a, 1, 1);
-    const ent = { pos: pos.clone(), vel: V(), yaw: 0, radius: 0.4, height: 1.8, def, anim: m, cd: 0, walk: 0, atk: 0 };
+    const ent = { pos: pos.clone(), vel: V(), yaw: o.yaw || 0, radius: 0.4, height: 1.8, def, anim: m, cd: 0, walk: 0, atk: 0 };
     let seekT = 0;
     // one blow on e (an arrow loosed at him for a bowman): the foe pointed out takes more of it; poison on it with 骨の毒
     const blow = (e) => {
@@ -1238,7 +1279,7 @@
       update(dt) {
         ent.cd -= dt; seekT -= dt;
         const f = o.focus ? o.focus() : null;
-        const e = f && f.alive && f.pos.distanceTo(ent.pos) < 30 ? f : G.enemies.nearest(ent.pos, 30);
+        const e = f && f.alive && !f.unseen && f.pos.distanceTo(ent.pos) < 30 ? f : C.prey(ent.pos, 30);
         let moving = false;
         if (e) {
           const to = e.pos.clone().sub(ent.pos); to.y = 0; const l = to.length();
@@ -1556,18 +1597,20 @@
   A.rebuildVisuals = function () { G.scene.add(rope, hook, marker, anchorMk); };
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), s4 = new THREE.Vector3(), zAxis = new THREE.Vector3(0, 0, 1);
   // the chains of 鉄鎖: one from your hand to each foe of the list until it is in or comes no nearer, 0.35 s at the least; done: once, as the last of them is
+  // (through your own eyes they run out of the fists, skillcast_c.js, and these are for the others; once the hands are taken off them - a shot fired - these
+  // take over, from under the view)
   A.chainsTo = function (list, done) {
-    const L = list.map((e) => ({ e, l: 1e9, still: 0, on: true })); let t = 0;
+    const L = list.map((e) => ({ e, l: 1e9, still: 0, on: true })), H = (A.hauled = { on: list.slice(), t: G.game.time, seen: G.game.time + 0.1 }); let t = 0;
     A.flow((dt) => {
-      t += dt; let any = false; const h = P.handPos();
+      t += dt; let any = false; const h = P.handPos(), own = !(G.avatar.tpK > 0.3), low = own ? G.camera.localToWorld(V(-0.2, -0.95, -0.25)) : null;
       for (const c of L) {
         if (!c.on) continue;
         const e = c.e, l = Math.hypot(P.pos.x - e.pos.x, P.pos.z - e.pos.z);
-        if (t > 0.35) { c.still = l > c.l - 2 * dt ? c.still + dt : 0; if (!e.alive || e.removed || t > 1.5 || c.still > 0.2 || l < e.radius + 1.35) { c.on = false; continue; } }
-        c.l = l; any = true; c.h = G.vfx.hold(c.h, 'chain'); c.h.set(h, e.centerPos(), 0.045, Math.min(0.25, 0.4 / Math.max(1, l)));
+        if (t > 0.35) { c.still = l > c.l - 2 * dt ? c.still + dt : 0; if (!e.alive || e.removed || t > 1.5 || c.still > 0.2 || l < e.radius + 1.35) { c.on = false; H.on = L.filter((q) => q.on).map((q) => q.e); continue; } }
+        c.l = l; any = true; c.h = G.vfx.hold(c.h, 'chain'); c.h.hide = own && G.game.time - H.seen < 0.1; c.h.from = low; c.h.set(h, e.centerPos(), 0.045, Math.min(0.25, 0.4 / Math.max(1, l)));
       }
       if (any) return true;
-      if (done) done(); return false;
+      H.on = []; if (done) done(); return false;
     });
   };
   A.updateRope = function (gr, pl) {
@@ -1711,7 +1754,7 @@
   const drop = (g) => { if (g && g.parent) g.parent.remove(g); };
   D.nail = function (e, dir) {
     env();
-    if (!live(e) || e.boss) return;
+    if (!live(e) || C.unmoved(e)) return;
     const f = V(dir.x, 0, dir.z); if (f.lengthSq() < 1e-6) return; f.normalize();
     e.knockback(f, K.NAIL); e._blastHold = G.game.time + 0.35; // (while it flies it cannot dig its feet in: combat.js speedMul)
     const g = stake(), area = G.game.area;
@@ -1722,7 +1765,7 @@
       t += dt;
       if (!e.alive || e.dying || G.game.area !== area) { drop(g); return false; }
       const c = e.centerPos(); put(c);
-      const sp = Math.hypot(e.vel.x, e.vel.z), hit = t > 0.03 && ((e.hitWallFlag && sp >= 1) || (pv >= 1.5 && sp < 0.05));
+      const sp = Math.hypot(e.vel.x, e.vel.z), hit = t > 0.03 && (e.rival ? C.metWall(e, f.x, f.z) : (e.hitWallFlag && sp >= 1) || (pv >= 1.5 && sp < 0.05));
       pv = sp;
       if (hit) { pin(e, f, g); return false; }
       if (t > K.NAIL_T) { G.fx.sparks(c, null, 5, 0xd8c8a0, 3); drop(g); return false; }

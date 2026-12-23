@@ -8,11 +8,12 @@
 
   // ---------------- buff event bus ----------------
   G.buffs = {
-    emit(ev, ctx) {
+    // (only(b): of the boons held, those it is said to - all, without it)
+    emit(ev, ctx, only) {
       const pl = G.player; if (!pl) return;
       for (const [id, n] of pl.buffs) {
         const b = G.BUFF_BY_ID[id];
-        if (!b || !b.hooks || !b.hooks[ev]) continue;
+        if (!b || !b.hooks || !b.hooks[ev] || (only && !only(b))) continue;
         let st = pl.buffState[id]; if (!st) st = pl.buffState[id] = {};
         const R = G.RunLog, c0 = R.cur; R.cur = R.boon(id); // (what it deals is this boon's: runlog.js)
         try { b.hooks[ev](ctx, n, st); } catch (e) { console.warn('buff', id, e); } finally { R.cur = c0; }
@@ -88,7 +89,10 @@
   C.finishReload = function () { const w = P.weapon; if (w && w.reloading) w.reloadT = 0.001; };
   C.inRadius = (pos, r) => G.enemies.inRadius(pos, r);
   C.nearest = (pos, r, excl) => G.enemies.nearest(pos, r, excl);
-  C.randomEnemy = function (r) { const a = G.enemies.inRadius(P.pos, r); return a.length ? a[Math.floor(Math.random() * a.length)] : null; };
+  // What goes for a foe by itself - a turret, one raised, a spirit, a cloud - asks here which: the nearest it can see, or the one it picked (e).
+  // (in a bout the other's decoy draws it, coop/versus.js)
+  C.prey = (pos, r, e) => (e !== undefined ? e : G.enemies.nearest(pos, r));
+  C.randomEnemy = function (r) { const a = G.enemies.inRadius(P.pos, r); return C.prey(P.pos, r, a.length ? a[Math.floor(Math.random() * a.length)] : null); };
   // the kinds of status on a foe (相乗効果): burning, poison, a slow (its ice's, a shell's, a crippled leg: one kind)
   C.statusCount = function (e) { const s = e.st; if (!s) return 0; return (s.burn > 0 ? 1 : 0) + (s.poison > 0 ? 1 : 0) + (C.slowed(e) ? 1 : 0); };
   C.slowed = (e) => !!(e && e.st && (e.st.slow > 0 || e.st.shellSlow > 0 || (G.Elem && G.Elem.slowOf(e) > 0)));
@@ -489,7 +493,7 @@
       } finally { C._hit = hit0; }
       { const wd = info.weapon && info.weapon.def; if (wd && wd.trait === 'wildfire' && e.st.burn > 0) { e.st.burnWR = Math.max(e.st.burnWR || 0, wd.tp.r); e.st.burnWN = Math.max(e.st.burnWN || 0, wd.tp.n); } } // 野火: a fire this gun lit spreads further
       if (info.knock && !C.ccBoss(e)) e.knockback(info.dir || e.pos.clone().sub(P.pos).setY(0).normalize(), info.knock);
-      if (info.slam && !e.boss && e.hp > 0) C.slamWatch(e, info.slam, info);
+      if (info.slam && !C.unmoved(e) && e.hp > 0) C.slamWatch(e, info.slam, info);
     }
     ctx.dmg = dealt + shieldDealt; ctx.pos = pos;
     if (!info.proc && src !== 'dot' && dealt + shieldDealt > 0) C.defOnHit(e, info, src);
@@ -684,7 +688,7 @@
   C.updateStatus = function (e, dt) {
     const s = e.st;
     if (G.Elem) G.Elem.tick(e, dt);
-    for (const k of ['stun', 'fear', 'root', 'slow', 'shellSlow', 'wade', 'mark', 'frozen', 'vuln', 'bane', 'swirlDn']) if (s[k] > 0) s[k] -= dt;
+    for (const k of ['stun', 'fear', 'root', 'slow', 'shellSlow', 'wade', 'mark', 'frozen', 'vuln', 'bane', 'swirlDn', 'net', 'bslow']) if (s[k] > 0) s[k] -= dt;
     // (its fire does not run out while it burns: kept a second past the burning, sent on to co-op screens only when it is put further)
     if (s.burn > 0 && G.Elem && !e.auFix && e.au && e.au.el === 'fire' && G.Elem.auraLeft(e) < s.burn + 0.25) G.Elem.setAura(e, 'fire', s.burn + 1);
     if (s.nailT > 0) { s.nailT -= dt; if (s.nailT <= 0) s.nails = 0; }
@@ -847,6 +851,7 @@
       pos = np;
     }
     if (hit.size > 0) G.sfx.zap(pos);
+    return hit; // (in the order it went: 折り返し, skillfull_c.js)
   };
   C.lightningStrike = function (e, dmg) {
     const p = e.centerPos();
@@ -1073,6 +1078,14 @@
   const pmats = {};
   const pmat = (m, mats) => m === 'lamp' ? (Object.getPrototypeOf(mats).glow || mats.glow) : PMAT_DEF[m] ? (pmats[m] || (pmats[m] = new THREE.MeshStandardMaterial(PMAT_DEF[m]))) : mats[m] || mats.iron;
   const SG_OWN = { icespear: 1, rock: 1, bigfire: 1 };   // (shaped in gfx.js too, but put together below: the ice's own ice, the stone's spin, the fire about its core)
+  // (a ball of water, pulled about: 1 from its middle, give or take a sixth)
+  let wG = null;
+  function waterG() {
+    if (wG) return wG;
+    const s = new THREE.SphereGeometry(1, 26, 18), p = s.attributes.position, v = V();
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.multiplyScalar(1 + 0.09 * Math.sin(v.x * 3.1 + 1.3) * Math.cos(v.y * 2.7) + 0.08 * Math.sin(v.z * 3.7 - v.y * 1.9 + 0.6)); p.setXYZ(i, v.x, v.y, v.z); }
+    s.computeVertexNormals(); wG = G.GFX && G.GFX.Geo && G.GFX.Geo.weld ? G.GFX.Geo.weld(s) : s; wG.userData.shared = true; return wG;
+  }
   function projMesh(kind) {
     const pool = projMeshes[kind] || (projMeshes[kind] = []);
     const m = pool.pop();
@@ -1090,7 +1103,7 @@
     const SG = !SG_OWN[kind] && G.GFX && G.GFX.shotGeo ? G.GFX.shotGeo(kind) : null;
     if (SG) {
       for (const q of SG) { const mm = add(q.g, pmat(q.m, mats), 1, 1, 1); mm.castShadow = true; }
-      if (kind === 'rocket') glow(0xffa050, 0.6).position.z = 0.35; else if (kind === 'spear') glow(0xffe0a0, 0.5).position.z = -1;
+      if (kind === 'rocket') glow(0xffa050, 0.6).position.z = 0.35; else if (kind === 'spear') (g.userData.halo = glow(0xffe0a0, 0.5)).position.z = -1;
       else if (kind === 'acid') { const rim = new THREE.Mesh(SG[0].g, G.vfx.shellMat(0x56621c, 0x76862a, 'ice')); rim.scale.setScalar(1.02); g.add(rim); glow(0x9ad040, 0.45); } // (only its rim glows, faintly)
       else if (kind === 'sickle') glow(0xff8030, 0.5);
       g.userData.kind = kind; G.scene.add(g); return g;
@@ -1100,14 +1113,14 @@
       case 'grenade': add(PG.sph, mats.iron, 0.09, 0.11, 0.09); add(PG.cyl8, mats.brass, 0.03, 0.05, 0.03, 0, 0.11, 0); break;
       case 'bottle': add(PG.cyl8, mats.water, 0.07, 0.2, 0.07); add(PG.cyl8, mats.cloth2, 0.025, 0.1, 0.025, 0, 0.14, 0); glow(0xff9040, 0.3).position.y = 0.2; break;
       case 'dyna': for (let i = 0; i < 3; i++) add(PG.cyl8, mats.ceramic, 0.035, 0.25, 0.035, (i - 1) * 0.07, 0, 0); break;
-      case 'mine': add(PG.cyl, mats.iron, 0.2, 0.06, 0.2); add(PG.sph, Object.getPrototypeOf(mats).glow || mats.glow, 0.03, 0.03, 0.03, 0, 0.04, 0); break; // (your own mine keeps its warm lamp in the blue depths: the area's materials are a wrapped copy there, world.js G.Blue.mats)
+      case 'mine': add(C.mineGeo(), mats.iron, 0.2, 0.2, 0.2); add(PG.sph, Object.getPrototypeOf(mats).glow || mats.glow, 0.03, 0.03, 0.03, 0, 0.04, 0); break; // (your own mine keeps its warm lamp in the blue depths: the area's materials are a wrapped copy there, world.js G.Blue.mats)
       case 'bolt': case 'arrow': add(PG.box, mats.woodDark, 0.025, 0.025, 0.7); add(PG.cone, mats.iron, 0.03, 0.1, 0.03, 0, 0, -0.38, -Math.PI / 2); add(PG.box, mats.cloth2, 0.005, 0.06, 0.12, 0, 0, 0.3); break;
       case 'sblade': { const b = add(PG.oct3, new THREE.MeshStandardMaterial({ color: 0xe0e8ff, metalness: 1, roughness: 0.18, emissive: 0x5068a8, emissiveIntensity: 0.8 }), 0.13, 0.035, 0.8); b.castShadow = true; glow(0x7088d8, 0.42); break; } // (剣舞's blades sent off: skillcast_t.js)
       case 'phoenix': g.add(G.vfx.fireWings()); glow(0xff7a20, 3.4).material.opacity = 0.16; break; // (鳳凰's last blow: skillcast_d.js, its nose to +z)
       case 'nail': add(PG.box, mats.iron, 0.012, 0.012, 0.12); break;
       case 'harpoon': add(PG.box, mats.iron, 0.03, 0.03, 1.0); add(PG.cone, mats.iron, 0.06, 0.2, 0.06, 0, 0, -0.55, -Math.PI / 2); break;
       case 'sickle': { if (!C._sickGeo) C._sickGeo = new THREE.TorusGeometry(0.42, 0.06, 4, 14, Math.PI * 1.25); const b = new THREE.Mesh(C._sickGeo, mats.iron); g.add(b); add(PG.box, mats.woodDark, 0.05, 0.42, 0.05, 0.42, -0.2, 0); glow(0xff8030, 0.5); break; } // (the scarecrow's: spun as it flies)
-      case 'spear': add(PG.cyl8, mats.woodDark, 0.03, 1.8, 0.03, 0, 0, 0, Math.PI / 2); add(PG.cone, mats.iron, 0.07, 0.35, 0.07, 0, 0, -1.05, -Math.PI / 2); glow(0xffe0a0, 0.5).position.z = -1; break;
+      case 'spear': add(PG.cyl8, mats.woodDark, 0.03, 1.8, 0.03, 0, 0, 0, Math.PI / 2); add(PG.cone, mats.iron, 0.07, 0.35, 0.07, 0, 0, -1.05, -Math.PI / 2); (g.userData.halo = glow(0xffe0a0, 0.5)).position.z = -1; break;
       // the magic ones: a body you can see (boiling fire, a fresnel shell, a crystal) inside the glow; the hit size is SHOT_VIS below
       case 'icespear': { // a crystal of ice (gfx.js shotGeo): clear pale ice about a white core, its edges and cracks catching blue light
         const IG = G.GFX && G.GFX.shotGeo ? G.GFX.shotGeo('icespear') : null, ice = new THREE.MeshStandardMaterial({ color: 0x9cb8cc, emissive: 0x1a3046, emissiveIntensity: 0.8, roughness: 0.04, metalness: 0.15, transparent: true, opacity: 0.58, depthWrite: false });
@@ -1115,7 +1128,7 @@
         add(PG.oct3, new THREE.MeshStandardMaterial({ color: 0xd4e0e8, emissive: 0x2a3e4a, emissiveIntensity: 0.8, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.9 }), 0.14, 0.14, 1.0); add(PG.oct3, new THREE.MeshBasicMaterial({ color: 0xffffff }), 0.05, 0.05, 0.7); glow(0xbfe8ff, 1.0); break; }
       case 'orb': { const sh = new THREE.Mesh(G.vfx.geo.sph, G.vfx.shellMat(0x6a5e68, 0xb0a4ac, 'energy')); sh.scale.setScalar(0.32); g.add(sh); add(PG.sph, new THREE.MeshBasicMaterial({ color: 0x9a8e96 }), 0.12, 0.12, 0.12); glow(0xc070ff, 0.5); break; }
       case 'soul': { const sh = new THREE.Mesh(G.vfx.geo.sph, G.vfx.shellMat(0x6ab8ff, 0xe0f4ff, 'energy')); sh.scale.setScalar(0.28); g.add(sh); add(PG.sph, new THREE.MeshBasicMaterial({ color: 0x8a96a2 }), 0.1, 0.1, 0.1); glow(0x9fd8ff, 0.4); break; }
-      case 'fireball': { const fb = new THREE.Mesh(G.vfx.geo.sph, G.vfx.fireMat()); fb.scale.setScalar(0.42); g.add(fb); glow(0xff8a30, 1.3); glow(0xffe0a0, 0.4); break; }
+      case 'fireball': { const fb = G.vfx.flameBall(); fb.scale.setScalar(0.4); g.add(fb); glow(0x6a2a0a, 1.7); break; } // (the fire that was in the hand; the air lit a little round it)
       case 'bigfire': { const BG = G.GFX && G.GFX.shotGeo ? G.GFX.shotGeo('bigfire') : null; if (BG) add(BG[0].g, pmat('ember', mats), 1, 1, 1); else add(PG.dode, pmat('ember', mats), 0.55, 0.55, 0.55); const fb = new THREE.Mesh(G.vfx.geo.sph, G.vfx.fireMat()); fb.scale.setScalar(0.95); g.add(fb); glow(0xff7a20, 2.6); glow(0xffe0a0, 0.9); break; }
       case 'spit': add(PG.sph, new THREE.MeshStandardMaterial({ color: 0x4e5420, emissive: 0x141800, roughness: 0.2 }), 0.14, 0.14, 0.14); break;
       case 'acid': add(PG.sph, new THREE.MeshStandardMaterial({ color: 0x5c6224, emissive: 0x1c2200, roughness: 0.2 }), 0.3, 0.3, 0.3); glow(0x9ad040, 0.8); break;
@@ -1124,7 +1137,9 @@
       case 'boulder': add(PG.dode, mats.rock, 0.6, 0.55, 0.6); break;
       case 'rock': { const sp = new THREE.Group(); g.add(sp); g.userData.spin = sp; const RG = G.GFX && G.GFX.shotGeo ? G.GFX.shotGeo('rock') : null; if (RG) sp.add(new THREE.Mesh(RG[0].g, mats.rock)); else { const st = new THREE.Mesh(PG.dode, mats.rock); st.scale.setScalar(0.26); sp.add(st); } break; } // a tumbling stone: scale = the held one, radius = what hits
       case 'frostorb': { const sh = new THREE.Mesh(G.vfx.geo.sph, G.vfx.shellMat(0x9ad8ff, 0xffffff, 'ice')); sh.scale.setScalar(0.38); g.add(sh); add(PG.oct3, new THREE.MeshBasicMaterial({ color: 0xe8f8ff }), 0.14, 0.14, 0.14); glow(0xbfe8ff, 1.0); break; }
-      case 'waterorb': { add(PG.sph, new THREE.MeshStandardMaterial({ color: 0x46606c, emissive: 0x0a1a22, roughness: 0.05, transparent: true, opacity: 0.8 }), 0.22, 0.22, 0.22); const sh = new THREE.Mesh(G.vfx.geo.sph, G.vfx.shellMat(0x4aa8ff, 0xe0f4ff, 'energy')); sh.scale.setScalar(0.26); g.add(sh); glow(0x5fb0ff, 0.9); break; }
+      case 'waterorb': { // (a lump of water that rolls and slops as it goes: no round bubble, no light of its own)
+        const w = new THREE.Group(), wm = new THREE.MeshStandardMaterial({ color: 0x5b8296, emissive: 0x081820, roughness: 0.04, metalness: 0.05, transparent: true, opacity: 0.84 }), a = new THREE.Mesh(waterG(), wm), b = new THREE.Mesh(waterG(), G.vfx.shellMat(0x1c323c, 0x7c929c, 'energy'));
+        w.scale.setScalar(0.24); w.add(a, b); b.scale.setScalar(1.03); g.add(w); g.userData.slop = w; break; }
       case 'darkorb': { add(PG.sph, new THREE.MeshBasicMaterial({ color: 0x0a0410 }), 0.24, 0.24, 0.24); const sh = new THREE.Mesh(G.vfx.geo.sph, G.vfx.shellMat(0x4a3e4a, 0x9a8c96, 'spiral')); sh.scale.setScalar(0.34); g.add(sh); glow(0x6a5a6a, 0.8); break; }
       default: glow(0xffffff, 0.4);
     }
@@ -1133,7 +1148,7 @@
     return g;
   }
   // a shot's own model to hold in the hand (castanim_hold.js): one of its own, never given back to the shots
-  C.shotModel = (kind) => { const m = projMesh(kind); if (m.parent) m.parent.remove(m); return m; };
+  C.shotModel = (kind) => { const m = projMesh(kind); if (m.parent) m.parent.remove(m); if (m.userData.halo) m.userData.halo.visible = false; return m; };
   function releaseMesh(m) { m.visible = false; (projMeshes[m.userData.kind] = projMeshes[m.userData.kind] || []).push(m); }
   // a guardian falls: its shots, fields and anything it still had queued vanish with it
   C.purgeHostile = function () {
@@ -1153,6 +1168,8 @@
     const c = e.centerPos ? e.centerPos() : e.pos.clone().setY(e.pos.y + 1);
     return w.los(a, c) || w.los(a.clone().setY(a.y + 1.2), c.clone().setY(Math.max(c.y, e.pos.y + (e.height || 1.6))));
   };
+  C.FANG = 1.25;            // (鋭い牙の誓い: how much faster what is shot at its holder flies, each one)
+  C.shotRate = () => 1;     // (how fast time goes for what you shoot, its way the same: at a rival who holds that pact, coop/versus.js)
   C.spawnProjectile = function (o) {
     if (o.owner === 'enemy' && G.game.time < (C.muteHostileUntil || 0)) return Object.assign({}, o, { dead: true });
     if (o.owner === 'enemy') G.Blame.mark(o, o.attacker || G.Blame.actor);
@@ -1165,8 +1182,9 @@
       for (const k of ['onDetonate', 'onHitEnemy', 'onEnd']) if (p[k]) p[k] = G.abilities.withSk(p.info.sk, p[k]);
     }
     if (p.owner === 'player' && G.RunLog.cur) p.info = Object.assign({ rk: G.RunLog.cur }, p.info || {}); // (sent off by a boon, or scattered by a throwable: its blows count there - runlog.js)
-    if (p.owner === 'enemy') { const n = G.Toll.n('pact_fang', p); if (n > 0) p.vel.multiplyScalar(Math.pow(1.25, n)); }
-    p.mesh = projMesh(o.look || o.kind);
+    if (p.owner === 'enemy') { const n = G.Toll.n('pact_fang', p); if (n > 0) p.vel.multiplyScalar(Math.pow(C.FANG, n)); }
+    else if (p.owner === 'player') { const k = C.shotRate(); if (k !== 1) p.rate = k; }
+    p.mesh = projMesh(o.look || o.kind); if (p.mesh.userData.halo) p.mesh.userData.halo.visible = p.owner === 'enemy';   // (the light at a spear's head: only on one that comes at you)
     p.mesh.position.copy(p.pos);
     // a shot thrown from the hand (castanim.js visFrom, while a held throw is let go): drawn from where the hand lets go on the screen and
     // carried onto its own way over its first moments (visStep). Only the drawing: where it is, and what it hits, are p.pos as ever
@@ -1221,13 +1239,26 @@
       case 'orb': G.fx.add.spawn(pos.x, pos.y, pos.z, U.rand(-0.3, 0.3), U.rand(-0.3, 0.3), U.rand(-0.3, 0.3), 0.4, 0.22, 0.02, 0.5, 0.42, 0.55, 0.8, 0, 1); break;
       case 'darkorb': if (Math.random() < 0.85) G.fx.norm.spawn(pos.x + U.rand(-0.1, 0.1), pos.y + U.rand(-0.1, 0.1), pos.z + U.rand(-0.1, 0.1), U.rand(-0.25, 0.25), U.rand(-0.05, 0.3), U.rand(-0.25, 0.25), U.rand(0.7, 1.2), 0.25, U.rand(0.55, 0.9), 0.04, 0.036, 0.038, 0.6, -0.12, 1.4); if (Math.random() < 0.12) G.fx.add.spawn(pos.x, pos.y, pos.z, U.rand(-0.4, 0.4), U.rand(0, 0.5), U.rand(-0.4, 0.4), 0.45, 0.035, 0.01, 0.65, 0.2, 0.05, 0.9, -0.2, 0.6); break; // (dark smoke behind it, an ember now and then)
       case 'soul': G.fx.add.spawn(pos.x, pos.y, pos.z, 0, 0, 0, 0.3, 0.2, 0.02, 0.58, 0.68, 0.78, 0.8, 0, 1); break;
-      case 'waterorb': G.fx.drops.spawn(pos.x, pos.y, pos.z, U.rand(-0.6, 0.6), U.rand(-0.6, 0.4), U.rand(-0.6, 0.6), 0.4, 0.012, 0.5, 0.58, 0.62, 9.8, 0.3, 0.03); break; // (water shed as it flies: drops)
+      case 'waterorb': { // (it is drawn long by the air and rolls over; what it sheds hangs behind it as drops)
+        const w = p.mesh.userData.slop, k = 0.12 * Math.sin(p.t * 23); if (w) { w.rotation.set(p.t * 9, p.t * 5, p.t * 3); w.scale.set(0.24 * (1 + k), 0.24 * (1 - k), 0.24 * (1 + 0.5 * k)); }
+        for (let i = 0; i < 2; i++) G.fx.drops.spawn(pos.x + U.rand(-0.12, 0.12), pos.y + U.rand(-0.12, 0.12), pos.z + U.rand(-0.12, 0.12), p.vel.x * 0.25 + U.rand(-0.7, 0.7), p.vel.y * 0.25 + U.rand(-0.6, 0.5), p.vel.z * 0.25 + U.rand(-0.7, 0.7), U.rand(0.3, 0.55), U.rand(0.008, 0.018), 0.5, 0.58, 0.62, 9.8, 0.3, 0.03); break; }
       case 'frostorb': case 'icespear': G.fx.norm.spawn(pos.x, pos.y, pos.z, U.rand(-0.3, 0.3), U.rand(-0.4, 0.1), U.rand(-0.3, 0.3), 0.6, 0.12, 0.45, 0.78, 0.82, 0.86, 0.4, 0.2, 1); break; // (cold air trailing off it)
       case 'rock': { const sp = p.mesh.userData.spin; if (sp) { sp.rotation.x += dt * 11; sp.rotation.z += dt * 6; } if (Math.random() < 0.5) G.fx.norm.spawn(pos.x, pos.y, pos.z, U.rand(-0.2, 0.2), U.rand(-0.1, 0.3), U.rand(-0.2, 0.2), 0.45, 0.06, 0.16, 0.55, 0.52, 0.47, 0.5, -0.1, 1); break; }
       case 'acid': case 'spit': if (Math.random() < 0.5) G.fx.drops.spawn(pos.x, pos.y, pos.z, 0, -1, 0, 0.5, 0.014, 0.26, 0.28, 0.08, 9.8, 0.2, 0.03); break;
       case 'bolt': case 'harpoon': case 'spear': case 'arrow': if (Math.random() < 0.4) G.fx.norm.spawn(pos.x, pos.y, pos.z, 0, 0, 0, 0.3, 0.04, 0.08, 0.7, 0.7, 0.7, 0.25, 0, 0); break;
     }
   }
+  // a mine, one across from its middle to its rim: a flat pot of iron, ribbed round its side, its pressure plate held off it by a gap, three
+  // prongs and the lamp's collar on the plate (made once; the hand that throws them holds the same: skillcast_b.js)
+  let mineG = null;
+  C.mineGeo = function () {
+    if (mineG) return mineG;
+    const Ge = G.GFX.Geo, L = [Ge.lathe([[0.0004, -0.15], [0.86, -0.15], [0.97, -0.1], [1, -0.03], [1, 0.05], [0.94, 0.1], [0.74, 0.125], [0.72, 0.095], [0.66, 0.095], [0.66, 0.16], [0.6, 0.19], [0.22, 0.2], [0.2, 0.235], [0.13, 0.24], [0.11, 0.19], [0.0004, 0.19]], 28)];
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; L.push(Ge.xf(G.GFX.makeRbox(0.05, 0.15, 0.09, 0.015, 1), [Math.cos(a) * 0.99, 0.0, Math.sin(a) * 0.99], [0, -a, 0])); }
+    for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2 + 0.4, c = Math.cos(a), s = Math.sin(a); L.push(Ge.rod([c * 0.42, 0.17, s * 0.42], [c * 0.5, 0.34, s * 0.5], 0.028, 5, 0.012)); }
+    mineG = Ge.weld(Ge.merge(L)); mineG.userData.shared = true;
+    return mineG;
+  };
   const tmpD = V(), tmpS = V();
   // A round that bounces and rolls (a grenade, a flare) is a thing of some size, not a point: it does not go down a crack narrower than itself.
   // 石柱の海's pillars stand 0.18-0.26 m apart over the void (field_pillars.js), and a flare or a grenade coming down on a join fell
@@ -1270,7 +1301,7 @@
     const pdt = dt;
     for (let i = C.projectiles.length - 1; i >= 0; i--) {
       const p = C.projectiles[i]; if (!p) continue;
-      const sdt = p.owner === 'enemy' ? pdt * G.game.enemyTimeScale : pdt;
+      const sdt = (p.owner === 'enemy' ? pdt * G.game.enemyTimeScale : pdt) * (p.rate && !p.stuck && p.armed === undefined ? p.rate : 1);
       if (p.bounce && p.fuse !== undefined) {
         p.acc = (p.acc || 0) + sdt;
         let gone = false;
@@ -1480,11 +1511,12 @@
   };
   // what an area does to the foes in it all the time it lasts: a whirl and a well of gravity draw them in. far: another player's, whose own
   // page can neither move nor hold the foes that stand here (coop/fxsync.js) - then the hands' hold too, given with their blows above
+  C.WELL = 1.2;   // (a gravity well draws in and holds as far as this many times its r: its look on the floor and the ring it is set by are as wide)
   C.zoneHold = function (z, dt, far) {
     const p = z.pos, r = z.r;
     if (z.kind === 'whirl') { for (const e of G.enemies.inRadius(p, r)) { if (C.unmoved(e) || e.def.big) continue; const d = p.clone().sub(e.pos); d.y = 0; const l = d.length(); if (l > 0.8) G.enemies.pullTo(e, d.normalize(), Math.min(l, 2.5 * dt)); } }
     if (z.kind === 'gravity') {
-      for (const e of G.enemies.inRadius(p, r * 1.2)) { if (C.unmoved(e)) continue; const d = p.clone().sub(e.pos); d.y = 0; const l = d.length(); if (l > 0.5) G.enemies.pullTo(e, d.normalize(), Math.min(l, 9 * dt)); e.st.stun = Math.max(e.st.stun || 0, 0.1); }
+      for (const e of G.enemies.inRadius(p, r * C.WELL)) { if (C.unmoved(e)) continue; const d = p.clone().sub(e.pos); d.y = 0; const l = d.length(); if (e.haul) { if (l > 0.7) e.haul(0.5, 9, p); } else if (l > 0.5) G.enemies.pullTo(e, d.normalize(), Math.min(l, 9 * dt)); e.st.stun = Math.max(e.st.stun || 0, 0.1); }   // (e.haul: a rival, whose own page moves it: coop/versus.js)
     }
     if (far && z.kind === 'grasp') for (const e of G.enemies.inRadius(p, r)) { if ((Math.abs(e.pos.y - p.y) > 3 && !e.def.flyer) || (G.Shrine && G.Shrine.cut(p, e.pos))) continue; e.st.root = Math.max(e.st.root || 0, 0.35); }
   };
@@ -1621,13 +1653,47 @@
   // still, and every bolt went by behind it
   C.aimAt = (e, from, speed) => { const c = e.centerPos(); return e.lead ? e.lead(c, c.distanceTo(from) / speed) : c; };
   // automatic ballista turret
-  C.spawnTurret = function (pos, dur, dmg) {
+  // its shapes, made once (what is shown before it is set down and what the hands carry are made of them too: skillcast_b.js): the stand on
+  // three shod legs (its foot at the origin) and the crossbow that turns on it (its pivot at the origin, its bolt to +z), of wood and of iron
+  let turG = null;
+  C.TURRET = { y: 1.05, range: 32 };
+  C.turretGeo = function () {
+    if (turG) return turG;
+    const X = G.GFX, Ge = X.Geo, rb = (w, h, d, r, at, rot) => Ge.xf(X.makeRbox(w, h, d, r, 1), at, rot), rod = Ge.rod, T = C.TURRET.y;
+    const lw = [], li = [], hw = [], hi = [];
+    for (let k = 0; k < 3; k++) {
+      const a = Math.PI / 2 + k / 3 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), a2 = a + Math.PI * 2 / 3, q = 0.29;
+      lw.push(rod([c * 0.045, T - 0.13, s * 0.045], [c * 0.43, 0.07, s * 0.43], 0.034, 6, 0.027));
+      li.push(rod([c * 0.415, 0.11, s * 0.415], [c * 0.452, 0, s * 0.452], 0.031, 6, 0.006), rod([c * q, 0.37, s * q], [Math.cos(a2) * q, 0.37, Math.sin(a2) * q], 0.008, 5));
+      li.push(rod([c * 0.27, 0.36, s * 0.27], [c * 0.31, 0.39, s * 0.31], 0.042, 6));
+    }
+    li.push(Ge.xf(Ge.lathe([[0.0004, -0.2], [0.05, -0.2], [0.058, -0.17], [0.058, -0.12], [0.092, -0.105], [0.092, -0.085], [0.034, -0.075], [0.03, -0.045], [0.0004, -0.045]], 14), [0, T, 0]));
+    // the stock, its tail bent down to a grip; the bolt lying in its groove
+    hw.push(rb(0.078, 0.07, 1.02, 0.012, [0, 0.005, 0.04]), rb(0.058, 0.07, 0.24, 0.014, [0, -0.045, -0.53], [-0.5, 0, 0]), rb(0.1, 0.05, 0.16, 0.012, [0, -0.012, 0.42]));
+    hw.push(rod([0, 0.056, -0.13], [0, 0.056, 0.63], 0.0095, 6));
+    // the fork it turns in, the groove's irons, the prod of three leaves strapped to the nose, its string drawn back to the nut, the bolt's
+    // head and vanes, the windlass at the tail with its two cranks
+    for (const s of [-1, 1]) {
+      hi.push(rb(0.012, 0.17, 0.07, 0.004, [s * 0.05, -0.055, 0]), rb(0.014, 0.014, 0.74, 0.003, [s * 0.026, 0.045, 0.17]));
+      let p0 = [s * 0.02, 0.02, 0.475];
+      for (let i = 1; i <= 6; i++) { const u = i / 6, p1 = [s * (0.02 + 0.56 * u), 0.02 + 0.012 * u, 0.475 - 0.2 * u * u]; const g = X.makeRbox(1, 1, 1, 0.12, 1), L = Math.hypot(p1[0] - p0[0], p1[2] - p0[2]); hi.push(Ge.xf(g, [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2], [0, -Math.atan2(p1[2] - p0[2], p1[0] - p0[0]), 0], [L * 1.06, 0.052 - 0.03 * u, 0.026 - 0.013 * u])); p0 = p1; }
+      hi.push(rod(p0, [s * 0.012, 0.056, -0.13], 0.0045, 5), rod([s * 0.03, 0.0, 0.44], [s * 0.03, 0.045, 0.5], 0.01, 5));
+      hi.push(rod([s * 0.13, -0.005, -0.37], [s * 0.145, -0.005, -0.37], 0.03, 10), rod([s * 0.14, -0.005, -0.37], [s * 0.14, 0.075 * s, -0.37 - 0.05 * s], 0.0085, 5), rod([s * 0.135, 0.075 * s, -0.37 - 0.05 * s], [s * 0.2, 0.075 * s, -0.37 - 0.05 * s], 0.011, 6));
+      hi.push(rb(0.002, 0.022, 0.1, 0.0008, [s * 0.012, 0.062, -0.06], [0, 0, s * 0.9]));
+    }
+    hi.push(rod([-0.14, -0.005, -0.37], [0.14, -0.005, -0.37], 0.017, 8), rod([-0.062, -0.01, 0], [0.062, -0.01, 0], 0.014, 8), rb(0.03, 0.034, 0.03, 0.006, [0, 0.052, -0.145]), rb(0.092, 0.012, 0.012, 0.003, [0, -0.034, -0.16]), rod([0, -0.03, -0.16], [0, -0.095, -0.24], 0.006, 5));
+    hi.push(rod([0, 0.056, 0.62], [0, 0.056, 0.655], 0.013, 6), rod([0, 0.056, 0.65], [0, 0.056, 0.74], 0.017, 4, 0.0012));
+    turG = { legs: Ge.weld(Ge.merge(lw)), shoes: Ge.weld(Ge.merge(li)), stock: Ge.weld(Ge.merge(hw)), irons: Ge.weld(Ge.merge(hi)) };
+    for (const k in turG) turG[k].userData.shared = true;
+    return turG;
+  };
+  // yaw: the way it looks until it has a foe
+  C.spawnTurret = function (pos, dur, dmg, yaw) {
     const g = new THREE.Group();
-    const mats = G.world.mats, PG = G.Props.PG;
-    for (let k = 0; k < 3; k++) { const leg = new THREE.Mesh(PG.box, mats.woodDark); leg.scale.set(0.07, 1.1, 0.07); const a = k / 3 * Math.PI * 2; leg.position.set(Math.cos(a) * 0.3, 0.5, Math.sin(a) * 0.3); leg.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35); g.add(leg); }
-    const head = new THREE.Group(); head.position.y = 1.05; g.add(head);
-    const stock = new THREE.Mesh(PG.box, mats.wood); stock.scale.set(0.12, 0.12, 0.9); head.add(stock);
-    const bow = new THREE.Mesh(PG.box, mats.iron); bow.scale.set(1.0, 0.06, 0.06); bow.position.z = -0.35; head.add(bow);
+    const mats = G.world.mats, S = C.turretGeo();
+    g.add(new THREE.Mesh(S.legs, mats.woodDark), new THREE.Mesh(S.shoes, mats.iron));
+    const head = new THREE.Group(); head.position.y = C.TURRET.y; head.rotation.y = yaw || 0; g.add(head);
+    head.add(new THREE.Mesh(S.stock, mats.wood), new THREE.Mesh(S.irons, mats.iron));
     g.position.copy(pos); g.traverse((o) => { o.castShadow = true; }); G.scene.add(g);
     G.sfx.mech('boltFwd'); G.fx.dust(pos, V(0, 1, 0), 0x8a8070, 6);
     let cd = 0; const sk = C.curSk;
@@ -1636,7 +1702,7 @@
       info() { return { icon: '🏹', name: 'タレット', t: this.t, tMax: dur }; },
       update(dt) {
         cd -= dt;
-        const e = G.enemies.nearest(pos, 32);
+        const e = C.prey(pos, C.TURRET.range);
         if (!e) return;
         const tp = e.centerPos();
         const from = pos.clone(); from.y += 1.1;
@@ -1690,11 +1756,12 @@
       sp.scale.setScalar(0.45); G.scene.add(sp); orbMeshes.push(sp);
     }
     pl.orbPositions = [];
+    const ot = pl.orbClock ? pl.orbClock() : t; // (orbClock: a clock that somebody else goes by too)
     for (let i = 0; i < orbMeshes.length; i++) {
       orbMeshes[i].visible = i < no;
       if (i >= no) continue;
-      const a = -t * 2 + i / no * Math.PI * 2;
-      orbMeshes[i].position.set(pl.pos.x + Math.cos(a) * 1.3, pl.pos.y + 1.2 + Math.sin(t * 3 + i) * 0.2, pl.pos.z + Math.sin(a) * 1.3);
+      const a = -ot * 2 + i / no * Math.PI * 2;
+      orbMeshes[i].position.set(pl.pos.x + Math.cos(a) * 1.3, pl.pos.y + 1.2 + Math.sin(ot * 3 + i) * 0.2, pl.pos.z + Math.sin(a) * 1.3);
       pl.orbPositions.push(orbMeshes[i].position);
     }
   }
@@ -1723,15 +1790,17 @@
   // A foe the host runs is watched there (coop/host.js, from the blow sent up) ----
   C.slams = [];
   C.slamWatch = function (e, dmg, info) {
-    if (!e || !e.alive || e.boss || e._rep || !(dmg > 0)) return;
+    if (!e || !e.alive || C.unmoved(e) || e._rep || !(dmg > 0)) return;
     e._blastHold = G.game.time + 0.35; // (while it flies it cannot dig its feet in: C.speedMul; else its own steps toward you undo the throw)
     for (const s of C.slams) if (s.e === e) { s.t = 0.6; s.dmg = Math.max(s.dmg, dmg); return; }
     const x = info || {};
     // (a friend's blow, from the host's side: its plain damage, none of the host's own boons on it, as the friend's hits are taken)
     const hi = x.remote !== undefined ? { src: 'dot', silent: true, noBuffs: true, remote: x.remote, proc: true, noSkOn: true, slamHit: true }
       : { src: 'explosion', grenade: !!x.grenade, weapon: x.weapon, sk: x.sk, noMarker: true, slamHit: true, rk: 'o:slam' };
-    C.slams.push({ e, dmg, t: 0.6, wait: 0.03, info: hi });
+    C.slams.push({ e, dmg, t: 0.6, wait: 0.03, info: hi, dx: x.dir && e.rival ? x.dir.x : undefined, dz: x.dir && e.rival ? x.dir.z : undefined });
   };
+  // (a rival in a bout is moved by its own page, coop/versus.js: here it is asked whether it has a wall close before it, the way it was thrown)
+  C.metWall = (e, dx, dz) => { const l = Math.hypot(dx, dz); return l > 1e-3 && !!G.world.raycast(e.centerPos(), V(dx / l, 0, dz / l), (e.radius || 0.5) + 0.3); };
   // (A foe thrown up to a wall is often stopped short of touching it: enemies.js halts a body where floor it cannot walk to begins - the
   // strip along a wall, a step, a pit's lip - and drops its speed to nothing. Stopped dead like that while still flying (1.5 m/s and
   // faster the frame before), it has met the wall too: the way it was going says where)
@@ -1740,9 +1809,9 @@
       const s = C.slams[i], e = s.e; s.t -= dt; s.wait -= dt;
       if (!e.alive || e.dying || s.t <= 0) { C.slams.splice(i, 1); continue; }
       const sp = Math.hypot(e.vel.x, e.vel.z), pv = s.pv || 0;
-      if (sp > 0.01) { s.dx = e.vel.x / sp; s.dz = e.vel.z / sp; }
+      if (sp > 0.01 && !e.rival) { s.dx = e.vel.x / sp; s.dz = e.vel.z / sp; }
       s.pv = sp;
-      if (s.wait > 0 || !((e.hitWallFlag && sp >= 1) || (pv >= 1.5 && sp < 0.05 && s.dx !== undefined))) continue;
+      if (s.wait > 0 || !(e.rival ? s.dx !== undefined && C.metWall(e, s.dx, s.dz) : (e.hitWallFlag && sp >= 1) || (pv >= 1.5 && sp < 0.05 && s.dx !== undefined))) continue;
       C.slams.splice(i, 1);
       const c = e.centerPos(), at = c.clone(); at.x += s.dx * e.radius; at.z += s.dz * e.radius;
       G.fx.dust(at, V(-s.dx, 0.3, -s.dz), 0x7a6e5e, 9); G.fx.sparks(at, null, 6, 0xd8c8a0, 4);

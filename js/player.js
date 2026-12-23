@@ -439,7 +439,7 @@
       const wantRun = runHeld && !G.weapons.reloadBlocksSprint();
       // (滑りながら装填: the run a reload holds up is held on to, and a slide comes out of it: the slide ends the reload)
       const loadRun = runHeld && !wantRun && this.has('m_slidereload');
-      // (a skill held to gather it, skillcast.js: no run, and no slide out of the run held)
+      // (a skill held to gather it, skillcast.js: no run, and no slide out of the run held - but with すり足)
       const castSlow = !!(G.SkillCast && G.SkillCast.slows());
       this.sprinting = wantRun && !useSlow && !castSlow;
       if (!this.sprinting && !useSlow && !castSlow && !loadRun && !S.autoSprint && !I.down('sprint') && this.sprintToggle && !this.sliding && !this._sjRun) this.sprintToggle = false; // the run broke: it does not resume by itself
@@ -453,7 +453,8 @@
       if (crouchHit && !this.grounded && !this.pileState && !this.mantle && this.liftVy == null && !this.handsBlocked() && !(G.Arrival && G.Arrival.noFight())) { // (no pile driver in the lift chamber: arrival.js)
         const below = w.groundAt(this.pos, this.hw, 60);
         if (this.pos.y - below > 1.3 || below === -Infinity) {
-          if (this.pileReady() && !this.duelLock) this.startPile();
+          // (the press is the drive's: with crouch as a toggle it left you crouched after landing)
+          if (this.pileReady() && !this.duelLock) { this.startPile(); if (S.crouchToggle) wantCrouch = this.crouchToggle = false; }
           else { G.ui.toastSmall(`🔨 パイルドライバー CT ${this.pileCd.toFixed(1)}秒`); G.sfx.ui('deny'); }
         }
       }
@@ -461,7 +462,7 @@
       // ---- slide ----
       // (only out of a run: crouch pressed while sprinting slides, however slow the run still is; crouch at any other time is a crouch,
       // however fast a blast, a slope, a skill or the ice has you going)
-      if (this.grounded && crouchHit && (this.sprinting || ((wantRun || loadRun) && useSlow) || (loadRun && !castSlow)) && !this.sliding && !this.handsBlocked() && !(this.elFrozen > 0)) this.startSlide(wx, wz);
+      if (this.grounded && crouchHit && (this.sprinting || ((wantRun || loadRun) && (useSlow || (castSlow && G.SkillCast.light()))) || (loadRun && !castSlow)) && !this.sliding && !this.handsBlocked() && !(this.elFrozen > 0)) this.startSlide(wx, wz);
       if (this.sliding) {
         this.slideT += dt;
         if (!wantCrouch && !S.crouchToggle && this.slideT > 0.25) this.endSlide();
@@ -504,7 +505,7 @@
       if (this.sprinting) targetSpeed = G.MOVE_BASE.sprint * (1 + st.moveSpeed + this.clsMove()) * this.moveMul();
       if (this.crouching && !this.sliding && !this._sjRun) targetSpeed = G.MOVE_BASE.crouch * (1 + st.moveSpeed * 0.5) * this.moveMul();
       if (G.abilities.slowUse && G.abilities.slowUse()) targetSpeed *= G.abilities.USE_MOVE;   // (an item in use: abilities.js)
-      else if (G.SkillCast && G.SkillCast.slows()) targetSpeed *= G.SkillCast.MOVE;
+      else if (G.SkillCast && G.SkillCast.slows()) targetSpeed *= G.SkillCast.move();
       // (羽根の銃床 on the gun in your hands: aiming does not slow you)
       if (G.weapons.adsT > 0.5 && !(!this.meleeMode && G.weapons.curStats && G.weapons.curStats.galeFire)) targetSpeed *= 0.62;
       if (this.st.slow > 0) targetSpeed *= G.combat.slowK(this.st);
@@ -1222,7 +1223,7 @@
           gr.hook.copy(target);
           if (gr.state === 'miss') { gr.state = 'retract'; }
           else if (gr.enemy) {
-            gr.state = 'reelEnemy'; gr.t = 0; if (G.combat.onReel) G.combat.onReel(gr.enemy);
+            gr.state = 'reelEnemy'; gr.t = 0; if (gr.enemy.haul) gr.enemy.haul(2.2, 28); else if (G.combat.onReel) G.combat.onReel(gr.enemy);
             G.sfx.grappleHit(target);
             G.combat.damageEnemy(gr.enemy, G.combat.scale(40), { src: 'skill' });
             G.combat.stun(gr.enemy, 1.2);
@@ -1256,7 +1257,7 @@
         if (!e || !e.alive || gr.t > 0.6) { gr.state = 'retract'; this.grappleCd = this.grappleFree ? 0 : G.grappleCdOf(st); this.grappleFree = false; }
         else {
           const toMe = this.pos.clone().sub(e.pos); toMe.y = 0;
-          if (toMe.length() > 2.2) e.pos.addScaledVector(toMe.normalize(), 28 * dt);
+          if (toMe.length() > 2.2 && !e.haul) e.pos.addScaledVector(toMe.normalize(), 28 * dt);
           gr.hook.copy(e.centerPos());
         }
       }

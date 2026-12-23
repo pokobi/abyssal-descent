@@ -18,11 +18,11 @@
     return { ok: true, at: c, loops: [{ pts: o, y: c.y, closed: true, fade: 0.5 }] };
   }
   const fanOf = (half, near) => (sk, S) => (A.skm(sk.id).x_full ? SC.ringAt(P().pos, reach(sk, S)) : fanAt(P().pos, reach(sk, S), half, near));
-  const ring = (sk, w) => pOf(sk).r * w.up.r[w.i];
+  const ring = (sk, w) => pOf(sk).r * w.up.r[w.n];
   // round you, and a ring at the feet of those it would take (test: which)
   const picked = (test) => (sk, S) => {
     const p = P(), r = reach(sk, S), o = SC.ringAt(p.pos, r); o.marks = [];
-    const L = G.enemies.inRadius(p.pos, r).filter((e) => e.alive && !e.ally && test(e, sk)); L.sort((a, b) => a.pos.distanceToSquared(p.pos) - b.pos.distanceToSquared(p.pos));
+    const L = G.enemies.inRadius(p.pos, r).filter((e) => e.alive && !e.ally && test(e, sk, S)); L.sort((a, b) => a.pos.distanceToSquared(p.pos) - b.pos.distanceToSquared(p.pos));
     for (const e of L.slice(0, 24)) { const f = G.world.floorBelow(e.pos.x, e.pos.y + 0.5, e.pos.z); o.marks.push([e.pos.x, e.pos.z, Math.max(0.6, (e.radius || 0.5) * 1.4), f > -50 ? f : e.pos.y]); }
     S.foes = L; return o;
   };
@@ -46,13 +46,13 @@
   };
   // the floor breaking a little round you (or ahead of you) at a step
   const crack = (S, lv, half) => {
-    const f = level(), a0 = Math.atan2(f.z, f.x), n = lv === 3 ? 7 : 4, L = [];
+    const f = level(), a0 = Math.atan2(f.z, f.x), n = lv > 2 ? 1 + 2 * lv : 4, L = [];
     for (let i = 0; i < n; i++) { const a = half ? a0 + (n > 1 ? (i / (n - 1) - 0.5) * 2 * half : 0) : (i / n) * 6.283 + rnd(-0.3, 0.3), q = ground(a, half ? rnd(1.6, 1.4 + lv) : rnd(1.5, 1.2 + lv * 0.6)); if (q) L.push(q); }
     if (L.length) VX.spikes(L, { kind: 'rock', r: 0.26, h: 0.09 + 0.07 * lv, n: 2, dur: 0.5 });
   };
   // frost over the floor round your feet, for as long as it is held: out to r0 at the first and r1 by the last
   const rime = (r0, r1) => ({
-    fx(S) { if (!S.fr) S.fr = VX.area(P().pos.clone(), 0.2, 'frost', Infinity, { follow: P(), fadeIn: 0.3 }); const w = r0 + (r1 - r0) * S.p; S.fr.r += (w - S.fr.r) * 0.12; },
+    fx(S) { if (!S.fr) S.fr = VX.area(P().pos.clone(), 0.2, 'frost', Infinity, { follow: P(), fadeIn: 0.3 }); const w = r0 + (r1 - r0) * (S.p + 0.3 * S.q); S.fr.r += (w - S.fr.r) * 0.12; },
     off(S) { if (S.fr) { S.fr.end(0.3); S.fr = null; } },
   });
   // the cold air that comes off the hands and sinks (y: how high they are held)
@@ -249,16 +249,16 @@
     ult_cryo_ch: { m: 'ult_cryo_ch' }, ult_execution_ch: { m: 'ult_execution_ch' }, ult_execution_go: { m: 'ult_execution_go' },
   });
 
-  const novaRime = rime(0.9, 3.2), cryoRime = rime(1.4, 6), FANS = Math.acos(0.35), FANG = Math.acos(0.4);
+  const novaRime = rime(0.9, 3.2), cryoRime = rime(1.4, 6), FANS = Math.acos(0.35), FANG = Math.acos(0.4), longest = (id, bare) => `凍結時間最大${SC.longest(id, bare)}倍`;
   SC.set({
     shockwave: { k: 'charge', loop: 'air', up: { r: R }, spot: fanOf(FANS, 2), go: 'shockwave_go',
       // (the dust of the floor drawn in to the hands from ahead)
       fx: (S, dt) => { every(S, dt, 8 + 34 * S.p, 'a', () => { const f = level(), a = Math.atan2(f.z, f.x) + rnd(-0.9, 0.9), q = ground(a, rnd(1.6, 3.4)); if (!q) return; q.y += rnd(0.1, 1); const to = eyeAt(0, -0.24, 0.5), T = rnd(0.35, 0.5), v = P().vel; FX.norm.spawn(q.x, q.y, q.z, (to.x - q.x) / T + v.x, (to.y - q.y) / T, (to.z - q.z) / T + v.z, T, rnd(0.16, 0.3), 0.03, 0.62, 0.57, 0.49, 0.42, 0, 0.2); }); } },
     emp: { k: 'charge', loop: 'spark', dmg: false, time: true, up: { r: R }, ring,
       fx: (S, dt) => { every(S, dt, 1 + 7 * S.p, 'a', () => { const q = eyeAt(rnd(-0.12, 0.12), -0.24, 0.5), g = ground(rnd(0, 6.283), rnd(0.8, 1.6 + S.p)); if (g) FX.arcBolt(q, g, { col: 0xc0d8ff, w: 0.03, life: 0.07, branches: 0, minSeg: 0.1, rough: 0.28, restrike: 0, k: 0.7 }); }); } },
-    frostnova: { k: 'charge', loop: 'ice', dmg: false, time: true, up: { r: R }, ring, say: `凍結時間最大${SC.K.s[2]}倍`,
+    frostnova: { k: 'charge', loop: 'ice', dmg: false, time: true, up: { r: R }, ring, say: longest,
       fx: (S, dt) => { novaRime.fx(S); mist(S, dt, -0.26, 0.55, 5 + 14 * S.p); breath(S, dt); }, off: (S) => { novaRime.off(S); emptyOther(); } },
-    harvest: { k: 'charge', loop: 'dark', dmg: false, up: { r: R }, spot: picked((e, sk) => !e.boss && !(e.hp > e.maxHp * (A.skm(sk.id).x_thresh ? 0.45 : 0.3))),
+    harvest: { k: 'charge', loop: 'dark', dmg: false, kills: true, up: { r: R }, spot: picked((e, sk, S) => (!e.boss && !e.elite && !(e.hp > e.maxHp * (A.skm(sk.id).x_thresh ? 0.45 : 0.3))) || !!(S.lv >= 3 && A.skm(sk.id).x_named && A.fullB.canName(e))),
       // (what is left of those it would take, drawn off them toward you)
       fx: (S, dt) => { const L = S.foes; if (L && L.length) every(S, dt, 14 + 20 * S.p, 'a', () => { const e = L[(Math.random() * Math.min(L.length, 12)) | 0], q = e.centerPos(), to = P().chestPos().sub(q), l = to.length() || 1; to.multiplyScalar(rnd(2, 4) / l); FX.add.spawn(q.x + rnd(-0.25, 0.25), q.y + rnd(-0.4, 0.5), q.z + rnd(-0.25, 0.25), to.x, to.y + 0.3, to.z, rnd(0.5, 0.9), 0.05, 0.012, 0.36, 0.52, 0.62, 0.7, -0.05, 0.3); });
         every(S, dt, 6 + 16 * S.p, 'b', () => { const q = eyeAt(-rnd(0.3, 0.44), rnd(-0.1, 0.06), 0.45), v = P().vel; FX.norm.spawn(q.x, q.y, q.z, v.x, rnd(-0.1, 0.25), v.z, rnd(0.4, 0.7), 0.05, 0.2, 0.03, 0.035, 0.045, 0.3, -0.1, 1); }); } },
@@ -266,7 +266,7 @@
       fx: (S, dt) => { every(S, dt, 6 + 40 * S.p, 'a', () => stir(0.8, 1.5 + 4 * S.p, 0, 0.5 + 0.8 * S.p, 0.45)); every(S, dt, 30 * Math.max(0, S.p - 0.25), 'b', () => chip(0.8, 1.5 + 4 * S.p, 0, 1 + S.p)); }, step: (S, lv) => crack(S, lv, 0) },
     groundpound: { k: 'charge', loop: 'stone', up: { r: R }, spot: fanOf(FANG, 0.5), go: 'groundpound_go',
       fx: (S, dt) => { every(S, dt, 5 + 30 * S.p, 'a', () => stir(1, 2 + 4 * S.p, FANG * 0.8, 0.5 + 0.7 * S.p, 0.4)); every(S, dt, 24 * Math.max(0, S.p - 0.25), 'b', () => chip(1, 2 + 4 * S.p, FANG * 0.8, 1 + S.p)); }, step: (S, lv) => crack(S, lv, FANG * 0.7) },
-    ult_cryo: { k: 'charge', loop: 'ice', time: true, up: { r: [1, 1, 1] }, ring, say: `凍結時間最大${SC.K.u[2]}倍`,
+    ult_cryo: { k: 'charge', loop: 'ice', time: true, up: { r: [1, 1, 1] }, ring, say: longest,
       fx: (S, dt) => { cryoRime.fx(S); mist(S, dt, -0.02, 0.5, 10 + 26 * S.p); breath(S, dt); }, off: (S) => { cryoRime.off(S); emptyOther(); } },
     ult_execution: { k: 'charge', loop: 'steel', dmg: false, up: { r: R }, spot: picked(() => true), go: 'ult_execution_go' },
   });
@@ -347,9 +347,10 @@
     goes.push({ step(dt) {
       t += dt; const me = follow === P(), to = me ? P().eyePos().addScaledVector(P().forward(), 0.6).add(V(0, -0.24, 0)) : follow.pos.clone().add(V(0, 1.15, 0));
       for (const q of from) for (let i = 0; i < 5; i++) {
-        const T = rnd(0.24, 0.4), k = 1 / T, s = V(q.x + rnd(-0.3, 0.3), q.y + rnd(-0.7, 0.6), q.z + rnd(-0.3, 0.3)), g = 5, vx = (to.x - s.x) * k, vy = (to.y - s.y) * k + g * T * 0.5, vz = (to.z - s.z) * k;
-        if (i < 2) FX.norm.spawn(s.x, s.y, s.z, vx, vy, vz, T, 0.26, 0.05, 0.3, 0.012, 0.012, 0.75, g, 0);
-        else FX.drops.spawn(s.x, s.y, s.z, vx, vy, vz, T * 1.25, rnd(0.02, 0.055), 0.2, 0.008, 0.01, g, 0, rnd(0.03, 0.075));
+        if (Math.random() < 0.45) continue;
+        const T = rnd(0.3, 0.6), k = 1 / T, s = V(q.x + rnd(-0.35, 0.35), q.y + rnd(-0.8, 0.6), q.z + rnd(-0.35, 0.35)), g = rnd(9, 17), vx = (to.x - s.x) * k, vy = (to.y - s.y) * k + g * T * 0.5, vz = (to.z - s.z) * k;
+        if (i < 1) FX.norm.spawn(s.x, s.y, s.z, vx, vy, vz, T, 0.1, 0.16, 0.13, 0.006, 0.006, 0.42, g, 0);
+        else FX.drops.spawn(s.x, s.y, s.z, vx, vy, vz, T * 1.25, rnd(0.012, 0.035), 0.16, 0.006, 0.008, g, 0, rnd(0.015, 0.035));
       }
       return t < dur;
     } });
@@ -361,6 +362,7 @@
   // ================================================ the last blows
   // what goes on round you (ultimates.js A.auras) of the ultimate `id`, once its own first 0.6 s are over; null when there is none
   const auraOf = (id) => A.auras.find((a) => a.sk === id && a.t > 0.05 && !(G.game.time - (a.at === undefined ? -9 : a.at) < 0.6)) || null;
+  const restOf = (id) => () => { const a = auraOf(id); return a ? a.t : 0; };
   const spend = (a) => { VX.auraEnd(a); if (a.mt) a.mt.end(); const i = A.auras.indexOf(a); if (i >= 0) A.auras.splice(i, 1); return a.dps * a.t; };
   // (the same blow as its ticks deal, all that was left of them at once)
   const blow = (a) => ({ src: 'skill', ult: true, proc: true, sk: a.sk, burn: !!a.burn });
@@ -428,6 +430,7 @@
   const bellWait = (b) => Math.max(b.gap, b.left === b.n - 1 ? 0.6 : 0) - (G.game.time - b.at);
   function bellRing(b) {
     const now = G.game.time; b.left--; b.at = now; b.want = false;
+    if (!b.left) { const sk = P().skills.find((q) => q && q.id === b.sk); if (sk) SC.early(sk, b.until - now); }   // (早上がり: the last toll rung before its time is up)
     A.bellPlan = { n: 1, gap: b.gap, last: !b.left };
     VX.bell(P(), b.left ? b.until - now : 1.5, [0]); CA.play('ult_bell'); A.task(b.ring, 0, b.sk);
   }
@@ -518,9 +521,9 @@
   });
   CA.table({ ult_inferno_end: { m: 'ult_inferno_end' }, ult_bloodstorm_end: { m: 'ult_bloodstorm_end' }, ult_phoenix_end: { m: 'ult_phoenix_end' }, ult_bell: { m: 'u_bell' } });
   SC.set({
-    ult_inferno: { k: 'finish', on: () => !!auraOf('ult_inferno'), end: infernoEnd, say: '残り時間分のダメージを一度に与える' },
-    ult_bloodstorm: { k: 'finish', on: () => !!auraOf('ult_bloodstorm'), end: bloodEnd, say: '残り時間分を一度に吸い上げる' },
-    ult_phoenix: { k: 'finish', on: () => !!auraOf('ult_phoenix'), end: phoenixEnd, say: '残り時間分の炎を前方へ放つ。復活は失う' },
+    ult_inferno: { k: 'finish', on: () => !!auraOf('ult_inferno'), rest: restOf('ult_inferno'), end: infernoEnd, say: '残り時間分のダメージを一度に与える' },
+    ult_bloodstorm: { k: 'finish', on: () => !!auraOf('ult_bloodstorm'), rest: restOf('ult_bloodstorm'), end: bloodEnd, say: '残り時間分を一度に吸い上げる' },
+    ult_phoenix: { k: 'finish', on: () => !!auraOf('ult_phoenix'), rest: restOf('ult_phoenix'), end: phoenixEnd, say: '残り時間分の炎を前方へ放つ。復活は失う' },
     ult_bell: { k: 'finish', on: (sk) => !!bellNow(sk), end: bellEnd, left: bellLeft, say: () => `${A.BELL_T}秒以内に残りの鐘を鳴らす` },
   });
 })();

@@ -133,14 +133,14 @@
     const powBase = ult ? 1 : A.SKILL_POW_MUL, powMid = ult ? A.ultPower(sk, true) : A.power(sk, true);
     const pow = (ult ? A.ultPower(sk) : A.power(sk)) * (1 + st.dmg + st.skillDmg + (ult ? st.ultDmg || 0 : 0)); // 与ダメ and スキルダメージ add up, as in C.damageEnemy
     // (held to gather it, js/skillcast.js: what a number of it comes to at the last step, where it grows)
-    const SC = G.SkillCast, held = SC && SC.kind(sk.id) === 'charge' ? SC.worth(sk, 3) : null, pHi = held ? SC.at(sk, 3, () => A.scaleP(sk)) : p;
+    const SC = G.SkillCast, top = SC ? SC.top(sk.id) : 3, held = SC && SC.kind(sk.id) === 'charge' ? SC.worth(sk, top) : null, pHi = held ? SC.at(sk, top, () => A.scaleP(sk)) : p;
     const hi = (k, v) => { if (!held) return undefined; const x = v * (k === 'dmg' || k === 'dps' ? held.k : 1) * (p[k] ? pHi[k] / p[k] : 1); return x > v * 1.001 ? x : undefined; };
     const line = [`<span><label>クールタイム</label>${dv(cd, baseCd, { unit: '秒', lowerBetter: true, mid: cdMid })}</span>`], nums = [];
     // the actual numbers (what one hit / one second / one heal really amounts to with the current level and bonuses)
     const ek = A.effK(sk), ekMid = A.effK(sk, true); // heals grow with the effect factor, damage with the power factor
     for (const [k, lab] of [['dmg', 'ダメージ'], ['dps', '毎秒ダメージ']]) if (p0[k] != null && p0[k] > 0) { const f = pow; line.push(`<span><label>${lab}</label>${dv(p0[k] * f, p0[k] * (k === 'heal' || k === 'hps' ? 1 : powBase), { dec: 0, mid: p0[k] * powMid, hi: hi(k, p0[k] * f) })}</span>`); nums.push({ k, lab, v: p0[k] * f, hi: hi(k, p0[k] * f), dec: 0 }); }
     // what a level changes in the buff / heal skills goes into the description's own numbers (below); only the ones the text does not mention get a row
-    const effHi = held ? SC.at(sk, 3, () => A.effInfo(sk)) : null, eff = A.effInfo(sk).map((e, i) => ({ e, used: false, hi: effHi && effHi[i][2] > e[2] * 1.001 ? effHi[i][2] : undefined })), effDv = (z) => dv(z.e[2], z.e[1], { hi: z.hi, mid: z.e[6], unit: z.e[3] === '倍' ? '' : z.e[3], dec: z.e[4] === undefined ? 0 : z.e[4], lowerBetter: !!z.e[5] });
+    const effHi = held ? SC.at(sk, top, () => A.effInfo(sk)) : null, eff = A.effInfo(sk).map((e, i) => ({ e, used: false, hi: effHi && effHi[i][2] > e[2] * 1.001 ? effHi[i][2] : undefined })), effDv = (z) => dv(z.e[2], z.e[1], { hi: z.hi, mid: z.e[6], unit: z.e[3] === '倍' ? '' : z.e[3], dec: z.e[4] === undefined ? 0 : z.e[4], lowerBetter: !!z.e[5] });
     for (const k of AREA_K) if (p0[k]) { const lab = k === 'len' ? '長さ' : k === 'range' ? '射程' : k === 'w' ? '幅' : '範囲'; line.push(`<span><label>${lab}</label>${dv(p[k], p0[k], { unit: 'm', mid: pMid[k], hi: hi(k, p[k]) })}</span>`); nums.push({ k, lab, v: p[k], hi: hi(k, p[k]), unit: 'm' }); break; }
     if (p0.dur) { line.push(`<span><label>効果時間</label>${dv(p.dur, p0.dur, { unit: '秒', mid: pMid.dur, hi: hi('dur', p.dur) })}</span>`); nums.push({ k: 'dur', lab: '効果時間', v: p.dur, hi: hi('dur', p.dur), unit: '秒' }); }
     if (sk.maxCharges > 1 || p0.charges) { line.push(`<span><label>チャージ</label>${dv(sk.maxCharges || 1, p0.charges || 1, { dec: 0, mid: p0.charges || 1 })}</span>`); nums.push({ k: 'charges', lab: 'チャージ', v: sk.maxCharges || 1, dec: 0 }); }

@@ -6,6 +6,7 @@
 // One host runs the real game; guests run their own player and a puppet of the host's enemies and guardians (see host.js, client.js).
 (function () {
   const K = (G.Coop = { role: null, id: 0, name: '', players: new Map(), pend: new Map(), swap: null, live: false, MAX: 3, rdy: false, lateInfo: null, own: 0 });
+  K.FOLLOW = 14; // (how quickly a player is drawn up to where they were last told to be: of the way that is left, a second)
   const V = G.U.V;
   const GM = () => G.game;
   const qs = new URLSearchParams(location.search);
@@ -61,7 +62,7 @@
   const SHAPE = { hit: { h: 'a' }, tsu: { a: 'a' }, rel: { n: 'n' }, cr: { s: 'n', d: 'n' }, crs: { s: 'n', d: 'n' }, dd: { a: 'a' }, mvx: { g: 'a' }, ss: { a: 'a' }, ps: { a: 'a' }, sn: { a: 'a' }, xs: { a: 'a' }, ax: { a: 'a' }, gtq: { gid: 'n' }, gy: { gid: 'n' }, gf: { gid: 'n', n: 'n' }, es: { a: 'a' }, s: { e: 'a' }, kick: { v: 'a' }, pfx: { o: 'o' },
     zn: { a: 'a' }, bm: { a: 'a' }, tg: { a: 'a' }, tl: { a: 'a' }, tv: { m: 'a', e: 'a' }, mc: { i: 'n' }, bstart: { id: 's' }, bo: { d: 'o' }, bn: { r: 'a' }, copen: { id: 's' }, ctake: { id: 's' }, cgive: { id: 's', it: 'a' }, cs: { id: 's', d: 'o' },
     cset: { id: 's', d: 'o' }, ar: { o: 'a' }, sh: { a: 'a', b: 'a' }, fx: { e: 'a' }, dmg: { a: 'n' }, gd: { p: 'a' }, gw: { gid: 'n' }, mk: { p: 'a' }, wv: { w: 'n', n: 'n' }, dcr: { a: 'n' }, aw: { a: 'a' }, ga: { n: 'n', m: 'n' }, czp: { d: 'o' },
-    vsg: { ph: 's', n: 'n', w: 'a' }, vsh: { n: 'n', to: 'n', h: 'a', c: 'a' }, vsr: { n: 'n', to: 'n', h: 'a' }, vsd: { n: 'n', i: 'n' }, vst: { i: 'n', d: 'n' }, spv: { i: 'n', n: 'n', d: 'o', e: 'o' }, spq: { i: 'n', w: 'n' }, hm: { r: 'a' }, hmq: { w: 'n' }, vsq: { w: 'n' }, vsy: { n: 'n' }, vsp: { i: 'n', n: 'n', h: 'n', m: 'n' }, cst: { b: 'o' }, csa: { a: 'a' }, evq: { i: 'n' }, evk: { i: 'n' }, evd: { i: 'n', r: 'n' }, evl: { i: 'n', l: 's' }, evt: { h: 'a', u: 'a', c: 'a' } };
+    vsg: { ph: 's', n: 'n', w: 'a' }, vsh: { n: 'n', to: 'n', h: 'a', c: 'a' }, vsr: { n: 'n', to: 'n', h: 'a' }, vsd: { n: 'n', i: 'n' }, vst: { i: 'n', d: 'n' }, spv: { i: 'n', n: 'n', d: 'o', e: 'o' }, spq: { i: 'n', w: 'n' }, hm: { r: 'a' }, hmq: { w: 'n' }, vsq: { w: 'n' }, vsy: { n: 'n' }, vsw: { n: 'n', v: 'n' }, vsc: { n: 'n', to: 'n', c: 'a', l: 'n' }, vsp: { i: 'n', n: 'n', h: 'n', m: 'n' }, skb: { k: 'n', a: 'a', v: 'n' }, skw: { n: 'n', d: 'a', l: 'n' }, lnk: { a: 'a' }, udt: { n: 'a', o: 'a', d: 'a' }, cst: { b: 'o' }, csa: { a: 'a' }, evq: { i: 'n' }, evk: { i: 'n' }, evd: { i: 'n', r: 'n' }, evl: { i: 'n', l: 's' }, evt: { h: 'a', u: 'a', c: 'a' } };
   const IS = { a: Array.isArray, o: (v) => !!v && typeof v === 'object' && !Array.isArray(v), s: (v) => typeof v === 'string' && v.length > 0, n: (v) => Number.isFinite(v) };
   const fits = (m) => { const sh = SHAPE[m.t]; if (!sh) return true; for (const k in sh) if (!IS[sh[k]](m[k])) return false; return true; };
   const onMsg = (from, m) => {
@@ -139,7 +140,7 @@
     myBody(dt);
     for (const rp of K.players.values()) {
       if (rp.id === K.id) continue;
-      rp.pos.lerp(rp.to, Math.min(1, dt * 14));
+      rp.pos.lerp(rp.to, Math.min(1, dt * K.FOLLOW));
       // (a body is dressed for its class: built again when the class becomes known / changes)
       if (rp.body && rp.cls && rp.body.cls !== rp.cls) { G.scene.remove(rp.body.root); K.freeBody(rp.body); rp.body = null; }
       if (!rp.body) { const C = G.Classes.BY[rp.cls]; rp.body = K.buildBody((C ? C.icon + ' ' : '') + rp.name, C ? C.col : K.colOf(rp.id), rp.cls); G.scene.add(rp.body.root); }
@@ -193,7 +194,7 @@
       sd: G.abilities.shadows ? G.abilities.shadows.list.length : undefined,
       hk: P.grapple && P.grapple.hook && (P.grapple.state === 'attached' || P.grapple.state === 'firing') ? [f(P.grapple.hook.x), f(P.grapple.hook.y), f(P.grapple.hook.z)] : 0,
       ha: hookOn(P),
-      ps: (P.st.burn > 0 ? 1 : 0) | (P.st.poison > 0 ? 2 : 0) | (P.st.shock > 0 ? 4 : 0) | (P.st.slow > 0 ? 8 : 0) | (P.stats.invis > 0 || P.smokeT > 0 ? 16 : 0) | (P.wardT > 0 ? 32 : 0) | (P.elFrozen > 0 ? 64 : 0) | (P.temps.has('thornarmor') ? 128 : 0),
+      ps: (P.st.burn > 0 ? 1 : 0) | (P.st.poison > 0 ? 2 : 0) | (P.st.shock > 0 ? 4 : 0) | (P.st.slow > 0 ? 8 : 0) | (P.stats.invis > 0 || P.smokeT > 0 ? 16 : 0) | (P.wardT > 0 ? 32 : 0) | (P.elFrozen > 0 ? 64 : 0) | (P.temps.has('thornarmor') ? 128 : 0) | (P.buffs.get('z_orbs') ? 256 : 0),
       tb: [...P.temps.values()].filter((t) => t.icon).slice(0, 4).map((t) => t.icon).join(''), k: P.cls, bz: P.temps.has('ult_bastion') ? 1 : 0, sf: G.Classes.dashFull() ? 1 : 0, sz: P.size !== 1 ? f(P.size) : undefined,
       // (絨毯爆撃: 1 while its throw is under way - the others' view of the arms: body.js)
       ub: P.ubT !== undefined && G.game.time - P.ubT >= 0 && G.game.time - P.ubT < 1.3 ? 1 : 0,
@@ -201,7 +202,7 @@
       // message, so it is right again at once for one who joins, comes into the area or comes back on line)
       wa: P.wallAim ? 1 : P.wallSetT !== undefined && G.game.time - P.wallSetT >= 0 && G.game.time - P.wallSetT < 0.8 ? 2 : 0,
       // (a skill held or aimed, skillcast.js: 1 to 3 the step it has gathered to, 4 aimed at a spot - the others' view of the arms: body.js)
-      ch: P.castAim ? (P.castAim.id === 'ult_bandolier' ? 5 : P.castAim.k === 'charge' ? P.castAim.lv : 4) : 0,
+      ch: P.castAim ? (P.castAim.id === 'ult_bandolier' ? 5 : P.castAim.k === 'charge' ? (P.castAim.lv > 3 ? 6 : P.castAim.lv) : 4) : 0,
       // (1 while a beacon of the defence is being mended: the others' view of the arms, body.js)
       mb: G.Arena2 && G.Arena2.mending && G.Arena2.mending() ? 1 : 0,
       // (the armour worn, a letter a slot: the others' view of the body, armorlook.js)
@@ -354,6 +355,8 @@
     if (g.run && d.run && typeof d.run === 'object') for (const k of Object.keys(d.run)) if (!RUN_OWN.includes(k) && k[0] !== '_') g.run[k] = d.run[k];
     if (g.run && d.coins !== undefined) g.run.coins = d.coins;
   };
+  // (what stands over the view while down - whom you watch, the last blows: put away with the run, or it lay under the screen of its end)
+  K.specOff = () => { for (const id of ['coop-spec', 'coop-took']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } };
   // (the run is over for this player: everyone down, or the host has left it. A line that was only cut is waited for instead - back.js K.cut)
   K.ended = function (title, sub) {
     K.live = false; K._resShown = 1; // (the run's result is up: leaving from here goes at once - K.quit)
@@ -369,6 +372,7 @@
     // (the cards of the team as they are now: one gone is not left standing behind the screen)
     hud();
     if (K.waitEl) K.waitEl.style.display = 'none';
+    K.specOff();
     const b = K.backEl; b.style.display = 'flex'; b.onclick = null;
     const bad = /抜けた|全滅/.test(title);
     b.innerHTML = `<div class="cb-box wide${bad ? ' bad' : ''}"><div class="cb-t">${title}</div><div class="cb-s">${sub || ''}</div>${K.statsHTML ? K.statsHTML() : ''}${G.RunLog.html(G.player.dead, mh)}<div class="cb-b"><button class="btn primary" id="coop-quit">抜ける</button><button class="btn" id="coop-set">⚙ 設定</button></div></div>`;
@@ -424,6 +428,7 @@
     g.state = 'modal'; G.input.exitLock(); G.ui.clearScreen(); G.ui.statusOverlay(false); if (G.InvUI.isOpen()) G.InvUI.close();
     G.ui.showHud(false); G.ui.bossBar(null);
     for (const e of [K.hudEl, K.waitEl, K.msgEl]) if (e) e.style.display = 'none';
+    K.specOff();
     const b = K.backEl; b.style.display = 'flex'; b.onclick = null;
     b.innerHTML = `<div class="cb-box out wide"><div class="cb-t">ランから抜けた</div><div class="cb-s">${area > 0 ? `エリア ${area}（${G.Run.label()}）まで` : ''}</div>${stats}${G.RunLog.html(G.player.dead, mh)}<div class="cb-b"><button class="btn primary" id="coop-out">⬇️ 降下口へ戻る</button></div></div>`;
     const go = b.querySelector('#coop-out');
@@ -455,6 +460,7 @@
   // the solo game stops while a menu is open; here the others are still fighting, so the world goes on (without your keys)
   function clearKeys() {
     const I = G.input;
+    if (G.SkillCast) G.SkillCast.putAway(); // (a skill held to gather it: its key, let go here, would set it off)
     for (const k of Object.keys(I.keys)) I.keys[k] = false;
     for (const k of Object.keys(I.pressed)) delete I.pressed[k];
     I.mouse = [false, false, false, false, false]; I.mpressed = [false, false, false, false, false]; I.wheel = 0;
@@ -715,8 +721,11 @@
   // coming into a run under way, with the class chosen (the host takes you in: lateJoin, and its 'late' starts your run - client.js)
   K.lateEnter = function () {
     if (K.role !== 'guest' || !K.lateInfo || !K.net) return;
-    K.send({ t: 'lj', k: G.Classes.last() });
     K.UI.depart(true);
+    // (not while the page is still coming up behind its loading screen, one coming back by itself: the run's area was made in the midst of the
+    // page's own warm-ups, each holding up the other, and stood there with nobody at the keys. The line waits meanwhile)
+    if (G.Load && !G.Load.done) { clearInterval(K._ljT); K._ljT = setInterval(() => { if (G.Load.done) { clearInterval(K._ljT); K.lateEnter(); } }, 100); return; }
+    K.send({ t: 'lj', k: G.Classes.last() });
     // (said again until the run is under way here: the host takes in only one waiting - a second word from one already in is let be)
     clearInterval(K._ljT); const t0 = performance.now();
     K._ljT = setInterval(() => {

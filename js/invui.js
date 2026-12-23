@@ -681,12 +681,14 @@
   function topBar(def, st) {
     const run = GM.run || {}, hall = noDrop(), MB = !!window.G_MOBILE;
     const tabs = TABS.map(([k, n, en]) => `<button class="${k === TAB ? 'on' : ''}" data-tab="${k}">${n}${MB ? '' : `<small>${en}</small>`}</button>`).join('');
-    const k1 = tabKey(1), keys = MB ? '' : `<span class="iv-tabk"><kbd>${tabKey(-1)}</kbd>${k1 === tabKey(-1) ? '' : `<kbd>${k1}</kbd>`}</span>`;
+    const k1 = tabKey(1), keys = MB ? '' : `<span class="iv-tabk">${k1 ? `<kbd>${tabKey(-1)}</kbd>` : ''}${k1 === tabKey(-1) ? '' : `<kbd>${k1}</kbd>`}</span>`;
     const chips = `${hall ? '<span class="iv-chip">降下口</span>' : `<span class="iv-chip">${MB ? '' : 'エリア '}<b>${G.game.area}</b></span>`}<span class="iv-chip">❤<b>${G.ui.hpN(P.hp)}</b><small>/${G.ui.hpN(st.maxHp)}</small></span>${P.os > 0.5 ? `<span class="iv-chip os">🛡<b>+${G.ui.hpN(P.os)}</b></span>` : ''}<span class="iv-chip">🛡${MB ? '' : '防御 '}<b>${Math.round(def)}</b></span><span class="iv-chip">⚖${MB ? '' : '重さ '}<b>${(st.weight || 0).toFixed(1)}</b></span>${hall ? '' : `<span class="iv-chip gold">🪙<b>${U.fmt(run.coins || 0)}</b></span>`}`;
     return `<div class="iv-tabs" role="tablist">${tabs}</div>${keys}<div class="iv-chips">${chips}</div>${MB ? '<button class="iv-x" id="iv-x" title="閉じる">✕</button>' : ''}`;
   }
   // the keys that turn the tabs (Q back, E on; looting, E closes, so Q alone goes round)
-  const tabKey = (k) => (k < 0 ? 'Q' : IV.openCont && G.BIND.interact.includes('KeyE') ? 'Q' : 'E');
+  // (a key bound to moving keeps moving: you still walk with the bag open - the other one alone goes round, with both none does)
+  const MOVES = ['forward', 'back', 'left', 'right', 'jump', 'sprint', 'crouch'], moves = (c) => MOVES.some((a) => (G.BIND[a] || []).includes(c));
+  const tabKey = (k) => { const q = moves('KeyQ') ? '' : 'Q', e = moves('KeyE') || (IV.openCont && G.BIND.interact.includes('KeyE')) ? '' : 'E'; return k < 0 ? q || e : e || q; };
   function footHTML(loot) {
     if (UIV.viewOnly) return `<span><b>確認のみ</b>移動・使用・装備は不可</span><span><b>${G.K('status')}</b>・<b>Esc</b>　<button class="btn small" id="iv-peekback">↩ 選択画面に戻る</button></span>`;
     const L = [['ドラッグ', '移動・入れ替え'], ['R', '回転'], ['ダブルクリック', loot ? '反対側へ・使う' : '使う・装備'], ['Shift+なぞる', '反対側へ'], ['右クリック', 'メニュー・今後は拾わない']];
@@ -1469,9 +1471,9 @@
     if (drag && e.code === 'KeyR' && drag.f.it) { e.preventDefault(); e.stopPropagation(); drag.rot = !drag.rot; moveGhost(drag.x, drag.y); return; }
     if (e.code === 'Escape' || G.BIND.status.includes(e.code) || (G.BIND.inventory && G.BIND.inventory.includes(e.code)) || (IV.openCont && G.BIND.interact.includes(e.code))) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) { if (e.code === 'Escape') G.game.escCloseT = performance.now(); UIV.close(); } return; }
     // Q / E: the tabs (looting, E closes: Q alone goes round)
-    if (!drag && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey && (e.code === 'KeyQ' || e.code === 'KeyE')) { e.preventDefault(); e.stopImmediatePropagation(); stepTab(e.code === 'KeyQ' && !IV.openCont ? -1 : 1); return; }
+    if (!drag && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey && (e.code === 'KeyQ' || e.code === 'KeyE') && !moves(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); stepTab(e.code === 'KeyQ' && tabKey(1) !== 'Q' ? -1 : 1); return; }
     // 1-4: the kind filter (all / gear / consumables / valuables); a digit bound to moving keeps moving
-    if (TAB === 'inv' && !drag && !e.repeat && /^Digit[1-4]$/.test(e.code) && !e.ctrlKey && !e.altKey && !e.metaKey && !['forward', 'back', 'left', 'right', 'jump', 'sprint', 'crouch'].some((a) => (G.BIND[a] || []).includes(e.code))) {
+    if (TAB === 'inv' && !drag && !e.repeat && /^Digit[1-4]$/.test(e.code) && !e.ctrlKey && !e.altKey && !e.metaKey && !moves(e.code)) {
       e.preventDefault(); setKf(KINDS[+e.code.slice(5) - 1][0]);
     }
   }, true);

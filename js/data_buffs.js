@@ -282,8 +282,8 @@
 
   // ---------- summons / auras ----------
   add('z_blades', '浮かぶ剣', '🌀', 'epic', 'summon', '周囲を2本の霊刃が回転して触れた敵を切り裂く。', { max: 3, flag: true });
-  add('z_wolf', '狼の霊', '🐺', 'legendary', 'summon', '霊狼が2秒ごとに近くの敵へ噛みついて大ダメージを与える。噛まれた敵は8秒間被ダメ+15%。', { hooks: { tick(dt, n, s) { s.t = (s.t || 0) - dt; if (s.t > 0) return; s.t = 2 / n; const e = C.nearest(P.pos, 18); if (e) C.spiritBite(e, sc(55)); } } });
-  add('z_owl', '使い魔のフクロウ', '🦉', 'epic', 'summon', '3秒ごとに近くの敵へ追尾魔弾を放つ。', { max: 2, hooks: { tick(dt, n, s) { s.t = (s.t || 0) - dt; if (s.t > 0) return; s.t = 3 / n; const e = C.nearest(P.pos, 30); if (e) C.soulBolt(P.eyePos().add(new THREE.Vector3(0, 0.6, 0)), sc(35), e); } } });
+  add('z_wolf', '狼の霊', '🐺', 'legendary', 'summon', '霊狼が2秒ごとに近くの敵へ噛みついて大ダメージを与える。噛まれた敵は8秒間被ダメ+15%。', { hooks: { tick(dt, n, s) { s.t = (s.t || 0) - dt; if (s.t > 0) return; s.t = 2 / n; const e = C.prey(P.pos, 18); if (e) C.spiritBite(e, sc(55)); } } });
+  add('z_owl', '使い魔のフクロウ', '🦉', 'epic', 'summon', '3秒ごとに近くの敵へ追尾魔弾を放つ。', { max: 2, hooks: { tick(dt, n, s) { s.t = (s.t || 0) - dt; if (s.t > 0) return; s.t = 3 / n; const e = C.prey(P.pos, 30); if (e) C.soulBolt(P.eyePos().add(new THREE.Vector3(0, 0.6, 0)), sc(35), e); } } });
   add('z_storm', '雷雲', '🌩️', 'legendary', 'summon', '4秒ごとにランダムな敵へ落雷して雷を付ける。', { hooks: { tick(dt, n, s) { s.t = (s.t || 0) - dt; if (s.t > 0) return; s.t = 4 / n; const e = C.randomEnemy(35); if (e) C.lightningStrike(e, sc(80)); } } });
   add('z_orbs', '水晶玉', '🔮', 'epic', 'summon', '3つの宝珠が周囲を回って敵の投射物を相殺する。', { flag: true });
   add('z_mine', '自動地雷', '⚙️', 'rare', 'summon', '8秒ごとに足元へ地雷を設置する。', { hooks: { tick(dt, n, s) { s.t = (s.t || 0) - dt; if (s.t > 0) return; s.t = 8 / n; C.dropMine(P.pos.clone(), sc(90)); } } });
@@ -453,6 +453,17 @@
   add('sa_shock', '雷の術', '⚡', 'rare', 'skill', 'スキル・アルティメットの命中時、15%で近くの2体へ雷撃が連鎖する。', { mods: { techShock: 0.6 }, max: 2 });
   add('sa_stun', '衝撃の術', '💫', 'uncommon', 'skill', 'スキル・アルティメットの命中時、15%で0.6秒スタン。ボスには無効。', { mods: { techStun: 1 } });
   add('sa_shield', '術の盾', '🛡️', 'uncommon', 'skill', 'スキル使用時、6秒間持続するシールド+12（最大120）。', { mods: { techShield: 0.6 }, max: 2 });
+  // ---- the skills and ultimates held to gather (skillcast.js: SC.steps, SC.full, SC.move, SC.worth, SC.early, A.consume ask for these by
+  // name). Each is offered only while you have one it does something for (need): f(id, its entry of SC.T, is it an ultimate)
+  const casts = (f) => () => !!(G.SkillCast && P.skills.some((s) => s && f(s.id, G.SkillCast.T[s.id] || {}, !!s.def.ult))), heldFor = (f) => casts((id, T, ult) => T.k === 'charge' && (!f || f(id, T, ult)));
+  add('sc_quick', '手早い仕込み', '🧰', 'uncommon', 'skill', '長押しでためるスキル・アルティメットのため時間-20%。', { max: 2, flag: true, need: heldFor() });
+  add('sc_brace', '身構え', '✊', 'uncommon', 'skill', 'スキル・アルティメットを長押しでためている間と発動場所を狙っている間、被ダメ-20%。', { need: heldFor(), hooks: { preDamaged(c) { if (G.SkillCast.active()) c.red += 0.2; } } });
+  add('sc_long', '長い息', '📣', 'rare', 'skill', '最大までためたスキル・アルティメットが自動で発動するまでの時間+2秒。', { flag: true, need: heldFor((id, T) => !T.track) });
+  add('sc_snap', '抜き打ち', '🎌', 'rare', 'skill', '長押しでためるスキルをためずに使うと、そのスキルのクールタイム-25%。', { flag: true, need: heldFor((id, T, ult) => !ult) });
+  add('sc_early', '早上がり', '🚪', 'rare', 'ult', '効果中のアルティメットをもう一度押して終わらせると、残り時間1秒につきクールタイム-2秒。', { flag: true, need: casts((id, T) => T.k === 'finish') });
+  add('sc_light', 'すり足', '🥾', 'epic', 'skill', 'スキル・アルティメットを長押しでためている間の移動速度が60%から90%になる。スライディングもできる。', { flag: true, need: heldFor((id, T) => !T.still) });
+  add('sc_draw', '引き絞り', '🎣', 'epic', 'skill', 'スキルを最大までためて放つと、そのスキルのダメージ+25%。', { flag: true, need: heldFor((id, T, ult) => !ult && !T.kills) });
+  add('sc_fourth', 'もう一息', '✴️', 'legendary', 'skill', '長押しでためるスキルに4段目が加わる。最大からさらに1秒ためると、ダメージ2.2倍・範囲1.4倍。', { flag: true, need: heldFor((id) => G.SkillCast.canFour(id)) });
   [0.12, 0.2, 0.3].forEach((v, i) => add('ua_dmg' + (i + 1), '大技 ' + PT[i][0], '🌟', PT[i][1], 'ult', `アルティメットのダメージ+${Math.round(v * 100)}%。`, { mods: { ultDmg: v }, max: 3 }));
   [0.06, 0.1].forEach((v, i) => add('ua_cd' + (i + 1), '早起き ' + PT[i][0], '⏳', PT[i + 1][1], 'ult', `アルティメットのクールタイム-${Math.round(v * 100)}%。`, { mods: { ultCd: v }, max: 2 }));
   add('ua_dur', '延長戦', '⌛', 'rare', 'ult', 'アルティメットの効果時間+15%。', { mods: { ultDur: 0.15 }, max: 2 });
@@ -511,7 +522,7 @@
       drake.wl.rotation.z = Math.sin(T * 12) * 0.6; drake.wr.rotation.z = -Math.sin(T * 12) * 0.6;
       s.t -= dt; if (s.t > 0) return; s.t = 0.5;
       let best = null, bd = 14; for (const e of G.enemies.inRadius(m.position, 14)) { if (!e.alive || e.ally) continue; const d = e.centerPos().distanceTo(m.position); if (d < bd) { bd = d; best = e; } }
-      if (!best) return;
+      best = C.prey(m.position, 14, best); if (!best) return;
       const c = best.centerPos(); m.lookAt(c); m.rotateY(Math.PI);
       for (let i = 0; i < 8; i++) { const p = m.position.clone().lerp(c, i / 8); G.fx.flame.spawn(p.x, p.y, p.z, 0, 0.3, 0, 0.25, 0.12, 0.4, 1.5, 0.7, 0.25, 0.9, -0.5, 1); }
       C.damageEnemy(best, sc(16) * n, { src: 'buff', proc: true, noMarker: true, burn: true, el: 'fire' });
@@ -571,8 +582,9 @@
     P.buffs.delete('sh_crush'); delete P.buffState.sh_crush; P.recalc(); if (G.ui) { G.ui._itemsDirty = true; G.ui.toastSmall('🙏 砕きの祈りの効き目が切れた'); } } } });
   Object.defineProperty(BUFFS[BUFFS.length - 1], 'max', { get: () => (G.Areas && G.Areas.shrineOffer && G.game && G.game.stage === 'shrine' ? 1 : 0), configurable: true }); // (in the shrine's own area only: a choice cut short never leaves it open)
   G.isTech = (b) => b.cat === 'pile' || b.cat === 'skill' || b.cat === 'ult';
-  // a boon that does nothing without another one (need: that boon's id, e.g. 雷踏み needs 二段ジャンプ) is offered only once you hold it
-  G.buffNeedOk = (b) => !b.need || !!(G.player && [].concat(b.need).some((id) => G.player.has(id)));
+  // a boon that does nothing without another one (need: that boon's id, or a list of which any will do, e.g. 雷踏み needs 二段ジャンプ) is
+  // offered only once you hold it; need may be a function too (a skill it is for)
+  G.buffNeedOk = (b) => !b.need || !!(G.player && (typeof b.need === 'function' ? b.need() : [].concat(b.need).some((id) => G.player.has(id))));
   G.BUFFS = BUFFS;
   G.BUFF_BY_ID = Object.fromEntries(BUFFS.map((b) => [b.id, b]));
 

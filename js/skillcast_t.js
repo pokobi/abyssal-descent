@@ -9,16 +9,18 @@
   // a circle where you aim, as far as the skill's own aim goes: r (sk) the reach of what lands there
   const spot = (range, r) => (sk) => { const q = SC.aimAt(range), o = SC.ringAt(q.p, r(sk)); o.ok = q.ok; return o; };
   const zone = (range) => spot(range, (sk) => pOf(sk).r);
+  // a gravity well: the ring as far as it draws in and holds (combat.js zoneHold), and in it, broken, how far its blast at the end goes: k times its r
+  const well = (range, k) => (sk) => { const r = pOf(sk).r, o = spot(range, () => r * C.WELL)(sk), c = o.at; o.loops.push({ pts: SC.ringPts(c.x, c.z, r * k(sk) * (1 + (P().stats.explosionRadius || 0)), 64), y: c.y, closed: true, fade: 0, w: 0.07, k: 0.75, dash: true }); return o; };
   const level = () => { const f = P().forward(); f.y = 0; return f.lengthSq() > 1e-6 ? f.normalize() : V(0, 0, -1); };
   // (for the other tables: skillcast_a.js - _d.js)
-  SC.H = { pOf, spot, zone, level };
+  SC.H = { pOf, spot, zone, well, level };
   // the way a rush goes, on the floor: in the air, on the floor under you
   const foot = () => { const p = P(), c = p.pos.clone(); if (!p.grounded) { const f = G.world.floorBelow(c.x, c.y + 0.5, c.z); if (f > -50) c.y = f; } return c; };
   const rush = (len, w) => (sk, s) => { s.len = s.len === undefined ? len(sk, s.lv - 1) : s.len + (len(sk, s.lv - 1) - s.len) * 0.2; return SC.bandAt(foot(), level(), s.len, w(sk)); };
 
   // ---------------- 標的指定: the foes looked at while its key is held, one after another ----------------
   // (the one nearest the sights within PICK of them is taken once it has been looked at for PICK_T s; a ring at its feet and a small one over
-  // its head from then on. Let go before any was taken, it marks those in sight as it always did)
+  // its head from then on. Let go before any was taken, it marks those in sight as it always did. 手早い仕込み: looked at for less)
   const PICK = Math.cos(0.075), PICK_T = 0.1;
   const seen = (e) => { const eye = G.camera.getWorldPosition(V()); return G.world.los(eye, e.centerPos()) || G.world.los(eye, V(e.pos.x, e.pos.y + (e.height || 1.6) * 0.9, e.pos.z)); };
   function markTrack(s, dt) {
@@ -32,7 +34,7 @@
         const wide = Math.cos(Math.min(0.6, Math.atan2((e.radius || 0.5) * 0.9, l) + 0.05));
         if (k > Math.min(bk, wide) && (!best || k > bk) && seen(e)) { best = e; bk = Math.max(k, bk); }
       }
-      if (best !== s.look) { s.look = best; s.lookT = 0; } else if (best && (s.lookT += dt) >= PICK_T) { L.push(best); s.look = null; if (G.sfx.markLock) G.sfx.markLock(L.length - 1); P().addShake(0.02); }
+      if (best !== s.look) { s.look = best; s.lookT = 0; } else if (best && (s.lookT += dt) >= PICK_T * SC.quick()) { L.push(best); s.look = null; if (G.sfx.markLock) G.sfx.markLock(L.length - 1); P().addShake(0.02); }
     }
     return L.length / Math.max(1, max);
   }
@@ -86,16 +88,16 @@
     ult_mark: { k: 'charge', dmg: false, track: markTrack, spot: markSpot, say: '照準を合わせた敵を順に指定' },
     ult_bandolier: { k: 'charge', dmg: false, loop: 'steel', begin: (s) => { A.bandolierPlan(s.sk); }, go: 'ult_bandolier_go', say: '1か所に集中' },
     // ---- set where it is shown
-    gravity: { k: 'place', spot: zone(40) },
+    gravity: { k: 'place', spot: well(40, (sk) => (A.skm(sk.id).x_crush ? 0.84 : 0.6)) },
     decoy: { k: 'place', spot: (sk) => {
       const q = SC.aimAt(8), o = SC.ringAt(q.p, 0.55); o.ok = q.ok; o.noCross = true;
       if (A.skm(sk.id).x_twin) { const f = level(); o.marks = [[q.p.x - f.z * 3, q.p.z + f.x * 3, 0.55]]; }
       o.yaw = P().yaw + Math.PI; return o;
-    }, ghost: () => (G.avatar && G.avatar.shade ? G.avatar.shade(SC.ghostMat(false)) : null) || new THREE.Group() },
-    ult_tsunami: { k: 'place', spot: (sk) => { const p = pOf(sk); return SC.bandAt(P().pos, level(), p.len, p.w); }, say: '向きを指定' },
+    }, fresh: true, ghost: () => (G.avatar && G.avatar.shade ? G.avatar.shade(SC.ghostMat(false)) : null) || new THREE.Group() },
+    ult_tsunami: { k: 'place', spot: (sk) => { const p = pOf(sk); return SC.bandAt(P().pos, level(), p.len + G.vfx.waveLead(), p.w); }, say: '向きを指定' },   // (as far as its front strikes: the crest leans on ahead of its foot)
     // ---- shown while the key is down
     // ---- its last blow
-    ult_bladestorm: { k: 'finish', on: stormOn, end: stormEnd, say: '残り時間分のダメージを照準へ放つ' },
-    ult_bastion: { k: 'finish', on: bastOn, end: bastEnd, say: () => `受け止めたダメージの${Math.round(BACK * 100)}%を周囲${BACK_R}mに放つ` },
+    ult_bladestorm: { k: 'finish', on: stormOn, rest: () => P().bladesT, end: stormEnd, say: '残り時間分のダメージを照準へ放つ' },
+    ult_bastion: { k: 'finish', on: bastOn, rest: () => P().temps.get('ult_bastion').t, end: bastEnd, say: () => `受け止めたダメージの${Math.round(BACK * 100)}%を周囲${BACK_R}mに放つ` },
   });
 })();

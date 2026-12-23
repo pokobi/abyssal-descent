@@ -179,7 +179,7 @@
   .ar-ch.rr{border-left:3px solid var(--rc)}
   .ar-ch.rr.on{background:linear-gradient(180deg,color-mix(in srgb,var(--rc) 70%,#f0dcae),color-mix(in srgb,var(--rc) 70%,#3a2c18));color:#120d06}
   .ar-cnt{margin-left:auto;font-size:11.5px;color:#9d8f74;white-space:nowrap}
-  .ar-list{flex:1 1 auto;min-height:0;overflow-y:auto;padding:2px 4px 6px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:6px;align-content:start;grid-auto-rows:max-content}
+  .ar-list{flex:1 1 auto;min-height:0;overflow-y:auto;padding:9px 4px 6px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:6px;align-content:start;grid-auto-rows:max-content}
   .ar-list.big{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
   .ar-c{pointer-events:auto;cursor:pointer;position:relative;height:auto;display:flex;gap:9px;align-items:flex-start;min-height:58px;padding:8px 10px 8px 8px;text-align:left;font:inherit;color:var(--text);
     background:rgba(10,8,6,.62);border:1px solid rgba(170,138,84,.18);border-left:3px solid var(--rc,#6a5a40);border-radius:2px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.55);transition:border-color .12s,background .12s}
@@ -187,10 +187,11 @@
   .ar-c.on{background:linear-gradient(90deg,color-mix(in srgb,var(--rc) 22%,rgba(10,8,6,.7)),rgba(10,8,6,.66) 75%);border-color:rgba(201,164,92,.8);box-shadow:inset 0 0 0 1px rgba(0,0,0,.55),0 0 12px rgba(201,164,92,.14)}
   .ar-c .ar-ci{font-size:22px;line-height:1.1;flex:none;width:26px;text-align:center;filter:drop-shadow(0 1px 1px #000)}
   .ar-c .ar-ct{display:flex;flex-direction:column;gap:2px;min-width:0}
-  .ar-c b{font-size:13.5px;color:#f0dcae;letter-spacing:.02em}
+  .ar-c b{font-size:13.5px;color:#f0dcae;letter-spacing:0}
   .ar-c small{font-size:11px;line-height:1.45;color:#b0a48c;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .ar-c .ar-r{font-size:10.5px;color:var(--rc)}
-  .ar-c em{position:absolute;right:7px;top:6px;font-style:normal;font-size:10.5px;letter-spacing:.12em;color:var(--gold2);background:rgba(0,0,0,.55);padding:1px 5px;border-radius:2px}
+  .ar-c .ar-r{font-size:10.5px;color:var(--rc);word-break:keep-all;overflow-wrap:anywhere}
+  /* (the mark of what is held or worn hangs on the card's top edge, clear of the name) */
+  .ar-c em{position:absolute;right:7px;top:-8px;font-style:normal;font-size:10.5px;line-height:1.35;letter-spacing:.12em;color:var(--gold2);background:#17120b;box-shadow:0 0 0 1px rgba(201,164,92,.7);padding:0 5px;border-radius:2px}
   .ar-c[disabled]{cursor:default}
   .ar-c.dim{opacity:.42}
   .ar-c.dim:hover,.ar-c.unk:hover{border-color:rgba(170,138,84,.18);background:rgba(10,8,6,.62)}

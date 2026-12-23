@@ -415,7 +415,7 @@ html.m .fg-mt .mt { font-size: 15px; } html.m .fg-mt .mt-h b { font-size: 15px; 
 .fg-durbig i { height: 8px; border-radius: 2px; background: rgba(0,0,0,0.7); box-shadow: 0 0 0 1px rgba(170,138,84,0.35); overflow: hidden; position: relative; }
 .fg-durbig i::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--f) * 100%); background: var(--dc); }
 .fg-all { width: 100%; }
-.fg-coins b { color: #ffd27a; }
+.fg-coins { background: none; border: 0; } .fg-coins b { font-size: 18px; color: #ecd49a; }
 /* a phone held level: the list and the piece side by side, each scrolled by itself, the button that re-rolls always in reach */
 @media (orientation: landscape) and (max-height: 520px) {
   /* (the layer is drawn at --mz: the screen's own sizes are divided back) */

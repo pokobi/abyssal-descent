@@ -152,11 +152,13 @@
     if (N().station.state === 'fail') K.station(); // (its own network not back yet: asked again)
     const now = Date.now(), here = g.d.m.map(present), n = here.filter(Boolean).length, all = n === g.d.m.length, late = now > g.until;
     const ga = K.gaMsg(), s = JSON.stringify(ga); if (s !== g.said) { g.said = s; K.send({ t: 'ga', n: ga.n, m: ga.m, a: ga.a }); }
-    if (all) { g.all = g.all || now; if (now - g.all > 1200) { resumeAll(); return; } } else g.all = 0;
+    const up = !G.Load || G.Load.done; // (not before this page is up itself: its warm-ups and the area's would be made in the midst of each other)
+    if (all) { g.all = g.all || now; if (now - g.all > 1200 && up) { resumeAll(); return; } } else g.all = 0;
+    if (g.go && up) { resumeAll(); return; }
     const list = `<div class="bk-l">${g.d.m.map((m, i) => { const C = G.Classes.BY[(here[i] && here[i].cls) || m.cls]; return `<div class="bk-p${here[i] ? ' on' : ''}" style="--pc:${colHex(m.col)}"><i class="bk-g"></i><b>${esc(m.name)}</b><small>${C ? C.icon + ' ' + esc(C.name) : ''}</small><em>${here[i] ? '戻った' : late ? '不在' : '接続待ち'}</em></div>`; }).join('')}</div>`;
     const where = `エリア ${g.area}${g.diff && G.Run.DIFFS[g.diff.id] ? '・' + esc(G.Run.label(g.diff)) : ''} の入口から再開`;
     show(frame(all ? '全員そろった' : late && !n ? '仲間が戻らなかった' : '仲間を待っている', `${where}${all || late ? '' : `<br>あと ${mmss(g.until - now)}`}`, list,
-      btn('go', n ? '▶ 今すぐ再開' : late ? '▶ 一人で再開' : '▶ 待たずに再開', true) + btn('hall', '⬇️ 降下口へ戻る')), (k) => (k === 'go' ? resumeAll() : gatherOff()));
+      btn('go', n ? '▶ 今すぐ再開' : late ? '▶ 一人で再開' : '▶ 待たずに再開', true).replace('<button', g.go ? '<button disabled' : '<button') + btn('hall', '⬇️ 降下口へ戻る')), (k) => { if (k !== 'go') { gatherOff(); return; } g.go = 1; gatherTick(); });
   }
   function gatherEnd() { const g = K._gather; if (!g) return null; clearInterval(g.iv); K._gather = null; K._post = false; hide(); return g; }
   function resumeAll() {
@@ -180,8 +182,8 @@
     if (!c.boot) {
       closeNet(); K.live = false; K._post = true; if (K.Watch) K.Watch.at(null);
       g.state = 'modal'; G.input.exitLock(); G.ui.clearScreen(); G.ui.statusOverlay(false); if (G.InvUI.isOpen()) G.InvUI.close();
-      for (const e of [K.hudEl, K.waitEl, K.msgEl, document.getElementById('coop-gate'), document.getElementById('coop-spec'), document.getElementById('coop-rv')]) if (e) e.style.display = 'none';
-      K.notice('out');
+      for (const e of [K.hudEl, K.waitEl, K.msgEl, document.getElementById('coop-gate'), document.getElementById('coop-rv')]) if (e) e.style.display = 'none';
+      K.specOff(); K.notice('out');
     }
     c.iv = setInterval(() => { try { cutDraw(); } catch (e) { console.error(e); } }, 250);
     cutDraw(); again(c, c.boot ? 0 : 400);

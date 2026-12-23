@@ -21,7 +21,7 @@
 #hud-lmid.cut, #hud-rmid.cut, #hud-L #coop-chat.cut { -webkit-mask-image: linear-gradient(180deg, transparent, #000 34px); mask-image: linear-gradient(180deg, transparent, #000 34px); }
 /* (Alt in a run: the bag and the pause sign come under the purse - lobby_bar.js - and the rest steps down for them) */
 html.altp.lbar-run #hud-rmid { margin-top: 84px; }
-#hud-rmid { gap: 10px; margin-top: 12px; align-items: flex-end; width: 100%; }
+#hud-rmid { gap: 10px; margin-top: 26px; align-items: flex-end; width: 100%; }
 #hud-lmid:empty, #hud-rmid:empty { display: none; }
 /* every full-screen piece of the interface over the game (the bag, a menu): the corners step back (the middle's cards stay over it) */
 body.inv-open #hud-L, body.inv-open #hud-R, body.inv-open #hud-bc, body.inv-open #hud-band,
@@ -164,6 +164,7 @@ html:not(.m) #hud-R #hud-br { align-items: flex-end; }
 #ability-row .ab.ult { overflow: visible; } /* (its tag stands over its edge) */
 
 /* ---- the rows over health (hudextra.js, pstatus.js): their small words readable ---- */
+html:not(.m) #pallies .pa { width: 256px; }
 #pallies .pa-name { font-size: 13px; }
 #pallies .pa-name em, #pallies .pa-name small { font-size: 12px; }
 #pallies .pa-hp, #pallies .pa-t { height: 14px; }

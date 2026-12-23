@@ -94,7 +94,8 @@ function prep() {
   u.cast = (ult, key, setup) => {
     u.aug(key, ult); const s = u.slot(ult); u.put(u.open); u.aug(key, ult);
     const foes = setup ? setup(u.open) : null;
-    u.castT = GM.time; u.frame(['KeyQ']);
+    // (one that is set where it is shown - skillcast.js place - goes off here as an echo of it does, about you: its key only takes it in hand)
+    u.castT = GM.time; if (G.SkillCast && G.SkillCast.kind(ult) === 'place') { A.cast(s); u.frame([]); } else u.frame(['KeyQ']);
     return { s, foes };
   };
   u.dealt = (e) => u.dm.filter((d) => d.e === e);

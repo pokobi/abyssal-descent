@@ -126,7 +126,7 @@
       }
       L += ch;
     }
-    return [n, L];
+    return [n, L, K.Venue ? K.Venue.at(w) : 0];
   };
 
   // ================================================================ where the two of them start: twins as well
@@ -852,17 +852,19 @@
   CV.tell = function (m) { if (word) m.cv = word; if (word2) m.cw = word2; };
   // everyone: the host's word heard (versus.js hear)
   const ON = { ready: 1, fight: 1, end: 1, rest: 1 };
+  // (each word says the area whose room it was settled on for, venue.js: it is nothing to another room)
   CV.hear = function (m) {
     const w = G.world; if (!w || !w.nf || !w.mats) return;
-    if (ON[m.ph] && okWord(m.cv)) show(w, m.cv);
-    if (okWord(m.cw)) ahead(w, m.cw);
+    const ours = (d) => okWord(d) && (!d[2] || !K.Venue || d[2] === K.Venue.at(w));
+    if (ON[m.ph] && ours(m.cv)) show(w, m.cv);
+    if (ours(m.cw)) ahead(w, m.cw);
   };
   // the fights are over, or left
   CV.clear = function () { word = word2 = null; drop(nxt); nxt = null; away(); };
   // each frame: the next one is settled on while nobody fights, and made a little at a time
   CV.tick = function (ph) {
     const w = G.world; if ((cur && cur.w !== w) || (nxt && nxt.w !== w)) { CV.clear(); room = null; return; }
-    if (host() && !word2 && w && w.nf && w.mats && (ph === 'rest' || ph === 'wait')) { word2 = CV.pick(w, word); ahead(w, word2); return; }
+    if (host() && !word2 && w && w.nf && w.mats && (ph === 'rest' || ph === 'wait') && !(K.Venue && K.Venue.busy())) { word2 = CV.pick(w, word); ahead(w, word2); return; }
     if (nxt) { const t = now(); while (step(nxt) && now() - t < 2.5) { /* a few ms a frame */ } }
   };
 })();

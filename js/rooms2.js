@@ -647,7 +647,7 @@
     const tick = (kind, v) => ally.hurt(v, null, true);
     let jolt = null;
     const ally = R2.mercAlly = C.addAlly({
-      t: 1e9, ent, mdl, hp: maxHp(), down: 0, lastHurt: -10,
+      t: 1e9, ent, mdl, hp: maxHp(), down: (m.downs || 0) >= MERC.downMax ? Infinity : 0, lastHurt: -10, // (down for good in this area: a run gone on with finds them so)
       st: {}, // (what the foes' blows have left on it, as your own P.st)
       taunt: d.taunt || 0,
       get foe() { return tgt; },
@@ -727,15 +727,15 @@
         GM._keepModal = true; setTimeout(back, 0);
       } };
     });
-    out.push({ icon: '↩', label: '戻る', onPick: () => { GM._keepModal = true; setTimeout(back, 0); } });
-    GM.modal('📘 スキルの献納', `どれを捧げて強化する？　所持 🪙${fmt(coins())}`, out);
+    out.push({ icon: '↩', label: '戻る', out: true, onPick: () => { GM._keepModal = true; setTimeout(back, 0); } });
+    GM.modal('📘 スキルの献納', `どれを捧げて強化する？　所持 🪙${fmt(coins())}`, out, { pick: true });
   };
 
   // ---------------- offering altar ----------------
   R2.setup_offering = function (c) {
     R2.offerN = 0;
     npc(G.ENEMY_BY_ID.wraith_normal, c, {
-      id: 'offering', npc: '黄金の祭司', icon: '🏛️', repeat: true,
+      id: 'offering', npc: '黄金の祭司', icon: '🏛️', repeat: true, pick: true,
       get text() { return `「捧げよ。捧げた分だけ、深淵は応えよう」<br>所持 🪙${fmt(coins())}`; },
       opts: () => {
         const k = Math.pow(1.5, R2.offerN || 0);

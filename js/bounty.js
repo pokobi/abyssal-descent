@@ -213,25 +213,31 @@
     const take = (is) => { b.t = is.map((i) => ({ id: ids[i], n: 0, d: 0 })); b.o = []; b.s = 1; };
     if (!want) { take([]); return; }
     GM.state = 'buff'; G.input.exitLock();
-    const s = G.ui.screen(`<div class="bty-wrap"><div class="bs-title">BOUNTY</div><div class="bs-sub">手配書を${want}枚選べ　<span class="bs-keys">クリック：選択 ／ ホイール：切替 → Enter：決定</span></div><div class="bty-row">${ids.map(cardHTML).join('')}</div></div>`, 'live');
-    const els = [...s.querySelectorAll('.bty-card')], got = [];
-    let shut = false, hl = 0;
-    const paint = () => els.forEach((el, k) => { el.classList.toggle('hl', k === hl); el.classList.toggle('got', got.includes(k)); });
+    const s = G.ui.screen(`<div class="bty-wrap"><div class="bs-title">BOUNTY</div><div class="bs-sub">手配書を${want}枚選べ　<span class="bs-keys">クリック：選択 ／ ホイール：切替 → Enter：決定</span></div><div class="bty-row">${ids.map(cardHTML).join('')}</div>${G.ui.goRow()}</div>`, 'live');
+    // (go: a phone's button under the posters - ui.js UI.goBtn; what is pressed is sealed, one more than wanted takes the oldest one's place)
+    const els = [...s.querySelectorAll('.bty-card')], got = [], go = s.querySelector('.pick-go');
+    let shut = false, hl = go ? -1 : 0;
+    const paint = () => { els.forEach((el, k) => { el.classList.toggle('hl', k === hl); el.classList.toggle('got', got.includes(k)); }); if (go) go.disabled = shut || got.length < want; };
     const pick = (i) => {
       if (shut || !ids[i]) return;
       const at = got.indexOf(i);
       if (at >= 0) { got.splice(at, 1); G.sfx.ui('click'); paint(); return; } // (chosen again: put back)
-      got.push(i); G.sfx.ui('select'); paint();
-      if (got.length < want) return;
-      shut = true; els.forEach((el, k) => { if (!got.includes(k)) el.classList.add('off'); });
+      got.push(i); if (go && got.length > want) got.shift();
+      G.sfx.ui('select'); paint();
+      if (!go && got.length >= want) end();
+    };
+    const end = () => {
+      if (shut || got.length < want) return;
+      shut = true; paint(); els.forEach((el, k) => { if (!got.includes(k)) el.classList.add('off'); });
       setTimeout(() => {
         if (GM.run !== run || b.s !== 'due') return;
         take(got.sort((x, y) => x - y));
         G.ui._buffKeys = null; G.ui._buffApi = null; GM.resume();
       }, 420);
     };
-    const move = (d) => { if (shut) return; hl = (hl + d + ids.length) % ids.length; paint(); G.sfx.ui('click'); };
-    els.forEach((el, k) => { el.onclick = () => pick(k); el.onmouseenter = () => { if (!shut) { hl = k; paint(); } }; });
+    const move = (d) => { if (shut) return; hl = hl < 0 ? (d > 0 ? 0 : ids.length - 1) : (hl + d + ids.length) % ids.length; paint(); G.sfx.ui('click'); };
+    els.forEach((el, k) => { el.onclick = () => pick(k); if (!go) el.onmouseenter = () => { if (!shut) { hl = k; paint(); } }; });
+    if (go) go.onclick = end;
     paint();
     G.ui._buffApi = { pick, move, confirm: () => pick(hl), reroll: () => {} };
     G.ui._buffKeys = (code) => { const m = /^(?:Digit|Numpad)([1-3])$/.exec(code); if (m) pick(+m[1] - 1); else if (code === 'ArrowLeft' || code === 'ArrowRight') move(code === 'ArrowLeft' ? -1 : 1); };

@@ -205,15 +205,18 @@
       } else { S.cands = FG.roll(it, i, S.ws && S.ws.mul); if (!S.cands) return deny(); G.sfx.ui('buy'); }
       render(); fx('roll');
     });
-    work.querySelectorAll('[data-cand]').forEach((b) => { b.onclick = () => {
-      const it = S.sel, i = S.slot, k = +b.dataset.cand, e = k >= 0 ? S.cands[k] : null, d = G.ARMOR_BY_ID[it.id];
+    // (a phone: the one pressed lights up, the button under them takes it - ui.js UI.wireCards)
+    const cands = [...work.querySelectorAll('[data-cand]')], go = work.querySelector('.pick-go');
+    const take = (n) => {
+      const it = S.sel, i = S.slot, k = +cands[n].dataset.cand, e = k >= 0 ? S.cands[k] : null, d = G.ARMOR_BY_ID[it.id];
       S.cands = null;
       const ok = !!(e && FG.apply(it, i, e));
       if (ok) { G.sfx.ui('rare'); G.ui.toast(`✦ ${d.name}：${G.enchantText(e)}`, 'good'); } else G.sfx.ui('click');
       if (S.once) { if (ok) fx('apply'); return close(); }
       if (ok) S.hot = it;
       render(); if (ok) fx('apply');
-    }; });
+    };
+    if (go) G.ui.wireCards(cands, go, take, () => !S.cands); else cands.forEach((b, n) => { b.onclick = () => take(n); });
     on('#fg-fix1', () => { const it = S.sel, c = FG.repairPrice(it); if (run.coins < c) return deny('🪙 コインが足りない'); run.coins -= c; const was = it.broken; FG.repair([it]); G.ui.toast(`🛡️ ${G.ARMOR_BY_ID[it.id].name} を修理${was ? ' — 効果が復活' : ''}`, 'good'); render(); fx('fix'); });
     on('#fg-fixall', () => { const l = FG.damagedList(), c = FG.repairTotal(l); if (!l.length) return deny(); if (run.coins < c) return deny('🪙 コインが足りない'); run.coins -= c; FG.repair(l); G.ui.toast(`🛡️ 防具を ${l.length}点 修理`, 'good'); render(); fx('fix'); });
     // leaving with candidates up keeps the piece as it was (the re-roll is paid)
@@ -234,7 +237,7 @@
       const cur = it.ench[S.slot];
       const card = (e, k) => `<button class="fg-cand" data-cand="${k}"><span class="fg-ctx">✦ ${esc(G.enchantText(e))}</span>${qBar(e)}<small>${range(e, d)}</small></button>`;
       return `${head}<div class="fg-ch">候補を選択</div>
-        <div class="fg-cands">${S.cands.map(card).join('')}<button class="fg-cand keep" data-cand="-1"><span class="fg-ctx">元のまま：${esc(G.enchantText(cur))}</span>${qBar(cur)}<small>${range(cur, d)}</small></button></div>${leave}`;
+        <div class="fg-cands">${S.cands.map(card).join('')}<button class="fg-cand keep" data-cand="-1"><span class="fg-ctx">元のまま：${esc(G.enchantText(cur))}</span>${qBar(cur)}<small>${range(cur, d)}</small></button></div>${G.ui.goBtn('', 'alch-go')}${leave}`;
     }
     const slots = (it.ench || []).map((e, i) => `<button class="fg-slot${S.slot === i ? ' on' : ''}" data-slot="${i}"><span class="fg-stx">✦ ${esc(G.enchantText(e))}</span>${qBar(e)}<small>${range(e, d)}</small></button>`).join('');
     const isM = S.slot === 'm', c = cost(it), ok = (isM || S.slot >= 0) && run.coins >= c;

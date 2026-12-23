@@ -95,7 +95,7 @@ const T = {
   arrival: ['tests/arrival_test.js'], coop_arrival: ['tests/coop/arrival_test.js'],
   startlock: ['tests/startlock_test.js'],
   metatome: ['tests/metatome_test.js'],
-  bounty: ['tests/bounty_test.js'],
+  bounty: ['tests/bounty_test.js'], mpick: ['tests/mpick_test.js'],
   merc: ['tests/merc_test.js'], coop_mercst: ['tests/coop/mercst_test.js'],
   armorlook: ['tests/armorlook_test.js'],
   groundlook: ['tests/groundlook_test.js'],
@@ -150,6 +150,7 @@ const MAP = [
   [/^js\/arrival\.js$|^js\/coop\/(arrival|host|core)\.js$|^tests\/coop\/arrival_test\.js$/, ['coop_arrival']],
   [/^js\/(arrival|meta|world)\.js$|^tests\/startlock_test\.js$/, ['startlock']], // (the first boon holds the player in the lift chamber until it is chosen: every way out tried, the screen brought back, kept in saves)
   // (手配書 and なじみの傭兵: bought, chosen in the lift chamber, counted, paid once, kept through a mid-area save, one mercenary)
+  [/^js\/(ui|classes|bounty|forge|mobile)\.js$|^css\/mobile\.css$|^tests\/mpick_test\.js$/, ['mpick']], // (a phone's choice for good: what is tapped lights up, the button under it takes it; a PC's click takes at once)
   [/^js\/(bounty|meta|arrival|rooms2|midsave|runlog|flask|statusui)\.js$|^css\/meta\.css$|^tests\/bounty_test\.js$/, ['bounty']],
   // (the five mercenaries: figures, blows, down and up, healing, the next area, the great foes of an elite one on one storey and on several; the others' view of them)
   [/^js\/(mercfigs|rooms2|world|enemies|hunt|bosses|combat|warmup)\.js$|^tests\/merc_test\.js$/, ['merc']],

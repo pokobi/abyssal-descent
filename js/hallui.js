@@ -86,11 +86,7 @@
   .hs-note{margin-top:8px;font-size:12px;line-height:1.6;color:var(--dim);text-align:center}
   .mt-foot .hs-sp{margin-left:auto}
   .mt-foot .hs-sp ~ .btn.primary{margin-left:0}
-  /* a phone: buttons a finger presses, and the foot kept in view at the bottom while the screen scrolls */
-  html.m .hs-opt{min-height:64px}
-  html.m :is(.mt-wrap,.mc-wrap,.set-panel) :is(.mt-foot,.hs-foot){position:sticky;bottom:-14px;z-index:3;margin-left:-16px;margin-right:-16px;padding:10px 16px 14px;
-    background:linear-gradient(180deg,#1a1712,#110f0c);border-top:1px solid rgba(170,138,84,.32);box-shadow:0 -10px 14px -6px rgba(0,0,0,.7)}
-  html.m :is(.mt-foot,.hs-foot) .btn{min-height:46px}
+  /* (a phone's look of all of it: css/mobile.css) */
   /* the tabs of one screen (the bench's: its classes, their branches) - words on a rule, the one open lit and underlined in gold */
   .hs-tabs{display:flex;justify-content:center;gap:4px;margin:4px auto 10px;border-bottom:1px solid rgba(170,138,84,.28);width:min(560px,100%)}
   .hs-tab{pointer-events:auto;cursor:pointer;position:relative;flex:1 1 0;padding:9px 14px 10px;font:inherit;font-size:14.5px;font-weight:700;letter-spacing:.1em;color:#a89a7e;background:none;border:0;

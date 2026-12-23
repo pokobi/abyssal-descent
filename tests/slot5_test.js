@@ -183,14 +183,14 @@ const PORT = +process.env.COOP_PORT || 9993;
     // phone: the same choice when an event gives a skill with every slot full; it fits the screen and a tap on a slot takes it
     await m.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 1, mobile: false }); await sleep(300); await m.eval('window.__mobile.layout(); 1'); await sleep(400);
     await m.eval(`(() => { const P = G.player; for (let i = 1; i < 5; i++) if (!P.skills[i]) P.skills[i] = G.abilities.makeSlot(${JSON.stringify(SK)}.find((id) => !P.skills.some((s) => s && s.id === id))); G.game.run.coins = 5000; G.ui.clearScreen(); G.game.state = 'playing';
-      const keep = Math.random; Math.random = () => 0.3; try { G.Areas.runEvent({ ev: G.Areas.EVENTS.find((e) => e.id === 'peddler') }); document.querySelector('#screens .choice').click(); } finally { Math.random = keep; } })(); 1`);
+      const keep = Math.random; Math.random = () => 0.3; try { G.Areas.runEvent({ ev: G.Areas.EVENTS.find((e) => e.id === 'peddler') }); document.querySelector('#screens .choice').click(); document.querySelector('#screens .pick-go').click(); } finally { Math.random = keep; } })(); 1`);
     await sleep(500);
     const mb = JSON.parse(await m.eval(`JSON.stringify((() => { const s = document.querySelector('#screens .skp'); if (!s) return { up: false }; const r = s.getBoundingClientRect(), b = s.querySelector('#c-cancel').getBoundingClientRect(); return { up: true, slots: s.querySelectorAll('.skp-slot').length, inW: r.left >= -1 && r.right <= innerWidth + 1, state: G.game.state, ids: G.player.skills.map((k) => k && k.id) }; })())`));
     if (process.env.SLOT5_SHOTS) await m.shot(process.env.SLOT5_SHOTS + '/swap_phone.png');
     check(mb.up && mb.slots === 4 && mb.inW && mb.state === 'modal', `phone: an event's skill with every slot full asks the same way, within the screen's width (${JSON.stringify(mb)})`);
-    const tk = await m.eval(`(() => { const el = document.querySelector('#screens .skp-slot[data-i="3"]'); el.scrollIntoView({ block: 'center' }); el.click(); return 1; })()`); await sleep(400);
+    const tk = await m.eval(`(() => { const el = document.querySelector('#screens .skp-slot[data-i="3"]'); el.scrollIntoView({ block: 'center' }); el.click(); const b = document.querySelector('#screens .pick-go'), lit = el.classList.contains('hl') && !b.disabled && G.game.state === 'modal'; b.click(); return lit; })()`); await sleep(400);
     const after = JSON.parse(await m.eval('JSON.stringify(G.player.skills.map((k) => k && k.id))'));
-    check(tk && after[3] !== mb.ids[3] && after[1] === mb.ids[1] && after[2] === mb.ids[2] && after[4] === mb.ids[4], `phone: the slot tapped takes it, the others stay (${mb.ids.join(', ')} → ${after.join(', ')})`);
+    check(tk && after[3] !== mb.ids[3] && after[1] === mb.ids[1] && after[2] === mb.ids[2] && after[4] === mb.ids[4], `phone: the slot tapped is lit and the button takes it, the others stay (${mb.ids.join(', ')} → ${after.join(', ')})`);
     check(!m.errs.length, 'phone: no errors' + (m.errs.length ? ': ' + m.errs.slice(-2).join(' | ').slice(0, 300) : ''));
   } catch (e) { check(false, 'crashed: ' + (e && e.message || e)); }
   finally { ch.close(); srv.close(); }

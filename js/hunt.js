@@ -429,7 +429,7 @@
     const t = H.aim(b, dt);
     if (t.lost) {
       // (dazed by a wall it ran into, bosses4.js stunned: that runs out first, where it stands)
-      if (b.state === 'stunned' && b.stunUntil !== undefined) { b.onMerc = false; return up0.apply(this, arguments); }
+      if (b.state === 'stunned' && b.stunUntil !== undefined) { b.onMerc = false; return H.onOwn(b, () => up0.apply(this, arguments)); } // (on the floor it stands on)
       b.t = (b.t || 0) + dt; seek(b, dt); return;
     }
     H.sight(b, t.pos, t.swap, dt);

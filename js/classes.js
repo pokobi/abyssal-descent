@@ -548,10 +548,10 @@
       <div class="pk-head"><div class="pk-title">秘伝 ${CL.TIER[tier]}</div><div class="pk-cls">${c.icon} ${esc(c.name)}「${esc(c.pas.name)}」</div></div>
       ${cards}
       ${foot ? `<div class="pk-foot">${foot}</div>` : ''}
-    </div>${keys}</div>` : `<div class="pk-wrap" style="--cc:${c.col}">
+    </div>${keys}${G.ui.goRow()}</div>` : `<div class="pk-wrap" style="--cc:${c.col}">
       <div class="pk-head"><div class="pk-title">秘伝 ${CL.TIER[tier]}</div><div class="pk-cls">${c.icon} ${esc(c.name)}「${esc(c.pas.name)}」</div></div>
       ${cards}
-      ${keys}
+      ${keys}${G.ui.goRow()}
       ${foot ? `<div class="pk-foot">${foot}</div>` : ''}
     </div>`;
   };
@@ -570,9 +570,8 @@
     const pair = pairs[tier];
     const s = G.ui.screen(CL.perkHTML(c, tier, CL.perksOf(P).map((id) => CL.PERK[id]), !!o.tome, pair), o.tome ? 'live tome' : 'live');
     G.ui.redeal(s);
-    let picked = false, hl = 0;
+    let picked = false;
     const els = [...s.querySelectorAll('.pk-card')];
-    const paint = () => els.forEach((el, k) => el.classList.toggle('hl', k === hl));
     const pick = (i) => {
       if (picked || !pair[i]) return; picked = true;
       els.forEach((el, k) => el.classList.add(k === i ? 'picked' : 'unpicked'));
@@ -590,9 +589,8 @@
         if (after) { GM.state = 'playing'; after(); } else GM.resume();
       }, 320);
     };
-    els.forEach((el, k) => { el.onclick = () => pick(k); el.onmouseenter = () => { if (!picked) { hl = k; paint(); } }; });
-    paint();
-    G.ui._buffApi = { pick: (i) => pick(i), move: (d) => { if (picked) return; hl = (hl + d + pair.length) % pair.length; paint(); G.sfx.ui('click'); }, confirm: () => pick(hl), reroll: () => {} };
+    const lit = G.ui.wireCards(els, s.querySelector('.pick-go'), pick, () => picked);
+    G.ui._buffApi = { pick: (i) => pick(i), move: lit.move, confirm: lit.confirm, reroll: () => {} };
     G.ui._buffKeys = (code) => { if (code === 'Digit1' || code === 'Numpad1') pick(0); else if (code === 'Digit2' || code === 'Numpad2') pick(1); else if (code === 'Digit3' || code === 'Numpad3') pick(2); else if (code === 'ArrowLeft' || code === 'ArrowRight') G.ui._buffApi.move(code === 'ArrowLeft' ? -1 : 1); };
     setTimeout(() => G.sfx.ui('card'), 120); setTimeout(() => G.sfx.ui('card'), 260);
   };

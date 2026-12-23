@@ -345,7 +345,7 @@
   // details and the buttons, and goes through the screen's parts a page at a time, the part taught lit; 次へ goes on, the last closes it.
   // Time stands already (a screen is up). Another tab of the bench: the card back to the HUD, the tour kept until the bench is shown again
   const CLS_PAGES = [
-    { title: 'クラスの選択', lines: ['左の一覧でクラスを選択', '右下のボタンで決定'], lit: ['.cls-list', '#cls-go'] },
+    { title: 'クラスの選択', lines: ['左の一覧でクラスを選択', window.G_MOBILE ? '右上のボタンで決定' : '右下のボタンで決定'], lit: ['.cls-list', '#cls-go'] },
     { title: 'クラスごとに違う', lines: ['武器・スキル・固有効果・秘伝'], lit: ['.cls-detail'] },
     { title: 'いつでも変更', lines: ['降下口のクラス選びの台で変更'], sub: '閉じると今のクラスのまま', lit: ['#cls-back'] },
   ];

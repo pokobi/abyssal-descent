@@ -117,11 +117,9 @@
   html.m #lbar.on{display:block}
   html.m #lbar::before{display:none}
   html.m #lbar .lb-i{position:absolute;width:var(--lbc,40px);pointer-events:auto;touch-action:none}
-  html.m #lbar .lb-ic{width:var(--lbs,40px);height:var(--lbs,40px);border-radius:50%;color:#e2cd9c;
-    background:radial-gradient(circle at 50% 32%,rgba(40,35,28,.74),rgba(12,10,8,.74) 70%);border:1.5px solid rgba(201,164,92,.62);
-    box-shadow:inset 0 0 0 2px rgba(0,0,0,.45),inset 0 0 0 3px rgba(201,164,92,.16),0 2px 8px rgba(0,0,0,.55)}
-  html.m #lbar .lb-ic svg{width:56%;height:56%;stroke-width:1.7}
-  html.m #lbar .lb-i.press .lb-ic{background:radial-gradient(circle at 50% 40%,rgba(120,100,64,.62),rgba(30,24,16,.7) 70%);transform:scale(.93)}
+  html.m #lbar .lb-ic{width:var(--lbs,40px);height:var(--lbs,40px);border-radius:50%;color:#f4ead2;background:rgba(24,22,19,var(--fa));box-shadow:inset 0 0 0 1px rgba(var(--ln),calc(var(--ra) * .62))}
+  html.m #lbar .lb-ic svg{width:54%;height:54%;stroke-width:1.5;filter:drop-shadow(0 0 1.5px rgba(0,0,0,.45))}
+  html.m #lbar .lb-i.press .lb-ic{background:rgba(236,206,140,.34)}
   html.m #lbar .lb-k, html.m #lbar .lb-alt{display:none}
   html.m #lbar .lb-n{opacity:.88;margin-top:2px;font-size:var(--lbf,9px)}
   /* the class worn, at the top left in the hall (between the place's name and the task): its drawing and name on the HUD's dark band,
@@ -136,6 +134,7 @@
   #hall-cls .hc-ic svg{width:24px;height:24px}
   #hall-cls .hc-k{font-size:12px;letter-spacing:.18em;color:#a99c80}
   #hall-cls .hc-n{font-size:18px;font-weight:700;letter-spacing:.1em;color:color-mix(in srgb,var(--cc,#c9a45c) 45%,#f2e4c2);text-shadow:0 1px 2px #000,0 0 8px rgba(0,0,0,.6)}
+  html.m #hall-cls{padding:3px 0 3px 9px;margin-top:7px;border-left-width:2px;border-radius:0;background:none;box-shadow:none;text-shadow:0 0 3px rgba(0,0,0,.62),0 0 9px rgba(0,0,0,.42)}
   `;
   const st = doc.createElement('style'); st.textContent = CSS; doc.head.appendChild(st);
 
@@ -244,7 +243,7 @@
     const u = parseFloat(getComputedStyle(doc.documentElement).getPropertyValue('--u')) || H / 360;
     const o = mine(), k = o.s || 1;
     const s = Math.round(Math.max(43, 40 * u) * k);
-    const fz = Math.max(8, Math.round(9 * u * Math.min(1.3, Math.max(0.85, k)))), cw0 = Math.ceil(fz * 4.1), gap = Math.max(2, Math.round(2 * u)), edge = Math.round(5 * u);
+    const fz = Math.max(11, Math.round(10 * u * Math.min(1.3, Math.max(0.85, k)))), cw0 = Math.ceil(fz * 4.1), gap = Math.max(2, Math.round(2 * u)), edge = Math.round(5 * u);
     const out = (sz, cells) => ({ cells, s: sz, cw: Math.max(sz, cw0), h: sz + 2 + Math.round(fz * 1.15), fz });
     if (o.x !== undefined) {
       // moved: one line, or two where the screen is too narrow for one

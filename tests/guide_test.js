@@ -216,7 +216,7 @@ const SHOTS = process.env.SHOTS || '';
     await p.until("window.G && G.game && G.game.state === 'title'", 90000); await p.booted(); await p.eval(HELP);
     await p.eval("G.save.data.settings.volume = 0; G.sfx.setVolume && G.sfx.setVolume(0); G.game.debug = true; document.getElementById('t-enter').click(); 1"); await sleep(400); await p.eval('play()'); await p.gameFor(0.4);
     const r1 = await J('return gs();');
-    check(r1.step === 'lift' && r1.done.length === 11, 'loaded again: on from where it was ' + JSON.stringify({ step: r1.step, n: r1.done.length }));
+    check(r1.step === 'lift' && r1.done.length === 12, 'loaded again: on from where it was ' + JSON.stringify({ step: r1.step, n: r1.done.length }));
 
     // ---- the lift: the run starts, the hall's guide is over, the first area's hints follow
     const L = await J('const l = G.Lobby.LAYOUT.lift; return [l.x, l.z];');

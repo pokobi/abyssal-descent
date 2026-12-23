@@ -94,7 +94,8 @@ const PORT = +process.env.COOP_PORT || 9955;
     // ---- what is owed: not in the fight; after it, the boon, then the relic; each once
     await p.eval(`(() => { ${TAKE(['clean'])} const b2 = G.game.run.bounty; b2.t[0].n = 2; b2.o = ['b', 'r']; return 1; })()`);
     await p.gameFor(3);
-    check((await p.eval('G.game.state')) === 'playing', 'nothing comes up in the fight');
+    const st = await p.eval("G.game.state + ' ' + document.getElementById('screens').textContent.replace(/\\s+/g, ' ').slice(0, 90)");
+    check(/^playing/.test(st), `nothing comes up in the fight (${st})`);
     await again();
     const R0 = await ev(`${N} return { o: G.game.run.bounty.o, n: n('clean'), due: G.Bounty.due(), plain: (G.U.plainBad || []).length, allies: [G.Rooms2.mercAlly].filter((a) => a && !a.dead).length };`);
     check(R0.o.join() === 'b,r' && String(R0.n) === '2', `taken up again: counted and owed as before (${JSON.stringify(R0)})`);
@@ -103,7 +104,7 @@ const PORT = +process.env.COOP_PORT || 9955;
     const b1 = await p.until("G.game.state === 'buff' && !!document.querySelector('#screens .bs-cards')", 20000).then(() => true).catch(() => false);
     const rar = await ev("return [...document.querySelectorAll('#screens .bs-cards .card .c-rar, #screens .bs-cards .card')].length;");
     const n0 = await p.eval('G.player.buffs.size');
-    check(b1 && rar > 0, 'the area clear: the boon');
+    check(b1 && rar > 0, `the area clear: the boon (${await p.eval("G.game.state + ' ' + document.getElementById('screens').textContent.replace(/\\s+/g, ' ').slice(0, 90)")})`);
     if (SHOTS) { await sleep(800); await p.shot(path.join(SHOTS, 'bounty_boon.png')); }
     await p.eval("document.querySelector('#screens .card').click(); 1");
     await p.until("G.game.run.bounty.o.join() === 'r'", 5000).catch(() => {});
@@ -137,8 +138,11 @@ const PORT = +process.env.COOP_PORT || 9955;
     const Q = await m.ev("return { w: innerWidth, h: innerHeight, r: [...document.querySelectorAll('#screens .bty-card')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }) };");
     check(mu && Q.r.length >= 2 && Q.r.every((r) => r[0] >= 0 && r[1] >= 0 && r[2] <= Q.w && r[3] <= Q.h), `a phone: all of them in view (${JSON.stringify(Q)})`);
     if (SHOTS) await m.p.shot(path.join(SHOTS, 'bounty_phone.png'));
-    await m.p.eval("document.querySelector('#screens .bty-card').click(); 1");
-    check(await m.p.until('!G.Bounty.due()', 4000).then(() => true).catch(() => false), 'a phone: one tap takes it');
+    // (a phone: the poster tapped is sealed, the button under them takes it)
+    await m.p.eval("document.querySelector('#screens .bty-card').click(); 1"); await sleep(700);
+    check(await m.p.eval("G.Bounty.due() && !!document.querySelector('#screens .bty-card.got') && !document.querySelector('#screens .pick-go').disabled"), 'a phone: a tap seals it and takes nothing yet');
+    await m.p.eval("document.querySelector('#screens .pick-go').click(); 1");
+    check(await m.p.until('!G.Bounty.due()', 4000).then(() => true).catch(() => false), 'a phone: the button takes it');
     check(!(m.p.errs || []).length, `a phone: no errors (${(m.p.errs || []).slice(0, 2).join(' | ')})`);
   } catch (e) { check(false, 'the test stopped: ' + ((e && e.stack) || e)); }
   finally { try { ch.close(); } catch (e) { /* */ } try { srv.close(); } catch (e) { /* */ } }

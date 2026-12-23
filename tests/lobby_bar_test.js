@@ -270,12 +270,12 @@ const PORT = +process.env.COOP_PORT || 9987;
         return { n: mine.length, ids: [...document.querySelectorAll('#lbar .lb-i')].map((e) => e.dataset.id).join(), min: Math.min(...mine.map((a) => Math.min(a[2] - a[0], document.querySelector('#lbar .lb-ic').getBoundingClientRect().height))), hit: [...new Set(hit)], on: document.getElementById('lbar').classList.contains('on'), W: innerWidth, H: innerHeight,
           inside: mine.every((a) => a[0] >= 0 && a[2] <= innerWidth && a[1] >= 0 && a[3] <= innerHeight), top: Math.round(Math.min(...mine.map((a) => a[1]))),
           // (the middle of the view: the middle third across, from a third down to two thirds down)
-          mid: mine.some((a) => a[2] > innerWidth / 3 && a[0] < innerWidth * 2 / 3 && a[3] > innerHeight / 3 && a[1] < innerHeight * 2 / 3), low: Math.round(Math.max(...mine.map((a) => a[3]))) }; }; 1`);
+          mid: mine.some((a) => a[2] > innerWidth / 3 && a[0] < innerWidth * 2 / 3 && a[3] > innerHeight / 3 + 2 && a[1] < innerHeight * 2 / 3), low: Math.round(Math.max(...mine.map((a) => a[3]))) }; }; 1`);
     await m.frames(3); await sleep(400);
     const m1 = await MJ('return lay();');
     check(m1.on && m1.n >= 6 && !/bag|settings/.test(m1.ids), 'a phone (844x390): the row shown as buttons (the bag left to the phone\'s own bag button, no settings) ' + m1.ids);
     check(m1.min >= 43 && !m1.hit.length && m1.inside, 'big enough for a finger, clear of the phone\'s buttons and the HUD ' + JSON.stringify(m1));
-    check(m1.top < 20 && m1.low < 390 * 0.2 && !m1.mid, 'along the top, in one line, clear of the middle of the view ' + JSON.stringify([m1.top, m1.low, m1.mid]));
+    check(m1.top < 20 && m1.low < 390 * 0.34 && !m1.mid, 'along the top, in two lines at the most, clear of the middle of the view ' + JSON.stringify([m1.top, m1.low, m1.mid]));
     // a tap opens its screen
     const tp = await MJ("const b = document.querySelector('#lbar .lb-i[data-id=codex] .lb-ic').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];");
     await m.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ id: 1, x: tp[0], y: tp[1] }] }); await sleep(60);
@@ -303,10 +303,11 @@ const PORT = +process.env.COOP_PORT || 9987;
     await m.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 1, mobile: false });
     await m.eval("window.dispatchEvent(new Event('resize')); 1"); await m.frames(4); await sleep(500);
     const e0 = await MJ("const b = document.querySelector('#lbar .lb-i').getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top)];");
+    const eL = await MJ("const L = [...document.querySelectorAll('#lbar .lb-i')].map((b) => b.getBoundingClientRect()); return [Math.round(Math.min(...L.map((r) => r.left))), Math.round(Math.min(...L.map((r) => r.top)))];"); // (in two lines the first button is not the one furthest left)
     await m.eval("G.game.state = 'paused'; G.ui.pause(); document.querySelector('#p-settings').click(); 1"); await sleep(400);
     await m.eval("document.getElementById('m-layout').click(); 1"); await sleep(400);
     const ef = await MJ("const f = document.querySelector('#m-edit .me-b.grp'); if (!f) return null; const r = f.getBoundingClientRect(); return { r: [r.left, r.top, r.right, r.bottom].map(Math.round), rings: f.querySelectorAll('i').length, t: f.textContent };");
-    check(!!ef && ef.rings === m1.n && /降下口のメニュー/.test(ef.t) && Math.abs(ef.r[0] + 3 - e0[0]) <= 2 && Math.abs(ef.r[1] + 3 - e0[1]) <= 2, 'the editor: the row as one frame, a ring for each button, where the row is ' + JSON.stringify([ef, e0]));
+    check(!!ef && ef.rings === m1.n && /降下口のメニュー/.test(ef.t) && Math.abs(ef.r[0] + 3 - eL[0]) <= 2 && Math.abs(ef.r[1] + 3 - eL[1]) <= 2, 'the editor: the row as one frame, a ring for each button, where the row is ' + JSON.stringify([ef, eL]));
     if (ef) {
       // dragged by a finger from its middle to the left, down to a third of the screen
       const fx = (ef.r[0] + ef.r[2]) / 2, fy = (ef.r[1] + ef.r[3]) / 2, tx = fx - 200, ty = fy + 120;
@@ -333,7 +334,7 @@ const PORT = +process.env.COOP_PORT || 9987;
       await m.eval("G.ui.clearScreen(); G.renderer.compile = () => {}; G.game.startRun({ id: 'normal', lv: 0 }, 0); 1"); await m.running(); await sleep(400);
       await m.eval("G.game.state = 'paused'; G.ui.settings(() => G.ui.clearScreen()); document.getElementById('m-layout').click(); 1"); await sleep(400);
       const eR = await MJ("const f = document.querySelector('#m-edit .me-b.grp'); return f ? { t: f.textContent, r: [Math.round(f.getBoundingClientRect().left), Math.round(f.getBoundingClientRect().top)] } : null;");
-      check(!!eR && /降下口のメニュー/.test(eR.t) && Math.abs(eR.r[0] + 3 - e0[0]) <= 4 && Math.abs(eR.r[1] + 3 - e0[1]) <= 4, 'the editor in a run: the frame where it goes in the hall, by its name ' + JSON.stringify([eR, e0]));
+      check(!!eR && /降下口のメニュー/.test(eR.t) && Math.abs(eR.r[0] + 3 - eL[0]) <= 4 && Math.abs(eR.r[1] + 3 - eL[1]) <= 4, 'the editor in a run: the frame where it goes in the hall, by its name ' + JSON.stringify([eR, eL]));
       await m.eval("document.getElementById('me-done').click(); G.ui.clearScreen(); 1"); await sleep(200);
     }
     // upright: the game stops, and no row

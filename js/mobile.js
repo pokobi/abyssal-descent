@@ -661,9 +661,24 @@
     const el = a === 'flask' ? G.ui.flEl : a === 'item1' ? G.ui.itEls && G.ui.itEls[0] : a === 'hp' ? $('hp-wrap') : a === 'stick' ? stickEl : a === 'objective' ? $('objective') : id === 'gun' ? gunEl : id ? btnOf(id).el : null;
     return el && el.getClientRects().length ? el : null;
   };
-  // the pause menu: its buttons two to a row (one under another, they ran past a phone's height)
+  // the pause menu: its buttons two to a row (one under another, they ran past a phone's height), and beside them the run as it stands - the area,
+  // the difficulty, the time, the way walked and to come, the skills and the boons held (css/mobile.css .m-pinfo)
+  const runPlate = () => {
+    const GM = G.game, r = GM.run, P = G.player, R = G.Run; if (!r || r.lobby || !P || !R) return '';
+    const lk = R.look(), box = (o, n) => `<div class="bicon" style="--rc:${(G.RARITY[o.rarity] || {}).color || '#aaa'}" ${G.ui.tipAttr(o)}>${o.icon}${n > 1 ? `<span class="st">${n}</span>` : ''}</div>`;
+    const sk = (P.skills || []).filter(Boolean).map((s) => box(s.def, 0)), bn = [...P.buffs].map(([id, n]) => box(G.BUFF_BY_ID[id], n));
+    return `<div class="panel m-pinfo"><div class="mp-h"><b>エリア ${GM.area}<small> / ${R.areas()}</small></b><span class="mp-d" style="--dc:${lk.col}">${lk.label}</span><span class="mp-t">⏱ ${G.U.time(r.playT !== undefined ? r.playT : GM.time - r.startT)}</span></div>
+      <div class="mp-w">${G.ui.routeHTML()}</div>
+      <div class="mp-s">スキル</div><div class="mp-g">${sk.join('') || '<span class="mp-n">なし</span>'}</div>
+      <div class="mp-s">加護<small>${P.buffs.size}</small></div><div class="mp-g">${bn.join('') || '<span class="mp-n">なし</span>'}</div></div>`;
+  };
   const pause0 = G.ui.pause;
-  G.ui.pause = function () { const r = pause0.apply(this, arguments); const c = doc.querySelector('#screens .panel #p-resume'); if (c && c.parentElement) c.parentElement.classList.add('m-pcol'); return r; };
+  G.ui.pause = function () {
+    const r = pause0.apply(this, arguments), c = doc.querySelector('#screens .panel #p-resume'), pn = c && c.closest('.panel');
+    if (c && c.parentElement) c.parentElement.classList.add('m-pcol');
+    if (pn && !(pn.nextElementSibling && pn.nextElementSibling.classList.contains('m-pinfo'))) { pn.classList.add('m-pmain'); pn.insertAdjacentHTML('afterend', runPlate()); }
+    return r;
+  };
 
   // keep the page still (no pull-to-refresh / bounce / zoom)
   const vp = doc.querySelector('meta[name=viewport]');

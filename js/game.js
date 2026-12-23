@@ -1319,7 +1319,7 @@
       // (and, while the drivers compile, where the gates' signs will hang and their faces: areas.js prepClear - they held the clear's frame)
       const prep = G.Areas.prepClear ? G.Areas.prepClear(w) : null;
       // (waited for to its end - 15 s at most - and not begun with some of it left for the fight: the first area of a field makes the most)
-      GM._warmP = Promise.all([ready, prep, G.AutoQ ? G.AutoQ.warm() : null]).then(() => { if (G.world === w) firstFrameAhead(); GM._warming = false; G.Warm.tell = null; fade.classList.remove('ld'); if (!had) fade.classList.remove('on'); if (kit) G.Warm.kitGone(kit); });
+      GM._warmP = Promise.all([ready, prep, G.AutoQ ? G.AutoQ.warm() : null]).catch((e) => console.error(e)).then(() => { /* (whatever failed is made in play: never left black) */ if (G.world === w) firstFrameAhead(); GM._warming = false; G.Warm.tell = null; fade.classList.remove('ld'); if (!had) fade.classList.remove('on'); if (kit) G.Warm.kitGone(kit); });
     } else { if (G.Warm) G.Warm.world(); if (G.Areas.prepClear) G.Areas.prepClear(w); }
   };
   // What the first frame after an area's fade did for the first time, done while it is still black (the end of enterArea's warm-up):
@@ -2320,7 +2320,7 @@
         G.ui.toast(`📘 ${d.icon} ${d.name} Lv${x.lv + 2}`, 'good'); G.ui.refreshWeapon(); G.ui.buildAbilityRow && G.ui.buildAbilityRow();
         const a = G.world && G.world.workshop && G.world.workshop.tome; if (a) G.fx.sparks(a.clone().setY(a.y + 0.3), V(0, 1, 0), 18, 0x80a0ff, 4);
       } };
-    }).concat([{ icon: '↩', label: 'やめる', onPick: () => {} }]));
+    }).concat([{ icon: '↩', label: 'やめる', out: true, onPick: () => {} }]), { pick: true });
   };
   // the price tags over the two workshops (as a stand's: written again when what you carry changed)
   function buildWsTags(w) {
@@ -2353,8 +2353,8 @@
       P.addBuff(ob.id); G.ui.toast(`🏺 ${r.icon} ${r.name} → ${ob.icon} ${ob.name} に入れ替えた`, 'good'); G.ui.gain(Object.assign({ kind: 'buff' }, ob));
       if (o.onDone) o.onDone();
     } }; });
-    opts.push({ icon: '✖', label: o.cancelLabel || 'やめる', sub: o.cancelSub || '', onPick: () => { if (o.onCancel) o.onCancel(); } });
-    modal('🏺 遺物が満杯 — 入れ替える遺物を選ぶ', `${ob.icon} <b>${ob.name}</b>：${ob.desc}<br>遺物は3つまで。手放す遺物を選んでください。`, opts);
+    opts.push({ icon: '✖', label: o.cancelLabel || 'やめる', sub: o.cancelSub || '', out: true, onPick: () => { if (o.onCancel) o.onCancel(); } });
+    modal('🏺 遺物が満杯 — 入れ替える遺物を選ぶ', `${ob.icon} <b>${ob.name}</b>：${ob.desc}<br>遺物は3つまで。手放す遺物を選んでください。`, opts, { pick: true, note: o.cancelSub });
   };
   GM.relicCount = () => [...P.buffs.keys()].filter((id) => G.BUFF_BY_ID[id] && G.BUFF_BY_ID[id].cat === 'relic').length;
   // the stand of kind 'forge': one re-roll of an armour enchantment (forge.js), at the armour workshop's price for the piece chosen;
@@ -2648,7 +2648,7 @@
       const ikey = 'o' + ob.id + coins + P.wIdx + ((o.kind === 'forge' || o.kind === 'tome') && !o.free ? GM.priceLabel(o) : '');
       if (G.ui._ikey !== ikey) {
         const info = describeOffer(o);
-        G.ui.showInteract({ key: ikey, icon: o.kind === 'armor' ? G.armorIcon(ob) : ob.icon, kc: o.kind === 'item' && G.InvUI.kindCls ? G.InvUI.kindCls({ type: 'item', id: ob.id }) : '', el: G.Elem.tagOf(ob), name: ob.name, rc: G.ui.R(ob.rarity), cat: info.cat, desc: U.esc(ob.desc), stats: info.stats, note: withShopNote(info.note, 'offer'), price: (o.kind === 'forge' || o.kind === 'tome') && !o.free ? GM.priceLabel(o) : o.price, afford: coins >= ((o.kind === 'forge' || o.kind === 'tome') && !o.free ? (o.kind === 'forge' ? GM.forgeRange()[0] : GM.tomeRange()[0]) : o.price), action: info.action || '購入' });
+        G.ui.showInteract({ key: ikey, icon: o.kind === 'armor' ? G.armorIcon(ob) : ob.icon, kc: o.kind === 'item' && G.InvUI.kindCls ? G.InvUI.kindCls({ type: 'item', id: ob.id }) : '', el: G.Elem.tagOf(ob), name: ob.name, rc: G.ui.R(ob.rarity), cat: info.cat, desc: window.G_MOBILE && o.kind === 'armor' && !ob.mythic ? '' : U.esc(ob.desc), stats: info.stats, note: withShopNote(info.note, 'offer'), price: (o.kind === 'forge' || o.kind === 'tome') && !o.free ? GM.priceLabel(o) : o.price, afford: coins >= ((o.kind === 'forge' || o.kind === 'tome') && !o.free ? (o.kind === 'forge' ? GM.forgeRange()[0] : GM.tomeRange()[0]) : o.price), action: info.action || '購入' });
       }
     } else if (best.type === 'fountain') {
       const F = GM.FOUNTAIN, used = !!GM.shop.fountUsed, cost = GM.fountainCost(), full = P.hp >= P.stats.maxHp;
@@ -2895,7 +2895,7 @@
             if (x.pile) { P.pileTome = (P.pileTome || 0) + 1; G.sfx.ui('rare'); done(); }
             else { x.s.lv = x.lv + 1; x.s.maxCd = G.abilities.cdOf(x.s); done(); G.sfx.magic(P.pos, 'holy'); }
           } };
-        }));
+        }), { pick: true });
       }
       // (off the rack: the right hand reaches for it and takes it; the weapon comes into your hands when the move is done - arsenal.js)
       const fin = (eq) => { if (rack) G.Arsenal.rackTake(o.kind, ob, o.mesh, eq); else eq(); };
@@ -2904,7 +2904,7 @@
       if (o.kind === 'weapon') {
         const mkW = () => { const nw = G.weapons.make(ob.id); nw.ver++; nw.mag = G.weapons.stats(nw).mag; return nw; };
         if (P.weapons.length < P.stats.weaponSlots) { P.weapons.push(mkW()); done(); const ni = P.weapons.length - 1; fin(() => G.weapons.switchTo(ni)); return; }
-        return modal('交換する武器を選択', `${ob.icon} <b>${ob.name}</b> と交換する武器を選んでください。手放す武器は<b>下取り</b>されます（買値の${Math.round(G.Pawn.RATE * 100)}%${P.has('e_salvage') ? '＋鉄屑回収30%' : ''}・初期装備は0🪙）。`, G.weapons.gunsInOrder().map((pw) => [pw, P.weapons.indexOf(pw)]).map(([pw, i]) => ({ icon: pw.def.icon, label: `${G.weapons.keyLabel(pw)}${pw.def.name}　→ 下取り +${U.fmt(G.Pawn.tradeValue(pw))}🪙`, sub: G.RARITY[pw.def.rarity].name + (Object.keys(pw.atts).length ? ' · アタッチメント' + Object.keys(pw.atts).length + '個はインベントリへ' : ''), onPick: () => { G.Pawn.tradeIn(pw); GM.stashAtts(pw); P.weapons[i] = mkW(); P.wIdx = i; done(); fin(() => G.weapons.equip(false)); } })));
+        return modal('交換する武器を選択', `${ob.icon} <b>${ob.name}</b> と交換する武器を選んでください。手放す武器は<b>下取り</b>されます（買値の${Math.round(G.Pawn.RATE * 100)}%${P.has('e_salvage') ? '＋鉄屑回収30%' : ''}・初期装備は0🪙）。`, G.weapons.gunsInOrder().map((pw) => [pw, P.weapons.indexOf(pw)]).map(([pw, i]) => ({ icon: pw.def.icon, label: `${G.weapons.keyLabel(pw)}${pw.def.name}　→ 下取り +${U.fmt(G.Pawn.tradeValue(pw))}🪙`, sub: G.RARITY[pw.def.rarity].name + (Object.keys(pw.atts).length ? ' · アタッチメント' + Object.keys(pw.atts).length + '個はインベントリへ' : ''), onPick: () => { G.Pawn.tradeIn(pw); GM.stashAtts(pw); P.weapons[i] = mkW(); P.wIdx = i; done(); fin(() => G.weapons.equip(false)); } })), { pick: true });
       }
       if (o.kind === 'ult') {
         const give = () => { P.skills[0] = G.abilities.makeSlot(ob.id); P.skills[0].cd = 20; G.ui.buildAbilityRow && G.ui.buildAbilityRow(); done(); };
@@ -3392,7 +3392,8 @@
         const api = G.InvUI.isOpen() ? null : G.ui._buffApi; // looking at the inventory: the cards behind it don't react
         if (api) {
           if (I.wheel) api.move(Math.sign(I.wheel));
-          if (I.pressed.Enter || (I.locked && I.mpressed[0])) api.confirm();
+          // (a phone's finger on another card is a press of the mouse too, and there the button under the cards is what takes one)
+          if (I.pressed.Enter || (I.locked && I.mpressed[0] && !window.G_MOBILE)) api.confirm();
           if (I.hit('reload')) api.reroll(); // (the reroll is on the reload's key, wherever it is bound - the screen names that key)
         }
         const mv = moveKeys();

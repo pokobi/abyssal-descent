@@ -206,14 +206,7 @@
   .ar-note{grid-column:1/-1;font-size:12px;color:var(--dim);margin:2px 0 4px}
   .ar-wrap .mt-foot{margin-top:6px}
   .ar-wrap .mt-foot .btn[disabled]{opacity:.38;cursor:default}
-  /* a phone: the screen scrolls as a whole (zoomed down); the set worn stays at the top, the foot at the bottom */
-  html.m .ar-wrap{display:block;height:auto}
-  html.m .ar-list{overflow:visible;flex:none;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
-  html.m .ar-now{position:sticky;top:-18px;z-index:4;margin-left:-16px;margin-right:-16px;padding:8px 16px;background:linear-gradient(180deg,#14110d,#0f0d0a);border-width:0 0 1px;border-radius:0;box-shadow:0 8px 12px -6px rgba(0,0,0,.7)}
-  html.m .ar-sl{min-height:42px}
-  html.m .ar-ch{min-height:38px;padding:4px 12px}
-  html.m .ar-c{min-height:64px}
-  html.m .ar-pk{grid-template-columns:96px repeat(3,minmax(0,1fr))}
+  /* (a phone, where the screen scrolls as a whole: css/mobile.css) */
   `;
   { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); }
 

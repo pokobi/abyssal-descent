@@ -1327,7 +1327,7 @@
   UI.help = function (back) {
     const S = G.save.data.settings;
     const k = (a, b) => `<kbd>${a}</kbd><span>${b}</span>`;
-    const s = UI.screen(`<div class="panel" style="width:min(820px,94vw)">${G.HallUI ? G.HallUI.title('keys', '操作方法') : '<h2>🎮 操作方法</h2>'}
+    const s = UI.screen(`<div class="panel help-panel" style="width:min(820px,94vw)">${G.HallUI ? G.HallUI.title('keys', '操作方法') : '<h2>🎮 操作方法</h2>'}
       <div class="keys">
         ${k(['forward', 'left', 'back', 'right'].map(G.K).join(' '), '移動')}${k(G.K('jump'), 'ジャンプ・段差の前で長押しでよじ登り')}${k('空中で' + G.K('crouch'), 'パイルドライバー')}
         ${k(G.K('sprint'), S.autoSprint ? '押している間 歩く' : S.sprintTap === false ? '押している間 スプリント' : 'スプリント・1回押すと継続')}${k(G.BIND.crouch.map(G.input.codeName).filter((v, i, a) => a.indexOf(v) === i).join(' / '), 'しゃがみ・スプリント中はスライディング')}
@@ -1341,7 +1341,7 @@
       </div>
       <h3>流れ</h3>
       <div style="font-size:13.5px;line-height:1.7;color:#ddd3c0">目標を達成すると門が開く・門の上の札が行き先<br>7エリアごとに守護者・その手前はショップ<br>シールドにはEMP・雷・爆発が有効</div>
-      <div style="margin-top:18px;text-align:right"><button class="btn" id="h-back">↩ 戻る</button></div></div>`, 'dim');
+      <div class="help-ft" style="margin-top:18px;text-align:right"><button class="btn" id="h-back">↩ 戻る</button></div></div>`, 'dim');
     s.querySelector('#h-back').onclick = () => { G.sfx.ui('click'); back(); };
   };
   // words without the picture in front of them (the settings' rows and tabs, the key-binding screen's names)
@@ -1427,7 +1427,7 @@
       const s = UI.screen(`<div class="panel" style="width:min(520px,94vw);text-align:center">${G.HallUI ? G.HallUI.title('warn', '本当にリセットしますか？') : '<h2>⚠ 本当にリセットしますか？</h2>'}
         <div style="font-size:15px;color:#ecdcb8;margin:8px 0"><b>${kinds[k][0]}</b></div>
         <div style="font-size:13px;color:#ddd3c0;line-height:1.6">${kinds[k][1]}<br><b style="color:#ff8a7a">この操作は元に戻せません。</b>${G.game && G.game.run && G.game.state !== 'title' ? '<br>プレイ中のランはそのまま終了します。' : ''}</div>
-        <div style="display:flex;gap:10px;justify-content:center;margin-top:18px"><button class="btn primary" id="rs-yes" style="background:#8a2a2a">リセットする</button><button class="btn" id="rs-no">やめる</button></div></div>`, 'dim');
+        <div style="display:flex;gap:10px;justify-content:center;margin-top:18px"><button class="btn primary" id="rs-yes" style="background:#8a2a2a;color:#fff2e6">リセットする</button><button class="btn" id="rs-no">やめる</button></div></div>`, 'dim');
       s.querySelector('#rs-no').onclick = () => { G.sfx.ui('click'); pick(); };
       s.querySelector('#rs-yes').onclick = () => { G.sfx.ui('select'); G.save.reset(k); if (G.game) G.game.state = 'title'; s.querySelector('.panel').innerHTML = '<h2>リセットしました</h2><div style="margin-top:8px">再読み込みします…</div>'; setTimeout(() => location.reload(), 500); };
     };
@@ -1520,7 +1520,29 @@
     lastPick = { k, t };
     return true;
   };
+  // ---- one of a few, for good: a boon, a perk, what a trade gave, the skill given up ----
+  // A PC looks with the pointer and takes with the click. A finger does both at once: on a phone what is pressed lights up (another
+  // pressed: that one instead) and the button under them all takes what is lit; it cannot be pressed until something is.
+  // UI.goBtn: that button, nothing on a PC; UI.goRow: the same in a row of its own.
+  UI.goBtn = (label, cls) => (window.G_MOBILE ? `<button class="btn primary pick-go${cls ? ' ' + cls : ''}" disabled>${label || '選ぶ'}</button>` : '');
+  UI.goRow = () => (window.G_MOBILE ? `<div class="bs-actions">${UI.goBtn()}</div>` : '');
+  // UI.wireCards: els, what is pressed; go, the button (null on a PC: the first is lit, the pointer lights, a click takes); take(k), once
+  // it is decided; over(), decided already; ok(k), may it be lit. Returns what the wheel, the arrows and Enter do
+  UI.wireCards = function (els, go, take, over, ok) {
+    let hl = go ? -1 : 0;
+    const n = els.length;
+    const paint = () => { els.forEach((el, k) => el.classList.toggle('hl', k === hl)); if (go) go.disabled = hl < 0; };
+    const light = (k) => { if (over() || (ok && !ok(k)) || k === hl) return; hl = k; paint(); G.sfx.ui('click'); };
+    els.forEach((el, k) => { el.onclick = go ? () => light(k) : () => take(k); if (!go) el.onmouseenter = () => { if (!over()) { hl = k; paint(); } }; });
+    if (go) go.onclick = () => { if (hl >= 0 && !over()) take(hl); };
+    paint();
+    return { move: (d) => { if (over()) return; hl = hl < 0 ? (d > 0 ? 0 : n - 1) : (hl + d + n) % n; paint(); G.sfx.ui('click'); }, confirm: () => { if (hl >= 0) take(hl); } };
+  };
+  // (opt.pick: one of the rows, for good - see above. opt.note: what turning them all down means, beside the button that does. A row
+  // marked out: it only leaves - on a phone it is that button)
   UI.choice = function (title, desc, options, cancel, opt) {
+    const two = !!(window.G_MOBILE && opt && opt.pick), last = options[options.length - 1]; let off = 'キャンセル';
+    if (two && cancel && options.length > 1 && last.out) { cancel = last.onPick; off = last.label; options = options.slice(0, -1); }
     // (one way back is enough: with the button at the foot, the row that says the same is left out - and the button does what the row did:
     // back to the counter the question was asked at, not out of it)
     if (cancel && options.length > 1 && options[options.length - 1].label === 'やめる') { cancel = options[options.length - 1].onPick; options = options.slice(0, -1); }
@@ -1528,16 +1550,18 @@
     // without one - a counter you come back to shows it always)
     const coins = !!(opt && opt.coins) || /所持 🪙/.test(desc || '');
     if (coins) desc = desc.replace(/所持 🪙[\d,]+[　 ]*/g, '').replace(/(?:<br>|[　 ])+$/, '');
-    const s = UI.screen(`<div class="panel" style="width:min(520px,94vw);position:relative">${coins ? UI.coinBox('float') : ''}<h2>${title}</h2>${desc ? `<div style="font-size:13.5px;color:#ddd3c0;line-height:1.6">${desc}</div>` : ''}<div class="choice-list">${options.map((o, i) => `<div class="choice${o.disabled ? ' disabled' : ''}" data-i="${i}" ${o.tip ? o.tip : ''}><span class="ci">${o.icon}</span><div style="flex:1"><b>${U.esc(o.label)}</b>${o.sub ? `<div style="font-size:12px;color:var(--dim)">${o.sub}</div>` : ''}</div>${o.aside ? `<button class="choice-aside" data-i="${i}" title="${U.esc(o.aside.tip || '')}"${o.aside.hidden ? ' style="visibility:hidden" tabindex="-1"' : ''}>${o.aside.icon}</button>` : ''}</div>`).join('')}</div>${cancel ? '<div style="margin-top:14px;text-align:right"><button class="btn small" id="c-cancel">キャンセル</button></div>' : ''}</div>`, 'dim');
+    const s = UI.screen(`<div class="panel" style="width:min(520px,94vw);position:relative">${coins ? UI.coinBox('float') : ''}<h2>${title}</h2>${desc ? `<div style="font-size:13.5px;color:#ddd3c0;line-height:1.6">${desc}</div>` : ''}<div class="choice-list">${options.map((o, i) => `<div class="choice${o.disabled ? ' disabled' : ''}" data-i="${i}" ${o.tip ? o.tip : ''}><span class="ci">${o.icon}</span><div style="flex:1"><b>${U.esc(o.label)}</b>${o.sub ? `<div style="font-size:12px;color:var(--dim)">${o.sub}</div>` : ''}</div>${o.aside ? `<button class="choice-aside" data-i="${i}" title="${U.esc(o.aside.tip || '')}"${o.aside.hidden ? ' style="visibility:hidden" tabindex="-1"' : ''}>${o.aside.icon}</button>` : ''}</div>`).join('')}</div>${two ? `<div class="ch-ft">${opt.note ? `<span>${opt.note}</span>` : ''}${cancel ? `<button class="btn" id="c-cancel">${U.esc(off)}</button>` : ''}${UI.goBtn()}</div>` : cancel ? '<div style="margin-top:14px;text-align:right"><button class="btn small" id="c-cancel">キャンセル</button></div>' : ''}</div>`, 'dim');
     s.querySelectorAll('.choice-aside').forEach((el) => el.onclick = (ev) => { ev.stopPropagation(); G.sfx.ui('click'); const a = options[+el.dataset.i].aside; if (a && a.onPick) a.onPick(); });
-    s.querySelectorAll('.choice').forEach((el) => el.onclick = () => {
-      const o = options[+el.dataset.i];
-      // unaffordable / unavailable options are greyed out and simply don't respond
-      if (o.disabled) { G.sfx.ui('deny'); el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); return; }
+    const rows = [...s.querySelectorAll('.choice')];
+    // unaffordable / unavailable options are greyed out and simply don't respond
+    const ok = (k) => { if (!options[k].disabled) return true; const el = rows[k]; G.sfx.ui('deny'); el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); return false; };
+    const take = (k) => {
+      const o = options[k]; if (!ok(k)) return;
       // (a choice is known by its key, else by its icon and its words without the numbers in them: "残り2" and "残り1" are the same row)
       if (!UI.quickGuard(o.key || o.icon + '|' + String(o.label).replace(/[\d,]+/g, ''))) return;
       G.sfx.ui('click'); o.onPick();
-    });
+    };
+    if (two) UI.wireCards(rows, s.querySelector('.pick-go'), take, () => false, ok); else rows.forEach((el, k) => { el.onclick = () => take(k); });
     if (cancel) s.querySelector('#c-cancel').onclick = () => { G.sfx.ui('click'); cancel(); };
   };
 
@@ -1550,7 +1574,7 @@
     const own = o.slots.map((i) => {
       const sk = P.skills[i], key = G.input.skillKey(i);
       const val = o.trade && G.Pawn ? G.Pawn.tradeText(sk) : '';
-      return `<div class="skp-slot" data-i="${i}" style="--rc:${R(sk.def.rarity)}">${SU.skillTip(sk, key)}<div class="skp-go"><b>[${esc(key)}] と入れ替える</b>${val ? `<span>${val}</span>` : ''}</div></div>`;
+      return `<div class="skp-slot" data-i="${i}" style="--rc:${R(sk.def.rarity)}">${SU.skillTip(sk, key)}${window.G_MOBILE ? (val ? `<div class="skp-go"><span>${val}</span></div>` : '') : `<div class="skp-go"><b>[${esc(key)}] と入れ替える</b>${val ? `<span>${val}</span>` : ''}</div>`}</div>`;
     }).join('');
     const s = UI.screen(`<div class="panel skp${o.slots.length < 2 ? ' one' : ''}">
       <h2>${o.title}</h2>${o.why ? `<div class="skp-why">${o.why}</div>` : ''}
@@ -1558,10 +1582,12 @@
         <div class="skp-new"><div class="skp-lab">入手する${o.def.ult ? 'アルティメット' : 'スキル'}</div>${SU.skillTip(o.nw, '新')}</div>
         <div class="skp-own"><div class="skp-lab">${o.slots.length > 1 ? '手放す枠を選択' : '今のアルティメット'}</div><div class="skp-list">${own}</div></div>
       </div>
-      <div class="skp-act">${o.keepSub ? `<span>${o.keepSub}</span>` : ''}<button class="btn" id="c-cancel">${esc(o.keepLabel || '入れ替えない')}</button></div>
+      <div class="skp-act">${o.keepSub ? `<span>${o.keepSub}</span>` : ''}<button class="btn" id="c-cancel">${esc(o.keepLabel || '入れ替えない')}</button>${UI.goBtn('入れ替える')}</div>
     </div>`, 'dim');
     let done = false;
-    s.querySelectorAll('.skp-slot').forEach((el) => { el.onclick = () => { if (done) return; done = true; G.sfx.ui('select'); o.pick(+el.dataset.i); }; });
+    const slots = [...s.querySelectorAll('.skp-slot')], go = s.querySelector('.pick-go');
+    const take = (k) => { if (done) return; done = true; G.sfx.ui('select'); o.pick(+slots[k].dataset.i); };
+    if (go) UI.wireCards(slots, go, take, () => done); else slots.forEach((el, k) => { el.onclick = () => take(k); });
     s.querySelector('#c-cancel').onclick = () => { if (done) return; done = true; G.sfx.ui('click'); o.keep(); };
   };
 
@@ -1578,7 +1604,7 @@
       <div class="bs-title">${opts.title || 'CHOOSE A BOON'}</div>
       <div class="bs-sub">${opts.sub || '加護を1つ選べ'}　<span class="bs-keys">クリック：選択 ／ ホイール：切替 → Enter：決定${opts.reroll ? ` ／ ${G.K('reload')}：リロール` : ''} ／ 選択中も${['forward', 'left', 'back', 'right'].map(G.K).join('')}で移動可能</span></div>
       <div class="bs-cards" data-n="${n}"${n > 4 ? ` data-rows="2" style="--cols:${Math.ceil(n / 2)}"` : ''}>${cards}</div>
-      <div class="bs-actions">${opts.reroll ? `<button class="btn" ${opts.reroll.afford ? '' : 'disabled'} id="bs-reroll">🎲 リロール（${opts.reroll.free > 0 ? `無料 残り${opts.reroll.free}` : `${U.fmt(opts.reroll.cost)}🪙`}）</button>` : ''}</div>
+      <div class="bs-actions">${opts.reroll ? `<button class="btn" ${opts.reroll.afford ? '' : 'disabled'} id="bs-reroll">🎲 リロール（${opts.reroll.free > 0 ? `無料 残り${opts.reroll.free}` : `${U.fmt(opts.reroll.cost)}🪙`}）</button>` : ''}${UI.goBtn()}</div>
       ${UI.peekBtn()}
     </div>`;
   };
@@ -1595,25 +1621,19 @@
     const pick = (i) => {
       if (picked) return; picked = true;
       G.input.requestLock();
-      const els = s.querySelectorAll('.card');
       els.forEach((el, k) => el.classList.add(k === i ? 'picked' : 'unpicked'));
       G.sfx.ui(G.RARITY[choices[i].rarity].tier >= 3 ? 'rare' : 'select');
       setTimeout(() => opts.onPick(choices[i]), 300);
     };
-    s.querySelectorAll('.card').forEach((el) => { el.onclick = () => pick(+el.dataset.i); });
     // (the button gives its focus up: left on it, the Enter that picks the card would press it again too)
     const rr = s.querySelector('#bs-reroll'); if (rr) rr.onclick = () => { rr.blur(); if (picked) return; G.sfx.ui('card'); opts.onReroll(); };
     UI.wirePeek(s, () => picked);
     // keyboard / wheel / click control while the mouse stays locked
-    let hl = 0;
-    const els = [...s.querySelectorAll('.card')];
-    const paint = () => els.forEach((el, k) => el.classList.toggle('hl', k === hl));
-    paint();
-    els.forEach((el, k) => { el.onmouseenter = () => { if (!picked) { hl = k; paint(); } }; });
+    const els = [...s.querySelectorAll('.card')], lit = UI.wireCards(els, s.querySelector('.pick-go'), pick, () => picked);
     UI._buffApi = {
       pick: (i) => { if (i < choices.length) pick(i); },
-      move: (d) => { if (picked) return; hl = (hl + d + choices.length) % choices.length; paint(); G.sfx.ui('click'); },
-      confirm: () => pick(hl),
+      move: lit.move,
+      confirm: lit.confirm,
       reroll: () => { const r = s.querySelector('#bs-reroll'); if (r && !picked) r.onclick(); },
     };
     UI._buffKeys = null;
@@ -1757,19 +1777,18 @@
       <div class="bs-title">${opts.title || 'CHOOSE ONE'}</div>
       <div class="bs-sub">${opts.sub || ''}　<span class="bs-keys">クリック／1〜${options.length}：選択 ／ ←→：切替 → Enter：決定</span></div>
       <div class="bs-cards" data-n="${options.length}">${cards}</div>
-      ${UI.peekBtn()}
+      ${UI.goRow()}${UI.peekBtn()}
     </div>`, 'dim');
     UI.redeal(s);
     const gen = s._gen, els = [...s.querySelectorAll('.card')];
-    let picked = false, hl = 0;
-    const paint = () => els.forEach((el, k) => el.classList.toggle('hl', k === hl));
+    let picked = false;
     const onKey = (e) => {
       if (UI.gone(s, gen)) { window.removeEventListener('keydown', onKey, true); return; }
       if (picked || G.InvUI.isOpen()) return;
       const n = /^Digit([1-9])$/.exec(e.code);
       if (n && +n[1] <= options.length) { e.preventDefault(); e.stopImmediatePropagation(); pick(+n[1] - 1); }
-      else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { e.preventDefault(); hl = (hl + (e.code === 'ArrowLeft' ? -1 : 1) + options.length) % options.length; paint(); G.sfx.ui('click'); }
-      else if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); e.stopImmediatePropagation(); pick(hl); }
+      else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { e.preventDefault(); lit.move(e.code === 'ArrowLeft' ? -1 : 1); }
+      else if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); e.stopImmediatePropagation(); lit.confirm(); }
     };
     const pick = (i) => {
       if (picked) return; picked = true;
@@ -1778,8 +1797,7 @@
       G.sfx.ui(G.RARITY[options[i].rar] && G.RARITY[options[i].rar].tier >= 3 ? 'rare' : 'select');
       setTimeout(() => { options[i].onPick(); if (opts.onPick) opts.onPick(options[i]); }, 420);
     };
-    els.forEach((el, k) => { el.onclick = () => pick(k); el.onmouseenter = () => { if (!picked) { hl = k; paint(); } }; });
-    paint();
+    const lit = UI.wireCards(els, s.querySelector('.pick-go'), pick, () => picked);
     window.addEventListener('keydown', onKey, true);
     UI.wirePeek(s, () => picked);
     setTimeout(() => G.sfx.ui('card'), 100); setTimeout(() => G.sfx.ui('card'), 220); setTimeout(() => G.sfx.ui('card'), 340);
@@ -1858,7 +1876,7 @@
       <div style="font-size:15px;color:#ecdcb8">魂の灯火を燃やし、深淵より還りますか？ <b style="color:var(--gold2)">残り ${left} 灯</b></div>
       <div style="font-size:12px;color:var(--dim);margin-top:4px">このエリアの入口から再開します。インベントリ・加護・敵は入った時点に戻り、HPとクールタイムは全回復します。</div>
       <div style="display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap">
-        <button class="btn primary" id="rv-yes">🪔 灯火を燃やす [Enter]</button><button class="btn" id="rv-no">💀 闇に還る</button>
+        <button class="btn primary" id="rv-yes">🪔 灯火を燃やす${window.G_MOBILE ? '' : ' [Enter]'}</button><button class="btn" id="rv-no">💀 闇に還る</button>
       </div></div>`, 'dim');
     let done = false;
     const yes = () => { if (done) return; done = true; window.removeEventListener('keydown', key); G.sfx.ui('rare'); onRevive(); };

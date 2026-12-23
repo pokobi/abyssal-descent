@@ -48,7 +48,7 @@ const PORT = +process.env.COOP_PORT || 9950;
         const up = await p.until("G.game.state === 'buff' && !!document.querySelector('#screens .bs-cards')", 15000).then(() => true).catch(() => false);
         const pre = await st();
         check(up && pre.n === 0 && /加護/.test(pre.say), `the first boon first, no scroll yet (${JSON.stringify(pre)})`);
-        await p.eval("document.querySelector('#screens .bs-cards .card').click(); 1");
+        await p.eval("document.querySelector('#screens .bs-cards .card').click(); { const b = document.querySelector('#screens .pick-go'); if (b) b.click(); } 1");
         await p.until('G.game.run.metaBoon === 2', 5000).catch(() => {});
         await p.eval("if (G.game.state === 'buff') { G.ui.clearScreen(); G.game.state = 'playing'; } 1");
       }
@@ -75,7 +75,7 @@ const PORT = +process.env.COOP_PORT || 9950;
       if (SHOTS) await p.shot(path.join(SHOTS, `${tag}_open${viaButton ? '_m' : ''}.png`));
       const B = await st();
       check(up && B.reading && B.held, `${tag}: picked up, the 一の巻 on the open scroll (${JSON.stringify(B)})`);
-      await p.eval("clearInterval(window._lk); document.querySelector('#screens .pk-card').click(); 1");
+      await p.eval("clearInterval(window._lk); document.querySelector('#screens .pk-card').click(); { const b = document.querySelector('#screens .pick-go'); if (b) b.click(); } 1");
       const took = await p.until('G.Classes.perksOf(G.player).length === 1 && G.game.run.metaTome === 2 && !G.Tome.reading', 6000).then(() => true).catch(() => false);
       await p.eval("if (G.game.state === 'buff') { G.ui.clearScreen(); G.game.state = 'playing'; } 1");
       await p.gameFor(1.5);

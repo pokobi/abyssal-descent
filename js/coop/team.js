@@ -134,9 +134,9 @@
       for (const e of [qb, qm]) for (const t of ['pointerdown', 'touchstart', 'mousedown']) e.addEventListener(t, (ev) => ev.stopPropagation());
       qb.addEventListener('pointerup', (ev) => { ev.stopPropagation(); const op = !qm.classList.contains('on'); qm.classList.toggle('on', op); qb.classList.toggle('open', op); G.sfx.ui('click'); });
       qm.addEventListener('pointerup', (ev) => { ev.stopPropagation(); const b = ev.target.closest && ev.target.closest('[data-q]'); if (!b) return; say(QUICK[+b.dataset.q]); shut(); });
-      // (shown while playing; a tap anywhere else, or the game leaving play, folds the calls away)
+      // (shown while playing, never over a screen or a window; a tap anywhere else, or the game leaving play, folds the calls away)
       // (the coins at the top right step left of it while it is there)
-      setInterval(() => { const ok = GM.state === 'playing'; qb.classList.toggle('on', ok); document.documentElement.classList.toggle('coop-qon', ok); if (!ok) shut(); }, 250);
+      setInterval(() => { const ok = GM.state === 'playing' && !G.ui.el.screens.firstChild && !document.querySelector('#coop-lobby.conn-on, #coop-lobby .lb-modal.on'); qb.classList.toggle('on', ok); document.documentElement.classList.toggle('coop-qon', ok); if (!ok) shut(); }, 250);
       window.addEventListener('pointerdown', (ev) => { if (qm.classList.contains('on') && !qm.contains(ev.target) && ev.target !== qb) shut(); }, true);
     }
     window.addEventListener('keydown', (e) => {

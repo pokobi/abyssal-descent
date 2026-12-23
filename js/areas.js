@@ -1234,8 +1234,8 @@
     } }));
     // (a one-off meeting offers leaving as one of its choices; a counter you come back to - a shop, the bank, the stele - is left by
     // its cancel button alone)
-    if (!ev.repeat) choices.push({ icon: '🚶', label: '立ち去る', sub: '何もしない', onPick: () => {} });
-    GM.modal(`${ev.icon} ${ev.npc}`, ev.text.replace(/\n/g, '<br>'), choices, { coins: !!ev.repeat });
+    if (!ev.repeat) choices.push({ icon: '🚶', label: '立ち去る', sub: '何もしない', out: true, onPick: () => {} });
+    GM.modal(`${ev.icon} ${ev.npc}`, ev.text.replace(/\n/g, '<br>'), choices, { coins: !!ev.repeat, pick: !ev.repeat || !!ev.pick });
   };
 
   // ---------------- shrine / forge ----------------
@@ -1262,8 +1262,8 @@
     // (the offerings, in place of the prayer: one thing that mends, carried away - AR.SHRINE_GIFT, the kit left out of the draw when as
     // many as may be are carried - and one time in four a second, drawn anew)
     opts.push({ icon: '🍷', label: '供え物を持ち帰る', sub: '回復アイテム1個（25%で2個）', onPick: () => { it.used = true; G.sfx.bell(); const n = Math.random() < AR.SHRINE_GIFT.two ? 2 : 1; for (let i = 0; i < n; i++) shrineGift(); G.ui.refreshItems(); } });
-    opts.push({ icon: '🚶', label: '立ち去る', onPick: () => {} });
-    GM.modal('⛩️ 祈りの祠', '静かな祠だ。選べるのは1つだけ。', opts);
+    opts.push({ icon: '🚶', label: '立ち去る', out: true, onPick: () => {} });
+    GM.modal('⛩️ 祈りの祠', '静かな祠だ。選べるのは1つだけ。', opts, { pick: true });
   };
   AR.setupForge = function () {
     const w = G.world;

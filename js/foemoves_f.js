@@ -101,7 +101,7 @@
   const grip = (q, A, P, s, px, py, pz, k) => { if (k > 0) arm(q, A, P, TP.x + TD.x * s, TP.y + TD.y * s, TP.z + TD.z * s, px, py, pz, 0, k, TD); };
   // the tool that has this part (they are named by it: fieldbody_*.js), once for each body
   const toolOf = (e, n) => { const c = e._fTool || (e._fTool = {}); if (c[n] === undefined) c[n] = e.model.J.spine.children.find((g) => g.children.some((m) => m.geometry && m.geometry.name === n)) || null; return c[n]; };
-  const once = (A, t, n) => { const L = A.L0 || (A.L0 = []); if (L.some((o) => o[2] < n && Math.hypot(o[0] - t.pos.x, o[1] - t.pos.z) < 1.8)) return false; L.push([t.pos.x, t.pos.z, n]); return true; };
+  const once = G.FoeMoves.once;
   // a blow of what strengthens it: put down to that, not to the move it happens to be in (blame.js reads mid)
   const as = (e, id, fn) => { const s = e._mv, m = s.mid; s.mid = id; try { return fn(); } finally { s.mid = m; } };
   const lvl = (toT, h) => Math.abs(toT.y) < h;

@@ -793,14 +793,15 @@
       for (let i = 0; i < 3; i++) C.spawnProjectile({ kind: 'grenade', pos: pos.clone().add(V(0, 0.4, 0)), vel: V(U.rand(-5, 5), U.rand(5, 8), U.rand(-5, 5)), grav: 18, owner: 'player', dmg: dmg * 0.35, explode: r * 0.55, fuse: U.rand(0.6, 1.0), bounce: true, info: { src: 'explosion', grenade: true, isCluster: true, small: true } });
     }
   };
+  // (info.not: foes it does not go to)
   C.chain = function (from, n, dmg, range, info) {
-    const hit = new Set();
+    const hit = new Set(), not = info && info.not; if (not) { info = Object.assign({}, info); delete info.not; }
     let cur = from && from.isEnemy ? from : null;
     let pos = cur ? cur.centerPos() : from.clone();
     if (cur) hit.add(cur);
     for (let i = 0; i < n; i++) {
       let best = null, bd = range;
-      for (const e of G.enemies.inRadius(pos, range)) { if (hit.has(e) || (G.Shrine && G.Shrine.cut(pos, e.pos))) continue; const d = e.centerPos().distanceTo(pos); if (d < bd) { bd = d; best = e; } }
+      for (const e of G.enemies.inRadius(pos, range)) { if (hit.has(e) || (not && not.includes(e)) || (G.Shrine && G.Shrine.cut(pos, e.pos))) continue; const d = e.centerPos().distanceTo(pos); if (d < bd) { bd = d; best = e; } }
       if (!best) break;
       const np = best.centerPos();
       G.fx.lightning(pos, np, 0xd0e4ff);
@@ -906,7 +907,7 @@
     // (info.rawK: how many times larger a blow counts where it is sent back - one who strikes on another scale than the foes do)
     const rawK = info.rawK || 1;
     if (!fall && P.temps.has('ult_bastion')) G.abilities.bastTook = (G.abilities.bastTook || 0) + amount * rawK; // (不屈の城塞: what it stood up to, given back by its last blow - skillcast_t.js)
-    const ctx = { amount, red: 0, src: info.src || 'melee', attacker: info.attacker, elem: info.elem };
+    const ctx = { amount, red: 0, src: info.src || 'melee', attacker: info.attacker, elem: info.elem, fixed: !!info.fixed }; // (fixed: nothing takes any off it)
     G.buffs.emit('preDamaged', ctx);
     if (ctx.block) return 0;
     if (P.pileState === 'charge') ctx.red += 0.3; // (the pile driver's wind-up: 30% less taken)
@@ -958,10 +959,10 @@
     const cl = P.has('d_cleanse') ? 0.4 : 1;
     // (a foe's attacks raise your burning to 5 at most; a fire where you stand has no cap and cools when you leave it: player.js placeFire)
     if (info.elem === 'fire') { const lv = ps.burn > 0 ? ps.burnLv || 1 : 0; if (!lv) { ps.burnMul = 1; ps.placeT = undefined; } ps.burnLv = Math.max(lv, Math.min(5, lv + 1)); ps.burn = Math.max(ps.burn || 0, 3 * cl); ps.burnBy = bl.who; }
-    if (info.elem === 'frost') { ps.slowLv = Math.min(3, (ps.slow > 0 ? ps.slowLv || 1 : 0) + 1); ps.slow = 2.5 * cl; }
+    if (info.elem === 'frost') { ps.slowLv = Math.min(3, (ps.slow > 0 ? ps.slowLv || 1 : 0) + 1); ps.slow = 2.5; } // (免疫 on a slow, whoever lays it: player.js updateStatuses)
     if (info.elem === 'poison') { ps.poisonStacks = Math.min(5, (ps.poison > 0 ? ps.poisonStacks || 0 : 0) + 1); ps.poison = 4 * cl; ps.poisonBy = bl.who; }
     if (info.elem === 'shock') { ps.shockLv = Math.min(3, (ps.shock > 0 ? ps.shockLv || 1 : 0) + 1); ps.shock = 0.6 * cl; }
-    if (info.elem === 'web') { ps.slowLv = Math.min(3, (ps.slow > 0 ? ps.slowLv || 1 : 0) + 1); ps.slow = 2.5 * cl; }
+    if (info.elem === 'web') { ps.slowLv = Math.min(3, (ps.slow > 0 ? ps.slowLv || 1 : 0) + 1); ps.slow = 2.5; }
     G.game.lastCause = G.Blame.say(bl.who, bl.what); // (info.cause: a place or a state - 溶岩, 炎上, 剣山 ...)
     G.RunLog.hurt(bl.who, bl.what, dmg + osHit, P.hp, ctx.src);
     G.buffs.emit('onDamaged', { amount: dmg + osHit, raw: amount * rawK, src: ctx.src, attacker: info.attacker });

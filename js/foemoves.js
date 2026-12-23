@@ -45,6 +45,10 @@
   MV.low = () => G.player.crouching || G.player.sliding;
   const me = () => { const P = G.player; return { pos: P.pos, eye: P.chestPos(), vel: P.vel, invisible: false, isPlayer: true }; };
   MV.me = me;
+  MV.shake = (v) => { const P = G.player; if (P.addShake) P.addShake(v); };   // the screen of the one struck
+  // struck once by the same thing: whom, or where someone was caught, is kept; one near there a frame later is the same one
+  MV.same = (q, t) => (q[3] === undefined && t.who === undefined ? Math.hypot(q[0] - t.pos.x, q[1] - t.pos.z) < 1.8 : q[3] === t.who);
+  MV.once = (A, t, n) => { const L = A.L0 || (A.L0 = []); if (L.some((q) => q[2] < n && MV.same(q, t))) return false; L.push([t.pos.x, t.pos.z, n, t.who]); return true; };
   // fn(t) for the one it goes for and then for everyone else a blow may catch (fn only looks whether t is caught, and hurts)
   MV.each = (tgt, fn) => { fn(tgt); if (!tgt.isPlayer && !G.player.dead && !(G.Arrival && G.Arrival.safe())) fn(me()); };
 
@@ -341,7 +345,7 @@
       if (o.knock) { const n = o.dir || H.flat(P.pos.x - f.x, P.pos.z - f.z); P.vel.x += n.x * o.knock; P.vel.z += n.z * o.knock; }
       if (o.up) P.vel.y = Math.max(P.vel.y, o.up);
       if (o.slow) P.st.slow = Math.max(P.st.slow || 0, o.slow);
-      if (o.shake && P.addShake) P.addShake(o.shake);
+      if (o.shake) MV.shake(o.shake);
     }
     return dealt;
   };

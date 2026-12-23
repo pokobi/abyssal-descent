@@ -10,7 +10,7 @@
   // ------------------------------------------------ what runs along a line: the hound, the skeleton's point, the wraith
   const along = (t, p, f) => (t.x - p.x) * f.x + (t.z - p.z) * f.z, off = (t, p, f) => Math.abs((t.x - p.x) * f.z - (t.z - p.z) * f.x);
   // struck by it once: again within a step of where it was struck a frame ago is the same one (there is no telling them apart by name)
-  const once = (A, t, n) => { const L = A.L0 || (A.L0 = []); if (L.some((q) => q[2] < n && Math.hypot(q[0] - t.pos.x, q[1] - t.pos.z) < 1.8)) return false; L.push([t.pos.x, t.pos.z, n]); return true; };
+  const once = G.FoeMoves.once;
   // whoever its front (at s1 along the line, s0 a frame ago) has come to, no more than hw to a side of it
   const sweep = (e, A, tgt, s1, hw, up, fn) => {
     const s0 = (A.s1 === undefined ? s1 : A.s1) - 0.4; A.s1 = s1; const p = A.p, f = A.f, n = (A.n = (A.n || 0) + 1);

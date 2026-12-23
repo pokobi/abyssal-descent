@@ -145,7 +145,7 @@
       if (S.route) GM.route = S.route.slice();
       const pl = S.player;
       P.st = Object.assign({}, pl.st || {});
-      P.temps = new Map((pl.temps || []).map(([id, t]) => [id, Object.assign({}, t)])); P.recalc();
+      P.temps = new Map((pl.temps || []).map(([id, t]) => [id, Object.assign({}, t)])); G.buffs.emit('onRestore', {}); P.recalc();
       // (the charges' top as saved with them: A.update moves the count by how much the top changed, and a slot made anew starts at the
       // skill's own top. A save from before this has none: its count is held to the slot's top)
       (pl.skillCd || []).forEach((c, i) => { const s = P.skills[i]; if (s && c) { s.cd = c.cd; if (c.max) s.maxCharges = c.max; s.charges = c.max || !s.maxCharges ? c.charges : Math.min(c.charges, s.maxCharges); s.maxCd = G.abilities.cdOf(s); } });

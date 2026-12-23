@@ -105,10 +105,7 @@
       this.mv = 1; this.walk += dt * S.stride;
       this.pose = S.runPose || 'idle';
       // aimed at and fired upon: a quick sidestep (not while the shots come from point-blank)
-      if (this.dodgeCd <= 0 && d > 4.5 && G.game.time - (P.lastShotT || -9) < 0.25) {
-        const f = P.forward(), to = this.pos.clone().setY(this.y + this.J.height * 0.5).sub(G.camera.position).normalize();
-        if (f.dot(to) > 0.975) this.dodge();
-      }
+      if (this.dodgeCd <= 0 && d > 4.5 && BS.firedOn(this.pos.clone().setY(this.y + this.J.height * 0.5))) this.dodge();
     }
     dodge() {
       const P = Pl(), S = this.S;

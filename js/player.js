@@ -433,11 +433,14 @@
       if (this._sjRun && this.grounded) this._sjRun = false; // a slide-jump keeps the run through the air (even with crouch still held); landing ends that
       // (an item in use, abilities.js slowUse: no run. A slide still starts out of the run held, and puts the item down - startSlide)
       const useSlow = !!(G.abilities && G.abilities.slowUse && G.abilities.slowUse());
-      const wantRun = this.sprintToggle && fwdIn > 0 && !ads && (!this.crouching || this._sjRun) && canSprintAfterShot && !G.weapons.reloadBlocksSprint() && !(this.st.shock > 0) && !(G.weapons.guarding && G.weapons.guarding());
+      const runHeld = this.sprintToggle && fwdIn > 0 && !ads && (!this.crouching || this._sjRun) && canSprintAfterShot && !(this.st.shock > 0) && !(G.weapons.guarding && G.weapons.guarding());
+      const wantRun = runHeld && !G.weapons.reloadBlocksSprint();
+      // (滑りながら装填: the run a reload holds up is held on to, and a slide comes out of it: the slide ends the reload)
+      const loadRun = runHeld && !wantRun && this.has('m_slidereload');
       // (a skill held to gather it, skillcast.js: no run, and no slide out of the run held)
       const castSlow = !!(G.SkillCast && G.SkillCast.slows());
       this.sprinting = wantRun && !useSlow && !castSlow;
-      if (!this.sprinting && !useSlow && !castSlow && !S.autoSprint && !I.down('sprint') && this.sprintToggle && !this.sliding && !this._sjRun) this.sprintToggle = false; // the run broke: it does not resume by itself
+      if (!this.sprinting && !useSlow && !castSlow && !loadRun && !S.autoSprint && !I.down('sprint') && this.sprintToggle && !this.sliding && !this._sjRun) this.sprintToggle = false; // the run broke: it does not resume by itself
 
       // pile driver trigger: crouch in air
       this.pileCd = Math.max(0, (this.pileCd || 0) - dt);
@@ -456,7 +459,7 @@
       // ---- slide ----
       // (only out of a run: crouch pressed while sprinting slides, however slow the run still is; crouch at any other time is a crouch,
       // however fast a blast, a slope, a skill or the ice has you going)
-      if (this.grounded && crouchHit && (this.sprinting || (wantRun && useSlow)) && !this.sliding && !this.handsBlocked() && !(this.elFrozen > 0)) this.startSlide(wx, wz);
+      if (this.grounded && crouchHit && (this.sprinting || ((wantRun || loadRun) && useSlow) || (loadRun && !castSlow)) && !this.sliding && !this.handsBlocked() && !(this.elFrozen > 0)) this.startSlide(wx, wz);
       if (this.sliding) {
         this.slideT += dt;
         if (!wantCrouch && !S.crouchToggle && this.slideT > 0.25) this.endSlide();
@@ -879,14 +882,19 @@
       s.burnLv = Math.max(s.burnLv, lv0);
       s.burn = Math.max(s.burn || 0, t); s.placeT = now;
     }
+    // whether feet at p are in water
+    wetAt(p) {
+      const w = G.world;
+      // (a pool's own face, z.y: the frozen lake's water lies 1.2 m under the ice; and the deep water under a lid of ice is water too)
+      for (const z of w.waterZones) if (p.x > z.x0 && p.x < z.x1 && p.z > z.z0 && p.z < z.z1 && p.y < (z.y || 0) + 0.2) return true;
+      if (w.deepWater) for (const d of w.deepWater) if (p.x > d.x0 && p.x < d.x1 && p.z > d.z0 && p.z < d.z1 && p.y < d.y + 0.2) return true;
+      return false;
+    }
     postMove(dt, wl, mantling) {
       const S = G.save.data.settings, w = G.world;
       this.speedH = Math.hypot(this.vel.x, this.vel.z);
       // hazards / surfaces
-      this.inWater = false;
-      // (a pool's own face, z.y: the frozen lake's water lies 1.2 m under the ice; and the deep water under a lid of ice is water too)
-      for (const z of w.waterZones) if (this.pos.x > z.x0 && this.pos.x < z.x1 && this.pos.z > z.z0 && this.pos.z < z.z1 && this.pos.y < (z.y || 0) + 0.2) this.inWater = true;
-      if (!this.inWater && w.deepWater) for (const d of w.deepWater) if (this.pos.x > d.x0 && this.pos.x < d.x1 && this.pos.z > d.z0 && this.pos.z < d.z1 && this.pos.y < d.y + 0.2) this.inWater = true;
+      this.inWater = this.wetAt(this.pos);
       // (w.hotZones: lava seen where there is no field of it - a casting room's grates, fields.js addHot: it burns as shallow lava does)
       if (this.grounded && !G.Strata.onRope) for (const z of w.hotZones ? w.lavaZones.concat(w.hotZones) : w.lavaZones) if (this.pos.x > z.x0 && this.pos.x < z.x1 && this.pos.z > z.z0 && this.pos.z < z.z1 && this.pos.y < (z.y || 0) + 0.2 && this.pos.y > (z.y || 0) - 0.3) {
         this._lavaT = (this._lavaT || 0) - dt;
@@ -1053,7 +1061,9 @@
       const s = this.st;
       const sdt = dt / Math.max(0.3, 1 - (this.stats.statusRes || 0)); // armour: statuses wear off sooner
       const dr = Math.max(0.1, 1 - (this.stats.dotRes || 0));
-      for (const k of ['slow', 'shock']) if (s[k] > 0) { s[k] -= sdt; if (s[k] <= 0) s[k + 'Lv'] = 0; }
+      // (免疫: a slow wears off 2.5 times as fast; most are laid by a foe's own hand, not by the blow in combat.js, where the rest are cut short)
+      const cl = this.has('d_cleanse') ? 0.4 : 1;
+      for (const k of ['slow', 'shock']) if (s[k] > 0) { s[k] -= k === 'slow' ? sdt / cl : sdt; if (s[k] <= 0) s[k + 'Lv'] = 0; }
       if (s.shellSlow > 0) s.shellSlow -= sdt;
       // the ticks come every 0.5 s on the clock: what a frame runs past one is carried to the next (the same number of ticks at every frame
       // rate). A tick is dealt by what is still on you at its moment in the frame: none at or after the moment a burn / poison runs out
@@ -1204,7 +1214,7 @@
           gr.hook.copy(this.handPos());
           G.sfx.grappleFire();
           if (pv && pv.ok) {
-            gr.state = 'firing'; gr.t = 0; gr.point.copy(pv.point); gr.normal.copy(pv.normal); gr.enemy = pv.enemy || null;
+            gr.state = 'firing'; gr.t = 0; this.grappleFree = false; gr.point.copy(pv.point); gr.normal.copy(pv.normal); gr.enemy = pv.enemy || null;
             gr.anchor = pv.enemy ? null : hookAnchor(pv.c, pv.point);
           } else {
             gr.state = 'miss'; gr.t = 0;
@@ -1259,7 +1269,7 @@
       } else if (gr.state === 'reelEnemy') {
         gr.t += dt;
         const e = gr.enemy;
-        if (!e || !e.alive || gr.t > 0.6) { gr.state = 'retract'; this.grappleCd = G.grappleCdOf(st); }
+        if (!e || !e.alive || gr.t > 0.6) { gr.state = 'retract'; this.grappleCd = this.grappleFree ? 0 : G.grappleCdOf(st); this.grappleFree = false; }
         else {
           const toMe = this.pos.clone().sub(e.pos); toMe.y = 0;
           if (toMe.length() > 2.2) e.pos.addScaledVector(toMe.normalize(), 28 * dt);
@@ -1306,8 +1316,10 @@
       if (gr.state === 'attached' && jumpBoost) { this.vel.y = Math.max(this.vel.y, 0) + 6.5; G.sfx.jump(); }
       gr.state = 'retract'; gr.anchor = null;
       gr.endT = G.game.time;
-      this.grappleCd = G.grappleCdOf(this.stats);
+      this.grappleCd = this.grappleFree ? 0 : G.grappleCdOf(this.stats); this.grappleFree = false;
     }
+    // its cooldown ended at once: on the line, the one it would begin when let go
+    freeGrapple() { const s = this.grapple.state; if (s === 'attached' || s === 'firing' || s === 'reelEnemy') this.grappleFree = true; this.grappleCd = 0; }
 
     // ---- pile driver (innate, upgradable) ----
     pileCdMax() { return 8 * Math.max(0.3, 1 - this.stats.pileCd - this.stats.cdr - (this.stats.skillCd || 0)) * (this.temps.has('ult_overcharge') ? 0.3 : 1); }
@@ -1361,7 +1373,7 @@
         if (st.pileStun) G.combat.stun(e, 1.5);
         if (st.pileFrost && G.Elem) G.Elem.give(e, 'ice'); // 凍った杭 (a wet foe freezes; with another element on the pile, after its own)
       }
-      if (st.pileShock) { const far = G.enemies.inRadius(pos, r * 2.5).filter((e) => !hitList.includes(e)); G.combat.chain(pos, 4, dmg * 0.4, r * 2.5, { src: 'skill', pile: true }); }
+      if (st.pileShock) G.combat.chain(pos, 4, dmg * 0.4, r * 2.5, { src: 'skill', pile: true, not: hitList });
       if (st.pileFire) G.combat.zone(this.pos.clone(), r * 0.7, 5, 'fire', G.combat.scale(28));
       if (st.pileShield) G.combat.overshield(30 * st.pileShield, 90);
       if (st.pileHeal) G.combat.heal(st.pileHeal * hitList.length);

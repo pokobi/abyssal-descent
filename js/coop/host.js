@@ -103,12 +103,12 @@
     let later = [];
     function withTarget(rp, fn, ghost) {
       tv0.copy(P.pos); tv1.copy(P.vel);
-      const d0 = P.dead, w = G.world, nd = w.ndist, smk = P.smokeT, inv = P.stats.invis, gr = P.grapple.state, pile = P.pileState, gnd = P.grounded, stS = P.st.slow, stL = P.st.slowLv, stK = P.st.shock, pd = P.pullDir;
+      const cr0 = P.crouching, wet0 = P.inWater, d0 = P.dead, w = G.world, nd = w.ndist, smk = P.smokeT, inv = P.stats.invis, gr = P.grapple.state, pile = P.pileState, gnd = P.grounded, stS = P.st.slow, stL = P.st.slowLv, stK = P.st.shock, pd = P.pullDir;
       SW.forEach((k, i) => { s0[i] = P[k]; if (BARE.includes(k)) P[k] = undefined; });
       // (its own rest between two gravity pulls, depth.js: not the host's; and the word on a shut shell is the host's own, K.handlers.mrf tells a guest)
       P.gravFreeAt = rp._gravFree > GM.time + 15 ? 0 : rp._gravFree || 0; P.pullDir = null; P.mirTip = true;
       SW.forEach((k, i) => { s1[i] = P[k]; });
-      P.pos.copy(rp.to); P.vel.copy(rp.vel); countFx(rp); P.dead = !!ghost; K.swap = rp; K.swapDead = d0; K.ghost = !!ghost; P.smokeT = rp.ps & 16 ? 1 : 0; P.stats.invis = 0; P.grounded = !!rp.gnd;
+      P.pos.copy(rp.to); P.vel.copy(rp.vel); countFx(rp); P.dead = !!ghost; K.swap = rp; K.swapDead = d0; K.ghost = !!ghost; P.smokeT = rp.ps & 16 ? 1 : 0; P.stats.invis = 0; P.grounded = !!rp.gnd; P.crouching = !!rp.cr; P.inWater = P.wetAt(rp.to);
       if (rp.field && rp.field.length === nd.length) w.ndist = rp.field;
       // (from nothing: a foe sets the longer of what is there and its own - against the host's own slow, a guest's shorter one was never told of)
       P.st.slow = 0; P.st.slowLv = 0; P.st.shock = 0;
@@ -133,7 +133,7 @@
         const dp = sm && addSmall(sm, 'p', [P.pos.x - px, P.pos.y - py, P.pos.z - pz], MUCH_P);
         if (dp) put('dp', dp);
         if (o && !ghost) K.send({ t: 'pfx', o, q: o.dp ? oweFx(rp, { p: o.dp }) : undefined }, rp.id);
-        K.swap = null; K.ghost = false; w.ndist = nd; P.pos.copy(tv0); P.vel.copy(tv1); P.dead = d0; P.smokeT = smk; P.stats.invis = inv; P.grounded = gnd; P.temps = tp;
+        K.swap = null; K.ghost = false; w.ndist = nd; P.pos.copy(tv0); P.vel.copy(tv1); P.dead = d0; P.smokeT = smk; P.stats.invis = inv; P.grounded = gnd; P.crouching = cr0; P.inWater = wet0; P.temps = tp;
         if (later.length) { const l = later; later = []; for (const f of l) { try { f(); } catch (e) { console.error(e); } } }
       }
     }
@@ -142,14 +142,17 @@
     // a foe's move that may catch more than the one it goes for (foemoves.js MV.each): everyone else is looked at where they stand, each hurt as
     // their own page takes a blow. (During a guest's turn the host itself, and the other guests, once the host is itself again)
     if (G.FoeMoves) {
-      const MV = G.FoeMoves, each0 = MV.each, low0 = MV.low;
+      const MV = G.FoeMoves, each0 = MV.each, low0 = MV.low, shake0 = MV.shake;
+      MV.shake = (v) => { if (!K.swap) shake0(v); };
+      const mine = (who) => Object.assign(MV.me(), { who }); // (who: that nobody is taken for the one beside them, MV.once)
       MV.low = () => (K.swap ? !!K.swap.cr : low0());
       MV.each = function (tgt, fn) {
         if (!K.live) return each0(tgt, fn);
         const sw = K.swap;
-        fn(tgt); if (!tgt.isPlayer && (sw || (!P.dead && !hostSafe()))) fn(MV.me());
-        const rest = alivePlayers().filter((rp) => rp !== sw && !arrSafe(rp)), go = () => { for (const rp of rest) if (!rp.dead) withTarget(rp, () => fn(MV.me())); };
-        if (sw) later.push(() => MV.mirror(() => { if (!P.dead && !hostSafe()) fn(MV.me()); go(); })); else go();
+        if (tgt.isPlayer) tgt.who = sw ? sw.id : 0;
+        fn(tgt); if (!tgt.isPlayer && (sw || (!P.dead && !hostSafe()))) fn(mine(sw ? sw.id : 0));
+        const rest = alivePlayers().filter((rp) => rp !== sw && !arrSafe(rp)), go = () => { for (const rp of rest) if (!rp.dead) withTarget(rp, () => fn(mine(rp.id))); };
+        if (sw) later.push(() => MV.mirror(() => { if (!P.dead && !hostSafe()) fn(mine(0)); go(); })); else go();
       };
     }
     // ---------------- foes go for whoever is nearest (a little stickiness so they do not flip between two) ----------------
@@ -269,12 +272,15 @@
       const sw = K.swap;
       hp.call(this, dmg, src, pos, elem);
       if (!K.live || !pos || this.dead || (src !== 'aoe' && src !== 'explosion')) return;
+      // (a great foe's: what a decoy took catches nobody beside it, as alone; nor anyone under the floor it is struck on, huntup.js)
+      if (this.hu && G.Hunt.swapT && G.Hunt.swapT.decoy) return;
+      const fl = this.hu ? (this.hu.s || 0) - G.Hunt.LEV - 0.1 : -Infinity;
       const a0 = this.parts[0] && this.parts[0].pos ? this.parts[0] : this, ai = [-1, r2(a0.pos.x), r2(a0.pos.z), r2(a0.radius || 0.5)];
       for (const rp of alivePlayers()) {
-        if (rp === sw || arrSafe(rp)) continue;
+        if (rp === sw || arrSafe(rp) || rp.to.y < fl) continue;
         if (Math.hypot(rp.to.x - pos.x, rp.to.z - pos.z) < BS.SPLASH_R && Math.abs(rp.to.y - pos.y) < 4) K.send({ t: 'dmg', a: r2(dmg * this.dmgScale * 0.6), s: src, e: elem, p: [r2(pos.x), r2(pos.y), r2(pos.z)], n: this.def.name, ai, w: this.def.name, k: G.Blame.now(this.parts[0]) || undefined, tl: K.tollOf({ attacker: this.parts[0] }) }, rp.id);
       }
-      if (sw && !K.swapDead && Math.hypot(tv0.x - pos.x, tv0.z - pos.z) < BS.SPLASH_R && Math.abs(tv0.y - pos.y) < 4) {
+      if (sw && !K.swapDead && tv0.y >= fl && Math.hypot(tv0.x - pos.x, tv0.z - pos.z) < BS.SPLASH_R && Math.abs(tv0.y - pos.y) < 4) {
         const a = dmg * this.dmgScale * 0.6, by = this.parts[0], at = pos.clone(), blA = G.Blame.now(by) || undefined;
         later.push(() => dp.call(C, a, { src, attacker: by, pos: at, elem, blA }));
       }
@@ -512,6 +518,8 @@
     K.quietKill = K.makeQuietKill(ke);
     C.killEnemy = function (e, info, ov) {
       if (info && info.remote !== undefined) { e._killer = info.remote; return K.quietKill(e, info); }
+      // (burnt or poisoned to death by a guest's fire: theirs, as a blow of theirs is - it was counted here and there both)
+      if (K.live && info && info.src === 'dot' && e._dotBy && K.players.has(e._dotBy)) { e._killer = e._dotBy; return K.quietKill(e, info); }
       if (e._nid) { e._killer = info && info.src === 'dot' && e._dotBy ? e._dotBy : 0; e._clr = !!(info && info.src === 'clear'); } // (swept away by a clear: the guests are told, see sendEnemies)
       return ke.call(C, e, info, ov);
     };
@@ -608,8 +616,11 @@
       for (const e of E.list) if (e.spotT > 0 && e.spotT !== e._sp0) e._spotBy = 0;
       return r;
     };
+    // (a small great foe that sidesteps what is fired at it: by the shots of the one it goes for, bosses7.js)
+    { const fo = BS.firedOn; BS.firedOn = (at) => { const rp = K.swap; if (!rp) return fo(at); const s = rp.fired; return !!s && BS.shotBy(s.t, s.a, s.d, at); }; }
     K.remoteShot = function (m, from) {
       const rp = K.players.get(from);
+      { const a = K.v3(m.a), b = K.v3(m.b); if (rp && a && b) rp.fired = { t: GM.time, a, d: b.sub(a).normalize() }; }
       if (m.ar === undefined || !rp || !rp.id || rp.dead || !E.HEAR) return;
       const now = GM.time, S = E.SPOT, r = (E.HEAR[m.ar] || 40) * (m.q ? E.QUIET : 1);
       const h = K.v3(m.o) || rp.to.clone(), pos = K.v3(m.m) || h;

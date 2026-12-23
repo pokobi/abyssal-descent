@@ -1185,6 +1185,7 @@
     // the kits left (js/flask.js G.Medkit; none in a save from before them), and which of the two the key uses
     P.kits = G.Medkit ? G.Medkit.load(d.kits) : 0; G.Inv.kitSeat(P); P.healSel = d.healSel === 'kit' && P.kits > 0 ? 'kit' : G.Brew && G.Brew.is(d.healSel) ? d.healSel : 'flask';
     P.revives = d.revives ?? 3;
+    G.buffs.emit('onRestore', {}); // (what a boon keeps on you, before your health is held to its top)
     P.recalc();
     P.hp = Math.min(P.stats.maxHp, d.hp || P.stats.maxHp); P.os = d.os || 0; P.tShields = (d.ts || []).map((s) => ({ left: +s.left || 0, t: +s.t || 0 }));
     P.miserArea = d.miserArea;
@@ -2908,14 +2909,15 @@
     G.sfx.mech('boltBack'); G.sfx.stoneGrind(it.pos, 0.4);
     const n = GM.area;
     let coins = Math.round(G.Run.income((40 + n * 9) * ([1, 2.2, 4, 7][tier] || 4) * (1 + P.stats.chestBonus)));
-    setTimeout(() => {
+    // (what opening it brings besides its things: with them, once it is known whose they are - GM.spillChest)
+    it.pay = () => {
       G.combat.coins(coins, it.pos.clone().add(V(0, 0.6, 0)));
       G.fx.sparks(it.pos.clone().add(V(0, 0.6, 0)), V(0, 1, 0), 30, tier >= 3 ? 0xff78e8 : 0xffd070, 6);
       G.fx.flash(it.pos, tier >= 3 ? 0xff78e8 : 0xffd070, 40, 0.4, 8);
       G.sfx.coins(8);
       G.buffs.emit('onChest', {});
       GM.healDrops(tier, it.pos.clone().add(V(0, 0.7, 0)));
-    }, 120);
+    };
     // what a chest holds is fixed by the run seed, the area and the chest's place: restarting the area (a soul lantern) opens the same contents
     { const rng = new G.RNG((GM.seed ^ U.hashStr('chest' + GM.area + ':' + Math.round(it.pos.x) + ',' + Math.round(it.pos.z))) >>> 0), keep = Math.random;
       Math.random = () => rng.next();
@@ -2938,6 +2940,7 @@
   // the bag when it reaches you). What does not fit goes to the box by the gates as the fallen's things do; no screen opens.
   // A shared game: coop/sync.js (the host says who gets it: the one who opened it, all of it).
   GM.spillChest = function (it) {
+    if (it.pay) { const w = G.world, f = it.pay; it.pay = null; setTimeout(() => { if (G.world === w) f(); }, 120); }
     const items = it.cont ? it.cont.items.splice(0) : [];
     if (it.cont) G.Inv.changed(it.cont);
     if (items.length && G.Haul) G.Haul.spill(items, it.mouth ? it.mouth.clone() : it.pos.clone().add(V(0, 0.2, 0)));   // (out of its open mouth: props.js P.chest)
@@ -3079,7 +3082,7 @@
     if (G.Haul) G.Haul.newArea(); // (what the life that ended still had on its way is gone with it: the bag is the checkpoint's)
     GM.applyPlayerSnap(d);
     P.revives = left;
-    P.dead = false; P.deathT = 0; P.st = {}; P.temps = new Map();
+    P.dead = false; P.deathT = 0; P.st = {}; P.temps = new Map(); G.buffs.emit('onRestore', {});
     for (const sk of P.skills) if (sk) { sk.cd = 0; if (sk.maxCharges) sk.charges = sk.maxCharges; }
     G.weapons.dirty = true;
     GM.area = d.area;

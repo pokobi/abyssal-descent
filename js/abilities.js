@@ -369,7 +369,9 @@
     return p;
   };
   function castSkill(sk, place) {
-    const p = A.scaleP(sk), m = A.skm(sk.id), ch = A.chgOf(sk.id);
+    const p = A.scaleP(sk), m = A.skm(sk.id), ch = A.chgOf(sk.id), ult = A.isUlt(sk);
+    // (a reach or a time written here and not in the skill's own numbers, p: it grows with the same boons, as scaleP has it)
+    const wide = m.area + (ult ? 0 : P.stats.skillRad || 0), long = m.dur + (ult ? P.stats.ultDur || 0 : P.stats.skillDur || 0);
     const sc = (v) => v * A.power(sk) * ch.k;
     const ek = A.effK(sk), tmp = (a, d, s, i, l) => C.temp(a, d, A.effStats(sk, s), i, l);
     const id = sk.id;
@@ -469,11 +471,11 @@
         break;
       }
       case 'chain': case 'chain2': {
-        const a = aim(40 * (1 + m.area), true);
+        const a = aim(40 * (1 + wide), true);
         if (!a.e) { G.ui.toastSmall('⚡ 対象がいない'); ok = false; break; }
         G.fx.lightning((G.CastAnim && G.CastAnim.visFrom && G.CastAnim.visFrom()) || P.handPos(), a.e.centerPos(), 0xe0ecff);   // (drawn from the finger tip that lets it go: castanim.js)
         C.damageEnemy(a.e, sc(p.dmg), { src: 'skill', shieldMul: 2 });
-        C.chain(a.e, p.n - 1 + (m.x_jumps ? 3 : 0), sc(p.dmg) * 0.8, 12 * (1 + m.area), { src: 'skill' });
+        C.chain(a.e, p.n - 1 + (m.x_jumps ? 3 : 0), sc(p.dmg) * 0.8, 12 * (1 + wide), { src: 'skill' });
         G.sfx.zap(a.e.pos);
         break;
       }
@@ -530,7 +532,7 @@
         const n = p.n + (m.x_more ? 3 : 0);
         for (let i = 0; i < n; i++) {
           const d = f.clone().applyAxisAngle(V(0, 1, 0), (i - (n - 1) / 2) * 0.25 * 5 / n * 1.2);
-          const pr = { kind: 'mine', pos: P.handPos(), vel: d.multiplyScalar(U.rand(7, 10)).add(V(0, 4, 0)), grav: 18, owner: 'player', dmg: sc(p.dmg), explode: 4 * (1 + m.area), mine: true, info: { src: 'explosion', sk: id, cluster: m.x_cluster ? 5 : 0 } };
+          const pr = { kind: 'mine', pos: P.handPos(), vel: d.multiplyScalar(U.rand(7, 10)).add(V(0, 4, 0)), grav: 18, owner: 'player', dmg: sc(p.dmg), explode: 4 * (1 + wide), mine: true, info: { src: 'explosion', sk: id, cluster: m.x_cluster ? 5 : 0 } };
           C.spawnProjectile(pr);
         }
         G.sfx.throwG();
@@ -712,7 +714,7 @@
         if (m.x_reload) for (const w of P.weapons) if (w && w.mag !== undefined) w.mag = G.weapons.stats(w).mag;
         G.vfx.motes(P, 0xffc060, p.dur, 10); G.sfx.mech('boltBack'); break;
       case 'blades': if (P.bladesUlt && P.bladesT > 0) { G.ui.toastSmall('⚔️ 剣舞の最中'); ok = false; break; } // (it would put out the ultimate's storm)
-        P.bladesT = p.dur; P.bladesDps = sc(p.dps); P.bladesN = 6 + (m.x_more ? 3 : 0); P.bladesR = 3 + (m.x_wide ? 1.5 : 0) + m.area * 3; P.bladesSk = id; P.bladesUlt = false; G.sfx.whoosh(0.5, 0.8); break;
+        P.bladesT = p.dur; P.bladesDps = sc(p.dps); P.bladesN = 6 + (m.x_more ? 3 : 0); P.bladesR = 3 + (m.x_wide ? 1.5 : 0) + wide * 3; P.bladesSk = id; P.bladesUlt = false; G.sfx.whoosh(0.5, 0.8); break;
       case 'leap': {
         const f = P.forward(); f.y = 0; f.normalize();
         const k = m.x_far ? 1.4 : 1;
@@ -816,7 +818,7 @@
       }
       case 'sk_rushcut': ok = A.rushCut(sk, p, m); break;
       case 'sk_shieldrush': ok = A.shieldRush(sk, p, m); break;
-      case 'warcry': { const c = P.pos.clone(), dur = 0.35; G.vfx.nova(c, p.r, dur, { style: 'shout' }); A.radial(c, p.r, dur, (e) => C.fear(e, m.x_long ? 5 : 3)); tmp('warcry', 8, { dmg: m.x_rally ? 0.45 : 0.25 }, '📯'); G.sfx.monster(null, 'roar', 1.5, 0.5); break; }
+      case 'warcry': { const c = P.pos.clone(), dur = 0.35; G.vfx.nova(c, p.r, dur, { style: 'shout' }); A.radial(c, p.r, dur, (e) => C.fear(e, m.x_long ? 5 : 3)); tmp('warcry', 8 * (1 + long), { dmg: m.x_rally ? 0.45 : 0.25 }, '📯'); G.sfx.monster(null, 'roar', 1.5, 0.5); break; }
       case 'arrowrain': {
         const a = aim(45), z = C.zone(a.floorPt, p.r, p.dur, 'arrowrain', sc(p.dps), { interval: 0.25 });
         if (A.augD) A.augD.rain(z, m); // (釘付け, 追い矢, 貫く矢, 止めの斉射)

@@ -90,8 +90,9 @@
     // a shock ring running out over the floor, jumped over (FX.shockRing: a guardian's ground wave): how wide it is goes out 20 times a
     // second, and the other screens run their own copy on between two words. (each: one every screen draws for itself)
     const fring = FX.shockRing, rings = new Map();
-    FX.shockRing = function (c, color, hw, maxR, each) {
-      const h = fring.call(FX, c, color, hw, maxR);
+    // (or the fifth is the part of it that is drawn, fx.js clip)
+    FX.shockRing = function (c, color, hw, maxR, x) {
+      const each = x === true, clip = Array.isArray(x) ? x : undefined, h = fring.call(FX, c, color, hw, maxR, clip);
       if (each || !here() || K._fxNet || K._vxDepth > 0) return h;
       const id = K.id + '-w' + (++rid), at = K.vec(c), set0 = h.set, off0 = h.dispose; let last = 0;
       h.set = function (r, a) { set0.call(h, r, a); if (!own()) return; const now = performance.now(); if (now - last > 45) { last = now; push(['sr', { id, c: at, r: r2(r), a: a === undefined ? 1 : r2(a), n: Math.round(now), k: color, w: hw, m: maxR }]); } };
@@ -383,7 +384,7 @@
         const a = myAllies[i], g = a.m.group;
         if (!g.parent) { myAllies.splice(i, 1); push(['ax', a.id]); continue; }
         const mc = G.Rooms2.mercAlly;
-        push(['al', { id: a.id, d: a.did, p: K.vec(g.position), y: r2(g.rotation.y), mc: mc && !mc.dead && mc.ent && mc.ent.pos.distanceTo(g.position) < 0.6 ? 1 : 0, who: K.id }]);
+        push(['al', { id: a.id, d: a.did, p: K.vec(g.position), y: r2(g.rotation.y), mc: mc && !mc.dead && mc.ent && mc.targetable() && mc.ent.pos.distanceTo(g.position) < 0.6 ? 1 : 0, tn: (mc && mc.taunt) || 0, who: K.id }]); // (down: gone for by nobody. tn: how far a shield bearer draws foes)
       }
       const seen = new Set();
       for (const m of C.mines) {
@@ -400,7 +401,7 @@
         K._net = true; let m; try { m = bm.call(G.enemies, def, { ally: true }); } finally { K._net = false; }
         G.scene.add(m.group); t = { m, walk: 0, to: V(...a.p), yaw: a.y, seen: 0 }; m.group.position.copy(t.to); theirAllies.set(a.id, t);
       }
-      t.to.set(...a.p); t.yaw = a.y; t.seen = 0; t.mc = a.mc; t.who = a.who; t.id = a.id;
+      t.to.set(...a.p); t.yaw = a.y; t.seen = 0; t.mc = a.mc; t.tn = +a.tn || 0; t.who = a.who; t.id = a.id;
     };
     // a guest's mercenary is one more target for the host's foes; its wounds go back to its owner
     if (K.role === 'host') {
@@ -409,10 +410,10 @@
         const r = tg.call(this);
         if (!K.live || !r.isPlayer) return r;
         let best = null, bd = this.pos.distanceTo(r.pos) * 0.85;
-        for (const t of theirAllies.values()) { if (!t.mc) continue; const d = t.to.distanceTo(this.pos); if (d < bd) { bd = d; best = t; } }
+        for (const t of theirAllies.values()) { if (!t.mc) continue; const d = t.to.distanceTo(this.pos); if (d < bd || (!best && d < t.tn)) { bd = d; best = t; } }
         if (!best) return r;
         const t = best;
-        return { pos: t.to, eye: V(t.to.x, t.to.y + 1.3, t.to.z), vel: V(), invisible: false, isPlayer: false, ally: { hurt(v) { K.send({ t: 'fx', e: [['ah', t.id, r2(v)]] }, t.who); } } };
+        return { pos: t.to, eye: V(t.to.x, t.to.y + 1.3, t.to.z), vel: V(), invisible: false, isPlayer: false, ally: { hurt(v) { K.send({ t: 'fx', e: [['ah', t.id, r2(v)]] }, t.who); }, boss(v) { K.send({ t: 'fx', e: [['ah', t.id, r2(v), 1]] }, t.who); } } };
       };
     }
     const dropAlly = (id) => { const t = theirAllies.get(id); if (t) { G.scene.remove(t.m.group); theirAllies.delete(id); } };
@@ -509,7 +510,7 @@
           else if (kind === 'x') friendly(a);
           else if (kind === 'wl') putWall(a);
           else if (kind === 'tu') putTurret(a);
-          else if (kind === 'ah') { const mc = G.Rooms2.mercAlly; if (mc && !mc.dead && mc.hurt) mc.hurt(b); }
+          else if (kind === 'ah') { const mc = G.Rooms2.mercAlly; if (mc && !mc.dead && mc.hurt) { if (ent[3]) G.bosses.hurtMerc(mc, +b || 0); else mc.hurt(b); } }
           else if (kind === 'al') putAlly(a);
           else if (kind === 'ax') dropAlly(a);
           else if (kind === 'mn') { const m = mineMesh(); m.position.set(...a.p); m.position.y += 0.05; G.scene.add(m); theirMines.set(a.id, m); }

@@ -1064,7 +1064,7 @@
   FX.shockRing = function (c, color, hw, maxR, clip) {
     const R = maxR || 50, g = new THREE.PlaneGeometry(R * 2, R * 2); g.rotateX(-Math.PI / 2);
     const mat = srMat(color, hw), wm = swMat(color), H = Math.min(1.3, Math.max(0.45, (hw || 0.8) * 1.6));
-    if (clip) { for (const q of [mat, wm]) q.uniforms.uCl.value.set(clip[0], clip[1], clip[2], clip[3] || 0); }
+    if (clip && clip.length) { for (const q of [mat, wm]) q.uniforms.uCl.value.set(clip[0], clip[1], clip[2], clip[3] || 0); }
     const m = new THREE.Mesh(g, mat); m.position.set(c.x, c.y + 0.16, c.z); m.frustumCulled = false; m.renderOrder = 6; scene.add(m);
     const w = new THREE.Mesh(swGeom(), wm); w.position.set(c.x, c.y + 0.02, c.z); w.frustumCulled = false; w.renderOrder = 7; w.scale.set(0.01, H, 0.01); scene.add(w);
     const o = { m, life: 0.3,

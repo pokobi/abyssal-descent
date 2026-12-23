@@ -15,6 +15,7 @@
       const v = o[k];
       if (typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean') out[k] = v;
       else if (v && v.isVector3) out[k] = { $v: K.vec(v) };
+      else if (Array.isArray(v) && v.length && v.length <= 8 && v.every(Number.isFinite)) out[k] = v.map(r2);
     }
     return out;
   };

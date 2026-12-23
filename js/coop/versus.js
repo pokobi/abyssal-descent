@@ -553,7 +553,7 @@
       if (k === 'pl') { if (!proof()) { cc.mv.x += x; cc.mv.y += y; cc.mv.z += z; } return true; }
       const cl = P.has('d_cleanse') ? 0.4 : 1, st = P.st;
       if (proof()) return true;
-      if (k === 'sl') { st.slowLv = x >= 0.55 ? 4 : x >= 0.45 ? 3 : x >= 0.35 ? 2 : 1; st.slow = Math.max(st.slow || 0, Math.min(8, y) * cl); return true; }
+      if (k === 'sl') { st.slowLv = x >= 0.55 ? 4 : x >= 0.45 ? 3 : x >= 0.35 ? 2 : 1; st.slow = Math.max(st.slow || 0, Math.min(8, y)); return true; } // (免疫 on a slow: player.js updateStatuses)
       const ar = 1 + 0.1 * (GM.area - 1), dm = C.ENEMY_DMG || 1;
       if (k === 'bn') { const lv = Math.max(1, x | 0); if (st.burn > 0 && st.burnBy !== who && (st.burnLv || 1) > lv) return true; st.burnLv = lv; st.placeT = undefined; st.burnMul = y / SCALE / (1.6 * ar * C.burnK(lv) * dm); st.burn = Math.max(0.05, Math.min(20, z) * cl); st.burnBy = who; return true; }
       if (k === 'po') { st.poisonStacks = Math.max(1, x | 0); st.poisonMul = y / SCALE / (0.8 * ar * dm); st.poison = Math.max(0.05, Math.min(20, z) * cl); st.poisonBy = who; return true; }

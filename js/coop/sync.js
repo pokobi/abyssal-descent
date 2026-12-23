@@ -115,7 +115,7 @@
       const id = K.live ? cidOf(src) : null;
       if (!id || src.haul) return spill0.call(GM, src);
       if (K.role === 'host') {
-        if (src.taken) { if (src.cont) src.cont.items = []; K.msg('中身は空'); return; }
+        if (src.taken) { if (src.cont) src.cont.items = []; src.pay = null; K.msg('中身は空'); return; }
         src.taken = true; src.opened = true;
         spill0.call(GM, src);
         took(src, id, 0);
@@ -133,14 +133,14 @@
       src.taken = true; src.opened = true;
       const items = src.cont.items.splice(0); IV.ver++;
       // (c: the chest's size and name, as the host has it)
-      K.send({ t: 'cgive', id: m.id, it: items.map(IV.ser), c: [src.cont.cols, src.cont.rows, src.cont.name] }, from);
+      K.send({ t: 'cgive', id: m.id, it: items.map(IV.ser), c: [src.cont.cols, src.cont.rows, src.cont.name], ok: 1 }, from);
       took(src, m.id, from);
     };
     K.handlers.cgive = function (m) {
       if (K.role === 'host') return;
       const src = find(m.id); if (!src) return;
       const items = (m.it || []).filter((o) => IV.def({ type: o.t, id: o.id })).map(IV.de);
-      if (!items.length) { K.msg('中身は空'); return; }
+      if (!m.ok) { src.pay = null; K.msg('中身は空'); return; } // (another had it open first: what opening it brings is theirs too)
       const c = Array.isArray(m.c) ? m.c : [];
       src.cont = IV.container(+c[0] || 4, +c[1] || 3, typeof c[2] === 'string' ? c[2] : '', 'chest'); src.cont.items = items;
       spill0.call(GM, src);
@@ -158,7 +158,7 @@
     K.handlers.ho = function (m, from) {
       if (K.role === 'host') K.relay(m, from);
       if (away(m)) return;
-      for (const [id, x, y, z, s] of m.l || []) { const p = C0.spawnPickup('orb', V(x, y, z), GM.HEAL_DROP_K); if (p && p.b && IP.isState(s, 13)) IP.setState(p.b, s); if (p) { p.nid = id; p.took = orbTook(id); } }
+      for (const [id, x, y, z, s] of m.l || []) { if (C0.pickups.some((q) => q.nid === id)) continue; const p = C0.spawnPickup('orb', V(x, y, z), GM.HEAL_DROP_K); if (p && p.b && IP.isState(s, 13)) IP.setState(p.b, s); if (p) { p.nid = id; p.took = orbTook(id); } }
     };
     K.handlers.hot = function (m, from) {
       if (K.role === 'host') K.relay(m, from);
@@ -228,6 +228,7 @@
       G.world.interactables.forEach((it, i) => { if (it.type === 'chest' && it.opened && it.cont) K.send({ t: 'cs', id: 'c' + i, d: snap(it.cont), a: GM.area }, to); else if (it.type === 'chest' && it.trap && it.opened) K.send({ t: 'co', i, a: GM.area }, to); }); // (a trapped one already sprung: shut on a newcomer's screen it could be sprung again)
       if (G.Haul) for (const b of G.Haul.boxes) if (b.owner !== undefined && b.cont.items.length) K.send({ t: 'hb', o: b.owner, a: GM.area, p: G.Haul.boxAt(b), d: snap(b.cont) }, to);
       for (const gr of IV.ground) if (gr.gid) K.send(gdMsg(gr), to);
+      { const l = C0.pickups.filter((p) => p.kind === 'orb' && p.nid).map((p) => [p.nid, p.m.position.x, p.m.position.y, p.m.position.z, p.b ? IP.state(p.b) : 0]); if (l.length) K.send({ t: 'ho', a: GM.area, l }, to); }
       (G.Strata.doors || []).forEach((d, i) => { if (d.state !== (d.s0 || 'closed')) K.send({ t: 'dr', i, s: d.state, a: GM.area }, to); }); // (a crypt gate starts open)
       if (G.Gim && G.Gim.list.some((g) => g.used)) K.send({ t: 'gms', u: G.Gim.save(), a: GM.area }, to);
       G.world.destructibles.forEach((d, i) => { if (!d.alive) K.send({ t: 'ds', i, a: GM.area }, to); });

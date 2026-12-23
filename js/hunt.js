@@ -404,7 +404,7 @@
     const t = H.swapT;
     if (!t || !this.hu || this.dead) return hp0.apply(this, arguments);
     if (t.decoy) { t.decoy.t -= 1; return; }
-    if (t.ally) { const mc = BS.mercOf(); if (t.ally === mc) BS.hurtMerc(mc, dmg * this.dmgScale); else if (t.ally.hurt) t.ally.hurt(dmg * this.dmgScale); return; }
+    if (t.ally) { const mc = BS.mercOf(); if (t.ally === mc) BS.hurtMerc(mc, dmg * this.dmgScale); else if (t.ally.boss) t.ally.boss(dmg * this.dmgScale); else if (t.ally.hurt) t.ally.hurt(dmg * this.dmgScale); return; }
     return hp0.apply(this, arguments);
   };
   const up0 = BS.update;

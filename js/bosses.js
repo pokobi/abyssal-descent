@@ -1062,6 +1062,9 @@
     G.player.addShake(0.5);
     return b;
   };
+  // whether the one it goes for has just fired along a line that passes by at
+  BS.shotBy = (t, from, dir, at) => G.game.time - t < 0.25 && G.game.time >= t && dir.dot(at.clone().sub(from).normalize()) > 0.975;
+  BS.firedOn = (at) => { const P = G.player; return BS.shotBy(P.lastShotT || -9, G.camera.position, P.forward(), at); };
   // ---- the mercenary and the guardians ----
   // A guardian goes for you about nine times in ten; once in ten it picks the mercenary for a whole attack. Guardians aim with the player's position, so while one is
   // aiming at the mercenary the player's position / velocity are swapped for the mercenary's for the length of that update, and the blows (hurtPlayer) land on it.

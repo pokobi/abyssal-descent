@@ -829,8 +829,10 @@
     if (a.t < 0.4) { this.pose = 'crouch'; if (!a.s0) { a.s0 = true; G.sfx.mech('boltBack', 0, 0.8); } return false; }
     if (!a.to) {
       a.from = this.pos.clone(); const w = this.world;
-      let best = null; for (let i = 0; i < 12; i++) { const an = Math.random() * Math.PI * 2, dd = U.rand(11, 16); const p = V(U.clamp(P.pos.x + Math.cos(an) * dd, 5, w.W - 5), 0, U.clamp(P.pos.z + Math.sin(an) * dd, 5, (w.arenaD || w.D) - 5)); if (!best || p.distanceTo(a.from) > best.distanceTo(a.from)) best = p; }
-      a.to = BS.leapTo(this, best, 6); a.bombs = []; G.sfx.whoosh(0.4, 1); G.sfx.mech('boltFwd', 0, 0.7);
+      // (within its own floor: off that it would fall, and its bombs with it)
+      const on = (p) => !this.hu || !G.Hunt || G.Hunt.inside(this, p.x, p.z);
+      let best = null; for (let i = 0; i < 36 && (i < 12 || !best); i++) { const an = Math.random() * Math.PI * 2, dd = U.rand(11, 16) * (i < 12 ? 1 : i < 24 ? 0.7 : 0.4); const p = V(U.clamp(P.pos.x + Math.cos(an) * dd, 5, w.W - 5), 0, U.clamp(P.pos.z + Math.sin(an) * dd, 5, (w.arenaD || w.D) - 5)); if (on(p) && (!best || p.distanceTo(a.from) > best.distanceTo(a.from))) best = p; }
+      a.to = BS.leapTo(this, best || a.from.clone(), 6); a.bombs = []; G.sfx.whoosh(0.4, 1); G.sfx.mech('boltFwd', 0, 0.7);
     }
     const f = Math.min(1, (a.t - 0.4) / air);
     this.pose = 'spin'; this.yaw += dt * 9;

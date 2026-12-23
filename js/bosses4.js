@@ -459,14 +459,19 @@
     strike() {
       const B = this.blow, a = B.a, P = Pl();
       if (this.act !== a) { this.blow = null; return; }
-      const q = this.root.scale.x;
+      const q = this.root.scale.x, d = this.playerDistH();
+      const land = () => { B.hit = true; this.hit(a.dmg, 'melee', this.pos.clone(), a.elem); P.vel.addScaledVector(V(Math.sin(this.yaw), 0, Math.cos(this.yaw)), a.knock || 8); P.vel.y = Math.max(P.vel.y, 3); };
       if (!B.hit) this.J.edge((g, t, thick, i) => {
         if (q > 0.75) { g.y = Math.min(g.y, 1.6); t.y = Math.min(t.y, 1.6); } // (at its full size, four times as tall as you, all of it goes by over you: taken as coming down to you)
-        const w = thick * q, by = this.swung(B.o[i] || (B.o[i] = {}), g, t, w + 0.4); if (B.hit || !by) return;
+        const w = thick * q, l = Math.hypot(g.x - this.pos.x, g.z - this.pos.z);
+        if (!i) { B.in = l; B.near = Math.max(BS.radiusOf(this), l) + 0.35; B.top = g.y; } else B.near = Math.max(B.near, Math.min(l + 0.4, B.in + 0.8));
+        const by = this.swung(B.o[i] || (B.o[i] = {}), g, t, w + 0.4); if (B.hit || !by) return;
         const dx = t.x - g.x, dz = t.z - g.z, k = U.clamp(((P.pos.x - g.x) * dx + (P.pos.z - g.z) * dz) / (dx * dx + dz * dz || 1), 0, 1);
         if (P.pos.y > g.y + (t.y - g.y) * k + w) return;
-        B.hit = true; this.hit(a.dmg, 'melee', this.pos.clone(), a.elem); P.vel.addScaledVector(V(Math.sin(this.yaw), 0, Math.cos(this.yaw)), a.knock || 8); P.vel.y = Math.max(P.vel.y, 3);
+        land();
       });
+      // (one right up against it, inside its arm or under its throat, and it with no room to step back: its own chest comes with the blow)
+      if (!B.hit && this.pose.hit > 0.35 && d < B.near && P.pos.y < B.top && P.pos.y > -1.4 && (d < 0.6 || ((P.pos.x - this.pos.x) * Math.sin(this.yaw) + (P.pos.z - this.pos.z) * Math.cos(this.yaw)) / d > Math.cos(BS.blowOf(this).half))) land();
       if (this.pose.hit >= 1) this.blow = null;
     }
     // how fast the attack clock runs: phase speed x difficulty tempo, but capped so the fastest moves stay readable
@@ -490,12 +495,12 @@
           this.pose.cut = true;
           if (a.t < wind) {
             this.face(P.pos, dt, 6); sfxW(); const left = wind - a.t, f = V(Math.sin(this.yaw), 0, Math.cos(this.yaw)); this.mv = 0;
-            if (P.grounded) this.pose.rise = U.clamp(P.pos.y, 0, 2.4) / this.root.scale.x;
+            if (P.grounded) this.pose.rise = U.clamp(P.pos.y, -0.8, 2.4) / this.root.scale.x;
             // (its arm comes down to its side as the blow comes; of a row it lifts it again first)
             if (n > 1) this.pose.k = 1;
             this.pose.dn = Math.max(1 - left / 0.13, n > 1 ? 1 - (S2 - left - 0.15) / (S2 * 0.35) : 0, 0);
             if (left > 0.28 || a.go === undefined) a.go = U.clamp(this.playerDistH() - B.r * 0.68, -B.back, B.step);
-            if (left <= 0.28 && Math.abs(a.go) > 0.01 && dt > 0) { const m = a.go / Math.max(1, Math.ceil(left / (dt * rate) - 1e-6)); a.go = this.groundMove(f.x * Math.sign(m), f.z * Math.sign(m), Math.abs(m) / dt, dt, S.radius || 1.6) ? 0 : a.go - m; this.mv = 1; this.walk = (this.walk || 0) + dt * 12; }
+            if (left <= 0.28 && Math.abs(a.go) > 0.01 && dt > 0) { const m = a.go / Math.max(1, Math.ceil(left / (dt * rate) - 1e-6)); const x0 = this.pos.x, z0 = this.pos.z; this.groundMove(f.x * Math.sign(m), f.z * Math.sign(m), Math.abs(m) / dt, dt, S.radius || 1.6); a.go = Math.hypot(this.pos.x - x0, this.pos.z - z0) < Math.abs(m) * 0.3 ? 0 : a.go - m; this.mv = 1; this.walk = (this.walk || 0) + dt * 12; }
             const c = this.pos.clone().setY(0).addScaledVector(f, a.go);
             if (!a.tele) a.tele = G.fx.telegraph(c, B.r, left, a.col || 0xff5030, [this.yaw, B.half]); else G.fx.teleMove(a.tele, c, this.yaw);
             break;

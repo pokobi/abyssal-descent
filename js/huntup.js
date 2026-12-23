@@ -259,9 +259,22 @@
   // laid one after another where you stand: over when you have gone to another floor
   const RUN = new Set(['chase', 'trail', 'bolts']);
   // its body goes along the floor at you: stopped by what stands in between, by the floor's edge
-  const DASH = new Set(['charge', 'iai', 'roll', 'top', 'zigzag', 'shadow', 'clones']);
+  const DASH = new Set(['charge', 'iai', 'roll', 'top', 'zigzag', 'shadow', 'clones', 'circle']);
+  // does the fox's ring close in on you? (bosses7.js foxCircle, its way walked through beforehand: on a narrow floor, at an edge or with a wall by you it is held up on the way in)
+  function closes(b) {
+    const w = G.world, P = G.player.pos, hu = b.hu, y = hu.fy || 0, R0 = U.clamp(b.playerDistH(), 6, 9), a0 = Math.atan2(b.pos.x - P.x, b.pos.z - P.z), rate = b.rate(), r0 = BS.radiusOf(b);
+    let x = b.pos.x, z = b.pos.z;
+    for (let t = 0.05; t <= 1.7; t += 0.05) {
+      const r = R0 * (1 - 0.92 * U.clamp((t - 0.8) / 0.7, 0, 1)), a = a0 + t * rate * 3.7, tx = P.x + Math.sin(a) * r, tz = P.z + Math.cos(a) * r, d = Math.hypot(tx - x, tz - z), n = Math.ceil(d / 0.5);
+      let ok = true;
+      for (let i = 1; i <= n && ok; i++) { const px = x + (tx - x) * i / n, pz = z + (tz - z) * i / n; ok = H.inside(b, px, pz); if (ok) { Q.length = 0; for (const c of w.query(px - r0, y + 0.7, pz - r0, px + r0, y + 1.6, pz + r0, Q)) if (!c.navIgnore && !c.dest) { ok = false; break; } } }
+      if (ok) { x = tx; z = tz; }
+    }
+    return Math.hypot(x - P.x, z - P.z) < 1.4;
+  }
   function barred(b, id) {
     if (id === 'zigzag') return !!b.hu.fy; // (from side to side of you, 8 m out: no floor but the ground is that wide)
+    if (id === 'circle') return !closes(b);
     const w = G.world, P = G.player.pos, hu = b.hu, y = hu.fy || 0, dx = P.x - b.pos.x, dz = P.z - b.pos.z, l = Math.hypot(dx, dz) || 1; if (id === 'clones' && !H.inside(b, P.x - dx / l * 9, P.z - dz / l * 9)) return true; // (they start 9 m off you)
     const n = Math.floor((l - 1.8) / 0.6), r = hu.fy ? Math.max(0.4, BS.radiusOf(b) * 0.9) : 0.4; // (on a wall's walk its whole width has to go by)
     for (let i = 1; i <= n; i++) {
@@ -271,10 +284,14 @@
     return false;
   }
   const idOf = (a) => a.k || a.id || '';
+  // a leap of its own with a wall in its way: it would come down before that, not on you (BS.leapTo)
+  const HOP = new THREE.Vector3(), HOPS = { pounce: [3.4, 2.4], leap: [7, 4], leapx: [6, 4] };
+  const short = (b, a) => H.onOwn(b, () => { const p = G.player.pos, q = HOPS[idOf(a)], c = BS.leapTo(b, HOP.set(p.x, 0, p.z), a.height || q[0]); return Math.hypot(c.x - p.x, c.z - p.z) > (a.r || q[1]) * 0.75; });
+  const stuck = (b, a) => (H.kind(a) === 'leap' ? !!HOPS[idOf(a)] && short(b, a) : DASH.has(idOf(a)) && barred(b, idOf(a)));
   H.kind = (a) => (a.k === 'slam' ? (a.at === 'player' ? 'tgt' : 'body') : a.id === 'leap' && a.fn ? 'body' : KIND[a.k] || KIND[a.id] || (a.fn && !a.id ? 'free' : 'body'));
   H.tall = (b) => (b.J && b.J.height) || 2;
   H.reachUp = (b) => U.clamp(H.tall(b) * H.REACH, H.LEV, H.REACH_MAX);
-  H.topOf = function (b, a) { const t = (a.k === 'slam' && a.jumpable) || (a.k === 'beam' && a.low) ? 0.5 : TOP[idOf(a)]; return t === 'r' ? H.reachUp(b) : t === undefined ? H.LEV : t; };
+  H.topOf = function (b, a) { const t = (a.k === 'slam' && a.jumpable) || (a.k === 'beam' && a.low) ? Math.min(0.5, (a.top || 0.7) - 0.05) : TOP[idOf(a)]; return t === 'r' ? H.reachUp(b) : t === undefined ? H.LEV : t; };
   // those that stand off and cast do not throw themselves at you; the imp flies
   const CAST = new Set(['warlock', 'lich', 'arbiter', 'cinderpriest', 'stormimp']);
   // (the small ones' blows are written in their moves, bosses7.js: what each does)
@@ -326,15 +343,15 @@
     if (hu.as && hu.as.a === a) return;
     const upY = hu.up || 0, k = H.kind(a); hu.as = { a, s: hu.fy, k };
     if (k === 'free') return;
-    const bar = DASH.has(idOf(a)) && barred(b, idOf(a)), off = apart(hu) || bar || (k === 'aim' && (hu.fy || hu.ty) && !shotTo(b, b.pos.x, H.feet(b), b.pos.z)); // (a rail between)
+    const bar = stuck(b, a), off = apart(hu) || bar || (k === 'aim' && (hu.fy || hu.ty) && !shotTo(b, b.pos.x, H.feet(b), b.pos.z)); // (a rail between)
     if (!off && k !== 'body' && other(hu)) { const h = k === 'leap' ? H.arcTo(b, here(b), aimAt(b)) : 0; if (k !== 'leap' || h > 0) set(b, a, h); return; }
     if (!off && k === 'dive' && hu.fy) { set(b, a, 0); return; }
     if (!off && (k !== 'body' || upY <= H.topOf(b, a))) return;
     const dh = b.playerDistH(), near = (q) => dh >= (q.min || 0) && dh <= (q.max ?? (q.k === 'swipe' ? (q.r || 5) + 1.5 : 99)), close = (q) => near(q) && dh < (b.S.range || 4) + 3;
     if (!bar && k === 'body' && upY > -H.LEV && upY <= H.topOf(b, a) && (hu.gap ? close(a) : upY > 0 && (!hu.force || near(a)))) return;
     const eye = hu.eye !== false, shot = eye && (!off || shotTo(b, b.pos.x, H.feet(b), b.pos.z)), S1 = b.S, h = H.arcTo(b, here(b), aimAt(b));
-    const goes = (q) => { const t = H.kind(q); return t === 'leap' ? h > 0 || !off : t === 'aim' ? shot : t === 'tgt' || t === 'dive' ? eye : t === 'body' && !(DASH.has(idOf(q)) && barred(b, idOf(q))) && upY >= -H.LEV && upY <= H.topOf(b, q) && (hu.gap ? close : near)(q); };
-    if (goes(a)) { set(b, a, h); return; }
+    const goes = (q) => { const t = H.kind(q); return t === 'leap' ? h > 0 || (!off && !stuck(b, q)) : t === 'aim' ? shot : t === 'tgt' || t === 'dive' ? eye : t === 'body' && (shot || !(bar && k === 'leap')) && !stuck(b, q) && upY >= -H.LEV && upY <= H.topOf(b, q) && (hu.gap ? close : near)(q); };
+    if (goes(a)) { set(b, a, h, bar); return; }
     const L2 = [];
     for (const q of S1.attacks) if ((q.w || 0) > 0 && phaseOk(b, q) && dh <= (q.max ?? 99) + 2 && goes(q)) L2.push([q, q.w || 1]);
     if (off && k === 'body' && h > 0 && !CAST.has(b.def.id)) L2.push([null, a.w || 1]);
@@ -347,11 +364,12 @@
     if (!pick) { b.act = huup(b, a, h); begin(b); return; }
     a = b.act = Object.assign({ t: 0, step: 0 }, pick); if (b.J.anim && BS.fair) BS.fair(a, b);
     if (b.J.anim) b.pose = { n: pick.pose || null, k: 0, head: pick.head };
-    set(b, a, h);
+    set(b, a, h, H.kind(a) === 'leap' && stuck(b, a));
   };
-  function set(b, a, h) {
+  // (over: what stands between is too high for its own leap: it goes over that and down on you, H.arcTo)
+  function set(b, a, h, over) {
     const hu = b.hu, k = H.kind(a), off = other(hu);
-    if (k === 'leap' && off) { b.act = huup(b, a, h); begin(b); return; }
+    if (k === 'leap' && (off || (over && h > 0))) { b.act = huup(b, a, h); begin(b); return; }
     hu.as = { a, k, s: (k === 'tgt' || k === 'dive') && off ? hu.ty : hu.fy, air: k === 'dive' && (off || (!!hu.fy && barred(b))), y0: hu.fy, x: b.pos.x, z: b.pos.z };
   }
   const begin = (b) => { pose(b, 'leap', 'crouch'); b.hu.as = { a: b.act, s: b.act.to.y, k: 'huup', air: true, y0: b.hu.fy }; };

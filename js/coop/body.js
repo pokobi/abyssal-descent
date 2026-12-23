@@ -49,6 +49,7 @@
     const mk = (c, o) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ color: c, transparent: true, opacity: o, depthTest: false })); s.position.y = 1.93; s.renderOrder = 7; root.add(s); return s; };
     const hpBg = mk(0x000000, 0.65), hpFg = mk(0x6fd06f, 1); hpBg.scale.set(0.84, 0.075, 1); hpFg.scale.set(0.8, 0.045, 1);
     if (cls && G.avatar.dress) G.avatar.dress(J, cls);
+    if (cls && G.Warm && G.Warm.later) G.Warm.later.want('face ' + cls); // (its face under a helm: ready by the next area)
     root.traverse((o) => { o.frustumCulled = false; });
     return { root, J, cls, ph: 0, sw: 0, swT: 9, holdKey: '', hold: null, tag, badge, bc, glow, tbKey: null, hpFg, hpBg };
   };

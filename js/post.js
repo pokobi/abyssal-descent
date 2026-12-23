@@ -547,6 +547,16 @@ void main(){
     mCaus = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: CAUS_FS, depthTest: false, depthWrite: false });
     mFrostB = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FROST_FS, depthTest: false, depthWrite: false });
   };
+  // Every pass's program asked for at once, as soon as there is a renderer (game.js boot): the drivers make them side by side while the start
+  // goes on, and warm() below draws with them (each made as it was first drawn, they held the start two seconds and more). The last pass is
+  // drawn to the screen as well, which is another program of it
+  Post.ask = function () {
+    const all = new THREE.Scene(), last = new THREE.Scene(), add = (g, m) => { const q = new THREE.Mesh(quad.geometry, m); q.frustumCulled = false; g.add(q); };
+    for (const m of [mFin, mAO, mBlur, mPre, mDown, mUp, mPip, mCaus, mFrostB]) add(all, m);
+    add(last, mFin);
+    const prev = R.getRenderTarget(), rt0 = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
+    try { R.setRenderTarget(rt0); R.compile(all, cam); R.setRenderTarget(null); R.compile(last, cam); } catch (e) { /* (each is then made when first drawn) */ } finally { R.setRenderTarget(prev); rt0.dispose(); }
+  };
   // the web of light's pattern, baked once (a tile 256 wide, repeating): r the bright edges where cells meet, bent; g, b smooth noise
   let rtCaus = null;
   function bakeCaus() {

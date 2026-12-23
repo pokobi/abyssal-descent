@@ -440,8 +440,10 @@
   };
   // the previews' target made and their shaders compiled once (the game renderer's, as they are drawn into the target: tone mapped,
   // sRGB out), ahead of the first Tab / chest screen
-  SU.warm = function () {
-    if (!pvInit()) return;
+  // (ask: the shaders only asked for; what it gives back draws them once, to be called when they are made - warmup.js)
+  SU.warm = function (ask) {
+    if (!pvInit()) return null;
+    let draw = null;
     try {
       const d = G.WEAPON_BY_ID && (G.WEAPON_BY_ID.starter || G.WEAPONS[0]);
       const g = new THREE.Group();
@@ -457,17 +459,13 @@
       for (const a of G.ATTACHMENTS || []) if (sg && a && a.slot) { try { fit.add(G.weapons.displayModel(sg, { [a.slot]: a.id })); } catch (e) { /* drawn at its first card */ } }
       try { g.add(G.Warm && G.Warm.standIns ? G.Warm.standIns(fit) : fit); } catch (e) { /* the same */ }
       PV.scene.add(g); PV.scene.updateMatrixWorld(true);
-      PV.cam.position.set(0, 0.1, 1.2); PV.cam.lookAt(0, 0, 0);
-      SU.lend((R) => { R.setRenderTarget(PV.view.rt); R.compile(PV.scene, PV.cam); R.render(PV.scene, PV.cam); });
+      const at = () => { PV.cam.position.set(0, 0.1, 1.2); PV.cam.lookAt(0, 0, 0); };
+      at(); SU.lend((R) => { R.setRenderTarget(PV.view.rt); R.compile(PV.scene, PV.cam); });
       PV.scene.remove(g);
+      draw = () => { if (!pvInit()) return; PV.scene.add(g); try { at(); SU.lend((R) => { R.setRenderTarget(PV.view.rt); R.render(PV.scene, PV.cam); }); } finally { PV.scene.remove(g); } };
+      if (!ask) draw();
     } catch (e) { /* ignore */ }
-    // the class screen's figure, as its view draws it (classes.js CL.warmView): made when the page is idle, after the loading screen,
-    // so that neither the boot nor the first opening of that screen pays for it. Its reflections are made here, behind the loading
-    // screen (CL.warmEnv: a blur that held the title for a moment when it was made at idle)
-    if (SU._clsWarm) return; SU._clsWarm = true;
-    try { if (G.Classes && G.Classes.warmEnv) G.Classes.warmEnv(); } catch (e) { /* made at the first opening */ }
-    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
-    idle(() => { try { if (G.Classes && G.Classes.warmView) G.Classes.warmView(); } catch (e) { /* made at the first opening */ } }, { timeout: 8000 });
+    return draw;
   };
   // the queued previews are dropped (markup made without being put on the page: the inventory's patch while it is closed)
   SU.drop = () => { pend = []; };

@@ -314,7 +314,7 @@
       if (G.FoeSkill && G.FoeSkill.warmObj) g.add(G.FoeSkill.warmObj(id));
       if (G.Shrine && G.Shrine.warmObj) g.add(G.Shrine.warmObj());
       G.scene.add(g);
-      try { r.compile(G.scene, G.camera); } catch (e) { /* made at the first sight */ }
+      try { const cmp = () => r.compile(G.scene, G.camera); if (G.Post && G.Post.withTarget) G.Post.withTarget(cmp); else cmp(); } catch (e) { /* made at the first sight */ }
       G.scene.remove(g);
       pool.geometry.dispose(); pool.material.dispose();
     } catch (e) { console.warn('stone warm', e); }

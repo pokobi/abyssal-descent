@@ -20,7 +20,7 @@
   // (id, what the screen says, its share of the bar: about how many seconds of a start it takes. The kind of work only: a name of a place, a
   // foe or a thing here would tell what is still to be found)
   const PARTS = [
-    ['tex', '素材', 3], ['gpu', '描画', 7], ['foe', 'モデル', 21], ['shape', '形状', 7], ['ui', '画面', 3], ['field', '地形', 43], ['snd', '音声', 3], ['font', '書体', 1],
+    ['tex', '素材', 2.5], ['gpu', '描画', 5], ['foe', 'モデル', 6], ['shape', '形状', 2.5], ['shd', 'シェーダー', 1], ['ui', '画面', 2], ['field', '地形', 43], ['snd', '音声', 0.3], ['font', '書体', 0.3],
   ];
   const now = () => performance.now(), $ = (id) => document.getElementById(id);
   L.full = () => !window.ABYSS_QUICK && !L.back;
@@ -107,10 +107,15 @@
   };
 
   // ---------------- the sound ----------------
+  // (begun early, beside the rest: most of it is done on threads of the browser's own. Its part on the screen is what is left of it at the end)
+  let snd = null, sndK = 0;
+  L.soundAhead = function () {
+    if (snd || !L.full() || !G.sfx.bootPrep) return;
+    snd = limit(G.sfx.bootPrep((k, n) => { got[3] = Math.max(got[3], n); sndK = k; if (cur === 'snd') L.at('snd', k); }), 90000).catch((e) => console.warn('preload sound', e));
+  };
   L.sound = async function () {
-    if (!L.full() || !G.sfx.bootPrep) return;
-    await L.step('snd', 0);
-    try { await limit(G.sfx.bootPrep((k, n) => { got[3] = Math.max(got[3], n); L.at('snd', k); }), 90000); } catch (e) { console.warn('preload sound', e); }
+    L.soundAhead(); if (!snd) return;
+    await L.step('snd', sndK); await snd;
   };
 
   // ---------------- the screens over the play ----------------
@@ -121,14 +126,6 @@
       await L.step('ui', 0.6);
       const own = { lobby: true, dev: true, coins: 0, coinsTotal: 0, kills: 0, startT: 0 }; if (!idle()) return; GM.run = own;
       try { await limit(IU.ghost(), 9000); GM._uiWarmed = true; } catch (e) { console.warn('preload bag', e); } finally { if (GM.run === own) GM.run = null; }
-    }
-    if (G.Duel && G.Duel.warm && idle()) {
-      await L.step('ui', 0.8);
-      try { await limit(G.Duel.warm(''), 6000); } catch (e) { console.warn('preload duel', e); }
-    }
-    if (G.Classes && G.Classes.warmView && !L.phone() && idle()) {
-      await L.step('ui', 0.9);
-      try { await limit(G.Classes.warmView(), 12000); } catch (e) { console.warn('preload classes', e); }
     }
   };
 })();

@@ -23,6 +23,7 @@
 //   world     chests of each tier, a foe's skills, the skill stone, the 秘伝の書, the shrine of trial and its waves, the rooms
 //   ui        the inventory (with guns), the pause menu, the settings, the codex
 //   COOP_PORT=9962 node tests/shader_test.js [groups, e.g. fields,bosses]
+// SHADER_ONLY: of the foes and the guardians only these, by id, a comma between (each in the area it would have had in the whole round)
 // SHADER_Q: the graphics step (high unless told; med and low light fewer lamps, and a shader is made for their number)
 const path = require('path'), fs = require('fs');
 process.env.COOP_W = process.env.COOP_W || '1600'; process.env.COOP_H = process.env.COOP_H || '900';
@@ -30,8 +31,9 @@ const { serve, launch, sleep } = require('./coop/cdp');
 const ROOT = path.resolve(__dirname, '..');
 const PORT = +process.env.COOP_PORT || 9895;
 const ALL = ['classes', 'fields', 'guns', 'atts', 'melee', 'items', 'grenades', 'skills', 'foes', 'bosses', 'duel', 'gl', 'status', 'anoms', 'world', 'ui'];
-const GROUPS = (process.argv[2] || ALL.join(',')).split(',').filter(Boolean);
-const Q = process.env.SHADER_Q || 'high';
+// (always in this order: the class screen draws your class in what it wears, and after a round of areas that is not what a run starts with)
+const ASKED = (process.argv[2] || ALL.join(',')).split(',').filter(Boolean), GROUPS = ALL.filter((g) => ASKED.includes(g));
+const Q = process.env.SHADER_Q || 'high', ONLY = (process.env.SHADER_ONLY || '').split(',').filter(Boolean), left = (id) => ONLY.length > 0 && !ONLY.includes(id);
 const PAGE = fs.readFileSync(path.join(__dirname, 'shader_page.js'), 'utf8');
 
 (async () => {
@@ -79,6 +81,8 @@ const PAGE = fs.readFileSync(path.join(__dirname, 'shader_page.js'), 'utf8');
     await p.eval("G.save.data.settings.volume = 0; G.save.data.settings.askTutorial = false; G.sfx.setVolume && G.sfx.setVolume(0); 1");
     await p.until("document.getElementById('loading').classList.contains('done')", 180000);
     await p.eval(PAGE);
+    // (the class screen's figures are made on the title and in the hall, a little at a time: warmup.js W.later)
+    if (GROUPS.includes('classes')) { await p.until("!G.Warm.later.left().includes('class screen')", 90000); await p.eval('G.Classes.warmView().then(() => 1)'); }
     // the run: as a player starts it (the class screen's choice)
     await p.eval("G.Classes.remember && G.Classes.remember('soldier'); G.ui.clearScreen(); G.game.debug = true; G.game.startRun({ id: 'normal', lv: 0 }, 0); 1");
     await p.until('!!G.game.run && !!G.world', 60000); await settle(); await sleep(1500);
@@ -87,7 +91,7 @@ const PAGE = fs.readFileSync(path.join(__dirname, 'shader_page.js'), 'utf8');
     const info = await J(`return { classes: G.Classes.LIST.map((c) => c.id), fields: [...new Set(G.Run.TIERS.flat().filter((f) => G.Run.isField(f)))], arch: [...new Set(G.WEAPONS.map((w) => w.arch))].map((a) => (G.WEAPONS.find((w) => w.arch === a && w.id !== 'starter') || G.WEAPONS.find((w) => w.arch === a)).id),
       optics: G.ATTACHMENTS.filter((a) => a.slot === 'optic').map((a) => a.id), atts: G.ATTACHMENTS.filter((a) => a.slot !== 'optic').map((a) => a.id), melee: G.MELEE.map((m) => m.id),
       items: G.ITEMS.filter((i) => i.cat !== 'grenade').map((i) => i.id), grens: G.ITEMS.filter((i) => i.cat === 'grenade').map((i) => i.id),
-      skills: G.SKILLS.map((s) => s.id), ults: G.ULTS.map((s) => s.id), foes: G.ENEMIES.map((e) => e.id), bosses: Object.keys(G.BOSS_BY_ID), own: Object.fromEntries(Object.entries((G.Run && G.Run.FIELD_BOSS) || {}).map(([f, id]) => [id, f])), duels: G.Duel && G.Duel.STYLE ? Object.keys(G.Duel.STYLE) : [],
+      skills: G.SKILLS.map((s) => s.id), ults: G.ULTS.map((s) => s.id), foes: G.ENEMIES.map((e) => e.id), home: Object.fromEntries(G.ENEMIES.filter((e) => e.fields).map((e) => [e.id, e.fields.find((f) => G.Run.isField(f)) || null])), bosses: Object.keys(G.BOSS_BY_ID), own: Object.fromEntries(Object.entries((G.Run && G.Run.FIELD_BOSS) || {}).map(([f, id]) => [id, f])), duels: G.Duel && G.Duel.STYLE ? Object.keys(G.Duel.STYLE) : [],
       moods: Object.fromEntries(Object.entries(G.Sky.V || {}).map(([f, l]) => [f, l.map((v) => v.id)])), fsk: G.FoeSkill && G.FoeSkill.SK ? Object.keys(G.FoeSkill.SK) : [] };`);
     console.log(`(${info.classes.length} classes, ${info.fields.length} fields, ${info.arch.length} kinds of gun, ${info.melee.length} melee weapons, ${info.foes.length} foes, ${info.bosses.length} guardians)`);
 
@@ -184,18 +188,24 @@ const PAGE = fs.readFileSync(path.join(__dirname, 'shader_page.js'), 'utf8');
         }
         ran = seen(got, all, `${info.skills.length} skills and ${info.ults.length} ultimates cast`);
       } else if (g === 'foes') {
-        await enter('battlefield', 'combat', 36); await step('foes setup', 'G.enemies.clear(); G.game.objective = null; G.game.waves = null; return 1', 300);
+        const at = async (f) => { await enter(f, 'combat', 36); await step('foes setup', 'G.enemies.clear(); G.game.objective = null; G.game.waves = null; return 1', 300); };
+        await at('battlefield'); let field = null;
         const srcs = [['bullet'], ['fire', 'fire'], ['ice', 'ice'], ['volt', 'volt'], ['explosion'], ['melee']];
         let k = 0; const got = [];
-        for (const id of info.foes) {
+        // (a field's own foe in its field: its body and its shaders are made with that area's - warmup.js W.later)
+        const order = info.foes.slice().sort((a, b) => (info.home[a] || '').localeCompare(info.home[b] || ''));
+        for (const id of order) {
+          if (left(id)) { k++; continue; }
+          if (info.home[id] && info.home[id] !== field) await at(field = info.home[id]);
           const [src, el] = srcs[k++ % srcs.length];
           got.push(await step('foe ' + id, `WP.reset(); const e = WP.foe('${id}', 6); return e ? e.def.id : 'none'`, 2600));
           await step('foe ' + id + ' dies', `WP.killAll('${src}', ${el ? `'${el}'` : 'undefined'}); return 1`, 1600);
         }
-        ran = seen(got, info.foes, `${info.foes.length} foes brought out and killed`);
+        ran = seen(got, order.filter((id) => !left(id)), `${info.foes.length} foes brought out and killed`);
       } else if (g === 'bosses') {
         let n = 42; const got = [];
         for (const id of info.bosses) {
+          if (left(id)) { n += 7; continue; }
           await step('boss ' + id, `G.bosses._fa = G.bosses._fa || G.bosses.forArea; G.bosses.forArea = () => '${id}'; return 1`, 0);
           n += 7; await enter(info.own[id] || 'grave', 'boss', n); // (a field's own guardian in that field: its shaders are made with that area's)
           await step('boss ' + id + ' gate', 'const P = G.player, w = G.world; P.pos.set(w.bossGate ? w.bossGate.x : w.W / 2, P.pos.y, (w.ledgeZ ? w.ledgeZ - 3 : w.arenaD - 5)); return 1', 3200);
@@ -205,7 +215,7 @@ const PAGE = fs.readFileSync(path.join(__dirname, 'shader_page.js'), 'utf8');
           await step('boss ' + id + ' after', 'G.ui._buffApi && G.ui._buffApi.pick(0); WP.play(); return 1', 1000);
         }
         await step('bosses off', 'if (G.bosses._fa) G.bosses.forArea = G.bosses._fa; return 1', 0);
-        ran = seen(got, info.bosses, `${info.bosses.length} guardians fought`);
+        ran = seen(got, info.bosses.filter((id) => !left(id)), `${info.bosses.length} guardians fought`);
       } else if (g === 'duel') {
         let n = 300; const got = [];
         for (const id of info.duels) {

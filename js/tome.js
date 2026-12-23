@@ -813,7 +813,7 @@
       const keep = world; world = null;
       const t = makeTome(V(0, -50, 0), 'soldier', {}); world = keep;
       G.scene.add(t.g, t.fx); t.shaft.material.opacity = 0.01; t.pool.material.opacity = 0.01;
-      try { r.compile(G.scene, G.camera); } catch (e) { /* made at its first fall */ }
+      try { const cmp = () => r.compile(G.scene, G.camera); if (G.Post && G.Post.withTarget) G.Post.withTarget(cmp); else cmp(); } catch (e) { /* made at its first fall */ }
       G.scene.remove(t.g, t.fx);
       for (const k of ['paper', 'roll']) { try { r.initTexture(TX[k]); } catch (e) { /* sent at its first sight */ } }
     } catch (e) { console.warn('tome warm', e); }

@@ -899,9 +899,7 @@
     warm.t = 0;
     const gm = GM();
     if (!gm._uiWarmed && W.ui) { gm._uiWarmed = true; try { W.ui(); } catch (e) { console.warn('lobby warm ui', e); } return; }
-    const R = G.Run, D = R.def(), base = D.segs[0][0];
-    let pool = [base]; try { pool = R.drawPool(base, D, 0).filter((f) => f === base || R.isField(f)); } catch (e) { pool = [base]; }
-    const f = pool.find((x) => !warm.done.has(x) && G.Tex.BIOMES[x]); if (!f) return;
+    const f = W.later.first().find((x) => !warm.done.has(x) && G.Tex.BIOMES[x]); if (!f) return;
     warm.done.add(f); warm.busy = true;
     W.field(f, { noDraw: true }).catch((e) => console.warn('lobby warm', f, e)).then(() => { warm.busy = false; });
   }

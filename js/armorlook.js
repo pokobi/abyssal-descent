@@ -1117,12 +1117,15 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       if (t && t.map && t.normalMap && t.orm) { m.map = t.map; m.normalMap = t.normalMap; m.roughnessMap = t.orm; m.aoMap = t.orm; }
     }
   };
-  // made once behind the loading screen (warmup.js warmShapes), a breath between each: every piece whole and broken, every class's
-  // face under a helm - not when a piece is first picked up (a head or a chest took a few tenths of a second)
-  AL.warm = async function () {
-    const gap = () => new Promise((r) => setTimeout(r, 0));
-    for (const s of SLOTS) for (const m of MATS) { try { built(s, m, false); built(s, m, true); } catch (e) { /* made when first worn */ } await gap(); }
-    for (const c in CF) { try { faceOf(c); } catch (e) { /* made when first worn */ } await gap(); }
+  // everything of it that is cut once, piece by piece - the pieces whole, the faces under a helm, the pieces broken - made between the start
+  // and the first area (warmup.js W.later), not when one is first picked up (a head or a chest took a few tenths of a second)
+  AL.pieces = function () {
+    const l = [];
+    for (const s of SLOTS) for (const m of MATS) l.push({ k: 'armour ' + s + ' ' + m, ms: s === 'head' || s === 'chest' ? 80 : 25, run: () => built(s, m, false) });
+    // (a face only for who may wear a helm: W.later.want)
+    for (const c in CF) l.push({ k: 'face ' + c, ms: 130, of: [], run: () => faceOf(c) });
+    for (const s of SLOTS) for (const m of MATS) l.push({ k: 'broken ' + s + ' ' + m, ms: 15, run: () => built(s, m, true) });
+    return l;
   };
   // figures in every material (each role's material, the faces, the cloth under), for the shaders to be made with the rest (warmup.js)
   AL.warmBodies = function () {

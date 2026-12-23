@@ -26,10 +26,7 @@
     if (!window.THREE) { document.getElementById('ld-text').textContent = '⚠ Three.js を読み込めませんでした。インターネット接続を確認してください'; return; }
     G.initTmp();
     try { LD.back = !!localStorage.getItem(CTX_RESUME) || !!sessionStorage.getItem(CTX_RESUME) || !!sessionStorage.getItem(CTX_RESUME + '.lost') || LD.ways.some((f) => f()); } catch (e) { LD.back = false; } // (the page reloaded under a run, or for a lost picture: back into it soonest)
-    LD.at('tex', 0);
-    await G.Tex.init((k) => LD.at('tex', k));
-    G.Props.init();
-    await LD.step('gpu', 0);
+    await LD.step('tex', 0);
     const MC = window.G_MOBILE ? GM.MOBILE_CAP : null;
     try { GM.gfxSafe = Math.max(0, Math.min(2, +localStorage.getItem(CTX_SAFE) || 0)); } catch (e) { GM.gfxSafe = 0; }
     renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: MC ? 'default' : 'high-performance' });
@@ -44,10 +41,16 @@
     renderer.domElement.addEventListener('webglcontextrestored', onCtxRestored, false);
     G.renderer = renderer;
     if (G.AutoQ) G.AutoQ.boot(renderer); // (a first visit: the graphics card's name read, autoq.js)
-    // the finer surfaces (gfx.js) are baked on the GPU now that there is one, and the frame's passes (post.js) made ready
+    // (the programs of the frame's passes (post.js) and of the surfaces baked on the GPU (gfx.js) asked for first: the drivers make them while
+    // the pictures are drawn here)
     if (G.GFX && MC) G.GFX.maxPx = MC.tex;
+    if (G.Post) { try { G.Post.init(renderer); G.Post.ask(); } catch (e) { G.Post.failed = true; } }
+    if (G.GFX) { try { G.GFX.kick(renderer); } catch (e) { /* made as they are baked */ } }
+    await G.Tex.init((k) => LD.at('tex', k));
+    G.Props.init();
+    await LD.step('gpu', 0);
+    // the finer surfaces baked
     if (G.GFX) G.GFX.upgradeTextures(renderer, MC ? MC.tex : G.save.data.settings.quality === 'high' ? 1024 : 512);
-    if (G.Post) { try { G.Post.init(renderer); } catch (e) { G.Post.failed = true; } }
     scene = G.scene = new THREE.Scene();
     camera = G.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.05, 400);
     camera.rotation.order = 'YXZ';
@@ -109,6 +112,7 @@
     GM.toTitle();
     await LD.step('gpu', 0.6);
     if (G.Post && G.Post.active) { G.Post.resize(); G.Post.warm(); }
+    LD.soundAhead();
     if (G.Warm) { if (G.Warm.bootAsync) await G.Warm.bootAsync(); else G.Warm.boot(); } // title world + every enemy kind, viewmodel, previews: behind the loading screen, without blocking the page
     // (and all that a run would otherwise make on its way: preload.js)
     await LD.screens(); await LD.fields(); await LD.sound();
@@ -1293,14 +1297,22 @@
       const fade = document.getElementById('fade'), had = fade.classList.contains('on');
       fade.classList.add('on', 'ld'); GM._warming = true;
       // (how far it is, told on the black once it lasts: css #fade-ld)
-      const say = document.getElementById('fade-pct'); if (say) { say.textContent = '0%'; G.Warm.tell = (k) => { say.textContent = Math.floor(k * 100) + '%'; }; }
+      const say = document.getElementById('fade-pct'), pct = (k) => { if (say) say.textContent = Math.floor(k * 100) + '%'; }; let from = 0, kit = null, ready = null; const t0 = performance.now();
+      pct(0); G.Warm.tell = (k) => pct(from + (1 - from) * k);
       // (what turns up later in the area, as samples: their shaders made now with the rest; the compile is started at once, so they leave at once)
-      const kit = G.Warm.kit ? G.Warm.kit() : null; if (kit) G.scene.add(kit);
+      const shaders = () => {
+        if (G.world !== w) return GM._warmR === ready ? null : GM._warmR; // (another area entered meanwhile: its own black, waited for)
+        kit = G.Warm.kit ? G.Warm.kit() : null; if (kit) G.scene.add(kit);
+        const p = G.Warm.worldAsync(Math.max(6000, t0 + 15000 - performance.now())); if (kit) G.scene.remove(kit);
+        return p;
+      };
+      // (first what the start left for later and this area may need: the bodies of the field's foes, and in a run's first area some more. warmup.js W.later)
+      const left = G.Warm.later ? G.Warm.later.area(w, (k) => { from = 0.45 * k; pct(from); }) : null;
+      ready = GM._warmR = left ? left.then(shaders) : shaders();
       // (and, while the drivers compile, where the gates' signs will hang and their faces: areas.js prepClear - they held the clear's frame)
       const prep = G.Areas.prepClear ? G.Areas.prepClear(w) : null;
       // (waited for to its end - 15 s at most - and not begun with some of it left for the fight: the first area of a field makes the most)
-      GM._warmP = Promise.all([G.Warm.worldAsync(15000), prep, G.AutoQ ? G.AutoQ.warm() : null]).then(() => { if (G.world === w) firstFrameAhead(); GM._warming = false; G.Warm.tell = null; fade.classList.remove('ld'); if (!had) fade.classList.remove('on'); if (kit) G.Warm.kitGone(kit); });
-      if (kit) G.scene.remove(kit);
+      GM._warmP = Promise.all([ready, prep, G.AutoQ ? G.AutoQ.warm() : null]).then(() => { if (G.world === w) firstFrameAhead(); GM._warming = false; G.Warm.tell = null; fade.classList.remove('ld'); if (!had) fade.classList.remove('on'); if (kit) G.Warm.kitGone(kit); });
     } else { if (G.Warm) G.Warm.world(); if (G.Areas.prepClear) G.Areas.prepClear(w); }
   };
   // What the first frame after an area's fade did for the first time, done while it is still black (the end of enterArea's warm-up):
@@ -3391,6 +3403,7 @@
       FS.render();
       if (AQ) AQ.post();
       if (G.Warm && G.Warm.keepNew) G.Warm.keepNew(); // (a shader made in play is made once: warmup.js)
+      if (G.Warm && G.Warm.later) G.Warm.later.tick(); // (on the title and in the hall: what the start left for later, warmup.js)
     } catch (e) {
       console.error(e);
       if (!GM._errShown) { GM._errShown = true; const f = document.getElementById('fatal'); f.classList.remove('hidden'); f.innerHTML += '<div>⚠ ' + U.esc(e.message) + '<br><small>' + U.esc((e.stack || '').split('\n').slice(0, 3).join(' | ')) + '</small></div>'; setTimeout(() => { GM._errShown = false; }, 4000); }

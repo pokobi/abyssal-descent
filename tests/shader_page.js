@@ -34,7 +34,7 @@
       if (out.length >= 6 || !o.material) return;
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
         const pr = R.properties.get(m);
-        if (pr && set.has(pr.currentProgram)) out.push(o.type + (o.isInstancedMesh && o.instanceColor ? '+ic' : '') + (o.castShadow ? '+cs' : '') + ' ' + md(m) + ' geo[' + geoSig(o.geometry) + '] @' + pathOf(o) + (pr.programs && pr.programs.size > 1 ? ' (material had ' + pr.programs.size + ' programs)' : ''));
+        if (pr && (set.has(pr.currentProgram) || (pr.programs && [...pr.programs.values()].some((q) => set.has(q))))) out.push(o.type + (o.isInstancedMesh && o.instanceColor ? '+ic' : '') + (o.castShadow ? '+cs' : '') + ' ' + md(m) + ' geo[' + geoSig(o.geometry) + '] @' + pathOf(o) + (pr.programs && pr.programs.size > 1 ? ' (material had ' + pr.programs.size + ' programs)' : ''));
       }
     });
     return [...new Set(out)];

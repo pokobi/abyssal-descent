@@ -1294,10 +1294,11 @@
     }
     return (SHB[k] = catB(list));
   }
+  let faceOnly = false; const FACED = {}; // (AV.faceAhead)
   // a face carved and coloured: keep(x, y, z) keeps the triangles that can be seen; tint(x, y, z) the colour of a corner, darkened
   // where the face closes round it (the sockets, the creases beside the nose and the mouth, under the jaw)
   function faceB(kind, P, keep, tint) {
-    const k = 'face:' + kind; if (SHB[k] !== undefined) return SHB[k];
+    const k = 'face:' + kind; if (SHB[k] !== undefined) { if (faceOnly) throw FACED; return SHB[k]; }
     const S = G.GFX && G.GFX.S; if (!S || !S.mesh) return (SHB[k] = null);
     const fn = faceFnB(P);
     let g = S.mesh(fn, [-0.115, -0.09, -0.135], [0.115, 0.27, 0.15], P.cell || 0.0042);
@@ -1311,7 +1312,8 @@
       c.set([t[0] * f, t[1] * f, t[2] * f], i * 3);
     }
     g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-    return (SHB[k] = { g, fn });
+    SHB[k] = { g, fn }; if (faceOnly) throw FACED;
+    return SHB[k];
   }
   // the brows: a ribbon of hair lying on each brow's ridge, broad by the nose and thinning to the end, rising and falling; hair its
   // colour (sRGB hex), lift how far up it is drawn, tilt how far its end falls
@@ -1949,7 +1951,8 @@
       // (and the neck below the collar)
       const cover = cls === 'soldier' ? helmetFn() : bandanaFn();
       const g = carve(k + ':g', fn, [-0.122, -0.075, -0.135], [0.122, f.cut + 0.012, 0.138], 0.0042, (x, y, z) => y < -0.045 || cover(x, y, z) < -0.003);
-      return (GC[k] = g ? { g, fn, f } : null);
+      GC[k] = g ? { g, fn, f } : null; if (faceOnly) throw FACED;
+      return GC[k];
     }
 
     // ---- colours. MUD: what the legs and the boots wade through
@@ -2458,6 +2461,9 @@
   // (what the armour worn over the clothes is shaped and dressed with: armorlook.js)
   AV.KC = KC; AV.PAL = PAL;
   AV.B = { sheetB, catB, filterB, rayB, gradB, faceFnB, faceB, eyesB, browsB, EYB, nz, nz2 };
+  // the face a class goes about with, carved ahead of its clothes: it is half of what the first dressing takes (warmup.js W.later). A figure
+  // made for it is dressed as far as its face and let go; a class whose face is hidden is dressed to the end
+  AV.faceAhead = function (cls) { faceOnly = true; try { AV.dress(AV.buildFigure().J, cls); } catch (e) { if (e !== FACED) throw e; } finally { faceOnly = false; } };
   AV.dress = function (J, cls) {
     if (G.ArmorLook) G.ArmorLook.strip(J);
     if (J.sootUndo) { try { J.sootUndo(); } catch (e) { /* as it is */ } J.sootUndo = null; }

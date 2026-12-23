@@ -286,7 +286,14 @@
   }
   // (noise for those pictures: the same every time)
   const _h2 = (x, y, s) => { const n = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return n - Math.floor(n); };
-  const _vn = (x, y, s) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), a = _h2(xi, yi, s), b = _h2(xi + 1, yi, s), c = _h2(xi, yi + 1, s), d = _h2(xi + 1, yi + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
+  // (the corners of a cell are kept for the points after it that fall in the same one: a picture asks a cell some hundreds of times over, by turns
+  // with the cells of its finer layers)
+  const VK = 1024, vkx = new Float64Array(VK).fill(NaN), vky = new Float64Array(VK), vks = new Float64Array(VK), vc = new Float64Array(VK * 4);
+  const _vn = (x, y, s) => {
+    const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), k = ((xi * 73) ^ (yi * 157) ^ (s * 11)) & (VK - 1), q = k * 4;
+    if (vkx[k] !== xi || vky[k] !== yi || vks[k] !== s) { vkx[k] = xi; vky[k] = yi; vks[k] = s; vc[q] = _h2(xi, yi, s); vc[q + 1] = _h2(xi + 1, yi, s); vc[q + 2] = _h2(xi, yi + 1, s); vc[q + 3] = _h2(xi + 1, yi + 1, s); }
+    const a = vc[q], b = vc[q + 1], c = vc[q + 2], d = vc[q + 3]; return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  };
   const _fb = (x, y, s, n) => { let v = 0, a = 0.5, t = 0; for (let i = 0; i < (n || 4); i++) { v += a * _vn(x, y, s + i * 13); t += a; x = x * 2.03 + 5.1; y = y * 2.03 + 1.7; a *= 0.5; } return v / t; };
   const _ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   T.pixTex = pixTex; T.pn = { h2: _h2, vn: _vn, fb: _fb, ss: _ss };

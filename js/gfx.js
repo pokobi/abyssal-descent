@@ -78,13 +78,17 @@ void main(){
   }
   // start the making of every surface's program at once: the driver builds them side by side while the first ones are being used
   // (one after another they took four seconds; this way, about one)
-  const pending = {};
+  // (asked twice: when the renderer is made (game.js boot), and by upgradeTextures for what has been added to the lists since)
+  const pending = {}, kicked = new Set();
   X.kick = function (renderer) {
     ready();
     const tmp = new THREE.Scene(), add = (m) => { const q = new THREE.Mesh(quad.geometry, m); q.frustumCulled = false; tmp.add(q); };
-    for (const k in SRC) add(pending['w:' + k] = surfMat(SRC[k][1]));
-    if (X.EXSRC) for (const k in X.EXSRC) add(pending['x:' + k] = surfMat(X.EXSRC[k][2]));
-    for (const k in SPR) add(pending['s:' + k] = sprMat(SPR[k][1]));
+    const one = (k, mk) => { if (kicked.has(k)) return; kicked.add(k); add(pending[k] = mk()); };
+    for (const k in SRC) one('w:' + k, () => surfMat(SRC[k][1]));
+    if (X.EXSRC) for (const k in X.EXSRC) one('x:' + k, () => surfMat(X.EXSRC[k][2]));
+    if (X.ISRC) for (const k in X.ISRC) one('i:' + k, () => surfMat(X.ISRC[k][2]));
+    for (const k in SPR) one('s:' + k, () => sprMat(SPR[k][1]));
+    if (!tmp.children.length) return;
     add(mat2);
     // (made as they will be drawn: into a target of their own - linear colour out, no tone mapping - not as to the screen, or each was
     // made again at its bake: the world's at the loading screen, one after another, and a field's own ones as the field was first built)
@@ -720,23 +724,25 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
 // normals taken from the field; the surfaces of what is held in the hands; the hands themselves ----
 (function () {
   const X = G.GFX, S = X.S = {};
-  S.sph = (x, y, z, cx, cy, cz, r) => Math.hypot(x - cx, y - cy, z - cz) - r;
-  S.ell = (x, y, z, cx, cy, cz, rx, ry, rz) => { const a = (x - cx) / rx, b = (y - cy) / ry, c = (z - cz) / rz, k0 = Math.hypot(a, b, c), k1 = Math.hypot(a / rx, b / ry, c / rz); return k1 < 1e-9 ? -Math.min(rx, ry, rz) : k0 * (k0 - 1) / k1; };
+  // (asked some millions of times while the shapes are made: a plain root, several times as fast as Math.hypot)
+  const sqrt = Math.sqrt, H2 = (a, b) => sqrt(a * a + b * b), H3 = (a, b, c) => sqrt(a * a + b * b + c * c);
+  S.sph = (x, y, z, cx, cy, cz, r) => H3(x - cx, y - cy, z - cz) - r;
+  S.ell = (x, y, z, cx, cy, cz, rx, ry, rz) => { const a = (x - cx) / rx, b = (y - cy) / ry, c = (z - cz) / rz, k0 = H3(a, b, c), k1 = H3(a / rx, b / ry, c / rz); return k1 < 1e-9 ? -Math.min(rx, ry, rz) : k0 * (k0 - 1) / k1; };
   S.cap = (x, y, z, ax, ay, az, bx, by, bz, r) => {
     const px = x - ax, py = y - ay, pz = z - az, dx = bx - ax, dy = by - ay, dz = bz - az;
     let h = (px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz || 1); h = h < 0 ? 0 : h > 1 ? 1 : h;
-    return Math.hypot(px - dx * h, py - dy * h, pz - dz * h) - r;
+    return H3(px - dx * h, py - dy * h, pz - dz * h) - r;
   };
   S.cone = (x, y, z, ax, ay, az, bx, by, bz, r1, r2) => {
     const px = x - ax, py = y - ay, pz = z - az, dx = bx - ax, dy = by - ay, dz = bz - az;
     let h = (px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz || 1); h = h < 0 ? 0 : h > 1 ? 1 : h;
-    return Math.hypot(px - dx * h, py - dy * h, pz - dz * h) - (r1 + (r2 - r1) * h);
+    return H3(px - dx * h, py - dy * h, pz - dz * h) - (r1 + (r2 - r1) * h);
   };
   S.box = (x, y, z, cx, cy, cz, hx, hy, hz, r) => {
     const qx = Math.abs(x - cx) - hx + r, qy = Math.abs(y - cy) - hy + r, qz = Math.abs(z - cz) - hz + r;
-    return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - r;
+    return H3(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - r;
   };
-  S.tor = (x, y, z, cx, cy, cz, nx, ny, nz, R, r) => { const px = x - cx, py = y - cy, pz = z - cz, h = px * nx + py * ny + pz * nz, q = Math.hypot(px - nx * h, py - ny * h, pz - nz * h) - R; return Math.hypot(q, h) - r; };
+  S.tor = (x, y, z, cx, cy, cz, nx, ny, nz, R, r) => { const px = x - cx, py = y - cy, pz = z - cz, h = px * nx + py * ny + pz * nz, q = H3(px - nx * h, py - ny * h, pz - nz * h) - R; return H2(q, h) - r; };
   S.smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
   S.smax = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * 0.25; };
   S.cut = (a, b, k) => S.smax(a, -b, k);
@@ -763,35 +769,44 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       }
     }
     const cx = nx - 1, cy = ny - 1, cz = nz - 1, vid = new Int32Array(cx * cy * cz).fill(-1), pos = [], idx = [];
-    const at = (i, j, k) => val[(k * ny + j) * nx + i];
-    const EDG = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], c = new Float32Array(8);
-    for (let k = 0; k < cz; k++) for (let j = 0; j < cy; j++) for (let i = 0; i < cx; i++) {
-      let mask = 0;
-      for (let q = 0; q < 8; q++) { c[q] = at(i + (q & 1), j + ((q >> 1) & 1), k + ((q >> 2) & 1)); if (c[q] < 0) mask |= 1 << q; }
-      if (mask === 0 || mask === 255) continue;
-      let sx = 0, sy = 0, sz = 0, n = 0;
-      for (const [a, b] of EDG) {
-        if ((c[a] < 0) === (c[b] < 0)) continue;
-        const t = c[a] / (c[a] - c[b]);
-        sx += (a & 1) + ((b & 1) - (a & 1)) * t; sy += ((a >> 1) & 1) + (((b >> 1) & 1) - ((a >> 1) & 1)) * t; sz += ((a >> 2) & 1) + (((b >> 2) & 1) - ((a >> 2) & 1)) * t; n++;
+    // (a row wholly outside or wholly inside, beside others like it, has no surface: 1 all out, 2 all in, 3 both)
+    const row = new Uint8Array(ny * nz);
+    for (let r = 0, o = 0; r < row.length; r++) { let f = 0; for (const e = o + nx; o < e; o++) f |= val[o] < 0 ? 2 : 1; row[r] = f; }
+    const EA = [0, 2, 4, 6, 0, 1, 4, 5, 0, 1, 2, 3], EB = [1, 3, 5, 7, 2, 3, 6, 7, 4, 5, 6, 7], c = new Float32Array(8), nxy = nx * ny;
+    for (let k = 0; k < cz; k++) for (let j = 0; j < cy; j++) {
+      const r = k * ny + j, f = row[r] | row[r + 1] | row[r + ny] | row[r + ny + 1]; if (f !== 3) continue;
+      for (let i = 0, o = r * nx; i < cx; i++, o++) {
+        c[0] = val[o]; c[1] = val[o + 1]; c[2] = val[o + nx]; c[3] = val[o + nx + 1]; c[4] = val[o + nxy]; c[5] = val[o + nxy + 1]; c[6] = val[o + nxy + nx]; c[7] = val[o + nxy + nx + 1];
+        const mask = (c[0] < 0 ? 1 : 0) | (c[1] < 0 ? 2 : 0) | (c[2] < 0 ? 4 : 0) | (c[3] < 0 ? 8 : 0) | (c[4] < 0 ? 16 : 0) | (c[5] < 0 ? 32 : 0) | (c[6] < 0 ? 64 : 0) | (c[7] < 0 ? 128 : 0);
+        if (mask === 0 || mask === 255) continue;
+        let sx = 0, sy = 0, sz = 0, n = 0;
+        for (let q = 0; q < 12; q++) {
+          const a = EA[q], b = EB[q];
+          if (((mask >> a) & 1) === ((mask >> b) & 1)) continue;
+          const t = c[a] / (c[a] - c[b]);
+          sx += (a & 1) + ((b & 1) - (a & 1)) * t; sy += ((a >> 1) & 1) + (((b >> 1) & 1) - ((a >> 1) & 1)) * t; sz += ((a >> 2) & 1) + (((b >> 2) & 1) - ((a >> 2) & 1)) * t; n++;
+        }
+        vid[(k * cy + j) * cx + i] = pos.length / 3;
+        pos.push(b0[0] + (i + sx / n) * cell, b0[1] + (j + sy / n) * cell, b0[2] + (k + sz / n) * cell);
       }
-      vid[(k * cy + j) * cx + i] = pos.length / 3;
-      pos.push(b0[0] + (i + sx / n) * cell, b0[1] + (j + sy / n) * cell, b0[2] + (k + sz / n) * cell);
     }
     const V = (i, j, k) => vid[(k * cy + j) * cx + i];
     const quad = (a, b, c2, d, flip) => { if (a < 0 || b < 0 || c2 < 0 || d < 0) return; if (!flip) idx.push(a, c2, b, a, d, c2); else idx.push(a, b, c2, a, c2, d); };
-    for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-      const v0 = at(i, j, k);
-      if (i < cx && j > 0 && k > 0 && j < cy && k < cz) { const v1 = at(i + 1, j, k); if ((v0 < 0) !== (v1 < 0)) quad(V(i, j - 1, k - 1), V(i, j, k - 1), V(i, j, k), V(i, j - 1, k), v0 < 0); }
-      if (j < cy && i > 0 && k > 0 && i < cx && k < cz) { const v1 = at(i, j + 1, k); if ((v0 < 0) !== (v1 < 0)) quad(V(i - 1, j, k - 1), V(i, j, k - 1), V(i, j, k), V(i - 1, j, k), v0 >= 0); }
-      if (k < cz && i > 0 && j > 0 && i < cx && j < cy) { const v1 = at(i, j, k + 1); if ((v0 < 0) !== (v1 < 0)) quad(V(i - 1, j - 1, k), V(i, j - 1, k), V(i, j, k), V(i - 1, j, k), v0 < 0); }
+    for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) {
+      const r = k * ny + j; if ((row[r] | (j < cy ? row[r + 1] : 0) | (k < cz ? row[r + ny] : 0)) !== 3) continue;
+      for (let i = 0, o = r * nx; i < nx; i++, o++) {
+        const in0 = val[o] < 0;
+        if (i < cx && j > 0 && k > 0 && j < cy && k < cz && in0 !== (val[o + 1] < 0)) quad(V(i, j - 1, k - 1), V(i, j, k - 1), V(i, j, k), V(i, j - 1, k), in0);
+        if (j < cy && i > 0 && k > 0 && i < cx && k < cz && in0 !== (val[o + nx] < 0)) quad(V(i - 1, j, k - 1), V(i, j, k - 1), V(i, j, k), V(i - 1, j, k), !in0);
+        if (k < cz && i > 0 && j > 0 && i < cx && j < cy && in0 !== (val[o + nxy] < 0)) quad(V(i - 1, j - 1, k), V(i, j - 1, k), V(i, j, k), V(i - 1, j, k), in0);
+      }
     }
     const nor = new Float32Array(pos.length), uv = new Float32Array(pos.length / 3 * 2), e = cell * 0.5, sc = 1 / Math.max(b1[0] - b0[0], b1[1] - b0[1], b1[2] - b0[2]);
     for (let i = 0, u = 0; i < pos.length; i += 3, u += 2) {
       if (i % 900 === 0) yield;
       const x = pos[i], y = pos[i + 1], z = pos[i + 2];
       let gx = fn(x + e, y, z) - fn(x - e, y, z), gy = fn(x, y + e, z) - fn(x, y - e, z), gz = fn(x, y, z + e) - fn(x, y, z - e);
-      const l = Math.hypot(gx, gy, gz) || 1; gx /= l; gy /= l; gz /= l; nor[i] = gx; nor[i + 1] = gy; nor[i + 2] = gz;
+      const l = H3(gx, gy, gz) || 1; gx /= l; gy /= l; gz /= l; nor[i] = gx; nor[i + 1] = gy; nor[i + 2] = gz;
       // (a plain wrap for the texture: laid on from the side the surface faces most)
       const ax = Math.abs(gx), ay = Math.abs(gy), az = Math.abs(gz);
       if (ax >= ay && ax >= az) { uv[u] = z * sc * 3; uv[u + 1] = y * sc * 3; } else if (ay >= az) { uv[u] = x * sc * 3; uv[u + 1] = z * sc * 3; } else { uv[u] = x * sc * 3; uv[u + 1] = y * sc * 3; }
@@ -3275,13 +3290,14 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   col = S(c); rough = mix(.38, .78, rus) + (n2 - .5) * .1; metal = 0.;
 }`],
   };
+  X.ISRC = ISURF;
   const isurfC = {};
   X.itemTex = function (name) {
     if (isurfC[name] !== undefined) return isurfC[name];
     const src = ISURF[name], renderer = G.renderer; if (!src || !renderer) return null;
     isurfC[name] = null;
     const t0 = performance.now();
-    try { const rts = X.bake(renderer, src[0], src[2], { normal: src[1], ao: 2 }); isurfC[name] = { map: rts[0].texture, normalMap: rts[1].texture, orm: rts[2].texture }; } catch (e) { console.warn('gfx: no item surface', name, e); }
+    try { const rts = X.bake(renderer, src[0], src[2], { normal: src[1], ao: 2, mat: X.pendingMat('i:' + name) }); isurfC[name] = { map: rts[0].texture, normalMap: rts[1].texture, orm: rts[2].texture }; } catch (e) { console.warn('gfx: no item surface', name, e); }
     const ms = Math.round(performance.now() - t0); X.stats.surf += ms; (X.stats.item = X.stats.item || {})[name] = ms;
     return isurfC[name];
   };

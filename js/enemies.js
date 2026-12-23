@@ -974,7 +974,8 @@
     const m = B[def.plan](inner, M, opts, def);
     // (the blocks hung on each joint melted into one surface: gfx.js. Only with the full look on: it costs a moment at a body's first making)
     // (the kind named: a second body of it takes the first one's melting as it was found, gfx.js recipes)
-    if (G.GFX && G.GFX.fuse && G.Post && G.Post.active) { try { G.GFX.fuse(inner, m, M, def.plan, { recipe: (def.id || def.plan) + (opts.ally ? '|ally' : '') + (opts.shield ? '|shield' : '') }); } catch (e) { /* the body stays as it was built */ } }
+    // (raw: left in its blocks - a sample for the warm-up, asked only for its materials: warmup.js)
+    if (!opts.raw && G.GFX && G.GFX.fuse && G.Post && G.Post.active) { try { G.GFX.fuse(inner, m, M, def.plan, { recipe: (def.id || def.plan) + (opts.ally ? '|ally' : '') + (opts.shield ? '|shield' : '') }); } catch (e) { /* the body stays as it was built */ } }
     addOrnaments(m, def, M);
     const s = def.size * (opts.scale || 1);
     inner.scale.setScalar(s);
@@ -1028,7 +1029,7 @@
     for (const d of G.ENEMIES || []) {
       if (!d.cloak) continue;
       const k = d.plan + '|' + d.variant; if (seen.has(k)) continue; seen.add(k);
-      try { const m = E.buildModel(d, { scale: 1 }); for (const x of m.M.all) x.transparent = true; g.add(m.group); } catch (e) { /* made when it first comes */ }
+      try { const m = E.buildModel(d, { scale: 1, raw: true }); for (const x of m.M.all) x.transparent = true; g.add(m.group); } catch (e) { /* made when it first comes */ }
     }
     const PGl = G.Props.PG;
     for (const mat of [eliteRingMat(), hullMat(0xd04a24), beamMat(0xd04a24), curseRingMat(), E.huntMat()]) g.add(new THREE.Mesh(PGl.box, mat));

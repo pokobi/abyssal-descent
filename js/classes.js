@@ -735,18 +735,20 @@
     try { if (PV.view) PV.view.dispose(); } catch (e) { /* gone with the context */ }
     PV.view = PV.cv = PV.ctx = PV.fig = PV.cls = null; PV.drag = null;
   }
-  // made once when the page is idle (statusui.js SU.warm): every class's figure, so that its shaders - as this view draws them: its
+  // made once, on the title or in the hall (warmup.js W.later): every class's figure, so that its shaders - as this view draws them: its
   // lights, its reflections, tone mapped to sRGB - and the reflections' blur are made before the first opening, which otherwise
   // stopped for them. The shaders are only started here (the drivers link them on threads of their own); the figures are drawn once
   // into the view when they are done (the first draw into a target of a kind makes some drivers build a shader again: post.js)
-  // (resolves when it is done: the loading screen waits for it, preload.js; asked for again once the page is idle, it has nothing to do)
-  let viewWarm = null;
+  // (warmFigure: one class's figure made ahead of it, W.later asks for them one at a time)
+  let viewWarm = null; const ahead = new Map();
+  CL.warmFigure = function (c) { if (!viewWarm && !PV.view && !ahead.has(c.id)) ahead.set(c.id, figureOf(c)); };
   CL.warmView = function () { return viewWarm || (viewWarm = new Promise((ok) => { try { warmFigures(ok); } catch (e) { ok(); } })); };
   function warmFigures(ok) {
     if (PV.view || !pvInit()) return ok();
     let g = null;
     try {
-      g = new THREE.Group(); for (const c of CL.LIST) { try { g.add(figureOf(c).root); } catch (e) { /* made at its opening */ } }
+      g = new THREE.Group(); for (const c of CL.LIST) { try { g.add((ahead.get(c.id) || figureOf(c)).root); } catch (e) { /* made at its opening */ } }
+      ahead.clear();
       PV.scene.add(g); PV.cam.position.set(0, 1.3, 5.6); PV.cam.lookAt(0, 0.95, 0);
       G.StatusUI.lend((R) => { R.setRenderTarget(PV.view.rt); R.compile(PV.scene, PV.cam); });
     } catch (e) { /* made at the first opening */ }

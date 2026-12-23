@@ -39,12 +39,16 @@ const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 989
     check(!st.full, 'no field made at the start'); check(st.state === 'title' && st.stage === 'title' && st.lobby && !st.run && !st.warming && !st.blue, 'the title, before the hall of descent ' + JSON.stringify(st));
     check(!st.foes && !st.bosses && !st.kits && !st.last, 'nothing of what was made is left standing');
     await p.eval("window.__f0 = G.Run.field; G.game.dev = { god: true, speed: 1 }; G.sfx.setVolume(0); G.game.startRun({ id: 'normal', lv: 0 }, 0); 1"); await p.running(null, 90000);
+    // (what the start left for later - warmup.js W.later - is all made behind the first black, but for the foes of the fields not come to,
+    // the faces of the classes nobody is and the class screen's figures)
+    const left = JSON.parse(await p.eval("JSON.stringify(G.Warm.later.left().filter((k) => !/^(foe |face |figure |class screen)/.test(k)).concat(G.Warm.later.left().filter((k) => k === 'face ' + G.player.cls)))")); check(!left.length, 'nothing left to be made in play after the first black ' + left.slice(0, 4).join('、'));
+    const owed = (f) => p.eval(`G.Warm.later.left().filter((k) => k.startsWith('foe ') && (G.ENEMY_BY_ID[k.slice(4)].fields || ['${f}']).includes('${f}')).length`);
     await p.eval("window.__pn = () => G.renderer.info.programs.length; setInterval(() => { if (G.game.state === 'paused' || G.game.state === 'resuming') { G.game.state = 'playing'; G.ui.clearScreen(); } }, 100); 1");
     for (const f of fields) {
       const n0 = await p.eval(`(() => { G.Run.field = () => '${f}'; G.enemies.clear(); G.ui.clearScreen(); G.game.state = 'playing'; window.__ids = new Set(G.renderer.info.programs.map((x) => x.id)); G.game.enterArea(3, 'combat'); return 1; })()`); void n0; const tb = Date.now();
       await p.until('!G.game._warming', 60000); const ms = Date.now() - tb; const black = await p.eval('(() => { let n = 0; for (const x of G.renderer.info.programs) if (!__ids.has(x.id)) { n++; __ids.add(x.id); } return n; })()');
       await sleep(5000); const play = await p.eval('G.renderer.info.programs.filter((x) => !__ids.has(x.id)).length');
-      check(play === 0, `${f}: no shader made in play (${play})`); check(ms < 14000, `${f}: its shaders were made behind its black (${black} in ${(ms / 1000).toFixed(1)} s)`);
+      check(await owed(f) === 0, `${f}: its own foes' bodies were made behind its black`); check(play === 0, `${f}: no shader made in play (${play})`); check(ms < 14000, `${f}: its shaders were made behind its black (${black} in ${(ms / 1000).toFixed(1)} s)`);
     }
     // (a page with somewhere to go back to - a room its line was cut from, a picture lost - makes none of it first)
     const again = async (put, what) => {

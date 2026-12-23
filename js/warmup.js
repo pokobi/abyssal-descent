@@ -85,6 +85,8 @@
 
   // The same, but WITHOUT blocking the page: the driver compiles in parallel (KHR_parallel_shader_compile) and we just wait.
   // Never waits longer than `limit` ms; resolves either way.
+  // o.every: how long between two looks at them, in ms (each look asks the drivers after every one not made yet); o.hold: none before this
+  // promise is kept
   // o.noDraw: the shaders made only, not drawn once after (the hall's warm-up of the run's fields, lobby.js: that first draw is where
   // the driver finishes each shader, and in the hall the GPU stopped the frames 0.3 - 2 s for it, the player standing there. The
   // first area's own warm-up draws them behind its fade)
@@ -106,11 +108,29 @@
         const pending = left > 0; most = Math.max(most, left);
         if (W.tell) W.tell(most ? 1 - left / most : 1);
         if (!pending || now() > deadline) { if (!(o && o.noDraw)) try { fxWarm(() => DRAW(sc, cam)); } catch (e) { /* ignore */ } W.keep(); if (G.Perf && G.Perf.note) G.Perf.note(`シェーダー準備 ${Math.round(now() - t0)}ms（呼び出し ${Math.round(tc)}ms）${pending ? ' 時間切れ' : ''}`); resolve(); }
-        else setTimeout(tick, 8);
+        else setTimeout(tick, (o && o.every) || 8);
       };
-      tick();
+      if (o && o.hold) o.hold.then(tick); else tick();
     });
   };
+  // (the drivers have been through all they were told so far. Asked before that how far a shader is, they held the page until they had: a
+  // second or two at the first start, in which the page can do something else)
+  W.through = () => new Promise((ok) => {
+    const gl = G.renderer && G.renderer.getContext(); if (!gl || !gl.fenceSync) return ok();
+    const s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), end = now() + 20000; gl.flush(); if (!s) return ok();
+    const look = () => { if (gl.isContextLost() || now() > end || gl.getSyncParameter(s, gl.SYNC_STATUS) === gl.SIGNALED) { gl.deleteSync(s); ok(); } else setTimeout(look, 30); };
+    setTimeout(look, 30);
+  });
+  // (every shader asked for so far is made, or ms have gone by. say: how much of it, 0 - 1)
+  W.ready = (ms, say, every) => new Promise((ok) => {
+    const r = G.renderer, end = now() + ms; let most = 0;
+    const tick = () => {
+      let left = 0; for (const p of (r && r.info.programs) || []) if (p && p.isReady && !p.isReady()) left++;
+      most = Math.max(most, left); if (say) say(most ? 1 - left / most : 1);
+      if (!left || now() > end) ok(); else setTimeout(tick, every || 16);
+    };
+    tick();
+  });
   // one model of every enemy kind, parked far below the world, so every shader they need exists before the first fight
   // (as stand-ins: standIns below. Built once a session, and the same group is parked in every area's late kit)
   W.enemyModels = function () {
@@ -136,7 +156,9 @@
     };
     // (made bare, not cloned: a clone copies the part's userData through JSON, and some parts keep references there)
     const make = (o) => {
-      if (o.isInstancedMesh || o.isSkinnedMesh) return o.clone(false);
+      // (one of it, its place all noughts: a chain not hung yet has none to draw, and what is not drawn is not finished)
+      if (o.isInstancedMesh) { const c = new THREE.InstancedMesh(o.geometry, o.material, 1); if (o.instanceColor) c.setColorAt(0, new THREE.Color(1, 1, 1)); c.setMatrixAt(0, new THREE.Matrix4().makeScale(0, 0, 0)); c.frustumCulled = false; return c; }
+      if (o.isSkinnedMesh) return o.clone(false);
       if (o.isSprite) return new THREE.Sprite(o.material);
       if (o.isLineSegments) return new THREE.LineSegments(o.geometry, o.material);
       if (o.isLineLoop) return new THREE.LineLoop(o.geometry, o.material);
@@ -149,7 +171,7 @@
       if (!o.material || o === src) return;
       try {
         const ms = Array.isArray(o.material) ? o.material : [o.material];
-        const key = ms.map((m) => m.uuid).join(',') + '|' + o.type + (o.instanceColor ? 'c' : '') + (o.receiveShadow ? 'R' : '') + (o.castShadow ? 'C' : '') + '|' + geoSig(o.geometry);
+        const key = ms.map((m) => m.uuid).join(',') + '|' + o.type + (o.isInstancedMesh ? 'i' : '') + (o.instanceColor ? 'c' : '') + (o.receiveShadow ? 'R' : '') + (o.castShadow ? 'C' : '') + '|' + geoSig(o.geometry);
         const v = shown(o), had = seen.get(key);
         if (had) { if (v) had.visible = true; return; }
         const c = make(o); if (!c) return;
@@ -165,16 +187,8 @@
     if (!G.enemies || !G.enemies.buildModel || !G.ENEMIES) return null;
     const tmp = new THREE.Group(); tmp.position.set(0, -800, 0);
     const seen = new Set();
-    for (const d of G.ENEMIES) { const k = (d.look || d.plan) + '|' + d.variant; if (seen.has(k)) continue; seen.add(k); try { tmp.add(G.enemies.buildModel(d, { scale: 1 }).group); } catch (e) { /* ignore */ } }
-    // (a field's own foe is built from its own plan, and some are shaped by which one they are - the miner, the pikeman: each of them is
-    // built once, so that none has its body melted for the first time as it comes. Built and let go: its materials are those of the
-    // one kept above, and the warm-up of every area need not draw it again)
-    // (but for its instanced parts - the jailer's and the prisoner's chains, on a body of the same plan as another's: an instanced shape's
-    // shader is its own, and those are kept as samples)
-    if (!W._fieldFoes) {
-      W._fieldFoes = true;
-      for (const d of G.ENEMIES) if (d.fieldFoe) { try { const g = G.enemies.buildModel(d, { scale: 1 }).group, im = []; g.traverse((o) => { if (o.isInstancedMesh) im.push(o); }); for (const o of im) tmp.add(o); } catch (e) { /* made when it first comes */ } }
-    }
+    // (raw: a body left in its blocks. Its melting, and the bodies of the fields' own foes, are cut later: W.later, the end of this file)
+    for (const d of G.ENEMIES) { const k = d.plan + '|' + d.variant; if (d.fieldFoe || seen.has(k)) continue; seen.add(k); try { tmp.add(G.enemies.buildModel(d, { scale: 1, raw: true }).group); } catch (e) { /* ignore */ } }
     // (and what a foe may turn into once it is out - unseen, elite, marked, cursed: enemies.js warmSamples)
     if (G.enemies.warmSamples) { try { tmp.add(G.enemies.warmSamples()); } catch (e) { /* ignore */ } }
     if (G.GrenFX) for (const it of G.ITEMS || []) if (it.cat === 'grenade') { try { tmp.add(G.GrenFX.build(it.id)); } catch (e) { /* ignore */ } } // every throwable's materials, so the first throw doesn't stall
@@ -245,6 +259,12 @@
       for (const k of ['iron', 'brass', 'woodDark', 'cloth2', 'rock']) { const mt = w.mats[k]; if (!mt || !mt.isMaterial) continue; const o = new THREE.Mesh(geo, mt); o.castShadow = true; g.add(o); }
       return g;
     });
+    // the see-through cloth, two-sided, of a great foe that fades from sight (bosses2.js, bosses3.js: a cape): its body is made only at its
+    // gate, and a cloth of the kind is drawn back then front, two shaders
+    add(() => {
+      if (!W._veil) { W._veil = new THREE.Mesh(G.Props.PG.box, new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide, transparent: true })); W._veil.castShadow = W._veil.receiveShadow = true; }
+      return W._veil;
+    });
     // the things that lie on the ground and fly from the fallen: one chip of each kind of surface they have (groundlook.js)
     add(() => G.GroundLook.warm());
     // the band on the ground of a guard (avatar.js guardArc): coloured by its points, see-through, two-sided
@@ -254,25 +274,16 @@
     });
     return kit;
   };
-  // the shapes that take a moment to cut the first time they are asked for (the carved statues, gfx.js propGeo): made here, behind
-  // the loading screen, a breath between each - not in the middle of a fight, where each held a frame for a quarter of a second
+  // the shapes the title and the hall need at once (the rest of what is carved: W.later, the end of this file), a breath between each
   async function warmShapes() {
-    const GP = G.GFX && G.GFX.propGeo; if (!GP) return;
-    for (const n of ['statue0', 'statue1', 'statue2', 'statue3', 'tuft', 'crate', 'shelf', 'book', 'rack', 'cage', 'wellhead', 'brazier', 'sconce', 'chandelier', 'fg_anvil', 'fg_hearth']) { try { GP(n); } catch (e) { /* made when asked for */ } await new Promise((r) => setTimeout(r, 0)); }
+    const breath = () => new Promise((r) => setTimeout(r, 0));
     // (the hands: the open one that searches is carved and given its bones here, not with the first body searched: gfx.js warmHands)
-    await step('shape', 0.3);
-    if (G.GFX && G.GFX.warmHands) { try { G.GFX.warmHands(); } catch (e) { /* made when first searched */ } await new Promise((r) => setTimeout(r, 0)); }
-    // (the arms of the skills' motions: their own open hands and sleeves, made and posed once - castanim.js warm)
-    await step('shape', 0.4);
-    if (G.CastAnim && G.CastAnim.warm) { try { G.CastAnim.warm(); } catch (e) { /* made with the first cast */ } }
-    // (and each class's clothes over the common figure: melted once here, so that the first frame of a run does not stop to do it)
-    await step('shape', 0.5);
-    if (G.avatar && G.avatar.buildFigure && G.Classes && G.Classes.BY) for (const c in G.Classes.BY) { try { const F = G.avatar.buildFigure(); G.avatar.dress(F.J, c); } catch (e) { /* when it is first worn */ } await new Promise((r) => setTimeout(r, 0)); }
-    // (the armour worn on the figure, every piece in every material: armorlook.js)
-    await step('shape', 0.65);
-    if (G.ArmorLook && G.ArmorLook.warm) { try { await G.ArmorLook.warm(); } catch (e) { /* made when first worn */ } }
+    if (G.GFX && G.GFX.warmHands) { try { G.GFX.warmHands(); } catch (e) { /* made when first searched */ } await breath(); }
+    // (your own class's clothes over the common figure: melted here, so that the first frame in the hall does not stop to do it)
+    await step('shape', 0.2);
+    if (W.later && G.Classes) for (const k of ['head ', 'clothes ']) { W.later.now(k + G.Classes.last()); await breath(); }
     // (the hall of descent's carved stele, the dummies' sack, the cuirass, the bell: lobby_look.js)
-    await step('shape', 0.85);
+    await step('shape', 0.6);
     if (G.LobbyLook && G.LobbyLook.warm) { try { await G.LobbyLook.warm(); } catch (e) { /* made when the hall is first built */ } }
   }
   W.bootAsync = async function () {
@@ -281,28 +292,43 @@
     // the boon / perk screens and the clear's banner, drawn once (ui.js warmChoice), with the faces of the text loaded as they will be
     // drawn. Begun first and waited for last: it mostly waits for the frames to come quickly again, which they do once the rest is done
     const choice = (async () => { try { if (G.ui && G.ui.warmChoice) { if (G.ui.fontsReady) await Promise.race([G.ui.fontsReady, new Promise((ok) => setTimeout(ok, 6000))]); await G.ui.warmChoice(); } } catch (e) { /* drawn by the first one shown */ } })();
+    // What draws a picture on the GPU or reads one back comes first - the surfaces of the foes and of what is held, the noise of the clouds,
+    // the class screen's reflections, the faces of the stones -: the drivers do as they are told in order, and once the shaders below are
+    // asked for each of these waited for them. Then every shader at once - the hall's, the foes', the hands', the previews' -, made on
+    // threads of the drivers' own while the shapes are cut here; they are waited for, and drawn once, after that
     await step('foe', 0);
+    try { if (G.Classes && G.Classes.warmEnv) G.Classes.warmEnv(); } catch (e) { /* made at the first opening */ }
     const tmp = W.enemyModels();
     // (the open-air sky: its shader and its clouds' noise, here and not with the first open-air area - game.js skyWarm)
     let skyOff = null; try { if (G.game && G.game.skyWarm) skyOff = G.game.skyWarm(); } catch (e) { /* made with the first sky */ }
-    // (shaders first - the world, then the gun in the hands; the carved shapes after them)
     await step('foe', 0.35);
-    try { await W.worldAsync(G.Load && G.Load.full() ? 40000 : 8000); } catch (e) { /* ignore */ }
-    if (tmp) { G.scene.remove(tmp); }
-    if (skyOff) skyOff();
-    await step('foe', 0.65);
-    try { warmViewmodel(r); } catch (e) { /* ignore */ }
-    await step('foe', 0.95);
-    try { if (G.Tome && G.Tome.warm) G.Tome.warm(r); } catch (e) { /* made at its first fall */ }   // (the 秘伝の書: its pictures and its shaders in the world, tome.js)
+    const hands = await viewmodelKit(r).catch(() => null);
+    await step('foe', 0.7);
     // (the skill stones, the sign over a skilled foe, the shrine of trial's bell and relief: skillstone.js)
     try { if (G.SkillStone && G.SkillStone.warm) G.SkillStone.warm(r); } catch (e) { /* made at the first one */ }
+    try { if (G.Tome && G.Tome.warm) G.Tome.warm(r); } catch (e) { /* made at its first fall */ }   // (the 秘伝の書: its pictures and its shaders in the world, tome.js)
+    await step('foe', 0.9);
+    const draws = [], ask = (f) => { try { const d = f(); if (typeof d === 'function') draws.push(d); } catch (e) { /* made when first drawn */ } };
+    let go = null; const hold = new Promise((ok) => { go = ok; });
+    const world = W.worldAsync(G.Load && G.Load.full() ? 40000 : 8000, { every: 60, hold }).catch(() => {}).then(() => { if (tmp) G.scene.remove(tmp); if (skyOff) skyOff(); });
+    if (hands) ask(() => { hands.ask(); return hands.draw; });
+    ask(() => G.StatusUI && G.StatusUI.warm && G.StatusUI.warm(true));
+    // (the arms of the skills' motions: their own open hands and sleeves, made and posed once - castanim.js warm)
+    ask(() => G.CastAnim && G.CastAnim.warm && G.CastAnim.warm(true));
+    let going = true, part = 0; W.through().then(go);
+    const made = hold.then(() => W.ready(40000, (k) => { part = k; }, 60)).then(() => { going = false; });
     await step('shape', 0);
     try { await warmShapes(); } catch (e) { /* ignore */ }
+    // (and while some of the shaders are still being made, of what was to wait: W.later)
+    await step('shd', 0);
+    if (W.later) await W.later.during(() => going, () => { if (G.Load) G.Load.at('shd', part * 0.8); });
+    await world; await made;
+    await step('shd', 0.8);
+    for (const d of draws) { try { d(); } catch (e) { /* drawn when first seen */ } }
     await step('ui', 0);
     try { if (G.Icons && G.Icons.warm) G.Icons.warm(); } catch (e) { /* ignore */ }
     try { if (G.PStatus && G.PStatus.warm) G.PStatus.warm(); } catch (e) { /* ignore */ }
     try { const b = document.getElementById('buff-vig'); if (b && !b.className) { b.className = 'shield inv'; b.style.setProperty('--lc', '200,140,90'); b.style.opacity = 0.02; setTimeout(() => { if (b.className === 'shield inv') b.className = 'ult'; setTimeout(() => { if (b.className === 'ult') { b.className = ''; b.style.opacity = 0; } }, 250); }, 250); } } catch (e) { /* ignore */ }   // (the screen-edge looks drawn once, faintly, behind the loading screen: their first painting costs here, not on the first invulnerability)
-    try { if (G.StatusUI && G.StatusUI.warm) G.StatusUI.warm(); } catch (e) { /* ignore */ }
     await step('ui', 0.2);
     await choice;
     try { G.GroundLook.prepReps(); } catch (e) { /* made with the first one */ }   // (one of each kind of thing that flies from the fallen, made behind the title: groundlook.js)
@@ -310,20 +336,25 @@
   };
 
   // the first-person scene: current gun, hands, and one of each item model (they share materials, so a few are enough)
-  function warmViewmodel(r) {
+  // (made here; ask: its shaders asked for; draw: drawn once, to be called when they are made)
+  async function viewmodelKit(r) {
     const Wp = G.weapons;
-    if (!Wp || !Wp.vmScene || !Wp.vmCam) return;
-    const tmp = new THREE.Group(); Wp.vmScene.add(tmp);
+    if (!Wp || !Wp.vmScene || !Wp.vmCam) return null;
+    const tmp = new THREE.Group(), breath = () => new Promise((ok) => setTimeout(ok, 0));
     try {
       const guns = Object.values(G.WEAPON_ARCH || {}).length ? [G.WEAPON_BY_ID.starter, G.WEAPON_BY_ID.a_ranger, G.WEAPON_BY_ID.g_breacher, G.WEAPON_BY_ID.n_longbow, G.WEAPON_BY_ID.k_bastion, G.WEAPON_BY_ID.f_scorch] : [];
       for (const d of guns) if (d) { try { tmp.add(Wp.displayModel(d, { optic: 'o_4x', muzzle: 'm_supp', under: 'u_laser' })); } catch (e) { /* ignore */ } }
+      await breath();
       // every sight once (their glass, their glowing stones, the open hoods seen from inside are shaders of their own)
       if (G.WEAPON_BY_ID.n_scout) for (const a of G.ATTACHMENTS || []) if (a.slot === 'optic') { try { tmp.add(Wp.displayModel(G.WEAPON_BY_ID.n_scout, { optic: a.id })); } catch (e) { /* ignore */ } }
+      await breath();
       // (a melee weapon of each model: their blades differ in what they are made of, and the ember blade's coloured steel made its shader on the spot)
       if (G.MELEE) { const seenM = new Set(); for (const d of G.MELEE) { if (!d || seenM.has(d.model)) continue; seenM.add(d.model); try { tmp.add(Wp.meleeDisplayModel(d)); } catch (e) { /* ignore */ } } }
+      await breath();
       if (G.ItemAnim) { if (G.ItemAnim.warm) { try { G.ItemAnim.warm(tmp); } catch (e) { /* ignore */ } } else for (const k of ['throw', 'drink', 'eat', 'plate', 'device']) { try { tmp.add(G.ItemAnim.build(k, null)); } catch (e) { /* ignore */ } } }
       if (G.GrenFX) for (const it of G.ITEMS || []) if (it.cat === 'grenade') { try { tmp.add(G.GrenFX.build(it.id, 0.42)); } catch (e) { /* ignore */ } }
       if (G.ItemAnim) { try { const h = new THREE.Group(); G.ItemAnim.hand(h, true); tmp.add(h); } catch (e) { /* ignore */ } }
+      await breath();
       // (one stand-in for each surface on each kind of shape held, kept: an area in the darkness of the depths makes their shaders again
       // without the reflections, behind its fade - see the end of this file)
       let vmSet = null; try { vmSet = W._vmSet = standIns(tmp); } catch (e) { /* ignore */ }
@@ -338,12 +369,12 @@
       // each kind of shape: a two-sided cloth, label or hood turned see-through is drawn in two passes, its back first, and the first drink
       // of the invisibility draught made that back's shader on the spot. The copies are pstatus.js's own, kept for its materials)
       if (G.PStatus && G.PStatus.ghostWarm && vmSet) { try { const gg = standIns(vmSet); G.PStatus.ghostWarm(gg); tmp.add(gg); } catch (e) { /* ignore */ } }
-      Wp.vmScene.updateMatrixWorld(true); tally(Wp.vmScene);
-      CMP(r, Wp.vmScene, Wp.vmCam); DRAW(Wp.vmScene, Wp.vmCam, true);
-      uploadTextures(Wp.vmScene, r);
     } catch (e) { console.warn('warm viewmodel failed', e); }
-    Wp.vmScene.remove(tmp);
-    tmp.traverse((o) => { if (o.geometry && !o.geometry._shared && o.geometry.dispose && !o.userData.keepGeo) { /* geometries are small and shared with the pool; leave them */ } });
+    const held = (f) => { Wp.vmScene.add(tmp); try { Wp.vmScene.updateMatrixWorld(true); f(); } catch (e) { console.warn('warm viewmodel failed', e); } finally { Wp.vmScene.remove(tmp); } };
+    return {
+      ask: () => held(() => { tally(Wp.vmScene); CMP(r, Wp.vmScene, Wp.vmCam); uploadTextures(Wp.vmScene, r); }),
+      draw: () => held(() => DRAW(Wp.vmScene, Wp.vmCam, true)),
+    };
   }
 
   W.boot = function () {
@@ -352,7 +383,7 @@
     let skyOff = null; try { if (G.game && G.game.skyWarm) skyOff = G.game.skyWarm(); } catch (e) { /* made with the first sky */ }
     try { W.world(); } catch (e) { /* ignore */ }
     if (skyOff) skyOff();
-    try { warmViewmodel(r); } catch (e) { /* ignore */ }
+    viewmodelKit(r).then((k) => { if (k) { k.ask(); k.draw(); } }).catch(() => {});
     try { if (G.Icons && G.Icons.warm) G.Icons.warm(); } catch (e) { /* ignore */ }
     try { if (G.PStatus && G.PStatus.warm) G.PStatus.warm(); } catch (e) { /* ignore */ }
     try { if (G.StatusUI && G.StatusUI.warm) G.StatusUI.warm(); } catch (e) { /* ignore */ }
@@ -683,10 +714,114 @@
   W.bootAsync = async function () {
     const r = await ba.apply(this, arguments);
     if (G.Load) await G.Load.step('ui', 0.4);
-    try { await warmHud(); } catch (e) { /* drawn when first shown */ }
+    // (the duel's screen beside it, made of the HUD's own parts: what both take is mostly the wait for the frames to come quickly again)
+    const hud = warmHud().catch(() => {}), D = G.Duel;
+    if (G.Load && G.Load.full() && D && D.warm) { try { await Promise.race([D.warm(''), new Promise((ok) => setTimeout(ok, 6000))]); } catch (e) { console.warn('warm duel', e); } }
+    await hud;
     W.keep();
     return r;
   };
+})();
+
+// What a start leaves for later (pokobi, 2026-12-23: a start takes too long, let it be spread over the run's beginning and the areas): the
+// other classes' clothes and the class screen's figures, the common foes' bodies melted, those of the fields' own foes, the armour, the
+// carved props. Each a piece of work of its own, done once, gone through
+//   W.later.during(going, say)  while the drivers still make the start's shaders: the time is waited out anyway
+//   W.later.tick()              on the title and in the hall, now and then: one that a frame would show only on the title, or in the hall
+//                               while a screen is open or you stand still
+//   W.later.area(w, say)        behind an area's black, all that is left of what it may need: nothing of it is left for the play. null if
+//                               there is nothing
+// A piece asked for before its turn (the foes' page, the developer's panel) is made there and then, as any was before there was a start
+(function () {
+  const W = G.Warm; if (!W || !G.enemies) return;
+  const LT = (W.later = {}), now = () => performance.now();
+  // { k: what, ms: about how long it takes, of: the fields whose areas want it (none told: every area; an empty list: only one asked for
+  // by name, LT.want), run }, what is likely wanted first before the rest
+  let list = null, fresh = [], speed = 1; const wanted = new Set();
+  function all() {
+    if (list) return list;
+    list = []; const E = G.enemies, seen = new Set(), A = G.avatar, CL = G.Classes;
+    // (your own class first)
+    const own = CL && CL.last ? CL.last() : '', cls = A && A.buildFigure && CL && CL.LIST ? CL.LIST.slice().sort((a, b) => (b.id === own) - (a.id === own)) : [];
+    for (const c of cls) { list.push({ k: 'head ' + c.id, ms: 110, run: () => A.faceAhead(c.id) }); list.push({ k: 'clothes ' + c.id, ms: 110, run: () => A.dress(A.buildFigure().J, c.id) }); }
+    const worn = G.ArmorLook && G.ArmorLook.pieces ? G.ArmorLook.pieces() : [];
+    list.push(...worn.filter((j) => j.k.startsWith('armour ')));
+    if (CL && CL.warmView) { for (const c of cls) list.push({ k: 'figure ' + c.id, ms: 50, of: [], run: () => CL.warmFigure(c) }); list.push({ k: 'class screen', ms: 40, of: [], run: () => { CL.warmView(); } }); }
+    for (const d of G.ENEMIES || []) {
+      // (a foe of its own kind is asked for by id: its samples join those every area's late kit parks, for the shaders only it has)
+      if (d.fieldFoe) { list.push({ k: 'foe ' + d.id, ms: 120, of: d.fields || null, run: () => sample(E.buildModel(d, { scale: 1 }).group) }); continue; }
+      if (seen.has(d.plan)) continue; seen.add(d.plan);
+      list.push({ k: 'body ' + d.plan, ms: 60, run: () => E.buildModel(d, { scale: 1 }) });
+    }
+    list.push(...worn.filter((j) => !j.k.startsWith('armour ')));
+    // (carved statues, chests, shelves: a field's world makes those it is built with itself)
+    const GP = G.GFX && G.GFX.propGeo;
+    if (GP) for (const n of ['statue0', 'statue1', 'statue2', 'statue3', 'tuft', 'crate', 'shelf', 'book', 'rack', 'cage', 'wellhead', 'brazier', 'sconce', 'chandelier', 'fg_anvil', 'fg_hearth']) list.push({ k: 'prop ' + n, ms: /^(statue|fg_)/.test(n) ? 90 : 12, run: () => GP(n) });
+    return list;
+  }
+  function sample(g) { if (!W._enemies) return; for (const o of W.standIns(g).children.slice()) { W._enemies.add(o); fresh.push(o); } }
+  function run(j) {
+    const i = list.indexOf(j); if (i < 0) return; list.splice(i, 1);
+    const t = now(); try { j.run(); } catch (e) { console.warn('warm later: ' + j.k, e); }
+    const ms = now() - t; LT.log.push([j.k, Math.round(ms), Math.round(t)]); if (j.ms >= 20) speed += (Math.max(0.2, Math.min(5, ms / j.ms)) - speed) * 0.3;
+  }
+  LT.log = []; // (what was made, how long each took and when: the tests)
+  LT.left = () => all().map((j) => j.k);
+  const breath = () => new Promise((ok) => setTimeout(ok, 0));
+  const frame = () => new Promise((ok) => { let d = false; const f = () => { if (!d) { d = true; ok(); } }; requestAnimationFrame(() => setTimeout(f, 0)); setTimeout(f, 80); });
+  // the fields of a run's first segment, as the depth chosen draws them: theirs first (lobby.js makes their surfaces' shaders)
+  LT.first = function () {
+    const R = G.Run, D = R.def(), base = D.segs[0][0];
+    try { return R.drawPool(base, D, 0).filter((f) => f === base || R.isField(f)); } catch (e) { return [base]; }
+  };
+  // (the foes of the fields further on after all the rest; a phone, short of memory, leaves them to those fields)
+  const soonest = () => { const F = new Set(LT.first()), far = (j) => (j.of && j.of.length && !j.of.some((f) => F.has(f)) ? 1 : 0); return G.Load.phone() ? all().filter((j) => !far(j)) : all().slice().sort((a, b) => far(a) - far(b)); };
+  LT.want = (k) => { wanted.add(k); };
+  LT.now = (k) => { const j = all().find((x) => x.k === k); if (j) run(j); };
+
+  LT.during = async function (going, say) {
+    for (let j; going() && (j = soonest()[0]);) { run(j); if (say) say(); await breath(); }
+  };
+
+  LT.area = function (w, say) {
+    if (G.player) LT.want('face ' + G.player.cls);
+    const B = w && w.biome, must = all().filter((j) => !j.of || j.of.includes(B) || wanted.has(j.k)); if (!must.length) return null;
+    must.sort((a, b) => (a.of ? 0 : 1) - (b.of ? 0 : 1)); // (its own foes first: on a machine so slow that it does not end, the rest waits for the next area)
+    return (async () => {
+      const t0 = now(); let last = 0;
+      for (let i = 0; i < must.length; i++) {
+        // (the black drawn first, and how far it is now and then)
+        if (now() - last > 60) { await frame(); last = now(); }
+        if (G.world !== w || now() - t0 > 9000) return;
+        run(must[i]); if (say) say((i + 1) / must.length);
+      }
+    })();
+  };
+
+  // each frame drawn (game.js): only on the title and in the hall
+  let next = 0, still = 0, was = [0, 0, 0, 0, 0], asking = false;
+  LT.tick = function () {
+    const GM = G.game, P = G.player, t = now(); if (t < next || (list && !list.length && !fresh.length) || !G.Load || !G.Load.done) return;
+    const hall = !!(GM.run && GM.run.lobby); if (GM.run ? !hall : GM.state !== 'title') return;
+    let free = !hall || GM.state !== 'playing';
+    if (!free && P && P.pos) {
+      // (nothing done for a while: not a step, a look round, a key or a button - the hall has a range to shoot at)
+      const I = G.input, at = [P.pos.x, P.pos.y, P.pos.z, P.yaw, P.pitch];
+      if (at.some((v, i) => Math.abs(v - was[i]) > 0.002) || I.mouse.some(Boolean) || Object.values(I.keys).some(Boolean)) still = t;
+      was = at; free = t - still > 1500;
+    }
+    const most = !hall ? 100 : free ? 60 : 9, j = soonest().find((x) => x.ms * speed < most); // (a longer one waits for the black)
+    if (j) { run(j); next = now() + Math.max(90, (now() - t) * (hall ? 3 : 2)); return; }
+    next = t + 250;
+    // (and their own shaders, asked for as the hall's fields' are: not drawn, the drivers at it on threads of their own)
+    if (free && fresh.length && !asking && W._enemies) {
+      asking = true; const g = new THREE.Group(); g.position.set(0, -800, 0); for (const o of fresh) g.add(o); G.scene.add(g);
+      const p = W.worldAsync(4000, { noDraw: true, every: 60 }); G.scene.remove(g); for (const o of fresh) W._enemies.add(o); fresh = [];
+      p.catch(() => {}).then(() => { W.keep(); asking = false; });
+    }
+  };
+  // (an area's kit has them all: nothing of them is left to ask for)
+  const wk = W.kit; W.kit = function () { fresh = []; return wk.apply(this, arguments); };
 })();
 
 // the mercenaries (mercfigs.js): their shapes are cut behind the black of an area where one of them will be seen for the first time, and

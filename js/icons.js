@@ -430,7 +430,7 @@
         ol += `<circle cx="${cx}" cy="${cy}" r="${r * 1.04}" stroke-width="30"/>`;
         fl += `<circle cx="${cx}" cy="${cy}" r="${r * 1.04}" fill="#17110c" stroke="${mix(l.c, '#000000', 0.25)}" stroke-width="10"/>`;
       }
-      if (!l.back && !l.ring) ol += `<path${tf}${fr} d="${l.d}" stroke-width="${(36 / s).toFixed(1)}"/>`;
+      if (!l.back && !l.ring && !l.i) ol += `<path${tf}${fr} d="${l.d}" stroke-width="${(36 / s).toFixed(1)}"/>`;
       fl += `<path${tf}${fr} d="${l.d}" fill="url(#${grad(l.c)})"${l.ring ? ` stroke="${l.ring}" stroke-width="${(22 / s).toFixed(1)}" stroke-linejoin="round"` : ''}${l.o != null ? ` opacity="${l.o}"` : ''}/>`;
     }
     SVG[key] = `<svg viewBox="-20 -20 552 552" aria-hidden="true"><g fill="#0b0806" stroke="#0b0806" stroke-linejoin="round" opacity="0.9">${ol}</g>${fl}</svg>`;
@@ -455,7 +455,7 @@
       const g = hexRgb(l.c), lum = (g[0] * 0.3 + g[1] * 0.59 + g[2] * 0.11) / 255;
       // (a dark layer comes up more than a light one: on the picture behind it a dark sign would not be seen)
       const c = mix(l.c, '#f2ead6', 0.34 + 0.34 * (1 - lum));
-      sh += `<path${tf}${fr} d="${l.d}" stroke-width="${(26 / s).toFixed(1)}"/>`;
+      if (!l.i) sh += `<path${tf}${fr} d="${l.d}" stroke-width="${(26 / s).toFixed(1)}"/>`;
       fl += `<path${tf}${fr} d="${l.d}" fill="${c}"${l.o != null ? ` opacity="${l.o}"` : ''}/>`;
     }
     return (FLAT[key] = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 552 552" width="138" height="138"><g fill="none" stroke="#120e08" stroke-opacity=".22" stroke-linejoin="round">${sh}</g>${fl}</svg>`));
@@ -570,7 +570,7 @@
       if (l.s || l.x || l.y) { g.translate(l.x || 0, l.y || 0); g.scale(l.s || 1, l.s || 1); }
       fn(l); g.restore();
     } };
-    each((l) => { if (l.back || l.ring) return; g.lineWidth = 36 / ((l.s || 1) * (l.gk || 1)); g.stroke(path2d(l.d)); });
+    each((l) => { if (l.back || l.ring || l.i) return; g.lineWidth = 36 / ((l.s || 1) * (l.gk || 1)); g.stroke(path2d(l.d)); });
     each((l) => {
       if (l.back) { g.beginPath(); g.arc(256, 256, 266, 0, Math.PI * 2); g.fillStyle = '#17110c'; g.fill(); g.lineWidth = 10 / (l.s || 1); g.strokeStyle = mix(l.c, '#000000', 0.25); g.stroke(); }
       const gr = g.createLinearGradient(0, 0, 128, 512);
@@ -865,14 +865,8 @@
   const GUN = { pistol: 'colt-m1911', revolver: 'revolver', smg: 'mp5', rifle: 'ak47', burst: 'famas', autoshotgun: 'sawed-off-shotgun', minigun: 'minigun', crossbow: 'crossbow', flame: 'flamethrower' };
   const FINISH = { black: '#8a949f', steel: '#c3ccd6', brass: '#e2b257', bone: '#ebdfc4', gold: '#ffd34a', tan: '#c9a978', rust: '#c47a4e', wood: '#b47b48' };
   const MELEE = { fist: 'brass-knuckles', knife: 'bowie-knife', blade: 'broadsword', axe: 'battle-axe', blunt: 'flanged-mace', spear: 'barbed-spear', scythe: 'scythe' };
-  const ARMOR = {
-    head: { cloth: 'hood', leather: 'barbute', scale: 'crested-helmet', chain: 'closed-barbute', plate: 'visored-helm' },
-    chest: { cloth: 'robe', leather: 'leather-vest', scale: 'scale-mail', chain: 'chain-mail', plate: 'breastplate' },
-    legs: { cloth: 'trousers', leather: 'trousers', scale: 'armored-pants', chain: 'armored-pants', plate: 'leg-armor' },
-    hands: { cloth: 'gloves', leather: 'gloves', scale: 'gauntlet', chain: 'gauntlet', plate: 'gauntlet' },
-    feet: { cloth: 'leather-boot', leather: 'leather-boot', scale: 'metal-boot', chain: 'metal-boot', plate: 'steeltoe-boots' },
-  };
-  const MATCOL = { cloth: '#d8c8a4', leather: '#b57a48', scale: '#76b088', chain: '#b4bec8', plate: '#e0e6ee' };
+  // (a drawing for every part in every material: armoricons.js)
+  const ARMOR = G.ArmorIcons({ R, O, PG, L });
 
   // give the game's data its icons (data files are loaded before this one)
   // the element cores (element.js): a cut gem in the element's colour with the element's mark
@@ -1109,6 +1103,8 @@
     L('M236 310h40v28h28v40h-28v28h-40v-28h-28v-40h28z', '#7c3a2e'),
   ];
   IC.itemIcons = II;
+  // (an empty part's sign: the plate drawing in one dull brass, dark where it is dark)
+  const lumOf = (c) => { const g = hexRgb(c); return (g[0] * 0.3 + g[1] * 0.59 + g[2] * 0.11) / 255; };
   IC.applyData = function () {
     IC.def('ui:os', OS());
     for (const [k, layers] of Object.entries(ATT)) IC.def('att:' + k, layers);
@@ -1129,9 +1125,9 @@
       m.icon = IC.ch(key, m.icon);
     }
     if (G.ARMOR) for (const d of G.ARMOR) {
-      const n = ARMOR[d.slot] && ARMOR[d.slot][d.mat]; if (!n || !PATHS[n]) continue;
+      const ly = ARMOR[d.slot] && ARMOR[d.slot][d.mat]; if (!ly) continue;
       const key = 'armor:' + d.slot + ':' + d.mat;
-      if (!SPEC[key]) IC.def(key, [big(n, MATCOL[d.mat] || C.metal)]);
+      if (!SPEC[key]) IC.def(key, ly);
       d.icon = IC.ch(key, d.icon);
     }
     // a few items whose emoji is shared with something else get their own drawing
@@ -1145,7 +1141,7 @@
     }
     IC.def('item:flask', II.flask, '🧪');
     IC.def('item:h_medkit', II.h_medkit, '🧰');
-    if (G.ARMOR_SLOTS) for (const s of G.ARMOR_SLOTS) { const n = ARMOR[s.id] && ARMOR[s.id].plate; if (n) { IC.def('aslot:' + s.id, [big(n, '#9a8a70')]); s.icon = IC.ch('aslot:' + s.id, s.icon); } }
+    if (G.ARMOR_SLOTS) for (const s of G.ARMOR_SLOTS) { const ly = ARMOR[s.id] && ARMOR[s.id].plate; if (ly) { IC.def('aslot:' + s.id, ly.map((l) => Object.assign({}, l, { c: mix('#2c261e', '#b8a684', lumOf(l.c)) }))); s.icon = IC.ch('aslot:' + s.id, s.icon); } }
   };
   IC.warm = function () {
     if (IC._warmed) return;

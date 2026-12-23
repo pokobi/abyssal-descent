@@ -313,7 +313,7 @@ const MAP = [
   [/^js\/bosses7\.js$/, ['boss_hp']],
   [/^js\/bosses\d?\.js$/, ['gimmick']], // (a guardian's gimmicks cleared: a share of its health)
   [/^js\/(game|midsave)\.js$|^tests\/free_test\.js$/, ['free']], // (常連客: one free offer an area, not again after a reroll or "continue", and never named when it is gone)
-  [/^js\/(fx|statusui|pstatus|hudextra|ui|codex|devmode|perfmon|audio|textures|icons|icondata|avatar|warmup|util|smoothscroll)\.js$/, ['solo_smoke']],
+  [/^js\/(fx|statusui|pstatus|hudextra|ui|codex|devmode|perfmon|audio|textures|icons|icondata|armoricons|avatar|warmup|util|smoothscroll)\.js$/, ['solo_smoke']],
   [/^js\/(hpguide|data_buffs|classes|combat|player)\.js$|^css\/style\.css$|^tests\/hpguide_test\.js$/, ['hpguide']], // (the HP bar's guides: the clockwork heart's band and time, thresholds, timed heals)
   [/^js\/coop\//, ['coop', 'world', 'run']],
   [/^js\/(flask|itemanim|ui)\.js$|^js\/game\.js$|^tests\/flask_test\.js$/, ['flask']], // (the flask: its sips, the guardian's refill, no healing picked up or bought)

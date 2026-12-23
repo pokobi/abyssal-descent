@@ -727,6 +727,7 @@
     const GM = GMr(), st = GM && GM.state;
     const portrait = window.innerHeight > window.innerWidth;
     rot.classList.toggle('on', portrait);
+    if (portrait && st === 'inv' && G.InvUI && G.InvUI.isOpen()) G.InvUI.close(); // (the world goes on under an open bag: closed first, the game stopped at the next look)
     if (portrait && st === 'playing') tapKey('KeyI'); // the game stops while the phone is upright
     const play = (st === 'playing' || st === 'resuming') && !portrait;
     root.classList.toggle('m-play', play);
@@ -855,7 +856,7 @@
     q('#me-firel').onchange = (e) => { S.mFireL = e.target.checked; again(); };
     q('#me-use').onchange = (e) => { S.mUseBtn = e.target.checked; again(); };
     if (q('#me-ping')) q('#me-ping').onchange = (e) => { S.mPing = e.target.checked; again(); };
-    q('#me-reset').onclick = () => { S.mLayout = {}; S.mHud = S.mOpacity = S.mStick = S.mMenu = S.mBtnK = S.mFireL = S.mUseBtn = S.mPing = undefined; sel = null; again(); };
+    q('#me-reset').onclick = () => { S.mLayout = {}; S.mHud = S.mOpacity = S.mStick = S.mBtnK = S.mFireL = S.mUseBtn = S.mPing = undefined; sel = null; again(); };
     q('#me-done').onclick = () => { G.save.write(); ed.remove(); layout(); for (const g of (G.mGroups || [])) if (g.apply) g.apply(); if (back) back(); };
   }
   // The settings, on a phone: the layout screen first; the mouse's sensitivity is the drag's; what a phone has no use for (keys, the PC's fullscreen box, the

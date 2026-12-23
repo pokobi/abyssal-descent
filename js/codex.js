@@ -164,6 +164,7 @@
     q.oninput = () => { query = q.value; renderGrid(); };
     // hidden: "dev" + Enter switches the debug mode on and opens its panel
     q.onkeydown = (e) => {
+      if (e.key === 'Escape' && !e.isComposing) return; // (Esc leaves the codex from the box too: game.js presses 戻る. One that only ends a word being composed stays here)
       e.stopPropagation();
       if (e.key !== 'Enter' || q.value.trim().toLowerCase() !== 'dev' || !G.Dev) return;
       query = ''; CX.close(); G.Dev.enable(); G.ui.toast('🛠 デバッグモードを有効にしました（F9 でパネル）', 'good');
@@ -378,10 +379,11 @@
     spire: { icon: '⛪', rarity: 'epic', desc: '奈落へ逆さに落ち、谷に挟まった大聖堂。天井だったヴォールトの上を歩く。交差部の大穴と東西の切れ目の先は奈落。' },
     plant: { icon: '⚡', rarity: 'epic', desc: '地下の洞窟に建つ放棄された発電所。時々電源が入り、電気の流れる床の鉄板や電線に触れるとダメージ。近くの配電箱を壊すとその仕掛けがしばらく止まる。' },
   };
-  let STAGES = null;
+  let STAGES = null, stagesX = null;
   function stages() {
-    if (STAGES) return STAGES;
-    const R = G.Run;
+    const R = G.Run, xo = !!extraOpen();
+    if (STAGES && stagesX === xo) return STAGES; // (again once the extra opens: it is named among where a field comes)
+    stagesX = xo;
     // (the new fields show once they are in the game; a tier's fields are drawn per segment, so each lists every segment of its tier)
     // (a retired field is in no segment's draw while its tier has another field: it is not listed)
     const retired = (key) => !!(R.RETIRED && R.RETIRED.has(key) && (R.TIERS[R.tierOf(key)] || []).some((f) => !R.RETIRED.has(f) && R.ready(f)));
@@ -391,7 +393,7 @@
       const B = G.Tex.BIOMES[key], F = FIELD_INFO[key];
       const where = [];
       const same = (f, D, k) => (R.drawPool ? R.drawPool(f, D, k).includes(key) : f === key); // (the segments that draw this field: each draws from the tiers its difficulty names, runplan.js DIFFS draw)
-      for (const d of ['easy', 'normal', 'hard', 'extra'].filter((x) => x !== 'extra' || extraOpen())) R.DIFFS[d].segs.forEach(([f], k) => { if (same(f, R.DIFFS[d], k)) where.push(`${R.DIFFS[d].name} 区分${k + 1}`); });
+      for (const d of ['easy', 'normal', 'hard', 'extra'].filter((x) => x !== 'extra' || xo)) R.DIFFS[d].segs.forEach(([f], k) => { if (same(f, R.DIFFS[d], k)) where.push(`${R.DIFFS[d].name} 区分${k + 1}`); });
       return { id: 'stage_' + key, key, idx: i, name: B ? B.name : R.FIELD_NAME[key] || key, icon: F.icon, rarity: F.rarity, desc: F.desc, where };
     });
     return STAGES;

@@ -232,7 +232,9 @@ window.G = window.G || {};
     },
     load() {
       let d = null;
-      try { d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { d = null; }
+      // (one that cannot be read is put aside before the next write takes its place: SAVE_KEY + '_bad')
+      let raw = null; const bad = () => { d = null; try { if (raw) localStorage.setItem(SAVE_KEY + '_bad', raw); } catch (e) { /* no room for it */ } };
+      try { raw = localStorage.getItem(SAVE_KEY); d = JSON.parse(raw || 'null'); if (d && (typeof d !== 'object' || Array.isArray(d))) bad(); } catch (e) { bad(); }
       const def = this.defaults();
       // (no save at all: a first visit. The graphics step is picked for the machine once, autoq.js; a save from before keeps its own)
       if (!d) { d = def; d.settings.autoQ = { st: 'wait' }; }
@@ -247,18 +249,25 @@ window.G = window.G || {};
         let v = JSON.stringify(this.data);
         if (!this._wipe) { try { const st = localStorage.getItem(SAVE_KEY); if (st) v = JSON.stringify(fold(JSON.parse(st), JSON.parse(v))); } catch (e) { /* written as it is */ } }
         localStorage.setItem(SAVE_KEY, v);
-      } catch (e) { /* storage unavailable */ }
+      } catch (e) { this.failed(); /* storage unavailable */ }
+    },
+    // a write the browser refused (no room left, or its storage shut off): said once a page, in play - what is played on would be lost unseen
+    failed() {
+      if (this._told || !G.ui || !G.ui.toast || !G.game || G.game.state !== 'playing') return;
+      this._told = true; G.ui.toast('⚠ 保存に失敗　ブラウザの保存設定と空き容量を確認', 'warn');
     },
     // what: 'settings' (options and key bindings), 'progress' (codex, records, clears, the saved run) or 'all'. The page reloads afterwards.
     reset(what) {
-      const def = this.defaults();
+      const def = this.defaults(), was = this.data.settings;
       if (what === 'settings' || what === 'all') this.data.settings = def.settings;
+      // (the settings alone: what is kept among them but is how far one is - the run the title goes on with, the difficulty and the class chosen - stays)
+      if (what === 'settings') for (const k of ['hallSlot', 'hallDiff', 'lastClass', 'lobbyAsked']) if (was && was[k] !== undefined) this.data.settings[k] = was[k];
       if (what === 'progress' || what === 'all') {
         this.data.codex = def.codex; this.data.records = def.records; delete this.data.runlog;
         // (all: whatever else is kept beside them goes too - the guide's steps, sets of gear, what is not to be picked up. The merits are cleared by meta.js)
         if (what === 'all') for (const k of Object.keys(this.data)) if (!(k in def) && k !== 'meta') delete this.data[k];
         if (what === 'all') this.data.settings.autoQ = { st: 'wait' };
-        try { for (const k of ['abyss_run_v1', 'abyss_run_v1_s2', 'abyss_run_v1_s3']) localStorage.removeItem(k); } catch (e) { /* ignore */ }
+        try { for (const k of ['abyss_run_v1', 'abyss_run_v1_s2', 'abyss_run_v1_s3', 'abyss_hallkit_v1']) localStorage.removeItem(k); } catch (e) { /* ignore */ }
       }
       // (_wipe: a write takes in the larger of each count already stored - write() above; a wipe is written as it is)
       this._dirty2 = false; this._wipe = true; this.write(); this._wipe = false;

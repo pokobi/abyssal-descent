@@ -25,7 +25,7 @@ const LIST = [
   ['ff_robber', 'lantern', 8, { at: 'spot' }], ['ff_leech', 'slime', 7, { at: 'spot' }], ['ff_stoker', 'ladle', 8, { at: 'spot' }], ['ff_stoker', 'cinders', 2.4], ['ff_turnkey', 'keythrust', 1.9],
   ['ff_turnkey', 'lock', 7, { at: 'spot' }], ['ff_vulture', 'divebomb', 7, { at: 'spot' }], ['ff_scarecrow', 'reap', 2.4], ['ff_drowned', 'grab', 2.2], ['ff_rimewraith', 'frostrun', 6],
   ['ff_pikeman', 'lancecharge', 6, { h: 1 }], ['ff_pikeman', 'thrusts', 2.6], ['ff_prisoner', 'sweep', 2], ['ff_prisoner', 'ball', 6, { at: 'spot' }], ['ff_orebeetle', 'oreroll', 7],
-  ['ff_orebeetle', 'oreshed', 2.8, { at: 'spot' }], ['ff_icewarden', 'fists', 2.2], ['ff_knight', 'shieldpush', 2.6], ['ff_knight', 'wheel', 2.6, { turned: true }], ['ff_rockwarden', 'rollrock', 9], ['ff_jailer', 'shove', 1.35],
+  ['ff_orebeetle', 'oreshed', 2.8, { at: 'spot' }], ['ff_icewarden', 'fists', 2.2, { h: 0.2 }], ['ff_knight', 'shieldpush', 2.6], ['ff_knight', 'wheel', 2.6, { turned: true }], ['ff_rockwarden', 'rollrock', 9], ['ff_jailer', 'shove', 1.35],
 ];
 
 function setup(off) {
@@ -35,7 +35,9 @@ function setup(off) {
   if (off) E.open = E.openAt = E.reaches = () => true;
   const FT = (window.FT = {}), step = (n) => { for (let i = 0; i < n; i++) { GM.step(1 / 60, 1); if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } } };
   // an open flat place, L long the way of an axis (the walls are boxes), and some room about it
-  const wide = (p, d, L) => { let l = L; for (const s of [-1.6, 0, 1.6]) l = Math.min(l, H.run(V(p.x - d.z * s, p.y, p.z + d.x * s), d, L)); return l; };
+  // (level all the way, to 5 cm: from a dip in the ground a foe finds the low step a higher one)
+  const level = (p, d, l) => { for (let t = 0; t <= l; t += 0.5) if (Math.abs(G.world.floorBelow(p.x + d.x * t, p.y + 0.6, p.z + d.z * t) - p.y) > 0.05) return Math.max(0, t - 0.5); return l; };
+  const wide = (p, d, L) => { let l = L; for (const s of [-1.6, 0, 1.6]) l = Math.min(l, H.run(V(p.x - d.z * s, p.y, p.z + d.x * s), d, L)); return level(p, d, l); };
   let Q = null;
   const place = (L) => {
     if (Q && Q.l >= L) return Q; const w = G.world; let best = null;
@@ -53,7 +55,7 @@ function setup(off) {
   // what stands between a (on the floor) and you, you at p the way d of it
   const between = (kind, p, d, o) => {
     const y = Q.p.y;
-    if (kind === 'wall' && o.over) box(p.clone().addScaledVector(d, 0.92), d, 1.5, 1.5, y + 2.5, y + 2.7);
+    if (kind === 'wall' && o.over) box(p.clone().addScaledVector(d, 0.92), d, 1.5, 1.5, y + 1.95, y + 2.1); // (close over you: what glides over it is never within it)
     if (kind === 'wall') box(p.clone().addScaledVector(d, -0.5), d, 0.08, 1.5, y - 0.5, y + 2.7);
     else if (kind === 'low') box(p.clone().addScaledVector(d, -0.5), d, 0.08, 1.5, y - 0.5, y + 0.45);
     else if (kind === 'edge') { const h = o.h || 0.4; box(p.clone().addScaledVector(d, 0.6), d, 0.95, 1.5, y - 0.5, y + h); p.y = y + h; }

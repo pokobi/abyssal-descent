@@ -646,7 +646,7 @@
       text: () => `${K('flask')} <b>薬瓶</b>　残り${G.Flask ? G.Flask.count() : 0}回` + (P() && P().revives > 0 ? '　倒れると<b>魂の灯火</b>でエリアの入口から再開' : '') },
     { id: 'save', when: () => GM().area >= 2 && GM().slot && areaT() > 2, text: () => `<b>自動保存</b>　${pc(k('Esc'), C().btn('pause'))} から中断して後で再開` },
     { id: 'enrage', when: () => { const E = GM().enrage; return !!(E && E.on && E.grace > 0 && E.t > 2); }, text: () => '<b>激化</b>　時間をかけると敵が強くなる' },
-    room('shop', () => '<b>ショップ</b>　コインで武器・スキル・アイテムを購入　入口の<b>癒しの泉</b>はHPを少し回復（1回）'),
+    room('shop', () => '<b>ショップ</b>　コインで武器・スキル・アイテムを購入　入口の<b>癒しの泉</b>はコインでHPを回復（1回）'),
     room('forge', () => '<b>防具工房</b>　メインとエンチャントのリロール・防具の修理　最初のリロールは無料'),
     room('alchemy', () => '<b>練成所</b>　防具やアイテムを掛け合わせて別のアイテムにする'),
     room('shrine', () => '<b>祈りの祠</b>　HP全回復・防具の修理・呪いの解除＋強化を1つ選択　または回復アイテム'),
@@ -657,7 +657,7 @@
     room('cursed', () => '<b>呪いの闘技場</b>　敵が強い　加護を2つ選択'),
     { id: 'room_other', when: () => { const s = GM().stage, T = AT(s); return GM().area > 0 && areaT() > 1.2 && !!T && !ARENA.includes(s) && !['shop', 'forge', 'alchemy', 'shrine', 'event', 'boss'].includes(s) && !SAVE().seen['k_' + s] && (SAVE().seen['k_' + s] = 1); },
       text: () => { const T = AT(GM().stage); return T ? `<b>${T.name}</b>　${U.esc(T.hint || '')}` : ''; }, again: true },
-    { id: 'boss', when: () => GM().stage === 'boss' && GM().area > 0, text: () => '<b>守護者の間</b>　道の脇の<b>癒しの水盆</b>はHPを少し回復（1回）' },
+    { id: 'boss', when: () => GM().stage === 'boss' && GM().area > 0, text: () => '<b>守護者の間</b>　道の脇の<b>癒しの水盆</b>はコインでHPを回復（1回）' },
     { id: 'tome', when: () => GM().stage === 'boss' && GM().areaCleared, text: () => '<b>秘伝の書</b>　拾うと秘伝を1つ選択' },
   ];
   GD.NOTES = NOTES;
@@ -804,9 +804,9 @@
     const going = GD.hallActive();
     const body = `<div class="hs-opts${going ? '' : ' gd-two'}">${opt('restart', '案内を最初から受ける', '')}${phone() ? opt('touch', '指の操作の練習', '') : ''}${opt('list', '操作の一覧', '')}${going ? opt('quit', '案内をやめる', 'この台で受け直せる') : ''}</div>`;
     const s = sheet('手引き', '', body, close);
-    s.querySelector('[data-a=restart]').onclick = () => { G.sfx.ui('select'); GD.restart(); close(); G.ui.toast('案内を最初から始めた', 'good'); };
+    s.querySelector('[data-a=restart]').onclick = () => { G.sfx.ui('select'); GD.restart(); close(); G.ui.toast(alone() ? '案内を最初から始めた' : '案内は1人の時に始まる', 'good'); };
     s.querySelector('[data-a=list]').onclick = () => { G.sfx.ui('click'); listMenu(close); };
-    const t = s.querySelector('[data-a=touch]'); if (t) t.onclick = () => { G.sfx.ui('select'); GD.practice(); close(); };
+    const t = s.querySelector('[data-a=touch]'); if (t) t.onclick = () => { G.sfx.ui('select'); GD.practice(); close(); if (!alone()) G.ui.toast('練習は1人の時に始まる', 'good'); };
     const q = s.querySelector('[data-a=quit]'); if (q) q.onclick = () => { G.sfx.ui('click'); GD.quit(); close(); };
   };
   function listMenu(close) {

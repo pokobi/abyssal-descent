@@ -87,6 +87,7 @@ const T = {
   hall: ['tests/lobby_solo_test.js'], hall_inv: ['tests/lobby_inv_audit_test.js'],
   hall_kit: ['tests/hall_kit_test.js'], coop_hall_kit: ['tests/coop/hall_kit_test.js'],
   armory: ['tests/armory_test.js'],
+  hallfix: ['tests/hallfix_test.js'],
   armor_main: ['tests/armor_main_test.js'],
   descent: ['tests/coop/descent_lobby_test.js'],
   net_split: ['tests/coop/net_split_test.js'],
@@ -364,6 +365,7 @@ const MAP = [
   [/^js\/(lobby|invui|meta|player|game|skillaug|mobile(hud)?)\.js$|^tests\/lobby_inv_audit_test\.js$/, ['hall_inv']],
   // (the hall's kit goes down as it was seen: its armour's enchantments, the layout; kept through a re-entry, a class change, a reload; dealt anew back from a run or for a row bought anew; counts filled; co-op: the guest's, back into the same run with the run's things)
   [/^js\/(hallkit|lobby|meta|game|inventory|player|classes)\.js$|^tests\/hall_kit_test\.js$/, ['hall_kit']],
+  [/^js\/(util|codex|mobile|armory)\.js$|^tests\/hallfix_test\.js$/, ['hallfix']], // (the resets, a save that cannot be read or written, the records' names, the codex's box, a phone turned upright)
   [/^js\/(hallkit|lobby|meta|game)\.js$|^js\/coop\/(host|client|core|hall)\.js$|^tests\/coop\/hall_kit_test\.js$/, ['coop_hall_kit']],
   [/^js\/hallkit\.js$/, ['hall_inv', 'coop_hall_inv', 'hall', 'meta']],
   [/^js\/(armory|lobby|lobby_look|hallui|hallkit|codex|classes|player|game)\.js$|^index\.html$|^tests\/armory_test\.js$/, ['armory']], // (the rack in the range: what the codex holds worn in the hall only, kept, nothing of it down the lift)

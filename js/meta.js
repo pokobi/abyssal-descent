@@ -510,7 +510,7 @@
   const pips = (n, max) => `<span class="mt-pips">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
   const keyBack = (s, back) => {
     const gen = s._gen; // (the screen drawn again in place is the same node: this drawing's key goes with it)
-    const k = (e) => { if (G.ui.gone(s, gen)) { window.removeEventListener('keydown', k, true); return; } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); window.removeEventListener('keydown', k, true); back(); } };
+    const k = (e) => { if (G.ui.gone(s, gen)) { window.removeEventListener('keydown', k, true); return; } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); window.removeEventListener('keydown', k, true); if (G.game) G.game.escCloseT = performance.now(); back(); } }; // (escCloseT: the pointer the browser lets go at that Esc is taken back, no pause menu - as js/hallui.js does)
     window.addEventListener('keydown', k, true);
   };
   const sfx = (k) => { if (G.sfx && G.sfx.ui) G.sfx.ui(k); };

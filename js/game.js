@@ -1100,7 +1100,7 @@
       if (GM.rewardPending) d.rp = GM.rewardPending; // (a boon carried through the gate into this area: enterArea)
       if (kind === 'boss') d.bossIds = G.bosses.setFor(n).slice(); // (resumed, the hall holds the same guardians: runplan.js R.keepBoss)
       localStorage.setItem(GM.runKey(), JSON.stringify(U.plain(d, 'save')));
-    } catch (e) { console.error('saveRun', e); /* storage unavailable: the run simply can't be resumed */ }
+    } catch (e) { console.error('saveRun', e); G.save.failed(); /* storage unavailable: the run simply can't be resumed */ }
   };
   // (2026-12-20: the boons and rounds that went when the statuses came to ride on the elements: a run saved before reads them as
   // those that took their places - the ids, wherever they stand in the save, as values or as keys)
@@ -3162,6 +3162,7 @@
     if (G.RunClock) G.RunClock.end(GM.won ? 'clear' : P.dead || GM.state === 'dead' ? 'death' : 'quit'); // (the run's time, once: runclock.js)
     if (GM.run && GM.run.dev) return false; // debug runs leave no records
     if (GM.area > R.bestArea) { R.bestArea = GM.area; nr = true; }
+    if (GM.area > 0) { const k = P.cls || 'soldier', B = R.byClass || (R.byClass = {}), c = B[k] || (B[k] = { bestArea: 0, clears: {} }); if (c.bestArea < GM.area) c.bestArea = GM.area; } // (the class's own: the area reached, as the whole game's is)
     if (GM.run.kills > R.bestKills) { R.bestKills = GM.run.kills; nr = true; }
     if (GM.run.coinsTotal > R.bestCoins) R.bestCoins = GM.run.coinsTotal;
     G.save.write();
@@ -3550,5 +3551,10 @@
     if (GM.state !== 'title' && GM.state !== 'dead') G.weapons.render(renderer);
   }
   G.LIGHT_K = LIGHT_K;
-  window.addEventListener('load', boot);
+  // (a start that breaks off - no WebGL, a fault on the way: said on the loading screen, which would stand there for ever without a word)
+  window.addEventListener('load', () => boot().catch((e) => {
+    const gl = /webgl/i.test(String((e && e.message) || e)), t = document.getElementById('ld-text');
+    if (t) t.textContent = gl ? '⚠ WebGLを使えません。ブラウザのハードウェア アクセラレーションをオンにしてください' : '⚠ 起動に失敗しました。ページを読み込み直してください';
+    throw e;
+  }));
 })();

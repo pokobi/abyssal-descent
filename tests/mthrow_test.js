@@ -18,7 +18,7 @@ const PORT = +process.env.COOP_PORT || 9983;
     await p.until("window.G && G.game && G.game.state === 'title' && window.__mobile", 90000); await p.booted();
     await p.eval("G.save.data.settings.volume = 0; G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.askTutorial = false; G.game.startRun({ id: 'normal', lv: 0 }, 0); G.game.dev = { god: true, speed: 1 }; 1");
     await p.until("document.documentElement.classList.contains('m-play')", 90000); await p.running('playing'); await p.gameFor(0.4);
-    await p.eval(`(() => { const P = G.player, C = G.combat; G.enemies.clear(); G.game.waves = null; G.Inv.give(P, 'item', 'g_frag', 6); P.grenadeSel = 'g_frag'; P.pitch = 0.1;
+    await p.eval(`(() => { const P = G.player, C = G.combat; G.enemies.clear(); G.game.objective = null; G.game.waves = null; G.Inv.give(P, 'item', 'g_frag', 6); P.grenadeSel = 'g_frag'; P.pitch = 0.1;
       window.__n = () => G.abilities.grenHave('g_frag'); window.__pr = []; const s0 = C.spawnProjectile; C.spawnProjectile = function (o) { if (o) window.__pr.push(o.kind); return s0.apply(this, arguments); }; window.__mobile.layout();
       const st0 = P.stopActions; P.stopActions = function (why) { if (why !== 'start') window.__stop = (window.__stop || '') + ' stop:' + why; return st0.apply(this, arguments); }; return 1; })()`);
     await sleep(500);

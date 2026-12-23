@@ -212,13 +212,14 @@
   { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); }
 
   const KEYS = () => { const I = G.input; return (P().skills || []).map((s, i) => (I && I.skillKey ? I.skillKey(i) : '')); };
+  const wkey = (n) => (window.G_MOBILE || !G.input ? String(n) : G.input.keyName('w' + n)); // (the weapons' keys as they are bound; a phone has none: the slot's number)
   const slotBtn = (a, on, key, o, sub, none) => `<button class="ar-sl${on ? ' on' : ''}${none ? ' none' : ''}" data-a="${a}" style="--rc:${o ? o.rc || R(o.rarity) : '#4a4034'}"><kbd>${esc(key)}</kbd><i class="ar-si">${o ? o.icon : '·'}</i><span><b>${o ? esc(o.name) : 'なし'}</b><small>${esc(sub || '')}</small></span></button>`;
   // the set along the top: each slot pressed opens its tab on it
   function nowHTML(d) {
     const Pl = P(), C = CL(), k = KEYS();
-    const g = [0, 1].map((i) => { const x = d.g[i], def = x && G.armAt(G.WEAPON_BY_ID[x.id], x.rar); return slotBtn('go:w' + i, ui.tab !== 'skill' && ui.tab !== 'perk' && (ui.tab === 'weapon' ? ui.ws : ui.as) === i, String(i + 1), def, def ? rname(def.rarity) + (Object.keys(x.atts).length ? `・アタッチメント ${Object.keys(x.atts).length}` : '') : '', !def); }).join('');
+    const g = [0, 1].map((i) => { const x = d.g[i], def = x && G.armAt(G.WEAPON_BY_ID[x.id], x.rar); return slotBtn('go:w' + i, ui.tab !== 'skill' && ui.tab !== 'perk' && (ui.tab === 'weapon' ? ui.ws : ui.as) === i, wkey(i + 1), def, def ? rname(def.rarity) + (Object.keys(x.atts).length ? `・アタッチメント ${Object.keys(x.atts).length}` : '') : '', !def); }).join('');
     const md = d.m && G.armAt(G.MELEE_BY_ID[d.m.id], d.m.rar);
-    const m = slotBtn('go:wm', ui.tab !== 'skill' && ui.tab !== 'perk' && (ui.tab === 'weapon' ? ui.ws : ui.as) === 'm', '3', md, md ? rname(md.rarity) + (d.m.core ? '・' + G.ATT_BY_ID[d.m.core].name : '') : '');
+    const m = slotBtn('go:wm', ui.tab !== 'skill' && ui.tab !== 'perk' && (ui.tab === 'weapon' ? ui.ws : ui.as) === 'm', wkey(3), md, md ? rname(md.rarity) + (d.m.core ? '・' + G.ATT_BY_ID[d.m.core].name : '') : '');
     const s = d.s.map((id, i) => { const o = id && G.SKILL_BY_ID[id]; return slotBtn('go:s' + i, ui.tab === 'skill' && ui.ss === i, k[i] || '', o, i ? 'スキル' : 'アルティメット', !o); }).join('');
     const pk = [1, 2].map((t) => { const o = d.p[t - 1] && C.PERK[d.p[t - 1]]; return slotBtn('go:p' + t, ui.tab === 'perk', C.TIER[t - 1].slice(0, 1), o ? Object.assign({ rc: C.of(Pl.cls).col }, o) : null, '秘伝 ' + C.TIER[t - 1], !o); }).join('');
     return `<div class="ar-now"><div class="ar-grp"><i>武器</i>${g}${m}</div><div class="ar-grp"><i>技</i>${s}</div><div class="ar-grp"><i>秘伝</i>${pk}</div>

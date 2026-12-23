@@ -217,8 +217,8 @@
   }
   function itemsBody() {
     const row = (it, title, sub) => `<div class="it" style="--rc:${R(it.rarity)}" ${UI.tipAttr(it)}><span class="ic">${it.icon}${G.Elem.badge(it)}</span><span class="nm">${title}</span><span class="sub">${sub || ''}</span>${it.desc ? `<span class="ds">${esc(it.desc)}</span>` : ''}</div>`;
-    const g = G.abilities.grenOwned().map((k) => row(G.ITEM_BY_ID[k], `${G.ITEM_BY_ID[k].name} ×${G.abilities.grenHave(k) === Infinity ? '∞' : P.grenades[k]}`, k === P.grenadeSel ? '◀ G' : 'G')); // (∞: the 擲弾兵's fragmentation grenades)
-    const u = G.ITEM_SLOTS.map((S) => P.slotItems(S.id).map((id) => row(G.ITEM_BY_ID[id], `${G.ITEM_BY_ID[id].name} ×${P.itemCount(id)}`, (id === P.selItem(S.id) ? '◀ ' : '') + S.key)).join('')).filter(Boolean);
+    const g = G.abilities.grenOwned().map((k) => row(G.ITEM_BY_ID[k], `${G.ITEM_BY_ID[k].name} ×${G.abilities.grenHave(k) === Infinity ? '∞' : P.grenades[k]}`, (k === P.grenadeSel ? '◀ ' : '') + G.input.keyName('grenade'))); // (∞: the 擲弾兵's fragmentation grenades)
+    const u = G.ITEM_SLOTS.map((S) => P.slotItems(S.id).map((id) => row(G.ITEM_BY_ID[id], `${G.ITEM_BY_ID[id].name} ×${P.itemCount(id)}`, (id === P.selItem(S.id) ? '◀ ' : '') + G.input.keyName('item1'))).join('')).filter(Boolean);
     const pv = G.passiveItems(P).map((id) => row(G.ITEM_BY_ID[id], `${G.ITEM_BY_ID[id].name} ×${P.itemCount(id)}`, '常時'));
     // attachments waiting in the stash (with what they do)
     const sn = {}; for (const id of P.attStash || []) if (G.ATT_BY_ID[id]) sn[id] = (sn[id] || 0) + 1;

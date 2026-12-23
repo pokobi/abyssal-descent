@@ -71,7 +71,7 @@ function cast() {
   u.put(); u.mods({});
   R.carry0 = u.carry({ g_hole: 3, g_frag: 2, g_cryo: 1 });
   const t0 = GM.time;
-  u.frame(['KeyQ']);
+  u.frame(['KeyQ']); u.frame(); // (it goes off as the key comes up)
   R.cd = s.cd; R.motion = CA && CA.current() ? CA.current().id : null;
   u.secs(0.6); R.early = u.thrown.length;
   u.secs(0.6);

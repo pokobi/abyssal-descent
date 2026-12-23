@@ -1297,10 +1297,10 @@
   const slotText = (i) => {
     const d = G.game.loadRun(i), n = `スロット${i}`;
     if (!d) return { label: `${n}　空き`, sub: '' };
-    const df = d.run && d.run.diff && G.Run.DIFFS[d.run.diff.id], t = new Date(d.t);
+    const df = d.run && d.run.diff && G.Run.DIFFS[d.run.diff.id] ? G.Run.label(d.run.diff) : '', t = new Date(d.t); // (the extra's own level by its name, as the title's 続きから says it)
     const p2 = (v) => String(v).padStart(2, '0');
     const cl = G.Classes && G.Classes.BY[d.cls || (d.run && d.run.cls)];
-    return { label: `${n}　${cl ? cl.icon + ' ' + cl.name + '・' : ''}エリア ${d.area}${df ? '・' + df.name : ''}`, sub: `最終保存 ${t.getMonth() + 1}/${t.getDate()} ${p2(t.getHours())}:${p2(t.getMinutes())}${UI.teamOf(d) ? '　👥 ' + UI.teamOf(d) : ''}`, cls: cl };
+    return { label: `${n}　${cl ? cl.icon + ' ' + cl.name + '・' : ''}エリア ${d.area}${df ? '・' + df : ''}`, sub: `最終保存 ${t.getMonth() + 1}/${t.getDate()} ${p2(t.getHours())}:${p2(t.getMinutes())}${UI.teamOf(d) ? '　👥 ' + UI.teamOf(d) : ''}`, cls: cl };
   };
   UI.slotText = slotText; // (the records' own screen: the stele's, js/lobby_stele.js)
   // delete one record after asking; afterwards (deleted or not) back(), to the screen it was asked from
@@ -1886,7 +1886,7 @@
     let done = false;
     const yes = () => { if (done) return; done = true; window.removeEventListener('keydown', key); G.sfx.ui('rare'); onRevive(); };
     const no = () => { if (done) return; done = true; window.removeEventListener('keydown', key); G.sfx.ui('click'); onGiveUp(); };
-    const key = (e) => { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); yes(); } };
+    const key = (e) => { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); if (!e.repeat) yes(); } }; // (repeat: the jump still held from the moment you fell burns no lantern)
     window.addEventListener('keydown', key);
     s.querySelector('#rv-yes').onclick = yes;
     s.querySelector('#rv-no').onclick = no;

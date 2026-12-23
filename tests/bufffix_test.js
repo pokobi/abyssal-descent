@@ -5,7 +5,8 @@
 //  (b) a crystal of 晶壁 never takes off an overshield larger than its cap; (c) イージス, 金貨の盾 and 垂直落下 in any order: one of them stops the
 //  blow, the others are not used up; (d) a status laid on you never cuts a longer one short; (e) 免疫 on the fires and the poison of the ground;
 //  (f) 補給 and 空砲 once for each magazine run dry, however often its reload is cut short; (g) 見切り (the boon) on its own heavy blow only;
-//  (h) a blow the Aegis (or the drop of 垂直落下) stops leaves nothing of its element on you.
+//  (h) a blow the Aegis (or the drop of 垂直落下) stops leaves nothing of its element on you;
+//  (i) a live floor, the fire on a high place and a spilled pool of melt are the ground, not a blow: the Aegis waits through them.
 //   node tests/bufffix_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -26,6 +27,7 @@ const PORT = +process.env.COOP_PORT || 9941;
     await p.running();
     await J(p, "const GM = G.game; GM.rewardPending = null; G.ui.clearScreen(); GM.state = 'playing'; GM.transitioning = false; G.player.dead = false; GM.enterArea(3, 'combat'); G.enemies.clear(); return 1;");
     await p.until('G.world && G.game.area === 3', 60000); await sleep(400);
+    await p.running(); // (nothing hurts you while the area is still being made ready: combat.js C.damagePlayer)
     await J(p, "const GM = G.game; GM.rewardPending = null; G.ui.clearScreen(); GM.state = 'playing'; GM.dev = { god: true, speed: 1 }; GM.areaCleared = true; G.enemies.clear(); return 1;"); // (cleared: no waves come in meanwhile)
     // what each check starts from: none but the boons it names, nothing on you, no foes; a foe that stands still and pays nothing; a draw that
     // is known (T.draw: what Math.random says while f runs); what a kill was told as
@@ -36,6 +38,9 @@ const PORT = +process.env.COOP_PORT || 9941;
         e.state = 'idle'; e.shield = 0; e.maxHp = 1e6; e.hp = hp || 1e6; e.noReward = true; return e; },
       draw: (v, f) => { const r = Math.random; Math.random = () => v; try { return f(); } finally { Math.random = r; } },
       kill: (f) => { const em = G.buffs.emit, out = []; G.buffs.emit = function (k, c) { if (k === 'onKill') out.push({ src: c.src, head: c.head, gun: !!c.weapon, over: Math.round(c.overkill), stacks: c.e.st.poisonStacks || 0 }); return em.apply(this, arguments); }; try { f(); } finally { G.buffs.emit = em; } return out; } }; 1`);
+
+    const lands = await J(p, "const GM = G.game, P = T.clear(), dev = GM.dev; GM.dev = null; G.combat.damagePlayer(10, { src: 'melee' }); const r = [P.stats.maxHp - P.hp, GM.state, !!GM._warming]; GM.dev = dev; T.clear(); return r;");
+    check(lands[0] > 0, `a blow reaches you at all (${JSON.stringify(lands)})`);
 
     // ---- (a) whose kill it is
     const kills = [
@@ -99,6 +104,18 @@ const PORT = +process.env.COOP_PORT || 9941;
       out.held = take(was.ids, 'water', 'ice', true); out.bare = take(was.ids, null, 'fire', true); out.freeze = take([], 'water', 'ice'); out.fire = take([], null, 'fire'); out.same = take([], 'fire', 'fire'); out.volt = take([], null, 'volt'); out.brittle = take([], 'ice', 'volt'); out.leak = take([], 'water', 'volt'); T.clear(); return out;`);
     check(h.held.au === 'water' && !h.held.frozen && h.held.lost === 0 && h.bare.au === null && h.bare.lost === 0, `(h) behind the Aegis: no freeze, no fire on you (${JSON.stringify([h.held, h.bare])})`);
     check(h.freeze.frozen && h.freeze.au === null && h.fire.au === 'fire' && h.same.au === 'fire' && h.brittle.brittle && h.brittle.au === null && Math.abs(h.brittle.lost / h.volt.lost - 1.15) < 1e-3 && h.leak.leak && h.leak.au === null, `(h) one that lands does as it did (${JSON.stringify([h.freeze, h.fire, h.volt, h.brittle, h.leak])})`);
+
+    // ---- (i) the ground you stand on is no blow
+    const i1 = await J(p, `const GM = G.game, E = G.Elec, P = T.clear([['d_aegis', 1]]), was = [GM.dev, GM.areaCleared, E.list, P.grounded, E.follows], s = (P.buffState.d_aegis = { ready: true, t: 0 }), at = P.pos;
+      const d = { kind: 'zone', id: 't', src: {}, state: 'on', t: 0, sleep: 0, fxT: 0, sndT: 0, x0: at.x - 1, x1: at.x + 1, z0: at.z - 1, z1: at.z + 1, y: at.y, c: at.clone(), hx: 1, hz: 1, light: { intensity: 0 } };
+      try { GM.dev = null; GM.areaCleared = false; P.grounded = true; E.list = [d]; E.pT = 0; E.waveT = 99; E.follows = null; E.update(0.05); return { ready: s.ready, lost: P.stats.maxHp - P.hp }; } finally { E.teardown(); [GM.dev, GM.areaCleared, E.list, P.grounded, E.follows] = was; T.clear(); }`);
+    check(i1.ready && i1.lost > 0, `(i) a live floor hurts and leaves the Aegis be (${JSON.stringify(i1)})`);
+    await J(p, "const GM = G.game, w = G.world, P = T.clear([['d_aegis', 1]]), at = P.pos; P.buffState.d_aegis = { ready: true, t: 0 }; window.__fr = w.fireRects; w.fireRects = [{ x0: at.x - 3, x1: at.x + 3, z0: at.z - 3, z1: at.z + 3, y: at.y }]; GM.dev = null; return 1;");
+    await p.gameFor(1.2);
+    const i2 = await J(p, "const GM = G.game, P = G.player, r = { ready: !!(P.buffState.d_aegis || {}).ready, lost: +(P.stats.maxHp - P.hp).toFixed(2), state: GM.state }; G.world.fireRects = window.__fr; GM.dev = { god: true, speed: 1 }; T.clear(); return r;");
+    check(i2.ready && i2.lost > 0, `(i) the fire on a high place likewise (${JSON.stringify(i2)})`);
+    const pools = require('fs').readdirSync(path.join(ROOT, 'js')).filter((n) => n.endsWith('.js')).flatMap((n) => require('fs').readFileSync(path.join(ROOT, 'js', n), 'utf8').split('\n').filter((l) => /damagePlayer\(.*cause: '溶岩'/.test(l)).map((l) => [n, /cause: '溶岩', tick: true/.test(l)]));
+    check(pools.length >= 2 && pools.every((q) => q[1]), `(i) every pool of melt says that it is the ground (${JSON.stringify(pools)})`);
 
     check(!p.errs.length, 'no errors ' + p.errs.join(' | ').slice(0, 400));
   } catch (e) { fails.push(String(e)); console.error(e); } finally { ch.close(); srv.close(); }

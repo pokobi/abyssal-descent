@@ -43,7 +43,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
   G.game.debug = true;
   window.SA = {
     play() { if (G.game.state !== 'playing') { G.ui.clearScreen(); G.game.state = 'playing'; } return 1; },
-    off() { G.renderer.render = () => {}; G.renderer.compile = () => {}; G.Warm = null; return 1; },
+    off() { G.renderer.render = () => {}; G.renderer.compile = () => {}; const go = () => { if (G.game._warming) setTimeout(go, 20); else G.Warm = null; }; go(); return 1; }, // (the warm-up taken away, but never in the middle of an area's black, which still needs it)
     arm(o) { return o ? { id: o.id, rr: o.rr | 0, e: (o.ench || []).map((x) => x.id + '=' + x.v + (x.el ? ':' + x.el : '')), b: !!o.broken, d: Math.round(G.Inv.durOf(o)) } : null; },
     me() {
       const P = G.player, GM = G.game, r = GM.run || {};

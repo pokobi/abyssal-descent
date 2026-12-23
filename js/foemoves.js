@@ -365,7 +365,7 @@
 
   // ------------------------------------------------ pictures and sounds of their own, on every screen (the shared game's fxsync.js sends these two)
   G.vfx.foeMove = function (name, ...a) { const f = MV.V[name]; if (f) f(...a); };
-  G.sfx.foeMove = function (name, pos, ...a) { const f = MV.S[name]; if (f) f(pos, ...a); };
+  G.sfx.foeMove = function (name, pos, ...a) { const f = MV.S[name]; if (f) G.sfx.named('foe:' + name, pos, a, f); };
   MV.show = (name, ...a) => G.vfx.foeMove(name, ...a);
   MV.sound = (name, pos, ...a) => G.sfx.foeMove(name, pos, ...a);
 

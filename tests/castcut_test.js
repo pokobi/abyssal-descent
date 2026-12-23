@@ -148,7 +148,8 @@ function setup(OPT) {
     return o;
   };
   // the hand: down, nothing shown, and the gun fires
-  // (a motion runs out by itself, in the time it has left; 突破 has the arms as long as it runs)
+  // (a motion of both hands runs out by itself, in the time it has left; one of the left hand alone leaves the gun up, and it fires at once;
+  // 突破 has the arms as long as it runs)
   const hand = (say, what) => {
     if (A.breaching && A.breaching()) run(9, 1 / 30, () => A.breaching());
     let c = CA.current(); const t0 = K.t, l0 = c ? c.dur - c.t : 0; if (c && !c.oneHand) run(Math.min(4, l0) + 0.3, 1 / 30, () => !!CA.current()); c = CA.current();

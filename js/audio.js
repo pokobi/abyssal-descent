@@ -14,9 +14,8 @@
   // your head under the water (water.js): every sound dull and far, as through the water (in the new set the water round you answers a
   // little too: more of the room, and never the far echo of open ground)
   A.underwater = function (on) { if (!muffle || !ctx) return; uw = !!on; applyMuffle(on ? 0.05 : 0.12); };
-  let ctx = null, master, dry, revSend, reverb, gunBus, shaper, eqLo, eqHi, irOld, irIn, irOut, gunDry, gunOut;
+  let ctx = null, master, dry, revSend, reverb, revOut, gunBus, shaper, eqLo, eqHi, irOld, irIn, irOut, gunDry, gunOut;
   let white, pink, brown;
-  let voices = 0;
   const MAXV = 56;
   // Two sets of sound, chosen in the settings (設定 → 音の種類). 'new' (the default): rooms and open ground answer differently (a
   // reverb with early reflections whose high end dies first, a far echo outdoors), what is behind you is duller, a shot has weight under
@@ -84,7 +83,8 @@
   A.applySet = function () {
     if (!ctx || !reverb) return;
     const n = NEW(), o = outdoor() && !(n && uw);
-    reverb.buffer = n ? (o ? irOut : irIn) : irOld; revSend.gain.value = (n && o ? 0.4 : 0.55) * (n && uw ? 1.35 : 1) * (n && frost ? 1.2 : 1);
+    const ir = n ? (o ? irOut : irIn) : irOld; if (reverb.buffer !== ir) reverb.buffer = ir;   // (the same room again: its answer goes on - given anew, it was cut off, and worked out over again)
+    revSend.gain.value = (n && o ? 0.4 : 0.55) * (n && uw ? 1.35 : 1) * (n && frost ? 1.2 : 1);
     eqLo.gain.value = n ? 2.5 : 0; eqHi.gain.value = n ? 2 : 0;
     if (n && A._setKey !== n + '|' + outdoor()) { shotWarm(!outdoor()); setTimeout(() => A.boomPrep(), 400); }   // (the guns in your hands, and the commonest blasts, ready for the new place before they are needed)
     A._setKey = n + '|' + outdoor();
@@ -111,10 +111,10 @@
     try { const p = ctx.suspend(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* asleep already */ } // (a click on the loading screen woke it)
     held = ctx; ctx = null;
   };
-  A.init = function () {
-    if (held) { ctx = held; held = null; ctx.resume(); A.applySet(); const l = parked; parked = []; for (const f of l) soon(f, 16); return; } // (what the loading screen had no time for goes on)
-    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
-    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ctx = null; return; }
+  // The ways to the card: everything common through the master volume, the tone, the compressor and the limiter; the room's answer; the
+  // guns' own. Built at the start, and anew if they ever go bad (health): what comes in - dry, revSend, gunDry - stays
+  let ear = null;
+  function lastStages() {
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 5; comp.attack.value = 0.002; comp.release.value = 0.25;
     master = ctx.createGain(); master.gain.value = A.volume;
@@ -129,13 +129,31 @@
     edge.curve = ec;
     master.connect(muffle); muffle.connect(eqLo); eqLo.connect(eqHi); eqHi.connect(comp); comp.connect(lim); lim.connect(edge); edge.connect(ctx.destination);
     A._stage = { comp, lim, edge, master };   // (measurements: the last stages, to be metered after the master volume)
-    dry = ctx.createGain(); dry.gain.value = 1; dry.connect(master);
-    reverb = ctx.createConvolver(); irOld = makeIR(2.8, 2.6); reverb.buffer = irOld;
-    irIn = makeIR2(3.0, { rt: 2.3, hf: 0.5, hfFall: 1.3, er: 12, erSpan: 0.07 }); irOut = makeIR2(1.8, { rt: 1.0, hf: 0.35, hfFall: 2.6, er: 5, erSpan: 0.12, slap: 0.21, tailG: 0.6 });
+    reverb = ctx.createConvolver();
     const revLP = ctx.createBiquadFilter(); revLP.type = 'lowpass'; revLP.frequency.value = 3200;
     const revHP = ctx.createBiquadFilter(); revHP.type = 'highpass'; revHP.frequency.value = 120;
-    revSend = ctx.createGain(); revSend.gain.value = 0.55;
-    revSend.connect(revHP); revHP.connect(reverb); reverb.connect(revLP); revLP.connect(master);
+    revOut = ctx.createGain(); revOut.gain.value = 1;   // (closed for a moment when the audio thread falls behind: watch)
+    revSend.connect(revHP); revHP.connect(reverb); reverb.connect(revLP); revLP.connect(revOut); revOut.connect(master);
+    // (the new set's shots go a way of their own to the limiter, round the compressor: it caught the front of every shot and held it
+    // some 8 dB down, then lifted what hung on after it, and a shot came out as soft and long as the hum of the room. What the room gives
+    // back of a shot still goes the common way)
+    gunOut = ctx.createGain(); gunOut.gain.value = A.volume;
+    gunMuf = ctx.createBiquadFilter(); gunMuf.type = 'lowpass'; gunMuf.frequency.value = 22000; gunMuf.Q.value = 0.5;
+    gunDry.connect(gunOut); gunOut.connect(gunMuf); gunMuf.connect(lim);
+    ear = ctx.createAnalyser(); ear.fftSize = 2048; eqHi.connect(ear); gunMuf.connect(ear);   // (what comes to the last stages: health)
+    dry.connect(master);
+  }
+  // (how much sound the card is handed at a time: the engine's own choice unless the page's address says otherwise, to measure it -
+  // ?sndlat=playback, balanced, interactive, or seconds)
+  A.latencyHint = window.location && /[?&]sndlat=([\w.]+)/.test(window.location.search) ? RegExp.$1 : '';
+  A.init = function () {
+    slept = false; if (held) { ctx = held; held = null; ctx.resume(); A.applySet(); const l = parked; parked = []; for (const f of l) soon(f, 16); return; } // (what the loading screen had no time for goes on)
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    try { const h = A.latencyHint; ctx = new (window.AudioContext || window.webkitAudioContext)(h ? { latencyHint: +h || h } : undefined); } catch (e) { ctx = null; return; }
+    weigh(ctx);
+    dry = ctx.createGain(); dry.gain.value = 1; revSend = ctx.createGain(); revSend.gain.value = 0.55; gunDry = ctx.createGain();
+    irOld = makeIR(2.8, 2.6); irIn = makeIR2(3.0, { rt: 2.3, hf: 0.5, hfFall: 1.3, er: 12, erSpan: 0.07 }); irOut = makeIR2(1.8, { rt: 1.0, hf: 0.35, hfFall: 2.6, er: 5, erSpan: 0.12, slap: 0.21, tailG: 0.6 });
+    lastStages(); reverb.buffer = irOld;
     // gun bus: mild saturation for punch
     shaper = ctx.createWaveShaper();
     const curve = new Float32Array(1024);
@@ -143,34 +161,32 @@
     shaper.curve = curve;
     gunBus = ctx.createGain(); gunBus.gain.value = 0.9;
     gunBus.connect(shaper); shaper.connect(dry);
-    // (the new set's shots go a way of their own to the limiter, round the compressor: it caught the front of every shot and held it
-    // some 8 dB down, then lifted what hung on after it, and a shot came out as soft and long as the hum of the room. What the room gives
-    // back of a shot still goes the common way)
-    gunDry = ctx.createGain(); gunOut = ctx.createGain(); gunOut.gain.value = A.volume;
-    gunMuf = ctx.createBiquadFilter(); gunMuf.type = 'lowpass'; gunMuf.frequency.value = 22000; gunMuf.Q.value = 0.5;
-    gunDry.connect(gunOut); gunOut.connect(gunMuf); gunMuf.connect(lim);
     white = makeNoise('white', 2); pink = makeNoise('pink', 2); brown = makeNoise('brown', 3);
     A.applySet();
     A.startAmbience();
+    setInterval(watch, 50);
     preloadSamples();
     // (the code that writes a take, run once now while the run is being made: the first time it runs it is many times slower)
     setTimeout(() => { try { const t0 = performance.now(); shotTake('pistol', SHOT.pistol, [], true); mechTake('magIn', 'rifle'); A.shotStats.jit = performance.now() - t0; } catch (e) { /* none, then */ } }, 30);
   };
   A.setVolume = (v) => { A.volume = v; const c = ctx || held; if (master && c) master.gain.setTargetAtTime(v, c.currentTime, 0.05); if (gunOut && c) gunOut.gain.setTargetAtTime(v, c.currentTime, 0.05); };
-  A.suspend = () => { if (ctx && ctx.state === 'running') ctx.suspend(); };
+  A.suspend = () => { slept = true; if (ctx && ctx.state === 'running') ctx.suspend(); };
   // (a phone that switched apps, took a call or locked its screen can leave the context 'interrupted' (Safari) or still 'suspended' after
   // the page is back: resume() may then only take with a touch, so the next touch of a page that is in view asks again. A context made
   // to sleep while the page is hidden stays asleep until it is in view)
-  A.resume = () => { if (ctx && ctx.state !== 'running' && ctx.state !== 'closed' && !document.hidden) { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } };
+  A.resume = () => { slept = false; if (ctx && ctx.state !== 'running' && ctx.state !== 'closed' && !document.hidden) { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } };
   for (const ev of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(ev, () => { if (ctx && ctx.state !== 'running' && ctx.state !== 'closed' && !document.hidden) A.resume(); }, true);
   A.now = () => (ctx ? ctx.currentTime : 0);
   // (tests: a meter on everything before the master volume, so a muted game can still be measured)
   A.tap = () => { if (!ctx) return null; if (!A._tap) { A._tap = ctx.createAnalyser(); A._tap.fftSize = 2048; dry.connect(A._tap); gunDry.connect(A._tap); } return A._tap; };
 
   // ---------- routing helpers ----------
+  let slept = false;   // (the page put the sound to sleep: nothing here may wake it)
   // returns {node, wet} destination for a sound; positional when pos given
   function dest(pos, wet, bus) {
-    const set = NEW(); if (A._setKey !== set + '|' + outdoor()) A.applySet();
+    if (baking) { const g = ctx.createGain(); g.connect(ctx.destination); return g; }   // (a take: what comes before its place, its room and its bus)
+    if (rec && !rec.way) rec.way = { pos: !!pos, wet, bus: !bus || bus === dry ? 0 : bus === gunDry ? 1 : 2 };
+    const w0 = rec ? rec.pw : 0, set = NEW(); if (A._setKey !== set + '|' + outdoor()) A.applySet();
     const g = ctx.createGain();
     let out = g;
     // (a position that is not a number must not take the whole frame down: the sound just plays unplaced)
@@ -195,7 +211,8 @@
       wet = (wet || 0.3) * (1 + Math.min(1.5, dist * 0.03));
     }
     out.connect(bus || dry);
-    if (wet) { const s = ctx.createGain(); s.gain.value = wet; out.connect(s); s.connect(revSend); }
+    let s = null; if (wet && !(jam && rec && rec.r < 2)) { s = ctx.createGain(); s.gain.value = wet; out.connect(s); s.connect(revSend); }
+    if (rec) { rec.base += rec.pw - w0; rec.pw = w0; rec.outs.push([g, out, s]); }
     return g;
   }
   function envGain(t0, a, peak, d, to, curve) {
@@ -207,20 +224,222 @@
     return g;
   }
   // (measurements: how many sounds are held and how many were turned away, and by whom - A._tag is set by whoever measures)
-  A.vstat = { refused: 0, by: {}, most: 0 };
-  A.voicesNow = () => voices;
+  A.vstat = { refused: 0, by: {}, most: 0, load: 0 };
+  A.voicesNow = () => { const t = ctx ? ctx.currentTime : 0; let n = 0; for (const q of seats) if (q.end > t) n++; return n; };
+  const refuse = (k) => { A.vstat.refused++; const t = A._tag || k || '?'; A.vstat.by[t] = (A.vstat.by[t] || 0) + 1; return false; };
   // (a kind of sound that comes in floods - every bullet's strike, every body hit, foes' guns and voices, the long roll of a blast -
   // holds no more than VCAP[k] of the seats at once: past that, more of the same kind is dropped and the rest of the seats stay free
   // for everything else. Before this, 37 shots a second with their strikes filled all MAXV seats and for a second at a time nothing
   // more was heard, your own shots and the cues among it. pri: a cue that must be heard (it still holds a seat, it is never turned
   // away). Your own shots hold no seat at all: they keep their own count, see ownBody)
-  const VCAP = { gun: 10, impact: 6, flesh: 6, ric: 3, boom: 40, boomTail: 3, foe: 12, bounce: 4 }, vk = {};
+  const VCAP = { gun: 10, impact: 6, flesh: 6, ric: 3, boom: 40, boomTail: 3, foe: 12, bounce: 4 };
   function voice(dur, k, pri) {
-    const cap = k ? VCAP[k] : 0;
-    if (!pri && (voices >= MAXV || (cap && (vk[k] || 0) >= cap))) { A.vstat.refused++; const t = A._tag || k || '?'; A.vstat.by[t] = (A.vstat.by[t] || 0) + 1; return false; }
-    if (voices + 1 > A.vstat.most) A.vstat.most = voices + 1;
-    voices++; if (cap) vk[k] = (vk[k] || 0) + 1;
-    setTimeout(() => { voices--; if (cap) vk[k]--; }, (dur + 0.1) * 1000);
+    if (baking) return true;
+    if (rec && !rec.seat) rec.seat = [dur, k, pri];
+    const t = ctx.currentTime, cap = k ? VCAP[k] : 0; let n = 0, nk = 0;
+    for (let i = seats.length - 1; i >= 0; i--) { const q = seats[i]; if (q.end <= t) { seats.splice(i, 1); continue; } n++; if (cap && q.k === k) nk++; }
+    if (!pri && (n >= MAXV || (cap && nk >= cap) || tooMuch(rec ? rec.r : 1))) return refuse(k || (rec && rec.k));
+    if (n + 1 > A.vstat.most) A.vstat.most = n + 1;
+    seats.push({ end: t + dur + 0.1, k });
+    return true;
+  }
+
+  // ---------- how much is sounding, by the audio's own clock ----------
+  // Every sound asked for (the A.* below, handed through `sounding` at the end of this file) is kept in `live` while it sounds: its name,
+  // its rank, when it ends, what it weighs, its sources and the stages it goes out by. Its end, and a seat's, is a moment of the audio
+  // clock (ctx.currentTime). They used to be given back by a page timer: on a busy PC the audio thread falls behind the real time, and
+  // what the timer called over was in truth still sounding. More was let in on top of it, the thread fell further behind, and so on: a
+  // little too much became far too much, and the sound broke up and was gone for seconds.
+  // w: what it asks of the audio thread, on average while it lasts, counted in plain gain stages: a source 2, a filter 2, one whose
+  // frequency moves 8 (its coefficients are worked out again at every sample). A sound of a hundred grains that are over in a moment each
+  // weighs no more than the few that sound at once.
+  // tooMuch(rank): the seats count sounds, this their weight - past MAXW no more is let in, the least of them first. rank: 0 what comes in
+  // crowds and is not missed (strikes, foes' voices, rubble, chains), 1 the rest, 2 cues and what your own hands do, 3 never turned away
+  const live = [], seats = [], MAXW = 1200, RW = [0.7, 1, 1.4, Infinity];
+  let rec = null;
+  const RANK = {}; {
+    for (const k of 'impact ricochet hitFlesh bounce itemHit monster bones breakObj drumBreak rumble stoneGrind chain crackle lava lavaPop drip splash bubbles waterRush whisper hiss clang graveStir thunder wind shaftWind lobbyCreak coin coins'.split(' ')) RANK[k] = 0;
+    for (const k of ('attackWind shellWhistle elecShock markLock markOut headshot hitConfirm hitShield shieldHit shieldUp ui mech reloadPart ultReady ultCast beacon tick survive invulnOn invulnHum invulnTick invulnOff ' +
+      'timeIn timeOut timeTick shing focus dash rush heal healDrop drink flaskFill rewind alarm meleeHit swing grappleFire grappleHit ratchet step jump land breach').split(' ')) RANK[k] = 2;
+    for (const k of 'hurt heartbeat notice gravWarn launcher death'.split(' ')) RANK[k] = 3;
+  }
+  // (a buffer written here with something in it that is no number - it runs on to the end, as it comes from a filter: made silence)
+  const seen = new WeakSet();
+  function whole(b) {
+    if (seen.has(b)) return; seen.add(b);
+    for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); if (Number.isFinite(d[d.length - 1] + d[d.length >> 1])) continue; for (let i = 0; i < d.length; i++) if (!Number.isFinite(d[i])) d[i] = 0; A.vstat.holes = (A.vstat.holes || 0) + 1; }
+  }
+  function weigh(c) {
+    const up = Object.getPrototypeOf(c);   // (looked up at each call: whoever measures wraps them there)
+    for (const [m, w] of [['createGain', 1], ['createBiquadFilter', 2], ['createStereoPanner', 1.5]]) c[m] = function () { if (rec) rec.pw += w; return up[m].call(c); };
+    for (const m of ['createBufferSource', 'createOscillator']) c[m] = function () {
+      const n = up[m].call(c), r = rec; if (!r) return n;
+      // (its own share: what was made since the source before it started - its filters, its level)
+      const s = { n, w: 0, t0: 0, end: Infinity }, st = n.start, sp = n.stop; r.pw += 2;
+      n.start = function (t, off) {
+        if (n.buffer) whole(n.buffer);
+        st.apply(n, arguments); s.t0 = Math.max(t || 0, c.currentTime); s.w = r.pw; r.pw = 0; r.src.push(s);
+        if (n.buffer && !n.loop) s.end = s.t0 + Math.max(0, n.buffer.duration - (off || 0)) / Math.max(0.01, n.playbackRate.value);
+      };
+      n.stop = function (t) { sp.apply(n, arguments); s.end = Math.min(s.end, Math.max(t || 0, c.currentTime)); };
+      return n;
+    };
+  }
+  // (a filter whose frequency moves: said by whoever moves it)
+  const moving = (n) => { if (rec) rec.pw += 6 * (n || 1); };
+  const opened = (k, r) => (rec = { k, r, t0: ctx.currentTime, p0: performance.now(), end: 0, w: 0, base: 0, pw: 0, src: [], outs: [] });
+  // (kept once it is made; one that runs on until it is told to stop - a bed, a hum - is no part of the crowd)
+  function closed(r) {
+    rec = null; if (!r.src.length) return null;
+    let ws = 0; for (const s of r.src) { if (s.end === Infinity) return null; ws += s.w * (s.end - s.t0); r.end = Math.max(r.end, s.end); }
+    r.w = r.base + ws / Math.max(0.02, r.end - r.t0); live.push(r); return r;
+  }
+  function load() {
+    const t = ctx.currentTime; let w = 0, j = 0;
+    for (let i = 0; i < live.length; i++) { const r = live[i]; if (r.end > t) { w += r.w; live[j++] = r; } }
+    live.length = j; if (w > A.vstat.load) A.vstat.load = w; return w;
+  }
+  A.loadNow = () => (ctx ? load() : 0);
+  const tooMuch = (r) => r < 3 && load() >= room * RW[r];
+
+  // ---------- when the audio thread falls behind ----------
+  // The sound card asks for the next hundredth of a second, over and over. What is not ready in time is dropped and silence played in its
+  // place - but it was asked for, and has still to be worked out before what comes after it. So while anything is owed all of it comes
+  // too late: a jam is heard as a crackle and then as silence for as long as it takes to work off - seconds, when what is sounding is
+  // nearly as much as the thread can do, and for good when it is more. (Read from how Chrome hands sound to the card.)
+  // The audio clock runs behind the page's by just what is owed: looked at every 50 ms, against the best it has been.
+  // room: how much weight is let in. Owing something cuts it below what was sounding, by how much is owed, and what is over it is
+  // stopped at once - the least and the oldest first; ranks 2 and 3 never. It comes back slowly, slower still near where it last broke
+  // (able), up to MAXW. jam (0..3): how bad it is; from 1 on what comes in crowds goes without the room's answer, from 2 on that is
+  // closed altogether; back a step at a time, after 1.5 s without owing. If it still owes after that, the context is put to sleep and
+  // woken: what is owed is forgotten there, a gap of some hundredths instead of seconds.
+  const OWES = [0.06, 0.15, 0.3], CUTS = [0.75, 0.55, 0.35], ROOM0 = 180, OWED = 0.015;
+  let room = MAXW, able = MAXW, jam = 0, offs = [], best = -Infinity, lookT = 0, calmT = 0, awakeT = 0, jamT = 0, okT = 0, stillT = 0, flushT = -1e9, owedMax = 0, owedWas = 0, revShut = false;
+  A.late = { jam: 0, owed: 0, room, most: 0, jams: 0, cut: 0, flushes: 0 };   // (tests and measurements)
+  function cut(r, soft) {
+    const t = ctx.currentTime, end = soft ? t + 0.06 : t;
+    for (const [g, out, s] of r.outs) { if (soft) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.01); } else out.disconnect(); if (s) s.disconnect(); }
+    for (const s of r.src) if (s.end > end) s.n.stop(end);
+    r.end = end; A.late.cut++;
+  }
+  function trim(soft) {
+    let w = load(); if (w <= room) return;
+    for (const r of live.filter((x) => x.r < 2).sort((a, b) => a.r - b.r || a.t0 - b.t0)) { if (w <= room) break; w -= r.w; cut(r, soft); }
+  }
+  function shutRoom(on) {
+    if (on === revShut) return; revShut = on;
+    if (on) { revOut.gain.cancelScheduledValues(0); revOut.gain.value = 0; revOut.disconnect(); } else { revOut.connect(master); revOut.gain.setTargetAtTime(1, ctx.currentTime, 0.15); }
+  }
+  // (what is owed is forgotten by a context put to sleep and woken - unless the page wants it asleep by then)
+  function flush(now) {
+    const c = ctx; flushT = now; A.late.flushes++; offs = []; best = -Infinity; awakeT = now;
+    c.suspend().then(() => { if (!slept) return c.resume(); }).catch(() => {});
+  }
+  function watch() {
+    const now = performance.now(), dt = (now - lookT) / 1000; lookT = now;
+    if (!ctx || ctx.state !== 'running' || document.hidden || dt > 1) { offs = []; best = -Infinity; awakeT = now; return; }
+    if (now - awakeT < 400) return;   // (just woken: it runs ahead to fill what it hands over from)
+    offs.push(ctx.currentTime - now / 1000); if (offs.length > 3) offs.shift(); if (offs.length < 3) return;
+    const o = Math.max(offs[0], offs[1], offs[2]), owed = (best = Math.max(best - 0.002 * dt, o)) - o;
+    const L = A.late; L.owed = owed; if (owed > L.most) L.most = owed;
+    let j = 0; while (j < 3 && owed > OWES[j]) j++;
+    // (a hair of it is enough for silence, if it stays: OWED looks at that. What does not move at all - some engines drop what came too
+    // late and go on - is nothing to work off: taken as the new best when it is little, slept off when it is much)
+    if (Math.abs(owed - owedWas) > 0.004) { owedWas = owed; stillT = now; }
+    const owing = owed > OWED; if (!owing) okT = now;
+    const long = now - okT, still = now - stillT > 300, since = now - jamT;
+    if (j > jam || (j && owed > owedMax + 0.05) || (long > 300 && !still && since > 300)) {
+      const again = owedMax && j <= jam; if (!owedMax) { able = Math.min(MAXW, load()); L.jams++; }
+      room = Math.max(ROOM0, again ? room * 0.7 : Math.min(room, able * CUTS[Math.max(j, 1) - 1])); jam = Math.max(jam, j, 1); owedMax = owed; calmT = jamT = now;
+      trim(j < 2); shutRoom(jam > 1);
+    } else if (owing) {
+      calmT = now;
+      if (still && !j) best = o; else if ((still || long > 900 || (j > 1 && since > 300)) && now - flushT > 3000) flush(now);
+    } else {
+      owedMax = 0;
+      if (jam && now - calmT > 1500) { jam--; calmT = now; shutRoom(jam > 1); }
+      if (room < MAXW && now - calmT > 1000) room = Math.min(MAXW, room + dt * (room > able * 0.8 && room < able * 1.2 ? 8 : 60));
+    }
+    L.jam = jam; L.room = room;
+    health(now);
+    if (want.size && !owing && now - bakeT > (jam ? 1000 : 200)) bakeNext(now);   // (worked out on a thread of its own, some hundredths of a second each)
+  }
+
+  // ---------- the last stages gone bad ----------
+  // Something that is not a number, once it is in a filter's or the compressor's memory, stays there: nothing is heard any more. And a
+  // compressor that goes on holding down though nothing comes in has lost its place. Looked at twice a second: the stages are built anew,
+  // what was sounding is stopped; if it comes back at once it is one of the beds that run on, and those are begun again as well
+  const red = (n) => (typeof n.reduction === 'number' ? n.reduction : n.reduction ? n.reduction.value : 0), earB = new Float32Array(2048);
+  let healthT = 0, builtT = -1e9, held0 = 0;
+  A.late.built = 0;
+  function health(now) {
+    if (now - healthT < 500 || now - builtT < 1500) return; healthT = now;
+    ear.getFloatTimeDomainData(earB); let e = 0; for (let i = 0; i < earB.length; i++) e += earB[i] * earB[i];
+    const down = Math.min(red(A._stage.comp), red(A._stage.lim)), sick = !Number.isFinite(e + down);
+    held0 = !sick && down < -6 && e / earB.length < 1e-4 ? held0 + 1 : 0;
+    if (!sick && held0 < 4) return;
+    if (sick) for (const r of live) cut(r);
+    const again = sick && now - builtT < 6000; builtT = now; held0 = 0; A.late.built++;
+    for (const n of [dry, revSend, gunDry, gunOut, gunMuf, master, eqHi, revOut, A._stage.lim, A._stage.edge]) n.disconnect();
+    if (again) {
+      A.elecHumStop(); const g = revSend.gain.value; dry = ctx.createGain(); revSend = ctx.createGain(); revSend.gain.value = g; shaper.disconnect(); shaper.connect(dry);
+      for (const x of [gfl, tdr]) if (x && x.w) clearInterval(x.w);
+      amb = wb = boil = gfl = tdr = null; beds = []; bedKey = null;
+    }
+    revShut = false; lastStages(); A.applySet(); applyMuffle(0.001); if (A._tap) { dry.connect(A._tap); gunDry.connect(A._tap); }
+    if (again) { A.startAmbience(); setBeds(bedV); }
+    if (jam > 1) shutRoom(true);
+  }
+
+  // ---------- takes ----------
+  // As a blast is (boomBake, below): what is made of many parts, and is asked for over and over, is written once more into a buffer by the
+  // very same code, a while after it was first heard - and when much is sounding (over TAKEAT of the room, or anything owed) it is one
+  // source instead of some 20 to 390 parts. With room to spare it is made live, as ever.
+  // A take is kept by its name and what was asked of it (numbers to about a tenth), TAKEN of each, the longest unused thrown out past
+  // TAKEMB. Only what has nothing but its place to tell it apart may have one: no timers in it, nothing handed back
+  const TAKES = new Set(('impact ricochet hitFlesh hitConfirm headshot shieldBreak chain stoneGrind breakObj monster monsterDie attackWind spit magic zap fire hiss clang bell graveStir graveRise whisper hellSting ritualDone lava lavaPop ' +
+    'crackle foeSkill bodySlam artyBoom shieldSlam shieldStomp shieldCharge skySlash clap lanceHit starBurst riftFall gravCrash waterRush splash bubbles').split(' '));
+  const TAKEN = 2, TAKEMB = 24, TAKEAT = 0.45, takes = new Map(), want = new Map(), raw = {};
+  let baking = false, bakeT = 0, bakeBusy = false, takeBytes = 0;
+  A.takeStat = { made: 0, played: 0, bad: 0, mb: 0 };
+  const crowded = () => jam > 0 || A._crowd || load() > room * TAKEAT;   // (A._crowd: tests)
+  function keyOf(k, a) {
+    let s = k + (NEW() ? '' : '~');
+    for (const x of a) {
+      if (x === null || x === undefined) s += '|'; else if (typeof x === 'number') s += '|' + (Number.isFinite(x) ? Math.sign(x) * Math.round(Math.log2(Math.max(1e-3, Math.abs(x))) * 5) : 'x');
+      else if (typeof x !== 'object') s += '|' + x; else if (Number.isFinite(x.x)) s += '|@'; else return '';
+    }
+    return s;
+  }
+  // (heard live just now, and heavy enough: a take of it is wanted, as long as it was)
+  function wanted(key, f, a, r) {
+    const T = takes.get(key); if (T && (T.bad || T.set.length >= TAKEN)) return;
+    const d = r.end - r.t0, w = r.way; if (!w || w.bus > 1 || d > 4 || (r.src.length < 5 && r.w < 16) || want.size > 24) return;
+    // (its own way out, its seat, and as many channels as it had: one goes to its side otherwise than two)
+    want.set(key, { f, a: a.map((x) => (x && typeof x === 'object' ? { x: x.x, y: x.y, z: x.z } : x)), d, ch: r.src.some((s) => s.n.buffer && s.n.buffer.numberOfChannels > 1) ? 2 : 1, way: w, seat: r.seat, hit: r.hit });
+  }
+  function bakeNext(now) {
+    if (bakeBusy || !window.OfflineAudioContext) return;
+    const [key, q] = want.entries().next().value; want.delete(key); bakeT = now;
+    const T = takes.get(key) || { set: [], q, used: now, bad: false }; takes.set(key, T);
+    const keep = ctx, sr = ctx.sampleRate; let off = null;
+    // (what it asks of the others here goes to them straight, not through what a shared game has put round them to send on: nothing is played)
+    const put = {}; for (const k in raw) { put[k] = A[k]; A[k] = raw[k]; }
+    try { off = new OfflineAudioContext(q.ch, Math.ceil((q.d + 0.05) * sr), sr); ctx = off; baking = true; q.f.apply(A, q.a); } catch (e) { T.bad = true; A.takeStat.bad++; } finally { ctx = keep; baking = false; Object.assign(A, put); }
+    if (T.bad) return;
+    bakeBusy = true;
+    off.startRendering().then((b) => {
+      bakeBusy = false; T.set.push(b); takeBytes += b.length * q.ch * 4; A.takeStat.made++;
+      if (takeBytes > TAKEMB * 1048576) for (const [k, x] of [...takes].sort((m, n) => m[1].used - n[1].used)) { if (takeBytes <= TAKEMB * 1048576) break; if (x === T || !x.set.length) continue; for (const c of x.set) takeBytes -= c.length * c.numberOfChannels * 4; takes.delete(k); }
+      A.takeStat.mb = +(takeBytes / 1048576).toFixed(1);
+    }).catch(() => { bakeBusy = false; T.bad = true; A.takeStat.bad++; });
+  }
+  function playTake(key, a) {
+    const T = takes.get(key); if (!T || !T.set.length) return false;
+    const q = T.q; T.used = performance.now();
+    if (q.seat && !voice(...q.seat)) return true;
+    const out = dest(q.way.pos ? a.find((x) => x && typeof x === 'object') || null : null, q.way.wet, q.way.bus ? gunDry : null), s = ctx.createBufferSource();
+    s.buffer = T.set[Math.floor(Math.random() * T.set.length)]; s.playbackRate.value = vr(1, 0.025); s.connect(out); s.start(q.hit ? hitT() : 0); A.takeStat.played++;
     return true;
   }
   // (the seat a recording's key asks for: its kind, and whether it is a cue that must be heard)
@@ -235,7 +454,7 @@
     let node = src;
     for (const f of o.f || []) {
       const bq = ctx.createBiquadFilter(); bq.type = f[0]; bq.frequency.setValueAtTime(f[1], t0);
-      if (f[3]) bq.frequency.exponentialRampToValueAtTime(Math.max(20, f[3]), t0 + (f[4] || o.d));
+      if (f[3]) { bq.frequency.exponentialRampToValueAtTime(Math.max(20, f[3]), t0 + (f[4] || o.d)); moving(); }
       bq.Q.value = f[2] || 0.7;
       node.connect(bq); node = bq;
     }
@@ -305,7 +524,7 @@
     const sr = ctx.sampleRate, len = Math.max(2, Math.ceil(d * sr)), buf = ctx.createBuffer(1, len, sr), b = buf.getChannelData(0), from = (o.buf === 'pink' ? pink : white).getChannelData(0);
     for (let j = 0, k = Math.floor(Math.random() * from.length); j < len; j++, k++) { const x = (j / len) * (n - 1), i = Math.floor(x), w = x - i; b[j] = from[k % from.length] * (c[i] * (1 - w) + (i + 1 < n ? c[i + 1] : 0) * w); }
     const src = ctx.createBufferSource(); src.buffer = buf;
-    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = o.q || 1.5; bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d);
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = o.q || 1.5; bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d); moving();
     src.connect(bp); bp.connect(out);
     src.start(t);
   }
@@ -330,7 +549,7 @@
     if (o.breath) { br = ctx.createBufferSource(); br.buffer = pink; const bg = ctx.createGain(); bg.gain.value = o.breath; br.connect(bg); bg.connect(mix); }
     for (let i = 0; i < o.fm[0][1].length; i++) {
       const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = o.q[i];
-      bp.frequency.setValueAtTime(o.fm[0][1][i], t); for (const [x, F] of o.fm.slice(1)) bp.frequency.linearRampToValueAtTime(F[i], t + x * d);
+      bp.frequency.setValueAtTime(o.fm[0][1][i], t); for (const [x, F] of o.fm.slice(1)) bp.frequency.linearRampToValueAtTime(F[i], t + x * d); moving();
       const fg = ctx.createGain(); fg.gain.value = o.fg[i]; mix.connect(bp); bp.connect(fg); fg.connect(out);
     }
     for (const s2 of srcs) { s2.start(t); s2.stop(t + d + 0.05); }
@@ -352,7 +571,7 @@
     if (asked[f]) return asked[f];
     if (!ctx || !window.fetch) return Promise.resolve(false);
     return (asked[f] = fetch('snd/' + f).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('no ' + f))))
-      .then((ab) => new Promise((ok, no) => (ctx || held).decodeAudioData(ab, ok, no))).then((b) => { bufs[f] = b; return b; }).catch(() => { setTimeout(() => { delete asked[f]; }, 20000); return false; })); // (asked for again a while later)
+      .then((ab) => new Promise((ok, no) => (ctx || held).decodeAudioData(ab, ok, no))).then((b) => { bufs[f] = b; seen.add(b); return b; }).catch(() => { setTimeout(() => { delete asked[f]; }, 20000); return false; })); // (asked for again a while later)
   };
   A.fetchSample = fetchBuf;
   // (all of them asked for at the start, so that a sound's first playing is already the recording)
@@ -1436,7 +1655,7 @@
   // the synthesized ones were, covered the head's crack (some 1.7-3.2 kHz): it is higher now, over the shot's top - see A.headshot)
   let lastOwnT = -9, ownRun = 0;
   const HITD = 0.035;
-  const hitT = () => { const t = ctx.currentTime; return t - lastOwnT < 0.1 ? Math.max(t, lastOwnT + HITD) : t; };
+  const hitT = () => { const t = ctx.currentTime; if (rec) rec.hit = true; return baking ? t :  t - lastOwnT < 0.1 ? Math.max(t, lastOwnT + HITD) : t; };
   function newShot(kind, opts) {
     const supp = !!opts.suppressed, room = !outdoor(), auto = kind === 'shotgun' && !!opts.auto, v = Math.pow(opts.vol || 1, 0.4), t = ctx.currentTime, fl = A.gunFlavor;
     const pl = shotPlan(kind, supp, auto, room, fl, false, rId(opts)), p = pl.p, buf = takeOf(pl, [kind, supp, auto, room, fl, false, rId(opts)]);
@@ -2041,28 +2260,28 @@
       return;
     }
     boomBake(bs, od);
-    if (boomLive >= 2 && !A.noBake) return;
-    boomLive++; setTimeout(() => boomLive--, (1.2 + size * 0.4) * 1000);
+    boomLive = boomLive.filter((e) => e > t); if (boomLive.length >= 2 && !A.noBake) return;
+    boomLive.push(t + 1.2 + size * 0.4);
     boomSynth(t, out, size, od, () => { const e = dest(pos, 1.0, dry); e.gain.value = 0.25; return e; });
   };
   // the blast itself, made into out from t; echo(): where open ground's late roll goes (its own level, 0.25)
   const BOOMS = [0.3, 0.45, 0.65, 1, 1.5, 2.2], BOOMN = 2, boomSets = {}, boomBusy = {}, boomLast = {}, boomHist = [];
-  let boomLive = 0;
+  let boomLive = [];   // (when each blast made live is over, by the audio clock)
   const boomSize = (s) => { let b = BOOMS[0]; for (const q of BOOMS) if (Math.abs(Math.log(q / s)) < Math.abs(Math.log(b / s))) b = q; return b; };
   // (one take of a size and place, written by an offline context through the same graph: the very nodes it is made of live, so the
   // buffer is the live blast as it would have sounded - mono, as the live one goes mono into its place)
   function boomBake(bs, od) {
     const key = bs + '|' + od;
     if (boomBusy[key] || (boomSets[key] && boomSets[key].length >= BOOMN) || !window.OfflineAudioContext) return;
-    const keep = ctx, sr = ctx.sampleRate, g0 = Math.min(1.6, 0.8 + bs * 0.3);
+    const keep = ctx, own = rec, sr = ctx.sampleRate, g0 = Math.min(1.6, 0.8 + bs * 0.3);
     let off;
     try {
       boomBusy[key] = 1;
       off = new OfflineAudioContext(1, Math.ceil((2.0 + bs * 0.75) * sr), sr);
-      ctx = off;
+      ctx = off; rec = null;
       const o = off.createGain(); o.connect(off.destination);
       boomSynth(0.004, o, bs, od, () => { const e = off.createGain(); e.gain.value = 0.25 / g0; e.connect(o); return e; });
-    } catch (e) { boomBusy[key] = 0; return; } finally { ctx = keep; }
+    } catch (e) { boomBusy[key] = 0; return; } finally { ctx = keep; rec = own; }
     off.startRendering().then((b) => { boomBusy[key] = 0; (boomSets[key] || (boomSets[key] = [])).push(b); if (boomSets[key].length < BOOMN) boomBake(bs, od); }).catch(() => { boomBusy[key] = 0; });
   }
   A.boomPrep = function () { if (!ctx) return; const od = NEW() && outdoor(); for (const bs of [0.45, 1]) boomBake(bs, od); };
@@ -2878,7 +3097,7 @@
       const pk = t + d * vr(0.25, 0.2); env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(vr(1, 0.15), pk); env.gain.setTargetAtTime(0, pk, d * 0.17);
       src.connect(env);
       for (const [f0, f1, q, g] of [[320, vr(720, 0.1), 5, 1.4], [800, vr(1150, 0.1), 7, 0.9], [2500, vr(2700, 0.1), 9, 0.25]]) {
-        const bp = ctx.createBiquadFilter(), gg = ctx.createGain(); bp.type = 'bandpass'; bp.Q.value = q; bp.frequency.setValueAtTime(f0 * k, t); bp.frequency.linearRampToValueAtTime(f1 * k, t + d * 0.6); bp.frequency.linearRampToValueAtTime(f0 * k * 1.1, t + d);
+        const bp = ctx.createBiquadFilter(), gg = ctx.createGain(); bp.type = 'bandpass'; bp.Q.value = q; bp.frequency.setValueAtTime(f0 * k, t); bp.frequency.linearRampToValueAtTime(f1 * k, t + d * 0.6); bp.frequency.linearRampToValueAtTime(f0 * k * 1.1, t + d); moving();
         gg.gain.value = g; env.connect(bp); bp.connect(gg); gg.connect(out);
       }
       src.start(t, Math.random() * 1.2); src.stop(t + d + 0.05);
@@ -5107,4 +5326,30 @@
     const slice = () => { const t0 = performance.now(); try { while (i < jobs.length && performance.now() - t0 < SL()) { const j = jobs[i]; if (!fxTake(j[0], j[1], j[2], j[3], j[4])) i++; } } catch (e) { i = jobs.length; } if (i < jobs.length) soon(slice, 16); };
     soon(slice, 3200);
   }; }
+
+  // ---------- everything asked for goes through here ----------
+  // Each A.* that makes a sound is handed on inside a record of its own (opened / closed, above): what it makes is weighed and kept while
+  // it sounds. One that asks for another (a guardian's fall for a chain) is one sound with it. Those that hold no seat (rubble, a grinding
+  // stone, a shield breaking, a bell) are turned away here when the weight is already too much; the rest are asked in voice().
+  // PLAIN: what makes no sound, and the beds and hums that run on
+  const PLAIN = new Set(('init bootPrep applySet underwater frostMuffle setVolume suspend resume now tap voicesNow loadNow samplesOn fetchSample fetchLazy gunPrep shotPrep boomPrep boomStats usePrep useCues useBegin useTick useEnd ' +
+    'reloadPlan reloadStop holdOn holdTone holdToneEnd loop drone startAmbience setAmbience waterBed boilBed timeDrone gravFloat elecPrep elecHum elecHumStop elecHumN elecWarn plantFoePrep sndPrep').split(' '));
+  const rankOf = (k, a) => (k === 'gun' ? (a[1] && !a[1].pos && a[1].id ? 3 : 1) : RANK[k] === undefined ? 1 : RANK[k]);
+  function sounding(k, f) {
+    return function () {
+      if (!ctx || rec) return f.apply(A, arguments);
+      const r = rankOf(k, arguments);
+      if (tooMuch(r)) { refuse(k); return null; }
+      const a = TAKES.has(k) ? [...arguments] : null, key = a ? keyOf(k, a) : '';
+      const o = opened(k, r);
+      try { if (key && crowded() && playTake(key, a)) { o.took = true; return; } return f.apply(A, arguments); } finally { if (closed(o) && key && !o.took) wanted(key, f, a, o); }
+    };
+  }
+  for (const k of Object.keys(A)) if (typeof A[k] === 'function' && !PLAIN.has(k)) { raw[k] = A[k]; A[k] = sounding(k, A[k]); }
+  // (a sound put together elsewhere, by name: foemoves.js - f(pos, ...a) as one sound, with takes of its own)
+  const own = {};
+  A.named = function (name, pos, a, f) {
+    if (!TAKES.has(name)) { TAKES.add(name); own[name] = sounding(name, f); }
+    own[name](pos, ...a);
+  };
 })();

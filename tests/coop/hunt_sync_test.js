@@ -103,7 +103,7 @@ const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.ga
     await h.eval('clearInterval(window.__hid); G.player.smokeT = 0; 1');
     // ---- one comes in halfway ----
     const t3 = await guest('Third');
-    await t3.until(`window.G && G.Coop && G.Coop.id >= 2 && G.game.run && G.world && G.game.area === ${N} && G.Coop.fpOk !== undefined`, 240000);
+    await t3.until(`window.G && G.Coop && G.Coop.id >= 2 && G.game.run && G.world && G.game.area === ${N} && G.Coop.fpOk !== undefined && !G.game._warming`, 240000); // (off takes G.Warm away: not while its first black still needs it)
     await t3.eval(off); await t3.running(undefined, 120000); await t3.eval(KEEP); await sleep(2500);
     { const a = await rd(h), c = await rd(t3); check(JSON.stringify(a.f.map((e) => [e.i, e.k, e.s])) === JSON.stringify(c.f.map((e) => [e.i, e.k, e.s])), `come in halfway: the same guardians (${c.f.map((e) => e.k)} / ${a.f.map((e) => e.k)})`); }
     // ---- every kind of foe as big on a guest's page as on the host's ----

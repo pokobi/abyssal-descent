@@ -280,7 +280,7 @@
           const Pm = P();
           if (Pm && !Pm.dead && Pm.grounded && Pm.pos.y < 0.3 && Math.hypot(Pm.pos.x - p.x, Pm.pos.z - p.z) <= CR.r) {
             g._lavaT = (g._lavaT || 0) - 0.25;
-            if (g._lavaT <= 0) { g._lavaT = 0.4; C().damagePlayer(5 + G.game.area * 0.6, { src: 'aoe', elem: 'fire', cause: '溶岩' }); }
+            if (g._lavaT <= 0) { g._lavaT = 0.4; C().damagePlayer(5 + G.game.area * 0.6, { src: 'aoe', elem: 'fire', cause: '溶岩', tick: true }); }
             Gm.igniteMe();
           }
           for (const e of Gm.foes()) if (!e.flyer && e.pos.y < 0.5 && Math.hypot(e.pos.x - p.x, e.pos.z - p.z) <= CR.r && G.Elem) G.Elem.give(e, 'fire');

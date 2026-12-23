@@ -241,7 +241,7 @@
         E.pT -= dt;
         if (E.pT <= 0) {
           E.pT = Math.max(0, E.pT + T.tick);
-          const n = C.damagePlayer(T.floorDmg[0] + area * T.floorDmg[1], { src: 'aoe', el: 'volt', pos: P.pos.clone(), cause: '感電' });
+          const n = C.damagePlayer(T.floorDmg[0] + area * T.floorDmg[1], { src: 'aoe', el: 'volt', pos: P.pos.clone(), cause: '感電', tick: true });
           E.lastMe = { dev: d.id, dmg: n, t: GM.time };
           if (G.sfx.elecShock) G.sfx.elecShock(false);
           zapAt(V(P.pos.x, d.y + 0.02, P.pos.z), V(P.pos.x + U.rand(-0.15, 0.15), P.pos.y + U.rand(0.3, 0.8), P.pos.z + U.rand(-0.15, 0.15)));

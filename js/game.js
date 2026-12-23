@@ -1301,25 +1301,26 @@
     G.sfx.setAmbience(kind === 'boss' || kind === 'cursed' ? 1.4 : 1);
     // shaders + textures of the finished area, compiled in parallel behind a black screen (nothing runs or draws until it is ready)
     if (G.Warm && G.Warm.worldAsync) {
+      const Wm = G.Warm; // (kept to its end)
       const fade = document.getElementById('fade'), had = fade.classList.contains('on');
       fade.classList.add('on', 'ld'); GM._warming = true;
       // (how far it is, told on the black once it lasts: css #fade-ld)
       const say = document.getElementById('fade-pct'), pct = (k) => { if (say) say.textContent = Math.floor(k * 100) + '%'; }; let from = 0, kit = null, ready = null; const t0 = performance.now();
-      pct(0); G.Warm.tell = (k) => pct(from + (1 - from) * k);
+      pct(0); Wm.tell = (k) => pct(from + (1 - from) * k);
       // (what turns up later in the area, as samples: their shaders made now with the rest; the compile is started at once, so they leave at once)
       const shaders = () => {
         if (G.world !== w) return GM._warmR === ready ? null : GM._warmR; // (another area entered meanwhile: its own black, waited for)
-        kit = G.Warm.kit ? G.Warm.kit() : null; if (kit) G.scene.add(kit);
-        const p = G.Warm.worldAsync(Math.max(6000, t0 + 15000 - performance.now())); if (kit) G.scene.remove(kit);
+        kit = Wm.kit ? Wm.kit() : null; if (kit) G.scene.add(kit);
+        const p = Wm.worldAsync(Math.max(6000, t0 + 15000 - performance.now())); if (kit) G.scene.remove(kit);
         return p;
       };
       // (first what the start left for later and this area may need: the bodies of the field's foes, and in a run's first area some more. warmup.js W.later)
-      const left = G.Warm.later ? G.Warm.later.area(w, (k) => { from = 0.45 * k; pct(from); }) : null;
+      const left = Wm.later ? Wm.later.area(w, (k) => { from = 0.45 * k; pct(from); }) : null;
       ready = GM._warmR = left ? left.then(shaders) : shaders();
       // (and, while the drivers compile, where the gates' signs will hang and their faces: areas.js prepClear - they held the clear's frame)
       const prep = G.Areas.prepClear ? G.Areas.prepClear(w) : null;
       // (waited for to its end - 15 s at most - and not begun with some of it left for the fight: the first area of a field makes the most)
-      GM._warmP = Promise.all([ready, prep, G.AutoQ ? G.AutoQ.warm() : null]).catch((e) => console.error(e)).then(() => { /* (whatever failed is made in play: never left black) */ if (G.world === w) firstFrameAhead(); GM._warming = false; G.Warm.tell = null; fade.classList.remove('ld'); if (!had) fade.classList.remove('on'); if (kit) G.Warm.kitGone(kit); });
+      GM._warmP = Promise.all([ready, prep, G.AutoQ ? G.AutoQ.warm() : null]).catch((e) => console.error(e)).then(() => { /* (whatever failed is made in play: never left black) */ if (G.world === w) firstFrameAhead(); GM._warming = false; Wm.tell = null; fade.classList.remove('ld'); if (!had) fade.classList.remove('on'); if (kit) Wm.kitGone(kit); });
     } else { if (G.Warm) G.Warm.world(); if (G.Areas.prepClear) G.Areas.prepClear(w); }
   };
   // What the first frame after an area's fade did for the first time, done while it is still black (the end of enterArea's warm-up):

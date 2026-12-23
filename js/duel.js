@@ -695,7 +695,7 @@ html.m #duel-ov .dv-low.me .dv-key { font-size: 1.3em; }
     const o = ov(); if (o.className) return; // (a duel's screen still going out: drawn already)
     warmed = true;
     const t0 = performance.now(), frame = () => new Promise((ok) => requestAnimationFrame(() => ok()));
-    const g = o.querySelector('.dv-guide'), low = o.querySelector('.dv-low'), lt = o.querySelector('.dv-lt'), n = g.querySelector('.dg-n');
+    const g = o.querySelector('.dv-guide'), low = o.querySelector('.dv-low'), lt = o.querySelector('.dv-lt'), n = g.querySelector('.dg-n'), tm = o.querySelector('.dv-time i');
     o.style.setProperty('opacity', '0.002', 'important'); o.style.setProperty('z-index', '2147483646', 'important');
     let home = null; const extra = [];
     try {
@@ -706,7 +706,7 @@ html.m #duel-ov .dv-low.me .dv-key { font-size: 1.3em; }
       g.style.bottom = 'auto'; g.style.top = Math.round(innerHeight * 0.31) + 'px';
       low.className = 'dv-low wait';
       lt.innerHTML = `<span>⚔ 決闘中 — 金色に光ったら</span>${keyCap()}<span class="lt-b">残り <b class="lt-s">${D.LIMIT}</b>秒</span><span class="lt-n">次の決闘</span>`;
-      o.querySelector('.dv-time i').style.width = '100%';
+      tm.style.width = '100%';
       // (and what a duel changes on the HUD, drawn the same way above the black: the guardian's white gauge - moved in here for the
       // time - an ability locked, and the bottom right greyed, as copies of them)
       bar(null);
@@ -717,12 +717,12 @@ html.m #duel-ov .dv-low.me .dv-key { font-size: 1.3em; }
       // (then drawn until the frames come quickly again, and for 0.9 s at least, the flashes one after another: at most 3 s from its
       // first frame, or 6 s from the call - a PC whose frames hardly come would hold the black for many seconds more. Put away before
       // the GPU has drawn it, it is not drawn at all: the first duel stops as before). The fight's start as guideClose does it, after the
-      // guide has been up a few frames: the guide flies into the band, shrinking, and the band comes up as it lands (its light flares) -
-      // drawn on for 0.7 s, through all of it. (A fight's start can still hold a frame for 0.3 s and more on a busy PC, in later duels
-      // as much as in the first: not a thing made the first time)
+      // guide has been up a few frames: the guide flies into the band, shrinking, and the band comes up as it lands (its light flares),
+      // the time left running out in it already - drawn on for 0.7 s, through all of it
       const looks = ['gold', 'parry', 'break'];
+      // (and through 16 frames of it: a busy PC has few in that time)
       let tGo = 0;
-      for (let i = 0, quick = 0, last = 0, tf = 0; i < 6 || quick < 3 || last - tf < 900 || !tGo || last - tGo < 700; i++) {
+      for (let i = 0, quick = 0, last = 0, tf = 0; i < 20 || quick < 3 || last - tf < 900 || !tGo || last - tGo < 700; i++) {
         if (i % 4 === 0) flashScreen(looks[(i / 4) % 3]);
         if (i === 2) pop('BREAK', true);
         if (i === 3) { n.textContent = Math.ceil(D.READ); n.classList.remove('tk'); void n.offsetWidth; n.classList.add('tk'); }
@@ -733,6 +733,9 @@ html.m #duel-ov .dv-low.me .dv-key { font-size: 1.3em; }
           g.style.setProperty('--dy', (b.top + b.height / 2 - (a.top + a.height / 2)).toFixed(0) + 'px');
           g.classList.add('go'); void low.offsetWidth; low.classList.add('arrive'); tGo = performance.now();
         }
+        // (only the bar's end is drawn anew then, in a way of its own: made as the first fight began, it held a frame for 0.2 - 2 s)
+        if (tGo) tm.style.width = (100 - (i - 4) * 0.1).toFixed(1) + '%';
+        if (i === 12) { low.classList.remove('arrive'); void low.offsetWidth; low.classList.add('arrive'); }
         await frame(); const t = performance.now(); if (!tf) tf = t; quick = last && t - last < 30 ? quick + 1 : 0; last = t; if ((i >= 5 && t - tf > 3000) || t - t0 > 6000) break;
       }
     } catch (e) { console.warn('duel warm-up failed', e); }
@@ -742,7 +745,7 @@ html.m #duel-ov .dv-low.me .dv-key { font-size: 1.3em; }
     o.className = ''; o.style.removeProperty('opacity'); o.style.removeProperty('z-index');
     guideReset(); g.querySelector('.dg-k').innerHTML = ''; n.textContent = ''; n.className = 'dg-n'; g.querySelector('.dg-bar i').style.width = '';
     g.style.removeProperty('--dx'); g.style.removeProperty('--dy');
-    low.className = 'dv-low'; lt.innerHTML = ''; lt._t = undefined; lt._s = undefined; o.querySelector('.dv-time i').style.width = '';
+    low.className = 'dv-low'; lt.innerHTML = ''; lt._t = undefined; lt._s = undefined; tm.style.width = '';
     const bn = o.querySelector('.dv-banner'); bn.className = 'dv-banner'; bn.innerHTML = '';
     o.querySelector('.dv-flash').className = 'dv-flash';
     const pp = o.querySelector('.dv-pop'); pp.className = 'dv-pop'; pp.textContent = '';

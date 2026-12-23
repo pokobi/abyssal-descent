@@ -64,6 +64,8 @@ const only = process.argv.slice(2);
         P.pos.set(at[0].x, at[0].y + 0.05, at[0].z); P.vel.set(0, 0, 0); P.yaw = 0; P.hp = P.stats.maxHp;
         // (the one foe alone: a pack foe (野犬) brings a second of its kind about one time in two (fieldfoes.js spawn, def.pack) - that one,
         // never made to chase, bit you on its own and stood in the measured one's way: no attack of the one watched, yet damage taken)
+        // (one that lies in wait under water does so only in it: shallow water over the two of them)
+        w.waterZones = (w.waterZones || []).filter((z) => !z.test); if ('${attack}' === 'ambush') w.waterZones = w.waterZones.concat({ test: true, x0: at[0].x - 20, x1: at[0].x + 20, z0: at[0].z - 20, z1: at[0].z + 20, y: at[0].y + 0.3 });
         const e = G.enemies.spawn(def, 10, new THREE.Vector3(at[1].x, at[1].y + (def.flyer ? 3 : 0), at[1].z), { noLoot: true, packChild: true });
         if (!e) return JSON.stringify({ err: 'no spawn' });
         e.state = 'chase'; e.atkCd = 0.2; e.aware = true;
@@ -71,13 +73,14 @@ const only = process.argv.slice(2);
         const T = G.FoeMoves && G.FoeMoves.of && G.FoeMoves.of(e), own = !!T && T.some((m) => m.id === '${attack}');
         const hp0 = G.game.run.dmgTaken || 0;
         let attacked = false, ended = false, maxT = 0;
+        // (one come too near for the move asked for, and that is thrown from a few metres off - 鍵番's keys -, is put back where it began)
         // (a few tries: a lunge can fall short from where it happened to start; it should land within some 10 s. An attack still under way
         // when the 10 s are up is waited on to its end - up to 5 s more - not cut off: one begun late was counted as never finished.
         // The seconds are the game's own (GM.time), not the clock on the wall: early in a session the page can hang for seconds at a time
         // (what the start of a run still makes ready - a busy machine makes it longer), and the foe stands frozen through them; counted on
         // the wall, the first foe tried lost most of its 10 s to that and did not attack, or its lunge started on the far side of a hang)
         const gt0 = GM.time, w0 = performance.now(), gt = () => GM.time - gt0;
-        for (let i = 0; performance.now() - w0 < 60000; i++) { await sl(50); if (e.attackState && (def.skills || ['${attack}']).includes(e.attackState.kind)) attacked = true; if (own && !attacked && e._mv && !e.attackState) e._mv.force = '${attack}'; if (attacked && !e.attackState) ended = true; if (attacked && ended && gt() > 3 && ((G.game.run.dmgTaken || 0) > hp0 || '${attack}' === 'raise')) break; if (gt() >= 10 && !(attacked && !ended)) break; if (gt() >= 15) break; P.hp = P.stats.maxHp; P.invulnT = 0; }
+        for (let i = 0; performance.now() - w0 < 60000; i++) { await sl(50); if (e.attackState && (def.skills || ['${attack}']).includes(e.attackState.kind)) attacked = true; if (own && !attacked && e._mv && !e.attackState) e._mv.force = '${attack}'; if (own && !attacked && !e.attackState && i % 20 === 19 && !def.flyer && Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) < 4) e.pos.set(at[1].x, at[1].y + 0.05, at[1].z); if (attacked && !e.attackState) ended = true; if (attacked && ended && gt() > 3 && ((G.game.run.dmgTaken || 0) > hp0 || '${attack}' === 'raise')) break; if (gt() >= 10 && !(attacked && !ended)) break; if (gt() >= 15) break; P.hp = P.stats.maxHp; P.invulnT = 0; }
         const others = G.enemies.list.filter((o) => o.alive && o !== e && o.raisedBy !== e).map((o) => o.def.id), took = (G.game.run.dmgTaken || 0) - hp0, raised = G.enemies.list.filter((o) => o.alive && o.raisedBy === e).length;
         const model = !!(e.model && e.model.group && e.model.hits && e.model.hits.length);
         e.alive = false; e.remove && e.remove(); G.enemies.clear();

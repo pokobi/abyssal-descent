@@ -26,6 +26,8 @@ const PORT = +process.env.COOP_PORT || 9955;
       await p.until('!!G.game.run && !!G.world && G.game.area === 1 && !G.game.transitioning && !G.game._warming', 30000);
       await p.running();
       await p.eval("if (G.game.state === 'title') { G.ui.clearScreen(); G.game.state = 'playing'; } clearInterval(window._keep); window._keep = setInterval(() => { if (G.game.state === 'paused' || G.game.state === 'resuming') { G.ui.clearScreen(); G.game.state = 'playing'; } }, 30); 1");
+      // (the area's own foes cannot be brought down: the mercenary of the test, left to it, now and then cleared the area under it)
+      await p.eval("for (const e of G.enemies.list) if (e.isEnemy && !e.ally) { e.maxHp = 1e9; e.hp = 1e9; } 1");
       await sleep(400);
     };
     // a run with these rows of the table; ids: the posters it shows, not drawn
@@ -95,7 +97,7 @@ const PORT = +process.env.COOP_PORT || 9955;
     await p.eval(`(() => { ${TAKE(['clean'])} const b2 = G.game.run.bounty; b2.t[0].n = 2; b2.o = ['b', 'r']; return 1; })()`);
     await p.gameFor(3);
     const st = await p.eval("G.game.state + ' ' + document.getElementById('screens').textContent.replace(/\\s+/g, ' ').slice(0, 90)");
-    check(/^playing/.test(st), `nothing comes up in the fight (${st})`);
+    check(/^playing/.test(st), `nothing comes up in the fight (${st}${await p.eval("G.game.areaCleared ? ' - the area is cleared' : ''")})`);
     await again();
     const R0 = await ev(`${N} return { o: G.game.run.bounty.o, n: n('clean'), due: G.Bounty.due(), plain: (G.U.plainBad || []).length, allies: [G.Rooms2.mercAlly].filter((a) => a && !a.dead).length };`);
     check(R0.o.join() === 'b,r' && String(R0.n) === '2', `taken up again: counted and owed as before (${JSON.stringify(R0)})`);

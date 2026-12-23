@@ -18,8 +18,7 @@
 //     gap) and none over LONG ms
 //  4. the area of a guardian that duels (duel.js warm): behind its black, the duel's screen drawn the same way - the banner, the guide
 //     with the rules, the band of the fight, with their keycaps - above the black, and all put back after it; then its first duel
-//     called and a second one: the first 1.2 s from each call held no longer than the second's (+ SLACK); the start of each fight
-//     only written down (a long frame comes there in later duels too)
+//     called and a second one: neither the first 1.2 s from the call nor the start of its fight held longer than the second's (+ SLACK)
 //   COOP_PORT=9962 node tests/screens_test.js
 const path = require('path'), fs = require('fs'), zlib = require('zlib'), os = require('os');
 process.env.COOP_W = process.env.COOP_W || '1600'; process.env.COOP_H = process.env.COOP_H || '900';
@@ -267,9 +266,7 @@ const SCREENS = [
     const [d1, d2] = duels;
     check(d1.ok && d2.ok && d1.fight > 0 && d2.fight > 0, `duel: called twice, and fought (${d1.fight} / ${d2.fight} ms after the call)`);
     check(d1.start <= LONG && d1.start <= d2.start + SLACK, `duel: the first call held no frame long - at most ${d1.start} ms in its first 1.2 s (the second: ${d2.start} ms)`);
-    // (the start of a fight is only written down, not held to the second's: a frame of 0.3 - 3 s comes there in later duels too, in
-    // the version before as well - not a thing made the first time, and not drawn ahead by the warm-up)
-    console.log('note ' + `duel: the start of its fight (only written down) - at most ${d1.atFight} ms (the second: ${d2.atFight} ms; all frames over 25 ms: [${d1.gaps.join(',')}] / [${d2.gaps.join(',')}])`);
+    check(d1.atFight <= LONG && d1.atFight <= d2.atFight + SLACK, `duel: nor did the start of its fight - at most ${d1.atFight} ms (the second: ${d2.atFight} ms; all frames over 25 ms: [${d1.gaps.join(',')}] / [${d2.gaps.join(',')}])`);
     await p.eval('if (G.bosses._fa) G.bosses.forArea = G.bosses._fa; 1');
     check(!p.errs.length, 'no page errors ' + p.errs.slice(0, 3).join(' | ').slice(0, 400));
   } catch (e) { check(false, 'crashed: ' + (e && e.stack || e)); }

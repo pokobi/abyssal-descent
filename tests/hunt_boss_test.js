@@ -129,7 +129,7 @@ const PORT = +process.env.COOP_PORT || 9571;
             free(); G.Hunt.stop(b, 0); b.cd = 9; step(0.2);
             BS.active = b; b.act = Object.assign({ t: 0, step: 0 }, list[a]); step(0.45);
             if (!b.act) continue;
-            const kind = a % 3; cc.n++;
+            const kind = cc.n % 3; cc.n++; // (by those tried, not by its place in the list: a move already over is passed by)
             if (kind === 2) { const x0 = b.pos.x, z0 = b.pos.z; b.main.knockback(new THREE.Vector3(1, 0, 0), 12); step(0.4); if (Math.hypot(b.pos.x - x0, b.pos.z - z0) > 0.05 || b.act) cc.knock++; if (!G.Hunt.inside(b, b.pos.x, b.pos.z)) cc.off++; continue; }
             if (kind === 0) C.stun(b.main, 1.6); else { G.Elem.give(b.main, 'water'); G.Elem.give(b.main, 'ice'); }
             const mv = b.act.id || b.act.k || a, hid = (b.root && !b.root.visible) || !!(b.main && b.main.invuln);

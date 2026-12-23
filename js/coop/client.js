@@ -308,6 +308,8 @@
         // (a kind that brings another with it as it comes - the ghouls' packs, fieldfoes.js: the host's one comes down the wire as a foe of its
         // own; one made here with this one was the guest's alone, never told of, and it hunted the guest for good)
         for (let i = E.list.length - 1; i >= n0; i--) { const o = E.list[i]; if (o !== e && !o._rep && !o.custom) { o.alive = false; o.remove(); o.removed = true; } }
+        // (thrown by you outside a blow - 鉄鎖, a kick, a pull: the real one is thrown with it. A blow's own throw goes up with the blow)
+        { const kb0 = e.knockback; e.knockback = function (d, f) { kb0.call(this, d, f); if (K.live && !net && d && f > 0 && this.alive && !(blow && blow.e === this)) pushHit(this, 0, 0, [r2(d.x), r2(d.z), r2(f)], 0); }; }
         e._rep = true; e._nid = id; e.yaw = yaw; e.hp = hp; e.maxHp = mx; e.shield = sh; e.maxShield = msh;
         e.bossSpawn = !!(fl & 4); e.cursed = !!(fl & 8); e.champion = !!(fl & 16); e.marked = !!(fl & 32); e.graveSpawn = !!(fl & 64); if (e.graveSpawn) e.ignoreCount = true; // (as on the host: outside the area's count, game.js spawnEnemy)
         if (name !== def.name) e.def = Object.assign({}, e.def, { name });
@@ -454,11 +456,11 @@
       return ke.call(C, e, info, ov);
     };
     // a status you put on a foe is worked out here with your build, then handed to the host in full (it ticks the damage there)
-    const SS = ['burn', 'burnPow', 'burnLv', 'burnDps', 'burnK', 'burnWR', 'burnWN', 'swirlDn', 'swirlEl', 'poison', 'poisonPow', 'poisonStacks', 'frost', 'frostStacks', 'frozen', 'shock', 'shockLv', 'stun', 'slow', 'root', 'fear', 'mark', 'markMul', 'markKillReset', 'brittle', 'brittleK', 'elSlow', 'leak', 'leakK', 'vuln', 'shellSlow', 'bane'];
+    const SS = ['burn', 'burnPow', 'burnLv', 'burnDps', 'burnK', 'burnWR', 'burnWN', 'swirlDn', 'swirlEl', 'poison', 'poisonPow', 'poisonStacks', 'frost', 'frostStacks', 'frozen', 'shock', 'shockLv', 'stun', 'slow', 'root', 'fear', 'mark', 'markMul', 'brittle', 'brittleK', 'elSlow', 'leak', 'leakK', 'vuln', 'shellSlow', 'shellSlowK', 'bane'];
     const ssOut = new Map();
     // Only the kinds that changed go up. The rest are the host's own, shown here with half a second kept on each (mirrorStatus): sent back with
     // every tick of a fire, they were put on anew each time, and a stun or a fright on a foe that was kept burning never ran out.
-    const SG = [['burn', 'burnPow', 'burnLv', 'burnDps', 'burnK', 'burnWR', 'burnWN'], ['swirlDn', 'swirlEl'], ['poison', 'poisonPow', 'poisonStacks'], ['frost', 'frostStacks'], ['frozen'], ['shock', 'shockLv'], ['stun'], ['slow'], ['root'], ['fear'], ['mark', 'markMul', 'markKillReset'], ['brittle', 'brittleK'], ['elSlow'], ['leak', 'leakK'], ['vuln'], ['shellSlow'], ['bane']];
+    const SG = [['burn', 'burnPow', 'burnLv', 'burnDps', 'burnK', 'burnWR', 'burnWN'], ['swirlDn', 'swirlEl'], ['poison', 'poisonPow', 'poisonStacks'], ['frost', 'frostStacks'], ['frozen'], ['shock', 'shockLv'], ['stun'], ['slow'], ['root'], ['fear'], ['mark', 'markMul'], ['brittle', 'brittleK'], ['elSlow'], ['leak', 'leakK'], ['vuln'], ['shellSlow', 'shellSlowK'], ['bane']];
     const sendStatus = (e) => {
       const q = e._stSeen || {}, o = ssOut.get(e._nid) || {}; let any = false;
       for (const g of SG) { if (!g.some((k) => e.st[k] !== q[k])) continue; for (const k of g) if (e.st[k]) { o[k] = e.st[k] === true ? 1 : +(+e.st[k]).toFixed(2); any = true; } }
@@ -487,6 +489,9 @@
     // the element you leave on a foe (or spend in a reaction) goes up as it is; a reaction's lasting effects go up with the statuses
     const axOut = new Map();
     G.Elem.onNetAura = function (e) { if (!remoteOf(e)) return; e._auT = performance.now(); axOut.set(e._nid, [e._nid, e.auFix ? 0 : G.Elem.idx(G.Elem.auraOf(e)), +G.Elem.auraLeft(e).toFixed(2), e._elFrozen ? 1 : 0, (e.au && e.au.slow) || 0]); };
+    // a foe thrown up, and one dragged along by the hook (鷹の爪): done to the real one as well
+    C.onToss = (e, vy) => { if (K.live && remoteOf(e) && !e.boss) K.send({ t: 'tsu', a: [e._nid, r2(vy)] }); };
+    C.onReel = (e) => { if (K.live && remoteOf(e) && !e.boss) K.send({ t: 'rel', n: e._nid }); };
     G.Elem.onNetStatus = function (e) { if (remoteOf(e)) sendStatus(e); };
     const xsOut = [];
     G.Elem.onNetStop = function (e, el) { if (remoteOf(e)) xsOut.push([e._nid, el]); };

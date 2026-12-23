@@ -1238,7 +1238,7 @@
           gr.hook.copy(target);
           if (gr.state === 'miss') { gr.state = 'retract'; }
           else if (gr.enemy) {
-            gr.state = 'reelEnemy'; gr.t = 0;
+            gr.state = 'reelEnemy'; gr.t = 0; if (G.combat.onReel) G.combat.onReel(gr.enemy);
             G.sfx.grappleHit(target);
             G.combat.damageEnemy(gr.enemy, G.combat.scale(40), { src: 'skill' });
             G.combat.stun(gr.enemy, 1.2);

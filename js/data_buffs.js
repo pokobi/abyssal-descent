@@ -568,7 +568,7 @@
   Object.defineProperty(BUFFS[BUFFS.length - 1], 'max', { get: () => (G.Areas && G.Areas.shrineOffer && G.game && G.game.stage === 'shrine' ? 1 : 0), configurable: true }); // (in the shrine's own area only: a choice cut short never leaves it open)
   G.isTech = (b) => b.cat === 'pile' || b.cat === 'skill' || b.cat === 'ult';
   // a boon that does nothing without another one (need: that boon's id, e.g. 雷踏み needs 二段ジャンプ) is offered only once you hold it
-  G.buffNeedOk = (b) => !b.need || !!(G.player && G.player.has(b.need));
+  G.buffNeedOk = (b) => !b.need || !!(G.player && [].concat(b.need).some((id) => G.player.has(id)));
   G.BUFFS = BUFFS;
   G.BUFF_BY_ID = Object.fromEntries(BUFFS.map((b) => [b.id, b]));
 

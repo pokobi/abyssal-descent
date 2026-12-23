@@ -409,7 +409,7 @@
         if (l < 0.1) { dx = fx; dz = fz; } else { dx /= l; dz /= l; }
         const from = P.pos.clone(), to = from.clone().add(V(dx * 7, 0, dz * 7));
         const dpw = p.power * (1 + 0.03 * A.totalLv(sk)); P.vel.set(dx * dpw, P.grounded ? 2.5 : Math.max(P.vel.y, 1.5), dz * dpw);
-        P.grounded = false; P.invulnT = 0.18; P.fovKick = 12;
+        P.grounded = false; P.invulnT = Math.max(P.invulnT || 0, 0.18); P.fovKick = 12;
         G.sfx.whoosh(0.35, 0.9);
         G.vfx.tube(from.clone().add(V(0, 1.1, 0)), to.clone().add(V(0, 1.1, 0)), id === 'dash2' ? 0.8 : 0.45, id === 'dash2' ? 0x8ac0ff : 0xd8e0e8, 0.3, { core: id === 'dash2', alpha: 0.65, speed: 9 });
         if (id === 'dash2' || m.x_hit) G.vfx.area(from.clone().lerp(to, 0.5), 5, 'shock', 0.35);
@@ -674,7 +674,7 @@
               G.fx.debris(pt, G.world.mats.rock, 2, 0.35, 5); G.fx.dust(pt, V(0, 1, 0), 0x7a6a50, 3);
               if (G.vfx.debug) G.vfx.dbgCircle(pt, 2.0);
               if (i % 3 === 0) G.sfx.breakObj(pt, 'stone');
-              for (const e of G.enemies.inRadius(pt, 2.0)) { if (hitSet.has(e)) continue; hitSet.add(e); C.damageEnemy(e, sc(p.dmg), { src: 'skill', knock: 4, dir: V(0, 1, 0) }); if (!C.unmoved(e)) e.vel.y = 9; }
+              for (const e of G.enemies.inRadius(pt, 2.0)) { if (hitSet.has(e)) continue; hitSet.add(e); C.damageEnemy(e, sc(p.dmg), { src: 'skill', knock: 4, dir: V(0, 1, 0) }); if (!C.unmoved(e)) C.toss(e, 9); }
             }, i * 0.04);
           }
         }
@@ -728,7 +728,7 @@
         const a = aim(60, true); if (!a.e) { G.ui.toastSmall('🎯 対象がいない'); ok = false; break; }
         const targets = [a.e];
         if (m.x_multi) for (const e of G.enemies.inRadius(a.e.pos, 10)) { if (targets.length >= 3) break; if (!targets.includes(e)) targets.push(e); }
-        for (const e of targets) { C.status(e, 'mark', p.dur); e.st.markMul = 1 + 0.4 * (1 + 0.5 * (ek - 1)); e.st.markKillReset = true; G.vfx.area(e.pos.clone(), 1.2, 'mark', p.dur, { follow: e, col: [0xff3a2a, 0xff9070], alpha: 0.85 }); }
+        for (const e of targets) { C.status(e, 'mark', p.dur); e.st.markMul = 1 + 0.4 * (1 + 0.5 * (ek - 1)); e.st.markKillReset = true; C.told(e); G.vfx.area(e.pos.clone(), 1.2, 'mark', p.dur, { follow: e, col: [0xff3a2a, 0xff9070], alpha: 0.85 }); }
         G.sfx.magic(a.e.pos, 'dark'); break;
       }
       case 'toxic': { const a = aim(40); C.zone(a.floorPt, p.r, p.dur, 'poison', sc(18), { stacks: m.x_virulent ? 2 : 1 }); G.sfx.spit(a.floorPt); break; }
@@ -755,7 +755,7 @@
         for (const e of G.enemies.inRadius(P.pos, p.r)) {
           if (e.boss || e.hp > e.maxHp * th) continue;
           G.fx.beam(e.centerPos(), P.chestPos(), 0x9fd8ff, 0.04, 0.5);
-          C.damageEnemy(e, e.hp + e.shield + 1, { src: 'skill', fixed: true }); n++;
+          C.damageEnemy(e, e.hp + e.shield + 1, { src: 'skill', fixed: true, forceExecute: true }); n++;
         }
         if (!n) { G.ui.toastSmall('⚰️ 収穫できる魂がない'); ok = false; break; }
         G.vfx.area(P.pos.clone(), p.r, 'dark', 0.6, { col: [0x2a4a6a, 0x9fd8ff] });
@@ -813,7 +813,7 @@
         }
         if (way.pos.distanceTo(dest) > 1.0) { G.ui.toastSmall('🗡️ 届かない'); ok = false; break; }
         P.lunge = { t: 0, from: P.pos.clone(), via, to: way.pos, e: a.e, dmg: sc(p.dmg), sk: id, vamp: m.x_vamp ? 0.075 : 0.05, cleave: !!m.x_cleave, reset: !!m.x_reset, slot: sk };
-        P.invulnT = 0.3; G.sfx.whoosh(0.2, 1.0); P.fovKick = 16;
+        P.invulnT = Math.max(P.invulnT || 0, 0.3); G.sfx.whoosh(0.2, 1.0); P.fovKick = 16;
         break;
       }
       case 'sk_rushcut': ok = A.rushCut(sk, p, m); break;

@@ -458,9 +458,6 @@
       sendT -= dt;
       sndN = 0;
       scanAuras();
-      // time slowed or stopped by a guest's ultimate must slow the real foes: the host is told
-      if (K.role === 'guest' && K.live && !K.boutOn() && GM.chronoT > 0 && !(K._chT > 0)) K.send({ t: 'cr', d: r2(GM.chronoT), s: GM.chronoSlow });
-      K._chT = GM.chronoT;
       if (sendT <= 0) {
         sendT = 0.05;
         if (A.auras.some((a) => a.kind === 'beam')) { K._bT = (K._bT || 0) + 1; if (K._bT % 3 === 0) beamUpdates(); }
@@ -544,7 +541,9 @@
       TF.hooks.marks = (list) => { if (K.live && K.role === 'host') K.send({ t: 'tfm', a: list }); };
       K.handlers.tfm = function (m) { if (K.role === 'guest' && Array.isArray(m.a)) TF.applyMarks(m.a, foe); };
     }
-    K.handlers.cr = function (m) { if (K.role === 'host' && !K.boutOn()) { GM.slowTime(m.s, m.d); G.ui.toastSmall('⌛ 仲間が時間を操った'); } };
+    // time slowed or stopped by a guest must slow the real foes: the host is told of each as it is laid on (one over another as well)
+    { const st0 = GM.slowTime; GM.slowTime = function (s, dur) { st0.call(GM, s, dur); if (dur > 0 && K.role === 'guest' && K.live && !K.boutOn() && here()) K.send({ t: 'cr', d: r2(dur), s }); }; }
+    K.handlers.cr = function (m) { if (K.role === 'host' && !K.boutOn()) { const on = GM.chronoT > 0; GM.slowTime(m.s, m.d); if (!on) G.ui.toastSmall('⌛ 仲間が時間を操った'); } };
     K.vizCount = () => vz.length + vAuras.length;
     K.clearViz = function () { for (const id of [...theirAllies.keys()]) dropAlly(id); for (const m of theirMines.values()) G.scene.remove(m); theirMines.clear(); myAllies.length = 0; for (const z of vz) G.vfx.zoneEnd(z); vz.length = 0; for (const a of vAuras) G.vfx.auraEnd(a); vAuras.length = 0; };
   };

@@ -285,6 +285,7 @@
   function setWorld(w) {
     if (G.Haul) G.Haul.settle(); // (what the fallen carried, still on its way, is put away before the world goes: haul.js)
     GM.dawn = null; GM.deathFrozen = false; liftHint = false; GM.search = null; if (G.InvUI) G.InvUI.close(); G.Inv.reset();
+    if (G.abilities.leaveAuras) G.abilities.leaveAuras();
     if (G.world) G.world.dispose(scene);
     G.GroundLook.leave();
     G.combat.clear(); G.enemies.clear(); G.bosses.clear(); G.fx.clear();

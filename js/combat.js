@@ -112,9 +112,13 @@
   C.slowFor = function (e, t, k) {
     if (!e || !e.alive || C.ccBoss(e)) return;
     C.status(e, 'shellSlow', t);
-    if (e.st.shellSlow > 0) e.st.shellSlowK = Math.max(e.st.shellSlowK || 0.4, k);
+    if (e.st.shellSlow > 0) { e.st.shellSlowK = Math.max(e.st.shellSlowK || 0.4, k); C.told(e); }
   };
-  C.fear = function (e, d) { if (!e.alive || C.ccBoss(e)) return; e.st.fear = Math.max(e.st.fear || 0, d); };
+  // a status written on a foe by hand, not through C.status / C.stun: in a shared game the one who keeps the foe is told of it (element.js's own hook)
+  C.told = (e) => { if (G.Elem && G.Elem.onNetStatus) G.Elem.onNetStatus(e); };
+  C.fear = function (e, d) { if (!e.alive || C.ccBoss(e)) return; e.st.fear = Math.max(e.st.fear || 0, d); C.told(e); };
+  // a foe thrown up off the ground (its climb, m/s). onToss, onReel (the hook drags one along: player.js): a shared game's, for a foe kept elsewhere
+  C.toss = function (e, vy) { e.vel.y = vy; if (C.onToss) C.onToss(e, vy); };
   // you in the blast of a shell of 支援砲撃 (yours, or a friend's in co-op: coop/fxsync.js): -40% to your speed for t s (player.js),
   // the screen dusted brown while it lasts (pstatus.js 足止め)
   C.selfSlow = function (t) { const P = G.player; if (!P || P.dead || !(t > 0)) return; P.st.shellSlow = Math.max(P.st.shellSlow || 0, t); };
@@ -522,7 +526,7 @@
       const sk = P.skills.find((s) => s && s.id === 'mark'); if (sk) sk.cd = 0;
       const m = G.abilities.skm('mark');
       if (m.x_heal) C.heal(4.5);
-      if (m.x_spread) { let n = 0; for (const o of G.enemies.inRadius(e.pos, 12)) { if (o === e || !o.alive || n >= 3) continue; C.status(o, 'mark', 8); o.st.markMul = e.st.markMul; o.st.markKillReset = true; G.fx.beam(e.centerPos(), o.centerPos(), 0xff4030, 0.04, 0.3); n++; } }
+      if (m.x_spread) { let n = 0; for (const o of G.enemies.inRadius(e.pos, 12)) { if (o === e || !o.alive || n >= 3) continue; C.status(o, 'mark', 8); o.st.markMul = e.st.markMul; o.st.markKillReset = true; C.told(o); G.fx.beam(e.centerPos(), o.centerPos(), 0xff4030, 0.04, 0.3); n++; } }
     }
     if (!dummy) G.game.onEnemyKilled(e);
   };

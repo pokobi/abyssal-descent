@@ -71,7 +71,7 @@
     if (m.oh_stun && e.alive && !C.ccBoss(e) && G.game.time - (e._skStunT || -9) > 2) { e._skStunT = G.game.time; C.stun(e, 0.8 * m.oh_stun); }
     if (m.oh_shock && e.alive && Math.random() < 0.35 * m.oh_shock) C.chain(e, 2, dealt * 0.3, 8, base);
     if (m.oh_blast && G.game.time - (e._skBlastT || -9) > 0.6 && Math.random() < 0.3 * m.oh_blast) { e._skBlastT = G.game.time; C.explode(e.centerPos(), 3, dealt * 0.4, Object.assign({ small: true, color: 0xffa050 }, base)); }
-    if (m.oh_exec && e.alive && !e.boss && e.hp < e.maxHp * 0.12 * m.oh_exec) { G.fx.dmgNum(e.centerPos(), '処刑', 'crit'); C.damageEnemy(e, e.hp + e.shield + 1, Object.assign({ fixed: true }, base)); }
+    if (m.oh_exec && e.alive && !e.boss && e.hp < e.maxHp * 0.12 * m.oh_exec) { G.fx.dmgNum(e.centerPos(), '処刑', 'crit'); C.damageEnemy(e, e.hp + e.shield + 1, Object.assign({ fixed: true, forceExecute: true }, base)); }
     // the enemy's defence (combat.js C.defDown): 足元崩し (衝撃波) / 砕ける大地 (針の山), 削り刃 (回転刃: a little each hit)
     if (m.x_crumble && e.alive) C.defDown(e, 'aug_' + id, 0.2 * m.x_crumble, 6);
     if (m.x_rasp && e.alive) C.defStack(e, 'aug_rasp_' + id, 0.04, 0.2, 4);
@@ -97,7 +97,9 @@
   // ---- definitions ----
   // generic per-skill upgrades are generated from the skill's parameters; uniques are listed below
   const NODMG = new Set(['dash', 'blink', 'chrono', 'healaura', 'berserk', 'barrier', 'cloak', 'overdrive', 'ricostorm', 'haste', 'rewind', 'warcry', 'thornarmor', 'flight', 'mark', 'harvest',
-    'ult_bastion', 'ult_timestop', 'ult_berserk', 'ult_armory', 'ult_shadow', 'ult_overcharge', 'ult_titan', 'ult_execution', 'ult_mark']);
+    'ult_bastion', 'ult_timestop', 'ult_berserk', 'ult_armory', 'ult_shadow', 'ult_overcharge', 'ult_titan', 'ult_execution', 'ult_mark', 'sk_shadow', 'sk_scale']);
+  // (these deal damage only by one of their own boons: 威力強化 comes once you hold one of them)
+  const DMG_BY = { ult_bell: ['x_toll'], ult_godfall: ['x_nova', 'x_halo', 'x_ascend'] };
   // [key, name, icon, rarity, sm, desc?]  (desc defaults to the shared description of the sm keys)
   const UQ = {
     dash: [['x_fire', '炎の跡', '🔥', 'rare', { x_fire: 1 }, '突進した跡に3秒間燃える炎を残す。'], ['x_hit', '突進撃', '💥', 'rare', { x_hit: 1 }, '突進中に触れた敵へダメージ＋ノックバック。'], ['charges', '予備の脚', '🦵', 'epic', { charges: 1 }, 'チャージ数+1。'], ['oc_ammo', '疾走装填', '♻️', 'uncommon', { oc_ammo: 1 }], ['oc_shield', '受け身', '🛡️', 'uncommon', { oc_shield: 1 }]],
@@ -204,7 +206,7 @@
   for (const s of [...G.SKILLS, ...G.ULTS]) {
     const ult = !!s.ult, p = s.p, head = `${s.icon}${s.name}：`;
     const mk = (key, name, icon, rarity, sm, desc, max) => list.push({ id: `sk_${s.id}_${key}`, name: `${name}（${s.name}）`, icon, rarity, cat: ult ? 'ult' : 'skill', desc: head + (desc || descOf(sm)), sm, skill: s.id, max: max || 1, kind: 'buff' });
-    if (!NODMG.has(s.id)) mk('dmg', '威力強化', '💥', 'uncommon', { dmg: 0.35 }, 'ダメージ+35%。', 3);
+    if (!NODMG.has(s.id)) { mk('dmg', '威力強化', '💥', 'uncommon', { dmg: 0.35 }, 'ダメージ+35%。', 3); if (DMG_BY[s.id]) list[list.length - 1].need = DMG_BY[s.id].map((k) => `sk_${s.id}_${k}`); }
     // mastery: +1 level in a separate layer (shown Lv(base+mastery), numbers use the total) - the only way past Lv 15 (up to 15+3)
     mk('mastery', '習熟', '📘', 'rare', {}, 'スキルレベル+1。', 3);
     list[list.length - 1].mastery = true;

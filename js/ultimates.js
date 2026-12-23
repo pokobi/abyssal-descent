@@ -264,7 +264,7 @@
             if (!e.alive) continue;
             VX.pillar(e.pos.clone(), 0.7, 14, 0xff2a48, 0.3, { c2: 0xffd0d8, ground: false, speed: 9 });
             VX.slash(e.centerPos(), P.pos.clone().sub(e.pos).setY(0).normalize(), 1.6, 2.6, 0xff4060, { tilt: 0.9, dur: 0.16 });
-            if (!e.boss && e.hp < e.maxHp * th) { C.damageEnemy(e, e.hp + 1, Object.assign({ noBuffs: true }, info, { fixed: true })); kills++; fell.push(e); continue; }
+            if (!e.boss && e.hp < e.maxHp * th) { C.damageEnemy(e, e.hp + (e.shield || 0) + 1, Object.assign({ noBuffs: true }, info, { fixed: true, forceExecute: true })); kills++; fell.push(e); continue; }
             C.damageEnemy(e, e.maxHp * (e.boss ? 0.06 : 0.25) * k * (1 + (st.ultDmg || 0)) * (1 + m.dmg), Object.assign({ noBuffs: true }, info, { fixed: true }));
             if (first && sin && e.alive) X5.sin(e, sin);
             if (!e.alive) { kills++; fell.push(e); }
@@ -334,6 +334,8 @@
     // time-limited shields expire (whatever of them is left is removed)
     if (P.tShields && P.tShields.length) for (let i = P.tShields.length - 1; i >= 0; i--) { const s = P.tShields[i]; s.t -= dt; if (s.t <= 0) { P.os = Math.max(0, P.os - Math.min(P.os, s.left)); P.tShields.splice(i, 1); } }
   };
+  // the world is left: what was set down in it (a sanctuary, a beam from above) ends there; what goes about with you goes on
+  A.leaveAuras = function () { for (let i = A.auras.length - 1; i >= 0; i--) if (!A.auras[i].follow) { VX.auraEnd(A.auras[i]); A.auras.splice(i, 1); } };
   A.clearUltAuras = function () {
     for (const a of A.auras) VX.auraEnd(a); A.auras.length = 0; A.bell = null; A.tasks.length = 0; A.flows.length = 0;
     // what a cast of the life that ended had going, its flow dropped above: a rush / charge cut off mid-way (else it stayed taken for
@@ -540,7 +542,7 @@
   function throwFoe(e, amount) {
     const f = P.forward(), dir = e.pos.clone().sub(P.pos).setY(0); if (dir.lengthSq() < 1e-4) dir.set(f.x, 0, f.z); dir.normalize();
     e.knockback(dir, THROW.knock);
-    if (!e.flyer) { e.vel.y = Math.max(e.vel.y || 0, THROW.up); e.grounded = false; }
+    if (!e.flyer) { C.toss(e, Math.max(e.vel.y || 0, THROW.up)); e.grounded = false; }
     e.kbT = Math.max(e.kbT || 0, THROW.t);
     const hit = new Set([e]), area = G.game.area; let t = 0;
     A.flow((dt) => {
@@ -1220,7 +1222,7 @@
       if (e.alive && !C.ccBoss(e)) C.stun(e, 1.5);
       // 突き上げ: thrown up off the ground and marked (combat.js: +60% damage taken, a red cross daubed on it)
       if (m.x_launch && e.alive && !C.unmoved(e)) {
-        if (!e.flyer) { e.vel.y = Math.max(e.vel.y || 0, LAUNCH.vy); e.grounded = false; e.kbT = Math.max(e.kbT || 0, 0.8); }
+        if (!e.flyer) { C.toss(e, Math.max(e.vel.y || 0, LAUNCH.vy)); e.grounded = false; e.kbT = Math.max(e.kbT || 0, 0.8); }
         if (!(e.st.mark > 0)) { e.st.markMul = 1.6; e.st.markKillReset = false; }
         C.status(e, 'mark', LAUNCH.mark);
         G.fx.dust(e.pos.clone().add(V(0, 0.15, 0)), UP, 0x8a7a60, 8);

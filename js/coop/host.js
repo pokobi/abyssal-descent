@@ -641,6 +641,22 @@
     // what the guests are told of a foe's statuses (shown there), and what a guest puts on a foe (merged in here, where it ticks)
     const SB = ['burn', 'poison', 'bleed', 'frozen', 'frost', 'shock', 'stun', 'slow', 'root', 'fear', 'mark', 'brittle', 'elSlow', 'leak', 'vuln', 'shellSlow', 'bane', 'swirlDn'];
     K.statusBits = (e) => { let b = 0; SB.forEach((k, i) => { if (e.st[k] > 0) b |= 1 << i; }); return b; };
+    K.handlers.tsu = function (m) {
+      if (K.role !== 'host') return;
+      const e = find(m.a[0]), vy = Math.min(14, +m.a[1] || 0); if (!e || !e.alive || e.dying || C.unmoved(e) || e.flyer || !(vy > 0)) return;
+      e.vel.y = Math.max(e.vel.y || 0, vy); e.grounded = false; e.kbT = Math.max(e.kbT || 0, 0.8);
+    };
+    // (as player.js does for your own hook: 28 m/s towards the guest until 2.2 m of it, 0.6 s at most)
+    K.handlers.rel = function (m, from) {
+      if (K.role !== 'host') return;
+      const e = find(m.n), rp = K.players.get(from); if (!e || !e.alive || e.dying || C.unmoved(e) || !rp || !rp.pos) return;
+      let t = 0.6;
+      G.abilities.flow((dt) => {
+        t -= dt; if (t <= 0 || !e.alive || e.removed || K.players.get(from) !== rp) return false;
+        const dx = rp.pos.x - e.pos.x, dz = rp.pos.z - e.pos.z, l = Math.hypot(dx, dz); if (!(l > 2.2)) return false;
+        const s = Math.min(l - 2.2, 28 * dt) / l; e.pos.x += dx * s; e.pos.z += dz * s; return true;
+      }, 'grapple');
+    };
     K.handlers.ss = function (m, from) {
       for (const [id, o] of m.a) {
         const e = find(id); if (!e || !e.alive || e.dying) continue;

@@ -1328,7 +1328,7 @@
     const w = G.world;
     for (const it of w.interactables) {
       if (it.model && it.model.animate) it.model.animate({ walk: 0, mv: 0, atk: 0, wind: Math.max(0, Math.sin(GM.time * 0.9)) * 0.25, flinch: 0, t: GM.time });
-      if (it.model && it.type === 'npc') { const to = P.pos.clone().sub(it.model.group.position); it.model.group.rotation.y = Math.atan2(to.x, to.z); if (it.used && it.model.group.visible) { it.model.group.visible = false; AR.keeperCol(G.world, it.model, true); G.fx.smoke(it.pos, 12, 1, 0x4a3a5a, 0.6, 1.2); } }
+      if (it.model && it.type === 'npc') { const to = P.pos.clone().sub(it.model.group.position); if (!it.model.turns) it.model.group.rotation.y = Math.atan2(to.x, to.z); if (it.used && it.model.group.visible) { it.model.group.visible = false; AR.keeperCol(G.world, it.model, true); G.fx.smoke(it.pos, 12, 1, 0x4a3a5a, 0.6, 1.2); } }
     }
     for (const ex of w.exits || []) if (ex.label) { ex.label.position.y = (ex.labelY || 10.4) + Math.sin(GM.time * 1.5 + ex.idx) * 0.12; }
     AR.exitMarks(w);

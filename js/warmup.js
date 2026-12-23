@@ -688,3 +688,18 @@
     return r;
   };
 })();
+
+// the mercenaries (mercfigs.js): their shapes are cut behind the black of an area where one of them will be seen for the first time, and
+// what they are drawn with comes with every area's late kit - one may be hired at any post
+(function () {
+  const W = G.Warm, MF = G.MercFigs, lk = W && W.lateKit, wa = W && W.worldAsync; if (!lk || !wa || !MF) return;
+  W.lateKit = function () {
+    const kit = lk.apply(this, arguments);
+    try { if (kit) kit.add(MF.warmKit()); } catch (e) { if (W.log) console.warn('warm kit merc', e); }
+    return kit;
+  };
+  W.worldAsync = function () {
+    const p = wa.apply(this, arguments), GM = G.game;
+    return GM && GM._warming && MF.needed().length ? Promise.all([p, MF.warm()]).then((r) => r[0]) : p;
+  };
+})();

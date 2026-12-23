@@ -2053,7 +2053,8 @@
       return seen;
     }
     // Dijkstra on reversed edges from target => ndist[i] = cost to reach target from i
-    updateFlow(tx, tz, ty) {
+    // (src: only as far as a little past that cell, for one walker's own field on a world of one storey)
+    updateFlow(tx, tz, ty, src) {
       const W = this.Wn, D = this.Dn, N = this.N, L = this.L || 1;
       let t = this.navIdx(tx, tz, ty);
       if (t < 0) return;
@@ -2089,10 +2090,13 @@
         this.flowTarget = t;
         return;
       }
+      let stopAt = Infinity;
       while (hn > 0 && pops++ < W * D * 3 * L) {
         const kTop = hk[0];
         const b = pop();
         if (kTop > dist[b]) continue;
+        if (kTop > stopAt) break;
+        if (b === src) stopAt = Math.min(stopAt, kTop + 10);
         const bc = b % N, bx = bc % W, bz = (bc / W) | 0;
         for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
           if (!dx && !dz) continue;
@@ -2112,9 +2116,17 @@
       }
       this.flowTarget = t;
     }
-    // ---- an ally's own walking field (stacked-storey fields): distances to (tx, tz, ty), settled a little past the ally's own cell ----
+    // ---- an ally's own walking field: distances to (tx, tz, ty), settled a little past the ally's own cell (all of it on one storey, the
+    // foes' own working of it with the ally's field in the place of theirs) ----
     walkField(tx, tz, ty, fx, fz, fy) {
-      if (!this.nadj) return false;
+      if (!this.nadj) {
+        const own = this.ndist, was = this.flowTarget; if (!own || !this.nf) return false;
+        if (!this.ndistM || this.ndistM.length !== own.length) this.ndistM = new Float32Array(own.length);
+        this.ndistM.fill(Infinity); this.ndist = this.ndistM;
+        const c = this.navIdx(fx, fz, fy);
+        try { this.updateFlow(tx, tz, ty, c); } finally { this.ndist = own; this.flowTarget = was; }
+        return c >= 0 && (this.ndistM[c] < Infinity || !!this.blockedDir(fx, fz, fy, { x: 0, z: 0 }, this.ndistM));
+      }
       const W = this.Wn, N = this.N, L = this.L;
       let t = this.navIdx(tx, tz, ty); if (t < 0) return false;
       if (this.nb[t]) { let best = -1, bd = 1e9; for (let r = 1; r < 4 && best < 0; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { const i = this.navIdx(tx + dx, tz + dz, ty); if (i >= 0 && !this.nb[i]) { const d = dx * dx + dz * dz; if (d < bd) { bd = d; best = i; } } } if (best < 0) return false; t = best; }
@@ -2141,14 +2153,14 @@
           if (nd < dist[a]) { dist[a] = nd; push(a, nd); }
         }
       }
-      return src >= 0 && dist[src] < Infinity;
+      return src >= 0 && (dist[src] < Infinity || !!this.blockedDir(fx, fz, fy, { x: 0, z: 0 }, dist));
     }
     // (x, y, z) is in a cell the routes leave out because something stands in part of it (half a stair's width beside a wall, the foot of
     // a pillar): sets out towards the cell of the route beside it that is nearest the target. flowDir has no heading there, and a foe then
     // went straight at its target - into that wall, where it stayed. null where the cell is open, or nothing beside it is on a route
-    blockedDir(x, z, y, out) {
+    blockedDir(x, z, y, out, field) {
       const i = this.navIdx(x, z, y); if (i < 0 || !this.nb[i]) return null;
-      const W = this.Wn, nd = this.ndist, ic = i % this.N, ix = ic % W, iz = (ic / W) | 0, lo = this.L > 1 ? -2.6 : -6.5;
+      const W = this.Wn, nd = field || this.ndist, ic = i % this.N, ix = ic % W, iz = (ic / W) | 0, lo = this.L > 1 ? -2.6 : -6.5;
       let best = Infinity, bd = -1;
       for (let d = 0; d < 8; d++) {
         const dx = DIRS[d][0], dz = DIRS[d][1], ax = ix + dx, az = iz + dz; if (ax < 0 || az < 0 || ax >= W || az >= this.Dn) continue;

@@ -1540,15 +1540,15 @@
     if (kind === 'revolver') A.mech('click', 0.2);
   };
   // projectile launchers / special
-  A.launcher = function (kind) {
+  A.launcher = function (kind, pos) { // (pos: someone else's, heard from there)
     if (!ctx) return;
-    if ((kind === 'rocket' || kind === 'rail' || kind === 'crossbow') && smp('launch_' + kind)) return;
-    if (!voice(1, '', true)) return;   // (your own launch: never turned away)
+    if ((kind === 'rocket' || kind === 'rail' || kind === 'crossbow') && smp('launch_' + kind, pos)) return;
+    if (!voice(1, '', !pos)) return;   // (your own launch: never turned away)
     if (NEW() && SHOT[kind]) {
       // (the new set: the launch itself in layers, as a shot is; then what goes on after it, its low end shorter than it was - it held
       // the whole of it under a dull roar)
-      newShot(kind, {});
-      const t = ctx.currentTime, out = dest(null, 0.5);
+      newShot(kind, pos ? { pos } : {});
+      const t = ctx.currentTime, out = dest(pos || null, 0.5);
       if (kind === 'rocket') { nz({ t: t + 0.01, buf: 'pink', f: [['bandpass', 1500, 0.7, 500, 0.6]], g: 0.45, a: 0.04, d: 0.55, to: out }); nz({ t, f: [['bandpass', 900, 1.2, 2500, 0.5]], g: 0.35, a: 0.05, d: 0.5, to: out }); }
       else if (kind === 'gl') A.mech('click', 0.3);
       else if (kind === 'rail') { nz({ t, f: [['bandpass', 1800, 1.5]], g: 0.3, d: 0.12, to: out }); tn({ t, f0: 3400, f1: 900, d: 0.35, g: 0.05, to: out, type: 'sine' }); }

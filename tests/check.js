@@ -96,6 +96,7 @@ const T = {
   startlock: ['tests/startlock_test.js'],
   metatome: ['tests/metatome_test.js'],
   bounty: ['tests/bounty_test.js'],
+  merc: ['tests/merc_test.js'],
   armorlook: ['tests/armorlook_test.js'],
   groundlook: ['tests/groundlook_test.js'],
   leftover: ['tests/leftover_test.js'],
@@ -150,6 +151,9 @@ const MAP = [
   [/^js\/(arrival|meta|world)\.js$|^tests\/startlock_test\.js$/, ['startlock']], // (the first boon holds the player in the lift chamber until it is chosen: every way out tried, the screen brought back, kept in saves)
   // (手配書 and なじみの傭兵: bought, chosen in the lift chamber, counted, paid once, kept through a mid-area save, one mercenary)
   [/^js\/(bounty|meta|arrival|rooms2|midsave|runlog|flask|statusui)\.js$|^css\/meta\.css$|^tests\/bounty_test\.js$/, ['bounty']],
+  // (the five mercenaries: figures, blows, down and up, healing, the next area, the great foes of an elite one on one storey and on several; the others' view of them)
+  [/^js\/(mercfigs|rooms2|world|enemies|hunt|bosses|combat|warmup)\.js$|^tests\/merc_test\.js$/, ['merc']],
+  [/^js\/(mercfigs|rooms2)\.js$|^js\/coop\/team\.js$/, ['coop_event']],
   [/^js\/(arrival|meta|tome)\.js$|^tests\/metatome_test\.js$/, ['metatome']], // (一の巻を持って出発: the 秘伝の書 laid in the lift chamber, picked up and chosen on, held in until then, laid again on a run taken up again; a phone's tap)
   // (armour: the enchantment slots by rarity, the main of each part, the workshop's re-roll and repair, a broken piece kept on and mended, old saves; the auto-wear)
   [/^js\/(data_armor|inventory|invui|forge|forgeroom|statusui|codex)\.js$|^tests\/armor_(rework_)?test\.js$/, ['armor_rework', 'armor']],

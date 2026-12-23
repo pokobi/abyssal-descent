@@ -519,45 +519,59 @@
     // ---------------- a mercenary (rooms2.js): the one who hired it runs it, everyone else sees it ----------------
     // Its place, facing, blows and being down go out ten times a second, and the others draw the same body there, moving the same way.
     // What it does (its blows, its healing) stays with its owner: its blows reach the host as that player's own.
-    const R2 = G.Rooms2, mercs = new Map(); // owner's id -> { mdl, df, world, to, yaw, walk, atk, down, t }
+    // b: the blows it has begun, s: those that have landed and where the last one did, n: how often it has taken the bandage out - each is
+    // done here as its number goes up; a: what it is facing up to (0: nobody)
+    const R2 = G.Rooms2, mercs = new Map(); // owner's id -> { mdl (mercfigs.js), ty, world, to, yaw, down, t }
     const r2 = (v) => Math.round(v * 100) / 100;
     let mcT = 0, mcOn = false;
     function mercOut(dt) {
       mcT -= dt; if (mcT > 0) return; mcT = 0.1;
       const a = R2 && R2.mercAlly, m = GM.run && GM.run.merc;
       if (a && !a.dead && a.ent && m && m.left > 0 && G.combat.allies.includes(a)) {
-        const e = a.ent, df = R2.mercStats(m).d.def;
+        const e = a.ent;
         mcOn = true;
         const inf = a.info(); // (for its tag: type, level, HP, this area's downs; d = seconds left down, -1 = out for this area)
-        K.send({ t: 'mc', i: K.id, df, ty: m.type, lv: m.lv, h: r2(a.hp / Math.max(1, inf.maxHp)), dn: inf.downs || 0, p: K.vec(e.pos), y: r2(e.yaw), k: r2(e.atk || 0), d: a.down === Infinity ? -1 : a.down > 0 ? Math.ceil(a.down) : 0, ar: GM.area });
+        K.send({ t: 'mc', i: K.id, ty: m.type, lv: m.lv, h: r2(a.hp / Math.max(1, inf.maxHp)), dn: inf.downs || 0, p: K.vec(e.pos), y: r2(e.yaw), b: e.blows, s: e.to ? [e.shots, ...K.vec(e.to)] : 0, n: e.tends, a: a.foe ? K.vec(e.aim) : 0, d: a.down === Infinity ? -1 : a.down > 0 ? Math.ceil(a.down) : 0, ar: GM.area });
       } else if (mcOn) { mcOn = false; K.send({ t: 'mc', i: K.id, x: 1 }); }
     }
-    function dropMerc(id) { const s = mercs.get(id); if (!s) return; G.scene.remove(s.mdl.group); if (s.fx) s.fx.dispose(); mercs.delete(id); }
+    function dropMerc(id) { const s = mercs.get(id); if (!s) return; G.scene.remove(s.mdl.group); s.mdl.fig.dispose(); if (s.fx) s.fx.dispose(); mercs.delete(id); }
     K.handlers.mc = function (m, from) {
       if (K.role === 'host') K.relay(m, from);
       if (m.i === K.id || !G.world) return;
       let s = mercs.get(m.i);
-      if (m.x || m.ar !== GM.area) { dropMerc(m.i); return; }
-      if (!s || s.df !== m.df || s.world !== G.world) {
+      const MF = G.MercFigs, d = R2.MERCS && Object.prototype.hasOwnProperty.call(R2.MERCS, m.ty) ? R2.MERCS[m.ty] : null;
+      if (d) MF.asked.add(m.ty); // (its shapes are cut with the next area, if not here already: warmup.js)
+      if (m.x || m.ar !== GM.area || !d || !Array.isArray(m.p) || !m.p.every(Number.isFinite)) { dropMerc(m.i); return; }
+      if (!s || s.ty !== m.ty || s.world !== G.world) {
         dropMerc(m.i);
-        const mdl = G.enemies.buildModel(G.ENEMY_BY_ID[m.df] || G.ENEMIES[0], { ally: true });
-        mdl.group.position.set(m.p[0], m.p[1], m.p[2]); mdl.group.rotation.y = m.y; G.scene.add(mdl.group);
-        s = { mdl, df: m.df, world: G.world, to: V(m.p[0], m.p[1], m.p[2]), yaw: m.y, walk: 0, atk: 0 };
+        const mdl = MF.model(m.ty);
+        mdl.group.position.set(m.p[0], m.p[1], m.p[2]); G.scene.add(mdl.group);
+        s = { mdl, ty: m.ty, world: G.world, to: V(m.p[0], m.p[1], m.p[2]), at: V(m.p[0], m.p[1], m.p[2]), yaw: m.y, vy: m.y, aim: null, dn: 0, dnT: 0, b: m.b, n: m.n, sn: m.s ? m.s[0] : 0, hp: 1 };
         // the same ally outline and tag as its owner sees, the tag in the owner's colour and naming them
-        const d = R2.MERCS && R2.MERCS[m.ty], rp = K.players.get(m.i);
-        if (d && R2.allyFx) {
-          s.ml = { lv: m.lv || 1 }; s.hp = 1; s.dn = 0;
+        const rp = K.players.get(m.i);
+        if (R2.allyFx) {
+          s.ml = { lv: m.lv || 1 };
           const who = rp ? rp.name : '仲間';
           s.d = d; s.who = who; s.o = { txt: `${d.icon} ${who}の${d.name} Lv${s.ml.lv}`, col: colOf(m.i) };
           s.fx = R2.allyFx(mdl, d, s.ml, s.o);
-          s.a = { ent: { pos: mdl.group.position }, get hp() { return s.hp; }, get down() { return s.downT; }, info: () => ({ maxHp: 1, downs: s.dn }) };
+          s.a = { ent: { pos: s.at }, get hp() { return s.hp; }, get down() { return s.downT; }, info: () => ({ maxHp: 1, downs: s.dn }) };
         }
         mercs.set(m.i, s);
       }
-      s.to.set(m.p[0], m.p[1], m.p[2]); s.yaw = m.y; s.down = !!m.d; s.downT = m.d === -1 ? Infinity : m.d || 0; s.t = performance.now();
+      const fig = s.mdl.fig, up = !m.d;
+      // (down: its whole seconds come, and are counted on here - it is up on its feet as they run out)
+      if (m.d === -1) s.dnT = 99; else if (m.d) { if (!s.down || Math.abs(s.dnT - m.d) > 1.3) s.dnT = m.d; } else s.dnT = 0;
+      s.to.set(m.p[0], m.p[1], m.p[2]); s.yaw = +m.y || 0; s.down = !!m.d; s.downT = m.d === -1 ? Infinity : m.d || 0; s.t = performance.now();
+      s.aim = Array.isArray(m.a) && m.a.every(Number.isFinite) ? (s.aim || V()).set(m.a[0], m.a[1], m.a[2]) : null;
+      if (up && m.h < s.hp - 0.02) fig.flinch();
+      if (up && m.b > s.b) fig.blow(); s.b = m.b;
+      if (up && m.n > s.n) fig.tend(); s.n = m.n;
+      if (Array.isArray(m.s) && m.s.length === 4 && m.s.every(Number.isFinite)) {
+        if (m.s[0] > s.sn) { const to = V(m.s[1], m.s[2], m.s[3]); MF.shot(m.ty, fig.tip(V()), to, { r: d.splash || 0, floor: G.world.groundAt(V(to.x, to.y + 0.3, to.z), 0.2, 14) }); }
+        s.sn = m.s[0];
+      }
       if (s.ml && m.lv && m.lv !== s.ml.lv) { s.ml.lv = m.lv; s.o.txt = `${s.d.icon} ${s.who}の${s.d.name} Lv${m.lv}`; } // levelled up (the tag redraws on its level)
       if (m.h !== undefined) s.hp = m.h; if (m.dn !== undefined) s.dn = m.dn;
-      if (m.k > s.atk) s.atk = m.k;
     };
     K.mercs = mercs;
     function mercIn(dt) {
@@ -566,14 +580,13 @@
         const rp = K.players.get(id);
         // (its owner gone, the area left, or nothing heard of it for a while: it goes)
         if (!rp || s.world !== G.world || now - s.t > 2500) { dropMerc(id); continue; }
-        const g = s.mdl.group, k = Math.min(1, dt * 12), px = g.position.x, pz = g.position.z;
-        g.position.lerp(s.to, k);
-        const moving = Math.hypot(g.position.x - px, g.position.z - pz) / (dt || 1) > 0.3;
-        s.walk += moving ? dt * 9 : 0; s.atk = Math.max(0, s.atk - dt);
+        const k = Math.min(1, dt * 12), px = s.at.x, pz = s.at.z;
+        if (s.at.distanceTo(s.to) > 6) s.at.copy(s.to); else s.at.lerp(s.to, k); // (fetched to its owner's side: not run there)
+        const run = Math.hypot(s.at.x - px, s.at.z - pz) / (dt || 1) > 0.3;
+        s.vy += U.wrapAngle(s.yaw - s.vy) * k; if (s.down && s.dnT < 50) s.dnT = Math.max(0.05, s.dnT - dt);
+        if (!s.aim && !run && !s.down && GM.areaCleared) s.mdl.fig.rest(0.6);
+        s.mdl.fig.step(dt, { pos: s.at, yaw: s.vy, foe: s.down ? null : s.aim, run, dn: s.down ? s.dnT : 0 });
         if (s.fx) s.fx.update(dt, s.a);
-        if (s.down) { g.rotation.set(-1.35, s.yaw, 0); continue; }
-        g.rotation.set(0, g.rotation.y + U.wrapAngle(s.yaw - g.rotation.y) * k, 0);
-        s.mdl.animate({ walk: s.walk, moving, atk: s.atk > 0 ? 1 - s.atk / 0.4 : 0, t: GM.time, flinch: 0, state: 'chase' });
       }
     }
     let tsT = 0;

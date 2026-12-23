@@ -63,7 +63,7 @@ const T = {
   augnew_D: ['tests/augnew_D_test.js'],
   rewind: ['tests/rewind_test.js'], coop_rewind: ['tests/coop/rewind_test.js'],
   wallaim: ['tests/wallaim_test.js'],
-  skillcast: ['tests/skillcast_test.js', 'skills'], skillcast_ult: ['tests/skillcast_test.js', 'ults', 'leak'], skillcast_phone: ['tests/skillcast_test.js', 'phone'], coop_skillcast: ['tests/coop/skillcast_test.js'], castboon: ['tests/castboon_test.js'],
+  skillcast: ['tests/skillcast_test.js', 'skills'], skillcast_ult: ['tests/skillcast_test.js', 'ults', 'leak'], skillcast_phone: ['tests/skillcast_test.js', 'phone'], coop_skillcast: ['tests/coop/skillcast_test.js'], castboon: ['tests/castboon_test.js'], castcut: ['tests/castcut_test.js'],
   basin: ['tests/basin_test.js'],
   lowhp: ['tests/lowhp_test.js'],
   roadshop: ['tests/roadshop_test.js'], coop_roadshop: ['tests/coop/roadshop_test.js'],
@@ -111,6 +111,7 @@ const T = {
   groundlook: ['tests/groundlook_test.js'],
   leftover: ['tests/leftover_test.js'],
   saysdoes: ['tests/saysdoes_test.js'],
+  bufffix: ['tests/bufffix_test.js'],
   inspect: ['tests/coop/inspect_test.js'], coop_watch: ['tests/coop/watch_test.js'], coop_watch_m: ['tests/coop/watch_test.js', 'm'],
   cost: ['tests/coop/cost_test.js'],
   // (long: the audit runs a whole shared run, some 4-8 minutes - put with the long ones, last)
@@ -216,6 +217,8 @@ const MAP = [
   // (how each skill is set off, held, set down or ended, every entry of the table: as before by a short press, its steps, where it was shown, put away, nothing left behind; on a phone; a guest's on the host)
   [/^js\/(skillcast\w*|castanim\w*|abilities|ultimates|skillaug|classes|combat|data_items|player|input)\.js$|^tests\/skillcast_test\.js$/, ['skillcast', 'skillcast_ult']],
   [/^js\/(skillcast|castanim_hold|mobile(hud)?|input)\.js$|^tests\/skillcast_test\.js$/, ['skillcast_phone']],
+  // (every skill and ultimate cut short by the area left, by death, by what else the hands may do, and at 20 frames a second: nothing left over, nothing spent for nothing)
+  [/^js\/(skillcast\w*|skillnew_\w|skillfull_\w|castanim\w*|abilities|ultimates|skillaug|wallaim|combat|player|game)\.js$|^tests\/castcut_test\.js$/, ['castcut']],
   // (the eight boons for the skills held to gather: when they are offered, what each does, the fourth step, the card)
   [/^js\/(skillcast\w*|skillnew_b|castanim_hold|abilities|ultimates|data_buffs|player|statusui)\.js$|^tests\/castboon_test\.js$/, ['castboon']],
   [/^js\/(skillcast\w*|castanim_hold|abilities|ultimates)\.js$|^js\/coop\/(core|body|client|host|fxsync)\.js$|^tests\/coop\/skillcast_test\.js$/, ['coop_skillcast']],
@@ -260,6 +263,7 @@ const MAP = [
   [/^js\/arsenal\.js$|^tests\/arsenal_test\.js$/, ['arsenal', 'room', 'geom_rooms']], // (the armoury: three plinths, one weapon taken, the rest go down; its gate)
   [/^js\/(game|ultimates|data_buffs|groundlook|haul|combat|midsave|areas|rift|pawn|depth|rooms2)\.js$|^tests\/leftover_test\.js$/, ['leftover']], // (what one area, one run or one sitting leaves behind for the next)
   [/^js\/(data_buffs|data_weapons|data_items|combat|player|abilities|element|weapons|melee|midsave|game|classes|meta|pawn|inventory|fieldfoes)\.js$|^tests\/saysdoes_test\.js$/, ['saysdoes']], // (boons and gear do what their words say)
+  [/^js\/(data_buffs|combat|element|player|fields|weapons|melee|classes)\.js$|^tests\/bufffix_test\.js$/, ['bufffix']], // (boons and statuses that meet do not undo one another)
   [/^js\/(groundlook|armorlook|itemanim|grenfx|optics|weapons|melee|data_\w+|parts|inventory|haul|combat|warmup)\.js$|^tests\/groundlook_test\.js$/, ['groundlook']], // (what lies on the ground and flies from the fallen: every item its own shape, its box true, nothing left behind)
   [/^js\/(armorlook|avatar|warmup|classes|data_armor|weapons)\.js$|^js\/coop\/(core|body|lobby)\.js$|^tests\/armorlook_test\.js$/, ['armorlook']], // (the armour worn shows: each piece on its bones, the rarity's coat, broken, the eyes clear, the others' copy, the arms in first person)
   [/^js\/(world|enemies|element|fields|skyvary|weather|fieldgen_t4)\.js$/, ['hazard']], // (the void's edge, bodies by it, the elements of the ground and the weather)

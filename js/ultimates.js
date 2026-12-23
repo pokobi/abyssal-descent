@@ -59,7 +59,6 @@
     const sc = (v) => v * pw, tmp = (a, d, s, i, l) => C.temp(a, d, A.effStats(sk, s), i, l);
     const info = { src: 'skill', ult: true };
     const aimPt = (range) => A.aim(range || 50).floorPt.clone();
-    const later = (fn, ms) => A.later(id, fn, ms);
     let ok = true;
     switch (id) {
       case 'ult_bastion': {
@@ -196,8 +195,9 @@
         const wave = (k) => {
           const W = VX.wave(a, f, p.len, p.w, speed, { start: 1.5 });
           if (VX.debug) VX.dbgLane(a, f, p.len, p.w);
-          const hit = new Set(); let t = 0;
+          const hit = new Set(), w0 = G.world; let t = 0;
           A.flow((dt) => {
+            if (G.world !== w0) return false;
             const front = VX.waveFront(t, W.start, speed, p.len, W.H);
             for (const e of G.enemies.inRadius(mid, p.len * 0.6 + 2)) {
               if (hit.has(e)) continue;
@@ -338,14 +338,19 @@
     // time-limited shields expire (whatever of them is left is removed)
     if (P.tShields && P.tShields.length) for (let i = P.tShields.length - 1; i >= 0; i--) { const s = P.tShields[i]; s.t -= dt; if (s.t <= 0) { P.os = Math.max(0, P.os - Math.min(P.os, s.left)); P.tShields.splice(i, 1); } }
   };
-  // the world is left: what was set down in it (a sanctuary, a beam from above) ends there; what goes about with you goes on
-  A.leaveAuras = function () { for (let i = A.auras.length - 1; i >= 0; i--) if (!A.auras[i].follow) { VX.auraEnd(A.auras[i]); A.auras.splice(i, 1); } };
+  // the world is left: what was set down in it (a sanctuary, a beam from above) and what was still to come there (the second wave, the
+  // blow a moment after) end there, and so does a leap or a lunge under way; what goes about with you goes on
+  A.leaveAuras = function () {
+    for (let i = A.auras.length - 1; i >= 0; i--) if (!A.auras[i].follow) { VX.auraEnd(A.auras[i]); A.auras.splice(i, 1); }
+    for (let i = A.tasks.length - 1; i >= 0; i--) if (!A.tasks[i].stay) A.tasks.splice(i, 1);
+    if (G.player) G.player.leap = G.player.lunge = null;
+  };
   A.clearUltAuras = function () {
     for (const a of A.auras) VX.auraEnd(a); A.auras.length = 0; A.bell = null; A.tasks.length = 0; A.flows.length = 0;
     // what a cast of the life that ended had going, its flow dropped above: a rush / charge cut off mid-way (else it stayed taken for
-    // good, and the charge's guard held on with no end), the rifts, the shadows, a leap still in the air
+    // good, and the charge's guard held on with no end), the rifts, the shadows, a leap still in the air, a lunge, a glide
     A.rush = A.charge = A.guard = null; if (A.rifts) A.rifts.length = 0;
-    if (G.player) { G.player.leap = null; G.player.dragT = 0; }
+    if (G.player) { G.player.leap = G.player.lunge = null; G.player.dragT = G.player.glideT = 0; }
     if (A.shadows) { for (const s of A.shadows.list) G.scene.remove(s.g); A.shadows = null; }
   };
 })();
@@ -407,7 +412,7 @@
     const area = G.game.area, S = { area, acc: TS && TS.area === area ? TS.acc : new Map(), m };
     TS = S;
     if (m.x_catch) A.flow(() => { if (TS !== S || G.game.area !== area || !on('ult_timestop')) return false; catchRounds(); return true; });
-    if (m.x_after || m.x_echo) A.task(() => release(S), dur);
+    if (m.x_after || m.x_echo) A.task(() => release(S), dur, undefined, true);
   };
   X.stopped = () => !!(TS && on('ult_timestop') && G.game.area === TS.area);
   function catchRounds() {
@@ -717,8 +722,9 @@
   // 5% of it is dealt). Under a roof it comes through the roof
   const FT = { take: 0.8, lit: 0.42 };
   const MINE = new Set(['ult_barrage', 'ult_barrage_hold', 'ult_barrage_wind', 'ult_barrage_windU', 'ult_barrage_throw', 'ult_barrage_throwU', 'ult_barrage_away']);
-  let FL = null;   // { sk, ph: 'take' | 'idle' | 'wind' | 'throw', t, under, btn, rel, queued, weapon, melee, area, lit, hiss, thrown, throwId }
+  let FL = null;   // { sk, ph: 'take' | 'idle' | 'wind' | 'throw', t, under, btn, rel, queued, weapon, melee, area, lit, hiss, hush, thrown, throwId }
   A.flareHeld = () => !!FL;
+  A.flareAway = () => flareEnd(false);
   A.flareEase = () => { if (FL && FL.ph === 'wind') { FL.ph = 'idle'; FL.t = 0; FL.queued = -1; hideGuide(); } }; // (GH.ease's)
   const prop = () => (CA && CA.flareProp ? CA.flareProp() : null);
   // (while it is in the hand no other motion takes the arms - a skill goes off without one, as with a grenade in the hand - and the
@@ -755,14 +761,20 @@
     FL.lit = true;
     const pr = prop(); if (pr) pr.userData.light(true);
     if (G.sfx.flareIgnite) G.sfx.flareIgnite();
-    FL.hiss = G.sfx.flareHiss ? G.sfx.flareHiss(null, 90) : null;
+    hiss(FL, true);
   }
+  // the hiss of it in the hand. hush: silent while the game stands still (a pause, the bag, a result screen), heard again as it goes on
+  function hiss(f, on) {
+    if (f.hiss) { try { f.hiss.stop(); } catch (e) { /* gone */ } }
+    f.hiss = on && G.sfx.flareHiss ? G.sfx.flareHiss(null, 90) : null; f.hush = false;
+  }
+  G.on('lockchange', (on) => { if (!on && FL && FL.hiss) { hiss(FL, false); FL.hush = true; } });
   // put away (ok: thrown and its motion done). soft: by its own key, the hand lowered with it rather than dropped from the view
   function flareEnd(ok, soft) {
     const f = FL; if (!f) return;
     FL = null;
     hideGuide(); hint(false);
-    if (f.hiss) { try { f.hiss.stop(); } catch (e) { /* gone */ } }
+    hiss(f, false);
     const W = G.weapons; if (W && W.anim) W.anim.throwT = 0;
     if (CA && CA.flareCapOff) CA.flareCapOff();
     if (ok) return;
@@ -774,7 +786,8 @@
     if (!FL) return;
     env();
     const W = G.weapons, I = G.input, GM = G.game;
-    if (P.dead || GM.area !== FL.area || GM.state === 'dead') { flareEnd(false); return; }
+    if (P.dead || GM.area !== FL.area || GM.state === 'dead' || !P.skills.includes(FL.sk)) { flareEnd(false); return; }
+    if (FL.hush) hiss(FL, true);
     if (FL.ph !== 'throw' && (P.weapon !== FL.weapon || !!P.meleeMode !== FL.melee || W.switchT > 0 || P.pileState || G.ItemAnim.busy() || G.GrenHold.active() || P.duelLock || P.liftLock)) { flareEnd(false); return; }
     W.anim.throwT = 0.6;   // (the gun neither fires nor swings while it is in the hand: weapons.js, melee.js)
     FL.t += dt;
@@ -810,7 +823,7 @@
     f.fire = () => {
       if (FL !== f || f.thrown) return;
       f.thrown = true;
-      if (f.hiss) { try { f.hiss.stop(); } catch (e) { /* gone */ } f.hiss = null; }
+      hiss(f, false);
       A.withSk(sk.id, () => launch(sk, f.under))();
     };
     if (!play(f.throwId, { fire: f.fire })) f.fire();
@@ -1623,7 +1636,7 @@
     const left = t.t; t.t += s; t.max = Math.max(t.max || 0, t.t);
     G.fx.beam(from, P.chestPos(), col, 0.04, 0.3);
     if (id === 'ult_shadow' && B.decoy && C.decoys.includes(B.decoy)) B.decoy.t += s;
-    if (id === 'ult_berserk') { A.task(() => VX.motes(P, 0xff3020, s, 22), left, id); if (G.ui.tintK === 'rage') G.ui.tint('rage', t.t); }
+    if (id === 'ult_berserk') { A.task(() => VX.motes(P, 0xff3020, s, 22), left, id, true); if (G.ui.tintK === 'rage') G.ui.tint('rage', t.t); }
   }
 
   // ---- 闇討ち ----
@@ -1706,7 +1719,7 @@
         return true;
       }, 'ult_godfall');
     }
-    if (m.x_ascend) A.task(() => ascend(sc), dur, 'ult_godfall'); // 昇天の一撃: as it ends
+    if (m.x_ascend) A.task(() => ascend(sc), dur, 'ult_godfall', true); // 昇天の一撃: as it ends
   };
   // 後光: a skill used under it sends a ring of light out HALO_R
   function halo() {

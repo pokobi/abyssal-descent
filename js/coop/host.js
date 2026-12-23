@@ -839,7 +839,7 @@
     // (17: the skill it uses, foeskill.js; 18: a foe of the shrine of trial, shrine.js; 19: how it takes the pile driver's shock, game.js)
     // (the size: what it was made with over its kind's own, which the guest's copy is made with too - sent with the kind's in it, a guest
     // saw, and hit, every big kind bigger still and every small one smaller)
-    const esRow = (e) => [e._nid, e.def.id, e.level, r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), Math.round(e.hp), e.maxHp, Math.round(e.shield), e.maxShield, e.elite ? 1 : 0, E.sizeOf(e), e.def.name, (e.noReward ? 1 : 0) | (e.noLoot ? 2 : 0) | (e.bossSpawn ? 4 : 0) | (e.cursed ? 8 : 0) | (e.champion ? 16 : 0) | (e.marked ? 32 : 0) | (e.graveSpawn ? 64 : 0), e.mut ? e.mutCol || 0xffffff : 0, e.mut ? Object.keys(e.mut).join(',') : '', e.fsk ? e.fsk.id : 0, e.ordeal ? 1 : 0, e.pileRes || 0];
+    const esRow = (e) => [e._nid, e.def.id, e.level, r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), Math.round(e.hp), e.maxHp, Math.round(e.shield), e.maxShield, e.elite ? 1 : 0, E.sizeOf(e), e.def.name, (e.noReward ? 1 : 0) | (e.noLoot ? 2 : 0) | (e.bossSpawn ? 4 : 0) | (e.cursed ? 8 : 0) | (e.champion ? 16 : 0) | (e.marked ? 32 : 0) | (e.graveSpawn ? 64 : 0) | (e.model.kit | 0) << 7, e.mut ? e.mutCol || 0xffffff : 0, e.mut ? Object.keys(e.mut).join(',') : '', e.fsk ? e.fsk.id : 0, e.ordeal ? 1 : 0, e.pileRes || 0];
     // ---------------- someone joins a run under way (or comes back after losing the connection, with what they carried when last seen) ----------------
     // (kept under the page's own id (core.js K.pid), not the name: two players may well share a name, the default プレイヤー first of all,
     // and each one's things are their own. A page that said no id is kept under its name)

@@ -188,6 +188,9 @@
     let svKey = '', svT = 0, svRun = null;
     const saveMe = (force) => {
       if (!GM.run || GM.run.lobby || P.dead) return;
+      // (a boon paid for and not picked yet: what was carried before the price stands with the host till it is, as alone - midsave.js canSave. A
+      // page closed on that screen came back with the price paid and no boon)
+      if (GM._boonDue > performance.now() || (GM._boonUp && GM._boonUp.run === GM.run)) return;
       // (a run of its own: what was last said of the one before is no measure of this one - it goes at once)
       if (GM.run !== svRun) { svRun = GM.run; svKey = ''; }
       const d = K.mine(), s = JSON.stringify(Object.assign({}, d, { hp: 0, os: 0, ts: 0, run: Object.assign({}, d.run, { playT: 0, dmgTaken: 0, dmgDealt: 0, log: 0, destroyed: 0, combo: 0, lastKillT: 0, multi: 0, multiT: 0, gateW: 0 }) }));
@@ -306,7 +309,7 @@
         spawning = true;
         let e;
         const n0 = E.list.length;
-        try { e = E.spawn(def, lvl, V(x, y, z), { elite: !!el, scale: sc, noSplit: true, noReward: !!(fl & 1), noLoot: !!(fl & 2) }); } finally { spawning = false; }
+        try { e = E.spawn(def, lvl, V(x, y, z), { elite: !!el, scale: sc, noSplit: true, noReward: !!(fl & 1), noLoot: !!(fl & 2), kit: fl >> 7 & 3 }); } finally { spawning = false; }
         // (a kind that brings another with it as it comes - the ghouls' packs, fieldfoes.js: the host's one comes down the wire as a foe of its
         // own; one made here with this one was the guest's alone, never told of, and it hunted the guest for good)
         for (let i = E.list.length - 1; i >= n0; i--) { const o = E.list[i]; if (o !== e && !o._rep && !o.custom) { o.alive = false; o.remove(); o.removed = true; } }

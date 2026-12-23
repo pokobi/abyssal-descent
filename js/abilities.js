@@ -437,7 +437,6 @@
     const sc = (v) => v * A.power(sk) * ch.k;
     const ek = A.effK(sk), tmp = (a, d, s, i, l) => C.temp(a, d, A.effStats(sk, s), i, l);
     const id = sk.id;
-    const later = (fn, ms) => A.later(id, fn, ms);
     let ok = true;
     const handFx = (col) => { const h = P.handPos(); G.fx.sparks(h, null, 8, col || 0xffd8a0, 3); };
     // fan of projectiles for the "triple" augments
@@ -643,7 +642,7 @@
         const drop = (q, r, dmg, delay) => {
           const tg = G.fx.telegraph(q, r, 1.2 + delay, 0xff7020);
           const start = q.clone().add(V(8, 30, -6));
-          later(() => C.spawnProjectile({ kind: 'bigfire', pos: start, vel: q.clone().sub(start).divideScalar(1.2), owner: 'player', dmg, explode: r, life: 1.25, radius: 0.5, info: { src: 'skill', color: 0xff7020 }, onEnd: () => { G.fx.endTelegraph(tg); G.vfx.nova(q.clone(), r * (1 + (P.stats.explosionRadius || 0)), 0.25, { style: 'fire', dome: false }); G.fx.debris(q.clone().add(V(0, 0.5, 0)), G.world.mats.rock, 6, 0.3, 7); if (m.x_crater) C.zone(q, r * 0.7, 5, 'fire', sc(30)); } }), delay * 1000);
+          A.task(() => C.spawnProjectile({ kind: 'bigfire', pos: start, vel: q.clone().sub(start).divideScalar(1.2), owner: 'player', dmg, explode: r, life: 1.25, radius: 0.5, info: { src: 'skill', color: 0xff7020 }, onEnd: () => { G.fx.endTelegraph(tg); G.vfx.nova(q.clone(), r * (1 + (P.stats.explosionRadius || 0)), 0.25, { style: 'fire', dome: false }); G.fx.debris(q.clone().add(V(0, 0.5, 0)), G.world.mats.rock, 6, 0.3, 7); if (m.x_crater) C.zone(q, r * 0.7, 5, 'fire', sc(30)); } }), delay, id);
         };
         drop(pt, p.r, sc(p.dmg), 0);
         if (m.x_shower) A.fallPlan(sk, 3, true).forEach((f, i) => drop(pt.clone().add(V(f[0] * p.r, 0, f[1] * p.r)), p.r * 0.6, sc(p.dmg) * 0.5, 0.35 + i * 0.3));
@@ -839,7 +838,7 @@
         const d = tgt.sub(o).normalize(), scrap = m.x_scrap && A.full(id);
         C.spawnProjectile({ kind: 'darkorb', pos: o, vel: d.multiplyScalar(45), swell: [1, 1.2, 1.5][ch.i], owner: 'player', dmg: sc(p.dmg), explode: p.r, radius: 0.3, life: 3, info: { src: 'skill' }, onDetonate: (pr) => {
           const pt = pr.pos.clone();
-          C.zone(pt, p.r, m.x_pull ? 2.0 : 1.0, 'gravity', 0, { onEnd: () => { C.explode(pt, p.r * 0.7, sc(p.dmg), { src: 'skill', color: 0xa060ff }); if (m.x_twin) later(() => C.explode(pt, p.r * 0.7, sc(p.dmg) * 0.6, { src: 'skill', color: 0xa060ff }), 600); } });
+          C.zone(pt, p.r, m.x_pull ? 2.0 : 1.0, 'gravity', 0, { onEnd: () => { C.explode(pt, p.r * 0.7, sc(p.dmg), { src: 'skill', color: 0xa060ff }); if (m.x_twin) A.task(() => C.explode(pt, p.r * 0.7, sc(p.dmg) * 0.6, { src: 'skill', color: 0xa060ff }), 0.6, id); } });
           if (scrap) A.fullA.scrap(pt, p.r, m.x_pull ? 2.0 : 1.0);
           G.sfx.magic(pt, 'dark');
         } });

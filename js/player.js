@@ -876,6 +876,7 @@
     // A fire where you stand (lava, an open fire, a pool of melt) sets you alight at its own heat (mul: how many times an ordinary
     // burn it hurts) from level lv0, for t s at least, and the level climbs 1 every 0.5 s you stay in it, with no cap. Out of it for 1 s,
     // the heat is gone (mul back to 1) and the level falls 1 every 0.5 s. The hottest fire touched in a frame sets the heat.
+    // 免疫 cuts the t s short, as it does a foe's.
     placeFire(mul, lv0, t) {
       const s = this.st, now = G.game.time;
       if (!(s.burn > 0)) { s.burnLv = 0; s.burnMul = 1; }
@@ -883,7 +884,7 @@
       if (!(s.burnLv > 0)) { s.burnLv = lv0; s.burnUpT = now; }
       else if (now - (s.burnUpT || 0) >= 0.5) { s.burnLv++; s.burnUpT = now - s.burnUpT < 1 ? s.burnUpT + 0.5 : now; }
       s.burnLv = Math.max(s.burnLv, lv0);
-      s.burn = Math.max(s.burn || 0, t); s.placeT = now;
+      s.burn = Math.max(s.burn || 0, t * G.combat.cleanseK()); s.placeT = now;
     }
     // whether feet at p are in water
     wetAt(p) {
@@ -1063,7 +1064,7 @@
     updateStatuses(dt) {
       const sdt = dt / Math.max(0.3, 1 - (this.stats.statusRes || 0)); // armour: statuses wear off sooner
       const dr = Math.max(0.1, 1 - (this.stats.dotRes || 0));
-      G.combat.wearStatus(this.st, dt, sdt, this.has('d_cleanse') ? 0.4 : 1, dr, tickYou); // (the rule of it, the mercenaries' too: combat.js)
+      G.combat.wearStatus(this.st, dt, sdt, G.combat.cleanseK(), dr, tickYou); // (the rule of it, the mercenaries' too: combat.js)
     }
 
     // ---- slide ----

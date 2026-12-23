@@ -1522,7 +1522,9 @@
     // (its sounds: the recorded steps of its kind, from empty (a round to chamber) or not - audio.js reloadPlan; null: the synthesized ones)
     w.reloadEmpty = w.mag === 0; w.reloadPlan = G.sfx.reloadPlan ? G.sfx.reloadPlan(w.def.arch, s.reloadSeq, w.reloadEmpty, dur) : null;
     w.burstQ = 0; w.charge = 0;
-    G.buffs.emit('onReload', { weapon: w, empty: w.mag === 0 });
+    // (from empty: told once for each magazine run dry, not again when the reload is cut short and begun anew)
+    const dry = w.mag === 0 && !w._dry; if (dry) w._dry = true;
+    G.buffs.emit('onReload', { weapon: w, empty: dry });
   };
   // A gun loaded shell by shell: the shells it was short go in one at a time, one every reloadPer seconds whatever the count (the
   // reload is as long as the shells it needs: startReload), then the pump. Each one is in the magazine - and on the ammo counter -
@@ -1598,6 +1600,7 @@
     // ammo (無尽: no magazine - the round heats it instead, W.heatShot)
     const save = st.infAmmo > 0 || Math.random() < s.ammoSave;
     if (s.heat) W.heatShot(w, s, save); else if (!save) w.mag--;
+    w._dry = false; // (W.startReload)
     // a grenade launcher's round is one of your throwables, the one chosen with T: one is used a shot (W.glLoad)
     if (w.def.arch === 'gl') {
       const gid = G.abilities.grenPick();
@@ -1967,6 +1970,7 @@
     if (G.CastAnim) G.CastAnim.cut('fire');   // (a shot cuts a skill's motion short at once)
     if (G.game.search) G.game.cancelSearch('射撃で探索を中断');
     if (!(P.stats.infAmmo > 0) && Math.random() >= s.ammoSave) w.mag--;
+    w._dry = false;
     P.lastShotT = G.game.time;
     const o = G.camera.position.clone(), f = P.forward();
     const mz = W.muzzleWorld();

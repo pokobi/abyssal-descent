@@ -109,6 +109,19 @@ const PORT = +process.env.COOP_PORT || 9951;
     check(await t.eval('G.Coop.pid()') === pid0, 'the page keeps its id over a reload');
     check(await coins(t) === 444, `reloaded, it is known by its page's id and has its own coins again (${await coins(t)})`);
     check(await h.eval('G.Coop.players.size') === 3, 'all three are in');
+    // a boon paid for: till it is picked the host keeps what was carried before the price, then the price and the boon together
+    const kept = () => h.eval(`(() => { const s = G.Coop.saved, l = Object.values(s).filter((x) => x.d.coins === 444 || x.d.coins === 144); return l.length === 1 ? l[0].d.coins : 'n' + l.length; })()`);
+    await sleep(600);
+    check(await kept() === 444, `before the price: ${await kept()}`);
+    await t.eval('G.game.run.coins -= 300; G.game.boonSoon(); setTimeout(() => G.game.offerBuffs(true), 60); 1');
+    await t.until("G.game.state === 'buff' && document.querySelectorAll('.bs-cards .card').length > 0", 8000);
+    await sleep(2600);
+    check(await coins(t) === 144 && await kept() === 444, `the boon paid for and not picked: ${await coins(t)} carried, the host keeps ${await kept()}`);
+    const nb = await t.eval('[...G.player.buffs.values()].reduce((a, b) => a + b, 0)');
+    await t.eval('G.ui._buffApi.pick(0); 1');
+    await t.until(`[...G.player.buffs.values()].reduce((a, b) => a + b, 0) === ${nb + 1}`, 5000);
+    await sleep(900);
+    check(await kept() === 144, `picked: the host keeps ${await kept()}`);
     await sleep(1000);
     check(!h.errs.length && !g.errs.length && !tErrs.length && !t.errs.length, 'no errors ' + h.errs.concat(g.errs, tErrs, t.errs).slice(0, 3).join(' | ').slice(0, 500));
   } finally { ch.close(); srv.close(); }

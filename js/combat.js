@@ -346,6 +346,7 @@
   const SHIELD_BASE ={ bullet: 0.6, melee: 0.6, explosion: 0.9, skill: 1.0, buff: 0.7, dot: 0.3, ally: 0.6, react: 1.0 };
   C.damageEnemy = function (e, amount, info) {
     if (!e || !e.alive || e.dying || e.state === 'undying') return 0; // an undying foe lying down before it rises takes nothing
+    if (e._slain) return 0; // (felled by the blow whose boons are at work just now: the kill is that blow's, see onHit below)
     info = info || {};
     // the shrine's veil: what it should have stopped (it stops shots, throws, blasts, zones and chains where they meet it) and reached
     // a foe of the trial across it all the same lands nothing, shows nothing (shrine.js SH.blockHit: a ring on the veil, counted)
@@ -455,7 +456,7 @@
     // ---- health ----
     let dealt = 0, overkill = 0;
     if (dmg > 0) {
-      dealt = Math.min(e.hp, dmg);
+      dealt = Math.max(0, Math.min(e.hp, dmg)); // (0 on one that is down already: the rest of a shot's pellets on a target of the hall)
       overkill = Math.max(0, dmg - e.hp);
       e.hp -= dmg;
       e.lastHitT = G.game.time;
@@ -498,7 +499,8 @@
     ctx.dmg = dealt + shieldDealt; ctx.pos = pos;
     if (!info.proc && src !== 'dot' && dealt + shieldDealt > 0) C.defOnHit(e, info, src);
     if (info.blast) ctx.nth = info.blast.n++; // (which of the foes in the blast this is: a round counts once for what counts rounds)
-    if (!info.proc && src !== 'dot') G.buffs.emit('onHit', ctx);
+    // (what the boons deal of their own to a foe this blow has just felled would take the kill for itself: its headshot, its weapon, its overkill)
+    if (!info.proc && src !== 'dot') { const down = e.hp <= 0; if (down) e._slain = true; try { G.buffs.emit('onHit', ctx); } finally { if (down) e._slain = false; } }
     G.enemies.onDamaged(e, info);
     if (e.mut) G.Depth.onHurt(e, info, dealt + shieldDealt);
     if (e.lobbyDummy && !info.proc && src !== 'dot') e.def.blowT = G.game.time; // (the last blow of your own on any target: lobby.js die)
@@ -921,12 +923,13 @@
   // ---------------- what the foes' blows leave behind ----------------
   // One rule for everyone they land on: s is a player's P.st or a mercenary's own (rooms2.js). cl: the share of its time that is left
   // (免疫), who: the foe's name. A foe's attacks raise a burning to 5 at most; a fire where you stand has no cap and cools when you leave
-  // it (player.js placeFire). 免疫 on a slow, whoever lays it, is in C.wearStatus
+  // it (player.js placeFire). 免疫 on a slow, whoever lays it, is in C.wearStatus. None cuts short what is on you for longer already
+  C.cleanseK = () => (P.has('d_cleanse') ? 0.4 : 1); // 免疫: the share of a status's time that is left of it
   C.layStatus = function (s, elem, cl, who) {
     if (elem === 'fire') { const lv = s.burn > 0 ? s.burnLv || 1 : 0; if (!lv) { s.burnMul = 1; s.placeT = undefined; } s.burnLv = Math.max(lv, Math.min(5, lv + 1)); s.burn = Math.max(s.burn || 0, 3 * cl); s.burnBy = who; }
-    else if (elem === 'poison') { s.poisonStacks = Math.min(5, (s.poison > 0 ? s.poisonStacks || 0 : 0) + 1); s.poison = 4 * cl; s.poisonBy = who; }
-    else if (elem === 'shock') { s.shockLv = Math.min(3, (s.shock > 0 ? s.shockLv || 1 : 0) + 1); s.shock = 0.6 * cl; }
-    else if (elem === 'frost' || elem === 'web') { s.slowLv = Math.min(3, (s.slow > 0 ? s.slowLv || 1 : 0) + 1); s.slow = 2.5; }
+    else if (elem === 'poison') { s.poisonStacks = Math.min(5, (s.poison > 0 ? s.poisonStacks || 0 : 0) + 1); s.poison = Math.max(s.poison || 0, 4 * cl); s.poisonBy = who; }
+    else if (elem === 'shock') { s.shockLv = Math.min(3, (s.shock > 0 ? s.shockLv || 1 : 0) + 1); s.shock = Math.max(s.shock || 0, 0.6 * cl); }
+    else if (elem === 'frost' || elem === 'web') { s.slowLv = Math.min(3, (s.slow > 0 ? s.slowLv || 1 : 0) + 1); s.slow = Math.max(s.slow || 0, 2.5); }
   };
   // how fast a slow leaves them
   C.slowK = (s) => Math.max(0.4, 0.7 - 0.1 * ((s.slowLv || 1) - 1));
@@ -1008,6 +1011,9 @@
     const ctx = { amount, red: 0, src: info.src || 'melee', attacker: info.attacker, elem: info.elem, fixed: !!info.fixed, tick: !!info.tick }; // (fixed: nothing takes any off it; tick: the ground you stand on, again and again)
     G.buffs.emit('preDamaged', ctx);
     if (ctx.block) return 0;
+    // (what stops it by being used up, and what is paid for it: only once every boon has had its say, whatever order they were taken in)
+    if (ctx.stop) { ctx.stop(); return 0; }
+    if (ctx.pay > 0) G.game.run.coins -= ctx.pay;
     if (P.pileState === 'charge') ctx.red += 0.3; // (the pile driver's wind-up: 30% less taken)
     let armor = info.fixed ? 0 : U.clamp(P.stats.armor + ctx.red, -1, 0.85);
     const iron = !info.fixed && G.Classes ? G.Classes.ironRed() : 0; // 鉄壁 (重装兵): its own factor, the total still at most 85%
@@ -1052,7 +1058,7 @@
     G.sfx.hurt(dmg + osHit);
     P.addShake(Math.min(0.6, 0.15 + (dmg + osHit) / 60), info.pos || (info.attacker && info.attacker.pos) || null); // (knocked away from what struck)
     P.hurtKick = Math.min(1, (dmg + osHit) / 25);
-    C.layStatus(P.st, info.elem, P.has('d_cleanse') ? 0.4 : 1, bl.who);
+    C.layStatus(P.st, info.elem, C.cleanseK(), bl.who);
     G.game.lastCause = G.Blame.say(bl.who, bl.what); // (info.cause: a place or a state - 溶岩, 炎上, 剣山 ...)
     G.RunLog.hurt(bl.who, bl.what, dmg + osHit, P.hp, ctx.src);
     G.buffs.emit('onDamaged', { amount: dmg + osHit, raw: amount * rawK, src: ctx.src, attacker: info.attacker });

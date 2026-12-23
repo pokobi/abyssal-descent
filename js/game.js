@@ -3080,7 +3080,7 @@
   };
   GM.playerDied = function () {
     if (G.Haul) G.Haul.settle(); // (what was on its way to you is put away as you fall: haul.js)
-    if (G.SkillCast) G.SkillCast.putAway(); if (G.WallAim) G.WallAim.putAway(); // (a skill in hand, and what it showed on the floor)
+    if (G.SkillCast) G.SkillCast.putAway(); if (G.WallAim) G.WallAim.putAway(); G.abilities.flareAway(); // (a skill in hand, and what it showed on the floor; a flare burning in it)
     GM.state = 'dead';
     // (felled with the bag open by something off the world's own beat - a body going off: it would stay up under the lantern's prompt)
     if (G.InvUI && G.InvUI.isOpen()) G.InvUI.close();

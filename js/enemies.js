@@ -238,7 +238,7 @@
     // rusty sword + optional shield
     const blade = mesh(arms[1].hand, PG.box, M.sec, 0.03, 0.06, 0.75, 0, 0, 0.35);
     mesh(arms[1].hand, PG.box, M.sec, 0.16, 0.03, 0.03, 0, 0, 0.0);
-    if (opts.shield || (!opts.ally && Math.random() < 0.5)) mesh(arms[0].hand, PG.cyl, M.sec, 0.25, 0.04, 0.25, 0, 0, 0.05, Math.PI / 2); // (an ally's: 亡者の軍勢's 盾持ち)
+    if (opts.shield || opts.kit & 2) mesh(arms[0].hand, PG.cyl, M.sec, 0.25, 0.04, 0.25, 0, 0, 0.05, Math.PI / 2); // (an ally's: 亡者の軍勢's 盾持ち)
     const L = [leg(hips, M, -0.12, -0.04, 0, 0.92, 0.06), leg(hips, M, 0.12, -0.04, 0, 0.92, 0.06)];
     return {
       J: { spine, head, arms, L }, h: 1.85, r: 0.38,
@@ -272,7 +272,7 @@
     put(J.head, K.skull, M.skin, 0, -0.02, 0);
     const jaw = joint(J.head, 0, -0.008, 0); put(jaw, K.jaw, M.skin);
     for (const s of [-1, 1]) mesh(J.head, PG.sph, M.eye, 0.007, 0.007, 0.007, s * 0.031, 0.038, 0.054);
-    if (!opts.ally && Math.random() < 0.5) put(J.head, K.helmet, M.sec, 0, 0.048, -0.012, -0.08, 0, 0.04);
+    if (opts.kit & 1) put(J.head, K.helmet, M.sec, 0, 0.048, -0.012, -0.08, 0, 0.04);
     for (let i = 0; i < 2; i++) { const a = arms[i], pos = i === 1; put(a.sh, pos ? K.humP : K.humN, M.skin); put(a.el, K.forearm, M.skin); put(a.hand, K.hand, M.skin, 0, 0, 0, 0, pos ? 0 : Math.PI, 0); }
     put(arms[1].hand, K.sword, M.sec, 0, -0.07, 0.03);
     if (shield) put(arms[0].hand, K.shield, M.sec, 0, -0.02, 0.06);
@@ -971,8 +971,10 @@
     }
   }
 
+  // (kit: what a skeleton has on, 1 a helmet, 2 a shield; drawn by lot when not given. A guest's copy is given the host's)
   E.buildModel = function (def, opts) {
     opts = opts || {};
+    if (def.plan === 'skeleton' && !opts.ally && opts.kit === undefined) opts = Object.assign({}, opts, { kit: Math.floor(Math.random() * 4) });
     const M = mkMats(def, opts);
     const root = new THREE.Group();
     const inner = new THREE.Group(); root.add(inner);
@@ -984,7 +986,7 @@
     addOrnaments(m, def, M);
     const s = def.size * (opts.scale || 1);
     inner.scale.setScalar(s);
-    m.group = root; m.inner = inner; m.M = M; m.scale = s;
+    m.group = root; m.inner = inner; m.M = M; m.scale = s; m.kit = opts.kit | 0;
     // guaranteed core hitbox so no visual body region is left without collision
     // (noCore: a body whose own spots cover all of it, where a ball the size of its reach would stand out of it)
     if (!m.worm && !m.fly && !m.noCore) m.hits.push({ n: inner, r: Math.max(m.r * 0.6, m.h * 0.2), part: 'body', o: V(0, m.h * 0.5, 0) });
@@ -1067,7 +1069,7 @@
       if (this.eliteMod && this.eliteMod.id === 'armored') sh += 0.6;
       this.maxShield = Math.round(this.maxHp * sh); this.shield = this.maxShield;
       this.pos = pos.clone(); this.vel = V(); this.yaw = Math.random() * 6.28;
-      this.model = E.buildModel(def, { scale: (this.elite ? 1.15 : 1) * (opts.scale || 1) });
+      this.model = E.buildModel(def, { scale: (this.elite ? 1.15 : 1) * (opts.scale || 1), kit: opts.kit });
       this.radius = this.model.r; this.height = this.model.h;
       this.big = def.big; this.flyer = def.flyer;
       this.model.group.position.copy(this.pos);

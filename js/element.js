@@ -586,7 +586,7 @@
   };
   EL.pickCrystal = function (c) {
     const sh = 40 * (1 + sx('rxCrystal'));
-    P.os = Math.min(Math.max(P.os || 0, 0) + sh, Math.max(80, sh * 2));
+    C.overshield(sh, Math.max(80, sh * 2)); // (never less than what is on you already)
     C.temp('el_crystal_' + c.el, 10, { ['elRes_' + c.el]: 0.4 }, EL.BY[c.el].icon, `晶壁（${EL.BY[c.el].name}耐性）`);
     G.sfx.ui && G.sfx.ui('ok');
     G.ui.toastSmall(`💠 晶壁 — シールド+${Math.round(sh)}・${EL.BY[c.el].name}耐性+40%`);

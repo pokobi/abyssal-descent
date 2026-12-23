@@ -55,6 +55,16 @@ const PORT = +process.env.COOP_PORT || 9927;
     const pl = JSON.parse(await a.eval(`(() => { const C = G.combat; return JSON.stringify([T.r.pileRes, ...['r', 'x'].map((k) => { const e = T[k]; e.defDown = null; e.au = null; e.st = {}; return C.damageEnemy(e, 100, { src: 'explosion', pile: true, noBuffs: true, proc: true, silent: true }); })]); })()`));
     check(pl[0] === 2 && Math.abs(pl[1] / pl[2] - 0.45) < 0.02, `衝撃耐性Ⅱ takes a guest's pile driver down to 45% (${pl.map((v) => Math.round(v * 10) / 10)})`);
 
+    // ---- what a skeleton has on (a helmet, a shield) is the same on every page
+    const kits = JSON.parse(await h.eval(`(() => { const d = G.ENEMY_BY_ID.skeleton_normal, p = G.Coop.players.get(1).to, l = [0, 1, 2, 3, 0, 1, 2, 3].map((k, i) => { const e = G.enemies.spawn(d, 1, new THREE.Vector3(p.x - 3 + i * 0.8, p.y, p.z + 3), { kit: k }); Object.assign(e, { maxHp: 5000, hp: 5000, ignoreCount: true, noReward: true }); return e; });
+      return new Promise((ok) => { const w = () => (l.every((e) => e._nid) ? ok(JSON.stringify(l.map((e) => [e._nid, e.model.kit]))) : setTimeout(w, 20)); w(); }); })()`));
+    for (const p of [a, b]) {
+      await p.until(`${JSON.stringify(kits)}.every(([n]) => G.enemies.list.some((e) => e._nid === n))`, 8000);
+      const got = JSON.parse(await p.eval(`JSON.stringify(${JSON.stringify(kits)}.map(([n]) => [n, G.enemies.list.find((e) => e._nid === n).model.kit]))`));
+      check(JSON.stringify(got) === JSON.stringify(kits), `the skeletons wear the same on ${p === a ? 'the first' : 'the second'} guest's page (${got.map((x) => x[1])} / ${kits.map((x) => x[1])})`);
+    }
+    await h.eval(`for (const [n] of ${JSON.stringify(kits)}) { const e = G.enemies.list.find((q) => q._nid === n); if (e) { e.alive = false; e.remove(); e.removed = true; } } 1`);
+
     // ---- how used to stuns a foe is, is one count for all the players: two guests stun it by turns
     const sid = await h.eval(`(() => { const d = T.x.def, p = G.Coop.players.get(1).to, e = G.enemies.spawn(d, 1, new THREE.Vector3(p.x + 3, p.y, p.z + 1.5), {}); Object.assign(e, { maxHp: 5000, hp: 5000, ignoreCount: true, noReward: true }); window.S = e; return new Promise((ok) => { const w = () => (e._nid ? ok(e._nid) : setTimeout(w, 20)); w(); }); })()`);
     for (const p of [a, b]) { await p.until(`G.enemies.list.some((e) => e._nid === ${sid} && e.alive)`, 8000); await p.eval(`window.S = G.enemies.list.find((e) => e._nid === ${sid}); 1`); }

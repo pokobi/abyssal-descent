@@ -69,7 +69,7 @@
   function sellAtt(id, from) {
     const p = P();
     if (from === 'stash') { const k = p.attStash.indexOf(id); if (k < 0) return; p.attStash.splice(k, 1); }
-    else { const a = G.ATT_BY_ID[id]; delete from.atts[a.slot]; from.ver++; G.weapons.dirty = true; if (!p.meleeMode && from === p.weapon) G.weapons.equip(true); }
+    else { const a = G.ATT_BY_ID[id]; delete from.atts[a.slot]; from.ver++; G.weapons.dirty = true; GM().capMag(from); if (!p.meleeMode && from === p.weapon) G.weapons.equip(true); }
     pay(PW.attValue(id), G.ATT_BY_ID[id].name);
   }
 

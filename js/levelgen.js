@@ -1881,7 +1881,9 @@
       gl_FragColor = vec4(col, 1.0);
       #include <colorspace_fragment>
     }`;
-  // (one set of uniforms an area, shared by its mountains and its far towers; kind 0: mountain, 1: masonry)
+  // (one set of uniforms an area, shared by its mountains and its far towers; kind 0: mountain, 1: masonry. The pair is given back as the
+  // area is left and drawn with again in the next: the renderer keeps every material with a shader of its own for good)
+  const farSpare = [];
   function farMat(w, kind) {
     let F = w._far;
     if (!F) {
@@ -1894,7 +1896,10 @@
         uFogCap: { value: 0.6 },
       };
       const mk = (k) => new THREE.ShaderMaterial({ uniforms: Object.assign({}, u, { uKind: { value: k } }), vertexShader: FAR_VS, fragmentShader: FAR_FS, vertexColors: true, side: THREE.DoubleSide, fog: false });
-      F = w._far = { u, mtn: mk(0), bld: mk(1) }; F.mtn.name = 'far_mountain'; F.bld.name = 'far_masonry'; F.mtn.userData.w = F.bld.userData.w = w;
+      F = w._far = farSpare.pop();
+      if (F) for (const k in u) F.u[k].value = u[k].value;
+      else { F = w._far = { u, mtn: mk(0), bld: mk(1) }; F.mtn.name = 'far_mountain'; F.bld.name = 'far_masonry'; }
+      F.mtn.userData = { w }; F.bld.userData = { w };
     }
     return kind ? F.bld : F.mtn;
   }
@@ -1924,6 +1929,7 @@
     }
   }
   LG.farMat = farMat; LG.farSync = farSync;
+  LG.farBack = (w) => { const F = w._far; w._far = null; if (!F) return; F.mtn.userData = {}; F.bld.userData = {}; farSpare.push(F); };
   function mountains(w, grp, cx, cz, hs) {
     if (G.save && G.save.data && G.save.data.settings && G.save.data.settings.quality === 'low') return;   // (past the 110 m the low setting draws at all)
     const look = farLook(w), mat = farMat(w, 0);

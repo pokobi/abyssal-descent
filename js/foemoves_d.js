@@ -138,7 +138,7 @@
       if (A.on && !A.gone && A.s > 0.07) { A.gone = true; A.t0 = A.s; const p = H.at(e.model.J.arms[0].hand, 0, 0, 0.1); MV.show('cask', p, A.c.clone().setY(A.c.y + 0.15), A.T - 0.07); MV.sound('cask', p); }
       if (A.gone && !A.hit && A.s >= A.T) {
         A.hit = true; const c = A.c, p = c.clone().setY(c.y + 0.4); FX().explosion(p, CK.r, 0xff8a3a); MV.sound('caskBoom', p); FX().fireBurst(p, 1.3, 0xff8a3a);
-        MV.each(tgt, (t) => { if (H.inRing(t, c, CK.r, 2.2)) H.hit(e, t, 3, { src: 'explosion', from: c, knock: 6, up: 3, shake: 0.7 }); });
+        MV.each(tgt, (t) => { if (H.inRing(t, c, CK.r, 2.2) && E.openAt(c, t)) H.hit(e, t, 3, { src: 'explosion', from: c, knock: 6, up: 3, shake: 0.7 }); });
       }
       if (A.hit) MV.end(e);
       return MV.STAND;
@@ -164,7 +164,7 @@
     if (!n) { k.nz({ buf: 'brown', f: [['bandpass', 240, 1.4, 90, 0.7]], g: 0.8, a: 0.15, d: 0.6 }); for (let i = 0; i < 8; i++) k.nz({ t: k.t + 0.3 + i * 0.06, f: [['bandpass', k.vr(1000, 0.3), 3]], g: 0.3, a: 0.004, d: 0.05 }); return; }
     k.nz({ buf: 'brown', f: [['lowpass', 380]], g: 1, a: 0.001, d: 0.6 }); k.tn({ f0: 110, f1: 32, g: 0.9, a: 0.001, d: 0.55 }); k.nz({ f: [['bandpass', 1100, 0.8, 300, 0.25]], g: 0.8, a: 0.001, d: 0.25 }); for (let i = 0; i < 7; i++) k.nz({ t: k.t + 0.08 + i * 0.07, f: [['bandpass', k.vr(1700, 0.5), 4]], g: 0.25, d: 0.05 });
   });
-  MV.V.stonefall = (p) => { FX().debris(p.clone().setY(p.y + 0.2), rock(), 12, 0.2, 5.5); FX().dust(p, V(0, 0.7, 0), 0xa09a90, 16); G.vfx.nova(p, SF.r, 0.14, { style: 'shock', dome: false, ground: 0xa09a90 }); };
+  MV.V.stonefall = (p) => { FX().debris(p.clone().setY(p.y + 0.2), rock(), 12, 0.2, 5.5); FX().dust(p, V(0, 0.7, 0), 0xa09a90, 16); G.vfx.nova(p, SF.r, 0.14, { style: 'shock', dome: false, ground: 0xa09a90, walls: 1.1 }); };
   const stonefall = {
     id: 'stonefall', k: 'b', stop: letGo,
     can(e, t, toT, d) {
@@ -183,7 +183,7 @@
         A.vy += SF.G * dt; A.y = Math.max(c.y + SF.low, A.y - A.vy * dt);
         if (A.y <= c.y + SF.low + 0.001) {
           A.hit = A.s; MV.show('stonefall', c); MV.sound('stonefall', c, 1);
-          MV.each(tgt, (t) => { if (H.inRing(t, c, SF.r)) H.hit(e, t, 2.5, { src: 'aoe', from: c, knock: 8, up: 4, shake: 0.9 }); });
+          MV.each(tgt, (t) => { if (H.inRing(t, c, SF.r) && E.openAt(c, t)) H.hit(e, t, 2.5, { src: 'aoe', from: c, knock: 8, up: 4, shake: 0.9 }); });
         }
       }
       bring(e, A, c.y, A.y - c.y);

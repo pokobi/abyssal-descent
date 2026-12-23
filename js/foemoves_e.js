@@ -72,7 +72,7 @@
       if (A.on && !A.hit && A.s > SW.hit) {
         A.hit = true; const f = H.ahead(e);
         G.vfx.slash(V(e.pos.x, e.pos.y + 1.45, e.pos.z), f, SW.R - 0.2, 2.1, 0xb0a490, { r0: SW.R - 1.3, tail: 0.8 });
-        MV.each(tgt, (t) => { if (H.inFan(t, e.pos, A.yaw, SW.R, SW.half) && !H.under(t) && t.pos.y - e.pos.y < 1.5) H.hit(e, t, 0.9, { knock: 7, up: 2, shake: 0.4 }); });
+        MV.each(tgt, (t) => { if (H.inFan(t, e.pos, A.yaw, SW.R, SW.half) && !H.under(t) && t.pos.y - e.pos.y < 1.5 && E.reaches(e, t)) H.hit(e, t, 0.9, { knock: 7, up: 2, shake: 0.4 }); });
       }
       if (A.on && A.s > SW.T) MV.end(e);
       return MV.STAND;
@@ -132,7 +132,7 @@
         const s0 = A.u, s1 = (A.u = Math.min(A.L, CR.o + (A.s - A.t0) * CR.v)), { p, d, got } = A;
         MV.each(tgt, (t) => {
           const u = passed(t, p, d, s0, s1, CR.hw, got); if (u < 0) return;
-          const f = H.floor(p.x + d.x * u, p.y, p.z + d.z * u), y = f == null ? p.y : f; if (H.over(t, y) || t.pos.y < y - 1.2) return;
+          const f = H.floor(p.x + d.x * u, p.y, p.z + d.z * u), y = f == null ? p.y : f; if (H.over(t, y) || t.pos.y < y - 1.2 || !E.openAt(p, t)) return;
           got.push(t.pos.clone()); H.hit(e, t, 0.8, { src: 'aoe', dir: d, knock: 5, up: 1.5, shake: 0.35 });
         });
       }
@@ -219,7 +219,7 @@
       if (A.on && !A.hit && A.s > TG.out * 0.8) {
         A.hit = true; const p = A.p, d = A.d, b = p.clone().addScaledVector(d, A.L);
         MV.each(tgt, (t) => {
-          if (!H.inLane(t, p, b, TG.hw)) return;
+          if (!H.inLane(t, p, b, TG.hw) || !E.reaches(e, t)) return;
           const dealt = H.hit(e, t, 0.6, { shake: 0.4 }), l = Math.hypot(t.pos.x - p.x, t.pos.z - p.z);
           MV.show('tongue', p.x, p.z, l + 0.2); MV.sound('tongue', t.pos.clone().setY(t.pos.y + 1), 1); FX().dust(t.pos.clone().setY(t.pos.y + 0.9), d.clone().negate(), 0x7a4a48, 3);
           // (hauled in to just before its teeth in the time the tongue takes to come back)

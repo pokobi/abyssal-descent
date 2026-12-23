@@ -7,7 +7,11 @@
 //  (e) a barrage called and an area left: nothing of it falls in the next (ult_meteor; the flare's shells go by the same rule);
 //  (f) things left lying: the worlds they lay in are let go of (groundlook.js), and one lying in the world now is not;
 //  (g) a drop of healing on its way to you as you are whole again falls from where it is, not from where it lay;
-//  (h) a gun out of a chest whose shape is not made yet does not hold the frame: it comes as the one that stands for its kind.
+//  (h) a gun out of a chest whose shape is not made yet does not hold the frame: it comes as the one that stands for its kind;
+//  (i) put aside as the screen goes dark in a gate: no area begins in the hall, and the box by the gates is not there;
+//  (j) put aside or given up in the light of the last rift: no clear; gone through it: a clear;
+//  (k) what a foe lets go of over the death screen is not in the next run's bag;
+//  (l) a magazine sold or gone into the cauldron leaves no more rounds than the gun holds; a melted piece's lock goes with it.
 //   node tests/leftover_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -92,6 +96,52 @@ const PORT = +process.env.COOP_PORT || 9867;
     const h = await J(p, `const GL = G.GroundLook, IV = G.Inv; GL.prepReps(); GL.finish(); const W = G.WEAPONS.filter((w) => !['a_ranger'].includes(w.id)).slice(5, 9), out = [];
       for (const w of W) { const it = IV.make('gun', w.id, 1), k = GL._key(it), had = GL._done.has(k), t = performance.now(), L = GL.loot('gun', { it, color: 0xffffff }), ms = performance.now() - t; out.push([had, +ms.toFixed(1), L.group.userData.gl === k, L.group.children.length > 0, !!L.half]); GL.finish(); out[out.length - 1].push(L.group.userData.gl === k); } return out;`);
     check(h.every((r) => r[3] && r[4] && r[5]), `(h) a gun from a chest is there at once and is itself once it is made (ready before, ms, itself at once, seen, its box, itself after: ${JSON.stringify(h)})`);
+
+    // ---- (i) the run put aside as the screen goes dark in the gate, a box standing by the gates
+    const fresh = async () => {
+      await J(p, "const GM = G.game; GM.dev = null; G.ui.clearScreen(); G.player.dead = false; GM.transitioning = false; GM.startRun({ id: 'normal', lv: 0 }, 1); return 1;");
+      await p.until("!!G.game.run && !G.game.run.lobby && !!G.world && !G.game.transitioning", 30000); await sleep(800); await p.running();
+    };
+    const seen = "const GM = G.game; return { hall: !!(G.Lobby && G.Lobby.active), hallWorld: !!G.world.lobby, area: GM.area, state: GM.state, won: !!GM.won, tr: !!GM.transitioning, dark: document.getElementById('fade').classList.contains('on'), light: !!document.getElementById('rift-fade'), boxes: G.Haul.boxes.length };";
+    await fresh(); await go(2);
+    const i0 = await J(p, `const GM = G.game, P = G.player, IV = G.Inv; GM.dev = null; GM.saveRun(2, 'combat'); IV.away(IV.make('valuable', G.VALUABLES[0].id, 1)); ${gate} const went = GM.transitioning, box = G.Haul.boxes.length; GM.state = 'paused'; const can = GM.canSuspend(); GM.suspend(); return { went, box, can };`);
+    await sleep(1800);
+    const i1 = await J(p, seen);
+    check(i0.went && i0.box === 1 && i0.can && i1.hall && i1.hallWorld && i1.area === 0 && !i1.tr && !i1.dark && i1.boxes === 0, `(i) put aside in the gate: in the hall, no area begins there, no box of the area's (${JSON.stringify([i0, i1])})`);
+
+    // ---- (j) given up in the light of the last rift, put aside in it, and gone through it
+    const light = "const GM = G.game, P = G.player; GM.dev = null; GM.saveRun(GM.area, 'combat'); GM.areaCleared = true; G.Rift.open(P.pos.clone(), false); G.Rift.enter();";
+    await fresh(); await go(2);
+    await J(p, `${light} GM.state = 'paused'; GM.suspend(); return 1;`); await sleep(2900);
+    const j1 = await J(p, seen);
+    await fresh(); await go(2);
+    await J(p, `${light} GM.state = 'paused'; GM.abandon(); return 1;`); await sleep(2900);
+    const j2 = await J(p, seen.replace('return {', "return { out: !!document.querySelector('.retreat-panel'), clear: !!document.querySelector('.victory-panel'), "));
+    await fresh(); await go(2);
+    await J(p, `${light} return 1;`); await sleep(2900);
+    const j3 = await J(p, seen.replace('return {', "return { clear: !!document.querySelector('.victory-panel'), "));
+    check(j1.hall && !j1.won && j1.state !== 'modal' && !j1.light && j2.out && !j2.clear && !j2.won && !j2.light && j3.won && j3.clear && !j3.light, `(j) the last light: left or given up in it is no clear, gone through it is one (${JSON.stringify([j1, j2, j3])})`);
+
+    // ---- (k) what a foe lets go of after the end of a run
+    await fresh(); await go(2);
+    const k0 = await J(p, "const GM = G.game, P = G.player, IV = G.Inv; GM.dev = null; P.revives = 0; P.hp = 0; P.dead = true; GM.lastCause = null; GM.playerDied(); const it = IV.make('valuable', G.VALUABLES[0].id, 1); IV.onLoot([it], null); return { owed: G.Haul.pending(), state: GM.state };");
+    await fresh();
+    const k1 = await J(p, "const P = G.player; return { owed: G.Haul.pending(), got: P.bag.items.filter((o) => o.type === 'valuable').length, area: G.game.area };");
+    check(k0.owed === 1 && k0.state === 'dead' && k1.owed === 0 && k1.got === 0 && k1.area === 1, `(k) let go of over the death screen: not in the next run's bag (${JSON.stringify([k0, k1])})`);
+
+    // ---- (l) a magazine sold or gone into the cauldron, a locked piece gone into it
+    await go(2);
+    const l0 = await J(p, `const GM = G.game, P = G.player, W = G.weapons, IV = G.Inv, w = P.weapons[0], out = {};
+      const big = G.ATTACHMENTS.find((a) => { if (a.slot !== 'mag' || !G.attOk(a, w)) return false; const was = w.atts.mag; delete w.atts.mag; w.ver++; const n = W.stats(w).mag; w.atts.mag = a.id; w.ver++; const m = W.stats(w).mag; if (was) w.atts.mag = was; else delete w.atts.mag; w.ver++; return m > n; });
+      if (!big) return { none: 1 };
+      const on = () => { w.atts.mag = big.id; w.ver++; w.mag = W.stats(w).mag; return w.mag; };
+      out.full = on(); G.Areas.alchItems().find((o) => o.uid === 'att:w:0:mag').consume(); out.alch = w.mag; out.cap = W.stats(w).mag; on();
+      const d = G.ARMOR.find((x) => x.slot === G.ARMOR_SLOTS[0].id); IV.equip(P, IV.make('armor', d.id, 1), null); IV.setLock(P, d.slot, true); const L0 = IV.locked(P, d.slot); G.Areas.alchItems().find((o) => o.uid === 'eq:' + d.slot).consume(); P.equip[d.slot] = IV.make('armor', d.id, 1); out.lock = [L0, IV.locked(P, d.slot)];
+      G.Pawn.tab = 'att'; G.Pawn.open(); const row = [...document.querySelectorAll('.pw-row')].find((e) => e.textContent.includes(big.name) && e.textContent.includes('装着中')); const sell = row && row.querySelector('[data-s]'); out.row = !!sell; if (sell) sell.click(); return out;`);
+    await sleep(400);
+    const l1 = await J(p, "const b = [...document.querySelectorAll('.choice')].find((e) => e.textContent.includes('外して売る')); if (b) b.click(); return !!b;"); await sleep(300);
+    const l2 = await J(p, "const w = G.player.weapons[0]; return { mag: w.mag, cap: G.weapons.stats(w).mag, on: w.atts.mag || null };");
+    check(l0.full > l0.cap && l0.alch === l0.cap && l0.row && l1 && !l2.on && l2.mag === l2.cap && l0.lock[0] && !l0.lock[1], `(l) a gun's magazine sold or melted holds no more than it can, a melted piece's lock is gone (${JSON.stringify([l0, l1, l2])})`);
     check(!p.errs.length, 'no errors ' + p.errs.join(' | ').slice(0, 400));
   } catch (e) { fails.push(String(e)); console.error(e); } finally { ch.close(); srv.close(); }
   console.log(fails.length ? `FAILED ${fails.length}` : 'ALL OK'); process.exit(fails.length ? 1 : 0);

@@ -270,7 +270,7 @@
       const g = ghSrc.clone(), mat = ghMat.clone();
       mat.uniforms.uC.value = new THREE.Color(i % 3 === 0 ? 0xc0d6ff : 0x9cbcff);
       g.traverse((o) => { if (o.isMesh) { o.material = mat; o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false; o.renderOrder = 4; } else if (o.isSprite) o.visible = false; });
-      g.visible = false; G.scene.add(g);
+      g.visible = false; g.userData.pool = true; G.scene.add(g); // (pool: game.js scene.updateMatrixWorld)
       ghosts.push({ g, mat, t: 0, life: 1, on: false, n: 0 });
     }
     return true;

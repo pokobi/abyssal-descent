@@ -873,7 +873,7 @@
   // restore helper: remove an already-broken object without effects or loot
   C.removeDestructibleSilent = function (d) {
     if (!d.alive) return;
-    d.alive = false; G.world.removeCollider(d.col); if (d.mesh) G.world.group.remove(d.mesh);
+    d.alive = false; G.world.removeCollider(d.col); if (d.mesh) { G.world.group.remove(d.mesh); G.world.broken.push(d.mesh); }
     const W = G.world;
     for (let z = Math.floor(d.col.z0) - 1; z <= Math.ceil(d.col.z1); z++) for (let x = Math.floor(d.col.x0) - 1; x <= Math.ceil(d.col.x1); x++) {
       const i0 = W.navIdx(x + 0.5, z + 0.5); if (i0 < 0) continue;
@@ -888,7 +888,7 @@
     if (!d.alive) return;
     d.alive = false;
     G.world.removeCollider(d.col);
-    if (d.mesh) { G.world.group.remove(d.mesh); }
+    if (d.mesh) { G.world.group.remove(d.mesh); G.world.broken.push(d.mesh); }
     const mats = G.world.mats;
     G.fx.debris(d.pos, d.mat === 'ceramic' ? mats.ceramic : mats.wood, d.type === 'urn' ? 10 : 12, d.type === 'urn' ? 0.12 : 0.2, 6);
     G.fx.dust(d.pos, null, 0x7a6a50, 6);

@@ -1143,9 +1143,10 @@
   const segDistH = (p, a, b) => { const abx = b.x - a.x, abz = b.z - a.z, l2 = abx * abx + abz * abz || 1e-6; const t = Math.max(0, Math.min(1, ((p.x - a.x) * abx + (p.z - a.z) * abz) / l2)); return Math.hypot(p.x - (a.x + abx * t), p.z - (a.z + abz * t)); };
 
   // What goes out in a line (a ray, a chain, spikes along the floor) stops at the first wall or pillar in its way as it is when it strikes, whoever was seen
-  // when it was begun. toWall: how far from p it gets along d, up to L. open: whether the one it would catch stands in the open to p (chest or waist)
+  // when it was begun. toWall: how far from p it gets along d, up to L. open: whether the one it would catch stands in the open to p (enemies.js: E.reaches,
+  // E.openAt, E.clearTo there are the same for a blow of the body, a burst on the floor and a mark on it)
   const toWall = (p, d, L) => { const r = G.world.raycast(p, d, L); return r ? r.t : L; };
-  const open = (p, t) => { const w = G.world, y = t.pos.y, up = Math.max(0.4, t.eye.y - y); return w.los(p, V(t.pos.x, y + up, t.pos.z)) || w.los(p, V(t.pos.x, y + up * 0.65, t.pos.z)); };
+  const open = (p, t) => E.open(p, t);
   // a lane from a that way, len long, for a ray or a chain: its line goes from the middle of the body to `end`, up or down with the floor its mark stands on
   const laneTo = (a, dir, len, tgt, d) => { const f = G.world.floorBelow(tgt.pos.x, tgt.pos.y + 0.6, tgt.pos.z), k = f > -50 ? Math.max(-0.7, Math.min(0.7, (f - a.y) / Math.max(2, d))) : 0; return { a, dir, len, end: V(a.x + dir.x * len, a.y + 1.2 + k * len, a.z + dir.z * len) }; };
   // how far down it that line gets now: c, where from; p, where it ends; b, the floor of the lane under that; n, how long; wall: stopped by one
@@ -1200,8 +1201,8 @@
       if (L > 0.6 && A.t - A.wind < 1.2) { e.pos.addScaledVector(dv.divideScalar(L), Math.min(L, 26 * dt)); return { x: 0, z: 0, speed: 0, fly: true }; }
       if (!A.hit) {
         A.hit = true; if (e.tele) { G.fx.endTelegraph(e.tele); e.tele = null; }
-        G.vfx.nova(A.c.clone(), R, 0.12, { style: 'shock', dome: false, ground: 0xc8a070 }); G.fx.dust(A.c, V(0, 1, 0), 0x8a7a60, 12); G.sfx.explosion(A.c, 0.4);
-        if (Math.hypot(tgt.pos.x - A.c.x, tgt.pos.z - A.c.z) < R && tgt.pos.y - A.c.y < 1.6) hitP(e, tgt, e.dmg, 'aoe');
+        G.vfx.nova(A.c.clone(), R, 0.12, { style: 'shock', dome: false, ground: 0xc8a070, walls: 1.1 }); G.fx.dust(A.c, V(0, 1, 0), 0x8a7a60, 12); G.sfx.explosion(A.c, 0.4);
+        if (Math.hypot(tgt.pos.x - A.c.x, tgt.pos.z - A.c.z) < R && tgt.pos.y - A.c.y < 1.6 && E.openAt(A.c, tgt)) hitP(e, tgt, e.dmg, 'aoe');
       }
       e.alt = U.rand(3.5, 5); endA(e);
       return { x: 0, z: 0, speed: 0, fly: true };
@@ -1266,7 +1267,7 @@
       if (inWind) return { x: 0, z: 0 };
       if (!A.leapt) { A.leapt = true; const l = Math.max(d, 1), sp = 11; e.vel.x = toT.x / l * sp; e.vel.z = toT.z / l * sp; e.leapUp(5); G.sfx.monster(e.pos, 'groan', e.def.pitch, 0.9); } // (a heavy lunge: the plain lunge's arc, a little slower)
       e.atk = Math.min(1, (A.t - A.wind) * 4);
-      if (!A.hit && Math.hypot(tgt.pos.x - e.pos.x, tgt.pos.z - e.pos.z) < e.radius + 1.15 && Math.abs(tgt.pos.y - e.pos.y) < 1.8) {
+      if (!A.hit && Math.hypot(tgt.pos.x - e.pos.x, tgt.pos.z - e.pos.z) < e.radius + 1.15 && Math.abs(tgt.pos.y - e.pos.y) < 1.8 && E.reaches(e, tgt)) {
         A.hit = true; hitP(e, tgt, e.dmg);
         if (isP(tgt)) { const P = Pl(); P.st.slow = Math.max(P.st.slow || 0, 2.5); G.ui.tint && G.ui.tint('web', 1.2); } else C().slowAlly(tgt, 2.5);
         G.fx.norm && G.fx.norm.spawn(tgt.pos.x, tgt.pos.y + 0.4, tgt.pos.z, 0, 2, 0, 0.6, 0.3, 0.1, 0.5, 0.7, 0.8, 0.6, 4, 0);
@@ -1286,16 +1287,16 @@
       e.atk = Math.min(1, (A.t - A.wind) / 0.15);
       if (!A.hit) {
         A.hit = true; if (e.tele) { G.fx.endTelegraph(e.tele); e.tele = null; }
-        G.vfx.nova(A.c, R, 0.12, { style: 'fire', dome: false, ground: 0xff7030 }); G.fx.debris(A.c.clone().add(V(0, 0.3, 0)), G.world.mats.rock, 6, 0.2, 6);
+        G.vfx.nova(A.c, R, 0.12, { style: 'fire', dome: false, ground: 0xff7030, walls: 1.1 }); G.fx.debris(A.c.clone().add(V(0, 0.3, 0)), G.world.mats.rock, 6, 0.2, 6);
         G.sfx.explosion(A.c, 0.6); Pl().addShake(Math.max(0, 0.6 - Pl().pos.distanceTo(A.c) * 0.04));
-        if (Math.hypot(tgt.pos.x - A.c.x, tgt.pos.z - A.c.z) < R && tgt.pos.y - A.c.y < 0.9 && tgt.pos.y - A.c.y > -1.5) hitP(e, tgt, e.dmg, 'aoe');
+        if (Math.hypot(tgt.pos.x - A.c.x, tgt.pos.z - A.c.z) < R && tgt.pos.y - A.c.y < 0.9 && tgt.pos.y - A.c.y > -1.5 && E.reaches(e, tgt)) hitP(e, tgt, e.dmg, 'aoe');
         C().zone(A.c.clone(), 2.4, 4.5, 'fire', e.dmg * 0.25, { enemy: true, elem: 'fire' });
       }
       if (A.t - A.wind > 0.8) endA(e);
       return { x: 0, z: 0 };
     },
   };
-  // 火吹き職人: a stream of fire swept slowly toward you for a second and a half (step out of the fan)
+  // 火吹き職人: a stream of fire swept slowly toward you for a second and a half (step out of the fan, or behind a wall: neither it nor its picture goes through)
   K.flame = {
     can: (e, tgt, toT, d) => (d < e.def.range && Math.abs(toT.y) < 2.5 ? 0.55 : null),
     update(e, A, dt, tgt, toT, d, inWind) {
@@ -1306,14 +1307,14 @@
       const dy = angDiff(Math.atan2(toT.x, toT.z), e.yaw);
       e.yaw += Math.max(-1.3 * dt, Math.min(1.3 * dt, dy));
       e.atk = 1;
-      const f = V(Math.sin(e.yaw), 0, Math.cos(e.yaw)), o = e.pos.clone().addScaledVector(f, 0.8);
+      const f = V(Math.sin(e.yaw), 0, Math.cos(e.yaw)), b = E.bodyAt(e), o = e.pos.clone().addScaledVector(f, Math.max(0, Math.min(0.8, toWall(b, f, 0.85) - 0.05)));
       A.tick = (A.tick || 0) - dt;
       if (A.tick <= 0) {
         A.tick = 0.25;
-        G.vfx.fan(o.clone().setY(e.pos.y + 0.05), f, R, HALF, 0.3, { col: 0xff6a20 });
-        for (let i = 0; i < 6; i++) { const a = (Math.random() - 0.5) * HALF * 2, r = Math.random() * R; const q = o.clone().addScaledVector(yawed(f, a), r); G.fx.flameLick(q.x, e.pos.y + 0.3 + Math.random() * 0.8, q.z, 0.8, 0xff7020); }
+        G.vfx.fan(o.clone().setY(e.pos.y + 0.05), f, R, HALF, 0.3, { col: 0xff6a20, walls: b.y - e.pos.y });
+        for (let i = 0; i < 6; i++) { const v = yawed(f, (Math.random() - 0.5) * HALF * 2), q = o.clone().addScaledVector(v, Math.random() * toWall(V(o.x, b.y, o.z), v, R)); G.fx.flameLick(q.x, e.pos.y + 0.3 + Math.random() * 0.8, q.z, 0.8, 0xff7020); }
         const rel = V(tgt.pos.x - o.x, 0, tgt.pos.z - o.z), dist = rel.length();
-        if (dist < R && Math.abs(angDiff(Math.atan2(rel.x, rel.z), e.yaw)) < HALF && Math.abs(tgt.pos.y - e.pos.y) < 2.2) hitP(e, tgt, e.dmg, 'ranged');
+        if (dist < R && Math.abs(angDiff(Math.atan2(rel.x, rel.z), e.yaw)) < HALF && Math.abs(tgt.pos.y - e.pos.y) < 2.2 && open(b, tgt)) hitP(e, tgt, e.dmg, 'ranged');
         if (!A.snd) { A.snd = true; G.sfx.fire(o, true); }
       }
       if (t > 1.5) endA(e);
@@ -1410,7 +1411,7 @@
       if (!A.lane) {
         const dir = V(toT.x, 0, toT.z).normalize(), len = Math.min(e.def.range + 2, d + 4), a = e.pos.clone();
         const fy = G.world.floorBelow(a.x, a.y + 1, a.z); if (isFinite(fy) && fy > -50) a.y = fy;
-        A.lane = { a, b: a.clone().addScaledVector(dir, len), dir, len };
+        A.lane = { a, b: a.clone().addScaledVector(dir, E.clearTo(a, dir, len)), dir, len };
         A.tl = G.fx.teleLine(a, A.lane.b, 1.6, A.wind, 0xd06040);
       }
       const dir = A.lane.dir;
@@ -1418,7 +1419,7 @@
       if (A.tl) { G.fx.endTeleLine(A.tl); A.tl = null; G.sfx.monster(e.pos, 'groan', 0.6, 1); }
       e.atk = 1; e.yaw = Math.atan2(dir.x, dir.z);
       const t = A.t - A.wind, SP = 15;
-      if (!A.hit && Math.hypot(tgt.pos.x - e.pos.x, tgt.pos.z - e.pos.z) < 1.5 && Math.abs(tgt.pos.y - e.pos.y) < 1.8) {
+      if (!A.hit && Math.hypot(tgt.pos.x - e.pos.x, tgt.pos.z - e.pos.z) < 1.5 && Math.abs(tgt.pos.y - e.pos.y) < 1.8 && E.reaches(e, tgt)) {
         A.hit = true; hitP(e, tgt, e.dmg, 'melee');
         if (isP(tgt)) { const P = Pl(); P.vel.x += dir.x * 11; P.vel.z += dir.z * 11; P.vel.y = Math.max(P.vel.y, 4); P.grounded = false; }
       }
@@ -1505,11 +1506,12 @@
       if (!A.done) {
         A.done = true; e.atk = 1;
         const f = V(Math.sin(e.yaw), 0, Math.cos(e.yaw)), o = e.pos.clone(); o.y = G.world.floorBelow(o.x, o.y + 0.5, o.z); if (!(o.y > -50)) o.y = tgt.pos.y; // (it hangs out over the void: no floor under it, see smite)
-        G.vfx.fan(o.clone().setY(o.y + 0.05), f, R, HALF, 0.45, { col: 0xdff0ff });
-        for (let i = 0; i < 14; i++) { const a = (Math.random() - 0.5) * HALF * 2, r = Math.random() * R, q = e.pos.clone().addScaledVector(yawed(f, a), r); G.fx.norm.spawn(q.x, o.y + 0.5 + Math.random() * 2, q.z, f.x * 14, 0.5, f.z * 14, 0.5, 0.25, 0.6, 0.9, 0.95, 1, 0.4, 0, 0); }
+        const b = E.bodyAt(e), up = Math.max(1.1, b.y - o.y), W = G.fx.wallsAt(o, up, R, Math.atan2(f.z, f.x), HALF + 0.06); G.vfx.fan(o.clone().setY(o.y + 0.05), f, R, HALF, 0.45, { col: 0xdff0ff, walls: up });
+        // (what it carries with it, too, gets no further than the first wall)
+        for (let i = 0; i < 14; i++) { const d1 = yawed(f, (Math.random() - 0.5) * HALF * 2), r = Math.random() * Math.min(R, W.at(Math.atan2(d1.z, d1.x)) - 0.15), q = o.clone().addScaledVector(d1, Math.max(0, r)), y = o.y + 0.5 + Math.random() * 2, v = Math.min(14, E.clearTo(q, f, 7, 1.1) / 0.5); G.fx.norm.spawn(q.x, y, q.z, f.x * v, 0.5, f.z * v, 0.5, 0.25, 0.6, 0.9, 0.95, 1, 0.4, 0, 0); }
         G.sfx.whoosh(0.6, 0.5);
         const rel = V(tgt.pos.x - e.pos.x, 0, tgt.pos.z - e.pos.z), dist = rel.length();
-        if (dist < R && Math.abs(angDiff(Math.atan2(rel.x, rel.z), e.yaw)) < HALF && Math.abs(tgt.pos.y - o.y) < 4) {
+        if (dist < R && Math.abs(angDiff(Math.atan2(rel.x, rel.z), e.yaw)) < HALF && Math.abs(tgt.pos.y - o.y) < 4 && open(b, tgt)) {
           hitP(e, tgt, e.dmg, 'aoe');
           if (isP(tgt)) { const P = Pl(); P.vel.x += f.x * 15; P.vel.z += f.z * 15; P.vel.y = Math.max(P.vel.y, 5.5); P.grounded = false; }
         }
@@ -1535,7 +1537,7 @@
       if (!A.leapt) { A.leapt = true; const l = Math.max(d, 1), sp = 7.5; e.vel.x = toT.x / l * sp; e.vel.z = toT.z / l * sp; e.leapUp(3.4); }
       const t = A.t - A.wind;
       e.atk = Math.min(1, t * 5);
-      if (!A.hit && Math.hypot(tgt.pos.x - e.pos.x, tgt.pos.z - e.pos.z) < e.radius + 1.0 && Math.abs(tgt.pos.y - e.pos.y) < 1.8) {
+      if (!A.hit && Math.hypot(tgt.pos.x - e.pos.x, tgt.pos.z - e.pos.z) < e.radius + 1.0 && Math.abs(tgt.pos.y - e.pos.y) < 1.8 && E.reaches(e, tgt)) {
         A.hit = true; hitP(e, tgt, e.dmg);
         if (isP(tgt)) { const P = Pl(); P.joltT = JOLT_T; P.joltDmg = e.dmg * 0.12; } else if (tgt.ally && tgt.ally.lay) tgt.ally.lay('jolt', e.dmg * 0.12, JOLT_T, JOLT_TICK);
         const to = tgt.eye ? tgt.eye.clone() : tgt.pos.clone().setY(tgt.pos.y + 1.1);
@@ -1559,7 +1561,7 @@
       if (!A.lane) {
         const dir = V(toT.x, 0, toT.z).normalize(), len = Math.min(e.def.range + 2, d + 3), a = e.pos.clone();
         const fy = G.world.floorBelow(a.x, a.y + 1, a.z); if (isFinite(fy) && fy > -50) a.y = fy;
-        A.lane = { a, b: a.clone().addScaledVector(dir, len), dir, len };
+        A.lane = { a, b: a.clone().addScaledVector(dir, E.clearTo(a, dir, len)), dir, len };
         A.tl = G.fx.teleLine(a, A.lane.b, 1.7, A.wind, 0xffb050);
         sndNet(e.pos, 'mWind');
       }
@@ -1569,7 +1571,7 @@
       const t = A.t - A.wind;
       if (A.stop == null) {
         e.atk = 1; e.yaw = Math.atan2(dir.x, dir.z);
-        if (!A.hit && Math.hypot(tgt.pos.x - e.pos.x, tgt.pos.z - e.pos.z) < e.radius + 0.75 && Math.abs(tgt.pos.y - e.pos.y) < 1.8) {
+        if (!A.hit && Math.hypot(tgt.pos.x - e.pos.x, tgt.pos.z - e.pos.z) < e.radius + 0.75 && Math.abs(tgt.pos.y - e.pos.y) < 1.8 && E.reaches(e, tgt)) {
           A.hit = true; hitP(e, tgt, e.dmg, 'melee');
           if (isP(tgt)) { const P = Pl(); P.vel.x += dir.x * 9; P.vel.z += dir.z * 9; P.vel.y = Math.max(P.vel.y, 3.5); P.grounded = false; }
           sndNet(e.pos, 'mHit');
@@ -1588,11 +1590,11 @@
       e.atk = 0.5; e.wind = Math.min(1, u / RW);
       if (!A.ring && u >= RW) {
         A.ring = true; if (e.tele) { G.fx.endTelegraph(e.tele); e.tele = null; }
-        G.vfx.nova(A.c.clone(), R, 0.3, { style: 'emp', dome: false, ground: 0xa8c0ff });
-        e.model.J.tip.getWorldPosition(_a); for (let i = 0; i < 5; i++) { const a = Math.random() * 6.283, q = A.c.clone().add(V(Math.cos(a) * R * 0.8, 0.05, Math.sin(a) * R * 0.8)); G.fx.arcBolt(_a, q, { col: ARC, w: 0.05, life: 0.13, branches: 1, rough: 0.3 }); }
+        G.vfx.nova(A.c.clone(), R, 0.3, { style: 'emp', dome: false, ground: 0xa8c0ff, walls: 1.1 });
+        e.model.J.tip.getWorldPosition(_a); for (let i = 0; i < 5; i++) { const a = Math.random() * 6.283, v = V(Math.cos(a), 0, Math.sin(a)), q = A.c.clone().addScaledVector(v, E.clearTo(A.c, v, R * 0.8, 1.1)).setY(A.c.y + 0.05); G.fx.arcBolt(_a, q, { col: ARC, w: 0.05, life: 0.13, branches: 1, rough: 0.3 }); }
         G.fx.flash(_a, 0xbcd4ff, 12, 0.12, 8);
         sndNet(A.c, 'mRing');
-        if (Math.hypot(tgt.pos.x - A.c.x, tgt.pos.z - A.c.z) < R && tgt.pos.y - A.c.y < 1.8 && tgt.pos.y - A.c.y > -1.2) hitP(e, tgt, e.dmg * 0.8, 'aoe');
+        if (Math.hypot(tgt.pos.x - A.c.x, tgt.pos.z - A.c.z) < R && tgt.pos.y - A.c.y < 1.8 && tgt.pos.y - A.c.y > -1.2 && E.openAt(A.c, tgt)) hitP(e, tgt, e.dmg * 0.8, 'aoe');
       }
       if (u > RW + 0.35) endA(e);
       return { x: 0, z: 0, speed: 0 };
@@ -1640,11 +1642,11 @@
       if (T0 < ZAP_T && T >= ZAP_T) {
         // the charge goes out of it into the floor about it: it hurts whoever is in the ring - on each screen, that screen's own player
         const p = e.pos;
-        for (let i = 0; i < 7; i++) { const a = R() * 6.283, r = ZAP_R * (0.45 + R() * 0.55), q = V(p.x + Math.cos(a) * r, p.y + 0.05, p.z + Math.sin(a) * r); const fy = G.world.floorBelow(q.x, p.y + 1, q.z); if (isFinite(fy) && fy > -50) q.y = fy + 0.03; G.fx.arcBolt(c, q, { col: 0xd0e0ff, w: 0.05, life: 0.14, branches: 1, rough: 0.3 }); G.fx.sparks(q, V(0, 1, 0), 3, 0xd8e4ff, 4); }
+        for (let i = 0; i < 7; i++) { const a = R() * 6.283, v = V(Math.cos(a), 0, Math.sin(a)), q = p.clone().addScaledVector(v, E.clearTo(p, v, ZAP_R * (0.45 + R() * 0.55), 1.1)).setY(p.y + 0.05); const fy = G.world.floorBelow(q.x, p.y + 1, q.z); if (isFinite(fy) && fy > -50) q.y = fy + 0.03; G.fx.arcBolt(c, q, { col: 0xd0e0ff, w: 0.05, life: 0.14, branches: 1, rough: 0.3 }); G.fx.sparks(q, V(0, 1, 0), 3, 0xd8e4ff, 4); }
         G.fx.flash(c, 0xbcd4ff, 14, 0.14, 7);
-        G.vfx.nova(p.clone(), ZAP_R, 0.22, { style: 'emp', dome: false, ground: 0xa8c0ff });
+        G.vfx.nova(p.clone(), ZAP_R, 0.22, { style: 'emp', dome: false, ground: 0xa8c0ff, walls: 1.1 });
         snd(c, 'wZap');
-        const P = Pl(); if (!P.dead && Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < ZAP_R + 0.3 && Math.abs(P.pos.y - p.y) < 1.8) C().damagePlayer(e.dmg * 0.7, { src: 'aoe', attacker: e, pos: c, elem: 'shock' });
+        const P = Pl(); if (!P.dead && Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < ZAP_R + 0.3 && Math.abs(P.pos.y - p.y) < 1.8 && E.openAt(p, { pos: P.pos, eye: P.chestPos() })) C().damagePlayer(e.dmg * 0.7, { src: 'aoe', attacker: e, pos: c, elem: 'shock' });
       }
       if (T > ZAP_T && T < ZAP_T + 1.5 && R() < dt * 4) G.fx.arcsOn(c, 0.3, 0.4, 1, ARC);
     },

@@ -221,8 +221,10 @@
   // the guardians come into the area with its first frame of play (so every screen of a shared game has the area built first)
   function pump() {
     const q = H.plan, GM = G.game;
-    if (!q || q.done) return;
+    if (!q) return;
+    // (first of all: a plan carried out was kept past its area, and the whole world of it with it, till the next hunt)
     if (G.world !== q.w) { H.plan = null; return; }
+    if (q.done) return;
     if (GM.stage !== 'elite' || GM.state !== 'playing' || GM.transitioning || !GM.run) return;
     q.done = true;
     // (a guest's copies come from the host)

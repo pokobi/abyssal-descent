@@ -94,6 +94,31 @@
     return l;
   }
 
+  // ---------------- a word too long for the line ----------------
+  // PeerJS carries no word of 16300 bytes or more as json (it says 'message-too-big' and sends none of it; the line itself stands). Such a
+  // word goes over in pieces, one right after another - { t: '_pc', k: which, n: of how many, d: its part of the text } - and is put together
+  // again on the other side before anybody reads it (the line keeps its order). 5000 letters a piece: under the limit whatever they are
+  // (three bytes each at most). None longer than PC_MAX pieces is sent or taken; what is broken, or left off halfway, is dropped
+  const PC = '_pc', PC_LEN = 5000, PC_MAX = 120;
+  N.pieces = function (m) {
+    const s = JSON.stringify(m), n = Math.ceil(s.length / PC_LEN), out = [];
+    if (n > PC_MAX) { console.warn('coop: a word too long to send', m.t, s.length); return out; }
+    for (let k = 0; k < n; k++) out.push({ t: PC, k, n, d: s.slice(k * PC_LEN, (k + 1) * PC_LEN) });
+    return out;
+  };
+  // (one for each line: given all that comes in, it gives back what is to be read, undefined while there is nothing)
+  N.joiner = function () {
+    let got = null, n = 0;
+    return (m) => {
+      if (!m || m.t !== PC) { got = null; return m; }
+      if (m.k === 0) { got = []; n = m.n; }
+      if (!got || m.n !== n || m.k !== got.length || !Number.isInteger(n) || n < 1 || n > PC_MAX || typeof m.d !== 'string' || m.d.length > PC_LEN) { got = null; return undefined; }
+      got.push(m.d); if (got.length < n) return undefined;
+      const s = got.join(''); got = null;
+      try { return JSON.parse(s); } catch (e) { return undefined; }
+    };
+  };
+
   // ---------------- PeerJS ----------------
   let peerLoad = null;
   // (the script is marked data-opt: index.html's "the game did not load" notice is not for it)
@@ -144,11 +169,13 @@
       }, () => { if (!closed) set('fail', 'load'); });
     };
     const wire = (l, c) => {
-      l.send = (m) => { if (l.open) { try { c.send(m); } catch (e) { /* the line is going */ } } };
+      // (too long: said by PeerJS within the call itself, so only such a word is ever made into text twice)
+      const join = N.joiner(); let big = false;
+      l.send = (m) => { if (!l.open) return; big = false; try { c.send(m); if (big) for (const q of N.pieces(m)) c.send(q); } catch (e) { /* the line is going */ } };
       l.close = () => { try { c.close(); } catch (e) { /* gone */ } l._end(); };
-      c.on('data', (m) => l._data(m));
+      c.on('data', (m) => { const w = join(m); if (w !== undefined) l._data(w); });
       c.on('close', () => { pending.delete(l); l._end(); });
-      c.on('error', () => { pending.delete(l); l._end(); });
+      c.on('error', (e) => { if (e && e.type === 'message-too-big') { big = true; return; } pending.delete(l); l._end(); });
     };
     o.connect = (l) => {
       let c; try { c = peer.connect(PREFIX + l.id, { reliable: true, serialization: 'json', metadata: { k: l.kind } }); } catch (e) { setTimeout(() => { l.na = true; l._end(); }, 0); return; }

@@ -114,7 +114,7 @@
       if (A.gone && A.u < A.L) {
         // (caught as it goes by: jumped over, or stepped off its line, it is past)
         const u0 = A.u, u1 = (A.u = Math.min(A.L, (A.s - A.t0) * RK.v)), n = ++A.n, a = A.a, f = A.f;
-        MV.each(tgt, (t) => { const x = t.pos.x - a.x, z = t.pos.z - a.z, s = x * f.x + z * f.z; if (s < u0 - RK.r - 0.2 || s > u1 + RK.r + 0.2 || Math.abs(x * f.z - z * f.x) > RK.r + 0.3) return; const y = H.floor(t.pos.x, a.y, t.pos.z), fy = y == null ? a.y : y; if (Math.abs(t.pos.y - fy) > 1.5 || H.over(t, fy) || !once(A, t, n)) return; H.hit(e, t, 1, { src: 'aoe', from: a, dir: f, knock: 9, up: 3, shake: 0.5 }); });
+        MV.each(tgt, (t) => { const x = t.pos.x - a.x, z = t.pos.z - a.z, s = x * f.x + z * f.z; if (s < u0 - RK.r - 0.2 || s > u1 + RK.r + 0.2 || Math.abs(x * f.z - z * f.x) > RK.r + 0.3) return; const y = H.floor(t.pos.x, a.y, t.pos.z), fy = y == null ? a.y : y; if (Math.abs(t.pos.y - fy) > 1.5 || H.over(t, fy) || !E.openAt(a, t) || !once(A, t, n)) return; H.hit(e, t, 1, { src: 'aoe', from: a, dir: f, knock: 9, up: 3, shake: 0.5 }); });
         if (A.u >= A.L) A.ids = null;
       }
       if (A.s > Math.max(1, RK.go + A.L / RK.v)) MV.end(e);
@@ -311,7 +311,7 @@
         A.L.forEach((o, i) => { const m = A.at[i]; if (!m || !holds(m)) return; if (o.alive) G.fx.teleMove(m.o, H.onFloor(o.pos)); else { MV.wipe([m], true); A.at[i] = null; } });
         if (A.s >= BB.fuse) {
           A.blown = true; const L = A.L.filter((o) => o.alive && !o.dying), at = L.map((o) => H.onFloor(o.pos)); A.L = [];
-          for (const c of at) { MV.show('boneBurst', c, BB.r); MV.sound('boneBurst', c); G.vfx.nova(c.clone(), BB.r, 0.16, { style: 'shock', dome: false, ground: 0xc8c0a0 }); FX().flash(V(c.x, c.y + 1, c.z), 0xc8d0a0, 16, 0.16, 8); }
+          for (const c of at) { MV.show('boneBurst', c, BB.r); MV.sound('boneBurst', c); G.vfx.nova(c.clone(), BB.r, 0.16, { style: 'shock', dome: false, ground: 0xc8c0a0, walls: 1.1 }); FX().flash(V(c.x, c.y + 1, c.z), 0xc8d0a0, 16, 0.16, 8); }
           // (all at one moment: whoever stands within reach of two of them is caught once)
           if (at.length) MV.each(tgt, (t) => { const c = at.find((p) => H.inRing(t, p, BB.r, 2) && H.sees(V(p.x, p.y + 1, p.z), V(t.pos.x, t.pos.y + 1, t.pos.z))); if (c) H.hit(e, t, 2, { src: 'explosion', from: c, knock: 9, up: 4, shake: 0.7 }); });
           for (const o of L) { o.noReward = true; o.hp = 0; o.die({ src: 'clear' }); o.model.group.visible = false; }
@@ -485,7 +485,7 @@
   MV.S.overWarn = (pos) => G.sfx.make(pos, 0.9, 0.7, (k) => { k.tn({ type: 'triangle', f0: 380, f1: 1250, g: 0.24, a: 0.6, d: 0.1 }); k.nz({ f: [['bandpass', 1400, 2, 4200, 0.7]], g: 0.3, a: 0.6, d: 0.08 }); });
   MV.S.overRing = (pos) => G.sfx.make(pos, 1.1, 1, (k) => { k.nz({ f: [['highpass', 1500]], g: 0.9, a: 0.001, d: 0.09 }); k.nz({ f: [['bandpass', 3000, 0.8, 700, 0.3]], g: 0.8, a: 0.004, d: 0.32 }); k.tn({ type: 'sawtooth', lp: 1800, f0: 160, f1: 52, g: 0.6, a: 0.001, d: 0.3 }); k.tn({ f0: 84, f1: 40, g: 0.8, a: 0.001, d: 0.26 }); });
   MV.S.overDead = (pos) => G.sfx.make(pos, 2.2, 1, (k) => { k.tn({ type: 'sawtooth', lp: 1300, f0: 190, f1: 24, g: 0.45, a: 0.01, d: 1.2 }); k.tn({ type: 'triangle', f0: 1250, f1: 110, g: 0.12, a: 0.01, d: 1 }); k.nz({ t: k.t + 0.25, buf: 'pink', f: [['bandpass', 2400, 0.8, 1100, 1]], g: 0.4, a: 0.1, d: 1.1 }); for (let i = 0; i < 4; i++) k.nz({ t: k.t + 1 + i * 0.22, f: [['bandpass', k.vr(1900, 0.2), 9]], g: 0.3, a: 0.001, d: 0.03 }); });
-  MV.V.overRing = (c, r) => { for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + R(-0.25, 0.25), p = V(c.x + cos(a) * r * 0.9, c.y + 0.08, c.z + sin(a) * r * 0.9); FX().arcBolt(V(c.x + cos(a) * 0.4, c.y + R(0.5, 1), c.z + sin(a) * 0.4), p, { col: ARC, w: 0.045, life: 0.14, branches: 1, rough: 0.32 }); if (i % 2) FX().sparks(p, UP, 3, 0xffd0a0, 3); } FX().decal(V(c.x, c.y + 0.02, c.z), UP, 'scorch', 1.6, true); };
+  MV.V.overRing = (c, r) => { const W = FX().wallsAt(c, 1.1, r); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + R(-0.25, 0.25), d = Math.min(r * 0.9, W.at(a)), p = V(c.x + cos(a) * d, c.y + 0.08, c.z + sin(a) * d); FX().arcBolt(V(c.x + cos(a) * 0.4, c.y + R(0.5, 1), c.z + sin(a) * 0.4), p, { col: ARC, w: 0.045, life: 0.14, branches: 1, rough: 0.32 }); if (i % 2) FX().sparks(p, UP, 3, 0xffd0a0, 3); } FX().decal(V(c.x, c.y + 0.02, c.z), UP, 'scorch', 1.6, true); };
   // (each time it lets go: at 2.9, 5.9, 8.9 and 11.9 s of its twelve)
   const letGoAt = (el) => Math.floor((el + 0.1) / OV.gap);
   MV.B.overcharge = {
@@ -494,7 +494,7 @@
     off(e, real, b) { if (b.ring) { MV.wipe([b.ring], false); b.ring = null; } if (real && e.alive && !e.dying) { MV.buff(e, 'spent'); if (e.attackState) G.FieldFoes.endA(e, OV.down); e.atkCd = Math.max(e.atkCd, OV.down); } },
     tick(e, dt, b) {
       const n = letGoAt(OV.T - b.t); if (n <= b.n) return; b.n = n;
-      const c = H.onFloor(e.pos); G.vfx.nova(c.clone(), OV.r, 0.24, { style: 'emp', dome: false, ground: 0xa8c0ff }); MV.show('overRing', c, OV.r); MV.sound('overRing', c); FX().flash(V(c.x, c.y + 0.9, c.z), ARC, 24, 0.16, 10);
+      const c = H.onFloor(e.pos); G.vfx.nova(c.clone(), OV.r, 0.24, { style: 'emp', dome: false, ground: 0xa8c0ff, walls: 1.1 }); MV.show('overRing', c, OV.r); MV.sound('overRing', c); FX().flash(V(c.x, c.y + 0.9, c.z), ARC, 24, 0.16, 10);
       MV.each(e.target(), (t) => { if (H.inRing(t, c, OV.r, 1.9) && H.sees(V(c.x, c.y + 0.9, c.z), V(t.pos.x, t.pos.y + 0.9, t.pos.z))) as(e, 'overcharge', () => H.hit(e, t, OV.k, { src: 'shock', from: c, shake: 0.25 })); });
     },
     // the lamp racing round, small arcs over the hull; before each, the reach of it marked on the floor under it, going along with it

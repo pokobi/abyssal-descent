@@ -1333,6 +1333,7 @@
       this.lightSources = [];
       this.interactables = [];
       this.destructibles = [];
+      this.broken = []; // (what stood here and was broken: out of the scene, its shapes let go of with the area's - never in the middle of a fight)
       this.triggers = [];
       this.animated = [];
       this.waterZones = [];
@@ -2426,7 +2427,8 @@
     }
     dispose(scene) {
       scene.remove(this.group);
-      this.group.traverse((o) => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); });
+      for (const r of [this.group, ...this.broken]) r.traverse((o) => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); });
+      this.broken.length = 0;
       // the textures made for one thing of this world (a sign's face, a price tag, a dropped item's mark: userData.own, textures.js textTex,
       // props.js label). Materials and the shared textures stay: the next world may use them, and making them again would stall it.
       // (Left alone, the own ones piled up on the GPU area after area. One a cache still holds is only sent up again when next used.)
@@ -2434,8 +2436,8 @@
       this.group.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : null; if (ms) for (const m of ms) if (m && m.map && m.map.userData && m.map.userData.own) own.add(m.map); });
       for (const t of own) t.dispose();
       // (the far country's materials know their world, levelgen.js farMat, and the renderer keeps every material with a shader of its own
-      // for good: through them every area of a run stayed in memory, some 20 MB each)
-      if (this._far) this._far.mtn.userData.w = this._far.bld.userData.w = null;
+      // for good: through them every area of a run stayed in memory, some 20 MB each. They go on to the next area)
+      if (this._far) G.LevelGen.farBack(this);
     }
   }
   World.SKY_Y = 500; // the top of a skyCap: high over anything a hook or a jump reaches

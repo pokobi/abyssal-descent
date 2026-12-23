@@ -605,7 +605,7 @@
       const L = r.xb - r.xa, n = Math.max(24, Math.round(L / 0.115));   // links overlap: a ring every 11 cm
       const im = new THREE.InstancedMesh(linkGeo(), ropeMat(), n); im.frustumCulled = false; im.castShadow = true;
       w.group.add(im);
-      S.ropes.push({ r, L, n, im, bob: 0, bobV: 0, load: 0, tp: 0.5, on: false });
+      S.ropes.push({ r, L, n, im, bob: 0, bobV: 0, load: 0, tp: 0.5, on: false, bob0: NaN, load0: 0, tp0: 0.5 });
     }
     // cell gates: thick bars of blackened iron (the same metal texture as the bars around them, darker), riveted rails, a cross brace and a brass lock plate;
     // a plain dark-iron frame marks the doorway and stays when the gate swings open or falls. Nothing glows: it should belong to the dungeon. The bars tint towards rust as they are battered.
@@ -663,9 +663,10 @@
   const linkGeo = () => _lg || (_lg = new THREE.TorusGeometry(0.5, 0.17, 6, 12));
   const tri = (t, p) => (t < p ? t / Math.max(p, 1e-3) : (1 - t) / Math.max(1 - p, 1e-3));
   // height drop (+) of the rope at t (0..1 along it): a slight sag of its own, deeper under your weight
-  function shape(b, t) {
+  // (a plain number: it is asked for twice a link, every link, every frame)
+  function dip(b, t) {
     const s = Math.sin(Math.PI * t);
-    return { dy: 0.12 * s + b.load * 0.5 * Math.sin(Math.PI * b.tp) * tri(t, b.tp) + b.bob * s, dz: 0 };
+    return 0.12 * s + b.load * 0.5 * Math.sin(Math.PI * b.tp) * tri(t, b.tp) + b.bob * s;
   }
   const _o = new THREE.Object3D();
   S.update = function (dt) {
@@ -676,10 +677,13 @@
       b.bobV += (-40 * b.bob - 3 * b.bobV) * dt; b.bob += b.bobV * dt;
       b.load = U.damp(b.load, b.on ? 1 : 0, 6, dt);
       if (Pp && dt && Math.abs(Pp.x - (r.xa + r.xb) / 2) > 70 && Math.abs(Pp.z - r.z) > 70) continue;
+      // (hanging as it was last drawn, to a tenth of a millimetre: nothing to work out, nothing to send to the renderer)
+      if (Math.abs(b.bob - b.bob0) < 1e-4 && Math.abs(b.load - b.load0) < 1e-4 && (b.load < 1e-3 || b.tp === b.tp0)) continue;
+      b.bob0 = b.bob; b.load0 = b.load; b.tp0 = b.tp;
       for (let i = 0; i < b.n; i++) {
-        const t = (i + 0.5) / b.n, sh = shape(b, t), t2 = Math.min(1, t + 0.5 / b.n), sh2 = shape(b, t2);
-        _o.position.set(r.xa + t * b.L, r.y - sh.dy - 0.05, r.z);
-        _o.rotation.set(i % 2 ? Math.PI / 2 : 0, 0, -Math.atan2(sh2.dy - sh.dy, (t2 - t) * b.L));
+        const t = (i + 0.5) / b.n, dy = dip(b, t), t2 = Math.min(1, t + 0.5 / b.n), dy2 = dip(b, t2);
+        _o.position.set(r.xa + t * b.L, r.y - dy - 0.05, r.z);
+        _o.rotation.set(i % 2 ? Math.PI / 2 : 0, 0, -Math.atan2(dy2 - dy, (t2 - t) * b.L));
         _o.scale.set(0.2, 0.13, 0.13); _o.updateMatrix(); b.im.setMatrixAt(i, _o.matrix);
       }
       b.im.instanceMatrix.needsUpdate = true;
@@ -710,7 +714,7 @@
       if (Pl.pos.x <= r.xa || Pl.pos.x >= r.xb || Pl.vel.y > 0.5) { b.on = false; continue; }
       const t = (Pl.pos.x - r.xa) / b.L;
       if (b.on || b.load < 0.05) b.tp = t;
-      const sh = shape(b, t), h = r.y - sh.dy, dz = Pl.pos.z - (r.z + sh.dz);
+      const h = r.y - dip(b, t), dz = Pl.pos.z - r.z;
       if (Math.abs(dz) > (b.on ? 0.26 : 0.34) || Pl.pos.y > h + 0.15 || Pl.pos.y < h - 0.7) { b.on = false; continue; }
       if (!b.on) { // landing: the rope dips and starts to swing
         const f = Math.min(12, Math.max(0, -(preVy || 0)));

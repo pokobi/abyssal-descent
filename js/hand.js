@@ -5,8 +5,9 @@
 // does, and the joints go with each other as a hand's do (the last joint of a finger with the one before it, a finger with its
 // neighbours, the little-finger side of the palm closing deeper in a fist). The skin follows the bones by dual quaternions (a bent
 // knuckle keeps its volume), worked on the CPU, so the hands need no other shader.
-//   X.openHand(): a hand to move, pose(f, t, w) each frame; X.hand(right, fist): closed on a grip; X.fistBare(right): a fist closed on
-//   nothing; X.HAND_WRIST: the cuff's end on the hand that grips; X.warmHands: made behind the loading screen.
+//   X.openHand(f, t, w): a hand to move, pose(f, t, w) each frame; X.giveHand(it): given back when it is done with, for the next to
+//   take; X.hand(right, fist): closed on a grip; X.fistBare(right): a fist closed on nothing; X.HAND_WRIST: the cuff's end on the hand
+//   that grips; X.warmHands: made behind the loading screen.
 // The hand's space: the wrist joint at the origin, the palm to -y, the fingers to -z, the thumb to -x (a right hand), the forearm +z.
 (function () {
   const X = G.GFX, D = G.HandData;
@@ -343,7 +344,17 @@ vec3 hPerturb(vec3 sp, vec3 sn, vec2 dh, float fd) {
   // pose(f, t, w): f, the four fingers (first to little), each [knuckle, middle joint, last joint, spread]; t, the thumb [root, first
   // joint, second joint, spread]; w (if given) the wrist [bent to the palm, bent to the little finger] - the cuff and the sleeve go with
   // the forearm (cuff(at, dir) gives where). Radians, 0 the hand laid flat; each held within LIM, the joints going with each other
-  X.openHand = function () {
+  // One done with is given back (X.giveHand) and is the next one asked for, bent afresh as it is taken: a hand made for each use stayed
+  // with the renderer for good, some 170 KB of it (and to throw its shapes away would take the corners every hand shares with them).
+  // Whoever gives one back has taken its meshes out of the view and keeps no hold of it
+  const spare = [];
+  X.openHand = function (f, t, w) {
+    const oh = spare.pop() || makeHand();
+    oh.out = true; oh.pose(f || null, t || null, w || null);
+    return oh;
+  };
+  X.giveHand = (oh) => { if (oh && oh.out) { oh.out = false; spare.push(oh); } };
+  function makeHand() {
     const M = mesh(), pa = new THREE.BufferAttribute(Float32Array.from(M.pos), 3), na = new THREE.BufferAttribute(Float32Array.from(M.nor), 3);
     pa.setUsage(THREE.DynamicDrawUsage); na.setUsage(THREE.DynamicDrawUsage);
     const own = parts(pa, na);
@@ -353,8 +364,7 @@ vec3 hPerturb(vec3 sp, vec3 sn, vec2 dh, float fd) {
     // (what cuff gives back is one object, kept: made anew each call it was a new object every frame)
     const cr = { at: null, dir: null };
     const cuff = (at, dir) => { const a = _cuffA; a.set(A); A.set(ang); place(); cr.at = at || new V3(); cr.dir = dir || new V3(); cuffNow(cr.at, cr.dir); A.set(a); return cr; };
-    pose(null, null, null);
-    return { hand: own.hand, pad: own.pad, strap: own.strap, pose, cuff, rest: REST };
+    return { hand: own.hand, pad: own.pad, strap: own.strap, pose, cuff, rest: REST, out: false };
   };
 
   // ---- closed on something. Each grip: the fingers' and thumb's angles, the wrist's, and from - how the hand's space is laid in the

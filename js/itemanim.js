@@ -228,20 +228,20 @@
     // (opt.tilt: the hilt laid across the palm, from the root of the first finger to the heel of the hand - the hand turned that far
     // about the line through the back of the hand, the grip's x - so that what it holds can run on from the forearm: a thrusting sword)
     if (opt && opt.tilt) { const q = new THREE.Quaternion().setFromAxisAngle(new V3(1, 0, 0), opt.tilt); hq.quaternion.premultiply(q); hq.position.applyQuaternion(q); }
-    const oh = X.openHand();
+    const w = [H.GRIP.fist.w[0], H.GRIP.fist.w[1]], oh = X.openHand(F.f, F.t, w);
     hq.add(new THREE.Mesh(oh.hand, M.glove), new THREE.Mesh(oh.pad, W.gloveDk || M.glove), new THREE.Mesh(oh.strap, W.gloveDk || M.glove));
     const arm = new THREE.Group(); mr.add(arm);
     if (!sleeveParts(arm, SLV_LEN)) { const a = cyl(arm, M.sleeve, 0.038, SLV_LEN, 0, 0, SLV_LEN / 2); a.rotation.x = HX; }
     // (the upper arm: from the sleeve's end, over the elbow, to the shoulder - where a hand is held far out the elbow comes into view)
     if (!UPG.c) { UPG.c = new THREE.CylinderGeometry(0.047, 0.056, 1, 20, 1, true); UPG.e = new THREE.SphereGeometry(0.049, 18, 12); }
     const up = new THREE.Mesh(UPG.c, M.sleeve), el = new THREE.Mesh(UPG.e, M.sleeve); g.add(up, el); up.visible = el.visible = false;   // (shown once laid: aim)
-    g.userData.hold = { oh, hq, mr, arm, right, f: F.f, t: F.t, w: [H.GRIP.fist.w[0], H.GRIP.fist.w[1]], sh: shoulderOf(right), roll: !!(opt && opt.roll), up, el,
+    g.userData.hold = { oh, hq, mr, arm, right, f: F.f, t: F.t, w, sh: shoulderOf(right), roll: !!(opt && opt.roll), up, el,
       // (rollTo's state, numbers from the start (ps: posed yet): a field once null holds each new number in a box of its own, made anew
       // at every write)
       phi: 0.5, th: 0.5, ps: 0, lt: 0.5, wt: 0.5, wdt: 0.5, fx: 0.5, lc: 0.5, gk: 0, tp: 0.5, tt: 0.5 };
     g.userData.arm = arm;
     g.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } });
-    oh.pose(F.f, F.t, g.userData.hold.w); placeSleeve(g.userData.hold);
+    placeSleeve(g.userData.hold);
     live.add(g);
     return g;
   }
@@ -625,6 +625,11 @@
   IA.mats = () => mats();
   // a hand closed on a thing (fit: IA.fitAround), its forearm in its sleeve; one of hand.js's is bent to its elbow by IA.aim
   IA.hand = (p, right, fit, opt) => { mats(); return hand(p, right, fit, opt); };
+  // the holding hands in o, which is out of the view for good: given back to hand.js for the next to take
+  IA.release = function (o) {
+    const L = []; if (o) o.traverse((g) => { if (g.userData.hold) L.push(g); });
+    for (const g of L) { const h = g.userData.hold; g.userData.hold = null; live.delete(g); for (const m of h.hq.children.slice()) h.hq.remove(m); G.GFX.giveHand(h.oh); }
+  };
   // one of gfx.js's item shapes, made of these materials (to show a thing as it lies, apart from its use)
   IA.shape = (name, id) => { mats(); const g = new THREE.Group(); putG(g, name, id); return g; };
   // an item as it is shown in the world - on a shop's stand, lying on the ground - rather than in the hand: its own shape (the tools
@@ -668,9 +673,16 @@
       const k = new THREE.Group(), c = new THREE.Group(); p.add(k); k.add(c);
       const g = hand(k, true, null, { roll: true }), co = [c];
       if (g.userData.hold) for (let i = 0; i < 240; i++) { k.rotation.set(Math.sin(i * 0.7) * 1.2, i * 0.37, Math.cos(i * 0.9) * 0.8); k.position.set(0.2, -0.2, -0.4); k.updateMatrixWorld(true); aim(g, co); }
-      p.remove(k); live.delete(g);
+      p.remove(k); IA.release(k);
     } catch (e) { /* compiled when used */ }
   };
+  // the shapes of the kit's flap (Wk wide, Dk deep), made once
+  let FLG = null;
+  function flapGeo(Wk, Dk) {
+    if (FLG) return FLG;
+    const RB = G.GFX && G.GFX.makeRbox, slab = (w, h, d, r) => (RB ? RB(w, h, d, r, 1) : new THREE.BoxGeometry(w, h, d));
+    return (FLG = { top: slab(Wk * 0.98, 0.0032, Dk + 0.006, 0.0014), drop: slab(Wk * 0.96, 0.026, 0.0032, 0.0014), edge: slab(Wk * 0.97, 0.0024, 0.0036, 0.001), stud: new THREE.CylinderGeometry(0.0042, 0.0046, 0.003, 12).rotateX(HX) });
+  }
   // the dose: the left forearm held out (the kit hanging by its strap from the fist, for the kit's syrette), the right hand brings the
   // needle in from above and puts it in the top of the forearm (see jabAt)
   function playInject(c) {
@@ -693,12 +705,11 @@
       const Wk = 0.1, Dk = 0.036, y0 = -0.05, cv = tg['m:canvas'] || [];
       if (cv[1]) cv[1].visible = false;
       const flap = new THREE.Group(); flap.position.set(0, y0 + 0.004, -Dk / 2 - 0.001); pouch.add(flap);
-      const RB = G.GFX && G.GFX.makeRbox, slab = (w, h, d, r) => (RB ? RB(w, h, d, r, 1) : new THREE.BoxGeometry(w, h, d));
-      const top = new THREE.Mesh(slab(Wk * 0.98, 0.0032, Dk + 0.006, 0.0014), M.canvas); top.position.set(0, 0.0026, Dk / 2 + 0.003); flap.add(top);
+      const fg = flapGeo(Wk, Dk), top = new THREE.Mesh(fg.top, M.canvas); top.position.set(0, 0.0026, Dk / 2 + 0.003); flap.add(top);
       const hinge2 = new THREE.Group(); hinge2.position.set(0, 0.0026, Dk + 0.0056); flap.add(hinge2);
-      const drop = new THREE.Mesh(slab(Wk * 0.96, 0.026, 0.0032, 0.0014), M.canvas); drop.position.set(0, -0.012, 0.0004); hinge2.add(drop);
-      const edge = new THREE.Mesh(slab(Wk * 0.97, 0.0024, 0.0036, 0.001), M.canvasDk); edge.position.set(0, -0.0246, 0.0004); hinge2.add(edge);
-      const stud = new THREE.Mesh(new THREE.CylinderGeometry(0.0042, 0.0046, 0.003, 12).rotateX(HX), M.brassOld); stud.position.set(0, -0.0196, 0.0026); hinge2.add(stud);
+      const drop = new THREE.Mesh(fg.drop, M.canvas); drop.position.set(0, -0.012, 0.0004); hinge2.add(drop);
+      const edge = new THREE.Mesh(fg.edge, M.canvasDk); edge.position.set(0, -0.0246, 0.0004); hinge2.add(edge);
+      const stud = new THREE.Mesh(fg.stud, M.brassOld); stud.position.set(0, -0.0196, 0.0026); hinge2.add(stud);
       const tab = new THREE.Object3D(); tab.position.set(0, -0.022, 0.006); hinge2.add(tab);
       const inside = []; for (const k of ['linen', 'rollEnd', 'glassBrown', 'cork', 'steel', 'label', 'dark']) for (const o of tg['m:' + k] || []) inside.push(o);
       // (where the hand goes into it: the middle of its mouth, a little towards the eye)
@@ -1154,7 +1165,7 @@
     if (!on && c.out > 0.97) { root.remove(c.g); mn = null; }
   }
   IA.mendUp = () => !!mn && mn.out < 0.8;   // (the hands of a mend still up: the gun stays down)
-  function drop(c) { root.remove(c.g); if (c.fore) root.remove(c.fore); for (const r of c.rel) if (r.obj.parent === root) root.remove(r.obj); }
+  function drop(c) { root.remove(c.g); IA.release(c.g); if (c.fore) root.remove(c.fore); for (const r of c.rel) if (r.obj.parent === root) root.remove(r.obj); }
   // the whole pose of a use at moment k of it (a function of k alone: a use can be set to any moment of it)
   function pose(c, k) {
     const v = c.vis, pl = c.plan;

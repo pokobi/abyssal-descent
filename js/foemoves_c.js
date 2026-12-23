@@ -10,9 +10,9 @@
   // struck by it once: again within a step of where it was struck a frame ago is the same one (there is no telling them apart by name)
   const once = G.FoeMoves.once;
   // whoever the front of what runs down its line (at s1 now) has come to since a frame ago
-  const sweep = (A, tgt, s1, hw, up, fn) => {
+  const sweep = (A, tgt, s1, hw, up, fn, see) => {
     const s0 = (A.s1 === undefined ? 0 : A.s1) - 0.4; A.s1 = s1; const p = A.p, f = A.f, n = (A.n = (A.n || 0) + 1);
-    MV.each(tgt, (t) => { const u = along(t.pos, p, f), y = t.pos.y - p.y; if (u > s0 && u <= s1 && off(t.pos, p, f) < hw + 0.3 && y < up && y > -1.5 && once(A, t, n)) fn(t); });
+    MV.each(tgt, (t) => { const u = along(t.pos, p, f), y = t.pos.y - p.y; if (u > s0 && u <= s1 && off(t.pos, p, f) < hw + 0.3 && y < up && y > -1.5 && (!see || see(t)) && once(A, t, n)) fn(t); });
   };
   // its line on the floor, L long from p along f. The mark is flat: over ground that rises it is laid at the height of the highest of it (no more
   // than a step up), or the hill would cover it
@@ -130,7 +130,7 @@
       if (!A.on) return MV.STAND;
       if (!A.gone) { A.gone = true; MV.sound('scareSpin', e.centerPos()); const c = V(e.pos.x, e.pos.y + 1.3, e.pos.z), f = H.ahead(e); for (const s of [1, -1]) G.vfx.slash(c, f.clone().multiplyScalar(s), SPN.r - 0.1, PI * 1.05, 0x6e675c, { r0: SPN.r - 0.7, dur: 0.2, tail: 0.8 }); }
       if (!A.two && A.s > 0.24) { A.two = true; const c = V(e.pos.x, e.pos.y + 1.22, e.pos.z), f = side(H.ahead(e)); for (const s of [1, -1]) G.vfx.slash(c, f.clone().multiplyScalar(s), SPN.r - 0.1, PI * 1.05, 0x6e675c, { r0: SPN.r - 0.7, dur: 0.22, tail: 0.8 }); }
-      if (!A.hit && A.s > 0.07) { A.hit = true; MV.each(tgt, (t) => { if (H.inRing(t, A.p, SPN.r, 2)) H.hit(e, t, 1.2, { from: A.p, knock: 6, up: 1.5, shake: 0.45 }); }); }
+      if (!A.hit && A.s > 0.07) { A.hit = true; MV.each(tgt, (t) => { if (H.inRing(t, A.p, SPN.r, 2) && E.reaches(e, t)) H.hit(e, t, 1.2, { from: A.p, knock: 6, up: 1.5, shake: 0.45 }); }); }
       if (A.s > 1) MV.end(e);
       return MV.STAND;
     },
@@ -212,7 +212,7 @@
     update(e, A, dt, tgt) {
       e.yaw = A.yaw; if (!A.on) return MV.STAND;
       if (!A.gone) { A.gone = true; MV.show('frostRun', A.p.clone(), A.f.clone(), A.L); MV.sound('frostRun', A.p.clone().addScaledVector(A.f, Math.min(4, A.L / 2))); G.sfx.ice(e.pos); }
-      if (A.s < A.L / FR.v + 0.1) sweep(A, tgt, Math.min(A.L + 0.3, FR.v * A.s), FR.hw, 1.5, (t) => { const y = H.floor(t.pos.x, t.pos.y, t.pos.z); if (!H.over(t, y == null ? A.p.y : y)) H.hit(e, t, 0.9, { src: 'aoe', slow: 2, dir: A.f, knock: 3, shake: 0.35 }); });
+      if (A.s < A.L / FR.v + 0.1) sweep(A, tgt, Math.min(A.L + 0.3, FR.v * A.s), FR.hw, 1.5, (t) => { const y = H.floor(t.pos.x, t.pos.y, t.pos.z); if (!H.over(t, y == null ? A.p.y : y)) H.hit(e, t, 0.9, { src: 'aoe', slow: 2, dir: A.f, knock: 3, shake: 0.35 }); }, (t) => E.openAt(A.p, t));
       if (A.s > 1) MV.end(e);
       return MV.STAND;
     },
@@ -253,7 +253,7 @@
       const i = A.i, f = V(sin(A.yaw), 0, cos(A.yaw));
       if (i < 3 && A.s > JAB.at[i] - 0.03 && A.w !== i) { A.w = i; MV.sound('pikeJab', e.centerPos(), i);  }
       if (i < 3 && A.s >= JAB.at[i]) {
-        A.i++; const a = H.onFloor(e.pos), L = H.reach(a, f, JAB.len, 1.1), b = a.clone().addScaledVector(f, L); MV.each(tgt, (t) => { if (H.inLane(t, a, b, JAB.hw, 1.9)) H.hit(e, t, 0.45, { dir: f, knock: 2.5, shake: 0.25 }); });
+        A.i++; const a = H.onFloor(e.pos), L = H.reach(a, f, JAB.len, 1.1), b = a.clone().addScaledVector(f, L); MV.each(tgt, (t) => { if (H.inLane(t, a, b, JAB.hw, 1.9) && E.reaches(e, t)) H.hit(e, t, 0.45, { dir: f, knock: 2.5, shake: 0.25 }); });
       }
       // (between them he turns a little after you, no more than a hand's breadth at the point)
       else if (i > 0 && i < 3) A.yaw += U.clamp(U.wrapAngle(Math.atan2(toT.x, toT.z) - A.yaw), -0.5 * dt, 0.5 * dt);
@@ -299,7 +299,7 @@
       if (A.s < WH.T + 0.05) {
         // (struck as it comes round to you)
         const a0 = A.a1, a1 = Math.min(WH.a0 + TAU, WH.a0 + WH.w * A.s); A.a1 = a1; const n = (A.n = (A.n || 0) + 1);
-        MV.each(tgt, (t) => { if (!H.inRing(t, A.p, WH.r, 1.6) || H.under(t)) return; let r = U.wrapAngle(Math.atan2(t.pos.x - A.p.x, t.pos.z - A.p.z) - A.yaw); if (r < WH.a0) r += TAU; if (r >= a0 - 0.25 && r <= a1 && once(A, t, n)) H.hit(e, t, 0.9, { from: A.p, knock: 5, up: 1.5, shake: 0.4 }); });
+        MV.each(tgt, (t) => { if (!H.inRing(t, A.p, WH.r, 1.6) || H.under(t)) return; let r = U.wrapAngle(Math.atan2(t.pos.x - A.p.x, t.pos.z - A.p.z) - A.yaw); if (r < WH.a0) r += TAU; if (r >= a0 - 0.25 && r <= a1 && E.reaches(e, t) && once(A, t, n)) H.hit(e, t, 0.9, { from: A.p, knock: 5, up: 1.5, shake: 0.4 }); });
       }
       if (A.s > 1.05) MV.end(e);
       return MV.STAND;

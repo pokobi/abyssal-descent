@@ -712,7 +712,7 @@
   W.melee = {
     equip(immediate) {
       P = G.player;
-      if (mm) W.vmRoot.remove(mm.group);
+      if (mm) { W.vmRoot.remove(mm.group); if (G.ItemAnim && G.ItemAnim.release) G.ItemAnim.release(mm.group); }
       mm = buildMelee(P.melee.def, true);
       elFilm(mm, G.Elem.wEl(P.melee));
       mm.trail = W.trailStyle(P.melee.def, mm.el || null);

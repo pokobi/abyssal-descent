@@ -104,7 +104,8 @@
     const f = document.createElement('div'); f.id = 'rift-fade'; f.style.setProperty('--c', o.grand ? '#ffe4f6' : '#fff4d8'); document.body.appendChild(f);
     void f.offsetWidth; f.classList.add('on');
     setTimeout(() => {
-      G.game.victory();
+      // (the run put aside or given up from the pause menu in that moment: no clear of it, wherever you stand now)
+      if (o.world === G.world && !(G.game.run && G.game.run._quit)) G.game.victory();
       R.clear();
       f.classList.remove('on');
       setTimeout(() => f.remove(), 1000);

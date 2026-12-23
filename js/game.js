@@ -52,6 +52,12 @@
     // the finer surfaces baked
     if (G.GFX) G.GFX.upgradeTextures(renderer, MC ? MC.tex : G.save.data.settings.quality === 'high' ? 1024 : 512);
     scene = G.scene = new THREE.Scene();
+    // (before each draw three.js works out where every part of the scene is, the unseen as well: over half of them lie unseen in the pools
+    // of effects. One of a pool - userData.pool, set by who keeps it - is passed by until it shows, and is worked out at that very draw)
+    scene.updateMatrixWorld = function () {
+      this.updateMatrix(); this.matrixWorld.copy(this.matrix); this.matrixWorldNeedsUpdate = false;
+      for (const c of this.children) if (c.visible || !c.userData.pool) c.updateMatrixWorld(true);
+    };
     camera = G.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.05, 400);
     camera.rotation.order = 'YXZ';
     scene.add(camera);
@@ -950,6 +956,7 @@
     G.ui.bossBar(null);
     const w = G.Lobby ? G.Lobby.build() : titleGen(false); // (behind the title: the hall of descent itself, lobby.js)
     setWorld(w);
+    if (G.Haul) G.Haul.newArea(); // (the box by the gates of the area left is no box of the hall's: haul.js)
     GM.titleT = 0;
     G.weapons.hidden(true);
     G.ui.title();
@@ -983,6 +990,8 @@
     // whatever was under way as the last place was left (an item in the hands, a throwable held, a reload, a swing, a search; the time
     // slowed) is put down first: it does not take effect in the new run (from the hall of descent: lobby.js)
     if (P.stopActions) P.stopActions('run');
+    // (and what a foe that fell after the last run's end let go of - burnt out over the death screen - is not carried into this one: haul.js)
+    if (G.Haul) G.Haul.newArea();
     GM.chronoT = 0; GM.slows.length = 0; GM.enemyTimeScale = 1;
     GM.slot = slot === undefined ? (GM.slot || GM.firstEmptySlot() || 1) : slot;
     if (GM.slot && G.save.data.settings) G.save.data.settings.hallSlot = GM.slot; // (the run the hall's lift goes on with, while it is under way: lobby.js)
@@ -1034,6 +1043,8 @@
     const was = G.Inv.noAuto; G.Inv.noAuto = true;
     try { return moveAtt0(id, from, to); } finally { G.Inv.noAuto = was; }
   };
+  // a gun that holds fewer rounds than are in it now holds no more than it can (its part taken off, sold, or gone into the cauldron)
+  GM.capMag = function (w) { if (!w || w === 'stash' || w === P.melee || !w.def || !(w.mag > 0)) return; const cap = G.weapons.stats(w).mag; if (w.mag > cap) w.mag = cap; };
   function moveAtt0(id, from, to) {
     const a = G.ATT_BY_ID[id]; if (!a || from === to) return false;
     if (to !== 'stash' && !G.attOk(a, to)) return false;
@@ -1051,7 +1062,7 @@
     }
     G.weapons.dirty = true;
     // a gun that holds fewer rounds now (a drum or an extended magazine taken off) keeps no more than it holds
-    for (const x of [from, to]) if (x && x !== 'stash' && x !== P.melee && x.def && x.mag > 0) { const cap = G.weapons.stats(x).mag; if (x.mag > cap) x.mag = cap; }
+    for (const x of [from, to]) GM.capMag(x);
     if (!P.meleeMode && (from === P.weapon || to === P.weapon)) G.weapons.equip(true);
     if (from === P.melee || to === P.melee) G.weapons.melee.rebuild(); // (the element skin of the blade)
     G.ui.refreshWeapon();
@@ -2998,6 +3009,8 @@
         setTimeout(() => {
           // (fallen in that moment - poison, a shot still in the air: it is a fall like any other, and the gate is not gone through)
           if (GM.state === 'dead') { GM.transitioning = false; document.getElementById('fade').classList.remove('on'); return; }
+          // (the run put aside or given up from the pause menu in that moment: the gate is not gone through from where you are now)
+          if (G.world !== w || !GM.run || GM.run._quit) { (GM._warmP || Promise.resolve()).then(() => { GM.transitioning = false; document.getElementById('fade').classList.remove('on'); }); return; }
           // (paused in it: still paused beyond the gate)
           const held = GM.state === 'paused';
           GM.enterArea(GM.area + 1, next);

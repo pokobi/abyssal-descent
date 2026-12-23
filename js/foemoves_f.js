@@ -219,7 +219,7 @@
       // (each to the first wall in its way now, as the one between them)
       const c = e.centerPos(), ends = L.lanes.map(([, z]) => { const v = z.clone().setY(z.y + 1.2).sub(c), l = v.length() || 1, r = G.FieldFoes.toWall(c, v.divideScalar(l), l); return v.multiplyScalar(r).add(c); });
       L.rays = ends.map((p, i) => { const h = G.vfx.hold(L.rays && L.rays[i], SUN, 0xfff0c0); h.set(c, p, 0.6); return h; });
-      if (t > 0.05) MV.each(e.target(), (o) => { if (H.side(o.pos, A.lane.a, A.lane.b) < FAN.hw || o.pos.y - A.lane.a.y > 2.4 || !L.lanes.some(([a], i) => H.side(o.pos, a, ends[i]) < FAN.hw) || !G.FieldFoes.open(c, o) || !once(L, o, n)) return; as(e, 'sunray', () => H.hit(e, o, 1, { src: 'ranged' })); });
+      if (t > 0.05) MV.each(e.target(), (o) => { if (H.side(o.pos, A.lane.a, A.lane.b) < FAN.hw || o.pos.y - A.lane.a.y > 2.4 || !L.lanes.some(([a], i) => H.side(o.pos, a, ends[i]) < FAN.hw) || !E.open(c, o) || !once(L, o, n)) return; as(e, 'sunray', () => H.hit(e, o, 1, { src: 'ranged' })); });
     },
     fx(e, dt, left) {
       const g = e.animT || 0, w = Math.max(e.wind || 0, e.atk || 0), f = c01(left / 0.6), v = (1.5 + 0.35 * sin(g * 2.3) + 1.8 * w) * f;
@@ -307,7 +307,7 @@
       if (!A.gone && A.s >= SPT.go) { A.gone = G.game.time; const h = H.at(e.model.J.arms[0].hand, 0, -0.3, 0); MV.sound('slagSling', h); A.L.forEach((p, i) => MV.show('slagGob', h, p, SPT.fly, SPT.r, i ? 0.19 : 0.24)); }
       if (A.gone && !A.land && A.s >= SPT.go + SPT.fly) {
         A.land = true; if (G.game.time - A.gone < SPT.fly + 0.3) {   // (held still meanwhile, by ice say: they came down without it)
-          MV.each(tgt, (t) => { const p = A.L.find((c) => H.inRing(t, c, SPT.r, 1.7)); if (p) H.hit(e, t, SPT.k, { src: 'aoe', from: p, knock: 3, up: 1.5, shake: 0.35 }); });
+          MV.each(tgt, (t) => { const p = A.L.find((c) => H.inRing(t, c, SPT.r, 1.7) && E.openAt(c, t)); if (p) H.hit(e, t, SPT.k, { src: 'aoe', from: p, knock: 3, up: 1.5, shake: 0.35 }); });
           for (const p of A.L) { MV.sound('slagLand', p); FX().flash(p.clone().setY(p.y + 0.6), 0xff8030, 16, 0.25, 7); G.combat.zone(p.clone(), SPT.r, SPT.T, 'fire', e.dmg * SPT.dps, { enemy: true, elem: 'fire', tick: 0.5, blW: e.def.name, blA: '溶鉄のしぶき' }); }
         }
       }
@@ -420,7 +420,7 @@
       if (!A.gone) {
         A.gone = true; const c = A.p, f = H.ahead(e), P = [-1, 1].map((s) => V(c.x + f.x * 0.42 + f.z * s * 0.75, c.y, c.z + f.z * 0.42 - f.x * s * 0.75));
         MV.show('frostWave', c, FS.r, 0.16); MV.show('iceFists', P[0], P[1]); MV.sound('iceFists', c);
-        MV.each(tgt, (t) => { if (H.inRing(t, c, FS.r) && !H.over(t, c.y)) H.hit(e, t, 1.1, { src: 'aoe', from: c, knock: 7, up: 3, shake: 0.6 }); });
+        MV.each(tgt, (t) => { if (H.inRing(t, c, FS.r) && !H.over(t, c.y) && E.reaches(e, t)) H.hit(e, t, 1.1, { src: 'aoe', from: c, knock: 7, up: 3, shake: 0.6 }); });
       }
       if (A.s > 0.95) MV.end(e);
       return MV.STAND;

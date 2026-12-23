@@ -787,7 +787,7 @@
       const fx = fxInline(it);
       out.push({ uid: 'eq:' + sl.id, cat: 'armor', rarity: d.rarity, tier: G.RARITY[d.rarity].tier, icon: G.armorIcon(d), name: d.name, badge: '装備中',
         sub: `${S.name}（${M.name}）・防御力${d.def}・${it.broken ? '破損' : `耐久${dur}%`}`, subHTML: fx, d, it, eq: sl.id,
-        consume: () => { if (P.equip[sl.id] === it) P.equip[sl.id] = null; } });
+        consume: () => { if (P.equip[sl.id] === it) G.Inv.unworn(P, sl.id); } }); // (its lock goes with it)
     }
     for (const it of (P.bag ? P.bag.items : [])) {
       if (it.type === 'armor' && G.ARMOR_BY_ID[it.id]) {
@@ -825,7 +825,7 @@
       if (!d) continue;
       out.push({ uid: 'att:w:' + P.weapons.indexOf(pw) + ':' + sl, cat: 'att', rarity: d.rarity, tier: G.RARITY[d.rarity].tier, icon: d.icon, name: d.name, badge: '装着中',
         sub: `${G.ATT_SLOTS[d.slot].name}（${pw.def.name}） — ${d.desc}`, d, w: pw, sl,
-        consume: () => { delete pw.atts[sl]; pw.ver++; if (!P.meleeMode && pw === P.weapon) G.weapons.equip(true); } });
+        consume: () => { delete pw.atts[sl]; pw.ver++; GM.capMag(pw); if (!P.meleeMode && pw === P.weapon) G.weapons.equip(true); } });
     }
     for (const it of (P.bag ? P.bag.items : [])) {
       if (it.type === 'att' && G.ATT_BY_ID[it.id]) {

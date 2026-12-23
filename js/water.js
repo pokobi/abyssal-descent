@@ -148,14 +148,16 @@
     }`;
   const MOTE_FS = `uniform vec3 uC; varying float vA;
     void main() { vec2 q = gl_PointCoord - 0.5; float a = exp(-dot(q, q) * 10.0) * vA * 0.55; if (a < 0.004) discard; gl_FragColor = vec4(uC, a); }`;
+  let moteMat = null; // (one, kept from area to area: only one has them at a time)
   function motes(w) {
     const n = Math.round(((G.save && G.save.data.settings.quality) === 'high' ? 420 : 240) * (document.documentElement.classList.contains('m') ? 0.6 : 1));
     let s = 7919; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
     const pos = new Float32Array(n * 3), ph = new Float32Array(n);
     for (let i = 0; i < n; i++) { pos[i * 3] = rnd(); pos[i * 3 + 1] = rnd(); pos[i * 3 + 2] = rnd(); ph[i] = rnd(); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aPh', new THREE.BufferAttribute(ph, 1));
-    const m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: { uCam: { value: new THREE.Vector3() }, uT: { value: 0 }, uOn: { value: 0 }, uSy: { value: 0 }, uDens: { value: 0.3 }, uPx: { value: 1 }, uFlow: { value: new THREE.Vector2() }, uC: { value: new THREE.Color() } },
-      vertexShader: MOTE_VS, fragmentShader: MOTE_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    if (moteMat) moteMat.uniforms.uOn.value = 0;
+    const m = new THREE.Points(g, moteMat || (moteMat = new THREE.ShaderMaterial({ uniforms: { uCam: { value: new THREE.Vector3() }, uT: { value: 0 }, uOn: { value: 0 }, uSy: { value: 0 }, uDens: { value: 0.3 }, uPx: { value: 1 }, uFlow: { value: new THREE.Vector2() }, uC: { value: new THREE.Color() } },
+      vertexShader: MOTE_VS, fragmentShader: MOTE_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
     m.frustumCulled = false; m.renderOrder = 5; m.userData.noAudit = true;   // (in the scene from the start, drawn as nothing until under: its shader is made with the area's)
     w.group.add(m);
     return m;

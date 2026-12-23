@@ -309,6 +309,7 @@
   };
   // c: centre (on the floor), r: radius (the hit radius), dur: time to reach it. o: { style, hk (how high the throw reaches / r),
   // lin (it runs out at an even pace, as the rings you jump do), clip [x, z, r] (only its part within r of (x, z): over a plinth's top) or [x, z, hx, hz] (in that box), at (it has been running this long already) }
+  // walls: h - it stops at the first wall each way, as the blow it shows does (looked at from h over the floor: FX.wallsAt), and so does all it throws up
   // jump: it hurts as it passes and is to be jumped over (every lin one is, unless jump is false): drawn plainly, as FX.shockRing's own
   // are; hw, half the width of what hurts, when it is not the band's own; tall: it hurts, and no jump clears it - a wall that high
   // Not a glowing dome: a blow running out over the floor. Its band on the floor sits exactly on the radius it has reached (the hit
@@ -317,8 +318,8 @@
   VX.nova = function (c, r, dur, o) {
     o = o || {};
     const S = NOVA_STYLE[o.style] || NOVA_STYLE.shock, med = MED[S.med] || MED.dust;
-    const pos = c.clone();
-    const ring = G.fx.shockRing(pos, o.ground ?? S.ground, o.hw || Math.max(0.35, Math.min(0.85, r * 0.06)), r + 2, o.clip, !(o.jump ?? o.lin), o.tall), cl = o.clip;
+    const pos = c.clone(), W = o.walls ? G.fx.wallsAt(pos, o.walls, r) : null, far = (a) => (W ? W.at(a) : 1e3);
+    const ring = G.fx.shockRing(pos, o.ground ?? S.ground, o.hw || Math.max(0.35, Math.min(0.85, r * 0.06)), r + 2, o.clip, !(o.jump ?? o.lin), o.tall, W), cl = o.clip;
     const life = dur + 0.45, total = Math.min(90, 14 + r * 9), sz = Math.min(1.8, Math.max(0.55, r / 5)), spd = r / Math.max(0.05, dur);
     if (S.flash && !cl) G.fx.flash(V(pos.x, pos.y + 1, pos.z), S.flash, 22 + r * 3, Math.min(0.4, dur + 0.1), r * 2 + 4);
     let t = o.at || 0, done = Math.round(total * (o.lin ? Math.min(1, t / dur) : ease(Math.min(1, t / dur))) ** 2);
@@ -330,15 +331,15 @@
         ring.set(R, fade);
         // (the throw follows the area swept: as many as its share of the disc it has crossed this frame)
         const want = Math.round(total * (R * R) / (r * r)) - done;
-        for (let i = 0; i < want && done < total; i++, done++) { const an = Math.random() * 6.283, ox = Math.cos(an), oz = Math.sin(an), rr = R * rnd(0.9, 1.02); if (cl && (cl[3] ? Math.abs(pos.x + ox * rr - cl[0]) > cl[2] || Math.abs(pos.z + oz * rr - cl[1]) > cl[3] : Math.hypot(pos.x + ox * rr - cl[0], pos.z + oz * rr - cl[1]) > cl[2])) continue; med(pos.x + ox * rr, pos.y, pos.z + oz * rr, ox, oz, spd * (1 - k * 0.8) * 0.25, sz, S); }
+        for (let i = 0; i < want && done < total; i++, done++) { const an = Math.random() * 6.283, ox = Math.cos(an), oz = Math.sin(an), rr = R * rnd(0.9, 1.02), lm = far(an); if (rr > lm) continue; if (cl && (cl[3] ? Math.abs(pos.x + ox * rr - cl[0]) > cl[2] || Math.abs(pos.z + oz * rr - cl[1]) > cl[3] : Math.hypot(pos.x + ox * rr - cl[0], pos.z + oz * rr - cl[1]) > cl[2])) continue; med(pos.x + ox * rr, pos.y, pos.z + oz * rr, ox, oz, spd * (1 - k * 0.8) * 0.25 * Math.min(1, lm - rr), sz, S); }
         return t < life;
       },
       dispose() { ring.dispose(); },
     });
     // style extras
-    if (o.style === 'ice') VX.spikes(ringPts(pos, r * 0.92, Math.min(40, Math.round(r * 2.2))), { kind: 'ice', r: 0.5, h: Math.min(2.2, 0.6 + r * 0.09), n: 2, dur: 1.4, delay: dur * 0.85 });
+    if (o.style === 'ice') VX.spikes(ringPts(pos, r * 0.92, Math.min(40, Math.round(r * 2.2))).filter((p) => far(Math.atan2(p.z - pos.z, p.x - pos.x)) > r * 0.92), { kind: 'ice', r: 0.5, h: Math.min(2.2, 0.6 + r * 0.09), n: 2, dur: 1.4, delay: dur * 0.85 });
     if (o.style === 'holy') for (let i = 0; i < 6; i++) { const a = Math.random() * 6.28, d = Math.random() * r * 0.8; VX.pillar(V(pos.x + Math.cos(a) * d, pos.y, pos.z + Math.sin(a) * d), 0.75, 6 + Math.random() * 4, 0xffe8a0, 0.6, { delay: Math.random() * dur, ground: false, soft: true }); }   // (shafts of light through dust, wide and soft)
-    if (o.style === 'emp') for (let i = 0; i < 6; i++) { const a = Math.random() * 6.28; setGameTimeout(() => { const R2 = r * 0.8, hk = o.hk ?? S.hk; G.fx.lightning(V(pos.x, pos.y + r * hk * 0.5, pos.z), V(pos.x + Math.cos(a) * R2, pos.y + 0.1, pos.z + Math.sin(a) * R2), 0xc8d8f0); }, Math.random() * dur); }
+    if (o.style === 'emp') for (let i = 0; i < 6; i++) { const a = Math.random() * 6.28; setGameTimeout(() => { const R2 = Math.min(r * 0.8, far(a)), hk = o.hk ?? S.hk; G.fx.lightning(V(pos.x, pos.y + r * hk * 0.5, pos.z), V(pos.x + Math.cos(a) * R2, pos.y + 0.1, pos.z + Math.sin(a) * R2), 0xc8d8f0); }, Math.random() * dur); }
     return { pos, r, dur };
   };
   function ringPts(c, r, n) { const out = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + Math.random() * 0.2; out.push(V(c.x + Math.cos(a) * r, c.y, c.z + Math.sin(a) * r)); } return out; }
@@ -1269,10 +1270,10 @@
   const FAN_VS = `uniform float uS; varying vec2 vP; varying float vDepth;
     void main() { vP = position.xz * uS; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDepth = -mv.z; gl_Position = projectionMatrix * mv; }`;
   const FAN_FS = `uniform float uLit; uniform float uT; uniform float uR; uniform float uRmax; uniform float uHalf; uniform float uDir; uniform float uNear; uniform float uA; uniform vec3 uC; ${FOG_U} varying vec2 vP;
-    ${NOISE}
+    ${NOISE} ${G.fx.WALLS_GL}
     void main() {
       float d = length(vP);
-      if (d > uRmax + 0.05) discard;
+      if (d > uRmax + 0.05 || behindWall(vP)) discard;
       float ang = atan(vP.y, vP.x), da = abs(mod(ang - uDir + 3.14159265, 6.2831853) - 3.14159265);
       float inFan = 1.0 - smoothstep(uHalf - 0.05, uHalf + 0.02, da);
       float near = 1.0 - smoothstep(uNear - 0.1, uNear, d);
@@ -1292,10 +1293,12 @@
       gl_FragColor = vec4(uC * core * 0.12 * fogv + mix(uFogC, vec3(0.4, 0.37, 0.33) * uLit, fogv) * dust, dust);
     }`;
   // c: the apex on the floor, f: the middle of the fan, r: its reach, half: its half angle (radians), dur: the time its front takes to reach r
-  // (the same curve as a nova: abilities time the hits with VX.novaTime). o: { near: a full circle of this radius around the apex that is hit too, col }
+  // (the same curve as a nova: abilities time the hits with VX.novaTime). o: { near: a full circle of this radius around the apex that is hit too, col,
+  // walls: h, as a nova's: it stops at the first wall each way }
   VX.fan = function (c, f, r, half, dur, o) {
     o = o || {};
-    const m = new THREE.Mesh(areaGeo, premul(mk(FAN_VS, FAN_FS, { uS: { value: r + 1 }, uR: { value: 0 }, uRmax: { value: r }, uHalf: { value: half }, uDir: { value: Math.atan2(f.z, f.x) }, uNear: { value: o.near || 0 }, uA: { value: 1 }, uC: { value: tone(o.col ?? 0xe0d0b0) }, uLit: LIT },
+    const mid = Math.atan2(f.z, f.x), W = o.walls ? G.fx.wallsAt(c, o.walls, r, mid, half + 0.06) : null;
+    const m = new THREE.Mesh(areaGeo, premul(mk(FAN_VS, FAN_FS, { ...G.fx.wallsU(W), uS: { value: r + 1 }, uR: { value: 0 }, uRmax: { value: r }, uHalf: { value: half }, uDir: { value: mid }, uNear: { value: o.near || 0 }, uA: { value: 1 }, uC: { value: tone(o.col ?? 0xe0d0b0) }, uLit: LIT },
       { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
     m.frustumCulled = false; m.renderOrder = 4; m.scale.set(r + 1, 1, r + 1); m.position.set(c.x, c.y + 0.06, c.z); scene.add(m);
     const life = dur + 0.4; let t = 0;
@@ -1308,7 +1311,7 @@
       dispose() { scene.remove(m); m.material.dispose(); },
     });
     // dust thrown out along the fan
-    for (let i = 0; i < 24; i++) { const a = Math.atan2(f.z, f.x) + (Math.random() * 2 - 1) * half, s = rnd(0.6, 1) * r / dur * 0.85, d0 = 1.6; G.fx.norm.spawn(c.x + Math.cos(a) * d0, c.y + 0.15, c.z + Math.sin(a) * d0, Math.cos(a) * s, rnd(0.2, 1.2), Math.sin(a) * s, dur * 1.1, 0.25, 1.0, 0.72, 0.68, 0.62, 0.4, 0, 1.5); } // (low, and starting clear of the caster's eyes)
+    for (let i = 0; i < 24; i++) { const a = mid + (Math.random() * 2 - 1) * half, k = W ? Math.min(1, W.at(a) / r) : 1, s = rnd(0.6, 1) * r / dur * 0.85 * k, d0 = 1.6 * k; G.fx.norm.spawn(c.x + Math.cos(a) * d0, c.y + 0.15, c.z + Math.sin(a) * d0, Math.cos(a) * s, rnd(0.2, 1.2), Math.sin(a) * s, dur * 1.1, 0.25, 1.0, 0.72, 0.68, 0.62, 0.4, 0, 1.5); } // (low, and starting clear of the caster's eyes)
   };
 
   // ================================================================ something that rises out of the floor (a stone wall): its mesh grows to full height
@@ -1391,7 +1394,7 @@
     VX.crystalMat = new THREE.MeshStandardMaterial({ color: 0xb0a890, emissive: 0x2a2620, roughness: 0.35, metalness: 0, flatShading: true, vertexColors: true });
     add(new THREE.Mesh(sphGeo, VX.rimeMat)); add(new THREE.Mesh(sphGeo, VX.crystalMat));
     // (the fan of a cone attack, the wall of light round a holy ground, the band under orbiting blades: made at their first use before)
-    add(new THREE.Mesh(areaGeo, premul(mk(FAN_VS, FAN_FS, { uS: { value: 1 }, uR: { value: 0 }, uRmax: { value: 1 }, uHalf: { value: 1 }, uDir: { value: 0 }, uNear: { value: 0 }, uA: { value: 0 }, uC: { value: col3(0xffffff) }, uLit: LIT }, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))));
+    add(new THREE.Mesh(areaGeo, premul(mk(FAN_VS, FAN_FS, { ...G.fx.wallsU(), uS: { value: 1 }, uR: { value: 0 }, uRmax: { value: 1 }, uHalf: { value: 1 }, uDir: { value: 0 }, uNear: { value: 0 }, uA: { value: 0 }, uC: { value: col3(0xffffff) }, uLit: LIT }, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))));
     add(new THREE.Mesh(cylGeo, mk(WALL_VS, WALL_FS, { uA: { value: 0 }, uC: { value: col3(0xffffff) } }, { blending: THREE.AdditiveBlending, side: THREE.DoubleSide })));
     add(new THREE.Mesh(areaGeo, mk(SPIN_VS, SPIN_FS, { uS: { value: 1 }, uR: { value: 1 }, uHW: { value: 1 }, uN: { value: 6 }, uPh: { value: 0 }, uA: { value: 0 }, uC: { value: col3(0xffffff) } }, { blending: THREE.AdditiveBlending, side: THREE.DoubleSide })));
   };

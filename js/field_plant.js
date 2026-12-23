@@ -517,12 +517,13 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   }
   // the dust in a lamp's light: a pale cone from the shade down, brightest at the top, gone at the floor (added light, no shadow)
   const coneTex = () => GC.coneTex || (GC.coneTex = canvasTex(64, (g) => { const r = prand(17); const gr = g.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(160,160,160,1)'); gr.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(0,0,0,${0.15 + r() * 0.3})`; g.fillRect(r() * 64, 0, 1 + r() * 3, 64); } }));
+  // (one material for each colour of lamp, kept: the renderer never lets go of one with a shader of its own)
   function dustCone(x, y, z, h, col) {
     w.deferred.push((grp) => {
-      const m = new THREE.Mesh(gk('cone', () => new THREE.ConeGeometry(1, 1, 20, 1, true)), new THREE.ShaderMaterial({ uniforms: { c: { value: col.clone() }, o: { value: 0.16 }, tx: { value: coneTex() } },
+      const m = new THREE.Mesh(gk('cone', () => new THREE.ConeGeometry(1, 1, 20, 1, true)), gk('coneM' + col.getHexString(), () => new THREE.ShaderMaterial({ uniforms: { c: { value: col.clone() }, o: { value: 0.16 }, tx: { value: coneTex() } },
         vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec2 vU; void main(){ vec4 wp = modelMatrix * vec4(position, 1.); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); vU = uv; gl_Position = projectionMatrix * viewMatrix * wp; }',
         fragmentShader: 'uniform vec3 c; uniform float o; uniform sampler2D tx; varying vec3 vN; varying vec3 vV; varying vec2 vU; void main(){ float f = pow(abs(dot(normalize(vN), normalize(vV))), 3.); float v = vU.y * vU.y * texture2D(tx, vU).r; gl_FragColor = vec4(c * f * v * o, 1.); }',
-        transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+        transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })));
       m.scale.set(h * 0.42, h, h * 0.42); m.position.set(x, y - h / 2, z); m.castShadow = false; m.receiveShadow = false; m.renderOrder = 2; grp.add(m);
     });
   }

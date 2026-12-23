@@ -601,6 +601,7 @@
     pools.flash = [];
     for (let i = 0; i < 3; i++) { const l = new THREE.PointLight(0xffb060, 0, 14, 2); scene.add(l); pools.flash.push({ l, t: 0, ml: 0, i0: 0 }); }
     pools.flashIdx = 0;
+    for (const k of ['tracer', 'decal', 'ring', 'tele', 'teleL', 'beam', 'bubble', 'ripple', 'debris', 'casing']) for (const q of pools[k]) q.m.userData.pool = true; // (game.js scene.updateMatrixWorld)
     FX.world = document.getElementById('worldui');
   };
   FX.withWarm = function (fn) {
@@ -1011,11 +1012,36 @@
   //   inside its front edge (never thinner than two pixels, however far) and a fainter one along its back - the look of the warnings
   //   (TELE_FS), so it reads as danger on a dark floor and on a pale one; fog dims it less than it dims the world.
   // 0, what a blast or a skill sends over the floor and nobody has to jump: churned dust and grit, a little heat in its crease.
+  // What runs out over the floor from a foe's blow stops where the blow does, at the first wall each way (enemies.js E.reaches), on every screen by its own
+  // world. FX.wallsAt: how far each way is clear from c (on the floor), looked at from h over it down to a man's waist at r: 48 ways over half to either
+  // side of mid (angles as atan2(z, x); all round when not given). at(a): that way (more than r where nothing is in the way). FX.WALLS_GL: the same in a
+  // shader (uW, uWs: half, mid; half 0, no walls), FX.wallsU its uniforms - every material of a kind has them, or the first with a wall would be made anew
+  const WALL_N = 48, NO_WALL = new Float32Array(WALL_N);
+  FX.wallsAt = function (c, h, r, mid, half) {
+    const d = new Float32Array(WALL_N), w = G.world, m = mid || 0, hf = half || Math.PI, o = new THREE.Vector3(c.x, c.y + h, c.z), v = new THREE.Vector3();
+    for (let i = 0; i < WALL_N; i++) {
+      const a = m + (i / (WALL_N - 1) * 2 - 1) * hf; v.set(Math.cos(a) * r, 1.1 - h, Math.sin(a) * r); const L = v.length(); v.divideScalar(L);
+      const q = w ? w.raycast(o, v, L) : null; d[i] = q ? q.t * r / L + 0.1 : r + 2;   // (+ 0.1: up to the wall's own face, whatever the box behind it is)
+    }
+    return { d, m, hf, at(a) {
+      const x = Math.max(0, Math.min(1, G.U.wrapAngle(a - m) / hf * 0.5 + 0.5)) * (WALL_N - 1), i = Math.floor(x), k = x - i, p = d[i], q = d[Math.min(i + 1, WALL_N - 1)];
+      return Math.abs(p - q) < 0.35 * Math.min(p, q) + 0.15 ? p + (q - p) * k : k < 0.5 ? p : q;
+    } };
+  };
+  FX.wallsU = (W) => ({ uW: { value: W ? W.d : NO_WALL }, uWs: { value: new THREE.Vector2(W ? W.hf : 0, W ? W.m : 0) } });
+  FX.WALLS_GL = `uniform float uW[${WALL_N}]; uniform vec2 uWs;
+    bool behindWall(vec2 p) {
+      if (uWs.x <= 0.0) return false;
+      float x = clamp((mod(atan(p.y, p.x) - uWs.y + 3.14159265, 6.2831853) - 3.14159265) / uWs.x * 0.5 + 0.5, 0.0, 1.0) * ${WALL_N - 1}.0, k = fract(x);
+      int i = int(floor(x)); float a = uW[i], b = uW[min(i + 1, ${WALL_N - 1})];
+      return length(p) > (abs(a - b) < 0.35 * min(a, b) + 0.15 ? mix(a, b, k) : k < 0.5 ? a : b);
+    }`;
   const SR_VS = 'varying vec2 vP; varying vec2 vW; varying float vDepth; void main() { vP = position.xz; vW = (modelMatrix * vec4(position, 1.0)).xz; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDepth = -mv.z; gl_Position = projectionMatrix * mv; }';
   const SR_FS = `uniform float uR; uniform float uHW; uniform float uHot; uniform float uCold; uniform vec3 uCol; uniform float uA; uniform float uSeed; uniform float uLit; uniform float uFogD; uniform vec3 uFogC; uniform vec4 uCl; varying vec2 vP; varying vec2 vW; varying float vDepth;
-    ${GNOISE}
+    ${GNOISE} ${FX.WALLS_GL}
     void main() {
       if (uCl.z > 0.0 && (uCl.w > 0.0 ? abs(vW.x - uCl.x) > uCl.z || abs(vW.y - uCl.y) > uCl.w : distance(vW, uCl.xy) > uCl.z)) discard;
+      if (behindWall(vP)) discard;
       float d = length(vP), e = abs(d - uR), px = max(fwidth(d), 0.003);
       if (e > uHW + 3.0) discard;
       float ang = abs(atan(vP.y, vP.x)), n = fbm(vec2(ang * max(uR, 1.0) * 0.9 + uSeed * 17.0, (d - uR) * 1.5)), n2 = fbm(vec2(ang * max(uR, 1.0) * 2.6 - uSeed * 5.0, (d - uR) * 4.0));
@@ -1047,11 +1073,12 @@
   // ...and over the band, the dust it throws up: a low wall of it standing on the same radius, ragged at its top, rolling, lit at its
   // foot by the blow's own colour (an open cylinder: x around it, y up it). On one you must jump over it is thick, unbroken all the way
   // round and glows at its foot: how high it stands is about how high you have to be
-  const SW_VS = `varying vec2 vUv; varying vec2 vW; varying float vDepth; varying float vFace; void main() { vUv = uv; vW = (modelMatrix * vec4(position, 1.0)).xz; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDepth = -mv.z; vFace = abs(dot(normalize(normalMatrix * normal), normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }`;
-  const SW_FS = `uniform float uR; uniform float uA; uniform float uHot; uniform float uSeed; uniform float uT; uniform vec3 uCol; uniform float uLit; uniform float uFogD; uniform vec3 uFogC; uniform vec4 uCl; varying vec2 vUv; varying vec2 vW; varying float vDepth; varying float vFace;
-    ${GNOISE}
+  const SW_VS = `varying vec2 vUv; varying vec2 vW; varying vec2 vO; varying float vDepth; varying float vFace; void main() { vUv = uv; vW = (modelMatrix * vec4(position, 1.0)).xz; vO = vW - modelMatrix[3].xz; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDepth = -mv.z; vFace = abs(dot(normalize(normalMatrix * normal), normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }`;
+  const SW_FS = `uniform float uR; uniform float uA; uniform float uHot; uniform float uSeed; uniform float uT; uniform vec3 uCol; uniform float uLit; uniform float uFogD; uniform vec3 uFogC; uniform vec4 uCl; varying vec2 vUv; varying vec2 vW; varying vec2 vO; varying float vDepth; varying float vFace;
+    ${GNOISE} ${FX.WALLS_GL}
     void main() {
       if (uCl.z > 0.0 && (uCl.w > 0.0 ? abs(vW.x - uCl.x) > uCl.z || abs(vW.y - uCl.y) > uCl.w : distance(vW, uCl.xy) > uCl.z)) discard;
+      if (behindWall(vO)) discard;
       float x = abs(vUv.x - 0.5) * 6.2832 * max(uR, 0.5), y = vUv.y;   // (both halves alike: no seam where it comes round)
       float n = fbm(vec2(x * 1.9 + uSeed * 31.0, y * 3.2 - uT * 1.8)), n2 = fbm(vec2(x * 4.6 - uSeed * 7.0, y * 6.0 - uT * 2.6));
       float top = 0.2 + 0.8 * fbm(vec2(x * 0.9 + uSeed * 3.0, 0.5));
@@ -1075,12 +1102,12 @@
       gl_FragColor = vec4(em * fogv + mix(uFogC, dust, fogv) * a, a);
     }`;
   let swGeo = null;
-  const swMat = (color, hot) => premul(new THREE.ShaderMaterial({ uniforms: { uR: { value: 1 }, uA: { value: 1 }, uHot: { value: +hot || 0 }, uSeed: { value: Math.random() }, uCol: { value: hot ? ringCol(color) : FX.tone(color || 0xffa040) }, uT: SU.uT, uLit: SU.uLit, uFogD: SU.uFogD, uFogC: SU.uFogC, uCl: { value: new THREE.Vector4(0, 0, 0, 0) } }, vertexShader: SW_VS, fragmentShader: SW_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  const swMat = (color, hot, W) => premul(new THREE.ShaderMaterial({ uniforms: { ...FX.wallsU(W), uR: { value: 1 }, uA: { value: 1 }, uHot: { value: +hot || 0 }, uSeed: { value: Math.random() }, uCol: { value: hot ? ringCol(color) : FX.tone(color || 0xffa040) }, uT: SU.uT, uLit: SU.uLit, uFogD: SU.uFogD, uFogC: SU.uFogC, uCl: { value: new THREE.Vector4(0, 0, 0, 0) } }, vertexShader: SW_VS, fragmentShader: SW_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
   const swGeom = () => { if (!swGeo) { swGeo = new THREE.CylinderGeometry(1, 1, 1, 72, 1, true); swGeo.translate(0, 0.5, 0); } return swGeo; };
   FX.shocks = [];
   // the colour one that must be jumped burns in: as a warning's is (warnCol), and as bright whatever the colour it was asked for in
   const ringCol = (color) => { const c = new THREE.Color(); warnCol(color || 0xffa040, c); return c.multiplyScalar(0.72 / Math.max(0.05, c.r, c.g, c.b)); };
-  const srMat = (color, hw, hot) => { const col = hot ? ringCol(color) : FX.tone(color || 0xffa040); return premul(new THREE.ShaderMaterial({ uniforms: { uR: { value: 0 }, uHW: { value: hw || 0.8 }, uHot: { value: hot ? 1 : 0 }, uCold: { value: hot ? coldOf(col) : 0 }, uCol: { value: col }, uA: { value: 1 }, uSeed: { value: Math.random() }, uLit: SU.uLit, uFogD: SU.uFogD, uFogC: SU.uFogC, uCl: { value: new THREE.Vector4(0, 0, 0, 0) } }, vertexShader: SR_VS, fragmentShader: SR_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide })); };
+  const srMat = (color, hw, hot, W) => { const col = hot ? ringCol(color) : FX.tone(color || 0xffa040); return premul(new THREE.ShaderMaterial({ uniforms: { ...FX.wallsU(W), uR: { value: 0 }, uHW: { value: hw || 0.8 }, uHot: { value: hot ? 1 : 0 }, uCold: { value: hot ? coldOf(col) : 0 }, uCol: { value: col }, uA: { value: 1 }, uSeed: { value: Math.random() }, uLit: SU.uLit, uFogD: SU.uFogD, uFogC: SU.uFogC, uCl: { value: new THREE.Vector4(0, 0, 0, 0) } }, vertexShader: SR_VS, fragmentShader: SR_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide })); };
   // one ring's materials are kept for good (never disposed, drawn once at the warm-up): their shader programs stay made, so a ring that comes
   // and goes (every blast, every ground wave) never has its shaders made again on the spot (three.js drops a program with its last material)
   FX.srKeep = function () {
@@ -1096,9 +1123,10 @@
   // clip: [x, z, r], only the part of it within r of (x, z) - the ring as it goes over a plinth, laid at the plinth's top; or a box, [x, z, hx, hz]
   // mild (a sixth): nobody has to jump it (VX.nova) - drawn as the dust of a blast
   // tall (a seventh, with mild): how high it stands, one that hurts and no jump clears (the bell's toll) - a thin wall, no heat at its foot
-  FX.shockRing = function (c, color, hw, maxR, clip, mild, tall) {
+  // walls (an eighth): what stops it each way (FX.wallsAt)
+  FX.shockRing = function (c, color, hw, maxR, clip, mild, tall, walls) {
     const R = maxR || 50, g = new THREE.PlaneGeometry(R * 2, R * 2); g.rotateX(-Math.PI / 2);
-    const mat = srMat(color, hw, !mild), wm = swMat(color, tall ? 2 : !mild), H = tall || Math.min(1.3, Math.max(0.45, (hw || 0.8) * 1.6));
+    const mat = srMat(color, hw, !mild, walls), wm = swMat(color, tall ? 2 : !mild, walls), H = tall || Math.min(1.3, Math.max(0.45, (hw || 0.8) * 1.6));
     if (clip && clip.length) { for (const q of [mat, wm]) q.uniforms.uCl.value.set(clip[0], clip[1], clip[2], clip[3] || 0); }
     const m = new THREE.Mesh(g, mat); m.position.set(c.x, c.y + 0.16, c.z); m.frustumCulled = false; m.renderOrder = 6; scene.add(m);
     const w = new THREE.Mesh(swGeom(), wm); w.position.set(c.x, c.y + 0.02, c.z); w.frustumCulled = false; w.renderOrder = 7; w.scale.set(0.01, H, 0.01); scene.add(w);

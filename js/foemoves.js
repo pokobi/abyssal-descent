@@ -374,8 +374,9 @@
   H.walk = (x, z, y) => { const w = W(), i = w && w.nf ? w.navIdx(x, z, y + 1) : -1; return i >= 0 && !w.nb[i] && w.nf[i] > -50 && Math.abs(w.nf[i] - y) < 1.2 && !(w.reachMask && w.reachMask.length === w.nf.length && !w.reachMask[i]); };
   // how far it can go in a straight line along the floor from p, up to L
   H.run = (p, dir, L) => { let len = 0; for (let s = 0.5; s <= L + 1e-6; s += 0.5) { const x = p.x + dir.x * s, z = p.z + dir.z * s, f = H.floor(x, p.y, z); if (f == null || Math.abs(f - p.y) > 0.6 || !H.walk(x, z, p.y) || !W().boxFree(x - 0.3, f + 0.25, z - 0.3, x + 0.3, f + 0.9, z + 0.3)) break; len = s; } return len; };
-  // how far a thing thrown or a line drawn at height h goes before a wall, up to L
-  H.reach = (p, dir, L, h) => { const r = W().raycast(V(p.x, p.y + (h || 1), p.z), dir, L); return r ? r.t : L; };
+  // how far a thing thrown or a line drawn at height h goes before a wall, up to L (enemies.js; E.reaches and E.openAt there: whom a blow of the
+  // body, or what bursts on the floor, gets to - asked last of whoever it would catch, and before he is written down as struck)
+  H.reach = E.clearTo;
   H.sees = (a, b) => W().los(a, b);
   H.inRing = (t, c, r, up) => Math.hypot(t.pos.x - c.x, t.pos.z - c.z) < r + 0.3 && t.pos.y - c.y < (up === undefined ? 1.7 : up) && t.pos.y - c.y > -1.5;
   H.side = (p, a, b) => { const x = b.x - a.x, z = b.z - a.z, l2 = x * x + z * z || 1e-6, u = c01(((p.x - a.x) * x + (p.z - a.z) * z) / l2); return Math.hypot(p.x - a.x - x * u, p.z - a.z - z * u); };

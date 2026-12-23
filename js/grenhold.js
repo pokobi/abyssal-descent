@@ -25,8 +25,10 @@
     relU: [0.06, -0.1, -0.62, 0.55, 0, 0],
   };
   const lerpPose = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+  // (out of the view: its hands given back, itemanim.js)
+  function dropModel() { if (!grp) return; grp.parent && grp.parent.remove(grp); if (G.ItemAnim.release) G.ItemAnim.release(grp); grp = null; pin = null; }
   function buildModel(id) {
-    if (grp) { grp.parent && grp.parent.remove(grp); grp = null; }
+    dropModel();
     if (!G.weapons.vmScene) return;
     grp = new THREE.Group();
     const item = G.ItemAnim.build('throw', id); item.scale.setScalar(1.1); grp.add(item); grp.userData.item = item;
@@ -180,7 +182,7 @@
   GH.putAway = function (instant) {
     if (!h) return;
     hideGuide(); showHint(false);
-    if (instant || !grp) { if (grp) grp.parent && grp.parent.remove(grp); grp = null; h = null; return; }
+    if (instant || !grp) { dropModel(); h = null; return; }
     h.ph = 'lower'; h.t = 0; h.from = h.pose.slice();
   };
   function showHint(on) {
@@ -241,7 +243,7 @@
     if (h.ph === 'lower') {
       const k = Math.min(1, h.t / 0.16);
       h.pose = lerpPose(h.from, POSE.down, k);
-      if (k >= 1) { if (grp) grp.parent && grp.parent.remove(grp); grp = null; h = null; hideGuide(); showHint(false); return; }
+      if (k >= 1) { dropModel(); h = null; hideGuide(); showHint(false); return; }
     }
     setPose(h.pose);
     pinTick(dt, h.ph === 'wind' || h.ph === 'throw');

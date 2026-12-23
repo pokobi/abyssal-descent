@@ -11,10 +11,10 @@
   const along = (t, p, f) => (t.x - p.x) * f.x + (t.z - p.z) * f.z, off = (t, p, f) => Math.abs((t.x - p.x) * f.z - (t.z - p.z) * f.x);
   // struck by it once: again within a step of where it was struck a frame ago is the same one (there is no telling them apart by name)
   const once = G.FoeMoves.once;
-  // whoever its front (at s1 along the line, s0 a frame ago) has come to, no more than hw to a side of it
+  // whoever its front (at s1 along the line, s0 a frame ago) has come to, no more than hw to a side of it, and not behind a pillar there
   const sweep = (e, A, tgt, s1, hw, up, fn) => {
     const s0 = (A.s1 === undefined ? s1 : A.s1) - 0.4; A.s1 = s1; const p = A.p, f = A.f, n = (A.n = (A.n || 0) + 1);
-    MV.each(tgt, (t) => { const u = along(t.pos, p, f), y = t.pos.y - e.pos.y; if (u > s0 && u <= s1 && off(t.pos, p, f) < hw + 0.3 && y < up && y > -1.5 && once(A, t, n)) fn(t); });
+    MV.each(tgt, (t) => { const u = along(t.pos, p, f), y = t.pos.y - e.pos.y; if (u > s0 && u <= s1 && off(t.pos, p, f) < hw + 0.3 && y < up && y > -1.5 && E.reaches(e, t) && once(A, t, n)) fn(t); });
   };
   // its line on the floor, L long from p along f. The mark is flat: over ground that rises it is laid at the height of the highest of it (no more
   // than a step up), or the hill would cover it
@@ -186,11 +186,12 @@
   });
   // gobs of it thrown out low to the edge of the ring, and what they leave on the floor
   MV.V.slimeBurst = (c, r, hex) => {
+    const W = G.fx.wallsAt(c, 1.1, r), far = (a) => Math.min(1, W.at(a) / r);   // (what flies out gets no further than the first wall)
     const q = rgb(hex), m = 0.42 / Math.max(0.05, q.r, q.g, q.b), cr = q.r * m, cg = q.g * m, cb = q.b * m;
-    for (let i = 0; i < 64; i++) { const a = R(0, TAU), v = R(0.45, 1) * r / 0.42, up = R(1.4, 3.4); FX().drops.spawn(c.x + cos(a) * 0.4, c.y + R(0.3, 0.9), c.z + sin(a) * 0.4, cos(a) * v, up, sin(a) * v, R(0.4, 0.6), R(0.03, 0.075), cr, cg, cb, 9.8, 0.4, R(0.02, 0.05)); }
-    for (let i = 0; i < 26; i++) { const a = R(0, TAU), v = R(0.5, 1) * r / 0.36; FX().norm.spawn(c.x + cos(a) * 0.5, c.y + R(0.15, 0.6), c.z + sin(a) * 0.5, cos(a) * v, R(0.2, 1.4), sin(a) * v, R(0.35, 0.6), 0.2, R(0.5, 0.9), cr, cg, cb, 0.42, 2, 2.4); }
+    for (let i = 0; i < 64; i++) { const a = R(0, TAU), v = R(0.45, 1) * r / 0.42 * far(a), up = R(1.4, 3.4); FX().drops.spawn(c.x + cos(a) * 0.4, c.y + R(0.3, 0.9), c.z + sin(a) * 0.4, cos(a) * v, up, sin(a) * v, R(0.4, 0.6), R(0.03, 0.075), cr, cg, cb, 9.8, 0.4, R(0.02, 0.05)); }
+    for (let i = 0; i < 26; i++) { const a = R(0, TAU), v = R(0.5, 1) * r / 0.36 * far(a); FX().norm.spawn(c.x + cos(a) * 0.5, c.y + R(0.15, 0.6), c.z + sin(a) * 0.5, cos(a) * v, R(0.2, 1.4), sin(a) * v, R(0.35, 0.6), 0.2, R(0.5, 0.9), cr, cg, cb, 0.42, 2, 2.4); }
     const dark = rgb(hex).multiplyScalar(0.5).getHex();
-    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + R(-0.3, 0.3), d = r * R(0.45, 0.85), x = c.x + cos(a) * d, z = c.z + sin(a) * d, y = H.floor(x, c.y, z); if (y != null && Math.abs(y - c.y) < 0.8) FX().decal(V(x, y + 0.02, z), V(0, 1, 0), 'splat', R(0.7, 1.3), true, dark); }
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + R(-0.3, 0.3), d = r * R(0.45, 0.85) * far(a), x = c.x + cos(a) * d, z = c.z + sin(a) * d, y = H.floor(x, c.y, z); if (y != null && Math.abs(y - c.y) < 0.8) FX().decal(V(x, y + 0.02, z), V(0, 1, 0), 'splat', R(0.7, 1.3), true, dark); }
   };
   // the gobs themselves: lumps of its own stuff, thrown out along the floor, slapped flat where they come down and drawn into the ground
   const GOB = 16, gobG = []; const gobGeo = (i) => gobG[i] || (gobG[i] = (() => { const g = new THREE.IcosahedronGeometry(1, 2), p = g.attributes.position; for (let j = 0; j < p.count; j++) { const x = p.getX(j), y = p.getY(j), z = p.getZ(j), f = 1 + 0.16 * sin(x * 3.1 + i * 2) * cos(z * 2.7 + i) + 0.12 * sin(y * 4 + i * 3); p.setXYZ(j, x * f, y * f, z * f); } g.computeVertexNormals(); return g; })());
@@ -210,8 +211,8 @@
       if (!A.on) return MV.STAND;
       if (!A.gone) {
         A.gone = true; const hex = e.model.M.skin.color.getHex(); MV.show('slimeBurst', A.p.clone(), BR, hex); MV.sound('slimeBurst', e.pos);
-        const el = e.def.el || e.def.elem; if (el === 'fire') FX().fireBurst(A.p.clone(), BR * 0.7, 0xd06a30); else if (el === 'volt' || el === 'shock') G.vfx.nova(A.p.clone(), BR, 0.18, { style: 'emp', dome: false }); else if (el === 'ice' || el === 'frost') G.vfx.nova(A.p.clone(), BR, 0.18, { style: 'ice', dome: false });
-        MV.each(tgt, (t) => { if (H.inRing(t, A.p, BR)) H.hit(e, t, 0.9, { src: 'aoe', knock: 6, up: 2, from: A.p, shake: 0.4 }); });
+        const el = e.def.el || e.def.elem; if (el === 'fire') FX().fireBurst(A.p.clone(), BR * 0.7, 0xd06a30); else if (el === 'volt' || el === 'shock') G.vfx.nova(A.p.clone(), BR, 0.18, { style: 'emp', dome: false, walls: 1.1 }); else if (el === 'ice' || el === 'frost') G.vfx.nova(A.p.clone(), BR, 0.18, { style: 'ice', dome: false, walls: 1.1 });
+        MV.each(tgt, (t) => { if (H.inRing(t, A.p, BR) && E.reaches(e, t)) H.hit(e, t, 0.9, { src: 'aoe', knock: 6, up: 2, from: A.p, shake: 0.4 }); });
       }
       if (A.s > 0.8) MV.end(e);
       return MV.STAND;
@@ -280,13 +281,13 @@
   // the front of it as it runs out: water standing up in a wall and falling, ice breaking up out of the floor ring by ring, arcs struck
   // along the ground, a roll of flame with the smoke over it
   MV.V.coreWave = (c, r, T, el) => {
-    const N = 7;
+    const N = 7, W = G.fx.wallsAt(c, 1.1, r), out = (a, d) => d < W.at(a);   // (none of it past a wall)
     for (let k = 1; k <= N; k++) G.vfx.after(() => {
       const u = k / N, d = r * (1 - (1 - u) * (1 - u)), n = Math.round(4 + d * (el === 'water' ? 9 : 4)), v = r / T * (1 - u * 0.75) * 0.35, a0 = R(0, TAU);
-      if (el === 'ice') { if (k % 2) G.vfx.spikes(G.vfx.ringPts(c, d, Math.round(3 + d * 3.2)), { kind: 'ice', r: 0.34, h: 0.42 + 0.1 * k, n: 2, dur: 0.55, rise: 0.05 }); }
-      else if (el === 'volt') for (let i = 0; i < 3; i++) { const a = a0 + i * TAU / 3, b = a + R(-0.5, 0.5); FX().arcBolt(V(c.x + cos(a) * d * 0.45, c.y + R(0.1, 0.5), c.z + sin(a) * d * 0.45), V(c.x + cos(b) * d, c.y + 0.05, c.z + sin(b) * d), { col: 0xc8d8f0, w: 0.06, life: 0.09, branches: 2, minSeg: 0.1 }); }
+      if (el === 'ice') { if (k % 2) G.vfx.spikes(G.vfx.ringPts(c, d, Math.round(3 + d * 3.2)).filter((p) => out(Math.atan2(p.z - c.z, p.x - c.x), d)), { kind: 'ice', r: 0.34, h: 0.42 + 0.1 * k, n: 2, dur: 0.55, rise: 0.05 }); }
+      else if (el === 'volt') for (let i = 0; i < 3; i++) { const a = a0 + i * TAU / 3, b = a + R(-0.5, 0.5); if (out(a, d * 0.45) && out(b, d)) FX().arcBolt(V(c.x + cos(a) * d * 0.45, c.y + R(0.1, 0.5), c.z + sin(a) * d * 0.45), V(c.x + cos(b) * d, c.y + 0.05, c.z + sin(b) * d), { col: 0xc8d8f0, w: 0.06, life: 0.09, branches: 2, minSeg: 0.1 }); }
       for (let i = 0; i < n; i++) {
-        const a = a0 + (i + R(-0.4, 0.4)) / n * TAU, x = c.x + cos(a) * d, z = c.z + sin(a) * d, ox = cos(a) * v, oz = sin(a) * v;
+        const a = a0 + (i + R(-0.4, 0.4)) / n * TAU, x = c.x + cos(a) * d, z = c.z + sin(a) * d, ox = cos(a) * v, oz = sin(a) * v; if (!out(a, d)) continue;
         if (el === 'water') { FX().drops.spawn(x, c.y + 0.1, z, ox + R(-0.6, 0.6), R(2, 4.6), oz + R(-0.6, 0.6), R(0.45, 0.7), R(0.014, 0.032), 0.62, 0.7, 0.74, 9.8, 0.3, R(0.03, 0.07)); if (i % 2) FX().norm.spawn(x, c.y + 0.2, z, ox, R(1.2, 2.4), oz, R(0.4, 0.6), 0.25, R(0.6, 0.9), 0.5, 0.57, 0.6, 0.34, 5, 1.6); }
         else if (el === 'fire') { FX().norm.spawn(x, c.y + 0.5, z, ox * 0.5, R(0.8, 1.6), oz * 0.5, R(0.8, 1.4), 0.4, R(1, 1.6), 0.07, 0.06, 0.055, 0.42, -0.25, 1.6); FX().streak.spawn(x, c.y + 0.2, z, ox + R(-1, 1), R(1.5, 4), oz + R(-1, 1), R(0.4, 0.8), 0.018, 1, 0.55, 0.2, 5, 0.6, 0.05); }
         else if (el === 'volt') FX().streak.spawn(x, c.y + 0.1, z, ox * 1.4 + R(-1, 1), R(1, 3.4), oz * 1.4 + R(-1, 1), R(0.2, 0.45), 0.013, 0.8, 0.88, 1, 9.8, 0.5, 0.04);
@@ -300,9 +301,9 @@
     begin(e, A) { A.p = H.onFloor(e.pos); ring(A, A.p, WV.r, A.wind, elOf(e)[1]); MV.sound('coreGather', e.centerPos(), e.def.el || ''); },
     update(e, A, dt, tgt) {
       if (!A.on) return MV.STAND;
-      if (!A.gone) { A.gone = true; const q = elOf(e); G.vfx.nova(A.p.clone(), WV.r, WV.T, { style: q[0], dome: false }); MV.show('coreWave', A.p.clone(), WV.r, WV.T, e.def.el || e.def.auFix || 'ice'); MV.sound('coreWave', e.centerPos(), e.def.el || ''); }
+      if (!A.gone) { A.gone = true; const q = elOf(e); G.vfx.nova(A.p.clone(), WV.r, WV.T, { style: q[0], dome: false, walls: 1.1 }); MV.show('coreWave', A.p.clone(), WV.r, WV.T, e.def.el || e.def.auFix || 'ice'); MV.sound('coreWave', e.centerPos(), e.def.el || ''); }
       const n = (A.n = (A.n || 0) + 1);
-      if (A.s < WV.T + 0.05) MV.each(tgt, (t) => { const d = Math.hypot(t.pos.x - A.p.x, t.pos.z - A.p.z); if (H.inRing(t, A.p, WV.r, 1.9) && A.s >= G.vfx.novaTime(d, WV.r, WV.T) && once(A, t, n)) H.hit(e, t, 0.9, { src: 'aoe', knock: 6, from: A.p, shake: 0.3 }); });
+      if (A.s < WV.T + 0.05) MV.each(tgt, (t) => { const d = Math.hypot(t.pos.x - A.p.x, t.pos.z - A.p.z); if (H.inRing(t, A.p, WV.r, 1.9) && A.s >= G.vfx.novaTime(d, WV.r, WV.T) && E.reaches(e, t) && once(A, t, n)) H.hit(e, t, 0.9, { src: 'aoe', knock: 6, from: A.p, shake: 0.3 }); });
       if (A.s > 0.7) MV.end(e);
       return MV.STAND;
     },
@@ -371,8 +372,9 @@
   MV.S.sporePuff = (pos) => G.sfx.make(pos, 1.3, 1, (k) => { k.tn({ f0: 130, f1: 48, g: 0.7, d: 0.14 }); k.nz({ buf: 'brown', f: [['lowpass', 900, 0.8, 200, 0.4]], g: 1, d: 0.32 }); k.nz({ f: [['bandpass', 2100, 0.7, 3600, 1]], g: 0.24, a: 0.05, d: 1 }); });
   // the cloud: rolled out low from under the cap to the edge of the ring, grains of it hanging in it
   MV.V.sporePuff = (c, r) => {
-    for (let i = 0; i < 70; i++) { const a = R(0, TAU), v = r * R(0.7, 2.6), g = R(0.8, 1.2); FX().norm.spawn(c.x + cos(a) * 0.35, c.y + R(0.4, 1.3), c.z + sin(a) * 0.35, cos(a) * v, R(-0.6, 0.9), sin(a) * v, R(0.9, 1.7), 0.35, R(1.1, 1.8), 0.4 * g, 0.38 * g, 0.22 * g, 0.42, 0.12, 2.6); }
-    for (let i = 0; i < 60; i++) { const a = R(0, TAU), v = r * R(0.8, 3); FX().norm.spawn(c.x + cos(a) * 0.3, c.y + R(0.6, 1.4), c.z + sin(a) * 0.3, cos(a) * v, R(-0.2, 2), sin(a) * v, R(1.2, 2.4), 0.035, 0.03, 0.62, 0.58, 0.4, 0.9, 0.5, 2.6); }
+    const W = G.fx.wallsAt(c, 1.1, r), far = (a) => Math.min(1, W.at(a) / r);
+    for (let i = 0; i < 70; i++) { const a = R(0, TAU), v = r * R(0.7, 2.6) * far(a), g = R(0.8, 1.2); FX().norm.spawn(c.x + cos(a) * 0.35, c.y + R(0.4, 1.3), c.z + sin(a) * 0.35, cos(a) * v, R(-0.6, 0.9), sin(a) * v, R(0.9, 1.7), 0.35, R(1.1, 1.8), 0.4 * g, 0.38 * g, 0.22 * g, 0.42, 0.12, 2.6); }
+    for (let i = 0; i < 60; i++) { const a = R(0, TAU), v = r * R(0.8, 3) * far(a); FX().norm.spawn(c.x + cos(a) * 0.3, c.y + R(0.6, 1.4), c.z + sin(a) * 0.3, cos(a) * v, R(-0.2, 2), sin(a) * v, R(1.2, 2.4), 0.035, 0.03, 0.62, 0.58, 0.4, 0.9, 0.5, 2.6); }
   };
   const shed = {
     id: 'shed', k: 'n', melee: true, lockYaw: true,
@@ -380,8 +382,8 @@
     begin(e, A) { A.p = H.onFloor(e.pos); ring(A, A.p, SP.r, A.wind, WARN); MV.sound('sporeSwell', e.pos); },
     update(e, A, dt, tgt) {
       if (!A.on) return MV.STAND;
-      if (!A.gone) { A.gone = true; MV.show('sporePuff', A.p.clone(), SP.r); MV.sound('sporePuff', e.pos); G.vfx.nova(A.p.clone(), SP.r, 0.2, { style: 'shock', dome: false, ground: 0x6a6236 }); }
-      if (!A.hit && A.s > 0.1) { A.hit = true; MV.each(tgt, (t) => { if (H.inRing(t, A.p, SP.r, 1.9)) H.hit(e, t, 0.6, { src: 'aoe', from: A.p, shake: 0.2 }); }); G.combat.zone(A.p.clone(), SP.r, SP.T, 'poison', e.dmg * SP.tick, { enemy: true, elem: 'poison', tick: 0.5 }); }
+      if (!A.gone) { A.gone = true; MV.show('sporePuff', A.p.clone(), SP.r); MV.sound('sporePuff', e.pos); G.vfx.nova(A.p.clone(), SP.r, 0.2, { style: 'shock', dome: false, ground: 0x6a6236, walls: 1.1 }); }
+      if (!A.hit && A.s > 0.1) { A.hit = true; MV.each(tgt, (t) => { if (H.inRing(t, A.p, SP.r, 1.9) && E.reaches(e, t)) H.hit(e, t, 0.6, { src: 'aoe', from: A.p, shake: 0.2 }); }); G.combat.zone(A.p.clone(), SP.r, SP.T, 'poison', e.dmg * SP.tick, { enemy: true, elem: 'poison', tick: 0.5 }); }
       if (A.s > 0.85) MV.end(e);
       return MV.STAND;
     },

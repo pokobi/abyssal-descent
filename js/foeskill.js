@@ -414,6 +414,11 @@
     if (L.heal && L.e && !L.e._rep && L.e.alive && dealt > 0) { L.e.hp = Math.min(L.e.maxHp, L.e.hp + L.e.maxHp * L.heal); G.fx.blood && G.fx.blood(L.e.centerPos(), null, 0x6a1010, 4); }
     if (P.addShake) P.addShake(0.25, pos);
   }
+  // you, in the open to a sweep (enemies.js E.openAt): to where the floor began to break (lanes), or to the foe as it goes by you (a rush)
+  function inOpen(L, along) {
+    const P = G.player, k = L.lane ? 0 : clamp(along, 0, L.len);
+    return G.enemies.openAt(V(L.a[0] + L.d[0] * k, L.a[1], L.a[2] + L.d[1] * k), { pos: P.pos, eye: P.chestPos() });
+  }
   function tickLive(dt) {
     const P = G.player, p = P.pos;
     for (let i = FS.live.length - 1; i >= 0; i--) {
@@ -421,7 +426,7 @@
       if (L.s === 'sweep') {
         const ax = L.a[0], az = L.a[2], dx = L.d[0], dz = L.d[1];
         const front = Math.min(L.len, L.sp * L.t), rx = p.x - ax, rz = p.z - az, along = rx * dx + rz * dz, side = Math.abs(rx * dz - rz * dx);
-        if (!L.hit && side < L.hw + 0.3 && along > -0.6 && along < L.len + 0.8 && front >= along - 0.9 && front <= along + 1.6 && Math.abs(p.y - L.a[1]) < 1.8) { L.hit = true; hurt(L); }
+        if (!L.hit && side < L.hw + 0.3 && along > -0.6 && along < L.len + 0.8 && front >= along - 0.9 && front <= along + 1.6 && Math.abs(p.y - L.a[1]) < 1.8 && inOpen(L, along)) { L.hit = true; hurt(L); }
         if (L.lane) laneFx(L, front);
         if (front >= L.len && L.t > L.len / L.sp + 0.15) FS.live.splice(i, 1);
       } else if (L.s === 'circle') {
@@ -456,7 +461,7 @@
   function impactFx(e, id, S, s) {
     const VX = G.vfx, FX = G.fx, c = s.c ? VEC(s.c) : null;
     if (S.a === 'leap' && c) {
-      if (VX.nova) VX.nova(c, S.r, 0.16, { style: 'shock', dome: false });
+      if (VX.nova) VX.nova(c, S.r, 0.16, { style: 'shock', dome: false, walls: 1.1 });
       if (FX.debris && G.world && G.world.mats) FX.debris(c.clone().add(V(0, 0.3, 0)), G.world.mats.rock, 7, 0.2, 6);
       FX.dust(c, V(0, 1, 0), 0x8a7a60, 12); if (FX.decal) FX.decal(c.clone().setY(c.y + 0.02), V(0, 1, 0), 'crack', S.r * 1.4, true);
       for (let i = 0; i < 5; i++) { const a = Math.random() * 6.28; FX.lightning(c.clone().add(V(0, 0.2, 0)), c.clone().add(V(Math.cos(a) * S.r * 0.9, 0.1, Math.sin(a) * S.r * 0.9)), 0xd8d0a0); }
@@ -465,7 +470,7 @@
       const top = c.clone().add(V(rnd(-1.5, 1.5), 16, rnd(-1.5, 1.5)));
       FX.lightning(top, c, 0xd8e4ff); FX.lightning(top.clone().add(V(0.6, -3, 0.3)), c.clone().add(V(rnd(-0.6, 0.6), 0, rnd(-0.6, 0.6))), 0xc0d0f0);
       if (e && !e._dead) FX.lightning(e.centerPos(), e.centerPos().add(V(0, 3, 0)), 0xc0d0f0);
-      if (VX.nova) VX.nova(c, S.r, 0.14, { style: 'emp', dome: false });
+      if (VX.nova) VX.nova(c, S.r, 0.14, { style: 'emp', dome: false, walls: 1.1 });
       FX.flash(c.clone().setY(c.y + 2), 0xc8d8ff, 9, 0.15, 18); if (FX.decal) FX.decal(c.clone().setY(c.y + 0.02), V(0, 1, 0), 'scorch', S.r * 1.2, true);
       G.sfx.zap && G.sfx.zap(c); G.sfx.explosion(c, 0.35);
     } else if (S.bolt === 'meteor' && c) {
@@ -478,7 +483,7 @@
       if (S.kind === 'fire' && FX.fireBurst) FX.fireBurst(c.clone(), S.r * 0.6);
       G.sfx.magic(c, S.kind === 'gravity' || S.kind === 'grasp' ? 'dark' : undefined);
     } else if (S.a === 'nova' && c) {
-      if (VX.nova) VX.nova(c, S.r, 0.3, { style: S.style });
+      if (VX.nova) VX.nova(c, S.r, 0.3, { style: S.style, walls: 1.1 });
       if (S.style === 'ice' && FX.iceBurst) FX.iceBurst(c.clone().setY(c.y + 0.8), 18, 6, 0.12);
       G.sfx.magic(c, S.style === 'blood' ? 'dark' : undefined);
     } else if (S.a === 'lanes' && s.lane && S.wave && VX.wave && s.a) {

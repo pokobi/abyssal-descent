@@ -442,6 +442,9 @@
       gl_FragColor = vec4(col * fogv * 1.3, a);
     }`;
   Gm.warmMats.push(() => Gm.mat(POUR_VS, POUR_FS, { uFront: { value: 0 }, uTail: { value: 0 }, uA: { value: 0 } }, { blending: THREE.AdditiveBlending }));
+  // (the oil's own two materials are kept from area to area, the scorched patch's one for each pot by its place among the area's devices:
+  // the renderer never lets go of a material with a shader of its own)
+  const oilM = {};
   Gm.K.oil = {
     name: '煮え油の大釜', icon: '🫕', rc: '#e09040', cat: '傾ける — 調べる・撃つ・叩く',
     desc: '城壁の下の焦げ跡（7×4m）に煮え油が流れ落ちて9秒燃える。油を浴びた者は自分も含めてダメージを受けて炎上する。1回だけ。',
@@ -469,7 +472,7 @@
       const lever = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.1, 0.07), iron); lever.position.set(-sgn * 0.95, 0.35, 0.45); lever.rotation.z = sgn * 0.55; pot.add(lever);
       const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.36, 8), w.mats.woodDark); grip.position.set(-sgn * 1.25, 0.82, 0.45); grip.rotation.x = Math.PI / 2; pot.add(grip);
       // the oil boiling in it
-      const surf = new THREE.Mesh(new THREE.CircleGeometry(0.65, 32), Gm.mat(OILS_VS, OILS_FS, { uA: { value: 1 } }, { transparent: false, depthWrite: true }));
+      const surf = new THREE.Mesh(new THREE.CircleGeometry(0.65, 32), oilM.surf || (oilM.surf = Gm.mat(OILS_VS, OILS_FS, { uA: { value: 1 } }, { transparent: false, depthWrite: true })));
       surf.rotation.x = -Math.PI / 2; surf.position.y = 0.3; pot.add(surf);
       // a fire pan under it in the crenel, its coals glowing
       const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.4, 0.07, 16), iron); pan.position.set(g.px, g.y + 1.04, g.z); grp.add(pan);
@@ -480,8 +483,9 @@
       runs.position.set(g.wall + sgn * 0.02, (g.y + 1.0) / 2, g.z); runs.rotation.y = sgn * Math.PI / 2; grp.add(runs);
       // the scorched patch below (it becomes the burning pool)
       const Z = g.zone, hx = (Z.x1 - Z.x0) / 2, hz = (Z.z1 - Z.z0) / 2, cxz = V((Z.x0 + Z.x1) / 2, 0.03, (Z.z0 + Z.z1) / 2);
-      const pm = Gm.mat(POOL_VS, POOL_FS, { uS: { value: new THREE.Vector2(hx + 0.6, hz + 0.6) }, uH: { value: new THREE.Vector2(hx, hz) }, uImp: { value: new THREE.Vector2(g.imp.x - cxz.x, g.imp.z - cxz.z) }, uFront: { value: 0 }, uBurn: { value: 0 }, uScorch: { value: 1 } },
-        { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const pm = oilM[g.i] || (oilM[g.i] = Gm.mat(POOL_VS, POOL_FS, { uS: { value: new THREE.Vector2() }, uH: { value: new THREE.Vector2() }, uImp: { value: new THREE.Vector2() }, uFront: { value: 0 }, uBurn: { value: 0 }, uScorch: { value: 1 } },
+        { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), pu = pm.uniforms;
+      pu.uS.value.set(hx + 0.6, hz + 0.6); pu.uH.value.set(hx, hz); pu.uImp.value.set(g.imp.x - cxz.x, g.imp.z - cxz.z); pu.uFront.value = pu.uBurn.value = 0;
       const pool = new THREE.Mesh(Gm.plane(), pm); pool.scale.set(hx + 0.6, 1, hz + 0.6); pool.position.copy(cxz); pool.renderOrder = 3; grp.add(pool);
       g.fire = Gm.light(w, g.px - sgn * 0.6, g.y + 1.4, g.z, { color: '#ff7a30', intensity: 6, range: 9, flame: 0.6 });
       // a glow of heat over the pot (the marker from below: it fades once the pot is spent)

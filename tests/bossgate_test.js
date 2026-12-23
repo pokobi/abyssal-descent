@@ -39,7 +39,10 @@ const FIELDS = 'battlefield,castle,catacombs,dusk,flooded,foundry,frozen,gate,gr
         if (!gate) for (const up of [1.6, 4, 8, 15]) { const o = V(x, Math.max(gy, 0) + up, g.z1 + 1.2), h = w.raycast(o, V(0, 0, -1), 14, { ghost: true, bars: true }); if (!h || h.t > g.z1 + 1.2 - g.z0) out.blink++; const s = w.sweepBody(V(x, Math.max(gy, 0) + up, g.z1 + 1.2), V(0, 0, -1), 14, HW, HT, {}); if (s.pos.z < g.z0) out.blink++; }
       }
       // 2. through the gate, at its middle and near its posts
-      for (const dx of [-g.w / 2 + 0.6, -1.5, 0, 1.5, g.w / 2 - 0.6]) for (const v of [3.7, 7, 10.9, 24]) for (const dt of [1 / 60, 1 / 20]) {
+      // (what is drawn at its sides may stand into it - the graveyard's piers do by 0.7 m: near its posts is near what is left between them)
+      const room = (s) => { let d = 0; while (d < g.w / 2 - HW) { for (let z = g.z0 - 0.6; z <= g.z1 + 0.6; z += 0.3) if (!w.bodyFree(V(g.x + s * (d + 0.1), 0.05, z), HW, HT)) return d; d += 0.1; } return d; };
+      const rl = room(-1), rr = room(1); out.clear = +(rl + rr + 2 * HW).toFixed(1);
+      for (const dx of [-rl + 0.2, -1.5, 0, 1.5, rr - 0.2]) for (const v of [3.7, 7, 10.9, 24]) for (const dt of [1 / 60, 1 / 20]) {
         if (!run(V(g.x + dx, 0.02, g.z1 + 5), V(0, 0, -v), 5, dt, (q) => q.z < g.z0 - 1.5)) out.pass.push(['in', +dx.toFixed(1), v]);
         if (!run(V(g.x + dx, 0.02, g.z0 - 4), V(0, 0, v), 5, dt, (q) => q.z > g.z1 + 1.5)) out.pass.push(['out', +dx.toFixed(1), v]);
       }
@@ -56,7 +59,7 @@ const FIELDS = 'battlefield,castle,catacombs,dusk,flooded,foundry,frozen,gate,gr
       const r = JSON.parse(await p.eval(`__gate('${f}', ${s})`));
       check(!r.in.length, `${f} ${s}: nobody over the wall (${r.inN} tries, ground up to ${r.top.toFixed(1)} m) ${JSON.stringify(r.in)}`);
       check(!r.blink, `${f} ${s}: nor by a blink or a dash (${r.blink})`);
-      check(!r.pass.length, `${f} ${s}: the gate lets you through both ways ${JSON.stringify(r.pass)}`);
+      check(!r.pass.length && r.clear >= 4.5, `${f} ${s}: the gate lets you through both ways, ${r.clear} m of it clear ${JSON.stringify(r.pass)}`);
       check(!r.shut.length, `${f} ${s}: shut, it holds from both sides ${JSON.stringify(r.shut)}`);
     }
     // the game itself

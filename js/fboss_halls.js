@@ -1514,7 +1514,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         this.writePose(dt);
         this.tickPieces(dt);
         this.vis(dt);
-        if (t > 3.4 && Math.random() < dt * 3) G.fx.smoke && G.fx.smoke(this.pos.clone().add(V(U.rand(-2, 2), 0.5, U.rand(-2, 2))), 0x3a3836, 1);
+        if (t > 3.4 && Math.random() < dt * 3) G.fx.smoke && G.fx.smoke(this.pos.clone().add(V(U.rand(-2, 2), 0.5, U.rand(-2, 2))), 3, 1.4, 0x3a3836);
         if (t > 5.4) { G.sfx.bell(); this.dispose(); BS.active = null; BS.defeated(this); return true; }
         return false;
       }

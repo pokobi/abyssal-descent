@@ -74,7 +74,7 @@ const PAGE = fs.readFileSync(path.join(__dirname, 'shader_page.js'), 'utf8');
   };
   const times = [];
   try {
-    p = await ch.page(`http://127.0.0.1:${PORT}/index.html?pc=1`, `localStorage.getItem('abyssal_descent_save_v1') || localStorage.setItem('abyssal_descent_save_v1', JSON.stringify({ settings: { quality: '${Q}', volume: 0, askTutorial: false } }));`);
+    p = await ch.page(`http://127.0.0.1:${PORT}/index.html?pc=1`, `{ const k = 'abyssal_descent_save_v1', d = JSON.parse(localStorage.getItem(k) || '{}'); if (!(d.settings || {}).quality) { d.settings = Object.assign(d.settings || {}, { quality: '${Q}', volume: 0, askTutorial: false }); localStorage.setItem(k, JSON.stringify(d)); } }`);
     await p.until("window.G && G.game && G.game.state === 'title'", 120000);
     await p.eval("G.save.data.settings.volume = 0; G.save.data.settings.askTutorial = false; G.sfx.setVolume && G.sfx.setVolume(0); 1");
     await p.until("document.getElementById('loading').classList.contains('done')", 180000);

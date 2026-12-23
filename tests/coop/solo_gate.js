@@ -132,12 +132,12 @@ const ALONE_OK = JSON.stringify({ on: 'bell,onClass,onDiff,onEnter,onReturn', pa
     await p.booted();
     const ms = "JSON.stringify((() => { const S = G.save.data.settings; return [S.mobileInit, S.quality, S.mHud, S.mLayout && S.mLayout.fire && S.mLayout.fire.s]; })())";
     const m0 = JSON.parse(await p.eval(ms));
-    check(m0[0] === 2 && m0[1] === 'med', 'the game on a phone the first time: medium graphics ' + JSON.stringify(m0));
+    check(m0[0] === 3 && m0[1] === 'med', 'the game on a phone the first time: medium graphics ' + JSON.stringify(m0));
     await p.eval("(() => { const S = G.save.data.settings; S.quality = 'low'; S.mHud = 0.8; S.mLayout = Object.assign(S.mLayout || {}, { fire: { x: 0.8, y: 0.6, s: 1.3 } }); G.save.write(); return 1; })()");
     await p.send('Page.navigate', { url: `${ORIGIN}/index.html?mobile=1&hall=1&local=1` });
     await p.until('window.G && G.Coop && G.Lobby.active && window.G_MOBILE === true', 90000);
     await p.booted();
-    check(await p.eval(ms) === JSON.stringify([2, 'low', 0.8, 1.3]), 'the phone again: the buttons\' places and sizes kept, its graphics not set back to medium ' + await p.eval(ms));
+    check(await p.eval(ms) === JSON.stringify([3, 'low', 0.8, 1.3]), 'the phone again: the buttons\' places and sizes kept, its graphics not set back to medium ' + await p.eval(ms));
     // a phone that played before the first launch chose medium (mobileInit 1, low, a menu factor of the old count): medium once, the menus the same size
     const mzOf = "+getComputedStyle(document.documentElement).getPropertyValue('--mz')";
     // (the menus' size follows the window's height: js/mobile.js menuZoom - the factor the phone chose is on top of that)
@@ -149,7 +149,7 @@ const ALONE_OK = JSON.stringify({ on: 'bell,onClass,onDiff,onEnter,onReturn', pa
     await p.until('window.G && G.Coop && G.Lobby.active && window.G_MOBILE === true', 90000);
     await p.booted();
     const old1 = JSON.parse(await p.eval(`JSON.stringify([G.save.data.settings.mobileInit, G.save.data.settings.quality, ${mzOf}, ${mzBase}])`));
-    check(old1[0] === 2 && old1[1] === 'med' && Math.abs(old1[2] - old1[3] * 1.1) < 0.005, 'a phone from before: medium once, its menus the size it chose ' + JSON.stringify(old1));
+    check(old1[0] === 3 && old1[1] === 'med' && Math.abs(old1[2] - old1[3] * 1.1) < 0.005, 'a phone from before: medium once, its menus the size it chose ' + JSON.stringify(old1));
     await p.eval("G.save.data.settings.quality = 'low'; G.save.write(); 1");
     await p.send('Page.navigate', { url: `${ORIGIN}/index.html?mobile=1&hall=1&local=1` });
     await p.until('window.G && G.Coop && G.Lobby.active && window.G_MOBILE === true', 90000);

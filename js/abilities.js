@@ -118,27 +118,65 @@
       for (const p of C.projectiles || []) if (p.owner === 'enemy' && p.pos && r.cuts.some(([a, b]) => segDist(p.pos, a, b) < 1.2)) { p.life = 0; p.dead = true; }
     }
   };
+  // 影分身's figures: you as you stand (avatar.js AV.shade), dark through and through. How each stands beside its maker (i of n: m to the
+  // side, m behind) is the same on every screen of a shared game: a team-mate's are stood up there from its own figure (coop/body.js)
+  let shM = null;
+  A.shadowMat = () => shM || (shM = new THREE.MeshStandardMaterial({ color: 0x17131f, emissive: 0x2c2440, emissiveIntensity: 0.55, transparent: true, opacity: 0.74, roughness: 0.6 }));
+  A.shadowAt = (i, n) => (n === 2 ? [(i ? 1 : -1) * 1.6, 0.4] : [(i - (n - 1) / 2) * 1.6, i === (n - 1) / 2 ? 1.2 : 0.4]);
+  // where it stands now, by its maker's place and turn (the way from where it was gone over quickly, not at once), and its step
+  A.shadowGo = function (g, pos, yaw, i, n, dt, mm) {
+    const [sd, bk] = A.shadowAt(i, n), sx = Math.sin(yaw), cx = Math.cos(yaw), x0 = g.position.x, z0 = g.position.z;
+    const to = V(pos.x + cx * sd + sx * bk, pos.y, pos.z - sx * sd + cx * bk);
+    if (!g._at || g.position.distanceToSquared(to) > 144) { g._at = true; g.position.copy(to); } else g.position.lerp(to, Math.min(1, dt * 12 || 1));
+    g.rotation.y = yaw + Math.PI;
+    if (G.avatar.shadeStep) G.avatar.shadeStep(g, dt || 0, dt > 0 ? Math.min(9, Math.hypot(g.position.x - x0, g.position.z - z0) / dt) : 0, mm);
+  };
+  // one of them does as its maker does: a round to pt, or a blow
+  A.shadowAct = function (g, isMelee, pt, id) {
+    if (g._sh) { if (isMelee) g._sh.sw = 1; else g._sh.kick = 1; }
+    if (isMelee) { if (G.weapons.remoteSwingTrail) G.weapons.remoteSwingTrail(g.position, g.rotation.y - Math.PI, id); return; }
+    const y = g.rotation.y, from = g.position.clone().add(V(Math.sin(y) * 0.75, 1.36, Math.cos(y) * 0.75));
+    G.fx.tracer(from, pt, 0xb4aeb8, 0.025, 0.12); G.fx.sparks(from, null, 2, 0xcfc6da, 2.5);
+  };
+  // what your own hold: the very gun or blade in your hands, built once for all of them, in their dark. (A team-mate's are copied with what
+  // it holds: coop/body.js; your own body holds nothing but a small block, for its shadow on the ground)
+  const shadowArm = (S) => {
+    const W = G.weapons, mm = !!P.meleeMode, w = mm ? P.melee : P.weapon, key = w ? (mm ? 'm:' : 'g:') + w.id + ':' + (w.ver || 0) : '';
+    if (S.arm === key) return; S.arm = key;
+    let m = null; try { m = !w || w.id === 'fists' ? null : mm ? W.meleeDisplayModel(w.def) : W.displayModel(w.def, w.atts); } catch (e) { m = null; }
+    if (m) m.traverse((o) => { if (o.isSprite || o.isPoints || o.isLight) o.visible = false; else if (o.isMesh) { o.material = A.shadowMat(); o.castShadow = o.receiveShadow = false; o.raycast = () => {}; } });
+    S.list.forEach((s, i) => {
+      const q = s.g._sh; if (!q || !q.hold) return;
+      if (s.arm) q.hold.remove(s.arm); s.arm = null; if (!m) return;
+      const c = i ? m.clone(true) : m, h = (s.arm = new THREE.Group()); h.add(c); q.hold.add(h); if (q.gun) { q.gun.visible = false; q.gun = null; }
+      // (the hand's -y runs along the forearm: the barrel along it, the top of the gun up; a blade as your own body holds it, avatar.js AV.holdMelee)
+      if (mm) { h.rotation.set(Math.PI, 0, 0); h.scale.setScalar(0.9); } else { c.rotation.set(0, 0, 0); c.position.set(0, 0, 0); h.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(-1, 0, 0), V(0, 0, 1), V(0, 1, 0))); }
+    });
+  };
   A.shadows = null;
   A.shadowEnd = function () { if (!A.shadows) return; for (const s of A.shadows.list) { G.scene.remove(s.g); G.fx.smoke(s.g.position, 6, 0.8, 0x1c1a1e, 0.5, 1); } A.shadows = null; };
   A.shadowTick = function (dt) {
     const S = A.shadows; if (!S) return;
     S.t -= dt; if (S.t <= 0 || S.area !== G.game.area || P.dead) return A.shadowEnd();
-    const f = P.forward().setY(0).normalize(), side = V(-f.z, 0, f.x);
-    for (const s of S.list) { const want = P.pos.clone().addScaledVector(side, s.side).addScaledVector(f, -s.back); s.g.position.lerp(want, Math.min(1, dt * 12 || 1)); s.g.rotation.y = P.yaw; }
+    shadowArm(S);
+    S.list.forEach((s, i) => { if (s.g.parent !== G.scene) G.scene.add(s.g); A.shadowGo(s.g, P.pos, P.yaw, i, S.list.length, dt, !!P.meleeMode); });
   };
   // the shadows copy a shot / a blow: from where each one stands, at what you are aiming at
-  A.shadowCopy = function (dmg, isMelee) {
+  // (dmg: the whole of yours, of which each does its share; fall: what the way to the foe leaves of a shot, as it does of yours)
+  A.shadowCopy = function (dmg, isMelee, fall) {
     const S = A.shadows; if (!S || !(dmg > 0)) return;
-    const a = A.aim(isMelee ? 4 : 80);
-    for (const s of S.list) {
+    const a = A.aim(isMelee ? 4 : 80), acts = [];
+    for (const [i, s] of S.list.entries()) {
       const from = s.g.position.clone().add(V(0, 1.3, 0));
       let e = a.e;
       // (a blow, as your own: the nearest foe it can reach - not one through a wall, a stone wall set down, a partition)
       if (isMelee) { e = null; let bd = 3.2; for (const o of G.enemies.inRadius(s.g.position, 3.2)) { if (!o.alive || o.ally) continue; const d = o.pos.distanceTo(s.g.position); if (d < bd && G.world.los(from, o.centerPos())) { bd = d; e = o; } } }
+      const pt = e && e.alive ? e.centerPos() : a.point;
+      A.shadowAct(s.g, isMelee, pt, isMelee && P.melee ? P.melee.id : ''); acts.push([i, pt]);
       if (!e || !e.alive) continue;
-      G.fx.tracer(from, e.centerPos(), 0xb4aeb8, 0.025, 0.12);
-      C.damageEnemy(e, dmg * S.k, { src: isMelee ? 'melee' : 'bullet', proc: true, noMarker: true });
+      C.damageEnemy(e, dmg * S.k * (fall && !e.noFalloff ? fall(from.distanceTo(e.centerPos())) : 1), { src: isMelee ? 'melee' : 'bullet', proc: true, noMarker: true });
     }
+    if (A.onShadow) A.onShadow(isMelee, acts); // (told to whoever else sees them)
   };
   A.update = function (dt) {
     A.tickTasks(dt);
@@ -189,7 +227,7 @@
         // (something come into the way since, a door shut: as far as there is room now)
         if (!G.world.bodyFree(P.pos, P.hw, P.height)) { const o = L.via || L.from; P.pos.copy(A.bodyWay(o, L.to.clone().sub(o), o.distanceTo(L.to)).pos); }
         if (L.e.alive) {
-          const d = C.damageEnemy(L.e, L.dmg, { src: 'skill', sk: L.sk, head: false, forceCrit: false, pos: L.e.centerPos() }); C.leech(d * (L.vamp || 0.05)); G.fx.blood(L.e.centerPos(), null, L.e.bloodColor, 20);
+          const d = C.damageEnemy(L.e, L.dmg, { src: 'skill', sk: L.sk, head: false, forceCrit: false, pos: L.e.centerPos() }); C.leech(d * (L.vamp || 0.05), false, L.big); G.fx.blood(L.e.centerPos(), null, L.e.bloodColor, 20);
           G.vfx.slash(L.e.centerPos(), L.e.pos.clone().sub(L.from).setY(0).normalize(), 1.9, 2.4, 0xff3050, { tilt: 0.7, dur: 0.14 });
           if (L.cleave) { G.vfx.nova(L.e.pos.clone(), 4, 0.12, { style: 'blood', dome: false }); for (const e of G.enemies.inRadius(L.e.pos, 4)) if (e !== L.e) C.damageEnemy(e, L.dmg * 0.6, { src: 'skill', sk: L.sk }); }
           if (L.reset && !L.e.alive && L.slot) { L.slot.cd = 0; G.ui.toastSmall('🔁 連撃：クールタイムリセット'); }
@@ -397,8 +435,9 @@
       case 'anchorstorm': {
         const list = G.enemies.inRadius(P.pos, p.r).filter((e) => !C.unmoved(e) && G.world.los(P.chestPos(), e.centerPos())).slice(0, p.n + (m.x_more ? 4 : 0));
         if (!list.length) { G.ui.toastSmall('⛓️ 対象がいない'); ok = false; break; }
-        for (const e of list) { G.fx.beam(P.handPos(), e.centerPos(), 0x9a8a7a, 0.03, 0.35); const to = P.pos.clone().sub(e.pos).setY(0); e.knockback(to.normalize(), Math.min(24, P.pos.distanceTo(e.pos) * 2)); C.stun(e, 1.6); C.damageEnemy(e, sc(30), { src: 'skill' }); }
-        if (m.x_slam) later(() => C.explode(P.pos.clone().add(V(0, 1, 0)), 4, sc(100), { src: 'skill', color: 0xc0a080 }), 350);
+        // (e.haul: a rival, whose own page moves it)
+        for (const e of list) { if (e.haul) e.haul(e.radius + 1.2, 24); else C.reel(e, e.radius + 1.2, 24); C.stun(e, 1.6); C.damageEnemy(e, sc(30), { src: 'skill' }); }
+        A.chainsTo(list, m.x_slam ? () => C.explode(P.pos.clone().add(V(0, 1, 0)), 4, sc(100), { src: 'skill', color: 0xc0a080 }) : null);
         G.sfx.chain(0.6, 0.8);
         break;
       }
@@ -516,7 +555,7 @@
         for (const e of G.enemies.inRadius(P.pos, p.r)) { tot += C.damageEnemy(e, sc(p.dmg), { src: 'skill' }); G.fx.beam(e.centerPos(), P.chestPos(), 0xc02030, 0.05, 0.4); }
         if (tot <= 0) { G.ui.toastSmall('🩸 範囲内に敵がいない'); ok = false; break; }
         G.vfx.area(P.pos.clone(), p.r, 'blood', 0.6);
-        const room = P.stats.maxHp - P.hp, h = C.leech(tot * (m.x_heal ? 0.125 : 0.075), true);
+        const room = P.stats.maxHp - P.hp, h = C.leech(tot * (m.x_heal ? 0.125 : 0.075), true, !!m.x_heal);
         if (m.x_over && h > room) C.timedShield(Math.min(80, h - room), 8, 150);
         G.sfx.magic(P.pos, 'dark');
         break;
@@ -553,16 +592,12 @@
         // 影分身: two (three) shadows stand beside you, move with you and copy your attacks at half strength
         A.shadowEnd();
         const n = p.n + (m.x_three ? 1 : 0), dur = p.dur + (m.x_long ? 5 : 0);
-        const mat = new THREE.MeshStandardMaterial({ color: 0x1a1030, emissive: 0x4a2a8a, emissiveIntensity: 0.6, transparent: true, opacity: 0.7, roughness: 0.6 });
         A.shadows = { list: [], t: dur, k: m.x_strong ? 0.75 : 0.5, area: G.game.area };
         for (let i = 0; i < n; i++) {
-          const g = new THREE.Group();
-          const body = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.22, 1.1, 10), mat); body.position.y = 0.95; g.add(body);
-          const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), mat); head.position.y = 1.7; g.add(head);
-          const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.12, 0.6, 8), mat); legs.position.y = 0.3; g.add(legs);
+          let g = null; try { g = G.avatar.shade(A.shadowMat()); } catch (e) { g = null; }
+          if (!g) { g = new THREE.Group(); const b = new THREE.Mesh(G.Props.PG.cyl8, A.shadowMat()); b.scale.set(0.26, 1.7, 0.26); b.position.y = 0.85; g.add(b); }
           g.traverse((o) => { if (o.isMesh) o.raycast = () => {}; });
-          const side = n === 2 ? (i ? 1 : -1) * 1.6 : (i - 1) * 1.6, back = n === 2 ? 0.4 : (i === 1 ? 1.2 : 0.4);
-          G.scene.add(g); A.shadows.list.push({ g, side, back });
+          G.scene.add(g); A.shadows.list.push({ g });
         }
         A.shadowTick(0); G.fx.smoke(P.pos, 10, 1.2, 0x1c1a1e, 0.6, 1.2); G.sfx.magic(P.pos, 'dark');
         break;
@@ -705,7 +740,7 @@
         break;
       }
       case 'cloak':
-        tmp('cloak', p.dur, { invis: 1, critMul: m.x_assassin ? 1.0 : 0, moveSpeed: m.x_speed ? 0.3 : 0, hpRegen: m.x_heal ? P.stats.maxHp * 0.012 : 0 }, '👻'); G.weapons._cloakUsed = false; G.weapons._cloakAdd = 0.5 * ek;
+        tmp('cloak', p.dur, { invis: 1, critMul: m.x_assassin ? 1.0 : 0, moveSpeed: m.x_speed ? 0.3 : 0, hpRegen: m.x_heal ? P.stats.maxHp * 0.012 : 0 }, '👻'); G.weapons.cloakOn(0.5 * ek + (P.temps.get('cloak').mods.critMul || 0));
         if (m.x_smoke) C.zone(P.pos.clone(), 5, 6, 'smoke', 0);
         G.vfx.nova(P.pos.clone(), 3, 0.25, { style: 'dark', dome: false }); G.fx.smoke(P.pos.clone().add(V(0, 0.8, 0)), 12, 1, 0x1a1024, 0.4, 1.1);
         G.sfx.magic(P.pos, 'dark'); break;
@@ -812,7 +847,7 @@
           if (w2.pos.distanceTo(dest) < way.pos.distanceTo(dest)) { way = w2; via = up.pos; }
         }
         if (way.pos.distanceTo(dest) > 1.0) { G.ui.toastSmall('🗡️ 届かない'); ok = false; break; }
-        P.lunge = { t: 0, from: P.pos.clone(), via, to: way.pos, e: a.e, dmg: sc(p.dmg), sk: id, vamp: m.x_vamp ? 0.075 : 0.05, cleave: !!m.x_cleave, reset: !!m.x_reset, slot: sk };
+        P.lunge = { t: 0, from: P.pos.clone(), via, to: way.pos, e: a.e, dmg: sc(p.dmg), sk: id, vamp: m.x_vamp ? 0.075 : 0.05, big: !!m.x_vamp, cleave: !!m.x_cleave, reset: !!m.x_reset, slot: sk };
         P.invulnT = Math.max(P.invulnT || 0, 0.3); G.sfx.whoosh(0.2, 1.0); P.fovKick = 16;
         break;
       }
@@ -1520,6 +1555,21 @@
   }
   A.rebuildVisuals = function () { G.scene.add(rope, hook, marker, anchorMk); };
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), s4 = new THREE.Vector3(), zAxis = new THREE.Vector3(0, 0, 1);
+  // the chains of 鉄鎖: one from your hand to each foe of the list until it is in or comes no nearer, 0.35 s at the least; done: once, as the last of them is
+  A.chainsTo = function (list, done) {
+    const L = list.map((e) => ({ e, l: 1e9, still: 0, on: true })); let t = 0;
+    A.flow((dt) => {
+      t += dt; let any = false; const h = P.handPos();
+      for (const c of L) {
+        if (!c.on) continue;
+        const e = c.e, l = Math.hypot(P.pos.x - e.pos.x, P.pos.z - e.pos.z);
+        if (t > 0.35) { c.still = l > c.l - 2 * dt ? c.still + dt : 0; if (!e.alive || e.removed || t > 1.5 || c.still > 0.2 || l < e.radius + 1.35) { c.on = false; continue; } }
+        c.l = l; any = true; c.h = G.vfx.hold(c.h, 'chain'); c.h.set(h, e.centerPos(), 0.045, Math.min(0.25, 0.4 / Math.max(1, l)));
+      }
+      if (any) return true;
+      if (done) done(); return false;
+    });
+  };
   A.updateRope = function (gr, pl) {
     const t = G.game.time;
     // aim preview marker

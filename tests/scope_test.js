@@ -40,7 +40,7 @@ const PORT = +process.env.COOP_PORT || 9995;
     check(await p.eval(`(() => { const P = G.player; P.cls = 'soldier'; P.resetRun(); const snap = G.game.playerSnap(); snap.weapons = [{ id: 's_wasp', atts: { optic: 'o_x2', muzzle: 'm_supp' } }]; snap.attStash = []; G.game.applyPlayerSnap(snap);
       const w = P.weapons[0]; return w.id === 's_wasp' && !w.atts.optic && w.atts.muzzle === 'm_supp' && P.attStash.includes('o_x2'); })()`), 'a saved SMG that wore a scope gives the scope back to the stash (the rest stays on)');
     // ---- the sniper class
-    check(await p.eval("(() => { const P = G.player; P.cls = 'sniper'; P.resetRun(); const w = P.weapons[0]; return w.id === 'n_scout' && w.atts.optic === 'o_x2' && G.weapons.stats(w).zoom === 2 && (P.kitAtts || []).includes('o_x2'); })()"), 'the sniper class starts with its rifle and a 2x scope on it');
+    check(await p.eval("(() => { const P = G.player; P.cls = 'sniper'; P.resetRun(); const w = P.weapons[0]; return w.id === 'n_scout' && w.atts.optic === G.kitAtt('o_x2') && G.weapons.stats(w).zoom === 2 && G.Pawn.attValue(w.atts.optic) === 0; })()"), 'the sniper class starts with its rifle and a 2x scope on it');
     check(await p.eval("(() => { const P = G.player; P.cls = 'soldier'; P.resetRun(); return !P.weapons[0].atts.optic; })()"), 'another class\'s first gun has no scope');
     // ---- the view model: iron sights on a bare rifle, the scope drawn when fitted
     // (the class is put on at the bench of the hall of descent, and the lift takes it down: lobby.js)

@@ -427,7 +427,11 @@
     // whom it goes for: one it cannot see is looked for where it was seen last (or where a shot came from); a decoy or an ally it goes for
     // stands where "the player" is for this frame, and its blows land on that (BS.Boss hurtPlayer below)
     const t = H.aim(b, dt);
-    if (t.lost) { b.t = (b.t || 0) + dt; seek(b, dt); return; }
+    if (t.lost) {
+      // (dazed by a wall it ran into, bosses4.js stunned: that runs out first, where it stands)
+      if (b.state === 'stunned' && b.stunUntil !== undefined) { b.onMerc = false; return up0.apply(this, arguments); }
+      b.t = (b.t || 0) + dt; seek(b, dt); return;
+    }
     H.sight(b, t.pos, t.swap, dt);
     const back = t.swap ? G.combat.standIn(t.pos, t.ally) : null;
     if (back) H.swapT = t;

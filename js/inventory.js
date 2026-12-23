@@ -219,6 +219,7 @@
       const atts = (it.type === 'gun' || it.type === 'melee') && it.gun && it.gun.atts ? Object.values(it.gun.atts).filter((a) => G.ATT_BY_ID[a]) : [];
       return base + atts.reduce((sum, a) => sum + (G.Pawn ? G.Pawn.attValue(a) : 0), 0);
     }
+    if (d.given) return 0; // (a part of the starting kit: data_weapons.js G.kitAtt)
     return Math.max(1, Math.round((d.price || 0) * R / 5) * 5) * it.n;
   };
 
@@ -655,7 +656,7 @@
 
   // ---- 今後は拾わない: kinds of thing (type and id) that never come into the bag by themselves; what the fallen carried of them goes to
   // the box by the gates (haul.js). Chests and the shop are not touched. Kept in the save, across runs (G.save.data.noPick) ----
-  const npKey = (type, id) => type + ':' + id;
+  const npKey = (type, id) => type + ':' + (type === 'att' ? G.attBase(id) : id);
   const npStore = () => (G.save && G.save.data ? G.save.data.noPick || (G.save.data.noPick = {}) : {});
   IV.noPick = (it) => !!it && !!(G.save && G.save.data && G.save.data.noPick && G.save.data.noPick[npKey(it.type, it.id)]);
   IV.setNoPick = function (type, id, on) {

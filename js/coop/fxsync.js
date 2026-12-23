@@ -283,6 +283,12 @@
       if (d < m.r) { C.damagePlayer(m.d * G.GRENADE_SELF / ((C.ENEMY_DMG || 1) * Math.max(0.1, 1 + G.Toll.dmg())), { src: 'explosion', pos: p, blW: (K.players.get(m.who) || {}).name, blA: (typeof m.k === 'string' && (G.RunLog.nameOf(m.k) || [])[1]) || undefined }); if (m.sl) C.selfSlow(m.sl); }
     };
 
+    // 影分身: they stand on the other screens by each one's own word (core.js sd); what they do goes with it, ten shots a second at most
+    let shT = 0;
+    A.onShadow = function (ml, acts) {
+      const now = performance.now(); if (!here() || K._net || !acts.length || (!ml && now - shT < 100)) return;
+      shT = now; push(['sd', { w: K.id, m: ml ? 1 : 0, a: acts.map(([i, p]) => [i, K.vec(p)]) }]);
+    };
     // a decoy draws the foes, whoever set it down (the foes are the host's)
     const ad = C.addDecoy;
     C.addDecoy = function (pos, dur, x) {
@@ -515,6 +521,7 @@
           else if (kind === 'p') putProjectile(a);
           else if (kind === 'x') friendly(a);
           else if (kind === 'wl') putWall(a);
+          else if (kind === 'sd') K.shadeActs(a);
           else if (kind === 'tu') putTurret(a);
           else if (kind === 'ah') { const mc = G.Rooms2.mercAlly, el = typeof ent[3] === 'string' ? ent[3] : null; if (mc && !mc.dead && a > 0) { if (b) G.bosses.hurtMerc(mc, +a, el); else mc.hurt(+a, el); } }
           else if (kind === 'ay') { const mc = G.Rooms2.mercAlly; if (mc && !mc.dead) mc.lay(a, +b || 0, +ent[3] || 0, +ent[4] || 0); }

@@ -394,12 +394,12 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
     await p.eval('hall()'); await p.frames(4);
     await J(`const P = G.player;
       P.perks = ['x_test']; P.permMaxHp = 25; P.os = 30; P.pileCd = 7; P.grappleCd = 6; P.miserArea = 3; P.meleeMode = false; P.st = { burn: 2 };
-      P.revives = 1; P.pileTome = 2; P._cs = { test: 1 }; P.kitAtts = ['att_test']; P.phoenixUsed = true; P.tShields = [{ left: 5, t: 3 }]; return 1;`);
+      P.revives = 1; P.pileTome = 2; P._cs = { test: 1 }; P.phoenixUsed = true; P.tShields = [{ left: 5, t: 3 }]; return 1;`);
     await p.eval('for (let i = 1; i <= 3; i++) G.game.clearRun(i); G.Lobby.descend(); 1');
     await p.until("G.game.stage !== 'lobby' && !!G.world && !G.world.lobby && !!G.game.run && !G.game.run.lobby", 40000);
-    const lk = await J(`const P = G.player; return { perks: P.perks, permMaxHp: P.permMaxHp, os: P.os, pileCd: P.pileCd, grappleCd: P.grappleCd, miserArea: P.miserArea === undefined ? 'undef' : P.miserArea, st: P.st, revives: P.revives, pileTome: P.pileTome, _cs: P._cs, kitAtts: P.kitAtts, phoenixUsed: P.phoenixUsed, tShields: P.tShields };`);
+    const lk = await J(`const P = G.player; return { perks: P.perks, permMaxHp: P.permMaxHp, os: P.os, pileCd: P.pileCd, grappleCd: P.grappleCd, miserArea: P.miserArea === undefined ? 'undef' : P.miserArea, st: P.st, revives: P.revives, pileTome: P.pileTome, _cs: P._cs, phoenixUsed: P.phoenixUsed, tShields: P.tShields };`);
     await p.running(null, 90000); await p.eval('play()');
-    const kept = Object.keys(lk).filter((k) => JSON.stringify(lk[k]) !== JSON.stringify({ perks: [], permMaxHp: 0, os: 0, pileCd: 0, grappleCd: 0, miserArea: 'undef', st: {}, revives: lk.revives, pileTome: 0, _cs: null, kitAtts: lk.kitAtts, phoenixUsed: false, tShields: [] }[k]));
+    const kept = Object.keys(lk).filter((k) => JSON.stringify(lk[k]) !== JSON.stringify({ perks: [], permMaxHp: 0, os: 0, pileCd: 0, grappleCd: 0, miserArea: 'undef', st: {}, revives: lk.revives, pileTome: 0, _cs: null, phoenixUsed: false, tShields: [] }[k]));
     info('5.1', 'set by hand in the hall, read right after the run began (before its first frames): what P.resetRun did not make again', { kept, values: lk });
     check(lk.miserArea === 'undef', '5.1b', '命の値段\'s area (P.miserArea) set in the hall: cleared as the run begins', { miserArea: lk.miserArea });
     const lk2 = await J(`const P = G.player; return { grappleCd: P.grappleCd, pileCd: P.pileCd, miserArea: P.miserArea, st: P.st };`);

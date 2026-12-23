@@ -48,6 +48,14 @@ const who = process.argv[2] || 'both';
     };
     if (who !== 'host') await run(g, h, 'used by the guest');
     if (who !== 'guest') await run(h, g, 'used by the host');
+    // 影分身: whoever else is there sees them too, as many as there are, and no longer than they stand
+    for (const [me, other, label] of [[g, h, 'the guest'], [h, g, 'the host']]) {
+      const seen = "(() => { const K = G.Coop, r = [...K.players.values()].find((q) => q.id !== K.id), S = r && r.body && r.body.shades; return S ? S.list.filter((x) => x.parent === G.scene).length : 0; })()";
+      await me.eval("(() => { const P = G.player, A = G.abilities; if (A.shadows) A.shadowEnd(); P.meleeMode = false; const s = P.skills[1] = A.makeSlot('sk_shadow'); G.ui.clearScreen(); G.game.state = 'playing'; A.castNow(s); return 1; })()");
+      const n = await me.eval('G.abilities.shadows ? G.abilities.shadows.list.length : 0'); await sleep(900);
+      const on = await other.eval(seen); await me.eval('const W0 = G.weapons, w0 = G.player.weapon; w0.mag = 9; W0.shoot(w0, W0.stats(w0)); 1'); await sleep(300); await me.eval('G.abilities.shadowEnd(); 1'); await sleep(900);
+      const off = await other.eval(seen); check(n > 0 && on === n && off === 0, `the shadows of ${label} are on the other's screen while they stand (${n} / ${on} / ${off})`);
+    }
     check(!h.errs.length, 'no errors on the host ' + h.errs.slice(0, 2).join(' | ').slice(0, 400));
     check(!g.errs.length, 'no errors on the guest ' + g.errs.slice(0, 2).join(' | ').slice(0, 400));
   } finally { ch.close(); srv.close(); }

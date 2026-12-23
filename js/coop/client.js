@@ -491,7 +491,8 @@
     G.Elem.onNetAura = function (e) { if (!remoteOf(e)) return; e._auT = performance.now(); axOut.set(e._nid, [e._nid, e.auFix ? 0 : G.Elem.idx(G.Elem.auraOf(e)), +G.Elem.auraLeft(e).toFixed(2), e._elFrozen ? 1 : 0, (e.au && e.au.slow) || 0]); };
     // a foe thrown up, and one dragged along by the hook (鷹の爪): done to the real one as well
     C.onToss = (e, vy) => { if (K.live && remoteOf(e) && !e.boss) K.send({ t: 'tsu', a: [e._nid, r2(vy)] }); };
-    C.onReel = (e) => { if (K.live && remoteOf(e) && !e.boss) K.send({ t: 'rel', n: e._nid }); };
+    // (g, v: how near a chain draws it in and how fast, combat.js C.reel; none: the hook's own way)
+    C.onReel = (e, g, v) => { if (K.live && remoteOf(e) && !e.boss) K.send(g ? { t: 'rel', n: e._nid, g: r2(g), v: r2(v) } : { t: 'rel', n: e._nid }); };
     G.Elem.onNetStatus = function (e) { if (remoteOf(e)) sendStatus(e); };
     const xsOut = [];
     G.Elem.onNetStop = function (e, el) { if (remoteOf(e)) xsOut.push([e._nid, el]); };

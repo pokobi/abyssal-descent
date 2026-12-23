@@ -1670,9 +1670,11 @@
         // following you up never takes it into them)
         const ceil = this.ceilAbove(Math.max(ty, this.pos.y));
         if (ceil < Infinity) ty = Math.min(ty, ceil - this.height - 0.1);
+        // (pulled down by a chain to who hauls it, C.reel, and held there for as long as it is stunned)
+        const low = this.reelY !== undefined; if (low) { if (this.reeled || this.st.stun > 0) ty = Math.min(ty, this.reelY); else this.reelY = undefined; }
         const diving = this.attackState && this.attackState.kind === 'swoop' && this.attackState.t >= this.attackState.wind;
         const yWas = this.pos.y;
-        if (!diving) this.pos.y = U.damp(this.pos.y, ty, 2.5, dt);
+        if (!diving) this.pos.y = U.damp(this.pos.y, ty, low ? 6 : 2.5, dt);
         // sinking, it stops on what it is over. (The walls push a body out sideways from 0.2 over its feet: one that sank that far into the
         // roof it was on was thrown off the roof's side, metres at a time)
         if (!diving && !this.def.hover && this.pos.y < yWas) { const fb = this.floorUnder(yWas); if (fb > -50 && this.pos.y < fb + 0.35) this.pos.y = Math.min(yWas, fb + 0.35); }
@@ -1811,6 +1813,23 @@
         G.sfx.bounce(this.pos, 9); G.sfx.lava(this.pos);
       }
       this.clampBounds();
+    }
+    // dragged towards `to` along the floor, `most` m at the most (a chain of yours, combat.js C.reel): in pieces shorter than it is wide, each as a step of
+    // its own - a wall stops it, up a step it would walk up it goes, and where the floor ends, or none it may stand on begins, it stays. Returns how far it got
+    dragTo(to, most) {
+      const w = G.world, p = this.pos, x0 = p.x, z0 = p.z, l = Math.hypot(to.x - x0, to.z - z0); if (!(l > 1e-3) || !(most > 0)) return 0;
+      const n = Math.max(1, Math.ceil(most / U.clamp(this.radius * 0.5, 0.1, 0.3))), er = Math.min(this.radius, 0.6) + 0.15, ax = (to.x - x0) / l, az = (to.z - z0) / l, ux = ax * most / n, uz = az * most / n;
+      const free = (x, z) => E.airOk(x, z) && !this.overRoof(x, z), out = [];
+      for (let i = 0; i < n; i++) {
+        const sx = p.x, sz = p.z, sy = p.y;
+        if (this.flyer) { this.pushOut(ux, uz, sy + 0.2, sy + this.height); if (free(p.x, p.z) || !free(sx, sz)) continue; p.x = sx; p.z = sz; break; }
+        if (w.trench ? !w.walkerSafe(p, sx + ux + ax * er, sz + uz + az * er) : !this.edgeWay(w, p, ux, uz, ax * er, az * er, er, !this.grounded)) break;
+        if (this.burrowed) { p.x += ux; p.z += uz; } else this.pushOut(ux, uz, sy + 0.6, sy + this.height, true);
+        if (E.walkOk(sx, sz, sy) && !E.walkOk(p.x, p.z, sy)) { p.x = sx; p.z = sz; break; }
+        const ft = Math.min(this.radius * 0.5, 0.4); out.length = 0; w.query(p.x - ft, sy, p.z - ft, p.x + ft, sy + 0.85, p.z + ft, out);
+        for (const c of out) if (c.y1 <= sy + 0.86 && c.y1 > p.y) p.y = c.y1;
+      }
+      return Math.hypot(p.x - x0, p.z - z0);
     }
     // world.edgeSafe all along a move from p by (ex, ez), the point looked at (ox, oz) ahead of the body's centre: in pieces no longer
     // than step (one piece - the end alone, as before - for a move shorter than that, as nearly every move of a frame at 60 Hz and up is)

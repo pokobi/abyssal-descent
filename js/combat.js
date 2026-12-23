@@ -28,13 +28,16 @@
   // every heal of yours that follows the damage you deal or a kill (the drain of a weapon or a skill) is paid out of one pool tied to max HP:
   // it refills 2% of max HP a second and holds at most 5%, however many sources pour into it. Returns what came out (before 回復力,
   // which C.heal applies). loud: the heal flashes the screen.
-  C.LEECH_RATE = 0.02; C.LEECH_CAP = 0.05;
-  C.leech = function (amount, loud) {
+  // A skill with 鮮血 / 貪食 / 血の奔流 draws on up to 8% (big): what comes in past the 5% is kept for it alone, at the same 2% a second
+  C.LEECH_RATE = 0.02; C.LEECH_CAP = 0.05; C.LEECH_BIG = 0.08;
+  C.leech = function (amount, loud, big) {
     if (!P || P.dead || !(amount > 0)) return 0;
     const mx = P.stats.maxHp, now = G.game.time;
     const rate = mx * C.LEECH_RATE, cap = mx * C.LEECH_CAP;
-    P._lsB = Math.min(cap, (P._lsB ?? cap) + Math.max(0, now - (P._lsT ?? now)) * rate); P._lsT = now;
-    const h = Math.min(amount, P._lsB); P._lsB -= h;
+    const capX = mx * (C.LEECH_BIG - C.LEECH_CAP), x0 = P._lsT === undefined || P._lsX === undefined ? capX : P._lsX;
+    const b = (P._lsB ?? cap) + Math.max(0, now - (P._lsT ?? now)) * rate;
+    P._lsB = Math.min(cap, b); P._lsX = Math.min(capX, x0 + Math.max(0, b - cap)); P._lsT = now;
+    const x = big ? Math.min(amount, P._lsX) : 0, h1 = Math.min(amount - x, P._lsB), h = x + h1; P._lsX -= x; P._lsB -= h1;
     if (h > 0) C.heal(h, !loud);
     return h;
   };
@@ -120,6 +123,19 @@
   C.fear = function (e, d) { if (!e.alive || C.ccBoss(e)) return; e.st.fear = Math.max(e.st.fear || 0, d); C.told(e); };
   // a foe thrown up off the ground (its climb, m/s). onToss, onReel (the hook drags one along: player.js): a shared game's, for a foe kept elsewhere
   C.toss = function (e, vy) { e.vel.y = vy; if (C.onToss) C.onToss(e, vy); };
+  // drawn in by a chain of who's (yours, if nobody is named) to stop gap m from them, at v m/s and slower at the end: round no wall, over no edge, never past
+  // them (enemies.js dragTo). What is only shown here is drawn in where it lives (C.onReel)
+  C.reel = function (e, gap, v, who) {
+    if (!e.alive || C.unmoved(e) || !e.dragTo) return;
+    if (e._rep) { if (C.onReel) C.onReel(e, gap, v); return; }
+    who = who || P; const w = G.world, tok = (e.reeled = {}); let t = 1.4, still = 0; e.vel.x = e.vel.z = 0;
+    G.abilities.flow((dt) => {
+      if (e.reeled !== tok) return false;
+      const left = Math.hypot(who.pos.x - e.pos.x, who.pos.z - e.pos.z) - gap; t -= dt; e.reelY = who.pos.y + 0.5;
+      if (t > 0 && left > 0.03 && still < 0.15 && e.alive && !e.removed && G.world === w) { const m = Math.min(left, Math.min(v, 5 + left * 7) * dt); still = e.dragTo(who.pos, m) < m * 0.3 ? still + dt : 0; return true; }
+      e.reeled = null; return false;
+    });
+  };
   // you in the blast of a shell of 支援砲撃 (yours, or a friend's in co-op: coop/fxsync.js): -40% to your speed for t s (player.js),
   // the screen dusted brown while it lasts (pstatus.js 足止め)
   C.selfSlow = function (t) { const P = G.player; if (!P || P.dead || !(t > 0)) return; P.st.shellSlow = Math.max(P.st.shellSlow || 0, t); };
@@ -325,14 +341,14 @@
     const info0 = info; // (the caller's: what it reads back, wasCrit, goes on it too)
     if (info.head && e.shield > 0) info = Object.assign({}, info, { head: false, part: 'body' });
     const src = info.src || 'bullet';
-    const st = P.stats;
     const pos = info.pos || e.centerPos();
     if (e.invuln || (e.isInvuln && e.isInvuln(info)) || (e.multiPart && G.bosses.held && G.bosses.held(e))) {
       if (!info.silent && src !== 'dot') { G.fx.dmgNum(pos, '無効', 'immune'); if (src === 'bullet') { G.fx.sparks(pos, null, 4, 0xcfcfcf, 5); G.sfx.impact(pos, 'metal'); } }
       if (e.onImmuneHit) e.onImmuneHit(info);
       return 0;
     }
-    const dist = P.pos.distanceTo(e.pos);
+    if (info.ck) G.weapons.cloakHit(info); // (透明化: an attack made under it; the cloak, and what it gives you, is off before the blow is worked out)
+    const st = P.stats, dist = P.pos.distanceTo(e.pos);
     const ctx = { e, bonus: 0, head: !!info.head, src, dist, weapon: info.weapon, proc: !!info.proc, execute: false, crit: false, part: info.part, lowHit: info.lowHit, blast: info.blast || null, nth: 0, fired: info.fired || null, shieldBonus: 0, heavy: !!info.heavy, backstab: !!info.backstab, forceCrit: false, pile: !!info.pile, sk: info.sk || ((src === 'skill' || src === 'explosion') && C.curSk) || null, ult: !!info.ult };
     if (!info.noBuffs && src !== 'dot') G.buffs.emit('preHit', ctx);
     let add = st.dmg + ctx.bonus;
@@ -983,7 +999,7 @@
     const iron = !info.fixed && G.Classes ? G.Classes.ironRed() : 0; // 鉄壁 (重装兵): its own factor, the total still at most 85%
     if (iron > 0) armor = Math.min(0.85, 1 - (1 - armor) * (1 - iron));
     let dmg = amount * (1 - armor);
-    // (what the guard took counts as damage taken too: the run's figure, and each one's on the team's board)
+    // (what the guard took counts as damage taken too: the run's figure, and each one's on the team's board. So does the shield's: classes.js)
     if (G.weapons.guardAbsorb && !fall) { const d0 = dmg; dmg = G.weapons.guardAbsorb(dmg, info); if (d0 > dmg && G.game.run) G.game.run.dmgTaken = (G.game.run.dmgTaken || 0) + (d0 - dmg); }
     if (G.Classes && !fall) dmg = G.Classes.shieldAbsorb(dmg, info); // 防弾盾 (重装兵): the shield raised with the sights
     if (P.has('d_iron') && !fall) dmg = Math.min(dmg, P.stats.maxHp * 0.25);
@@ -1653,7 +1669,7 @@
       m.rotation.set(0, -a, 0);
       for (const e of G.enemies.inRadius(m.position, 0.9 + 0.3)) {
         if ((e._bladeT || 0) > t) continue;
-        e._bladeT = t + 0.35;
+        e._bladeT = t + (own ? 0.35 : 0.35 * 6 / skillBlades); // (刃の追加: more blades in the ring cut that much oftener, and not only look it)
         C.damageEnemy(e, i < nb * 2 ? C.scale(14) : C.scale(pl.bladesDps * 0.35), { src: 'skill', sk: i < nb * 2 ? null : pl.bladesSk, rk: i < nb * 2 ? 'b:z_blades' : undefined, ult: i >= nb * 2 && pl.bladesUlt, proc: true, noMarker: true });
         G.fx.sparks(m.position, null, 4, 0xe0e8ff, 4);
       }

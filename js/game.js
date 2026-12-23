@@ -1068,7 +1068,7 @@
     return {
       cls: P.cls, perks: (P.perks || []).slice(), hp: P.hp, os: P.os || 0, ts: (P.tShields || []).map((s) => ({ left: s.left, t: s.t })), revives: P.revives, permMaxHp: P.permMaxHp || 0, phoenixUsed: !!P.phoenixUsed, miserArea: P.miserArea,
       buffs: [...P.buffs], buffState: P.buffState,
-      weapons: P.weapons.map((w) => ({ id: w.id, rar: G.armRar(w), atts: w.atts, mag: w.mag, kills: w.kills || 0, el: w.el || undefined, kit: w.kit ? 1 : undefined, soul: w.soul || undefined, soulArea: w.soul ? w.soulArea : undefined, glg: w.glg ? 1 : undefined })), wIdx: P.wIdx, kitAtts: P.kitAtts || [],
+      weapons: P.weapons.map((w) => ({ id: w.id, rar: G.armRar(w), atts: w.atts, mag: w.mag, kills: w.kills || 0, el: w.el || undefined, kit: w.kit ? 1 : undefined, soul: w.soul || undefined, soulArea: w.soul ? w.soulArea : undefined, glg: w.glg ? 1 : undefined })), wIdx: P.wIdx,
       wOrder: G.weapons.order().map((t) => (t === 'm' ? 'm' : t ? P.weapons.indexOf(t) : null)),
       melee: { id: P.melee.id, rar: G.armRar(P.melee), kit: P.melee.kit ? 1 : undefined, atts: P.melee.atts && P.melee.atts.core ? { core: P.melee.atts.core } : undefined },
       skills: P.skills.map((s) => (s ? s.id : null)), skillLv: P.skills.map((s) => (s ? s.lv || 0 : 0)), skillKit: P.skills.map((s) => (s && s.kit ? 1 : 0)), pileTome: P.pileTome || 0,
@@ -1160,7 +1160,6 @@
     P.wIdx = Math.max(0, Math.min(d.wIdx || 0, P.weapons.length - 1));
     P.wOrder = (d.wOrder || []).map((t) => (t === 'm' ? 'm' : t === null ? null : P.weapons[t] || null));
     if (d.melee && G.MELEE_BY_ID[d.melee.id]) { P.melee = G.weapons.makeMelee(d.melee.id, d.melee.rar); if (d.melee.kit) P.melee.kit = true; const c = d.melee.atts && d.melee.atts.core; if (c && G.ATT_BY_ID[c]) { if (G.attOk(G.ATT_BY_ID[c], P.melee)) P.melee.atts.core = c; else coresBack.push(c); } }
-    P.kitAtts = (d.kitAtts || []).slice();
     // (every slot the player has, and an older save of fewer slots comes back with the rest empty)
     P.skills = Array.from({ length: Math.max(1 + P.maxSkills(), Array.isArray(d.skills) ? Math.min(5, d.skills.length) : 0) }, (_, i) => { if (!(d.skills && d.skills[i] && G.SKILL_BY_ID[d.skills[i]])) return null; const s = G.abilities.makeSlot(d.skills[i]); s.lv = Math.min(G.abilities.MAXLV, (d.skillLv && d.skillLv[i]) || 0); if (d.skillKit && d.skillKit[i]) s.kit = true; return s; });
     P.pileTome = d.pileTome || 0;
@@ -1197,6 +1196,13 @@
     for (const it of P.bag ? P.bag.items : []) { // (the guns put away too)
       const g = it.type === 'gun' && it.gun, def = g && G.WEAPON_BY_ID[it.id]; if (!def || !g.atts) continue;
       for (const [slot, id] of Object.entries(g.atts)) if (G.ATT_BY_ID[id] && !G.attOk(G.ATT_BY_ID[id], { def, el: g.el })) { coresBack.push(id); delete g.atts[slot]; }
+    }
+    // (a save from before the kit's parts were a kind of their own, G.kitAtt: the first of each it still has is the kit's)
+    for (const id of d.kitAtts || []) {
+      const a = G.ATT_BY_ID[id], w = a && [...P.weapons, P.melee].find((x) => x && x.atts && x.atts[a.slot] === id);
+      if (w) { w.atts[a.slot] = G.kitAtt(id); w.ver++; continue; }
+      const L = P.bag ? P.bag.items : [], it = a && (L.find((o) => o.type === 'att' && o.id === id) || L.find((o) => o.gun && o.gun.atts && o.gun.atts[a.slot] === id));
+      if (it) { if (it.type === 'att') it.id = G.kitAtt(id); else it.gun.atts[a.slot] = G.kitAtt(id); }
     }
     for (const id of coresBack) P.attStash.push(id); // (what a weapon cannot take goes to the stash: a core on one with an element of its own, a part a launcher has no use for)
     G.weapons.dirty = true;
@@ -2915,7 +2921,7 @@
       if (o.kind === 'attachment') {
         const ok = G.weapons.gunsInOrder().concat(ob.slot === 'core' && P.melee ? [P.melee] : []).map((pw) => [pw, P.weapons.indexOf(pw)]).filter(([pw]) => G.attOk(ob, pw)); // (a 属性コア fits the melee weapon too)
         if (!ok.length) { P.attStash.push(ob.id); done(); G.ui.toastSmall('🔩 インベントリへ入れた'); return; }
-        const apply = (pw) => { const prev = pw.atts[ob.slot]; if (prev === ob.id) { GM.attOff(ob.id); done(); setTimeout(() => G.ui.toastSmall('🔩 インベントリへ入れた'), 400); return; } pw.atts[ob.slot] = ob.id; if (prev) GM.attOffNote(prev, 400); pw.ver++; G.weapons.dirty = true; if (pw === P.weapon) G.weapons.equip(true); if (pw === P.melee) G.weapons.melee.rebuild(); done(); };
+        const apply = (pw) => { const prev = pw.atts[ob.slot]; if (prev && G.attBase(prev) === ob.id) { GM.attOff(ob.id); done(); setTimeout(() => G.ui.toastSmall('🔩 インベントリへ入れた'), 400); return; } pw.atts[ob.slot] = ob.id; if (prev) GM.attOffNote(prev, 400); pw.ver++; G.weapons.dirty = true; if (pw === P.weapon) G.weapons.equip(true); if (pw === P.melee) G.weapons.melee.rebuild(); done(); };
         if (ok.length === 1) return apply(ok[0][0]);
         return modal('装着する武器を選択', `${ob.icon} <b>${ob.name}</b>（${G.ATT_SLOTS[ob.slot].name}）`, ok.map(([pw]) => ({ icon: pw.def.icon, label: G.weapons.keyLabel(pw) + pw.def.name, sub: pw.atts[ob.slot] ? '交換：' + G.ATT_BY_ID[pw.atts[ob.slot]].name + '・外したアタッチメントはインベントリへ' : '空き枠', onPick: () => apply(pw) })));
       }

@@ -821,7 +821,7 @@
         consume: () => { const c = P.melee.atts && P.melee.atts.core; P.melee = G.weapons.makeMelee(G.BARE_MELEE || 'fists'); if (c && G.ATT_BY_ID[c]) GM.attOff(c); } });
     }
     for (const pw of G.weapons.gunsInOrder()) for (const sl in pw.atts) {
-      const id = pw.atts[sl], d = G.ATT_BY_ID[id];
+      const id = pw.atts[sl], d = G.ATT_BY_ID[G.attBase(id)]; // (a starting kit's part is the part it is here)
       if (!d) continue;
       out.push({ uid: 'att:w:' + P.weapons.indexOf(pw) + ':' + sl, cat: 'att', rarity: d.rarity, tier: G.RARITY[d.rarity].tier, icon: d.icon, name: d.name, badge: '装着中',
         sub: `${G.ATT_SLOTS[d.slot].name}（${pw.def.name}） — ${d.desc}`, d, w: pw, sl,
@@ -829,7 +829,7 @@
     }
     for (const it of (P.bag ? P.bag.items : [])) {
       if (it.type === 'att' && G.ATT_BY_ID[it.id]) {
-        const d = G.ATT_BY_ID[it.id];
+        const d = G.ATT_BY_ID[G.attBase(it.id)];
         out.push({ uid: 'att:b:' + it.uid, cat: 'att', rarity: d.rarity, tier: G.RARITY[d.rarity].tier, icon: d.icon, name: d.name, badge: '',
           sub: `${G.ATT_SLOTS[d.slot].name} — ${d.desc}`, d, it,
           consume: () => { G.Inv.remove(P.bag, it); } });

@@ -114,7 +114,7 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
     // a sight bought and chosen at the table: on the gun in hand, the armour (its enchantments) as it was; chosen off again, the same
     const s0 = await J("return mark(300);");
     await p.eval("G.Meta.buy({ cls: 'soldier', kind: 'optic:o_holo' }); G.Lobby.closeUI(); play()"); await p.frames(3);
-    const q1 = await J('return { e: ench(), opt: G.player.weapon && G.player.weapon.atts.optic, sig: G.HallKit.read().soldier.sig.g };');
+    const q1 = await J('return { e: ench(), opt: G.player.weapon && G.attBase(G.player.weapon.atts.optic), sig: G.HallKit.read().soldier.sig.g };');
     check(q1.e === s0 && q1.opt === 'o_holo' && /o_holo/.test(q1.sig), '4.3', 'a sight chosen at the table: on the gun in hand (the gun\'s row dealt again), the armour\'s enchantments as they were', { before: s0, after: q1 });
     await p.eval("G.Meta.choose('soldier', 'optic', null); G.Lobby.closeUI(); play()"); await p.frames(3);
     const q2 = await J('return { e: ench(), opt: (G.player.weapon && G.player.weapon.atts.optic) || null };');

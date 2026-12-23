@@ -308,9 +308,9 @@
     const attsSame = JSON.stringify(k.atts) === JSON.stringify(c.atts || {}); // (nothing of the branch: the class's own gun as G.Classes.kit made it stays)
     if (!w0 || w0.id !== k.gun || G.armRar(w0) !== k.gunRar || !attsSame) {
       const w = Wp.make(k.gun, k.gunRar); w.kit = true;
-      for (const sl in k.atts) { const a = G.ATT_BY_ID[k.atts[sl]]; if (a && G.attOk(a, w)) w.atts[a.slot] = a.id; }
+      for (const sl in k.atts) { const a = G.ATT_BY_ID[k.atts[sl]]; if (a && G.attOk(a, w)) w.atts[a.slot] = G.kitAtt(a.id); }
       w.ver++; w.mag = Wp.stats(w).mag;
-      P.weapons = [w]; P.wIdx = 0; P.kitAtts = Object.values(w.atts);
+      P.weapons = [w]; P.wIdx = 0;
       changed = true;
     }
     if (!P.melee || P.melee.id !== k.melee || G.armRar(P.melee) !== k.meleeRar) { P.melee = Wp.makeMelee(k.melee, k.meleeRar); P.melee.kit = true; changed = true; }

@@ -350,7 +350,7 @@
   function goAlone(msg) {
     if (K.role === 'guest') { try { if (msg) sessionStorage.setItem('abyss_hall_say', msg); } catch (e) { /* not said */ } GM().debug = true; location.href = K.pageUrl(); return; }
     clearInterval(K._ljT); goWait = 0;
-    for (const rp of K.players.values()) { if (rp.id === K.id) continue; if (rp.body) G.scene.remove(rp.body.root); if (rp.mk) { rp.mk.remove(); rp.mk = null; } }
+    for (const rp of K.players.values()) { if (rp.id === K.id) continue; if (rp.body) { G.scene.remove(rp.body.root); K.shadesOff(rp.body); } if (rp.mk) { rp.mk.remove(); rp.mk = null; } }
     for (const id of [...K.players.keys()]) if (id !== K.id) K.players.delete(id);
     K.pend.clear(); K.lateInfo = null; K.rdy = false;
     hideDepart();

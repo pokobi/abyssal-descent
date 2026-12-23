@@ -84,12 +84,11 @@
   CL.kit = function (P) {
     const c = CL.of(P.cls);
     const w = G.weapons.make(c.gun); w.kit = true;
-    if (c.atts) { Object.assign(w.atts, c.atts); w.ver++; w.mag = G.weapons.stats(w).mag; }
+    if (c.atts) { for (const sl in c.atts) w.atts[sl] = G.kitAtt(c.atts[sl]); w.ver++; w.mag = G.weapons.stats(w).mag; } // (its parts sell for nothing: data_weapons.js)
     P.weapons = [w];
     P.melee = G.weapons.makeMelee(c.melee); P.melee.kit = true;
     P.skills = [G.abilities.makeSlot(c.ult), G.abilities.makeSlot(c.skill), null, null];
     P.skills[0].kit = true; P.skills[1].kit = true;
-    P.kitAtts = Object.values(c.atts || {}); // (the mage's water core sells for nothing, once)
     P._cs = null; // (the class effect's stacks and gauges)
     if (CL.shells) CL.shells.length = 0; // (追加砲撃's shells on their way)
     P.perks = []; // (秘伝: chosen after the guardians)
@@ -271,6 +270,7 @@
     if ((dx * f.x + dz * f.z) / (d * fl) < Math.cos(70 * Math.PI / 180)) return dmg;
     const s = SH(), cut = Math.min(dmg, s.shHp);
     s.shHp -= cut; s.shUpT = now();
+    if (G.game.run) G.game.run.dmgTaken = (G.game.run.dmgTaken || 0) + cut; // (damage taken, as what the guard takes is: combat.js damagePlayer)
     const at = P.pos.clone(); at.y += 1.2; at.x += dx / d * 0.9; at.z += dz / d * 0.9;
     G.fx.sparks(at, null, 10, 0x9fd0ff, 6); s.shFlash = 1;
     if (G.sfx.shieldHit) G.sfx.shieldHit(); else G.sfx.impact(at, 'metal');

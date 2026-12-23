@@ -13,6 +13,10 @@
 //  does nothing on them, and a save's comes back to the stash; (y) the gun's boons count a blast once, by what it was fired with; (z) range is speed.
 // Boons that undid each other: (A) the pile driver reaches 14 m at most, its ring and its blow alike; (B) 毒爆 bursts at the most stacks there are;
 //  (C) 火葬 with 氷葬, (D) 焼けた杭 with 凍った杭: one or the other on each foe, and as before with one alone.
+// Settled with the user on 2026-12-23, evening: (E) a pillar stops 廃都の番兵's ray, 鎖の亡者's chain and 氷の番人's spikes, and nothing in between
+//  they land; (F) 鉄鎖 draws a foe in to just before you, past you never, through a wall never; (G) a shadow shoots half your shot; (H) 透明化's sure
+//  crit is on the whole of one attack, 暗殺術 with it, and on no other; (I) 刃の追加 cuts oftener; (J) 乱反射 on bolts and nails; (K) 鮮血 / 貪食 / 血の奔流
+//  heal to 8% at once, nothing else over 5%; (L) the kit's own parts sell for 0 wherever they are, a save old or new; (M) EMP's 2.5 s; (N) 防弾盾 counts.
 //   node tests/saysdoes_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -199,6 +203,81 @@ const PORT = +process.env.COOP_PORT || 9867;
     const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     check(eq(D1.ash, [6, 0]) && eq(D1.grave, [0, 6]) && eq(D1.both, [3, 3]), `(C) 火葬 and 氷葬, half each (${JSON.stringify([D1.ash, D1.grave, D1.both])})`);
     check(eq(D1.pFire[0], [6, 0]) && eq(D1.pFrost[0], [0, 6]) && eq(D1.pBoth[0], [3, 3]) && eq(D1.pBoth[1], [3, 3]) && D1.pBoth[2] === 0 && D1.pBoth[3], `(D) 焼けた杭 and 凍った杭, half each, and the fire on the ground keeps to its own (${JSON.stringify([D1.pFire, D1.pFrost, D1.pBoth])})`);
+
+    // ---- the ones settled in the evening: up on a floor of their own, high over the area, with nothing else about
+    await p.eval(`Object.assign(T, { V: (x, y, z) => new THREE.Vector3(x, y, z), Y: 700, made: [],
+      box: (x0, y0, z0, x1, y1, z1) => { const c = G.world.addCollider(x0, y0, z0, x1, y1, z1, { surf: 'stone' }); T.made.push(c); return c; },
+      up: (ids) => { G.ui.clearScreen(); G.game.state = 'playing'; const P = T.clear(ids); if (!T.home) T.home = [P.pos.clone(), P.yaw, P.pitch]; const [h] = T.home; T.o = T.V(h.x, T.Y, h.z); T.box(h.x - 30, T.Y - 1, h.z - 30, h.x + 30, T.Y, h.z + 30); T.stand(); return P; },
+      stand: () => { const P = G.player; P.pos.copy(T.o); P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = 0; P.meleeMode = false; P.adsActive = false; const f = P.forward(), o = P.pos.clone(); o.y += P.height * 0.92; G.camera.position.copy(o); if (P._fpEye) P._fpEye.copy(o); G.camera.lookAt(o.add(f)); G.camera.updateMatrixWorld(true); return f; },
+      down: () => { const P = G.player; for (const c of T.made) G.world.removeCollider(c); T.made = []; G.enemies.clear(); G.abilities.flows.length = 0; G.abilities.tasks.length = 0; P.temps = new Map(); P.recalc(); P.pos.copy(T.home[0]); P.yaw = T.home[1]; P.pitch = T.home[2]; T.home = null; },
+      put: (id, d, hp, side) => { const P = G.player, f = P.forward(), e = G.enemies.spawn(G.ENEMY_BY_ID[id], 5, T.V(P.pos.x + f.x * d - f.z * (side || 0), P.pos.y, P.pos.z + f.z * d + f.x * (side || 0)), { noSplit: true }); e.state = 'idle'; e.shield = 0; e.maxHp = e.hp = hp || 1e6; e.model.inner.position.y = 0; e.model.group.scale.setScalar(1); e.model.group.position.copy(e.pos); e.model.group.updateMatrixWorld(true); e.updateHits(); return e; }, // (as it stands after its first frame: a round finds it)
+      // every blow on a foe while fn runs, as it was asked for: [foe, damage, info]
+      blows: (fn) => { const C = G.combat, dm = C.damageEnemy, L = []; C.damageEnemy = function (e, d, i) { const at = [e, d, i || {}]; L.push(at); return dm.apply(this, arguments); }; try { fn(); } finally { C.damageEnemy = dm; } return L; },
+      aug: (sk, k) => G.BUFFS.find((b) => b.skill === sk && b.sm && b.sm[k]).id }); 1`);
+
+    // ---- (E) behind a pillar
+    const E1 = await J(p, `const r = {}, one = (id, d, wall) => { const P = T.up(), C = G.combat, f = P.forward(), e = T.put(id, d); let n = 0; if (wall) { const x = P.pos.x + f.x * 2.2, z = P.pos.z + f.z * 2.2; T.box(x - 1.6, T.Y, z - 0.5, x + 1.6, T.Y + 4, z + 0.5); }
+        e.model.group.updateMatrixWorld(true); const dp = C.damagePlayer; C.damagePlayer = (a, i) => { if (i && i.attacker === e) n++; return 0; };
+        try { const t = e.target(); e.attackState = { kind: e.def.attack, t: 0, wind: 0.6 }; for (let i = 0; i < 300 && e.attackState; i++) { const to = t.pos.clone().sub(e.pos); e.yaw = Math.atan2(to.x, to.z); e.updateAttack(1 / 60, t, to, Math.hypot(to.x, to.z)); } } finally { C.damagePlayer = dp; T.down(); } return n; };
+      for (const [id, d] of [['ff_sentinel', 9], ['ff_hookwraith', 8], ['ff_icewarden', 8]]) r[id] = [one(id, d, false), one(id, d, true)]; return r;`);
+    check(Object.values(E1).every((q) => q[0] > 0 && q[1] === 0), `(E) a pillar keeps the ray, the chain and the spikes off, without one they land [open, behind it] (${JSON.stringify(E1)})`);
+
+    // ---- (F) 鉄鎖
+    const F1 = await J(p, `const A = G.abilities, r = {}, one = (id, d, wall) => { const P = T.up(), f = P.forward(), e = T.put(id, d), sk = A.makeSlot('anchorstorm'); let past = false, ok; const at = () => (e.pos.x - P.pos.x) * f.x + (e.pos.z - P.pos.z) * f.z;
+        try { P.skills[1] = sk; ok = A.castNow(sk); if (wall) { const x = P.pos.x + f.x * 4, z = P.pos.z + f.z * 4; T.box(x - 3, T.Y, z - 0.3, x + 3, T.Y + 5, z + 0.3); } for (let i = 0; i < 120; i++) { A.tickTasks(1 / 60); past = past || at() < 0; } return [ok, +(at() - e.radius).toFixed(2), past]; } finally { T.down(); } };
+      const s0 = G.player.skills[1]; try { r.near = one('brute_normal', 4); r.far = one('brute_normal', 9); r.wall = one('brute_normal', 9, true); } finally { G.player.skills[1] = s0; } return r;`);
+    check([F1.near, F1.far].every((q) => q[0] && Math.abs(q[1] - 1.2) < 0.15 && !q[2]) && F1.wall[1] > 3.5 && !F1.wall[2], `(F) drawn in to 1.2 m before you and no further, a wall holds it [cast, how far its body stops, past you] (${JSON.stringify(F1)})`);
+
+    // ---- (G) a shadow's shot
+    const G1 = await J(p, `const A = G.abilities, W = G.weapons, r = {}, was = [G.player.weapons, G.player.wIdx, G.player.stats.critChance], P = G.player, one = (id, d) => { T.up(); const w = W.make(id); P.weapons = [w]; P.wIdx = 0; const e = T.put('brute_normal', d);
+        A.shadows = { list: [-1.5, 1.5].map((x) => { const g = new THREE.Group(); g.position.set(T.o.x + x, T.Y, T.o.z); G.scene.add(g); return { g }; }), t: 9, k: 0.5, area: G.game.area };
+        try { const s = Object.assign({}, W.stats(w), { spread: 0, adsSpread: 0, doubleShot: 0, proj: null, ricochet: 0 }); T.stand(); const L = T.blows(() => W.shoot(w, s)); const own = L.filter((q) => !q[2].proc).reduce((a, q) => a + q[1], 0), sh = L.filter((q) => q[2].proc && q[2].src === 'bullet').map((q) => q[1]); return [sh.length, +(sh[0] / own).toFixed(3), +(sh[1] / own).toFixed(3)]; } finally { A.shadowEnd(); T.down(); } };
+      try { r.rifle = one('a_ranger', 5); r.scout = one('n_scout', 12); } finally { P.weapons = was[0]; P.wIdx = was[1]; W.dirty = true; } return r;`);
+    check([G1.rifle, G1.scout].every((q) => q[0] === 2 && q[1] > 0.46 && q[1] < 0.54 && q[2] > 0.46 && q[2] < 0.54), `(G) each shadow's shot is half of yours [shots, a half, a half] (${JSON.stringify(G1)})`);
+
+    // ---- (H) 透明化
+    const H1 = await J(p, `const A = G.abilities, W = G.weapons, C = G.combat, P = G.player, r = {}, was = [P.weapons, P.wIdx, P.skills[1], P.meleeMode], hide = (more) => { T.up(more ? [[T.aug('cloak', 'x_assassin'), 1]] : []); const sk = P.skills[1] = A.makeSlot('cloak'); A.castNow(sk); };
+      const shot = (w) => { T.stand(); P.stats.critChance = 0; const s = Object.assign({}, W.stats(w), { spread: 0, adsSpread: 0, doubleShot: 0, critChance: 0 }); const L = T.blows(() => W.shoot(w, s)).filter((q) => !q[2].proc); return [L.length, L.filter((q) => q[2].forceCrit).length, L.length ? +(L[0][2].cloakAdd || 0).toFixed(2) : -1]; };
+      const gun = (more) => { hide(more); try { const w = W.make('g_breacher'); w.mag = 5; P.weapons = [w]; P.wIdx = 0; T.put('brute_normal', 2.5); const on = P.temps.has('cloak'), a = shot(w), off = !P.temps.has('cloak'), b = shot(w); return { on, a, off, b }; } finally { T.down(); } };
+      const blade = () => { hide(false); try { P.weapons = was[0]; P.wIdx = was[1]; T.put('brute_normal', 1.9, 0, -0.5); T.put('brute_normal', 1.9, 0, 0.5); T.stand(); P.meleeMode = true; W.melee.equip(true); P.stats.critChance = 0; const go = () => T.blows(() => { G.input.mouse[0] = true; for (let i = 0; i < 90; i++) { W.updateMeleeMode(1 / 60); G.input.mouse[0] = false; } }).filter((q) => q[2].src === 'melee' && !q[2].proc); const a = go(), off = !P.temps.has('cloak'), b = go(); return { a: [a.length, a.filter((q) => q[2].forceCrit).length], off, b: [b.length, b.filter((q) => q[2].forceCrit).length] }; } finally { G.input.mouse[0] = false; T.down(); } };
+      try { r.gun = gun(false); r.more = gun(true).a; r.blade = blade(); } finally { P.weapons = was[0]; P.wIdx = was[1]; P.skills[1] = was[2]; P.meleeMode = was[3]; W.melee.equip(!!P.meleeMode); W.dirty = true; P.recalc(); } return r;`);
+    check(H1.gun.on && H1.gun.a[0] > 4 && H1.gun.a[1] === H1.gun.a[0] && H1.gun.off && H1.gun.b[0] > 4 && H1.gun.b[1] === 0 && H1.gun.a[2] === 0.5 && H1.more[2] === 1.5, `(H) every pellet of the first shot, none of the next; 暗殺術 +100% on it (${JSON.stringify([H1.gun, H1.more])})`);
+    check(H1.blade.a[0] === 2 && H1.blade.a[1] === 2 && H1.blade.off && H1.blade.b[0] === 2 && H1.blade.b[1] === 0, `(H) a swing at two: both, and the next none (${JSON.stringify(H1.blade)})`);
+
+    // ---- (I) 刃の追加
+    const I1 = await J(p, `const C = G.combat, P = G.player, t0 = G.game.time, one = (n) => { T.up(); const e = T.put('brute_normal', 3); P.bladesT = 9; P.bladesN = n; P.bladesR = 3; P.bladesDps = 100; P.bladesSk = 'blades'; P.bladesUlt = false; try { return T.blows(() => { for (let i = 0; i < 480; i++) { G.game.time += 1 / 60; P.pos.copy(T.o); C.update(1 / 60); } }).filter((q) => q[0] === e && q[2].sk === 'blades').length; } finally { P.bladesT = 0; G.game.time = t0; T.down(); } }; return [one(6), one(9)];`);
+    check(I1[0] >= 18 && I1[0] <= 24 && I1[1] / I1[0] > 1.35 && I1[1] / I1[0] <= 1.55, `(I) three blades more, half as many cuts again in 8 s (${JSON.stringify(I1)})`);
+
+    // ---- (J) 乱反射
+    const J1 = await J(p, `const C = G.combat, W = G.weapons, P = G.player, was = [P.weapons, P.wIdx], one = (id, on) => { T.up(); const w = W.make(id); P.weapons = [w]; P.wIdx = 0; const es = [T.put('brute_normal', 5), T.put('brute_normal', 6, 0, 5), T.put('brute_normal', 6.5, 0, 7.8)]; if (on) { W._ricoMul = 1; C.temp('ricostorm', 9, {}, ''); } try { T.stand(); const s = Object.assign({}, W.stats(w), { spread: 0, adsSpread: 0, doubleShot: 0, pierce: 0 }); const L = T.blows(() => { W.fireProjectile(w, s, W.muzzleWorld(), G.camera.position.clone(), P.forward()); for (let i = 0; i < 180; i++) C.update(1 / 60); }).filter((q) => !q[2].proc && q[2].src === 'bullet'); return es.map((e) => L.filter((q) => q[0] === e).length).join(''); } finally { T.down(); } };
+      try { return { nail: [one('t_rivet', false), one('t_rivet', true)], bolt: [one('c_hunter', false), one('c_hunter', true)] }; } finally { P.weapons = was[0]; P.wIdx = was[1]; W.dirty = true; }`);
+    check([J1.nail, J1.bolt].every((q) => q[0] === '100' && q[1] === '111'), `(J) a nail and a bolt go on to two more foes, only while it lasts [the three foes' hits] (${JSON.stringify(J1)})`);
+
+    // ---- (K) the pool of the healing blows
+    const K1 = await J(p, `const C = G.combat, P = T.clear(), mx = P.stats.maxHp, k = P.stats.healMul || 0, t0 = G.game.time, one = (big, s) => { P.hp = 1; return +(C.leech(1e6, false, big) / mx).toFixed(3); }, fresh = () => { P._lsB = P._lsX = P._lsT = undefined; }, r = {};
+      try { fresh(); r.plain = [one(false), one(false)]; fresh(); r.big = [one(true), one(true)]; G.game.time += 1; r.after = one(true); fresh(); r.mix = [one(false), one(true)]; } finally { G.game.time = t0; fresh(); P.hp = mx; } return r;`);
+    check(K1.plain.join() === '0.05,0' && K1.big.join() === '0.08,0' && Math.abs(K1.after - 0.02) < 0.002 && K1.mix.join() === '0.05,0.03', `(K) 8% at once with the 派生, 5% without, 2% a second as before (${JSON.stringify(K1)})`);
+    const K2 = await J(p, "return G.BUFFS.filter((b) => b.sm && /5%から8%/.test(b.desc)).map((b) => b.name);");
+    check(['鮮血', '貪食', '血の奔流'].every((n) => K2.some((q) => q.includes(n))), `(K) the three of them say so (${K2.join(' ')})`);
+
+    // ---- (L) the kit's own parts
+    const L1 = await J(p, `const P = G.player, W = G.weapons, GM = G.game, PW = G.Pawn, IV = G.Inv, was = P.cls, r = {}, worth = () => P.bag.items.filter((q) => q.type === 'att').map((q) => q.id + ':' + IV.value(q)).join(), snap = GM.playerSnap();
+      try { P.cls = 'sniper'; P.resetRun(); const w = P.weapons[0], id = w.atts.optic; r.id = id; r.same = G.attBase(id) === 'o_x2' && W.stats(w).zoom === 2; const mat = () => G.Areas.alchItems().filter((x) => x.cat === 'att' && x.d.id === 'o_x2').map((x) => x.uid.slice(0, 5)).join(); r.alch = [mat()]; r.on = PW.attValue(id); r.found = PW.attValue('o_x2') > 0;
+        const g = W.make('n_scout'); P.weapons.push(g); P.bag.items = P.bag.items.filter((q) => q.type !== 'att'); GM.moveAtt(id, w, 'stash'); r.bag = worth(); r.alch.push(mat()); GM.moveAtt(id, 'stash', g); r.moved = [g.atts.optic, PW.attValue(g.atts.optic)]; r.gun = PW.attValue(g.atts.optic) + PW.weaponValue(g) === PW.weaponValue(W.make('n_scout'));
+        GM.moveAtt(id, g, 'stash'); IV.noAuto = true; IV.give(P, 'att', 'o_x2', 1); IV.noAuto = false; GM.saveRun(3, 'combat'); GM.applyPlayerSnap(GM.loadRun()); r.saved = worth(); r.old = null;
+        P.resetRun(); const d = JSON.parse(JSON.stringify(GM.playerSnap())); d.weapons[0].atts.optic = 'o_x2'; d.kitAtts = ['o_x2']; GM.applyPlayerSnap(d); r.old = P.weapons[0].atts.optic;
+        P.cls = 'mage'; P.resetRun(); r.core = [P.weapons[0].atts.core, G.Elem.wEl(P.weapons[0])]; r.lists = G.ATTACHMENTS.every((a) => !a.given && a.price > 0); } finally { IV.noAuto = false; P.cls = was; P.resetRun(); GM.applyPlayerSnap(snap); W.dirty = true; } return r;`);
+    check(L1.id !== 'o_x2' && L1.same && L1.on === 0 && L1.found && /:0$/.test(L1.bag) && L1.moved[0] === L1.id && L1.moved[1] === 0 && L1.gun && L1.old === L1.id && L1.lists && L1.core[1] === 'water', `(L) 0 on the gun, in the bag, on another gun, in an old save; one found sells (${JSON.stringify(L1)})`);
+    check(L1.alch.join('|') === 'att:w|att:b', `(L) the transmutation takes it as the part it is, on the gun and in the bag (${JSON.stringify(L1.alch)})`);
+    check(L1.saved.split(',').length === 2 && L1.saved.split(',').filter((q) => /:0$/.test(q)).length === 1, `(L) and after a save the two are told apart (${L1.saved})`);
+
+    // ---- (M) EMP
+    const M1 = await J(p, `const A = G.abilities, P = T.up(), s0 = P.skills[1], e = T.put('brute_normal', 4); e.maxShield = e.shield = 60; try { const sk = P.skills[1] = A.makeSlot('emp'); A.castNow(sk); for (let i = 0; i < 60 && !(e.st.stun > 0); i++) A.tickTasks(1 / 60); return { stun: +(e.st.stun || 0).toFixed(2), left: e.shield, says: (/([0-9.]+)秒スタン/.exec(G.SKILL_BY_ID.emp.desc) || [])[1] }; } finally { P.skills[1] = s0; T.down(); }`);
+    check(M1.left === 0 && +M1.says === M1.stun, `(M) EMP's stun is what it says (${JSON.stringify(M1)})`);
+
+    // ---- (N) 防弾盾
+    const N1 = await J(p, `const C = G.combat, W = G.weapons, GM = G.game, P = T.up(), was = [P.cls, P.perks, W.adsT, GM.dev, GM.run.dmgTaken, P.hp]; const f = P.forward(), at = P.pos.clone().addScaledVector(f, 5); try { P.cls = 'heavy'; P.perks = ['heavy_2a']; P._cs = null; P.recalc(); P.hp = P.stats.maxHp; GM.dev = null; P.invulnT = 0; W.adsT = 1; P.adsActive = true; const hp = P.hp, up = G.Classes.shieldUp(), sh = () => (P._cs && P._cs.shHp); GM.run.dmgTaken = 0; C.damagePlayer(20, { src: 'ranged', pos: at }); return { up, held: +(P.stats.maxHp * 0.6 - P._cs.shHp).toFixed(2), lost: +(hp - P.hp).toFixed(2), taken: +GM.run.dmgTaken.toFixed(2) }; } finally { P.cls = was[0]; P.perks = was[1]; W.adsT = was[2]; P.adsActive = false; GM.dev = was[3]; GM.run.dmgTaken = was[4]; P._cs = null; P.recalc(); P.hp = Math.min(was[5], P.stats.maxHp); T.down(); }`);
+    check(N1.up && N1.lost === 0 && N1.taken > 10 && N1.taken === N1.held, `(N) what the shield takes is damage taken (${JSON.stringify(N1)})`);
 
     check(!p.errs.length, 'no errors ' + p.errs.join(' | ').slice(0, 400));
   } catch (e) { fails.push(String(e)); console.error(e); } finally { ch.close(); srv.close(); }

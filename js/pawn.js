@@ -17,8 +17,7 @@
   const armValue = (def, kit) => { const p = PW.armPrice(def, kit); return p > 0 ? Math.max(5, Math.round(p * PW.RATE / 5) * 5) : 0; };
   PW.weaponValue = (w) => armValue(w.def, w.kit);
   PW.meleeValue = (m) => armValue(m.def, m.kit);
-  PW.attValue = (id) => { const a = G.ATT_BY_ID[id]; if (!a) return 0; if ((G.player.kitAtts || []).includes(id)) return 0; return Math.max(1, Math.round((a.price || 0) * PW.RATE / 5) * 5); };
-  const spendKitAtt = (id) => { const k = G.player.kitAtts || [], i = k.indexOf(id); if (i >= 0) k.splice(i, 1); };
+  PW.attValue = (id) => { const a = G.ATT_BY_ID[id]; if (!a || a.given) return 0; /* (the starting kit's) */ return Math.max(1, Math.round((a.price || 0) * PW.RATE / 5) * 5); };
   PW.skillValue = (sk) => (sk.kit ? Math.round((sk.def.price || 0) * PW.RATE * 0.2 * (sk.lv || 0) / 5) * 5 : Math.max(1, Math.round((sk.def.price || 0) * PW.RATE * (1 + 0.2 * (sk.lv || 0)) / 5) * 5));
 
   // a skill given up for another (a stone learnt with every slot full, one bought): taken in at what the buyer would pay for it (a class's
@@ -46,7 +45,7 @@
     const p = P(), i = p.weapons.indexOf(w); if (i < 0) return;
     let v = PW.weaponValue(w), kept = 0; // (kept: the attachments that went into the bag; the rest were laid at your feet, which IV.give says)
     const atts = Object.values(w.atts || {}).filter((a) => G.ATT_BY_ID[a]);
-    if (withAtts) { v += atts.reduce((s, a) => s + PW.attValue(a), 0); for (const a of atts) spendKitAtt(a); } else for (const a of atts) if (G.Inv.give(p, 'att', a, 1)) kept++;
+    if (withAtts) { v += atts.reduce((s, a) => s + PW.attValue(a), 0); } else for (const a of atts) if (G.Inv.give(p, 'att', a, 1)) kept++;
     w.atts = {};
     const wasCur = p.weapon === w;
     p.weapons.splice(i, 1);
@@ -71,8 +70,7 @@
     const p = P();
     if (from === 'stash') { const k = p.attStash.indexOf(id); if (k < 0) return; p.attStash.splice(k, 1); }
     else { const a = G.ATT_BY_ID[id]; delete from.atts[a.slot]; from.ver++; G.weapons.dirty = true; if (!p.meleeMode && from === p.weapon) G.weapons.equip(true); }
-    const av = PW.attValue(id); spendKitAtt(id);
-    pay(av, G.ATT_BY_ID[id].name);
+    pay(PW.attValue(id), G.ATT_BY_ID[id].name);
   }
 
   function sellSkill(i) {
@@ -148,14 +146,14 @@
       out.push({ cat: 'weapon', icon: w.def.icon, el: G.Elem.tagOf(w), rc: w.def.rarity, name: `${G.weapons.keyLabel(w)}${w.def.name}`, sub: `${last ? '⚠ 最後の銃・' : ''}${start ? '初期装備（0🪙）' : '銃'}${atts.length ? `・アタッチメント${atts.length}個装着中` : ''}`, v: PW.weaponValue(w), act: () => { GM()._keepModal = true; setTimeout(() => confirmGun(w), 0); } });
     }
     if (p.melee && p.melee.id !== (G.BARE_MELEE || 'fists')) { const startM = p.melee.id === G.DEFAULT_MELEE || !!p.melee.kit; out.push({ cat: 'melee', icon: p.melee.def.icon, el: G.Elem.tagOf(p.melee), rc: p.melee.def.rarity, name: p.melee.def.name, sub: `${startM ? '初期近接武器（0🪙）' : '近接武器'}・売ると素手になる`, v: PW.meleeValue(p.melee), act: () => { GM()._keepModal = true; setTimeout(() => confirmMelee(), 0); } }); }
-    for (const w of guns) for (const sl in w.atts) { const id = w.atts[sl], a = G.ATT_BY_ID[id]; if (a) out.push({ cat: 'att', icon: a.icon, el: G.Elem.tagOf(a), rc: a.rarity, name: a.name, sub: `${w.def.name}に装着中`, v: PW.attValue(id), act: () => { GM()._keepModal = true; setTimeout(() => confirmAtt(id, w), 0); } }); }
+    for (const w of guns) for (const sl in w.atts) { const id = w.atts[sl], a = G.ATT_BY_ID[id]; if (a) out.push({ cat: 'att', icon: a.icon, el: G.Elem.tagOf(a), rc: a.rarity, name: a.name, sub: `${a.given ? '初期装備（0🪙）・' : ''}${w.def.name}に装着中`, v: PW.attValue(id), act: () => { GM()._keepModal = true; setTimeout(() => confirmAtt(id, w), 0); } }); }
     p.skills.forEach((sk, i) => { if (!sk) return; const def = !!(sk.kit && sk.def.ult); out.push({ cat: 'skill', icon: sk.def.icon, el: G.Elem.tagOf(sk.def), rc: sk.def.rarity, name: `[${G.input.skillKey(i)}] ${sk.def.name}${G.abilities.lvText(sk) ? ' ' + G.abilities.lvText(sk) : ''}`, sub: def ? '初期装備のアルティメットは売れません' : sk.def.ult ? 'アルティメット' : sk.kit ? `初期装備のスキル${sk.lv ? '' : '（未強化は0🪙）'}` : 'スキル', v: def ? 0 : PW.skillValue(sk), no: def, act: () => { GM()._keepModal = true; setTimeout(() => confirmSkill(i), 0); } }); });
     // everything in the bag
     for (const it of IV.pcs(p).flatMap((c) => c.items).sort((a, b) => (a.type || '').localeCompare(b.type || '') || (a.id || '').localeCompare(b.id || ''))) {
       const d = IV.def(it); if (!d) continue;
       const cat = it.type === 'item' ? (d.cat === 'grenade' ? 'grenade' : 'item') : it.type === 'gun' ? 'weapon' : it.type;
       const unit = IV.value(Object.assign({}, it, { n: 1 }));
-      const sub = it.type === 'armor' ? `${G.ARMOR_SLOT_BY_ID[d.slot].name}防具・防御力${d.def}${it.main ? '・◆' + G.mainText(it) : ''}${it.ench && it.ench.length ? '・' + it.ench.map(G.enchantText).join(' ') : ''}` : it.type === 'valuable' ? '金品 · 売却専用' : it.type === 'att' ? 'アタッチメント · インベントリ' : IV.isArm(it) ? `${it.type === 'gun' ? '銃' : '近接武器'} · インベントリ` : d.passive ? '所持品 · 常時効果' : cat === 'grenade' ? '投擲物' : '消耗品';
+      const sub = it.type === 'armor' ? `${G.ARMOR_SLOT_BY_ID[d.slot].name}防具・防御力${d.def}${it.main ? '・◆' + G.mainText(it) : ''}${it.ench && it.ench.length ? '・' + it.ench.map(G.enchantText).join(' ') : ''}` : it.type === 'valuable' ? '金品 · 売却専用' : it.type === 'att' ? `${d.given ? '初期装備（0🪙）' : 'アタッチメント'} · インベントリ` : IV.isArm(it) ? `${it.type === 'gun' ? '銃' : '近接武器'} · インベントリ` : d.passive ? '所持品 · 常時効果' : cat === 'grenade' ? '投擲物' : '消耗品';
       out.push({ key: it, cat, icon: it.type === 'armor' ? G.armorIcon(d) : d.icon, kc: G.InvUI && G.InvUI.kindCls ? G.InvUI.kindCls(it) : '', el: G.Elem.itemTag(it), rc: d.rarity, name: d.name + (it.n > 1 ? ` ×${it.n}` : ''), sub, v: unit, n: it.n, act: () => { sellInst(it, 1); sold(it); }, actAll: it.n > 1 ? () => { sellInst(it, it.n); sold(it); } : null });
     }
     if (G.Parts) for (const r of G.Parts.R) {

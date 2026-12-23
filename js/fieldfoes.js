@@ -1142,6 +1142,15 @@
   const angDiff = (a, b) => { let d = a - b; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
   const segDistH = (p, a, b) => { const abx = b.x - a.x, abz = b.z - a.z, l2 = abx * abx + abz * abz || 1e-6; const t = Math.max(0, Math.min(1, ((p.x - a.x) * abx + (p.z - a.z) * abz) / l2)); return Math.hypot(p.x - (a.x + abx * t), p.z - (a.z + abz * t)); };
 
+  // What goes out in a line (a ray, a chain, spikes along the floor) stops at the first wall or pillar in its way as it is when it strikes, whoever was seen
+  // when it was begun. toWall: how far from p it gets along d, up to L. open: whether the one it would catch stands in the open to p (chest or waist)
+  const toWall = (p, d, L) => { const r = G.world.raycast(p, d, L); return r ? r.t : L; };
+  const open = (p, t) => { const w = G.world, y = t.pos.y, up = Math.max(0.4, t.eye.y - y); return w.los(p, V(t.pos.x, y + up, t.pos.z)) || w.los(p, V(t.pos.x, y + up * 0.65, t.pos.z)); };
+  // a lane from a that way, len long, for a ray or a chain: its line goes from the middle of the body to `end`, up or down with the floor its mark stands on
+  const laneTo = (a, dir, len, tgt, d) => { const f = G.world.floorBelow(tgt.pos.x, tgt.pos.y + 0.6, tgt.pos.z), k = f > -50 ? Math.max(-0.7, Math.min(0.7, (f - a.y) / Math.max(2, d))) : 0; return { a, dir, len, end: V(a.x + dir.x * len, a.y + 1.2 + k * len, a.z + dir.z * len) }; };
+  // how far down it that line gets now: c, where from; p, where it ends; b, the floor of the lane under that; n, how long; wall: stopped by one
+  const lineNow = (e, L) => { const c = e.centerPos(), v = L.end.clone().sub(c), l = v.length() || 1, n = toWall(c, v.divideScalar(l), l), p = c.clone().addScaledVector(v, n); return { c, p, v, n, b: V(p.x, L.a.y, p.z), wall: n < l }; };
+
   // 動く案山子: three sickles, fanned, spinning
   K.sickles = {
     can: (e, tgt, toT, d) => (d < e.def.range ? 0.6 : null),
@@ -1162,18 +1171,19 @@
     can: (e, tgt, toT, d) => (d < e.def.range ? 1.1 : null),
     update(e, A, dt, tgt, toT, d, inWind) {
       if (!A.lane) {
-        const from = e.pos.clone(), dir = V(toT.x, 0, toT.z).normalize(), len = Math.min(e.def.range, d + 8);
-        A.lane = { a: from.clone().setY(G.world.floorBelow(from.x, from.y + 1, from.z)), b: from.clone().addScaledVector(dir, len), dir };
-        A.lane.b.y = A.lane.a.y;
+        const from = e.pos.clone();
+        A.lane = laneTo(from.setY(G.world.floorBelow(from.x, from.y + 1, from.z)), V(toT.x, 0, toT.z).normalize(), Math.min(e.def.range, d + 8), tgt, d);
+        A.lane.b = lineNow(e, A.lane).b;
         A.tl = G.fx.teleLine(A.lane.a, A.lane.b, 1.9, A.wind, 0xffa040);
       }
       if (inWind) { e.yaw = Math.atan2(A.lane.dir.x, A.lane.dir.z); return { x: 0, z: 0 }; }
-      const t = A.t - A.wind, y = A.lane.a.y + 1.2;
+      const t = A.t - A.wind, L = lineNow(e, A.lane);
       if (A.tl) { G.fx.endTeleLine(A.tl); A.tl = null; }
       e.atk = 1;
-      A.ray = G.vfx.hold(A.ray, 0xffa040, 0xfff0c0); A.ray.set(e.centerPos(), A.lane.b.clone().setY(y), 0.6); // (radius 0.6 + the body's 0.35 = the lane's half width)
+      A.ray = G.vfx.hold(A.ray, 0xffa040, 0xfff0c0); A.ray.set(L.c, L.p, 0.6); // (radius 0.6 + the body's 0.35 = the lane's half width)
+      if (L.wall && Math.random() < dt * 20) G.fx.sparks(L.p, L.v.clone().negate(), 2, 0xffc080, 3);
       if (!A.snd) { A.snd = true; G.sfx.fire(e.pos, true); }
-      if (!A.hit && t > 0.05 && segDistH(tgt.pos, A.lane.a, A.lane.b) < 0.6 + 0.35 && tgt.pos.y - A.lane.a.y < 2.4) { A.hit = true; hitP(e, tgt, e.dmg, 'ranged'); }
+      if (!A.hit && t > 0.05 && segDistH(tgt.pos, A.lane.a, L.b) < 0.6 + 0.35 && tgt.pos.y - A.lane.a.y < 2.4 && open(L.c, tgt)) { A.hit = true; hitP(e, tgt, e.dmg, 'ranged'); }
       if (t > 0.5) endA(e);
       return { x: 0, z: 0 };
     },
@@ -1326,23 +1336,45 @@
     },
   };
   // 氷の番人: a lane marked toward you, then ice spikes up along all of it
+  // The floor under a line from a, a point every step, until something waist-high or higher stands in its way: what comes up out of the floor along it goes no further
+  const floorLine = (a, dir, L, step) => {
+    const w = G.world, pts = [a.clone()], p = a.clone().setY(a.y + 1); let s = 0;
+    while (s < L - 1e-3) {
+      const l = Math.min(step, L - s), n = toWall(p, dir, l); if (n < l) return { pts, len: s + n };
+      p.addScaledVector(dir, l); s += l; const f = w.floorBelow(p.x, p.y, p.z); if (f > -50) p.y = f + 1; pts.push(V(p.x, p.y - 1, p.z));
+    }
+    return { pts, len: L };
+  };
+  // (three rows of them side by side, each as far as it gets: a pillar on one side of the lane stops that side's)
+  const SH = { hw: 1.1, L: 14, row: 0.7, step: 0.7 };
+  const rows = (e, L) => [0, -1, 1].map((i) => {
+    const q = L.a.clone().add(V(L.dir.z * i * SH.row, 0, -L.dir.x * i * SH.row)), up = V(0, 1, 0);
+    if (i && !G.world.los(L.a.clone().add(up), q.clone().add(up))) return { i, pts: [], len: -1 };
+    return Object.assign(floorLine(q, L.dir, L.len, SH.step), { i });
+  });
   K.shardline = {
     can: (e, tgt, toT, d) => (d < e.def.range ? 1.0 : null),
     update(e, A, dt, tgt, toT, d, inWind) {
-      const HW = 1.1;
+      const HW = SH.hw;
       if (!A.lane) {
         const dir = V(toT.x, 0, toT.z).normalize(), a = e.pos.clone().addScaledVector(dir, e.radius + 0.4); a.y = G.world.floorBelow(a.x, e.pos.y + 1, a.z);
-        A.lane = { a, b: a.clone().addScaledVector(dir, 14), dir }; A.tl = G.fx.teleLine(A.lane.a, A.lane.b, HW * 2, A.wind, 0x9fe0ff);
+        A.lane = { a, dir, len: SH.L }; A.lane.len = Math.max(0.5, ...rows(e, A.lane).map((r) => r.len)); A.lane.b = a.clone().addScaledVector(dir, A.lane.len);
+        A.tl = G.fx.teleLine(A.lane.a, A.lane.b, HW * 2, A.wind, 0x9fe0ff);
       }
       if (inWind) { e.yaw = Math.atan2(A.lane.dir.x, A.lane.dir.z); return { x: 0, z: 0 }; }
       if (!A.done) {
         A.done = true; e.atk = 1; if (A.tl) { G.fx.endTeleLine(A.tl); A.tl = null; }
-        const pts = []; for (let s = 0; s <= 14; s += 1.4) pts.push(A.lane.a.clone().addScaledVector(A.lane.dir, s));
-        G.vfx.spikes(pts, { kind: 'ice', r: HW + 0.1, h: 2.2, n: 3, dur: 0.8, step: 0.025 });
+        A.rows = rows(e, A.lane);
+        for (const r of A.rows) { const pts = r.pts.filter((p, k) => k % 2 === 0 && (k * SH.step < r.len - 0.4 || !k)); if (pts.length) G.vfx.spikes(pts, { kind: 'ice', r: 0.55, h: r.i ? 1.8 : 2.2, n: 1, dur: 0.8, step: 0.025 }); }
         G.sfx.ice ? G.sfx.ice(e.pos) : G.sfx.explosion(e.pos, 0.4); Pl().addShake(0.15);
       }
       // the spikes reach a point 0.025 s per 1.4 m along the lane: it hurts as they reach you
-      if (!A.hit) { const t = A.t - A.wind, along = V(tgt.pos.x - A.lane.a.x, 0, tgt.pos.z - A.lane.a.z).dot(A.lane.dir); if (along > -0.5 && along < 14.5 && t > Math.max(0, along / 1.4) * 0.025 + 0.06 && segDistH(tgt.pos, A.lane.a, A.lane.b) < HW + 0.35 && tgt.pos.y - A.lane.a.y < 2) { A.hit = true; hitP(e, tgt, e.dmg, 'aoe'); } }
+      // (the row it stands nearest to, as far as that one got, over the floor there; and nobody behind what stands between them)
+      if (!A.hit) {
+        const t = A.t - A.wind, D = A.lane.dir, x = tgt.pos.x - A.lane.a.x, z = tgt.pos.z - A.lane.a.z, along = x * D.x + z * D.z, side = x * D.z - z * D.x;
+        const r = A.rows.reduce((m, q) => (Math.abs(side - q.i * SH.row) < Math.abs(side - m.i * SH.row) ? q : m)), g = r.pts[Math.max(0, Math.min(r.pts.length - 1, Math.round(along / SH.step)))];
+        if (g && along > -0.5 && along < r.len + 0.5 && Math.abs(side) < HW + 0.35 && t > Math.max(0, along / 1.4) * 0.025 + 0.06 && tgt.pos.y - g.y < 2 && open(e.centerPos(), tgt)) { A.hit = true; hitP(e, tgt, e.dmg, 'aoe'); }
+      }
       if (A.t - A.wind > 0.7) endA(e);
       return { x: 0, z: 0 };
     },
@@ -1402,17 +1434,16 @@
       if (!A.lane) {
         const from = e.pos.clone(), dir = V(toT.x, 0, toT.z).normalize(), len = Math.min(e.def.range, d + 3);
         const fy = G.world.floorBelow(from.x, from.y + 1, from.z); from.y = isFinite(fy) && fy > -50 ? fy : tgt.pos.y;
-        A.lane = { a: from, b: from.clone().addScaledVector(dir, len), dir, len };
+        A.lane = laneTo(from, dir, len, tgt, d); A.lane.b = lineNow(e, A.lane).b;
         A.tl = G.fx.teleLine(A.lane.a, A.lane.b, 1.4, A.wind, 0xb0b8c8);
       }
       if (inWind) { e.yaw = Math.atan2(A.lane.dir.x, A.lane.dir.z); return { x: 0, z: 0 }; }
       if (A.tl) { G.fx.endTeleLine(A.tl); A.tl = null; G.sfx.whoosh(0.5, 0.7); }
       e.atk = 1;
-      const t = A.t - A.wind, reach = Math.min(A.lane.len, t * 34);
-      const tip = A.lane.a.clone().addScaledVector(A.lane.dir, reach); tip.y = e.pos.y + 1.2;
-      A.ray = G.vfx.hold(A.ray, 0x8a90a0, 0xd0d8e8); A.ray.set(e.centerPos(), A.caught ? tgt.pos.clone().setY(tgt.pos.y + 1) : tip, 0.08);
-      if (!A.caught && !A.missed && segDistH(tgt.pos, A.lane.a, tip) < 1.0 && Math.abs(tgt.pos.y - A.lane.a.y) < 2.4) { A.caught = true; A.ct = 0; hitP(e, tgt, e.dmg, 'ranged'); G.sfx.hit && G.sfx.hit(tgt.pos, 'metal'); }
-      if (!A.caught && reach >= A.lane.len) A.missed = true;
+      const t = A.t - A.wind, L = lineNow(e, A.lane), reach = Math.min(L.n, t * 34), tip = L.c.clone().addScaledVector(L.v, reach);
+      A.ray = G.vfx.hold(A.ray, 'chain'); A.ray.set(L.c, A.caught ? tgt.pos.clone().setY(tgt.pos.y + 1) : A.missed || tip, 0.055);
+      if (!A.caught && !A.missed && segDistH(tgt.pos, A.lane.a, tip) < 1.0 && Math.abs(tgt.pos.y - A.lane.a.y) < 2.4 && open(L.c, tgt)) { A.caught = true; A.ct = 0; hitP(e, tgt, e.dmg, 'ranged'); G.sfx.hit && G.sfx.hit(tgt.pos, 'metal'); }
+      if (!A.caught && !A.missed && reach >= L.n) { A.missed = tip; if (L.wall) { G.fx.sparks(tip, L.v.clone().negate(), 8, 0xe0d8c0, 4); G.sfx.hit && G.sfx.hit(tip, 'metal'); } }
       if (A.caught) {
         A.ct += dt;
         if (isP(tgt)) { const P = Pl(), dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, L = Math.hypot(dx, dz); if (L > 2.2) { P.vel.x = dx / L * 13; P.vel.z = dz / L * 13; P.vel.y = Math.max(P.vel.y, 1.5); P.grounded = false; } }
@@ -1700,5 +1731,5 @@
     A.t += dt; const inWind = A.t < A.wind; this.wind = inWind ? A.t / A.wind : 0;
     return k.update(this, A, dt, tgt, toT, distH, inWind);
   };
-  G.FieldFoes = { K, hitP, endA, mergeParts, wear };   // (mergeParts, wear: for the bodies built elsewhere, fieldfoes_beasts.js)
+  G.FieldFoes = { K, hitP, endA, mergeParts, wear, toWall, open };   // (mergeParts, wear: for the bodies built elsewhere, fieldfoes_beasts.js)
 })();

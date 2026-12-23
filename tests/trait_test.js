@@ -41,7 +41,7 @@ window.T = {
   fire(w, s) { const P = G.player, W = G.weapons, sp0 = W.currentSpread; if (P.stats.critChance > 0) P.stats.critChance = 0; P.pitch = 0; P.yaw = T.yaw; W.currentSpread = () => 0; try { if (w.def.flame) W.fireFlame(w, s || W.stats(w)); else W.shoot(w, s || W.stats(w)); } finally { W.currentSpread = sp0; P.pitch = 0; P.yaw = T.yaw; } },
   lost(e) { return e.maxHp - e.hp; },
   hurt() { const P = G.player; P.hp = P.stats.maxHp * 0.5; P._lsB = undefined; P._lsT = undefined; return P.hp; },
-  cloak(mul) { G.combat.temp('cloak', 6, { invis: 1 }, '👻'); G.weapons._cloakUsed = false; G.weapons._cloakAdd = mul; }, // (the bonus on top of your own crit multiplier)
+  cloak(mul) { G.combat.temp('cloak', 6, { invis: 1 }, '👻'); G.weapons.cloakOn(mul); }, // (the bonus on top of your own crit multiplier)
 };
 1;`;
 

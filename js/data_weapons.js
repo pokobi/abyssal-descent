@@ -325,6 +325,12 @@
   G.ATT_SLOTS = SLOT;
   G.ATTACHMENTS = ATTACHMENTS;
   G.ATT_BY_ID = Object.fromEntries(ATTACHMENTS.map((a) => [a.id, a]));
+  // One given with a class's starting kit (classes.js CL.kit, meta.js M.kit): the same part in everything (its picture too: it is made upon
+  // it), but worth nothing. It has an id of its own (the part's with '~k'), so it stays what it is in the bag, on another weapon, on the
+  // ground, in a save and with a friend. In no list: not in shops, chests or the codex. G.attBase: the id of the part it is
+  for (const a of ATTACHMENTS) G.ATT_BY_ID[a.id + '~k'] = Object.assign(Object.create(a), { id: a.id + '~k', of: a.id, price: 0, given: true });
+  G.kitAtt = (id) => (G.ATT_BY_ID[id + '~k'] ? id + '~k' : id);
+  G.attBase = (id) => (G.ATT_BY_ID[id] && G.ATT_BY_ID[id].of) || id;
   // does this attachment fit this weapon? (the kind of gun; a melee weapon takes a 属性コア only, and the weapon itself: one that carries an element of its own,
   // born with it or made from parts with one, takes no 属性コア). Takes a weapon or a weapon definition.
   G.ownEl = (w) => !!w && !!(w.el || (w.def && w.def.el));

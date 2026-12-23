@@ -210,14 +210,16 @@
       if (!A || A.kind !== 'sunray' || !A.lane) return;
       let L = b.L;
       if (!L) {
-        L = b.L = { A, marks: [], lanes: [] }; const { a, dir } = A.lane, D = Math.hypot(A.lane.b.x - a.x, A.lane.b.z - a.z);
+        L = b.L = { A, marks: [], lanes: [] }; const { a, dir, len: D } = A.lane;
         for (const s of [-1, 1]) { const v = H.turn(dir, s * FAN.a), n = H.reach(a, v, D, 1.2); if (n < 2) continue; const z = a.clone().addScaledVector(v, n); L.lanes.push([a, z]); MV.mark(L.marks, FX().teleLine(a, z, FAN.hw * 2, Math.max(0.05, A.wind - A.t), SUN)); }
       }
       if (A.t < A.wind) return;
       if (!L.struck) { L.struck = true; MV.wipe(L.marks, false); }
       const t = A.t - A.wind, n = (L.n = (L.n || 0) + 1); if (t > 0.5) return;
-      L.rays = L.lanes.map(([, z], i) => { const h = G.vfx.hold(L.rays && L.rays[i], SUN, 0xfff0c0); h.set(e.centerPos(), z.clone().setY(z.y + 1.2), 0.6); return h; });
-      if (t > 0.05) MV.each(e.target(), (o) => { if (H.side(o.pos, A.lane.a, A.lane.b) < FAN.hw || o.pos.y - A.lane.a.y > 2.4 || !L.lanes.some(([a, z]) => H.side(o.pos, a, z) < FAN.hw) || !once(L, o, n)) return; as(e, 'sunray', () => H.hit(e, o, 1, { src: 'ranged' })); });
+      // (each to the first wall in its way now, as the one between them)
+      const c = e.centerPos(), ends = L.lanes.map(([, z]) => { const v = z.clone().setY(z.y + 1.2).sub(c), l = v.length() || 1, r = G.FieldFoes.toWall(c, v.divideScalar(l), l); return v.multiplyScalar(r).add(c); });
+      L.rays = ends.map((p, i) => { const h = G.vfx.hold(L.rays && L.rays[i], SUN, 0xfff0c0); h.set(c, p, 0.6); return h; });
+      if (t > 0.05) MV.each(e.target(), (o) => { if (H.side(o.pos, A.lane.a, A.lane.b) < FAN.hw || o.pos.y - A.lane.a.y > 2.4 || !L.lanes.some(([a], i) => H.side(o.pos, a, ends[i]) < FAN.hw) || !G.FieldFoes.open(c, o) || !once(L, o, n)) return; as(e, 'sunray', () => H.hit(e, o, 1, { src: 'ranged' })); });
     },
     fx(e, dt, left) {
       const g = e.animT || 0, w = Math.max(e.wind || 0, e.atk || 0), f = c01(left / 0.6), v = (1.5 + 0.35 * sin(g * 2.3) + 1.8 * w) * f;

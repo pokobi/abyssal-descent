@@ -107,7 +107,7 @@ const KEY = 'abyssal_descent_save_v1';
 
     // the other classes' extras: the mage's core, the grenadier's grenades and one grade only, the blade's other melee kinds
     const x = await J(p, `const M = G.Meta, P = G.player, o = {};
-      o.core = M.buy({ cls: 'mage', kind: 'core:c_fire' }); P.cls = 'mage'; P.resetRun(); o.coreOn = P.weapons[0].atts.core;
+      o.core = M.buy({ cls: 'mage', kind: 'core:c_fire' }); P.cls = 'mage'; P.resetRun(); o.coreOn = G.attBase(P.weapons[0].atts.core);
       o.gl = [M.buy({ cls: 'grenadier', grade: 'g' }), M.buy({ cls: 'grenadier', grade: 'g' })]; o.fire = M.buy({ cls: 'grenadier', kind: 'gren:g_fire' });
       P.cls = 'grenadier'; P.resetRun(); o.glGun = P.weapons[0].id; o.nFire = P.itemCount('g_fire');
       o.axe = M.buy({ cls: 'blade', kind: 'melee:axe' }); o.axe0 = M.kitOf('blade').melee; M.buy({ cls: 'blade', grade: 'm' }); o.axeMel = M.kitOf('blade').melee;
@@ -121,13 +121,13 @@ const KEY = 'abyssal_descent_save_v1';
     const op = await J(p, `const M = G.Meta, P = G.player, o = {}, keys = (c) => M.kindList(c).filter((k) => k.t === 'optic').map((k) => k.key || ('base:' + (k.id || '-')));
       o.rows = {}; for (const c of G.Classes.LIST) o.rows[c.id] = keys(c.id);
       const p0 = M.pts(); o.holo = M.buy({ cls: 'soldier', kind: 'optic:o_holo' }); o.price = p0 - M.pts(); o.kitH = M.kitOf('soldier').atts.optic;
-      P.cls = 'soldier'; P.resetRun(); o.onGun = P.weapons[0].atts.optic;
+      P.cls = 'soldier'; P.resetRun(); o.onGun = G.attBase(P.weapons[0].atts.optic);
       o.back = M.choose('soldier', 'optic', null); P.resetRun(); o.offGun = P.weapons[0].atts.optic || null;
       o.notOwned = M.choose('soldier', 'optic', 'optic:o_x2');
       o.bx2 = M.buy({ cls: 'blade', kind: 'optic:o_x2' }); o.bKit = M.kitOf('blade').atts.optic; P.cls = 'blade'; P.resetRun(); o.bGun = [P.weapons[0].id, P.weapons[0].atts.optic || null];
-      P.cls = 'sniper'; P.resetRun(); o.sOwn = P.weapons[0].atts.optic;
+      P.cls = 'sniper'; P.resetRun(); o.sOwn = G.attBase(P.weapons[0].atts.optic);
       const pn = M.pts(); o.sNone = M.choose('sniper', 'optic', 'optic:none'); o.sNoneFree = pn === M.pts(); o.sNoneBuy = M.buy({ cls: 'sniper', kind: 'optic:none' }); P.resetRun(); o.sNoneGun = P.weapons[0].atts.optic || null;
-      o.s4 = M.buy({ cls: 'sniper', kind: 'optic:o_4x' }); P.resetRun(); o.s4Gun = P.weapons[0].atts.optic;
+      o.s4 = M.buy({ cls: 'sniper', kind: 'optic:o_4x' }); P.resetRun(); o.s4Gun = G.attBase(P.weapons[0].atts.optic);
       o.g4 = M.buy({ cls: 'grenadier', kind: 'optic:o_4x' });
       return o;`);
     const allRows = Object.values(op.rows).every((r) => r.length >= 6 && r.includes('optic:o_reddot') && r.includes('optic:o_2x'));
@@ -160,7 +160,7 @@ const KEY = 'abyssal_descent_save_v1';
     check(hc.mods && hc.mods.maxHp === 15 && hc.mods.skillCd === 0.1 && hc.mods.ultCd === 0.1, `...together: ${JSON.stringify(hc.mods)}`);
     await p.eval("G.Classes.remember('soldier'); G.ui.clearScreen(); G.game.startRun({ id: 'normal', lv: 0 }, 1); 1");
     await p.running(null, 90000);
-    const r1 = await J(p, "const GM = G.game; return { coins: GM.run.coins, boon: GM.run.metaBoon, free: GM.rerollCost() };");
+    const r1 = await J(p, "const GM = G.game; const s = GM.shop; GM.shop = s || { rerolls: 0 }; try { return { coins: GM.run.coins, boon: GM.run.metaBoon, free: GM.rerollCost() }; } finally { GM.shop = s; }");
     check(r1.coins === 1000 && r1.boon === 'due', `a new run: ${r1.coins} coins (the third step), the first boon due`);
     // 頑健 / 練達 in the run from its start: the max hp (full), the skill's and the ultimate's cooldowns (as the status screen reads them)
     const hr = await J(p, `const M = G.Meta, P = G.player, A = G.abilities, mm = M.mods;

@@ -59,7 +59,7 @@
   // (shared shapes and materials)
   K.freeBody = function (B) {
     if (!B || B.freed) return;
-    B.freed = true; edgeOff(B);
+    B.freed = true; edgeOff(B); K.shadesOff(B);
     for (const s of [B.tag, B.badge]) if (s && s.material.map) s.material.map.dispose();
     for (const s of [B.tag, B.badge, B.glow, B.hpBg, B.hpFg]) if (s) s.material.dispose();
   };
@@ -96,6 +96,30 @@
     B.hold = w; B.J.hold.add(w);
     if (G.MythicStage) G.MythicStage.dressHeld(w, G.WEAPON_BY_ID[rp.w]); // (a mythic in a friend's hand carries its motes)
   }
+
+  // 影分身 of another player: as many as it says it has (core.js rp.sd), stood up from this screen's own figure of it - its clothes, its
+  // armour, what is in its hand - and beside it as they are beside it there (abilities.js A.shadowGo). Pictures only: what they hit is
+  // worked out where they were made. Made again when what it holds changes
+  K.shadesOff = function (B, puff) {
+    const S = B && B.shades; if (!S) return;
+    for (const g of S.list) { if (g.parent) g.parent.remove(g); if (puff) G.fx.smoke(g.position, 6, 0.8, 0x1c1a1e, 0.5, 1); }
+    B.shades = null;
+  };
+  function shades(B, rp, dt) {
+    const A = G.abilities, n = rp.dead ? 0 : Math.min(3, rp.sd || 0);
+    if (!n) { if (B.shades) K.shadesOff(B, true); return; }
+    if (B.inv || B.frz) { /* (its figure is not all there to be copied: those that stand go on) */ } else if (!B.shades || B.shades.list.length !== n || B.shades.key !== B.holdKey) {
+      const was = B.shades ? B.shades.list : [];
+      const list = []; for (let i = 0; i < n; i++) { const g = G.avatar.shadeOf(B.root, B.J, A.shadowMat()); if (was[i]) { g.position.copy(was[i].position); g._at = true; } G.scene.add(g); list.push(g); }
+      K.shadesOff(B); B.shades = { list, key: B.holdKey };
+    }
+    if (B.shades) B.shades.list.forEach((g, i) => { if (g.parent !== G.scene) G.scene.add(g); A.shadowGo(g, rp.pos, rp.yaw, i, n, dt, !!rp.mm); });
+  }
+  // they fired or struck: which of them, and where each round went (fxsync.js 'sd')
+  K.shadeActs = function (m) {
+    const rp = m && K.players.get(m.w), S = rp && rp.body && rp.body.shades; if (!S || !Array.isArray(m.a)) return;
+    for (const a of m.a) { const g = Array.isArray(a) && S.list[a[0]], pt = g && K.v3(a[1]); if (pt) G.abilities.shadowAct(g, !!m.m, pt, rp.w); }
+  };
 
   let bladeM = null;
   const BLADE = () => bladeM || (bladeM = new THREE.MeshStandardMaterial({ color: 0xd8e0ff, metalness: 1, roughness: 0.2, emissive: 0x404a70 }));
@@ -255,6 +279,7 @@
     // (down, or both hands on one down: the gun out of the hands too)
     if (B.hold) B.hold.visible = !(rp.dead || (rp.rvg && !rp.dead) || rp.mb || rp.wa === 1 || (B.waT !== undefined && B.waT < WS_T));
     if (B.shieldG) B.shieldG.visible = !!(B.hold && B.hold.visible);
+    shades(B, rp, dt);
     frozenLook(B, rp, !!(rp.ps & 64) && !rp.dead);
     // (the armour they wear: put on again only when it changed, armorlook.js - frozen or not)
     if (B.edge && B.edgeA !== rp.ar) edgeOff(B); B.edgeA = rp.ar; // (its parts are about to be made anew)

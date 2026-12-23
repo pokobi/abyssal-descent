@@ -1609,6 +1609,7 @@
     // 魔弾の引き金: a crit leaves the next shot a sure crit
     if (s.critChain && w.critNext) { w.critNext = false; s = Object.assign({}, s, { forceCrit: true }); }
     if (s.critChain) s = Object.assign({}, s, { crTok: { hit: false } }); // (this shot's: its hits count once among them, critRun)
+    { const m = W.cloakMark(); if (m) s = Object.assign({}, s, { ck: m }); }
     // 蒼海 (tide): aimed at a foe with water on it, every pellet goes to the centre
     let tideLock = false;
     if (w.def.trait === 'tide') { const th = G.enemies.raycast(o, fwd, 45, 0.3); if (th && G.Elem.auraOf(th.e) === 'water') tideLock = true; }
@@ -1619,7 +1620,7 @@
       else W.traceShot(w, s, o, dir, muzzle, pellets);
       if (fan) W.fanRounds(w, fan, o, dir, muzzle, pellets); // (弾幕)
       // 時穿ちの引鉄: the same round again along the same line, 0.5 s later
-      if (s.echoShot) { const o2 = o.clone(), d2 = dir.clone(), m2 = muzzle.clone(), s2 = Object.assign({}, s, { dmg: s.dmg * 0.6, echoShot: 0, critChain: 0 }), area = G.game.area; setTimeout(() => { if (!G.game || G.game.area !== area || P.dead) return; if (s2.proj) W.fireProjectile(w, s2, m2, o2, d2); else W.traceShot(w, s2, o2, d2, m2, pellets); G.fx.flash(m2, 0xb0a0ff, 20, 0.06, 6); }, 500); }
+      if (s.echoShot) { const o2 = o.clone(), d2 = dir.clone(), m2 = muzzle.clone(), s2 = Object.assign({}, s, { dmg: s.dmg * 0.6, echoShot: 0, critChain: 0, ck: null }), area = G.game.area; setTimeout(() => { if (!G.game || G.game.area !== area || P.dead) return; if (s2.proj) W.fireProjectile(w, s2, m2, o2, d2); else W.traceShot(w, s2, o2, d2, m2, pellets); G.fx.flash(m2, 0xb0a0ff, 20, 0.06, 6); }, 500); }
     }
     // 副砲: every 10th shot, a small grenade goes out towards the aim point
     if (s.underGL) {
@@ -1654,7 +1655,7 @@
       G.fx.casing(ej, ev, s.sound === 'shotgun' ? 'shell' : s.sound === 'pistol' || s.sound === 'smg' ? 'small' : 'rifle');
     }
     G.buffs.emit('onShoot', { weapon: w });
-    if (G.abilities.shadows) G.abilities.shadowCopy(s.dmg * (s.pellets || 1) * 0.5, false); // (影分身: the shadows fire with you)
+    if (G.abilities.shadows) G.abilities.shadowCopy(s.dmg * (s.pellets || 1), false, s.proj || s.noFall ? null : (d) => W.fallAt(w, s, d)); // (影分身: the shadows fire with you)
     // 残響: every 4th shot, phantom rounds chase nearby foes
     if (w.def.trait === 'echo') {
       w.echoN = (w.echoN || 0) + 1;
@@ -1693,15 +1694,31 @@
   const burstAt = (pt, s, fall) => G.combat.explode(pt, s.burst.r, s.dmg * s.burst.k * (fall || 1), { src: 'explosion', small: true, proc: true, color: 0xff9a40 });
   // 魂喰らいの弾: what this arm has taken so far (half of it carries into a new area)
   const soulOf = (w) => { if (w.soulArea !== G.game.area) { w.soul = (w.soul || 0) / 2; w.soulArea = G.game.area; } return w.soul || 0; };
-  // a sure crit, whatever kind of round it is: the first hit out of 隠密 (with its own multiplier), 月影 / 魔弾の引き金, 神の眼 (aimed, on the head), 急所撃ち
+  // 透明化: the first attack made under it that lands is a sure crit, with its own share on the multiplier (add), and ends it. The whole of
+  // that attack is: every pellet, every foe a swing goes through, a rocket or a grenade and what it scatters. An attack made under it
+  // carries its mark (W.cloakMark: s.ck of a shot, info.ck of a blow); the first of them to land takes it (W.cloakHit, told by combat.js
+  // damageEnemy), and one made before or after it has no part in it
+  let ck = null, ckN = 0;
+  W.cloakOn = function (add) { ck = { add, by: 0 }; };
+  W.cloakMark = () => (ck && !ck.by && P.temps.has('cloak') ? { c: ck, n: ++ckN } : null);
+  W.cloakHit = function (info) {
+    const m = info.ck, c = m.c; if (c.by && c.by !== m.n) return;
+    if (!c.by) { c.by = m.n; if (c === ck) G.combat.untemp('cloak'); }
+    info.forceCrit = true; info.cloakAdd = c.add;
+  };
+  // a sure crit, whatever kind of round it is: 月影 / 魔弾の引き金, 神の眼 (aimed, on the head), 急所撃ち (透明化's: above)
   const sureCrit = (s, info, ads) => {
-    if (P.temps.has('cloak') && !W._cloakUsed) { info.forceCrit = true; info.cloakAdd = W._cloakAdd || 0; W._cloakUsed = true; G.combat.untemp('cloak'); }
     if (s.moonShot || s.forceCrit || (s.godEye && ads && info.head) || (G.Classes && G.Classes.sureCrit(s, info))) { info.forceCrit = true; info.cloakMul = info.cloakMul || 1; }
   };
   // 魔弾の引き金: a crit leaves the next shot a sure crit, for as many in a row as it allows. A shot counts once, however many of its
   // rounds hit (a doubled shot, pellets, a round through two): it is a crit if one of them was, and further hits of it change nothing
   const critRun = (w, s, info) => { const tk = s.crTok; if (tk && tk.hit) return; if (info.wasCrit) { if (tk) tk.hit = true; w.critRun = (w.critRun || 0) + 1; if (w.critRun <= s.critChain) w.critNext = true; else { w.critRun = 0; w.critNext = false; } } else if (!s.forceCrit) w.critRun = 0; };
 
+  // distance falloff: full damage up close, fading towards the weapon's range (long-range arms such as snipers / marksman rifles keep full damage)
+  W.fallAt = function (w, s, dist) {
+    const f = dist > s.range ? Math.max(0.45, 1 - (dist - s.range) / s.range * 0.55) : 1, FP = W.FALLOFF[w.def.arch];
+    return FP ? Math.min(f, 1 - (1 - FP[1]) * U.clamp((dist / s.range - FP[0]) / (1 - FP[0]), 0, 1)) : f;
+  };
   W.traceShot = function (w, s, o, dir, muzzle, pellets, depth, exclude) {
     depth = depth || 0;
     const maxD = 300;
@@ -1717,10 +1734,7 @@
     for (const h of hits) {
       const hp = o.clone().addScaledVector(dir, h.t);
       const dist = h.t;
-      let fall = dist > s.range ? Math.max(0.45, 1 - (dist - s.range) / s.range * 0.55) : 1;
-      // distance falloff: full damage up close, fading towards the weapon's range (long-range arms such as snipers / marksman rifles keep full damage)
-      const FP = W.FALLOFF[w.def.arch];
-      if (FP) fall = Math.min(fall, 1 - (1 - FP[1]) * U.clamp((dist / s.range - FP[0]) / (1 - FP[0]), 0, 1));
+      let fall = W.fallAt(w, s, dist);
       if (h.e.noFalloff || s.noFall) fall = 1; // the last guardian stands across the void: every gun has to reach it (隕鉄の銃身: always)
       const info = {
         src: 'bullet', head: h.part === 'head', part: h.part, headMul: s.headMul, weapon: w, dir: dir.clone(), pos: hp,
@@ -1733,7 +1747,8 @@
       if (s.hush && (!h.e.hasLOS || (G.combat.getDecoy && G.combat.getDecoy()))) info.hushMul = 1 + s.hush;
       let dmg = s.dmg * fall * pmul * (info.hushMul || 1) * (1 + (s.soulAmmo ? soulOf(w) : 0)); // (魂喰らい: what the arm has taken so far)
       if (info.forceExecute) dmg = h.e.hp + h.e.shield + 1;
-      sureCrit(s, info, P.adsActive); // (隠密, 月影 / 魔弾の引き金, 神の眼, 急所撃ち)
+      if (s.ck) info.ck = s.ck;
+      sureCrit(s, info, P.adsActive); // (月影 / 魔弾の引き金, 神の眼, 急所撃ち)
       G.combat.damageEnemy(h.e, dmg, info);
       if (s.focusShot && G.Classes) G.Classes.focusHit(h.e, info, s); // the gauge back on a head, 一発入魂's rounds (狙撃手)
       if (s.beam) { G.fx.sparks(hp, null, 12, 0x9fd4ff, 8); G.fx.flash(hp, 0x9fd4ff, 30, 0.12, 6); }
@@ -1807,10 +1822,11 @@
   };
 
   W.projSpeed = (w, s) => s.proj.speed * (w.def.range > 0 ? s.range / w.def.range : 1);
-  W.fireProjectile = function (w, s, muzzle, o, dir) {
+  // (rc: one that has bounced off a foe, 乱反射 below: how many times, whom it has been through, what it was fired with)
+  W.fireProjectile = function (w, s, muzzle, o, dir, rc) {
     const pj = s.proj;
     // what it was fired with, for the boons that ask when it lands (it may be a second and a half later): aimed or not, the rounds left, 撃ち始め
-    const fired = { ads: !!P.adsActive, mag: w.mag, first: !!(P.buffState.h_firstb && P.buffState.h_firstb.on) };
+    const fired = rc ? rc.fired : { ads: !!P.adsActive, mag: w.mag, first: !!(P.buffState.h_firstb && P.buffState.h_firstb.on) };
     // aim correction: aim the projectile from the muzzle toward the crosshair target point
     const wh = G.world.raycast(o, dir, 200);
     const target = wh ? wh.point : o.clone().addScaledVector(dir, 200);
@@ -1824,6 +1840,7 @@
       info: { src: 'bullet', weapon: w, elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(w), elBonus: G.Elem.coreDmg(w), burn: s.burn, iceSlow: s.iceSlow, shieldMul: s.shieldMul, critBonus: s.critChance, critMulAdd: s.critMul || 0, headMul: s.headMul, eliteBonus: s.eliteDmg || 0, fired },
     };
     if (pj.explode) { base.explode = pj.explode; base.info = { src: 'explosion', weapon: w, elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(w), elBonus: G.Elem.coreDmg(w), burn: s.burn, iceSlow: s.iceSlow, icd: 2.5, icdKey: 'w:' + w.def.id, shieldMul: s.shieldMul, critBonus: s.critChance, critMulAdd: s.critMul || 0, eliteBonus: s.eliteDmg || 0, shot: true, fired }; if (w.def.trait === 'cluster') { base.cluster = w.def.tp.n; base.clusterK = w.def.tp.k; } }
+    if (s.ck) base.info.ck = s.ck; // (透明化)
     // 魔弾の引き金 on one: a sure crit when the last was one, and its own blasts told of (those it scatters are rounds of the same shot)
     if (pj.explode && s.forceCrit) { base.info.forceCrit = true; base.info.cloakMul = 1; }
     if (pj.explode && s.critChain) base.info.onBlast = (x) => critRun(w, s, x);
@@ -1853,11 +1870,21 @@
     if (s.pull || w.def.pull) hits.push((e) => { if (!G.combat.ccBoss(e)) { const toMe = P.pos.clone().sub(e.pos).setY(0); e.knockback(toMe.normalize(), Math.min(22, toMe.length() * 2.2)); G.combat.stun(e, 0.8); } G.sfx.chain(0.4, 0.4); });
     if (!pj.explode) {
       const ads = P.adsActive;
-      base.preHitEnemy = (e, info) => sureCrit(s, info, ads); // (隠密, 魔弾の引き金, 神の眼, 急所撃ち)
+      base.preHitEnemy = (e, info) => sureCrit(s, info, ads); // (魔弾の引き金, 神の眼, 急所撃ち)
       if (w.def.trait === 'chainHit') hits.push((e) => { if (Math.random() < w.def.tp.p) { G.combat.chain(e, w.def.tp.n, s.dmg * w.def.tp.k, 9, { src: 'bullet', proc: true }); G.fx.strike(e.centerPos()); } }); // 連鎖雷 (雷霆弩)
       if (s.critChain) hits.push((e, hp, info) => critRun(w, s, info)); // 魔弾の引き金
       if (s.focusShot && G.Classes) hits.push((e, hp, info) => G.Classes.focusHit(e, info, s)); // 狙撃手: the gauge back on a head
       if (s.burst) hits.push((e, hp) => burstAt(hp, s, 1)); // (全弾発射's 爆ぜる弾)
+      // 乱反射: off the foe it struck to the next one within 16 m, as often and as hard as a round of any other gun (W.traceShot)
+      const n = rc ? rc.n : 0;
+      if (rc) { base.hit = new Set(rc.ex); base.grav = 0; base.life = 1; base.pierce = 0; }
+      hits.push((e, hp) => {
+        if (n >= (s.ricoN || 2) || !P.temps.has('ricostorm')) return;
+        const t2 = G.enemies.nearest(hp, 16, e); if (!t2) return;
+        const d2 = t2.centerPos().sub(hp).normalize(), from = hp.clone().addScaledVector(d2, 0.2), ex = new Set(rc ? rc.ex : []); ex.add(e);
+        G.fx.sparks(hp, d2, 5, 0xffe0a0, 6); G.sfx.ricochet(hp);
+        W.fireProjectile(w, Object.assign({}, s, { pierce: 0, dmg: s.dmg * (W._ricoMul || 1) }), from, from, d2, { n: n + 1, ex, fired });
+      });
     }
     if (hits.length) base.onHitEnemy = (e, hp, info) => { for (const f of hits) f(e, hp, info); };
     const p = G.combat.spawnProjectile(base);
@@ -1886,7 +1913,7 @@
     const xi = { weapon: w, gid, noSelf: true, shieldMul: (gd.shieldMul || 1) * (s.shieldMul || 1), eliteBonus: s.eliteDmg || 0, elBonus: G.Elem.coreDmg(w) };
     if (!gd.elem && s.elem) { xi.elem = s.elem; xi.elemChance = s.elemChance; }
     if (!gel && wel) { xi.el = wel; xi.icd = 2.5; xi.icdKey = 'w:' + w.def.id; }
-    for (const k of ['shot', 'fired', 'critBonus', 'critMulAdd', 'forceCrit', 'cloakMul', 'onBlast']) if (plain[k] !== undefined) xi[k] = plain[k]; // (a round of the gun's all the same)
+    for (const k of ['shot', 'fired', 'critBonus', 'critMulAdd', 'forceCrit', 'cloakMul', 'ck', 'onBlast']) if (plain[k] !== undefined) xi[k] = plain[k]; // (a round of the gun's all the same)
     if (s.iceSlow) xi.iceSlow = s.iceSlow;
     if (!gel && s.burn) xi.burn = s.burn;
     const el2 = gel && s.iceSlow && wel === 'ice' && gel !== 'ice' ? 'ice' : null; // (霜嵐's ice on a kind that has an element of its own, laid before its blast)

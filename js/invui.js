@@ -424,7 +424,7 @@
     let out = `<div class="ivt-h">${S.icon} ${S.name}</div><div class="ivt-s">${U.esc(sEl.dataset.why || '')}</div>`;
     if (sEl.classList.contains('iv-fitslot')) {
       const A = G.ATT_BY_ID, seen = new Set(), list = [...P.bag.items, ...(IV.openCont ? IV.openCont.items : [])];
-      for (const q of list) { const qa = q.type === 'att' && A[q.id]; if (qa && qa.slot === sl && G.attOk(qa, w) && !seen.has(qa.id)) { seen.add(qa.id); out += `<div class="ivt-r">${qa.icon} <b style="color:${R(qa.rarity)}">${U.esc(qa.name)}</b></div>`; } }
+      for (const q of list) { const qa = q.type === 'att' && A[q.id]; if (qa && qa.slot === sl && G.attOk(qa, w) && !seen.has(G.attBase(qa.id))) { seen.add(G.attBase(qa.id)); out += `<div class="ivt-r">${qa.icon} <b style="color:${R(qa.rarity)}">${U.esc(qa.name)}</b></div>`; } }
       out += '<div class="ivt-v">この枠へドラッグして装着</div>';
     }
     return out;

@@ -231,7 +231,7 @@
         G.sfx.magic(P.pos, 'dark'); break;
       case 'ult_orbital': A.auras.push({ kind: 'beam', t: p.dur, r: p.r, dps: sc(p.dps), pt: aimPt(70), track: m.x_track ? 9 : 3, sk: id }); G.sfx.zap && G.sfx.zap(P.pos); break;
       case 'ult_sanctuary': { const c = P.pos.clone(); A.auras.push({ kind: 'holy', t: p.dur, r: p.r, dps: sc(p.dps), c, heal: (m.x_heal ? 0.02 : 0.012) * A.effK(sk), follow: !!m.x_follow, sk: id }); VX.nova(c, p.r, 0.35, { style: 'holy', dome: false }); G.sfx.magic(P.pos, 'holy'); break; }
-      case 'ult_bloodstorm': A.auras.push({ kind: 'drain', t: p.dur, at: G.game.time, r: p.r, dps: sc(p.dps), follow: true, ls: m.x_ls ? 0.08 : 0.05, over: !!m.x_over, sk: id }); VX.nova(P.pos.clone(), p.r, 0.4, { style: 'blood', dome: false }); G.sfx.magic(P.pos, 'dark'); break;
+      case 'ult_bloodstorm': A.auras.push({ kind: 'drain', t: p.dur, at: G.game.time, r: p.r, dps: sc(p.dps), follow: true, ls: m.x_ls ? 0.08 : 0.05, big: !!m.x_ls, over: !!m.x_over, sk: id }); VX.nova(P.pos.clone(), p.r, 0.4, { style: 'blood', dome: false }); G.sfx.magic(P.pos, 'dark'); break;
       case 'ult_overcharge':
         P.ocCd = Math.max(0.12, 0.3 * Math.pow(0.95, A.totalLv(sk))); C.cdResetAll(); P.pileCd = 0; tmp('ult_overcharge', p.dur, { skillDmg: m.x_power ? 0.3 : 0, moveSpeed: m.x_volt ? 0.2 : 0 }, '🔋', '過充電');
         if (A.augB) A.augB.overcharge(sk, m, sc);
@@ -325,7 +325,7 @@
         let dealt = 0;
         let nb = 0;
         for (const e of G.enemies.inRadius(c, a.r)) { const d = C.damageEnemy(e, a.dps * 0.5, { src: 'skill', ult: true, proc: true, sk: a.sk, burn: !!a.burn }); dealt += d || 0; if (a.kind === 'holy' && G.Elem) G.Elem.give(e, 'ice'); if (a.kind === 'drain' && d > 0 && nb++ < 6) G.fx.beam(e.centerPos(), P.chestPos(), 0xc01828, 0.05, 0.35); }
-        if (a.ls && dealt) { const room = P.stats.maxHp - P.hp, h = C.leech(dealt * a.ls); if (a.over && h > room) C.timedShield(h - room, 8, 120); } // (the shield: only what the pool let through, past full)
+        if (a.ls && dealt) { const room = P.stats.maxHp - P.hp, h = C.leech(dealt * a.ls, false, a.big); if (a.over && h > room) C.timedShield(h - room, 8, 120); } // (the shield: only what the pool let through, past full)
         if (a.heal && Math.hypot(P.pos.x - c.x, P.pos.z - c.z) < a.r) C.heal(P.stats.maxHp * a.heal * 0.5, true);
       }
       if (a.t <= 0) { VX.auraEnd(a); A.auras.splice(i, 1); if (a.onEnd) A.withSk(a.sk, a.onEnd)(); }

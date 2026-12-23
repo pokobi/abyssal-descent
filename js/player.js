@@ -191,7 +191,7 @@
       // keep on what it ends (滑り撃ち, グラップルの一撃, 盾打ち, 抜刀術, a guardian's fall stopping the foes' shots). A moment later than now can
       // only be the last run's (a revive restarts the area at a later time and keeps them); what lasts "until" a moment ends with the life
       { const now = G.game ? G.game.time : 0, W = G.weapons;
-        if (this._lsT > now) this._lsB = this._lsT = undefined;
+        if (this._lsT > now) this._lsB = this._lsX = this._lsT = undefined;
         if (this.lastGuardT > now) this.lastGuardT = undefined;
         if (this.slideEndT > now) this.slideEndT = -10;
         if (this.grapple && this.grapple.endT > now) this.grapple.endT = -10;

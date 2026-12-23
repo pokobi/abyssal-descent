@@ -48,11 +48,13 @@
   };
 
   // ---------------- a set: { g: [gun, gun] (each { id, rar, atts } or null), m: { id, rar, core }, s: [ultimate, skills...], p: [一の巻, 二の巻] } ----------------
+  // (the parts by the id the codex knows them by, the starting kit's too: data_weapons.js G.kitAtt)
+  const plain = (atts) => Object.fromEntries(Object.entries(atts || {}).filter((e) => e[1]).map(([sl, id]) => [sl, G.attBase(id)]));
   // the set in hand now
   AR.cur = function () {
     const Pl = P(), Wp = G.weapons, gs = Wp.gunSlots(), C = CL();
-    const gun = (w) => (w ? { id: w.id, rar: (w.def && w.def.rarity) || null, atts: Object.assign({}, w.atts || {}) } : null);
-    const m = Pl.melee ? { id: Pl.melee.id, rar: (Pl.melee.def && Pl.melee.def.rarity) || null, core: (Pl.melee.atts && Pl.melee.atts.core) || null } : null;
+    const gun = (w) => (w ? { id: w.id, rar: (w.def && w.def.rarity) || null, atts: plain(w.atts) } : null);
+    const m = Pl.melee ? { id: Pl.melee.id, rar: (Pl.melee.def && Pl.melee.def.rarity) || null, core: plain(Pl.melee.atts).core || null } : null;
     const pk = C.perksOf(Pl), tier = (t) => pk.find((id) => C.PERK[id].tier === t) || null;
     return { g: [gun(gs[0]), gun(gs[1])], m, s: Pl.skills.map((s) => (s ? s.id : null)), p: [tier(1), tier(2)] };
   };
@@ -83,7 +85,7 @@
     const p = [1, 2].map((t) => { const id = Array.isArray(d.p) ? d.p[t - 1] : null, pk = id && C.PERK[id]; return pk && pk.cls === c.id && pk.tier === t ? id : null; });
     return { g, m, s, p };
   };
-  const sameGun = (w, x) => !!w && !!x && w.id === x.id && (w.def && w.def.rarity) === x.rar && JSON.stringify(Object.entries(w.atts || {}).filter((e) => e[1]).sort()) === JSON.stringify(Object.entries(x.atts || {}).sort());
+  const sameGun = (w, x) => !!w && !!x && w.id === x.id && (w.def && w.def.rarity) === x.rar && JSON.stringify(Object.entries(plain(w.atts)).sort()) === JSON.stringify(Object.entries(x.atts || {}).sort());
   // the set put on (cleaned first) and kept as the class's last; the kit in hand is then the rack's
   AR.wear = function (d0) {
     if (!L.active) return null;
@@ -104,7 +106,7 @@
     // the melee weapon (and its core)
     let meleeChanged = false;
     { const m = d.m, cur = Pl.melee;
-      if (!cur || cur.id !== m.id || (cur.def && cur.def.rarity) !== m.rar || ((cur.atts && cur.atts.core) || null) !== m.core) {
+      if (!cur || cur.id !== m.id || (cur.def && cur.def.rarity) !== m.rar || (plain(cur.atts).core || null) !== m.core) {
         const mw = Wp.makeMelee(m.id, m.rar); if (m.core) mw.atts.core = m.core; mw.ver++;
         Pl.melee = mw; meleeChanged = true;
       } }

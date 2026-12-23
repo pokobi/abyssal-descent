@@ -937,13 +937,14 @@
       targets.set(e, false);
     }
     let hit = false;
+    const ck = W.cloakMark(); // (透明化: the whole of this swing)
     if (targets.size && G.Classes) G.Classes.onMeleeHit(); // 連斬 (剣士): a swing that lands
     for (const [e, head] of targets) {
       hit = true;
       // attacking from behind: the enemy faces away from us
       const ef = V(Math.sin(e.yaw || 0), 0, Math.cos(e.yaw || 0)), toMe = P.pos.clone().sub(e.pos).setY(0).normalize();
       const backstab = !e.boss && ef.dot(toMe) < -0.3;
-      const info = { src: 'melee', heavy, backstab, head, headMul: s.headMul, part: head ? 'head' : 'body', dir: f.clone(), knock: s.knock * (heavy ? 1.8 : 1), pos: e.centerPos(), elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(P.melee), elBonus: G.Elem.coreDmg(P.melee), burn: !!s.burn, iceSlow: s.iceSlow || 0, critSlash: s.critSlash || 0, shieldMul: s.shieldMul, critBonus: s.critChance, lifesteal: s.lifesteal };
+      const info = { src: 'melee', heavy, backstab, head, headMul: s.headMul, part: head ? 'head' : 'body', dir: f.clone(), knock: s.knock * (heavy ? 1.8 : 1), pos: e.centerPos(), elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(P.melee), elBonus: G.Elem.coreDmg(P.melee), burn: !!s.burn, iceSlow: s.iceSlow || 0, critSlash: s.critSlash || 0, shieldMul: s.shieldMul, critBonus: s.critChance, lifesteal: s.lifesteal, ck };
       let d = dmg;
       if (heavy && s.trait === 'reap' && !e.boss && e.hp < e.maxHp * 0.25) { d = e.hp + e.shield + 1; info.forceCrit = info.forceExecute = true; }
       C.damageEnemy(e, d, info);
@@ -960,16 +961,16 @@
     // wall impact sparks when hitting nothing
     if (!hit) { const wh = G.world.raycast(o, f, range * 0.9); if (wh) { G.fx.sparks(wh.point, wh.normal, def.mcat === 'fist' ? 0 : 6, 0xffd090, 4); G.fx.dust(wh.point, wh.normal, 0x8a8070, 2); G.sfx.impact(wh.point, wh.c.surf); } }
     // slash wave (buff): light attacks reach further
-    if (!heavy && P.has('k_wave')) lineStrike(o, f, 7, dmg * 0.45, targets, 1.0, 0xc8e0ff, null);
+    if (!heavy && P.has('k_wave')) lineStrike(o, f, 7, dmg * 0.45, targets, 1.0, 0xc8e0ff, null, ck);
     if (heavy && P.has('k_quake') && s.trait !== 'quake') {
       const pos = P.pos.clone();
-      C.explode(pos, 3.5, dmg * 0.45, { src: 'melee', noFx: true, knock: 8, proc: true });
+      C.explode(pos, 3.5, dmg * 0.45, { src: 'melee', noFx: true, knock: 8, proc: true, ck });
       for (const e of G.enemies.inRadius(pos, 4)) C.stun(e, 0.9);
       G.fx.ring(pos.clone().setY(pos.y + 0.1), 3.5, 0xd0b080, 0.4); G.fx.dust(pos, V(0, 1, 0), 0x8a7a60, 10); G.sfx.explosion(pos, 0.35); P.addShake(0.4);
     }
     // heavy specials (with the weapon's own element, its 属性コア and its chance of a crit, as its blows have)
     if (heavy) {
-      const tr = s.trait, own = { el: G.Elem.wEl(P.melee), elBonus: G.Elem.coreDmg(P.melee), critBonus: s.critChance };
+      const tr = s.trait, own = { el: G.Elem.wEl(P.melee), elBonus: G.Elem.coreDmg(P.melee), critBonus: s.critChance, ck };
       if (tr === 'quake') {
         const pos = P.pos.clone();
         C.explode(pos, 4.8, dmg * 0.55, Object.assign({ src: 'melee', noFx: true, knock: 10, proc: true }, own));
@@ -1010,7 +1011,7 @@
           if (n++ >= 4) break;
           const c = e.centerPos();
           G.fx.lightning(c.clone().add(V(U.rand(-1, 1), 14, U.rand(-1, 1))), c, 0xd8e4ff);
-          C.damageEnemy(e, dmg * 0.6, { src: 'melee', pos: c, el: 'volt', critBonus: s.critChance, shieldMul: 2, noMarker: true });
+          C.damageEnemy(e, dmg * 0.6, { src: 'melee', pos: c, el: 'volt', critBonus: s.critChance, shieldMul: 2, noMarker: true, ck });
         }
         if (n) { G.sfx.zap(o); G.fx.flash(o.clone().addScaledVector(f, 4), 0xc8d8ff, 40, 0.25, 14); P.addShake(0.4); }
       }
@@ -1026,7 +1027,7 @@
   }
 
   // damage everything along a short line ahead (slash waves)
-  function lineStrike(o, f, len, dmg, skip, width, col, elem) {
+  function lineStrike(o, f, len, dmg, skip, width, col, elem, ck) {
     const C = G.combat;
     const wh = G.world.raycast(o, f, len); const L = wh ? wh.t : len;
     const from = o.clone().addScaledVector(f, 0.8), to = o.clone().addScaledVector(f, L);
@@ -1034,7 +1035,7 @@
       if (skip && skip.has(e)) continue;
       const c = e.centerPos(); const t = c.clone().sub(o).dot(f); if (t < 0 || t > L) continue;
       if (c.clone().sub(o.clone().addScaledVector(f, t)).length() > width + e.radius) continue;
-      C.damageEnemy(e, dmg, { src: 'melee', proc: true, pos: c, dir: f.clone(), knock: 2, elem, elemChance: elem ? 1 : 0 });
+      C.damageEnemy(e, dmg, { src: 'melee', proc: true, pos: c, dir: f.clone(), knock: 2, elem, elemChance: elem ? 1 : 0, ck });
     }
     G.fx.beam(from, to, col, 0.18, 0.18);
   }

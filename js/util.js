@@ -264,6 +264,7 @@ window.G = window.G || {};
       this._dirty2 = false; this._wipe = true; this.write(); this._wipe = false;
     },
     mark(kind, id, n) {
+      if (kind === 'items' && G.attBase) id = G.attBase(id); // (a part of the starting kit is written down as the part it is: data_weapons.js G.kitAtt)
       const c = this.data.codex[kind]; if (!c) return;
       const first = !c[id];
       c[id] = (c[id] || 0) + (n || 1);

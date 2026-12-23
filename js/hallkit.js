@@ -40,7 +40,7 @@
     const inv = s.invGrid ? JSON.parse(JSON.stringify(s.invGrid)) : null;
     if (inv) for (const k of ['bag']) for (const o of inv[k] || []) if (o && o.g) delete o.g.mag;
     if (inv && inv.spec) for (const k in inv.spec) for (const o of inv.spec[k] || []) if (o && o.g) delete o.g.mag;
-    return { weapons, wIdx: s.wIdx, wOrder: s.wOrder, kitAtts: s.kitAtts, melee: s.melee, grenadeSel: s.grenadeSel, isel: s.isel, inv };
+    return { weapons, wIdx: s.wIdx, wOrder: s.wOrder, melee: s.melee, grenadeSel: s.grenadeSel, isel: s.isel, inv };
   }
   HK.snapOf = snapOf;
   // the item counts over the pockets and the bag (throwables and the rest)
@@ -53,7 +53,7 @@
   // rounds and the wear are the fresh kit's.
   function apply(P, rec, sg) {
     const I = G.Inv, Wp = G.weapons, s = rec.snap || {}, rs = rec.sig || {}, BARE = G.BARE_MELEE || 'fists';
-    const F = { counts: counts(P), equip: Object.assign({}, P.equip), weapons: P.weapons.slice(), wIdx: P.wIdx, wOrder: P.wOrder, melee: P.melee, kitAtts: P.kitAtts };
+    const F = { counts: counts(P), equip: Object.assign({}, P.equip), weapons: P.weapons.slice(), wIdx: P.wIdx, wOrder: P.wOrder, melee: P.melee };
     const keepG = rs.g === sg.g, keepM = rs.m === sg.m, keepA = rs.a === sg.a;
     // the kit's parts (on its guns and its melee weapon as dealt) and its guns: each placed once at most
     const pool = [];
@@ -62,7 +62,7 @@
     const take = (id) => { const i = pool.indexOf(id); if (i < 0) return false; pool.splice(i, 1); return true; };
     const gunsLeft = F.weapons.slice();
     const takeGun = (id) => { const i = gunsLeft.findIndex((w) => w.id === id); if (i < 0) return false; gunsLeft.splice(i, 1); return true; };
-    const fitAtts = (atts, w) => { const o = {}; for (const [sl, a] of Object.entries(atts || {})) if (G.ATT_BY_ID[a] && (!w || G.attOk(G.ATT_BY_ID[a], w)) && take(a)) o[sl] = a; return o; };
+    const fitAtts = (atts, w) => { const o = {}; for (const [sl, a0] of Object.entries(atts || {})) { const a = G.kitAtt(G.attBase(a0)); if (G.ATT_BY_ID[a] && (!w || G.attOk(G.ATT_BY_ID[a], w)) && take(a)) o[sl] = a; } return o; }; // (the parts dealt are the kit's own kind; a copy from before that says the plain id)
     I.load(P, s.inv || {});
     P.parts = {}; P.retiredCoins = 0;
     // the armour: a kept piece stays only where it is the piece the deal gives for its slot
@@ -83,7 +83,7 @@
     let meleeIn = false;
     if (keepM && s.melee && F.melee && s.melee.id === F.melee.id && F.melee.id !== BARE) {
       P.melee = Wp.makeMelee(s.melee.id, s.melee.rar); if (s.melee.kit || F.melee.kit) P.melee.kit = true;
-      const c = s.melee.atts && s.melee.atts.core; if (c && G.ATT_BY_ID[c] && G.attOk(G.ATT_BY_ID[c], P.melee) && take(c)) P.melee.atts.core = c;
+      const c0 = s.melee.atts && s.melee.atts.core, c = c0 && G.kitAtt(G.attBase(c0)); if (c && G.ATT_BY_ID[c] && G.attOk(G.ATT_BY_ID[c], P.melee) && take(c)) P.melee.atts.core = c;
       meleeIn = true;
     } else P.melee = Wp.makeMelee(BARE);
     // what lies in the pockets and the bag
@@ -91,10 +91,10 @@
       if (it.type === 'item') return true;
       if (it.type === 'armor') return armOk(it);
       if (it.type === 'gun') { if (!keepG || !takeGun(it.id)) return false; const g = it.gun = Object.assign({}, it.gun); delete g.mag; g.atts = fitAtts(g.atts, null); return true; }
-      if (it.type === 'att') return keepG && take(it.id);
+      if (it.type === 'att') { it.id = G.kitAtt(G.attBase(it.id)); return keepG && take(it.id); }
       if (it.type === 'melee') {
         if (!keepM || meleeIn || !F.melee || it.id !== F.melee.id || it.id === BARE) return false;
-        meleeIn = true; const g = it.gun = Object.assign({}, it.gun); const c = g.atts && g.atts.core; if (c && !take(c)) delete g.atts;
+        meleeIn = true; const g = it.gun = Object.assign({}, it.gun); const c = g.atts && g.atts.core && G.kitAtt(G.attBase(g.atts.core)); if (c && take(c)) g.atts = { core: c }; else if (c) delete g.atts;
         return true;
       }
       return false;
@@ -118,7 +118,6 @@
       P.wIdx = at[s.wIdx | 0] ? hand.indexOf(at[s.wIdx | 0]) : 0;
       P.wOrder = (s.wOrder || []).map((t) => (t === 'm' ? 'm' : t === null || t === undefined ? null : at[t] || null));
     } else { P.wIdx = Math.max(0, Math.min(F.wIdx | 0, hand.length - 1)); P.wOrder = (F.wOrder || []).filter((t) => t === 'm' || t === null || hand.includes(t)); }
-    P.kitAtts = F.kitAtts;
     // a piece of the kit's armour with no place in the copy: the one dealt, worn (or in the bag when that slot is taken)
     for (const k in armLeft) { const it = F.equip[k]; if (!it) continue; if (!P.equip[k]) P.equip[k] = it; else I.stow(P, it); }
     // the counts of the kit dealt: more than it gives taken off (the bag's last first), less made up

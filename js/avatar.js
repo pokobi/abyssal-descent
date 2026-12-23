@@ -130,6 +130,23 @@
     const c = root.clone(true), src = [], dst = [];
     root.traverse((o) => src.push(o)); c.traverse((o) => dst.push(o));
     const of = new Map(); for (let i = 0; i < src.length; i++) of.set(src[i], dst[i]);
+    return shadeSet(c, of, J, mat);
+  };
+  // the same of another figure (rt, its joints Jr): a team-mate's, as it is on this screen (coop/body.js). Its meshes only, one by one:
+  // no name over it, no bar, nothing laid over the figure for a while (a rime, the red of one down)
+  AV.shadeOf = function (rt, Jr, mat) {
+    const of = new Map();
+    const cp = (o) => {
+      if (o.isSprite || o.isPoints || o.isLight || o.isLine || (o.material && o.material.isShaderMaterial)) return null;
+      const c = o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh ? new THREE.Mesh(o.geometry, mat) : new THREE.Group();
+      c.position.copy(o.position); c.quaternion.copy(o.quaternion); c.scale.copy(o.scale); c.visible = o.visible; of.set(o, c);
+      for (const k of o.children) { const q = cp(k); if (q) c.add(q); }
+      return c;
+    };
+    const c = cp(rt); c.rotation.order = rt.rotation.order;
+    return shadeSet(c, of, Jr, mat);
+  };
+  function shadeSet(c, of, J, mat) {
     const at = (o) => (o && of.get(o)) || null, set = (o, x, y, z) => { const q = at(o); if (q) q.rotation.set(x, y, z); };
     // (standing square, the weight a little forward, the gun up at the shoulder and looked along: as a team-mate aims, coop/body.js)
     { const b = at(J.body); if (b) b.position.y = 0.94; }
@@ -142,7 +159,24 @@
     { const g = at(J.gun), bl = at(J.blade); if (g) { g.visible = true; g.rotation.set(Math.PI / 2, 0, 0); g.position.set(0, -0.12, 0.03); } if (bl) bl.visible = false; }
     { for (const o of [AV.arc, J.gH && J.gH.w, J.gH && J.gH.sg]) { const q = at(o); if (q) q.visible = false; } } // (no guard's band, no hand weapon: the gun only)
     c.visible = true; c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.scale.setScalar(1);
+    // (the joints a moving one goes by, AV.shadeStep; what it holds, a gun or a blade)
+    c._sh = { chest: at(J.chest), Rs: at(R.sh), Re: at(R.el), Ls: at(L.sh), Le: at(L.el), h0: at(J.legs[0].hip), k0: at(J.legs[0].kn), h1: at(J.legs[1].hip), k1: at(J.legs[1].kn), gun: at(J.gun), hold: at(J.hold), ph: Math.random() * 6, amp: 0, kick: 0, sw: 0 };
     return c;
+  }
+  // A shade that goes about with its maker (影分身): the legs go by how fast it moves (sp, m/s), and what it does shows - kick set to 1 as
+  // it fires, the gun thrown up and back; sw set to 1 as it strikes, the right arm up and over
+  AV.shadeStep = function (c, dt, sp, mm) {
+    const q = c && c._sh; if (!q || !q.Rs || !q.h0) return;
+    q.amp += (Math.min(1, sp / 5.5) - q.amp) * Math.min(1, dt * 12); q.ph += dt * (2.2 + sp * 1.15);
+    const a = q.amp, st = 1 - a, s = Math.sin(q.ph) * 0.6 * a;
+    q.h0.rotation.x = -0.16 * st + s; q.k0.rotation.x = 0.2 * st + 0.12 * a + Math.max(0, -Math.sin(q.ph - 0.9)) * a;
+    q.h1.rotation.x = 0.14 * st - s; q.k1.rotation.x = 0.12 + Math.max(0, Math.sin(q.ph - 0.9)) * a;
+    q.kick = Math.max(0, q.kick - dt / 0.16); q.sw = Math.max(0, q.sw - dt / 0.4);
+    if (q.gun) q.gun.visible = !mm;
+    const u = 1 - q.sw, up = mm ? -0.9 : -1.5, k = q.kick * q.kick;
+    q.Rs.rotation.x = !q.sw ? up - k * 0.2 : u < 0.3 ? up + (-2.7 - up) * u / 0.3 : u < 0.7 ? -2.7 + 2.4 * (u - 0.3) / 0.4 : -0.3 + (up + 0.3) * (u - 0.7) / 0.3;
+    q.Re.rotation.x = mm && !q.sw ? -1.1 : -0.2 - k * 0.25; q.Ls.rotation.x = (mm ? -0.7 : -1.38) - k * 0.2; q.Le.rotation.x = mm ? -1.2 : -0.75;
+    if (q.chest) { q.chest.rotation.x = 0.05 - k * 0.09; q.chest.rotation.y = -0.12 + (q.sw ? Math.sin(u * Math.PI) * 0.35 : 0); }
   };
   AV.init = function (scene) {
     const PG = G.Props.PG;

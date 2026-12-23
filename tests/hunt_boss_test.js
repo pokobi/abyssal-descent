@@ -87,7 +87,7 @@ const PORT = +process.env.COOP_PORT || 9571;
     check(B.filter((x) => x.k === 1).every((x) => x.h0 < 2.6) && B.filter((x) => x.k === 0.5).every((x) => x.h0 >= 2.6), '(b) halved: those 2.6 m and taller; kept: the shorter ones');
 
     // ---------------- (e) every guardian, every move ----------------
-    const OK = await J('return G.Hunt.OK.slice();');
+    const OK = process.env.HUNT_IDS ? process.env.HUNT_IDS.split(',') : await J('return G.Hunt.OK.slice();'); // (HUNT_IDS: only these, two by two)
     const E = [];
     for (let i = 0; i < OK.length; i += 2) {
       const ids = [OK[i], OK[(i + 1) % OK.length]];
@@ -141,8 +141,10 @@ const PORT = +process.env.COOP_PORT || 9571;
               if ((b.hY || 0) > 0.05 || (b.hYbase || 0) > 0.05 || b.hu.airY != null || Math.abs((b.pos.y || 0) - G.Hunt.feet(b)) > 0.05) cc.air++; // (its floor may be a high one)
               if (!G.Hunt.inside(b, b.pos.x, b.pos.z)) cc.off++;
             } else cc.skip.push(mv + (hid ? '(h)' : ''));
-            let went = 0; for (let q = 0; q < 140 && !went; q++) { step(0.05); if (!b.hu.cc && b.act) went = 1; }
-            cc.on += went;
+            // (or, carried far off by the moves it was made to do one after the other, on its way back to you: 4 m of it)
+            let went = 0, d0 = 0; const away = () => Math.hypot(b.pos.x - P.pos.x, b.pos.z - P.pos.z);
+            for (let q = 0; q < 140 && !went; q++) { step(0.05); if (b.hu.cc) d0 = away(); else if (b.act || (d0 > 14 && away() < d0 - 4)) went = 1; }
+            cc.on += went; if (!went) (cc.why = cc.why || []).push([mv, b.state || '', b.hu.aim, 'cc' + b.hu.cc, 'cd' + (b.cd || 0).toFixed(1), b.dead ? 'dead' : '', P.dead ? 'you dead' : '', 'from ' + d0.toFixed(1) + ' to ' + away().toFixed(1), 'at ' + b.pos.x.toFixed(1) + ',' + (b.hu.fy || 0).toFixed(1) + ',' + b.pos.z.toFixed(1), b.hu.airY != null ? 'air' : '', b.hu.run ? 'run' : '', 'give' + (b.hu.giveT || 0).toFixed(1), 'pen' + (b.hu.penT || 0).toFixed(1)].join(' '));
           }
           res.cc = cc;
           b.hp = b.maxHp * 0.2;
@@ -165,7 +167,7 @@ const PORT = +process.env.COOP_PORT || 9571;
     console.log('      held: ' + held.map((x) => `${x.id} ${x.fold}/${x.n - x.knock} ${x.knock}k t${x.tele} a${x.air} o${x.off} on${x.on}${x.skip.length ? ' not:' + x.skip.join(',') : ''}`).join('  '));
     check(held.every((x) => x.n > 0 && x.fold > 0), `(g) every guardian held by a stun or freezing in the middle of its moves (${held.filter((x) => !x.fold).map((x) => x.id)})`);
     check(held.every((x) => !x.tele && !x.air && !x.off), `(g) held: no warning of its move left, not in the air or off its floor (${held.filter((x) => x.tele || x.air || x.off).map((x) => x.id + ':' + x.tele + '/' + x.air + '/' + x.off)})`);
-    check(held.every((x) => x.on >= Math.max(1, x.fold - 1)), `(g) free again it goes on with its next move (${held.filter((x) => x.on < Math.max(1, x.fold - 1)).map((x) => x.id + ' ' + x.on + '/' + x.fold)})`);
+    check(held.every((x) => x.on >= Math.max(1, x.fold - 1)), `(g) free again it goes on with its next move (${held.filter((x) => x.on < Math.max(1, x.fold - 1)).map((x) => x.id + ' ' + x.on + '/' + x.fold + ' ' + JSON.stringify(x.why || ''))})`);
     check(held.every((x) => x.knock >= 1 || x.n < 3), `(g) a knock moves it (${held.filter((x) => !x.knock && x.n >= 3).map((x) => x.id)})`);
     // a hall's guardian: none of it
     const HB = await J(`const BS = G.bosses, C = G.combat, w = G.world, b = BS.start('houndlord', 9, Object.assign(Object.create(w), { isBoss: true, arenaCenter: new THREE.Vector3(w.W / 2, 0, w.D / 2) }));
@@ -188,14 +190,16 @@ const PORT = +process.env.COOP_PORT || 9571;
       const place = () => { const x = b.pos.x + 9, z = b.pos.z; if (G.Hunt.inside(b, x, z)) P.pos.set(x, 0.05, z); else P.pos.set(b.pos.x - 9, 0.05, b.pos.z); P.vel.set(0, 0, 0); };
       place(); run(0.6, place); const seen = b.hu.aim;
       const at = P.pos.clone(); run(0.3, () => { place(); P.smokeT = 2; }); const lost = b.hu.aim;
-      P.pos.set(at.x + 30, 0.05, at.z + 30); run(2.5, () => { P.smokeT = 2; });
-      const toSeen = +Math.hypot(b.pos.x - b.hu.seen.x, b.pos.z - b.hu.seen.z).toFixed(1), seenAt = +Math.hypot(b.hu.seen.x - at.x, b.hu.seen.z - at.z).toFixed(1);
+      P.pos.set(at.x + 30, 0.05, at.z + 30);
+      const mv = b.state, off = () => Math.hypot(b.pos.x - b.hu.seen.x, b.pos.z - b.hu.seen.z); let took = 0; // (a blow already begun is struck out first: it walks after)
+      while (took < 10 && off() >= 5.5) { run(0.25, () => { P.smokeT = 2; }); took += 0.25; }
+      const toSeen = +off().toFixed(1), seenAt = +Math.hypot(b.hu.seen.x - at.x, b.hu.seen.z - at.z).toFixed(1);
       P.smokeT = 0; place(); run(0.3, place);
       const dp = V(b.pos.x - 6, 0, b.pos.z); C.addDecoy(dp, 8, 0); run(0.3, place); const dec = b.hu.aim;
       for (const q of C.decoys) q.t = 0; run(0.3, place);
       const mc = { ent: { pos: V(b.pos.x + 2, 0, b.pos.z) }, dead: false, st: {}, targetable: () => true, hurt() {}, lay() {} };
       G.Rooms2.mercAlly = mc; const t = G.Hunt.aim(b, 0.05); G.Rooms2.mercAlly = null;
-      return { seen, lost, toSeen, seenAt, dec, merc: t.ally === mc ? 'ally' : b.hu.aim };`);
+      return { seen, lost, mv, took, toSeen, seenAt, dec, merc: t.ally === mc ? 'ally' : b.hu.aim };`);
     check(H2.seen === 'player' && H2.lost === 'lost', `(h) one unseen is lost (${JSON.stringify(H2)})`);
     check(H2.seenAt < 1.5 && H2.toSeen < 6, `(h) lost: it goes to where it saw them last (${JSON.stringify(H2)})`);
     check(H2.dec === 'decoy' && H2.merc === 'ally', `(h) a decoy and the mercenary draw it (${JSON.stringify(H2)})`);

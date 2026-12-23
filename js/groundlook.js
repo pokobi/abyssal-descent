@@ -1141,7 +1141,7 @@
     if (it.type === 'armor') return `ar:${d.slot}:${d.mat}:${it.broken ? 'x' : 'o'}`;
     if (it.type === 'gun') { const a = (it.gun && it.gun.atts) || {}; return `gun:${it.id}:${(it.gun && it.gun.rar) || ''}:${Object.keys(a).filter((s) => a[s]).sort().map((s) => a[s]).join('+')}`; }
     if (it.type === 'melee') return `mel:${it.id}`;
-    return (d.id || it.id) + (n > 1 ? '*' + n : '');
+    return (d.of || d.id || it.id) + (n > 1 ? '*' + n : ''); // (d.of: a part of the starting kit is the part it is, data_weapons.js G.kitAtt)
   }
   function* make(it, key) {
     if (it.type === 'armor') { const d = G.Inv.def(it), i = AMATS.indexOf(d.mat), ps = yield* armorShape(d.slot, d.mat, !!it.broken); return tpl(key, ps, { mass: AKG[d.slot][i] * (it.broken ? 0.85 : 1), mat: AMAT[d.mat], float: i < 2 }); }

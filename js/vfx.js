@@ -1171,7 +1171,34 @@
   // set(a, b, r, rv) every frame: r is its radius, the reach of its hit test; rv (optional) a flatter height for a low beam you jump over.
   // It fades away a moment after it stops being set.
   const UP = V(0, 1, 0), _bx = V(), _bz = V(), _bm = new THREE.Matrix4();
+  // ('chain' for its colour: links of iron from a to b instead - r half a link's width, rv how far it hangs in the middle. All there are at once are one mesh)
+  const CHAIN_MAX = 2000, CHAIN_P = 2.3; let chains = null;
+  function chainMesh() {
+    if (chains) return chains;
+    const g = new THREE.TorusGeometry(1, 0.28, 4, 9); g.scale(1.6, 1, 1);
+    chains = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0x77716a, roughness: 0.5, metalness: 0.7 }), CHAIN_MAX);
+    chains.count = 0; chains.frustumCulled = false; chains.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(chains); return chains;
+  }
+  const _cp = V(), _cd = V(), _cn = V(), _cs = V();
+  function layChain(h) {
+    const M = chainMesh(), L = h.a.distanceTo(h.b), n = Math.min(CHAIN_MAX - M.count, Math.ceil(L / (h.r * CHAIN_P))); if (!(L > 0.05) || n < 1) return;
+    _cd.subVectors(h.b, h.a);
+    for (let i = 0; i < n; i++) {
+      const u = (i + 0.5) / n; _cp.copy(h.a).addScaledVector(_cd, u); _cp.y -= 4 * u * (1 - u) * h.sag;
+      _bx.copy(_cd); _bx.y -= 4 * (1 - 2 * u) * h.sag; _bx.normalize(); _cn.crossVectors(_bx, UP); if (_cn.lengthSq() < 1e-4) _cn.set(1, 0, 0); _cn.normalize(); _bz.crossVectors(_bx, _cn);
+      if (i & 1) { _cs.copy(_cn); _cn.copy(_bz); _bz.copy(_cs).negate(); }
+      _bm.makeBasis(_bx, _cn, _bz).scale(_cs.setScalar(h.r)).setPosition(_cp); M.setMatrixAt(M.count++, _bm);
+    }
+  }
+  function chainRay() {
+    const h = { t: 0, seen: -9, gone: false, a: V(), b: V(), r: 0.045, sag: 0,
+      set(a, b, r, sag) { this.a.copy(a); this.b.copy(b); this.r = r || 0.045; this.sag = sag || 0; this.seen = this.t; },
+      update(dt) { this.t += dt; if (this.t - Math.max(0, this.seen) > 0.12) return false; if (this.seen >= 0) layChain(this); return true; },
+      dispose() { this.gone = true; } };
+    live.push(h); return h;
+  }
   VX.ray = function (col, c2, alpha) { // (alpha: fainter, for a wake that marks where something passed)
+    if (col === 'chain') return chainRay();
     const m = new THREE.Mesh(cylGeo, beamMat(col, c2 ?? 0xffffff, 7)); m.frustumCulled = false; m.renderOrder = 8; m.material.uniforms.uEnds.value = 1; scene.add(m);
     const inner = new THREE.Mesh(cylGeo, beamMat(c2 ?? 0xffffff, 0xffffff, 9)); inner.frustumCulled = false; inner.renderOrder = 8; inner.material.uniforms.uEnds.value = 1; scene.add(inner);
     const h = { t: 0, seen: 0, gone: false, al: alpha ?? 1,
@@ -1333,6 +1360,7 @@
     add(new THREE.Mesh(arcGeo(0.5, 1, 1, 4), crescentMat(0xffffff)));
     add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mk(SHEET_VS, SHEET_FS, { uA: { value: 0 }, uFront: { value: 0 }, uHalf: { value: 1 } }, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))); // (the great wave's sheet of water on the ground: 大津波)
     for (const k of ['rock', 'ice', 'bone', 'blood', 'dark']) spikeKind(k);
+    chainMesh();
     // the rime over a frozen foe (enemies.js rime) and the crystal a reaction drops (element.js): made here, so that they are warm
     // (coats over a foe's body, enemies.js coat: frost settling on what faces up - shoulders, head, the top of a blade - and a sick
     // green-brown murk in blotches with a wet sheen. Drawn over its parts, a little proud of them; the pattern sticks to each part)
@@ -1481,6 +1509,7 @@
     for (const o of fbPool) { o.on = false; o.m.visible = false; }
     for (const o of bsPool) { o.on = false; o.m.visible = false; }
     for (const k in spk) { spk[k].list.length = 0; spk[k].mesh.count = 0; }
+    if (chains) chains.count = 0;
     timers.length = 0;
     for (const d of dbg) scene.remove(d.o); dbg.length = 0;
   };
@@ -1488,7 +1517,9 @@
     if (!scene) return;
     TIME.value += dt;
     for (let i = timers.length - 1; i >= 0; i--) { const t = timers[i]; t.t -= dt; if (t.t <= 0) { timers.splice(i, 1); try { t.fn(); } catch (e) { console.error(e); } } }
+    if (chains) chains.count = 0;
     for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; let ok = false; try { ok = e.update(dt); } catch (err) { console.error(err); } if (!ok) { e.dispose(); live.splice(i, 1); } }
+    if (chains && chains.count) chains.instanceMatrix.needsUpdate = true;
     updateSpikes(dt); updateFireballs(dt);
     for (let i = dbg.length - 1; i >= 0; i--) { const d = dbg[i]; d.t -= dt; if (d.t <= 0) { scene.remove(d.o); d.o.geometry.dispose(); dbg.splice(i, 1); } }
   };

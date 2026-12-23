@@ -653,6 +653,7 @@
     K.handlers.rel = function (m, from) {
       if (K.role !== 'host') return;
       const e = find(m.n), rp = K.players.get(from); if (!e || !e.alive || e.dying || C.unmoved(e) || !rp || !rp.pos) return;
+      if (m.g > 0) { C.reel(e, Math.min(6, +m.g), Math.max(4, Math.min(30, +m.v || 24)), rp); return; }
       let t = 0.6;
       G.abilities.flow((dt) => {
         t -= dt; if (t <= 0 || !e.alive || e.removed || K.players.get(from) !== rp) return false;

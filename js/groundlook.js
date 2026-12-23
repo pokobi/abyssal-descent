@@ -1202,7 +1202,10 @@
   // (and what is broken, on a dark floor, not so dark that there is no telling hide from iron)
   const worn = (role, rar, broken) => { const m = G.ArmorLook.matOf(AJ, role, rar, broken); if (m.shadowSide === null) { m.shadowSide = THREE.DoubleSide; if (broken) m.color.multiplyScalar(1.75); } return m; };
   const meshes = (T, rar) => T.parts.map((p) => { const m = p.role ? worn(p.role, rar || 'common', T.key.endsWith(':x')) : p.m, o = new THREE.Mesh(p.g, m); o.castShadow = !m.transparent; o.receiveShadow = true; if (p.ro) o.renderOrder = p.ro; return o; });
-  const live = (T, g) => { T.t = now(); T.live = T.live.filter((q) => q.parent); T.live.push(g); };
+  // (one just given out is not in the world yet; one out of it is let go of, and the world it lay in with it)
+  const live = (T, g) => { T.t = now(); g.userData.glT = T.t; T.live = T.live.filter((q) => seen(q) || T.t - q.userData.glT < 4000); T.live.push(g); };
+  // the area is gone (game.js setWorld): nothing of it is held on to here
+  GL.leave = function () { for (const T of DONE.values()) T.live = T.live.filter(seen); };
   const known = (key) => { const f = FACTS[key.replace(/^gun:([^:]*):.*$/, 'gun:$1')]; return f ? { half: V(f[0], f[1], f[2]).multiplyScalar(5e-4), mass: f[3], mat: MATN[f[4]], float: !!f[5] } : null; };
   const MATN = ['metal', 'leather', 'cloth', 'glass', 'stone', 'wood', 'paper'];
   GL.of = function (it, whole) {
@@ -1236,7 +1239,9 @@
     o = o || {}; const it = o.it && G.Inv.def(o.it) ? o.it : null, rep = REPS[shape] || REPS.val, g = new THREE.Group(), want = it || rep, key = idOf(want), j = job(key, want), d = it ? G.Inv.def(it) : null; g.userData.gl = key;
     const sized = shape === 'coin' ? () => 1 : (h) => { const L = Math.max(h.x, h.y, h.z) * 2 || 1; return flyL(L) / L; };
     const fill = (T, rar) => { g.clear(); if (!T.parts.length) return; const k = sized(T.half); for (const m of meshes(T, rar)) { m.scale.setScalar(k); g.add(m); } live(T, g); if (o.color === undefined || shape === 'coin') return; const rj = rimJob(T), put1 = () => { if (!T.rim || g.userData.gl !== T.key) return; const m = new THREE.Mesh(T.rim, rimMat(o.color)); m.scale.setScalar(k); g.add(m); }; if (T.rim) put1(); else { rj.wait.push(put1); line(rj, { hot: 1 }); } };
-    let F = known(key); if (!F || shape === 'coin') { while (!j.T) step(j); } else if (!j.T) now12(j);
+    let F = known(key); if (shape === 'coin') { while (!j.T) step(j); } else if (!j.T) now12(j);
+    // (a gun, a blade: no box of its own is written down. In the box of the one that stands for its kind until it is made)
+    if (!j.T && !F) { const R = DONE.get(idOf(rep)); if (R) F = { half: R.half.clone(), mass: R.mass, mat: R.mat, float: R.float }; else while (!j.T) step(j); }
     if (j.T) { const T = j.T; fill(T, d && d.rarity); return { group: g, half: T.half.clone().multiplyScalar(sized(T.half)), mass: T.mass, mat: T.mat, float: T.float }; }
     const R = DONE.get(idOf(rep)); if (R) { g.userData.gl = R.key; fill(R, d && d.rarity); } j.wait.push((T) => { g.userData.gl = T.key; fill(T, d && d.rarity); }); line(j, { hot: 1 }); F.half.multiplyScalar(sized(F.half)); return Object.assign({ group: g }, F);
   };

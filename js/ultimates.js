@@ -72,14 +72,17 @@
       }
       case 'ult_meteor': {
         // each one: a warning circle on the floor, a burning rock that falls into it in exactly 1 s, and the blast as it lands
-        const c = aimPt(60), n = p.n + (m.x_more ? 5 : 0), er = p.r * (1 + (st.explosionRadius || 0));
+        // (none falls in the next area: those still to come stay behind with this one)
+        const c = aimPt(60), n = p.n + (m.x_more ? 5 : 0), er = p.r * (1 + (st.explosionRadius || 0)), w0 = G.world;
         for (let i = 0; i < n; i++) {
           const pt = i ? c.clone().add(V(U.rand(-p.r, p.r), 0, U.rand(-p.r, p.r))) : c.clone();
           A.task(() => {
+            if (G.world !== w0) return;
             const fl = G.world.floorBelow(pt.x, pt.y + 3, pt.z); if (fl > -50) pt.y = fl;
             G.fx.telegraph(pt.clone().setY(pt.y + 0.02), er, 1.0, 0xff6020);
             VX.meteor(pt.clone().add(V(10, 38, -7)), pt.clone().add(V(0, 0.9, 0)), 1.0, 2.2);
             A.task(() => {
+              if (G.world !== w0) return;
               C.explode(pt.clone().add(V(0, 1, 0)), p.r, sc(p.dmg), Object.assign({ color: 0xff7030 }, info));
               VX.nova(pt.clone(), er, 0.3, { style: 'fire', dome: false }); G.fx.debris(pt.clone().add(V(0, 0.5, 0)), G.world.mats.rock, 10, 0.4, 9);
               if (m.x_crater) C.zone(pt, p.r * 0.7, 5, 'fire', sc(40));
@@ -901,6 +904,8 @@
     const slowT = m.x_pin ? PIN.t : AIM.slow, slowK = m.x_pin ? PIN.k : 0.4;
     const area = G.game.area, vel = watchFoes(c, p.r + (creep ? creep.max : 0), G.game.time + burn, area);
     // a blast: its damage, its earth thrown up, the foes in it slowed, its fire left
+    // (none in the next area: what is still in the air stays behind with this one)
+    const w0 = G.world, task = (fn, sec) => A.task(() => { if (G.world === w0) fn(); }, sec);
     const blast = (pt, r, rV, d, o) => {
       const at = pt.clone().add(V(0, 0.4, 0));
       C.explode(at, r, d, { src: 'skill', ult: true, selfHit: true, selfSlow: AIM.slow, color: 0xff8a40, knock: o.knock });
@@ -912,23 +917,23 @@
     for (let i = 0; i < n; i++) {
       const ti = start + (i + Math.random() * 0.7) * p.dur / n;
       // fired far off (under a roof the dust it shakes down), then coming in for 1 s, then the blast
-      A.task(() => { if (G.sfx.artyBoom) G.sfx.artyBoom(c.clone()); if (ceil !== null) G.vfx.ceilSand(V(c.x + U.rand(-3, 3), ceil, c.z + U.rand(-3, 3)), 2.5, 1.2); }, Math.max(0.05, ti - 1.8));
-      A.task(() => {
+      task(() => { if (G.sfx.artyBoom) G.sfx.artyBoom(c.clone()); if (ceil !== null) G.vfx.ceilSand(V(c.x + U.rand(-3, 3), ceil, c.z + U.rand(-3, 3)), 2.5, 1.2); }, Math.max(0.05, ti - 1.8));
+      task(() => {
         const pt = shellPoint(mid(ti), p.r, vel), cy = ceilAbove(pt, 60);
         G.vfx.shellIn(pt, brV, 1.0, cy);
         if (G.sfx.shellWhistle) G.sfx.shellWhistle(pt.clone(), 1.0);
         if (cy !== null && cy > pt.y + 1) A.task(() => G.sfx.breakObj && G.sfx.breakObj(V(pt.x, cy, pt.z), 'stone'), 0.72);
-        A.task(() => blast(pt, br, brV, dmg, { knock: 9 }), 1.0);
+        task(() => blast(pt, br, brV, dmg, { knock: 9 }), 1.0);
       }, ti - 1.0);
     }
     // 止めの一発: heard fired, then its shadow over the whole ring for FINAL.lead s, then the ground heaved across all of it
     if (fin) {
-      A.task(() => { if (G.sfx.artyBoom) G.sfx.artyBoom(c.clone()); }, Math.max(0.05, fin - FINAL.lead - 0.8));
-      A.task(() => {
+      task(() => { if (G.sfx.artyBoom) G.sfx.artyBoom(c.clone()); }, Math.max(0.05, fin - FINAL.lead - 0.8));
+      task(() => {
         const pt = mid(fin).clone(), cy = ceilAbove(pt, 60);
         G.vfx.shellIn(pt, p.r * er, FINAL.lead, cy);
         if (G.sfx.shellWhistle) G.sfx.shellWhistle(pt.clone(), FINAL.lead);
-        A.task(() => {
+        task(() => {
           blast(pt, p.r, p.r * er, dmg * FINAL.k, { knock: 14 });
           G.vfx.nova(pt, p.r * er, 0.3, { style: 'shock', dome: false });
           if (G.sfx.artyBoom) G.sfx.artyBoom(pt.clone());

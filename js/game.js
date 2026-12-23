@@ -286,6 +286,7 @@
     if (G.Haul) G.Haul.settle(); // (what the fallen carried, still on its way, is put away before the world goes: haul.js)
     GM.dawn = null; GM.deathFrozen = false; liftHint = false; GM.search = null; if (G.InvUI) G.InvUI.close(); G.Inv.reset();
     if (G.world) G.world.dispose(scene);
+    G.GroundLook.leave();
     G.combat.clear(); G.enemies.clear(); G.bosses.clear(); G.fx.clear();
     G.LightPool.reset();
     G.world = w;
@@ -1141,6 +1142,9 @@
     // boons taken out of the game (鋸刃 with bleeding, 回避; 再生 I-III, 漁り屋, 生命の泉 with the healing that came of itself): a run saved with them is paid back in coins
     { const RET = { h_bleed: 150, s_dodge_1: 150, s_dodge_2: 250, s_dodge_3: 400, s_hpRegen_1: 150, s_hpRegen_2: 250, s_hpRegen_3: 400, o_scavenger: 150, d_spring: 250 }; const gone = (d.buffs || []).reduce((n, [id, c]) => n + (RET[id] ? RET[id] * (c || 1) : 0), 0); if (gone && GM.run) { GM.run.coins += gone; payNote('buff', `🪙 失われた加護を ${gone} コインに換金`, 1500); } }
     P.buffState = d.buffState || {};
+    // (the clock begins again with the page: a moment later than now is of the time before it - a 命綱 used half an hour in would have
+    // been held back for that half hour)
+    for (const s of Object.values(P.buffState)) if (s) for (const k of ['last', 'until']) if (s[k] > GM.time) delete s[k];
     P.permMaxHp = d.permMaxHp || 0;
     P.perks = (d.perks || []).filter((id) => G.Classes && G.Classes.PERK[id]);
     P.recalc();
@@ -1276,7 +1280,7 @@
     boonAgain();
     G.buffs.emit('onAreaStart', {});
     GM.state = 'playing';
-    G.ui.refreshWeapon(); G.ui.refreshItems();
+    G.ui.refreshWeapon(); G.ui.refreshItems(); GM.prepHeld();
     G.sfx.setAmbience(kind === 'boss' || kind === 'cursed' ? 1.4 : 1);
     // shaders + textures of the finished area, compiled in parallel behind a black screen (nothing runs or draws until it is ready)
     if (G.Warm && G.Warm.worldAsync) {
@@ -1924,17 +1928,19 @@
     if (G.Inv.stow(P, it) > 0) { G.Inv.dropToGround(it, P.pos.clone().add(V(0, 0.4, 0)).addScaledVector(P.forward().setY(0).normalize(), 0.9)); G.ui.toast(`🎒 インベントリが満杯 — ${d.icon} ${d.name} を足元に置いた`, 'warn'); }
     else G.ui.toast(`🎒 武器枠が満杯 — ${d.icon} ${d.name} をインベントリへ`, 'good');
   };
+  // (what is in the hands may be put down at any moment: what it looks like on the ground is made ready behind the game, a little a frame)
+  GM.prepHeld = () => G.GroundLook.prep(P.weapons.filter(Boolean).map(GM.gunItem).concat(P.melee && P.melee.id !== (G.BARE_MELEE || 'fists') ? [GM.meleeItem(P.melee)] : []));
   GM.giveWeapon = function (id) {
     const wd = G.WEAPON_BY_ID[id];
     if (P.weapons.length < P.stats.weaponSlots) { P.weapons.push(G.weapons.make(id)); G.weapons.switchTo(P.weapons.length - 1); }
     else keepNew(GM.gunItem(G.weapons.make(id)), wd);
-    G.ui.itemCard(wd, '[武器]'); G.ui.refreshWeapon();
+    G.ui.itemCard(wd, '[武器]'); G.ui.refreshWeapon(); GM.prepHeld();
   };
   GM.giveMelee = function (id) {
     const md = G.MELEE_BY_ID[id];
     if (!P.melee || P.melee.id === (G.BARE_MELEE || 'fists')) { P.melee = G.weapons.makeMelee(id); if (P.meleeMode) G.weapons.melee.equip(false); }
     else keepNew(GM.meleeItem(G.weapons.makeMelee(id)), md);
-    G.ui.itemCard(md, `[近接：${G.K('w3')}]`); G.ui.refreshWeapon(); P.recalc();
+    G.ui.itemCard(md, `[近接：${G.K('w3')}]`); G.ui.refreshWeapon(); P.recalc(); GM.prepHeld();
   };
   // a gun thrown away from the inventory screen becomes a pickup on the ground that keeps its upgrades, parts and ammo
   // a gun out of your hands as an inventory thing (attachments, level, ammo and kills ride along)
@@ -2950,7 +2956,12 @@
         document.getElementById('fade').classList.add('on');
         const next = t.exit.type || 'combat';
         setTimeout(() => {
+          // (fallen in that moment - poison, a shot still in the air: it is a fall like any other, and the gate is not gone through)
+          if (GM.state === 'dead') { GM.transitioning = false; document.getElementById('fade').classList.remove('on'); return; }
+          // (paused in it: still paused beyond the gate)
+          const held = GM.state === 'paused';
           GM.enterArea(GM.area + 1, next);
+          if (held) GM.state = 'paused';
           // stay dark until the new area's shaders are ready (enterArea started that job)
           (GM._warmP || Promise.resolve()).then(() => { GM.transitioning = false; document.getElementById('fade').classList.remove('on'); });
         }, 650);

@@ -69,6 +69,7 @@
     const list = items.filter((it) => IV.def(it)).map((it) => ({ it, at: at.clone() }));
     if (!list.length) return;
     if (GM().transitioning || GM().state === 'dead') { for (const o of list) arrive(flight(o, null), true); return; }
+    G.GroundLook.prep(list.map((o) => o.it), { hot: 1, rim: 1 });
     launch(list, H.SPILL_T);
   };
   // everything owed, waiting to be let go or in the air, put where it would have gone, now and quietly (leaving the area, falling, a

@@ -14,7 +14,8 @@
     const C = G.combat, FX = G.fx, A = G.abilities, P = G.player, GM = G.game;
     K.own = 0;
     // a mythic taken does not slow the world in co-op (the others are playing on): only its picture and sound (mythic_stage.js)
-    if (G.MythicStage) G.MythicStage.hooks.slow = false;
+    // (alone again, it does)
+    if (G.MythicStage) Object.defineProperty(G.MythicStage.hooks, 'slow', { get: () => !K.live, set() {}, enumerable: true, configurable: true });
     // (in the hall of descent too: a skill tried there is seen by the others standing in it - hall.js)
     const here = () => K.live || K.hall;
     const own = () => here() && !K._fxNet && !K._noMirror && (K.own > 0 || !!C.curSk);

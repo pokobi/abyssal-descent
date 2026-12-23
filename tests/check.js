@@ -98,6 +98,7 @@ const T = {
   bounty: ['tests/bounty_test.js'],
   armorlook: ['tests/armorlook_test.js'],
   groundlook: ['tests/groundlook_test.js'],
+  leftover: ['tests/leftover_test.js'],
   inspect: ['tests/coop/inspect_test.js'], coop_watch: ['tests/coop/watch_test.js'], coop_watch_m: ['tests/coop/watch_test.js', 'm'],
   cost: ['tests/coop/cost_test.js'],
   // (long: the audit runs a whole shared run, some 4-8 minutes - put with the long ones, last)
@@ -210,6 +211,7 @@ const MAP = [
   [/^js\/(areas|inventory|invui|ui|data_items|rooms3|midsave|itemanim|icons)\.js$|^js\/game\.js$|^tests\/clean_test\.js$/, ['clean']], // (no forging of weapons left anywhere, an old save's hammer and forge levels; the stele's screen; skillUp's icon)
   [/^js\/arena2\.js$|^js\/coop\/arena2\.js$/, ['solo_smoke', 'playtest', 'arsenal']], // (防衛 and 狂宴: the beacons, the foes coming in, the clock; on a guest's screen; their gates)
   [/^js\/arsenal\.js$|^tests\/arsenal_test\.js$/, ['arsenal', 'room', 'geom_rooms']], // (the armoury: three plinths, one weapon taken, the rest go down; its gate)
+  [/^js\/(game|ultimates|data_buffs|groundlook|haul|combat|midsave)\.js$|^tests\/leftover_test\.js$/, ['leftover']], // (what one area, one run or one sitting leaves behind for the next)
   [/^js\/(groundlook|armorlook|itemanim|grenfx|optics|weapons|melee|data_\w+|parts|inventory|haul|combat|warmup)\.js$|^tests\/groundlook_test\.js$/, ['groundlook']], // (what lies on the ground and flies from the fallen: every item its own shape, its box true, nothing left behind)
   [/^js\/(armorlook|avatar|warmup|classes|data_armor|weapons)\.js$|^js\/coop\/(core|body|lobby)\.js$|^tests\/armorlook_test\.js$/, ['armorlook']], // (the armour worn shows: each piece on its bones, the rarity's coat, broken, the eyes clear, the others' copy, the arms in first person)
   [/^js\/(world|enemies|element|fields|skyvary|weather|fieldgen_t4)\.js$/, ['hazard']], // (the void's edge, bodies by it, the elements of the ground and the weather)

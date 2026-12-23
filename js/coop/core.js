@@ -953,7 +953,7 @@
   // and once a run as a shop area is entered - in the words of the rules (lobby.js); a travelling merchant's (GM.shop.mini) is everyone's, nothing said
   K.installShopWord = function () {
     const g = GM();
-    g.shopNote = (kind) => g.shop && g.shop.mini ? '' : `<span class="coop-own">${kind === 'reroll' ? 'リロールは自分の品揃えだけ' : '自分だけの品揃え'}</span>`;
+    g.shopNote = (kind) => !K.live || (g.shop && g.shop.mini) ? '' : `<span class="coop-own">${kind === 'reroll' ? 'リロールは自分の品揃えだけ' : '自分だけの品揃え'}</span>`;
     const ea = g.enterArea;
     g.enterArea = function (...a) {
       const r = ea.apply(this, a);

@@ -487,7 +487,7 @@
     tick(dt, n, s) {
       const w = G.world; if (!w || !w.group || P.dead) return;
       if (s.m !== undefined) { delete s.m; delete s.wl; delete s.wr; }
-      if (!drake.m || s.area !== G.game.area || !drake.m.parent) {
+      if (!drake.m || s.area !== G.game.area || drake.m.parent !== w.group) {
         s.area = G.game.area;
         const m = new THREE.Group(), red = new THREE.MeshStandardMaterial({ color: 0xc8301e, emissive: 0x801808, emissiveIntensity: 0.6, roughness: 0.5 });
         const body = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), red); body.scale.set(1, 0.8, 1.6); m.add(body);

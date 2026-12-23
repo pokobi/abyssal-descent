@@ -251,7 +251,8 @@
       if (away(m)) return;
       const gr = IV.ground.find((g) => g.gid === m.gid); if (gr) IP.unpack(gr, m);
     };
-    { const ol = K.onLeave; K.onLeave = function (rp) { if (K.role === 'host') for (const gr of IV.ground) if (gr.gid && gr.o === rp.id && gr.b && gr.b.awake) IP.take(gr); if (ol) ol(rp); }; }
+    // (what the one who left had thrown is the host's to reckon from now on, lying or not)
+    { const ol = K.onLeave; K.onLeave = function (rp) { if (K.role === 'host') for (const gr of IV.ground) if (gr.gid && gr.o === rp.id && gr.b) { if (gr.b.awake) IP.take(gr); else { gr.o = IP.me; gr.b.guest = false; } } if (ol) ol(rp); }; }
     IV.dropToGround = function (it, pos, o) {
       const n = IV.ground.length;
       const r = dg.call(IV, it, pos, o);
@@ -304,6 +305,8 @@
       const p = K.v3(m.p);
       if (!G.world || !p || !m.it) return;
       if (away(m)) { if (K.role === 'host') K.relay(m, from); return; }
+      // (told of twice, as it was let go and in the list one who has just come in is sent: it is the one thing)
+      const had = IV.ground.find((g) => g.gid === m.gid); if (had) { IP.unpack(had, m); if (K.role === 'host') K.relay(m, from); return; }
       K._net = true;
       try {
         const gr = dg.call(IV, IV.de(m.it), p.clone(), { net: m });
@@ -847,7 +850,7 @@
     K.onFrame = function (dt) {
       // (the hall of descent has no gates: hall.js)
       if (!G.world || !GM.run || K.hall) return;
-      if (G.world !== lastWorld) { lastWorld = G.world; K._owned = []; prep(); at = null; choosing = false; for (const p of K.players.values()) { p.at = null; p.bn = 0; } }
+      if (G.world !== lastWorld) { lastWorld = G.world; lastArea = null; K._owned = []; prep(); at = null; choosing = false; for (const p of K.players.values()) { p.at = null; p.bn = 0; } }
       hallDoor(G.world);
       if (GM.bossEngaged) hallOpen(G.world);
       hallGate(G.world, dt);

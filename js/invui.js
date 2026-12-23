@@ -74,7 +74,7 @@
     hushHints();
     try { render(); } finally { parkRoot(false); }
     // (what may be thrown away from here: its look on the ground made ready behind the screen, a little a frame, while it is open)
-    if (!was) G.GroundLook.prep(P.bag.items.concat(Object.values(P.equip || {})), { on: () => shown });
+    if (!was) { G.GroundLook.prep(P.bag.items.concat(Object.values(P.equip || {})), { on: () => shown }); GM.prepHeld(); }
   };
   // a hint toast (💡 ...) said while the screen is open is kept off it too (the screen's own toasts stay)
   let hushObs = null;

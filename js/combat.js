@@ -228,6 +228,8 @@
         G.scene.remove(p.m); return true;
       }
     } else {
+      // (it was on its way to you and is not wanted now: it falls from where it is)
+      if (p.hs) { const f = G.world.floorBelow(pm.x, pm.y + 0.3, pm.z); p.b = null; p.rest = false; p.v.set(0, 0, 0); if (f > -50) p.floor = f; }
       p.hs = 0;
       if (p.b && !p.rest) { G.ItemPhys.bitStep(p, dt); if (!p.b.awake) { p.rest = true; p.floor = p.b.y - p.b.hy; } }
       else if (!p.rest) {

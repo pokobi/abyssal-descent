@@ -242,7 +242,7 @@
   let showing = false, kindNow = '', okWas = [];
   GC.show = function (o) {
     GC.els();
-    if (!o) { if (showing) { showing = false; card.classList.remove('on', 'pop', 'done', 'timed'); kindNow = ''; okWas = []; for (const k in last) if (k !== 'x') delete last[k]; } return; }
+    if (!o) { if (showing) { showing = false; aside(0); card.classList.remove('on', 'pop', 'done', 'timed'); kindNow = ''; okWas = []; for (const k in last) if (k !== 'x') delete last[k]; } return; }
     const fresh = !!o.fresh || !showing || o.kind !== kindNow;
     set('tag', U.esc(o.tag || '手引き')); set('n', o.n || ''); set('t', (o.title || '').replace(/・/g, '・<wbr>')); // (a long title breaks after a ・, not inside a word: .gd-t keep-all)
     const lines = o.lines || [];
@@ -391,10 +391,18 @@
     Object.assign(line.style, { left: ax + 'px', top: ay + 'px', width: len + 'px', transform: `rotate(${ang}rad)` });
     void line.offsetWidth; line.classList.add('on');
   }
+  // a phone: the rings over health (states, guard, what a flask still gives) slide out from under the card, to its right (mobile.js hudScale: --gdp)
+  let gdp = 0;
+  function aside(v) { if (v !== gdp) { gdp = v; if (v) document.documentElement.style.setProperty('--gdp', v + 'px'); else document.documentElement.style.removeProperty('--gdp'); } }
+  function clearRings() {
+    const bl = document.getElementById('hud-bl'); if (!bl) return; const h = bl.getBoundingClientRect(), hp = document.getElementById('hp-wrap'), q = card.getBoundingClientRect();
+    const up = hp && hp.getBoundingClientRect().top - h.top > 8; // (a row is up over health)
+    aside(up && h.top < q.bottom - 2 && h.bottom > q.top && h.left < q.right && h.right > q.left ? Math.round(q.right - h.left + 8) : 0);
+  }
   // a phone: the card stays in the left column, moved down within it toward the thing taught (no lower than the buttons under it)
   function phoneAim() {
     const hb = irisOn && holeBox && kindNow === 'hold' ? holeBox : null, st = card.style;
-    if (!hb) { if (st.top) st.left = st.top = st.bottom = ''; aimAt(null, null); return; }
+    if (!hb) { if (st.top) st.left = st.top = st.bottom = ''; aimAt(null, null); clearRings(); return; }
     const q = card.getBoundingClientRect(), sc = card.offsetHeight ? q.height / card.offsetHeight : 1, nb = nearBox(hb, q.width, q.height, innerWidth, innerHeight);
     // (set in the card's own px: it is drawn with zoom)
     if (nb) { const l = Math.round(nb.l / sc) + 'px', tp = Math.round(nb.t / sc) + 'px'; if (st.left !== l) st.left = l; if (st.top !== tp) { st.top = tp; st.bottom = 'auto'; } }

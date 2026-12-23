@@ -29,7 +29,7 @@
         const t = en.target;
         // (its height as drawn: a large screen draws the column with zoom, css/hud.css)
         if (t === footL) { document.documentElement.style.setProperty('--bl-h', Math.round(t.getBoundingClientRect().height) + 'px'); if (HL.onFoot) HL.onFoot(); continue; } // (a phone: a moved foot kept on the screen as it grows - mobile.js placePanels)
-        if (t === L || t === R || t.id === 'hud-bc') continue;
+        if (t === L || t === R || t.id === 'hud-bc' || t.id === 'm-top') continue;
         const cut = t.scrollHeight > t.clientHeight + 2;
         if (t._cut !== cut) { t._cut = cut; t.classList.toggle('cut', cut); }
       }
@@ -55,6 +55,7 @@
   HL.adopt = function () {
     if (!L) return;
     const phone = document.documentElement.classList.contains('m');
+    { const mt = $('m-top'); if (mt && !mt._hl) { mt._hl = true; HL._ro.observe(mt); } } // (a phone's way and task at the top's middle: the marks keep under it)
     for (const [el, where] of HL.slots) {
       if (where === 'right' && phone) { if (el.parentNode !== L) L.insertBefore(el, lmid); }
       else if (where === 'right' && el.parentNode !== rmid) rmid.insertBefore(el, rmid.firstChild);
@@ -79,7 +80,7 @@
       b.l = Math.round(Math.min(W * 0.4, lr.right + 10)); b.r = Math.round(W * 0.78);
       const u = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--u')) || 1;
       if (G.ui) G.ui._mu = u; // (a phone's unit: ui.js UI.layoutCenter)
-      b.t = Math.round(56 * u); // (under the row of buttons at the top)
+      { const mt = $('m-top'), r = mt ? mt.getBoundingClientRect() : null; b.t = Math.round(Math.max(56 * u, r && r.height ? r.bottom + 6 : 0)); } // (under the row of buttons at the top, and the task beside them)
       // a phone's button lying over the left column between its top panel and its foot (the left fire button, where the player put
       // it): the column's middle and the chat start right of it (css/hud.css --m-lpad)
       const tl = $('hud-tl'), top = tl ? tl.getBoundingClientRect().bottom : lr.top, bot = lr.bottom;

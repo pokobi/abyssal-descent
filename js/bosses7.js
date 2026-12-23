@@ -971,7 +971,7 @@
     const P = Pl();
     if (a.t < 0.5) { this.pose = 'cast'; this.wantY = 8; this.face(P.pos, dt, 6); return false; }
     const TW = BS.slow(0.75), DV = 0.5 + TW; // (the circle, then the dive)
-    if (!a.c) { a.c = this.lead(0.2); a.tele = G.fx.telegraph(a.c, 3.8, TW, 0x70c0ff); a.from = this.pos.clone(); a.fy = this.y; G.sfx.monster(this.pos, 'screech', 2.0, 0.6); }
+    if (!a.c) { a.c = this.lead(0.2); a.tele = G.fx.telegraph(a.c, 3.8, TW + 0.26, 0x70c0ff); a.from = this.pos.clone(); a.fy = this.y; G.sfx.monster(this.pos, 'screech', 2.0, 0.6); }
     if (a.t < DV) { this.pose = 'dive'; this.face(a.c, dt, 10); return false; }
     if (!a.down) {
       this.diving = true;

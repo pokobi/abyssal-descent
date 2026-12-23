@@ -403,6 +403,60 @@
     vertexShader: FLOOR_VS, fragmentShader: fs, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
   }));
   const teleMat = () => floorMat(TELE_FS, { uR: { value: 1 }, uHW: { value: 1 }, uHL: { value: 1 }, uLane: { value: 0 }, uFan: { value: 3.2 }, uK: { value: 0 }, uCold: { value: 0 }, uCl: { value: new THREE.Vector4(0, 0, 0, 0) } });
+  // A guardian's warning stands up from the floor too (pokobi, 2026-12-23: in those fights the eye is on the guardian, up, and the floor
+  // under you out of sight): the air over the circle or the lane very faintly lit in its colour, thinning out to nothing at the top, its
+  // sides a little plainer than its middle, and a level climbing it as the time runs out. Only the far side of its hull is drawn, once,
+  // whether you stand in it or outside; how much of it the eye looks through is worked out along the line of sight. No light, no depth.
+  const TVOL_VS = `varying vec3 vL; varying vec3 vC; varying float vDepth; varying vec2 vO; varying vec4 vAx;
+    void main() {
+      vec4 w = modelMatrix * vec4(position, 1.0); vec3 o = modelMatrix[3].xyz, ax = normalize(modelMatrix[0].xyz), az = normalize(modelMatrix[2].xyz), p = w.xyz - o, c = cameraPosition - o;
+      vL = vec3(dot(p, ax), p.y, dot(p, az)); vC = vec3(dot(c, ax), c.y, dot(c, az)); vO = o.xz; vAx = vec4(ax.xz, az.xz);
+      vec4 mv = viewMatrix * w; vDepth = -mv.z; gl_Position = projectionMatrix * mv; }`;
+  const TVOL_FS = `uniform float uR; uniform float uHW; uniform float uHL; uniform float uLane; uniform float uFan; uniform float uK; uniform float uA; uniform float uH; uniform vec3 uC; uniform float uFogD; uniform vec4 uCl; uniform vec2 uIn;
+    varying vec3 vL; varying vec3 vC; varying float vDepth; varying vec2 vO; varying vec4 vAx;
+    float inFan(vec3 p) { // (in the sector, and over that part of the floor the warning is cut to: uCl, TELE_FS)
+      if (uCl.z > 0.0) { vec2 w = vO + vAx.xy * p.x + vAx.zw * p.z - uCl.xy; if (uCl.w > 0.0 ? abs(w.x) > uCl.z || abs(w.y) > uCl.w : length(w) > uCl.z) return 0.0; }
+      return uLane < 0.5 && uFan < 3.1 && abs(atan(p.x, p.z)) > uFan ? 0.0 : 1.0; }
+    float side(vec3 p) { float y = clamp(p.y / uH, 0.0, 1.0), q = 1.0 - y, up = uK * 0.62, b = (y - up) * uH; return (pow(q, 1.7) * (y < up ? 1.0 : 0.5) + 0.55 * q * exp(-b * b * 14.0)) * inFan(p); }
+    void main() {
+      vec3 d = vL - vC; float t1 = length(d); vec3 rd = d / max(t1, 1e-4); float t0 = 0.0, wall = 0.0;
+      if (uLane < 0.5) {
+        float a = max(dot(rd.xz, rd.xz), 1e-5), b = dot(vC.xz, rd.xz), c = dot(vC.xz, vC.xz) - uR * uR, q = b * b - a * c;
+        if (c > 0.0) { t0 = q > 0.0 ? max(0.0, (-b - sqrt(q)) / a) : t1; wall = 1.0; }
+      } else {
+        vec2 h = vec2(uHW, uHL), v = vec2(abs(rd.x) < 1e-4 ? 1e-4 : rd.x, abs(rd.z) < 1e-4 ? 1e-4 : rd.z), m = min((-h - vC.xz) / v, (h - vC.xz) / v); float n = max(m.x, m.y);
+        if (n > 0.0) { t0 = n; wall = 1.0; }
+      }
+      if (vC.y > uH && rd.y < 0.0) { float ty = (uH - vC.y) / rd.y; if (ty > t0) { t0 = ty; wall = 0.0; } }
+      // (stood in: the air between the eye and the guardian nearly clear, the sides round you kept)
+      float in1 = vC.y < uH && t0 <= 0.0 && wall < 0.5 ? 1.0 : 0.0;
+      float L = max(0.0, t1 - t0), sum = 0.0, j = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+      for (int i = 0; i < 5; i++) { vec3 p = vC + rd * (t0 + L * (float(i) + j) / 5.0); sum += pow(1.0 - clamp(p.y / uH, 0.0, 1.0), 1.5) * inFan(p); }
+      float wide = uLane < 0.5 ? uR : uHW, body = min(0.2, 1.0 - exp(-sum / 5.0 * L * 0.045 / (1.0 + wide / 6.0)));
+      body *= mix(1.0, uIn.x, in1); float rim = side(vL) * 0.13 * mix(1.0, uIn.y, in1) + wall * side(vC + rd * t0) * 0.1;
+      float a = (body + rim) * uA * (0.75 + 0.25 * uK + 0.35 * smoothstep(0.82, 1.0, uK)) * exp(-uFogD * uFogD * vDepth * vDepth * 0.5);
+      if (a < 0.004) discard;
+      gl_FragColor = vec4(uC * a * 1.5, a * 0.35);
+    }`;
+  FX.tallIn = { value: new THREE.Vector2(0.18, 0.55) }; // (from within: how much of the air's tint is left, how much of the sides')
+  let tvG = null;
+  const tvGeo = () => {
+    if (tvG) return tvG;
+    // (the round one without its floor: the circle on it is there already)
+    const c = new THREE.CylinderGeometry(1, 1, 1, 56, 1, false), n = c.groups[2].start; c.setIndex(Array.from(c.index.array).slice(0, n)); c.clearGroups(); c.translate(0, 0.5, 0);
+    const b = new THREE.BoxGeometry(1, 1, 1); { const g = b.groups[3], ix = Array.from(b.index.array); ix.splice(g.start, g.count); b.setIndex(ix); b.clearGroups(); } b.translate(0, 0.5, 0);
+    return (tvG = [c, b]);
+  };
+  // (it hangs on the warning's own mesh and reads the very uniforms of it: moved, filled and put out with it)
+  const tvMake = (m, lane) => {
+    const u = m.material.uniforms, v = new THREE.Mesh(tvGeo()[lane ? 1 : 0], premul(new THREE.ShaderMaterial({ uniforms: { uR: u.uR, uHW: u.uHW, uHL: u.uHL, uLane: u.uLane, uFan: u.uFan, uK: u.uK, uA: u.uA, uC: u.uC, uH: { value: 7 }, uFogD: SU.uFogD, uCl: u.uCl, uIn: FX.tallIn }, vertexShader: TVOL_VS, fragmentShader: TVOL_FS, transparent: true, depthWrite: false, side: THREE.BackSide })));
+    v.visible = false; v.frustumCulled = false; v.renderOrder = 8; m.add(v); return v;
+  };
+  // (where a guardian or an elite area's great foe is up; w, l: what of the warning's own mesh it takes)
+  const tvSet = (o, size, w, l) => {
+    const B = G.bosses, on = !FX.noTall && !!(B && (B.active || (B.list && B.list.length))); o.v.visible = on; if (!on) return;
+    const H = Math.min(8, Math.max(4.5, 3.6 + size * 1.1)); o.v.material.uniforms.uH.value = H; o.v.position.y = -0.05; o.v.scale.set(w, H, l);
+  };
   const ringMat = () => floorMat(RING_FS, { uR: { value: 1 }, uW: { value: 0.3 } });
   // (cold: frost, not soot - a warning whose colour is bluer than it is red)
   const coldOf = (c) => (c.b > c.r * 1.15 ? 1 : 0);
@@ -461,14 +515,14 @@
     for (let i = 0; i < 24; i++) {
       const m = new THREE.Mesh(rg, teleMat());
       m.visible = false; m.renderOrder = 4; m.frustumCulled = false; scene.add(m);
-      pools.tele.push({ m, t: 0, ml: 1, active: false });
+      pools.tele.push({ m, v: tvMake(m, false), t: 0, ml: 1, active: false });
     }
     // line telegraphs (a lane on the floor: fissures, shock lines, beams)
     pools.teleL = [];
     for (let i = 0; i < 20; i++) {
       const m = new THREE.Mesh(rg, teleMat()); m.material.uniforms.uLane.value = 1;
       m.visible = false; m.renderOrder = 4; m.frustumCulled = false; scene.add(m);
-      pools.teleL.push({ m, t: 0, ml: 1, active: false });
+      pools.teleL.push({ m, v: tvMake(m, true), t: 0, ml: 1, active: false });
     }
     FX.arc = new Arcs(1600); scene.add(FX.arc.mesh);
     // beams
@@ -568,8 +622,8 @@
       show(pools.decal[3].m, FX.splatMats[0x5a1010]);
     }
     if (pools.ring[0]) show(pools.ring[0].m);
-    if (pools.tele[0]) show(pools.tele[0].m);
-    if (pools.teleL[0]) show(pools.teleL[0].m);
+    if (pools.tele[0]) { show(pools.tele[0].m); show(pools.tele[0].v); }
+    if (pools.teleL[0]) { show(pools.teleL[0].m); show(pools.teleL[0].v); }
     if (FX.arc) { FX.arc.spawn(new THREE.Vector3(0, -500, 0), new THREE.Vector3(0, -499, 0), 0.01, 0.05, rgb(0xffffff), 1, 0); FX.arc.update(0.001); }
     if (pools.beam[0]) show(pools.beam[0].m);
     if (pools.bubble[0]) show(pools.bubble[0].m);
@@ -1039,12 +1093,12 @@
     o.active = true; o.t = 0; o.ml = dur / (FX.teleK || 1); o.r = r; // teleK: a guardian whose clock runs fast fills its warnings just as fast (they end exactly on the hit)
     o.m.position.set(p.x, p.y + 0.06, p.z);
     const S = (r + 0.5) * 2, u = o.m.material.uniforms; o.m.scale.set(S, 1, S); u.uSX.value = u.uSZ.value = S; u.uR.value = r; u.uFan.value = fan ? fan[1] : 3.2; o.m.rotation.set(0, fan ? fan[0] : 0, 0);
-    teleSet(o, color, clip); o.m.visible = true;
+    teleSet(o, color, clip); tvSet(o, r, r / S, r / S); o.m.visible = true;
     o.follow = null;
     return o;
   };
-  // move a live warning circle (it keeps its fill progress)
-  FX.teleMove = function (o, p) { if (!o || !o.active) return; o.m.position.set(p.x, p.y + 0.06, p.z); };
+  // move a live warning (it keeps its fill progress): p, its middle; yaw, the way a lane or a sector turns to
+  FX.teleMove = function (o, p, yaw) { if (!o || !o.active) return; o.m.position.set(p.x, p.y + 0.06, p.z); if (yaw !== undefined) o.m.rotation.y = yaw; };
   // a lane from a to b, `width` wide, filling in from a toward b over `dur` seconds
   FX.teleLine = function (a, b, width, dur, color, clip) {
     const o = pools.teleL.find((x) => !x.active) || pools.teleL[0];
@@ -1053,7 +1107,7 @@
     o.m.position.set((a.x + b.x) / 2, (a.y || 0) + 0.07, (a.z + b.z) / 2);
     const u = o.m.material.uniforms; o.m.rotation.set(0, Math.atan2(dx, dz), 0); o.m.scale.set(width + 1, 1, len + 1);
     u.uSX.value = width + 1; u.uSZ.value = len + 1; u.uHW.value = width / 2; u.uHL.value = len / 2;
-    teleSet(o, color, clip); o.m.visible = true;
+    teleSet(o, color, clip); tvSet(o, width / 2, width / (width + 1), len / (len + 1)); o.m.visible = true;
     return o;
   };
   FX.endTeleLine = function (o) { if (o) { o.active = false; o.m.visible = false; } };

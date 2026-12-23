@@ -69,14 +69,14 @@
       }
     }
     if (a.t >= T && !a.done) {
-      a.done = true; G.sfx.explosion(this.pos, 1); P.addShake(0.5);
+      a.done = true; G.sfx.explosion(this.pos, 1); P.addShake(0.5); let hit = false; // (they burst as one: where they meet, it hurts once)
       for (const l of a.L) {
         FX().endTeleLine(l.tele);
         const pts = []; for (let i = 1, n = Math.round(len / 2); i <= n; i++) pts.push(l.o.clone().lerp(l.e, i / n));
         G.vfx.spikes(pts, { kind: 'rock', r: wid / 2 + 0.2, h: 1.9, n: 3, dur: 0.6, step: 0.012 }); // (the lane's full width: what hurts)
         for (let i = 1; i <= 4; i++) { const p = l.o.clone().lerp(l.e, i / 4.5); FX().explosion(p.clone().setY(0.3), 1.6, col, { decal: false }); FX().dust(p, V(0, 1, 0), 0x6a5a48, 4); }
-        const s = segDist(P.pos.x, P.pos.z, l.o, l.e);
-        if (s.d < wid / 2 + 0.4 && P.pos.y < 1.8) { this.hurtPlayer(a.dmg || 30, 'aoe', l.o, a.elem); P.vel.y = Math.max(P.vel.y, 5); }
+        const s = segDist(P.pos.x, P.pos.z, l.o, l.e), al = ((P.pos.x - l.o.x) * (l.e.x - l.o.x) + (P.pos.z - l.o.z) * (l.e.z - l.o.z)) / len;
+        if (!hit && s.d < wid / 2 + 0.4 && al > -0.4 && P.pos.y < 1.8) { hit = true; this.hurtPlayer(a.dmg || 30, 'aoe', l.o, a.elem); P.vel.y = Math.max(P.vel.y, 5); }
         if (a.zone) for (let i = 2; i <= 8; i += 3) C().zone(l.o.clone().lerp(l.e, i / 9), 1.8, a.zone.dur || 4, a.zone.kind, (a.zone.dps || 8) * this.dmgScale, { enemy: true });
       }
     }
@@ -96,14 +96,14 @@
     const e = a.t - W;
     for (const t of a.tl) FX().endTeleLine(t);
     a.ang += a.dir * (a.rot || 0.8) * (1 + e * 0.1) * dt;
-    const o = this.pos.clone().setY(a.h || 1.1);
+    const o = this.pos.clone().setY(a.h || 1.1), top = a.top || 1.3; let hit = false; // (top: a low one is cleared above it; two arms crossing you by its feet are one blow)
     a.tick -= dt;
     for (let k = 0; k < a.arms; k++) {
       const an = a.ang + k * Math.PI * 2 / a.arms, dir = V(Math.sin(an), 0, Math.cos(an));
       const wh = G.world.raycast(o, dir, len), end = o.clone().addScaledVector(dir, wh ? wh.t : len); // cut short by the first pillar / wall: the drawn beam is the hit beam
-      a.rays = a.rays || []; a.rays[k] = G.vfx.hold(a.rays[k], col, 0xffe0e8); a.rays[k].set(o, end, wid / 2, a.low ? Math.max(0.15, 1.4 - o.y) : undefined); // (radius = the half-width it hurts; a low one is a flat band whose top is the height you clear it at)
+      a.rays = a.rays || []; a.rays[k] = G.vfx.hold(a.rays[k], col, 0xffe0e8); a.rays[k].set(o, end, wid / 2, a.low ? Math.max(0.15, top + 0.1 - o.y) : undefined); // (radius = the half-width it hurts; a low one is a flat band whose top is the height you clear it at)
       if (Math.random() < 0.7) FX().sparks(end.clone().setY(0.2), null, 2, col, 4);
-      if (a.tick <= 0) { const s = segDist(P.pos.x, P.pos.z, o, end); if (s.d < wid / 2 + 0.35 && (!a.low || P.pos.y < 1.3)) this.hurtPlayer(a.dmg || 9, 'aoe', o, a.elem); }
+      if (a.tick <= 0) { const s = segDist(P.pos.x, P.pos.z, o, end); if (!hit && s.d < wid / 2 + 0.35 && (!a.low || P.pos.y < top)) { hit = true; this.hurtPlayer(a.dmg || 9, 'aoe', o, a.elem); } }
     }
     if (a.tick <= 0) a.tick = 0.2;
     return e > dur;
@@ -263,7 +263,9 @@
         this.root.visible = true; this.face(P.pos, 1, 99); FX().smoke(this.pos.clone().setY(2), 12, 1.4, 0x1a0a20, 0.6, 1.2);
         s.ph = 'tele'; s.t = a.t; s.tele = FX().telegraph(this.pos.clone().setY(0), r, BS.slow(a.tele || 0.5), col); pose(this, 1); this.pose && (this.pose.n = 'swing');
       }
-    } else if (s.ph === 'tele' && el > BS.slow(a.tele || 0.5)) {
+    } else if (s.ph === 'tele' && el <= BS.slow(a.tele || 0.5)) {
+      FX().teleMove(s.tele, this.pos.clone().setY(0)); // (moved off a wall or a floor's edge as it came: the blow lands round it)
+    } else if (s.ph === 'tele') {
       s.ph = 'hit'; s.t = a.t; if (this.pose) this.pose.hit = 1;
       boom(this.pos, r, col, () => { if (hd(P.pos, this.pos) < r && P.pos.y < 3) { this.hurtPlayer(a.dmg || 24, 'melee', this.pos.clone(), a.elem); const kd = P.pos.clone().sub(this.pos).setY(0).normalize(); P.vel.addScaledVector(kd, 9); P.vel.y = Math.max(P.vel.y, 4); } });
     } else if (s.ph === 'hit' && el > 0.25) {

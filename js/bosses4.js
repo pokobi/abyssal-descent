@@ -451,7 +451,13 @@
           break;
         }
         case 'charge': { // run through you in a line
-          if (a.t < wind) { this.face(P.pos, dt, 5); sfxW(); if (!a.tele) { a.tele = []; for (let i = 1; i <= 6; i++) a.tele.push(G.fx.telegraph(this.pos.clone().addScaledVector(fwd, i * 3.2), 1.5, wind, 0xff5030)); } else a.tele.forEach((t, i) => G.fx.teleMove(t, this.pos.clone().addScaledVector(fwd, (i + 1) * 3.2))); break; } // the lane turns with the charger: it runs where it shows
+          if (a.t < wind) {
+            // (the lane: as wide as what it hits - its body and 1.4 round it - and from behind its back to where it stops; it turns with the charger and runs where it shows)
+            this.face(P.pos, dt, 5); sfxW();
+            const R = (S.radius || 1.6) + 1.4, L = (a.speed || 20) * (a.dur || 1.1) / this.atkRate() + 0.5, go = V(Math.sin(this.yaw), 0, Math.cos(this.yaw)), o = this.pos.clone().setY(0);
+            if (!a.tele) a.tele = G.fx.teleLine(o.clone().addScaledVector(go, -R), o.clone().addScaledVector(go, L + R), R * 2, wind - a.t, 0xff5030); else G.fx.teleMove(a.tele, o.addScaledVector(go, L / 2), this.yaw);
+            break;
+          }
           this.mv = 2; this.walk = (this.walk || 0) + dt * 14;
           const blocked = this.groundMove(fwd.x, fwd.z, a.speed || 20, dt, S.radius || 1.6);
           if (!a.done && this.playerDistH() < (S.radius || 1.6) + 1.4 && P.pos.y < 3) { a.done = true; this.hit(a.dmg, 'melee'); P.vel.addScaledVector(fwd, a.knock || 16); P.vel.y = 6; }
@@ -524,15 +530,20 @@
           break;
         }
         case 'breath': { // a cone that keeps burning while it lasts
-          if (a.t < wind) { this.face(P.pos, dt, 4); sfxW(); break; }
+          if (a.t < wind) { // (the fan it is going to burn, on the floor while it draws its breath; it turns with it)
+            this.face(P.pos, dt, 4); sfxW(); const o = this.pos.clone().setY(0);
+            if (!a.tele) a.tele = G.fx.telegraph(o, a.r || 11, wind - a.t, a.elem === 'frost' ? 0x60b0ff : 0xff5030, [this.yaw, Math.acos(0.92)]); else G.fx.teleMove(a.tele, o, this.yaw);
+            break;
+          }
           this.face(P.pos, dt, Math.min(0.6, a.track || 0.6)); // slow enough to outrun sideways, even close in
           const from = (this.J.heads ? this.J.heads[a.head || 0].head : this.J.head).getWorldPosition(V());
-          if (Math.random() < 0.85) for (let i = 0; i < 3; i++) { const d = fwd.clone().applyAxisAngle(V(0, 1, 0), U.rand(-0.35, 0.35)); const fs = U.rand(0.65, 0.95) * (a.r || 11); G.fx.flame.spawn(from.x, from.y, from.z, d.x * fs, U.rand(-1, 1), d.z * fs, U.rand(0.4, 0.7), U.rand(0.5, 1.1), 0.2, ...(a.rgb || [1, 0.5, 0.15]), 0.9, 0, 0); }
+          const dip = U.clamp((from.y - P.pos.y - 0.9) / Math.max(2.5, Math.hypot(P.pos.x - from.x, P.pos.z - from.z)), -0.3, 0.9); // (from a tall one's mouth it comes down to where you stand)
+          if (Math.random() < 0.85) for (let i = 0; i < 3; i++) { const d = fwd.clone().applyAxisAngle(V(0, 1, 0), U.rand(-0.35, 0.35)); const fl = U.rand(0.4, 0.7), fs = U.rand(0.55, 1) * (a.r || 11) / fl; G.fx.flame.spawn(from.x, from.y, from.z, d.x * fs, U.rand(-1, 1) - dip * fs, d.z * fs, fl, U.rand(0.5, 1.1), 0.2, ...(a.rgb || [1, 0.5, 0.15]), 0.9, 0, 0); } // (the tongues reach as far as it burns)
           a.tick = (a.tick || 0) - dt;
           if (a.tick <= 0) {
             a.tick = 0.25;
             const to = P.pos.clone().sub(this.pos).setY(0), d = to.length();
-            if (d < (a.r || 11) && to.normalize().dot(fwd) > 0.92 && P.pos.y < 4 && (G.world.los(from, P.chestPos()) || G.world.los(from, V(P.pos.x, P.pos.y + 0.5, P.pos.z)))) this.hit(a.dmg, 'aoe', from, a.elem); // a pillar between you and the mouth shields you
+            if (d < (a.r || 11) && (d < 0.01 || to.normalize().dot(fwd) > 0.92) && P.pos.y < 4 && (G.world.los(from, P.chestPos()) || G.world.los(from, V(P.pos.x, P.pos.y + 0.5, P.pos.z)))) this.hit(a.dmg, 'aoe', from, a.elem); // a pillar between you and the mouth shields you
             if (a.zone && Math.random() < 0.5) C().zone(this.pos.clone().addScaledVector(fwd, U.rand(3, (a.r || 11) - 1)).setY(0.05), 1.6, 4, a.zone, 6 * this.dmgScale, { enemy: true });
           }
           if (a.t > wind + (a.dur || 2.4)) this.end();

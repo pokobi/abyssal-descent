@@ -213,6 +213,7 @@ html.m-play #hud::before { content: ''; position: absolute; left: 0; right: 0; b
 html.m #crosshair { transform: scale(1.1); }
 html.m #compass, html.m #area-sub, html.m #run-meta, html.m #hud-buffs, html.m #hud-br, html.m #hud-bc, html.m #grapple-ind, html.m #feed, html.m #gren-hint { display: none !important; }
 /* the top left: the area, its field, the run's time */
+html.m #hud-L #hud-tl { width: auto; }
 html.m #hud-L #area-title { font: 600 14px/1.1 var(--num); letter-spacing: .03em; color: #f4ead2; white-space: nowrap; }
 html.m #area-title .ar-of { font: 500 11.5px/1 var(--num); color: rgba(236,228,210,.7); margin-left: 3px; }
 html.m #area-title .ar-diff { font: 600 11px/15px var(--serif); padding: 0 6px; vertical-align: 1px; }
@@ -223,11 +224,11 @@ html.m #area-title .ar-diff { font: 600 11px/15px var(--serif); padding: 0 6px; 
 #m-top.m-moved { position: fixed; transform: none; }
 #m-cmp { display: block; width: 220px; height: 16px; }
 body.boss-on #m-top, body.in-lobby #m-cmp { display: none; }
-html.m #m-top #objective { width: auto; min-width: 0; max-width: 44vw; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; font: 600 13px/1.35 var(--serif); }
+html.m #m-top #objective { width: auto; min-width: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; font: 600 13px/1.35 var(--serif); }
 html.m #m-top #objective::before, html.m #m-top #objective::after { display: none; }
 html.m #m-top #objective .ob-line { display: flex; justify-content: center; gap: 6px; font-size: 13px; line-height: 18px; }
 html.m #m-top #objective .ob-line b { font: 600 15px/1 var(--num); color: #fff3d6; }
-html.m #m-top #objective .ob-line .obl-t { overflow: visible; }
+html.m #m-top #objective .ob-line .obl-t { overflow: visible; overflow-x: clip; text-overflow: ellipsis; }
 html.m #m-top #objective .ob-line .obl-x { font-size: 12.5px; }
 html.m #m-top #objective .ob-line .ob-ic { font-size: 14px; }
 html.m #m-top #objective .ob-line .obl-bar { flex-basis: 40px; height: 3px; background: rgba(255,248,232,.26); }
@@ -253,8 +254,9 @@ html.m #hp-bars #hp-bar { height: 5px; border-radius: 3px; border: 0; margin: 0 
 :where(html.m) #hp-fill { background: #ee6f5a; box-shadow: none; }
 html.m #hp-text { font-family: var(--num); font-weight: 600; font-size: 17px; min-width: 0; }
 html.m #hp-text .hp-max { font: 500 11.5px/1 var(--num); color: rgba(236,228,210,.75); }
-html.m #hp-text .hp-os { font-size: 11px; }
-html.m #hp-text .revives { font-size: 12px; margin-left: 6px; padding-left: 6px; }
+html.m #hp-text .hp-os { font-size: 11px; justify-self: start; padding-right: 30px; }
+/* (the lanterns over the max, beside the overshield's figure: in the figures' own row they took the bar's length) */
+html.m #hp-text .revives { grid-area: 1 / 1; justify-self: end; height: var(--hp-ra); font-size: 11px; margin: 0; padding: 0; border: 0; }
 html.m #hp-wrap > .ab { position: relative; flex: none; width: 34px; height: 38px; margin: 0; border: 0; background: none; box-shadow: none; animation: none; }
 html.m #hp-wrap > .ab::before, html.m #hp-wrap > .ab::after, html.m #hp-wrap > .ab :is(.key, .slotcap, .bar) { display: none; }
 html.m #hp-wrap > .ab.empty { display: none; }
@@ -269,6 +271,8 @@ html.m .tfx { font-size: 17px; }
 /* the middle */
 html.m #interact-panel { top: 40%; pointer-events: auto; touch-action: none; }
 html.m #bossbar { top: 8px; width: 330px; }
+html.m body.boss-many :is(#area-title .ar-diff, #coins) { display: none; }
+@media (max-width: 760px) { html.m body.boss-on :is(#area-title .ar-diff, #coins) { display: none; } html.m #hud-L #hud-bl #hp-wrap { gap: 6px; } html.m #hud-L #hud-tl { max-width: 25vw; } } /* (a small phone: the guardian's name needs the room) */
 html.m #boss-name { font: 600 15px/1.2 var(--serif); letter-spacing: .14em; color: #ffe2bd; text-shadow: 0 0 5px rgba(0,0,0,.65); }
 html.m #boss-bar { height: 5px; border: 0; border-radius: 3px; background: rgba(255,248,232,.2); box-shadow: 0 0 0 .5px rgba(0,0,0,.3); }
 :where(html.m) #boss-fill { background: #ee6f5a; box-shadow: none; }

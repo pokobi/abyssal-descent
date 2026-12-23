@@ -936,8 +936,8 @@
     const e = UI.el;
     // (a group's bars are drawn by UI.bossBars: the fall of one of them takes nothing down)
     if (!o && G.bosses && G.bosses.multiOn && G.bosses.multiOn()) return;
-    if (!o) { e.boss.classList.add('hidden'); e.boss.classList.remove('multi'); document.body.classList.remove('boss-on'); return; }
-    e.boss.classList.remove('hidden'); e.boss.classList.remove('multi'); document.body.classList.add('boss-on');
+    if (!o) { e.boss.classList.add('hidden'); e.boss.classList.remove('multi'); document.body.classList.remove('boss-on', 'boss-many'); return; }
+    e.boss.classList.remove('hidden'); e.boss.classList.remove('multi'); document.body.classList.add('boss-on'); document.body.classList.remove('boss-many');
     const nm = UI.bossNameHTML(o, G.bosses && G.bosses.active);
     if (e.bossName._h !== nm) { e.bossName.innerHTML = nm; e.bossName._h = nm; }
     // multi-boss fights (the twins): one bar per boss, side by side
@@ -966,7 +966,7 @@
   UI.bossBars = function (list) {
     const e = UI.el, box = e.boss;
     if (!list || !list.length) return UI.bossBar(null);
-    box.classList.remove('hidden'); box.classList.add('multi'); document.body.classList.add('boss-on');
+    box.classList.remove('hidden'); box.classList.add('multi'); document.body.classList.add('boss-on', 'boss-many');
     let m = UI._bm;
     if (!m || !m.isConnected) { m = UI._bm = document.createElement('div'); m.id = 'boss-multi'; box.appendChild(m); }
     if (m._n !== list.length) {

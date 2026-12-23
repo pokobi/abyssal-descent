@@ -282,13 +282,16 @@
     return b;
   };
   // what it reaches with, as far as its body goes (H.shape): distances in its moves and in itself
-  const DIST = ['r', 'range', 'max', 'min', 'off', 'height', 'jump', 'len', 'wid', 'dist', 'y', 'h'];
-  const BODY = ['off', 'height', 'y', 'h'];
+  // (top: how high a low beam still hits)
+  const DIST = ['r', 'range', 'max', 'min', 'off', 'height', 'jump', 'len', 'wid', 'dist', 'y', 'h', 'top'];
+  const BODY = ['off', 'height', 'y', 'h', 'top'];
   const DEF_LW = { lines: [38, 3], beam: [36, 1.8], shockline: [42, 5] };
   function shrinkAtk(a, kb, k) {
     const o = Object.assign({}, a);
     if (DEF_LW[o.k]) { if (o.len === undefined) o.len = DEF_LW[o.k][0]; if (o.wid === undefined) o.wid = DEF_LW[o.k][1]; }
     if (o.k === 'meteors' && o.range === undefined) o.range = 15;
+    if (o.k === 'mblink' && o.dist === undefined) o.dist = 3.4;
+    if (o.k === 'beam' && o.low && o.top === undefined) o.top = 1.3;
     for (const key of DIST) if (typeof o[key] === 'number') o[key] *= BODY.includes(key) ? kb : k;
     if (o.k === 'charge') { const q = Math.sqrt(k); o.speed = (o.speed || 20) * q; o.dur = (o.dur || 1.1) * q; }
     return o;
@@ -299,6 +302,7 @@
     if (a.k === 'slam' && a.at !== 'player') return (a.off || 0) + a.r;
     if (a.k === 'charge') return (a.speed || 20) * (a.dur || 1.1) + body;
     if (a.k === 'breath') return a.r || 11;
+    if (a.k === 'beam') return a.len || 36; // (a chain swung round it is as long as it is; a ray goes across the field)
     return null;
   };
   // such a blow is begun from where it lands, and no further off: in the halls a slam is begun from up to twice as far as it goes (its

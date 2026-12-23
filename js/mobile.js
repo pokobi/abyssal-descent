@@ -553,7 +553,7 @@
     { id: 'i_bl', t: 'HP・薬瓶', sel: '#hud-bl', def: (W, H) => ({ x: hpBox().x, y: H - 48, w: hpBox().w, h: 38 }) },
   ].map((p) => Object.assign(p, { panel: true }));
   // health takes what is left between the stick and the weapon, 196 to 252 p
-  const hpBox = () => { const R = wide() - 226 - GUN.w - 10, w = Math.max(196, Math.min(252, R - 128)); return { x: R - w, w }; };
+  const hpBox = () => { const R = wide() - 226 - GUN.w - 10, w = Math.max(196, Math.min(272, R - 128)); return { x: R - w, w }; };
   const panelEl = (p) => doc.querySelector(p.sel);
   function placePanels() {
     const W = window.innerWidth, H = window.innerHeight;
@@ -591,11 +591,15 @@
   const devK = () => Math.max(1, Math.min(1.45, window.innerHeight / 390));
   function hudScale() {
     const S = opts(), h = S.mHud || 1, k = 0.8 * h * devK(), z = (v, id) => (v * k * (id ? factor(id) : 1)).toFixed(3), q = (v, id) => (v * h * pu() * (id ? factor(id) : 1)).toFixed(3);
+    // (a guardian's bar, or a group's: between the area's name and the buttons at the top right - the coins make way for it where there is no room: css/mobile.css)
+    const bossW = (window.innerWidth - 2 * (Math.max(sa.l, sa.r) + 162 * pu())) / q(1);
+    // (the task: clear of the way ahead, which stands under the area's name for the first seconds)
+    const obW = Math.max(0.38 * window.innerWidth, Math.min(0.44 * window.innerWidth, window.innerWidth - 2 * (sa.l + 243 * pu()))) / q(1, 'i_top');
     // (the guide's card: right of the stick and the left trigger, over health, clear of the crosshair)
     const gz = z((G.GuideCard && G.GuideCard.CFG.phoneZoom) || 0.9), gl = sa.l + 152 * pu(), gw = Math.max(168 * pu(), Math.min(240 * pu(), window.innerWidth / 2 - 40 * pu() - gl));
-    hudCss.textContent = `html.m #hud-tl > * { zoom: ${q(1, 'i_tl')}; } html.m #guide { zoom: ${gz}; left: ${(gl / gz).toFixed(1)}px; bottom: ${((sa.b + 62 * pu()) / gz).toFixed(1)}px; width: ${(gw / gz).toFixed(1)}px; } html.m #m-top > * { zoom: ${q(1, 'i_top')}; } html.m #hud-tr > * { zoom: ${q(1, 'i_tr')}; }
-      html.m #hud-bl > * { zoom: ${q(1, 'i_bl')}; } html.m #hud-bl > #pstatus, html.m #hud-bl > #pguard, html.m #hud-bl > #pallies, html.m #hud-bl > #tempfx { zoom: ${q(0.62, 'i_bl')}; }
-      html.m #bossbar { zoom: ${q(1)}; } html.m #interact-panel { zoom: ${z(0.62)}; } html.m #toasts { zoom: ${z(0.72)}; } html.m #banner { zoom: ${z(0.7)}; }
+    hudCss.textContent = `html.m #hud-tl > * { zoom: ${q(1, 'i_tl')}; } html.m #guide { zoom: ${gz}; left: ${(gl / gz).toFixed(1)}px; bottom: ${((sa.b + 62 * pu()) / gz).toFixed(1)}px; width: ${(gw / gz).toFixed(1)}px; } html.m #m-top > * { zoom: ${q(1, 'i_top')}; } html.m #m-top #objective { max-width: ${obW.toFixed(0)}px; } html.m #hud-tr > * { zoom: ${q(1, 'i_tr')}; }
+      html.m #hud-bl > * { zoom: ${q(1, 'i_bl')}; } html.m #hud-bl > #pstatus, html.m #hud-bl > #pguard, html.m #hud-bl > #pallies, html.m #hud-bl > #tempfx { zoom: ${q(0.62, 'i_bl')}; transform: translateX(calc(var(--gdp, 0px) / ${q(0.62, 'i_bl')})); }
+      html.m #bossbar { zoom: ${q(1)}; width: ${Math.min(330, bossW).toFixed(0)}px; } html.m #bossbar.multi { width: ${Math.min(560, bossW).toFixed(0)}px; } html.m #interact-panel { zoom: ${z(0.62)}; } html.m #toasts { zoom: ${z(0.72)}; } html.m #banner { zoom: ${z(0.7)}; }
       html.m #item-cards, html.m #gain-host, html.m #anom-alert { zoom: ${z(0.66)}; } html.m #pile-ind, html.m #airjump-hint { zoom: ${z(0.7)}; }`;
     // how strong the buttons are drawn: 1 is the pale glass they are made of; under it they fade as a whole, over it the glass and the rims fill in
     const op = S.mOpacity === undefined ? 1 : S.mOpacity, t = Math.max(0, Math.min(1, op - 1));

@@ -134,7 +134,7 @@
   // A warning (or a shock running out) of r about a, or r to each side of the way from a to b, laid on a floor at y: the box round what
   // there is of that floor under it, so that it does not hang out over the floor's edges; undefined: all of it lies on that floor.
   // (some go along with the one that makes them: looked at a little farther out)
-  const GOES = new Set(['slam', 'top']);
+  const GOES = new Set(['slam', 'top', 'charge']);
   function cut(y, a, b, r) {
     const w = G.world, l = Math.hypot(b.x - a.x, b.z - a.z), ux = l ? (b.x - a.x) / l : 1, uz = l ? (b.z - a.z) / l : 0, far = l ? r : Math.min(14, r + (cur.act && GOES.has(idOf(cur.act)) ? 4 : 0));
     const st = l ? 0.5 : U.clamp(far / 6, 0.35, 1.2), n = Math.ceil((l || far) / st), m = l ? 1 : n; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, zl = 0, zr = 0, xn = 0, xf = 0, all = true;
@@ -161,14 +161,21 @@
       if (!cur || depth) return f.apply(this, arguments);
       return real(() => {
         const p = up(a), q = up(b), o = f.call(G.fx, p, q, wid, dur, col, clip || (S > H.KERB ? cut(S, p, q, wid / 2) : undefined)), P = G.player.pos;
+        if (o) o.huY = Math.atan2(q.x - p.x, q.z - p.z);
         const L = Math.hypot(q.x - p.x, q.z - p.z) || 1, k = U.clamp(((P.x - p.x) * (q.x - p.x) + (P.z - p.z) * (q.z - p.z)) / (L * L), 0, 1);
         if (!clip) twin(o, T1.set(p.x + (q.x - p.x) * k, 0, p.z + (q.z - p.z) * k), wid / 2, S, (y, c) => f.call(G.fx, p.clone().setY(y), q.clone().setY(y), wid, dur, col, c));
         return o;
       });
     },
-    teleMove: (f) => function (o, p) {
+    teleMove: (f) => function (o, p, yaw) {
       if (!cur || depth) return f.apply(this, arguments);
-      const q = on(p); return real(() => { const t = twinOf(o); f.call(G.fx, o, q); if (t) f.call(G.fx, t, q.clone().setY(cur.hu.ty + 0.02)); });
+      const q = on(p); return real(() => {
+        const t = twinOf(o); f.call(G.fx, o, q, yaw); if (t) f.call(G.fx, t, q.clone().setY(cur.hu.ty + 0.02), yaw);
+        // (a lane on a high floor, turned: cut to that floor anew)
+        const u = o && o.active && yaw !== undefined && S > H.KERB && o.m.material.uniforms; if (!u || !(u.uLane.value > 0.5) || Math.abs(U.wrapAngle(yaw - o.huY)) < 0.1) return;
+        o.huY = yaw; const d = V(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(u.uHL.value), c = cut(S, q.clone().sub(d), q.clone().add(d), u.uHW.value);
+        if (c) u.uCl.value.set(c[0], c[1], c[2], c[3] || 0); else u.uCl.value.set(0, 0, 0, 0);
+      });
     },
     endTelegraph: (f) => function (o) { const t = twinOf(o); if (t && cur) f.call(G.fx, t); return f.apply(this, arguments); },
     endTeleLine: (f) => function (o) { const t = twinOf(o); if (t && cur) f.call(G.fx, t); return f.apply(this, arguments); },

@@ -25,7 +25,9 @@ const PIECES = String.raw`(() => {
   const add = (name, el, r) => { if (!seen(el)) return; r = r || el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; out.push({ n: name, l: r.left, t: r.top, r: r.right, b: r.bottom }); };
   const one = (sel, name) => { const el = document.querySelector(sel); if (el) add(name || sel, el); };
   // the columns' pieces (the top-left panel as one, the middles by their content)
-  one('#hud-tl'); one('#hud-tr'); one('#hud-bl'); one('#hud-br'); one('#hud-bc');
+  one('#hud-tl'); one('#hud-tr'); one('#hud-br'); one('#hud-bc');
+  // (a phone: health's block by its pieces, as the rings over it slide aside for the guide's card)
+  if (document.documentElement.classList.contains('m')) { one('#hp-wrap'); for (const e of document.querySelectorAll('#pstatus .pst, #pguard > *, #pallies > *, #tempfx .tfx')) add('#hud-bl ring', e); } else one('#hud-bl');
   for (const id of ['hud-lmid', 'hud-rmid']) { const m = document.getElementById(id); if (m && getComputedStyle(m).display !== 'contents') { const mr = m.getBoundingClientRect(); for (const c of m.children) { if (!seen(c)) continue; const r = c.getBoundingClientRect(); if (r.height < 2) continue; add('#' + (c.id || id), c, { left: r.left, right: r.right, top: Math.max(r.top, mr.top), bottom: Math.min(r.bottom, mr.bottom) }); } } }
   one('#coop-chat'); one('#compass'); one('#bossbar');
   // the guide's card (guidecard.js): it stands free on a PC (on a phone too: over health)
@@ -104,6 +106,8 @@ const ALERTS = String.raw`(() => {
   G.ui.toast('⚠ 精鋭が現れた', 'warn'); G.ui.toast('🔥 激化まで 0:30'); G.Coop.msg('Kaito が門に着いた');
   G.ui.gain(G.ITEMS.find((i) => i.cat !== 'grenade' && i.rarity === 'epic') || G.ITEMS[3], '[5] で使用・長押しで選択', { now: true });
   return ids.length; })()`;
+// (a group of guardians: n bars side by side, as multiboss.js gives them)
+const GROUP = (n) => `(() => { G.ui.bossBars([['軋む砦の城主', 6400], ['六つ腕の空鎧', 9000], ['凍てつく番人', 2100]].slice(0, ${n}).map(([name, hp], i) => ({ level: 24, def: { name, title: '' }, hp, maxHp: 10000, _barO: { lv: 24, name, title: '', hp, max: 10000, shield: 500, maxShield: i ? 0 : 1000, phase: i ? '' : '第二相 — 骨の嵐' } }))); return 1; })()`;
 const BANNER_GAIN = String.raw`(() => { const a = document.getElementById('anom-alert'); if (a) a.remove(); G.ui.banner('第3波 / 3', '— 最後の波 —'); G.ui.gain(G.ITEMS.filter((i) => i.cat !== 'grenade')[5], '[5] で使用', { now: true }); G.ui.toast('門で仲間を待っている'); return 1; })()`;
 const ENRAGE = "(() => { const E = G.game.enrage; if (E) { E.on = true; E.grace = E.grace || 150; E.t = 20; E.lv = 0; } return !!E; })()";
 const LONG_OBJ = String.raw`(() => { const o = G.game.objective; o._t0 = o._t0 || o.text; o.text = () => '祭壇で詠唱せよ。光の柱の円に立ち続ける。敵は倒さなくてもよいが、円の外に出ると詠唱が少しずつ戻る。三つの祭壇すべてで詠唱を終えれば門が開く'; o.sub = () => '<span class="wv">第一の祭壇</span>円の中に立ち続けて詠唱を進める。精鋭が近くにいると詠唱が遅くなる'; return 1; })()`;
@@ -123,7 +127,7 @@ const HP_SET = (s) => `(() => { const P = G.player, [mx, hp, os, rv, st] = ${JSO
 const HP_RESET = "(() => { const P = G.player; P.permMaxHp = 0; P.recalc(); P.hp = P.stats.maxHp; P.os = 0; P.revives = 3; for (const k of ['burn', 'poison', 'shock', 'slow']) P.st[k] = 0; return 1; })()";
 const HP_READ = String.raw`(() => {
   const R = (e) => e.getBoundingClientRect(), $ = (id) => document.getElementById(id), bad = [];
-  const wrap = R($('hp-wrap')), bars = R($('hp-bars')), hpb = R($('hp-bar')), osb = R($('os-bar')), ht = $('hp-text'), L = $('hud-L') ? R($('hud-L')) : null;
+  const wrap = R($('hp-wrap')), bars = R($('hp-bars')), hpb = R($('hp-bar')), osb = R($('os-bar')), ht = $('hp-text'), M = document.documentElement.classList.contains('m'), L = M ? R($('hud-bl')) : $('hud-L') ? R($('hud-L')) : null; // (a phone: health stands by itself along the bottom, its own width set by mobile.js hpBox)
   for (const c of ht.children) { const rs = c.getClientRects(); if (rs.length > 1) bad.push(c.className + ' on ' + rs.length + ' lines'); const r = R(c); if (getComputedStyle(c).visibility !== 'hidden' && (r.left < wrap.left - 1 || r.right > wrap.right + 1 || r.top < wrap.top - 1 || r.bottom > wrap.bottom + 1)) bad.push(c.className + ' out of the block'); }
   const t = R(ht); if (t.left < bars.right - 1) bad.push('the figures over the bars (' + Math.round(bars.right - t.left) + ' px)');
   if (wrap.left < -1 || wrap.right > innerWidth + 1 || wrap.bottom > innerHeight + 1) bad.push('the block off the screen');
@@ -131,8 +135,9 @@ const HP_READ = String.raw`(() => {
   const mid = (r) => (r.top + r.bottom) / 2, n = ht.querySelector('.hp-n'), o = ht.querySelector('.hp-os'), rv = ht.querySelector('.revives');
   if (n && Math.abs(mid(R(n)) - mid(hpb)) > 4) bad.push('the HP figure not level with its bar (' + Math.round(mid(R(n)) - mid(hpb)) + ' px)');
   if (o && o.classList.contains('on') && Math.abs(mid(R(o)) - mid(osb)) > 5) bad.push('the overshield figure not level with its bar (' + Math.round(mid(R(o)) - mid(osb)) + ' px)');
-  if (rv && Math.abs(mid(R(rv)) - mid(hpb)) > 4) bad.push('the lanterns not level with the HP bar');
-  if (bars.width < 40) bad.push('the bars squeezed to ' + Math.round(bars.width) + ' px');
+  if (rv && Math.abs(mid(R(rv)) - mid(M ? osb : hpb)) > (M ? 5 : 4)) bad.push('the lanterns not level with ' + (M ? 'the overshield\'s bar' : 'the HP bar'));
+  if (rv && o && o.classList.contains('on') && M && R(rv).left < R(o.querySelector('b')).right + 1) bad.push('the lanterns over the overshield figure');
+  if (bars.width < (M && +(ht.querySelector('.hp-max').textContent.replace(/[^0-9]/g, '')) < 1000 ? 58 : 36)) bad.push('the bars squeezed to ' + Math.round(bars.width) + ' px');
   return { bad, txt: ht.textContent.replace(/\s+/g, ' ').trim() };
 })()`;
 const CLEAR = String.raw`(() => { document.querySelectorAll('#loot-feed > *, #item-cards > *, #toasts > *, #gain-host > *').forEach((e) => e.remove()); const a = document.getElementById('anom-alert'); if (a) a.remove(); G.ui.bossBar(null); return 1; })()`;
@@ -280,6 +285,9 @@ const CLEAR = String.raw`(() => { document.querySelectorAll('#loot-feed > *, #it
       await verify(m, `${tag}_busy_coop3`);
       await m.eval(ALERTS); await sleep(500);
       await verify(m, `${tag}_alerts`);
+      await m.eval(GROUP(3)); await sleep(300);
+      await verify(m, `${tag}_group3`);
+      await m.eval("G.ui.bossBar(null); 1"); await m.eval(ALERTS); await sleep(300);
       await m.eval(BANNER_GAIN); await sleep(400);
       await verify(m, `${tag}_banner_gain`);
       await withWait(m, `${tag}_wait_banner_gain`);

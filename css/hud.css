@@ -249,7 +249,7 @@ html.m #hud-L #hud-tl { max-width: none; }
 /* (stronger than the columns' own rule for #hud-tl / #hud-bl above - position: relative - which kept a moved panel in the column, pushed
    down by its offset and off the screen) */
 html.m #hud-L > .m-moved, html.m #hud-L #hud-tl.m-moved, html.m #hud-L #hud-bl.m-moved { position: fixed; }
-html.m #hud-lmid { margin-top: calc(var(--u) * 5); gap: 4px; }
+html.m #hud-lmid { margin-top: calc(var(--u) * 5); gap: 4px; max-width: calc(32vw - 6px - max(var(--pu) * 26, var(--pu) * 6 + env(safe-area-inset-left, 0px))); box-sizing: border-box; } /* (its lines end before the great card in the middle) */
 html.m #hud-lmid #loot-feed { zoom: 0.8; }
 html.m #hud-lmid #loot-feed div { font-size: 13px; padding: 1px 8px 1px 6px; }
 html.m #hud-lmid #item-cards { width: 100% !important; }
@@ -263,20 +263,24 @@ html.m #hud-L #coop-chat { box-sizing: border-box; padding-left: calc(var(--m-lp
 /* the middle (its pieces are drawn smaller with zoom, which shrinks vw too: places and widths in % of the screen). From the top: which way one
    faces and the task, or the guardian's bar (ui.js UI.layoutCenter), then the great card and its lines */
 /* (a group of guardians: wider, each column's name smaller, so two or three names stay readable) */
-/* (mobile.css zooms #bossbar to 0.72: 84vw here is about 60vw on the screen - 60% came out as 43% and cut the names) */
-html.m #bossbar.multi { width: min(84vw, 1020px); }
+/* (its width: mobile.js hudScale) */
 html.m #boss-multi { gap: 8px; }
 html.m #boss-multi .bm-nm { font-size: 13px; letter-spacing: 0; }
 html.m #boss-multi .bm-nm .boss-lv { font-size: 10px; padding: 0 3px; margin-right: 3px; }
 html.m #boss-multi .boss-el, html.m #boss-multi .boss-au { margin: 0 2px; }
 html.m #boss-multi .bm-ph { font-size: 10px; }
+html.m #boss-multi .bm-bar { height: 5px; border: 0; border-radius: 3px; background: rgba(255,248,232,.2); box-shadow: 0 0 0 .5px rgba(0,0,0,.3); }
+html.m #boss-multi .bm-fill { background: #ee6f5a; }
+html.m #boss-multi[data-n='3'] .bm-nm { font-size: 12px; } html.m #boss-multi[data-n='3'] .bm-nm .boss-lv { font-size: 9px; }
+@media (max-width: 760px) { html.m #boss-multi[data-n='3'] .bm-one + .bm-one .boss-lv { display: none; } }
 html.m #gain-host { width: 36%; }
 html.m #anom-alert { min-width: 0; max-width: 36%; }
 html.m #toasts { max-width: 36%; gap: 3px; }
 html.m .toast { max-width: 100%; padding: 4px 14px; }
 html.m #interact-panel { min-width: 0; max-width: 36%; }
 html.m #wait-gauge { left: 50%; width: 25%; max-width: none; zoom: 0.8; } /* (clear of the reload button when a great card pushes it down) */
-html.m #banner { left: 25%; right: 25%; }
+html.m #banner { left: 25%; right: 25%; } html.m #banner.show { animation-name: banner-m; } /* (it goes out nearly where it stands: the task is right over it) */
+@keyframes banner-m { 0% { opacity: 0; transform: scale(1.15); letter-spacing: 20px; } 12% { opacity: 1; transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-4px); } }
 
 /* ---- the flask's tile (ui.js UI.flEl / flaskTile, js/flask.js): a size up from the item tiles beside it, a bottle of dark glass drawn in
    it, its draught standing in the glass to the draughts left (--lv, moved here: --fl-t, over what is left of the drink while one is at

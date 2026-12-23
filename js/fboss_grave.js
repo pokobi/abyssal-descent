@@ -523,7 +523,7 @@
       handW(out) { return this.J.arms[1].hand.localToWorld((out || V()).set(0, -P.gripY, 0)); }
       atkRate() { const cap = [1.15, 1.25, 1.35, 1.45][G.bosses.diffRank ? G.bosses.diffRank() : 1]; return Math.min(this.speedK * this.tempo, cap); }
       hit(dmg, src, pos) { this.hurtPlayer(dmg, src, pos); }
-      blast(c, r, dmg, col) { C().explode(c.clone().setY(0.4), r, dmg * this.dmgScale, { enemy: true, attacker: this.main, color: col || 0x8a6a48, knock: 6, shake: 0.5 }); }
+      blast(c, r, dmg, col) { C().explode(c.clone().setY(c.y + 0.4), r, dmg * this.dmgScale, { enemy: true, attacker: this.main, color: col || 0x8a6a48, knock: 6, shake: 0.5 }); }
       end(cd) { this.act = null; this.stuck = false; this.cd = cd ?? [1.7, 1.4, 1.15][this.phase - 1] / this.speedK; }
       update(dt) {
         if (this.dead) return this.updateDeath(dt);
@@ -568,7 +568,7 @@
       scrape(dt) { if (Math.random() < dt * 9) { const tp = this.tipW(); if (tp.y < 0.4) { G.fx.dust(tp.setY(0.1), V(0, 1, 0), 0x5a4a38, 1); if (Math.random() < 0.15) G.fx.sparks(tp, null, 2, 0xffc080, 3); } } }
       choose(dh) {
         const rank = G.bosses.diffRank ? G.bosses.diffRank() : 1, free = !G.bosses.bigFree || G.bosses.bigFree(this);
-        const list = ATTACKS.filter((a) => (a.phase || 1) <= this.phase && (a.min ?? 0) <= dh && dh <= (a.max ?? 99) && (a.diff || 0) <= rank && !(a.minions && this.minions.length >= 3) && (free || !G.bosses.isBig || !G.bosses.isBig(this, a)));
+        const list = G.bosses.reach(ATTACKS.filter((a) => (a.phase || 1) <= this.phase && (a.diff || 0) <= rank && !(a.minions && this.minions.length >= 3) && (free || !G.bosses.isBig || !G.bosses.isBig(this, a))), dh);
         if (!list.length) { this.cd = 0.4; return; }
         const wt = (a) => (a.w || 1) * (a.id === this.last ? 0.25 : 1) * (a.heavy && G.bosses.heavyMul ? G.bosses.heavyMul() : 1);
         let tot = 0; for (const a of list) tot += wt(a);
@@ -590,28 +590,28 @@
       // 薙ぎ払い: the spade cocked back to the right, swept round in front at chest height (crouch under it or step back); in the
       // last phase it comes back the other way
       a_sweep(a, dt) {
-        const s = this.ps, W = Math.max(a.wind || 0, this.phase >= 3 ? 0.8 : 0.95), SW = 0.42, rev = !!a.rev, th0 = rev ? 1.75 : -2.3, th1 = rev ? -2.3 : 1.75;
+        const s = this.ps, W = Math.max(a.wind || 0, this.phase >= 3 ? 0.8 : 0.95), SW = 0.42, rev = !!a.rev, th0 = rev ? 1.75 : -2.3, th1 = rev ? -2.3 : 1.75, fy = this.swingY(a, W); // (fy: the floor they stand on: the blade goes round as high over it; bosses.js)
         // (its warning: the very sector the blade goes through, about him, turning with him; full as the blade is half way round)
         if (!a.tele) { a.tele = G.fx.telegraph(this.pos.clone().setY(0), 9.3, W + SW / 2 - a.t, 0xff5030, [this.yaw, 1.72]); G.sfx.attackWind(this.pos, true); this.hint('sweep', '⚠ 薙ぎ払い — しゃがむか下がれ'); } else if (a.t < W) { G.fx.teleMove(a.tele, this.pos.clone().setY(0)); a.tele.m.rotation.y = this.yaw; }
         if (a.t < W) {
           this.face(Pl().pos, dt, 3);
           const k = seg(a.t, 0, W * 0.7);
-          Object.assign(s, { pit: lerp(0.42, 0.55, k), yaw: (rev ? 0.8 : -0.8) * k, hy: -0.1 * k, hp: -0.4, gx: rev ? 0.38 : -0.5, gy: 1.08, gz: -0.12, sy: th0, se: 0.02, sr: rev ? -0.5 : 0.5, lm: 1, lf: 0.22, rf: -0.2, lx: 0.06, rx: -0.06 });
+          Object.assign(s, { pit: lerp(0.42, 0.55, k), yaw: (rev ? 0.8 : -0.8) * k, hy: -0.1 * k, hp: -0.4, gx: rev ? 0.38 : -0.5, gy: 1.08 + fy / K, gz: -0.12, sy: th0, se: 0.02, sr: rev ? -0.5 : 0.5, lm: 1, lf: 0.22, rf: -0.2, lx: 0.06, rx: -0.06 });
           this.pr = 5;
           return false;
         }
         const k = sm(c01((a.t - W) / SW)), th = lerp(th0, th1, k);
-        Object.assign(s, { pit: 0.6, yaw: lerp(rev ? 0.8 : -0.8, rev ? -0.9 : 0.9, k), hy: -0.14, hp: -0.4, gx: Math.sin(th) * 0.46, gy: 1.02, gz: Math.cos(th) * 0.46 + 0.05, sy: th, se: -0.1, sr: rev ? -0.3 : 0.3, lm: 1, lf: 0.24, rf: -0.22, lx: 0.07, rx: -0.07 });
+        Object.assign(s, { pit: 0.6, yaw: lerp(rev ? 0.8 : -0.8, rev ? -0.9 : 0.9, k), hy: -0.14, hp: -0.4, gx: Math.sin(th) * 0.46, gy: 1.02 + fy / K, gz: Math.cos(th) * 0.46 + 0.05, sy: th, se: -0.1, sr: rev ? -0.3 : 0.3, lm: 1, lf: 0.24, rf: -0.22, lx: 0.07, rx: -0.07 });
         this.pr = 34;
         if (!a.done && k > 0.5) {
           a.done = true;
           const P = Pl(), f = this.fwd(), dh = this.playerDistH(), tx = (P.pos.x - this.pos.x) / (dh || 1), tz = (P.pos.z - this.pos.z) / (dh || 1);
           G.sfx.whoosh(0.8, 0.5); G.sfx.swing && G.sfx.swing(true);
-          G.vfx.slash(this.pos.clone().setY(1.7), f, 8, 2.6, 0xb8a488, { tilt: rev ? -0.12 : 0.12, dur: 0.16, r0: 2.4, cw: rev });
-          if (dh < 9.3 && f.x * tx + f.z * tz > -0.15 && !P.crouching && P.pos.y < 3.2) { this.hit(DM.sweep, 'melee', this.pos.clone()); const sx = rev ? 1 : -1; P.vel.x += -f.z * 11 * sx; P.vel.z += f.x * 11 * sx; P.vel.y = Math.max(P.vel.y, 4); }
+          G.vfx.slash(this.pos.clone().setY(fy + 1.7), f, 8, 2.6, 0xb8a488, { tilt: rev ? -0.12 : 0.12, dur: 0.16, r0: 2.4, cw: rev });
+          if (dh < 9.3 && f.x * tx + f.z * tz > -0.15 && !P.crouching && this.swept(a, 2.2)) { this.hit(DM.sweep, 'melee', this.pos.clone()); const sx = rev ? 1 : -1; P.vel.x += -f.z * 11 * sx; P.vel.z += f.x * 11 * sx; P.vel.y = Math.max(P.vel.y, 4); }
           for (let i = 0; i < 5; i++) { const an = this.yaw + lerp(-1.2, 1.2, i / 4); G.fx.dust(V(this.pos.x + Math.sin(an) * 6, 0.3, this.pos.z + Math.cos(an) * 6), V(0, 1, 0), 0x6a5a48, 2); }
         }
-        if (a.t > W + SW && this.phase >= 3 && !rev && !a.rev) { this.act = Object.assign({}, a, { t: W - 0.55, wind: W, rev: true, done: false, tele: null }); return false; }
+        if (a.t > W + SW && this.phase >= 3 && !rev && !a.rev) { this.act = Object.assign({}, a, { t: W - 0.55, wind: W, rev: true, done: false, tele: null, fy: undefined }); return false; }
         return a.t > W + SW + 0.7;
       }
       // 叩きつけ: up overhead and down in front - the blow where it lands (sidestep), a ring of shock out across the floor (jump it);
@@ -630,12 +630,12 @@
           Object.assign(s, { pit: 0.95, hy: -0.28, hz: 0.05, hp: -0.7, gx: -0.1, gy: 0.98, gz: 0.82, sy: 0, se: -0.92, sr: 0, lm: 1, lf: 0.3, rf: -0.25 });
           this.pr = k < 1 ? 40 : 10;
           if (k >= 1 && !a.done) {
-            a.done = true; const P = Pl(), c = a.c;
-            G.fx.explosion(c.clone().setY(0.3), 1.8, 0x7a5a3a, { decal: false, noRing: true }); G.fx.debris(c.clone().setY(0.4), (G.world.mats && G.world.mats.rock) || this.M.soil, 12, 0.28, 9); G.fx.dust(c.clone().setY(0.2), V(0, 1, 0), 0x5a4a38, 16);
-            G.vfx.spikes(G.vfx.ringPts(c.clone(), 1.6, 7), { kind: 'rock', r: 0.5, h: 0.6, n: 1, dur: 0.6 }); G.fx.decal(c.clone().setY(0.02), V(0, 1, 0), 'scorch', 3.4, true, 0x2a2018);
+            a.done = true; const P = Pl(), c = a.c.clone(); c.y = this.landY(c);
+            G.fx.explosion(c.clone().setY(c.y + 0.3), 1.8, 0x7a5a3a, { decal: false, noRing: true }); G.fx.debris(c.clone().setY(c.y + 0.4), (G.world.mats && G.world.mats.rock) || this.M.soil, 12, 0.28, 9); G.fx.dust(c.clone().setY(c.y + 0.2), V(0, 1, 0), 0x5a4a38, 16);
+            G.vfx.spikes(G.vfx.ringPts(c.clone(), 1.6, 7), { kind: 'rock', r: 0.5, h: 0.6, n: 1, dur: 0.6 }); G.fx.decal(c.clone().setY(c.y + 0.02), V(0, 1, 0), 'scorch', 3.4, true, 0x2a2018);
             G.sfx.explosion(c, 1.2); P.addShake(0.6);
-            if (hd(P.pos, c) < 2.9 && P.pos.y < 2.2) { this.hit(DM.slam, 'aoe', c); const kd = P.pos.clone().sub(c).setY(0).normalize(); P.vel.addScaledVector(kd, 10); P.vel.y = Math.max(P.vel.y, 5); }
-            a.ring = { r: 1.2, hit: false, sr: true }; this.waveC.copy(c); this.waveR = 1.2;
+            if (hd(P.pos, c) < 2.9 && this.over() < 2.2) { this.hit(DM.slam, 'aoe', c); const kd = P.pos.clone().sub(c).setY(0).normalize(); P.vel.addScaledVector(kd, 10); P.vel.y = Math.max(P.vel.y, 5); }
+            a.ring = { r: 1.2, hit: false, sr: true }; this.waveC.copy(a.c); this.waveR = 1.2;
             this.stuck = true;
           }
           if (k >= 1) { const tug = Math.sin(a.t * 10) * 0.035 * seg(a.t, W + DN + 0.3, W + DN + 0.5); s.gy += tug; s.pit += tug * 2; s.hz -= Math.abs(tug); if (Math.random() < dt * 6) G.fx.dust(a.c.clone().setY(0.15), V(0, 1, 0), 0x5a4a38, 2); }
@@ -645,8 +645,8 @@
         }
         if (a.ring && a.ring.sr) {
           const w = a.ring; w.r += 13 * dt * this.atkRate(); this.waveR = w.r;
-          const P = Pl(), d = hd(P.pos, a.c);
-          if (!w.hit && Math.abs(d - w.r) < 0.8 && P.pos.y < 0.75) { w.hit = true; this.hit(DM.ring, 'aoe', a.c); P.vel.y = Math.max(P.vel.y, 4); }
+          const P = Pl(), d = hd(P.pos, a.c); this.runs(w, a.c, w.r, 13 * this.atkRate(), 16, 0x6a5a48);
+          if (!w.hit && Math.abs(d - w.r) < 0.8 && this.over() < 0.75) { w.hit = true; this.hit(DM.ring, 'aoe', a.c); P.vel.y = Math.max(P.vel.y, 4); }
           if (Math.random() < 0.6) { const an = Math.random() * PI * 2; G.fx.dust(V(a.c.x + Math.cos(an) * w.r, 0.2, a.c.z + Math.sin(an) * w.r), V(0, 1, 0), 0x6a5a48, 1); }
           if (w.r >= 16) { w.sr = null; this.waveR = 0; }
         }
@@ -674,11 +674,11 @@
           a.land = [];
           for (let i = 0; i < n; i++) {
             const off = (i - (n - 1) / 2) * 2.2 + U.rand(-0.4, 0.4), dep = U.rand(-1.6, 1.6);
-            const t = aim.clone().addScaledVector(side, off).addScaledVector(dir, dep); t.x = U.clamp(t.x, 3, w.W - 3); t.z = U.clamp(t.z, 3, (w.arenaD || w.D) - 3); t.y = 0;
+            const t = aim.clone().addScaledVector(side, off).addScaledVector(dir, dep); t.x = U.clamp(t.x, 3, w.W - 3); t.z = U.clamp(t.z, 3, (w.arenaD || w.D) - 3); t.y = this.landY(t);
             const T = U.clamp(hd(from, t) / 21, 0.92, 1.3), g = 18;
             const vel = V((t.x - from.x) / T, (t.y - from.y + 0.5 * g * T * T) / T, (t.z - from.z) / T);
             C().spawnProjectile({ kind: 'boulder', pos: from.clone(), vel, grav: g, owner: 'enemy', dmg: DM.clod * 0.5 * this.dmgScale, radius: 0.4, life: T + 0.05, attacker: this.main });
-            a.land.push({ c: t, t: T, done: false }); G.bosses.loose(G.fx.telegraph(t, 1.8, T * this.atkRate(), 0xff5030));
+            a.land.push({ c: t, t: T, done: false }); G.bosses.loose(this.mark(t, 1.8, T * this.atkRate(), 0xff5030));
           }
           this.lands = a.land; G.sfx.whoosh(0.6, 0.7); G.fx.dust(from, V(0, 1, 0), 0x5a4a38, 8);
         }
@@ -687,7 +687,7 @@
       // (once thrown it comes down on its marks, whatever becomes of him: his lantern shot out while it is in the air)
       tickLands(dt) {
         if (!this.lands) return;
-        for (const l of this.lands) if (!l.done && (l.t -= dt) <= 0) { l.done = true; this.blast(l.c, 1.8, DM.clod, 0x7a5a3a); G.fx.dust(l.c.clone().setY(0.2), V(0, 1, 0), 0x5a4a38, 6); }
+        for (const l of this.lands) if (!l.done && (l.t -= dt) <= 0) { l.done = true; this.blast(l.c, 1.8, DM.clod, 0x7a5a3a); G.fx.dust(l.c.clone().setY(l.c.y + 0.2), V(0, 1, 0), 0x5a4a38, 6); }
         if (this.lands.every((l) => l.done)) this.lands = null;
       }
       putAway() { this.lands = null; }
@@ -696,24 +696,24 @@
       // 棺振り回し: the coffin swung round and round on its chain at knee height, the whole floor about him swept (jump the
       // chain or stand off)
       a_whirl(a, dt) {
-        const s = this.ps, UN = 0.55, SP = 0.7, n = this.phase >= 3 ? 2.5 : 1.5, DUR = n * 0.82, R = 4.0, Rw = R * K + 0.5;
+        const s = this.ps, UN = 0.55, SP = 0.7, n = this.phase >= 3 ? 2.5 : 1.5, DUR = n * 0.82, R = 4.0, Rw = R * K + 0.5, fy = this.swingY(a, UN + SP); // (fy: the floor it goes over, theirs)
         if (a.t < UN) { this.face(Pl().pos, dt, 2.5); this.unhook(a, a.t, s); this.pr = 9; return false; }
         if (!a.tele) { a.tele = G.fx.telegraph(this.pos.clone(), Rw, SP, 0xff5030); this.hint('whirl', '⚠ 棺の鎖 — 跳ぶか離れろ'); G.sfx.chain && G.sfx.chain(0.5, 0.7); a.yaw0 = this.yaw; a.pa = null; a.hits = 0; }
         const t = a.t - UN, k = seg(t, 0, SP), spin = t < SP ? 0 : (t - SP) / DUR, rr = lerp(0.9, R, k);
         const ang = t < SP ? 0.4 * k : 0.4 + sm(Math.min(1, spin)) * n * PI * 2;
         if (t < SP + DUR) this.yaw = a.yaw0 + ang;
         const α = 1.25;
-        Object.assign(s, { cm: 1, cx: Math.sin(α) * rr, cy: lerp(0.62, 0.36, k), cz: Math.cos(α) * rr, crx: PI / 2, cry: α, crz: 0, pit: lerp(0.3, -0.05, k), roll: -0.25 * k, yaw: 0.4 * k, hy: -0.12 * k, lm: 2, lx2: Math.sin(α) * 0.72, ly2: P.hipY + 0.48, lz2: Math.cos(α) * 0.72, gx: -0.36, gy: 0.95, gz: 0.05, sy: -0.3, se: -1.25, lf: 0.18, rf: -0.22, lx: 0.1, rx: -0.1 });
+        Object.assign(s, { cm: 1, cx: Math.sin(α) * rr, cy: lerp(0.62, 0.36 + fy / K, k), cz: Math.cos(α) * rr, crx: PI / 2, cry: α, crz: 0, pit: lerp(0.3, -0.05, k), roll: -0.25 * k, yaw: 0.4 * k, hy: -0.12 * k, lm: 2, lx2: Math.sin(α) * 0.72, ly2: P.hipY + 0.48, lz2: Math.cos(α) * 0.72, gx: -0.36, gy: 0.95, gz: 0.05, sy: -0.3, se: -1.25, lf: 0.18, rf: -0.22, lx: 0.1, rx: -0.1 });
         this.pr = 14;
         if (t >= SP && t < SP + DUR) {
           // a pass of the coffin over where you stand (anywhere inside its round): unless you are in the air
           const P = Pl(), dh = this.playerDistH(), pa = Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z), ca = this.yaw + α;
-          if (a.pa !== null && dh < Rw) { const was = U.wrapAngle(a.pa - pa), now = U.wrapAngle(ca - pa); if (Math.sign(was) !== Math.sign(now) && Math.abs(now) < 1.2 && P.pos.y < 0.85 && a.hits < (this.phase >= 3 ? 2 : 1) && !(a.hitT > a.t - 0.5)) { a.hits++; a.hitT = a.t; this.hit(DM.whirl, 'melee', this.pos.clone()); const kd = P.pos.clone().sub(this.pos).setY(0).normalize(); P.vel.addScaledVector(kd, 12); P.vel.y = Math.max(P.vel.y, 5); } }
+          if (a.pa !== null && dh < Rw) { const was = U.wrapAngle(a.pa - pa), now = U.wrapAngle(ca - pa); if (Math.sign(was) !== Math.sign(now) && Math.abs(now) < 1.2 && this.swept(a, 0.85) && a.hits < (this.phase >= 3 ? 2 : 1) && !(a.hitT > a.t - 0.5)) { a.hits++; a.hitT = a.t; this.hit(DM.whirl, 'melee', this.pos.clone()); const kd = P.pos.clone().sub(this.pos).setY(0).normalize(); P.vel.addScaledVector(kd, 12); P.vel.y = Math.max(P.vel.y, 5); } }
           a.pa = ca;
           a.sq = (a.sq || 0) - dt; if (a.sq <= 0) { a.sq = 0.2; G.sfx.whoosh(0.4, 0.6); G.sfx.chain && G.sfx.chain(0.2, 0.4); }
-          if (Math.random() < dt * 20) { const cp = this.J.cof.getWorldPosition(V()); G.fx.dust(cp.setY(0.15), V(0, 1, 0), 0x6a5a48, 1); }
+          if (Math.random() < dt * 20) { const cp = this.J.cof.getWorldPosition(V()); G.fx.dust(cp.setY(fy + 0.15), V(0, 1, 0), 0x6a5a48, 1); }
         }
-        if (t > SP + DUR) { const k2 = seg(t, SP + DUR, SP + DUR + 0.6); s.cx = lerp(Math.sin(α) * R, 0.42, k2); s.cz = lerp(Math.cos(α) * R, 0.32, k2); s.cy = lerp(0.36, 0.62, k2); s.crx = lerp(PI / 2, 0.1, k2); if (k2 >= 1) { s.cm = 0; s.lm = 0; } this.pr = 8; }
+        if (t > SP + DUR) { const k2 = seg(t, SP + DUR, SP + DUR + 0.6); s.cx = lerp(Math.sin(α) * R, 0.42, k2); s.cz = lerp(Math.cos(α) * R, 0.32, k2); s.cy = lerp(0.36 + fy / K, 0.62, k2); s.crx = lerp(PI / 2, 0.1, k2); if (k2 >= 1) { s.cm = 0; s.lm = 0; } this.pr = 8; }
         return t > SP + DUR + 0.75;
       }
       // 棺投げ: the coffin swung once round and hurled down a lane at you, then dragged back up it on its chain (leave the lane,
@@ -725,9 +725,11 @@
           const P = Pl(); a.dir = P.pos.clone().sub(this.pos).setY(0); const L = U.clamp(a.dir.length() + 4, 10, 24); a.dir.normalize();
           a.from = this.pos.clone().setY(0); a.to = a.from.clone().addScaledVector(a.dir, L);
           const w = this.world; a.to.x = U.clamp(a.to.x, 3, w.W - 3); a.to.z = U.clamp(a.to.z, 3, (w.arenaD || w.D) - 3);
-          const h = G.world.raycast ? G.world.raycast(V(a.from.x, 1, a.from.z), a.dir, L) : null; if (h && h.t < L) a.to.copy(a.from).addScaledVector(a.dir, Math.max(4, h.t - 1.2));
+          const sy = this.floorOf(5); // (one up on something: it comes down there with them, not past them on the floor beyond)
+          if (sy > 0.2 && !this.landY(a.to)) a.to.set(P.pos.x, 0, P.pos.z);
+          const h = G.world.raycast ? G.world.raycast(V(a.from.x, sy + 1, a.from.z), a.dir, hd(a.to, a.from)) : null; if (h && h.t < L) a.to.copy(a.from).addScaledVector(a.dir, Math.max(4, h.t - 1.2));
           for (let k = 0; k < 12 && !floorOK(a.to.x, a.to.z) && hd(a.to, a.from) > 4; k++) a.to.addScaledVector(a.dir, -1.5);   // (it lands on floor)
-          G.fx.teleLine(a.from, a.to, 3.4, W - UN, 0xff4020); G.fx.telegraph(a.to, 3, W - UN + FL, 0xff4020);   // (the lane it flies down, and the blast where it lands)
+          G.fx.teleLine(a.from, a.to, 3.4, W - UN, 0xff4020); a.to.y = this.landY(a.to); this.mark(a.to, 3, W - UN + FL, 0xff4020);   // (the lane it flies down, and the blast where it lands)
           this.hint('throw', '⚠ 棺投げ — 線から出ろ'); G.sfx.chain && G.sfx.chain(0.6, 0.7);
           a.yaw = Math.atan2(a.dir.x, a.dir.z);
         }
@@ -741,19 +743,19 @@
         if (t < FL + LIE + DW + DR) { s.cm = 2; Object.assign(s, { pit: 0.35, yaw: 0.35, lm: 2, lx2: 0.2, ly2: P.hipY + 0.55, lz2: 0.65, lf: 0.3, rf: -0.3 }); this.pr = 12; }
         this.cofR = this.cofR || V();
         if (t < FL) {
-          const k = t / FL; this.cofW = (this.cofW || V()).copy(a.from).lerp(a.to, k); this.cofW.y = 0.5 + Math.sin(k * PI) * 2.2; this.cofR.set(PI / 2 + k * 3, a.yaw, 0);
-          const P = Pl(); if (!a.hit1 && hd(P.pos, this.cofW) < 1.7 && P.pos.y < this.cofW.y + 0.6) { a.hit1 = true; this.hit(DM.throw, 'melee', this.cofW.clone()); P.vel.addScaledVector(a.dir, 12); P.vel.y = 5; }
+          const k = t / FL; this.cofW = (this.cofW || V()).copy(a.from).lerp(a.to, k); this.cofW.y += 0.5 + Math.sin(k * PI) * 2.2; this.cofR.set(PI / 2 + k * 3, a.yaw, 0);
+          const P = Pl(); if (!a.hit1 && hd(P.pos, this.cofW) < 1.7 && P.pos.y < this.cofW.y + 0.6 && P.pos.y > this.cofW.y - 2.8) { a.hit1 = true; this.hit(DM.throw, 'melee', this.cofW.clone()); P.vel.addScaledVector(a.dir, 12); P.vel.y = 5; }
         } else if (t < FL + LIE) {
-          if (!a.landed) { a.landed = true; this.cofW.copy(a.to).setY(0.36); this.cofR.set(PI / 2, a.yaw, 0.15); this.blast(a.to, 3, DM.throw, 0x7a5a3a); G.fx.debris(a.to.clone().setY(0.3), (G.world.mats && G.world.mats.rock) || this.M.soil, 10, 0.25, 8); G.sfx.breakObj && G.sfx.breakObj(a.to, 'wood'); Pl().addShake(0.5); }
+          if (!a.landed) { a.landed = true; this.cofW.copy(a.to).setY(a.to.y + 0.36); this.cofR.set(PI / 2, a.yaw, 0.15); this.blast(a.to, 3, DM.throw, 0x7a5a3a); G.fx.debris(a.to.clone().setY(a.to.y + 0.3), (G.world.mats && G.world.mats.rock) || this.M.soil, 10, 0.25, 8); G.sfx.breakObj && G.sfx.breakObj(a.to, 'wood'); Pl().addShake(0.5); }
         } else if (t < FL + LIE + DW) {
-          if (!a.tl2) { a.tl2 = true; G.fx.teleLine(a.to, a.from, 2.6, DW, 0xff4020); G.sfx.chain && G.sfx.chain(0.7, 0.8); }
-          this.cofW.copy(a.to).addScaledVector(a.dir, -Math.sin((t - FL - LIE) * 30) * 0.08).setY(0.36);
+          if (!a.tl2) { a.tl2 = true; G.fx.teleLine(a.to.clone().setY(0), a.from, 2.6, DW, 0xff4020); G.sfx.chain && G.sfx.chain(0.7, 0.8); }
+          this.cofW.copy(a.to).addScaledVector(a.dir, -Math.sin((t - FL - LIE) * 30) * 0.08).setY(a.to.y + 0.36);
         } else if (t < FL + LIE + DW + DR) {
           const k = sm((t - FL - LIE - DW) / DR), hand = this.handW();
-          this.cofW.copy(a.to).lerp(hand.setY(0.36), k); this.cofW.y = 0.36 + Math.abs(Math.sin(k * 9)) * 0.25; this.cofR.set(PI / 2, a.yaw, 0.15 * (1 - k));
+          this.cofW.copy(a.to).lerp(hand.setY(0.36), k); const by = Math.max(0, this.world.floorBelow(this.cofW.x, a.to.y + 0.4, this.cofW.z)); this.cofW.y = by + 0.36 + Math.abs(Math.sin(k * 9)) * 0.25; this.cofR.set(PI / 2, a.yaw, 0.15 * (1 - k));
           s.pit = 0.6 - 0.4 * k; s.lz2 = 0.65 - 0.5 * k; s.hz = -0.06;
-          const P = Pl(); if (!a.hit2 && hd(P.pos, this.cofW) < 1.5 && P.pos.y < 1.3) { a.hit2 = true; this.hit(DM.drag, 'melee', this.cofW.clone()); P.vel.addScaledVector(a.dir, -9); P.vel.y = 4; }
-          if (Math.random() < dt * 25) G.fx.dust(this.cofW.clone().setY(0.1), V(0, 1, 0), 0x6a5a48, 2);
+          const P = Pl(); if (!a.hit2 && hd(P.pos, this.cofW) < 1.5 && P.pos.y < by + 1.3 && P.pos.y > by - 0.9) { a.hit2 = true; this.hit(DM.drag, 'melee', this.cofW.clone()); P.vel.addScaledVector(a.dir, -9); P.vel.y = 4; }
+          if (Math.random() < dt * 25) G.fx.dust(this.cofW.clone().setY(by + 0.1), V(0, 1, 0), 0x6a5a48, 2);
         } else {
           const k = seg(t, FL + LIE + DW + DR, FL + LIE + DW + DR + 0.5);
           if (!a.held) { a.held = true; Object.assign(this.pc, { cx: 0.32, cy: 0.62, cz: 0.6, crx: PI / 2, cry: 0.3, crz: 0 }); }
@@ -789,9 +791,9 @@
             const sl = this.temp.find((q) => !q.open) || this.temp[0];
             if (sl.open) closeSlot(sl);
             openSlot(this, sl, m.c.x, m.c.z, m.ry, 4.6);
-            sl.zone = C().zone(m.c.clone(), 1.05, 4.2, 'grasp', DM.grasp * this.dmgScale, { enemy: true });
+            sl.zone = C().zone(m.c.clone(), 1.05, 4.2, 'grasp', DM.grasp * this.dmgScale, { enemy: true, flat: true });
             const lx = (P.pos.x - m.c.x), lz = (P.pos.z - m.c.z), u = lx * m.dv.z - lz * m.dv.x, v = lx * m.dv.x + lz * m.dv.z;
-            if (Math.abs(u) < 0.9 && Math.abs(v) < 1.45 && P.pos.y < 1.5 && !a.hitP) { a.hitP = true; this.hit(DM.pit, 'aoe', m.c); P.st.slow = Math.max(P.st.slow || 0, 1.6); P.vel.y = Math.max(P.vel.y, 3); }
+            if (Math.abs(u) < 0.9 && Math.abs(v) < 1.45 && this.over() < 1.5 && !a.hitP) { a.hitP = true; this.hit(DM.pit, 'aoe', m.c); P.st.slow = Math.max(P.st.slow || 0, 1.6); P.vel.y = Math.max(P.vel.y, 3); }
           }
           P.addShake(0.4);
         }
@@ -887,7 +889,7 @@
           if (q.open || t < 1.4 + i * 0.35) return;
           const p = at[this.perm.indexOf(q)]; if (!p) return;
           openSlot(this, q, p.x, p.z, p.ry, 0);
-          q.zone = C().zone(V(p.x, 0, p.z), 1.15, 9999, 'grasp', DM.grasp * this.dmgScale, { enemy: true });
+          q.zone = C().zone(V(p.x, 0, p.z), 1.15, 9999, 'grasp', DM.grasp * this.dmgScale, { enemy: true, flat: true });
         });
         if (this.phase >= 3 && !this.shFl && t > 0.6) { this.shFl = true; const p = this.J.glass.localToWorld(V(0, -0.14, 0)); G.fx.flash(p, VAR[this.vk].fire[1], 8, 0.6, 14); G.fx.sparks(p, null, 10, VAR[this.vk].fire[1], 5); }
         if (t > 2.8) { this.state = 'fight'; this.shHit = false; this.shFl = false; this.cd = 0.8; }
@@ -974,16 +976,16 @@
     };
   }
 
-  // the attacks: k is what the group's big-move rule reads (multiboss.js: a swipe is a plain blow, all else a big move)
+  // the attacks: k is what the group's big-move rule reads (multiboss.js: a swipe is a plain blow, all else a big move); onto, how high a floor it gets to (ontoLow: its lanes; bosses.js)
   const ATTACKS = [
-    { id: 'sweep', k: 'swipe', max: 8.5, w: 3 },
-    { id: 'slam', k: 'slam', max: 12, w: 2.2 },
-    { id: 'fling', k: 'fling', min: 6, max: 45, w: 2 },
-    { id: 'whirl', k: 'whirl', max: 10, w: 1.6 },
-    { id: 'throw', k: 'throw', min: 8, max: 45, w: 1.8, phase: 2 },
-    { id: 'pits', k: 'pits', w: 1.5, phase: 2 },
-    { id: 'summon', k: 'summon', w: 0.9, phase: 2, minions: true },
-    { id: 'burst', k: 'burst', min: 4, max: 32, w: 1.7, phase: 3 },
+    { id: 'sweep', k: 'swipe', max: 8.5, w: 3, onto: 2.4 },
+    { id: 'slam', k: 'slam', max: 12, w: 2.2, onto: 1.6 },
+    { id: 'fling', k: 'fling', min: 6, max: 45, w: 2, onto: 99 },
+    { id: 'whirl', k: 'whirl', max: 10, w: 1.6, onto: 2.4 },
+    { id: 'throw', k: 'throw', min: 8, max: 45, w: 1.8, phase: 2, onto: 99, ontoLow: 20 },
+    { id: 'pits', k: 'pits', w: 1.5, phase: 2, onto: 0.3 },
+    { id: 'summon', k: 'summon', w: 0.9, phase: 2, minions: true, onto: 99 },
+    { id: 'burst', k: 'burst', min: 4, max: 32, w: 1.7, phase: 3, onto: 99, ontoLow: 20 },
   ];
 
   // ================================================================ setting up (every script has run)

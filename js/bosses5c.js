@@ -50,7 +50,7 @@
     },
     tick: (b, dt) => { if (b._orbs) b._orbs.forEach((o, i) => { o.rotation.y += dt * (1.4 + b.phase * 0.4); o.position.y = 1.2 + Math.sin(b.t * 2 + i) * 0.25; }); if (b._halo) b._halo.rotation.z += dt * 0.8; if (Math.random() < dt * 4) G.fx.sparks(b.pos.clone().setY(3.4), null, 1, 0xfff0a0, 3); },
     attacks: [
-      { k: 'volley', pose: 'cast', wind: 0.55, n: 5, spread: 0.5, salvos: 2, gap: 0.4, proj: 'soul', speed: 21, dmg: 15, elem: 'shock', w: 3 },
+      { k: 'volley', pose: 'cast', wind: 0.55, n: 5, spread: 0.5, salvos: 2, gap: 0.4, proj: 'soul', speed: 21, dmg: 15, elem: 'shock', min: 5.7, w: 3 },
       { k: 'storm', pose: 'cast', n: 9, r: 2.6, dmg: 24, w: 2.5 },
       { k: 'beam', pose: 'cast', wind: 1.0, arms: 2, dur: 3.2, dmg: 9, col: 0xffe060, h: 1.5, w: 1.3 },
       { k: 'nova', pose: 'cast', wind: 0.8, n: 18, waves: 2, proj: 'soul', speed: 12, dmg: 14, w: 1.4, max: 11, col: 0xffe060 },
@@ -98,7 +98,7 @@
     deco: (b, J) => { const s = 1.6; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; smesh(J.head, PG().cone, glowM(0x4aa0ff, 1.4), 0.06 * s, 0.5 * s, 0.06 * s, Math.cos(a) * 0.38 * s, 0.75 * s, Math.sin(a) * 0.38 * s); } },
     tick: (b, dt) => { if (Math.random() < dt * 14) { const p = b.J.head.getWorldPosition(V()); G.fx.flameLick(p.x + U.rand(-0.3, 0.3), p.y + 0.9, p.z + U.rand(-0.3, 0.3), 1.2, 0x4a9cff); } },
     attacks: [
-      { k: 'volley', pose: 'cast', wind: 0.55, n: 5, spread: 0.5, salvos: 2, gap: 0.4, proj: 'soul', speed: 20, dmg: 16, elem: 'fire', w: 3 },
+      { k: 'volley', pose: 'cast', wind: 0.55, n: 5, spread: 0.5, salvos: 2, gap: 0.4, proj: 'soul', speed: 20, dmg: 16, elem: 'fire', min: 5.7, w: 3 },
       { k: 'lines', pose: 'cast', mode: 'around', n: 6, len: 40, wid: 3, dmg: 30, col: 0x4aa0ff, zone: { kind: 'fire', dur: 4, dps: 9 }, w: 2 },
       { k: 'chase', pose: 'cast', n: 5, r: 3, dmg: 26, col: 0x4aa0ff, elem: 'fire', zone: { kind: 'fire', dur: 3, dps: 8 }, w: 2 },
       { k: 'meteors', pose: 'cast', n: 8, r: 3.4, dmg: 28, col: 0x4aa0ff, elem: 'fire', w: 1.6 },

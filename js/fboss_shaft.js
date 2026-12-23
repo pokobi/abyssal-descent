@@ -282,7 +282,7 @@
       }
       choose(dh) {
         const free = !G.bosses.bigFree || G.bosses.bigFree(this);
-        const list = ATTACKS.filter((a) => (a.phase || 1) <= this.phase && (a.min ?? 0) <= dh && dh <= (a.max ?? 99) && (!a.p1 || this.phase < 2) && (free || !G.bosses.isBig || !G.bosses.isBig(this, a)));
+        const list = G.bosses.reach(ATTACKS.filter((a) => (a.phase || 1) <= this.phase && (!a.p1 || this.phase < 2) && (free || !G.bosses.isBig || !G.bosses.isBig(this, a))), dh);
         if (!list.length) { this.cd = 0.4; return; }
         const wt = (a) => (a.w || 1) * (a.id === this.last ? 0.2 : 1) * (a.heavy && G.bosses.heavyMul ? G.bosses.heavyMul() : 1);
         let tot = 0; for (const a of list) tot += wt(a);
@@ -323,8 +323,8 @@
             const p0 = this.pos.clone().setY(0), dir = tg.clone().sub(p0); const d0 = dir.length() || 1; dir.divideScalar(d0);
             let end = tg.clone().addScaledVector(dir, 8);
             for (let d = 8; d >= 0 && !this.inHall(end.x, end.z, 4); d -= 1) end = tg.clone().addScaledVector(dir, d);
-            const a0 = this.alt;
-            if (!this.clearTo(tg.x, tg.z, a0, 1.6)) { if (a.sh) G.fx.endTelegraph(a.sh); this.end(0.3); return false; }   // (a pillar between: not this time)
+            const a0 = this.alt; a.lw = 1.7 + this.floorOf(); // (lw: how low it comes, over the floor they stand on)
+            if (!this.clearTo(tg.x, tg.z, a0, a.lw - 0.1)) { if (a.sh) G.fx.endTelegraph(a.sh); this.end(0.3); return false; }   // (a pillar between: not this time)
             a.p0 = p0; a.tg = tg; a.e = end; a.a0 = a0; a.kt = d0 / (d0 + hd(tg, end) || 1); a.hitP = false; a.side = V(-dir.z, 0, dir.x);
             a.tl = G.fx.teleLine(p0, end, 6.0, ((W - t) / this.atkRate() + 0.6) * this.atkRate(), 0xff5030); G.sfx.attackWind(this.pos, true);   // (as wide as its body strikes: 3.2 m to each side)
           }
@@ -335,9 +335,9 @@
           const k = (t - W) / SW, kt = a.kt;
           if (k < kt) { const off = U.clamp((Pp.pos.x - a.tg.x) * a.side.x + (Pp.pos.z - a.tg.z) * a.side.z, -1, 1) * 2 * dt; for (const q of [a.p0, a.tg, a.e]) q.addScaledVector(a.side, off); }   // (it leans toward you on the way down)
           this.pos.set(lerp(a.p0.x, a.e.x, sm(k) * 0.3 + k * 0.7), 0, lerp(a.p0.z, a.e.z, sm(k) * 0.3 + k * 0.7));
-          this.alt = k < kt ? lerp(a.a0, 1.7, sm(k / kt)) : lerp(1.7, 5.5, sm((k - kt) / (1 - kt)));
+          this.alt = k < kt ? lerp(a.a0, a.lw, sm(k / kt)) : lerp(a.lw, a.lw + 3.8, sm((k - kt) / (1 - kt)));
           Object.assign(this.ps, { bp: k < kt ? 0.55 : -0.35, fold: k < kt ? 0.55 : 0.1, flap: k < kt ? 0 : 1, lift: 0.3, jaw: 0.7, hp: -0.2 }); this.pr = 10;
-          if (!a.hitP && this.alt < 3.6 && hd(Pp.pos, this.pos) < 3.2 && Pp.pos.y < this.alt + 2.2) { a.hitP = true; this.hit(DM.dive, 'melee', this.pos.clone()); const f = this.fwd(); Pp.vel.addScaledVector(f, 9); Pp.vel.y = Math.max(Pp.vel.y, 5); Pp.addShake(0.5); }
+          if (!a.hitP && this.alt < a.lw + 1.9 && hd(Pp.pos, this.pos) < 3.2 && Pp.pos.y < this.alt + 2.2 && Pp.pos.y > this.alt - 3.7) { a.hitP = true; this.hit(DM.dive, 'melee', this.pos.clone()); const f = this.fwd(); Pp.vel.addScaledVector(f, 9); Pp.vel.y = Math.max(Pp.vel.y, 5); Pp.addShake(0.5); }
           if (!a.whoosh && k > kt - 0.1) { a.whoosh = true; G.sfx.whoosh(0.8, 0.6); G.fx.dust(a.tg.clone().setY(0.1), V(0, 1, 0), 0x5a5048, 10); }
           return false;
         }
@@ -386,7 +386,8 @@
           const g = a.g[i] || (a.g[i] = { hit: false }), r = (a.t - t0) * SPD, m = this.J.rings[i];
           if (!g.on) { g.on = true; G.sfx.monster(this.pos, 'screech', 1.2 + i * 0.1, 0.9); Pp.addShake(0.3); G.fx.dust(a.o, V(0, 1, 0), 0x7a6a80, 8); }
           if (r < R) { m.visible = true; m.scale.set(Math.max(0.01, r), HW * 1.1, Math.max(0.01, r)); m.position.set(0, -this.alt + HW * 0.55, 0); } else { m.visible = false; m.scale.setScalar(0.001); }
-          if (!g.hit && r < R && Math.abs(hd(Pp.pos, a.o) - r) < HW && Pp.pos.y < 0.6) { g.hit = true; this.hit(DM.ring, 'aoe', a.o); Pp.vel.y = Math.max(Pp.vel.y, 4); Pp.addShake(0.9); }
+          this.runs(g, a.o, r, SPD * this.atkRate(), R, 0xb090ff, undefined, HW);
+          if (!g.hit && r < R && Math.abs(hd(Pp.pos, a.o) - r) < HW && this.over() < 0.6) { g.hit = true; this.hit(DM.ring, 'aoe', a.o); Pp.vel.y = Math.max(Pp.vel.y, 4); Pp.addShake(0.9); }
         }
         // (the rings stand round the spot it screamed from: it holds still till they are gone)
         this.pos.x = a.o.x; this.pos.z = a.o.z;
@@ -410,13 +411,13 @@
           for (let i = 0; i < n; i++) {
             let p = null;
             for (let tr = 0; tr < 10 && !p; tr++) { const q = i < 3 ? Pp.pos.clone().addScaledVector(Pp.vel, (1.3 + i * 0.16) * (0.5 + 0.3 * i)).add(V(U.rand(-1, 1), 0, U.rand(-1, 1))) : Pp.pos.clone().add(V(U.rand(-11, 11), 0, U.rand(-11, 11))); q.y = 0; if (this.inHall(q.x, q.z, 2)) p = q; }
-            if (p) { const T = 1.3 + i * 0.16; a.rk.push({ c: p, T: a.t + T * this.atkRate(), done: false, tele: G.fx.telegraph(p, 2.4, T * this.atkRate(), 0xff5030) }); }
+            if (p) { const T = 1.3 + i * 0.16; p.y = this.landY(p); a.rk.push({ c: p, T: a.t + T * this.atkRate(), done: false, tele: this.mark(p, 2.4, T * this.atkRate(), 0xff5030) }); }
           }
         }
         for (const r of a.rk) if (!r.done && a.t >= r.T) {
-          r.done = true; G.fx.debris(r.c.clone().setY(9), (this.world.mats && this.world.mats.rock) || this.M.bone, 6, 0.35, 3);
-          C().explode(r.c.clone().setY(0.4), 2.4, DM.rock * this.dmgScale, { enemy: true, attacker: this.main, color: 0x7a6a58, knock: 5, shake: 0.4 });
-          G.fx.dust(r.c.clone().setY(0.2), V(0, 1, 0), 0x6a5a48, 8);
+          r.done = true; G.fx.debris(r.c.clone().setY(r.c.y + 9), (this.world.mats && this.world.mats.rock) || this.M.bone, 6, 0.35, 3);
+          C().explode(r.c.clone().setY(r.c.y + 0.4), 2.4, DM.rock * this.dmgScale, { enemy: true, attacker: this.main, color: 0x7a6a58, knock: 5, shake: 0.4 });
+          G.fx.dust(r.c.clone().setY(r.c.y + 0.2), V(0, 1, 0), 0x6a5a48, 8);
         }
         const last = Math.max(...a.rk.map((r) => r.T), UP);
         if (a.t < last + 0.4) return false;
@@ -435,7 +436,7 @@
           let L = null; for (let d = step; d >= 0 && !L; d -= 1.5) { const x = this.pos.x + dx * d, z = this.pos.z + dz * d; if (this.inHall(x, z, 4) && this.free(x, 1.6, z, 1.2) && this.clearTo(x, z, this.alt, 2)) L = V(x, 0, z); }
           if (!L && this.inHall(this.pos.x, this.pos.z, 2)) L = V(this.pos.x, 0, this.pos.z);   // (straight down where it is)
           if (!L) { this._why = 'crawl: no ground'; return true; }
-          a.L = L; a.p0 = this.pos.clone(); a.a0 = this.alt; a.tele = G.fx.telegraph(L, 2.8, (LAND / this.atkRate() + 0.15) * this.atkRate(), 0xff5030); this.hint('crawl', '⚠ 這い寄り — 離れろ（地上は撃ちどき）');
+          a.L = L; a.p0 = this.pos.clone(); a.a0 = this.alt; a.tele = this.mark(L, 2.8, (LAND / this.atkRate() + 0.15) * this.atkRate(), 0xff5030, 1.4); this.hint('crawl', '⚠ 這い寄り — 離れろ（地上は撃ちどき）');
           G.sfx.monster(this.pos, 'snarl', 0.6, 0.9);
         }
         if (a.t < LAND) {
@@ -462,7 +463,7 @@
           if (!a.hitB && bt > BW + 0.1) {
             a.hitB = true; G.sfx.monster(this.pos, 'snarl', 1.0, 1.0); G.sfx.whoosh(0.5, 0.6);
             const rx = Pp.pos.x - a.o.x, rz = Pp.pos.z - a.o.z, along = rx * a.f.x + rz * a.f.z;
-            if (along > -1 && along < a.lu + 6 && segD(Pp.pos.x, Pp.pos.z, a.o, a.e) < 2.2 && Pp.pos.y < 2.5) { this.hit(DM.bite, 'melee', this.pos.clone()); Pp.vel.addScaledVector(a.f, 7); Pp.vel.y = Math.max(Pp.vel.y, 3.5); }
+            if (along > -1 && along < a.lu + 6 && segD(Pp.pos.x, Pp.pos.z, a.o, a.e) < 2.2 && Pp.pos.y < 2.3) { this.hit(DM.bite, 'melee', this.pos.clone()); Pp.vel.addScaledVector(a.f, 7); Pp.vel.y = Math.max(Pp.vel.y, 3.5); }
           }
           return false;
         }
@@ -560,14 +561,14 @@
   }
 
   // the attacks: k is what the group's big-move rule reads (multiboss.js: a swipe is a plain blow, all else a big move) and what the
-  // fairness floors read (bosses5.js)
+  // fairness floors read (bosses5.js); onto, how high a floor it gets to (bosses.js)
   const ATTACKS = [
-    { id: 'dive', k: 'swipe', min: 6, w: 2.6, wind: 1.3, p1: true },
-    { id: 'gust', k: 'breath', min: 3, max: 22, w: 1.8, wind: 1.75 },
-    { id: 'rings', k: 'slam', w: 1.6, wind: 0.9 },
-    { id: 'rocks', k: 'hail', min: 4, w: 1.4 },
-    { id: 'crawl', k: 'swipe', max: 22, w: 2.4, wind: 0.8 },
-    { id: 'chain', k: 'charge', min: 5, w: 2.6, wind: 1.3, reps: 3, phase: 2 },
+    { id: 'dive', k: 'swipe', min: 6, w: 2.6, wind: 1.3, p1: true, onto: 5 },
+    { id: 'gust', k: 'breath', min: 3, max: 22, w: 1.8, wind: 1.75, onto: 6 },
+    { id: 'rings', k: 'slam', w: 1.6, wind: 0.9, onto: 1.6 },
+    { id: 'rocks', k: 'hail', min: 4, w: 1.4, onto: 99 },
+    { id: 'crawl', k: 'swipe', max: 22, w: 2.4, wind: 0.8, onto: 2.2 },
+    { id: 'chain', k: 'charge', min: 5, w: 2.6, wind: 1.3, reps: 3, phase: 2, onto: 5 },
   ];
 
   // ================================================================ setting up (every script has run)

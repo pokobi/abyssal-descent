@@ -430,7 +430,7 @@
     if (!a.c) { a.c = this.pos.clone().setY(0); G.sfx.whoosh(0.5, 1.2); G.sfx.swing(true, 'blade'); }
     const d1 = ringWave(this, a, 'w1', a.c, 17, 18, 18, 0xd8e0ff, dt);
     let d2 = true;
-    if (this.phase > 1) { if (a.t > TW + 0.45) { if (!a.s2) { a.s2 = true; G.sfx.whoosh(0.5, 1.2); } d2 = ringWave(this, a, 'w2', a.c, 17, 18, 18, 0xff3050, dt); } else d2 = false; }
+    if (this.phase > 1) { if (a.t > TW + 1.1) { if (!a.s2) { a.s2 = true; G.sfx.whoosh(0.5, 1.2); } d2 = ringWave(this, a, 'w2', a.c, 17, 18, 18, 0xff3050, dt); } else d2 = false; }
     return d1 && d2;
   }
   // 影分身 (second phase): two shadow copies take up positions around you and all three cut through you, one after another
@@ -788,18 +788,18 @@
     const P = Pl(), n = this.phase > 1 ? 4 : 3;
     this.pose = 'aim'; this.face(P.pos, dt, 7);
     if (!a.s0) { a.s0 = true; G.sfx.mech('boltBack', 0, 1.6); }
-    while ((a.s || 0) < n && a.t >= 0.55 + (a.s || 0) * 0.3) {
+    while ((a.s || 0) < n && a.t >= 0.8 + (a.s || 0) * 0.45) {
       a.s = (a.s || 0) + 1;
       for (const hi of [2, 3]) {
         const from = this.J.arms[hi].hand.getWorldPosition(V());
-        const dir = P.chestPos().addScaledVector(P.vel, 0.15).sub(from).normalize();
-        for (let i = -1; i <= 1; i++) C().spawnProjectile({ kind: 'nail', pos: from.clone(), vel: dir.clone().applyAxisAngle(V(0, 1, 0), i * 0.17 + (hi === 2 ? -0.05 : 0.05)).multiplyScalar(32), owner: 'enemy', dmg: 6 * this.dmgScale, radius: 0.15, life: 2.5, attacker: this.main });
+        const dir = P.chestPos().sub(from).normalize();
+        for (let i = -1; i <= 1; i++) C().spawnProjectile({ kind: 'nail', pos: from.clone(), vel: dir.clone().applyAxisAngle(V(0, 1, 0), i * 0.1 + (hi === 2 ? -0.05 : 0.05)).multiplyScalar(32), owner: 'enemy', dmg: 6 * this.dmgScale, radius: 0.15, life: 2.5, attacker: this.main });
         G.fx.flash(from, 0xffd080, 8, 0.05, 4);
       }
       G.sfx.mech('click', 0, 1.8);
       G.sfx.mech('boltFwd', 0, 1.7);
     }
-    return a.t > 0.55 + n * 0.3 + 0.3;
+    return a.t > 0.8 + n * 0.45 + 0.3;
   }
   // 刃の独楽: it spins like a top with all four arms out and drifts after you; stay out of the circle
   function dollTop(a, dt) {

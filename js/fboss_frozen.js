@@ -551,7 +551,8 @@
       }
       choose(dh) {
         const rank = G.bosses.diffRank ? G.bosses.diffRank() : 1, free = !G.bosses.bigFree || G.bosses.bigFree(this);
-        const list = ATTACKS.filter((a) => (a.phase || 1) <= this.phase && (a.min ?? 0) <= dh && dh <= (a.max ?? 99) && (free || !G.bosses.isBig || !G.bosses.isBig(this, a)));
+        let list = G.bosses.reach(ATTACKS.filter((a) => (a.phase || 1) <= this.phase && (free || !G.bosses.isBig || !G.bosses.isBig(this, a))), dh);
+        if (!list.length && free && G.bosses.standY() > 0.5) list = ATTACKS.filter((a) => a.id === 'icicles'); // (on a ledge its tusks and trunk do not get to, before its breath wakes: the ice is brought down on them)
         if (!list.length) { this.cd = 0.4; return; }
         const wt = (a) => (a.w || 1) * (a.id === this.last ? 0.2 : 1) * (a.id === this.last2 ? 0.6 : 1) * (a.heavy && G.bosses.heavyMul ? G.bosses.heavyMul() : 1);
         let tot = 0; for (const a of list) tot += wt(a);
@@ -576,28 +577,28 @@
       // 牙の薙ぎ払い: the head swung out to one side and low, the tusks dragged across its front at the height of your knees (jump);
       // in the last phase it comes back the other way
       a_sweep(a, dt) {
-        const s = this.ps, W = a.wind || (this.phase >= 3 ? 0.8 : 0.95), SW = 0.5, dir = a.rev ? -1 : 1;
+        const s = this.ps, W = a.wind || (this.phase >= 3 ? 0.8 : 0.95), SW = 0.5, dir = a.rev ? -1 : 1, fy = this.swingY(a, W); // (fy: the floor the tusks go over, theirs: bosses.js)
         const c = this.pos.clone().addScaledVector(this.fwd(), 5.2);
         if (!a.tele) { a.tele = G.fx.telegraph(c, 5.6, W - a.t, 0xff5030); G.sfx.attackWind(this.pos, true); this.hint(a, 'sweep', '⚠ 牙の薙ぎ払い — 跳べ'); } else if (a.t < W) G.fx.teleMove(a.tele, c);
         if (a.t < W) {
           this.face(Pl().pos, dt, 2.5);
           const k = seg(a.t, 0, W * 0.8);
-          Object.assign(s, { bh: -0.35 * k, bp: 0.12 * k, br: 0.08 * k * dir, byw: 0.3 * k * dir, nk: lerp(0.18, 0.5, k), nyw: 0.75 * k * dir, hp: lerp(0.12, 0.35, k), hr: 0.25 * k * dir, tc: 1.5, tb: 0.1, ear: 0.3 * k, ffz: 0.4 * k, hfz: -0.2 * k });
+          Object.assign(s, { bh: (-0.35 + fy * BU) * k, bp: 0.12 * k, br: 0.08 * k * dir, byw: 0.3 * k * dir, nk: lerp(0.18, 0.5 - fy * NU, k), nyw: 0.75 * k * dir, hp: lerp(0.12, 0.35, k), hr: 0.25 * k * dir, tc: 1.5, tb: 0.1, ear: 0.3 * k, ffz: 0.4 * k, hfz: -0.2 * k });
           this.pr = 5; return false;
         }
         const k = sm(c01((a.t - W) / SW)), ang = lerp(0.75, -0.85, k) * dir;
-        Object.assign(s, { bh: -0.45, bp: 0.16, br: -0.08 * dir * (k * 2 - 1), byw: lerp(0.3, -0.35, k) * dir, nk: 0.55, nyw: ang, hp: 0.4, hr: lerp(0.25, -0.3, k) * dir, tc: 1.6, tb: 0.15, ear: 0.5, ffz: 0.4, hfz: -0.2 });
+        Object.assign(s, { bh: -0.45 + fy * BU, bp: 0.16, br: -0.08 * dir * (k * 2 - 1), byw: lerp(0.3, -0.35, k) * dir, nk: 0.55 - fy * NU, nyw: ang, hp: 0.4, hr: lerp(0.25, -0.3, k) * dir, tc: 1.6, tb: 0.15, ear: 0.5, ffz: 0.4, hfz: -0.2 });
         this.pr = 26;
         if (!a.done && k > 0.45) {
           a.done = true;
           const P = Pl(), f = this.fwd();
           G.sfx.whoosh(0.8, 0.6); G.sfx.monster(this.pos, 'roar', 0.5, 0.5);
-          G.vfx.slash(this.pos.clone().setY(0.9), f, 9, 2.8, 0xd8f0ff, { tilt: 0.05 * dir, dur: 0.2, r0: 3, cw: dir < 0 });
-          if (hd(P.pos, c) < 6.1 && P.pos.y < 0.9) { // (the circle drawn, no more: its back and flanks are clear)
+          G.vfx.slash(this.pos.clone().setY(fy + 0.9), f, 9, 2.8, 0xd8f0ff, { tilt: 0.05 * dir, dur: 0.2, r0: 3, cw: dir < 0 });
+          if (hd(P.pos, c) < 6.1 && this.swept(a, 0.9)) { // (the circle drawn, no more: its back and flanks are clear)
             this.hit(DM.sweep, 'melee', this.pos.clone()); P.vel.x += -f.z * 10 * dir; P.vel.z += f.x * 10 * dir; P.vel.y = Math.max(P.vel.y, 4); }
           for (let i = 0; i < 6; i++) { const an = this.yaw + lerp(-1.3, 1.3, i / 5); G.fx.dust(V(this.pos.x + Math.sin(an) * 7, 0.3, this.pos.z + Math.cos(an) * 7), UP, 0xd8e8f0, 3); }
         }
-        if (a.t > W + SW && this.phase >= 3 && !a.rev) { this.act = Object.assign({}, a, { t: W - 0.45, wind: W, rev: true, done: false, tele: null }); return false; }
+        if (a.t > W + SW && this.phase >= 3 && !a.rev) { this.act = Object.assign({}, a, { t: W - 0.45, wind: W, rev: true, done: false, tele: null, fy: undefined }); return false; }
         return a.t > W + SW + 0.75;
       }
       // 牙の突き上げ: head down, tusks levelled, a lunge and a heave up - straight ahead of it, a narrow lane (step aside)
@@ -616,7 +617,7 @@
         if (!a.done && k > 0.6) {
           a.done = true; const P = Pl(), v = P.pos.clone().sub(a.from).setY(0), along = v.dot(a.dir), side = Math.abs(v.x * a.dir.z - v.z * a.dir.x);
           G.sfx.whoosh(0.5, 0.9); G.sfx.monster(this.pos, 'roar', 0.55, 0.6); Pl().addShake(0.25);
-          if (along > -1 && along < 11.5 && side < 2.2 && P.pos.y < 4) { this.hit(DM.gore, 'melee', this.pos.clone()); P.vel.addScaledVector(a.dir, 7); P.vel.y = Math.max(P.vel.y, 9); }
+          if (along > -1 && along < 11.5 && side < 2.2 && P.pos.y < 3.6) { this.hit(DM.gore, 'melee', this.pos.clone()); P.vel.addScaledVector(a.dir, 7); P.vel.y = Math.max(P.vel.y, 9); }
           G.fx.dust(this.pos.clone().addScaledVector(a.dir, 6).setY(0.3), UP, 0xd8e8f0, 8);
         }
         return a.t > W + TH + 0.65;
@@ -631,19 +632,20 @@
         }
         if (a.t < W) {
           if (a.t < W * 0.6) { this.face(Pl().pos, dt, 2.4); this.aimTrunk(a.c, Pl().pos); G.fx.teleMove(a.tele, a.c); }
+          else a.ty = this.floorOf(); // (ty: what it comes down on)
           const k = seg(a.t, 0, W * 0.85);
           Object.assign(s, { bh: 0.2 * k, bp: -0.1 * k, nk: lerp(0.18, -0.35, k), hp: lerp(0.12, -0.45, k), tb: lerp(-0.12, -2.6, k), tc: lerp(0.95, -1.6, k), jaw: 0.35 * k, ear: 0.6 * k, hfz: -0.3 * k });
           this.pr = 5; return false;
         }
         const k = c01((a.t - W) / DN), back = seg(a.t, W + DN + 0.45, W + DN + 1.0);
-        Object.assign(s, { bh: lerp(0.2, -0.3, k) + 0.3 * back, bp: lerp(-0.1, 0.2, k) - 0.2 * back, nk: lerp(-0.35, 0.65, k) - 0.45 * back, hp: lerp(-0.45, 0.5, k) - 0.35 * back, tb: lerp(-2.6, -0.9, k) + 0.75 * back, tc: lerp(-1.6, 0.2, k) + 0.75 * back, jaw: 0.1, ffz: 0.3 * k, hfz: -0.3 });
+        Object.assign(s, { bh: lerp(0.2, -0.3 + (a.ty || 0) * BU * 0.6, k) + 0.3 * back, bp: lerp(-0.1, 0.2, k) - 0.2 * back, nk: lerp(-0.35, 0.65 - (a.ty || 0) * TU, k) - 0.45 * back, hp: lerp(-0.45, 0.5, k) - 0.35 * back, tb: lerp(-2.6, -0.9, k) + 0.75 * back, tc: lerp(-1.6, 0.2, k) + 0.75 * back, jaw: 0.1, ffz: 0.3 * k, hfz: -0.3 });
         this.pr = k < 1 ? 40 : 8;
         if (k >= 1 && !a.done) {
-          a.done = true; const P = Pl(), c = a.c;
-          G.fx.explosion(c.clone().setY(0.3), 2, 0xbfe8ff, { decal: false, noRing: true }); G.fx.sparks(c.clone().setY(0.4), UP, 16, 0xe0f4ff, 6);
+          a.done = true; const P = Pl(), c = a.c.clone(); c.y = this.landY(c);
+          G.fx.explosion(c.clone().setY(c.y + 0.3), 2, 0xbfe8ff, { decal: false, noRing: true }); G.fx.sparks(c.clone().setY(c.y + 0.4), UP, 16, 0xe0f4ff, 6);
           G.vfx.spikes(G.vfx.ringPts(c.clone(), 1.8, 7), { kind: 'ice', r: 0.5, h: 1.0, n: 1, dur: 0.9 });
           G.sfx.ice(c); G.sfx.explosion(c, 0.8); P.addShake(0.45);
-          if (hd(P.pos, c) < 2.6 && P.pos.y < 2.5) { this.hit(DM.trunk, 'aoe', c); P.vel.y = Math.max(P.vel.y, 5); }
+          if (hd(P.pos, c) < 2.6 && this.over() < 2.5) { this.hit(DM.trunk, 'aoe', c); P.vel.y = Math.max(P.vel.y, 5); }
           this.freezeAt(c, 2.6, this.phase >= 2 ? 9 : 6.5);
         }
         return a.t > W + DN + 1.05;
@@ -687,15 +689,16 @@
           a.down = true; a.t0 = a.t; const P = Pl(), c = a.qc;
           G.fx.explosion(c.clone().setY(0.3), 2.4, 0xbfe8ff, { decal: false, noRing: true }); G.fx.dust(c.clone().setY(0.3), UP, 0xd8e8f0, 20);
           G.sfx.explosion(c, 1.3); G.sfx.frostBreak(); P.addShake(0.7);
-          const q = hd(P.pos, c) < 3.2 && P.pos.y < 1.5; if (q) { this.hit(DM.quake, 'aoe', c); P.vel.y = Math.max(P.vel.y, 5); }
+          const q = hd(P.pos, c) < 3.2 && this.over() < 1; // (a plain jump goes over it)
+          if (q) { this.hit(DM.quake, 'aoe', c); P.vel.y = Math.max(P.vel.y, 5); }
           this.ringFrom(c, 9, 14, DM.quake, 0); if (q) this.rings[0].hit = a.lh = true; // (one stamp, one blow: it threw you up, and the ring and the rows came under you as you fell)
         }
         if (a.down) {
           const T = (a.t - a.t0), P = Pl();
           for (const l of a.lanes) {
             const f = Math.min(l.len, T * 17);
-            while (l.sp < f) { const q = l.sp; l.sp += 1.6; const p = l.from.clone().addScaledVector(l.d, q); G.vfx.spikes([p], { kind: 'ice', r: 0.9, h: 2.2, n: 2, dur: 1.4 }); if (Math.random() < 0.35) G.fx.sparks(p.clone().setY(0.6), UP, 3, 0xe0f4ff, 4); }
-            if (!a.lh && !this.rings[0].hit && P.pos.y < 1.6) { // (one of the rows, once: side by side near its feet they lie over one another)
+            while (l.sp < f) { const q = l.sp; l.sp += 1.6; const p = l.from.clone().addScaledVector(l.d, q); p.y = this.landY(p); G.vfx.spikes([p], { kind: 'ice', r: 0.9, h: 2.2, n: 2, dur: 1.4 }); if (Math.random() < 0.35) G.fx.sparks(p.clone().setY(p.y + 0.6), UP, 3, 0xe0f4ff, 4); }
+            if (!a.lh && !this.rings[0].hit && this.over() < 1.6) { // (one of the rows, once: side by side near its feet they lie over one another)
               const v = P.pos.clone().sub(l.from), al = v.x * l.d.x + v.z * l.d.z, sd = Math.abs(v.x * l.d.z - v.z * l.d.x); if (al > 0 && al < f && al > f - 3 && sd < 1.4) { a.lh = true; if (this.rings[0]) this.rings[0].hit = true; this.hit(DM.lane, 'aoe', P.pos.clone()); P.vel.y = Math.max(P.vel.y, 7); } }
           }
           if (!a.ice && T > 0.1) { a.ice = true; G.sfx.ice(this.pos); }
@@ -731,7 +734,7 @@
           Object.assign(s, { bh: -0.25, bp: 0.14, nk: 0.55, hp: 0.25, tc: 1.9, tb: 0.45, ear: 1, tail: 0.6 });
           this.pr = 8;
           const P = Pl(), v = P.pos.clone().sub(this.pos).setY(0), al = v.dot(a.dir), sd = Math.abs(v.x * a.dir.z - v.z * a.dir.x);
-          if (!a.hitP && al > -1 && al < 6.5 && (P.pos.x - a.from.x) * a.dir.x + (P.pos.z - a.from.z) * a.dir.z < a.L + 3.4 && sd < 3.2 && P.pos.y < 3.5) { // (not past the lane's end)
+          if (!a.hitP && al > -1 && al < 6.5 && (P.pos.x - a.from.x) * a.dir.x + (P.pos.z - a.from.z) * a.dir.z < a.L + 3.4 && sd < 3.2 && P.pos.y < 3.3) { // (not past the lane's end)
             a.hitP = true; this.hit(DM.charge, 'melee', this.pos.clone()); const sg = (v.x * a.dir.z - v.z * a.dir.x) > 0 ? 1 : -1; P.vel.x += a.dir.z * 11 * sg + a.dir.x * 8; P.vel.z += -a.dir.x * 11 * sg + a.dir.z * 8; P.vel.y = Math.max(P.vel.y, 6); }
           if (Math.random() < dt * 10) G.fx.dust(this.pos.clone().setY(0.2), UP, 0xd8e8f0, 3);
           if (blocked || hd(this.pos, a.from) >= a.L - 0.05) {
@@ -744,7 +747,7 @@
         const k = seg(a.t, a.stop, a.stop + 0.6);
         Object.assign(s, { bh: -0.25 + 0.25 * k, bp: 0.14 - 0.2 * k * (1 - k) * 4, nk: lerp(0.55, 0.1, k), hp: 0.1, tc: 1.2, tb: 0, ear: 0.6, ffz: 0.6 * (1 - k) });
         if (a.t - a.stop < 0.3 && Math.random() < dt * 20) G.fx.dust(this.pos.clone().addScaledVector(a.dir, 2).setY(0.2), UP, 0xd8e8f0, 3);
-        if (this.phase >= 3 && !a.again && a.t > a.stop + 0.45) { this.act = { id: 'charge', k: 'charge', t: W * 0.35, step: 0, again: true, call: true, say: a.say }; return false; }
+        if (this.phase >= 3 && !a.again && a.t > a.stop + 0.45) { this.act = { id: 'charge', k: 'charge', onto: a.onto, t: W * 0.35, step: 0, again: true, call: true, say: a.say }; return false; }
         return a.t > a.stop + 0.7;
       }
       // 吹雪の息: the beast draws in the cold, the frost sucked into its trunk, then breathes it out along a cone that follows you
@@ -776,7 +779,7 @@
             a.tk = 0.25; G.sfx.foeSkill && G.sfx.foeSkill('wind', from, 'ice');
             const P2 = Pl(), c = P2.chestPos(), v = c.clone().sub(from), dl = v.length(), fx = Math.sin(a.aim), fz = Math.cos(a.aim);
             const bx = c.x - this.pos.x, bz = c.z - this.pos.z, cosA = (bx * fx + bz * fz) / (Math.hypot(bx, bz) || 1); // (in the fan shown, which opens from its body: measured from the trunk's end, one straight before it was missed)
-            if (hd(c, this.pos) < R + 0.5 && cosA > Math.cos(HALF + 0.03)) {
+            if (hd(c, this.pos) < R + 0.5 && cosA > Math.cos(HALF + 0.03) && v.y < dl * Math.sin(HALF - 0.09)) { // (nor over it: it blows a little downward)
               const h = G.world.raycast ? G.world.raycast(from, v.clone().normalize(), dl) : null;
               if (!(h && h.t < dl - 0.5)) { this.hit(DM.breath, 'aoe', P2.pos.clone()); P2.st.slow = Math.max(P2.st.slow || 0, 1.2); }
             }
@@ -826,13 +829,13 @@
       // a patch of frozen floor (slows whoever stands on it)
       freezeAt(c, r, dur) {
         if (!floorOK(c.x, c.z)) return;
-        const h = G.vfx.area ? G.vfx.area(V(c.x, 0.02, c.z), r, 'frost', dur, {}) : null;
-        this.patches.push({ x: c.x, z: c.z, r, t: dur, h });
+        const [q, r2] = G.bosses.poolAt(c, r), h = G.vfx.area ? G.vfx.area(V(q.x, q.y + 0.02, q.z), r2, 'frost', dur, {}) : null;
+        this.patches.push({ x: q.x, y: q.y, z: q.z, r: r2, t: dur, h });
       }
       tickPatches(dt) {
         if (!this.patches.length) return;
         const P = Pl();
-        for (const p of this.patches) { p.t -= dt; if (p.t > 0 && Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < p.r && P.pos.y < 0.5) P.st.slow = Math.max(P.st.slow || 0, 0.3); }
+        for (const p of this.patches) { p.t -= dt; if (p.t > 0 && Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < p.r && Math.abs(P.pos.y - p.y) < 0.5) P.st.slow = Math.max(P.st.slow || 0, 0.3); }
         this.patches = this.patches.filter((p) => p.t > 0 && floorOK(p.x, p.z));
       }
       // rings of frost along the floor (a node each: a guest's copy is shown them)
@@ -842,18 +845,18 @@
         for (let i = 0; i < 3; i++) {
           const w = this.rings[i]; if (!w || !w.live) continue;
           w.r += w.sp * dt * this.atkRate();
-          const d = hd(P.pos, w.c);
-          if (!w.hit && Math.abs(d - w.r) < 0.8 && P.pos.y < 0.8) { w.hit = true; this.hit(w.dmg, 'aoe', P.pos.clone()); P.vel.y = Math.max(P.vel.y, 4); }
+          const d = hd(P.pos, w.c); this.runs(w, w.c, w.r, w.sp * this.atkRate(), w.rmax, 0xbfe8ff, 1.6);
+          if (!w.hit && Math.abs(d - w.r) < 0.8 && this.over(1.6) < 0.8) { w.hit = true; this.hit(w.dmg, 'aoe', P.pos.clone()); P.vel.y = Math.max(P.vel.y, 4); }
           if (Math.random() < 0.5) { const an = Math.random() * PI * 2; G.fx.dust(V(w.c.x + Math.cos(an) * w.r, 0.2, w.c.z + Math.sin(an) * w.r), UP, 0xe0f0ff, 1); }
           if (w.r >= w.rmax) w.live = false;
         }
       }
       // an icicle off the vault onto p: a mark, then the fall
       dropIcicle(p, T) {
-        const w = this.world; p.x = U.clamp(p.x, 2, w.W - 2); p.z = U.clamp(p.z, 2, (w.arenaD || w.D) - 2); p.y = 0;
+        const w = this.world; p.x = U.clamp(p.x, 2, w.W - 2); p.z = U.clamp(p.z, 2, (w.arenaD || w.D) - 2); p.y = this.landY(p);
         if (!floorOK(p.x, p.z)) return;
         const slot = this.falls.length < 10 ? this.falls.length : this.falls.findIndex((f) => !f.live); if (slot < 0) return;
-        G.bosses.loose(G.fx.telegraph(p.clone(), 1.6, T, 0xff5030));
+        G.bosses.loose(this.mark(p.clone(), 1.6, T, 0xff5030, 3));
         this.falls[slot] = { p: p.clone(), t: 0, T, live: true, i: slot };
       }
       putAway() { for (const f of this.falls) if (f) f.live = false; for (const w of this.rings) if (w) w.live = false; }
@@ -862,12 +865,12 @@
         for (const f of this.falls) {
           if (!f || !f.live) continue;
           f.t += dt * this.atkRate();
-          f.y = f.t < f.T - 0.45 ? top : lerp(top, 0.2, Math.pow(c01((f.t - (f.T - 0.45)) / 0.45), 2));
+          f.y = f.t < f.T - 0.45 ? top : lerp(top, f.p.y + 0.2, Math.pow(c01((f.t - (f.T - 0.45)) / 0.45), 2));
           if (f.t >= f.T) {
             f.live = false; const c = f.p;
-            G.fx.sparks(c.clone().setY(0.4), UP, 18, 0xd8f0ff, 6); G.fx.debris(c.clone().setY(0.6), this.M.ice, 6, 0.35, 6);
+            G.fx.sparks(c.clone().setY(c.y + 0.4), UP, 18, 0xd8f0ff, 6); G.fx.debris(c.clone().setY(c.y + 0.6), this.M.ice, 6, 0.35, 6);
             G.vfx.spikes([c.clone()], { kind: 'ice', r: 0.6, h: 1.5, n: 2, dur: 0.8 }); G.sfx.ice(c);
-            if (hd(P.pos, c) < 1.6 && P.pos.y < 3) this.hit(DM.icicle, 'aoe', c.clone());
+            if (hd(P.pos, c) < 1.6 && this.felt(c, 1.6, 3)) this.hit(DM.icicle, 'aoe', c.clone());
           }
         }
       }
@@ -1033,16 +1036,18 @@
   }
   const _wc = new THREE.Color();
 
-  // the attacks: k is what the group's big-move rule reads (multiboss.js: a swipe is a plain blow, all else a big move)
+  const BU = 0.45, NU = 0.3, TU = 0.22; // (over a floor 1 m up: the body so much higher and the neck so much lifted for the tusks' sweep, both, less, for the trunk's blow)
+
+  // the attacks: k is what the group's big-move rule reads (multiboss.js: a swipe is a plain blow, all else a big move); onto, how high a floor it gets to (bosses.js)
   const ATTACKS = [
-    { id: 'sweep', k: 'swipe', max: 9.5, w: 2.6, winds: [0.95, 0.95, 0.8] }, // (winds: its wind-up by stage; without one of its own BS.fair gives a blow 0.7)
-    { id: 'gore', k: 'swipe', max: 10, w: 2.2, winds: [0.85] },
-    { id: 'trunk', k: 'trunk', min: 3.5, max: 15, w: 2.2 },
-    { id: 'stomp', k: 'stomp', w: 1.6 },
-    { id: 'charge', k: 'charge', min: 8, w: 2.0, winds: [1.05] },
-    { id: 'breath', k: 'blizzard', min: 3, max: 16, w: 1.7, phase: 2 },
-    { id: 'icicles', k: 'icicles', w: 1.5, phase: 2 },
-    { id: 'pulse', k: 'pulse', w: 1.6, phase: 3 },
+    { id: 'sweep', k: 'swipe', max: 9.5, w: 2.6, winds: [0.95, 0.95, 0.8], onto: 2.4 }, // (winds: its wind-up by stage; without one of its own BS.fair gives a blow 0.7)
+    { id: 'gore', k: 'swipe', max: 10, w: 2.2, winds: [0.85], onto: 3.5 },
+    { id: 'trunk', k: 'trunk', min: 3.5, max: 15, w: 2.2, onto: 3.2 },
+    { id: 'stomp', k: 'stomp', w: 1.6, onto: 1.6 },
+    { id: 'charge', k: 'charge', min: 8, w: 2.0, winds: [1.05], onto: 3.2 },
+    { id: 'breath', k: 'blizzard', min: 3, max: 16, w: 1.7, phase: 2, onto: 99 },
+    { id: 'icicles', k: 'icicles', w: 1.5, phase: 2, onto: 99 },
+    { id: 'pulse', k: 'pulse', w: 1.6, phase: 3, onto: 1.6 },
   ];
 
   // ================================================================ setting up (every script has run)

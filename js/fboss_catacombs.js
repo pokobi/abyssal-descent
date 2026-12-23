@@ -327,7 +327,7 @@
       lampW(out) { return this.J.lamp.getWorldPosition(out || V()); }
       atkRate() { const cap = [1.15, 1.25, 1.35, 1.45][G.bosses.diffRank ? G.bosses.diffRank() : 1]; return Math.min(this.speedK * this.tempo, cap); }
       hit(dmg, src, pos) { this.hurtPlayer(dmg, src, pos); }
-      blast(c, r, dmg, col) { C().explode(c.clone().setY(0.4), r, dmg * this.dmgScale, { enemy: true, attacker: this.main, color: col || 0x9a8a6a, knock: 6, shake: 0.4 }); }
+      blast(c, r, dmg, col) { C().explode(c.clone().setY(c.y + 0.4), r, dmg * this.dmgScale, { enemy: true, attacker: this.main, color: col || 0x9a8a6a, knock: 6, shake: 0.4 }); }
       bones(p, n) { G.fx.debris(p, this.M.bone, n || 8, 0.2, 7); G.fx.dust(p.clone().setY(0.2), UP, 0x6a5e4c, n || 8); }
       end(cd) { this.act = null; this.jaw = 0; this.hpit = 0; this.cd = cd ?? [1.5, 1.15][this.phase - 1] / this.speedK; }
       // the head's place moved straight (kept in the hall, off fallen floor)
@@ -372,7 +372,7 @@
       }
       choose(dh) {
         const rank = G.bosses.diffRank ? G.bosses.diffRank() : 1, free = !G.bosses.bigFree || G.bosses.bigFree(this);
-        const list = ATTACKS.filter((a) => (a.phase || 1) <= this.phase && (a.min ?? 0) <= dh && dh <= (a.max ?? 99) && (a.diff || 0) <= rank && (free || !G.bosses.isBig || !G.bosses.isBig(this, a)));
+        const list = G.bosses.reach(ATTACKS.filter((a) => (a.phase || 1) <= this.phase && (a.diff || 0) <= rank && (free || !G.bosses.isBig || !G.bosses.isBig(this, a))), dh);
         if (!list.length) { this.cd = 0.4; return; }
         const wt = (a) => (a.w || 1) * (a.id === this.last ? 0.25 : 1) * (a.heavy && G.bosses.heavyMul ? G.bosses.heavyMul() : 1);
         let tot = 0; for (const a of list) tot += wt(a);
@@ -420,7 +420,7 @@
           const P = Pl(), ex = this.pos.x - x0, ez = this.pos.z - z0, el = Math.hypot(ex, ez);
           if (!a.hit && el > 1e-4) {
             const px = P.pos.x - x0, pz = P.pos.z - z0, u = U.clamp((px * ex + pz * ez) / (el * el), 0, 1), d = Math.hypot(px - ex * u, pz - ez * u);
-            if (d < 1.7 * RK && P.pos.y < 2.8 * RK) { a.hit = true; this.hit(DM.bite, 'melee', this.pos.clone()); P.vel.addScaledVector(a.dir, 10); P.vel.y = Math.max(P.vel.y, 4); }
+            if (d < 1.7 * RK && P.pos.y < 3.1) { a.hit = true; this.hit(DM.bite, 'melee', this.pos.clone()); P.vel.addScaledVector(a.dir, 10); P.vel.y = Math.max(P.vel.y, 4); }
           }
           if (!a.wh) { a.wh = true; G.sfx.whoosh(0.8, 0.5); }
           return false;
@@ -436,29 +436,29 @@
       // 尾の薙ぎ: the head runs a tight circle and the whole body sweeps round after it, low over the floor (jump it as it passes,
       // or get out of its reach)
       a_lash(a, dt) {
-        const W = a.wind || 0.95, SP = this.phase >= 2 ? 0.95 : 1.05, R0 = 2.3 * K, RW = 7.4 * K, turns = this.phase >= 2 ? 1.5 : 1;
+        const W = a.wind || 0.95, SP = this.phase >= 2 ? 0.95 : 1.05, R0 = 2.3 * K, RW = 7.4 * K, turns = this.phase >= 2 ? 1.5 : 1, fy = this.swingY(a, W); // (fy: the floor the body goes over, theirs: bosses.js)
         if (!a.c) {
           a.c = this.pos.clone().addScaledVector(this.fwd(), R0).setY(0); inHall(this.world, a.c, 3);
           a.a0 = Math.atan2(this.pos.x - a.c.x, this.pos.z - a.c.z); a.dir = Math.random() < 0.5 ? 1 : -1; a.pa = null; a.hits = 0;
           a.tele = G.fx.telegraph(a.c, RW, W + 0.2, 0xff5030); this.hint('lash', '⚠ 体の薙ぎ払い — 跳ぶか離れろ'); G.sfx.attackWind(this.pos, true);
         }
-        if (a.t < W) { const k = seg(a.t, 0, W); this.hy = lerp(BH, 0.75 * K, k); this.hpit = 0.25 * k; this.jaw = 0.4; this.gait += dt * 8; return false; }
+        if (a.t < W) { const k = seg(a.t, 0, W); this.hy = lerp(BH, 0.75 * K + fy, k); this.hpit = 0.25 * k; this.jaw = 0.4; this.gait += dt * 8; return false; }
         const t = a.t - W;
         if (t < SP) {
           const k = sm(t / SP), an = a.a0 + a.dir * k * turns * PI * 2;
           const x0 = this.pos.x, z0 = this.pos.z;
-          this.headTo(a.c.x + Math.sin(an) * R0, a.c.z + Math.cos(an) * R0); this.hy = 0.8 * K;
+          this.headTo(a.c.x + Math.sin(an) * R0, a.c.z + Math.cos(an) * R0); this.hy = 0.8 * K + fy;
           this.yaw = Math.atan2(this.pos.x - x0, this.pos.z - z0) || this.yaw;
           // the body passing over where you stand (anywhere in its reach): unless you are in the air
           const P = Pl(), d = hd(P.pos, a.c), pa = Math.atan2(P.pos.x - a.c.x, P.pos.z - a.c.z), ba = an - a.dir * 0.9;
-          if (a.pa !== null && d < RW) { const was = U.wrapAngle(a.pa - pa), now = U.wrapAngle(ba - pa); if (Math.sign(was) !== Math.sign(now) && Math.abs(now) < 1.2 && P.pos.y < 0.9 && a.hits < 1) { a.hits++; this.hit(DM.lash, 'melee', a.c.clone()); const kd = P.pos.clone().sub(a.c).setY(0).normalize(); P.vel.addScaledVector(kd, 11); P.vel.y = Math.max(P.vel.y, 4.5); } }
+          if (a.pa !== null && d < RW) { const was = U.wrapAngle(a.pa - pa), now = U.wrapAngle(ba - pa); if (Math.sign(was) !== Math.sign(now) && Math.abs(now) < 1.2 && this.swept(a, 0.9) && a.hits < 1) { a.hits++; this.hit(DM.lash, 'melee', a.c.clone()); const kd = P.pos.clone().sub(a.c).setY(0).normalize(); P.vel.addScaledVector(kd, 11); P.vel.y = Math.max(P.vel.y, 4.5); } }
           a.pa = ba;
           a.sq = (a.sq || 0) - dt; if (a.sq <= 0) { a.sq = 0.18; G.sfx.whoosh(0.5, 0.6); }
           if (Math.random() < dt * 30) { const an2 = Math.random() * PI * 2, rr = U.rand(2, RW); G.fx.dust(V(a.c.x + Math.sin(an2) * rr, 0.2, a.c.z + Math.cos(an2) * rr), UP, 0x6a5e4c, 1); }
           this.gait += dt * 14;
           return false;
         }
-        const k = seg(t, SP, SP + 0.6); this.hy = lerp(0.8 * K, BH, k); this.hpit = 0;
+        const k = seg(t, SP, SP + 0.6); this.hy = lerp(0.8 * K + fy, BH, k); this.hpit = 0;
         return t > SP + 0.7;
       }
       // 骨片吐き: reared up, the fangs wide, bone shards spat in fans at you (into cover, or sideways out of the fan)
@@ -522,7 +522,7 @@
           if (!a.out && this.hy > 0) {
             a.out = true; this.bones(a.c.clone().setY(0.4), 18); G.sfx.explosion(a.c, 0.9); G.sfx.breakObj && G.sfx.breakObj(a.c, 'stone'); P.addShake(0.6);
             G.fx.decal && G.fx.decal(a.c.clone().setY(0.02), UP, 'scorch', 3.4, true, 0x2a241c);
-            if (hd(P.pos, a.c) < 2.7 * RK && P.pos.y < 3.5 * RK) { this.hit(DM.dive, 'aoe', a.c.clone()); P.vel.y = Math.max(P.vel.y, 8); const kd = P.pos.clone().sub(a.c).setY(0); if (kd.lengthSq() > 1e-4) P.vel.addScaledVector(kd.normalize(), 6); }
+            if (hd(P.pos, a.c) < 2.7 * RK && P.pos.y < 5) { this.hit(DM.dive, 'aoe', a.c.clone()); P.vel.y = Math.max(P.vel.y, 8); const kd = P.pos.clone().sub(a.c).setY(0); if (kd.lengthSq() > 1e-4) P.vel.addScaledVector(kd.normalize(), 6); }
           }
           return false;
         }
@@ -569,7 +569,7 @@
         }
         if (!a.sq) {
           a.sq = true;
-          if (hd(P.pos, a.c) < R - 0.3 && P.pos.y < 3) { this.hit(DM.coil, 'melee', a.c.clone()); P.st.slow = Math.max(P.st.slow || 0, 1.5); P.vel.y = Math.max(P.vel.y, 3); }
+          if (hd(P.pos, a.c) < R - 0.3 && P.pos.y < 2.8) { this.hit(DM.coil, 'melee', a.c.clone()); P.st.slow = Math.max(P.st.slow || 0, 1.5); P.vel.y = Math.max(P.vel.y, 3); }
           for (let i = 0; i < 10; i++) { const an = (i / 10) * PI * 2; G.fx.dust(V(a.c.x + Math.sin(an) * R, 0.3, a.c.z + Math.cos(an) * R), UP, 0x6a5e4c, 3); }
           G.sfx.bones && G.sfx.bones(a.c, 1); G.sfx.breakObj && G.sfx.breakObj(a.c, 'stone'); P.addShake(0.4);
         }
@@ -590,14 +590,14 @@
             const c = i === 0 ? P.pos.clone().addScaledVector(P.vel, 0.4) : P.pos.clone().add(V(Math.cos(i * 2.4 + tr) * U.rand(2.6, 8), 0, Math.sin(i * 2.4 + tr) * U.rand(2.6, 8)));
             c.y = 0; inHall(w, c, 2.5);
             if (a.marks.some((m) => hd(m.c, c) < 2.4 * RK) || !floorOK(c.x, c.z)) continue;
-            const T = TL + i * 0.12; a.marks.push({ c, T: a.t + T, f: false, done: false }); G.fx.telegraph(c, 1.8 * RK, T, 0xff4020); i++;
+            const T = TL + i * 0.12; c.y = this.landY(c); a.marks.push({ c, T: a.t + T, f: false, done: false }); this.mark(c, 1.8 * RK, T, 0xff4020); i++;
           }
         }
         this.hy = 5 * K + Math.sin(a.t * 18) * 0.12; this.hpit = -0.9; this.gait += dt * 12;
         for (const m of a.marks) {
           if (!m.f && a.t >= m.T - 0.4 * this.atkRate()) { m.f = true; // (it falls for 0.4 real seconds: there as the mark is full)
-            C().spawnProjectile({ kind: 'rock', pos: V(m.c.x, 10.6, m.c.z), vel: V(0, -26, 0), owner: 'enemy', dmg: DM.rain * 0.3 * this.dmgScale, radius: 0.35, life: 0.4, attacker: this.main }); }
-          if (!m.done && a.t >= m.T) { m.done = true; this.blast(m.c, 1.8 * RK, DM.rain); this.bones(m.c.clone().setY(0.4), 7); G.sfx.bones && G.sfx.bones(m.c, 0.5); }
+            C().spawnProjectile({ kind: 'rock', pos: V(m.c.x, m.c.y + 10.6, m.c.z), vel: V(0, -26, 0), owner: 'enemy', dmg: DM.rain * 0.3 * this.dmgScale, radius: 0.35, life: 0.4, attacker: this.main }); }
+          if (!m.done && a.t >= m.T) { m.done = true; this.blast(m.c, 1.8 * RK, DM.rain); this.bones(m.c.clone().setY(m.c.y + 0.4), 7); G.sfx.bones && G.sfx.bones(m.c, 0.5); }
         }
         if (!a.marks.every((m) => m.done)) return false;
         a.dn = a.dn || a.t;
@@ -698,14 +698,14 @@
     };
   }
 
-  // the attacks: k is what the group's big-move rule reads (multiboss.js: a swipe is a plain blow, all else a big move)
+  // the attacks: k is what the group's big-move rule reads (multiboss.js: a swipe is a plain blow, all else a big move); onto, how high a floor it gets to (ontoLow: its warning line; bosses.js)
   const ATTACKS = [
-    { id: 'bite', k: 'swipe', max: 14 * RK, w: 3, winds: [0.95] }, // (winds: its wind-up by stage; without one of its own BS.fair gives a blow 0.7)
-    { id: 'lash', k: 'whirl', max: 8 * RK, w: 1.8 },
-    { id: 'spit', k: 'swipe', min: 7 * RK, max: 45, w: 2, winds: [0.85] },
-    { id: 'dive', k: 'dive', min: 5 * RK, max: 45, w: 1.6 },
-    { id: 'coil', k: 'coil', max: 18 * RK, w: 1.6, phase: 2 },
-    { id: 'rain', k: 'rain', w: 1.4, phase: 2 },
+    { id: 'bite', k: 'swipe', max: 14 * RK, w: 3, winds: [0.95], onto: 3 }, // (winds: its wind-up by stage; without one of its own BS.fair gives a blow 0.7)
+    { id: 'lash', k: 'whirl', max: 8 * RK, w: 1.8, onto: 2.4 },
+    { id: 'spit', k: 'swipe', min: 7 * RK, max: 45, w: 2, winds: [0.85], onto: 99, ontoLow: 20 },
+    { id: 'dive', k: 'dive', min: 5 * RK, max: 45, w: 1.6, onto: 4.9 },
+    { id: 'coil', k: 'coil', max: 18 * RK, w: 1.6, phase: 2, onto: 2.7 },
+    { id: 'rain', k: 'rain', w: 1.4, phase: 2, onto: 99 },
   ];
 
   // ================================================================ setting up (every script has run)

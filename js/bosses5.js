@@ -32,9 +32,17 @@
   // applied to every attack a guardian picks, whatever its spec says: wind-ups you can read (in real seconds, after the guardian's
   // own speed-up), short combos, a ring fired right after a blink that leaves gaps, shots you can sidestep, blink strikes you can leave
   const MINW = { swipe: 0.42, charge: 0.5, leap: 0.45, slam: 0.55, volley: 0.38, pull: 0.45, breath: 0.5, nova: 0.5, blink: 0.3 };
+  // Some need longer than that for the size of what they strike: by whose move it is, the least from its warning to its blow (leapx: to each
+  // landing), in real seconds too - no difficulty and no later stage makes it shorter. One that takes longer already is left as it is
+  const WARN = { ashdrake: { swipe: 0.9, breath: 0.9, leapx: 0.7 }, ossuary: { swipe: 1 }, behemoth: { swipe: 0.85 }, hollowknight: { swipe: 0.85 }, warden: { swipe: 0.85 },
+    cerberus: { swipe: 0.75, breath: 0.7 }, minotaur: { swipe: 0.75, leapx: 0.7 }, weaver: { swipe: 0.75, leapx: 0.7 }, boneking: { swipe: 0.75 }, houndlord: { swipe: 0.7, leapx: 0.7 }, madman: { swipe: 0.65 } };
+  BS.warnOf = (boss, k) => (boss && boss.def && WARN[boss.def.id] && WARN[boss.def.id][k]) || 0;
   BS.fair = function (a, boss) {
-    const rate = boss && boss.atkRate ? boss.atkRate() : 1;
+    const rate = boss && boss.atkRate ? boss.atkRate() : 1, T = BS.warnOf(boss, a.k) * rate; // (T: that least, on its own clock)
     if (MINW[a.k] !== undefined) a.wind = Math.max(a.wind ?? 0.7, MINW[a.k] * rate);
+    if (a.k === 'swipe' && BS.slow(a.wind) < T) a.wind = T > BS.TELE_SHORT + 1e-3 ? T : T - BS.TELE_ADD; // (BS.slow lengthens a short one: it is what comes out of it that counts)
+    if (a.k === 'breath') a.wind = Math.max(a.wind, T);
+    if (a.k === 'leapx') a.w0 = Math.max(a.w0 ?? 0.38, T - (a.air ?? 0.5));
     if (a.k === 'nova' && a.max === 0) { a.n = Math.min(a.n || 16, 11); a.wind = Math.max(a.wind, 0.6 * rate); a.speed = Math.min(a.speed || 14, 11); }
     const rank = BS.diffRank();
     if (a.k === 'volley') { // a fan you can slip through: at most 4 shots (5 in hard+), with a lane of about 0.3 rad between neighbours

@@ -1495,8 +1495,8 @@
         z.tick = Math.max(z.tick, -gap) + gap;
         const dmg = z.dps * iv;
         if (z.enemy) {
-          // hazard to the player
-          if (Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < r && Math.abs(pl.pos.y - p.y) < 2 && !(G.Shrine && G.Shrine.cut(p, pl.pos))) {
+          // hazard to the player (flat: it lies on its own floor, and is not felt up on something that stands in it)
+          if (Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < r && Math.abs(pl.pos.y - p.y) < 2 && !(z.flat && Math.abs(G.bosses.standY() - p.y) > 0.6) && !(G.Shrine && G.Shrine.cut(p, pl.pos))) {
             if (z.kind === 'web') { pl.st.slow = Math.max(pl.st.slow || 0, 0.7); }
             else C.damagePlayer(dmg, { src: 'aoe', elem: z.kind === 'acid' ? 'poison' : z.elem, pos: p, blW: z.blW, blA: z.blA || G.Blame.zone(z.kind), tl: z.tl, tick: true });
           }

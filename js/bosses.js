@@ -1025,9 +1025,136 @@
   BS.order = ['colossus', 'wyrm', 'archon', 'executioner', 'broodmother'];
   // The height of what "the player" stands on, or is over in the air (a block, a plinth, an upper floor; the floor of a hall is 0)
   BS.standY = function () {
-    const w = G.world; if (P.grounded || !w || !w.floorBelow) return P.pos.y;
+    const w = G.world; if ((P.grounded && !BS.swapMerc) || !w || !w.floorBelow) return P.pos.y; // (the mercenary's feet, while it goes for that one: yours tell nothing of them)
     const y = w.floorBelow(P.pos.x, P.pos.y + 0.05, P.pos.z); return y > -50 ? y : -Infinity;
   };
+  // ---------------- the floors over a hall's own: the tops of its cover, its rubble, its ledges
+  // A guardian strikes along the floor of the one it goes for. Each attack in its list says how high a floor it gets to (onto, in metres over
+  // the hall's; ontoLow, where what runs along the floor gets less far than the rest of it: a throw goes anywhere, the drag back does not).
+  // On a floor up to there it is as on the hall's: the shock is jumped from there, the swing goes over it, its warnings and its shocks are
+  // drawn on it too, cut to its edges. Higher than that it does not reach, and it takes a move that does (BS.reach). Nothing it does is
+  // changed for one on the hall's own floor.
+  let mover = null; // (the guardian whose move is being run)
+  const lowOf = (b, up) => { const a = b.act; return up ?? (a ? a.ontoLow ?? (a.onto < 50 ? a.onto : 0) : 0); }; // (99, a throw or a shot: its marks are laid one by one, mark)
+  // The floor under the one it goes for. In the air it is the lower of the one left and the one beneath: who jumps onto a block over a shock
+  // has jumped the shock. (Looked at every step, move: the floor left is that one's own - nothing is kept from another it went for before,
+  // the mercenary or another player, nor of one carried off elsewhere)
+  const underOf = function (b) {
+    let s = BS.standY(); const x = P.pos.x, z = P.pos.z;
+    if (BS.swapMerc) b._sx = NaN;
+    else { if (P.grounded || !(Math.hypot(x - b._sx, z - b._sz) < 3)) b._stood = s; else if (b._stood < s) s = b._stood; b._sx = x; b._sz = z; }
+    return s > 0.05 ? s : 0;
+  };
+  // That floor's height, where a blow that gets up to `up` reaches it; else 0
+  Boss.prototype.floorOf = function (up) { const s = underOf(this); return s <= lowOf(this, up) + 0.05 ? s : 0; };
+  // How far their feet are over the floor a shock runs along (Infinity: they stand where it does not get)
+  Boss.prototype.over = function (up) { const s = underOf(this); return s > lowOf(this, up) + 0.05 ? Infinity : P.pos.y - s; };
+  // The floor a low swing goes round over: theirs, as it is 0.3 s before it comes (W: when it does, on the attack's clock). And whether they
+  // are at its height: their feet lower than h over that floor, and they not down off it, under the swing
+  Boss.prototype.swingY = function (a, W) { if (a.fy === undefined || a.t < W - 0.3 * (this.atkRate || this.rate).call(this)) a.fy = this.floorOf(); return a.fy; };
+  Boss.prototype.swept = function (a, h) { const y = P.pos.y - (a.fy || 0); return y < h && y > -0.9; };
+  // Where something thrown at p, or let fall on it, comes down: on the floor of the one it is meant for if that goes on as far as p, else the hall's
+  // (up: how high it can come down, the attack's own unless given)
+  Boss.prototype.landY = function (p, up) { const s = this.floorOf(up ?? (this.act && this.act.onto) ?? 99), w = G.world; if (!(s > 0) || !w.floorBelow) return 0; const y = w.floorBelow(p.x, s + 0.4, p.z); return y > 0 && Math.abs(y - s) < 0.5 ? y : 0; };
+  // The box round the floor at height y that p stands on [x, z, half x, half z], out to its edges; null where there is none
+  const tops = new WeakMap();
+  BS.topBox = function (x, y, z) {
+    const w = G.world; if (!w || !w.query || !w.floorBelow) return null;
+    let L = tops.get(w); if (!L) tops.set(w, (L = []));
+    for (const m of [0.01, 0.45]) for (const q of L) if (Math.abs(q.y - y) < 0.06 && Math.abs(x - q.b[0]) <= q.b[2] + m && Math.abs(z - q.b[1]) <= q.b[3] + m) return q.b;
+    const flat = (c) => Math.abs(c.y1 - y) < 0.12, at = (px, pz) => Math.abs(w.floorBelow(px, y + 0.3, pz) - y) < 0.12;
+    let c = null; for (const k of w.query(x - 0.4, y - 0.12, z - 0.4, x + 0.4, y + 0.05, z + 0.4)) if (flat(k) && (!c || (k.x1 - k.x0) * (k.z1 - k.z0) > (c.x1 - c.x0) * (c.z1 - c.z0))) c = k;
+    if (!c) return null;
+    // (what joins on at the same height, all along a side, belongs to it: out to 12 m from there)
+    const e = [Math.max(c.x0, x - 12), Math.max(c.z0, z - 12), Math.min(c.x1, x + 12), Math.min(c.z1, z + 12)];
+    for (let i = 0, still = 0; i < 48 && still < 4; i++) {
+      const s = i % 4, X = s % 2 === 0, far = s > 1, lim = (X ? x : z) + (far ? 12 : -12), a0 = X ? e[1] : e[0], a1 = X ? e[3] : e[2], n = Math.max(2, Math.ceil((a1 - a0) / 0.5)), out = e[s] + (far ? 0.1 : -0.1); let to = lim, ok = Math.abs(e[s] - (X ? x : z)) < 11.9;
+      for (let j = 0; ok && j <= n; j++) {
+        const q = a0 + 0.05 + (a1 - a0 - 0.1) * j / n, px = X ? out : q, pz = X ? q : out; if (!at(px, pz)) { ok = false; break; }
+        let b = far ? -Infinity : Infinity; for (const k of w.query(px - 0.01, y - 0.12, pz - 0.01, px + 0.01, y + 0.05, pz + 0.01)) if (flat(k)) b = far ? Math.max(b, X ? k.x1 : k.z1) : Math.min(b, X ? k.x0 : k.z0);
+        to = far ? Math.min(to, b) : Math.max(to, b);
+      }
+      if (ok && (far ? to > e[s] + 0.05 : to < e[s] - 0.05)) { e[s] = to; still = 0; } else still++;
+    }
+    const b = [(e[0] + e[2]) / 2, (e[1] + e[3]) / 2, (e[2] - e[0]) / 2, (e[3] - e[1]) / 2];
+    if (L.length > 60) L.shift(); L.push({ y, b }); return b;
+  };
+  // The place and the size of a pool r wide at p on whatever is under it there: on top of something it keeps to its edges
+  BS.poolAt = function (p, r) {
+    const w = G.world, y = w && w.floorBelow ? w.floorBelow(p.x, p.y + 0.5, p.z) : 0, b = y > 0.2 ? BS.topBox(p.x, y, p.z) : null;
+    if (!b) return [V(p.x, 0, p.z), r];
+    const q = Math.min(r, b[2], b[3]); return [V(U.clamp(p.x, b[0] - b[2] + q, b[0] + b[2] - q), y, U.clamp(p.z, b[1] - b[3] + q, b[1] + b[3] - q)), q];
+  };
+  // The moves of a list to choose among for one dh away: in reach, and - for one standing up on something - such as get up there; no more
+  // than one of those at this distance, then the ones for farther off with it (right under a ledge is no place to be safe in either)
+  BS.reach = function (list, dh) {
+    const s = BS.standY(), at = (a) => (a.min ?? 0) <= dh && dh <= (a.max ?? 99);
+    if (!(s > 0.5)) return list.filter(at);
+    const hi = list.filter((a) => (a.onto ?? 99) >= s + 0.3), l = hi.filter(at);
+    return l.length > 1 ? l : hi.filter((a) => dh <= (a.max ?? 99));
+  };
+  // Its warnings and its shocks, kept while they last: what lies on the hall's floor lies on theirs too
+  const fxT = G.fx.telegraph, fxL = G.fx.teleLine, fxN = G.vfx.nova;
+  const keep = (n) => { if (mover && lowOf(mover) > 0) (mover._low || (mover._low = [])).push(Object.assign(n, { a: mover.act, hi: n.y + lowOf(mover), tops: [] })); };
+  const noted = (o, dy) => { if (mover && o && o.m) keep({ o, gen: o.gen, y: o.m.position.y - dy }); return o; };
+  G.fx.telegraph = function () { return noted(fxT.apply(G.fx, arguments), 0.06); };
+  G.fx.teleLine = function () { return noted(fxL.apply(G.fx, arguments), 0.07); };
+  G.vfx.nova = function (c, r, dur, o) { if (mover && o && o.style === 'shock' && !o.clip) keep({ nova: [c.clone(), r, dur, o], y: c.y, t: 0 }); return fxN.apply(G.vfx, arguments); };
+  // (what a guardian lays down that lies on the hall's floor only, whatever its move)
+  const quiet = BS.quiet = (fn) => { const m = mover; mover = null; try { return fn(); } finally { mover = m; } };
+  // The mark of something that comes down on p (p.y: on which floor), felt up to h over it: cut to that floor, and on the hall's below it
+  // where the round goes over the edge and the blow gets down there
+  Boss.prototype.mark = function (p, r, dur, col, h) {
+    const b = p.y > 0.2 ? BS.topBox(p.x, p.y, p.z) : null, on = b || undefined; let below = null;
+    if (b && p.y < r * 0.8 && (Math.abs(p.x - b[0]) + r > b[2] || Math.abs(p.z - b[1]) + r > b[3])) below = quiet(() => G.fx.telegraph(V(p.x, 0, p.z), r, dur, col));
+    const o = quiet(() => G.fx.telegraph(p, r, dur, col, undefined, on));
+    (this._low || (this._low = [])).push({ o, gen: o.gen, y: p.y, a: this.act, hi: p.y + (h ?? r * 0.9), tops: below ? [{ o: below, gen: below.gen, b: null, y: 0 }] : [] });
+    return o;
+  };
+  // and whether one standing r or nearer to it is struck by it: from the floor it lies on up to h over it, and down to where the round lies on
+  // the hall's floor too
+  Boss.prototype.felt = function (p, r, h) { const y = P.pos.y - p.y; return y < h && y > -r * 0.8; };
+  const farthest = (b, x, z) => Math.hypot(Math.abs(x - b[0]) + b[2], Math.abs(z - b[1]) + b[3]);
+  // A ring of its own (a mesh of its body's, run out along the hall's floor: w, whatever it is kept in) at r from c, going sp m/s out to
+  // rmax: over the floor of the one it goes for it runs as a shock of the same pace (hw: half the width of what hurts)
+  Boss.prototype.runs = function (w, c, r, sp, rmax, col, up, hw) {
+    const s = this.floorOf(up); if (!(s > 0.2) || r >= rmax) return;
+    const b = BS.topBox(P.pos.x, s, P.pos.z), T = w.tops || (w.tops = []); if (!b || T.includes(b) || r > farthest(b, c.x, c.z)) return;
+    T.push(b); quiet(() => G.vfx.nova(V(c.x, s, c.z), rmax, rmax / sp, { style: 'shock', dome: false, lin: true, clip: b, at: r / sp, ground: col, hw: hw || 0.8 }));
+  };
+  const overBox = (o, b) => {
+    const m = o.m, u = m.material.uniforms, dx = b[0] - m.position.x, dz = b[1] - m.position.z;
+    if (!(u.uLane.value > 0.5)) return Math.hypot(Math.max(0, Math.abs(dx) - b[2]), Math.max(0, Math.abs(dz) - b[3])) < o.r;
+    const s = Math.sin(m.rotation.y), c = Math.cos(m.rotation.y), as = Math.abs(s), ac = Math.abs(c);
+    return Math.abs(dx * c - dz * s) < u.uHW.value + b[2] * ac + b[3] * as && Math.abs(dx * s + dz * c) < u.uHL.value + b[2] * as + b[3] * ac;
+  };
+  function lay(b, dt) {
+    const L = b._low; if (!L || !L.length) return;
+    const a = b.act, FX = G.fx, s = underOf(b), box = s > 0.2 ? BS.topBox(P.pos.x, s, P.pos.z) : null;
+    b._low = L.filter((n) => {
+      const o = n.o, live = o ? o.active && o.gen === n.gen : (n.t += dt) < n.nova[2], fy = n.a && n.a === a ? a.fy : undefined;
+      // (one laid up there goes where the one below goes and ends with it; a low swing's, once it goes over another floor)
+      n.tops = n.tops.filter((q) => {
+        if (!q.o) return true; if (!q.o.active || q.o.gen !== q.gen) return false;
+        if (!live || (fy !== undefined && Math.abs(fy - q.y) > 0.1)) { FX.endTelegraph(q.o); return false; }
+        q.o.free = o.free; const p = q.o.m.position; p.x = o.m.position.x; p.z = o.m.position.z; q.o.m.rotation.y = o.m.rotation.y; return true;
+      });
+      if (!live) return false;
+      if (!box || s < n.y + 0.2 || s > n.hi + 0.05 || (fy !== undefined && Math.abs(fy - s) > 0.1) || n.tops.some((q) => q.b === box)) return true;
+      if (!o) {
+        const [c, r, dur, w] = n.nova; n.tops.push({ b: box });
+        if (Math.hypot(Math.max(0, Math.abs(c.x - box[0]) - box[2]), Math.max(0, Math.abs(c.z - box[1]) - box[3])) < r) G.vfx.nova(V(c.x, s, c.z), r, dur, Object.assign({}, w, { clip: box, at: n.t }));
+        return true;
+      }
+      const m = o.m, u = m.material.uniforms, lane = u.uLane.value > 0.5, left = o.ml - o.t;
+      if (left < 0.03 || !overBox(o, box) || !FX.teleAll().some((z) => !z.active && (z.m.material.uniforms.uLane.value > 0.5) === lane)) return true; // (none to spare: those on the hall's floor come first)
+      const c = V(m.position.x, s + 0.02, m.position.z), y = m.rotation.y, d = V(Math.sin(y), 0, Math.cos(y)).multiplyScalar(u.uHL.value);
+      const q = lane ? FX.teleLine(c.clone().sub(d), c.clone().add(d), u.uHW.value * 2, left, o.col, box) : FX.telegraph(c, o.r, left, o.col, u.uFan.value < 3.15 ? [y, u.uFan.value] : undefined, box);
+      q.t = o.t; q.ml = o.ml; q.free = o.free; n.tops.push({ o: q, gen: q.gen, b: box, y: s }); // (as full as the one below, and called off only as it is: multiboss.js)
+      return true;
+    });
+  }
+  const move = (b, dt) => { underOf(b); mover = b; try { return hurried(b, dt); } finally { mover = null; } };
   // How high a leap of b from a to c (h high in the open) goes under what hangs over its way (world.js arcRoom)
   BS.arcOf = (b, a, c, h) => { const w = b.world || G.world; return w && w.arcRoom ? w.arcRoom(a, c, h, (b.J && b.J.height) || (b.main && b.main.height) || 3, BS.radiusOf(b) * 0.5) : h; };
   // Where a guardian's leap at `to` comes down: `to` itself where its arc (h high at its middle) goes over all that stands between; else as
@@ -1111,9 +1238,9 @@
     if (!has) b.onMerc = false;
     b._hadAct = has;
     const mc = b.onMerc && BS.mercOf();
-    if (!mc) { BS.swapMerc = null; hurried(b, dt); return; }
+    if (!mc) { BS.swapMerc = null; move(b, dt); lay(b, dt); return; }
     const back = G.combat.standIn(mc.ent.pos, mc); BS.swapMerc = mc;
-    try { hurried(b, dt); } finally { BS.swapMerc = null; back(); }
+    try { move(b, dt); lay(b, dt); } finally { BS.swapMerc = null; back(); }
   };
   // the moment a guardian falls: its creations, fields, shots, warnings and summoned minions go with it
   BS.purgeHazards = function (b) {

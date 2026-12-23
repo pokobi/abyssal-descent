@@ -21,6 +21,7 @@
   const BACK = 1.5, HAUL = 1.3, WALLF = 0.15;   // taken: from behind, while hauling the ram back, the shield wall's front
   const CK = 1.55;                  // the sculpted shapes' cell, over the one written at each
   const K = 2.2;                    // modelled at a man's measure, stood 2.2 times as tall
+  const GU = 0.25, RU = 0.125;      // the low sweep over a floor 1 m up: the ram's grip so much higher, its head tipped up so much
 
   const U = G.U, V = U.V, PI = Math.PI;
   const c01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v), lerp = (a, b, k) => a + (b - a) * k, sm = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => sm(c01((t - a) / (b - a)));
@@ -278,7 +279,7 @@
       headW(out) { return this.J.ram.localToWorld((out || V()).set(0, 0, 1.6)); }
       atkRate() { const cap = [1.15, 1.25, 1.35, 1.45][G.bosses.diffRank ? G.bosses.diffRank() : 1]; return Math.min(this.speedK * this.tempo, cap); }
       hit(dmg, src, pos) { this.hurtPlayer(dmg, src, pos); }
-      blast(c, r, dmg, col) { C().explode(c.clone().setY(0.4), r, dmg * this.dmgScale, { enemy: true, attacker: this.main, color: col || 0x8a6a48, knock: 6, shake: 0.5 }); }
+      blast(c, r, dmg, col) { C().explode(c.clone().setY(c.y + 0.4), r, dmg * this.dmgScale, { enemy: true, attacker: this.main, color: col || 0x8a6a48, knock: 6, shake: 0.5 }); }
       end(cd) { this.act = null; this.stuck = false; this.wallOn = false; this.cd = cd ?? [1.6, 1.2][this.phase - 1] / this.speedK; }
       inHall(x, z, m) { const w = this.world; return x > m && x < w.W - m && z > m && z < (w.arenaD || w.D) - m && floorOK(x, z); }
       update(dt) {
@@ -308,7 +309,7 @@
       tread(dt) { const ph = Math.sin(this.walk), was = this.ph0 || 0; this.ph0 = ph; if ((was < 0) !== (ph < 0)) { Pl().addShake(0.06); if (Math.random() < 0.5) G.fx.dust(this.pos.clone().setY(0.1), V(0, 1, 0), 0x6a5a48, 2); } }
       choose(dh) {
         const rank = G.bosses.diffRank ? G.bosses.diffRank() : 1, free = !G.bosses.bigFree || G.bosses.bigFree(this);
-        const list = ATTACKS.filter((a) => (a.phase || 1) <= this.phase && (a.min ?? 0) <= dh && dh <= (a.max ?? 99) && (free || !G.bosses.isBig || !G.bosses.isBig(this, a)));
+        const list = G.bosses.reach(ATTACKS.filter((a) => (a.phase || 1) <= this.phase && (free || !G.bosses.isBig || !G.bosses.isBig(this, a))), dh);
         if (!list.length) { this.cd = 0.4; return; }
         const wt = (a) => (a.w || 1) * (a.id === this.last ? 0.25 : 1) * (a.heavy && G.bosses.heavyMul ? G.bosses.heavyMul() : 1);
         let tot = 0; for (const a of list) tot += wt(a);
@@ -355,7 +356,7 @@
           if (!a.done && k > 0.7) {
             a.done = true; const Pp = Pl(), hp = this.headW();
             G.sfx.whoosh(0.9, 0.4); G.fx.dust(hp.setY(0.3), a.f, 0x6a5a48, 8); Pp.addShake(0.3);
-            if (segD(Pp.pos.x, Pp.pos.z, a.o, a.e) < 1.9 && (Pp.pos.x - a.o.x) * a.f.x + (Pp.pos.z - a.o.z) * a.f.z > -0.4 && Pp.pos.y < 3.5) { // (not one behind him)
+            if (segD(Pp.pos.x, Pp.pos.z, a.o, a.e) < 1.9 && (Pp.pos.x - a.o.x) * a.f.x + (Pp.pos.z - a.o.z) * a.f.z > -0.4 && Pp.pos.y < 3) { // (not one behind him)
               this.hit(DM.thrust, 'melee', this.pos.clone()); Pp.vel.addScaledVector(a.f, 12); Pp.vel.y = Math.max(Pp.vel.y, 3.5); }
           }
           return false;
@@ -365,22 +366,22 @@
       }
       // 横薙ぎ: the ram swung round low at knee height in front (jump it)
       a_sweep(a, dt) {
-        const s = this.ps, W = Math.max(a.wind || 1.0, 0.8), SW = 0.4, R = 8;
+        const s = this.ps, W = Math.max(a.wind || 1.0, 0.8), SW = 0.4, R = 8, fy = this.swingY(a, W); // (fy: the floor it goes over, theirs: bosses.js)
         if (!a.tele) { a.tele = G.fx.telegraph(this.pos.clone().setY(0), R, W, 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('sweep', '⚠ 横薙ぎ — 跳んでかわせ'); }
         if (a.t < W) {
           this.face(Pl().pos, dt, 2.5);
           const k = seg(a.t, 0, W * 0.75);
-          Object.assign(s, { pit: lerp(0.14, 0.45, k), yaw: -0.8 * k, hy: -0.22 * k, gx: -0.3, gy: lerp(1.12, 0.78, k), gz: lerp(-0.04, -0.2, k), ry: lerp(0.36, -1.7, k), re: lerp(-0.1, -0.32, k), lf: 0.3, rf: -0.25, lx: 0.12, rx: -0.12 });
+          Object.assign(s, { pit: lerp(0.14, 0.45, k), yaw: -0.8 * k, hy: -0.22 * k, gx: -0.3, gy: lerp(1.12, 0.78 + fy * GU, k), gz: lerp(-0.04, -0.2, k), ry: lerp(0.36, -1.7, k), re: lerp(-0.1, -0.32 + fy * RU, k), lf: 0.3, rf: -0.25, lx: 0.12, rx: -0.12 });
           this.pr = 6; return false;
         }
         const k = sm(c01((a.t - W) / SW)), th = lerp(-1.7, 1.9, k);
-        Object.assign(s, { pit: 0.45, yaw: lerp(-0.8, 0.9, k), hy: -0.24, gx: Math.sin(th) * 0.3 - 0.05, gy: 0.78, gz: Math.cos(th) * 0.3, ry: th, re: -0.34, lf: 0.3, rf: -0.25, lx: 0.12, rx: -0.12 });
+        Object.assign(s, { pit: 0.45, yaw: lerp(-0.8, 0.9, k), hy: -0.24, gx: Math.sin(th) * 0.3 - 0.05, gy: 0.78 + fy * GU, gz: Math.cos(th) * 0.3, ry: th, re: -0.34 + fy * RU, lf: 0.3, rf: -0.25, lx: 0.12, rx: -0.12 });
         this.pr = 34;
         if (!a.done && k > 0.5) {
           a.done = true;
           const Pp = Pl(), f = this.fwd(), dh = this.playerDistH(), tx = (Pp.pos.x - this.pos.x) / (dh || 1), tz = (Pp.pos.z - this.pos.z) / (dh || 1);
-          G.sfx.whoosh(0.8, 0.45); G.vfx.slash(this.pos.clone().setY(0.9), f, R, 2.4, 0xc8b090, { tilt: 0.05, dur: 0.18, r0: 2.4, cw: false });
-          if (dh < R + 0.3 && f.x * tx + f.z * tz > -0.35 && Pp.pos.y < 0.7) { this.hit(DM.sweep, 'melee', this.pos.clone()); Pp.vel.x += -f.z * 10; Pp.vel.z += f.x * 10; Pp.vel.y = Math.max(Pp.vel.y, 4); }
+          G.sfx.whoosh(0.8, 0.45); G.vfx.slash(this.pos.clone().setY(fy + 0.9), f, R, 2.4, 0xc8b090, { tilt: 0.05, dur: 0.18, r0: 2.4, cw: false });
+          if (dh < R + 0.3 && f.x * tx + f.z * tz > -0.35 && this.swept(a, 0.7)) { this.hit(DM.sweep, 'melee', this.pos.clone()); Pp.vel.x += -f.z * 10; Pp.vel.z += f.x * 10; Pp.vel.y = Math.max(Pp.vel.y, 4); }
           for (let i = 0; i < 6; i++) { const an = this.yaw + lerp(-1.4, 1.4, i / 5); G.fx.dust(V(this.pos.x + Math.sin(an) * 6.5, 0.2, this.pos.z + Math.cos(an) * 6.5), V(0, 1, 0), 0x6a5a48, 2); }
         }
         return a.t > W + SW + 0.75;
@@ -409,7 +410,7 @@
           a.hitD = true; const Pp = Pl(), c = a.c;
           G.fx.explosion(c.clone().setY(0.3), 1.8, 0x7a5a3a, { decal: false, noRing: true }); G.fx.debris(c.clone().setY(0.4), (G.world.mats && G.world.mats.rock) || this.M.stone, 12, 0.28, 9);
           G.fx.decal(c.clone().setY(0.02), V(0, 1, 0), 'scorch', 3.4, true, 0x2a2018); G.sfx.explosion(c, 1.2); Pp.addShake(0.6);
-          if (hd(Pp.pos, c) < 2.8 && Pp.pos.y < 2.2) { this.hit(DM.slam, 'aoe', c); Pp.vel.y = Math.max(Pp.vel.y, 5); }
+          if (hd(Pp.pos, c) < 2.8 && this.over() < 2.2) { this.hit(DM.slam, 'aoe', c); Pp.vel.y = Math.max(Pp.vel.y, 5); }
           this.stuck = true;
         }
         if (a.t >= W + DN + CR && !a.done) {
@@ -418,11 +419,11 @@
           let hit = false; // (the three run together near their root: one blow, not one for each)
           for (const l of a.L) {
             G.fx.endTeleLine && G.fx.endTeleLine(l.tele);
-            const pts = []; for (let i = 1, n = Math.round(LEN / 2); i <= n; i++) { const p = l.o.clone().lerp(l.e, i / n); if (this.inHall(p.x, p.z, 1)) pts.push(p); }
+            const pts = []; for (let i = 1, n = Math.round(LEN / 2); i <= n; i++) { const p = l.o.clone().lerp(l.e, i / n); if (this.inHall(p.x, p.z, 1)) { p.y = this.landY(p); pts.push(p); } }
             if (pts.length) G.vfx.spikes(pts, { kind: 'rock', r: WID / 2 + 0.2, h: 1.6, n: 3, dur: 0.6, step: 0.012 });
             for (let i = 1; i <= 4; i++) { const p = l.o.clone().lerp(l.e, i / 4.5); G.fx.dust(p, V(0, 1, 0), 0x6a5a48, 4); }
-            if (!hit && segD(Pp.pos.x, Pp.pos.z, l.o, l.e) < WID / 2 + 0.4 && Pp.pos.y < 1.8) { hit = true; this.hit(DM.crack, 'aoe', l.o); Pp.vel.y = Math.max(Pp.vel.y, 5); }
-            if (this.phase >= 2) for (let i = 2; i <= 8; i += 3) { const p = l.o.clone().lerp(l.e, i / 9); if (this.inHall(p.x, p.z, 1)) C().zone(p, 1.8, 4, 'fire', DM.fire * this.dmgScale, { enemy: true, elem: 'fire' }); }
+            if (!hit && segD(Pp.pos.x, Pp.pos.z, l.o, l.e) < WID / 2 + 0.4 && this.over() < 1.8) { hit = true; this.hit(DM.crack, 'aoe', l.o); Pp.vel.y = Math.max(Pp.vel.y, 5); }
+            if (this.phase >= 2) for (let i = 2; i <= 8; i += 3) { const p = l.o.clone().lerp(l.e, i / 9); if (this.inHall(p.x, p.z, 1)) C().zone(p, 1.8, 4, 'fire', DM.fire * this.dmgScale, { enemy: true, elem: 'fire', flat: true }); }
           }
         }
         if (a.t < W + DN + CR + 0.9) { this.stuck = true; return false; }
@@ -448,7 +449,7 @@
           const moved = Math.hypot(this.pos.x - bx, this.pos.z - bz);
           this.tread(dt * 2); if (Math.random() < dt * 14) G.fx.dust(this.pos.clone().setY(0.15), V(0, 1, 0), 0x6a5a48, 2);
           const Pp = Pl();
-          if (!a.hitP && hd(Pp.pos, this.pos) < 2.8 && Pp.pos.y < 3.5) { a.hitP = true; this.hit(DM.charge, 'melee', this.pos.clone()); Pp.vel.addScaledVector(a.f, 9); Pp.vel.x += -a.f.z * 6; Pp.vel.z += a.f.x * 6; Pp.vel.y = Math.max(Pp.vel.y, 5); }
+          if (!a.hitP && hd(Pp.pos, this.pos) < 2.8 && Pp.pos.y < 3.3) { a.hitP = true; this.hit(DM.charge, 'melee', this.pos.clone()); Pp.vel.addScaledVector(a.f, 9); Pp.vel.x += -a.f.z * 6; Pp.vel.z += a.f.x * 6; Pp.vel.y = Math.max(Pp.vel.y, 5); }
           if (left <= 0.5 || (moved < 0.02 && a.t > W + 0.2) || a.t > W + 3) {
             a.stop = a.t; const c = this.headW().setY(0), Pp2 = Pl();
             G.fx.explosion(c.clone().setY(0.6), 2.2, 0x7a5a3a, { decal: false, noRing: true }); G.fx.debris(c.clone().setY(1.2), (G.world.mats && G.world.mats.rock) || this.M.stone, 14, 0.3, 9); G.sfx.explosion(c, 1.4); Pp2.addShake(0.7);
@@ -459,14 +460,14 @@
             for (let i = 0; i < n; i++) {
               let p = null;
               for (let tr = 0; tr < 8 && !p; tr++) { const q = i < 2 ? Pp2.pos.clone().add(V(U.rand(-1.5, 1.5), 0, U.rand(-1.5, 1.5))) : c.clone().add(V(U.rand(-8, 8), 0, U.rand(-8, 8))); q.y = 0; if (this.inHall(q.x, q.z, 2)) p = q; }
-              if (p) a.rocks.push({ c: p, T: a.t + 1.1 + i * 0.12, done: false, tele: G.fx.telegraph(p, 2.4, 1.1 + i * 0.12, 0xff5030) });
+              if (p) { p.y = this.landY(p, 99); a.rocks.push({ c: p, T: a.t + 1.1 + i * 0.12, done: false, tele: this.mark(p, 2.4, 1.1 + i * 0.12, 0xff5030) }); }
             }
             this.hint('rubble', '⚠ 瓦礫 — 印から離れろ');
           }
           return false;
         }
         Object.assign(s, lowered, { pit: 0.55, hp: -0.35 });
-        if (a.rocks) for (const r of a.rocks) if (!r.done && a.t >= r.T) { r.done = true; this.blast(r.c, 2.4, DM.rubble, 0x7a6a58); G.fx.debris(r.c.clone().setY(3), (G.world.mats && G.world.mats.rock) || this.M.stone, 6, 0.3, 4); }
+        if (a.rocks) for (const r of a.rocks) if (!r.done && a.t >= r.T) { r.done = true; this.blast(r.c, 2.4, DM.rubble, 0x7a6a58); G.fx.debris(r.c.clone().setY(r.c.y + 3), (G.world.mats && G.world.mats.rock) || this.M.stone, 6, 0.3, 4); }
         if (a.t < a.stop + 0.9) { this.stuck = true; return false; }
         return this.haul(a, a.stop + 0.9, 0.6) && (!a.rocks || a.rocks.every((r) => r.done));
       }
@@ -491,15 +492,15 @@
           a.land = [];
           for (let i = 0; i < n; i++) {
             const t = aim.clone().addScaledVector(side, (i - (n - 1) / 2) * 3.2 + U.rand(-0.4, 0.4)).addScaledVector(dir, U.rand(-1.5, 1.5));
-            t.x = U.clamp(t.x, 3, w.W - 3); t.z = U.clamp(t.z, 3, (w.arenaD || w.D) - 3); t.y = 0;
+            t.x = U.clamp(t.x, 3, w.W - 3); t.z = U.clamp(t.z, 3, (w.arenaD || w.D) - 3); t.y = this.landY(t);
             const T = U.clamp(hd(from, t) / 20, 0.8, 1.35), g = 18;
             const vel = V((t.x - from.x) / T, (t.y - from.y + 0.5 * g * T * T) / T, (t.z - from.z) / T);
             C().spawnProjectile({ kind: 'boulder', pos: from.clone(), vel, grav: g, owner: 'enemy', dmg: DM.hurl * 0.5 * this.dmgScale, radius: 0.5, life: T + 0.05, attacker: this.main });
-            a.land.push({ c: t, T: a.t + T * this.atkRate(), done: false, tele: G.fx.telegraph(t, 2.2, T * this.atkRate(), 0xff5030) });
+            a.land.push({ c: t, T: a.t + T * this.atkRate(), done: false, tele: this.mark(t, 2.2, T * this.atkRate(), 0xff5030) });
           }
           G.sfx.whoosh(0.7, 0.6); G.fx.dust(from, V(0, 1, 0), 0x6a5a48, 8);
         }
-        if (a.land) for (const l of a.land) if (!l.done && a.t >= l.T) { l.done = true; this.blast(l.c, 2.2, DM.hurl, 0x7a6a58); G.fx.dust(l.c.clone().setY(0.2), V(0, 1, 0), 0x6a5a48, 6); }
+        if (a.land) for (const l of a.land) if (!l.done && a.t >= l.T) { l.done = true; this.blast(l.c, 2.2, DM.hurl, 0x7a6a58); G.fx.dust(l.c.clone().setY(l.c.y + 0.2), V(0, 1, 0), 0x6a5a48, 6); }
         return a.land && a.land.every((l) => l.done) && a.t > W + 0.6;
       }
       // 盾の壁 (phase 2): the shields brought round in front and walked forward; the front takes little (go round behind him)
@@ -516,7 +517,7 @@
           this.face(Pp.pos, dt, 0.9);
           const f = this.fwd(); this.groundMove(f.x, f.z, 4.6 * this.speedK, dt, this.S.radius); this.mv = 0.6; this.walk = (this.walk || 0) + dt * 3.4; this.tread(dt);
           a.cd = (a.cd || 0) - dt;
-          if (a.cd <= 0 && hd(Pp.pos, c) < 2.6 && Pp.pos.y < 3) { a.cd = 0.9; this.hit(DM.wall, 'melee', c); Pp.vel.addScaledVector(f, 13); Pp.vel.y = Math.max(Pp.vel.y, 3); G.sfx.impact(this.pos, 'metal'); }
+          if (a.cd <= 0 && hd(Pp.pos, c) < 2.6 && Pp.pos.y < 2.8) { a.cd = 0.9; this.hit(DM.wall, 'melee', c); Pp.vel.addScaledVector(f, 13); Pp.vel.y = Math.max(Pp.vel.y, 3); G.sfx.impact(this.pos, 'metal'); }
         }
         if (a.t >= SET + GO && a.tele) { G.fx.endTelegraph && G.fx.endTelegraph(a.tele); a.tele = null; }
         return a.t > SET + GO + OFF + 0.2;
@@ -611,14 +612,14 @@
   }
 
   // the attacks: k is what the group's big-move rule reads (multiboss.js: a swipe is a plain blow, all else a big move) and what the
-  // fairness floors read (bosses5.js)
+  // fairness floors read (bosses5.js); onto, how high a floor it gets to (bosses.js)
   const ATTACKS = [
-    { id: 'thrust', k: 'swipe', max: 15, w: 2.6, wind: 1.05 },
-    { id: 'sweep', k: 'swipe', max: 8, w: 2.4, wind: 1.0 },
-    { id: 'slam', k: 'slam', min: 4, max: 40, w: 2, wind: 1.1 },
-    { id: 'charge', k: 'charge', min: 9, w: 1.6, wind: 1.1 },
-    { id: 'hurl', k: 'fling', min: 10, w: 1.6, wind: 0.95 },
-    { id: 'wall', k: 'charge', min: 5, max: 26, w: 1.5, phase: 2 },
+    { id: 'thrust', k: 'swipe', max: 15, w: 2.6, wind: 1.05, onto: 2.9 },
+    { id: 'sweep', k: 'swipe', max: 8, w: 2.4, wind: 1.0, onto: 2.4 },
+    { id: 'slam', k: 'slam', min: 4, max: 40, w: 2, wind: 1.1, onto: 1.6 },
+    { id: 'charge', k: 'charge', min: 9, w: 1.6, wind: 1.1, onto: 3.2 },
+    { id: 'hurl', k: 'fling', min: 10, w: 1.6, wind: 0.95, onto: 99 },
+    { id: 'wall', k: 'charge', min: 5, max: 26, w: 1.5, phase: 2, onto: 2.7 },
   ];
 
   // ================================================================ setting up (every script has run)

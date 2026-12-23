@@ -20,6 +20,7 @@
   const SPEED = [6.5, 5.6];         // mounted, on foot
   const NECK = 1.5, DAZE = 1.4, FLAG_HITS = 8;   // taken at the neck stump; while staggered by the standard's fall; hits to fell it
   const HK = 1.6, K = 1.7;         // the horse over a real horse's measure; the man over a man's
+  const GU = 0.2, RU = 0.085;      // the low sweep over a floor 1 m up: the lance's grip so much higher, its head tipped up so much
   const CK = 1.8;                   // the sculpted shapes' cell, over the one written at each
   const HIP_H = 1.35;               // the horse's hind hip above the ground (horse measure)
 
@@ -421,7 +422,7 @@
       }
       choose(dh) {
         const free = !G.bosses.bigFree || G.bosses.bigFree(this), ph = this.horseOn ? 1 : 2;
-        const list = ATTACKS.filter((a) => (!a.m || a.m === ph) && (a.min ?? 0) <= dh && dh <= (a.max ?? 99) && (free || !G.bosses.isBig || !G.bosses.isBig(this, a)));
+        const list = G.bosses.reach(ATTACKS.filter((a) => (!a.m || a.m === ph) && (free || !G.bosses.isBig || !G.bosses.isBig(this, a))), dh);
         if (!list.length) { this.cd = 0.4; return; }
         const wt = (a) => (a.w || 1) * (a.id === this.last ? 0.2 : 1) * (a.heavy && G.bosses.heavyMul ? G.bosses.heavyMul() : 1);
         let tot = 0; for (const a of list) tot += wt(a);
@@ -461,7 +462,7 @@
           this.gaitOn(21, dt); this.gal = 1;
           if (Math.random() < dt * 14) G.fx.dust(this.pos.clone().setY(0.15), V(0, 1, 0), DUST, 2);
           const tip = this.pos.clone().addScaledVector(a.f, 2.6);
-          if (!a.hitP && (hd(Pp.pos, tip) < 2.4 || hd(Pp.pos, this.pos) < 2.2) && (Pp.pos.x - a.o.x) * a.f.x + (Pp.pos.z - a.o.z) * a.f.z > -0.4 && Pp.pos.y < 3.8) { // (not one behind him as he sets off)
+          if (!a.hitP && (hd(Pp.pos, tip) < 2.4 || hd(Pp.pos, this.pos) < 2.2) && (Pp.pos.x - a.o.x) * a.f.x + (Pp.pos.z - a.o.z) * a.f.z > -0.4 && Pp.pos.y < 3.6) { // (not one behind him as he sets off)
             a.hitP = true; this.hit(DM.charge, 'melee', this.pos.clone()); Pp.vel.addScaledVector(a.f, 10); Pp.vel.x += -a.f.z * 6; Pp.vel.z += a.f.x * 6; Pp.vel.y = Math.max(Pp.vel.y, 5); G.sfx.impact(Pp.pos, 'metal'); }
           if (left <= 0.5 || (moved < 0.02 && a.t > W + 0.2) || a.t > W + 2.6) { a.stop = a.t; G.fx.endTeleLine && G.fx.endTeleLine(a.tele); G.fx.dust(this.pos.clone().setY(0.2), V(0, 1, 0), DUST, 10); Pp.addShake(0.3); }
           return false;
@@ -474,22 +475,22 @@
       }
       // 槍の薙ぎ: he leans out of the saddle and sweeps the lance round low across the front (jump it)
       a_sweep(a, dt) {
-        const s = this.ps, W = Math.max(a.wind || 0.9, 0.75), SW = 0.38, R = 7.2;
+        const s = this.ps, W = Math.max(a.wind || 0.9, 0.75), SW = 0.38, R = 7.2, fy = this.swingY(a, W); // (fy: the floor it goes over, theirs: bosses.js)
         if (!a.tele) { a.tele = G.fx.telegraph(this.pos.clone().setY(0), R, W, 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('sweep', '⚠ 槍の薙ぎ — 跳べ'); }
         if (a.t < W) {
           this.face(Pl().pos, dt, 2.5);
           const k = seg(a.t, 0, W * 0.75);
-          Object.assign(s, { pit: lerp(0.08, 0.35, k), yaw: -0.9 * k, roll: -0.25 * k, gx: -0.32, gy: lerp(1.12, 0.85, k), gz: lerp(0.05, -0.2, k), ry: lerp(0.06, -1.9, k), re: lerp(0.32, -0.3, k), nk: 0.2 * k });
+          Object.assign(s, { pit: lerp(0.08, 0.35, k), yaw: -0.9 * k, roll: -0.25 * k, gx: -0.32, gy: lerp(1.12, 0.85 + fy * GU, k), gz: lerp(0.05, -0.2, k), ry: lerp(0.06, -1.9, k), re: lerp(0.32, -0.3 + fy * RU, k), nk: 0.2 * k });
           this.pr = 6; return false;
         }
         const k = sm(c01((a.t - W) / SW)), th = lerp(-1.9, 1.7, k);
-        Object.assign(s, { pit: 0.35, yaw: lerp(-0.9, 0.8, k), roll: lerp(-0.25, 0.15, k), gx: Math.sin(th) * 0.3 - 0.05, gy: 0.85, gz: Math.cos(th) * 0.3, ry: th, re: -0.3, nk: 0.2 });
+        Object.assign(s, { pit: 0.35, yaw: lerp(-0.9, 0.8, k), roll: lerp(-0.25, 0.15, k), gx: Math.sin(th) * 0.3 - 0.05, gy: 0.85 + fy * GU, gz: Math.cos(th) * 0.3, ry: th, re: -0.3 + fy * RU, nk: 0.2 });
         this.pr = 34;
         if (!a.done && k > 0.5) {
           a.done = true;
           const Pp = Pl(), f = this.fwd(), dh = this.playerDistH(), tx = (Pp.pos.x - this.pos.x) / (dh || 1), tz = (Pp.pos.z - this.pos.z) / (dh || 1);
-          G.sfx.whoosh(0.8, 0.45); G.vfx.slash(this.pos.clone().setY(0.9), f, R, 2.4, 0xc8b090, { tilt: 0.05, dur: 0.18, r0: 2.4, cw: false });
-          if (dh < R + 0.3 && f.x * tx + f.z * tz > -0.45 && Pp.pos.y < 0.7) { this.hit(DM.sweep, 'melee', this.pos.clone()); Pp.vel.x += -f.z * 10; Pp.vel.z += f.x * 10; Pp.vel.y = Math.max(Pp.vel.y, 4); }
+          G.sfx.whoosh(0.8, 0.45); G.vfx.slash(this.pos.clone().setY(fy + 0.9), f, R, 2.4, 0xc8b090, { tilt: 0.05, dur: 0.18, r0: 2.4, cw: false });
+          if (dh < R + 0.3 && f.x * tx + f.z * tz > -0.45 && this.swept(a, 0.7)) { this.hit(DM.sweep, 'melee', this.pos.clone()); Pp.vel.x += -f.z * 10; Pp.vel.z += f.x * 10; Pp.vel.y = Math.max(Pp.vel.y, 4); }
           for (let i = 0; i < 5; i++) { const an = this.yaw + lerp(-1.3, 1.3, i / 4); G.fx.dust(V(this.pos.x + Math.sin(an) * 5.5, 0.2, this.pos.z + Math.cos(an) * 5.5), V(0, 1, 0), DUST, 2); }
         }
         return a.t > W + SW + 0.7;
@@ -515,7 +516,7 @@
           a.done = true; const Pp = Pl(), c = a.c;
           G.fx.explosion(c.clone().setY(0.3), 1.8, 0x7a5a3a, { decal: false, noRing: true }); G.fx.debris(c.clone().setY(0.4), (G.world.mats && G.world.mats.rock) || this.M.bone, 10, 0.25, 8);
           G.fx.ring(c.clone().setY(0.15), R, 0xc0a080, 0.4); G.sfx.explosion(c, 1.1); Pp.addShake(0.6);
-          if (hd(Pp.pos, c) < R + 0.3 && Pp.pos.y < 2.2) { this.hit(DM.rear, 'aoe', c); Pp.vel.y = Math.max(Pp.vel.y, 6); }
+          if (hd(Pp.pos, c) < R + 0.3 && this.over() < 2.2) { this.hit(DM.rear, 'aoe', c); Pp.vel.y = Math.max(Pp.vel.y, 6); }
         }
         return a.t > W + 0.95;
       }
@@ -538,10 +539,10 @@
             const n = this.horseOn ? 3 : 4, ld = this.lead(0.6), w = this.world;
             for (let i = 0; i < n; i++) {
               let p = null;
-              for (let tr = 0; tr < 6 && !p; tr++) { const q = i === 0 ? ld.clone().add(V(U.rand(-0.8, 0.8), 0, U.rand(-0.8, 0.8))) : Pp.pos.clone().add(V(U.rand(-7, 7), 0, U.rand(-7, 7))); q.y = 0; if (this.inHall(q.x, q.z, 1.5)) p = q; }
+              for (let tr = 0; tr < 6 && !p; tr++) { const q = i === 0 ? ld.clone().add(V(U.rand(-0.8, 0.8), 0, U.rand(-0.8, 0.8))) : Pp.pos.clone().add(V(U.rand(-7, 7), 0, U.rand(-7, 7))); q.y = 0; if (this.inHall(q.x, q.z, 1.5)) { q.y = this.landY(q); p = q; } }
               if (!p) continue;
               const T = 0.95;
-              a.vol.push({ c: p, T: a.t + T * this.atkRate(), done: false, tele: G.fx.telegraph(p, 2.1, T * this.atkRate(), 0xff5030) });
+              a.vol.push({ c: p, T: a.t + T * this.atkRate(), done: false, tele: this.mark(p, 2.1, T * this.atkRate(), 0xff5030, 2.6) });
               for (let j = 0; j < 3; j++) { const from = p.clone().add(V(U.rand(-0.8, 0.8) - 3, 16, U.rand(-0.8, 0.8))); C().spawnProjectile({ kind: 'arrow', pos: from, vel: V(3 / T, -16 / T, 0), owner: 'enemy', dmg: 0, radius: 0.1, life: T, attacker: this.main }); }
             }
             G.sfx.whoosh(0.5, 0.5);
@@ -552,8 +553,8 @@
           this.pr = 8;
         }
         for (const v of a.vol) if (!v.done && a.t >= v.T) {
-          v.done = true; G.fx.dust(v.c.clone().setY(0.2), V(0, 1, 0), DUST, 4); G.sfx.impact(v.c, 'wood');
-          if (hd(Pp.pos, v.c) < 2.1 && Pp.pos.y < 2.6) this.hit(DM.arrow, 'aoe', v.c);
+          v.done = true; G.fx.dust(v.c.clone().setY(v.c.y + 0.2), V(0, 1, 0), DUST, 4); G.sfx.impact(v.c, 'wood');
+          if (hd(Pp.pos, v.c) < 2.1 && this.felt(v.c, 2.1, 2.6)) this.hit(DM.arrow, 'aoe', v.c);
         }
         const over = a.fell ? a.t > a.fell + 1.4 : a.t > RAISE + DUR + 0.4;
         return over && a.vol.every((v) => v.done);
@@ -580,15 +581,15 @@
           if (a.t >= tn) {
             a.thrown++;
             const from = this.tipW(V(), 0.8), aim = this.lead(0.55), w = this.world;
-            aim.x += U.rand(-1, 1); aim.z += U.rand(-1, 1); aim.x = U.clamp(aim.x, 3, w.W - 3); aim.z = U.clamp(aim.z, 3, (w.arenaD || w.D) - 3);
+            aim.x += U.rand(-1, 1); aim.z += U.rand(-1, 1); aim.x = U.clamp(aim.x, 3, w.W - 3); aim.z = U.clamp(aim.z, 3, (w.arenaD || w.D) - 3); aim.y = this.landY(aim);
             const T = U.clamp(hd(from, aim) / 24, 0.55, 1.1), g = 16;
             const vel = V((aim.x - from.x) / T, (aim.y - from.y + 0.5 * g * T * T) / T, (aim.z - from.z) / T);
             C().spawnProjectile({ kind: 'spear', pos: from.clone(), vel, grav: g, owner: 'enemy', dmg: DM.jav * 0.5 * this.dmgScale, radius: 0.35, life: T + 0.05, attacker: this.main });
             a.land.push({ c: aim, T: a.t + T * this.atkRate(), done: false });
-            G.fx.telegraph(aim, 1.9, T * this.atkRate(), 0xff5030); G.sfx.whoosh(0.7, 0.8);
+            this.mark(aim, 1.9, T * this.atkRate(), 0xff5030, 2.4); G.sfx.whoosh(0.7, 0.8);
           }
         } else { this.J.jav.visible = false; Object.assign(s, { yaw: yaw * 0.6, pit: 0.2, gx: -0.2, gy: 1.4, gz: 0.4, ry: yaw, re: 0.1 }); }
-        for (const l of a.land) if (!l.done && a.t >= l.T) { l.done = true; G.fx.dust(l.c.clone().setY(0.2), V(0, 1, 0), DUST, 5); G.sfx.impact(l.c, 'wood'); if (hd(Pp.pos, l.c) < 1.9 && Pp.pos.y < 2.4) this.hit(DM.jav, 'aoe', l.c); }
+        for (const l of a.land) if (!l.done && a.t >= l.T) { l.done = true; G.fx.dust(l.c.clone().setY(l.c.y + 0.2), V(0, 1, 0), DUST, 5); G.sfx.impact(l.c, 'wood'); if (hd(Pp.pos, l.c) < 1.9 && this.felt(l.c, 1.9, 2.4)) this.hit(DM.jav, 'aoe', l.c); }
         return a.thrown >= n && a.land.every((l) => l.done) && a.t > W + (n - 1) * CY + 0.4;
       }
       // 連撃 (on foot): three blows, each with a lunge - right to left, left to right, then brought down overhead (back off)
@@ -615,7 +616,7 @@
           G.sfx.whoosh(0.9, 0.5);
           if (i < 2) G.vfx.slash(this.pos.clone().setY(1.5), this.fwd(), R + 0.6, 1.6, 0xd0c0a0, { tilt: 0.25 * side, dur: 0.14, r0: 1.2, cw: side > 0 });
           else { G.fx.dust(c.clone().setY(0.2), V(0, 1, 0), DUST, 8); G.fx.ring(c.clone().setY(0.15), R, 0xc0a080, 0.3); G.sfx.explosion(c, 0.6); Pp.addShake(0.4); }
-          if (hd(Pp.pos, c) < R + 0.3 && Pp.pos.y < 2.4) { this.hit(DM.combo, 'melee', this.pos.clone()); const f = this.fwd(); Pp.vel.addScaledVector(f, 7); }
+          if (hd(Pp.pos, c) < R + 0.3 && Pp.pos.y < 2.2) { this.hit(DM.combo, 'melee', this.pos.clone()); const f = this.fwd(); Pp.vel.addScaledVector(f, 7); }
         }
         if (lt > W + SW + (i === 2 ? 0.8 : 0.08)) { if (i === 2) return true; a.i++; a.t0 = a.t; a.tele = null; a.hitD = false; }
         return false;
@@ -635,7 +636,7 @@
         if (!a.stop) {
           const left = Math.max(0, (a.e.x - this.pos.x) * a.f.x + (a.e.z - this.pos.z) * a.f.z), moved = left > 0.4 ? this.move(a.f.x, a.f.z, Math.min(16, left / Math.max(dt, 1e-3)), dt) : 0;
           this.gaitOn(16, dt); this.pr = 12;
-          if (!a.hitP && hd(Pp.pos, this.pos.clone().addScaledVector(a.f, 1.0)) < 2.0 && Pp.pos.y < 3) { a.hitP = true; this.hit(DM.rush, 'melee', this.pos.clone()); Pp.vel.addScaledVector(a.f, 13); Pp.vel.y = Math.max(Pp.vel.y, 4); G.sfx.impact(this.pos, 'metal'); }
+          if (!a.hitP && hd(Pp.pos, this.pos.clone().addScaledVector(a.f, 1.0)) < 2.0 && Pp.pos.y < 2.8) { a.hitP = true; this.hit(DM.rush, 'melee', this.pos.clone()); Pp.vel.addScaledVector(a.f, 13); Pp.vel.y = Math.max(Pp.vel.y, 4); G.sfx.impact(this.pos, 'metal'); }
           if (left <= 0.5 || (moved < 0.02 && a.t > W + 0.2) || a.t > W + 1.6) { a.stop = a.t; G.fx.endTeleLine && G.fx.endTeleLine(a.tele); G.fx.dust(this.pos.clone().setY(0.2), V(0, 1, 0), DUST, 6); }
           return false;
         }
@@ -728,15 +729,15 @@
     };
   }
 
-  // the attacks: m 1 mounted only, 2 on foot only; k is what the group's big-move rule and the fairness floors read
+  // the attacks: m 1 mounted only, 2 on foot only; k is what the group's big-move rule and the fairness floors read; onto, how high a floor it gets to (bosses.js)
   const ATTACKS = [
-    { id: 'charge', k: 'charge', m: 1, min: 7, w: 2.4, wind: 1.15 },
-    { id: 'sweep', k: 'swipe', m: 1, max: 7.5, w: 2.4, wind: 0.9 },
-    { id: 'rear', k: 'slam', m: 1, max: 9, w: 2.0, wind: 1.15 },
-    { id: 'banner', k: 'rain', min: 0, w: 1.1, wind: 0.8 },
-    { id: 'jav', k: 'fling', min: 8, w: 1.8, wind: 0.7 },
-    { id: 'combo', k: 'swipe', m: 2, max: 6, w: 2.8, wind: 0.95 },
-    { id: 'rush', k: 'charge', m: 2, min: 4, max: 22, w: 2.0, wind: 0.85 },
+    { id: 'charge', k: 'charge', m: 1, min: 7, w: 2.4, wind: 1.15, onto: 3.5 },
+    { id: 'sweep', k: 'swipe', m: 1, max: 7.5, w: 2.4, wind: 0.9, onto: 2.4 },
+    { id: 'rear', k: 'slam', m: 1, max: 9, w: 2.0, wind: 1.15, onto: 1.9 },
+    { id: 'banner', k: 'rain', min: 0, w: 1.1, wind: 0.8, onto: 99 },
+    { id: 'jav', k: 'fling', min: 8, w: 1.8, wind: 0.7, onto: 99 },
+    { id: 'combo', k: 'swipe', m: 2, max: 6, w: 2.8, wind: 0.95, onto: 2.1 },
+    { id: 'rush', k: 'charge', m: 2, min: 4, max: 22, w: 2.0, wind: 0.85, onto: 2.7 },
   ];
 
   // ================================================================ setting up (every script has run)

@@ -360,7 +360,7 @@
           if (z.kind !== 'fbmelt' || !z.pos) continue;
           if (z.fbSd === undefined) z.fbSd = (Math.abs(Math.sin(z.pos.x * 12.9 + z.pos.z * 78.2)) * 43758.5) % 1;
           const k = c01(z.t / z.dur), grow = Math.min(1, z.t * 4);
-          put(z.pos.x, z.pos.z, z.r * (0.45 + 0.55 * grow) * 1.05, Math.max(0.04, 1 - Math.pow(k, 1.6)), z.fbSd, 0.004);
+          put(z.pos.x, z.pos.z, z.r * (0.45 + 0.55 * grow) * 1.05, Math.max(0.04, 1 - Math.pow(k, 1.6)), z.fbSd, z.pos.y + 0.004);
         }
         im.count = n; im.instanceMatrix.needsUpdate = true; ah.needsUpdate = true; as.needsUpdate = true;
       };
@@ -370,6 +370,8 @@
 
     // ---------------------------------------------------------------- the body
     const ARM_SH = [[-2.7, 4.3, 0.9], [2.5, 2.9, 0.95]];
+    // how high a floor each attack gets to (bosses.js; what the melt runs over stays on the hall's own)
+    const UP = { slam: 1.9, swipe: 2.4, spit: 99, river: 0, wave: 1.6, throw: 99, sink: 4.7, geyser: 99 };
     const PLATES = 14;
     const CRACK_AT = [[-0.55, 0.55], [0.6, 0.5], [2.0, 0.35], [-2.1, 0.3], [3.05, 0.4], [-0.15, 1.15]]; // (yaw, pitch) where a split may open
     class MoltenMass extends BS.Boss {
@@ -580,7 +582,7 @@
             if (this.heat <= 0.08 && !this.act) this.setCooled();
           } else if (!this.act) {
             this.coolT -= dt;
-            if (this.coolT <= 0) this.act = { k: 'sink', t: 0, reheat: true };
+            if (this.coolT <= 0) this.act = { k: 'sink', t: 0, onto: UP.sink, reheat: true };
           }
           for (const k in this.cds) this.cds[k] -= dt * r;
           if (!this.act) {
@@ -640,13 +642,14 @@
         const P = Pl(), dh = this.playerDistH(), ph = this.phase, cool = this.cooled;
         const big = BS.bigFree ? BS.bigFree(this) : true;
         const c = [];
-        const add = (k, wgt, ok) => { if (!ok || (this.cds[k] || 0) > 0) return; if (this.last[0] === k) wgt *= 0.15; else if (this.last[1] === k) wgt *= 0.5; c.push([k, wgt]); };
+        const s = BS.standY(), hi = s > 1.6; // (up on something: only what gets up there, the throws from nearer too)
+        const add = (k, wgt, ok) => { if (!ok || (this.cds[k] || 0) > 0 || (s > 0.5 && UP[k] < s + 0.3)) return; if (this.last[0] === k) wgt *= 0.15; else if (this.last[1] === k) wgt *= 0.5; c.push([k, wgt]); };
         add('swipe', 3, dh < 10.5);
         if (big) {
           add('slam', 3, dh < 16);
-          add('throw', cool ? 3 : 1.2, dh > 7 && (cool || ph >= 2));
+          add('throw', cool ? 3 : 1.2, (dh > 7 || hi) && (cool || ph >= 2));
           if (!cool) {
-            add('spit', 2.2, dh > 6);
+            add('spit', 2.2, dh > 6 || hi);
             add('river', 2, true);
             add('wave', 1.6, dh < 26);
             add('sink', 1.4, ph >= 2 && dh > 9);
@@ -655,7 +658,7 @@
         }
         if (!c.length) { this.cd = 0.4; return; }
         const k = U.weighted(c, (q) => q[1])[0];
-        this.act = { k, t: 0 };
+        this.act = { k, t: 0, onto: UP[k] };
         this.cds[k] = { slam: 2, swipe: 2.5, spit: 5, river: 7, wave: 9, throw: 6, sink: 13, geyser: 9 }[k] || 3;
       }
 
@@ -682,21 +685,21 @@
           if (a.t > a.wind * 0.45 && !a.lane) {
             const sw = this.shoulderW(i), dir = V(P.pos.x - sw.x, 0, P.pos.z - sw.z); const l = dir.length() || 1; dir.divideScalar(l);
             a.o = V(sw.x, 0, sw.z).addScaledVector(dir, 1.5); a.dir = dir; a.len = 13.5;
-            a.lane = G.fx.teleLine(a.o, a.o.clone().addScaledVector(dir, a.len), 3.4, a.wind * 0.55, 0xff6a20);
+            a.lane = G.fx.teleLine(a.o, a.o.clone().addScaledVector(dir, a.len), 3.4, a.wind * 0.55, 0xff6a20); a.ly = this.floorOf(); // (ly: what the arm comes down on)
             const ry = Math.atan2(dir.x, dir.z) - this.yaw; this.armSet(i, 1, -1.75, U.wrapAngle(ry), 0.2, 6);
           }
           return false;
         }
         if (!a.hit) {
           const k = c01((a.t - a.wind) / 0.2);
-          arm.tg.rx = lerp(-1.75, 0.24, k); arm.tg.cu = lerp(0.2, 0.02, k); arm.tg.k = 40;
+          arm.tg.rx = lerp(-1.75, 0.24 - a.ly / 11, k); arm.tg.cu = lerp(0.2, 0.02, k); arm.tg.k = 40;
           this.bodyTilt = 0.18 * k;
           if (k >= 1) {
             a.hit = true;
             const rel = P.pos.clone().sub(a.o), along = rel.x * a.dir.x + rel.z * a.dir.z, across = Math.abs(rel.x * a.dir.z - rel.z * a.dir.x);
-            if (along > -0.6 && along < a.len + 0.8 && across < 1.85 && P.pos.y < 2.2) { this.hurtPlayer(NUM.dmg.slam, 'melee', a.o.clone().addScaledVector(a.dir, along)); P.vel.y = Math.max(P.vel.y, 5); P.vel.x += a.dir.x * 6; P.vel.z += a.dir.z * 6; }
+            if (along > -0.6 && along < a.len + 0.8 && across < 1.85 && this.over() < 2.2) { this.hurtPlayer(NUM.dmg.slam, 'melee', a.o.clone().addScaledVector(a.dir, along)); P.vel.y = Math.max(P.vel.y, 5); P.vel.x += a.dir.x * 6; P.vel.z += a.dir.z * 6; }
             const tip = a.o.clone().addScaledVector(a.dir, a.len - 1);
-            if (this.phase >= 2) G.combat.zone(tip, 1.9, 3.5, 'fbmelt', NUM.dps.spitPool * this.dmgScale, { enemy: true, elem: 'fire' });
+            if (this.phase >= 2) G.combat.zone(tip, 1.9, 3.5, 'fbmelt', NUM.dps.spitPool * this.dmgScale, { enemy: true, elem: 'fire', flat: true });
             this.spend(0.05);
           }
           return false;
@@ -717,10 +720,11 @@
           a.tele = G.fx.telegraph(this.pos.clone().setY(0), 12.5, a.wind, 0xff8a30);
           G.sfx.attackWind(this.pos, true);
         }
-        const arm = this.arms[a.i];
+        const arm = this.arms[a.i], fy = this.swingY(a, a.wind); // (fy: the floor it goes over, theirs)
+        arm.tg.rx = 0.3 - fy / 11;
         if (a.t < a.wind) { this.bodyTilt = -0.05; this.twist = -a.s * 0.25 * seg(a.t, 0, a.wind); return false; }
         const D = 0.55, k = c01((a.t - a.wind) / D), ang = lerp(a.a0, a.a1, sm(k));
-        arm.tg.ry = ang; arm.tg.rx = 0.3; arm.tg.k = 50; this.twist = a.s * 0.3 * (k * 2 - 1);
+        arm.tg.ry = ang; arm.tg.k = 50; this.twist = a.s * 0.3 * (k * 2 - 1);
         if (!a.sw) { a.sw = true; G.sfx.whoosh(0.6, 1.2); }
         // the arm passing your bearing from the shoulder
         if (!a.hit && k > 0) {
@@ -728,7 +732,7 @@
           const passed = a.s > 0 ? ang >= pb : ang <= pb;
           if (passed && d < 12.2 && hd(P.pos, this.pos) < 12.8 && Math.abs(U.wrapAngle(pb - ang)) < 0.6) { // (and within the circle drawn round it)
             a.hit = true;
-            if (P.pos.y < 0.75) { this.hurtPlayer(NUM.dmg.sweep, 'melee', P.pos.clone()); P.vel.x += Math.cos(this.yaw) * a.s * 9; P.vel.z -= Math.sin(this.yaw) * a.s * 9; P.vel.y = Math.max(P.vel.y, 4); }
+            if (this.swept(a, 0.75)) { this.hurtPlayer(NUM.dmg.sweep, 'melee', P.pos.clone()); P.vel.x += Math.cos(this.yaw) * a.s * 9; P.vel.z -= Math.sin(this.yaw) * a.s * 9; P.vel.y = Math.max(P.vel.y, 4); }
           }
         }
         if (k >= 1 && !a.done) { a.done = true; this.spend(0.04); }
@@ -745,12 +749,12 @@
           const from = this.heart.centerRef.clone().add(V(Math.sin(this.yaw) * 1.2, 0.4, Math.cos(this.yaw) * 1.2));
           const lead = a.i ? V(P.vel.x, 0, P.vel.z).multiplyScalar(0.6) : V();
           const to = P.pos.clone().setY(0).add(lead).add(a.i ? V(U.rand(-3, 3), 0, U.rand(-3, 3)) : V());
-          { const w = this.world; to.x = U.clamp(to.x, 3, w.W - 3); to.z = U.clamp(to.z, 3, (w.arenaD || w.D) - 3); }
+          { const w = this.world; to.x = U.clamp(to.x, 3, w.W - 3); to.z = U.clamp(to.z, 3, (w.arenaD || w.D) - 3); to.y = this.landY(to); }
           const T = 1.05 + a.i * 0.08, g = 16, vel = to.clone().sub(from).divideScalar(T); vel.y += 0.5 * g * T;
-          BS.loose(G.fx.telegraph(to, 2.5, T * (G.fx.teleK || 1), 0xff6a20)); // (a shot flies in real seconds)
+          BS.loose(this.mark(to, 2.5, T * (G.fx.teleK || 1), 0xff6a20)); // (a shot flies in real seconds)
           const me = this;
           G.combat.spawnProjectile({ kind: 'bigfire', pos: from, vel, grav: g, owner: 'enemy', dmg: NUM.dmg.spit * this.dmgScale, radius: 0.6, explode: 2.5, attacker: this.body, life: 4, elem: 'fire',
-            onEnd(p) { if (!me.dead) G.combat.zone(p.pos.clone().setY(0), 2.4, 6, 'fbmelt', NUM.dps.spitPool * me.dmgScale, { enemy: true, elem: 'fire' }); } });
+            onEnd(p) { if (me.dead) return; const [c, r] = BS.poolAt(p.pos, 2.4); G.combat.zone(c, r, 6, 'fbmelt', NUM.dps.spitPool * me.dmgScale, { enemy: true, elem: 'fire', flat: true }); } });
           this.bodyTilt = 0.14; this.spitK = 1;
           a.i++; this.spend(0.04);
         }
@@ -778,7 +782,7 @@
         for (const L of a.lanes) {
           while (L.s * STEP <= Math.min(run, L.len)) {
             const p = L.o.clone().addScaledVector(L.d, L.s * STEP);
-            G.combat.zone(p, 1.35, dur - L.s * 0.08, 'fbmelt', NUM.dps.river * this.dmgScale, { enemy: true, elem: 'fire' });
+            G.combat.zone(p, 1.35, dur - L.s * 0.08, 'fbmelt', NUM.dps.river * this.dmgScale, { enemy: true, elem: 'fire', flat: true });
             L.s++;
           }
         }
@@ -796,7 +800,7 @@
       a_wave(a) {
         const P = Pl();
         if (!a.init) {
-          a.init = true; a.wind = BS.slow(Math.max(0.95, 1.15 / this.rate())) * this.clk(); a.n = this.phase >= 2 ? 2 : 1; a.gap = 1.7; a.hit = [false, false]; a.o = this.pos.clone().setY(0);
+          a.init = true; a.wind = BS.slow(Math.max(0.95, 1.15 / this.rate())) * this.clk(); a.n = this.phase >= 2 ? 2 : 1; a.gap = 1.7; a.hit = [false, false]; a.on = [{}, {}]; a.o = this.pos.clone().setY(0);
           a.tele = G.fx.telegraph(a.o, 6.5, a.wind, 0xff7a30); G.sfx.monster(this.pos, 'gurgle', 0.6, 1.2);
         }
         this.flatT = seg(a.t, 0, a.wind);
@@ -806,8 +810,8 @@
           const t0 = a.wind + i * a.gap; if (a.t < t0) { live = true; continue; }
           const r = R0 + (a.t - t0) * SPEED;
           if (r > RMAX) { this.wr[i] = 0; continue; }
-          live = true; this.wr[i] = r;
-          if (!a.hit[i] && Math.abs(hd(P.pos, a.o) - r) < 1.0 && P.pos.y < 0.7) { a.hit[i] = true; this.hurtPlayer(NUM.dmg.wave, 'aoe', P.pos.clone().setY(0), 'fire'); P.vel.y = Math.max(P.vel.y, 6); const d = P.pos.clone().sub(a.o).setY(0).normalize(); P.vel.addScaledVector(d, 7); }
+          live = true; this.wr[i] = r; this.runs(a.on[i], a.o, r, SPEED * (G.fx.teleK || 1), RMAX, 0xff8a40, undefined, 1.0);
+          if (!a.hit[i] && Math.abs(hd(P.pos, a.o) - r) < 1.0 && this.over() < 0.7) { a.hit[i] = true; this.hurtPlayer(NUM.dmg.wave, 'aoe', P.pos.clone().setY(0), 'fire'); P.vel.y = Math.max(P.vel.y, 6); const d = P.pos.clone().sub(a.o).setY(0).normalize(); P.vel.addScaledVector(d, 7); }
         }
         if (!a.sp && a.t >= a.wind) { a.sp = true; this.spend(0.2); }
         if (!live || a.t > a.wind + (a.n - 1) * a.gap + 1.2) this.flatT = 1 - seg(a.t, a.wind + (a.n - 1) * a.gap + 0.6, a.wind + (a.n - 1) * a.gap + 1.8);
@@ -835,10 +839,10 @@
           if (k < 1) return false;
           a.rel = true; arm.held.visible = false; G.sfx.whoosh(0.7, 0.9);
           const from = arm.fist.getWorldPosition(V()), lead = V(P.vel.x, 0, P.vel.z).multiplyScalar(0.5), to = P.pos.clone().setY(0).add(lead);
-          { const w = this.world; to.x = U.clamp(to.x, 3, w.W - 3); to.z = U.clamp(to.z, 3, (w.arenaD || w.D) - 3); }
+          { const w = this.world; to.x = U.clamp(to.x, 3, w.W - 3); to.z = U.clamp(to.z, 3, (w.arenaD || w.D) - 3); to.y = this.landY(to); }
           a.T = Math.max(1.15, this.rate()); a.g = 18 * (1.15 / a.T) * (1.15 / a.T); a.from = from; // (a whole second in the air, however fast it has grown; the same arc)
           a.to = to; a.vel = to.clone().sub(from).divideScalar(a.T); a.vel.y += 0.5 * a.g * a.T; a.ft = 0;
-          a.tele = G.fx.telegraph(to, 3.4, a.T, 0xff6a20);
+          a.tele = this.mark(to, 3.4, a.T, 0xff6a20);
           this.flyJ.visible = true;
         }
         if (!a.land) {
@@ -847,8 +851,8 @@
           this.flyAt(p, a.vel.clone().setY(a.vel.y - a.g * a.ft), a.ft * 9);
           if (a.ft >= a.T) {
             a.land = true; a.landT = a.t;
-            G.combat.explode(a.to.clone().setY(0.3), 3.4, NUM.dmg.throw * this.dmgScale, { enemy: true, attacker: this.body, elem: 'fire', color: 0xff8a40 });
-            this.flyAt(a.to.clone().setY(1.4), V(a.vel.x * 0.2, -10, a.vel.z * 0.2), 0, true);
+            G.combat.explode(a.to.clone().setY(a.to.y + 0.3), 3.4, NUM.dmg.throw * this.dmgScale, { enemy: true, attacker: this.body, elem: 'fire', color: 0xff8a40 });
+            this.flyAt(a.to.clone().setY(a.to.y + 1.4), V(a.vel.x * 0.2, -10, a.vel.z * 0.2), 0, true);
           }
           return false;
         }
@@ -882,8 +886,8 @@
         if (!a.up) {
           a.up = true; this.slickK = 0; this.body.untargetable = false;
           G.combat.explode(a.at.clone().setY(0.5), 4.8, NUM.dmg.erupt * this.dmgScale, { enemy: true, attacker: this.body, elem: 'fire', color: 0xff9a40 });
-          if (hd(P.pos, a.at) < 5.2) P.vel.y = Math.max(P.vel.y, 7.5);
-          G.combat.zone(a.at.clone(), 3.6, 5, 'fbmelt', NUM.dps.erupt * this.dmgScale, { enemy: true, elem: 'fire' });
+          if (hd(P.pos, a.at) < 5.2 && P.pos.y < 5.2) P.vel.y = Math.max(P.vel.y, 7.5);
+          G.combat.zone(a.at.clone(), 3.6, 5, 'fbmelt', NUM.dps.erupt * this.dmgScale, { enemy: true, elem: 'fire', flat: true });
           if (a.reheat) this.reheat(); else this.heat = Math.min(1, this.heat + 0.35);
           G.sfx.monster(this.pos, 'roar', 0.5, 1.2);
         }
@@ -896,14 +900,14 @@
         if (!a.init) { a.init = true; a.n = 7; a.i = 0; a.gap = 0.42; a.fuse = Math.max(0.9, 0.8 * this.rate()); a.list = []; G.sfx.monster(this.pos, 'roar', 0.6, 1.1); }
         this.heave = seg(a.t, 0, 0.5) * (1 - seg(a.t, a.n * a.gap + a.fuse - 0.3, a.n * a.gap + a.fuse + 0.4));
         while (a.i < a.n && a.t >= 0.5 + a.i * a.gap) {
-          const lead = V(P.vel.x, 0, P.vel.z).multiplyScalar(0.35), at = P.pos.clone().setY(0).add(lead);
-          a.list.push({ at, t: a.t + a.fuse, done: false }); G.fx.telegraph(at, 2.3, a.fuse, 0xff6a20); a.i++;
+          const lead = V(P.vel.x, 0, P.vel.z).multiplyScalar(0.35), at = P.pos.clone().setY(0).add(lead); at.y = this.landY(at);
+          a.list.push({ at, t: a.t + a.fuse, done: false }); this.mark(at, 2.3, a.fuse, 0xff6a20); a.i++;
         }
         for (const g of a.list) if (!g.done && a.t >= g.t) {
           g.done = true;
-          G.combat.explode(g.at.clone().setY(0.4), 2.3, NUM.dmg.geyser * this.dmgScale, { enemy: true, attacker: this.body, elem: 'fire', color: 0xffa040 });
-          G.combat.zone(g.at.clone(), 1.6, 2.5, 'fbmelt', NUM.dps.spitPool * this.dmgScale, { enemy: true, elem: 'fire' });
-          if (hd(P.pos, g.at) < 2.5) P.vel.y = Math.max(P.vel.y, 6);
+          G.combat.explode(g.at.clone().setY(g.at.y + 0.4), 2.3, NUM.dmg.geyser * this.dmgScale, { enemy: true, attacker: this.body, elem: 'fire', color: 0xffa040 });
+          { const [c, r] = BS.poolAt(g.at, 1.6); G.combat.zone(c, r, 2.5, 'fbmelt', NUM.dps.spitPool * this.dmgScale, { enemy: true, elem: 'fire', flat: true }); }
+          if (hd(P.pos, g.at) < 2.5 && this.felt(g.at, 2.3, 2.5)) P.vel.y = Math.max(P.vel.y, 6);
         }
         if (!a.sp) { a.sp = true; this.spend(0.12); }
         return a.i >= a.n && a.list.every((g) => g.done) && a.t > a.n * a.gap + 1.4;
@@ -916,7 +920,7 @@
           const d = V(this.pos.x - m.x, 0, this.pos.z - m.z); const l = d.length() || 1; d.divideScalar(l);
           const o = m.clone().addScaledVector(d, 1.2), len = Math.min(l - 4, 28);
           if (len < 4) continue;
-          BS.loose(G.fx.teleLine(o, o.clone().addScaledVector(d, len), 2.4, 1.3, 0xff5a20));
+          BS.quiet(() => BS.loose(G.fx.teleLine(o, o.clone().addScaledVector(d, len), 2.4, 1.3, 0xff5a20))); // (it runs on the hall's floor, whatever move it is in)
           (this.pq = this.pq || []).push({ o, d, len, s: 0, t: -1.3 });
         }
       }
@@ -925,7 +929,7 @@
         if (!this.pq) return;
         for (let i = this.pq.length - 1; i >= 0; i--) {
           const q = this.pq[i]; q.t += dt; if (q.t < 0) continue;
-          while (q.s * 2.0 <= Math.min(q.t * 10, q.len)) { G.combat.zone(q.o.clone().addScaledVector(q.d, q.s * 2.0), 1.3, 6, 'fbmelt', NUM.dps.pour * this.dmgScale, { enemy: true, elem: 'fire' }); q.s++; }
+          while (q.s * 2.0 <= Math.min(q.t * 10, q.len)) { G.combat.zone(q.o.clone().addScaledVector(q.d, q.s * 2.0), 1.3, 6, 'fbmelt', NUM.dps.pour * this.dmgScale, { enemy: true, elem: 'fire', flat: true }); q.s++; }
           if (q.s * 2.0 > q.len) this.pq.splice(i, 1);
         }
       }
@@ -948,7 +952,7 @@
         if (!this._phSaid) { this._phSaid = true; G.sfx.monster(this.pos, 'roar', 0.45, 1.4); Pl().addShake(0.6); }
         if (this.phT > 0.6 && !this._phBurst) {
           this._phBurst = true;
-          for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + this.t, p = this.pos.clone().setY(0).add(V(Math.sin(a) * 7, 0, Math.cos(a) * 7)); G.combat.zone(p, 1.8, 4, 'fbmelt', NUM.dps.spitPool * this.dmgScale, { enemy: true, elem: 'fire' }); }
+          for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + this.t, p = this.pos.clone().setY(0).add(V(Math.sin(a) * 7, 0, Math.cos(a) * 7)); G.combat.zone(p, 1.8, 4, 'fbmelt', NUM.dps.spitPool * this.dmgScale, { enemy: true, elem: 'fire', flat: true }); }
           if (this.phase >= 3) { this.pourT = 2.5; G.ui.feed && G.ui.feed('🔥 炉の溶鉄が流れ込む', 'big'); }
         }
         if (this.phT >= T) { this.state = 'fight'; this._phSaid = false; this._phBurst = false; this.heat = 1; this.cd = 0.8; }
@@ -1191,7 +1195,7 @@
     // (every attack in turn, for the tests: tests/fboss_test.js)
     const MOVES = ['slam', 'swipe', 'spit', 'river', 'wave', 'throw', 'sink', 'geyser'];
     MoltenMass.prototype.attackList = function () { return MOVES.slice(); };
-    MoltenMass.prototype.forceAttack = function (i) { const k = MOVES[i]; if (!k || this.dead) return false; if (this.act) this.cancelAct(); if (this.state !== 'fight') this.state = 'fight'; this.act = { k, t: 0 }; return true; };
+    MoltenMass.prototype.forceAttack = function (i) { const k = MOVES[i]; if (!k || this.dead) return false; if (this.act) this.cancelAct(); if (this.state !== 'fight') this.state = 'fight'; this.act = { k, t: 0, onto: UP[k] }; return true; };
     // where a shot hits follows the body as the shader draws it: flattened into a sheet (lower, wider), sunk into the floor (H above)
     MoltenMass.prototype.updateHits = function () {
       const s0 = this.sn && this.sn[0].position, f = s0 ? U.clamp(s0.y, 0, 1) : 0, s = s0 ? U.clamp(s0.z, 0, 1) : 0;

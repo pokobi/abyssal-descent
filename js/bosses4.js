@@ -650,7 +650,7 @@
         { k: 'leap', pose: 'leap', wind: 0.55, air: 0.6, r: 4.2, dmg: 32, min: 7, max: 30, w: 2, height: 6 },
         { k: 'charge', wind: 0.7, speed: 22, dur: 1.2, dmg: 30, knock: 18, min: 9, w: 2, stunWall: 3 },
         { k: 'summon', pose: 'howl', wind: 1.0, n: 3, ids: ['hound_normal'], minions: true, cap: 4, w: 1.2, msg: '🐺 遠吠えがハウンドを呼んだ', cry: 'howl' },
-        { k: 'volley', pose: 'breath', wind: 0.6, n: 3, salvos: 3, gap: 0.3, proj: 'soul', speed: 20, dmg: 14, phase: 2, w: 1.5, snd: 'dark' },
+        { k: 'volley', pose: 'breath', wind: 0.6, n: 3, salvos: 3, gap: 0.3, proj: 'soul', speed: 20, dmg: 14, min: 5.7, phase: 2, w: 1.5, snd: 'dark' },
       ],
       phases: [{ at: 0.5, speed: 1.3, msg: '🐺 ガルムの瞳に鬼火が灯った — 速度上昇・鬼火を吐く' }],
       phaseText: (b) => (b.state === 'stunned' ? '💫 壁に激突して怯んでいる — 頭を狙え！' : '突進を壁にぶつけると怯む　|　頭が弱点'),
@@ -674,7 +674,7 @@
       hp: 3700, rig: 'human', speed: 3.4, radius: 1.2, range: 14, keepAway: true, stride: 3, pitch: 0.9, cd: 1.3, blood: 0x2a0a3a,
       look: () => ({ s: 1.3, float: true, hood: true, cloth: true, cape: true, weapon: 'staff', orb: 0xb060ff, eyes: 0xc080ff, m: { body: M('#1e1426', { map: tex().cloth.map, roughness: 0.95 }), cloth: M('#2a1840', { map: tex().cloth.map, side: THREE.DoubleSide, roughness: 0.95 }), skin: M('#5e5660') } }),
       attacks: [
-        { k: 'volley', pose: 'cast', wind: 0.6, n: 5, spread: 0.5, salvos: 2, gap: 0.45, proj: 'darkorb', speed: 20, dmg: 16, w: 3 },
+        { k: 'volley', pose: 'cast', wind: 0.6, n: 5, spread: 0.5, salvos: 2, gap: 0.45, proj: 'darkorb', speed: 20, dmg: 16, min: 5.7, w: 3 },
         { k: 'rain', pose: 'cast', n: 6, r: 2.8, delay: 1.0, dmg: 24, w: 2, zone: { kind: 'fire', dur: 3, dps: 8 } },
         { k: 'nova', pose: 'cast', wind: 0.8, n: 18, waves: 2, proj: 'soul', speed: 12, dmg: 14, w: 1.5, max: 10 },
         { id: 'blink', k: 'blink', wind: 0.4, then: 'novaClose', w: 1.5, min: 0, max: 7 },
@@ -750,7 +750,7 @@
       hp: 6000, rig: 'human', speed: 3.2, radius: 1.3, range: 15, keepAway: true, stride: 3, pitch: 0.8, cd: 1.2, undead: true, blood: 0x1a3a4a,
       look: () => ({ s: 1.55, bones: true, float: true, crown: true, cape: true, cloth: true, weapon: 'staff', orb: 0x60e0ff, eyes: 0x60e0ff, m: { body: M('#bfc6c0', { map: tex().skin.map, roughness: 0.7 }), cloth: M('#122030', { map: tex().cloth.map, side: THREE.DoubleSide, roughness: 0.95 }), gold: M('#7ad0ff', { emissive: 0x2080c0, emissiveIntensity: 1.2 }) } }),
       attacks: [
-        { k: 'volley', pose: 'cast', wind: 0.5, n: 5, spread: 0.55, salvos: 3, gap: 0.35, proj: 'frostorb', speed: 22, dmg: 16, elem: 'frost', w: 3 },
+        { k: 'volley', pose: 'cast', wind: 0.5, n: 5, spread: 0.55, salvos: 3, gap: 0.35, proj: 'frostorb', speed: 22, dmg: 16, elem: 'frost', min: 5.7, w: 3 },
         { k: 'nova', pose: 'cast', wind: 0.9, n: 22, waves: 3, proj: 'soul', speed: 11, dmg: 16, w: 2, col: 0x60e0ff },
         { k: 'rain', pose: 'cast', n: 8, r: 3, delay: 1.1, dmg: 26, elem: 'frost', col: 0x60e0ff, w: 2 },
         { id: 'blink', k: 'blink', wind: 0.4, then: 'chill', w: 1.5, max: 8 },
@@ -780,7 +780,7 @@
       look: () => ({ s: 1.5, lady: true, mark: 0x8a2a2a, eyes: 0xff2050, m: { body: M('#1a1420', { map: tex().skin.map, roughness: 0.6 }), skin: M('#4e4a50', { roughness: 0.6 }) } }),
       attacks: [
         { k: 'swipe', pose: 'bite', wind: 0.5, r: 6, arc: 0.2, dmg: 30, knock: 8, max: 7, w: 2, combo: 2, elem: 'poison' },
-        { k: 'volley', pose: 'spit', wind: 0.5, n: 3, spread: 0.3, salvos: 2, gap: 0.4, proj: 'web', speed: 24, dmg: 10, web: true, w: 2.5 },
+        { k: 'volley', pose: 'spit', wind: 0.5, n: 3, spread: 0.3, salvos: 2, gap: 0.4, proj: 'web', speed: 24, dmg: 10, web: true, min: 7.2, w: 2.5 },
         { k: 'volley', pose: 'spit', wind: 0.6, n: 4, spread: 0.45, salvos: 2, gap: 0.5, proj: 'acid', speed: 20, grav: 8, dmg: 16, pool: 'acid', w: 2, min: 6 },
         { k: 'leap', pose: 'leap', wind: 0.5, air: 0.6, r: 5, dmg: 34, min: 8, w: 2, height: 7, zone: { kind: 'web', dps: 0, dur: 5 } },
         { k: 'summon', pose: 'spit', wind: 0.8, n: 4, ids: ['spider_normal'], minions: true, cap: 5, w: 1.3, msg: '🕷️ 卵嚢が破れ、子蜘蛛が溢れ出た', smoke: 0x2a4a10 },

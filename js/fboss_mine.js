@@ -664,15 +664,15 @@
         const w = a.ring; if (!w || !w.sr) return;
         if (w.hold > 0) { w.hold -= dt * this.atkRate(); if (w.hold > 0) return; this.waveR = w.r; }   // (a breath between the blow and its ring: time to jump it)
         w.r += 13 * dt * this.atkRate(); this.waveR = w.r;
-        const P = Pl(), d = hd(P.pos, w.c);
-        if (!w.hit && Math.abs(d - w.r) < 0.8 && P.pos.y < 0.75) { w.hit = true; this.hit(DM.ring, 'aoe', w.c); P.vel.y = Math.max(P.vel.y, 4); }
+        const P = Pl(), d = hd(P.pos, w.c); this.runs(w, w.c, w.r, 13 * this.atkRate(), max || 16, 0x6a5a48, 1.6);
+        if (!w.hit && Math.abs(d - w.r) < 0.8 && this.over(1.6) < 0.75) { w.hit = true; this.hit(DM.ring, 'aoe', w.c); P.vel.y = Math.max(P.vel.y, 4); }
         if (Math.random() < 0.6) { const an = Math.random() * PI * 2; G.fx.dust(V(w.c.x + Math.cos(an) * w.r, 0.2, w.c.z + Math.sin(an) * w.r), UP, 0x6a5a48, 1); }
         if (w.r >= (max || 16)) { w.sr = null; this.waveR = 0; }
       }
       startRing(a, c) { a.ring = { r: 1.5, hit: false, sr: true, c: c.clone(), hold: 0.25 }; this.waveC.copy(c); this.waveR = 0; }
       choose(dh) {
         const rank = G.bosses.diffRank ? G.bosses.diffRank() : 1, free = !G.bosses.bigFree || G.bosses.bigFree(this);
-        const list = ATTACKS.filter((a) => (a.phase || 1) <= this.phase && (a.min ?? 0) <= dh && dh <= (a.max ?? 99) && !(a.minions && (this.minions.length >= 3 || this.eggs.some((e) => e.on))) && (free || !G.bosses.isBig || !G.bosses.isBig(this, a)));
+        const list = G.bosses.reach(ATTACKS.filter((a) => (a.phase || 1) <= this.phase && !(a.minions && (this.minions.length >= 3 || this.eggs.some((e) => e.on))) && (free || !G.bosses.isBig || !G.bosses.isBig(this, a))), dh);
         if (!list.length) { this.cd = 0.4; return; }
         const wt = (a) => (a.w || 1) * (a.id === this.last ? 0.2 : 1) * (a.id === this.last2 ? 0.6 : 1) * (a.heavy && G.bosses.heavyMul ? G.bosses.heavyMul() : 1);
         let tot = 0; for (const a of list) tot += wt(a);
@@ -733,7 +733,7 @@
           const P = Pl(), f = this.fwd(), dh = this.playerDistH(), tx = (P.pos.x - this.pos.x) / (dh || 1), tz = (P.pos.z - this.pos.z) / (dh || 1);
           G.sfx.swing && G.sfx.swing(true); G.sfx.breakObj && G.sfx.breakObj(this.headW(), 'stone');
           G.vfx.slash && G.vfx.slash(this.pos.clone().setY(1.2), f, 6.5, 2.4, 0xd8d0c0, { tilt: 0.1 * sd, dur: 0.12, r0: 3, cw: sd < 0 });
-          if (dh < 7.2 && f.x * tx + f.z * tz > 0.55 && P.pos.y < 3.2) { this.hit(DM.snap, 'melee', this.pos.clone()); P.vel.addScaledVector(f, 9); P.vel.y = Math.max(P.vel.y, 4); }
+          if (dh < 7.2 && f.x * tx + f.z * tz > 0.55 && P.pos.y < 2.8) { this.hit(DM.snap, 'melee', this.pos.clone()); P.vel.addScaledVector(f, 9); P.vel.y = Math.max(P.vel.y, 4); }
         }
         return a.t > (n > 1 ? B1 + W1 : W0) + LU + 0.6;
       }
@@ -764,13 +764,13 @@
           const blocked = this.groundMove(a.dir.x, a.dir.z, SPD * this.atkRate(), dt, this.S.radius);
           a.run += hd(before, this.pos);
           const stopped = hd(before, this.pos) < step * 0.45;
-          const P = Pl(); if (!a.hitP && this.playerDistH() < 3.4 && P.pos.y < 3) { a.hitP = true; this.hit(DM.charge, 'melee', this.pos.clone()); const side = (P.pos.x - this.pos.x) * a.dir.z - (P.pos.z - this.pos.z) * a.dir.x > 0 ? 1 : -1; P.vel.x += a.dir.z * 12 * side + a.dir.x * 6; P.vel.z += -a.dir.x * 12 * side + a.dir.z * 6; P.vel.y = Math.max(P.vel.y, 5); }
+          const P = Pl(); if (!a.hitP && this.playerDistH() < 3.4 && P.pos.y < 2.6) { a.hitP = true; this.hit(DM.charge, 'melee', this.pos.clone()); const side = (P.pos.x - this.pos.x) * a.dir.z - (P.pos.z - this.pos.z) * a.dir.x > 0 ? 1 : -1; P.vel.x += a.dir.z * 12 * side + a.dir.x * 6; P.vel.z += -a.dir.x * 12 * side + a.dir.z * 6; P.vel.y = Math.max(P.vel.y, 5); }
           if (Math.random() < dt * 20) G.fx.dust(this.pos.clone().setY(0.2), UP, 0x6a5a48, 2);
           if ((blocked || stopped) && a.run > 1) { a.done = 'crash'; this.crash(); return true; }
           if (a.run >= hd(a.from, a.to) - 0.5) {
             a.done = 'miss';
             // the last phase: turned about and down a second lane
-            if (this.phase >= 3 && !a.again) { this.act = Object.assign({ t: W * 0.45, step: 0 }, { id: 'charge', k: 'charge', again: true }); return false; }
+            if (this.phase >= 3 && !a.again) { this.act = Object.assign({ t: W * 0.45, step: 0 }, { id: 'charge', k: 'charge', onto: a.onto, again: true }); return false; }
           }
           return false;
         }
@@ -793,11 +793,11 @@
       }
       // a stone from the roof onto p in T seconds (its mark first)
       rock(p, T) {
-        const H = 16, g = 2 * H / (T * T);
-        G.fx.telegraph(p, 1.9, T * (G.fx.teleK || 1), 0xff4020); // (T: real seconds, as the stone falls)
+        const H = 16, g = 2 * H / (T * T); p.y = this.landY(p, 99);
+        this.mark(p, 1.9, T * (G.fx.teleK || 1), 0xff4020); // (T: real seconds, as the stone falls)
         const rm = rockMat(this);
-        C().spawnProjectile({ kind: 'boulder', pos: V(p.x, H, p.z), vel: V(0, 0, 0), grav: g, owner: 'enemy', dmg: DM.rock * this.dmgScale, explode: 1.9, radius: 0.7, life: T + 0.6, attacker: this.main, info: { color: 0x8a7a60 },
-          onEnd: (q) => { G.fx.debris(q.pos.clone().setY(0.4), rm, 8, 0.25, 7); G.fx.dust(q.pos.clone().setY(0.2), UP, 0x6a5a48, 6); } });
+        C().spawnProjectile({ kind: 'boulder', pos: V(p.x, p.y + H, p.z), vel: V(0, 0, 0), grav: g, owner: 'enemy', dmg: DM.rock * this.dmgScale, explode: 1.9, radius: 0.7, life: T + 0.6, attacker: this.main, info: { color: 0x8a7a60 },
+          onEnd: (q) => { G.fx.debris(q.pos.clone().setY(p.y + 0.4), rm, 8, 0.25, 7); G.fx.dust(q.pos.clone().setY(p.y + 0.2), UP, 0x6a5a48, 6); } });
       }
       updDaze(dt) {
         this.dzT += dt; const s = this.ps, k = seg(this.dzT, 0, 0.35), up = seg(this.dzT, DAZE - 0.5, DAZE);
@@ -833,14 +833,14 @@
             while (L.i < N && a.t >= a.down + L.i * 0.075) {
               const c = L.from.clone().addScaledVector(L.d, L.i * GAP); L.i++;
               if (!floorOK(c.x, c.z) || c.x < 1 || c.z < 1 || c.x > this.world.W - 1 || c.z > (this.world.arenaD || this.world.D) - 1) continue;
-              this.spike(c, U.rand(0, PI * 2), 1 + U.rand(-0.1, 0.15), 1.6);
-              if (!a.hitP && hd(P.pos, c) < 1.55 && P.pos.y < 2.2) { a.hitP = true; this.hit(DM.spike, 'aoe', c); P.vel.y = Math.max(P.vel.y, 7); }
+              c.y = this.landY(c); this.spike(c, U.rand(0, PI * 2), 1 + U.rand(-0.1, 0.15), 1.6);
+              if (!a.hitP && hd(P.pos, c) < 1.55 && this.over() < 2.2) { a.hitP = true; this.hit(DM.spike, 'aoe', c); P.vel.y = Math.max(P.vel.y, 7); }
             }
           }
         }
         return a.down && a.t > a.down + N * 0.075 + 0.7;
       }
-      spike(c, ry, sz, life) { const o = this.spikes.find((q) => !q.on) || this.spikes.reduce((m, q) => (q.t > m.t ? q : m)); o.on = 1; o.t = 0; o.life = life; o.sz = sz; setW(o, c.x, 0, c.z, ry, 0.001); return o; }
+      spike(c, ry, sz, life) { const o = this.spikes.find((q) => !q.on) || this.spikes.reduce((m, q) => (q.t > m.t ? q : m)); o.on = 1; o.t = 0; o.life = life; o.sz = sz; setW(o, c.x, c.y, c.z, ry, 0.001); return o; }
       // (the host's: the crystals grow, stand and go; the eggs, the mound)
       tickW(dt) {
         for (const o of this.spikes) {
@@ -889,13 +889,13 @@
           const P = Pl(), from = this.headW(), aim = P.pos.clone().addScaledVector(P.vel, 0.5).setY(0), dir = aim.clone().sub(this.pos).setY(0).normalize(), side = V(-dir.z, 0, dir.x);
           for (let i = 0; i < n; i++) {
             const t = aim.clone().addScaledVector(side, (i - (n - 1) / 2) * 3.1 + U.rand(-0.4, 0.4)).addScaledVector(dir, U.rand(-1.8, 1.8) + (i % 2 ? 1.2 : -0.6));
-            this.inArena(t, 3); t.y = 0; this.onFloor(t);
+            this.inArena(t, 3); t.y = 0; this.onFloor(t); t.y = this.landY(t);
             const T = U.clamp(hd(from, t) / 19, 0.7, 1.35), g = 18, vel = V((t.x - from.x) / T, (t.y - from.y + 0.5 * g * T * T) / T, (t.z - from.z) / T);
             const dps = DM.acidDps * this.dmgScale;
             C().spawnProjectile({ kind: 'acid', pos: from.clone(), vel, grav: g, owner: 'enemy', dmg: DM.acid * this.dmgScale, explode: 2.1, radius: 0.45, life: T + 0.6, attacker: this.main, info: { color: 0x9ad040 },
-              onEnd: (q) => { if (q.pos.y > -1) C().zone(V(q.pos.x, 0.05, q.pos.z), 2.2, 5, 'acid', dps, { enemy: true }); } });
+              onEnd: (q) => { if (q.pos.y < -1) return; const [c, r] = BS.poolAt(q.pos, 2.2); c.y += 0.05; C().zone(c, r, 5, 'acid', dps, { enemy: true, flat: true }); } });
             a.land.push({ c: t, T: a.t + T * this.atkRate(), done: false });
-            this.tg(a, G.fx.telegraph(t, 2.3, T * this.atkRate(), 0xa8e040));
+            this.tg(a, this.mark(t, 2.3, T * this.atkRate(), 0xa8e040));
           }
           G.sfx.spit && G.sfx.spit(from); G.fx.smoke(from, 6, 0.8, 0x9ad040, 0.4, 0.6);
         }
@@ -966,8 +966,9 @@
           if (!L.dir) {
             const P = Pl(); L.dir = P.pos.clone().sub(this.pos).setY(0).normalize(); L.from = this.pos.clone(); let len = 32;
             const h = G.world.raycast ? G.world.raycast(V(L.from.x, 1.5, L.from.z), L.dir, len) : null; if (h && h.t < len) len = Math.max(3, h.t);
+            // (the lane goes on to where its front comes, past the middle of it: brought up short by a ledge, it still strikes one at the edge)
             L.to = L.from.clone().addScaledVector(L.dir, len); this.inArena(L.to, 2.6); L.run = 0;
-            this.tg(a, G.fx.teleLine(L.from, L.to, 5.4, AIM, 0xff4020)); G.sfx.stoneGrind && G.sfx.stoneGrind(this.pos, 0.5);
+            this.tg(a, G.fx.teleLine(L.from, L.to.clone().addScaledVector(L.dir, 2.6), 5.4, AIM, 0xff4020)); G.sfx.stoneGrind && G.sfx.stoneGrind(this.pos, 0.5);
           }
           this.yaw += U.wrapAngle(Math.atan2(L.dir.x, L.dir.z) - this.yaw) * Math.min(1, dt * 8);
           this.rollA = (this.rollA || 0) + dt * (2 + 9 * seg(L.t, AIM * 0.4, AIM)); if (L.t > AIM * 0.4 && Math.random() < dt * 18) G.fx.dust(this.pos.clone().addScaledVector(L.dir, -2).setY(0.2), UP, 0x6a5a48, 1); return false;   // (it spins up on the spot before it is let go)
@@ -976,7 +977,7 @@
         const blocked = this.groundMove(L.dir.x, L.dir.z, SPD * this.atkRate(), dt, 2.3);
         const moved = hd(before, this.pos); L.run += moved; this.rollA = (this.rollA || 0) + moved / 2.25;
         if (Math.random() < dt * 25) G.fx.dust(this.pos.clone().setY(0.2), UP, 0x6a5a48, 2);
-        const P = Pl(); if (!L.hitP && this.playerDistH() < 3.1 && P.pos.y < 4) { L.hitP = true; this.hit(DM.roll, 'melee', this.pos.clone()); P.vel.addScaledVector(L.dir, 10); P.vel.y = Math.max(P.vel.y, 6); }
+        const P = Pl(); if (!L.hitP && this.playerDistH() < 3.1 && P.pos.y < 3.3) { L.hitP = true; this.hit(DM.roll, 'melee', this.pos.clone()); P.vel.addScaledVector(L.dir, 10); P.vel.y = Math.max(P.vel.y, 6); }
         if ((blocked || moved < step * 0.45 || L.run >= hd(L.from, L.to) - 0.3) && L.t > AIM + 0.1) {
           this.ev(7);
           if (L.i + 1 < n) { a.leg = { i: L.i + 1, t: 0 }; return false; }
@@ -1008,12 +1009,12 @@
           if (Math.random() < dt * 3) Pl().addShake(0.12);
           return false;
         }
-        if (!a.mark) { a.mark = this.onFloor(this.pos.clone()); this.pos.copy(a.mark); this.tg(a, G.fx.telegraph(a.mark, 3.8, MK, 0xff4020)); G.sfx.rumble && G.sfx.rumble(MK, 0.9); }
+        if (!a.mark) { a.mark = this.onFloor(this.pos.clone()); this.pos.copy(a.mark); this.tg(a, this.mark(a.mark, 3.8, MK, 0xff4020, 2.6)); G.sfx.rumble && G.sfx.rumble(MK, 0.9); }
         if (a.t < DIG + CH + MK) { const q = seg(a.t, DIG + CH, DIG + CH + MK); setW(m, this.pos.x, 0, this.pos.z, this.t, 1.0 + 0.3 * q + (0.05 + 0.06 * q) * Math.sin(this.t * 30)); if (Math.random() < dt * 14 * q) G.fx.dust(this.pos.clone().setY(0.3), UP, 0x5a4a38, 2); return false; }   // (the mound swells and shakes till it breaks)
         // up
         const k = seg(a.t, DIG + CH + MK, DIG + CH + MK + UPT);
         this.hidden = false; this.yOff = lerp(-4.5, 0, k);
-        if (!a.up) { a.up = true; setW(m, this.pos.x, 0, this.pos.z, 0, 0.001); this.face(Pl().pos, 1, 99); this.placeFeet(); this.ev(4); this.startRing(a, this.pos.clone().setY(0)); const P = Pl(); if (hd(P.pos, this.pos) < 3.9 && P.pos.y < 3) { this.hit(DM.erupt, 'aoe', this.pos.clone()); P.vel.y = Math.max(P.vel.y, 9); P.vel.addScaledVector(P.pos.clone().sub(this.pos).setY(0).normalize(), 7); } }
+        if (!a.up) { a.up = true; setW(m, this.pos.x, 0, this.pos.z, 0, 0.001); this.face(Pl().pos, 1, 99); this.placeFeet(); this.ev(4); this.startRing(a, this.pos.clone().setY(0)); const P = Pl(); if (hd(P.pos, this.pos) < 3.9 && P.pos.y < 2.7) { this.hit(DM.erupt, 'aoe', this.pos.clone()); P.vel.y = Math.max(P.vel.y, 9); P.vel.addScaledVector(P.pos.clone().sub(this.pos).setY(0).normalize(), 7); } }
         Object.assign(s, { bp: lerp(-0.7, 0, seg(a.t, DIG + CH + MK + UPT, DIG + CH + MK + UPT + 0.6)), hp: -0.4, jaw: 1, ant: 1, by: 0.4 * (1 - seg(a.t, DIG + CH + MK + UPT, DIG + CH + MK + UPT + 0.6)) });
         this.pr = 14;
         this.ringTick(a, dt);
@@ -1036,13 +1037,13 @@
           if (Math.random() < dt * 4) G.sfx.monster(this.pos, 'buzz', 0.6, 0.5);
           return false;
         }
-        if (!a.mark) { a.mark = this.onFloor(this.pos.clone().setY(0)); this.pos.copy(a.mark); this.tg(a, G.fx.telegraph(a.mark, 4.3, LOCK + DN, 0xff4020)); G.sfx.attackWind(this.pos, true); }
+        if (!a.mark) { a.mark = this.onFloor(this.pos.clone().setY(0)); this.pos.copy(a.mark); this.tg(a, this.mark(a.mark, 4.3, LOCK + DN, 0xff4020, 2.6)); G.sfx.attackWind(this.pos, true); }
         if (a.t < OP + UPT + FLY + LOCK) { this.yOff = HY + 0.6 * seg(a.t, OP + UPT + FLY, OP + UPT + FLY + LOCK); Object.assign(s, { bp: -0.35, hp: -0.3, jaw: 1 }); return false; }
         const k = c01((a.t - OP - UPT - FLY - LOCK) / DN);
         this.yOff = (HY + 0.6) * (1 - k * k); Object.assign(s, { bp: 0.25, tuck: 0.8 * (1 - k), jaw: 1 }); this.pr = 20;
         if (k >= 1 && !a.down) {
           a.down = true; this.yOff = 0; this.placeFeet(); this.ev(5); this.startRing(a, this.pos.clone().setY(0));
-          if (hd(P.pos, this.pos) < 4.3 && P.pos.y < 3) { this.hit(DM.dive, 'aoe', this.pos.clone()); P.vel.y = Math.max(P.vel.y, 7); P.vel.addScaledVector(P.pos.clone().sub(this.pos).setY(0).normalize(), 9); }
+          if (hd(P.pos, this.pos) < 4.3 && P.pos.y < 2.7) { this.hit(DM.dive, 'aoe', this.pos.clone()); P.vel.y = Math.max(P.vel.y, 7); P.vel.addScaledVector(P.pos.clone().sub(this.pos).setY(0).normalize(), 9); }
           for (let i = 0; i < 7; i++) { const an = i / 7 * PI * 2 + this.yaw, c = this.pos.clone().add(V(Math.sin(an) * 5.4, 0, Math.cos(an) * 5.4)); if (floorOK(c.x, c.z)) this.spike(c, an, 0.85, 1.4); }
         }
         if (a.down) { Object.assign(s, { by: -0.5 * (1 - seg(a.t, a.dT || (a.dT = a.t), a.dT + 0.9)), bp: 0.2, jaw: 0.3, ely: this.phase >= 3 ? 0.55 : 0, wing: this.phase >= 3 ? 0.5 : 0 }); this.buzz = 0; this.ringTick(a, dt); }
@@ -1139,17 +1140,17 @@
   }
   const _c = new THREE.Color();
 
-  // the attacks: k is what the group's big-move rule reads (multiboss.js: a swipe and a volley are plain blows, all else a big move)
+  // the attacks: k is what the group's big-move rule reads (multiboss.js: a swipe and a volley are plain blows, all else a big move); onto, how high a floor it gets to (bosses.js)
   const ATTACKS = [
-    { id: 'snap', k: 'swipe', max: 9, w: 3 },
-    { id: 'charge', k: 'charge', min: 8, max: 45, w: 2 },
-    { id: 'spikes', k: 'slam', max: 24, w: 2 },
-    { id: 'shards', k: 'volley', min: 6, max: 45, w: 1.8, n: 4 },
-    { id: 'acid', k: 'breath', min: 5, max: 30, w: 1.7 },
-    { id: 'eggs', k: 'summon', w: 0.9, phase: 2, minions: true },
-    { id: 'roll', k: 'roll', min: 7, max: 45, w: 1.6, phase: 2 },
-    { id: 'burrow', k: 'burrow', min: 9, w: 1.3, phase: 2 },
-    { id: 'dive', k: 'leap', min: 4, w: 1.8, phase: 3 },
+    { id: 'snap', k: 'swipe', max: 9, w: 3, onto: 2.7 },
+    { id: 'charge', k: 'charge', min: 8, max: 45, w: 2, onto: 2.5 },
+    { id: 'spikes', k: 'slam', max: 24, w: 2, onto: 1.6 },
+    { id: 'shards', k: 'volley', min: 6, max: 45, w: 1.8, n: 4, onto: 99 },
+    { id: 'acid', k: 'breath', min: 5, max: 30, w: 1.7, onto: 99 },
+    { id: 'eggs', k: 'summon', w: 0.9, phase: 2, minions: true, onto: 99 },
+    { id: 'roll', k: 'roll', min: 7, max: 45, w: 1.6, phase: 2, onto: 3.2 },
+    { id: 'burrow', k: 'burrow', min: 9, w: 1.3, phase: 2, onto: 2.6 },
+    { id: 'dive', k: 'leap', min: 4, w: 1.8, phase: 3, onto: 2.6 },
   ];
 
   // ================================================================ setting up (every script has run)

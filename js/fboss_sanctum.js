@@ -28,7 +28,7 @@
     hp: 6500,
     dmg: { swipe: 36, thrust: 44, gust: 16, lance: 28, scales: 9, descent: 42, ring: 20, radiance: 44, wake: 24 },
     mul: { core: 1.8, coreCharge: 2.4, wroot: 1.5, wing: 0.6, stone: 0.3, bare: 1.15, stun: 1.3 },
-    breakAt: 0.07,          // radiance: a share of its health taken while it gathers the light stops it
+    breakAt: 0.09,          // radiance: a share of its health taken while it gathers the light stops it
     stun: 2.6,              // stopped so: on its knees this long
     statueMax: 7,           // a statue at most this long (sooner if the small statues fall)
     speed: 3.0, turn: 1.4, range: 10, radius: 3.0,

@@ -722,12 +722,13 @@
     G.fx.smoke(p.clone().add(V(0, 0.9, 0)), 14, 1.2, 0x3b4440, 0.6, 2);
   }
   AR.extinguishAlchemy = alchExtinguish;
+  // one more left: the transmutation panel comes straight back (the second use was easy to miss), unless you have left it meanwhile
+  AR._alchAgain = function () { const w = G.world; setTimeout(() => { if (G.world === w && GM.state === 'modal' && !P.dead) AR.useAlchemy(); }, 350); };
   function alchFx() {
     const cz = alchCauldron();
     if (cz && cz.model && cz.model.act) cz.model.act('deal');
     if (cz) { cz.used = (cz.used || 0) + 1; if (cz.used >= ALCH_MAX) alchExtinguish(cz); }
-    // one more left: the transmutation panel comes straight back (the second use was easy to miss)
-    if (cz && cz.used < ALCH_MAX) { GM._keepModal = true; setTimeout(() => { if (GM.stage !== 'title' && !P.dead) AR.useAlchemy(); }, 350); }
+    if (cz && cz.used < ALCH_MAX) { GM._keepModal = true; AR._alchAgain(); }
     const p = (G.world && G.world.cauldronPos) ? G.world.cauldronPos.clone() : P.pos.clone().add(V(0, 1, 0));
     G.sfx.magic(p, 'holy'); G.sfx.ui('rare');
     G.fx.sparks(p.clone().add(V(0, 0.3, 0)), V(0, 1, 0), 32, 0x58ff98, 7);

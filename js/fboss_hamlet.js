@@ -355,12 +355,12 @@
       // 大鎌: a long step in with the scythe drawn back over the right shoulder, then swept round at chest height before it (crouch
       // under it, or be out of its reach). Twice in phase 2, the second the other way
       a_reap(a, dt) {
-        const s = this.ps, W = Math.max(a.wind || 0.95, 0.75), SW = 0.32, R = 9.5, n = this.phase >= 2 ? 2 : 1, Pp = Pl(), up = this.swingY(a, W + (a.d0 && n > 1 ? SW + 0.45 : 0)); // (up: the floor they stand on, taken again for the second blow: it goes round as high over it; bosses.js)
-        if (!a.tele) { a.tele = G.fx.telegraph(this.pos.clone().setY(0), R, W + SW / 2, 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('reap', '⚠ 大鎌 — しゃがむか離れろ'); }
+        const s = this.ps, W = Math.max(a.wind || 0.95, 0.75), SW = 0.32, R = 6, n = this.phase >= 2 ? 2 : 1, Pp = Pl(), up = this.swingY(a, W + (a.d0 && n > 1 ? SW + 0.45 : 0)); // (up: the floor they stand on, taken again for the second blow: it goes round as high over it; bosses.js)
+        if (!a.tele) { a.tele = G.fx.telegraph(this.pos.clone().setY(0), R, W + SW / 2, 0xff5030, [this.yaw, 2.1]); G.sfx.attackWind(this.pos, true); this.hint('reap', '⚠ 大鎌 — しゃがむか離れろ'); }
         if (a.t < W) {
           this.face(Pp.pos, dt, 3);
           const dh = this.playerDistH(); if (dh > 4 && a.t < W * 0.8) { const f = this.fwd(); this.groundMove(f.x, f.z, 6.5 * this.speedK, dt, this.S.radius); this.mv = 0.5; this.walk = (this.walk || 0) + dt * 4; }
-          if (a.tele) G.fx.teleMove && G.fx.teleMove(a.tele, this.pos.clone().setY(0));
+          if (a.tele) G.fx.teleMove(a.tele, this.pos.clone().setY(0), this.yaw); // (the sector the blade goes through, going and turning with it)
           const k = seg(a.t, 0, W * 0.75);
           Object.assign(s, { pit: lerp(0.14, 0.05, k), yaw: 0.9 * k, roll: -0.1 * k, hy: -0.16 * k, sx: lerp(-0.46, -0.55, k), sy: lerp(1.12, 1.55, k) + up / K * k * 0.5, sz: lerp(0.14, -0.25, k), sry: lerp(0.15, -2.3, k), sre: lerp(1.15, 0.35, k), srr: 0, lf: 0.3, rf: -0.3, lx: 0.12, rx: -0.12, fre: 1.4, fy: 1.0 });
           this.pr = 6; return false;
@@ -373,12 +373,13 @@
             Object.assign(s, { pit: 0.3, yaw: lerp(0.9, -0.9, dir > 0 ? k : 1 - k), hy: -0.22, sx: Math.sin(th) * 0.32 - 0.08, sy: 1.18 + up / K, sz: Math.cos(th) * 0.3 + 0.1, sry: th, sre: -0.04, srr: dir > 0 ? 0 : PI, lf: 0.35, rf: -0.3, lx: 0.12, rx: -0.12 });
             this.pr = 34;
           }
+          if (a.sw !== i) { a.sw = i; a._sw = null; a.hitP = false; }
+          if (!a.hitP && a.t < t0 + SW + 0.06 && this.swung(a, this.J.scy.getWorldPosition(V()), this.bladeW(), 1.2) && !Pp.crouching && this.swept(a, 2.2)) { a.hitP = true; const f = this.fwd(); this.hit(DM.reap * (i ? 0.85 : 1), 'melee', this.pos.clone()); Pp.vel.x += -f.z * 9 * dir; Pp.vel.z += f.x * 9 * dir; Pp.vel.y = Math.max(Pp.vel.y, 3); }
           if (!a['d' + i] && k > 0.5) {
             a['d' + i] = true;
-            const f = this.fwd(), dh = this.playerDistH(), tx = (Pp.pos.x - this.pos.x) / (dh || 1), tz = (Pp.pos.z - this.pos.z) / (dh || 1);
+            const f = this.fwd();
             G.sfx.whoosh(0.85, 0.5); G.vfx.slash(this.pos.clone().setY(up + 2.2), f, R, 2.6, 0xc8c0a8, { tilt: 0.04, dur: 0.18, r0: 2.0, cw: dir < 0 });
-            if (dh < R + 0.3 && f.x * tx + f.z * tz > -0.3 && !Pp.crouching && this.swept(a, 2.2)) { this.hit(DM.reap * (i ? 0.85 : 1), 'melee', this.pos.clone()); Pp.vel.x += -f.z * 9 * dir; Pp.vel.z += f.x * 9 * dir; Pp.vel.y = Math.max(Pp.vel.y, 3); }
-            if (i + 1 < n) a.tele2 = G.fx.telegraph(this.pos.clone().setY(0), R, SW + 0.45, 0xff3010);   // (full as the second blow lands)
+            if (i + 1 < n) a.tele2 = G.fx.telegraph(this.pos.clone().setY(0), R, SW + 0.45, 0xff3010, [this.yaw, 2.1]);   // (full as the second blow lands)
           }
         }
         return a.t > W + n * (SW + 0.45) + 0.4;
@@ -544,7 +545,7 @@
         const lay = () => {
           const o = this.pos.clone().setY(0), lead = Pp.pos.clone().addScaledVector(Pp.vel, 0.3), an = Math.atan2(lead.x - o.x, lead.z - o.z), e = o.clone();
           for (let d = 1; d <= 24; d++) { const x = o.x + Math.sin(an) * d, z = o.z + Math.cos(an) * d; if (!this.inHall(x, z, 3)) break; e.set(x, 0, z); if (d > hd(o, lead) + 6) break; }
-          return { o, e, t: 0, tele: G.fx.teleLine(o, e, 4.8, a.step ? AIM : W, 0xff3010) };   // (as wide as its body strikes)
+          return { o, e, t: 0, tele: G.fx.teleLine(o, e, 4, a.step ? AIM : W, 0xff3010) };   // (as wide as its body strikes)
         };
         if (!a.L) { a.L = lay(); G.sfx.attackWind(this.pos, true); this.hint('blaze', '🔥 火走り — 線から横へ'); G.sfx.monster && G.sfx.monster(this.pos, 'roar', 0.35, 1.4); }
         const pose = { pit: 0.5, hy: -0.15, hp: -0.1, sre: 0.2, sry: -0.9, sy: 0.9, fre: 0.2, fry: 0.9, fy: 0.9 };
@@ -558,7 +559,8 @@
         if (left > 0.4) this.groundMove(dx / left, dz / left, Math.min(15, left / Math.max(dt, 1e-3)), dt, this.S.radius);
         L.d = (L.d || 0) + 15 * dt; if (L.d > 2.4) { L.d = 0; this.fireAt(this.pos, 1.8, 4.5); }
         if (Math.random() < dt * 12) G.fx.dust(this.pos.clone().setY(0.15), V(0, 1, 0), 0x3a2a1a, 2);
-        if (!L.hitP && hd(Pp.pos, this.pos) < 2.8 && Pp.pos.y < 3.3) { L.hitP = true; this.hit(DM.blaze, 'melee', this.pos.clone()); Pp.vel.x += -dz / (left || 1) * 8; Pp.vel.z += dx / (left || 1) * 8; Pp.vel.y = Math.max(Pp.vel.y, 4); }
+        const al = ((Pp.pos.x - this.pos.x) * dx + (Pp.pos.z - this.pos.z) * dz) / (left || 1), lat = Math.abs((Pp.pos.x - this.pos.x) * dz - (Pp.pos.z - this.pos.z) * dx) / (left || 1);
+        if (!L.hitP && al > -1.2 && al < 2.4 && lat < 2 && Pp.pos.y < 3.3) { L.hitP = true; this.hit(DM.blaze, 'melee', this.pos.clone()); Pp.vel.x += -dz / (left || 1) * 8; Pp.vel.z += dx / (left || 1) * 8; Pp.vel.y = Math.max(Pp.vel.y, 4); }
         if (left <= 0.5 || L.t > hold + 2.4) {
           G.fx.endTeleLine && G.fx.endTeleLine(L.tele); G.fx.fireBurst && G.fx.fireBurst(this.pos.clone().setY(0.5), 1.8);
           a.step++; if (a.step >= LEGS) a.endT = a.t; else a.L = lay();
@@ -686,7 +688,7 @@
   // the attacks: k is what the group's big-move rule reads (multiboss.js: a swipe is a plain blow, all else a big move) and what the
   // fairness floors read (bosses5.js); onto, how high a floor it gets to (bosses.js)
   const ATTACKS = [
-    { id: 'reap', k: 'swipe', max: 12, w: 2.8, wind: 0.95, onto: 2.4 },
+    { id: 'reap', k: 'swipe', max: 10.5, w: 2.8, wind: 0.95, onto: 2.4 },
     { id: 'furrow', k: 'slam', min: 5, max: 40, w: 2, wind: 1.05, onto: 1.6 },
     { id: 'crows', k: 'fling', min: 8, w: 1.5, wind: 0.8, onto: 99 },
     { id: 'straw', k: 'fling', min: 5, max: 30, w: 1.5, wind: 0.85, onto: 99 },

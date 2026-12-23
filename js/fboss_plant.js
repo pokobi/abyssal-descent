@@ -786,7 +786,7 @@
           this.face(P.pos, rdt, 2.4);
           const e = ease(a.t / W);
           T.twist = -0.45 * e; T.lean = -0.08 * e; T.cY = -0.3 + (-1.25 + 0.3) * e; T.cP = -0.8 - 0.2 * e; T.cE = -0.5; T.hookL = 1.6 + (1.4 - fy) * e; T.crouch = 0.35 * e;
-          if (!a.tc) { a.tc = G.fx.telegraph(this.pos.clone().setY(0), a.r, (W - a.t), COL.phys); sfx('plantFoeNet', this.pos.clone().setY(5), 'mWind'); sfx('whoosh', 0.6, 0.4); }
+          if (!a.tc) { a.tc = G.fx.telegraph(this.pos.clone().setY(0), a.r, (W - a.t), COL.phys, [this.yaw, 1.4]); sfx('plantFoeNet', this.pos.clone().setY(5), 'mWind'); sfx('whoosh', 0.6, 0.4); } else G.fx.teleMove(a.tc, this.pos.clone().setY(0), this.yaw); // (the sector the hook goes through, turning with it)
           return false;
         }
         const s = (a.t - W) / 0.55;
@@ -795,8 +795,8 @@
           this.hookLow = fy; T.twist = -0.45 + 0.95 * e; T.cY = -1.25 + 2.25 * e; T.cP = -1.0; T.cE = -0.5; T.hookL = 3.0 - fy; T.crouch = 0.35 - 0.2 * e; T.lean = 0.1;
           if (!a.sw) { a.sw = 1; sfx('whoosh', 0.9, 1.0); sfx('chain', 0.5, 0.6); }
           // the hook is what hits: near it and low enough
-          const h = this.hookP;
-          if (!a.hitP && Math.hypot(P.pos.x - h.x, P.pos.z - h.z) < 2.6 && this.swept(a, Math.min(h.y - HOOK_H + 0.3 - fy, 0.7))) {   // (jumped, however high the falls have swung it)
+          const h = this.hookP, lo = T4.copy(h).setY(h.y - (this.hookDn || 0) - HOOK_H * 0.88); // (where it is drawn: updHook)
+          if (!a.hitP && this.swung(a, lo, lo, 1.9) && this.swept(a, Math.min(h.y - HOOK_H + 0.3 - fy, 0.7))) {   // (jumped, however high the falls have swung it)
             a.hitP = true; this.hit(a.dmg, 'melee', h.clone(), null);
             const tg = T1.set(P.pos.x - this.pos.x, 0, P.pos.z - this.pos.z).normalize(); const side = T2.set(tg.z, 0, -tg.x).multiplyScalar(a.dir || 1);
             P.vel.addScaledVector(side, 9).addScaledVector(tg, 6); P.vel.y = Math.max(P.vel.y, 4); FX().sparks(T4.copy(h).setY(fy + 0.5).clone(), null, 10, 0xffd8a8, 8); sfx('impact', h.clone(), 'metal');
@@ -804,7 +804,7 @@
           if (Math.random() < 0.5) FX().dust(V(h.x, fy + 0.1, h.z), YV, 0x6a5a48, 2);
           return false;
         }
-        if (a.combo > 1 && (a.n || 1) < a.combo) { a.n = (a.n || 1) + 1; a.t = W * 0.45; a.tc = null; a.hitP = false; a.sw = 0; return false; }
+        if (a.combo > 1 && (a.n || 1) < a.combo) { a.n = (a.n || 1) + 1; a.t = W * 0.45; a.tc = null; a.hitP = false; a.sw = 0; a._sw = null; return false; }
         T.twist = damp(T.twist, 0, 4, rdt);
         return a.t > W + 0.55 + a.rec;
       }
@@ -1404,7 +1404,7 @@
     // a floor it gets to, ontoLow: its shock or its line there: bosses.js)
     const D = NUM.dmg;
     const ATTACKS = [
-      { k: 'swipe', wind: 1.0, r: 11, dmg: D.sweep, max: 11, w: 2.5, rec: 0.55, combo: 1, onto: 2.4 },
+      { k: 'swipe', wind: 1.0, r: 11, dmg: D.sweep, max: 10.5, w: 2.5, rec: 0.55, combo: 1, onto: 2.4 },
       { k: 'hook', wind: 1.25, r: 3.2, dmg: D.hook, min: 4, max: 15, w: 2.0, onto: 3.2, ontoLow: 1.6 },
       { k: 'claw', wind: 0.95, dmg: D.claw, min: 6, max: 30, w: 2.0, onto: 99, ontoLow: 20 },
       { k: 'discharge', wind: 1.2, dmg: D.strike, w: 1.6, onto: 99 },

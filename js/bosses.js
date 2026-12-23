@@ -1053,6 +1053,18 @@
   // are at its height: their feet lower than h over that floor, and they not down off it, under the swing
   Boss.prototype.swingY = function (a, W) { if (a.fy === undefined || a.t < W - 0.3 * (this.atkRate || this.rate).call(this)) a.fy = this.floorOf(); return a.fy; };
   Boss.prototype.swept = function (a, h) { const y = P.pos.y - (a.fy || 0); return y < h && y > -0.9; };
+  // Whether what is swung has gone by them since the last step, just as it is seen to: o, the attack or the one blow of it that keeps the way it
+  // has come; from g, its near end, to t, its far end, in the world; w: how near its middle line strikes (half its thickness, their own half
+  // breadth and a hand more). Higher over their head than that it goes over them. Called every step while it swings
+  Boss.prototype.swung = function (o, g, t, w) {
+    const p = o._sw || [g.x, g.y, g.z, t.x, t.y, t.z], q = o._sw = [g.x, g.y, g.z, t.x, t.y, t.z], x = P.pos.x, z = P.pos.z, top = P.pos.y + 1.75;
+    const n = Math.max(1, Math.ceil(Math.max(Math.hypot(q[3] - p[3], q[5] - p[5]), Math.hypot(q[0] - p[0], q[2] - p[2])) / 0.35));
+    for (let i = 0; i <= n; i++) {
+      const c = p.map((v, j) => v + (q[j] - v) * i / n), dx = c[3] - c[0], dz = c[5] - c[2], k = U.clamp(((x - c[0]) * dx + (z - c[2]) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+      if (Math.hypot(x - c[0] - dx * k, z - c[2] - dz * k) < w && c[1] + (c[4] - c[1]) * k - top < w - 0.4) return true;
+    }
+    return false;
+  };
   // Where something thrown at p, or let fall on it, comes down: on the floor of the one it is meant for if that goes on as far as p, else the hall's
   // (up: how high it can come down, the attack's own unless given)
   Boss.prototype.landY = function (p, up) { const s = this.floorOf(up ?? (this.act && this.act.onto) ?? 99), w = G.world; if (!(s > 0) || !w.floorBelow) return 0; const y = w.floorBelow(p.x, s + 0.4, p.z); return y > 0 && Math.abs(y - s) < 0.5 ? y : 0; };

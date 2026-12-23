@@ -1286,7 +1286,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         }
         const k = Math.min(1, a.t / W) * Math.min(1, (W + DUR - a.t) / 0.6);
         const o = this.root.position;
-        V0.position.set(this.pos.x - o.x, this.wy + 0.07, this.pos.z - o.z); V0.scale.set(Math.max(0.01, k * 10), 1, Math.max(0.01, k * 10)); V0.rotation.y -= dt * 2.4;
+        V0.position.set(this.pos.x - o.x, this.wy + 0.07, this.pos.z - o.z); V0.scale.set(Math.max(0.01, k * 6.7), 1, Math.max(0.01, k * 6.7)); V0.rotation.y -= dt * 2.4; // (its foam, faded out at 0.9 of its size, turns over the water that hurts)
         if (a.t > W && a.t < W + DUR && !P.dead) {
           const d = hd(P.pos, this.pos);
           if (d < 24 && d > 2.8 && !(P.dragT > 0)) {

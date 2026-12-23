@@ -43,7 +43,7 @@ const OUT = process.env.TITLEFLOW_OUT || 'E:/dev-work/abyssal-descent/out/titlef
   const inRun = () => p.until("G.game.run && !G.game.run.lobby && !G.Lobby.active && G.game.state === 'playing' && !G.game.transitioning && !document.getElementById('fade').classList.contains('on')", 60000).then(() => true, () => false);
   const pauseTexts = () => J("G.game.state = 'paused'; G.ui.pause(); const t = (id) => { const e = document.getElementById(id); return e ? e.textContent.trim() : null; }; return { susp: t('p-susp'), quit: t('p-quit') };");
   const toTitleFromHall = async () => { await p.eval("G.game.state = 'paused'; G.ui.pause(); document.getElementById('p-quit').click(); 1"); await sleep(400); };
-  const giveUp = async () => { await p.eval("G.game.state = 'paused'; G.ui.pause(); document.getElementById('p-quit').click(); 1"); await sleep(200); await p.eval("[...document.querySelectorAll('#screens .choice')].find((b) => /諦める/.test(b.textContent)).click(); 1"); };
+  const giveUp = async () => { await p.eval("G.game.state = 'paused'; G.ui.pause(); document.getElementById('p-quit').click(); 1"); await sleep(200); await p.eval("[...document.querySelectorAll('#screens .choice')].find((b) => /諦める/.test(b.textContent)).click(); 1"); await p.until("!!document.getElementById('q-title')", 15000).catch(() => {}); const q = await J("const b = document.getElementById('q-title'), o = { st: G.game.state, back: !!b, told: /撤\\s*退/.test(document.getElementById('screens').textContent) }; if (b) b.click(); return o;"); check(q.back && q.told && q.st === 'modal', 'given up: the result first, its button to the hall ' + JSON.stringify(q)); };
   // a press where the button is drawn (a phone: a touch), the button seen whole and not covered first
   const press = async (id, touch) => {
     const at = await J(`const b = document.getElementById(${JSON.stringify(id)}); if (!b) return null; const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, h = document.elementFromPoint(x, y);
@@ -64,7 +64,7 @@ const OUT = process.env.TITLEFLOW_OUT || 'E:/dev-work/abyssal-descent/out/titlef
     await boot(false);
     // ---- the title with no run put aside
     const t0 = await J("const e = document.getElementById('t-enter'); return { btn: btns(), prim: e.classList.contains('primary') };");
-    check(t0.btn === 't-enter,t-settings' && t0.prim, 'the title with no run put aside: 入る (first) and 設定 only ' + JSON.stringify(t0));
+    check(t0.btn === 't-enter,t-settings,t-quit' && t0.prim, 'the title with no run put aside: 入る (first), 設定 and ゲーム終了 only ' + JSON.stringify(t0));
     await sleep(1300); await shot('01_title_pc_none');
 
     // ---- a run, put aside from its pause menu: the hall, the record kept, nothing paid
@@ -87,7 +87,7 @@ const OUT = process.env.TITLEFLOW_OUT || 'E:/dev-work/abyssal-descent/out/titlef
     await shot('03_pause_hall_pc');
     await p.eval("document.getElementById('p-quit').click(); 1"); await sleep(400);
     const tc = await J("const c = document.getElementById('t-cont'), e = document.getElementById('t-enter'); const rc = c && c.getBoundingClientRect(), re = e.getBoundingClientRect(); return { st: G.game.state, btn: btns(), txt: c && c.textContent, prim: !!c && c.classList.contains('primary') && !e.classList.contains('primary'), big: !!rc && rc.height > re.height * 1.3 && rc.width >= re.width - 1 };");
-    check(tc.st === 'title' && tc.btn === 't-cont,t-enter,t-settings' && tc.prim && tc.big, 'the title with a run put aside: 続きから first, the gold one, larger than 入る ' + JSON.stringify(tc));
+    check(tc.st === 'title' && tc.btn === 't-cont,t-enter,t-settings,t-quit' && tc.prim && tc.big, 'the title with a run put aside: 続きから first, the gold one, larger than 入る ' + JSON.stringify(tc));
     const cn = await p.eval("(G.Classes.BY[G.game.loadRun(1).cls] || {}).name || ''");
     check(/続きから/.test(tc.txt || '') && /エリア 1/.test(tc.txt) && /ノーマル/.test(tc.txt) && !!cn && tc.txt.includes(cn), '続きから says which run: the class, the difficulty, the area ' + JSON.stringify(tc.txt));
     await sleep(1300); await shot('04_title_pc_cont');
@@ -138,7 +138,7 @@ const OUT = process.env.TITLEFLOW_OUT || 'E:/dev-work/abyssal-descent/out/titlef
     check(v1.aw.length === 3, 'the clear paid once ' + JSON.stringify(v1));
     // ---- the title with nothing put aside again: 入る first
     await toTitleFromHall();
-    check((await p.eval('btns()')) === 't-enter,t-settings', 'nothing put aside: the title as it was');
+    check((await p.eval('btns()')) === 't-enter,t-settings,t-quit', 'nothing put aside: the title as it was');
 
     // ---- a shared run under way: giving it up leaves the room (core.js K.quit), as before
     const k1 = await J("const K = G.Coop; if (!K) return { none: 1 }; const q0 = K.quit; let q = 0; K.quit = () => { q++; }; K.live = true; G.game.leaveRun(); const r = { q, live: K.live, st: G.game.state }; K.quit = q0; K.live = false; return r;");
@@ -159,7 +159,7 @@ const OUT = process.env.TITLEFLOW_OUT || 'E:/dev-work/abyssal-descent/out/titlef
     // ================= a phone (the page opened again) =================
     await boot(true);
     const mt = await J("const c = document.getElementById('t-cont'); return { btn: btns(), txt: c && c.textContent };");
-    check(mt.btn === 't-cont,t-enter,t-settings' && /エリア 1/.test(mt.txt || ''), 'phone, the page opened again: 続きから first ' + JSON.stringify(mt));
+    check(mt.btn === 't-cont,t-enter,t-settings,t-quit' && /エリア 1/.test(mt.txt || ''), 'phone, the page opened again: 続きから first ' + JSON.stringify(mt));
     await sleep(1300); await shot('06_title_phone_cont');
     const ent1 = await p.eval('__ent');
     const at = await press('t-cont', true);
@@ -178,7 +178,7 @@ const OUT = process.env.TITLEFLOW_OUT || 'E:/dev-work/abyssal-descent/out/titlef
     await p.eval('play()'); await p.gameFor(0.8);
     await shot('08_given_up_in_hall_phone');
     await toTitleFromHall();
-    check((await p.eval('btns()')) === 't-enter,t-settings', 'phone: the title with nothing put aside');
+    check((await p.eval('btns()')) === 't-enter,t-settings,t-quit', 'phone: the title with nothing put aside');
     await sleep(1300); await shot('09_title_phone_none');
     const errs2 = p.errs.filter((e) => !/WebGL|CONTEXT_LOST|context lost|favicon/i.test(e));
     check(!errs2.length, 'phone: no errors ' + errs2.slice(0, 3).join(' | ').slice(0, 600));

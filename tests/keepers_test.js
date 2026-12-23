@@ -1,6 +1,6 @@
 'use strict';
 // The people of the rooms and of the encounters (js/keepfigs.js, js/keepfolk.js), solo:
-//  - every encounter (areas.js AR.EVENTS) and every room with a keeper has a figure of its own, no foe's body is used for any of them;
+//  - every encounter (areas.js AR.EVENTS) and every room with a keeper has a figure of its own, no foe's body is used for any of them (in the room itself: the next area's foes are made ready meanwhile, out of sight);
 //  - each is made in the worker (js/keepwork.js), sound (no broken numbers), no heavier than a mercenary, of a person's height;
 //  - in its room: there when the black goes, on the floor it stands on, turned to you when you come near, moving; a deal makes it move
 //    otherwise than standing;
@@ -22,7 +22,7 @@ const ROOMS = [['shop', 'pawn'], ['alchemy', 'alch'], ['bank', 'bank'], ['auctio
     await p.eval("window.ABYSS_NOARR = 1; G.save.data.settings.volume = 0; G.save.data.settings.askTutorial = false; G.save.write(); G.sfx.setVolume && G.sfx.setVolume(0); G.ui.clearScreen(); G.game.startRun({ id: 'normal', lv: 0 }, 0); 1");
     await p.until('!!G.game.run && !!G.world && !G.game.transitioning && !G.game._warming', 90000); await p.running(undefined, 120000);
     await J(`const GM = G.game, P = G.player, KF = G.KeepFigs; GM.dev = { god: true, speed: 1 };
-      window.__foes = []; const bm = G.enemies.buildModel; G.enemies.buildModel = function (d) { if (GM._warming || GM.transitioning) __foes.push(d && d.id); return bm.apply(this, arguments); };
+      window.__foes = []; const bm = G.enemies.buildModel; G.enemies.buildModel = function (d) { const m = bm.apply(this, arguments); if (GM._warming || GM.transitioning) __foes.push([d && d.id, m && m.group]); return m; };
       window.__run = (secs, each) => { for (let t = 0; t < secs; t += 1 / 30) { if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } P.dead = false; if (each) each(t); GM.step(1 / 30, 1); } };
       window.__enter = async (n, kind, seed) => { __foes.length = 0; G.Run.field = () => 'dusk'; GM.seed = seed; GM.area = n - 1; GM.transitioning = false; GM.rewardPending = null; G.ui.clearScreen(); GM.state = 'playing'; GM.enterArea(n, kind); for (let i = 0; i < 1200 && (GM._warming || GM.transitioning); i++) await new Promise((r) => setTimeout(r, 50)); };
       window.__who = () => { const w = G.world, L = [...(w.keepers || []), ...w.interactables.filter((i) => i.model && KF.MAKE[i.model.type]).map((i) => i.model)]; if (G.Casino.dealer && G.Casino.dealer.world === w && !L.includes(G.Casino.dealer)) L.push(G.Casino.dealer); return [...new Set(L)]; };
@@ -34,7 +34,7 @@ const ROOMS = [['shop', 'pawn'], ['alchemy', 'alch'], ['bank', 'bank'], ['auctio
     // ---- the rooms, then the encounters two and three at a time
     const met = new Set(), one = async (kind, n, who) => {
       const r = await J(`const GM = G.game, P = G.player; ${kind === 'event' ? `window.__folk = window.__folk || G.Areas.folkOf; G.Areas.folkOf = () => G.Areas.EVENTS.filter((e) => ${JSON.stringify(who)}.includes(e.id));` : ''} await __enter(${n}, '${kind}', 4242);
-        const L = __who(), out = { ready: L.every((m) => !!m.fig), foes: __foes.slice(), who: [] };
+        const L = __who(), out = { ready: L.every((m) => !!m.fig), foes: __foes.filter(([, g]) => { for (let o = g; o; o = o.parent) if (o === G.world.group) return true; return false; }).map((f) => f[0]), who: [] };
         for (const m of L) { const g = m.group.position, y = G.world.groundAt(g.clone().setY(g.y + 0.6), 0.1, 3), s = Object.assign({ id: m.type, off: +(g.y - y).toFixed(2) }, __sum(m)); const at = (d) => () => { P.pos.set(g.x + 0.5 * d, g.y, g.z + 0.86 * d); P.vel.set(0, 0, 0); };
           __run(2.5, at(2.6)); const a = __bones(m); const f = m.fig, dx = P.pos.x - g.x, dz = P.pos.z - g.z, hd = new THREE.Vector3(0, 0, 1).applyQuaternion(f.N.head.getWorldQuaternion(new THREE.Quaternion())); s.look = +Math.abs(G.U.wrapAngle(Math.atan2(hd.x, hd.z) - Math.atan2(dx, dz))).toFixed(2); f.doing = null; __run(0.4, at(2.6)); const b = __bones(m); m.act('deal'); let far = 0; for (let i = 0; i < 12; i++) { __run(0.06, at(2.6)); far = Math.max(far, __diff(b, __bones(m))); } s.still = +__diff(a, b).toFixed(3); s.deal = +far.toFixed(3); s.nan = __bones(m).some((v) => !Number.isFinite(v)); out.who.push(s); }
         return out;`);

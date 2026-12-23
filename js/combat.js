@@ -798,8 +798,8 @@
     G.player.addShake(Math.max(0, (info.shake ?? (info.small ? 0.25 : 0.7)) * (1 - d / (r * 4))), pos); // (thrown away from the blast; info.shake: its own strength, 追加砲撃's shell)
     G.ItemPhys.blast(pos, r, info.enemy || info.pjx);
     if (info.enemy) {
-      // enemy explosion hurts the player
-      if (d < r + 0.4 && C.blastReaches(pos)) C.damagePlayer(dmg * (1 - 0.5 * d / (r + 0.4)), { src: 'explosion', pos, attacker: info.attacker, elem: info.elem, blW: info.blW, blA: info.blA, tl: info.tl });
+      // enemy explosion hurts the player (info.top: one whose feet are higher than this is over it - as high as its mark is laid, bosses.js mark)
+      if (d < r + 0.4 && !(P.pos.y > info.top) && C.blastReaches(pos)) C.damagePlayer(dmg * (1 - 0.5 * d / (r + 0.4)), { src: 'explosion', pos, attacker: info.attacker, elem: info.elem, blW: info.blW, blA: info.blA, tl: info.tl });
       return;
     }
     // your own grenade hurts you too: inside the blast you take G.GRENADE_SELF (5%) of its damage (it was 20%: far too much deep down, where grenades hit hard)

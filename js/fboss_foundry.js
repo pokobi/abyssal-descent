@@ -646,7 +646,7 @@
         const add = (k, wgt, ok) => { if (!ok || (this.cds[k] || 0) > 0 || (s > 0.5 && UP[k] < s + 0.3)) return; if (this.last[0] === k) wgt *= 0.15; else if (this.last[1] === k) wgt *= 0.5; c.push([k, wgt]); };
         add('swipe', 3, dh < 10.5);
         if (big) {
-          add('slam', 3, dh < 16);
+          add('slam', 3, dh < 12.8);
           add('throw', cool ? 3 : 1.2, (dh > 7 || hi) && (cool || ph >= 2));
           if (!cool) {
             add('spit', 2.2, dh > 6 || hi);
@@ -684,7 +684,7 @@
           this.bodyTilt = -0.12 * seg(a.t, 0, a.wind);
           if (a.t > a.wind * 0.45 && !a.lane) {
             const sw = this.shoulderW(i), dir = V(P.pos.x - sw.x, 0, P.pos.z - sw.z); const l = dir.length() || 1; dir.divideScalar(l);
-            a.o = V(sw.x, 0, sw.z).addScaledVector(dir, 1.5); a.dir = dir; a.len = 13.5;
+            a.o = V(sw.x, 0, sw.z).addScaledVector(dir, 1.5); a.dir = dir; a.len = 11.2;
             a.lane = G.fx.teleLine(a.o, a.o.clone().addScaledVector(dir, a.len), 3.4, a.wind * 0.55, 0xff6a20); a.ly = this.floorOf(); // (ly: what the arm comes down on)
             const ry = Math.atan2(dir.x, dir.z) - this.yaw; this.armSet(i, 1, -1.75, U.wrapAngle(ry), 0.2, 6);
           }
@@ -697,7 +697,7 @@
           if (k >= 1) {
             a.hit = true;
             const rel = P.pos.clone().sub(a.o), along = rel.x * a.dir.x + rel.z * a.dir.z, across = Math.abs(rel.x * a.dir.z - rel.z * a.dir.x);
-            if (along > -0.6 && along < a.len + 0.8 && across < 1.85 && this.over() < 2.2) { this.hurtPlayer(NUM.dmg.slam, 'melee', a.o.clone().addScaledVector(a.dir, along)); P.vel.y = Math.max(P.vel.y, 5); P.vel.x += a.dir.x * 6; P.vel.z += a.dir.z * 6; }
+            if (along > -0.6 && along < a.len && across < 1.7 && this.over() < 2.2) { this.hurtPlayer(NUM.dmg.slam, 'melee', a.o.clone().addScaledVector(a.dir, along)); P.vel.y = Math.max(P.vel.y, 5); P.vel.x += a.dir.x * 6; P.vel.z += a.dir.z * 6; }
             const tip = a.o.clone().addScaledVector(a.dir, a.len - 1);
             if (this.phase >= 2) G.combat.zone(tip, 1.9, 3.5, 'fbmelt', NUM.dps.spitPool * this.dmgScale, { enemy: true, elem: 'fire', flat: true });
             this.spend(0.05);
@@ -717,7 +717,7 @@
           a.wind = BS.slow(Math.max(0.8, 1.0 / this.rate())) * (this.cooled ? 1.15 : 1) * this.clk();
           a.a0 = -a.s * 2.0; a.a1 = a.s * 1.7;
           this.armSet(a.i, 1, 0.3, a.a0, 0.02, 5);
-          a.tele = G.fx.telegraph(this.pos.clone().setY(0), 12.5, a.wind, 0xff8a30);
+          a.tele = G.fx.telegraph(this.pos.clone().setY(0), 14, a.wind, 0xff8a30, [this.yaw, 2.35]);
           G.sfx.attackWind(this.pos, true);
         }
         const arm = this.arms[a.i], fy = this.swingY(a, a.wind); // (fy: the floor it goes over, theirs)
@@ -726,11 +726,9 @@
         const D = 0.55, k = c01((a.t - a.wind) / D), ang = lerp(a.a0, a.a1, sm(k));
         arm.tg.ry = ang; arm.tg.k = 50; this.twist = a.s * 0.3 * (k * 2 - 1);
         if (!a.sw) { a.sw = true; G.sfx.whoosh(0.6, 1.2); }
-        // the arm passing your bearing from the shoulder
-        if (!a.hit && k > 0) {
-          const sw = this.shoulderW(a.i), pb = U.wrapAngle(Math.atan2(P.pos.x - sw.x, P.pos.z - sw.z) - this.yaw - this.bodyJ.rotation.y), d = Math.hypot(P.pos.x - sw.x, P.pos.z - sw.z);
-          const passed = a.s > 0 ? ang >= pb : ang <= pb;
-          if (passed && d < 12.2 && hd(P.pos, this.pos) < 12.8 && Math.abs(U.wrapAngle(pb - ang)) < 0.6) { // (and within the circle drawn round it)
+        // the arm itself passing you
+        if (!a.hit && k > 0 && a.t < a.wind + D + 0.1) {
+          if (this.swung(a, this.shoulderW(a.i), arm.fist.localToWorld(V(0, 0, 0.8)), 2)) {
             a.hit = true;
             if (this.swept(a, 0.7)) { this.hurtPlayer(NUM.dmg.sweep, 'melee', P.pos.clone()); P.vel.x += Math.cos(this.yaw) * a.s * 9; P.vel.z -= Math.sin(this.yaw) * a.s * 9; P.vel.y = Math.max(P.vel.y, 4); }
           }

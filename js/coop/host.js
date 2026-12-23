@@ -348,7 +348,7 @@
           for (const id of K.players.keys()) if (id) K.send(id === sw.id ? Object.assign({}, m, { h: 0 }) : m, id);
           if (!K.swapDead) {
             const at = pos.clone(), o = info;
-            later.push(() => { const d = P.pos.distanceTo(at); if (d < r + 0.4 && C.blastReaches(at)) C.damagePlayer(dmg * (1 - 0.5 * d / (r + 0.4)), { src: 'explosion', pos: at, attacker: o.attacker, elem: o.elem, blW: o.blW, blA: o.blA, tl: o.tl }); });
+            later.push(() => { const d = P.pos.distanceTo(at); if (d < r + 0.4 && !(P.pos.y > o.top) && C.blastReaches(at)) C.damagePlayer(dmg * (1 - 0.5 * d / (r + 0.4)), { src: 'explosion', pos: at, attacker: o.attacker, elem: o.elem, blW: o.blW, blA: o.blA, tl: o.tl }); });
           }
         }
       }

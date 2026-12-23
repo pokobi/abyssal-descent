@@ -11,7 +11,10 @@
 //  (i) put aside as the screen goes dark in a gate: no area begins in the hall, and the box by the gates is not there;
 //  (j) put aside or given up in the light of the last rift: no clear; gone through it: a clear;
 //  (k) what a foe lets go of over the death screen is not in the next run's bag;
-//  (l) a magazine sold or gone into the cauldron leaves no more rounds than the gun holds; a melted piece's lock goes with it.
+//  (l) a magazine sold or gone into the cauldron leaves no more rounds than the gun holds; a melted piece's lock goes with it;
+//  (m) an item in use as the run is written down, not in effect yet, is in the bag as it is taken up again;
+//  (n) the cauldron's panel comes back for its second use, not after you have left it;
+//  (o) a gun taken off the rack comes into the hands, whatever was sold while the hand was on its way.
 //   node tests/leftover_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -142,6 +145,23 @@ const PORT = +process.env.COOP_PORT || 9867;
     const l1 = await J(p, "const b = [...document.querySelectorAll('.choice')].find((e) => e.textContent.includes('外して売る')); if (b) b.click(); return !!b;"); await sleep(300);
     const l2 = await J(p, "const w = G.player.weapons[0]; return { mag: w.mag, cap: G.weapons.stats(w).mag, on: w.atts.mag || null };");
     check(l0.full > l0.cap && l0.alch === l0.cap && l0.row && l1 && !l2.on && l2.mag === l2.cap && l0.lock[0] && !l0.lock[1], `(l) a gun's magazine sold or melted holds no more than it can, a melted piece's lock is gone (${JSON.stringify([l0, l1, l2])})`);
+    // ---- (m) an item in the hands as the run is written down
+    await go(2);
+    const m0 = await J(p, "const P = G.player, A = G.abilities, S = () => JSON.parse(JSON.stringify(G.MidSave.snapshot())); P.meleeMode = false; P.addItem('u_plate', 1); const had = P.itemCount('u_plate'); A.useItemId('u_plate'); const s = S(); const o = { had, out: P.itemCount('u_plate'), hand: s.player.hand || null }; G.ItemAnim.abort(); A.usingId = null; o.none = S().player.hand || null; G.MidSave.apply(s); o.back = P.itemCount('u_plate'); return o;");
+    check(m0.had >= 1 && m0.out === m0.had - 1 && m0.hand === 'u_plate' && !m0.none && m0.back === m0.had, `(m) in use and not yet in effect: there again as the run is taken up (${JSON.stringify(m0)})`);
+
+    // ---- (n) the cauldron's panel left at once after a transmutation, and not left
+    await go(2, 'alchemy');
+    const melt = "const GM = G.game, P = G.player; for (const id of ['u_plate', 'u_plate']) P.addItem(id, 1); G.Areas.useAlchemy(); const S0 = [...document.querySelectorAll('#screens .choice, #screens .alch-item, #screens [data-uid]')].length;";
+    const n0 = await J(p, `${melt} return { n: S0, state: GM.state, panel: !!document.getElementById('alch-close') };`);
+    const back = async (leave) => { await J(p, `const GM = G.game; GM.state = 'modal'; G.Areas._alchAgain(); ${leave ? 'G.ui.clearScreen(); GM.resume();' : ''} return 1;`); await sleep(700); return J(p, "return { panel: !!document.getElementById('alch-close'), state: G.game.state };"); };
+    const n1 = await back(true); await J(p, "G.ui.clearScreen(); return 1;"); const n2 = await back(false);
+    check(n0.panel && !n1.panel && n1.state !== 'modal' && n2.panel && n2.state === 'modal', `(n) the cauldron: its panel comes back for the second time, and not after you have left it (${JSON.stringify([n0, n1, n2])})`);
+
+    // ---- (o) a gun off the rack, another sold before it is in the hands
+    await go(2);
+    const o0 = await J(p, "const P = G.player, W = G.weapons, L = G.WEAPONS.filter((x) => !x.mythic).slice(0, 3); P.weapons.length = 0; for (const d of L) { const w = W.make(d.id); w.mag = W.stats(w).mag; P.weapons.push(w); } P.wIdx = 0; P.meleeMode = false; W.equip(true); const nw = P.weapons[2]; P.weapons.splice(1, 1); G.game._toHand(nw); const a = P.weapon === nw; P.weapons.splice(P.weapons.indexOf(nw), 1); P.wIdx = 0; let err = ''; try { G.game._toHand(nw); } catch (e) { err = String(e); } return { a, still: P.weapon === P.weapons[0], err };");
+    check(o0.a && o0.still && !o0.err, `(o) off the rack: the one bought comes into the hands, whatever was sold meanwhile (${JSON.stringify(o0)})`);
     check(!p.errs.length, 'no errors ' + p.errs.join(' | ').slice(0, 400));
   } catch (e) { fails.push(String(e)); console.error(e); } finally { ch.close(); srv.close(); }
   console.log(fails.length ? `FAILED ${fails.length}` : 'ALL OK'); process.exit(fails.length ? 1 : 0);

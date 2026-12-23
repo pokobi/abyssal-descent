@@ -705,7 +705,7 @@
           if (a.fy === undefined || a.t < W - 0.3 * this.atkRate()) { const y = BS.standY(); a.fy = y > 0 && y <= SWING_UP ? y : 0; }
           T.twist = -0.55 * e * dir; T.crouch = 0.06 + 0.15 * e; T.lean = 0.08 * e; T.rs = 0.45 * e; T.roll = 0.04 * e * dir;
           lerp3(T.rh, IDLE.rh, dir > 0 ? [-0.42, 0.22, -0.12] : [0.25, 0.25, 0.2], e); T.rd[0] = -0.9 * dir; T.rd[1] = -0.12; T.rd[2] = -0.35; lerp3(T.lh, IDLE.lh, [0.34, 0.2, 0.12], e);
-          if (!a.tc) { a.tc = G.fx.telegraph(this.pos.clone().setY(0), a.r, (W - a.t), COL.phys); sfx('attackWind', this.pos.clone().setY(5), true); sfx('stoneGrind', this.pos.clone().setY(4), 0.5); }
+          if (!a.tc) { a.tc = G.fx.telegraph(this.pos.clone().setY(0), a.r, (W - a.t), COL.phys, [this.yaw, 2.05]); sfx('attackWind', this.pos.clone().setY(5), true); sfx('stoneGrind', this.pos.clone().setY(4), 0.5); } else G.fx.teleMove(a.tc, this.pos.clone().setY(0), this.yaw); // (the sector the spear goes through, turning with it)
           return false;
         }
         const s = (a.t - W) / 0.5;
@@ -752,11 +752,13 @@
         const s = (a.t - W) / 0.32;
         if (!a.dir) { a.dir = this.fwd(T1).clone(); a.a0 = this.pos.clone(); a.a1 = this.pos.clone().addScaledVector(a.dir, a.len); }
         if (s <= 1) {
-          if (!a.go) { a.go = 1; sfx('whoosh', 0.7, 1.4); sfx('shing'); FX().dust(this.pos.clone(), YV, 0xc8c0b0, 12); }
+          if (!a.go) { a.go = 1; const y = BS.standY(); a.fy = y > 0 && y <= SWING_UP ? y : 0; sfx('whoosh', 0.7, 1.4); sfx('shing'); FX().dust(this.pos.clone(), YV, 0xc8c0b0, 12); }
           const ox = this.pos.x, oz = this.pos.z; this.groundMove(a.dir.x, a.dir.z, a.lunge / 0.32 * (1 - s * 0.6), rdt, NUM.radius); this.walk += Math.hypot(this.pos.x - ox, this.pos.z - oz) / (SC * 0.36);
-          T.crouch = 0.14; T.lean = 0.3; T.twist = 0.25; lerp3(T.rh, [-0.24, 0.42, -0.2], [-0.08, 0.34, 0.6], ease(s * 1.6)); T.rd[0] = 0; T.rd[1] = -0.05; T.rd[2] = 1;
+          T.crouch = 0.2; T.lean = 0.3; T.twist = 0.25; lerp3(T.rh, [-0.24, 0.42, -0.2], [-0.1, 0.12, 0.55], ease(s * 1.6)); T.rs = 0.5;
+          this.sweepTo(U.wrapAngle(Math.atan2(a.dir.x, a.dir.z) - this.yaw), a.fy + 0.6); // (its head low down the lane, at whom it is meant for: not over them)
           const tip = this.spearTip();
-          if (!a.hitP && segDist(P.pos.x, P.pos.z, a.a0, a.a1) < a.wid * 0.5 + 0.35 && hd(P.pos, this.pos) < a.len && P.pos.y < 3.2 && s > 0.3) {
+          const al = (P.pos.x - a.a0.x) * a.dir.x + (P.pos.z - a.a0.z) * a.dir.z, to = (tip.x - a.a0.x) * a.dir.x + (tip.z - a.a0.z) * a.dir.z + 0.9; // (as far as the spear's head has got)
+          if (!a.hitP && segDist(P.pos.x, P.pos.z, a.a0, a.a1) < a.wid * 0.5 && al > 0 && al < to && P.pos.y < 3.2 && s > 0.3) {
             a.hitP = true; this.hit(a.dmg, 'melee', tip.clone(), null); P.vel.addScaledVector(a.dir, 12); P.vel.y = Math.max(P.vel.y, 4); FX().sparks(tip.clone(), null, 10, 0xfff0d0, 8); sfx('impact', tip.clone(), 'stone');
           }
           if (Math.random() < 0.5) FX().sparks(tip, null, 2, this.J.v.glow, 4);
@@ -1157,7 +1159,7 @@
     const D = NUM.dmg;
     const ATTACKS = [
       { k: 'swipe', wind: 0.95, r: 11, dmg: D.swipe, max: 12, w: 2.6, rec: 0.6, plain: true },
-      { k: 'thrust', wind: 1.05, dmg: D.thrust, len: 17, wid: 2.6, lunge: 7, min: 5, max: 24, w: 2.2, rec: 0.55, plain: true },
+      { k: 'thrust', wind: 1.05, dmg: D.thrust, len: 14, wid: 2.6, lunge: 7, min: 5, max: 14, w: 2.2, rec: 0.55, plain: true },
       { k: 'gust', wind: 2.0, r: 26, dmg: D.gust, min: 4, max: 26, w: 1.4, rec: 0.6 },
       { k: 'lances', wind: 0.9, r: 2.8, dmg: D.lance, count: 5, min: 6, w: 1.8 },
       { k: 'scales', wind: 1.9, dmg: D.scales, wid: 18, len: 40, hold: 3.4, w: 1.2 },

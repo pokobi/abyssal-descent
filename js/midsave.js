@@ -51,6 +51,8 @@
   }
 
   // ------------------------------------------------------------------ snapshot
+  // (an item in use and not yet in effect is out of the bag already: written down beside it, given back when the run is taken up again)
+  const inHand = () => { const A = G.abilities, id = A && A.usingId, l = id && G.ITEM_BY_ID[id] && G.ItemAnim && G.ItemAnim.left(id); return l && l[0] > 0 ? id : undefined; };
   function objKey(kind, obj) { return obj ? obj.id : null; }
   const serCont = (c) => (c ? { cols: c.cols, rows: c.rows, name: c.name, kind: c.kind, items: c.items.map(G.Inv.ser) } : null);
   const deCont = (o) => {
@@ -82,7 +84,7 @@
       st: Object.assign({}, P.st),
       temps: [...P.temps].filter(([, t]) => t.t < 9000).map(([id, t]) => [id, { t: t.t, max: t.max, mods: t.mods, icon: t.icon, label: t.label, hold: t.hold }]),
       skillCd: P.skills.map((s) => (s ? { cd: s.cd, charges: s.charges, max: s.maxCharges || 0 } : null)),
-      grappleCd: P.grappleCd || 0, pileCd: P.pileCd || 0, pileFree: !!P.pileFree, meleeMode: !!P.meleeMode, devour: G.weapons.devour || 0,
+      grappleCd: P.grappleCd || 0, pileCd: P.pileCd || 0, pileFree: !!P.pileFree, meleeMode: !!P.meleeMode, devour: G.weapons.devour || 0, hand: inHand(),
     });
     S.cleared = !!GM.areaCleared;
     if (GM.ambushReward) S.ambush = 1; // (the beggar's ambush: beaten off, it leaves a chest - areas.js)
@@ -144,6 +146,7 @@
       GM.applyPlayerSnap(S.player);
       if (S.route) GM.route = S.route.slice();
       const pl = S.player;
+      if (pl.hand && G.ITEM_BY_ID[pl.hand]) G.Inv.give(P, 'item', pl.hand, 1);
       P.st = Object.assign({}, pl.st || {});
       P.temps = new Map((pl.temps || []).map(([id, t]) => [id, Object.assign({}, t)])); G.buffs.emit('onRestore', {}); P.recalc();
       // (the charges' top as saved with them: A.update moves the count by how much the top changed, and a slot made anew starts at the

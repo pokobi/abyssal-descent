@@ -1046,6 +1046,8 @@
     const was = G.Inv.noAuto; G.Inv.noAuto = true;
     try { return moveAtt0(id, from, to); } finally { G.Inv.noAuto = was; }
   };
+  // a gun bought comes into the hands wherever it stands by then (another may have been sold while the hand was on its way to the rack)
+  GM._toHand = function (w) { const i = P.weapons.indexOf(w); if (i >= 0) G.weapons.switchTo(i); };
   // a gun that holds fewer rounds than are in it now holds no more than it can (its part taken off, sold, or gone into the cauldron)
   GM.capMag = function (w) { if (!w || w === 'stash' || w === P.melee || !w.def || !(w.mag > 0)) return; const cap = G.weapons.stats(w).mag; if (w.mag > cap) w.mag = cap; };
   function moveAtt0(id, from, to) {
@@ -2922,7 +2924,7 @@
       if (o.kind === 'item') { if (!P.canAddItem(ob.id)) return deny('インベントリが満杯'); P.addItem(ob.id, 1); return done(); }
       if (o.kind === 'weapon') {
         const mkW = () => { const nw = G.weapons.make(ob.id); nw.ver++; nw.mag = G.weapons.stats(nw).mag; return nw; };
-        if (P.weapons.length < P.stats.weaponSlots) { P.weapons.push(mkW()); done(); const ni = P.weapons.length - 1; fin(() => G.weapons.switchTo(ni)); return; }
+        if (P.weapons.length < P.stats.weaponSlots) { const nw = mkW(); P.weapons.push(nw); done(); fin(() => GM._toHand(nw)); return; }
         return modal('交換する武器を選択', `${ob.icon} <b>${ob.name}</b> と交換する武器を選んでください。手放す武器は<b>下取り</b>されます（買値の${Math.round(G.Pawn.RATE * 100)}%${P.has('e_salvage') ? '＋鉄屑回収30%' : ''}・初期装備は0🪙）。`, G.weapons.gunsInOrder().map((pw) => [pw, P.weapons.indexOf(pw)]).map(([pw, i]) => ({ icon: pw.def.icon, label: `${G.weapons.keyLabel(pw)}${pw.def.name}　→ 下取り +${U.fmt(G.Pawn.tradeValue(pw))}🪙`, sub: G.RARITY[pw.def.rarity].name + (Object.keys(pw.atts).length ? ' · アタッチメント' + Object.keys(pw.atts).length + '個はインベントリへ' : ''), onPick: () => { G.Pawn.tradeIn(pw); GM.stashAtts(pw); P.weapons[i] = mkW(); P.wIdx = i; done(); fin(() => G.weapons.equip(false)); } })), { pick: true });
       }
       if (o.kind === 'ult') {

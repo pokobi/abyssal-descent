@@ -520,7 +520,7 @@
       handW(out) { return this.J.arms[1].hand.localToWorld((out || V()).set(0, -P.gripY, 0)); }
       atkRate() { const cap = [1.15, 1.25, 1.35, 1.45][G.bosses.diffRank ? G.bosses.diffRank() : 1]; return Math.min(this.speedK * this.tempo, cap); }
       hit(dmg, src, pos) { this.hurtPlayer(dmg, src, pos); }
-      blast(c, r, dmg, col) { C().explode(c.clone().setY(c.y + 0.4), r, dmg * this.dmgScale, { enemy: true, attacker: this.main, color: col || 0x8a6a48, knock: 6, shake: 0.5 }); }
+      blast(c, r, dmg, col) { C().explode(c.clone().setY(c.y + 0.4), r, dmg * this.dmgScale, { enemy: true, top: c.y + r * 0.9, attacker: this.main, color: col || 0x8a6a48, knock: 6, shake: 0.5 }); }
       end(cd) { this.act = null; this.stuck = false; this.cd = cd ?? [1.7, 1.4, 1.15][this.phase - 1] / this.speedK; }
       update(dt) {
         if (this.dead) return this.updateDeath(dt);
@@ -546,7 +546,7 @@
           else {
             const dh = this.playerDistH();
             this.face(Pp.pos, dt, 2.2);
-            if (dh > 5.5) { const l = dh || 1; this.groundMove((Pp.pos.x - this.pos.x) / l, (Pp.pos.z - this.pos.z) / l, SPEED[this.phase - 1] * this.speedK, dt, this.S.radius); this.mv = 1; this.walk = (this.walk || 0) + dt * 3.6 * this.speedK; this.scrape(dt); }
+            if (dh > 4.5) { const l = dh || 1; this.groundMove((Pp.pos.x - this.pos.x) / l, (Pp.pos.z - this.pos.z) / l, SPEED[this.phase - 1] * this.speedK, dt, this.S.radius); this.mv = 1; this.walk = (this.walk || 0) + dt * 3.6 * this.speedK; this.scrape(dt); }
             if (this.cd <= 0 && !(this.graceT > 0)) this.choose(dh);
           }
         } else this.run(dt);
@@ -589,7 +589,7 @@
       a_sweep(a, dt) {
         const s = this.ps, W = Math.max(a.wind || 0, this.phase >= 3 ? 0.8 : 0.95), SW = 0.42, rev = !!a.rev, th0 = rev ? 1.75 : -2.3, th1 = rev ? -2.3 : 1.75, fy = this.swingY(a, W); // (fy: the floor they stand on: the blade goes round as high over it; bosses.js)
         // (its warning: the very sector the blade goes through, about him, turning with him; full as the blade is half way round)
-        if (!a.tele) { a.tele = G.fx.telegraph(this.pos.clone().setY(0), 9.3, W + SW / 2 - a.t, 0xff5030, [this.yaw, 1.72]); G.sfx.attackWind(this.pos, true); this.hint('sweep', '⚠ 薙ぎ払い — しゃがむか下がれ'); } else if (a.t < W) { G.fx.teleMove(a.tele, this.pos.clone().setY(0)); a.tele.m.rotation.y = this.yaw; }
+        if (!a.tele) { a.tele = G.fx.telegraph(this.pos.clone().setY(0), 5.1, W + SW / 2 - a.t, 0xff5030, [this.yaw, 2.05]); G.sfx.attackWind(this.pos, true); this.hint('sweep', '⚠ 薙ぎ払い — しゃがむか下がれ'); } else if (a.t < W) { G.fx.teleMove(a.tele, this.pos.clone().setY(0)); a.tele.m.rotation.y = this.yaw; }
         if (a.t < W) {
           this.face(Pl().pos, dt, 3);
           const k = seg(a.t, 0, W * 0.7);
@@ -600,15 +600,15 @@
         const k = sm(c01((a.t - W) / SW)), th = lerp(th0, th1, k);
         Object.assign(s, { pit: 0.6, yaw: lerp(rev ? 0.8 : -0.8, rev ? -0.9 : 0.9, k), hy: -0.14, hp: -0.4, gx: Math.sin(th) * 0.46, gy: 1.02 + fy / K, gz: Math.cos(th) * 0.46 + 0.05, sy: th, se: -0.1, sr: rev ? -0.3 : 0.3, lm: 1, lf: 0.24, rf: -0.22, lx: 0.07, rx: -0.07 });
         this.pr = 34;
+        if (!a.hitP && a.t < W + SW + 0.06 && this.swung(a, this.J.sp.getWorldPosition(V()), this.tipW(), 1.1) && !Pl().crouching && this.swept(a, 2.2)) { a.hitP = true; const P = Pl(), f = this.fwd(), sx = rev ? 1 : -1; this.hit(DM.sweep, 'melee', this.pos.clone()); P.vel.x += -f.z * 11 * sx; P.vel.z += f.x * 11 * sx; P.vel.y = Math.max(P.vel.y, 4); }
         if (!a.done && k > 0.5) {
           a.done = true;
-          const P = Pl(), f = this.fwd(), dh = this.playerDistH(), tx = (P.pos.x - this.pos.x) / (dh || 1), tz = (P.pos.z - this.pos.z) / (dh || 1);
+          const f = this.fwd();
           G.sfx.whoosh(0.8, 0.5); G.sfx.swing && G.sfx.swing(true);
-          G.vfx.slash(this.pos.clone().setY(fy + 1.7), f, 8, 2.6, 0xb8a488, { tilt: rev ? -0.12 : 0.12, dur: 0.16, r0: 2.4, cw: rev });
-          if (dh < 9.3 && f.x * tx + f.z * tz > -0.15 && !P.crouching && this.swept(a, 2.2)) { this.hit(DM.sweep, 'melee', this.pos.clone()); const sx = rev ? 1 : -1; P.vel.x += -f.z * 11 * sx; P.vel.z += f.x * 11 * sx; P.vel.y = Math.max(P.vel.y, 4); }
-          for (let i = 0; i < 5; i++) { const an = this.yaw + lerp(-1.2, 1.2, i / 4); G.fx.dust(V(this.pos.x + Math.sin(an) * 6, 0.3, this.pos.z + Math.cos(an) * 6), V(0, 1, 0), 0x6a5a48, 2); }
+          G.vfx.slash(this.pos.clone().setY(fy + 1.7), f, 5.1, 2.6, 0xb8a488, { tilt: rev ? -0.12 : 0.12, dur: 0.16, r0: 2.4, cw: rev });
+          for (let i = 0; i < 5; i++) { const an = this.yaw + lerp(-1.2, 1.2, i / 4); G.fx.dust(V(this.pos.x + Math.sin(an) * 4, 0.3, this.pos.z + Math.cos(an) * 4), V(0, 1, 0), 0x6a5a48, 2); }
         }
-        if (a.t > W + SW && this.phase >= 3 && !rev && !a.rev) { this.act = Object.assign({}, a, { t: W - 0.55, wind: W, rev: true, done: false, tele: null, fy: undefined }); return false; }
+        if (a.t > W + SW && this.phase >= 3 && !rev && !a.rev) { this.act = Object.assign({}, a, { t: W - 0.55, wind: W, rev: true, done: false, hitP: false, _sw: null, tele: null, fy: undefined }); return false; }
         return a.t > W + SW + 0.7;
       }
       // 叩きつけ: up overhead and down in front - the blow where it lands (sidestep), a ring of shock out across the floor (jump it);
@@ -976,7 +976,7 @@
 
   // the attacks: k is what the group's big-move rule reads (multiboss.js: a swipe is a plain blow, all else a big move); onto, how high a floor it gets to (ontoLow: its lanes; bosses.js)
   const ATTACKS = [
-    { id: 'sweep', k: 'swipe', max: 8.5, w: 3, onto: 2.4 },
+    { id: 'sweep', k: 'swipe', max: 5, w: 3, onto: 2.4 },
     { id: 'slam', k: 'slam', max: 12, w: 2.2, onto: 1.6 },
     { id: 'fling', k: 'fling', min: 6, max: 45, w: 2, onto: 99 },
     { id: 'whirl', k: 'whirl', max: 10, w: 1.6, onto: 2.4 },

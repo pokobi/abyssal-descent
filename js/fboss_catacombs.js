@@ -327,7 +327,7 @@
       lampW(out) { return this.J.lamp.getWorldPosition(out || V()); }
       atkRate() { const cap = [1.15, 1.25, 1.35, 1.45][G.bosses.diffRank ? G.bosses.diffRank() : 1]; return Math.min(this.speedK * this.tempo, cap); }
       hit(dmg, src, pos) { this.hurtPlayer(dmg, src, pos); }
-      blast(c, r, dmg, col) { C().explode(c.clone().setY(c.y + 0.4), r, dmg * this.dmgScale, { enemy: true, attacker: this.main, color: col || 0x9a8a6a, knock: 6, shake: 0.4 }); }
+      blast(c, r, dmg, col) { C().explode(c.clone().setY(c.y + 0.4), r, dmg * this.dmgScale, { enemy: true, top: c.y + r * 0.9, attacker: this.main, color: col || 0x9a8a6a, knock: 6, shake: 0.4 }); }
       bones(p, n) { G.fx.debris(p, this.M.bone, n || 8, 0.2, 7); G.fx.dust(p.clone().setY(0.2), UP, 0x6a5e4c, n || 8); }
       end(cd) { this.act = null; this.jaw = 0; this.hpit = 0; this.cd = cd ?? [1.5, 1.15][this.phase - 1] / this.speedK; }
       // the head's place moved straight (kept in the hall, off fallen floor)
@@ -420,7 +420,7 @@
           const P = Pl(), ex = this.pos.x - x0, ez = this.pos.z - z0, el = Math.hypot(ex, ez);
           if (!a.hit && el > 1e-4) {
             const px = P.pos.x - x0, pz = P.pos.z - z0, u = U.clamp((px * ex + pz * ez) / (el * el), 0, 1), d = Math.hypot(px - ex * u, pz - ez * u);
-            if (d < 1.7 * RK && P.pos.y < 3.1) { a.hit = true; this.hit(DM.bite, 'melee', this.pos.clone()); P.vel.addScaledVector(a.dir, 10); P.vel.y = Math.max(P.vel.y, 4); }
+            if (d < 1.7 * RK && (P.pos.x - a.from.x) * a.dir.x + (P.pos.z - a.from.z) * a.dir.z > 0 && P.pos.y < 3.1) { a.hit = true; this.hit(DM.bite, 'melee', this.pos.clone()); P.vel.addScaledVector(a.dir, 10); P.vel.y = Math.max(P.vel.y, 4); }
           }
           if (!a.wh) { a.wh = true; G.sfx.whoosh(0.8, 0.5); }
           return false;
@@ -535,7 +535,7 @@
       }
       // 締め付け: it runs a ring round you and closes it (out through the gap before it closes; crossing the body costs a graze)
       a_coil(a, dt) {
-        const R = 6.4 * RK, AP = 1.0, CI = 1.45, SQ = 0.55, SW = 1.72 * PI, w = this.world, P = Pl(), LEN = (SEG0 + SEGL * (NSEG - 1)) / R; // (LEN: how much of the ring its body covers)
+        const R = 6.4 * RK, AP = 1.0, CI = 1.45, SQ = 0.55, TI = 0.36, SW = 1.72 * PI, w = this.world, P = Pl(), LEN = (SEG0 + SEGL * (NSEG - 1)) / R; // (LEN: how much of the ring its body covers. TI: how long it takes to draw it tight)
         if (!a.c) {
           a.c = P.pos.clone().setY(0); inHall(w, a.c, R * 0.6);
           const dv = this.pos.clone().sub(a.c).setY(0); if (dv.lengthSq() < 1e-3) dv.set(0, 0, 1); dv.normalize();
@@ -555,15 +555,19 @@
         const t = a.t - a.ci;
         if (t < CI + SQ) {
           // the ring laid, then drawn tight: the squeeze comes as its warning is full, not when the head gets round
-          const k = Math.min(1, t / CI), an = a.a0 + a.dir * SW * k, x0 = this.pos.x, z0 = this.pos.z;
+          const k = Math.min(1, t / CI), q = c01((t - CI - SQ + TI) / TI), an = a.a0 + a.dir * (SW * k + 4.8 * q), x0 = this.pos.x, z0 = this.pos.z;
           if (t < CI) {
             this.headTo(a.c.x + Math.sin(an) * R, a.c.z + Math.cos(an) * R); this.hy = BH * 0.9; this.jaw = 0.5;
             this.yaw = Math.atan2(this.pos.x - x0, this.pos.z - z0) || this.yaw; this.gait += dt * 16;
+          } else if (q > 0) {
+            // (the head runs on round and inward, and draws the body after it over all that is in the ring)
+            const r = lerp(R, 2.6, q); this.headTo(a.c.x + Math.sin(an) * r, a.c.z + Math.cos(an) * r); this.jaw = 0.2; this.hpit = 0;
+            this.yaw = Math.atan2(this.pos.x - x0, this.pos.z - z0) || this.yaw; this.gait += dt * 24;
           } else { this.jaw = 0.2; this.hpit = 0.2 * Math.sin(t * 8); }
           // crossing the laid body (from the head back, as far as the body goes: where the tail has passed the way is open)
           const d = hd(P.pos, a.c), side = d - R, pa = U.wrapAngle(Math.atan2(P.pos.x - a.c.x, P.pos.z - a.c.z) - a.a0) * a.dir;
           const pas = pa < 0 ? pa + 2 * PI : pa;
-          if (a.pa !== null && Math.sign(side) !== Math.sign(a.pa) && pas < SW * k && pas > SW * k - LEN && P.pos.y < 1.4 && !a.gr) { a.gr = true; this.hit(DM.graze, 'melee', P.pos.clone()); }
+          if (a.pa !== null && Math.sign(side) !== Math.sign(a.pa) && pas < SW * k && pas > SW * k - LEN + 3 * q && P.pos.y < 1.4 && !a.gr) { a.gr = true; this.hit(DM.graze, 'melee', P.pos.clone()); }
           a.pa = side;
           return false;
         }

@@ -336,7 +336,7 @@
       }
       atkRate() { const cap = [1.15, 1.25, 1.35, 1.45][G.bosses.diffRank ? G.bosses.diffRank() : 1]; return Math.min(this.speedK * this.tempo, cap); }
       hit(dmg, src, pos) { this.hurtPlayer(dmg, src, pos); }
-      blast(c, r, dmg, col) { C().explode(c.clone().setY(c.y + 0.4), r, dmg * this.dmgScale, { enemy: true, attacker: this.main, color: col || 0x8a6a48, knock: 6, shake: 0.5 }); }
+      blast(c, r, dmg, col) { C().explode(c.clone().setY(c.y + 0.4), r, dmg * this.dmgScale, { enemy: true, top: c.y + r * 0.9, attacker: this.main, color: col || 0x8a6a48, knock: 6, shake: 0.5 }); }
       end(cd) { this.act = null; this.stuck = false; this.cW = null; if (this.bW) this.relBW(); this.cd = cd ?? [1.5, 1.1][this.phase - 1] / this.speedK; }
       inHall(x, z, m) { const w = this.world; return x > m && x < w.W - m && z > m && z < (w.arenaD || w.D) - m && floorOK(x, z); }
       update(dt) {
@@ -412,9 +412,9 @@
       // 鐘の薙ぎ: the bell dragged round behind him, then swung round in front at the end of the chain (get out of the mark - it reaches
       // only a little behind him)
       a_sweep(a, dt) {
-        const s = this.ps, W = Math.max(a.wind || 1.3, 0.8), SW = 0.5, R = 8.0, OFF = 2.6, AIM = 0.15; // (AIM: the ring is laid this early - it is six metres to its edge)
+        const s = this.ps, W = Math.max(a.wind || 1.3, 0.8), SW = 0.5, R = 10, AIM = 0.15; // (R: as far as the bell gets at the end of the chain; it goes by outside of one close in to him. AIM: the mark is laid this early)
         if (a.t < AIM) this.face(Pl().pos, dt, 5);
-        if (!a.tele && a.t >= AIM) { a.c = this.pos.clone().addScaledVector(this.fwd(), OFF).setY(0); a.tele = G.fx.telegraph(a.c, R, W - AIM, 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('sweep', '⚠ 鐘の薙ぎ — 印の外へ下がれ'); }
+        if (!a.tele && a.t >= AIM) { a.tele = G.fx.telegraph(this.pos.clone().setY(0), R, W - AIM, 0xff5030, [this.yaw, 2.65]); G.sfx.attackWind(this.pos, true); this.hint('sweep', '⚠ 鐘の薙ぎ — 印の外か懐へ'); }
         if (a.t < W) {
           const k = seg(a.t, 0, W * 0.85), th = lerp(-1.2, -2.4, k), rr = lerp(1.2, 2.0, k);
           Object.assign(s, { pit: lerp(0.34, 0.5, k), yaw: -0.75 * k, hy: -0.2 * k, bx: Math.sin(th) * rr, by: lerp(1.0, 0.85, k), bz: Math.cos(th) * rr, tg: 0.6 * k, bt: 0, lf: 0.32, rf: -0.3, lx: 0.14, rx: -0.14 });
@@ -423,11 +423,12 @@
         const k = sm(c01((a.t - W) / SW)), th = lerp(-2.4, 2.3, k);
         Object.assign(s, { pit: 0.42, yaw: lerp(-0.75, 0.85, k), hy: -0.24, bx: Math.sin(th) * 2.75, by: 1.15, bz: Math.cos(th) * 2.75, tg: 1, bt: 0, lm: 0, lf: 0.32, rf: -0.3, lx: 0.14, rx: -0.14 });
         this.pr = 30;
+        // (struck where the bell itself goes by, from its crown to its lip)
+        if (!a.hitP && a.t < W + SW + 0.06 && this.swung(a, this.J.bell.localToWorld(V(0, -0.15, 0)), this.J.bell.localToWorld(V(0, -0.7, 0)), 1.75) && Pl().pos.y < 2.8) { a.hitP = true; const Pp = Pl(), f = this.fwd(); this.hit(DM.sweep, 'melee', this.pos.clone()); Pp.vel.x += -f.z * 11; Pp.vel.z += f.x * 11; Pp.vel.y = Math.max(Pp.vel.y, 4); }
         if (!a.done && k > 0.4) {
-          a.done = true; const Pp = Pl(), f = this.fwd();
+          a.done = true;
           G.sfx.whoosh(0.7, 0.5); G.sfx.ordeal && G.sfx.ordeal('bell', this.bellW(), 0.4);
-          for (let i = 0; i < 7; i++) { const an = this.yaw + lerp(-1.9, 1.9, i / 6); G.fx.dust(V(this.pos.x + Math.sin(an) * 6.5, 0.2, this.pos.z + Math.cos(an) * 6.5), V(0, 1, 0), 0x6a5a48, 2); }
-          if (hd(Pp.pos, a.c) < R + 0.3 && Pp.pos.y < 2.8) { this.hit(DM.sweep, 'melee', this.pos.clone()); Pp.vel.x += -f.z * 11; Pp.vel.z += f.x * 11; Pp.vel.y = Math.max(Pp.vel.y, 4); }
+          for (let i = 0; i < 7; i++) { const an = this.yaw + lerp(-1.9, 1.9, i / 6); G.fx.dust(V(this.pos.x + Math.sin(an) * 8, 0.2, this.pos.z + Math.cos(an) * 8), V(0, 1, 0), 0x6a5a48, 2); }
         }
         return a.t > W + SW + 0.6;
       }
@@ -563,7 +564,7 @@
             this.cW = (this.cW || V()).copy(l.o).lerp(l.e, sm(kk)); this.cW.y = l.y + 1.2;
             Object.assign(s, { lx2: 0.35, ly2: 1.35, lz2: 0.75, pit: 0.4, yaw: 0.15 });
             const Pp = Pl();
-            if (!l.hit && ko > 0.5 && segD(Pp.pos.x, Pp.pos.z, l.o, this.cW) < 1.2 && Pp.pos.y < l.y + 2.6 && Pp.pos.y > l.y - 0.9) { l.hit = true; this.hit(DM.lash, 'melee', this.cW.clone()); Pp.vel.y = Math.max(Pp.vel.y, 3); }
+            if (!l.hit && ko > 0.5 && segD(Pp.pos.x, Pp.pos.z, l.o, this.cW) < 1.2 && segD(Pp.pos.x, Pp.pos.z, this.leftW(), this.cW) < 1.2 && Pp.pos.y < l.y + 2.6 && Pp.pos.y > l.y - 0.9) { l.hit = true; this.hit(DM.lash, 'melee', this.cW.clone()); Pp.vel.y = Math.max(Pp.vel.y, 3); }
             if (!l.sfx && ko >= 1) { l.sfx = true; G.fx.dust(l.e.clone().setY(l.y + 0.3), V(0, 1, 0), 0x6a5a48, 5); G.sfx.impact(l.e, 'metal'); }
           }
         }
@@ -573,7 +574,7 @@
       }
       // 大回し (phase 2): he turns on the spot with the bell out on the full chain; it sweeps a wide band round him (get in close under it)
       a_whirl(a, dt) {
-        const s = this.ps, W = Math.max(a.wind || 1.0, 0.8), SPIN = 2.6, RIN = 3.3, ROUT = 10.5;
+        const s = this.ps, W = Math.max(a.wind || 1.0, 0.8), SPIN = 2.6, RIN = 6.2, ROUT = 10.5; // (RIN: the bell's crown; the chain within it goes round over their head)
         if (!a.tele) { a.tele = true; G.fx.telegraph(this.pos.clone().setY(0), ROUT, W + SPIN, 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('whirl', '⚠ 大回し — 懐に飛び込め'); }
         const k = seg(a.t, 0, W), sp = a.t > W && a.t < W + SPIN ? 1 : 0;
         const th = lerp(-1.3, -2.1, k);
@@ -586,9 +587,9 @@
           if (Math.random() < 0.6) G.fx.dust(b, V(0, 1, 0), 0x6a5a48, 2);
           if (!a.ws || a.rt - a.ws > 0.9) { a.ws = a.rt; G.sfx.whoosh(0.6, 0.55); }
           const d = hd(Pp.pos, this.pos);
-          // (struck where the bell passes: anywhere in the band, the chain's own arc included)
+          // (struck where the bell passes)
           const bt = Math.atan2(b.x - this.pos.x, b.z - this.pos.z), pt = Math.atan2(Pp.pos.x - this.pos.x, Pp.pos.z - this.pos.z);
-          if (a.cd <= 0 && d > RIN && d < ROUT && Math.abs(U.wrapAngle(bt - pt)) < 0.35 && Pp.pos.y < 2.8) { a.cd = 0.7; this.hit(DM.whirl, 'melee', b.clone()); Pp.vel.x += (Pp.pos.x - this.pos.x) / d * 10; Pp.vel.z += (Pp.pos.z - this.pos.z) / d * 10; Pp.vel.y = Math.max(Pp.vel.y, 4); }
+          if (a.cd <= 0 && d > RIN && d < ROUT && Math.abs(U.wrapAngle(bt - pt)) < 0.23 && Pp.pos.y < 2.8) { a.cd = 0.7; this.hit(DM.whirl, 'melee', b.clone()); Pp.vel.x += (Pp.pos.x - this.pos.x) / d * 10; Pp.vel.z += (Pp.pos.z - this.pos.z) / d * 10; Pp.vel.y = Math.max(Pp.vel.y, 4); }
         }
         if (a.t >= W + SPIN) { this.stuck = a.t < W + SPIN + 0.9; Object.assign(s, { pit: 0.55, hp: -0.4, hy: -0.15, tg: 0.2, bx: -1.6, bz: 0.4, by: 0.95 }); this.pr = 4; }
         return a.t > W + SPIN + 1.1;
@@ -688,7 +689,7 @@
     define();
     const def = { id: ID, name: '晩鐘の鐘撞き', title: 'THE VESPER RINGER', icon: '🔔', field: true,
       desc: '鐘楼から落ちた大鐘を鎖で引きずる鐘撞き。鐘を振り回し打ち鳴らす。',
-      mech: ['背中が弱点・鐘が埋まっている間は被ダメ増', '薙ぎは印の外へ・鐘落としの衝撃は跳ぶ', '鐘の音は背中の陰に入る・鐘投げは戻りの線から出る', 'HP50%で鐘が割れ鎖鎌と大回しが加わる・大回しは懐へ'] };
+      mech: ['背中が弱点・鐘が埋まっている間は被ダメ増', '薙ぎは印の外か懐へ・鐘落としの衝撃は跳ぶ', '鐘の音は背中の陰に入る・鐘投げは戻りの線から出る', 'HP50%で鐘が割れ鎖鎌と大回しが加わる・大回しは懐へ'] };
     if (!G.BOSS_BY_ID[ID]) G.BOSSES.push(def);
     G.BOSS_BY_ID = Object.fromEntries(G.BOSSES.map((b) => [b.id, b]));
     BS.CLS[ID] = Ringer;

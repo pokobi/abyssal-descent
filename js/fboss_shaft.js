@@ -323,7 +323,7 @@
             const a0 = this.alt; a.lw = 1.7 + this.floorOf(); // (lw: how low it comes, over the floor they stand on)
             if (!this.clearTo(tg.x, tg.z, a0, a.lw - 0.1)) { if (a.sh) G.fx.endTelegraph(a.sh); this.end(0.3); return false; }   // (a pillar between: not this time)
             a.p0 = p0; a.tg = tg; a.e = end; a.a0 = a0; a.kt = d0 / (d0 + hd(tg, end) || 1); a.hitP = false; a.side = V(-dir.z, 0, dir.x);
-            a.tl = G.fx.teleLine(p0, end, 6.0, ((W - t) / this.atkRate() + 0.6) * this.atkRate(), 0xff5030); G.sfx.attackWind(this.pos, true);   // (as wide as its body strikes: 3.2 m to each side)
+            a.tl = G.fx.teleLine(p0, end, 4.6, ((W - t) / this.atkRate() + 0.6) * this.atkRate(), 0xff5030); G.sfx.attackWind(this.pos, true);   // (as wide as its body strikes)
           }
           return false;
         }
@@ -334,7 +334,7 @@
           this.pos.set(lerp(a.p0.x, a.e.x, sm(k) * 0.3 + k * 0.7), 0, lerp(a.p0.z, a.e.z, sm(k) * 0.3 + k * 0.7));
           this.alt = k < kt ? lerp(a.a0, a.lw, sm(k / kt)) : lerp(a.lw, a.lw + 3.8, sm((k - kt) / (1 - kt)));
           Object.assign(this.ps, { bp: k < kt ? 0.55 : -0.35, fold: k < kt ? 0.55 : 0.1, flap: k < kt ? 0 : 1, lift: 0.3, jaw: 0.7, hp: -0.2 }); this.pr = 10;
-          if (!a.hitP && this.alt < a.lw + 1.9 && hd(Pp.pos, this.pos) < 3.2 && Pp.pos.y < this.alt + 2.2 && Pp.pos.y > this.alt - 3.7) { a.hitP = true; this.hit(DM.dive, 'melee', this.pos.clone()); const f = this.fwd(); Pp.vel.addScaledVector(f, 9); Pp.vel.y = Math.max(Pp.vel.y, 5); Pp.addShake(0.5); }
+          if (!a.hitP && this.alt < a.lw + 1.2 && hd(Pp.pos, this.pos) < 2.3 && Pp.pos.y < this.alt + 2.2 && Pp.pos.y > this.alt - 3.7) { a.hitP = true; this.hit(DM.dive, 'melee', this.pos.clone()); const f = this.fwd(); Pp.vel.addScaledVector(f, 9); Pp.vel.y = Math.max(Pp.vel.y, 5); Pp.addShake(0.5); }
           if (!a.whoosh && k > kt - 0.1) { a.whoosh = true; G.sfx.whoosh(0.8, 0.6); G.fx.dust(a.tg.clone().setY(0.1), V(0, 1, 0), 0x5a5048, 10); }
           return false;
         }
@@ -449,7 +449,7 @@
           const dh = this.playerDistH(), f = this.fwd();
           if (dh > 3.5) this.groundMove(f.x, f.z, CRAWL[this.phase - 1] * this.speedK, dt, this.S.radius);
           if (Math.random() < dt * 6) G.fx.dust(this.pos.clone().setY(0.1), V(0, 1, 0), 0x5a5048, 2);
-          if (dh < 6.5 || a.t > a.c0 + MAXC) { a.b = a.t; a.o = this.pos.clone().setY(0); a.f = f; a.lu = U.clamp(dh - 1, 0, 7); a.e = a.o.clone().addScaledVector(f, a.lu + 5); a.tl = G.fx.teleLine(a.o, a.e, 3.6, BW, 0xff5030); G.sfx.attackWind(this.pos, true); }
+          if (dh < 6.5 || a.t > a.c0 + MAXC) { a.b = a.t; a.o = this.pos.clone().setY(0); a.f = f; a.lu = U.clamp(dh - 1, 0, 7); a.e = a.o.clone().addScaledVector(f, a.lu + 4.4); a.tl = G.fx.teleLine(a.o, a.e, 3.6, BW, 0xff5030); G.sfx.attackWind(this.pos, true); }
           return false;
         }
         const bt = a.t - a.b;
@@ -460,7 +460,7 @@
           if (!a.hitB && bt > BW + 0.1) {
             a.hitB = true; G.sfx.monster(this.pos, 'snarl', 1.0, 1.0); G.sfx.whoosh(0.5, 0.6);
             const rx = Pp.pos.x - a.o.x, rz = Pp.pos.z - a.o.z, along = rx * a.f.x + rz * a.f.z;
-            if (along > -1 && along < a.lu + 6 && segD(Pp.pos.x, Pp.pos.z, a.o, a.e) < 2.2 && Pp.pos.y < 2.3) { this.hit(DM.bite, 'melee', this.pos.clone()); Pp.vel.addScaledVector(a.f, 7); Pp.vel.y = Math.max(Pp.vel.y, 3.5); }
+            if (along > 0 && along < a.lu + 4.4 && segD(Pp.pos.x, Pp.pos.z, a.o, a.e) < 1.8 && Pp.pos.y < 2.3) { this.hit(DM.bite, 'melee', this.pos.clone()); Pp.vel.addScaledVector(a.f, 7); Pp.vel.y = Math.max(Pp.vel.y, 3.5); }
           }
           return false;
         }

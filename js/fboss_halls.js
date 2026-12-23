@@ -470,7 +470,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       atkRate() { return this.rate(); }
       hit(dmg, src, pos, elem) { this.hurtPlayer(dmg, src || 'melee', pos, elem || 'ice'); }
       // a warning that fills over w seconds of its own clock (the same length on every screen: no teleK)
-      tele(c, r, w, col) { return G.fx.telegraph(c, r, w / this.rate(), col || TELE); }
+      tele(c, r, w, col, fan) { return G.fx.telegraph(c, r, w / this.rate(), col || TELE, fan); }
       teleL(a, b, wd, w, col) { return G.fx.teleLine(a, b, wd, w / this.rate(), col || TELE); }
 
       // ---------------------------------------------------------------- the body
@@ -1018,10 +1018,10 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       // 剣の薙ぎ: bent low, it scythes the sword round over the floor from its right to its left (jump it). Phase 2: back again.
       a_sweep(a, dt) {
         const P = Pl(), S = this.armBy.S, q = a.quick ? 0.72 : 1, W = 1.05 * q, GO = 0.42, n = this.phase >= 2 && !a.quick ? 2 : 1;
-        if (!a.i) { a.i = 1; a.t0 = 0; a.sd = 1; this.busy(a, ['S']); this.tl(a, this.tele(this.pos, 8.4, W)); this.tip('sweep', '⚠ 剣の薙ぎ — 跳べ'); G.sfx.attackWind(this.pos, true); }
+        if (!a.i) { a.i = 1; a.t0 = 0; a.sd = 1; this.busy(a, ['S']); a.tc = this.tl(a, this.tele(this.pos, 8.6, W, 0, [this.yaw, 2.45])); this.tip('sweep', '⚠ 剣の薙ぎ — 跳べ'); G.sfx.attackWind(this.pos, true); }
         const t = a.t - a.t0, y0 = 1.75 * a.sd, y1 = -1.55 * a.sd, tw0 = -0.6 * a.sd, tw1 = 0.7 * a.sd;
         if (t < W) {
-          this.face(P.pos, dt, 2.5);
+          this.face(P.pos, dt, 2.5); G.fx.teleMove(a.tc, this.pos, this.yaw); // (the sector the blade goes through, turning with it)
           const k = sstep(0, 1, t / W);
           this.bodyTo({ twist: tw0 * k, crouch: 0.6 * k, lean: 0.15 * k, roll: 0 }, 5);
           this.armTo(S, a.sd > 0 ? [y0, -1.25, 0.55, 0.55, 1.2, 0] : [y0, -0.9, 0.3, 0.3, 0.6, 0], 5);
@@ -1029,23 +1029,20 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           return false;
         }
         const k = Math.min(1, (t - W) / GO), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-        if (!a.go) { a.go = true; a.prev = tw0 - y0; a.arm0 = S.cur.slice(); G.sfx.whoosh(0.6, 1.5); G.sfx.swing && G.sfx.swing(true); this.charge('S', 0); }
+        if (!a.go) { a.go = true; a._sw = null; a.arm0 = S.cur.slice(); G.sfx.whoosh(0.6, 1.5); G.sfx.swing && G.sfx.swing(true); this.charge('S', 0); }
         const yaw = lerp(y0, y1, e), tw = lerp(tw0, tw1, e), cr = 1.35 + Math.sin(PI * e) * 0.1;
         this.bt.twist = this.bp.twist = tw; this.bt.crouch = this.bp.crouch = cr; this.bt.lean = this.bp.lean = 0.5;
         const f = (1.75 - yaw) / 3.5 * 8, i0 = Math.max(0, Math.min(7, Math.floor(f))), kin = Math.min(1, k / 0.15);
         S.tgt = SWEEP[i0].map((x, i) => lerp(a.arm0[i], lerp(x, SWEEP[i0 + 1][i], f - i0), kin)); this.snapArm(S);
-        // the blade's way round (its angle about the body, from the facing): you are hit when it passes you unless your feet are up
-        const psi = tw - yaw, pa = wrap(Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z) - this.yaw), d = this.playerDistH();
-        const lo = Math.min(a.prev, psi), hi = Math.max(a.prev, psi);
-        if (!a.hitP && pa >= lo - 0.05 && pa <= hi + 0.05 && d < 8.6 && !this.feetUp()) {
+        // you are hit when the blade itself passes you unless your feet are up
+        if (!a.hitP && this.swung(a, this.tipW(S, 0), this.tipW(S, 1), 1) && !this.feetUp()) {
           a.hitP = true; this.hit(NUM.dmg.sweep, 'melee', P.pos.clone());
           const o = V(P.pos.x - this.pos.x, 0, P.pos.z - this.pos.z).normalize(), tg = V(o.z, 0, -o.x).multiplyScalar(a.sd);
           P.vel.addScaledVector(o, 6).addScaledVector(tg, 7); P.vel.y = Math.max(P.vel.y, 4.5);
         }
-        a.prev = psi;
         if (k > 0.1 && k < 0.95 && Math.random() < dt * 40) { const tp = this.tipW(S, 1, vb); G.fx.sparks(tp.setY(0.15), V(0, 1, 0), 2, 0xffd0a0, 3); }
         if (t > W + GO + 0.35) {
-          if (a.i < n) { a.i++; a.t0 = a.t - W * 0.45; a.sd = -a.sd; a.go = false; a.hitP = false; this.tl(a, this.tele(this.pos, 8.4, W * 0.55)); return false; }
+          if (a.i < n) { a.i++; a.t0 = a.t - W * 0.45; a.sd = -a.sd; a.go = false; a.hitP = false; a.tc = this.tl(a, this.tele(this.pos, 8.6, W * 0.55, 0, [this.yaw, 2.45])); return false; }
           if (t > W + GO + 0.75) return true;
           this.bodyTo({ twist: 0, crouch: 0.2, lean: 0.05 }, 3); this.armIdle(S, 3);
         }
@@ -1095,7 +1092,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       }
       // 槍の突き: the spear drawn back, then driven along a line at you (step aside); phase 2: three running thrusts
       a_thrust(a, dt) {
-        const P = Pl(), S = this.armBy.P, n = a.quick ? 1 : this.phase >= 2 ? 3 : 1, GO = 0.26, L = 12.5;
+        const P = Pl(), S = this.armBy.P, n = a.quick ? 1 : this.phase >= 2 ? 3 : 1, GO = 0.26, L = 10; // (L: as far as the spear's head gets)
         if (!a.i) { a.i = 1; a.t0 = 0; this.busy(a, ['P']); }
         const W = (a.i === 1 ? 0.95 : 0.62) * (a.quick ? 0.75 : 1), t = a.t - a.t0;
         if (!a.dir) {
@@ -1120,7 +1117,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         if (k < 1) this.moveBy(4.5 * this.rate() * (1 - k), dt, a.dir);
         if (!a.hitP && k > 0.35 && t < W + GO + 0.3) {   // (not once the spear is drawn back)
           const o = a.o, dx = P.pos.x - o.x, dz = P.pos.z - o.z, al = dx * a.dir.x + dz * a.dir.z, lat = Math.abs(dx * a.dir.z - dz * a.dir.x);
-          if (al > -1 && al < L + 1 && lat < 1.35 && P.pos.y < 3.5) { a.hitP = true; this.hit(NUM.dmg.thrust, 'melee', P.pos.clone()); P.vel.addScaledVector(a.dir, 9); P.vel.y = Math.max(P.vel.y, 3); }
+          if (al > 0 && al < L && lat < 1.2 && P.pos.y < 3.5) { a.hitP = true; this.hit(NUM.dmg.thrust, 'melee', P.pos.clone()); P.vel.addScaledVector(a.dir, 9); P.vel.y = Math.max(P.vel.y, 3); }
           if (k > 0.6 && !a.spk) { a.spk = true; const tp = this.tipW(S, 1, vb); G.fx.dust(tp.setY(0.1), V(0, 1, 0), 0x6a645e, 6); }
         }
         if (t > W + GO + 0.3) {
@@ -1540,7 +1537,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     const ATK = [
       { k: 'sweep', ph: 1, w: 2.6, max: 9.5, plain: true, uses: ['S'] },
       { k: 'slam', ph: 1, w: 2.4, min: 3, max: 11.5, plain: true, uses: ['H'] },
-      { k: 'thrust', ph: 1, w: 2.2, min: 3.5, max: 13, plain: true, uses: ['P'] },
+      { k: 'thrust', ph: 1, w: 2.2, min: 3.5, max: 10, plain: true, uses: ['P'] },
       { k: 'volley', ph: 1, w: 1.5, min: 8, plain: true, uses: ['X'], low: true },
       { k: 'bash', ph: 1, w: 1.4, min: 6, max: 18, uses: ['D'] },
       { k: 'grab', ph: 1, w: 1.5, min: 2.5, max: 8.5, uses: ['G'], low: true },

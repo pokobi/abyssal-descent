@@ -537,7 +537,7 @@
           else {
             const dh = this.playerDistH(), y0 = this.yaw;
             this.face(Pp.pos, dt, 1.6);
-            if (dh > 7.5) { const l = dh || 1; this.groundMove((Pp.pos.x - this.pos.x) / l, (Pp.pos.z - this.pos.z) / l, SPEED[this.phase - 1] * this.speedK, dt, this.S.radius); this.mv = 1; this.walk += dt * SPEED[this.phase - 1] * this.speedK * 0.68 / 2.4; }
+            if (dh > 6) { const l = dh || 1; this.groundMove((Pp.pos.x - this.pos.x) / l, (Pp.pos.z - this.pos.z) / l, SPEED[this.phase - 1] * this.speedK, dt, this.S.radius); this.mv = 1; this.walk += dt * SPEED[this.phase - 1] * this.speedK * 0.68 / 2.4; }
             else { const tr = Math.abs(U.wrapAngle(this.yaw - y0)) / Math.max(dt, 1e-4); if (tr > 0.25) { this.mv = 0.35; this.walk += dt * 0.6; } }
             if (this.cd <= 0 && !(this.graceT > 0)) this.choose(dh);
           }
@@ -577,8 +577,8 @@
       // in the last phase it comes back the other way
       a_sweep(a, dt) {
         const s = this.ps, W = a.wind || (this.phase >= 3 ? 0.8 : 0.95), SW = 0.5, dir = a.rev ? -1 : 1, fy = this.swingY(a, W); // (fy: the floor the tusks go over, theirs: bosses.js)
-        const c = this.pos.clone().addScaledVector(this.fwd(), 5.2);
-        if (!a.tele) { a.tele = G.fx.telegraph(c, 5.6, W - a.t, 0xff5030); G.sfx.attackWind(this.pos, true); this.hint(a, 'sweep', '⚠ 牙の薙ぎ払い — 跳べ'); } else if (a.t < W) G.fx.teleMove(a.tele, c);
+        // (its warning: the sector the tusks go through, about it, turning with it)
+        if (!a.tele) { a.tele = G.fx.telegraph(this.pos, 7, W - a.t, 0xff5030, [this.yaw, 1.6]); G.sfx.attackWind(this.pos, true); this.hint(a, 'sweep', '⚠ 牙の薙ぎ払い — 跳べ'); } else if (a.t < W) G.fx.teleMove(a.tele, this.pos, this.yaw);
         if (a.t < W) {
           this.face(Pl().pos, dt, 2.5);
           const k = seg(a.t, 0, W * 0.8);
@@ -588,22 +588,22 @@
         const k = sm(c01((a.t - W) / SW)), ang = lerp(0.75, -0.85, k) * dir;
         Object.assign(s, { bh: -0.45 + fy * BU, bp: 0.16, br: -0.08 * dir * (k * 2 - 1), byw: lerp(0.3, -0.35, k) * dir, nk: 0.55 - fy * NU, nyw: ang, hp: 0.4, hr: lerp(0.25, -0.3, k) * dir, tc: 1.6, tb: 0.15, ear: 0.5, ffz: 0.4, hfz: -0.2 });
         this.pr = 26;
+        if (!a.hitP && a.t < W + SW + 0.06 && this.swung(a, this.J.head.localToWorld(V(0, -1.6, 0.9)), this.J.head.localToWorld(V(0, -1.5, 3.3)), 1.9) && this.swept(a, 0.7)) { // (the tusks, both of them)
+          a.hitP = true; const P = Pl(), f = this.fwd(); this.hit(DM.sweep, 'melee', this.pos.clone()); P.vel.x += -f.z * 10 * dir; P.vel.z += f.x * 10 * dir; P.vel.y = Math.max(P.vel.y, 4); }
         if (!a.done && k > 0.45) {
           a.done = true;
-          const P = Pl(), f = this.fwd();
+          const f = this.fwd();
           G.sfx.whoosh(0.8, 0.6); G.sfx.monster(this.pos, 'roar', 0.5, 0.5);
-          G.vfx.slash(this.pos.clone().setY(fy + 0.5), f, 9, 2.8, 0xd8f0ff, { tilt: 0.05 * dir, dur: 0.2, r0: 3, cw: dir < 0 });
-          if (hd(P.pos, c) < 6.1 && this.swept(a, 0.7)) { // (the circle drawn, no more: its back and flanks are clear)
-            this.hit(DM.sweep, 'melee', this.pos.clone()); P.vel.x += -f.z * 10 * dir; P.vel.z += f.x * 10 * dir; P.vel.y = Math.max(P.vel.y, 4); }
-          for (let i = 0; i < 6; i++) { const an = this.yaw + lerp(-1.3, 1.3, i / 5); G.fx.dust(V(this.pos.x + Math.sin(an) * 7, 0.3, this.pos.z + Math.cos(an) * 7), UP, 0xd8e8f0, 3); }
+          G.vfx.slash(this.pos.clone().setY(fy + 0.5), f, 7, 2.8, 0xd8f0ff, { tilt: 0.05 * dir, dur: 0.2, r0: 3, cw: dir < 0 });
+          for (let i = 0; i < 6; i++) { const an = this.yaw + lerp(-1.3, 1.3, i / 5); G.fx.dust(V(this.pos.x + Math.sin(an) * 5, 0.3, this.pos.z + Math.cos(an) * 5), UP, 0xd8e8f0, 3); }
         }
-        if (a.t > W + SW && this.phase >= 3 && !a.rev) { this.act = Object.assign({}, a, { t: W - 0.45, wind: W, rev: true, done: false, tele: null, fy: undefined }); return false; }
+        if (a.t > W + SW && this.phase >= 3 && !a.rev) { this.act = Object.assign({}, a, { t: W - 0.45, wind: W, rev: true, done: false, hitP: false, _sw: null, tele: null, fy: undefined }); return false; }
         return a.t > W + SW + 0.75;
       }
       // 牙の突き上げ: head down, tusks levelled, a lunge and a heave up - straight ahead of it, a narrow lane (step aside)
       a_gore(a, dt) {
         const s = this.ps, W = a.wind || 0.85, TH = 0.28;
-        if (!a.dir) { a.dir = this.fwd(); a.from = this.pos.clone(); G.fx.teleLine(this.pos.clone().setY(0), this.pos.clone().addScaledVector(a.dir, 11.5).setY(0), 4.4, W, 0xff4020); G.sfx.attackWind(this.pos, true); this.hint(a, 'gore', '⚠ 牙の突き上げ — 横へ'); }
+        if (!a.dir) { a.dir = this.fwd(); a.from = this.pos.clone(); G.fx.teleLine(this.pos.clone().setY(0), this.pos.clone().addScaledVector(a.dir, 10).setY(0), 3.6, W, 0xff4020); G.sfx.attackWind(this.pos, true); this.hint(a, 'gore', '⚠ 牙の突き上げ — 横へ'); }
         if (a.t < W) {
           const k = seg(a.t, 0, W * 0.85);
           Object.assign(s, { bh: -0.5 * k, bz: -0.5 * k, bp: 0.2 * k, nk: lerp(0.18, 0.7, k), hp: lerp(0.12, 0.45, k), tc: 1.8, tb: 0.35, ear: 0.5 * k, ffz: 0.3, hfz: -0.4 * k, tail: 0.3 * k });
@@ -616,7 +616,7 @@
         if (!a.done && k > 0.6) {
           a.done = true; const P = Pl(), v = P.pos.clone().sub(a.from).setY(0), along = v.dot(a.dir), side = Math.abs(v.x * a.dir.z - v.z * a.dir.x);
           G.sfx.whoosh(0.5, 0.9); G.sfx.monster(this.pos, 'roar', 0.55, 0.6); Pl().addShake(0.25);
-          if (along > -1 && along < 11.5 && side < 2.2 && P.pos.y < 3.6) { this.hit(DM.gore, 'melee', this.pos.clone()); P.vel.addScaledVector(a.dir, 7); P.vel.y = Math.max(P.vel.y, 9); }
+          if (along > 0 && along < 10 && side < 1.8 && P.pos.y < 3.6) { this.hit(DM.gore, 'melee', this.pos.clone()); P.vel.addScaledVector(a.dir, 7); P.vel.y = Math.max(P.vel.y, 9); }
           G.fx.dust(this.pos.clone().addScaledVector(a.dir, 6).setY(0.3), UP, 0xd8e8f0, 8);
         }
         return a.t > W + TH + 0.65;
@@ -715,7 +715,7 @@
           const h = w.raycast ? w.raycast(V(this.pos.x, 1.6, this.pos.z), a.dir, L + 3) : null; a.wall = !!(h && h.t < L + 3); if (h && h.t < L + 3) L = Math.max(4, h.t - this.S.radius + 0.6);
           for (let q = 3; q < L; q += 1) { const x = this.pos.x + a.dir.x * q, z = this.pos.z + a.dir.z * q; if (!floorOK(x, z) || !inHall(w, x, z, this.S.radius)) { L = Math.max(3, q - 2); a.wall = false; break; } }
           a.L = L; a.from = this.pos.clone(); a.yaw = Math.atan2(a.dir.x, a.dir.z);
-          G.fx.teleLine(this.pos.clone().setY(0), this.pos.clone().addScaledVector(a.dir, L + 3).setY(0), 5.4, W - a.t, 0xff4020); // (the second run begins part of the way into its wind-up)
+          G.fx.teleLine(this.pos.clone().setY(0), this.pos.clone().addScaledVector(a.dir, L + 3).setY(0), 4.8, W - a.t, 0xff4020); // (the second run begins part of the way into its wind-up)
           G.sfx.attackWind(this.pos, true); this.hint(a, 'charge', '⚠ 突進 — 横へ・壁や柱に当てろ');
         }
         this.yaw += U.wrapAngle(a.yaw - this.yaw) * Math.min(1, dt * 6);
@@ -733,7 +733,7 @@
           Object.assign(s, { bh: -0.25, bp: 0.14, nk: 0.55, hp: 0.25, tc: 1.9, tb: 0.45, ear: 1, tail: 0.6 });
           this.pr = 8;
           const P = Pl(), v = P.pos.clone().sub(this.pos).setY(0), al = v.dot(a.dir), sd = Math.abs(v.x * a.dir.z - v.z * a.dir.x);
-          if (!a.hitP && al > -1 && al < 6.5 && (P.pos.x - a.from.x) * a.dir.x + (P.pos.z - a.from.z) * a.dir.z < a.L + 3.4 && sd < 3.2 && P.pos.y < 3.3) { // (not past the lane's end)
+          if (!a.hitP && al > -1 && al < 6.5 && (P.pos.x - a.from.x) * a.dir.x + (P.pos.z - a.from.z) * a.dir.z < a.L + 3.4 && sd < 2.4 && P.pos.y < 3.3) { // (not past the lane's end)
             a.hitP = true; this.hit(DM.charge, 'melee', this.pos.clone()); const sg = (v.x * a.dir.z - v.z * a.dir.x) > 0 ? 1 : -1; P.vel.x += a.dir.z * 11 * sg + a.dir.x * 8; P.vel.z += -a.dir.x * 11 * sg + a.dir.z * 8; P.vel.y = Math.max(P.vel.y, 6); }
           if (Math.random() < dt * 10) G.fx.dust(this.pos.clone().setY(0.2), UP, 0xd8e8f0, 3);
           if (blocked || hd(this.pos, a.from) >= a.L - 0.05) {
@@ -1040,7 +1040,7 @@
 
   // the attacks: k is what the group's big-move rule reads (multiboss.js: a swipe is a plain blow, all else a big move); onto, how high a floor it gets to (bosses.js)
   const ATTACKS = [
-    { id: 'sweep', k: 'swipe', max: 9.5, w: 2.6, winds: [0.95, 0.95, 0.8], onto: 2.4 }, // (winds: its wind-up by stage; without one of its own BS.fair gives a blow 0.7)
+    { id: 'sweep', k: 'swipe', max: 6.4, w: 2.6, winds: [0.95, 0.95, 0.8], onto: 2.4 }, // (winds: its wind-up by stage; without one of its own BS.fair gives a blow 0.7)
     { id: 'gore', k: 'swipe', max: 10, w: 2.2, winds: [0.85], onto: 3.5 },
     { id: 'trunk', k: 'trunk', min: 3.5, max: 15, w: 2.2, onto: 3.2 },
     { id: 'stomp', k: 'stomp', w: 1.6, onto: 1.6 },

@@ -407,7 +407,7 @@
         else if (!this.act) {
           if (this.phase < 2 && this.hp / this.maxHp <= PH) this.beginShift();
           else {
-            const dh = this.playerDistH(), near = this.horseOn ? 8 : 3.2;
+            const dh = this.playerDistH(), near = this.horseOn ? 7.2 : 3.2; // (the rearing horse's hooves get as far as one who stands there)
             this.face(Pp.pos, dt, this.horseOn ? 1.6 : 2.6);
             if (dh > near) { const l = dh || 1, spd = SPEED[this.phase - 1] * this.speedK; this.move((Pp.pos.x - this.pos.x) / l, (Pp.pos.z - this.pos.z) / l, spd, dt); this.gaitOn(spd, dt); }
             else this.gal *= 0.9;
@@ -451,7 +451,7 @@
         if (!a.e && a.t >= AIM) {
           const f = this.fwd(); a.f = f; a.o = this.pos.clone().setY(0); a.e = a.o.clone();
           for (let d = 1; d <= 34; d++) { const x = a.o.x + f.x * d, z = a.o.z + f.z * d; if (!this.inHall(x, z, 3.2)) break; a.e.set(x, 0, z); }
-          a.tele = G.fx.teleLine(a.o, a.e.clone().addScaledVector(f, 4.5), 4.2, W - AIM, 0xff5030); // (to where the lance's head stops)
+          a.tele = G.fx.teleLine(a.o, a.e.clone().addScaledVector(f, 4.4), 3.4, W - AIM, 0xff5030); // (to where the lance's head stops)
           G.sfx.attackWind(this.pos, true); this.hint('charge', '⚠ 突撃 — 線から横へ');
           G.sfx.monster(this.pos, 'roar', 1.5, 0.35);
         }
@@ -461,8 +461,8 @@
           const left = Math.max(0, (a.e.x - this.pos.x) * a.f.x + (a.e.z - this.pos.z) * a.f.z), moved = left > 0.4 ? this.move(a.f.x, a.f.z, Math.min(21, left / Math.max(dt, 1e-3)), dt) : 0;
           this.gaitOn(21, dt); this.gal = 1;
           if (Math.random() < dt * 14) G.fx.dust(this.pos.clone().setY(0.15), V(0, 1, 0), DUST, 2);
-          const tip = this.pos.clone().addScaledVector(a.f, 2.6);
-          if (!a.hitP && (hd(Pp.pos, tip) < 2.4 || hd(Pp.pos, this.pos) < 2.2) && (Pp.pos.x - a.o.x) * a.f.x + (Pp.pos.z - a.o.z) * a.f.z > -0.4 && Pp.pos.y < 3.6) { // (not one behind him as he sets off)
+          const al = (Pp.pos.x - this.pos.x) * a.f.x + (Pp.pos.z - this.pos.z) * a.f.z, lat = Math.abs((Pp.pos.x - this.pos.x) * a.f.z - (Pp.pos.z - this.pos.z) * a.f.x); // (the horse, from its croup to its chest and the lance over it: as wide as the lane drawn)
+          if (!a.hitP && al > -2.6 && al < 4.4 && lat < 1.7 && (Pp.pos.x - a.o.x) * a.f.x + (Pp.pos.z - a.o.z) * a.f.z > -0.4 && Pp.pos.y < 3.6) { // (not one behind him as he sets off)
             a.hitP = true; this.hit(DM.charge, 'melee', this.pos.clone()); Pp.vel.addScaledVector(a.f, 10); Pp.vel.x += -a.f.z * 6; Pp.vel.z += a.f.x * 6; Pp.vel.y = Math.max(Pp.vel.y, 5); G.sfx.impact(Pp.pos, 'metal'); }
           if (left <= 0.5 || (moved < 0.02 && a.t > W + 0.2) || a.t > W + 2.6) { a.stop = a.t; G.fx.endTeleLine && G.fx.endTeleLine(a.tele); G.fx.dust(this.pos.clone().setY(0.2), V(0, 1, 0), DUST, 10); Pp.addShake(0.3); }
           return false;
@@ -475,8 +475,8 @@
       }
       // 槍の薙ぎ: he leans out of the saddle and sweeps the lance round low across the front (jump it)
       a_sweep(a, dt) {
-        const s = this.ps, W = Math.max(a.wind || 0.9, 0.75), SW = 0.38, R = 7.2, fy = this.swingY(a, W); // (fy: the floor it goes over, theirs: bosses.js)
-        if (!a.tele) { a.tele = G.fx.telegraph(this.pos.clone().setY(0), R, W, 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('sweep', '⚠ 槍の薙ぎ — 跳べ'); }
+        const s = this.ps, W = Math.max(a.wind || 0.9, 0.75), SW = 0.38, R = 6, fy = this.swingY(a, W); // (fy: the floor it goes over, theirs: bosses.js)
+        if (!a.tele) { a.tele = G.fx.telegraph(this.pos.clone().setY(0), R, W, 0xff5030, [this.yaw, 1.8]); G.sfx.attackWind(this.pos, true); this.hint('sweep', '⚠ 槍の薙ぎ — 跳べ'); } else if (a.t < W) G.fx.teleMove(a.tele, this.pos.clone().setY(0), this.yaw); // (the sector the lance goes through, turning with him)
         if (a.t < W) {
           this.face(Pl().pos, dt, 2.5);
           const k = seg(a.t, 0, W * 0.75);
@@ -486,11 +486,11 @@
         const k = sm(c01((a.t - W) / SW)), th = lerp(-1.9, 1.7, k);
         Object.assign(s, { pit: 0.35, yaw: lerp(-0.9, 0.8, k), roll: lerp(-0.25, 0.15, k), gx: Math.sin(th) * 0.3 - 0.05, gy: 0.85 + fy * GU, gz: Math.cos(th) * 0.3, ry: th, re: -0.5 + fy * RU, nk: 0.2 });
         this.pr = 34;
+        if (!a.hitP && a.t < W + SW + 0.06 && this.swung(a, this.tipW(V(), 0), this.tipW(), 0.95) && this.swept(a, 0.7)) { a.hitP = true; const Pp = Pl(), f = this.fwd(); this.hit(DM.sweep, 'melee', this.pos.clone()); Pp.vel.x += -f.z * 10; Pp.vel.z += f.x * 10; Pp.vel.y = Math.max(Pp.vel.y, 4); }
         if (!a.done && k > 0.5) {
           a.done = true;
-          const Pp = Pl(), f = this.fwd(), dh = this.playerDistH(), tx = (Pp.pos.x - this.pos.x) / (dh || 1), tz = (Pp.pos.z - this.pos.z) / (dh || 1);
+          const f = this.fwd();
           G.sfx.whoosh(0.8, 0.45); G.vfx.slash(this.pos.clone().setY(fy + 0.5), f, R, 2.4, 0xc8b090, { tilt: 0.05, dur: 0.18, r0: 2.4, cw: false });
-          if (dh < R + 0.3 && f.x * tx + f.z * tz > -0.45 && this.swept(a, 0.7)) { this.hit(DM.sweep, 'melee', this.pos.clone()); Pp.vel.x += -f.z * 10; Pp.vel.z += f.x * 10; Pp.vel.y = Math.max(Pp.vel.y, 4); }
           for (let i = 0; i < 5; i++) { const an = this.yaw + lerp(-1.3, 1.3, i / 4); G.fx.dust(V(this.pos.x + Math.sin(an) * 5.5, 0.2, this.pos.z + Math.cos(an) * 5.5), V(0, 1, 0), DUST, 2); }
         }
         return a.t > W + SW + 0.7;
@@ -596,11 +596,11 @@
       a_combo(a, dt) {
         const s = this.ps, W0 = Math.max(a.wind || 0.95, 0.5), W1 = Math.max(0.42, 0.42 * this.atkRate()), SW = 0.2, Pp = Pl(), LN = 0.96 / this.atkRate(); // (LN: how far it has stepped in when the blow is dealt - the circle lies where the blow falls, not where the step begins)
         if (!a.h) { a.h = true; a.i = 0; a.t0 = 0; this.hint('combo', '⚠ 連撃 — 下がれ'); }
-        const i = a.i, W = i ? W1 : W0, lt = a.t - a.t0, R = i === 2 ? 3.3 : 3.1;
-        if (!a.tele) { a.c = this.pos.clone().addScaledVector(this.fwd(), 2.0 + LN).setY(0); a.tele = G.fx.telegraph(a.c, R, W + SW * 0.5, 0xff5030); G.sfx.attackWind(this.pos, i === 0); }
+        const i = a.i, W = i ? W1 : W0, lt = a.t - a.t0, R = i === 2 ? 3.3 : 3.5, FW = i === 2 ? 2.0 + LN : LN; // (the first two: the sector the sword goes through, about him; the third: where it comes down)
+        if (!a.tele) { a._sw = null; a.c = this.pos.clone().addScaledVector(this.fwd(), FW).setY(0); a.tele = G.fx.telegraph(a.c, R, W + SW * 0.5, 0xff5030, i === 2 ? null : [this.yaw, 1.7]); G.sfx.attackWind(this.pos, i === 0); }
         const side = i === 1 ? -1 : 1;
         if (lt < W) {
-          this.face(Pp.pos, dt, 6); a.c = this.pos.clone().addScaledVector(this.fwd(), 2.0 + LN).setY(0); G.fx.teleMove(a.tele, a.c);
+          this.face(Pp.pos, dt, 6); a.c = this.pos.clone().addScaledVector(this.fwd(), FW).setY(0); G.fx.teleMove(a.tele, a.c, i < 2 ? this.yaw : undefined);
           const k = seg(lt, 0, W * 0.8);
           if (i < 2) Object.assign(s, { pit: 0.2, yaw: 0.7 * side * k, hy: -0.08 * k, gx: lerp(-0.22, -0.1 - 0.2 * side, k), gy: 1.25, gz: lerp(0.2, -0.1, k), ry: lerp(0.2, 1.6 * side, k), re: 0.25, lm: 2, lx2: 0.2, ly2: 1.15, lz2: 0.45, lf: 0.3, rf: -0.3 });
           else Object.assign(s, { pit: lerp(0.1, -0.25, k), hy: -0.05, gx: -0.12, gy: lerp(1.2, 1.95, k), gz: -0.1, ry: 0.05, re: lerp(0.5, 1.4, k), lm: 2, lx2: 0.2, ly2: 1.2, lz2: 0.4, lf: 0.35, rf: -0.3 });
@@ -608,17 +608,19 @@
         }
         const k = sm(c01((lt - W) / SW));
         if (lt < W + 0.16) { const f = this.fwd(); this.move(f.x, f.z, 9, dt); this.mv = 0.6; this.walk += dt * 8; }
-        if (i < 2) Object.assign(s, { pit: 0.3, yaw: lerp(0.7, -0.6, k) * side, hy: -0.15, gx: -0.1 + 0.2 * side * (2 * k - 1), gy: 1.15, gz: 0.35, ry: lerp(1.6, -1.5, k) * side, re: 0.0, lm: 2, lx2: 0.25, ly2: 1.1, lz2: 0.4, lf: 0.45, rf: -0.35 });
+        if (i < 2) Object.assign(s, { pit: 0.3, yaw: lerp(0.7, -0.6, k) * side, hy: -0.15, gx: -0.1 + 0.2 * side * (2 * k - 1), gy: 1.0, gz: 0.35, ry: lerp(1.6, -1.5, k) * side, re: 0.0, lm: 2, lx2: 0.25, ly2: 1.1, lz2: 0.4, lf: 0.45, rf: -0.35 });
         else Object.assign(s, { pit: 0.75, hy: -0.3, gx: -0.1, gy: 0.9, gz: 0.45, ry: 0.05, re: -0.85, lm: 2, lx2: 0.25, ly2: 1.0, lz2: 0.4, lf: 0.5, rf: -0.4 });
         this.pr = 30;
+        const blow = () => { a.hitP = true; this.hit(DM.combo, 'melee', this.pos.clone()); Pp.vel.addScaledVector(this.fwd(), 7); };
+        if (i < 2 && !a.hitP && lt < W + SW + 0.06 && this.swung(a, this.tipW(V(), 0), this.tipW(V(), 1.23), 0.95) && Pp.pos.y < 2.2) blow();
         if (!a.hitD && k > 0.55) {
           a.hitD = true; const c = this.pos.clone().addScaledVector(this.fwd(), 2.0).setY(0);
           G.sfx.whoosh(0.9, 0.5);
-          if (i < 2) G.vfx.slash(this.pos.clone().setY(1.5), this.fwd(), R + 0.6, 1.6, 0xd0c0a0, { tilt: 0.25 * side, dur: 0.14, r0: 1.2, cw: side > 0 });
+          if (i < 2) G.vfx.slash(this.pos.clone().setY(1.5), this.fwd(), R, 1.6, 0xd0c0a0, { tilt: 0.25 * side, dur: 0.14, r0: 1.2, cw: side > 0 });
           else { G.fx.dust(c.clone().setY(0.2), V(0, 1, 0), DUST, 8); G.fx.ring(c.clone().setY(0.15), R, 0xc0a080, 0.3); G.sfx.explosion(c, 0.6); Pp.addShake(0.4); }
-          if (hd(Pp.pos, c) < R + 0.3 && Pp.pos.y < 2.2) { this.hit(DM.combo, 'melee', this.pos.clone()); const f = this.fwd(); Pp.vel.addScaledVector(f, 7); }
+          if (i === 2 && hd(Pp.pos, c) < R + 0.2 && Pp.pos.y < 2.2) blow();
         }
-        if (lt > W + SW + (i === 2 ? 0.8 : 0.08)) { if (i === 2) return true; a.i++; a.t0 = a.t; a.tele = null; a.hitD = false; }
+        if (lt > W + SW + (i === 2 ? 0.8 : 0.08)) { if (i === 2) return true; a.i++; a.t0 = a.t; a.tele = null; a.hitD = a.hitP = false; }
         return false;
       }
       // 盾の突進 (on foot): the shield brought up before him and a rush down a line (step aside)
@@ -636,7 +638,7 @@
         if (!a.stop) {
           const left = Math.max(0, (a.e.x - this.pos.x) * a.f.x + (a.e.z - this.pos.z) * a.f.z), moved = left > 0.4 ? this.move(a.f.x, a.f.z, Math.min(16, left / Math.max(dt, 1e-3)), dt) : 0;
           this.gaitOn(16, dt); this.pr = 12;
-          if (!a.hitP && hd(Pp.pos, this.pos.clone().addScaledVector(a.f, 1.0)) < 2.0 && Pp.pos.y < 2.8) { a.hitP = true; this.hit(DM.rush, 'melee', this.pos.clone()); Pp.vel.addScaledVector(a.f, 13); Pp.vel.y = Math.max(Pp.vel.y, 4); G.sfx.impact(this.pos, 'metal'); }
+          if (!a.hitP && hd(Pp.pos, this.pos.clone().addScaledVector(a.f, 1.0)) < 1.7 && Pp.pos.y < 2.8) { a.hitP = true; this.hit(DM.rush, 'melee', this.pos.clone()); Pp.vel.addScaledVector(a.f, 13); Pp.vel.y = Math.max(Pp.vel.y, 4); G.sfx.impact(this.pos, 'metal'); }
           if (left <= 0.5 || (moved < 0.02 && a.t > W + 0.2) || a.t > W + 1.6) { a.stop = a.t; G.fx.endTeleLine && G.fx.endTeleLine(a.tele); G.fx.dust(this.pos.clone().setY(0.2), V(0, 1, 0), DUST, 6); }
           return false;
         }
@@ -732,12 +734,12 @@
   // the attacks: m 1 mounted only, 2 on foot only; k is what the group's big-move rule and the fairness floors read; onto, how high a floor it gets to (bosses.js)
   const ATTACKS = [
     { id: 'charge', k: 'charge', m: 1, min: 7, w: 2.4, wind: 1.15, onto: 3.5 },
-    { id: 'sweep', k: 'swipe', m: 1, max: 7.5, w: 2.4, wind: 0.9, onto: 2.4 },
+    { id: 'sweep', k: 'swipe', m: 1, max: 6, w: 2.4, wind: 0.9, onto: 2.4 },
     { id: 'rear', k: 'slam', m: 1, max: 9, w: 2.0, wind: 1.15, onto: 1.9 },
     { id: 'banner', k: 'rain', min: 0, w: 1.1, wind: 0.8, onto: 99 },
     { id: 'jav', k: 'fling', min: 8, w: 1.8, wind: 0.7, onto: 99 },
-    { id: 'combo', k: 'swipe', m: 2, max: 6, w: 2.8, wind: 0.95, onto: 2.1 },
-    { id: 'rush', k: 'charge', m: 2, min: 4, max: 22, w: 2.0, wind: 0.85, onto: 2.7 },
+    { id: 'combo', k: 'swipe', m: 2, max: 4.6, w: 2.8, wind: 0.95, onto: 2.1 },
+    { id: 'rush', k: 'charge', m: 2, min: 4, max: 20.5, w: 2.0, wind: 0.85, onto: 2.7 },
   ];
 
   // ================================================================ setting up (every script has run)

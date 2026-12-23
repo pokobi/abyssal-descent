@@ -102,7 +102,7 @@ const HOOK = "window.__errs = []; window.addEventListener('error', (e) => { wind
     check(s2.quality === 'low' && s2.mark.st === 'rev', `at the next area: put down (${s2.quality}, ${s2.mark.st})`);
     await sleep(1500);
     const t1 = await toasts();
-    check(t1.length === 1 && /『低』/.test(t1[0]), `told once (${JSON.stringify(t1)})`);
+    check(t1.length === 1 && /「低」/.test(t1[0]), `told once (${JSON.stringify(t1)})`);
 
     // 6. the one look again: room now (the factor off) -> up at the next fade, told once; then nothing more
     await p.eval('G.AutoQ.debug.k = 0.2; 1');
@@ -112,7 +112,7 @@ const HOOK = "window.__errs = []; window.addEventListener('error', (e) => { wind
     check(s3.quality === 'high' && s3.mark.st === 'done', `at the next area: back up (${s3.quality}, ${s3.mark.st})`);
     await sleep(1500);
     const t2 = await toasts();
-    check(t2.length === 2 && /『高』/.test(t2[1]), `told once more (${JSON.stringify(t2)})`);
+    check(t2.length === 2 && /「高」/.test(t2[1]), `told once more (${JSON.stringify(t2)})`);
     await p.eval('G.AutoQ.debug.k = 40; 1'); await sleep(8000); await nextArea(); await sleep(1500);
     const s4 = await st();
     check(s4.quality === 'high' && s4.mark.st === 'done' && (await toasts()).length === 2, `after the look again: never changed again (${s4.quality}, ${s4.mark.st})`);

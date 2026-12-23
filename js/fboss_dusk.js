@@ -394,14 +394,15 @@
       // the bell dragged back over the floor from where it lies to his side (dmg: what it does to you in its way)
       haulBack(a, t0, dur, dmg) {
         const k = seg(a.t, t0, t0 + dur);
-        if (!a.hb) { a.hb = { from: (this.bW || this.restW()).clone() }; if (dmg) a.hb.lane = G.fx.teleLine(a.hb.from.clone().setY(0), this.pos.clone().setY(0), 3.4, (Math.max(0.1, t0 - a.t) / this.atkRate() + 0.05) * this.atkRate(), 0xff5030); }
+        if (!a.hb) { a.hb = { from: (this.bW || this.restW()).clone() }; const e = this.restW(V()), dx = e.x - a.hb.from.x, dz = e.z - a.hb.from.z, l = Math.hypot(dx, dz) || 1; a.hb.ux = dx / l; a.hb.uz = dz / l; if (dmg) a.hb.lane = G.fx.teleLine(a.hb.from.clone().setY(0), e.setY(0), 3.4, // (the way the bell is dragged: to his side, where it rests)
+          (Math.max(0.1, t0 - a.t) / this.atkRate() + 0.05) * this.atkRate(), 0xff5030); }
         if (a.t < t0) return false;
         const to = this.restW(_a);
         this.bW = (this.bW || V()).copy(a.hb.from).lerp(to, k);
         Object.assign(this.ps, { pit: -0.05, hz: -0.12, hy: -0.12, lm: 1, tg: 0.8, lf: 0.36, rf: -0.4, hp: -0.1 }); this.pr = 10;
         if (Math.random() < 0.5) { const p = this.bW.clone(); p.y = 0.2; G.fx.dust(p, V(0, 1, 0), 0x6a5a48, 2); G.fx.sparks(p, null, 2, 0xffc080, 4); }
-        const Pp = Pl();
-        if (dmg && !a.hb.hit && k > 0.05 && k < 0.95 && hd(Pp.pos, this.bW) < 2.6 && Pp.pos.y < 2.6) { a.hb.hit = true; this.hit(dmg, 'melee', this.bW.clone()); Pp.vel.y = Math.max(Pp.vel.y, 5); }
+        const Pp = Pl(), ac = Math.abs((Pp.pos.x - a.hb.from.x) * a.hb.uz - (Pp.pos.z - a.hb.from.z) * a.hb.ux); // (as wide as the lane drawn)
+        if (dmg && !a.hb.hit && k > 0.05 && k < 0.95 && hd(Pp.pos, this.bW) < 2.6 && ac < 2.0 && Pp.pos.y < 2.6) { a.hb.hit = true; this.hit(dmg, 'melee', this.bW.clone()); Pp.vel.y = Math.max(Pp.vel.y, 5); }
         if (k >= 1) { if (a.hb.lane) G.fx.endTeleLine(a.hb.lane); this.relBW(); return true; }
         return false;
       }
@@ -410,9 +411,9 @@
       // 鐘の薙ぎ: the bell dragged round behind him, then swung round in front at the end of the chain (get out of the mark - it reaches
       // only a little behind him)
       a_sweep(a, dt) {
-        const s = this.ps, W = Math.max(a.wind || 1.0, 0.8), SW = 0.5, R = 8.5, OFF = 2.6;
-        if (a.t < 0.25) this.face(Pl().pos, dt, 5);
-        if (!a.tele && a.t >= 0.25) { a.c = this.pos.clone().addScaledVector(this.fwd(), OFF).setY(0); a.tele = G.fx.telegraph(a.c, R, W - 0.25, 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('sweep', '⚠ 鐘の薙ぎ — 印の外へ下がれ'); }
+        const s = this.ps, W = Math.max(a.wind || 1.3, 0.8), SW = 0.5, R = 8.0, OFF = 2.6, AIM = 0.15; // (AIM: the ring is laid this early - it is six metres to its edge)
+        if (a.t < AIM) this.face(Pl().pos, dt, 5);
+        if (!a.tele && a.t >= AIM) { a.c = this.pos.clone().addScaledVector(this.fwd(), OFF).setY(0); a.tele = G.fx.telegraph(a.c, R, W - AIM, 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('sweep', '⚠ 鐘の薙ぎ — 印の外へ下がれ'); }
         if (a.t < W) {
           const k = seg(a.t, 0, W * 0.85), th = lerp(-1.2, -2.4, k), rr = lerp(1.2, 2.0, k);
           Object.assign(s, { pit: lerp(0.34, 0.5, k), yaw: -0.75 * k, hy: -0.2 * k, bx: Math.sin(th) * rr, by: lerp(1.0, 0.85, k), bz: Math.cos(th) * rr, tg: 0.6 * k, bt: 0, lf: 0.32, rf: -0.3, lx: 0.14, rx: -0.14 });
@@ -432,10 +433,10 @@
       // 鐘落とし: the bell heaved up overhead on the chain and brought down where you are (out of the mark); the shock of it runs out
       // over the floor (jump it). Twice in phase 2. The bell lies in the floor a while, then is dragged back.
       a_drop(a, dt) {
-        const s = this.ps, W = Math.max(a.wind || 1.15, 0.9), DN = 0.22, RR = this.phase >= 2 ? 18 : 15, RD = 1.1;
+        const s = this.ps, W = Math.max(a.wind || 1.35, 0.9), DN = 0.22, AIM = W * 0.2, RR = this.phase >= 2 ? 18 : 15, RD = 1.1;
         if (a.t < W) {
-          if (a.t < W * 0.45) this.face(Pl().pos, dt, 4);
-          if (!a.c && a.t >= W * 0.45) {
+          if (a.t < AIM) this.face(Pl().pos, dt, 4);
+          if (!a.c && a.t >= AIM) { // (marked early: out of the circle, then up over the shock)
             const Pp = Pl(), aim = Pp.pos.clone().addScaledVector(Pp.vel, 0.35).setY(0), d = aim.clone().sub(this.pos).setY(0), L = d.length() || 1;
             d.divideScalar(L); let r = Math.min(Math.max(L, 3), 9);
             while (r > 3 && !this.inHall(this.pos.x + d.x * r, this.pos.z + d.z * r, 2)) r -= 0.5;
@@ -537,12 +538,13 @@
       // 鎖鎌 (phase 2): the clapper whirled at the left side on its chain and flung out at you along a line, three times (keep moving
       // sideways)
       a_lash(a, dt) {
-        const s = this.ps, W = Math.max(a.wind || 0.8, 0.6), N = 3, GAP = 0.8, LEN = 17, OUT = 0.22, BACKT = 0.3;
+        const s = this.ps, W = Math.max(a.wind || 0.9, 0.6), N = 3, GAP = 0.8, LD = 0.72, // (LD: how long before each throw its line is set)
+          LEN = 17, OUT = 0.22, BACKT = 0.3;
         Object.assign(s, { lm: 2, lx2: 0.5, ly2: 1.2, lz2: 0.25, pit: 0.25, hp: -0.15 });
         a.ls = a.ls || [];
         let busy = false;
         for (let i = 0; i < N; i++) {
-          const T0 = W + i * GAP, A0 = T0 - Math.min(0.6, W);
+          const T0 = W + i * GAP, A0 = T0 - Math.min(LD, W);
           if (a.t < A0) continue;
           let l = a.ls[i];
           if (!l) {
@@ -553,7 +555,8 @@
             G.fx.teleLine(o, l.e, 1.9, T0 - a.t, 0xff5030); G.sfx.attackWind(this.pos, false);
             this.hint('lash', '⚠ 鎖鎌 — 横へ動き続けろ');
           }
-          if (a.t < T0) { busy = true; const h = this.leftW(), an = a.t * 14; this.cW = (this.cW || V()).set(h.x + Math.cos(an) * 1.6, h.y + 0.6 + Math.sin(an) * 1.2, h.z); Object.assign(s, { lx2: 0.55, ly2: 1.65, lz2: 0.0 }); continue; }
+          if (a.t < T0) { busy = true; if (i && a.t < T0 - GAP + OUT + BACKT) continue; // (the chain of the throw before is still out: it is not whirled until it is back)
+            const h = this.leftW(), an = a.t * 14; this.cW = (this.cW || V()).set(h.x + Math.cos(an) * 1.6, h.y + 0.6 + Math.sin(an) * 1.2, h.z); Object.assign(s, { lx2: 0.55, ly2: 1.65, lz2: 0.0 }); continue; }
           if (a.t < T0 + OUT + BACKT) {
             busy = true; const ko = c01((a.t - T0) / OUT), kb = c01((a.t - T0 - OUT) / BACKT), kk = ko < 1 ? ko : 1 - kb;
             this.cW = (this.cW || V()).copy(l.o).lerp(l.e, sm(kk)); this.cW.y = 1.2;
@@ -670,11 +673,11 @@
   // the attacks: k is what the group's big-move rule reads (multiboss.js: a swipe is a plain blow, all else a big move) and what the
   // fairness floors read (bosses5.js)
   const ATTACKS = [
-    { id: 'sweep', k: 'swipe', max: 10, w: 2.6, wind: 1.0 },
-    { id: 'drop', k: 'slam', min: 2, max: 24, w: 1.8, wind: 1.15 },
+    { id: 'sweep', k: 'swipe', max: 10, w: 2.6, wind: 1.3 },
+    { id: 'drop', k: 'slam', min: 2, max: 24, w: 1.8, wind: 1.35 },
     { id: 'toll', k: 'slam', min: 3, w: 1.2, wind: 1.35 },
     { id: 'throw', k: 'charge', min: 9, w: 2, wind: 1.25 },
-    { id: 'lash', k: 'swipe', min: 4, max: 20, w: 2.4, wind: 0.8, phase: 2 },
+    { id: 'lash', k: 'swipe', min: 4, max: 20, w: 2.4, wind: 0.9, phase: 2 },
     { id: 'whirl', k: 'charge', max: 11, w: 1.8, wind: 1.0, phase: 2 },
   ];
 

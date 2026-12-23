@@ -1019,11 +1019,13 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           G.vfx.nova(T.clone().setY(surf), s.r, 0.12, { style: 'shock', dome: false, ground: TELE });
           if (surf >= 0) { G.fx.dust(T.clone().setY(0.2), V(0, 1, 0), 0x6a6a60, 14); G.fx.decal(T.clone().setY(0.03), V(0, 1, 0), 'crack', s.r * 1.8, true); }
           G.sfx.explosion(T, 0.9); G.sfx.monster(T, 'rumble', 0.5, 0.5); P.addShake(Math.max(0.15, 0.7 - hd(P.pos, T) * 0.03));
-          if (hd(P.pos, T) < s.r && P.pos.y < surf + 2.6) { this.hit(s.dmg, 'aoe', T.clone()); const kd = P.pos.clone().sub(T).setY(0); if (kd.lengthSq() < 0.01) kd.copy(s.dir); kd.normalize(); P.vel.addScaledVector(kd, 9); P.vel.y = Math.max(P.vel.y, 5); s.hitP = true; }
+          if (hd(P.pos, T) < s.r && P.pos.y < surf + 2.6 && !(a.hT > a.t - 0.1)) { // (arms coming down together: where their circles lie over one another, one blow)
+            a.hT = a.t; this.hit(s.dmg, 'aoe', T.clone()); const kd = P.pos.clone().sub(T).setY(0); if (kd.lengthSq() < 0.01) kd.copy(s.dir); kd.normalize(); P.vel.addScaledVector(kd, 9); P.vel.y = Math.max(P.vel.y, 5); s.hitP = true; }
           s.laneT = 0.12;
         }
         // the arm's length coming down on you along the lane
-        if (s.laneT > 0) { s.laneT -= dt; if (!s.hitP && this.armTouch(arm, 5, 0.25)) { s.hitP = true; this.hit(NUM.dmg.lane, 'melee', P.pos.clone()); P.vel.addScaledVector(V(-s.dir.z, 0, s.dir.x).multiplyScalar(Math.sign(Math.random() - 0.5) * 7), 1); } }
+        if (s.laneT > 0) { s.laneT -= dt; if (!s.hitP && !(a.hT > a.t - 0.2) && (P.pos.x - T.x) * s.dir.x + (P.pos.z - T.z) * s.dir.z < s.r + 0.3 && this.armTouch(arm, 5, 0.25)) { s.hitP = true; // (not its end, thrown on past the circle)
+          a.hT = a.t; this.hit(NUM.dmg.lane, 'melee', P.pos.clone()); P.vel.addScaledVector(V(-s.dir.z, 0, s.dir.x).multiplyScalar(Math.sign(Math.random() - 0.5) * 7), 1); } }
         const lie = t - s.W - DROP;
         if (lie < s.plant) {
           // lying where it struck: it twitches (a mark for your guns)
@@ -1133,7 +1135,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           this.setCtl(arm, R.clone().add(V(0, 1.6, 0)).addScaledVector(a.dir, 3), R.clone().addScaledVector(a.dir, a.len * 0.6).setY(1.6), R.clone().addScaledVector(a.dir, a.len * (0.6 + 0.4 * k)).setY(1.1), 0, 0, 28, 0.1);
           this.lean = 0.15;
           if (!a.go) { a.go = true; G.sfx.whoosh(0.5, 1.5); }
-          if (k > 0.2 && this.armTouch(arm, ARM.NB - 5, 0.15) && !P.dead) {
+          if (k > 0.2 && (P.pos.x - R.x) * a.dir.x + (P.pos.z - R.z) * a.dir.z < a.len + 0.4 && this.armTouch(arm, ARM.NB - 5, 0.15) && !P.dead) { // (not past the lane's end)
             a.held = true; a.ht = 0; a.tick = 0.5; a.from = P.pos.clone(); this.hit(NUM.dmg.grab, 'melee', P.pos.clone());
             G.sfx.monster(this.pos.clone().setY(2), 'snarl', 0.5, 0.9); G.sfx.chain && G.sfx.chain(0.3, 0.6);
           }
@@ -1358,7 +1360,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           g.mk.scale.setScalar(0.5 + 1.75 * Math.min(1, g.t / g.tf)); // (the spatter spreads to the circle's edge as it falls)
           const wp = V(g.m.position.x + o.x, g.m.position.y, g.m.position.z + o.z);
           if (Math.random() < 0.7) G.fx.norm.spawn(wp.x, wp.y, wp.z, 0, 0, 0, 0.45, 0.22, 0.5, 0.05, 0.03, 0.08, 0.7, 0, 1);
-          if (g.t >= g.tf || wp.y <= g.T.y) {
+          if (g.t >= g.tf || (g.v.y < 0 && wp.y <= g.T.y)) { // (coming down: the funnel can lie lower than the floor beside the basin, and a gob burst on you as it was spat)
             g.live = false; g.m.visible = false; g.mk.visible = false; G.fx.endTelegraph(g.tele);
             const T = g.T, inW = T.y < 0;
             G.fx.blood(T.clone().setY(T.y + 0.2), V(0, 1, 0), 0x120a1c, 24); G.fx.smoke(T.clone().setY(T.y + 0.3), 4, 1.2, 0x140e1c, 0.4, 1.2);

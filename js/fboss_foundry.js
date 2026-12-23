@@ -518,6 +518,9 @@
 
       // ---------------------------------------------------------------- heat
       rate() { return BS.tempo() * (1 + 0.08 * (this.phase - 1)) * (this.cooled ? 0.78 : 1); }
+      // a wind-up is worked out in real seconds, shortened by its speed there; a.t runs at that speed too, so it is turned into a.t's own seconds
+      // (else it was shortened twice, and its floor - 0.95 s for a slam - was no floor)
+      clk() { return Math.max(1, this.rate()); }
       spend(v) { if (!this.cooled) this.heat = Math.max(0, this.heat - v); }
       chill(info) {
         if (!info || this.dead) return;
@@ -585,9 +588,9 @@
             this.cd -= dt * r;
             if (this.cd <= 0) this.choose();
           } else {
-            const a = this.act; a.t += dt * r;
+            const a = this.act; a.t += dt * r; G.fx.teleK = r; // (its warnings fill on its own clock: full as the blow comes)
             let done = false;
-            try { done = this['a_' + a.k](a, dt * r, dt); } catch (e) { console.error(e); done = true; }
+            try { done = this['a_' + a.k](a, dt * r, dt); } catch (e) { console.error(e); done = true; } finally { G.fx.teleK = 1; }
             if (done) this.endAct(a);
           }
           if (this.phase >= 3) this.pours(dt);
@@ -668,7 +671,7 @@
         if (!a.init) {
           a.init = true;
           const ang = Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z), rel = U.wrapAngle(ang - this.yaw);
-          a.i = rel > 0 ? 1 : 0; a.wind = BS.slow(Math.max(0.95, 1.25 / Math.max(1, this.rate() * 0.9))) * (this.cooled ? 1.2 : 1);
+          a.i = rel > 0 ? 1 : 0; a.wind = BS.slow(Math.max(0.95, 1.25 / Math.max(1, this.rate() * 0.9))) * (this.cooled ? 1.2 : 1) * this.clk();
           this.armSet(a.i, 1, -1.55, a.i ? -0.35 : 0.35, 0.1, 5);
           G.sfx.monster(this.pos, 'slosh', 0.7, 1); G.sfx.attackWind(this.pos, true);
         }
@@ -708,7 +711,7 @@
           a.init = true;
           const rel = U.wrapAngle(Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z) - this.yaw);
           a.i = rel > 0 ? 0 : 1; a.s = a.i ? -1 : 1; // (the left arm sweeps left to right)
-          a.wind = BS.slow(Math.max(0.8, 1.0 / this.rate())) * (this.cooled ? 1.15 : 1);
+          a.wind = BS.slow(Math.max(0.8, 1.0 / this.rate())) * (this.cooled ? 1.15 : 1) * this.clk();
           a.a0 = -a.s * 2.0; a.a1 = a.s * 1.7;
           this.armSet(a.i, 1, 0.3, a.a0, 0.02, 5);
           a.tele = G.fx.telegraph(this.pos.clone().setY(0), 12.5, a.wind, 0xff8a30);
@@ -723,7 +726,7 @@
         if (!a.hit && k > 0) {
           const sw = this.shoulderW(a.i), pb = U.wrapAngle(Math.atan2(P.pos.x - sw.x, P.pos.z - sw.z) - this.yaw - this.bodyJ.rotation.y), d = Math.hypot(P.pos.x - sw.x, P.pos.z - sw.z);
           const passed = a.s > 0 ? ang >= pb : ang <= pb;
-          if (passed && d < 12.2 && Math.abs(U.wrapAngle(pb - ang)) < 0.6) {
+          if (passed && d < 12.2 && hd(P.pos, this.pos) < 12.8 && Math.abs(U.wrapAngle(pb - ang)) < 0.6) { // (and within the circle drawn round it)
             a.hit = true;
             if (P.pos.y < 0.75) { this.hurtPlayer(NUM.dmg.sweep, 'melee', P.pos.clone()); P.vel.x += Math.cos(this.yaw) * a.s * 9; P.vel.z -= Math.sin(this.yaw) * a.s * 9; P.vel.y = Math.max(P.vel.y, 4); }
           }
@@ -734,7 +737,7 @@
       // 3) the jaw opens on the heart; iron is spat up and comes down where you stand, and lies there in pools: keep away
       a_spit(a) {
         const P = Pl();
-        if (!a.init) { a.init = true; a.n = this.phase >= 2 ? 3 : 1; a.wind = BS.slow(0.85 / Math.max(1, this.rate() * 0.85)); a.i = 0; G.sfx.monster(this.pos, 'gurgle', 0.8, 1.1); }
+        if (!a.init) { a.init = true; a.n = this.phase >= 2 ? 3 : 1; a.wind = BS.slow(0.85 / Math.max(1, this.rate() * 0.85)) * this.clk(); a.i = 0; G.sfx.monster(this.pos, 'gurgle', 0.8, 1.1); }
         this.jawT = 1;
         if (a.t < a.wind) { this.bodyTilt = -0.16 * seg(a.t, 0, a.wind); return false; }
         const gap = 0.42;
@@ -744,7 +747,7 @@
           const to = P.pos.clone().setY(0).add(lead).add(a.i ? V(U.rand(-3, 3), 0, U.rand(-3, 3)) : V());
           { const w = this.world; to.x = U.clamp(to.x, 3, w.W - 3); to.z = U.clamp(to.z, 3, (w.arenaD || w.D) - 3); }
           const T = 1.05 + a.i * 0.08, g = 16, vel = to.clone().sub(from).divideScalar(T); vel.y += 0.5 * g * T;
-          G.fx.telegraph(to, 2.5, T, 0xff6a20);
+          G.fx.telegraph(to, 2.5, T * (G.fx.teleK || 1), 0xff6a20); // (a shot flies in real seconds)
           const me = this;
           G.combat.spawnProjectile({ kind: 'bigfire', pos: from, vel, grav: g, owner: 'enemy', dmg: NUM.dmg.spit * this.dmgScale, radius: 0.6, explode: 2.5, attacker: this.body, life: 4, elem: 'fire',
             onEnd(p) { if (!me.dead) G.combat.zone(p.pos.clone().setY(0), 2.4, 6, 'fbmelt', NUM.dps.spitPool * me.dmgScale, { enemy: true, elem: 'fire' }); } });
@@ -758,7 +761,7 @@
       a_river(a) {
         const P = Pl();
         if (!a.init) {
-          a.init = true; a.wind = BS.slow(Math.max(0.95, 1.1 / this.rate()));
+          a.init = true; a.wind = BS.slow(Math.max(0.95, 1.1 / this.rate())) * this.clk();
           const n = this.phase >= 2 ? 5 : 3, base = Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z), spr = this.phase >= 2 ? 0.42 : 0.55;
           a.lanes = [];
           for (let i = 0; i < n; i++) {
@@ -793,7 +796,7 @@
       a_wave(a) {
         const P = Pl();
         if (!a.init) {
-          a.init = true; a.wind = BS.slow(Math.max(0.95, 1.15 / this.rate())); a.n = this.phase >= 2 ? 2 : 1; a.gap = 1.7; a.hit = [false, false]; a.o = this.pos.clone().setY(0);
+          a.init = true; a.wind = BS.slow(Math.max(0.95, 1.15 / this.rate())) * this.clk(); a.n = this.phase >= 2 ? 2 : 1; a.gap = 1.7; a.hit = [false, false]; a.o = this.pos.clone().setY(0);
           a.tele = G.fx.telegraph(a.o, 6.5, a.wind, 0xff7a30); G.sfx.monster(this.pos, 'gurgle', 0.6, 1.2);
         }
         this.flatT = seg(a.t, 0, a.wind);
@@ -815,7 +818,7 @@
       a_throw(a, dt) {
         const P = Pl();
         if (!a.init) {
-          a.init = true; a.wind = BS.slow(Math.max(1.0, 1.2 / this.rate())) * (this.cooled ? 1.1 : 1);
+          a.init = true; a.wind = BS.slow(Math.max(1.0, 1.2 / this.rate())) * (this.cooled ? 1.1 : 1) * this.clk();
           this.armSet(1, 1, -2.7, 0.6, -0.25, 5);
           G.sfx.stoneGrind(this.pos, 0.8);
         }
@@ -833,7 +836,8 @@
           a.rel = true; arm.held.visible = false; G.sfx.whoosh(0.7, 0.9);
           const from = arm.fist.getWorldPosition(V()), lead = V(P.vel.x, 0, P.vel.z).multiplyScalar(0.5), to = P.pos.clone().setY(0).add(lead);
           { const w = this.world; to.x = U.clamp(to.x, 3, w.W - 3); to.z = U.clamp(to.z, 3, (w.arenaD || w.D) - 3); }
-          a.T = 1.15; a.g = 18; a.from = from; a.to = to; a.vel = to.clone().sub(from).divideScalar(a.T); a.vel.y += 0.5 * a.g * a.T; a.ft = 0;
+          a.T = Math.max(1.15, this.rate()); a.g = 18 * (1.15 / a.T) * (1.15 / a.T); a.from = from; // (a whole second in the air, however fast it has grown; the same arc)
+          a.to = to; a.vel = to.clone().sub(from).divideScalar(a.T); a.vel.y += 0.5 * a.g * a.T; a.ft = 0;
           a.tele = G.fx.telegraph(to, 3.4, a.T, 0xff6a20);
           this.flyJ.visible = true;
         }
@@ -863,7 +867,7 @@
       // 7) it sinks into the floor and runs under it toward you as a bright slick; where it stops it wells up: get out of the circle
       a_sink(a, dt) {
         const P = Pl();
-        if (!a.init) { a.init = true; a.down = BS.slow(0.8); a.run = a.reheat ? 0.9 : 1.2; a.warn = BS.slow(1.0); G.sfx.monster(this.pos, 'slosh', 0.5, 1.2); this.body.untargetable = false; }
+        if (!a.init) { a.init = true; a.down = BS.slow(0.8); a.run = a.reheat ? 0.9 : 1.2; a.warn = Math.max(1.0, 0.92 * this.rate()); G.sfx.monster(this.pos, 'slosh', 0.5, 1.2); this.body.untargetable = false; }
         if (a.t < a.down) { this.sinkT = seg(a.t, 0, a.down); return false; }
         // (under the floor until it wells up again: no more once it is up, or its body would stay out of reach for good)
         if (!a.up) { this.sinkT = 1; this.slickK = 1; this.body.untargetable = true; }
@@ -889,8 +893,8 @@
       // 8) (fed by the furnaces) it heaves and the floor spits melt up after you, one burst after another: keep moving
       a_geyser(a) {
         const P = Pl();
-        if (!a.init) { a.init = true; a.n = 7; a.i = 0; a.gap = 0.42; a.fuse = BS.slow(0.9); a.list = []; G.sfx.monster(this.pos, 'roar', 0.6, 1.1); }
-        this.heave = seg(a.t, 0, 0.5) * (1 - seg(a.t, a.n * a.gap + 0.6, a.n * a.gap + 1.3));
+        if (!a.init) { a.init = true; a.n = 7; a.i = 0; a.gap = 0.42; a.fuse = Math.max(0.9, 0.8 * this.rate()); a.list = []; G.sfx.monster(this.pos, 'roar', 0.6, 1.1); }
+        this.heave = seg(a.t, 0, 0.5) * (1 - seg(a.t, a.n * a.gap + a.fuse - 0.3, a.n * a.gap + a.fuse + 0.4));
         while (a.i < a.n && a.t >= 0.5 + a.i * a.gap) {
           const lead = V(P.vel.x, 0, P.vel.z).multiplyScalar(0.35), at = P.pos.clone().setY(0).add(lead);
           a.list.push({ at, t: a.t + a.fuse, done: false }); G.fx.telegraph(at, 2.3, a.fuse, 0xff6a20); a.i++;

@@ -447,7 +447,7 @@
             const an = c.ph + (a.t - a.T0) * 2.2, tx = Pp.pos.x + Math.cos(an) * 4.5, tz = Pp.pos.z + Math.sin(an) * 4.5, ty = 7 + Math.sin(an * 2) * 0.6;
             c.v.x += (tx - c.p.x) * dt * 3 - c.v.x * dt * 1.5; c.v.y += (ty - c.p.y) * dt * 3 - c.v.y * dt * 1.5; c.v.z += (tz - c.p.z) * dt * 3 - c.v.z * dt * 1.5;
             c.p.addScaledVector(c.v, dt);
-            if (a.t >= c.dive) { c.st = 1; c.T = 0.55; c.t = 0; c.a = c.p.clone(); c.b = Pp.pos.clone().addScaledVector(Pp.vel, 0.45).setY(0.6); c.tele = G.fx.telegraph(c.b.clone().setY(0), 2.1, c.T * this.atkRate(), 0xff5030); G.sfx.whoosh(1.4, 0.3); }
+            if (a.t >= c.dive) { c.st = 1; c.T = 0.75; c.t = 0; c.a = c.p.clone(); c.b = Pp.pos.clone().addScaledVector(Pp.vel, 0.3).setY(0.6); c.tele = G.fx.telegraph(c.b.clone().setY(0), 2.1, c.T * this.atkRate(), 0xff5030); G.sfx.whoosh(1.4, 0.3); }
           } else if (c.st === 1) {
             c.t += dt; const k2 = c01(c.t / c.T), q = k2 * k2;
             c.v.copy(c.b).sub(c.a).normalize().multiplyScalar(20);
@@ -461,7 +461,7 @@
             if (c.t > 1.2) c.on = false;
           }
         }
-        if (!left || a.t > a.T0 + 6) { for (const c of this.crows) c.on = false; this.J.perch.forEach((p) => { p.visible = true; }); return true; }
+        if (!left || a.t > a.T0 + 7) { for (const c of this.crows) c.on = false; this.J.perch.forEach((p) => { p.visible = true; }); return true; }
         return false;
       }
       // 藁撒き: it shakes itself and flings bundles of straw from its coat onto you and round you; where one lands it scatters and clogs
@@ -540,7 +540,7 @@
       // 火走り (phase 2): ablaze, it runs down three lines in turn, each shown before it goes, the ground burning behind it (step aside
       // out of the lines; keep off the fire)
       a_blaze(a, dt) {
-        const s = this.ps, W = Math.max(a.wind || 0.9, 0.7), LEGS = 3, AIM = 0.55, Pp = Pl();
+        const s = this.ps, W = Math.max(a.wind || 0.9, 0.7), LEGS = 3, AIM = 0.75, Pp = Pl();
         const lay = () => {
           const o = this.pos.clone().setY(0), lead = Pp.pos.clone().addScaledVector(Pp.vel, 0.3), an = Math.atan2(lead.x - o.x, lead.z - o.z), e = o.clone();
           for (let d = 1; d <= 24; d++) { const x = o.x + Math.sin(an) * d, z = o.z + Math.cos(an) * d; if (!this.inHall(x, z, 3)) break; e.set(x, 0, z); if (d > hd(o, lead) + 6) break; }

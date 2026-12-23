@@ -1084,22 +1084,22 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       }
       // 飛びかかり: it crouches, its tail up, and leaps on the marked spot (from a pillar: higher and farther); twice in the last phase
       a_pounce(a, dt) {
-        const P = Pl();
+        const P = Pl(), AIR = 1.15;   // (its flight: the circle taken again as it leaps is there for so long)
         if (!a.T) {
           a.n = this.phase >= 3 ? 2 : 1; a.i = 0; a.from = this.mode;
           a.T = this.aimFloor(P.pos); a.W = a.from === 'floor' ? 0.95 : 0.85; a.t0 = 0;
-          a.tele = this.tl(a, G.fx.telegraph(a.T, 4.5, a.W + 0.75, TELE)); G.sfx.attackWind && G.sfx.attackWind(a.T, true);
+          a.tele = this.tl(a, G.fx.telegraph(a.T, 4.5, a.W + AIR, TELE)); G.sfx.attackWind && G.sfx.attackWind(a.T, true);
         }
         const t = a.t - a.t0;
         if (!a.go) {
           this.lookAt.copy(a.T); this.pz.crouch = 1; this.pz.curl = Math.sin(t * 9) * 0.2; this.pz.mouth = 0.25;
           if (this.mode === 'floor') { const to = V(a.T.x - this.bp.x, 0, a.T.z - this.bp.z); if (to.lengthSq() > 0.1) { this.yaw += clamp(U.wrapAngle(Math.atan2(to.x, to.z) - this.yaw), -4 * dt, 4 * dt); this.fwd.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); frameQ(this.up, this.fwd, this.q); } }
           if (t >= a.W) {
-            a.go = true; a.landT = a.t + 0.75; this.pz.crouch = 0; this.pz.mouth = 0.9;
+            a.go = true; a.landT = a.t + AIR; this.pz.crouch = 0; this.pz.mouth = 0.9;
             // (the spot taken again as it leaps, where you are going: its circle shown for the flight)
-            const T2 = this.aimFloor(P.pos.clone().addScaledVector(P.vel, 0.3)); if (hd(T2, a.T) < 9) { if (a.tele && a.tele.active) G.fx.endTelegraph(a.tele); a.T = T2; a.tele = this.tl(a, G.fx.telegraph(a.T, 4.5, 0.75, TELE)); }   // (the first circle goes: it does not come down there)
+            const T2 = this.aimFloor(P.pos.clone().addScaledVector(P.vel, 0.3)); if (hd(T2, a.T) < 9) { if (a.tele && a.tele.active) G.fx.endTelegraph(a.tele); a.T = T2; a.tele = this.tl(a, G.fx.telegraph(a.T, 4.5, AIR, TELE)); }   // (the first circle goes: it does not come down there)
             const to = V(a.T.x - this.bp.x, 0, a.T.z - this.bp.z).normalize();
-            this.leapTo(a.T.clone().addScaledVector(to, -1.0), UP, to, 0.75, a.from === 'floor' ? 3.2 : 1.8, 'floor', null);
+            this.leapTo(a.T.clone().addScaledVector(to, -1.0), UP, to, AIR, a.from === 'floor' ? 4.2 : 2.6, 'floor', null);
             G.sfx.monster(this.bp.clone(), 'hiss', 0.65, 1.1);
           }
           return false;
@@ -1111,7 +1111,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           a.rest = a.t;
         }
         if (a.hit && a.t - a.rest > 0.75) {
-          if (++a.i < a.n) { a.T = this.aimFloor(P.pos); a.W = 0.7; a.t0 = a.t; a.go = false; a.hit = false; a.from = 'floor'; a.tele = this.tl(a, G.fx.telegraph(a.T, 4.5, a.W + 0.75, TELE)); return false; }
+          if (++a.i < a.n) { a.T = this.aimFloor(P.pos); a.W = 0.7; a.t0 = a.t; a.go = false; a.hit = false; a.from = 'floor'; a.tele = this.tl(a, G.fx.telegraph(a.T, 4.5, a.W + AIR, TELE)); return false; }
           return true;
         }
         return false;
@@ -1216,7 +1216,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         }
         this.pz.curl = 0;
         if (t > a.W + S + 0.35) {
-          if (++a.i < a.n) { a.t0 = a.t; a.W = 0.55; a.dirS = -a.dirS; a.hitP = false; a.whoosh = false; this.tl(a, G.fx.telegraph(this.tailBase(), 10, a.W, TELE)); return false; }
+          if (++a.i < a.n) { a.t0 = a.t; a.W = 0.75; a.dirS = -a.dirS; a.hitP = false; a.whoosh = false; this.tl(a, G.fx.telegraph(this.tailBase(), 10, a.W, TELE)); return false; }
           return true;
         }
         return false;
@@ -1369,7 +1369,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         const rest = a.dazed ? 1.8 : 0.5;
         this.pz.flat = a.t - a.tE < 0.3 ? 1 : 0; this.pz.mouth = a.dazed ? 0.7 : 0;
         if (a.t - a.tE > rest) {
-          if (!a.dazed && ++a.i < a.n) { a.end = false; a.hitP = false; a.ran = 0; this.chargeAim(a, 0.7); return false; }
+          if (!a.dazed && ++a.i < a.n) { a.end = false; a.hitP = false; a.ran = 0; this.chargeAim(a, 0.85); return false; }
           return true;
         }
         return false;
@@ -1468,15 +1468,15 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       // belly up a moment, dizzy
       a_spin(a, dt) {
         const P = Pl();
-        if (!a.s) { a.s = 1; a.W = 1.0; this.tl(a, G.fx.telegraph(this.bp, 9.5, a.W, TELE)); G.sfx.stoneGrind && G.sfx.stoneGrind(this.bp, 1.0); this.shiver = 1; }
-        if (a.t < a.W) { this.pz.plates = sstep(0, 0.6, a.t); this.pz.crouch = 1; this.pz.curl = -1.2 * sstep(0, a.W, a.t); this.pz.tuck = 0.5; this.lookAt.copy(P.pos); return false; }
+        if (!a.s) { a.s = 1; a.W = 1.5; this.tl(a, G.fx.telegraph(this.bp, 9.5, a.W, TELE)); G.sfx.stoneGrind && G.sfx.stoneGrind(this.bp, 1.0); this.shiver = 1; }
+        if (a.t < a.W) { if (!a.s2 && a.t > a.W * 0.55) { a.s2 = 1; G.sfx.monster(this.bp.clone().setY(1), 'hiss', 0.55, 1.0); } this.pz.plates = sstep(0, a.W * 0.6, a.t); this.pz.crouch = 1; this.pz.curl = -1.2 * sstep(0, a.W, a.t); this.pz.tuck = 0.5; this.lookAt.copy(P.pos); return false; }
         const RT = 3.2;
         if (a.t < a.W + RT) {
           // flat to the floor, its plates up like blades, it spins on its belly - the tail whipping round - and slides at you
           this.pz.plates = 1; this.pz.flat = 1; this.pz.crouch = 0; this.pz.tuck = 1; this.pz.curl = 0.9; this.pz.look = 0; this.pz.mouth = 0.5;
           if (!a.dir) a.dir = V(P.pos.x - this.bp.x, 0, P.pos.z - this.bp.z).normalize();
           const to = V(P.pos.x - this.bp.x, 0, P.pos.z - this.bp.z).normalize(); a.dir.lerp(to, Math.min(1, dt * 1.2)).normalize();
-          const sp = 8.5, nx = this.bp.x + a.dir.x * sp * dt, nz = this.bp.z + a.dir.z * sp * dt;
+          const sp = 7, nx = this.bp.x + a.dir.x * sp * dt, nz = this.bp.z + a.dir.z * sp * dt;
           const blk = this.world.query(nx - 2, 0.3, nz - 2, nx + 2, 3, nz + 2).filter((c) => c.fbp);
           if (blk.length || !this.inHall(nx, nz, 4) || !this.floorOK(nx + a.dir.x * 2.5, nz + a.dir.z * 2.5, 1)) {
             // it glances off (a standing pillar its tail meets goes over)

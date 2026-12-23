@@ -379,7 +379,8 @@
         let x = Math.random() * tot, pick = list[0];
         for (const a of list) { x -= wt(a); if (x <= 0) { pick = a; break; } }
         this.last = pick.id;
-        this.act = G.bosses.fair ? G.bosses.fair(Object.assign({ t: 0, step: 0 }, pick), this) : Object.assign({ t: 0, step: 0 }, pick);
+        const a = Object.assign({ t: 0, step: 0 }, pick); if (pick.winds) a.wind = pick.winds[Math.min(this.phase, pick.winds.length) - 1];
+        this.act = G.bosses.fair ? G.bosses.fair(a, this) : a;
       }
       run(dt) {
         const a = this.act; G.fx.teleK = this.atkRate();
@@ -394,7 +395,7 @@
       // 噛みつき: the head drawn back and up, then flung down a lane at you (step out of the lane); it lies there a moment with its
       // fangs open (the light shows). In phase 2 it comes again, aimed afresh
       a_bite(a, dt) {
-        const W = a.wind || (this.phase >= 2 ? 0.8 : 0.95), LU = 0.26, HO = this.phase >= 2 ? 0.75 : 1.05, BK = 0.45, w = this.world;
+        const W = a.wind || 0.95, LU = 0.26, HO = this.phase >= 2 ? 0.75 : 1.05, BK = 0.45, w = this.world;
         if (!a.to) {
           const P = Pl(), aim = P.pos.clone().addScaledVector(P.vel, 0.2).setY(0), dir = aim.clone().sub(this.pos).setY(0);
           const L = U.clamp(dir.length() + 3 * RK, 6 * RK, 13 * RK); dir.normalize(); a.dir = dir; a.yaw = Math.atan2(dir.x, dir.z);
@@ -403,7 +404,8 @@
           const h = w.raycast ? w.raycast(V(a.from.x, 1, a.from.z), dir, L) : null; if (h && h.t < L) a.to.copy(a.from).addScaledVector(dir, Math.max(3, h.t - 1.5));
           inHall(w, a.to, 2);
           for (let k = 0; k < 10 && !floorOK(a.to.x, a.to.z) && hd(a.to, a.from) > 3; k++) a.to.addScaledVector(dir, -1.2);
-          G.fx.teleLine(a.from, a.to, 2.8 * RK, W, 0xff4020); G.sfx.attackWind(this.pos, true); this.hint('bite', '⚠ 噛みつき — 線から出ろ');
+          // (to where its jaws reach, past the head's own middle; the second bite begins part of the way into its wind-up)
+          G.fx.teleLine(a.from, a.to.clone().addScaledVector(dir, 1.4 * RK), 2.8 * RK, W - a.t, 0xff4020); G.sfx.attackWind(this.pos, true); this.hint('bite', '⚠ 噛みつき — 線から出ろ');
           G.sfx.monster && G.sfx.monster(this.pos, 'hiss', 0.6, 0.8);
         }
         this.yaw += U.wrapAngle(a.yaw - this.yaw) * Math.min(1, dt * 8);
@@ -426,7 +428,7 @@
         if (!a.land) { a.land = true; this.bones(this.pos.clone().setY(0.3), 10); G.sfx.breakObj && G.sfx.breakObj(this.pos, 'stone'); Pl().addShake(0.35); this.lampOpen = HO + 0.2; }
         if (a.t < W + LU + HO) { this.hy = 0.7 * K; this.hpit = 0.3; this.jaw = 0.85 + Math.sin(a.t * 20) * 0.1; return false; }
         if (this.phase >= 2 && !a.again) {
-          if (this.playerDistH() < 15) { this.act = Object.assign({}, a, { t: W * 0.35, to: null, land: false, hit: false, wh: false, again: true, wind: W }); return false; }
+          if (this.playerDistH() < 15) { this.act = Object.assign({}, a, { t: W * 0.08, to: null, land: false, hit: false, wh: false, again: true, wind: W }); return false; }
         }
         const k = seg(a.t, W + LU + HO, W + LU + HO + BK); this.hy = lerp(0.7 * K, BH, k); this.hpit = 0.3 * (1 - k); this.jaw = 0.3;
         return a.t > W + LU + HO + BK;
@@ -482,7 +484,7 @@
       }
       // 潜り: down through the floor, a trail of dust coming at you under it, then up out of the floor on the mark
       a_dive(a, dt) {
-        const DV = 0.75, TR = 1.4, TL = 0.95, BU = 0.32, AR = 0.75, w = this.world, Y0 = -3 * K;
+        const DV = 0.75, TR = 1.4, TL = 1.05, BU = 0.32, AR = 0.75, w = this.world, Y0 = -3 * K;
         if (!a.go) {
           a.go = true; a.dir = this.fwd(); a.ent = this.pos.clone().addScaledVector(a.dir, 2.5).setY(0); inHall(w, a.ent, 2);
           this.hint('dive', '⚠ 地中から来る — 印から離れろ'); G.sfx.attackWind(this.pos, true);
@@ -533,7 +535,7 @@
       }
       // 締め付け: it runs a ring round you and closes it (out through the gap before it closes; crossing the body costs a graze)
       a_coil(a, dt) {
-        const R = 6.4 * RK, AP = 1.0, CI = 1.45, SQ = 0.55, SW = 1.72 * PI, w = this.world, P = Pl();
+        const R = 6.4 * RK, AP = 1.0, CI = 1.45, SQ = 0.55, SW = 1.72 * PI, w = this.world, P = Pl(), LEN = (SEG0 + SEGL * (NSEG - 1)) / R; // (LEN: how much of the ring its body covers)
         if (!a.c) {
           a.c = P.pos.clone().setY(0); inHall(w, a.c, R * 0.6);
           const dv = this.pos.clone().sub(a.c).setY(0); if (dv.lengthSq() < 1e-3) dv.set(0, 0, 1); dv.normalize();
@@ -551,14 +553,17 @@
           G.sfx.bones && G.sfx.bones(this.pos, 0.7);
         }
         const t = a.t - a.ci;
-        if (t < CI) {
-          const k = t / CI, an = a.a0 + a.dir * SW * k, x0 = this.pos.x, z0 = this.pos.z;
-          this.headTo(a.c.x + Math.sin(an) * R, a.c.z + Math.cos(an) * R); this.hy = BH * 0.9; this.jaw = 0.5;
-          this.yaw = Math.atan2(this.pos.x - x0, this.pos.z - z0) || this.yaw; this.gait += dt * 16;
-          // crossing the laid body (between the ring's start and the head)
+        if (t < CI + SQ) {
+          // the ring laid, then drawn tight: the squeeze comes as its warning is full, not when the head gets round
+          const k = Math.min(1, t / CI), an = a.a0 + a.dir * SW * k, x0 = this.pos.x, z0 = this.pos.z;
+          if (t < CI) {
+            this.headTo(a.c.x + Math.sin(an) * R, a.c.z + Math.cos(an) * R); this.hy = BH * 0.9; this.jaw = 0.5;
+            this.yaw = Math.atan2(this.pos.x - x0, this.pos.z - z0) || this.yaw; this.gait += dt * 16;
+          } else { this.jaw = 0.2; this.hpit = 0.2 * Math.sin(t * 8); }
+          // crossing the laid body (from the head back, as far as the body goes: where the tail has passed the way is open)
           const d = hd(P.pos, a.c), side = d - R, pa = U.wrapAngle(Math.atan2(P.pos.x - a.c.x, P.pos.z - a.c.z) - a.a0) * a.dir;
           const pas = pa < 0 ? pa + 2 * PI : pa;
-          if (a.pa !== null && Math.sign(side) !== Math.sign(a.pa) && pas < SW * k && P.pos.y < 1.4 && !a.gr) { a.gr = true; this.hit(DM.graze, 'melee', P.pos.clone()); }
+          if (a.pa !== null && Math.sign(side) !== Math.sign(a.pa) && pas < SW * k && pas > SW * k - LEN && P.pos.y < 1.4 && !a.gr) { a.gr = true; this.hit(DM.graze, 'melee', P.pos.clone()); }
           a.pa = side;
           return false;
         }
@@ -568,8 +573,7 @@
           for (let i = 0; i < 10; i++) { const an = (i / 10) * PI * 2; G.fx.dust(V(a.c.x + Math.sin(an) * R, 0.3, a.c.z + Math.cos(an) * R), UP, 0x6a5e4c, 3); }
           G.sfx.bones && G.sfx.bones(a.c, 1); G.sfx.breakObj && G.sfx.breakObj(a.c, 'stone'); P.addShake(0.4);
         }
-        this.jaw = 0.2; this.hpit = 0.2 * Math.sin(t * 8);
-        return t > CI + SQ;
+        return true;
       }
       // 骨の雨: reared up into the vault, it shakes the bones loose (leave the marks)
       a_rain(a, dt) {
@@ -591,7 +595,8 @@
         }
         this.hy = 5 * K + Math.sin(a.t * 18) * 0.12; this.hpit = -0.9; this.gait += dt * 12;
         for (const m of a.marks) {
-          if (!m.f && a.t >= m.T - 0.4) { m.f = true; C().spawnProjectile({ kind: 'rock', pos: V(m.c.x, 10.6, m.c.z), vel: V(0, -26, 0), owner: 'enemy', dmg: DM.rain * 0.3 * this.dmgScale, radius: 0.35, life: 0.4, attacker: this.main }); }
+          if (!m.f && a.t >= m.T - 0.4 * this.atkRate()) { m.f = true; // (it falls for 0.4 real seconds: there as the mark is full)
+            C().spawnProjectile({ kind: 'rock', pos: V(m.c.x, 10.6, m.c.z), vel: V(0, -26, 0), owner: 'enemy', dmg: DM.rain * 0.3 * this.dmgScale, radius: 0.35, life: 0.4, attacker: this.main }); }
           if (!m.done && a.t >= m.T) { m.done = true; this.blast(m.c, 1.8 * RK, DM.rain); this.bones(m.c.clone().setY(0.4), 7); G.sfx.bones && G.sfx.bones(m.c, 0.5); }
         }
         if (!a.marks.every((m) => m.done)) return false;
@@ -695,9 +700,9 @@
 
   // the attacks: k is what the group's big-move rule reads (multiboss.js: a swipe is a plain blow, all else a big move)
   const ATTACKS = [
-    { id: 'bite', k: 'swipe', max: 14 * RK, w: 3 },
+    { id: 'bite', k: 'swipe', max: 14 * RK, w: 3, winds: [0.95] }, // (winds: its wind-up by stage; without one of its own BS.fair gives a blow 0.7)
     { id: 'lash', k: 'whirl', max: 8 * RK, w: 1.8 },
-    { id: 'spit', k: 'swipe', min: 7 * RK, max: 45, w: 2 },
+    { id: 'spit', k: 'swipe', min: 7 * RK, max: 45, w: 2, winds: [0.85] },
     { id: 'dive', k: 'dive', min: 5 * RK, max: 45, w: 1.6 },
     { id: 'coil', k: 'coil', max: 18 * RK, w: 1.6, phase: 2 },
     { id: 'rain', k: 'rain', w: 1.4, phase: 2 },

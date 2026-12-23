@@ -307,13 +307,14 @@
       // 急降下: up, a mark on the floor where you stand and the line it will come down; down along it, low over the floor, and up
       // again beyond (step aside). The chain (phase 2) is three of them, one after another.
       a_dive(a, dt) {
-        const Pp = Pl(), W = Math.max(a.wind || 0.95, 0.75), AIM = 0.45, SW = 0.95, reps = a.reps || 1;
+        const Pp = Pl(), W = Math.max(a.wind || 1.3, 1.1), AIM = 0.4, SW = 0.95, reps = a.reps || 1;
         const t = a.t - (a.t0 || 0);
         if (t < W) {
-          this.altTo(Math.min(11, this.flyCap() + 2), 3, dt); this.face(Pp.pos, dt, 4);
-          Object.assign(this.ps, { bp: -0.15, lift: 0.5, flap: 1, hp: 0.25 }); this.fr = 10;
-          // its shadow on the floor follows you till it locks on (LOCK), then the line it will come down is drawn
-          const LOCK = Math.max(AIM, W - 0.4), w = this.world;
+          // its shadow on the floor follows you till it locks on (LOCK), then the line it will come down is drawn; from there on it looks
+          // down that line, drawing itself up and folding more and more, till it drops
+          const LOCK = Math.max(AIM, W - 0.9), w = this.world, dk = seg(t, LOCK, W);
+          this.altTo(Math.min(11, this.flyCap() + 2), 3, dt); this.face(a.p0 ? a.e : Pp.pos, dt, a.p0 ? 7 : 4);
+          Object.assign(this.ps, { bp: -0.15 - 0.3 * dk, lift: 0.5 + 0.4 * dk, flap: 1 - 0.55 * dk, fold: 0.2 * dk, jaw: 0.6 * dk, hp: 0.25 + 0.15 * dk }); this.fr = 10;
           const aim = Pp.pos.clone().addScaledVector(Pp.vel, 0.5).setY(0); aim.x = U.clamp(aim.x, 4, w.W - 4); aim.z = U.clamp(aim.z, 4, (w.arenaD || w.D) - 4);
           if (!a.sh) { a.sh = G.fx.telegraph(aim, 3.0, (W / this.atkRate() + 0.9) * this.atkRate(), 0xff5030); G.sfx.monster(this.pos, 'screech', 0.7, 0.7); this.hint('dive', '⚠ 急降下 — 影から横に出ろ'); }
           else if (!a.p0) G.fx.teleMove(a.sh, aim);
@@ -325,14 +326,14 @@
             const a0 = this.alt;
             if (!this.clearTo(tg.x, tg.z, a0, 1.6)) { if (a.sh) G.fx.endTelegraph(a.sh); this.end(0.3); return false; }   // (a pillar between: not this time)
             a.p0 = p0; a.tg = tg; a.e = end; a.a0 = a0; a.kt = d0 / (d0 + hd(tg, end) || 1); a.hitP = false; a.side = V(-dir.z, 0, dir.x);
-            a.tl = G.fx.teleLine(p0, end, 6.0, ((W - t) / this.atkRate() + 0.6) * this.atkRate(), 0xff5030);   // (as wide as its body strikes: 3.2 m to each side)
+            a.tl = G.fx.teleLine(p0, end, 6.0, ((W - t) / this.atkRate() + 0.6) * this.atkRate(), 0xff5030); G.sfx.attackWind(this.pos, true);   // (as wide as its body strikes: 3.2 m to each side)
           }
           return false;
         }
         if (!a.p0) return true;
         if (t < W + SW) {
           const k = (t - W) / SW, kt = a.kt;
-          if (k < kt) { const off = U.clamp((Pp.pos.x - a.tg.x) * a.side.x + (Pp.pos.z - a.tg.z) * a.side.z, -1, 1) * 4 * dt; for (const q of [a.p0, a.tg, a.e]) q.addScaledVector(a.side, off); }   // (it leans toward you on the way down)
+          if (k < kt) { const off = U.clamp((Pp.pos.x - a.tg.x) * a.side.x + (Pp.pos.z - a.tg.z) * a.side.z, -1, 1) * 2 * dt; for (const q of [a.p0, a.tg, a.e]) q.addScaledVector(a.side, off); }   // (it leans toward you on the way down)
           this.pos.set(lerp(a.p0.x, a.e.x, sm(k) * 0.3 + k * 0.7), 0, lerp(a.p0.z, a.e.z, sm(k) * 0.3 + k * 0.7));
           this.alt = k < kt ? lerp(a.a0, 1.7, sm(k / kt)) : lerp(1.7, 5.5, sm((k - kt) / (1 - kt)));
           Object.assign(this.ps, { bp: k < kt ? 0.55 : -0.35, fold: k < kt ? 0.55 : 0.1, flap: k < kt ? 0 : 1, lift: 0.3, jaw: 0.7, hp: -0.2 }); this.pr = 10;
@@ -348,11 +349,11 @@
       }
       // 羽ばたき: hovering low, the wings beaten hard down a lane before it; a wind that drives you back (a pillar between, or out of the lane)
       a_gust(a, dt) {
-        const Pp = Pl(), W = Math.max(a.wind || 1.0, 0.8), DUR = 1.5, LEN = 24, WID = 10;
+        const Pp = Pl(), W = Math.max(a.wind || 1.75, 1.6), DUR = 1.5, LEN = 24, WID = 10;
         this.altTo(4.8, 2.5, dt);
         if (a.t < 0.45) this.face(Pp.pos, dt, 4);
         if (!a.o && a.t >= 0.45) { a.o = this.pos.clone().setY(0); a.f = this.fwd(); a.e = a.o.clone().addScaledVector(a.f, LEN); a.tl = G.fx.teleLine(a.o, a.e, WID, W - 0.45 + DUR, 0x80b0ff); G.sfx.attackWind(this.pos, true); this.hint('gust', '💨 羽ばたき — 柱の陰か帯の外へ'); }
-        if (a.t < W) { const k = seg(a.t, 0, W); Object.assign(this.ps, { bp: -0.35 * k, lift: 0.9 * k, flap: 0.3, fold: 0, hp: 0.2 }); this.fr = 4; return false; }
+        if (a.t < W) { const k = seg(a.t, 0, W), q = seg(a.t, W * 0.6, W); Object.assign(this.ps, { bp: -0.35 * k, lift: 0.9 * k, flap: 0.3 - 0.15 * q, fold: 0, hp: 0.2, jaw: 0.35 * q, br: Math.sin(a.t * 26) * 0.03 * q }); this.fr = 4; return false; }   // (the wings drawn up slowly, all of it straining at the last)
         if (a.t < W + DUR) {
           Object.assign(this.ps, { bp: -0.45, lift: 0.2, flap: 1.25, fold: 0, jaw: 0.4 }); this.fr = 13;
           this.face(Pp.pos, dt, 0.5); a.f = this.fwd(); a.e = a.o.clone().addScaledVector(a.f, LEN);   // (it turns a little after you as it beats, and its lane on the floor with it)
@@ -427,7 +428,7 @@
       // 這い寄り: down onto the floor near you (its landing marked), crawling on its wrists at you, then a bite before it (back off, or
       // out to the side). On the floor it takes more.
       a_crawl(a, dt) {
-        const Pp = Pl(), LAND = 0.75, MAXC = 2.0, BW = Math.max(a.wind || 0.6, 0.5), REST = 1.1;
+        const Pp = Pl(), LAND = 0.95, MAXC = 2.0, BW = Math.max(a.wind || 0.8, 0.7), REST = 1.1;
         a.ground = a.t > LAND * 0.6;
         if (!a.L) {
           const dh = this.playerDistH() || 1, dx = (Pp.pos.x - this.pos.x) / dh, dz = (Pp.pos.z - this.pos.z) / dh, step = Math.max(0, dh - 3.5);
@@ -561,12 +562,12 @@
   // the attacks: k is what the group's big-move rule reads (multiboss.js: a swipe is a plain blow, all else a big move) and what the
   // fairness floors read (bosses5.js)
   const ATTACKS = [
-    { id: 'dive', k: 'swipe', min: 6, w: 2.6, wind: 0.95, p1: true },
-    { id: 'gust', k: 'breath', min: 3, max: 22, w: 1.8, wind: 1.0 },
+    { id: 'dive', k: 'swipe', min: 6, w: 2.6, wind: 1.3, p1: true },
+    { id: 'gust', k: 'breath', min: 3, max: 22, w: 1.8, wind: 1.75 },
     { id: 'rings', k: 'slam', w: 1.6, wind: 0.9 },
     { id: 'rocks', k: 'hail', min: 4, w: 1.4 },
-    { id: 'crawl', k: 'swipe', max: 22, w: 2.4, wind: 0.6 },
-    { id: 'chain', k: 'charge', min: 5, w: 2.6, wind: 0.85, reps: 3, phase: 2 },
+    { id: 'crawl', k: 'swipe', max: 22, w: 2.4, wind: 0.8 },
+    { id: 'chain', k: 'charge', min: 5, w: 2.6, wind: 1.3, reps: 3, phase: 2 },
   ];
 
   // ================================================================ setting up (every script has run)

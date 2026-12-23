@@ -336,11 +336,11 @@
       // ---------------------------------------------------------------- the attacks (a.t: the attack's own clock; true when over)
       // 突き: the ram drawn back, then driven straight out down a long lane with a lunge (step aside); hauled back after
       a_thrust(a, dt) {
-        const s = this.ps, W = Math.max(a.wind || 0.95, 0.75), AIM = 0.3, ST = 0.25, LEN = 14;
+        const s = this.ps, W = Math.max(a.wind || 1.05, 0.75), AIM = 0.22, ST = 0.25, LEN = 14; // (AIM: his line is set this early, to leave time to step off it)
         if (a.t < AIM) this.face(Pl().pos, dt, 4);
         if (!a.o && a.t >= AIM) {
           a.o = this.pos.clone().setY(0); a.e = a.o.clone().addScaledVector(this.fwd(), LEN); a.f = this.fwd();
-          a.tele = G.fx.teleLine(a.o, a.e, 3, W - AIM, 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('thrust', '⚠ 突き — 横に出ろ');
+          a.tele = G.fx.teleLine(a.o, a.e.clone().addScaledVector(a.f, 1.4), 3, W - AIM, 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('thrust', '⚠ 突き — 横に出ろ');
         }
         if (a.t < W) {
           const k = seg(a.t, 0, W * 0.8);
@@ -355,7 +355,8 @@
           if (!a.done && k > 0.7) {
             a.done = true; const Pp = Pl(), hp = this.headW();
             G.sfx.whoosh(0.9, 0.4); G.fx.dust(hp.setY(0.3), a.f, 0x6a5a48, 8); Pp.addShake(0.3);
-            if (segD(Pp.pos.x, Pp.pos.z, a.o, a.e) < 1.9 && Pp.pos.y < 3.5) { this.hit(DM.thrust, 'melee', this.pos.clone()); Pp.vel.addScaledVector(a.f, 12); Pp.vel.y = Math.max(Pp.vel.y, 3.5); }
+            if (segD(Pp.pos.x, Pp.pos.z, a.o, a.e) < 1.9 && (Pp.pos.x - a.o.x) * a.f.x + (Pp.pos.z - a.o.z) * a.f.z > -0.4 && Pp.pos.y < 3.5) { // (not one behind him)
+              this.hit(DM.thrust, 'melee', this.pos.clone()); Pp.vel.addScaledVector(a.f, 12); Pp.vel.y = Math.max(Pp.vel.y, 3.5); }
           }
           return false;
         }
@@ -393,6 +394,7 @@
           const Pp = Pl(), o = this.pos.clone().addScaledVector(this.fwd(), 3.4).setY(0), base = Math.atan2(Pp.pos.x - o.x, Pp.pos.z - o.z);
           a.c = o; a.L = [];
           for (let i = 0; i < 3; i++) { const an = base + (i - 1) * 0.4, e = o.clone().add(V(Math.sin(an) * LEN, 0, Math.cos(an) * LEN)); a.L.push({ o, e, tele: G.fx.teleLine(o, e, WID, W + DN + CR, this.phase >= 2 ? 0xff3010 : 0xff5030) }); }
+          G.fx.telegraph(o, 2.8, W + DN, 0xff5030); // (the ram's own blow, before the floor splits)
           G.sfx.attackWind(this.pos, true); this.hint('slam', '⚠ 地割れ — 線から出ろ');
         }
         if (a.t < W) {
@@ -413,12 +415,13 @@
         if (a.t >= W + DN + CR && !a.done) {
           a.done = true; const Pp = Pl();
           G.sfx.explosion(this.pos, 1); Pp.addShake(0.5);
+          let hit = false; // (the three run together near their root: one blow, not one for each)
           for (const l of a.L) {
             G.fx.endTeleLine && G.fx.endTeleLine(l.tele);
             const pts = []; for (let i = 1, n = Math.round(LEN / 2); i <= n; i++) { const p = l.o.clone().lerp(l.e, i / n); if (this.inHall(p.x, p.z, 1)) pts.push(p); }
             if (pts.length) G.vfx.spikes(pts, { kind: 'rock', r: WID / 2 + 0.2, h: 1.6, n: 3, dur: 0.6, step: 0.012 });
             for (let i = 1; i <= 4; i++) { const p = l.o.clone().lerp(l.e, i / 4.5); G.fx.dust(p, V(0, 1, 0), 0x6a5a48, 4); }
-            if (segD(Pp.pos.x, Pp.pos.z, l.o, l.e) < WID / 2 + 0.4 && Pp.pos.y < 1.8) { this.hit(DM.crack, 'aoe', l.o); Pp.vel.y = Math.max(Pp.vel.y, 5); }
+            if (!hit && segD(Pp.pos.x, Pp.pos.z, l.o, l.e) < WID / 2 + 0.4 && Pp.pos.y < 1.8) { hit = true; this.hit(DM.crack, 'aoe', l.o); Pp.vel.y = Math.max(Pp.vel.y, 5); }
             if (this.phase >= 2) for (let i = 2; i <= 8; i += 3) { const p = l.o.clone().lerp(l.e, i / 9); if (this.inHall(p.x, p.z, 1)) C().zone(p, 1.8, 4, 'fire', DM.fire * this.dmgScale, { enemy: true, elem: 'fire' }); }
           }
         }
@@ -427,19 +430,20 @@
       }
       // 突進: the ram lowered, a run down a line (step aside); where it ends it strikes and rubble falls round it (out of the marks)
       a_charge(a, dt) {
-        const s = this.ps, W = Math.max(a.wind || 1.0, 0.8), AIM = 0.5;
+        const s = this.ps, W = Math.max(a.wind || 1.1, 0.8), AIM = 0.2;
         if (a.t < AIM) this.face(Pl().pos, dt, 4);
         if (!a.e && a.t >= AIM) {
           const f = this.fwd(); a.f = f; a.o = this.pos.clone().setY(0); a.e = a.o.clone();
           for (let d = 1; d <= 26; d++) { const x = a.o.x + f.x * d, z = a.o.z + f.z * d; if (!this.inHall(x, z, 4)) break; a.e.set(x, 0, z); }
-          a.tele = G.fx.teleLine(a.o, a.e, 4.4, W - AIM, 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('charge', '⚠ 突進 — 横に出ろ');
+          a.tele = G.fx.teleLine(a.o, a.e, 4.4, W - AIM, 0xff5030); a.sm = a.e.clone().addScaledVector(f, 3.5); G.fx.telegraph(a.sm, 3, W - AIM + hd(a.o, a.e) / 16 * this.atkRate(), 0xff5030); // (where the ram strikes as the run ends)
+          G.sfx.attackWind(this.pos, true); this.hint('charge', '⚠ 突進 — 横に出ろ');
         }
         const lowered = { pit: 0.42, hy: -0.18, hz: 0.06, hp: -0.1, gx: -0.16, gy: 1.0, gz: 0.25, ry: 0.06, re: -0.06 };
         if (a.t < W) { const k = seg(a.t, 0, W * 0.7); Object.assign(s, { pit: lerp(0.14, 0.42, k), hy: -0.18 * k, gx: -0.16, gy: lerp(1.12, 1.0, k), gz: lerp(-0.04, 0.25, k), ry: lerp(0.36, 0.06, k), re: -0.06, lf: 0.3, rf: -0.4 }); this.pr = 6; if (Math.random() < dt * 8) G.fx.dust(this.pos.clone().setY(0.1), V(0, 1, 0), 0x6a5a48, 1); return false; }
         if (!a.stop) {
           Object.assign(s, lowered); this.mv = 1; this.walk = (this.walk || 0) + dt * 7; this.pr = 12;
           const bx = this.pos.x, bz = this.pos.z;
-          const left = hd(this.pos, a.e);
+          const left = Math.max(0, (a.e.x - this.pos.x) * a.f.x + (a.e.z - this.pos.z) * a.f.z); // (what is left of the way itself: turned aside by a pillar he ran on past its end)
           if (left > 0.4) this.groundMove(a.f.x, a.f.z, Math.min(16, left / Math.max(dt, 1e-3)), dt, this.S.radius);
           const moved = Math.hypot(this.pos.x - bx, this.pos.z - bz);
           this.tread(dt * 2); if (Math.random() < dt * 14) G.fx.dust(this.pos.clone().setY(0.15), V(0, 1, 0), 0x6a5a48, 2);
@@ -448,7 +452,8 @@
           if (left <= 0.5 || (moved < 0.02 && a.t > W + 0.2) || a.t > W + 3) {
             a.stop = a.t; const c = this.headW().setY(0), Pp2 = Pl();
             G.fx.explosion(c.clone().setY(0.6), 2.2, 0x7a5a3a, { decal: false, noRing: true }); G.fx.debris(c.clone().setY(1.2), (G.world.mats && G.world.mats.rock) || this.M.stone, 14, 0.3, 9); G.sfx.explosion(c, 1.4); Pp2.addShake(0.7);
-            if (hd(Pp2.pos, c) < 3 && Pp2.pos.y < 3) this.hit(DM.charge * 0.6, 'aoe', c);
+            // (only at its mark - not where a pillar stopped it short - and not on one the run itself has struck)
+            if (!a.hitP && hd(c, a.sm) < 1.5 && hd(Pp2.pos, a.sm) < 3 && Pp2.pos.y < 3) this.hit(DM.charge * 0.6, 'aoe', c);
             // rubble shaken down: two on you, three round where it struck
             a.rocks = []; const n = this.phase >= 2 ? 7 : 5;
             for (let i = 0; i < n; i++) {
@@ -608,10 +613,10 @@
   // the attacks: k is what the group's big-move rule reads (multiboss.js: a swipe is a plain blow, all else a big move) and what the
   // fairness floors read (bosses5.js)
   const ATTACKS = [
-    { id: 'thrust', k: 'swipe', max: 15, w: 2.6, wind: 0.95 },
+    { id: 'thrust', k: 'swipe', max: 15, w: 2.6, wind: 1.05 },
     { id: 'sweep', k: 'swipe', max: 8, w: 2.4, wind: 1.0 },
     { id: 'slam', k: 'slam', min: 4, max: 40, w: 2, wind: 1.1 },
-    { id: 'charge', k: 'charge', min: 9, w: 1.6, wind: 1.0 },
+    { id: 'charge', k: 'charge', min: 9, w: 1.6, wind: 1.1 },
     { id: 'hurl', k: 'fling', min: 10, w: 1.6, wind: 0.95 },
     { id: 'wall', k: 'charge', min: 5, max: 26, w: 1.5, phase: 2 },
   ];

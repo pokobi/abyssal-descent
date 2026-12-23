@@ -675,7 +675,7 @@
           for (let i = 0; i < n; i++) {
             const off = (i - (n - 1) / 2) * 2.2 + U.rand(-0.4, 0.4), dep = U.rand(-1.6, 1.6);
             const t = aim.clone().addScaledVector(side, off).addScaledVector(dir, dep); t.x = U.clamp(t.x, 3, w.W - 3); t.z = U.clamp(t.z, 3, (w.arenaD || w.D) - 3); t.y = 0;
-            const T = U.clamp(hd(from, t) / 21, 0.75, 1.3), g = 18;
+            const T = U.clamp(hd(from, t) / 21, 0.92, 1.3), g = 18;
             const vel = V((t.x - from.x) / T, (t.y - from.y + 0.5 * g * T * T) / T, (t.z - from.z) / T);
             C().spawnProjectile({ kind: 'boulder', pos: from.clone(), vel, grav: g, owner: 'enemy', dmg: DM.clod * 0.5 * this.dmgScale, radius: 0.4, life: T + 0.05, attacker: this.main });
             a.land.push({ c: t, T: a.t + T * this.atkRate(), done: false, tele: G.fx.telegraph(t, 1.8, T * this.atkRate(), 0xff5030) });
@@ -713,7 +713,7 @@
       // 棺投げ: the coffin swung once round and hurled down a lane at you, then dragged back up it on its chain (leave the lane,
       // and keep out of it as it comes back)
       a_throw(a, dt) {
-        const s = this.ps, UN = 0.5, W = 1.35, FL = 0.45, LIE = 0.55, DW = 0.6, DR = 0.6;
+        const s = this.ps, UN = 0.5, W = 1.35, FL = 0.45, LIE = 0.55, DW = 0.85, DR = 0.6;
         if (a.t < UN) { this.face(Pl().pos, dt, 2.5); this.unhook(a, a.t, s); this.pr = 9; return false; }
         if (!a.dir) {
           const P = Pl(); a.dir = P.pos.clone().sub(this.pos).setY(0); const L = U.clamp(a.dir.length() + 4, 10, 24); a.dir.normalize();
@@ -740,7 +740,7 @@
         } else if (t < FL + LIE) {
           if (!a.landed) { a.landed = true; this.cofW.copy(a.to).setY(0.36); this.cofR.set(PI / 2, a.yaw, 0.15); this.blast(a.to, 3, DM.throw, 0x7a5a3a); G.fx.debris(a.to.clone().setY(0.3), (G.world.mats && G.world.mats.rock) || this.M.soil, 10, 0.25, 8); G.sfx.breakObj && G.sfx.breakObj(a.to, 'wood'); Pl().addShake(0.5); }
         } else if (t < FL + LIE + DW) {
-          if (!a.tl2) { a.tl2 = true; G.fx.teleLine(a.to, a.from, 2.6, DW, 0xff4020); G.sfx.chain && G.sfx.chain(0.5, 0.8); }
+          if (!a.tl2) { a.tl2 = true; G.fx.teleLine(a.to, a.from, 2.6, DW, 0xff4020); G.sfx.chain && G.sfx.chain(0.7, 0.8); }
           this.cofW.copy(a.to).addScaledVector(a.dir, -Math.sin((t - FL - LIE) * 30) * 0.08).setY(0.36);
         } else if (t < FL + LIE + DW + DR) {
           const k = sm((t - FL - LIE - DW) / DR), hand = this.handW();

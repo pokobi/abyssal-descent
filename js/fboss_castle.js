@@ -501,7 +501,7 @@
       }
       // 鷹: the hawk on his fist, loosed; it climbs and stoops on you, again and again (leave its mark)
       a_hawk(a, dt) {
-        const s = this.ps, UP = 0.6, n = this.phase >= 2 ? 4 : 3, GAP = this.phase >= 2 ? 1.05 : 1.25, MK = 0.85, R = 2.2;
+        const s = this.ps, UP = 0.6, n = this.phase >= 2 ? 4 : 3, GAP = this.phase >= 2 ? 1.05 : 1.25, MK = 0.85, DV = Math.min(0.22, GAP - MK), R = 2.2; // (DV: the stoop, done before the next pass begins)
         if (a.t < UP + 0.2) {
           this.face(Pl().pos, dt, 2.5); this.hawkHome = false;
           const k = seg(a.t, 0, UP);
@@ -515,6 +515,12 @@
         if (this.hm !== 2) { this.root.updateMatrixWorld(true); this.J.fist.getWorldPosition(this.hawkW); this.hm = 2; this.hawkHome = false; G.sfx.monster && G.sfx.monster(this.hawkW, 'screech', 0.3, 1.8); a.hp = this.hawkW.clone(); a.ht = a.t; }
         Object.assign(s, { lm: 0, hp: 0.25, hyw: 0 });
         const t = a.t - UP - 0.2, i = Math.floor(t / GAP), tt = t - i * GAP, P = Pl();
+        // the stoop lands: seen to here, for every pass, not inside the pass itself (from the second stage on the next pass began before it, and it never struck)
+        for (const q of a.pass || []) if (!q.done && t >= q.at) {
+          q.done = true; G.sfx.whoosh(1, 0.7); G.sfx.monster && G.sfx.monster(q.c, 'screech', 0.25, 2.0);
+          G.fx.dust(q.c.clone().setY(0.3), V(0, 1, 0), 0x8a7a68, 8); G.fx.sparks(q.c.clone().setY(0.8), null, 6, 0xd8c8a8, 3);
+          if (hd(P.pos, q.c) < R + 0.2 && P.pos.y < 3) this.hit(DM.hawk, 'melee', q.c.clone());
+        }
         if (i >= n) {
           if (!this.hawkHome) { this.hawkHome = true; }
           return t > n * GAP + 0.4;
@@ -523,22 +529,17 @@
         const ps = a.pass || (a.pass = []);
         if (!ps[i]) {
           const c = P.pos.clone().addScaledVector(P.vel, 0.45).setY(0), w = this.world; c.x = U.clamp(c.x, 3, w.W - 3); c.z = U.clamp(c.z, 3, (w.arenaD || w.D) - 3);
-          ps[i] = { c, from: this.hawkW.clone(), done: false };
-          G.fx.telegraph(c, R, MK + 0.22, 0xff4020);
+          ps[i] = { c, from: this.hawkW.clone(), at: i * GAP + MK + DV, done: false };
+          G.fx.telegraph(c, R, MK + DV, 0xff4020);
         }
         const p = ps[i], top = V(p.c.x, 9, p.c.z + 4);
         if (tt < MK) {
           const k = sm(c01(tt / MK)), q = _v.copy(p.from).lerp(top, k); q.y += Math.sin(k * PI) * 2; this.hawkW.copy(q);
           this.hawkY = Math.atan2(top.x - p.from.x, top.z - p.from.z); this.hawkP = -0.3; this.hawkR = Math.sin(tt * 4) * 0.3;
         } else {
-          const k = c01((tt - MK) / 0.22); this.hawkW.copy(top).lerp(p.c.clone().setY(0.9), k * k);
+          const k = c01((tt - MK) / DV); this.hawkW.copy(top).lerp(p.c.clone().setY(0.9), k * k);
           this.hawkY = Math.atan2(p.c.x - top.x, p.c.z - top.z); this.hawkP = 1.0 * (1 - k) + 0.2; this.hawkR = 0;
-          if (k >= 1 && !p.done) {
-            p.done = true; G.sfx.whoosh(1, 0.7); G.sfx.monster && G.sfx.monster(p.c, 'screech', 0.25, 2.0);
-            G.fx.dust(p.c.clone().setY(0.3), V(0, 1, 0), 0x8a7a68, 8); G.fx.sparks(p.c.clone().setY(0.8), null, 6, 0xd8c8a8, 3);
-            if (hd(P.pos, p.c) < R + 0.2 && P.pos.y < 3) this.hit(DM.hawk, 'melee', p.c.clone());
-          }
-          if (tt > MK + 0.22) { const k2 = c01((tt - MK - 0.22) / 0.4); this.hawkW.copy(p.c).setY(0.9 + k2 * 4); this.hawkP = -0.6 }
+          if (tt > MK + DV) { const k2 = c01((tt - MK - DV) / 0.4); this.hawkW.copy(p.c).setY(0.9 + k2 * 4); this.hawkP = -0.6 }
         }
         return false;
       }
@@ -568,14 +569,14 @@
       }
       // 突進: the spear levelled, he runs you down along a lane (step out of it), and stands blown at its end
       a_charge(a, dt) {
-        const s = this.ps, W = a.wind || 0.9, SPD = 21, w = this.world;
+        const s = this.ps, W = a.wind || 1.0, SPD = 21, w = this.world;
         if (!a.c) {
           const P = Pl(), dv = P.pos.clone().sub(this.pos).setY(0), L = dv.length() || 1; dv.divideScalar(L);
           let len = Math.min(L + 6, 34); const end = this.pos.clone().addScaledVector(dv, len);
           while (len > 4 && !(inHall(w, end.x, end.z, 4) && floorOK(end.x, end.z))) { len -= 1; end.copy(this.pos).addScaledVector(dv, len); }
           a.c = end.setY(0); a.dir = dv; a.len = len;
           this.yaw = Math.atan2(dv.x, dv.z);
-          G.fx.teleLine(this.pos.clone().setY(0), a.c.clone(), 4.2, W, 0xff4020);
+          G.fx.teleLine(this.pos.clone().setY(0), a.c.clone().addScaledVector(dv, 7), 4.2, W, 0xff4020); // (to where the spear's head stops, not the rider's own middle: it reaches 4.8 m before that)
           G.sfx.attackWind(this.pos, true); this.hint('charge', '⚠ 突進 — 横へ');
         }
         if (a.t < W) {
@@ -585,7 +586,7 @@
           return false;
         }
         if (!a.ran) {
-          const left = this.pos.distanceTo(_v.copy(a.c).setY(this.pos.y)), step = Math.min(left, SPD * dt * this.atkRate());
+          const left = Math.max(0, (a.c.x - this.pos.x) * a.dir.x + (a.c.z - this.pos.z) * a.dir.z), step = Math.min(left, SPD * dt * this.atkRate());
           const nx = this.pos.x + a.dir.x * (this.S.radius + 0.5), nz = this.pos.z + a.dir.z * (this.S.radius + 0.5);
           const x0 = this.pos.x, z0 = this.pos.z;
           if (floorOK(nx, nz)) this.groundMove(a.dir.x, a.dir.z, step / Math.max(1e-4, dt), dt, this.S.radius);
@@ -593,8 +594,9 @@
           this.mv = 1; this.walk = (this.walk || 0) + dt * 9;
           Object.assign(s, { pit: 0.55, hy: -0.18, hp: -0.3, gx: -0.2, gy: 1.0, gz: 0.4, sy: 0, se: -0.1, sr: 0, lm: 1, mt: 1 });
           this.pr = 12;
-          const P = Pl();
-          if (!a.hitd && hd(P.pos, this.tipW()) < 2.4 + this.S.radius * 0.3 && P.pos.y < 3) { a.hitd = true; this.hit(DM.charge, 'melee', this.pos.clone()); P.vel.addScaledVector(a.dir, 14); P.vel.x += -a.dir.z * 4; P.vel.z += a.dir.x * 4; P.vel.y = Math.max(P.vel.y, 6); P.addShake(0.5); }
+          // (round the spear's head, and only as wide as the lane drawn: the head is carried to one side of its middle)
+          const P = Pl(), tp = this.tipW(), al = (P.pos.x - tp.x) * a.dir.x + (P.pos.z - tp.z) * a.dir.z, ac = Math.abs((P.pos.x - a.c.x) * a.dir.z - (P.pos.z - a.c.z) * a.dir.x);
+          if (!a.hitd && al > -3.2 && al < 2.4 && ac < 2.4 && P.pos.y < 3) { a.hitd = true; this.hit(DM.charge, 'melee', this.pos.clone()); P.vel.addScaledVector(a.dir, 14); P.vel.x += -a.dir.z * 4; P.vel.z += a.dir.x * 4; P.vel.y = Math.max(P.vel.y, 6); P.addShake(0.5); }
           if (Math.random() < dt * 20) G.fx.dust(this.pos.clone().setY(0.15), V(0, 1, 0), 0x6a5a48, 2);
           a.sq = (a.sq || 0) - dt; if (a.sq <= 0) { a.sq = 0.25; G.sfx.whoosh(0.3, 0.4); }
           if (left < 0.6 || moved < step * 0.3 || a.t > W + 3) { a.ran = true; a.te = a.t; G.fx.dust(this.pos.clone().addScaledVector(a.dir, 2).setY(0.2), V(0, 1, 0), 0x6a5a48, 12); G.sfx.breakObj && G.sfx.breakObj(this.pos, 'stone'); Pl().addShake(0.3); }
@@ -684,7 +686,7 @@
     { id: 'jav', k: 'fling', min: 7, max: 50, w: 2 },
     { id: 'hawk', k: 'hawk', min: 4, w: 1.6 },
     { id: 'horn', k: 'summon', w: 0.9, minions: true },
-    { id: 'charge', k: 'charge', min: 9, max: 45, w: 1.8, phase: 2, wind: 0.9 },
+    { id: 'charge', k: 'charge', min: 9, max: 45, w: 1.8, phase: 2, wind: 1.0 },
   ];
 
   // ================================================================ setting up (every script has run)

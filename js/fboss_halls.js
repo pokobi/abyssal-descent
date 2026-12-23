@@ -958,12 +958,15 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       // ---------------------------------------------------------------- choosing
       choose() {
         const d = this.playerDistH(), ph = this.phase, big = BS.bigFree ? BS.bigFree(this) : true;
-        const L = ATK.filter((a) => !a.up && a.ph <= ph && d >= (a.min || 0) && d <= (a.max || 99) && (big || a.plain) && this.has(a) && (!this.split || a.low));
+        const L = ATK.filter((a) => !a.up && a.ph <= ph && d >= (a.min || 0) && d <= (a.max || 99) && (big || a.plain) && this.has(a) && (!this.split || a.low) && !this.clash(a.k, this.act2 && this.act2.k));
         if (!L.length) { this.cd = 0.4; return; }
         const pick = this.pickW(L, this.last);
         this.last = pick.k;
         this.act = { k: pick.k, t: 0, uses: pick.uses };
       }
+      // the two halves never ask two things of you at once: no spin to crouch under while there is a stamp and its ring to jump, no hand
+      // reaching for you while the upper trunk strikes
+      clash(low, up) { return !!up && (low === 'grab' || (low === 'stomp' && up === 'spin')); }
       has(a) { return !a.uses || a.uses.every((k) => this.armBy[k].alive); }
       pickW(L, last) {
         const wt = (a) => a.w * (a.k === last ? 0.25 : 1);
@@ -1394,8 +1397,8 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         h.y = U.damp(h.y, y + Math.sin(this.t * 1.6) * 0.25, 3, dt);
       }
       chooseUpper() {
-        const L = ATK.filter((a) => a.up && this.has(a) && (!a.both || !this.act));
-        if (!L.length) { this.cd2 = 0.5; return; }
+        const lo = this.act && this.act.k, L = ATK.filter((a) => a.up && this.has(a) && (!a.both || !this.act) && !this.clash(lo, a.k));
+        if (!L.length) { this.cd2 = 0.35; return; }
         const pick = this.pickW(L, this.last2); this.last2 = pick.k;
         this.act2 = { k: pick.k, t: 0, uses: pick.uses };
         if (pick.both) this.act = { k: 'brace', t: 0 };

@@ -687,17 +687,18 @@
       }
       // thrust: the spear drawn back to the shoulder and aimed down a lane, then a lunge along it (step out of the lane)
       a_thrust(a, dt, rdt) {
-        const P = Pl(), T = this.T, W = a.wind;
+        const P = Pl(), T = this.T, W = a.wind, LK = 0.75;   // (LK: how long the lane lies there before the spear goes down it)
         setPose(T, IDLE); T.wF = 0.35;
         if (a.t < W) {
           if (!a.tl) { a.aim = P.pos.clone(); }
-          if (!a.tl && a.t < W - 0.45) a.aim.lerp(P.pos, Math.min(1, rdt * 6));
+          if (!a.tl && a.t < W - LK) a.aim.lerp(P.pos, Math.min(1, rdt * 6));
           this.face(a.aim, rdt, 3.2);
           const e = ease(a.t / W);
-          T.crouch = 0.05 + 0.08 * e; T.lean = -0.12 * e; T.twist = -0.35 * e; T.headP = 0.05;
+          const q = a.tl ? ease((a.t - W + LK) / LK) : 0;
+          T.crouch = 0.05 + 0.08 * e + 0.06 * q; T.lean = -0.12 * e - 0.05 * q; T.twist = -0.35 * e - 0.15 * q; T.headP = 0.05;
           lerp3(T.rh, IDLE.rh, [-0.24, 0.42, -0.2], e); this.aimDir(T2.copy(a.aim).setY(2.5), T.rd); T.rp[0] = -0.9; T.rp[1] = 0.2; T.rp[2] = -0.6;
           lerp3(T.lh, IDLE.lh, [0.3, 0.38, 0.32], e);
-          if (!a.tl && a.t >= W - 0.45) {
+          if (!a.tl && a.t >= W - LK) {
             const o = this.pos.clone().setY(0.05), dd = T1.copy(a.aim).sub(o).setY(0).normalize();
             a.dir = dd.clone(); a.a0 = o; a.a1 = o.clone().addScaledVector(dd, a.len);
             a.tl = G.fx.teleLine(o, a.a1, a.wid, (W - a.t) + 0.15, COL.phys); a.tele = [a.tl]; sfx('attackWind', this.pos.clone().setY(6), true);
@@ -717,23 +718,26 @@
           if (Math.random() < 0.5) FX().sparks(tip, null, 2, this.J.v.glow, 4);
           return false;
         }
-        if (a.combo > 1 && (a.n || 1) < a.combo) { a.n = (a.n || 1) + 1; a.t = W * 0.55; a.tl = null; a.dir = null; a.hitP = false; a.go = 0; return false; }
+        if (a.combo > 1 && (a.n || 1) < a.combo) { a.n = (a.n || 1) + 1; a.t = W - LK - 0.1; a.tl = null; a.dir = null; a.hitP = false; a.go = 0; return false; }
         T.crouch = 0.1; T.lean = 0.18; lerp3(T.rh, T.rh, IDLE.rh, 0.04);
         return a.t > W + 0.32 + a.rec;
       }
       // gust: both wings hauled up and back, then one great beat forward - a wind along a fan before it throws you back (behind a
       // pillar or behind it you are out of it)
       a_gust(a, dt, rdt) {
-        const P = Pl(), T = this.T, W = a.wind, J = this.J;
+        const P = Pl(), T = this.T, W = a.wind, J = this.J, LK = 1.45, FAN = 0.4;   // (LK: how long its fan lies there before the beat)
         setPose(T, IDLE);
         if (a.t < W) {
-          this.face(P.pos, rdt, 2.4);
-          const e = ease(a.t / W);
-          T.wF = 0; T.wU = 1.1 * e; T.lean = -0.2 * e; T.crouch = 0.04 + 0.06 * e; T.headP = -0.1 * e; T.blow = -0.1 * e;
+          this.face(a.f ? T1.copy(this.pos).addScaledVector(a.f, 20) : P.pos, rdt, 2.4);
+          // (hauled up and back, then strained further back, the air drawn in under them, till the beat)
+          const e = ease(a.t / (W - LK + 0.35)), q = a.f ? ease((a.t - W + LK) / LK) : 0;
+          T.wF = 0; T.wU = 1.0 * e + 0.25 * q; T.lean = -0.16 * e - 0.14 * q; T.crouch = 0.04 + 0.06 * e + 0.08 * q; T.headP = -0.1 * e; T.blow = -0.08 * e - 0.14 * q;
+          if (a.f && Math.random() < rdt * 16 * q) FX().dust(this.pos.clone().addScaledVector(a.f, U.rand(4, 14)).add(V(U.rand(-3, 3), 0.2, U.rand(-3, 3))), T1.copy(a.f).negate(), 0xd8d4cc, 2);
+          if (!a.s1 && a.t > W - LK * 0.45) { a.s1 = 1; sfx('whoosh', 0.8, 0.8, true); }
           lerp3(T.rh, IDLE.rh, [-0.32, 0.35, 0.05], e); lerp3(T.lh, IDLE.lh, [0.34, 0.32, 0.08], e);
-          if (!a.tele && a.t >= W - 0.7) {
-            const f = this.fwd(T2).clone(), o = this.pos.clone().addScaledVector(f, 3).setY(0.05); a.tele = []; a.f = f;
-            for (const an of [-0.45, 0, 0.45]) { const d = f.clone().applyAxisAngle(YV, an); a.tele.push(G.fx.teleLine(o, o.clone().addScaledVector(d, a.r), 2.4, W + 0.22 - a.t, COL.wind)); }   // (till the beat itself)
+          if (!a.tele && a.t >= W - LK) {
+            const f = this.fwd(T2).clone(); a.f = f;
+            a.tele = [G.fx.telegraph(this.pos.clone().setY(0), a.r, W + 0.22 - a.t, COL.wind, [Math.atan2(f.x, f.z), FAN])];   // (the very sector it throws back, till the beat itself)
             sfx('wind', 0.8);
           }
           if (!a.s0) { a.s0 = 1; sfx('whoosh', 1.0, 0.8, true); }
@@ -744,13 +748,13 @@
         else { T.wU = -0.3; T.wW = Math.max(0, 0.55 - (s - 0.3) * 0.8); T.lean = 0.25; T.blow = 0.2; }
         if (!a.beat && s > 0.22) {
           a.beat = 1; const f = a.f || this.fwd(T2).clone(), c = this.pos.clone().addScaledVector(f, 2.5).setY(0);
-          VX().fan(c, f, a.r, 0.5, 0.45, { col: COL.wind }); sfx('whoosh', 1.4, 1.5); sfx('wind', 1.0); Pl().addShake(0.45);
+          VX().fan(c, f, a.r, FAN, 0.45, { col: COL.wind }); sfx('whoosh', 1.4, 1.5); sfx('wind', 1.0); Pl().addShake(0.45);
           for (let i = 0; i < 10; i++) FX().dust(this.pos.clone().addScaledVector(f, 3 + i * 2.2).add(V(U.rand(-1, 1) * i * 0.6, 0.2, U.rand(-1, 1) * i * 0.6)), f, 0xd8d4cc, 4);
           for (const wg of J.wings) FX().smoke(this.partW(wg.tip, wg.s * 0.5, 0, -0.3), 4, 1.6, 0xe8e4dc, 0.4, 1.2);
         }
         if (a.beat && s < 1.0) {
           const f = a.f || this.fwd(T2), to = T1.copy(P.pos).sub(this.pos).setY(0), d = to.length(); to.normalize();
-          if (d < a.r && to.dot(f) > Math.cos(0.5) && P.pos.y < 6 && this.inSight(P.chestPos())) {
+          if (d < a.r && to.dot(f) > Math.cos(FAN) && P.pos.y < 6 && this.inSight(P.chestPos())) {
             const k = (this.world.tiles ? 0.5 : 1) * (1 - d / a.r * 0.5);
             P.vel.addScaledVector(to, 26 * k * rdt * 4); if (P.vel.length() > 12) P.vel.multiplyScalar(12 / P.vel.length());
             if (!a.hitP) { a.hitP = true; this.hit(a.dmg, 'aoe', P.pos.clone(), 'wind'); }
@@ -816,7 +820,7 @@
           a.side = s; a.f = f.clone(); a.r = r.clone().multiplyScalar(s);
           const c = this.pos.clone().addScaledVector(a.r, a.wid * 0.5 + 1).setY(0.05);
           a.a0 = c.clone().addScaledVector(a.f, -a.len * 0.4); a.a1 = c.clone().addScaledVector(a.f, a.len * 0.6);
-          a.tl = G.fx.teleLine(a.a0, a.a1, a.wid, W, COL.holy); a.tele = [a.tl]; sfx('gravWarn', W);
+          a.tl = G.fx.teleLine(a.a0, a.a1, a.wid, W, COL.holy); a.tele = [a.tl]; sfx('gravWarn', W / this.atkRate());
         }
         const e = ease(Math.min(1, a.t / W));
         lerp3(T.lh, IDLE.lh, [0.2, 0.5, 0.42], e); T.lp[0] = 0.8; T.lp[1] = 0.2; T.lp[2] = -0.4; T.headP = 0.1; T.twist = 0.15 * e;
@@ -880,12 +884,16 @@
           const c = a.c; FX().explosion(V(c.x, 0.4, c.z), 3.0, this.J.v.glow, { decal: false, noRing: true }); VX().nova(c.clone(), a.r, 0.2, { style: 'shock', dome: false, ground: 0xfff0d0 }); FX().debris(V(c.x, 0.4, c.z), this.J.M.chip, 12, 0.3, 9); FX().dust(c.clone(), YV, 0xd8d0c0, 30);
           sfx('explosion', c, 1.4); sfx('impact', c.clone(), 'stone'); sfx('stone', 'land', c.clone()); Pl().addShake(0.9);
           if (this.playerDistH() < a.r && P.pos.y < 3) { this.hit(a.dmg, 'aoe', c.clone(), null); const kd = T1.copy(P.pos).sub(c).setY(0).normalize(); P.vel.addScaledVector(kd, 11); P.vel.y = Math.max(P.vel.y, 6); a.hitP = true; }
+        }
+        // (a breath between the blow and its ring: time to jump it)
+        if (!a.rn && a.t - a.lt > 0.25) {
+          const c = a.c; a.rn = 1;
           VX().nova(c.clone(), a.ring, 0.7, { style: 'shock', dome: false, ground: COL.holy });
         }
-        const rs = a.t - a.lt, rf = a.ring * Math.min(1, rs / 0.7), d = this.playerDistH();
+        const rs = a.t - a.lt - 0.25, rf = a.ring * Math.min(1, rs / 0.7), d = this.playerDistH();
         if (!a.hitP && !a.rg && rs < 0.75 && d > a.r && Math.abs(d - rf) < 1.0 && P.pos.y < 0.8) { a.rg = 1; this.hit(NUM.dmg.ring, 'aoe', a.c.clone(), null); P.vel.y = Math.max(P.vel.y, 3); }
         T.crouch = rs < 0.6 ? 0.25 : 0.12; T.kneel = rs < a.rec * 0.7 ? 1 : 0; T.lean = rs < 0.6 ? 0.35 : 0.15;
-        return rs > a.rec;
+        return rs + 0.25 > a.rec;
       }
       // a place on the floor to come down on: in the hall, on whole floor
       landAt(p) {
@@ -895,17 +903,19 @@
         return this.pos.clone().setY(0);
       }
       // radiance: the wings wrapped round it, the light gathered (shoot the light in its face to break it), then the wings flung open
-      // and the light let go over the whole hall: only what stands behind a pillar is spared (a hall without pillars: a ring to jump)
+      // and the light let go over the hall about it: only what stands behind a pillar is spared, or beyond its circle (a hall without pillars: a
+      // ring to jump)
       a_radiance(a, dt, rdt) {
         const P = Pl(), T = this.T, W = a.wind, lk = this.look, J = this.J;
         setPose(T, IDLE);
-        if (!a.h0) { a.h0 = this.hp; a.cover = !!(this.world.bossPillars && this.world.bossPillars.length); a.tc = G.fx.telegraph(this.pos.clone().setY(0), a.cover ? a.r : 16, W, COL.holy); sfx('lanceCharge', W); sfx('chant', 0.8, this.pos.clone().setY(9)); G.ui.toastSmall(a.cover ? '✨ 光が満ちる — 柱の陰へ' : '✨ 光が満ちる — 光の輪をジャンプで避けろ'); }
+        if (!a.h0) { a.h0 = this.hp; a.cover = !!(this.world.bossPillars && this.world.bossPillars.length); a.tc = G.fx.telegraph(this.pos.clone().setY(0), a.cover ? a.r : 16, W, COL.holy); sfx('lanceCharge', W / this.atkRate()); sfx('chant', 0.8, this.pos.clone().setY(9)); G.ui.toastSmall(a.cover ? '✨ 光が満ちる — 柱の陰へ' : '✨ 光が満ちる — 光の輪をジャンプで避けろ'); }
         if (a.t < W) {
-          const e = ease(Math.min(1, a.t / 0.6));
-          T.wF = 0; T.wW = e; T.wU = 0.1; T.crouch = 0.06; T.lean = 0.1 * e; T.headP = -0.15 * e;
+          // (the wings shut at once, then it bows deeper and deeper over the light, shaking by the end)
+          const e = ease(Math.min(1, a.t / 0.6)), q = ease((a.t - 0.6) / (W - 0.6)), sh = 0.02 * q * q * Math.sin(this.t * 34);
+          T.wF = 0; T.wW = e; T.wU = 0.1 - 0.12 * q + sh * 2; T.crouch = 0.06 + 0.12 * q; T.lean = 0.1 * e + 0.2 * q + sh; T.headP = -0.15 * e + 0.4 * q;
           lerp3(T.rh, IDLE.rh, [-0.12, 0.36, 0.16], e); T.rd[0] = 0.15; T.rd[1] = 1; T.rd[2] = 0; lerp3(T.lh, IDLE.lh, [0.12, 0.36, 0.18], e);
           lk.charge = Math.min(1, a.t / W); lk.core = 1 + lk.charge;
-          if (Math.random() < rdt * 14) { const p = this.partW(J.spine, U.rand(-0.5, 0.5), U.rand(0, 0.8), U.rand(-0.3, 0.6)); FX().sparks(p, T1.copy(this.partW(J.spine, 0, 0.35, 0.1)).sub(p).normalize(), 1, J.v.glow, 4); }
+          if (Math.random() < rdt * (8 + 22 * q)) { const p = this.partW(J.spine, U.rand(-0.5, 0.5), U.rand(0, 0.8), U.rand(-0.3, 0.6)); FX().sparks(p, T1.copy(this.partW(J.spine, 0, 0.35, 0.1)).sub(p).normalize(), 1, J.v.glow, 4); }
           // shot enough in that time, the light breaks
           if (a.h0 - this.hp >= this.maxHp * NUM.breakAt) { this.stun(NUM.stun); return false; }
           return false;
@@ -1105,11 +1115,11 @@
     const ATTACKS = [
       { k: 'swipe', wind: 0.95, r: 11, dmg: D.swipe, max: 12, w: 2.6, rec: 0.6, plain: true },
       { k: 'thrust', wind: 1.05, dmg: D.thrust, len: 17, wid: 2.6, lunge: 7, min: 5, max: 24, w: 2.2, rec: 0.55, plain: true },
-      { k: 'gust', wind: 1.25, r: 26, dmg: D.gust, min: 4, max: 26, w: 1.4, rec: 0.6 },
+      { k: 'gust', wind: 2.0, r: 26, dmg: D.gust, min: 4, max: 26, w: 1.4, rec: 0.6 },
       { k: 'lances', wind: 0.9, r: 2.8, dmg: D.lance, count: 5, min: 6, w: 1.8 },
-      { k: 'scales', wind: 1.6, dmg: D.scales, wid: 18, len: 40, hold: 3.4, w: 1.2 },
-      { k: 'descent', wind: 0.7, rise: 1.0, hover: 1.0, fall: 0.38, height: 11, r: 7.5, ring: 15, dmg: D.descent, min: 9, w: 1.5, rec: 1.4, phase: 2 },
-      { k: 'radiance', wind: 2.6, r: 40, dmg: D.radiance, w: 1.1, rec: 1.0, phase: 2 },
+      { k: 'scales', wind: 1.9, dmg: D.scales, wid: 18, len: 40, hold: 3.4, w: 1.2 },
+      { k: 'descent', wind: 0.7, rise: 1.0, hover: 1.5, fall: 0.38, height: 11, r: 7.5, ring: 15, dmg: D.descent, min: 9, w: 1.5, rec: 1.4, phase: 2 },
+      { k: 'radiance', wind: 3.4, r: 26, dmg: D.radiance, w: 1.1, rec: 1.0, phase: 2 },
       { k: 'statue', n: 2, w: 0.8, phase: 2 },
     ];
     BS.CLS[ID] = StatueBoss;

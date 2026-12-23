@@ -840,12 +840,13 @@
         const P = Pl(), T = this.T, W = a.wind, g = this.grab, J = this.J;
         const wr = J.arm.wrist.getWorldPosition(T3);
         if (a.t < W) {
-          // (it follows you until the last 0.45 s, then the line is drawn and the aim holds)
+          // (it follows you until the last 0.7 s, then the line is drawn and the aim holds; the hoist strains against its chain as it does)
           if (!a.tl || !a.aim) a.aim = P.chestPos().add(T0.copy(P.vel).setY(0).multiplyScalar(0.25));
           this.face(a.aim, rdt, 3.5);
-          this.aimArm(a.aim); T.jaw = 1; T.crouch = 0.25; T.lean = 0.05; T.twist = -0.15;
+          const q = a.tl ? ease(Math.min(1, (a.t - W + 0.7) / 0.7)) : 0;
+          this.aimArm(a.aim); T.jaw = 1; T.crouch = 0.25 + 0.3 * q; T.lean = 0.05 - 0.13 * q; T.twist = -0.15 - 0.2 * q;
           const o = this.pos.clone().setY(0.05), e = o.clone().add(T1.copy(a.aim).sub(o).setY(0).normalize().multiplyScalar(28));
-          if (!a.tl && a.t >= W - 0.45) { a.tl = G.fx.teleLine(o, e, 2.8, (W - a.t), COL.phys); a.tele = [a.tl]; sfx('plantFoeNet', wr.clone(), 'mCharge'); }
+          if (!a.tl && a.t >= W - 0.7) { a.tl = G.fx.teleLine(o, e, 2.8, (W - a.t), COL.phys); a.tele = [a.tl]; sfx('plantFoeNet', wr.clone(), 'mCharge'); }
           return false;
         }
         if (!a.shot) { a.shot = 1; g.mode = 'fly'; g.p.copy(wr); g.dir.copy(a.aim).sub(wr).normalize(); g.v.copy(g.dir).multiplyScalar(44); g.flown = 0; sfx('chain', 0.6, 1.1); sfx('whoosh', 0.5, 0.8); T.jaw = 1; }
@@ -976,7 +977,7 @@
       }
       // the turbine: the rotor spun up draws you in by gusts (the rotor takes more), then the exhaust is let go in a cone in front
       a_turbine(a, dt, rdt) {
-        const P = Pl(), T = this.T, W = a.wind, lk = this.look, SU = 2.4, PRE = 0.65;
+        const P = Pl(), T = this.T, W = a.wind, lk = this.look, SU = 2.4, PRE = 1.3, FAN = 0.4;
         T.lean = 0.12; T.crouch = 0.45; T.cY = -0.6; T.cP = -0.2; T.aY = 0.6; T.aP = -0.2; T.headP = 0.1;
         const mouth = this.partW(this.J.spine, 0, 2.05, 2.2);
         if (a.t < W) { this.face(P.pos, rdt, 2.5); T.rotor = 6; if (!a.sw) { a.sw = 1; sfx('plantFoeNet', mouth.clone(), 'mRun'); } return false; }
@@ -995,18 +996,19 @@
         }
         a.suck = false;
         if (s < SU + PRE) {
-          T.rotor = 6; lk.heat = Math.max(lk.heat, 0.35);
-          if (!a.tele) { const f = this.fwd(T2).clone(), o = this.pos.clone().addScaledVector(f, 2.5).setY(0.05); a.tele = []; for (const an of [-0.42, 0, 0.42]) { const d = f.clone().applyAxisAngle(YV, an); a.tele.push(G.fx.teleLine(o, o.clone().addScaledVector(d, a.r), 2.2, PRE, COL.heat)); } sfx('hiss', mouth.clone(), 0.8); }
+          const q = ease((s - SU) / PRE); T.rotor = 6 + 16 * q; T.crouch = 0.45 + 0.35 * q; T.lean = 0.12 - 0.14 * q; lk.heat = Math.max(lk.heat, 0.35 + 0.5 * q);   // (the fan turned round and run up, the mouth glowing hotter, till it lets go)
+          if (!a.h2 && s > SU + PRE * 0.5) { a.h2 = 1; sfx('hiss', mouth.clone(), 1.0); sfx('plantFoeNet', mouth.clone(), 'mCharge'); }
+          if (!a.tele) { const f = this.fwd(T2); a.tele = [G.fx.telegraph(this.pos.clone().setY(0), a.r, PRE, COL.heat, [Math.atan2(f.x, f.z), FAN])]; sfx('hiss', mouth.clone(), 0.8); }
           return false;
         }
         if (!a.blast) {
           a.blast = 1; T.rotor = 2; lk.heat = 0.2;
           const f = this.fwd(T2).clone(), c = this.pos.clone().addScaledVector(f, 2.2).setY(0);
-          VX().fan(c, f, a.r, 0.5, 0.3, { col: 0xffb070 });
+          VX().fan(c, f, a.r, FAN, 0.3, { col: 0xffb070 });
           for (let i = 0; i < 6; i++) FX().smoke(mouth.clone().addScaledVector(f, 2 + i * 2.2).add(V(U.rand(-1, 1) * i * 0.4, U.rand(-0.5, 0.5), 0)), 4, 1.6 + i * 0.3, 0xc8c4bc, 1.2, 1.4);
           sfx('explosion', mouth, 0.9); sfx('whoosh', 1.2, 1.2); Pl().addShake(0.4);
           const to = T1.copy(P.pos).sub(this.pos).setY(0), d = to.length(); to.normalize();
-          if (d < a.r && to.dot(f) > Math.cos(0.5) && P.pos.y < 5 && G.world.los(mouth, P.chestPos())) { this.hit(a.dmg, 'aoe', mouth.clone(), 'fire'); P.vel.addScaledVector(to, 16); P.vel.y = Math.max(P.vel.y, 5); }
+          if (d < a.r && to.dot(f) > Math.cos(FAN) && P.pos.y < 5 && G.world.los(mouth, P.chestPos())) { this.hit(a.dmg, 'aoe', mouth.clone(), 'fire'); P.vel.addScaledVector(to, 16); P.vel.y = Math.max(P.vel.y, 5); }
         }
         return s > SU + PRE + a.rec;
       }
@@ -1401,7 +1403,7 @@
       { k: 'discharge', wind: 1.2, dmg: D.strike, w: 1.6 },
       { k: 'cable', wind: 1.4, dmg: D.cable, len: 12, wid: 2.4, live: 3.5, min: 4, max: 22, w: 1.5 },
       { k: 'stomp', wind: 0.9, r: 10, dmg: D.stomp, max: 11, w: 2.2, rec: 0.7 },
-      { k: 'leap', wind: 1.0, air: 1.0, r: 7.5, dmg: D.leap, height: 6, min: 9, max: 32, w: 1.5, rec: 1.1, phase: 2 },
+      { k: 'leap', wind: 1.0, air: 1.7, r: 7.5, dmg: D.leap, height: 7, min: 9, max: 32, w: 1.5, rec: 1.1, phase: 2 },
       { k: 'turbine', wind: 0.7, r: 18, dmg: D.blast, min: 5, max: 24, w: 1.5, rec: 0.8, phase: 2 },
       { k: 'overload', wind: 1.6, r: 16, dmg: D.pulse, cool: 5.0, w: 1.0, phase: 2 },
       { k: 'dispatch', wind: 1.0, foe: 'ff_rover', n: 2, cap: 2, w: 0.7, phase: 2 },

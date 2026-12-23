@@ -662,13 +662,14 @@
       // the ring of shock running out from c (jump it)
       ringTick(a, dt, max) {
         const w = a.ring; if (!w || !w.sr) return;
+        if (w.hold > 0) { w.hold -= dt * this.atkRate(); if (w.hold > 0) return; this.waveR = w.r; }   // (a breath between the blow and its ring: time to jump it)
         w.r += 13 * dt * this.atkRate(); this.waveR = w.r;
         const P = Pl(), d = hd(P.pos, w.c);
         if (!w.hit && Math.abs(d - w.r) < 0.8 && P.pos.y < 0.75) { w.hit = true; this.hit(DM.ring, 'aoe', w.c); P.vel.y = Math.max(P.vel.y, 4); }
         if (Math.random() < 0.6) { const an = Math.random() * PI * 2; G.fx.dust(V(w.c.x + Math.cos(an) * w.r, 0.2, w.c.z + Math.sin(an) * w.r), UP, 0x6a5a48, 1); }
         if (w.r >= (max || 16)) { w.sr = null; this.waveR = 0; }
       }
-      startRing(a, c) { a.ring = { r: 1.5, hit: false, sr: true, c: c.clone() }; this.waveC.copy(c); this.waveR = 1.5; }
+      startRing(a, c) { a.ring = { r: 1.5, hit: false, sr: true, c: c.clone(), hold: 0.25 }; this.waveC.copy(c); this.waveR = 0; }
       choose(dh) {
         const rank = G.bosses.diffRank ? G.bosses.diffRank() : 1, free = !G.bosses.bigFree || G.bosses.bigFree(this);
         const list = ATTACKS.filter((a) => (a.phase || 1) <= this.phase && (a.min ?? 0) <= dh && dh <= (a.max ?? 99) && !(a.minions && (this.minions.length >= 3 || this.eggs.some((e) => e.on))) && (free || !G.bosses.isBig || !G.bosses.isBig(this, a)));
@@ -710,7 +711,7 @@
       // 大顎: up on her legs, the jaws thrown wide (the mouth open: shoot it), then a lunge and the jaws slammed shut in front of her
       // (back off or step aside). From phase 2 a second bite from the other side
       a_snap(a, dt) {
-        const s = this.ps, W0 = Math.max(a.wind || 0, 0.78), LU = 0.2, n = this.phase >= 2 ? 2 : 1, B1 = W0 + LU + 0.2, W1 = 0.5;
+        const s = this.ps, W0 = Math.max(a.wind || 0, 0.95), LU = 0.2, n = this.phase >= 2 ? 2 : 1, B1 = W0 + LU + 0.2, W1 = 0.9;
         const i = n > 1 && a.t >= B1 ? 1 : 0, W = i ? W1 : W0, t = a.t - (i ? B1 : 0), sd = i ? -1 : 1;
         a.brk = W0;
         if (!a.tl) { a.tl = []; this.hint('snap'); G.sfx.attackWind(this.pos, true); }
@@ -944,7 +945,7 @@
       }
       // 転がり: curled up into a ball of rock and rolled at you down a lane, off the walls and on again (step aside of each lane)
       a_roll(a, dt) {
-        const s = this.ps, CU = 0.7, AIM = 0.6, SPD = 17, n = this.phase >= 3 ? 3 : 2;
+        const s = this.ps, CU = 0.7, AIM = 0.8, SPD = 17, n = this.phase >= 3 ? 3 : 2;
         a.brk = CU;
         if (a.t < CU) {
           const k = seg(a.t, 0, CU);
@@ -969,7 +970,7 @@
             this.tg(a, G.fx.teleLine(L.from, L.to, 5.4, AIM, 0xff4020)); G.sfx.stoneGrind && G.sfx.stoneGrind(this.pos, 0.5);
           }
           this.yaw += U.wrapAngle(Math.atan2(L.dir.x, L.dir.z) - this.yaw) * Math.min(1, dt * 8);
-          this.rollA = (this.rollA || 0) + dt * 2; return false;
+          this.rollA = (this.rollA || 0) + dt * (2 + 9 * seg(L.t, AIM * 0.4, AIM)); if (L.t > AIM * 0.4 && Math.random() < dt * 18) G.fx.dust(this.pos.clone().addScaledVector(L.dir, -2).setY(0.2), UP, 0x6a5a48, 1); return false;   // (it spins up on the spot before it is let go)
         }
         const step = SPD * dt * this.atkRate(), before = this.pos.clone();
         const blocked = this.groundMove(L.dir.x, L.dir.z, SPD * this.atkRate(), dt, 2.3);
@@ -986,7 +987,7 @@
       // 潜行: nose down into the floor, a ridge of rubble runs at you under it, then she bursts up where it stops (leave the mark;
       // the ring of the burst: jump it)
       a_burrow(a, dt) {
-        const s = this.ps, DIG = 1.1, CH = 2.3, MK = 1.0, UPT = 0.28;
+        const s = this.ps, DIG = 1.1, CH = 2.3, MK = 1.2, UPT = 0.28;
         a.brk = DIG;
         if (a.t < DIG) {
           const k = seg(a.t, 0, DIG);
@@ -1008,7 +1009,7 @@
           return false;
         }
         if (!a.mark) { a.mark = this.onFloor(this.pos.clone()); this.pos.copy(a.mark); this.tg(a, G.fx.telegraph(a.mark, 3.8, MK, 0xff4020)); G.sfx.rumble && G.sfx.rumble(MK, 0.9); }
-        if (a.t < DIG + CH + MK) { setW(m, this.pos.x, 0, this.pos.z, this.t, 1.1 + 0.08 * Math.sin(this.t * 30)); return false; }
+        if (a.t < DIG + CH + MK) { const q = seg(a.t, DIG + CH, DIG + CH + MK); setW(m, this.pos.x, 0, this.pos.z, this.t, 1.0 + 0.3 * q + (0.05 + 0.06 * q) * Math.sin(this.t * 30)); if (Math.random() < dt * 14 * q) G.fx.dust(this.pos.clone().setY(0.3), UP, 0x5a4a38, 2); return false; }   // (the mound swells and shakes till it breaks)
         // up
         const k = seg(a.t, DIG + CH + MK, DIG + CH + MK + UPT);
         this.hidden = false; this.yOff = lerp(-4.5, 0, k);
@@ -1020,7 +1021,7 @@
       }
       // 飛びかかり: the wing cases thrown open, the wings out, up into the air, over you, and down (leave the mark; jump its ring)
       a_dive(a, dt) {
-        const s = this.ps, OP = 0.6, UPT = 0.8, FLY = 1.3, LOCK = 0.75, DN = 0.24, HY = 7.5;
+        const s = this.ps, OP = 0.6, UPT = 0.8, FLY = 1.3, LOCK = 1.0, DN = 0.24, HY = 7.5;
         a.brk = OP;
         Object.assign(s, { ely: 1, wing: 1, ant: 1, jaw: 0.4 });
         this.buzz = a.t > OP * 0.6 ? 1 : 0;
@@ -1035,7 +1036,7 @@
           if (Math.random() < dt * 4) G.sfx.monster(this.pos, 'buzz', 0.6, 0.5);
           return false;
         }
-        if (!a.mark) { a.mark = this.onFloor(this.pos.clone().setY(0)); this.pos.copy(a.mark); this.tg(a, G.fx.telegraph(a.mark, 4.3, LOCK, 0xff4020)); }
+        if (!a.mark) { a.mark = this.onFloor(this.pos.clone().setY(0)); this.pos.copy(a.mark); this.tg(a, G.fx.telegraph(a.mark, 4.3, LOCK + DN, 0xff4020)); G.sfx.attackWind(this.pos, true); }
         if (a.t < OP + UPT + FLY + LOCK) { this.yOff = HY + 0.6 * seg(a.t, OP + UPT + FLY, OP + UPT + FLY + LOCK); Object.assign(s, { bp: -0.35, hp: -0.3, jaw: 1 }); return false; }
         const k = c01((a.t - OP - UPT - FLY - LOCK) / DN);
         this.yOff = (HY + 0.6) * (1 - k * k); Object.assign(s, { bp: 0.25, tuck: 0.8 * (1 - k), jaw: 1 }); this.pr = 20;
@@ -1143,7 +1144,7 @@
     { id: 'snap', k: 'swipe', max: 9, w: 3 },
     { id: 'charge', k: 'charge', min: 8, max: 45, w: 2 },
     { id: 'spikes', k: 'slam', max: 24, w: 2 },
-    { id: 'shards', k: 'volley', min: 6, max: 45, w: 1.8 },
+    { id: 'shards', k: 'volley', min: 6, max: 45, w: 1.8, n: 4 },
     { id: 'acid', k: 'breath', min: 5, max: 30, w: 1.7 },
     { id: 'eggs', k: 'summon', w: 0.9, phase: 2, minions: true },
     { id: 'roll', k: 'roll', min: 7, max: 45, w: 1.6, phase: 2 },

@@ -60,10 +60,12 @@ const PORT = +process.env.COOP_PORT || 9927;
     const a4 = await apart(); check(!a4.miss && a4.d < 0.1, `stirred by both at the same moment: still at the same places (${(a4.d * 100).toFixed(2)} cm)`);
     // ---- drops of healing
     await both('G.player.hp = G.player.stats.maxHp; 1');
-    await h.eval('(() => { const P = G.player; const f = P.forward(); for (let i = 0; i < 3; i++) G.game.healDrops(3, P.pos.clone().add(new THREE.Vector3(f.x * 2, 1, f.z * 2))); return 1; })()'); await sleep(3500);
+    await h.eval('(() => { const P = G.player; const f = P.forward(); for (let i = 0; i < 3; i++) G.game.healDrops(3, P.pos.clone().add(new THREE.Vector3(f.x * 2, 1, f.z * 2))); return 1; })()'); await sleep(1500);
+    // (each page at its own pace: until all of them lie, on both)
+    await Promise.all([h, g].map((pg) => pg.until("(() => { const l = G.combat.pickups.filter((p) => p.kind === 'orb'); return l.length === 6 && l.every((p) => p.rest); })()", 30000).catch(() => {})));
     const orbs = (pg) => J(pg, "return G.combat.pickups.filter((p) => p.kind === 'orb').map((p) => [p.nid, p.m.position.x, p.m.position.z, !!p.rest]).sort((a, b) => (a[0] < b[0] ? -1 : 1));");
     const oa = await orbs(h), ob = await orbs(g); let od = 0; oa.forEach((x, i) => { if (ob[i]) od = Math.max(od, Math.hypot(x[1] - ob[i][1], x[2] - ob[i][2])); });
-    check(oa.length === 6 && oa.length === ob.length && od < 0.1 && oa.every((x) => x[3]), `drops of healing: ${oa.length} at the same places (${(od * 100).toFixed(2)} cm)`);
+    check(oa.length === 6 && oa.length === ob.length && od < 0.1 && oa.every((x) => x[3]) && ob.every((x) => x[3]), `drops of healing: ${oa.length} at the same places (${(od * 100).toFixed(2)} cm, ${JSON.stringify([oa, ob].map((l) => l.map((x) => (x[3] ? 1 : 0)).join('')))})`);
     check(!h.errs.length && !g.errs.length, 'no errors ' + h.errs.concat(g.errs).join(' | '));
   } catch (e) { fails.push(String(e)); console.error(e); } finally { ch.close(); srv.close(); }
   console.log(fails.length ? `FAILED ${fails.length}` : 'ALL OK'); process.exit(fails.length ? 1 : 0);

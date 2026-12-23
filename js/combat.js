@@ -1666,6 +1666,8 @@
     C.mines.length = 0;
     for (const a of C.allies) a.remove();
     C.allies.length = 0;
+    // (the hired one too: kept from a run that is over, foes went on aiming at where it last stood. Each area gives it anew: rooms2.js)
+    if (G.Rooms2 && G.Rooms2.mercAlly) { G.Rooms2.mercAlly.dead = true; G.Rooms2.mercAlly = null; }
     for (const d of C.decoys) G.scene.remove(d.mesh);
     C.decoys.length = 0;
     for (const w of C.walls) w.remove();

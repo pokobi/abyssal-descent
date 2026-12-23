@@ -58,7 +58,7 @@ const SHOTS = process.env.SHOTS || '';
     await p.eval("document.getElementById('t-enter').click(); 1"); await sleep(400); await p.eval('play()');
     await p.gameFor(0.4);
     const e1 = await J("const c = document.getElementById('guide'), r = c && c.getBoundingClientRect(); return { s: gs(), card: card(), screens: document.querySelectorAll('#screens > *').length, state: G.game.state, lines: document.querySelectorAll('#guide .gd-p').length, keys: document.querySelectorAll('#guide .gd-p .gd-kc kbd, #guide .gd-p .gd-kc .gd-ms').length, parent: c && c.parentElement.id, r: r && [r.left, r.top, r.right, r.bottom].map(Math.round), fs: c ? parseFloat(getComputedStyle(c).fontSize) : 0, H: innerHeight };");
-    check(e1.s.step === 'look' && /見回す/.test(e1.card) && /1 \/ 12/.test(e1.card), 'the first time in, the first goal is up by itself ' + JSON.stringify({ s: e1.s.step, c: e1.card.slice(0, 80) }));
+    check(e1.s.step === 'look' && /見回す/.test(e1.card) && e1.card.includes('1 / ' + e1.s.n), 'the first time in, the first goal is up by itself ' + JSON.stringify({ s: e1.s.step, c: e1.card.slice(0, 80) }));
     check(e1.screens === 0 && e1.state === 'playing', 'no question, nothing over the view: the game goes on');
     check(e1.lines === 2 && e1.keys >= 2, 'a line for each thing to do, its key drawn ' + JSON.stringify({ lines: e1.lines, keys: e1.keys }));
     check(e1.parent === 'hud' && e1.fs >= 14 && e1.r && e1.r[0] >= 0 && e1.r[3] <= e1.H, 'a PC: the card stands free over the HUD, readable ' + JSON.stringify(e1));
@@ -102,7 +102,7 @@ const SHOTS = process.env.SHOTS || '';
     const litOf = "[...document.querySelectorAll('#screens .gd-lit')].map((e) => e.id || e.className.split(' ')[0])";
     await p.gameFor(0.3);
     const cb0 = await J("const m = document.getElementById('guide-mk'); return { s: gs().step, card: card(), mk: !!(m && m.classList.contains('on')), mtxt: m ? m.textContent : '' };");
-    check(cb0.s === 'class' && /クラスの変更/.test(cb0.card) && /3 \/ 12/.test(cb0.card) && cb0.mk && /クラス選びの台/.test(cb0.mtxt), 'the class: its goal up, the bench marked ' + JSON.stringify(cb0));
+    check(cb0.s === 'class' && /クラスの変更/.test(cb0.card) && /3 \/ \d+/.test(cb0.card) && cb0.mk && /クラス選びの台/.test(cb0.mtxt), 'the class: its goal up, the bench marked ' + JSON.stringify(cb0));
     await shot(p, 'progress_guide_02b_class_mark');
     const ab = await J("const s = G.Lobby.stations.find((q) => q.id === 'armory'), O = G.Lobby.LAYOUT.origin; return [s.pos.x - O.x, s.pos.z - O.z];");
     await p.eval(`goTo(${ab[0] + 2.2}, ${ab[1]}, Math.PI / 2)`); await p.gameFor(0.5);
@@ -173,6 +173,8 @@ const SHOTS = process.env.SHOTS || '';
     await shot(p, 'progress_guide_07_skill');
     // (the ultimate's flare is not taken up while the skill's throw still has the hands: ultimates.js flareKey)
     await step('skill', "await key('KeyX'); await wait(500); for (let i = 0; i < 40 && G.player.handsBlocked(); i++) await wait(100); await key('KeyQ'); await wait(700); await btn(0, 100); await wait(800);", 20000);
+    // (the class's skill is one that is gathered: held and loosed, then held again and put away with the sights' button; ready again each time)
+    await step('hold', "const free = async () => { for (let i = 0; i < 40 && (G.player.handsBlocked() || G.SkillCast.active()); i++) await wait(100); for (const s of G.player.skills) if (s) { s.cd = 0; if (s.maxCharges) s.charges = s.maxCharges; } }; await free(); kd('KeyX'); await wait(900); ku('KeyX'); await wait(500); await free(); kd('KeyX'); await wait(400); await btn(2, 90); ku('KeyX'); await wait(300);", 20000);
     // (the hall's guns now spend their rounds: the reload of the shooting goal can still be going - the hands are waited for, and the throw is tried again)
     await step('items', "for (let i = 0; i < 40 && (G.player.handsBlocked() || (G.player.weapon && G.player.weapon.reloading) || (G.GrenHold && G.GrenHold.active())); i++) await wait(100); for (let i = 0; i < 2; i++) { if (G.Guide.state().step !== 'items' || (G.Guide.state().s || {}).thrown) break; await key('KeyG'); await wait(400); await btn(0, 100); await wait(900); } for (const c of ['KeyG', 'Digit4', 'Digit5']) { if (G.Guide.state().step !== 'items') break; kd(c); await wait(600); ku(c); await wait(400); if (G.GrenHold && G.GrenHold.active()) await btn(0, 100); await wait(300); }", 20000);
     await p.eval("goTo(0, 2, 0, 0)"); await p.gameFor(0.3);
@@ -221,7 +223,7 @@ const SHOTS = process.env.SHOTS || '';
     await p.eval(`goTo(${L[0]}, ${L[1]}, 0)`);
     await p.until('!!G.game.run && !G.game.run.lobby', 30000); await p.running(null, 90000); await p.eval('G.game.dev.god = true; play()');
     const r2 = await J('return { s: gs(), card: card() };');
-    check(r2.s.end && r2.s.step === null && !/\d+ \/ 12/.test(r2.card), 'down the lift: the hall\'s guide is over ' + JSON.stringify(r2.s));
+    check(r2.s.end && r2.s.step === null && !/\d+ \/ \d+/.test(r2.card), 'down the lift: the hall\'s guide is over ' + JSON.stringify(r2.s));
     check(r2.s.fight && !(await p.eval('G.Guide.closed() === false')), 'the first area\'s hints are on, the door still shut');
     // the first stop of the fight: the task, or the first foe seen
     const fs1 = await untilG("!!(G.Guide.state().hold && G.Guide.state().hold.stop)", 25);
@@ -273,7 +275,7 @@ const SHOTS = process.env.SHOTS || '';
 
     // ---- back in the hall: the guide stays over; the station starts it again
     await p.eval("G.ui.clearScreen(); G.game.toTitle(); G.Lobby.enter(); play()"); await p.gameFor(0.4);
-    check(!/\d+ \/ 12/.test(await p.eval('card()')), 'back in the hall after the lift: no goal card');
+    check(!/\d+ \/ \d+/.test(await p.eval('card()')), 'back in the hall after the lift: no goal card');
     await p.eval("G.Lobby.open('training'); 1"); await sleep(300);
     const m1 = await J("return [...document.querySelectorAll('#screens .hs-opt')].map((c) => c.textContent.trim().slice(0, 14));");
     check(m1.some((t) => /最初から/.test(t)) && m1.some((t) => /操作の一覧/.test(t)), 'the 手引き station: again from the start, the list of controls ' + JSON.stringify(m1));
@@ -314,7 +316,7 @@ const SHOTS = process.env.SHOTS || '';
     await p.eval("kd('AltLeft'); 1"); await p.frames(2);
     await p.eval("document.querySelector('#guide button[data-a=\"quit\"]').click(); ku('AltLeft'); 1"); await sleep(700); await p.eval('play()'); await p.gameFor(0.3);
     const q1 = await J('return { s: gs(), card: card(), closed: G.Guide.closed() };');
-    check(q1.s.end && !/\d+ \/ 12/.test(q1.card) && !q1.closed, '案内をやめる: over, no card, the door open ' + JSON.stringify(q1.s.step));
+    check(q1.s.end && !/\d+ \/ \d+/.test(q1.card) && !q1.closed, '案内をやめる: over, no card, the door open ' + JSON.stringify(q1.s.step));
     // ---- a save part-way through from before the class's goal: that goal comes next, then on from where it was
     await p.eval("G.Guide.clear(); G.save.data.guide.hall = { done: ['look', 'move', 'hud', 'range', 'shoot'], end: false }; play(); 1"); await p.gameFor(0.3);
     const v1 = await J('return gs();');

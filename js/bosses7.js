@@ -146,11 +146,12 @@
       const m = addM(col || this.S.ghost || 0x8090ff, 0.4);
       const o = this.root.clone();
       o.traverse((c) => { if (c.isMesh) { c.material = m; c.castShadow = false; } else if (c.isSprite || c.isPoints || c.isLight) c.visible = false; });
-      G.scene.add(o); this.ghosts.push({ o, m, t: 0, life: life || 0.32 });
+      G.scene.add(o); this.ghosts.push({ o, m, at: o.position.clone().setY(o.position.y + 1), t: 0, life: life || 0.32 });
     }
     tickGhosts(dt) {
       for (let i = this.ghosts.length - 1; i >= 0; i--) {
-        const g = this.ghosts[i]; g.t += dt; g.m.opacity = 0.4 * Math.max(0, 1 - g.t / g.life);
+        // (thin right before your eyes: a dash by or through you laid a dozen of them over the whole view, all white)
+        const g = this.ghosts[i], near = U.clamp((g.at.distanceTo(G.camera.position) - 1.2) / 3, 0.08, 1); g.t += dt; g.m.opacity = 0.4 * near * Math.max(0, 1 - g.t / g.life);
         if (g.t >= g.life) { G.scene.remove(g.o); g.m.dispose(); this.ghosts.splice(i, 1); }
       }
     }
@@ -631,7 +632,8 @@
     if (this.phase > 1) { if (a.t > TW + 0.5) d2 = ringWave(this, a, 'w2', a.c, 14, 15, 16, 0xa0e0ff, dt); else d2 = false; }
     return d1 && d2;
   }
-  // 狐火の環: it races a circle round you, dropping foxfire that bursts a moment later; get out of the ring or between the flames
+  // 狐火の環: it races a circle round you and closes it in to where you stood, dropping foxfire that bursts a moment later (a plain circle
+  // never touched one who stood still inside it); get out of the ring or between the flames
   function foxCircle(a, dt) {
     const P = Pl();
     if (!a.c) { a.c = P.pos.clone().setY(0); a.an = Math.atan2(this.pos.x - a.c.x, this.pos.z - a.c.z); a.rr = U.clamp(this.playerDistH(), 6, 9); a.marks = []; a.dropT = 0; G.sfx.monster(this.pos, 'snarl', 1.7, 0.6); }
@@ -639,12 +641,12 @@
     if (a.t < dur) {
       this.pose = 'idle'; this.mv = 1;
       a.an += dt * this.rate() * 3.7;
-      const tx = a.c.x + Math.sin(a.an) * a.rr, tz = a.c.z + Math.cos(a.an) * a.rr;
+      const inw = U.clamp((a.t - 0.8) / 0.7, 0, 1), rr = a.rr * (1 - 0.92 * inw), tx = a.c.x + Math.sin(a.an) * rr, tz = a.c.z + Math.cos(a.an) * rr;
       const to = V(tx - this.pos.x, 0, tz - this.pos.z), d = to.length();
       if (d > 0.05) { this.dash(to.x / d, to.z / d, Math.min(d / Math.max(dt, 1e-4), 30), dt); this.yaw = Math.atan2(to.x, to.z); }
       this.trail(dt, 0.05, 0x60b0ff);
       a.dropT -= dt * this.rate();
-      if (a.dropT <= 0) { a.dropT = 0.17; const p = this.pos.clone().setY(0); a.marks.push({ c: p, t: a.t + 1.0, tele: G.fx.telegraph(p, 1.7, 1.0, 0x60b0ff) }); }
+      if (a.dropT <= 0) { a.dropT = inw < 1 ? 0.17 : 9; const p = this.pos.clone().setY(0); a.marks.push({ c: p, t: a.t + 1.0, tele: G.fx.telegraph(p, 1.7, 1.0, 0x60b0ff) }); }
     } else this.pose = 'howl';
     for (const m of a.marks) if (!m.done && a.t >= m.t) {
       m.done = true; G.fx.explosion(m.c.clone().setY(0.4), 1.4, 0x60b0ff, { decal: false }); G.sfx.fire ? G.sfx.fire(m.c) : G.sfx.explosion(m.c, 0.3);
@@ -959,7 +961,7 @@
     while ((a.s || 0) < n && a.t >= 0.5 + (a.s || 0) * 0.22) {
       a.s = (a.s || 0) + 1;
       const from = this.pos.clone().setY(this.y + 0.6);
-      const dir = P.chestPos().sub(from).normalize().applyAxisAngle(V(0, 1, 0), ((a.s - 1) - (n - 1) / 2) * 0.45);
+      const dir = P.chestPos().sub(from).normalize().applyAxisAngle(V(0, 1, 0), ((a.s - 1) - Math.ceil((n - 1) / 2)) * 0.45); // (one of them straight at you, of an even number too)
       C().spawnProjectile({ kind: 'orb', pos: from, vel: dir.multiplyScalar(8.5), owner: 'enemy', dmg: 14 * this.dmgScale, radius: 0.6, life: 4.5, homing: 0.9, attacker: this.main, elem: 'shock' });
       G.sfx.zap(from);
     }
@@ -991,15 +993,16 @@
     if (a.t > a.t1 + 1.1) { this.wantY = 3.4; return true; }
     return false;
   }
-  // 稲妻走り (second phase): it zigzags low across the arena; each leg leaves a charged lane that bursts a moment later
+  // 稲妻走り (second phase): it zigzags low across the arena, to your side and then over where you stand, twice; each leg leaves a charged
+  // lane that bursts a moment later
   function impZigzag(a, dt) {
     const P = Pl(), legs = 4;
     if (!a.pts) {
       a.pts = []; a.k = 0; a.legs = []; this.wantY = 1.6; const w = this.world;
       let p = this.pos.clone().setY(0);
       for (let i = 0; i < legs; i++) {
-        const side = (i % 2 ? 1 : -1), toP = flat(P.pos.clone().sub(p)), perp = V(-toP.z, 0, toP.x);
-        const q = P.pos.clone().addScaledVector(perp, side * U.rand(5, 8)).addScaledVector(toP, U.rand(1, 4)); q.y = 0;
+        const side = (i % 4 ? 1 : -1), toP = flat(P.pos.clone().sub(p)), perp = V(-toP.z, 0, toP.x);
+        const q = i % 2 ? P.pos.clone().addScaledVector(toP, U.rand(5, 8)).addScaledVector(perp, U.rand(-0.6, 0.6)) : P.pos.clone().addScaledVector(perp, side * U.rand(5, 8)).addScaledVector(toP, U.rand(1, 4)); q.y = 0;
         q.x = U.clamp(q.x, 4, w.W - 4); q.z = U.clamp(q.z, 4, (w.arenaD || w.D) - 4);
         a.pts.push(q); p = q;
       }

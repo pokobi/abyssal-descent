@@ -111,7 +111,8 @@ const PORT = +process.env.COOP_PORT || 9571;
               const an = t * 0.4, px = hu.c.x + Math.cos(an) * 6, pz = hu.c.z + Math.sin(an) * 6; P.pos.set(px, Math.max(0, w.floorBelow(px, 3, pz)) + 0.05, pz); P.vel.set(0, 0, 0);
               if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; }
               GM.step(0.05, 1); t += 0.05;
-              if (!G.Hunt.inside(b, b.pos.x, b.pos.z)) res.out++;
+              // (between two floors, in a leap or on the stairs, it is over neither: huntup.js)
+              if (b.hu.airY == null && !(b.hu.run && b.hu.run.nav) && !G.Hunt.inside(b, b.pos.x, b.pos.z)) res.out++;
               if (b.pos.x < 0 || b.pos.z < 0 || b.pos.x > w.W || b.pos.z > w.D) res.field++;
               // (at the height it is at: a leap goes over a low block, its place on the ground under it is in the block for a frame; a roof or a beam
               // overhead, its foot 2.5 m up or more, is counted apart and only printed: a leap is not cut short for one, BS.leapTo)
@@ -137,7 +138,7 @@ const PORT = +process.env.COOP_PORT || 9571;
             if (!b.act && b.hu.cc) {
               cc.fold++;
               if (G.fx.teleAll().some((o) => o.active && o.mbOwner === b)) cc.tele++;
-              if ((b.hY || 0) > 0.05 || (b.hYbase || 0) > 0.05 || Math.abs(b.pos.y || 0) > 0.05) cc.air++;
+              if ((b.hY || 0) > 0.05 || (b.hYbase || 0) > 0.05 || b.hu.airY != null || Math.abs((b.pos.y || 0) - G.Hunt.feet(b)) > 0.05) cc.air++; // (its floor may be a high one)
               if (!G.Hunt.inside(b, b.pos.x, b.pos.z)) cc.off++;
             } else cc.skip.push(mv + (hid ? '(h)' : ''));
             let went = 0; for (let q = 0; q < 140 && !went; q++) { step(0.05); if (!b.hu.cc && b.act) went = 1; }

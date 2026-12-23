@@ -38,15 +38,13 @@ const T = {
   mobile: ['tests/mobile_test.js'], guide: ['tests/guide_test.js'], quality: ['tests/quality_test.js'], trial: ['tests/trial_test.js'], boss_hp: ['tests/boss_hp_test.js'],
   skill: ['tests/coop/skill_test.js'], coop: ['tests/coop/coop_test.js'], world: ['tests/coop/world_test.js'], sky: ['tests/coop/sky_test.js'], coop_elec: ['tests/coop/elec_test.js'], coop_rest: ['tests/coop/rest_test.js'],
   run: ['tests/coop/run_test.js', 'normal', '5'], field: ['tests/field_test.js'], foe: ['tests/foe_test.js'], coop_duel: ['tests/coop/duel_test.js'], coop_versus: ['tests/coop/versus_test.js'], coop_vsroom: ['tests/coop/vsroom_test.js'], coop_vsall: ['tests/coop/vsall_test.js'], coop_versus3: ['tests/coop/versus3_test.js'], coop_vsbot: ['tests/coop/vsbot_test.js'], coop_vscover: ['tests/coop/vscover_test.js'], coop_multiboss: ['tests/coop/multiboss_test.js'], bossobj: ['tests/coop/bossobj_test.js'],
-  lobby: ['tests/coop/lobby_test.js'], coop_ritual: ['tests/coop/ritual_test.js'], coop_event: ['tests/coop/event_test.js'], hazard: ['tests/hazard_test.js'], device: ['tests/device_test.js'], chest: ['tests/chest_test.js'], water: ['tests/water_test.js'], coop_device: ['tests/coop/device_test.js'], coop_ground: ['tests/coop/ground_test.js'], rest: ['tests/rest_test.js'], geom: ['tests/geom_audit.js', 'all', 'combat', '1'], geom_rooms: ['tests/geom_audit.js', 'all', 'shop,event,shrine,forge,alchemy,dojo,arsenal,boss', '1'], signs: ['tests/geom_audit.js', 'all', 'combat,shop,event,shrine,forge,alchemy,boss', '1', 'signs'], shopview: ['tests/geom_audit.js', 'all', 'shop', '1', 'shopview'], swim: ['tests/swim_test.js'], grapple: ['tests/grapple_test.js'], rim: ['tests/rim_test.js'], skillaug: ['tests/skillaug_test.js'], perk: ['tests/perk_test.js'], tome: ['tests/tome_test.js'], dojo: ['tests/dojo_test.js'], trait: ['tests/trait_test.js'], scope: ['tests/scope_test.js'], flyer: ['tests/flyer_test.js'], reuse: ['tests/reuse_test.js'], shader: ['tests/shader_test.js'], clear: ['tests/clear_test.js'], coop_perk: ['tests/coop/perk_test.js'], warm: ['tests/warm_test.js'], free: ['tests/free_test.js'], bat: ['tests/bat_test.js'], bossfield: ['tests/bossfield_test.js'], fieldrot: ['tests/fieldrot_test.js'], extralv: ['tests/extralv_test.js'], minishop: ['tests/geom_audit.js', 'all', 'combat', '1', 'mini'], loot: ['tests/coop/loot_test.js'], give: ['tests/give_test.js'], gimmick: ['tests/gimmick_test.js'], shop: ['tests/shop_test.js'], fx: ['tests/coop/fx_test.js'], room: ['tests/coop/room_test.js'], playtest: ['tests/coop/playtest_test.js'], pillar: ['tests/pillar_test.js'], works: ['tests/works_test.js'], feel: ['tests/feel_test.js'], action: ['tests/action_test.js'], freeze: ['tests/freeze_test.js'], coop_folk: ['tests/coop/event_share_test.js'],
-  lobby: ['tests/coop/lobby_test.js'], coop_ritual: ['tests/coop/ritual_test.js'], coop_event: ['tests/coop/event_test.js'], hazard: ['tests/hazard_test.js'], device: ['tests/device_test.js'], chest: ['tests/chest_test.js'], water: ['tests/water_test.js'], coop_device: ['tests/coop/device_test.js'], coop_ground: ['tests/coop/ground_test.js'], rest: ['tests/rest_test.js'], geom: ['tests/geom_audit.js', 'all', 'combat', '1'], geom_rooms: ['tests/geom_audit.js', 'all', 'shop,event,shrine,forge,alchemy,arsenal,boss', '1'], signs: ['tests/geom_audit.js', 'all', 'combat,shop,event,shrine,forge,alchemy,boss', '1', 'signs'], shopview: ['tests/geom_audit.js', 'all', 'shop', '1', 'shopview'], swim: ['tests/swim_test.js'], grapple: ['tests/grapple_test.js'], rim: ['tests/rim_test.js'], skillaug: ['tests/skillaug_test.js'], perk: ['tests/perk_test.js'], tome: ['tests/tome_test.js'], trait: ['tests/trait_test.js'], scope: ['tests/scope_test.js'], flyer: ['tests/flyer_test.js'], reuse: ['tests/reuse_test.js'], shader: ['tests/shader_test.js'], clear: ['tests/clear_test.js'], coop_perk: ['tests/coop/perk_test.js'], warm: ['tests/warm_test.js'], free: ['tests/free_test.js'], bat: ['tests/bat_test.js'], bossfield: ['tests/bossfield_test.js'], fieldrot: ['tests/fieldrot_test.js'], extralv: ['tests/extralv_test.js'], minishop: ['tests/geom_audit.js', 'all', 'combat', '1', 'mini'], loot: ['tests/coop/loot_test.js'], give: ['tests/give_test.js'], gimmick: ['tests/gimmick_test.js'], shop: ['tests/shop_test.js'], fx: ['tests/coop/fx_test.js'], room: ['tests/coop/room_test.js'], playtest: ['tests/coop/playtest_test.js'], pillar: ['tests/pillar_test.js'], works: ['tests/works_test.js'], feel: ['tests/feel_test.js'], action: ['tests/action_test.js'], freeze: ['tests/freeze_test.js'], mythic_stage: ['tests/mythic_stage_test.js'], heat: ['tests/heat_test.js'], coop_folk: ['tests/coop/event_share_test.js'],
+  dojo: ['tests/dojo_test.js'], lobby: ['tests/coop/lobby_test.js'], coop_ritual: ['tests/coop/ritual_test.js'], coop_event: ['tests/coop/event_test.js'], hazard: ['tests/hazard_test.js'], device: ['tests/device_test.js'], chest: ['tests/chest_test.js'], water: ['tests/water_test.js'], coop_device: ['tests/coop/device_test.js'], coop_ground: ['tests/coop/ground_test.js'], rest: ['tests/rest_test.js'], geom: ['tests/geom_audit.js', 'all', 'combat', '1'], geom_rooms: ['tests/geom_audit.js', 'all', 'shop,event,shrine,forge,alchemy,arsenal,boss', '1'], signs: ['tests/geom_audit.js', 'all', 'combat,shop,event,shrine,forge,alchemy,boss', '1', 'signs'], shopview: ['tests/geom_audit.js', 'all', 'shop', '1', 'shopview'], swim: ['tests/swim_test.js'], grapple: ['tests/grapple_test.js'], rim: ['tests/rim_test.js'], skillaug: ['tests/skillaug_test.js'], perk: ['tests/perk_test.js'], tome: ['tests/tome_test.js'], trait: ['tests/trait_test.js'], scope: ['tests/scope_test.js'], flyer: ['tests/flyer_test.js'], reuse: ['tests/reuse_test.js'], shader: ['tests/shader_test.js'], clear: ['tests/clear_test.js'], coop_perk: ['tests/coop/perk_test.js'], warm: ['tests/warm_test.js'], free: ['tests/free_test.js'], bat: ['tests/bat_test.js'], bossfield: ['tests/bossfield_test.js'], fieldrot: ['tests/fieldrot_test.js'], extralv: ['tests/extralv_test.js'], minishop: ['tests/geom_audit.js', 'all', 'combat', '1', 'mini'], loot: ['tests/coop/loot_test.js'], give: ['tests/give_test.js'], gimmick: ['tests/gimmick_test.js'], shop: ['tests/shop_test.js'], fx: ['tests/coop/fx_test.js'], room: ['tests/coop/room_test.js'], playtest: ['tests/coop/playtest_test.js'], pillar: ['tests/pillar_test.js'], works: ['tests/works_test.js'], feel: ['tests/feel_test.js'], action: ['tests/action_test.js'], freeze: ['tests/freeze_test.js'], mythic_stage: ['tests/mythic_stage_test.js'], heat: ['tests/heat_test.js'], coop_folk: ['tests/coop/event_share_test.js'],
   ffvar: ['tests/ffvar_check.js'], boot: ['tests/boot_test.js'], leak: ['tests/leak_test.js'], foemoves: ['tests/foemoves_test.js'], foeclean: ['tests/foeclean_test.js'], foewall: ['tests/foewall_test.js'],
   door: ['tests/door_test.js'],
   coop_foekind: ['tests/coop/foekind_test.js'],
   hpguide: ['tests/hpguide_test.js'],
   flask: ['tests/flask_test.js'], items3: ['tests/items3_test.js'], toolbox: ['tests/toolbox_test.js'], defnerf: ['tests/defnerf_test.js'], nolife: ['tests/nolife_test.js'], coop_death: ['tests/coop/death_test.js'],
-  enchant_band: ['tests/enchant_band_test.js'], noredraw: ['tests/noredraw_test.js'], grid: ['tests/grid_test.js'], blink: ['tests/blink_test.js'], coop_shrine: ['tests/coop/shrine_coop_test.js'], coop_revive: ['tests/coop/revive_check_test.js'],
-  codex: ['tests/codex_test.js'], seek: ['tests/seek_test.js'], alch: ['tests/alch_test.js'], roomfree: ['tests/roomfree_test.js'], smoke: ['tests/smoke_test.js'], coop_smoke: ['tests/coop/smoke_test.js'], halldoor: ['tests/coop/halldoor_test.js'], depth_mirror: ['tests/coop/depth_mirror_test.js'],
+  smoke: ['tests/smoke_test.js'], coop_smoke: ['tests/coop/smoke_test.js'], halldoor: ['tests/coop/halldoor_test.js'], depth_mirror: ['tests/coop/depth_mirror_test.js'],
   enchant_band: ['tests/enchant_band_test.js'], noredraw: ['tests/noredraw_test.js'], grid: ['tests/grid_test.js'], blink: ['tests/blink_test.js'], coop_shrine: ['tests/coop/shrine_coop_test.js'], coop_revive: ['tests/coop/revive_check_test.js'], coop_revive3: ['tests/coop/revive_trio_test.js'],
   codex: ['tests/codex_test.js'], seek: ['tests/seek_test.js'], alch: ['tests/alch_test.js'], roomfree: ['tests/roomfree_test.js'],
   ults3: ['tests/ults3_test.js'],
@@ -116,6 +114,16 @@ const T = {
   cost: ['tests/coop/cost_test.js'],
   // (long: the audit runs a whole shared run, some 4-8 minutes - put with the long ones, last)
   sync_audit: ['tests/coop/sync_audit_test.js'], coop_hall_inv: ['tests/coop/hall_inv_audit_test.js'],
+  // (these were run by hand only: 2026-12-24 put in the table)
+  hud_layout: ['tests/hud_layout_test.js'], fboss: ['tests/fboss_test.js'], titleflow: ['tests/titleflow_test.js'], quit: ['tests/quit_test.js'], ui_hit: ['tests/ui_hit_test.js'],
+  hunt_boss: ['tests/hunt_boss_test.js'], feast_end: ['tests/feast_end_test.js'], slope: ['tests/slope_test.js'], workshop: ['tests/workshop_test.js'],
+  thunderfist: ['tests/thunderfist_test.js'], corebuff: ['tests/corebuff_test.js'], ctxloss: ['tests/ctxloss_test.js'], glctx: ['tests/glctx_test.js'],
+  coop_wave: ['tests/coop/wave_test.js'], coop_arena: ['tests/coop/arena_sync_test.js'], coop_arena_more: ['tests/coop/arena_more_test.js'], coop_hunt: ['tests/coop/hunt_sync_test.js'],
+  coop_dmgstat: ['tests/coop/dmgstat_test.js'], coop_downback: ['tests/coop/downback_test.js'], coop_drop: ['tests/coop/drop_test.js'], coop_marks: ['tests/coop/marks_test.js'],
+  coop_mobile_down: ['tests/coop/mobile_down_test.js'], coop_rejoin: ['tests/coop/rejoin_test.js'], coop_robust: ['tests/coop/robust_test.js'], coop_scale: ['tests/coop/scale_test.js'],
+  coop_solojoin: ['tests/coop/solojoin_test.js'], coop_sync_def: ['tests/coop/sync_def_test.js'], coop_trio: ['tests/coop/trio_test.js'], coop_duel_trio: ['tests/coop/duel_trio_test.js'],
+  // (long ones, of a whole run: only with --all or when they are changed themselves)
+  coop_extra: ['tests/coop/extra_test.js'], coop_long: ['tests/coop/long_test.js'],
 };
 // game file (regex on the path) -> tests. The guardians are handled apart: only the ones defined in the changed files are fought.
 const MAP = [
@@ -249,7 +257,7 @@ const MAP = [
   [/^js\/(areas|inventory|invui|ui|data_items|rooms3|midsave|itemanim|icons)\.js$|^js\/game\.js$|^tests\/clean_test\.js$/, ['clean']], // (no forging of weapons left anywhere, an old save's hammer and forge levels; the stele's screen; skillUp's icon)
   [/^js\/arena2\.js$|^js\/coop\/arena2\.js$/, ['solo_smoke', 'playtest', 'arsenal']], // (防衛 and 狂宴: the beacons, the foes coming in, the clock; on a guest's screen; their gates)
   [/^js\/arsenal\.js$|^tests\/arsenal_test\.js$/, ['arsenal', 'room', 'geom_rooms']], // (the armoury: three plinths, one weapon taken, the rest go down; its gate)
-  [/^js\/(game|ultimates|data_buffs|groundlook|haul|combat|midsave|areas|rift|pawn)\.js$|^tests\/leftover_test\.js$/, ['leftover']], // (what one area, one run or one sitting leaves behind for the next)
+  [/^js\/(game|ultimates|data_buffs|groundlook|haul|combat|midsave|areas|rift|pawn|depth|rooms2)\.js$|^tests\/leftover_test\.js$/, ['leftover']], // (what one area, one run or one sitting leaves behind for the next)
   [/^js\/(data_buffs|data_weapons|data_items|combat|player|abilities|element|weapons|melee|midsave|game|classes|meta|pawn|inventory|fieldfoes)\.js$|^tests\/saysdoes_test\.js$/, ['saysdoes']], // (boons and gear do what their words say)
   [/^js\/(groundlook|armorlook|itemanim|grenfx|optics|weapons|melee|data_\w+|parts|inventory|haul|combat|warmup)\.js$|^tests\/groundlook_test\.js$/, ['groundlook']], // (what lies on the ground and flies from the fallen: every item its own shape, its box true, nothing left behind)
   [/^js\/(armorlook|avatar|warmup|classes|data_armor|weapons)\.js$|^js\/coop\/(core|body|lobby)\.js$|^tests\/armorlook_test\.js$/, ['armorlook']], // (the armour worn shows: each piece on its bones, the rarity's coat, broken, the eyes clear, the others' copy, the arms in first person)
@@ -360,7 +368,6 @@ const MAP = [
   [/^js\/hallkit\.js$/, ['hall_inv', 'coop_hall_inv', 'hall', 'meta']],
   [/^js\/(armory|lobby|lobby_look|hallui|hallkit|codex|classes|player|game)\.js$|^index\.html$|^tests\/armory_test\.js$/, ['armory']], // (the rack in the range: what the codex holds worn in the hall only, kept, nothing of it down the lift)
   [/^js\/(lobby_look|props|gfx|textures|warmup|weapons)\.js$|^tests\/lobby_look_test\.js$/, ['lobby_look']], // (the walkable lobby's look: every station, the targets rock and come back, the lever's handle, the banners, the preview renders)
-  [/^js\/(lobby_look|props|gfx|textures|warmup|weapons)\.js$|^tests\/lobby_look_test\.js$/, ['lobby_look']],
   // (the calls' wheel: the ping's key held, a call picked by the mouse, sent; a short press still the ping)
   [/^js\/coop\/(callwheel|team|core)\.js$|^js\/(input|ui|player|abilities|freeptr)\.js$|^index\.html$|^tests\/coop\/callwheel_test\.js$/, ['callwheel']],
   // (the hall's row of menus: shown only walking the hall, Alt+1..9 open each screen, Alt lets the pointer out and back, Alt no action's key, a phone's buttons clear of the rest)
@@ -369,6 +376,24 @@ const MAP = [
   // (co-op as a whole: the host's and a guest's numbers side by side through a run - world, foes, coins, rerolls, coming back in, the awards; what each carries from the hall into a shared run)
   [/^js\/coop\//, ['sync_audit', 'coop_hall_inv']],
   [/^js\/(meta|forge|lobby|invui|player|game)\.js$|^tests\/coop\/hall_inv_audit_test\.js$/, ['coop_hall_inv']],
+  [/^js\/(hudlay|hudextra|mobile(hud)?)\.js$|^css\/hud\.css$|^tests\/hud_layout_test\.js$/, ['hud_layout']],
+  [/^js\/(fboss_\w+|multiboss|bosses|runplan)\.js$|^tests\/fboss_test\.js$/, ['fboss']],
+  [/^js\/(lobby|hallui|game|input|ui)\.js$|^tests\/(titleflow|quit)_test\.js$/, ['titleflow', 'quit']],
+  [/^js\/(ui|invui|input|freeptr)\.js$|^tests\/ui_hit_test\.js$/, ['ui_hit']],
+  [/^js\/(hunt|huntup)\.js$|^tests\/(hunt_boss|coop\/hunt_sync)_test\.js$/, ['hunt_boss', 'coop_hunt']],
+  [/^js\/(coop\/)?arena2\.js$|^tests\/(feast_end|coop\/arena_(sync|more))_test\.js$/, ['feast_end', 'coop_arena', 'coop_arena_more']],
+  [/^js\/(world|fieldgen\w*|field_(battlefield|mine|shaft))\.js$|^tests\/slope_test\.js$/, ['slope']],
+  [/^js\/(levelgen|forgeroom)\.js$|^tests\/workshop_test\.js$/, ['workshop']],
+  [/^js\/(thunderfist|melee)\.js$|^tests\/thunderfist_test\.js$/, ['thunderfist']],
+  [/^js\/(element|data_weapons)\.js$|^tests\/corebuff_test\.js$/, ['corebuff']],
+  [/^js\/(preload|gfx|warmup)\.js$|^index\.html$|^tests\/(ctxloss|glctx)_test\.js$/, ['ctxloss', 'glctx']],
+  [/^js\/(game|enemies|coop\/(host|client))\.js$|^tests\/coop\/wave_test\.js$/, ['coop_wave']],
+  [/^js\/coop\/(host|client|team)\.js$|^tests\/coop\/(dmgstat|scale|sync_def)_test\.js$/, ['coop_dmgstat', 'coop_scale', 'coop_sync_def']],
+  [/^js\/(haul|coop\/(sync|core))\.js$|^tests\/coop\/drop_test\.js$/, ['coop_drop']],
+  [/^js\/coop\/(back|core|net|body|hall)\.js$|^tests\/coop\/(downback|rejoin|robust|marks|solojoin|trio)_test\.js$/, ['coop_downback', 'coop_rejoin', 'coop_robust', 'coop_marks', 'coop_solojoin', 'coop_trio']],
+  [/^js\/(duel|coop\/duel)\.js$|^tests\/coop\/duel_trio_test\.js$/, ['coop_duel_trio']],
+  [/^js\/(mobile(hud)?|coop\/(team|core))\.js$|^tests\/coop\/mobile_down_test\.js$/, ['coop_mobile_down']],
+  [/^tests\/coop\/extra_test\.js$/, ['coop_extra']], [/^tests\/coop\/long_test\.js$/, ['coop_long']],
 ];
 const want = new Set(), why = {};
 const add = (t, f) => { want.add(t); (why[t] = why[t] || []).push(f); };
@@ -395,7 +420,7 @@ if (gameCode) add('solo_gate', 'game code');
 let order = (ALL ? Object.keys(T) : Object.keys(T).filter((t) => want.has(t))).filter((t) => !SKIP.includes(t));
 if (ALL) bossIds = new Set(ALL_BOSSES);
 // the gate first (it also checks the syntax of every script), the long ones last
-const LAST = ['trial', 'run', 'sync_audit'];
+const LAST = ['trial', 'run', 'sync_audit', 'coop_extra', 'coop_long'];
 order = order.filter((t) => t === 'solo_gate').concat(order.filter((t) => t !== 'solo_gate' && !LAST.includes(t)), order.filter((t) => LAST.includes(t)));
 
 console.log(`changed: ${files.length ? files.join(' ') : '(nothing)'}`);

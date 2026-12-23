@@ -489,7 +489,8 @@
     if (A.spot0) { G.camera.remove(A.spot0); G.camera.remove(A.spot0.target); A.spot0.dispose && A.spot0.dispose(); A.spot0 = null; }
     if (A.dark) { const L = GM.lights; if (A.dark.world !== G.world) { G.camera.remove(A.dark.spot); G.camera.remove(A.dark.spot.target); GM.setDarkness(false); } else { L.hemi.intensity = A.dark.h; L.amb.intensity = A.dark.a; L.moon.intensity = A.dark.m; G.scene.fog.density = A.dark.fd; G.scene.fog.color.copy(A.dark.fc); if (A.dark.bg && G.scene.background && G.scene.background.isColor) G.scene.background.copy(A.dark.bg); G.fx.setFog(G.scene.fog.color, G.scene.fog.density); G.camera.remove(A.dark.spot); G.camera.remove(A.dark.spot.target); A.dark.spot.dispose && A.dark.spot.dispose(); GM.setDarkness(false); } }
     if (A.fogs) for (const f of A.fogs) G.scene.remove(f.g);
-    if (A.stalker && A.stalker.alive) { A.stalker.noReward = true; A.stalker.hp = 0; A.stalker.invuln = false; C.killEnemy(A.stalker, { src: 'clear', proc: true }, 0); }
+    // (one whose world is gone already is no kill: it was counted in the run a soul lantern had just taken back to the entrance)
+    if (A.stalker && A.stalker.alive && !A.stalker.removed) { A.stalker.noReward = true; A.stalker.hp = 0; A.stalker.invuln = false; C.killEnemy(A.stalker, { src: 'clear', proc: true }, 0); }
     D.cur = null;
   };
   D.start_darkness = function (A) {

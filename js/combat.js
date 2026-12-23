@@ -1168,6 +1168,9 @@
     const c = e.centerPos ? e.centerPos() : e.pos.clone().setY(e.pos.y + 1);
     return w.los(a, c) || w.los(a.clone().setY(a.y + 1.2), c.clone().setY(Math.max(c.y, e.pos.y + (e.height || 1.6))));
   };
+  // whether nothing stands between a and the body of e: its middle, or near its top (a waist-high ledge hides nobody). For your blows that take
+  // in what is beside their line (the flamethrower, the waves of a melee weapon)
+  C.openTo = function (a, e) { const w = G.world, c = e.centerPos(); return w.los(a, c) || w.los(a, V(c.x, Math.max(c.y, e.pos.y + (e.height || 1.6) * 0.9), c.z)); };
   C.FANG = 1.25;            // (鋭い牙の誓い: how much faster what is shot at its holder flies, each one)
   C.shotRate = () => 1;     // (how fast time goes for what you shoot, its way the same: at a rival who holds that pact, coop/versus.js)
   C.spawnProjectile = function (o) {
@@ -1375,6 +1378,7 @@
           C.damageEnemy(e, p.dmg, info);
           if (p.onHitEnemy) p.onHitEnemy(e, hp, info);
           if (p.pierce-- <= 0) done = true;
+          else { p.pos.copy(hp); bounced = true; } // (through it: the flight goes on from that foe, so the next one close behind it is hit too and a wall there stops it, however long the step)
         }
       } else if (p.owner === 'enemy' && hitPlayer(p, wh ? Math.max(0, wh.t) : step)) { // only up to the wall this shot hits: never through a pillar
         done = true;

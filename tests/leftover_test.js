@@ -14,7 +14,11 @@
 //  (l) a magazine sold or gone into the cauldron leaves no more rounds than the gun holds; a melted piece's lock goes with it;
 //  (m) an item in use as the run is written down, not in effect yet, is in the bag as it is taken up again;
 //  (n) the cauldron's panel comes back for its second use, not after you have left it;
-//  (o) a gun taken off the rack comes into the hands, whatever was sold while the hand was on its way.
+//  (o) a gun taken off the rack comes into the hands, whatever was sold while the hand was on its way;
+//  (p) the shrine's prayer fills the HP up to what the max is once the curses are gone;
+//  (q) the stalker of an area begun again is not a kill of the run taken back;
+//  (r) the gold mimic comes once an area, a run taken up again or not, and its time to flee runs on;
+//  (s) a relic at the auction with three held: one is given up for it, and nothing is paid when none is.
 //   node tests/leftover_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -162,6 +166,34 @@ const PORT = +process.env.COOP_PORT || 9867;
     await go(2);
     const o0 = await J(p, "const P = G.player, W = G.weapons, L = G.WEAPONS.filter((x) => !x.mythic).slice(0, 3); P.weapons.length = 0; for (const d of L) { const w = W.make(d.id); w.mag = W.stats(w).mag; P.weapons.push(w); } P.wIdx = 0; P.meleeMode = false; W.equip(true); const nw = P.weapons[2]; P.weapons.splice(1, 1); G.game._toHand(nw); const a = P.weapon === nw; P.weapons.splice(P.weapons.indexOf(nw), 1); P.wIdx = 0; let err = ''; try { G.game._toHand(nw); } catch (e) { err = String(e); } return { a, still: P.weapon === P.weapons[0], err };");
     check(o0.a && o0.still && !o0.err, `(o) off the rack: the one bought comes into the hands, whatever was sold meanwhile (${JSON.stringify(o0)})`);
+    // ---- (p) the prayer under a curse on the max HP
+    await go(3);
+    const p0 = await J(p, "const P = G.player; P.buffs.set('c_frail', 2); P.recalc(); P.hp = 5; const low = P.stats.maxHp; G.Areas.useShrine({ used: false }); const b = [...document.querySelectorAll('.choice')].find((e) => e.textContent.includes('祈る')); if (b) b.click(); return { b: !!b, low, max: P.stats.maxHp, hp: P.hp, left: P.buffs.get('c_frail') || 0 };");
+    check(p0.b && p0.max > p0.low && p0.hp === p0.max && !p0.left, `(p) the prayer: the curses go and the HP is full of what the max is without them (${JSON.stringify(p0)})`);
+    await sleep(900);
+
+    // ---- (q) the stalker whose world is gone, and one still about
+    await go(3);
+    const q0 = await J(p, "const GM = G.game, D = G.Depth, out = []; for (const gone of [true, false]) { const e = GM.spawnEnemy({ def: G.ENEMY_BY_ID.wraith_normal || G.ENEMIES.find((x) => x.plan === 'wraith'), noMut: true }); D.cur = { list: ['stalker'], t: 0, stalker: e }; e.stalker = true; e.ignoreCount = true; if (gone) G.enemies.clear(); const k = GM.run.kills; D.endArea(); out.push(GM.run.kills - k, D.cur === null); } return out;");
+    check(q0[0] === 0 && q0[1] && q0[2] === 1 && q0[3], `(q) a stalker that went with its world is no kill of the run begun again (${q0})`);
+
+    // ---- (r) the gold mimic and a run taken up again
+    await go(3);
+    const r0 = await J(p, "const GM = G.game, S = () => JSON.parse(JSON.stringify(G.MidSave.snapshot())), out = {}, n = () => G.enemies.list.filter((e) => e.alive && e.def.id === 'mimic_gold').length; GM.mimic = null; GM.mimicT = -0.01; const a = S(); GM.mimicT = 12; G.MidSave.apply(a); out.came = GM.mimicT; GM.mimicT = 9.5; const b = S(); GM.mimicT = 20; G.MidSave.apply(b); out.toCome = GM.mimicT; GM.mimicT = -1; const m = GM.spawnEnemy({ def: G.ENEMY_BY_ID.mimic_gold, near: true }); m.escapeT = 7.5; GM.mimic = m; const c = S(); G.MidSave.apply(c); out.esc = GM.mimic && GM.mimic.escapeT; out.n = n(); const e = c.enemies.find((x) => x.mimic); delete e.esc; delete c.mimicT; GM.mimicT = 11; G.MidSave.apply(c); out.old = [GM.mimic && GM.mimic.escapeT, GM.mimicT, n()]; return out;");
+    check(r0.came < 0 && r0.toCome === 9.5 && r0.esc === 7.5 && r0.n === 1 && r0.old[0] === 20 && r0.old[1] === 11 && r0.old[2] === 1, `(r) the gold mimic comes once, and its time runs on, after a run is taken up (${JSON.stringify(r0)})`);
+
+    // ---- (s) a relic won at the auction with three held
+    await go(10, 'auction');
+    const s0 = await J(p, "const GM = G.game, P = G.player, L = G.BUFFS.filter((b) => b.cat === 'relic'); for (const b of L) P.buffs.delete(b.id); for (const b of L.slice(0, 3)) P.addBuff(b.id); Object.assign(G.Rooms2.lots[0], { kind: 'relic', obj: L[3], price: 100, rival: 0, sold: false }); GM.run.coins = 5000; return { id: L[3].id, name: L[3].name, first: L[0].name, n: GM.relicCount() };");
+    const bid = async (what) => {
+      const a = await J(p, `G.Areas.talk(G.world.interactables.find((i) => i.ev && i.ev.id === 'auction')); const b = [...document.querySelectorAll('.choice')].find((e) => e.textContent.includes(${JSON.stringify(s0.name)})); if (!b) return null; const on = !b.classList.contains('disabled'), told = b.textContent.includes('入れ替え'); b.click(); return { on, told };`);
+      await sleep(700);
+      const b = await J(p, `const b = ${what}; if (b) b.click(); return !!b;`); await sleep(700);
+      return J(p, `const a = ${JSON.stringify(a)}, P = G.player; return Object.assign({ asked: ${b}, coins: G.game.run.coins, sold: G.Rooms2.lots[0].sold, has: P.has('${s0.id}'), n: G.game.relicCount(), state: G.game.state }, a);`);
+    };
+    const s1 = await bid("document.querySelector('#c-cancel')");
+    const s2 = await bid(`[...document.querySelectorAll('.choice')].find((e) => e.textContent.includes('${s0.first} を手放す'))`);
+    check(s0.n === 3 && s1.on && s1.told && s1.asked && s1.coins === 5000 && !s1.sold && !s1.has && s1.n === 3 && s2.asked && s2.coins === 4880 && s2.sold && s2.has && s2.n === 3, `(s) the auction with three relics: put aside, nothing is paid; one given up for it, it is yours (${JSON.stringify([s0, s1, s2])})`);
     check(!p.errs.length, 'no errors ' + p.errs.join(' | ').slice(0, 400));
   } catch (e) { fails.push(String(e)); console.error(e); } finally { ch.close(); srv.close(); }
   console.log(fails.length ? `FAILED ${fails.length}` : 'ALL OK'); process.exit(fails.length ? 1 : 0);

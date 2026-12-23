@@ -1110,6 +1110,14 @@
   W.dbgModel = () => model;   // (the gun in hand, for the tools that measure it: docs/tools)
   W.displayModel = function (def, atts) { if (!mats) return new THREE.Group(); const m = buildGun(def, atts || {}, false); m.group.rotation.order = 'ZXY'; m.group.rotation.set(0.18, Math.PI * 0.56, 0.38); return m.group; };
 
+  // The flame's roar and the barrels' whir go on only while the gun is being run (W.update): you fall, or the game stops for a screen, and
+  // nothing runs it any more - then they stop within a moment of themselves. Still held as play goes on, they start again
+  let runAt = 0, loopTm = 0;
+  W.stopLoops = function () { for (const k of ['flameLoop', 'spinLoop']) if (W[k]) { W[k].stop(); W[k] = null; } };
+  const loopWatch = () => { loopTm = 0; if (!W.flameLoop && !W.spinLoop) return; if (performance.now() - runAt > 250) W.stopLoops(); else loopTm = setTimeout(loopWatch, 120); };
+  const loopOn = (kind) => { if (!loopTm) loopTm = setTimeout(loopWatch, 120); return G.sfx.loop(kind); };
+  // the flash at the muzzle put out at once (the gun put away for the melee weapon: W.animate, which ends it, is not run then)
+  W.flashOff = function () { if (!flashSprite || !(anim.flash > 0 || flashSprite.visible)) return; anim.flash = 0; flashSprite.visible = flashSprite2.visible = flashJet.visible = false; vmLight.intensity = 0; };
   W.equip = function (immediate) {
     const w = P.weapon;
     if (!w && !P.meleeMode) P.meleeMode = true; // no gun at all: the melee weapon (or bare fists) it is
@@ -1143,7 +1151,7 @@
     if (P.meleeMode && P.weapons[i]) { P.beginHands('switch'); P.meleeMode = false; if (W.melee) W.melee.show(false); if (i === P.wIdx) { G.sfx.mech('switch'); W.equip(false); swapped('m'); return; } }
     if (i === P.wIdx || !P.weapons[i]) return;
     P.beginHands('switch');   // (a reload, an item, a throwable, a search ... are put down: player.js stopActions)
-    const old = P.weapon; if (old) { W.interruptReload(old); old.charge = 0; old.spin = 0; old.burstQ = 0; }
+    const old = P.weapon; if (old) { W.interruptReload(old); old.charge = 0; old.spin = 0; old.burstQ = 0; old.ramp = 0; }
     P.wIdx = i;
     G.sfx.mech('switch');
     W.equip(false);
@@ -1363,6 +1371,7 @@
     xrOn = xr; gxOn = gx;
   };
   W.update = function (dt) {
+    runAt = performance.now();
     // (the hand weapons' arms dressed whenever one is taken up: W.dressHands)
     if (W.melee && !W.melee.dressed) { const eq = W.melee.equip; W.melee.equip = function (im) { eq.call(this, im); W.dressHands(W.vmRoot); }; W.melee.dressed = true; W.dressHands(W.vmRoot); }
     G.ItemAnim.update(dt);
@@ -1428,12 +1437,12 @@
     if ((trig || W.trigBuf > 0) && P.sprinting) { P.lastShotT = t; P.sprinting = false; }
     // minigun spin / rail charge
     if (s.spinup) {
-      if (trig && !busy) { w.spin = Math.min(s.spinup, w.spin + dt); if (!W.spinLoop) W.spinLoop = G.sfx.loop('spin'); }
+      if (trig && !busy) { w.spin = Math.min(s.spinup, w.spin + dt); if (!W.spinLoop) W.spinLoop = loopOn('spin'); }
       else { w.spin = Math.max(0, w.spin - dt * 0.8); if (W.spinLoop && w.spin <= 0) { W.spinLoop.stop(); W.spinLoop = null; } }
       if (W.spinLoop) W.spinLoop.set(0.5 + w.spin / s.spinup, 200 + 400 * w.spin / s.spinup);
       anim.spinA += dt * 40 * (w.spin / s.spinup);
     }
-    if (busy) { if (W.flameLoop) { W.flameLoop.stop(); W.flameLoop = null; } return W.animate(dt, s); }
+    if (busy) { w.burstQ = 0; if (W.flameLoop) { W.flameLoop.stop(); W.flameLoop = null; } return W.animate(dt, s); }
     // 無尽 overheated: it will not fire until the lock is over (W.heatTick)
     if (w.overheat > 0) {
       if (press) W.heatDeny(w);
@@ -1455,7 +1464,7 @@
     const interval = 60 / s.rpm / (s.trait === 'rampUp' || w.def.trait === 'rampUp' ? 1 + Math.min(w.def.tp ? w.def.tp.max : 0.6, w.ramp) : 1);
     if (w.def.trait === 'rampUp') { if (trig) w.ramp += dt * w.def.tp.up; else w.ramp = Math.max(0, w.ramp - dt); }
     if (s.flame) {
-      if (trig) { if (!W.flameLoop) W.flameLoop = G.sfx.loop('flame'); if (W.cool <= COOL_EPS) { W.cool = due() + interval; W.fireFlame(w, s); } }
+      if (trig) { if (!W.flameLoop) W.flameLoop = loopOn('flame'); if (W.cool <= COOL_EPS) { W.cool = due() + interval; W.fireFlame(w, s); } }
       else if (W.flameLoop) { W.flameLoop.stop(); W.flameLoop = null; }
     } else if (s.charge) {
       if (trig) {
@@ -1523,7 +1532,7 @@
     if (!(w.reloadDur > 0) || w.reloadBase == null) return;
     const el = w.reloadDur - Math.max(0, w.reloadT), miss = w.reloadMiss || 0, per = w.reloadPer > 0 ? w.reloadPer : w.reloadDur * SHELL_PART / Math.max(1, miss);
     const n = Math.min(miss, Math.floor(el / per + 1e-9));
-    while ((w.reloadIn || 0) < n) { w.reloadIn = (w.reloadIn || 0) + 1; w.mag = Math.min(s.mag, w.reloadBase + w.reloadIn); if (!quiet) G.sfx.reloadPart ? G.sfx.reloadPart('rl_g_shell', 'shell') : G.sfx.mech('shell'); }
+    while ((w.reloadIn || 0) < n) { w.reloadIn = (w.reloadIn || 0) + 1; w.mag = Math.min(s.mag, w.mag + 1); if (!quiet) G.sfx.reloadPart ? G.sfx.reloadPart('rl_g_shell', 'shell') : G.sfx.mech('shell'); }
     // the pump: worked as the last shell is in (its sound is some 0.3 s to the slide home, in the closing part) - only from empty: with
     // a round left in, one is in the chamber already (the sound alone: the reload is as long as before)
     if (!quiet && !w.reloadPump && n >= miss && (w.reloadBase === 0 || w.reloadT <= (w.reloadDur - miss * per) * (2 / 3))) { w.reloadPump = true; if (w.reloadBase === 0) G.sfx.reloadPart ? G.sfx.reloadPart('rl_g_pump', 'pump') : G.sfx.mech('pump'); }
@@ -1969,15 +1978,18 @@
     if (Math.random() < 0.3) G.fx.norm.spawn(mz.x + f.x * s.range * 0.8, mz.y + 0.5, mz.z + f.z * s.range * 0.8, 0, 1, 0, 1.5, 0.6, 2, 0.15, 0.14, 0.13, 0.4, -0.3, 1);
     const wh = G.world.raycast(o, f, s.range);
     const reach = wh ? wh.t : s.range;
+    const ck = W.cloakMark(), aimed = new Set(G.enemies.raycastAll(o, f, reach, null, 0.3).map((h) => h.e)); // (透明化: this whole breath of it; and who stands on the line itself)
     for (const e of G.enemies.inRadius(o, reach + 1.5)) {
       const to = e.centerPos().sub(o); const dist = to.length(); to.divideScalar(dist);
       if (to.dot(f) < 0.88 - (1 - dist / reach) * 0.15) continue;
-      G.combat.damageEnemy(e, s.dmg, { src: 'bullet', weapon: w, burn: s.burn || 0.25, el: G.Elem.wEl(w), elBonus: G.Elem.coreDmg(w), iceSlow: s.iceSlow, critMulAdd: s.critMul || 0, noMarker: Math.random() < 0.7, shieldMul: s.shieldMul * 1.2 });
+      if (!aimed.has(e) && !G.combat.openTo(o, e)) continue; // (behind a wall or a pillar beside the line)
+      G.combat.damageEnemy(e, s.dmg, { src: 'bullet', weapon: w, burn: s.burn || 0.25, el: G.Elem.wEl(w), elBonus: G.Elem.coreDmg(w), iceSlow: s.iceSlow, critMulAdd: s.critMul || 0, noMarker: Math.random() < 0.7, shieldMul: s.shieldMul * 1.2, ck });
     }
     for (const d of G.world.destructibles) if (d.alive && d.pos.distanceTo(o) < reach) { const to = d.pos.clone().sub(o).normalize(); if (to.dot(f) > 0.85) G.combat.damageDestructible(d, s.dmg, d.pos); }
     if (G.Strata.doors.length) for (const dr of G.Strata.doorsNear(o, reach, f, 0.85)) G.Strata.hitDoor(dr, s.dmg, 'bullet');
     if (G.Gim && G.Gim.list.length) G.Gim.swing(o, reach, f, 0.85, 'flame');
     if (wh && Math.random() < 0.2) G.fx.decal(wh.point, wh.normal, 'scorch', 0.6);
+    if (G.enemies.heardShot) G.enemies.heardShot(mz, w.def.arch, model && model.suppressed || w.def.trait === 'silent' || !!s.hush); // (heard as any gun is, as far as E.HEAR says)
     W.recoilShot(w, s);
     G.buffs.emit('onShoot', { weapon: w });
   };

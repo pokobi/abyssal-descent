@@ -178,7 +178,7 @@
     G.sfx.mech('click', 0, 0.7);
     showHint(true);
   };
-  GH.refresh = function () { if (h && h.ph !== 'throw' && P().grenadeSel !== h.id && have(P().grenadeSel) > 0) { h.id = P().grenadeSel; buildModel(h.id); setPose(h.pose); G.sfx.mech('click', 0, 0.7); } };
+  GH.refresh = function () { if (h && h.ph !== 'throw' && P().grenadeSel !== h.id && have(P().grenadeSel) > 0) { h.id = P().grenadeSel; buildModel(h.id); setPose(h.pose); G.sfx.mech('click', 0, 0.7); if (h.ph !== 'lower') showHint(true); } };
   GH.putAway = function (instant) {
     if (!h) return;
     hideGuide(); showHint(false);
@@ -202,6 +202,10 @@
     const p = P(), W = G.weapons;
     // anything that takes the hands away cancels the readied grenade
     if (h.ph !== 'lower' && h.ph !== 'throw' && (p.dead || p.weapon !== h.weapon || !!p.meleeMode !== h.melee || W.switchT > 0 || p.pileState || G.ItemAnim.busy())) { GH.putAway(true); return; }
+    if (h.ph !== 'lower' && h.ph !== 'throw') {
+      if (!(have(h.id) > 0)) { GH.putAway(true); return; } // (dropped, sold or passed on out of the bag meanwhile: there is none to throw)
+      if (h.ph !== 'wind' && p.grenadeSel !== h.id) GH.refresh(); // (another kind chosen with its key: that one is in the hand)
+    }
     if (grp) grp.visible = G.avatar.tpK < 0.3 && G.game.state !== 'dead';
     h.t += dt;
     if (h.ph === 'raise') {

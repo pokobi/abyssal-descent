@@ -208,7 +208,6 @@
           confirmBulk('🛡️ 防具を一括売却しますか？', `未装備の防具 <b>${count}点</b>`, sum, w.join('、'), () => {
             for (const o of armors.slice()) IV.remove(p.bag, o);
             pay(sum, `防具${count}点`);
-            G.ui.toast(`🛡️ 未装備の防具 ${count}点を売却した（+${fmt(sum)}🪙）`, 'good');
           });
         },
       };
@@ -227,7 +226,6 @@
           confirmBulk('🔩 アタッチメントを一括売却しますか？', `未装着のアタッチメント <b>${count}点</b>`, sum, rare ? `エピック以上 <b>${rare}点</b>` : '', () => {
             for (const o of atts.slice()) IV.remove(p.bag, o);
             pay(sum, `アタッチメント${count}点`);
-            G.ui.toast(`🔩 未装着アタッチメント ${count}点を売却した（+${fmt(sum)}🪙）`, 'good');
           });
         },
       };
@@ -247,7 +245,6 @@
           confirmBulk('🔧 部品を一括売却しますか？', `武器の部品 <b>${count}点</b>`, sum, sets ? `${G.Parts.NEED}つ揃っているレアリティ <b>${sets}種</b>` : '', () => {
             for (const r of parts) IV.takeParts(p, r, G.Parts.count(r));
             pay(sum, `部品${count}点`);
-            G.ui.toast(`🔧 部品 ${count}点を売却した（+${fmt(sum)}🪙）`, 'good');
           });
         },
       };
@@ -269,7 +266,6 @@
               IV.remove(home, o);
             }
             pay(sum, `消耗品${count}点`);
-            G.ui.toast(`🧪 消耗品 ${count}点を売却した（+${fmt(sum)}🪙）`, 'good');
           });
         },
       };
@@ -292,7 +288,6 @@
             }
             if (G.GrenHold && G.GrenHold.active()) G.GrenHold.putAway(true);
             pay(sum, `投擲物${count}点`);
-            G.ui.toast(`💣 投擲物 ${count}点を売却した（+${fmt(sum)}🪙）`, 'good');
           });
         },
       };

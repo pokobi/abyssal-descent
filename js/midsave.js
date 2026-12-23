@@ -103,6 +103,7 @@
     if (GM.stage === 'boss') { S.boss = { engaged: !!GM.bossEngaged }; S.exits = (w.exits || []).map((ex) => ({ type: ex.type || null, open: !!ex.open })); return S; }
     S.elapsed = GM.time - (GM.areaStartT || 0); S.areaDamage = GM.areaDamage || 0; S.areaKills = GM.areaKills || 0; S.areaMods = GM.areaMods;
     S.enrage = { t: GM.enrage.t, lv: GM.enrage.lv, warned: !!GM.enrage.warned }; // the "fight drags on" timer survives a reload (it must not be a way to reset it)
+    S.mimicT = GM.mimicT; // (the gold mimic still to come, or come already: the area is set out anew with one to come, and it came again)
     const O = GM.objective;
     if (O) {
       S.obj = {};
@@ -115,7 +116,7 @@
       id: e.def.id, lv: e.level, pos: vec(e.pos), yaw: r2(e.yaw), hp: e.hp, maxHp: e.maxHp, shield: e.shield, maxShield: e.maxShield, dmg: e.dmg, speed: e.speed,
       elite: !!e.elite, em: e.eliteMod && e.eliteMod.id, em2: e.eliteMod2 && e.eliteMod2.id, champ: !!e.champion, cursed: !!e.cursed, marked: !!e.marked,
       mut: e.mut ? Object.keys(e.mut) : null, mutRev: !!e.mutRevived, pileRes: e.pileRes || 0, wf: !!e.waveFoe, wn: e.waveNo || 0,
-      noReward: !!e.noReward, revived: !!e.revived, split: !!e.split, sc: G.enemies.sizeOf(e), mimic: e.def.id === 'mimic_gold', gs: !!e.graveSpawn,
+      noReward: !!e.noReward, revived: !!e.revived, split: !!e.split, sc: G.enemies.sizeOf(e), mimic: e.def.id === 'mimic_gold', esc: e.escapeT, gs: !!e.graveSpawn,
     }));
     // world changes
     S.dest = w.destructibles.map((d) => (d.alive ? 1 : 0));
@@ -163,6 +164,7 @@
       GM.areaStartT = GM.time - (S.elapsed || 0); GM.areaDamage = S.areaDamage || 0; GM.areaKills = S.areaKills || 0;
       if (S.areaMods) GM.areaMods = S.areaMods;
       GM.ambushReward = !!S.ambush;
+      if (S.mimicT !== undefined) GM.mimicT = S.mimicT;
       if (S.enrage) { const E = GM.enrage; E.t = S.enrage.t || 0; E.lv = S.enrage.lv || 0; E.warned = !!S.enrage.warned; E.dmg = 1 + 0.15 * E.lv; E.tm = 1 + 0.03 * E.lv; }
       // objective / waves
       const O = GM.objective;
@@ -260,7 +262,7 @@
     if (muts.length) { e.mut = {}; for (const id of muts) e.mut[id] = true; e.mutT = U.rand(2, 5); e.mutIcons = muts.map((id) => G.Depth.MUT_BY_ID[id].icon).join(''); e.mutCol = G.Depth.MUT_BY_ID[muts[0]].col; }
     if (s.pileRes) e.pileRes = s.pileRes;
     if (s.gs) { e.graveSpawn = true; e.ignoreCount = true; } // raised by a grave: outside the cap, the waves and the target
-    if (s.mimic) { e.escapeT = 20; GM.mimic = e; }
+    if (s.mimic) { e.escapeT = s.esc || 20; GM.mimic = e; }
     // skip the spawn rise and give the player a breath before they attack
     e.state = 'chase'; e.stateT = 0; if (e.model.inner) e.model.inner.position.y = 0; e.model.group.scale.setScalar(1);
     e.atkCd = Math.max(e.atkCd || 0, 2);

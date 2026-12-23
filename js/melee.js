@@ -733,7 +733,7 @@
     P = G.player;
     if (P.meleeMode) return;
     P.beginHands('switch');   // (a reload, an item, a throwable, a search ... are put down: player.js stopActions)
-    const old = P.weapon; if (old) { W.interruptReload(old); old.charge = 0; old.spin = 0; old.burstQ = 0; }
+    const old = P.weapon; if (old) { W.interruptReload(old); old.charge = 0; old.spin = 0; old.burstQ = 0; old.ramp = 0; }
     if (W.flameLoop) { W.flameLoop.stop(); W.flameLoop = null; }
     if (W.spinLoop) { W.spinLoop.stop(); W.spinLoop = null; }
     P.meleeMode = true;
@@ -788,6 +788,7 @@
   // ---------------- logic ----------------
   W.updateMeleeMode = function (dt) {
     P = G.player;
+    W.flashOff();
     if (!mm) W.melee.equip(true);
     const s = W.mStats = W.meleeStats(P.melee);
     W.adsT = Math.max(0, W.adsT - dt * 8); P.adsActive = false;
@@ -984,7 +985,7 @@
         for (const e of G.enemies.inRadius(o.clone().addScaledVector(f, L / 2), L / 2 + 1.5)) {
           if (targets.has(e)) continue;
           const c = e.centerPos(); const t = c.clone().sub(o).dot(f); if (t < 0 || t > L) continue;
-          const perp = c.clone().sub(o.clone().addScaledVector(f, t)).length(); if (perp > wid + e.radius) continue;
+          const perp = c.clone().sub(o.clone().addScaledVector(f, t)).length(); if (perp > wid + e.radius || !C.openTo(o.clone().addScaledVector(f, t), e)) continue; // (not through a wall beside the line)
           C.damageEnemy(e, dmg * (bm ? 1.2 : 0.7), Object.assign({ src: 'melee', pos: c, dir: f.clone(), knock: 4, burn: tr === 'flameWave', noMarker: false, shieldMul: 1.4 }, own));
         }
         if (tr === 'flameWave') { G.fx.beam(from, to, 0xff7a20, 0.35, 0.3); for (let i = 0; i < 18; i++) { const p = from.clone().lerp(to, i / 18); G.fx.flameLick(p.x, p.y - 0.3, p.z, 1.2); } G.sfx.whoosh(0.5, 0.8); }
@@ -995,11 +996,13 @@
         for (const e of G.enemies.inRadius(o.clone().addScaledVector(f, L / 2), L / 2 + 1.6)) {
           if (!e.alive || e.ally) continue;
           const c = e.centerPos(), t = c.clone().sub(o).dot(f); if (t < 0 || t > L) continue;
-          if (c.clone().sub(o.clone().addScaledVector(f, t)).length() > 1.6 + e.radius) continue;
+          if (c.clone().sub(o.clone().addScaledVector(f, t)).length() > 1.6 + e.radius || !C.openTo(o.clone().addScaledVector(f, t), e)) continue;
           hit.push(e); G.fx.sparks(c, null, 6, 0xe8f0ff, 3);
         }
         G.fx.beam(o.clone().addScaledVector(f, 0.6), to, 0xe8f0ff, 0.08, 0.5); G.fx.beam(o.clone().addScaledVector(f, 0.6), to, 0x9ab8ff, 0.25, 0.35); G.sfx.whoosh(0.7, 1.4);
+        const area = G.game.area;
         setTimeout(() => {
+          if (!G.game || G.game.area !== area) return; // (left for the next area before the cuts land: none do)
           for (const e of hit) if (e.alive) { const c = e.centerPos(); C.damageEnemy(e, dmg * 1.6, Object.assign({ src: 'melee', pos: c, dir: f.clone(), knock: 5, noMarker: false, shieldMul: 1.6 }, own)); G.fx.sparks(c, null, 12, 0xffffff, 6); }
           if (hit.length) { G.sfx.impact && G.sfx.impact(P.pos, 'metal'); P.addShake(0.35); }
         }, 600);
@@ -1008,7 +1011,9 @@
       } else if (tr === 'thunder') {
         let n = 0;
         for (const e of G.enemies.inRadius(o.clone().addScaledVector(f, 5), 7)) {
-          if (n++ >= 4) break;
+          if (n >= 4) break;
+          if (!C.openTo(o, e)) continue; // (the four are foes you can see, none behind a wall)
+          n++;
           const c = e.centerPos();
           G.fx.lightning(c.clone().add(V(U.rand(-1, 1), 14, U.rand(-1, 1))), c, 0xd8e4ff);
           C.damageEnemy(e, dmg * 0.6, { src: 'melee', pos: c, el: 'volt', critBonus: s.critChance, shieldMul: 2, noMarker: true, ck });
@@ -1034,7 +1039,7 @@
     for (const e of G.enemies.inRadius(o.clone().addScaledVector(f, L / 2), L / 2 + 1.5)) {
       if (skip && skip.has(e)) continue;
       const c = e.centerPos(); const t = c.clone().sub(o).dot(f); if (t < 0 || t > L) continue;
-      if (c.clone().sub(o.clone().addScaledVector(f, t)).length() > width + e.radius) continue;
+      if (c.clone().sub(o.clone().addScaledVector(f, t)).length() > width + e.radius || !C.openTo(o.clone().addScaledVector(f, t), e)) continue;
       C.damageEnemy(e, dmg, { src: 'melee', proc: true, pos: c, dir: f.clone(), knock: 2, elem, elemChance: elem ? 1 : 0, ck });
     }
     G.fx.beam(from, to, col, 0.18, 0.18);

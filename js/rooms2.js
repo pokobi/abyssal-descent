@@ -192,12 +192,12 @@
       id: 'auction', npc: '仮面の競売人', icon: '🔨', repeat: true,
       get text() { return `「さぁ本日の目玉だ。競り相手は手強いぞ…」<br>所持 🪙${fmt(coins())}`; },
       opts: () => lots.filter((l) => !l.sold).map((l) => {
-        const bid = Math.round(l.price * 1.15 / 10) * 10;
-        return { icon: l.obj.icon, label: `${l.obj.name}　入札 ${fmt(bid)}🪙`, sub: `${l.kind === 'relic' ? '🏺 遺物' : l.kind === 'buff' ? '🌟 レジェンダリーの加護' : '✴️ 神器'} · 現在値 ${fmt(l.price)}　— ${U.esc(l.obj.desc || '')}`, disabled: coins() < bid || (l.kind === 'relic' && GM.relicCount() >= 3), run: () => {
+        const bid = Math.round(l.price * 1.15 / 10) * 10, full = l.kind === 'relic' && GM.relicCount() >= 3;
+        return { icon: l.obj.icon, label: `${l.obj.name}　入札 ${fmt(bid)}🪙`, sub: `${l.kind === 'relic' ? '🏺 遺物' : l.kind === 'buff' ? '🌟 レジェンダリーの加護' : '✴️ 神器'} · 現在値 ${fmt(l.price)}　— ${U.esc(l.obj.desc || '')}${full ? '　⚠ 落札時に手持ちの遺物と入れ替え' : ''}`, disabled: coins() < bid, run: () => {
           if (bid > l.rival || Math.random() < 0.18) {
+            // a 4th relic: close the auction and ask which one to give up - paid for when one is, and not taken when none is
+            if (full) { G.sfx.bell(); setTimeout(() => GM.relicSwap(l.obj, { cancelLabel: 'やめる', onDone: () => { pay(bid); l.sold = true; G.sfx.ui('rare'); } }), 120); return { reopen: false }; }
             pay(bid); l.sold = true; G.ui.toast(`🔨 落札！ ${l.obj.icon} ${l.obj.name}`, 'good'); G.sfx.ui('rare'); G.sfx.bell();
-            // a 4th relic: close the auction and ask which one to give up
-            if (l.kind === 'relic' && GM.relicCount() >= 3) { setTimeout(() => GM.relicSwap(l.obj, { cancelLabel: '手放さない・落札品は破棄' }), 120); return { reopen: false }; }
             R2.grant(l);
             return { reopen: lots.some((x) => !x.sold) };
           }

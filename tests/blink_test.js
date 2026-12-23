@@ -59,7 +59,7 @@ const PAGE = `
   // ---- the casting ----
   T.give = function (id) { const P = PL(), A = G.abilities; P.skills[1] = A.makeSlot(id); P.skills[1].cd = 0; };
   T.key = function (code) { G.input.keys[code] = true; G.input.pressed[code] = true; };
-  T.unkey = function (code) { G.input.keys[code] = false; };
+  T.unkey = function (code) { G.input.keys[code] = false; G.input.released[code] = true; };
   T.place = function (p, yaw, pitch) {
     const P = PL(); if (P.grapple && P.grapple.state !== 'none' && P.detachGrapple) P.detachGrapple(false);
     G.abilities.rush = null; G.abilities.charge = null; P.lunge = null; P.leap = null;
@@ -72,7 +72,8 @@ const PAGE = `
     const P = PL(), k = G.BIND.skill2[0];
     T.give(id);
     const a = P.pos.clone(), yp = [+P.yaw.toFixed(3), +P.pitch.toFixed(3)];
-    T.key(k); GM().step(1 / 60, 1); T.unkey(k);
+    T.key(k); GM().step(1 / 60, 1); T.unkey(k); GM().step(1 / 60, 1);
+    for (let i = 0; i < 12 && id === 'blink' && P.pos.distanceTo(a) < 0.3; i++) GM().step(1 / 60, 1); // (it goes as its key is let go)
     for (let i = 0; i < 90 && (P.lunge || G.abilities.rush || G.abilities.charge || P.rewinding); i++) GM().step(1 / 60, 1); // (巻き戻し plays its way back out over G.Rewind.DUR s)
     const b = P.pos.clone(), freeB = T.free(b);
     if (settle !== false) GM().step(0.05, 20);

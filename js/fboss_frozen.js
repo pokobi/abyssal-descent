@@ -576,9 +576,9 @@
       // 牙の薙ぎ払い: the head swung out to one side and low, the tusks dragged across its front at the height of your knees (jump);
       // in the last phase it comes back the other way
       a_sweep(a, dt) {
-        const s = this.ps, W = a.wind || (this.phase >= 3 ? 0.8 : 0.95), SW = 0.5, dir = a.rev ? -1 : 1, fy = this.swingY(a, W); // (fy: the floor the tusks go over, theirs: bosses.js)
+        const s = this.ps, W = a.wind || (this.phase >= 3 ? 0.8 : 0.95), SW = 0.5, dir = a.rev ? -1 : 1, fy = this.swingY(a, W), R = fy > 0.5 ? 8 : 7; // (fy: the floor the tusks go over, theirs: bosses.js; R: as far as they get - farther with the head held up to a ledge)
         // (its warning: the sector the tusks go through, about it, turning with it)
-        if (!a.tele) { a.tele = G.fx.telegraph(this.pos, 7, W - a.t, 0xff5030, [this.yaw, 1.6]); G.sfx.attackWind(this.pos, true); this.hint(a, 'sweep', '⚠ 牙の薙ぎ払い — 跳べ'); } else if (a.t < W) G.fx.teleMove(a.tele, this.pos, this.yaw);
+        if (!a.tele) { a.tele = G.fx.telegraph(this.pos, R, W - a.t, 0xff5030, [this.yaw, 1.6]); G.sfx.attackWind(this.pos, true); this.hint(a, 'sweep', '⚠ 牙の薙ぎ払い — 跳べ'); } else if (a.t < W) G.fx.teleMove(a.tele, this.pos, this.yaw);
         if (a.t < W) {
           this.face(Pl().pos, dt, 2.5);
           const k = seg(a.t, 0, W * 0.8);
@@ -588,13 +588,13 @@
         const k = sm(c01((a.t - W) / SW)), ang = lerp(0.75, -0.85, k) * dir;
         Object.assign(s, { bh: -0.45 + fy * BU, bp: 0.16, br: -0.08 * dir * (k * 2 - 1), byw: lerp(0.3, -0.35, k) * dir, nk: 0.55 - fy * NU, nyw: ang, hp: 0.4, hr: lerp(0.25, -0.3, k) * dir, tc: 1.6, tb: 0.15, ear: 0.5, ffz: 0.4, hfz: -0.2 });
         this.pr = 26;
-        if (!a.hitP && a.t < W + SW + 0.06 && this.swung(a, this.J.head.localToWorld(V(0, -1.6, 0.9)), this.J.head.localToWorld(V(0, -1.5, 3.3)), 1.9) && this.swept(a, 0.7)) { // (the tusks, both of them)
+        if (!a.hitP && a.t < W + SW + 0.06 && this.swung(a, this.J.head.localToWorld(V(0, -1.6, 0.9)), this.J.head.localToWorld(V(0, -1.5, 3.3)), 1.9) && this.swept(a, 0.55)) { // (the tusks, both of them; they take 0.15 s to go by, and the heavy one's low jump lasts it)
           a.hitP = true; const P = Pl(), f = this.fwd(); this.hit(DM.sweep, 'melee', this.pos.clone()); P.vel.x += -f.z * 10 * dir; P.vel.z += f.x * 10 * dir; P.vel.y = Math.max(P.vel.y, 4); }
         if (!a.done && k > 0.45) {
           a.done = true;
           const f = this.fwd();
           G.sfx.whoosh(0.8, 0.6); G.sfx.monster(this.pos, 'roar', 0.5, 0.5);
-          G.vfx.slash(this.pos.clone().setY(fy + 0.5), f, 7, 2.8, 0xd8f0ff, { tilt: 0.05 * dir, dur: 0.2, r0: 3, cw: dir < 0 });
+          G.vfx.slash(this.pos.clone().setY(fy + 0.5), f, R, 2.8, 0xd8f0ff, { tilt: 0.05 * dir, dur: 0.2, r0: 3, cw: dir < 0 });
           for (let i = 0; i < 6; i++) { const an = this.yaw + lerp(-1.3, 1.3, i / 5); G.fx.dust(V(this.pos.x + Math.sin(an) * 5, 0.3, this.pos.z + Math.cos(an) * 5), UP, 0xd8e8f0, 3); }
         }
         if (a.t > W + SW && this.phase >= 3 && !a.rev) { this.act = Object.assign({}, a, { t: W - 0.45, wind: W, rev: true, done: false, hitP: false, _sw: null, tele: null, fy: undefined }); return false; }

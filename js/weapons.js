@@ -1776,6 +1776,7 @@
     }
     if (!stopped && wh) {
       const surf = wh.c.surf;
+      G.ItemPhys.shot(o, dir, wh.t);
       if (s.burst && depth === 0) burstAt(wh.point.clone().addScaledVector(wh.normal, 0.15), s, 1);
       if (wh.c.dest) G.combat.damageDestructible(wh.c.dest, s.dmg, wh.point);
       if (wh.c.gim && G.Gim) G.Gim.hit(wh.c.gim, s.dmg, 'bullet', wh.point, dir);

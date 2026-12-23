@@ -49,7 +49,7 @@
   IV.onLoot = function (items, e) {
     if (!GM().run || !(GM().area > 0)) return; // (a run's areas only: not the hall of descent's training)
     const at = e && e.centerPos ? e.centerPos() : G.player.pos.clone().setY(G.player.pos.y + 1), k = H.share(e) * (GM().yieldK ?? 1); // (yieldK: an area of many more foes, arena2.js)
-    for (const it of items) { if (k < 1 && Math.random() >= k) continue; H.owed.push({ it, at: at.clone() }); }
+    for (const it of items) { if (k < 1 && Math.random() >= k) continue; H.owed.push({ it, at: at.clone() }); G.GroundLook.prep([it], { hot: 1, rim: 1 }); } // (what it looks like is made ready while it waits to be let go)
     if (!GM().transitioning && H.owed.length && soon < 0 && !H.down()) soon = H.GATHER;
   };
   // let go what is owed: it flies now and is yours when it gets to you (between areas: put away at once)
@@ -411,7 +411,7 @@
     if (queue.length) {
       acc += rate * dt;
       for (let k = Math.max(1, Math.floor(acc)); k > 0 && queue.length; k--) {
-        const q = queue.shift(), pk = G.combat.spawnPickup('loot', q.at, 0, { color: q.hex, shape: q.shape, to: q.to, land: q.land });
+        const q = queue.shift(), pk = G.combat.spawnPickup('loot', q.at, 0, { color: q.hex, shape: q.shape, it: q.F && q.F.it, to: q.to, land: q.land });
         if (q.F) { if (q.F.done) { G.scene.remove(pk.m); G.combat.pickups.splice(G.combat.pickups.indexOf(pk), 1); } else q.F.pk = pk; }
       }
       acc -= Math.floor(acc);

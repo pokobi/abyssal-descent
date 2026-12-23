@@ -1956,7 +1956,7 @@
   };
   GM.dropGun = function (w) {
     const it = GM.releaseGun(w); if (!it) return false;
-    G.Inv.dropToGround(it, P.pos.clone().add(new THREE.Vector3(0, 0.4, 0)).addScaledVector(P.forward().setY(0).normalize(), 0.9));
+    G.Inv.toss(it);
     return true;
   };
   // into the bag (at a given cell when it was dragged there); false when there is no room
@@ -2027,7 +2027,7 @@
     const m = P.melee;
     if (!m || m.id === (G.BARE_MELEE || 'fists')) return false;
     const it = GM.meleeItem(m);
-    G.Inv.dropToGround(it, P.pos.clone().add(new THREE.Vector3(0, 0.4, 0)).addScaledVector(P.forward().setY(0).normalize(), 0.9));
+    G.Inv.toss(it);
     P.melee = G.weapons.makeMelee(G.BARE_MELEE || 'fists');
     if (P.meleeMode) G.weapons.melee.equip(false);
     G.ui.refreshWeapon(); P.recalc();
@@ -3394,7 +3394,7 @@
     G.ui.timeFx(Math.max(timeSlow, 1 - GM.timeScale), dt);
     GM.enemyTimeScale *= GM.enrage.tm;
     if (GM.dev) { if (GM.dev.freeze) GM.enemyTimeScale = 0; if (GM.dev.noCd) { for (const s of P.skills) if (s) { s.cd = 0; if (s.maxCharges) s.charges = s.maxCharges; } P.pileCd = 0; P.grappleCd = 0; } }
-    if (GM.state === 'dead') { if (GM.deathFrozen) return; P.update(gdt); G.enemies.update(gdt); G.bosses.tick(gdt); G.combat.update(gdt); G.fx.update(gdt, camera, renderer); G.LightPool.update(gdt, G.world, camera.position, GM.time); return; }
+    if (GM.state === 'dead') { if (GM.deathFrozen) return; P.update(gdt); G.enemies.update(gdt); G.bosses.tick(gdt); G.combat.update(gdt); G.ItemPhys.update(gdt); G.fx.update(gdt, camera, renderer); G.LightPool.update(gdt, G.world, camera.position, GM.time); return; }
     if (G.world) G.world.pp = true; // the player's own movement does not see monster-only colliders (the tightrope)
     try { P.update(gdt); } finally { if (G.world) G.world.pp = false; }
     if (G.Arrival) G.Arrival.tick(gdt);
@@ -3434,6 +3434,7 @@
     if (G.FieldGen) G.FieldGen.tickDoor(gdt);
     FS.checkTriggers();
     FS.updateWorldFx(gdt);
+    G.ItemPhys.update(gdt); // (the things on the ground: after what moves under them)
     if (G.HealMark) G.HealMark.update(gdt); // (low on health: the places that still heal shown, healmark.js - before the lights are given out)
     G.LightPool.update(gdt, G.world, camera.position, GM.time);
     if (G.MythicStage) G.MythicStage.tick(gdt, dt); // (the mythic weapons' presentation: mythic_stage.js)

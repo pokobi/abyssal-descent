@@ -452,6 +452,7 @@
           A.radial(o, p.r, dur, (e) => { const to = e.pos.clone().sub(c).setY(0).normalize(); C.damageEnemy(e, sc(p.dmg) * k, { src: 'skill', shieldMul: p.shieldMul, knock: 18 * k, dir: to.clone().setY(0.4), emp: true }); },
             (e) => { if (m.x_full) return true; const to = e.pos.clone().sub(c).setY(0); const l = to.length(); to.divideScalar(l || 1); return !(to.dot(f) < 0.35 && l > 2); });
           G.sfx.whoosh(0.4, 1.0); G.sfx.explosion(o, 0.4); P.addShake(0.3);
+          G.ItemPhys.blast(c, p.r, false, m.x_full ? null : f);
         };
         wave(1);
         if (m.x_double) A.task(() => wave(1), 0.4);

@@ -326,6 +326,7 @@
           G.sfx.explosion(this.pos, 1.8); P.addShake(0.7);
           G.fx.dust(this.pos, V(0, 1, 0), 0x8a7a60, 30); G.fx.decal(this.pos.clone().setY(0.03), V(0, 1, 0), 'crack', 9, true);
           a.wave = { r: 3, mesh: null };
+          G.ItemPhys.blast(this.pos, 7, true);
           a.wave.sr = G.fx.shockRing(this.pos.clone().setY(0), 0xffb070, 0.8, 34); // drawn band = tested band (fx.js)
         }
         // expanding shockwave: hits grounded players as it passes

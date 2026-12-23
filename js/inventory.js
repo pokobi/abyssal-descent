@@ -841,40 +841,17 @@
     g.putImageData(im, 0, 0); ringTex = new THREE.CanvasTexture(c); ringTex.colorSpace = THREE.SRGBColorSpace; return ringTex;
   }
   const groundRingGeo = () => ringGeo || (ringGeo = new THREE.CircleGeometry(0.38, 40));
-  // an odd-shaped relic on the floor: its own drawing (the icon's layers, icons.js) laid flat on the ground, at the size of its cells,
-  // over a dark rim a little below it so that it has an edge, lying a little askew. One look a kind, made once and shared
-  const RELIC3D = new Map();
-  function relicLook(d) {
-    let tpl = RELIC3D.get(d.id);
-    if (!tpl) {
-      const S = 0.15, side = Math.max(d.size[0], d.size[1]) * S * 552 / 472, n = 256;
-      const cv = document.createElement('canvas'); cv.width = cv.height = n;
-      const drawn = G.Icons && G.Icons.drawIcon(cv.getContext('2d'), 'item:' + d.id, 0, 0, n);
-      tpl = new THREE.Group();
-      if (drawn) {
-        const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-        const geo = new THREE.PlaneGeometry(side, side);
-        const top = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.45, roughness: 0.6, metalness: 0.35 }));
-        const rim = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x0b0908, alphaMap: tex, alphaTest: 0.2, transparent: true, opacity: 0.85, depthWrite: false }));
-        top.rotation.x = rim.rotation.x = -Math.PI / 2; top.position.y = 0.035; rim.position.set(0.012, 0.022, 0.012); rim.scale.setScalar(1.04);
-        tpl.add(rim, top);
-      }
-      RELIC3D.set(d.id, tpl);
-    }
-    const g = tpl.clone(); g.rotation.y = Math.random() * 6.28; return g;
-  }
-  // (the looks of things on the floor are made once and shared - the sack, the ring of each colour, the tag of each icon - so a thing
+  // (the looks of things on the floor are made once and shared - the things themselves (groundlook.js), the ring of each colour, the tag of each icon - so a thing
   // dropped and taken up again and again leaves nothing behind, and no material whose shader comes back is ever let go)
-  const GROUND = { sack: null, ring: new Map(), tag: new Map() };
-  IV.dropToGround = function (it, pos) {
+  const GROUND = { ring: new Map(), tag: new Map() };
+  // pos: where it comes out; o: how (js/itemphys.js IP.put: thrown, laid as a save has it, or as another screen tells it; none: it springs
+  // up a little and falls there)
+  IV.dropToGround = function (it, pos, o) {
     const w = G.world; if (!w) return;
     const d = IV.def(it);
-    const g = new THREE.Group();
-    // (a consumable lies there as the thing it is, laid down, a little larger than life to be seen: itemanim.js display. Anything else: a sack)
-    const shown = (it.type === 'item' || it.type === 'kit') && G.ItemAnim && G.ItemAnim.display ? G.ItemAnim.display(it.id, { k: 2, min: 0.12, max: 0.36, lie: true, yaw: Math.random() * 6.28 }) : null;
-    if (shown) g.add(shown);
-    else if (d && d.shape) g.add(relicLook(d));
-    else { const sack = new THREE.Mesh(G.Props.PG.sph, GROUND.sack || (GROUND.sack = new THREE.MeshStandardMaterial({ color: 0x6a5238, roughness: 0.9 }))); sack.scale.set(0.22, 0.16, 0.2); sack.position.y = 0.14; g.add(sack); }
+    // (root: at its lowest point, with the ring and the tag; g in it: the thing itself, turned as it lies)
+    const root = new THREE.Group(), g = new THREE.Group(), L = G.GroundLook.of(it); // (it lies there as the thing it is, whatever it is: groundlook.js)
+    g.add(L.group);
     // (the ring about it: a thin line of its rarity's colour, dulled, a little soft at its sides so that it still reads from afar)
     const rk = G.ui.R(d && d.rarity || 'common');
     let rm = GROUND.ring.get(rk);
@@ -883,24 +860,19 @@
       rm = new THREE.MeshBasicMaterial({ color: rc, map: groundRingTex(), transparent: true, opacity: 1, side: THREE.DoubleSide, depthWrite: false }); GROUND.ring.set(rk, rm);
     }
     const ring = new THREE.Mesh(groundRingGeo(), rm);
-    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; g.add(ring);
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; root.add(g, ring);
     const ic = d ? d.icon : '❔';
     let tg = GROUND.tag.get(ic);
     if (!tg) { const tex = G.Tex.textTex(ic, { size: 48 }); tg = { mat: new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }), asp: tex.image && tex.image.height ? tex.image.width / tex.image.height : 1 }; GROUND.tag.set(ic, tg); }
     const tag = new THREE.Sprite(tg.mat);
-    tag.scale.set(0.34 * tg.asp, 0.34, 1); tag.position.y = 0.55; g.add(tag);
-    const off = V(U.rand(-0.5, 0.5), 0, U.rand(-0.5, 0.5));
-    // (on the floor under it; over a pit or off an edge (nothing within 3 m below): the floor under your feet, else the nearest ground)
-    let x = pos.x + off.x, z = pos.z + off.z, fl = w.floorBelow(x, pos.y + 0.6, z);
-    if (!(fl > -50) || fl < pos.y - 3) {
-      const P = G.player, f0 = w.floorBelow(P.pos.x, P.pos.y + 0.6, P.pos.z);
-      if (f0 > -50 && f0 > P.pos.y - 3) { x = P.pos.x; z = P.pos.z; fl = f0; }
-      else { const n = w.nearestGround && w.nearestGround(P.pos.x, P.pos.y, P.pos.z, 40); if (n) { x = n.x; z = n.z; fl = n.y; } }
-    }
-    g.position.set(x, (fl > -50 ? fl : pos.y), z);
-    w.group.add(g);
-    IV.ground.push({ it, g, tag, pos: g.position.clone().add(V(0, 0.3, 0)) });
+    tag.scale.set(0.34 * tg.asp, 0.34, 1); tag.position.y = 0.55; root.add(tag);
+    w.group.add(root);
+    const gr = { it, g: root, look: g, ring, tag, pos: new THREE.Vector3() };
+    IV.ground.push(gr);
+    return G.ItemPhys.put(gr, L, pos, o);
   };
+  // thrown away: out of your hands, the way you look
+  IV.toss = function (it) { const h = G.ItemPhys.hand(); return IV.dropToGround(it, h.pos, h); };
   // a thing on the floor taken up: off the floor and out of the list (its looks are shared: nothing to let go)
   IV.unground = function (gr) {
     if (G.world && G.world.group) G.world.group.remove(gr.g);
@@ -931,7 +903,7 @@
   };
   IV.reset = function () { IV.corpses = []; IV.ground = []; IV.openCont = null; LOOKS.clear(); };
   IV.tick = function (dt) {
-    if (G.player.dead && G.InvUI && G.InvUI.isOpen()) G.InvUI.close(); for (const g of IV.ground) { g.tag.position.y = 0.55 + Math.sin(G.game.time * 3 + g.pos.x) * 0.05; }
+    if (G.player.dead && G.InvUI && G.InvUI.isOpen()) G.InvUI.close(); for (const g of IV.ground) { g.tag.position.y = (g.top || 0.55) + Math.sin(G.game.time * 3 + g.pos.x) * 0.05; }
     tickLooks(dt);
   };
 

@@ -91,11 +91,13 @@ const T = {
   lobby_stele: ['tests/lobby_stele_test.js'],
   arsenal: ['tests/arsenal_test.js'],
   haul: ['tests/haul_test.js'],
+  itemphys: ['tests/itemphys_test.js'], coop_itemphys: ['tests/coop/itemphys_coop_test.js'],
   arrival: ['tests/arrival_test.js'], coop_arrival: ['tests/coop/arrival_test.js'],
   startlock: ['tests/startlock_test.js'],
   metatome: ['tests/metatome_test.js'],
   bounty: ['tests/bounty_test.js'],
   armorlook: ['tests/armorlook_test.js'],
+  groundlook: ['tests/groundlook_test.js'],
   inspect: ['tests/coop/inspect_test.js'], coop_watch: ['tests/coop/watch_test.js'], coop_watch_m: ['tests/coop/watch_test.js', 'm'],
   cost: ['tests/coop/cost_test.js'],
   // (long: the audit runs a whole shared run, some 4-8 minutes - put with the long ones, last)
@@ -136,6 +138,9 @@ const MAP = [
   [/^js\/(invui|inventory|statusui|forge|lobby)\.js$|^css\/(style|skin|mobile)\.css$|^tests\/inventory_ui_test\.js$/, ['inv_ui']], // (the inventory screen by hand: tabs, card, lock, sweep, letting go where nothing takes it, the menu, closed, the hall)
   // (what the fallen carry and what is in a chest: flying in, in the bag on arrival, the box, the swap, the marks, the lines at the side; co-op: the chest to its opener)
   [/^js\/(haul|inventory|invui|combat|midsave)\.js$|^js\/game\.js$|^css\/style\.css$|^tests\/haul_test\.js$/, ['haul']],
+  // (the things on the ground: at rest on what bears them, in reach, in time; the same on both screens; kept in a save)
+  [/^js\/(itemphys|groundlook|terrain|world)\.js$|^tests\/itemphys_test\.js$/, ['itemphys']],
+  [/^js\/itemphys\.js$|^js\/coop\/sync\.js$|^tests\/coop\/itemphys_coop_test\.js$/, ['coop_itemphys']],
   [/^js\/haul\.js$|^js\/coop\/sync\.js$|^tests\/coop\/loot_test\.js$/, ['loot']],
   // (the lift chamber of the first area: built in every field, the shelter, no fighting in it, the clock from the first step out, the grate, kept in saves; co-op: the host's word)
   [/^js\/(arrival|enemies|combat|element|depth|meta|rooms2|fieldgen\w*|field_\w+|levelgen|world)\.js$|^js\/game\.js$|^tests\/arrival_test\.js$/, ['arrival']],
@@ -205,6 +210,7 @@ const MAP = [
   [/^js\/(areas|inventory|invui|ui|data_items|rooms3|midsave|itemanim|icons)\.js$|^js\/game\.js$|^tests\/clean_test\.js$/, ['clean']], // (no forging of weapons left anywhere, an old save's hammer and forge levels; the stele's screen; skillUp's icon)
   [/^js\/arena2\.js$|^js\/coop\/arena2\.js$/, ['solo_smoke', 'playtest', 'arsenal']], // (防衛 and 狂宴: the beacons, the foes coming in, the clock; on a guest's screen; their gates)
   [/^js\/arsenal\.js$|^tests\/arsenal_test\.js$/, ['arsenal', 'room', 'geom_rooms']], // (the armoury: three plinths, one weapon taken, the rest go down; its gate)
+  [/^js\/(groundlook|armorlook|itemanim|grenfx|optics|weapons|melee|data_\w+|parts|inventory|haul|combat|warmup)\.js$|^tests\/groundlook_test\.js$/, ['groundlook']], // (what lies on the ground and flies from the fallen: every item its own shape, its box true, nothing left behind)
   [/^js\/(armorlook|avatar|warmup|classes|data_armor|weapons)\.js$|^js\/coop\/(core|body|lobby)\.js$|^tests\/armorlook_test\.js$/, ['armorlook']], // (the armour worn shows: each piece on its bones, the rarity's coat, broken, the eyes clear, the others' copy, the arms in first person)
   [/^js\/(world|enemies|element|fields|skyvary|weather|fieldgen_t4)\.js$/, ['hazard']], // (the void's edge, bodies by it, the elements of the ground and the weather)
   [/^js\/(gimmick\w*|fieldgen_t\d|field_\w+|terrain|strata|midsave|world|fields)\.js$/, ['device']], // (the new fields' devices: built, reached, what they hit, saved)

@@ -2146,6 +2146,19 @@
     tn({ t, f0: 300, f1: 200, d: 0.04, g: 0.2, to: out });
   };
 
+  // a thing on the ground striking what it falls on (itemphys.js): k 0..1, how hard. Quiet, dull and short, by what it is made of; never
+  // more than a few at once (the bounces' own seats)
+  A.itemHit = function (pos, mat, k) {
+    if (!ctx || !voice(0.12, 'bounce')) return;
+    const t = ctx.currentTime, out = dest(pos, 0.2), v = 0.1 + 0.4 * Math.min(1, k); out.gain.value *= v;
+    if (mat === 'metal') strike(t, out, [[vr(540, 0.18), 0.3, 0.05], [vr(1450, 0.18), 0.2, 0.06], [vr(3050, 0.18), 0.07, 0.045]], { g: 0.2, hp: 1700, d: 0.003, at: [0, vr(0.028, 0.3)], lv: [1, 0.35] });
+    else if (mat === 'glass') strike(t, out, [[vr(1900, 0.12), 0.16, 0.05], [vr(3600, 0.12), 0.12, 0.05], [vr(5600, 0.12), 0.05, 0.03]], { g: 0.1, hp: 2600, d: 0.002 });
+    else if (mat === 'stone') strike(t, out, [[vr(880, 0.15), 0.3, 0.025], [vr(1650, 0.15), 0.16, 0.02]], { g: 0.2, hp: 1400, d: 0.002 });
+    else if (mat === 'wood') { nz({ t, f: [['bandpass', vr(620, 0.15), 2]], g: 0.6, d: 0.045, to: out }); tn({ t, f0: vr(210, 0.1), f1: 130, d: 0.05, g: 0.25, to: out }); }
+    else if (mat === 'paper') nz({ t, f: [['bandpass', 2600, 0.8]], g: 0.18, a: 0.004, d: 0.05, to: out });
+    else nz({ t, buf: 'pink', f: [['lowpass', mat === 'cloth' ? 380 : 620], ['highpass', 70]], g: 0.8, a: 0.004, d: mat === 'cloth' ? 0.08 : 0.06, to: out });
+  };
+
   // ---------- player state ----------
   // ---------- the body, the hands, the interface (the new set) ----------
   // What happens to a body in gear, and what the hands do: weight and leather and iron, a breath - not tones. Each sound is written

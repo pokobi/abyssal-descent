@@ -132,14 +132,13 @@
     return Math.max(0, K.count() - (using ? 1 : 0));
   };
   K.canDrop = () => !!(G.game && G.game.run && !(G.Lobby && G.Lobby.active) && G.player && !G.player.dead);
-  // one laid at your feet (a little in front, as a thing thrown away from the bag is: invui.js discard)
+  // one let go in front of you (as a thing thrown away from the bag is: invui.js discard)
   K.drop = function () {
     const p = P(), IV = G.Inv; if (!p || !IV || !K.canDrop()) { G.sfx.ui('deny'); return false; }
     if (!(K.spare() > 0)) { G.sfx.ui('deny'); G.ui.toastSmall(K.count() > 0 ? `${K.icon()} 使っている救急キットは落とせない` : `${K.icon()} 救急キットを持っていない`); return false; }
     p.kits--;
     if (p.kits <= 0 && p.healSel === 'kit') p.healSel = 'flask';
-    const fw = p.forward().setY(0); if (fw.lengthSq() > 1e-6) fw.normalize();
-    IV.dropToGround(IV.make(K.TYPE, K.ID, 1), p.pos.clone().add(new THREE.Vector3(0, 0.4, 0)).addScaledVector(fw, 0.9));
+    IV.toss(IV.make(K.TYPE, K.ID, 1));
     G.sfx.ui('click');
     G.ui.toastSmall(`🗑️ ${K.icon()} ${K.NAME}を落とした（残り${p.kits}）`);
     if (G.ui.refreshItems) G.ui.refreshItems();

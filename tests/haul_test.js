@@ -63,15 +63,16 @@ const OUT = process.env.OUT || '';
     check(S.ok && S.n === 4 && !S.over && S.inside, `the tidy-up places everything, guns too, without overlap (${JSON.stringify(S)})`);
     check(S.first === 'gun', 'guns are put first');
 
-    // ---- the shapes of the parcels: one for every kind, three pieces at most, in the parcel's two materials only
+    // ---- what flies from the fallen: the thing itself, one for every kind where only the kind is told; seven drawings at most, the line round it among them
     const SH = await ev(`
-      const C = G.combat, out = {}, mats = new Set();
+      const C = G.combat, out = {}, mats = new Set(), GL = G.GroundLook; GL.prepReps(); GL.finish();
       for (const sh of C.LOOT_SHAPES) { const pk = C.spawnPickup('loot', G.player.pos.clone().setY(-50), 0, { color: 0x4d9be6, shape: sh }); let n = 0; pk.m.traverse((o) => { if (o.isMesh) { n++; mats.add(o.material.type + (o.material.transparent ? 't' : '')); } }); out[sh] = n; G.scene.remove(pk.m); C.pickups.splice(C.pickups.indexOf(pk), 1); }
+      const it = G.Inv.make('valuable', 'v_skull', 1); GL.prep([it], { rim: 1 }); GL.finish(); const p2 = C.spawnPickup('loot', G.player.pos.clone().setY(-50), 0, { color: 0x4d9be6, shape: 'val', it }), own = p2.m.userData.gl; G.scene.remove(p2.m); C.pickups.splice(C.pickups.indexOf(p2), 1);
       const kinds = { gun: C.lootShapeOf(G.Inv.make('gun', G.WEAPONS[0].id, 1)), armor: C.lootShapeOf(G.Inv.makeArmor(G.ARMOR[0].id)), throw: C.lootShapeOf(G.Inv.make('item', G.ITEMS.find((i) => i.cat === 'grenade').id, 1)), use: C.lootShapeOf(G.Inv.make('item', G.ITEMS.find((i) => i.cat === 'heal').id, 1)), val: C.lootShapeOf(G.Inv.make('valuable', G.VALUABLES[0].id, 1)) };
-      return { out, mats: [...mats], kinds };`);
+      return { out, mats: [...mats], kinds, own };`);
     console.log('     ', JSON.stringify(SH));
-    check(Object.values(SH.out).every((n) => n >= 1 && n <= 3), 'every kind of parcel has its shape, three pieces at most');
-    check(SH.mats.every((m) => m === 'MeshBasicMaterialt' || m === 'MeshBasicMaterial') && SH.mats.length <= 2, 'the shapes use only the parcel\'s two materials (no new shader)');
+    check(Object.values(SH.out).every((n) => n >= 2 && n <= 7), 'every kind of thing has its shape and the line round it, seven drawings at most');
+    check(SH.own === 'v_skull', 'the thing itself flies, not one of its kind');
     check(SH.kinds.gun === 'gun' && SH.kinds.armor === 'armor' && SH.kinds.throw === 'throw' && SH.kinds.use === 'use' && SH.kinds.val === 'val', 'each thing is given the shape of its kind');
 
     // ---- a foe that falls: owed, not in the bag

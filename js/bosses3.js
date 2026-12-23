@@ -21,6 +21,7 @@
   }
   // an expanding shockwave ring on the ground (jump over it)
   function shockwave(boss, c, speed, maxR, dmg, col) {
+    G.ItemPhys.blast(c, 7, true);
     boss.waves.push({ c: c.clone(), r: 1.5, speed, maxR, dmg, sr: G.fx.shockRing(c, col, 0.75, maxR), hit: false }); // drawn band = tested band (fx.js)
   }
   function updateWaves(boss, dt) {

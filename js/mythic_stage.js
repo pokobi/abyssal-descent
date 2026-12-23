@@ -266,8 +266,8 @@
     const w = G.world, GM = G.game; if (!w || !w.group) return;
     if (bWorld !== w) { for (const b of beacons.values()) b.alive = false; beacons = new Map(); bWorld = w; }
     const want = new Map();
-    // on the ground (inventory.js IV.ground): the sack under it hidden, the arm itself floating
-    if (G.Inv && G.Inv.ground) for (const gr of G.Inv.ground) { const d = armDefOf(gr.it); if (d && isMyth(d.id)) want.set(gr, { id: d.id, base: gr.g.position.clone(), opt: { float: true, parent: gr.g, floatY: 1.0, hide: [gr.g.children[0], gr.g.children[1], gr.tag], src: 'ground' } }); }
+    // on the ground (inventory.js IV.ground), once it has come to rest: what lies there hidden, the arm itself floating
+    if (G.Inv && G.Inv.ground) for (const gr of G.Inv.ground) { const d = gr.b && gr.b.awake ? null : armDefOf(gr.it); if (d && isMyth(d.id)) want.set(gr, { id: d.id, base: gr.g.position.clone(), opt: { float: true, parent: gr.g, floatY: 1.0, hide: [gr.g.children[0], gr.g.children[1], gr.tag], src: 'ground' } }); }
     // a shop's stand (game.js buildPedestal): the arm is shown on it already
     if (GM && GM.shop && GM.shop.offers) for (const o of GM.shop.offers) if ((o.kind === 'weapon' || o.kind === 'melee') && o.obj && isMyth(o.obj.id) && !o.sold && o.slot) want.set(o, { id: o.obj.id, base: V(o.slot.x, o.slot.y, o.slot.z), opt: { src: 'shop' } });
     // the auction (rooms2.js): its lots are words on the auctioneer's list; the first mythic among them is shown over his table

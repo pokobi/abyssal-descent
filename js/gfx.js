@@ -748,11 +748,14 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     return d;
   };
   // fn(x, y, z) -> distance; b0 / b1: the box to look in; cell: the size of one step. Returns a geometry (position, normal, uv)
-  S.mesh = function (fn, b0, b1, cell) {
+  // (S.meshG: the same, a breath between the layers, for what is carved behind the game: groundlook.js)
+  S.mesh = function (fn, b0, b1, cell) { const q = S.meshG(fn, b0, b1, cell); let r; do r = q.next(); while (!r.done); return r.value; };
+  S.meshG = function* (fn, b0, b1, cell) {
     const nx = Math.ceil((b1[0] - b0[0]) / cell) + 1, ny = Math.ceil((b1[1] - b0[1]) / cell) + 1, nz = Math.ceil((b1[2] - b0[2]) / cell) + 1;
     const val = new Float32Array(nx * ny * nz);
     // (the field is asked only near the surface: far from it, some of the steps it says it is away are filled in unasked)
     for (let k = 0, o = 0; k < nz; k++) for (let j = 0; j < ny; j++, o += nx) {
+      if (!j && k) yield;
       const y = b0[1] + j * cell, z = b0[2] + k * cell;
       for (let i = 0; i < nx;) {
         const v = fn(b0[0] + i * cell, y, z); val[o + i] = v; i++;
@@ -785,6 +788,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     }
     const nor = new Float32Array(pos.length), uv = new Float32Array(pos.length / 3 * 2), e = cell * 0.5, sc = 1 / Math.max(b1[0] - b0[0], b1[1] - b0[1], b1[2] - b0[2]);
     for (let i = 0, u = 0; i < pos.length; i += 3, u += 2) {
+      if (i % 900 === 0) yield;
       const x = pos[i], y = pos[i + 1], z = pos[i + 2];
       let gx = fn(x + e, y, z) - fn(x - e, y, z), gy = fn(x, y + e, z) - fn(x, y - e, z), gz = fn(x, y, z + e) - fn(x, y, z - e);
       const l = Math.hypot(gx, gy, gz) || 1; gx /= l; gy /= l; gz /= l; nor[i] = gx; nor[i + 1] = gy; nor[i + 2] = gz;
@@ -1144,6 +1148,8 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   const bone = (len, r, ra, rb) => { const g = Geo.lathe([[0.0004, 0], [ra * 0.75, 0], [ra, ra * 0.5], [ra * 0.9, ra * 1.3], [r, len * 0.22], [r * 0.9, len * 0.5], [r, len * 0.8], [rb * 0.9, len - rb * 1.3], [rb, len - rb * 0.5], [rb * 0.7, len], [0.0004, len]], 8); g.rotateX(Math.PI); return g; };
   const vert = (r, h) => Geo.merge([Geo.lathe([[0.0004, 0], [r, 0], [r * 0.86, h * 0.5], [r, h], [0.0004, h]], 8), Geo.xf(new THREE.BoxGeometry(r * 0.42, h * 0.8, r * 1.9), [0, h * 0.3, -r * 1.7], [0.45, 0, 0]), Geo.xf(new THREE.BoxGeometry(r * 3.2, h * 0.5, r * 0.5), [0, h * 0.55, -r * 0.9])]);
 
+  // (the skull and the jaw as they are carved, with their teeth, for one lying by itself: groundlook.js)
+  X.boneSrc = { skull, jaw, teeth };
   let cache = null;
   X.bones = function () {
     if (cache) return cache;
@@ -3888,4 +3894,6 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     if (rec) { rec.made = made; recipes.set(rk, rec); }
     return made;
   };
+  // the shapes' own tools, for the files that build more of them (js/groundlook.js)
+  X._kit = { ext, sec, side, rb, lathe, boxUV, circle, arcRing, rrect, loft, straight, hl, gemG, ringY, ball, spike, prism, rbx, tubeR, sheet, strip, wire, lump, brokenStone, spl, toZ };
 })();

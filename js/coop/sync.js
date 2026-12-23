@@ -147,18 +147,18 @@
     };
     // ---- drops of healing out of a chest (game.js GM.healDrops): set down on every screen alike; the first one to take one has it, the
     // others are told it is gone
-    const hd0 = GM.healDrops, C0 = G.combat;
+    const hd0 = GM.healDrops, C0 = G.combat, IP = G.ItemPhys;
     let orbN = 0;
     const orbTook = (id) => () => K.send({ t: 'hot', id, a: GM.area });
     GM.healDrops = function () {
       const l = hd0.apply(GM, arguments);
-      if (K.live && l.length) K.send({ t: 'ho', a: GM.area, l: l.map((p) => { const id = K.id + ':' + (++orbN), q = p.m.position; p.nid = id; p.took = orbTook(id); return [id, +q.x.toFixed(2), +q.y.toFixed(2), +q.z.toFixed(2)]; }) });
+      if (K.live && l.length) K.send({ t: 'ho', a: GM.area, l: l.map((p) => { const id = K.id + ':' + (++orbN), q = p.m.position; p.nid = id; p.took = orbTook(id); return [id, +q.x.toFixed(2), +q.y.toFixed(2), +q.z.toFixed(2), p.b ? IP.state(p.b) : 0]; }) }); // (and how it sets out: it comes to rest at the same place on every screen)
       return l;
     };
     K.handlers.ho = function (m, from) {
       if (K.role === 'host') K.relay(m, from);
       if (away(m)) return;
-      for (const [id, x, y, z] of m.l || []) { const p = C0.spawnPickup('orb', V(x, y, z), GM.HEAL_DROP_K); if (p) { p.nid = id; p.took = orbTook(id); } }
+      for (const [id, x, y, z, s] of m.l || []) { const p = C0.spawnPickup('orb', V(x, y, z), GM.HEAL_DROP_K); if (p && p.b && IP.isState(s, 13)) IP.setState(p.b, s); if (p) { p.nid = id; p.took = orbTook(id); } }
     };
     K.handlers.hot = function (m, from) {
       if (K.role === 'host') K.relay(m, from);
@@ -227,7 +227,7 @@
       if (K._chn && K._chn.w === G.world) for (const c of K._chn.l) K.send(c, to); // (the chests events set down here first, in order: host.js chestOut)
       G.world.interactables.forEach((it, i) => { if (it.type === 'chest' && it.opened && it.cont) K.send({ t: 'cs', id: 'c' + i, d: snap(it.cont), a: GM.area }, to); else if (it.type === 'chest' && it.trap && it.opened) K.send({ t: 'co', i, a: GM.area }, to); }); // (a trapped one already sprung: shut on a newcomer's screen it could be sprung again)
       if (G.Haul) for (const b of G.Haul.boxes) if (b.owner !== undefined && b.cont.items.length) K.send({ t: 'hb', o: b.owner, a: GM.area, p: G.Haul.boxAt(b), d: snap(b.cont) }, to);
-      for (const gr of IV.ground) if (gr.gid) K.send({ t: 'gd', gid: gr.gid, it: IV.ser(gr.it), p: K.vec(gr.g.position), a: GM.area }, to);
+      for (const gr of IV.ground) if (gr.gid) K.send(gdMsg(gr), to);
       (G.Strata.doors || []).forEach((d, i) => { if (d.state !== (d.s0 || 'closed')) K.send({ t: 'dr', i, s: d.state, a: GM.area }, to); }); // (a crypt gate starts open)
       if (G.Gim && G.Gim.list.some((g) => g.used)) K.send({ t: 'gms', u: G.Gim.save(), a: GM.area }, to);
       G.world.destructibles.forEach((d, i) => { if (!d.alive) K.send({ t: 'ds', i, a: GM.area }, to); });
@@ -235,15 +235,30 @@
       if (K.elecSnap) K.elecSnap(to);
     };
     // ---------------- things on the ground ----------------
+    // (each screen reckons its way itself from the same start - itemphys.js - and the one who let it go, or stirred it last, tells where it
+    // came to rest: 'gw', as when it is stirred again)
     const dg = IV.dropToGround, pu = IV.pickUp;
     let gidN = 1;
-    IV.dropToGround = function (it, pos) {
+    Object.defineProperty(IP, 'me', { get: () => K.id || 0 });
+    const gdMsg = (gr) => Object.assign({ t: 'gd', gid: gr.gid, it: IV.ser(gr.it), p: K.vec(gr.g.position), a: GM.area }, IP.pack(gr));
+    const gwSend = (gr) => { if (K.live && gr.gid) K.send(Object.assign({ t: 'gw', gid: gr.gid, a: GM.area }, IP.pack(gr))); };
+    IP.onStir = IP.onRest = gwSend;
+    // (a blast is reckoned on one screen: its maker's, a foe's on the host's)
+    const bl = IP.blast;
+    IP.blast = function (p, r, foe) { if (K.live && (K._net || (foe && K.role !== 'host'))) return; return bl.apply(IP, arguments); };
+    K.handlers.gw = function (m, from) {
+      if (K.role === 'host') K.relay(m, from);
+      if (away(m)) return;
+      const gr = IV.ground.find((g) => g.gid === m.gid); if (gr) IP.unpack(gr, m);
+    };
+    { const ol = K.onLeave; K.onLeave = function (rp) { if (K.role === 'host') for (const gr of IV.ground) if (gr.gid && gr.o === rp.id && gr.b && gr.b.awake) IP.take(gr); if (ol) ol(rp); }; }
+    IV.dropToGround = function (it, pos, o) {
       const n = IV.ground.length;
-      const r = dg.call(IV, it, pos);
+      const r = dg.call(IV, it, pos, o);
       if (K.live && !K._net && IV.ground.length > n) {
         const gr = IV.ground[IV.ground.length - 1];
         gr.gid = K.id * 1e6 + gidN++;
-        K.send({ t: 'gd', gid: gr.gid, it: IV.ser(gr.it), p: K.vec(gr.g.position), a: GM.area });
+        K.send(gdMsg(gr));
       }
       return r;
     };
@@ -291,9 +306,8 @@
       if (away(m)) { if (K.role === 'host') K.relay(m, from); return; }
       K._net = true;
       try {
-        dg.call(IV, IV.de(m.it), p.clone());
-        const gr = IV.ground[IV.ground.length - 1];
-        gr.gid = m.gid; gr.g.position.copy(p); gr.pos = gr.g.position.clone().add(V(0, 0.3, 0));
+        const gr = dg.call(IV, IV.de(m.it), p.clone(), { net: m });
+        gr.gid = m.gid;
       } finally { K._net = false; }
       if (K.role === 'host') K.relay(m, from);
     };

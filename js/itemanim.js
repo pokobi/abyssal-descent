@@ -621,6 +621,8 @@
   // what is still left of the current motion: [seconds until the effect lands (0 once applied), seconds until the motion ends]
   IA.left = (id) => (cur && (!id || cur.id === id) ? [cur.applied ? 0 : Math.max(0, cur.apply * cur.dur - cur.t), Math.max(0, cur.dur - cur.t)] : null);
   IA.build = (kind, id) => { mats(); return buildItem(kind, id); };
+  // the materials the things of a use are made of, by name (js/groundlook.js: the same things on the ground)
+  IA.mats = () => mats();
   // a hand closed on a thing (fit: IA.fitAround), its forearm in its sleeve; one of hand.js's is bent to its elbow by IA.aim
   IA.hand = (p, right, fit, opt) => { mats(); return hand(p, right, fit, opt); };
   // one of gfx.js's item shapes, made of these materials (to show a thing as it lies, apart from its use)

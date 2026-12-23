@@ -382,7 +382,8 @@
         const want = S.range || 4;
         this.mv = 0;
         if (dh > want) { const l = dh || 1; this.groundMove((P.pos.x - this.pos.x) / l, (P.pos.z - this.pos.z) / l, (S.speed || 4) * this.speedK, dt, S.radius || 1.6); this.mv = 1; this.walk = (this.walk || 0) + dt * (S.stride || 5) * this.speedK; }
-        else if (S.keepAway && dh < want * 0.6) { const l = dh || 1; this.groundMove(-(P.pos.x - this.pos.x) / l, -(P.pos.z - this.pos.z) / l, (S.speed || 4) * 0.7, dt, S.radius || 1.6); this.mv = 0.7; this.walk = (this.walk || 0) - dt * 4; }
+        // (one that leapt or ran onto you steps back off you between its moves: from within it neither bites nor breathes)
+        else if (S.keepAway ? dh < want * 0.6 : this.hu && dh < Math.min(2.4, want * 0.45)) { const l = dh || 1; this.groundMove(-(P.pos.x - this.pos.x) / l, -(P.pos.z - this.pos.z) / l, (S.speed || 4) * 0.7, dt, S.radius || 1.6); this.mv = 0.7; this.walk = (this.walk || 0) - dt * 4; }
         this.pose.k = U.damp(this.pose.k, 0, 6, dt);
         if (this.cd <= 0 && !(this.graceT > 0)) this.choose(dh);
       } else this.run(dt);

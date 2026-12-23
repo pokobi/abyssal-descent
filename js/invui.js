@@ -73,6 +73,8 @@
     if (!was) document.querySelectorAll('#toasts > .toast').forEach((n) => n.classList.add('iv-hush')); // (what was said before: not over the screen)
     hushHints();
     try { render(); } finally { parkRoot(false); }
+    // (what may be thrown away from here: its look on the ground made ready behind the screen, a little a frame, while it is open)
+    if (!was) G.GroundLook.prep(P.bag.items.concat(Object.values(P.equip || {})), { on: () => shown });
   };
   // a hint toast (💡 ...) said while the screen is open is kept off it too (the screen's own toasts stay)
   let hushObs = null;
@@ -750,7 +752,7 @@
     if (!into && noDrop()) return;
     if (!IV.takeParts(P, r, k)) { G.sfx.ui('deny'); return; }
     if (into) { const left = IV.put(into, it); if (left > 0) { IV.addParts(P, r, left, true); G.sfx.ui('deny'); G.ui.toastSmall('入りきらない'); } else G.sfx.ui('click'); }
-    else { IV.dropToGround(it, P.pos.clone().add(new THREE.Vector3(0, 0.4, 0)).addScaledVector(P.forward().setY(0).normalize(), 0.9)); G.sfx.ui('click'); G.ui.toastSmall(`🗑️ ${G.PART_BY_ID[PT.id(r)].name}${k > 1 ? ` ×${k}` : ''} を捨てた`); }
+    else { IV.toss(it); G.sfx.ui('click'); G.ui.toastSmall(`🗑️ ${G.PART_BY_ID[PT.id(r)].name}${k > 1 ? ` ×${k}` : ''} を捨てた`); }
     render();
   }
   function wirePart(el) {
@@ -1091,7 +1093,7 @@
     const it = f.it;
     if (f.eq) IV.unworn(P, f.eq); else IV.remove(f.from, it);
     it.rot = false;
-    IV.dropToGround(it, P.pos.clone().add(new THREE.Vector3(0, 0.4, 0)).addScaledVector(P.forward().setY(0).normalize(), 0.9));
+    IV.toss(it);
     G.sfx.ui('click');
     render();
   }

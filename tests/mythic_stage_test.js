@@ -56,7 +56,7 @@ window.T = {
     const plainId = await J(p, `const d = G.WEAPONS.find((w) => !w.mythic && w.rarity === 'common' && !w.flame) || G.WEAPONS.find((w) => !w.mythic); return d.id;`);
 
     // ---------------- found: a shaft of light on the ground; none for a plain arm
-    const f = await J(p, `T.drop('y_midas', 8); T.drop('${plainId}', 6); T.step(0.6); return T.st();`);
+    const f = await J(p, `T.drop('y_midas', 8); T.drop('${plainId}', 6); T.step(3); return T.st();`);
     check(f.beaconsNow === 1 && f.beaconIds.includes('y_midas') && f.beaconSrc.includes('ground'), `a mythic on the ground has its shaft of light, a plain one none (${f.beaconsNow}: ${f.beaconIds} from ${f.beaconSrc})`);
     check(f.beaconDisp >= 1, `the mythic floats over its mark (${f.beaconDisp})`);
     check(f.reveals >= 1, `seen from where you stand it is revealed once (${f.reveals})`);

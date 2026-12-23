@@ -97,7 +97,7 @@
     S.chestCont = chests.map((c) => serCont(c.cont));
     S.corpses = G.Inv.corpses.filter((c) => c.e && !c.e.removed && c.e.def && G.ENEMY_BY_ID[c.e.def.id]).map((c) => ({ id: c.e.def.id, lv: c.e.level, pos: vec(c.e.pos), yaw: r2(c.e.yaw), sc: Math.round(G.enemies.sizeOf(c.e) * (c.e.elite ? 1.15 : 1) * 1000) / 1000 }));
     if (G.Haul) S.haul = G.Haul.save();
-    S.ground = G.Inv.ground.map((g) => ({ it: G.Inv.ser(g.it), pos: vec(g.g.position) }));
+    S.ground = G.Inv.ground.map((g) => Object.assign({ it: G.Inv.ser(g.it) }, G.ItemPhys.saved(g))); // (one still in the air: where it will come to rest)
     if (GM.stage === 'boss') { S.boss = { engaged: !!GM.bossEngaged }; S.exits = (w.exits || []).map((ex) => ({ type: ex.type || null, open: !!ex.open })); return S; }
     S.elapsed = GM.time - (GM.areaStartT || 0); S.areaDamage = GM.areaDamage || 0; S.areaKills = GM.areaKills || 0; S.areaMods = GM.areaMods;
     S.enrage = { t: GM.enrage.t, lv: GM.enrage.lv, warned: !!GM.enrage.warned }; // the "fight drags on" timer survives a reload (it must not be a way to reset it)
@@ -214,7 +214,7 @@
     w.interactables.filter((i) => i.type === 'chest').forEach((c, i) => { const o = S.chestCont && S.chestCont[i]; if (c.opened && o) c.cont = deCont(o); });
     for (const s of S.corpses || []) G.Inv.restoreCorpse(s);
     if (G.Haul) G.Haul.load(S.haul);
-    for (const g of S.ground || []) { if (G.Inv.def({ type: g.it.t, id: g.it.id })) G.Inv.dropToGround(G.Inv.de(g.it), V(...g.pos)); }
+    for (const g of S.ground || []) { if (G.Inv.def({ type: g.it.t, id: g.it.id })) G.Inv.dropToGround(G.Inv.de(g.it), V(...g.pos), { rest: g }); }
   }
   function restorePickups(S) { for (const p of S.pickups || []) if (p.kind === 'coin') G.combat.spawnPickup(p.kind, V(...p.pos), p.value); } // (an older save's healing drops are left out: there are none any more)
   function applyBoss(S) {

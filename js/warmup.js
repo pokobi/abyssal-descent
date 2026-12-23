@@ -245,6 +245,8 @@
       for (const k of ['iron', 'brass', 'woodDark', 'cloth2', 'rock']) { const mt = w.mats[k]; if (!mt || !mt.isMaterial) continue; const o = new THREE.Mesh(geo, mt); o.castShadow = true; g.add(o); }
       return g;
     });
+    // the things that lie on the ground and fly from the fallen: one chip of each kind of surface they have (groundlook.js)
+    add(() => G.GroundLook.warm());
     // the band on the ground of a guard (avatar.js guardArc): coloured by its points, see-through, two-sided
     add(() => {
       const geo = new THREE.BufferGeometry(); for (const k of ['position', 'color']) geo.setAttribute(k, new THREE.Float32BufferAttribute([0, 0, 0, 0.1, 0, 0, 0, 0, 0.1], 3));
@@ -303,6 +305,7 @@
     try { if (G.StatusUI && G.StatusUI.warm) G.StatusUI.warm(); } catch (e) { /* ignore */ }
     await step('ui', 0.2);
     await choice;
+    try { G.GroundLook.prepReps(); } catch (e) { /* made with the first one */ }   // (one of each kind of thing that flies from the fallen, made behind the title: groundlook.js)
     if (W.log) console.log('[warm] bootAsync', (now() - t0).toFixed(0) + 'ms');
   };
 

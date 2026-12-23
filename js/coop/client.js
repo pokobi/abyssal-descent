@@ -48,6 +48,8 @@
     let net = false, hits = [], fromHost = false, seed0 = null;
     // ---------------- nothing hostile starts here on its own ----------------
     GM.spawnEnemy = () => null;
+    // (how many more foes the players bring, as the host has it: how many this one can count on, bounty.js B.ahead)
+    GM.partyHp = () => (K.live ? 1 + Math.max(0, K.foeExtra()) : 1);
     const sp = C.spawnProjectile, zn = C.zone, ex = C.explode;
     C.spawnProjectile = function (o) { if (o.owner === 'enemy' && !net) return Object.assign({}, o, { dead: true }); return sp.call(C, o); };
     C.zone = function (pos, r, dur, kind, dps, opts) { if (opts && opts.enemy && !net) return Object.assign({ pos: pos.clone(), r, dur, t: dur, kind }, opts); return zn.call(C, pos, r, dur, kind, dps, opts); };
@@ -318,10 +320,11 @@
         if (e.champion && e.makeCurseRing) e.makeCurseRing(0xff3018);
         if (e.marked && e.markTarget) e.markTarget(e.champion);
         if (a[15] && e.makeCurseRing) e.makeCurseRing(a[15]);
-        if (a[16]) e.mutView = a[16].split(','); // (shown on the bar only: what the mutations do is the host's)
+        if (a[16]) e.mutView = a[16].split(','); // (on the bar, and in what your own blows do to it, combat.js C.mutHas: what the mutations do themselves is the host's)
         // (the skill it uses: its mark over it, its name on the bar, the stone it drops; a foe of the shrine of trial: not the area's)
         if (a[17] && G.FoeSkill) G.FoeSkill.mark(e, a[17]);
         if (a[18]) { e.ordeal = true; e.ignoreCount = true; }
+        if (a[19]) e.pileRes = a[19]; // (its mark on the bar, and what your own pile driver does to it)
         e._n = { pos: V(x, y, z), yaw, atk: 0, wind: 0, mv: 0, fl: 0 };
         e.update = repUpdate;
         e.model.inner.position.y = 0; e.model.group.scale.setScalar(1);

@@ -99,7 +99,11 @@
   // C.unmoved: a body nothing pulls, throws, pins or shakes (a guardian's part). A rival's (e.rival: it is struck as a guardian is, but
   // stands on two feet) is moved as a foe's is
   C.unmoved = (e) => !!(e && e.boss && !e.rival);
-  C.stunImmune = (e) => C.ccBoss(e) || (e.mut && e.mut.nullify) || G.game.time < (e.stunImmuneUntil || 0);
+  // whether a foe has a mutation that says what a blow does to it (depth.js): its own, or - of one shown here and kept elsewhere - those it is shown with
+  C.mutHas = (e, id) => !!(e.mut ? e.mut[id] : e.mutView && e.mutView.includes(id));
+  // felled by the blow just struck (one kept elsewhere stands at 1 here till the word of its death comes)
+  C.felled = (e) => !e.alive || (!!e._rep && e.hp <= 1);
+  C.stunImmune = (e) => C.ccBoss(e) || C.mutHas(e, 'nullify') || G.game.time < (e.stunImmuneUntil || 0);
   C.stun = function (e, d) {
     if (!e.alive || C.stunImmune(e)) return;
     if (e.ordeal && G.Shrine && G.Shrine.blockStatus(e, 'stun')) return; // (the shrine's veil between you: shrine.js)
@@ -309,7 +313,7 @@
   C.defK = function (e, info, src, crit) {
     if (info.fixed || info.forceExecute || src === 'env') return 1;
     let down = C.defDownOf(e), ig = C.defIgnoreOf(e, info, src, crit);
-    if (e.mut && e.mut.ironface) { down *= 0.5; ig *= 0.5; }
+    if (C.mutHas(e, 'ironface')) { down *= 0.5; ig *= 0.5; }
     const t = Math.min(1, down + ig);
     return t > 0 ? 2 / (2 - t) : 1;
   };
@@ -616,7 +620,7 @@
   C.status = function (e, kind, stacks) {
     // (e.hp <= 0: the blow that put it on has already killed it, and its kill is still to be counted as that blow's - a reaction from
     // here would take the kill first and lose the headshot, the reload on kill and so on)
-    if (!e || !e.alive || e.hp <= 0 || (e.mut && e.mut.nullify)) return;
+    if (!e || !e.alive || e.hp <= 0 || C.mutHas(e, 'nullify')) return;
     if (e.ordeal && G.Shrine && G.Shrine.blockStatus(e, kind)) return; // (the shrine's veil between you: shrine.js)
     const s = e.st; stacks = stacks || 1;
     const st = P.stats;

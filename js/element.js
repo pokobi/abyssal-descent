@@ -275,7 +275,7 @@
     }
     const el = EL.hitEl(info, src);
     if (!el) return out.rx ? out : null;
-    if (e.mut && e.mut.nullify) return out.rx ? out : null;
+    if (G.combat.mutHas(e, 'nullify')) return out.rx ? out : null;
     const now = G.game.time;
     const cur0 = out.rx === 'shatter' ? null : EL.auraOf(e);
     // the wait between two of one source's elements on the same foe: a hit (gun, melee) waits only to set off a reaction - on a foe with
@@ -312,7 +312,7 @@
   // opts.iceSlow: the slow of the ice it lays (EL.slowOf)
   EL.GIVE_ICD = 2.5;
   EL.give = function (e, el, opts) {
-    if (!e || !e.alive || !el || (e.mut && e.mut.nullify)) return null;
+    if (!e || !e.alive || !el || G.combat.mutHas(e, 'nullify')) return null;
     opts = opts || {}; e._rxBurn = 0;
     if (opts.key) {
       const m = e._elIcd || (e._elIcd = {}), k = 'g:' + opts.key, now = G.game.time;
@@ -337,7 +337,7 @@
   // already carries another element keeps it (water is the one exception: it washes a fire off you).
   // `wait`: a target that has just lost its element (spent in a reaction) is left bare that long before it is laid on again.
   EL.envEnemy = function (e, el, wait) {
-    if (!e || !e.alive || e.auFix || !el || !EL.BY[el] || !EL.BY[el].aura || (e.mut && e.mut.nullify)) return false;
+    if (!e || !e.alive || e.auFix || !el || !EL.BY[el] || !EL.BY[el].aura || G.combat.mutHas(e, 'nullify')) return false;
     const cur = EL.auraOf(e), now = G.game.time;
     if (cur && cur !== el) { e._envBare = 0; return false; }
     if (!cur && wait) { if (!e._envBare) { e._envBare = now; return false; } if (now - e._envBare < wait) return false; }

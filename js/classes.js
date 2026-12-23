@@ -229,7 +229,7 @@
   // 一発入魂: a full shot's head a round, its kill one more
   CL.focusHit = function (e, info, s) {
     const f = s && s.focusShot; if (!f || !info.head || !is('sniper')) return;
-    const P = G.player, st = S(), w = P.weapon, killed = !e.alive;
+    const P = G.player, st = S(), w = P.weapon, killed = G.combat.felled(e);
     const mag = (n) => { if (w && !P.meleeMode && !w.def.melee) w.mag = Math.min(G.weapons.stats(w).mag, w.mag + n); };
     if (!f.head) { f.head = true; st.focus = Math.max(st.focus, 0.5); if (f.full && CL.has('sniper_1b')) mag(1); }
     if (killed && !f.kill) { f.kill = true; st.focus = 1; if (f.full && CL.has('sniper_1b')) mag(1); }

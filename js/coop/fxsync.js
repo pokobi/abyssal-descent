@@ -558,17 +558,23 @@
       TF.hooks.marks = (list) => { if (K.live && K.role === 'host') K.send({ t: 'tfm', a: list }); };
       K.handlers.tfm = function (m) { if (K.role === 'guest' && Array.isArray(m.a)) TF.applyMarks(m.a, foe); };
     }
-    // time slowed or stopped by a guest must slow the real foes: the host is told of each as it is laid on (one over another as well).
+    // time slowed or stopped by a guest must slow the real foes: the host is told of each as it is laid on (one over another as well), and
+    // tells the other guests of it and of its own - the foes' shots fly, and land, on each page by its own clock.
     // One laid on again every frame (the hourglass, while you hang) is told ahead, 0.3 s at a time, as what was told runs out
     {
       const st0 = GM.slowTime, told = new Map();
       GM.slowTime = function (s, dur) {
-        st0.call(GM, s, dur); if (!(dur > 0) || K.role !== 'guest' || !K.live || K.boutOn() || !here()) return;
+        st0.call(GM, s, dur); if (!(dur > 0) || !K.live || K.boutOn()) return;
         const now = performance.now(), d = Math.max(0.3, dur); if (now + dur * 1000 <= (told.get(s) || 0)) return;
-        told.set(s, now + d * 1000); K.send({ t: 'cr', d: r2(d), s });
+        told.set(s, now + d * 1000); K.send({ t: K.role === 'guest' ? 'cr' : 'crs', d: r2(d), s });
       };
+      const by = (m) => { const on = GM.chronoT > 0; st0.call(GM, m.s, m.d); if (!on) G.ui.toastSmall('⌛ 仲間が時間を操った'); };
+      K.handlers.cr = function (m, from) {
+        if (K.role !== 'host' || K.boutOn()) return;
+        by(m); for (const id of K.players.keys()) if (id && id !== from) K.send({ t: 'crs', d: m.d, s: m.s }, id);
+      };
+      K.handlers.crs = function (m) { if (K.role === 'guest' && K.live && !K.boutOn()) by(m); };
     }
-    K.handlers.cr = function (m) { if (K.role === 'host' && !K.boutOn()) { const on = GM.chronoT > 0; GM.slowTime(m.s, m.d); if (!on) G.ui.toastSmall('⌛ 仲間が時間を操った'); } };
     K.vizCount = () => vz.length + vAuras.length;
     K.clearViz = function () { for (const id of [...theirAllies.keys()]) dropAlly(id); for (const m of theirMines.values()) G.scene.remove(m); theirMines.clear(); myAllies.length = 0; for (const z of vz) G.vfx.zoneEnd(z); vz.length = 0; for (const a of vAuras) G.vfx.auraEnd(a); vAuras.length = 0; };
   };

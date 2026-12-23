@@ -952,7 +952,7 @@
       if (s.trait === 'thunder' && (heavy || Math.random() < 0.4)) { C.chain(e, 2, d * 0.35, 8, { src: 'melee', proc: true }); G.fx.strike(e.centerPos(), 0xcfe0ff, heavy); }
       G.fx.blood(e.centerPos(), f, e.bloodColor || 0x6a0a0a, heavy ? 10 : 5);
       if (def.trait === 'stormfist' && G.Thunderfist) G.Thunderfist.onHit(e, heavy ? 2 : 1, s.dmg); // (雷鳴の拳: a brand, the fifth a bolt - thunderfist.js)
-      if (def.trait === 'devour' && !e.alive && e.mut) { W.devour = Math.min(10, (W.devour || 0) + 1); C.leech(P.stats.maxHp * 0.015); G.ui.toastSmall(`🌑 魂を喰らった（${W.devour}層）`); }
+      if (def.trait === 'devour' && C.felled(e) && (e.mut || e.mutView)) { W.devour = Math.min(10, (W.devour || 0) + 1); C.leech(P.stats.maxHp * 0.015); G.ui.toastSmall(`🌑 魂を喰らった（${W.devour}層）`); }
     }
     // destructibles
     for (const ds of G.world.destructibles) if (ds.alive && ds.pos.distanceTo(o) < range + 0.3) { const to = ds.pos.clone().sub(o).normalize(); if (to.dot(f) > 0.45) { C.damageDestructible(ds, 999, ds.pos); hit = true; } }

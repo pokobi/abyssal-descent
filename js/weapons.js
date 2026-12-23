@@ -1761,7 +1761,7 @@
       if (w.def.trait === 'voidmaw' && h.e.alive && !G.combat.unmoved(h.e)) { const to = P.pos.clone().sub(h.e.pos).setY(0); if (to.lengthSq() > 4) h.e.knockback(to.normalize(), 3.5); W.markPlain(h.e, 3); }
       if (w.def.trait === 'hive' && W.bees.length < 12 && h.e.alive) W.bees.push({ e: h.e, pos: hp.clone(), t: 3, dmg: s.dmg * 0.6, w, area: G.game.area });
       if (w.def.trait === 'crown' && info.head) W.crown(h.e);
-      if (w.def.trait === 'moon' && info.wasCrit && !h.e.alive) w.moonN = Math.min(5, (w.moonN || 0) + 2);
+      if (w.def.trait === 'moon' && info.wasCrit && G.combat.felled(h.e)) w.moonN = Math.min(5, (w.moonN || 0) + 2);
       if (s.critChain) critRun(w, s, info);
       if (w.def.trait === 'stormcall' && info.head) { G.fx.strike(hp, 0xd0e0ff, true); G.combat.chain(h.e, 5, s.dmg * 1.2, 14, { src: 'bullet', proc: true }); G.sfx.zap(hp); }
       if (G.MythicStage && w.def.mythic) G.MythicStage.hit(w, h.e, hp, info, s);

@@ -90,7 +90,7 @@
   MV.V.lobUp = (p, f) => { for (let i = 0; i < 3; i++) { const v = V(f.x + R(-0.05, 0.05), f.y, f.z + R(-0.05, 0.05)).multiplyScalar(44 + i * 3); seen(p.clone().addScaledVector(f, i * 0.4), v, 0.5); } };
   MV.V.lobFall = (c, f) => { const v = V(f.x * 0.42, -1, f.z * 0.42).normalize().multiplyScalar(42); for (let i = 0; i < 9; i++) { const a = i * 2.4 + R(-0.3, 0.3), r = LOB.r * 0.88 * Math.sqrt((i + 0.2) / 9), q = V(c.x + cos(a) * r, c.y, c.z + sin(a) * r); q.addScaledVector(v, -LOB.fly * (0.9 + 0.1 * R(0, 1.6))); seen(q, v, 3); FX().drops.spawn(q.x, q.y, q.z, v.x, v.y, v.z, LOB.fly * 0.92, 0.014, 0.62, 0.6, 0.56, 0, 0, 0.05); } };
   const lobbed = {
-    id: 'lob', k: 'n', blind: true,
+    id: 'lob', k: 'n', blind: true, away: (A) => !!A.gone,
     can(e, t, toT, d) { if (d < 12 || d > 30) return null; const c = lob(e, t); return c ? { wind: 1.3, c } : null; },
     begin(e, A, t, toT) { A.f = dirTo(toT); A.c.forEach((c, i) => ring(A, c, LOB.r, A.wind + i * LOB.gap, WARN)); A.i = A.j = 0; MV.sound('lobCreak', e.centerPos()); },
     update(e, A, dt, tgt) {
@@ -206,7 +206,7 @@
     }, (i + 1) * FR.dx / FR.v * 1000));
   };
   const frostrun = {
-    id: 'frostrun', k: 'n', lockYaw: true,
+    id: 'frostrun', k: 'n', lockYaw: true, away: (A) => !!A.gone,
     can(e, t, toT, d) { if (d < 2.5 || d > FR.L || !lvl(toT, 1.4)) return null; return H.run(H.onFloor(e.pos), dirTo(toT), d) > d - 0.8 ? 0.8 : null; },
     begin(e, A, t, toT) { A.p = H.onFloor(e.pos); A.f = dirTo(toT); A.yaw = Math.atan2(A.f.x, A.f.z); A.L = H.run(A.p, A.f, FR.L); lane(A, A.p, A.f, A.L, FR.hw * 2, A.wind); MV.sound('frostHands', e.pos); },
     update(e, A, dt, tgt) {

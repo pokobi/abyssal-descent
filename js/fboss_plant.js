@@ -753,14 +753,15 @@
       atkRate() { const cap = [1.15, 1.25, 1.35, 1.45][BS.diffRank ? BS.diffRank() : 1]; return Math.min(this.speedK * this.tempo, cap); }
       endAct(quiet) {
         const a = this.act; this.act = null;
-        // (cut short: its own warnings still filling go too; a finished one's handle may be another's by now, so it is left alone)
-        const live = (t) => t && t.active && t.t < t.ml;
-        if (a && quiet) { for (const t of a.tele || []) if (live(t)) G.fx.endTeleLine(t); if (live(a.tc)) G.fx.endTelegraph(a.tc); }
+        // (cut short: its own warnings still filling go too, and the cable it had taken up falls out of the grab)
+        if (a && quiet) { BS.callOff(this); if (this.cableHold && this.cableHold.mode === 'carry') this.cableHold = null; }
         if (this.grab.mode !== 'dock' && this.grab.mode !== 'reel') this.grab.mode = 'reel';
         if (this.grab.held) this.grab.held = null;
         if (this.hookMode !== 'hang') this.hookMode = 'hang';
         this.hookAim = null;
         this.jumpY = 0;
+        // (called off in the air: its feet on the floor again, or they never step after it)
+        if (this.feet.some((f) => f.lift)) { for (const f of this.feet) f.lift = 0; this.placeAll(true); }
         this.look.core = this.state === 'cool' ? 1 : 0;
         if (!quiet) this.cd = NUM.cd[Math.min(2, this.phase - 1)];
       }

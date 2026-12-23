@@ -623,8 +623,8 @@
       atkRate() { const cap = [1.15, 1.25, 1.35, 1.45][BS.diffRank ? BS.diffRank() : 1]; return Math.min(this.speedK * this.tempo, cap); }
       endAct(quiet) {
         const a = this.act; this.act = null;
-        const live = (t) => t && t.active && t.t < t.ml;
-        if (a && quiet) { for (const t of a.tele || []) { this.offPlinths(t); if (live(t)) G.fx.endTeleLine(t); } this.offPlinths(a.tc); if (live(a.tc)) G.fx.endTelegraph(a.tc); }
+        // (cut short: its warnings, those on the plinths' tops too, and a lance of light on its way down)
+        if (a && quiet) { BS.callOff(this); for (const p of a.pts || []) if (p.m) { this.lancesL.push({ m: p.m, t: 0.4 }); p.m = null; } }
         if (a && a.ray) { a.ray = null; }
         this.T.lift = 0; this.look.charge = 0;
         if (!quiet) this.cd = NUM.cd[Math.min(2, this.phase - 1)];
@@ -653,7 +653,7 @@
           if (lane ? Math.abs(dx * ca - dz * sa) > u.uHW.value + TOPR || Math.abs(dx * sa + dz * ca) > u.uHL.value + TOPR : Math.hypot(dx, dz) > o.r + TOPR) continue;
           if (!G.fx.teleAll().some((z) => !z.active && (z.m.material.uniforms.uLane.value > 0.5) === lane)) return;   // (none to spare: those on the floor come first)
           const c = V(m.position.x, TOP, m.position.z), L = u.uHL.value, q = lane ? G.fx.teleLine(c.clone().add(V(-sa * L, 0, -ca * L)), c.clone().add(V(sa * L, 0, ca * L)), u.uHW.value * 2, left, o.col, clip) : G.fx.telegraph(c, o.r, left, o.col, u.uFan.value < 3.15 ? [m.rotation.y, u.uFan.value] : undefined, clip);
-          if (q) o.ups[i] = [q, q.gen];
+          if (q) { o.ups[i] = [q, q.gen]; if (o.free) BS.loose(q); }
         }
       }
       offPlinths(o) { if (!o || !o.ups || o._pg !== o.gen) return; for (const e of o.ups) if (e && e[0].active && e[0].gen === e[1]) G.fx.endTelegraph(e[0]); o.ups = null; }
@@ -875,7 +875,7 @@
           const m = new THREE.Mesh(new THREE.PlaneGeometry(a.wid * 1.15, a.len * 1.1), this.J.M.heavy); m.renderOrder = 2; m.rotation.x = -Math.PI / 2; m.rotation.z = -Math.atan2(a.f.x, a.f.z);
           const c = a.a0.clone().lerp(a.a1, 0.5); m.position.set(c.x, 0.08, c.z); this.own(m);
           this.heavy = { m, a0: a.a0.clone(), a1: a.a1.clone(), wid: a.wid, t: a.hold, tick: 0, dmg: a.dmg };
-          this.heavy.tl = G.fx.teleLine(a.a0, a.a1, a.wid, a.hold * this.atkRate(), COL.holy); // (the heavy half marked as long as it lasts: it lasts in real time)
+          this.heavy.tl = BS.loose(G.fx.teleLine(a.a0, a.a1, a.wid, a.hold * this.atkRate(), COL.holy)); // (the heavy half marked as long as it lasts: it lasts in real time)
           sfx('gravDrop'); sfx('rumble', 1.2, 0.8); Pl().addShake(0.5);
           for (let i = 0; i < 8; i++) FX().dust(a.a0.clone().lerp(a.a1, i / 7).addScaledVector(a.r, U.rand(-a.wid * 0.4, a.wid * 0.4)), YV, 0xd8d0c0, 6);
         }
@@ -895,6 +895,7 @@
         for (let i = 0; i < 2; i++) if (Math.random() < dt * 14) { const p = h.a0.clone().lerp(h.a1, Math.random()).addScaledVector(T0.set(h.a1.z - h.a0.z, 0, h.a0.x - h.a1.x).normalize(), U.rand(-0.5, 0.5) * h.wid); FX().sparks(p.setY(U.rand(3, 7)), T1.set(0, -1, 0), 1, this.J.v.glow, 9); }
         if (h.t <= 0) this.dropHeavy();
       }
+      putAway() { this.dropHeavy(); }
       dropHeavy() {
         const h = this.heavy; if (!h) return;
         if (h.m.parent) h.m.parent.remove(h.m); this.owned = this.owned.filter((o) => o !== h.m);

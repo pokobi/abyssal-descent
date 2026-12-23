@@ -102,7 +102,7 @@
     return o;
   };
   const rollrock = {
-    id: 'rollrock', k: 'n', lockYaw: true, stop: callOff,
+    id: 'rollrock', k: 'n', lockYaw: true, loose: true, stop: callOff,
     can: (e, t, toT, d) => { if (!(d > 6 && d < 18 && lvl(toT, 1.6))) return null; const f = H.flat(toT.x, toT.z), p = H.onFloor(e.pos); return H.run(p.clone().addScaledVector(f, 1.1), f, d - 1.6) > d - 2.2 ? RK.W : null; },
     begin(e, A, t, toT) {
       const f = (A.f = H.flat(toT.x, toT.z)), p = H.onFloor(e.pos); A.a = p.addScaledVector(f, 1.2); A.L = Math.max(4, H.run(A.a, f, RK.L)); A.b = A.a.clone().addScaledVector(f, A.L);
@@ -240,7 +240,7 @@
   };
   const STD = V(), BLD = V(), FWD = V(0, 0, 1);
   const hands = {
-    id: 'hands', k: 'n', lockYaw: true, stop: callOff,
+    id: 'hands', k: 'n', lockYaw: true, stop: callOff, away: (A) => !!A.on && !A.hit,
     can: (e, t, toT, d) => { if (d > 18) return null; const f = H.floor(t.pos.x, t.pos.y, t.pos.z); return f != null && t.pos.y - f < 1.6 ? HN.W : null; },
     begin(e, A, t) { A.p = H.onFloor(t.pos); A.ids = [newId()]; ring(A, A.p, HN.r, A.wind, 0xa09058); MV.show('graveHands', A.p, A.wind, HN.r, A.ids[0]); MV.sound('graveStir', A.p); },
     update(e, A, dt, tgt) {
@@ -283,7 +283,8 @@
   const BITS = ['skull', 'chest', 'pelvis', 'femP', 'femN', 'humP', 'humN', 'shinP'];
   const bitsMesh = () => { const g = new THREE.Group(), K = G.GFX.bones(); for (const n of BITS) { const j = new THREE.Group(), m = new THREE.Mesh(K[n], mats().bone); K[n].computeBoundingSphere(); m.position.copy(K[n].boundingSphere.center).negate(); m.castShadow = true; j.add(m); g.add(j); } return g; };
   MV.V.boneBurst = (c, r) => {
-    let near = null, best = 1.1; for (const o of E.list) if (o.def && o.def.plan === 'skeleton' && o.model) { const d = Math.hypot(o.pos.x - c.x, o.pos.z - c.z); if (d < best) { best = d; near = o; } } if (near) near.model.group.visible = false;
+    // (the one whose bones they are, by its lit fuse: not another skeleton that stands by it)
+    let near = null, best = 1.1; for (const o of E.list) if (o.def && o.def.plan === 'skeleton' && o.model && MV.has(o, 'boneFuse')) { const d = Math.hypot(o.pos.x - c.x, o.pos.z - c.z); if (d < best) { best = d; near = o; } } if (near) near.model.group.visible = false;
     const L = BITS.map((n, i) => { const a = i / BITS.length * TAU + R(-0.3, 0.3), s = R(2.2, 5.2); return { p: V(c.x + cos(a) * 0.12, c.y + [1.6, 1.2, 0.95, 0.7, 0.7, 1.2, 1.2, 0.4][i], c.z + sin(a) * 0.12), v: V(cos(a) * s, R(2.4, 5.5), sin(a) * s), w: V(R(-11, 11), R(-9, 9), R(-11, 11)), f: null }; });
     const o = out('bits', bitsMesh, function (dt, t) {
       for (let i = 0; i < L.length; i++) { const b = L[i], j = this.g.children[i]; if (b.rest) { b.p.y -= t > 1.5 ? dt * 0.35 : 0; } else { b.v.y -= 13 * dt; b.p.addScaledVector(b.v, dt); j.rotation.x += b.w.x * dt; j.rotation.y += b.w.y * dt; j.rotation.z += b.w.z * dt; const h = H.floor(b.p.x, b.p.y, b.p.z), y = (h == null ? c.y - 9 : h) + 0.06; if (b.v.y < 0 && b.p.y < y) { b.p.y = y; if (b.v.y > -2) b.rest = true; b.v.set(b.v.x * 0.45, -b.v.y * 0.28, b.v.z * 0.45); b.w.multiplyScalar(0.45); } } j.position.copy(b.p); }

@@ -1592,9 +1592,11 @@
         this.model.group.visible = false;
         if (Math.random() < dt * 12) G.fx.dust(V(this.pos.x, G.world.navFloor(this.pos.x, this.pos.z, this.pos.y) + 0.05, this.pos.z), V(0, 1, 0), 0x6a5a48, 2);
         this._rumble = (this._rumble || 0) - dt; if (this._rumble <= 0 && distH < 20) { this._rumble = 0.8; G.sfx.monster(this.pos, 'rumble', 1.4, 0.5); }
+        // (it lost you, or was held, while the ring ran on or went: it does not come up later out of the bare floor there)
+        if (this.erupt && (!this.tele || G.game.time - this.erupt.last > 0.25)) { this.erupt = null; this.atkCd = 0.5; if (this.tele) { G.fx.endTelegraph(this.tele); this.tele = null; } }
         if (!this.erupt && distH < 4 && Math.abs(toT.y) < 2.5 && this.atkCd <= 0) { this.erupt = { t: 0, c: tgt.pos.clone() }; this.erupt.c.y = G.world.navFloor(tgt.pos.x, tgt.pos.z, tgt.pos.y); if (!isFinite(this.erupt.c.y)) this.erupt.c.y = tgt.pos.y; this.tele = G.fx.telegraph(this.erupt.c, 2.6, 0.85, 0xb06020); }
         if (this.erupt) {
-          this.erupt.t += dt;
+          this.erupt.t += dt; this.erupt.last = G.game.time;
           if (this.erupt.t > 0.85) {
             this.pos.x = this.erupt.c.x; this.pos.z = this.erupt.c.z; this.pos.y = this.erupt.c.y;
             this.burrowed = false; this.model.group.visible = true; this.emergeT = 0; this.surfaceT = U.rand(3, 4.5);
@@ -1614,7 +1616,12 @@
       this.surfaceT -= dt;
       if (this.surfaceT <= 0) { this.burrowed = true; G.fx.dust(this.pos, V(0, 1, 0), 0x7a6a50, 12); G.sfx.monster(this.pos, 'rumble', 1.2, 0.7); this.atkCd = 1.5; return out; }
       // above ground: chase & bite
-      if (distH < this.radius + 2.2 && Math.abs(toT.y) < 2 && this.atkCd <= 0 && !this.vel.y) { this.atkCd = 1.2; this.atk = 1; C.damagePlayer(this.dmg * 0.8, { src: 'melee', attacker: this, blA: '噛みつき', pos: this.pos.clone(), elem: this.def.elem }); G.sfx.monster(this.pos, 'snarl', 0.7, 0.8); }
+      if (distH < this.radius + 2.2 && Math.abs(toT.y) < 2 && this.atkCd <= 0 && !this.vel.y) {
+        this.atkCd = 1.2; this.atk = 1; G.sfx.monster(this.pos, 'snarl', 0.7, 0.8);
+        if (tgt.isPlayer) C.damagePlayer(this.dmg * 0.8, { src: 'melee', attacker: this, blA: '噛みつき', pos: this.pos.clone(), elem: this.def.elem });
+        else if (tgt.decoy) tgt.decoy.t -= 1;
+        else if (tgt.ally) tgt.ally.hurt(this.dmg * 0.8);
+      }
       out.x = toT.x / l; out.z = toT.z / l; out.speed = this.speed * 0.7;
       return out;
     }

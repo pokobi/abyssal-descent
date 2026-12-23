@@ -530,7 +530,7 @@
         this.t += dt;
         const Pp = Pl();
         Object.assign(this.ps, POSE0); this.pr = 7; this.mv = 0;
-        tickSlots(this, dt);
+        tickSlots(this, dt); this.tickLands(dt);
         this.minions = this.minions.filter((e) => e.alive);
         this.cd -= dt * this.speedK * this.tempo; if (this.graceT > 0) this.graceT -= dt; if (this.hintT > 0) this.hintT -= dt;
         // what the lantern took is taken off the guardian too; broken, he goes down
@@ -678,13 +678,19 @@
             const T = U.clamp(hd(from, t) / 21, 0.92, 1.3), g = 18;
             const vel = V((t.x - from.x) / T, (t.y - from.y + 0.5 * g * T * T) / T, (t.z - from.z) / T);
             C().spawnProjectile({ kind: 'boulder', pos: from.clone(), vel, grav: g, owner: 'enemy', dmg: DM.clod * 0.5 * this.dmgScale, radius: 0.4, life: T + 0.05, attacker: this.main });
-            a.land.push({ c: t, T: a.t + T * this.atkRate(), done: false, tele: G.fx.telegraph(t, 1.8, T * this.atkRate(), 0xff5030) });
+            a.land.push({ c: t, t: T, done: false }); G.bosses.loose(G.fx.telegraph(t, 1.8, T * this.atkRate(), 0xff5030));
           }
-          G.sfx.whoosh(0.6, 0.7); G.fx.dust(from, V(0, 1, 0), 0x5a4a38, 8);
+          this.lands = a.land; G.sfx.whoosh(0.6, 0.7); G.fx.dust(from, V(0, 1, 0), 0x5a4a38, 8);
         }
-        if (a.land) for (const l of a.land) if (!l.done && a.t >= l.T) { l.done = true; this.blast(l.c, 1.8, DM.clod, 0x7a5a3a); G.fx.dust(l.c.clone().setY(0.2), V(0, 1, 0), 0x5a4a38, 6); }
         return a.land && a.land.every((l) => l.done) && a.t > W + 0.6;
       }
+      // (once thrown it comes down on its marks, whatever becomes of him: his lantern shot out while it is in the air)
+      tickLands(dt) {
+        if (!this.lands) return;
+        for (const l of this.lands) if (!l.done && (l.t -= dt) <= 0) { l.done = true; this.blast(l.c, 1.8, DM.clod, 0x7a5a3a); G.fx.dust(l.c.clone().setY(0.2), V(0, 1, 0), 0x5a4a38, 6); }
+        if (this.lands.every((l) => l.done)) this.lands = null;
+      }
+      putAway() { this.lands = null; }
       // the coffin off his back on its chain (start) and onto it again (back): shared by the coffin's moves
       unhook(a, t, s) { const k = seg(t, 0, 0.5); Object.assign(s, { lm: 2, lx2: lerp(0.25, 0.32, k), ly2: lerp(P.hipY + P.T + 0.25, P.hipY + 0.6, k), lz2: lerp(-0.15, 0.3, k), pit: 0.3, roll: 0.1 }); if (t > 0.3) { s.cm = 1; Object.assign(s, { cx: 0.42, cy: 0.62, cz: 0.32, crx: 0.1, cry: 0.3, crz: 0 }); } }
       // 棺振り回し: the coffin swung round and round on its chain at knee height, the whole floor about him swept (jump the
@@ -847,7 +853,7 @@
         this.lanOut = RELIT;
         const p = this.J.glass.localToWorld(V(0, -0.14, 0));
         G.fx.explosion(p, 1.2, VAR[this.vk].fire[this.phase >= 3 ? 1 : 0], { decal: false }); G.fx.sparks(p, null, 14, 0xffc080, 6); G.sfx.breakObj && G.sfx.breakObj(p, 'ceramic');
-        this.act && this.act.tele && G.fx.endTelegraph && G.fx.endTelegraph(this.act.tele);
+        G.bosses.callOff(this); this.J.clod.visible = false;
         if (this.act && this.act.ring) this.act.ring.sr = null; this.waveR = 0;
         this.act = null; this.stuck = false; this.state = 'stunned'; this.stunT = 0;
         G.ui.toast(`💫 ${this.def.name}のカンテラが砕けた！ 好機だ`, 'good'); G.sfx.monster(this.pos, 'roar', 0.42, 1.1);

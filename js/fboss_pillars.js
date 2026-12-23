@@ -1055,7 +1055,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           if (a.held) this.letGo(false);
           if (a.k === 'camo') { this.pz.camo = 0; }
           if (a.k === 'spin') { this.pz.wheel = 0; this.pz.roll = 0; this.pz.plates = this.phase >= 3 ? 0.35 : 0; this.pz.tuck = 0; }
-          if (a.pill && a.pill.st === 'crack') { a.pill.st = 'up'; a.pill.t = 0; }
+          if (a.pill && a.pill.st === 'crack') this.uncrack(a.pill);
         }
         if (this.tgA) this.tgA = null;
         this.tg.alive = false;
@@ -1063,6 +1063,9 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         if (this.phase >= 3 && !this.dead) this.pz.plates = 0.35;
         this.cd = cd ?? [1.0, 0.85, 0.7][this.phase - 1];
       }
+      // (a pillar about to fall stands again, its lane gone)
+      uncrack(p) { p.st = 'up'; p.t = 0; if (p.lane) G.fx.endTeleLine(p.lane); p.lane = null; }
+      putAway() { for (const o of this.objs.rocks) { o.live = false; o.m.visible = false; o.tele = null; } for (const p of this.pillars) if (p.st === 'crack') this.uncrack(p); }
       tl(a, o) { (a.tl || (a.tl = [])).push(o); return o; }
       attackList() { return ATK.map((a) => a.k); }
       forceAttack(i) {

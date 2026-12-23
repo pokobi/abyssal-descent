@@ -1088,8 +1088,15 @@
   // fan: [which way (as a foe's yaw), how far to each side of it] - only that sector of the circle
   // clip: [x, z, r] - only what of it lies within r of (x, z): the part of a wide one that goes over a plinth, laid at the plinth's top;
   // [x, z, hx, hz]: only what of it lies in that box
+  // (each warning is a handle of its own, the circle under it used again and again: what is kept of one that has run out ends nothing of
+  // whoever has that circle by then)
+  const teleTake = (A) => {
+    let i = A.findIndex((x) => !x.active); if (i < 0) i = 0;
+    const was = A[i]; if (!was.gen) return was;
+    was.active = false; return (A[i] = { m: was.m, v: was.v, t: 0, ml: 1, active: false, gen: was.gen });
+  };
   FX.telegraph = function (p, r, dur, color, fan, clip) {
-    const o = pools.tele.find((x) => !x.active) || pools.tele[0];
+    const o = teleTake(pools.tele);
     o.active = true; o.t = 0; o.ml = dur / (FX.teleK || 1); o.r = r; // teleK: a guardian whose clock runs fast fills its warnings just as fast (they end exactly on the hit)
     o.m.position.set(p.x, p.y + 0.06, p.z);
     const S = (r + 0.5) * 2, u = o.m.material.uniforms; o.m.scale.set(S, 1, S); u.uSX.value = u.uSZ.value = S; u.uR.value = r; u.uFan.value = fan ? fan[1] : 3.2; o.m.rotation.set(0, fan ? fan[0] : 0, 0);
@@ -1101,7 +1108,7 @@
   FX.teleMove = function (o, p, yaw) { if (!o || !o.active) return; o.m.position.set(p.x, p.y + 0.06, p.z); if (yaw !== undefined) o.m.rotation.y = yaw; };
   // a lane from a to b, `width` wide, filling in from a toward b over `dur` seconds
   FX.teleLine = function (a, b, width, dur, color, clip) {
-    const o = pools.teleL.find((x) => !x.active) || pools.teleL[0];
+    const o = teleTake(pools.teleL);
     const dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz) || 0.01;
     o.active = true; o.t = 0; o.ml = dur / (FX.teleK || 1);
     o.m.position.set((a.x + b.x) / 2, (a.y || 0) + 0.07, (a.z + b.z) / 2);
@@ -1110,10 +1117,10 @@
     teleSet(o, color, clip); tvSet(o, width / 2, width / (width + 1), len / (len + 1)); o.m.visible = true;
     return o;
   };
-  FX.endTeleLine = function (o) { if (o) { o.active = false; o.m.visible = false; } };
+  FX.endTeleLine = function (o) { if (o && o.active) { o.active = false; o.m.visible = false; } };
   FX.clearTelegraphs = function () { for (const t of pools.teleL) { t.m.visible = false; t.active = false; } for (const t of pools.tele) { t.m.visible = false; t.active = false; } };
   FX.teleAll = () => pools.tele.concat(pools.teleL); // (every warning, live or not: multiboss.js ends one guardian's own)
-  FX.endTelegraph = function (o) { if (o) { o.active = false; o.m.visible = false; } };
+  FX.endTelegraph = function (o) { if (o && o.active) { o.active = false; o.m.visible = false; } };
   FX.beam = function (a, b, color, width, life) {
     const o = pools.beam.find((x) => x.t <= 0) || pools.beam[0];
     o.m.position.copy(a); o.m.lookAt(b);

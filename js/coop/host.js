@@ -192,6 +192,8 @@
       if (this._blT <= 0 || this.barLOS === undefined) { this._blT = 0.2 + Math.random() * 0.1; this.barLOS = !this.removed && !!G.world && G.world.los(V(this.pos.x, this.pos.y + this.height * 0.7, this.pos.z), P.chestPos()); }
       return r;
     };
+    // what had left a foe's hand when it was stopped goes on toward the one that foe goes for, as its own turn would (foemoves.js)
+    if (G.FoeMoves) G.FoeMoves.toward = (e, fn) => { const rp = K.live && !e.ally ? pick(e) : null; return rp ? withTarget(rp, fn) : fn(); };
     // each guest gets a path field of its own, so foes find the way round walls to them as well
     function updateFields(dt) {
       K._fT = (K._fT || 0) - dt;

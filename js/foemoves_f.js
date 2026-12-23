@@ -134,7 +134,7 @@
     o.g.position.copy(c); o.step(0, 0);
   };
   const ring = {
-    id: 'ring', k: 'n', melee: true, lockYaw: true,
+    id: 'ring', k: 'n', melee: true, lockYaw: true, away: (A) => A.g0 !== undefined,
     can: (e, t, toT, d) => (d < RG.r - 0.6 && lvl(toT, 1.6) ? RG.W : null),
     begin(e, A) { A.p = H.onFloor(e.pos); H.ring(A, A.p, RG.r, A.wind, SUN); G.sfx.stoneGrind(e.pos, 0.35); },
     update(e, A, dt, tgt) {
@@ -289,7 +289,7 @@
     });
   };
   const spatter = {
-    id: 'spatter', k: 'n', lockYaw: true,
+    id: 'spatter', k: 'n', lockYaw: true, away: (A) => !!A.gone,
     can: (e, t, toT, d) => (d > 5.8 && d < 14 && lvl(toT, 4) && H.floor(t.pos.x, t.pos.y, t.pos.z) != null ? SPT.W : null),
     // where you stand, and two more places a stride and a half off it, to either side where there is floor
     begin(e, A, t, toT) {

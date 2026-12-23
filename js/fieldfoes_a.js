@@ -368,6 +368,7 @@
   // ---------------------------------------------------------------- 牢番 (城門)
   const JAIL = { R: 1.5, hold: 2.0, cageH: 3.4, shoveL: 3.2, shoveW: 1.6, knock: 12 };
   const jailCage = {
+    stop(A) { if (A.c && !A.done) show('off', 'cg', arr(A.c)); },
     can(e, tgt, toT, d) {
       if (d < 3.5 || d > 12 || Math.abs(toT.y) > 3 || !e.hasLOS) return null;
       const c = spotOf(tgt.pos); if (!c || !headroom(c, JAIL.R, JAIL.cageH)) return null;
@@ -508,7 +509,7 @@
     let o = pool[k].find((q) => !q.on);
     if (!o) { o = { g: BUILD[k](), on: false }; pool[k].push(o); }
     if (o.g.parent !== G.scene) G.scene.add(o.g);
-    o.on = true; o.g.visible = true; o.t = 0; o.k = k; live.push(o);
+    o.on = true; o.g.visible = true; o.t = 0; o.k = k; o.up = null; o.hit = o.taut = o.shut = false; live.push(o);
     return o;
   };
   const drop = (o) => { o.on = false; o.g.visible = false; };
@@ -528,6 +529,8 @@
     ln(from, to, T) { const o = take('ln'); o.a = v3(from); o.b = v3(to); o.T = T; },
     cg(c, r, wind, hold) { const o = take('cg'); o.c = v3(c); o.r = r; o.T = wind; o.hold = hold; o.g.scale.set(r, 1, r); },
     bl(from, c, home, tf, tw, tr) { const o = take('bl'); o.a = v3(from); o.c = v3(c); o.h = v3(home); o.tf = tf; o.tw = tw; o.tr = tr; },
+    // one hung up there and not let down yet, whose blow will not come: drawn up out of sight (the cage)
+    off(k, c) { const p = v3(c); for (const o of live) if (o.on && o.k === k && o.up == null && o.t < o.T && o.c && o.c.distanceTo(p) < 0.1) { o.up = o.t; o.y0 = o.g.position.y; } },
     ky(from, pts, c, tf, tw, th, tc) { const o = take('ky'); o.a = v3(from); o.p = pts.map(v3); o.c = v3(c); o.tf = tf; o.tw = tw; o.th = th; o.tc = tc; },
   };
   const show = (k, ...args) => { FXS[k](...args); if (FA.net) FA.net([k, args]); };
@@ -583,10 +586,11 @@
   };
   // (fieldbody_c.js: the lantern, the ball and the cage made to match the bodies)
   FA.BUILD = BUILD; FA.TICK = TICK;
+  const drawn = (o) => { const u = (o.t - o.up) / 0.5; o.g.position.y = o.y0 + u * u * 6; return u < 1; };
   const vu0 = G.vfx.update;
   G.vfx.update = function (dt) {
     const r = vu0.apply(this, arguments);
-    for (let i = live.length - 1; i >= 0; i--) { const o = live[i]; o.t += dt; if (!o.on || !TICK[o.k](o)) { drop(o); live.splice(i, 1); } }
+    for (let i = live.length - 1; i >= 0; i--) { const o = live[i]; o.t += dt; if (!o.on || !(o.up == null ? TICK[o.k] : drawn)(o)) { drop(o); live.splice(i, 1); } }
     return r;
   };
   // a new area: all of it gone, and nothing still held on you

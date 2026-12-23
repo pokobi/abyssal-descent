@@ -674,24 +674,24 @@
     return { t, ice, slow };
   }
   // a move ended from outside: its own end where it has one, and seen again if it was hidden (a blink, a sink into its shadow: a
-  // guardian of the halls ends those itself, bosses4.js blink)
+  // guardian of the halls ends those itself, bosses4.js blink). Its warnings on the floor go out with it, and what it had drawn over a
+  // place for as long as the move lasts (a.fx); where the warnings lay is returned
   H.stop = function (b, cd) {
+    const a = b.act; for (const f of (a && a.fx) || []) if (f && f.end) f.end(0.3);
     if (typeof b.end === 'function') b.end(cd); else b.act = null;
     b.act = null; b.cd = Math.max(b.cd || 0, cd);
     if (b.root) b.root.visible = true;
     if (b.main && !(b.totems && b.totems.length)) b.main.invuln = false;
     if (b.shade) b.shade.visible = false;
+    return BS.callOff(b);
   };
   // (held: a guest is told, coop/host.js, and shows it on its own copy's bar; the warnings put away go out there too, by where they lay)
   H.held = function () {};
   const hidden = (b) => (b.root && !b.root.visible) || !!(b.main && b.main.invuln);
   // what it was doing put away: its own end of a move where it has one (back on its feet, back to its height)
   function fold(b) {
-    H.stop(b, 0.5);
+    const gone = H.stop(b, 0.5);
     b.hY = 0; b.hYbase = 0; b.charging = false; b.mv = 0;
-    // (its warnings on the floor go out with it: each is marked with whose it is, multiboss.js)
-    const gone = [];
-    for (const o of G.fx.teleAll()) if (o.active && o.mbOwner === b) { gone.push([+o.m.position.x.toFixed(2), +o.m.position.z.toFixed(2)]); G.fx.endTelegraph(o); }
     if (b.state === 'stunned') b.state = 'fight';
     if (!(b.S && b.S.fly)) b.y = 0;
     if (b.pos) b.pos.y = H.feet(b);

@@ -113,10 +113,10 @@
     if (!BS.bigOwner || BS.bigOwner === b) { BS.bigOwner = b; return; }
     // (a big move begun some other way while another's runs: called off before it shows anything more)
     if (b.end) b.end(0.4); else b.act = null;
-    for (const t of made) G.fx.endTelegraph(t);
+    for (const t of made) if (!t.free) G.fx.endTelegraph(t);
   }
 
-  // ---------------- what each guardian makes (so one's fall takes only its own) ----------------
+  // ---------------- what each guardian makes (so one's fall, or one's move cut short, takes only its own) ----------------
   let ctx = null;
   const tg = G.fx.telegraph, tl = G.fx.teleLine;
   const tagT = (o) => { if (o) { o.mbOwner = ctx; if (ctx) made.push(o); } return o; };
@@ -124,10 +124,24 @@
   G.fx.telegraph = function () { return tagT(tg.apply(G.fx, arguments)); };
   G.fx.teleLine = function () { return tagT(tl.apply(G.fx, arguments)); };
   const C = G.combat, sp = C.spawnProjectile, zn = C.zone;
-  C.spawnProjectile = function () { const p = sp.apply(C, arguments); if (p && ctx) p.mbOwner = ctx; return p; };
+  // (what a shot leaves where it ends - a pool of acid - is its shooter's too, though it ends in the shots' own turn)
+  C.spawnProjectile = function () {
+    const p = sp.apply(C, arguments); if (!p || !ctx) return p;
+    const me = (p.mbOwner = ctx), f = p.onEnd;
+    if (f) p.onEnd = function () { const c0 = ctx; ctx = me; try { return f.apply(this, arguments); } finally { ctx = c0; } };
+    return p;
+  };
   C.zone = function () { const z = zn.apply(C, arguments); if (z && ctx) z.mbOwner = ctx; return z; };
   const es = G.enemies.spawn;
   G.enemies.spawn = function () { const e = es.apply(G.enemies, arguments); if (e && ctx) e.mbOwner = ctx; return e; };
+  // a move cut short: every warning of b's still on the floor goes out with it, but for those of what is already in the air (BS.loose:
+  // a stone thrown, an icicle falling - it comes down there whatever becomes of its thrower). Returns where they lay, [x, z] each
+  BS.loose = (o) => { if (o) o.free = true; return o; };
+  BS.callOff = function (b) {
+    const gone = [];
+    for (const o of G.fx.teleAll()) if (o.active && o.mbOwner === b && !o.free) { gone.push([+o.m.position.x.toFixed(2), +o.m.position.z.toFixed(2)]); G.fx.endTelegraph(o); }
+    return gone;
+  };
   const purge0 = BS.purgeHazards;
   BS.purgeHazards = function (b) {
     const rest = BS.list.filter((q) => q && q !== b && !q.dead && !q._gone);
@@ -162,6 +176,8 @@
     if (!b._held) {
       b._held = true;
       if (b.act) { if (b.end) b.end(b.cd); else b.act = null; }
+      // (nothing of its own comes down while it waits: a duel clears the hall of all the rest, duel.js)
+      BS.callOff(b); if (b.putAway) b.putAway();
       b.hYbase = 0; b.hY = 0; if (b.root) b.root.visible = true;
     }
     const r = BS.radiusOf(b), want = d.R + r + 2.5;
@@ -206,7 +222,8 @@
   // ---------------- the loop ----------------
   let duelWas = null;
   BS.tick = function (dt) {
-    if (BS.list.length < 2) { ctx = null; return BS.update(dt); }
+    // (one by itself: what it makes is marked as its own too)
+    if (BS.list.length < 2) { ctx = BS.active; made = []; try { return BS.update(dt); } finally { ctx = null; } }
     const D = G.Duel, auth = !D || D.authority;
     let duel = D && D.cur;
     if (duel && auth && !BS.inFight(duel.b)) { D.abort(); duel = null; }

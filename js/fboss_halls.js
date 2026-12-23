@@ -835,7 +835,9 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       sever(a) {
         if (!a.alive) return;
         a.alive = false; a.part.alive = false;
-        if (this.act && this.act.uses && this.act.uses.includes(a.key)) this.end(1.0);
+        // (the run of three strikes with whatever arm its blow of the moment uses: that one's arms count as its own)
+        const u = this.act && [].concat(this.act.uses || [], (this.act.sub && this.act.sub.uses) || []);
+        if (u && u.includes(a.key)) this.end(1.0);
         if (this.act2 && this.act2.uses && this.act2.uses.includes(a.key)) this.endUpper(1.0);
         this.root.updateMatrixWorld(true);
         const at = a.sh.getWorldPosition(V());
@@ -1347,6 +1349,8 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       // 六腕の連撃: the sword, the spear and the hammer one after another, each sooner than alone
       a_combo(a, dt) {
         if (!a.list) { a.list = ['sweep', 'thrust', 'slam'].filter((k) => this.has(ATK.find((q) => q.k === k))); a.j = 0; a.sub = null; this.tip('combo', '⚠ 連撃'); }
+        // (one whose arm has gone since: passed over)
+        if (!a.sub) while (a.j < a.list.length && !this.has(ATK.find((q) => q.k === a.list[a.j]))) a.j++;
         if (!a.sub) { if (a.j >= a.list.length) return true; const k = a.list[a.j]; a.sub = { k, t: 0, quick: true, tl: [] }; }
         a.sub.t += dt * this.rate();
         let done = true; try { done = this['a_' + a.sub.k](a.sub, dt); } catch (e) { console.error(e); done = true; }

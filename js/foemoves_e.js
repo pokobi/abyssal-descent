@@ -119,7 +119,7 @@
     const s = V(dir.z, 0, -dir.x); for (let i = -2; i <= 2; i++) FX().dust(a.clone().addScaledVector(s, i * 0.45).setY(a.y - 0.2), dir.clone().multiplyScalar(0.8).setY(0.35), 0x8a7f6c, 2);
   };
   const crescent = {
-    id: 'crescent', k: 'n', lockYaw: true,
+    id: 'crescent', k: 'n', lockYaw: true, away: (A) => !!A.t0,
     can(e, t, toT, d) { if (d < 8 || d > 18 || Math.abs(toT.y) > 1.5) return null; return H.run(H.onFloor(e.pos), H.flat(toT.x, toT.z), d) > d - 1.2 ? 0.7 : null; },
     begin(e, A, t, toT, d) {
       e.setCloak(false); A.d = H.flat(toT.x, toT.z); A.yaw = Math.atan2(toT.x, toT.z); A.p = H.onFloor(e.pos); A.L = H.run(A.p, A.d, CR.L); A.got = [];
@@ -285,7 +285,7 @@
   });
   MV.V.spew = (p, d) => { FX().dust(p, d.clone().multiplyScalar(2.2).setY(0.3), 0x6a5a48, 14); for (let i = 0; i < 16; i++) { const a = R(-0.5, 0.5), c = Math.cos(a), s = sin(a), v = R(4, 11); FX().norm.spawn(p.x, p.y, p.z, (d.x * c - d.z * s) * v, R(0, 3.2), (d.x * s + d.z * c) * v, R(0.5, 0.9), R(0.05, 0.11), 0.05, 0.26, 0.21, 0.16, 1, 9, 0.4); } };
   const spew = {
-    id: 'spew', k: 'n', lockYaw: true,
+    id: 'spew', k: 'n', lockYaw: true, loose: false,   // (its rocks are shots of their own)
     can: (e, t, toT, d) => (!e.burrowed && e.grounded && d >= 5 && d <= 14 && Math.abs(toT.y) < 2.5 ? SP.W : null),
     begin(e, A, t, toT) {
       A.d = H.flat(toT.x, toT.z); A.yaw = Math.atan2(toT.x, toT.z); A.p = H.onFloor(e.pos); A.to = t.pos.clone(); A.cd = e._spewCd || 0;

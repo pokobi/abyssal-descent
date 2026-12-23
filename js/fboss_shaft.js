@@ -477,7 +477,7 @@
 
       // ---------------------------------------------------------------- fallen: its wings shot through, it drops and lies sprawled
       beginDown() {
-        this.state = 'down'; this.dT = 0; this.act = null; this.wingAcc = 0; this.a0 = this.alt; this.ringsOff();
+        this.state = 'down'; this.dT = 0; this.act = null; this.wingAcc = 0; this.a0 = this.alt; this.ringsOff(); G.bosses.callOff(this);
         G.sfx.monster(this.pos, 'screech', 0.5, 1.1); G.ui.toastSmall('💫 翼を撃ち抜いた — 墜ちる！');
       }
       updDown(dt) {

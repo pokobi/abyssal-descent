@@ -12,7 +12,7 @@
   G.vfx.clear = function () { clr0.apply(this, arguments); for (const o of live) done(o); live.length = 0; };
   const pool = {};
   // one of a kind (make() builds its group), out for as long as step says
-  const out = (kind, make, step) => { const L = pool[kind] || (pool[kind] = []); let o = L.find((x) => !x.on); if (!o) { o = { g: make(), on: false }; L.push(o); } o.on = true; o.t = 0; o.step = step; o.g.visible = true; G.scene.add(o.g); live.push(o); return o; };
+  const out = (kind, make, step) => { const L = pool[kind] || (pool[kind] = []); let o = L.find((x) => !x.on); if (!o) { o = { g: make(), on: false }; L.push(o); } o.on = true; o.t = 0; o.step = step; o.om = null; o.g.visible = true; G.scene.add(o.g); live.push(o); return o; };
 
   // ------------------------------------------------ the limbs of the bodies of fieldbody_*.js (their own reach and step), laid over what they do: k how far
   const dO = () => new THREE.Object3D(), dA = { sh: dO(), el: dO(), hand: dO() }, dL = { hip: dO(), kn: dO(), an: dO() }, pole = V(), T1 = V(), QA = new THREE.Quaternion(), QB = new THREE.Quaternion();
@@ -130,7 +130,7 @@
   MV.V.cask = (a, b, T) => { const h = 1.1 + a.distanceTo(b) * 0.09, w = R(0, 6.283); out('cask', cask, function (dt, t) { const u = Math.min(1, t / T), g = this.g; g.position.lerpVectors(a, b, u); g.position.y += 4 * h * u * (1 - u); g.rotation.set(t * 9, w, t * 3); wick(g, dt, true); return u < 1; }); };
   MV.S.caskBoom = (pos) => { G.sfx.explosion(pos, 0.7); G.sfx.fire(pos, true); };
   const oil = {
-    id: 'cask', k: 'b',
+    id: 'cask', k: 'b', away: (A) => !!A.gone,
     can(e, t, toT, d) { if (d < 9 || d > 16) return null; const f = H.floor(t.pos.x, t.pos.y, t.pos.z); if (f == null || t.pos.y - f > 1.5) return null; const a = e.centerPos(), b = V(t.pos.x, f + 1.2, t.pos.z), m = a.clone().lerp(b, 0.5); m.y += 2.4; return H.sees(a, m) && H.sees(m, b) ? CK.W : null; },
     begin(e, A, t, toT, d) { A.c = H.onFloor(t.pos); A.T = 0.5 + d * 0.022; H.ring(A, A.c, CK.r, CK.W + A.T, 0xff7a30); G.sfx.monster(e.pos, e.def.sound, e.def.pitch, 0.8); },
     update(e, A, dt, tgt, toT, d, inWind) {
@@ -219,7 +219,8 @@
     return g;
   };
   MV.WARM.push(() => stoneHand());
-  MV.V.omen = (c, T) => { out('none', () => new THREE.Group(), function (dt, t) { const k = t / T; if (Math.random() < dt * (12 + 34 * k)) { const a = R(0, 6.283), r = Math.sqrt(Math.random()) * HD.r * 0.85, x = c.x + Math.cos(a) * r, z = c.z + sin(a) * r; FX().norm.spawn(x, c.y + 0.05, z, R(-0.3, 0.3), R(1, 1.6 + 1.4 * k), R(-0.3, 0.3), 0.5, R(0.03, 0.075), 0.03, 0.33, 0.32, 0.31, 1, 9, 0.2); if (Math.random() < 0.3) FX().dust(V(x, c.y + 0.05, z), V(0, 0.5, 0), 0x6a665e, 1); } return t < T; }); };
+  MV.V.omenOff = (c) => { for (const o of live) if (o.om && o.om.distanceTo(c) < 0.05) o.step = () => false; };
+  MV.V.omen = (c, T) => { const o1 = out('none', () => new THREE.Group(), function (dt, t) { const k = t / T; if (Math.random() < dt * (12 + 34 * k)) { const a = R(0, 6.283), r = Math.sqrt(Math.random()) * HD.r * 0.85, x = c.x + Math.cos(a) * r, z = c.z + sin(a) * r; FX().norm.spawn(x, c.y + 0.05, z, R(-0.3, 0.3), R(1, 1.6 + 1.4 * k), R(-0.3, 0.3), 0.5, R(0.03, 0.075), 0.03, 0.33, 0.32, 0.31, 1, 9, 0.2); if (Math.random() < 0.3) FX().dust(V(x, c.y + 0.05, z), V(0, 0.5, 0), 0x6a665e, 1); } return t < T; }); o1.om = c.clone(); };
   MV.V.grab = (c, yaw) => {
     const o = out('hand', stoneHand, function (dt, t) {
       const up = ease(t / 0.09), cl = ease((t - 0.05) / 0.17), dn = ease((t - 0.52) / 0.3), g = this.g; g.position.set(c.x, c.y - 1.5 * (1 - up) - 1.6 * dn, c.z);
@@ -235,6 +236,7 @@
   });
   const chase = {
     id: 'hands', k: 'b', own: false, quiet: true,
+    stop(A) { for (const o of A.L || []) if (!o.hit) MV.mirror(() => MV.show('omenOff', o.c)); },
     can: (e, t, toT, d) => (d < 18 && H.floor(t.pos.x, t.pos.y, t.pos.z) != null ? HD.W : null),
     begin(e, A) { A.n = 0; A.L = []; G.sfx.monster(e.pos, e.def.sound, e.def.pitch * 1.1, 0.8); },
     update(e, A, dt, tgt) {

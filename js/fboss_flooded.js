@@ -969,6 +969,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           for (const s of a.st || []) this.freeStrike(s);
           if (a.arm) { a.arm.busy = null; a.arm.planted = false; a.arm.c3n.visible = true; }
           if (a.arm2) { a.arm2.busy = null; }
+          if (a.stir) for (const m of a.stir) if (m.busy === a) m.busy = null; // (the arms that stir the whirl)
           if (a.held) this.letGo(a, false);
           if (a.drum && a.drum.state === 'held') { a.drum.state = 'off'; a.drum.m.visible = false; }
           if (a.k === 'dive' && this.under) { this.under = false; this.setFlag(1, false); this.lift = 0; this.liftRate = 3; }
@@ -1441,9 +1442,12 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         }
         return false;
       }
-      extraDispose() {
+      putAway() {
         for (const g of this.objs.globs) { g.live = false; g.m.visible = false; g.mk.visible = false; }
-        for (const d of this.objs.drums) { d.state = 'off'; d.m.visible = false; }
+        for (const d of this.objs.drums) { d.state = 'off'; d.m.visible = false; d.m.scale.setScalar(1); }
+      }
+      extraDispose() {
+        this.putAway();
         const P = Pl(); if (P && P.dragT > 0 && this.act && this.act.held) P.dragT = 0;
         if (this.J) this.J.vortex.visible = false;
       }

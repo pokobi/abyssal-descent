@@ -132,6 +132,14 @@
       this.root.visible = true; this.main.invuln = false; this.winding = false; this.charging = false; this.diving = false;
       if (this.shade) this.shade.visible = false;
       if (this.S.fly) this.wantY = this.S.fly;
+      this.tidy();
+    }
+    // what an attack had put into the hall (shadow copies, wisps still about it, the ring of its spin) goes with it; the shadow it sinks
+    // into is its own and stays, out of sight
+    tidy() {
+      const keep = this.shade && this.objs.includes(this.shade);
+      for (const o of this.objs) if (o !== this.shade) { if (o.parent) o.parent.remove(o); if (o.userData.m) o.userData.m.dispose(); }
+      this.objs = keep ? [this.shade] : [];
     }
     hit(dmg, src, pos, elem) { this.hurtPlayer(dmg, src, pos, elem); }
     // move in a straight line (walls stop it); returns the collider that stopped it, if any

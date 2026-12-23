@@ -1431,7 +1431,7 @@
         for (let k = 0; k < 3; k++) {
           const a = Math.random() * Math.PI * 2, r = k ? U.rand(3, 5.5) : 0, q = tgt.pos.clone().add(V(Math.cos(a) * r, 0, Math.sin(a) * r));
           const fy = G.world.floorBelow(q.x, tgt.pos.y + 2, q.z); if (!isFinite(fy) || fy < tgt.pos.y - 6) continue; q.y = fy;
-          A.spots.push(q); A.teles.push(G.fx.telegraph(q.clone().setY(q.y + 0.02), R, A.wind + 0.2, 0xd09050));
+          A.spots.push(q); A.teles.push(G.fx.telegraph(q.clone().setY(q.y + 0.02), R, A.wind, 0xd09050));
         }
         G.sfx.stoneGrind(e.pos, 0.6);
       }
@@ -1454,7 +1454,7 @@
     can: (e, tgt, toT, d) => (d < e.def.range ? 1.0 : null),
     update(e, A, dt, tgt, toT, d, inWind) {
       const R = 2.6;
-      if (!A.c) { A.c = tgt.pos.clone(); const fy = G.world.floorBelow(A.c.x, A.c.y + 1, A.c.z); if (isFinite(fy) && fy > -50) A.c.y = fy; e.tele = G.fx.telegraph(A.c.clone().setY(A.c.y + 0.03), R, A.wind + 0.15, 0xb070ff); }
+      if (!A.c) { A.c = tgt.pos.clone(); const fy = G.world.floorBelow(A.c.x, A.c.y + 1, A.c.z); if (isFinite(fy) && fy > -50) A.c.y = fy; e.tele = G.fx.telegraph(A.c.clone().setY(A.c.y + 0.03), R, A.wind, 0xb070ff); }
       if (inWind) { e.yaw = Math.atan2(toT.x, toT.z); return { x: 0, z: 0 }; }
       if (!A.done) {
         A.done = true; e.atk = 1; if (e.tele) { G.fx.endTelegraph(e.tele); e.tele = null; }

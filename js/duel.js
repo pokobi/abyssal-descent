@@ -153,7 +153,7 @@
   D.nameOf = () => 'あなた';
   function stopBoss(b) {
     b.act = null; b.hYbase = 0; b.hY = 0; b.root.visible = true; if (b.main) b.main.invuln = false;
-    if (b.duelStyle.sys === 'agile') { b.pose = 'idle'; b.winding = false; b.charging = false; b.diving = false; if (b.shade) b.shade.visible = false; } else { b.pose = { n: null, k: 0 }; b.state = 'fight'; }
+    if (b.duelStyle.sys === 'agile') { b.pose = 'idle'; b.winding = false; b.charging = false; b.diving = false; if (b.shade) b.shade.visible = false; if (b.tidy) b.tidy(); } else { b.pose = { n: null, k: 0 }; b.state = 'fight'; }
     b.mv = 0;
   }
   D.finish = function (broke) {

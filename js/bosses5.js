@@ -279,7 +279,7 @@
   // an inward pull that ends in a crushing burst
   atk.gravity = function (a, dt) {
     const P = Pl(), W = a.wind || 0.8, dur = a.dur || 1.7, R = a.r || 7, col = a.col || 0x9a50ff;
-    if (!a.c) { a.c = this.pos.clone().setY(0); a.tele = FX().telegraph(a.c, R, W + dur, col); sfxCast(this, a); pose(this, 1); const rate = this.atkRate ? this.atkRate() : 1; G.vfx.area(a.c.clone(), R, 'gravity', (W + dur) / rate, { alpha: 0.75 }); G.vfx.vortex(a.c.clone(), R, (W + dur) / rate); }
+    if (!a.c) { a.c = this.pos.clone().setY(0); a.tele = FX().telegraph(a.c, R, W + dur, col); sfxCast(this, a); pose(this, 1); const rate = this.atkRate ? this.atkRate() : 1; a.fx = [G.vfx.area(a.c.clone(), R, 'gravity', (W + dur) / rate, { alpha: 0.75 }), G.vfx.vortex(a.c.clone(), R, (W + dur) / rate)]; }
     if (a.t < W) return false;
     const e = a.t - W;
     if (e < dur) {

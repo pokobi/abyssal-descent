@@ -614,7 +614,7 @@
       }
       // an attack cut short (a phase passed, the crust burst): nothing of it is left standing
       cancelAct() {
-        const a = this.act; if (a) this.endAct(a);
+        const a = this.act; if (a) this.endAct(a); BS.callOff(this);
         this.body.untargetable = false; this.sinkT = 0; this.flatT = 0; this.slickK = 0; this.wr[0] = this.wr[1] = 0; this.squat = 0; this.heave = 0;
         if (!this.flyStuck) this.flyJ.visible = false;
         if (!this.backGir.visible && !(this.regrowT > 0)) this.regrowT = 5;
@@ -747,7 +747,7 @@
           const to = P.pos.clone().setY(0).add(lead).add(a.i ? V(U.rand(-3, 3), 0, U.rand(-3, 3)) : V());
           { const w = this.world; to.x = U.clamp(to.x, 3, w.W - 3); to.z = U.clamp(to.z, 3, (w.arenaD || w.D) - 3); }
           const T = 1.05 + a.i * 0.08, g = 16, vel = to.clone().sub(from).divideScalar(T); vel.y += 0.5 * g * T;
-          G.fx.telegraph(to, 2.5, T * (G.fx.teleK || 1), 0xff6a20); // (a shot flies in real seconds)
+          BS.loose(G.fx.telegraph(to, 2.5, T * (G.fx.teleK || 1), 0xff6a20)); // (a shot flies in real seconds)
           const me = this;
           G.combat.spawnProjectile({ kind: 'bigfire', pos: from, vel, grav: g, owner: 'enemy', dmg: NUM.dmg.spit * this.dmgScale, radius: 0.6, explode: 2.5, attacker: this.body, life: 4, elem: 'fire',
             onEnd(p) { if (!me.dead) G.combat.zone(p.pos.clone().setY(0), 2.4, 6, 'fbmelt', NUM.dps.spitPool * me.dmgScale, { enemy: true, elem: 'fire' }); } });
@@ -916,10 +916,11 @@
           const d = V(this.pos.x - m.x, 0, this.pos.z - m.z); const l = d.length() || 1; d.divideScalar(l);
           const o = m.clone().addScaledVector(d, 1.2), len = Math.min(l - 4, 28);
           if (len < 4) continue;
-          G.fx.teleLine(o, o.clone().addScaledVector(d, len), 2.4, 1.3, 0xff5a20);
+          BS.loose(G.fx.teleLine(o, o.clone().addScaledVector(d, len), 2.4, 1.3, 0xff5a20));
           (this.pq = this.pq || []).push({ o, d, len, s: 0, t: -1.3 });
         }
       }
+      putAway() { this.pq = null; }
       tickPours(dt) {
         if (!this.pq) return;
         for (let i = this.pq.length - 1; i >= 0; i--) {

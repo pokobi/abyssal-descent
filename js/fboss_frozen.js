@@ -853,9 +853,10 @@
         const w = this.world; p.x = U.clamp(p.x, 2, w.W - 2); p.z = U.clamp(p.z, 2, (w.arenaD || w.D) - 2); p.y = 0;
         if (!floorOK(p.x, p.z)) return;
         const slot = this.falls.length < 10 ? this.falls.length : this.falls.findIndex((f) => !f.live); if (slot < 0) return;
-        G.fx.telegraph(p.clone(), 1.6, T, 0xff5030);
+        G.bosses.loose(G.fx.telegraph(p.clone(), 1.6, T, 0xff5030));
         this.falls[slot] = { p: p.clone(), t: 0, T, live: true, i: slot };
       }
+      putAway() { for (const f of this.falls) if (f) f.live = false; for (const w of this.rings) if (w) w.live = false; }
       tickFalls(dt) {
         const P = Pl(), top = 20;
         for (const f of this.falls) {
@@ -874,7 +875,7 @@
       breakChest(t, why) {
         const p = this.J.body.localToWorld(V(0, -0.45, 2.75));
         G.fx.explosion(p, 1.6, VAR[this.vk].glow, { decal: false }); G.fx.debris(p, this.M.ice, 12, 0.3, 7); G.fx.sparks(p, null, 16, 0xe0f4ff, 7); G.sfx.frostBreak();
-        if (this.act && this.act.tele && G.fx.endTelegraph) G.fx.endTelegraph(this.act.tele);
+        G.bosses.callOff(this);
         this.J.breath.visible = false;
         this.act = null; this.run = 0; this.state = 'stunned'; this.stunT = 0; this.stunLen = t; this.openT = OPEN; this.chestOut = true; this.chestP.hp = 0; this.chHp = 0;
         G.ui.toast(why === 'crash' ? `💫 ${this.def.name}が壁に激突した！ 胸の氷が割れた` : `💫 ${this.def.name}の胸の氷が砕けた！ 心臓を撃て`, 'good'); G.sfx.monster(this.pos, 'roar', 0.5, 0.9);
@@ -884,7 +885,7 @@
         G.fx.explosion(p, 2.5, 0xbfe8ff, { decal: false }); G.fx.debris(p, this.M.ice, 14, 0.4, 8); G.fx.dust(p.clone().setY(0.5), UP, 0xd8e8f0, 16);
         G.sfx.explosion(p, 1.4); Pl().addShake(0.8);
         if (this.phase < 3) this.breakChest(CRASH, 'crash');
-        else { this.act = null; this.run = 0; this.state = 'stunned'; this.stunT = 0; this.stunLen = CRASH; G.ui.toast(`💫 ${this.def.name}が壁に激突した！`, 'good'); }
+        else { G.bosses.callOff(this); this.act = null; this.run = 0; this.state = 'stunned'; this.stunT = 0; this.stunLen = CRASH; G.ui.toast(`💫 ${this.def.name}が壁に激突した！`, 'good'); }
       }
       refreeze() { const ch = this.chestP; ch.maxHp = Math.round(this.maxHp * CHEST); ch.hp = ch.maxHp; this.chHp = ch.hp; this.chMx = ch.maxHp; this.openT = 0; this.chestOut = false; G.sfx.ice(this.pos); const p = this.J.body.localToWorld(V(0, -0.45, 2.75)); G.fx.sparks(p, null, 10, 0xe0f4ff, 3); }
       // down: the forelegs give, the head on the floor, then it heaves itself up

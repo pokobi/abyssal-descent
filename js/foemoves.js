@@ -18,6 +18,10 @@
 //                    (A.wind over). It gives back { x, z, speed } (MV.STAND: stays) and ends itself with MV.end(e, cd)
 //   charge           gathered for that long (can's wind is not read); done(e, A, tgt, toT, d) when it is through; buff: one of MV.B
 //   melee, blind, once, lockYaw, after (the rest after a charge), w (a weight of its own)
+//   stop(A)          the pictures of a move that will not come, taken away (its marks on the floor go by themselves)
+//   away(A)          true once what it sends is off by itself (a cask thrown, arrows in the air): that goes on to its end whatever is done to
+//                    the one who sent it. (An old attack says so itself, by A.thrown, A.let or A.fell)
+//   loose            held by ice or by the foot while it strikes, it is over, whether a mark of it is still out or not; false: never for that
 //   pose(e, J, q)    how the body stands in it, on every screen, laid over its own standing and walking (q.add / q.to); own: false keeps the
 //                    kind's own wind-up and blow under it
 //   fx(e, q)         what comes off the body meanwhile, every frame, on every screen
@@ -98,11 +102,11 @@
     s.last = m.k; s.mid = m.id; s.did[m.id] = (s.did[m.id] || 0) + 1; s.near = 0;
     if (REST[m.k]) s.cd[m.id] = s.t + REST[m.k];
     e.wind = 0;
-    if (m.kind) { e.attackState = Object.assign({ kind: m.kind, t: 0 }, o); s.A = e.attackState; if (m.begin) m.begin(e, s.A); if (!m.quiet) G.sfx.attackWind(e.pos, e.big); return; }
+    if (m.kind) { e.attackState = Object.assign({ kind: m.kind, t: 0, mid: m.id }, o); s.A = e.attackState; if (m.begin) m.begin(e, s.A); if (!m.quiet) G.sfx.attackWind(e.pos, e.big); return; }
     const A = (e.attackState = Object.assign({ kind: 'mv', t: 0, wind: 0.6 }, o, { m, marks: [], s: -1 }));
     if (m.charge) { A.wind = m.charge; s.chg = true; s.got = 0; s.h0 = e.hp + (e.shield || 0); }
     if (m.lockYaw) A.lockYaw = true;
-    s.A = A; go(e, m.i, 0, A.wind);
+    A.mid = m.id; s.A = A; go(e, m.i, 0, A.wind);
     MV.mirror(() => { if (m.begin) m.begin(e, A, tgt, toT, d); if (!m.quiet && !m.charge) G.sfx.attackWind(e.pos, e.big); });
   }
   // over: the wait before the next (cd: the kind's own if not given), as enemies.js ends an attack
@@ -124,10 +128,14 @@
     }
     return m.update ? m.update(e, A, dt, tgt, toT, d, inWind) || STAND : STAND;
   }
+  // the marks an old attack lays (it keeps few of them itself) are kept with it as a move's own are, whatever lays them
+  let keep = null;
+  for (const k of ['telegraph', 'teleLine']) { const f = G.fx[k]; G.fx[k] = function () { const o = f.apply(this, arguments); return keep && o ? MV.mark(keep, o) : o; }; }
+  const old = (e, A, dt, tgt, toT, d) => { const k0 = keep; keep = A.marks || (A.marks = []); try { return upd0.call(e, dt, tgt, toT, d); } finally { keep = k0; if (away(A)) e.tele = null; } };
   EP.updateAttack = function (dt, tgt, toT, d) {
     const A = this.attackState, s = this._mv;
     if (!A || !s || s.A !== A) return upd0.call(this, dt, tgt, toT, d);
-    const r = A.kind === 'mv' ? MV.mirror(() => step(this, A, dt, tgt, toT, d)) : upd0.call(this, dt, tgt, toT, d);
+    const r = A.kind === 'mv' ? MV.mirror(() => step(this, A, dt, tgt, toT, d)) : old(this, A, dt, tgt, toT, d);
     if (!this.attackState) { if (!A.reel) this.atkCd *= rate(this); s.A = null; s.chg = false; go(this, 0, 0); }
     return r;
   };
@@ -136,7 +144,47 @@
   // the marks of a move that will not come: gone from every floor (ended: it struck, or was done with - those that run out by themselves are let be)
   function drop(A, ended) {
     MV.wipe(A.marks, !ended);
-    if (A.m && A.m.stop && !ended) A.m.stop(A);
+    const m = A.m || A.sub || FF.K[A.kind];
+    if (m && m.stop && !ended) m.stop(A);
+  }
+  // What had left it by then (a charge thrown, a spear let go, ice running along the floor) goes on by itself to where its mark lies,
+  // whatever is done to the one who sent it, and lands there as it would have: neither a mark that comes to nothing nor a blow without one
+  const AWAY = [], OWN = ['attackState', 'atk', 'wind', 'atkCd', 'tele', 'yaw'];
+  const away = (A) => (A.kind === 'mv' ? !!(A.m.away && !A.reel && A.m.away(A)) : A.t >= A.wind && !!(A.thrown || A.let || A.fell));
+  const stopped = (e, A, all) => { if (!all && away(A)) { e.tele = null; AWAY.push({ e, A }); } else drop(A); };
+  MV.toward = (e, fn) => fn();   // (the shared game: with the one e goes for as "the player", host.js)
+  // one frame of it, the foe's own turn untouched. True: over
+  function onward(e, A, dt) {
+    const tgt = e.target(), toT = tgt.pos.clone().sub(e.pos), d = Math.hypot(toT.x, toT.z), own = OWN.map((k) => e[k]), hp = e.hp, s = e._mv, mid = s.mid;
+    if (tgt.sheltered) { drop(A); return true; }   // (nobody out there to be struck: as its own turn is let go of then, enemies.js target)
+    e.attackState = A; e.tele = null; s.mid = A.mid;
+    try {
+      if (A.kind !== 'mv') old(e, A, dt, tgt, toT, d);
+      else { A.t += dt; if (A.t >= A.wind) { A.on = true; A.s = A.t - A.wind; } MV.mirror(() => A.m.update(e, A, dt, tgt, toT, d, !A.on)); }
+      return e.attackState !== A;
+    } finally { OWN.forEach((k, i) => { e[k] = own[i]; }); s.mid = mid; if (!e.alive) e.hp = hp; }
+  }
+  const eall0 = E.update, clear0 = E.clear;
+  E.update = function (dt) {
+    const r = eall0.apply(this, arguments);
+    for (let i = AWAY.length - 1; i >= 0; i--) {
+      const { e, A } = AWAY[i]; let over = true;
+      try { over = MV.toward(e, () => G.Blame.as(e, () => onward(e, A, dt * G.game.enemyTimeScale))); } catch (err) { console.error(err); }
+      if (over) { const j = AWAY.findIndex((o) => o.A === A); if (j >= 0) AWAY.splice(j, 1); }
+    }
+    return r;
+  };
+  E.clear = function () { const r = clear0.apply(this, arguments); for (const o of AWAY) MV.wipe(o.A.marks); AWAY.length = 0; return r; };
+  // held by ice or by the foot: a wind-up comes to nothing. So does a blow whose mark is still out - the mark runs on, and the blow would
+  // come after it, unseen - with the rest of one that was made. What goes on with its body alone (a charge) is gone on with once it is free
+  const lit = (A) => !!A.marks && A.marks.some(({ o, n }) => o.active && o.gen === n);
+  function held(e, A) {
+    const off = away(A), m = A.m;
+    if (A.t >= A.wind && !off && !(m && m.loose) && (!lit(A) || (m && m.loose === false))) return;
+    stopped(e, A); e._mv.A = null;
+    if (A.t < A.wind && !off) { e.attackState = null; e.wind = e.atk = 0; e.atkCd = Math.max(e.atkCd, 0.6); }
+    else { FF.endA(e); e.atkCd *= rate(e); }
+    go(e, 0, 0);
   }
   // a warning kept in a list to be taken away with the rest of it - only while it is still this one: the circles and lanes are used again
   // and again (fx.js), and one that has run out may by then be another foe's
@@ -162,14 +210,14 @@
     for (let i = s.buffs.length - 1; i >= 0; i--) { const b = s.buffs[i], B = MV.B[b.k]; if (b.t !== Infinity) b.t -= dt; if (b.t <= 0) MV.unbuff(e, b.k); else if (B.tick) MV.mirror(() => B.tick(e, dt, b)); }
     if (s.reel > 0) s.reel -= dt;
     const A = s.A, T = e.st;
-    if (A && A.kind !== 'mv') { if (e.attackState !== A) s.A = null; }
-    else if (A && s.chg) {
+    if (A && s.chg) {
       const h = e.hp + (e.shield || 0); if (h < s.h0) s.got += s.h0 - h; s.h0 = h;
       if (s.got >= e.maxHp * BREAK || T.stun > 0 || T.frozen > 0 || T.fear > 0 || e.attackState !== A) broken(e, A);
-    } else if (A && !A.reel && (e.attackState !== A || (A.t < A.wind && (T.frozen > 0 || T.root > 0)))) {
-      // (stopped short: nothing comes of it)
-      drop(A); s.A = null; if (e.attackState === A) { e.attackState = null; e.wind = e.atk = 0; e.atkCd = Math.max(e.atkCd, 0.6); } go(e, 0, 0);
-    } else if (A && A.reel && e.attackState !== A) s.A = null;
+    } else if (A && !A.reel) {
+      // (stopped short: nothing comes of it but what is off by itself)
+      if (e.attackState !== A) { stopped(e, A); s.A = null; go(e, 0, 0); }
+      else if (T.frozen > 0 || T.root > 0) held(e, A);
+    } else if (A && e.attackState !== A) s.A = null;
     // (reeling, once whatever broke it lets it move)
     if (s.reel > 0 && !e.attackState && !(T.stun > 0 || T.frozen > 0 || T.fear > 0) && e.state !== 'spawn') { const m = MV.of(e)[s.i - 1]; if (m) s.A = e.attackState = { kind: 'mv', t: REEL - s.reel, wind: 0, m, marks: [], reel: true, lockYaw: true }; }
     // (broken off by a stun longer than the reeling: a moment to come to itself after it too, not a blow at once)
@@ -291,9 +339,10 @@
     if (d > 0 && cam < 60) for (const b of s.buffs) { const B = MV.B[b.k]; if (this._rep && b.t !== Infinity) b.t = Math.max(0.01, b.t - d); if (B.fx) B.fx(this, d, b.t, b); }
     if (s.kit && d > 0) { s.kit = false; for (const k in this._mvKit) { const g = this._mvKit[k]; if (g._fn === s.fn) s.kit = true; else g.visible = false; } }
   };
-  const quiet = (e) => { const s = e._mv; if (!s) return; strip(e); s.kit = false; for (const k in e._mvKit) e._mvKit[k].visible = false; s.tail = null; if (s.A && s.A.marks) drop(s.A); s.A = null; s.chg = false; s.i = 0; s.reel = 0; if (s.mul) { e.dmgMul = undefined; s.mul = false; } };
-  EP.die = function (info) { strip(this); const r = die0.call(this, info); if (this.dying || !this.alive || this.state === 'revive' || this.state === 'undying') { const s = this._mv; if (s) { quiet(this); for (const b of s.buffs.slice()) MV.unbuff(this, b.k); } } return r; };
-  EP.remove = function () { quiet(this); for (const k in this._mvKit) this._mvKit[k].traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); return rem0.apply(this, arguments); };
+  // (all: taken off the floor with whatever it had sent)
+  const quiet = (e, all) => { const s = e._mv; if (!s) return; strip(e); s.kit = false; for (const k in e._mvKit) e._mvKit[k].visible = false; s.tail = null; if (s.A) stopped(e, s.A, all); s.A = null; s.chg = false; s.i = 0; s.reel = 0; if (s.mul) { e.dmgMul = undefined; s.mul = false; } };
+  EP.die = function (info) { strip(this); const k0 = keep; keep = null; let r; try { r = die0.call(this, info); } finally { keep = k0; } if (this.dying || !this.alive || this.state === 'revive' || this.state === 'undying') { const s = this._mv; if (s) { quiet(this, !!(info && info.src === 'clear')); for (const b of s.buffs.slice()) MV.unbuff(this, b.k); } } return r; };
+  EP.remove = function () { quiet(this, true); for (const k in this._mvKit) this._mvKit[k].traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); return rem0.apply(this, arguments); };
   const rise0 = E.riseShow;
   E.riseShow = function (e) { if (e && e._mv && e._mv.L.length) strip(e); return rise0.apply(this, arguments); };
 

@@ -47,7 +47,7 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
     const lay = (n) => `(() => { const a = G.Rooms2.mercAlly; for (let i = 0; i < ${n}; i++) { a.hurt(0.1, 'poison'); a.hurt(0.1, 'fire'); } a.hurt(0.1, 'shock'); a.lay('slow', 3); return 1; })()`;
     await g.eval(lay(3)); await sleep(450);
     { const a = await mine(g), b = await seen(h, 1); check(b.k.includes('burn') && b.k.includes('poison') && a.k.split(',').slice(0, 2).join() === b.k.split(',').slice(0, 2).join(), `the guest's mercenary bears ${a.k}: the host sees ${b.k}`); }
-    if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await h.eval(`(() => { const P = G.player; window.__pin = ${V([S.at[0], S.at[1], S.at[2] + 3.5])}; P.yaw = 0; P.pitch = -0.05; if (G.Coop.backEl) G.Coop.backEl.style.display = 'none'; return 1; })()`); await g.eval(lay(3)); await sleep(700); await h.shot(path.join(SHOTS, 'mercst_host_sees.png')); await h.eval(`window.__pin = ${V(S.far)}; 1`); await sleep(300); }
+    if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await h.eval(`(() => { const P = G.player; window.__pin = ${V([S.at[0], S.at[1], S.at[2] + 3.5])}; P.yaw = 0; P.pitch = -0.05; if (G.Coop.backEl) G.Coop.backEl.style.display = 'none'; return 1; })()`); await g.eval(lay(3)); await sleep(700); await h.shot(path.join(SHOTS, 'mercst_host_sees.png')); await h.eval("(() => { const s = G.Coop.mercs.get(1); s.who = '深淵の探索者十二文字'; s.ml.lv = 0; return 1; })()"); await g.eval(lay(1)); await sleep(500); await h.shot(path.join(SHOTS, 'mercst_long_name.png')); await h.eval(`window.__pin = ${V(S.far)}; 1`); await sleep(300); }
     await clean(); await sleep(500);
     check((await seen(h, 1)).n === 0, 'worn off on the guest, off on the host');
     // ---- the host's foes go for it: a bite's element, a web, what a hand does
@@ -72,13 +72,16 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
     await g.eval('G.game.dev.god = false; G.player.st = {}; 1'); await shoot([S.far[0] + 0.8, S.far[1], S.far[2]], "{ kind: 'fireball', elem: 'fire', explode: 1.6, info: { elem: 'fire' } }"); await sleep(700);
     { const a = await g.eval('G.player.st.burn > 0'); check(a === true, 'a fireball of theirs at the guest: burning, as the host would be'); } await g.eval('G.game.dev.god = true; G.player.st = {}; 1');
     // ---- the host's own mercenary, on the guest's screen
-    await h.eval(hire('shield', 3)); await g.until('G.Coop.mercs.get(0)', 15000); await h.eval(lay(2)); await sleep(450);
+    await h.eval(hire('shield', 3)); await g.until('!!G.Coop.mercs.get(0)', 15000); await h.eval(lay(2)); await sleep(450);
     { const b = await seen(g, 0); check(b && b.k.includes('poison') && b.k.includes('burn'), `the host's mercenary on the guest's screen: ${b && b.k}`); }
     await h.eval("G.game.run.merc = null; if (G.Rooms2.mercAlly) G.Rooms2.mercAlly.dead = true; window.__full = 0; 1");
     // ---- down: nothing left on it, no foe goes for it
     await g.eval(lay(3)); await g.eval('window.__full = 0; G.Rooms2.mercAlly.hurt(1e9); 1'); await sleep(500);
     { const a = await mine(g), b = await seen(h, 1); check(a.down && a.n === 0 && b.n === 0 && !b.tg, `down: nothing left on it on either page, and it is not gone for (${JSON.stringify([a, b])})`); }
     const errs = pages.flatMap((p) => p.errs || []); check(!errs.length, 'no errors ' + JSON.stringify(errs.slice(0, 4)).slice(0, 500));
-  } catch (e) { console.error(e); fails.push('threw: ' + e.message); } finally { await ch.close(); srv.close(); }
+  } catch (e) { console.error(e); fails.push('threw: ' + e.message);
+    // (stopped half way: what each page was at)
+    for (const p of pages) console.log('      ' + await p.eval("JSON.stringify((() => { const K = G.Coop, a = G.Rooms2.mercAlly, m = G.game.run && G.game.run.merc; return { role: K.role, live: K.live, state: G.game.state, area: G.game.area, players: [...K.players.keys()], mercs: [...(K.mercs || [])].map(([i, s]) => [i, s.ty]), own: a && [a.dead, a.down, G.combat.allies.includes(a), m && m.left] }; })())").catch((x) => x.message), JSON.stringify((p.errs || []).slice(0, 3)).slice(0, 500));
+  } finally { await ch.close(); srv.close(); }
   console.log(fails.length ? `MERCST TEST FAILED (${fails.length})` : 'MERCST TEST PASSED'); process.exit(fails.length ? 1 : 0);
 })();

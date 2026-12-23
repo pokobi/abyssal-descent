@@ -68,7 +68,10 @@ const FLAT = process.argv[2] || 'grave', TALL = process.argv[3] || 'foundry', AL
     }
     // ---- what the foes' blows leave on them, against the same laid on a bare record of yours and worn by the same rule
     await J(`const GM = G.game, C = G.combat, P = G.player, R2 = G.Rooms2;
-      window.__bare = () => { for (const e of G.enemies.list) if (e.alive) { e.alive = false; e.removed = true; } G.enemies.list.length = 0; C.zones.length = 0; C.projectiles.length = 0; };
+      window.__bare = () => { G.enemies.clear(); C.zones.length = 0; C.projectiles.length = 0; };
+      // (no aim to the area from here on: with its foes gone the next wave came in and struck the mercenary, and with the last of them gone
+      // the area was over, and every foe set down for the test was swept away in the same step)
+      __bare(); GM.objective = null; GM.waves = null; GM.areaCleared = GM.clearSweep = false;
       // you 5 m behind it in the open; it is held at its spot (stay) or let go
       window.__home = __spot(6, 10) || P.pos.clone(); P.pos.copy(__home); P.vel.set(0, 0, 0);
       window.__field = (x, z, r, dur, kind, dps, o) => C.zone(new THREE.Vector3(x, __home.y, z), r, dur, kind, dps, Object.assign({ enemy: true }, o));

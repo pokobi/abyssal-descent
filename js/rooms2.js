@@ -343,9 +343,9 @@
         L.forEach((q, i) => { const x = 160 + (i - L.length / 2) * 62; g.fillStyle = q.col; G.Icons.fillText(g, q.icon, x, 18); g.strokeText(q.rm, x + 31, 19); g.fillText(q.rm, x + 31, 19); });
       }
       g.translate(0, 36);
-      g.font = '900 30px "Noto Sans JP","Segoe UI Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,0.9)';
-      const txt = o && o.txt ? o.txt : `${d.icon} 味方 ${d.name} Lv${m.lv}`;
+      const txt = o && o.txt ? o.txt : `${d.icon} 味方 ${d.name} Lv${m.lv}`, face = (px) => { g.font = `900 ${px}px "Noto Sans JP","Segoe UI Emoji",sans-serif`; };
+      face(30); { const w = g.measureText(txt).width; if (w > 308) face(Math.floor(30 * 308 / w)); } // (a long name: drawn smaller, not cut off at the edge)
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,0.9)';
       g.fillStyle = o && o.col ? o.col : '#9fe8ff'; (G.Icons ? G.Icons.fillText : (g2, t2, x2, y2, o2) => { if (o2 && o2.stroke) g2.strokeText(t2, x2, y2); g2.fillText(t2, x2, y2); })(g, txt, 160, 28, { stroke: true });
       g.fillStyle = 'rgba(0,0,0,0.75)'; g.fillRect(40, 58, 240, 20);
       g.fillStyle = down ? '#666' : hpK > 0.5 ? '#5fe07a' : hpK > 0.25 ? '#ffd050' : '#ff5050'; g.fillRect(43, 61, 234 * Math.max(0, hpK), 14);

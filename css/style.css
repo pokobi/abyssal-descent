@@ -722,6 +722,7 @@ html.m #trial-hud { left: calc(50% + 34px); top: 6px; width: 260px; transform: s
 /* what the foes have left on it: beside its box, two to a column, so that the box stays as it is */
 #pallies .pa { position: relative; }
 #pallies .pa-ail { position: absolute; left: 100%; top: 0; bottom: 0; margin-left: 6px; display: grid; grid-auto-flow: column; grid-template-rows: auto auto; align-content: center; gap: 1px 6px; font-size: 16px; line-height: 20px; white-space: nowrap; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+#pallies .pa-ail span { padding: 0 4px; border-radius: 4px; background: rgba(14,11,8,0.8); }
 #pallies .pa-ail b { font-size: 13px; margin-left: 1px; }
 #pallies .pa-ic { font-size: 22px; }
 #pallies .pa-body { flex: 1; min-width: 0; }

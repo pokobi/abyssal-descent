@@ -5,12 +5,12 @@
 // patches, straps and buckles and stitches, rows of scales, rings of mail, plates one over the other. They follow the armour as it is
 // worn (armorlook.js). Layers as icons.js draws them, in its 512 x 512 box, back to front; i: 1 = inside another, no dark edge of its own.
 (function () {
-  // the colours: base, dark (hollows, seams), light (an edge catching the light)
+  // the colours, as muted as the game's other things (its bottles, tools and valuables, icons.js II): base, dark (hollows, seams), light (an edge catching the light)
   const K = {
-    cloth: ['#c9b68c', '#85724f', '#e6d9b6'], leather: ['#a06a3c', '#5a381f', '#c99560'], scale: ['#74967f', '#324a39', '#a4c6ac'],
-    chain: ['#a9b3bd', '#4c545c', '#d3dae0'], plate: ['#d3dae2', '#7d8792', '#f4f7fa'],
+    cloth: ['#a8966f', '#665638', '#c2b390'], leather: ['#855430', '#46290f', '#a87747'], scale: ['#5f7d68', '#25382b', '#86a48d'],
+    chain: ['#8b949c', '#363c42', '#adb4ba'], plate: ['#a3a9af', '#5c646c', '#c3c8cc'],
   };
-  const VOID = '#17120d', BRASS = '#c79a4a', BRASSD = '#7d5d28', STRAP = '#6b4527', STRAPD = '#3b2515', THREAD = '#e0c08e', WRAP = '#b9a57c', IRON = '#8b949e';
+  const VOID = '#17120d', BRASS = '#a37d3a', BRASSD = '#64491d', STRAP = '#5a3a20', STRAPD = '#2f1d10', THREAD = '#b89a6c', WRAP = '#9c8a64', IRON = '#767e86';
 
   G.ArmorIcons = function (H) {
     const { R, O, PG, L } = H;
@@ -48,9 +48,11 @@
       for (let i = 0; i + 1 < P.length; i++) { const [ax, ay] = P[i], [bx, by] = P[i + 1], l = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / l, uy = (by - ay) / l; let t = left; for (; t + len <= l; t += len + gap) d += band([[ax + ux * t, ay + uy * t], [ax + ux * (t + len), ay + uy * (t + len)]], w); left = Math.max(0, t - l); }
       return d;
     };
+    const COARSE = 1.35;   // (scales and rings large enough to be told apart in a small icon)
     // rows of scales over a shape, each row lying over the one below; the joints of a row over the middles of the next
     const scales = (S, y0, y1, w, h, c, cd) => {
-      const out = []; let k = Math.floor((y1 - y0) / h);
+      const out = [], end = y1 + h * 1.52; w *= COARSE; h *= COARSE;
+      let k = Math.max(1, Math.round((end - y0) / h - 1.52)); h = (end - y0) / (k + 1.52);   // (whole rows, the last one's tips where the shape ends)
       for (; k >= 0; k--) {
         const y = y0 + k * h, s = span(S.poly, y + h * 0.5), t = span(S.poly, y + 1) || s, u = span(S.poly, y + h) || s; if (!s) continue;
         const n = Math.max(1, Math.round((s[1] - s[0]) / w)), o = k % 2 ? 0.5 : 0, at = (S1, i) => S1[0] + (S1[1] - S1[0]) * Math.min(1, Math.max(0, (i - o) / n)); let a = '', b = '';
@@ -65,9 +67,9 @@
     };
     // rings of mail over a shape
     const mail = (S, c, step, y0, y1) => {
-      step = step || 30; const r = step * 0.53, r1 = step * 0.27, h = step * 0.76; let d = '', k = 0;
-      const ys = S.poly.map((p) => p[1]), top = y0 ?? Math.min(...ys), bot = y1 ?? Math.max(...ys);
-      for (let y = top + r; y <= bot - r * 0.8; y += h, k++) { const s = span(S.poly, y); if (!s) continue; const m = (s[0] + s[1]) / 2, off = k % 2 ? step / 2 : 0; for (let j = -20; j <= 20; j++) { const x = m + off + j * step; if (inside(S.poly, x - r * 0.4, y) && inside(S.poly, x + r * 0.4, y)) d += O(f1(x), f1(y), f1(r)) + O(f1(x), f1(y), f1(r1)); } }
+      step = (step || 30) * COARSE; const r = step * 0.53, r1 = step * 0.27; let h = step * 0.76, d = '', k = 0;
+      const ys = S.poly.map((p) => p[1]), top = y0 ?? Math.min(...ys), bot = y1 ?? Math.max(...ys), m0 = top + r, m1 = bot - r * 0.8; h = (m1 - m0) / Math.max(1, Math.round((m1 - m0) / h)) - 0.01;
+      for (let y = m0; y <= m1; y += h, k++) { const s = span(S.poly, y); if (!s) continue; const m = (s[0] + s[1]) / 2, off = k % 2 ? step / 2 : 0; for (let j = -20; j <= 20; j++) { const x = m + off + j * step; if (inside(S.poly, x - r * 0.1, y) && inside(S.poly, x + r * 0.1, y)) d += O(f1(x), f1(y), f1(r)) + O(f1(x), f1(y), f1(r1)); } }
       return I(d, c, { ev: 1 });
     };
     // a strap with its buckle at x

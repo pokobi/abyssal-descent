@@ -1,6 +1,6 @@
 'use strict';
 // Automatic armour choice (inventory.js IV.autoWear / IV.score / IV.spareFor / locks):
-// a piece picked up goes on when its part is bare or when it scores 10% or more above the worn one (the worn one goes to the bag, or to the
+// a piece picked up goes on when its part is bare or when it is worth 10% or more above the worn one to this build (js/autowear.js; the builds themselves: autowear_check.js) (the worn one goes to the bag, or to the
 // box by the gates when the bag is full, as what the fallen carry does - haul.js IV.away; put on by hand, it still goes to the floor); a locked part is never changed; a broken piece is replaced by the best spare in the bag; 「まとめて取る」
 // does the same; the lock survives a save and a load. The lock (the author's rules): only a worn piece has one; off by default; on by
 // its icon or the menu only (re-rolling at the forge no longer locks: pokobi, 2026-12-05); taking the piece off, swapping it or throwing
@@ -24,7 +24,7 @@ const PORT = +process.env.COOP_PORT || 9991;
     await p.eval(`G.ui.clearScreen(); G.game.state = 'playing';
       window.__toasts = []; const t0 = G.ui.toastSmall; G.ui.toastSmall = (m) => { window.__toasts.push(m); return t0.call(G.ui, m); };
       // a clean player: nothing worn, nothing in the bag, no locks; pieces made by hand (id, enchantments, durability)
-      window.__reset = (full) => { const P = G.player, IV = G.Inv; for (const k in P.equip) P.equip[k] = null; P.armLock = {}; P.bag.items = []; IV.ground.length = 0; IV.noAuto = false;
+      window.__reset = (full) => { const P = G.player, IV = G.Inv; for (const k in P.equip) P.equip[k] = null; P.armLock = {}; G.save.data.armStars = []; P.bag.items = []; IV.ground.length = 0; IV.noAuto = false;
         if (full) while (IV.findSpot(P.bag, IV.make('valuable', G.VALUABLES[0].id, 1))) IV.put(P.bag, IV.make('valuable', G.VALUABLES[0].id, 1));
         IV.changed(P.bag); P.recalc(); window.__toasts.length = 0; };
       // every piece of a part gets the same main (the first of its part's kinds none of its enchantments is), so two pieces differ only where the test makes them differ
@@ -122,6 +122,19 @@ const PORT = +process.env.COOP_PORT || 9991;
       q().click(); out.push(IV.locked(P, 'chest'), !!(q() && q().classList.contains('on')));
       G.InvUI.close(); return out.join(','); })()`);
     check(icon === 'true,false,false,true,true,false,false', `icon: shown off on a worn piece, a press locks (shown on), another unlocks (${icon})`);
+
+    // taken off by hand: it does not go back on by itself, not after a save and a load either; put on by hand, it is as any other again
+    s = await p.eval(`(() => { __reset(); const P = G.player, IV = G.Inv, GM = G.game; const a = __mk('ar_head_plate_rare'); IV.stow(P, a); IV.unequip(P, 'head'); IV.remove(P.bag, a); IV.stow(P, a); const o = { off: !P.equip.head };
+      GM.applyPlayerSnap(JSON.parse(JSON.stringify(GM.playerSnap()))); const b = P.bag.items.find((x) => x.id === 'ar_head_plate_rare'); o.kept = !!b && IV.isOff(b); IV.stow(P, __mk('ar_head_cloth_common')); o.other = !!P.equip.head && P.equip.head.id === 'ar_head_cloth_common';
+      IV.equip(P, b, P.bag); o.on = P.equip.head === b && !IV.isOff(b); return o; })()`);
+    check(s.off && s.kept && s.other && s.on, `off by hand: stays off when it comes in again (${s.off}), after a load too (${s.kept}), another piece goes on (${s.other}), by hand it is worn again (${s.on})`);
+
+    // the starred kinds: the button by the armour's title, its list stays open while choosing, two at most, the star on the card's lines
+    s = await p.eval(`(() => { __reset(); const P = G.player, IV = G.Inv; IV.stow(P, IV.make('armor', 'ar_feet_cloth_rare', 1, { main: { id: 'luck' }, ench: [] })); G.InvUI.open(null);
+      const q = () => document.querySelector('.iv-starb'), opt = (t) => [...document.querySelectorAll('.iv-menu.stars [data-i]')].find((n) => n.textContent.trim() === t), o = { btn: !!q(), on0: !!q() && q().classList.contains('on') };
+      q().click(); o.n = document.querySelectorAll('.iv-menu.stars [data-i]').length; opt('幸運').click(); o.open = !!document.querySelector('.iv-menu.stars'); opt('コイン獲得').click(); const third = [...document.querySelectorAll('.iv-menu.stars .iv-str:not(.on)')][0]; if (third) third.click();
+      o.stars = IV.stars().join('+'); o.txt = q().textContent.trim(); o.card = /iv-stv/.test(G.InvUI.describe(P.equip.feet)); G.InvUI.close(); G.save.data.armStars = []; return o; })()`);
+    check(s.btn && !s.on0 && s.n > 15 && s.open && s.stars === 'luck+coin' && s.card, `stars: the button, a list that stays open, two at most, the star on the card (${JSON.stringify(s)})`);
 
     // never on by itself: a re-rolled piece put on is not locked, and the forge has nothing that locks
     s = await p.eval(`(() => { __reset(); const P = G.player, IV = G.Inv; const a = __mk('ar_head_cloth_common'); a.rr = 1; IV.noAuto = true; IV.put(P.bag, a); IV.noAuto = false;

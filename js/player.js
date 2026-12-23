@@ -229,18 +229,18 @@
       G.save.mark('buffs', id);
       if (G.ui) G.ui._itemsDirty = true;
     }
-    recalc() {
-      this._skm = null;
+    // your stats with this armour on (equip: each part's piece). calm: without what only lasts a while (autowear.js asks so)
+    statsWith(equip, calm) {
       const s = Object.assign({}, BASE);
       const apply = (mods, n) => { for (const k in mods) { if (typeof mods[k] === 'number') s[k] = (s[k] || 0) + mods[k] * n; } };
       for (const [id, n] of this.buffs) { const b = G.BUFF_BY_ID[id]; if (b && b.mods) apply(b.mods, n); }
-      for (const [, t] of this.temps) apply(t.mods, 1);
+      if (!calm) for (const [, t] of this.temps) apply(t.mods, 1);
       // (healing over time from items and skills rides on temps; 'noRegen' (血の契約) takes away only the lasting regen, never these)
-      let tempRegen = 0; for (const [, t] of this.temps) tempRegen += (t.mods && t.mods.hpRegen) || 0;
+      let tempRegen = 0; if (!calm) for (const [, t] of this.temps) tempRegen += (t.mods && t.mods.hpRegen) || 0;
       if (G.Classes) apply(G.Classes.mods(this), 1);
       if (G.Meta && G.Meta.mods && this === G.player) { const mm = G.Meta.mods(); if (mm) apply(mm, 1); } // 功績の台: 頑健 / 練達 (meta.js)
       if (this.devMods) apply(this.devMods, 1);
-      G.Inv.applyArmor(this, s);
+      G.Inv.applyArmor(this, s, equip);
       // 最大HP = (基礎HP + every flat +N × 基礎HP/100) × (1 + the percentages): the class's base health (classes.js CL.baseHp) in place of BASE's
       const hb = G.Classes ? G.Classes.baseHp(this) : BASE.maxHp;
       s.maxHp = Math.max(10, Math.round((hb + (s.maxHp - BASE.maxHp + (this.permMaxHp || 0)) * hb / 100) * Math.max(0.2, 1 + s.maxHpPct)));
@@ -248,6 +248,11 @@
       s.critChance = Math.min(1, s.critChance);
       s.hpRegen = Math.max(0, s.noRegen > 0 ? tempRegen : s.hpRegen);
       s.healMul = Math.max(-0.75, s.healMul);   // (stacked heal cuts never take healing away whole)
+      return s;
+    }
+    recalc() {
+      this._skm = null;
+      const s = this.statsWith(this.equip);
       this.stats = s;
       if (this.hp > s.maxHp) this.hp = s.maxHp;
       if (G.weapons) G.weapons.dirty = true;

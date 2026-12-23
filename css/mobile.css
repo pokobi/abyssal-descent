@@ -866,6 +866,8 @@ html.m #inv-ui .iv-eqstrip .iv-ghosticon { font-size: calc(var(--u) * 24); }
 html.m #inv-ui .iv-eqstrip .iv-eqe, html.m #inv-ui .iv-eqstrip .amat > i:not(.gx) { display: none; }
 html.m #inv-ui .iv-eqstrip .iv-eq:not(.on) > .iv-eql { display: block; left: 4px; top: 3px; }
 html.m #inv-ui .iv-eqstrip .iv-eq .iv-dur { bottom: 4px; height: 2px; }
+html.m #inv-ui .iv-eqstrip > .iv-starb { flex: 0 0 calc(var(--u) * 40); justify-content: center; gap: 2px; padding: 0; border-radius: 0; border-left: 1px solid var(--gl-r); font-size: calc(var(--u) * 15); background: none; box-shadow: none; }
+html.m .iv-menu.stars div { min-height: 38px; }
 /* the lock: drawn small, but its press reaches round it */
 html.m #inv-ui .iv-lk { width: calc(var(--u) * 16); height: calc(var(--u) * 16); padding: 1px; right: 2px; top: 2px; background: none; box-shadow: none; color: rgba(var(--ln), .5); }
 html.m #inv-ui .iv-lk.on { color: #f3d58e; background: none; box-shadow: none; }

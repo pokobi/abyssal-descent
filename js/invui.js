@@ -267,6 +267,8 @@
   const LOCK_SVG = UIV.lockSvg = (on) => (on
     ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 10.5V7.6a4.5 4.5 0 0 1 9 0v2.9" fill="none" stroke="currentColor" stroke-width="2.3"/><rect x="4.6" y="10.2" width="14.8" height="11" rx="1.6" fill="currentColor"/><path d="M12 14.2v3.4" stroke="#140f09" stroke-width="2" stroke-linecap="round"/></svg>'
     : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 10.5V7.6a4.5 4.5 0 0 1 8.7-1.6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><rect x="4.6" y="10.2" width="14.8" height="11" rx="1.6" fill="none" stroke="currentColor" stroke-width="2"/></svg>');
+  // the star of a kind of stat the armour that goes on by itself is to keep to (autowear.js IV.setStar)
+  const STAR_SVG = '<svg class="iv-stv" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z"/></svg>';
   const NP_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M6.2 17.8L17.8 6.2" stroke="currentColor" stroke-width="2.6"/></svg>';
   const SORT_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="4" width="11" height="3.2" rx=".6"/><rect x="3" y="10.4" width="8" height="3.2" rx=".6"/><rect x="3" y="16.8" width="5" height="3.2" rx=".6"/><path d="M16 3.5v13.5h-3l4.5 4.5l4.5-4.5h-3V3.5z"/></svg>';
 
@@ -492,7 +494,7 @@
       : `<div class="iv-screen m">${INV_PANEL}<div class="iv-side iv-panel ${PL}"><div class="iv-card" data-p="card"></div><div class="iv-eqstrip" data-p="arm"></div><div class="iv-weaprow" data-p="weap"></div><div class="iv-sks" data-p="skill"></div><div class="iv-mercw" data-p="merc"></div></div></div>`;
     else h = loot
       ? `<div class="iv-screen loot"><div class="iv-strip iv-panel ${PL}">${HD('', '防具')}<div class="iv-eqstrip" data-p="eq"></div><div class="iv-sums" data-p="sums"></div></div><div class="iv-colM">${INV_PANEL}<div class="iv-weaprow" data-p="weap"></div></div><div class="iv-panel ${PL} iv-contp"><div class="iv-conthead" data-p="conth"></div><div class="iv-contbody" data-p="cont"></div><div class="iv-card" data-p="card"></div></div></div>`
-      : `<div class="iv-screen"><div class="iv-colL iv-panel ${PL}">${HD('ARMOUR', '防具')}<div class="iv-doll" data-p="arm"></div><div class="iv-sums" data-p="sums"></div>${HD('SKILLS', '技')}<div class="iv-sks" data-p="skill"></div><div class="iv-mercw" data-p="merc"></div></div><div class="iv-colM">${INV_PANEL}<div class="iv-weaprow" data-p="weap"></div></div><div class="iv-colR"><div class="iv-card" data-p="card"></div><div class="iv-extra iv-panel ${PL}" data-p="extra"></div></div></div>`;
+      : `<div class="iv-screen"><div class="iv-colL iv-panel ${PL}">${HD('ARMOUR', '防具').replace('</div>', '<span class="iv-starw" data-p="star"></span></div>')}<div class="iv-doll" data-p="arm"></div><div class="iv-sums" data-p="sums"></div>${HD('SKILLS', '技')}<div class="iv-sks" data-p="skill"></div><div class="iv-mercw" data-p="merc"></div></div><div class="iv-colM">${INV_PANEL}<div class="iv-weaprow" data-p="weap"></div></div><div class="iv-colR"><div class="iv-card" data-p="card"></div><div class="iv-extra iv-panel ${PL}" data-p="extra"></div></div></div>`;
     t.innerHTML = h;
     const s = t.content.firstElementChild; s._sec = {};
     s.querySelectorAll('[data-p]').forEach((n) => { s._sec[n.dataset.p] = n; n.removeAttribute('data-p'); });
@@ -652,10 +654,11 @@
         patch(sec.cont, gridEl(C, 'cont', CCS));
         contFrame(sec.cont, C, ly.cvh);
       } else if (MB) {
-        patch(sec.arm, SLOT_ORDER.map((k) => eqBox(SL[k])).join(''));
+        patch(sec.arm, SLOT_ORDER.map((k) => eqBox(SL[k])).join('') + starBtn(true));
         patch(sec.skill, skillBoxes());
         patch(sec.merc, mercChip());
       } else {
+        patch(sec.star, starBtn());
         patch(sec.arm, FIG + SLOT_ORDER.map((k) => eqBox(SL[k])).join('') + `<div class="iv-lklegend"><span><b class="iv-lk on">${LOCK_SVG(true)}</b>自動で替えない</span><span><b class="iv-lk">${LOCK_SVG(false)}</b>替えてよい</span></div>`);
         patch(sec.sums, sums(def, st));
         patch(sec.skill, skillBoxes());
@@ -669,6 +672,7 @@
       // the other two tabs' pane: drawn only while one of them is shown
       if (TAB !== 'inv' && !bgRender) patch(stp, G.StatusUI.tabHTML(TAB));
       wireAll(s); wireNp(s);
+      const stb = s.querySelector('.iv-starb'); if (stb) stb.onclick = (e) => { e.stopPropagation(); starMenu({ clientX: e.clientX, clientY: e.clientY }); };
       const srt = s.querySelector('#iv-sort');
       if (srt) srt.onclick = () => { closeMenu(); IV.acts = (IV.acts || 0) + 1; const ok = IV.sortContainer(P.bag); G.sfx.ui(ok ? 'select' : 'deny'); if (!ok) G.ui.toastSmall('🎒 並べ替えできなかった'); render(); };
       const all = s.querySelector('#iv-all');
@@ -1149,7 +1153,7 @@
     if (noDrop()) { render(); return; }
     const it = f.it;
     if (f.eq) IV.unworn(P, f.eq); else IV.remove(f.from, it);
-    it.rot = false;
+    IV.handOff(it); it.rot = false;   // (armour thrown away does not go on again by itself when it is picked up)
     IV.toss(it);
     G.sfx.ui('click');
     render();
@@ -1567,10 +1571,26 @@
     drag.ghost.remove(); drag.el.classList.remove('iv-dragging'); if (drag.guide) drag.guide.remove();
     clearMarks(); drag = null; render();
   }
-  function popMenu(opts, e) {
+  // the kinds of stat starred for the armour that goes on by itself (two at most): the button by the armour's title (a phone: at the end of
+  // the armour's row) and its list, which stays open while kinds are being chosen
+  function starBtn(small) {
+    if (UIV.viewOnly) return '';
+    const L = IV.starKinds().filter((k) => IV.starred(k.id));
+    return `<button class="iv-starb${L.length ? ' on' : ''}" title="自動装備で優先する能力">${STAR_SVG}${small ? `<b>${L.length || ''}</b>` : `<span>${L.length ? L.map((k) => k.name).join('・') : '優先する能力'}</span>`}</button>`;
+  }
+  function starMenu(at) {
+    if (UIV.viewOnly) return;
+    closeMenu(); hideTip();
+    popMenu([[`自動装備で優先する能力（${IV.STAR_MAX}つまで）`, () => starMenu(at)]].concat(IV.starKinds().map((k) => [`<span class="iv-str${IV.starred(k.id) ? ' on' : ''}">${STAR_SVG}${k.name}</span>`, () => {
+      if (IV.setStar(k.id, !IV.starred(k.id))) G.sfx.ui('click'); else { G.sfx.ui('deny'); G.ui.toastSmall(`優先できるのは${IV.STAR_MAX}つまで`); }
+      render(); starMenu(at);
+    }])), at, 'stars');
+    const head = menu && menu.firstChild; if (head) head.classList.add('iv-mh');
+  }
+  function popMenu(opts, e, cls) {
     if (menu) { menu.remove(); menu = null; }
     // (one menu element, its lines brought up to date in place each time it opens: G.ui.put)
-    menu = menuEl || (menuEl = document.createElement('div')); menu.className = 'iv-menu';
+    menu = menuEl || (menuEl = document.createElement('div')); menu.className = 'iv-menu' + (cls ? ' ' + cls : '');
     G.ui.put(menu, opts.map(([l], i) => `<div data-i="${i}">${l}</div>`).join(''));
     menu.style.left = e.clientX + 'px'; menu.style.top = e.clientY + 'px';
     root.appendChild(menu);
@@ -1603,9 +1623,9 @@
       } else {
         out += `<div class="ivt-r">部位 <b>${S.name}</b>　素材 <b>${M.name}</b></div><div class="ivt-r">🛡️ 防御力 <b>${d.def}</b>　⚖️ 重さ <b>${d.weight || 'なし'}</b></div>`;
       }
-      if (it.main) out += `<div class="ivt-main">◆ ${U.esc(G.mainText(it))}</div>`;
+      if (it.main) out += `<div class="ivt-main">◆ ${U.esc(G.mainText(it))}${IV.starred(it.main.id) ? STAR_SVG : ''}</div>`;
       if (body && (it.ench || []).length) out += '<div class="ivc-sec">エンチャント</div>';
-      for (const e of it.ench || []) out += `<div class="ivt-en">✦ ${G.enchantText(e)}</div>`;
+      for (const e of it.ench || []) out += `<div class="ivt-en">✦ ${G.enchantText(e)}${IV.starred(e.id) ? STAR_SVG : ''}</div>`;
       if (!body) { const f = IV.durFrac(it); out += `<div class="ivt-r">🔧 耐久 <b style="color:${durCol(f)}">${Math.ceil(IV.durOf(it))} / ${IV.durMax(it)}</b>（${Math.round(f * 100)}%）${it.rr ? `　✦ リロール ${it.rr}回` : ''}</div>`; }
       if (it.broken) out += '<div class="ivt-brk">⚠ 破損：修理するまで防御力・メイン・エンチャントなし</div>';
     } else {

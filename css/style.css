@@ -1457,6 +1457,19 @@ body.inv-open :is(#banner, #item-cards, #gain-host, #toasts > .iv-hush) { visibi
 .iv-lklegend { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: calc(var(--u) * 22); font-size: calc(var(--u) * 14); color: #8a7e68; white-space: nowrap; }
 .iv-lklegend span { display: inline-flex; align-items: center; gap: 0.4em; }
 .iv-lklegend .iv-lk { position: static; width: calc(var(--u) * 20); height: calc(var(--u) * 20); padding: calc(var(--u) * 2); cursor: default; }
+/* the kinds of stat starred for the armour that goes on by itself */
+.iv-stv { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.iv-starw { margin-left: auto; min-width: 0; align-self: center; }
+.iv-starb { display: inline-flex; align-items: center; gap: 0.4em; max-width: 100%; padding: calc(var(--u) * 5) calc(var(--u) * 9); border: 0; border-radius: 3px; cursor: pointer; font: 600 calc(var(--u) * 14)/1.1 var(--jp); letter-spacing: 0; color: #a2967e; background: rgba(10,8,6,0.55); box-shadow: 0 0 0 1px rgba(201,164,92,0.25); }
+.iv-starb span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.iv-starb:hover { color: #f0dcaa; box-shadow: 0 0 0 1px rgba(236,212,154,0.6); }
+.iv-starb.on { color: #f3d58e; box-shadow: 0 0 0 1px rgba(236,212,154,0.6); }
+:is(.iv-starb, .iv-str).on .iv-stv, :is(.ivt-main, .ivt-en) .iv-stv { fill: currentColor; }
+:is(.ivt-main, .ivt-en) .iv-stv { margin-left: 0.35em; vertical-align: -0.12em; color: #ffd890; }
+.iv-menu.stars { display: grid; grid-template-columns: repeat(2, auto); }
+.iv-menu.stars .iv-mh { grid-column: 1 / -1; }
+.iv-str { display: inline-flex; align-items: center; gap: 0.5em; color: #b8ac94; }
+.iv-str.on { color: #f3d58e; }
 /* defence and weight */
 .iv-sums { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin-top: calc(var(--u) * 16); background: rgba(201,164,92,0.22); box-shadow: 0 0 0 1px rgba(201,164,92,0.22); }
 .iv-sums div { display: flex; align-items: center; gap: 0.5em; padding: calc(var(--u) * 9) calc(var(--u) * 12); background: #110e0b; font-size: calc(var(--u) * 15); color: #8a7e68; }

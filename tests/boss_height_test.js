@@ -1,9 +1,10 @@
 'use strict';
 // How high the guardians' blows go: twelve guardians, solo, the game stepped by hand, silent. Each move of each of them against one who
 // stands on the hall's floor, on a piece of cover about a metre high, and on the highest ledge of the hall; standing still, and - a move one
-// is told to jump - with a plain jump no sooner than 0.3 s after its warning. Asked: standing it lands, jumped it does not, the same from the
-// cover as from the floor; what lands up there has its warning up there too; and from the highest ledge something still reaches you.
-//   node tests/boss_height_test.js [guardian ...]     (mine gate ...; all twelve: about 15 minutes, one: a minute or two)
+// is told to jump - with a plain jump no sooner than 0.3 s after its warning, and with the low jump of the heavy one (0.86 m at its top).
+// Asked: standing it lands, jumped it does not, by either, the same from the cover as from the floor; what lands up there has its warning
+// up there too; and from the highest ledge something still reaches you.
+//   node tests/boss_height_test.js [guardian ...]     (mine gate ...; all twelve: some 35 minutes, one: two to four)
 const path = require('path');
 const ALL = ['battlefield', 'castle', 'catacombs', 'dusk', 'foundry', 'frozen', 'gate', 'grave', 'hamlet', 'mine', 'plant', 'shaft'];
 
@@ -16,11 +17,11 @@ async function probe(G, step, field, rest) {
   const SOFT = ['horn', 'summon', 'eggs', 'dispatch', 'pits', 'river', 'cable'];
   // a foundry's heap keeps its list by itself: from which stage each of its moves comes
   const HEAP = { slam: 1, swipe: 1, spit: 1, river: 1, wave: 1, throw: 2, sink: 2, geyser: 3 };
-  const BS = G.bosses, P = G.player, w = G.world, FX = G.fx, b = BS.active, AD = w.arenaD || w.D, DT = 1 / 60, V0 = 7.676, GR = 22;
+  const BS = G.bosses, P = G.player, w = G.world, FX = G.fx, b = BS.active, AD = w.arenaD || w.D, DT = 1 / 60, V0 = 7.676, GR = 22, VH = Math.sqrt(2 * GR * 0.86);
   if (!b) return { err: 'nobody here' }; if (b.def.id !== 'fb_' + field) return { err: 'here stands ' + b.def.id };
-  // its blows (a pool's bite is not one), its shocks; shot: struck by a stone or a bolt itself on its way, which is seen coming, mark or no mark
-  let hits = 0, shot = false; const novas = [], C = G.combat, dp = C.damagePlayer, nv = G.vfx.nova;
-  C.damagePlayer = function (n, o) { const st = new Error().stack; if (n > 0 && !/updateZones/.test(st)) { hits++; shot = !!o && o.src === 'ranged' && /updateProjectiles/.test(st); } return dp.apply(this, arguments); };
+  // its blows (a pool's bite is not one, nor what the hall itself burns you with), its shocks; shot: struck by a stone or a bolt itself on its way, which is seen coming, mark or no mark
+  let hits = 0, shot = false, by = ''; const novas = [], C = G.combat, dp = C.damagePlayer, nv = G.vfx.nova;
+  C.damagePlayer = function (n, o) { const st = new Error().stack; if (n > 0 && !/updateZones/.test(st) && !/\/(player|game|gimmick\w*|field\w*)\.js/.test(st.split('\n')[2] || '')) { hits++; by = st.split('\n').slice(2, 5).map((l) => (/(\w+\.js)[^:]*:(\d+)/.exec(l) || [0, '?', '?']).slice(1).join(':')).join('<'); shot = !!o && o.src === 'ranged' && /updateProjectiles/.test(st); } return dp.apply(this, arguments); };
   let now = 0; G.vfx.nova = function (c, r, d) { novas.push({ y: c.y, x: c.x, z: c.z, r, t: now, d: d || 1 }); return nv.apply(this, arguments); };
   const drop = () => { if (b.act) { if (b.end) b.end(1e9); else if (b.endAct) b.endAct(b.act); else b.act = null; } b.act = null; b.cd = 1e9; if (C.purgeHostile) C.purgeHostile(); C.muteHostileUntil = 0; FX.clearTelegraphs(); if (b.minions) for (const e of b.minions) e.alive = false; };
   // (the same dice for a move stood through and for the same one jumped)
@@ -30,38 +31,44 @@ async function probe(G, step, field, rest) {
   // where to stand
   const open = (x, z, r) => x > 5 && z > 5 && x < w.W - 5 && z < AD - 5 && w.floorBelow(x, 0.3, z) < 0.05 && w.floorBelow(x, 0.3, z) > -1 && w.boxFree(x - r, 0.35, z - r, x + r, 3.5, z + r);
   const from = (t) => { const r = []; for (const d of [3, 4.5, 6, 8, 10, 13]) for (let i = 0; i < 16; i++) { const an = i * Math.PI / 8 + 0.1, x = t.x + Math.sin(an) * d, z = t.z + Math.cos(an) * d; if (open(x, z, 2.4)) { r.push({ d, x, z, yaw: Math.atan2(t.x - x, t.z - z) }); break; } } return r; };
+  // (a brazier's basket is no cover, and its fire no blow of the guardian's)
+  const fires = w.fireSpots || [], hot = (x, z) => fires.some((q) => Math.hypot(q.x - x, q.z - z) < 1.2); w.fireSpots = [];
+  // (nor is a height the hall keeps on fire a place to stand: game.js updateHighFire)
+  const burns = (x, y, z) => (w.fireY && y >= w.fireY && z < w.fireZ) || (w.fireRects || []).some((r) => x > r.x0 - 0.3 && x < r.x1 + 0.3 && z > r.z0 - 0.3 && z < r.z1 + 0.3 && Math.abs(y - r.y) < 0.6);
   const tops = [], seen = new Set();
   for (let z = 3; z < AD - 3; z += 0.5) for (let x = 3; x < w.W - 3; x += 0.5) for (const c of w.query(x - 0.05, 0.3, z - 0.05, x + 0.05, 9, z + 0.05)) {
     if (seen.has(c) || c.enemyOnly || c.ghost || c.alive === false) continue; seen.add(c); const y = c.y1; if (y < 0.8 || y > 8 || c.x1 - c.x0 < 0.9 || c.z1 - c.z0 < 0.9) continue;
     const cx = Math.max(3, Math.min(w.W - 3, (c.x0 + c.x1) / 2)), cz = Math.max(3, Math.min(AD - 3, (c.z0 + c.z1) / 2));
-    if (Math.abs(w.floorBelow(cx, y + 0.1, cz) - y) < 0.02 && w.boxFree(cx - 0.3, y + 0.05, cz - 0.3, cx + 0.3, y + 2.2, cz + 0.3)) tops.push({ y, x: cx, z: cz });
+    if (!hot(cx, cz) && !burns(cx, y, cz) && Math.abs(w.floorBelow(cx, y + 0.1, cz) - y) < 0.02 && w.boxFree(cx - 0.3, y + 0.05, cz - 0.3, cx + 0.3, y + 2.2, cz + 0.3)) tops.push({ y, x: cx, z: cz });
   }
   const pick = (lo, hi, k) => { let best = null; for (const t of tops) if (t.y >= lo && t.y <= hi) { const n = from(t).length; if (n >= 4 && (!best || n + t.y * k > best.n)) best = Object.assign({ n: n + t.y * k }, t); } return best; };
   let ground = null; for (let i = 0; i < 400 && !ground; i++) { const t = { x: 12 + (i * 7.3) % (w.W - 24), z: 12 + (i * 3.1) % (AD - 24), y: 0 }; if (open(t.x, t.z, 3) && from(t).length >= 5) ground = t; }
   const floors = [['floor', ground], ['cover', pick(0.95, 1.35, 0)], ['ledge', pick(1.6, 8, 100)]].filter((f) => f[1]);
-  // one move, from s against one at t; jump: when they do (seconds from its start)
-  const run = (id, t, s, ring, jump, upto) => {
-    drop(); for (let i = 0; i < 24; i++) { b.pos.x = s.x; b.pos.z = s.z; b.yaw = s.yaw; b.cd = 1e9; b.act = null; step(DT, [t.x, t.y, t.z]); } hits = 0; novas.length = 0; now = 0; b._low = null; sd = 1; Math.random = roll;
+  // one move, from s against one at t; jump: when they do (seconds from its start), v0: how fast off the floor
+  const run = (id, t, s, ring, jump, upto, v0 = V0) => {
+    drop(); for (let i = 0; i < 24 || (i < 240 && (b._ringL || []).some((q) => q.r > 0)); i++) { b.pos.x = s.x; b.pos.z = s.z; b.yaw = s.yaw; b.cd = 1e9; b.act = null; step(DT, [t.x, t.y, t.z]); } hits = 0; novas.length = 0; now = 0; b._low = null; sd = 1; Math.random = roll;
     if (field === 'foundry') b.forceAttack(b.attackList().indexOf(id)); else { const q = b.S.attacks.find((a) => (a.id || a.k) === id); if (b.startAct) b.startAct(q); else { const a = Object.assign({ t: 0, step: 0 }, q); if (q.winds) a.wind = q.winds[Math.min(b.phase, q.winds.length) - 1]; b.act = BS.fair(a, b); if (b.last !== undefined && !Array.isArray(b.last)) b.last = id; } }
     const a = b.act, out = { hit: null, warn: null, mark: false }; let end = null, moved = !ring, on = -9;
     for (; now < (upto || 9); now += DT) {
       if (!moved) { const c = field === 'mine' ? a.mark : a.c; if (c) { moved = true; c.x -= Math.sin(s.yaw) * 6; c.z -= Math.cos(s.yaw) * 6; if (field === 'mine') { b.pos.x = c.x; b.pos.z = c.z; } } }
-      const j = jump === undefined ? -1 : now - jump, h = j > 0 ? Math.max(0, V0 * j - GR / 2 * j * j) : 0; b.cd = 1e9; const n0 = hits; step(DT, [t.x, t.y + h, t.z], h > 0 ? V0 - GR * j : 0);
+      const j = jump === undefined ? -1 : now - jump, h = j > 0 ? Math.max(0, v0 * j - GR / 2 * j * j) : 0; b.cd = 1e9; const n0 = hits; step(DT, [t.x, t.y + h, t.z], h > 0 ? v0 - GR * j : 0);
       const L = FX.teleAll().filter((o) => o.active); if (out.warn === null && L.length) out.warn = now;
       if (L.some((o) => { const m = o.m, u = m.material.uniforms, dx = t.x - m.position.x, dz = t.z - m.position.z, sy = Math.sin(m.rotation.y), cy = Math.cos(m.rotation.y); return Math.abs(m.position.y - 0.065 - t.y) < 0.12 && (u.uLane.value > 0.5 ? Math.abs(dx * cy - dz * sy) < u.uHW.value + 0.6 && Math.abs(dx * sy + dz * cy) < u.uHL.value + 0.6 : Math.hypot(dx, dz) < o.r + 0.6); })) on = now;
-      if (hits > n0 && out.hit === null) { out.hit = now; out.mark = shot || now - on < 1.4 || novas.some((q) => Math.abs(q.y - t.y) < 0.12 && now - q.t < q.d + 0.1 && Math.hypot(q.x - t.x, q.z - t.z) < q.r + 1); if (jump !== undefined) break; }
+      if (hits > n0 && out.hit === null) { out.hit = now; out.by = by; out.mark = shot || now - on < 1.4 || FX.shocks.some((q) => !q.dead && Math.abs(q.m.position.y - t.y) < 0.2 && Math.hypot(q.m.position.x - t.x, q.m.position.z - t.z) > q.m.material.uniforms.uR.value - 1.5) || novas.some((q) => Math.abs(q.y - t.y) < 0.12 && now - q.t < q.d + 0.1 && Math.hypot(q.x - t.x, q.z - t.z) < q.r + 1); if (jump !== undefined) break; }
       if (b.act !== a && end === null) end = now; if (end !== null && now > end + 0.6) break;
     }
     Math.random = dice; return out;
   };
+  // the same one jumped `lead` s before it lands (as measured standing: a move that went another way round this time is measured again)
+  const leap = (id, t, s, ring, hit, first, lead, after, v0) => { for (let n = 0; n < 6; n++) { const at = Math.max(first, hit - lead), k = run(id, t, s, ring, at, hit + after, v0).hit; if (k === null || k > at) return k === null ? null : k - hit; hit = run(id, t, s, ring).hit ?? hit; } return 0; };
   const list = field === 'foundry' ? Object.keys(HEAP).map((id) => [id, HEAP[id]]) : b.S.attacks.map((a) => [a.id || a.k, a.phase || (a.m === 2 ? 2 : 1), a.m === 1 || a.p1]);
   const rows = []; let late = null;
   for (const p of [1, 2, 3]) {
     const L = list.filter((q) => q[1] === p && !(q[2] && p > 1)); if (!L.length) continue; if (p > 1 && !stage(p, [ground.x, 0, ground.z])) { late = p; break; }
     for (const [id] of L) for (const [name, t] of floors) {
       if (rest) await rest();
-      const jumps = JUMP.includes(id), ring = RING.includes(id), S = from(t).filter((s) => (ring || (jumps && FAR.includes(id)) ? s.d >= (id === 'slam' ? 8 : 6) : true)), r = { id, p, name, y: t.y, n: 0, hit: 0, marked: 0, jumps, over: 0, tried: 0, lead: null };
-      for (const s of S) { const q = run(id, t, s, ring); r.n++; if (q.hit === null) continue; r.hit++; if (q.mark) r.marked++; const w0 = q.warn ?? 0; r.lead = Math.min(r.lead ?? 99, q.hit - w0); if (jumps) { r.tried++; if (run(id, t, s, ring, Math.max(w0 + 0.3, q.hit - 0.35), q.hit + 0.1).hit === null) r.over++; } }
+      const jumps = JUMP.includes(id), ring = RING.includes(id), S = from(t).filter((s) => (ring || (jumps && FAR.includes(id)) ? s.d >= (id === 'slam' ? 8 : 6) : true)), r = { id, p, name, y: t.y, n: 0, hit: 0, marked: 0, jumps, over: 0, heavy: 0, tried: 0, lead: null, bad: [] };
+      for (const s of S) { const q = run(id, t, s, ring); r.n++; if (q.hit === null) continue; r.hit++; if (q.mark) r.marked++; const w0 = q.warn ?? 0; r.lead = Math.min(r.lead ?? 99, q.hit - w0); if (jumps) { r.tried++; const g = leap(id, t, s, ring, q.hit, w0 + 0.3, 0.35, 0.1), h = leap(id, t, s, ring, q.hit, 0, 0.24, 0.16, VH); if (g === null) r.over++; else r.bad.push('jump ' + s.d + ' m, ' + g.toFixed(2)); if (h === null) r.heavy++; else r.bad.push('low jump ' + s.d + ' m, ' + h.toFixed(2)); } if (!q.mark) r.bad.push('no mark ' + s.d + ' m by ' + q.by); }
       rows.push(r);
     }
   }
@@ -75,9 +82,9 @@ function judge(f, R, check) {
   const of = (id, n) => R.rows.find((r) => r.id === id && r.name === n);
   for (const id of new Set(R.rows.map((r) => r.id))) {
     const F = of(id, 'floor'), K = of(id, 'cover'), T = of(id, 'ledge'), soft = R.soft.includes(id); if (!F) continue;
-    console.log(`      ${f} ${id}${F.jumps ? ' (jump)' : ''}: ` + [F, K, T].filter(Boolean).map((r) => `${r.name} ${r.hit}/${r.n}${r.hit ? ` marked or seen ${r.marked}` : ''}${r.tried ? ` jumped ${r.over}/${r.tried}` : ''}`).join(' | ') + (F.lead !== null ? ` | ${F.lead.toFixed(2)} s from its warning` : ''));
+    console.log(`      ${f} ${id}${F.jumps ? ' (jump)' : ''}: ` + [F, K, T].filter(Boolean).map((r) => `${r.name} ${r.hit}/${r.n}${r.hit ? ` marked or seen ${r.marked}` : ''}${r.tried ? ` jumped ${r.over}/${r.tried}, by the heavy one ${r.heavy}/${r.tried}` : ''}${r.hit && r.bad.length ? ` (${r.bad.join('; ')})` : ''}`).join(' | ') + (F.lead !== null ? ` | ${F.lead.toFixed(2)} s from its warning` : ''));
     if (soft) continue; check(F.hit > 0, `${f} ${id}: lands on one who stands on the floor`); if (K) check(K.hit > 0, `${f} ${id}: and on one who stands on the cover`);
-    for (const r of [F, K, T]) if (r && r.tried) check(r.over === r.tried, `${f} ${id}: a plain jump from the ${r.name} goes over it (${r.over}/${r.tried})`);
+    for (const r of [F, K, T]) if (r && r.tried) check(r.over === r.tried, `${f} ${id}: a plain jump from the ${r.name} goes over it (${r.over}/${r.tried})`), check(r.heavy === r.tried, `${f} ${id}: and the heavy one's low jump (${r.heavy}/${r.tried})`);
     for (const r of [K, T]) if (r && r.hit && F.marked >= F.hit) check(r.marked >= r.hit * 0.8, `${f} ${id}: what lands on the ${r.name} is marked there (${r.marked}/${r.hit})`);
   }
   // (the frozen one's first stage has nothing of its own that gets there: it takes its icicles from the second, js/fboss_frozen.js choose)

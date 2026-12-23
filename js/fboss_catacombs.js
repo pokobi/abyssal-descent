@@ -331,7 +331,7 @@
       bones(p, n) { G.fx.debris(p, this.M.bone, n || 8, 0.2, 7); G.fx.dust(p.clone().setY(0.2), UP, 0x6a5e4c, n || 8); }
       end(cd) { this.act = null; this.jaw = 0; this.hpit = 0; this.cd = cd ?? [1.5, 1.15][this.phase - 1] / this.speedK; }
       // the head's place moved straight (kept in the hall, off fallen floor)
-      headTo(x, z) { _c.set(x, 0, z); inHall(this.world, _c, 2); if (floorOK(_c.x, _c.z) || this.hy < 0) { this.pos.x = _c.x; this.pos.z = _c.z; } }
+      headTo(x, z, dry) { _c.set(x, 0, z); inHall(this.world, _c, 2); if (floorOK(_c.x, _c.z) || (this.hy < 0 && !dry)) { this.pos.x = _c.x; this.pos.z = _c.z; } }
       // the head's height eased toward y
       rise(y, dt, k) { this.hy += (y - this.hy) * Math.min(1, dt * (k || 8)); }
       update(dt) {
@@ -436,29 +436,29 @@
       // 尾の薙ぎ: the head runs a tight circle and the whole body sweeps round after it, low over the floor (jump it as it passes,
       // or get out of its reach)
       a_lash(a, dt) {
-        const W = a.wind || 0.95, SP = this.phase >= 2 ? 0.95 : 1.05, R0 = 2.3 * K, RW = 7.4 * K, turns = this.phase >= 2 ? 1.5 : 1, fy = this.swingY(a, W); // (fy: the floor the body goes over, theirs: bosses.js)
+        const W = a.wind || 0.95, SP = this.phase >= 2 ? 0.95 : 1.05, R0 = 2.3 * K, RW = 7.4 * K, turns = this.phase >= 2 ? 1.5 : 1, LO = -0.15 * K, fy = this.swingY(a, W); // (fy: the floor the body goes over, theirs: bosses.js)
         if (!a.c) {
           a.c = this.pos.clone().addScaledVector(this.fwd(), R0).setY(0); inHall(this.world, a.c, 3);
           a.a0 = Math.atan2(this.pos.x - a.c.x, this.pos.z - a.c.z); a.dir = Math.random() < 0.5 ? 1 : -1; a.pa = null; a.hits = 0;
           a.tele = G.fx.telegraph(a.c, RW, W + 0.2, 0xff5030); this.hint('lash', '⚠ 体の薙ぎ払い — 跳ぶか離れろ'); G.sfx.attackWind(this.pos, true);
         }
-        if (a.t < W) { const k = seg(a.t, 0, W); this.hy = lerp(BH, 0.75 * K + fy, k); this.hpit = 0.25 * k; this.jaw = 0.4; this.gait += dt * 8; return false; }
+        if (a.t < W) { const k = seg(a.t, 0, W); this.hy = lerp(BH, LO + fy, k); this.hpit = 0.25 * k; this.jaw = 0.4; this.gait += dt * 8; return false; }
         const t = a.t - W;
         if (t < SP) {
           const k = sm(t / SP), an = a.a0 + a.dir * k * turns * PI * 2;
           const x0 = this.pos.x, z0 = this.pos.z;
-          this.headTo(a.c.x + Math.sin(an) * R0, a.c.z + Math.cos(an) * R0); this.hy = 0.8 * K + fy;
+          this.headTo(a.c.x + Math.sin(an) * R0, a.c.z + Math.cos(an) * R0, true); this.hy = LO + fy; // (ploughing half through the floor: its back at about the height it is jumped at)
           this.yaw = Math.atan2(this.pos.x - x0, this.pos.z - z0) || this.yaw;
           // the body passing over where you stand (anywhere in its reach): unless you are in the air
           const P = Pl(), d = hd(P.pos, a.c), pa = Math.atan2(P.pos.x - a.c.x, P.pos.z - a.c.z), ba = an - a.dir * 0.9;
-          if (a.pa !== null && d < RW) { const was = U.wrapAngle(a.pa - pa), now = U.wrapAngle(ba - pa); if (Math.sign(was) !== Math.sign(now) && Math.abs(now) < 1.2 && this.swept(a, 0.9) && a.hits < 1) { a.hits++; this.hit(DM.lash, 'melee', a.c.clone()); const kd = P.pos.clone().sub(a.c).setY(0).normalize(); P.vel.addScaledVector(kd, 11); P.vel.y = Math.max(P.vel.y, 4.5); } }
+          if (a.pa !== null && d < RW) { const was = U.wrapAngle(a.pa - pa), now = U.wrapAngle(ba - pa); if (Math.sign(was) !== Math.sign(now) && Math.abs(now) < 1.2 && this.swept(a, 0.7) && a.hits < 1) { a.hits++; this.hit(DM.lash, 'melee', a.c.clone()); const kd = P.pos.clone().sub(a.c).setY(0).normalize(); P.vel.addScaledVector(kd, 11); P.vel.y = Math.max(P.vel.y, 4.5); } }
           a.pa = ba;
           a.sq = (a.sq || 0) - dt; if (a.sq <= 0) { a.sq = 0.18; G.sfx.whoosh(0.5, 0.6); }
           if (Math.random() < dt * 30) { const an2 = Math.random() * PI * 2, rr = U.rand(2, RW); G.fx.dust(V(a.c.x + Math.sin(an2) * rr, 0.2, a.c.z + Math.cos(an2) * rr), UP, 0x6a5e4c, 1); }
           this.gait += dt * 14;
           return false;
         }
-        const k = seg(t, SP, SP + 0.6); this.hy = lerp(0.8 * K + fy, BH, k); this.hpit = 0;
+        const k = seg(t, SP, SP + 0.6); this.hy = lerp(LO + fy, BH, k); this.hpit = 0;
         return t > SP + 0.7;
       }
       // 骨片吐き: reared up, the fangs wide, bone shards spat in fans at you (into cover, or sideways out of the fan)

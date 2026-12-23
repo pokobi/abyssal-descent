@@ -274,8 +274,6 @@
   }
 
   // ================================================================ the body
-  let WAVE = null;
-  const waveGeo = () => WAVE || (WAVE = (() => { const g = new THREE.RingGeometry(0.9, 1, 96, 1); g.rotateX(-PI / 2); return g; })());
   // a light at the edges of the body (where it turns away from you), so its shape reads against the dark of the mine
   function rim(m, col, k) {
     m.userData.rim = { value: new THREE.Color(col).multiplyScalar(k) };
@@ -302,10 +300,9 @@
       eggIn: new THREE.MeshStandardMaterial({ color: 0x6a4a20, emissive: 0xffb050, emissiveIntensity: 0.9, roughness: 0.3, vertexColors: true }),
       egg: new THREE.MeshStandardMaterial({ color: 0xc8a070, emissive: 0xffb050, emissiveIntensity: 0.55, roughness: 0.35, vertexColors: true }),
       wing: new THREE.MeshStandardMaterial({ color: 0xc8a070, emissive: 0x3a2a10, roughness: 0.4, transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false, vertexColors: true }),
-      wave: new THREE.MeshBasicMaterial({ color: 0x9ad8ff, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
       glow: new THREE.SpriteMaterial({ map: G.Tex && G.Tex.spr ? G.Tex.spr.soft : null, color: 0x4ad8ff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }),
     };
-    M.all = all.concat([M.xtal, M.eye, M.maw, M.eggIn, M.egg, M.wing, M.wave, M.glow]);
+    M.all = all.concat([M.xtal, M.eye, M.maw, M.eggIn, M.egg, M.wing, M.glow]);
     const bod = joint(r, 0, BH, 0); bod.rotation.order = 'YXZ';
     put(bod, Gm.pron, M.rock); put(bod, Gm.under, M.chit);
     const crown = joint(bod, 0, 0, 0); put(crown, Gm.xCrown, M.xtal); put(crown, Gm.xSpeck, M.xtal);
@@ -332,7 +329,7 @@
     // the ball (shown only while she rolls), turning about its own middle
     const ball = joint(r, 0, 2.25, 0); const spin = joint(ball, 0, 0, 0); put(spin, Gm.ball, M.rock); put(spin, Gm.xBall, M.xtal); ball.visible = false; ball.scale.setScalar(0.001);
     // the shock ring running out over the floor
-    const wave = new THREE.Mesh(waveGeo(), M.wave); wave.visible = false; wave.frustumCulled = false; r.add(wave);
+    const wave = joint(r, 0, 0, 0); wave.visible = false;
     // what a guest is told through a scale: the hint shown, an impact, the crystals' light, the mouth's, how far she has dimmed
     const sig = joint(r, 0, 0, 0), ev = joint(r, 0, 0, 0), vGl = joint(r, 0, 0, 0), vMw = joint(r, 0, 0, 0), vDim = joint(r, 0, 0, 0), vAc = joint(r, 0, 0, 0);
     const J = { bod, crown, head, maw, jaws, palps, ants, core, ely, wings, abd, xT, ovi, glows, legs, ball, spin, wave, sig, ev, vGl, vMw, vDim, vAc };
@@ -565,7 +562,7 @@
         k = Math.max(0, Math.min(VAR.length - 1, k | 0)); this.vk = k; const v = VAR[k], M = this.M;
         M.rock.color.setHex(v.rock); M.chit.color.setHex(v.chit); M.sac.color.setHex(v.sac);
         M.xtal.color.setHex(v.xb); M.xtal.emissive.setHex(v.xtal); M.glow.color.setHex(v.xtal); M.eye.emissive.setHex(v.eye);
-        M.eggIn.emissive.setHex(v.egg); M.egg.emissive.setHex(v.egg); M.wave.color.setHex(v.xtal);
+        M.eggIn.emissive.setHex(v.egg); M.egg.emissive.setHex(v.egg);
         for (const m of [M.rock, M.chit]) if (m.userData.rim) m.userData.rim.value.setHex(v.rim).multiplyScalar(m === M.chit ? 1.2 : 1.0);
       }
       phaseText() {
@@ -664,8 +661,8 @@
         const w = a.ring; if (!w || !w.sr) return;
         if (w.hold > 0) { w.hold -= dt * this.atkRate(); if (w.hold > 0) return; this.waveR = w.r; }   // (a breath between the blow and its ring: time to jump it)
         w.r += 13 * dt * this.atkRate(); this.waveR = w.r;
-        const P = Pl(), d = hd(P.pos, w.c); this.runs(w, w.c, w.r, 13 * this.atkRate(), max || 16, 0x6a5a48, 1.6);
-        if (!w.hit && Math.abs(d - w.r) < 0.8 && this.over(1.6) < 0.75) { w.hit = true; this.hit(DM.ring, 'aoe', w.c); P.vel.y = Math.max(P.vel.y, 4); }
+        const P = Pl(), d = hd(P.pos, w.c); this.runs(w, w.c, w.r, 13 * this.atkRate(), max || 16, VAR[this.vk].xtal, 1.6);
+        if (!w.hit && Math.abs(d - w.r) < 0.8 && this.over(1.6) < 0.6) { w.hit = true; this.hit(DM.ring, 'aoe', w.c); P.vel.y = Math.max(P.vel.y, 4); }
         if (Math.random() < 0.6) { const an = Math.random() * PI * 2; G.fx.dust(V(w.c.x + Math.cos(an) * w.r, 0.2, w.c.z + Math.sin(an) * w.r), UP, 0x6a5a48, 1); }
         if (w.r >= (max || 16)) { w.sr = null; this.waveR = 0; }
       }
@@ -1125,6 +1122,7 @@
       look() {
         const J = this.J; if (!J) return;
         if (this.mbI !== undefined && (this.mbI | 0) !== this.vk) this.setVariant(this.mbI | 0);
+        this.ringAt(0, J.wave, J.wave.visible ? J.wave.scale.x * this.root.scale.x : 0, VAR[this.vk].xtal, 0.8, 16);
         const v = VAR[this.vk], M = this.M, gl = J.vGl.scale.x, dim = J.vDim.scale.x, pul = 0.9 + 0.1 * Math.sin(this.t * 2.6);
         M.xtal.emissiveIntensity = 0.95 * gl * pul * dim; M.glow.opacity = Math.min(0.6, 0.2 * gl * dim);
         if (dim < 0.99) M.xtal.color.setHex(v.xb).lerp(_c.set(0x4a4a4a), 1 - dim);

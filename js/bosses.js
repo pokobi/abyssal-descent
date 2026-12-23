@@ -1122,6 +1122,20 @@
     const b = BS.topBox(P.pos.x, s, P.pos.z), T = w.tops || (w.tops = []); if (!b || T.includes(b) || r > farthest(b, c.x, c.z)) return;
     T.push(b); quiet(() => G.vfx.nova(V(c.x, s, c.z), rmax, rmax / sp, { style: 'shock', dome: false, lin: true, clip: b, at: r / sp, ground: col, hw: hw || 0.8 }));
   };
+  // The ring itself, on the hall's floor round node (one of its body's, so a guest's copy is sent it: every screen draws its own), r wide now
+  // (0: none) and hw half the width of what hurts: a shock to be jumped (FX.shockRing). Called every frame, i: which of its rings. Returns how
+  // wide it is drawn
+  const rp = V();
+  Boss.prototype.ringAt = function (i, node, r, col, hw, rmax) {
+    const L = this._ringL || (this._ringL = []), q = L[i] || (L[i] = { r: 0, at: 0 }), now = performance.now() / 1000, dt = Math.min(0.1, now - (q.now || now)); q.now = now;
+    if (q.o && q.o.dead) q.o = null;
+    if (!(r > 0.05) || this.dead) { q.r = 0; if (q.o && (q.f -= dt / 0.3) > 0) q.o.set(q.at, q.f); else if (q.o) { q.o.dispose(); q.o = null; } return 0; }
+    if (!q.o || !q.r || r < q.r - 1) { if (q.o) q.o.dispose(); q.o = G.fx.shockRing(rp.set(0, 0, 0), col, hw, rmax + 2, true); q.r = q.at = r; q.sp = 0; q.since = now; }
+    // (a guest is sent how wide it is some twenty times a second: between two of those it runs on at the pace it has been going)
+    if (!this._kPose) q.at = r;
+    else { if (r > q.r + 0.001) { const v = (r - q.r) / Math.max(0.008, now - q.since); q.sp += (v - q.sp) * (q.sp ? 0.3 : 1); q.since = now; } q.at = Math.min(rmax, Math.max(q.at, r + q.sp * Math.min(0.2, now - q.since))); }
+    q.r = r; q.f = 1; node.getWorldPosition(rp).y = 0; q.o.move(rp); q.o.set(q.at, 1); return q.at;
+  };
   const overBox = (o, b) => {
     const m = o.m, u = m.material.uniforms, dx = b[0] - m.position.x, dz = b[1] - m.position.z;
     if (!(u.uLane.value > 0.5)) return Math.hypot(Math.max(0, Math.abs(dx) - b[2]), Math.max(0, Math.abs(dz) - b[3])) < o.r;
@@ -1132,7 +1146,7 @@
     const L = b._low; if (!L || !L.length) return;
     const a = b.act, FX = G.fx, s = underOf(b), box = s > 0.2 ? BS.topBox(P.pos.x, s, P.pos.z) : null;
     b._low = L.filter((n) => {
-      const o = n.o, live = o ? o.active && o.gen === n.gen : (n.t += dt) < n.nova[2], fy = n.a && n.a === a ? a.fy : undefined;
+      const o = n.o, live = o ? o.active && o.gen === n.gen : (n.t += dt) < n.nova[2] - (n.nova[3].at || 0), fy = n.a && n.a === a ? a.fy : undefined;
       // (one laid up there goes where the one below goes and ends with it; a low swing's, once it goes over another floor)
       n.tops = n.tops.filter((q) => {
         if (!q.o) return true; if (!q.o.active || q.o.gen !== q.gen) return false;
@@ -1143,7 +1157,7 @@
       if (!box || s < n.y + 0.2 || s > n.hi + 0.05 || (fy !== undefined && Math.abs(fy - s) > 0.1) || n.tops.some((q) => q.b === box)) return true;
       if (!o) {
         const [c, r, dur, w] = n.nova; n.tops.push({ b: box });
-        if (Math.hypot(Math.max(0, Math.abs(c.x - box[0]) - box[2]), Math.max(0, Math.abs(c.z - box[1]) - box[3])) < r) G.vfx.nova(V(c.x, s, c.z), r, dur, Object.assign({}, w, { clip: box, at: n.t }));
+        if (Math.hypot(Math.max(0, Math.abs(c.x - box[0]) - box[2]), Math.max(0, Math.abs(c.z - box[1]) - box[3])) < r) G.vfx.nova(V(c.x, s, c.z), r, dur, Object.assign({}, w, { clip: box, at: (w.at || 0) + n.t }));
         return true;
       }
       const m = o.m, u = m.material.uniforms, lane = u.uLane.value > 0.5, left = o.ml - o.t;

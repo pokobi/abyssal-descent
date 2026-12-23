@@ -2239,9 +2239,10 @@
     }
     return out;
   };
+  // (excl: a foe, or a Set of them, passed over)
   E.nearest = function (pos, r, excl) {
-    let best = null, bd = r;
-    for (const e of E.list) { if (!e.alive || e === excl || e.burrowed || e.untargetable || e.unseen) continue; const d = (e.centerRef || e.pos).distanceTo(pos); if (d < bd) { bd = d; best = e; } }
+    let best = null, bd = r; const not = excl instanceof Set ? excl : null;
+    for (const e of E.list) { if (!e.alive || e === excl || (not && not.has(e)) || e.burrowed || e.untargetable || e.unseen) continue; const d = (e.centerRef || e.pos).distanceTo(pos); if (d < bd) { bd = d; best = e; } }
     return best;
   };
   function raySphere(o, d, c, r) {

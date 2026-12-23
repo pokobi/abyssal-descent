@@ -712,7 +712,7 @@
         if (c.pulse <= 0) {
           c.pulse = 4.8; c.tele = null;
           G.vfx.nova(c.pos.clone().setY(fl), 4.6, 0.12, { style: 'dark', dome: false, ground: this.col() }); G.sfx.magic(c.pos, 'dark');
-          if (Math.hypot(P.pos.x - c.pos.x, P.pos.z - c.pos.z) < 4.6 && P.pos.y < fl + 1.2) { this.hurtPlayer(14, 'aoe', c.pos.clone()); const kd = P.pos.clone().sub(c.pos).setY(0).normalize(); P.vel.addScaledVector(kd, 9); P.vel.y = Math.max(P.vel.y, 4); }
+          if (Math.hypot(P.pos.x - c.pos.x, P.pos.z - c.pos.z) < 4.6 && P.pos.y < fl + 0.7) { this.hurtPlayer(14, 'aoe', c.pos.clone()); const kd = P.pos.clone().sub(c.pos).setY(0).normalize(); P.vel.addScaledVector(kd, 9); P.vel.y = Math.max(P.vel.y, 4); }
         }
       }
     }

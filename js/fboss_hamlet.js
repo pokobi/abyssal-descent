@@ -417,7 +417,7 @@
           }
           if (!a.hitP && l.s > 0 && l.s < LEN) {   // (once in one attack: near its start the three lanes lie over each other)
             const along = segK(Pp.pos.x, Pp.pos.z, l.o, l.e), side = segD(Pp.pos.x, Pp.pos.z, l.o, l.e);
-            if (side < WID / 2 + 0.35 && Math.abs(along - l.s) < 1.3 && this.over() < 0.9) { a.hitP = true; this.hit(DM.furrow, 'aoe', l.o); Pp.vel.y = Math.max(Pp.vel.y, 6); Pp.addShake(0.3); }
+            if (side < WID / 2 + 0.35 && Math.abs(along - l.s) < 1.3 && this.over() < 0.6) { a.hitP = true; this.hit(DM.furrow, 'aoe', l.o); Pp.vel.y = Math.max(Pp.vel.y, 6); Pp.addShake(0.3); }
           }
         }
         if (this.phase >= 2 && tr > 0 && !a.fired && !live) { a.fired = true; for (const l of a.L) for (let i = 2; i <= 8; i += 3) this.fireAt(l.o.clone().lerp(l.e, i / 9), 1.6, 3.5); }

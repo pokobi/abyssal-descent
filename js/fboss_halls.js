@@ -374,6 +374,10 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   const ARM_NAME = { S: '剣の腕', H: '槌の腕', P: '槍の腕', D: '盾の腕', X: '弩の腕', G: '素手の腕' };
   // an arm's pose: [yaw (out), pitch (forward is -), abduction (out), elbow (bent), wrist x, wrist y]
   const IDLE = { S: [0.1, -0.3, 0.3, 1.3, 0.25, 0], H: [0.35, -0.15, 0.3, 2.15, 0.7, 0], P: [0.05, -0.4, 0.25, 1.25, 0.0, 0], D: [-0.45, -0.55, 0.35, 1.4, 0.0, 0], X: [0.05, -0.95, 0.15, 0.6, 0.15, 0], G: [0.1, -0.12, 0.24, 0.4, 0, 0] };
+  // the sword arm as the blade goes round in the sweep, bent low over it: from its own side (yaw 1.75) across to the other (-1.75), the point
+  // level at the knee all the way (found by turning the joints till it was; the point is where the blow is, by its angle)
+  const SWEEP = [[1.348, -0.36, -0.141, 0, 0.837, 0.628], [1.213, -0.553, -0.306, 0.026, 0.779, 0.31], [1.066, -0.715, -0.443, 0.134, 0.809, -0.15], [0.994, -0.907, -0.761, 0.082, 0.883, -0.335], [0.725, -1.089, -0.829, 0.006, 0.963, -0.472],
+    [0.476, -1.02, -0.876, 0, 1.059, -0.662], [0.142, -0.865, -0.78, 0, 1.121, -0.806], [-0.247, -0.717, -0.597, 0, 1.157, -0.921], [-0.79, -0.619, -0.357, 0, 1.187, -0.953]];
   // ---------------------------------------------------------------- colours of each one (k = 0 the first; 1, 2 in a group)
   const VAR = [
     { steel: 0x9a968e, glow: 0x9fd8ff, cloth: 0x7a1c16, wood: 0x5a3c24 }, // old steel, a pale blue light, a faded red surcoat
@@ -784,15 +788,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         const nz = J.xNut.position.z, tipX = 1.4, tz = 1.05; for (let i = 0; i < 2; i++) { const s = J.xStr[i], x0 = (i ? 1 : -1) * tipX, dx = -x0, dz = nz - tz; s.position.set(x0 / 2, 0.05, (tz + nz) / 2); s.scale.set(Math.hypot(dx, dz), 1, 1); s.rotation.set(0, -Math.atan2(dz, dx) + (i ? PI : 0), 0); }
         J.xBolt.visible = nz < 0.5; J.xBolt.position.z = nz - 0.25;
         // the rings
-        const R = this.ringFx || (this.ringFx = [null, null]);
-        J.rings.forEach((m, i) => {
-          if (m.visible && !this.dead) {
-            this.root.updateMatrixWorld(true); const c = m.getWorldPosition(va);
-            if (R[i] && (R[i].dead || hd(R[i].c0, c) > 0.3)) { if (!R[i].dead) R[i].dispose(); R[i] = null; }
-            if (!R[i] && G.fx.shockRing) { R[i] = G.fx.shockRing(c, this.var.glow, 0.55, 14, true); R[i].c0 = c.clone(); }
-            if (R[i]) { R[i].life = 0.3; R[i].set(m.scale.x, 0.9); }
-          } else if (R[i]) { if (!R[i].dead) R[i].dispose(); R[i] = null; }
-        });
+        J.rings.forEach((m, i) => this.ringAt(i, m, m.visible ? m.scale.x : 0, this.var.glow, 0.75, 12));
       }
       // ---------------------------------------------------------------- health: phases, flinches, arms shot off
       watch(dt) {
@@ -1033,10 +1029,11 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           return false;
         }
         const k = Math.min(1, (t - W) / GO), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-        if (!a.go) { a.go = true; a.prev = tw0 - y0; G.sfx.whoosh(0.6, 1.5); G.sfx.swing && G.sfx.swing(true); this.charge('S', 0); }
+        if (!a.go) { a.go = true; a.prev = tw0 - y0; a.arm0 = S.cur.slice(); G.sfx.whoosh(0.6, 1.5); G.sfx.swing && G.sfx.swing(true); this.charge('S', 0); }
         const yaw = lerp(y0, y1, e), tw = lerp(tw0, tw1, e), cr = 1.35 + Math.sin(PI * e) * 0.1;
         this.bt.twist = this.bp.twist = tw; this.bt.crouch = this.bp.crouch = cr; this.bt.lean = this.bp.lean = 0.5;
-        S.tgt = [yaw, -0.42, 0.2, 0.05, 0.5, 0]; this.snapArm(S);
+        const f = (1.75 - yaw) / 3.5 * 8, i0 = Math.max(0, Math.min(7, Math.floor(f))), kin = Math.min(1, k / 0.15);
+        S.tgt = SWEEP[i0].map((x, i) => lerp(a.arm0[i], lerp(x, SWEEP[i0 + 1][i], f - i0), kin)); this.snapArm(S);
         // the blade's way round (its angle about the body, from the facing): you are hit when it passes you unless your feet are up
         const psi = tw - yaw, pa = wrap(Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z) - this.yaw), d = this.playerDistH();
         const lo = Math.min(a.prev, psi), hi = Math.max(a.prev, psi);
@@ -1524,8 +1521,6 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       }
       extraDispose() {
         const P = Pl(); if (P && P.dragT > 0 && ((this.act && this.act.held) || this.dead)) P.dragT = 0;
-        for (const r of this.ringFx || []) if (r && !r.dead) r.dispose();
-        this.ringFx = [null, null];
         if (this.light) { this.light.intensity = 0; const L = this.world && this.world.lightSources, i = L ? L.indexOf(this.light) : -1; if (i >= 0) L.splice(i, 1); this.light = null; }
       }
       // ---------------------------------------------------------------- colours of one of a group (0 the first)

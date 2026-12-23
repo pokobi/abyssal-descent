@@ -361,7 +361,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         this.q = new THREE.Quaternion(); this.qv = new THREE.Quaternion(); frameQ(this.up, this.fwd, this.q); this.qv.copy(this.q);
         this.mode = 'floor'; this.pil = null; this.state = 'intro'; this.introT = 0;
         // its pose (targets pz, worked to pv)
-        this.pz = { rear: 0, flat: 0, mouth: 0, coil: 0, wheel: 0, plates: 0, lift: 0, roll: 0, curl: 0, look: 1, crouch: 0, sac: 0, camo: 1, legs: 1, tuck: 0 };
+        this.pz = { rear: 0, flat: 0, mouth: 0, coil: 0, wheel: 0, plates: 0, lift: 0, roll: 0, curl: 0, look: 1, crouch: 0, sac: 0, camo: 1, legs: 1, tuck: 0, low: 0 };
         this.pv = Object.assign({}, this.pz);
         this.gait = 0; this.gA = 0; this.spd = 0; this.side = 1; this.sideT = 4; this.wallT = 0; this.prefD = 12;
         this.last = null; this.dmgWin = []; this.flinchCd = 0; this.revealT = 0; this.stunT = 0; this.lookAt = V();
@@ -917,7 +917,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         fwdC.forEach((n, i) => { const b = by[n]; b.rotation.set(wh + (i >= 3 ? pv.rear * 0.25 : 0) + (i === 1 ? -pv.flat * 0.06 : 0), Math.sin(gp - (i + 1) * 0.75) * 0.1 * ga + coilA * (i < 3 ? 1 : 0.4), 0); });
         tail.forEach((n, i) => {
           const b = by[n], f = (i + 1) / tail.length;
-          b.rotation.set(-wh + Math.sin(t * 0.8 - i * 0.5) * 0.02 + pv.rear * (i < 2 ? 0.18 : 0) - pv.flat * 0.02 * (1 - f) + (this.mode === 'air' ? 0.06 : 0),
+          b.rotation.set(-wh + Math.sin(t * 0.8 - i * 0.5) * 0.02 + pv.rear * (i < 2 ? 0.18 : 0) - pv.flat * 0.02 * (1 - f) + (this.mode === 'air' ? 0.06 : 0) + (i < 2 ? -0.1 : i === 4 || i === 5 ? 0.1 : 0) * pv.low, // (low: down to the floor and along it)
             Math.sin(gp + (i + 1) * 0.65) * 0.16 * ga + Math.sin(t * 0.9 - i * 0.55) * (0.04 + 0.06 * f) * (1 - pv.wheel) + (pv.curl + curlW) * 0.22 + coilA, 0);
         });
         // the plates: up in its last phase and its roll; a shiver when it calls
@@ -1059,7 +1059,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         }
         if (this.tgA) this.tgA = null;
         this.tg.alive = false;
-        this.act = null; this.pz.mouth = 0; this.pz.rear = 0; this.pz.flat = 0; this.pz.sac = 0; this.pz.crouch = 0; this.pz.coil = 0; this.pz.curl = 0; this.pz.lift = 0; this.pz.look = 1;
+        this.act = null; this.pz.mouth = 0; this.pz.rear = 0; this.pz.flat = 0; this.pz.sac = 0; this.pz.crouch = 0; this.pz.coil = 0; this.pz.curl = 0; this.pz.low = 0; this.pz.lift = 0; this.pz.look = 1;
         if (this.phase >= 3 && !this.dead) this.pz.plates = 0.35;
         this.cd = cd ?? [1.0, 0.85, 0.7][this.phase - 1];
       }
@@ -1075,7 +1075,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         const a = ATK[i]; this.act = { k: a.k, t: 0, forced: true };
       }
       // the player's feet on the ground there (for a blow that is jumped)
-      pAir() { const P = Pl(), f = this.world.floorBelow ? this.world.floorBelow(P.pos.x, P.pos.y + 0.05, P.pos.z, 0.2) : 0; return P.pos.y - Math.max(0, f) > 0.75; }
+      pAir() { const P = Pl(), f = this.world.floorBelow ? this.world.floorBelow(P.pos.x, P.pos.y + 0.05, P.pos.z, 0.2) : 0; return P.pos.y - Math.max(0, f) > 0.7; }
       // ---------------------------------------------------------------- the attacks (a.t runs on its own clock; dt too)
       // 吼える: a phase's change - it rears and roars, its plates shiver; phase 2: up onto the tallest pillar and down
       a_roar(a, dt) {
@@ -1201,7 +1201,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           a.tele = this.tl(a, G.fx.telegraph(this.tailBase(), 10, a.W, TELE)); G.sfx.attackWind && G.sfx.attackWind(this.bp, true);
         }
         const t = a.t - a.t0, S = 0.5;
-        if (t < a.W) { this.pz.curl = -a.dirS * 1.3 * sstep(0, a.W, t); this.pz.crouch = 0.4; this.lookAt.copy(P.pos); return false; }
+        if (t < a.W) { this.pz.curl = -a.dirS * 1.3 * sstep(0, a.W, t); this.pz.low = 1; this.pz.crouch = 0.4; this.lookAt.copy(P.pos); return false; }
         if (t < a.W + S) {
           const k = sstep(0, 1, (t - a.W) / S); this.pz.curl = a.dirS * 1.6 * (k * 2 - 1);
           // the body turns with the blow

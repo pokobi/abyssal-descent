@@ -43,19 +43,20 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
     // (it may be called away from a scream - shot down, up to the ceiling: then once more)
     for (let tr = 1, tries = 0; tr <= 2; tr++) {
       await h.until('G.bosses.active.state === "fight"', 12000).catch(() => {});
-      await both("(() => { const b = G.bosses.active, v = new THREE.Vector3(); window.__rg = []; clearInterval(window.__ri); window.__ri = setInterval(() => { b.J.rings.forEach((m, i) => { if (m.visible && m.scale.x > 1) { m.getWorldPosition(v); __rg.push([i, m.scale.x, m.scale.y, v.y]); } }); }, 60); return 1; })()");
+      await both("(() => { const b = G.bosses.active; window.__rg = []; clearInterval(window.__ri); window.__ri = setInterval(() => { (b._ringL || []).forEach((q, i) => { if (q.o && !q.o.dead && q.r > 1) __rg.push([i, q.at, q.o.m.material.uniforms.uHW.value, q.o.m.position.y]); }); }, 60); return 1; })()");
       await h.eval("(() => { const b = G.bosses.active; if (b.act) b.end(0); b.act = { id: 'rings', t: 0, step: 0, wind: 0.9 }; return 1; })()");
       await sleep(7000);
-      const sum = (l) => ({ rings: new Set(l.map((r) => r[0])).size, wide: +Math.max(0, ...l.map((r) => r[1])).toFixed(1), high: +Math.max(0, ...l.map((r) => r[2])).toFixed(2), low: +Math.min(99, ...l.map((r) => r[2])).toFixed(2), y: +Math.max(-99, ...l.map((r) => r[3])).toFixed(2) });
+      const sum = (l) => ({ rings: new Set(l.map((r) => r[0])).size, wide: +Math.max(0, ...l.map((r) => r[1])).toFixed(1), band: +Math.max(0, ...l.map((r) => r[2])).toFixed(2), back: l.filter((r, k) => { const p = l.slice(0, k).reverse().find((s) => s[0] === r[0]); return p && r[1] < p[1] - 0.01; }).length, y: +Math.max(-99, ...l.map((r) => r[3])).toFixed(2) });
       const a = sum(await J(h, 'return __rg;')), b = sum(await J(g, 'return __rg;'));
       if (a.rings < 3 && tries++ < 4) { tr--; continue; }
-      check(a.rings > 0 && b.rings === a.rings && Math.abs(b.high - a.high) < 0.03 && Math.abs(b.low - a.low) < 0.03 && b.wide > a.wide * 0.8 && Math.abs(b.y - a.y) < 0.5, `scream ${tr}: its rings as high and as wide on both pages (host ${JSON.stringify(a)}, guest ${JSON.stringify(b)})`);
+      check(a.rings > 0 && b.rings === a.rings && b.band === a.band && !b.back && b.wide > a.wide * 0.8 && Math.abs(b.y - a.y) < 0.02, `scream ${tr}: its rings drawn as wide, on the floor, on both pages, never a step back (host ${JSON.stringify(a)}, guest ${JSON.stringify(b)})`);
     }
     // ---- an older guardian's wave ----
-    const n0 = await g.eval('window.__mx = []; clearInterval(__ri); window.__ri = setInterval(() => { for (const s of G.fx.shocks) if (!s.dead) __mx.push(s.m.material.uniforms.uR.value); }, 60); G.fx.shocks.filter((s) => !s.dead).length');
+    // (that ring alone: the screamer's own, drawn the same way by each page, may still be running out)
+    const n0 = await g.eval('window.__mx = []; window.__own = (s) => (G.bosses.active._ringL || []).some((q) => q.o === s); clearInterval(__ri); window.__ri = setInterval(() => { for (const s of G.fx.shocks) if (!s.dead && !__own(s)) __mx.push(s.m.material.uniforms.uR.value); }, 60); G.fx.shocks.filter((s) => !s.dead && !__own(s)).length');
     await h.eval("(() => { const sr = G.fx.shockRing(G.world.arenaCenter.clone().setY(0), 0xb040ff, 0.75, 26), b = G.bosses.active, bu = b.update; let r = 1.5; b.update = function (dt) { if (r < 26) { r += dt * 15; sr.set(r, 1); } return bu.apply(this, arguments); }; return 1; })()");
     await sleep(2600);
-    const w = await J(g, 'clearInterval(__ri); const l = __mx; let back = 0; for (let i = 1; i < l.length; i++) if (l[i] < l[i - 1] - 0.01) back++; return { n: l.length, to: Math.round(Math.max(0, ...l)), back, left: G.fx.shocks.filter((s) => !s.dead).length };');
+    const w = await J(g, 'clearInterval(__ri); const l = __mx; let back = 0; for (let i = 1; i < l.length; i++) if (l[i] < l[i - 1] - 0.01) back++; return { n: l.length, to: Math.round(Math.max(0, ...l)), back, left: G.fx.shocks.filter((s) => !s.dead && !__own(s)).length };');
     check(w.n > 10 && w.to >= 22 && !w.back && w.left <= n0, "an older guardian's ground wave runs out on the guest's screen, and goes: " + JSON.stringify(w));
     // ---- the grab ----
     await fight(6, 'flooded'); await sleep(1500);

@@ -84,7 +84,7 @@ const PORT = +process.env.COOP_PORT || 9867;
 
     // ---- (g) the skills' reach and time
     const g = await J(p, `const A = G.abilities, C = G.combat, out = {}, ch = C.chain; const run = (ids) => { const P = T.clear(ids), r = {}; const cast = (id) => { const s = A.makeSlot(id); s.cd = 0; A.castNow(s); };
-        cast('warcry'); r.cry = +(P.temps.get('warcry') || { t: 0 }).t.toFixed(2); cast('blades'); r.blades = +P.bladesR.toFixed(2); P.bladesT = 0; T.foe(8); let reach = 0; C.chain = function (a, n, dmg, range) { reach = range; }; try { P.pitch = 0; cast('chain'); } finally { C.chain = ch; } r.chain = +reach.toFixed(2); return r; };
+        cast('warcry'); r.cry = +(P.temps.get('warcry') || { t: 0 }).t.toFixed(2); cast('blades'); r.blades = +P.bladesR.toFixed(2); P.bladesT = 0; T.foe(8); T.foe(3); /* (one close by too: on a slope the far one may be out of sight) */ let reach = 0; C.chain = function (a, n, dmg, range) { reach = range; }; try { P.pitch = 0; cast('chain'); } finally { C.chain = ch; } r.chain = +reach.toFixed(2); return r; };
       out.bare = run(); out.with = run([['sa_area', 1], ['sa_dur', 1]]); T.clear(); return out;`);
     check(g.bare.cry === 8 && Math.abs(g.with.cry - 9.2) < 0.02 && g.with.blades > g.bare.blades && g.bare.chain > 0 && Math.abs(g.with.chain / g.bare.chain - 1.12) < 0.01, `(g) a cry lasts longer, blades and lightning reach farther (${JSON.stringify(g)})`);
 
@@ -249,9 +249,11 @@ const PORT = +process.env.COOP_PORT || 9867;
     check(I1[0] >= 18 && I1[0] <= 24 && I1[1] / I1[0] > 1.35 && I1[1] / I1[0] <= 1.55, `(I) three blades more, half as many cuts again in 8 s (${JSON.stringify(I1)})`);
 
     // ---- (J) 乱反射
-    const J1 = await J(p, `const C = G.combat, W = G.weapons, P = G.player, was = [P.weapons, P.wIdx], one = (id, on) => { T.up(); const w = W.make(id); P.weapons = [w]; P.wIdx = 0; const es = [T.put('brute_normal', 5), T.put('brute_normal', 6, 0, 5), T.put('brute_normal', 6.5, 0, 7.8)]; if (on) { W._ricoMul = 1; C.temp('ricostorm', 9, {}, ''); } try { T.stand(); const s = Object.assign({}, W.stats(w), { spread: 0, adsSpread: 0, doubleShot: 0, pierce: 0 }); const L = T.blows(() => { W.fireProjectile(w, s, W.muzzleWorld(), G.camera.position.clone(), P.forward()); for (let i = 0; i < 180; i++) C.update(1 / 60); }).filter((q) => !q[2].proc && q[2].src === 'bullet'); return es.map((e) => L.filter((q) => q[0] === e).length).join(''); } finally { T.down(); } };
-      try { return { nail: [one('t_rivet', false), one('t_rivet', true)], bolt: [one('c_hunter', false), one('c_hunter', true)] }; } finally { P.weapons = was[0]; P.wIdx = was[1]; W.dirty = true; }`);
+    const J1 = await J(p, `const C = G.combat, W = G.weapons, P = G.player, was = [P.weapons, P.wIdx], one = (id, on, far) => { T.up(); const w = W.make(id); P.weapons = [w]; P.wIdx = 0; const es = [T.put('brute_normal', 5), T.put('brute_normal', 6, 0, 5), T.put('brute_normal', 6.5, 0, far ? 12 : 7.8)]; if (on) { W._ricoMul = 1; C.temp('ricostorm', 9, {}, ''); } try { T.stand(); const s = Object.assign({}, W.stats(w), { spread: 0, adsSpread: 0, doubleShot: 0, pierce: 0 }); const L = T.blows(() => { if (s.proj) W.fireProjectile(w, s, W.muzzleWorld(), G.camera.position.clone(), P.forward()); else W.traceShot(w, s, G.camera.position.clone(), P.forward(), W.muzzleWorld(), 1); for (let i = 0; i < 180; i++) C.update(1 / 60); }).filter((q) => !q[2].proc && q[2].src === 'bullet'); return es.map((e) => L.filter((q) => q[0] === e).length).join(''); } finally { T.down(); } };
+      try { return { nail: [one('t_rivet', false), one('t_rivet', true)], bolt: [one('c_hunter', false), one('c_hunter', true)], far: ['t_rivet', 'a_ranger'].map((id) => one(id, true, true)) }; } finally { P.weapons = was[0]; P.wIdx = was[1]; W.dirty = true; }`);
     check([J1.nail, J1.bolt].every((q) => q[0] === '100' && q[1] === '111'), `(J) a nail and a bolt go on to two more foes, only while it lasts [the three foes' hits] (${JSON.stringify(J1)})`);
+    // (the first is nearer to the second than the third is: it goes on to the third all the same)
+    check(J1.far.every((q) => q === '111'), `(J) and never back to one it has been through, a nail and a plain round (${J1.far.join(' ')})`);
 
     // ---- (K) the pool of the healing blows
     const K1 = await J(p, `const C = G.combat, P = T.clear(), mx = P.stats.maxHp, k = P.stats.healMul || 0, t0 = G.game.time, one = (big, s) => { P.hp = 1; return +(C.leech(1e6, false, big) / mx).toFixed(3); }, fresh = () => { P._lsB = P._lsX = P._lsT = undefined; }, r = {};

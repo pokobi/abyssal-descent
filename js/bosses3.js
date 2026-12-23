@@ -277,7 +277,7 @@
       } else if (a.k === 'tail') {
         if (!a.tg) { a.tg = true; G.fx.telegraph(this.pos.clone().setY(0.02), 8, 0.9, 0xff8030); G.ui.toastSmall('⚠ 尾の薙ぎ払い — ジャンプ！'); }
         if (a.t > 0.9 && a.t < 1.5) this.yaw += dt * 10;
-        if (a.t > 1.0 && !a.hit) { a.hit = true; if (this.playerDistH() < 8 && P.pos.y < 0.9) { this.hurtPlayer(28, 'melee'); const d = P.pos.clone().sub(this.pos).setY(0).normalize(); P.vel.x += d.x * 14; P.vel.z += d.z * 14; P.vel.y = 5; } G.sfx.whoosh(0.6, 0.8); }
+        if (a.t > 1.0 && !a.hit) { a.hit = true; if (this.playerDistH() < 8 && P.pos.y < 0.7) { this.hurtPlayer(28, 'melee'); const d = P.pos.clone().sub(this.pos).setY(0).normalize(); P.vel.x += d.x * 14; P.vel.z += d.z * 14; P.vel.y = 5; } G.sfx.whoosh(0.6, 0.8); }
         if (a.t > 1.6) end();
       } else if (a.k === 'roar') {
         this.mouthOpen = true;
@@ -485,7 +485,7 @@
         if (!a.tg) { a.tg = true; G.fx.telegraph(this.pos.clone().setY(0.02), 11, 0.95, 0xb040ff); G.ui.toastSmall('⚠ 大剣の薙ぎ払い — ジャンプでかわせ！'); G.sfx.attackWind && G.sfx.attackWind(this.pos, true); }
         if (a.t < 0.95) { arm.rotation.x = U.damp(arm.rotation.x, -1.5, 6, dt); arm.rotation.z = U.damp(arm.rotation.z, 1.3, 6, dt); return; }
         if (a.t < 1.35) { arm.rotation.z = 1.3 - (a.t - 0.95) / 0.4 * 2.8; if (Math.random() < dt * 40) { this.root.updateMatrixWorld(true); const tip = this.sword.localToWorld(V(0, 0, 6.5)); G.fx.add.spawn(tip.x, tip.y, tip.z, 0, 0, 0, 0.4, 0.3, 0.05, 0.7, 0.3, 1, 1, 0, 0); } }
-        if (a.t > 1.1 && !a.hit) { a.hit = true; G.sfx.whoosh(0.9, 0.5); if (this.playerDistH() < 11.5 && P.pos.y < 1.3) { this.hurtPlayer(34, 'melee'); const d = P.pos.clone().sub(this.pos).setY(0).normalize(); P.vel.x += d.x * 12; P.vel.z += d.z * 12; P.vel.y = 5; } }
+        if (a.t > 1.1 && !a.hit) { a.hit = true; G.sfx.whoosh(0.9, 0.5); if (this.playerDistH() < 11.5 && P.pos.y < 0.7) { this.hurtPlayer(34, 'melee'); const d = P.pos.clone().sub(this.pos).setY(0).normalize(); P.vel.x += d.x * 12; P.vel.z += d.z * 12; P.vel.y = 5; } }
         if (a.t > 1.8) { arm.rotation.z = 0; end(); }
       } else if (a.k === 'slam') {
         if (!a.to) { a.to = this.pos.clone().addScaledVector(fwd, 6).setY(0); this.face(P.pos, 1, 99); a.to = this.pos.clone().addScaledVector(V(Math.sin(this.yaw), 0, Math.cos(this.yaw)), 6.5).setY(0); G.fx.telegraph(a.to.clone().setY(0.02), 4.2, 1.1, 0xff3060); }
@@ -743,7 +743,7 @@
             C.spawnProjectile({ kind: 'darkorb', pos: V(this.pos.x, 1.3, this.pos.z).addScaledVector(dir, 3), vel: dir.multiplyScalar(10), grav: 0, owner: 'enemy', dmg: 14 * this.dmgScale, radius: 0.45, attacker: this.avBody, life: 5 });
           }
           G.sfx.magic(this.pos, 'dark');
-          if (a.n === 1) G.ui.toastSmall('⚠ 虚無の環 — 切れ目をくぐるかジャンプで越えろ');
+          if (a.n === 1) G.ui.toastSmall('⚠ 虚無の環 — 切れ目をくぐれ');
         }
         if (a.n >= N && a.t > a.next) end();
       } else if (a.k === 'beams') {

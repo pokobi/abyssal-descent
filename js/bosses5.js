@@ -104,12 +104,12 @@
     const e = a.t - W;
     for (const t of a.tl) FX().endTeleLine(t);
     a.ang += a.dir * (a.rot || 0.8) * (1 + e * 0.1) * dt;
-    const o = this.pos.clone().setY(a.h || 1.1), top = a.top || 1.3; let hit = false; // (top: a low one is cleared above it; two arms crossing you by its feet are one blow)
+    const o = this.pos.clone().setY(a.h || 1.1), top = a.top || 0.7, lo = top / 2 + 0.05; let hit = false; // (top: a low one is cleared above it; two arms crossing you by its feet are one blow)
     a.tick -= dt;
     for (let k = 0; k < a.arms; k++) {
       const an = a.ang + k * Math.PI * 2 / a.arms, dir = V(Math.sin(an), 0, Math.cos(an));
       const wh = G.world.raycast(o, dir, len), end = o.clone().addScaledVector(dir, wh ? wh.t : len); // cut short by the first pillar / wall: the drawn beam is the hit beam
-      a.rays = a.rays || []; a.rays[k] = G.vfx.hold(a.rays[k], col, 0xffe0e8); a.rays[k].set(o, end, wid / 2, a.low ? Math.max(0.15, top + 0.1 - o.y) : undefined); // (radius = the half-width it hurts; a low one is a flat band whose top is the height you clear it at)
+      a.rays = a.rays || []; a.rays[k] = G.vfx.hold(a.rays[k], col, 0xffe0e8); if (a.low) a.rays[k].set(V(o.x, lo, o.z), end.clone().setY(lo), wid / 2, lo); else a.rays[k].set(o, end, wid / 2); // (radius = the half-width it hurts; a low one is a flat band along the floor whose top is the height you clear it at)
       if (Math.random() < 0.7) FX().sparks(end.clone().setY(0.2), null, 2, col, 4);
       if (a.tick <= 0) { const s = segDist(P.pos.x, P.pos.z, o, end); if (!hit && s.d < wid / 2 + 0.35 && (!a.low || P.pos.y < top)) { hit = true; this.hurtPlayer(a.dmg || 9, 'aoe', o, a.elem); } }
     }

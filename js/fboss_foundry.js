@@ -163,7 +163,7 @@
     }, [-5.6, -0.15, -5.3], [5.6, 4.2, 5.3], 0.16, (x, y, z, nx, ny, nz, o) => { crustCol(17, 0.6)(x, y, z, nx, ny, nz, o); for (let i = 0; i < 3; i++) o[i] *= 0.75; }, 0.6));
     // a wave's crest: a ring round the unit circle; aOff = how far out of the ring (m), y its height (the radius is the shader's)
     const waveGeo = () => gk('wave', () => {
-      const N = 96, PR = [[-1.3, 0.0], [-0.9, 0.35], [-0.35, 0.8], [0.05, 1.05], [0.35, 0.85], [0.55, 0.4], [0.7, 0.0]];
+      const N = 96, PR = [[-0.95, 0.0], [-0.6, 0.18], [-0.15, 0.42], [0.2, 0.55], [0.48, 0.45], [0.7, 0.22], [0.85, 0.0]]; // (on the band that burns, a_wave; low enough to be jumped)
       const pos = [], off = [], idx = [], nor = [];
       for (let i = 0; i <= N; i++) {
         const a = (i / N) * Math.PI * 2, cx = Math.sin(a), cz = Math.cos(a);
@@ -732,7 +732,7 @@
           const passed = a.s > 0 ? ang >= pb : ang <= pb;
           if (passed && d < 12.2 && hd(P.pos, this.pos) < 12.8 && Math.abs(U.wrapAngle(pb - ang)) < 0.6) { // (and within the circle drawn round it)
             a.hit = true;
-            if (this.swept(a, 0.75)) { this.hurtPlayer(NUM.dmg.sweep, 'melee', P.pos.clone()); P.vel.x += Math.cos(this.yaw) * a.s * 9; P.vel.z -= Math.sin(this.yaw) * a.s * 9; P.vel.y = Math.max(P.vel.y, 4); }
+            if (this.swept(a, 0.7)) { this.hurtPlayer(NUM.dmg.sweep, 'melee', P.pos.clone()); P.vel.x += Math.cos(this.yaw) * a.s * 9; P.vel.z -= Math.sin(this.yaw) * a.s * 9; P.vel.y = Math.max(P.vel.y, 4); }
           }
         }
         if (k >= 1 && !a.done) { a.done = true; this.spend(0.04); }
@@ -811,7 +811,7 @@
           const r = R0 + (a.t - t0) * SPEED;
           if (r > RMAX) { this.wr[i] = 0; continue; }
           live = true; this.wr[i] = r; this.runs(a.on[i], a.o, r, SPEED * (G.fx.teleK || 1), RMAX, 0xff8a40, undefined, 1.0);
-          if (!a.hit[i] && Math.abs(hd(P.pos, a.o) - r) < 1.0 && this.over() < 0.7) { a.hit[i] = true; this.hurtPlayer(NUM.dmg.wave, 'aoe', P.pos.clone().setY(0), 'fire'); P.vel.y = Math.max(P.vel.y, 6); const d = P.pos.clone().sub(a.o).setY(0).normalize(); P.vel.addScaledVector(d, 7); }
+          if (!a.hit[i] && Math.abs(hd(P.pos, a.o) - r) < 1.0 && this.over() < 0.5) { a.hit[i] = true; this.hurtPlayer(NUM.dmg.wave, 'aoe', P.pos.clone().setY(0), 'fire'); P.vel.y = Math.max(P.vel.y, 6); const d = P.pos.clone().sub(a.o).setY(0).normalize(); P.vel.addScaledVector(d, 7); }
         }
         if (!a.sp && a.t >= a.wind) { a.sp = true; this.spend(0.2); }
         if (!live || a.t > a.wind + (a.n - 1) * a.gap + 1.2) this.flatT = 1 - seg(a.t, a.wind + (a.n - 1) * a.gap + 0.6, a.wind + (a.n - 1) * a.gap + 1.8);
@@ -1062,10 +1062,13 @@
           const ab = (i, v) => { const a = this.arms[i], s = ARM_SH[i]; v.set(s[0], s[1], s[2] + 0.3, a.sh.children.length && a.segs[0].scale.x > 0.07 ? 0.55 * c01(a.segs[0].scale.x) : 0); };
           ab(0, u.uB0.value); ab(1, u.uB1.value); }
         { const u = this.mats.wave.userData.u; u.uT.value = T; u.uHeat.value = 1; }
-        this.waves[0].visible = s1.y > 0.5; this.waves[1].visible = s1.z > 0.5;
-        if (this.waves[0].visible) this.waves[0].material.userData.u.uR.value = s1.y;
+        // (each on the shock it is; a guest's by the widths as they are sent: the node that carries them is eased)
+        const kn = this._kPose && this._kNodes, sent = kn ? this._kPose[this._ix1 ?? (this._ix1 = kn.indexOf(this.sn[1]))] : null;
+        const wr = this.waves.map((m, i) => this.ringAt(i, m, sent ? sent[2 + i] : i ? s1.z : s1.y, 0xff8a40, 1.0, 34));
+        this.waves[0].visible = wr[0] > 0.5; this.waves[1].visible = wr[1] > 0.5;
+        if (this.waves[0].visible) this.waves[0].material.userData.u.uR.value = wr[0];
         // (two crests share a material: the second is drawn through its own copy of the radius)
-        if (this.waves[1].visible) { if (!this._w2) { this._w2 = meltMat('wave'); this._w2.userData.u.uGA.value.copy(this.mats.wave.userData.u.uGA.value); this._w2.userData.u.uGB.value.copy(this.mats.wave.userData.u.uGB.value); this.waves[1].material = this._w2; } const u = this._w2.userData.u; u.uT.value = T; u.uHeat.value = 1; u.uR.value = s1.z; }
+        if (this.waves[1].visible) { if (!this._w2) { this._w2 = meltMat('wave'); this._w2.userData.u.uGA.value.copy(this.mats.wave.userData.u.uGA.value); this._w2.userData.u.uGB.value.copy(this.mats.wave.userData.u.uGB.value); this.waves[1].material = this._w2; } const u = this._w2.userData.u; u.uT.value = T; u.uHeat.value = 1; u.uR.value = wr[1]; }
         this.heartM.emissiveIntensity = (1.6 + Math.sin(T * 3.2) * 0.5 + shat * 1.5) * (1 - dead) * (0.4 + 0.6 * Math.max(heat, shat, 1 - cool));
         // its light on the hall, from the heart, by its heat
         if (this.light) {

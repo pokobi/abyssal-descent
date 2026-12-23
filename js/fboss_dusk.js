@@ -459,11 +459,11 @@
           G.fx.explosion(c.clone().setY(c.y + 0.4), 2, 0x7a5a3a, { decal: false, noRing: true }); G.fx.debris(c.clone().setY(c.y + 0.5), (G.world.mats && G.world.mats.rock) || this.M.bell, 12, 0.28, 9);
           G.fx.decal(c.clone().setY(c.y + 0.02), V(0, 1, 0), 'crack', 5, true); G.sfx.explosion(c, 1.3); G.sfx.ordeal && G.sfx.ordeal('bell', c, 1); Pp.addShake(0.7);
           const under = hd(Pp.pos, c) < 3.3 && this.felt(c, 3.3, 3); if (under) { this.hit(DM.drop, 'aoe', c); Pp.vel.y = Math.max(Pp.vel.y, 6); }
-          a.rings = [{ c: c0, t0: a.rt, hit: under }]; a.rHit = under; G.vfx.nova(c0.clone(), RR, RD, { style: 'shock' });
+          a.rings = [{ c: c0, t0: a.rt, hit: under }]; a.rHit = under; G.vfx.nova(c0.clone(), RR, RD, { style: 'shock', jump: true, hw: 0.9 });
           this.stuck = true;
         }
-        if (a.rings && this.phase >= 2 && a.rings.length < 2 && a.rt > a.r0 + 0.55) { const c0 = a.rings[0].c; a.rings.push({ c: c0, t0: a.rt, hit: false }); G.vfx.nova(c0.clone(), RR, RD, { style: 'shock' }); G.sfx.explosion(a.c, 0.8); Pl().addShake(0.4); }
-        if (a.rings) { const Pp = Pl(); for (const g of a.rings) { if (g.hit || a.rHit || a.rt - g.t0 > RD) continue; const R = novaR(RR, a.rt - g.t0, RD), d = hd(Pp.pos, g.c); if (d > 3.5 && Math.abs(d - R) < 0.9 && this.over() < 0.6) { g.hit = a.rHit = true; this.hit(DM.shock, 'aoe', g.c); Pp.vel.y = Math.max(Pp.vel.y, 5); } } }
+        if (a.rings && this.phase >= 2 && a.rings.length < 2 && a.rt > a.r0 + 0.55) { const c0 = a.rings[0].c; a.rings.push({ c: c0, t0: a.rt, hit: false }); G.vfx.nova(c0.clone(), RR, RD, { style: 'shock', jump: true, hw: 0.9 }); G.sfx.explosion(a.c, 0.8); Pl().addShake(0.4); }
+        if (a.rings) { const Pp = Pl(); for (const g of a.rings) { if (g.hit || a.rHit || a.rt - g.t0 > RD) continue; const R = novaR(RR, a.rt - g.t0, RD), d = hd(Pp.pos, g.c); if (d > 3.5 && Math.abs(d - R) < 0.9 && this.over() < 0.45) { g.hit = a.rHit = true; this.hit(DM.shock, 'aoe', g.c); Pp.vel.y = Math.max(Pp.vel.y, 5); } } }
         const T2 = W + DN + 1.3;
         if (a.t < T2) { this.stuck = true; return false; }
         this.stuck = false;
@@ -487,7 +487,7 @@
           if (a.rings.length > i || a.t < W + i * GAP) continue;
           const c = this.bellW().setY(0), Pp = Pl();
           a.rings.push({ c, t0: a.rt, hit: false });
-          G.vfx.nova(c.clone(), RR, RD, { style: 'shout' }); G.sfx.ordeal && G.sfx.ordeal('bell', c, 1); G.sfx.bell && G.sfx.bell(); Pp.addShake(0.5);
+          G.vfx.nova(c.clone(), RR, RD, { style: 'shout', jump: true, hw: 1.0 }); G.sfx.ordeal && G.sfx.ordeal('bell', c, 1); G.sfx.bell && G.sfx.bell(); Pp.addShake(0.5);
           G.fx.dust(this.bellW(), V(0, 1, 0), 0x8a7a60, 10);
         }
         const Pp = Pl(), f = this.fwd();

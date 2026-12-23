@@ -524,7 +524,7 @@
     const BS = G.bosses, U = G.U; if (!BS || !BS.Boss || BS.CLS[ID]) return;
     const Pl = () => G.player, C = () => G.combat, FX = () => G.fx, VX = () => G.vfx;
     const sfx = (fn, ...a) => { try { if (G.sfx[fn]) G.sfx[fn](...a); } catch (e) { /* no sound */ } };
-    const T0 = V(), T1 = V(), T2 = V(), T3 = V(), Q0 = new THREE.Quaternion(), Q1 = new THREE.Quaternion(), YV = V(0, 1, 0);
+    const T0 = V(), T1 = V(), T2 = V(), T3 = V(), T4 = V(), Q0 = new THREE.Quaternion(), Q1 = new THREE.Quaternion(), YV = V(0, 1, 0);
     const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
     const ease = (x) => { x = U.clamp(x, 0, 1); return x * x * (3 - 2 * x); };
     const hd = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -792,14 +792,14 @@
         const s = (a.t - W) / 0.55;
         if (s <= 1) {
           const e = ease(s);
-          T.twist = -0.45 + 0.95 * e; T.cY = -1.25 + 2.25 * e; T.cP = -1.0; T.cE = -0.5; T.hookL = 3.0 - fy; T.crouch = 0.35 - 0.2 * e; T.lean = 0.1;
+          this.hookLow = fy; T.twist = -0.45 + 0.95 * e; T.cY = -1.25 + 2.25 * e; T.cP = -1.0; T.cE = -0.5; T.hookL = 3.0 - fy; T.crouch = 0.35 - 0.2 * e; T.lean = 0.1;
           if (!a.sw) { a.sw = 1; sfx('whoosh', 0.9, 1.0); sfx('chain', 0.5, 0.6); }
           // the hook is what hits: near it and low enough
           const h = this.hookP;
-          if (!a.hitP && Math.hypot(P.pos.x - h.x, P.pos.z - h.z) < 2.6 && this.swept(a, Math.min(h.y - HOOK_H + 0.3 - fy, 1.0))) {   // (jumped, however high the falls have swung it)
+          if (!a.hitP && Math.hypot(P.pos.x - h.x, P.pos.z - h.z) < 2.6 && this.swept(a, Math.min(h.y - HOOK_H + 0.3 - fy, 0.7))) {   // (jumped, however high the falls have swung it)
             a.hitP = true; this.hit(a.dmg, 'melee', h.clone(), null);
             const tg = T1.set(P.pos.x - this.pos.x, 0, P.pos.z - this.pos.z).normalize(); const side = T2.set(tg.z, 0, -tg.x).multiplyScalar(a.dir || 1);
-            P.vel.addScaledVector(side, 9).addScaledVector(tg, 6); P.vel.y = Math.max(P.vel.y, 4); FX().sparks(h.clone(), null, 10, 0xffd8a8, 8); sfx('impact', h.clone(), 'metal');
+            P.vel.addScaledVector(side, 9).addScaledVector(tg, 6); P.vel.y = Math.max(P.vel.y, 4); FX().sparks(T4.copy(h).setY(fy + 0.5).clone(), null, 10, 0xffd8a8, 8); sfx('impact', h.clone(), 'metal');
           }
           if (Math.random() < 0.5) FX().dust(V(h.x, fy + 0.1, h.z), YV, 0x6a5a48, 2);
           return false;
@@ -822,7 +822,7 @@
           this.aimCrane(a.c, 7.6);
           if (this.hookP.y <= a.c.y + HOOK_H + 0.05) {
             this.hookMode = 'pin'; this.hookPin.copy(this.hookP).setY(a.c.y + HOOK_H + 0.05); a.hitT = a.t;
-            const c = a.c; FX().explosion(V(c.x, c.y + 0.4, c.z), 2.4, 0xffa060, { decal: false, noRing: true }); VX().nova(c.clone().setY(0), 9, 0.55, { style: 'shock', dome: false, ground: 0xffc080 });
+            const c = a.c; FX().explosion(V(c.x, c.y + 0.4, c.z), 2.4, 0xffa060, { decal: false, noRing: true }); VX().nova(c.clone().setY(0), 9, 0.55 / this.atkRate(), { style: 'shock', dome: false, ground: 0xffc080, lin: true, hw: 0.8 });
             FX().dust(c, YV, 0x7a6a50, 18); FX().sparks(V(c.x, c.y + 0.5, c.z), null, 16, 0xffd8a8, 9); sfx('impact', c.clone(), 'metal'); sfx('stoneGrind', c.clone(), 0.6); Pl().addShake(Math.max(0.15, 0.7 - hd(P.pos, c) * 0.03));
             if (hd(P.pos, c) < a.r && this.felt(c, a.r, 2.6)) { this.hit(a.dmg, 'aoe', c.clone(), null); const kd = T1.copy(P.pos).sub(c).setY(0).normalize(); P.vel.addScaledVector(kd, 10); P.vel.y = Math.max(P.vel.y, 5); a.hitP = true; }
             if (this.phase >= 3) { const [q, r] = BS.poolAt(c, 2.6); C().zone(q, r, 2.6, 'shock', NUM.dmg.puddle * this.dmgScale, { enemy: true, elem: 'volt', interval: 0.4, flat: true }); }
@@ -831,7 +831,7 @@
         }
         // the ring of the blow along the floor (jump it)
         const s = a.t - a.hitT, rf = 9 * Math.min(1, s / 0.55);
-        if (!a.ring && s < 0.6) { const d = hd(P.pos, a.c); if (!a.hitP && d > a.r && Math.abs(d - rf) < 0.8 && this.over() < 0.7) { a.ring = 1; this.hit(NUM.dmg.hookRing, 'aoe', a.c.clone(), null); P.vel.y = Math.max(P.vel.y, 3); } }
+        if (!a.ring && s < 0.6) { const d = hd(P.pos, a.c); if (!a.hitP && d > a.r && Math.abs(d - rf) < 0.8 && this.over() < 0.6) { a.ring = 1; this.hit(NUM.dmg.hookRing, 'aoe', a.c.clone(), null); P.vel.y = Math.max(P.vel.y, 3); } }
         if (s > 1.0) { this.hookMode = 'hang'; T.hookL = 2.4; }
         if (Math.random() < 0.3 && s < 1.0) FX().sparks(this.hookP.clone(), null, 2, 0xffd8a8, 4);
         return s > 1.8;
@@ -944,12 +944,12 @@
         if (s < 0.3) { this.jumpY = Math.sin(s / 0.3 * Math.PI) * a.arc; T.crouch = 0.1; T.lean = -0.05; return false; }
         if (!a.land) {
           a.land = 1; this.jumpY = 0; T.crouch = 1.3; T.lean = 0.28; a.lt = a.t;
-          const c = this.pos.clone().setY(0); VX().nova(c, a.r, 0.4, { style: 'shock', dome: false, ground: 0xffc080 }); VX().quake && VX().quake(c, a.r, this.fwd(T1).clone());
+          const c = this.pos.clone().setY(0); VX().nova(c, a.r, 0.4 / this.atkRate(), { style: 'shock', dome: false, ground: 0xffc080, lin: true, hw: 1.2 }); VX().quake && VX().quake(c, a.r, this.fwd(T1).clone());
           FX().dust(c, YV, 0x7a6a50, 22); sfx('impact', c.clone(), 'metal'); sfx('stoneGrind', c.clone(), 0.8); sfx('rumble', 0.8, 1.0); Pl().addShake(Math.max(0.2, 0.9 - this.playerDistH() * 0.05));
           for (const f of this.feet) FX().sparks(f.p.clone().setY(0.2), null, 6, 0xffd8a8, 6);
         }
         const rf = a.r * Math.min(1, (a.t - a.lt) / 0.4), d = this.playerDistH();
-        if (!a.hitP && a.t - a.lt < 0.45 && d < a.r && Math.abs(d - rf) < 1.2 && this.over() < 0.8) { a.hitP = true; this.hit(a.dmg, 'aoe', this.pos.clone(), null); const kd = T1.copy(P.pos).sub(this.pos).setY(0).normalize(); P.vel.addScaledVector(kd, 10); P.vel.y = Math.max(P.vel.y, 5); }
+        if (!a.hitP && a.t - a.lt < 0.45 && d < a.r && Math.abs(d - rf) < 1.2 && this.over() < 0.6) { a.hitP = true; this.hit(a.dmg, 'aoe', this.pos.clone(), null); const kd = T1.copy(P.pos).sub(this.pos).setY(0).normalize(); P.vel.addScaledVector(kd, 10); P.vel.y = Math.max(P.vel.y, 5); }
         if (a.t - a.lt > 0.35) { T.crouch = 0.4; T.lean = 0.1; }
         return a.t - a.lt > 0.4 + a.rec;
       }
@@ -1026,13 +1026,13 @@
         a.rings = a.rings || [];
         while (a.rings.length < n && a.t >= W + a.rings.length * gap) {
           const c = this.pos.clone().setY(0); a.rings.push({ c, t0: a.t, hit: false });
-          VX().nova(c, a.r, 0.7, { style: 'shock', dome: false, ground: COL.elec }); FX().ring(c, 5, COL.elec, 0.3); sfx('zap', this.pos.clone().setY(2)); sfx('plantFoeNet', this.pos.clone().setY(3), 'mRing'); Pl().addShake(0.25);
+          VX().nova(c, a.r, 0.7 / this.atkRate(), { style: 'shock', dome: false, ground: COL.elec, lin: true, hw: 0.9 }); FX().ring(c, 5, COL.elec, 0.3); sfx('zap', this.pos.clone().setY(2)); sfx('plantFoeNet', this.pos.clone().setY(3), 'mRing'); Pl().addShake(0.25);
           for (const pd of this.puddles) if (pd.m.visible) this.liveP(pd, 2.4);
           if (a.rings.length < n) G.fx.telegraph(c.clone(), 3.5, gap, COL.elec);
         }
         for (const r of a.rings) {
           const s = a.t - r.t0, rf = a.r * Math.min(1, s / 0.7), d = hd(P.pos, r.c);
-          if (!r.hit && s < 0.75 && Math.abs(d - rf) < 0.9 && d < a.r && this.over() < 0.75) { r.hit = true; this.hit(a.dmg, 'aoe', r.c.clone(), 'volt'); P.vel.y = Math.max(P.vel.y, 3); }
+          if (!r.hit && s < 0.75 && Math.abs(d - rf) < 0.9 && d < a.r && this.over() < 0.6) { r.hit = true; this.hit(a.dmg, 'aoe', r.c.clone(), 'volt'); P.vel.y = Math.max(P.vel.y, 3); }
         }
         if (a.t > W + (n - 1) * gap + 0.9) {
           this.act = null; this.state = 'cool'; this.coolT = a.cool; lk.arc = 0;
@@ -1254,13 +1254,17 @@
         }
         if (!Number.isFinite(this.hookP.x)) this.hookP.copy(tip).setY(tip.y - 2);
         // the hook hangs below the point it is drawn to (its top is 0 here, its bottom about 2 m down)
-        const dir = T2.copy(tip).sub(this.hookP); const len = dir.length();
+        // (swung across to be jumped it flies out high on its falls: more of them is let out, drawn only, till it runs along the floor it strikes over)
+        const low = this.hookLow; this.hookLow = undefined;
+        this.hookDn = damp(this.hookDn || 0, low === undefined || this.hookMode !== 'hang' ? 0 : Math.max(0, this.hookP.y - low - HOOK_H * 0.88 - 0.12), low === undefined ? 5 : 16, dt); if (this.hookMode !== 'hang') this.hookDn = 0;
+        const hp = T4.copy(this.hookP); hp.y -= this.hookDn;
+        const dir = T2.copy(tip).sub(hp); const len = dir.length();
         Q0.setFromUnitVectors(YV, len > 0.01 ? dir.normalize() : YV);
-        this.setRootNode(J.hook, this.hookP, Q0);
+        this.setRootNode(J.hook, hp, Q0);
         // the falls: six lengths sliding over each other between the tip and the block
         for (let i = 0; i < J.falls.length; i++) {
           const f = J.falls[i];
-          this.setRootNode(f, T3.copy(tip).lerp(this.hookP, i / J.falls.length), Q0);
+          this.setRootNode(f, T3.copy(tip).lerp(hp, i / J.falls.length), Q0);
           f.visible = len > 0.3 && (i === 0 || i / J.falls.length * len < len - 0.4);
         }
       }

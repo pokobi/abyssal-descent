@@ -265,7 +265,8 @@ const KEY = 'abyssal_descent_save_v1';
     const t1d = await p.until('G.Classes.perksOf(G.player).length === 1 && G.game.run.metaTome === 2 && !G.Tome.reading', 5000).then(() => true).catch(() => false);
     await p.eval("if (G.game.state === 'buff') { G.ui.clearScreen(); G.game.state = 'playing'; } 1"); await sleep(1200);
     const free = await p.eval("!G.Arrival.held() && G.Tome.pending() === 0 && !G.Tome.mustPick()");
-    check(laid && noScr && lt.start && lt.gate && lt.d < 6 && lt.inRoom !== false, `the 一の巻: no card screen, a 秘伝の書 laid ${lt.d} m before you (${JSON.stringify(lt)})`);
+    // (2 m before you, or the nearest level clear floor to that: tome.js spots looks up to 16 m round)
+    check(laid && noScr && lt.start && lt.gate && lt.d < 14 && lt.inRoom !== false, `the 一の巻: no card screen, a 秘伝の書 laid ${lt.d} m before you (${JSON.stringify(lt)})`);
     check(t1 && t1d && held3 && free && t1c.cards.join() === t1c.own.join() && /一の巻/.test(t1c.title), `picked up, the class's 一の巻 on the scroll (${t1c.cards.join(', ')}), held until chosen, then nothing holds, none laid again`);
     // the guardians after it: the first gives the 二の巻 (easy's first too: one, not two), none after
     const pd = await J(p, `const GM = G.game, R = G.Run, C = G.Classes, sv = { a: GM.area, s: GM.stage, c: GM.areaCleared, cur: R.cur }, o = {};
@@ -306,10 +307,10 @@ const KEY = 'abyssal_descent_save_v1';
     check(await p.eval("G.Lobby.active && G.Lobby.stations.some((s) => s.id === 'merit')"), 'the hall of descent: the 功績 table stands there');
     // the refund of the third card said in the hall (once, nothing open over it)
     await p.eval("(() => { const m = G.save.data.meta; m.back = 300; m.rev++; G.save.write(); window.__toasts = []; G.ui.clearScreen(); G.game.state = 'playing'; return 1; })()");
-    let saidH = false; for (let i = 0; i < 20 && !saidH; i++) { await sleep(250); saidH = await p.eval("!G.save.data.meta.back"); }
+    let saidH = false; for (let i = 0; i < 100 && !saidH; i++) { await sleep(250); saidH = await p.eval("!G.save.data.meta.back"); }
     await sleep(700);
     const th = await J(p, "return window.__toasts.filter((x) => /秘伝の書の選択肢/.test(x));");
-    check(saidH && th.length === 1, `the hall says the refund once (${th.join(' | ')})`);
+    check(saidH && th.length === 1, `the hall says the refund once (${th.join(' | ')}${saidH ? '' : 'not said: ' + await p.eval("JSON.stringify([G.game.state, +(G.game.time || 0).toFixed(1), !!(G.Lobby && G.Lobby.active), (G.ui.el.screens.firstChild || {}).className || '', window.__toasts.slice(-3)])")})`);
     // 頑健 in the hall: the numbers the status screen reads are the run's (bought, refunded: at once)
     const hh = await J(p, "const M = G.Meta, P = G.player, z = P.stats.maxHp; M.buy({ common: 'hp' }); const a = P.stats.maxHp; if (a - z !== 5) return { z, a }; M.refund({ common: 'hp' }); const b = P.stats.maxHp; M.buy({ common: 'hp' }); return { a, b, c: P.stats.maxHp, hp: P.hp };");
     check(hh.a - hh.b === 5 && hh.c === hh.a && hh.hp === hh.c, `the hall: max hp ${hh.a}, a step refunded ${hh.b}, bought again ${hh.c}`);

@@ -1768,10 +1768,10 @@
       if (w.def.pull || s.pull) { /* projectile only */ }
       // ricochet to another enemy
       if (depth < (s.ricoN || 2) && (Math.random() < s.ricochet || P.temps.has('ricostorm'))) {
-        const t2 = G.enemies.nearest(hp, 16, h.e);
+        const ex = new Set(exclude || []); ex.add(h.e); // (on to one it has not been through yet: past those it would fly, and strike nobody)
+        const t2 = G.enemies.nearest(hp, 16, ex);
         if (t2) {
           const d2 = t2.centerPos().sub(hp).normalize();
-          const ex = new Set(exclude || []); ex.add(h.e);
           G.fx.tracer(hp, t2.centerPos(), 0xffe0a0, 0.02, 0.08);
           W.traceShot(w, Object.assign({}, s, { pierce: 0, dmg: s.dmg * (P.temps.has('ricostorm') ? (W._ricoMul || 1) : 1) }), hp.clone().addScaledVector(d2, 0.2), d2, hp, 1, depth + 1, ex);
           G.sfx.ricochet(hp);
@@ -1880,8 +1880,8 @@
       if (rc) { base.hit = new Set(rc.ex); base.grav = 0; base.life = 1; base.pierce = 0; }
       hits.push((e, hp) => {
         if (n >= (s.ricoN || 2) || !P.temps.has('ricostorm')) return;
-        const t2 = G.enemies.nearest(hp, 16, e); if (!t2) return;
-        const d2 = t2.centerPos().sub(hp).normalize(), from = hp.clone().addScaledVector(d2, 0.2), ex = new Set(rc ? rc.ex : []); ex.add(e);
+        const ex = new Set(rc ? rc.ex : []); ex.add(e); const t2 = G.enemies.nearest(hp, 16, ex); if (!t2) return;
+        const d2 = t2.centerPos().sub(hp).normalize(), from = hp.clone().addScaledVector(d2, 0.2);
         G.fx.sparks(hp, d2, 5, 0xffe0a0, 6); G.sfx.ricochet(hp);
         W.fireProjectile(w, Object.assign({}, s, { pierce: 0, dmg: s.dmg * (W._ricoMul || 1) }), from, from, d2, { n: n + 1, ex, fired });
       });

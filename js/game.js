@@ -1101,7 +1101,8 @@
     const d = GM.loadRun(s); if (!d) return;
     // (as startRun: what was under way in the hall - an item in the hands, a throwable held, the time slowed - is put down first)
     if (P.stopActions) P.stopActions('run');
-    GM.chronoT = 0; GM.enemyTimeScale = 1;
+    GM.chronoT = 0; GM.slows.length = 0; GM.enemyTimeScale = 1;
+    if (G.abilities.clearUltAuras) G.abilities.clearUltAuras(); // (an ultimate still running in the hall does not come along)
     GM.slot = s || GM.slot;
     if (GM.slot && G.save.data.settings && G.save.data.settings.hallSlot !== GM.slot) { G.save.data.settings.hallSlot = GM.slot; G.save.write(); }
     G.sfx.init();

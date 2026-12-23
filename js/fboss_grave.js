@@ -253,8 +253,6 @@
   }
 
   // ================================================================ the body
-  let WAVE = null;
-  const waveGeo = () => WAVE || (WAVE = (() => { const g = new THREE.RingGeometry(0.9, 1, 96, 1); g.rotateX(-PI / 2); return g; })());
   function mkMat(list, tex, o, M) {
     const m = new THREE.MeshStandardMaterial({ roughness: 0.92 });
     HB().coat(m, tex, o); m.userData.uvk = 1; list.push(m); return m;
@@ -271,7 +269,6 @@
       eye: new THREE.MeshBasicMaterial({ color: 0xffb060 }),
       inner: new THREE.SpriteMaterial({ map: G.Tex && G.Tex.spr ? G.Tex.spr.soft : null, color: 0x6a8a9a, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false }),
       halo: new THREE.SpriteMaterial({ map: G.Tex && G.Tex.spr ? G.Tex.spr.soft : null, color: 0xffb060, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }),
-      wave: new THREE.MeshBasicMaterial({ color: 0xc89058, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
       hole: new THREE.MeshBasicMaterial({ vertexColors: true }),
       glow: new THREE.SpriteMaterial({ map: G.Tex && G.Tex.spr ? G.Tex.spr.soft : null, color: 0xffa040, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }),
     };
@@ -308,7 +305,7 @@
     // the chain between his left hand and the coffin's ring, laid every frame when the coffin is off his back (body space)
     const chain = H.chainOn(rk, M.iron, 280); chain.visible = false;
     // the slam's shock ring running out over the floor: a node of the root, so a guest's copy is shown it where the host's runs
-    const wave = new THREE.Mesh(waveGeo(), M.wave); wave.visible = false; wave.frustumCulled = false; r.add(wave);
+    const wave = joint(r, 0, 0, 0); wave.visible = false;
     const J2 = Object.assign(J, { wave, rk, sk, apr, eye, lanJ, lan, glass, flame, glow, sp, clod, cBack, cof, lidJ, ring, chain, bell });
     J2.hits = [
       { n: head, r: 0.17 * K, part: 'head', o: V(0, 0.19, 0.02) },
@@ -645,8 +642,8 @@
         }
         if (a.ring && a.ring.sr) {
           const w = a.ring; w.r += 13 * dt * this.atkRate(); this.waveR = w.r;
-          const P = Pl(), d = hd(P.pos, a.c); this.runs(w, a.c, w.r, 13 * this.atkRate(), 16, 0x6a5a48);
-          if (!w.hit && Math.abs(d - w.r) < 0.8 && this.over() < 0.75) { w.hit = true; this.hit(DM.ring, 'aoe', a.c); P.vel.y = Math.max(P.vel.y, 4); }
+          const P = Pl(), d = hd(P.pos, a.c); this.runs(w, a.c, w.r, 13 * this.atkRate(), 16, 0xc89058);
+          if (!w.hit && Math.abs(d - w.r) < 0.8 && this.over() < 0.6) { w.hit = true; this.hit(DM.ring, 'aoe', a.c); P.vel.y = Math.max(P.vel.y, 4); }
           if (Math.random() < 0.6) { const an = Math.random() * PI * 2; G.fx.dust(V(a.c.x + Math.cos(an) * w.r, 0.2, a.c.z + Math.sin(an) * w.r), V(0, 1, 0), 0x6a5a48, 1); }
           if (w.r >= 16) { w.sr = null; this.waveR = 0; }
         }
@@ -708,7 +705,7 @@
         if (t >= SP && t < SP + DUR) {
           // a pass of the coffin over where you stand (anywhere inside its round): unless you are in the air
           const P = Pl(), dh = this.playerDistH(), pa = Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z), ca = this.yaw + α;
-          if (a.pa !== null && dh < Rw) { const was = U.wrapAngle(a.pa - pa), now = U.wrapAngle(ca - pa); if (Math.sign(was) !== Math.sign(now) && Math.abs(now) < 1.2 && this.swept(a, 0.85) && a.hits < (this.phase >= 3 ? 2 : 1) && !(a.hitT > a.t - 0.5)) { a.hits++; a.hitT = a.t; this.hit(DM.whirl, 'melee', this.pos.clone()); const kd = P.pos.clone().sub(this.pos).setY(0).normalize(); P.vel.addScaledVector(kd, 12); P.vel.y = Math.max(P.vel.y, 5); } }
+          if (a.pa !== null && dh < Rw) { const was = U.wrapAngle(a.pa - pa), now = U.wrapAngle(ca - pa); if (Math.sign(was) !== Math.sign(now) && Math.abs(now) < 1.2 && this.swept(a, 0.7) && a.hits < (this.phase >= 3 ? 2 : 1) && !(a.hitT > a.t - 0.5)) { a.hits++; a.hitT = a.t; this.hit(DM.whirl, 'melee', this.pos.clone()); const kd = P.pos.clone().sub(this.pos).setY(0).normalize(); P.vel.addScaledVector(kd, 12); P.vel.y = Math.max(P.vel.y, 5); } }
           a.pa = ca;
           a.sq = (a.sq || 0) - dt; if (a.sq <= 0) { a.sq = 0.2; G.sfx.whoosh(0.4, 0.6); G.sfx.chain && G.sfx.chain(0.2, 0.4); }
           if (Math.random() < dt * 20) { const cp = this.J.cof.getWorldPosition(V()); G.fx.dust(cp.setY(fy + 0.15), V(0, 1, 0), 0x6a5a48, 1); }
@@ -954,6 +951,7 @@
         const J = this.J; if (!J) return;
         // the variant of one of a group (its place in the group)
         if (this.mbI !== undefined && (this.mbI | 0) !== this.vk) this.setVariant(this.mbI | 0);
+        this.ringAt(0, J.wave, J.wave.visible ? J.wave.scale.x : 0, 0xc89058, 0.8, 16);
         const ph = this.phase >= 3 ? 1 : 0;
         if (this.lookPh !== ph) {
           this.lookPh = ph; const col = VAR[this.vk].fire[ph];

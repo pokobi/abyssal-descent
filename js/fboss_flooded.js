@@ -1092,9 +1092,10 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         }
         const k = Math.min(1, (t - W) / GO), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, an = ang(e);
         if (!a.go) { a.go = true; G.sfx.whoosh(0.7, 1.4); }
-        this.setCtl(arm, R.clone().add(V(0, a.h + 1, 0)), at(an - a.sd * 0.1, 6.5, a.h + 0.2), at(an - a.sd * 0.35, 13, a.h), 0, 0, 24, 0.2);
+        this.setCtl(arm, R.clone().add(V(0, a.h + 1, 0)), at(an - a.sd * 0.1, 6.5, a.h + (a.low ? 0.05 : 0.2)), at(an - a.sd * 0.35, 13, a.h), 0, 0, 24, 0.2);
         this.yaw += U.wrapAngle(an - this.yaw) * Math.min(1, dt * 4);
-        if (!a.hitP && k > 0.05 && k < 0.98 && this.armTouch(arm, 4, 0)) {
+        const up = a.low && P.pos.y - Math.max(this.groundAt(P.pos.x, P.pos.z), G.bosses.standY()) >= 0.7; // (jumped)
+        if (!a.hitP && !up && k > 0.05 && k < 0.98 && this.armTouch(arm, 4, 0)) {
           a.hitP = true; this.hit(NUM.dmg.sweep, 'melee', P.pos.clone());
           const o = V(P.pos.x - this.pos.x, 0, P.pos.z - this.pos.z).normalize(), tg = V(o.z, 0, -o.x).multiplyScalar(a.sd);
           P.vel.addScaledVector(o, 8).addScaledVector(tg, 8); P.vel.y = Math.max(P.vel.y, 5);
@@ -1107,7 +1108,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       }
       sweepSet(a, low) {
         const P = Pl(), pa = Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z);
-        a.low = low; a.h = low ? 0.42 : 1.72; a.sd = Math.random() < 0.5 ? 1 : -1;
+        a.low = low; a.h = low ? 0.25 : 1.72; a.sd = Math.random() < 0.5 ? 1 : -1;
         a.a0 = pa - a.sd * 1.7; a.a1 = pa + a.sd * 1.7; a.t0 = a.t; a.go = false; a.hitP = false;
         this.say(low ? 3 : 4);
         G.sfx.attackWind && G.sfx.attackWind(this.pos, true);
@@ -1260,7 +1261,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           G.sfx.explosion(c, 1.2); G.sfx.monster(c.clone().setY(3), 'roar', 0.42, 1.2); P.addShake(0.7);
           if (hd(P.pos, c) < 4.2 && P.pos.y < 3) { this.hit(NUM.dmg.rise, 'aoe', c.clone()); P.vel.y = Math.max(P.vel.y, 7); }
           a.wave = { r: 4, hit: false };
-          G.vfx.nova(c.clone().setY(0.02), 24, 1.35, { style: 'shock', dome: false, ground: TELE });
+          G.vfx.nova(c.clone().setY(0.02), 25, 25 / 15, { style: 'shock', dome: false, ground: TELE, lin: true, at: 4 / 15, hw: 0.9 }); // (where the wave that hurts is: from 4 m out, 15 m a second)
           for (const arm of this.arms) if (!arm.well && !arm.busy && !arm.hidden) arm.slap = 0.7;
         }
         if (a.wave) {
@@ -1268,7 +1269,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           const c = this.pos;
           for (let i = 0; i < 6; i++) { const an = Math.random() * 6.28; const x = c.x + Math.sin(an) * w.r, z = c.z + Math.cos(an) * w.r; G.fx.norm.spawn(x, 0.15, z, Math.sin(an) * 2, U.rand(1.5, 3), Math.cos(an) * 2, 0.45, 0.12, 0.05, 0.82, 0.92, 0.96, 0.8, 9, 0.6); }
           const d = hd(P.pos, c);
-          if (!w.hit && Math.abs(d - w.r) < 0.9 && P.pos.y < this.groundAt(P.pos.x, P.pos.z) + 0.7) { w.hit = true; this.hit(NUM.dmg.wave, 'aoe', P.pos.clone()); P.vel.y = Math.max(P.vel.y, 5); P.vel.addScaledVector(V(P.pos.x - c.x, 0, P.pos.z - c.z).normalize(), 6); }
+          if (!w.hit && Math.abs(d - w.r) < 0.9 && P.pos.y < this.groundAt(P.pos.x, P.pos.z) + 0.6) { w.hit = true; this.hit(NUM.dmg.wave, 'aoe', P.pos.clone()); P.vel.y = Math.max(P.vel.y, 5); P.vel.addScaledVector(V(P.pos.x - c.x, 0, P.pos.z - c.z).normalize(), 6); }
           if (w.r > 25) a.wave = null;
           return false;
         }

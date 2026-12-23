@@ -463,7 +463,7 @@
         this.pr = 26;
         if (t < SP) {
           const P = Pl(), dh = this.playerDistH(), pa = Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z), ca = this.yaw - 0.4;
-          if (a.pa !== null && dh < R + 0.3 && !a.hitd) { const was = U.wrapAngle(a.pa - pa), now = U.wrapAngle(ca - pa); if (Math.sign(was) !== Math.sign(now) && Math.abs(now) < 1.2 && this.swept(a, 0.8)) { a.hitd = true; this.hit(DM.sweep, 'melee', this.pos.clone()); const kd = P.pos.clone().sub(this.pos).setY(0).normalize(); P.vel.addScaledVector(kd, 8); P.vel.y = Math.max(P.vel.y, 4); } }
+          if (a.pa !== null && dh < R + 0.3 && !a.hitd) { const was = U.wrapAngle(a.pa - pa), now = U.wrapAngle(ca - pa); if (Math.sign(was) !== Math.sign(now) && Math.abs(now) < 1.2 && this.swept(a, 0.7)) { a.hitd = true; this.hit(DM.sweep, 'melee', this.pos.clone()); const kd = P.pos.clone().sub(this.pos).setY(0).normalize(); P.vel.addScaledVector(kd, 8); P.vel.y = Math.max(P.vel.y, 4); } }
           a.pa = ca;
           a.sq = (a.sq || 0) - dt; if (a.sq <= 0) { a.sq = 0.15; G.sfx.whoosh(0.5, 0.6); }
           if (Math.random() < dt * 24) { const tp = this.tipW(); G.fx.dust(tp.setY(this.world.floorBelow(tp.x, fy + 0.4, tp.z) + 0.15), V(0, 1, 0), 0x6a5a48, 1); }

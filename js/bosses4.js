@@ -444,7 +444,7 @@
             a.done = true; this.hY = 0;
             G.fx.explosion(a.c.clone().setY(0.4), a.r * 0.6, a.col || 0xffa060, { decal: false, noRing: true }); G.vfx.nova(a.c.clone(), a.r, 0.14, { style: 'shock', dome: false, ground: a.col || 0xffc080 }); G.vfx.spikes(G.vfx.ringPts(a.c.clone(), a.r * 0.6, 8), { kind: 'rock', r: 0.6, h: 0.8, n: 1, dur: 0.5 }); G.fx.dust(a.c, V(0, 1, 0), 0x7a6a50, 18);
             G.sfx.explosion(a.c, 1.1); P.addShake(0.5);
-            if (Math.hypot(P.pos.x - a.c.x, P.pos.z - a.c.z) < a.r && P.pos.y < (a.jumpable ? 0.9 : 3)) { this.hit(a.dmg, 'aoe', a.c, a.elem); const kd = P.pos.clone().sub(a.c).setY(0).normalize(); P.vel.addScaledVector(kd, a.knock || 10); P.vel.y = Math.max(P.vel.y, 5); }
+            if (Math.hypot(P.pos.x - a.c.x, P.pos.z - a.c.z) < a.r && P.pos.y < (a.jumpable ? 0.7 : 3)) { this.hit(a.dmg, 'aoe', a.c, a.elem); const kd = P.pos.clone().sub(a.c).setY(0).normalize(); P.vel.addScaledVector(kd, a.knock || 10); P.vel.y = Math.max(P.vel.y, 5); }
             if (a.zone) C().zone(a.c.clone(), a.r * 0.8, a.zone.dur || 5, a.zone.kind, a.zone.dps * this.dmgScale, { enemy: true, elem: a.zone.elem });
             if (a.shards) for (let i = 0; i < a.shards; i++) { const an = i / a.shards * Math.PI * 2; C().spawnProjectile({ kind: a.shardKind || 'boulder', pos: a.c.clone().setY(1), vel: V(Math.cos(an) * 14, 0, Math.sin(an) * 14), owner: 'enemy', dmg: a.dmg * 0.4 * this.dmgScale, radius: 0.45, life: 2.2, attacker: this.main, elem: a.elem }); }
           }

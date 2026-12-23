@@ -303,7 +303,6 @@
       const pg = G.GFX.propGeo && G.GFX.propGeo('icicle');
       Gm.icicle = pg && pg[0] && pg[0].g ? pg[0].g : new THREE.ConeGeometry(1, 1, 6);   // (a cone one in radius and one high about its middle, point up)
     }
-    Gm.wave = (() => { const g = new THREE.RingGeometry(0.93, 1, 96, 1); g.rotateX(-PI / 2); return g; })();
     // the breath: a cone from its apex (the origin) out along +z to radius 0.38 at 1, bright at the mouth and fading out
     Gm.breath = (() => {
       const g = new THREE.CylinderGeometry(0.38, 0.03, 1, 28, 8, true); g.rotateX(PI / 2); g.translate(0, 0, 0.5);
@@ -341,7 +340,7 @@
     };
     M.chest.emissive.setHex(0x3fa8d8); M.chest.emissiveIntensity = 0.35;
     M.ice.emissive.setHex(0x0c2030); M.ice.emissiveIntensity = 1;
-    M.all = all.concat([M.heart, M.eye, M.block, M.wave, M.breath, M.glow, M.eyeGlow]); M.rim = rim;
+    M.all = all.concat([M.heart, M.eye, M.block, M.breath, M.glow, M.eyeGlow]); M.rim = rim;
     const rk = joint(r, 0, 0, 0); rk.scale.setScalar(KS);
     const body = joint(rk, 0, BY, 0);
     const torso = put(body, Gm.torso, M.fur), torn = put(body, Gm.torn, M.fur); torn.visible = false;
@@ -374,7 +373,7 @@
     // what is set in the world, kept under the root so a guest's copy is shown them where the host's are: the block of ice of the
     // opening, three rings of frost, ten icicles, the breath
     const block = joint(r, 0, 0, 0); block.scale.setScalar(KS); { const m = new THREE.Mesh(Gm.block, M.block); m.renderOrder = 2; block.add(m); } block.visible = false;
-    const waves = [0, 1, 2].map(() => { const m = new THREE.Mesh(Gm.wave, M.wave); m.visible = false; m.frustumCulled = false; r.add(m); return m; });
+    const waves = [0, 1, 2].map(() => { const n = joint(r, 0, 0, 0); n.visible = false; return n; });
     const icic = []; for (let i = 0; i < 10; i++) { const n = joint(r, 0, 0, 0), m = new THREE.Mesh(Gm.icicle, M.ice); m.scale.set(0.34, 2.8, 0.34); m.rotation.x = PI; m.position.y = 1.4; m.castShadow = true; m.frustumCulled = false; n.add(m); n.visible = false; icic.push(n); }
     const breath = new THREE.Mesh(Gm.breath, M.breath); breath.visible = false; breath.frustumCulled = false; breath.renderOrder = 8; r.add(breath);
     const J = { rk, body, torso, torn, skL, skR, crust, spikes, ribs, chest, heart, hGlow, neck, head, hFur, skull, jaw, ears, eyes, tr, tip, legs, tail, block, waves, icic, breath };
@@ -483,7 +482,7 @@
       setVariant(k) {
         k = Math.max(0, Math.min(VAR.length - 1, k | 0)); this.vk = k; const v = VAR[k], M = this.M;
         M.fur.color.setHex(v.fur); M.hide.color.setHex(v.hide); M.ice.color.setHex(v.ice); M.chest.color.setHex(v.ice); M.bone.color.setHex(v.bone); M.tusk.color.setHex(v.tusk);
-        M.heart.emissive.setHex(v.glow); M.eye.color.setHex(v.glow); M.glow.color.setHex(v.glow); M.eyeGlow.color.setHex(v.glow); M.wave.color.setHex(v.glow); M.chest.emissive.setHex(v.glow);
+        M.heart.emissive.setHex(v.glow); M.eye.color.setHex(v.glow); M.glow.color.setHex(v.glow); M.eyeGlow.color.setHex(v.glow); M.chest.emissive.setHex(v.glow);
         M.rim.value.setHex(v.rim); M.block.color.setHex(v.ice);
         this.lookPh = -1;
       }
@@ -593,8 +592,8 @@
           a.done = true;
           const P = Pl(), f = this.fwd();
           G.sfx.whoosh(0.8, 0.6); G.sfx.monster(this.pos, 'roar', 0.5, 0.5);
-          G.vfx.slash(this.pos.clone().setY(fy + 0.9), f, 9, 2.8, 0xd8f0ff, { tilt: 0.05 * dir, dur: 0.2, r0: 3, cw: dir < 0 });
-          if (hd(P.pos, c) < 6.1 && this.swept(a, 0.9)) { // (the circle drawn, no more: its back and flanks are clear)
+          G.vfx.slash(this.pos.clone().setY(fy + 0.5), f, 9, 2.8, 0xd8f0ff, { tilt: 0.05 * dir, dur: 0.2, r0: 3, cw: dir < 0 });
+          if (hd(P.pos, c) < 6.1 && this.swept(a, 0.7)) { // (the circle drawn, no more: its back and flanks are clear)
             this.hit(DM.sweep, 'melee', this.pos.clone()); P.vel.x += -f.z * 10 * dir; P.vel.z += f.x * 10 * dir; P.vel.y = Math.max(P.vel.y, 4); }
           for (let i = 0; i < 6; i++) { const an = this.yaw + lerp(-1.3, 1.3, i / 5); G.fx.dust(V(this.pos.x + Math.sin(an) * 7, 0.3, this.pos.z + Math.cos(an) * 7), UP, 0xd8e8f0, 3); }
         }
@@ -689,7 +688,7 @@
           a.down = true; a.t0 = a.t; const P = Pl(), c = a.qc;
           G.fx.explosion(c.clone().setY(0.3), 2.4, 0xbfe8ff, { decal: false, noRing: true }); G.fx.dust(c.clone().setY(0.3), UP, 0xd8e8f0, 20);
           G.sfx.explosion(c, 1.3); G.sfx.frostBreak(); P.addShake(0.7);
-          const q = hd(P.pos, c) < 3.2 && this.over() < 1; // (a plain jump goes over it)
+          const q = hd(P.pos, c) < 3.2 && this.over() < 0.7; // (a jump goes over it)
           if (q) { this.hit(DM.quake, 'aoe', c); P.vel.y = Math.max(P.vel.y, 5); }
           this.ringFrom(c, 9, 14, DM.quake, 0); if (q) this.rings[0].hit = a.lh = true; // (one stamp, one blow: it threw you up, and the ring and the rows came under you as you fell)
         }
@@ -845,8 +844,8 @@
         for (let i = 0; i < 3; i++) {
           const w = this.rings[i]; if (!w || !w.live) continue;
           w.r += w.sp * dt * this.atkRate();
-          const d = hd(P.pos, w.c); this.runs(w, w.c, w.r, w.sp * this.atkRate(), w.rmax, 0xbfe8ff, 1.6);
-          if (!w.hit && Math.abs(d - w.r) < 0.8 && this.over(1.6) < 0.8) { w.hit = true; this.hit(w.dmg, 'aoe', P.pos.clone()); P.vel.y = Math.max(P.vel.y, 4); }
+          const d = hd(P.pos, w.c); this.runs(w, w.c, w.r, w.sp * this.atkRate(), w.rmax, VAR[this.vk].glow, 1.6);
+          if (!w.hit && Math.abs(d - w.r) < 0.8 && this.over(1.6) < 0.6) { w.hit = true; this.hit(w.dmg, 'aoe', P.pos.clone()); P.vel.y = Math.max(P.vel.y, 4); }
           if (Math.random() < 0.5) { const an = Math.random() * PI * 2; G.fx.dust(V(w.c.x + Math.cos(an) * w.r, 0.2, w.c.z + Math.sin(an) * w.r), UP, 0xe0f0ff, 1); }
           if (w.r >= w.rmax) w.live = false;
         }
@@ -1004,6 +1003,7 @@
       look() {
         const J = this.J; if (!J) return;
         if (this.mbI !== undefined && (this.mbI | 0) !== this.vk) this.setVariant(this.mbI | 0);
+        J.waves.forEach((n, i) => this.ringAt(i, n, n.visible ? n.scale.x : 0, VAR[this.vk].glow, 0.8, 26));
         const M = this.M, now = performance.now() * 0.001, ph = this.phase, dead = this.dead ? seg(this.deathT || 0, 1.8, 4.2) : 0;
         // the heart: brighter when bare, a beat in it; the eyes come alight in the opening
         const bare = !J.chest.visible || ph >= 3, beat = 0.5 + 0.5 * Math.sin(now * (ph >= 3 ? 7 : 4.5));
@@ -1044,7 +1044,7 @@
     { id: 'gore', k: 'swipe', max: 10, w: 2.2, winds: [0.85], onto: 3.5 },
     { id: 'trunk', k: 'trunk', min: 3.5, max: 15, w: 2.2, onto: 3.2 },
     { id: 'stomp', k: 'stomp', w: 1.6, onto: 1.6 },
-    { id: 'charge', k: 'charge', min: 8, w: 2.0, winds: [1.05], onto: 3.2 },
+    { id: 'charge', k: 'charge', min: 8, w: 2.0, winds: [1.05], onto: 3.3 },
     { id: 'breath', k: 'blizzard', min: 3, max: 16, w: 1.7, phase: 2, onto: 99 },
     { id: 'icicles', k: 'icicles', w: 1.5, phase: 2, onto: 99 },
     { id: 'pulse', k: 'pulse', w: 1.6, phase: 3, onto: 1.6 },

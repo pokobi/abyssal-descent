@@ -213,12 +213,12 @@
 
   // a ring on the floor that widens from c: hits anyone standing (not jumping) where it passes
   function ringWave(b, a, key, c, speed, maxR, dmg, col, dt) {
-    const w = a[key] || (a[key] = { r: 0.6, hit: false, sr: G.fx.shockRing(c, col, 0.7, maxR + 2) });
+    const w = a[key] || (a[key] = { r: 0.6, hit: false, sr: G.fx.shockRing(c, col, 0.75, maxR + 2) });
     if (w.r >= maxR) { if (w.sr) { w.sr.dispose(); w.sr = null; } return true; }
     w.r += speed * dt * b.rate();
     if (w.sr) w.sr.set(w.r, 1 - Math.min(1, w.r / maxR) * 0.25);
     const P = Pl(), d = Math.hypot(P.pos.x - c.x, P.pos.z - c.z);
-    if (!w.hit && (Math.abs(d - w.r) < 0.75 || (w.r < 1.4 && d < w.r)) && P.pos.y < 0.9) { w.hit = true; b.hit(dmg, 'aoe', c); const k = flat(P.pos.clone().sub(c)); P.vel.addScaledVector(k, 7); P.vel.y = Math.max(P.vel.y, 4); }
+    if (!w.hit && (Math.abs(d - w.r) < 0.75 || (w.r < 1.4 && d < w.r)) && P.pos.y < 0.6) { w.hit = true; b.hit(dmg, 'aoe', c); const k = flat(P.pos.clone().sub(c)); P.vel.addScaledVector(k, 7); P.vel.y = Math.max(P.vel.y, 4); }
     if (Math.random() < 0.7) { const an = Math.random() * Math.PI * 2; G.fx.sparks(V(c.x + Math.cos(an) * w.r, 0.3, c.z + Math.sin(an) * w.r), V(0, 1, 0), 2, col, 3); }
     return false;
   }

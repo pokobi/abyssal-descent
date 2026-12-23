@@ -101,8 +101,6 @@
     Gm.toes = paint(cmerge([-0.06, 0, 0.06].map((x) => xf(new THREE.TorusGeometry(0.08, 0.018, 4, 8, PI * 1.1), [x, 0.02, -0.62], [0, PI / 2, 0]))), hue(BONE, 0.15, 20, 19));
     // the membrane between the legs (the tail's)
     Gm.tail = paint(sheet((u, v, o) => { o[0] = lerp(-0.45, 0.45, u) * (1 - 0.6 * v); o[2] = -0.9 - v * 1.0 * (1 - 0.25 * Math.sin(PI * u)); o[1] = -0.05 - 0.1 * Math.sin(PI * u); }, 8, 4, 0.02), (x, y, z, nx, ny, nz, o) => hue(SKIN, 0.3, 3, 20)(x, y, z, nx, ny, nz, o), 3);
-    // the screams spreading over the floor: a band standing on it (a wall a metre high round the ring, scaled out to its radius)
-    Gm.ring = new THREE.CylinderGeometry(1, 1, 1, 96, 1, true);
     GEO = Gm;
     return Gm;
   }
@@ -114,7 +112,6 @@
     M.skin.emissive = new THREE.Color(0x401010); M.skin.emissiveIntensity = 0.35;
     M.eye = new THREE.MeshStandardMaterial({ color: 0x100000, emissive: new THREE.Color(0xff3018), emissiveIntensity: 2.2, roughness: 0.3 }); all.push(M.eye);
     M.maw = new THREE.MeshStandardMaterial({ color: 0x200404, emissive: new THREE.Color(0x601008), emissiveIntensity: 0.8, roughness: 0.8 }); all.push(M.maw);
-    M.ring = new THREE.MeshBasicMaterial({ color: 0xc0a8ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }); all.push(M.ring);
     M.all = all;
     const rk = joint(r, 0, 0, 0); rk.scale.setScalar(K);
     put(rk, Gm.torso, M.fur);
@@ -132,8 +129,8 @@
     });
     const legs = [1, -1].map((s) => { const hip = joint(rk, s * 0.36, -0.14, -1.12); put(hip, Gm.thigh, M.fur); const kn = joint(hip, 0, 0, -0.6); put(kn, Gm.shin, M.fur); put(kn, Gm.toes, M.bone); return { s, hip, kn }; });
     put(rk, Gm.tail, M.skin);
-    // the scream rings (world measure, under the root: stood on the floor at the root's foot)
-    const rings = [0, 1, 2, 3].map(() => { const m = put(r, Gm.ring, M.ring); m.castShadow = false; m.visible = false; m.scale.setScalar(0.001); return m; });
+    // the scream rings (how wide each is, world measure; drawn on the floor under the root, look)
+    const rings = [0, 1, 2].map(() => { const n = joint(r, 0, 0, 0); n.visible = false; n.scale.setScalar(0.001); return n; });
     const J = { rk, head, jaw, eyes, wings, legs, rings };
     // what can be shot: the body, the head, and along each wing (the membrane's own spheres, part 'wing')
     J.hits = [
@@ -385,7 +382,7 @@
           const t0 = W + i * GAP; if (a.t < t0) continue;
           const g = a.g[i] || (a.g[i] = { hit: false }), r = (a.t - t0) * SPD, m = this.J.rings[i];
           if (!g.on) { g.on = true; G.sfx.monster(this.pos, 'screech', 1.2 + i * 0.1, 0.9); Pp.addShake(0.3); G.fx.dust(a.o, V(0, 1, 0), 0x7a6a80, 8); }
-          if (r < R) { m.visible = true; m.scale.set(Math.max(0.01, r), HW * 1.1, Math.max(0.01, r)); m.position.set(0, -this.alt + HW * 0.55, 0); } else { m.visible = false; m.scale.setScalar(0.001); }
+          if (r < R) { m.visible = true; m.scale.setScalar(Math.max(0.01, r)); m.position.y = -this.alt; } else { m.visible = false; m.scale.setScalar(0.001); }
           this.runs(g, a.o, r, SPD * this.atkRate(), R, 0xb090ff, undefined, HW);
           if (!g.hit && r < R && Math.abs(hd(Pp.pos, a.o) - r) < HW && this.over() < 0.6) { g.hit = true; this.hit(DM.ring, 'aoe', a.o); Pp.vel.y = Math.max(Pp.vel.y, 4); Pp.addShake(0.9); }
         }
@@ -411,7 +408,7 @@
           for (let i = 0; i < n; i++) {
             let p = null;
             for (let tr = 0; tr < 10 && !p; tr++) { const q = i < 3 ? Pp.pos.clone().addScaledVector(Pp.vel, (1.3 + i * 0.16) * (0.5 + 0.3 * i)).add(V(U.rand(-1, 1), 0, U.rand(-1, 1))) : Pp.pos.clone().add(V(U.rand(-11, 11), 0, U.rand(-11, 11))); q.y = 0; if (this.inHall(q.x, q.z, 2)) p = q; }
-            if (p) { const T = 1.3 + i * 0.16; p.y = this.landY(p); a.rk.push({ c: p, T: a.t + T * this.atkRate(), done: false, tele: this.mark(p, 2.4, T * this.atkRate(), 0xff5030) }); }
+            if (p) { const T = 1.3 + i * 0.16; p.y = this.landY(p); a.rk.push({ c: p, T: a.t + T * this.atkRate(), done: false, tele: this.mark(p, 2.4, T * this.atkRate(), 0xff5030, 2.8) }); }
           }
         }
         for (const r of a.rk) if (!r.done && a.t >= r.T) {
@@ -554,6 +551,7 @@
       look() {
         if (!this.J) return;
         if (this.mbI !== undefined && (this.mbI | 0) !== this.vk) this.setVariant(this.mbI | 0);
+        this.J.rings.forEach((n, i) => this.ringAt(i, n, n.visible ? n.scale.x : 0, 0xb090ff, 0.8, 40));
       }
       kill() { super.kill(); this.ringsOff(); }
       extraDispose() { for (const m of (this.M && this.M.all) || []) m.dispose(); }

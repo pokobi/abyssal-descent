@@ -1101,6 +1101,7 @@
     const m = new THREE.Mesh(g, mat); m.position.set(c.x, c.y + 0.16, c.z); m.frustumCulled = false; m.renderOrder = 6; scene.add(m);
     const w = new THREE.Mesh(swGeom(), wm); w.position.set(c.x, c.y + 0.02, c.z); w.frustumCulled = false; w.renderOrder = 7; w.scale.set(0.01, H, 0.01); scene.add(w);
     const o = { m, life: 0.3,
+      move(p) { m.position.set(p.x, p.y + 0.16, p.z); w.position.set(p.x, p.y + 0.02, p.z); },
       set(r, a) { mat.uniforms.uR.value = r; mat.uniforms.uA.value = a === undefined ? 1 : a; const rr = Math.max(0.05, r); w.scale.set(rr, H * Math.min(1, 0.35 + rr / (H * 3)), rr); wm.uniforms.uR.value = rr; wm.uniforms.uA.value = (a === undefined ? 1 : a) * Math.min(1, rr / 0.6); this.life = 0.3; },
       dispose() { if (m.parent) m.parent.remove(m); if (w.parent) w.parent.remove(w); g.dispose(); mat.dispose(); wm.dispose(); o.dead = true; } };
     FX.shocks.push(o); return o;

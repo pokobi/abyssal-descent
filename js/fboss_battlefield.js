@@ -20,7 +20,7 @@
   const SPEED = [6.5, 5.6];         // mounted, on foot
   const NECK = 1.5, DAZE = 1.4, FLAG_HITS = 8;   // taken at the neck stump; while staggered by the standard's fall; hits to fell it
   const HK = 1.6, K = 1.7;         // the horse over a real horse's measure; the man over a man's
-  const GU = 0.2, RU = 0.085;      // the low sweep over a floor 1 m up: the lance's grip so much higher, its head tipped up so much
+  const GU = 0.2, RU = 0.12;      // the low sweep over a floor 1 m up: the lance's grip so much higher, its head tipped up so much
   const CK = 1.8;                   // the sculpted shapes' cell, over the one written at each
   const HIP_H = 1.35;               // the horse's hind hip above the ground (horse measure)
 
@@ -480,16 +480,16 @@
         if (a.t < W) {
           this.face(Pl().pos, dt, 2.5);
           const k = seg(a.t, 0, W * 0.75);
-          Object.assign(s, { pit: lerp(0.08, 0.35, k), yaw: -0.9 * k, roll: -0.25 * k, gx: -0.32, gy: lerp(1.12, 0.85 + fy * GU, k), gz: lerp(0.05, -0.2, k), ry: lerp(0.06, -1.9, k), re: lerp(0.32, -0.3 + fy * RU, k), nk: 0.2 * k });
+          Object.assign(s, { pit: lerp(0.08, 0.35, k), yaw: -0.9 * k, roll: -0.25 * k, gx: -0.32, gy: lerp(1.12, 0.85 + fy * GU, k), gz: lerp(0.05, -0.2, k), ry: lerp(0.06, -1.9, k), re: lerp(0.32, -0.5 + fy * RU, k), nk: 0.2 * k });
           this.pr = 6; return false;
         }
         const k = sm(c01((a.t - W) / SW)), th = lerp(-1.9, 1.7, k);
-        Object.assign(s, { pit: 0.35, yaw: lerp(-0.9, 0.8, k), roll: lerp(-0.25, 0.15, k), gx: Math.sin(th) * 0.3 - 0.05, gy: 0.85 + fy * GU, gz: Math.cos(th) * 0.3, ry: th, re: -0.3 + fy * RU, nk: 0.2 });
+        Object.assign(s, { pit: 0.35, yaw: lerp(-0.9, 0.8, k), roll: lerp(-0.25, 0.15, k), gx: Math.sin(th) * 0.3 - 0.05, gy: 0.85 + fy * GU, gz: Math.cos(th) * 0.3, ry: th, re: -0.5 + fy * RU, nk: 0.2 });
         this.pr = 34;
         if (!a.done && k > 0.5) {
           a.done = true;
           const Pp = Pl(), f = this.fwd(), dh = this.playerDistH(), tx = (Pp.pos.x - this.pos.x) / (dh || 1), tz = (Pp.pos.z - this.pos.z) / (dh || 1);
-          G.sfx.whoosh(0.8, 0.45); G.vfx.slash(this.pos.clone().setY(fy + 0.9), f, R, 2.4, 0xc8b090, { tilt: 0.05, dur: 0.18, r0: 2.4, cw: false });
+          G.sfx.whoosh(0.8, 0.45); G.vfx.slash(this.pos.clone().setY(fy + 0.5), f, R, 2.4, 0xc8b090, { tilt: 0.05, dur: 0.18, r0: 2.4, cw: false });
           if (dh < R + 0.3 && f.x * tx + f.z * tz > -0.45 && this.swept(a, 0.7)) { this.hit(DM.sweep, 'melee', this.pos.clone()); Pp.vel.x += -f.z * 10; Pp.vel.z += f.x * 10; Pp.vel.y = Math.max(Pp.vel.y, 4); }
           for (let i = 0; i < 5; i++) { const an = this.yaw + lerp(-1.3, 1.3, i / 4); G.fx.dust(V(this.pos.x + Math.sin(an) * 5.5, 0.2, this.pos.z + Math.cos(an) * 5.5), V(0, 1, 0), DUST, 2); }
         }

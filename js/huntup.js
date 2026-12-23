@@ -274,7 +274,7 @@
   H.kind = (a) => (a.k === 'slam' ? (a.at === 'player' ? 'tgt' : 'body') : a.id === 'leap' && a.fn ? 'body' : KIND[a.k] || KIND[a.id] || (a.fn && !a.id ? 'free' : 'body'));
   H.tall = (b) => (b.J && b.J.height) || 2;
   H.reachUp = (b) => U.clamp(H.tall(b) * H.REACH, H.LEV, H.REACH_MAX);
-  H.topOf = function (b, a) { const t = a.k === 'slam' && a.jumpable ? 0.5 : TOP[idOf(a)]; return t === 'r' ? H.reachUp(b) : t === undefined ? H.LEV : t; };
+  H.topOf = function (b, a) { const t = (a.k === 'slam' && a.jumpable) || (a.k === 'beam' && a.low) ? 0.5 : TOP[idOf(a)]; return t === 'r' ? H.reachUp(b) : t === undefined ? H.LEV : t; };
   // those that stand off and cast do not throw themselves at you; the imp flies
   const CAST = new Set(['warlock', 'lich', 'arbiter', 'cinderpriest', 'stormimp']);
   // (the small ones' blows are written in their moves, bosses7.js: what each does)

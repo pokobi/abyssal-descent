@@ -379,7 +379,7 @@
           a.wave.sr = G.fx.shockRing(V(c.x, 0, c.z), 0xff3050, 0.9, 36); G.sfx.explosion(c, 1.2); P.addShake(0.3); // (drawn band = tested band, fx.js)
         }
         const w = a.wave; w.r += dt * 14 * sp; w.sr.set(w.r, 1 - Math.min(1, w.r / 34) * 0.25);
-        if (!a.hitP && Math.abs(distH(P.pos, c) - w.r) < 0.9 && P.pos.y < 0.8) { a.hitP = true; this.hurtPlayer(26, 'aoe', c); P.vel.y = 6; }
+        if (!a.hitP && Math.abs(distH(P.pos, c) - w.r) < 0.9 && P.pos.y < 0.6) { a.hitP = true; this.hurtPlayer(26, 'aoe', c); P.vel.y = 6; }
         if (w.r > 34) { this.dropWave(); end(); }
       } else if (a.k === 'rain') {
         if (!a.pts) {
@@ -411,13 +411,13 @@
         if (a.i >= a.n && a.t > a.next + 1) end();
       } else if (a.k === 'beam') {
         if (!a.ang) { a.ang = Math.atan2(P.pos.x - c.x, P.pos.z - c.z) - 1.2; a.dir = Math.random() < 0.5 ? 1 : -1; if (a.dir < 0) a.ang += 2.4; G.ui.toastSmall('⚠ 血の薙ぎ払い — ジャンプで越えろ！'); }
-        if (a.t < 0.8) { const to = c.clone().add(V(Math.sin(a.ang) * 24, 0.8, Math.cos(a.ang) * 24)); G.fx.beam(c.clone().setY(0.8), to, 0xff3050, 0.06, 0.05); return; }
+        if (a.t < 0.8) { const to = c.clone().add(V(Math.sin(a.ang) * 24, 0.4, Math.cos(a.ang) * 24)); G.fx.beam(c.clone().setY(0.4), to, 0xff3050, 0.06, 0.05); return; }
         a.ang += a.dir * dt * 1.0 * sp;
-        const dx = Math.sin(a.ang), dz = Math.cos(a.ang), BY = 0.6, BR = 0.45;
-        a.ray = G.vfx.hold(a.ray, 0xff2040, 0xffc0c8); a.ray.set(c.clone().setY(BY), c.clone().add(V(dx * 24, 0, dz * 24)).setY(BY), BR);
+        const dx = Math.sin(a.ang), dz = Math.cos(a.ang), BY = 0.4, BR = 0.45;
+        a.ray = G.vfx.hold(a.ray, 0xff2040, 0xffc0c8); a.ray.set(c.clone().setY(BY), c.clone().add(V(dx * 24, 0, dz * 24)).setY(BY), BR, BY); // (a flat band along the floor, a little over the height you clear it at)
         if (G.vfx.debug && Math.random() < dt * 4) G.vfx.dbgLane(c.clone().setY(0), V(dx, 0, dz), 24, (BR + 0.35) * 2);
         const rx = P.pos.x - c.x, rz = P.pos.z - c.z, s = rx * dx + rz * dz;
-        if (s > 0 && s < 24 && Math.abs(rx * dz - rz * dx) < BR + 0.35 && P.pos.y < BY + BR) { a.tick = (a.tick || 0) - dt; if (a.tick <= 0) { a.tick = 0.4; this.hurtPlayer(18, 'aoe', c); } }
+        if (s > 0 && s < 24 && Math.abs(rx * dz - rz * dx) < BR + 0.35 && P.pos.y < 0.7) { a.tick = (a.tick || 0) - dt; if (a.tick <= 0) { a.tick = 0.4; this.hurtPlayer(18, 'aoe', c); } }
         if (a.t > 0.8 + 2.4 / sp) end();
       }
     }

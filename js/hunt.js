@@ -291,7 +291,7 @@
     if (DEF_LW[o.k]) { if (o.len === undefined) o.len = DEF_LW[o.k][0]; if (o.wid === undefined) o.wid = DEF_LW[o.k][1]; }
     if (o.k === 'meteors' && o.range === undefined) o.range = 15;
     if (o.k === 'mblink' && o.dist === undefined) o.dist = 3.4;
-    if (o.k === 'beam' && o.low && o.top === undefined) o.top = 1.3;
+    if (o.k === 'beam' && o.low && o.top === undefined) o.top = 0.7;
     for (const key of DIST) if (typeof o[key] === 'number') o[key] *= BODY.includes(key) ? kb : k;
     if (o.k === 'charge') { const q = Math.sqrt(k); o.speed = (o.speed || 20) * q; o.dur = (o.dur || 1.1) * q; }
     return o;

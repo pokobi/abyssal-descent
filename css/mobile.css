@@ -477,7 +477,7 @@ html.m-down.watching #m-btns .mb[data-id=crouch]:not(.cd) { display: none !impor
 html.m-down.watching :is(#m-btns .mb:not(.sys), #m-btns .mb:not(.sys) *, #m-gun, #m-gun *, #hp-wrap, #hp-wrap *) { pointer-events: none !important; }
 html.m-down.watching #m-btns .mb:not(.sys) > .mx { background: none; box-shadow: none; opacity: .72; }
 html.m-down.watching #m-btns .mb:not(.sys):not(.rl):not([data-id=tech]) .md { display: none; }
-html.m-down.watching #m-lantern { bottom: calc(var(--u) * 96 + env(safe-area-inset-bottom, 0px)); }
+html.m-down.watching #m-lantern { bottom: calc(var(--u) * 96 + 14px + env(safe-area-inset-bottom, 0px)); }
 /* the soul lantern's button, while down with one to burn (mobile.js) */
 #m-lantern { position: absolute; left: 50%; bottom: calc(var(--u) * 30 + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: none; pointer-events: auto; touch-action: none;
   align-items: center; gap: calc(var(--u) * 8); min-height: 52px; box-sizing: border-box; padding: calc(var(--u) * 8) calc(var(--u) * 22) calc(var(--u) * 8) calc(var(--u) * 16); border-radius: 999px;

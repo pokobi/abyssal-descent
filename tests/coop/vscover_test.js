@@ -18,6 +18,7 @@ const PORT = +process.env.COOP_PORT || 9985, FIELD = process.argv[2] || 'castle'
     await p.booted();
     const J = async (e) => JSON.parse(await p.eval(`JSON.stringify(${e})`));
     const got = (e, ms) => p.until(e, ms || 15000).then(() => true, () => false);
+    // (the bouts' own part, G.Coop.VS, is there from the first room on: caught as it comes)
     // (sound off, nothing drawn; no pointer to be had here: kept in play while a bout is on, but for the pause between two bouts; your health full)
     await p.eval(`G.renderer.render = () => {}; G.renderer.compile = () => {}; G.Warm = null; G.save.data.settings.volume = 0; G.sfx.setVolume(0); G.save.data.settings.askTutorial = false;
       { const st = document.createElement('style'); st.textContent = '#coop-back{display:none!important}'; document.head.appendChild(st); }
@@ -27,7 +28,8 @@ const PORT = +process.env.COOP_PORT || 9985, FIELD = process.argv[2] || 'castle'
       G.Dev.enable(); for (const [k, v] of [['ai', 'still'], ['w', 'rifle'], ['ar', 'same'], ['n', 1], ['at', 'hall']]) G.Dev.versus.set(k, v);
       window.__cv = { ms: [], w: null, n0: 0, nav: 0, bad: 0, stuck: 0, still: 0, went: 0, at: null };
       window.__sum = () => { const w = G.world; let h = 0; for (let i = 0; i < w.nf.length; i++) h = (Math.imul(h, 31) + Math.round(Math.max(-99, w.nf[i]) * 50) * 2 + (w.nb[i] ? 1 : 0)) | 0; return h; };
-      { const V = G.Coop.VS, o = V.open; V.open = function () { const w = G.world; window.__cv.n0 = w.colliders.length; window.__cv.nav = window.__sum(); window.__cv.none = !G.Coop.Cover.here(); return o.apply(this, arguments); }; }
+      { const on = (V) => { const o = V.open; V.open = function () { const w = G.world; window.__cv.n0 = w.colliders.length; window.__cv.nav = window.__sum(); window.__cv.none = !G.Coop.Cover.here(); return o.apply(this, arguments); }; return V; };
+        if (G.Coop.VS) on(G.Coop.VS); else Object.defineProperty(G.Coop, 'VS', { configurable: true, enumerable: true, get: () => undefined, set(V) { Object.defineProperty(G.Coop, 'VS', { value: on(V), writable: true, configurable: true, enumerable: true }); } }); }
       { const C = G.Coop.Cover, s = C.bout; C.bout = function () { const t = performance.now(); s.apply(this, arguments); window.__cv.ms.push(Math.round(performance.now() - t)); }; } 1`);
     const phase = (ph, n, ms) => got(`G.Coop.VS && G.Coop.VS.S.ph === '${ph}'${n ? ` && G.Coop.VS.S.n === ${n}` : ''}`, ms || 20000);
     const HERE = '(() => { const b = G.Coop.Cover.here(); return b && { n: b.L.length, d: b.d, cols: b.on.length, y: b.y, box: b.on.reduce((s, c) => s + c.x0 * 3 + c.y1 * 5 + c.z0 * 7 + c.x1, 0).toFixed(2) }; })()';

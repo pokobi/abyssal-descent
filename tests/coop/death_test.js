@@ -88,7 +88,10 @@ const PORT = +process.env.COOP_PORT || 8831;
     await g.until('G.Post.set.sat < 0.4', 4000);
     check(true, 'let go half way: the colour drains from the one down again');
     await h.eval('window.RVHOLD = 1; 1');
-    await g.until('G.player.dead === false', 20000);
+    // (five seconds of the game's own time, however slow the two pages go; what the helper's hands were at is said if it does not come)
+    const up = await (async () => { for (let i = 0; i < 12; i++) { await h.gameFor(1); if (await g.eval('G.player.dead === false')) return true; } return false; })();
+    if (!up) console.log('  the helper: ' + await h.eval("(() => { const P = G.player, rp = G.Coop.players.get(1); return JSON.stringify({ st: G.game.state, d: +rp.pos.distanceTo(P.pos).toFixed(2), gdead: rp.dead, dead: P.dead, down: G.input.down('interact'), blocked: P.handsBlocked(), hands: P.hands || null, bar: document.getElementById('coop-rv').textContent, cls: document.getElementById('coop-rv').className }); })()"));
+    check(up, 'held on, the teammate stands up again');
     await h.eval('window.RVHOLD = 0; 1');
     let back = false; try { back = !!(await g.until("G.Post.set.sat === 1 && !document.documentElement.classList.contains('coop-down')", 1500)); } catch (e) { /* checked below */ }
     const lg2 = await g.eval(rvLook);

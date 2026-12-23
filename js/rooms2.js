@@ -428,7 +428,7 @@
     mdl.group.position.copy(pos); G.scene.add(mdl.group);
     const ent = { pos: pos.clone(), vel: V(), yaw: 0, radius: 0.5, height: 2, cd: 0, blows: 0, shots: 0, tends: 0, flinches: 0, aim: V(), to: null }; // (blows begun, landed, tendings, blows it reeled under: counted for the others' screens, team.js)
     // the down penalty lasts for one area only: a new area starts with a clean slate
-    if (m.dArea !== GM.area) { m.dArea = GM.area; m.downs = 0; }
+    if (m.dArea !== GM.area) { m.dArea = GM.area; m.downs = 0; delete m.lies; }
     const dmg = () => R2.mercStats(m).dmg;
     const maxHp = () => R2.mercStats(m).cap; // the HP that is not locked by this area's downs
     const eyeP = () => V(ent.pos.x, ent.pos.y + 1.5, ent.pos.z);
@@ -647,7 +647,7 @@
     const tick = (kind, v) => ally.hurt(v, null, true);
     let jolt = null;
     const ally = R2.mercAlly = C.addAlly({
-      t: 1e9, ent, mdl, hp: maxHp(), down: (m.downs || 0) >= MERC.downMax ? Infinity : 0, lastHurt: -10, // (down for good in this area: a run gone on with finds them so)
+      t: 1e9, ent, mdl, hp: m.lies ? 0 : maxHp(), down: (m.downs || 0) >= MERC.downMax ? Infinity : m.lies ? MERC.downT : 0, lastHurt: -10, // (down, for a while or for good in this area: a run gone on with finds them so)
       st: {}, // (what the foes' blows have left on it, as your own P.st)
       taunt: d.taunt || 0,
       get foe() { return tgt; },
@@ -660,7 +660,7 @@
         if (!soft && v > this.hp * 0.02) { ent.flinches++; fig.flinch(); }
         this.hp -= v; this.lastHurt = G.game.time; if (!soft) G.fx.sparks(ent.pos.clone().add(V(0, 1.2, 0)), null, 4, 0xff3030, 2);
         if (this.hp > 0) { if (elem && v > 0) C.layStatus(this.st, elem, 1, ''); } else {
-          this.hp = 0; this.st = {}; jolt = null; blow = null; m.downs = (m.downs || 0) + 1; G.fx.dust(ent.pos.clone().setY(ent.pos.y + 0.1), V(0, 1, 0), 0x6a645a, 5);
+          this.hp = 0; this.st = {}; jolt = null; blow = null; m.downs = (m.downs || 0) + 1; m.lies = 1; G.fx.dust(ent.pos.clone().setY(ent.pos.y + 0.1), V(0, 1, 0), 0x6a645a, 5);
           if (m.downs >= MERC.downMax) { this.down = Infinity; G.ui.toast(`${d.icon} ${d.name}が戦闘不能 — このエリアでは復帰しない`, 'bad'); }
           else { this.down = MERC.downT; G.ui.toast(`${d.icon} ${d.name}が戦闘不能（${MERC.downT}秒後に復帰・最大HP ${Math.round(100 - MERC.lock * 100 * m.downs)}%）`, 'warn'); }
         }
@@ -677,7 +677,7 @@
         if (this.down > 0) {
           this.down -= dt;
           fig.step(dt, { pos: ent.pos, yaw: ent.yaw, dn: Math.max(0, Math.min(99, this.down)) });
-          if (this.down <= 0) { this.hp = maxHp() * 0.5; G.ui.toastSmall(`${d.icon} ${d.name}が復帰した`); }
+          if (this.down <= 0) { delete m.lies; this.hp = maxHp() * 0.5; G.ui.toastSmall(`${d.icon} ${d.name}が復帰した`); }
           return;
         }
         C.wearStatus(this.st, dt, dt, 1, 1, tick);

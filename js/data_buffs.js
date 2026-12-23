@@ -158,7 +158,7 @@
   add('h_shieldstun', '盾割り', '🔨', 'uncommon', 'offense', 'シールドを破壊した敵を2秒スタン。', { hooks: { onShieldBreak(c) { C.stun(c.e, 2); } } });
   add('h_shieldboom', '破砕衝撃', '💠', 'rare', 'offense', 'シールド破壊時、爆発して周囲のシールドに大ダメージ。', { hooks: { onShieldBreak(c) { C.explode(c.e.pos.clone().setY(c.e.pos.y + 1), 4.5, sc(50), { src: 'buff', proc: true, shieldMul: 5, color: 0xa8d8ff }); } } });
   add('h_boss', '巨人殺し', '🗡️', 'rare', 'offense', 'ボスへのダメージ+20%・ボスからの被ダメ-6%。', { mods: { bossDmg: 0.2 }, hooks: { preDamaged(c) { if (c.attacker && c.attacker.boss) c.red += 0.06; } } });
-  add('h_elite', '精鋭狙い', '⭐', 'uncommon', 'offense', '精鋭へのダメージ+25%。', { mods: { eliteDmg: 0.25 }, max: 2 });
+  add('h_elite', '精鋭狙い', '⭐', 'uncommon', 'offense', '精鋭・ボスへのダメージ+25%。', { mods: { eliteDmg: 0.25 }, max: 2 });
   add('h_flyer', '撃墜王', '🪃', 'uncommon', 'offense', '飛行する敵へのダメージ+35%。', { hooks: { preHit(c) { if (c.e.flyer) c.bonus += 0.35; } } });
   add('h_big', '巨獣狩り', '🐘', 'uncommon', 'offense', '大型の敵へのダメージ+25%。', { hooks: { preHit(c) { if (c.e.big) c.bonus += 0.25; } } });
   add('h_ricochet', '跳弾', '↪️', 'rare', 'offense', '15%で弾が近くの敵へ跳弾する。', { mods: { ricochet: 0.15 }, max: 3 });
@@ -303,7 +303,7 @@
   add('o_executioner', '断頭台', '🪓', 'legendary', 'offense', 'ヘッドショット倍率+60%。ヘッドショットで撃破時、スキルのクールタイム-2秒。', { mods: { headMul: 0.6 }, hooks: { onKill(c) { if (c.head) C.cdReduce(2); } } });
   add('o_ammohoard', '弾薬庫', '🗃️', 'uncommon', 'offense', '装弾数+30%。20%で弾を消費しない。', { mods: { magSize: 0.3, ammoSave: 0.2 } });
   add('o_frenzyshot', '連射狂', '🔥', 'rare', 'offense', '撃ち続けると連射速度が徐々に上昇（最大+40%）。', { hooks: { tick(dt, n, s) { if (G.game.time - P.lastShotT < 0.3) s.v = Math.min(0.4, (s.v || 0) + dt * 0.15); else s.v = Math.max(0, (s.v || 0) - dt * 0.5); P.dynFireRate = s.v; } } });
-  add('o_sharp', '鋭敏', '👃', 'common', 'offense', '敵のHPバーが遠くからでも見える。精鋭へのダメージ+10%。', { mods: { eliteDmg: 0.1 }, flag: true });
+  add('o_sharp', '鋭敏', '👃', 'common', 'offense', '敵のHPバーが遠くからでも見える。精鋭・ボスへのダメージ+10%。', { mods: { eliteDmg: 0.1 }, flag: true });
   add('o_thunderjump', '雷踏み', '⛈️', 'rare', 'mobility', '空中でジャンプするたびに、周囲5mの敵に雷撃。', { need: 'm_dj', hooks: { onJump(c) { if (c.air) for (const e of C.inRadius(P.pos, 5)) C.damageEnemy(e, sc(30), { src: 'buff', proc: true, el: 'volt' }); } } });
   add('o_grapplebomb', '鉤爆', '💣', 'rare', 'mobility', 'グラップルの着弾点で小爆発が起きる。', { hooks: { onGrapple(c) { C.explode(c.point, 3, sc(40), { src: 'buff', proc: true, small: true }); } } });
 

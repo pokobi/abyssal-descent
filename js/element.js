@@ -612,31 +612,37 @@
 
   // ---------------------------------------------------------------- the player's side
   EL.playerAura = () => (P && P.au && P.au.t > G.game.time ? P.au.el : null);
-  // Called by C.damagePlayer for a blow that carries an element. Returns the factor on the blow.
-  EL.onPlayerHit = function (el) {
+  // Called by C.damagePlayer for a blow that carries an element. Returns the factor on the blow. land: a list that takes what the blow
+  // leaves on you, to be done once it is known to land (one stopped outright leaves nothing); land.brittle: it lays 脆化, and counts it itself
+  EL.onPlayerHit = function (el, land) {
     if (!P || !el || !EL.BY[el]) return 1;
+    const then = (f) => { if (land) land.push(f); else f(); };
     let mul = 1 - EL.selfRes(el);
     const cur = EL.playerAura();
     const dur = EL.SELF_T * Math.max(0.1, 1 - sx('elSelfT'));
-    if (!cur) { if (EL.BY[el].aura) P.au = { el, t: G.game.time + dur }; return mul; }
-    if (cur === el) { P.au.t = G.game.time + dur; return mul; }
+    const lay = () => { P.au = { el, t: G.game.time + dur }; };
+    if (!cur) { if (EL.BY[el].aura) then(lay); return mul; }
+    if (cur === el) { then(lay); return mul; }
     const r = pair(cur, el);
     if (!r) return mul;
     // (frozen already, or the grace after a thaw: no freeze; the blow's element takes the other's place)
-    if (r.id === 'freeze' && !EL.canFreeze()) { if (!(P.elFrozen > 0)) P.au = { el, t: G.game.time + dur }; return mul; }
-    P.au = null;
+    if (r.id === 'freeze' && !EL.canFreeze()) { if (!(P.elFrozen > 0)) then(lay); return mul; }
     const soft = Math.max(0.1, 1 - sx('elSelfRes'));
     const res = Math.max(EL.selfRes(cur), EL.selfRes(el));
     const sc = 1 + 0.1 * Math.max(0, (G.game.area || 1) - 1);
     const rx = EL.RX[r.id];
-    if (r.id !== 'freeze') G.ui.toastSmall(`${EL.BY[cur].icon}${EL.BY[el].icon} ${rx.name}`); // (frozen: the screen says it, pstatus.js)
-    switch (r.id) {
-      case 'boil': case 'thaw': mul *= 1 + ((r.amp >= 2 ? 1.5 : 1.3) - 1) * soft; break;
-      case 'freeze': EL.freezePlayer(); break;
-      case 'blast': { const by = G.Blame.last ? G.Blame.last.who : ''; setTimeout(() => { if (P && !P.dead) C.damagePlayer(20 * sc * (1 - res) * soft, { src: 'react', fixed: true, blW: by, cause: rx.name }); }, 0); P.addShake(0.4); break; }
-      case 'leak': P.elLeakBy = G.Blame.last ? G.Blame.last.who : ''; P.elLeak = 3; P.elLeakK = 4 * sc * (1 - res) * soft; P.elLeakT = 0.5; break;
-      case 'brittle': P.elBrittle = 5; break;
-    }
+    if (r.id === 'boil' || r.id === 'thaw') mul *= 1 + ((r.amp >= 2 ? 1.5 : 1.3) - 1) * soft;
+    if (r.id === 'brittle' && land) land.brittle = true;
+    then(() => {
+      P.au = null;
+      if (r.id !== 'freeze') G.ui.toastSmall(`${EL.BY[cur].icon}${EL.BY[el].icon} ${rx.name}`); // (frozen: the screen says it, pstatus.js)
+      switch (r.id) {
+        case 'freeze': EL.freezePlayer(); break;
+        case 'blast': { const by = G.Blame.last ? G.Blame.last.who : ''; setTimeout(() => { if (P && !P.dead) C.damagePlayer(20 * sc * (1 - res) * soft, { src: 'react', fixed: true, blW: by, cause: rx.name }); }, 0); P.addShake(0.4); break; }
+        case 'leak': P.elLeakBy = G.Blame.last ? G.Blame.last.who : ''; P.elLeak = 3; P.elLeakK = 4 * sc * (1 - res) * soft; P.elLeakT = 0.5; break;
+        case 'brittle': P.elBrittle = 5; break;
+      }
+    });
     return mul;
   };
   // ---------------------------------------------------------------- frozen solid

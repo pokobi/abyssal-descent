@@ -354,7 +354,7 @@
         G.fx.debris(V(x, y0 + h * (0.45 + Math.random() * 0.55), z), w.mats.block, 2 + Math.round(3 * k), 0.11, 2);
         G.fx.dust(V(x, y0 + h, z), V(0, -1, 0), 0x8a8070, 2 + Math.round(4 * k));
       },
-      remove() { for (const c of cols) c.alive = false; G.scene.remove(mesh); G.fx.debris(V(cx, y0 + 1, cz), w.mats.block, 10, 0.3, 4); if (!net) G.sfx.breakObj(V(cx, y0, cz), 'stone'); } };
+      remove(gone) { for (const c of cols) c.alive = false; G.scene.remove(mesh); if (gone) return; G.fx.debris(V(cx, y0 + 1, cz), w.mats.block, 10, 0.3, 4); if (!net) G.sfx.breakObj(V(cx, y0, cz), 'stone'); } };
     C.walls.push(wall);
     return wall;
   };
@@ -1302,7 +1302,7 @@
         m.group.position.copy(ent.pos); m.group.rotation.y = ent.yaw;
         m.animate({ walk: ent.walk, moving, atk: ent.atk > 0 ? 1 - ent.atk / 0.4 : 0, t: G.game.time, flinch: 0, state: 'chase' });
       },
-      remove() { G.scene.remove(m.group); G.fx.smoke(ent.pos, 6, 1, 0x3a4a5a, 1, 1); if (boom) C.explode(ent.pos.clone().add(V(0, 1, 0)), 4, boom, { src: 'skill', sk, color: 0x9ab0c0 }); },
+      remove(gone) { G.scene.remove(m.group); G.fx.smoke(ent.pos, 6, 1, 0x3a4a5a, 1, 1); if (boom && !gone) C.explode(ent.pos.clone().add(V(0, 1, 0)), 4, boom, { src: 'skill', sk, color: 0x9ab0c0 }); },
     });
   };
 
@@ -1599,8 +1599,9 @@
   // (through your own eyes they run out of the fists, skillcast_c.js, and these are for the others; once the hands are taken off them - a shot fired - these
   // take over, from under the view)
   A.chainsTo = function (list, done) {
-    const L = list.map((e) => ({ e, l: 1e9, still: 0, on: true })), H = (A.hauled = { on: list.slice(), t: G.game.time, seen: G.game.time + 0.1 }); let t = 0;
+    const L = list.map((e) => ({ e, l: 1e9, still: 0, on: true })), H = (A.hauled = { on: list.slice(), t: G.game.time, seen: G.game.time + 0.1 }), w0 = G.world; let t = 0;
     A.flow((dt) => {
+      if (G.world !== w0) { H.on = []; return false; }
       t += dt; let any = false; const h = P.handPos(), own = !(G.avatar.tpK > 0.3), low = own ? G.camera.localToWorld(V(-0.2, -0.95, -0.25)) : null;
       for (const c of L) {
         if (!c.on) continue;

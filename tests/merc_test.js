@@ -56,6 +56,8 @@ const FLAT = process.argv[2] || 'grave', TALL = process.argv[3] || 'foundry', AL
         const st = R2.mercStats(GM.run.merc), out = { name: d.name, n: h.length, first: h[0] && h[0].t, dmg: [...new Set(h.map((q) => q.d))], want: st.dmg, lo: Math.min(...gaps), hi: Math.max(...gaps), cd: d.cd, range: d.range, far, marks, meshes, tip: Math.max(...__shots), near: Math.hypot(a.ent.pos.x - e.pos.x, a.ent.pos.z - e.pos.z) };
         // down, lying, and up again
         a.hurt(1e9); const down = a.down; __run(5); const lie = a.mdl.fig.lie, d5 = a.down; __run(5.3); out.down = [down, lie, +d5.toFixed(1), a.down <= 0, +(a.hp / R2.mercStats(GM.run.merc).cap).toFixed(2), GM.run.merc.downs];
+        // (the page loaded afresh while it lies there: it is put in the area again, and lies there still)
+        a.hurt(1e9); __run(3); R2.spawnMerc(); const b = R2.mercAlly; out.back = [b !== a, b.down, b.hp]; __run(10.3); out.back.push(b.down <= 0, b.hp > 0, 'lies' in GM.run.merc);
         e.alive = false; e.removed = true; return out;`);
       console.log('  ', JSON.stringify(r));
       check(r.n >= 3 && r.meshes > 10 && r.marks > 10, `${r.name}: a figure with its marks, strikes (${r.n} blows, ${r.meshes} pieces)`);
@@ -64,6 +66,7 @@ const FLAT = process.argv[2] || 'grave', TALL = process.argv[3] || 'foundry', AL
       check(r.far <= r.range + 1.05, `${r.name}: from within its reach (${r.far.toFixed(1)} of ${r.range} m)`);
       check(r.tip < 0.6, `${r.name}: out of its weapon (${r.tip.toFixed(2)} m off its end)`);
       check(r.down[0] === 10 && r.down[1] > 0.5 && r.down[3] && Math.abs(r.down[4] - 0.5) < 0.12 && r.down[5] === 1, `${r.name}: down 10 s, lying, up with half (${r.down.join(' ')})`);
+      check(r.back.join() === 'true,10,0,true,true,false', `${r.name}: down over a reload (${r.back.join(' ')})`);
       await shot('foe_' + k);
     }
     // ---- what the foes' blows leave on them, against the same laid on a bare record of yours and worn by the same rule

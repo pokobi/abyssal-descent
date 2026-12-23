@@ -1177,7 +1177,8 @@
     if (cur.back) { if (!BACK[why]) stop(cur, true); return; }
     if (BACK[why]) back(cur, why); else stop(cur, true);
   };
-  CA.stop = () => { if (cur) stop(cur, true); for (const k of BK) BODY[k] = 0; };
+  // (drop: what it held back is not to go off any more - the life or the run it was swung in is over)
+  CA.stop = (drop) => { if (cur) { if (drop) cur.fired = true; stop(cur, true); } for (const k of BK) BODY[k] = 0; };
   function pose(c) {
     // (the way worked out up to now first: its steps sample the keys too, and sample's answer is shared)
     for (const a of c.arms) { if (a.trk) trackTo(a.trk, c.t); const [w, q, F, el, elW] = sample(a.ks, c.t, c, a.A.side, c.dur); const h = trackAt(a.trk, c.t); poseArm(a.A, w, q, F, el, elW, h, h ? a.trk.ex : null, h ? a.trk.ar : null, h ? trackQ(a.trk, c.t) : null); }

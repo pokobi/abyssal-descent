@@ -994,6 +994,7 @@
     const fall = info.src === 'fall';
     if (fall) info.fixed = true;
     const bl = (G.Blame.last = G.Blame.of(info, info.src || 'melee')); // (whose it is and what: blame.js. Kept for the reaction it sets off)
+    const land = []; // (what its element leaves on you: only if nothing stops it outright, below)
     if (!info.fixed) {
       amount *= 1 + G.Toll.dmg(info); // (what boons do to the foes' blows: data_buffs.js)
       if (G.game.enrage && G.game.enrage.lv && info.src !== 'fall' && info.src !== 'dot') amount *= G.game.enrage.dmg; // a fight that drags on (see game.js updateEnrage)
@@ -1001,8 +1002,8 @@
       amount *= C.ENEMY_DMG * C.defMul(P.stats.defense);
       // an element on the blow: resistance, the element left on you, a reaction (element.js); 脆化 on you makes everything land harder
       const atkEl = info.el || (info.src !== 'dot' && info.src !== 'react' && info.src !== 'fall' && info.attacker && info.attacker.elAtk) || null;
-      if (atkEl && G.Elem) amount *= G.Elem.onPlayerHit(atkEl);
-      if (P.elBrittle > 0) amount *= 1.15;
+      if (atkEl && G.Elem) amount *= G.Elem.onPlayerHit(atkEl, land);
+      if (P.elBrittle > 0 || land.brittle) amount *= 1.15;
       if (G.Classes && G.Classes.allyGuard()) amount *= 0.75;
     }
     // (info.rawK: how many times larger a blow counts where it is sent back - one who strikes on another scale than the foes do)
@@ -1014,6 +1015,7 @@
     // (what stops it by being used up, and what is paid for it: only once every boon has had its say, whatever order they were taken in)
     if (ctx.stop) { ctx.stop(); return 0; }
     if (ctx.pay > 0) G.game.run.coins -= ctx.pay;
+    for (const f of land) f();
     if (P.pileState === 'charge') ctx.red += 0.3; // (the pile driver's wind-up: 30% less taken)
     let armor = info.fixed ? 0 : U.clamp(P.stats.armor + ctx.red, -1, 0.85);
     const iron = !info.fixed && G.Classes ? G.Classes.ironRed() : 0; // 鉄壁 (重装兵): its own factor, the total still at most 85%
@@ -1843,13 +1845,14 @@
     C.pickups.length = 0;
     for (const m of C.mines) releaseMesh(m.mesh);
     C.mines.length = 0;
-    for (const a of C.allies) a.remove();
+    // (true: the area is left - they are gone with it, and neither go off nor crumble)
+    for (const a of C.allies) a.remove(true);
     C.allies.length = 0;
     // (the hired one too: kept from a run that is over, foes went on aiming at where it last stood. Each area gives it anew: rooms2.js)
     if (G.Rooms2 && G.Rooms2.mercAlly) { G.Rooms2.mercAlly.dead = true; G.Rooms2.mercAlly = null; }
     for (const d of C.decoys) G.scene.remove(d.mesh);
     C.decoys.length = 0;
-    for (const w of C.walls) w.remove();
+    for (const w of C.walls) w.remove(true);
     C.walls.length = 0;
   };
   C.collectAllPickups = function () { for (const p of C.pickups) { if (p.kind === 'orb') continue; p.homing = true; p.t = Math.max(p.t, 2); } }; // (a drop of healing waits for one who needs it)

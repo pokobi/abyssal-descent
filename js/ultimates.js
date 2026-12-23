@@ -343,6 +343,7 @@
   A.leaveAuras = function () {
     for (let i = A.auras.length - 1; i >= 0; i--) if (!A.auras[i].follow) { VX.auraEnd(A.auras[i]); A.auras.splice(i, 1); }
     for (let i = A.tasks.length - 1; i >= 0; i--) if (!A.tasks[i].stay) A.tasks.splice(i, 1);
+    if (A.rifts) A.rifts.length = 0;
     if (G.player) G.player.leap = G.player.lunge = null;
   };
   A.clearUltAuras = function () {
@@ -1373,7 +1374,8 @@
   const uua = A.updateUltAuras;
   A.updateUltAuras = function (dt) { uua.call(A, dt); try { flareTick(dt); } catch (e) { console.error(e); flareEnd(false); } };
   const cua = A.clearUltAuras;
-  A.clearUltAuras = function () { if (FL) flareEnd(false); if (BRK && caIs('ult_breach') && CA.stop) CA.stop(); BRK = null; FIREHOLD = false; if (G.player) G.player.breachRoll = 0; cua.call(A); };
+  // (a throw being swung as the life ended stood still with the world, and went off as you were up again: its motion is dropped with it)
+  A.clearUltAuras = function () { if (FL) flareEnd(false); if (CA && CA.stop) CA.stop(true); BRK = null; FIREHOLD = false; if (G.player) G.player.breachRoll = 0; cua.call(A); };
 })();
 
 // ================================================================ 絨毯爆撃

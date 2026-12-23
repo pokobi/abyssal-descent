@@ -415,7 +415,7 @@
     R.ram = A.effStats(R.sk, { armor: RAM.cut }).armor; R.sm = RAM.sm;
     let st = 0.02, n = 0, i = 0;
     A.flow((dt) => {
-      const pl = P(), over = A.charge !== R;
+      const pl = P(), over = A.charge !== R || R.area !== G.game.area;
       if (R.hit.size > n) { n = R.hit.size; const at = pl.pos.clone().addScaledVector(R.d, 0.95); at.y += 1.05; VX.ramHit(at, R.d.clone()); pl.addShake(0.3); }
       if (over || pl.dead) return false;
       if (R.going && (st -= dt) <= 0) { st = 0.055; if (pl.grounded) VX.ramWake(pl.pos.clone(), R.d.clone(), i++); }

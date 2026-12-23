@@ -4,7 +4,8 @@
 //      (爆裂弾, 成金, 毒抜き, 金剛, 千刃), nothing is dealt or paid to one already down, and those boons still strike one that stands;
 //  (b) a crystal of 晶壁 never takes off an overshield larger than its cap; (c) イージス, 金貨の盾 and 垂直落下 in any order: one of them stops the
 //  blow, the others are not used up; (d) a status laid on you never cuts a longer one short; (e) 免疫 on the fires and the poison of the ground;
-//  (f) 補給 and 空砲 once for each magazine run dry, however often its reload is cut short; (g) 見切り (the boon) on its own heavy blow only.
+//  (f) 補給 and 空砲 once for each magazine run dry, however often its reload is cut short; (g) 見切り (the boon) on its own heavy blow only;
+//  (h) a blow the Aegis (or the drop of 垂直落下) stops leaves nothing of its element on you.
 //   node tests/bufffix_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -90,6 +91,14 @@ const PORT = +process.env.COOP_PORT || 9941;
     const g = await J(p, `const C = G.combat, ms = G.weapons.ms, was = [ms.ph, ms.parried], hit = (ids, ph, par) => { T.clear(ids); const e = T.foe(3); ms.ph = ph; ms.parried = par; T.draw(0.999, () => C.damageEnemy(e, 100, { src: 'melee', heavy: true, pos: e.centerPos() })); return 1e6 - e.hp; };
       try { const b = hit([], 'hrec', true); return { b, own: hit([['k_parry', 1]], 'hrec', true) / b, other: hit([['k_parry', 1]], 'idle', true) / b, none: hit([['k_parry', 1]], 'hrec', false) / b }; } finally { [ms.ph, ms.parried] = was; T.clear(); }`);
     check(g.b > 0 && g.own > 1.3 && Math.abs(g.other - 1) < 1e-6 && Math.abs(g.none - 1) < 1e-6, `(g) more on the heavy blow it was struck in, none on another (${JSON.stringify(g)})`);
+
+    // ---- (h) a blow stopped outright leaves nothing of its element
+    const h = await J(p, `const GM = G.game, C = G.combat, EL = G.Elem, dev = GM.dev, was = { ids: [['d_aegis', 1]] }; const out = {};
+      const take = (ids, on, el, ready) => { const P = T.clear(ids); EL.clear(); P.frzGrace = 0; GM.dev = null; if (ready) P.buffState.d_aegis = { ready: true, t: 0 }; P.au = on ? { el: on, t: GM.time + 5 } : null; C.damagePlayer(10, { src: 'melee', el });
+        const r = { au: EL.playerAura(), frozen: P.elFrozen > 0, brittle: P.elBrittle > 0, leak: P.elLeak > 0, lost: +(P.stats.maxHp - P.hp).toFixed(4) }; EL.clear(); GM.dev = dev; return r; };
+      out.held = take(was.ids, 'water', 'ice', true); out.bare = take(was.ids, null, 'fire', true); out.freeze = take([], 'water', 'ice'); out.fire = take([], null, 'fire'); out.same = take([], 'fire', 'fire'); out.volt = take([], null, 'volt'); out.brittle = take([], 'ice', 'volt'); out.leak = take([], 'water', 'volt'); T.clear(); return out;`);
+    check(h.held.au === 'water' && !h.held.frozen && h.held.lost === 0 && h.bare.au === null && h.bare.lost === 0, `(h) behind the Aegis: no freeze, no fire on you (${JSON.stringify([h.held, h.bare])})`);
+    check(h.freeze.frozen && h.freeze.au === null && h.fire.au === 'fire' && h.same.au === 'fire' && h.brittle.brittle && h.brittle.au === null && Math.abs(h.brittle.lost / h.volt.lost - 1.15) < 1e-3 && h.leak.leak && h.leak.au === null, `(h) one that lands does as it did (${JSON.stringify([h.freeze, h.fire, h.volt, h.brittle, h.leak])})`);
 
     check(!p.errs.length, 'no errors ' + p.errs.join(' | ').slice(0, 400));
   } catch (e) { fails.push(String(e)); console.error(e); } finally { ch.close(); srv.close(); }

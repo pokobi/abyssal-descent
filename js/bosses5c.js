@@ -21,6 +21,9 @@
       for (let i = 0; i < 6; i++) smesh(hand, PG().torus, iron, 0.14 * s, 0.14 * s, 0.14 * s, 0, -(0.25 + i * 0.3) * s, 0.15 * s, i % 2 ? Math.PI / 2 : 0, 0, 0);
       const ball = joint(hand, 0, -2.2 * s, 0.2 * s);
       smesh(ball, PG().sph, iron, 0.62 * s, 0.62 * s, 0.62 * s);
+      // (swung, it is the ball that strikes, and the chain up to it)
+      J.cut = { lean: 0.2, arm: -0.85, wrist: -0.35, in: 0.2, off: 0, w: 0.1 }; J.end = ball;
+      const A = new THREE.Vector3(), B = new THREE.Vector3(); J.edge = (f) => { hand.getWorldPosition(A); ball.getWorldPosition(B); f(A, B, 0.15 * s, 0); f(B, B, 0.72 * s, 1); };
       for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; smesh(ball, PG().cone, iron, 0.14 * s, 0.5 * s, 0.14 * s, Math.cos(a) * 0.55 * s, Math.sin(a * 2) * 0.3 * s, Math.sin(a) * 0.55 * s, Math.sin(a) * 1.2, 0, -Math.cos(a) * 1.2); }
     },
     attacks: [
@@ -71,6 +74,7 @@
     deco: (b, J) => {
       const s = 2.1;
       J.head.scale.setScalar(1.35);
+      J.cut = { lean: 0.65, arm: -1.45, wrist: 1, in: 0.3, off: 0, w: 0.2 };
       const mz = M('#4a2c20', { map: tex().skin.map }), dk = mat('#070606'); if (BS.h.regrain) BS.h.regrain(mz, false);
       smesh(J.head, PG().sph, mz, 0.27 * s, 0.22 * s, 0.32 * s, 0, 0.08 * s, 0.4 * s); smesh(J.head, PG().sph, mz, 0.24 * s, 0.13 * s, 0.26 * s, 0, -0.09 * s, 0.36 * s);
       smesh(J.head, PG().sph, mz, 0.3 * s, 0.1 * s, 0.14 * s, 0, 0.3 * s, 0.22 * s);
@@ -133,7 +137,7 @@
     tick: (b, dt) => { if (Math.random() < dt * 10) { const p = b.J.heads[0].head.getWorldPosition(V()); G.fx.flameLick(p.x, p.y + 0.2, p.z, 0.9, 0x4a9cff); } },
     attacks: [
       { k: 'swipe', pose: 'bite', wind: 0.65, r: 8.5, arc: 0.0, dmg: 40, knock: 14, max: 9, w: 2.5, combo: 2 },
-      { k: 'breath', pose: 'breath', wind: 0.7, r: 16, dur: 2.6, dmg: 10, elem: 'fire', zone: 'fire', rgb: [0.3, 0.6, 1], w: 2, max: 18 },
+      { k: 'breath', pose: 'breath', wind: 0.7, r: 16, dur: 2.6, dmg: 10, elem: 'fire', zone: 'fire', rgb: [0.3, 0.6, 1], w: 2, min: 5.2, max: 18 },
       { k: 'charge', wind: 0.8, speed: 24, dur: 1.3, dmg: 42, knock: 20, min: 10, w: 2, stunWall: 4 },
       { k: 'slam', pose: 'leap', wind: 0.95, r: 10, dmg: 41, jumpable: true, jump: 2, w: 2, max: 14, zone: { kind: 'fire', dps: 9, dur: 4 } },
       { k: 'lines', pose: 'breath', mode: 'fan', n: 5, spread: 0.4, len: 46, wid: 3.6, dmg: 38, col: 0x4aa0ff, zone: { kind: 'fire', dur: 4, dps: 9 }, w: 1.4 },

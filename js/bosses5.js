@@ -111,9 +111,10 @@
       const wh = G.world.raycast(o, dir, len), end = o.clone().addScaledVector(dir, wh ? wh.t : len); // cut short by the first pillar / wall: the drawn beam is the hit beam
       a.rays = a.rays || []; a.rays[k] = G.vfx.hold(a.rays[k], col, 0xffe0e8); if (a.low) a.rays[k].set(V(o.x, lo, o.z), end.clone().setY(lo), wid / 2, lo); else a.rays[k].set(o, end, wid / 2); // (radius = the half-width it hurts; a low one is a flat band along the floor whose top is the height you clear it at)
       if (Math.random() < 0.7) FX().sparks(end.clone().setY(0.2), null, 2, col, 4);
-      if (a.tick <= 0) { const s = segDist(P.pos.x, P.pos.z, o, end); if (!hit && s.d < wid / 2 + 0.35 && (!a.low || P.pos.y < top)) { hit = true; this.hurtPlayer(a.dmg || 9, 'aoe', o, a.elem); } }
+      // (looked at each step as it turns: it strikes as it touches you, and again each 0.2 s in it; one that is not low goes by under your feet and over your head)
+      if (a.tick <= 0) { const s = segDist(P.pos.x, P.pos.z, o, end); if (!hit && s.d < wid / 2 + 0.35 && (a.low ? P.pos.y < top : P.pos.y < o.y + wid / 2 && P.pos.y + 1.75 > o.y - wid / 2)) { hit = true; this.hurtPlayer(a.dmg || 9, 'aoe', o, a.elem); } }
     }
-    if (a.tick <= 0) a.tick = 0.2;
+    if (hit) a.tick = 0.2;
     return e > dur;
   };
 
@@ -137,7 +138,7 @@
       if (!p.fall && a.t >= p.t - 0.45 * rate) { p.fall = true; G.vfx.meteor(V(p.c.x + 6, 34, p.c.z + 3), p.c.clone().setY(0.6), Math.max(0.05, (p.t - a.t) / rate), Math.min(1.6, r * 0.4)); }
       if (a.t < p.t) { all = false; continue; }
       p.done = true;
-      boom(p.c, r, col, () => { if (hd(P.pos, p.c) < r && P.pos.y < 3.5) this.hurtPlayer(a.dmg || 26, 'aoe', p.c, a.elem); });
+      boom(p.c, r, col, () => { if (hd(P.pos, p.c) < r && P.pos.y < BS.blastTop(r)) this.hurtPlayer(a.dmg || 26, 'aoe', p.c, a.elem); });
       if (a.zone) C().zone(p.c.clone(), r * 0.7, a.zone.dur || 3, a.zone.kind, (a.zone.dps || 8) * this.dmgScale, { enemy: true });
     }
     return all && a.t > a.pts[a.pts.length - 1].t + 0.4;
@@ -154,7 +155,7 @@
     }
     if (s.cur && a.t >= s.cur.t) {
       const c = s.cur.c; s.cur = null; s.next = a.t + 0.12;
-      boom(c, r, col, () => { if (hd(P.pos, c) < r && P.pos.y < 3) this.hurtPlayer(a.dmg || 26, 'aoe', c, a.elem); });
+      boom(c, r, col, () => { if (hd(P.pos, c) < r && P.pos.y < BS.blastTop(r)) this.hurtPlayer(a.dmg || 26, 'aoe', c, a.elem); });
       if (a.zone) C().zone(c.clone(), r * 0.7, a.zone.dur || 3, a.zone.kind, (a.zone.dps || 8) * this.dmgScale, { enemy: true });
     }
     return s.i >= n && !s.cur;
@@ -230,7 +231,7 @@
     for (const b of a.bombs) {
       if (b.done) continue;
       if (a.t < b.t) { open = true; continue; }
-      b.done = true; boom(b.c, r, col, () => { if (hd(P.pos, b.c) < r && P.pos.y < 3) this.hurtPlayer(a.dmg || 24, 'aoe', b.c, a.elem); });
+      b.done = true; boom(b.c, r, col, () => { if (hd(P.pos, b.c) < r && P.pos.y < BS.blastTop(r)) this.hurtPlayer(a.dmg || 24, 'aoe', b.c, a.elem); });
       if (a.zone) C().zone(b.c.clone(), r * 0.7, a.zone.dur || 3, a.zone.kind, (a.zone.dps || 8) * this.dmgScale, { enemy: true });
     }
     return a.t > W + dur && !open;
@@ -275,7 +276,7 @@
       FX().teleMove(s.tele, this.pos.clone().setY(0)); // (moved off a wall or a floor's edge as it came: the blow lands round it)
     } else if (s.ph === 'tele') {
       s.ph = 'hit'; s.t = a.t; if (this.pose) this.pose.hit = 1;
-      boom(this.pos, r, col, () => { if (hd(P.pos, this.pos) < r && P.pos.y < 3) { this.hurtPlayer(a.dmg || 24, 'melee', this.pos.clone(), a.elem); const kd = P.pos.clone().sub(this.pos).setY(0).normalize(); P.vel.addScaledVector(kd, 9); P.vel.y = Math.max(P.vel.y, 4); } });
+      boom(this.pos, r, col, () => { if (hd(P.pos, this.pos) < r && P.pos.y < Math.min(3, BS.blastTop(r))) { this.hurtPlayer(a.dmg || 24, 'melee', this.pos.clone(), a.elem); const kd = P.pos.clone().sub(this.pos).setY(0).normalize(); P.vel.addScaledVector(kd, 9); P.vel.y = Math.max(P.vel.y, 4); } });
     } else if (s.ph === 'hit' && el > 0.25) {
       s.i++; if (this.pose) this.pose.hit = 0;
       if (s.i >= hits) { this.root.visible = true; return true; }

@@ -299,8 +299,9 @@
     return o;
   }
   // how far a blow of its own body goes (bosses4.js run0), body: its radius. null: what goes further by itself (a shot, a circle under you, a leap)
-  H.reach = function (a, body) {
-    if (a.k === 'swipe') return a.r * 1.15 + 0.4;
+  // (B: BS.blowAt, what it strikes with and how far it steps in for it)
+  H.reach = function (a, body, B) {
+    if (a.k === 'swipe') return B ? B.step + B.r : a.r * 1.15 + 0.4;
     if (a.k === 'slam' && a.at !== 'player') return (a.off || 0) + a.r;
     if (a.k === 'charge') return (a.speed || 20) * (a.dur || 1.1) + body;
     if (a.k === 'breath') return a.r || 11;
@@ -309,8 +310,8 @@
   };
   // such a blow is begun from where it lands, and no further off: in the halls a slam is begun from up to twice as far as it goes (its
   // circle and its splinters keep you off), and out here that was a blow at the empty floor, one after another (pokobi, 2026-12-23)
-  function within(a, body) {
-    const q = H.reach(a, body); if (q === null || (a.max !== undefined && a.max <= q * 0.95)) return a;
+  function within(a, body, B) {
+    const q = H.reach(a, body, B); if (q === null || (a.max !== undefined && a.max <= q * 0.95)) return a;
     return Object.assign({}, a, { max: q * 0.95 });
   }
   const wards = (ph) => !!ph && typeof ph.fn === 'function' && /raiseTotems/.test(String(ph.fn));
@@ -321,8 +322,8 @@
     if (b.duelSt) b.duelSt = null;
     b.raiseTotems = function () {};
     if (b.S) {
-      const S = b.S, q = Math.sqrt(ka);
-      const S2 = Object.assign({}, S, { attacks: S.attacks.filter((a) => a.k !== 'shield').map((a) => within(k === 1 ? a : shrinkAtk(a, k, ka), (S.radius || 1.6) * k)) });
+      const S = b.S, q = Math.sqrt(ka), B = BS.blowAt(id, k);
+      const S2 = Object.assign({}, S, { attacks: S.attacks.filter((a) => a.k !== 'shield').map((a) => within(k === 1 ? a : shrinkAtk(a, k, ka), (S.radius || 1.6) * k, B)) });
       if (S.phases) S2.phases = S.phases.map((ph) => (wards(ph) ? Object.assign({}, ph, { fn: undefined, msg: undefined }) : ph));
       if (S.phaseText) S2.phaseText = (bb) => (bb.totems && bb.totems.length ? '' : S.phaseText(bb));
       if (k !== 1) {

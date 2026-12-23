@@ -15,6 +15,9 @@
   const glowM = (c, k) => mat('#000', { emissive: c, emissiveIntensity: k || 2.2 });
 
   // ================================================================ rigs
+  const E0 = new THREE.Vector3(), E1 = new THREE.Vector3();
+  // how a man of them cuts, by what he holds: lean and arm in radians, wrist too, in: how far in the arm swings before it, off: what is left of the shoulder it comes from; w: half as thick as what strikes (x his size)
+  const CUTS = { greatsword: { lean: 0.3, arm: -0.8, wrist: 0.78, off: 0.1, w: 0.1 }, sword: { lean: 0.3, arm: -0.8, wrist: 0.78, off: 0.1, w: 0.1 }, cleavers: { lean: 0.35, arm: -1.3, wrist: 0.75, in: 0.35, off: 0, w: 0.2 }, none: { lean: 1.15, arm: -1.55, wrist: 0, in: 0.3, off: 0, w: 0.25 } };
   // (what the rigs are built of, gfx.js: the old hand-drawn surfaces of a guardian's materials changed for the baked ones; things shaped
   // there - bones, helms, blades, shields, cloaks - hung on a joint at the guardian's measure)
   const GX = () => G.GFX || {};
@@ -158,7 +161,11 @@
       }
       legs.push(hp);
     }
+    torso.rotation.order = 'YXZ'; // (leaning and turning: it turns about the upright)
     const J = { hips, torso, head, arms, legs, tip, hipY };
+    // its cut (swipe): how far it leans into it, how high the arm comes down to, how far the wrist turns the edge out; and what of it strikes
+    J.cut = CUTS[wp] || CUTS.none; J.end = tip || joint(R, 0, -0.3 * s, 0);
+    J.edge = (f) => { f(arms[1].sh.getWorldPosition(E0), arms[1].hand.getWorldPosition(E1), 0.17 * s, 0); f(arms[1].hand.getWorldPosition(E0), J.end.getWorldPosition(E1), J.cut.w * s, 1); };
     J.hits = [{ n: torso, r: 0.95 * s, part: 'body', o: V(0, 0.9 * s, 0) }, { n: head, r: 0.42 * s, part: 'head', o: V(0, 0.2 * s, 0) }, { n: hips, r: 0.7 * s, part: 'body' }, { n: legs[0], r: 0.35 * s, part: 'body', o: V(0, -1 * s, 0) }, { n: legs[1], r: 0.35 * s, part: 'body', o: V(0, -1 * s, 0) }];
     J.anim = (bb, dt) => {
       const w = bb.walk || 0, p = bb.pose || {}, k = p.k || 0;
@@ -167,7 +174,15 @@
       else { hips.position.y = hipY + Math.abs(Math.sin(w)) * 0.12 * s * mv + (bb.hY || 0); for (let i = 0; i < 2; i++) legs[i].rotation.x = Math.sin(w + i * Math.PI) * 0.45 * mv - (p.n === 'leap' ? 0.6 * k : 0); }
       arms[0].sh.rotation.x = -Math.sin(w) * 0.35 * mv; arms[1].sh.rotation.x = Math.sin(w) * 0.35 * mv;
       arms[0].sh.rotation.z = -0.15; arms[1].sh.rotation.z = 0.15;
-      if (p.n === 'swing') { arms[1].sh.rotation.x = U.lerp(-2.6, 0.6, p.hit || 0) * k; arms[1].sh.rotation.z = 0.15 + (p.hit ? 0.6 : 0) * k; torso.rotation.y = U.lerp(0.5, -0.6, p.hit || 0) * k; }
+      arms[1].hand.rotation.x = 0;
+      if (p.cut) {
+        // from over the shoulder it comes down and round before it, the edge level at your chest; the next of a row comes back the other way (side), its arm lifted again first (dn: how far down it is)
+        // (rise: the floor you stand on is that much over its own, and it cuts that much higher)
+        const h = p.hit || 0, sd = p.side || 1, c = J.cut, dn = h ? 1 : p.dn || 0, up = (p.rise || 0) / (J.long || 5);
+        arms[1].sh.rotation.x = U.lerp(-2.6, c.arm - up, dn) * k; arms[1].sh.rotation.z = 0.15 - ((c.in || 0) + 0.15) * dn * k; arms[1].hand.rotation.x = c.wrist * dn * k;
+        torso.rotation.y = (sd * U.lerp(1.08, -1.08, h) - c.off) * k; torso.rotation.x = (o.hunch ? 0.35 : 0) + c.lean * dn * k;
+      }
+      else if (p.n === 'swing') { arms[1].sh.rotation.x = U.lerp(-2.6, 0.6, p.hit || 0) * k; arms[1].sh.rotation.z = 0.15 + (p.hit ? 0.6 : 0) * k; torso.rotation.y = U.lerp(0.5, -0.6, p.hit || 0) * k; }
       else if (p.n === 'slam') { const a = U.lerp(-3.0, -0.4, p.hit || 0) * k; arms[0].sh.rotation.x = a; arms[1].sh.rotation.x = a; torso.rotation.x = (o.hunch ? 0.35 : 0) + (p.hit ? 0.45 : -0.2) * k; }
       else if (p.n === 'cast') { arms[0].sh.rotation.x = -2.4 * k; arms[1].sh.rotation.x = -2.6 * k; arms[0].sh.rotation.z = -0.6 * k; arms[1].sh.rotation.z = 0.6 * k; }
       else if (p.n === 'throw') { arms[1].sh.rotation.x = U.lerp(-2.8, 0.4, p.hit || 0) * k; }
@@ -244,17 +259,23 @@
     const J = { body, heads, legs, tail, bodyY };
     J.hits = [{ n: body, r: 1.15 * s, part: 'body', o: V(0, 0, 0.5 * s) }, { n: body, r: 1.0 * s, part: 'body', o: V(0, 0, -0.8 * s) }];
     for (const h of heads) J.hits.push({ n: h.head, r: 0.48 * s, part: 'head' });
+    const dip = 0.42 + (s - 2) * 0.2; // (how far a head comes down to you: from a tall one further)
+    J.edge = (f) => heads.forEach((h, i) => f(h.neck.getWorldPosition(E0), h.head.localToWorld(E1.set(0, -0.05 * s, 1.15 * s)), 0.3 * s, i));
     J.anim = (bb, dt) => {
       const w = bb.walk || 0, p = bb.pose || {}, k = p.k || 0, mv = Math.min(1, bb.mv || 0);
+      // (its bite: head drawn aside, then across before it, its whole body thrown forward; the next of a row from the other side)
+      const cut = p.cut ? 1 : 0, h1 = p.hit || 0, out = h1 ? Math.sin(Math.min(1, 0.25 + h1 * 1.6) * Math.PI / 2) : p.dn || 0, sway = (p.side || 1) * U.lerp(0.62, -0.62, h1) * k * cut;
+      body.position.z = (0.5 * out - 0.18 * (1 - out)) * s * k * cut;
       body.position.y = bodyY + Math.abs(Math.sin(w * 2)) * 0.12 * s * mv + (bb.hY || 0);
       legs.forEach((L, i) => { const ph = w + [0, Math.PI, Math.PI, 0][i]; L.hp.rotation.x = Math.sin(ph) * 0.5 * mv - (p.n === 'leap' ? 0.7 * k : 0); L.kn.rotation.x = Math.max(0, -Math.sin(ph)) * 0.5 * mv; });
       tail.rotation.y = Math.sin(bb.t * 3) * 0.3; tail.rotation.x = 0.2 + Math.sin(bb.t * 2) * 0.1;
-      body.rotation.x = p.n === 'leap' ? -0.25 * k : p.n === 'bite' ? 0.12 * k : 0;
+      body.rotation.x = p.n === 'leap' ? -0.25 * k : p.n === 'bite' ? (0.12 - cut * (p.rise || 0) / (3.2 * s)) * k : 0;
       heads.forEach((h, i) => {
         const act = p.n === 'bite' || p.n === 'breath' || p.n === 'howl';
         const which = p.head == null || p.head === i;
         h.jaw.rotation.x = act && which ? (p.n === 'howl' ? 0.7 : 0.55) * k : 0.06 + Math.sin(bb.t * 2 + i) * 0.04;
-        h.neck.rotation.x = p.n === 'howl' && which ? -0.9 * k : p.n === 'bite' && which ? 0.35 * k : Math.sin(bb.t * 1.3 + i) * 0.06;
+        h.neck.rotation.y = (nh === 1 ? 0 : (i - (nh - 1) / 2) * -0.3) + sway;
+        h.neck.rotation.x = cut ? U.lerp(0.1, dip, out) * k : p.n === 'howl' && which ? -0.9 * k : p.n === 'bite' && which ? 0.35 * k : Math.sin(bb.t * 1.3 + i) * 0.06;
       });
     };
     J.height = 3.6 * s;
@@ -322,17 +343,43 @@
     const J = { body, abd, head, fangs, legs, torso, bodyY };
     J.hits = [{ n: body, r: 1.0 * s, part: 'body', o: V(0, 0, 0.6 * s) }, { n: abd, r: 1.4 * s, part: 'body', o: V(0, 0.2 * s, -0.9 * s) }, { n: head, r: 0.48 * s, part: 'head' }];
     if (torso) J.hits.push({ n: torso, r: 0.55 * s, part: 'head', o: V(0, 0.9 * s, 0) });
+    J.edge = (f) => f(body.getWorldPosition(E0), head.localToWorld(E1.set(0, -0.2 * s, 0.5 * s)), 0.5 * s, 0);
     J.anim = (bb, dt) => {
       const w = bb.walk || 0, p = bb.pose || {}, k = p.k || 0, mv = Math.min(1, bb.mv || 0);
+      // (its bite: reared back, then onto you with its whole body, turning as it comes)
+      const cut = p.cut ? 1 : 0, h1 = p.hit || 0, out = h1 ? Math.sin(Math.min(1, 0.25 + h1 * 1.6) * Math.PI / 2) : p.dn || 0;
+      body.position.z = (1.1 * out - 0.3 * (1 - out)) * s * k * cut; body.rotation.y = (p.side || 1) * U.lerp(0.45, -0.45, h1) * k * cut;
       body.position.y = bodyY + Math.sin(w * 2) * 0.08 * s * mv + (bb.hY || 0);
       legs.forEach((L, i) => { const ph = w * 1.4 + (i % 2) * Math.PI + L.k * 0.8; L.a.rotation.x = Math.sin(ph) * 0.25 * mv; L.hp.rotation.z = Math.max(0, Math.sin(ph)) * 0.25 * mv * L.sx; });
       fangs.forEach((f, i) => { f.rotation.z = (i ? -1 : 1) * (p.n === 'bite' ? 0.5 * k : 0.1 + Math.sin(bb.t * 4) * 0.05); });
       abd.rotation.x = Math.sin(bb.t * 1.5) * 0.06 + (p.n === 'spit' ? -0.4 * k : 0);
-      body.rotation.x = p.n === 'leap' ? -0.2 * k : 0;
+      body.rotation.x = p.n === 'leap' ? -0.2 * k : cut ? (U.lerp(-0.22, 0.2, out) - (p.rise || 0) / (2.6 * s)) * k : 0;
     };
     J.height = 4.2 * s;
     return J;
   }
+
+  // ================================================================ what its own body strikes with, in metres at its full size
+  // r: how far out its blade / arm / jaws strike in a swipe (from its middle, half as thick as they are on top), half: how far to either side, y: how high, step: how far it steps in
+  // for it, back: how far away from one too near for it. wide, fore, aft: half its breadth and how far it goes before and behind its middle (charge)
+  const BLOWS = {
+    houndlord: { r: 6.7, half: 0.55, y: 2.8, step: 1.8, wide: 1.25, fore: 4.8, aft: 2.8 },
+    boneking: { r: 8.8, half: 1.15, y: 2, step: 1.6 },
+    cerberus: { r: 8.8, half: 0.6, y: 3, step: 2.2, back: 1.6, wide: 1.6, fore: 5.6, aft: 3.2 },
+    madman: { r: 4.6, half: 1.2, y: 2.8, step: 3, wide: 1.7, fore: 2, aft: 1.2 },
+    ossuary: { r: 6, half: 1.2, y: 3, step: 4.4, back: 2.8 },
+    hollowknight: { r: 9.7, half: 1.15, y: 2.2, step: 1.5, wide: 1.7, fore: 2.4, aft: 1.8 },
+    behemoth: { r: 11.1, half: 0.5, y: 3, step: 2.5, back: 3.9, wide: 2.2, fore: 5, aft: 4.4 },
+    weaver: { r: 5.3, half: 0.72, y: 2.7, step: 4.4 },
+    warden: { r: 7.7, half: 1.35, y: 3, step: 4.4, back: 2.6, wide: 2.6, fore: 3.4, aft: 2.6 },
+    minotaur: { r: 7, half: 1.2, y: 3, step: 2.8, back: 2.8, wide: 1.9, fore: 3, aft: 2 },
+    ashdrake: { r: 11.5, half: 0.5, y: 3, step: 3, back: 4.4, wide: 2.3, fore: 5, aft: 4.4 },
+  };
+  // the same as the one there is: a little more than that, for you are struck when it touches you, not your middle
+  BS.blowAt = (id, k) => { const B = BLOWS[id]; return B ? { r: B.r * k + 0.4, half: B.half, y: B.y * k, step: B.step * k, back: (B.back || 0) * k, wide: (B.wide || 0) * k + 0.4, fore: (B.fore || 0) * k + 0.3, aft: (B.aft || 0) * k + 0.3 } : null; };
+  // how high over where it goes off a blast r wide still burns
+  BS.blastTop = (r) => U.clamp(r * 0.9, 1.3, 3.5);
+  BS.blowOf = (b) => b._blow || (b._blow = BS.blowAt(b.def.id, b.root.scale.x));
 
   // ================================================================ the generic guardian
   class Beast extends BS.Boss {
@@ -389,6 +436,7 @@
       } else this.run(dt);
       this.root.position.set(this.pos.x, (this.hYbase || 0), this.pos.z); this.root.rotation.y = this.yaw;
       this.J.anim(this, dt);
+      if (this.blow) this.strike();
       if (S.tick) S.tick(this, dt);
       this.updateHits();
       this.bar();
@@ -406,6 +454,21 @@
     end(cd) { this.act = null; this.cd = cd ?? (this.S.cd || 1.6); this.hY = 0; }
     hit(dmg, src, pos, elem) { this.hurtPlayer(dmg, src, pos, elem); }
     // ---------------- the attack library ----------------
+    // the blow it is swinging, looked at as it is drawn: whether it has gone through you since the last step (what goes by under your feet or
+    // over your head does not)
+    strike() {
+      const B = this.blow, a = B.a, P = Pl();
+      if (this.act !== a) { this.blow = null; return; }
+      const q = this.root.scale.x;
+      if (!B.hit) this.J.edge((g, t, thick, i) => {
+        if (q > 0.75) { g.y = Math.min(g.y, 1.6); t.y = Math.min(t.y, 1.6); } // (at its full size, four times as tall as you, all of it goes by over you: taken as coming down to you)
+        const w = thick * q, by = this.swung(B.o[i] || (B.o[i] = {}), g, t, w + 0.4); if (B.hit || !by) return;
+        const dx = t.x - g.x, dz = t.z - g.z, k = U.clamp(((P.pos.x - g.x) * dx + (P.pos.z - g.z) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+        if (P.pos.y > g.y + (t.y - g.y) * k + w) return;
+        B.hit = true; this.hit(a.dmg, 'melee', this.pos.clone(), a.elem); P.vel.addScaledVector(V(Math.sin(this.yaw), 0, Math.cos(this.yaw)), a.knock || 8); P.vel.y = Math.max(P.vel.y, 3);
+      });
+      if (this.pose.hit >= 1) this.blow = null;
+    }
     // how fast the attack clock runs: phase speed x difficulty tempo, but capped so the fastest moves stay readable
     atkRate() { const cap = [1.15, 1.25, 1.35, 1.45][BS.diffRank ? BS.diffRank() : 1]; return Math.min(this.speedK * this.tempo, cap); }
     run(dt) {
@@ -421,18 +484,34 @@
       this.pose.k = Math.min(1, a.t / Math.max(0.15, wind));
       const sfxW = () => { if (!a.sw) { a.sw = true; G.sfx.monster(this.pos, a.cry || 'roar', S.pitch || 0.6, 0.9); } };
       switch (a.k) {
-        case 'swipe': { // reach + arc in front
-          // the warning circle follows the swing while it turns, and the blow lands exactly on it
-          const sc = this.pos.clone().addScaledVector(fwd, a.r * 0.55).setY(0);
-          if (a.t < wind) { this.face(P.pos, dt, 6); sfxW(); if (!a.tele) a.tele = G.fx.telegraph(sc, a.r * 0.6, wind - a.t, a.col || 0xff5030); else G.fx.teleMove(a.tele, sc); break; }
-          this.pose.hit = Math.min(1, (a.t - wind) / 0.15);
-          if (!a.done) {
-            a.done = true; G.sfx.whoosh(0.7, 0.6);
-            if (Math.hypot(P.pos.x - sc.x, P.pos.z - sc.z) < a.r * 0.6 + 0.4 && P.pos.y < (a.h || 4)) { this.hit(a.dmg, 'melee', this.pos.clone(), a.elem); P.vel.addScaledVector(fwd, a.knock || 8); P.vel.y = Math.max(P.vel.y, 3); }
-            G.vfx.nova(sc, a.r * 0.6, 0.1, { style: 'shock', dome: false, ground: a.col || 0xffa060 }); G.vfx.slash(this.pos.clone().setY((this.J && this.J.height ? this.J.height : 3) * 0.45), fwd, a.r * 1.15, 2.4, a.col || 0xffc090, { tilt: (Math.random() - 0.5) * 0.9, dur: 0.14, r0: a.r * 0.3, cw: Math.random() < 0.5 });
-            if (a.combo && (a.n = (a.n || 1)) < Math.min(3, a.combo + (BS.diffRank && BS.diffRank() >= 2 ? 1 : 0))) { a.n++; a.t = wind - BS.slow(wind0 * 0.55); a.done = false; a.tele = null; this.pose.hit = 0; break; }
+        case 'swipe': { // its blade, its arm or its jaws go round before it, and what they pass through is struck as they pass (strike)
+          // (it steps in for it, or back from one at its feet, no further than its reach needs: the fan on the floor is where that takes it, and as far as they go)
+          const B = BS.blowOf(this), S2 = BS.slow(wind0 * 0.55), n = a.n || 1, rate = this.atkRate();
+          this.pose.cut = true;
+          if (a.t < wind) {
+            this.face(P.pos, dt, 6); sfxW(); const left = wind - a.t, f = V(Math.sin(this.yaw), 0, Math.cos(this.yaw)); this.mv = 0;
+            if (P.grounded) this.pose.rise = U.clamp(P.pos.y, 0, 2.4) / this.root.scale.x;
+            // (its arm comes down to its side as the blow comes; of a row it lifts it again first)
+            if (n > 1) this.pose.k = 1;
+            this.pose.dn = Math.max(1 - left / 0.13, n > 1 ? 1 - (S2 - left - 0.15) / (S2 * 0.35) : 0, 0);
+            if (left > 0.28 || a.go === undefined) a.go = U.clamp(this.playerDistH() - B.r * 0.68, -B.back, B.step);
+            if (left <= 0.28 && Math.abs(a.go) > 0.01 && dt > 0) { const m = a.go / Math.max(1, Math.ceil(left / (dt * rate) - 1e-6)); a.go = this.groundMove(f.x * Math.sign(m), f.z * Math.sign(m), Math.abs(m) / dt, dt, S.radius || 1.6) ? 0 : a.go - m; this.mv = 1; this.walk = (this.walk || 0) + dt * 12; }
+            const c = this.pos.clone().setY(0).addScaledVector(f, a.go);
+            if (!a.tele) a.tele = G.fx.telegraph(c, B.r, left, a.col || 0xff5030, [this.yaw, B.half]); else G.fx.teleMove(a.tele, c, this.yaw);
+            break;
           }
-          if (a.t > wind + (a.rec || 0.5)) this.end();
+          this.mv = 0;
+          if (!a.done) {
+            a.done = true; this.blow = { a, o: [] }; G.sfx.whoosh(0.7, 0.6);
+            a.more = !!a.combo && n < Math.min(3, a.combo + (BS.diffRank && BS.diffRank() >= 2 ? 1 : 0));
+            const o = this.pos.clone().setY(0); a.tele = a.more ? G.fx.telegraph(o, B.r, wind + S2 - a.t, a.col || 0xff5030, [this.yaw, B.half]) : null;
+            G.vfx.slash(o.clone().setY(B.y + (this.pose.rise || 0) * this.root.scale.x), fwd, B.r - 0.1, B.half * 2, a.col || 0xffc090, { tilt: (this.pose.side || 1) * 0.12, dur: 0.17, r0: B.r * 0.45, cw: (this.pose.side || 1) > 0 });
+            for (let i = -2; i <= 2; i++) G.fx.dust(o.clone().add(V(Math.sin(this.yaw + i * B.half * 0.45), 0.05, Math.cos(this.yaw + i * B.half * 0.45)).multiplyScalar(B.r * 0.85)), V(0, 1, 0), 0x7a6a50, 2);
+          }
+          this.pose.k = 1; this.pose.hit = Math.min(1, (a.t - wind) / 0.15);
+          if (this.blow) break;
+          if (a.more) { a.n = n + 1; a.t -= S2; a.done = false; a.go = undefined; this.pose.hit = 0; this.pose.dn = 1; this.pose.side = -(this.pose.side || 1); } // (as long from blow to blow as ever: the next one's fan lies there from this one on)
+          else if (a.t > wind + (a.rec || 0.5)) this.end();
           break;
         }
         case 'slam': { // circle at self (or at the player)
@@ -453,15 +532,16 @@
         }
         case 'charge': { // run through you in a line
           if (a.t < wind) {
-            // (the lane: as wide as what it hits - its body and 1.4 round it - and from behind its back to where it stops; it turns with the charger and runs where it shows)
+            // (the lane: as wide as its body, and from its back to where its head comes to; it turns with the charger and runs where it shows)
             this.face(P.pos, dt, 5); sfxW();
-            const R = (S.radius || 1.6) + 1.4, L = (a.speed || 20) * (a.dur || 1.1) / this.atkRate() + 0.5, go = V(Math.sin(this.yaw), 0, Math.cos(this.yaw)), o = this.pos.clone().setY(0);
-            if (!a.tele) a.tele = G.fx.teleLine(o.clone().addScaledVector(go, -R), o.clone().addScaledVector(go, L + R), R * 2, wind - a.t, 0xff5030); else G.fx.teleMove(a.tele, o.addScaledVector(go, L / 2), this.yaw);
+            const B = BS.blowOf(this), L = (a.speed || 20) * (a.dur || 1.1) / this.atkRate() + 0.5, go = V(Math.sin(this.yaw), 0, Math.cos(this.yaw)), o = this.pos.clone().setY(0);
+            if (!a.tele) a.tele = G.fx.teleLine(o.clone().addScaledVector(go, -B.aft), o.clone().addScaledVector(go, L + B.fore), B.wide * 2, wind - a.t, 0xff5030); else G.fx.teleMove(a.tele, o.addScaledVector(go, (L + B.fore - B.aft) / 2), this.yaw);
             break;
           }
           this.mv = 2; this.walk = (this.walk || 0) + dt * 14;
           const blocked = this.groundMove(fwd.x, fwd.z, a.speed || 20, dt, S.radius || 1.6);
-          if (!a.done && this.playerDistH() < (S.radius || 1.6) + 1.4 && P.pos.y < 3) { a.done = true; this.hit(a.dmg, 'melee'); P.vel.addScaledVector(fwd, a.knock || 16); P.vel.y = 6; }
+          const B = BS.blowOf(this), rx = P.pos.x - this.pos.x, rz = P.pos.z - this.pos.z, al = rx * fwd.x + rz * fwd.z; // (its body from tail to head, no wider and no higher than it is)
+          if (!a.done && Math.abs(rx * fwd.z - rz * fwd.x) < B.wide && al < B.fore && al > -B.aft && P.pos.y < Math.min(3, this.J.height * (S.rig === 'quad' ? 0.75 : 0.9))) { a.done = true; this.hit(a.dmg, 'melee'); P.vel.addScaledVector(fwd, a.knock || 16); P.vel.y = 6; }
           if (Math.random() < 0.6) G.fx.dust(this.pos, V(0, 1, 0), 0x6a5a48, 2);
           if (blocked || a.t > wind + (a.dur || 1.1)) { if (blocked) { G.sfx.explosion(this.pos, 0.8); P.addShake(0.4); if (a.stunWall) { this.stunned(a.stunWall); return; } } this.end(); }
           break;
@@ -523,7 +603,7 @@
           for (const p of a.pts) if (!p.done && a.t >= p.t) {
             p.done = true;
             G.fx.explosion(p.c.clone().setY(0.5), (a.r || 2.6) * 0.7, a.col || 0xa060ff, { decal: false, noRing: true }); G.vfx.nova(p.c.clone(), a.r || 2.6, 0.1, { style: 'shock', dome: false, ground: a.col || 0xc090ff }); G.sfx.explosion(p.c, 0.6);
-            if (Math.hypot(P.pos.x - p.c.x, P.pos.z - p.c.z) < (a.r || 2.6) && P.pos.y < 3.5) this.hit(a.dmg, 'aoe', p.c, a.elem);
+            if (Math.hypot(P.pos.x - p.c.x, P.pos.z - p.c.z) < (a.r || 2.6) && P.pos.y < BS.blastTop(a.r || 2.6)) this.hit(a.dmg, 'aoe', p.c, a.elem);
             if (a.zone) C().zone(p.c.clone(), (a.r || 2.6) * 0.8, a.zone.dur || 4, a.zone.kind, a.zone.dps * this.dmgScale, { enemy: true });
           }
           this.pose.k = 1;
@@ -531,21 +611,23 @@
           break;
         }
         case 'breath': { // a cone that keeps burning while it lasts
+          const turn = this.J.heads ? ((a.head || 0) - (this.J.heads.length - 1) / 2) * -0.3 : 0; // (a head at its side looks in across it: it burns where that head looks)
           if (a.t < wind) { // (the fan it is going to burn, on the floor while it draws its breath; it turns with it)
-            this.face(P.pos, dt, 4); sfxW(); const o = this.pos.clone().setY(0);
-            if (!a.tele) a.tele = G.fx.telegraph(o, a.r || 11, wind - a.t, a.elem === 'frost' ? 0x60b0ff : 0xff5030, [this.yaw, Math.acos(0.92)]); else G.fx.teleMove(a.tele, o, this.yaw);
+            this.face(P.pos, dt, 4); sfxW(); const o = (this.J.heads ? this.J.heads[a.head || 0].head : this.J.head).getWorldPosition(V()).setY(0);
+            a.far = Math.max(2, (a.r || 11) - Math.hypot(o.x - this.pos.x, o.z - this.pos.z)); // (it burns from its mouth on, and no further off than ever)
+            if (!a.tele) a.tele = G.fx.telegraph(o, a.far, wind - a.t, a.elem === 'frost' ? 0x60b0ff : 0xff5030, [this.yaw + turn, Math.acos(0.92)]); else G.fx.teleMove(a.tele, o, this.yaw + turn);
             break;
           }
           this.face(P.pos, dt, Math.min(0.6, a.track || 0.6)); // slow enough to outrun sideways, even close in
-          const from = (this.J.heads ? this.J.heads[a.head || 0].head : this.J.head).getWorldPosition(V());
+          const from = (this.J.heads ? this.J.heads[a.head || 0].head : this.J.head).getWorldPosition(V()), dir = V(Math.sin(this.yaw + turn), 0, Math.cos(this.yaw + turn));
           const dip = U.clamp((from.y - P.pos.y - 0.9) / Math.max(2.5, Math.hypot(P.pos.x - from.x, P.pos.z - from.z)), -0.3, 0.9); // (from a tall one's mouth it comes down to where you stand)
-          if (Math.random() < 0.85) for (let i = 0; i < 3; i++) { const d = fwd.clone().applyAxisAngle(V(0, 1, 0), U.rand(-0.35, 0.35)); const fl = U.rand(0.4, 0.7), fs = U.rand(0.55, 1) * (a.r || 11) / fl; G.fx.flame.spawn(from.x, from.y, from.z, d.x * fs, U.rand(-1, 1) - dip * fs, d.z * fs, fl, U.rand(0.5, 1.1), 0.2, ...(a.rgb || [1, 0.5, 0.15]), 0.9, 0, 0); } // (the tongues reach as far as it burns)
+          if (Math.random() < 0.85) for (let i = 0; i < 3; i++) { const d = dir.clone().applyAxisAngle(V(0, 1, 0), U.rand(-0.35, 0.35)); const fl = U.rand(0.4, 0.7), fs = U.rand(0.55, 1) * a.far / fl; G.fx.flame.spawn(from.x, from.y, from.z, d.x * fs, U.rand(-1, 1) - dip * fs, d.z * fs, fl, U.rand(0.5, 1.1), 0.2, ...(a.rgb || [1, 0.5, 0.15]), 0.9, 0, 0); } // (the tongues reach as far as it burns)
           a.tick = (a.tick || 0) - dt;
           if (a.tick <= 0) {
             a.tick = 0.25;
-            const to = P.pos.clone().sub(this.pos).setY(0), d = to.length();
-            if (d < (a.r || 11) && (d < 0.01 || to.normalize().dot(fwd) > 0.92) && P.pos.y < 4 && (G.world.los(from, P.chestPos()) || G.world.los(from, V(P.pos.x, P.pos.y + 0.5, P.pos.z)))) this.hit(a.dmg, 'aoe', from, a.elem); // a pillar between you and the mouth shields you
-            if (a.zone && Math.random() < 0.5) C().zone(this.pos.clone().addScaledVector(fwd, U.rand(3, (a.r || 11) - 1)).setY(0.05), 1.6, 4, a.zone, 6 * this.dmgScale, { enemy: true });
+            const to = P.pos.clone().sub(from).setY(0), d = to.length();
+            if (d < a.far && (d < 0.5 || to.normalize().dot(dir) > 0.92) && P.pos.y < 4 && (G.world.los(from, P.chestPos()) || G.world.los(from, V(P.pos.x, P.pos.y + 0.5, P.pos.z)))) this.hit(a.dmg, 'aoe', from, a.elem); // a pillar between you and the mouth shields you
+            if (a.zone && Math.random() < 0.5) C().zone(from.clone().addScaledVector(dir, U.rand(1, Math.max(1.5, a.far - 1))).setY(0.05), 1.6, 4, a.zone, 6 * this.dmgScale, { enemy: true });
           }
           if (a.t > wind + (a.dur || 2.4)) this.end();
           break;
@@ -689,9 +771,9 @@
       look: () => ({ s: 2.0, heads: 3, spikes: true, collar: true, eyes: [0xff5020, 0x60c0ff, 0x90ff40], m: { body: M('#5a3a2e', { map: tex().skin.map, roughness: 0.85 }), claw: M('#e0d8c0'), horn: M('#2a2020') } }),
       attacks: [
         { k: 'swipe', pose: 'bite', wind: 0.5, r: 6.5, arc: 0.1, dmg: 28, knock: 10, max: 8, w: 3, combo: 3, cry: 'snarl' },
-        { k: 'breath', pose: 'breath', head: 0, wind: 0.7, r: 12, dur: 2.2, dmg: 10, elem: 'fire', zone: 'fire', rgb: [1, 0.45, 0.1], w: 2, max: 13 },
-        { k: 'breath', pose: 'breath', head: 1, wind: 0.7, r: 12, dur: 2.0, dmg: 9, elem: 'frost', rgb: [0.5, 0.8, 1], w: 1.5, max: 13, phase: 2 },
-        { k: 'breath', pose: 'breath', head: 2, wind: 0.7, r: 11, dur: 2.0, dmg: 8, elem: 'poison', zone: 'acid', rgb: [0.5, 1, 0.3], w: 1.5, max: 13, phase: 2 },
+        { k: 'breath', pose: 'breath', head: 0, wind: 0.7, r: 12, dur: 2.2, dmg: 10, elem: 'fire', zone: 'fire', rgb: [1, 0.45, 0.1], w: 2, min: 4.3, max: 13 },
+        { k: 'breath', pose: 'breath', head: 1, wind: 0.7, r: 12, dur: 2.0, dmg: 9, elem: 'frost', rgb: [0.5, 0.8, 1], w: 1.5, min: 3.9, max: 13, phase: 2 },
+        { k: 'breath', pose: 'breath', head: 2, wind: 0.7, r: 11, dur: 2.0, dmg: 8, elem: 'poison', zone: 'acid', rgb: [0.5, 1, 0.3], w: 1.5, min: 4.3, max: 13, phase: 2 },
         { k: 'charge', wind: 0.8, speed: 21, dur: 1.2, dmg: 34, knock: 18, min: 10, w: 2, stunWall: 3.5 },
         { k: 'leap', pose: 'leap', wind: 0.6, air: 0.7, r: 5.5, dmg: 36, min: 8, w: 1.5, height: 7, zone: { kind: 'fire', dps: 8, dur: 4 } },
       ],

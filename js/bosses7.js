@@ -738,6 +738,8 @@
     // a doll's head twitches: it snaps between angles rather than turning smoothly
     if (!b._twT || b.t > b._twT) { b._twT = b.t + U.rand(0.3, 1.1); b._tw = [U.rand(-0.25, 0.25), U.rand(-0.35, 0.35)]; }
     if (b.pose !== 'wind') { J.head.rotation.z += (b._tw[0] - J.head.rotation.z) * Math.min(1, dt * 40); J.head.rotation.y += (b._tw[1] - J.head.rotation.y) * Math.min(1, dt * 40); }
+    // (spinning, the long blades lie out along the arms)
+    for (let i = 0; i < 2; i++) J.arms[i].hand.rotation.x = U.damp(J.arms[i].hand.rotation.x, b.pose === 'spin' ? Math.PI / 2 : 0, 14, dt);
     J.hips.position.y = J.hipY + Math.sin(b.t * 18) * 0.008 * Math.min(1, v / 5);
     J.gears.forEach((g, i) => { g.rotation.z += dt * (i % 2 ? -1 : 1) * (b.winding ? 18 : 4 + v * 0.5); });
     J.key.rotation.z += dt * (b.winding ? 14 : 1.2);
@@ -770,7 +772,7 @@
       a.go += step;
       this.trail(dt, 0.04, 0xff8040);
       if (Math.random() < 0.8) G.fx.sparks(this.pos.clone().setY(0.1), V(-a.dir.x, 0.6, -a.dir.z), 2, 0xffd080, 6);
-      if (!a.hit && segDist(P.pos, a.prev, this.pos) < 1.3 && P.pos.y < 2.2) { a.hit = true; this.hit(18, 'melee', this.pos.clone()); P.vel.addScaledVector(a.dir, 10); P.vel.y = Math.max(P.vel.y, 4); G.sfx.meleeHit(true, 'blade', false); }
+      if (!a.hit && segDist(P.pos, a.prev, this.pos) < 1.1 && P.pos.y < 2.2) { a.hit = true; this.hit(18, 'melee', this.pos.clone()); P.vel.addScaledVector(a.dir, 10); P.vel.y = Math.max(P.vel.y, 4); G.sfx.meleeHit(true, 'blade', false); }
       a.prev.copy(this.pos);
       if (blocked || a.go > a.len + 1.5) {
         G.fx.endTeleLine(a.lane); a.lane = null;
@@ -803,7 +805,7 @@
   }
   // 刃の独楽: it spins like a top with all four arms out and drifts after you; stay out of the circle
   function dollTop(a, dt) {
-    const P = Pl(), R = 2.8, dur = this.phase > 1 ? 2.6 : 2.1, TW = BS.slow(0.5);
+    const P = Pl(), R = 2.2, dur = this.phase > 1 ? 2.6 : 2.1, TW = BS.slow(0.5);
     if (a.t < TW) { this.pose = 'spin'; this.yaw += dt * a.t * 40; if (!a.tele) a.tele = G.fx.telegraph(this.pos.clone().setY(0), R, TW, 0xff6020); G.fx.teleMove(a.tele, this.pos.clone().setY(0)); if (!a.s0) { a.s0 = true; G.sfx.mech('boltBack', 0, 1.2); } return false; }
     if (a.t < TW + dur) {
       this.pose = 'spin'; this.yaw += dt * 22;
@@ -813,7 +815,7 @@
       a.ring.position.set(this.pos.x, 0.08, this.pos.z);
       if (Math.random() < 0.9) { const an = Math.random() * Math.PI * 2; G.fx.sparks(V(this.pos.x + Math.cos(an) * R * 0.8, 1.2, this.pos.z + Math.sin(an) * R * 0.8), V(Math.cos(an), 0.2, Math.sin(an)), 2, 0xffe0a0, 7); }
       a.tick = (a.tick || 0) - dt;
-      if (a.tick <= 0) { a.tick = 0.3; G.sfx.swing(false, 'blade'); if (d < R && P.pos.y < 2.4) { this.hit(9, 'melee', this.pos.clone()); const k = flat(P.pos.clone().sub(this.pos)); P.vel.addScaledVector(k, 6); } }
+      if (a.tick <= 0) { a.tick = 0.3; G.sfx.swing(false, 'blade'); if (d < R && P.pos.y < 1.8) { this.hit(9, 'melee', this.pos.clone()); const k = flat(P.pos.clone().sub(this.pos)); P.vel.addScaledVector(k, 6); } }
       return false;
     }
     if (a.ring) { if (a.ring.parent) a.ring.parent.remove(a.ring); a.ring = null; }

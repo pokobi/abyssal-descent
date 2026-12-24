@@ -118,9 +118,9 @@
     if (!e.repeat) { endDue = false; start(); } // (held again before a pending end: it stays)
   }, true);
   // Alt let go while the mouse's button is still down on something it let you press (a quick Alt+click: the hall's row of menus, a
-  // card's button, the stele's key - each acts on its click): the hold ends just after that click, not before it. Ended at once, the
+  // card's button, the stele's key, a friend's notice - each acts on its click): the hold ends just after that click, not before it. Ended at once, the
   // row and the buttons took no pointer any more, the button's let-go fell on the view, and the click came to nothing.
-  const PRESS = '#hud :is(button,.btn,[data-press]), #lbar .lb-i';
+  const PRESS = '#hud :is(button,.btn,[data-press]), #lbar .lb-i, #fr-notes .btn';
   let downOn = null, endDue = false;
   doc.addEventListener('pointerdown', (e) => { downOn = I.free && e.button === 0 && e.target.closest ? e.target.closest(PRESS) : null; }, true);
   window.addEventListener('pointerup', (e) => {

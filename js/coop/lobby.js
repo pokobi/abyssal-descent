@@ -165,8 +165,17 @@
     root.style.display = 'none';
     K.lobbyEl = root;
     const dp = document.createElement('div'); dp.id = 'coop-depart'; document.body.appendChild(dp); UI.departEl = dp;
-    // (Esc closes a dialog that is open)
-    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && K.lobbyEl.style.display !== 'none') { const m = $('.lb-modal'); if (m.classList.contains('on')) { e.preventDefault(); UI.closeModal(); } } }, true);
+    // (Esc closes a dialog that is open. I goes from the pause menu, and from all that was opened from it, straight back to the fight - game.js,
+    // at this same key: the rules read from there go with it, they were left standing over the fight)
+    const up = () => root.style.display !== 'none' && $('.lb-modal').classList.contains('on');
+    const drop = () => { K._rulesBack = null; UI.closeModal(true); };
+    window.addEventListener('keydown', (e) => {
+      if (!up()) return;
+      if (e.key === 'Escape') { e.preventDefault(); UI.closeModal(); }
+      else if (e.code === 'KeyI' && !e.repeat && G.game.state === 'paused' && !(e.target && e.target.tagName === 'INPUT')) drop();
+    }, true);
+    // (the game took the view back with a dialog still up - the others went on, and what was under it with them: it goes too, nothing answered)
+    G.on('lockchange', (on) => { if (on && up()) drop(); });
     return root;
   };
 
@@ -230,15 +239,34 @@
   UI.refresh = function () {};
 
   // ---------------- dialogs ----------------
-  UI.closeModal = function () { const m = $('.lb-modal'); m.classList.remove('on'); m.innerHTML = ''; };
-  UI.confirm = function (title, html, yes, onYes) {
-    const m = $('.lb-modal');
+  // (the hall is given back to the player with it - hall.js -, but not with closeModal(true))
+  UI.closeModal = function () { const m = $('.lb-modal'); m.classList.remove('on'); m.innerHTML = ''; G.ui.over = null; };
+  // A question over whatever is up - a boon to take, the lantern's question, a run's result, the fight -, which stays under it as it is and
+  // hears no key meanwhile (ui.js UI.over). onNo: やめる, Esc and a press beside it, once it is gone.
+  // With others there the game goes on under it: into the next area, the run won or over, the line cut, a bout at its end. What it was asked
+  // over is gone then, and the question goes with it, nothing answered: onNo gives back that, and would take the screen that has come away
+  UI.confirm = function (title, html, yes, onYes, onNo) {
+    const m = $('.lb-modal'), r = K.lobbyEl;
+    r.classList.remove('leave'); r.style.display = '';
     G.ui.put(m, `<div class="lb-dlg small lb-plate lb-great"><div class="lb-dlg-h">${esc(title)}</div><div class="lb-dlg-b"><p>${html}</p></div><div class="lb-dlg-f"><button class="btn primary" data-y="1">${esc(yes)}</button><button class="btn" data-n="1">やめる</button></div></div>`);
     m.classList.add('on');
-    m.querySelector('[data-y]').onclick = () => { UI.closeModal(); onYes(); };
-    m.querySelector('[data-n]').onclick = () => { sfx('click'); UI.closeModal(); };
+    // (still: what it was asked over is still there - the game's state, a run with others on, and which menu or result is up, as those all share
+    // one state. Looked at every frame, and before an answer is taken)
+    const g = G.game, at = () => [g.state, !!K.live, g.state === 'modal' && document.querySelector('#screens > *')], at0 = at();
+    const still = () => { if (G.ui.over !== keys) return false; if (at().every((v, i) => v === at0[i])) return true; UI.closeModal(true); return false; };
+    const no = () => { if (!still()) return; sfx('click'); UI.closeModal(true); if (onNo) onNo(); };
+    m.querySelector('[data-y]').onclick = () => { if (!still()) return; sfx('select'); UI.closeModal(true); onYes(); };
+    m.querySelector('[data-n]').onclick = no;
     m.onpointerdown = (e) => { m._down = e.target === m; };
-    m.onclick = (e) => { if (e.target === m && m._down) UI.closeModal(); }; // (a press begun in the box and let go outside it does not close it)
+    m.onclick = (e) => { if (e.target === m && m._down) no(); }; // (a press begun in the box and let go outside it does not close it)
+    // (a button of the screen under it that still has the focus is not pressed by Enter or Space either; escCloseT: as friends.js does at its Esc)
+    { const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); }
+    const keys = G.ui.over = (e) => {
+      if (e.code === 'Escape') { e.preventDefault(); if (!e.repeat) { g.escCloseT = performance.now(); no(); } }
+      else if (e.code === 'Tab' || (/^(Enter|NumpadEnter|Space)$/.test(e.code) && !m.contains(document.activeElement))) e.preventDefault();
+    };
+    const look = () => { if (still()) requestAnimationFrame(look); };
+    requestAnimationFrame(look);
     sfx('click');
   };
   const xMul = (lv) => { const R = G.Run, c = R.cur; try { R.cur = { id: 'extra', lv }; return R.baseMul(); } finally { R.cur = c; } };

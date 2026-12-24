@@ -1074,16 +1074,20 @@
   }
   // the armourer's box on a piece. Worn down: it is mended whole and the box is spent at once, in one step, so a page closed after that has
   // both; then its one free re-roll, on the workshop's own screen (forge.js). Whole already: the box is spent by the re-roll itself, and
-  // one put away without it is still there. The bag makes way for that screen and comes back after it, the piece's card shown
+  // one put away without it is still there. The bag makes way for that screen and comes back after it, the piece's card shown - with
+  // the chest or the box it was open beside, while that still holds something
   const boxIcon = () => G.ITEM_BY_ID.u_toolbox.icon;
   function boxOn(f, it, piece) {
-    const from = f.from, d = G.ARMOR_BY_ID[piece.id], gain = IV.useKit(P, it, from, piece);
+    const from = f.from, d = G.ARMOR_BY_ID[piece.id], gain = IV.useKit(P, it, from, piece), src = IV.openSrc, w = G.world;
     if (gain > 0) G.ui.toastSmall(`${boxIcon()} ${d.name} の耐久を全回復した`);
     GM.state = 'modal'; UIV.close();
     G.Forge.boxReroll(piece, () => { if (gain > 0) return; IV.repairOne(P, piece, 1); IV.spendKit(it, from); }, () => {
       // (what the re-roll said stays up: the bag opening hushes what was on the screen before it)
       const said = [...document.querySelectorAll('#toasts > .toast:not(.iv-hush)')], slot = Object.keys(P.equip).find((k) => P.equip[k] === piece);
-      G.ui.clearScreen(); GM.state = 'playing'; UIV.open(null);
+      G.ui.clearScreen(); GM.state = 'playing';
+      // (played together it is let go of meanwhile, and asked for again: the bag alone until the answer comes, or for good when another has it)
+      if (src && src.cont && src.cont.items.length && G.world === w) UIV.open(src.cont, src);
+      if (!shown) UIV.open(null);
       if (!shown) { GM.resume(); return; }
       said.forEach((n) => n.classList.remove('iv-hush'));
       choose(slot ? 'eq:' + slot : 'bag', piece.uid);

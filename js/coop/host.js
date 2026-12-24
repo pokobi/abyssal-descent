@@ -491,8 +491,8 @@
     // A chest an event sets down (GM.spawnChestNear) goes up on every side alike, at the same place in the world's list (what chests are
     // known by, sync.js); one a guest's choice sets down is asked for (chq) and set down here where that guest found room for it.
     const pch = G.Props.chest, scn = GM.spawnChestNear;
-    // (kept for this area: one who comes in later builds the area afresh and is told them again, in order, before the chests' state - sync.js catchUp)
-    const chestOut = (a) => { const c = { t: 'chn', a, i: G.world.interactables.length - 1, ar: GM.area }; if (!K._chn || K._chn.w !== G.world) K._chn = { w: G.world, l: [] }; K._chn.l.push(c); K.send(c); };
+    // (one who comes in later builds the area afresh and is told of them again, out of the world's list - sync.js catchUp)
+    const chestOut = (a) => K.send({ t: 'chn', a, i: G.world.interactables.length - 1, ar: GM.area });
     // (deal: the chest of a deal in an encounter - whoever made it has it, event.js K.dealChest)
     GM.spawnChestNear = function (tier, at0, deal) {
       if (!K.live) return scn.call(GM, tier, at0, deal);
@@ -506,6 +506,8 @@
     };
     K.handlers.chq = function (m, from) {
       const w = G.world; if (!w || m.ar !== GM.area || GM.transitioning) return;
+      // (the guardian's fall has played out on that page and not here yet: its chests come first, in the same order everywhere - sync.js)
+      if (K.fallOn && K.fallOn()) { K._chqL.push([m, from]); return; }
       const a = m.a, c = pch.call(G.Props, w, a[0], a[1], a[2], a[3], a[4]); w.flushDeferred();
       G.fx.smoke(V(a[0], a[2], a[1]), 8, 1, 0x8a7a50, 0.5, 1);
       chestOut(a);
@@ -872,7 +874,7 @@
       // again after handing out what it had)
       const run = {}; for (const k of Object.keys(K.saved)) if (ofThisRun(K.saved[k])) run[k] = K.saved[k];
       const key = me ? K.keptKey(me, run, [...K.players.values()].filter((rp) => rp.id !== to).map(saveKey)) : '', snap = key ? run[key] : null;
-      if (snap && key !== saveKey(me)) { delete K.saved[key]; K.saved[saveKey(me)] = snap; } // (theirs from now on, under the new id)
+      if (snap && key !== saveKey(me)) { delete K.saved[key]; K.saved[saveKey(me)] = snap; K.bossKey(key, saveKey(me)); } // (theirs from now on, under the new id; and a guardian's chest of theirs: sync.js)
       // (this area's gates as drawn here go first: a page that opens them as it builds the area - one cleared already, its gates open from the
       // start - opens these, not a draw of its own weighed by its own bank. 'ready' sends them again for a clear still to come)
       if (K._gtLast && K._gtLast.n === GM.area + 1) K.send(K._gtLast, to);
@@ -940,7 +942,7 @@
     const r3 = (v) => Math.round(v * 1000) / 1000;
     function sendOne(b) {
       const bi = b.mbI | 0, bn = b._kNodes; if (!bn) return;
-      if (b.dead) { if (!b._cpSent) { b._cpSent = true; K.send({ t: 'bdead', bi, ids: [...K.players.keys()].sort((a, c) => a - c) }); } return; }
+      if (b.dead) { if (!b._cpSent) { b._cpSent = true; K.send({ t: 'bdead', bi, ids: K.bossFell() }); } return; }
       const nodes = [], last = b._kLast;
       bn.forEach((n, i) => {
         const s = n.scale, sx = r3(s.x), sy = r3(s.y), sz = r3(s.z);

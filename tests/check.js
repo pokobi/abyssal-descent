@@ -122,7 +122,7 @@ const T = {
   thunderfist: ['tests/thunderfist_test.js'], corebuff: ['tests/corebuff_test.js'], ctxloss: ['tests/ctxloss_test.js'], glctx: ['tests/glctx_test.js'],
   coop_wave: ['tests/coop/wave_test.js'], coop_arena: ['tests/coop/arena_sync_test.js'], coop_arena_more: ['tests/coop/arena_more_test.js'], coop_hunt: ['tests/coop/hunt_sync_test.js'],
   coop_dmgstat: ['tests/coop/dmgstat_test.js'], coop_downback: ['tests/coop/downback_test.js'], coop_drop: ['tests/coop/drop_test.js'], coop_marks: ['tests/coop/marks_test.js'],
-  coop_mobile_down: ['tests/coop/mobile_down_test.js'], coop_rejoin: ['tests/coop/rejoin_test.js'], coop_robust: ['tests/coop/robust_test.js'], coop_scale: ['tests/coop/scale_test.js'],
+  coop_mobile_down: ['tests/coop/mobile_down_test.js'], coop_rejoin: ['tests/coop/rejoin_test.js'], coop_chestback: ['tests/coop/chestback_test.js'], coop_robust: ['tests/coop/robust_test.js'], coop_scale: ['tests/coop/scale_test.js'],
   coop_solojoin: ['tests/coop/solojoin_test.js'], coop_sync_def: ['tests/coop/sync_def_test.js'], coop_trio: ['tests/coop/trio_test.js'], coop_duel_trio: ['tests/coop/duel_trio_test.js'],
   coopread2: ['tests/coop/coopread2_test.js'],
   // (long ones, of a whole run: only with --all or when they are changed themselves)
@@ -403,7 +403,7 @@ const MAP = [
   [/^js\/(game|enemies|coop\/(host|client))\.js$|^tests\/coop\/wave_test\.js$/, ['coop_wave']],
   [/^js\/coop\/(host|client|team)\.js$|^tests\/coop\/(dmgstat|scale|sync_def)_test\.js$/, ['coop_dmgstat', 'coop_scale', 'coop_sync_def']],
   [/^js\/(haul|coop\/(sync|core))\.js$|^tests\/coop\/drop_test\.js$/, ['coop_drop']],
-  [/^js\/coop\/(back|core|net|body|hall)\.js$|^tests\/coop\/(downback|rejoin|robust|marks|solojoin|trio)_test\.js$/, ['coop_downback', 'coop_rejoin', 'coop_robust', 'coop_marks', 'coop_solojoin', 'coop_trio']],
+  [/^js\/coop\/(back|core|net|body|hall)\.js$|^tests\/coop\/(downback|rejoin|robust|marks|solojoin|trio)_test\.js$/, ['coop_downback', 'coop_rejoin', 'coop_chestback', 'coop_robust', 'coop_marks', 'coop_solojoin', 'coop_trio']],
   [/^js\/(duel|coop\/duel)\.js$|^tests\/coop\/duel_trio_test\.js$/, ['coop_duel_trio']],
   [/^js\/(mobile(hud)?|coop\/(team|core))\.js$|^tests\/coop\/mobile_down_test\.js$/, ['coop_mobile_down']],
   [/^js\/coop\/(client|host|core|sync|friends|inspect)\.js$|^js\/(areas|forge|midsave)\.js$|^tests\/coop\/coopread2_test\.js$/, ['coopread2']], // (a guest's line cut on a choice paid for, at a drop, down, at a lantern)

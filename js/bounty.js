@@ -256,7 +256,7 @@
     GM.state = 'buff'; G.input.exitLock();
     G.ui.buffSelect(L, { title: 'BOUNTY', sub: '手配書の報酬 — 遺物を1つ選べ', reroll: null, onPick: (b) => {
       if (GM.run !== run) return;
-      if (GM.relicCount() >= 3) { GM.relicSwap(b, { onDone: () => paid(run, 'r'), onCancel: () => paid(run, 'r'), cancelLabel: '受け取らない' }); return; }
+      if (GM.relicCount() >= 3) { GM.relicSwap(b, { onDone: () => paid(run, 'r'), onCancel: () => paid(run, 'r'), cancelLabel: '受け取らない', onBack: () => { if (GM.run === run) B.give(run, 'r'); else GM.resume(); } }); return; }
       P.addBuff(b.id); paid(run, 'r'); G.ui.toast(`${b.icon} ${b.name} を入手`, 'good'); GM.resume();
     } });
   };

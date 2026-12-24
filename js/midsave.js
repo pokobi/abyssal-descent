@@ -28,7 +28,7 @@
     try { d.mid = G.U.plain(MS.snapshot(), 'mid'); } catch (e) { console.error(e); return; } // (a fault in taking the snapshot is shown, not passed over: saving would stop unseen)
     const t2 = performance.now();
     let str = '', t3 = t2, failed = '';
-    try { str = JSON.stringify(d); t3 = performance.now(); localStorage.setItem(GM.runKey(), str); } catch (e) { failed = String((e && e.name) || e); G.save.failed(); /* storage unavailable */ }
+    try { str = JSON.stringify(d); t3 = performance.now(); localStorage.setItem(GM.runKey(), str); G.save.runRefused = false; } catch (e) { failed = String((e && e.name) || e); G.save.failed(true); /* storage unavailable */ }
     slowNote(d, str, [t0, t1, t2, t3, performance.now()], failed);
   };
   // A save that held the game up is told to the frame-time report (perfmon.js): how long each part of it took, how long what was
@@ -213,7 +213,7 @@
   function restoreChests(S) {
     const w = G.world;
     const chests = w.interactables.filter((i) => i.type === 'chest');
-    (S.chests || []).forEach((st, i) => { const c = chests[i]; if (!c) return; c.trap = st === 2; if (st === 1 || st === true) openSilently(c); });
+    (S.chests || []).forEach((st, i) => { const c = chests[i]; if (!c) return; c.trap = st === 2; if (st === 1 || st === true) { if (c.locked) c.opened = true; else openSilently(c); } }); // (the bank's own only count as open: their lids stay down)
     for (const c of S.extraChests || []) { const it = G.Props.chest(w, c.x, c.z, c.y, c.ry, c.tier); it.trap = c.trap; it.deal = c.deal; w.flushDeferred(); if (c.opened) openSilently(it); }
     // what was still inside (opened chests keep their loot; unopened ones roll it when you open them)
     w.interactables.filter((i) => i.type === 'chest').forEach((c, i) => { const o = S.chestCont && S.chestCont[i]; if (c.opened && o) c.cont = deCont(o); });

@@ -203,7 +203,7 @@
       if (!t) { UI.put(side, '<div class="pb-empty">武器を選択</div>'); return; }
       const d = t.def, to = PT.toOf(d), why = PT.why(t, free);
       const tr = G.traitInfo(d), atts = Object.values(t.w.atts || {}).filter((a) => G.ATT_BY_ID[a]).length;
-      const keep = ['名前と形', t.kind === 'gun' ? '撃ち方' : '振り方', tr ? `固有効果（${tr.name}）` : d.traitDesc ? '固有効果' : '', atts ? `付いている部品${atts}個` : '', t.w.el || d.el ? '属性' : ''].filter(Boolean).join('・');
+      const keep = ['名前と形', t.kind === 'gun' ? '撃ち方' : '振り方', tr ? `固有効果（${tr.name}）` : d.traitDesc ? '固有効果' : '', atts ? `アタッチメント${atts}個` : '', t.w.el || d.el ? '属性' : ''].filter(Boolean).join('・');
       const head = `<div class="pb-cn" style="--rc:${RC(d.rarity)}"><span class="pb-big">${d.icon}</span><div><b>${esc(d.name)}</b><small>${esc(d.cat || '')}・${esc(t.where)}</small></div></div>`;
       const fin = done && done.key === t.key ? `<div class="pb-done" style="--rc:${RC(done.to)}"><div class="pb-dh">${RNm(done.from)} ➜ <b>${RNm(done.to)}</b> に上がった</div>${rowsOf(done.a, done.b)}</div>` : '';
       let body;

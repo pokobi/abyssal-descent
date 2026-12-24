@@ -54,7 +54,7 @@
   // players are against each other just now (versus.js, which sets it): what one gives a team-mate is not given
   K.boutOn = () => false;
   // (lr: the room's classes and who is ready, before the run - K.lobbyTick)
-  const gone = {}, FROM_HOST = { no: 1, room: 1, roster: 1, left: 1, diff: 1, gone: 1, lr: 1, ar: 1, sg: 1, aw: 1, ga: 1, gx: 1, sl: 1, vsg: 1, hm: 1, tv: 1, csa: 1, evk: 1, evt: 1, evl: 1, crs: 1 }; // (evk / evt / evl: the people of an encounter, event.js; csa: whose boons lie on the foes and the areas, toll.js; ar: the lift chamber's state, coop/arrival.js; sg: a fight against the clock, coop/arena2.js; aw / ga / gx: the way back after a cut line, coop/back.js; sl: the host picks a record, hall.js; vsg: the bouts between players, versus.js; tv: the warnings on the floor as they move, fxsync.js)
+  const gone = {}, FROM_HOST = { no: 1, room: 1, roster: 1, left: 1, diff: 1, gone: 1, lr: 1, ar: 1, sg: 1, aw: 1, ga: 1, gx: 1, sl: 1, vsg: 1, hm: 1, tv: 1, csa: 1, evk: 1, evt: 1, evl: 1, crs: 1, bch: 1 }; // (bch: the guardian's chests and whose each is, sync.js; evk / evt / evl: the people of an encounter, event.js; csa: whose boons lie on the foes and the areas, toll.js; ar: the lift chamber's state, coop/arrival.js; sg: a fight against the clock, coop/arena2.js; aw / ga / gx: the way back after a cut line, coop/back.js; sl: the host picks a record, hall.js; vsg: the bouts between players, versus.js; tv: the warnings on the floor as they move, fxsync.js)
   // what one waiting to come into a run under way may say: its class, that it comes in, that it goes (K.pend)
   const PEND_SAYS = { ls: 1, lj: 1, bye: 1, ch: 1 }; // (ch: the chat goes both ways while it waits - team.js)
   // What some kinds cannot do without, and what it must be (a: a list, o: an object, s: a word, n: a number): a message without it is let be
@@ -62,7 +62,7 @@
   const SHAPE = { hit: { h: 'a' }, tsu: { a: 'a' }, rel: { n: 'n' }, cr: { s: 'n', d: 'n' }, crs: { s: 'n', d: 'n' }, dd: { a: 'a' }, mvx: { g: 'a' }, ss: { a: 'a' }, ps: { a: 'a' }, sn: { a: 'a' }, xs: { a: 'a' }, ax: { a: 'a' }, gtq: { gid: 'n' }, gy: { gid: 'n' }, gf: { gid: 'n', n: 'n' }, es: { a: 'a' }, s: { e: 'a' }, kick: { v: 'a' }, pfx: { o: 'o' },
     zn: { a: 'a' }, bm: { a: 'a' }, tg: { a: 'a' }, tl: { a: 'a' }, tv: { m: 'a', e: 'a' }, mc: { i: 'n' }, bstart: { id: 's' }, bo: { d: 'o' }, bn: { r: 'a' }, copen: { id: 's' }, ctake: { id: 's' }, cgive: { id: 's', it: 'a' }, cs: { id: 's', d: 'o' },
     cset: { id: 's', d: 'o' }, ar: { o: 'a' }, sh: { a: 'a', b: 'a' }, fx: { e: 'a' }, dmg: { a: 'n' }, gd: { p: 'a' }, gw: { gid: 'n' }, mk: { p: 'a' }, wv: { w: 'n', n: 'n' }, dcr: { a: 'n' }, aw: { a: 'a' }, ga: { n: 'n', m: 'n' }, czp: { d: 'o' },
-    vsg: { ph: 's', n: 'n', w: 'a' }, vsh: { n: 'n', to: 'n', h: 'a', c: 'a' }, vsr: { n: 'n', to: 'n', h: 'a' }, vsd: { n: 'n', i: 'n' }, vst: { i: 'n', d: 'n' }, spv: { i: 'n', n: 'n', d: 'o', e: 'o' }, spq: { i: 'n', w: 'n' }, hm: { r: 'a' }, hmq: { w: 'n' }, vsq: { w: 'n' }, vsy: { n: 'n' }, vsw: { n: 'n', v: 'n' }, vsc: { n: 'n', to: 'n', c: 'a', l: 'n' }, vsp: { i: 'n', n: 'n', h: 'n', m: 'n' }, skb: { k: 'n', a: 'a', v: 'n' }, skw: { n: 'n', d: 'a', l: 'n' }, lnk: { a: 'a' }, udt: { n: 'a', o: 'a', d: 'a' }, cst: { b: 'o' }, csa: { a: 'a' }, evq: { i: 'n' }, evk: { i: 'n' }, evd: { i: 'n', r: 'n' }, evl: { i: 'n', l: 's' }, evt: { h: 'a', u: 'a', c: 'a' } };
+    vsg: { ph: 's', n: 'n', w: 'a' }, vsh: { n: 'n', to: 'n', h: 'a', c: 'a' }, vsr: { n: 'n', to: 'n', h: 'a' }, vsd: { n: 'n', i: 'n' }, vst: { i: 'n', d: 'n' }, spv: { i: 'n', n: 'n', d: 'o', e: 'o' }, spq: { i: 'n', w: 'n' }, hm: { r: 'a' }, hmq: { w: 'n' }, vsq: { w: 'n' }, vsy: { n: 'n' }, vsw: { n: 'n', v: 'n' }, vsc: { n: 'n', to: 'n', c: 'a', l: 'n' }, vsp: { i: 'n', n: 'n', h: 'n', m: 'n' }, skb: { k: 'n', a: 'a', v: 'n' }, skw: { n: 'n', d: 'a', l: 'n' }, lnk: { a: 'a' }, udt: { n: 'a', o: 'a', d: 'a' }, cst: { b: 'o' }, csa: { a: 'a' }, evq: { i: 'n' }, evk: { i: 'n' }, evd: { i: 'n', r: 'n' }, evl: { i: 'n', l: 's' }, evt: { h: 'a', u: 'a', c: 'a' }, bch: { l: 'a' } };
   const IS = { a: Array.isArray, o: (v) => !!v && typeof v === 'object' && !Array.isArray(v), s: (v) => typeof v === 'string' && v.length > 0, n: (v) => Number.isFinite(v) };
   const fits = (m) => { const sh = SHAPE[m.t]; if (!sh) return true; for (const k in sh) if (!IS[sh[k]](m[k])) return false; return true; };
   const onMsg = (from, m) => {
@@ -507,8 +507,8 @@
   // Another player can take the area on while a screen of yours is up, so the game's state can end up saying "a screen is open" with nothing on the screen, and then no
   // menu or inventory will open. Whatever the cause, that state does not last.
   // A screen is up: one in #screens, or one of those drawn in a place of their own - the status sheet (and what is shown in its overlay: a
-  // team-mate's gear, inspect.js), the inventory, the debug panel
-  K.screenUp = () => !!document.querySelector('#screens > *') || G.ui.statusOpen() || G.InvUI.isOpen() || !!document.getElementById('dev-panel');
+  // team-mate's gear, inspect.js), the inventory, the debug panel, a question over it all (lobby.js UI.confirm)
+  K.screenUp = () => !!document.querySelector('#screens > *') || G.ui.statusOpen() || G.InvUI.isOpen() || !!document.getElementById('dev-panel') || !!G.ui.over;
   let lostT = 0;
   function unstick(dt) {
     const g = GM();

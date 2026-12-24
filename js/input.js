@@ -28,10 +28,12 @@
     ['jump', '⤴️ ジャンプ'], ['sprint', '🏃 スプリント／歩き'], ['forward', '⬆ 前進'], ['back', '⬇ 後退'], ['left', '⬅ 左'], ['right', '➡ 右'],
     ['inventory', '🎒 インベントリ・ステータス画面 2'], ['w1', '🔫 武器1'], ['w2', '🔫 武器2'], ['w3', '🗡️ 近接武器'], ['status', '🎒 インベントリ・ステータス画面'],
   ];
+  // (an action's name without its signs)
+  I.bareName = (label) => String(label).replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]\s*/gu, '');
   let bound = new Set();
   const ALT = new Set(['AltLeft', 'AltRight']);
-  // keys no action can have: Alt (the hall's own key, lobby_bar.js) and I (the pause menu, game.js)
-  const NOBIND = new Set(['AltLeft', 'AltRight', 'KeyI']);
+  // keys no action can have: Alt (the hall's own key, lobby_bar.js), I (the pause menu, game.js) and Enter (the chat, js/coop/team.js)
+  const NOBIND = new Set(['AltLeft', 'AltRight', 'KeyI', 'Enter']);
   I.slots = (a) => {
     const S = G.save && G.save.data && G.save.data.settings, o = S && S.keys && S.keys[a];
     let d = Array.isArray(o) ? o : DEF[a];
@@ -61,11 +63,19 @@
       for (const a in tmp) S.keys[a] = [tmp[a][0] || null, tmp[a][1] || null];
       try { G.save.write(); } catch (e) { /* ignore */ }
     }
-    // Alt is the hall's own key (lobby_bar.js: the pointer and the menus' row) and I the pause menu's (game.js): neither is ever an action's,
-    // and an action saved on one is back on its defaults
+    // Alt is the hall's own key (lobby_bar.js: the pointer and the menus' row), I the pause menu's (game.js) and Enter the chat's: none is
+    // ever an action's, and an action saved on one is back on its defaults (one on Enter beside a key of the player's own keeps that key).
+    // One whose defaults other actions have taken is left with no key: said once the game is up
     if (S && S.keys && Object.keys(S.keys).some((a) => Array.isArray(S.keys[a]) && S.keys[a].some((k) => NOBIND.has(k)))) {
-      for (const a of Object.keys(S.keys)) if (Array.isArray(S.keys[a]) && S.keys[a].some((k) => NOBIND.has(k))) delete S.keys[a];
+      const back = new Set();
+      for (const a of Object.keys(S.keys)) {
+        const v = S.keys[a]; if (!Array.isArray(v) || !v.some((k) => NOBIND.has(k))) continue;
+        const rest = v.map((k) => (k === 'Enter' ? null : k));
+        if (rest.some(Boolean) && !rest.some((k) => NOBIND.has(k))) S.keys[a] = rest; else { delete S.keys[a]; back.add(a); }
+      }
       try { G.save.write(); } catch (e) { /* ignore */ }
+      const none = I.BIND_LIST.filter(([a]) => back.has(a) && !I.slots(a).some(Boolean)).map(([, label]) => I.bareName(label));
+      if (none.length) G.U.whenSeen(() => G.ui.toast(`⚠ キー未設定　${none.join('・')}`, 'warn'));
     }
     for (const a in DEF) B[a] = I.slots(a).filter(Boolean);
     bound = new Set(Object.values(B).flat());
@@ -87,12 +97,16 @@
   I.up = (a) => B[a].some((k) => I.released[k]);
   const GAMEKEYS = new Set(['Tab', 'Space', 'ControlLeft', 'ControlRight', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyF', 'KeyG', 'KeyR', 'KeyE', 'KeyX', 'KeyZ', 'KeyC', 'KeyV', 'KeyT', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7']);
 
+  // is el a box text is typed in (a slider, a tick box, a button take no letters)
+  I.typing = (el) => !!el && (el.tagName === 'TEXTAREA' || !!el.isContentEditable || (el.tagName === 'INPUT' && !/^(range|checkbox|radio|button|submit|reset|color|file|image)$/.test(el.type)));
   window.addEventListener('keydown', (e) => {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
     // (a key being set in the key settings: Alt is not taken - it is kept for the hall's row of menus, lobby_bar.js)
     if (ALT.has(e.code) && waits()) { e.preventDefault(); e.stopImmediatePropagation(); if (G.ui && G.ui.toastSmall) G.ui.toastSmall('Alt は割り当てられません'); return; }
     // (nor I: it opens and closes the pause menu, game.js)
     if (e.code === 'KeyI' && waits()) { e.preventDefault(); e.stopImmediatePropagation(); if (G.ui && G.ui.toastSmall) G.ui.toastSmall('I はポーズ用のため割り当てられません'); return; }
+    // (nor Enter: it opens the chat. Held on from the press that chose the slot, it is only not taken)
+    if (e.code === 'Enter' && waits()) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat && G.ui && G.ui.toastSmall) G.ui.toastSmall('Enter はチャット用のため割り当てられません'); return; }
     // (frozen solid: the bag stays shut - its keys open it straight from here, game.js; the menu still opens)
     if (I.frozen && I.frozen() && ((B.status || []).includes(e.code) || (B.inventory || []).includes(e.code))) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (!e.repeat) I.pressed[e.code] = true;
@@ -154,7 +168,9 @@
     if ((I.locked && !bound.has(e.deltaY < 0 ? 'WheelUp' : 'WheelDown')) || (G.game && G.game.state === 'buff')) { I.wheel += Math.sign(e.deltaY); }
   }, { passive: true });
   // safety net so Ctrl+W during crouch-walk can't silently kill a run (the bag is up and you still walk in it; the view on its way back)
+  // (not after ゲーム終了: the window on its way shut, or the closing screen up - game.js GM.quitGame)
   window.addEventListener('beforeunload', (e) => {
+    if (G.game && G.game.quitting || document.querySelector('#screens .quit-panel')) return;
     if (G.game && !G.game.debug && ['playing', 'paused', 'buff', 'inv', 'resuming'].includes(G.game.state)) { e.preventDefault(); e.returnValue = ''; }
   });
 

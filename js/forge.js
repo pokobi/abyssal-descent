@@ -190,10 +190,12 @@
       if (!it || i < 0) return deny('リロールする枠を選択');
       const c = cost(it); if (run.coins < c) return deny('🪙 コインが足りない');
       if (i === 'm') {
-        // the main: one new kind at once, nothing to choose
+        // the main: one new kind at once, nothing to choose (an enchantment of its kind is drawn again as another, FG.newMain: said too)
+        const was = (it.ench || []).slice();
         if (S.once) { S.once.o.price = c; it.rr = (it.rr || 0) + 1; FG.newMain(it); S.once.done(); if (G.Meta && !S.once.o.free) G.Meta.useFree('forge'); }
         else { if (!FG.rollMain(it, S.ws && S.ws.mul)) return deny(); G.sfx.ui('buy'); }
         G.sfx.ui('rare'); G.ui.toast(`◆ ${G.ARMOR_BY_ID[it.id].name}：${G.mainText(it)}`, 'good');
+        (it.ench || []).forEach((e, k) => { if (e && e !== was[k]) G.ui.toast(`✦ ${G.enchantText(was[k])} → ${G.enchantText(e)}`, 'warn'); });
         if (S.once) { fx('apply'); return close(); }
         S.hot = it; render(); fx('apply'); return;
       }
@@ -262,7 +264,7 @@
     return `<div class="mt"><div class="mt-h"><b>メインの候補</b><span style="color:${R(d.rarity)}">${G.RARITY[d.rarity].name}</span></div><div class="mt-c"><span></span><span>値</span><span>確率</span></div>${grp(slotName(d) + '専用', own)}${grp('共通', com)}</div>`;
   }
   // the free re-rolls left here, said under the slots (a stand free of itself, 常連客, says nothing of them)
-  const freeNote = () => { const n = S.once && S.once.o.free ? 0 : G.Meta ? G.Meta.freeLeft('forge') : 0; return n ? `・<b class="fg-free">${n > 1 || G.game.stage === 'forge' ? `あと${n}回リロール無料` : 'このエリアの初回リロール無料'}</b>` : ''; };
+  const freeNote = () => { const n = S.once && S.once.o.free ? 0 : G.Meta ? G.Meta.freeLeft('forge') : 0; return n ? `・<b class="fg-free">あと${n}回リロール無料</b>` : ''; };
   // a stand's price for a piece: the workshop's (nothing when the stand is free, 常連客)
   const standPrice = (o, it, k) => (o.free ? 0 : FG.rerollCost(it, k));
   // what one re-roll of the piece costs on the screen as it is open (the main's: G.MAIN_REROLL_MUL times)

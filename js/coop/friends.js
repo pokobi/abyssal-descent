@@ -3,8 +3,9 @@
 // with none that look alike) - it is the address of this page's station on the network (net.js). Two players exchange codes (or an invite
 // link, ?f=CODE) once; after that each sees the other in a list while both have the game open, and goes to the other in one press.
 //   asking after a friend: a short line of kind 'f' to its station - { t: 'q', n: my name, v / bt: my build, rel: 'ok' (a friend) or 'out'
-//   (I ask to be one), s: my state (to a friend only) }. The answer: { t: 'st', n, v, bt, s } from a friend; { t: 'got' } - a request taken,
-//   or still waiting for an answer (nothing more is said to one not yet a friend); { t: 'x' } - not known there (removed, refused).
+//   (I ask to be one), s: my state (to a friend only), r: when that request was made (with 'out': one turned down is told from one made anew)
+//   }. The answer: { t: 'st', n, v, bt, s } from a friend; { t: 'got' } - a request taken, or still waiting for an answer (nothing more is
+//   said to one not yet a friend); { t: 'x' } - not known there (removed, refused): a request is over with it.
 //   calling a friend: { t: 'call', n, v, s } - a small notice there; taking it goes to the caller.
 //   What goes out: the name, the code (the address itself), and the state of play (where: the hall / a run / elsewhere, the difficulty,
 //   the area, how many are together, full, the rule of the door). Nothing else of the player, and nothing at all to an unknown code.
@@ -31,7 +32,8 @@
   const KEY = 'abyss_friends_v1' + (fid ? '@' + fid : ''), NKEY = 'abyss_coop_name' + (fid ? '@' + fid : '');
 
   // ---------------- what is kept ----------------
-  // { code, list: [{ c, n, st: 'ok' | 'out' (asked by me) | 'in' (asked of me), at }], pol, recent: [{ c, n, t }], block: [c] }
+  // { code, list: [{ c, n, st: 'ok' | 'out' (asked by me) | 'in' (asked of me; r: which request, as its maker dates it), at }], pol,
+  //   recent: [{ c, n, t }], block: [c], no: [{ c, r, t }] (requests turned down: whose, which, when) }
   let rec = null;
   const load = () => {
     let d = null; try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { d = null; }
@@ -41,6 +43,7 @@
     d.pol = /^(open|ask|closed)$/.test(d.pol) ? d.pol : 'open';
     d.recent = Array.isArray(d.recent) ? d.recent.filter((r) => r && typeof r.c === 'string').slice(0, 8) : [];
     d.block = Array.isArray(d.block) ? d.block.filter((c) => typeof c === 'string').slice(0, 50) : [];
+    d.no = Array.isArray(d.no) ? d.no.filter((x) => x && typeof x.c === 'string').slice(0, 50) : [];
     return d;
   };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(rec)); } catch (e) { /* no storage: this page's life only */ } };
@@ -50,6 +53,9 @@
   F.link = () => location.origin + location.pathname + '?f=' + F.code();
   F.isFriend = (c) => { const e = entry(c); return !!(e && e.st === 'ok'); };
   F.blocked = (c) => R().block.includes(c);
+  // Is this the request of c's that was turned down here? Its page asks again by itself until it has heard so; one made anew since is another.
+  // (r: 0 from a page that does not say which: then, one made before it was turned down is that one)
+  const turned = (c, r) => { const x = R().no.find((q) => q.c === c); return !!x && (x.r && r ? r === x.r : !(r > x.t)); };
   F.list = () => R().list.slice();
   F.policy = () => R().pol;
   F.store = () => R(); F.keep = () => save(); // (the kept record and its saving: friendrec.js keeps its own part in it, fr)
@@ -126,8 +132,9 @@
       repaint();
     };
     const tm = setTimeout(() => end('none'), Q_WAIT);
-    let me = null;
-    l.onopen = () => { const ee = entry(c); if (!ee) { end(); return; } const m = { t: 'q', n: F.name(), v: K.ver(), bt: K.bt(), rel: ee.st === 'ok' ? 'ok' : 'out' }; if (ee.st === 'ok') { m.s = myState(); me = introTo(c); if (me) m.me = me.m; } l.send(m); };
+    // (r0: which request of ours this line asks for)
+    let me = null, r0 = 0;
+    l.onopen = () => { const ee = entry(c); if (!ee) { end(); return; } const m = { t: 'q', n: F.name(), v: K.ver(), bt: K.bt(), rel: ee.st === 'ok' ? 'ok' : 'out' }; if (ee.st === 'ok') { m.s = myState(); me = introTo(c); if (me) m.me = me.m; } else m.r = r0 = +ee.at || 0; l.send(m); };
     l.ondata = (m) => {
       if (!m || done) return;
       clearTimeout(tm);
@@ -140,9 +147,12 @@
       } else if (m.t === 'got' && ee) {
         const p = pres.get(c) || {}; p.on = true; p.t = performance.now(); pres.set(c, p);
         if (why === 'req') say(`📨 ${show(c)} に申請を送った`, 'good');
+      } else if (m.t === 'x' && ee && ee.st === 'out') {
+        // (a request not taken there: over, whenever the answer comes - one asked while that page was shut stayed as 承諾待ち for good. Not
+        // over with it: one made anew while this line was under way)
+        if ((+ee.at || 0) === r0) { R().list = R().list.filter((x) => x !== ee); save(); pres.delete(c); say(`📨 ${show(c)} には申請できなかった`); K.notice('out'); }
       } else if (m.t === 'x' && ee) {
         const p = pres.get(c) || {}; p.x = true; p.on = true; p.t = performance.now(); pres.set(c, p);
-        if (why === 'req') { say(`📨 ${show(c)} には申請できなかった`); K.notice('out'); R().list = R().list.filter((x) => x !== ee); save(); }
       }
       end();
     };
@@ -189,14 +199,15 @@
       if (m.t === 'q') {
         if (blocked || c.length !== 8) { reply({ t: 'x' }); return; }
         if (!e) {
-          // a request from a code not known here: kept to be answered, and nothing told back but that it came
-          if (m.rel !== 'out' || R().list.length >= MAX_F * 2) { reply({ t: 'x' }); return; }
-          R().list.push({ c, n: nameOf(m.n), st: 'in', at: Date.now() }); save();
+          // a request from a code not known here: kept to be answered, and nothing told back but that it came (one turned down: not kept again)
+          if (m.rel !== 'out' || turned(c, +m.r || 0) || R().list.length >= MAX_F * 2) { reply({ t: 'x' }); return; }
+          R().no = R().no.filter((x) => x.c !== c);
+          R().list.push({ c, n: nameOf(m.n), st: 'in', at: Date.now(), r: +m.r || 0 }); save();
           note({ key: 'req' + c, icon: '📨', text: `${esc(nameOf(m.n))} からフレンド申請`, sub: show(c), acts: [['承諾', () => F.accept(c)], ['あとで', null]], t: 20000 });
           K.notice('come'); repaint();
           reply({ t: 'got' }); return;
         }
-        if (e.st === 'in') { e.n = nameOf(m.n); save(); repaint(); reply({ t: 'got' }); return; }
+        if (e.st === 'in') { e.n = nameOf(m.n); if (+m.r) e.r = +m.r; save(); repaint(); reply({ t: 'got' }); return; }
         if (e.st === 'out') { e.st = 'ok'; befriend(c); say(`👥 ${nameOf(m.n)} とフレンドになった`, 'good'); K.notice('ok'); }
         if (m.rel !== 'ok' && m.rel !== 'out') { reply({ t: 'x' }); return; }
         e.n = nameOf(m.n); save(); heard(c, m); repaint();
@@ -228,8 +239,9 @@
     if (e && e.st === 'ok') return 'すでにフレンド';
     if (e && e.st === 'in') { F.accept(c); return ''; }
     if (R().list.filter((x) => x.st !== 'in').length >= MAX_F) return `フレンドは${MAX_F}人まで`;
-    R().block = R().block.filter((x) => x !== c);
-    if (!e) R().list.push({ c, n: '', st: 'out', at: Date.now() });
+    R().block = R().block.filter((x) => x !== c); R().no = R().no.filter((x) => x.c !== c);
+    // (asked for already and still waiting: made anew, so that it is told of there even if the last one was turned down)
+    if (!e) R().list.push({ c, n: '', st: 'out', at: Date.now() }); else e.at = Date.now();
     save(); ask(c, 'req'); repaint();
     return '';
   };
@@ -241,6 +253,8 @@
     ask(c); repaint();
   };
   F.remove = function (c, block) {
+    // (a request turned down: remembered, its page goes on asking until it has heard so)
+    const e = entry(c); if (e && e.st === 'in' && !block) R().no = [{ c, r: +e.r || 0, t: Date.now() }].concat(R().no.filter((x) => x.c !== c)).slice(0, 50);
     R().list = R().list.filter((x) => x.c !== c); pres.delete(c);
     if (block && !R().block.includes(c)) R().block.push(c);
     save(); unnote('req' + c); repaint();
@@ -276,7 +290,16 @@
       } catch (e2) { console.error(e2); }
       g.debug = true; location.href = K.pageUrl(null, false, c);
     };
-    const confirm = (html, yes) => G.ui.choice(`${esc(e.n || show(c))} の所へ`, html, [{ icon: '👥', label: yes, onPick: go }, { icon: '↩', label: 'やめる', onPick: () => F.open(back0) }], () => F.open(back0));
+    const title = `${e.n || show(c)} の所へ`;
+    const confirm = (html, yes) => {
+      if (scr()) { G.ui.choice(esc(title), html, [{ icon: '👥', label: yes, onPick: go }, { icon: '↩', label: 'やめる', onPick: () => F.open(back0) }], () => F.open(back0)); return; }
+      // (taken from its notice, with this screen not up: asked over whatever is there - a boon to take, the lantern's question, a run's
+      // result -, which stays under it as it is and is gone on with when it is turned down. Put in that screen's place, as it was, it
+      // took it away for good. A fight stands still for it, the pointer out, as under any other menu)
+      const held = g.state === 'playing' || g.state === 'resuming';
+      if (held) { g.state = 'modal'; G.input.exitLock(); }
+      K.UI.confirm(title, html, yes, go, () => { if (held && g.state === 'modal') g.resume(); });
+    };
     if (K.live) { confirm(K.role === 'host' ? (K.keptRun() ? '仲間のランもここで終わる。自分のランは続きから再開できる。' : '仲間のランもここで終わる。') : '今のランから抜けて参加する。', '抜けて参加する'); return; }
     if (K.soloRun()) {
       const keep = g.canSuspend && g.canSuspend();
@@ -399,9 +422,11 @@
     const who = s.n > 1 ? `　${s.n}人` : '';
     if (s.full) return `満員${who}`;
     if (s.g) return '手引き中・参加不可';
-    if (s.w === 'run') return `ラン中：${D(s)}・エリア ${s.a}${who}`;
-    if (s.w === 'hall') return `降下口にいる${who}`;
-    return `開いている${who}`;
+    // (its door shut: why there is no 参加する - canGo)
+    const shut = s.pol === 'closed' ? '・入れない設定' : '';
+    if (s.w === 'run') return `ラン中：${D(s)}・エリア ${s.a}${who}${shut}`;
+    if (s.w === 'hall') return `降下口にいる${who}${shut}`;
+    return `開いている${who}${shut}`;
   }
   const canGo = (p) => !!(p && p.on && !p.x && !p.ver && p.s && !p.s.full && !p.s.g && p.s.pol !== 'closed');
   // (in that friend's room now, and it still there: a host gone leaves the room standing on this page until it is left)

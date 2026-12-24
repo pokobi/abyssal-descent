@@ -183,7 +183,7 @@
   function list() {
     const t = TABS.find((x) => x[0] === tab);
     let a = t[2]();
-    if (query) {
+    if (query && tab !== 'rec') { // (the records are no entries to search: always the whole of them)
       const q = query.toLowerCase();
       a = a.filter((o) => !secret(tab, o) && (o.name + (o.desc || '') + (o.cat || '')).toLowerCase().includes(q)); // a hidden monster / guardian is never found by search
     }
@@ -211,12 +211,13 @@
   function renderGrid() {
     const g = document.getElementById('cx-grid'); if (!g) return;
     const a = list();
+    // (what is read out is always one of the list: the one picked, else the list's first; with nothing found, nothing)
+    sel = (sel && a.find((o) => o.id === sel.id)) || a[0] || null;
     // (an unmet entry shows nothing but its rarity colour)
     G.ui.put(g, a.map((o, i) => secret(tab, o)
       ? `<div class="cx-item undisc ${sel === o ? 'sel' : ''}" data-i="${i}" style="--rc:${G.ui.R(o.rarity || 'epic')}"><span class="ci">❔</span><span class="cn">？？？</span></div>`
       : `<div class="cx-item ${disc(tab, o) ? '' : 'undisc'} ${sel === o ? 'sel' : ''}${o.mythic ? ' myth' : ''}" data-i="${i}" style="--rc:${G.ui.R(o.rarity || 'epic')}"><span class="ci">${o.mat ? G.armorIcon(o) : o.icon}${disc(tab, o) ? G.Elem.badge(o) : ''}${o.vicon ? '<small style="font-size:11px">' + o.vicon + '</small>' : ''}</span><span class="cn">${U.esc(o.name)}</span></div>`).join(''));
     g.querySelectorAll('.cx-item').forEach((el) => el.onclick = () => { sel = a[+el.dataset.i]; G.sfx.ui('click'); g.querySelectorAll('.cx-item').forEach((x) => x.classList.remove('sel')); el.classList.add('sel'); renderDetail(); });
-    if (!sel && a.length) sel = a[0];
     renderDetail();
   }
   const bar = (ic, label, v, max, txt) => `<div class="r"><span>${ic}</span><span>${label}</span><div class="sbar"><div style="width:${Math.min(100, v / max * 100)}%"></div></div><span class="v">${txt ?? Math.round(v)}</span></div>`;
@@ -237,7 +238,8 @@
     return n.k === 'eff' ? `<div class="r cx-eff"><span>${SK_IC.eff}</span><span>${n.lab}</span><span class="v">${t}</span></div>` : bar(SK_IC[n.k], n.lab, n.v, skMax(ult, n.k), t);
   }).join('') : '');
   function renderDetail() {
-    const d = document.getElementById('cx-detail'); if (!d || !sel) return;
+    const d = document.getElementById('cx-detail'); if (!d) return;
+    if (!sel) { G.ui.put(d, '<div class="cd-cat">該当なし</div>'); return; }
     const o = sel;
     if (secret(tab, o)) {
       // a monster / guardian not met yet: nothing but the bare fact

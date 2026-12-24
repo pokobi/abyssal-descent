@@ -140,8 +140,8 @@
   };
   R2.basinPrompt = function (best, I) {
     const F = GM.FOUNTAIN, used = R2.basinUsed(), cost = GM.fountainCost(), full = P.hp >= P.stats.maxHp, c = coins();
-    G.ui.showInteract({ key: 'basin' + c + Math.round(P.hp) + (used ? 'u' : ''), icon: '⛲', name: '癒しの水盆', rc: '#a8e8ff', cat: used ? 'もう涸れている' : `最大HPの${Math.round(F.frac * 100)}%（${Math.round(GM.fountainHeal())}）回復する`,
-      desc: used ? 'ここではもう飲めない' : `1回のみ · 現在 HP ${Math.ceil(P.hp)} / ${P.stats.maxHp}`, price: used ? undefined : cost, afford: !used && c >= cost && !full, action: used ? null : '飲む' });
+    G.ui.showInteract({ key: 'basin' + c + Math.round(P.hp) + (used ? 'u' : full ? 'f' : ''), icon: '⛲', name: '癒しの水盆', rc: '#a8e8ff', cat: used ? 'もう涸れている' : `最大HPの${Math.round(F.frac * 100)}%（${Math.round(GM.fountainHeal())}）回復する`,
+      desc: used ? 'ここではもう飲めない' : `1回のみ · ${full ? 'HPは最大' : `現在 HP ${Math.ceil(P.hp)} / ${P.stats.maxHp}`}`, price: used ? undefined : cost, afford: c >= cost, action: used || full ? null : '飲む' });
     if (I.hit('interact')) R2.useBasin();
   };
   R2.useBasin = function () {
@@ -727,7 +727,8 @@
         GM._keepModal = true; setTimeout(back, 0);
       } };
     });
-    out.push({ icon: '↩', label: '戻る', out: true, onPick: () => { GM._keepModal = true; setTimeout(back, 0); } });
+    // (worded so that the button at the foot, and Esc, do what this row does: back to the altar - ui.js UI.choice)
+    out.push({ icon: '↩', label: 'やめる', out: true, onPick: () => { GM._keepModal = true; setTimeout(back, 0); } });
     GM.modal('📘 スキルの献納', `どれを捧げて強化する？　所持 🪙${fmt(coins())}`, out, { pick: true });
   };
 
@@ -749,9 +750,9 @@
             return { icon: '🪙', label: `小献納（${fmt(t1)}🪙）`, sub: pool.length ? 'レア以上の加護をランダムに1つ' : '授かれる加護が残っていない', disabled: !pool.length || coins() < t1, run: () => { pay(t1); after(); const b = U.pick(pool); P.addBuff(b.id); G.ui.itemCard(b, '[献納]', { now: true }); return { reopen: true }; } };
           })(),
           // (the chosen offerings likewise: with no boon of their kind left to draw they are not offered, and take no coins)
-          pick('💰', `大献納（${fmt(t2)}🪙）`, 'エピック以上の加護を3つから選ぶ', t2, (x) => G.RARITY[x.rarity] && G.RARITY[x.rarity].tier >= 3 && G.RARITY[x.rarity].tier <= 4 && x.cat !== 'pact' && x.cat !== 'relic'),
-          pick('👑', `至高の献納（${fmt(t3)}🪙）`, 'レジェンダリーの加護を3つから選ぶ', t3, (x) => x.rarity === 'legendary' && x.cat !== 'pact' && x.cat !== 'relic'),
-          pick('🌟', `神域の献納（${fmt(t4)}🪙）`, 'ミシックの加護を選ぶ', t4, (x) => x.rarity === 'mythic' && x.cat !== 'pact' && x.cat !== 'relic' && !x.skill),
+          pick('💰', `大献納（${fmt(t2)}🪙）`, 'エピック以上の加護から1つ選ぶ', t2, (x) => G.RARITY[x.rarity] && G.RARITY[x.rarity].tier >= 3 && G.RARITY[x.rarity].tier <= 4 && x.cat !== 'pact' && x.cat !== 'relic'),
+          pick('👑', `至高の献納（${fmt(t3)}🪙）`, 'レジェンダリーの加護から1つ選ぶ', t3, (x) => x.rarity === 'legendary' && x.cat !== 'pact' && x.cat !== 'relic'),
+          pick('🌟', `神域の献納（${fmt(t4)}🪙）`, 'ミシックの加護から1つ選ぶ', t4, (x) => x.rarity === 'mythic' && x.cat !== 'pact' && x.cat !== 'relic' && !x.skill),
           // coins into a skill level: pick the skill (or the ultimate / the pile driver); the price follows that skill's own Lv and the altar's rising factor
           (() => {
             const costs = GM.tomeTargets().map((x) => Math.round(GM.price(1500 * Math.pow(1.25, x.lv)) * k / 10) * 10), lo = costs.length ? Math.min(...costs) : 0;

@@ -128,7 +128,10 @@
     K.handlers.ctake = function (m, from) {
       if (K.role !== 'host' || away(m)) return;
       const src = find(m.id);
-      if (!src || src.taken) { K.send({ t: 'cgive', id: m.id, it: [] }, from); return; }
+      // (the guardian's, on a page where its fall has played out before it has here: not yet - shut again there)
+      if (!src && K.fallOn()) { K.send({ t: 'cgive', id: m.id, it: [], no: 1 }, from); return; }
+      // (open here already - one brought back open by a run taken up again, too: what was in it has been given)
+      if (!src || src.taken || src.opened) { K.send({ t: 'cgive', id: m.id, it: [] }, from); return; }
       if (src.deal && K.chestOwner(src, from)) { K.send({ t: 'cgive', id: m.id, it: [], no: 1 }, from); return; } // (someone else's, by a deal in an encounter: event.js)
       ensure(src);
       src.taken = true; src.opened = true;
@@ -188,7 +191,7 @@
       pending = { id, src };
       K.send({ t: 'copen', id, a: GM.area });
     };
-    UIV.close = function () { const was = UIV.isOpen(); const r = close0.apply(UIV, arguments); if (was) release(); return r; };
+    UIV.close = function () { const was = UIV.isOpen(); const r = close0.apply(UIV, arguments); if (was) { pending = null; release(); } return r; }; // (asked for and shut before the answer came: not wanted any more)
     K.handlers.copen = function (m, from) {
       if (away(m)) return;
       const src = find(m.id);
@@ -201,8 +204,10 @@
       for (const o of K.players.keys()) if (o && o !== from) K.send({ t: 'cs', id: m.id, d, a: GM.area }, o);
     };
     K.handlers.cdata = function (m) {
-      const pd = pending; pending = null;
-      if (!pd || pd.id !== m.id) return;
+      const pd = pending;
+      // (nobody waits for it here now: let go of again, or it would stay held from the others)
+      if (!pd || pd.id !== m.id) { if (m.ok) K.send({ t: 'cclose', id: m.id, a: GM.area }); return; }
+      pending = null;
       const src = find(m.id) || pd.src;
       if (m.gone) { K.msg('中身は空'); return; }
       apply(src, m.id, m.d);
@@ -228,9 +233,14 @@
     K.onLeave = function (rp) { for (const id of Object.keys(locks)) if (locks[id] === rp.id) unlock(id); if (ol) ol(rp); };
 
     // a newcomer is told how the area stands
+    // (the chests set down since the area was made - an event's, a boon's, the guardian's - come first, in the order of the world's list: its
+    // page has made the area afresh, and a chest goes by its place in that list. Then whose the guardian's are, then what is open)
+    const chestAt = (it) => [it.pos.x, it.pos.z, it.pos.y - 0.5, it.mesh ? it.mesh.rotation.y : 0, it.tier].map((v) => Math.round(v * 100) / 100);
     K.catchUp = function (to) {
-      if (K._chn && K._chn.w === G.world) for (const c of K._chn.l) K.send(c, to); // (the chests events set down here first, in order: host.js chestOut)
-      G.world.interactables.forEach((it, i) => { if (it.type === 'chest' && it.opened && it.cont) K.send({ t: 'cs', id: 'c' + i, d: snap(it.cont), a: GM.area }, to); else if (it.type === 'chest' && it.trap && it.opened) K.send({ t: 'co', i, a: GM.area }, to); }); // (a trapped one already sprung: shut on a newcomer's screen it could be sprung again)
+      let n = G.world.baseChests || 0;
+      G.world.interactables.forEach((it, i) => { if (it.type === 'chest' && --n < 0) K.send({ t: 'chn', a: chestAt(it), i, ar: GM.area, q: 1 }, to); });
+      K.tellBoss();
+      G.world.interactables.forEach((it, i) => { if (it.type === 'chest' && it.opened && !it.locked) K.send(it.cont ? { t: 'cs', id: 'c' + i, d: snap(it.cont), a: GM.area } : { t: 'co', i, a: GM.area }, to); }); // (no contents: a trapped one already sprung - shut on a newcomer's screen it could be sprung again. The bank's own, locked, only count as open: their lids stay down - rooms2.js)
       if (G.Haul) for (const b of G.Haul.boxes) if (b.owner !== undefined && b.cont.items.length) K.send({ t: 'hb', o: b.owner, a: GM.area, p: G.Haul.boxAt(b), d: snap(b.cont) }, to);
       for (const gr of IV.ground) if (gr.gid) K.send(gdMsg(gr), to);
       { const l = C0.pickups.filter((p) => p.kind === 'orb' && p.nid).map((p) => [p.nid, p.m.position.x, p.m.position.y, p.m.position.z, p.b ? IP.state(p.b) : 0]); if (l.length) K.send({ t: 'ho', a: GM.area, l }, to); }
@@ -619,11 +629,61 @@
 
     // ---------------- the guardian's chest: one for each player, each with contents of its own, and the colour of the one it is for ----------------
     // (the chest the game makes at the centre is the first; both sides lay out the rest the same way, from the players listed when the guardian fell)
+    // (and the host tells which stand here and whose each is now, K.tellBoss: as they are set down, and whenever one comes in. So one who was
+    // not there to see it fall has them too, in the same places of the list; and one back after a cut line, under a new number, has its own)
     const obd = GM.onBossDefeated;
     GM.onBossDefeated = function (boss) {
-      const r = obd.call(GM, boss);
-      try { K.bossChests(boss); } catch (e) { console.error(e); }
+      const w = G.world, n0 = w.interactables.length, host = K.live && K.role === 'host', told = K.live && !host && K._bossIn === w, pc = G.Props.chest;
+      // (told of them before its fall has played out here: they stand already)
+      if (told) G.Props.chest = () => null;
+      let r; try { r = obd.call(GM, boss); } finally { if (told) G.Props.chest = pc; }
+      try {
+        if (!told) K.bossChests(boss);
+        if (host) {
+          w.interactables.slice(n0).forEach((it) => { if (it.type === 'chest' && !it._gd) it._gd = {}; });
+          K.tellBoss(); K._fell = null;
+          for (const [m, from] of K._chqL.splice(0)) K.handlers.chq(m, from);
+        }
+      } catch (e) { console.error(e); }
       return r;
+    };
+    // the host: who was in as the guardian fell (host.js, with the word of it) - each by what its things are kept under, the same after a cut
+    // line (core.js K.saveKey); and whether its fall is still playing out, the chests not down yet
+    K._fell = null; K._chqL = [];
+    K.bossFell = function () {
+      const l = [...K.players.values()].sort((a, b) => a.id - b.id).map((p) => ({ id: p.id, key: p.id ? K.saveKey(p) : '', name: p.name, col: K.colOf(p.id) }));
+      K._fell = { w: G.world, l };
+      return l.map((q) => q.id);
+    };
+    K.fallOn = () => !!(K._fell && K._fell.w === G.world) && GM.stage === 'boss' && !GM.areaCleared;
+    const bossOnes = () => G.world.interactables.filter((it) => it._gd).map((it) => it._gd).concat(K._fell ? K._fell.l : []);
+    // (what was kept for it goes by another key from now on: host.js K.lateJoin)
+    K.bossKey = (was, now) => { if (G.world) for (const q of bossOnes()) if (q.key === was) q.key = now; };
+    K.tellBoss = function () {
+      const L = [...K.players.values()], l = [];
+      G.world.interactables.forEach((it, i) => {
+        const q = it._gd; if (!q) return;
+        // (one who has gone and not come back: its number stays, and as nobody goes by it the chest is anybody's - K.chestOwner)
+        const p = q.id === undefined ? null : L.find((o) => o.id === q.id) || L.find((o) => o.id && q.key && K.saveKey(o) === q.key);
+        if (p && p.id !== q.id) { q.id = p.id; q.name = p.name; q.col = K.colOf(p.id); }
+        if (q.id !== undefined) ownIt(it, q.id, q.name, q.col);
+        l.push([i, ...chestAt(it), q.id === undefined ? null : q.id, q.name || '', q.col || '']);
+      });
+      if (l.length) K.send({ t: 'bch', ar: GM.area, l });
+    };
+    K.handlers.bch = function (m) {
+      const w = G.world; if (K.role === 'host' || !w || m.ar !== GM.area) return;
+      let all = true;
+      for (const q of m.l) {
+        if (!Array.isArray(q)) continue;
+        const [i, x, z, y, ry, tier, id, name, col] = q, L = w.interactables;
+        if (i === L.length) { G.Props.chest(w, x, z, y, ry, tier); w.flushDeferred(); }
+        const it = L[i];
+        // (others before it not told of yet - this page is still coming in: told again then, K.catchUp)
+        if (!it || it.type !== 'chest' || it.tier !== tier) { all = false; continue; }
+        if (id !== null) ownIt(it, id, K.cleanName(name), /^#[0-9a-f]{6}$/i.test(col) ? col : '#ffffff');
+      }
+      if (all) K._bossIn = w;
     };
     const nameTag = (text, col) => {
       const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');
@@ -636,7 +696,9 @@
       if (!K.live || !c || G.Run.isLast(GM.area)) return;
       const bd = boss && boss.baseDef && G.BOSS_BY_ID[boss.baseDef.id];
       if (bd && bd.final) return; // (the deepest throne's own hoard stays as it is)
-      const ids = (K.role === 'host' ? [...K.players.keys()] : K._bossIds || [...K.players.keys()]).slice().sort((a, b) => a - b);
+      // (the host: those who were in as it fell, one whose line was cut since then too - as many chests as on the others' screens)
+      const roll = K.role === 'host' ? (K._fell && K._fell.w === w ? K._fell.l : (K.bossFell(), K._fell.l)) : null;
+      const ids = roll ? roll.map((q) => q.id) : (K._bossIds || [...K.players.keys()]).slice().sort((a, b) => a - b);
       const first = w.interactables.filter((it) => it.type === 'chest' && it.tier === 3 && Math.abs(it.pos.x - c.x) < 0.01 && Math.abs(it.pos.z - c.z) < 0.01).pop();
       if (!first || ids.length < 1) return;
       const y = first.pos.y - 0.5, chests = [first], n = ids.length;
@@ -650,17 +712,30 @@
         }
       }
       w.flushDeferred();
-      K._owned = chests;
       chests.forEach((it, i) => {
         const id = ids[i]; if (id === undefined) return;
-        const rp = K.players.get(id), col = K.colOf(id), hex = parseInt(col.slice(1), 16);
-        it.owner = id; it._deadT = 0;
-        const ring = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.9, 40), new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.8, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
-        ring.rotation.x = -Math.PI / 2; ring.position.set(it.pos.x, y + 0.07, it.pos.z); w.group.add(ring);
-        const tag = nameTag(rp ? rp.name : '', col); tag.position.set(it.pos.x, y + 3.2, it.pos.z); w.group.add(tag);
-        w.lightSources.push({ pos: new THREE.Vector3(it.pos.x, y + 1.4, it.pos.z), color: col, intensity: 7, range: 8, flame: 0, emit: false, ph: 0, prio: 1.4, steady: true });
+        const rp = K.players.get(id); if (roll) it._gd = roll[i];
+        ownIt(it, id, roll ? roll[i].name : rp ? rp.name : '', roll ? roll[i].col : K.colOf(id));
       });
     };
+    // whose a guardian's chest is: the ring round it, the light and the name over it in that one's colour (made anew only when either changes)
+    function ownIt(it, id, name, col) {
+      const w = G.world, y = it.pos.y - 0.5, key = col + name, was = it._own;
+      if (it.owner !== id) { it.owner = id; it._deadT = 0; }
+      if (!K._owned) K._owned = [];
+      if (!K._owned.includes(it)) K._owned.push(it);
+      if (was && was.key === key) return;
+      if (was) {
+        w.group.remove(was.ring, was.tag); was.ring.geometry.dispose(); was.ring.material.dispose(); was.tag.material.map.dispose(); was.tag.material.dispose();
+        const i = w.lightSources.indexOf(was.light); if (i >= 0) w.lightSources.splice(i, 1);
+      }
+      const ring = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.9, 40), new THREE.MeshBasicMaterial({ color: parseInt(col.slice(1), 16), transparent: true, opacity: 0.8, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+      ring.rotation.x = -Math.PI / 2; ring.position.set(it.pos.x, y + 0.07, it.pos.z); w.group.add(ring);
+      const tag = nameTag(name, col); tag.position.set(it.pos.x, y + 3.2, it.pos.z); w.group.add(tag);
+      const light = { pos: new THREE.Vector3(it.pos.x, y + 1.4, it.pos.z), color: col, intensity: 7, range: 8, flame: 0, emit: false, ph: 0, prio: 1.4, steady: true };
+      w.lightSources.push(light);
+      it._own = { key, ring, tag, light };
+    }
     // only its owner opens it (the others are told whose it is); one whose owner is gone, or has been down for half a minute, is anybody's
     const isDown = (rp) => (rp.id === K.id ? P.dead : rp.dead); // (one's own entry in K.players never says it)
     // (id: who would open it. -1: one whose place is kept after a cut line - a deal's chest, event.js)

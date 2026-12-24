@@ -44,9 +44,9 @@
 
   function sellGun(w, withAtts) {
     const p = P(), i = p.weapons.indexOf(w); if (i < 0) return;
-    let v = PW.weaponValue(w), kept = 0; // (kept: the attachments that went into the bag; the rest were laid at your feet, which IV.give says)
+    let v = PW.weaponValue(w), kept = 0; // (kept: the attachments that went into the bag, never onto another gun by themselves: GM.attOff; the rest were laid at your feet, which IV.give says)
     const atts = Object.values(w.atts || {}).filter((a) => G.ATT_BY_ID[a]);
-    if (withAtts) { v += atts.reduce((s, a) => s + PW.attValue(a), 0); } else for (const a of atts) if (G.Inv.give(p, 'att', a, 1)) kept++;
+    if (withAtts) { v += atts.reduce((s, a) => s + PW.attValue(a), 0); } else for (const a of atts) if (GM().attOff(a)) kept++;
     w.atts = {};
     const wasCur = p.weapon === w;
     p.weapons.splice(i, 1);
@@ -62,7 +62,7 @@
   }
   function sellMelee() {
     const p = P(), m = p.melee, v = PW.meleeValue(m);
-    if (m.atts && m.atts.core && G.Inv.give(p, 'att', m.atts.core, 1)) { setTimeout(() => G.ui.toastSmall(`🗃️ ${G.ATT_BY_ID[m.atts.core].name}をインベントリへ移した`), 0); } // (its 属性コア goes to the inventory)
+    if (m.atts && m.atts.core && GM().attOff(m.atts.core)) { setTimeout(() => G.ui.toastSmall(`🗃️ ${G.ATT_BY_ID[m.atts.core].name}をインベントリへ移した`), 0); } // (its 属性コア goes to the inventory)
     p.melee = G.weapons.makeMelee(G.BARE_MELEE || 'fists');
     if (p.meleeMode) G.weapons.melee.equip(false);
     pay(v, m.def.name);

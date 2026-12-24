@@ -589,7 +589,9 @@
       return `<div class="mc-kinds"><span class="mc-lab">${label}</span><div class="mc-chips">${ks.map((x) => {
         const mine = x.base || x.free || own[x.key], body = show(x);
         const on = t === 'gun' || t === 'melee' ? (x.base ? !cur : cur === x.key) : t === 'skill' ? kit.skill === x.id : t === 'ult' ? kit.ult === x.id : t === 'core' ? kit.atts.core === x.id : t === 'gren' ? (x.id ? !!kit.gren && kit.gren.id === x.id : !kit.gren) : t === 'optic' ? (kit.atts.optic || null) === (x.id || null) : false;
-        const act = mine ? (on ? `<span class="mc-on">${W.picked}</span>` : `<button class="btn small" data-pick="${t}" data-k="${x.key || ''}">${W.pick}</button>`)
+        // (one the grade does not reach yet gives nothing to start with - M.kitOf takes the class's own - so it is not there to pick)
+        const able = t === 'gun' ? !!M.pieceAt(x, g) : t === 'melee' ? !!M.pieceAt(x, mg) : true;
+        const act = mine ? (on ? `<span class="mc-on">${W.picked}</span>` : `<button class="btn small" data-pick="${t}" data-k="${x.key || ''}"${able ? '' : ' disabled'}>${W.pick}</button>`)
           : `<button class="btn small mt-buy${m.pts >= M.kindPrice(c.id, x.key) ? '' : ' poor'}" data-k="${x.key}" data-buyk="1">${W.buy} <i>${W.icon}${U.fmt(M.kindPrice(c.id, x.key))}</i></button>`;
         return `<div class="mc-chip${on ? ' on' : ''}${mine ? '' : ' locked'}">${body}<div class="mc-ca">${act}${!x.base && own[x.key] ? `<button class="mt-ref" data-refk="${x.key}">${W.refund}</button>` : ''}</div></div>`;
       }).join('')}</div></div>`;

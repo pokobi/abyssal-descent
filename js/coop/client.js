@@ -92,9 +92,13 @@
     // a chest set down by an event (anyone's): the same one, at the same place in the world's list, as on the host
     K.handlers.chn = function (m) {
       const w = G.world; if (!w || m.ar !== GM.area) return;
-      const a = m.a;
+      const a = m.a, was = w.interactables[m.i];
+      // (set down while this page was still making the area, and told of again with the rest as it came in: sync.js catchUp. One that comes
+      // after others this page has not been told of yet is left for that: put down now, it would go by another chest's number)
+      if (was && was.type === 'chest' && was.tier === a[4] && Math.abs(was.pos.x - a[0]) < 0.02 && Math.abs(was.pos.z - a[1]) < 0.02) return;
+      if (m.i > w.interactables.length && K._lateW === w) return;
       pch.call(G.Props, w, a[0], a[1], a[2], a[3], a[4]); w.flushDeferred();
-      G.fx.smoke(V(a[0], a[2], a[1]), 8, 1, 0x8a7a50, 0.5, 1);
+      if (!m.q) G.fx.smoke(V(a[0], a[2], a[1]), 8, 1, 0x8a7a50, 0.5, 1);
       if (w.interactables.length - 1 !== m.i) console.warn('coop: an event chest is at another place in the list here', w.interactables.length - 1, m.i);
     };
     // the waves stay the host's: the objective is kept for its look and the panel shows what the host says
@@ -157,6 +161,7 @@
       K._lootK = typeof m.lk === 'number' ? { a: m.n, k: m.lk } : null; // (each one's share of a foe's things here: host.js scaleFoes)
       if (m.snap) G.save.data.records.runs = Math.max(0, (G.save.data.records.runs || 0) - 1);
       try { K.started(); G.Run.set(m.diff, m.lv); G.Run._nextLegacy = !!m.of; G.Run.nextFields = m.fl || null; sr.call(GM, { id: m.diff, lv: m.lv }, 0); } finally { fromHost = false; G.Run.nextFields = null; }
+      K._lateW = G.world;
       K.takeRunState(m);
       if (m.ob && GM.area === m.n) K.handlers.o(m.ob); // (the fight's panel as the host has it, before its next beat)
       // (into a fight under way, the foes perhaps at the door and at full enrage, while this page is still getting up: the moment's grace
@@ -729,7 +734,7 @@
       E0.lv = m.lv; E0.dmg = m.d; E0.tm = m.tm;
       if (m.on !== undefined) enH = { on: !!m.on, t: +m.et || 0, g: +m.g || 0, st: +m.st || 20, ar: m.ar, at: performance.now() };
     };
-    K.handlers.clear = function (m) { if (!GM.run) return; if (m.late && m.boss && G.world) BS.hideProps(G.world); if (GM.stage === 'trial') { if (!GM.areaCleared) { K._net = true; try { G.Areas.finishTrial(); } finally { K._net = false; } } return; } if (!GM.areaCleared) { const O = GM.objective; if (O && O.kind === 'ritual' && O.altars) O.altars.forEach((a) => altarFinished(a, !!m.late)); GM.clearArea({ boss: !!m.boss, noPay: !!m.late }); } }; // (a rite ends only with every altar done: the last one's word can come after the clear)
+    K.handlers.clear = function (m) { if (!GM.run) return; if (m.boss && G.world && (m.late || K._bossW !== G.world)) BS.hideProps(G.world); if (GM.stage === 'trial') { if (!GM.areaCleared) { K._net = true; try { G.Areas.finishTrial(); } finally { K._net = false; } } return; } if (!GM.areaCleared) { const O = GM.objective; if (O && O.kind === 'ritual' && O.altars) O.altars.forEach((a) => altarFinished(a, !!m.late)); GM.clearArea({ boss: !!m.boss, noPay: !!m.late }); } }; // (a rite ends only with every altar done: the last one's word can come after the clear)
     K.handlers.engage = () => K.toHall();
     K.handlers.wipe = function () { K.ended('全滅', `エリア ${GM.area} で倒れた`); };
     // ---------------- the guardian as a puppet ----------------
@@ -742,6 +747,7 @@
       if (nb > 1) BS.hpShare = 1 / nb;
       BS._mbIdx = bi;
       let b; try { b = K.seeded(m.seed, () => bs.call(BS, m.id, m.level, G.world)); } finally { BS.hpShare = 1; BS._mbIdx = 0; }
+      K._bossW = G.world; // (it has stood on this page: what stood in its stead went with its coming)
       if (nb > 1) { BS.place(b, bi, nb); BS.active = BS.list.find((q) => q && !q._gone) || b; }
       b.maxHp = m.mx; b.hp = m.hp;
       b.mbI = bi;
@@ -783,8 +789,9 @@
         b.linked = !!m.lk;
         b.K.forEach((q, i) => {
           const s = m.kn[i]; if (!s) return;
-          const dn = !!s[0];
-          if (dn !== q.down) G.ui.toast(dn ? `${q.name}が膝をついた！` : `${q.name}が復活した…！`, dn ? 'good' : 'warn');
+          const dn = !!s[0], o = b.K[1 - i], os = m.kn[1 - i];
+          // (as the host is told it, bosses2.js knightDown: the other one to be felled too, and how soon. Both down is the end of them: nothing said)
+          if (dn !== q.down && !(dn && os && os[0])) G.ui.toast(dn ? `${q.name}が膝をついた！ ${Math.round(s[1])}秒以内に${o.name}も倒せ！` : `${q.name}が復活した…！`, dn ? 'good' : 'warn');
           q.down = dn; q.reviveT = s[1]; q.enraged = !!s[2];
           if (q.glowM) q.glowM.emissiveIntensity = dn ? 1 : 3;
         });

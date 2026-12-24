@@ -360,7 +360,7 @@
 // ================================================================ 全弾発射・時止め・亡者の軍勢・巨人化・断罪: their upgrades
 // (skillaug.js UQ2, read with A.skm). castUlt above calls A.ultC as each goes off (and puts the ones that are only numbers into its own
 // temp); the rest is hooked here - a hit, a kill, a shot, a melee blow, each frame - and dropped with an area left. The places they
-// reach into: weapons.js (W.switchK, s.burst), melee.js (W.meleeReach, W.onHeavy), abilities.js (summonSkeleton's o), enemies.js
+// reach into: weapons.js (W.switchK, s.hitBlast), melee.js (W.meleeReach, W.onHeavy), abilities.js (summonSkeleton's o), enemies.js
 // (C.tauntOf), combat.js (C.dropProjectile); the second yank of 断罪: castanim_ults.js u_execution_again
 (function () {
   const A = G.abilities, U = G.U, V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0), UP = new THREE.Vector3(0, 1, 0);
@@ -376,7 +376,7 @@
   // 冷えた銃身 (recoil and spread -50%) and 鋼芯弾 (+1 pierce): in its own temp (castUlt). 持ち替え無用 (as it goes off the magazines of the
   // other guns you carry full; while it lasts a gun comes up in SWAP.k of the time: weapons.js W.switchK), 爆ぜる弾 (every BOOM.n-th shot
   // while it lasts a round that bursts where it strikes, a foe or the wall it stops at: BOOM.r m, BOOM.k of its damage - weapons.js
-  // s.burst, its tracer orange), 尽きぬ弾雨 (each foe killed while it lasts: STORM.t s more of it)
+  // s.hitBlast, its tracer orange), 尽きぬ弾雨 (each foe killed while it lasts: STORM.t s more of it)
   const SWAP = { k: 0.5 }, BOOM = { n: 5, r: 2.5, k: 0.5 }, STORM = { t: 0.5 };
   let boomN = 0;
   X.armory = function (m) {
@@ -392,7 +392,7 @@
   W.switchK = () => (on('ult_armory') && skm('ult_armory').x_swap ? SWAP.k : 1);
   const shoot0 = W.shoot;
   W.shoot = function (w, s) {
-    if (on('ult_armory') && skm('ult_armory').x_boom && ++boomN >= BOOM.n) { boomN = 0; s = Object.assign({}, s, { burst: { r: BOOM.r, k: BOOM.k } }); }
+    if (on('ult_armory') && skm('ult_armory').x_boom && ++boomN >= BOOM.n) { boomN = 0; s = Object.assign({}, s, { hitBlast: { r: BOOM.r, k: BOOM.k } }); }
     return shoot0.apply(this, [w, s].concat(Array.prototype.slice.call(arguments, 2)));
   };
   function stormKill(e) {

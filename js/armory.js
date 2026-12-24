@@ -243,7 +243,7 @@
     const rars = [...new Set(all.map((o) => o.rarity))].sort((a, b) => ORD.indexOf(a) - ORD.indexOf(b));
     const list = byRar(all.filter((o) => (ui.kf === 'all' || o.cat === ui.kf) && (ui.rf === 'all' || o.rarity === ui.rf)));
     const nK = all.filter((o) => known(melee ? 'melee' : 'weapon', o, kit)).length;
-    const where = (o) => { if (melee) return d.m && d.m.id === o.id ? '近接' : ''; const i = d.g.findIndex((x) => x && x.id === o.id); return i >= 0 ? `${i + 1}に持つ` : ''; };
+    const where = (o) => { if (melee) return d.m && d.m.id === o.id ? '近接' : ''; const at = [0, 1].filter((i) => d.g[i] && d.g[i].id === o.id); return at.length ? `${at.map((i) => i + 1).join('・')}に持つ` : ''; };
     let h = `<div class="ar-bar"><i>入れる枠</i>${chip('ws:0', '1', ui.ws === 0)}${chip('ws:1', '2', ui.ws === 1)}${chip('ws:m', '近接', melee)}`;
     // (the rarity of the one in that slot: its own and each it can be raised to)
     if (def) h += `<i>所持武器のレアリティ</i>${AR.rars(def).map((r) => chip('wr:' + r, rname(r), cur.rar === r, { rc: R(r) })).join('')}`;

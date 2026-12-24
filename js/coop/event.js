@@ -155,16 +155,9 @@
       } catch (e) { console.error(e); }
     }, 100);
 
-    // a newcomer is told how the room stands (the chests set down before anyone was here first, in the world's order: sync.js, host.js chestOut)
+    // a newcomer is told how the room stands (the chests set down here first: sync.js)
     const cu = K.catchUp;
     K.catchUp = function (to) {
-      try {
-        if (GM.stage === 'event') G.world.interactables.forEach((it, i) => {
-          if (it.type !== 'chest' || !it.deal) return;
-          if (!K._chn || K._chn.w !== G.world) K._chn = { w: G.world, l: [] };
-          if (!K._chn.l.some((c) => c.i === i)) { K._chn.l.push({ t: 'chn', a: [it.pos.x, it.pos.z, it.pos.y - 0.5, it.mesh ? it.mesh.rotation.y : 0, it.tier], i, ar: GM.area }); K._chn.l.sort((a, b) => a.i - b.i); }
-        });
-      } catch (e) { console.error(e); }
       if (cu) cu.call(K, to);
       try { push(); const m = snap(); if (m) K.send(m, to); } catch (e) { console.error(e); }
     };

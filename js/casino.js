@@ -519,11 +519,12 @@
     for (const m of K.list) if (!m.play) consider(m.at, m.kind === 'slot' ? 0.55 : m.kind === 'table' ? 1.1 : 1.0, m.look || (m.look = { type: 'casino', m, prompt: CZ.prompt }), m.kind === 'slot' ? 2.6 : 3.4);
   };
   CZ.prompt = function (best, I) {
-    const m = best.m, L = CZ.left(), c = G.U.fmt(CZ.cost(m.kind)) + '🪙';
-    const o = m.kind === 'slot' ? { icon: '🎰', name: 'スロット', cat: L.s > 0 ? `${c}・残り${L.s}回` : '終了', action: '回す' }
-      : m.kind === 'lot' ? { icon: '📦', name: '宝箱くじ', cat: L.n > 0 ? `${c}・残り${L.n}回` : '売り切れ', action: '引く' }
-        : { icon: '🎲', name: 'ルーレット', cat: `${c}・${Math.round(OD.table.win * 100)}%で${OD.table.mul}倍`, action: '賭ける' };
-    G.ui.showInteract({ key: 'cz' + m.i + o.cat, icon: o.icon, name: o.name, rc: '#e0a040', cat: o.cat, desc: '', action: o.action });
+    // (its price at the foot, red while the coins are short: no key is shown then, nor with no turns left)
+    const m = best.m, L = CZ.left(), cost = CZ.cost(m.kind), short = coins() < cost, over = m.kind === 'slot' ? L.s <= 0 : m.kind === 'lot' && L.n <= 0;
+    const o = m.kind === 'slot' ? { icon: '🎰', name: 'スロット', cat: over ? '終了' : `残り${L.s}回`, action: '回す' }
+      : m.kind === 'lot' ? { icon: '📦', name: '宝箱くじ', cat: over ? '売り切れ' : `残り${L.n}回`, action: '引く' }
+        : { icon: '🎲', name: 'ルーレット', cat: `${Math.round(OD.table.win * 100)}%で${OD.table.mul}倍`, action: '賭ける' };
+    G.ui.showInteract({ key: 'cz' + m.i + o.cat + cost + (short ? 'x' : ''), icon: o.icon, name: o.name, rc: '#e0a040', cat: o.cat, desc: '', price: over ? undefined : cost, afford: !short, action: over || short ? null : o.action });
     if (I.hit('interact')) CZ.use(m);
   };
 })();

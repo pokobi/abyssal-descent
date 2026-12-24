@@ -147,7 +147,7 @@
         if (document.activeElement !== input) input.focus();
         const qn = /^Digit[1-9]$/.test(e.code) && !input.value ? +e.code.slice(5) : 0;
         if (qn && qn <= QUICK.length) { e.preventDefault(); say(QUICK[qn - 1]); closeChat(); return; }
-        if (e.code === 'Enter') {
+        if (e.code === 'Enter' || e.code === 'NumpadEnter') {
           e.preventDefault();
           const x = input.value.trim();
           if (x) say(x);
@@ -156,7 +156,7 @@
         return;
       }
       if (e.repeat || GM.state !== 'playing' || tut()) return;
-      if (e.code === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); K.clearKeys(); K.chatting = true; input.style.display = 'block'; quick.style.display = 'flex'; log.classList.add('up'); input.focus(); }
+      if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); e.stopImmediatePropagation(); K.clearKeys(); K.chatting = true; input.style.display = 'block'; quick.style.display = 'flex'; log.classList.add('up'); input.focus(); }
     }, true);
     for (const t of ['keyup', 'keypress']) window.addEventListener(t, (e) => { if (K.chatting) e.stopImmediatePropagation(); }, true);
 
@@ -301,7 +301,7 @@
     P.holdsStill = () => rvT > 0 && I.down('interact') && !P.dead;
     const specOrder = () => [...K.players.values()].filter((p) => p.id !== K.id && !p.dead && (!K.boutOn() || K.boutIn(p.id)));
     let specI = 0, specId = -1; // (how many further on; the one watched)
-    window.addEventListener('mousedown', () => { if (K.live && P.dead && !K.screenUp()) specI++; }); // (a click on a screen is the screen's)
+    window.addEventListener('mousedown', (e) => { if (e.button === 0 && K.live && P.dead && !K.screenUp()) specI++; }); // (a click on a screen is the screen's; the wheel's and the side buttons' are the ping's and other keys')
     // (a phone: the view's finger brings no mouse events - mobile.js prevents them - so a short tap on the view itself, #m-look, switches;
     // the buttons and tiles over it do not)
     let specTap = null;

@@ -343,14 +343,19 @@
       <div><div class="mt-sec">${same(v, R.cur) ? '選んでいる難易度' : '見ている難易度'}</div><div class="ls-det" style="--dc:${look(v).col}">${detailHTML(v)}</div></div></div>
       ${recs}`;
   }
+  // (left / right go through the extra's levels alone: named only while one of them is read out)
+  const hint = () => (locked() ? '' : `↑↓ 難易度${(view || R.cur).id === 'extra' ? '　←→ 段' : ''}`);
   function draw(first) {
     const b = body();
     if (first || !doc.querySelector('#screens .ls-a')) {
       const H = HU(), head = H ? H.title('stele', '難易度の碑') : '<h2>難易度の碑</h2>';
       const s = G.ui.screen(`<div class="panel mt-wrap ls-a">${head}<div class="ls-a-body">${b}</div>
-        <div class="mt-foot"><span class="ls-hint">${locked() ? '' : '↑↓ 難易度　←→ 段'}</span><span class="hs-sp"></span><button class="btn" id="ls-close" data-esc>↩ 閉じる</button></div></div>`, 'dim mt-screen');
+        <div class="mt-foot"><span class="ls-hint">${hint()}</span><span class="hs-sp"></span><button class="btn" id="ls-close" data-esc>↩ 閉じる</button></div></div>`, 'dim mt-screen');
       wire(s);
-    } else G.ui.morph(doc.querySelector('#screens .ls-a-body'), b);
+    } else {
+      G.ui.morph(doc.querySelector('#screens .ls-a-body'), b);
+      const h = doc.querySelector('#screens .ls-hint'); if (h && h.textContent !== hint()) h.textContent = hint();
+    }
   }
   function wire(s) {
     if (s._lsWired) return; s._lsWired = 1; // (the screen drawn again in place keeps its node and these listeners)

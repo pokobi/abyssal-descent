@@ -49,6 +49,9 @@
       aura.userData.col.material.opacity = 0.18 + Math.sin(performance.now() / 180) * 0.06;
     }
 
+    // (told to the one whose turn is next, on its own machine)
+    const soon = () => G.ui.toast('⚔ まもなくあなたの決闘　金色の閃光に合わせて構える', 'warn');
+
     if (host) {
       // ---------------- the host: runs the duel ----------------
       let pend = null, syT = 0, wgT = 0;
@@ -75,7 +78,7 @@
         if (!live.includes(d.who)) { const n = nextOf(d.who); if (n !== null) D.switchTo(n); return; }
         if (live.length < 2 || d.st !== 'fight') return;
         const n = nextOf(d.who); if (n === null) return;
-        if (!d.warned && d.slotT >= D.SLOT - 2) { d.warned = true; d.note = `次の決闘：${D.nameOf(n)}（2秒後）`; K.send({ t: 'dnx', id: n }); }
+        if (!d.warned && d.slotT >= D.SLOT - 2) { d.warned = true; d.note = `次の決闘：${D.nameOf(n)}（2秒後）`; K.send({ t: 'dnx', id: n }); if (n === K.id) soon(); }
         if (d.slotT >= D.SLOT) D.switchTo(n);
       }
       const bu = BS.update;
@@ -122,7 +125,7 @@
         s.parried = true; D.parried(d, s, false);
       };
       K.handlers.dsw = function (m) { const d = D.cur; if (!d) return; d.t = m.ti; D.switchTo(m.w); d.readUntil = m.r; d.note = ''; };
-      K.handlers.dnx = function (m) { const d = D.cur; if (!d) return; d.note = `次の決闘：${D.nameOf(m.id)}（2秒後）`; if (m.id === K.id) G.ui.toast('⚔ まもなくあなたの決闘　金色の閃光に合わせて構える', 'warn'); };
+      K.handlers.dnx = function (m) { const d = D.cur; if (!d) return; d.note = `次の決闘：${D.nameOf(m.id)}（2秒後）`; if (m.id === K.id) soon(); };
       K.handlers.dbr = function (m) { const b = BS.at(m && m.bi); if (b) D.breakFx(b); };
       K.handlers.den = function (m) { const b = bossOk(m.bi | 0); if (b) { b.duelSt.wg = m.g; b.duelSt.wgMax = m.gm; } if (D.cur) D.finish(!!m.b); };
       K.handlers.dwg = function (m) { const b = bossOk(m.bi | 0); if (b && !D.cur) { b.duelSt.wg = m.g; b.duelSt.wgMax = m.gm; } };

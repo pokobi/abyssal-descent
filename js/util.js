@@ -140,6 +140,11 @@ window.G = window.G || {};
     }
     return lines.join(opt && opt.inline ? ' ' : '<br>');
   };
+  // fn, once what it says can be read: while the game still loads, the screen is dark between areas or the page is out of sight, it waits
+  U.whenSeen = (fn) => {
+    const has = (id, c) => { const e = document.getElementById(id); return !!e && e.classList.contains(c); };
+    if (!G.ui || !G.ui.el || !has('loading', 'done') || has('fade', 'on') || document.hidden) setTimeout(() => U.whenSeen(fn), 500); else fn();
+  };
   U.V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0); // (the short Vector3 every module uses)
   U.esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -271,13 +276,15 @@ window.G = window.G || {};
             v = txt(cur);
           } catch (e) { /* written as it is */ }
         }
-        localStorage.setItem(SAVE_KEY, v); this._raw = v; this._mem = mem;
+        localStorage.setItem(SAVE_KEY, v); this._raw = v; this._mem = mem; this.refused = false;
       } catch (e) { this.failed(); /* storage unavailable */ }
     },
-    // a write the browser refused (no room left, or its storage shut off): said once a page, in play - what is played on would be lost unseen
-    failed() {
-      if (this._told || !G.ui || !G.ui.toast || !G.game || G.game.state !== 'playing') return;
-      this._told = true; G.ui.toast('⚠ 保存に失敗　ブラウザの保存設定と空き容量を確認', 'warn');
+    // a write the browser refused (no room left, or its storage shut off): said once a page - what is played on would be lost unseen
+    // (refused: the last write was not taken; runRefused: the last record of a run, game.js GM.saveRun - what the closing screen says goes by it, ui.js UI.quitScreen)
+    failed(run) {
+      this[run ? 'runRefused' : 'refused'] = true;
+      if (this._told) return;
+      this._told = true; U.whenSeen(() => G.ui.toast('⚠ 保存に失敗　ブラウザの保存設定と空き容量を確認', 'warn'));
     },
     // what: 'settings' (options and key bindings), 'progress' (codex, records, clears, the saved run) or 'all'. The page reloads afterwards.
     reset(what) {

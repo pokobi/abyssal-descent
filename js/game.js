@@ -105,11 +105,12 @@
       // (a boon pick is a forced choice and stays as it is; the key-binding screen keeps Esc for cancelling a key capture)
       if (e.code === 'Escape' && !e.repeat && GM.state !== 'playing' && GM.state !== 'resuming' && GM.state !== 'buff' && !document.querySelector('#screens .kc-btn.wait')) {
         // every screen has one button that leaves it (cancel / back / end the deal / resume): Esc presses it
-        const cancel = document.querySelector('#screens :is(#c-cancel, #pw-close, #alch-close, #cx-back, #h-back, #s-back, #rs-back, #rs-no, #kc-back, #st-back, #df-back, #p-resume)') || document.querySelector('#dv-close');
+        const cancel = document.querySelector('#screens :is(#c-cancel, #pw-close, #pb-close, #alch-close, #cx-back, #h-back, #s-back, #rs-back, #rs-no, #kc-back, #st-back, #df-back, #p-resume)') || document.querySelector('#dv-close');
         if (cancel) { e.preventDefault(); GM.escCloseT = performance.now(); cancel.click(); }
       }
       // I = pause menu toggle (Esc sometimes gets swallowed by the browser while the pointer is locked)
-      if (e.code === 'KeyI' && !e.repeat && !(e.target && e.target.tagName === 'INPUT')) {
+      // (not while a box is typed in; a slider or a tick box touched last does not hold the key back)
+      if (e.code === 'KeyI' && !e.repeat && !I.typing(e.target)) {
         if (GM.state === 'playing') { e.preventDefault(); GM.state = 'paused'; I.exitLock(); G.ui.statusOverlay(false); G.ui.pause(); }
         else if (GM.state === 'paused') { e.preventDefault(); GM.resume(); }
       }
@@ -943,8 +944,10 @@
   // is closed - or 戻る, back to the screen it was asked from (back)
   GM.quitGame = function (back) {
     try { G.save.write(); } catch (e) { console.warn('quit: save', e); }
+    GM.quitting = true; // (until the closing screen is up: a window closing here closes unasked, input.js beforeunload)
     try { window.close(); } catch (e) { /* not a window this page may close */ }
     setTimeout(() => {
+      GM.quitting = false;
       if (window.closed) return;
       I.exitLock();
       if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock();
@@ -1107,8 +1110,8 @@
       const d = Object.assign({ v: 1, t: Date.now(), seed: GM.seed, area: n, kind, route: GM.route || [], run: GM.run }, GM.playerSnap());
       if (GM.rewardPending) d.rp = GM.rewardPending; // (a boon carried through the gate into this area: enterArea)
       if (kind === 'boss') d.bossIds = G.bosses.setFor(n).slice(); // (resumed, the hall holds the same guardians: runplan.js R.keepBoss)
-      localStorage.setItem(GM.runKey(), JSON.stringify(U.plain(d, 'save')));
-    } catch (e) { console.error('saveRun', e); G.save.failed(); /* storage unavailable: the run simply can't be resumed */ }
+      localStorage.setItem(GM.runKey(), JSON.stringify(U.plain(d, 'save'))); G.save.runRefused = false;
+    } catch (e) { console.error('saveRun', e); G.save.failed(true); /* storage unavailable: the run simply can't be resumed */ }
   };
   // (2026-12-20: the boons and rounds that went when the statuses came to ride on the elements: a run saved before reads them as
   // those that took their places - the ids, wherever they stand in the save, as values or as keys)
@@ -1122,7 +1125,7 @@
     return o;
   };
   GM.loadRun = function (s) { if (!(s || GM.slot)) return null; try { const d = JSON.parse(localStorage.getItem(GM.runKey(s)) || 'null'); return d && d.v === 1 ? GM.renameOld(d) : null; } catch (e) { return null; } };
-  GM.clearRun = function (s) { if (!(s || GM.slot)) return; if (G.Tabs) G.Tabs.free(s || GM.slot); try { localStorage.removeItem(GM.runKey(s)); } catch (e) { /* ignore */ } };
+  GM.clearRun = function (s) { if (!(s || GM.slot)) return; if (G.Tabs) G.Tabs.free(s || GM.slot); try { localStorage.removeItem(GM.runKey(s)); } catch (e) { /* ignore */ } if (!s || s === GM.slot) G.save.runRefused = false; }; // (over: nothing of it is left to be kept)
   GM.continueRun = function (s) {
     const d = GM.loadRun(s); if (!d) return;
     // (as startRun: what was under way in the hall - an item in the hands, a throwable held, the time slowed - is put down first)
@@ -2389,12 +2392,16 @@
     } }; });
     opts.push({ icon: '✖', label: o.cancelLabel || 'やめる', sub: o.cancelSub || '', out: true, onPick: () => { if (o.onCancel) o.onCancel(); } });
     modal('🏺 遺物が満杯 — 入れ替える遺物を選ぶ', `${ob.icon} <b>${ob.name}</b>：${ob.desc}<br>遺物は3つまで。手放す遺物を選んでください。`, opts, { pick: true, note: o.cancelSub });
+    // (o.onBack: the button at the foot, and Esc, go back to where the relic was chosen, nothing lost; only the row above turns it down. A
+    // phone's one button is that row)
+    const foot = o.onBack && !window.G_MOBILE && document.querySelector('#screens #c-cancel');
+    if (foot) foot.onclick = () => { G.sfx.ui('click'); o.onBack(); };
   };
   GM.relicCount = () => [...P.buffs.keys()].filter((id) => G.BUFF_BY_ID[id] && G.BUFF_BY_ID[id].cat === 'relic').length;
   // the stand of kind 'forge': one re-roll of an armour enchantment (forge.js), at the armour workshop's price for the piece chosen;
   // from the cheapest piece to the dearest
   GM.forgeTargets = () => G.Forge.rerollTargets();
-  GM.forgeRange = function () { const c = GM.forgeTargets().map(G.Forge.rerollCost); return c.length ? [Math.min(...c), Math.max(...c)] : [0, 0]; };
+  GM.forgeRange = function () { const c = GM.forgeTargets().map((it) => G.Forge.rerollCost(it)); return c.length ? [Math.min(...c), Math.max(...c)] : [0, 0]; };
   GM.priceLabel = (o) => (o.free || (o.kind === 'forge' && G.Meta && G.Meta.free('forge')) ? '無料！' : o.kind === 'forge' || o.kind === 'tome' ? (() => { const [a, b] = o.kind === 'forge' ? GM.forgeRange() : GM.tomeRange(); return !b ? '—' : a === b ? U.fmt(a) : `${U.fmt(a)}~${U.fmt(b)}`; })() : U.fmt(o.price));
   GM.offerPrice = function (kind, obj) {
     if (kind === 'forge') return GM.forgeRange()[0];
@@ -2686,8 +2693,8 @@
       }
     } else if (best.type === 'fountain') {
       const F = GM.FOUNTAIN, used = !!GM.shop.fountUsed, cost = GM.fountainCost(), full = P.hp >= P.stats.maxHp;
-      G.ui.showInteract({ key: 'fount' + coins + Math.round(P.hp) + (used ? 'u' : ''), icon: '⛲', name: '癒しの泉', rc: '#a8e8ff', cat: used ? 'もう涸れている' : `最大HPの${Math.round(F.frac * 100)}%（${Math.round(GM.fountainHeal())}）回復する`,
-        desc: used ? 'ここではもう飲めない' : `1回のみ · 現在 HP ${Math.ceil(P.hp)} / ${P.stats.maxHp}`, price: used ? undefined : cost, afford: !used && coins >= cost && !full, action: used ? null : '飲む' });
+      G.ui.showInteract({ key: 'fount' + coins + Math.round(P.hp) + (used ? 'u' : full ? 'f' : ''), icon: '⛲', name: '癒しの泉', rc: '#a8e8ff', cat: used ? 'もう涸れている' : `最大HPの${Math.round(F.frac * 100)}%（${Math.round(GM.fountainHeal())}）回復する`,
+        desc: used ? 'ここではもう飲めない' : `1回のみ · ${full ? 'HPは最大' : `現在 HP ${Math.ceil(P.hp)} / ${P.stats.maxHp}`}`, price: used ? undefined : cost, afford: coins >= cost, action: used || full ? null : '飲む' });
     } else if (best.type === 'sell') {
       G.ui.showInteract({ key: 'sell' + coins, icon: '⚖️', name: '買取屋', rc: '#e0c070', cat: `アイテムを売却（買値の${Math.round(G.Pawn.RATE * 100)}%）`, desc: '', action: '売る' });
     } else if (best.type === 'workshop') {
@@ -2836,9 +2843,11 @@
       cat = '🪔 魂の灯火 · レジェンダリー'; note = `灯火 ${P.revives} → ${P.revives + 1}`;
     } else if (o.kind === 'attachment') {
       cat = `${G.ATT_SLOTS[ob.slot].icon} アタッチメント（${G.ATT_SLOTS[ob.slot].name}）`;
-      const ok = P.weapons.filter((pw) => G.attOk(ob, pw));
+      // (the same weapons as the purchase asks among, doInteract: a 属性コア fits the melee weapon too; one it is on already keeps its own)
+      const ok = P.weapons.concat(ob.slot === 'core' && P.melee ? [P.melee] : []).filter((pw) => G.attOk(ob, pw)), on = ok.length === 1 && ok[0].atts[ob.slot];
       if (!ok.length) note = '⚠ 今の武器には装着できない · インベントリへ';
-      else if (ok.length === 1) { note = `装着先：${ok[0].def.icon} ${ok[0].def.name}`; if (ok[0].atts[ob.slot]) note += ` — ${G.ATT_BY_ID[ok[0].atts[ob.slot]].name} と交換・外したアタッチメントはインベントリへ`; }
+      else if (on && G.attBase(on) === ob.id) note = `装着中：${ok[0].def.icon} ${ok[0].def.name} · 購入品はインベントリへ`;
+      else if (ok.length === 1) { note = `装着先：${ok[0].def.icon} ${ok[0].def.name}`; if (on) note += ` — ${G.ATT_BY_ID[on].name} と交換・外したアタッチメントはインベントリへ`; }
       else note = '購入時に装着する武器を選択';
     } else if (o.kind === 'item') {
       cat = `${G.ITEM_CAT[ob.cat].icon} ${G.ITEM_CAT[ob.cat].name}`;
@@ -3436,7 +3445,7 @@
         // the boon choice is an overlay: the world keeps running and WASD still moves while the cursor picks a card;
         // number keys do nothing here (cards are picked with the mouse / wheel + Enter) and E/skills/items stay idle: of the keys pressed,
         // only the movement actions' are left (wherever they are bound - a skill or the flask moved to another key stays idle too)
-        const api = G.InvUI.isOpen() ? null : G.ui._buffApi; // looking at the inventory: the cards behind it don't react
+        const api = G.InvUI.isOpen() || G.ui.over ? null : G.ui._buffApi; // looking at the inventory, or asked something over the cards (ui.js UI.over): the cards behind it don't react
         if (api) {
           if (I.wheel) api.move(Math.sign(I.wheel));
           // (a phone's finger on another card is a press of the mouse too, and there the button under the cards is what takes one)

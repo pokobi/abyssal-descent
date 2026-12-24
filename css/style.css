@@ -238,7 +238,13 @@ button { font-family: inherit; }
 #feed div { padding: 3px 10px; background: var(--panel); border-right: 3px solid var(--gold); font-size: 13px; animation: feedin .25s, fadeout .5s 2.4s forwards; white-space: nowrap; }
 #feed div.hs { border-color: #ffd34a; }
 #feed div.big { font-size: 16px; font-weight: 900; border-color: #ff8a3a; }
-#toasts { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+/* (a box of its own after #screens, not in the HUD: what is said while a screen is up, or with the HUD away - the title, a run's end - is
+   read too. It takes no press. In play its place is set each frame, ui.js layoutCenter; over a screen - a menu, the cards to choose
+   from, the status sheet - it stands at the very top, off their words) */
+#toasts { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+html:is(.scr-up, .scr-sheet) #toasts { z-index: 45; } /* (over what a screen raises of its own, under the loading screen) */
+html:is(.scr-up, .scr-sheet) #toasts, #hud.hidden ~ #toasts { top: 9px !important; }
+html.lb-set #app > #toasts { visibility: visible !important; } /* (the settings over a shared game's own screens: js/coop/lobby.js hides the rest of the page there) */
 .toast { padding: 8px 18px; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; font-size: 15px; animation: toastin .3s, fadeout .5s 2.5s forwards; text-align: center; }
 .toast.warn { border-color: #e05a3a; color: #ffb3a0; }
 .toast.good { border-color: #6fbf62; }

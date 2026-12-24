@@ -11,6 +11,15 @@
   const R = (r) => (G.RARITY[r] ? G.RARITY[r].color : '#aaa');
   UI.R = R;
 
+  // ---- a question standing over whatever is up (coop/lobby.js UI.confirm: an invitation taken over a choice, a result, the fight) ----
+  // What is under it stays as it is and hears no key until it is answered: UI.over (the question's own keys, null without one) takes them
+  // all, here before any screen's own listener. Alt goes on to freeptr.js, which keeps it from the browser's menu
+  UI.over = null;
+  window.addEventListener('keydown', (e) => {
+    if (!UI.over || e.code === 'AltLeft' || e.code === 'AltRight') return;
+    e.stopImmediatePropagation(); UI.over(e);
+  }, true);
+
   const scrMarks = () => {
     const box = UI.el && UI.el.screens; if (!box) return;
     let up = false, dim = false, tome = false;
@@ -52,6 +61,7 @@
     UI.dirHits = [];
     // what is up in #screens, marked on the page for the style sheets (a mark, not a :has of #app - that wraps the whole page): any screen
     // (scr-up), a dimmed or solid one (scr-dim: the HUD's columns hidden, hud.css), the skill tome's live screen (scr-tome, style.css).
+    // (the status sheet is not in #screens: its own mark, scr-sheet, is set by UI.statusOverlay)
     // Kept by an observer, so a screen put or taken away from anywhere is followed; UI.screen and clearScreen set it at once too
     new MutationObserver(scrMarks).observe(UI.el.screens, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
     scrMarks();
@@ -1030,16 +1040,16 @@
   UI.shakeInteract = function () { const p = UI.el.interact; p.classList.remove('shake'); void p.offsetWidth; p.classList.add('shake'); };
   UI.showHud = function (on) { UI.el.hud.classList.toggle('hidden', !on); };
   UI.statusOverlay = function (on, force, compact) {
-    const o = UI.el.statusOv;
+    const o = UI.el.statusOv, mark = document.documentElement.classList;
     // (while the inventory is only drawn, unseen, the column is its own and is put away with it: invui.js ghost. A pause leaves it be;
     // the status sheet shown for real puts the drawing away first)
-    if (!on) { if (UI._ghost) return; if (!o._parked) o.classList.add('hidden'); if (G.StatusUI) G.StatusUI.unmount(); UI.tt.style.display = 'none'; return; }
+    if (!on) { mark.remove('scr-sheet'); if (UI._ghost) return; if (!o._parked) o.classList.add('hidden'); if (G.StatusUI) G.StatusUI.unmount(); UI.tt.style.display = 'none'; return; }
     if (UI._ghost && G.InvUI && G.InvUI.endGhost) G.InvUI.endGhost();
     // holding Tab auto-repeats keydown: only build the sheet once per press, otherwise it keeps jumping back to the top
     if (!o.classList.contains('hidden') && !o._parked && !force) return;
     if (o._inv) { o._inv = false; o._h = null; unplace(o); } // (the inventory's short sheet is replaced: the next inventory opening builds it again)
     const keep = o.scrollTop;
-    unpark(o); o.classList.remove('hidden');
+    unpark(o); o.classList.remove('hidden'); mark.add('scr-sheet'); // (what is said comes up over it: style.css #toasts)
     o.innerHTML = UI.statusHTML(compact);
     o.scrollTop = force ? keep : 0;
     if (G.StatusUI) G.StatusUI.mount(o);
@@ -1288,7 +1298,7 @@
   // the screen left standing when ゲーム終了 cannot close the window (a plain browser tab: game.js GM.quitGame). back: 戻る
   UI.quitScreen = function (back) {
     const s = UI.screen(`<div class="panel quit-panel">${G.HallUI ? G.HallUI.title('power', 'ゲーム終了') : '<h2>ゲーム終了</h2>'}
-      <div class="quit-line">記録は保存済み<br>このタブを閉じれば終了</div>
+      <div class="quit-line">${G.save.refused || G.save.runRefused ? '⚠ 記録を保存できなかった<br>ブラウザの保存設定と空き容量を確認' : '記録は保存済み<br>このタブを閉じれば終了'}</div>
       <div class="col"><button class="btn" id="q-back" data-esc>↩ 戻る</button></div></div>`, 'dim');
     s.querySelector('#q-back').onclick = () => back();
   };
@@ -1441,11 +1451,12 @@
   UI.keyConfig = function (back) {
     const I = G.input, S = G.save.data.settings;
     let waiting = null; // { a, i }
+    const plain = I.bareName; // (an action's name without its signs)
     const snap = () => { S.keys = S.keys || {}; for (const [a] of I.BIND_LIST) if (!Array.isArray(S.keys[a])) S.keys[a] = I.slots(a); };
     const done = () => { I.applyBinds(); G.save.write(); if (UI.buildAbilityRow && G.player && G.player.skills) UI.buildAbilityRow(); if (P && P === G.player && P.weapons && UI.el && UI.el.wSlots) UI.refreshWeapon(); };
     const render = () => {
       I.capturing = !!waiting;
-      const rows = I.BIND_LIST.map(([a, label]) => { const sl = I.slots(a); return `<div class="set-row kc-row"><span>${String(label).replace(/[\p{Extended_Pictographic}️‍]\s*/gu, '')}</span><span class="kc-btns">${[0, 1].map((i) => { const w = waiting && waiting.a === a && waiting.i === i; return `<button class="btn small kc-btn${w ? ' wait' : ''}" data-a="${a}" data-i="${i}">${w ? '入力待ち…' : I.codeName(sl[i])}</button>`; }).join('')}</span></div>`; }).join('');
+      const rows = I.BIND_LIST.map(([a, label]) => { const sl = I.slots(a); return `<div class="set-row kc-row"><span>${plain(label)}</span><span class="kc-btns">${[0, 1].map((i) => { const w = waiting && waiting.a === a && waiting.i === i; return `<button class="btn small kc-btn${w ? ' wait' : ''}" data-a="${a}" data-i="${i}">${w ? '入力待ち…' : I.codeName(sl[i])}</button>`; }).join('')}</span></div>`; }).join('');
       const s = UI.screen(`<div class="panel" style="width:min(680px,94vw);max-height:90vh">${G.HallUI ? G.HallUI.title('keys', 'キー設定') : '<h2>⌨️ キー設定</h2>'}
         <div class="kc-note">枠をクリックしてキー・ホイール・サイドボタンを入力してください。Esc で取消・右クリックで空にします。ほかの操作で使用中のキーはそちらから外れます。</div>
         <div class="pn-scroll">${rows}</div>
@@ -1464,9 +1475,11 @@
       e.preventDefault(); e.stopPropagation();
       if (e.code === 'Escape') { waiting = null; render(); return; }
       const { a, i } = waiting, code = e.code;
+      // (the action's other slot has this key already: both stay as they are)
+      if (I.slots(a)[1 - i] === code) { G.sfx.ui('click'); G.ui.toastSmall(`${I.codeName(code)} は割り当て済みです`); waiting = null; render(); return; }
       snap();
       const lost = [];
-      for (const [b, label] of I.BIND_LIST) for (let j = 0; j < 2; j++) if (S.keys[b][j] === code && !(b === a && j === i)) { S.keys[b][j] = null; if (b !== a) lost.push(label.replace(/^\S+\s/, '')); }
+      for (const [b, label] of I.BIND_LIST) for (let j = 0; j < 2; j++) if (b !== a && S.keys[b][j] === code) { S.keys[b][j] = null; lost.push(plain(label)); }
       S.keys[a][i] = code;
       done(); G.sfx.ui('select');
       if (lost.length) G.ui.toastSmall(`${I.codeName(code)} を「${lost.join('」「')}」から外しました`);
@@ -1647,7 +1660,12 @@
     UI._buffKeys = null;
     setTimeout(() => G.sfx.ui('card'), 100); setTimeout(() => G.sfx.ui('card'), 220); setTimeout(() => G.sfx.ui('card'), 340);
   };
-  window.addEventListener('keydown', (e) => { if (G.game && G.game.state === 'buff' && UI._buffKeys) UI._buffKeys(e.code); });
+  // (you walk on behind these screens, and the arrows are the walk's too: one that turns the cards is not also a step to the side)
+  window.addEventListener('keydown', (e) => {
+    if (!(G.game && G.game.state === 'buff' && UI._buffKeys)) return;
+    if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { G.input.keys[e.code] = false; delete G.input.pressed[e.code]; }
+    UI._buffKeys(e.code);
+  });
 
   // ---- the choosing screens, drawn once behind the loading screen (warmup.js bootAsync) ----
   // After the first boon screen of a page came up, the GPU stopped the frames for 80 - 150 ms more, making the programs for the
@@ -1793,7 +1811,7 @@
     const onKey = (e) => {
       if (UI.gone(s, gen)) { window.removeEventListener('keydown', onKey, true); return; }
       if (picked || G.InvUI.isOpen()) return;
-      const n = /^Digit([1-9])$/.exec(e.code);
+      const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
       if (n && +n[1] <= options.length) { e.preventDefault(); e.stopImmediatePropagation(); pick(+n[1] - 1); }
       else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { e.preventDefault(); lit.move(e.code === 'ArrowLeft' ? -1 : 1); }
       else if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); e.stopImmediatePropagation(); lit.confirm(); }

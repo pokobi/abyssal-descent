@@ -39,11 +39,11 @@
     d.nk = P.skills.length;
     P.skills.forEach((s, i) => { if (!s || !s.def) return; const q = SC && SC.left(s); d['k' + i] = [s.id, s.lv | 0, r2(s.maxCd), s.charges | 0, s.maxCharges | 0, SC && SC.ending(s) ? 1 : 0, q ? q.n : 0, q ? q.of : 0, q ? Math.round(q.t * 50) / 50 : 0]; left('k' + i, s.cd); });
     d.pl = [P.pileFree ? 1 : 0, P.pileTome | 0, P.pileState || '']; left('pl', P.pileCd); d.gs = (P.grapple && P.grapple.state) || 'none'; left('gr', P.grappleCd);
-    // the guns: [id, rarity, element, rounds, reloading, how long that takes, heat, what is on it by slot]; the order on the keys (-1 the melee, -2 none)
+    // the guns: [id, rarity, element, rounds, reloading, how long that takes, heat, what is on it by slot, its wear in %]; the order on the keys (-1 the melee, -2 none)
     const guns = (P.weapons || []).filter((w) => w && w.def), arm = (w) => [w.id || w.def.id, G.armRar(w) || '', tag(w)], w = P.weapon;
     d.nw = guns.length;
-    guns.forEach((g, i) => { d['w' + i] = arm(g).concat([g.mag | 0, g.reloading ? 1 : 0, g.reloading ? r2(g.reloadDur) : 0, r2(g.heat), Object.keys(G.ATT_SLOTS).map((s) => (g.atts && g.atts[s]) || '').join()]); if (g.reloading) left('r' + i, g.reloadT); left('h' + i, g.overheat); });
-    if (P.melee && P.melee.def) d.me = arm(P.melee);
+    guns.forEach((g, i) => { d['w' + i] = arm(g).concat([g.mag | 0, g.reloading ? 1 : 0, g.reloading ? r2(g.reloadDur) : 0, r2(g.heat), Object.keys(G.ATT_SLOTS).map((s) => (g.atts && g.atts[s]) || '').join(), W.durInfo(g).pct]); if (g.reloading) left('r' + i, g.reloadT); left('h' + i, g.overheat); });
+    if (P.melee && P.melee.def) d.me = arm(P.melee).concat(W.durInfo(P.melee).pct);
     d.mm = P.meleeMode ? 1 : 0; d.wi = guns.indexOf(w); d.od = W.order().map((t) => (t === 'm' ? -1 : t ? guns.indexOf(t) : -2));
     const ws = W.curStats;
     if (w && ws) { d.ws = [ws.mag | 0, ws.heat ? 1 : 0, ws.pellets || 1, ws.noReload ? 1 : 0]; if (!P.meleeMode) d.sp = r1(W.currentSpread(ws)); }
@@ -138,6 +138,7 @@
 
   // ---------------- the likeness: built anew when a word came in, its times each frame
   const V = { P: { dead: false, castAim: null }, W: { isScoped: false, dotAds: false }, A: {}, R: {}, run: null, of: null, it: {}, sl: {}, gr: {}, own: [], us: null, cast: null, gh: 0, sp: 0, allies: [], time: 0, guard: { show: false, g: 1, on: false, flash: 0 }, arm: '', hg: null, hgK: '' };
+  const worn = (w, v) => { if (w) w.dur = typeof v === 'number' ? U.clamp(v / 100, 0, 1) : 1; return w; };   // (durability.js)
   const armed = (by, a) => (a && by[a[0]] ? { id: a[0], def: G.armAt(by[a[0]], a[1]), el: G.Elem && G.Elem.BY[a[2]] ? a[2] : null, atts: {} } : null);
   function make() {
     const P = G.player, O = V.P, st = {};
@@ -169,9 +170,9 @@
     for (let i = 0; i < Math.min(6, N('nw')); i++) {
       const a = L('w' + i), w = armed(G.WEAPON_BY_ID, a) || armed(G.WEAPON_BY_ID, ['starter']); if (!w) continue;
       w.i = i; w.mag = a[3] | 0; w.reloading = !!a[4]; w.reloadDur = +a[5] || 1; w.heat = +a[6] || 0; w.bloom = 0;
-      const t = String(a[7] || '').split(','); Object.keys(G.ATT_SLOTS).forEach((s, j) => { if (G.ATT_BY_ID[t[j]]) w.atts[s] = t[j]; }); O.weapons.push(w);
+      const t = String(a[7] || '').split(','); Object.keys(G.ATT_SLOTS).forEach((s, j) => { if (G.ATT_BY_ID[t[j]]) w.atts[s] = t[j]; }); O.weapons.push(worn(w, a[8]));
     }
-    O.wIdx = N('wi', -1); O.melee = armed(G.MELEE_BY_ID, L('me')) || armed(G.MELEE_BY_ID, ['m_basic']); O.meleeMode = !!N('mm');
+    O.wIdx = N('wi', -1); O.melee = worn(armed(G.MELEE_BY_ID, L('me')), L('me')[3]) || armed(G.MELEE_BY_ID, ['m_basic']); O.meleeMode = !!N('mm');
     O.wOrder = L('od').map((i) => (i === -1 ? 'm' : O.weapons[i] || null));
     const ws = L('ws'); V.W.curStats = ws.length ? { mag: ws[0] | 0, heat: !!ws[1], pellets: ws[2] || 1, noReload: !!ws[3], zoom: 1 } : null; V.sp = N('sp'); V.W.adsT = U.clamp(N('ad'), 0, 1);
     const mv = N('mv'); MOVE.forEach((k, i) => { O[k] = !!(mv & (1 << i)); });
@@ -188,7 +189,7 @@
     const c = L('ca'), cs = c.length ? O.skills[c[0]] : null; V.cast = cs ? { on: true, slot: c[0] | 0, kind: String(c[1]), lv: U.clamp(c[2] | 0, 1, 4), p: U.clamp(+c[3] || 0, 0, 1), first: c.slice(4, 8).map((q) => U.clamp(+q || 0, 0, 1)), sk: cs, T: {}, pts: null } : null;
     V.allies = [];
     for (let i = 0; i < 8; i++) { const a = L('y' + i); if (!a.length) continue; const o = {}; YK.forEach((k, j) => { if (a[j] !== '' && a[j] !== undefined) o[k] = a[j]; }); if (o.down < 0) o.down = Infinity; o.t0 = o.t; V.allies.push({ o, info: () => o }); }
-    V.arm = [O.weapons.map((w) => w.id + w.def.rarity + w.el + Object.values(w.atts)).join('|'), O.melee.id + O.melee.def.rarity + O.melee.el, L('od').join(), O.wIdx, O.meleeMode, st.weaponSlots].join('/');
+    V.arm = [O.weapons.map((w) => w.id + w.def.rarity + w.el + Object.values(w.atts) + w.dur).join('|'), O.melee.id + O.melee.def.rarity + O.melee.el + O.melee.dur, L('od').join(), O.wIdx, O.meleeMode, st.weaponSlots].join('/');
   }
   function tick(rp) {
     if (stale) { stale = false; make(); }

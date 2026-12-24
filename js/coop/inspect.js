@@ -19,13 +19,15 @@
   const num = (v, lo, hi) => { const n = +v; return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : lo; };
   const str = (v, n) => (typeof v === 'string' ? v.slice(0, n || 40) : '');
   const arr = (v, n) => (Array.isArray(v) ? v.slice(0, n) : []);
+  const left = (v) => (typeof v === 'number' ? Math.min(1, Math.max(0, v / 100)) : 1);   // (a weapon's wear, in %: durability.js)
+  const wear = (w) => { const o = { id: w.def.id, dur: w.dur }, n = G.weapons.durInfo(o); return G.Dur.wears(o) ? `<div class="cat" style="color:${n.col}">${n.text}</div>${G.weapons.durLine(o)}` : ''; };
 
   // ---------------- what this page carries now ----------------
   IN.snap = function () {
     const P = G.player, A = G.abilities, core = (x) => (x && x.atts && x.atts.core) || '';
     const d = { k: P.cls || '', w: [], m: 0, a: [], s: [], pk: (P.perks || []).slice(0, 12) };
-    for (const w of P.weapons || []) if (w && w.def) d.w.push([w.id, Object.keys(G.ATT_SLOTS).map((sl) => (w.atts && w.atts[sl]) || '').filter(Boolean), w.el || '', G.armRar(w) || '']);
-    if (P.melee && P.melee.def) d.m = [P.melee.id, core(P.melee), G.armRar(P.melee) || ''];
+    for (const w of P.weapons || []) if (w && w.def) d.w.push([w.id, Object.keys(G.ATT_SLOTS).map((sl) => (w.atts && w.atts[sl]) || '').filter(Boolean), w.el || '', G.armRar(w) || '', G.weapons.durInfo(w).pct]);
+    if (P.melee && P.melee.def) d.m = [P.melee.id, core(P.melee), G.armRar(P.melee) || '', G.weapons.durInfo(P.melee).pct];
     for (const S of G.ARMOR_SLOTS) {
       const it = P.equip && P.equip[S.id];
       d.a.push(it && G.ARMOR_BY_ID[it.id] ? [it.id, (it.ench || []).map((e) => [e.id, e.v, e.el || '']), Math.round(G.Inv.durOf(it)), it.broken ? 1 : 0, it.main ? [it.main.id, it.main.el || ''] : 0] : 0);
@@ -41,9 +43,9 @@
       if (!Array.isArray(x) || !G.WEAPON_BY_ID[x[0]]) continue;
       const atts = {};
       for (const id of arr(x[1], 8)) { const a = G.ATT_BY_ID[id]; if (a && G.ATT_SLOTS[a.slot] && !atts[a.slot]) atts[a.slot] = id; }
-      o.w.push({ def: G.armAt(G.WEAPON_BY_ID[x[0]], str(x[3], 12)), atts, el: G.Elem && G.Elem.BY[x[2]] ? x[2] : '' });
+      o.w.push({ def: G.armAt(G.WEAPON_BY_ID[x[0]], str(x[3], 12)), atts, el: G.Elem && G.Elem.BY[x[2]] ? x[2] : '', dur: left(x[4]) });
     }
-    if (Array.isArray(d.m) && G.MELEE_BY_ID[d.m[0]]) { const c = G.ATT_BY_ID[d.m[1]]; o.m = { def: G.armAt(G.MELEE_BY_ID[d.m[0]], str(d.m[2], 12)), core: c && c.slot === 'core' ? c : null }; }
+    if (Array.isArray(d.m) && G.MELEE_BY_ID[d.m[0]]) { const c = G.ATT_BY_ID[d.m[1]]; o.m = { def: G.armAt(G.MELEE_BY_ID[d.m[0]], str(d.m[2], 12)), core: c && c.slot === 'core' ? c : null, dur: left(d.m[3]) }; }
     const pa = arr(d.a, G.ARMOR_SLOTS.length);
     G.ARMOR_SLOTS.forEach((S, i) => {
       const x = pa[i], def = Array.isArray(x) && G.ARMOR_BY_ID[x[0]];
@@ -109,7 +111,7 @@
     return `<div class="wc" style="--rc:${R(d.rarity)}">
       <div class="wc-top"><div class="wc-pv">${SU().preview('gun', d, w.atts)}</div>
         <div class="wc-info"><div class="nm">${esc(d.name)}</div><div class="cat">${esc(d.cat || '')}・${G.RARITY[d.rarity].name}</div>
-          ${trait ? `<div class="tr">${trait.icon} ${esc(trait.name)}</div>` : ''}${el ? `<div class="tr" style="color:${G.Elem.BY[el].col}">${G.Elem.BY[el].icon} ${G.Elem.BY[el].name}属性</div>` : ''}</div></div>
+          ${trait ? `<div class="tr">${trait.icon} ${esc(trait.name)}</div>` : ''}${el ? `<div class="tr" style="color:${G.Elem.BY[el].col}">${G.Elem.BY[el].icon} ${G.Elem.BY[el].name}属性</div>` : ''}${wear(w)}</div></div>
       <div class="wc-att">${atts}</div>${trait ? `<div class="wc-attd"><div><span>${trait.icon} ${esc(trait.name)}</span>${esc(trait.desc)}</div></div>` : ''}${on.length ? `<div class="wc-attd">${on.map((a) => `<div><span>${a.icon} ${esc(a.name)}</span>${esc(a.desc || '')}</div>`).join('')}</div>` : ''}</div>`;
   }
   function meleeCard(m) {
@@ -118,7 +120,7 @@
     return `<div class="wc" style="--rc:${R(d.rarity)}">
       <div class="wc-top"><div class="wc-pv">${SU().preview('melee', d)}</div>
         <div class="wc-info"><div class="nm">${esc(d.name)}</div><div class="cat">${esc(d.cat || '')}・${G.RARITY[d.rarity].name}</div>
-          ${fx.map((x) => `<div class="tr">${esc(x)}</div>`).join('')}${L ? `<div class="tr" style="color:${L.col}">${m.core.icon} ${esc(m.core.name)}（${L.name}属性）</div>` : ''}</div></div>
+          ${fx.map((x) => `<div class="tr">${esc(x)}</div>`).join('')}${L ? `<div class="tr" style="color:${L.col}">${m.core.icon} ${esc(m.core.name)}（${L.name}属性）</div>` : ''}${wear(m)}</div></div>
       ${d.desc ? `<div class="wc-attd"><div><span>🗡️ 特徴</span>${esc(d.desc)}</div></div>` : ''}</div>`;
   }
   const lvHTML = (s) => (s.m ? `<span class="lv-m"><i class="sdw">Lv${s.lv + 1}</i><i class="sdb">+${s.m}</i></span>` : `<span class="sdw">Lv${s.lv + 1}</span>`);

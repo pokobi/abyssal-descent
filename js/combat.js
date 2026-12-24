@@ -516,7 +516,7 @@
     if (crit && src === 'melee' && info.critSlash && e.alive && !info.proc) C.damageEnemy(e, amount * info.critSlash, { src: 'melee', proc: true, noBuffs: true, noMarker: true, pos: info.pos });
     if (src === 'skill' && !info.proc && !info.noTech && dealt + shieldDealt > 0) C.techOnHit(e, dealt + shieldDealt, info);
     { const skId = info.sk || ((src === 'skill' || src === 'explosion') && C.curSk); if (skId && !info.noSkOn && dealt + shieldDealt > 0 && C.skOnHit) C.skOnHit(e, dealt + shieldDealt, skId, info); }
-    if (G.game.run && !e.ally && !info.ally && info.remote === undefined) { G.game.run.dmgDealt = (G.game.run.dmgDealt || 0) + dealt + shieldDealt; G.RunLog.add(G.RunLog.key(info, src), dealt + shieldDealt); } // the run's total damage (result screen; a friend's blow taken here - info.remote - is counted on that friend's own screen)
+    if (G.game.run && !e.ally && !info.ally && info.remote === undefined) { G.game.run.dmgDealt = (G.game.run.dmgDealt || 0) + dealt + shieldDealt; const rk = G.RunLog.key(info, src); G.RunLog.add(rk, dealt + shieldDealt); G.Dur.wear(e, dealt, info, rk); } // the run's total damage (result screen; a friend's blow taken here - info.remote - is counted on that friend's own screen); what a weapon of yours took off its health wears that weapon (durability.js)
     return dealt + shieldDealt;
   };
   C.killEnemy = function (e, info, overkill) {

@@ -93,7 +93,7 @@ const PORT = +process.env.COOP_PORT || 9991;
     await p.eval("G.game.run.freeArea = -1; G.game.rewardPending = null; G.game.transitioning = false; G.ui.clearScreen(); G.game.state = 'playing'; G.game.enterArea(6, 'shop'); 1");
     await p.until("G.game.stage === 'shop' && !!G.world.workshop && !!G.game.shop", 20000); await sleep(400);
     r = await J("const w = G.world, C = w.colliders.filter((c) => c.x0 >= 17.2 && c.x1 <= 19.8 && c.z0 >= 2.6 && c.z1 <= 4.2 && c.y1 < 1.3); return { bench: 'benchPos' in w, ws: Object.keys(w.workshop), low: C.length };");
-    check(!r.bench && r.ws.join() === 'forge,tome' && r.low >= 2, `the shop: the forge and the stele, no bench; a tub and a crate where it stood (${JSON.stringify(r)})`);
+    check(!r.bench && r.ws.join() === 'forge,tome,arms' && r.low >= 1, `the shop: the forge, the stele and the bench for weapons (durability.js), none for parts (${JSON.stringify(r)})`);
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.game.transitioning = false; G.game.enterArea(4, 'alchemy'); 1");
     await p.until("G.game.stage === 'alchemy' && !!G.world.cauldronPos", 20000); await sleep(400);
     r = await J("return { bench: 'benchPos' in G.world };");

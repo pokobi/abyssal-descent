@@ -1,9 +1,8 @@
 'use strict';
 // Co-op: what the players share on the ground of an area.
-//  - chests: the one who opens a chest gets all that is in it (it springs out to them: game.js GM.spillChest). The host says who: a guest
-//    asks (ctake), the host fills the chest once (its contents are the host's), marks it taken and hands everything to the one who
-//    asked first (cgive); whoever comes after finds it empty. The others see it open and empty, and the things fly to the opener ('hl').
-//    What of it does not fit the opener's bag goes to the opener's box by the gates (haul.js), as what the fallen carry does.
+//  - chests: the host says who opened one first: a guest asks (ctake), the host fills the chest once (its contents are the host's) and shows
+//    it to the one who asked first (cgive), who has the coins and the drops of healing it brings. Its things are taken out on its screen
+//    (game.js GM.spillChest), one player at a time; what that one leaves is there for the next, as in a box by the gates.
 //  - the box by the gates (haul.js): the one who opens it holds it while the screen is up (the others are told it is busy); everything
 //    taken or moved is sent as it happens.
 //  - what the fallen carry is each player's own: every screen rolls its own player's share from each foe that falls on it (haul.js); more
@@ -58,9 +57,10 @@
       IV.ver++;
     };
     // the host fills a chest (the same seeded contents the game itself would roll)
-    const ensure = (src) => {
+    // (use: what the one who opens it uses the most, chest.js)
+    const ensure = (src, use) => {
       if (src.haul) return;
-      if (!src.cont) src.cont = K.seeded((GM.seed ^ U.hashStr('chest' + GM.area + ':' + Math.round(src.pos.x) + ',' + Math.round(src.pos.z))) >>> 0, () => IV.chestLoot(src.tier));
+      if (!src.cont) src.cont = G.Chest.fill(src, use);
       src.opened = true; if (src.openAnim === undefined) src.openAnim = 0;
     };
     if (G.Haul) G.Haul.share = (e) => {
@@ -108,47 +108,51 @@
         H.showBox(m.o, m.p, c);
       };
     }
-    // ---- a chest: all of it to the one who opened it, the host deciding who that is
-    const spill0 = GM.spillChest;
+    // ---- a chest: what opening it brings to the one who opened it, the host deciding who that is; then its screen, held as any other
+    const fill0 = GM.fillChest, spill0 = GM.spillChest;
+    G.Chest.cap = () => (K.live ? K.chestMul() : 1);
     const took = (src, id, to) => { for (const o of K.players.keys()) if (o && o !== to) K.send({ t: 'cs', id, d: snap(src.cont), a: GM.area }, o); };
+    // (a guest: the host fills it)
+    GM.fillChest = function (src) { if (K.live && K.role !== 'host' && cidOf(src)) src.cont = IV.container(1, 1, '', 'chest'); else fill0.call(GM, src); };
     GM.spillChest = function (src) {
       const id = K.live ? cidOf(src) : null;
-      if (!id || src.haul) return spill0.call(GM, src);
+      if (!id) return spill0.call(GM, src);
       if (K.role === 'host') {
-        if (src.taken) { if (src.cont) src.cont.items = []; src.pay = null; K.msg('中身は空'); return; }
-        src.taken = true; src.opened = true;
+        // (a guest was here first)
+        if (src.taken) { src.pay = null; if (!src.cont || !src.cont.items.length) K.msg('中身は空'); }
+        else { src.taken = src.opened = true; took(src, id, 0); }
         spill0.call(GM, src);
-        took(src, id, 0);
         return;
       }
-      // (a guest: what it rolled here is not what counts; the host's answer brings the things)
-      src.cont = IV.container(1, 1, '', 'chest');
-      K.send({ t: 'ctake', id, a: GM.area });
+      K.send({ t: 'ctake', id, k: G.Chest.kind(), a: GM.area });
     };
     K.handlers.ctake = function (m, from) {
       if (K.role !== 'host' || away(m)) return;
-      const src = find(m.id);
+      const src = find(m.id), as = (c) => ({ t: 'cgive', id: m.id, it: c ? c.items.map(IV.ser) : [], c: c ? [c.cols, c.rows, c.name] : [] });
       // (the guardian's, on a page where its fall has played out before it has here: not yet - shut again there)
-      if (!src && K.fallOn()) { K.send({ t: 'cgive', id: m.id, it: [], no: 1 }, from); return; }
-      // (open here already - one brought back open by a run taken up again, too: what was in it has been given)
-      if (!src || src.taken || src.opened) { K.send({ t: 'cgive', id: m.id, it: [] }, from); return; }
-      if (src.deal && K.chestOwner(src, from)) { K.send({ t: 'cgive', id: m.id, it: [], no: 1 }, from); return; } // (someone else's, by a deal in an encounter: event.js)
-      ensure(src);
-      src.taken = true; src.opened = true;
-      const items = src.cont.items.splice(0); IV.ver++;
-      // (c: the chest's size and name, as the host has it)
-      K.send({ t: 'cgive', id: m.id, it: items.map(IV.ser), c: [src.cont.cols, src.cont.rows, src.cont.name], ok: 1 }, from);
+      if (!src && K.fallOn()) { K.send(Object.assign(as(null), { no: 1 }), from); return; }
+      // (open here already: what is left in it)
+      if (!src || src.taken || src.opened) { K.send(as(src && src.cont), from); return; }
+      if (src.deal && K.chestOwner(src, from)) { K.send(Object.assign(as(null), { no: 1 }), from); return; } // (someone else's, by a deal in an encounter: event.js)
+      ensure(src, m.k === 'gun' || m.k === 'melee' ? m.k : '');
+      src.taken = src.opened = true; IV.ver++;
+      // (held for the one who opened it: its screen comes up with the answer)
+      locks[m.id] = from;
+      K.send(Object.assign(as(src.cont), { ok: 1 }), from);
       took(src, m.id, from);
     };
     K.handlers.cgive = function (m) {
       if (K.role === 'host') return;
-      const src = find(m.id); if (!src) return;
+      const src = find(m.id); if (!src) { if (m.ok) K.send({ t: 'cclose', id: m.id, a: GM.area }); return; }
       if (m.no) { src.opened = false; src.openAnim = undefined; src.cont = src.pay = null; if (src.lid) G.Props.chestPose(src, 0); return; } // (not this one's: shut again)
-      const items = (m.it || []).filter((o) => IV.def({ type: o.t, id: o.id })).map(IV.de);
-      if (!m.ok) { src.pay = null; K.msg('中身は空'); return; } // (another had it open first: what opening it brings is theirs too)
-      const c = Array.isArray(m.c) ? m.c : [];
-      src.cont = IV.container(+c[0] || 4, +c[1] || 3, typeof c[2] === 'string' ? c[2] : '', 'chest'); src.cont.items = items;
-      spill0.call(GM, src);
+      const c = Array.isArray(m.c) ? m.c : [], items = m.it.filter((o) => IV.def({ type: o.t, id: o.id })).map(IV.de);
+      src.cont = IV.container(+c[0] || 4, +c[1] || 3, typeof c[2] === 'string' ? c[2] : '', 'chest'); src.cont.items = items; IV.ver++;
+      // (another had it open first: what opening it brings is theirs)
+      if (!m.ok) { src.pay = null; if (!items.length) K.msg('中身は空'); spill0.call(GM, src); return; }
+      hold = { id: m.id, cont: src.cont, src };
+      K._real = true;
+      try { spill0.call(GM, src); } finally { K._real = false; }
+      if (IV.openSrc !== src) release();
       if (K.saveSoon) K.saveSoon();
     };
     // ---- drops of healing out of a chest (game.js GM.healDrops): set down on every screen alike; the first one to take one has it, the
@@ -196,7 +200,7 @@
       if (away(m)) return;
       const src = find(m.id);
       if (!src) { K.send({ t: 'cdata', id: m.id, gone: 1 }, from); return; }
-      ensure(src, m.id);
+      ensure(src);
       if (locks[m.id] !== undefined) { K.send({ t: 'cdata', id: m.id, ok: 0, d: snap(src.cont) }, from); return; }
       locks[m.id] = from;
       const d = snap(src.cont);

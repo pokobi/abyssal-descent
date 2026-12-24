@@ -260,9 +260,10 @@
   let rec = null;
   const RANK = {}; {
     for (const k of 'impact ricochet hitFlesh bounce itemHit monster bones breakObj drumBreak rumble stoneGrind chain crackle lava lavaPop drip splash bubbles waterRush whisper hiss clang graveStir thunder wind shaftWind lobbyCreak coin coins'.split(' ')) RANK[k] = 0;
+    RANK.armSpoil = 0;
     for (const k of ('attackWind shellWhistle elecShock markLock markOut headshot hitConfirm hitShield shieldHit shieldUp ui mech reloadPart ultReady ultCast beacon tick survive invulnOn invulnHum invulnTick invulnOff ' +
       'timeIn timeOut timeTick shing focus dash rush heal healDrop drink flaskFill rewind alarm meleeHit swing grappleFire grappleHit ratchet step jump land breach').split(' ')) RANK[k] = 2;
-    for (const k of 'hurt heartbeat notice gravWarn launcher death'.split(' ')) RANK[k] = 3;
+    for (const k of 'hurt heartbeat notice gravWarn launcher death armWarn armBreak'.split(' ')) RANK[k] = 3;
   }
   // (a buffer written here with something in it that is no number - it runs on to the end, as it comes from a filter: made silence)
   const seen = new WeakSet();
@@ -2894,6 +2895,11 @@
     ut('u:plt:pat' + i, 2, 0.3, 4000, (X, sr) => { knockIn(X, X, 0, vr(330 + 30 * i, 0.08), 0.8 - 0.1 * i, 0, sr); ringIn(X, X, 0, [[vr(440, 0.05), 0.3, 0.09], [vr(1050, 0.05), 0.25, 0.07], [vr(1800, 0.05), 0.12, 0.05]], 0.3, 0.2, 0, sr); thudIn(X, X, 0, 700, 0.015, 0.5, sr); rubIn(X, X, 0, 0.05, 1100, 900, 1.2, 0.2, { a: 0.2 }, sr); });
   }
   ut('u:plt:seat', 2, 0.4, 3500, (X, sr, at) => { lowIn(X, X, 0, vr(100, 0.06), 62, 0.05, 0.6, sr); knockIn(X, X, 0, vr(230, 0.08), 0.7, 0, sr); thudIn(X, X, 0, 450, 0.025, 0.5, sr); creakIn(X, X, at(0.02), 0.12, 50, 35, 700, 4, 0.2, sr); });
+  // the gun oil: the can's thin tin giving under a thumb and the oil in it, a thread of it running on the steel, the rag along it (three
+  // strokes, the cloth catching on its edges)
+  ut('u:oil:draw', 2, 0.4, 4500, (X, sr, at) => { rubIn(X, X, 0, 0.26, 800, 1100, 1.1, 0.35, { cr: 25 }, sr); ringIn(X, X, at(0.14), [[vr(720, 0.08), 0.3, 0.04], [vr(1650, 0.08), 0.15, 0.03]], 0.2, 0.3, 0, sr); bubIn(X, X, at(0.2), vr(300, 0.15), 0.03, 0.2, sr); });
+  ut('u:oil:pour', 2, 0.32, 4200, (X, sr, at) => { knockIn(X, X, 0, vr(900, 0.08), 0.35, 0, sr); ringIn(X, X, 0, [[vr(1180, 0.08), 0.3, 0.05]], 0.25, 0.4, 0, sr); for (let i = 0; i < 3; i++) bubIn(X, X, at(0.04 + i * vr(0.07, 0.2)), vr(360 - 40 * i, 0.15), 0.02, 0.4, sr); rubIn(X, X, at(0.03), 0.24, 1800, 1300, 2.4, 0.12, { a: 0.3, grain: 0.9 }, sr); });
+  for (let i = 0; i < 3; i++) ut('u:oil:rub' + i, 2, 0.2, 5000, (X, sr, at) => { rubIn(X, X, 0, 0.15, 1000 + 180 * i, 1500 + 120 * i, 1.4, 0.5, { a: 0.45, grain: 0.7, cr: 45 }, sr); ringIn(X, X, at(0.07), PLT(0.03), 0.05, 0.1, 0, sr); });
   // a tool or a token worked in the hand
   ut('u:dev:use', 2, 0.3, 4500, (X, sr, at) => { knockIn(X, X, 0, vr(800, 0.1), 0.5, 0, sr); ringIn(X, X, 0, [[vr(1500, 0.08), 0.3, 0.05], [vr(2600, 0.08), 0.15, 0.03]], 0.2, 0.3, 0, sr); rubIn(X, X, at(0.03), 0.12, 1200, 1000, 1.4, 0.3, { cr: 40 }, sr); });
   // the sounds of a use on its stages: [s, take, { max: cut off after (s), floor: on the floor ahead and to the right }]. st is
@@ -2933,6 +2939,9 @@
         q(S.seat, 'u:plt:seat'); line([S.pat1, S.pat2, S.lower], ['u:plt:pat0', 'u:plt:pat1']); q(S.lower, 'u:sleeve');
         break;
       }
+      case 'oil':
+        q(0, 'u:oil:draw'); q(S.pour, 'u:oil:pour', { max: S.off - S.pour + 0.04 * d }); line([S.rub1, S.rub2, S.rub3, S.lower], ['u:oil:rub0', 'u:oil:rub1', 'u:oil:rub2']); q(S.lower, 'u:sleeve');
+        break;
       // (a tool: up, worked, turned over in the hand a while, down)
       default: q(0, 'u:cloth'); if (S.use !== undefined) { q(S.use, 'u:dev:use'); q(S.use + 0.2 * d, 'u:cloth'); q(S.use + 0.38 * d, 'u:cloth'); } if (S.lower !== undefined) q(S.lower, 'u:sleeve');
     }
@@ -2975,7 +2984,7 @@
   { const init0 = A.init; A.init = function () { const had = !!ctx; init0.apply(this, arguments); if (!had && ctx) setTimeout(() => A.usePrep(), 3000); }; }
   // each take's level: a hand's work, some 5 dB under a walking step on stone at the most (its K-weighted loudness), the small things of
   // it (a glove shifting, a sleeve) further under
-  const UL = { 'u:sleeve': 0.0116, 'u:cloth': 0.0098, 'u:kit:draw': 0.0168, 'u:kit:stud': 0.0289, 'u:kit:flap': 0.0173, 'u:kit:flop': 0.0475, 'u:kit:dig': 0.0171, 'u:kit:out': 0.0161, 'u:jab': 0.0185, 'u:kit:squeeze': 0.0204, 'u:out': 0.0187, 'u:kit:lower': 0.0165, 'u:drk:draw': 0.0171, 'u:drk:tw0': 0.0226, 'u:drk:tw1': 0.0224, 'u:drk:pull': 0.0268, 'u:drk:pop': 0.0802, 'u:drk:raise': 0.0188, 'u:drk:lip': 0.0532, 'u:drk:g0': 0.0371, 'u:drk:g1': 0.0344, 'u:drk:g2': 0.0329, 'u:drk:lower': 0.017, 'u:eat:draw': 0.016, 'u:eat:apple0': 0.0518, 'u:eat:apple1': 0.0445, 'u:eat:apple2': 0.0359, 'u:eat:heart0': 0.0416, 'u:eat:heart1': 0.0374, 'u:eat:heart2': 0.0358, 'u:eat:herb0': 0.0402, 'u:eat:herb1': 0.0397, 'u:eat:herb2': 0.0353, 'u:eat:lower': 0.0513, 'u:plt:draw': 0.0197, 'u:plt:turn0': 0.015, 'u:plt:turn1': 0.0148, 'u:plt:chest': 0.0162, 'u:plt:slip': 0.0245, 'u:plt:push0': 0.0246, 'u:plt:push1': 0.0256, 'u:plt:stop0': 0.062, 'u:plt:stop1': 0.0692, 'u:plt:seat': 0.0668, 'u:plt:pat0': 0.0809, 'u:plt:pat1': 0.0694, 'u:dev:use': 0.0482 };
+  const UL = { 'u:sleeve': 0.0116, 'u:cloth': 0.0098, 'u:kit:draw': 0.0168, 'u:kit:stud': 0.0289, 'u:kit:flap': 0.0173, 'u:kit:flop': 0.0475, 'u:kit:dig': 0.0171, 'u:kit:out': 0.0161, 'u:jab': 0.0185, 'u:kit:squeeze': 0.0204, 'u:out': 0.0187, 'u:kit:lower': 0.0165, 'u:drk:draw': 0.0171, 'u:drk:tw0': 0.0226, 'u:drk:tw1': 0.0224, 'u:drk:pull': 0.0268, 'u:drk:pop': 0.0802, 'u:drk:raise': 0.0188, 'u:drk:lip': 0.0532, 'u:drk:g0': 0.0371, 'u:drk:g1': 0.0344, 'u:drk:g2': 0.0329, 'u:drk:lower': 0.017, 'u:eat:draw': 0.016, 'u:eat:apple0': 0.0518, 'u:eat:apple1': 0.0445, 'u:eat:apple2': 0.0359, 'u:eat:heart0': 0.0416, 'u:eat:heart1': 0.0374, 'u:eat:heart2': 0.0358, 'u:eat:herb0': 0.0402, 'u:eat:herb1': 0.0397, 'u:eat:herb2': 0.0353, 'u:eat:lower': 0.0513, 'u:plt:draw': 0.0197, 'u:plt:turn0': 0.015, 'u:plt:turn1': 0.0148, 'u:plt:chest': 0.0162, 'u:plt:slip': 0.0245, 'u:plt:push0': 0.0246, 'u:plt:push1': 0.0256, 'u:plt:stop0': 0.062, 'u:plt:stop1': 0.0692, 'u:plt:seat': 0.0668, 'u:plt:pat0': 0.0809, 'u:plt:pat1': 0.0694, 'u:dev:use': 0.0482, 'u:oil:draw': 0.0168, 'u:oil:pour': 0.0226, 'u:oil:rub0': 0.0246, 'u:oil:rub1': 0.0246, 'u:oil:rub2': 0.0246 };
   function useFire(h, c, when) {
     const b = useTake(c.k); if (!b) return;
     let pos = null;
@@ -5409,6 +5418,35 @@
     let i = 0;
     const slice = () => { const t0 = performance.now(); try { while (i < jobs.length && performance.now() - t0 < SL()) { const j = jobs[i]; if (!fxTake(j[0], j[1], j[2], j[3], j[4])) i++; } } catch (e) { i = jobs.length; } if (i < jobs.length) soon(slice, 16); };
     soon(slice, 2500);
+  }; }
+  // ---- a weapon worn out (durability.js): 'warn' as it is nearly through (steel creaking under load, then two dull knocks of a part
+  // that has come loose), 'break' (a crack through the steel, its ring cut off, a piece of it dropping), 'spoil' laid over each shot of a
+  // broken gun and each blow of a broken blade: dry, short, no body to it, the shot itself as it was ----
+  const ARMW = {
+    warn: ['arm:warn', 2, 0.62, (L, R, sr, at) => {
+      creakIn(L, R, 0, 0.22, 38, 70, 950, 6, 0.55, sr);
+      for (const [tt, k] of [[0.2, 1], [0.36, 0.85]]) { knockIn(L, R, at(tt), vr(620, 0.05), 0.8 * k, 0, sr); ringIn(L, R, at(tt), [[vr(980, 0.02), 0.5, 0.16], [vr(1530, 0.02), 0.35, 0.12], [vr(2410, 0.03), 0.18, 0.07]], 0.6 * k, 0.6, 0, sr); }
+    }, 0.34, 8000],
+    break: ['arm:break', 2, 1.15, (L, R, sr, at) => {
+      crackIn(L, R, 0, 0.05, 5200, 1400, 2600, 0.8, 1.5, sr); knockIn(L, R, 0, vr(430, 0.05), 1.3, 0, sr); lowIn(L, R, 0, vr(118, 0.04), 44, 0.1, 1.1, sr); thudIn(L, R, 0, 1500, 0.014, 0.9, sr);
+      ringIn(L, R, at(0.002), [[vr(610, 0.03), 0.6, 0.34], [vr(873, 0.03), 0.5, 0.28], [vr(1490, 0.03), 0.4, 0.2], [vr(2570, 0.03), 0.25, 0.12]], 0.8, 1.2, 0, sr);
+      crackIn(L, R, at(0.06), 0.24, 700, 60, 1900, 1, 0.5, sr); creakIn(L, R, at(0.08), 0.26, 90, 22, 720, 5, 0.4, sr);
+      for (const [tt, k] of [[0.42, 0.5], [0.57, 0.32], [0.67, 0.2]]) { knockIn(L, R, at(tt), vr(900, 0.1), 0.6 * k, 0.15, sr); ringIn(L, R, at(tt), [[vr(1720, 0.06), 0.5, 0.1], [vr(2830, 0.06), 0.3, 0.06]], 0.5 * k, 0.5, 0.15, sr); }
+    }, 0.62, 9000],
+    spoil: ['arm:spoil', 5, 0.16, (L, R, sr, at) => {
+      crackIn(L, R, 0, 0.03, 4200, 900, vr(3000, 0.12), 0.9, 1.2, sr); knockIn(L, R, 0, vr(1150, 0.12), 0.5, 0, sr);
+      ringIn(L, R, at(0.001), [[vr(1270, 0.08), 0.4, 0.035], [vr(2090, 0.08), 0.3, 0.025]], 0.35, 0.8, 0, sr); crackIn(L, R, at(vr(0.045, 0.2)), 0.05, 500, 100, 2300, 1, 0.45, sr);
+    }, 0.3, 9500],
+  };
+  const armW = (k, rate) => { if (!ctx) return; const S = ARMW[k]; fxPlay(S[0], S[1], S[2], S[3], S[4], null, k === 'break' ? 0.3 : 0.12, rate || vr(1, 0.03), S[5]); };
+  A.armWarn = () => armW('warn'); A.armBreak = () => armW('break'); A.armSpoil = () => armW('spoil', vr(1, 0.08));
+  { const sp4 = A.sndPrep; A.sndPrep = function () {
+    const was = sndPrepped; sp4.apply(this, arguments);
+    if (was || !sndPrepped) return;
+    const jobs = Object.values(ARMW).map((S) => [S[0], S[1], S[2], S[3], S[5]]);
+    let i = 0;
+    const slice = () => { const t0 = performance.now(); try { while (i < jobs.length && performance.now() - t0 < SL()) { const j = jobs[i]; if (!fxTake(j[0], j[1], j[2], j[3], j[4])) i++; } } catch (e) { i = jobs.length; } if (i < jobs.length) soon(slice, 16); };
+    soon(slice, 3800);
   }; }
   // ---- 巻き戻し (rewind.js): the way back - a sound drawn in, rising as it goes, a bell's ring played backwards swelling into a stop, a
   // ratchet's ticks coming closer together - and its end: a low stop, a short glassy ring, a soft knock. A.rewindStat: how many were

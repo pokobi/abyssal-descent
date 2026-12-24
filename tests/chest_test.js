@@ -2,7 +2,7 @@
 // The chests an area holds (levelgen.js chestCount), the same rule in every field:
 //  - one to three in an ordinary area, more on average the further into the run and the harder the difficulty;
 //  - a treasure vault keeps its six; the 宝探し boon adds on top; built for more players, the area holds as many again for each;
-//  - 金庫番 brings the ornate chests its description promises.
+//  - 金庫番 brings the fine chests its description promises.
 //   node tests/chest_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -61,12 +61,12 @@ const FIELDS = ['grave', 'hamlet', 'dusk', 'battlefield', 'gate', 'catacombs', '
     check(B.mul.every(([, a, m2, m3]) => m2 === a * 2 && m3 === a * 3), `built for 2 / 3 players: twice / three times as many (${B.mul.map((x) => x.slice(1, 4).join('/')).join(' ')})`);
     check(B.mul.every((x) => x[4] === 12), 'a treasure vault for 2 players holds twelve');
     check(await ev('return G.LevelGen.chestMul === 1'), 'alone again afterwards (the count is reset)');
-    // 金庫番: the ornate chest (tier 2) its description promises, one per 5,000 coins
+    // 金庫番: the fine chest (tier 1) its description promises, one per 5,000 coins
     await ev("G.Run.field = () => 'grave'; G.game.enterArea(3, 'combat'); G.enemies.clear(); G.game.dev = { god: true, speed: 1 }; G.player.pos.set(G.world.spawn.x, 0.2, G.world.spawn.z - 6); G.player.yaw = 0; window.__c0 = G.world.interactables.filter((i) => i.type === 'chest').length; G.game.run.coins = 10500; G.BUFF_BY_ID.e_vaultkeeper.hooks.onAreaClear(); return 1");
     await sleep(1500);
     const vk = await ev("return G.world.interactables.filter((i) => i.type === 'chest').slice(window.__c0).map((i) => i.tier)");
-    check(vk.length === 2 && vk.every((t) => t === 2), `金庫番: 10,500 coins bring two ornate chests (${vk.join(',')})`);
-    check(await ev("return G.BUFF_BY_ID.e_vaultkeeper.desc.includes('装飾された宝箱')"), '金庫番: the description says ornate chests');
+    check(vk.length === 2 && vk.every((t) => t === 1), `金庫番: 10,500 coins bring two fine chests (${vk.join(',')})`);
+    check(await ev("return G.BUFF_BY_ID.e_vaultkeeper.desc.includes('上等な宝箱')"), '金庫番: the description says fine chests');
     check(!p.errs.length, 'no errors ' + p.errs.slice(0, 3).join(' | ').slice(0, 300));
   } catch (e) { check(false, 'crashed: ' + (e && e.message || e)); }
   finally { ch.close(); srv.close(); }

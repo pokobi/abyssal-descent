@@ -4,7 +4,7 @@
 //      the run's earlier hunts while there are others;
 //  (b) a big guardian stands at about half its hall size (H.SIZE), a small one as it is; its hit spheres with it;
 //  (c) no duel and no ward: brought low, it calls none, and it is hurt from the first shot;
-//  (d) all of them felled: the area is cleared and a chest stands where the last one fell; a mid-area save brings them back as they were;
+//  (d) all of them felled: the area is cleared, each paid its share of H.PAY in coins and there is no chest; a mid-area save brings them back as they were;
 //  (e) every guardian of H.OK, put in an elite area, goes through every one of its moves with no error and stays on its own ground (never
 //      outside the field, never inside a wall);
 //  (f) every live field (two seeds each) has room for three;
@@ -224,13 +224,13 @@ const PORT = +process.env.COOP_PORT || 9571;
     await J(`const GM = G.game; for (let k = 0; k < 40 && !(G.Hunt.plan && G.Hunt.plan.done); k++) { if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } GM.step(0.05, 1); } return 1;`);
     const D1 = await J(`return ${live}.map((b) => [b.def.id, +(b.hp / b.maxHp).toFixed(2), b.hu.awake ? 1 : 0]);`);
     check(D1.length === 2 && D1[0][0] === D0.ids[0] && Math.abs(D1[0][1] - 0.4) < 0.02 && D1[0][2] === 1 && D1[1][1] === 1, `(d) a mid-area save: back as they were (${JSON.stringify(D1)})`);
-    const D2 = await J(`const GM = G.game, w = G.world, n0 = w.interactables.filter((i) => i.type === 'chest').length; GM.dev = { god: true, speed: 1 };
+    const D2 = await J(`const GM = G.game, w = G.world, c0 = GM.run.coins, n0 = w.interactables.filter((i) => i.type === 'chest').length; GM.dev = { god: true, speed: 1 };
       for (const b of ${live}) { b.hu.awake = true; G.combat.damageEnemy(b.main, b.maxHp * 10, { src: 'bullet', pos: b.main.centerPos() }); }
       for (let k = 0; k < 140 && !GM.areaCleared; k++) { if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } GM.step(0.05, 1); }
-      await new Promise((r) => setTimeout(r, 900));
+      await new Promise((r) => setTimeout(r, 2600));
       const ch = w.interactables.filter((i) => i.type === 'chest');
-      return { cleared: !!GM.areaCleared, down: GM.objective.down, chests: ch.length - n0, left: G.bosses.list.length };`);
-    check(D2.cleared && D2.down === 2 && D2.chests >= 1, `(d) all felled: the area is cleared, a chest left (${JSON.stringify(D2)})`);
+      return { cleared: !!GM.areaCleared, down: GM.objective.down, chests: ch.length - n0, paid: Math.round(GM.run.coins - c0), pay: G.Hunt.PAY[G.Run.seg(9)], left: G.bosses.list.length };`);
+    check(D2.cleared && D2.down === 2 && D2.chests === 0 && D2.paid >= D2.pay * 0.5, `(d) all felled: the area is cleared, paid in coins, no chest (${JSON.stringify(D2)})`);
     const errs = await J('return __errs.slice(0, 6);');
     check(!errs.length, `no errors (${errs.join(' || ')})`);
   } catch (e) { check(false, 'ran to the end: ' + (e && e.stack || e)); }

@@ -220,6 +220,7 @@
   // ---------- economy & meta ----------
   add('e_interest', '利子', '🏦', 'rare', 'economy', 'エリア開始時、所持コインの8%（最大120）を得る。', { max: 2, hooks: { onAreaStart(c, n) { const v = Math.min(120 * n, Math.floor(G.game.run.coins * 0.08 * n)); if (v > 0) C.coins(v, null, '利子'); } } });
   add('e_discount', '値切り上手', '🏷️', 'uncommon', 'economy', 'ショップの価格-12%。', { mods: { shopDiscount: 0.12 }, max: 3 });
+  add('e_upkeep', '手入れ', '🪛', 'uncommon', 'economy', '武器の耐久の減り-20%。', { mods: { armWear: 0.2 }, max: 2 });
   add('e_choice', '広い視野', '🃏', 'legendary', 'economy', '加護選択の選択肢+1。', { mods: { buffChoices: 1 }, max: 2 });
   add('e_reroll', '引き直し', '🎲', 'uncommon', 'economy', '加護の無料リロール+1回。', { flag: true, max: 1 });
   add('e_luck', '幸運', '🍀', 'uncommon', 'economy', '高レアリティの加護・商品が出やすくなる。', { mods: { luck: 0.35 }, max: 3 });
@@ -387,7 +388,7 @@
   const coins = () => G.game.run.coins;
   add('e_greed', '金の王冠', '💰', 'rare', 'economy', '所持コイン1,000枚ごとに与ダメ+2%（最大+80%）。', { hooks: { preHit(c) { c.bonus += Math.min(0.8, coins() / 1000 * 0.02); } } });
   add('e_coinshield', '金貨の盾', '🪙', 'rare', 'economy', '被弾時、ダメージの30%をコインで肩代わりする（1ダメージにつき4枚）。', { hooks: { preDamaged(c) { if (c.fixed) return; const pay = Math.ceil(c.amount * 0.3 * 4); if (coins() >= pay && c.amount > 0) { c.pay = pay; c.red += 0.3; } } } });
-  add('e_vaultkeeper', '金庫番', '🗝️', 'uncommon', 'economy', 'エリアクリア時、所持コイン5,000枚ごとに装飾された宝箱が1つ現れる（最大3つ）。', { hooks: { onAreaClear() { const k = Math.min(3, Math.floor(coins() / 5000)); for (let i = 0; i < k; i++) setTimeout(() => G.game.spawnChestNear(2), 400 + i * 300); } } });
+  add('e_vaultkeeper', '金庫番', '🗝️', 'uncommon', 'economy', 'エリアクリア時、所持コイン5,000枚ごとに上等な宝箱が1つ現れる（最大3つ）。', { hooks: { onAreaClear() { const k = Math.min(3, Math.floor(coins() / 5000)); for (let i = 0; i < k; i++) setTimeout(() => G.game.spawnChestNear(1), 400 + i * 300); } } });
   add('e_midas', '成金', '💸', 'uncommon', 'economy', '会心時にコイン10枚を消費して追加でダメージの60%を与える。', { hooks: { onHit(c) { if (c.crit && !c.proc && c.e.hp > 0 && coins() >= 10) { G.game.run.coins -= 10; C.damageEnemy(c.e, c.dmg * 0.6, { src: 'buff', proc: true, noMarker: true }); } } } });
   add('e_miser', '命の値段', '🧳', 'epic', 'economy', '死亡時に所持コインが5,000枚以上あれば、半分を支払ってHP全回復で復活する（エリアごとに1回）。', { flag: true });
   // (kept as something for a time, which a run taken up again has lost: put on again before your health is, as it is held to its top)

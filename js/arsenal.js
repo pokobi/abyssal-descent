@@ -430,6 +430,78 @@
     bucket(o, 'woodDark', T.oakD, wd); bucket(o, 'iron', T.black, ir); bucket(o, 'cloth', [0.55, 0.5, 0.42], cl); bucket(o, 'brass', T.brass, br);
     return flush(o, 2.2);
   };
+  // the gunsmith's bench (the merchant's hall, levelgen.js LG.shop), 2.4 by 0.8, its top at 0.92, its front to +z: thick boards on square
+  // legs, a shelf under them with tins and a crate; at its west end a vise with a barrel held in it; an oiled mat with a gun laid open to
+  // work on, its pins and springs set out beside it, a screwdriver, a file, a brush, an oil can and a rag; behind it a board on two posts
+  // with the spanners in their sizes, pliers, a hammer, a hacksaw, a coil of wire and a roll of tape
+  PROP.ar_bench = () => {
+    const o = {}, wd = [], lg = [], ir = [], wn = [], br = [], cl = [];
+    const L = 2.4, D = 0.8, H = 0.92, rod = (a, b, r, s, r2) => GEO().rod(a, b, r, s || 8, r2), ring = (R, t, at, rot, arc) => GEO().xf(new THREE.TorusGeometry(R, t, 6, 18, arc || TAU), at, rot);
+    for (let k = 0; k < 4; k++) wd.push(cbx(L - (k % 2) * 0.03, 0.08, D / 4 - 0.006, 0.01, (hs(k, 1, 51) - 0.5) * 0.03, H - 0.04 + (hs(k, 2, 51) - 0.5) * 0.004, -D / 2 + D / 8 + k * D / 4, [(hs(k, 3, 51) - 0.5) * 0.006, 0, 0]));
+    // (its front edge bound with an angle iron, screwed on)
+    ir.push(cbx(L - 0.02, 0.05, 0.008, 0.002, 0, H - 0.03, D / 2 + 0.002), cbx(L - 0.02, 0.006, 0.04, 0.002, 0, H + 0.002, D / 2 - 0.018));
+    for (let k = 0; k < 7; k++) wn.push(ball(0.009, [-L / 2 + 0.15 + k * 0.35, H - 0.03, D / 2 + 0.006], [1, 1, 0.5], 7, 5));
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) lg.push(cbx(0.11, H - 0.08, 0.11, 0.012, sx * (L / 2 - 0.14), (H - 0.08) / 2, sz * (D / 2 - 0.1)));
+      lg.push(cbx(0.06, 0.1, D - 0.24, 0.01, sx * (L / 2 - 0.14), H - 0.14, 0), cbx(0.06, 0.08, D - 0.24, 0.01, sx * (L / 2 - 0.14), 0.2, 0));
+    }
+    lg.push(cbx(L - 0.3, 0.1, 0.05, 0.01, 0, H - 0.14, D / 2 - 0.1), cbx(L - 0.3, 0.1, 0.05, 0.01, 0, H - 0.14, -D / 2 + 0.1));
+    for (let k = 0; k < 3; k++) lg.push(cbx(L - 0.24, 0.028, 0.18, 0.005, (hs(k, 4, 51) - 0.5) * 0.02, 0.254, -0.19 + k * 0.19));
+    // under it: two cartridge tins with their lids clamped, a low crate of stocks and odds
+    for (const [x, z, ry] of [[-0.72, 0.02, 0.12], [-0.42, -0.05, -0.2]]) { const g = [cbx(0.14, 0.18, 0.28, 0.012, 0, 0.36, 0), cbx(0.15, 0.03, 0.29, 0.008, 0, 0.455, 0), cbx(0.05, 0.05, 0.012, 0.003, 0, 0.43, 0.148)]; bucket(o, 'iron', T.green, g.map((q) => xf(q, [x, 0, z], [0, ry, 0]))); ir.push(xf(ring(0.04, 0.005, [0, 0, 0], [0, HX, 0], Math.PI), [x, 0.47, z], [0, ry, 0])); }
+    wd.push(cbx(0.6, 0.02, 0.36, 0.004, 0.55, 0.285, 0), cbx(0.6, 0.2, 0.02, 0.005, 0.55, 0.37, 0.18), cbx(0.6, 0.2, 0.02, 0.005, 0.55, 0.37, -0.18), cbx(0.02, 0.2, 0.36, 0.005, 0.25, 0.37, 0), cbx(0.02, 0.2, 0.36, 0.005, 0.85, 0.37, 0));
+    lg.push(xf(ext([[-0.2, -0.05], [-0.02, -0.015], [0.08, -0.04], [0.12, 0.0], [0.2, 0.01], [0.2, 0.045], [-0.2, 0.05]], 0.04, 0.004), [0.55, 0.45, 0.05], [0.3, 0.5, 0.5])); ir.push(rod([0.35, 0.34, -0.1], [0.78, 0.52, -0.02], 0.013), rod([0.4, 0.33, 0.1], [0.74, 0.47, 0.12], 0.009));
+
+    // the vise at the west end: a base bolted down, the body and its jaws, the slide and the screw to the front with its bar; a barrel in it
+    const vx = -0.86, vz = 0.12, vy = H;
+    ir.push(cbx(0.2, 0.03, 0.24, 0.006, vx, vy + 0.015, vz - 0.02), LA([[0.0005, 0], [0.08, 0], [0.08, 0.02], [0.055, 0.04], [0.055, 0.07], [0.0005, 0.07]], 16).translate(vx, vy + 0.03, vz - 0.02));
+    ir.push(cbx(0.13, 0.1, 0.15, 0.014, vx, vy + 0.13, vz - 0.05), cbx(0.18, 0.055, 0.05, 0.008, vx, vy + 0.2, vz - 0.02), cbx(0.18, 0.055, 0.05, 0.008, vx, vy + 0.2, vz + 0.065), cbx(0.11, 0.11, 0.05, 0.01, vx, vy + 0.13, vz + 0.075), cbx(0.07, 0.05, 0.2, 0.006, vx, vy + 0.115, vz + 0.06));
+    wn.push(cbx(0.17, 0.04, 0.008, 0.001, vx, vy + 0.2, vz + 0.008), cbx(0.17, 0.04, 0.008, 0.001, vx, vy + 0.2, vz + 0.038), rod([vx, vy + 0.115, vz + 0.1], [vx, vy + 0.115, vz + 0.2], 0.013), rod([vx - 0.1, vy + 0.13, vz + 0.19], [vx + 0.11, vy + 0.1, vz + 0.19], 0.007, 7), ball(0.013, [vx - 0.1, vy + 0.13, vz + 0.19]), ball(0.013, [vx + 0.11, vy + 0.1, vz + 0.19]));
+    bucket(o, 'iron', T.worn, [xf(LA([[0.004, -0.36], [0.011, -0.36], [0.0115, -0.3], [0.0125, 0.0], [0.0145, 0.2], [0.0145, 0.26], [0.012, 0.262], [0.004, 0.262]], 14), [vx + 0.05, vy + 0.206, vz + 0.023], [0, 0, HX - 0.03])]);
+
+    // the mat, a gun on it, its small parts by it in their order
+    bucket(o, 'cloth', [0.36, 0.42, 0.32], [cbx(1.12, 0.008, 0.6, 0.003, 0.12, H + 0.004, 0.04, [0, 0.03, 0])]);
+    bucket(o, 'cloth', [0.16, 0.16, 0.14], [xf(new THREE.CircleGeometry(0.07, 14), [0.5, H + 0.0095, 0.2], [-HX, 0, 0]), xf(new THREE.CircleGeometry(0.045, 12), [-0.28, H + 0.0095, -0.1], [-HX, 0, 0])]);
+    const gun = armsFor('weapon', 1, 23, (d) => { const q = lenOf('weapon', d); return q > 0.6 && q < 1.05; })[0];
+    if (gun) layArm(o, 'weapon', gun, M4(0.1, H + 0.045, -0.04, -HX, 0.05, 0), 1);
+    for (let k = 0; k < 4; k++) wn.push(rod([-0.3 + k * 0.05, H + 0.013, 0.23 + hs(k, 5, 51) * 0.02], [-0.3 + k * 0.05 + 0.012, H + 0.013, 0.27 + hs(k, 6, 51) * 0.03], 0.004, 6));
+    { const p = []; for (let i = 0; i <= 60; i++) { const a = i / 60 * TAU * 7; p.push([0.0 + i / 60 * 0.12, H + 0.018 + Math.cos(a) * 0.009, 0.25 + Math.sin(a) * 0.009]); } wn.push(tube(p, 0.0016, 4, false)); }
+    for (let k = 0; k < 5; k++) br.push(LA([[0.0005, 0], [0.008, 0], [0.008, 0.004], [0.0035, 0.005], [0.0035, 0.016], [0.0005, 0.016]], 8).rotateZ(hs(k, 7, 51) * 1.4).translate(0.2 + k * 0.032, H + 0.013, 0.25 + hs(k, 8, 51) * 0.03));
+    // a screwdriver, a file, a brush, the oil can and the rag
+    wn.push(rod([0.42, H + 0.02, 0.27], [0.58, H + 0.014, 0.23], 0.0045, 6)); lg.push(rod([0.33, H + 0.022, 0.293], [0.43, H + 0.02, 0.268], 0.014, 8, 0.011));
+    ir.push(cbx(0.2, 0.007, 0.024, 0.001, -0.5, H + 0.008, 0.3, [0, 0.25, 0])); lg.push(rod([-0.6, H + 0.014, 0.326], [-0.69, H + 0.014, 0.35], 0.012, 8, 0.015));
+    lg.push(cbx(0.16, 0.012, 0.022, 0.003, 0.82, H + 0.016, 0.3, [0, -0.3, 0])); cl.push(cbx(0.06, 0.016, 0.02, 0.002, 0.755, H + 0.008, 0.28, [0, -0.3, 0]));
+    ir.push(xf(LA([[0.0005, 0], [0.055, 0], [0.058, 0.008], [0.058, 0.06], [0.05, 0.075], [0.018, 0.11], [0.012, 0.12], [0.011, 0.14], [0.003, 0.26], [0.0005, 0.26]], 18), [0.92, H, 0.06], [0, 0, -0.0]), tube([[0.975, H + 0.02, 0.06], [1.015, H + 0.03, 0.06], [1.01, H + 0.075, 0.06], [0.965, H + 0.07, 0.06]], 0.004, 5, 10));
+    cl.push(xf(new THREE.SphereGeometry(0.1, 12, 7).scale(1.3, 0.26, 0.9), [0.9, H + 0.018, -0.14], [0, 0.5, 0.05]), xf(new THREE.SphereGeometry(0.06, 9, 6).scale(1.2, 0.35, 0.8), [0.8, H + 0.022, -0.18], [0.1, 1.2, 0]));
+
+    // the board behind it, and what hangs on it
+    const bz = -D / 2 - 0.05, fz = bz + 0.03, bd = [];
+    for (const sx of [-1, 1]) bd.push(cbx(0.09, 2.2, 0.08, 0.012, sx * (L / 2 - 0.06), 1.1, bz - 0.02));
+    for (let i = 0; i < 6; i++) bd.push(cbx(0.375 + (hs(i, 1, 52) - 0.5) * 0.03, 0.98, 0.024, 0.004, -L / 2 + 0.24 + i * 0.385, 1.6, bz, [0, 0, (hs(i, 2, 52) - 0.5) * 0.006]));
+    bd.push(cbx(L - 0.06, 0.07, 0.04, 0.008, 0, 2.11, bz + 0.012), cbx(L - 0.06, 0.06, 0.04, 0.008, 0, 1.09, bz + 0.012));
+    const peg = (x, y) => ir.push(rod([x, y, bz], [x, y + 0.012, bz + 0.075], 0.006, 6));
+    // (a spanner with both ends open: long s, its jaws w)
+    const spanner = (s, w) => [cbx(s, w * 0.95, 0.007, 0.002, 0, 0, 0), ...[-1, 1].flatMap((sg) => { const cx = sg * (s / 2 + w * 0.55), k = w * 1.15; return [cbx(k * 0.9, w * 0.62, 0.009, 0.002, cx + sg * k * 0.5, w * 0.72, 0, [0, 0, sg * 0.12]), cbx(k * 0.9, w * 0.62, 0.009, 0.002, cx + sg * k * 0.5, -w * 0.72, 0, [0, 0, -sg * 0.12]), cbx(k * 0.7, w * 2.0, 0.009, 0.003, cx - sg * k * 0.1, 0, 0)]; })];
+    for (let k = 0; k < 6; k++) { const x = -1.02 + k * 0.105, s = 0.3 - k * 0.03, w = 0.024 - k * 0.002; peg(x, 1.98); wn.push(...spanner(s, w).map((g) => xf(g, [x, 1.98 - s / 2 + 0.01, fz + 0.012], [0, 0, HX + (hs(k, 3, 52) - 0.5) * 0.06]))); }
+    // pliers: two arms crossed at a pin
+    peg(-0.28, 1.93);
+    for (const s of [-1, 1]) { ir.push(tube([[-0.28 + s * 0.045, 1.7, fz + 0.012], [-0.28 + s * 0.04, 1.8, fz + 0.012], [-0.28 + s * 0.008, 1.9, fz + 0.012], [-0.28 - s * 0.012, 1.94, fz + 0.012], [-0.28 - s * 0.005, 1.99, fz + 0.012]], (t) => 0.008 - 0.002 * Math.abs(t - 0.6), 6, 14)); }
+    wn.push(rod([-0.28, 1.91, fz], [-0.28, 1.91, fz + 0.026], 0.011, 10));
+    // a hammer, head up on two pegs
+    peg(-0.06, 1.96); peg(0.02, 1.96);
+    lg.push(rod([-0.02, 1.6, fz + 0.02], [-0.02, 1.97, fz + 0.02], 0.015, 8, 0.011)); ir.push(cbx(0.13, 0.035, 0.035, 0.006, -0.02, 1.985, fz + 0.02), rod([0.045, 1.985, fz + 0.02], [0.062, 1.985, fz + 0.02], 0.021, 10));
+    // a hacksaw: its frame, its blade, its grip
+    peg(0.2, 1.95); peg(0.44, 1.95);
+    ir.push(tube([[0.14, 1.79, fz + 0.016], [0.14, 1.93, fz + 0.016], [0.16, 1.945, fz + 0.016], [0.5, 1.945, fz + 0.016], [0.52, 1.93, fz + 0.016], [0.52, 1.79, fz + 0.016]], 0.007, 6, 26)); wn.push(cbx(0.38, 0.014, 0.0025, 0.0005, 0.33, 1.795, fz + 0.016)); lg.push(rod([0.525, 1.86, fz + 0.016], [0.6, 1.75, fz + 0.016], 0.015, 8, 0.013));
+    // a coil of wire and a roll of tape, for the ones past mending
+    peg(0.72, 1.98); for (let k = 0; k < 6; k++) wn.push(ring(0.085 + (k % 3) * 0.004, 0.0028, [0.72, 1.9, fz + 0.012 + k * 0.005], [0, 0, hs(k, 4, 52) * 3]));
+    peg(0.96, 1.96); bucket(o, 'cloth', [0.72, 0.68, 0.58], [xf(LA([[0.03, -0.022], [0.06, -0.022], [0.062, -0.018], [0.062, 0.018], [0.06, 0.022], [0.03, 0.022]], 20), [0.96, 1.925, fz + 0.03], [HX, 0, 0]), cbx(0.044, 0.09, 0.002, 0.0005, 1.02, 1.89, fz + 0.03, [0, HX, 0.05])]);
+    // files and drivers in a drilled rail under them
+    lg.push(cbx(1.0, 0.03, 0.06, 0.006, 0.5, 1.5, fz + 0.03));
+    for (let k = 0; k < 8; k++) { const x = 0.08 + k * 0.12, h = 0.12 + hs(k, 5, 52) * 0.08; (k % 2 ? ir : wn).push(k % 3 ? rod([x, 1.5 - h, fz + 0.03], [x, 1.5, fz + 0.03], 0.0045, 6) : cbx(0.014, h, 0.005, 0.001, x, 1.5 - h / 2, fz + 0.03)); lg.push(rod([x, 1.51, fz + 0.03], [x, 1.6 + hs(k, 6, 52) * 0.02, fz + 0.03], 0.011, 8, 0.014)); }
+    bucket(o, 'woodDark', T.oak, wd); bucket(o, 'woodDark', T.oakD, lg); bucket(o, 'woodDark', [0.72, 0.65, 0.57], bd); bucket(o, 'iron', T.black, ir); bucket(o, 'iron', T.worn, wn); bucket(o, 'brass', T.brass, br); bucket(o, 'cloth', [0.55, 0.5, 0.42], cl);
+    return flush(o, 2.2);
+  };
   ARS.PROPS = Object.keys(PROP);
   if (G.GFX && G.GFX.PROP) Object.assign(G.GFX.PROP, PROP);
 

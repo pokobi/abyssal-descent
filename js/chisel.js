@@ -23,6 +23,7 @@
       const x = it.gun || {}, gun = it.type === 'gun';
       const w = gun ? Wp.make(it.id, x.rar) : Wp.makeMelee(it.id, x.rar);
       if (gun) w.atts = Object.fromEntries(Object.entries(x.atts || {}).filter(([, a]) => G.ATT_BY_ID[a]));
+      if (x.kit) w.kit = true; if (x.el) w.el = x.el; if (x.dur !== undefined) w.dur = x.dur;
       out.push({ key: 'b' + it.uid, kind: gun ? 'gun' : 'melee', where: 'インベントリ', w, def: w.def, it, c: p.bag });
     }
     return out;
@@ -33,14 +34,19 @@
   // the weapon cannot go up. Returns '' when it went up, or why it did not
   CH.use = function (t, kit, from) {
     const why = CH.why(t); if (why) return why;
-    const to = CH.toOf(t.def), nd = G.armAt(t.def, to);
-    if (t.it) { t.it.gun = Object.assign({}, t.it.gun, { rar: to }); IV.changed(t.c); }
-    t.w.def = nd; t.w.ver = (t.w.ver || 0) + 1; t.w._sc = null; t.def = nd;
-    G.weapons.dirty = true;
-    G.ui.refreshWeapon(); G.ui.refreshItems(); P().recalc();
-    G.ui.toast(`⚒️ ${nd.icon} ${nd.name} が${G.RARITY[to].name}に上がった`, 'good');
+    CH.raise(t);
     IV.spendKit(kit, from);
     G.sfx.mech('magIn', 0, 0.9); setTimeout(() => G.sfx.mech('click', 0, 0.8), 120);
     return '';
+  };
+  // one of CH.arms one rarity up, whole again (the whetstone's work, and the merchant's workbench's: durability.js)
+  CH.raise = function (t) {
+    const to = CH.toOf(t.def), nd = G.armAt(t.def, to);
+    if (t.it) { t.it.gun = Object.assign({}, t.it.gun, { rar: to }); IV.changed(t.c); }
+    t.w.def = nd; t.w.ver = (t.w.ver || 0) + 1; t.w._sc = null; t.def = nd;
+    if (t.it) G.Dur.set(t.it, 1); G.Dur.mend(t.w, 1);
+    G.weapons.dirty = true;
+    G.ui.refreshWeapon(); G.ui.refreshItems(); P().recalc();
+    G.ui.toast(`⚒️ ${nd.icon} ${nd.name} が${G.RARITY[to].name}に上がった`, 'good');
   };
 })();

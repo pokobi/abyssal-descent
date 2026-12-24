@@ -1058,7 +1058,7 @@
   const GUNKG = { pistol: 1.1, revolver: 1.3, smg: 2.9, rifle: 3.7, burst: 3.6, dmr: 4.6, sniper: 6, shotgun: 3.5, autoshotgun: 4.4, lmg: 9.5, minigun: 15, crossbow: 3.2, rocket: 7, gl: 5, flame: 9, rail: 8, nail: 3.4, harpoon: 6, tesla: 7 };
   const MELKG = { sknife: 0.3, knife: 0.35, kukri: 0.6, machete: 0.7, katana: 1.2, rapier: 1.1, axe: 2.6, hammer: 6, spear: 2.2, frostknife: 0.4, emberblade: 1.6, twin: 0.6, scythe: 3, thunder: 6.5, buckler: 3.4, tower: 7.5, holy: 1.8, fists: 1.2 };
   // [kg, what it sounds of, whether it floats]
-  const USEKG = { h_troll: [0.6, 'leather', true], h_fairy: [0.2, 'glass'], h_water: [0.35, 'leather', true], h_brew: [0.25, 'glass'], h_snake: [0.4, 'glass'], h_dragon: [0.4, 'glass'], u_plate: [1.5, 'metal'], u_invis: [0.12, 'glass'], u_spirit: [0.4, 'glass'], u_chisel: [0.5, 'stone'], u_repair: [0.8, 'leather'], u_toolbox: [3.2, 'wood'], h_medkit: [0.7, 'cloth', true], g_fire: [0.6, 'glass'], g_water: [0.5, 'leather', true], g_dyna: [0.4, 'paper', true] };
+  const USEKG = { h_troll: [0.6, 'leather', true], h_fairy: [0.2, 'glass'], h_water: [0.35, 'leather', true], h_brew: [0.25, 'glass'], h_snake: [0.4, 'glass'], h_dragon: [0.4, 'glass'], u_plate: [1.5, 'metal'], u_invis: [0.12, 'glass'], u_spirit: [0.4, 'glass'], u_chisel: [0.5, 'stone'], u_repair: [0.8, 'leather'], u_gunoil: [0.3, 'metal'], u_toolbox: [3.2, 'wood'], h_medkit: [0.7, 'cloth', true], g_fire: [0.6, 'glass'], g_water: [0.5, 'leather', true], g_dyna: [0.4, 'paper', true] };
   // (a gun's metal and its furniture are a copy of the common ones, made anew in their colour each time it is built: here one of each kind)
   const SAME = new Map(), tx = (t) => (t ? t.id : 0);
   function same(m) {
@@ -1071,7 +1071,7 @@
   // several finished things put together into one: [{ parts, m4 }]
   function* join(L) { const by = new Map(), out = []; for (const q of L) for (const p of q.parts) { const k = p.m || p.role; if (!by.has(k)) by.set(k, { l: [], p }); by.get(k).l.push({ g: p.g, m4: q.m4 || null }); } for (const q of by.values()) { out.push({ g: fuse(q.l), m: q.p.m, role: q.p.role, ro: q.p.ro }); yield; } return out; }
   const at4 = (x, y, z, ry) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry || 0, 0)), V(1, 1, 1));
-  function* gunM(it, key) { const d = G.Inv.def(it), g = G.weapons.displayModel(d, (it.gun && it.gun.atts) || {}); yield; return tpl(key, lay(yield* melt(g, upright(g)), { fwd: [1, 1, -1] }), { mass: GUNKG[d.arch] || 4, mat: 'metal' }); }
+  function* gunM(it, key) { const d = G.Inv.def(it), g = G.weapons.displayModel(d, (it.gun && it.gun.atts) || {}); yield; if (key.endsWith(':x')) { G.WearLook.mangle(g); yield; } return tpl(key, lay(yield* melt(g, upright(g)), { fwd: [1, 1, -1] }), { mass: GUNKG[d.arch] || 4, mat: 'metal' }); }
   // the gilded gauntlets taken off: an empty glove with a cuff, plates over the back of the hand and the fingers, a stud on each knuckle (the
   // ones in the hands are built round a fist)
   function* gauntlet() {
@@ -1092,6 +1092,7 @@
   function* meleeM(it, key) {
     const d = G.Inv.def(it), root = G.weapons.meleeDisplayModel(d), r = root.children[0], l = root.children[1], one = function* (o, w) { return lay(yield* melt(o, upright(o)), Object.assign({ true: true }, w)); }, box = (p) => boxOf(p).getSize(V()).multiplyScalar(0.5); root.updateMatrixWorld(true); yield; let P;
     const wg = r.children[0];
+    if (key.endsWith(':x') && d.model !== 'fists') { G.WearLook.mangle(root, wg); root.updateMatrixWorld(true); yield; }
     if (d.id === 'm_midas') {   // (a pair, palms down)
       const a = yield* gauntlet(), P0 = a.map((p) => ({ m: p.m, g: warp(p.g, (v) => { v.x = -v.x; }) })); yield; P = yield* join([{ parts: a, m4: new THREE.Matrix4().makeRotationZ(0.16).setPosition(0.062, 0, 0) }, { parts: P0, m4: new THREE.Matrix4().makeRotationZ(-0.34).setPosition(-0.075, 0.035, 0) }]);
     } else if (d.model === 'fists') {
@@ -1122,8 +1123,8 @@
   function idOf(it) {
     const d = G.Inv.def(it) || {}, n = MANY(it);
     if (it.type === 'armor') return `ar:${d.slot}:${d.mat}:${it.broken ? 'x' : 'o'}`;
-    if (it.type === 'gun') { const a = (it.gun && it.gun.atts) || {}; return `gun:${it.id}:${(it.gun && it.gun.rar) || ''}:${Object.keys(a).filter((s) => a[s]).sort().map((s) => a[s]).join('+')}`; }
-    if (it.type === 'melee') return `mel:${it.id}`;
+    if (it.type === 'gun') { const a = (it.gun && it.gun.atts) || {}; return `gun:${it.id}:${(it.gun && it.gun.rar) || ''}:${Object.keys(a).filter((s) => a[s]).sort().map((s) => a[s]).join('+')}${G.weapons.broken(it) ? ':x' : ''}`; }   // (:x broken, as the armour: bent and bound, wearlook.js)
+    if (it.type === 'melee') return `mel:${it.id}${G.weapons.broken(it) ? ':x' : ''}`;
     return (d.of || d.id || it.id) + (n > 1 ? '*' + n : ''); // (d.of: a part of the starting kit is the part it is, data_weapons.js G.kitAtt)
   }
   function* make(it, key) {
@@ -1184,7 +1185,8 @@
   // (nobody in it: the wall away from the light throws the shadow as well as the one towards it)
   // (and what is broken, on a dark floor, not so dark that there is no telling hide from iron)
   const worn = (role, rar, broken) => { const m = G.ArmorLook.matOf(AJ, role, rar, broken); if (m.shadowSide === null) { m.shadowSide = THREE.DoubleSide; if (broken) m.color.multiplyScalar(1.75); } return m; };
-  const meshes = (T, rar) => T.parts.map((p) => { const m = p.role ? worn(p.role, rar || 'common', T.key.endsWith(':x')) : p.m, o = new THREE.Mesh(p.g, m); o.castShadow = !m.transparent; o.receiveShadow = true; if (p.ro) o.renderOrder = p.ro; return o; });
+  const arm = (it) => !!it && (it.type === 'gun' || it.type === 'melee');
+  const meshes = (T, rar, it) => T.parts.map((p) => { const m = p.role ? worn(p.role, rar || 'common', T.key.endsWith(':x')) : arm(it) ? G.WearLook.ground(p.m, it) : p.m, o = new THREE.Mesh(p.g, m); o.castShadow = !m.transparent; o.receiveShadow = true; if (p.ro) o.renderOrder = p.ro; return o; });
   // (one just given out is not in the world yet; one out of it is let go of, and the world it lay in with it)
   const live = (T, g) => { T.t = now(); g.userData.glT = T.t; T.live = T.live.filter((q) => seen(q) || T.t - q.userData.glT < 4000); T.live.push(g); };
   // the area is gone (game.js setWorld): nothing of it is held on to here
@@ -1194,7 +1196,7 @@
   GL.of = function (it, whole) {
     const g = new THREE.Group(), key = idOf(it), d = G.Inv.def(it) || {}, j = job(key, it), F = key.startsWith('gun:') || key.startsWith('mel:') ? null : known(key); g.userData.gl = key;
     if (whole || !F) while (!j.T) step(j); else now12(j);
-    const fill = (T) => { for (const o of meshes(T, d.rarity)) g.add(o); live(T, g); };
+    const fill = (T) => { for (const o of meshes(T, d.rarity, it)) g.add(o); live(T, g); };
     if (j.T) { fill(j.T); const T = j.T; return { group: g, half: T.half.clone(), mass: T.mass, mat: T.mat, float: T.float }; }
     j.wait.push(fill); line(j, { hot: 1 }); return Object.assign({ group: g }, F);
   };
@@ -1221,7 +1223,7 @@
   GL.loot = function (shape, o) {
     o = o || {}; const it = o.it && G.Inv.def(o.it) ? o.it : null, rep = REPS[shape] || REPS.val, g = new THREE.Group(), want = it || rep, key = idOf(want), j = job(key, want), d = it ? G.Inv.def(it) : null; g.userData.gl = key;
     const sized = shape === 'coin' ? () => 1 : (h) => { const L = Math.max(h.x, h.y, h.z) * 2 || 1; return flyL(L) / L; };
-    const fill = (T, rar) => { g.clear(); if (!T.parts.length) return; const k = sized(T.half); for (const m of meshes(T, rar)) { m.scale.setScalar(k); g.add(m); } live(T, g); if (o.color === undefined || shape === 'coin') return; const rj = rimJob(T), put1 = () => { if (!T.rim || g.userData.gl !== T.key) return; const m = new THREE.Mesh(T.rim, rimMat(o.color)); m.scale.setScalar(k); g.add(m); }; if (T.rim) put1(); else { rj.wait.push(put1); line(rj, { hot: 1 }); } };
+    const fill = (T, rar) => { g.clear(); if (!T.parts.length) return; const k = sized(T.half); for (const m of meshes(T, rar, it)) { m.scale.setScalar(k); g.add(m); } live(T, g); if (o.color === undefined || shape === 'coin') return; const rj = rimJob(T), put1 = () => { if (!T.rim || g.userData.gl !== T.key) return; const m = new THREE.Mesh(T.rim, rimMat(o.color)); m.scale.setScalar(k); g.add(m); }; if (T.rim) put1(); else { rj.wait.push(put1); line(rj, { hot: 1 }); } };
     let F = known(key); if (shape === 'coin') { while (!j.T) step(j); } else if (!j.T) now12(j);
     // (a gun, a blade: no box of its own is written down. In the box of the one that stands for its kind until it is made)
     if (!j.T && !F) { const R = DONE.get(idOf(rep)); if (R) F = { half: R.half.clone(), mass: R.mass, mat: R.mat, float: R.float }; else while (!j.T) step(j); }
@@ -1234,7 +1236,7 @@
   // one of each kind of surface there is here, on a chip, for the warm-up of an area's shaders (warmup.js): what differs only in colour
   // or picture is one shader
   GL.warm = function () {
-    const g = new THREE.Group(), had = new Set(), L = Object.values(mats()).concat(Object.values(G.ItemAnim.mats()), Object.values(G.weapons.mats || {}), Object.values(G.weapons._attMats || {}), ['cloth', 'quilt', 'lea', 'mail', 'trim', 'lin', 'steel', 'scale', 'fit'].map((r) => worn(r, 'common', false)), [coinMat(), rimMat(0xffffff)]);
+    const g = new THREE.Group(), had = new Set(), L = Object.values(mats()).concat(Object.values(G.ItemAnim.mats()), Object.values(G.weapons.mats || {}), Object.values(G.weapons._attMats || {}), ['cloth', 'quilt', 'lea', 'mail', 'trim', 'lin', 'steel', 'scale', 'fit'].map((r) => worn(r, 'common', false)), Object.values(G.weapons.mats || {}).map((m) => G.WearLook.ground(m, { type: 'gun', gun: { dur: 0.5 } })), [coinMat(), rimMat(0xffffff)]);
     const geo = GL._chip || (GL._chip = (() => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0.05, 0, 0, 0, 0, 0.05], 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1], 2)); q.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 1, 1], 3)); q.setIndex([0, 2, 1]); q.userData.shared = true; return q; })());
     for (const m of L) { if (!m || !m.isMaterial || m.isShaderMaterial) continue; const k = [m.type, !!m.map, !!m.normalMap, !!m.roughnessMap, !!m.metalnessMap, !!m.aoMap, !!m.emissiveMap, !!m.vertexColors, m.transparent, m.side, m.alphaTest > 0, m.toneMapped, m.flatShading, m.customProgramCacheKey()].join(); if (had.has(k)) continue; had.add(k); const o = new THREE.Mesh(geo, m); o.castShadow = !m.transparent; o.receiveShadow = true; g.add(o); }
     return g;
@@ -1271,7 +1273,7 @@
     'h_water*3':[277,40,210,1.05,1,1], 'h_brew':[155,36,59,0.25,3], 'h_brew*2':[180,36,145,0.5,3], 'h_brew*3':[250,36,157,0.75,3], 'h_snake':[164,91,91,0.4,3], 'h_snake*2':[202,91,194,0.8,3], 'h_snake*3':[295,91,202,1.2,3],
     'h_dragon':[160,83,83,0.4,3], 'h_dragon*2':[186,83,183,0.8,3], 'h_dragon*3':[278,83,183,1.2,3], 'u_plate':[215,33,175,1.5,0], 'u_plate*2':[402,33,272,3,0], 'u_plate*3':[463,33,402,4.5,0], 'u_invis':[152,34,37,0.12,3],
     'u_invis*2':[169,34,89,0.24,3], 'u_invis*3':[208,34,149,0.36,3], 'u_spirit':[158,83,84,0.4,3], 'u_spirit*2':[185,83,184,0.8,3], 'u_spirit*3':[278,83,184,1.2,3], 'u_chisel':[222,55,84,0.5,4], 'u_chisel*2':[260,55,215,1,4],
-    'u_chisel*3':[360,55,232,1.5,4], 'u_repair':[224,37,127,0.8,1], 'u_repair*2':[310,37,274,1.6,1], 'u_repair*3':[420,37,310,2.4,1], 'u_toolbox':[208,108,121,3.2,5], 'u_toolbox*2':[293,108,252,6.4,5], 'u_toolbox*3':[391,108,293,9.6,5],
+    'u_chisel*3':[360,55,232,1.5,4], 'u_repair':[224,37,127,0.8,1], 'u_repair*2':[310,37,274,1.6,1], 'u_repair*3':[420,37,310,2.4,1], 'u_gunoil':[213,96,155,0.3,0], 'u_gunoil*2':[342,96,250,0.6,0], 'u_gunoil*3':[434,96,342,0.9,0], 'u_toolbox':[208,108,121,3.2,5], 'u_toolbox*2':[293,108,252,6.4,5], 'u_toolbox*3':[391,108,293,9.6,5],
     'h_medkit':[192,67,129,0.7,2,1], 'ar:head:cloth:o':[568,245,352,0.3,2,1], 'ar:head:leather:o':[313,273,274,0.6,1,1], 'ar:head:scale:o':[387,278,307,2,0],
     'ar:head:chain:o':[576,240,327,1.6,0], 'ar:head:plate:o':[485,298,363,2.6,0], 'ar:chest:cloth:o':[1044,186,986,2,2,1], 'ar:chest:leather:o':[970,218,897,4,1,1], 'ar:chest:scale:o':[1008,206,901,10,0],
     'ar:chest:chain:o':[1059,171,927,9,0], 'ar:chest:plate:o':[926,327,798,12,0], 'ar:legs:cloth:o':[934,213,513,1,2,1], 'ar:legs:leather:o':[823,183,507,2.4,1,1], 'ar:legs:scale:o':[833,162,509,5,0], 'ar:legs:chain:o':[924,211,509,6,0],

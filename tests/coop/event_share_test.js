@@ -125,10 +125,9 @@ const KEEP = "clearInterval(window.__keep); window.__keep = setInterval(() => { 
     check(await g.eval('G.world.folk.length') === 4 && await gone(0) && await gone(2) && !(await gone(1)), 'back: as many people, the same ones gone');
     check(await deals(g) === '[3,1]', 'and its one deal counted still ' + await deals(g));
     check(await h.eval(`G.game.chestOf(G.world.interactables[${mapAt}])`) === 'Guest' && await g.eval(`G.world.interactables[${mapAt}].type === 'chest' && G.game.chestOf(G.world.interactables[${mapAt}]) === ''`), 'its chest is its own again');
-    const beads = '(G.Haul.beads.me + G.Haul.beads.box)', m0 = +(await g.eval(beads));
     await g.eval(`(() => { const it = G.world.interactables[${mapAt}]; it.opened = true; it.openAnim = 0; G.game.spillChest(it); })(); 1`);
-    await g.until(`${beads} > ${m0}`, 5000).catch(() => {});
-    check(+(await g.eval(beads)) > m0, `and it opens it (${+(await g.eval(beads)) - m0})`);
+    await g.until('!!G.Chest.open()', 5000).catch(() => {});
+    const out = +(await g.eval("(() => { const c = G.Chest.open() && G.Inv.openCont; if (!c) return -1; const n = c.items.length; G.Chest.takeAll(); return n - c.items.length; })()")); check(out > 0, `and it opens it and takes what is in it (${out})`);
     check(await talk(g, 1) && await pick(g, '稽古'), 'one more deal'); await sleep(900);
     check(await deals(g) === '[3,2]' && await note(g, 3) === '取引は1人2回まで', 'and that was its second');
 

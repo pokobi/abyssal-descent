@@ -80,7 +80,7 @@ const PORT = +process.env.COOP_PORT || 9852;
     const before = await J("({ ws: Object.fromEntries(Object.entries(G.world.workshop).map(([k, v]) => [k, [v.x, v.y, v.z]])), tags: G.game.shop.wsTags.length, f: G.game.wsLabel('forge'), t: G.game.wsLabel('tome') })");
     await p.eval("(() => { const S = G.game.shop; for (let k = 0; k < 3; k++) { S.rerolls++; G.game.fillShop(); } return 1; })()");
     const after = await J("({ ws: Object.fromEntries(Object.entries(G.world.workshop).map(([k, v]) => [k, [v.x, v.y, v.z]])), tags: G.game.shop.wsTags.length, f: G.game.wsLabel('forge'), t: G.game.wsLabel('tome'), any: G.game.shop.offers.some((o) => o.kind === 'forge' || o.kind === 'tome') })");
-    check(JSON.stringify(before.ws) === JSON.stringify(after.ws) && before.tags === 2 && after.tags === 2 && before.f === after.f && before.t === after.t && !after.any, `three restocks: the workshops where they were, their tags and prices as they were (${before.f} / ${before.t})`);
+    check(JSON.stringify(before.ws) === JSON.stringify(after.ws) && before.tags === 3 && after.tags === 3 && before.f === after.f && before.t === after.t && !after.any, `three restocks: the workshops where they were, their tags and prices as they were (${before.f} / ${before.t})`);
     const t4 = await tomeUse();
     check(t4.found && t4.paid === t4.want, 'and still used after them');
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
@@ -97,7 +97,7 @@ const PORT = +process.env.COOP_PORT || 9852;
     const back = await J(`({ ws: G.world.workshop && Object.fromEntries(Object.entries(G.world.workshop).map(([k, v]) => [k, [v.x, v.y, v.z]])), tags: G.game.shop && G.game.shop.wsTags ? G.game.shop.wsTags.length : 0,
       sold: G.game.shop.offers.filter((o) => o.sold).map((o) => G.world.shopSlots.indexOf(o.slot)), hidden: G.game.shop.offers.filter((o) => o.sold).every((o) => !o.mesh || !o.mesh.visible || o.mesh.children.every((c) => !c.visible || c === o.disp)) })`);
     check(sold.length >= 1 && sold.every((i) => back.sold.includes(i)) && back.hidden, `"continue": the wares bought still gone (${JSON.stringify(sold)} -> ${JSON.stringify(back.sold)})`);
-    check(JSON.stringify(back.ws) === JSON.stringify(before.ws) && back.tags === 2, `"continue": the workshops where they were (${JSON.stringify(back.ws)})`);
+    check(JSON.stringify(back.ws) === JSON.stringify(before.ws) && back.tags === 3, `"continue": the workshops where they were (${JSON.stringify(back.ws)})`);
 
     // 6. the turned stalls: every collider about a stall lies inside what the stall draws (no wall you cannot see); the back wall and the
     // counters' fronts stop you along their length (no gap); a way through the middle, north to south, round the low counter

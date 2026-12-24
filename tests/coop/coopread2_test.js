@@ -114,12 +114,14 @@ const KEEP = "clearInterval(window.__keep); window.__keep = setInterval(() => { 
     await h.eval(clear);
     const ci = await a.eval("G.world.interactables.findIndex((x) => x.type === 'chest' && !x.opened)");
     if (ci >= 0) {
-      const own = "(() => { const o = G.Haul.save().owed; return o.length; })()", o0 = (await kept()).haul;
-      await a.eval(`(() => { const K = G.Coop, f = K.handlers.cgive; K.handlers.cgive = function () { const r = f.apply(this, arguments); K.handlers.cgive = f; window.__owed = ${own}; window.__cut(); return r; }; const it = G.world.interactables[${ci}]; it.opened = true; it.openAnim = 0; G.game.spillChest(it); })(); 1`);
+      await a.eval(`(() => { const K = G.Coop, f = K.handlers.cgive; K.handlers.cgive = function () { const r = f.apply(this, arguments); K.handlers.cgive = f; window.__in = G.Chest.open() ? G.Inv.openCont.items.length : -1; window.__cut(); return r; }; const it = G.world.interactables[${ci}]; it.opened = true; it.openAnim = 0; G.game.spillChest(it); })(); 1`);
       await sleep(900);
-      const ow = await a.eval('window.__owed'), k4 = await kept();
-      check(ow > 0 && k4.haul === ow, `a chest opened and the line cut: the host has what was in it (${o0} -> ${k4.haul}, ${ow} on its way)`);
+      const inn = await a.eval('window.__in'), left = () => h.eval(`G.world.interactables[${ci}].cont ? G.world.interactables[${ci}].cont.items.length : -1`), n4 = await left();
+      check(inn > 0 && n4 === inn, `a chest opened, its screen up and the line cut: the host still has all of it in the chest (${n4} of ${inn})`);
       await a.eval('window.__uncut(); 1'); await sleep(2500);
+      await a.eval(`(() => { if (G.Chest.open()) G.InvUI.close(); G.ui.clearScreen(); G.game.state = 'playing'; G.game.spillChest(G.world.interactables[${ci}]); })(); 1`);
+      await a.until('!!G.Chest.open()', 5000).catch(() => {}); await a.eval('G.Chest.takeAll(); 1'); await sleep(900);
+      check(await left() < inn, `back: it opens it again and takes it (${await left()} left)`);
     } else check(false, 'a chest to open in the area');
 
     // ---------------- an item in use: a fall, a cut ----------------

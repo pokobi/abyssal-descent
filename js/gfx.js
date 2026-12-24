@@ -3665,6 +3665,28 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     return [gq('leather', [sheetL, tie]), gq('leatherDk', [flap].concat(seams)), gq('wood', [awlW, mhH]), gq('steel', awlS.concat(pliers, [mhHead, needle])),
       gq('cord', [spool].concat(thread)), gq('brassOld', [-0.065, -0.03, 0.005].map((x) => ball(0.0026, [x, 0.0045, D / 2 - 0.004], [1, 0.5, 1])))];
   };
+  // ---- the gun oil (ガンオイル): a small flat can of tin, painted once and worn to the metal at its rims, its shoulders drawn in to a collar
+  // and a long thin spout bent over, a paper label round it; its mouth at (OIL_TIP). With it a rag: a pad of linen folded over itself, one
+  // corner hanging, darker where it is soaked (the rag alone, held to its own middle: ITEM.rag) ----
+  X.OIL_TIP = [0.0435, 0.0985, 0];
+  const flat = (g) => g.scale(1, 1, 0.62);
+  ITEM.oilcan = () => {
+    const body = flat(hl([[0.0005, -0.05], [0.0265, -0.05], [0.028, -0.0485], [0.028, 0.0205], [0.0265, 0.022], [0.0005, 0.022]], 1, 1, 26));
+    const rims = [-0.0492, 0.0212].map((y) => flat(hl([[0.0262, -0.0016], [0.0292, -0.0012], [0.0292, 0.0012], [0.0262, 0.0016]], 1, 1, 26).translate(0, y, 0)));
+    const shoulder = flat(hl([[0.0268, 0.0215], [0.0225, 0.029], [0.0125, 0.036], [0.0078, 0.0385], [0.0005, 0.0385]], 1, 1, 24));
+    const collar = hl([[0.0005, 0.037], [0.0078, 0.037], [0.0082, 0.0385], [0.0082, 0.0445], [0.0066, 0.0455], [0.0066, 0.049], [0.0005, 0.049]], 1, 1, 16);
+    const spout = tubeR([[0, 0.046, 0], [0.0005, 0.066, 0], [0.0035, 0.0815, 0], [0.0125, 0.091, 0], [0.027, 0.0955, 0], [0.0435, 0.0985, 0]], (t) => 0.0043 - 0.0026 * t, 10, 18), mouth = ball(0.0021, [0.0435, 0.0985, 0], [0.7, 1, 1]);
+    const lab = flat(hl([[0.02835, -0.034], [0.0285, -0.034], [0.0285, 0.008], [0.02835, 0.008]], 1, 1, 26));
+    const print = [rbx(0.026, 0.0034, 0.0006, 0.0002, 0, 0.0, 0.0179), rbx(0.018, 0.0016, 0.0006, 0.0002, -0.002, -0.0075, 0.0179), rbx(0.02, 0.0016, 0.0006, 0.0002, 0.001, -0.0125, 0.0179), new THREE.TorusGeometry(0.0046, 0.0008, 4, 16).translate(0, -0.0225, 0.0178)];
+    return [gq('oilPaint', body), gq('tin', rims.concat([shoulder, spout])), gq('brassOld', [collar]), gq('dark', mouth), gq('label', lab), gq('ink', print)];
+  };
+  ITEM.rag = () => {
+    const pad = (w, d, y, k) => { const g = new THREE.BoxGeometry(w, 0.007, d, 12, 1, 10), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setXYZ(i, x * (1 + 0.05 * Math.sin(z * 90 + k)), p.getY(i) + 0.0022 * Math.sin(x * 95 + k) * Math.cos(z * 80 + k * 2) - 7 * x * x, z * (1 + 0.06 * Math.sin(x * 80 + k * 3))); } g.computeVertexNormals(); return g.translate(0, y, 0); };
+    const hang = strip(10, 4, (s) => [0.03 + s * 0.018, 0.002 - s * s * 0.046, 0.004 + Math.sin(s * 5) * 0.004], () => [0, 0, 1], () => 0.022, 26);
+    return [gq('linen', [pad(0.07, 0.05, 0, 0), pad(0.064, 0.046, 0.0066, 1.7), hang]), gq('linenOil', pad(0.044, 0.034, -0.0032, 0.6))];
+  };
+  // (as it lies about: the can on its foot, the rag folded beside it)
+  ITEM.gunoil = () => ITEM.oilcan().concat(ITEM.rag().map((q) => { const g = q.g.clone(); g.rotateY(0.5); g.translate(0.052, -0.039, 0.026); return gq(q.m, g); }));
   // ---- the armourer's box (甲冑師の工具箱): an open box of oak, its two ends cut to a gable and a bar of ash through them to carry it by,
   // iron at its corners and along its rims; a hammer and a pair of tongs standing in it, a rasp, a cap of steel being mended, a roll of hide ----
   ITEM.toolbox = () => {

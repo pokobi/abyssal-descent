@@ -80,7 +80,7 @@
     if (n) { G.sfx.mech('magIn', 0, 0.9); if (G.InvUI && G.InvUI.isOpen && G.InvUI.isOpen()) IV.onChange && IV.onChange(); }
     return n;
   };
-  // repair kit (u_repair): +150 durability on one armour piece, dropped on it in the inventory screen. returns the points restored, or -1 when the piece is not worn down
+  // repair kit (u_repair): +150 durability on one armour piece, dropped on it in the inventory screen (on a weapon: durability.js DU.useKit). returns the points restored, or -1 when the piece is not worn down
   IV.isKit = (it) => !!it && it.type === 'item' && !!(G.ITEM_BY_ID[it.id] && G.ITEM_BY_ID[it.id].kit);
   // the bag tools: the repair kit and the armourer's box (on armour) and the chisel (on a weapon: chisel.js)
   IV.isRepairKit = (it) => IV.isKit(it) && !!G.ITEM_BY_ID[it.id].data.repair;
@@ -91,7 +91,7 @@
   // one of a bag tool used up
   IV.spendKit = function (kit, from) { kit.n--; if (kit.n <= 0 && from) IV.remove(from, kit); else if (from) IV.changed(from); };
   // what the item cards say of a bag tool
-  IV.kitHint = (d) => 'インベントリで' + (d.data.chisel ? '武器へドラッグしてレアリティ+1' : d.data.reroll ? '防具へドラッグして耐久全回復＋リロール' : '防具へドラッグして修理');
+  IV.kitHint = (d) => 'インベントリで' + (d.data.chisel ? '武器へドラッグしてレアリティ+1' : d.data.reroll ? '防具へドラッグして耐久全回復＋リロール' : d.data.arm ? '防具か武器へドラッグして修理' : '防具へドラッグして修理');
   IV.kitGain = (kit, piece) => (IV.durFrac(piece) >= 0.995 ? 0 : Math.min(IV.kitPower(kit), IV.durMax(piece) - IV.durOf(piece)));
   IV.useKit = function (P, kit, from, piece) {
     if (!IV.isRepairKit(kit) || !piece || piece.type !== 'armor') return -1;
@@ -210,9 +210,9 @@
     if (it.type === 'valuable') return Math.max(1, Math.round(d.value * it.n * (G.Run ? G.Run.valuableMul() : 1)));
     if (it.type === 'armor') return Math.max(5, Math.round(d.price * R * IV.enchMul(it) * (0.2 + 0.8 * IV.durFrac(it)) / 5) * 5); // the more worn, the less it sells for
     if (IV.isArm(it)) { // like the one in your hands: any attachments on it count
-      // (one of the starting kit: worth nothing as it was given, and what its raising added once it is raised - pawn.js PW.armPrice)
-      const kit = !!(it.gun && it.gun.kit), pr = !d.price ? 0 : kit ? Math.max(0, (d.raised || 0) - (G.Meta && G.Meta.kitRaise ? G.Meta.kitRaise(d) : 0)) : d.price;
-      const base = pr > 0 ? Math.max(5, Math.round(pr * R / 5) * 5) : 0;
+      // (one of the starting kit: worth nothing as it was given, and what its raising added once it is raised - pawn.js PW.armPrice; the
+      // more worn, the less)
+      const base = G.Pawn.armValue(d, !!(it.gun && it.gun.kit), G.weapons.durOf(it));
       const atts = (it.type === 'gun' || it.type === 'melee') && it.gun && it.gun.atts ? Object.values(it.gun.atts).filter((a) => G.ATT_BY_ID[a]) : [];
       return base + atts.reduce((sum, a) => sum + (G.Pawn ? G.Pawn.attValue(a) : 0), 0);
     }
@@ -255,7 +255,7 @@
     }
     if ((c.kind === 'bag' || c.kind === 'spec') && G.save) {
       // the first repair kit ever picked up: one quiet line on how it is used (the item card keeps its short hint)
-      if (it.type === 'item' && it.id === 'u_repair' && !G.save.data.codex.items.u_repair && G.ui && G.ui.toastSmall) G.ui.toastSmall('🛠️ リペアキット：インベントリで防具にドラッグして修理');
+      if (it.type === 'item' && it.id === 'u_repair' && !G.save.data.codex.items.u_repair && G.ui && G.ui.toastSmall) G.ui.toastSmall('🛠️ リペアキット：インベントリで防具か武器にドラッグして修理');
       if (it.type === 'item' && it.id === 'u_chisel' && !G.save.data.codex.items.u_chisel && G.ui && G.ui.toastSmall) G.ui.toastSmall('⚒️ 金剛砥石：インベントリで武器にドラッグしてレアリティ+1');
       if (it.type === 'item' && it.id === 'u_toolbox' && !G.save.data.codex.items.u_toolbox && G.ui && G.ui.toastSmall) G.ui.toastSmall(`${G.ITEM_BY_ID.u_toolbox.icon} 甲冑師の工具箱：インベントリで防具にドラッグして耐久全回復＋リロール`);
       G.save.mark('items', it.id);
@@ -612,7 +612,7 @@
   };
 
   // ---- 今後は拾わない: kinds of thing (type and id) that never come into the bag by themselves; what the fallen carried of them goes to
-  // the box by the gates (haul.js). Chests and the shop are not touched. Kept in the save, across runs (G.save.data.noPick) ----
+  // the box by the gates (haul.js), and stay in a chest when all of it is taken at once (chest.js). The shop is not touched. Kept in the save, across runs (G.save.data.noPick) ----
   const npKey = (type, id) => type + ':' + (type === 'att' ? G.attBase(id) : id);
   const npStore = () => (G.save && G.save.data ? G.save.data.noPick || (G.save.data.noPick = {}) : {});
   IV.noPick = (it) => !!it && !!(G.save && G.save.data && G.save.data.noPick && G.save.data.noPick[npKey(it.type, it.id)]);
@@ -698,6 +698,14 @@
     if (it.data && it.data.brew && Math.random() >= IV.BREW_W) { const alt = cons.filter((i) => i.rarity === it.rarity && !(i.data && i.data.brew)); if (alt.length) it = pickOf(alt, it.rarity); }
     return IV.make('item', it.id, 1);
   };
+  // a weapon out of a chest (chest.js): never mythic, nothing fitted to it, and no round with a launcher (glg: weapons.js)
+  IV.rollArm = function (kind, luck, floor) {
+    const me = kind === 'melee', L = (me ? G.MELEE.filter((x) => !G.isDefaultMelee(x.id)) : G.WEAPONS.filter((x) => x.id !== 'starter')).filter((x) => x.rarity !== 'mythic');
+    const w = rarityW(luck, floor), has = {};
+    for (const k in w) if (w[k] > 0 && L.some((x) => x.rarity === k)) has[k] = w[k];
+    const d = pickOf(L, pickR(has));
+    return me ? G.game.meleeItem(G.weapons.makeMelee(d.id)) : G.game.gunItem(Object.assign(G.weapons.make(d.id), d.arch === 'gl' ? { glg: true } : {}));
+  };
   // the odd-shaped relics (data_armor.js): this share of the valuables rolled, of a rarity that has them. They are worth about 1.4 times
   // what a plain one is on the whole, so valuables come this much less often (IV.VAL_W): what a run brings in stays as it was (+-2 %)
   // (IV.VAL_MYTH: a mythic valuable opens between these loot depths - the others' 30 to 50 is past what any run reaches, the last area of
@@ -749,7 +757,7 @@
       }
       return c;
     }
-    return IV.fill(c, n, 'chest', luck, [0, 1, 2][tier] || 0);
+    return IV.fill(c, n, 'chest', luck, [0, 1, 3][tier] || 0); // (an ornate one's first thing: epic or better)
   };
   // how big the body is (radius² × height): 0 tiny (imp, bat) · 1 small (hound, skeleton, spider) · 2 medium (slime, gargoyle) · 3 large (beetle, mantis, worm) · 4 huge (ogre, golem)
   IV.bodyClass = function (e) {

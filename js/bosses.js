@@ -30,6 +30,7 @@
       this.dmgScale = G.Nums.bossDmg(L) * RN.bossDmgMul(an);
       { const tk = RN.bossTierK && def && RN.bossTierK(def.id, an); if (tk) { this.hpScale *= tk.hp; this.dmgScale *= tk.dmg; } } // (away from its own depth: that depth's strength, runplan.js)
       this.loop = Math.floor((level - 1) / 25);
+      this.hpPart = BS.hpShare || 1; // (its share of one guardian: what it wears off a weapon, durability.js)
       this.parts = [];
       this.root = new THREE.Group();
       G.scene.add(this.root);

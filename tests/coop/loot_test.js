@@ -28,59 +28,41 @@ const PORT = +process.env.COOP_PORT || 8961;
     for (const pg of [h, g]) await pg.running();
     await g.eval('G.game.dev = { god: true, speed: 1 }; 1');
     await sleep(1500);
-    // ---- chests: no screen; all of it to the one who opened it, the host deciding who
+    // ---- chests: what is in one shown to the one who opened it, the host deciding who; the same key again takes all of it (chest.js)
     const chestsAt = 'JSON.stringify(G.world.interactables.map((x, i) => x.type === "chest" && !x.trap && !x.locked && x.owner === undefined ? i : -1).filter((i) => i >= 0))';
     const cl = JSON.parse(await h.eval(chestsAt));
     check(cl.length >= 2 && JSON.stringify(cl) === await g.eval(chestsAt), 'both worlds have the same chests ' + JSON.stringify(cl));
     // (as the game opens one, game.js openChest: the host rolls it there; a guest's opening asks the host for its things, sync.js ctake)
-    const openOn = (pg, i) => pg.eval(`(() => { const it = G.world.interactables[${i}]; it.opened = true; it.openAnim = 0; if (G.Coop.role === 'host' && !it.cont) it.cont = G.Inv.chestLoot(it.tier); G.game.spillChest(it); return G.Haul.pending(); })()`);
+    const openOn = (pg, i) => pg.eval(`(() => { const it = G.world.interactables[${i}]; it.opened = true; it.openAnim = 0; if (G.Coop.role === 'host' && !it.cont) it.cont = G.Inv.chestLoot(it.tier); G.game.spillChest(it); return 1; })()`);
+    const takeOn = async (pg, i) => { await openOn(pg, i); await pg.until('!!G.Chest.open()', 5000).catch(() => {}); return +(await pg.eval("(() => { const c = G.Chest.open() && G.Inv.openCont; if (!c) return -1; const n = c.items.length; G.Chest.takeAll(); return n - c.items.length; })()")); };
     const stateOf = (pg, i) => pg.eval(`JSON.stringify((() => { const it = G.world.interactables[${i}]; return { opened: !!it.opened, n: it.cont ? it.cont.items.length : -1, taken: !!it.taken }; })())`).then(JSON.parse);
-    // (a full bag: what of a chest does not fit goes to the opener's box by the gates, as the fallen's things do (haul.js); no screen
-    // opens anywhere, the chest is left empty for all, and the others see the opener's box)
-    const myBoxN = 'G.Haul.boxes.filter((b) => b.mine).reduce((n, b) => n + b.cont.items.reduce((m, o) => m + (o.n || 1), 0), 0)';
-    const fullBag = (pg) => pg.eval(`(() => { const P = G.player, IV = G.Inv, v = G.VALUABLES.find((x) => x.size[0] === 1 && x.size[1] === 1) || G.VALUABLES[0]; P.bag.items = []; for (let y = 0; y < P.bag.rows; y++) for (let x = 0; x < P.bag.cols; x++) P.bag.items.push(Object.assign(IV.make('valuable', v.id, 1), { x, y })); IV.changed(P.bag); window.__bx0 = ${myBoxN}; return 1; })()`);
-    const fullOf = (pg, i) => pg.eval(`JSON.stringify((() => { const it = G.world.interactables[${i}]; return { inv: G.InvUI.isOpen(), n: it.cont ? it.cont.items.length : -1, box: ${myBoxN} - (window.__bx0 || 0), others: G.Haul.boxes.filter((b) => !b.mine).reduce((n, b) => n + b.cont.items.length, 0) }; })())`).then(JSON.parse);
+    const fullBag = (pg) => pg.eval(`(() => { const P = G.player, IV = G.Inv, v = G.VALUABLES.find((x) => x.size[0] === 1 && x.size[1] === 1) || G.VALUABLES[0]; P.bag.items = []; for (let y = 0; y < P.bag.rows; y++) for (let x = 0; x < P.bag.cols; x++) P.bag.items.push(Object.assign(IV.make('valuable', v.id, 1), { x, y })); IV.changed(P.bag); return 1; })()`);
     const unfill = (pg) => pg.eval('(() => { G.InvUI.close(); G.player.bag.items = []; G.Inv.changed(G.player.bag); G.ui.clearScreen(); G.game.state = "playing"; })(); 1');
-    const fullCheck = async (who, opener, other, i) => {
-      await opener.until('G.Haul.pending() === 0', 8000).catch(() => {});
-      await sleep(600);
-      const A = await fullOf(opener, i);
-      await other.until(`G.Haul.boxes.some((b) => !b.mine && b.cont.items.length >= 3)`, 4000).catch(() => {});
-      const B = await fullOf(other, i);
-      check(!A.inv && A.n === 0 && A.box === 3, `${who} opens a chest into a full bag: no screen opens, what did not fit is in ${who}'s box by the gates (${JSON.stringify(A)})`);
-      check(!B.inv && B.n === 0 && B.others >= 3, `the other sees the chest empty and that box by the gates (${JSON.stringify(B)})`);
-    };
     // (the host fills a chest with three small valuables: none of them goes into a pocket or on the body, so none fits a full bag)
-    const stuff = (i) => h.eval(`(() => { const it = G.world.interactables[${i}], IV = G.Inv, vs = G.VALUABLES.filter((x) => x.size[0] * x.size[1] === 1).sort((a, b) => b.value - a.value); const c = IV.container(5, 4, '上等な宝箱', 'chest'); c.items = vs.slice(0, 3).map((v) => IV.make('valuable', v.id, 1)); it.cont = c; return 1; })()`);
+    const stuff = (i) => h.eval(`(() => { const it = G.world.interactables[${i}], IV = G.Inv, vs = G.VALUABLES.filter((x) => x.size[0] * x.size[1] === 1).sort((a, b) => b.value - a.value); const c = IV.container(5, 4, '上等な宝箱', 'chest'); for (const v of vs.slice(0, 3)) IV.put(c, IV.make('valuable', v.id, 1)); it.cont = c; return 1; })()`);
     if (cl.length >= 2) {
-      await fullBag(h); await stuff(cl[0]); await stuff(cl[1]);
-      const o0 = +(await g.eval('G.Haul.beads.other'));
-      const hp = +(await openOn(h, cl[0]));
-      check(hp > 0 && !(await h.eval('G.InvUI.isOpen()')), `the host opens a chest: no screen, its things spring out to the host (${hp})`);
-      await sleep(700);
-      await fullCheck('the host', h, g, cl[0]); await unfill(h);
-      const gs = await stateOf(g, cl[0]);
-      check(gs.opened && gs.n === 0, `the guest sees it open and empty (${JSON.stringify(gs)})`);
-      check(+(await g.eval('G.Haul.beads.other')) - o0 >= hp, 'and sees the things fly to the host');
-      // the guest opens another: the host hands it all over
-      await fullBag(g);
-      await openOn(g, cl[1]);
-      await g.until('G.Haul.pending() > 0', 5000).catch(() => {});
-      const gp = +(await g.eval('G.Haul.pending()'));
+      // a full bag: what there is no room for stays in the chest, for whoever comes next
+      await stuff(cl[0]); await stuff(cl[1]); await fullBag(h); await unfill(g);
+      const h0 = await takeOn(h, cl[0]); await sleep(700);
+      const A = await stateOf(h, cl[0]), B = await stateOf(g, cl[0]);
+      check(h0 === 0 && !(await h.eval('G.InvUI.isOpen()')) && A.n === 3 && B.opened && B.n === 3, `the host opens a chest with a full bag: all of it stays in the chest, on both pages (${JSON.stringify(A)} / ${JSON.stringify(B)})`);
+      await unfill(h);
+      const g0 = await takeOn(g, cl[0]); await sleep(700);
+      check(g0 === 3 && (await stateOf(h, cl[0])).n === 0, `the guest takes what the host left (${g0})`);
+      // the guest opens another
+      await unfill(g); await openOn(g, cl[1]); await g.until('!!G.Chest.open()', 5000).catch(() => {});
       const hs = await stateOf(h, cl[1]);
-      check(gp > 0 && hs.taken && hs.n === 0, `the guest opens one: the host gives the guest all of it and keeps none (${gp} / ${JSON.stringify(hs)})`);
-      await g.until('G.Haul.pending() === 0', 8000).catch(() => {});
-      check(+(await g.eval('G.Haul.pending()')) === 0, 'what came to the guest has come in');
-      await fullCheck('the guest', g, h, cl[1]); await unfill(g);
-      // both at once: the host is first, the guest finds it empty (nothing twice, nothing lost)
+      check(await g.eval('G.Chest.open() ? G.Inv.openCont.items.length : -1') === 3 && hs.taken && hs.opened, `the guest opens one: what is in it is on the guest's screen (${JSON.stringify(hs)})`);
+      const g1 = +(await g.eval("(() => { const c = G.Chest.open() && G.Inv.openCont; if (!c) return -1; const n = c.items.length; G.Chest.takeAll(); return n - c.items.length; })()")); await sleep(700);
+      check(g1 === 3 && (await stateOf(h, cl[1])).n === 0, `the same key again: all of it is the guest's, none left on the host (${g1})`);
+      // both at once: the host is first, the guest is told so (nothing twice, nothing lost)
       if (cl.length >= 3) {
-        const gp0 = +(await g.eval('G.Haul.beads.me')), hp0 = +(await h.eval('G.Haul.beads.me'));
+        await stuff(cl[2]); await unfill(h); await unfill(g);
         await Promise.all([openOn(h, cl[2]), openOn(g, cl[2])]);
         await sleep(1200);
-        const hgot = +(await h.eval('G.Haul.beads.me')) - hp0, ggot = +(await g.eval('G.Haul.beads.me')) - gp0;
-        const hs2 = await stateOf(h, cl[2]);
-        // (the host's own opening is done on the spot, so the guest's ask finds it taken)
-        check(hs2.taken && hs2.n === 0 && hgot > 0 && ggot === 0, `two open it at once: one of them gets it all, nothing twice (host ${hgot}, guest ${ggot})`);
+        const up = [await h.eval('!!G.Chest.open()'), await g.eval('!!G.Chest.open()')], hg = +(await h.eval("(() => { const c = G.Chest.open() && G.Inv.openCont; if (!c) return -1; const n = c.items.length; G.Chest.takeAll(); return n - c.items.length; })()"));
+        await sleep(700); await openOn(g, cl[2]); await sleep(900); const gg = +(await g.eval("(() => { const c = G.Chest.open() && G.Inv.openCont; if (!c) return -1; const n = c.items.length; G.Chest.takeAll(); return n - c.items.length; })()"));
+        check(up[0] && !up[1] && hg === 3 && gg <= 0, `two open it at once: one of them has it, nothing twice (${up}, host ${hg}, guest ${gg})`);
       }
     }
     // ---- the ground

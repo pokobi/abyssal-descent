@@ -1419,7 +1419,7 @@ body.inv-open :is(#banner, #item-cards, #gain-host, #toasts > .iv-hush) { visibi
 :where(html.m) .iv-nm { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: 0.9em 0.35em 0.3em; font: 700 max(11px, calc(var(--cs, 56px) * 0.19))/1.15 var(--jp); color: #efe5cf; text-align: center; letter-spacing: 0.02em; pointer-events: none;
   background: linear-gradient(180deg, transparent, rgba(5,4,3,0.86) 50%); text-shadow: 0 1px 0 #000, 0 0 4px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :where(html.m) .iv-it.w1 .iv-nm { padding: 0.6em 1px 0.3em; letter-spacing: -0.06em; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; word-break: break-all; }
-:where(html.m) .iv-it.t-armor .iv-nm { padding-bottom: calc(0.3em + 6px); }
+:where(html.m) .iv-it:is(.t-armor, .t-gun, .t-melee) .iv-nm { padding-bottom: calc(0.3em + 6px); }
 :where(html.m) #inv-ui .iv-it .iv-tr .elb.in { margin: 0 0.25em 0 0; font-size: max(10px, calc(var(--cs, 56px) * 0.15)); }
 :where(html.m) .iv-it.iv-noname .iv-nm, :where(html.m) .iv-grid.sm .iv-nm { display: none; }
 :where(html.m) .iv-it.iv-noname .iv-ic, :where(html.m) .iv-grid.sm .iv-it .iv-ic { margin-top: 0; }
@@ -1514,6 +1514,7 @@ body.inv-open :is(#banner, #item-cards, #gain-host, #toasts > .iv-hush) { visibi
 :where(html.m) #inv-ui .iv-wbox { position: relative; display: flex; flex-direction: column; min-height: 0; padding: calc(var(--u) * 16) calc(var(--u) * 18) calc(var(--u) * 14); border: 0; border-radius: 2px; cursor: grab;
   background: linear-gradient(180deg, rgba(28,24,20,0.92), rgba(13,11,9,0.94)); box-shadow: var(--frame-thin), 0 4px 16px rgba(0,0,0,0.5); }
 :where(html.m) #inv-ui .iv-wbox::before { content: ''; position: absolute; left: 6px; right: 6px; top: 6px; height: 3px; background: linear-gradient(90deg, transparent, var(--rc, transparent) 25%, var(--rc, transparent) 75%, transparent); opacity: 0.8; pointer-events: none; }
+:where(html.m) #inv-ui .iv-wbox > .iv-dur { left: calc(var(--u) * 14); right: calc(var(--u) * 14); bottom: calc(var(--u) * 5); height: max(3px, calc(var(--u) * 4)); border-radius: 0; }
 :where(html.m) #inv-ui .iv-wbox.empty { cursor: default; opacity: 0.6; }
 :where(html.m) #inv-ui .iv-wbox.mel { cursor: grab; }
 :where(html.m) .iv-wh { display: flex; align-items: flex-start; gap: calc(var(--u) * 10); min-width: 0; }
@@ -2676,3 +2677,20 @@ html.m .cls-skill .sc-w { font-size: 17px; }
 @media (max-height: 560px) { .panel.skp { padding: 14px 18px 14px; } .skp .sc-d { font-size: 0.86em; line-height: 1.45; } .skp-act { bottom: -14px; margin: 4px -18px -14px; padding: 10px 18px 10px; } }
 /* a skill's box held in the bag screen (invui.js startDrag): on a ground of its own, not over the box under it */
 :where(html.m) #inv-ui .iv-sk.iv-ghost { background: rgba(12,10,8,0.95); padding-bottom: 3px; }
+/* ---------------- the wear of a weapon (durability.js): --dk what is left (0..1), --dc its colour ----------------
+   under the weapon's name, always; and .dur-line, the same line in a slot, a cell or a row of any screen */
+#arm-dur, .dur-line { display: block; height: 3px; background: rgba(8,7,5,.72); box-shadow: 0 0 0 1px rgba(205,189,152,.16); overflow: hidden; pointer-events: none; }
+#arm-dur { margin: 5px 1px 2px; }
+#arm-dur.off { display: none; }
+#arm-dur .ad-f, .dur-line::before { content: ''; display: block; height: 100%; width: calc(var(--dk, 1) * 100%); background: var(--dc, #6ee06a); }
+#arm-dur .ad-f { transition: width .25s ease-out; }
+#arm-dur.blink .ad-f, .dur-line.blink::before { animation: pulse .5s infinite alternate; }
+/* (broken: nothing left of it, the line itself red and in pieces) */
+#arm-dur.brk, .dur-line.brk { background: repeating-linear-gradient(115deg, #ff4a3a 0 9px, transparent 9px 12px, #a82418 12px 17px, transparent 17px 19px); box-shadow: none; }
+#arm-dur.brk { animation: pulse .7s infinite alternate; }
+/* the workbench: a weapon to a row, what mending it costs and what one rarity up does */
+.db-row .dur-line { max-width: 260px; margin-top: 5px; }
+.db-row .btn { flex: none; white-space: nowrap; min-width: 128px; }
+.db-row .db-up { min-width: 220px; }
+.db-row .db-up b { color: var(--uc); }
+.wc-info .dur-line { width: 120px; margin-top: 5px; }

@@ -6,7 +6,7 @@
 //  3b. held still on the host (a stun in the middle of a move): its warnings go out on the guest's page too, and the guest's bar shows
 //     it held (the stun on its copy, the 隙 word over the bar), gone again when it is free;
 //  4. one coming in halfway sees the same guardians;
-//  5. one felled by a guest: gone on every page, no chest yet; the last one felled: a chest on every page at the same place;
+//  5. one felled by a guest: gone on every page; each one felled pays every player its share of H.PAY; no chest on any page;
 //  6. the last one down: clear on every page, the same reward, the gates open; no errors.
 //   COOP_PORT=9590 node tests/coop/hunt_sync_test.js
 const path = require('path');
@@ -21,7 +21,7 @@ const SPY = `(() => { if (window.__rc) return 1; const U = G.ui, R = window.__rc
 const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.game, P = G.player, top = document.getElementById('boss');
   res(JSON.stringify({ at: Date.now(), time: GM.time, cleared: !!GM.areaCleared, rp: GM.rewardPending ? [GM.rewardPending.reward, GM.rewardPending.k] : null, exits: G.world.exits.map((x) => !!x.open),
     f: G.bosses.list.filter((b) => b && b.hu && !b._gone && !b.dead).map((b) => ({ i: b.mbI | 0, k: b.def.id, hp: Math.round(b.hp), max: Math.round(b.maxHp), x: +b.pos.x.toFixed(1), z: +b.pos.z.toFixed(1), s: +b.root.scale.x.toFixed(2), r: +b.main.hitW[0].r.toFixed(2), bar: !!(b.main.showBar && b.main.hunt), awake: !!b.hu.awake, c: b.hu.c ? [b.hu.c.x, b.hu.c.z] : null, in: G.Hunt.inside(b, b.pos.x, b.pos.z) })).sort((a, b) => a.i - b.i),
-    top: !top || top.classList.contains('hidden'), ch: G.world.interactables.filter((i) => i.type === 'chest').map((i) => [+i.pos.x.toFixed(1), +i.pos.z.toFixed(1)]), hits: window.__h || 0, rises: window.__rise || 0, bell: window.__bell || 0, pos: [P.pos.x, P.pos.z], rc: window.__rc || null })); }))`;
+    top: !top || top.classList.contains('hidden'), ch: G.world.interactables.filter((i) => i.type === 'chest').map((i) => [+i.pos.x.toFixed(1), +i.pos.z.toFixed(1)]), hits: window.__h || 0, rises: window.__rise || 0, bell: window.__bell || 0, pos: [P.pos.x, P.pos.z], rc: window.__rc || null, coins: GM.run.coins, pay: G.Hunt.payOf(GM.area) })); }))`;
 (async () => {
   const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1000);
   const fails = [];
@@ -114,18 +114,18 @@ const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.ga
       check(same, `every kind as tall and as broad on both pages (${same ? a.length : JSON.stringify(c) + ' / ' + JSON.stringify(a)})`);
       await h.eval('for (const e of window.__sz) { e.alive = false; e.remove(); e.removed = true; } 1'); await sleep(500); }
     // ---- felled by the guest ----
-    const pgs = [h, g, t3], ch0 = []; for (const pg of pgs) ch0.push((await rd(pg)).ch.length);
+    const pgs = [h, g, t3], ch0 = [], co0 = []; for (const pg of pgs) { const x = await rd(pg); ch0.push(x.ch.length); co0.push(x.coins); }
     const fell = async (i) => { for (let k = 0; k < 16; k++) { await g.eval(`(() => { const b = G.bosses.list.find((q) => q && q.hu && (q.mbI | 0) === ${i} && !q.dead); if (b) G.combat.damageEnemy(b.main, 1e7, { src: 'bullet', pos: b.main.centerPos() }); return 1; })()`); await sleep(500); if (!(await rd(h)).f.some((e) => e.i === i)) break; } await sleep(4200); };
     await fell(A.f[0].i);
     { const r = []; for (const pg of pgs) r.push(await rd(pg));
       check(r.every((x) => !x.f.some((e) => e.i === A.f[0].i) && x.f.length === 2), `the one felled by the guest is gone on every page (${r.map((x) => x.f.length)})`);
-      check(r.every((x, i) => x.ch.length === ch0[i]) && r.every((x) => !x.cleared), `no chest yet, not cleared (${r.map((x, i) => x.ch.length - ch0[i])})`); }
+      check(r.every((x, i) => x.ch.length === ch0[i]) && r.every((x) => !x.cleared), `no chest, not cleared (${r.map((x, i) => x.ch.length - ch0[i])})`);
+      check(r.every((x, i) => x.coins - co0[i] >= x.pay * 0.95), `every player is paid for it (${r.map((x, i) => Math.round(x.coins - co0[i]))}, a share ${Math.round(r[0].pay)})`); }
     for (const e of (await rd(h)).f) await fell(e.i);
     await sleep(1500);
     { const r = []; for (const pg of pgs) r.push(await rd(pg));
       check(r.every((x) => x.cleared && !x.f.length), 'the last one down: clear on every page');
-      check(r.every((x, i) => x.ch.length === ch0[i] + 1), `its chest on every page (${r.map((x, i) => x.ch.length - ch0[i])})`);
-      const last = r.map((x) => JSON.stringify(x.ch[x.ch.length - 1])); check(r.every((x) => { const p = x.ch[x.ch.length - 1], q2 = r[0].ch[r[0].ch.length - 1]; return p && q2 && Math.hypot(p[0] - q2[0], p[1] - q2[1]) < 0.2; }), `at the same place (${last.join(' ')})`);
+      check(r.every((x, i) => x.ch.length === ch0[i]), `no chest on any page (${r.map((x, i) => x.ch.length - ch0[i])})`);
       check(r[0].rp && r.every((x) => JSON.stringify(x.rp) === JSON.stringify(r[0].rp)), `the same reward (${r.map((x) => JSON.stringify(x.rp)).join(' / ')})`);
       check(r.every((x) => x.exits.some(Boolean) && JSON.stringify(x.exits) === JSON.stringify(r[0].exits)), 'the gates open alike'); }
     const errs = [...h.errs.map((e) => 'host: ' + e), ...g.errs.map((e) => 'guest: ' + e), ...t3.errs.map((e) => 'newcomer: ' + e)];

@@ -478,7 +478,7 @@
 
   // ---- the weapon in hand, beside health: a tap takes up the next one, a flick to a side the next or the one before (the PC's mouse wheel) ----
   const gunEl = doc.createElement('div'); gunEl.id = 'm-gun'; gunEl.className = 'm-avoid';
-  gunEl.innerHTML = '<div class="mx"><u><i class="pc"></i><b></b></u><s><i class="pc"></i><b></b></s><i class="pc g"></i><span></span></div>';
+  gunEl.innerHTML = '<div class="mx"><u><i class="pc"></i><b></b></u><s><i class="pc"></i><b></b></s><i class="pc g"></i><span></span><em class="dur-line"></em></div>';
   btnLayer.appendChild(gunEl); MH.gun = gunEl;
   let gunTap = null;
   gunEl.addEventListener('pointerdown', (e) => { e.preventDefault(); lastTouch = performance.now(); gunTap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() }; gunEl.classList.add('press'); buzz(8); try { gunEl.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ } });

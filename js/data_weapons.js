@@ -438,6 +438,9 @@
     RAISED.set(key, o);
     return o;
   };
+  // what a weapon would cost, one that is worth nothing as it was given (the first pistol, the first knife) at its kind's price: what
+  // mending and raising it are reckoned from (durability.js)
+  G.armPriceOf = (d) => (!d ? 0 : d.price ? d.price : d.kind === 'melee' ? MPRICE[d.rarity] + Math.round(d.dmg / d.swing / 10) * 10 : Math.round((RPRICE[d.rarity] + ((ARCH[d.arch] && ARCH[d.arch].price) || 0)) / 50) * 50);
   // the rarity a weapon (or its definition) was raised to, to be kept with it; nothing for one as found
   G.armRar = (x) => { const d = x && (x.def || x); return d && d.from ? d.rarity : undefined; };
 })();

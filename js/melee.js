@@ -12,18 +12,18 @@
     const d = m.def, st = G.player.stats;
     // (read every frame: made again only when what it is made of changed - the weapon, your stats, 連射狂, 連斬, 武器の真髄)
     const dyn = (G.player && G.player.dynFireRate) || 0, spd = G.Classes ? G.Classes.meleeSpeed() : 1, way = !!(G.player && G.player.has && G.player.has('k_weaponway')), rm = G.Classes ? G.Classes.meleeRangeMul() : 1;
-    const c = m._msc;
-    if (c && c.d === d && c.ver === m.ver && c.st === st && c.dyn === dyn && c.spd === spd && c.way === way && c.rm === rm) { W.meleeCut = c.cut; return c.s; }
+    const c = m._msc, brk = W.broken(m); // (worn to nothing: half its damage, durability.js)
+    if (c && c.d === d && c.ver === m.ver && c.st === st && c.dyn === dyn && c.spd === spd && c.way === way && c.rm === rm && c.brk === brk) { W.meleeCut = c.cut; return c.s; }
     const s = Object.assign({}, d);
     // 連射速度 counts at half for the light swings (and slows them at half when it is negative); with 近接攻撃の間隔 at most -50% in all
     W.meleeCut = Math.min(0.5, (st.meleeCd || 0) + 0.5 * ((st.fireRate || 0) + dyn));
     s.swing = d.swing * (1 - W.meleeCut) / spd; // (連斬 of the 剣士: its own factor, past the -50% cap)
-    s.dmg = d.dmg; // (no forge levels: the rarity is in d.dmg, data_weapons.js)
+    s.dmg = d.dmg * (brk ? G.Dur.BROKEN : 1); // (no forge levels: the rarity is in d.dmg, data_weapons.js)
     s.critChance = (d.critChance || 0);
     s.range = (d.range + (st.meleeRange || 0)) * (G.Classes ? G.Classes.meleeRangeMul() : 1); // (間合い of the 剣士)
     if (way) { if (d.mcat === 'spear') s.range += 1; if (d.mcat === 'knife') s.swing *= 0.85; } // (武器の真髄)
     s.heavy = [d.heavy[0], d.heavy[1] * (1 - Math.min(0.5, (st.meleeRecover || 0) * 0.5)), d.heavy[2] * (1 - Math.min(0.6, st.meleeRecover || 0))];
-    m._msc = { d, ver: m.ver, st, dyn, spd, way, rm, cut: W.meleeCut, s };
+    m._msc = { d, ver: m.ver, st, dyn, spd, way, rm, brk, cut: W.meleeCut, s };
     return s;
   };
   W.meleeKind = function (def) { return def.mcat === 'fist' ? 'jab' : def.mcat === 'spear' || def.id === 'm_rapier' ? 'thrust' : 'slash'; };
@@ -34,7 +34,7 @@
   };
   W.meleeBusy = () => ms.ph !== 'idle';
   // the guard numbers shown on a weapon's hover card: [label, value]
-  W.guardStats = (d) => (d.guard ? [['ガード率', Math.round(d.guard[0] * 100) + '%'], ['ガード耐久', '' + d.guard[1]], ['ガード範囲', d.guard[2] * 2 + '°']] : [['ガード', '不可']]);
+  W.guardStats = (d) => (d.guard ? [['ガード率', Math.round(d.guard[0] * 100) + '%'], ['ガード量', '' + d.guard[1]], ['ガード範囲', d.guard[2] * 2 + '°']] : [['ガード', '不可']]);
 
   // ---------------- guard (hold reload with a melee weapon) ----------------
   // While held: walk only, no attacks. Hits from in front (within the weapon's arc) lose part of their damage; what was cut drains the gauge.
@@ -98,7 +98,7 @@
     G.fx.sparks(at, fw.clone().negate(), 10, 0xffe0a0, 6);
     G.sfx.impact(at, 'metal'); G.sfx.mech('boltFwd', 0, 0.6);
     P.addShake(0.12);
-    if (gd.g <= 0) { gd.on = false; gd.lock = true; gd.brk = 1; G.ui.toastSmall('🛡️ 防御の耐久が尽きた'); if (G.sfx.shieldBreak) G.sfx.shieldBreak(at); }
+    if (gd.g <= 0) { gd.on = false; gd.lock = true; gd.brk = 1; G.ui.toastSmall('🛡️ ガード量が尽きた'); if (G.sfx.shieldBreak) G.sfx.shieldBreak(at); }
     return dmg - cut;
   };
   let gEl = null;
@@ -716,6 +716,7 @@
       mm = buildMelee(P.melee.def, true);
       elFilm(mm, G.Elem.wEl(P.melee));
       mm.trail = W.trailStyle(P.melee.def, mm.el || null);
+      W.wearShow(P.melee, mm.group, mm.wg);
       W.vmRoot.add(mm.group); mm.group.visible = !!P.meleeMode;   // (made again with a gun in hand - a new blade's skin, a trade - it stays out of sight)
       W.switchT = 0;
       ms.ph = 'idle'; ms.t = 0; lastR = lastL = ms.fromR = ms.fromL = null;

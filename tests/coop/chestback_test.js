@@ -14,7 +14,7 @@ const PORT = +process.env.COOP_PORT || 9987;
     const url = (n, host) => `http://127.0.0.1:${PORT}/coop.html?room=${room}${host ? '&host=1' : ''}&name=${n}${q}`;
     const off = 'G.renderer.render = () => {}; G.renderer.compile = () => {}; G.Warm = null; 1';
     // (what comes out of chests to this page's player is counted from here on)
-    const spy = "(() => { if (window.__got) return 1; window.__got = 0; window.__paid = 0; const s = G.Haul.spill; G.Haul.spill = function (l) { window.__got += l.length; return s.apply(this, arguments); }; G.game.dev = { god: true, speed: 1 }; return 1; })()";
+    const spy = "(() => { if (window.__got) return 1; window.__got = 0; window.__paid = 0; const s = G.Chest.takeAll; G.Chest.takeAll = function () { const c = G.Chest.open() && G.Inv.openCont, n = c ? c.items.length : 0; s.apply(this, arguments); if (c) window.__got += n - c.items.length; }; G.game.dev = { god: true, speed: 1 }; return 1; })()";
     const play = (p) => p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
     const h = await ch.page(url('Host', true));
     await h.until('window.G && G.Coop && G.Coop.role === "host" && G.game.state === "title"', 90000);
@@ -48,7 +48,8 @@ const PORT = +process.env.COOP_PORT || 9987;
     const idOf = (p) => p.eval('G.Coop.id');
     // as the game opens one (game.js openChest), past its own word of whose it is
     const open = (p, i) => p.eval(`(() => { const it = G.world.interactables[${i}]; if (!it || it.type !== 'chest') return 'none'; if (it.opened) return 'open'; if (G.game.mayOpen(it) !== true) return 'locked'; it.opened = true; it.openAnim = 0; if (G.Coop.role === 'host') it.cont = G.Inv.chestLoot(it.tier); it.pay = () => { window.__paid++; }; G.game.spillChest(it); return 'opened'; })()`);
-    const got = async (p) => { await sleep(1200); return JSON.parse(await p.eval('JSON.stringify([window.__got, window.__paid])')); };
+    // (its screen up, the same key again: all of it. chest.js)
+    const got = async (p) => { await sleep(1200); await p.eval('G.Chest.takeAll(); 1'); await sleep(300); return JSON.parse(await p.eval('JSON.stringify([window.__got, window.__paid])')); };
     const reload = async (p) => { await p.eval('G.game.debug = true; location.reload(); 1'); };
     const back = async (p) => {
       await sleep(3000);

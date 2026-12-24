@@ -25,7 +25,8 @@
     if (W.dirty) { W.ver++; W.dirty = false; }
     const dyn = (G.player.dynFireRate || 0) + (G.Classes ? G.Classes.fireAdd() : 0) + (G.ArmorSet ? G.ArmorSet.fireAdd() : 0); // 連射狂, four of 鎖: changes shot by shot without a recalc
     const rld = G.Classes && G.Classes.reloadAdd ? G.Classes.reloadAdd() : 0; // (全力疾走 of the 突撃兵: the same, for the reload)
-    if (w._sc && w._sc.ver === w.ver && w._sc.gv === W.ver && w._sc.dyn === dyn && w._sc.rld === rld) return w._sc.s;
+    const brk = W.broken(w); // (worn to nothing: half its damage, durability.js)
+    if (w._sc && w._sc.ver === w.ver && w._sc.gv === W.ver && w._sc.dyn === dyn && w._sc.rld === rld && w._sc.brk === brk) return w._sc.s;
     const d = w.def, st = G.player.stats, pl = G.player;
     const s = Object.assign({}, d);
     s.shieldMul = d.shieldMul || 1; s.critChance = 0; s.pierce = d.pierce || 0; s.ricochet = 0; s.explo = 0; s.moveSpread = 0; s.crouchRecoil = 0; s.critMul = 0; s.melee = 0; s.ammoSave = 0; s.eliteDmg = 0;
@@ -73,7 +74,8 @@
     // 羽根の銃床: the gun is carried as lightly as the plain knife (GALE_MOVE, m_basic's moveMul), whatever its weight - a faster gun keeps its own
     if (s.galeFire) s.moveMul = Math.max(s.moveMul || 1, W.GALE_MOVE);
     // (no forge levels: a gun is as strong as its rarity makes it, data_weapons.js / nums.js)
-    w._sc = { ver: w.ver, gv: W.ver, dyn, rld, s };
+    if (brk) s.dmg *= G.Dur.BROKEN;
+    w._sc = { ver: w.ver, gv: W.ver, dyn, rld, brk, s };
     return s;
   };
   W.dps = function (s) { return s.dmg * (s.pellets || 1) * s.rpm / 60; };
@@ -1128,6 +1130,7 @@
     W.qsDraw = quick;
     model = buildGun(w.def, w.atts, true);
     vmRoot.add(model.group);
+    W.wearShow(w, model.group);
     if (G.sfx.gunPrep) G.sfx.gunPrep(); // (the shots of the guns now in hand made ahead, in spare time: audio.js)
     if (model.pip) { const u = W.pipMaterial().uniforms; u.uKind.value = model.pipKind || 0; u.uRK.value = lensQ() / 0.92; } // (the reticle of this scope, at this scope's size on the screen)
     if (W.melee) W.melee.show(false);
@@ -1679,6 +1682,7 @@
         for (const e of tg) { G.fx.tracer(muzzle, e.centerPos(), 0xb0d8ff, 0.03, 0.25); G.combat.damageEnemy(e, s.dmg * 0.9, { src: 'bullet', weapon: w, proc: true, noMarker: true }); }
       }
     }
+    G.WearLook.shot(w, muzzle, fwd);
     if (G.MythicStage && w.def.mythic) G.MythicStage.shot(w, s, muzzle, fwd, tideLock); // (a mythic's own muzzle, trail and sound: mythic_stage.js)
   };
   // 弾幕 (abilities.js A.FAN): the rounds that go out to the sides of each round of a shot while it lasts. They are rounds of the shot
@@ -1997,6 +2001,7 @@
     if (G.Gim && G.Gim.list.length) G.Gim.swing(o, reach, f, 0.85, 'flame');
     if (wh && Math.random() < 0.2) G.fx.decal(wh.point, wh.normal, 'scorch', 0.6);
     if (G.enemies.heardShot) G.enemies.heardShot(mz, w.def.arch, model && model.suppressed || w.def.trait === 'silent' || !!s.hush); // (heard as any gun is, as far as E.HEAR says)
+    G.WearLook.shot(w, mz, f);
     W.recoilShot(w, s);
     G.buffs.emit('onShoot', { weapon: w });
   };

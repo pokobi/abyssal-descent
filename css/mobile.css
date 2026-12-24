@@ -144,6 +144,8 @@ html.m-off #lbar { visibility: hidden; }
 #m-gun span { min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.5; }
 #m-gun.nar span, #m-gun.nar u { display: none; }
 #m-gun.press { opacity: .65; }
+#m-gun .dur-line { position: absolute; right: 0; bottom: 1px; width: 92px; height: 2px; } #m-gun.nar .dur-line { width: 40px; }
+html.m #screens .db-row .btn { min-width: 0; } html.m #screens .db-row .db-up { min-width: 0; }
 #m-close { display: none; position: absolute; z-index: 90; right: calc(var(--u) * 10 + env(safe-area-inset-right, 0px)); top: calc(var(--u) * 8); min-height: 44px; box-sizing: border-box; padding: calc(var(--u) * 7) calc(var(--u) * 16); border-radius: 6px; background: rgba(66,59,50,.82); box-shadow: var(--gl-be); color: #f4ecdc; font-weight: 600; font-size: calc(var(--u) * 15); }
 html.m-inv #m-close { display: block; }
 #m-rotate { display: none; position: fixed; inset: 0; z-index: 500; background: #14110e; color: #f3dfae; align-items: center; justify-content: center; text-align: center; font-family: var(--serif, serif); }
@@ -866,6 +868,8 @@ html.m #inv-ui .iv-lk::before { content: ''; position: absolute; inset: calc(var
 /* the weapons side by side: the name on two lines, the DPS under it; one tapped shows its sockets in the card */
 html.m #inv-ui .iv-wbox { height: max(45px, calc(var(--u) * 47)); padding: calc(var(--u) * 3) calc(var(--u) * 7) calc(var(--u) * 4); }
 html.m #inv-ui .iv-wbox::before { display: none; }
+html.m #inv-ui .iv-wbox > .iv-dur { left: 4px; right: 4px; bottom: 3px; height: 2px; }
+html.m #inv-ui .iv-wbox > .iv-dur::after { box-shadow: none; }
 html.m #inv-ui .iv-wh { flex: 1; min-width: 0; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr auto; align-items: center; gap: 0 calc(var(--u) * 5); }
 html.m #inv-ui .iv-wh kbd { display: none; } /* (they stand in their order: 武器1, 武器2, 近接) */
 html.m #inv-ui .iv-wh .wnm { grid-column: 1 / -1; min-width: 0; }

@@ -90,11 +90,11 @@
     for (const c of I.pcs(P)) c.items = c.items.filter((it) => {
       if (it.type === 'item') return true;
       if (it.type === 'armor') return armOk(it);
-      if (it.type === 'gun') { if (!keepG || !takeGun(it.id)) return false; const g = it.gun = Object.assign({}, it.gun); delete g.mag; g.atts = fitAtts(g.atts, null); return true; }
+      if (it.type === 'gun') { if (!keepG || !takeGun(it.id)) return false; const g = it.gun = Object.assign({}, it.gun); delete g.mag; delete g.dur; g.atts = fitAtts(g.atts, null); return true; }
       if (it.type === 'att') { it.id = G.kitAtt(G.attBase(it.id)); return keepG && take(it.id); }
       if (it.type === 'melee') {
         if (!keepM || meleeIn || !F.melee || it.id !== F.melee.id || it.id === BARE) return false;
-        meleeIn = true; const g = it.gun = Object.assign({}, it.gun); const c = g.atts && g.atts.core && G.kitAtt(G.attBase(g.atts.core)); if (c && take(c)) g.atts = { core: c }; else if (c) delete g.atts;
+        meleeIn = true; const g = it.gun = Object.assign({}, it.gun); delete g.dur; const c = g.atts && g.atts.core && G.kitAtt(G.attBase(g.atts.core)); if (c && take(c)) g.atts = { core: c }; else if (c) delete g.atts;
         return true;
       }
       return false;

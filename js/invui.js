@@ -306,15 +306,15 @@
     const ic = Math.round((named ? (h === 1 ? 0.5 : 0.6) : w === 1 || h === 1 ? 0.62 : 0.66) * Math.min(w, h) * cell);
     const ench = it.ench && it.ench.length ? `<i class="iv-ench">${'✦'.repeat(it.ench.length)}</i>` : '';
     const fit = it.type === 'att' && attFits(it);
-    const dur = it.type === 'armor' ? durBar(it) : '';
+    const dur = it.type === 'armor' ? durBar(it) : armBar(it), brk = it.broken || G.weapons.broken(it);
     const np = IV.noPick(it);
     const tl = it.type === 'armor' ? `<em class="iv-def">🛡${d.def}</em>` : it.type === 'valuable' ? numTag(IV.value(it), w * cell - 3, cell) : '';
     // (an element's badge rides in the top right, before the count: anywhere lower it sat on the name)
     const tr = `${G.Elem.badge(G.Elem.itemTag(it), 'in')}${it.n > 1 ? `<b class="iv-n">${it.n}</b>` : ''}${ench}${np ? `<b class="iv-npm" title="今後は拾わない">${NP_SVG}</b>` : ''}`;
     const small = named ? '' : ' iv-noname', rec = isRec(it, where);
     if (IV.shaped(it)) return shapedEl(it, where, cell, d, w, h, np);
-    return `<div class="iv-it t-${it.type} ${UIV.kindCls(it)}${one ? ' one' : ''}${w === 1 ? ' w1' : ''}${small}${fit ? ' iv-fit' : ''}${rec ? ' iv-rec' : ''}${it.broken ? ' iv-broken' : ''}${np ? ' iv-np' : ''}${isSel(where, it.uid) ? ' iv-sel' : ''}" data-uid="${it.uid}" data-where="${where}" style="--rc:${R(d.rarity)};--cs:${cell}px;left:${it.x * cell}px;top:${it.y * cell}px;width:${w * cell - 3}px;height:${h * cell - 3}px">
-      <span class="iv-ic" style="font-size:${ic}px">${it.type === 'armor' ? G.armorIcon(d) : d.icon}</span>${tl ? `<span class="iv-tl">${tl}</span>` : ''}${tr ? `<span class="iv-tr">${tr}</span>` : ''}${fit ? '<b class="iv-fitb">装着可</b>' : ''}${rec ? `<b class="iv-recb">${REC_SVG}</b>` : ''}<span class="iv-nm">${U.esc(d.name)}</span>${dur}${it.broken ? '<b class="iv-brk">破損</b>' : ''}</div>`;
+    return `<div class="iv-it t-${it.type} ${UIV.kindCls(it)}${one ? ' one' : ''}${w === 1 ? ' w1' : ''}${small}${fit ? ' iv-fit' : ''}${rec ? ' iv-rec' : ''}${brk ? ' iv-broken' : ''}${np ? ' iv-np' : ''}${isSel(where, it.uid) ? ' iv-sel' : ''}" data-uid="${it.uid}" data-where="${where}" style="--rc:${R(d.rarity)};--cs:${cell}px;left:${it.x * cell}px;top:${it.y * cell}px;width:${w * cell - 3}px;height:${h * cell - 3}px">
+      <span class="iv-ic" style="font-size:${ic}px">${it.type === 'armor' ? G.armorIcon(d) : d.icon}</span>${tl ? `<span class="iv-tl">${tl}</span>` : ''}${tr ? `<span class="iv-tr">${tr}</span>` : ''}${fit ? '<b class="iv-fitb">装着可</b>' : ''}${rec ? `<b class="iv-recb">${REC_SVG}</b>` : ''}<span class="iv-nm">${U.esc(d.name)}</span>${dur}${brk ? '<b class="iv-brk">破損</b>' : ''}</div>`;
   }
   // ---------------- a thing of an odd shape (data_armor.js relics): its cells only ----------------
   // The element is the box round it, cut to its cells (clip-path: a press on a cell it does not take falls through to the grid), with
@@ -353,6 +353,8 @@
   // armour durability: a thin bar along the bottom of the cell (green > amber > red)
   const durCol = (f) => (f > 0.5 ? '#6ee06a' : f > 0.2 ? '#f0b040' : '#ff4a3a');
   function durBar(it) { const f = IV.durFrac(it); return `<i class="iv-dur" style="--f:${f.toFixed(3)};--dc:${durCol(f)}"></i>`; }
+  // a weapon's, in a cell or in its box (durability.js); '' for what does not wear
+  function armBar(o) { if (!G.Dur.wears(o)) return ''; const n = G.weapons.durInfo(o); return `<i class="iv-dur" style="--f:${n.k.toFixed(3)};--dc:${n.col}"></i>`; }
   // an attachment that would be a free upgrade: some gun has its socket empty and can take it
   // the weapon behind a socket key: '0' / '1' = the guns, 'm' = the melee weapon (its 属性コア socket)
   const slotW = (i) => (i === 'm' ? P.melee : G.weapons.gunSlots()[+i]);
@@ -427,10 +429,10 @@
       const w = guns[i];
       if (!w) return `<div class="iv-wbox empty" data-wslot="${i}"><div class="iv-wh"><kbd>${G.K('w' + (i + 1))}</kbd><span class="wnm"><b class="dim">武器枠：空き</b></span></div></div>`;
       const dps = Math.round(W.gunDps(w)); // (same number as the status screen: 与ダメ included)
-      return `<div class="iv-wbox${isSel('w:' + i, 0) ? ' iv-sel' : ''}" data-wslot="${i}" style="--rc:${R(w.def.rarity)}"><div class="iv-wh"><kbd>${G.K('w' + (i + 1))}</kbd><span class="wnm"><b style="color:${R(w.def.rarity)}">${U.esc(w.def.name)}${G.Elem.badge(w, 'in')}</b><small>${U.esc(w.def.cat || '')}</small></span><span class="wdps"><b>${dps}</b><small>DPS</small></span></div></div>`;
+      return `<div class="iv-wbox${isSel('w:' + i, 0) ? ' iv-sel' : ''}" data-wslot="${i}" style="--rc:${R(w.def.rarity)}"><div class="iv-wh"><kbd>${G.K('w' + (i + 1))}</kbd><span class="wnm"><b style="color:${R(w.def.rarity)}">${U.esc(w.def.name)}${G.Elem.badge(w, 'in')}</b><small>${U.esc(w.def.cat || '')}</small></span><span class="wdps"><b>${dps}</b><small>DPS</small></span></div>${armBar(w)}</div>`;
     });
     const m = P.melee, md = m.def, mv = W.meleeView(m), mfx = W.meleeFx ? W.meleeFx(md) : [];
-    out.push(`<div class="iv-wbox mel${isSel('w:m', 0) ? ' iv-sel' : ''}" data-melee="1" style="--rc:${R(md.rarity)}"><div class="iv-wh"><kbd>${G.K('w3')}</kbd><span class="wnm"><b style="color:${R(md.rarity)}">${U.esc(md.name)}${G.Elem.badge(m, 'in')}</b><small>${U.esc(md.cat || '')}${md.id === (G.BARE_MELEE || 'fists') ? '・素手' : mfx.length ? ' · ' + U.esc(mfx[0]) : ''}</small></span><span class="wdps"><b>${Math.round(mv.dps)}</b><small>DPS</small></span></div></div>`);
+    out.push(`<div class="iv-wbox mel${isSel('w:m', 0) ? ' iv-sel' : ''}" data-melee="1" style="--rc:${R(md.rarity)}"><div class="iv-wh"><kbd>${G.K('w3')}</kbd><span class="wnm"><b style="color:${R(md.rarity)}">${U.esc(md.name)}${G.Elem.badge(m, 'in')}</b><small>${U.esc(md.cat || '')}${md.id === (G.BARE_MELEE || 'fists') ? '・素手' : mfx.length ? ' · ' + U.esc(mfx[0]) : ''}</small></span><span class="wdps"><b>${Math.round(mv.dps)}</b><small>DPS</small></span></div>${armBar(m)}</div>`);
     return out.join('');
   }
   // a skill box's key cap, hung on the box's top edge (over no part of the icon): the key's name, a long one ("ホイールクリック") as
@@ -1459,7 +1461,7 @@
     if (it.type === 'att' && isMine(f.from)) { equipAtt(it); return; }
     if (!isMine(f.from)) { quickMove(f); return; }
     if (IV.isToolbox(it)) { G.sfx.ui('deny'); G.ui.toastSmall(`${boxIcon()} 使いたい防具へドラッグして使う`); return; }
-    if (isRepair(it)) { const w = worstWorn(); if (w) mend(f, it, w); else { G.sfx.ui('deny'); G.ui.toastSmall('🛠️ 修理が必要な防具を装備していない'); } return; }
+    if (isRepair(it)) { const w = worstWorn(), a = !w && G.Dur.kitWorst(); if (w) mend(f, it, w); else if (a) { G.Dur.useKit(a, it, f.from); render(); } else { G.sfx.ui('deny'); G.ui.toastSmall('🛠️ 修理が必要な装備がない'); } return; }
     if (IV.isChisel(it)) { G.sfx.ui('deny'); G.ui.toastSmall('⚒️ レアリティを上げたい武器へドラッグして使う'); return; }
     if (usable(it)) { UIV.close(); G.abilities.useItemId(it.id); return; }
     if (IV.openCont) quickMove(f);
@@ -1576,6 +1578,8 @@
     window.addEventListener('pointercancel', onCancel); window.addEventListener('blur', onCancel);
   }
   function onCancel() { if (drag) endDrag(null); }
+  // where one of chisel.js CH.arms stands on the screen
+  const armSel = (a) => (a.it ? `.iv-it[data-where="bag"][data-uid="${a.it.uid}"]` : a.kind === 'melee' ? '.iv-wbox[data-melee]' : `.iv-wbox[data-wslot="${G.weapons.gunSlots().indexOf(a.w)}"]`);
   // light up everything the held thing can go to
   function glow(f) {
     const add = (sel2) => root.querySelectorAll(sel2).forEach((n) => n.classList.add('iv-glow'));
@@ -1584,10 +1588,7 @@
     const it = f.it; if (!it) return;
     if (IV.isChisel(it)) { // the chisel: the weapons that can still go up light up (in hand, the melee weapon, the ones in the bag)
       for (const a of G.Chisel.arms()) {
-        if (G.Chisel.why(a)) continue;
-        if (a.it) add(`.iv-it[data-where="bag"][data-uid="${a.it.uid}"]`);
-        else if (a.kind === 'melee') add('.iv-wbox[data-melee]');
-        else { const i = G.weapons.gunSlots().indexOf(a.w); if (i >= 0) add(`.iv-wbox[data-wslot="${i}"]`); }
+        if (!G.Chisel.why(a)) add(armSel(a));
       }
       return;
     }
@@ -1595,6 +1596,7 @@
       const takes = (p) => IV.isToolbox(it) || IV.durFrac(p) < 0.995;
       for (const k in P.equip) { const p = P.equip[k]; if (p && takes(p)) add(`.iv-eq[data-eq="${k}"]`); }
       for (const p of P.bag.items) if (p.type === 'armor' && takes(p)) add(`.iv-it[data-where="bag"][data-uid="${p.uid}"]`);
+      if (!IV.isToolbox(it)) for (const a of G.Dur.kitArms()) add(armSel(a));
       return;
     }
     if (it.type === 'armor') add(`.iv-eq[data-eq="${G.ARMOR_BY_ID[it.id].slot}"]`);
@@ -1619,7 +1621,7 @@
     const n = root.querySelectorAll('.iv-glow').length, g = document.createElement('div'); g.className = 'iv-kitguide';
     if (IV.isChisel(it)) g.innerHTML = n ? '<span>⚒️ 光る武器へドラッグで<b>レアリティ+1</b></span>' : '<span>⚒️ レアリティを上げられる武器はない</span>';
     else if (IV.isToolbox(it)) g.innerHTML = n ? `<span>${boxIcon()} 光る防具へドラッグで<b>耐久全回復＋リロール1回</b></span>` : `<span>${boxIcon()} 防具がない</span>`;
-    else g.innerHTML = n ? `<span>🛠️ 光る防具へドラッグで<b>耐久+${IV.kitPower(it)}</b></span>` : '<span>🛠️ 傷んでいる防具はない</span>';
+    else g.innerHTML = n ? `<span>🛠️ 光る装備へドラッグ　<b>防具+${IV.kitPower(it)}　武器+${Math.round(G.ITEM_BY_ID[it.id].data.arm * 100)}%</b></span>` : '<span>🛠️ 傷んでいる装備はない</span>';
     if (!n) g.classList.add('no');
     (isPC() ? root : document.body).appendChild(g); return g;
   }
@@ -1778,6 +1780,7 @@
       G.sfx.ui('deny'); render(); return;
     }
     if (t.sk !== undefined) { G.sfx.ui('deny'); render(); return; }
+    if (isRepair(it) && isMine(f.from) && !IV.isToolbox(it)) { const a = chiselArm(t, it, rot); if (a) { G.Dur.useKit(a, it, f.from); render(); return; } }
     if (isRepair(it) && (t.eq || t.grid)) { const kp = kitPiece(t, it, rot); if (kp) { mend(f, it, kp); return; } } // a repair kit dropped on an armour piece mends it instead of moving
     if (t.as) {
       const [wi, sl] = t.as.split(':'), w = slotW(wi);
@@ -1866,7 +1869,7 @@
     if (isMine(f.from) && usable(it) && P.itemCount(it.id) > 1) { const n = P.itemCount(it.id); opts.push([`🍶 まとめて使う（×${n}）`, () => { UIV.close(); G.abilities.queueUse(it.id, n); }]); }
     if (isMine(f.from) && IV.isChisel(it)) for (const a of G.Chisel.arms()) if (!G.Chisel.why(a)) opts.push([`⚒️ レアリティ+1：${a.where} ${a.def.name}`, () => chiselOn(f, it, a)]);
     if (isMine(f.from) && IV.isToolbox(it)) for (const p of G.Forge.pieces()) opts.push([`${boxIcon()} ${IV.kitGain(it, p) > 0 ? '耐久全回復＋リロール' : 'リロール'}：${Object.values(P.equip).includes(p) ? '装備中 ' : ''}${G.ARMOR_BY_ID[p.id].name}`, () => boxOn(f, it, p)]);
-    else if (isMine(f.from) && isRepair(it)) { const w = worstWorn(), wd = w && G.ARMOR_BY_ID[w.id]; if (w) opts.push([`🛠️ 最も傷んでいる防具を修理：${wd.name} ${Math.ceil(IV.durOf(w))}/${IV.durMax(w)}`, () => mend(f, it, w)]); }
+    else if (isMine(f.from) && isRepair(it)) { const w = worstWorn(), wd = w && G.ARMOR_BY_ID[w.id]; if (w) opts.push([`🛠️ 最も傷んでいる防具を修理：${wd.name} ${Math.ceil(IV.durOf(w))}/${IV.durMax(w)}`, () => mend(f, it, w)]); const a = G.Dur.kitWorst(); if (a) opts.push([`🛠️ 最も傷んでいる武器を修理：${a.def.name} ${G.weapons.durInfo(a.w).pct}%`, () => { G.Dur.useKit(a, it, f.from); render(); }]); }
     if (it.type === 'armor' && !f.eq) opts.push(['🛡️ 装備する', () => { IV.equip(P, it, f.from); render(); }]);
     if (IV.isArm(it)) opts.push([`${it.type === 'gun' ? '🔫' : '🗡️'} 装備する${it.type === 'gun' && P.weapons.length >= P.stats.weaponSlots ? ' — 持っている銃と入れ替え' : it.type === 'melee' && P.melee && P.melee.id !== (G.BARE_MELEE || 'fists') ? ' — 今の近接武器と入れ替え' : ''}`, () => { if (GM.equipArm(it, f.from)) G.sfx.mech('switch'); else G.sfx.ui('deny'); render(); }]);
     if (f.eq) opts.push(['📥 外す', () => { IV.unequip(P, f.eq); render(); }]);

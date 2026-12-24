@@ -10,7 +10,7 @@
   // ---------------- area type catalogue ----------------
   AR.TYPES = {
     combat: { name: '戦闘', icon: '⚔️', hint: '敵の波・報酬は加護', color: '#d0703a', w: 5, min: 1 },
-    elite: { name: '精鋭狩り', icon: '👑', hint: '強敵が襲ってくる・報酬は上位の加護', color: '#e0b040', w: 2.2, min: 2 },
+    elite: { name: '精鋭狩り', icon: '👑', hint: '強敵を倒すとコイン・報酬は上位の加護', color: '#e0b040', w: 2.2, min: 2 },
     trial: { name: '射的の試練', icon: '🎯', hint: '制限時間内に的を撃つ・スコアで報酬', color: '#5ab0e0', w: 1.4, min: 2, off: true },
     event: { name: '遭遇', icon: '❓', hint: '誰かが待つ・危険もある', color: '#a880e0', w: 1.6, min: 2 },
     shop: { name: 'ショップ', icon: '🛒', hint: '武器・スキル・アイテムを購入', color: '#7acb6a', w: 0.9, min: 2 },
@@ -937,15 +937,17 @@
       const meleePool = G.MELEE.filter((x) => !G.isDefaultMelee(x.id) && x.id !== a.d.id && x.id !== b.d.id && (allowMythic ? !!(x.mythic || x.rarity === 'mythic') : (!x.mythic && G.RARITY[x.rarity].tier === targetTier)));
       const pool = (!a.gun || !b.gun) && meleePool.length ? gunPool.concat(meleePool) : gunPool;
       const cands = U.shuffle(pool.slice()).slice(0, 3);
-      const opts = cands.map((d) => ({ icon: d.icon, label: `${d.name}（${G.RARITY[d.rarity].name}）`, sub: d.kind === 'melee' ? meleeCmpCard(d) : gunCmpCard(d), onPick: () => {
+      // (as worn as the two it is made of were between them)
+      const dur = (G.weapons.durOf(a.it || a.w) + G.weapons.durOf(b.it || b.w)) / 2, worn = dur < 1 ? `<div class="si-stat"><span>耐久</span><b style="color:${G.weapons.durInfo({ dur }).col}">${G.weapons.durInfo({ dur }).pct}%</b></div>` : '';
+      const opts = cands.map((d) => ({ icon: d.icon, label: `${d.name}（${G.RARITY[d.rarity].name}）`, sub: (d.kind === 'melee' ? meleeCmpCard(d) : gunCmpCard(d)) + worn, onPick: () => {
         consumeBoth();
         const stash = (it) => { if (G.Inv.stow(P, it) > 0) { G.Inv.dropToGround(it, P.pos.clone().add(V(0, 0.4, 0))); G.ui.toastSmall('🎒 インベントリが満杯 — 足元に置いた'); } };
         if (d.kind === 'melee') {
           if (P.melee && P.melee.id !== (G.BARE_MELEE || 'fists')) stash(GM.meleeItem(P.melee)); // the one in hand was not a material: it goes into the bag
-          P.melee = G.weapons.makeMelee(d.id);
+          P.melee = G.weapons.makeMelee(d.id); G.Dur.set(P.melee, dur);
           if (P.meleeMode) G.weapons.melee.equip(false);
         } else {
-          const nw = G.weapons.make(d.id); nw.ver++; nw.mag = G.weapons.stats(nw).mag;
+          const nw = G.weapons.make(d.id); G.Dur.set(nw, dur); nw.ver++; nw.mag = G.weapons.stats(nw).mag;
           if (P.weapons.length < P.stats.weaponSlots) { P.weapons.push(nw); G.weapons.switchTo(P.weapons.length - 1); }
           else stash(GM.gunItem(nw));
         }
@@ -1244,7 +1246,7 @@
   }
   AR.useShrine = function (it) {
     const cs = AR.curses();
-    const opts = [{ icon: '🙏', label: '祈る', sub: 'HPを全回復 ＋ 装備中の防具の耐久を全回復 ＋ ' + (cs.length ? `呪いを全て解く（${cs.map((id) => G.BUFF_BY_ID[id].name).join('・')}） ＋ ` : '') + 'スキル・アルティメット／グラップル／防御の強化を1つ選ぶ', onPick: () => { it.used = true; AR.clearCurses(); /* (first: a curse may hold the max HP down) */ P.hp = P.stats.maxHp; G.ui.healFlash(); G.Inv.repair(P, 'equip', 1); G.sfx.bell(); GM.boonSoon(); setTimeout(() => { AR.shrineOffer = true; GM.offerBuffs(false, { filter: (b) => G.isTech(b) || b.cat === 'defense' || b.shrine || (b.cat === 'mobility' && /グラップル|鉤/.test(b.desc + b.name)), title: 'BLESSING', sub: '祠の加護 — 1つを選べ', after: () => { AR.shrineOffer = false; } }); }, 50); } }];
+    const opts = [{ icon: '🙏', label: '祈る', sub: 'HPを全回復 ＋ 装備中の武器と防具の耐久を全回復 ＋ ' + (cs.length ? `呪いを全て解く（${cs.map((id) => G.BUFF_BY_ID[id].name).join('・')}） ＋ ` : '') + 'スキル・アルティメット／グラップル／防御の強化を1つ選ぶ', onPick: () => { it.used = true; AR.clearCurses(); /* (first: a curse may hold the max HP down) */ P.hp = P.stats.maxHp; G.ui.healFlash(); G.Inv.repair(P, 'equip', 1); G.Dur.mendHeld(); G.sfx.bell(); GM.boonSoon(); setTimeout(() => { AR.shrineOffer = true; GM.offerBuffs(false, { filter: (b) => G.isTech(b) || b.cat === 'defense' || b.shrine || (b.cat === 'mobility' && /グラップル|鉤/.test(b.desc + b.name)), title: 'BLESSING', sub: '祠の加護 — 1つを選べ', after: () => { AR.shrineOffer = false; } }); }, 50); } }];
     // (the offerings, in place of the prayer: one thing that mends, carried away - AR.SHRINE_GIFT, the kit left out of the draw when as
     // many as may be are carried - and one time in four a second, drawn anew)
     opts.push({ icon: '🍷', label: '供え物を持ち帰る', sub: '回復アイテム1個（25%で2個）', onPick: () => { it.used = true; G.sfx.bell(); const n = Math.random() < AR.SHRINE_GIFT.two ? 2 : 1; for (let i = 0; i < n; i++) shrineGift(); G.ui.refreshItems(); } });
@@ -1334,6 +1336,6 @@
     }
     for (const ex of w.exits || []) if (ex.label) { const dy = Math.sin(GM.time * 1.5 + ex.idx) * 0.12; ex.label.position.y = (ex.labelY || 10.4) + dy; if (ex.doorLabel) { ex.doorLabel.position.y = ex.door.y + dy * 0.5; ex.doorLabel.visible = P.pos.x < ex.door.x; } }
     AR.exitMarks(w);
-    if (GM.ambushReward && G.enemies.aliveCount() === 0) { GM.ambushReward = false; GM.spawnChestNear(2, undefined, true); G.ui.toast('👑 待ち伏せを退けた！ 宝箱が残された', 'good'); }
+    if (GM.ambushReward && G.enemies.aliveCount() === 0) { GM.ambushReward = false; GM.spawnChestNear(1, undefined, true); G.ui.toast('👑 待ち伏せを退けた！ 宝箱が残された', 'good'); }
   };
 })();

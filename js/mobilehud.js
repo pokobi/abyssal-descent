@@ -151,7 +151,7 @@
   }
 
   // ---------------- the weapon in hand, and what a tap takes up ----------------
-  const gun = MH.gun, gu = gun.querySelector('u'), gs = gun.querySelector('s'), gi = gun.querySelector('.g'), gn = gun.querySelector('span');
+  const gun = MH.gun, gu = gun.querySelector('u'), gs = gun.querySelector('s'), gi = gun.querySelector('.g'), gn = gun.querySelector('span'), gd = gun.querySelector('.dur-line');
   function gunTick() {
     const W = G.weapons, L = W.orderList(), cur = W.curTok(), at = L.indexOf(cur); if (!cur) return;
     const info = W.tokInfo(cur);
@@ -161,6 +161,8 @@
     // (a launcher that fires throwables: which goes out next, and how many are left)
     const nx = cur !== 'm' && W.glNext ? W.glNext() : null, it = nx && nx[1] > 0 ? G.ITEM_BY_ID[nx[0]] : null;
     txt(gn, nx ? (it ? it.name + ' ×' + (nx[1] === Infinity ? '∞' : nx[1]) : '投擲物なし') : info.name);
+    // (how worn it is: durability.js)
+    { const w = cur === 'm' ? G.player.melee : cur, on = G.Dur.wears(w), d = W.durInfo(w), k = on ? d.k.toFixed(2) + d.col : ''; cls(gd, 'no', !on); if (gd._k !== k) { gd._k = k; gd.style.setProperty('--dk', d.k.toFixed(3)); gd.style.setProperty('--dc', d.col); cls(gd, 'blink', d.blink && !d.broken); cls(gd, 'brk', d.broken); } }
   }
 
   // ---------------- which way one faces: a strip at the top, with the foes, the ways out and the chests on it ----------------

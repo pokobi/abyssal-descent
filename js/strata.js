@@ -465,7 +465,7 @@
 
     // ---- chests: as many as in any field (levelgen.js chestCount: one to three by depth and difficulty; a vault hall keeps its six).
     // They stand in the barred rooms; a vault hall's (and any the rooms have no room for) are spread over the storeys ----
-    const tierOf = () => (rng.chance(0.08 + area * 0.004) ? 2 : rng.chance(0.3) ? 1 : 0);
+    const tierOf = () => LG.chestTier(rng, area);
     const rooms = ctx.rooms || [], order = rooms.map((_, i) => i).sort(() => rng.next() - 0.5);
     const nChest = LG.chestCount(rng, area, kind, extraChests);
     let placed = 0;

@@ -1096,9 +1096,9 @@
     return {
       cls: P.cls, perks: (P.perks || []).slice(), hp: P.hp, os: P.os || 0, ts: (P.tShields || []).map((s) => ({ left: s.left, t: s.t })), revives: P.revives, permMaxHp: P.permMaxHp || 0, phoenixUsed: !!P.phoenixUsed, miserArea: P.miserArea,
       buffs: [...P.buffs], buffState: P.buffState,
-      weapons: P.weapons.map((w) => ({ id: w.id, rar: G.armRar(w), atts: w.atts, mag: w.mag, kills: w.kills || 0, el: w.el || undefined, kit: w.kit ? 1 : undefined, soul: w.soul || undefined, soulArea: w.soul ? w.soulArea : undefined, glg: w.glg ? 1 : undefined })), wIdx: P.wIdx,
+      weapons: P.weapons.map((w) => ({ id: w.id, rar: G.armRar(w), atts: w.atts, mag: w.mag, kills: w.kills || 0, el: w.el || undefined, kit: w.kit ? 1 : undefined, soul: w.soul || undefined, soulArea: w.soul ? w.soulArea : undefined, glg: w.glg ? 1 : undefined, dur: G.Dur.keep(w) })), wIdx: P.wIdx,
       wOrder: G.weapons.order().map((t) => (t === 'm' ? 'm' : t ? P.weapons.indexOf(t) : null)),
-      melee: { id: P.melee.id, rar: G.armRar(P.melee), kit: P.melee.kit ? 1 : undefined, atts: P.melee.atts && P.melee.atts.core ? { core: P.melee.atts.core } : undefined },
+      melee: { id: P.melee.id, rar: G.armRar(P.melee), dur: G.Dur.keep(P.melee), kit: P.melee.kit ? 1 : undefined, atts: P.melee.atts && P.melee.atts.core ? { core: P.melee.atts.core } : undefined },
       skills: P.skills.map((s) => (s ? s.id : null)), skillLv: P.skills.map((s) => (s ? s.lv || 0 : 0)), skillKit: P.skills.map((s) => (s && s.kit ? 1 : 0)), pileTome: P.pileTome || 0,
       grenadeSel: P.grenadeSel, isel: P.isel, invGrid: G.Inv.snap(P), flask: P.flask, kits: P.kits, healSel: P.healSel,
     };
@@ -1187,12 +1187,12 @@
     P.perks = (d.perks || []).filter((id) => G.Classes && G.Classes.PERK[id]);
     P.recalc();
     P.phoenixUsed = !!d.phoenixUsed;
-    P.weapons = (d.weapons || []).filter((x) => G.WEAPON_BY_ID[x.id]).map((x) => { const w = G.weapons.make(x.id, x.rar); w.atts = Object.fromEntries(Object.entries(x.atts || {}).filter(([, a]) => G.ATT_BY_ID[a])); w.kills = x.kills || 0; if (x.el) w.el = x.el; if (x.kit) w.kit = true; w.ver++; w.mag = x.mag ?? w.mag; if (x.soul) { w.soul = x.soul; w.soulArea = x.soulArea; } if (x.glg) w.glg = true; return w; }); // (an old save's forge levels, x.lv / x.forge, are left behind: there is no forging any more)
+    P.weapons = (d.weapons || []).filter((x) => G.WEAPON_BY_ID[x.id]).map((x) => { const w = G.weapons.make(x.id, x.rar); w.atts = Object.fromEntries(Object.entries(x.atts || {}).filter(([, a]) => G.ATT_BY_ID[a])); w.kills = x.kills || 0; if (x.el) w.el = x.el; if (x.kit) w.kit = true; w.ver++; w.mag = x.mag ?? w.mag; if (x.soul) { w.soul = x.soul; w.soulArea = x.soulArea; } if (x.glg) w.glg = true; if (x.dur !== undefined) w.dur = x.dur; return w; }); // (an old save's forge levels, x.lv / x.forge, are left behind: there is no forging any more)
     const coresBack = []; for (const w of P.weapons) for (const [slot, id] of Object.entries(w.atts)) if (!G.attOk(G.ATT_BY_ID[id], w)) { coresBack.push(id); delete w.atts[slot]; w.ver++; } // (a core on a gun with an element of its own, a scope on a gun that takes dot sights only)
     if (!P.weapons.length && !Array.isArray(d.weapons)) P.weapons = [G.weapons.make('starter')]; // (a run saved with every gun put away keeps none)
     P.wIdx = Math.max(0, Math.min(d.wIdx || 0, P.weapons.length - 1));
     P.wOrder = (d.wOrder || []).map((t) => (t === 'm' ? 'm' : t === null ? null : P.weapons[t] || null));
-    if (d.melee && G.MELEE_BY_ID[d.melee.id]) { P.melee = G.weapons.makeMelee(d.melee.id, d.melee.rar); if (d.melee.kit) P.melee.kit = true; const c = d.melee.atts && d.melee.atts.core; if (c && G.ATT_BY_ID[c]) { if (G.attOk(G.ATT_BY_ID[c], P.melee)) P.melee.atts.core = c; else coresBack.push(c); } }
+    if (d.melee && G.MELEE_BY_ID[d.melee.id]) { P.melee = G.weapons.makeMelee(d.melee.id, d.melee.rar); if (d.melee.kit) P.melee.kit = true; if (d.melee.dur !== undefined) P.melee.dur = d.melee.dur; const c = d.melee.atts && d.melee.atts.core; if (c && G.ATT_BY_ID[c]) { if (G.attOk(G.ATT_BY_ID[c], P.melee)) P.melee.atts.core = c; else coresBack.push(c); } }
     // (every slot the player has, and an older save of fewer slots comes back with the rest empty)
     P.skills = Array.from({ length: Math.max(1 + P.maxSkills(), Array.isArray(d.skills) ? Math.min(5, d.skills.length) : 0) }, (_, i) => { if (!(d.skills && d.skills[i] && G.SKILL_BY_ID[d.skills[i]])) return null; const s = G.abilities.makeSlot(d.skills[i]); s.lv = Math.min(G.abilities.MAXLV, (d.skillLv && d.skillLv[i]) || 0); if (d.skillKit && d.skillKit[i]) s.kit = true; return s; });
     P.pileTome = d.pileTome || 0;
@@ -1246,6 +1246,7 @@
     if (G.Haul) G.Haul.settle(); // (what is still on its way to you is yours before the area's checkpoint is written: haul.js)
     if (G.AutoQ) G.AutoQ.onArea(); // (a graphics step picked for the machine is made here, behind the fade, before the world is built: autoq.js)
     if (G.RunClock) G.RunClock.enter(n, kind); // (the time of the area left behind; the new one's begins: runclock.js)
+    if (G.Chest) G.Chest.enter(n); // (what has been used the most so far: its chests go by it, chest.js)
     GM.saveRun(n, kind);
     if (G.Elem) G.Elem.clear();
     GM.area = n;
@@ -2039,8 +2040,8 @@
   };
   // a gun thrown away from the inventory screen becomes a pickup on the ground that keeps its upgrades, parts and ammo
   // a gun out of your hands as an inventory thing (attachments, level, ammo and kills ride along)
-  GM.gunItem = (w) => G.Inv.make('gun', w.id, 1, { gun: { rar: G.armRar(w), atts: Object.assign({}, w.atts), mag: w.mag, kills: w.kills || 0, el: w.el || undefined, kit: w.kit ? 1 : undefined, soul: w.soul || undefined, soulArea: w.soul ? w.soulArea : undefined, glg: w.glg ? 1 : undefined } }); // (its own element, the kit mark, 魂喰らい's count and a launcher's gift given - weapons.js glGift - ride along)
-  GM.meleeItem = (m) => G.Inv.make('melee', m.id, 1, { gun: { rar: G.armRar(m), kit: m.kit ? 1 : undefined, atts: m.atts && m.atts.core ? { core: m.atts.core } : undefined } }); // (its 属性コア rides along)
+  GM.gunItem = (w) => G.Inv.make('gun', w.id, 1, { gun: { rar: G.armRar(w), atts: Object.assign({}, w.atts), mag: w.mag, kills: w.kills || 0, el: w.el || undefined, kit: w.kit ? 1 : undefined, soul: w.soul || undefined, soulArea: w.soul ? w.soulArea : undefined, glg: w.glg ? 1 : undefined, dur: G.Dur.keep(w) } }); // (its own element, the kit mark, 魂喰らい's count, a launcher's gift given - weapons.js glGift - and its wear ride along)
+  GM.meleeItem = (m) => G.Inv.make('melee', m.id, 1, { gun: { rar: G.armRar(m), kit: m.kit ? 1 : undefined, atts: m.atts && m.atts.core ? { core: m.atts.core } : undefined, dur: G.Dur.keep(m) } }); // (its 属性コア and its wear ride along)
   // take a gun out of your hands (every gun can go: with none left you fight with the melee weapon / fists)
   GM.releaseGun = function (w) {
     if (!w || !P.weapons.includes(w)) return null;
@@ -2118,7 +2119,7 @@
   GM.takeGun = function (it, quiet, stay) {
     if (P.weapons.length >= P.stats.weaponSlots) return false;
     const x = it.gun || {}, w = G.weapons.make(it.id, x.rar);
-    w.atts = Object.fromEntries(Object.entries(x.atts || {}).filter(([, a]) => G.ATT_BY_ID[a])); w.kills = x.kills || 0; if (x.el) w.el = x.el; if (x.kit) w.kit = true; w.ver++; w.mag = x.mag ?? w.mag; if (x.soul) { w.soul = x.soul; w.soulArea = x.soulArea; } if (x.glg) w.glg = true;
+    w.atts = Object.fromEntries(Object.entries(x.atts || {}).filter(([, a]) => G.ATT_BY_ID[a])); w.kills = x.kills || 0; if (x.el) w.el = x.el; if (x.kit) w.kit = true; w.ver++; w.mag = x.mag ?? w.mag; if (x.soul) { w.soul = x.soul; w.soulArea = x.soulArea; } if (x.glg) w.glg = true; if (x.dur !== undefined) w.dur = x.dur;
     for (const [slot, id] of Object.entries(w.atts)) if (!G.attOk(G.ATT_BY_ID[id], w)) { P.attStash.push(id); delete w.atts[slot]; } // (a part it cannot take is kept aside: a 属性コア on a gun with an element of its own, a scope on a gun for dot sights only)
     P.weapons.push(w); if (!stay || P.weapons.length === 1) G.weapons.switchTo(P.weapons.length - 1); G.ui.refreshWeapon(); P.recalc();
     const d = G.WEAPON_BY_ID[it.id]; G.ui.toastSmall(`${d.icon} ${d.name} を${quiet ? '装備した' : '拾った'}`);
@@ -2142,6 +2143,7 @@
     }
     const m = G.weapons.makeMelee(it.id, it.gun && it.gun.rar);
     if (it.gun && it.gun.kit) m.kit = true;
+    if (it.gun && it.gun.dur !== undefined) m.dur = it.gun.dur;
     const core = it.gun && it.gun.atts && it.gun.atts.core; if (core && G.ATT_BY_ID[core]) { if (G.attOk(G.ATT_BY_ID[core], m)) m.atts.core = core; else P.attStash.push(core); }
     P.melee = m;
     if (P.meleeMode) G.weapons.melee.equip(false);
@@ -2359,12 +2361,14 @@
   // (the tome on a stall's stand - the travelling merchant's: the merchant's hall's price, 1.5 times the training hall's; GM.wsTomeTargets)
   GM.tomeRange = function () { const c = GM.wsTomeTargets().map((x) => x.cost); return c.length ? [Math.min(...c), Math.max(...c)] : [0, 0]; };
   GM.tomePrice = () => GM.tomeRange()[0];
-  // ---- the merchant's hall's two workshops (levelgen.js LG.shop, w.workshop): the enchantment re-roll and the skill tome. Always there,
-  // as often as you like, at 1.5 times the price of the room that does the same (the armour workshop: forge.js FG.rerollCost; the
-  // training hall: areas.js AR.skillLvCost); what each time adds on is that room's own (a piece re-rolled again x1.5, a level x1.25)
+  // ---- the merchant's hall's workshops (levelgen.js LG.shop, w.workshop): the enchantment re-roll, the skill tome and the weapons' bench
+  // (arms: durability.js, its prices its own). Always there, as often as you like; the first two at 1.5 times the price of the room that
+  // does the same (the armour workshop: forge.js FG.rerollCost; the training hall: areas.js AR.skillLvCost); what each time adds on is
+  // that room's own (a piece re-rolled again x1.5, a level x1.25)
   GM.WS_MUL = 1.5;
   GM.wsTomeTargets = () => GM.tomeTargets().map((x) => Object.assign({}, x, { cost: GM.price(G.Areas.SKILL_BASE * Math.pow(1.25, x.lv) * GM.WS_MUL) }));
-  GM.wsRange = (k) => { const c = k === 'forge' ? GM.forgeTargets().map((it) => G.Forge.rerollCost(it, GM.WS_MUL)) : GM.wsTomeTargets().map((x) => x.cost); return c.length ? [Math.min(...c), Math.max(...c)] : [0, 0]; };
+  GM.WS = [['forge', '⚒️', '#ffb47a'], ['arms', '🔧', '#f0d8a8'], ['tome', '📘', '#a8c4ff']];
+  GM.wsRange = (k) => { if (k === 'arms') return G.Dur.benchRange(); const c = k === 'forge' ? GM.forgeTargets().map((it) => G.Forge.rerollCost(it, GM.WS_MUL)) : GM.wsTomeTargets().map((x) => x.cost); return c.length ? [Math.min(...c), Math.max(...c)] : [0, 0]; };
   GM.wsLabel = (k) => {
     if (k === 'forge' && !GM.forgeTargets().length) return '—';
     if (k === 'forge' && G.Meta && G.Meta.free('forge')) return '無料！';
@@ -2372,6 +2376,7 @@
   };
   GM.useWorkshop = function (k) {
     const run = GM.run;
+    if (k === 'arms') return G.Dur.bench();
     if (k === 'forge') {
       if (!GM.forgeTargets().length) return deny('✦ 防具がない');
       return G.Forge.open('ench', null, { mul: GM.WS_MUL });
@@ -2390,24 +2395,27 @@
       } };
     }).concat([{ icon: '↩', label: 'やめる', out: true, onPick: () => {} }]), { pick: true });
   };
-  // the price tags over the two workshops (as a stand's: written again when what you carry changed)
+  // the price tags over the workshops (as a stand's: written again when what you carry changed). The bench's own sign turns red, bigger and
+  // bobbing, while a weapon in your hands is below half its wear
   function buildWsTags(w) {
     const S = GM.shop; S.wsTags = [];
     if (!w.workshop) return;
-    for (const [k, icon, col] of [['forge', '⚒️', '#ffb47a'], ['tome', '📘', '#a8c4ff']]) {
+    for (const [k, icon, col] of GM.WS) {
       const at = w.workshop[k]; if (!at) continue;
       const g = new THREE.Group(); g.position.set(at.x, at.y + 1.45, at.z);
       const ic = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.Tex.iconTex(icon, col), transparent: true, depthWrite: false })); ic.scale.setScalar(0.72); g.add(ic);
       const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: priceTex('🪙—', '#f1d79b'), transparent: true, depthWrite: false })); tag.scale.set(1.75, 0.43, 1); tag.position.y = 0.62; g.add(tag);
       w.group.add(g);
-      S.wsTags.push({ k, tag, lab: null, t: -9 });
+      S.wsTags.push({ k, tag, ic, icon, col, y: ic.position.y, lab: null, mark: false, t: -9 });
     }
     retagWs(true);
   }
   function retagWs(now) {
     const S = GM.shop; if (!S || !S.wsTags) return;
     for (const q of S.wsTags) {
+      if (q.mark) q.ic.position.y = q.y + Math.abs(Math.sin(GM.time * 3)) * 0.14;
       if (!now && GM.time - q.t < 0.3) continue;
+      if (q.k === 'arms' && G.Dur.benchMark() !== q.mark) { q.mark = !q.mark; q.ic.material.map = G.Tex.iconTex(q.icon, q.mark ? '#ff5a48' : q.col); q.ic.material.needsUpdate = true; q.ic.scale.setScalar(q.mark ? 0.95 : 0.72); q.ic.position.y = q.y; }
       q.t = GM.time; const lab = GM.wsLabel(q.k); if (lab === q.lab) continue;
       q.lab = lab; q.tag.material.map = lab === '無料！' ? priceTex(lab, '#8f8') : priceTex('🪙' + lab, '#f1d79b'); q.tag.material.needsUpdate = true;
     }
@@ -2734,7 +2742,7 @@
       if (GM.stage === 'shop') {
         consider(w.rerollPos.clone().setY(1.0), 0.8, { type: 'reroll' });
         if (w.fountainPos) consider(w.fountainPos.clone().setY(1.0), 1.5, { type: 'fountain' }, 4);
-        if (w.workshop) { retagWs(); for (const k of ['forge', 'tome']) if (w.workshop[k]) consider(w.workshop[k], 0.9, { type: 'workshop', k }, 3.8); }
+        if (w.workshop) { retagWs(); for (const [k] of GM.WS) if (w.workshop[k]) consider(w.workshop[k], 0.9, { type: 'workshop', k }, 3.8); }
       }
       if (!GM.shop.mini && w.sellPos) consider(w.sellPos, 1.3, { type: 'sell' }, 3.6);
     }
@@ -2773,6 +2781,9 @@
       if (k === 'forge') {
         const n = GM.forgeTargets().length;
         G.ui.showInteract({ key: 'wsf' + coins + lab + n, icon: '⚒️', name: 'エンチャントのリロール', rc: '#ffa860', cat: '工房・何度でも使える', desc: '防具のメインかエンチャント枠を1つ選んでリロールする。', note: n ? `防具 ${n}点・リロールのたびに値上がり` : '防具がない', price: lab, afford: n > 0 && (lab === '無料！' || coins >= lo), action: '使う' });
+      } else if (k === 'arms') {
+        const L = P.weapons.concat(P.melee || []).filter((x) => G.Dur.wears(x)), nt = L.map((x) => `${x.def.icon} ${G.weapons.durInfo(x).pct}%`).join('　');
+        G.ui.showInteract({ key: 'wsa' + coins + lab + nt, icon: '🔧', name: '修理台', rc: '#f0d8a8', cat: '工房・何度でも使える', desc: '武器の耐久を全回復するか、レアリティを1段階上げる。', note: L.length ? `耐久　${nt}` : '', price: lab, afford: lo > 0 && coins >= lo, action: '使う' });
       } else {
         const list = GM.wsTomeTargets();
         G.ui.showInteract({ key: 'wst' + coins + lab, icon: '📘', name: 'スキル強化', rc: '#a8c4ff', cat: '工房・何度でも使える', desc: '所持スキルを1つ選んでレベル+1（効果量UP・クールタイム-2%）。', note: list.length ? '価格はスキルの Lv で変わる：' + P.skills.filter((s) => s).map((s) => `${s.def.icon}Lv${(s.lv || 0) + 1}`).join(' ') : '全て最大レベル', price: lab, afford: list.length > 0 && coins >= lo, action: '使う' });
@@ -2803,7 +2814,7 @@
     } else if (best.type === 'chestOpen') {
       const it = best.it;
       G.ui.showInteract({ key: 'chesto' + it.cont.items.length, icon: it.icon, name: GM.CHEST_NAMES[it.tier], rc: ['#b8b2a7', '#4d9be6', '#f0a030', '#ff68d8'][it.tier], cat: `中身 ${it.cont.items.length}個`, desc: '', action: '開く' });
-      // (what was left in it: its own screen beside the bag, to take by hand)
+      // (what was left in it)
       if (I.hit('interact') && GM.mayOpen(it)) G.InvUI.open(it.cont, it);
       return;
     } else if (best.type === 'chest') {
@@ -3050,7 +3061,7 @@
     const tier = it.tier;
     G.sfx.mech('boltBack'); G.sfx.stoneGrind(it.pos, 0.4);
     const n = GM.area;
-    let coins = Math.round(G.Run.income((40 + n * 9) * ([1, 2.2, 4, 7][tier] || 4) * (1 + P.stats.chestBonus)));
+    let coins = Math.round(G.Run.income((40 + n * 9) * (G.Chest.COIN[tier] || 3) * (1 + P.stats.chestBonus)));
     // (what opening it brings besides its things: with them, once it is known whose they are - GM.spillChest)
     it.pay = () => {
       G.combat.coins(coins, it.pos.clone().add(V(0, 0.6, 0)));
@@ -3060,10 +3071,7 @@
       G.buffs.emit('onChest', {});
       GM.healDrops(tier, it.pos.clone().add(V(0, 0.7, 0)));
     };
-    // what a chest holds is fixed by the run seed, the area and the chest's place: restarting the area (a soul lantern) opens the same contents
-    { const rng = new G.RNG((GM.seed ^ U.hashStr('chest' + GM.area + ':' + Math.round(it.pos.x) + ',' + Math.round(it.pos.z))) >>> 0), keep = Math.random;
-      Math.random = () => rng.next();
-      try { it.cont = G.Inv.chestLoot(tier); } finally { Math.random = keep; } }
+    GM.fillChest(it);
     it.openAnim = 0;
     G.ui.showInteract(null);
     GM.spillChest(it);
@@ -3078,14 +3086,13 @@
     for (let i = GM.healDropCount(tier); i > 0; i--) { const p = G.combat.spawnPickup('orb', pos.clone().add(V(U.rand(-0.3, 0.3), 0, U.rand(-0.3, 0.3))), GM.HEAL_DROP_K); if (p) out.push(p); }
     return out;
   };
-  // What is in a chest springs out of it, scattering, and flies to the one who opened it, as what the fallen carry does (haul.js: in
-  // the bag when it reaches you). What does not fit goes to the box by the gates as the fallen's things do; no screen opens.
-  // A shared game: coop/sync.js (the host says who gets it: the one who opened it, all of it).
+  // what a chest holds is fixed by the run seed, the area and the chest's place: restarting the area (a soul lantern) opens the same contents
+  GM.fillChest = function (it) { it.cont = G.Chest.fill(it); };
+  // What is in a chest is shown beside the bag (invui.js): the same key again takes all of it (chest.js), what is left stays in it.
+  // A shared game: coop/sync.js (the host says who opened it first; the others may take what that one leaves).
   GM.spillChest = function (it) {
     if (it.pay) { const w = G.world, f = it.pay; it.pay = null; setTimeout(() => { if (G.world === w) f(); }, 120); }
-    const items = it.cont ? it.cont.items.splice(0) : [];
-    if (it.cont) G.Inv.changed(it.cont);
-    if (items.length && G.Haul) G.Haul.spill(items, it.mouth ? it.mouth.clone() : it.pos.clone().add(V(0, 0.2, 0)));   // (out of its open mouth: props.js P.chest)
+    if (it.cont && it.cont.items.length && GM.state === 'playing') G.InvUI.open(it.cont, it);
   };
 
   // ---------------- transitions ----------------

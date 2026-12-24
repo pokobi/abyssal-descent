@@ -351,6 +351,7 @@
       // (a melee weapon of each model: their blades differ in what they are made of, and the ember blade's coloured steel made its shader on the spot)
       if (G.MELEE) { const seenM = new Set(); for (const d of G.MELEE) { if (!d || seenM.has(d.model)) continue; seenM.add(d.model); try { tmp.add(Wp.meleeDisplayModel(d)); } catch (e) { /* ignore */ } } }
       await breath();
+      try { tmp.add(G.WearLook.warm(tmp)); } catch (e) { /* made when first shown */ }   // (and each of their surfaces as it wears: wearlook.js)
       if (G.ItemAnim) { if (G.ItemAnim.warm) { try { G.ItemAnim.warm(tmp); } catch (e) { /* ignore */ } } else for (const k of ['throw', 'drink', 'eat', 'plate', 'device']) { try { tmp.add(G.ItemAnim.build(k, null)); } catch (e) { /* ignore */ } } }
       if (G.GrenFX) for (const it of G.ITEMS || []) if (it.cat === 'grenade') { try { tmp.add(G.GrenFX.build(it.id, 0.42)); } catch (e) { /* ignore */ } }
       if (G.ItemAnim) { try { const h = new THREE.Group(); G.ItemAnim.hand(h, true); tmp.add(h); } catch (e) { /* ignore */ } }
@@ -491,6 +492,7 @@
     melees = new THREE.Group();
     const Wp = G.weapons, seen = new Set();
     if (Wp && Wp.meleeDisplayModel && G.MELEE) for (const d of G.MELEE) { if (!d || seen.has(d.model)) continue; seen.add(d.model); try { melees.add(Wp.meleeDisplayModel(d)); } catch (e) { /* made when first shown */ } }
+    try { melees.add(G.WearLook.warm(melees)); } catch (e) { /* made when first shown */ }
     return melees;
   }
   // every class's body, dressed as a teammate's is (js/coop/body.js) and your own seen from outside: the clothes, the plate, the faces

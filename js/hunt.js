@@ -15,13 +15,16 @@
 //    looks for where it saw them last. A hall's guardian goes on as it always has.
 //  - Health: together H.SHARE of all an ordinary fight of the same area would bring (game.js GM.foeBudget), shared out evenly. Blows:
 //    the guardian's own, by H.DMG for the segment's tier.
-//  - The last one to fall leaves a chest of the third tier where it fell.
+//  - Each one that falls pays every player: H.PAY by the run's segment for all of them together, shared out evenly. No chest.
 (function () {
   const H = (G.Hunt = {});
   const U = G.U, V = U.V, BS = G.bosses;
   H.SHARE = 2.0;
   // (how many: one in a run's first segment, two in its second, three in its third - pokobi, 2026-12-19. Together they still carry H.SHARE)
   H.count = (n) => Math.min(3, G.Run.seg(n) + 1);
+  // the coins of an area's all together, by the run's segment (what the chest they used to leave was worth - pokobi, 2026-12-25)
+  H.PAY = [1200, 1700, 2500];
+  H.payOf = (n) => H.PAY[Math.min(H.PAY.length - 1, G.Run.seg(n))] / Math.max(1, H.plan ? H.plan.list.length : H.count(n));
   // the guardians that fight here: those that need no hall of their own. Left out: the colossus (its cores make it unhurt until they
   // break), the serpent (it lives under the hall's floor), the brood mother (her nest on the hall's wall and her egg sacs), the
   // executioner (his charges are made to break on the hall's pillars)
@@ -826,17 +829,18 @@
   };
   // (counted as it is killed, as any foe is: the area does not wait for its body to sink - pokobi, 2026-12-21)
   const kl0 = BS.Boss.prototype.kill;
-  BS.Boss.prototype.kill = function () { const r = kl0.apply(this, arguments); if (this.hu && auth()) H.felled(this); return r; };
+  // (its coins on every screen: each falls on all of them, coop/client.js)
+  BS.Boss.prototype.kill = function () {
+    const r = kl0.apply(this, arguments);
+    if (this.hu && !this._paid) { this._paid = true; if (G.game.stage === 'elite') G.combat.coins(Math.round(H.payOf(G.game.area)), this.pos.clone().setY((this.hu.fy || 0) + 1.2)); }
+    if (this.hu && auth()) H.felled(this);
+    return r;
+  };
   H.felled = function (b) {
     const GM = G.game, O = GM.objective; if (!O || O.kind !== 'elite') return;
     const q = H.plan, e = q && q.list.find((x) => x.b === b);
     if (e) { if (e.down) return; e.down = true; }
     if (b._fell) return; b._fell = true;
     O.down++;
-    // (the last of them: its chest where it fell)
-    if (O.placed > 0 && O.down >= O.placed) {
-      const w = G.world, hu = b.hu, q = hu && hu.airY != null && hu.arc, e2 = q && (q.d > 0 ? q.b : q.a), at = { pos: q ? V(e2.x, q.d > 0 ? q.y1 : q.y0, e2.z) : b.pos.clone().setY((hu && hu.fy) || 0), yaw: b.yaw };
-      setTimeout(() => { if (G.world === w && GM.run) GM.spawnChestNear(2, at); }, 300);
-    }
   };
 })();

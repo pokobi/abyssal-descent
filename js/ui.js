@@ -300,6 +300,7 @@
     });
     for (; free > 0; free--) slot(0, empty, false);
     UI.put(UI.el.wSlots, sh);
+    G.Dur.hud();
   };
   // 早替え (兵士, classes.js): a gun put away has just been filled - its slot in the list lights up a moment
   UI.qsFill = function (w) {

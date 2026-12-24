@@ -2943,10 +2943,17 @@
     }
     return n * Math.max(1, LG.chestMul | 0) + (extra || 0);
   };
+  // Which kind stands there: ornate 2% + 0.15% an area, fine 20%, the rest plain. (Drawn as it was before - a second number unless the first
+  // is low - so everything else a seed lays out stays where it was)
+  LG.chestTier = function (rng, area) {
+    const u = rng.next(); if (u >= 0.08 + area * 0.004) rng.next();
+    const top = 0.02 + area * 0.0015;
+    return u < top ? 2 : u < top + 0.2 ? 1 : 0;
+  };
   function placeChests(w, rng, occ, n, area) {
     const tops = w.platTops.slice();
     for (let i = 0; i < n; i++) {
-      const tier = rng.chance(0.08 + area * 0.004) ? 2 : rng.chance(0.3) ? 1 : 0;
+      const tier = LG.chestTier(rng, area);
       let done = false;
       // on a platform (each platform holds at most one chest)
       if (tops.length && rng.chance(0.55)) {
@@ -3149,8 +3156,8 @@
   // south-west, the attachments in the west, the armour on dummies in the north-west; east, what you use - the consumables in the
   // south-east, the boons in the east, the skills in the north-east. In the middle a low round counter (nothing tall: from the door the
   // gate and the workshops are seen over it): the pawnbroker on its south side, the dial that stocks the shelves again on its north.
-  // North of the ring, either side of the middle gate, the two workshops: the enchantment re-roll (the forge)
-  // past the armour, the skill tome past the skills. They are always there and no shelf of the stocking (game.js GM.workshop).
+  // North of the ring, either side of the middle gate, the workshops: the enchantment re-roll (the forge) and beside it the weapons' bench
+  // past the armour, the skill tome past the skills. They are always there and no shelf of the stocking (game.js GM.useWorkshop).
   // A stall turned off the hall's square is drawn turned, and stopped by a row of thin boxes inside what is drawn (turnedCol).
   LG.SHOP_LAYOUT = 2;                     // (the mid-area save keeps it: shelves saved in an older hall are not put back on these)
   LG.SHOP_RC = [22, 21];                  // the middle of the ring
@@ -3167,7 +3174,7 @@
     ['🔮 加護', [0.3, 0.12, 0.42], [0.6, 0.45, 0.74], '#d2b4ee', 5, 90, 'counter'],
   ];
   // where each workshop is used from (x, z)
-  LG.SHOP_WS = { forge: [15.65, 3.7], tome: [28.0, 3.7] };   // (the forge's and the stele's backs between the piers of the gates: a hall with three gates has them at x 10 and 34, their piers 2.6..4.2 m either side and 1.3 m into the room)
+  LG.SHOP_WS = { forge: [15.65, 3.7], arms: [18.5, 3.2], tome: [28.0, 3.7] };   // (the forge's and the stele's backs between the piers of the gates: a hall with three gates has them at x 10 and 34, their piers 2.6..4.2 m either side and 1.3 m into the room)
   // what the field's own shell (field_rooms.js) leaves bare in the merchant's hall: the ring and the floor in it, the workshops' band
   // along the north wall and the ways to the side gates, the way in from the door, the fountain west of it. [x0, z0, x1, z1] (the hall is 44 x 44).
   // Its pillars, chains, lanterns, rocks and falls go round them, in the corners and behind the stalls
@@ -3352,8 +3359,7 @@
     // be read over the stalls from there
     const face = (x, z) => Math.atan2(RX - x, RZ - z);
     {
-      // the forge: a hearth against the wall, the anvil on its block before it, the coal heap; the forge's orange light; beside
-      // it, nearer the gate, its slack tub and a crate of scrap
+      // the forge: a hearth against the wall, the anvil on its block before it, the coal heap; the forge's orange light
       const [fx, fz] = LG.SHOP_WS.forge;
       const hx = fx - 0.2, hz = 0.95;
       if (Pr.put(w, 'fg_hearth', hx, 0, hz, 0)) {
@@ -3369,10 +3375,16 @@
       Pr.put(w, 'rug', fx + 0.4, 0.02, fz + 2.1, 0, 1, { sx: 4.6, sy: 1, sz: 2.2, tint: [0.38, 0.16, 0.06] });
       Pr.label(w, '⚒ エンチャントのリロール', fx + 0.3, 4.35, fz - 0.2, face(fx, fz), 4.2, { color: '#ffb47a', size: 62 });
       w.workshop = { forge: new THREE.Vector3(fx + 0.04, 1.0, fz) };
-      if (Pr.put(w, 'fg_tub', 17.75, 0, 3.35, 0.7)) w.addCollider(17.75 - 0.36, 0, 3.35 - 0.36, 17.75 + 0.36, 0.58, 3.35 + 0.36, { surf: 'wood' });
-      if (Pr.put(w, 'fg_scrap', 18.95, 0, 3.4, -0.4)) w.addCollider(18.95 - 0.62, 0, 3.4 - 0.62, 18.95 + 0.62, 1.0, 3.4 + 0.62, { surf: 'wood' });
-      w.addLight(18.5, 2.8, 3.4, { flame: 0, emit: false, intensity: 6, range: 7, color: '#ffd8a0', prio: 1.0, steady: true });
-      clearBox(w, 0, 0, 0, hx - 1.6, fx + 2.75, 0, fz + 3.35); clearBox(w, 0, 0, 0, 17.15, 19.85, 2.6, 4.2);   // (the forge's ground and carpet, the tub's and the crate's foot)
+      // the weapons' bench beside it, nearer the gate: mended there, or raised a step (durability.js DU.bench)
+      const [ax2, az2] = LG.SHOP_WS.arms;
+      if (Pr.put(w, 'ar_bench', ax2, 0, az2, 0)) {
+        const cb = (x0, y0, z0, x1, y1, z1, surf) => { w.addCollider(ax2 + x0, y0, az2 + z0, ax2 + x1, y1, az2 + z1, { surf }).vis = true; };
+        cb(-1.2, 0.78, -0.4, 1.2, 0.93, 0.41, 'wood'); cb(-1.2, 0.16, -0.32, 1.2, 0.5, 0.3, 'wood'); cb(-1.2, 1.06, -0.5, 1.2, 2.15, -0.42, 'wood'); cb(-0.97, 0.93, -0.03, -0.75, 1.16, 0.33, 'metal');
+      } else w.solid('woodDark', ax2 - 1.2, 0, az2 - 0.4, ax2 + 1.2, 0.92, az2 + 0.4, { uv: 1 });
+      w.addLight(ax2, 2.8, az2 + 0.3, { flame: 0, emit: false, intensity: 6, range: 7, color: '#ffd8a0', prio: 1.0, steady: true });
+      Pr.label(w, '🔧 武器の修理', ax2 + 0.6, 4.35, az2 + 0.3, face(ax2, az2), 2.5, { color: '#f0d8a8', size: 92 });
+      w.workshop.arms = new THREE.Vector3(ax2, 1.0, az2);
+      clearBox(w, 0, 0, 0, hx - 1.6, fx + 2.75, 0, fz + 3.35); clearBox(w, 0, 0, 0, ax2 - 1.35, ax2 + 1.35, az2 - 0.8, az2 + 0.8);   // (the forge's ground and carpet, the bench's foot)
     }
     {
       // the skill tome: a stele of the training hall's stone, its runes lit blue, a lectern with the book open before it

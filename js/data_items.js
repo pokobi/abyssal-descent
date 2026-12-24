@@ -36,11 +36,13 @@
     ['u_invis', 'util', '透明薬', '👻', 'rare', 190, '8秒間透明になって敵に狙われなくなる。同じ場所から撃ち続けると見つかる。', { invis: 8 }],
     // (rekindle: every skill's and the ultimate's cooldown to 0 - abilities.js; not drunk while none of them is cooling down)
     ['u_spirit', 'util', '火酒', '🍶', 'legendary', 360, '喉を焼く古い酒。全てのスキルとアルティメットのクールタイムを0にする。', { rekindle: true }],
-    // repair kit: not a pocket item - it is dragged onto an armour piece on the inventory screen (see js/invui.js)
+    // (oil: on the weapon in your hands - durability.js DU.held, abilities.js; kept while that one is as good as new)
+    ['u_gunoil', 'util', 'ガンオイル', '🧴', 'rare', 180, '手にしている武器の耐久+20%。', { oil: 0.2 }],
+    // repair kit: not a pocket item - it is dragged onto an armour piece or a weapon on the inventory screen (see js/invui.js)
     // the chisel: a bag tool as the repair kit is, dropped on a weapon - one rarity up (chisel.js)
     // the armourer's box: the repair kit's better - the whole durability, and one re-roll of that piece for nothing (invui.js boxOn)
     ['u_chisel', 'util', '金剛砥石', '⚒️', 'mythic', 1800, 'どんな刃も研ぎ直せる砥石。インベントリで武器にドラッグ＆ドロップするとレアリティが1つ上がる（レジェンダリーまで）。', { chisel: true }],
-    ['u_repair', 'util', 'リペアキット', '🛠️', 'epic', 380, '携帯用の修理道具。インベントリで防具にドラッグ＆ドロップすると耐久+150（最大値まで）。', { repair: 150 }],
+    ['u_repair', 'util', 'リペアキット', '🛠️', 'epic', 380, '携帯用の修理道具。インベントリで防具か武器にドラッグ＆ドロップする。防具は耐久+150、武器は耐久+30%。', { repair: 150, arm: 0.3 }],
     ['u_toolbox', 'util', '甲冑師の工具箱', '🧰', 'legendary', 900, 'インベントリで防具にドラッグ＆ドロップすると耐久が全回復し、エンチャントを1回無料でリロールできる。', { repair: 'all', reroll: true }],
   ];
   G.ITEMS = IT.map(([id, cat, name, icon, rarity, price, desc, data]) => ({ id, cat, name, icon, rarity, price, desc, data, kind: 'item' }));

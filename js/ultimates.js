@@ -563,7 +563,7 @@
         if (hit.has(o) || !o.alive || o.ally) continue;
         if (Math.hypot(o.pos.x - e.pos.x, o.pos.z - e.pos.z) > (o.radius || 0.5) + (e.radius || 0.5) + 0.3 || Math.abs(o.pos.y - e.pos.y) > 1.8) continue;
         hit.add(o);
-        C.damageEnemy(o, amount * THROW.k, { src: 'melee', proc: true, noMarker: true, knock: 8, dir: dir.clone().setY(0.4).normalize(), pos: o.centerPos() });
+        C.damageEnemy(o, amount * THROW.k, { src: 'melee', proc: true, noMarker: true, noWear: true, knock: 8, dir: dir.clone().setY(0.4).normalize(), pos: o.centerPos() });
         G.fx.dust(o.centerPos(), UP, 0x8a7a60, 12);
         if (G.sfx.breach) G.sfx.breach('hit', o.centerPos());
         P.addShake(0.12);
@@ -610,7 +610,7 @@
         const rx = e.pos.x - a.x, rz = e.pos.z - a.z, along = rx * f.x + rz * f.z, side = Math.abs(rx * f.z - rz * f.x);
         if (along < 0 || along > d + (e.radius || 0.5) || side > RIFT.w + (e.radius || 0.5) || Math.abs(e.pos.y - y) > 2.5) continue;
         hit.add(e);
-        C.damageEnemy(e, dmg, { src: 'melee', proc: true, pos: e.centerPos(), dir: f.clone().setY(0.6).normalize(), knock: 6 });
+        C.damageEnemy(e, dmg, { src: 'melee', proc: true, noWear: true, pos: e.centerPos(), dir: f.clone().setY(0.6).normalize(), knock: 6 });
         G.fx.debris(e.pos.clone().add(V(0, 0.3, 0)), G.world.mats.rock, 4, 0.2, 6);
       }
       if (d >= lim - 1e-6) { if (d > 1) G.sfx.explosion(V(a.x + f.x * d, y, a.z + f.z * d), 0.4); return false; }

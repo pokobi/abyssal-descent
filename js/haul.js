@@ -1,6 +1,5 @@
 'use strict';
-// What the fallen carry (no body is searched), and what is in a chest (H.spill: it springs out of it and comes the same way, what does
-// not fit included - it goes to the box as the rest does; no screen opens):
+// What the fallen carry (no body is searched; a chest opens its own screen: chest.js):
 //  - a foe that falls rolls what it carried at once (inventory.js IV.addCorpse -> IV.onLoot) and it is let go a moment later (those that
 //    fall together are gathered: H.GATHER), in the fight as after it; the clear lets go what is still owed (game.js clearArea: H.pay;
 //    one who came in after the clear is paid none of it: H.forfeit). Bodies come and go (the last 24 lie about).
@@ -28,7 +27,6 @@
   H.boxes = [];  // the boxes by the gates: { cont, pos, g, tag, ring, col, owner }
   let soon = -1; // (what is owed is gathered for a moment, then let go together)
   H.GATHER = 0.25;
-  H.SPILL_T = 0.25; // (a chest lets all of it out within this long; the fallen's things within SPREAD)
   // hooks (coop/sync.js): the share of a foe's things that is yours (below 1 when more players bring more foes); your place among the
   // players (each one's box a little apart); a player's colour; told when beads fly to you, when your box changes; you are down for
   // now (what comes waits until you are up); your box is open on another player's screen (what comes to it waits until it is closed)
@@ -63,15 +61,6 @@
   };
   // the clear of an area one was not there for: nothing of it is paid (what was owed already, handed back with what one carried, stays)
   H.forfeit = function () { soon = -1; H.owed = H.owed.filter((o) => o.keep); };
-  // what springs out of an opened chest (game.js GM.spillChest): let go at once from it, to come to you as the rest does (what does not
-  // fit the bag makes room or goes to the box, as the fallen's things do)
-  H.spill = function (items, at) {
-    const list = items.filter((it) => IV.def(it)).map((it) => ({ it, at: at.clone() }));
-    if (!list.length) return;
-    if (GM().transitioning || GM().state === 'dead') { for (const o of list) arrive(flight(o, null), true); return; }
-    G.GroundLook.prep(list.map((o) => o.it), { hot: 1, rim: 1 });
-    launch(list, H.SPILL_T);
-  };
   // everything owed, waiting to be let go or in the air, put where it would have gone, now and quietly (leaving the area, falling, a
   // save part-way, the run's end)
   H.settle = function () {
@@ -102,6 +91,19 @@
     // (it reached you as you went down: owed again, to come when you are up)
     if (!quiet && H.down()) { H.owed.push({ it, at: G.player.pos.clone().setY(G.player.pos.y + 1) }); return; }
     if (never(it)) { toBox([it], quiet); return; } // (marked while it was on its way)
+    const n0 = it.n || 1, left = H.take(it, F.batch, quiet);
+    if (left > 0) {
+      const rest = H.rest(it, left);
+      const out = swapIn(rest);
+      if (out) { if (left === n0) H.gotN = (H.gotN || 0) + 1; if (!quiet) { note(F.batch, rest, rest.n); noteOut(out); } toBox(out, quiet); }
+      else toBox([rest], quiet);
+    }
+    if (!quiet) sndN++;
+  }
+  // One thing into what you carry, by itself, and its line at the side (batch: the lines it goes with); returns how much of it had no room.
+  // What came in flight, and what is taken out of a chest all at once (chest.js)
+  H.batch = () => ({ lines: new Map(), more: 0, moreEl: null });
+  H.take = function (it, batch, quiet) {
     const P = G.player, n0 = it.n || 1;
     it.auto = true; // (came in by itself: see the swap below)
     // (armour: what was worn on its part, to tell whether it went on by itself in its place: IV.autoWear)
@@ -112,16 +114,14 @@
     const left = armed ? 0 : IV.stow(P, it);
     if (quiet) hush--;
     const worn = armed || !!(ad && P.equip && P.equip[ad.slot] === it);
-    if (left < n0) { H.gotN = (H.gotN || 0) + 1; if (!quiet) note(F.batch, it, n0 - left, worn, worn ? was : null); }
-    if (left > 0) {
-      const rest = IV.pcs(P).some((c) => c.items.includes(it)) ? IV.de(Object.assign(IV.ser(it), { n: left })) : it;
-      rest.n = left; rest.auto = true;
-      const out = swapIn(rest);
-      if (out) { if (left === n0) H.gotN = (H.gotN || 0) + 1; if (!quiet) { note(F.batch, rest, rest.n); noteOut(out); } toBox(out, quiet); }
-      else toBox([rest], quiet);
-    }
-    if (!quiet) sndN++;
-  }
+    if (left < n0) { H.gotN = (H.gotN || 0) + 1; if (!quiet) note(batch, it, n0 - left, worn, worn ? was : null); }
+    return left;
+  };
+  // what is left of a thing some of which went in, as a thing of its own
+  H.rest = function (it, left) {
+    const o = IV.pcs(G.player).some((c) => c.items.includes(it)) ? IV.de(Object.assign(IV.ser(it), { n: left })) : it;
+    o.n = left; o.auto = true; return o;
+  };
   // the sound of a thing coming in: every one is heard. Those that land together are sounded one after another a short step apart
   // (closer when many wait), each a little higher than the one before while they keep coming (audio.js A.haulIn)
   let sndN = 0, sndT = 0, sndI = 0;
@@ -190,7 +190,7 @@
 
   // ------------------------------------------------ the flight in, and the lines at the side
   // One bead a thing, shaped as what it is (a gun, a blade, a breastplate, a flask, a grenade, a stone, a wheel, a sight) in its
-  // rarity's colour, from where the foe fell (or the chest), flying the way the coins do (combat.js C.spawnPickup 'loot') into you, or into the box by the gates for what goes there. Many at once are let go a few a frame (all of them within about a second),
+  // rarity's colour, from where the foe fell, flying the way the coins do (combat.js C.spawnPickup 'loot') into you, or into the box by the gates for what goes there. Many at once are let go a few a frame (all of them within about a second),
   // the best first. Its line at the side comes when it reaches you.
   const MAX_LINES = 10, SPREAD = 1.0;
   const queue = []; // beads to let go: { at, hex, to, land, F? }
@@ -202,19 +202,19 @@
   let plan = null;
   const boxTo = () => { const b = H.boxes.find((x) => x.mine); if (b) return boxPt(b); if (!plan) plan = place(); return plan.clone().setY(plan.y + 0.8); };
   // let beads go: list [{ at, hex, shape (combat.js C.LOOT_SHAPES: what kind of thing, by its outline), to, land, F? }]
-  H.fly = function (list, within) {
+  H.fly = function (list) {
     for (const q of list) queue.push(q);
-    rate = Math.max(rate, queue.length / (within || SPREAD));
+    rate = Math.max(rate, queue.length / SPREAD);
   };
-  function launch(list, within) {
+  function launch(list) {
     list.sort((a, b) => tierOf(b.it) - tierOf(a.it) || cells(b.it) - cells(a.it));
-    const batch = { lines: new Map(), more: 0, moreEl: null };
-    send(list.map((o) => flight(o, batch)), within);
+    const batch = H.batch();
+    send(list.map((o) => flight(o, batch)));
   }
-  function send(Fs, within) {
+  function send(Fs) {
     const qs = Fs.map((F) => ({ at: F.at, hex: hexOf(IV.def(F.it)), shape: G.combat.lootShapeOf(F.it), to: F.dest === 'box' ? boxTo : null, land: () => arrive(F), F }));
     for (const F of Fs) { flying.add(F); if (F.dest === 'box') H.beads.box++; else H.beads.me++; }
-    H.fly(qs, within);
+    H.fly(qs);
     // (the others see them come to you, and to your box: coop/sync.js)
     if (H.onFly) H.onFly(qs.map((q) => ({ at: q.at, hex: q.hex, shape: q.shape, box: q.to ? boxTo() : null })));
   }
@@ -236,7 +236,7 @@
   // (worn: it went on by itself, was: the piece it took the place of)
   function note(batch, it, n, worn, was) {
     const d = IV.def(it), k = it.type + ':' + it.id, now = performance.now();
-    if (!batch) batch = { lines: new Map(), more: 0, moreEl: null };
+    if (!batch) batch = H.batch();
     const own = it.type === 'armor'; // (a piece of armour has its line to itself: each has its own enchantments)
     const l = own ? null : batch.lines.get(k);
     if (l && l.el.isConnected && now - l.t0 < FRESH) { l.n += n; l.el.innerHTML = lineHTML(l); return; }

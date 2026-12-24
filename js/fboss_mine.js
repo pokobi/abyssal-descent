@@ -760,11 +760,11 @@
           const step = SPD * dt * this.atkRate(), before = this.pos.clone();
           const blocked = this.groundMove(a.dir.x, a.dir.z, SPD * this.atkRate(), dt, this.S.radius);
           a.run += hd(before, this.pos);
-          const stopped = hd(before, this.pos) < step * 0.45;
+          const stopped = hd(before, this.pos) < step * 0.45; a.held = stopped ? (a.held || 0) + dt : 0;
           const P = Pl(); if (!a.hitP && this.playerDistH() < 3.4 && P.pos.y < 2.6) { a.hitP = true; this.hit(DM.charge, 'melee', this.pos.clone()); const side = (P.pos.x - this.pos.x) * a.dir.z - (P.pos.z - this.pos.z) * a.dir.x > 0 ? 1 : -1; P.vel.x += a.dir.z * 12 * side + a.dir.x * 6; P.vel.z += -a.dir.x * 12 * side + a.dir.z * 6; P.vel.y = Math.max(P.vel.y, 5); }
           if (Math.random() < dt * 20) G.fx.dust(this.pos.clone().setY(0.2), UP, 0x6a5a48, 2);
           if ((blocked || stopped) && a.run > 1) { a.done = 'crash'; this.crash(); return true; }
-          if (a.run >= hd(a.from, a.to) - 0.5) {
+          if (a.run >= hd(a.from, a.to) - 0.5 || a.held > 0.3) { // (held where it stood, before it had got going: over)
             a.done = 'miss';
             // the last phase: turned about and down a second lane
             if (this.phase >= 3 && !a.again) { this.act = Object.assign({ t: W * 0.45, step: 0 }, { id: 'charge', k: 'charge', onto: a.onto, again: true }); return false; }

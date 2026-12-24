@@ -29,6 +29,7 @@
       this.hpScale = G.Nums.bossHp(L) * Math.max(0.3, 1 + G.Toll.stat('enemyHp')) * RN.bossHpMul(an) * (BS.hpShare || 1); // (hpShare: the share of one guardian's health each of a group carries, multiboss.js)
       this.dmgScale = G.Nums.bossDmg(L) * RN.bossDmgMul(an);
       { const tk = RN.bossTierK && def && RN.bossTierK(def.id, an); if (tk) { this.hpScale *= tk.hp; this.dmgScale *= tk.dmg; } } // (away from its own depth: that depth's strength, runplan.js)
+      { const gd = RN.guard && RN.guard(this); if (gd) this.hpScale *= gd.hp; }
       this.loop = Math.floor((level - 1) / 25);
       this.hpPart = BS.hpShare || 1; // (its share of one guardian: what it wears off a weapon, durability.js)
       this.parts = [];
@@ -1243,11 +1244,12 @@
   BS.ownHall = (b) => !!(b && b.def && G.Run && Object.values(G.Run.FIELD_BOSS || {}).includes(b.def.id));
   // 激昂の誓い: the wait between a guardian's attacks runs out 1.25 times as fast for each one taken (-20%, as the lesser foes' own:
   // enemies.js). What its update took off the wait - its own, each of the twins', its copies' - is taken off again by the rest; the attacks
-  // and their warnings are as long as ever
+  // and their warnings are as long as ever. The extra's guardians wait less in the same way (runplan.js R.GUARD)
   const hurried = function (b, dt) {
-    const n = G.Toll ? G.Toll.n('pact_fury', b) : 0;
-    if (!(n > 0)) return b.update(dt);
-    const who = [b].concat(b.K || [], b.clones || []), was = who.map((o) => o.cd), r = b.update(dt), k = Math.pow(1.25, n) - 1;
+    const n = G.Toll ? G.Toll.n('pact_fury', b) : 0, gd = G.Run.guard && G.Run.guard(b), k = Math.pow(1.25, n) / (gd ? gd.rest : 1) - 1;
+    if (!(k > 0)) return b.update(dt);
+    const who = [b].concat(b.K || [], b.clones || []), was = who.map((o) => o.cd), w2 = b.cd2, r = b.update(dt);
+    { const d = w2 - b.cd2; if (d > 0 && d < dt * 8 && b.cd2 > 0) b.cd2 -= d * k; } // (the upper body of the one of the great halls has a wait of its own)
     who.forEach((o, i) => { const d = was[i] - o.cd; if (d > 0 && d < dt * 8 && o.cd > 0) o.cd -= d * k; }); // (d too large: a wait set anew, not one run down)
     return r;
   };

@@ -167,6 +167,10 @@
   const fHp = (L) => G.Nums.foeHp(L), fDmg = (L) => G.Nums.foeDmg(L);
   // guardians keep their own level curve (area based), so they use the plain multipliers
   R.bossHpMul = (n) => R.stepMul(n);
+  // what the extra asks of a field's own guardian on top of that: its health (hp, times), and how much of the wait between one attack and
+  // the next is left (rest). Its warnings, and the time there is to get clear of a blow, are the same everywhere (bosses.js)
+  R.GUARD = { extra: { hp: 1.2, rest: 0.75 } };
+  R.guard = (b) => (R.GUARD[R.cur.id] && G.bosses && G.bosses.ownHall(b) ? R.GUARD[R.cur.id] : null);
   R.bossDmgMul = (n) => G.Nums.bossBlow(G.Nums.dmgOf(R.stepMul(n))); // (softened at the top: nums.js N.bossBlow)
   R.hpMul = (n) => Math.max(0.15, R.mul(n) * fHp(n - 1) / fHp(n - 1 + R.lvOff()));
   R.dmgMul = (n) => Math.max(0.15, G.Nums.dmgOf(R.mul(n)) * fDmg(n - 1) / fDmg(n - 1 + R.lvOff())); // damage climbs slower than toughness (nums.js dmgOf)

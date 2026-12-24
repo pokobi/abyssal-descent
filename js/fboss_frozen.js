@@ -728,7 +728,8 @@
         }
         if (!a.stop) {
           const go = Math.min(SP * dt * this.atkRate(), a.L - hd(this.pos, a.from));
-          const blocked = go > 0 ? this.groundMove(a.dir.x, a.dir.z, go / dt, dt, this.S.radius) : null;
+          const x0 = this.pos.x, z0 = this.pos.z, blocked = go > 0 ? this.groundMove(a.dir.x, a.dir.z, go / dt, dt, this.S.radius) : null;
+          if (go > 0 && dt > 0) a.held = Math.hypot(this.pos.x - x0, this.pos.z - z0) < go * 0.3 ? (a.held || 0) + dt : 0; // (against the hall's own edge, which nothing calls a wall: the run ends there)
           this.mv = 1; this.run = 1; this.walk += dt * SP * 0.5 / 3.6;
           Object.assign(s, { bh: -0.25, bp: 0.14, nk: 0.55, hp: 0.25, tc: 1.9, tb: 0.45, ear: 1, tail: 0.6 });
           this.pr = 8;
@@ -736,7 +737,7 @@
           if (!a.hitP && al > -1 && al < 6.5 && (P.pos.x - a.from.x) * a.dir.x + (P.pos.z - a.from.z) * a.dir.z < a.L + 3.4 && sd < 2.4 && P.pos.y < 3.3) { // (not past the lane's end)
             a.hitP = true; this.hit(DM.charge, 'melee', this.pos.clone()); const sg = (v.x * a.dir.z - v.z * a.dir.x) > 0 ? 1 : -1; P.vel.x += a.dir.z * 11 * sg + a.dir.x * 8; P.vel.z += -a.dir.x * 11 * sg + a.dir.z * 8; P.vel.y = Math.max(P.vel.y, 6); }
           if (Math.random() < dt * 10) G.fx.dust(this.pos.clone().setY(0.2), UP, 0xd8e8f0, 3);
-          if (blocked || hd(this.pos, a.from) >= a.L - 0.05) {
+          if (blocked || a.held > 0.12 || hd(this.pos, a.from) >= a.L - 0.05) {
             a.stop = a.t;
             if (blocked || (a.wall && hd(this.pos, a.from) >= a.L - 0.2)) { this.crash(); return false; }
           }

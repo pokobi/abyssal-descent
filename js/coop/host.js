@@ -111,7 +111,7 @@
       P.pos.copy(rp.to); P.vel.copy(rp.vel); countFx(rp); P.dead = !!ghost; K.swap = rp; K.swapDead = d0; K.ghost = !!ghost; P.smokeT = rp.ps & 16 ? 1 : 0; P.stats.invis = 0; P.grounded = !!rp.gnd; P.crouching = !!rp.cr; P.inWater = P.wetAt(rp.to);
       if (rp.field && rp.field.length === nd.length) w.ndist = rp.field;
       // (from nothing: a foe sets the longer of what is there and its own - against the host's own slow, a guest's shorter one was never told of)
-      P.st.slow = 0; P.st.slowLv = 0; P.st.shock = 0;
+      P.st.slow = 0; P.st.slowLv = 0; P.st.shock = 0; P.lent = true; // (lent: what shortens a status is the guest's own, taken on their page)
       const sm = ghost ? null : smallOf(rp);
       if (sm) { P.vel.x += sm.v[0]; P.vel.y += sm.v[1]; P.vel.z += sm.v[2]; P.pos.x += sm.p[0]; P.pos.y += sm.p[1]; P.pos.z += sm.p[2]; }
       const vx = P.vel.x, vy = P.vel.y, vz = P.vel.z, px = P.pos.x, py = P.pos.y, pz = P.pos.z;
@@ -125,7 +125,7 @@
         SW.forEach((k, i) => { if (k === 'gravFreeAt') rp._gravFree = P[k]; else if (P[k] !== s1[i]) put(k, P[k] === undefined ? null : P[k]); P[k] = s0[i]; });
         if (P.st.slow > 0) { put('slow', P.st.slow); if (P.st.slowLv > 1) put('slowLv', P.st.slowLv); }
         if (P.st.shock > 0) put('shock', P.st.shock);
-        P.st.slow = stS; P.st.slowLv = stL; P.st.shock = stK;
+        P.st.slow = stS; P.st.slowLv = stL; P.st.shock = stK; P.lent = false;
         if (P.grapple.state !== gr) { put('gr', 1); P.grapple.state = gr; }
         if (P.pileState !== pile) { put('pile', 1); P.pileState = pile; }
         if (P.pullDir) put('pd', [r2(P.pullDir.x), r2(P.pullDir.y || 0), r2(P.pullDir.z)]);

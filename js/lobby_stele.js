@@ -414,6 +414,8 @@
   // each frame in the hall: the lit band, the card's key made pressable
   const tick0 = L.tick;
   L.tick = function (dt) { tick0.call(this, dt); glowTick(false); markCard(); };
+  // (the hall w is left: its glows, and through them the whole of it, are let go of. The next hall's own are built as it is first ticked)
+  { const left0 = L.left; L.left = function (w) { left0.call(this, w); if (glow.w === w) { glow.w = glow.grp = null; glow.planes = {}; glow.sig = ''; } }; }
   // (a run taken up or left in another tab while the screen is open: its record drawn again)
   G.on('tabs', () => { if (L.active && doc.querySelector('#screens .ls-a')) draw(); });
   L.stele = { open, info, rows, facts, choose, slots, glow: () => glow };

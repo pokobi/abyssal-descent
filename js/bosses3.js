@@ -255,7 +255,7 @@
             const top = q.clone().setY(40).add(V(U.rand(-4, 4), 0, U.rand(-4, 4)));
             G.fx.lightning(top, q.clone().setY(0.1), 0xa0e0ff); G.fx.lightning(top, q.clone().setY(0.1), 0xffffff);
             G.fx.flash(q, 0x80c8ff, 60, 0.2, 24); G.sfx.thunder && G.sfx.thunder(0.5); G.sfx.zap && G.sfx.zap(q);
-            if (distH(P.pos, q) < 2.6) { this.hurtPlayer(22, 'aoe', q, 'shock'); P.st.shock = Math.max(P.st.shock || 0, 1.5); }
+            if (distH(P.pos, q) < 2.6) { this.hurtPlayer(22, 'aoe', q, 'shock'); P.st.shock = Math.max(P.st.shock || 0, 1.5 * (P.lent ? 1 : C.cleanseK())); }
           }, 900);
         }
         if (a.n >= 6 && a.t > a.next + 1) end();

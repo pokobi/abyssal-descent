@@ -48,7 +48,6 @@ const WAYS = [
   const PART = {
     async tabs() {
       const a = await open(); check(await begin(a, 1), 'tab 1: a run begun in record 1');
-      await a.eval('G.game.saveRun && G.game.saveRun(); 1');
       check(await a.eval('G.Tabs.mine(1)'), 'tab 1 holds record 1');
       let b = await open();
       check(await holds(b, "!!document.querySelector('#t-cont:disabled')", 8000), 'tab 2: its title offers no way on with that run');
@@ -81,6 +80,8 @@ const WAYS = [
       // what is wiped in one is not put back by the other
       await a.eval("G.save.mark('items', 'm_axe'); G.save.write(); 1"); b = await open();
       const had = await b.eval("!!(G.save.data.codex.items || {}).m_axe"); await b.eval("G.save.reset('progress'); 1");
+      // (what one page writes reaches the other's storage a moment later: a write in that moment is of what it saw)
+      await a.until("(JSON.parse(localStorage.getItem('abyssal_descent_save_v1')).wiped | 0) > (G.save.data.wiped | 0)", 5000);
       await a.eval("G.save.mark('items', 'm_spear'); G.save.write(); 1");
       const cx = await a.eval("JSON.stringify(Object.keys((JSON.parse(localStorage.getItem('abyssal_descent_save_v1')).codex || {}).items || {}).filter((k) => k === 'm_axe'))");
       check(had && cx === '[]', 'wiped in tab 2: the next write of tab 1 does not bring the finds back ' + cx);
@@ -182,7 +183,7 @@ const WAYS = [
             if (e.disabled || getComputedStyle(e).pointerEvents === 'none') continue; const h = document.elementFromPoint(x, y); if (!h || !(h === e || e.contains(h) || h.contains(e) && !h.matches('button') || h.closest('label') && h.closest('label').contains(e))) bad.push('under ' + nm(e) + ' < ' + (h ? nm(h) : 'nothing')); }
           for (const e of document.querySelectorAll('#screens .panel, #screens .title-wrap, #screens .codex, #screens .cls-wrap')) if (e.scrollWidth > e.clientWidth + 2) bad.push('wide ' + nm(e) + ' ' + e.scrollWidth + '>' + e.clientWidth);
           return { n: L.length, bad: [...new Set(bad)].slice(0, 12) }; }; 1`);
-      await begin(p, 1); await p.eval('G.game.dev = { god: true, speed: 1 }; G.game.saveRun && G.game.saveRun(); 1');
+      await begin(p, 1); await p.eval('G.game.saveRun(G.game.area, G.game.stage); G.game.dev = { god: true, speed: 1 }; 1');
       const MENUS = [
         ['pause', "G.game.state = 'paused'; G.ui.pause();"], ['settings', "G.game.state = 'modal'; G.ui.settings(() => {});"], ['help', "G.game.state = 'modal'; G.ui.help(() => {});"], ['codex', "G.game.state = 'modal'; G.codex.open(() => {});"],
       ];

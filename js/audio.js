@@ -337,6 +337,7 @@
   }
   function watch() {
     const now = performance.now(), dt = (now - lookT) / 1000; lookT = now;
+    if (ctx && !document.hidden && now - logT > 900) note(now, -200, 0);   // (asleep, or not looked at for a while)
     if (!ctx || ctx.state !== 'running' || document.hidden || dt > 1) { offs = []; best = -Infinity; awakeT = now; return; }
     if (now - awakeT < 400) return;   // (just woken: it runs ahead to fill what it hands over from)
     offs.push(ctx.currentTime - now / 1000); if (offs.length > 3) offs.shift(); if (offs.length < 3) return;
@@ -371,11 +372,31 @@
   // what was sounding is stopped; if it comes back at once it is one of the beds that run on, and those are begun again as well
   const red = (n) => (typeof n.reduction === 'number' ? n.reduction : n.reduction ? n.reduction.value : 0), earB = new Float32Array(2048);
   let healthT = 0, builtT = -1e9, held0 = 0;
+  // the last three minutes of what came to the last stages, twice a second (health): for the frame-time report (perfmon.js), so a silence
+  // heard in play can be told apart - nothing asked for, asked for and refused, held down, late, or handed over and not heard
+  const LOGN = 360, logS = []; let logI = 0, logT = -1e9;
+  function note(now, db, down) {
+    logT = now; const o = logS[logI] || (logS[logI] = {}); logI = (logI + 1) % LOGN;
+    o.t = now; o.db = db; o.down = down; o.owed = A.late.owed; o.load = ctx.state === 'running' ? load() : 0; o.ref = A.vstat.refused; o.on = ctx.state === 'running'; o.c = ctx.currentTime;
+  }
+  A.report = function () {
+    if (!ctx) return ['音: まだ始まっていない'];
+    const L = [], now = performance.now(), f = (x, n) => (Number.isFinite(x) ? x.toFixed(n === undefined ? 1 : n) : String(x)), a = A.late, S = ctx.playbackStats || ctx.playoutStats, j = S ? (S.toJSON ? S.toJSON() : S) : null;
+    L.push(`音: ${ctx.state} ${ctx.sampleRate}Hz 遅れ ${f((ctx.outputLatency || 0) * 1000, 0)}ms 音量 ${f(A.volume, 2)} 主 ${f(master.gain.value, 2)} 銃 ${f(gunOut.gain.value, 2)} こもり ${f(muffle.frequency.value, 0)}/${f(gunMuf.frequency.value, 0)}Hz 響き ${f(revOut.gain.value, 2)} 押し下げ ${f(red(A._stage.comp))}/${f(red(A._stage.lim))}dB`);
+    L.push(`  今 ${A.voicesNow()}音 重さ ${f(load(), 0)}/${f(room, 0)} 混み ${jam} 遅れ ${f(a.owed, 3)}s（最大 ${f(a.most, 3)}） 混んだ回数 ${a.jams} 切った音 ${a.cut} 眠らせた ${a.flushes} 作り直し ${a.built} 断った音 ${A.vstat.refused}${j ? ' 途切れ ' + JSON.stringify(j) : ''}`);
+    const by = Object.entries(A.vstat.by).sort((p, q) => q[1] - p[1]).slice(0, 8); if (by.length) L.push('  断った音の内訳: ' + by.map((q) => q.join(' ')).join('・'));
+    // (each stretch of 5 s: the loudest that came to the last stages, the most it was held down, how much was sounding, refused, late)
+    const s = logS.slice(logI).concat(logS.slice(0, logI)).filter((o) => o.t), rows = []; let r = null;
+    for (const o of s) { const k = Math.floor((now - o.t) / 5000); if (!r || r.k !== k) rows.push((r = { k, db: -200, down: 0, load: 0, owed: 0, n: 0, off: 0, r0: o.ref, r1: o.ref })); r.n++; if (!(o.db <= r.db)) r.db = o.db; r.down = Math.min(r.down, o.down); r.load = Math.max(r.load, o.load); r.owed = Math.max(r.owed, o.owed); r.r1 = o.ref; if (!o.on) r.off++; }
+    if (rows.length) L.push('  5秒ごと（何秒前: 大きさdB/押し下げ/重さ/断り/遅れ）: ' + rows.map((q) => `${q.k * 5}: ${q.off === q.n ? '停止' : f(q.db, 0)}/${f(q.down, 0)}/${f(q.load, 0)}/${q.r1 - q.r0}/${f(q.owed, 2)}`).join(' | '));
+    return L;
+  };
   A.late.built = 0;
   function health(now) {
     if (now - healthT < 500 || now - builtT < 1500) return; healthT = now;
     ear.getFloatTimeDomainData(earB); let e = 0; for (let i = 0; i < earB.length; i++) e += earB[i] * earB[i];
     const down = Math.min(red(A._stage.comp), red(A._stage.lim)), sick = !Number.isFinite(e + down);
+    note(now, sick ? NaN : e > 0 ? 10 * Math.log10(e / earB.length) : -200, down);
     held0 = !sick && down < -6 && e / earB.length < 1e-4 ? held0 + 1 : 0;
     if (!sick && held0 < 4) return;
     if (sick) for (const r of live) cut(r);
@@ -5332,7 +5353,7 @@
   // it sounds. One that asks for another (a guardian's fall for a chain) is one sound with it. Those that hold no seat (rubble, a grinding
   // stone, a shield breaking, a bell) are turned away here when the weight is already too much; the rest are asked in voice().
   // PLAIN: what makes no sound, and the beds and hums that run on
-  const PLAIN = new Set(('init bootPrep applySet underwater frostMuffle setVolume suspend resume now tap voicesNow loadNow samplesOn fetchSample fetchLazy gunPrep shotPrep boomPrep boomStats usePrep useCues useBegin useTick useEnd ' +
+  const PLAIN = new Set(('init bootPrep applySet underwater frostMuffle setVolume suspend resume now tap voicesNow loadNow report samplesOn fetchSample fetchLazy gunPrep shotPrep boomPrep boomStats usePrep useCues useBegin useTick useEnd ' +
     'reloadPlan reloadStop holdOn holdTone holdToneEnd loop drone startAmbience setAmbience waterBed boilBed timeDrone gravFloat elecPrep elecHum elecHumStop elecHumN elecWarn plantFoePrep sndPrep').split(' '));
   const rankOf = (k, a) => (k === 'gun' ? (a[1] && !a[1].pos && a[1].id ? 3 : 1) : RANK[k] === undefined ? 1 : RANK[k]);
   function sounding(k, f) {

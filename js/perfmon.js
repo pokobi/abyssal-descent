@@ -485,6 +485,7 @@
     if (PF.notes.length) L.push('events: ' + PF.notes.slice(-30).map((n) => `${n.at < startT ? '計測前' : rel(n.at).toFixed(1) + 's'} ${n.text}`).join(' | '));
     if (longTasks.length) L.push('long tasks: ' + longTasks.slice(-20).map((x) => `${rel(x.start).toFixed(1)}s:${x.d}ms`).join(' '));
     try { moreLines(L); } catch (e) { /* the report as it was */ }
+    try { if (G.sfx && G.sfx.report) L.push('', ...G.sfx.report()); } catch (e) { /* without the sound */ }
     return L.join('\n');
   };
   PF.copy = function () {

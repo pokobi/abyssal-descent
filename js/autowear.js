@@ -192,6 +192,28 @@
     if (Math.abs(va - vb) < 0.02) return fa > fb + 0.05;
     return vb > 0 ? va >= vb * gain && va > vb : va > vb;
   };
+  // ---- おすすめ ----
+  // Of pieces within your reach (pool: the bag's, an open chest's, the stands of a shop ...), the one to put on for each part: the best of
+  // those that would go on by themselves over the one worn (IV.better). One a part, none where what you wear is the best. A Set of them;
+  // worked out again only when what it hangs on has changed, or a few seconds on (the wear, the run's log)
+  const pieceSig = (it) => (it ? it.uid + (it.broken ? 'x' : '') + '/' + Math.round(IV.durFrac(it) * 20) + '/' + (it.rr || 0) : '-');
+  const recMemo = new Map();
+  IV.recs = function (pool, P) {
+    P = P || G.player; const out = new Set(), L = pool.filter((it) => it && it.type === 'armor' && !it.broken && slotOf(it));
+    if (!L.length || !P || !P.equip || !P.statsWith) return out;
+    let n = 0; if (P.buffs) for (const v of P.buffs.values()) n += v || 1;
+    const own = Object.keys(P.equip).map((k) => pieceSig(P.equip[k])).join(), kit = (P.weapons || []).map((w) => w && w.id).join() + (P.melee ? P.melee.id : '') + (P.skills || []).map((s) => (s ? s.id + s.lv : '')).join();
+    const key = L.map(pieceSig).join(), sig = [own, kit, n, P.buffs ? P.buffs.size : 0, IV.stars().join(), Math.floor((G.game ? G.game.time || 0 : 0) / 5)].join('|');
+    const m = recMemo.get(key); if (m && m.sig === sig && m.first === L[0]) return m.set;
+    const X = AW.look(P), best = {};
+    for (const it of L) { const s = slotOf(it), w = P.equip[s] || null; if (it === w) continue; const b = best[s]; if (b ? IV.better(it, b, P, X, 1) : IV.better(it, w, P, X)) best[s] = it; }
+    for (const s in best) out.add(best[s]);
+    if (recMemo.size > 12) recMemo.clear();
+    recMemo.set(key, { sig, first: L[0], set: out });
+    return out;
+  };
+  IV.bagArmor = (P) => ((P || G.player).bag ? (P || G.player).bag.items.filter((it) => it.type === 'armor') : []);
+
   // how much a unit of a stat is worth just now (for the notice: the differences that count come first, a starred kind's before all)
   IV.worthOf = function (k, X) {
     if (IV.stars().some((id) => { const D = starDefs().find((s) => s.id === id); return D.el ? k.startsWith(D.k) : D.k === k; })) return 1e4;

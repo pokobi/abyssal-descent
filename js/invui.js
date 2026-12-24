@@ -288,6 +288,11 @@
     if (!fits(t) && n >= 1000) t = (n / 1000).toFixed(n >= 9950 ? 0 : 1).replace(/\.0$/, '') + 'k';
     return fits(t) ? `<em class="iv-val">${t}</em>` : '';
   }
+  // the armour to put on, of what lies in the bag and in the open box (autowear.js IV.recs)
+  const recSet = () => IV.recs(IV.bagArmor(P).concat(IV.openCont ? IV.openCont.items.filter((o) => o.type === 'armor') : []), P);
+  const isRec = (it, where) => it.type === 'armor' && !(where && where.startsWith('eq:')) && recSet().has(it);
+  const REC_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.5 7.1 1-5.2 5 1.3 7.1L12 18l-6.3 3.4L7 14.3l-5.2-5 7.1-1z" fill="#ffd84a" stroke="#2a1704" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke"/></svg>';
+  const REC_LINE = '<div class="iv-recl">★ おすすめ</div>', REC_TAG = '<em class="iv-recl">★ おすすめ</em>';
   function itemEl(it, where, cell) {
     cell = cell || CS;
     const d = IV.def(it); if (!d) return '';
@@ -304,10 +309,10 @@
     const tl = it.type === 'armor' ? `<em class="iv-def">🛡${d.def}</em>` : it.type === 'valuable' ? numTag(IV.value(it), w * cell - 3, cell) : '';
     // (an element's badge rides in the top right, before the count: anywhere lower it sat on the name)
     const tr = `${G.Elem.badge(G.Elem.itemTag(it), 'in')}${it.n > 1 ? `<b class="iv-n">${it.n}</b>` : ''}${ench}${np ? `<b class="iv-npm" title="今後は拾わない">${NP_SVG}</b>` : ''}`;
-    const small = named ? '' : ' iv-noname';
+    const small = named ? '' : ' iv-noname', rec = isRec(it, where);
     if (IV.shaped(it)) return shapedEl(it, where, cell, d, w, h, np);
-    return `<div class="iv-it t-${it.type} ${UIV.kindCls(it)}${one ? ' one' : ''}${w === 1 ? ' w1' : ''}${small}${fit ? ' iv-fit' : ''}${it.broken ? ' iv-broken' : ''}${np ? ' iv-np' : ''}${isSel(where, it.uid) ? ' iv-sel' : ''}" data-uid="${it.uid}" data-where="${where}" style="--rc:${R(d.rarity)};--cs:${cell}px;left:${it.x * cell}px;top:${it.y * cell}px;width:${w * cell - 3}px;height:${h * cell - 3}px">
-      <span class="iv-ic" style="font-size:${ic}px">${it.type === 'armor' ? G.armorIcon(d) : d.icon}</span>${tl ? `<span class="iv-tl">${tl}</span>` : ''}${tr ? `<span class="iv-tr">${tr}</span>` : ''}${fit ? '<b class="iv-fitb">装着可</b>' : ''}<span class="iv-nm">${U.esc(d.name)}</span>${dur}${it.broken ? '<b class="iv-brk">破損</b>' : ''}</div>`;
+    return `<div class="iv-it t-${it.type} ${UIV.kindCls(it)}${one ? ' one' : ''}${w === 1 ? ' w1' : ''}${small}${fit ? ' iv-fit' : ''}${rec ? ' iv-rec' : ''}${it.broken ? ' iv-broken' : ''}${np ? ' iv-np' : ''}${isSel(where, it.uid) ? ' iv-sel' : ''}" data-uid="${it.uid}" data-where="${where}" style="--rc:${R(d.rarity)};--cs:${cell}px;left:${it.x * cell}px;top:${it.y * cell}px;width:${w * cell - 3}px;height:${h * cell - 3}px">
+      <span class="iv-ic" style="font-size:${ic}px">${it.type === 'armor' ? G.armorIcon(d) : d.icon}</span>${tl ? `<span class="iv-tl">${tl}</span>` : ''}${tr ? `<span class="iv-tr">${tr}</span>` : ''}${fit ? '<b class="iv-fitb">装着可</b>' : ''}${rec ? `<b class="iv-recb">${REC_SVG}</b>` : ''}<span class="iv-nm">${U.esc(d.name)}</span>${dur}${it.broken ? '<b class="iv-brk">破損</b>' : ''}</div>`;
   }
   // ---------------- a thing of an odd shape (data_armor.js relics): its cells only ----------------
   // The element is the box round it, cut to its cells (clip-path: a press on a cell it does not take falls through to the grid), with
@@ -737,11 +742,11 @@
     let cmp = '';
     if (it.type === 'armor') {
       const worn = P.equip[d.slot];
-      if (worn && worn !== it) { const wd = IV.def(worn), df = IV.diffText(it, worn); cmp = `<div class="ivc-cmp">${MB ? '比較' : `装備中の <b style="color:${R(wd.rarity)}">${U.esc(wd.name)}</b> と比較`}　${df ? df.replace(/([+-][\d.]+%?)/g, (m) => `<b class="${m[0] === '+' ? 'up' : 'dn'}">${m}</b>`) : '差はほとんどない'}</div>`; }
-      else if (!worn) cmp = `<div class="ivc-cmp">${(G.ARMOR_SLOT_BY_ID[d.slot] || {}).name || ''}は空き</div>`;
+      if (worn && worn !== it) { const wd = IV.def(worn), df = IV.diffText(it, worn); cmp += `<div class="ivc-cmp">${MB ? '比較' : `装備中の <b style="color:${R(wd.rarity)}">${U.esc(wd.name)}</b> と比較`}　${df ? df.replace(/([+-][\d.]+%?)/g, (m) => `<b class="${m[0] === '+' ? 'up' : 'dn'}">${m}</b>`) : '差はほとんどない'}</div>`; }
+      else if (!worn) cmp += `<div class="ivc-cmp">${(G.ARMOR_SLOT_BY_ID[d.slot] || {}).name || ''}は空き</div>`;
     }
     const big = it.type === 'gun';
-    return (cardHtml = `<div class="ivc${big ? ' gun' : ''}" style="--rc:${R(d.rarity)}"><div class="ivc-h"><div class="ivc-ic">${it.type === 'armor' ? G.armorIcon(d) : d.icon}</div><div class="ivc-t"><b class="ivc-nm">${U.esc(d.name)}</b><span class="ivc-sub"><i>${G.RARITY[d.rarity] ? G.RARITY[d.rarity].name : ''}</i>${KIND_NAME(it, d)}${MB && it.type === 'armor' ? '・' + G.ARMOR_MAT_BY_ID[d.mat].name : ''}${it.n > 1 ? `　×${it.n}` : ''}</span></div></div><div class="ivc-b">${UIV.describe(it, true)}</div>${cmp}</div>`);
+    return (cardHtml = `<div class="ivc${big ? ' gun' : ''}" style="--rc:${R(d.rarity)}"><div class="ivc-h"><div class="ivc-ic">${it.type === 'armor' ? G.armorIcon(d) : d.icon}</div><div class="ivc-t"><b class="ivc-nm">${U.esc(d.name)}</b><span class="ivc-sub"><i>${G.RARITY[d.rarity] ? G.RARITY[d.rarity].name : ''}</i>${KIND_NAME(it, d)}${MB && it.type === 'armor' ? '・' + G.ARMOR_MAT_BY_ID[d.mat].name : ''}${sel && isRec(it, sel.where) ? REC_TAG : ''}${it.n > 1 ? `　×${it.n}` : ''}</span></div></div><div class="ivc-b">${UIV.describe(it, true)}</div>${cmp}</div>`);
   }
   // a phone's card carries what the chosen thing is mostly for as a button (what a double tap does: primary), 捨てる, and the rest behind メニュー
   // (what a long press opens). Left off where the card only looks back at a thing that is gone
@@ -1617,6 +1622,7 @@
       if (tg) out += `<div class="ivt-r">${G.Elem.chip(tg)} <span style="color:var(--dim)">${core && !d.el ? `${core.icon} ${U.esc(core.name)}を装着中` : it.type === 'item' ? '当たった敵に付く' : it.type === 'att' && d.slot === 'core' ? '装着した武器の攻撃に付く' : it.type === 'att' ? '状態異常と一緒に付く' : '攻撃に付く'}</span></div>`; }
     if (it.type === 'armor') {
       const M = G.ARMOR_MAT_BY_ID[d.mat], S = G.ARMOR_SLOT_BY_ID[d.slot];
+      if (!body && isRec(it)) out += REC_LINE;
       if (body) {
         const f = IV.durFrac(it);
         // (a phone's card is small: the durability stands with the other two, what it is made of beside its kind)

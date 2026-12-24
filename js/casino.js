@@ -63,16 +63,6 @@
     }
     g.restore();
   }
-  // a chest seen from its front (the wheel's sectors), by its tier; 'm': one with teeth
-  function chestSign(g, k, x, y, s) {
-    const C = { 0: ['#6b4a2c', '#a08a68'], 1: ['#3c5f78', '#cfdde6'], 2: ['#7a2a1c', '#f0c050'], m: ['#3a1512', '#d8542c'] }[k];
-    g.save(); g.translate(x, y); g.scale(s / 100, s / 100); g.translate(-50, -50);
-    g.fillStyle = C[0]; g.beginPath(); g.moveTo(12, 46); g.lineTo(12, 38); g.quadraticCurveTo(14, 18, 34, 18); g.lineTo(66, 18); g.quadraticCurveTo(86, 18, 88, 38); g.lineTo(88, 46); g.closePath(); g.fill(); g.fillRect(12, 50, 76, 34);
-    g.strokeStyle = C[1]; g.lineWidth = 5; g.strokeRect(12, 50, 76, 34); g.beginPath(); g.moveTo(12, 46); g.lineTo(12, 38); g.quadraticCurveTo(14, 18, 34, 18); g.lineTo(66, 18); g.quadraticCurveTo(86, 18, 88, 38); g.lineTo(88, 46); g.closePath(); g.stroke();
-    g.fillStyle = C[1];
-    if (k === 'm') { for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(16 + i * 12, 46); g.lineTo(22 + i * 12, 60); g.lineTo(28 + i * 12, 46); g.closePath(); g.fill(); } g.beginPath(); g.arc(34, 34, 5, 0, TAU); g.arc(66, 34, 5, 0, TAU); g.fill(); } else { g.fillRect(42, 44, 16, 18); if (k > 0) { g.fillRect(26, 18, 6, 66); g.fillRect(68, 18, 6, 66); } }
-    g.restore();
-  }
   let SHEET = null;
   function sheet() {
     if (SHEET) return SHEET;
@@ -111,7 +101,7 @@
       const r = w / 2, COL = { 0: '#4a3826', 1: '#24485e', 2: '#b07c22', m: '#6e1214' }; let t = 0; g.fillStyle = '#1c120c'; g.fillRect(0, 0, w, w);
       for (const [k, p] of OD.lot.rim) {
         const a = -HX + t * TAU, b = a + p * TAU; t += p; g.beginPath(); g.moveTo(r, r); g.arc(r, r, r - 3, a, b); g.closePath(); g.fillStyle = COL[k]; g.fill(); g.strokeStyle = '#ecd08a'; g.lineWidth = 4; g.stroke();
-        g.save(); g.translate(r, r); g.rotate((a + b) / 2 + HX); chestSign(g, k, 0, -r * 0.7, 84); g.restore();
+        g.save(); g.translate(r, r); g.rotate((a + b) / 2 + HX); G.Icons.drawIcon(g, 'chest:' + k, -46, -r * 0.7 - 46, 92); g.restore();
       }
       g.fillStyle = '#4a2a16'; g.beginPath(); g.arc(r, r, r * 0.26, 0, TAU); g.fill(); g.strokeStyle = '#d6a953'; g.lineWidth = 8; g.stroke();
     });

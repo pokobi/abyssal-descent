@@ -2702,6 +2702,13 @@ html.m #loot-feed div { font-size: 11px; padding: 1px 6px; }
 :is(#inv-ui .iv-grid, body) > .iv-it.k-val { background: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYBAMAAAASWSDLAAAAHlBMVEXRtmkAAAC0smfy7Hj//wD/f39/f3//AAAAAAAAAAAXfXNHAAAACHRSTlMNAAMDAQICARPfrhEAAABJSURBVHja1cyxDYAwDAXRky0GADFAUtGGDcIGYQOPwP5VhPTxDpxefZgNJOCyJs5GTeycibj9EbBWEgvdP7AS8tfbOKwLby5lAst2IIG5N1RdAAAAAElFTkSuQmCC") 0 0 / 24px 24px, radial-gradient(ellipse 85% 75% at 50% 38%, rgba(206,152,62,0.26), transparent 74%), linear-gradient(160deg, color-mix(in srgb, var(--rc) 20%, #33240f), color-mix(in srgb, var(--rc) 7%, #140e07)); }
 :is(#inv-ui .iv-grid, body) > .iv-it.k-use { background: radial-gradient(ellipse 90% 80% at 45% 35%, rgba(112,62,38,0.24), transparent 70%), linear-gradient(160deg, color-mix(in srgb, var(--rc) 20%, #2a1810), color-mix(in srgb, var(--rc) 7%, #120a06)); }
 #inv-ui .iv-grid > .iv-it:not(.iv-shp):hover { border-color: color-mix(in srgb, var(--rc) 55%, #fff); }
+/* (the armour to put on: a gold star in its corner and a gold line round it) */
+.iv-recb { position: absolute; left: 1px; top: 1px; z-index: 3; width: calc(var(--cs, 56px) * 0.36); height: calc(var(--cs, 56px) * 0.36); min-width: 15px; min-height: 15px; pointer-events: none; filter: drop-shadow(0 0 4px rgba(255,200,70,0.75)); }
+.iv-recb svg { display: block; width: 100%; height: 100%; }
+:is(#inv-ui .iv-grid, body) > .iv-it.iv-rec:not(.iv-noname) .iv-tl { left: calc(max(15px, var(--cs, 56px) * 0.36) + 3px); }
+#inv-ui .iv-grid > .iv-it.iv-rec:not(.iv-sel) { box-shadow: inset 0 0 0 1px rgba(0,0,0,0.62), 0 0 0 2px #ffd84a, 0 0 12px rgba(255,200,70,0.45); z-index: 2; }
+.ivc-sub em.iv-recl { font-style: normal; margin-left: 0.8em; white-space: nowrap; }
+.iv-recl, .ip-rec { color: #ffd84a; font-weight: 700; text-shadow: 0 1px 2px #000; }
 #inv-ui .iv-grid > .iv-it.iv-fit:not(.iv-shp) { box-shadow: inset 0 0 0 1px rgba(0,0,0,0.62), 0 0 0 2px #6ef08a; }
 #inv-ui .iv-grid > .iv-it[style*="--rc:#ff4a1a"]:not(.iv-shp) { box-shadow: inset 0 0 0 1px rgba(0,0,0,0.62), inset 0 0 calc(var(--cs, 56px) * 0.4) rgba(255,74,26,0.22), 0 0 0 1px #c81e14; }
 #inv-ui .iv-grid > .iv-it.iv-sel:not(.iv-shp) { border-color: #fff4d6; box-shadow: 0 0 0 2px var(--rc), 0 0 18px color-mix(in srgb, var(--rc) 65%, transparent), inset 0 0 0 1px rgba(0,0,0,0.55); z-index: 3; }

@@ -32,10 +32,10 @@
     shaman: { skin: '#32283a', sec: '#d8ccb0', rough: 0.9, blood: 0x6a0c0c, tex: 'skin' },
     mantis: { skin: '#48562f', sec: '#252d18', rough: 0.45, blood: 0x6a9a20, tex: 'scales' },
     worm: { skin: '#74524a', sec: '#3a2a20', rough: 0.5, blood: 0x7a3010, tex: 'scales' },
-    mimic: { skin: '#5e442c', sec: '#3a3836', rough: 0.45, blood: 0x6a0c0c, tex: 'skin' },
+    mimic: { skin: '#623a29', sec: '#b8bcc4', rough: 0.62, blood: 0x6a0c0c, tex: 'planks' },
   };
   // (a coat of its own kind for each, where gfx.js can make it: a pelt, a shell, a hide, a cloth)
-  const XTEX = { golem: 'rock', gargoyle: 'rock', mimic: 'walnut', hound: 'fur', bat: 'fur', spider: 'chitin', beetle: 'chitin', mantis: 'chitin', brute: 'leather', imp: 'leather', worm: 'leather', mushroom: 'leather', wraith: 'weave', shaman: 'weave',
+  const XTEX = { golem: 'rock', gargoyle: 'rock', hound: 'fur', bat: 'fur', spider: 'chitin', beetle: 'chitin', mantis: 'chitin', brute: 'leather', imp: 'leather', worm: 'leather', mushroom: 'leather', wraith: 'weave', shaman: 'weave',
     villager: 'leather', scarecrow: 'weave', knight: 'steel', archer: 'bone', drowned: 'bone', leech: 'leather', smith: 'leather', seraph: 'bone' };
   // what a variant's marks are made of (addOrnaments; fieldvars.js)
   function ornMat(kind) {
@@ -66,7 +66,7 @@
     if (pc.trans) { skin.transparent = true; skin.opacity = pc.trans; }
     if (def.plan === 'slime') { skin.color.multiplyScalar(0.2); skin.emissive = new THREE.Color(col).multiplyScalar(0.025); skin.roughness = 0.1; skin.map = null; skin.normalScale = new THREE.Vector2(0.3, 0.3); skin.opacity = 0.8; } // (wet, and without the pattern of a hide: a jelly)
     const sec = new THREE.MeshStandardMaterial({ color: pc.sec, roughness: 0.7, map: t.smooth.map });
-    if (def.plan === 'mimic') { sec.metalness = 0.7; sec.roughness = 0.6; sec.map = null; }   // (iron bands)
+    if (def.plan === 'mimic') { sec.metalness = 0.9; sec.roughness = 0.3; sec.map = null; }   // (its steel, as the chest's: props.js)
     if (bt) { sec.map = t.metal.map; sec.normalMap = t.metal.normalMap; sec.metalness = 0.6; sec.roughness = 0.85; sec.color.set('#c2b6a4'); } // (a skeleton's iron: helmet, sword, shield)
     const eyeCol = opts && opts.ally ? '#80d0ff' : def.eye || (def.plan === 'skeleton' ? '#ff9040' : '#ffcc40');
     const eye = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: eyeCol, emissiveIntensity: 2.2 });
@@ -896,7 +896,7 @@
       },
     };
   };
-  // the mimic: an oak chest bound in iron like any other in these halls (props.js) - until the lid lifts: a roof of raw flesh, fangs
+  // the mimic: the travelling trunk of these halls itself (props.js, the fine chest: its own shapes) - until the lid lifts: a roof of raw flesh, fangs
   // of all sizes above and below, a thick tongue, eyes far back in the dark, coins it has swallowed; four jointed legs folded under
   // it. What moved moves as before.
   let MIMG = null;
@@ -905,26 +905,22 @@
     if (!MIMG) MIMG = new THREE.CylinderGeometry(1, 1, 1, 18, 1, false, 0, Math.PI);      // (half a drum: turned on its side, the upper half)
     const flesh = new THREE.MeshStandardMaterial({ color: 0x5a1418, roughness: 0.32 }), roof = new THREE.MeshStandardMaterial({ color: 0x4a1014, roughness: 0.32, side: THREE.BackSide }), gold = new THREE.MeshStandardMaterial({ color: 0x8c7036, metalness: 0.8, roughness: 0.45 });
     const tongueM = new THREE.MeshStandardMaterial({ color: 0x6a1c24, roughness: 0.28 }); M.all.push(flesh, roof, gold, tongueM);
+    const CH = G.Props.chestShapes(1).parts, wear = { out: M.skin, band: M.sec, leather: M.dark, dark: M.dark }, chest = (at, part) => { for (const k in wear) if (CH[part][k]) mesh(at, CH[part][k], wear[k], 1.038, 1.17, 1.08); };
     const body = joint(root, 0, 0.35, 0);
-    mesh(body, bx, M.skin, 1.1, 0.55, 0.7, 0, 0.275, 0); mesh(body, bx, M.skin, 1.16, 0.07, 0.76, 0, 0.035, 0);
-    for (const x of [-0.36, 0.36]) { mesh(body, bx, M.sec, 0.075, 0.57, 0.72, x, 0.28, 0); for (const y of [0.14, 0.42]) mesh(body, PG.sph, M.sec, 0.022, 0.022, 0.016, x, y, 0.362); }
-    mesh(body, bx, M.sec, 0.13, 0.16, 0.03, 0, 0.44, 0.355); mesh(body, PG.sph, M.dark, 0.016, 0.03, 0.01, 0, 0.42, 0.372);            // the lock plate, its keyhole
-    mesh(body, bx, flesh, 1.02, 0.04, 0.62, 0, 0.535, 0);                                                                           // the floor of the mouth
+    chest(body, 'body');
+    mesh(body, bx, flesh, 1.05, 0.04, 0.6, 0, 0.525, 0);                                                                           // the floor of the mouth
     for (let i = 0; i < 9; i++) mesh(body, PG.cyl, gold, 0.036, 0.008, 0.036, -0.3 + (i % 5) * 0.13 + (i > 4 ? 0.06 : 0), 0.562 + (i % 2) * 0.006, -0.12 + (i > 4 ? 0.1 : 0) + (i % 3) * 0.02, (i % 3) * 0.2, 0, (i % 2) * 0.25);
     const lid = joint(body, 0, 0.55, -0.35);
-    mesh(lid, MIMG, M.skin, 0.35, 1.1, 0.35, 0, 0, 0.35, 0, 0, Math.PI / 2);
-    mesh(lid, MIMG, roof, 0.335, 1.06, 0.335, 0, 0, 0.35, 0, 0, Math.PI / 2);
-    for (const x of [-0.36, 0.36]) mesh(lid, MIMG, M.sec, 0.358, 0.075, 0.358, x, 0, 0.35, 0, 0, Math.PI / 2);
-    mesh(lid, MIMG, M.sec, 0.358, 0.07, 0.358, 0, 0, 0.35, 0, 0, Math.PI / 2);
+    chest(lid, 'lid'); mesh(lid, MIMG, roof, 0.205, 1.05, 0.3, 0, 0, 0.35, 0, 0, Math.PI / 2);
     for (let i = 0; i < 9; i++) { const h = 0.09 + (i * 7 % 3) * 0.04; mesh(lid, PG.cone, M.tooth, 0.028, h, 0.028, -0.44 + i * 0.11, -h / 2 + 0.012, 0.665, Math.PI); }
     for (let i = 0; i < 8; i++) { const h = 0.07 + ((i * 5 + 1) % 3) * 0.035; mesh(body, PG.cone, M.tooth, 0.026, h, 0.026, -0.4 + i * 0.115, 0.55 + h / 2, 0.305); }
     for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { mesh(lid, PG.cone, M.tooth, 0.022, 0.07 + k * 0.015, 0.022, s * 0.5, -0.03, 0.22 + k * 0.16, Math.PI); mesh(body, PG.cone, M.tooth, 0.02, 0.06, 0.02, s * 0.5, 0.58, 0.02 - k * 0.15 + 0.2); }
     const tongue = joint(body, 0, 0.565, 0.02);
     for (let k = 0; k < 5; k++) mesh(tongue, PG.sph, tongueM, 0.115 - k * 0.014, 0.036, 0.1, Math.sin(k * 1.3) * 0.02, 0.012 + k * 0.004, 0.06 + k * 0.135);
-    for (const s of [-1, 1]) { mesh(lid, PG.sph, M.eye, 0.034, 0.028, 0.02, s * 0.15, 0.13, 0.1); mesh(lid, PG.sph, M.eye, 0.018, 0.016, 0.012, s * 0.31, 0.08, 0.17); }
+    for (const s of [-1, 1]) { mesh(lid, PG.sph, M.eye, 0.034, 0.028, 0.02, s * 0.15, 0.1, 0.13); mesh(lid, PG.sph, M.eye, 0.018, 0.016, 0.012, s * 0.31, 0.07, 0.18); }
     const mleg = (x, z) => {
       const s = Math.sign(x), hip = joint(body, x, 0.04, z);
-      mesh(hip, PG.sph, M.dark, 0.07, 0.07, 0.07); mesh(hip, PG.cyl8, M.dark, 0.036, 0.26, 0.036, s * 0.1, 0.065, 0, 0, 0, -s * 1.0);
+      mesh(hip, PG.sph, M.dark, 0.07, 0.07, 0.07, 0, 0.04, 0); mesh(hip, PG.cyl8, M.dark, 0.036, 0.26, 0.036, s * 0.1, 0.065, 0, 0, 0, -s * 1.0);
       const kn = joint(hip, s * 0.2, 0.13, 0);
       mesh(kn, PG.sph, M.dark, 0.046, 0.046, 0.046); mesh(kn, PG.cyl8, M.dark, 0.024, 0.46, 0.024, s * 0.045, -0.22, 0, 0, 0, s * 0.2); mesh(kn, PG.cone, M.dark, 0.022, 0.1, 0.022, s * 0.1, -0.49, 0, Math.PI, 0, s * 0.2);
       return { hip, kn };

@@ -2631,6 +2631,44 @@
     big.scale.set(1.5, 0.38, 1); big.position.y = 2.05; big.renderOrder = 7; g.add(big);
     o.freeFx = { hull, om, glow, beam, rings, big };
   }
+  // The armour to put on (おすすめ: autowear.js IV.recs, one a part, the bag's own counted in) is marked where it stands: a gold star and the
+  // word over a dummy of the hall, drawn over whatever is between and larger from afar, so that it is told from across the hall (right before
+  // it the panel says it, and the word would lie over the next one's price); a star over a piece on the ground. Looked at again now and
+  // then: what you wear, carry and have taken changes it
+  let recMats = null;
+  function recMat() {
+    if (recMats) return recMats;
+    const n = 128, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d');
+    const gl = g.createRadialGradient(n / 2, n / 2, 8, n / 2, n / 2, n / 2); gl.addColorStop(0, 'rgba(255,214,90,0.6)'); gl.addColorStop(0.55, 'rgba(255,190,60,0.22)'); gl.addColorStop(1, 'rgba(255,180,50,0)'); g.fillStyle = gl; g.fillRect(0, 0, n, n);
+    g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 19 : 44; g[i ? 'lineTo' : 'moveTo'](n / 2 + Math.cos(a) * r, n / 2 + 2 + Math.sin(a) * r); } g.closePath();
+    g.lineJoin = 'round'; g.lineWidth = 11; g.strokeStyle = '#2a1704'; g.stroke();
+    const f = g.createLinearGradient(0, 20, 0, 108); f.addColorStop(0, '#fff6c8'); f.addColorStop(0.45, '#ffd84a'); f.addColorStop(1, '#f09a1c'); g.fillStyle = f; g.fill();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const mk = (map) => new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, depthTest: false, fog: false });
+    const w = G.Tex.textTex('おすすめ', { color: '#ffdc66', size: 40 }); w.userData.own = false;
+    return (recMats = { star: mk(t), word: mk(w), near: new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }) });
+  }
+  function recMark(o) {
+    const M = recMat(), g = new THREE.Group(), word = new THREE.Sprite(M.word), star = new THREE.Sprite(M.star), y = o.tag.position.y;
+    word.scale.set(1.1, 0.275, 1); word.position.y = y + 0.25; star.center.set(0.5, 0.2); star.position.y = y + 0.4; word.renderOrder = star.renderOrder = 7;
+    g.add(word, star); o.mesh.add(g); return (o.recFx = { g, star, word });
+  }
+  let recT = 0;
+  function updateRecs(dt) {
+    const IV = G.Inv, S = GM.stage === 'shop' ? GM.shop : null;
+    recT -= dt;
+    if (recT <= 0) {
+      recT = 0.4;
+      const L = S ? S.offers.filter((o) => o.kind === 'armor' && !o.sold && o.inst && o.mesh) : [], bag = IV.bagArmor(P);
+      if (L.length) { const R = IV.recs(bag.concat(L.map((o) => o.inst)), P); for (const o of L) { o.rec = R.has(o.inst); if (o.rec && !o.recFx) recMark(o); if (o.recFx) o.recFx.g.visible = o.rec; } }
+      const D = IV.ground.filter((q) => q.it && q.it.type === 'armor' && q.tag);
+      if (D.length) {
+        const R = IV.recs(bag.concat(D.map((q) => q.it)), P);
+        for (const q of D) { q.rec = R.has(q.it); if (q.rec && !q.star) { q.star = new THREE.Sprite(recMat().near); q.star.scale.setScalar(0.5); q.star.position.y = q.tag.position.y + 0.38; q.g.add(q.star); } if (q.star) q.star.visible = q.rec; }
+      }
+    }
+    if (S) for (const o of S.offers) if (o.rec && o.recFx && !o.sold) { const s = o.slot, d = Math.hypot(s.x - P.pos.x, s.z - P.pos.z); o.recFx.word.visible = d > 3.4; o.recFx.star.scale.setScalar((0.62 + 0.03 * Math.sin(GM.time * 3)) * Math.max(1, Math.min(2.4, d / 7))); }
+  }
   function updateFreeOffers(dt) {
     const S = GM.shop; let host = document.getElementById('free-markers');
     const list = S ? S.offers.filter((o) => o.free && !o.sold && o.freeFx) : [];
@@ -2712,7 +2750,7 @@
     if (best.type === 'offer') {
       const o = best.o, ob = o.obj;
       // (the panel's key first: the same as shown, the panel is left as it is and the offer is not described again - it was, every frame)
-      const ikey = 'o' + ob.id + coins + P.wIdx + ((o.kind === 'forge' || o.kind === 'tome') && !o.free ? GM.priceLabel(o) : '');
+      const ikey = 'o' + ob.id + coins + P.wIdx + (o.rec ? 'r' : '') + ((o.kind === 'forge' || o.kind === 'tome') && !o.free ? GM.priceLabel(o) : '');
       if (G.ui._ikey !== ikey) {
         const info = describeOffer(o);
         G.ui.showInteract({ key: ikey, icon: o.kind === 'armor' ? G.armorIcon(ob) : ob.icon, kc: o.kind === 'item' && G.InvUI.kindCls ? G.InvUI.kindCls({ type: 'item', id: ob.id }) : '', el: G.Elem.tagOf(ob), name: ob.name, rc: G.ui.R(ob.rarity), cat: info.cat, desc: window.G_MOBILE && o.kind === 'armor' && !ob.mythic ? '' : U.esc(ob.desc), stats: info.stats, note: withShopNote(info.note, 'offer'), price: (o.kind === 'forge' || o.kind === 'tome') && !o.free ? GM.priceLabel(o) : o.price, afford: coins >= ((o.kind === 'forge' || o.kind === 'tome') && !o.free ? (o.kind === 'forge' ? GM.forgeRange()[0] : GM.tomeRange()[0]) : o.price), action: info.action || '購入' });
@@ -2835,7 +2873,7 @@
     if (o.kind === 'armor') {
       const d = ob, S = G.ARMOR_SLOT_BY_ID[d.slot], cur = P.equip[d.slot] && G.ARMOR_BY_ID[P.equip[d.slot].id];
       cat = `🛡️ 防具（${S.name}・${G.ARMOR_MAT_BY_ID[d.mat].name}） · ${G.RARITY[d.rarity].name}`;
-      stats = `<div>🛡️ 防御力 <b>${d.def}</b>${cur ? ` (${cur.def})` : ''}　⚖️ 重さ <b>${d.weight || 'なし'}</b></div>` + (o.inst && o.inst.main ? `<div style="color:#ffd890;font-weight:900;font-size:1.12em">◆ ${G.mainText(o.inst)}</div>` : '') + (o.inst ? o.inst.ench.map((e) => `<div style="color:#c9a0ff">✦ ${G.enchantText(e)}</div>`).join('') : '');
+      stats = (o.rec ? '<div class="ip-rec">★ おすすめ</div>' : '') + `<div>🛡️ 防御力 <b>${d.def}</b>${cur ? ` (${cur.def})` : ''}　⚖️ 重さ <b>${d.weight || 'なし'}</b></div>` + (o.inst && o.inst.main ? `<div style="color:#ffd890;font-weight:900;font-size:1.12em">◆ ${G.mainText(o.inst)}</div>` : '') + (o.inst ? o.inst.ench.map((e) => `<div style="color:#c9a0ff">✦ ${G.enchantText(e)}</div>`).join('') : '');
       note = cur ? `装備中：${cur.name} · 購入品はインベントリへ` : '購入品はインベントリへ';
       return { cat, stats, note, action };
     }
@@ -3358,6 +3396,7 @@
       for (const o of S.offers) if (!o.sold && o.disp && !o.disp.userData.still) { o.disp.rotation.y += dt * 0.8; o.disp.position.y = 0.45 + Math.sin(GM.time * 2 + o.slot.z) * 0.04; }
       updateFreeOffers(dt);
     }
+    updateRecs(dt);
   }
 
   // ---------------- frame-rate cap ----------------

@@ -752,17 +752,22 @@
     if (st.phase !== 'idle' && st.phase !== 'won' && st.phase !== 'call' && st.phase !== 'fight') consider(V(st.spot.S.x, st.standY + 0.25, st.spot.S.z).add(st.spot.F.clone().multiplyScalar(-0.75)), 1.1, { type: 'ordeal', spent: true, prompt: SH.prompt }, 3.6);
   };
   const RN = (r) => (G.RARITY[r] ? G.RARITY[r].name : r);
+  // a skill you have at its highest level already: its stone would do nothing for you (skillstone.js SS.prompt does not let you take it),
+  // so you cannot choose it. Yours alone to answer: another player who can still raise it chooses it as ever
+  const have = (id) => G.player.skills.find((k, i) => i > 0 && k && k.id === id);
+  const maxed = (id) => { const o = have(id); return !!o && (o.lv || 0) >= G.abilities.MAXLV; };
   SH.prompt = function (best, I) {
     const st = SH.st;
     if (best.spent) { const shut = st.phase === 'lost' || st.phase === 'spent'; G.ui.showInteract({ key: 'ordealx' + st.phase, icon: '🔔', name: shut ? '閉ざされた祠' : '試練を終えた祠', rc: '#8a7a60', cat: '試練の祠', desc: shut ? '灯は消え、祠はもう応えない。' : '試練は越えた。台は空になり、祠はもう応えない。', action: null }); return; }
     const s = best.s, def = G.SKILL_BY_ID[s.id]; if (!def) return;
-    const T = st.left, own = G.player.skills.find((k, i) => i > 0 && k && k.id === s.id);
+    const T = st.left, own = have(s.id), cat = `試練の祠 — スキル（${RN(def.rarity)}）`;
+    if (maxed(s.id)) { G.ui.showInteract({ key: 'ordealm' + s.id, icon: def.icon, name: def.name, rc: G.ui.R(def.rarity), cat, desc: `${def.desc}<br><small>習得済み：最大レベル</small>`, action: null }); return; }
     if (best.claim) {
-      G.ui.showInteract({ key: 'ordealc' + s.id, icon: def.icon, name: def.name, rc: G.ui.R(def.rarity), cat: `試練の祠 — スキル（${RN(def.rarity)}）`, desc: `${def.desc}<br><small>台に残った刻石から1つ選択（1人1つ・早い者勝ち）${own ? ((own.lv || 0) >= G.abilities.MAXLV ? '・習得済み：最大レベル' : '・習得済み：入手で Lv+1') : ''}</small>`, action: '選ぶ' });
+      G.ui.showInteract({ key: 'ordealc' + s.id, icon: def.icon, name: def.name, rc: G.ui.R(def.rarity), cat, desc: `${def.desc}<br><small>台に残った刻石から1つ選択（1人1つ・早い者勝ち）${own ? '・習得済み：入手で Lv+1' : ''}</small>`, action: '選ぶ' });
       if (I.hit('interact')) confirmClaim(s);
       return;
     }
-    G.ui.showInteract({ key: 'ordeal' + s.id, icon: def.icon, name: def.name, rc: G.ui.R(def.rarity), cat: `試練の祠 — スキル（${RN(def.rarity)}）`, desc: `${def.desc}<br><small>試練：囲いの中の敵を${T}秒以内に全て倒すとこのスキルを入手${own ? ((own.lv || 0) >= G.abilities.MAXLV ? '・習得済み：最大レベル' : '・習得済み：入手で Lv+1') : ''}</small>`, action: '選ぶ' });
+    G.ui.showInteract({ key: 'ordeal' + s.id, icon: def.icon, name: def.name, rc: G.ui.R(def.rarity), cat, desc: `${def.desc}<br><small>試練：囲いの中の敵を${T}秒以内に全て倒すとこのスキルを入手${own ? '・習得済み：入手で Lv+1' : ''}</small>`, action: '選ぶ' });
     if (I.hit('interact')) confirm(s);
   };
   function confirm(s) {
@@ -786,7 +791,7 @@
   }
   // one of the stones left, asked for (a guest asks the host) and given (the host / solo: to one who has none, a stone nobody has)
   SH.claim = function (i) {
-    const st = SH.st; if (!st || (st.phase !== 'won' && st.phase !== 'done')) return;
+    const st = SH.st; if (!st || (st.phase !== 'won' && st.phase !== 'done') || (st.offers && maxed(st.offers[i]))) return;
     if (SH.role() === 'guest') { if (SH.net) SH.net({ t: 'osc', a: st.n, i }); return; }
     grant(st, i, SH.me());
   };
@@ -852,7 +857,7 @@
     st.took = Object.assign({}, st.took, { [id]: SH.keyOf(id) });
   };
   SH.request = function (i) {
-    const st = SH.st; if (!st || st.phase !== 'idle') return;
+    const st = SH.st; if (!st || st.phase !== 'idle' || (st.offers && maxed(st.offers[i]))) return;
     if (SH.role() === 'guest') { if (SH.net) SH.net({ t: 'osp', a: st.n, i }); return; }
     SH.begin(i, SH.me());
   };

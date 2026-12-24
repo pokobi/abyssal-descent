@@ -6,7 +6,7 @@
   G.bindBuffs = () => { C = G.combat; P = G.player; };
   const CAT = {
     stat: { name: '能力', icon: '📈' }, pile: { name: 'パイルドライバー強化', icon: '🔨' }, curse: { name: '呪い', icon: '🕯️' }, trade: { name: '代償', icon: '⚖️' }, offense: { name: '攻撃', icon: '⚔️' }, defense: { name: '防御', icon: '🛡️' },
-    mobility: { name: '機動', icon: '👟' }, economy: { name: '経済', icon: '🪙' }, element: { name: '状態異常', icon: '☣️' }, attr: { name: '属性', icon: '🌈' }, summon: { name: '召喚', icon: '👻' }, skill: { name: 'スキル強化', icon: '🔮' }, ult: { name: 'アルティメット強化', icon: '🌟' }, melee: { name: '近接', icon: '🗡️' }, pact: { name: '誓約', icon: '📜' }, relic: { name: '遺物', icon: '🏺' },
+    mobility: { name: '機動', icon: '👟' }, economy: { name: '経済', icon: '🪙' }, element: { name: '状態異常', icon: '☣️' }, attr: { name: '属性', icon: '🌈' }, summon: { name: '召喚', icon: '👻' }, skill: { name: 'スキル強化', icon: '🔮' }, ult: { name: 'アルティメット強化', icon: '🌟' }, melee: { name: '近接', icon: '🗡️' }, relic: { name: '遺物', icon: '🏺' },
   };
   G.BUFF_CAT = CAT;
   function add(id, name, icon, rarity, cat, desc, def) {
@@ -79,6 +79,9 @@
   const sc = (v) => (C ? C.scale(v) : v);
   // a gun's: a round that strikes, or its own round going off (a rocket, a launcher's: combat.js C.explode)
   const isWeapon = (c) => c.src === 'bullet' || !!c.blast;
+  // once a shot, once a swing, whatever of it lands and when (c.tok, its mark: weapons.js W.shoot, melee.js); of what has no mark - a skill, a
+  // flame, a machine of yours - once for all that lands at one moment, as the sets of armour count (armorset.js AS.onHit)
+  const oncePer = (c, s, k) => { const tk = c.tok, t = G.game.time; if (tk ? tk[k] : s.t === t) return false; if (tk) tk[k] = true; else s.t = t; return true; };
   // a blow at you: not a tick (burning, poison, a leak, burning ground: info.tick), a reaction or a fall
   const isBlow = (c) => !c.tick && c.src !== 'dot' && c.src !== 'react' && c.src !== 'fall';
 
@@ -139,8 +142,8 @@
   add('h_corrode', '猛毒', '🧪', 'uncommon', 'element', '毒の最大スタック+5・毒ダメージ+30%。', { mods: { poisonDmg: 0.3, poisonStacks: 5 }, max: 2 });
   add('h_overcurrent', '過電流', '🔌', 'uncommon', 'element', '雷を付けた時、近くの敵1体にも雷撃が走って雷が付く。', { flag: true });
   add('h_hemorrhage', '毒抜き', '💉', 'rare', 'element', '毒の敵にヘッドショット時、毒のスタックを全て消費して残りの毒ダメージを一度に与える。', { hooks: { onHit(c) { if (c.head && !c.proc && c.e.hp > 0) C.burstPoison(c.e); } } });
-  add('h_critheal', '手応え', '💖', 'uncommon', 'defense', '会心時にHPを0.5回復。', { max: 3, hooks: { onHit(c, n) { if (c.crit && !c.proc) C.heal(0.5 * n); } } });
-  add('h_critcd', '冴え', '💫', 'rare', 'skill', '会心時、スキルのクールタイム-0.3秒。', { hooks: { onHit(c) { if (c.crit && !c.proc) C.cdReduce(0.3); } } });
+  add('h_critheal', '手応え', '💖', 'uncommon', 'defense', '会心時にHPを0.5回復。1回の攻撃につき1回まで。', { max: 3, hooks: { onHit(c, n, s) { if (c.crit && !c.proc && oncePer(c, s, 'critheal')) C.heal(0.5 * n); } } });
+  add('h_critcd', '冴え', '💫', 'rare', 'skill', '会心時、スキルのクールタイム-0.3秒。1回の攻撃につき1回まで。', { hooks: { onHit(c, n, s) { if (c.crit && !c.proc && oncePer(c, s, 'critcd')) C.cdReduce(0.3); } } });
   add('h_hsammo', '精密射撃', '🎯', 'uncommon', 'offense', 'ヘッドショット時30%で弾薬を1発補充。', { hooks: { onHit(c) { if (c.head && isWeapon(c) && Math.random() < 0.3) C.refillN(1); } } });
   add('h_concuss', '脳震盪', '😵', 'rare', 'offense', 'ヘッドショットで敵を0.5秒スタン。同じ敵には3秒に1回・ボスには無効。', { hooks: { onHit(c) { if (c.head && !c.proc && !C.unmoved(c.e) && (c.e._concT || 0) < G.game.time) { c.e._concT = G.game.time + 3; C.stun(c.e, 0.5); } } } });
   add('h_close', '近接戦闘', '👊', 'common', 'offense', '8m以内の敵へのダメージ+20%。', { max: 3, hooks: { preHit(c, n) { if (c.dist < 8) c.bonus += 0.2 * n; } } });
@@ -234,7 +237,7 @@
   add('e_bandolier', '弾薬帯', '🎗️', 'uncommon', 'economy', 'エリア開始時に手榴弾+1。', { max: 3, hooks: { onAreaStart(c, n) { P.addItem('g_frag', n); } } });
   add('e_destroy', '破壊衝動', '🪓', 'common', 'economy', '破壊可能オブジェクトからのコイン+100%。', { flag: true });
   add('e_chestbless', '宝箱の祝福', '🎁', 'rare', 'economy', '宝箱を開けると20秒間ランダムな強化を得る。', { hooks: { onChest() { const opts = [['dmg', 0.3, '💪'], ['fireRate', 0.3, '🔁'], ['moveSpeed', 0.3, '👟'], ['armor', 0.18, '🛡️'], ['critChance', 0.2, '💢']]; const o = opts[Math.floor(Math.random() * opts.length)]; C.temp('e_chestbless', 20, { [o[0]]: o[1] }, o[2]); } } });
-  add('e_stealth', '隠密', '🤫', 'uncommon', 'offense', 'エリア開始時5秒間、透明になる。その間の与ダメ+100%。', { hooks: { onAreaStart() { C.temp('e_stealth', 5, { invis: 1 }, '🤫'); }, preHit(c) { if (P.stats.invis > 0) c.bonus += 1.0; } } });
+  add('e_stealth', '隠密', '🤫', 'uncommon', 'offense', 'エリア開始時5秒間、透明になる。透明の間、与ダメ+100%。', { hooks: { onAreaStart() { C.temp('e_stealth', 5, { invis: 1 }, '🤫'); }, preHit(c) { if (P.stats.invis > 0) c.bonus += 1.0; } } });
   add('e_hawk', '鷹の目', '🦅', 'rare', 'skill', '25m以上でのヘッドショット時、スキルのクールタイム-1秒。', { hooks: { onHit(c) { if (c.head && c.dist > 25 && !c.proc) C.cdReduce(1); } } });
   add('e_bounty', '賞金首', '💰', 'uncommon', 'economy', '精鋭撃破時のコイン+100%。', { flag: true });
   add('e_salvage', '鉄屑回収', '🔩', 'common', 'economy', '武器の下取り額が価格の30%分さらに増える。', { flag: true });
@@ -335,6 +338,9 @@
 
   // ---------- melee (slot 3) ----------
   const isM = (c) => c.src === 'melee' && !c.proc;
+  // what the next swing has: taken by the first blow of one (take: whether there is any, spent by it), and every other blow of that same swing
+  // has it too (c.tok, the swing's mark: melee.js); the swing after it none
+  const ofSwing = (c, k, take) => { const tk = c.tok; if (tk && tk[k]) return true; if (!take()) return false; if (tk) tk[k] = true; return true; };
   add('k_whet', '研ぎ師', '🪨', 'common', 'melee', '近接ダメージ+25%。', { mods: { meleeDmg: 0.25 }, max: 4 });
   add('k_haste', '太刀筋', '🌬️', 'uncommon', 'melee', '近接攻撃の間隔-18%。', { mods: { meleeCd: 0.18 }, max: 2 });
   add('k_reach', '長き腕', '🦾', 'uncommon', 'melee', '近接攻撃のリーチ+0.7m。', { mods: { meleeRange: 0.7 }, max: 2 });
@@ -350,28 +356,12 @@
   add('k_air', '空中斬り', '🦅', 'rare', 'melee', '空中での近接ダメージ+50%。空中で当てると少し浮き上がる。', { hooks: { preHit(c) { if (isM(c) && !P.grounded) c.bonus += 0.5; }, onHit(c) { if (isM(c) && !P.grounded && P.vel.y < 4) P.vel.y = 4; } } });
   add('k_fury', '闘志', '🔥', 'rare', 'melee', '近接を当てるたびに近接ダメージ+5%（最大10層）。3秒当てないと消える。', { hooks: { onHit(c, n, s) { if (isM(c)) { s.v = Math.min(10, (s.v || 0) + 1); s.t = 3; } }, preHit(c, n, s) { if (isM(c)) c.bonus += (s.v || 0) * 0.05; }, tick(dt, n, s) { if (s.t > 0) { s.t -= dt; if (s.t <= 0) s.v = 0; } } }, counter: (s) => (s.v || 0) + '層' });
   add('k_guard', '構え', '🛡️', 'uncommon', 'melee', '近接武器を持っている間、被ダメ-10%。', { hooks: { preDamaged(c) { if (P.meleeMode) c.red += 0.1; } } });
-  add('k_quickdraw', '抜刀術', '⚡', 'uncommon', 'melee', '近接武器に持ち替えて2秒以内の最初の一撃が与ダメ+100%。近接武器への持ち替え時間-40%。', { flag: true, hooks: { preHit(c) { if (isM(c) && G.game.time - (G.weapons.meleeDrawT || -9) < 2 && !G.weapons.quickUsed) { c.bonus += 1.0; G.weapons.quickUsed = true; } } } });
+  add('k_quickdraw', '抜刀術', '⚡', 'uncommon', 'melee', '近接武器に持ち替えて2秒以内の最初の一撃が与ダメ+100%。近接武器への持ち替え時間-40%。', { flag: true, hooks: { preHit(c) { if (isM(c) && ofSwing(c, 'draw', () => { const W = G.weapons, ok = !W.quickUsed && G.game.time - (W.meleeDrawT || -9) < 2; if (ok) W.quickUsed = true; return ok; })) c.bonus += 1.0; } } });
   add('k_laceration', '毒刃', '🩹', 'common', 'melee', '近接攻撃が50%で毒を付与する。', { hooks: { onHit(c) { if (isM(c) && Math.random() < 0.5) C.status(c.e, 'poison', 1); } } });
   add('k_quake', '地鳴り', '🌋', 'epic', 'melee', '重撃が必ず周囲3.5mに衝撃波（与ダメ45%・スタン）を起こす。', { flag: true });
   add('k_vigor', '闘気', '💪', 'uncommon', 'melee', '近接で倒すとHPを2回復。', { hooks: { onKill(c, n) { if (c.src === 'melee') C.heal(2 * n); } }, max: 2 });
   add('k_throw', '投げ短剣', '🔪', 'rare', 'melee', '近接の通常攻撃3回ごとに狙った先へ短剣を投げる。短剣は貫通して手持ちの近接武器の属性を持つ。', { flag: true });
   add('k_master', '剣聖', '⚔️', 'mythic', 'melee', '近接ダメージ+60%・近接攻撃の間隔-20%・重撃の隙-40%。', { mods: { meleeDmg: 0.6, meleeCd: 0.2, meleeRecover: 0.4 } });
-
-  // ---------- abyssal pacts (offered after every boss from area 25: a lasting hardship + a lasting reward) ----------
-  // (forAll: the hardship is worked by the foes and the area - whoever stands there with its holder bears it too; G.Toll, below)
-  const pact = (id, name, icon, desc, def) => add(id, name, icon, 'epic', 'pact', desc, Object.assign({ pact: true }, def));
-  pact('pact_horde', '群れの誓い', '👥', '【代償】各波の敵+1（エリア上限10体）\n【報酬】コイン獲得量+20%', { forAll: true, mods: { coinMul: 0.2 } });
-  pact('pact_elite', '精鋭の誓い', '👑', '【代償】精鋭の出現率+15%\n【報酬】幸運+0.4・高レアが出やすい', { forAll: true, mods: { luck: 0.4 } });
-  pact('pact_mutate', '変異の誓い', '🧬', '【代償】敵が変異する確率+25%\n【報酬】与ダメ+12%', { forAll: true, mods: { dmg: 0.12 } });
-  pact('pact_anomaly', '異変の誓い', '🌀', '【代償】戦闘エリアで必ず異変が起きる\n【報酬】加護の選択肢+1', { forAll: true, mods: { buffChoices: 1 } });
-  pact('pact_thirst', '渇きの誓い', '🏜️', '【代償】回復量-25%\n【報酬】会心率+8%', { mods: { healMul: -0.25, critChance: 0.08 } });
-  pact('pact_swift', '速い獣の誓い', '🐆', '【代償】敵の移動速度+12%\n【報酬】移動速度+8%', { mods: { enemySpeed: 0.12, moveSpeed: 0.08 } });
-  pact('pact_fang', '鋭い牙の誓い', '🦷', '【代償】敵の投射物の速度+25%\n【報酬】リロード速度+20%', { forAll: true, mods: { reloadSpeed: 0.2 } });
-  pact('pact_merciless', '無慈悲の誓い', '💀', '【代償】深層の敵は全て変異・変異数+1\n【報酬】魂の灯火+1（即時）', { forAll: true });
-  pact('pact_night', '常夜の誓い', '🌑', '【代償】戦闘エリアは常に暗黒\n【報酬】ヘッドショット倍率+40%', { forAll: true, mods: { headMul: 0.4 } });
-  pact('pact_hunted', '狩られる誓い', '👁️', '【代償】戦闘エリアで必ず追跡者が現れる\n【報酬】コイン獲得量+25%', { forAll: true, mods: { coinMul: 0.25 } });
-  pact('pact_glass', 'ガラスの誓い', '🥂', '【代償】最大HP-20%\n【報酬】与ダメ+25%', { mods: { maxHpPct: -0.2, dmg: 0.25 } });
-  pact('pact_fury', '激昂の誓い', '😤', '【代償】敵の攻撃間隔-20%\n【報酬】連射速度+12%', { forAll: true, mods: { fireRate: 0.12 } });
 
   // ---------- relics: expensive passive artefacts sold in shops (max 3) ----------
   const relic = (id, name, icon, price, desc, def) => add(id, name, icon, (def && def.rarity) || 'legendary', 'relic', desc, Object.assign({ relic: true, price }, def));
@@ -540,11 +530,11 @@
     onDamaged(c, n, s) { s.acc = (s.acc || 0) + (c.amount || 0); },
     tick(dt, n, s) { s.t = (s.t || 0) + dt; if (s.t < 10) return; s.t = 0; if (s.acc > 0 && !P.dead) { C.heal(s.acc * 0.12); G.fx.ring(P.pos.clone().setY(P.pos.y + 1), 1.2, 0xffe0a0, 0.4); } s.acc = 0; } } });
   relic('r_myth2', '白夜', '🌌', 8000, 'エリアクリア時、エピック以下のランダムな加護を1つ入手。', { rarity: 'mythic', hooks: {
-    onAreaClear() { const pool = G.BUFFS.filter((b) => G.RARITY[b.rarity] && G.RARITY[b.rarity].tier <= 3 && b.cat !== 'curse' && b.cat !== 'pact' && b.cat !== 'relic' && !b.skill && (P.buffs.get(b.id) || 0) < b.max && b.rarity !== 'cursed' && G.buffNeedOk(b));
+    onAreaClear() { const pool = G.BUFFS.filter((b) => G.RARITY[b.rarity] && G.RARITY[b.rarity].tier <= 3 && b.cat !== 'curse' && b.cat !== 'relic' && !b.skill && (P.buffs.get(b.id) || 0) < b.max && b.rarity !== 'cursed' && G.buffNeedOk(b));
       if (!pool.length) return; const b = pool[Math.floor(Math.random() * pool.length)]; P.addBuff(b.id); G.ui.toast(`🌌 白夜：${b.icon} ${b.name} を入手`, 'good'); } } });
   // 近接 (8)
   add('k_parryhit', '受け流し', '🗡️', 'rare', 'melee', 'ガードで攻撃を受けると、3秒以内の次の近接攻撃が必ず会心になる。', { hooks: {
-    onGuard(c, n, s) { s.until = now() + 3; }, preHit(c, n, s) { if (isM(c) && now() < (s.until || 0)) { c.forceCrit = true; s.until = 0; } } } });
+    onGuard(c, n, s) { s.until = now() + 3; }, preHit(c, n, s) { if (isM(c) && ofSwing(c, 'riposte', () => { const ok = now() < (s.until || 0); if (ok) s.until = 0; return ok; })) c.forceCrit = true; } } });
   add('k_shieldbash', '盾打ち', '🛡️', 'rare', 'melee', 'ガード解除後0.5秒以内の近接の通常攻撃で敵を1秒スタン。', { hooks: {
     onHit(c) { if (c.src === 'melee' && !c.heavy && c.e && c.e.alive && now() - (G.weapons.guardEndT ?? -9) < 0.5) C.stun(c.e, 1); } } });
   add('k_chainheavy', '溜め返し', '🔁', 'rare', 'melee', '重撃を当てると、4秒以内の次の重撃の溜め時間-50%。', { hooks: { onMeleeHit(c) { if (c.heavy) G.weapons.fastHeavyUntil = now() + 4; } } });
@@ -593,19 +583,16 @@
   // The foes, their blows and the area being made ask here, never the holder's own stats and boons: with one player in the game it is
   // that player's, with more it is everyone's together (whoever wraps it adds the others').
   //   T.stat(k, e)  one of T.STATS as it bears on the foe e (without e: on the next to come, and on the area)
-  //   T.n(id, e)    how many hold that pact (its number is worked out once for each)
   //   T.dmg(info)   how much harder a foe's blow lands on you, as a share (combat.js damagePlayer). info.tl: what lay on the foe that sent it off
   //   T.reaches(b)  the boon touches the foes or the areas;  T.hard(b): for the worse
   //   T.words(b, n) what it costs everyone, out of its own description (n of them: said so where a number is put on)
   const T = (G.Toll = { STATS: ['enemyDmg', 'enemyHp', 'enemySpeed', 'extraEnemies', 'extraChests'] });
   T.stat = (k) => G.player.stats[k] || 0;
-  T.n = (id) => G.player.buffs.get(id) || 0;
   T.dmg = () => G.player.stats.enemyDmg || 0;
-  T.reaches = (b) => !!(b.forAll || (b.mods && T.STATS.some((k) => b.mods[k])));
-  T.hard = (b) => !!(b.forAll || (b.mods && T.STATS.some((k) => k !== 'extraChests' && b.mods[k] > 0)));
+  T.reaches = (b) => !!(b.mods && T.STATS.some((k) => b.mods[k]));
+  T.hard = (b) => !!(b.mods && T.STATS.some((k) => k !== 'extraChests' && b.mods[k] > 0));
   T.words = (b, n) => {
-    const L = b.desc.split('\n').map((s) => s.replace(/。$/, '')), c = L.find((s) => s.startsWith('【代償】'));
-    const t = c ? c.slice('【代償】'.length) : L[0].split('、').filter((s) => s.includes('敵')).join('・') || L[0];
+    const s = b.desc.split('\n')[0].replace(/。$/, ''), t = s.split('、').filter((q) => q.includes('敵')).join('・') || s;
     return n > 1 && /[+-]\d/.test(t) ? `${t} ×${n}` : t;
   };
 })();

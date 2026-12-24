@@ -7,7 +7,7 @@
   const onPhone = () => document.documentElement.classList.contains('m');
   let view = null, ctx = null, scene = null, cam = null, model = null, raf = 0, canvas = null, animState = null;
   const TABS = [
-    ['buff', '🌟 加護', () => G.BUFFS.filter((b) => b.cat !== 'pact' && !b.skill)],
+    ['buff', '🌟 加護', () => G.BUFFS.filter((b) => !b.skill)],
     ['weapon', '🔫 武器', () => G.WEAPONS],
     ['melee', '🗡️ 近接武器', () => G.MELEE.filter((m) => !m.legacy)],
     ['attachment', '🔩 アタッチメント', () => G.ATTACHMENTS],

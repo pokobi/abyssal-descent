@@ -9,13 +9,13 @@
 //   how much  the shares of all are added up as solo adds what one holds, never shared out. A chest more (宝探し) and what weakens the foes
 //             (呪詛, 重い空気) count up to what one may hold of it. 脱力, which weakens blows on its holder, stays its holder's own.
 //   when      an area is built on every page from the counts the host built it from (ws, with 'area' and 'late'). A foe keeps what lay on it
-//             as it came (e._tl) - its health, speed, blows - and so does what it sends off (o.tl, o.fg): what changes later is for the next.
+//             as it came (e._tl) - its health, speed, blows - and so does what it sends off (o.tl): what changes later is for the next.
 //   told      whoever takes a hardship: a marked line in everyone's log (team.js K.feed). One who comes in is told once what is in force.
 (function () {
   const K = G.Coop;
   K.installToll = function () {
     const T = G.Toll, GM = G.game, P = G.player, E = G.enemies, BS = G.bosses, esc = G.U.esc;
-    const own = { stat: T.stat, n: T.n, dmg: T.dmg };
+    const own = { stat: T.stat, dmg: T.dmg };
     const by = (id) => G.BUFF_BY_ID[id];
     // (_still: the host's guardian in a duel, whose turn is worked out as if alone - duel.js. A bout between players is no foe's matter)
     const on = () => !!(K.live || K._still) && !K.boutOn();
@@ -39,7 +39,6 @@
     const at = (e) => (e && (e._tl || (e._blB && e._blB._tl))) || cur;
     const now = (e) => (e ? at(e) : (!host() && area) || cur);
     T.stat = (k, e) => (on() ? now(e).st[k] : own.stat(k, e));
-    T.n = (id, e) => (!on() ? own.n(id, e) : id === 'pact_fang' && e && e.fg !== undefined ? e.fg : now(e).n[id] || 0);
     // (your own part: what of your stats is no hardship of a boon's - those are in the table, yours with them)
     T.dmg = (info) => {
       if (!on()) return own.dmg(info);
@@ -55,7 +54,7 @@
     // (a shot, a zone, a blast: written on it where it is put down to its foe - plain numbers, they go to the guests with it)
     G.Blame.mark = function (o, att) {
       mk.call(this, o, att);
-      if (o && on()) { const t = at(att); if (o.tl === undefined) o.tl = t.st.enemyDmg; if (o.fg === undefined) o.fg = t.n.pact_fang || 0; }
+      if (o && on() && o.tl === undefined) o.tl = at(att).st.enemyDmg;
       return o;
     };
 

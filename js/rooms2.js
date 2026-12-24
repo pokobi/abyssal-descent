@@ -181,7 +181,7 @@
     for (const w of G.WEAPONS) if (w.mythic && !P.weapons.some((pw) => pw.id === w.id)) pool.push({ kind: 'weapon', obj: w, value: w.price });
     for (const m of G.MELEE) if (m.mythic && P.melee.id !== m.id) pool.push({ kind: 'melee', obj: m, value: m.price });
     for (const b of G.BUFFS) if (b.cat === 'relic' && !P.has(b.id)) pool.push({ kind: 'relic', obj: b, value: b.price });
-    for (const b of G.BUFFS) if ((b.rarity === 'legendary' || b.rarity === 'mythic') && !b.relic && !b.pact && b.cat !== 'curse' && !b.skill && (P.buffs.get(b.id) || 0) < b.max && G.buffNeedOk(b)) pool.push({ kind: 'buff', obj: b, value: b.rarity === 'mythic' ? 5200 : 2600 });
+    for (const b of G.BUFFS) if ((b.rarity === 'legendary' || b.rarity === 'mythic') && !b.relic && b.cat !== 'curse' && !b.skill && (P.buffs.get(b.id) || 0) < b.max && G.buffNeedOk(b)) pool.push({ kind: 'buff', obj: b, value: b.rarity === 'mythic' ? 5200 : 2600 });
     return pool;
   }
   R2.setup_auction = function (c) {
@@ -751,13 +751,13 @@
         return [
           // (the small offering's boons are looked at first: with none left to give it is not offered, and takes no coins)
           (() => {
-            const pool = G.BUFFS.filter((x) => G.RARITY[x.rarity] && G.RARITY[x.rarity].tier >= 2 && G.RARITY[x.rarity].tier <= 4 && !x.relic && !x.pact && x.cat !== 'curse' && (P.buffs.get(x.id) || 0) < x.max && G.buffNeedOk(x) && (!x.skill || P.skills.some((s) => s && s.id === x.skill)));
+            const pool = G.BUFFS.filter((x) => G.RARITY[x.rarity] && G.RARITY[x.rarity].tier >= 2 && G.RARITY[x.rarity].tier <= 4 && !x.relic && x.cat !== 'curse' && (P.buffs.get(x.id) || 0) < x.max && G.buffNeedOk(x) && (!x.skill || P.skills.some((s) => s && s.id === x.skill)));
             return { icon: '🪙', label: `小献納（${fmt(t1)}🪙）`, sub: pool.length ? 'レア以上の加護をランダムに1つ' : '授かれる加護が残っていない', disabled: !pool.length || coins() < t1, run: () => { pay(t1); after(); const b = U.pick(pool); P.addBuff(b.id); G.ui.itemCard(b, '[献納]', { now: true }); return { reopen: true }; } };
           })(),
           // (the chosen offerings likewise: with no boon of their kind left to draw they are not offered, and take no coins)
-          pick('💰', `大献納（${fmt(t2)}🪙）`, 'エピック以上の加護から1つ選ぶ', t2, (x) => G.RARITY[x.rarity] && G.RARITY[x.rarity].tier >= 3 && G.RARITY[x.rarity].tier <= 4 && x.cat !== 'pact' && x.cat !== 'relic'),
-          pick('👑', `至高の献納（${fmt(t3)}🪙）`, 'レジェンダリーの加護から1つ選ぶ', t3, (x) => x.rarity === 'legendary' && x.cat !== 'pact' && x.cat !== 'relic'),
-          pick('🌟', `神域の献納（${fmt(t4)}🪙）`, 'ミシックの加護から1つ選ぶ', t4, (x) => x.rarity === 'mythic' && x.cat !== 'pact' && x.cat !== 'relic' && !x.skill),
+          pick('💰', `大献納（${fmt(t2)}🪙）`, 'エピック以上の加護から1つ選ぶ', t2, (x) => G.RARITY[x.rarity] && G.RARITY[x.rarity].tier >= 3 && G.RARITY[x.rarity].tier <= 4 && x.cat !== 'relic'),
+          pick('👑', `至高の献納（${fmt(t3)}🪙）`, 'レジェンダリーの加護から1つ選ぶ', t3, (x) => x.rarity === 'legendary' && x.cat !== 'relic'),
+          pick('🌟', `神域の献納（${fmt(t4)}🪙）`, 'ミシックの加護から1つ選ぶ', t4, (x) => x.rarity === 'mythic' && x.cat !== 'relic' && !x.skill),
           // coins into a skill level: pick the skill (or the ultimate / the pile driver); the price follows that skill's own Lv and the altar's rising factor
           (() => {
             const costs = GM.tomeTargets().map((x) => Math.round(GM.price(1500 * Math.pow(1.25, x.lv)) * k / 10) * 10), lo = costs.length ? Math.min(...costs) : 0;

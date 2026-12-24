@@ -363,7 +363,7 @@
     }
     if (info.ck) G.weapons.cloakHit(info); // (透明化: an attack made under it; the cloak, and what it gives you, is off before the blow is worked out)
     const st = P.stats, dist = P.pos.distanceTo(e.pos);
-    const ctx = { e, bonus: 0, head: !!info.head, src, dist, weapon: info.weapon, proc: !!info.proc, execute: false, crit: false, part: info.part, lowHit: info.lowHit, blast: info.blast || null, nth: 0, fired: info.fired || null, shieldBonus: 0, heavy: !!info.heavy, backstab: !!info.backstab, forceCrit: false, pile: !!info.pile, sk: info.sk || ((src === 'skill' || src === 'explosion') && C.curSk) || null, ult: !!info.ult };
+    const ctx = { e, bonus: 0, head: !!info.head, src, dist, weapon: info.weapon, proc: !!info.proc, execute: false, crit: false, part: info.part, lowHit: info.lowHit, blast: info.blast || null, nth: 0, fired: info.fired || null, tok: info.tok || null, shieldBonus: 0, heavy: !!info.heavy, backstab: !!info.backstab, forceCrit: false, pile: !!info.pile, sk: info.sk || ((src === 'skill' || src === 'explosion') && C.curSk) || null, ult: !!info.ult };
     if (!info.noBuffs && src !== 'dot') G.buffs.emit('preHit', ctx);
     let add = st.dmg + ctx.bonus;
     if (src === 'skill') add += st.skillDmg; if (info.ult) add += st.ultDmg || 0; // (an ultimate's own damage whatever its source: the grenades of 絨毯爆撃 are blasts)
@@ -1182,8 +1182,6 @@
   // whether nothing stands between a and the body of e: its middle, or near its top (a waist-high ledge hides nobody). For your blows that take
   // in what is beside their line (the flamethrower, the waves of a melee weapon)
   C.openTo = function (a, e) { const w = G.world, c = e.centerPos(); return w.los(a, c) || w.los(a, V(c.x, Math.max(c.y, e.pos.y + (e.height || 1.6) * 0.9), c.z)); };
-  C.FANG = 1.25;            // (鋭い牙の誓い: how much faster what is shot at its holder flies, each one)
-  C.shotRate = () => 1;     // (how fast time goes for what you shoot, its way the same: at a rival who holds that pact, coop/versus.js)
   C.spawnProjectile = function (o) {
     if (o.owner === 'enemy' && G.game.time < (C.muteHostileUntil || 0)) return Object.assign({}, o, { dead: true });
     if (o.owner === 'enemy') G.Blame.mark(o, o.attacker || G.Blame.actor);
@@ -1196,8 +1194,6 @@
       for (const k of ['onDetonate', 'onHitEnemy', 'onEnd']) if (p[k]) p[k] = G.abilities.withSk(p.info.sk, p[k]);
     }
     if (p.owner === 'player' && G.RunLog.cur) p.info = Object.assign({ rk: G.RunLog.cur }, p.info || {}); // (sent off by a boon, or scattered by a throwable: its blows count there - runlog.js)
-    if (p.owner === 'enemy') { const n = G.Toll.n('pact_fang', p); if (n > 0) p.vel.multiplyScalar(Math.pow(C.FANG, n)); }
-    else if (p.owner === 'player') { const k = C.shotRate(); if (k !== 1) p.rate = k; }
     p.mesh = projMesh(o.look || o.kind); if (p.mesh.userData.halo) p.mesh.userData.halo.visible = p.owner === 'enemy';   // (the light at a spear's head: only on one that comes at you)
     p.mesh.position.copy(p.pos);
     // a shot thrown from the hand (castanim.js visFrom, while a held throw is let go): drawn from where the hand lets go on the screen and
@@ -1315,7 +1311,7 @@
     const pdt = dt;
     for (let i = C.projectiles.length - 1; i >= 0; i--) {
       const p = C.projectiles[i]; if (!p) continue;
-      const sdt = (p.owner === 'enemy' ? pdt * G.game.enemyTimeScale : pdt) * (p.rate && !p.stuck && p.armed === undefined ? p.rate : 1);
+      const sdt = p.owner === 'enemy' ? pdt * G.game.enemyTimeScale : pdt;
       if (p.bounce && p.fuse !== undefined) {
         p.acc = (p.acc || 0) + sdt;
         let gone = false;

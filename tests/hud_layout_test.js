@@ -193,7 +193,7 @@ const CLEAR = String.raw`(() => { document.querySelectorAll('#loot-feed > *, #it
       await p.until("!!G.game.run && !!G.world && G.game.area >= 1 && !G.game.run.lobby", 60000);
       await p.running(); await sleep(600);
       await toArea(p, 4, 'combat');
-      await p.eval(`(() => { const P = G.player; const bs = G.BUFFS.filter((b) => b.cat !== 'curse' && b.cat !== 'pact' && !b.skill && b.icon).slice(3, 40); let k = 0; for (const b of bs) { if (k >= 12) break; try { P.addBuff(b.id); k++; } catch (e) {} }
+      await p.eval(`(() => { const P = G.player; const bs = G.BUFFS.filter((b) => b.cat !== 'curse' && !b.skill && b.icon).slice(3, 40); let k = 0; for (const b of bs) { if (k >= 12) break; try { P.addBuff(b.id); k++; } catch (e) {} }
         for (const it of G.ITEMS.filter((i) => i.cat !== 'grenade').slice(0, 6)) try { P.addItem(it.id, 3); } catch (e) {}
         G.ui.refreshItems(); return k; })()`);
       await sleep(1200);

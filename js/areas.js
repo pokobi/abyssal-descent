@@ -593,7 +593,7 @@
     G.ui.toast(`✨ 呪い${names}が解けた`, 'good');
     return cs.length;
   };
-  // (from what any draw may bring: none for a skill you do not have, no pact, no relic)
+  // (from what any draw may bring: none for a skill you do not have, no relic)
   AR.goodBuffs = (minTier) => GM.buffPool().filter((b) => G.RARITY[b.rarity].tier >= (minTier || 0));
   AR.randomGoodBuff = function (minTier) {
     const pool = AR.goodBuffs(minTier);

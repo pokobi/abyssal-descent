@@ -1124,7 +1124,7 @@
   const EP = E.Enemy.prototype, try0 = EP.tryAttack, upd0 = EP.updateAttack, move0 = EP.decideMove;
   const K = {};
   const C = () => G.combat, Pl = () => G.player;
-  const endA = (e, cd) => { e.attackState = null; e.atk = 0; e.wind = 0; e.atkCd = (cd ?? e.def.cd) * (e.eliteMod && e.eliteMod.id === 'rage' ? 0.7 : 1) * Math.pow(0.8, G.Toll.n('pact_fury', e)) * U.rand(0.85, 1.2); if (e.tele) { G.fx.endTelegraph(e.tele); e.tele = null; } };
+  const endA = (e, cd) => { e.attackState = null; e.atk = 0; e.wind = 0; e.atkCd = (cd ?? e.def.cd) * (e.eliteMod && e.eliteMod.id === 'rage' ? 0.7 : 1) * U.rand(0.85, 1.2); if (e.tele) { G.fx.endTelegraph(e.tele); e.tele = null; } };
   // the same as the attack switch's own hitPlayer
   // you, as a foe's aim (enemies.js target() gives its own little record each time, never the player itself)
   const isP = (tgt) => !!(tgt && tgt.isPlayer && !tgt.probe && !tgt.sheltered);

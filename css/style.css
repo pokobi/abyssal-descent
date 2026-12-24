@@ -1931,7 +1931,7 @@ html:not(.m) .pw-panel > .pw-list { flex: 0 1 auto; min-height: 0; }
 .iv-ph span .iv-sort:hover { background: rgba(110,84,44,0.95); color: #fff1cc; border-color: rgba(240,205,130,0.8); }
 #dirind .di.grav { background: radial-gradient(ellipse at 50% 100%, rgba(150,100,255,0.9), rgba(150,100,255,0) 70%); }
 
-/* boon cards: 4-6 choices (Choices boon, pact) share the room to the right of the status column instead of overlapping it or being squashed */
+/* boon cards: 4-6 choices (Choices boon) share the room to the right of the status column instead of overlapping it or being squashed */
 .bs-wrap { box-sizing: border-box; padding-left: 330px; padding-right: 24px; }
 .bs-cards { width: 100%; justify-content: center; gap: clamp(10px, 1.4vw, 26px); }
 .bs-cards .card { flex: 0 1 250px; min-width: 0; width: auto; box-sizing: border-box; }
@@ -2066,7 +2066,7 @@ body.inv-open #feed { display: none; }
 /* a small button at the right end of a choice row (the trash can on a save slot) */
 .choice-aside { pointer-events: auto; cursor: pointer; flex: none; width: 38px; height: 38px; font-size: 18px; border-radius: 8px; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.14); color: inherit; transition: all .12s; }
 .choice-aside:hover { border-color: #ff6a50; background: rgba(255,80,60,0.18); box-shadow: 0 0 10px rgba(255,80,60,0.35); }
-/* pact text: the cost stands out in red, the reward in green */
+/* a 【代償】 / 【報酬】 line (util.js descHTML): the cost stands out in red, the reward in green */
 .cost-line, .reward-line { display: block; margin: 3px 0; line-height: 1.5; }
 .cost-line { color: #ffb3a6; }
 .reward-line { color: #c6f0bc; }

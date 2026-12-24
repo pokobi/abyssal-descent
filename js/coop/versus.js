@@ -513,10 +513,8 @@
       if (h.length > 24) { const rest = h.slice(23), one = rest[0].slice(); one[0] = r1(rest.reduce((a, q) => a + q[0], 0)); h = h.slice(0, 23).concat([one]); }
       K.send({ t: 'vsh', n: S.n, to: e.rid, i: K.id, h, c }, host() ? e.rid : undefined);
     }
-    // (諸刃の剣: the foes of one who holds it have more health. The other's own stays as it is: what is dealt to it is less by as much.
-    // 鋭い牙の誓い: what is shot at one who holds it comes faster)
+    // (諸刃の剣: the foes of one who holds it have more health. The other's own stays as it is: what is dealt to it is less by as much)
     const tough = () => { let v = 1; for (const [id, n] of P.buffs) { const b = G.BUFF_BY_ID[id], m = b && b.mods; if (m && m.enemyHp > 0) v += m.enemyHp * n; } return v; };
-    C.shotRate = () => { const rp = GM.bout && S.ph === 'fight' && rv ? K.players.get(rv.rid) : null; return rp && rp._vf > 0 ? Math.pow(C.FANG, rp._vf) : 1; };
     const de0 = C.damageEnemy;
     C.damageEnemy = function (e, amount, info) {
       if (!e || !e.rival) return de0.apply(this, arguments);
@@ -544,7 +542,7 @@
       const id = host() ? from : m.i, rp = K.players.get(id); if (!rp) return;
       if (host()) { m.i = id; K.relay(m, from); }
       if (m.n !== S.n) return;
-      rp._vh = +m.h || 0; rp._vm = +m.m || 1; rp._vo = +m.o || 0; rp._vc = +m.s || 0; rp._vf = U.clamp(m.f | 0, 0, 9); rp._vn = m.n;
+      rp._vh = +m.h || 0; rp._vm = +m.m || 1; rp._vo = +m.o || 0; rp._vc = +m.s || 0; rp._vn = m.n;
       if (rv && rv.rid === id) { rv._h = Math.max(1, rp._vh * SCALE); rv.maxHp = Math.max(1, rp._vm * SCALE); }
     };
 
@@ -950,7 +948,7 @@
     K.onNet = function () {
       if (on0) on0.apply(this, arguments);
       if (!GM.bout || !K.boutIn(K.id) || !ON[S.ph]) return;
-      K.send({ t: 'vsp', i: K.id, n: S.n, h: P.dead ? 0 : r2(P.hp), m: r2(P.stats.maxHp), o: P.os > 0 ? r2(P.os) : 0, s: r2(Math.max(cc.stun, cc.root, 0)), f: P.buffs.get('pact_fang') || undefined });
+      K.send({ t: 'vsp', i: K.id, n: S.n, h: P.dead ? 0 : r2(P.hp), m: r2(P.stats.maxHp), o: P.os > 0 ? r2(P.os) : 0, s: r2(Math.max(cc.stun, cc.root, 0)) });
     };
     K.VS = { S, H, cc, brief, rival: () => rv, spots, cells, want, finish, ask, sayReady, reset, left, suffer, open, draw, vit, edit, wait, bag, fightT, towed, tow };
   };

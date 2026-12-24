@@ -1418,7 +1418,7 @@
       A.t += dt;
       const l = distH || 1;
       const dirx = toT.x / l, dirz = toT.z / l;
-      const end = (cd) => { this.attackState = null; this.atk = 0; this.wind = 0; this.atkCd = (cd ?? def.cd) * (this.eliteMod && this.eliteMod.id === 'rage' ? 0.7 : 1) * Math.pow(0.8, G.Toll.n('pact_fury', this)) * U.rand(0.85, 1.2); if (this.tele) { G.fx.endTelegraph(this.tele); this.tele = null; } };
+      const end = (cd) => { this.attackState = null; this.atk = 0; this.wind = 0; this.atkCd = (cd ?? def.cd) * (this.eliteMod && this.eliteMod.id === 'rage' ? 0.7 : 1) * U.rand(0.85, 1.2); if (this.tele) { G.fx.endTelegraph(this.tele); this.tele = null; } };
       const hitPlayer = (dmg, src) => { if (tgt.decoy) { tgt.decoy.t -= 1; return; } if (tgt.ally) { tgt.ally.hurt(dmg, def.elem); return; } const dealtP = C.damagePlayer(dmg, { src: src || 'melee', attacker: this, pos: this.pos.clone(), elem: def.elem }); if (this.mut && dealtP > 0) G.Depth.onPlayerHit(this, dealtP); if (this.eliteMod && this.eliteMod.id === 'vamp') this.hp = Math.min(this.maxHp, this.hp + dmg * 0.35); if (P.temps.has('thornarmor') && (src || 'melee') === 'melee') C.damageEnemy(this, dmg * 1.2 + C.scale(8), { src: 'skill', proc: true }); };
       const inWind = A.t < A.wind;
       this.wind = inWind ? A.t / A.wind : 0;

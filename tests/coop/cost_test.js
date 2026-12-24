@@ -33,12 +33,12 @@ const near = (a, b, e) => Math.abs(a - b) < (e || 0.005);
       return { hp: e.maxHp, sp: G.combat.speedMul(e), blow: 1 + G.Toll.dmg({ attacker: e }) };`);
     const again = (n) => J(h, `const e = window['__f${n}']; return { hp: e.maxHp, sp: G.combat.speedMul(e), blow: 1 + G.Toll.dmg({ attacker: e }) };`);
     const f0 = await foe(0);
-    // ---- the guest takes 諸刃の剣 (foes' HP +20%), 呪われた金貨 (blows +15%), 速い獣の誓い (speed +12%) ----
+    // ---- the guest takes 諸刃の剣 (foes' HP +20%), 呪われた金貨 (blows +15%), 招かれざる客 (foes +25%) ----
     const l0 = [(await log(h)).length, (await log(g)).length];
-    await g.eval("for (const b of ['t_chaos', 't_cursed', 'pact_swift']) G.player.addBuff(b); 1");
-    await h.until("G.Toll.n('pact_swift') === 1", 5000).catch(() => {}); await sleep(500);
-    const f1 = await foe(1), f0b = await again(0);
-    check(near(f1.hp / f0.hp, 1.2) && near(f1.sp / f0.sp, 1.12) && near(f1.blow / f0.blow, 1.15), `the guest's three hardships on the host's next foe: HP x${(f1.hp / f0.hp).toFixed(3)}, speed x${(f1.sp / f0.sp).toFixed(3)}, blow x${(f1.blow / f0.blow).toFixed(3)}`);
+    await g.eval("for (const b of ['t_chaos', 't_cursed', 'c_horde']) G.player.addBuff(b); 1");
+    await h.until("G.Toll.stat('extraEnemies') > 0", 5000).catch(() => {}); await sleep(500);
+    const f1 = await foe(1), f0b = await again(0), more = await h.eval("G.Toll.stat('extraEnemies')");
+    check(near(f1.hp / f0.hp, 1.2) && near(more, 0.25) && near(f1.blow / f0.blow, 1.15), `the guest's three hardships on the host: the next foe's HP x${(f1.hp / f0.hp).toFixed(3)}, blow x${(f1.blow / f0.blow).toFixed(3)}, foes to come +${more}`);
     check(f0b.hp === f0.hp && near(f0b.sp, f0.sp) && near(f0b.blow, f0.blow), 'the foe already out is as it was');
     const lh = await log(h), lg = await log(g);
     check(!l0[0] && !l0[1] && lh.length === 3 && JSON.stringify(lh) === JSON.stringify(lg) && lh.every((t) => /Guest/.test(t)) && lh.some((t) => /諸刃の剣.*敵のHP\+20%/.test(t)) && lh.some((t) => /呪われた金貨.*敵の攻撃力\+15%/.test(t)), `told in both logs, marked: ${JSON.stringify(lh)}`);
@@ -56,7 +56,7 @@ const near = (a, b, e) => Math.abs(a - b) < (e || 0.005);
     for (const pg of [h, g]) await pg.eval("for (const b of ['x_curse', 'x_curse', 'x_heavyair', 'x_heavyair', 'x_heavyair']) G.player.addBuff(b); 1");
     await sleep(900);
     const weak = await J(h, "return ['enemyHp', 'enemySpeed'].map((k) => +G.Toll.stat(k).toFixed(3));");
-    check(near(weak[0], 0.2 - 0.2) && near(weak[1], 0.12 - 0.24), `呪詛 x2 and 重い空気 x3 on both: HP ${weak[0]}, speed ${weak[1]} with the guest's own hardships`);
+    check(near(weak[0], 0.2 - 0.2) && near(weak[1], -0.24), `呪詛 x2 and 重い空気 x3 on both: HP ${weak[0]}, speed ${weak[1]} with the guest's own hardships`);
     await both("for (const b of ['x_curse', 'x_heavyair']) G.player.buffs.delete(b); G.player.recalc(); 1"); await sleep(700);
     // ---- 宝探し: the same area made without and with it ----
     const chests = (pg) => J(pg, "return [G.game.area, G.Coop.fpOk, ...G.world.interactables.filter((i) => i.type === 'chest').map((i) => [i.pos.x, i.pos.z].map((v) => +v.toFixed(1)).join('/'))];");

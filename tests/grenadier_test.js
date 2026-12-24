@@ -106,6 +106,12 @@ window.T = {
       check(r.d === 1 && r.inf0 === true, 'the other kinds are used up as ever; another class has no endless ones');
       check(Math.abs(r.rad - 0.25) < 1e-6 && !r.rad0, 'its blasts are 25% wider');
     }
+    // ---- a launcher's shot that costs no round costs no throwable either
+    {
+      const r = await J(p, `const P = T.as('soldier'), A = G.abilities, w = T.gl('q_thumper', { g_frag: 9 }, 'g_frag'); const go = (inf) => { P.stats.infAmmo = inf; w.mag = 3; const n = A.grenHave('g_frag'); T.fire(); return [3 - w.mag, n - A.grenHave('g_frag')]; };
+        const r = [go(0), go(1), go(0)]; P.recalc(); return r;`);
+      check(JSON.stringify(r) === '[[1,1],[0,0],[1,1]]', `a round and a grenade a shot, neither while rounds are free [rounds, grenades] (${JSON.stringify(r)})`);
+    }
     // ---- none of its own blasts hurts it (a soldier's does a little)
     {
       const r = await J(p, `const hurt = (cls) => { const P = T.as(cls); const hp = P.hp; G.combat.explode(P.pos.clone().add(T.V(0, 0.3, 0)), 4, 500, { grenade: true }); return hp - P.hp; };

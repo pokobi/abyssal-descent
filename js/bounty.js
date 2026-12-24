@@ -246,7 +246,7 @@
 
   // ---------------- what a poster pays, chosen out of the fight ----------------
   const paid = (run, o) => { const L = run.bounty.o, i = L.indexOf(o); if (i >= 0) L.splice(i, 1); againAt = performance.now() + 700; };
-  B.RARE = (b) => G.RARITY[b.rarity].tier >= 2 && b.cat !== 'pact' && b.cat !== 'relic' && b.cat !== 'curse';
+  B.RARE = (b) => G.RARITY[b.rarity].tier >= 2 && b.cat !== 'relic' && b.cat !== 'curse';
   // (the screens are the game's own; what is owed is struck off as the card is taken, so a screen gone without one comes up again)
   B.give = function (run, o) {
     const GM = G.game, P = G.player;

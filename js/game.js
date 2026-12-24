@@ -1502,13 +1502,6 @@
     // hand the drawn kinds out wave by wave (the marked foes of a hunt take the toughest ones left)
     let at = 0;
     for (const wv of plan) { wv.defs = []; for (let i = 0; i < wv.n; i++) wv.defs.push(defs[at++ % defs.length]); }
-    // pact_horde: one more foe in every wave, at most 10 extra per area. Drawn with a stream of its own so the area's seeded rolls stay the same with or without the pact.
-    const horde = G.Toll.n('pact_horde');
-    if (horde) {
-      const hr = new G.RNG((GM.seed ^ U.hashStr('horde' + n)) >>> 0);
-      let extra = 10;
-      for (let k = 0; k < horde; k++) for (const wv of plan) { if (extra <= 0) break; wv.defs.push(hr.weighted(pool, (p) => p[1])[0]); wv.n++; extra--; }
-    }
     plan.overflow = overflow;
     return plan;
   };
@@ -1579,7 +1572,7 @@
     const pos = V(c.x, c.y + (def.flyer ? (opts.at ? 1.4 : 3) : 0), c.z);
     const mods = GM.areaMods || { hp: 1, dmg: 1 };
     // (opts.lv / hpMul / scale / dmgMul: a foe made to measure - the elite hunt's, hunt.js - not rolled as an elite)
-    const elite = !opts.lv && (opts.elite || r.chance(Math.min(0.24, Math.max(0, n - 2) * 0.016) + (GM.stage === 'cursed' ? 0.3 : 0) + 0.15 * G.Toll.n('pact_elite')));
+    const elite = !opts.lv && (opts.elite || r.chance(Math.min(0.24, Math.max(0, n - 2) * 0.016) + (GM.stage === 'cursed' ? 0.3 : 0)));
     const lvl = opts.lv || G.Run.enemyLv(n) + r.int(0, 1) + (elite ? 2 : 0);
     const cyc = G.bosses.cycleOf(n);
     const e = G.enemies.spawn(def, lvl, pos, { elite, hpMul: opts.hpMul || mods.hp, scale: (opts.scale || 1) * (1 + 0.08 * Math.min(3, cyc)) });
@@ -2197,7 +2190,7 @@
   GM.buffPool = function (filter, exclude) {
     const owned = new Set(P.skills.filter(Boolean).map((s) => s.id));
     const elOk = !G.Elem || G.Elem.hasSource(P); // (the element boons only once you have a way to leave an element)
-    return G.BUFFS.filter((b) => b.cat !== 'curse' && (P.buffs.get(b.id) || 0) < b.max && (!b.skill || owned.has(b.skill)) && G.buffNeedOk(b) && !(exclude && exclude.has(b.id)) && (elOk || !G.Elem.isElementBoon(b)) && (filter ? filter(b) : b.cat !== 'pact' && b.cat !== 'relic'));
+    return G.BUFFS.filter((b) => b.cat !== 'curse' && (P.buffs.get(b.id) || 0) < b.max && (!b.skill || owned.has(b.skill)) && G.buffNeedOk(b) && !(exclude && exclude.has(b.id)) && (elOk || !G.Elem.isElementBoon(b)) && (filter ? filter(b) : b.cat !== 'relic'));
   };
   // (rnd: the draw's own random - a boon screen's, offerBuffs: the same cards again after a reload)
   GM.rollBuffs = function (n, boost, filter, exclude, rnd) {
@@ -2261,8 +2254,8 @@
       const ri = getReroll();
       G.ui.buffSelect(choices, {
         title: o.title || (boost ? 'ROYAL BOON' : 'CHOOSE A BOON'), sub: o.sub || (boost ? '強大な加護 — 1つを選べ' : undefined),
-        reroll: o.noReroll ? null : { free: ri.free, cost: ri.cost, afford: ri.afford },
-        onPick: (b) => { P.addBuff(b.id); if (o.onPicked) o.onPicked(b); G.ui.toast(`${b.icon} ${b.name} を${b.cat === 'pact' ? '結んだ' : '入手'}`, b.cat === 'pact' ? 'warn' : 'good'); done(); },
+        reroll: { free: ri.free, cost: ri.cost, afford: ri.afford },
+        onPick: (b) => { P.addBuff(b.id); G.ui.toast(`${b.icon} ${b.name} を入手`, 'good'); done(); },
         onReroll: () => {
           const state = getReroll();
           if (!state.afford) { G.sfx.ui('deny'); return; }

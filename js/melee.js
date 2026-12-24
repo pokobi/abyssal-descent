@@ -833,8 +833,9 @@
     P.beginHands('melee');   // (a search is put down)
     ms.fromR = lastR; ms.fromL = lastL;
     ms.ph = 'light'; ms.t = 0; ms.dur = s.swing; ms.hitDone = false; ms.combo++;
+    const tok = ms.tok = {}; // (this swing's mark, info.tok: every blow that comes of it carries it - doHit, the dagger, the crescent of 飛燕 - for the boons that count a swing once)
     ms.side = ms.combo % 2 ? 1 : -1;
-    if (P.has('k_throw') && ms.combo % 3 === 0) setTimeout(() => throwDagger(s), 60);
+    if (P.has('k_throw') && ms.combo % 3 === 0) setTimeout(() => throwDagger(s, tok), 60);
     ms.hitAt = s.swing * (kind === 'jab' ? 0.3 : kind === 'thrust' ? 0.34 : 0.36);
     G.sfx.swing(false, P.melee.def.mcat);
     if (P.weapon) P.weapon.reloading = false;
@@ -842,7 +843,7 @@
   function startHeavy(s) {
     P.beginHands('melee');
     ms.fromR = lastR; ms.fromL = lastL;
-    ms.ph = 'hwind'; ms.t = 0; ms.dur = s.heavy[1]; ms.hitDone = false; ms.parried = false;
+    ms.ph = 'hwind'; ms.t = 0; ms.dur = s.heavy[1]; ms.hitDone = false; ms.parried = false; ms.tok = {};
     if (G.game.time < (W.fastHeavyUntil || 0)) { ms.dur *= 0.5; W.fastHeavyUntil = 0; } // (溜め返し)
     G.sfx.mech('boltBack', 0, 0.35);
   }
@@ -939,14 +940,14 @@
       targets.set(e, false);
     }
     let hit = false;
-    const ck = W.cloakMark(); // (透明化: the whole of this swing)
+    const ck = W.cloakMark(), tok = ms.tok; // (透明化: the whole of this swing)
     if (targets.size && G.Classes) G.Classes.onMeleeHit(); // 連斬 (剣士): a swing that lands
     for (const [e, head] of targets) {
       hit = true;
       // attacking from behind: the enemy faces away from us
       const ef = V(Math.sin(e.yaw || 0), 0, Math.cos(e.yaw || 0)), toMe = P.pos.clone().sub(e.pos).setY(0).normalize();
       const backstab = !e.boss && ef.dot(toMe) < -0.3;
-      const info = { src: 'melee', heavy, backstab, head, headMul: s.headMul, part: head ? 'head' : 'body', dir: f.clone(), knock: s.knock * (heavy ? 1.8 : 1), pos: e.centerPos(), elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(P.melee), elBonus: G.Elem.coreDmg(P.melee), burn: !!s.burn, iceSlow: s.iceSlow || 0, critSlash: s.critSlash || 0, shieldMul: s.shieldMul, critBonus: s.critChance, lifesteal: s.lifesteal, ck };
+      const info = { src: 'melee', heavy, backstab, head, headMul: s.headMul, part: head ? 'head' : 'body', dir: f.clone(), knock: s.knock * (heavy ? 1.8 : 1), pos: e.centerPos(), elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(P.melee), elBonus: G.Elem.coreDmg(P.melee), burn: !!s.burn, iceSlow: s.iceSlow || 0, critSlash: s.critSlash || 0, shieldMul: s.shieldMul, critBonus: s.critChance, lifesteal: s.lifesteal, ck, tok };
       let d = dmg;
       if (heavy && s.trait === 'reap' && !e.boss && e.hp < e.maxHp * 0.25) { d = e.hp + e.shield + 1; info.forceCrit = info.forceExecute = true; }
       C.damageEnemy(e, d, info);
@@ -972,7 +973,7 @@
     }
     // heavy specials (with the weapon's own element, its 属性コア and its chance of a crit, as its blows have)
     if (heavy) {
-      const tr = s.trait, own = { el: G.Elem.wEl(P.melee), elBonus: G.Elem.coreDmg(P.melee), critBonus: s.critChance, ck };
+      const tr = s.trait, own = { el: G.Elem.wEl(P.melee), elBonus: G.Elem.coreDmg(P.melee), critBonus: s.critChance, ck, tok };
       if (tr === 'quake') {
         const pos = P.pos.clone();
         C.explode(pos, 4.8, dmg * 0.55, Object.assign({ src: 'melee', noFx: true, knock: 10, proc: true }, own));
@@ -1017,12 +1018,12 @@
           n++;
           const c = e.centerPos();
           G.fx.lightning(c.clone().add(V(U.rand(-1, 1), 14, U.rand(-1, 1))), c, 0xd8e4ff);
-          C.damageEnemy(e, dmg * 0.6, { src: 'melee', pos: c, el: 'volt', critBonus: s.critChance, shieldMul: 2, noMarker: true, ck });
+          C.damageEnemy(e, dmg * 0.6, { src: 'melee', pos: c, el: 'volt', critBonus: s.critChance, shieldMul: 2, noMarker: true, ck, tok });
         }
         if (n) { G.sfx.zap(o); G.fx.flash(o.clone().addScaledVector(f, 4), 0xc8d8ff, 40, 0.25, 14); P.addShake(0.4); }
       }
     }
-    if (heavy && G.Classes) G.Classes.onHeavy(o, f, dmg); // 飛燕 (剣士): the heavy blow's crescent flies on
+    if (heavy && G.Classes) G.Classes.onHeavy(o, f, dmg, tok); // 飛燕 (剣士): the heavy blow's crescent flies on
     if (heavy && W.onHeavy) W.onHeavy(o, f, dmg); // (a skill's on a heavy blow: 巨人化's 地裂き, ultimates.js)
     G.sfx.meleeHit(hit, def.mcat, heavy);
     if (hit) {
@@ -1045,10 +1046,10 @@
     }
     G.fx.beam(from, to, col, 0.18, 0.18);
   }
-  function throwDagger(s) {
+  function throwDagger(s, tok) {
     if (!P.meleeMode) return;
     const o = P.eyePos(), f = P.forward();
-    const p = G.combat.spawnProjectile({ kind: 'nail', pos: o.clone().addScaledVector(f, 0.6), vel: f.clone().multiplyScalar(70), grav: 4, owner: 'player', dmg: s.dmg * 0.8, radius: 0.12, pierce: 3, life: 3, headMul: 2, info: { src: 'melee', el: G.Elem.wEl(P.melee), elBonus: G.Elem.coreDmg(P.melee) } });
+    const p = G.combat.spawnProjectile({ kind: 'nail', pos: o.clone().addScaledVector(f, 0.6), vel: f.clone().multiplyScalar(70), grav: 4, owner: 'player', dmg: s.dmg * 0.8, radius: 0.12, pierce: 3, life: 3, headMul: 2, info: { src: 'melee', el: G.Elem.wEl(P.melee), elBonus: G.Elem.coreDmg(P.melee), tok } });
     G.sfx.swing(false, 'knife');
     return p;
   }

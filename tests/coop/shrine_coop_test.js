@@ -2,6 +2,7 @@
 // 試練の祠 in co-op (js/shrine.js, js/coop/sync.js): the stones left on the stand after a trial won, as players come and go.
 //   1. won with two in: a third comes in while the host still has its stone on the stand - quietly (no bell, no banner, no veil), the
 //      trial seen as won, the stones left free to choose
+//      (and one who has a stone's skill at its highest level cannot choose that stone; the others still can: 2)
 //   2. the two guests choose the same stone at once: one of them has it, the same on every screen
 //   3. the one who has it goes without taking it: the stone stands up on the stand again, the other can choose it; the one gone's faint
 //      stone is gone from the others' screens
@@ -60,6 +61,9 @@ const PORT = +process.env.COOP_PORT || 9910;
     await a.until("G.Shrine.st.phase === 'won'", 15000).catch(() => {});
     const w1 = await look(a);
     check(w1.ph === 'won' && w1.bn.includes('試練を越えた') && JSON.stringify(w1.free) === '[1,2]', `won on the guest who was there, with its banner; the stones 1 and 2 stand free (${JSON.stringify(w1)})`);
+    const mx = await J(a, "const SH = G.Shrine, st = SH.st, P = G.player, A = G.abilities, was = P.skills[1]; P.skills[1] = A.makeSlot(st.offers[1]); P.skills[1].lv = A.MAXLV; G.ui.showInteract(null); SH.prompt({ s: st.stones[1], claim: true }, { hit: () => true }); const el = G.ui.el.interact, r = { key: !!el.querySelector('.ip-key'), says: el.textContent.includes('最大レベル'), asked: G.game.state === 'modal' }; SH.claim(1); P.skills[1] = was || null; G.ui.showInteract(null); return r;");
+    await sleep(500);
+    check(!mx.key && mx.says && !mx.asked && Object.keys((await look(h)).as).length === 1, `a guest who has the skill of stone 1 at its highest level cannot choose it (${JSON.stringify(mx)})`);
 
     // 1. a third comes in while the host's stone still stands on the stand
     let b = await open('GuestB');

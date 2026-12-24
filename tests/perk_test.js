@@ -215,6 +215,11 @@ window.T = {
       w.mag = 1; C.onSlide(); const m1 = w.mag; w.mag = 1; C.onSlide(); const m2 = w.mag; T.step(4.1); C.onSlide(); const m3 = w.mag;
       P.sliding = true; const sp = C.spreadMul(0); P.sliding = false; const sp2 = C.spreadMul(0); T.clean(); return { m: [m1 === full, m2, m3 === full], sp, sp2 };`);
     check(tk.m.join() === 'true,1,true' && tk.sp === 0 && tk.sp2 === 1, `突撃兵 滑り込み: a slide begun reloads the gun (${tk.m}), once in 4 s; no spread in the slide (${tk.sp}, after: ${tk.sp2})`);
+    // (what the slide loads is a reload done, to 仕切り直し and 撃ち始め: only as rounds come back)
+    const tb = await J(p, `const C = G.Classes; const P = T.as('assault', ['assault_2a']); T.step(4.1); const w = P.weapon, full = G.weapons.stats(w).mag; for (const b of ['s_reloaddmg', 'h_firstb']) P.buffs.set(b, 1); P.recalc();
+      const go = (mag) => { w.mag = mag; P.temps.delete('s_reloaddmg'); P.buffState.h_firstb = {}; C.onSlide(); return P.temps.has('s_reloaddmg') + ' ' + (P.buffState.h_firstb.k || 0); };
+      const r = [go(full), go(1), go(1)]; for (const b of ['s_reloaddmg', 'h_firstb']) P.buffs.delete(b); P.temps.delete('s_reloaddmg'); P.recalc(); T.clean(); return r;`);
+    check(tb.join() === 'false 0,true 5,false 0', `突撃兵 滑り込み: 仕切り直し and 撃ち始め come of it, not with the magazine full, nor again within 4 s (${tb})`);
 
     // ---------------- 狙撃手
     const sn = await J(p, `const C = G.Classes, W = G.weapons; let P = T.as('sniper'); const st = () => C.state(); const w = P.weapons[0]; const s = W.stats(w);

@@ -1035,7 +1035,7 @@
     A.task(() => {
       if (!e.alive) return;
       const h0 = e.hp, at = e.centerPos();
-      C.damageEnemy(e, R.raw * k, { src: 'melee', sk: R.id, pos: at, dir: d.clone(), knock: 3 * k, elem: s.elem, elemChance: s.elemChance, el: R.el, burn: !!s.burn, iceSlow: s.iceSlow || 0, critSlash: s.critSlash || 0, shieldMul: s.shieldMul, critBonus: s.critChance, lifesteal: s.lifesteal });
+      C.damageEnemy(e, R.raw * k, { src: 'melee', sk: R.id, pos: at, dir: d.clone(), knock: 3 * k, elem: s.elem, elemChance: s.elemChance, el: R.el, burn: !!s.burn, iceSlow: s.iceSlow || 0, critSlash: s.critSlash || 0, shieldMul: s.shieldMul, critBonus: s.critChance, lifesteal: s.lifesteal, tok: R.tok || (R.tok = {}) }); // (one cast is one swing: melee.js ms.tok)
       if (!R.landed) { R.landed = true; if (G.Classes) G.Classes.onMeleeHit(); G.buffs.emit('onMeleeHit', { heavy: false }); if (P.addShake) P.addShake(0.1); } // 連斬 +1 (剣士), once a cast; the blows landing behind you felt as they fall
       G.fx.blood(at, d, e.bloodColor || 0x6a0a0a, Math.round(12 * k));
       G.fx.sparks(at, d, Math.round(5 * k), 0xffe2b0, 5);

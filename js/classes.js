@@ -184,6 +184,7 @@
     if (st.noReload || (W.isHeat && W.isHeat(w)) || w.mag >= st.mag) return;
     w.mag = st.mag; w.reloading = false; w.reloadT = 0;
     s.slideLdT = now() + DASH.slideCd; s.slideLd = 1;
+    G.buffs.emit('onReloadEnd', { weapon: w }); // (a reload done, to the boons that wait for one: 仕切り直し, 撃ち始め)
     if (G.sfx.mech) G.sfx.mech('magIn', 0, 0.45);
   };
   // 突撃兵 畳みかけ: the gauge full, every blow stronger. 術士 臨界: its stacks. 狙撃手 鷹の目: a gun's hit farther off, stronger
@@ -425,13 +426,14 @@
     if (s.pyT != null && t - s.pyT < lock && !s.pyOk) return;
     s.pyT = t; s.pyOk = false;
   };
+  let pyTok = null;
   CL.parry = function (amount, info) {
     if (!CL.has('blade_2a') || info.fixed || (info.src !== 'melee' && info.src !== 'ranged')) return false;
     if (G.Duel && G.Duel.mine && G.Duel.mine()) return false;
     const P = G.player, s = S(), t = now(), win = G.Duel ? G.Duel.win() : 0.3;
     if (s.pyT == null || t < s.pyT || t - s.pyT > win) return false;
     if (s.pyOk && t - (s.pyOkT || 0) > 0.15) return false; // (one press: the blows that land together with the first one)
-    s.pyOk = true; s.pyOkT = s.pyOkT && t - s.pyOkT <= 0.15 ? s.pyOkT : t;
+    s.pyOk = true; if (!(s.pyOkT && t - s.pyOkT <= 0.15)) { s.pyOkT = t; pyTok = {}; } // (pyTok: what one press gives back is one swing, however many it answers - melee.js ms.tok)
     const a = info.attacker, from = (a && a.centerPos ? a.centerPos() : null) || info.pos || P.pos.clone().add(P.forward());
     const at = P.pos.clone(); at.y += 1.3; at.lerp(from, 0.35);
     G.fx.sparks(at, null, 26, 0xffd860, 10); G.fx.sparks(at, null, 10, 0xffffff, 6); G.fx.flash(at, 0xffe0a0, 40, 0.15, 7);
@@ -441,13 +443,13 @@
     if (info.src === 'melee' && a && a.alive && a.isEnemy && !a.ally) {
       const ms = G.weapons.meleeStats(P.melee), d = a.pos.clone().sub(P.pos).setY(0);
       if (d.lengthSq() > 1e-6) d.normalize();
-      G.combat.damageEnemy(a, ms.dmg * ms.heavy[0] * 2, { src: 'melee', heavy: true, pos: a.centerPos(), dir: d, knock: 7, parried: true });
+      G.combat.damageEnemy(a, ms.dmg * ms.heavy[0] * 2, { src: 'melee', heavy: true, pos: a.centerPos(), dir: d, knock: 7, parried: true, tok: pyTok });
     }
     return true;
   };
   // ---- 飛燕 (剣士): the heavy blow sends a crescent of its edge flying 12 m on (through foes, 60% of the blow); it breaks on a wall
   const slashes = [];
-  CL.onHeavy = function (o, f, dmg) {
+  CL.onHeavy = function (o, f, dmg, tok) {
     if (!CL.has('blade_2b')) return;
     const P = G.player, dir = f.clone();
     const pitch = Math.max(-0.45, Math.min(0.45, Math.asin(Math.max(-1, Math.min(1, dir.y)))));
@@ -458,7 +460,7 @@
     const tilt = (Math.random() < 0.5 ? -1 : 1) * (0.25 + Math.random() * 0.2);
     if (G.vfx.skySlash) G.vfx.skySlash(start, dir, L, 32, col, wh ? 1 : 0, tilt);
     if (G.sfx.skySlash) G.sfx.skySlash(); else G.sfx.whoosh(0.4, 1.0);
-    slashes.push({ p: start, d: dir, L, s: 0, dmg: dmg * 0.6, hit: new Set(), area: G.game.area, col, tilt });
+    slashes.push({ p: start, d: dir, L, s: 0, dmg: dmg * 0.6, hit: new Set(), area: G.game.area, col, tilt, tok }); // (tok: the swing it came of, melee.js)
   };
   function slashTick(dt) {
     for (let i = slashes.length - 1; i >= 0; i--) {
@@ -472,7 +474,7 @@
         const near = a.clone().addScaledVector(ab, t), off = c.clone().sub(near);
         if (Math.abs(off.y) > 1.1 + (e.height || 1.8) * 0.4 || Math.hypot(off.x, off.z) > 1.15 + (e.radius || 0.5)) continue;
         q.hit.add(e);
-        G.combat.damageEnemy(e, q.dmg, { src: 'melee', pos: c, dir: q.d.clone(), knock: 4, swallow: true });
+        G.combat.damageEnemy(e, q.dmg, { src: 'melee', pos: c, dir: q.d.clone(), knock: 4, swallow: true, tok: q.tok });
         G.fx.sparks(c, null, 16, q.col, 8); G.fx.sparks(c, null, 6, 0xffffff, 5);
         if (G.vfx.slash) G.vfx.slash(c, q.d, 0.95, 1.5, q.col, { dur: 0.16, tilt: q.tilt * 2.4, tail: 0.8 });
         if (G.sfx.meleeHit) G.sfx.meleeHit(true, 'blade', false);

@@ -3,8 +3,8 @@
 // every upgrade of a skill, set off on the rival (versus.js: a foe that is a guardian to what asks, held and thrown as a player is) and again on a
 // stand-in for a guardian, who stands in the same place; the skills also on a common foe, for what holds one. What works on a guardian works on the
 // rival; what holds a common foe holds the rival; what is set down or called up hits one who runs about. Then two players: the turret and the raised
-// on one who runs, the decoy that draws them off, the one nobody sees. And what a boon does as an area begins, at the beginning of each bout; what a
-// pact costs its holder.
+// on one who runs, the decoy that draws them off, the one nobody sees. And what a boon does as an area begins, at the beginning of each bout; what
+// 諸刃の剣 costs its holder.
 //   node tests/coop/vsall_test.js [part ...]      parts: skills boons upgrades moving kill open two (all of them if none is named; about 10 min)
 //   VSALL=text: only the names with that in them, told in full
 const R = require('./vs_rig');
@@ -209,9 +209,8 @@ function wrong(id, r) {
       for (const k of ['second', 'third']) { const r = await next(); check(r.n === 1 && r.ph === 'fight' && r.horn && r.hid && r.os >= 30 && r.frags === 1, `the ${k} bout begins with what an area's beginning brings, one grenade more and no more than one ${JSON.stringify(r)}`); }
       const c = await p.J(`(() => { const P = G.player, C = G.combat, b = G.Dev.versus.bots()[0], e = G.Coop.VS.rival(), two = G.BUFFS.find((q) => q.mods && q.mods.enemyHp > 0 && !q.curse), v = two.mods.enemyHp, m0 = Math.random; P.buffs.clear(); P.temps.clear(); P.buffs.set(two.id, 1); Math.random = () => 0.99;
         const deal = () => { P.recalc(); b.max = 1e6; b.hp = 1e6; e._acc = 0; C.damageEnemy(e, 1000, { src: 'bullet', noBuffs: true }); __vc.step(20); return 1e6 - b.hp; }; const a = deal(); two.mods.enemyHp = 0; const z = deal(); two.mods.enemyHp = v; Math.random = m0;
-        const shot = (f) => { G.Coop.players.get(e.rid)._vf = f; return C.spawnProjectile({ kind: 'orb', pos: P.chestPos(), vel: new THREE.Vector3(0, 0, -20), owner: 'player', dmg: 1, radius: 0.1, life: 1, info: { src: 'skill' } }).rate || 1; };
-        return { id: two.id, k: z / a, v, slow: shot(0), fast: shot(1), two: shot(2) }; })()`);
-      check(Math.abs(c.k - 1 - c.v) < 0.03, `one who holds ${c.id} deals less by what its foes have more ${JSON.stringify(c)}`); check(c.slow === 1 && Math.abs(c.fast - 1.25) < 1e-6 && Math.abs(c.two - 1.5625) < 1e-6, 'what is shot at a holder of the pact of fangs comes faster');
+        return { id: two.id, k: z / a, v }; })()`);
+      check(Math.abs(c.k - 1 - c.v) < 0.03, `one who holds ${c.id} deals less by what its foes have more ${JSON.stringify(c)}`);
       check(!p.errs.length, 'no errors ' + p.errs.slice(0, 3).join(' | ').slice(0, 400)); await p.close();
     }
     for (const p of P) await p.close();

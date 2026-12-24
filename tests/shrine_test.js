@@ -12,7 +12,7 @@
 //      - built twice from the same seed, it is the same (where it stands, every collider); the area's own colliders are the ones built
 //        without it (it is added after them), and the area's draw of foes (GM.arng) is not drawn from
 //   2. The trial, in a running game (one field): the stand's three skills (none ミシック, none you have, no two the same), the bell on
-//      the compass; begun: the fence's walls up, the foes marked as the shrine's (outside the area's count and its save), the timer;
+//      the compass; the stone of a skill you have at its highest level by then says so and is not to be chosen; begun: the fence's walls up, the foes marked as the shrine's (outside the area's count and its save), the timer;
 //      killed in time: won, the chosen stone on the stand, the fence down, taken into a free slot; out of time: lost, its foes gone, no
 //      stone, dark; a run resumed with the trial won and the stone not taken: it stands on the stand again.
 //      The last wave's elite is given a skill that shoots (火球, js/foeskill.js) and made to use it before it falls: a skilled foe in
@@ -221,6 +221,12 @@ function inPage() {
     const k0 = await J(p, 'const O = G.game.objective; return { killed: O ? O.killed : 0, total: O ? O.total : 0 };');
     // begun: the call, then the fence and the first foes
     await p.eval(toStand);
+    // a skill you have at its highest level: its card says so and holds no key, and its trial is not to be begun; one level below it, it is asked
+    const mx = await J(p, `const SH = G.Shrine, st = SH.st, P = G.player, GM = G.game, A = G.abilities, was = P.skills[1], out = {};
+      for (const lv of [A.MAXLV, A.MAXLV - 1]) { P.skills[1] = A.makeSlot(st.offers[0]); P.skills[1].lv = lv; G.ui.showInteract(null); SH.prompt({ s: st.stones[0] }, { hit: () => true });
+        const el = G.ui.el.interact; out[lv === A.MAXLV ? 'top' : 'below'] = { key: !!el.querySelector('.ip-key'), says: el.textContent.includes('最大レベル'), asked: GM.state === 'modal' }; G.ui.clearScreen(); GM.state = 'playing'; }
+      P.skills[1].lv = A.MAXLV; SH.request(0); out.phase = st.phase; P.skills[1] = was || null; G.ui.showInteract(null); return out;`);
+    check(!mx.top.key && mx.top.says && !mx.top.asked && mx.phase === 'idle' && mx.below.key && !mx.below.says && mx.below.asked, `the stone of a skill at its highest level is not to be chosen, one level below it is (${JSON.stringify(mx)})`);
     await p.eval('G.Shrine.begin(1, G.Shrine.me()); 1');
     const b0 = await J(p, "const st = G.Shrine.st; return { phase: st.phase, rec: G.game.run.ordeal && G.game.run.ordeal.s, hud: !!document.getElementById('ordeal-hud') };");
     check(b0.phase === 'call' && b0.rec === 'fight', `chosen: the bell, the call (${b0.phase}), the run's record says the trial is on (${b0.rec})`);

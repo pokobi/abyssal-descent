@@ -1249,11 +1249,10 @@
   // (a field's own guardian: runplan.js R.FIELD_BOSS. Not def.field, which the older ones that fight on open ground carry too - they have
   // the blasts of their own fall, and would get these on top)
   BS.ownHall = (b) => !!(b && b.def && G.Run && Object.values(G.Run.FIELD_BOSS || {}).includes(b.def.id));
-  // 激昂の誓い: the wait between a guardian's attacks runs out 1.25 times as fast for each one taken (-20%, as the lesser foes' own:
-  // enemies.js). What its update took off the wait - its own, each of the twins', its copies' - is taken off again by the rest; the attacks
-  // and their warnings are as long as ever by it. The extra's guardians wait less in the same way (runplan.js R.GUARD)
+  // the extra's guardians wait less between their attacks (runplan.js R.GUARD). What its update took off the wait - its own, each of the
+  // twins', its copies' - is taken off again by the rest; the attacks and their warnings are as long as ever by it
   const hurried = function (b, dt) {
-    const n = G.Toll ? G.Toll.n('pact_fury', b) : 0, gd = G.Run.guard && G.Run.guard(b), k = Math.pow(1.25, n) / (gd ? gd.rest : 1) - 1;
+    const gd = G.Run.guard && G.Run.guard(b), k = 1 / (gd ? gd.rest : 1) - 1;
     if (!(k > 0)) return b.update(dt);
     const who = [b].concat(b.K || [], b.clones || []), was = who.map((o) => o.cd), w2 = b.cd2, r = b.update(dt);
     { const d = w2 - b.cd2; if (d > 0 && d < dt * 8 && b.cd2 > 0) b.cd2 -= d * k; } // (the upper body of the one of the great halls has a wait of its own)

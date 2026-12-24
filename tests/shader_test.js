@@ -258,13 +258,14 @@ const PAGE = fs.readFileSync(path.join(__dirname, 'shader_page.js'), 'utf8');
         await settle(); await step('after revive', 'G.game.dev = { god: true, speed: 1 }; WP.play(); return 1', 1500);
         ran = [died === 'down', 'hurt by 10 elements, then down (' + died + ')'];
       } else if (g === 'anoms') {
-        // each anomaly of the depths, made certain (its pact) and the only one drawn: entered, fought in, the area cleared (the darkness lifts)
+        // each anomaly of the depths, the only one there is to draw, in the next area whose seed draws one (0.3: the least chance the depths
+        // have, depth.js D.startArea): entered, fought in, the area cleared (the darkness lifts)
         let n = 60; const got = [], want = ['darkness', 'meteor', 'stalker', 'miasma'];
         let dark = '';
         await p.eval('WP.anoms = true; 1');
         for (const id of want) {
-          await step('anom ' + id, `const D = G.Depth; D._A = D._A || D.ANOMS; D.ANOMS = D._A.filter((a) => a.id === '${id}'); const T = G.Toll; T._n0 = T._n0 || T.n; T.n = function (k) { return k === 'pact_anomaly' ? 1 : T._n0.apply(this, arguments); }; return 1`, 0);
-          n += 1; await enter('grave', 'combat', n);
+          await step('anom ' + id, `const D = G.Depth; D._A = D._A || D.ANOMS; D.ANOMS = D._A.filter((a) => a.id === '${id}'); return 1`, 0);
+          n = await p.eval(`(() => { let a = ${n + 1}; while (a < ${n + 80} && new G.RNG((G.game.seed ^ G.U.hashStr('anom' + a + 'combat')) >>> 0).next() >= 0.3) a++; return a; })()`); await enter('grave', 'combat', n);
           got.push(await step('anom ' + id + ' in', "const A = G.Depth.cur; if (A && A.stalkT) A.stalkT = 2; return A ? A.list.join(',') : 'none'", 6000));
           if (id === 'darkness') {
             // (in the dark the hands and what they hold are drawn without the reflections: each kind of thing held once. WP.reset takes
@@ -282,7 +283,7 @@ const PAGE = fs.readFileSync(path.join(__dirname, 'shader_page.js'), 'utf8');
           await step('anom ' + id + ' clear', "WP.killAll('bullet'); if (!G.game.areaCleared) G.game.clearArea({}); return 1", 3500);
           await step('anom ' + id + ' boon', 'G.ui._buffApi && G.ui._buffApi.pick(0); WP.play(); return 1', 1200);
         }
-        await step('anoms off', 'const D = G.Depth, T = G.Toll; if (D._A) D.ANOMS = D._A; if (T._n0) { T.n = T._n0; T._n0 = null; } WP.anoms = false; return 1', 0);
+        await step('anoms off', 'const D = G.Depth; if (D._A) D.ANOMS = D._A; WP.anoms = false; return 1', 0);
         const s = seen(got.map((x, i) => (String(x).split(',').includes(want[i]) ? want[i] : x)), want, 'the 4 anomalies');
         ran = [s[0] && dark === 'dark', s[1] + ', the darkness still dark after all was held in it (' + dark + ')'];
       } else if (g === 'world') {

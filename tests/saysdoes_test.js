@@ -8,7 +8,7 @@
 // And those stronger than their words (2026-12-23, the user's: down to the words): (n) 金剛 stores half of what the guard took, once; (o) 万病 is +50%
 //  on burning and on poison, once; (p) 喰魂の大鎌's layers count in its own blows only.
 // Up to their words: (q) 王の印章 crowns the same foe again once its mark is out; (r) 元素の王 on 沸騰 and 熱融, once; (s) 武器の真髄's blade adds to the
-//  chance of a crit; (t) 回避本能 runs its second from the slide's end; (u) イージス waits for a blow; (v) 激昂の誓い shortens a guardian's wait too.
+//  chance of a crit; (t) 回避本能 runs its second from the slide's end; (u) イージス waits for a blow.
 // Rockets and launchers: (w) their blasts crit, one draw a blast, by the gun's parts and yours, a hand's throw as before; (x) they take no part that
 //  does nothing on them, and a save's comes back to the stash; (y) the gun's boons count a blast once, by what it was fired with; (z) range is speed.
 // Boons that undid each other: (A) the pile driver reaches 14 m at most, its ring and its blow alike; (B) 毒爆 bursts at the most stacks there are;
@@ -17,6 +17,8 @@
 //  they land; (F) 鉄鎖 draws a foe in to just before you, past you never, through a wall never; (G) a shadow shoots half your shot; (H) 透明化's sure
 //  crit is on the whole of one attack, 暗殺術 with it, and on no other; (I) 刃の追加 cuts oftener; (J) 乱反射 on bolts and nails; (K) 鮮血 / 貪食 / 血の奔流
 //  heal to 8% at once, nothing else over 5%; (L) the kit's own parts sell for 0 wherever they are, a save old or new; (M) EMP's 2.5 s; (N) 防弾盾 counts.
+// Settled on 2026-12-25: (O) 抜刀術 and 受け流し are on every foe of the one swing, and on no other; (P) 手応え and 冴え come once a shot, however many
+//  pellets or foes, once a swing, and once a moment of anything else.
 //   node tests/saysdoes_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -152,10 +154,6 @@ const PORT = +process.env.COOP_PORT || 9867;
     const u = await J(p, "const GM = G.game, C = G.combat, P = T.clear([['d_aegis', 1]]); GM.dev = null; const s = (P.buffState.d_aegis = { ready: true, t: 0 }), take = (i) => { P.invulnT = 0; P.hp = P.stats.maxHp; C.damagePlayer(5, i); return [s.ready, P.hp < P.stats.maxHp]; }; return { dot: take({ src: 'dot' }), fall: take({ src: 'fall' }), lava: take({ src: 'aoe', tick: true }), leak: take({ src: 'react', fixed: true }), blow: take({ src: 'melee' }) };");
     check([u.dot, u.fall, u.lava, u.leak].every((v) => v[0] && v[1]) && !u.blow[0] && !u.blow[1], `(u) held through ticks and a fall, spent on a blow (${JSON.stringify(u)})`);
 
-    // ---- (v) 激昂の誓い
-    const v = await J(p, "const B = G.bosses, was = B.active; const gap = (ids) => { T.clear(ids); const b = B.active = { cd: 3, pos: G.player.pos.clone(), update(dt) { this.cd -= dt; } }; let n = 0; while (b.cd > 0 && n < 999) { B.update(0.016); n++; } return n * 0.016; }; try { const a = gap(), b = gap([['pact_fury', 1]]); return { a: +a.toFixed(2), b: +b.toFixed(2), k: +(b / a).toFixed(2) }; } finally { B.active = was; T.clear(); }");
-    check(Math.abs(v.k - 0.8) < 0.02, `(v) a guardian's wait is a fifth shorter (${JSON.stringify(v)})`);
-
     // ---- (w) crits of a rocket and a launcher's round
     await p.eval(`T.round = (id, atts, gren, mag) => { const W = G.weapons, C = G.combat, P = G.player, w = W.make(id); Object.assign(w.atts, atts || {}); w.ver++; if (mag !== undefined) w.mag = mag; let b = null; const sp = C.spawnProjectile; C.spawnProjectile = (o) => { b = o; return o; };
         try { W.fireProjectile(w, gren ? Object.assign({}, W.stats(w), { glRound: gren }) : W.stats(w), P.eyePos(), P.eyePos(), P.forward()); } finally { C.spawnProjectile = sp; } return b; };
@@ -280,6 +278,22 @@ const PORT = +process.env.COOP_PORT || 9867;
     // ---- (N) 防弾盾
     const N1 = await J(p, `const C = G.combat, W = G.weapons, GM = G.game, P = T.up(), was = [P.cls, P.perks, W.adsT, GM.dev, GM.run.dmgTaken, P.hp]; const f = P.forward(), at = P.pos.clone().addScaledVector(f, 5); try { P.cls = 'heavy'; P.perks = ['heavy_2a']; P._cs = null; P.recalc(); P.hp = P.stats.maxHp; GM.dev = null; P.invulnT = 0; W.adsT = 1; P.adsActive = true; const hp = P.hp, up = G.Classes.shieldUp(), sh = () => (P._cs && P._cs.shHp); GM.run.dmgTaken = 0; C.damagePlayer(20, { src: 'ranged', pos: at }); return { up, held: +(P.stats.maxHp * 0.6 - P._cs.shHp).toFixed(2), lost: +(hp - P.hp).toFixed(2), taken: +GM.run.dmgTaken.toFixed(2) }; } finally { P.cls = was[0]; P.perks = was[1]; W.adsT = was[2]; P.adsActive = false; GM.dev = was[3]; GM.run.dmgTaken = was[4]; P._cs = null; P.recalc(); P.hp = Math.min(was[5], P.stats.maxHp); T.down(); }`);
     check(N1.up && N1.lost === 0 && N1.taken > 10 && N1.taken === N1.held, `(N) what the shield takes is damage taken (${JSON.stringify(N1)})`);
+
+    // ---- (O) 抜刀術 and 受け流し
+    const O1 = await J(p, `const W = G.weapons, P = G.player, was = P.meleeMode, one = (id) => { T.up(id ? [[id, 1]] : []); try { const es = [T.put('brute_normal', 1.9, 0, -0.5), T.put('brute_normal', 1.9, 0, 0.5)]; T.stand(); P.meleeMode = true; W.melee.equip(true); W.ms.ph = 'idle'; W.ms.combo = 0;
+        W.meleeDrawT = G.game.time; W.quickUsed = false; if (id === 'k_parryhit') G.buffs.emit('onGuard', { cut: 1, amount: 1 });
+        const go = () => { const h = es.map((e) => e.hp); P.stats.critChance = -9; G.input.mouse[0] = true; for (let i = 0; i < 90; i++) { W.updateMeleeMode(1 / 60); G.input.mouse[0] = false; } return es.map((e, i) => h[i] - e.hp); }; return [go(), go()]; } finally { G.input.mouse[0] = false; T.down(); } };
+      try { const z = one(null), k = (id) => one(id).map((s, i) => s.map((v, j) => +(v / z[i][j]).toFixed(2))); return { base: z.flat().every((v) => v > 0), draw: k('k_quickdraw'), guard: k('k_parryhit') }; } finally { P.meleeMode = was; W.melee.equip(!!P.meleeMode); W.dirty = true; P.recalc(); }`);
+    check(O1.base && [O1.draw, O1.guard].every((q) => q[0][0] > 1.2 && q[0][0] === q[0][1] && q[1].every((v) => v === 1)) && O1.draw[0][0] > 1.7, `(O) a swing at two: both struck the harder, by the next neither [the first swing, the second] (${JSON.stringify(O1)})`);
+
+    // ---- (P) 手応え and 冴え
+    const P1 = await J(p, `const C = G.combat, W = G.weapons, P = G.player, t0 = G.game.time, was = [P.weapons, P.wIdx, P.meleeMode], h0 = C.heal, c0 = C.cdReduce, r = {}; let h = 0, c = 0; const got = (n) => { const a = [n, h, c]; h = c = 0; return a; };
+      const up = (at) => { T.up([['h_critheal', 1], ['h_critcd', 1]]); h = c = 0; C.heal = () => { h++; }; C.cdReduce = () => { c++; }; const es = at.map(([d, s]) => T.put('brute_normal', d, 0, s)); T.stand(); return es; }, down = () => { C.heal = h0; C.cdReduce = c0; T.down(); };
+      const gun = (id, at, over) => { up(at); try { const w = W.make(id); w.mag = 9; P.weapons = [w]; P.wIdx = 0; const s = Object.assign({}, W.stats(w), { spread: 0, adsSpread: 0, doubleShot: 0 }, over), go = () => { P.stats.critChance = 9; const L = T.blows(() => { W.shoot(w, s); for (let i = 0; i < 90; i++) C.update(1 / 60); }).filter((q) => !q[2].proc && q[2].src === 'bullet'); return got(L.length); }; return [go(), go()]; } finally { down(); } };
+      const blade = () => { up([[1.9, -0.5], [1.9, 0.5]]); try { P.meleeMode = true; W.melee.equip(true); const go = () => { P.stats.critChance = 9; const L = T.blows(() => { G.input.mouse[0] = true; for (let i = 0; i < 90; i++) { W.updateMeleeMode(1 / 60); G.input.mouse[0] = false; } }).filter((q) => q[2].src === 'melee' && !q[2].proc); return got(L.length); }; return [go(), go()]; } finally { G.input.mouse[0] = false; down(); } };
+      const skill = () => { const es = up([[4, -1], [4, 0], [4, 1]]); try { return [0, 1].map(() => { G.game.time += 0.5; P.stats.critChance = 9; for (const e of es) C.damageEnemy(e, 10, { src: 'skill' }); return got(3); }); } finally { G.game.time = t0; down(); } };
+      try { r.pellets = gun('g_breacher', [[2.5, 0]]); r.doubled = gun('g_breacher', [[2.5, 0]], { doubleShot: 1 }); r.through = gun('a_ranger', [[4, 0], [6, 0], [8, 0]], { pierce: 3 }); r.bolt = gun('c_hunter', [[4, 0], [6, 0], [8, 0]], { pierce: 3 }); r.blade = blade(); r.skill = skill(); } finally { P.weapons = was[0]; P.wIdx = was[1]; P.meleeMode = was[2]; W.melee.equip(!!P.meleeMode); W.dirty = true; P.recalc(); } return r;`);
+    check(Object.values(P1).every((q) => q.every((v) => v[0] > 1 && v[1] === 1 && v[2] === 1)), `(P) one shot, one swing, one moment of a skill: once each, the next again [blows, 手応え, 冴え] (${JSON.stringify(P1)})`);
 
     check(!p.errs.length, 'no errors ' + p.errs.join(' | ').slice(0, 400));
   } catch (e) { fails.push(String(e)); console.error(e); } finally { ch.close(); srv.close(); }

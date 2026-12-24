@@ -1,5 +1,5 @@
 'use strict';
-// v2.0 "Depth" systems: enemy mutations, area anomalies and abyssal pacts.
+// v2.0 "Depth" systems: enemy mutations and area anomalies.
 // Difficulty past the early game comes from new behaviour rather than bigger numbers.
 (function () {
   const D = (G.Depth = {});
@@ -41,18 +41,17 @@
   D.mutChance = function (n) {
     if (n < 12) return 0;
     let p = Math.min(0.8, (n - 11) * 0.035);
-    { const k = G.Toll.n('pact_mutate'); if (k) p = Math.min(0.95, p + 0.25 * k); }
     if (GM.stage === 'cursed') p = Math.min(0.95, p + 0.2);
     return p;
   };
-  D.mutCount = (n) => 1 + (n >= 30 ? 1 : 0) + (n >= 55 ? 1 : 0) + G.Toll.n('pact_merciless');
+  D.mutCount = (n) => 1 + (n >= 30 ? 1 : 0) + (n >= 55 ? 1 : 0);
 
   D.onSpawn = function (e, opts) {
     const n = G.Run.depthArea(GM.area);
     if (opts && opts.noMut) return;
     // from the depth where mutations begin (area 12) an elite always carries one (what the old elite traits were), on top of the ordinary draw;
     // before that an elite is the plain tougher kind
-    const rolled = Math.random() < D.mutChance(n) || (G.Toll.n('pact_merciless') > 0 && n >= 12);
+    const rolled = Math.random() < D.mutChance(n);
     const eliteMut = e.elite && n >= 12;
     if (!rolled && !eliteMut) return;
     const pool = U.shuffle(D.MUTS.slice());
@@ -454,13 +453,10 @@
     const A = (D.cur = { list: [], t: 0 });
     if (!COMBAT_KINDS.includes(kind) || kind === 'trial') return;
     n = G.Run.depthArea(n);
-    let chance = n < 14 ? 0 : Math.min(0.75, 0.3 + (n - 14) * 0.025);
-    if (G.Toll.n('pact_anomaly')) chance = 1;
+    const chance = n < 14 ? 0 : Math.min(0.75, 0.3 + (n - 14) * 0.025);
     // drawn from the run seed and the area, so entering the same area again (a soul lantern restarts it) gives the same anomaly
     const rng = new G.RNG((GM.seed ^ U.hashStr('anom' + GM.area + kind)) >>> 0);
     if (rng.next() < chance) A.list.push(D.ANOMS[Math.floor(rng.next() * D.ANOMS.length)].id);
-    if (G.Toll.n('pact_night') && !A.list.includes('darkness')) A.list.push('darkness');
-    if (G.Toll.n('pact_hunted') && !A.list.includes('stalker')) A.list.push('stalker');
     if (!A.list.length) return;
     for (const id of A.list) { G.save.mark('items', 'anom_' + id); D['start_' + id] && D['start_' + id](A); }
     const names = A.list.map((id) => D.ANOM_BY_ID[id].icon + ' ' + D.ANOM_BY_ID[id].name).join('　');
@@ -507,7 +503,7 @@
     A.dark.spot = spot;
   };
   D.start_meteor = function (A) { A.meteorT = 4; };
-  D.start_stalker = function (A) { A.stalkT = G.Toll.n('pact_hunted') && !A.list.includes('stalker') ? 50 : 40; };
+  D.start_stalker = function (A) { A.stalkT = 40; };
   D.start_miasma = function (A) {
     A.fogs = [];
     const w = G.world;
@@ -561,15 +557,6 @@
     }
     if (cleared && A.fogs) for (const f of A.fogs) f.g.children.forEach((s) => { s.material.opacity = Math.max(0, s.material.opacity - dt * 0.4); });
     if (cleared && A.stalker && A.stalker.alive) { A.stalker.invuln = false; A.stalker.hp = 0; C.killEnemy(A.stalker, { src: 'clear', proc: true }, 0); }
-  };
-
-  // ---------------------------------------------------------------- pacts
-  D.offerPact = function (after) {
-    GM.offerBuffs(false, {
-      filter: (b) => b.cat === 'pact', title: 'ABYSSAL PACT', sub: '深淵は代償を求める — 誓いを1つ結べ　|　必須・報酬付き', noReroll: true,
-      onPicked: (b) => { if (b.id === 'pact_merciless') { P.revives++; G.ui.toast('🪔 魂の灯火が1つ灯った', 'good'); } },
-      after,
-    });
   };
 
   // codex entries (mutations & anomalies are "discovered" when first met)

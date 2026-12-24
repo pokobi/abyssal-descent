@@ -1936,7 +1936,7 @@
   UI.gainClear = function () { gainQ.length = 0; const h = document.getElementById('gain-host'); if (h) h.textContent = ''; };
   function gainKind(o) {
     // [style, tag, family label]: boons (permanent blessings) and gear (things you carry / use) look clearly different
-    if (o.kind === 'buff') return o.curse || o.cat === 'curse' ? ['curse', '呪いを受けた', '呪い CURSE'] : o.cat === 'relic' ? ['boon relic', '遺物を獲得', '遺物 RELIC'] : o.cat === 'pact' ? ['curse', '誓いを結んだ', '誓約 PACT'] : ['boon', '加護を獲得', '加護 BOON'];
+    if (o.kind === 'buff') return o.curse || o.cat === 'curse' ? ['curse', '呪いを受けた', '呪い CURSE'] : o.cat === 'relic' ? ['boon relic', '遺物を獲得', '遺物 RELIC'] : ['boon', '加護を獲得', '加護 BOON'];
     if (o.kind === 'item') return ['gear', o.cat === 'grenade' ? '投擲物を獲得' : 'アイテムを獲得', o.cat === 'grenade' ? '投擲物 THROWABLE' : 'アイテム ITEM'];
     if (o.kind === 'weapon') return ['gear', '武器を獲得', '武器 WEAPON'];
     if (o.kind === 'melee') return ['gear', '近接武器を獲得', '近接武器 MELEE'];

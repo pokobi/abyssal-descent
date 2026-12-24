@@ -1607,10 +1607,10 @@
     const save = st.infAmmo > 0 || Math.random() < s.ammoSave;
     if (s.heat) W.heatShot(w, s, save); else if (!save) w.mag--;
     w._dry = false; // (W.startReload)
-    // a grenade launcher's round is one of your throwables, the one chosen with T: one is used a shot (W.glLoad)
+    // a grenade launcher's round is one of your throwables, the one chosen with T: one is used a shot (W.glLoad), none by a shot that costs no round
     if (w.def.arch === 'gl') {
       const gid = G.abilities.grenPick();
-      if (gid) { G.abilities.grenSpend(gid); s = Object.assign({}, s, { glRound: gid }); G.buffs.emit('onGrenade', { id: gid, gl: true }); G.ui.refreshItems(); }
+      if (gid) { if (!save) G.abilities.grenSpend(gid); s = Object.assign({}, s, { glRound: gid }); G.buffs.emit('onGrenade', { id: gid, gl: true }); G.ui.refreshItems(); }
     }
     P.lastShotT = t;
     const o = G.camera.position.clone();
@@ -1627,18 +1627,19 @@
     // 魔弾の引き金: a crit leaves the next shot a sure crit
     if (s.critChain && w.critNext) { w.critNext = false; s = Object.assign({}, s, { forceCrit: true }); }
     if (s.critChain) s = Object.assign({}, s, { crTok: { hit: false } }); // (this shot's: its hits count once among them, critRun)
+    s = Object.assign({}, s, { tok: {} }); // (this shot's mark, info.tok: every pellet, every foe it goes through, its blasts and its bounces carry it, for the boons that count a shot once)
     { const m = W.cloakMark(); if (m) s = Object.assign({}, s, { ck: m }); }
     // 蒼海 (tide): aimed at a foe with water on it, every pellet goes to the centre
     let tideLock = false;
     if (w.def.trait === 'tide') { const th = G.enemies.raycast(o, fwd, 45, 0.3); if (th && G.Elem.auraOf(th.e) === 'water') tideLock = true; }
-    const sets = doubled ? 2 : 1, fan = W.fanOf(s);
+    const sets = doubled ? 2 : 1, fan = W.fanOf(s), tok2 = {}; // (tok2: 時穿ちの引鉄's second shot has a mark of its own)
     for (let k = 0; k < sets; k++) for (let i = 0; i < pellets; i++) {
       const dir = tideLock ? coneDir(fwd, THREE.MathUtils.degToRad(0.4)) : coneDir(fwd, THREE.MathUtils.degToRad(spreadDeg + (k ? 0.6 : 0)));
       if (s.proj) W.fireProjectile(w, s, muzzle, o, dir);
       else W.traceShot(w, s, o, dir, muzzle, pellets);
       if (fan) W.fanRounds(w, fan, o, dir, muzzle, pellets); // (弾幕)
       // 時穿ちの引鉄: the same round again along the same line, 0.5 s later
-      if (s.echoShot) { const o2 = o.clone(), d2 = dir.clone(), m2 = muzzle.clone(), s2 = Object.assign({}, s, { dmg: s.dmg * 0.6, echoShot: 0, critChain: 0, ck: null }), area = G.game.area; setTimeout(() => { if (!G.game || G.game.area !== area || P.dead) return; if (s2.proj) W.fireProjectile(w, s2, m2, o2, d2); else W.traceShot(w, s2, o2, d2, m2, pellets); G.fx.flash(m2, 0xb0a0ff, 20, 0.06, 6); }, 500); }
+      if (s.echoShot) { const o2 = o.clone(), d2 = dir.clone(), m2 = muzzle.clone(), s2 = Object.assign({}, s, { dmg: s.dmg * 0.6, echoShot: 0, critChain: 0, ck: null, tok: tok2 }), area = G.game.area; setTimeout(() => { if (!G.game || G.game.area !== area || P.dead) return; if (s2.proj) W.fireProjectile(w, s2, m2, o2, d2); else W.traceShot(w, s2, o2, d2, m2, pellets); G.fx.flash(m2, 0xb0a0ff, 20, 0.06, 6); }, 500); }
     }
     // 副砲: every 10th shot, a small grenade goes out towards the aim point
     if (s.underGL) {
@@ -1759,7 +1760,7 @@
         src: 'bullet', head: h.part === 'head', part: h.part, headMul: s.headMul, weapon: w, dir: dir.clone(), pos: hp,
         elem: s.elem, elemChance: s.elemChance, el: s.elOv || G.Elem.wEl(w), elBonus: G.Elem.coreDmg(w), burn: s.burn, iceSlow: s.iceSlow, shieldMul: s.shieldMul, critBonus: s.critChance, critMulAdd: s.critMul || 0, eliteBonus: s.eliteDmg || 0,
         knock: (s.trait === 'knockback' || w.def.trait === 'knockback' ? 8 : 0) + (P.stats.knock ? 3 : 0) + (pellets > 1 ? 0.6 : 0.3),
-        lowHit: hp.y < h.e.pos.y + h.e.height * 0.35,
+        lowHit: hp.y < h.e.pos.y + h.e.height * 0.35, tok: s.tok,
       };
       if (w.def.trait === 'execute' && !h.e.boss && !h.e.elite && h.e.hp < h.e.maxHp * w.def.tp.hp) info.forceExecute = true; // (処刑: not on guardians nor elites)
       // 暗殺者の消音器: a foe that is not on to you (cannot see you, or is after a decoy) takes more
@@ -1860,6 +1861,7 @@
     };
     if (pj.explode) { base.explode = pj.explode; base.info = { src: 'explosion', weapon: w, elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(w), elBonus: G.Elem.coreDmg(w), burn: s.burn, iceSlow: s.iceSlow, icd: 2.5, icdKey: 'w:' + w.def.id, shieldMul: s.shieldMul, critBonus: s.critChance, critMulAdd: s.critMul || 0, eliteBonus: s.eliteDmg || 0, shot: true, fired }; if (w.def.trait === 'cluster') { base.cluster = w.def.tp.n; base.clusterK = w.def.tp.k; } }
     if (s.ck) base.info.ck = s.ck; // (透明化)
+    base.info.tok = s.tok;
     // 魔弾の引き金 on one: a sure crit when the last was one, and its own blasts told of (those it scatters are rounds of the same shot)
     if (pj.explode && s.forceCrit) { base.info.forceCrit = true; base.info.cloakMul = 1; }
     if (pj.explode && s.critChain) base.info.onBlast = (x) => critRun(w, s, x);
@@ -1932,7 +1934,7 @@
     const xi = { weapon: w, gid, noSelf: true, shieldMul: (gd.shieldMul || 1) * (s.shieldMul || 1), eliteBonus: s.eliteDmg || 0, elBonus: G.Elem.coreDmg(w) };
     if (!gd.elem && s.elem) { xi.elem = s.elem; xi.elemChance = s.elemChance; }
     if (!gel && wel) { xi.el = wel; xi.icd = 2.5; xi.icdKey = 'w:' + w.def.id; }
-    for (const k of ['shot', 'fired', 'critBonus', 'critMulAdd', 'forceCrit', 'cloakMul', 'ck', 'onBlast']) if (plain[k] !== undefined) xi[k] = plain[k]; // (a round of the gun's all the same)
+    for (const k of ['shot', 'fired', 'critBonus', 'critMulAdd', 'forceCrit', 'cloakMul', 'ck', 'tok', 'onBlast']) if (plain[k] !== undefined) xi[k] = plain[k]; // (a round of the gun's all the same)
     if (s.iceSlow) xi.iceSlow = s.iceSlow;
     if (!gel && s.burn) xi.burn = s.burn;
     const el2 = gel && s.iceSlow && wel === 'ice' && gel !== 'ice' ? 'ice' : null; // (霜嵐's ice on a kind that has an element of its own, laid before its blast)

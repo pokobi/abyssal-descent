@@ -1812,6 +1812,13 @@
     return s;
   };
 
+  // the same again, from a run's end: on the record it was played on, else on an empty one. Neither (that record taken by a run in another
+  // tab, or a run that was not saved, and all three full): back to the hall, whose lift asks which to replace
+  const again = (d) => {
+    const g = G.game, s = g.slot;
+    if ((s && (G.Tabs.mine(s) || !g.loadRun(s))) || g.firstEmptySlot()) return g.startRun(d);
+    g.toLobby(); UI.toast('⚠ 記録が満杯です', 'warn');
+  };
   UI.victory = function (o) {
     const r = G.game.run, R = G.Run;
     const s = UI.screen(`<div class="panel victory-panel" style="width:min(980px,94vw);text-align:center">
@@ -1834,7 +1841,7 @@
         <button class="btn primary" id="v-title">⬇️ 降下口へ戻る</button><button class="btn" id="v-again">🎲 同じ条件でもう一度</button>
       </div></div>`, 'dim');
     s.querySelector('#v-title').onclick = () => { G.sfx.ui('click'); G.game.toLobby(); };
-    s.querySelector('#v-again').onclick = () => { G.sfx.ui('select'); G.game.startRun(Object.assign({}, R.cur)); };
+    s.querySelector('#v-again').onclick = () => { G.sfx.ui('select'); again(Object.assign({}, R.cur)); };
   };
   // the six boxes of a run that ended short of the clear (the death screen's, a run given up's): time: the label of the run's time
   const endBoxes = (time) => {
@@ -1857,7 +1864,7 @@
       <div class="end-btns" style="display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap">
         <button class="btn primary" id="d-title">⬇️ 降下口へ戻る</button><button class="btn" id="d-retry">🔁 同じ条件でもう一度</button>
       </div></div>`, 'dim');
-    s.querySelector('#d-retry').onclick = () => { G.sfx.ui('select'); G.game.startRun(); };
+    s.querySelector('#d-retry').onclick = () => { G.sfx.ui('select'); again(); };
     s.querySelector('#d-title').onclick = () => { G.sfx.ui('click'); G.game.toLobby(); };
   };
   // a run given up (game.js GM.abandon): its numbers and its 功績 as the death screen has them, under a heading of its own. Drawn once;
@@ -1873,7 +1880,7 @@
         <button class="btn primary" id="q-title">⬇️ 降下口へ戻る</button><button class="btn" id="q-retry">🔁 同じ条件でもう一度</button>
       </div></div>`, 'dim');
     let gone = false;
-    s.querySelector('#q-retry').onclick = () => { if (gone) return; gone = true; G.sfx.ui('select'); G.game.startRun(); };
+    s.querySelector('#q-retry').onclick = () => { if (gone) return; gone = true; G.sfx.ui('select'); again(); };
     s.querySelector('#q-title').onclick = () => { if (gone) return; gone = true; G.sfx.ui('click'); G.game.leaveRun(); };
   };
   UI.revivePrompt = function (left, cause, onRevive, onGiveUp) {

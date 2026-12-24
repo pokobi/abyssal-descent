@@ -305,7 +305,7 @@
         else if (el === 'volt') FX().streak.spawn(x, c.y + 0.1, z, ox * 1.4 + R(-1, 1), R(1, 3.4), oz * 1.4 + R(-1, 1), R(0.2, 0.45), 0.013, 0.8, 0.88, 1, 9.8, 0.5, 0.04);
         else FX().drops.spawn(x, c.y + 0.2, z, ox + R(-0.8, 0.8), R(1.4, 3.4), oz + R(-0.8, 0.8), R(0.35, 0.6), R(0.008, 0.018), 0.86, 0.9, 0.94, 9.8, 0.4, 0.014);
       }
-    }, k / N * T * 1000);
+    }, k / N * T * 1000, true);
   };
   const wave = {
     id: 'wave', k: 'n', melee: true, lockYaw: true,
@@ -313,7 +313,7 @@
     begin(e, A) { A.p = H.onFloor(e.pos); ring(A, A.p, WV.r, A.wind, elOf(e)[1]); MV.sound('coreGather', e.centerPos(), e.def.el || ''); },
     update(e, A, dt, tgt) {
       if (!A.on) return MV.STAND;
-      if (!A.gone) { A.gone = true; const q = elOf(e); G.vfx.nova(A.p.clone(), WV.r, WV.T, { style: q[0], dome: false, walls: 1.1 }); MV.show('coreWave', A.p.clone(), WV.r, WV.T, e.def.el || e.def.auFix || 'ice'); MV.sound('coreWave', e.centerPos(), e.def.el || ''); }
+      if (!A.gone) { A.gone = true; const q = elOf(e); G.vfx.nova(A.p.clone(), WV.r, WV.T, { style: q[0], dome: false, walls: 1.1, foe: true }); MV.show('coreWave', A.p.clone(), WV.r, WV.T, e.def.el || e.def.auFix || 'ice'); MV.sound('coreWave', e.centerPos(), e.def.el || ''); }
       const n = (A.n = (A.n || 0) + 1);
       if (A.s < WV.T + 0.05) MV.each(tgt, (t) => { const d = Math.hypot(t.pos.x - A.p.x, t.pos.z - A.p.z); if (H.inRing(t, A.p, WV.r, 1.9) && A.s >= G.vfx.novaTime(d, WV.r, WV.T) && E.reaches(e, t) && once(A, t, n)) H.hit(e, t, 0.9, { src: 'aoe', knock: 6, from: A.p, shake: 0.3 }); });
       if (A.s > 0.7) MV.end(e);

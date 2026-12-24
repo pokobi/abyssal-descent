@@ -231,7 +231,12 @@
     b.px = p.x; b.py = p.y; b.pz = p.z; b.yaw = e.yaw; b.s = s; b.on = true; b.hurt = e.maxHp > 0 ? c01(1 - e.hp / e.maxHp) : 0;
     if (e.state === 'spawn' && b.top === undefined) { const w = G.world, r = w && w.raycast ? w.raycast(V(p.x, p.y + 1, p.z), V(0, 1, 0), 9) : null; b.top = r ? r.t + 1 : 3.4; }
     if (e.state === 'spawn') { b.rT += dt; b.rise = c01(b.rT / 0.9); } else b.rise = 1;
+    // (stunned, afraid: how far. The flex sags and shrinks by these itself; the lost one is tipped as every other foe is, enemies.js pose)
+    const S = e.st, ice = S && S.frozen > 0; b.sk = U.damp(b.sk || 0, S && S.stun > 0 && !ice ? 1 : 0, 5, dt); b.fk = U.damp(b.fk || 0, S && S.fear > 0 && !ice ? 1 : 0, 6, dt);
   };
+  // a skill's wind-up (foeskill.js; the only one that comes to these by a.wind: their own blows are laid over them afterwards, foemoves_h.js),
+  // let down in a sixth of a second once it is over
+  const winding = (b, a, dt) => (b.wd = Math.max(a.wind || 0, (b.wd || 0) - dt * 6));
   // the poses of a blow (foemoves_h.js) are the body's own, reached for afresh; they are handed over as what they add to the pose it had, so
   // that a blow broken off lets go of them little by little
   const layOver = (J, list, q, fn) => {
@@ -347,7 +352,8 @@
       const lift = cs < 0 ? 0.5 * seg(cw, 0.05, 0.2) + 0.5 * seg(cw, 0.44, 0.6) : 1 - seg(cs, 0.45, 0.85), shut = cs < 0 ? 0 : seg(cs, 0, 0.11) * (1 - seg(cs, 0.45, 0.85)), pop = cw > 0 && cs < 0 ? (cw > 0.2 && cw < 0.3 ? 1 : 0) + (cw > 0.6 && cw < 0.7 ? 1 : 0) : 0, shiver = cs < 0 && cw > 0.62 ? sin(t * 47) : 0;
       // topple: up on its toes and over backward, the head right back; then it goes over in one piece (fall 0..1), lies, and gets itself up
       const rear = ts < 0 ? seg(tw0, 0, 0.75) : 1 - seg(ts, 0, 0.1), fall = ts < 0 ? 0 : act.l < 0 ? 0.93 * Math.pow(c01(ts / act.T), 1.5) : 1, lie = act && act.l >= 0 ? 1 - seg(act.l, 0.5, 1.05) : fall;
-      rest(t, dt, { r, m, w, still, tw, fl, br, dr, s1, bob, lift, shut, pop, shiver, rear, fall: Math.min(fall, lie), prone: ts >= 0 && act.l >= 0 ? lie : 0, air: ts >= 0 && act.l < 0 ? c01(ts / act.T) : 0, up: act && act.l >= 0 ? act.l : -1 });
+      b.fell = Math.min(fall, lie); b.flat = ts >= 0 && act.l >= 0; b.dk = 0;   // (how far over it is by its own doing, and whether it has come down: where its death takes it from)
+      rest(t, dt, { r, m, w, still, tw, fl, br, dr, s1, bob, lift, shut, pop, shiver, rear, fall: b.fell, prone: b.flat ? lie : 0, air: ts >= 0 && act.l < 0 ? c01(ts / act.T) : 0, up: act && act.l >= 0 ? act.l : -1 });
     }
     function rest(t, dt, q) {
       const { r, m, still, tw, fl, br, dr, s1, bob, lift, shut, pop, shiver, rear, w } = q, down = q.fall, calm = 1 - Math.max(lift, down, rear);
@@ -395,6 +401,8 @@
       tie.rotation.set(cl(-tilt + lag.x * 0.8, -1.35, -0.05) * (1 - 0.75 * flat), 0, cl(-spine.rotation.z + lag.z * 0.9, -0.6, 0.6)); pass.rotation.set(cl(-tilt + lag.x * 1.1, -1.4, -0.04) * (1 - 0.75 * flat), 0.12 * lag.z, cl(-spine.rotation.z + lag.z * 1.2, -0.8, 0.8));
     }
     const Q0 = { r: 0, m: 0, w: 0, still: 1, tw: 0, fl: 0, br: 0, dr: 0, s1: 0, bob: 0, lift: 0, shut: 0, pop: 0, shiver: 0, rear: 0, fall: 0, prone: 0, air: 0 };
+    // over on its face, u of the way (up: getting up again from there)
+    const felled = (u, up) => rest(0, 0, Object.assign({}, Q0, { fall: u, prone: up || b.flat || u >= 1 ? u : 0 }));
     // its last fall: the knees go, it hangs there on them, and over on to its face (k 0..1); one arm out before it, the other under it
     function die(k) {
       const k1 = seg(k, 0, 0.36), k2 = Math.pow(c01((k - 0.38) / 0.34), 2.1), bn = k > 0.72 ? 0.05 * Math.exp(-(k - 0.72) * 16) * Math.abs(sin((k - 0.72) * 30)) : 0;
@@ -420,11 +428,12 @@
         const dt = clock(st, a.t || 0); last = a;
         // up off the floor it had lain down on: out of the carpet (it had almost grown into it), then on to its feet
         if (b.rise < 1) { const k = b.rise, pr = 1 - seg(k, 0.24, 0.96); rest(a.t || 0, dt, Object.assign({}, Q0, { fall: pr, prone: Math.max(pr, 0.001), tw: 0.5 * sin(k * 40) * (1 - k) })); root.position.y -= 0.42 * (1 - seg(k, 0, 0.22)); return; }
-        pose(a, dt, null);
+        const w = winding(b, a, dt); pose(a, dt, w > 0 ? { k: 'clutch', w, s: -1, l: -1, T: 0.4 } : null);   // (a skill: its arms go up in jerks, as before it seizes you)
       },
       strike(k, q, o) { layOver(J, all, q, () => pose(last, 0, Object.assign({ k, w: q.w, s: q.k, l: -1, T: 0.4 }, o))); },
-      die(e) { die(c01(e.deathT / 1.15)); },
-      down(k) { if (k > 0.002) die(k); },
+      // (killed as it threw itself over, or lay there: it goes the rest of the way down from where it was, and is not first stood on its knees)
+      die(e) { if (b.fell > 0.15) felled(b.fell + (1 - b.fell) * c01(e.deathT / 0.2)); else die(c01(e.deathT / 1.15)); },
+      down(k) { const up = k < (b.dk || 0); b.dk = k; if (b.fell > 0.15) felled(up ? k : Math.max(b.fell, k), up); else if (k > 0.002) die(k); },
     };
     return model;
   };
@@ -597,17 +606,18 @@
       const raise = arc && s < 0 ? seg(w, 0.04, 0.5) : 0, stab = arc && s >= 0 ? 1 - seg(s, 0.5, 0.8) : 0, hold = arc && s < 0 && w > 0.5 ? sin(t * 61) * (w - 0.5) : 0;
       // lash: down on its legs, its loose ends drawn up over it (..0.8); let go, they go round; it rocks after them
       const coil = lash && s < 0 ? seg(w, 0.02, 0.75) : 0, whirl = lash && s >= 0 ? seg(s, 0, 0.05) * (1 - seg(s, WHIP.T, WHIP.T + 0.3)) : 0, spun = lash && s >= 0 ? 1 - seg(s, WHIP.T * 0.6, 0.9) : 0;
-      const mv = b.on ? c01(b.v / 2.5) : c01(a.mv || 0), low = 0.17 * coil + 0.1 * spun + 0.06 * stab;
+      // stunned: it sinks on its legs, its lamp hung down, swaying; afraid: low and drawn back, shaking. (Its feet and its loose ends stay on the floor)
+      const sk = b.sk || 0, fk = b.fk || 0, mv = b.on ? c01(b.v / 2.5) : c01(a.mv || 0), low = 0.17 * coil + 0.1 * spun + 0.06 * stab + 0.21 * sk + 0.13 * fk;
       if (step) feet(dt, 1 + 0.16 * (coil + spun)); else if (!set) for (const l of legs) {   // (shown by itself, in the codex: it treads on the spot)
         const u = ((a.walk || 0) / TAU * 0.8 + l.pair * 0.5) % 1, w1 = c01(a.mv || 0) * (b.on ? 0 : 1), up = u > 0.5 ? u * 2 - 1 : 0; l.l.set(l.fx, 0.12 * sin(up * PI) * w1, l.fz + (u > 0.5 ? sm(up) * 2 - 1 : 1 - 4 * u) * 0.1 * w1);
       }
       const mean = legs.reduce((p, l) => p + l.l.y, 0) / 4, fr = (legs[0].l.y + legs[1].l.y - legs[2].l.y - legs[3].l.y) / 2, sd = (legs[1].l.y + legs[3].l.y - legs[0].l.y - legs[2].l.y) / 2;
-      body.position.set(0.012 * sin(t * 1.9) * (1 - mv) + 0.05 * tw + 0.012 * hold, 0.57 + mean * 0.55 + 0.018 * sin(t * 2.3 + b.seed) - low - 0.09 * fl + 0.05 * raise, 0.02 * sin(t * 1.3) - 0.07 * raise + 0.12 * stab - 0.06 * fl);
-      body.rotation.set(-cl(fr, -0.3, 0.3) * 0.6 + 0.05 * mv - 0.3 * raise + 0.26 * stab + 0.22 * fl + 0.03 * hold + 0.05 * tw - 0.1 * coil, 0.16 * tw + 0.12 * raise - 0.45 * coil + (spun > 0 ? 0.6 * sin(c01(s / WHIP.T) * TAU) * spun : 0), cl(sd, -0.3, 0.3) * 0.5 - cl(b.sd || 0, -1, 1) * 0.07 * mv + 0.1 * tw + 0.12 * fl);
+      body.position.set(0.012 * sin(t * 1.9) * (1 - mv) + 0.05 * tw + 0.012 * hold + 0.05 * sk * sin(t * 2.2) + 0.014 * fk * sin(t * 53), 0.57 + mean * 0.55 + 0.018 * sin(t * 2.3 + b.seed) - low - 0.09 * fl + 0.05 * raise, 0.02 * sin(t * 1.3) - 0.07 * raise + 0.12 * stab - 0.06 * fl - 0.1 * fk);
+      body.rotation.set(-cl(fr, -0.3, 0.3) * 0.6 + 0.05 * mv - 0.3 * raise + 0.26 * stab + 0.22 * fl + 0.03 * hold + 0.05 * tw - 0.1 * coil + 0.16 * sk - 0.1 * fk, 0.16 * tw + 0.12 * raise - 0.45 * coil + (spun > 0 ? 0.6 * sin(c01(s / WHIP.T) * TAU) * spun : 0), cl(sd, -0.3, 0.3) * 0.5 - cl(b.sd || 0, -1, 1) * 0.07 * mv + 0.1 * tw + 0.12 * fl + 0.09 * sk * cos(t * 2.2) + 0.03 * fk * sin(t * 47));
       root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); body.updateMatrix();
       // the head swings about for something, in starts; in a blow it is fixed on you
-      const c = Math.floor(t * 1.1 + b.seed), look = act ? 0 : (hsh(c) - 0.5) * 1.3 * (1 - 0.6 * mv), nod = act ? 0 : (hsh(c + 50) - 0.5) * 0.5; b.scan = damp(b.scan || 0, look, 14, dt); b.nod = damp(b.nod || 0, nod, 14, dt);
-      neck.rotation.set(b.nod - 0.1 + 0.2 * raise - 0.2 * stab + 0.3 * fl, b.scan + 0.2 * tw - body.rotation.y * 0.8 * (act ? 1 : 0), 0.2 * tw + 0.05 * hold); box.rotation.set(0.12 * sin(t * 2.7) * 0.3, 0, 0.12 * sin(t * 0.9));
+      const c = Math.floor(t * 1.1 + b.seed), look = act ? 0 : (hsh(c) - 0.5) * 1.3 * (1 - 0.6 * mv) * (1 - sk), nod = act ? 0 : (hsh(c + 50) - 0.5) * 0.5 * (1 - sk); b.scan = damp(b.scan || 0, look, 14, dt); b.nod = damp(b.nod || 0, nod, 14, dt);
+      neck.rotation.set(b.nod - 0.1 + 0.2 * raise - 0.2 * stab + 0.3 * fl + 0.42 * sk, b.scan + 0.2 * tw - body.rotation.y * 0.8 * (act ? 1 : 0), 0.2 * tw + 0.05 * hold); box.rotation.set(0.12 * sin(t * 2.7) * 0.3, 0, 0.12 * sin(t * 0.9));
       lid.rotation.set(-0.12 - neck.rotation.x - body.rotation.x - 0.2 * mv, 0.2, 0.2 + 0.35 * sin(t * 3.1 + b.seed) * (0.3 + 0.7 * mv) + 0.6 * tw);
       for (const l of legs) {
         l.h.set(l.hx, 0, l.hz).applyMatrix4(body.matrix); let px = l.s * 0.55, py = 1, pz = l.f * 0.3;
@@ -645,10 +655,10 @@
     const whole = () => { for (const l of legs) { l.tube.visible = l.caps.visible = true; l.stub.visible = false; } backL.visible = true; };
     const J = { root, body, spine: body, head: box, neck, legs }, all = [body, neck, box, lid, ...legs.flatMap((l) => [l.up, l.low])];
     const model = {
-      J, h: 1.0, r: 0.44, span: 1.45, fa: { vy: 0, blood: 0x2a2420 }, br: b, wire: { ev, legs, tails, back, box, BURST }, core: { r: 0.17, o: V(0, 0.6, 0) },
+      J, h: 1.0, r: 0.44, span: 1.45, fa: { vy: 0, blood: 0x2a2420 }, br: b, sag: true, wire: { ev, legs, tails, back, box, BURST }, core: { r: 0.17, o: V(0, 0.6, 0) },
       hits: [{ n: box, r: 0.125, part: 'head', o: V(0, 0, 0.05) }, { n: body, r: 0.165, part: 'body', o: V(0, 0.04, 0.2) }, { n: body, r: 0.18, part: 'body', o: V(0, 0.04, -0.12) }, { n: body, r: 0.13, part: 'body', o: V(0, 0.03, -0.38) }].concat(legs.flatMap((l) => [{ n: l.low, r: 0.07, part: 'body', o: V(0, -0.16, 0) }, { n: l.low, r: 0.07, part: 'body', o: V(0, -0.42, 0) }])),
       orn: { head: box, back: body, backZ: [-0.3, 0.26], backY: 0.17 }, mats: [st, rub], own: [{ dispose() { im.dispose(); ie.dispose(); } }],
-      animate(a) { const dt = clock(ck, a.t || 0); last = a; if (b.rise < 1) { born(a, dt); set = false; return; } b.on2 = null; whole(); pose(a, dt, null, b.on && (dt > 0 || !set)); },
+      animate(a) { const dt = clock(ck, a.t || 0); last = a; if (b.rise < 1) { born(a, dt); set = false; return; } b.on2 = null; whole(); const w = winding(b, a, dt); pose(a, dt, w > 0 ? { k: 'floorarc', w, s: -1 } : null, b.on && (dt > 0 || !set)); },   // (a skill: its foreleg goes up and its tubes burn up)
       strike(k, q) { layOver(J, all, q, () => { for (const l of legs) if (set) loc(l.x, l.y, l.z, l.l); pose(last, 0, { k, w: q.w, s: q.k }, false); }); },
       die(e) { die(e.deathT, false); },
       down(k) { if (k > 0.002) die(k * 0.7, true); else whole(); },
@@ -738,8 +748,10 @@
       if (T > 0.42 && T < 2.6 && R() < dt * 9 * (1 - T / 2.6)) { w.box.localToWorld(_w.set((R() - 0.5) * 0.16, (R() - 0.5) * 0.1, 0.16)); G.fx.sparks(_w, V(0, 1, 0), 2 + ((R() * 4) | 0), ARC, 3); if (R() < 0.4) mk(_w.clone(), 0.12, 0.3, (k) => crackle(k, k.t, 0.09, 5, 0.7)); }
     },
     lost(e, T0, T) {
-      if (T0 < 0.34 && T >= 0.34) { SND.shoe(e.pos, 1, true); if (camD(e.pos) < 26) G.fx.dust(_w.copy(e.pos).setY(e.pos.y + 0.05), V(0, 0.2, 0), 0x8a7440, 2); }
-      if (T0 < 0.83 && T >= 0.83) { _w.set(e.pos.x + sin(e.yaw) * 1.1, e.pos.y + 0.06, e.pos.z + cos(e.yaw) * 1.1); mk(_w.clone(), 0.4, 0.7, (k) => { k.nz({ t: k.t, buf: 'brown', f: [['lowpass', 300]], g: 1, a: 0.002, d: 0.16 }); k.nz({ t: k.t + 0.01, buf: 'pink', f: [['bandpass', 1100, 1.2]], g: 0.2, a: 0.01, d: 0.12 }); }); if (camD(e.pos) < 26) G.fx.dust(_w, V(0, 0.2, 0), 0x8a7440, 5); }
+      const b = e.model.br, over = b.fell > 0.15;   // (thrown over, or lying there: no knees to go, and the floor only if it had not come down yet)
+      if (!over && T0 < 0.34 && T >= 0.34) { SND.shoe(e.pos, 1, true); if (camD(e.pos) < 26) G.fx.dust(_w.copy(e.pos).setY(e.pos.y + 0.05), V(0, 0.2, 0), 0x8a7440, 2); }
+      const at = over ? (b.flat ? Infinity : 0.2) : 0.83;
+      if (T0 < at && T >= at) { _w.set(e.pos.x + sin(e.yaw) * 1.1, e.pos.y + 0.06, e.pos.z + cos(e.yaw) * 1.1); mk(_w.clone(), 0.4, 0.7, (k) => { k.nz({ t: k.t, buf: 'brown', f: [['lowpass', 300]], g: 1, a: 0.002, d: 0.16 }); k.nz({ t: k.t + 0.01, buf: 'pink', f: [['bandpass', 1100, 1.2]], g: 0.2, a: 0.01, d: 0.12 }); }); if (camD(e.pos) < 26) G.fx.dust(_w, V(0, 0.2, 0), 0x8a7440, 5); }
     },
   };
   // as they come: the lost one gets itself up off the floor; the flex comes down out of the ceiling, and its tubes strike
@@ -755,7 +767,7 @@
   const an0 = EP.animate, ud0 = EP.updateDeath;
   EP.animate = function (dt) {
     const m = this.model, b = m && m.br;
-    if (b) { const k0 = b.rise; feed(this, b, dt); if (this.state === 'spawn' && b.rise > k0 || k0 < 1 && b.rise === 1 && b.rT > 0) { if (camD(this.pos) < 40) BORN[this.def.br](this, b.rT <= dt * 1.5 ? 0 : k0, b.rise); } }
+    if (b) { const k0 = this.state === 'spawn' && !(b.rT > 0) ? 0 : b.rise; feed(this, b, dt); if (this.state === 'spawn' && b.rise > k0 || k0 < 1 && b.rise === 1 && b.rT > 0) { if (camD(this.pos) < 40) BORN[this.def.br](this, k0, b.rise); } }   // (its rise starts at 1, for the codex: at its first frame here it has yet to begin)
     const r = an0.call(this, dt);
     if (b && dt > 0 && this.alive && !this.dying && this.state !== 'spawn') { const d = camD(this.pos); if (d < 40) AMB[this.def.br](this, dt, d < 26); }
     return r;

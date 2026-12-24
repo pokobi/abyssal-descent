@@ -510,8 +510,8 @@
   // E: a piece that broke is replaced by the best spare of that part in the bag (not on a locked part); one you took off by hand only
   // where there is no other
   IV.spareFor = function (P, slot) {
-    let best = null; const X = IV.AW.look(P);
-    for (const o of P.bag ? P.bag.items : []) { if (o.type !== 'armor' || o.broken) continue; const d = G.ARMOR_BY_ID[o.id]; if (!d || d.slot !== slot) continue; if (!best || (IV.isOff(best) && !IV.isOff(o)) || (IV.isOff(best) === IV.isOff(o) && IV.better(o, best, P, X, 1))) best = o; }
+    let best = null; const X = IV.AW.look(P), low = (o) => IV.durFrac(o) <= IV.AW.LOW; // (one about to break only where no sound one is, wherever it lies in the bag)
+    for (const o of P.bag ? P.bag.items : []) { if (o.type !== 'armor' || o.broken) continue; const d = G.ARMOR_BY_ID[o.id]; if (!d || d.slot !== slot) continue; if (!best || (IV.isOff(best) && !IV.isOff(o)) || (IV.isOff(best) === IV.isOff(o) && (low(best) !== low(o) ? low(best) : IV.better(o, best, P, X, 1)))) best = o; }
     return best;
   };
   // a weapon that came in by itself goes into your hands when they are free (a gun slot open / only fists), as one picked up from the

@@ -33,26 +33,27 @@
     pose: strike('clutch'),
   };
   // topple: up on its toes and over backward, and then its whole length thrown at you, brow first; it lies there before it gets up again
-  const TP = { T: 0.42, len: 1.62, max: 4.3, hw: 0.5, lie: 1.08, wind: 0.75 };
+  // (len: from its feet to its brow, as it is made; one of a split pair is little more than half that, size)
+  const TP = { T: 0.42, len: 1.62, max: 4.3, hw: 0.5, lie: 1.08, wind: 0.75 }, size = (e) => e.model.scale || 1;
   MV.S.lostRear = (pos) => G.sfx.make(pos, 0.9, 0.7, (k) => { k.nz({ t: k.t, buf: 'pink', f: [['bandpass', 700, 2.4, 2000, 0.6]], g: 0.7, a: 0.5, d: 0.2 }); k.tn({ t: k.t + 0.1, type: 'sawtooth', lp: 1000, f0: 96, f1: 205, g: 0.14, a: 0.45, d: 0.15 }); for (let i = 0; i < 5; i++) joint(k, k.t + 0.12 + i * k.vr(0.09, 0.3), 0.45); });
   MV.S.lostFall = (pos, wall) => G.sfx.make(pos, 0.9, 1, (k) => { k.nz({ t: k.t, buf: 'brown', f: [['lowpass', 330]], g: 1, a: 0.002, d: 0.22 }); k.tn({ t: k.t, type: 'sine', f0: 105, f1: 46, g: 0.7, a: 0.002, d: 0.16 }); joint(k, k.t + 0.004, 0.9); k.nz({ t: k.t + 0.03, buf: 'pink', f: [['bandpass', 1000, 1.1]], g: 0.3, a: 0.01, d: 0.18 }); if (wall) { k.nz({ t: k.t, buf: 'pink', f: [['bandpass', 420, 2.4]], g: 0.9, a: 0.001, d: 0.14 }); k.tn({ t: k.t, type: 'triangle', f0: 170, f1: 120, g: 0.4, a: 0.001, d: 0.12 }); } });
   MV.V.lostFall = (p, f) => { for (let i = 0; i < 3; i++) FX().dust(V(p.x - f.x * i * 0.55, p.y + 0.05, p.z - f.z * i * 0.55), V(0, 0.35, 0), 0x8a7440, 4); };
   const topple = {
     id: 'topple', k: 'n', lockYaw: true,
-    can(e, t, toT, d) { if (d < 2.6 || d > 5.8 || !lvl(toT, 1.1) || (e._topT || 0) > G.game.time) return null; const L = H.run(H.onFloor(e.pos), dirTo(toT), d + 0.5); return L > d - 0.05 && L > TP.len + 0.3 ? TP.wind : null; },
+    can(e, t, toT, d) { if (d < 2.6 || d > 5.8 || !lvl(toT, 1.1) || (e._topT || 0) > G.game.time) return null; const L = H.run(H.onFloor(e.pos), dirTo(toT), d + 0.5); return L > d - 0.05 && L > TP.len * size(e) + 0.3 ? TP.wind : null; },
     begin(e, A, t, toT, d) {
       e._topT = G.game.time + R(5, 8.5); A.p = H.onFloor(e.pos); A.f = dirTo(toT); A.yaw = Math.atan2(A.f.x, A.f.z);
-      const L = H.run(A.p, A.f, TP.max + TP.len); A.D = U.clamp(d - 0.85, 0.6, Math.max(0.2, Math.min(TP.max, L - TP.len))); A.L = A.D + TP.len; A.wall = L < TP.max + TP.len - 0.4 && L - A.L < 0.5;
+      const n = TP.len * size(e), L = H.run(A.p, A.f, TP.max + n); A.D = U.clamp(d - 0.85, 0.6, Math.max(0.2, Math.min(TP.max, L - n))); A.L = A.D + n; A.wall = L < TP.max + n - 0.4 && L - A.L < 0.5;
       lane(A, A.p, A.f, A.L, TP.hw * 2, A.wind + 0.15); MV.sound('lostRear', e.centerPos());
     },
     update(e, A, dt, tgt) {
       e.yaw = A.yaw; if (!A.on) return MV.STAND;
       // (what it comes to: from its feet to its brow, wherever the two are by now)
       if (A.s < TP.T + 0.06) {
-        const s0 = along(e.pos, A.p, A.f), k = Math.pow(c01(A.s / TP.T), 1.5), s1 = Math.min(A.L, s0 + 0.35 + (TP.len - 0.35) * sin(k * PI / 2));
-        MV.each(tgt, (t) => { const u = along(t.pos, A.p, A.f), y = t.pos.y - e.pos.y; if (u > s0 - 0.2 && u < s1 + 0.25 && off(t.pos, A.p, A.f) < TP.hw + 0.25 && y > -1.2 && y < 1.75 * cos(k * PI / 2) + 0.35 && E.reaches(e, t) && MV.once(A, t)) H.hit(e, t, 1.15, { src: 'melee', dir: A.f, knock: 5, shake: 0.5 }); });
+        const z = size(e), s0 = along(e.pos, A.p, A.f), k = Math.pow(c01(A.s / TP.T), 1.5), s1 = Math.min(A.L, s0 + (0.35 + (TP.len - 0.35) * sin(k * PI / 2)) * z);
+        MV.each(tgt, (t) => { const u = along(t.pos, A.p, A.f), y = t.pos.y - e.pos.y; if (u > s0 - 0.2 && u < s1 + 0.25 && off(t.pos, A.p, A.f) < TP.hw + 0.25 && y > -1.2 && y < 1.75 * z * cos(k * PI / 2) + 0.35 && E.reaches(e, t) && MV.once(A, t)) H.hit(e, t, 1.15, { src: 'melee', dir: A.f, knock: 5, shake: 0.5 }); });
       }
-      if (!A.down && A.s >= TP.T) { A.down = true; const p = H.onFloor(e.pos).addScaledVector(A.f, 1.45); MV.show('lostFall', p, A.f.clone()); MV.sound('lostFall', p, A.wall ? 1 : 0); }
+      if (!A.down && A.s >= TP.T) { A.down = true; const p = H.onFloor(e.pos).addScaledVector(A.f, 1.45 * size(e)); MV.show('lostFall', p, A.f.clone()); MV.sound('lostFall', p, A.wall ? 1 : 0); }
       if (A.s > TP.T + TP.lie) MV.end(e);
       if (A.s < TP.T) { const left = A.D - along(e.pos, A.p, A.f); if (left > 0.02) return { x: A.f.x, z: A.f.z, speed: Math.min(left / Math.max(dt, 1e-3), A.D / TP.T * 1.12) }; }
       return MV.STAND;
@@ -80,9 +81,9 @@
         hoop((i + 1) * ds, 0.12);
         FX().sparks(b, UP, 5, 0xe4eeff, 3.4); if (i % 3 === 1) FX().flash(V(b.x, b.y + 0.7, b.z), 0xcfe0ff, 1.5, 0.1, 4);
         const c = at((i + 1) * ds + R(-0.25, 0.25), R(-0.14, 0.14)); FX().decal(V(c.x, c.y - 0.035, c.z), UP, 'scorch', R(0.25, 0.7), true); if (i % 2) FX().smoke(b, 1, 0.16, 0x6a6048, 0.6, 1.1);
-      }, t);
-      G.vfx.after(() => hoop((i + 0.5) * ds, 0.08), t - 0.25 * ds / FA.v * 1000);
-      if (i % 2 === 0) G.vfx.after(() => FX().arcBolt(b, a, { col: ARC, w: 0.09, life: 0.09, rough: 0.4, branches: 1, minSeg: 0.1, k: 0.9, restrike: 0 }), t + 130);
+      }, t, true);
+      G.vfx.after(() => hoop((i + 0.5) * ds, 0.08), t - 0.25 * ds / FA.v * 1000, true);
+      if (i % 2 === 0) G.vfx.after(() => FX().arcBolt(b, a, { col: ARC, w: 0.09, life: 0.09, rough: 0.4, branches: 1, minSeg: 0.1, k: 0.9, restrike: 0 }), t + 130, true);
     }
   };
   const floorarc = {

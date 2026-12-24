@@ -1236,7 +1236,7 @@ uniform highp sampler2D pitR;`).replace('#include <clipping_planes_fragment>', `
     // (under a low ceiling the gates' signs hang from it, small, over the shutter: areas.js)
     const S = G.Areas; if (S && S.signPlace && !S.signPlace._br) { const s0 = S.signPlace; S.signPlace = function (w0) { if (w0 && w0.biome === 'backroom' && w0.ceilingY < 6.4) { const k = w0.ceilingY < 4.5 ? 0.42 : 0.7; return { y: w0.ceilingY - 2.4 * k / 2 - 0.08, k, z: 1.9, low: true }; } return s0.apply(this, arguments); }; S.signPlace._br = true; }
   }
-  for (const k of ['shop', 'room', 'boss']) { const f0 = LG[k]; if (!f0) continue; LG[k] = function (area, ...r) { if (!(G.Tex && G.Tex.biomeFor && G.Tex.biomeFor(area) === 'backroom') || r[1] === 'casino') return f0.call(this, area, ...r);   // (the casino is a hall of its own)
+  for (const k of ['shop', 'room', 'boss']) { const f0 = LG[k]; if (!f0) continue; LG[k] = function (area, ...r) { if (!(G.Tex && G.Tex.biomeFor && G.Tex.biomeFor(area) === 'backroom') || r[1] === 'casino' || [].concat(r[1])[0] === 'sovereign') return f0.call(this, area, ...r);   // (the casino is a hall of its own, and so is the last king's: fieldgen.js finalArena)
      hooks(); return within(() => (k === 'boss' ? bossHall(f0, this, [area, ...r]) : f0.call(this, area, ...r))); }; }
   { const base = LG.shellFor; LG.shellFor = (w0) => (w0 && w0.biome === 'backroom' ? roomShell : base ? base(w0) : null); }
   // for what is built in this field elsewhere (the duel's cover, js/coop/cover.js), the same way and in the same light

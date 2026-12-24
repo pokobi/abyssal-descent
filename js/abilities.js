@@ -336,7 +336,7 @@
   A.stoneWall = function (cx, y0, cz, ux, uz, hw, ht, h, dur, o) {
     const w = G.world, net = !!(o && o.net), boxes = wallBoxes(cx, cz, ux, uz, hw, ht);
     if (!net && !A.wallFits(cx, y0, cz, ux, uz, hw, ht, h, o && o.replace)) return null;
-    const cols = boxes.map((b) => w.addCollider(b[0], y0, b[1], b[2], y0 + h, b[3], { surf: 'stone' }));
+    const cols = boxes.map((b) => Object.assign(w.addCollider(b[0], y0, b[1], b[2], y0 + h, b[3], { surf: 'stone' }), { temp: true }));   // (temp: it will be gone, combat.js reopen)
     const mesh = new THREE.Mesh(G.Props.PG.box, w.mats.block);
     mesh.scale.set(hw * 2, h, ht * 2); mesh.rotation.y = Math.atan2(-uz, ux); mesh.position.set(cx, y0 + h / 2, cz); mesh.castShadow = true; mesh.receiveShadow = true;
     G.scene.add(mesh); G.vfx.rise(mesh, h, y0, 0.18);
@@ -642,8 +642,16 @@
         const a = place && place.at ? { floorPt: place.at.clone() } : aim(50); const pt = a.floorPt.clone();
         const drop = (q, r, dmg, delay) => {
           const tg = G.fx.telegraph(q, r, 1.2 + delay, 0xff7020);
-          const start = q.clone().add(V(8, 30, -6));
-          A.task(() => C.spawnProjectile({ kind: 'bigfire', pos: start, vel: q.clone().sub(start).divideScalar(1.2), owner: 'player', dmg, explode: r, life: 1.25, radius: 0.5, info: { src: 'skill', color: 0xff7020 }, onEnd: () => { G.fx.endTelegraph(tg); G.vfx.nova(q.clone(), r * (1 + (P.stats.explosionRadius || 0)), 0.25, { style: 'fire', dome: false }); G.fx.debris(q.clone().add(V(0, 0.5, 0)), G.world.mats.rock, 6, 0.3, 7); if (m.x_crater) C.zone(q, r * 0.7, 5, 'fire', sc(30)); } }), delay, id);
+          // (the burning rock is a picture, its blast comes on the floor as it gets there - as 流星群 has it, ultimates.js. A shot of its own burst on
+          // the roof, where there is one, and did nothing below)
+          A.task(() => {
+            G.vfx.meteor(q.clone().add(V(8, 30, -6)), q.clone().add(V(0, 0.9, 0)), 1.2, 1.5);
+            A.task(() => {
+              G.fx.endTelegraph(tg); C.explode(q.clone().setY(q.y + 0.05), r, dmg, { src: 'skill', color: 0xff7020 });
+              G.vfx.nova(q.clone(), r * (1 + (P.stats.explosionRadius || 0)), 0.25, { style: 'fire', dome: false }); G.fx.debris(q.clone().add(V(0, 0.5, 0)), G.world.mats.rock, 6, 0.3, 7);
+              if (m.x_crater) C.zone(q, r * 0.7, 5, 'fire', sc(30));
+            }, 1.2, id);
+          }, delay, id);
         };
         drop(pt, p.r, sc(p.dmg), 0);
         if (m.x_shower) A.fallPlan(sk, 3, true).forEach((f, i) => drop(pt.clone().add(V(f[0] * p.r, 0, f[1] * p.r)), p.r * 0.6, sc(p.dmg) * 0.5, 0.35 + i * 0.3));

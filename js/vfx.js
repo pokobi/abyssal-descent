@@ -325,7 +325,7 @@
     let t = o.at || 0, done = Math.round(total * (o.lin ? Math.min(1, t / dur) : ease(Math.min(1, t / dur))) ** 2);
     live.push({
       update(dt) {
-        t += dt;
+        t += o.foe ? foeDt(dt) : dt;
         const k = Math.min(1, t / dur), R = r * (o.lin ? k : ease(k));
         const fade = t < dur ? 1 : Math.max(0, 1 - (t - dur) / 0.45);
         ring.set(R, fade);
@@ -337,7 +337,7 @@
       dispose() { ring.dispose(); },
     });
     // style extras
-    if (o.style === 'ice') VX.spikes(ringPts(pos, r * 0.92, Math.min(40, Math.round(r * 2.2))).filter((p) => far(Math.atan2(p.z - pos.z, p.x - pos.x)) > r * 0.92), { kind: 'ice', r: 0.5, h: Math.min(2.2, 0.6 + r * 0.09), n: 2, dur: 1.4, delay: dur * 0.85 });
+    if (o.style === 'ice') VX.spikes(ringPts(pos, r * 0.92, Math.min(40, Math.round(r * 2.2))).filter((p) => far(Math.atan2(p.z - pos.z, p.x - pos.x)) > r * 0.92), { kind: 'ice', r: 0.5, h: Math.min(2.2, 0.6 + r * 0.09), n: 2, dur: 1.4, delay: dur * 0.85, foe: o.foe });
     // (the holy one: its light on the ground and in the dust it throws; no columns of light)
     if (o.style === 'emp') for (let i = 0; i < 6; i++) { const a = Math.random() * 6.28; setGameTimeout(() => { const R2 = Math.min(r * 0.8, far(a)), hk = o.hk ?? S.hk; G.fx.lightning(V(pos.x, pos.y + r * hk * 0.5, pos.z), V(pos.x + Math.cos(a) * R2, pos.y + 0.1, pos.z + Math.sin(a) * R2), 0xc8d8f0); }, Math.random() * dur); }
     return { pos, r, dur };
@@ -487,7 +487,8 @@
     return (spk[kind] = { mesh, list: [] });
   }
   const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = V(), _p = V();
-  // points: where they burst (each point gets a cluster within r). o: { kind, r, h, n, dur, delay, step (a delay added per point, in order), rise }
+  // points: where they burst (each point gets a cluster within r). o: { kind, r, h, n, dur, delay, step (a delay added per point, in order), rise,
+  // foe (a foe's: each waits for its turn on the foes' clock) }
   VX.spikes = function (points, o) {
     o = o || {};
     const S = spikeKind(o.kind || 'rock');
@@ -498,7 +499,7 @@
         const a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * r * 0.75;
         const hh = h * rnd(0.55, 1) * (k === 0 ? 1 : 0.8);
         S.list.push({ x: p.x + Math.cos(a) * d, y: p.y, z: p.z + Math.sin(a) * d, w: hh * rnd(0.16, 0.26), h: hh, tx: rnd(-0.35, 0.35), tz: rnd(-0.35, 0.35), ry: Math.random() * 6.28,
-          t: -((o.delay || 0) + (o.step || 0) * i + Math.random() * 0.03), dur: o.dur ?? 1.2, rise: o.rise ?? 0.09, dust: k === 0 && o.kind !== 'ice' });
+          t: -((o.delay || 0) + (o.step || 0) * i + Math.random() * 0.03), dur: o.dur ?? 1.2, rise: o.rise ?? 0.09, dust: k === 0 && o.kind !== 'ice', foe: !!o.foe });
       }
     });
   };
@@ -506,7 +507,7 @@
     for (const kind in spk) {
       const S = spk[kind]; let n = 0;
       for (let i = S.list.length - 1; i >= 0; i--) {
-        const s = S.list[i]; const was = s.t; s.t += dt;
+        const s = S.list[i]; const was = s.t; s.t += s.foe && was < 0 ? foeDt(dt) : dt;
         if (s.t >= s.dur + 0.3) { S.list.splice(i, 1); continue; }
         if (s.t < 0) continue;
         if (was < 0 && s.dust) G.fx.dust(V(s.x, s.y + 0.1, s.z), V(0, 1, 0), 0x7a6a50, 2);
@@ -1354,7 +1355,10 @@
 
   // ================================================================ timing on game time (for the effects' own steps)
   const timers = [];
-  function setGameTimeout(fn, ms) { timers.push({ t: (ms || 0) / 1000, fn }); }
+  // foe: on the foes' clock - slowed, stopped or hurried as they are (game.js enemyTimeScale) - for what a blow of theirs shows step by step
+  // while the blow itself goes by that clock
+  function foeDt(dt) { return dt * (G.game.enemyTimeScale ?? 1); }
+  function setGameTimeout(fn, ms, foe) { timers.push({ t: (ms || 0) / 1000, fn, foe: !!foe }); }
   VX.after = setGameTimeout;
 
   // ================================================================ the hit view (development): the shapes the hit tests use, drawn for a moment
@@ -1551,7 +1555,7 @@
   VX.update = function (dt) {
     if (!scene) return;
     TIME.value += dt;
-    for (let i = timers.length - 1; i >= 0; i--) { const t = timers[i]; t.t -= dt; if (t.t <= 0) { timers.splice(i, 1); try { t.fn(); } catch (e) { console.error(e); } } }
+    for (let i = timers.length - 1; i >= 0; i--) { const t = timers[i]; t.t -= t.foe ? foeDt(dt) : dt; if (t.t <= 0) { timers.splice(i, 1); try { t.fn(); } catch (e) { console.error(e); } } }
     if (chains) chains.count = 0;
     for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; let ok = false; try { ok = e.update(dt); } catch (err) { console.error(err); } if (!ok) { e.dispose(); live.splice(i, 1); } }
     if (chains && chains.count) chains.instanceMatrix.needsUpdate = true;

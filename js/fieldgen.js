@@ -454,8 +454,9 @@
   F.tickDoor = function (dt) {
     const w = G.world, d = w && w.slideDoor; if (!d || !d.mesh) return;
     const GM = G.game, P = G.player;
-    // (w.hallShut: the hall kept shut until all who go in stand before it - the co-op wait; the door stays closed until it is lifted)
-    const want = GM.bossEngaged || GM.areaCleared ? (GM.areaCleared ? 1 : 0) : w.hallShut ? 0 : (P.pos.z > d.z && P.pos.z - d.z < 14 && Math.abs(P.pos.x - d.x) < 9 ? 1 : d.k > 0.5 ? 1 : 0);
+    // (once the fight is on it stays shut for good, as a portcullis does: what closed the way behind you, game.js updateDread, is never taken away.
+    // w.hallShut: the hall kept shut until all who go in stand before it - the co-op wait; the door stays closed until it is lifted)
+    const want = GM.bossEngaged ? 0 : GM.areaCleared ? 1 : w.hallShut ? 0 : (P.pos.z > d.z && P.pos.z - d.z < 14 && Math.abs(P.pos.x - d.x) < 9 ? 1 : d.k > 0.5 ? 1 : 0);
     const prev = d.k;
     d.k = U.clamp(d.k + (want ? dt * 0.8 : -dt * 2.2), 0, 1);
     if (d.k !== prev) {

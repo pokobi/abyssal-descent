@@ -886,9 +886,10 @@
     for (let z = Math.floor(d.col.z0) - 1; z <= Math.ceil(d.col.z1); z++) for (let x = Math.floor(d.col.x0) - 1; x <= Math.ceil(d.col.x1); x++) {
       const i0 = W.navIdx(x + 0.5, z + 0.5); if (i0 < 0) continue;
       for (let k = 0; k < (W.L || 1); k++) {
-        const i = i0 + k * W.N; if (W.nf[i] === -Infinity || (W.nhz && W.nhz[i]) || (W.nbk && W.nbk[i])) continue;
+        const i = i0 + k * W.N; if (!W.nb[i] || W.nf[i] === -Infinity || (W.nhz && W.nhz[i]) || (W.nbk && W.nbk[i])) continue;
         const a = W.query(x + 0.5 - 0.32, W.nf[i] + 0.85, z + 0.5 - 0.32, x + 0.5 + 0.32, W.nf[i] + 1.9, z + 0.5 + 0.32);
-        const shut = W.nb[i]; W.nb[i] = a.length ? 1 : 0; if (shut && !W.nb[i]) open.push(i);
+        // (as world.js reads the floor: a gate they batter down does not shut it. Nor does a stone wall, put up for a while)
+        if (!a.some((c) => !c.navIgnore && !c.temp)) { W.nb[i] = 0; open.push(i); }
       }
     }
     if (open.length) W.reachOpen(open);

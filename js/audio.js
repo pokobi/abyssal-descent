@@ -84,7 +84,7 @@
     if (!ctx || !reverb) return;
     const n = NEW(), o = outdoor() && !(n && uw);
     const ir = n ? (o ? irOut : irIn) : irOld; if (reverb.buffer !== ir) reverb.buffer = ir;   // (the same room again: its answer goes on - given anew, it was cut off, and worked out over again)
-    const soft = G.world && G.world.field === 'backroom';   // (carpet, paper and ceiling board drink most of it)
+    const soft = !!(G.world && G.world.hum);   // (the backrooms, their shops and rooms too: carpet, paper and ceiling board drink most of it)
     revSend.gain.value = (n && o ? 0.4 : 0.55) * (n && uw ? 1.35 : 1) * (n && frost ? 1.2 : 1) * (soft ? 0.45 : 1);
     eqLo.gain.value = n ? 2.5 : 0; eqHi.gain.value = n ? 2 : 0;
     if (n && A._setKey !== n + '|' + outdoor()) { shotWarm(!outdoor()); setTimeout(() => A.boomPrep(), 400); }   // (the guns in your hands, and the commonest blasts, ready for the new place before they are needed)
@@ -3815,7 +3815,7 @@
   };
   let beds = [], bedKey = null, bedV = 1;
   function setBeds(v) {
-    const fk = G.world && G.world.field, byField = fk && FBEDS[fk], bk = byField ? 'f:' + fk : (G.world && G.world.biome) || 'catacombs';
+    const fk = G.world && (G.world.field || (G.world.hum ? 'backroom' : '')), byField = fk && FBEDS[fk], bk = byField ? 'f:' + fk : (G.world && G.world.biome) || 'catacombs';
     const want = A.samplesOn() ? byField || BEDS[bk] || BEDS.catacombs : [];
     if (bk !== bedKey || beds.length !== want.length) {
       for (const b of beds) b.stop(1.2);

@@ -729,7 +729,7 @@
       E0.lv = m.lv; E0.dmg = m.d; E0.tm = m.tm;
       if (m.on !== undefined) enH = { on: !!m.on, t: +m.et || 0, g: +m.g || 0, st: +m.st || 20, ar: m.ar, at: performance.now() };
     };
-    K.handlers.clear = function (m) { if (!GM.run) return; if (GM.stage === 'trial') { if (!GM.areaCleared) { K._net = true; try { G.Areas.finishTrial(); } finally { K._net = false; } } return; } if (!GM.areaCleared) { const O = GM.objective; if (O && O.kind === 'ritual' && O.altars) O.altars.forEach((a) => altarFinished(a, !!m.late)); GM.clearArea({ boss: !!m.boss, noPay: !!m.late }); } }; // (a rite ends only with every altar done: the last one's word can come after the clear)
+    K.handlers.clear = function (m) { if (!GM.run) return; if (m.late && m.boss && G.world) BS.hideProps(G.world); if (GM.stage === 'trial') { if (!GM.areaCleared) { K._net = true; try { G.Areas.finishTrial(); } finally { K._net = false; } } return; } if (!GM.areaCleared) { const O = GM.objective; if (O && O.kind === 'ritual' && O.altars) O.altars.forEach((a) => altarFinished(a, !!m.late)); GM.clearArea({ boss: !!m.boss, noPay: !!m.late }); } }; // (a rite ends only with every altar done: the last one's word can come after the clear)
     K.handlers.engage = () => K.toHall();
     K.handlers.wipe = function () { K.ended('全滅', `エリア ${GM.area} で倒れた`); };
     // ---------------- the guardian as a puppet ----------------

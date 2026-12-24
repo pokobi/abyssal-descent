@@ -425,8 +425,8 @@
     if (m.volatile) {
       const p = e.centerPos(), dmg = P.stats.maxHp * 0.3;
       G.fx.telegraph(e.pos.clone(), 4, 1.0, 0xff6020);
-      const w0 = G.world; // (a real-time timer: no blast in the next area at the same spot, nor while the game stands still)
-      setTimeout(() => { if (G.world !== w0 || !['playing', 'inv', 'buff'].includes(G.game.state)) return; C.explode(p, 4, dmg, { enemy: true, src: 'explosion', blW: e.def.name, blA: '死に際の爆発' }); }, 1000);
+      // (on the game's time, as its circle fills; left behind with the area. null: no skill's doing, whatever killed it)
+      G.abilities.task(() => C.explode(p, 4, dmg, { enemy: true, src: 'explosion', blW: e.def.name, blA: '死に際の爆発' }), 1.0, null);
     }
     if (m.splitter) {
       for (let i = 0; i < 2; i++) {
@@ -531,12 +531,11 @@
         const tgt = P.pos.clone().add(V(U.rand(-5, 5), 0, U.rand(-5, 5)));
         const gy = G.world.groundAt(V(tgt.x, P.pos.y + 3, tgt.z), 0.3, 12); tgt.y = gy > -Infinity ? gy : P.pos.y;
         G.fx.telegraph(tgt.clone(), 3.4, 1.4, 0xff5010);
-        const w0 = G.world;
-        setTimeout(() => {
-          if (!D.cur || D.cur !== A || G.world !== w0 || !['playing', 'inv', 'buff'].includes(G.game.state)) return;
+        G.abilities.task(() => {
+          if (D.cur !== A) return;
           G.fx.tracer(tgt.clone().add(V(6, 30, -4)), tgt.clone().add(V(0, 0.5, 0)), 0xff8030, 0.25, 0.25);
           C.explode(tgt.clone().add(V(0, 0.4, 0)), 3.4, P.stats.maxHp * 0.24, { enemy: true, src: 'explosion', color: 0xff6020, blA: '隕石' });
-        }, 1400);
+        }, 1.4, null);
       }
     }
     if (A.stalkT !== undefined && !cleared && !A.stalker) {

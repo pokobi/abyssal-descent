@@ -21,7 +21,7 @@
   });
   // icon: the one shown while it is at work (ui.js #tempfx)
   AS.LIST = [
-    { id: 'cloth', icon: '👟', two: { moveSpeed: 0.04 }, twoText: '移動速度+4%', fourText: 'スプリント1秒ごとに移動速度+10%（最大+40%）。止まって2秒でリセット。' },
+    { id: 'cloth', icon: '👟', two: { moveSpeed: 0.04 }, twoText: '移動速度+4%', fourText: 'スプリント1秒ごとに移動速度+10%（最大+40%）。スプリントをやめて2秒でリセット。' },
     { id: 'leather', icon: '💢', two: { critChance: 0.04 }, twoText: '会心率+4%', fourText: '攻撃を当てるたびに会心率+2%・会心ダメージ+4%（最大15回）。4秒当てないとリセット。' },
     { id: 'scale', icon: '🔮', two: { elMastery: 30 }, twoText: '属性熟練+30', fourText: '10秒以内に当てた属性1種類につき属性熟練+50（最大+200）。' },
     { id: 'chain', icon: '🔁', two: { reloadSpeed: 0.1 }, twoText: 'リロード速度+10%', fourText: '戦闘中2秒ごとに連射速度+5%（最大+50%）。5秒間攻撃も被弾もないとリセット。' },
@@ -92,8 +92,14 @@
       else if (S.run > 0 && !P.sliding && P.grounded) { S.keep -= dt; if (S.keep <= 0) S.run = 0; } // (a slide or a jump out of the run neither adds nor takes)
     } else if (is('plate') && (S.nearT -= dt) <= 0) {
       S.nearT = 0.2;
-      let n = 0; const at = P.pos.clone(); at.y += 1;
-      for (const e of G.enemies.inRadius(at, N.plate.r)) if (!e.ally && !e.ignoreCount) n++;
+      // (a foe that is no part of an area's count is a foe all the same - a guardian, a shrine's, one risen from a grave; a guardian counts
+      // once, however many parts of it are near. Not: a practice target, the other side of a duel)
+      let n = 0; const at = P.pos.clone(), seen = new Set(); at.y += 1;
+      for (const e of G.enemies.inRadius(at, N.plate.r)) {
+        if (e.ally || e.isTarget || e.rival) continue;
+        const who = (e.multiPart && G.bosses.ownerOf(e)) || e;
+        if (!seen.has(who)) { seen.add(who); n++; }
+      }
       S.near = Math.min(N.plate.max, n);
     }
   };

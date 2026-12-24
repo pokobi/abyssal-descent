@@ -1,8 +1,8 @@
 'use strict';
 // The backrooms' plan (js/field_backroom.js BR.plan), checked without a browser (some seconds): the same dice give the same maze; from the way
 // in every gate and nearly all of the floor can be walked to, by the game's own metre grid and by a body 1.9 m wide; every cell of the
-// lattice has two ways out or more (no passage whose closing cuts the ground in two); no opening under 2 m; there is room for foes and
-// chests; the lamps are shared out as they should be, never three dead ones in a row, and no place without a burning lamp near and in sight.
+// lattice has two ways out or more (no passage whose closing cuts the ground in two); no opening under 2 m; there is room for foes;
+// the lamps are shared out as they should be, never three dead ones in a row, and no place without a burning lamp near and in sight.
 //   node tests/backroom_check.js [-v] [-n 60]     -v: the first few drawn in letters     (exit code 0 = all fine)
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const ROOT = path.resolve(__dirname, '..'), argv = process.argv.slice(2), V = argv.includes('-v'), NS = argv.includes('-n') ? +argv[argv.indexOf('-n') + 1] : 72;

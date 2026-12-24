@@ -339,7 +339,7 @@
     if (mm) {
       let q;
       if (m) q = s.q = { ph, w: ph === 0 ? c01(s.pt / (s.w || 1)) : 1, t: s.pt, k: ph === 1 ? s.pt : -1, W: s.w || 1, dt: d, gt: this.animT || 0, near, add, to };
-      else { q = tl.q; q.dt = d; tl.t -= dt; if (tl.t <= 0) s.tail = null; }
+      else { q = tl.q; q.dt = d; tl.t -= d; if (tl.t <= 0) s.tail = null; }
       cur = s.L; gain = m ? 1 : c01(tl.t / TAIL);
       if (ph === 2) reel(this, J, q); else if (mm.pose) mm.pose(this, J, q);
       gain = 1; cur = null;

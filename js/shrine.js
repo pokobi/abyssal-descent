@@ -1000,10 +1000,13 @@
   function spawnPoints(st, n) {
     const w = st.w, { C, FH } = st.spot, r = st.rng, out = [], P = G.player;
     const players = [P.pos].concat(SH.others());
-    for (let g = 0; g < 500 && out.length < n; g++) {
+    // (on ground one gets to from the middle with the veil up: a wall from floor to roof may cut the square in two, and one come out beyond it could
+    // neither be got at nor come. Where that leaves too few places, the rest of the square will do)
+    const c = w.navIdx(C.x, C.z), way = c >= 0 && !w.nb[c] ? w.reach(c) : null;
+    for (const on of way ? [way, null] : [null]) for (let g = 0; g < 500 && out.length < n; g++) {
       const a = r.next() * Math.PI * 2, d = 3 + r.next() * (Math.min(FH, SH.SPREAD) - 4), x = C.x + Math.cos(a) * d, z = C.z + Math.sin(a) * d;
       if (Math.abs(x - C.x) > FH - 1 || Math.abs(z - C.z) > FH - 1) continue;
-      const i = w.navIdx(x, z); if (!cellOk(w, i) || cellKind(w, x, z, C.y) !== 0 || Math.abs(w.nf[i] - C.y) > 1.5 || w.npen[i] > 0.4) continue;
+      const i = w.navIdx(x, z); if (!cellOk(w, i) || (on && !on[i]) || cellKind(w, x, z, C.y) !== 0 || Math.abs(w.nf[i] - C.y) > 1.5 || w.npen[i] > 0.4) continue;
       const p = V(x, w.nf[i], z);
       if (players.some((q) => Math.hypot(q.x - x, q.z - z) < 3.5)) continue;
       if (out.some((q) => q.distanceTo(p) < 1.6)) continue;
@@ -1012,6 +1015,7 @@
     }
     return out;
   }
+  SH._points = spawnPoints;
   function inShrine(st, x, z) {
     const { S, F, R } = st.spot, dx = x - S.x, dz = z - S.z, u = dx * R.x + dz * R.z, v = dx * F.x + dz * F.z;
     return u > FOOT.u0 - 0.5 && u < FOOT.u1 + 0.5 && v > FOOT.v0 - 0.5 && v < FOOT.v1 + 0.5;

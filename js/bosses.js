@@ -1278,5 +1278,10 @@
   BS.clear = function () { for (const b of BS.list || []) if (b !== BS.active && !b._gone) b.dispose(); BS.list = []; BS.bigOwner = null; if (BS.active) { BS.active.dispose(); BS.active = null; } G.ui.bossBar(null); };
   // a guardian's fall has played out: the fight ends here (a group's ends with the last of them, multiboss.js)
   BS.defeated = function (b) { G.game.onBossDefeated(b); };
+  // what stands in a hall in its guardian's stead until it is there (w.fb..Props, laid with the hall; it takes it away as it comes): out of
+  // sight in a hall whose guardian is beaten already, or that is used without one (midsave.js, coop/client.js, coop/venue.js)
+  BS.hideProps = function (w) {
+    for (const k in w) if (/^fb[A-Z]\w*Props$/.test(k) && Array.isArray(w[k])) for (const m of w[k]) if (m && m.isObject3D) m.visible = false;
+  };
   BS.list = [];
 })();

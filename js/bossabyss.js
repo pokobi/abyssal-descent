@@ -96,7 +96,7 @@
   }
 
   // hints that hold on the last field: a part that speaks of a wall, a pillar or cover is left out
-  A.hints = (t) => String(t).split('　|　').filter((x) => !/[壁柱]|遮蔽/.test(x)).join('　|　');
+  A.hints = (t) => String(t).split('　|　').filter((x) => !/壁(?!紙)|柱|遮蔽/.test(x)).join('　|　');
   // (which guardian: the run's own draw, runplan.js R.bossSetFor - its field's pool, none met earlier in the same run)
 
   // ---------------------------------------------------------------- its own measure (see the head of this file)
@@ -318,7 +318,7 @@
     walk(G.scene);
     for (const [m, users] of mine) {
       let mm = m;
-      if (other.has(m)) { mm = m.clone(); for (const o of users) o.material = Array.isArray(o.material) ? o.material.map((x) => (x === m ? mm : x)) : mm; A.stat.copied++; }
+      if (other.has(m)) { mm = m.clone(); mm.onBeforeCompile = m.onBeforeCompile; mm.customProgramCacheKey = m.customProgramCacheKey; for (const o of users) o.material = Array.isArray(o.material) ? o.material.map((x) => (x === m ? mm : x)) : mm; A.stat.copied++; }
       if (mm.blending === THREE.AdditiveBlending || mm.userData.abyDark) continue; // (a glow drawn over it stays a glow; one sunk already, worn by another of a group, not twice)
       mm.userData.abyDark = true;
       if (glows(mm)) { mm.emissiveIntensity = (mm.emissiveIntensity ?? 1) * 1.3; if (mm.color) mm.color.multiplyScalar(0.45); A.stat.lit++; continue; } // (eyes, cores, a lit crown: what lights itself stays lit)

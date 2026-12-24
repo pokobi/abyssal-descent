@@ -263,8 +263,8 @@ function setup(OPT) {
       await one('the flare, a fall', async () => { r = await J(`${flare} P.revives = 1; P.hp = 0; P.dead = true; const t = window.setTimeout; window.setTimeout = () => 0; try { GM.playerDied(); } finally { window.setTimeout = t; } const b = [A.flareHeld(), K.hiss]; P.dead = false; GM.state = 'playing'; return [a, b];`);
       ok(r[0][1] === 1 && !r[1][0] && r[1][1] === 0, `fallen: it goes from the hand (${JSON.stringify(r)})`); });
       // ---- メテオ: a pause does not bring them down, a real gate leaves them behind
-      await one('meteor', async () => { await J("H.clean('meteor', { augs: true }); H.off(false); H.gone(0.06); return 1;"); const m0 = await J('return H.R().n.shot;'); await sleep(2200); const m1 = await J('return H.R().n.shot;'); await J('H.run(2); return 1;'); const m2 = await J('return H.R().n.shot;');
-      ok(m0 >= 1 && m1 === m0 && m2 === 4, `メテオ with 流星群: none comes down while the game stands still (${m0}, ${m1}; then ${m2} of 4)`); });
+      await one('meteor', async () => { await J("H.clean('meteor', { augs: true }); H.off(false); H.gone(0.06); return 1;"); const m0 = await J('return H.R().n.blast;'); await sleep(2200); const m1 = await J('return H.R().n.blast;'); await J('H.run(2.6); return 1;'); const m2 = await J('return H.R().n.blast;');
+      ok(m0 === 0 && m1 === 0 && m2 === 4, `メテオ with 流星群: none comes down while the game stands still (${m0}, ${m1}; then ${m2} of 4)`); });
       const GATES = [['meteor', 2], ['spikes', 3], ['ult_tsunami', 4], ['sk_mortar', 2], ['ult_train', 3]];
       for (const [id, to] of GATES) await one(id + ' and a gate', async () => {
         await J(`H.clean('${id}', { augs: true }); H.off(true); H.gone(0.12); H.cut(true); GM.enterArea(${to}, 'combat'); G.enemies.clear(); return 1;`); await p.until('!G.game._warming', 60000); await sleep(1200);

@@ -255,7 +255,7 @@ window.G = window.G || {};
     },
     write() {
       try {
-        let v = txt(this.data);
+        let v = txt(this.data), mem = v; // (mem: what this page holds, taken as written only once the browser has taken it - refused, the next write still knows what was changed here)
         const st = localStorage.getItem(SAVE_KEY);
         if (st && (st !== this._raw || st !== this._mem)) { // (the same as both: no other page has a hand in it)
           try {
@@ -263,15 +263,15 @@ window.G = window.G || {};
             if (!this._wipe && (old.wiped | 0) > (this.data.wiped | 0)) {
               const def = this.defaults(); this.data.wiped = old.wiped;
               for (const k of PROG.concat(Object.keys(G.saveMerge || {}))) { if (old[k] !== undefined || def[k]) this.data[k] = Object.assign(def[k] || {}, old[k]); else delete this.data[k]; }
-              v = txt(this.data);
+              mem = v = txt(this.data);
             }
             const cur = JSON.parse(v);
             if (!this._allSet && old.settings && cur.settings) theirs(old.settings, cur.settings, was.settings || {});
             if (!this._wipe) { theirs(old, cur, was, (k) => k === 'settings' || k === 'meta' || k === 'wiped' || isProg(k)); fold(old, cur); }
-            const m = v; v = txt(cur); this._mem = m;
-          } catch (e) { this._mem = v; /* written as it is */ }
-        } else this._mem = v;
-        localStorage.setItem(SAVE_KEY, v); this._raw = v;
+            v = txt(cur);
+          } catch (e) { /* written as it is */ }
+        }
+        localStorage.setItem(SAVE_KEY, v); this._raw = v; this._mem = mem;
       } catch (e) { this.failed(); /* storage unavailable */ }
     },
     // a write the browser refused (no room left, or its storage shut off): said once a page, in play - what is played on would be lost unseen

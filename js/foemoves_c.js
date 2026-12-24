@@ -155,7 +155,7 @@
   const SPW = { v: 21, hw: 0.55, L: 10.5, T: 0.42 };
   MV.S.spewWind = (pos) => G.sfx.make(pos, 0.8, 0.8, (k) => { let t = k.t; for (let i = 0; i < 8; i++) { const f = k.vr(120 + i * 16, 0.2); k.tn({ t, f0: f, f1: f * 1.9, g: 0.45, a: 0.008, d: 0.08 }); t += k.vr(0.085, 0.3); } k.nz({ buf: 'pink', f: [['bandpass', 300, 3, 520, 0.6]], g: 0.5, a: 0.3, d: 0.35 }); });
   MV.S.spew = (pos) => G.sfx.make(pos, 1.1, 1, (k) => { k.nz({ buf: 'pink', f: [['bandpass', 700, 0.8, 1300, 0.2]], g: 1, a: 0.04, d: 0.5 }); k.nz({ buf: 'brown', f: [['lowpass', 500]], g: 0.9, a: 0.02, d: 0.45 }); k.nz({ f: [['bandpass', 3200, 0.8]], g: 0.2, a: 0.08, d: 0.6 }); k.tn({ type: 'sawtooth', lp: 500, f0: 96, f1: 62, g: 0.35, a: 0.03, d: 0.4 }); for (let i = 0; i < 10; i++) k.nz({ t: k.t + 0.4 + Math.random() * 0.5, f: [['bandpass', k.vr(1500, 0.4), 5]], g: 0.25, d: 0.025 }); });
-  MV.V.spewWet = (p, f, L) => { for (let i = 0; i < 5; i++) { const s = L * (0.3 + 0.17 * i), x = p.x + f.x * s + R(-0.3, 0.3), z = p.z + f.z * s + R(-0.3, 0.3), y = H.floor(x, p.y, z); if (y != null && Math.abs(y - p.y) < 0.8) G.vfx.after(() => FX().decal(V(x, y + 0.02, z), UP, 'splat', R(0.9, 1.6), true, 0x1c241f), s / SPW.v * 1000 + 60); } };
+  MV.V.spewWet = (p, f, L) => { for (let i = 0; i < 5; i++) { const s = L * (0.3 + 0.17 * i), x = p.x + f.x * s + R(-0.3, 0.3), z = p.z + f.z * s + R(-0.3, 0.3), y = H.floor(x, p.y, z); if (y != null && Math.abs(y - p.y) < 0.8) G.vfx.after(() => FX().decal(V(x, y + 0.02, z), UP, 'splat', R(0.9, 1.6), true, 0x1c241f), s / SPW.v * 1000 + 60, true); } };
   const spew = {
     id: 'spew', k: 'n',
     can: (e, t, toT, d) => (d >= 4 && d <= 10 && lvl(toT, 1.6) && H.reach(e.pos, dirTo(toT), d, 1.2) > d - 0.4 ? 0.7 : null),
@@ -198,12 +198,12 @@
   MV.V.frostRun = (p, f, L) => {
     const r = side(f), pts = [], n = Math.floor(L / FR.dx);
     for (let i = 1; i <= n; i++) { const s = i * FR.dx, x = p.x + f.x * s, z = p.z + f.z * s, y = H.floor(x, p.y, z); pts.push(V(x, y == null ? p.y : y, z).addScaledVector(r, sin(i * 2.1) * 0.24)); }
-    G.vfx.spikes(pts, { kind: 'ice', r: 0.45, h: 0.62, n: 2, dur: 0.9, step: FR.dx / FR.v, rise: 0.06 });
+    G.vfx.spikes(pts, { kind: 'ice', r: 0.45, h: 0.62, n: 2, dur: 0.9, step: FR.dx / FR.v, rise: 0.06, foe: true });
     pts.forEach((c, i) => G.vfx.after(() => {
       for (let k = 0; k < 3; k++) { const s = R(-1, 1); FX().norm.spawn(c.x + r.x * s * 0.5, c.y + 0.12, c.z + r.z * s * 0.5, r.x * s * 1.4 + f.x * 1.5, R(0.1, 0.7), r.z * s * 1.4 + f.z * 1.5, R(0.8, 1.5), 0.25, R(0.7, 1.2), 0.8, 0.84, 0.88, 0.3, 0.1, 2); }
       for (let k = 0; k < 4; k++) FX().drops.spawn(c.x + R(-0.4, 0.4), c.y + 0.3, c.z + R(-0.4, 0.4), f.x * 3 + R(-1.6, 1.6), R(1.5, 3.6), f.z * 3 + R(-1.6, 1.6), R(0.35, 0.6), R(0.008, 0.016), 0.86, 0.9, 0.94, 9.8, 0.4, 0.014);
       if (i % 3 === 0) FX().decal(c.clone().setY(c.y + 0.02), UP, 'splat', R(1.2, 1.7), true, 0x8496a2);
-    }, (i + 1) * FR.dx / FR.v * 1000));
+    }, (i + 1) * FR.dx / FR.v * 1000, true));
   };
   const frostrun = {
     id: 'frostrun', k: 'n', lockYaw: true, away: (A) => !!A.gone,

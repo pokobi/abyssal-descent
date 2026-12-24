@@ -332,7 +332,7 @@
         if (w && a.who !== undefined) w.who = a.who;
         return;
       }
-      const [x0, y0, z0, x1, y1, z1] = a.b, w = G.world, col = ac.call(w, x0, y0, z0, x1, y1, z1, { surf: 'stone' });
+      const [x0, y0, z0, x1, y1, z1] = a.b, w = G.world, col = Object.assign(ac.call(w, x0, y0, z0, x1, y1, z1, { surf: 'stone' }), { temp: true });
       const mesh = new THREE.Mesh(G.Props.PG.box, w.mats.block); mesh.scale.set(x1 - x0, y1 - y0, z1 - z0); mesh.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); G.scene.add(mesh);
       G.fx.dust(V((x0 + x1) / 2, y0, (z0 + z1) / 2), V(0, 1, 0), 0x8a8070, 12);
       Array.prototype.push.call(C.walls, { t: a.t, remove() { col.alive = false; G.scene.remove(mesh); G.fx.debris(V((x0 + x1) / 2, y0 + 1, (z0 + z1) / 2), G.world.mats.block, 10, 0.3, 4); } });

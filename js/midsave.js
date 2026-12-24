@@ -229,6 +229,7 @@
     if (S.cleared) {
       // guardian already slain: stand in the courtyard with the exits open
       GM.bossEngaged = true; GM.areaCleared = true; GM.bossStartT = 0; GM.dreadLifted = false;
+      G.bosses.hideProps(w);
       const c = w.arenaCenter; P.pos.set(c.x, 0, c.z + 10); P.vel.set(0, 0, 0); P.yaw = 0;
       GM.objective = { icon: '👑', text: () => '守護者は倒れた — 次の道を選べ', done: true };
       if (G.Run.isLast(GM.area)) {

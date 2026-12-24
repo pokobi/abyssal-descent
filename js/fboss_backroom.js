@@ -567,6 +567,8 @@
     const Pl = () => G.player, C = () => G.combat, FX = () => G.fx, VX = () => G.vfx;
     const sfx = (fn, ...a) => { try { if (G.sfx[fn]) G.sfx[fn](...a); } catch (e) { /* no sound */ } };
     const snd = (name, pos, ...a) => sfx('foeMove', name, pos, ...a);
+    // (its shapes are made anew for every body: let go of with it. Its surfaces are kept - given back, the next one's would be worked out over again)
+    const shapesOff = (g) => g.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
     const T0 = V(), T1 = V(), T2 = V(), T3 = V(), T4 = V(), T5 = V(), T6 = V(), T7 = V(), Q0 = new THREE.Quaternion(), Q1 = new THREE.Quaternion(), MB = new THREE.Matrix4(), UP = V(0, 1, 0);
     const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
     const ease = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, easeIn = (x) => { x = clamp(x, 0, 1); return x * x; };
@@ -619,7 +621,7 @@
           for (let i = 0; i < WAVES; i++) { const m = new THREE.Mesh(ridgeGeo(), ridgeMat(J.M)); m.visible = false; m.frustumCulled = false; m.receiveShadow = true; this.own(m); this.ridge.push(m); }
           for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(fallGeo(), J.M.paper); m.visible = false; m.castShadow = true; this.own(m); this.falls.push({ m, t: 0, v: V(), a: V(), y: 0 }); }
         }
-        if (world.fbBackProps) { for (const g of world.fbBackProps) if (g.parent) g.parent.remove(g); world.fbBackProps = null; }
+        if (world.fbBackProps) { for (const g of world.fbBackProps) { if (g.parent) g.parent.remove(g); shapesOff(g); } world.fbBackProps = null; }
         this.placeAll();
         if (this.real) { J.body.visible = false; for (const n of J.train) n.visible = false; J.rug.visible = true; J.rug.scale.set(0.9, 0.45, 0.9); }
         else { this.idlePose(); Object.assign(this.A, this.T); Object.assign(this.look, { lamp: 1, eyes: 0.5 }); for (let i = 0; i < 30; i++) this.updTrain(0.05); }
@@ -630,13 +632,15 @@
       phaseText() {
         const a = this.act, k = a && a.k;
         if (this.state === 'stun') return '💫 蛍光灯が割れた — 総攻撃！';
-        if (k === 'glare') return this.lampOut > 0 ? '⚠ 照射' : '💡 照射 — 柱の陰か背後へ　|　胸の蛍光灯に被ダメ+100%';
+        if (k === 'glare') return this.lampOut > 0 ? '⚠ 照射' : `💡 照射 — ${this.world.abyssIds ? '' : '柱の陰か'}背後へ　|　胸の蛍光灯に被ダメ+100%`;
         if (k === 'wall') return a.c ? '⚠ 飛び出し — 円から出て衝撃は跳べ' : a.rug ? '⚠ カーペットの下を移動中 — 膨らみを撃て' : '⚠ 壁紙の裏を移動中 — 膨らみを撃て';
         const HINT = { swipe: '⚠ 薙ぎ払い — 跳べ', slam: '⚠ 叩きつけ — 円から出て衝撃は跳べ', whip: '⚠ 壁紙の鞭 — 線から横へ', wave: '⚠ 床の波 — 跳べ', tiles: '⚠ 天井板 — 円から出ろ', volley: '⚠ 蛍光管 — 隙間を抜けろ', rush: '⚠ 突進 — 線から横へ' };
         if (k && HINT[k]) return HINT[k];
         if (this.lampOut > 0) return this.phase >= 3 ? '骨組みがむき出し（被ダメ+15%）' : '蛍光灯が消えている';
         return this.phase >= 3 ? '骨組みがむき出し（被ダメ+15%）　|　胸の蛍光灯が弱点' : '胸の蛍光灯が弱点　|　割ると怯む';
       }
+      // under way with its ambush: from the leap into the wall on, up to its step n (4: it has come down)
+      ambush(n) { const a = this.act; return !!a && a.k === 'wall' && a.st > 0 && a.st < n; }
       common() { let m = this.phase >= 3 ? NUM.mul.bare : 1; if (this.state === 'stun') m *= NUM.mul.stun; if (this.hid) m *= NUM.mul.bulge; return m; }
       dmgMulOf(info) { return (info && info.part === 'leg' ? NUM.mul.limb : 1) * this.common(); }
       lampMul() { return (this.act && this.act.k === 'glare' ? NUM.mul.lampOpen : NUM.mul.lamp) * this.common(); }
@@ -645,6 +649,7 @@
         if (this.dead && !this._off) { this.waves = []; return; } // (called at the killing blow too, bosses.js purgeHazards: its paper and its light are still wanted while it falls)
         for (const o of this.owned) if (o.parent) o.parent.remove(o);
         for (const m of this.ridge) m.material.dispose();
+        shapesOff(this.root);
         this.owned = []; this.ridge = []; this.falls = [];
         const L = this.world && this.world.lightSources, i = L ? L.indexOf(this.light) : -1; this.light.intensity = 0; if (i >= 0) L.splice(i, 1);
         for (const q of this._ringL || []) if (q.o) { q.o.dispose(); q.o = null; }
@@ -657,7 +662,8 @@
         if (!this._placed) { this._placed = 1; this.placeAll(); } // (a group's guardian is moved aside after it is made: multiboss.js)
         const P = Pl(), frac = this.hp / this.maxHp;
         this.updLamp(dt);
-        if (this.state !== 'intro' && this.state !== 'shift' && !this.hid) {
+        // (nor in the leaps of its ambush: cut off in the air, it stood on the floor at once and its circle filled with nothing in it)
+        if (this.state !== 'intro' && this.state !== 'shift' && !this.hid && !this.ambush(9)) {
           if (this.phase === 1 && frac <= NUM.p2) this.beginShift(2);
           else if (this.phase === 2 && frac <= NUM.p3) this.beginShift(3);
         }
@@ -709,7 +715,7 @@
       lampBroken() {
         const p = this.partW(this.J.lampJ, 0, 0, 0.3); this.lampOut = NUM.relit; this.J.pane.visible = false; this.look.lamp = 0; this.look.beam = 0;
         FX().flash(p, this.J.v.glow, 90, 0.25, 22); FX().sparks(p, this.fwd(T1), 26, 0xfff0c8, 9); FX().debris(p, this.J.M.dGlass, 10, 0.16, 7); snd('brGlass', p); sfx('elecSnap', p, 'arc'); Pl().addShake(0.3);
-        if (this.state === 'intro' || this.state === 'shift' || this.hid || this.jumpY > 0.5) return;
+        if (this.state === 'intro' || this.state === 'shift' || this.hid || this.jumpY > 0.5 || this.ambush(4)) return;
         this.endAct(true); this.state = 'stun'; this.stunT = NUM.stun; this.look.stir = 3;
         G.ui.toast('💫 胸の蛍光灯が割れた！ 好機だ', 'good');
       }
@@ -812,7 +818,7 @@
         if (a.t < W) {
           this.face(P.pos, rdt, 2.6); const e = ease(a.t / (W * 0.75));
           T.twist = -sd * 0.6 * e; T.roll = sd * 0.06 * e; T.jaw = 0.3 + 0.3 * e; put1(X0 + 0.45 * e, 5.0, lerp(1.9, 3.3, e) + fy - 1.6 * sst(W - 0.16, W, a.t), 0.3); T.drop = 1.1 + 0.25 * e; T.twist = -sd * 0.8 * e; this.kk = 9;
-          if (!a.tc) { a.tc = G.fx.telegraph(this.pos.clone().setY(0), a.r, W - a.t, COL.phys, [this.yaw, 1.5]); snd('brCreak', this.partW(J.armR.el, 0, 0, 0)); sfx('attackWind', this.pos.clone().setY(4), true); } else G.fx.teleMove(a.tc, this.pos.clone().setY(0), this.yaw);
+          if (!a.tc) { a.tc = G.fx.telegraph(this.pos.clone().setY(0), a.r, W - a.t, COL.phys, [this.yaw, 2.2]); snd('brCreak', this.partW(J.armR.el, 0, 0, 0)); sfx('attackWind', this.pos.clone().setY(4), true); } else G.fx.teleMove(a.tc, this.pos.clone().setY(0), this.yaw);
           return false;
         }
         const s = (a.t - W) / 0.5;
@@ -858,7 +864,7 @@
           if (!a.tl && a.t >= W - LK) {
             const f = T1.copy(P.pos).sub(this.pos).setY(0); if (f.lengthSq() < 0.01) this.fwd(f); f.normalize(); a.dir = f.clone(); a.o = this.pos.clone().setY(0.05); a.e = a.o.clone().addScaledVector(f, a.len); a.fl = this.floorOf(3); a.tl = G.fx.teleLine(a.o, a.e, a.wid, W - a.t, COL.phys); snd('brRustle', this.pos.clone().setY(5)); if (!a.n) sfx('attackWind', this.pos.clone().setY(5), false);
           }
-          if (!this.lash) this.lash = { k: 0, back: 0, up: 1, dir: V(0, 0, 1), len: a.len, fl: 0, t: 0 }; Object.assign(this.lash, { up: 1, back: 0, k: 0 }); return false;
+          if (!this.lash || !this.lash.up || this.lash.back) this.lash = { k: 0, back: 0, up: 1, dir: V(0, 0, 1), len: a.len, fl: 0, t: 0 }; return false;
         }
         const s = (a.t - W) / this.rt; this.kk = 28; T.twist = -0.5; T.lx = 0.9; T.ly = 2.5; T.lz = 4.7; T.lw = 0.1; T.lean = 0.45; T.drop = 0.6;
         if (!a.go) { a.go = 1; Object.assign(this.lash, { up: 0, k: 0.02, dir: a.dir.clone(), len: a.len, fl: a.fl, t: 0, o: a.o.clone() }); sfx('whoosh', 0.35, 1.2); }
@@ -1050,7 +1056,7 @@
         if (a.t < W) {
           const e = ease(a.t / W); T.drop = 1.15 + 0.35 * e; T.rz = 3.7 - 0.6 * e; T.lz = 3.7 - 0.6 * e; if (!a.tl) this.face(P.pos, rdt, 5); this.look.stir = 2;
           if (!a.tl && a.t >= W - LK) {
-            a.yw = Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z); a.L = this.runLen(a.yw, 32); const o = this.pos.clone().setY(0.05), d = V(Math.sin(a.yw), 0, Math.cos(a.yw)); a.tl = G.fx.teleLine(o, o.clone().addScaledVector(d, a.L + 2.2), a.wid, W - a.t, COL.phys); sfx('monster', this.pos.clone().setY(4), 'snarl', 0.45, 1.3); sfx('attackWind', this.pos.clone().setY(3), true);
+            a.yw = Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z); a.L = this.runLen(a.yw, 32); const o = (a.from = this.pos.clone().setY(0.05)), d = V(Math.sin(a.yw), 0, Math.cos(a.yw)); a.tl = G.fx.teleLine(o, o.clone().addScaledVector(d, a.L + NUM.radius), a.wid, W - a.t, COL.phys); sfx('monster', this.pos.clone().setY(4), 'snarl', 0.45, 1.3); sfx('attackWind', this.pos.clone().setY(3), true);
           }
           if (a.tl) this.yaw += U.wrapAngle(a.yw - this.yaw) * Math.min(1, rdt * 10); return false;
         }
@@ -1058,18 +1064,22 @@
           const dx = Math.sin(a.yw), dz = Math.cos(a.yw), st = Math.min(25 * rdt, a.L - (a.d || 0)); this.yaw = a.yw; const x0 = this.pos.x, z0 = this.pos.z, hit = this.groundMove(dx, dz, 1, st, NUM.radius * 0.85); a.d = (a.d || 0) + st; this.mv = 2.2; a.g = (a.g || 0) + rdt * 15;
           const s1 = Math.sin(a.g), s2 = Math.sin(a.g + 1.9); T.rz = 3.9 + 1.6 * s1; T.ry = 1.35 + 1.2 * Math.max(0, Math.cos(a.g)); T.lz = 3.9 + 1.6 * s2; T.ly = 1.3 + 1.2 * Math.max(0, Math.cos(a.g + 1.9)); T.twist = 0.18 * s1; T.drop = 1.0 + 0.2 * s2; this.kk = 24;
           if ((a.fs = (a.fs || 0) - rdt) <= 0) { a.fs = 0.17; sfx('impact', this.pos.clone(), 'wood'); FX().dust(this.pos.clone().setY(0.2), UP, 0x9a8648, 8); Pl().addShake(0.15); }
-          if (!a.hitP && hd(P.pos, this.pos) < NUM.radius + 0.35 && P.pos.y < 3.4 && P.pos.y > -0.9) { a.hitP = true; this.hit(a.dmg, 'melee', this.pos.clone().setY(1.5), null); const side = T5.set(dz, 0, -dx), k = (P.pos.x - this.pos.x) * side.x + (P.pos.z - this.pos.z) * side.z >= 0 ? 1 : -1; P.vel.addScaledVector(side, 13 * k); P.vel.y = Math.max(P.vel.y, 6); }
-          const stuck = hit && Math.hypot(this.pos.x - x0, this.pos.z - z0) < st * 0.35;
+          if (!a.hitP && hd(P.pos, this.pos) < NUM.radius + 0.35 && (P.pos.x - this.pos.x) * dx + (P.pos.z - this.pos.z) * dz > -1 && P.pos.y < 3.4 && P.pos.y > -0.9) { a.hitP = true; this.hit(a.dmg, 'melee', this.pos.clone().setY(1.5), null); const side = T5.set(dz, 0, -dx), k = (P.pos.x - this.pos.x) * side.x + (P.pos.z - this.pos.z) * side.z >= 0 ? 1 : -1; P.vel.addScaledVector(side, 13 * k); P.vel.y = Math.max(P.vel.y, 6); }
+          // (stopped, or turned aside by something put in its way since: it does not slide past it out of its lane)
+          const stuck = hit && (Math.hypot(this.pos.x - x0, this.pos.z - z0) < st * 0.35 || Math.abs((this.pos.x - a.from.x) * dz - (this.pos.z - a.from.z) * dx) > 0.4);
           if (stuck || a.d >= a.L - 0.01) { a.end = 1; a.et = 0; a.crash = stuck || a.wallEnd || this.atWall(a.yw); if (a.crash) { const c = this.pos.clone().addScaledVector(V(dx, 0, dz), 2.4).setY(1.6); FX().dust(c, UP, 0xc8bc8a, 30); FX().debris(c, this.J.M.dWood, 14, 0.25, 9); sfx('impact', c, 'wood'); snd('brCrack', c); sfx('rumble', 0.8, 1.1); Pl().addShake(0.7); this.shedSheets(3, c); } }
           return false;
         }
         a.et += rdt; if (a.crash) { const e = ease((a.et - 0.12) / 0.3); T.drop = 1.55; T.lean = lerp(1.05, 0.08, e); T.roll = 0.16; T.hP = lerp(0.5, -0.2, e); T.hR = 0.4; T.jaw = 0.7; T.cr = 1 - 0.7 * e; T.rx = -2.9; T.lx = 2.7; T.ry = 1.1; T.ly = 1.0; T.rz = lerp(4.3, 1.2, e); T.lz = lerp(4.3, 1.4, e); this.look.fl = Math.max(this.look.fl, 0.3); this.kk = a.et < 0.2 ? 24 : 6; } else { T.drop = 1.2; this.kk = 7; }
         return a.et > (a.crash ? 1.5 : 0.55);
       }
-      // how far it can run that way: to a wall or a pillar, or to where the floor ends
+      // how far it can run that way: to a wall or a pillar (act.wallEnd: it runs into that one), or to where the floor ends
       runLen(yw, max) {
         const w = this.world, dx = Math.sin(yw), dz = Math.cos(yw), D = w.arenaD || w.D, r = NUM.radius; let L = max;
         for (let d = 1; d <= max; d += 1) { const x = this.pos.x + dx * d, z = this.pos.z + dz * d; if (x < r || z < r || x > w.W - r || z > D - r || !this.floorUnder(x, z, 1.8)) { L = Math.max(0.5, d - 1); break; } }
+        // (what the body of it would touch, as groundMove has it; one it already leans on as it sets off holds it once it has been clear of it)
+        const q = r * 0.85, touch = (d) => { const x = this.pos.x + dx * d, z = this.pos.z + dz * d; return w.query(x - q, 0.8, z - q, x + q, 6, z + q).some((c) => Math.hypot(x - clamp(x, c.x0, c.x1), z - clamp(z, c.z0, c.z1)) < q - 0.05); };
+        let clear = !touch(0); for (let d = 0.25; d <= L; d += 0.25) { if (!touch(d)) clear = true; else if (clear) { L = Math.max(0.5, d - 0.25); if (this.act) this.act.wallEnd = 1; break; } }
         return L;
       }
       atWall(yw) { const w = this.world, D = w.arenaD || w.D, x = this.pos.x + Math.sin(yw) * 2, z = this.pos.z + Math.cos(yw) * 2, r = NUM.radius; return !w.tiles && (x < r || z < r || x > w.W - r || z > D - r); }
@@ -1244,7 +1254,7 @@
         J.body.visible = true; J.bulge.visible = J.rug.visible = false; J.mantle.position.set(0, 2.75, -0.85); if (this.shed < 2) for (const n of J.train) n.visible = true; this._placed = 1;
       }
       kill() {
-        super.kill(); this.adoptPose(); this.endAct(true); this.hid = 0; this.state = 'dead'; this.ownBlast = true; this.lash = null; this.waves = []; for (const n of [...this.J.waves, ...this.J.tile, ...this.J.fly]) n.visible = false; for (const s of this.shots) s.on = 0; for (const b of this.boards) b.on = 0;
+        super.kill(); this.adoptPose(); const jy = this.jumpY; this.endAct(true); this.jumpY = jy; this.hid = 0; this.state = 'dead'; this.lash = null; this.waves = []; for (const n of [...this.J.waves, ...this.J.tile, ...this.J.fly]) n.visible = false; for (const s of this.shots) s.on = 0; for (const b of this.boards) b.on = 0;
         this._dj = this.jumpY; Object.assign(this.look, { lamp: 1, beam: 0, fl: 1.2, eyes: 0.8, stir: 3 }); this.lampOut = 0; this.J.pane.visible = true; snd('brTear', this.pos.clone().setY(5), 0.9); snd('brCreak', this.pos.clone().setY(4));
       }
       // the paper comes off it drop by drop, the frame stands bare a moment and folds, the light goes last
@@ -1263,7 +1273,7 @@
         }
         this.animate(dt); this.readLooks();
         if (k > 5.3) {
-          this._off = 1; const c = this.pos.clone().setY(1); FX().dust(c, UP, 0xb8a464, 44); FX().smoke(c, 22, 3.4, 0xa89a78, 1.2, 2.2); FX().debris(c, J.M.dWood, 14, 0.3, 6); FX().debris(c, J.M.dTile, 10, 0.3, 6); snd('brCrack', c.clone()); sfx('rumble', 0.9, 0.9); sfx('bell'); P.addShake(0.4);
+          this._off = 1; const c = this.pos.clone().setY(1); FX().dust(c, UP, 0xb8a464, 44); FX().smoke(c, 22, 3.4, 0xa89a78, 1.2, 2.2); FX().debris(c, J.M.dWood, 14, 0.3, 6); FX().debris(c, J.M.dTile, 10, 0.3, 6); snd('brCrack', c.clone()); sfx('rumble', 0.9, 0.9); P.addShake(0.4);
           this.dispose(); BS.active = null; BS.defeated(this); return true;
         }
         return false;
@@ -1276,7 +1286,7 @@
     // a floor it gets to, ontoLow: its shock or its line there: bosses.js)
     const D = NUM.dmg;
     const ATTACKS = [
-      { k: 'swipe', wind: 1.05, r: 7, dmg: D.sweep, max: 7.6, w: 2.4, rec: 0.5, combo: 1, onto: 2.2 },
+      { k: 'swipe', wind: 1.05, r: 8, dmg: D.sweep, max: 7.6, w: 2.4, rec: 0.5, combo: 1, onto: 2.2 },
       { k: 'slam', wind: 1.35, r: 3.3, dmg: D.slam, max: 10.5, w: 2.1, rec: 0.95, onto: 2.4, ontoLow: 1.6 },
       { k: 'whip', wind: 1.35, dmg: D.whip, len: 22, wid: 2.6, min: 4.5, max: 20, w: 2.0, rec: 0.6, onto: 3 },
       { k: 'glare', wind: 1.1, dmg: D.glare, min: 3, max: 16, w: 1.6, rec: 0.8, gap: 12, heavy: 1, onto: 5.5 },

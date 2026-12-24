@@ -30,7 +30,7 @@
   // what belongs to its guardian and its fight: gone; the way in: shut
   VN.shut = function (w) {
     const g = w.bossGate;
-    for (const k in w) if (/^fb[A-Z]\w*Props$/.test(k) && Array.isArray(w[k])) for (const m of w[k]) if (m && m.isObject3D) m.visible = false;
+    G.bosses.hideProps(w);
     if (w.ledgeZ) G.bosses.terrain.seal(w);
     if (g && !g.shut) { g.shut = true; w.addCollider(g.x - g.w / 2, 0, g.z0, g.x + g.w / 2, 7, g.z1 + 0.2, { surf: 'metal' }); if (g.pc) g.pc.position.y = 0; }
   };

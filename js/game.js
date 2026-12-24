@@ -1003,7 +1003,7 @@
     GM.chronoT = 0; GM.slows.length = 0; GM.enemyTimeScale = 1;
     // (again after a run's end: the same record, unless a run begun in another tab since then has taken it)
     const free = GM.slot && !(G.Tabs && !G.Tabs.mine(GM.slot) && GM.loadRun(GM.slot));
-    GM.slot = slot === undefined ? (free ? GM.slot : GM.firstEmptySlot() || GM.slot || 1) : slot;
+    GM.slot = slot === undefined ? (free ? GM.slot : GM.firstEmptySlot()) : slot; // (none of its own and none empty: 0, nothing saved - never over another run unasked)
     if (GM.slot && G.save.data.settings) G.save.data.settings.hallSlot = GM.slot; // (the run the hall's lift goes on with, while it is under way: lobby.js)
     if (G.Dev && !G.Dev.keep && G.Dev.on()) G.Dev.disable();
     if (diff) G.Run.set(diff.id, diff.lv);

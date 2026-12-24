@@ -1142,7 +1142,7 @@
       G.sfx.monsterDie(this.pos, this.def.sound, this.def.pitch);
       if (this.def.plan === 'skeleton' && G.sfx.bones) G.sfx.bones(this.pos); // (its bones coming apart)
       G.fx.blood(this.centerPos(), null, this.bloodColor, 18);
-      if (this.eliteMod && this.eliteMod.id === 'bomb' && !cleared) { const w0 = G.world; setTimeout(() => { if (G.world !== w0 || !['playing', 'inv', 'buff'].includes(G.game.state)) return; C.explode(this.centerPos(), 4.5, this.dmg * 1.5, { enemy: true, src: 'explosion', blW: this.def.name, blA: '死に際の爆発' }); }, 400); G.fx.telegraph(this.pos, 4.5, 0.4, 0xff6020); }
+      if (this.eliteMod && this.eliteMod.id === 'bomb' && !cleared) { G.abilities.task(() => C.explode(this.centerPos(), 4.5, this.dmg * 1.5, { enemy: true, src: 'explosion', blW: this.def.name, blA: '死に際の爆発' }), 0.4, null); G.fx.telegraph(this.pos, 4.5, 0.4, 0xff6020); }
       if (this.def.plan === 'mushroom' && !cleared) { C.zone(this.pos.clone(), 3.5, 5, 'acid', this.dmg * 0.6, { enemy: true, blW: this.def.name, blA: '毒胞子' }); G.fx.smoke(this.centerPos(), 14, 1.5, 0x6a8a2a, 0.5, 1.5); }
       if (this.split && !cleared) {
         for (let i = 0; i < 2; i++) {
@@ -1921,6 +1921,10 @@
       return false;
     }
     pushOut(dx, dz, y0, y1, climb) {
+      // (thrown, or charging, it goes further in one frame than half its width: in one piece it came to stand more than half way through a wall
+      // 0.3 m thick, and that let it out on the far side. So in pieces, as dragTo has it)
+      const l = Math.hypot(dx, dz), most = U.clamp(this.radius * 0.5, 0.08, 0.25);
+      if (l > most) { const n = Math.ceil(l / most); let hit = false; for (let i = 0; i < n; i++) if (this.pushOut(dx / n, dz / n, y0, y1, climb)) hit = true; return hit; }
       const w = G.world, r = this.radius * 0.8;
       this.pos.x += dx; this.pos.z += dz;
       let blocked = false;
@@ -1956,6 +1960,8 @@
       if (!(this.animT >= 0)) this.animT = 0; // (never leave it unset: a foe stunned before its first frame fed NaN into every pose and its corpse box)
       if (!stunned || !(this.st.frozen > 0)) this.animT += dt * (this.st.frozen > 0 ? 0 : 1);
       const fin = (v) => (Number.isFinite(v) ? v : 0);
+      // (what pose() laid over it last frame, taken back first: a body that sets its frame afresh in its own pose had it taken off twice, and showed none of it)
+      { const I = m.inner, o = this._po; if (I && o) { I.rotation.x -= o[0]; I.rotation.z -= o[1]; I.position.x -= o[2]; I.position.z -= o[3]; I.position.y -= o[4]; o[0] = o[1] = o[2] = o[3] = o[4] = 0; } }
       if (m.J && !m.worm) m.animate({ walk: fin(this.walk), mv: fin(this.mv), atk: fin(this.atk), wind: fin(this.wind), flinch: fin(this.flinch), t: this.animT, stunned, throwing: this.attackState && this.attackState.throwing });
       if (m.worm) this.animateWorm(dt);
       this.pose(dt);
@@ -2042,10 +2048,11 @@
     // how it stands, seen: stunned, the body sags forward and sways in a slow circle; afraid, it shrinks back from you, low, and
     // trembles. Laid over its own pose by adding to its inner frame and taking the same back (whatever else turns that frame keeps
     // its own); the hit spots ride on the body as they always do. Nothing of how it moves, aims or strikes changes.
+    // (model.sag: the body does all this itself)
     pose(dt) {
       const I = this.model && this.model.inner; if (!I || this.model.worm) return;
       const S = this.st, gt = G.game.time, ph = this.phase || 0;
-      const free = this.state !== 'revive' && this.state !== 'spawn' && !this.dyingVisual;
+      const free = this.state !== 'revive' && this.state !== 'spawn' && !this.dyingVisual && !this.model.sag;
       const ws = free && S.stun > 0 && !(S.frozen > 0) ? 1 : 0, wf = free && S.fear > 0 && !(S.frozen > 0) ? 1 : 0;
       this._sk = (this._sk || 0) + (ws - (this._sk || 0)) * Math.min(1, dt * 5); this._fk = (this._fk || 0) + (wf - (this._fk || 0)) * Math.min(1, dt * 6);
       const sk = this._sk, fk = this._fk, h = this.height || 1.6;
@@ -2233,7 +2240,7 @@
       G.fx.streak.spawn(x, y, z, dx / d * sp, dy / d * sp, dz / d * sp, d / sp, 0.016 + 0.008 * Math.min(2, e.radius), 1.15, 0.82, 0.38, 0, 0, 0.07);
     }
   };
-  E.riseEnd = function (e) { e.getUp = null; e.model.inner.rotation.z = 0; e.model.inner.position.y = 0; };
+  E.riseEnd = function (e) { e.getUp = null; e.model.inner.rotation.z = 0; e.model.inner.position.y = 0; const o = e._po; if (o) o[1] = o[4] = 0; };   // (o: what pose() had added to these two is gone with them)
   E.ELITE_MODS = ELITE_MODS;
   E.clear = function () {
     for (const e of E.list) { if (e.custom) { if (e.remove) e.remove(); } else if (!e.removed) e.remove(); }

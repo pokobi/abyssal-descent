@@ -40,10 +40,12 @@ const LIST = [
     };
     const look = async (sel, got) => JSON.parse(await m.eval(`(() => { const L = [...document.querySelectorAll(${JSON.stringify(sel)})], g = document.querySelector('#screens .pick-go'), r = g && g.getBoundingClientRect(); return JSON.stringify({ n: L.length, lit: L.map((e, i) => (e.classList.contains('hl') || e.classList.contains('got') ? i : -1)).filter((i) => i >= 0), go: !!g, off: g && g.disabled, h: r && Math.round(r.height), inside: !!r && r.top >= 0 && r.bottom <= innerHeight + 0.5 && r.left >= 0 && r.right <= innerWidth + 0.5, got: (${got}) ?? null, same: L[0] === window.__e0 }); })()`));
     const GO = "document.querySelector('#screens .pick-go')";
+    // (a screen still coming in is a little smaller than it is: on a busy machine that goes on past the wait)
+    const still = () => m.until("!document.getElementById('screens').getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a.effect && isFinite(a.effect.getComputedTiming().endTime))", 8000).catch(() => {});
     for (const [w, h] of [[844, 390], [667, 375]]) {
       await m.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await sleep(300); await m.eval('window.__mobile.layout(); 1'); await sleep(400);
       for (const [name, up, sel, got, want] of LIST) {
-        await m.eval(`play(); ${up}; 1`); await sleep(1100);
+        await m.eval(`play(); ${up}; 1`); await sleep(1100); await still();
         const el = (i) => `document.querySelectorAll(${JSON.stringify(sel)})[${i}]`;
         await m.eval(`window.__e0 = ${el(0)}; 1`);
         const a = await look(sel, got); await tap(GO); const b = await look(sel, got);

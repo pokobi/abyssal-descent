@@ -49,6 +49,8 @@ const WAYS = [
     async tabs() {
       const a = await open(); check(await begin(a, 1), 'tab 1: a run begun in record 1');
       check(await a.eval('G.Tabs.mine(1)'), 'tab 1 holds record 1');
+      { const n = await a.eval("(async () => { const T = G.Tabs, w = () => new Promise((r) => setTimeout(r, 60)); let bad = 0; for (let i = 0; i < 12; i++) { T.hold(3); await w(); T.free(3); await T.look(); if (T.busy(3)) bad++; await w(); } T.hold(1); await w(); await T.look(); return bad; })()");
+        check(n === 0 && await a.eval('G.Tabs.mine(1)'), 'a record this very tab lets go of never reads as another tab\'s (' + n + ' of 12)'); }
       let b = await open();
       check(await holds(b, "!!document.querySelector('#t-cont:disabled')", 8000), 'tab 2: its title offers no way on with that run');
       const t1 = await J(b, cont); check(!!t1 && t1.off && t1.t.includes('別のタブでプレイ中'), 'and says why ' + JSON.stringify(t1));

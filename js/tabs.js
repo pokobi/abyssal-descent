@@ -31,8 +31,11 @@
   T.busy = (slot) => others.has(slot);
   T.look = function () {
     if (!LK) return Promise.resolve();
+    // (one of this page's own let go while the browser looks: it is still in what the look finds and no longer in had - a run just left for the
+    // hall read as played in another tab for 2 s)
+    const was = [...had];
     return LK.query().then((q) => {
-      const mine = new Set([...had].map((h) => h.slot)), l = [];
+      const mine = new Set([...was, ...had].map((h) => h.slot)), l = [];
       for (const x of q.held || []) { const n = x.name.indexOf(NAME) === 0 ? +x.name.slice(NAME.length) : 0; if (n && !mine.has(n)) l.push(n); }
       const s = l.sort().join(); if (s === sig) return;
       sig = s; others = new Set(l); G.emit('tabs');

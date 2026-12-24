@@ -742,7 +742,6 @@
   const ALCH_CATS = {
     armor: { name: '🛡️ 防具', short: '防具' },
     weapon: { name: '🔫 武器', short: '武器' },
-    part: { name: '🔧 部品', short: '部品' },
     att: { name: '🔩 アタッチメント', short: 'アタッチメント' },
     item: { name: '🧪 消耗品', short: '消耗品' },
     valuable: { name: '💎 金品', short: '金品' },
@@ -841,15 +840,6 @@
           consume: () => { G.Inv.remove(P.bag, it); } });
       }
     }
-    // weapon parts (a count per rarity, inventory.js P.parts); a legendary part has no rarity above it, so it is not offered
-    if (G.Parts) for (const r of G.Parts.R) {
-      const d = G.PART_BY_ID[G.Parts.id(r)];
-      if (!G.Parts.next(r)) continue;
-      for (let k = 0; k < G.Parts.count(r); k++) {
-        out.push({ uid: `prt:${r}:${k}`, cat: 'part', rarity: r, tier: G.RARITY[r].tier, icon: d.icon, name: d.name, badge: '',
-          sub: d.desc || '', d, consume: () => { G.Inv.takeParts(P, r, 1); } });
-      }
-    }
     for (const c of G.Inv.pcs(P)) for (const o of c.items) {
       if (o.type === 'item' && G.ITEM_BY_ID[o.id]) {
         const d = G.ITEM_BY_ID[o.id];
@@ -884,8 +874,8 @@
     G.ui.cardSelect(wrap, { title: 'TRANSMUTATION', sub: title, side });
   }
   // a ミシック pair's remake: how many things other than the two materials it could give, from the pools alchOpenResult draws on. None
-  // (妖精の小瓶 with 金剛砥石, the two consumables of that rarity) and the pair cannot be chosen. Parts and valuables
-  // always have something else.
+  // (妖精の小瓶 with 金剛砥石, the two consumables of that rarity) and the pair cannot be chosen. Valuables always
+  // have something else.
   function alchRemakeOthers(a, b) {
     const t = a.tier, not = (x) => x.id !== a.d.id && x.id !== b.d.id, at = (x) => G.RARITY[x.rarity].tier === t, low = Math.max(2, t - 1);
     if (a.cat === 'armor') return G.ARMOR.filter((x) => at(x) && not(x)).length;
@@ -965,17 +955,6 @@
       alchChoiceModal(`🔫 練成結果の選択（${rarName}）`, `${a.d.icon} ${a.d.name} ＋ ${b.d.icon} ${b.d.name} — （ ）内は今の武器の値`, opts, RAR_BY_TIER[targetTier], a, b);
       return;
     }
-    if (a.cat === 'part') {
-      // two parts of a rarity -> one of the next (a part has no kind of weapon, so there is just the one result)
-      const PT = G.Parts, to = PT.next(a.rarity), d = to && G.PART_BY_ID[PT.id(to)];
-      const opts = d ? [{ icon: d.icon, label: `${d.short}（${G.RARITY[d.rarity].name}）`, sub: `<span class="cd-line">${U.esc(d.desc || '')}</span>`, onPick: () => {
-        consumeBoth();
-        G.Inv.addParts(P, d.rarity, 1, true); G.ui.refreshItems();
-        alchFx(); G.ui.toast(`⚗️ ${a.d.name} ＋ ${b.d.name} → ${d.icon} ${d.name}`, 'good'); G.ui.itemCard(d, '[部品練成]');
-      } }] : [];
-      alchChoiceModal(`🔧 練成結果（${rarName}）`, `${a.d.icon} ${a.d.name} ＋ ${b.d.icon} ${b.d.name} → 1つ上のレアリティの部品`, opts, RAR_BY_TIER[targetTier], a, b);
-      return;
-    }
     if (a.cat === 'att') {
       let pool = G.ATTACHMENTS.filter((x) => G.RARITY[x.rarity].tier === targetTier && (tA < 5 || (x.id !== a.d.id && x.id !== b.d.id)));
       // (what is made is of the rarity the heading says, never of another: where there are fewer than three of it the row is short.
@@ -1029,7 +1008,7 @@
       alchChoiceModal(`💎 練成結果の選択（${rarName}）`, `${a.d.icon} ${a.d.name} ＋ ${b.d.icon} ${b.d.name}`, opts, RAR_BY_TIER[targetTier], a, b);
     }
   }
-  const ALCH_CAT_ORDER = { armor: 0, weapon: 1, part: 1.5, att: 2, item: 3, valuable: 4 };
+  const ALCH_CAT_ORDER = { armor: 0, weapon: 1, att: 2, item: 3, valuable: 4 };
   function alchDurBar(it) {
     const f = G.Inv.durFrac(it), col = f > 0.5 ? '#6ee06a' : f > 0.2 ? '#f0b040' : '#ff4a3a';
     return `<i class="iv-dur" style="--f:${f.toFixed(3)};--dc:${col}"></i>`;

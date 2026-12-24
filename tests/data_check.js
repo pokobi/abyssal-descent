@@ -12,7 +12,7 @@
 //   node tests/data_check.js            (exit code 0 = all fine)
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const ROOT = process.env.DATA_ROOT ? path.resolve(process.env.DATA_ROOT) : path.resolve(__dirname, '..'); // (DATA_ROOT: check another copy)
-const FILES = ['util', 'nums', 'data_weapons', 'data_items', 'data_armor', 'inventory', 'data_buffs', 'element', 'ultimates', 'skillaug', 'parts', 'classes', 'groundlook'];
+const FILES = ['util', 'nums', 'data_weapons', 'data_items', 'data_armor', 'inventory', 'data_buffs', 'element', 'ultimates', 'skillaug', 'classes', 'groundlook'];
 
 // ---- a page that is not there: anything touched returns something harmless ----
 const stub = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : stub()), apply: () => stub(), construct: () => stub() });
@@ -44,7 +44,7 @@ const tables = [
   ['WEAPONS', 'WEAPON_BY_ID', true, true], ['MELEE', 'MELEE_BY_ID', true, true], ['ATTACHMENTS', 'ATT_BY_ID', true, true],
   ['ITEMS', 'ITEM_BY_ID', true, true], ['SKILLS', 'SKILL_BY_ID', true, true], ['ULTS', null, true, true],
   ['BUFFS', 'BUFF_BY_ID', true, false], ['ARMOR', 'ARMOR_BY_ID', true, true], ['VALUABLES', 'VALUABLE_BY_ID', true, false],
-  ['PARTS', 'PART_BY_ID', true, false], ['ENCHANTS', 'ENCHANT_BY_ID', false, false],
+  ['ENCHANTS', 'ENCHANT_BY_ID', false, false],
 ];
 let total = 0;
 for (const [name, byId, hasRarity, hasPrice] of tables) {
@@ -67,7 +67,7 @@ for (const [name, byId, hasRarity, hasPrice] of tables) {
 }
 // everything that can lie on the ground has a shape of its own there (js/groundlook.js; nothing lies as a sack or a picture)
 if (!G.GroundLook || !G.GroundLook.has) fail('GroundLook: not loaded');
-else for (const [name, type] of [['WEAPONS', 'gun'], ['MELEE', 'melee'], ['ATTACHMENTS', 'att'], ['ITEMS', 'item'], ['ARMOR', 'armor'], ['VALUABLES', 'valuable'], ['PARTS', 'part']]) for (const o of (G[name] || []).concat(type === 'item' ? [{ id: 'h_medkit' }] : [])) if (!G.GroundLook.has(type, o.id)) fail(`${name} ${o.id}: no shape of it for the ground (js/groundlook.js)`);
+else for (const [name, type] of [['WEAPONS', 'gun'], ['MELEE', 'melee'], ['ATTACHMENTS', 'att'], ['ITEMS', 'item'], ['ARMOR', 'armor'], ['VALUABLES', 'valuable']]) for (const o of (G[name] || []).concat(type === 'item' ? [{ id: 'h_medkit' }] : [])) if (!G.GroundLook.has(type, o.id)) fail(`${name} ${o.id}: no shape of it for the ground (js/groundlook.js)`);
 // two different things of the same kind with the same name (a player could not tell them apart)
 for (const name of ['WEAPONS', 'MELEE', 'ATTACHMENTS', 'ITEMS', 'SKILLS', 'ULTS', 'ARMOR', 'VALUABLES']) {
   const by = new Map();

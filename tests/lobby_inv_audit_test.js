@@ -53,18 +53,17 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
     const root = document.getElementById('inv-ui');
     const ctr = (e) => { const r = e.getBoundingClientRect(); return [r.left + Math.min(12, r.width / 2), r.top + Math.min(12, r.height / 2)]; };
     const pe = (el, type, b, x, y) => el.dispatchEvent(new PointerEvent(type, { pointerId: 7, button: b, buttons: type === 'pointerup' ? 0 : (b === 2 ? 2 : 1), clientX: x, clientY: y, bubbles: true, cancelable: true, pointerType: 'mouse' }));
-    const snap = () => JSON.stringify({ guns: P.weapons.map((w) => w.id).join(), melee: P.melee.id, ground: IV.ground.length, bag: P.bag.items.map((i) => i.id + 'x' + i.n).sort().join(), inv: P.inv, equip: Object.values(P.equip || {}).map((v) => (v ? v.id : '')).join(), parts: JSON.stringify(P.parts || null) });
+    const snap = () => JSON.stringify({ guns: P.weapons.map((w) => w.id).join(), melee: P.melee.id, ground: IV.ground.length, bag: P.bag.items.map((i) => i.id + 'x' + i.n).sort().join(), inv: P.inv, equip: Object.values(P.equip || {}).map((v) => (v ? v.id : '')).join() });
     const s0 = snap();
     const foot = root.querySelector('.iv-footbar'); res.foot = foot ? foot.textContent : '';
     if (/捨て/.test(res.foot)) res.bad.push('foot');
-    const SEL = '.iv-it, .iv-wbox[data-wslot]:not(.empty), [data-melee], .iv-eq, .iv-pt.have';
+    const SEL = '.iv-it, .iv-wbox[data-wslot]:not(.empty), [data-melee], .iv-eq';
     const n = root.querySelectorAll(SEL).length; res.targets = n;
     for (let i = 0; i < n; i++) {
       const el = root.querySelectorAll(SEL)[i]; if (!el) continue;
-      const [x, y] = ctr(el), what = (el.dataset.where || '') + (el.dataset.wslot !== undefined ? 'w' + el.dataset.wslot : '') + (el.hasAttribute('data-melee') ? 'melee' : '') + (el.dataset.eq || '') + (el.dataset.pr || '');
+      const [x, y] = ctr(el), what = (el.dataset.where || '') + (el.dataset.wslot !== undefined ? 'w' + el.dataset.wslot : '') + (el.hasAttribute('data-melee') ? 'melee' : '') + (el.dataset.eq || '');
       document.querySelectorAll('.iv-menu').forEach((m) => m.remove());
-      if (el.classList.contains('iv-pt')) { el.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: y })); await raf(1); }
-      else { pe(el, 'pointerdown', 2, x, y); await wait(o.drag === false ? 60 : 900); if (document.getElementById('iv-dropring')) { res.ring++; res.bad.push('ring ' + what); } pe(window, 'pointerup', 2, x, y); await raf(1); }
+      pe(el, 'pointerdown', 2, x, y); await wait(o.drag === false ? 60 : 900); if (document.getElementById('iv-dropring')) { res.ring++; res.bad.push('ring ' + what); } pe(window, 'pointerup', 2, x, y); await raf(1);
       const m = document.querySelector('.iv-menu');
       if (m) { res.menus++; if (/捨て/.test(m.textContent)) { res.dropMenus++; if (o.drag !== false) res.bad.push('menu ' + what); } }
       await wait(30);
@@ -222,7 +221,6 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
 
     // ---- nothing can be thrown away in the hall (by the bag's own ways: menus, a held right click, a drag out of the frame) ----
     await p.eval('hall()'); await p.frames(4);
-    await p.eval("G.Inv.addParts(G.player, G.Parts.R[0], 2, true); 1"); // (two weapon parts, to have their menu as well)
     const u6 = JSON.parse(await p.eval('ui6({}).then(JSON.stringify)'));
     check(!u6.bad.length && u6.same && u6.menus > 0 && u6.drags > 0, '10.1', 'in the hall: no 捨てる in the help line or any menu, no hold-to-throw ring, nothing leaves the bag when dragged out of the frame; what you carry and the floor are as they were', u6);
     const u6r = await (async () => { const r = await down(); return JSON.parse(await p.eval('ui6({ drag: false }).then(JSON.stringify)')); })();
@@ -417,21 +415,19 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
     await t.until("window.G && G.game && G.game.state === 'title' && window.__mobile", 90000);
     await t.booted();
     await t.eval(SETUP);
-    await t.eval("G.Classes.remember('soldier'); hall(); G.Inv.addParts(G.player, G.Parts.R[0], 2, true); 1"); await t.frames(4);
+    await t.eval("G.Classes.remember('soldier'); hall(); 1"); await t.frames(4);
     await t.eval('G.InvUI.open(null); 1'); await t.frames(4); await sleep(600);
     const TJ = async (expr) => JSON.parse(await t.eval(`JSON.stringify((() => { ${expr} })())`));
     // (what you hold, wherever it is - a gun dragged onto the bag is put away there, which is not losing it - and what lies on the floor)
-    const tsnap = "const P = G.player, IV = G.Inv, held = P.weapons.map((w) => w.id).concat(P.melee.id === (G.BARE_MELEE || 'fists') ? [] : [P.melee.id], P.bag.items.map((i) => i.id + (i.n > 1 ? 'x' + i.n : '')), Object.values(P.equip || {}).filter(Boolean).map((v) => v.id)); return JSON.stringify({ held: held.sort().join(), ground: IV.ground.length, inv: P.inv, parts: JSON.stringify(P.parts || null) });";
+    const tsnap = "const P = G.player, IV = G.Inv, held = P.weapons.map((w) => w.id).concat(P.melee.id === (G.BARE_MELEE || 'fists') ? [] : [P.melee.id], P.bag.items.map((i) => i.id + (i.n > 1 ? 'x' + i.n : '')), Object.values(P.equip || {}).filter(Boolean).map((v) => v.id)); return JSON.stringify({ held: held.sort().join(), ground: IV.ground.length, inv: P.inv });";
     const ms0 = await TJ(tsnap);
-    const SELM = '#inv-ui .iv-it, #inv-ui .iv-wbox[data-wslot]:not(.empty), #inv-ui [data-melee], #inv-ui .iv-pt.have';
+    const SELM = '#inv-ui .iv-it, #inv-ui .iv-wbox[data-wslot]:not(.empty), #inv-ui [data-melee]';
     const pts = await TJ(`return [...document.querySelectorAll(${JSON.stringify(SELM)})].map((e) => { const r = e.getBoundingClientRect(); return [r.left + Math.min(12, r.width / 2), r.top + Math.min(12, r.height / 2), e.className.split(' ')[0]]; }).filter(([x, y]) => x > 0 && y > 0 && x < innerWidth && y < innerHeight);`);
     const mres = { targets: pts.length, kinds: pts.map((x) => x[2]).join(), menus: 0, bad: [] };
     const touch = (type, x, y) => t.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ id: 31, x, y }] });
     for (const [x, y, cls] of pts) {
       await t.eval("document.querySelectorAll('.iv-menu').forEach((m) => m.remove()); 1");
-      let m = null;
-      if (cls === 'iv-pt') { await touch('touchStart', x, y); await touch('touchEnd'); await sleep(150); }
-      else { await touch('touchStart', x, y); await sleep(900); m = await TJ("const m = document.querySelector('.iv-menu'); return m ? m.textContent : null;"); await touch('touchEnd'); await sleep(150); }
+      await touch('touchStart', x, y); await sleep(900); let m = await TJ("const m = document.querySelector('.iv-menu'); return m ? m.textContent : null;"); await touch('touchEnd'); await sleep(150);
       if (m === null) m = await TJ("const m = document.querySelector('.iv-menu'); return m ? m.textContent : null;");
       if (m !== null) { mres.menus++; if (/捨て/.test(m)) mres.bad.push('menu ' + cls); }
       if (await t.eval("!!document.getElementById('iv-dropring')")) mres.bad.push('ring ' + cls);
@@ -439,7 +435,7 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
     await t.eval("document.querySelectorAll('.iv-menu').forEach((m) => m.remove()); 1");
     const pts2 = await TJ(`return [...document.querySelectorAll('#inv-ui .iv-it, #inv-ui .iv-wbox[data-wslot]:not(.empty), #inv-ui [data-melee]')].map((e) => { const r = e.getBoundingClientRect(); return [r.left + Math.min(12, r.width / 2), r.top + Math.min(12, r.height / 2)]; }).filter(([x, y]) => x > 0 && y > 0 && x < innerWidth && y < innerHeight);`);
     // (where to let go: a spot of the screen outside the bag's boxes, if the phone's layout leaves one)
-    const OUTSEL = '.iv-panel, .iv-spec, [data-grid], [data-wslot], [data-sk], [data-melee], [data-eq], [data-as], .iv-parts';
+    const OUTSEL = '.iv-panel, .iv-spec, [data-grid], [data-wslot], [data-sk], [data-melee], [data-eq], [data-as]';
     const W = 844, H = 390;
     const outPt = await TJ(`const c = [[3, 3], [${W} - 3, 3], [3, ${H} - 3], [${W} - 3, ${H} - 3], [${W} / 2, 3], [${W} / 2, ${H} - 3], [3, ${H} / 2], [${W} - 3, ${H} / 2]];
       for (const [x, y] of c) { const e = document.elementFromPoint(x, y); if (e && !e.closest(${JSON.stringify(OUTSEL)})) return [x, y, e.id || e.className || e.tagName]; } return [3, ${H} - 3, 'none'];`);

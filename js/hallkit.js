@@ -64,7 +64,7 @@
     const takeGun = (id) => { const i = gunsLeft.findIndex((w) => w.id === id); if (i < 0) return false; gunsLeft.splice(i, 1); return true; };
     const fitAtts = (atts, w) => { const o = {}; for (const [sl, a0] of Object.entries(atts || {})) { const a = G.kitAtt(G.attBase(a0)); if (G.ATT_BY_ID[a] && (!w || G.attOk(G.ATT_BY_ID[a], w)) && take(a)) o[sl] = a; } return o; }; // (the parts dealt are the kit's own kind; a copy from before that says the plain id)
     I.load(P, s.inv || {});
-    P.parts = {}; P.retiredCoins = 0;
+    P.partCoins = 0; P.retiredCoins = 0;
     // the armour: a kept piece stays only where it is the piece the deal gives for its slot
     const armLeft = {};
     for (const k in F.equip) if (F.equip[k]) armLeft[k] = F.equip[k].id;

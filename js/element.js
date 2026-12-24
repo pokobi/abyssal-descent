@@ -74,7 +74,7 @@
     spikes: 'earth', quake: 'earth', groundpound: 'earth', meteor: 'earth', ult_meteor: 'earth',
   };
   EL.skEl = (id) => (id && EL.SK[id]) || null;
-  // the element a gun / melee weapon carries: what it was born with, then one of its own (made from parts), then its 属性コア
+  // the element a gun / melee weapon carries: what it was born with, then one of its own (from an older run), then its 属性コア
   EL.isChaos = (w) => !!(w && w.atts && w.atts.core === 'c_chaos');
   EL.chaosFor = function (e) {
     const a = EL.auraOf(e);
@@ -93,7 +93,7 @@
   EL.wEl = function (w) {
     if (!w || !w.def) return null;
     if (w.def.el) return w.def.el;
-    if (w.el) return w.el; // (made from parts with an element of its own)
+    if (w.el) return w.el; // (given one of its own in an older run)
     const a = w.atts && w.atts.core && G.ATT_BY_ID[w.atts.core];
     return (a && a.mods && a.mods.el) || null;
   };

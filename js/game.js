@@ -105,7 +105,7 @@
       // (a boon pick is a forced choice and stays as it is; the key-binding screen keeps Esc for cancelling a key capture)
       if (e.code === 'Escape' && !e.repeat && GM.state !== 'playing' && GM.state !== 'resuming' && GM.state !== 'buff' && !document.querySelector('#screens .kc-btn.wait')) {
         // every screen has one button that leaves it (cancel / back / end the deal / resume): Esc presses it
-        const cancel = document.querySelector('#screens :is(#c-cancel, #pw-close, #pb-close, #alch-close, #cx-back, #h-back, #s-back, #rs-back, #rs-no, #kc-back, #st-back, #df-back, #p-resume)') || document.querySelector('#dv-close');
+        const cancel = document.querySelector('#screens :is(#c-cancel, #pw-close, #alch-close, #cx-back, #h-back, #s-back, #rs-back, #rs-no, #kc-back, #st-back, #df-back, #p-resume)') || document.querySelector('#dv-close');
         if (cancel) { e.preventDefault(); GM.escCloseT = performance.now(); cancel.click(); }
       }
       // I = pause menu toggle (Esc sometimes gets swallowed by the browser while the pointer is locked)
@@ -1167,15 +1167,18 @@
   // a note for the area just entered, shown once its warm-up's black screen has lifted (a toast lasts 3.1 s: put up behind the black, it
   // was gone before the area showed on a slow machine)
   GM.toastSeen = (text, cls) => { if (GM._warming && GM._warmP) GM._warmP.then(() => G.ui.toast(text, cls)); else G.ui.toast(text, cls); };
-  // (a run taken up mid-area is read twice - its checkpoint, then the mid-area save: the note of a payment back is shown once, for the last)
-  const payT = {};
-  const payNote = (k, msg, ms) => { clearTimeout(payT[k]); payT[k] = setTimeout(() => G.ui.toast(msg, 'good'), ms); };
+  // (a run taken up mid-area is read twice - its checkpoint, then the mid-area save, whose coins take the place of the first's: only what
+  // the last reading paid back is told, so each reading calls off the notes of the one before)
+  let payT = [];
+  const payNote = (msg, ms) => payT.push(setTimeout(() => GM.toastSeen(msg, 'good'), ms));
   GM.applyPlayerSnap = function (d) {
+    for (const t of payT) clearTimeout(t);
+    payT = [];
     P.cls = d.cls || (GM.run && GM.run.cls) || 'soldier';
     P.resetRun();
     P.buffs = new Map((d.buffs || []).filter(([id]) => G.BUFF_BY_ID[id]));
     // boons taken out of the game (鋸刃 with bleeding, 回避; 再生 I-III, 漁り屋, 生命の泉 with the healing that came of itself): a run saved with them is paid back in coins
-    { const RET = { h_bleed: 150, s_dodge_1: 150, s_dodge_2: 250, s_dodge_3: 400, s_hpRegen_1: 150, s_hpRegen_2: 250, s_hpRegen_3: 400, o_scavenger: 150, d_spring: 250 }; const gone = (d.buffs || []).reduce((n, [id, c]) => n + (RET[id] ? RET[id] * (c || 1) : 0), 0); if (gone && GM.run) { GM.run.coins += gone; payNote('buff', `🪙 失われた加護を ${gone} コインに換金`, 1500); } }
+    { const RET = { h_bleed: 150, s_dodge_1: 150, s_dodge_2: 250, s_dodge_3: 400, s_hpRegen_1: 150, s_hpRegen_2: 250, s_hpRegen_3: 400, o_scavenger: 150, d_spring: 250 }; const gone = (d.buffs || []).reduce((n, [id, c]) => n + (RET[id] ? RET[id] * (c || 1) : 0), 0); if (gone && GM.run) { GM.run.coins += gone; payNote(`🪙 失われた加護を ${gone} コインに換金`, 1500); } }
     P.buffState = d.buffState || {};
     // (the clock begins again with the page: a moment later than now is of the time before it - a 命綱 used half an hour in would have
     // been held back for that half hour)
@@ -1195,7 +1198,7 @@
     P.pileTome = d.pileTome || 0;
     if (P.skills[0] && !P.skills[0].def.ult) { const s = P.skills[0]; const free = P.freeSkill(); if (free) P.skills[free] = s; P.skills[0] = null; }
     if (!P.skills[0]) { P.skills[0] = G.abilities.makeSlot(G.Classes ? G.Classes.of(P.cls).ult : G.DEFAULT_ULT); P.skills[0].kit = true; }
-    P.retiredCoins = 0; P.soldCoins = 0;
+    P.retiredCoins = 0; P.soldCoins = 0; P.partCoins = 0;
     if (d.invGrid) G.Inv.load(P, d.invGrid);
     else {
       // older saves: rebuild the bag from the item counts
@@ -1207,11 +1210,13 @@
       P.inv = inv;
       P.attStash = (d.attStash || []).filter((a) => G.ATT_BY_ID[a]);
     }
-    if (P.retiredCoins > 0 && GM.run) { const rc = P.retiredCoins; GM.run.coins += rc; payNote('item', `🪙 失われた消耗品を ${rc} コインに換金`, 1500); }
+    if (P.retiredCoins > 0 && GM.run) { const rc = P.retiredCoins; GM.run.coins += rc; payNote(`🪙 失われた消耗品を ${rc} コインに換金`, 1500); }
     P.retiredCoins = 0;
     // (what the bag had no room for from a pocket that is no more, sold: inventory.js IV.load)
-    if (P.soldCoins > 0 && GM.run) { const sc = P.soldCoins; GM.run.coins += sc; payNote('sold', `🪙 インベントリからあふれた消耗品を ${sc} コインで売却`, 1700); }
+    if (P.soldCoins > 0 && GM.run) { const sc = P.soldCoins; GM.run.coins += sc; payNote(`🪙 インベントリからあふれた消耗品を ${sc} コインで売却`, 1700); }
     P.soldCoins = 0;
+    if (P.partCoins > 0 && GM.run) { const pc = P.partCoins; GM.run.coins += pc; payNote(`武器の部品を売却 +${pc}🪙`, 1900); }
+    P.partCoins = 0;
     P.grenadeSel = d.grenadeSel || Object.keys(P.grenades)[0] || 'g_frag';
     P.isel = { c1: d.isel && d.isel.c1 !== undefined ? d.isel.c1 : null };
     // the flask's draughts left (a save from before the flask: full)
@@ -2734,7 +2739,6 @@
       if (!GM.shop.mini && w.sellPos) consider(w.sellPos, 1.3, { type: 'sell' }, 3.6);
     }
     for (const g of G.Inv.ground) consider(g.pos, 0.6, { type: 'loot', g }, 3.2);
-    if (w.benchPos && G.Parts) consider(w.benchPos, 1.0, { type: 'partbench' }, 3.6);
     for (const it of w.interactables) {
       if (it.type === 'chest' && it.opened && it.cont && it.cont.items.length) consider(it.pos, 0.9, { type: 'chestOpen', it }, 3.2);
       if (it.type === 'chest' && !it.opened) consider(it.pos, 0.9, { type: 'chest', it }, 3.2);
@@ -2786,10 +2790,7 @@
     } else if (best.type === 'cauldron') {
       const left = Math.max(0, 2 - (best.it.used || 0));
       if (left <= 0) G.ui.showInteract({ key: 'cauldron0', icon: '⚗️', name: '練成の釜', rc: '#7a8480', cat: '練成終了（残り 0 / 2回）', desc: '「釜の火は消え去った。深淵の恵みはここまでだ…」', action: null });
-      else G.ui.showInteract({ key: 'cauldron' + left, icon: '⚗️', name: '練成の釜', rc: '#58d898', cat: `防具・武器・部品・アタッチメント・消耗品・金品の練成（残り ${left} / 2回）`, desc: '同種・同レアリティのアイテム2つを1段階上のレアリティに練成する。', action: '練成する' });
-    } else if (best.type === 'partbench') {
-      const inf = G.Parts.benchInfo(!!w.benchFree);
-      G.ui.showInteract(Object.assign({ key: 'bench' + coins + G.Inv.ver }, inf));
+      else G.ui.showInteract({ key: 'cauldron' + left, icon: '⚗️', name: '練成の釜', rc: '#58d898', cat: `防具・武器・アタッチメント・消耗品・金品の練成（残り ${left} / 2回）`, desc: '同種・同レアリティのアイテム2つを1段階上のレアリティに練成する。', action: '練成する' });
     } else if (best.type === 'rift') {
       G.ui.showInteract({ key: 'rift', icon: '✨', name: '光の裂け目', rc: '#ffe6a8', cat: 'この先に深淵の外の光が見える', desc: '', action: '入る' });
     } else if (best.type === 'loot') {
@@ -2962,7 +2963,6 @@
     if (t.type === 'anvil') return G.Areas.useForge(t.it);
     if (t.type === 'cauldron') return G.Areas.useAlchemy(t.it);
     if (t.type === 'workshop') return GM.useWorkshop(t.k);
-    if (t.type === 'partbench') return G.Parts.open(!!(G.world && G.world.benchFree));
     if (t.type === 'fountain') {
       const c = GM.fountainCost();
       if (GM.shop.fountUsed) return deny('⛲ 泉はもう涸れている');

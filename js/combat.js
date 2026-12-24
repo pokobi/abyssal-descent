@@ -189,10 +189,10 @@
   // what is done when it gets there
   // what kind of thing it is: o.shape, one of C.LOOT_SHAPES (by number to the others' screens, which are told no more of it than that and
   // its colour: one of its kind flies there)
-  C.LOOT_SHAPES = ['gun', 'melee', 'armor', 'use', 'throw', 'val', 'part', 'att'];
+  C.LOOT_SHAPES = ['gun', 'melee', 'armor', 'use', 'throw', 'val', 'att'];
   C.lootShapeOf = function (it) {
     if (!it) return null;
-    if (it.type === 'gun' || it.type === 'melee' || it.type === 'armor' || it.type === 'part' || it.type === 'att') return it.type;
+    if (it.type === 'gun' || it.type === 'melee' || it.type === 'armor' || it.type === 'att') return it.type;
     if (it.type === 'valuable') return 'val';
     if (it.type === 'item') { const d = G.ITEM_BY_ID[it.id]; return d && d.cat === 'grenade' ? 'throw' : 'use'; }
     return null;

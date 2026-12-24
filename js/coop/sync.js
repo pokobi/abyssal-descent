@@ -88,7 +88,7 @@
       // what is still owed goes with what you carry (core.js K.mine: kept by the host for a lost line), and comes back with it
       const mine0 = K.mine, take0 = K.takeMine;
       K.mine = function () { const d = mine0.apply(K, arguments), o = H.save().owed; if (o.length) d.haul = o; return d; };
-      K.takeMine = function (d) { const r = take0.apply(K, arguments); if (d && Array.isArray(d.haul)) H.restore(d.haul); return r; };
+      K.takeMine = function (d) { const own = d && Array.isArray(d.haul); if (own) IV.oldParts(d, d.haul); const r = take0.apply(K, arguments); if (own) H.restore(d.haul); return r; };
       K.handlers.hl = function (m, from) {
         if (K.role === 'host') K.relay(m, from);
         if (m.a !== GM.area || m.o === K.id || !Array.isArray(m.l)) return;

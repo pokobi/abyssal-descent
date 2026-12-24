@@ -216,6 +216,9 @@
   // in the bandolier, the grenades on the belt, buckles, goggles, seams, soot - hang in groups of their own, so the melting leaves them
   // as they are. The jacket's surface is known as a few ellipsoids (the same ones it is built of): the bandolier, the closure and the
   // scorch marks are laid on it by casting rays from inside.
+  // (a flat or a boxy thing of a figure seen from close by - J.near, bodyview.js -: a shape of its true size, its edges bevelled; else null)
+  const drum = (J, g) => (J.near && (g === G.Props.PG.cyl8 || g === geo().c10) ? J.near.drum() : g);
+  const flat = (J, g, w, h, t, soft) => { const PG = G.Props.PG; return J.near && (g === PG.box || g === PG.rbox || g === geo().plate) ? J.near.slab(w, h, t, soft, w > 0.045 && t < 0.03 ? 0.19 : 0) : null; };
   function dressGrenadier(J, K) {
     const { PG, GE, P, mat, add, main, dark, acc, lea, steel, black } = K;
     const H = J.head, Ch = J.chest, B = J.body, A = J.arms, L = J.legs, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -232,27 +235,32 @@
     // a mesh lying on a surface: its z along the normal n, its y along d (laid flat into the surface)
     const orient = (o, n, d) => { _y.copy(d).addScaledVector(n, -d.dot(n)).normalize(); _x.crossVectors(_y, n).normalize(); o.quaternion.setFromRotationMatrix(_m4.makeBasis(_x, _y, n)); return o; };
     const grp = (parent) => { const g = new THREE.Group(); parent.add(g); J.dressed.push(g); return g; };
-    const dm = (g, geo, m, sx, sy, sz, p, n, d) => { const o = new THREE.Mesh(geo === PG.box ? GE.plate : geo, m); o.scale.set(sx, sy, sz); o.position.copy(p); if (n) orient(o, n, d); o.castShadow = true; o.frustumCulled = false; g.add(o); return o; };
+    const dm = (g, geo, m, sx, sy, sz, p, n, d) => { const f = flat(J, geo, sx, sy, sz, geo === PG.rbox && !m.metalness); if (f) sx = sy = sz = 1; const o = new THREE.Mesh(f || drum(J, geo === PG.box ? GE.plate : geo), m); o.scale.set(sx, sy, sz); o.position.copy(p); if (n) orient(o, n, d); o.castShadow = true; o.frustumCulled = false; g.add(o); return o; };
     const dr = (g, geo, m, sx, sy, sz, x, y, z, rx, ry, rz) => { const o = dm(g, geo, m, sx, sy, sz, V3(x, y, z)); o.rotation.set(rx || 0, ry || 0, rz || 0); return o; };
 
     // ---- the jacket: thick quilted canvas over the chest, the belly, a yoke and two padded shoulders, a high collar
-    const E = [[0, 0.34, 0, 0.238, 0.22, 0.166], [0, 0.12, 0, 0.214, 0.2, 0.15], [0, 0.49, -0.005, 0.195, 0.085, 0.128], [-0.226, 0.5, 0, 0.092, 0.07, 0.1], [0.226, 0.5, 0, 0.092, 0.07, 0.1]], ET = E.slice(0, 3);
-    for (const e of E) add(Ch, PG.sph, canvas, e[3], e[4], e[5], e[0], e[1], e[2]);
-    add(Ch, PG.cyl8, canvas, 0.09, 0.1, 0.084, 0, 0.55, -0.005);
-    const fE = (x, y, z, list) => { let v = 1e9; for (const e of list || E) { const a = (x - e[0]) / e[3], b = (y - e[1]) / e[4], c = (z - e[2]) / e[5]; v = Math.min(v, a * a + b * b + c * c - 1); } return v; };
+    const E = [[0, 0.34, 0, 0.238, 0.22, 0.166], [0, 0.12, 0, 0.214, 0.2, 0.15], [0, 0.49, -0.005, 0.195, 0.085, 0.128], [-0.226, 0.5, 0, 0.092, 0.07, 0.1], [0.226, 0.5, 0, 0.092, 0.07, 0.1]], ET = E.slice(0, 3), SN = J.near && J.near.cut('grenadier') ? J.near.coat(J, 'grenadier') : null;
+    if (!SN) for (const e of E) add(Ch, PG.sph, canvas, e[3], e[4], e[5], e[0], e[1], e[2]);
+    if (!SN) add(Ch, PG.cyl8, canvas, 0.09, 0.1, 0.084, 0, 0.55, -0.005);
+    const fE = (x, y, z, list) => { if (SN) return SN.fE(x, y, z); let v = 1e9; for (const e of list || E) { const a = (x - e[0]) / e[3], b = (y - e[1]) / e[4], c = (z - e[2]) / e[5]; v = Math.min(v, a * a + b * b + c * c - 1); } return v; };
     const surf = (c, d, list) => { let t = 0; while (t < 0.7 && fE(c.x + d.x * t, c.y + d.y * t, c.z + d.z * t, list) < 0) t += 0.005; let lo = Math.max(0, t - 0.005), hi = t; for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (fE(c.x + d.x * m, c.y + d.y * m, c.z + d.z * m, list) < 0) lo = m; else hi = m; } return c.clone().addScaledVector(d, hi); };
     const nrm = (p) => { const h = 0.002; return V3(fE(p.x + h, p.y, p.z) - fE(p.x - h, p.y, p.z), fE(p.x, p.y + h, p.z) - fE(p.x, p.y - h, p.z), fE(p.x, p.y, p.z + h) - fE(p.x, p.y, p.z - h)).normalize(); };
     const front = (x, y, s, list) => surf(V3(x, y, 0), V3(0, 0, s || 1), list);   // (the jacket's face straight in front of (or behind) a point)
     const UP = V3(0, 1, 0), gJ = grp(Ch);
     // the quilting: stitched channels round the body, sunk into the padding
-    for (const y of [0.115, 0.195, 0.275, 0.355, 0.435]) {
+    for (const y of J.near ? [] : [0.115, 0.195, 0.275, 0.355, 0.435]) {
       const ax = surf(V3(0, y, 0), V3(1, 0, 0), ET).x, zf = front(0, y, 1, ET).z, zb = -front(0, y, -1, ET).z;
       for (const rz of [Math.PI / 2 - 1, -Math.PI / 2 - 1]) dr(gJ, GE.arc2, thread, ax * 1.006, (zf + zb) / 2 * 1.006, 0.25, 0, y, (zf - zb) / 2, Math.PI / 2, 0, rz);
     }
-    dr(gJ, GE.ring, dkP, 0.091, 0.085, 0.4, 0, 0.6, -0.005, Math.PI / 2);              // the collar's edge, bound
-    dr(gJ, GE.seam, thread, 0.092, 0.086, 0.3, 0, 0.53, -0.005, Math.PI / 2);
+    if (!SN) {
+      dr(gJ, GE.ring, dkP, 0.091, 0.085, 0.4, 0, 0.6, -0.005, Math.PI / 2);              // the collar's edge, bound
+      dr(gJ, GE.seam, thread, 0.092, 0.086, 0.3, 0, 0.53, -0.005, Math.PI / 2);
+    }
+    // (a strap in one piece along points of the jacket, where it is seen from close by)
+    const lay = (g, m, l, w, t, o) => dm(g, J.near.ribbon(l.map((p) => (p.p ? p : { p, n: nrm(p) })), w, t, o), m, 1, 1, 1, V3(0, 0, 0));
+    if (SN) { const l = []; for (let y = 0.5; y > 0.05; y -= 0.045) l.push(front(0.055, y)); lay(gJ, dkP, l, 0.056, 0.007, 0.004); }
     // the closure: a storm flap down the right of the chest, three strap-and-buckle fastenings across it
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < (SN ? 0 : 9); i++) {
       const y0 = 0.49 - i * 0.052, y1 = y0 - 0.052, p0 = front(0.055, y0), p1 = front(0.055, y1), mid = p0.clone().add(p1).multiplyScalar(0.5), n = nrm(mid);
       dm(gJ, GE.plate, dkP, 0.058, p0.distanceTo(p1) * 1.12, 0.012, mid.addScaledVector(n, 0.004), n, p0.clone().sub(p1));
     }
@@ -264,11 +272,11 @@
     }
     // ---- the belt, and the grenades hung from it by leather tabs (the same shapes as the ones thrown: grenfx.js / gfx.js grenGeo)
     const ax = surf(V3(0, 0.03, 0), V3(1, 0, 0)).x + 0.014, az = front(0, 0.03).z + 0.014, azb = -front(0, 0.03, -1).z + 0.014;
-    add(Ch, PG.cyl, hide, ax, 0.064, (az + azb) / 2, 0, 0.03, (az - azb) / 2);
-    const gB = grp(Ch);
+    if (!SN) add(Ch, PG.cyl, hide, ax, 0.064, (az + azb) / 2, 0, 0.03, (az - azb) / 2);
+    const gB = grp(Ch); if (SN) { const l = []; for (let i = 0; i <= 28; i++) l.push(SN.round(i / 28 * Math.PI * 2, 0.03)); lay(gB, hideP, l, 0.058, 0.008, 0.007); }
     for (const [x, y, w, h] of [[0, 0.054, 0.062, 0.007], [0, 0.006, 0.062, 0.007], [-0.028, 0.03, 0.007, 0.05], [0.028, 0.03, 0.007, 0.05]]) dr(gB, PG.box, steel, w, h, 0.008, x, y, az + 0.004);
     dr(gB, PG.box, loop, 0.034, 0.04, 0.006, 0.006, 0.03, az + 0.001);
-    const belt = (th) => { const zc = (az - azb) / 2, rz = (az + azb) / 2, p = V3(ax * Math.sin(th), 0.03, zc + rz * Math.cos(th)), n = V3(Math.sin(th) / ax, 0, Math.cos(th) / rz).normalize(); return { p, n }; };
+    const belt = (th) => { if (SN) { const q = SN.round(th, 0.03); q.n.y = 0; q.n.normalize(); q.p.addScaledVector(q.n, 0.012); return q; } const zc = (az - azb) / 2, rz = (az + azb) / 2, p = V3(ax * Math.sin(th), 0.03, zc + rz * Math.cos(th)), n = V3(Math.sin(th) / ax, 0, Math.cos(th) / rz).normalize(); return { p, n }; };
     const GF = G.GrenFX, kinds = ['g_cryo', 'g_fire', 'g_frag', 'g_toxic', 'g_frag', 'g_flash'];
     // (a grenade on the belt: the thrown one's model (grenfx.js) copied part by part in light shapes - each part a ten-sided drum, or the
     // fragmentation grenade's body an egg, or the spoon a plate, the size and place of the part and its colour - seen from a few metres
@@ -280,7 +288,7 @@
         if (!o.isMesh || !o.visible) return;
         bx.setFromObject(o); bx.getSize(sz); bx.getCenter(c); if (sz.x < 1e-4 || sz.y < 1e-4) return;
         // (a part drawn with a texture over a light base colour: as dark as the texture makes it)
-        const m = o.material, metal = (m.metalness || 0) >= 0.4 && o !== big, col = m.map ? m.color.clone().multiplyScalar(BDK).getHex() : m.color.getHex();   // (the body: painted)
+        const m = o.material, metal = (m.metalness || 0) >= 0.4 && o !== big, col = m.map || SN ? m.color.clone().multiplyScalar(SN && kind === 'g_frag' && o === big ? 0.2 : m.map ? BDK : 0.5).getHex() : m.color.getHex();   // (the body: painted)
         const mt = mat('gl' + (metal ? 'M' : 'P'), col, { roughness: metal ? 0.5 : 0.7, metalness: metal ? 0.8 : 0 });
         const spoon = o === src.userData.spoon, egg = kind === 'g_frag' && o === big;
         const q = new THREE.Mesh(spoon ? GE.plate : egg ? GE.ball : GE.c10, mt);
@@ -298,7 +306,7 @@
       if (!GF || !GF.build) return;
       let g = null; try { g = lowGren(GF.build(kinds[i]), kinds[i]); } catch (e) { g = null; }
       if (!g) return;
-      g.scale.setScalar(0.82);
+      g.scale.setScalar(SN ? 0.7 : 0.82);
       g.position.copy(p).addScaledVector(n, 0.046).addScaledVector(UP, -0.085);
       g.rotation.set(0.12 * (i % 2 ? 1 : -1), Math.atan2(n.x, n.z) + (i % 3 - 1) * 0.35, 0.08 * (i % 2 ? -1 : 1), 'YXZ');
       gB.add(g);
@@ -308,7 +316,8 @@
     const C = V3(0.02, 0.28, 0), u = V3(-0.33, 0.51, 0).normalize(), w = V3(0, 0, 1);
     const ray = (ph) => surf(C, w.clone().multiplyScalar(Math.cos(ph)).addScaledVector(u, Math.sin(ph)));
     const gS = grp(Ch), N = 48, pts = []; for (let i = 0; i <= N; i++) pts.push(ray(i / N * Math.PI * 2));
-    for (let i = 0; i < N; i++) {
+    if (SN) lay(gS, webP, pts, 0.06, 0.007, 0.01);
+    for (let i = 0; i < (SN ? 0 : N); i++) {
       const a = pts[i], b = pts[i + 1], mid = a.clone().add(b).multiplyScalar(0.5), n = nrm(mid);
       dm(gS, GE.plate, web, 0.064, a.distanceTo(b) * 1.15, 0.01, mid.clone().addScaledVector(n, 0.013), n, b.clone().sub(a));
       if (i % 2 === 0) for (const s of [-1, 1]) { const o = dm(gS, GE.plate, thread, 0.0025, a.distanceTo(b) * 1.1, 0.012, mid.clone().addScaledVector(n, 0.0135), n, b.clone().sub(a)); o.translateX(s * 0.026); }
@@ -330,11 +339,13 @@
       const f = dm(gS, PG.rbox, dkP, 0.08, 0.04, 0.044, p.clone().addScaledVector(n, 0.034), n, d); f.rotateZ(Math.PI / 2); f.translateX(0.024);
       const s = dm(gS, PG.box, brass, 0.012, 0.012, 0.006, p.clone().addScaledVector(n, 0.056), n, d); s.rotateZ(Math.PI / 2); s.translateX(0.012); }
     // ---- the skirt of the jacket to mid-thigh, split at the front, its hem bound
-    add(B, GE.skirt, canvas, 0.234, 0.3, 0.172, 0, -0.01, 0);
     const gK = grp(B);
-    dr(gK, GE.ring, loop, 0.235, 0.173, 0.3, 0, -0.158, 0, Math.PI / 2);
-    dr(gK, GE.seam, thread, 0.22, 0.162, 0.3, 0, -0.08, 0, Math.PI / 2);
-    dr(gK, PG.box, thread, 0.005, 0.26, 0.006, 0.05, -0.02, 0.152, -0.13);
+    if (!SN) {
+      add(B, GE.skirt, canvas, 0.234, 0.3, 0.172, 0, -0.01, 0);
+      dr(gK, GE.ring, loop, 0.235, 0.173, 0.3, 0, -0.158, 0, Math.PI / 2);
+      dr(gK, GE.seam, thread, 0.22, 0.162, 0.3, 0, -0.08, 0, Math.PI / 2);
+      dr(gK, PG.box, thread, 0.005, 0.26, 0.006, 0.05, -0.02, 0.152, -0.13);
+    }
     // the haversack on the left hip behind, a coil of fuse cord tied to it
     dr(gK, PG.rbox, webP, 0.18, 0.16, 0.07, -0.11, -0.04, -0.185, 0.05, 0.3, 0);
     dr(gK, PG.rbox, dkP, 0.186, 0.075, 0.078, -0.11, 0.015, -0.188, 0.05, 0.3, 0);
@@ -343,6 +354,7 @@
     for (let i = 0; i < 4; i++) dr(gK, GE.ring, cord, 0.052, 0.058, 0.32, -0.23 + i * 0.006, -0.06 - i * 0.004, -0.13, 0.1 * i, Math.PI / 2 + 0.3, 0);
     // ---- sleeves: padded and quilted like the body, an armband in the class's yellow on the left, gauntlet gloves
     A.forEach((a, i) => {
+      if (SN) { add(a.el, GE.cuff, grain(mat('gr_hide2', P.leather, { roughness: 0.7, side: THREE.DoubleSide }), 'leather', 5), 0.06, 0.1, 0.062, 0, -0.25, 0, Math.PI); return; }
       add(a.sh, PG.sph, canvas, 0.08, 0.17, 0.082, 0, -0.13, 0); add(a.sh, PG.sph, canvas, 0.074, 0.06, 0.078, 0, -0.02, 0);   // (two, so they are melted into one sleeve)
       add(a.el, PG.sph, canvas, 0.066, 0.13, 0.068, 0, -0.08, 0); add(a.el, PG.cyl8, canvas, 0.058, 0.15, 0.06, 0, -0.16, 0);
       const g = grp(a.sh);
@@ -367,7 +379,7 @@
     dr(gH, GE.ring, hideP, 0.122, 0.13, 0.55, 0, 0.152, -0.008, Math.PI / 2);
     for (let i = 0; i < 3; i++) dr(gH, GE.arc, thread, 0.13, 0.12, 0.25, 0, 0.15, -0.008, 0, Math.PI / 2 + (i - 1) * 0.55, 0);   // the cap's panel seams, front to back
     dr(gH, GE.curtain, grain(mat('gr_hide2', P.leather, { roughness: 0.7, side: THREE.DoubleSide }), 'leather', 5), 0.121, 0.11, 0.129, 0, 0.098, -0.008);
-    for (const s of [-1, 1]) { dr(gH, PG.box, loop, 0.007, 0.06, 0.008, s * 0.1, 0.02, 0.035, 0, 0, s * 0.3); dr(gH, PG.box, steel, 0.009, 0.01, 0.01, s * 0.115, 0.05, 0.022); }   // (the chin straps, unbuckled)
+    if (!J.near) for (const s of [-1, 1]) { dr(gH, PG.box, loop, 0.007, 0.06, 0.008, s * 0.1, 0.02, 0.035, 0, 0, s * 0.3); dr(gH, PG.box, steel, 0.009, 0.01, 0.01, s * 0.115, 0.05, 0.022); }   // (the chin straps, unbuckled)
     dr(gH, GE.ring, black, 0.127, 0.131, 0.28, 0, 0.138, -0.003, Math.PI / 2 - 0.14);
     for (const s of [-1, 1]) {
       dr(gH, PG.cyl8, black, 0.031, 0.02, 0.031, s * 0.044, 0.13, 0.107, Math.PI / 2, 0, 0).rotation.set(Math.PI / 2, 0, -s * 0.28, 'YXZ');
@@ -389,8 +401,13 @@
   // shape of its own material. Their corners stay shared (indexed): a ring or a ball is not five times its vertices. A part marked
   // keep, and all under it, stays as it is. The shapes are kept by key (the same figure dressed again, or another of the class)
   const MERGED = {};
-  function vtxMats(J) {
+  function vtxMats(J, plain) {
     const mc = J.mc || (J.mc = {});
+    // (seen from close by: scuffed leather and metal, not plain colours)
+    if (J.near && !plain) {
+      const mk = (k, o, ns) => { if (mc[k]) return mc[k]; const t = J.near.hide(), m = (mc[k] = new THREE.MeshStandardMaterial(Object.assign({ color: 0xffffff, vertexColors: true }, o))); if (t) { m.map = t.map; m.normalMap = t.normalMap; m.normalScale.set(ns, ns); if (!o.metalness) m.roughnessMap = t.orm; } return m; };
+      return { matte: mk('nMatte', { roughness: 0.95 }, 0.8), metal: mk('nMetal', { roughness: 0.52, metalness: 0.8 }, 0.35) };
+    }
     return { matte: mc.vMatte || (mc.vMatte = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.85, metalness: 0 })),
       metal: mc.vMetal || (mc.vMetal = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.52, metalness: 0.8 })) };
   }
@@ -400,7 +417,8 @@
     return (m.metalness || 0) >= 0.4 ? 'metal' : 'matte';
   }
   // parts: [{ g: geometry, m4: its place, c: its colour }] -> one indexed geometry (position, normal, uv, and the colour if asked)
-  function mergeIdx(parts, withCol) {
+  // (near: its texture laid on from the side each point faces, 25 cm to a picture, and the shades its shapes bring: kaT)
+  function mergeIdx(parts, withCol, near) {
     let nv = 0, ni = 0;
     for (const p of parts) { const n = p.g.attributes.position.count; nv += n; ni += p.g.index ? p.g.index.count : n; }
     const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = withCol ? new Float32Array(nv * 3) : null;
@@ -412,8 +430,9 @@
         const j = (o + i) * 3;
         v.fromBufferAttribute(P, i).applyMatrix4(p.m4); pos[j] = v.x; pos[j + 1] = v.y; pos[j + 2] = v.z;
         if (N) { v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor[j] = v.x; nor[j + 1] = v.y; nor[j + 2] = v.z; }
-        if (T) { uv[(o + i) * 2] = T.getX(i); uv[(o + i) * 2 + 1] = T.getY(i); }
-        if (col) { col[j] = p.c.r; col[j + 1] = p.c.g; col[j + 2] = p.c.b; }
+        if (near && withCol) { const ax = Math.abs(nor[j]), ay = Math.abs(nor[j + 1]), az = Math.abs(nor[j + 2]), u = (o + i) * 2; uv[u] = (ax >= ay && ax >= az ? pos[j + 2] : pos[j]) * 4; uv[u + 1] = (ay > ax && ay >= az ? pos[j + 2] : pos[j + 1]) * 4; }
+        else if (T) { uv[(o + i) * 2] = T.getX(i); uv[(o + i) * 2 + 1] = T.getY(i); }
+        if (col) { const k = near && g.attributes.kaT ? g.attributes.kaT.getX(i) : 1; col[j] = p.c.r * k; col[j + 1] = p.c.g * k; col[j + 2] = p.c.b * k; }
       }
       if (g.index) { const I = g.index; for (let i = 0; i < I.count; i++) idx[oi + i] = I.getX(i) + o; oi += I.count; }
       else { for (let i = 0; i < n; i++) idx[oi + i] = o + i; oi += n; }
@@ -427,7 +446,7 @@
   }
   // everything under the groups gs (all on one bone) put into the first of them
   function mergeBone(J, gs, key) {
-    gs = gs.filter(Boolean); if (!gs.length) return;
+    gs = gs.filter(Boolean); if (!gs.length) return; if (J.near) key += ':n';
     const g0 = gs[0]; g0.updateMatrixWorld(true);
     const inv = new THREE.Matrix4().copy(g0.matrixWorld).invert(), by = new Map(), VM = vtxMats(J);
     const walk = (o) => { for (const c of o.children.slice()) { if (c.userData.keep) continue; if (c.isMesh) { const b = bucketOf(c.material), k = b || c.material; if (!by.has(k)) by.set(k, []); by.get(k).push(c); } else walk(c); } };
@@ -436,7 +455,7 @@
     for (const [k, list] of by) {
       const vc = typeof k === 'string', mt = vc ? VM[k] : k, kk = key + '|' + (vc ? k : i++ + ':' + mt.color.getHex()) + '|' + list.length;
       if (!vc && list.length < 2 && list[0].parent === g0) continue;
-      const geo = MERGED[kk] || (MERGED[kk] = mergeIdx(list.map((c) => ({ g: c.geometry, m4: new THREE.Matrix4().multiplyMatrices(inv, c.matrixWorld), c: c.material.color })), vc));
+      const geo = MERGED[kk] || (MERGED[kk] = mergeIdx(list.map((c) => ({ g: c.geometry, m4: new THREE.Matrix4().multiplyMatrices(inv, c.matrixWorld), c: c.material.color })), vc, !!J.near));
       for (const c of list) c.parent.remove(c);
       const o = new THREE.Mesh(geo, mt); o.castShadow = true; o.frustumCulled = false; g0.add(o);
     }
@@ -568,7 +587,7 @@
   KC.merge = (J, gs, key) => {
     gs = gs.filter(Boolean); if (!gs.length) return;
     const g0 = gs[0]; g0.updateMatrixWorld(true);
-    const inv = new THREE.Matrix4().copy(g0.matrixWorld).invert(), by = new Map(), VM = vtxMats(J);
+    const inv = new THREE.Matrix4().copy(g0.matrixWorld).invert(), by = new Map(), VM = vtxMats(J, true);
     const walk = (o) => { for (const c of o.children.slice()) { if (c.isMesh) { const b = bucketOf(c.material), k = b || c.material; if (!by.has(k)) by.set(k, []); by.get(k).push(c); } else walk(c); } };
     for (const g of gs) { g.updateMatrixWorld(true); walk(g); }
     let i = 0;
@@ -852,7 +871,7 @@
     J.hood.visible = false;
     const wool = KC.grain(mat('kc_mg_wool', 0xffffff, { roughness: 1 }), 'wool', 0.9);
     const matte = mat('kc_mg_matte', 0xffffff, { roughness: 0.82 }), metal = mat('kc_mg_metal', 0xffffff, { roughness: 0.5, metalness: 0.82 });
-    const hair = KC.grain(mat('kc_mg_hair', 0x5e5a55, { roughness: 0.95 }), 'fur', 0.7, true);
+
     const ROBE = KCOL(0x4a3a60), HOODC = KCOL(0x3e3052), CAPEC = KCOL(0x3a2d4c), OCH = KCOL(0x806838), MUD = KCOL(0x2e2824), FADE = KCOL(0x847c8a);
     const CORD = KCOL(0x786a50), LEA = KCOL(0x3e2c1e), LEA2 = KCOL(0x2a1d14), PAPER = KCOL(0xb8aa88), INK = KCOL(0x201a16), SEAL = KCOL(0x6e2c1e), BRS = KCOL(0x86703c);
     const _c = new THREE.Color(), TAU = Math.PI * 2;
@@ -884,31 +903,11 @@
     const gHd = grp(H);
     mk(gHd, KC.memo('km:hood', () => KC.sheet(hoodF, { us: KC.ends(42, 0.7, 'both'), nv: 26, th: 0.004, inner: 'full', inCol: 0.32, edges: { v1: false }, tile: [0.06, 0.06],
       col: (u, v, p, n) => { const a0 = Math.max(0, ktab(A0, v)), d = Math.min(u, 1 - u) * (TAU - 2 * a0) * 0.14, sh = ksm(0.03, 0.2, a0) * Math.exp(-d / 0.05); return clc(p, n, HOODC, 0, 1 - 0.25 * sh); } })), wool);
-    // the face under it: grey beard and brows (melted into one), the skin aged and in the hood's shadow, the eyes glowing faintly
-    // (the beard lies on the face as it is made: its depth from the head's axis measured at the mouth, the chin and the jaw, by angle)
-    const FT = [[0.142, 0.124, 0.09, 0.087, 0.073], [0.107, 0.1, 0.098, 0.098, 0.081], [0.104, 0.093, 0.083, 0.076, 0.064]];
-    // (rows: the angle 0, 0.6, 1.2 from the front; columns: the height 0.1, 0.06, 0.04, 0.02, 0)
-    const fr = (a, y) => {
-      const ai = Math.min(1.999, Math.abs(a) / 0.6), i = Math.floor(ai), fa = ai - i;
-      const jj = Math.min(3.999, Math.max(0, y >= 0.06 ? (0.1 - y) / 0.04 : 1 + (0.06 - y) / 0.02)), j = Math.floor(jj), t = jj - j;
-      const row = (k) => FT[k][j] + (FT[k][j + 1] - FT[k][j]) * t;
-      return row(i) + (row(i + 1) - row(i)) * fa;
-    };
-    const beardF = (u, v) => {
-      const a = (0.5 - u) * 2.1, t = Math.abs(a) / 1.05, ytop = 0.026 + 0.03 * Math.pow(t, 2.6);
-      const ybot = -0.1 + 0.105 * t * t - 0.022 * (0.5 + 0.5 * Math.sin(a * 17 + 0.6)) * (1 - t) + 0.006 * Math.sin(a * 41), y = ytop + (ybot - ytop) * v;
-      const lock = Math.pow(Math.abs(Math.sin(a * 11 + 0.3 * Math.sin(v * 5))), 0.6), r = fr(a, Math.min(0.1, Math.max(0, y))) + 0.008 - 0.006 * t * t + 0.02 * v * (1 - t) + 0.026 * ksm(0.02, -0.07, y) * (1 - t) + (0.0045 * lock + 0.0015 * Math.sin(a * 53)) * ksm(0, 0.25, v);
-      return [r * Math.sin(a), y, r * Math.cos(a)];
-    };
-    // (its own material: the hair's has no colour on its vertices)
-    const beardM = KC.grain(mat('kc_mg_beard', 0x77736c, { roughness: 0.95 }), 'fur', 0.7, true);
-    mk(gHd, KC.memo('km:beard', () => KC.sheet(beardF, { nu: 44, vs: KC.ends(12, 0.4, 'hi'), th: 0.005, inner: 'full', inCol: 0.5, edges: { u0: false, u1: false }, tile: [0.02, 0.02],
-      col: (u, v) => { const a = (0.5 - u) * 2.5, k = (0.82 + 0.2 * Math.sin(a * 11 + 0.3 * Math.sin(v * 5)) * Math.sin(a * 29 + 1)) * (0.62 + 0.38 * ksm(0, 0.4, v)); return [k, k * 0.98, k * 0.95]; } })), beardM);
-    // (no moustache across the mouth: the mouth stays closed and dark, the beard begins below it)
-    for (const s of [-1, 1]) add(H, PG.sph, hair, 0.026, 0.0075, 0.012, s * 0.043, 0.153, 0.113, 0, 0, -s * 0.18);
-    const glow = new THREE.MeshBasicMaterial({ color: 0x8a76b8 }); glow.color.multiplyScalar(0.75);
-    for (const s of [-1, 1]) { const o = new THREE.Mesh(KC.memo('km:eye', () => new THREE.SphereGeometry(1, 10, 6)), glow); o.position.set(s * 0.042, 0.129, 0.106); o.scale.set(0.0105, 0.0042, 0.005); o.frustumCulled = false; gHd.add(o); }
-    if (M) M.skin.color.setHex(0x98806f);
+    // (the eyes of the man under it glow a little, seen from across a room)
+    if (!J.near) {
+      const glow = new THREE.MeshBasicMaterial({ color: 0x8a76b8 }), E = MEN.eyeAt('mage'); glow.color.multiplyScalar(0.6);
+      for (const s of [-1, 1]) { const o = new THREE.Mesh(KC.memo('km:eye', () => new THREE.SphereGeometry(1, 10, 6)), glow); o.position.set(s * E.x, E.y, E.z); o.scale.set(0.006, 0.003, 0.0025); o.frustumCulled = false; gHd.add(o); }
+    }
 
     // ======== the robe's body (chest): wool over the chest, bloused over the cord, its left front crossed over the right
     const MW = [[-0.04, 0.2], [0.1, 0.19], [0.22, 0.212], [0.34, 0.224], [0.47, 0.232]], MF = [[-0.04, 0.143], [0.1, 0.14], [0.22, 0.152], [0.32, 0.156], [0.47, 0.13]], MB = [[-0.04, 0.139], [0.15, 0.135], [0.3, 0.148], [0.47, 0.14]];
@@ -1062,6 +1061,309 @@
       if (skin && skin.vertexColors) { skin.vertexColors = false; skin.needsUpdate = true; }
     };
   }
+  // ==== the seven: a man for each class, the same one wherever he is seen - in the bag (bodyview.js, finely), on the class screen, among
+  // team-mates, under a helm (coarsely). A head of true measures, in the head's frame (the neck at 0, facing +z, metres), carved whole
+  // from what WHO says of him; what is worn on the head is drawn in to its breadth (HEAD: the common head is too broad) ====
+  const MEN = (function () {
+    const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ksm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, G2 = (v) => (v > 3.6 || v < -3.6 ? 0 : Math.exp(-v * v)), hyp = (a, b, c) => Math.sqrt(a * a + b * b + (c ? c * c : 0));
+    const lin = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }, mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], mul = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+    // (a sine from a table: it is asked for some hundred thousand times a head)
+    const SIN = new Float32Array(4096); for (let i = 0; i < 4096; i++) SIN[i] = Math.sin(i / 4096 * 6.283185307);
+    const sn = (x) => SIN[(x * 651.8986469) & 4095], nz = (x, y, z) => sn(x * 37.1 + sn(y * 23.3) * 1.7) * sn(y * 41.7 + sn(z * 29.1) * 1.3) * sn(z * 33.3 + sn(x * 27.9) * 1.5);
+    const HEAD = [0.875, 1, 0.97];
+    // what a man is made of. gs: his head's breadth, height and depth. The skull: sw half its width, st taller, sd its depth; fw the forehead's
+    // width, fz forward, fs its slope back; cap: drawn in above this height for what is worn. The brow: br its thickness, bz forward, by up.
+    // The eyes: ex apart, ez forward, op and ol how far open above and below, tilt the outer corner's rise, epi a fold over the inner corner,
+    // hd the upper lid hanging over the outer one, bag under it. The cheeks: ckx cky ckz ckr the bone's place and size, fl the flesh, hol
+    // hollow, lw the lower face's width. The nose: ny its foot up, nl forward, nb its bridge forward, hump, nd its tip down, nw nt ww wh the
+    // breadth of bridge, tip and wings and the wings' size, dev bent. The mouth: my up, mw wide, lu ll its lips' fullness, lz forward, crn its
+    // corners up. The jaw: jt jw half its width under the ear and at its angle, jy the angle's height, jr its thickness; the chin: cy up, cz
+    // forward, cw wide, cr heavy, cleft; dbl and sag the flesh under it. nr the neck. es the ears. Age: fold mar fwr crow (beside the nose,
+    // beside the mouth, on the forehead, beside the eyes)
+    const BASE = { gs: [1, 1, 1], sw: 0.0765, st: 0, sd: 0.097, fw: 0.062, fz: 0, fs: 0, cap: 0, br: 1, bz: 0, by: 0, ex: 0.0318, ez: 0, op: 0.7, ol: 0.82, tilt: 0, epi: 0, hd: 0, bag: 0,
+      ckx: 0.0455, cky: 0.0975, ckz: 0.054, ckr: 1, fl: 1, hol: 1, lw: 1, ny: 0, nl: 0, nb: 0, hump: 0, nd: 0, nw: 1, nt: 1, ww: 1, wh: 1, dev: 0, my: 0, mw: 1, lu: 1, ll: 1, lz: 0, crn: 0,
+      jt: 0.059, jw: 0.0475, jy: 0.037, jr: 0.0122, cy: 0, cz: 0, cw: 1, cr: 1, cleft: 0, dbl: 0, sag: 0, nr: 0.049, es: 1, fold: 1, mar: 0, fwr: 0, crow: 0,
+      // his colours: red how much blood shows, frk freckles, age spots, ring dark round the eyes, tan where the sun falls, lip and lk its colour and how much
+      skin: 0xb08a74, red: 1, frk: 0, age: 0, ring: 1, tan: 0, lip: 0x8a4a44, lk: 0.3, iris: 0x4a5a4a, white: 0xc4bbae, hair: 0x2c2018, gloss: 0.8, lit: 1,
+      // his hair: line its height on the forehead, rec how far it has gone back at the temples, hv how thick it stands; the brows: bth thick, bar arched,
+      // bgp from the middle, bln long, btl falling, bk dark; the beard: mo ch ja how dense on the lip, the chin, the jaw, ml cl jl how thick there, bc its colour
+      line: 0.196, rec: 0, hv: 0.0012, bth: 1, bar: 1, bgp: 0.0095, bln: 0.0425, btl: 0, bk: 0.92, bv: 0.0008, mo: 0.4, ch: 0.45, ja: 0.4, ml: 0, cl: 0, jl: 0, bc: null, mus: 0, long: 0, soot: 0, scar: [] };
+    const WHO = {
+      // from the east of Europe, twenty-six: a square jaw, a cleft chin, a nose broken once, thin lips, freckles, ginger
+      soldier: { gs: [1.005, 0.975, 1], sw: 0.077, fw: 0.064, br: 1.3, bz: 0.0025, by: -0.002, ex: 0.0312, ez: -0.0015, op: 0.62, ol: 0.72, tilt: -0.03, ckx: 0.0465, cky: 0.096, ckr: 1.02, fl: 1, hol: 0.5, lw: 1.03,
+        ny: 0.0045, nl: -0.002, nb: -0.002, hump: 0.0015, nw: 1.18, nt: 1.05, ww: 1, dev: 0.0042, mw: 1.04, lu: 0.6, ll: 0.8, crn: -0.0006, jt: 0.061, jw: 0.0545, jy: 0.033, jr: 0.0132, cw: 1.45, cr: 1.08, cz: 0.001, cleft: 1, nr: 0.054, es: 1.04, fold: 0.8,
+        skin: 0xae846e, red: 1.6, frk: 1, ring: 1.1, lip: 0x935248, lk: 0.35, iris: 0x5c7852, hair: 0x74391a, lit: 1.15, bth: 1.15, bar: 0.5, bgp: 0.0085, bk: 0.95, mo: 0.8, ch: 0.95, ja: 0.85, cl: 0.0006, jl: 0.0005, scar: [[0.012, 0.0665, 0.0165, 0.046, 0.0011], [-0.03, 0.166, -0.04, 0.139, 0.0013]] },
+      // from the coast of West Africa, thirty-two: a high round forehead, a broad nose, full lips, a beard kept short
+      assault: { gs: [0.985, 1.02, 1], cap: 0.158, sw: 0.0755, sd: 0.1, fw: 0.0605, fz: 0.0025, br: 0.85, bz: -0.0015, by: 0.001, ex: 0.0328, ez: 0.0015, op: 0.78, ol: 0.92, ckx: 0.0465, cky: 0.099, ckr: 1.04, fl: 0.98, hol: 1,
+        ny: 0.0015, nl: -0.0045, nb: -0.0035, nw: 1.22, nt: 1.3, ww: 1.34, wh: 1.22, mw: 1.1, lu: 1.5, ll: 1.45, lz: 0.0035, jw: 0.0475, jy: 0.036, cz: -0.002, cw: 0.95, es: 0.93, fold: 0.7,
+        skin: 0x6a4836, red: 0.25, ring: 0.6, lip: 0x7c4a44, lk: 0.55, iris: 0x24160e, white: 0xc2b6a4, hair: 0x0d0b0a, gloss: 0.72, lit: 1.35, line: 0.193, hv: 0.0025, bth: 0.95, bar: 1.1, mo: 0.75, ch: 0.95, ja: 0.8, ml: 0.0008, cl: 0.0014, jl: 0.001 },
+      // from the steppe of Central Asia, forty-four: a broad flat face, high cheekbones, narrow eyes used to glare, a thin beard, burnt by sun and wind
+      sniper: { gs: [1.045, 0.98, 0.98], sw: 0.0785, fw: 0.0635, fz: -0.001, br: 0.72, bz: -0.004, by: 0.0015, ex: 0.0345, ez: 0.004, op: 0.42, ol: 0.5, tilt: 0.1, epi: 1, hd: 0.35, bag: 0.4, ckx: 0.0525, cky: 0.1, ckz: 0.056, ckr: 1.22, fl: 1.1, hol: 0.3, lw: 1.05,
+        nl: -0.0045, nb: -0.006, nw: 1.05, nt: 1.12, ww: 1.08, mw: 1.02, lu: 0.85, ll: 0.9, jt: 0.061, jw: 0.051, jy: 0.036, jr: 0.0128, cw: 1.08, nr: 0.051, fold: 1.1, fwr: 0.6, crow: 1,
+        skin: 0xa27450, red: 1.3, tan: 1, ring: 0.6, lip: 0x8a4c40, lk: 0.3, iris: 0x20140c, hair: 0x0f0c0a, bth: 0.72, bar: 0.7, bgp: 0.012, btl: -0.002, bk: 0.8, mo: 0.6, ch: 0.6, ja: 0.12, ml: 0.0008, cl: 0.0012 },
+      // from Japan, twenty-seven: a long clean face, high cheekbones, narrow dark eyes under straight brows, clean-shaven, black hair, an old cut across the brow and the cheek
+      blade: { gs: [0.945, 1.035, 1], sw: 0.076, fw: 0.061, fz: 0.0002, fs: 0.12, br: 0.85, bz: -0.0012, ex: 0.032, ez: 0.0005, op: 0.56, ol: 0.66, tilt: 0.1, epi: 0.7, hd: 0.1, ckx: 0.0475, cky: 0.0995, ckr: 0.98, fl: 1.01, hol: 0.5, lw: 0.95,
+        nl: 0.0002, nb: -0.0022, nw: 0.92, nt: 0.94, ww: 0.95, mw: 0.97, lu: 0.85, ll: 0.95, jw: 0.0475, jy: 0.035, jr: 0.0114, cy: -0.0015, cw: 0.95, fold: 0.45, nr: 0.0475,
+        skin: 0xb98e6c, red: 0.75, ring: 0.45, lip: 0x94594c, lk: 0.32, iris: 0x24160e, hair: 0x0f0d0c, lit: 0.78, bth: 1.05, bar: 0.55, bgp: 0.0105, bk: 0.95, mo: 0.16, ch: 0.16, ja: 0.06, scar: [[-0.046, 0.162, -0.06, 0.087, 0.0014]] },
+      // from the islands of Polynesia, thirty-eight: a great broad head on a thick neck, a wide jaw, a heavy brow, a short beard along it
+      heavy: { gs: [1.06, 1, 1.035], sw: 0.0795, fw: 0.066, fz: -0.001, br: 1.4, bz: 0.003, by: -0.001, ex: 0.0342, op: 0.62, ol: 0.72, hd: 0.55, ckx: 0.0515, cky: 0.0975, ckr: 1.25, fl: 1.16, hol: 0.2, lw: 1.09,
+        nl: -0.002, nb: -0.002, nw: 1.35, nt: 1.34, ww: 1.4, wh: 1.28, mw: 1.16, lu: 1.15, ll: 1.3, lz: 0.001, jt: 0.0635, jw: 0.0565, jy: 0.032, jr: 0.0155, cy: -0.002, cw: 1.55, cr: 1.2, dbl: 0.8, nr: 0.066, es: 1.06, fold: 1.1,
+        skin: 0x8c6044, red: 0.6, ring: 0.7, lip: 0x804c42, lk: 0.4, iris: 0x2a1a10, hair: 0x120e0c, lit: 1.12, bth: 1.3, bar: 0.5, bk: 0.95, mo: 0.55, ch: 0.95, ja: 0.95, ml: 0.0006, cl: 0.0035, jl: 0.0028, scar: [[0.044, 0.088, 0.062, 0.062, 0.0015]] },
+      // from the shores of the eastern Mediterranean, seventy-two: gaunt, a long hooked nose, deep-set eyes under white brows, a white beard
+      mage: { gs: [0.95, 1.03, 0.99], sw: 0.0745, fw: 0.0585, fs: 0.22, br: 1.25, bz: 0.0025, by: -0.002, ex: 0.0308, ez: -0.004, op: 0.6, ol: 0.82, hd: 1, bag: 1.2, ckx: 0.0465, cky: 0.0995, ckr: 0.95, fl: 0.72, hol: 3, lw: 0.92,
+        ny: -0.003, nl: 0.0075, nb: 0.003, hump: 0.0045, nd: 0.0045, nw: 0.95, nt: 0.95, ww: 1.05, mw: 0.98, lu: 0.45, ll: 0.6, crn: -0.001, jw: 0.0455, jr: 0.0106, sag: 0.8, nr: 0.044, es: 1.14, fold: 2.3, mar: 1.4, fwr: 1.6, crow: 1.6,
+        skin: 0xaa8266, red: 0.9, age: 1, ring: 1.5, lip: 0x84564c, lk: 0.25, iris: 0x707a80, white: 0xb8ab98, hair: 0xc4beb2, lit: 1.1, bth: 1.5, bar: 0.4, bv: 0.003, bk: 0.85, bc: 0xa29c92, mo: 1, ch: 1, ja: 0.95, ml: 0.001, cl: 0.005, jl: 0.0035, mus: 0.8, long: 1 },
+      // from the south of India, forty-seven: a full face, a strong curved nose, bags under dark eyes, a great moustache; soot
+      grenadier: { gs: [1.02, 0.99, 1.015], sw: 0.0775, br: 1.1, ex: 0.032, ez: -0.001, op: 0.74, ol: 0.92, hd: 0.3, bag: 1, ckx: 0.0465, ckr: 1.02, fl: 1.2, hol: 0.2, lw: 1.07,
+        nl: 0.004, nb: 0.002, hump: 0.0022, nd: 0.002, nw: 1.12, nt: 1.18, ww: 1.16, wh: 1.12, mw: 1.03, lu: 1.05, ll: 1.15, jw: 0.052, jy: 0.034, jr: 0.0142, cw: 1.12, cr: 1.06, dbl: 0.5, sag: 0.3, nr: 0.055, fold: 1.5, fwr: 0.5,
+        skin: 0x865c3e, red: 0.4, ring: 1.6, lip: 0x7e4a42, lk: 0.4, iris: 0x22140c, hair: 0x14100d, lit: 1.12, bth: 1.3, bar: 0.8, bgp: 0.007, bk: 0.95, mo: 0.7, ch: 0.6, ja: 0.55, jl: 0.0004, mus: 1, soot: 1, scar: [[0.05, 0.092, 0.07, 0.07, 0.004]] },
+    };
+    const MAN = {}, of = (cls) => MAN[cls] || (MAN[cls] = { ...BASE, ...(WHO[cls] || WHO.soldier) });
+    // the heights of the lids' edges k metres out from the middle of an eye (+ toward the ear)
+    const lids = (k, P) => {
+      const q = k / (k < 0 ? 0.0152 : 0.015), m = Math.max(0, 1 - q * q);
+      return [0.122 + 0.0042 * P.op * Math.pow(m, 0.62) + (0.06 + P.tilt) * k - 0.0011 * P.epi * ksm(-0.004, -0.013, k) - 0.0015 * P.hd * ksm(0.001, 0.013, k), 0.122 - 0.0048 * P.ol * Math.pow(m, 0.85) + (0.05 + P.tilt) * k];
+    };
+    // where the hair grows: out = [the scalp, the beard, the brows, the lips' red]
+    const ease = (P) => {
+      const kN = 0.053 / (0.053 - P.ny), CY = P.cy;
+      return (ax, y, z, out) => {
+        const front = ksm(0.02, 0.05, z), xm = ax / P.mw, ym = y - P.my - P.crn * (xm / 0.023) * (xm / 0.023);
+        const lt = Math.sqrt(Math.max(0, 1 - (xm / 0.0222) ** 2)), tl = 0.0076 * (0.35 + 0.65 * P.lu), bl = 0.0108 * (0.35 + 0.65 * P.ll);
+        const lip = lt > 0 && y < 0.075 ? ksm(0.0008, -0.0008, ym - 0.0542 - tl * lt * (1 - 0.22 * G2(xm / 0.004))) * ksm(-0.001, 0.001, ym - 0.0545 + bl * lt) * ksm(0.075, 0.083, z) : 0;
+        let be = 0;
+        if (y < 0.13) {
+          const rg = (P.cl > 0.002 ? 0.0016 : 0.0035) * nz(ax * 14, y * 14, z * 14), top = rg + 0.07 + 0.006 * ksm(0.012, 0.045, ax) + 0.05 * ksm(0.05, 0.066, ax) * ksm(0.05, 0.02, z) - 0.013 * G2((ax - 0.036) / 0.012) + (1 - 1 / kN) * 0.05;
+          be = ksm(top + 0.005, top - 0.007, y) * ksm(-0.022, 0, z) * ksm(-0.045 + CY, -0.005 + CY, y + 0.5 * (z - 0.05)) * (1 - lip);
+          const wm = ksm(0.047, 0.054, ym) * ksm(0.042, 0.029, ax + rg) * ksm(0.07, 0.08, z), wc = (1 - wm) * ksm(0.033, 0.018, ax + rg + (P.jl ? 0 : 0.4 * Math.max(0, 0.036 - y))) * ksm(0.035, 0.05, z), soft = 1 - (P.long ? 0 : 0.55) * G2(hyp((ax - 0.03) / 0.008, (ym - 0.05) / 0.009));
+          out[4] = wm * P.ml + wc * P.cl * (1 - (P.long ? 0.3 : 0.7) * ksm(0.041, 0.046, ym)) + (1 - wm - wc) * P.jl; be *= wm * P.mo + (wc * P.ch * (1 - (P.long ? 0 : 0.6) * ksm(0.04, 0.046, ym) * ksm(0.004, 0.01, ax)) + (1 - wm - wc) * P.ja) * soft;
+        } else out[4] = 0;
+        const hl = P.line - (0.03 - 0.5 * P.rec) * ksm(0.04, 0.06, ax) - 0.052 * ksm(0.058, 0.07, ax) + P.rec * G2((ax - 0.036) / 0.014) - 0.004 * nz(ax * 60, 1, 1), hy = 0.045 + (hl - 0.045) * ksm(-0.055, 0.01, z);
+        const ear = ksm(P.sw - 0.002, P.sw + 0.001, ax) * ksm(0.15, 0.14, y) * ksm(-0.045, -0.034, z) * ksm(0.012, 0.004, z);
+        out[0] = y > 0.03 ? ksm(hy - 0.005, hy + 0.006, y) * (1 - ear) : 0; out[1] = be; out[3] = lip;
+        const bt = (ax - P.bgp) / P.bln, bw = 0.0041 * P.bth * (1 - 0.55 * Math.max(0, bt));
+        out[2] = bt > -0.06 && bt < 1.05 && y > 0.12 && y < 0.165 ? ksm(bw + 0.0012, bw - 0.0014, Math.abs(y - 0.1392 - P.by - (0.0062 * P.bar) * Math.sin(clamp(bt, 0, 1) * 2.35) + P.btl * bt)) * ksm(-0.06, 0.08, bt) * ksm(1.05, 0.8, bt) * front : 0;
+      };
+    };
+    // (rough: without what is finer than half a millimetre, for a head seen across a room)
+    function faceFn(P, rough) {
+      const S = G.GFX.S, ell = S.ell, sm = S.smin, cap = S.cap, cut = S.cut, EX = P.ex, EY = 0.122, EZ = 0.0755 + P.ez, ER = 0.0122, kN = 0.053 / (0.053 - P.ny), CH = 0.0165 + P.cy, zn = 0.1085 + P.nl, zb = 0.0868 + P.nb, lw = P.lw, fl = P.fl, nk = P.nr / 0.049;
+      const grow = ease(P), H = [0, 0, 0, 0, 0], thick = Math.max(P.hv, P.bv, P.ml, P.cl, P.jl) + 0.004;
+      return (x, y, z) => {
+        const ax = Math.abs(x), zs = y > 0.15 ? z + P.fs * (y - 0.15) : z;
+        // the skull, the forehead, the face under it, the cheekbones and their arches, the flesh of the cheeks
+        let d = ell(ax, y, zs, 0, 0.15, -0.012, P.sw, 0.087 + P.st, P.sd);
+        if (d < -0.045) return d + 0.03;
+        d = sm(d, ell(ax, y, zs, 0, 0.15, 0.026 + P.fz, P.fw, 0.06, 0.063), 0.03);
+        d = sm(d, ell(ax, y, z, 0, 0.088, 0.03, 0.054 * lw, 0.056, 0.057), 0.03);
+        d = sm(d, ell(ax, y, z, P.ckx, P.cky, P.ckz, 0.02 * P.ckr, 0.0135 * P.ckr, 0.0215 * P.ckr), 0.026);
+        d = sm(d, cap(ax, y, z, P.ckx + 0.012, P.cky + 0.0045, 0.036, P.sw - 0.0085, 0.108, -0.004, 0.007), 0.03);
+        d = sm(d, ell(ax, y, z, 0.039 * lw, 0.068, 0.03, 0.025 * fl, 0.034, 0.04 * (0.6 + 0.4 * fl)), 0.022);
+        d = sm(d, ell(ax, y, z, 0.0375 * lw, 0.0785, 0.05, 0.019 * fl, 0.02, 0.0225 * (0.7 + 0.3 * fl)), 0.022);
+        // the jaw from under the ear to its angle and on to the chin, the ground of the mouth, the neck and its two cords
+        d = sm(d, cap(ax, y, z, P.jt, 0.084, -0.012, P.jw, P.jy, 0.006, P.jr), 0.026);
+        d = sm(d, cap(ax, y, z, P.jw, P.jy, 0.006, 0.0155 * P.cw, CH - 0.0015, 0.066 + P.cz, P.jr), 0.026);
+        d = sm(d, ell(ax, y, z, 0, CH, 0.0735 + P.cz, 0.0215 * P.cw, 0.0165 * P.cr, 0.0205 * P.cr), 0.014);
+        d = sm(d, ell(ax, y, z, 0, 0.057 + P.my, 0.066 + P.lz, 0.032 * P.mw, 0.028, 0.0335), 0.018);
+        d = sm(d, ell(ax, y, z, 0.03 * lw, 0.048, 0.0535, 0.0205 * (0.5 + 0.5 * fl), 0.028, 0.0215), 0.022);
+        if (P.dbl) d = sm(d, ell(ax, y, z, 0, CH - 0.008, 0.038, 0.036, 0.017, 0.034) + 0.006 * (1 - P.dbl), 0.026);
+        if (P.sag) d = sm(d, ell(ax, y, z, 0.0365 * lw, 0.034, 0.042, 0.0135, 0.0135, 0.02) + 0.004 * (1 - P.sag), 0.018);
+        d = sm(d, cap(x, y, z, 0, -0.16, -0.012, 0, 0.045, -0.026, P.nr), 0.024);
+        d = sm(d, cap(ax, y, z, 0.05 * nk, 0.062, -0.03, 0.016, -0.075, 0.026 + (P.nr - 0.049), 0.0105), 0.014);
+        if (z > 0) {
+          if (y < -0.005 && y > -0.07) d = sm(d, ell(ax, y, z, 0, -0.03, 0.0275 + (P.nr - 0.049), 0.0085, 0.013, 0.0085), 0.014);
+          d += 0.0012 * P.hol * G2(hyp((ax - 0.05) / 0.017, (y - 0.069) / 0.021, (z - 0.05) / 0.026));
+          d += 0.0012 * G2(hyp((ax - 0.066) / 0.013, (y - 0.147) / 0.017, (z - 0.045) / 0.025));
+          if (y > 0.13 && !rough) { const v = (y - 0.168 - 6 * ax * ax) / 0.0085, w = v - Math.round(v); if (Math.abs(v) < 1.6) d += (0.0004 * P.fold + 0.0007 * P.fwr) * G2(ax / 0.042) * G2(w / 0.19) * (0.6 + 0.4 * nz(x * 6, y * 9, 2)); }
+          if (P.cleft && y < 0.035) d += 0.0022 * P.cleft * G2(ax / 0.0032) * G2((y - CH) / 0.009);
+          if (P.mar && y < 0.055) d += 0.0008 * P.mar * G2(cap(ax, y, z, 0.026 * P.mw, 0.049 + P.my, 0.083, 0.031 * P.mw, 0.028, 0.068, 0) / 0.0032);
+        }
+        if (ax < 0.09 && y > 0.085 && y < 0.175 && z > 0.015) {
+          // the sockets, the brow over them; the lids: a skin a little off the ball, a fold over the upper one, open between their two edges
+          d = cut(d, ell(ax, y, z, EX, 0.1255, 0.0965 + P.ez, 0.0205, 0.013, 0.0165), 0.012);
+          d = sm(d, cap(ax, y, z, 0.006, 0.1385 + P.by, 0.0865 + P.bz, EX, 0.1428 + P.by, 0.0838 + P.bz, 0.0088 * P.br), 0.011);
+          d = sm(d, cap(ax, y, z, EX, 0.1428 + P.by, 0.0838 + P.bz, EX + 0.024, 0.133 + P.by, 0.058 + 0.5 * P.bz, 0.0076 * P.br), 0.016);
+          if (!rough) d += 0.0007 * P.fold * G2(hyp((ax - 0.0052) / 0.0016, (y - 0.1405 - P.by) / 0.007)) * ksm(0.08, 0.09, z);
+          const k = ax - EX;
+          if (P.hd) d = sm(d, ell(ax, y, z, EX + 0.0065, 0.1322, EZ + 0.0062, 0.0135, 0.0045 * P.hd + 0.001, 0.0072), 0.006);
+          if (P.epi) d = sm(d, ell(ax, y, z, EX - 0.003, 0.1318, EZ + 0.0072, 0.0165, 0.006 * P.epi, 0.0072), 0.008);
+          if (P.bag) { d = sm(d, ell(ax, y, z, EX - 0.0015, 0.1092, EZ + 0.0075, 0.013, 0.0046, 0.0048 * Math.min(1.1, 0.7 + 0.35 * P.bag)), 0.009); d += 0.0005 * P.bag * G2((y - 0.103 - 22 * k * k) / 0.002) * G2(k / 0.013); }
+          if (P.crow && !rough && k > 0.014 && k < 0.036) { const a = (y - 0.121) / (k - 0.004); d += 0.0007 * P.crow * Math.pow(Math.max(0, Math.cos(a * 8.5 + 0.5)), 5) * ksm(0.014, 0.018, k) * ksm(0.036, 0.027, k) * G2(a / 0.75); }
+          const L = lids(k, P), r = hyp(k, y - EY, z - EZ), cr = 1 - 0.85 * P.epi;
+          const sk = r - (ER + 0.0017 + 0.0009 * G2((y - L[0] - 0.002) / 0.0022) - 0.0009 * cr * G2((y - L[0] - 0.0052) / 0.0014) + 0.0006 * G2((y - L[1] + 0.003) / 0.0022));
+          d = sm(d, Math.min(S.smax(sk, L[0] - y, 0.001), S.smax(sk, y - L[1], 0.001)), 0.0032);
+          const op = Math.max(L[1] - y, y - L[0], Math.abs(k) - 0.0148);
+          if (op < 0.002 && z > EZ) d = Math.max(d, -Math.max(op, r - (ER + 0.006)));
+        }
+        const yn = 0.13 + (y - 0.13) * (y < 0.13 ? kN : 1);
+        if (ax < 0.045 && yn > 0.06 && y < 0.15 && z > 0.065) {
+          // the nose: its bridge, its hump, its tip, its wings, the nostrils, the crease round a wing (filled within: rays go out through it)
+          const nx = Math.abs(x - P.dev * (G2((yn - 0.108) / 0.012) - 0.75 * G2((yn - 0.088) / 0.011))), nw = P.nw, nt = P.nt, ww = P.ww, wh = P.wh;
+          let n = S.cone(nx, yn, z, 0, 0.13, zb, 0, 0.094 - P.nd, zn - 0.001, 0.0062 * nw, 0.0078 * nw);
+          if (P.hump) n = sm(n, ell(nx, yn, z, 0, 0.1125, (zb + zn) / 2 - 0.0005 + P.hump * 0.6, 0.0056 * nw, 0.0115, 0.0072), 0.006);
+          n = sm(n, ell(nx, yn, z, 0.0022 * nt, 0.0868 - P.nd, zn + 0.0015, 0.0088 * nt, 0.0088 * (0.6 + 0.4 * nt), 0.0098), 0.006);
+          n = sm(n, ell(nx, yn, z, 0.0126 * ww, 0.082, 0.0975 + 0.5 * P.nl, 0.0062 * wh, 0.0068 * wh, 0.0102), 0.0075);
+          n = Math.min(n, cap(ax, yn, z, 0, 0.122, zb - 0.006, 0, 0.09, 0.094, 0.0065));
+          d = sm(d, n, 0.0075);
+          d = cut(d, ell(nx, yn, z, 0.0068 * (0.5 * nt + 0.5 * ww), 0.0765 - 0.4 * P.nd, 0.104 + 0.8 * P.nl, 0.0036 * (0.4 + 0.6 * ww), 0.003, 0.0062), 0.0022);
+          d += 0.0008 * G2(cap(nx, yn, z, 0.0185 * ww * (0.6 + 0.4 * wh), 0.0885, 0.092, 0.02 * ww * (0.6 + 0.4 * wh), 0.079, 0.0915, 0) / 0.0026);
+        }
+        if (ax < 0.056 && y > 0.018 && y < 0.094 && z > 0.05) {
+          // the fold from the nose past the mouth, the lips, the line between them, its corners, the groove over it and the dip under it
+          const xm = ax / P.mw, ym = y - P.my - P.crn * (xm / 0.023) * (xm / 0.023), zm = z - P.lz, lu = P.lu, ll = P.ll;
+          d += 0.0011 * P.fold * G2(cap(ax, y, z, 0.0205 * (0.5 + 0.5 * P.ww), 0.0815 + 0.8 * P.ny, 0.0925, 0.0325 * P.mw, 0.056 + P.my, 0.08, 0) / 0.004);
+          d = sm(d, cap(xm, ym, zm, 0.0035, 0.0596 + 0.0008 * (lu - 1) + 0.0006, 0.0955, 0.019, 0.056, 0.086, 0.005 * lu + 0.0006), 0.005);
+          d = sm(d, cap(xm, ym, zm, 0, 0.0474 - 0.0012 * (ll - 1), 0.0938, 0.0155, 0.0506, 0.0866, 0.006 * ll + 0.0004), 0.005);
+          const yl = 0.0542 - 0.0012 * ksm(0.012, 0.024, xm) + 0.0009 * G2(xm / 0.005);
+          d = cut(d, Math.max(Math.abs(ym - yl) - 0.0004, xm - 0.0232, 0.0935 - 13 * xm * xm - zm), 0.0026);
+          if (!rough) d += 0.0007 * G2(hyp((xm - 0.0252) / 0.004, (ym - 0.053) / 0.0055, (zm - 0.081) / 0.02));
+          if (!rough) d += 0.0005 * G2(hyp(ax / 0.0042, (ym - 0.0675) / 0.007, (zm - 0.099) / 0.012));
+          d += 0.0014 * G2(hyp(ax / 0.017, (ym - 0.0375 - 0.5 * P.cy) / 0.0055, (z - 0.09) / 0.016));
+        }
+        if (ax > 0.05 && y > 0.05 && y < 0.17 && z > -0.055 && z < 0.04) {
+          // an ear: a thin leaf standing a little off the head, its rim rolled, a second fold inside it, the lobe, the tab before the hole
+          const ty = (y - 0.11) / P.es, tz = (z + 0.014) / P.es, yy = ty * 0.976 + tz * 0.218, zz = tz * 0.976 - ty * 0.218, A = ax - P.sw + 0.0765;
+          const w = hyp(yy / 0.0315, zz / (0.0168 + 0.002 * ksm(-0.015, 0.015, yy))), ex = A - 0.0765 - 0.3 * Math.max(0, 0.004 - zz) * ksm(-0.03, -0.004, yy);
+          let e = S.smax(Math.abs(ex) - (rough ? 0.0045 : 0.002), (w - 1) * 0.0165, 0.002);
+          e -= 0.0024 * G2((w - 0.88) / 0.1) * ksm(-0.024, -0.01, yy) * (1 - 0.8 * ksm(0.004, 0.012, zz));
+          e -= 0.0018 * G2((hyp((yy - 0.001) / 0.02, (zz - 0.002) / 0.01) - 0.8) / 0.17) * (1 - ksm(0, 0.008, zz));
+          e = sm(e, ell(A, yy, zz, 0.0765, -0.024, 0.0035, 0.0042, 0.008, 0.0072), 0.005);
+          e = sm(e, ell(A, yy, zz, 0.0755, -0.002, 0.013, 0.0048, 0.0055, 0.004), 0.004);
+          d = sm(d, e, 0.005);
+        }
+        // the hair, the brows, the beard stand off the skin, in strands combed down
+        if (d < thick + 0.004 && d > -0.008) {
+          grow(ax, y, z, H); const st = rough ? 0.72 : 0.72 + 0.28 * nz(x * 11, y * 1.6, z * 11);
+          const t = rough ? P.hv * H[0] + P.bv * H[2] + H[4] * H[1] * H[1] * st : P.hv * H[0] * (0.8 + 0.2 * nz(x * 6, y * 6, z * 6)) + P.bv * H[2] * (0.7 + 0.3 * nz(ax * 9 + y * 6, y * 3, 1)) + H[4] * H[1] * H[1] * st; if (t > 0) d -= t;
+        }
+        if (P.mus && y > 0.03 && y < 0.085 && z > 0.05) {
+          // (a great moustache: from the groove under the nose out and down past the corners of the mouth, its hairs combed along it)
+          const yq = y - P.my, a = cap(ax, yq, z, 0.004, 0.0672, 0.0975 + P.lz, 0.021, 0.0628, 0.0915 + P.lz, 0), b = cap(ax, yq, z, 0.021, 0.0628, 0.0915 + P.lz, 0.036, 0.0505, 0.077, 0), t = clamp((ax - 0.012) / 0.024, 0, 1);
+          d = sm(d, Math.min(a, b) - P.mus * (0.0072 - 0.0046 * t * t) * (0.86 + 0.14 * Math.sin((yq + 0.45 * ax) * 1500 + 2 * Math.sin(ax * 260))), 0.0035);
+        }
+        if (P.long && y < 0.075 && z > 0.02) {
+          // (an old man's beard, hanging from the chin in locks)
+          const t = clamp((0.036 - y) / 0.115, 0, 1), w = 0.043 * Math.sqrt(Math.max(0.0025, 1 - t * t)) * (1 - 0.35 * t), q = x + 0.004 * sn(y * 38 + 1) * t, dz = z - 0.064 - 0.016 * t + 0.012 * t * t;
+          const b = Math.max((hyp(q / w, dz / (0.026 * (1 - 0.45 * t))) - 1) * 0.02, y - 0.036 - 0.35 * Math.max(0, ax - 0.018));
+          if (b < 0.02) d = sm(d, Math.max(b - 0.0036 * locks(x, y, z) * ksm(0.036, 0.012, y), -0.077 - y), 0.009);
+        }
+        if (P.cap && y > P.cap) d += 0.005 * ksm(P.cap, P.cap + 0.006, y);
+        return d;
+      };
+    }
+    // the locks of a long beard at a point of it, by the way round it: broad ones, narrower ones in them, single strands; they wave, and run
+    // together toward its tip
+    function locks(x, y, z) {
+      const t = clamp((0.036 - y) / 0.115, 0, 1), u = Math.atan2(x + 0.004 * sn(y * 38 + 1) * t, z - 0.05 - 0.016 * t) * 0.036;
+      const a = sn(u * 270 + 1.5 * sn(y * 33 + u * 60) + 1.1 * sn(y * 71 + 2)), b = sn(u * 640 + 2.1 * sn(y * 52 + u * 110 + 1)), c = sn(u * 1500 + 3 * sn(y * 60 + u * 190));
+      return 0.5 * Math.sqrt(Math.abs(a)) + 0.3 * Math.abs(b) + 0.2 * Math.abs(c);
+    }
+    const inMus = (P, ax, y, z) => { if (!P.mus || y < 0.03 || y > 0.085 || z < 0.05) return 0; const cap = G.GFX.S.cap, yq = y - P.my, t = clamp((ax - 0.012) / 0.024, 0, 1); return ksm(0.0022, 0.0006, Math.min(cap(ax, yq, z, 0.004, 0.0672, 0.0975 + P.lz, 0.021, 0.0628, 0.0915 + P.lz, 0), cap(ax, yq, z, 0.021, 0.0628, 0.0915 + P.lz, 0.036, 0.0505, 0.077, 0)) - P.mus * (0.0072 - 0.0046 * t * t)); };
+    const inLong = (P, ax, y, z) => (P.long ? ksm(0.03, 0.018, y - 0.35 * Math.max(0, ax - 0.018)) * ksm(0.03, 0.045, z) * ksm(0.05, 0.043, ax) : 0);
+    // the colour of the skin at a point: uneven, red at the nose, the cheeks and the ears, brown in the sockets; freckles, spots, sunburn, old
+    // cuts; the lips, a shaven beard's shadow or a beard, the hair, the brows, the lashes along the lids, grime toward the neck
+    function skinAt(P) {
+      const cap = G.GFX.S.cap, SK = lin(P.skin), HR = mul(lin(P.hair), 0.5), BD = lin(P.bc || P.hair), LP = lin(P.lip), DIRT = lin(0x3a2e24), kN = 0.053 / (0.053 - P.ny), grow = ease(P), H = [0, 0, 0, 0, 0], dk = SK[0] + SK[1] + SK[2] < 0.4 ? 0.45 : 1;
+      const dot = (x, y, z, f, t) => ksm(t, t + 0.22, nz(x * f, y * f + 1.3, z * f + 0.7));
+      return (x, y, z) => {
+        const ax = Math.abs(x), front = ksm(0.02, 0.05, z), yn = 0.13 + (y - 0.13) * (y < 0.13 ? kN : 1), k = ax - P.ex; grow(ax, y, z, H);
+        let c = mul(SK, 0.95 + 0.06 * nz(x * 9 + 1, y * 9, z * 9) + 0.06 * nz(x * 31, y * 29 + 2, z * 33) + 0.05 * nz(x * 88 + 3, y * 92, z * 85) + 0.04 * nz(x * 210, y * 230 + 1, z * 200));
+        const red = P.red * (0.9 * G2(hyp(ax / (0.014 * P.nt), (yn - 0.086) / 0.013)) * ksm(0.092, 0.102, z) + 0.8 * G2(hyp((ax - 0.042) / 0.018, (y - 0.092) / 0.014)) * front + 0.8 * ksm(P.sw - 0.0045, P.sw + 0.0035, ax) + 0.4 * G2(hyp(ax / 0.02, (y - 0.018) / 0.012)) * front);
+        c = [c[0] * (1 + 0.06 * red), c[1] * (1 - 0.13 * red), c[2] * (1 - 0.16 * red)];
+        if (P.tan) { const t = P.tan * front * (0.8 * G2(hyp(ax / 0.06, (y - 0.1) / 0.018)) + 0.6 * ksm(0.145, 0.165, y)) * (0.75 + 0.25 * nz(x * 24, y * 24, z * 24)); c = [c[0] * (1 - 0.12 * t), c[1] * (1 - 0.24 * t), c[2] * (1 - 0.3 * t)]; }
+        if (P.frk) { const t = P.frk * front * ksm(0.06, 0.078, y) * ksm(0.17, 0.14, y) * (0.35 + 0.65 * G2(hyp(ax / 0.055, (y - 0.1) / 0.022))) * Math.max(dot(x, y, z, 9.5, 0.32), 0.8 * dot(y, x, z, 14, 0.36)); c = mix(c, [c[0] * 0.66, c[1] * 0.46, c[2] * 0.34], 0.75 * t); }
+        if (P.age) { const t = P.age * dot(x + 0.31, y, z, 5.2, 0.42) * ksm(0.07, 0.1, y); c = mix(c, [c[0] * 0.6, c[1] * 0.48, c[2] * 0.4], 0.55 * t); }
+        const so = P.ring * (G2(hyp((k + 0.0103) / 0.012, (y - 0.1135) / 0.0085)) * 0.9 + G2(hyp(k / 0.022, (y - 0.129) / 0.007)) * 0.5 + 0.35 * G2(hyp(k / 0.016, (y - 0.109) / 0.006))) * front; c = [c[0] * (1 - 0.18 * so), c[1] * (1 - 0.26 * so), c[2] * (1 - 0.22 * so)];
+        c = mul(c, 1 - 0.1 * Math.min(2, P.fold) * G2(cap(ax, y, z, 0.0205 * (0.5 + 0.5 * P.ww), 0.0815 + 0.8 * P.ny, 0.0925, 0.0325 * P.mw, 0.056 + P.my, 0.08, 0) / 0.0035));
+        for (const s of P.scar) {
+          const dx = s[2] - s[0], dy = s[3] - s[1], t = clamp(((x - s[0]) * dx + (y - s[1]) * dy) / (dx * dx + dy * dy), 0, 1), q = hyp(x - s[0] - dx * t + 0.0012 * nz(y * 40, 1, 1), y - s[1] - dy * t), w = s[4] * (1 - 0.5 * Math.abs(2 * t - 1));
+          if (q < w * 2 && z > 0.02) { const m = ksm(w * 1.6, w * 0.6, q); c = mix(c, dk < 1 ? mix(c, [0.4, 0.22, 0.17], 0.35) : [c[0] * 1.12, c[1] * 0.9, c[2] * 0.88], 0.75 * m); H[2] *= 1 - m; H[1] *= 1 - 0.8 * m; }
+        }
+        const l = 0.3 * c[0] + 0.55 * c[1] + 0.15 * c[2], st = 0.86 + 0.16 * nz(x * 90, y * 90, z * 90) + 0.3 * nz(x * 330, y * 350 + 1, z * 320), lb = H[4] > 0.0007 ? 1 : 0.62;
+        c = mix(c, lb === 1 ? mul(BD, 0.75 + 0.35 * nz(x * 24, y * 5, z * 24)) : mix(mul(BD, 0.9), [l * 0.5, l * 0.5, l * 0.53], 0.6), clamp(H[1] * lb * st, 0, 1));
+        const lg = inLong(P, ax, y, z); if (lg) c = mix(c, mul(BD, 0.42 + 0.68 * locks(x, y, z) + 0.1 * nz(x * 60, y * 9, z * 60)), lg);
+        const ms = inMus(P, ax, y, z); if (ms) c = mix(c, mul(BD, 0.8 + 0.4 * Math.sin((y + 0.45 * ax) * 1500 + 2 * Math.sin(ax * 260)) * 0.6 + 0.1 * nz(x * 40, y * 40, z * 40)), ms);
+        c = mix(c, mix([c[0] * 0.9, c[1] * 0.62, c[2] * 0.6], LP, P.lk), H[3] * (1 - ms) * 0.85 * (1 - 0.12 * nz(x * 90, y * 20, z * 20)));
+        c = mix(c, HR, clamp(H[0] * (0.84 + 0.16 * nz(x * 130, y * 130, z * 130)), 0, 1));
+        c = mix(c, HR, P.bk * H[2] * (0.88 + 0.12 * Math.sin((ax * 0.8 + y * 0.6) * 4200)));
+        if (Math.abs(k) < 0.0158 && z > 0.065) {
+          const L = lids(k, P), u = y - L[0], v = L[1] - y; c = mix(c, [0.012, 0.009, 0.008], ksm(0.0019, 0.0003, u) * ksm(-0.004, -0.001, u) * 0.9 * ksm(-0.0158, -0.01, k) * ksm(0.0158, 0.0125, k)); c = mix(c, [c[0] * 0.62, c[1] * 0.42, c[2] * 0.4], ksm(0.0014, 0.0002, v) * ksm(-0.004, -0.001, v) * 0.8);
+        }
+        c = mul(c, 1 - 0.75 * G2(hyp((ax - 0.0068 * (0.5 * P.nt + 0.5 * P.ww)) / 0.0034, (yn - 0.0772 + 0.4 * P.nd) / 0.0026)) * ksm(0.095 + 0.8 * P.nl, 0.1 + 0.8 * P.nl, z));
+        return mix(c, DIRT, dk * 0.6 * Math.min(0.5, 0.35 * ksm(0.02, -0.03, y) * (1 - lg) + 0.22 * ksm(0.05, 0.07, ax) * ksm(0.05, 0.02, z) + 0.1 * Math.max(0, nz(x * 24 + 2, y * 23, z * 22 + 1)) + (P.soot ? 0.5 * Math.max(0, nz(x * 8, y * 7 + 1, z * 8)) : 0)));
+      };
+    }
+    // an eye's ball, its rings of corners about the way it looks: the white shaded toward the corners and under the upper lid, the iris dark at
+    // its rim and paler within, the pupil, the lamp's small glint in it. dims: the light given it, one set of colours for each ([white, glint])
+    function eyesGeo(P, NR, NS, dims) {
+      const EX = P.ex, EZ = 0.0755 + P.ez, ER = 0.0122, pos = [], nor = [], col = [], idx = [], IR = lin(P.iris), WH = lin(P.white), PK = lin(0x9a6a58), g = [0.035, -0.02];
+      for (const s of [-1, 1]) {
+        const o = pos.length / 3;
+        for (let i = 0; i <= NR; i++) for (let j = 0; j <= NS; j++) {
+          const th = (i / NR) * 1.45, a = (j / NS) * 6.28319, q = Math.sin(th); let nx = q * Math.cos(a), ny = q * Math.sin(a), nq = Math.cos(th);
+          nx += g[0] * nq; ny += g[1] * nq; const l = hyp(nx, ny, nq); nx /= l; ny /= l; nq /= l;
+          const y = 0.122 + ny * ER, k = nx * ER * s, L = lids(k, P); let c = mix(WH, PK, 0.55 * ksm(0.7, 1.15, Math.abs(k) / ER));
+          if (q < 0.505) c = mix(c, mix(mix(mul(IR, 1.9), IR, ksm(0.22, 0.38, q)), mul(IR, 0.22), ksm(0.38, 0.48, q)), ksm(0.505, 0.475, q));
+          c = mix(c, [0.004, 0.004, 0.004], ksm(0.24, 0.2, q)); c = mul(c, (1 - 0.7 * ksm(-0.0036, 0.0002, y - L[0])) * (1 - 0.3 * ksm(0.002, 0, y - L[1])));
+          const hx = nx + 0.17, hy = ny - 0.2; if (hx * hx + hy * hy < 0.0075) c = [1.3, 1.22, 1.1];
+          pos.push(s * EX + nx * ER, y, EZ + nq * ER); nor.push(nx, ny, nq); col.push(c[0], c[1], c[2]);
+          if (i && j) { const A = o + (i - 1) * (NS + 1) + j - 1, B = A + NS + 1; idx.push(A, B, B + 1, A, B + 1, A + 1); }
+        }
+      }
+      const E = new THREE.BufferGeometry(); E.userData.sh = dims.map(([w, e]) => new THREE.Float32BufferAttribute(col.map((v, i) => { const h = i - (i % 3); return col[h] > 1 ? v * e : v * w * (pos[h] > 0 ? 0.6 : 1); }), 3));
+      E.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); E.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); E.setAttribute('color', E.userData.sh[0]); E.setIndex(idx); return E;
+    }
+    // a man's head carved: parts [lo, hi, cell], each coarser one left open where the finer first one lies; shades(x, y, nx, ny, nz): the light
+    // given each point, one set of colours for each (userData.sh)
+    function* carve(cls, parts, shades, rough) {
+      const P = of(cls), fn = faceFn(P, rough), tint = skinAt(P), geos = [], F = parts.length > 1 ? parts[0] : null;
+      for (const q of parts) {
+        const g = yield* G.GFX.S.meshG(fn, q[0], q[1], q[2]), ps = g.attributes.position, ns = g.attributes.normal, n = ps.count, cs = [], e2 = q[2];
+        if (F && q !== F) {
+          const I = g.index.array, out = [], inside = (a, b, d, k) => { const v = (ps.array[a * 3 + k] + ps.array[b * 3 + k] + ps.array[d * 3 + k]) / 3; return v > F[0][k] + e2 && (k === 2 || v < F[1][k] - e2); };
+          for (let i = 0; i < I.length; i += 3) { const a = I[i], b = I[i + 1], d = I[i + 2]; if (!(inside(a, b, d, 0) && inside(a, b, d, 1) && inside(a, b, d, 2))) out.push(a, b, d); }
+          g.setIndex(out);
+        }
+        for (let i = 0; i < n; i++) {
+          const x = ps.getX(i), y = ps.getY(i), z = ps.getZ(i), nx = ns.getX(i), ny = ns.getY(i), nq = ns.getZ(i), t = tint(x, y, z);
+          const a1 = rough ? 0.9 : fn(x + nx * 0.004, y + ny * 0.004, z + nq * 0.004) / 0.004, a2 = fn(x + nx * 0.011, y + ny * 0.011, z + nq * 0.011) / 0.011, f = 1 - 0.36 * (1 - clamp((a1 + a2) / 2, 0, 1)), sh = shades(x, y, nx, ny, nq, P);
+          for (let s = 0; s < sh.length; s++) { const c = cs[s] || (cs[s] = new Float32Array(n * 3)); for (let e = 0; e < 3; e++) c[i * 3 + e] = t[e] * f * sh[s]; } if (i % 700 === 699) yield;
+        }
+        g.deleteAttribute('uv'); g.userData.sh = cs.map((a) => new THREE.BufferAttribute(a, 3)); g.setAttribute('color', g.userData.sh[0]); geos.push(g);
+      }
+      return geos;
+    }
+    // his surface and his eyes in the frame of what is worn on the head (before HEAD draws that in)
+    const INH = {}, inHead = (cls) => INH[cls] || (INH[cls] = (() => { const P = of(cls), f = faceFn(P), a = HEAD[0] / P.gs[0], b = HEAD[1] / P.gs[1], c = HEAD[2] / P.gs[2]; return (x, y, z) => f(x * a, y * b, z * c); })());
+    const eyeAt = (cls) => { const P = of(cls); return { x: P.ex * P.gs[0] / HEAD[0], y: 0.122 * P.gs[1] / HEAD[1], z: (0.0755 + P.ez + 0.0122) * P.gs[2] / HEAD[2] }; };
+    // the head as the game shows it, one shape for each class, made at its first use and kept: the face finer than the rest of it
+    const GAME = {};
+    function game(cls) {
+      if (GAME[cls] !== undefined) return GAME[cls];
+      if (!G.GFX || !G.GFX.S || !G.GFX.S.meshG) return (GAME[cls] = null);
+      const P = of(cls), it = carve(cls, [[[-0.062, 0.028, 0.045], [0.062, 0.158, 0.135], 0.0032], [[-0.105, P.long ? -0.09 : -0.07, -0.125], [0.105, 0.25, 0.114], 0.0068]], () => [0.72], 1); let r; do r = it.next(); while (!r.done);
+      return (GAME[cls] = catB([...r.value, eyesGeo(P, 9, 14, [[0.6, 0.9]])]));
+    }
+    // a head for a figure, in a skin of its own (a buff lights one figure, not all of its class)
+    function mesh(J, cls) {
+      const g = game(cls), P = of(cls); if (!g) return null;
+      const m = J.menM || (J.menM = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true })); m.roughness = P.gloss;
+      const o = new THREE.Mesh(g, m); o.scale.set(P.gs[0] / HEAD[0], P.gs[1] / HEAD[1], P.gs[2] / HEAD[2]); o.castShadow = true; o.frustumCulled = false; o.userData.al = 1; return o;
+    }
+    // the common head put away and the man's in its place, what is worn drawn in to it (undone as the figure is dressed again); the
+    // heavy's great helm shows nothing of him, the close view brings its own (bodyview.js)
+    function put(J, cls) {
+      J.menOn = null; if (!WHO[cls] || !J.M || !(J.near || game(cls))) return;
+      const hid = [], prev = J.sootUndo;
+      for (const o of J.head.children) if (o.isMesh && o.visible && (o.material === J.M.skin || o.material === J.M.eye || o === J.hood) && !J.dressed.includes(o)) { o.visible = false; hid.push(o); }
+      J.head.scale.set(HEAD[0], HEAD[1], HEAD[2]);
+      J.sootUndo = () => { for (const o of hid) o.visible = true; J.head.scale.setScalar(1); if (prev) prev(); };
+      J.M.skin.color.set(of(cls).skin).multiplyScalar(0.8);
+      if (cls === 'heavy' || J.near) return;
+      J.menOn = mesh(J, cls); J.head.add(J.menOn); J.dressed.push(J.menOn);
+    }
+    return { HEAD, WHO, of, faceFn, eyesGeo, carve, inHead, eyeAt, game, mesh, put };
+  })();
   // ==== bodies b: the sniper and the swordsman (AV.dress) ==========================================================================
   // Their cloth is made as cloth: each garment (a hood, a cape, a cloak, a haori and its sleeves, a hakama) a sheet of its own shape
   // with a thickness, hanging in folds, its weave laid along it, and its dye, fading and dirt in the colours of its corners - one
@@ -1149,6 +1451,14 @@
     return g;
   }
   // a shape with only the triangles whose middle keep(x, y, z) keeps (the rest is hidden under something else)
+  // a flat piece bowed round an arm (its own size, its middle at the origin): for a figure drawn from close by (J.near: bodyview.js), which
+  // also leaves out what only lies well on arms that hang down - the seams round the top of the sleeves, the crests behind them
+  const BOWED = {};
+  function bowed(w, h, d) {
+    const k = w + '|' + h + '|' + d; if (BOWED[k]) return BOWED[k]; const g = new THREE.BoxGeometry(w, h, d, 8, 1, 1), P = g.attributes.position, R = 0.062;
+    for (let i = 0; i < P.count; i++) { const a = P.getX(i) / R, r = R + P.getZ(i); P.setX(i, r * Math.sin(a)); P.setZ(i, r * Math.cos(a) - R); }
+    g.computeVertexNormals(); return (BOWED[k] = g);
+  }
   function filterB(g, keep) {
     const P = g.attributes.position, I = g.index.array, out = [], map = new Int32Array(P.count).fill(-1); let n = 0;
     for (let i = 0; i < I.length; i += 3) {
@@ -1198,7 +1508,7 @@
     // (a mesh lying on a surface: its z along the normal n, its y along d)
     const orient = (o, n, d) => { _y.copy(d).addScaledVector(n, -d.dot(n)).normalize(); _x.crossVectors(_y, n).normalize(); o.quaternion.setFromRotationMatrix(m4.makeBasis(_x, _y, n)); return o; };
     const grp = (parent) => { const g = new THREE.Group(); parent.add(g); J.dressed.push(g); return g; };
-    const dm = (g, geo, m, sx, sy, sz, p, n, d) => { const o = new THREE.Mesh(geo === PG.box ? GE.plate : geo, m); o.scale.set(sx, sy, sz); o.position.copy(p); if (n) orient(o, n, d); o.castShadow = true; o.frustumCulled = false; g.add(o); return o; };
+    const dm = (g, geo, m, sx, sy, sz, p, n, d) => { const f = flat(J, geo, sx, sy, sz, geo === PG.rbox && !m.metalness); if (f) sx = sy = sz = 1; const o = new THREE.Mesh(f || drum(J, geo === PG.box ? GE.plate : geo), m); o.scale.set(sx, sy, sz); o.position.copy(p); if (n) orient(o, n, d); o.castShadow = true; o.frustumCulled = false; g.add(o); return o; };
     const dr = (g, geo, m, sx, sy, sz, x, y, z, rx, ry, rz) => { const o = dm(g, geo, m, sx, sy, sz, V3(x, y, z)); o.rotation.set(rx || 0, ry || 0, rz || 0); return o; };
     // (a rod from a to b, r across)
     const rod = (g, geo, m, r, a, b) => { const o = dm(g, geo, m, r, a.distanceTo(b), r, a.clone().add(b).multiplyScalar(0.5)); o.quaternion.setFromUnitVectors(V3(0, 1, 0), b.clone().sub(a).normalize()); return o; };
@@ -1214,12 +1524,6 @@
   function mat0(K, k, o) { return K.mat(k, 0xffffff, o); }
   // the figure's own head (skull, jaw, nose, the dots of its eyes and mouth, its hair) put away while a face of the class's is worn;
   // back again when the figure is dressed again (J.sootUndo)
-  function hideHeadB(J) {
-    const hid = [];
-    for (const o of J.head.children) if (o.isMesh && o.visible && J.M && (o.material === J.M.skin || o.material === J.M.eye || o === J.hood) && !J.dressed.includes(o)) { o.visible = false; hid.push(o); }
-    const prev = J.sootUndo;
-    J.sootUndo = () => { for (const o of hid) o.visible = true; if (prev) prev(); };
-  }
   // the figure's own suit woven k times finer (its weave, laid at the scale of a padded coat, reads as mail on trousers and a kimono):
   // the same textures laid k times more often: the suit's shapes swapped for ones whose uv is k times larger (the rest of each shape
   // shared with it), one per shape and fineness for every figure; back again as it is dressed again.
@@ -1260,7 +1564,6 @@
   // nl and nw the nose's length and breadth, lp the lips' fullness, hol how hollow the cheeks are, op and ol how far the lids open
   // above and below the middle of the eye. The eyes (EYB): where their balls sit; the lids are skin over them, cut open
   const EYB = { x: 0.034, y: 0.122, z: 0.087, r: 0.0118 };
-  const NOSEB = (P) => 0.1325 + 0.006 * (P.nl - 1);
   function faceFnB(P) {
     const S = G.GFX.S, ell = S.ell, sm = S.smin, cap = S.cap, cut = S.cut, E = EYB;
     const bump = (a, y, z, cx, cy, cz, r) => { const q = ((a - cx) * (a - cx) + (y - cy) * (y - cy) + (z - cz) * (z - cz)) / (r * r); return q > 9 ? 0 : Math.exp(-q); };
@@ -1328,11 +1631,10 @@
     }
     return (SHB[k] = catB(list));
   }
-  let faceOnly = false; const FACED = {}; // (AV.faceAhead)
   // a face carved and coloured: keep(x, y, z) keeps the triangles that can be seen; tint(x, y, z) the colour of a corner, darkened
   // where the face closes round it (the sockets, the creases beside the nose and the mouth, under the jaw)
   function faceB(kind, P, keep, tint) {
-    const k = 'face:' + kind; if (SHB[k] !== undefined) { if (faceOnly) throw FACED; return SHB[k]; }
+    const k = 'face:' + kind; if (SHB[k] !== undefined) return SHB[k];
     const S = G.GFX && G.GFX.S; if (!S || !S.mesh) return (SHB[k] = null);
     const fn = faceFnB(P);
     let g = S.mesh(fn, [-0.115, -0.09, -0.135], [0.115, 0.27, 0.15], P.cell || 0.0042);
@@ -1346,8 +1648,7 @@
       c.set([t[0] * f, t[1] * f, t[2] * f], i * 3);
     }
     g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-    SHB[k] = { g, fn }; if (faceOnly) throw FACED;
-    return SHB[k];
+    return (SHB[k] = { g, fn });
   }
   // the brows: a ribbon of hair lying on each brow's ridge, broad by the nose and thinning to the end, rising and falling; hair its
   // colour (sRGB hex), lift how far up it is drawn, tilt how far its end falls
@@ -1391,38 +1692,20 @@
   function dressSniperB(J, K) {
     const { PG, GE, add } = K, T = kitB(J, K), { V3, grp, dm, dr, rod, put, cloth, plain, metal } = T;
     const H = J.head, Ch = J.chest, B = J.body, A = J.arms, L = J.legs, UP = V3(0, 1, 0);
-    hideHeadB(J); suitFineB(J, 2.6);
+    suitFineB(J, 2.6);
     const BLUE = linB(0x34507a), MASK = linB(0x4e5a72), MUD = linB(0x4a4030);
-    // ---- the face: a narrow, watchful one, weathered; only the eyes and the brow show between the hood and the mask
-    const FP = { cw: 0.082, ck: 0.95, jaw: 0.94, jw: 0.017, chin: 0.92, br: 1.12, nl: 1.04, nw: 0.92, lp: 0.9, hol: 1.2, op: 0.0005, ol: 0.0034, cell: 0.0042 };
-    const skin = linB(0xae8672);
-    // (a band of grime and lamp-black smeared across the eyes against the glare, sweat-streaked; an old nick through the left brow)
-    const F = faceB('sniper', FP, (x, y, z) => z > -0.01 && y > 0.084 && y < 0.205, (x, y, z) => {
-      const ax = Math.abs(x), n = nz2(x * 9, y * 9, z * 9);
-      let c = skin.map((v) => v * (0.93 + n * 0.07));
-      c = mixB(c, [c[0] * 1.04, c[1] * 0.86, c[2] * 0.82], Math.exp(-(((ax - 0.05) / 0.02) ** 2) - (((y - 0.105) / 0.014) ** 2)) * 0.5);
-      const band = sstepB(0.0, 0.008, 0.017 - Math.abs(y - 0.124 + 2.5 * ax * ax)) * (0.75 + 0.25 * nz2(x * 30, y * 30, z * 30)) * (1 - 0.6 * sstepB(0.6, 0.85, nz2(x * 50, y * 9, 3)));
-      c = mixB(c, [0.022, 0.024, 0.024], band * 0.62);
-      c = mixB(c, [c[0] * 0.66, c[1] * 0.62, c[2] * 0.6], sstepB(0.5, 0.85, nz2(x * 5 + 3, y * 5, z * 5)) * 0.4);
-      if (x < 0 && y > 0.128 && y < 0.162 && z > 0.06) c = mixB(c, [c[0] * 1.3 + 0.02, c[1] * 1.12 + 0.012, c[2] * 1.08 + 0.01], sstepB(0.0035, 0.001, Math.abs(x + 0.052 - (y - 0.128) * 0.25)) * 0.8);
-      return c;
-    });
-    const gH = grp(H);
-    if (F) {
-      put(H, F.g, cloth('skin_s', 0, 0.7));
-      put(H, eyesB(0x4a5660, FP, 0xae8672), mat0(K, 'b_eye', { vertexColors: true, roughness: 0.18 }));
-      browsB(T, gH, F.fn, 0x3a2e24, 0, 0.002);
-    }
+    // (the face under it: MEN.sniper; only the eyes and the brow show between the hood and the mask)
+    const gH = grp(H), E = MEN.eyeAt('sniper');
     // ---- the hood and the mask (head), one wool
     const hc = V3(0, 0.128, -0.014);
     const HK = [[0, 0.31, 0.251], [0.1, 0.62, 0.236], [0.22, 0.86, 0.208], [0.36, 0.99, 0.163], [0.5, 1.0, 0.117], [0.62, 0.96, 0.073], [0.72, 0.88, 0.036], [0.82, 0.92, 0.002], [0.92, 1.18, -0.036], [1, 1.46, -0.062]];
     const HW = [[0, 0], [0.2, 0], [0.27, 0.1], [0.34, 0.62], [0.42, 0.94], [0.55, 1.05], [0.7, 0.95], [0.8, 0.78], [0.9, 0.62], [1, 0.56]];
     const hoodAt = (u, v, p) => {
-      const R = knotB(HK, v, 1), y = knotB(HK, v, 2), w = Math.max(0, knotB(HW, v, 1)), ph = (u - 0.5) * 2 * (Math.PI - w);
+      const NR = J.near, R = knotB(HK, v, 1) * (NR ? Math.sqrt(Math.min(1, v / 0.1)) : 1), y = NR && v < 0.1 ? 0.236 + 0.008 * (1 - v / 0.1) : knotB(HK, v, 2), w = Math.max(0, knotB(HW, v, 1)) * (NR ? sstepB(0.252, 0.27, v) : 1), ph = (u - 0.5) * 2 * (Math.PI - w);
       const fall = sstepB(0.55, 1, v), fold = (0.002 + fall * 0.011) * Math.sin(ph * 5 + 0.7) * (1 - sstepB(2.2, 3, Math.abs(ph))) + 0.0025 * nz(u * 4, v * 4, 0.3);
       const pk = 0.05 * Math.exp(-((ph / 0.5) ** 2) - (((v - 0.2) / 0.13) ** 2));
-      const rx = R * 0.118 + fold, rz = R * 0.13 + fold + pk;
-      p.set(rx * Math.sin(ph), y + pk * 0.55, hc.z - rz * Math.cos(ph));
+      const cr = NR ? sstepB(0, 0.14, v) : 1, wr = NR ? cr * (0.0032 * NR.crimp(u * 14, v * 7, 21) + 0.0016 * NR.crimp(u * 34, v * 20, 22)) : 0, rx = R * 0.118 + fold * cr + wr, rz = R * 0.13 + fold * cr + wr + pk * cr;
+      p.set(rx * Math.sin(ph), y + (NR ? 0 : pk * 0.55), hc.z - rz * Math.cos(ph));
     };
     const woolTint = (sun) => (u, v, p, n) => {
       const m = nz2(p.x * 4, p.y * 4, p.z * 4), f = 0.5 + 0.5 * Math.sin(Math.atan2(p.x, -p.z) * 5 + 0.7);
@@ -1430,9 +1713,9 @@
       if (sun) c = mixB(c, [c[0] * 1.25 + 0.012, c[1] * 1.2 + 0.012, c[2] * 1.08 + 0.01], Math.max(0, n.y) * 0.55);
       return c;
     };
-    const ffn = F ? F.fn : faceFnB(FP), noseZ = NOSEB(FP);
-    put(H, SHB.hoodS || (SHB.hoodS = (() => {
-      const hood = sheetB(36, 24, hoodAt, { c: hc, th: 0.006, kx: 6, ky: 4, tint: woolTint(true) });
+    const hn = J.near ? 'hoodN' : 'hoodS', ffn = MEN.inHead('sniper'), noseZ = (() => { let z = 0.16; while (z > 0.08 && ffn(0, 0.088, z) > 0) z -= 0.0005; return z; })();
+    put(H, SHB[hn] || (SHB[hn] = (() => {
+      const hood = sheetB(J.near ? 120 : 36, J.near ? 78 : 24, hoodAt, { c: hc, th: 0.006, kx: 6, ky: 4, tint: woolTint(true) });
       // its rim, folded back round the face
       const rim = []; for (let i = 0; i <= 24; i++) { const p = V3(0, 0, 0); hoodAt(0, 0.95 - i / 24 * 0.68, p); rim.push(p); } for (let i = 1; i <= 24; i++) { const p = V3(0, 0, 0); hoodAt(1, 0.27 + i / 24 * 0.68, p); rim.push(p); }
       const rimG = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rim.map((p) => p.clone().sub(hc).multiplyScalar(1.01).add(hc))), 56, 0.0062, 6, false);
@@ -1442,6 +1725,8 @@
       const hulls = {}, hullAt = (y) => {
         const key = Math.round(y / 0.0015); if (hulls[key]) return hulls[key];
         const pts = [];
+        // (the nose from outside: there are hollows in it)
+        for (let k = -14; k <= 14; k++) { const t = k * 0.03; let r = 0.16; while (r > 0.05 && ffn(Math.sin(t) * r, y, -0.012 + Math.cos(t) * r) > 0) r -= 0.0005; pts.push([Math.sin(t) * r, Math.cos(t) * r]); }
         for (let k = 0; k <= 48; k++) { const t = -2.6 + k / 48 * 5.2, f = rayB(ffn, V3(0, y, -0.012), V3(Math.sin(t), 0, Math.cos(t)), 0.3); pts.push([f.x, f.z + 0.012]); }
         if (y < 0.09) pts.push([0, noseZ + 0.014 - (0.088 - y) * 0.3]);
         pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -1461,10 +1746,10 @@
       const maskAt = (u, v, p) => {
         const th = (u - 0.5) * 2 * 2.05, top = 0.1115 - 0.006 * sstepB(0.06, 0.45, Math.abs(th)) + 0.012 * sstepB(1.1, 1.9, Math.abs(th)), bot = -0.03 + 0.03 * sstepB(0.6, 1.6, Math.abs(th));
         const y = top + (bot - top) * v;
-        const r = hullAt(y)(th) + 0.0032 + 0.001 * Math.sin(y * 300 + th * 3) * sstepB(0, 0.4, v) + 0.0013 * Math.sin(th * 9 + y * 50) * sstepB(0.3, 1, v);
+        const r = hullAt(y)(th) + 0.0032 + 0.001 * Math.sin(y * 300 + th * 3) * sstepB(0, 0.4, v) + 0.0013 * Math.sin(th * 9 + y * 50) * sstepB(0.3, 1, v) + (J.near ? 0.0012 + 0.0016 * J.near.crimp(th * 5, y * 90, 23) * sstepB(0, 0.25, v) : 0);
         p.set(r * Math.sin(th), y, -0.012 + r * Math.cos(th));
       };
-      const mask = sheetB(30, 14, maskAt, { c: V3(0, 0.05, -0.012), th: 0.004, kx: 3, ky: 1.2, tint: (u, v, p) => {
+      const mask = sheetB(J.near ? 84 : 30, J.near ? 44 : 14, maskAt, { c: V3(0, 0.05, -0.012), th: 0.004, kx: 3, ky: 1.2, tint: (u, v, p) => {
         const m = nz2(p.x * 6, p.y * 6, p.z * 6), wet = Math.exp(-((p.x / 0.03) ** 2) - (((p.y - 0.06) / 0.022) ** 2)) * 0.22;
         return MASK.map((x) => x * (0.9 + m * 0.12) * (1 - wet) * (1 - 0.2 * sstepB(0.7, 1, v)));
       } });
@@ -1472,7 +1757,7 @@
     })()), cloth('wool', 0.8));
     // ---- the monocular on the right eye, hinged from a strap round the head (blackened steel, a brass bell, dark glass)
     const blk = metal('blk', 0x26282b, 0.42), brass = metal('brass', 0x6c5630, 0.5), rub = plain('rub', 0x151515, 0.9), glass = metal('glass', 0x16202a, 0.28), lea = plain('lea', 0x34261b, 0.7);
-    const ex = EYB.x, ey = EYB.y;
+    const ex = E.x, ey = E.y;
     dr(gH, PG.cyl8, rub, 0.0158, 0.013, 0.0158, ex, ey, 0.1115, Math.PI / 2);
     dr(gH, PG.cyl8, blk, 0.0128, 0.036, 0.0128, ex, ey, 0.1335, Math.PI / 2);
     dr(gH, PG.cyl8, metal('knurl', 0x3a3a3c, 0.6), 0.0139, 0.008, 0.0139, ex, ey, 0.124, Math.PI / 2);
@@ -1498,8 +1783,10 @@
       const f = A0 * (0.7 * Math.sin(ph * 7 + 0.4) + 0.3 * Math.sin(ph * 13 + 2.1)) + 0.004 * nz(u * 6, v * 5, 1.3);
       p.set((rx + f) * Math.sin(ph), y, -0.005 - (rz + f) * Math.cos(ph));
     };
-    put(Ch, SHB.capeS || (SHB.capeS = (() => {
-      const cape = sheetB(50, 14, capeAt, { th: 0.006, kx: 10, ky: 2.5, tint: (u, v, p, n) => { const c = woolTint(true)(u, v, p, n); return mixB(c, c.map((x) => x * 0.8), sstepB(0.8, 1, v)); } });
+    const SN = J.near && J.near.cut('sniper') ? J.near.coat(J, 'sniper') : null;
+    const cs = SN ? 'capeN' : 'capeS', drape = (u, v, p) => { capeAt(u, v, p); const f = J.near.fall(u, v), r = Math.hypot(p.x, p.z) || 1; p.x += p.x / r * f; p.z += p.z / r * f; p.y += f * 0.3; return p; };
+    put(Ch, SHB[cs] || (SHB[cs] = (() => {
+      const cape = sheetB(SN ? 170 : 50, SN ? 56 : 14, SN ? drape : capeAt, { th: 0.006, kx: 10, ky: 2.5, tint: (u, v, p, n) => { const c = woolTint(true)(u, v, p, n); return mixB(c, c.map((x) => x * 0.8), sstepB(0.8, 1, v)); } });
       const cloak = sheetB(NU, 22, cloakAt, { th: 0.006, kx: 9, ky: 8, tint: (u, v, p, n) => {
         const c = woolTint(false)(u, v, p, n), m = nz2(p.x * 5 + 1, p.y * 3, p.z * 5);
         return mixB(c, MUD.map((x) => x * (0.7 + 0.3 * m)), sstepB(0.55, 1, v) * (0.55 + 0.25 * m));
@@ -1513,9 +1800,9 @@
     // ---- the jacket: close canvas, melted from a few masses; its colour laid on after (paintB)
     const jk = T.tex(K.mat('b_jk', 0xffffff, { roughness: 0.92 }), 'weave', 15, 0.6);
     const EJ = [[0, 0.335, 0, 0.21, 0.196, 0.14], [0, 0.11, 0, 0.19, 0.19, 0.13], [0, 0.49, -0.005, 0.176, 0.074, 0.114], [-0.21, 0.485, 0, 0.083, 0.063, 0.09], [0.21, 0.485, 0, 0.083, 0.063, 0.09]];
-    for (const e of EJ) add(Ch, PG.sph, jk, e[3], e[4], e[5], e[0], e[1], e[2]);
-    add(Ch, PG.cyl8, jk, 0.075, 0.07, 0.072, 0, 0.56, -0.004);
-    A.forEach((a) => {
+    if (!SN) for (const e of EJ) add(Ch, PG.sph, jk, e[3], e[4], e[5], e[0], e[1], e[2]);
+    if (!SN) add(Ch, PG.cyl8, jk, 0.075, 0.07, 0.072, 0, 0.56, -0.004);
+    if (!SN) A.forEach((a) => {
       add(a.sh, PG.sph, jk, 0.068, 0.165, 0.071, 0, -0.13, 0); add(a.sh, PG.sph, jk, 0.07, 0.058, 0.072, 0, -0.02, 0);
       add(a.el, PG.sph, jk, 0.058, 0.125, 0.06, 0, -0.08, 0); add(a.el, PG.cyl8, jk, 0.051, 0.15, 0.053, 0, -0.16, 0);
     });
@@ -1525,16 +1812,18 @@
       return JC.map((c) => c * (0.9 + 0.1 * m) * (bone === B ? 0.9 : 1));
     });
     // its closure: a placket down the front with horn buttons
-    const fJ = envB(EJ), onJ = (x, y, s) => rayB(fJ, V3(x, y, 0), V3(0, 0, s || 1), 0.4), gJ = grp(Ch), thread = plain('thr', 0x1c2028, 1), horn = plain('horn', 0x2a2018, 0.5);
+    const fJ = SN ? SN.fE : envB(EJ), onJ = (x, y, s) => rayB(fJ, V3(x, y, 0), V3(0, 0, s || 1), 0.4), gJ = grp(Ch), thread = plain('thr', 0x1c2028, 1), horn = plain('horn', 0x2a2018, 0.5);
     for (let i = 0; i < 8; i++) {
       const y0 = 0.47 - i * 0.055, p0 = onJ(-0.012, y0), p1 = onJ(-0.012, y0 - 0.055), mid = p0.clone().add(p1).multiplyScalar(0.5), n = gradB(fJ, mid);
-      dm(gJ, PG.box, plain('plk', 0x252e3a, 0.9), 0.036, p0.distanceTo(p1) * 1.1, 0.006, mid.addScaledVector(n, 0.002), n, p0.clone().sub(p1));
+      if (SN) { if (!i) { const l = []; for (let y = 0.48; y > 0.02; y -= 0.045) l.push(SN.front(-0.012, y)); dm(gJ, J.near.ribbon(l, 0.034, 0.005, 0.002), plain('plk', 0x252e3a, 0.9), 1, 1, 1, V3(0, 0, 0)); } }
+      else dm(gJ, PG.box, plain('plk', 0x252e3a, 0.9), 0.036, p0.distanceTo(p1) * 1.1, 0.006, mid.addScaledVector(n, 0.002), n, p0.clone().sub(p1));
       if (i % 2 === 0 && i) { const b = onJ(-0.012, y0 - 0.02), nb = gradB(fJ, b); dm(gJ, PG.cyl8, horn, 0.007, 0.004, 0.007, b.addScaledVector(nb, 0.006), null).quaternion.setFromUnitVectors(UP, nb); }
     }
     // ---- the bandolier: leather over the right shoulder to the left hip, rifle rounds in loops across the front
     const C = V3(-0.02, 0.28, 0), uS = V3(0.33, 0.51, 0).normalize(), wS = V3(0, 0, 1);
     const ray = (ph) => rayB(fJ, C, wS.clone().multiplyScalar(Math.cos(ph)).addScaledVector(uS, Math.sin(ph)), 0.5);
-    dm(gJ, SHB.bandS || (SHB.bandS = (() => { const pts = [], ns = []; for (let i = 0; i <= 52; i++) { const p = ray(i / 52 * Math.PI * 2); const n = gradB(fJ, p); pts.push(p.addScaledVector(n, 0.004)); ns.push(n); } return strapB(pts, ns, 0.046, 0.005); })()), plain('bel', 0x3a2a1c, 0.72), 1, 1, 1, V3(0, 0, 0));
+    if (SN) { const l = []; for (let i = 0; i <= 52; i++) { const p = ray(i / 52 * Math.PI * 2); l.push({ p, n: gradB(fJ, p) }); } dm(gJ, J.near.ribbon(l, 0.044, 0.006, 0.009), plain('bel', 0x3a2a1c, 0.72), 1, 1, 1, V3(0, 0, 0)); }
+    else dm(gJ, SHB.bandS || (SHB.bandS = (() => { const pts = [], ns = []; for (let i = 0; i <= 52; i++) { const p = ray(i / 52 * Math.PI * 2); const n = gradB(fJ, p); pts.push(p.addScaledVector(n, 0.004)); ns.push(n); } return strapB(pts, ns, 0.046, 0.005); })()), plain('bel', 0x3a2a1c, 0.72), 1, 1, 1, V3(0, 0, 0));
     const loop = plain('loop', 0x2c1f15, 0.66), copper = metal('cu', 0x7a4c32, 0.45), cartB = metal('cart', 0x8a7038, 0.48);
     for (let ph = -0.78; ph <= 0.92; ph += 0.17) {
       const p = ray(ph), n = gradB(fJ, p), dd = ray(ph + 0.01).sub(ray(ph - 0.01)).normalize(), ax = V3(0, 0, 0).crossVectors(n, dd).normalize(); if (ax.y < 0) ax.negate();
@@ -1547,9 +1836,10 @@
     // ---- the belt: a buckle, two pouches for clips, the knife on the left hip, the rangefinder's case on the right
     const bx = rayB(fJ, V3(0, 0, 0), V3(1, 0, 0)).x + 0.008, bz = rayB(fJ, V3(0, 0, 0), V3(0, 0, 1)).z + 0.008, bzb = -rayB(fJ, V3(0, 0, 0), V3(0, 0, -1)).z + 0.008;
     const belt = plain('belt', 0x3a2a1c, 0.7);
-    dr(gJ, GE.tube, belt, bx, 0.04, (bz + bzb) / 2, 0, 0, (bz - bzb) / 2);
+    if (SN) { const l = []; for (let i = 0; i <= 28; i++) l.push(SN.round(i / 28 * Math.PI * 2, 0)); dm(gJ, J.near.ribbon(l, 0.04, 0.007, 0.006), belt, 1, 1, 1, V3(0, 0, 0)); }
+    else dr(gJ, GE.tube, belt, bx, 0.04, (bz + bzb) / 2, 0, 0, (bz - bzb) / 2);
     for (const [x, y, w, h] of [[0, 0.019, 0.05, 0.005], [0, -0.019, 0.05, 0.005], [-0.023, 0, 0.005, 0.042], [0.023, 0, 0.005, 0.042], [0.004, 0, 0.004, 0.036]]) dr(gJ, PG.box, iron, w, h, 0.006, x, y, bz + 0.004);
-    const bAt = (th) => { const zc = (bz - bzb) / 2, rz = (bz + bzb) / 2; return { p: V3(bx * Math.sin(th), 0, zc + rz * Math.cos(th)), n: V3(Math.sin(th) / bx, 0, Math.cos(th) / rz).normalize() }; };
+    const bAt = (th) => { if (SN) { const q = SN.round(th, 0); q.n.y = 0; q.n.normalize(); q.p.addScaledVector(q.n, 0.01); return q; } const zc = (bz - bzb) / 2, rz = (bz + bzb) / 2; return { p: V3(bx * Math.sin(th), 0, zc + rz * Math.cos(th)), n: V3(Math.sin(th) / bx, 0, Math.cos(th) / rz).normalize() }; };
     for (const th of [0.42, 0.78]) {
       const { p, n } = bAt(th);
       dm(gJ, PG.rbox, plain('pouch', 0x3e2d1e, 0.72), 0.052, 0.062, 0.03, p.clone().addScaledVector(n, 0.017).addScaledVector(UP, -0.012), n, UP);
@@ -1572,10 +1862,10 @@
     const pad = plain('pad', 0x3c4452, 0.95);
     A.forEach((a) => {
       const g = grp(a.el);
-      dr(g, PG.sph, pad, 0.05, 0.062, 0.03, 0, -0.012, -0.046);
-      for (const y of [0, -0.024]) dr(g, PG.box, thread, 0.07, 0.0025, 0.004, 0, y, -0.0755);
-      dr(g, GE.tube, belt, 0.054, 0.016, 0.056, 0, -0.225, 0);
-      dr(g, PG.box, iron, 0.012, 0.014, 0.006, 0.054, -0.225, 0, 0, Math.PI / 2, 0);
+      if (!SN) dr(g, PG.sph, pad, 0.05, 0.062, 0.03, 0, -0.012, -0.046);
+      for (const y of SN ? [] : [0, -0.024]) dr(g, PG.box, thread, 0.07, 0.0025, 0.004, 0, y, -0.0755);
+      const rc = SN ? 0.047 : 0.054; dr(g, GE.tube, belt, rc, 0.016, rc + 0.002, 0, -0.225, 0);
+      dr(g, PG.box, iron, 0.012, 0.014, 0.006, rc, -0.225, 0, 0, Math.PI / 2, 0);
     });
     L.forEach((l, i) => {
       const g = grp(l.kn), s = i ? 1 : -1;
@@ -1599,53 +1889,34 @@
   function dressBladeB(J, K) {
     const { PG, GE } = K, T = kitB(J, K), { V3, grp, dm, dr, rod, put, cloth, plain, metal } = T;
     const H = J.head, Ch = J.chest, B = J.body, A = J.arms, L = J.legs, UP = V3(0, 1, 0), S = G.GFX && G.GFX.S;
-    hideHeadB(J); hideSuitB(J, [Ch].concat(L.flatMap((l) => [l.hip, l.kn]), A.flatMap((a) => [a.sh, a.el]))); suitFineB(J, 2.6);
+    hideSuitB(J, [Ch].concat(L.flatMap((l) => [l.hip, l.kn]), A.flatMap((a) => [a.sh, a.el]))); suitFineB(J, 2.6);
     if (J.M) J.M.boot.color.setHex(0x24262d);
-    const HAORI = linB(0x9e6e32), HAKAMA = linB(0x252e48), OBI = linB(0x4c3e2c), WHITE = linB(0xbab09c), MUD = linB(0x4a3f30), HAIR = linB(0x1a1512);
-    // ---- the face: broad cheekbones, a strong jaw, a few days' stubble, an old cut through the left brow; the hair over it
-    const FP = { cw: 0.085, ck: 0.98, jaw: 1.0, jw: 0.019, chin: 1.04, br: 1.06, nl: 0.97, nw: 0.84, wing: 0.78, lp: 0.74, hol: 0.3, op: 0.0005, ol: 0.0034, sock: 0.86, ao: 0.3, iris: 0.89, cell: 0.0046 };
+    const HAORI = linB(0x9e6e32), HAKAMA = linB(0x252e48), OBI = linB(0x4c3e2c), WHITE = linB(0xbab09c), MUD = linB(0x4a3f30), HAIR = linB(0x14110f);
+    // ---- the hair of the man (MEN.blade): black, gathered in a whisk
     const hlK = [[0, 0.193], [0.45, 0.19], [0.8, 0.176], [1.1, 0.132], [1.28, 0.088], [1.42, 0.104], [1.56, 0.152], [1.72, 0.142], [1.95, 0.094], [2.5, 0.062], [3.15, 0.05]];
     const hairFn = S ? (x, y, z) => {
       const th = Math.atan2(x, z + 0.012), ax = Math.abs(x);
-      let d = S.ell(ax, y, z, 0, 0.142, -0.016, FP.cw + 0.017, 0.11, 0.113);
+      let d = S.ell(ax, y, z, 0, 0.15, -0.016, 0.0925, 0.102, 0.112);
       d = S.smax(d, knotB(hlK, Math.abs(th), 1) - y, 0.006);
-      d = S.cut(d, S.ell(ax, y, z, FP.cw + 0.015, 0.112, -0.01, 0.018, 0.036, 0.025), 0.004);
+      d = S.cut(d, S.ell(ax, y, z, 0.094, 0.114, -0.012, 0.018, 0.038, 0.027), 0.004);
       // the whisk: gathered at the crown, tied, standing up a little back
       d = S.smin(d, S.ell(x, y, z, 0, 0.236, -0.052, 0.03, 0.013, 0.03), 0.01);
       d = S.smin(d, S.cap(x, y, z, 0, 0.236, -0.052, 0, 0.276, -0.044, 0.0155), 0.004);
       d = S.smin(d, S.ell(x, y, z, 0, 0.29, -0.04, 0.021, 0.016, 0.02), 0.006);
       return d;
     } : null;
-    const skin = linB(0x9e7864);
-    const F = S ? faceB('blade', FP, (x, y, z) => y > -0.022 && hairFn(x, y, z) > -0.0022, (x, y, z) => {
-      const ax = Math.abs(x), n = nz2(x * 9, y * 9, z * 9);
-      let c = skin.map((v) => v * (0.93 + n * 0.07));
-      const red = Math.max(Math.exp(-((x / 0.014) ** 2) - (((y - 0.088) / 0.016) ** 2)), 0.8 * Math.exp(-(((ax - 0.05) / 0.02) ** 2) - (((y - 0.098) / 0.016) ** 2)), 0.7 * Math.exp(-(((ax - 0.1) / 0.012) ** 2) - (((y - 0.112) / 0.03) ** 2)));
-      c = mixB(c, [c[0] * 1.08, c[1] * 0.86, c[2] * 0.8], red * 0.6);
-      const lip = Math.exp(-((x / 0.02) ** 2) - (((y - 0.055) / 0.008) ** 2)) * sstepB(0.085, 0.095, z);
-      const btop = 0.07 + 0.45 * Math.max(0, ax - 0.03) - Math.max(0, 0.03 - ax) * 0.4, beard = sstepB(btop + 0.008, btop - 0.008, y) * sstepB(-0.035, 0.005, z) * (1 - lip) * (1 - 0.55 * sstepB(0.02, -0.04, y));
-      c = mixB(c, [c[0] * 0.76, c[1] * 0.73, c[2] * 0.7], beard * (0.8 + 0.1 * nz(x * 40, y * 40, z * 40)) * (1 - 0.45 * sstepB(0.045, 0.08, ax)));
-      c = mixB(c, [c[0] * 0.86, c[1] * 0.7, c[2] * 0.68], lip * 0.8);
-      // (the old cut: a pale line through the left brow onto the cheek)
-      if (x < 0 && y < 0.168 && y > 0.083 && z > 0.05) { const t = Math.max(0, Math.min(1, (0.162 - y) / 0.075)), sx = -0.046 - t * 0.014; c = mixB(c, [c[0] * 1.1, c[1] * 0.92, c[2] * 0.9], sstepB(0.0045, 0.0015, Math.abs(x - sx)) * 0.8); }
-      c = mixB(c, c.map((v) => v * 0.9), Math.exp(-(((ax - 0.061) / 0.016) ** 2) - (((y - 0.08) / 0.014) ** 2)) * 0.45);
-      return c;
-    }) : null;
+    const F = S ? { fn: MEN.inHead('blade') } : null;
     const gH = grp(H);
     if (F) {
-      put(H, F.g, cloth('skin_b', 0, 0.7));
-      put(H, eyesB(0x2e2016, FP, 0x9e7864), mat0(K, 'b_eye', { vertexColors: true, roughness: 0.18 }));
-      browsB(T, gH, F.fn, 0x2a2119, 0.0008, -0.001);
       // the hair: a shell over the scalp to its line, carved like the face; the grain of the fur combed up to the whisk
       const hg = SHB.hairB || (SHB.hairB = (() => {
         let g = S.mesh(hairFn, [-0.125, 0.02, -0.15], [0.125, 0.32, 0.13], 0.0055);
         g = filterB(g, (x, y, z) => F.fn(x, y, z) > -0.0025);
         const ps = g.attributes.position, uv = g.attributes.uv, c = new Float32Array(ps.count * 3);
         for (let i = 0; i < ps.count; i++) {
-          const x = ps.getX(i), y = ps.getY(i), z = ps.getZ(i), th = Math.atan2(x, z + 0.03), a = Math.abs(Math.atan2(x, z + 0.012));
+          const x = ps.getX(i), y = ps.getY(i), z = ps.getZ(i), th = Math.atan2(x, z + 0.03);
           uv.setXY(i, th * 1.1, y * 9);
-          const gray = sstepB(0.7, 0.95, a) * (1 - sstepB(1.45, 1.7, a)) * sstepB(0.2, 0.15, y) * (0.5 + 0.5 * nz(x * 60, y * 60, z * 60));
-          c.set(mixB(HAIR.map((v) => v * (0.85 + 0.25 * nz2(x * 20, y * 20, z * 20))), linB(0x6c6660), gray * 0.6), i * 3);
+          c.set(HAIR.map((v) => v * (0.9 + 0.3 * nz2(x * 20, y * 20, z * 20))), i * 3);
         }
         g.setAttribute('color', new THREE.BufferAttribute(c, 3));
         return g;
@@ -1807,7 +2078,7 @@
         p.set(knotB(SL, v, 1) * k * Math.sin(ph), knotB(SL, v, 4), knotB(SL, v, 3) - knotB(SL, v, 2) * k * Math.cos(ph));
       }, { wrap: true, c: V3(0, -0.1, -0.04), th: 0.005, kx: 8, ky: 5, tint: slTint }));
       put(a.el, lo, cloth('weave', 0.55));
-      kamon(grp(a.sh), V3(0, -0.11, -0.139), V3(0, 0, -1), 0.85);
+      if (!J.near) kamon(grp(a.sh), V3(0, -0.11, -0.139), V3(0, 0, -1), 0.85);
       // the hand guard: indigo cloth round the wrist, iron splints on its back
       const gE = grp(a.el), ink = plain('tekko', 0x232a3c, 0.92), iron = metal('iron2', 0x34322f, 0.55);
       dr(gE, GE.tube, ink, 0.038, 0.06, 0.044, 0, -0.262, 0);
@@ -1831,7 +2102,6 @@
     const sx = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * 0.25; };
     const ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
     const cl = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
-    const segD = (p, A, B) => { const dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2], t = cl(((p.x - A[0]) * dx + (p.y - A[1]) * dy + (p.z - A[2]) * dz) / (dx * dx + dy * dy + dz * dz)); return Math.hypot(p.x - A[0] - dx * t, p.y - A[1] - dy * t, p.z - A[2] - dz * t); };
 
     // ---- a carved surface, kept by key. drop(x, y, z): a triangle whose middle it holds is left out (hidden inside something else);
     // tint(x, y, z): a darkness of the surface's own (creases, a bound edge), carried to the colouring as the attribute kaT
@@ -1859,77 +2129,10 @@
       return (GC[key] = out);
     }
 
-    // ---- faces. f: what differs from one man to the next, as factors of the soldier's measures; f.cut: the head's top is left flat
-    // above this height (hidden under the helmet or the bandana)
-    const FACE = {
-      soldier: { jaw: 1.03, cheek: 1.0, noseW: 0.96, nose: 0.96, brow: 1.04, chin: 1.06, hollow: 0, cut: 0.205,
-        skin: 0x7e6c63, lip: 0x6a504a, stub: 0x2a2a2c, stubK: 0.38, hair: 0x2a2018, hairK: 0.72, hairline: 0.19, nape: 0.07, dirt: 0x4a443d, dirtK: 0.45,
-        scars: [[[-0.066, 0.098, 0.066], [-0.057, 0.08, 0.078]]], goatee: 0, bridge: 0, browGap: null },
-      assault: { jaw: 0.95, cheek: 1.06, noseW: 0.88, nose: 1.04, brow: 0.96, chin: 0.92, hollow: 1.1, cut: 0.2,
-        skin: 0x8a7468, lip: 0x664642, stub: 0x242426, stubK: 0.6, hair: 0x1c1612, hairK: 0.85, hairline: 0.185, nape: 0.075, dirt: 0x413c36, dirtK: 0.6,
-        scars: [[[0.029, 0.162, 0.089], [0.047, 0.134, 0.097]]], goatee: 0, bridge: 0.003, browGap: [[0.029, 0.162, 0.089], [0.047, 0.134, 0.097]] },
-    };
-    // the skull, brow, cheekbones, jaw and chin, the mouth and its lips, the nose and its wings, the eyelids, the ears, the top of the neck
-    function faceFn(f) {
-      const S = G.GFX.S, jw = f.jaw, cw = f.cheek, nw = f.noseW, nl = f.nose, br = f.brow, ch = f.chin;
-      const bump = (a, y, z, cx, cy, cz, r) => { const q = ((a - cx) * (a - cx) + (y - cy) * (y - cy) + (z - cz) * (z - cz)) / (r * r); return q > 9 ? 0 : Math.exp(-q); };
-      return (x, y, z) => {
-        const a = Math.abs(x);
-        let d = S.ell(a, y, z, 0, 0.142, -0.014, 0.089, 0.11, 0.11);
-        // (the forehead and the cheekbones' breadth; the face below them, narrower)
-        d = sm(d, S.ell(a, y, z, 0, 0.128, 0.022, 0.075, 0.08, 0.082), 0.04);
-        d = sm(d, S.ell(a, y, z, 0, 0.074, 0.03, 0.052, 0.058, 0.072), 0.034);
-        d = sm(d, S.ell(a, y, z, 0.055, 0.106, 0.058, 0.026 * cw, 0.019, 0.028), 0.026);
-        d = sm(d, S.cap(a, y, z, 0.06 * jw, 0.09, -0.024, 0.05 * jw, 0.036, 0.01, 0.017), 0.032);
-        d = sm(d, S.cap(a, y, z, 0.05 * jw, 0.036, 0.01, 0.014 * ch, 0.014, 0.066, 0.017), 0.03);
-        d = sm(d, S.ell(a, y, z, 0, 0.016, 0.072, 0.026 * ch, 0.02, 0.021), 0.026);
-        d = sm(d, S.ell(a, y, z, 0, 0.06, 0.064, 0.04, 0.036, 0.04), 0.032);
-        d = sm(d, S.cap(a, y, z, 0, -0.055, -0.016, 0, 0.05, -0.022, 0.047), 0.035);
-        d = sm(d, S.ell(a, y, z, 0, 0.002, 0.03, 0.009, 0.013, 0.009), 0.012);
-        // (the soft cheek under the eye, between the nose and the cheekbone: no hollow there to darken)
-        d = sm(d, S.ell(a, y, z, 0.034, 0.094, 0.074, 0.026, 0.021, 0.024), 0.02);
-        if (f.hollow) d += f.hollow * 0.0045 * bump(a, y, z, 0.066, 0.064, 0.05, 0.02);
-        if (f.cut) d = sx(d, y - f.cut, 0.01);
-        if (a < 0.09 && y > 0.098 && y < 0.178 && z > 0.04) {
-          // (the socket hugs the eyeball; the lids are shells over the ball, the upper one's edge a little over the iris, the lower one's
-          // at the iris's foot)
-          d = sx(d, -S.sph(a, y, z, 0.036, 0.1255, 0.0895, 0.0129), 0.006);
-          d = sm(d, S.cap(a, y, z, 0, 0.149, 0.093, 0.046, 0.148, 0.088, 0.011 * br), 0.015);
-          d = sm(d, S.cap(a, y, z, 0.046, 0.148, 0.088, 0.07, 0.141, 0.064, 0.0085 * br), 0.015);
-          d = sm(d, Math.max(S.sph(a, y, z, 0.036, 0.1255, 0.0895, 0.0143), 0.1279 - y), 0.003);
-          d = sm(d, Math.max(S.sph(a, y, z, 0.036, 0.1255, 0.0895, 0.0138), y - 0.12), 0.003);
-        }
-        if (a < 0.032 && y > 0.064 && y < 0.145 && z > 0.08) {
-          let n = S.cone(a, y, z, 0, 0.13, 0.098, 0, 0.093, 0.121 + 0.006 * (nl - 1), 0.0062 * nw, 0.0092 * nw);
-          n = sm(n, S.ell(a, y, z, 0, 0.0905, 0.1195 + 0.006 * (nl - 1), 0.0108 * nw, 0.0102, 0.0112), 0.006);
-          n = sm(n, S.ell(a, y, z, 0.0112 * nw, 0.0848, 0.1105, 0.0072, 0.0066, 0.0085), 0.005);
-          if (f.bridge) n = sm(n, S.sph(x, y, z, f.bridge, 0.109, 0.1135, 0.0045), 0.004);
-          d = sm(d, n, 0.007);
-        }
-        if (a < 0.034 && y > 0.036 && y < 0.076 && z > 0.086) {
-          d = sm(d, S.ell(a, y, z, 0, 0.0628, 0.1005, 0.0205, 0.0052, 0.0074), 0.006);
-          d = sm(d, S.ell(a, y, z, 0, 0.0518, 0.0975, 0.0178, 0.0062, 0.0078), 0.006);
-          d = sx(d, -S.box(a, y, z, 0, 0.0574, 0.105, 0.0165, 0.0007, 0.006, 0.0006), 0.002);
-        }
-        if (a > 0.066 && y > 0.068 && y < 0.158 && z > -0.048 && z < 0.032) {
-          d = sm(d, S.ell(a, y, z, 0.091, 0.112, -0.01, 0.012, 0.03, 0.02), 0.006);
-          d = sx(d, -S.ell(a, y, z, 0.101, 0.109, -0.006, 0.0055, 0.017, 0.011), 0.003);
-        }
-        return d;
-      };
-    }
     // the soldier's steel helmet under its cloth cover: a dome whose skirt flares over the ears and the nape, its rim high over the brow.
     // HM: its measures (the dome's half-widths, its middle); rimY: the rim's height round it
     const HM = { x: 0.124, y: 0.122, z: 0.14, cy: 0.158, cz: -0.012 }, rimY = (z) => 0.072 + 0.088 * ss(-0.02, 0.11, z);
     const hFl = (y, z) => 1 + 0.06 * ss(0.16, 0.08, y) * (1 - 0.7 * ss(0.02, 0.12, z));
-    function helmetFn() {
-      const S = G.GFX.S;
-      return (x, y, z) => {
-        const a = Math.abs(x), fl = hFl(y, z);
-        const d = S.ell(a / fl, y, (z - HM.cz) / fl, 0, HM.cy, 0, HM.x, HM.y, HM.z) * fl;
-        return sx(d, rimY(z) - y, 0.005);
-      };
-    }
     // (the shape itself is turned, not carved: rows from the crown to the rim round 48 columns, the rim rolled over, and the inside -
     // the liner, dark - going up a little way, seen from below; kaT darkens the inside)
     function helmetGeo() {
@@ -1978,63 +2181,8 @@
         return d;
       };
     }
-    function face(cls) {
-      const k = 'face:' + cls; if (GC[k] !== undefined) return GC[k];
-      const f = FACE[cls], fn = faceFn(f);
-      // (what lies inside the helmet or the bandana is left out)
-      // (and the neck below the collar)
-      const cover = cls === 'soldier' ? helmetFn() : bandanaFn();
-      const g = carve(k + ':g', fn, [-0.122, -0.075, -0.135], [0.122, f.cut + 0.012, 0.138], 0.0042, (x, y, z) => y < -0.045 || cover(x, y, z) < -0.003);
-      GC[k] = g ? { g, fn, f } : null; if (faceOnly) throw FACED;
-      return GC[k];
-    }
-
     // ---- colours. MUD: what the legs and the boots wade through
     const C = (h) => new THREE.Color(h), MUD = C(0x3a3024);
-    // the face: occlusion from its own carved surface (the creases, the sockets, under the nose and the jaw), ruddy cheeks and nose,
-    // the lips, stubble (and a beard), the eyebrows and the cropped hair where they show, grime, scars; blended to the plain skin of
-    // the neck below (the common figure's neck)
-    function faceCol(out, p, n, F) {
-      const f = F.f, x = p.x, a = Math.abs(x), y = p.y, z = p.z, sk = C(f.skin);
-      let occ = 0; for (const h of [0.004, 0.009, 0.016]) occ += Math.max(0, h - F.fn(x + n.x * h, y + n.y * h, z + n.z * h)) / h;
-      const ao = 1 - Math.min(0.22, occ * 0.1);
-      let r = sk.r, g = sk.g, b = sk.b;
-      const mix = (hex, k) => { const c = C(hex); r += (c.r - r) * k; g += (c.g - g) * k; b += (c.b - b) * k; };
-      const ruddy = 0.25 * Math.exp(-(((a - 0.055) / 0.025) ** 2 + ((y - 0.09) / 0.022) ** 2)) * ss(0.03, 0.05, z) + 0.45 * Math.exp(-((a / 0.016) ** 2 + ((y - 0.088) / 0.014) ** 2)) * ss(0.1, 0.12, z) + 0.35 * ss(0.088, 0.098, a);
-      r *= 1 + 0.05 * ruddy; g *= 1 - 0.04 * ruddy; b *= 1 - 0.04 * ruddy;
-      const lip = ss(0.025, 0.015, a) * ss(0.012, 0.006, Math.abs(y - 0.057)) * ss(0.092, 0.1, z);
-      mix(f.lip, lip * 0.55);
-      // (the nostrils: dark under the nose, not cut)
-      const nos = Math.exp(-(((a - 0.0066) / 0.0034) ** 2 + ((y - 0.0835) / 0.0028) ** 2)) * ss(0.106, 0.113, z) * ss(0.0, -0.6, n.y);
-      r *= 1 - 0.3 * nos; g *= 1 - 0.32 * nos; b *= 1 - 0.32 * nos;
-      const top = 0.073 + 0.008 * ss(0.012, 0.05, a) + 0.05 * ss(0.072, 0.094, a) * ss(0.055, 0.0, z) - 0.02 * ss(0.03, 0.06, a) * ss(0.08, 0.05, z) * ss(0.072, 0.06, a);
-      let beard = (1 - ss(top - 0.006, top + 0.006, y)) * ss(-0.035, -0.005, z) * ss(-0.02, 0.012, y + 0.25 * (z - 0.03)) * (1 - lip);
-      beard *= cl(0.72 + 0.5 * nz(x * 260, y * 260, z * 260));
-      if (f.goatee) beard = Math.max(beard, f.goatee * ss(0.032, 0.014, a) * ss(0.062, 0.032, y) * ss(0.06, 0.08, z) * (1 - lip) * cl(0.8 + 0.4 * nz(x * 300, y * 300, z * 300)));
-      // (stubble darkens toward a grey, not a brown)
-      { const k = beard * f.stubK, L = 0.3 * r + 0.55 * g + 0.15 * b, s = C(f.stub);
-        r += (L * 0.36 + s.r * 0.3 - r) * k; g += (L * 0.38 + s.g * 0.3 - g) * k; b += (L * 0.42 + s.b * 0.3 - b) * k; }
-      const bx = (a - 0.04) / 0.026, yb = 0.1475 + 0.004 * (1 - bx * bx) - 0.004 * ss(0.05, 0.068, a);
-      let brow = ss(1.08, 0.78, Math.abs(bx)) * ss(0.0086, 0.0044, Math.abs(y - yb)) * ss(0.068, 0.084, z) * cl(0.7 + 0.35 * nz(x * 420, y * 300, z * 90));
-      if (f.browGap && x > 0) brow *= ss(0.0018, 0.0045, segD(p, f.browGap[0], f.browGap[1]));
-      mix(f.hair, brow * 0.95);
-      const hl = 0.19 - 0.035 * ss(0.04, 0.07, a) - 0.035 * ss(0.068, 0.086, a) + (f.hairline - 0.19), hy = f.nape + (hl - f.nape) * ss(-0.05, 0.05, z);
-      const ear = ss(0.083, 0.093, a) * ss(0.16, 0.14, y) * ss(-0.045, -0.032, z) * ss(0.03, 0.018, z);
-      const hair = ss(hy - 0.004, hy + 0.007, y) * (1 - ear) * cl(0.75 + 0.45 * nz(x * 300, y * 300, z * 300));
-      mix(f.hair, hair * f.hairK);
-      const de = Math.hypot((a - 0.036) / 0.027, (y - 0.124) / 0.021);
-      const sock = ss(1.25, 0.55, de) * ss(0.07, 0.09, z); r *= 1 - 0.05 * sock; g *= 1 - 0.07 * sock; b *= 1 - 0.06 * sock;
-      // grime: thin and wide, toward the edges of the face (the hairline, before the ears, under the jaw, the neck), none in patches
-      const rim = Math.max(ss(0.15, 0.19, y), ss(0.07, 0.09, a) * ss(0.06, 0.02, z), ss(0.03, 0.0, y), ss(0.05, -0.04, z));
-      mix(f.dirt, cl(rim * f.dirtK * (0.7 + 0.3 * nz2(x * 7 + 2, y * 7, z * 7))) * 0.32);
-      for (const s of f.scars) {
-        const dd = segD(p, s[0], s[1]), line = ss(0.0016, 0.0005, dd), edge = 0.4 * ss(0.003, 0.0016, dd) * (1 - line);
-        r += (sk.r * 1.12 - r) * line * 0.75; g += (sk.g * 0.98 - g) * line * 0.75; b += (sk.b * 0.98 - b) * line * 0.75;
-        r *= 1 - 0.12 * edge; g *= 1 - 0.16 * edge; b *= 1 - 0.14 * edge;
-      }
-      const w = ss(-0.04, -0.012, y);
-      out[0] = (sk.r + (r - sk.r) * w) * (1 - (1 - ao) * w); out[1] = (sk.g + (g - sk.g) * w) * (1 - (1 - ao) * w); out[2] = (sk.b + (b - sk.b) * w) * (1 - (1 - ao) * w);
-    }
     // bare skin elsewhere (the assault's forearms): a little uneven, the hair of the arm, grime
     function skinCol(out, p, f) {
       const sk = C(f.skin).multiplyScalar(0.66), k = 1 + 0.1 * nz2(p.x * 20, p.y * 20, p.z * 20), hr = 0.18 * cl(nz(p.x * 300, p.y * 260, p.z * 300) * 2 - 0.5), dr = 0.42 * cl(nz2(p.x * 8, p.y * 8, p.z * 8) + 0.2);
@@ -2045,7 +2193,7 @@
     // the knees, grime; a helmet's underside dark. P: how much of each, per class
     function wearOf(cls, P) {
       return (out, t, bk, pl, pr, n, c, kw, tint) => {
-        if (t === 'skin') { if (kw === 'face') faceCol(out, pl, n, face(cls)); else skinCol(out, pr, FACE[cls]); return; }
+        if (t === 'skin') { skinCol(out, pr, { skin: MEN.of(cls).skin, dirt: 0x413c36 }); return; }
         let r = c.r * tint, g = c.g * tint, b = c.b * tint;
         if (kw === 'eye' || kw === 'lens') { out[0] = r; out[1] = g; out[2] = b; return; }
         const x = pr.x, y = pr.y, z = pr.z, amp = kw === 'metal' ? 0.12 : kw === 'rubber' ? 0.1 : P.mot;
@@ -2095,16 +2243,16 @@
       const bones = [['body', J.body], ['chest', J.chest], ['head', J.head]];
       J.arms.forEach((a, i) => bones.push(['sh' + i, a.sh], ['el' + i, a.el], ['hand' + i, a.hand]));
       J.legs.forEach((l, i) => bones.push(['hip' + i, l.hip], ['kn' + i, l.kn]));
-      const mine = new Set(J.dressed), VM = vtxMats(J), M = { tc: J.kaTC, matte: VM.matte, metal: VM.metal, skin: J.kaSkin };
+      const mine = new Set(J.dressed), VM = vtxMats(J), M = { tc: J.kaTC, matte: VM.matte, metal: VM.metal, skin: J.kaSkin, glass: J.near && (J.mc.nGlass || (J.mc.nGlass = J.near.glass())) };
       for (const [bk, b] of bones) {
-        const by = { tc: [], matte: [], metal: [], skin: [] }, tag = (o) => { const t = o.material && o.material.userData && o.material.userData.ka; if (t && by[t]) by[t].push(o); };
+        const by = { tc: [], matte: [], metal: [], skin: [], glass: [] }, tag = (o) => { const t = o.material && o.material.userData && o.material.userData.ka; if (t && by[t]) by[t].push(o); };
         for (const c of b.children) { if (!mine.has(c)) continue; if (c.isMesh) tag(c); else c.traverse((o) => { if (o.isMesh) tag(o); }); }
         const off = V3(0, 0, 0); for (let q = b; q && q !== top; q = q.parent) off.add(q.position);
         const inv = new THREE.Matrix4().copy(b.matrixWorld).invert();
         for (const t in by) {
           const list = by[t]; if (!list.length) continue;
           let nv = 0; for (const o of list) nv += o.geometry.attributes.position.count;
-          const key = cls + '|' + bk + '|' + t + '|' + list.length + '|' + nv;
+          const key = cls + (J.near ? ':n|' : '|') + bk + '|' + t + '|' + list.length + '|' + nv;
           const geo = MG[key] || (MG[key] = mergeA(list, inv, t, bk, off, wear));
           for (const o of list) if (o.parent) o.parent.remove(o);
           const o = new THREE.Mesh(geo, M[t]); o.castShadow = true; b.add(o); J.dressed.push(o);
@@ -2118,13 +2266,14 @@
       J.undoA = []; J.sootUndo = () => { const u = J.undoA || []; J.undoA = []; for (const f of u) { try { f(); } catch (e) { /* as it is */ } } };
       const TX = (n) => (G.GFX && G.GFX.tex ? G.GFX.tex(n) : null);
       // the figure's own materials for what the parts are put together into: canvas (the weave, coloured by the vertices) and skin
-      if (!J.kaTC) { J.kaTC = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.95 }); const t = TX('weave'); if (t) { J.kaTC.map = t.map; J.kaTC.normalMap = t.normalMap; J.kaTC.roughnessMap = t.orm; J.kaTC.aoMap = t.orm; J.kaTC.normalScale.set(0.75, 0.75); } }
+      if (!J.kaTC) { J.kaTC = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.95 }); const t = J.near ? J.near.weave() : TX('weave'); if (t) { J.kaTC.map = t.map; J.kaTC.normalMap = t.normalMap; J.kaTC.roughnessMap = t.orm; J.kaTC.aoMap = t.orm; J.kaTC.normalScale.set(0.75, 0.75); } }
       if (!J.kaSkin) J.kaSkin = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.76 });
       // a material standing for a kind of part: tag - what it is put together into; kw - how it wears; uvk - the weave's grain
-      const mt = (tag, col, kw, uvk) => { const m = mat('ka_' + tag + '_' + kw + '_' + (uvk || 0), col, { roughness: 0.85 }); m.userData.ka = tag; m.userData.kw = kw; m.userData.uvk = uvk || 16; return m; };
+      const mt = (tag, col, kw, uvk) => { if (J.near && kw === 'lens') tag = 'glass'; const m = mat('ka_' + tag + '_' + kw + '_' + (uvk || 0), col, { roughness: 0.85 }); m.userData.ka = tag; m.userData.kw = kw; m.userData.uvk = J.near ? 4 : uvk || 16; return m; };
       const grp = (b) => { const g = new THREE.Group(); b.add(g); J.dressed.push(g); return g; };
       const orient = (o, n, d) => { _y.copy(d).addScaledVector(n, -d.dot(n)).normalize(); _x.crossVectors(_y, n).normalize(); o.quaternion.setFromRotationMatrix(_m4.makeBasis(_x, _y, n)); return o; };
-      const mk = (g, geo, m, sx_, sy, sz) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx_, sy, sz); o.castShadow = true; o.frustumCulled = false; g.add(o); return o; };
+      // (seen from close by - AV.near - flat things have bevelled edges, straps and pockets of cloth are filled out a little: bodyview.js)
+      const mk = (g, geo, m, sx_, sy, sz) => { const f = flat(J, geo, sx_, sy, sz, m.userData.ka === 'tc' && geo !== GE.plate); if (f) { geo = f; sx_ = sy = sz = 1; } else geo = drum(J, geo); const o = new THREE.Mesh(geo, m); o.scale.set(sx_, sy, sz); o.castShadow = true; o.frustumCulled = false; g.add(o); return o; };
       const dm = (g, geo, m, sx_, sy, sz, p, n, d) => { const o = mk(g, geo, m, sx_, sy, sz); o.position.copy(p); orient(o, n.clone().normalize(), d || UPY); return o; };
       // (a round thing whose axis - its y - stands along n)
       const alY = (g, geo, m, sx_, sy, sz, p, n) => { const o = mk(g, geo, m, sx_, sy, sz); o.position.copy(p); o.quaternion.setFromUnitVectors(UPY, n.clone().normalize()); return o; };
@@ -2144,22 +2293,12 @@
       };
       // plates laid along points on a surface ({ p, n }): width w, thickness t, lifted by o; stitched down both edges if st is given
       const strip = (g, m, pts, w, t, o, st) => {
+        if (J.near) { mk(g, J.near.ribbon(pts, w, t, o), m, 1, 1, 1); return; }
         for (let i = 0; i + 1 < pts.length; i++) {
           const a = pts[i], b = pts[i + 1], n = a.n.clone().add(b.n).normalize(), mid = a.p.clone().add(b.p).multiplyScalar(0.5).addScaledVector(n, o), L = a.p.distanceTo(b.p), d = b.p.clone().sub(a.p);
           dm(g, GE.plate, m, w, L * 1.12, t, mid, n, d);
           if (st) for (const s of [-1, 1]) dm(g, GE.plate, st, 0.0022, L * 1.06, t + 0.0016, mid, n, d).translateX(s * (w / 2 - 0.0045));
         }
-      };
-      // the common head put away (its skin, eyes, mouth and hair) and the carved face put in its place, with eyes
-      const headSwap = (gH, skin, eyeW, iris) => {
-        const F = face(cls); if (!F) return null;
-        const hid = []; for (const c of J.head.children) if (c.isMesh && c.visible && J.M && (c.material === J.M.skin || c.material === J.M.eye || c === J.hood)) { c.visible = false; hid.push(c); }
-        J.undoA.push(() => { for (const c of hid) c.visible = true; });
-        if (J.M) J.M.skin.color.setHex(F.f.skin);
-        const o = new THREE.Mesh(F.g, skin); o.castShadow = true; o.frustumCulled = false; gH.add(o);
-        const pup = mt('matte', 0x100d0b, 'eye');
-        for (const s of [-1, 1]) { dr(gH, GE.ball, eyeW, 0.0122, 0.0122, 0.0122, s * 0.036, 0.1255, 0.0895); dr(gH, GE.ball, iris, 0.0062, 0.0062, 0.0024, s * 0.036, 0.1255, 0.0995); dr(gH, GE.ball, pup, 0.0026, 0.0026, 0.0014, s * 0.036, 0.1255, 0.1011); }
-        return F;
       };
       const done = (wear) => { J.afterFuse = () => finish(J, cls, wear); };
       // the common suit put away under the clothes (it only showed through them), back as the figure is dressed again
@@ -2179,24 +2318,22 @@
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
         g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere(); return g;
       };
-      return { PG, GE, mt, grp, orient, mk, dm, alY, dr, seg, shell, strip, sheets, headSwap, hideSuit, done, V3, add: K.add };
+      return { PG, GE, mt, grp, orient, mk, dm, alY, dr, seg, shell, strip, sheets, hideSuit, done, V3, add: K.add };
     }
 
     // ---- the soldier: an olive field jacket and trousers, a steel helmet in a cloth cover with an elastic band and goggles on it and
     // its chin strap done up, a canvas chest rig of four rifle magazine pouches on padded straps, a pistol belt with a canteen in its
     // cover, a first-aid pouch and the knife's sheath, a rucksack with a blanket roll on top, knee pads, laced combat boots
     function soldier(J, K) {
-      const T = kit(J, K, 'soldier'), { PG, GE, mt, grp, dm, alY, dr, seg, shell, strip, add } = T;
+      const T = kit(J, K, 'soldier'), { PG, GE, mt, grp, mk, dm, alY, dr, seg, shell, strip, add } = T;
       const H = J.head, Ch = J.chest, B = J.body, A = J.arms, L = J.legs;
       const jk = mt('tc', 0x555b40, 'cloth'), jkD = mt('tc', 0x484e36, 'cloth'), tr = mt('tc', 0x474c35, 'cloth'), rig = mt('tc', 0x55523e, 'cloth', 14), pk = mt('tc', 0x4f4a34, 'cloth', 14);
       const cov = mt('tc', 0x51573c, 'helm', 22), roll = mt('tc', 0x4a4842, 'cloth', 12), cant = mt('tc', 0x4e5236, 'cloth', 20);
       const web = mt('matte', 0x3a3426, 'web'), webD = mt('matte', 0x29251c, 'web'), thr = mt('matte', 0x231f17, 'web'), lea = mt('matte', 0x3a2c1e, 'leather'), leaD = mt('matte', 0x221a12, 'leather');
       const rub = mt('matte', 0x22231d, 'rubber'), blk = mt('matte', 0x141412, 'rubber'), btn = mt('matte', 0x2c2c22, 'rubber'), patch = mt('matte', 0x55573e, 'web'), patchD = mt('matte', 0x2a2c1e, 'web');
       const stl = mt('metal', 0x454744, 'metal'), dstl = mt('metal', 0x2f312e, 'metal'), lens = mt('metal', 0x15171a, 'lens');
-      const eyeW = mt('matte', 0x8f877c, 'eye'), iris = mt('matte', 0x4a3826, 'eye'), skin = mt('skin', 0xffffff, 'face');
-      // ---- the head: the carved face, the helmet, its band, goggles and chin strap
-      const gH = grp(H);
-      T.headSwap(gH, skin, eyeW, iris); T.hideSuit();
+      // ---- the head: the helmet, its band, goggles and chin strap
+      const gH = grp(H); T.hideSuit();
       { const o = new THREE.Mesh(helmetGeo(), cov); o.castShadow = true; o.frustumCulled = false; gH.add(o); }
       const hr = (y) => Math.sqrt(Math.max(0, 1 - ((y - HM.cy) / HM.y) ** 2));
       dr(gH, GE.ring, webD, HM.x * hr(0.198) - 0.006, HM.z * hr(0.198) - 0.006, 0.14, 0, 0.198, HM.cz, Math.PI / 2);
@@ -2212,20 +2349,24 @@
       dr(gH, GE.plate, rub, 0.022, 0.009, 0.012, 0, 0.207, 0.118, -0.5);
       for (const s of [-1, 1]) {
         const P3 = [[s * 0.094, 0.1, 0.0], [s * 0.077, 0.05, 0.012], [s * 0.061, 0.018, 0.032], [s * 0.026, -0.003, 0.054], [0, -0.006, 0.06]];
-        for (let i = 0; i + 1 < P3.length; i++) seg(gH, GE.plate, webD, P3[i], P3[i + 1], 0.012, 0.003, [s, -0.6 * (i > 1 ? 1 : 0.2), 0.25]);
+        if (J.near) mk(gH, J.near.ribbon(P3.map((p, i) => ({ p: V3(p[0], p[1], p[2]), n: V3(s * (1 - i / 4), -0.1 - 0.5 * i, 0.25).normalize() })), 0.012, 0.003, 0), webD, 1, 1, 1);
+        else for (let i = 0; i + 1 < P3.length; i++) seg(gH, GE.plate, webD, P3[i], P3[i + 1], 0.012, 0.003, [s, -0.6 * (i > 1 ? 1 : 0.2), 0.25]);
       }
       dr(gH, GE.plate, stl, 0.016, 0.011, 0.004, 0.03, -0.006, 0.062, 0.6, 0.4, 0);
       // ---- the field jacket
       const E = [[0, 0.335, 0.004, 0.208, 0.205, 0.14], [0, 0.13, 0.008, 0.188, 0.19, 0.128], [0, 0.488, -0.008, 0.172, 0.078, 0.112], [-0.205, 0.46, 0, 0.07, 0.062, 0.086], [0.205, 0.46, 0, 0.07, 0.062, 0.086]];
-      for (const e of E.slice(0, 3)) add(Ch, PG.sph, jk, e[3], e[4], e[5], e[0], e[1], e[2]);
+      const cut = J.near && J.near.cut('soldier');
+      if (!cut) for (const e of E.slice(0, 3)) add(Ch, PG.sph, jk, e[3], e[4], e[5], e[0], e[1], e[2]);
       // the shoulders fall from the neck along the collarbone to a low cap; the sleeve takes over at the seam
-      for (const s of [-1, 1]) { add(Ch, PG.sph, jk, 0.125, 0.05, 0.09, s * 0.135, 0.5, -0.006, 0, 0, -s * 0.3); add(Ch, PG.sph, jk, 0.062, 0.048, 0.08, s * 0.2, 0.458, 0); }
-      const SH = shell(E), gC = grp(Ch);
+      if (!cut) for (const s of [-1, 1]) { add(Ch, PG.sph, jk, 0.125, 0.05, 0.09, s * 0.135, 0.5, -0.006, 0, 0, -s * 0.3); add(Ch, PG.sph, jk, 0.062, 0.048, 0.08, s * 0.2, 0.458, 0); }
+      const SH = cut ? J.near.coat(J, 'soldier') : shell(E), gC = grp(Ch);
       // the collar, turned down over its stand
-      dr(gC, GE.cuff, jk, 0.086, 0.036, 0.082, 0, 0.567, -0.006);
-      dr(gC, GE.tube, jkD, 0.055, 0.03, 0.056, 0, 0.585, -0.008);
-      for (const s of [-1, 1]) dr(gC, GE.plate, jk, 0.036, 0.048, 0.006, s * 0.03, 0.538, 0.083, -0.3, 0, s * 0.42);
-      const pl = []; for (let y = 0.53; y >= -0.0; y -= 0.06) pl.push(SH.front(0.0, y));
+      if (!cut) {
+        dr(gC, GE.cuff, jk, 0.086, 0.036, 0.082, 0, 0.567, -0.006);
+        dr(gC, GE.tube, jkD, 0.055, 0.03, 0.056, 0, 0.585, -0.008);
+        for (const s of [-1, 1]) dr(gC, GE.plate, jk, 0.036, 0.048, 0.006, s * 0.03, 0.538, 0.083, -0.3, 0, s * 0.42);
+      }
+      const pl = []; for (let y = cut ? 0.5 : 0.53; y >= -0.0; y -= 0.06) pl.push(SH.front(0.0, y));
       strip(gC, jkD, pl, 0.03, 0.004, 0.002);
       for (const y of [0.5, 0.44, 0.08]) { const q = SH.front(0.0, y); dm(gC, PG.cyl8, btn, 0.0068, 0.004, 0.0068, q.p.clone().addScaledVector(q.n, 0.006), q.n, UPY).rotateX(Math.PI / 2); }
       // chest pockets, their flaps buttoned
@@ -2251,7 +2392,7 @@
       for (const s of [-1, 1]) {
         const pts = []; for (let y = 0.3; y < 0.36; y += 0.03) pts.push(SH.front(s * 0.138, y));
         for (let ph = 0; ph <= Math.PI * 0.86; ph += Math.PI / 18) pts.push(SH.loop(V3(s * 0.138, 0.36, 0), UPY, V3(0, 0, 1), ph));
-        strip(gC, rig, pts, 0.046, 0.013, 0.006, thr);
+        strip(gC, rig, pts, 0.046, 0.013, J.near ? 0.018 : 0.006, thr);
         const bq = SH.front(s * 0.138, 0.345); dm(gC, GE.plate, stl, 0.05, 0.006, 0.006, bq.p.clone().addScaledVector(bq.n, 0.016), bq.n);
         const ws = []; for (let th = s * 1.05; Math.abs(th) <= 2.75; th += s * 0.17) ws.push(SH.round(th, 0.19)); strip(gC, web, ws, 0.03, 0.005, 0.004);
       }
@@ -2273,10 +2414,10 @@
         for (const s of [-1, 1]) dr(gP, GE.plate, thr, 0.003, 0.29, 0.122, s * 0.12, 0.29, -0.206); }
       // ---- the jacket's skirt below the belt with its two lower pockets; the trousers' seat under it
       const gB = grp(B);
-      dr(gB, GE.skirt, jk, 0.2, 0.22, 0.142, 0, 0.03, 0.004);
-      dr(gB, GE.ring, jkD, 0.199, 0.141, 0.16, 0, -0.078, 0.004, Math.PI / 2);
+      if (!cut) dr(gB, GE.skirt, jk, 0.2, 0.22, 0.142, 0, 0.03, 0.004);
+      if (!cut) dr(gB, GE.ring, jkD, 0.199, 0.141, 0.16, 0, -0.078, 0.004, Math.PI / 2);
       for (const s of [-1, 1]) {
-        const ang = s * 0.52, nx = Math.sin(ang), nz_ = Math.cos(ang), p = V3(nx * 0.186, -0.0, nz_ * 0.132 + 0.004), n = V3(nx, 0, nz_);
+        const ang = s * 0.52, nx = Math.sin(ang), nz_ = Math.cos(ang), p = V3(nx * 0.186, -0.0, nz_ * 0.132 + 0.004), n = V3(nx, 0, nz_); if (cut) { const q = SH.round(ang, -0.12); p.copy(q.p); p.y += 0.12; }
         dm(gB, PG.box, jk, 0.095, 0.085, 0.014, p.clone().addScaledVector(n, 0.004), n);
         dm(gB, PG.box, jkD, 0.1, 0.03, 0.016, p.clone().addScaledVector(n, 0.009).addScaledVector(UPY, 0.04), n);
         dm(gB, PG.cyl8, btn, 0.006, 0.004, 0.006, p.clone().addScaledVector(n, 0.018).addScaledVector(UPY, 0.036), n).rotateX(Math.PI / 2);
@@ -2301,14 +2442,20 @@
       // ---- sleeves: the shoulder pocket (the unit's patch on the left), a reinforced elbow, the cuff buttoned over a leather gauntlet
       A.forEach((a, i) => {
         const s = i ? 1 : -1;
+        if (cut) return;
         add(a.sh, PG.sph, jk, 0.068, 0.09, 0.074, 0, -0.068, 0); add(a.sh, PG.sph, jk, 0.061, 0.15, 0.065, 0, -0.16, 0.002);
         add(a.el, PG.sph, jk, 0.057, 0.072, 0.059, 0, -0.02, 0.002); add(a.el, PG.sph, jk, 0.053, 0.128, 0.055, 0, -0.13, 0.002); add(a.el, PG.cyl8, jk, 0.05, 0.07, 0.052, 0, -0.23, 0);
         const gS = grp(a.sh), n = V3(s, 0.03, 0.12).normalize(), p = V3(s * 0.06, -0.115, 0.01);
+        // (seen from close by, the pocket bowed to the sleeve: AV.near)
+        if (J.near) {
+          p.addScaledVector(n, -0.003); dm(gS, bowed(0.066, 0.084, 0.011), jk, 1, 1, 1, p.clone().addScaledVector(n, 0.003), n); dm(gS, bowed(0.071, 0.028, 0.013), jkD, 1, 1, 1, p.clone().addScaledVector(n, 0.006).addScaledVector(UPY, 0.04), n);
+        } else {
         dm(gS, PG.box, jk, 0.066, 0.084, 0.011, p.clone().addScaledVector(n, 0.003), n);
         dm(gS, PG.box, jkD, 0.071, 0.028, 0.014, p.clone().addScaledVector(n, 0.007).addScaledVector(UPY, 0.04), n);
+        }
         dm(gS, PG.cyl8, btn, 0.0058, 0.004, 0.0058, p.clone().addScaledVector(n, 0.015).addScaledVector(UPY, 0.038), n).rotateX(Math.PI / 2);
-        if (!i) { dm(gS, GE.plate, patchD, 0.052, 0.04, 0.003, p.clone().addScaledVector(n, 0.0095).addScaledVector(UPY, -0.006), n); dm(gS, GE.plate, patch, 0.045, 0.033, 0.004, p.clone().addScaledVector(n, 0.0105).addScaledVector(UPY, -0.006), n); dm(gS, GE.plate, patchD, 0.03, 0.006, 0.005, p.clone().addScaledVector(n, 0.011).addScaledVector(UPY, -0.006), n); }
-        dr(gS, GE.seam, thr, 0.058, 0.063, 0.2, 0, -0.004, 0, Math.PI / 2);
+        if (!i && J.near) { dm(gS, bowed(0.052, 0.04, 0.003), patchD, 1, 1, 1, p.clone().addScaledVector(n, 0.0095).addScaledVector(UPY, -0.006), n); dm(gS, bowed(0.045, 0.033, 0.004), patch, 1, 1, 1, p.clone().addScaledVector(n, 0.0105).addScaledVector(UPY, -0.006), n); } else if (!i) { dm(gS, GE.plate, patchD, 0.052, 0.04, 0.003, p.clone().addScaledVector(n, 0.0095).addScaledVector(UPY, -0.006), n); dm(gS, GE.plate, patch, 0.045, 0.033, 0.004, p.clone().addScaledVector(n, 0.0105).addScaledVector(UPY, -0.006), n); dm(gS, GE.plate, patchD, 0.03, 0.006, 0.005, p.clone().addScaledVector(n, 0.011).addScaledVector(UPY, -0.006), n); }
+        if (!J.near) dr(gS, GE.seam, thr, 0.058, 0.063, 0.2, 0, -0.004, 0, Math.PI / 2);
         const gE = grp(a.el);
         dm(gE, PG.box, jkD, 0.064, 0.1, 0.008, V3(0, -0.035, -0.058), V3(0, -0.1, -1), UPY);
         dm(gE, GE.seam, thr, 0.03, 0.046, 0.25, V3(0, -0.035, -0.063), V3(0, -0.1, -1), UPY);
@@ -2358,11 +2505,10 @@
       const lea = mt('matte', 0x3a2a1e, 'leather'), leaD = mt('matte', 0x241a13, 'leather'), wood = mt('matte', 0x3a2c21, 'leather'), thr = mt('matte', 0x1c1a16, 'web');
       const hull = mt('matte', 0x46261f, 'rubber'), rub = mt('matte', 0x22211e, 'rubber'), blk = mt('matte', 0x141412, 'rubber');
       const brass = mt('metal', 0x5a4a30, 'metal'), stl = mt('metal', 0x454744, 'metal'), dstl = mt('metal', 0x2a2c2c, 'metal'), edge = mt('metal', 0x77786f, 'metal'), lens = mt('metal', 0x231f18, 'lens');
-      const eyeW = mt('matte', 0x8f877c, 'eye'), iris = mt('matte', 0x4a4a40, 'eye'), skin = mt('skin', 0xffffff, 'face'), skn = mt('skin', 0xffffff, 'arm');
-      // ---- the head: the carved face, the bandana over the skull, the goggles pushed up on it
-      const gH = grp(H);
-      const F = T.headSwap(gH, skin, eyeW, iris); T.hideSuit();
-      const bg = carve('bandana:assault', bandanaFn(), [-0.11, 0.0, -0.17], [0.11, 0.27, 0.11], 0.0055, F ? (x, y, z) => F.fn(x, y, z) < -0.002 : null);
+      const skn = mt('skin', 0xffffff, 'arm');
+      // ---- the head: the bandana over the skull, the goggles pushed up on it
+      const gH = grp(H), man = MEN.inHead('assault'); T.hideSuit();
+      const bg = carve('bandana:assault', bandanaFn(), [-0.11, 0.0, -0.17], [0.11, 0.27, 0.11], 0.0055, (x, y, z) => man(x, y, z) < -0.002);
       if (bg) { const o = new THREE.Mesh(bg, band); o.castShadow = true; o.frustumCulled = false; gH.add(o); }
       const ex = 0.0945, ey = 0.1155, ez = 0.1155, onB = (x, y) => { const q = 1 - (x / ex) ** 2 - ((y - 0.142) / ey) ** 2, p = V3(x, y, -0.014 + ez * Math.sqrt(Math.max(0, q))); return { p, n: V3(x / (ex * ex), (y - 0.142) / (ey * ey), (p.z + 0.014) / (ez * ez)).normalize() }; };
       for (const s of [-1, 1]) {
@@ -2374,20 +2520,24 @@
       { const { p, n } = onB(0, 0.192); dm(gH, GE.plate, rub, 0.022, 0.008, 0.01, p.addScaledVector(n, 0.008), n); }
       dr(gH, GE.ring, rub, 0.089, 0.108, 0.12, 0, 0.19, -0.014, Math.PI / 2);
       // ---- the scarf at the throat: wound round, a fold hanging in front
-      add(Ch, PG.sph, scarf, 0.08, 0.036, 0.077, 0, 0.562, -0.006);
-      add(Ch, PG.sph, scarf, 0.066, 0.022, 0.062, 0, 0.59, -0.008);
-      add(Ch, PG.sph, scarf, 0.046, 0.046, 0.03, 0.012, 0.53, 0.07);
-      add(Ch, PG.cone, scarf, 0.034, 0.07, 0.016, 0.018, 0.48, 0.082, 0, 0, Math.PI + 0.12);
+      const cut = J.near && J.near.cut('assault');
+      if (!cut) {
+        add(Ch, PG.sph, scarf, 0.08, 0.036, 0.077, 0, 0.562, -0.006);
+        add(Ch, PG.sph, scarf, 0.066, 0.022, 0.062, 0, 0.59, -0.008);
+        add(Ch, PG.sph, scarf, 0.046, 0.046, 0.03, 0.012, 0.53, 0.07);
+        add(Ch, PG.cone, scarf, 0.034, 0.07, 0.016, 0.018, 0.48, 0.082, 0, 0, Math.PI + 0.12);
+      }
       // ---- the shirt: melted from a few masses; its collar open, its placket buttoned
       const E = [[0, 0.335, 0.004, 0.198, 0.2, 0.134], [0, 0.13, 0.008, 0.18, 0.19, 0.122], [0, 0.488, -0.008, 0.166, 0.075, 0.108], [-0.2, 0.455, 0, 0.065, 0.058, 0.08], [0.2, 0.455, 0, 0.065, 0.058, 0.08]];
-      for (const e of E.slice(0, 3)) add(Ch, PG.sph, sh, e[3], e[4], e[5], e[0], e[1], e[2]);
-      for (const s of [-1, 1]) { add(Ch, PG.sph, sh, 0.12, 0.046, 0.085, s * 0.13, 0.5, -0.006, 0, 0, -s * 0.3); add(Ch, PG.sph, sh, 0.058, 0.045, 0.075, s * 0.195, 0.455, 0); }
-      const SH = shell(E), SV = shell(E.map((e) => [e[0], e[1], e[2], e[3] + 0.011, e[4] + 0.011, e[5] + 0.011])), gC = grp(Ch);
-      dr(gC, GE.cuff, shD, 0.08, 0.03, 0.076, 0, 0.55, -0.006);
-      { const pl = []; for (let y = 0.42; y >= 0.02; y -= 0.08) pl.push(SH.front(0, y)); strip(gC, shD, pl, 0.026, 0.004, 0.002);
+      if (!cut) for (const e of E.slice(0, 3)) add(Ch, PG.sph, sh, e[3], e[4], e[5], e[0], e[1], e[2]);
+      if (!cut) for (const s of [-1, 1]) { add(Ch, PG.sph, sh, 0.12, 0.046, 0.085, s * 0.13, 0.5, -0.006, 0, 0, -s * 0.3); add(Ch, PG.sph, sh, 0.058, 0.045, 0.075, s * 0.195, 0.455, 0); }
+      const SH = cut ? J.near.coat(J, 'assault') : shell(E), SV = cut ? SH.over(0.011) : shell(E.map((e) => [e[0], e[1], e[2], e[3] + 0.011, e[4] + 0.011, e[5] + 0.011])), gC = grp(Ch);
+      if (!cut) dr(gC, GE.cuff, shD, 0.08, 0.03, 0.076, 0, 0.55, -0.006);
+      { const pl = []; for (let y = 0.42; y >= 0.02; y -= 0.08) pl.push(SH.front(0, y)); if (!cut) strip(gC, shD, pl, 0.026, 0.004, 0.002);
         for (const y of [0.38, 0.28, 0.18]) { const q = SH.front(0, y); dm(gC, PG.cyl8, blk, 0.0055, 0.004, 0.0055, q.p.clone().addScaledVector(q.n, 0.005), q.n).rotateX(Math.PI / 2); } }
       // ---- the vest: oxblood canvas, open down the front to a V at the neck, its armholes cut deep, bound at its edges
       const thg = (y) => Math.atan2(0.03 + 0.045 * ss(0.33, 0.52, y), 0.13), vAt = (th, y) => SV.round(th, y).p;
+      if (!cut) {
       const vg = GC['vest:assault'] || (GC['vest:assault'] = T.sheets([
         [40, 8, (u, v) => { const y = 0.03 + v * 0.31, g = thg(y); return vAt(g + u * (Math.PI * 2 - 2 * g), y); }],
         [9, 6, (u, v) => { const y = 0.34 + v * 0.16, g = thg(y), a = 0.95 - 0.05 * v; return vAt(g + u * (a - g), y); }],
@@ -2396,10 +2546,11 @@
       ]));
       { const o = new THREE.Mesh(vg, vest); o.castShadow = true; o.frustumCulled = false; gC.add(o); }
       for (const s of [-1, 1]) {
-        const pts = []; for (let k = 0; k <= 10; k++) pts.push(SV.loop(V3(s * 0.1, 0.47, 0), UPY, V3(0, 0, 1), k / 10 * Math.PI)); strip(gC, vest, pts, 0.062, 0.005, 0.003);
+        const pts = []; for (let k = 0; k <= 10; k++) pts.push(SV.loop(V3(s * 0.1, 0.47, 0), UPY, V3(0, 0, 1), k / 10 * Math.PI)); strip(gC, vest, pts, J.near ? 0.05 : 0.062, J.near ? 0.008 : 0.005, J.near ? 0.013 : 0.003);
         const ed = []; for (let y = 0.03; y <= 0.51; y += 0.06) ed.push(SV.round(s * thg(y), y)); strip(gC, vestD, ed, 0.014, 0.005, 0.0015, thr);
       }
       { const pts = []; for (let k = 0; k <= 24; k++) { const g = thg(0.03); pts.push(SV.round(g + k / 24 * (Math.PI * 2 - 2 * g), 0.036)); } strip(gC, vestD, pts, 0.014, 0.005, 0.0015); }
+      }
       // two double magazine pouches on the left breast, the magazines' ends showing; a pocket low on the right
       for (const x of [-0.062, -0.132]) {
         const q = SV.front(x, 0.17), c = q.p.clone().addScaledVector(q.n, 0.02);
@@ -2445,6 +2596,7 @@
       add(B, PG.sph, tr, 0.176, 0.15, 0.128, 0, -0.04, 0.004);
       // ---- sleeves rolled above the elbow, the bare arm below; a red cloth tied round the left arm, a watch on the left wrist
       A.forEach((a, i) => {
+        if (cut) { if (!i) { const gE = grp(a.el); dr(gE, GE.tube, leaD, 0.03, 0.017, 0.035, 0, -0.228, 0); alY(gE, PG.cyl8, stl, 0.014, 0.006, 0.014, V3(-0.033, -0.228, 0), V3(-1, 0, 0)); alY(gE, PG.cyl8, lens, 0.0112, 0.002, 0.0112, V3(-0.0367, -0.228, 0), V3(-1, 0, 0)); } return; }
         add(a.sh, PG.sph, sh, 0.064, 0.085, 0.068, 0, -0.068, 0); add(a.sh, PG.sph, sh, 0.057, 0.08, 0.06, 0, -0.13, 0.002);
         add(a.sh, PG.sph, sh, 0.066, 0.024, 0.069, 0, -0.195, 0.002);
         // the bare arm: the upper arm and its biceps; the elbow and its point behind; the forearm, full below the elbow and narrowing
@@ -2454,7 +2606,7 @@
         add(a.el, PG.sph, skn, 0.044, 0.085, 0.041, 0, -0.08, 0.004); add(a.el, PG.sph, skn, 0.027, 0.09, 0.032, 0, -0.175, 0);
         add(a.el, PG.cyl8, skn, 0.022, 0.05, 0.028, 0, -0.245, 0); add(a.el, PG.sph, skn, 0.008, 0.008, 0.008, 0, -0.238, -0.026);
         const gS = grp(a.sh);
-        dr(gS, GE.seam, thr, 0.055, 0.059, 0.2, 0, -0.004, 0, Math.PI / 2);
+        if (!J.near) dr(gS, GE.seam, thr, 0.055, 0.059, 0.2, 0, -0.004, 0, Math.PI / 2);
         dr(gS, GE.seam, thr, 0.067, 0.07, 0.25, 0, -0.183, 0.002, Math.PI / 2);
         if (!i) { dr(gS, GE.tube, band, 0.062, 0.036, 0.065, 0, -0.12, 0.002);
           dm(gS, PG.sph, band, 0.014, 0.012, 0.01, V3(-0.064, -0.118, 0.008), V3(-1, 0, 0.1));
@@ -2489,15 +2641,15 @@
       T.done(wearOf('assault', { mot: 0.16, fade: 0.3, mud: 0.45, knee: 0.35, grime: 0.16 }));
     }
 
-    return { soldier, assault, FACE, faceFn, helmetFn, bandanaFn, carve, kit, wearOf, GC, MG };
+    return { soldier, assault, bandanaFn, carve, kit, wearOf, GC, MG };
   })();
   AV.KA = KA;
   // (what the armour worn over the clothes is shaped and dressed with: armorlook.js)
   AV.KC = KC; AV.PAL = PAL;
   AV.B = { sheetB, catB, filterB, rayB, gradB, faceFnB, faceB, eyesB, browsB, EYB, nz, nz2 };
-  // the face a class goes about with, carved ahead of its clothes: it is half of what the first dressing takes (warmup.js W.later). A figure
-  // made for it is dressed as far as its face and let go; a class whose face is hidden is dressed to the end
-  AV.faceAhead = function (cls) { faceOnly = true; try { AV.dress(AV.buildFigure().J, cls); } catch (e) { if (e !== FACED) throw e; } finally { faceOnly = false; } };
+  AV.Men = MEN;
+  // a class's head carved ahead of its clothes: it is half of what the first dressing takes (warmup.js W.later)
+  AV.faceAhead = (cls) => { MEN.game(cls); };
   AV.dress = function (J, cls) {
     if (G.ArmorLook) G.ArmorLook.strip(J);
     if (J.sootUndo) { try { J.sootUndo(); } catch (e) { /* as it is */ } J.sootUndo = null; }
@@ -2570,6 +2722,7 @@
       } catch (e) { /* as it was built */ }
     }
     if (J.afterFuse) { try { J.afterFuse(); } catch (e) { /* the clothes without their soot */ } J.afterFuse = null; }
+    MEN.put(J, cls);
     if (G.ArmorLook) G.ArmorLook.redress(J);
     if (J === AV._J) AV.mats = mats(root);
   };

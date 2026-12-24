@@ -109,14 +109,14 @@
     // (a gun or a blade: into an open slot of your hands, IV.autoArm; else the bag like the rest)
     const armed = IV.isArm(it) && IV.autoArm(P, it);
     if (quiet) hush++; // (a piece taken off as this one goes on, with no room in the bag, goes to the box quietly too: IV.away)
-    const left = armed ? 0 : it.type === 'part' ? (IV.addPartItem(P, it, true) ? 0 : n0) : IV.stow(P, it);
+    const left = armed ? 0 : IV.stow(P, it);
     if (quiet) hush--;
     const worn = armed || !!(ad && P.equip && P.equip[ad.slot] === it);
     if (left < n0) { H.gotN = (H.gotN || 0) + 1; if (!quiet) note(F.batch, it, n0 - left, worn, worn ? was : null); }
     if (left > 0) {
       const rest = IV.pcs(P).some((c) => c.items.includes(it)) ? IV.de(Object.assign(IV.ser(it), { n: left })) : it;
       rest.n = left; rest.auto = true;
-      const out = rest.type !== 'part' ? swapIn(rest) : null;
+      const out = swapIn(rest);
       if (out) { if (left === n0) H.gotN = (H.gotN || 0) + 1; if (!quiet) { note(F.batch, rest, rest.n); noteOut(out); } toBox(out, quiet); }
       else toBox([rest], quiet);
     }

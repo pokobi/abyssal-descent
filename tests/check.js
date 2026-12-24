@@ -34,7 +34,7 @@ files = files.map((f) => f.replace(/\\/g, '/')).filter((f) => !f.startsWith('doc
 // ---- which tests (name -> [file, args...]) ----
 const T = {
   solo_gate: ['tests/coop/solo_gate.js'], solo_smoke: ['tests/solo_smoke.js'], class: ['tests/class_test.js'], element: ['tests/element_test.js'],
-  parts: ['tests/parts_test.js'], shop_free: ['tests/shop_free_test.js'], duel: ['tests/duel_test.js'], multiboss: ['tests/multiboss_test.js'], runplan: ['tests/runplan_test.js'], xnames: ['tests/xnames_test.js'],
+  chisel: ['tests/chisel_test.js'], shop_free: ['tests/shop_free_test.js'], duel: ['tests/duel_test.js'], multiboss: ['tests/multiboss_test.js'], runplan: ['tests/runplan_test.js'], xnames: ['tests/xnames_test.js'],
   mobile: ['tests/mobile_test.js'], guide: ['tests/guide_test.js'], quality: ['tests/quality_test.js'], trial: ['tests/trial_test.js'], boss_hp: ['tests/boss_hp_test.js'],
   skill: ['tests/coop/skill_test.js'], coop: ['tests/coop/coop_test.js'], world: ['tests/coop/world_test.js'], sky: ['tests/coop/sky_test.js'], coop_elec: ['tests/coop/elec_test.js'], coop_rest: ['tests/coop/rest_test.js'],
   run: ['tests/coop/run_test.js', 'normal', '5'], field: ['tests/field_test.js'], foe: ['tests/foe_test.js'], coop_duel: ['tests/coop/duel_test.js'], coop_versus: ['tests/coop/versus_test.js'], coop_vsroom: ['tests/coop/vsroom_test.js'], coop_vsall: ['tests/coop/vsall_test.js'], coop_versus3: ['tests/coop/versus3_test.js'], coop_vsbot: ['tests/coop/vsbot_test.js'], coop_vscover: ['tests/coop/vscover_test.js'], coop_multiboss: ['tests/coop/multiboss_test.js'], bossobj: ['tests/coop/bossobj_test.js'],
@@ -82,7 +82,7 @@ const T = {
   slot5: ['tests/slot5_test.js'],
   meta: ['tests/meta_test.js'],
   runtime: ['tests/runtime_test.js'], coop_runtime: ['tests/coop/runtime_test.js'], save_plain: ['tests/save_plain_test.js'],
-  armor: ['tests/armor_test.js'], armor_rework: ['tests/armor_rework_test.js'], inv_ui: ['tests/inventory_ui_test.js'],
+  armor: ['tests/armor_test.js'], armor_rework: ['tests/armor_rework_test.js'], inv_ui: ['tests/inventory_ui_test.js'], bag_view: ['tests/bagview_test.js'],
   nums: ['tests/nums_test.js'],
   hall: ['tests/lobby_solo_test.js'], hall_inv: ['tests/lobby_inv_audit_test.js'],
   hall_kit: ['tests/hall_kit_test.js'], coop_hall_kit: ['tests/coop/hall_kit_test.js'],
@@ -160,8 +160,10 @@ const MAP = [
   [/^js\/classes\.js$/, ['class']],
   [/^js\/guide(card)?\.js$|^tests\/guide_test\.js$/, ['guide', 'mobile', 'hall', 'alone', 'hud_layout', 'noredraw']], // (the guide: the hall's goals one by one, done by doing them, skipped and quit, the run's first-time notes, its board, a phone)
   [/^js\/(lobby|lobby_look|lobby_bar|game|ui|input|mobile(hud)?|hudlay)\.js$|^js\/coop\/friends\.js$|^tests\/coop\/cdp\.js$/, ['guide']],
-  [/^js\/(parts|pawn)\.js$/, ['parts', 'shop_free']],
-  [/^js\/(inventory|invui)\.js$/, ['parts', 'shop_free', 'loot']],
+  [/^js\/pawn\.js$/, ['shop_free']],
+  [/^js\/(inventory|invui)\.js$/, ['chisel', 'shop_free', 'loot']],
+  [/^js\/chisel\.js$|^tests\/chisel_test\.js$/, ['chisel', 'items3', 'toolbox']], // (the whetstone: a weapon one rarity up, kept in saves; an old run's weapon parts sold once)
+  [/^js\/(invui|bagcard|bodyview|inventory|statusui)\.js$|^css\/(bag|style|skin)\.css$|^tests\/bagview_test\.js$/, ['bag_view', 'inv_ui']], // (the bag of a PC: every class and window with nothing over anything, every operation by the mouse and the keys, without the body too)
   [/^js\/(invui|inventory|statusui|forge|lobby)\.js$|^css\/(style|skin|mobile)\.css$|^tests\/inventory_ui_test\.js$/, ['inv_ui']], // (the inventory screen by hand: tabs, card, lock, sweep, letting go where nothing takes it, the menu, closed, the hall)
   // (what the fallen carry and what is in a chest: flying in, in the bag on arrival, the box, the swap, the marks, the lines at the side; co-op: the chest to its opener)
   [/^js\/(haul|inventory|invui|combat|midsave)\.js$|^js\/game\.js$|^css\/style\.css$|^tests\/haul_test\.js$/, ['haul']],
@@ -257,7 +259,7 @@ const MAP = [
   [/^js\/(enemies|world|levelgen|fieldgen\w*|field_\w+|terrain|strata|fieldfoes|fieldfoes_a|fieldfoes_b|fieldfoes_c|data_enemies)\.js$|^tests\/clear_test\.js$/, ['clear']], // (no foe moved to you, none where you cannot reach it: every field's fight clears)
   [/^js\/(melee|weapons|optics)\.js$/, ['solo_smoke', 'skill']],
   [/^js\/(combat|enemies|player|game|data_enemies|data_buffs|depth)\.js$/, ['solo_smoke', 'run']],
-  [/^js\/(game|parts|pawn)\.js$/, ['give', 'shop']], // (weapons handed over: never pushing out the ones held)
+  [/^js\/(game|pawn)\.js$/, ['give', 'shop']], // (weapons handed over: never pushing out the ones held)
   [/^js\/(world|levelgen|fieldgen|fieldgen_t\d|field_\w+|terrain|strata|props|graves|fields)\.js$/, ['solo_smoke', 'world', 'run']], // (the new fields come up in co-op runs too)
   [/^js\/(levelgen|fieldgen|fieldgen_t\d|field_\w+|terrain|strata|props|fields|textures|skyvary|runplan)\.js$/, ['field']], // (every field builds; the per-segment draw; the sky moods)
   [/^js\/(areas|rooms2|midsave)\.js$/, ['solo_smoke', 'room', 'give']],

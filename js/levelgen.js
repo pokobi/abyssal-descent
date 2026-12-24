@@ -3149,7 +3149,7 @@
   // south-west, the attachments in the west, the armour on dummies in the north-west; east, what you use - the consumables in the
   // south-east, the boons in the east, the skills in the north-east. In the middle a low round counter (nothing tall: from the door the
   // gate and the workshops are seen over it): the pawnbroker on its south side, the dial that stocks the shelves again on its north.
-  // North of the ring, either side of the middle gate, the two workshops: the enchantment re-roll (the forge, the parts bench beside it)
+  // North of the ring, either side of the middle gate, the two workshops: the enchantment re-roll (the forge)
   // past the armour, the skill tome past the skills. They are always there and no shelf of the stocking (game.js GM.workshop).
   // A stall turned off the hall's square is drawn turned, and stopped by a row of thin boxes inside what is drawn (turnedCol).
   LG.SHOP_LAYOUT = 2;                     // (the mid-area save keeps it: shelves saved in an older hall are not put back on these)
@@ -3166,8 +3166,8 @@
     ['🛡 防具', [0.44, 0.3, 0.1], [0.78, 0.62, 0.36], '#ecca8e', 5, 315, 'stands'],
     ['🔮 加護', [0.3, 0.12, 0.42], [0.6, 0.45, 0.74], '#d2b4ee', 5, 90, 'counter'],
   ];
-  // where each workshop is used from (x, z), and the parts bench beside the re-roll
-  LG.SHOP_WS = { forge: [15.65, 3.7], tome: [28.0, 3.7], bench: [18.5, 3.4] };   // (the forge's and the stele's backs between the piers of the gates: a hall with three gates has them at x 10 and 34, their piers 2.6..4.2 m either side and 1.3 m into the room)
+  // where each workshop is used from (x, z)
+  LG.SHOP_WS = { forge: [15.65, 3.7], tome: [28.0, 3.7] };   // (the forge's and the stele's backs between the piers of the gates: a hall with three gates has them at x 10 and 34, their piers 2.6..4.2 m either side and 1.3 m into the room)
   // what the field's own shell (field_rooms.js) leaves bare in the merchant's hall: the ring and the floor in it, the workshops' band
   // along the north wall and the ways to the side gates, the way in from the door, the fountain west of it. [x0, z0, x1, z1] (the hall is 44 x 44).
   // Its pillars, chains, lanterns, rocks and falls go round them, in the corners and behind the stalls
@@ -3352,8 +3352,8 @@
     // be read over the stalls from there
     const face = (x, z) => Math.atan2(RX - x, RZ - z);
     {
-      // the forge: a hearth against the wall, the anvil on its block before it, the coal heap; the forge's orange light. The parts bench
-      // stands beside it, nearer the gate (paid here)
+      // the forge: a hearth against the wall, the anvil on its block before it, the coal heap; the forge's orange light; beside
+      // it, nearer the gate, its slack tub and a crate of scrap
       const [fx, fz] = LG.SHOP_WS.forge;
       const hx = fx - 0.2, hz = 0.95;
       if (Pr.put(w, 'fg_hearth', hx, 0, hz, 0)) {
@@ -3369,9 +3369,10 @@
       Pr.put(w, 'rug', fx + 0.4, 0.02, fz + 2.1, 0, 1, { sx: 4.6, sy: 1, sz: 2.2, tint: [0.38, 0.16, 0.06] });
       Pr.label(w, '⚒ エンチャントのリロール', fx + 0.3, 4.35, fz - 0.2, face(fx, fz), 4.2, { color: '#ffb47a', size: 62 });
       w.workshop = { forge: new THREE.Vector3(fx + 0.04, 1.0, fz) };
-      const [bx2, bz2] = LG.SHOP_WS.bench;
-      partBench(w, bx2, bz2, 0, false, rng);
-      clearBox(w, 0, 0, 0, hx - 1.6, fx + 2.75, 0, fz + 3.35); clearBox(w, 0, 0, 0, bx2 - 1.35, bx2 + 1.35, bz2 - 0.8, bz2 + 0.8);   // (the forge's ground and carpet, the bench's foot)
+      if (Pr.put(w, 'fg_tub', 17.75, 0, 3.35, 0.7)) w.addCollider(17.75 - 0.36, 0, 3.35 - 0.36, 17.75 + 0.36, 0.58, 3.35 + 0.36, { surf: 'wood' });
+      if (Pr.put(w, 'fg_scrap', 18.95, 0, 3.4, -0.4)) w.addCollider(18.95 - 0.62, 0, 3.4 - 0.62, 18.95 + 0.62, 1.0, 3.4 + 0.62, { surf: 'wood' });
+      w.addLight(18.5, 2.8, 3.4, { flame: 0, emit: false, intensity: 6, range: 7, color: '#ffd8a0', prio: 1.0, steady: true });
+      clearBox(w, 0, 0, 0, hx - 1.6, fx + 2.75, 0, fz + 3.35); clearBox(w, 0, 0, 0, 17.15, 19.85, 2.6, 4.2);   // (the forge's ground and carpet, the tub's and the crate's foot)
     }
     {
       // the skill tome: a stele of the training hall's stone, its runes lit blue, a lectern with the book open before it
@@ -3446,20 +3447,6 @@
     validate(w);
     return w;
   };
-
-  // the weapon-parts workbench: a heavy table with a vice, a few gears and a lamp; world.benchPos is where it is used from
-  function partBench(w, x, z, ry, free, rng) {
-    const c = Math.cos(ry), s = Math.sin(ry), at = (u, v) => [x + u * c + v * s, z - u * s + v * c];
-    const box = (u0, u1, v0, v1, y0, y1, mat, solid) => { const p = at(u0, v0), q = at(u1, v1); (solid ? w.solid : w.visual).call(w, mat, Math.min(p[0], q[0]), y0, Math.min(p[1], q[1]), Math.max(p[0], q[0]), y1, Math.max(p[1], q[1]), { uv: 1 }); };
-    box(-1.1, 1.1, -0.55, 0.55, 0, 0.92, 'woodDark', true);
-    box(-1.2, 1.2, -0.62, 0.62, 0.92, 1.02, 'wood', true);
-    box(0.55, 0.95, -0.2, 0.2, 1.02, 1.3, 'iron', false);
-    box(-0.9, -0.5, -0.3, 0.1, 1.02, 1.12, 'iron', false);
-    P().candles(w, x - 0.6 * c, 1.02, z + 0.6 * s, rng, true);
-    P().label(w, free ? '🔧 部品の作業台（無料）' : '🔧 部品の作業台', x, 2.55, z, ry, 3.4, { color: '#f0d8a8', size: 72 });
-    w.addLight(x, 2.8, z, { flame: 0, emit: false, intensity: 6, range: 7, color: '#ffd8a0', prio: 1.0, steady: true });
-    w.benchPos = new THREE.Vector3(x, 1.05, z); w.benchFree = !!free;
-  }
 
   // a suit of armour on its stand (the armour workshop), facing ry: an iron foot, a wooden post, a bar for the shoulders, the shop's
   // breastplate at life size hung on it (gfx.js wareGeo 'armor'), and on some a great helm on the post's top (gfx.js foeGear 'helm')
@@ -3864,9 +3851,8 @@
       });
       P().rug(w, W / 2, cz + 2, 0, 10, 6, [0.1, 0.32, 0.22]);
       for (const sx of [-1, 1]) {
-        // the east table is the weapon-parts workbench (free here)
-        if (sx > 0) partBench(w, W / 2 + 5.5, cz, 0, true, rng);
-        else { P().table(w, W / 2 + sx * 5.5, cz, 0, false, rng); P().candles(w, W / 2 + sx * 5.5, 0.86, cz, rng, true); }
+        P().table(w, W / 2 + sx * 5.5, cz, 0, false, rng); P().candles(w, W / 2 + sx * 5.5, 0.86, cz, rng, true);
+        if (sx > 0) w.addLight(W / 2 + 5.5, 2.8, cz, { flame: 0, emit: false, intensity: 6, range: 7, color: '#ffd8a0', prio: 1.0, steady: true });
         P().bookshelf(w, sx < 0 ? 1 : W - 1, cz - 2, 0, false, rng);
         P().bookshelf(w, sx < 0 ? 1 : W - 1, cz + 2, 0, false, rng);
         P().crystals(w, W / 2 + sx * 4.2, 0, cz - 3.2, rng, 0.75);

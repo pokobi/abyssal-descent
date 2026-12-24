@@ -82,7 +82,7 @@
   };
   // repair kit (u_repair): +150 durability on one armour piece, dropped on it in the inventory screen. returns the points restored, or -1 when the piece is not worn down
   IV.isKit = (it) => !!it && it.type === 'item' && !!(G.ITEM_BY_ID[it.id] && G.ITEM_BY_ID[it.id].kit);
-  // the bag tools: the repair kit and the armourer's box (on armour) and the chisel (on a weapon: parts.js PT.lift)
+  // the bag tools: the repair kit and the armourer's box (on armour) and the chisel (on a weapon: chisel.js)
   IV.isRepairKit = (it) => IV.isKit(it) && !!G.ITEM_BY_ID[it.id].data.repair;
   IV.isChisel = (it) => IV.isKit(it) && !!G.ITEM_BY_ID[it.id].data.chisel;
   // the armourer's box (u_toolbox): a repair kit that mends the whole piece, with one free re-roll of it (invui.js boxOn)
@@ -111,7 +111,6 @@
     if (it.type === 'gun') return G.armAt(G.WEAPON_BY_ID[it.id], it.gun && it.gun.rar); // a gun out of your hands: on the ground or in a bag / box (its attachments, ammo and the rarity it was raised to ride along in it.gun)
     if (it.type === 'melee') return G.armAt(G.MELEE_BY_ID[it.id], it.gun && it.gun.rar);
     if (it.type === 'kit') return G.Medkit ? G.Medkit.def : null; // the kit (js/flask.js G.Medkit): only ever on the ground - carried, it is a count (P.kits)
-    if (it.type === 'part') return G.PART_BY_ID ? G.PART_BY_ID[it.id] || (G.Parts && G.Parts.legacy(it.id)) || null : null; // weapon parts (parts.js): three of a rarity make a weapon at a workbench; an old kind x rarity id reads as its rarity
     return null;
   };
   IV.baseSize = function (it) {
@@ -189,12 +188,11 @@
     }
     return loops;
   };
-  IV.stacks = (it) => it.type === 'item' || it.type === 'part';
+  IV.stacks = (it) => it.type === 'item';
   // How many lie in one cell. A stack is never taken away for being over this (an older save's of 50 stays as it is: it goes down as it is
   // used, and nothing more is put on it until it is under): more of a thing than fits in one cell goes into as many cells as it needs.
   IV.STACK = 3; // consumables and grenades: three to a cell
   IV.maxStack = function (it) {
-    if (it.type === 'part') return 10;
     if (it.type !== 'item') return 1;
     const d = IV.def(it);
     if (d && d.data && d.data.revive) return 1; // the fairy bottle: one to a slot
@@ -210,7 +208,6 @@
     const d = IV.def(it); if (!d) return 0;
     const R = G.Pawn ? G.Pawn.RATE : 0.4;
     if (it.type === 'valuable') return Math.max(1, Math.round(d.value * it.n * (G.Run ? G.Run.valuableMul() : 1)));
-    if (it.type === 'part') return Math.max(5, Math.round(d.value / 5) * 5) * it.n;
     if (it.type === 'armor') return Math.max(5, Math.round(d.price * R * IV.enchMul(it) * (0.2 + 0.8 * IV.durFrac(it)) / 5) * 5); // the more worn, the less it sells for
     if (IV.isArm(it)) { // like the one in your hands: any attachments on it count
       // (one of the starting kit: worth nothing as it was given, and what its raising added once it is raised - pawn.js PW.armPrice)
@@ -243,7 +240,6 @@
   };
   // put an item in: tops up existing stacks first, then takes a free spot. returns how many did NOT fit.
   IV.put = function (c, it) {
-    if (it.type === 'part' && c.kind === 'bag' && G.player && c === G.player.bag && IV.addPartItem(G.player, it)) return 0; // (a weapon part put in the bag goes to the parts count instead)
     if (c.accept && !c.accept(it)) return it.n; // the special slots only take their own kind
     if (IV.stacks(it)) {
       const cap = IV.maxStack(it);
@@ -276,7 +272,7 @@
   // within a kind, the bigger first, then by rarity (best first), packed from the top left, each turned if it fits better so.
   // Should that order not fit it all, the biggest things go first whatever their kind; anything still left over goes back where it lay
   // (or wherever there is room). Returns false (nothing changed) only when even that leaves something without a place.
-  const KIND_RANK = { gun: 0, melee: 0.5, armor: 1, att: 2, item: 3, part: 3.5, valuable: 4 };
+  const KIND_RANK = { gun: 0, melee: 0.5, armor: 1, att: 2, item: 3, valuable: 4 };
   const ITEM_CAT = { heal: 0, util: 1, grenade: 2 };
   const cells = (it) => IV.cellN(it);
   // put the list into a fresh copy of the grid in that order: the ones that found a place, and the ones that did not
@@ -419,35 +415,13 @@
     const n = IV.put(c, it); if (n > 0) { it.n = n; if (IV.put(P.bag, it) > 0) IV.overflow(P, it); }
   };
   IV.pcs = (P) => (P.spec ? [P.spec.g, P.spec.c1, P.spec.h] : []).concat(P.bag ? [P.bag] : []);
-  // ---- weapon parts: not in any grid, only a count per rarity (P.parts); they weigh nothing and take no cell ----
-  const partR = (id) => (G.Parts ? G.Parts.rOf(id) : null);
-  IV.partCount = (P, r) => (P && P.parts && r ? P.parts[r] || 0 : 0);
-  IV.addParts = function (P, r, n, quiet) {
-    if (!P || !r || !(n > 0)) return false;
-    if (!P.parts) P.parts = {};
-    P.parts[r] = (P.parts[r] || 0) + n;
-    if (!quiet && G.ui && G.ui.toastSmall) { const d = G.PART_BY_ID[G.Parts.id(r)]; G.ui.toastSmall(`${d.icon} ${d.name}${n > 1 ? ` ×${n}` : ''} → 部品の欄（${P.parts[r]}個）`); }
-    if (G.save) G.save.mark('items', G.Parts.id(r));
-    if (P.bag) IV.changed(P.bag);
-    return true;
-  };
-  IV.takeParts = function (P, r, n) {
-    n = n || 1;
-    if (IV.partCount(P, r) < n) return false;
-    P.parts[r] -= n;
-    if (P.bag) IV.changed(P.bag);
-    return true;
-  };
-  // a part item (from a corpse, a chest, the ground) into the count; false when it is not a part this game knows
-  IV.addPartItem = function (P, it, quiet) { const d = IV.def(it); return !!d && IV.addParts(P, d.rarity, it.n || 1, quiet); };
-  IV.countAll = (P, type, id) => (type === 'part' ? IV.partCount(P, partR(id)) : IV.pcs(P).reduce((n, c) => n + IV.count(c, type, id), 0));
-  IV.takeAll = function (P, type, id, n) { if (type === 'part') return IV.takeParts(P, partR(id), n); n = n || 1; for (const c of IV.pcs(P)) { while (n > 0 && IV.count(c, type, id) > 0) { IV.take(c, type, id, 1); n--; } } return n <= 0; };
+  IV.countAll = (P, type, id) => IV.pcs(P).reduce((n, c) => n + IV.count(c, type, id), 0);
+  IV.takeAll = function (P, type, id, n) { n = n || 1; for (const c of IV.pcs(P)) { while (n > 0 && IV.count(c, type, id) > 0) { IV.take(c, type, id, 1); n--; } } return n <= 0; };
   IV.clearItems = function (P, grenade) {
     for (const c of IV.pcs(P)) c.items = c.items.filter((o) => !(o.type === 'item' && G.ITEM_BY_ID[o.id] && (G.ITEM_BY_ID[o.id].cat === 'grenade') === !!grenade));
   };
   // put something with the player: its special slot first (if there is room), the bag for the rest. returns how many did NOT fit
   IV.stow = function (P, it) {
-    if (it.type === 'part' && P.bag) return IV.addPartItem(P, it) ? 0 : it.n;
     const k = IV.specOf(it);
     if (k && P.spec) {
       const list = [P.spec[k]];
@@ -549,7 +523,6 @@
     Object.defineProperty(P.spec.h, 'mask', { get: () => (P.kits > 0 ? ['XXX.'] : null) });
     P.equip = { head: null, chest: null, legs: null, hands: null, feet: null };
     P.armLock = {};
-    P.parts = {};
     P.over = [];
   };
   // count views used everywhere else
@@ -659,23 +632,29 @@
   // (a weapon's forge levels from an old save, gun.lv / gun.forge, are left behind: there is no forging any more)
   const unforged = (g) => { const c = Object.assign({}, g); delete c.lv; delete c.forge; return c; };
   IV.de = (o) => IV.make(o.t, o.id, o.n, Object.assign({ x: o.x, y: o.y, rot: !!o.r, ench: o.e, main: o.m }, (o.d !== undefined && o.d !== null ? { dur: o.d } : {}), o.g ? { gun: unforged(o.g) } : {}, o.b ? { broken: true } : {}, o.rr ? { rr: o.rr } : {}, o.a ? { auto: true } : {}, o.o ? { off: o.o } : {}));
-  IV.snap = (P) => ({ bag: P.bag.items.map(IV.ser), spec: Object.fromEntries(Object.entries(P.spec || {}).map(([k, c]) => [k, c.items.map(IV.ser)])), equip: Object.fromEntries(Object.entries(P.equip).map(([k, v]) => [k, v ? IV.ser(v) : null])), parts: Object.assign({}, P.parts || {}), over: (P.over || []).map(IV.ser), lock: Object.keys(P.armLock || {}).filter((k) => IV.locked(P, k)) });
+  IV.snap = (P) => ({ bag: P.bag.items.map(IV.ser), spec: Object.fromEntries(Object.entries(P.spec || {}).map(([k, c]) => [k, c.items.map(IV.ser)])), equip: Object.fromEntries(Object.entries(P.equip).map(([k, v]) => [k, v ? IV.ser(v) : null])), over: (P.over || []).map(IV.ser), lock: Object.keys(P.armLock || {}).filter((k) => IV.locked(P, k)) });
+  // the weapon parts a run saved before 2026-12 still holds (three of a rarity raised a weapon at a bench: there are none any more): sold as
+  // the run loads, each at what the pawnbroker gave for one (P.partCoins, game.js applyPlayerSnap pays it). They were a count by rarity,
+  // in older saves things in the bag, 'pt_rare' or, older yet, 'pt_sg_rare'
+  const PART_PAY = { common: 25, uncommon: 40, rare: 60, epic: 85, legendary: 125 };
+  const sellPart = (P, id, n) => { P.partCoins = (P.partCoins || 0) + (PART_PAY[String(id).split('_').pop()] || 0) * Math.max(0, +n || 0); };
+  // (those a save has outside the bag, haul.js H.save: still on their way to you, or in your box by the gates - put with it, to be sold with the rest)
+  IV.oldParts = function (d, owed, box) { if (d.invGrid) d.invGrid.out = (owed || []).map((o) => o[0]).concat((box && box.it) || []).filter((o) => o && o.t === 'part'); };
   IV.load = function (P, d) {
     IV.setupPlayer(P);
+    const retired = (o) => { if (o.t === 'part') sellPart(P, o.id, o.n || 1); const pr = o.t === 'item' && G.RETIRED_ITEMS && G.RETIRED_ITEMS[o.id]; if (pr) P.retiredCoins = (P.retiredCoins || 0) + Math.round(pr * 0.5) * (o.n || 1); };
     if (d && Array.isArray(d.lock)) for (const k of d.lock) if (G.ARMOR_SLOT_BY_ID[k]) P.armLock[k] = true;
     if (d && Array.isArray(d.over)) P.over = d.over.filter((o) => IV.def({ type: o.t, id: o.id })).map(IV.de);
-    if (d && d.parts) for (const r in d.parts) { const n = +d.parts[r] || 0; if (n > 0 && partR(r)) P.parts[r] = (P.parts[r] || 0) + n; }
+    if (d && d.parts) for (const r in d.parts) sellPart(P, r, d.parts[r]);
+    if (d) for (const L of [d.over, d.out]) if (Array.isArray(L)) for (const o of L) if (!IV.def({ type: o.t, id: o.id })) retired(o);
     if (d && d.bag) {
-      const retired = (o) => { const pr = o.t === 'item' && G.RETIRED_ITEMS && G.RETIRED_ITEMS[o.id]; if (pr) P.retiredCoins = (P.retiredCoins || 0) + Math.round(pr * 0.5) * (o.n || 1); };
-      // a run saved when parts still lay in the bag (and had a kind of weapon too): each becomes a part of its rarity in the count
-      const oldPart = (o) => { if (o.t !== 'part') return false; const pd = IV.def({ type: 'part', id: o.id }); if (pd) P.parts[pd.rarity] = (P.parts[pd.rarity] || 0) + (o.n || 1); return true; };
       // (each where it lay, when that is free in this bag; the rest after, wherever there is room)
       const late = [];
-      for (const o of d.bag) { if (oldPart(o)) continue; if (!IV.def({ type: o.t, id: o.id })) { retired(o); continue; } const it = IV.de(o); if (IV.fitsAt(P.bag, it, it.x, it.y, it.rot)) P.bag.items.push(it); else late.push(it); }
+      for (const o of d.bag) { if (!IV.def({ type: o.t, id: o.id })) { retired(o); continue; } const it = IV.de(o); if (IV.fitsAt(P.bag, it, it.x, it.y, it.rot)) P.bag.items.push(it); else late.push(it); }
       // (a pocket that is no more - the second consumable pocket, key 5, of before the flask: what was in it goes to the bag, and what the
       // bag has no room for is sold, IV.value, rather than lost: P.soldCoins, game.js applyPlayerSnap pays it)
       const gone = [];
-      for (const k in d.spec || {}) for (const o of d.spec[k]) { if (oldPart(o)) continue; if (!IV.def({ type: o.t, id: o.id })) { retired(o); continue; } const it = IV.de(o); if (!P.spec[k]) { gone.push(it); continue; } if ((!P.spec[k].accept || P.spec[k].accept(it)) && IV.fitsAt(P.spec[k], it, it.x, it.y, it.rot)) P.spec[k].items.push(it); else late.push(it); } // (a thing that no longer belongs in that slot, e.g. the forge hammer turned bag tool, goes to the bag)
+      for (const k in d.spec || {}) for (const o of d.spec[k]) { if (!IV.def({ type: o.t, id: o.id })) { retired(o); continue; } const it = IV.de(o); if (!P.spec[k]) { gone.push(it); continue; } if ((!P.spec[k].accept || P.spec[k].accept(it)) && IV.fitsAt(P.spec[k], it, it.x, it.y, it.rot)) P.spec[k].items.push(it); else late.push(it); } // (a thing that no longer belongs in that slot, e.g. the forge hammer turned bag tool, goes to the bag)
       for (const k in d.equip || {}) if (d.equip[k] && G.ARMOR_BY_ID[d.equip[k].id]) P.equip[k] = IV.de(d.equip[k]);
       IV.noAuto = true;
       try { for (const it of late) { const n = IV.stow(P, it); if (n > 0) { it.n = n; IV.overflow(P, it); } } } finally { IV.noAuto = false; }
@@ -883,7 +862,7 @@
     G.save.mark('items', gr.it.id);
     IV.unground(gr);
     const d = IV.def(gr.it); G.sfx.ui('select');
-    if (gr.it.type !== 'part') G.ui.toastSmall(`${d.icon} ${d.name} を拾った`); // (a part has already said where it went)
+    G.ui.toastSmall(`${d.icon} ${d.name} を拾った`);
     return true;
   };
   IV.reset = function () { IV.corpses = []; IV.ground = []; IV.openCont = null; LOOKS.clear(); };

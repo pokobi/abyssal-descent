@@ -37,7 +37,7 @@
     // (rekindle: every skill's and the ultimate's cooldown to 0 - abilities.js; not drunk while none of them is cooling down)
     ['u_spirit', 'util', '火酒', '🍶', 'legendary', 360, '喉を焼く古い酒。全てのスキルとアルティメットのクールタイムを0にする。', { rekindle: true }],
     // repair kit: not a pocket item - it is dragged onto an armour piece on the inventory screen (see js/invui.js)
-    // the chisel: a bag tool as the repair kit is, dropped on a weapon - one rarity up, as a bench's parts do (parts.js PT.lift)
+    // the chisel: a bag tool as the repair kit is, dropped on a weapon - one rarity up (chisel.js)
     // the armourer's box: the repair kit's better - the whole durability, and one re-roll of that piece for nothing (invui.js boxOn)
     ['u_chisel', 'util', '金剛砥石', '⚒️', 'mythic', 1800, 'どんな刃も研ぎ直せる砥石。インベントリで武器にドラッグ＆ドロップするとレアリティが1つ上がる（レジェンダリーまで）。', { chisel: true }],
     ['u_repair', 'util', 'リペアキット', '🛠️', 'epic', 380, '携帯用の修理道具。インベントリで防具にドラッグ＆ドロップすると耐久+150（最大値まで）。', { repair: 150 }],

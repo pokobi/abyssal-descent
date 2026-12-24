@@ -84,10 +84,10 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   float rv = 1. - smoothstep(.045, .075, length(vec2(qx, qy - .62)));
   h = .16 + .5 * t + .07 * ridge * t + .1 * bev + rv * .12;
   float n1 = fbm(uv, 5., 3.), n2 = vnoise(uv * 160., 160., 8.), pat = smoothstep(.5, .85, fbm(uv, 4., 5.));
-  vec3 c = vec3(.66, .6, .5) * (.8 + (idv - .5) * .32 + (n1 - .5) * .14);
-  c = mix(c, vec3(.34, .28, .22), pat * .45);
+  vec3 c = vec3(.56, .66, .57) * (.8 + (idv - .5) * .32 + (n1 - .5) * .14);
+  c = mix(c, vec3(.24, .31, .25), pat * .45);
   c *= .62 + .38 * bev; c += (1. - bev) * .14 * t;
-  c = mix(c, vec3(.52, .46, .38), rv * .6);
+  c = mix(c, vec3(.5, .5, .4), rv * .6);
   col = S(c); rough = .4 + (n2 - .5) * .16 + pat * .25 + (1. - t) * .12; metal = 1.;
 }`];
     // a padded coat's quilting: channels stitched down it, puffed between the seams, a close weave, dirt in patches
@@ -128,7 +128,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   const COL = {
     linen: CC(0x8e8068), wool: CC(0x5e4e3c), woolD: CC(0x3a3028), quilt: CC(0x7c705c), wrap: CC(0x6e6250), mud: CC(0x3a3026), fade: CC(0x8a8478),
     lea: CC(0x56402c), leaD: CC(0x30231a), leaL: CC(0x725436), hide: CC(0x4a3826),
-    steel: CC(0x5c6065), steelD: CC(0x43474c), iron: CC(0x3c3d40), mail: CC(0x8c9096), scale: CC(0x787062), brass: CC(0x86693c), rust: CC(0x553624), grime: CC(0x221e1b),
+    steel: CC(0x5c6065), steelD: CC(0x43474c), iron: CC(0x3c3d40), mail: CC(0x8c9096), scale: CC(0x80807a), brass: CC(0x86693c), rust: CC(0x553624), grime: CC(0x221e1b),
     trim: CC(0xaaa292), cord: CC(0x7a6c52),
   };
   const _c = new THREE.Color();
@@ -305,6 +305,10 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     const r = (dy > 0 ? rs : rt) + (disp ? disp(a, v, y) : 0);
     return [cx + r * Math.sin(a) * (1 + 0.04 * Math.sin(a)), y, r * Math.cos(a) * 1.04];
   };
+  // the open end of a sleeve or a bracer closed round the arm in it: its dark lining, turned in from the edge (rx, rz) to the arm (r1)
+  const lining = (b, bone, role, y, rx, rz, cx, cz, r1, col) => b.sheet(bone, role, (u, v) => { const a = (u - 0.5) * TAU, k = 1 - v; return [cx + (r1 * v + rx * k) * Math.sin(a), y + 0.004 + 0.014 * v, cz + (r1 * v + rz * k) * Math.cos(a)]; }, { nu: 24, nv: 2, closedU: true, th: 0.002, tile: [0.12, 0.12], c: V3(cx, y + 0.3, cz), col: (u, v) => arr(col, 0.5 - 0.35 * v) });
+  // the same under the lames on the outside of an arm: as far round as they go
+  const under = (b, a, r0, r1, y, cx) => b.sheet('S', 'lea', (u, v) => { const ph = (u - 0.5) * 2 * a, r = r0 + (r1 - r0) * v; return [cx + r * Math.cos(ph), y + 0.012 * v, r * 1.04 * Math.sin(ph)]; }, { nu: 18, nv: 2, th: 0.002, tile: [0.12, 0.12], c: V3(cx, y + 0.3, 0), col: (u, v) => arr(COL.grime, 0.6 - 0.35 * v) });
   // a curtain round a thigh (hip frame): from a0 to a1 (0 ahead, pi/2 out), y0 down to y1, r0 to r1
   const skirtF = (a0, a1, y0, y1, r0, r1, disp) => (u, v) => {
     const a = a0 + (a1 - a0) * u, y = y0 + (y1 - y0) * v, r = r0 + (r1 - r0) * Math.pow(v, 0.8) + (disp ? disp(a, v) : 0);
@@ -473,14 +477,15 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     const fe = (t) => { const A = kc().at(f, 0.5 + 0.075 / TAU, 0.02 + t * 0.92); return { p: A.p, n: A.n }; };
     b.band('C', 'quilt', fe, 0.026, 0.004, 30, { us: [0, 0.2, 0.5, 0.8, 1], crown: 0.0025, col: (u, v, p, n) => clc(p, n, COL.quilt, 0, 0.95) });
     for (let k = 0; k < 5; k++) { const A = fe(0.12 + k * 0.19); b.block('C', 'lea', A.p.clone().addScaledVector(A.n, 0.007), A.n, V3(1, 0, 0), 0.028, 0.008, 0.008, lec(A.p, 0.02, COL.leaD)); }
-    // the collar: a quilted band standing round the neck, bound at its top
-    const col = (u, v) => { const q = f(u, 0.985), k = 1.08 - 0.05 * v; return [q[0] * k, q[1] - 0.012 + v * 0.06, (q[2] - 0.005) * k + 0.005]; };
+    // the collar: a quilted band standing round the neck, dipping under the chin, bound at its top
+    const col = (u, v) => { const q = f(u, 0.985), k = 1.08 - 0.05 * v; return [q[0] * k, q[1] - 0.012 + v * (0.06 - 0.036 * ksm(0.01, 0.075, q[2])), (q[2] - 0.005) * k + 0.005]; };
     b.sheet('C', 'quilt', col, { nu: 48, nv: 4, closedU: true, th: 0.006, rim: 0.008, tile: [0.12, 0.3], c: V3(0, 0.55, 0), col: (u, v, p, n) => clc(p, n, COL.quilt, 0, 0.92) });
     b.band('C', 'trim', (t) => { const A = kc().at(col, t, 1); return { p: A.p.clone().add(V3(0, -0.004, 0)), n: A.n }; }, 0.012, 0.005, 48, { col: () => arr(COL.trim, 0.85) });
     // the sleeves
     const sl = sleeveF(0.082, 0.064, -0.28, 0.002, (a, v) => 0.003 * Math.sin(a * 6 + v * 4) * v);
     b.sheet('S', 'quilt', sl, { nu: 40, nv: 22, closedU: true, th: 0.006, rim: 0.01, edges: { v0: false }, tile: [0.2, 0.3], c: SC, col: (u, v, p, n) => clc(p, n, COL.quilt, 0) });
     b.band('S', 'trim', (t) => { const A = kc().at(sl, t, 0.985); return { p: A.p, n: A.n }; }, 0.016, 0.005, 40, { col: () => arr(COL.trim, 0.85) });
+    lining(b, 'S', 'quilt', -0.28, 0.062, 0.064, 0.002, 0, 0.04, COL.woolD);
     // the waist and the skirt
     const wf = waistF(0.026, 0.115, -0.07, 0.012);
     b.sheet('B', 'quilt', wf, { nu: 80, nv: 10, closedU: true, th: 0.006, rim: 0.01, tile: [0.24, 0.3], c: BC, col: (u, v, p, n) => clc(p, n, COL.quilt, 0) });
@@ -529,9 +534,11 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       b.sheet('S', 'lea', lf, { nu: 18, nv: 4, th: 0.004, rim: 0.006, tile: [0.16, 0.16], c: V3(0, -0.1, 0), col: (u, v, p) => lec(p, Math.min(1 - v, v, (0.5 - Math.abs(u - 0.5)) * 2) * 0.06) });
       for (const u of [0.05, 0.95]) { const A = kc().at(lf, u, 0.3); A.p.addScaledVector(A.n, 0.004); b.stud('S', 'fit', A, 0.004, 0.0025, stc(A.p, 0.05, COL.brass)); }
     }
+    under(b, 1.6, 0.1, 0.066, -0.18, 0.006);
     b.band('S', 'lea', (t) => { const a = (t - 0.5) * TAU; return { p: V3(0.074 * Math.sin(a) + 0.004, -0.19, 0.078 * Math.cos(a)), n: V3(Math.sin(a), 0, Math.cos(a)) }; }, 0.016, 0.0035, 28, { col: (u, v, p) => lec(p, 0.02, COL.leaD) });
     // a sleeve of the jerkin under the spaulders (the shirt below shows from the elbow)
     b.sheet('S', 'lea', sleeveF(0.086, 0.064, -0.2, 0.005), { nu: 32, nv: 14, closedU: true, th: 0.004, rim: 0.006, edges: { v0: false }, tile: [0.16, 0.16], c: SC, col: (u, v, p) => lec(p, (1 - v) * 0.2, COL.hide) });
+    lining(b, 'S', 'lea', -0.2, 0.063, 0.065, 0.005, 0, 0.046, COL.leaD);
     // the jerkin's skirt to the hips, a belt over it, tassets of two lames over each thigh
     b.sheet('B', 'lea', waistF(0.028, 0.115, -0.05, 0.008), { nu: 80, nv: 8, closedU: true, th: 0.004, rim: 0.008, tile: [0.16, 0.16], c: BC, col: (u, v, p) => lec(p, v * 0.1, COL.hide) });
     belt(b, 0.04, 0.075, 0.038, COL.iron);
@@ -548,9 +555,10 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     for (const v of [0.012, 0.988]) b.band('C', 'lea', (t) => { const A = kc().at(f0, t, v); return { p: A.p, n: A.n }; }, 0.018, 0.005, 96, { crown: 0.001, col: (u, vv, p) => lec(p, 0, COL.leaD, 1.05) });
     b.band('C', 'lea', (t) => { const A = kc().at(f0, 0.5, 0.012 + t * 0.976); return { p: A.p, n: A.n }; }, 0.02, 0.005, 30, { crown: 0.0012, col: (u, vv, p) => lec(p, 0, COL.leaD, 1.05) });
     for (let k = 0; k < 6; k++) { const A = kc().at(f0, 0.5, 0.1 + k * 0.15); A.p.addScaledVector(A.n, 0.006); b.stud('C', 'fit', A, 0.006, 0.0035, stc(A.p, 0.05, COL.brass)); }
-    const sl = sleeveF(0.094, 0.076, -0.18, 0.008);
+    const sl = sleeveF(0.094, 0.071, -0.18, 0.007);
     b.sheet('S', 'scale', sl, { nu: 40, nv: 16, closedU: true, th: 0.005, rim: 0.008, edges: { v0: false }, tile: [0.24, 0.2], c: SC, col: (u, v, p) => stc(p, 0.05, COL.scale) });
     b.band('S', 'lea', (t) => { const A = kc().at(sl, t, 0.985); return { p: A.p, n: A.n }; }, 0.016, 0.005, 40, { col: (u, v, p) => lec(p, 0, COL.leaD) });
+    lining(b, 'S', 'lea', -0.18, 0.07, 0.072, 0.007, 0, 0.048, COL.leaD);
     const wf0 = waistF(0.03, 0.115, -0.07, 0.01), wf = (u, v) => wf0(u, 1 - v);
     b.sheet('B', 'scale', wf, { nu: 80, nv: 8, closedU: true, th: 0.005, rim: 0.008, tile: [0.28, 0.24], c: BC, col: (u, v, p) => stc(p, 0.05, COL.scale) });
     belt(b, 0.044, 0.09, 0.034, COL.brass);
@@ -565,6 +573,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     const sl = sleeveF(0.09, 0.068, -0.2, 0.006, (a, v) => 0.002 * Math.sin(a * 9) * v);
     b.sheet('S', 'mail', sl, { nu: 40, nv: 18, closedU: true, th: 0.003, rim: 0.004, edges: { v0: false }, tile: [0.22, 0.22], c: SC, col: (u, v, p) => stc(p, 0.05, COL.mail) });
     b.sheet('S', 'pad', tubeF(-0.17, -0.235, K0(0.064), K0(0.068)), { nu: 28, nv: 3, closedU: true, th: 0.006, rim: 0.006, tile: [0.06, 0.06], c: V3(0, -0.2, 0), col: (u, v, p, n) => clc(p, n, COL.trim, 0, 0.9) });
+    lining(b, 'S', 'pad', -0.235, 0.063, 0.067, 0, 0, 0.044, COL.woolD);
     b.sheet('B', 'mail', waistF(0.024, 0.115, -0.07, 0.01), { nu: 80, nv: 10, closedU: true, th: 0.003, rim: 0.004, tile: [0.26, 0.26], c: BC, col: (u, v, p) => stc(p, 0.05, COL.mail) });
     belt(b, 0.036, 0.085, 0.036, COL.iron);
     skirts(b, 'mail', 0.032, -0.24, 0.126, 0.144, [0.22, 0.22], (u, v, p) => stc(p, 0.05, COL.mail), null);
@@ -612,6 +621,8 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       for (const u of [0.03, 0.5, 0.97]) { const A = KC.at(lf, u, 0.32); b.stud('S', 'fit', A, 0.0042, 0.0026, stc(A.p, 0.05, COL.iron)); }
     }
     b.sheet('S', 'steel', tubeF(-0.2, -0.29, K0(0.066), K0(0.068), null, 0), { nu: 20, nv: 3, closedU: true, th: 0.002, rim: 0.004, tile: [0.3, 0.3], c: V3(0, -0.25, 0), col: (u, v, p) => stc(p, Math.min(v, 1 - v) * 0.09) });
+    lining(b, 'S', 'steel', -0.29, 0.065, 0.067, 0, 0, 0.038, COL.grime);
+    under(b, 1.5, 0.105, 0.062, -0.23, 0.005);
     for (const u of [0.34, 0.42, 0.5, 0.58, 0.66]) { const A = KC.at(copF, u, 0.9); b.stud('S', 'fit', A, 0.005, 0.003, stc(A.p, 0.05, COL.brass)); }
   }
 
@@ -723,12 +734,14 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     b.band('N', 'lea', (t) => { const A = kc().at(cf, t, 0.03); return { p: A.p, n: A.n }; }, 0.008, 0.0035, 26, { col: (u, v, p) => lec(p, 0, COL.leaD) });
     const br = tubeF(-0.09, -0.2, (v) => 0.058 - 0.006 * v, (v) => 0.064 - 0.006 * v, null, 0.003);
     b.sheet('E', 'lea', br, { nu: 26, nv: 6, closedU: true, th: 0.004, rim: 0.006, tile: [0.14, 0.14], c: ELC, col: (u, v, p) => lec(p, Math.min(v, 1 - v) * 0.11, COL.hide) });
+    lining(b, 'E', 'lea', -0.2, 0.051, 0.057, 0, 0.003, 0.038, COL.leaD);
     for (let k = 0; k < 4; k++) b.band('E', 'lea', (t) => { const y = -0.1 - k * 0.026 - t * 0.022, x = -0.064 + 0.002 * t, z = 0.004 + (t - 0.5) * 0.026; return { p: V3(x, y, z), n: V3(-1, 0, 0) }; }, 0.004, 0.0025, 3, { col: () => arr(COL.cord, 0.8) });
   };
   // scale: vambraces of scales on leather with a steel cop at the elbow, scales over the backs of the leather gloves
   P.hands.scale = (b) => {
     const KC = kc(), vb0 = tubeF(-0.05, -0.27, (v) => 0.062 - 0.014 * v, (v) => 0.068 - 0.016 * v, null, 0.003), vb = (u, v) => vb0(u, v);
     b.sheet('E', 'scale', vb, { nu: 26, nv: 10, closedU: true, th: 0.004, rim: 0.006, tile: [0.16, 0.16], c: ELC, col: (u, v, p) => stc(p, 0.05, COL.scale) });
+    lining(b, 'E', 'lea', -0.27, 0.047, 0.051, 0, 0.003, 0.031, COL.leaD);
     for (const v of [0.015, 0.985]) b.band('E', 'lea', (t) => { const A = KC.at(vb, t, v); return { p: A.p, n: A.n }; }, 0.012, 0.004, 26, { col: (u, vv, p) => lec(p, 0, COL.leaD) });
     const cou = capF(V3(0.01, -0.005, -0.02), V3(0.5, -0.05, -0.86), [0.044, 0.062], 1.05);
     b.sheet('E', 'steel', cou, { nu: 18, vs: KC_ends(6, 0.6, 'hi'), closedU: true, th: 0.0022, rim: 0.004, edges: { v0: false }, tile: [0.3, 0.3], c: V3(0, -0.02, 0), col: (u, v, p) => stc(p, (1 - v) * 0.065) });
@@ -740,6 +753,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   P.hands.chain = (b) => {
     const sl = tubeF(0.01, -0.285, (v) => ktab([[0, 0.058], [0.35, 0.062], [1, 0.05]], v), (v) => ktab([[0, 0.062], [0.35, 0.068], [1, 0.054]], v), null, 0.003, (a, v) => 0.0015 * Math.sin(a * 8 + v * 30));
     b.sheet('E', 'mail', sl, { nu: 28, nv: 16, closedU: true, th: 0.003, rim: 0.004, tile: [0.2, 0.2], c: ELC, col: (u, v, p) => stc(p, 0.05, COL.mail) });
+    lining(b, 'E', 'mail', -0.285, 0.049, 0.053, 0, 0.003, 0.031, COL.grime);
     b.band('N', 'lea', (t) => { const a = (t - 0.5) * TAU; return { p: V3(0.047 * Math.sin(a), 0.012, 0.045 * Math.cos(a)), n: V3(Math.sin(a), 0, Math.cos(a)) }; }, 0.014, 0.004, 28, { col: (u, v, p) => lec(p, 0.01, COL.leaD) });
     const A = { p: V3(-0.049, 0.012, 0), n: V3(-1, 0, 0) }; b.block('N', 'fit', A.p, A.n, V3(0, 0, 1), 0.016, 0.004, 0.018, arr(COL.iron));
   };
@@ -758,8 +772,9 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     b.sheet('E', 'steel', cou, { nu: 18, vs: KC_ends(6, 0.6, 'hi'), closedU: true, th: 0.0022, rim: 0.004, edges: { v0: false }, tile: [0.3, 0.3], c: V3(0, -0.02, 0), col: (u, v, p) => stc(p, (1 - v) * 0.07) });
     b.sheet('E', 'steel', fan, { nu: 16, vs: KC_ends(5, 0.6, 'hi'), closedU: true, th: 0.002, rim: 0.004, edges: { v0: false }, tile: [0.3, 0.3], c: V3(0.046, -0.01, 0), col: (u, v, p) => stc(p, (1 - v) * 0.08) });
     { const A = KC.at(fan, 0, 0); b.stud('E', 'fit', A, 0.006, 0.003, stc(A.p, 0.05, COL.brass)); }
-    const vam = tubeF(-0.045, -0.268, (v) => 0.058 - 0.012 * v + 0.007 * (1 - ksm(0, 0.15, v)), (v) => 0.062 - 0.015 * v + 0.007 * (1 - ksm(0, 0.15, v)), null, 0, (a, v) => bead(Math.min(v, 1 - v) * 0.22, 0.003, 0.004));
+    const vam = tubeF(-0.045, -0.268, (v) => 0.0625 - 0.0165 * v + 0.005 * (1 - ksm(0, 0.15, v)), (v) => 0.0665 - 0.0195 * v + 0.005 * (1 - ksm(0, 0.15, v)), null, 0, (a, v) => bead(Math.min(v, 1 - v) * 0.22, 0.003, 0.004));
     b.sheet('E', 'steel', vam, { nu: 22, vs: KC_ends(8, 0.7, 'both'), closedU: true, th: 0.002, rim: 0, tile: [0.3, 0.3], c: ELC, col: (u, v, p) => stc(p, Math.min(v, 1 - v) * 0.22) });
+    lining(b, 'E', 'lea', -0.268, 0.045, 0.047, 0, 0, 0.031, COL.leaD);
     for (const v of [0.34, 0.76]) { b.band('E', 'lea', (t) => { const A = KC.at(vam, t, v); return { p: A.p, n: A.n }; }, 0.014, 0.0022, 22, { col: (u, vv, p) => lec(p, 0.02, COL.leaD) }); const A = KC.at(vam, 0, v); b.block('E', 'fit', A.p.clone().addScaledVector(A.n, 0.003), A.n, V3(0, 1, 0), 0.018, 0.004, 0.02, arr(COL.iron)); }
   };
 
@@ -995,51 +1010,12 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     for (const bone of bones) for (const c of bone.children) if (c.isMesh && c.material === m0) { S.swap.push([c, c.material]); c.material = m; }
   }
 
-  // ---- the head worn under a helm: a face of the class's (carved like the sniper's and the swordsman's, avatar.js faceB), open ----
-  const CF = {
-    soldier: { P: { jaw: 1.0, chin: 1.0, br: 1.1, nl: 1.0, nw: 0.9, lp: 0.8, hol: 0.8 }, skin: 0x7e6c63, iris: 0x3a4a3e, brow: 0x3a2c20, stub: 0.45 },
-    assault: { P: { jaw: 1.04, chin: 0.98, br: 1.14, nl: 1.02, nw: 0.96, lp: 0.78, hol: 1.0 }, skin: 0x8a7468, iris: 0x2e2418, brow: 0x221a14, stub: 0.75 },
-    sniper: { P: { ck: 0.95, jaw: 0.94, jw: 0.017, chin: 0.92, br: 1.12, nl: 1.04, nw: 0.92, lp: 0.9, hol: 1.2 }, skin: 0xae8672, iris: 0x4a5660, brow: 0x3a2e24, stub: 0.15 },
-    blade: { P: { ck: 0.98, jaw: 1.0, jw: 0.019, chin: 1.04, br: 1.06, nl: 0.97, nw: 0.84, wing: 0.78, lp: 0.74, hol: 0.3, sock: 0.86, iris: 0.89 }, skin: 0x9e7864, iris: 0x2e2016, brow: 0x2a2119, stub: 0.6 },
-    heavy: { P: { jaw: 1.08, jw: 0.021, chin: 1.06, br: 1.16, nl: 1.06, nw: 1.0, lp: 0.8, hol: 0.5 }, skin: 0x9a7460, iris: 0x4a4038, brow: 0x3a2a1e, stub: 0.85 },
-    mage: { P: { ck: 0.92, jaw: 0.92, chin: 0.96, br: 1.04, nl: 1.08, nw: 0.88, lp: 0.7, hol: 1.4 }, skin: 0x98806f, iris: 0x5a5048, brow: 0x8a847c, beard: 0x7e7870 },
-    grenadier: { P: { jaw: 1.02, chin: 1.0, br: 1.1, nl: 0.98, nw: 0.94, lp: 0.82, hol: 0.7 }, skin: 0x85624f, iris: 0x3a3024, brow: 0x2e241a, stub: 0.55, soot: 1 },
-  };
-  const lin = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
-  const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-  function faceOf(cls) {
-    const F = CF[cls] || CF.soldier, Bk = G.avatar.B, P2 = Object.assign({}, FACE0, F.P), sk = lin(F.skin), bd = F.beard ? lin(F.beard) : null;
-    const face = Bk.faceB('al_' + (CF[cls] ? cls : 'soldier'), P2, (x, y) => y > -0.085, (x, y, z) => {
-      const ax = Math.abs(x), n = nz2(x * 9, y * 9, z * 9);
-      let c = sk.map((v) => v * (0.93 + n * 0.07));
-      const red = Math.max(Math.exp(-((x / 0.014) ** 2) - (((y - 0.088) / 0.016) ** 2)), 0.8 * Math.exp(-(((ax - 0.05) / 0.02) ** 2) - (((y - 0.098) / 0.016) ** 2)), 0.7 * Math.exp(-(((ax - 0.1) / 0.012) ** 2) - (((y - 0.112) / 0.03) ** 2)));
-      c = mix3(c, [c[0] * 1.08, c[1] * 0.86, c[2] * 0.8], red * 0.25);
-      const lip = Math.exp(-((x / 0.02) ** 2) - (((y - 0.055) / 0.008) ** 2)) * ksm(0.085, 0.095, z);
-      const btop = 0.07 + 0.45 * Math.max(0, ax - 0.03) - Math.max(0, 0.03 - ax) * 0.4, beard = ksm(btop + 0.008, btop - 0.008, y) * ksm(-0.035, 0.005, z) * (1 - lip) * (1 - 0.55 * ksm(0.02, -0.04, y));
-      if (bd) c = mix3(c, bd.map((v) => v * (0.85 + 0.2 * nz(x * 50, y * 50, z * 50))), Math.min(1, beard * 1.4) * (1 - 0.3 * ksm(0.045, 0.08, ax)));
-      else c = mix3(c, [c[0] * 0.74, c[1] * 0.71, c[2] * 0.68], beard * (F.stub || 0) * (0.8 + 0.1 * nz(x * 40, y * 40, z * 40)) * (1 - 0.45 * ksm(0.045, 0.08, ax)));
-      c = mix3(c, [c[0] * 0.86, c[1] * 0.7, c[2] * 0.68], lip * 0.8);
-      if (F.soot) c = c.map((v) => v * (1 - 0.45 * Math.max(0, nz2(x * 6 + 2, y * 6, z * 6 + 1))));
-      c = mix3(c, c.map((v) => v * 0.9), Math.exp(-(((ax - 0.061) / 0.016) ** 2) - (((y - 0.08) / 0.014) ** 2)) * 0.45);
-      // (a grey of grime over it, as the class's own face has: without it the skin read warmer than the bare head beside it)
-      const L = 0.3 * c[0] + 0.55 * c[1] + 0.15 * c[2];
-      return mix3(c, [L, L, L], 0.16);
-    });
-    return { face, F, P: P2 };
-  }
+  // the head under a helm: the man's own (avatar.js MEN), bare already but for the heavy's, whose great helm hid it; the helm sits a
+  // little lower on a true head than on the common one it was made on
   function headOf(J, S) {
-    const cls = CF[J.dressCls] ? J.dressCls : 'soldier', Bk = G.avatar.B, H = faceOf(cls), mc = J.alMats || (J.alMats = {});
-    const g = new THREE.Group(); g.userData.al = 1; J.head.add(g); S.groups.push(g);
-    const mk = (geo, m) => { const o = new THREE.Mesh(geo, m); o.castShadow = true; o.frustumCulled = false; o.userData.al = 1; g.add(o); return o; };
-    // (the class's own skin where it has one, avatar.js kit: the face under a helm lit as the bare one is)
-    const skin = J.kaSkin || mc.skin || (mc.skin = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.76 }));
-    if (H.face) mk(H.face.g, skin);
-    const eye = mc.eye || (mc.eye = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.18 }));
-    mk(Bk.eyesB(H.F.iris, H.P, H.F.skin), eye);
-    if (H.face) {
-      const T = { V3: (x, y, z) => new THREE.Vector3(x, y, z), dm: (gg, geo, m) => mk(geo, m), plain: (k, col) => mc['brow' + col] || (mc['brow' + col] = new THREE.MeshStandardMaterial({ color: col, roughness: 0.95 })) };
-      Bk.browsB(T, g, H.face.fn, H.F.brow, 0.0001 * (1 + Object.keys(CF).indexOf(cls)), 0.0011);
-    }
+    const h = S.hold[J.head.uuid]; if (h) h.position.set(0, -0.02, 0.004);
+    if (J.near || J.menOn) return;
+    const o = G.avatar.Men.mesh(J, J.dressCls); if (o) { const g = new THREE.Group(); g.userData.al = 1; g.add(o); J.head.add(g); S.groups.push(g); }
   }
 
   function holder(S, bone, mirror) {
@@ -1095,8 +1071,8 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   const FPL = {
     // [texture, colour, roughness, metalness, role]
     glove: { cloth: [null, 0x6a5e4c, 0.95, 0, 'cloth'], leather: [null, 0x5e4430, 0.72, 0, 'glove'], scale: [null, 0x46342a, 0.72, 0, 'glove'], chain: [null, 0x7a7e84, 0.5, 0.75, 'mail'], plate: [null, 0x50545a, 0.5, 0.85, 'steel'] },
-    bracer: { cloth: ['wool', 0x6e6250, 1, 0, 'cloth'], leather: ['leather', 0x56402c, 0.85, 0, 'lea'], scale: ['al_scale', 0x7a7264, 1, 1, 'scale'], chain: ['al_mail', 0x8c9096, 1, 1, 'mail'], plate: ['steel', 0x5c6065, 0.58, 0.8, 'steel'] },
-    sleeve: { cloth: ['al_quilt', 0x837358, 1, 0, 'quilt'], leather: ['leather', 0x56402c, 0.85, 0, 'lea'], scale: ['al_scale', 0x7a7264, 1, 1, 'scale'], chain: ['al_mail', 0x8c9096, 1, 1, 'mail'], plate: ['steel', 0x5c6065, 0.58, 0.8, 'steel'] },
+    bracer: { cloth: ['wool', 0x6e6250, 1, 0, 'cloth'], leather: ['leather', 0x56402c, 0.85, 0, 'lea'], scale: ['al_scale', 0x80807a, 1, 1, 'scale'], chain: ['al_mail', 0x8c9096, 1, 1, 'mail'], plate: ['steel', 0x5c6065, 0.58, 0.8, 'steel'] },
+    sleeve: { cloth: ['al_quilt', 0x837358, 1, 0, 'quilt'], leather: ['leather', 0x56402c, 0.85, 0, 'lea'], scale: ['al_scale', 0x80807a, 1, 1, 'scale'], chain: ['al_mail', 0x8c9096, 1, 1, 'mail'], plate: ['steel', 0x5c6065, 0.58, 0.8, 'steel'] },
   };
   const FPS = { glove: 'hands', bracer: 'hands', sleeve: 'chest' };
   let fpCode = null, fpKeep = null;
@@ -1123,7 +1099,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     const l = [];
     for (const s of SLOTS) for (const m of MATS) l.push({ k: 'armour ' + s + ' ' + m, ms: s === 'head' || s === 'chest' ? 80 : 25, run: () => built(s, m, false) });
     // (a face only for who may wear a helm: W.later.want)
-    for (const c in CF) l.push({ k: 'face ' + c, ms: 130, of: [], run: () => faceOf(c) });
+    for (const c in G.avatar.Men.WHO) l.push({ k: 'face ' + c, ms: 130, of: [], run: () => G.avatar.Men.game(c) });
     for (const s of SLOTS) for (const m of MATS) l.push({ k: 'broken ' + s + ' ' + m, ms: 15, run: () => built(s, m, true) });
     return l;
   };
@@ -1138,5 +1114,5 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     return g;
   };
   AL._P = P;
-  AL._kit = { builder, wrapT, trunkW, hipsW, headW, trunkSheet, bodyFn, headFn, cutRules, faceOf, CF };
+  AL._kit = { builder, wrapT, trunkW, hipsW, headW, trunkSheet, bodyFn, headFn, cutRules };
 })();

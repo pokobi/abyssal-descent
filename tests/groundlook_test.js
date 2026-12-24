@@ -29,7 +29,7 @@ const PORT = +process.env.COOP_PORT || 9941;
     // ---- every item
     const A = await ev(`
       const GL = G.GroundLook, IV = G.Inv, out = { n: 0, bad: [], calls: [], facts: [], worst: ['', 0], tris: ['', 0] }, wait = () => new Promise((r) => setTimeout(r, 0));
-      const mk = (type, id, x) => Object.assign({ type, id }, type === 'item' || type === 'part' ? { n: 1 } : {}, x), L = [];
+      const mk = (type, id, x) => Object.assign({ type, id }, type === 'item' ? { n: 1 } : {}, x), L = [];
       for (const d of G.WEAPONS) L.push(mk('gun', d.id));
       const by = {}; for (const a of G.ATTACHMENTS) (by[a.slot] = by[a.slot] || []).push(a.id);
       G.WEAPONS.forEach((d, i) => { const atts = {}; for (const s in by) atts[s] = by[s][i % by[s].length]; if (i % 3 === 0) L.push(mk('gun', d.id, { gun: { rar: 'epic', atts } })); });
@@ -38,7 +38,6 @@ const PORT = +process.env.COOP_PORT || 9941;
       for (const d of G.ITEMS) for (const n of [1, 2, 3, 9]) L.push(mk('item', d.id, { n }));
       L.push(mk('kit', 'h_medkit'));
       for (const d of G.VALUABLES) L.push(mk('valuable', d.id));
-      for (const d of G.PARTS) for (const n of [1, 2, 3]) L.push(mk('part', d.id, { n }));
       for (const d of G.ARMOR) for (const broken of [false, true]) L.push(mk('armor', d.id, broken ? { broken } : {}));
       const F = [], had = new Set(), box = new THREE.Box3(), v = new THREE.Vector3();
       for (const it of L) {
@@ -76,7 +75,7 @@ const PORT = +process.env.COOP_PORT || 9941;
     const C = await ev(`
       const GL = G.GroundLook, IV = G.Inv, P = G.player, frame = () => new Promise((r) => { let t = 0; const f = () => { if (++t >= 2) r(); else requestAnimationFrame(f); }; requestAnimationFrame(f); }), I = G.renderer.info;
       P.pitch = -0.7; G.enemies.clear();
-      const L = [{ type: 'gun', id: 'a_ranger', gun: { rar: 'rare', atts: { optic: 'o_4x' } } }, { type: 'armor', id: 'ar_chest_plate_rare' }, { type: 'armor', id: 'ar_head_chain_common', broken: true }, { type: 'valuable', id: 'v_skull' }, { type: 'item', id: 'h_fairy', n: 2 }, { type: 'melee', id: 'm_axe' }, { type: 'att', id: 'o_reddot' }, { type: 'part', id: 'pt_rare', n: 3 }];
+      const L = [{ type: 'gun', id: 'a_ranger', gun: { rar: 'rare', atts: { optic: 'o_4x' } } }, { type: 'armor', id: 'ar_chest_plate_rare' }, { type: 'armor', id: 'ar_head_chain_common', broken: true }, { type: 'valuable', id: 'v_skull' }, { type: 'item', id: 'h_fairy', n: 2 }, { type: 'melee', id: 'm_axe' }, { type: 'att', id: 'o_reddot' }];
       const round = async () => { const grs = []; for (const it of L) { IV.dropToGround(it, P.pos.clone().addScaledVector(P.forward().setY(0).normalize(), 1.5)); grs.push(IV.ground[IV.ground.length - 1]); } await frame(); for (const g of grs) { g.g.traverse((o) => { if (o.geometry) seen.add(o.geometry); if (o.material) mats.add(o.material); }); IV.unground(g); } }, seen = new Set(), mats = new Set(), up = new Set();
       // (made ready first, then every one of them drawn: one that was finished after it had been taken up again would come to the GPU later)
       for (let i = 0; i < 2; i++) await round(); GL.finish(); for (let i = 0; i < 3; i++) await round();

@@ -44,7 +44,7 @@ const OUT = process.env.OUT || '';
       foes: () => G.enemies.list.filter((e) => e.alive && !e.boss && !e.custom && !e.ally),
       kill: (e) => { e.hp = 0; G.combat.killEnemy(e, { src: 'bullet' }, 0); },
       spawn: (n) => { const d = G.ENEMIES.find((x) => !x.boss && x.hp >= 60 && x.hp < 200 && !x.flyer) || G.ENEMIES[0]; const out = []; for (let i = 0; i < n; i++) { const e = G.game.spawnEnemy({ def: d, near: true }); if (e) out.push(e); } return out; },
-      empty: () => { const P = G.player; P.bag.items = []; for (const k of ['g', 'c1', 'h']) P.spec[k].items = []; P.parts = {}; G.Inv.changed(P.bag); },
+      empty: () => { const P = G.player; P.bag.items = []; for (const k of ['g', 'c1', 'h']) P.spec[k].items = []; G.Inv.changed(P.bag); },
       boxN: () => { const b = G.Haul.boxes.find((x) => x.mine); return b ? b.cont.items.reduce((n, o) => n + (o.n || 1), 0) : 0; },
       at: () => G.player.pos.clone().setY(G.player.pos.y + 1),
       v1: (r) => G.VALUABLES.find((x) => x.size[0] === 1 && x.size[1] === 1 && (!r || x.rarity === r)) || G.VALUABLES.find((x) => x.size[0] * x.size[1] === 1),

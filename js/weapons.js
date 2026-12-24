@@ -10,7 +10,7 @@
   // ---------------- stats ----------------
   const ELEM_OF = {}; // a status trait's [status, chance] (猛毒), from its row in data_weapons.js (the same numbers its text tells)
   for (const k in G.WEAPON_TRAITS) { const t = G.WEAPON_TRAITS[k]; if (t.st) ELEM_OF[k] = [t.st, t.p]; }
-  // rar: the rarity the gun was raised to at a parts bench (data_weapons.js G.armAt), kept with it in saves and in the bag; none as found
+  // rar: the rarity the gun was raised to by the whetstone (data_weapons.js G.armAt), kept with it in saves and in the bag; none as found
   W.make = function (id, rar) {
     const def = G.armAt(G.WEAPON_BY_ID[id], rar);
     const w = { id, def, atts: {}, mag: 0, reloading: false, reloadT: 0, bloom: 0, magAcc: 0, ver: 0, ramp: 0, burstQ: 0, charge: 0, spin: 0, kills: 0 };
@@ -273,7 +273,7 @@
   }
   function buildGun(def, atts, showHands) {
     const g = new THREE.Group();
-    const isLeg = (def.base || def).rarity === 'legendary' || def.rarity === 'mythic' || !!def.mythic; // (a gun raised at a bench keeps its own look)
+    const isLeg = (def.base || def).rarity === 'legendary' || def.rarity === 'mythic' || !!def.mythic; // (a gun raised by the whetstone keeps its own look)
     const fin = FIN[def.finish] || FIN.black;
     const metal = mats.gun.clone(); metal.color.setHex(fin[0]);
     const poly = fin[1] === null ? mats.wood : mats.poly.clone(); if (fin[1] !== null) poly.color.setHex(fin[1]);

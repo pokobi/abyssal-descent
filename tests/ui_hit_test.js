@@ -3,7 +3,7 @@
 //  - nothing unseen lies over a screen: the bag put away (#inv-ui parked: its kind filter, its 整理 and 全て取る asked for the pointer
 //    of themselves), the warm-up drawings (ui.js warmChoice, duel.js warm), the room's panel of a shared hall. For every button, card and
 //    choice of a screen, the point at its middle and near its corners is that button (document.elementFromPoint);
-//  - the screens checked so: the pause menu, settings, the key settings, a choice, the boon pick, the parts bench (組み立て / 繰り上げ),
+//  - the screens checked so: the pause menu, settings, the key settings, a choice, the boon pick,
 //    the armour workshop and a stand's enchant re-roll, the pawn counter, the codex - each after the bag was opened on a corpse and on the
 //    Tab view and put away;
 //  - a screen built again (the same heading) does not come in again: no fade, no pop of its panel (UI.screen 'again'), so a second quick
@@ -85,22 +85,21 @@ const PORT = +process.env.COOP_PORT || 9894;
     await screen('the key settings', "G.game.state = 'paused'; G.ui.keyConfig(() => G.ui.pause()); 1");
     await screen('a choice', "G.game.state = 'modal'; G.ui.choice('テスト', '説明', [{ icon: '1', label: 'ひとつ', onPick: () => {} }, { icon: '2', label: 'ふたつ', onPick: () => {} }], () => {}); 1");
     await screen('the boon pick', "G.game.offerBuffs(false); 1");
-    await screen('the parts bench', "const P = G.player; P.parts = {}; for (const r of G.Parts.R) G.Inv.addParts(P, r, 4, true); G.game.run.coins = 99999; P.weapons = [G.weapons.make('a_ranger')]; P.wIdx = 0; G.weapons.switchTo(0); G.Parts.open(true); 1");
-    // (the raise pressed as a player does - a real press where it is drawn - and taken: the common rifle goes up to uncommon, three parts gone)
-    const upHit = await J("const b = document.getElementById('pb-raise'); if (!b || b.disabled) return null; const r = b.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };");
-    if (upHit) {
-      const c0 = await J("return [G.player.weapons[0].def.rarity, G.Parts.count('uncommon')];");
-      await p.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: upHit.x, y: upHit.y, button: 'none' });
-      await p.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: upHit.x, y: upHit.y, button: 'left', clickCount: 1 });
-      await p.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: upHit.x, y: upHit.y, button: 'left', clickCount: 1 });
-      await p.frames(2);
-      const c1 = await J("return [G.player.weapons[0].def.rarity, G.Parts.count('uncommon')];");
-      check(c0[0] === 'common' && c1[0] === 'uncommon' && c1[1] === c0[1] - 3, `the bench: a press on the raise takes the gun a rarity up (${JSON.stringify([c0, c1])})`);
-    } else check(false, 'the bench: a press on the raise takes the gun a rarity up (no button to press)');
-    await screen('the parts bench, the melee weapon chosen', "(() => { const P = G.player; P.parts = {}; for (const r of G.Parts.R) G.Inv.addParts(P, r, 4, true); G.Parts.open(true); const b = document.querySelector('#screens [data-k=m]'); if (b) b.click(); return 1; })()");
     await screen('the armour workshop', "G.game.run.coins = 99999; G.Forge.open('ench'); 1");
     await screen('a stand’s enchant re-roll', "G.game.run.coins = 99999; const o = { price: 0, free: false }; G.Forge.rerollTargets().length ? G.Forge.standReroll(o, () => {}) : G.Forge.open('ench'); 1");
     await screen('the pawn counter', "G.Pawn && G.Pawn.open ? G.Pawn.open() : G.ui.pause(); 1");
+    // (a sale pressed as a player does - a real press where it is drawn - and taken: one of three sold)
+    await J("const P = G.player, IV = G.Inv; G.ui.clearScreen(); P.bag.items = []; IV.put(P.bag, IV.make('item', G.ITEMS.find((i) => i.cat !== 'grenade' && IV.maxStack(IV.make('item', i.id, 1)) === 3).id, 3)); G.Pawn.tab = 'item'; G.Pawn.open(); return 1;"); await p.frames(3); await sleep(300);
+    const sHit = await J("const b = document.querySelector('#screens .pw-row [data-s]'); if (!b || b.disabled) return null; const r = b.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };");
+    if (sHit) {
+      const c0 = await J("return [G.player.bag.items.reduce((n, o) => n + o.n, 0), G.game.run.coins];");
+      await p.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: sHit.x, y: sHit.y, button: 'none' });
+      await p.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: sHit.x, y: sHit.y, button: 'left', clickCount: 1 });
+      await p.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: sHit.x, y: sHit.y, button: 'left', clickCount: 1 });
+      await p.frames(2);
+      const c1 = await J("return [G.player.bag.items.reduce((n, o) => n + o.n, 0), G.game.run.coins];");
+      check(c1[0] === c0[0] - 1 && c1[1] > c0[1], `the pawn counter: a press on a sale sells one (${JSON.stringify([c0, c1])})`);
+    } else check(false, 'the pawn counter: a press on a sale sells one (no button to press)');
     await screen('the codex', "G.game.state = 'paused'; G.codex.open(() => G.ui.pause()); 1");
 
     // ---- a screen built again: no coming in again

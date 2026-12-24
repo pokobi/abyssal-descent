@@ -140,7 +140,7 @@
   // ---------------- the counter: categories, one row per thing, bulk sale of valuables ----------------
   PW.tab = 'all';
   PW._top = {}; // (each tab's place in the list while the counter is open: PW.open from the counter starts it afresh)
-  const CATS = [['all', '全て'], ['weapon', '🔫 武器'], ['melee', '🗡️ 近接'], ['att', '🔩 アタッチメント'], ['item', '🧪 消耗品'], ['grenade', '💣 投擲物'], ['skill', '🔮 スキル'], ['armor', '🛡️ 防具'], ['part', '🔧 部品'], ['valuable', '💰 金品']];
+  const CATS = [['all', '全て'], ['weapon', '🔫 武器'], ['melee', '🗡️ 近接'], ['att', '🔩 アタッチメント'], ['item', '🧪 消耗品'], ['grenade', '💣 投擲物'], ['skill', '🔮 スキル'], ['armor', '🛡️ 防具'], ['valuable', '💰 金品']];
   function sellInst(it, n) {
     const p = P(), IV = G.Inv; n = Math.min(n || 1, it.n);
     const unit = IV.value(Object.assign({}, it, { n: 1 }));
@@ -149,13 +149,6 @@
     it.n -= n; if (it.n <= 0) IV.remove(home, it); else IV.changed(home);
     if (it.type === 'item' && d.cat === 'grenade' && G.GrenHold && G.GrenHold.active()) G.GrenHold.putAway(true);
     pay(unit * n, d.name + (n > 1 ? ` ×${n}` : ''));
-  }
-  // weapon parts are a count per rarity (inventory.js P.parts), not things in the bag
-  const partUnit = (r) => G.Inv.value(G.Inv.make('part', G.Parts.id(r), 1));
-  function sellParts(r, n) {
-    const p = P(), d = G.PART_BY_ID[G.Parts.id(r)]; n = Math.min(n || 1, G.Parts.count(r));
-    if (n <= 0 || !G.Inv.takeParts(p, r, n)) return;
-    pay(partUnit(r) * n, d.name + (n > 1 ? ` ×${n}` : ''));
   }
   function rows() {
     const p = P(), IV = G.Inv, out = [];
@@ -174,12 +167,6 @@
       const unit = IV.value(Object.assign({}, it, { n: 1 }));
       const sub = it.type === 'armor' ? `${IV.recs(IV.bagArmor(p), p).has(it) ? '★ おすすめ・' : ''}${G.ARMOR_SLOT_BY_ID[d.slot].name}防具・防御力${d.def}${it.main ? '・◆' + G.mainText(it) : ''}${it.ench && it.ench.length ? '・' + it.ench.map(G.enchantText).join(' ') : ''}` : it.type === 'valuable' ? '金品 · 売却専用' : it.type === 'att' ? `${d.given ? '初期装備（0🪙）' : 'アタッチメント'} · インベントリ` : IV.isArm(it) ? `${it.type === 'gun' ? '銃' : '近接武器'} · インベントリ` : d.passive ? '所持品 · 常時効果' : cat === 'grenade' ? '投擲物' : '消耗品';
       out.push({ key: it, cat, icon: it.type === 'armor' ? G.armorIcon(d) : d.icon, kc: G.InvUI && G.InvUI.kindCls ? G.InvUI.kindCls(it) : '', el: G.Elem.itemTag(it), rc: d.rarity, name: d.name + (it.n > 1 ? ` ×${it.n}` : ''), sub, v: unit, n: it.n, act: IV.isArm(it) ? () => { GM()._keepModal = true; setTimeout(() => confirmBagArm(it), 0); } : () => { sellInst(it, 1); sold(it); }, actAll: it.n > 1 ? () => { sellInst(it, it.n); sold(it); } : null });
-    }
-    if (G.Parts) for (const r of G.Parts.R) {
-      const n = G.Parts.count(r); if (!n) continue;
-      const d = G.PART_BY_ID[G.Parts.id(r)], NEED = G.Parts.NEED;
-      out.push({ key: 'part:' + r, cat: 'part', icon: d.icon, el: '', rc: r, name: d.name + (n > 1 ? ` ×${n}` : ''), sub: n >= NEED ? `武器の部品・${NEED}つ揃っている` : '武器の部品', v: partUnit(r), n,
-        act: () => { sellParts(r, 1); sold('part:' + r); }, actAll: n > 1 ? () => { sellParts(r, n); sold('part:' + r); } : null });
     }
     return out;
   }
@@ -244,25 +231,6 @@
           confirmBulk('🔩 アタッチメントを一括売却しますか？', `未装着のアタッチメント <b>${count}点</b>`, sum, rare ? `エピック以上 <b>${rare}点</b>` : '', () => {
             for (const o of atts.slice()) IV.remove(p.bag, o);
             pay(sum, `アタッチメント${count}点`);
-          });
-        },
-      };
-    }
-    if (tab === 'part') {
-      const parts = G.Parts ? G.Parts.R.filter((r) => G.Parts.count(r) > 0) : [];
-      const count = parts.reduce((n, r) => n + G.Parts.count(r), 0);
-      const sum = parts.reduce((s, r) => s + partUnit(r) * G.Parts.count(r), 0);
-      return {
-        label: `🔧 部品を一括売却（${count}点 +${fmt(sum)}🪙）`,
-        count,
-        primary: false,
-        act: () => {
-          if (!parts.length) return;
-          // (a set of three is a weapon at the workbench: worth a second look before it goes for a few coins)
-          const sets = parts.filter((r) => G.Parts.count(r) >= G.Parts.NEED).length;
-          confirmBulk('🔧 部品を一括売却しますか？', `武器の部品 <b>${count}点</b>`, sum, sets ? `${G.Parts.NEED}つ揃っているレアリティ <b>${sets}種</b>` : '', () => {
-            for (const r of parts) IV.takeParts(p, r, G.Parts.count(r));
-            pay(sum, `部品${count}点`);
           });
         },
       };

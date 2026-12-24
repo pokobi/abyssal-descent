@@ -201,7 +201,7 @@
   for (const w of WEAPONS) { const el = INNATE[w.id] || TRAIT_INNATE[w.trait] || (w.arch === 'flame' ? 'fire' : w.arch === 'tesla' ? 'volt' : null); if (el) w.el = el; }
   const MYTH = { y_midas: 7000, y_echo: 8000, y_maw: 9000, y_storm: 12000, y_hive: 8000, y_ruin: 10000, y_eternal: 9000, y_moon: 7500, y_crown: 10000, y_tide: 9000 };
   for (const w of WEAPONS) if (MYTH[w.id]) w.price = MYTH[w.id];
-  for (const w of WEAPONS) if (w.rarity === 'mythic') w.mythic = true; // (ミシック: the shop's 神器 shelf, alchemy and the parts read this flag)
+  for (const w of WEAPONS) if (w.rarity === 'mythic') w.mythic = true; // (ミシック: the shop's 神器 shelf, alchemy and the whetstone read this flag)
   G.WEAPON_ARCH = ARCH;
   G.WEAPONS = WEAPONS;
   G.WEAPON_BY_ID = Object.fromEntries(WEAPONS.map((w) => [w.id, w]));
@@ -332,7 +332,7 @@
   G.kitAtt = (id) => (G.ATT_BY_ID[id + '~k'] ? id + '~k' : id);
   G.attBase = (id) => (G.ATT_BY_ID[id] && G.ATT_BY_ID[id].of) || id;
   // does this attachment fit this weapon? (the kind of gun; a melee weapon takes a 属性コア only, and the weapon itself: one that carries an element of its own,
-  // born with it or made from parts with one, takes no 属性コア). Takes a weapon or a weapon definition.
+  // born with it or, in an older run, given one of its own, takes no 属性コア). Takes a weapon or a weapon definition.
   G.ownEl = (w) => !!w && !!(w.el || (w.def && w.def.el));
   // a gun with no magazine, kept in check by its heat (無尽: weapons.js W.HEAT); takes a weapon or a definition
   G.heatGun = (w) => { const d = w && (w.def || w); return !!d && d.trait === 'eternal'; };
@@ -410,7 +410,7 @@
   G.MELEE_BY_ID.fists.legacy = true;
   G.isDefaultMelee = (id) => id === G.DEFAULT_MELEE || id === 'fists';
 
-  // A weapon raised a rarity at a parts bench (parts.js): the same weapon - its name, form, firing, trait and the rest - at the higher
+  // A weapon raised a rarity by the whetstone (chisel.js): the same weapon - its name, form, firing, trait and the rest - at the higher
   // rarity. Its damage is its own lifted by the ratio of the two rarities' steps (nums.js), so a raised gun keeps whatever made it what
   // it was (no new roll); its price is that of its kind at the new rarity. One object per weapon and rarity, kept; .base is the weapon as
   // written above, .from its own rarity. The rarity given is the weapon's own or nothing: the weapon as written.

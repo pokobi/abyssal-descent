@@ -13,7 +13,7 @@
   const U = G.U, esc = U.esc;
   const P = () => G.player;
   const CL = () => G.Classes;
-  const ORD = G.RARITY_ORDER, TOP = 'legendary'; // (a bench raises a weapon up to legendary: parts.js PT.TOP; a mythic one stays as it is)
+  const ORD = G.RARITY_ORDER, TOP = 'legendary'; // (the whetstone raises a weapon up to legendary: chisel.js; a mythic one stays as it is)
   const sfx = (k) => { if (G.sfx && G.sfx.ui) G.sfx.ui(k); };
   const R = (r) => (G.ui.R ? G.ui.R(r) : '#aaa');
   const rname = (r) => (G.RARITY[r] ? G.RARITY[r].name : '');
@@ -27,7 +27,7 @@
     return s;
   }
   const known = (kind, o, kit) => !!o && ((kit && kit.has(o.id)) || (G.codex && G.codex.disc ? G.codex.disc(kind, o) : false));
-  // the rarities a weapon can be worn at here: its own and each above it, as a bench raises it (a mythic one only as it is)
+  // the rarities a weapon can be worn at here: its own and each above it, as the whetstone raises it (a mythic one only as it is)
   AR.rars = function (def) {
     const b = def && (def.base || def); if (!b) return [];
     const i = ORD.indexOf(b.rarity), t = ORD.indexOf(TOP);

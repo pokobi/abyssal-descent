@@ -369,9 +369,10 @@
   };
   K.takeMine = function (d) {
     const g = GM();
-    g.applyPlayerSnap(d);
+    // (the run first: what an older save is paid back for things taken out of the game is added to these coins, not overwritten by them)
     if (g.run && d.run && typeof d.run === 'object') for (const k of Object.keys(d.run)) if (!RUN_OWN.includes(k) && k[0] !== '_') g.run[k] = d.run[k];
     if (g.run && d.coins !== undefined) g.run.coins = d.coins;
+    g.applyPlayerSnap(d);
     if (d.hand && G.ITEM_BY_ID[d.hand]) G.Inv.give(G.player, 'item', d.hand, 1);
   };
   // (what stands over the view while down - whom you watch, the last blows: put away with the run, or it lay under the screen of its end)

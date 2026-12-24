@@ -487,7 +487,7 @@
   UI.refreshItems = function () { UI._itemsDirty = true; };
   // change-only DOM writes: the HUD is refreshed every frame, but a write that changes nothing still costs (garbage, style work)
   const sText = (el, v) => { v = String(v); if (el._t !== v) { el._t = v; el.textContent = v; } };
-  // the purse at the top right, while a screen over the run holds the game (the parts' bench, the forge, a stall): coins spent there show
+  // the purse at the top right, while a screen over the run holds the game (the forge, a stall): coins spent there show
   // at once - UI.update, which keeps it, runs only while the run does (game.js frame)
   UI.coinSync = function () { const r = G.game.run; if (r && UI.el.coinVal) sText(UI.el.coinVal, U.fmt(r.coins)); };
   // the class's own effect on the HUD: 鉄壁 as a chip over the HP, 鉄壁 as a gold rim on the HP, 一点集中 as a bar under the crosshair

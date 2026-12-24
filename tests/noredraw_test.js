@@ -122,8 +122,13 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
     await run({ name: 'bag: the list of things not picked up', open: BAG, root: '#inv-ui .iv-screen', press: '#inv-ui [data-npt]', look: "!!document.querySelector('#inv-ui .iv-npl')", scroll: 'none' });
     await p.eval("G.Inv.setNoPick('valuable', 'v_bone', false); G.Inv.setNoPick('valuable', 'v_shard', false); 1");
     const at = (sel, i) => `(() => { const e = document.querySelectorAll(${JSON.stringify(sel)})[${i}], r = e.getBoundingClientRect(); return { e, x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`;
-    await redraw({ name: 'bag: the hover card drawn again', open: BAG + `; { const a = ${at('#inv-ui .iv-pt', 0)}; a.e.dispatchEvent(new MouseEvent('mouseenter', { clientX: a.x, clientY: a.y })); } 1`, root: '.iv-tip',
-      act: `{ const a = ${at('#inv-ui .iv-pt', 2)}; a.e.dispatchEvent(new MouseEvent('mouseenter', { clientX: a.x, clientY: a.y })); } 1`, keep: '.ivt-h', look: T('.iv-tip .ivt-h') });
+    // pointed at one thing, then at another: the words at the left change; the cells, their pictures and the weapons' stills stay the same nodes
+    const over = (sel, i) => `{ const a = ${at(sel, i)}; for (const t of ['mouseenter', 'mousemove']) a.e.dispatchEvent(new MouseEvent(t, { clientX: a.x, clientY: a.y, bubbles: t === 'mousemove' })); } 1`;
+    const NM = T('#inv-ui .iv-card .ivc-nm'), CELL = '#inv-ui .iv-grid[data-grid="bag"] .iv-it';
+    await redraw({ name: 'bag: another thing pointed at', open: BAG + '; ' + over(CELL, 0), root: '#inv-ui .iv-screen', act: over(CELL, 1), keep: '.iv-grid[data-grid="bag"] .iv-it .iv-ic, .iv-grid[data-grid="bag"] .iv-it .ib-ic', look: NM });
+    await redraw({ name: 'bag: a weapon pointed at', open: BAG + '; ' + over(CELL, 0), root: '#inv-ui .iv-screen', act: over('#inv-ui .iv-wbox[data-wslot]', 0), keep: '.iv-wbox canvas.bv-gun', look: NM });
+    await redraw({ name: 'bag: a skill pointed at', open: BAG + '; ' + over(CELL, 0), root: '#inv-ui .iv-screen', act: over('#inv-ui .iv-sk[data-sk]', 1), keep: '.iv-wbox canvas.bv-gun', look: NM });
+    await redraw({ name: 'looting: a thing in the box pointed at', open: TALL + '; ' + over('#inv-ui .iv-contbody .iv-it', 0), root: '#inv-ui .iv-screen', act: over('#inv-ui .iv-contbody .iv-it', 1), keep: '.iv-contbody .iv-it', look: NM });
     await redraw({ name: 'bag: the menu opened on another thing', open: BAG + `; { const a = ${at('#inv-ui .iv-grid[data-grid="bag"] .iv-it', 0)}; a.e.dispatchEvent(new PointerEvent('pointerdown', { button: 2, buttons: 2, clientX: a.x, clientY: a.y, bubbles: true })); } 1`, root: '.iv-menu',
       act: `{ const a = ${at('#inv-ui .iv-grid[data-grid="bag"] .iv-it', 1)}; a.e.dispatchEvent(new PointerEvent('pointerdown', { button: 2, buttons: 2, clientX: a.x, clientY: a.y, bubbles: true })); } 1`, keep: '[data-i="0"]', look: "document.querySelector('.iv-menu').style.left + ',' + document.querySelector('.iv-menu').style.top" });
     // the status tab scrolled, then the screen drawn again by a change in the bag (a pickup): the pane, its nodes and its scroll stay
@@ -163,17 +168,16 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
     await p.eval('play(); 1');
     // ---- the boon pick: a reroll
     await run({ name: 'boon pick reroll', open: "play(); G.game.run.coins = 99999; G.game.offerBuffs(false); 1", press: '#bs-reroll', look: T('.card .c-name'), after: 400 });
-    // ---- the workbenches of a run
-    await run({ name: 'parts bench raise', open: "play(); const P = G.player; P.parts = {}; for (const r of G.Parts.R) G.Inv.addParts(P, r, 4, true); G.game.run.coins = 99999; P.weapons = [G.weapons.make('a_ranger')]; P.wIdx = 0; G.weapons.switchTo(0); G.Parts.open(true); 1", press: '#pb-raise', look: 'G.player.weapons[0].def.rarity' });
-    await run({ name: 'parts bench part up', open: '', press: '[data-up]', pick: '!e.disabled', look: T('.pb-p b'), wait: 0 });
-    await run({ name: 'parts bench another weapon', open: '', press: '.pb-w', pick: "!e.classList.contains('sel')", look: T('.pb-w.sel .pb-wn b') });
+    // ---- the workshop and the counters of a run
     await p.eval("for (const d of G.ARMOR.filter((x) => x.rarity === 'rare' && !x.mythic).slice(0, 2)) G.Inv.give(G.player, 'armor', d.id, 1); 1");
     await run({ name: 'workshop slot', open: "play(); G.game.run.coins = 99999; G.Forge.open('ench'); 1", press: '.fg-slots [data-slot]', look: T('.fg-slot.on') });
     await run({ name: 'workshop re-roll', open: '', press: '#fg-roll', look: "document.querySelectorAll('[data-cand]').length", gone: true });
     await run({ name: 'workshop keep as it was', open: '', press: '[data-cand="-1"]', look: "document.querySelectorAll('[data-cand]').length", gone: true });
     await run({ name: 'workshop repair tab', open: '', press: '.pw-tab', pick: "!e.classList.contains('on')", look: T('.fg-tabs .pw-tab.on') });
     await run({ name: 'pawn counter tab', open: "play(); G.Pawn.tab = 'all'; G.Pawn.open(); 1", press: '.pw-tab', pick: "!e.classList.contains('on') && !e.classList.contains('none')", look: T('.pw-tab.on') });
-    await run({ name: 'pawn counter sell', open: "play(); for (const r of G.Parts.R) G.Inv.addParts(G.player, r, 4, true); G.Pawn.tab = 'part'; G.Pawn.open(); 1", press: '[data-s]', look: "G.game.run.coins" });
+    // (four kinds of consumable, three of each in one cell: a row each)
+    const PWI = "play(); { const IV = G.Inv, P = G.player; P.bag.items = []; for (const c of Object.values(P.spec)) c.items = []; for (const d of G.ITEMS.filter((i) => i.cat !== 'grenade' && IV.maxStack(IV.make('item', i.id, 1)) === 3).slice(0, 4)) IV.put(P.bag, IV.make('item', d.id, 3)); } G.Pawn.tab = 'item'; G.Pawn.open(); ";
+    await run({ name: 'pawn counter sell', open: PWI + "1", press: '[data-s]', look: "G.game.run.coins" });
     // (a sale draws again only its own row, the tabs' counts, the coins and the bulk button: the screen is not drawn again - its count of
     // drawings stays - and the other rows are the same nodes with the same words and buttons (its icons drawn as pictures meanwhile not counted); all of one sold, its row goes and the tab's count with it)
     const PWM = "{ const TX = (e) => e.textContent.replace(/\\p{Extended_Pictographic}|\\uFE0F/gu, ''), s = document.querySelector('#screens > .screen'); window.__pwr = { gen: s._gen, rows: [...s.querySelectorAll('.pw-row')].map((e) => [e, TX(e), [...e.querySelectorAll('button')]]) }; window.TX = TX; } 1";
@@ -182,7 +186,7 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
       check(r.gen && r.others && r.row, `${name}: the screen not drawn again (${r.gen}), the other ${r.n - 1} rows untouched (${r.others}), the sold one's row ${gone ? 'gone' : 'brought up to date'} (${r.row}), the tab's count ${r.tab}`);
       rows.push([name + ' (its row alone)', r.gen && r.others && r.row ? 'ok' : 'NG', '']);
     };
-    await run({ name: 'pawn counter sell one', open: "play(); for (const r of G.Parts.R) G.Inv.addParts(G.player, r, 4, true); G.Pawn.tab = 'part'; G.Pawn.open(); " + PWM, press: '[data-s]', look: "G.game.run.coins + '|' + document.querySelector('.pw-head .coinbox b').textContent" });
+    await run({ name: 'pawn counter sell one', open: PWI + PWM, press: '[data-s]', look: "G.game.run.coins + '|' + document.querySelector('.pw-head .coinbox b').textContent" });
     await PWC('pawn counter sell one');
     await run({ name: 'pawn counter sell all of one', open: PWM, press: '[data-a]', look: "G.game.run.coins + '|' + document.querySelector('.pw-tab.on small').textContent", gone: true });
     await PWC('pawn counter sell all of one', true);
@@ -244,7 +248,6 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
     tag = 'm_';
     await boot(true);
     await run({ name: 'phone: a choice asked again', open: "play(); G.game.state = 'modal'; window.__ch = (n) => G.ui.choice('テスト', '回 ' + n, [{ icon: '1', label: '押す ' + n, onPick: () => __ch(n + 1) }, { icon: '2', label: '別', onPick: () => {} }], () => {}); __ch(0); 1", press: '.choice', look: T('.choice b') });
-    await run({ name: 'phone: parts bench raise', open: "play(); const P = G.player; P.parts = {}; for (const r of G.Parts.R) G.Inv.addParts(P, r, 4, true); G.game.run.coins = 99999; P.weapons = [G.weapons.make('a_ranger')]; P.wIdx = 0; G.weapons.switchTo(0); G.Parts.open(true); 1", press: '#pb-raise', look: 'G.player.weapons[0].def.rarity' });
     await run({ name: 'phone: pawn counter tab', open: "play(); G.Pawn.tab = 'all'; G.Pawn.open(); 1", press: '.pw-tab', pick: "!e.classList.contains('on') && !e.classList.contains('none')", look: T('.pw-tab.on'), top0: true });
     await run({ name: 'phone: codex item', open: "play(); G.game.state = 'paused'; G.codex.open(() => G.ui.pause()); 1", press: '.cx-item', pick: "!e.classList.contains('sel')", look: T('#cx-detail .cd-name') });
     await run({ name: 'phone: bag, a weapon chosen', open: BAG, root: '#inv-ui .iv-screen', press: '#inv-ui .iv-wbox[data-wslot], #inv-ui .iv-wbox[data-melee]', pick: "!e.classList.contains('iv-sel') && !e.classList.contains('empty')", look: T('#inv-ui .ivc-nm'), after: 400 });

@@ -42,12 +42,12 @@ const PORT = +process.env.COOP_PORT || 9932;
     // ---- stacks: 3 to a cell, the legendary ones 1; more than fits in a cell goes into more cells; an older save's 50 is kept
     r = await J(`const P = G.player, IV = G.Inv, c = IV.container(6, 4, '', 'chest');
       const ms = { frag: IV.maxStack(IV.make('item', 'g_frag', 1)), invis: IV.maxStack(IV.make('item', 'u_invis', 1)), troll: IV.maxStack(IV.make('item', 'h_troll', 1)), spirit: IV.maxStack(IV.make('item', 'u_spirit', 1)),
-        bane: IV.maxStack(IV.make('item', 'g_bane', 1)), box: IV.maxStack(IV.make('item', 'u_toolbox', 1)), chisel: IV.maxStack(IV.make('item', 'u_chisel', 1)), fairy: IV.maxStack(IV.make('item', 'h_fairy', 1)), part: IV.maxStack(IV.make('part', 'pt_rare', 1)) };
+        bane: IV.maxStack(IV.make('item', 'g_bane', 1)), box: IV.maxStack(IV.make('item', 'u_toolbox', 1)), chisel: IV.maxStack(IV.make('item', 'u_chisel', 1)), fairy: IV.maxStack(IV.make('item', 'h_fairy', 1)) };
       const left = IV.put(c, IV.make('item', 'g_frag', 8)); const cells = c.items.filter((o) => o.id === 'g_frag').map((o) => o.n).sort();
       const old = IV.container(6, 4, '', 'chest'); old.items.push(Object.assign(IV.make('item', 'u_invis', 50), { x: 0, y: 0 }));
       const l2 = IV.put(old, IV.make('item', 'u_invis', 2)); IV.sortContainer && IV.sortContainer(old); const oldN = old.items.filter((o) => o.id === 'u_invis').map((o) => o.n).sort((a, b) => b - a);
       return { ms, left, cells, l2, oldN, total: IV.count(old, 'item', 'u_invis') };`);
-    check(r.ms.frag === 3 && r.ms.invis === 3 && r.ms.troll === 1 && r.ms.spirit === 1 && r.ms.bane === 1 && r.ms.box === 1 && r.ms.chisel === 1 && r.ms.fairy === 1 && r.ms.part === 10, `to a cell: ${JSON.stringify(r.ms)}`);
+    check(r.ms.frag === 3 && r.ms.invis === 3 && r.ms.troll === 1 && r.ms.spirit === 1 && r.ms.bane === 1 && r.ms.box === 1 && r.ms.chisel === 1 && r.ms.fairy === 1, `to a cell: ${JSON.stringify(r.ms)}`);
     check(r.left === 0 && JSON.stringify(r.cells) === '[2,3,3]', `8 grenades into 3 cells, none lost (${r.cells.join('+')})`);
     check(r.l2 === 0 && r.oldN[0] === 50 && r.total === 52, `an older save's stack of 50 kept, more goes elsewhere (${r.oldN.join('+')} = ${r.total})`);
     r = await J(`const P = G.player, IV = G.Inv; IV.clearItems(P, true); P.addItem('g_frag', 7); const n = P.itemCount('g_frag'); const st = IV.pcs(P).flatMap((c) => c.items).filter((o) => o.id === 'g_frag').map((o) => o.n);
@@ -92,11 +92,11 @@ const PORT = +process.env.COOP_PORT || 9932;
     check(r.boss[0] === 20 && r.boss[1] === 20 && Math.abs(r.bossHit[0] / r.bossHit[1] - 1.4) < 0.01, `a guardian: every part marked, +40% on it too (${JSON.stringify(r.boss)})`);
 
     // ---- 金剛砥石
-    r = await J(`const P = G.player, PT = G.Parts, IV = G.Inv; P.addItem('u_chisel', 2);
-      const kit = () => P.bag.items.find((o) => o.id === 'u_chisel'), a = PT.arms()[0]; const o = { r0: a.def.rarity, n0: IV.count(P.bag, 'item', 'u_chisel') };
-      o.why = PT.chisel(a, kit(), P.bag); o.r1 = P.weapons[0].def.rarity; o.n1 = IV.count(P.bag, 'item', 'u_chisel'); o.to = PT.toOf({ rarity: o.r0 }) ? PT.next(o.r0) : null;
-      const b = PT.arms()[0]; b.w.def = G.armAt(b.def, 'legendary'); b.def = b.w.def;
-      o.why2 = PT.chisel(PT.arms()[0], kit(), P.bag); o.r2 = P.weapons[0].def.rarity; o.n2 = IV.count(P.bag, 'item', 'u_chisel');
+    r = await J(`const P = G.player, CH = G.Chisel, IV = G.Inv; P.addItem('u_chisel', 2);
+      const kit = () => P.bag.items.find((o) => o.id === 'u_chisel'), a = CH.arms()[0]; const o = { r0: a.def.rarity, n0: IV.count(P.bag, 'item', 'u_chisel') };
+      o.to = CH.toOf(a.def); o.why = CH.use(a, kit(), P.bag); o.r1 = P.weapons[0].def.rarity; o.n1 = IV.count(P.bag, 'item', 'u_chisel');
+      const b = CH.arms()[0]; b.w.def = G.armAt(b.def, 'legendary'); b.def = b.w.def;
+      o.why2 = CH.use(CH.arms()[0], kit(), P.bag); o.r2 = P.weapons[0].def.rarity; o.n2 = IV.count(P.bag, 'item', 'u_chisel');
       o.kitItem = G.ITEM_BY_ID.u_chisel.kit && G.ITEM_BY_ID.u_chisel.slot === 'kit'; o.isChisel = IV.isChisel(kit()) && !IV.isRepairKit(kit());
       o.repairOk = IV.isRepairKit(IV.make('item', 'u_repair', 1)); return o;`);
     check(r.n0 === 2 && r.why === '' && r.r1 === r.to && r.n1 === 1, `one rarity up: ${r.r0} -> ${r.r1}, one chisel spent (${r.n0} -> ${r.n1})`);

@@ -148,6 +148,7 @@
     try {
       // (the run first: what an older save is paid back for things taken out of the game is added to these coins, not overwritten by them)
       GM.run = Object.assign(GM.run, S.run, { combo: 0, lastKillT: -10, multiT: -10 });
+      if (S.haul) G.Inv.oldParts(S.player, S.haul.owed, S.haul.box);
       GM.applyPlayerSnap(S.player);
       if (S.route) GM.route = S.route.slice();
       const pl = S.player;

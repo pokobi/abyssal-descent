@@ -1,6 +1,6 @@
 'use strict';
 // バックルーム (backroom, met at any depth): the empty rooms behind the world. Yellow paper on every wall, damp carpet from wall to wall, a low
-// ceiling of mineral board with square lamps let into it, and nobody. One storey, no doors: thin partitions on a 4 m lattice, cut from
+// ceiling of mineral board with square lamps let into it, and nobody. One storey, no doors: thin partitions on a 6 m lattice, cut from
 // floor to ceiling where one goes through, thick masses of wall like closed boxes, square pillars. Parts of different make lie side by side:
 // halls with nothing but pillars, small rooms, long lanes under one line of lamps, walls that only turn a corner and stop.
 // The plan (BR.plan) is numbers only, drawn from the area's own dice: the same area is the same maze on every screen, and
@@ -15,16 +15,16 @@
   const hsh = (x, z, k) => { let h = Math.imul(Math.round(x * 97) | 0, 374761393) ^ Math.imul(Math.round(z * 89) | 0, 668265263) ^ Math.imul((k | 0) + 1, 1442695041); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 
   // ================================================================ the plan
-  // The lattice's lines run at 4i + 0.5, through the middles of the nav's metre cells: a thin wall takes one row of them and leaves its
+  // The lattice's lines run at 6i + 0.5, through the middles of the nav's metre cells: a thin wall takes one row of them and leaves its
   // neighbours free (between two cells, a foe would walk through it).
-  const CELL = 4, OFF = 0.5, THIN = 0.15, PIL = 0.65;
-  BR.CELL = CELL; BR.OFF = OFF; BR.NX = 21; BR.W = 84;
+  const CELL = 6, OFF = 0.5, THIN = 0.15, PIL = 0.8;
+  BR.CELL = CELL; BR.OFF = OFF; BR.NX = 16; BR.W = 96;
   BR.LAYOUTS = ['rooms', 'halls', 'lanes'];
   // how the zones of each layout are drawn: hall (pillars), rooms (small ones), hooks (walls that turn and stop), lanes (long passages)
   const MIX = { rooms: { rooms: 5, hooks: 3, hall: 1.5, lanes: 1 }, halls: { hall: 5, hooks: 2.5, rooms: 1.5, lanes: 0.6 }, lanes: { lanes: 4, rooms: 3, hall: 1.5, hooks: 1.5 } };
   // the lamps' share: [burning, failing, dead] - higher up, and in the deep
-  BR.SHARE = { top: [0.75, 0.10, 0.15], deep: [0.45, 0.15, 0.40] };
-  // o: { nz: rows of cells (20 .. 22), gates: the ways out's x, layout, deep, elite }. Gives { W, D, rects: what stands (x0, z0, x1, z1, t:
+  BR.SHARE = { top: [0.58, 0.12, 0.30], deep: [0.38, 0.17, 0.45] };
+  // o: { nz: rows of cells (15 .. 17), gates: the ways out's x, layout, deep, elite }. Gives { W, D, rects: what stands (x0, z0, x1, z1, t:
   // 'w' a wall, 'b' a mass, 'c' a pillar standing free, bare plaster; elsewhere 'p': a pier in the walls' paper), lamps: { x, z, s: 1 burning, 2 failing, 0 dead }, blk, vw, hw, NX, NZ, res }
   BR.plan = function (rng, o) {
     const NX = BR.NX, NZ = o.nz, W = BR.W, D = NZ * CELL, elite = !!o.elite;
@@ -33,7 +33,7 @@
     // 2 open in its middle, 3 open at its low end, 4 open at its high end; vt / ht: half as thick as it is
     const vw = new Uint8Array((NX + 1) * NZ), hw = new Uint8Array(NX * (NZ + 1)), blk = new Uint8Array(NX * NZ);
     const vt = new Float32Array(vw.length).fill(THIN), ht = new Float32Array(hw.length).fill(THIN), pil = new Map();
-    const GAP = { 2: [0.6, 3.4], 3: [-9, 2.5], 4: [1.5, 9] };
+    const GAP = { 2: [1.1, 4.9], 3: [-9, 3.9], 4: [2.1, 9] };
     // kept bare: the way in, before each gate, where the stall stands after the fight
     const res = [[W / 2 - 6, D - 10, W / 2 + 6, D], [W / 2 - 8, 9, W / 2 + 8, 15.4]];
     for (const g of o.gates) res.push([g - 6, 0, g + 6, 9]);
@@ -43,7 +43,7 @@
     const setH = (i, j, s, t) => { if (j < 1 || j >= NZ || i < 0 || i >= NX) return; if (s && inRes(lx(i), lz(j) - THIN, lx(i + 1), lz(j) + THIN)) return; hw[i * (NZ + 1) + j] = s; ht[i * (NZ + 1) + j] = t || THIN; };
     const gapS = () => rng.pick([2, 3, 4]);
     // ---- the zones: the ground cut in two again and again
-    const zones = [], maxC = elite ? 9 : 7, minC = elite ? 5 : 4;
+    const zones = [], maxC = elite ? 7 : 6, minC = elite ? 4 : 3;
     (function split(i0, j0, i1, j1) {
       const w = i1 - i0, h = j1 - j0, big = Math.max(w, h);
       if (big <= maxC || big < 2 * minC) { zones.push({ i0, j0, i1, j1 }); return; }
@@ -101,14 +101,14 @@
     const runs = [], nRun = elite ? 0 : o.layout === 'lanes' ? 2 : o.layout === 'rooms' ? 1 : rng.chance(0.4) ? 1 : 0;
     for (let q = 0; q < nRun; q++) {
       const alongX = nRun > 1 ? q === 0 : rng.chance(0.5);
-      if (alongX) { const j = rng.int(5, NZ - 5), a = rng.int(0, 3), b = NX - rng.int(0, 3), g = rng.int(0, 4); runs.push({ ax: 'x', at: j, a, b }); for (let i = a; i < b; i++) { blk[j * NX + i] = 0; setV(i + 1, j, 0); setH(i, j, (i + g) % 5 === 0 ? gapS() : 1); setH(i, j + 1, (i + g) % 5 === 3 ? gapS() : 1); for (const jj of [j, j + 1]) pil.delete(i * 100 + jj); } }
-      else { const i = rng.pick([2, 3, 6, 7, 13, 14, 17, 18]), a = rng.int(2, 4), b = NZ - rng.int(1, 3), g = rng.int(0, 4); runs.push({ ax: 'z', at: i, a, b }); for (let j = a; j < b; j++) { blk[j * NX + i] = 0; setH(i, j + 1, 0); setV(i, j, (j + g) % 5 === 0 ? gapS() : 1); setV(i + 1, j, (j + g) % 5 === 3 ? gapS() : 1); for (const ii of [i, i + 1]) pil.delete(ii * 100 + j); } }
+      if (alongX) { const j = rng.int(3, NZ - 4), a = rng.int(0, 2), b = NX - rng.int(0, 2), g = rng.int(0, 3); runs.push({ ax: 'x', at: j, a, b }); for (let i = a; i < b; i++) { blk[j * NX + i] = 0; setV(i + 1, j, 0); setH(i, j, (i + g) % 4 === 0 ? gapS() : 1); setH(i, j + 1, (i + g) % 4 === 2 ? gapS() : 1); for (const jj of [j, j + 1]) pil.delete(i * 100 + jj); } }
+      else { const i = rng.pick([1, 2, 4, 5, 10, 11, 13, 14]), a = rng.int(2, 3), b = NZ - rng.int(1, 2), g = rng.int(0, 3); runs.push({ ax: 'z', at: i, a, b }); for (let j = a; j < b; j++) { blk[j * NX + i] = 0; setH(i, j + 1, 0); setV(i, j, (j + g) % 4 === 0 ? gapS() : 1); setV(i + 1, j, (j + g) % 4 === 2 ? gapS() : 1); for (const ii of [i, i + 1]) pil.delete(ii * 100 + j); } }
     }
     // (where two cross, both run on)
     if (runs.length === 2) { const j = runs[0].at, i = runs[1].at; setH(i, j, 0); setH(i, j + 1, 0); setV(i, j, 0); setV(i + 1, j, 0); }
     const inRun = (i, j) => runs.some((r) => (r.ax === 'x' ? r.at === j && i >= r.a && i < r.b : r.at === i && j >= r.a && j < r.b));
     // ---- the masses: boxes of wall a cell or more across, closed on every side
-    { let n = elite ? rng.int(2, 3) : rng.int(6, 9);
+    { let n = elite ? rng.int(1, 2) : rng.int(3, 5);
       for (let t = 0; t < 60 && n > 0; t++) { const i = rng.int(0, NX - 1), j = rng.int(1, NZ - 3), q = rng.next(), w = q < 0.45 ? 1 : q < 0.7 ? 2 : q < 0.92 ? 1 : 2, h = q < 0.45 ? 1 : q < 0.7 ? 1 : 2; let ok = true; for (let b = j; b < j + h; b++) for (let a = i; a < i + w; a++) if (inRun(a, b)) ok = false; if (ok && block(i, j, w, h)) n--; } }
     // ---- the ways: every cell joined to every other, and by two ways or more
     const N = NX * NZ, id = (i, j) => j * NX + i;
@@ -172,7 +172,7 @@
     { const done = new Uint8Array(N); for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { if (!blk[id(i, j)] || done[id(i, j)]) continue; let w = 1; while (i + w < NX && blk[id(i + w, j)] && !done[id(i + w, j)]) w++; let h = 1; for (; j + h < NZ; h++) { let ok = true; for (let q = 0; q < w; q++) if (!blk[id(i + q, j + h)] || done[id(i + q, j + h)]) ok = false; if (!ok) break; } for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) done[id(i + a, j + b)] = 1; put(lx(i) - THIN, lz(j) - THIN, lx(i + w) + THIN, lz(j + h) + THIN, 'b'); } }
     for (const [i, j] of pil.values()) { const x = lx(i), z = lz(j), c = [id(i - 1, j - 1), id(i, j - 1), id(i - 1, j), id(i, j)]; if (c.every((q) => blk[q])) continue; put(x - PIL, z - PIL, x + PIL, z + PIL, 'c'); }
     // ---- the lamps: over the middles of cells
-    const lampAt = new Int32Array(N).fill(-1), lamps = [], ccx = (i) => CELL * i + 2.5, ccz = (j) => CELL * j + 2.5;
+    const lampAt = new Int32Array(N).fill(-1), lamps = [], ccx = (i) => CELL * i + OFF + CELL / 2, ccz = (j) => CELL * j + OFF + CELL / 2;
     const lamp = (i, j) => { const c = id(i, j); if (blk[c] || lampAt[c] >= 0) return; lampAt[c] = lamps.length; lamps.push({ x: ccx(i), z: ccz(j), s: 1, i, j }); };
     for (const r of runs) for (let q = r.a, k = 0; q < r.b; q++, k++) { if (r.ax === 'x') lamp(q, r.at); else lamp(r.at, q); }
     for (const z of zones) {
@@ -215,7 +215,7 @@
   // edges left undrawn (a doorway another shell goes on from); over: edges drawn from y up only (a wall over a doorway: its face's t is
   // 'o'); occl: what stops the light only (a closed shutter); ox, oz: where the
   // ceiling's grid and the light's squares are counted from; I: the lamps' strength; fill: light on every wall's face alike }
-  const QS = 0.8;   // the floor's squares: five to a cell of the lattice, their lines on the walls' middles
+  const QS = 0.75;   // the floor's squares: eight to a cell of the lattice, their lines on the walls' middles
   // the wall faces round the free floor: { ax: 'x' faces along +-x, 'z' along +-z; at; a, b; n; t: whose face; ea, eb: how it ends (1 the
   // wall turns away, -1 it runs into another, 0 it goes on as another make) }
   BR.faces = function (S) {
@@ -339,12 +339,12 @@
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   // sizes other files build by too (the duel's cover, js/coop/cover.js), in metres: a turn of the wallpaper, the skirting, the strip
   // under the ceiling, a turn of the carpet, a ceiling board
-  const PAPER = BR.PAPER = 1.06, SKIRT = BR.SKIRT = 0.11, STRIP = BR.STRIP = 0.05, CARPET = BR.CARPET = 1.6, BW = BR.BW = 4 / 3, BD = BR.BD = 2 / 3;
+  const PAPER = BR.PAPER = 1.06, SKIRT = BR.SKIRT = 0.11, STRIP = BR.STRIP = 0.05, CARPET = BR.CARPET = 1.6, BW = BR.BW = 1.2, BD = BR.BD = 0.6;
   // the ceilings: an area's, an elite's, the rooms', the guardian's hall and the way to it
-  BR.H = { area: 4.4, elite: 7.2, room: 5.6, hall: 14, road: 4.4 };
+  BR.H = { area: 6.6, elite: 9, room: 7, hall: 14, road: 6.6 };
 
   // the paper, the carpet, the boards; one colour of light, from the lamps. The fog is the far end of an unlit room
-  G.Tex.BIOMES.backroom = { name: 'バックルーム', stone: '#b9ab62', stone2: '#b9ab62', floor: '#a49c62', trim: '#d6cbab', rock: '#6a5a34', wood: '#8a6f4c', fog: '#3a2e12', fogD: 0.0105, hemiS: '#ad9d73', hemiG: '#957f50', amb: 0.6, moon: '#ffe9b8', moonI: 0.35, sunDir: [0.004, 1, 0.006], torch: '#ffe6a8', flame: 0xffe6a8, cloth: '#8c8254', accent: 'bones', floorTex: 'earth',
+  G.Tex.BIOMES.backroom = { name: 'バックルーム', stone: '#b9ab62', stone2: '#b9ab62', floor: '#a49c62', trim: '#d6cbab', rock: '#6a5a34', wood: '#8a6f4c', fog: '#1d1608', fogD: 0.0135, hemiS: '#ad9d73', hemiG: '#957f50', amb: 0.52, moon: '#ffe9b8', moonI: 0.35, sunDir: [0.004, 1, 0.006], torch: '#ffe6a8', flame: 0xffe6a8, cloth: '#8c8254', accent: 'bones', floorTex: 'earth',
     // (yellow in every kind of area, on the way to the guardian and in the fight too: game.js, applyMood)
     mood: { c: '#6a5826', vig: 'rgba(38,30,6,0.5)', p: [1, 0.9, 0.62], dread: '#3a2e12', moon: '#ffd98a', edge: '30,23,4' } };
 
@@ -611,7 +611,7 @@ uniform highp sampler2D pitR;`).replace('#include <clipping_planes_fragment>', `
   // The colours the light turns to on each make of thing, from f (straight from the lamps) and b (thrown back): what is thrown back has
   // been from paper to carpet and is browner each time. Added to the world's own even light in the vertex colours, so a floor under a
   // lamp is some five times as bright as one round two corners, and the even light alone falls on what moves
-  const TUNE = BR.TUNE = { floor: [2.75, 0.62, 1.12], wall: [1.5, 0.35, 0.3], ceil: [0.98, 0.32], back: [1, 0.88, 0.48], fwd: [1, 0.97, 0.84], up: [1, 1.08, 0.95], on: [3.2, 2.85, 2.0], off: [0.25, 0.225, 0.15], lamp: 0.95, range: 7.5, halo: 0.75 };
+  const TUNE = BR.TUNE = { floor: [1.25, 0.14, 0.34], wall: [0.85, 0.105, 0.13], ceil: [0.27, 0.2], back: [1, 0.88, 0.48], fwd: [1, 0.97, 0.84], up: [1, 1.08, 0.95], on: [3.2, 2.85, 2.0], off: [0.25, 0.225, 0.15], lamp: 0.95, range: 7.5, halo: 0.75 };
   // (what is thrown back is yellower the less of it there is: a dark corner is dull yellow, never grey)
   const thrown = (d, a, b) => { const k = Math.min(1, b), B0 = TUNE.back, B1 = TUNE.fwd; return [d + a, d + a * (B0[1] + (B1[1] - B0[1]) * k), d + a * (B0[2] + (B1[2] - B0[2]) * k)]; };
   // (the mouldings are the palest thing there is)
@@ -1010,8 +1010,8 @@ uniform highp sampler2D pitR;`).replace('#include <clipping_planes_fragment>', `
     R.shut = () => {
       for (const e of R.ex) {
         frame(w, e.x, 0, 2.5, DOOR, 1);
-        const dm = [0, 1].map((i) => ({ x: e.x, z: -12 + (i ? 13 : 5) * BD, s: i ? 1 : hsh(e.x, 1, 100) < 0.5 ? 1 : 0 }));
-        paint(w, { regs: [{ x0: e.x - 2.5, z0: -12, x1: e.x + 2.5, z1: 0 }], rects: [], open: [{ x0: e.x - 2.5, z0: 0, x1: e.x + 2.5, z1: 0 }], lamps: dm, H: DOOR, ox: e.x - 2, oz: -12, lit: false, marks: 0.7, seed: 5 });
+        const dm = [0, 1].map((i) => ({ x: e.x, z: -12 + (i ? 14 : 6) * BD, s: i ? 1 : hsh(e.x, 1, 100) < 0.5 ? 1 : 0 }));
+        paint(w, { regs: [{ x0: e.x - 2.5, z0: -12, x1: e.x + 2.5, z1: 0 }], rects: [], open: [{ x0: e.x - 2.5, z0: 0, x1: e.x + 2.5, z1: 0 }], lamps: dm, H: DOOR, ox: e.x - 2.5 * BW, oz: -12, lit: false, marks: 0.7, seed: 5 });
       }
       if (!cove) { const c = mul(lightAt(w, cx, D - 1.6), 0.95); shutter(w.batch, MM(cx, y, D - 0.05, 0, Math.PI, 0), 5.0, DOOR, c); frame(w, cx, D - 0.02, 2.5, DOOR, -1, y); }
       const light = R.ex.map((e) => mul(lightAt(w, e.x, 0.7), 0.95));
@@ -1036,7 +1036,7 @@ uniform highp sampler2D pitR;`).replace('#include <clipping_planes_fragment>', `
 
   function genBackroom(area, seed, extraChests, gateN, kind) {
     hooks();
-    const rng = new G.RNG(seed), elite = kind === 'elite', h = elite ? BR.H.elite : BR.H.area, layout = F.pickLayout(rng, 'backroom', BR.LAYOUTS), nz = rng.int(20, 22);
+    const rng = new G.RNG(seed), elite = kind === 'elite', h = elite ? BR.H.elite : BR.H.area, layout = F.pickLayout(rng, 'backroom', BR.LAYOUTS), nz = rng.int(15, 17);
     const W = BR.W, D = nz * CELL, gxs = LG.gateXs(W, gateN || 1), deep = !!(G.Run && G.Run.segBase && G.Run.segBase(area) === 'ruin');
     const PL = BR.plan(rng.fork('plan'), { nz, gates: gxs, layout, deep, elite });
     const w = new G.World(W, D, 'backroom'); mats(w);
@@ -1049,7 +1049,7 @@ uniform highp sampler2D pitR;`).replace('#include <clipping_planes_fragment>', `
     for (const r of PL.rects) if (r.t === 'b' && hsh(r.x0, r.z0, 70) < 0.4 && !PL.rects.some((q) => q !== r && q.t === 'b' && q.x0 < r.x1 + 0.05 && q.x1 > r.x0 - 0.05 && q.z0 < r.z1 + 0.05 && q.z1 > r.z0 - 0.05)) r.t = 'c';
     for (const r of PL.rects) { const c = stop(w, r.x0, 0, r.z0, r.x1, h, r.z1); if (r.t === 'c') c.mk = 'brPlain'; }
     for (const r of PL.rects.concat(R.rects)) occ.mark(r.x0 - 0.2, r.z0 - 0.2, r.x1 + 0.2, r.z1 + 0.2, 2);
-    const L = keepLight(w, paint(w, { regs: [{ x0: 0, z0: 0, x1: W, z1: D }], rects: PL.rects.concat(R.rects), over: R.over, open: R.open, lamps: PL.lamps, H: h, I: elite ? 0.5 : 0.74, marks: deep ? 1.25 : 0.95, seed: 0 }));
+    const L = keepLight(w, paint(w, { regs: [{ x0: 0, z0: 0, x1: W, z1: D }], rects: PL.rects.concat(R.rects), over: R.over, open: R.open, lamps: PL.lamps, H: h, I: elite ? 0.46 : 0.62, marks: deep ? 1.25 : 0.95, seed: 0 }));
     R.shut();
     left_behind(w, rng, occ, PL, L, W, D, deep);
     flushMarks(w);
@@ -1077,11 +1077,11 @@ uniform highp sampler2D pitR;`).replace('#include <clipping_planes_fragment>', `
     for (const f of L.faces) { if (f.t === 'o' || f.b - f.a < 2.4) continue; for (const e of [0, 1]) { if ((e ? f.eb : f.ea) >= 0) continue; const u = e ? f.b : f.a, s = e ? -1 : 1; cor.push(f.ax === 'x' ? { x: f.at, z: u, nx: f.n, nz: 0, tx: 0, tz: s } : { x: u, z: f.at, nx: 0, nz: f.n, tx: s, tz: 0 }); } }
     // (each corner is met twice, along both of its walls)
     rng.shuffle(cor);
-    const got = [], want = rng.int(8, 11), kinds = ['boxes', 'boxes', 'cans', 'chairs', 'desk', 'mop', 'flats', 'cans', 'boxes', 'chairs', 'cans'], res = PL.res;
+    const got = [], want = rng.int(5, 7), kinds = ['boxes', 'boxes', 'cans', 'chairs', 'desk', 'mop', 'flats', 'cans', 'boxes', 'chairs', 'cans'], res = PL.res;
     for (const c of cor) {
       if (got.length >= want) break;
       const at = (u, v) => [c.x + c.tx * u + c.nx * v, c.z + c.tz * u + c.nz * v], [mx, mz] = at(1.2, 0.8);
-      if (got.some((q) => Math.hypot(q.x - mx, q.z - mz) < 11) || res.some((r) => mx > r[0] - 2 && mx < r[2] + 2 && mz > r[1] - 2 && mz < r[3] + 2)) continue;
+      if (got.some((q) => Math.hypot(q.x - mx, q.z - mz) < 15) || res.some((r) => mx > r[0] - 2 && mx < r[2] + 2 && mz > r[1] - 2 && mz < r[3] + 2)) continue;
       // (clear for 2.4 m along the wall, 1.2 m out of it, and a way of 2 m past that)
       let ok = true; for (let u = 0.1; u < 2.5 && ok; u += 0.2) for (let v = 0.1; v < 3.4; v += 0.2) { const [x, z] = at(u, v); if (L.solid(x, z)) { ok = false; break; } } if (!ok) continue;
       const k = kinds[got.length % kinds.length], ry = Math.atan2(c.nx, c.nz); got.push({ x: mx, z: mz, k });
@@ -1117,14 +1117,14 @@ uniform highp sampler2D pitR;`).replace('#include <clipping_planes_fragment>', `
     // (shallow piers along the side walls, where the room's things leave them the place)
     const piers = []; for (let z = 7; z < RD - 4; z += 7.5) for (const s of [0, 1]) { const r = { x0: s ? RW - 0.35 : 0, z0: z - 0.7, x1: s ? RW : 0.35, z1: z + 0.7, t: 'p' }; if (!o.keep || (o.keep || []).some(([a, b, c, d]) => r.x1 + 0.6 > a && r.x0 - 0.6 < c && r.z1 + 0.6 > b && r.z0 - 0.6 < d)) continue; piers.push(r); stop(w0, r.x0, 0, r.z0, r.x1, h, r.z1); }
     const S = Object.assign({ regs: [{ x0: 0, z0: 0, x1: RW, z1: RD }], rects: R.rects.concat(piers), over: R.over, open: R.open, H: h, I: 0.55, marks: 0.7, seed: 3 }, gridOf(0, RW, 0, RD));
-    let bad = 0; S.lamps = rows(0, 0, RW, RD, 4, 12, (x, z) => { const k = hsh(x, z, 110); if (k < 0.14 && Math.hypot(x - RW / 2, z - RD / 2) > 7) return 0; if (k > 0.93 && bad < 2) { bad++; return 2; } return 1; });
+    let bad = 0; S.lamps = rows(0, 0, RW, RD, 5, 14, (x, z) => { const k = hsh(x, z, 110); if (k < 0.14 && Math.hypot(x - RW / 2, z - RD / 2) > 7) return 0; if (k > 0.93 && bad < 2) { bad++; return 2; } return 1; });
     keepLight(w0, paint(w0, S)); R.shut(); flushMarks(w0);
   }
 
   // ---- the way to the guardian: a long corridor, screens of wall reaching into it from either side by turns (the middle always open), the
   // shop's bay half way down; a pair of steel doors slides aside into the wall at its end; the guardian's hall, as wide as every field's
   // and 14 m high under the same boards and lamps, papered to the top, eight square pillars up to the ceiling
-  const GATE = 3.2, RHW = 4;
+  const GATE = 3.2, RHW = 5.5;
   F.SHELL.backroom = Object.assign({}, F.SHELL.hall, {
     outdoor: false, shafts: false, perim: () => ({}),
     ring(w0, rng, RW, AD) { w0._brH = { rects: [], AD, RW }; ceiling(w0, 0, 0, RW, AD, BR.H.hall, true); },
@@ -1139,7 +1139,7 @@ uniform highp sampler2D pitR;`).replace('#include <clipping_planes_fragment>', `
       const door = { x: cx, gate: GATE, dh, z: (gz0 + gz1) / 2 + 0.3, col, k: 0, mesh: null, state: 'closed' }; col.follow = () => door.mesh;
       w0.slideDoor = door; w0.bossGate = { x: cx, z0: gz0, z1: gz1, w: GATE * 2, pc: null, slide: door };
       // the screens
-      B.road = []; for (let z = RD - 15, s = 1; z > gz1 + 9; z -= 9.5, s = -s) { if (Math.abs(z - nz) < 8.2) continue; const L = 2.2 + rng.range(0, 0.6), t = rng.chance(0.3) ? 0.6 : THIN, r = s > 0 ? { x0: cx + RHW - L, x1: cx + RHW, z0: z - t, z1: z + t, t: 'w' } : { x0: cx - RHW, x1: cx - RHW + L, z0: z - t, z1: z + t, t: 'w' }; B.road.push(r); stop(w0, r.x0, 0, r.z0, r.x1, h, r.z1); }
+      B.road = []; for (let z = RD - 15, s = 1; z > gz1 + 9; z -= 9.5, s = -s) { if (Math.abs(z - nz) < 8.2) continue; const L = 3.2 + rng.range(0, 0.8), t = rng.chance(0.3) ? 0.6 : THIN, r = s > 0 ? { x0: cx + RHW - L, x1: cx + RHW, z0: z - t, z1: z + t, t: 'w' } : { x0: cx - RHW, x1: cx - RHW + L, z0: z - t, z1: z + t, t: 'w' }; B.road.push(r); stop(w0, r.x0, 0, r.z0, r.x1, h, r.z1); }
       B.seed = rng.int(0, 999); B.nz = nz; B.RD = RD;
       const bx = cx - RHW - 6 + 0.95; return { nz, side: -1, stands: [-3.2, -1.2, 0.8].map((dz) => [bx, nz + dz]), heal: [bx, nz + 3.6] };
     },
@@ -1148,12 +1148,12 @@ uniform highp sampler2D pitR;`).replace('#include <clipping_planes_fragment>', `
       // the hall. Its lamps burn in patches: bright over the middle, dark toward two of the corners. (fill: from so many lamps some light
       // gets to every wall, however far off; a wall's paper is made out from the middle)
       const S = Object.assign({ regs: [{ x0: 0, z0: 0, x1: RW, z1: AD }], rects: R.rects.filter((r) => r.z0 < AD).concat(B.rects), over: R.over.concat([{ x0: cx - GATE, z0: AD, x1: cx + GATE, z1: AD, y: dh }]), H: h, I: 0.135, fill: 0.32, marks: 0.9, seed: 7 }, gridOf(0, RW, 0, AD));
-      let bad = 0; S.lamps = rows(0, 0, RW, AD, 5, 12, (x, z) => { const d = Math.hypot(x - cx, z - AD / 2 + 2) / 40, k = hsh(x, z, 120), p = 0.16 + 0.5 * d * d + 0.55 * Math.max(0, drift(x * 0.12 + B.seed, z * 0.12, 121) - 0.5); if (k < p) return 0; if (k > 0.93 && bad < 6) { bad++; return 2; } return 1; });
+      let bad = 0; S.lamps = rows(0, 0, RW, AD, 6, 14, (x, z) => { const d = Math.hypot(x - cx, z - AD / 2 + 2) / 40, k = hsh(x, z, 120), p = 0.16 + 0.5 * d * d + 0.55 * Math.max(0, drift(x * 0.12 + B.seed, z * 0.12, 121) - 0.5); if (k < p) return 0; if (k > 0.93 && bad < 6) { bad++; return 2; } return 1; });
       const L = keepLight(w0, paint(w0, S));
       // the way there: its own light, its own low ceiling
       const S2 = Object.assign({ regs: [{ x0: cx - RHW, z0: gz1, x1: cx + RHW, z1: B.RD }, { x0: cx - RHW - 6, z0: B.nz - 5, x1: cx - RHW, z1: B.nz + 5 }], rects: R.rects.filter((r) => r.z0 > AD).map((r) => Object.assign({}, r, { x0: Math.max(cx - RHW, r.x0), x1: Math.min(cx + RHW, r.x1) })).concat(B.road), over: [{ x0: cx - GATE, z0: gz1, x1: cx + GATE, z1: gz1, y: dh }], open: R.open, H: BR.H.road, I: 0.88, marks: 1.1, seed: 11 }, { ox: cx - BW / 2 - 9 * BW, oz: gz1 });
-      S2.lamps = []; const nj = Math.floor((B.RD - gz1) / BD); let run = 0; for (let j = 4, i = 0; j < nj - 2; j += 8, i++) { const z = gz1 + j * BD, k = hsh(z, B.seed, 122), near = z > B.RD - 7 || z < gz1 + 6 || Math.abs(z - B.nz) < 5; let s = near ? 1 : k < 0.36 && run < 2 ? 0 : k > 0.86 ? 2 : 1; run = s === 0 ? run + 1 : 0; if (S2.rects.some((r) => cx + 0.7 > r.x0 && cx - 0.7 < r.x1 && z + 0.7 > r.z0 && z - 0.7 < r.z1)) s = 0; S2.lamps.push({ x: cx, z, s }); }
-      S2.lamps.push({ x: cx - 5 * BW, z: gz1 + Math.round((B.nz - gz1) / BD) * BD, s: 1 });
+      S2.lamps = []; const nj = Math.floor((B.RD - gz1) / BD); let run = 0; for (let j = 6, i = 0; j < nj - 2; j += 12, i++) { const z = gz1 + j * BD, k = hsh(z, B.seed, 122), near = z > B.RD - 7 || z < gz1 + 6 || Math.abs(z - B.nz) < 5; let s = near ? 1 : k < 0.36 && run < 2 ? 0 : k > 0.86 ? 2 : 1; run = s === 0 ? run + 1 : 0; if (S2.rects.some((r) => cx + 0.7 > r.x0 && cx - 0.7 < r.x1 && z + 0.7 > r.z0 && z - 0.7 < r.z1)) s = 0; S2.lamps.push({ x: cx, z, s }); }
+      S2.lamps.push({ x: cx - 7 * BW, z: gz1 + Math.round((B.nz - gz1) / BD) * BD, s: 1 });
       const L2 = paint(w0, S2); keepLight(w0, L2);
       // the doorway through the wall between: paper on its sides, a strip of ceiling, the steel frame
       { const S3 = { regs: [{ x0: cx - GATE, z0: gz0, x1: cx + GATE, z1: gz1 }], rects: [], open: [{ x0: cx - GATE, z0: gz0, x1: cx + GATE, z1: gz0 }, { x0: cx - GATE, z0: gz1, x1: cx + GATE, z1: gz1 }], lamps: [{ x: cx, z: gz0 + 1.5, s: 1, g: 0.5, ghost: true }], H: dh, marks: 0, ox: cx - BW / 2 - 3 * BW, oz: gz0 }; paint(w0, S3); }

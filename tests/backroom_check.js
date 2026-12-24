@@ -15,7 +15,7 @@ const G = ctx.G, BR = G.Backroom, fails = [], bad = (s) => { if (fails.length < 
 const gateXs = (W, n) => (n >= 3 ? [Math.round(W * 0.22), Math.round(W / 2), Math.round(W * 0.78)] : n === 2 ? [Math.round(W * 0.3), Math.round(W * 0.7)] : [Math.round(W / 2)]);
 const stat = { open: [], reach: [], wide: [], foes: [], dead: { top: [], deep: [] }, flick: { top: [], deep: [] }, lamps: [], rects: [], dark: [], walk: [] };
 for (let s = 0; s < NS; s++) {
-  const seed = (s * 2654435761 + 12345) >>> 0, o = { nz: [20, 21, 22][s % 3], gates: gateXs(BR.W, s % 5 === 4 ? 1 : 3), layout: BR.LAYOUTS[s % BR.LAYOUTS.length], deep: s % 2 === 1, elite: s % 6 === 5 };
+  const seed = (s * 2654435761 + 12345) >>> 0, o = { nz: [15, 16, 17][s % 3], gates: gateXs(BR.W, s % 5 === 4 ? 1 : 3), layout: BR.LAYOUTS[s % BR.LAYOUTS.length], deep: s % 2 === 1, elite: s % 6 === 5 };
   const name = `seed ${seed} ${o.elite ? 'elite' : o.layout}${o.deep ? ' deep' : ''}`;
   const P = BR.plan(new G.RNG(seed), o), Q = BR.plan(new G.RNG(seed), o);
   if (JSON.stringify([P.rects, P.lamps]) !== JSON.stringify([Q.rects, Q.lamps])) bad(name + ': the same seed gave another maze');
@@ -31,7 +31,7 @@ for (let s = 0; s < NS; s++) {
   // a body 1.9 m wide, on a grid of a quarter metre
   { const K = 4, nx = W * K, nz = D * K, R = 0.95, b2 = new Uint8Array(nx * nz); for (const r of rects) for (let z = Math.max(0, Math.ceil((r.z0 - R) * K - 0.5 + 1e-6)); z < Math.min(nz, (r.z1 + R) * K - 0.5 - 1e-6); z++) for (let x = Math.max(0, Math.ceil((r.x0 - R) * K - 0.5 + 1e-6)); x < Math.min(nx, (r.x1 + R) * K - 0.5 - 1e-6); x++) b2[z * nx + x] = 1;
     for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) if ((x + 0.5) / K < R || (z + 0.5) / K < R || W - (x + 0.5) / K < R || D - (z + 0.5) / K < R) b2[z * nx + x] = 1;
-    const g = go(nx, nz, b2, W / 2 * K, (D - 5) * K); let cells = 0, got = 0; for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { if (P.blk[j * NX + i]) continue; cells++; const x = Math.floor((4 * i + 2.5) * K), z = Math.floor(Math.min(D - 1.2, 4 * j + 2.5) * K); if (g.seen[z * nx + Math.min(nx - 5, x)]) got++; }
+    const g = go(nx, nz, b2, W / 2 * K, (D - 5) * K); let cells = 0, got = 0; for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { if (P.blk[j * NX + i]) continue; cells++; const mid = BR.OFF + BR.CELL / 2, x = Math.floor((BR.CELL * i + mid) * K), z = Math.floor(Math.min(D - 1.2, BR.CELL * j + mid) * K); if (g.seen[z * nx + Math.min(nx - 5, x)]) got++; }
     if (got < cells) bad(`${name}: ${cells - got} of ${cells} cells closed to a body 1.9 m wide`); stat.wide.push(got / cells); }
   // two ways to everywhere
   const br = P.bridges(); if (br.length) bad(`${name}: ${br.length} passages with no way round them (${br.slice(0, 3).map((b) => b.map((c) => (c % NX) + ',' + ((c / NX) | 0)).join('-')).join(' ')})`);
@@ -50,13 +50,13 @@ for (let s = 0; s < NS; s++) {
   for (const l of L) for (const [a, b] of [[1, 0], [0, 1]]) { const nx = (q) => q && (at.get((q.i + a) * 100 + q.j + b) || at.get((q.i + 2 * a) * 100 + q.j + 2 * b)), p = nx(l), q = nx(p); if (l.s === 0 && p && p.s === 0 && q && q.s === 0) bad(`${name}: three dead lamps in a row from ${l.i},${l.j}`); }
   for (const l of L) if (inBox(l.x - 0.67, l.z - 0.67, l.x + 0.67, l.z + 0.67)) bad(`${name}: a lamp in a wall at ${l.x},${l.z}`);
   // the floor's light, metre by metre: what of the lamps' light falls there, 1 right under one lamp that burns (field_backroom.js light)
-  let min = 9, dark = 0, cnt = 0; for (let z = 1; z < D; z += 2) for (let x = 1; x < W; x += 2) { if (!f.seen[z * W + x]) continue; cnt++; let e = 0, near = 99; for (const l of L) { if (!l.s) continue; const d2 = (l.x - x - 0.5) ** 2 + (l.z - z - 0.5) ** 2; if (d2 > 196) continue; if (rects.some((r) => BR.cross(x + 0.5, z + 0.5, l.x, l.z, r.x0, r.z0, r.x1, r.z1))) continue; near = Math.min(near, Math.sqrt(d2)); e += (l.s === 2 ? 0.6 : 1) * (12.96 / (12.96 + d2)) ** 2; } if (near > 12) dark++; min = Math.min(min, e); }
-  stat.dark.push(dark / cnt); if (dark > cnt * 0.04) bad(`${name}: ${dark} of ${cnt} places with no burning lamp within 12 m in sight`);
+  let min = 9, dark = 0, cnt = 0; for (let z = 1; z < D; z += 2) for (let x = 1; x < W; x += 2) { if (!f.seen[z * W + x]) continue; cnt++; let e = 0, near = 99; for (const l of L) { if (!l.s) continue; const d2 = (l.x - x - 0.5) ** 2 + (l.z - z - 0.5) ** 2; if (d2 > 400) continue; if (rects.some((r) => BR.cross(x + 0.5, z + 0.5, l.x, l.z, r.x0, r.z0, r.x1, r.z1))) continue; near = Math.min(near, Math.sqrt(d2)); e += (l.s === 2 ? 0.6 : 1) * (43.56 / (43.56 + d2)) ** 2; } if (near > 18) dark++; min = Math.min(min, e); }
+  stat.dark.push(dark / cnt); if (dark > cnt * 0.04) bad(`${name}: ${dark} of ${cnt} places with no burning lamp within 18 m in sight`);
   if (V && s < 6) { console.log(`\n${name}  ${W} x ${D}, ${rects.length} boxes, ${n} lamps (${dead} dead, ${fl} failing)   # wall  O pillar  * burning  ~ failing  o dead`); for (let z = 0; z < D; z++) { let q = ''; for (let x = 0; x < W; x++) { const l = L.find((l) => Math.floor(l.x) === x && Math.floor(l.z) === z), r = rects.find((r) => x + 0.5 > r.x0 && x + 0.5 < r.x1 && z + 0.5 > r.z0 && z + 0.5 < r.z1); q += l ? '*o~'[l.s === 1 ? 0 : l.s === 0 ? 1 : 2] : r ? (r.t === 'c' ? 'O' : r.t === 'b' ? '%' : '#') : ' '; } console.log(q + '|'); } }
 }
 const mm = (a, k) => (a.length ? `${(Math.min(...a) * k).toFixed(k === 1 ? 0 : 1)} .. ${(a.reduce((p, q) => p + q, 0) / a.length * k).toFixed(k === 1 ? 0 : 1)} .. ${(Math.max(...a) * k).toFixed(k === 1 ? 0 : 1)}` : '-');
 console.log(`${NS} mazes (least .. mean .. most): floor ${mm(stat.open, 1)} m2, walked to ${mm(stat.reach, 100)}%, by 1.9 m ${mm(stat.wide, 100)}%, for foes ${mm(stat.foes, 1)} m2, boxes ${mm(stat.rects, 1)}, lamps ${mm(stat.lamps, 1)}`);
 for (const k of ['top', 'deep']) console.log(`  ${k}: dead ${mm(stat.dead[k], 100)}%, failing ${mm(stat.flick[k], 100)}%`);
-console.log(`  no burning lamp within 12 m in sight: ${mm(stat.dark, 100)}% of the floor`);
+console.log(`  no burning lamp within 18 m in sight: ${mm(stat.dark, 100)}% of the floor`);
 if (fails.length) { console.log(fails.map((f) => '  NG ' + f).join('\n')); console.log(`BACKROOM CHECK FAILED (${fails.length})`); process.exit(1); }
 console.log('BACKROOM CHECK OK');

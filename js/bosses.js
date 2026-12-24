@@ -21,6 +21,13 @@
   function smesh(parent, geo, m, sx, sy, sz, x, y, z, rx, ry, rz) { const o = mesh(parent, geo, m, sx, sy, sz, x, y, z, rx, ry, rz); o.userData.st = 1; return o; }
   function joint(parent, x, y, z) { const g = new THREE.Group(); g.position.set(x || 0, y || 0, z || 0); parent.add(g); return g; }
 
+  // its blows and their warnings by a quicker clock (runplan.js R.GUARD): over the limit its own pace has, and not in a blow listed there
+  function quicken(b, gd) {
+    const even = gd.even[b.def.id], own = typeof b.rate === 'function' ? 'rate' : 'atkRate', f = b[own];
+    if (!(gd.rate > 1) || even === true || typeof f !== 'function') return;
+    b[own] = function () { const a = this.act; return f.call(this) * (even && a && even.includes(a.k || a.id) ? 1 : gd.rate); };
+  }
+
   class Boss {
     constructor(def, level, world) {
       this.def = def; this.level = level; this.world = world;
@@ -29,7 +36,7 @@
       this.hpScale = G.Nums.bossHp(L) * Math.max(0.3, 1 + G.Toll.stat('enemyHp')) * RN.bossHpMul(an) * (BS.hpShare || 1); // (hpShare: the share of one guardian's health each of a group carries, multiboss.js)
       this.dmgScale = G.Nums.bossDmg(L) * RN.bossDmgMul(an);
       { const tk = RN.bossTierK && def && RN.bossTierK(def.id, an); if (tk) { this.hpScale *= tk.hp; this.dmgScale *= tk.dmg; } } // (away from its own depth: that depth's strength, runplan.js)
-      { const gd = RN.guard && RN.guard(this); if (gd) this.hpScale *= gd.hp; }
+      { const gd = RN.guard && RN.guard(this); if (gd) { this.hpScale *= gd.hp; quicken(this, gd); } }
       this.loop = Math.floor((level - 1) / 25);
       this.hpPart = BS.hpShare || 1; // (its share of one guardian: what it wears off a weapon, durability.js)
       this.parts = [];
@@ -1244,7 +1251,7 @@
   BS.ownHall = (b) => !!(b && b.def && G.Run && Object.values(G.Run.FIELD_BOSS || {}).includes(b.def.id));
   // 激昂の誓い: the wait between a guardian's attacks runs out 1.25 times as fast for each one taken (-20%, as the lesser foes' own:
   // enemies.js). What its update took off the wait - its own, each of the twins', its copies' - is taken off again by the rest; the attacks
-  // and their warnings are as long as ever. The extra's guardians wait less in the same way (runplan.js R.GUARD)
+  // and their warnings are as long as ever by it. The extra's guardians wait less in the same way (runplan.js R.GUARD)
   const hurried = function (b, dt) {
     const n = G.Toll ? G.Toll.n('pact_fury', b) : 0, gd = G.Run.guard && G.Run.guard(b), k = Math.pow(1.25, n) / (gd ? gd.rest : 1) - 1;
     if (!(k > 0)) return b.update(dt);

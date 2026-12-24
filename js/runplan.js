@@ -168,8 +168,13 @@
   // guardians keep their own level curve (area based), so they use the plain multipliers
   R.bossHpMul = (n) => R.stepMul(n);
   // what the extra asks of a field's own guardian on top of that: its health (hp, times), and how much of the wait between one attack and
-  // the next is left (rest). Its warnings, and the time there is to get clear of a blow, are the same everywhere (bosses.js)
-  R.GUARD = { extra: { hp: 1.2, rest: 0.75 } };
+  // the next is left (rest), how much quicker its blows come, their warnings with them (rate). Left at their own pace (even): the guardians
+  // hard enough without it (true), and by name the blows that would leave less than 0.3 s to get clear of (bosses.js)
+  R.GUARD = { extra: { hp: 1.2, rest: 0.75, rate: 1.15, even: {
+    fb_halls: true, fb_castle: true, fb_backroom: ['rush'], fb_battlefield: ['swipe'], fb_catacombs: ['whirl'], fb_flooded: ['hurl', 'whirl'],
+    fb_foundry: ['swipe', 'spit', 'river', 'wave', 'throw'], fb_frozen: ['charge'], fb_hamlet: ['swipe', 'slam', 'charge'], fb_mine: ['swipe', 'charge'],
+    fb_pillars: ['sweep'], fb_plant: ['stomp', 'turbine', 'cable'], fb_sanctum: ['swipe'], fb_shaft: ['slam'],
+  } } };
   R.guard = (b) => (R.GUARD[R.cur.id] && G.bosses && G.bosses.ownHall(b) ? R.GUARD[R.cur.id] : null);
   R.bossDmgMul = (n) => G.Nums.bossBlow(G.Nums.dmgOf(R.stepMul(n))); // (softened at the top: nums.js N.bossBlow)
   R.hpMul = (n) => Math.max(0.15, R.mul(n) * fHp(n - 1) / fHp(n - 1 + R.lvOff()));

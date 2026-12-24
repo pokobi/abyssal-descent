@@ -1,6 +1,7 @@
 'use strict';
 // Pawn counter in the merchant hall: sell weapons, melee weapons, skills, attachments, items and grenades for a fraction of their price.
-// The starting pistol (and bare fists) can't be sold; selling a weapon or an attachment mounted on one asks for confirmation first.
+// The starting pistol (and bare fists) can't be sold; selling a weapon (in hand or in the bag) or an attachment mounted on one asks for
+// confirmation first.
 (function () {
   const PW = (G.Pawn = {});
   const U = G.U;
@@ -111,6 +112,23 @@
       { icon: '↩', label: 'やめる', onPick: again },
     ]);
   }
+  // a weapon in the bag: asked as one in hand is, always (what is on it goes with it, or into the bag)
+  function confirmBagArm(it) {
+    const IV = G.Inv, d = IV.def(it), atts = Object.values((it.gun && it.gun.atts) || {}).filter((a) => G.ATT_BY_ID[a]);
+    const all = IV.value(Object.assign({}, it, { n: 1 })), extra = atts.reduce((s, a) => s + PW.attValue(a), 0);
+    const held = () => IV.pcs(P()).some((c) => c.items.includes(it));
+    const opts = [];
+    if (atts.length) {
+      opts.push({ icon: '🗃️', label: `武器だけ売る（+${fmt(all - extra)}🪙）`, sub: 'アタッチメントは外してインベントリへ', onPick: () => {
+        if (held()) { it.gun = Object.assign({}, it.gun, { atts: {} }); sellInst(it, 1); const kept = atts.filter((a) => GM().attOff(a)).length; if (kept) G.ui.toastSmall(`🗃️ アタッチメント${kept}個をインベントリへ移した`); }
+        again();
+      } });
+      opts.push({ icon: '💰', label: `アタッチメントごと売る（+${fmt(all)}🪙）`, sub: 'アタッチメントも一緒に手放します', onPick: () => { if (held()) sellInst(it, 1); again(); } });
+    } else opts.push({ icon: '💰', label: `売る（+${fmt(all)}🪙）`, onPick: () => { if (held()) sellInst(it, 1); again(); } });
+    opts.push({ icon: '↩', label: 'やめる', onPick: again });
+    const attTxt = atts.length ? `<br>装着中のアタッチメント：${atts.map((a) => `${G.ATT_BY_ID[a].icon} ${G.ATT_BY_ID[a].name}`).join('、')}` : '';
+    GM().modal(it.type === 'melee' ? '⚠ 近接武器を売却しますか？' : '⚠ 武器を売却しますか？', `インベントリの <b style="color:${R(d.rarity)}">${d.icon} ${U.esc(d.name)}</b> を売却します。売却した武器は戻りません。${attTxt}`, opts);
+  }
   function confirmAtt(id, w) {
     const a = G.ATT_BY_ID[id];
     GM().modal('⚠ 装着中のアタッチメントを売却しますか？', `<b style="color:${R(a.rarity)}">${a.icon} ${U.esc(a.name)}</b> は <b>${G.weapons.keyLabel(w)}${w.def.icon} ${U.esc(w.def.name)}</b> に装着中です。<br>外して売却するとその武器から効果（${U.esc(a.desc)}）が失われます。`, [
@@ -155,7 +173,7 @@
       const cat = it.type === 'item' ? (d.cat === 'grenade' ? 'grenade' : 'item') : it.type === 'gun' ? 'weapon' : it.type;
       const unit = IV.value(Object.assign({}, it, { n: 1 }));
       const sub = it.type === 'armor' ? `${G.ARMOR_SLOT_BY_ID[d.slot].name}防具・防御力${d.def}${it.main ? '・◆' + G.mainText(it) : ''}${it.ench && it.ench.length ? '・' + it.ench.map(G.enchantText).join(' ') : ''}` : it.type === 'valuable' ? '金品 · 売却専用' : it.type === 'att' ? `${d.given ? '初期装備（0🪙）' : 'アタッチメント'} · インベントリ` : IV.isArm(it) ? `${it.type === 'gun' ? '銃' : '近接武器'} · インベントリ` : d.passive ? '所持品 · 常時効果' : cat === 'grenade' ? '投擲物' : '消耗品';
-      out.push({ key: it, cat, icon: it.type === 'armor' ? G.armorIcon(d) : d.icon, kc: G.InvUI && G.InvUI.kindCls ? G.InvUI.kindCls(it) : '', el: G.Elem.itemTag(it), rc: d.rarity, name: d.name + (it.n > 1 ? ` ×${it.n}` : ''), sub, v: unit, n: it.n, act: () => { sellInst(it, 1); sold(it); }, actAll: it.n > 1 ? () => { sellInst(it, it.n); sold(it); } : null });
+      out.push({ key: it, cat, icon: it.type === 'armor' ? G.armorIcon(d) : d.icon, kc: G.InvUI && G.InvUI.kindCls ? G.InvUI.kindCls(it) : '', el: G.Elem.itemTag(it), rc: d.rarity, name: d.name + (it.n > 1 ? ` ×${it.n}` : ''), sub, v: unit, n: it.n, act: IV.isArm(it) ? () => { GM()._keepModal = true; setTimeout(() => confirmBagArm(it), 0); } : () => { sellInst(it, 1); sold(it); }, actAll: it.n > 1 ? () => { sellInst(it, it.n); sold(it); } : null });
     }
     if (G.Parts) for (const r of G.Parts.R) {
       const n = G.Parts.count(r); if (!n) continue;

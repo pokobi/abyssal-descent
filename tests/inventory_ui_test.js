@@ -1,14 +1,12 @@
 'use strict';
-// The inventory screen (js/invui.js): what a hand does with it, through the browser's own mouse and keys. (How it is laid out on a PC in
-// every class and window: bagview_test.js)
+// The inventory screen (js/invui.js, the three-column screen): what a hand does with it, through the browser's own mouse and keys.
 //  1. the tabs: 持ち物 / 能力値 / 加護 on Q and E (looting, E closes the box: Q alone goes round); each opening starts on 持ち物
-//  2. the left side: nothing pointed at, the body stands there; a thing pointed at, its words take the body's place
+//  2. the always-shown card: a thing pointed at is shown on the right; nothing chosen, a dash
 //  3. the lock on worn armour: its icon is always there on a worn piece (off), a press turns it on and off; a re-rolled piece put on is
 //     locked by itself; a bare place has no icon
 //  4. Shift held with the button, drawn over things: each goes to the other side once; letting go ends it; no drag starts meanwhile
 //  5. let go over the card (a place that takes nothing): the thing is thrown away; over a place that takes it but where it does not fit
 //     (a pocket for its own kind only, a full box): nothing is thrown away
-//  5b. E over a chest: all that fits is taken and the screen is closed; what is not to be picked up and what does not fit stay in it
 //  6. an open right-click menu is not closed by a change in the bag (the screen waits for it)
 //  7. closed: nothing of the screen takes a press (the root parked, pointer-events none, a press at its middle reaches the game)
 //  8. the hall: let go out in the dark, nothing is thrown away (noDrop)
@@ -62,10 +60,10 @@ const PORT = +process.env.COOP_PORT || 9975;
 
     // ---- 2. the card ----
     await p.eval("(() => { __clean(); window.__a = __put(G.player.bag, 'valuable', __val(0), 1, 3, 2); __open(); return 1; })()"); await p.frames(3);
-    const empty = await p.eval("[!document.querySelector('#inv-ui .iv-card .ivc-nm'), !!document.querySelector('#inv-ui .bv-fig')].join()");
+    const empty = await p.eval("(document.querySelector('#inv-ui .iv-colR .iv-card') || {}).textContent || ''");
     const ca = await p.eval("__cell('bag', __a.uid)"); await mouse('mouseMoved', ca.x, ca.y); await p.frames(3);
-    const card = await p.eval("(() => { const c = document.querySelector('#inv-ui .iv-card'); const d = G.Inv.def(__a); return [c.textContent.includes(d.name), !!document.querySelector('#inv-ui .iv-it.iv-sel[data-uid=\"' + __a.uid + '\"]')].join(); })()");
-    check(empty === 'true,true', `2. nothing pointed at: no words, the body stands there (${empty})`);
+    const card = await p.eval("(() => { const c = document.querySelector('#inv-ui .iv-colR .iv-card'); const d = G.Inv.def(__a); return [c.textContent.includes(d.name), !!document.querySelector('#inv-ui .iv-it.iv-sel[data-uid=\"' + __a.uid + '\"]')].join(); })()");
+    check(/—/.test(empty), `2. nothing chosen: the card shows a dash (${empty.trim().slice(0, 20)})`);
     check(card === 'true,true', `2. pointed at: the card shows the thing, the cell marked chosen (${card})`);
 
     // ---- 3. the lock ----
@@ -103,7 +101,7 @@ const PORT = +process.env.COOP_PORT || 9975;
 
     // ---- 5. let go where nothing takes it / where it does not fit ----
     await p.eval("(() => { __clean(); window.__d = __put(G.player.bag, 'valuable', __val(0), 1, 0, 0); __open(); return 1; })()"); await p.frames(3);
-    const d0 = await p.eval("__cell('bag', __d.uid)"), cardC = await p.eval("__mid('#inv-ui .iv-card')");
+    const d0 = await p.eval("__cell('bag', __d.uid)"), cardC = await p.eval("__mid('#inv-ui .iv-colR .iv-card')");
     await dragTo(d0, cardC, true);
     const cue = await p.eval("(() => { const g = document.querySelector('.iv-ghost'); return !!g && g.classList.contains('iv-out') && getComputedStyle(g.querySelector('.iv-binl')).display !== 'none'; })()");
     await mouse('mouseReleased', cardC.x, cardC.y, 'left', 0); await p.frames(3);
@@ -127,18 +125,6 @@ const PORT = +process.env.COOP_PORT || 9975;
     const where2 = kept2 === '{"bag":true,"box":2,"ground":0}' ? '' : await p.eval("JSON.stringify({ spec: Object.keys(G.player.spec).filter((k) => G.player.spec[k].items.includes(__d)), boxHas: __box.items.includes(__d), drag: !!document.querySelector('.iv-ghost'), d2: " + JSON.stringify(d2) + ", bx: " + JSON.stringify(bx) + " })");
     check(kept2 === '{"bag":true,"box":2,"ground":0}', `5. let go over a full box: kept in the bag (${kept2} ${where2})`);
 
-    // ---- 5b. E over a chest ----
-    const take = async (fill) => { await p.eval(`(() => { __clean(); const c = G.Inv.container(4, 3, 'chest', 'chest'); window.__box = c; ${fill} __open(c); return 1; })()`); await p.frames(3); await key('e', 'KeyE', 69); await p.frames(3); return p.eval("[G.InvUI.isOpen(), __box.items.length, G.player.bag.items.length].join()"); };
-    const ea = await take("__put(c, 'valuable', __val(0), 1, 0, 0); __put(c, 'valuable', __val(1), 1, 1, 0);");
-    check(ea === 'false,0,2', `5b. E over a chest: everything taken, the screen closed (open, in it, in the bag: ${ea})`);
-    await p.eval("G.Inv.setNoPick('valuable', __val(1), true); 1");
-    const eb = await take("__put(c, 'valuable', __val(0), 1, 0, 0); __put(c, 'valuable', __val(1), 1, 1, 0);");
-    await p.eval("G.Inv.setNoPick('valuable', __val(1), false); 1");
-    check(eb === 'false,1,1', `5b. ... what is not to be picked up stays in it (${eb})`);
-    const ec = await take("const B = G.player.bag; for (let y = 0; y < B.rows; y++) for (let x = 0; x < B.cols; x++) if (G.Inv.open(B, x, y) && x + y > 0) __put(B, 'valuable', __val(0), 1, x, y); window.__n = B.items.length; __put(c, 'valuable', __val(1), 1, 0, 0); __put(c, 'valuable', __val(1), 1, 1, 0);");
-    const ed = await p.eval('__box.items.length + G.player.bag.items.length - __n');
-    check(/^false,[12],/.test(ec) && ed === 2, `5b. ... what there is no room for stays in it, nothing lost (${ec}; the two of the chest: ${ed})`);
-
     // ---- 6. a menu stays open through a change in the bag ----
     await p.eval("(() => { __clean(); window.__m = __put(G.player.bag, 'valuable', __val(0), 1, 0, 0); __put(G.player.bag, 'valuable', __val(1), 1, 5, 5); __open(); return 1; })()"); await p.frames(3);
     const mc = await p.eval("__cell('bag', __m.uid)");
@@ -150,14 +136,13 @@ const PORT = +process.env.COOP_PORT || 9975;
     check(menu0 && menu1, `6. a right-click menu stays open when the bag changes under it (${menu0}/${menu1})`);
 
     // ---- 6b. the right button held on a gun's box: thrown away (on the ground); a short press its menu; let go early, nothing ----
-    // (pressed on an empty socket - those open when the box is pointed at - and once on the header; a fitted part keeps its own menu)
+    // (pressed on an empty socket - the sockets take most of a PC's box - and once on the header; a fitted part keeps its own menu)
     const guns = async () => { await p.eval(`(() => { __clean(); const P = G.player; if (G.InvUI.isOpen()) G.InvUI.close();
       while (P.weapons.length < 2) G.game.giveWeapon(G.WEAPONS.find((d) => d.id[0] === 'a' && !P.weapons.some((w) => w.id === d.id)).id);
       const w = G.weapons.gunSlots()[1]; for (const k in w.atts) delete w.atts[k];
       const o = G.ATTACHMENTS.find((a) => a.slot === 'optic' && G.attOk(a, w)); if (o) w.atts.optic = o.id; w.ver++;
       __open(); return 1; })()`); await p.frames(4); };
     const hold = async (sel, ms) => {
-      const over = await p.eval("__mid('#inv-ui .iv-wbox[data-wslot=\"1\"] .iv-wh')"); await mouse('mouseMoved', over.x, over.y); await p.frames(2); await sleep(250);
       const at = await p.eval(`__mid('#inv-ui .iv-wbox[data-wslot="1"] ${sel}')`); if (!at) return null;
       const id = await p.eval('G.weapons.gunSlots()[1].id');
       await mouse('mouseMoved', at.x, at.y); await mouse('mousePressed', at.x, at.y, 'right', 2);

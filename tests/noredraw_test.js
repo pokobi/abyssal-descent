@@ -122,13 +122,8 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
     await run({ name: 'bag: the list of things not picked up', open: BAG, root: '#inv-ui .iv-screen', press: '#inv-ui [data-npt]', look: "!!document.querySelector('#inv-ui .iv-npl')", scroll: 'none' });
     await p.eval("G.Inv.setNoPick('valuable', 'v_bone', false); G.Inv.setNoPick('valuable', 'v_shard', false); 1");
     const at = (sel, i) => `(() => { const e = document.querySelectorAll(${JSON.stringify(sel)})[${i}], r = e.getBoundingClientRect(); return { e, x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`;
-    // pointed at one thing, then at another: the words at the left change; the cells, their pictures and the weapons' stills stay the same nodes
-    const over = (sel, i) => `{ const a = ${at(sel, i)}; for (const t of ['mouseenter', 'mousemove']) a.e.dispatchEvent(new MouseEvent(t, { clientX: a.x, clientY: a.y, bubbles: t === 'mousemove' })); } 1`;
-    const NM = T('#inv-ui .iv-card .ivc-nm'), CELL = '#inv-ui .iv-grid[data-grid="bag"] .iv-it';
-    await redraw({ name: 'bag: another thing pointed at', open: BAG + '; ' + over(CELL, 0), root: '#inv-ui .iv-screen', act: over(CELL, 1), keep: '.iv-grid[data-grid="bag"] .iv-it .iv-ic, .iv-grid[data-grid="bag"] .iv-it .ib-ic', look: NM });
-    await redraw({ name: 'bag: a weapon pointed at', open: BAG + '; ' + over(CELL, 0), root: '#inv-ui .iv-screen', act: over('#inv-ui .iv-wbox[data-wslot]', 0), keep: '.iv-wbox canvas.bv-gun', look: NM });
-    await redraw({ name: 'bag: a skill pointed at', open: BAG + '; ' + over(CELL, 0), root: '#inv-ui .iv-screen', act: over('#inv-ui .iv-sk[data-sk]', 1), keep: '.iv-wbox canvas.bv-gun', look: NM });
-    await redraw({ name: 'looting: a thing in the box pointed at', open: TALL + '; ' + over('#inv-ui .iv-contbody .iv-it', 0), root: '#inv-ui .iv-screen', act: over('#inv-ui .iv-contbody .iv-it', 1), keep: '.iv-contbody .iv-it', look: NM });
+    await redraw({ name: 'bag: the hover card drawn again', open: BAG + `; { const a = ${at('#inv-ui .iv-wbox .iv-as', 0)}; a.e.dispatchEvent(new MouseEvent('mousemove', { clientX: a.x, clientY: a.y, bubbles: true })); } 1`, root: '.iv-tip',
+      act: `{ const a = ${at('#inv-ui .iv-wbox .iv-as', 1)}; a.e.dispatchEvent(new MouseEvent('mousemove', { clientX: a.x, clientY: a.y, bubbles: true })); } 1`, keep: '.ivt-h', look: T('.iv-tip .ivt-h') });
     await redraw({ name: 'bag: the menu opened on another thing', open: BAG + `; { const a = ${at('#inv-ui .iv-grid[data-grid="bag"] .iv-it', 0)}; a.e.dispatchEvent(new PointerEvent('pointerdown', { button: 2, buttons: 2, clientX: a.x, clientY: a.y, bubbles: true })); } 1`, root: '.iv-menu',
       act: `{ const a = ${at('#inv-ui .iv-grid[data-grid="bag"] .iv-it', 1)}; a.e.dispatchEvent(new PointerEvent('pointerdown', { button: 2, buttons: 2, clientX: a.x, clientY: a.y, bubbles: true })); } 1`, keep: '[data-i="0"]', look: "document.querySelector('.iv-menu').style.left + ',' + document.querySelector('.iv-menu').style.top" });
     // the status tab scrolled, then the screen drawn again by a change in the bag (a pickup): the pane, its nodes and its scroll stay

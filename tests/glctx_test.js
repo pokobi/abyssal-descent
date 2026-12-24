@@ -54,13 +54,11 @@ const HOOK = `(function () {
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1"); await p.frames(3);
     const before = await p.eval(rstate);
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.InvUI.open(null); 1");
-    await p.until("(() => { const i = G.BodyView.info(); return i.key && i.pass >= i.of; })()", 20000).catch(() => {});
-    const card = await drawn('#inv-ui canvas.bv-gun'), body = await drawn('#inv-ui .bv-fig');
-    check(card > 500, `bag: a weapon's still is drawn (${card} pixels)`);
-    check(body > 20000, `bag: the body is drawn (${body} pixels)`);
+    const card = await drawn('canvas.pv');
+    check(card > 500, `bag: the weapon card is drawn (${card} pixels)`);
     // (read between the game's frames: a view draws in a frame callback of its own, after the game's)
     const during = await p.eval(rstate);
-    check(during === before, `bag: the game renderer's state is as it was after the body drew (${during === before ? 'same' : before + ' -> ' + during})`);
+    check(during === before, `bag: the game renderer's state is as it was after the cards drew (${during === before ? 'same' : before + ' -> ' + during})`);
     await p.eval('G.InvUI.close(); 1'); await p.frames(3);
     // the status screen's cards
     await p.eval('G.ui.pause(); G.ui.statusOverlay(true, true); 1');

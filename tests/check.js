@@ -82,7 +82,7 @@ const T = {
   slot5: ['tests/slot5_test.js'],
   meta: ['tests/meta_test.js'],
   runtime: ['tests/runtime_test.js'], coop_runtime: ['tests/coop/runtime_test.js'], save_plain: ['tests/save_plain_test.js'],
-  armor: ['tests/armor_test.js'], armor_rework: ['tests/armor_rework_test.js'], inv_ui: ['tests/inventory_ui_test.js'], bag_view: ['tests/bagview_test.js'],
+  armor: ['tests/armor_test.js'], armor_rework: ['tests/armor_rework_test.js'], inv_ui: ['tests/inventory_ui_test.js'],
   nums: ['tests/nums_test.js'],
   hall: ['tests/lobby_solo_test.js'], hall_inv: ['tests/lobby_inv_audit_test.js'],
   hall_kit: ['tests/hall_kit_test.js'], coop_hall_kit: ['tests/coop/hall_kit_test.js'],
@@ -166,7 +166,6 @@ const MAP = [
   [/^js\/(durability|wearlook|chest|weapons|melee|groundlook|combat|data_weapons)\.js$|^css\/style\.css$|^tests\/durability_test\.js$/, ['durability']], // (the same in a run: the line, the warning, broken, mended, saved, on the ground, the workbench, a chest)
   [/^js\/(durability|chest)\.js$/, ['chisel', 'chest', 'haul', 'workshop', 'loot', 'coop_event', 'coop_chestback', 'coopread2', 'inspect', 'coop_watch']],
   [/^js\/chisel\.js$|^tests\/chisel_test\.js$/, ['chisel', 'items3', 'toolbox']], // (the whetstone: a weapon one rarity up, kept in saves; an old run's weapon parts sold once)
-  [/^js\/(invui|bagcard|bodyview|inventory|statusui)\.js$|^css\/(bag|style|skin)\.css$|^tests\/bagview_test\.js$/, ['bag_view', 'inv_ui']], // (the bag of a PC: every class and window with nothing over anything, every operation by the mouse and the keys, without the body too)
   [/^js\/(invui|inventory|statusui|forge|lobby)\.js$|^css\/(style|skin|mobile)\.css$|^tests\/inventory_ui_test\.js$/, ['inv_ui']], // (the inventory screen by hand: tabs, card, lock, sweep, letting go where nothing takes it, the menu, closed, the hall)
   // (what the fallen carry and what is in a chest: flying in, in the bag on arrival, the box, the swap, the marks, the lines at the side; co-op: the chest to its opener)
   [/^js\/(haul|inventory|invui|combat|midsave)\.js$|^js\/game\.js$|^css\/style\.css$|^tests\/haul_test\.js$/, ['haul']],

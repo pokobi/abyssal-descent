@@ -266,56 +266,6 @@
   SU.meleeTip = () => tipOf(() => meleeCard());
   SU.skillTip = (sk, key) => tipOf(() => skillCard(sk, key));
   SU.pileTip = () => tipOf(() => pileCard());
-  // ---------------- the same cards as values (the bag of a PC lays them out itself: js/bagcard.js) ----------------
-  // a Fact: { k, lab, v, own, txt, unit, diff, good, lower } - own: the thing's own number, before anything of yours; diff: how far v is
-  // from it, in % (or points), '' when it is not; good: is that for the better (null: no difference); lower: less is better
-  const signT = (p, u) => `${p > 0 ? '+' : '−'}${Math.abs(p)}${u}`;
-  function fact(k, lab, v, own, o) {
-    o = o || {};
-    const base = own == null ? v : own, eps = Math.max(1e-6, Math.abs(base) * 0.005), has = own != null && Math.abs(v - base) >= eps && (o.abs || base);
-    const p = has ? Math.round(o.abs ? v - base : (v / base - 1) * 100) : 0;
-    return { k, lab, v, own: base, txt: o.txt != null ? o.txt : num(v, o.dec) + (o.tail || ''), unit: o.unit || '', dec: o.dec, diff: p ? signT(p, o.abs ? '' : '%') : '', good: has ? (o.lower ? v < base : v > base) : null, lower: !!o.lower };
-  }
-  const factT = (k, lab, txt) => ({ k, lab, v: null, own: null, txt: String(txt), unit: '', diff: '', good: null, lower: false });
-  const valOf = (fn) => { P = G.player; noPv = true; try { return fn(); } finally { noPv = false; } };
-  const elemOf = (w) => { const el = G.Elem.wEl(w), L = el && G.Elem.BY[el]; return L ? { id: el, name: L.name, icon: L.icon, col: L.col, dmg: G.Elem.coreDmg(w) } : null; };
-  SU.gunFacts = (w) => valOf(() => {
-    const W = G.weapons, d = w.def, s = W.stats(w), s0 = bareStats(w), st = P.stats, B = G.PLAYER_BASE, mul = W.dmgMul();
-    const n = s.pellets > 1 ? s.pellets : 1, hot = G.heatGun(d) ? W.heatText() : null;
-    const dmg = fact('dmg', 'ダメージ', s.dmg * mul, s0.dmg, { tail: n > 1 ? '×' + n : '' }); dmg.mul = n;
-    const list = [dmg, fact('rpm', '連射', s.rpm, s0.rpm, { unit: '/分', dec: 0 }),
-      d.proj ? fact('speed', '弾速', W.projSpeed(w, s), d.proj.speed, { unit: 'm/秒', dec: 0 }) : fact('range', '射程', s.range, s0.range, { unit: 'm', dec: 0 }),
-      ...(hot ? [factT('hot', '過熱まで', hot.fill), factT('lock', '過熱で停止', hot.lock)] : [fact('mag', '装弾数', s.mag, s0.mag, { dec: 0 }), fact('reload', 'リロード', s.reload, s0.reload, { unit: '秒', lower: true })]),
-      fact('crit', '会心率', (st.critChance + (s.critChance || 0)) * 100, (B.critChance + (s0.critChance || 0)) * 100, { unit: '%', dec: 0, abs: true }),
-      fact('critMul', '会心ダメージ', (st.critMul - 1 + (s.critMul || 0)) * 100, (B.critMul - 1) * 100, { unit: '%', dec: 0, abs: true }),
-      fact('head', 'ヘッドショット', s.headMul, s0.headMul, { unit: '倍' })];
-    let gl = null;
-    if (d.arch === 'gl') { const it = G.ITEM_BY_ID[P.grenadeSel], c = it ? G.abilities.grenHave(it.id) : 0; gl = it && c > 0 ? { icon: it.icon, name: it.name, n: c } : { icon: '', name: '', n: 0 }; }
-    return { dps: W.gunDps(w), list, trait: G.traitInfo(d), el: elemOf(w), gl, falloff: !!(W.FALLOFF[d.arch] && !d.proj) };
-  });
-  SU.meleeFacts = (m) => valOf(() => {
-    const W = G.weapons, d = m.def, s = W.meleeStats(m), st = P.stats, B = G.PLAYER_BASE, mul = W.meleeDmgMul();
-    const crit = st.critChance + (s.critChance || 0) + (d.mcat === 'blade' && P.has('k_weaponway') ? 0.2 : 0);
-    const list = [fact('dmg', 'ダメージ', s.dmg * mul, d.dmg), fact('swing', '攻撃間隔', s.swing, d.swing, { unit: '秒', lower: true }), fact('reach', 'リーチ', s.range, d.range, { unit: 'm' }),
-      fact('heavy', '重撃ダメージ', s.dmg * mul * s.heavy[0], d.dmg * d.heavy[0]), factT('heavyMul', '重撃倍率', Math.round(s.heavy[0] * 100) + '%'),
-      fact('crit', '会心率', crit * 100, ((d.critChance || 0) + B.critChance) * 100, { unit: '%', dec: 0, abs: true }), fact('critMul', '会心ダメージ', (st.critMul - 1) * 100, (B.critMul - 1) * 100, { unit: '%', dec: 0, abs: true }),
-      factT('head', 'ヘッドショット', num(d.headMul || 1) + '倍'), factT('move', '移動', (d.moveMul < 1 ? '' : '+') + Math.round((d.moveMul - 1) * 100) + '%')].concat(W.guardStats(d).map(([k, v], i) => factT('guard' + i, k, v)));
-    return { dps: W.meleeDps(m), list, fx: W.meleeFx ? W.meleeFx(d) : d.traitDesc ? ['✦ ' + d.traitDesc] : [], el: elemOf(m), desc: d.desc || '' };
-  });
-  // (a skill's card is worked out as one: its parts are kept as it is made)
-  SU.skillFacts = (sk) => valOf(() => {
-    const A = G.abilities, d = sk.def; SU._parts = null; skillCard(sk, '');
-    const q = SU._parts, ult = !!d.ult, cd = fact('cd', 'クールタイム', A.cdOf(sk), ult ? d.cd : d.cd * A.SKILL_CD_MUL, { unit: '秒', lower: true });
-    return { cd, rows: q.rows, list: q.nums.map((n) => ({ k: n.k, lab: n.lab, v: n.v, own: n.v, txt: n.hi != null ? span(n.v, n.hi, n.dec) : num(n.v, n.dec), unit: n.unit || '', diff: '', good: null, lower: false })), desc: q.desc,
-      way: G.SkillCast ? G.SkillCast.way(d.id) : null, lv: A.lvHTML(sk), augs: [...P.buffs].filter(([id]) => G.BUFF_BY_ID[id] && G.BUFF_BY_ID[id].skill === sk.id).map(([id, n]) => ({ id, n })),
-      ready: A.ready(sk), left: sk.maxCharges ? `${sk.charges}/${sk.maxCharges}` : A.ready(sk) ? '' : `${Math.ceil(sk.cd)}秒` };
-  });
-  SU.pileFacts = () => valOf(() => {
-    const pi = P.pileInfo(), pk = 1 + (P.stats.dmg || 0) + (P.stats.skillDmg || 0), hold = `<b class="sv">${G.input.keyName('crouch')}</b>`;
-    return { cd: fact('cd', 'クールタイム', pi.cd, 8, { unit: '秒', lower: true }), list: [fact('dmg', '威力', pi.dmg * pk, 120, { dec: 0 }), fact('r', '範囲', pi.radius, 5.5, { unit: 'm' })], lv: pi.lvl + 1, fx: pi.fx || [],
-      desc: `空中で ${hold}：真下へ急降下して叩きつける。高所から落ちるほど威力が上がる（10mごとに${dv(pi.heightPer10, 100, { unit: '%', dec: 0 })}、最大 ${dv(pi.dmgMax * pk, 120 * 2.5, { dec: 0 })}）。シールドへのダメージ <b class="sv">+${Math.round((pi.shieldMul - 1) * 100)}%</b>`,
-      ready: P.pileReady(), left: P.pileReady() ? '' : Math.ceil(P.pileCd) + '秒' };
-  });
   // a live 3D model canvas for other screens: build the html, then call SU.mount(root) once it is in the page
   SU.preview = (kind, def, atts) => preview(kind, def, atts);
 

@@ -411,9 +411,13 @@ html.m .title-foot { display: none; }
 html.m #screens .title-ver { font-size: 18px; opacity: .75; }
 
 /* ---- the pause: the way on at the left, the run at the right (mobile.js m-pinfo) ---- */
-html.m #screens .m-pcol { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+html.m #screens .m-pcol { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 html.m #screens .m-pcol > * { margin: 0; padding-left: 8px; padding-right: 8px; }
 html.m #screens .m-pcol > #p-resume { grid-column: 1 / -1; }
+/* (the run put aside: the longest of them - its second line under the first, or it pushed the whole right column off the plate) */
+html.m #screens .m-pcol > #p-susp { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; column-gap: 6px; font-size: 19px; padding: 2px 0; line-height: 1.2; }
+html.m #screens .m-pcol > :is(#p-susp, #p-quit) { letter-spacing: 0; padding-left: 2px; padding-right: 2px; }
+html.m #screens .m-pcol > #p-susp small { flex: 0 0 100%; margin: 0 !important; line-height: 1.15; }
 html.m #screens .m-pcol + div { display: none; }
 html.m #screens .m-pmain { width: 500px; }
 html.m #screens .m-pinfo { width: 540px; margin-left: 14px; padding: 18px 22px; }

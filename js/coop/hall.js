@@ -259,6 +259,8 @@
       } else if (!inH) rp._hc = rp.cls;
     }
   }
+  // (the hall left: what was put up in it is let go of - through that the whole of it stayed in memory for the run)
+  const dropVis = () => { if (vis.world && vis.world !== G.world) { vis.world = vis.grp = vis.col = vis.board = vis.at = null; vis.pips = []; } };
   function liftVis(dt) {
     if (!LB().active) return;
     if (vis.world !== G.world || !vis.grp || !vis.grp.parent) buildVis();
@@ -678,6 +680,7 @@
   function tick(now) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     if (homeTick) { try { homeTick(); } catch (e) { console.error(e); } }
+    dropVis();
     if (!K.hall) { if (hallEl && hallEl.style.display !== 'none') paint(); return; }
     const g = GM();
     try {

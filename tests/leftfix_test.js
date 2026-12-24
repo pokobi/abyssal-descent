@@ -106,7 +106,7 @@ const WAYS = [
       const p = await open('?pc=1', 'window.ABYSS_GUIDE_SOFT = 0;');
       await p.eval(`window.ABYSS_GUIDE_SOFT = 0; G.save.data.settings.askTutorial = true; G.save.data.settings.lobbyAsked = true; for (let i = 1; i <= G.game.SLOTS; i++) G.game.clearRun(i);
         G.save.data.guide = { hall: { done: ['look', 'move', 'class'], end: false }, seen: {}, quiet: true, fight: true }; G.save.write(); G.Lobby.enter({ noAsk: true }); play(); 1`);
-      await inHall(p); await p.eval('play(); 1');
+      await inHall(p); await p.eval('G.game._guideHold || play(); 1'); // (its first page may be up already: time stands then)
       check(await holds(p, "(() => { const h = G.Guide.state().hold; return !!h && h.id === 'hud' && h.stop; })()", 20000), 'the screen\'s parts: time stands, its first page up');
       await p.eval('G.Guide.next(); G.Guide.next(); 1'); await p.frames(2);
       const g1 = await J(p, "return { h: G.Guide.state().hold, t: document.getElementById('guide').textContent };");

@@ -112,7 +112,7 @@
       if (o.used) continue;
       const dxz = Math.hypot(P.pos.x - o.x, P.pos.z - o.z), inR = dxz < Gr.TRIGGER && Math.abs(P.pos.y - o.y) < 2.8;
       o.dwell = inR ? o.dwell + dt : Math.max(0, o.dwell - dt * 1.5);
-      if (inR && !o.warned) { o.warned = true; G.ui.toast('⚰️ 墓がうごめいている… 範囲にとどまると敵が湧く', 'warn'); } // once per grave
+      if (inR && !o.warned) { o.warned = true; G.ui.toast(o.say || '⚰️ 墓がうごめいている… 範囲にとどまると敵が湧く', 'warn'); } // once per grave
       const k = Math.min(1, o.dwell / Gr.DWELL);
       // idle shimmer, stronger as it stirs
       o.glow.material.opacity = 0.3 + 0.12 * Math.sin(t * 2.4 + o.ph) + k * 0.55;

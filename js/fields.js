@@ -35,6 +35,7 @@
   // ---------------- placement (levelgen, normal areas) ----------------
   F.place = function (w, rng, occ, W, D, area) {
     w.fields = w.fields || [];
+    if (w.biome === 'backroom') return; // (carpet from wall to wall: no patch of anything lies on it)
     const pool = BIOME[w.biome] || ANY;
     // rare: nothing in the early areas (1-10), then only about one area in four has a patch (very rarely two)
     if (area <= 10 || !rng.chance(0.25)) return;

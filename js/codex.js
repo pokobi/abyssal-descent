@@ -359,7 +359,8 @@
     return '';
   }
   // ---------------- the four fields ----------------
-  // (the rarity of a field is its depth: the surface uncommon, the eight of the middle tiers one pool and rare, the deep epic)
+  // (the rarity of a field is its depth: the surface uncommon, the eight of the middle tiers one pool and rare, the deep epic; the backrooms,
+  // met at any depth, rare)
   const FIELD_INFO = {
     grave: { icon: '🪦', rarity: 'uncommon', desc: '月明かりの下の屋外の墓地。墓石・鉄柵・枯れ木・霊廟が並ぶ。守護者は長い墓道の先で待つ。' },
     gate: { icon: '🚪', rarity: 'rare', desc: '迷宮の入口。鉄格子の窓から月明かりが差し込む。守護者の間の石の扉をくぐると戻れない。' },
@@ -379,6 +380,7 @@
     ruin: { icon: '🕳️', rarity: 'epic', desc: '蒼い炎が燃える迷宮の最奥の廃都。谷で二分された3階建てで、「湧き墓」が中層より多い。谷底と床の裂け目から噴く蒼炎に触れると高レベルの炎上。' },
     spire: { icon: '⛪', rarity: 'epic', desc: '奈落へ逆さに落ち、谷に挟まった大聖堂。天井だったヴォールトの上を歩く。交差部の大穴と東西の切れ目の先は奈落。' },
     plant: { icon: '⚡', rarity: 'epic', desc: '地下の洞窟に建つ放棄された発電所。時々電源が入り、電気の流れる床の鉄板や電線に触れるとダメージ。近くの配電箱を壊すとその仕掛けがしばらく止まる。' },
+    backroom: { icon: '💡', rarity: 'rare', desc: '黄ばんだ壁紙と湿ったカーペットの部屋がどこまでも続く、窓も出口もない迷宮。蛍光灯のうなりが止まらない。' },
   };
   let STAGES = null, stagesX = null;
   function stages() {
@@ -392,9 +394,10 @@
     keys.sort((a, b) => (R.tierOf ? R.tierOf(a) - R.tierOf(b) : 0));
     STAGES = keys.map((key, i) => {
       const B = G.Tex.BIOMES[key], F = FIELD_INFO[key];
-      const where = [];
+      let where = [], all = 0;
       const same = (f, D, k) => (R.drawPool ? R.drawPool(f, D, k).includes(key) : f === key); // (the segments that draw this field: each draws from the tiers its difficulty names, runplan.js DIFFS draw)
-      for (const d of ['easy', 'normal', 'hard', 'extra'].filter((x) => x !== 'extra' || xo)) R.DIFFS[d].segs.forEach(([f], k) => { if (same(f, R.DIFFS[d], k)) where.push(`${R.DIFFS[d].name} 区分${k + 1}`); });
+      for (const d of ['easy', 'normal', 'hard', 'extra'].filter((x) => x !== 'extra' || xo)) R.DIFFS[d].segs.forEach(([f], k) => { all++; if (same(f, R.DIFFS[d], k)) where.push(`${R.DIFFS[d].name} 区分${k + 1}`); });
+      if (where.length === all) where = ['すべて'];
       return { id: 'stage_' + key, key, idx: i, name: B ? B.name : R.FIELD_NAME[key] || key, icon: F.icon, rarity: F.rarity, desc: F.desc, where };
     });
     return STAGES;
@@ -483,7 +486,7 @@
     } else {
       const m = G.enemies.buildModel(o);
       model = m.group;
-      const h = m.h, s = Math.max(h, m.r * 2.5);
+      const h = m.h, s = Math.max(h, m.r * 2.5, m.span || 0); // (span: one that stands wider than its body, the whole of it seen)
       model.position.y = -h * 0.5;
       const g = new THREE.Group(); g.add(model); model = g;
       cam.position.set(0, h * 0.15, s * 2.2); cam.lookAt(0, 0, 0);

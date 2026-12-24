@@ -61,6 +61,8 @@
     ff_seraph: { smite: '光の柱', cross: '十字の光', judgment: '裁きの光' },
     ff_rover: { surge: '放電', lowbeam: '低い光線', overcharge: '過充電の放電' },
     ff_jailer: { shove: '体当たり', cage: '檻', callprisoner: '囚人呼び' },
+    ff_lost: { clutch: '掴みかかり', topple: '倒れ込み' },
+    ff_wiring: { floorarc: '床を走る電気', lash: '電線の足払い' },
   };
   B.FOE = FOE;
   // the names of all a foe of this kind does, in its list's order, once each (the codex)
@@ -74,6 +76,7 @@
 
   // ---------------- the guardians' (by the guardian, then by the attack's id or k) ----------------
   const BOSS = {
+    fb_backroom: { swipe: '薙ぎ払い', slam: '叩きつけ', whip: '壁紙の鞭', glare: '照射', wave: '床の波', tiles: '天井板', wall: '壁からの奇襲', volley: '蛍光管', rush: '突進' },
     fb_battlefield: { charge: '突撃', sweep: '槍の薙ぎ', rear: '竿立ち', banner: '矢の雨', jav: '投げ槍', combo: '剣の連撃', rush: '盾の突進' },
     fb_castle: { thrust: '猪槍の突き', sweep: '足払い', jav: '投げ槍', hawk: '鷹', horn: '猟犬', charge: '突進' },
     fb_catacombs: { bite: '噛みつき', lash: '体の薙ぎ払い', spit: '毒液', dive: '地中からの奇襲', coil: '締め付け', rain: '骨の雨' },
@@ -156,7 +159,8 @@
   // a place that hurts with nobody behind it, or a foe's that says nothing of itself (combat.js C.zone's kinds)
   const ZONE = { fire: '炎', acid: '酸', poison: '毒の霧', shock: '感電', arrowrain: '矢の雨', gravity: '重力場', whirl: '渦', grasp: '亡者の手', ink: '墨', fbmelt: '溶鉄' };
   B.zone = (kind) => ZONE[kind];
-  B.barrel = (d) => (G.Run && G.game.run && G.Run.field(G.game.area) === 'plant' ? '爆発したドラム缶' : '爆発した樽');
+  const BARREL = { plant: '爆発したドラム缶', backroom: '爆発した洗剤缶' };
+  B.barrel = (d) => (G.Run && G.game.run && BARREL[G.Run.field(G.game.area)]) || '爆発した樽';
   // yours, or a friend's: what a throwable, a launcher's round or a skill is called (runlog.js keys it)
   B.own = function (info) { const n = G.RunLog.nameOf(G.RunLog.key(info, 'explosion')); return n ? n[1] : '爆発'; };
 

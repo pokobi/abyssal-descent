@@ -11,15 +11,17 @@
     hard: { name: 'ハード', en: 'HARD', icon: '🔥', col: '#e07040', areas: 21, mul: 1.5, segs: [['gate', 3], ['halls', 6], ['ruin', 9]], draw: [[0, 1], [1, 2], [2, 3]], depth: [0, 8, 16], desc: '手強い敵・深層の変異体・異変が現れる。' },
     extra: { name: 'エクストラ', en: 'EXTRA', icon: '☠️', col: '#78b0f0', areas: 21, mul: 3, segs: [['ruin', 6], ['ruin', 10], ['ruin', 10]], draw: [[0, 1], [2, 3], [3]], depth: [6, 22, 34], desc: '最も過酷な難易度。ラン中に魂の灯火は増えない。' },
   };
-  R.FIELD_NAME = { grave: '墓地', gate: '城門', halls: '大回廊', ruin: '廃墟', hamlet: '廃村', dusk: '夕暮れの都', catacombs: '地下墓所', castle: '古城', flooded: '水没回廊', foundry: '溶鉱炉', frozen: '氷窟', sanctum: '天空の神殿', battlefield: '古戦場', shaft: '大縦坑', mine: '廃坑', pillars: '石柱の海', spire: '逆さの尖塔', plant: '廃発電所' };
+  R.FIELD_NAME = { grave: '墓地', gate: '城門', halls: '大回廊', ruin: '廃墟', hamlet: '廃村', dusk: '夕暮れの都', catacombs: '地下墓所', castle: '古城', flooded: '水没回廊', foundry: '溶鉱炉', frozen: '氷窟', sanctum: '天空の神殿', battlefield: '古戦場', shaft: '大縦坑', mine: '廃坑', pillars: '石柱の海', spire: '逆さの尖塔', plant: '廃発電所', backroom: 'バックルーム' };
   // ---- the fields of a run: four depth tiers of three fields each. A difficulty's segments name the tier (by its first field, as above);
   // every run draws one field of that tier per segment (never the same one twice in a run while there is another to take), so the
   // depth, foe numbers and strength of each segment stay exactly what they were and only the place changes.
+  // The backrooms belong to no depth: they stand in all four tiers, so that every segment of every difficulty may draw them, at the odds of
+  // any other field there (tiersOf takes a field once; whoever goes through every tier's fields takes each once too).
   R.TIERS = [
-    ['grave', 'hamlet', 'dusk', 'battlefield'], // 地上
-    ['gate', 'catacombs', 'castle', 'shaft'], // 入口
-    ['halls', 'flooded', 'frozen', 'mine'], // 中層
-    ['ruin', 'foundry', 'sanctum', 'pillars', 'spire', 'plant'], // 深層
+    ['grave', 'hamlet', 'dusk', 'battlefield', 'backroom'], // 地上
+    ['gate', 'catacombs', 'castle', 'shaft', 'backroom'], // 入口
+    ['halls', 'flooded', 'frozen', 'mine', 'backroom'], // 中層
+    ['ruin', 'foundry', 'sanctum', 'pillars', 'spire', 'plant', 'backroom'], // 深層
   ];
   R.tierOf = (f) => R.TIERS.findIndex((t) => t.includes(f));
   R.baseOf = (f) => { const t = R.TIERS[R.tierOf(f)]; return t ? t[0] : f; };
@@ -45,7 +47,12 @@
   // whether area n is in a deep segment (hard's last, every extra one): later used for the "blue depths" look of whatever field it drew.
   // R.blueForce (true / false) overrides it for shots and tests; null leaves it to the segment.
   R.blueForce = null;
+  // (the fields that keep their own colour however deep they are met: world.js asks as it makes the world)
+  R.NO_BLUE = new Set(['backroom']);
   R.blue = (n) => (R.blueForce != null ? !!R.blueForce : R.segBase(n) === 'ruin');
+  // how tall a common foe may stand in a field with a ceiling close overhead (its kind's height, data_enemies.js: an elite is 1.15 of it),
+  // and none that flies (game.js enemyPool)
+  R.FOE_H = { backroom: 2.6 };
   // a field joins the draw once its generator exists (fieldgen.js registers them)
   R.ready = (f) => !!(G.FieldGen && G.FieldGen.gen && G.FieldGen.gen[f]);
   // legacy: a run saved before the draw existed keeps the fields it was made with (its saved area is rebuilt from them)

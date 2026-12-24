@@ -86,7 +86,7 @@ const OLD = `(function (R, n) {
 
     // ---------------- a / b / c on paper ----------------
     const paper = await J(p, `(() => { const R = G.Run, GM = G.game, s0 = GM.seed, cur = R.cur, f0 = R.field, reg = ${JSON.stringify(list)}, o = { a: [], b: [], c: [] };
-      const free = R.TIERS.flat().filter((f) => !R.FIELD_BOSS[f]);
+      const free = [...new Set(R.TIERS.flat())].filter((f) => !R.FIELD_BOSS[f]);
       try {
         for (const [f, id] of reg) {
           R.field = () => f;

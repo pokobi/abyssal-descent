@@ -59,7 +59,7 @@ const LIMIT = +(process.env.CLEAR_SECS || 150);
       };
       return 1;
     })()`);
-    const fields = JSON.parse(await p.eval('JSON.stringify(G.Run.TIERS.flat().filter((f) => G.Run.isField(f)))')).filter((f) => !process.env.CLEAR_FIELDS || process.env.CLEAR_FIELDS.split(',').includes(f));
+    const fields = JSON.parse(await p.eval('JSON.stringify([...new Set(G.Run.TIERS.flat())].filter((f) => G.Run.isField(f)))')).filter((f) => !process.env.CLEAR_FIELDS || process.env.CLEAR_FIELDS.split(',').includes(f));
     const times = [], marks = [];
     for (const f of fields) {
       // (the bot may have gone into a gate as its last turn ended: that way over first)

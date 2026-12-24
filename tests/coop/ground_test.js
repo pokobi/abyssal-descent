@@ -149,7 +149,7 @@ const PORT = +process.env.COOP_PORT || 9451;
     // (the same seed built twice on one page: its colliders and what stands in it must agree. Last: building areas aside disturbs the one in play)
     const det = JSON.parse(await h.eval(`JSON.stringify((() => { const R = G.Run, f0 = R.field, out = [], n = [];
       const fp = (w) => { let x = 0; const add = (v) => { x = (x * 31 + Math.round(v * 10)) | 0; }; for (const c of w.colliders || []) { add(c.x0); add(c.z0); add(c.x1); add(c.y1 || 0); } for (const it of w.interactables) { add(it.pos ? it.pos.x : 0); add(it.pos ? it.pos.z : 0); } return x; };
-      try { for (const f of [].concat(...R.TIERS)) { R.field = () => f; for (let s = 1; s <= 3; s++) { const seed = (s * 7919 + f.length * 104729 + f.charCodeAt(0) * 31) >>> 0;
+      try { for (const f of [...new Set([].concat(...R.TIERS))]) { R.field = () => f; for (let s = 1; s <= 3; s++) { const seed = (s * 7919 + f.length * 104729 + f.charCodeAt(0) * 31) >>> 0;
         const wa = G.LevelGen.generate(3, seed, { gates: 3, kind: 'combat' }), wb = G.LevelGen.generate(3, seed, { gates: 3, kind: 'combat' });
         if (wa.biome !== f) out.push(f + ':' + s + ' built ' + wa.biome); else if (fp(wa) !== fp(wb) || wa.colliders.length !== wb.colliders.length) out.push(f + ':' + s + ' (' + wa.colliders.length + '/' + wb.colliders.length + ')'); else n.push(f); } } } finally { R.field = f0; }
       return { out, n: n.length }; })())`));

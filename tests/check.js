@@ -39,7 +39,7 @@ const T = {
   skill: ['tests/coop/skill_test.js'], coop: ['tests/coop/coop_test.js'], world: ['tests/coop/world_test.js'], sky: ['tests/coop/sky_test.js'], coop_elec: ['tests/coop/elec_test.js'], coop_rest: ['tests/coop/rest_test.js'],
   run: ['tests/coop/run_test.js', 'normal', '5'], field: ['tests/field_test.js'], foe: ['tests/foe_test.js'], coop_duel: ['tests/coop/duel_test.js'], coop_versus: ['tests/coop/versus_test.js'], coop_vsroom: ['tests/coop/vsroom_test.js'], coop_vsall: ['tests/coop/vsall_test.js'], coop_versus3: ['tests/coop/versus3_test.js'], coop_vsbot: ['tests/coop/vsbot_test.js'], coop_vscover: ['tests/coop/vscover_test.js'], coop_multiboss: ['tests/coop/multiboss_test.js'], bossobj: ['tests/coop/bossobj_test.js'],
   dojo: ['tests/dojo_test.js'], lobby: ['tests/coop/lobby_test.js'], coop_ritual: ['tests/coop/ritual_test.js'], coop_event: ['tests/coop/event_test.js'], hazard: ['tests/hazard_test.js'], device: ['tests/device_test.js'], chest: ['tests/chest_test.js'], water: ['tests/water_test.js'], coop_device: ['tests/coop/device_test.js'], coop_ground: ['tests/coop/ground_test.js'], rest: ['tests/rest_test.js'], geom: ['tests/geom_audit.js', 'all', 'combat', '1'], geom_rooms: ['tests/geom_audit.js', 'all', 'shop,event,shrine,forge,alchemy,arsenal,boss', '1'], signs: ['tests/geom_audit.js', 'all', 'combat,shop,event,shrine,forge,alchemy,boss', '1', 'signs'], shopview: ['tests/geom_audit.js', 'all', 'shop', '1', 'shopview'], swim: ['tests/swim_test.js'], grapple: ['tests/grapple_test.js'], rim: ['tests/rim_test.js'], skillaug: ['tests/skillaug_test.js'], perk: ['tests/perk_test.js'], tome: ['tests/tome_test.js'], trait: ['tests/trait_test.js'], scope: ['tests/scope_test.js'], flyer: ['tests/flyer_test.js'], reuse: ['tests/reuse_test.js'], shader: ['tests/shader_test.js'], clear: ['tests/clear_test.js'], coop_perk: ['tests/coop/perk_test.js'], warm: ['tests/warm_test.js'], free: ['tests/free_test.js'], bat: ['tests/bat_test.js'], bossfield: ['tests/bossfield_test.js'], fieldrot: ['tests/fieldrot_test.js'], extralv: ['tests/extralv_test.js'], minishop: ['tests/geom_audit.js', 'all', 'combat', '1', 'mini'], loot: ['tests/coop/loot_test.js'], give: ['tests/give_test.js'], gimmick: ['tests/gimmick_test.js'], shop: ['tests/shop_test.js'], fx: ['tests/coop/fx_test.js'], room: ['tests/coop/room_test.js'], playtest: ['tests/coop/playtest_test.js'], pillar: ['tests/pillar_test.js'], works: ['tests/works_test.js'], feel: ['tests/feel_test.js'], action: ['tests/action_test.js'], freeze: ['tests/freeze_test.js'], mythic_stage: ['tests/mythic_stage_test.js'], heat: ['tests/heat_test.js'], coop_folk: ['tests/coop/event_share_test.js'],
-  ffvar: ['tests/ffvar_check.js'], autowear: ['tests/autowear_check.js'], armorset: ['tests/armorset_check.js'], boot: ['tests/boot_test.js'], leak: ['tests/leak_test.js'], foemoves: ['tests/foemoves_test.js'], foeclean: ['tests/foeclean_test.js'], foewall: ['tests/foewall_test.js'],
+  ffvar: ['tests/ffvar_check.js'], autowear: ['tests/autowear_check.js'], armorset: ['tests/armorset_check.js'], backroom: ['tests/backroom_check.js'], boot: ['tests/boot_test.js'], leak: ['tests/leak_test.js'], foemoves: ['tests/foemoves_test.js'], foeclean: ['tests/foeclean_test.js'], foewall: ['tests/foewall_test.js'],
   door: ['tests/door_test.js'],
   coop_foekind: ['tests/coop/foekind_test.js'],
   hpguide: ['tests/hpguide_test.js'],
@@ -148,7 +148,7 @@ const MAP = [
   // (試練の祠: placed and walked to in every field, its fence, the same on every screen, the trial won, lost, resumed)
   [/^js\/(shrine|skillstone|foeskill|areas|levelgen|fieldgen\w*|field_\w+|terrain|strata|props|world|fields|midsave)\.js$|^js\/game\.js$|^tests\/shrine_test\.js$/, ['shrine']],
   // (敵の技: the table, which areas, the waves' draw untouched, the warning, the blow, the stone it drops, taken)
-  [/^js\/(foeskill|skillstone|enemies|fieldfoes|fieldfoes_a|fieldfoes_b|data_enemies|combat|abilities|fx)\.js$|^js\/game\.js$|^tests\/foeskill_test\.js$/, ['foeskill']],
+  [/^js\/(foeskill|skillstone|enemies|fieldfoes|fieldfoes_a|fieldfoes_b|fieldfoes_c|data_enemies|combat|abilities|fx)\.js$|^js\/game\.js$|^tests\/foeskill_test\.js$/, ['foeskill']],
   [/^js\/(ultimates|castanim_ults|skillaug|grenfx|abilities|combat|data_items|audio)\.js$|^js\/coop\/(core|body)\.js$|^tests\/bandolier_test\.js$/, ['bandolier']], // (擲弾兵's 絨毯爆撃: the fan, the kinds carried in turn, nothing spent, the fuses in turn, its branches)
   [/^js\/(abilities|castanim_skills|skillaug|classes|data_items|pstatus|vfx)\.js$|^tests\/skills2_test\.js$/, ['skills2']], // (剣士's 居合斬り and 重装兵's 盾突進: the way, the wall, the cut, the kill's cooldown, the knock and the stun, the guard ahead)
   [/^js\/(skillnew_a|skillcast|abilities|ultimates|skillaug|data_items)\.js$|^tests\/skillnew_a_test\.js$/, ['skillnew_a']], // (鋼線, 迫撃砲, 列車砲, and a skill set at several spots: numbers, times, counts, put away, nothing left)
@@ -181,7 +181,7 @@ const MAP = [
   // (the people of the rooms and of the encounters: made in a worker and without one, each in its place, gone with the room, the same shapes let go of)
   [/^js\/(keepfigs|keepfolk|keepwork|mercfigs|areas|rooms2|casino|pawn|forge|forgeroom)\.js$|^tests\/keepers_test\.js$/, ['keepers']],
   // (what the foes' blows leave on a mercenary: by your own rule; in co-op on the owner's page, seen on every one)
-  [/^js\/(pstatus|fieldfoes(_a|_b)?)\.js$/, ['merc']],
+  [/^js\/(pstatus|fieldfoes(_a|_b|_c)?)\.js$/, ['merc']],
   [/^js\/(rooms2|pstatus)\.js$|^js\/coop\/(team|fxsync)\.js$|^tests\/coop\/mercst_test\.js$/, ['coop_mercst']],
   [/^js\/(mercfigs|rooms2)\.js$|^js\/coop\/team\.js$/, ['coop_event']],
   [/^js\/(arrival|meta|tome)\.js$|^tests\/metatome_test\.js$/, ['metatome']], // (一の巻を持って出発: the 秘伝の書 laid in the lift chamber, picked up and chosen on, held in until then, laid again on a run taken up again; a phone's tap)
@@ -189,6 +189,7 @@ const MAP = [
   [/^js\/(data_armor|inventory|autowear|invui|forge|forgeroom|statusui|codex)\.js$|^tests\/armor_(rework_)?test\.js$/, ['armor_rework', 'armor']],
   [/^js\/(autowear|data_armor|inventory|player|classes|element|runlog|combat|data_buffs|data_weapons)\.js$|^tests\/autowear_check\.js$/, ['autowear']], // (which armour goes on by itself, build by build; node only)
   [/^js\/(armorset|data_armor|inventory|autowear|player|combat|weapons|element)\.js$|^tests\/armorset_check\.js$/, ['armorset']], // (two and four pieces of one material; node only)
+  [/^js\/(field_backroom|runplan)\.js$|^tests\/backroom_check\.js$/, ['backroom']], // (the backrooms laid out seed by seed: every place reached, its lamps, its boxes; node only)
   [/^js\/forge\.js$/, ['shop_free', 'coop_minishop']],
   [/^js\/duel\.js$/, ['duel', 'coop_duel']],
   [/^js\/(combat|player|element|classes|melee|runlog|blame|bosses6)\.js$|^js\/coop\/(versus|core|fxsync|team)\.js$|^tests\/coop\/versus_test\.js$/, ['coop_versus']], // (a fight between players after a clear: asked for, the blows and what holds the other, the bouts, the scores, one leaving)
@@ -250,10 +251,10 @@ const MAP = [
   [/^js\/enemies\.js$|^tests\/seek_test\.js$/, ['seek']], // (foes that cannot see you do not face where you are)
   [/^js\/(meta|forge|rooms3|areas)\.js$|^tests\/roomfree_test\.js$/, ['roomfree']], // (a room's first one free: the armour workshop's re-roll, the training hall's level; a ミシック pair at the cauldron)
   [/^js\/areas\.js$|^tests\/alch_test\.js$/, ['alch']], // (the transmutation hall: two of a rarity make one of the next)
-  [/^js\/(enemies|world|fieldfoes|fieldfoes_a|fieldfoes_b|data_enemies|fieldgen\w*|field_\w+|levelgen|terrain)\.js$|^tests\/flyer_test\.js$/, ['flyer']], // (flyers never leave the field: never into the rock, over the outer wall or a roof)
+  [/^js\/(enemies|world|fieldfoes|fieldfoes_a|fieldfoes_b|fieldfoes_c|data_enemies|fieldgen\w*|field_\w+|levelgen|terrain)\.js$|^tests\/flyer_test\.js$/, ['flyer']], // (flyers never leave the field: never into the rock, over the outer wall or a roof)
   [/^js\/(fx|vfx|pstatus|warmup|ultimates)\.js$|^tests\/reuse_test\.js$/, ['reuse']], // (what comes and goes makes no shader on the spot: shock rings, see-through hands, the great wave)
   [/^js\/(warmup|post|weapons|melee|itemanim|optics|hand|pstatus|statusui|invui|castanim\w*|abilities|ultimates|grenfx|grenhold|depth|bosses\d*|shrine|tome|skillstone)\.js$|^tests\/shader_test\.js$/, ['shader']], // (nothing the play brings up makes a shader on the spot: each gun, sight, melee weapon, item, grenade, skill, the inventory, the darkness and its lifting, the shrine, the 秘伝の書, a guardian)
-  [/^js\/(enemies|world|levelgen|fieldgen\w*|field_\w+|terrain|strata|fieldfoes|fieldfoes_a|fieldfoes_b|data_enemies)\.js$|^tests\/clear_test\.js$/, ['clear']], // (no foe moved to you, none where you cannot reach it: every field's fight clears)
+  [/^js\/(enemies|world|levelgen|fieldgen\w*|field_\w+|terrain|strata|fieldfoes|fieldfoes_a|fieldfoes_b|fieldfoes_c|data_enemies)\.js$|^tests\/clear_test\.js$/, ['clear']], // (no foe moved to you, none where you cannot reach it: every field's fight clears)
   [/^js\/(melee|weapons|optics)\.js$/, ['solo_smoke', 'skill']],
   [/^js\/(combat|enemies|player|game|data_enemies|data_buffs|depth)\.js$/, ['solo_smoke', 'run']],
   [/^js\/(game|parts|pawn)\.js$/, ['give', 'shop']], // (weapons handed over: never pushing out the ones held)
@@ -282,7 +283,7 @@ const MAP = [
   [/^js\/water\.js$/, ['solo_smoke']],
   [/^js\/(field_pillars|terrain|player|world)\.js$|^tests\/pillar_test\.js$/, ['pillar']],
   [/^js\/(field_foundry|field_flooded|fields|player|world)\.js$|^tests\/works_test\.js$/, ['works']], // (the foundry's machines carry you; chest-deep water slows you) // (the sea of pillars: a pillar sinks with you on it and comes back up)
-  [/^js\/(fieldfoes|fieldfoes_a|fieldfoes_b|enemies|data_enemies)\.js$/, ['foe']],
+  [/^js\/(fieldfoes|fieldfoes_a|fieldfoes_b|fieldfoes_c|enemies|data_enemies)\.js$/, ['foe']],
   // (the variants of the fields' own foes: which there are, their numbers, how often they come, what is looked up by a foe's id. No browser)
   [/^js\/(fieldfoes\w*|fieldbody_\w|fieldvars|data_enemies|enemies|foemoves\w*|foeskill|blame|game)\.js$/, ['ffvar']],
   [/^js\/fieldvars\.js$/, ['foe', 'foemoves', 'codex']],
@@ -359,7 +360,7 @@ const MAP = [
   [/^js\/(world|player|abilities|ultimates|field_foundry)\.js$|^tests\/footing_test\.js$/, ['footing']],
   [/^js\/(world|enemies|fields\w*)\.js$|^tests\/foewalk_test\.js$/, ['foewalk']], // (a foe on foot gets out of the narrow places the routes' grid says little of)
   // (the twelve guardians that strike along the floor you stand on: each move from the hall's floor, from cover, from the highest ledge, stood through and jumped)
-  [/^js\/(bosses|fboss_(battlefield|castle|catacombs|dusk|foundry|frozen|gate|grave|hamlet|mine|plant|shaft))\.js$|^tests\/boss_height_test\.js$/, ['boss_height']],
+  [/^js\/(bosses|fboss_(backroom|battlefield|castle|catacombs|dusk|foundry|frozen|gate|grave|hamlet|mine|plant|shaft))\.js$|^tests\/boss_height_test\.js$/, ['boss_height']],
   [/^js\/(fieldgen\w*|field_\w+|world)\.js$|^tests\/bossgate_test\.js$/, ['bossgate']],
   // (the host gone in a run: a guest goes on alone from the area's entrance, its kit kept)
   [/^js\/coop\/(back|core|hall|host|client|net)\.js$|^js\/(game|midsave|meta|lobby_stele)\.js$|^tests\/coop\/resume_test\.js$/, ['coop_resume']],

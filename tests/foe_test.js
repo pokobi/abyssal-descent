@@ -22,12 +22,12 @@ const only = process.argv.slice(2);
     const foes = await p.eval("JSON.stringify(G.ENEMIES.filter((e) => e.fields && !e.base).map((e) => [e.id, e.fields[0], e.attack, e.name]))").then(JSON.parse);
     // (their variants, js/fieldvars.js, fight as they do: tests/ffvar_check.js)
     // (a retired field, R.RETIRED, is no longer drawn for a new run and has no foes of its own; of the first three, those given foes of their own count)
-    const nf = await p.eval("G.Run.TIERS.flat().filter((f) => G.Run.ready(f) && f !== 'ruin' && !(G.Run.RETIRED && G.Run.RETIRED.has(f)) && (!['grave', 'gate', 'halls'].includes(f) || G.ENEMIES.some((e) => e.fields && e.fields.includes(f)))).length");
+    const nf = await p.eval("[...new Set(G.Run.TIERS.flat())].filter((f) => G.Run.ready(f) && f !== 'ruin' && !(G.Run.RETIRED && G.Run.RETIRED.has(f)) && (!['grave', 'gate', 'halls'].includes(f) || G.ENEMIES.some((e) => e.fields && e.fields.includes(f)))).length");
     check(foes.length === nf * 2, `two foes for each of the ${nf} new fields (${foes.length})`);
     const per = {}; for (const [, f] of foes) per[f] = (per[f] || 0) + 1;
     check(Object.values(per).every((n) => n === 2), `each field has two of its own (${JSON.stringify(per)})`);
     // the draw: each only in its field
-    const pool = await p.eval(`JSON.stringify((() => { const out = {}; for (const f of G.Run.TIERS.flat()) out[f] = G.game.enemyPool(40, f).filter(([e]) => e.fields).map(([e]) => e.id); return out; })())`).then(JSON.parse);
+    const pool = await p.eval(`JSON.stringify((() => { const out = {}; for (const f of [...new Set(G.Run.TIERS.flat())]) out[f] = G.game.enemyPool(40, f).filter(([e]) => e.fields).map(([e]) => e.id); return out; })())`).then(JSON.parse);
     for (const [id, f] of foes) {
       const where = Object.keys(pool).filter((k) => pool[k].includes(id));
       check(where.length === 1 && where[0] === f, `${id} is drawn only in ${f} (${where.join(',') || 'nowhere'})`);
@@ -80,7 +80,7 @@ const only = process.argv.slice(2);
         // (what the start of a run still makes ready - a busy machine makes it longer), and the foe stands frozen through them; counted on
         // the wall, the first foe tried lost most of its 10 s to that and did not attack, or its lunge started on the far side of a hang)
         const gt0 = GM.time, w0 = performance.now(), gt = () => GM.time - gt0;
-        for (let i = 0; performance.now() - w0 < 60000; i++) { await sl(50); if (e.attackState && (def.skills || ['${attack}']).includes(e.attackState.kind)) attacked = true; if (own && !attacked && e._mv && !e.attackState) e._mv.force = '${attack}'; if (own && !attacked && !e.attackState && i % 20 === 19 && !def.flyer && Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) < 4) e.pos.set(at[1].x, at[1].y + 0.05, at[1].z); if (attacked && !e.attackState) ended = true; if (attacked && ended && gt() > 3 && ((G.game.run.dmgTaken || 0) > hp0 || '${attack}' === 'raise')) break; if (gt() >= 10 && !(attacked && !ended)) break; if (gt() >= 15) break; P.hp = P.stats.maxHp; P.invulnT = 0; }
+        for (let i = 0; performance.now() - w0 < 60000; i++) { await sl(50); if (e.attackState && ((def.skills || ['${attack}']).includes(e.attackState.kind) || (e.attackState.m && e.attackState.m.id === '${attack}'))) attacked = true; if (own && !attacked && e._mv && !e.attackState) e._mv.force = '${attack}'; if (own && !attacked && !e.attackState && i % 20 === 19 && !def.flyer && Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) < 4) e.pos.set(at[1].x, at[1].y + 0.05, at[1].z); if (attacked && !e.attackState) ended = true; if (attacked && ended && gt() > 3 && ((G.game.run.dmgTaken || 0) > hp0 || '${attack}' === 'raise')) break; if (gt() >= 10 && !(attacked && !ended)) break; if (gt() >= 15) break; P.hp = P.stats.maxHp; P.invulnT = 0; }
         const others = G.enemies.list.filter((o) => o.alive && o !== e && o.raisedBy !== e).map((o) => o.def.id), took = (G.game.run.dmgTaken || 0) - hp0, raised = G.enemies.list.filter((o) => o.alive && o.raisedBy === e).length;
         const model = !!(e.model && e.model.group && e.model.hits && e.model.hits.length);
         e.alive = false; e.remove && e.remove(); G.enemies.clear();

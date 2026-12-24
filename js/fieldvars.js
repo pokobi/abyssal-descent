@@ -11,7 +11,7 @@
   const BODY = {
     ff_sentinel: ['stone'], ff_cloudguard: ['stone'], ff_rockwarden: ['stone'], ff_slag: ['stone'], ff_icewarden: ['stone', 'crystal'],
     ff_rover: ['machine'], ff_orebeetle: ['shell', 'crystal'], ff_leech: ['shell'], ff_archer: ['bone'], ff_bonecrawler: ['bone'],
-    ff_voidray: ['shadow'], ff_sinker: ['shadow', 'stone'],
+    ff_voidray: ['shadow'], ff_sinker: ['shadow', 'stone'], ff_wiring: ['machine'],
   };
   // element: it has one already (no second one, no poison over it). rises: it gets up again already. The rest by its body
   const NOT = {
@@ -207,6 +207,7 @@
     ff_leech: { h: 1.2, segs: [[2, -0.06, 0.06], [4, -0.06, 0.06], [6, -0.06, 0.06], [8, -0.06, 0.06]] },
     ff_vulture: { a: -0.2, b: 0.22 }, ff_crow: { a: -0.14, b: 0.12 }, ff_voidray: { a: -0.26, b: 0.24, x: 0.3, h: 1.35, crown: 0.45 },
     ff_scarecrow: { a: -0.3, b: 0.42, x: 0.34, h: 1.25 }, ff_seraph: { a: -0.25, b: 0.42, x: 0.3, h: 1.25, eye: [0.085, 0.05, 0.1] }, ff_knight: { front: true, eye: [0.034, 0.18, 0.09] }, ff_cloudguard: { eye: [0.034, 0.12, 0.09] },
+    ff_lost: { eye: [0.034, 0.19, 0.09] }, ff_wiring: { a: -0.26, b: 0.24, x: 0.17 },
   };
   // the one of several trunks whose turn it is
   let OF = 1, TURN = 0;

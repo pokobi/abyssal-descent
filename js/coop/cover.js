@@ -175,7 +175,7 @@
   function brush(M, cols, p, y0) {
     const r = p.r & 3, C = [1, 0, -1, 0][r], S = [0, 1, 0, -1][r], s = p.s | 0;
     const X = (a, b) => p.x + a * C - b * S, Z = (a, b) => p.z + a * S + b * C;
-    const q = { M, r, y0, h: (k) => hash(s, k) };
+    const q = { M, r, y0, X, Z, h: (k) => hash(s, k) };
     const wood = (mk) => mk === 'wood' || mk === 'woodDark';
     // (wood keeps to its own brown: the colour laid on it mostly its lightness)
     const opt = (mk, o) => { const c = Object.assign({ gy: y0, top: y0 + 3.2, n: 0.008, chip: 0.22, chipS: 0.06, uv: 1.5 }, o), t = c.tint; if (t && wood(mk)) { const g = t[0] * 0.35 + t[1] * 0.45 + t[2] * 0.2; c.tint = t.map((v) => g + (v - g) * 0.3); } return c; };
@@ -783,6 +783,119 @@
     U(q) { const P = [0.44, 0.52, 0.5], I = (k, v) => ({ tint: q.t(k, v || 0.85, P), chip: 0.04, n: 0.002 }); q.box('pconc', -1.16, -0.01, -0.62, 1.16, 0.34, 0.62, 0.03, { tint: q.t(1, 0.9), chip: 0.4 }); q.box('prust', -1.02, 0.34, -0.48, 1.02, 0.42, 0.48, 0.005, { tint: [0.9, 0.85, 0.8], chip: 0 }); q.rod('ppaint', [-0.98, 0.84, 0], [-0.02, 0.84, 0], 0.38, { g: G_DRUM(), one: false, tint: q.t(3, 0.85, P) }); for (let i = 0; i < 18; i++) { const t = i / 18 * 2 * PI; q.beam('ppaint', [-0.9, 0.84 + Math.sin(t) * 0.39, Math.cos(t) * 0.39], [-0.12, 0.84 + Math.sin(t) * 0.39, Math.cos(t) * 0.39], 0.02, 0.05, { tint: q.t(i, 0.8, P), chip: 0 }); } q.rod('pcast', [-1.06, 0.84, 0], [-0.96, 0.84, 0], 0.36, { g: G_DRUM(), tint: [0.8, 0.8, 0.8] }); q.box('ppaint', -0.72, 0.42, -0.34, -0.24, 0.6, 0.34, 0.01, I(5)); q.box('ppaint', -0.66, 1.1, -0.16, -0.3, LOW, 0.16, 0.01, I(6, 1)); q.rod('pcast', [-0.04, 0.84, 0], [0.3, 0.84, 0], 0.075, { g: G_CYL(), tint: [0.8, 0.75, 0.7] }); q.rod('pcast', [0.1, 0.84, 0], [0.2, 0.84, 0], 0.17, { g: G_CYL(), tint: [0.7, 0.66, 0.6] }); q.rod('pcast', [0.34, 0.8, 0], [0.74, 0.8, 0], 0.4, { g: G_DRUM(), one: false, tint: q.t(8, 0.9, [0.9, 0.86, 0.8]) }); q.rod('pcast', [0.74, 0.8, 0], [1.08, 0.8, 0], 0.2, { g: G_DRUM(), one: false, tint: q.t(9, 0.85, [0.9, 0.86, 0.8]) }); q.rod('pcast', [1.04, 0.8, 0], [1.12, 0.8, 0], 0.29, { g: G_DRUM(), one: false, tint: q.t(10, 0.8, [0.9, 0.86, 0.8]) }); q.rod('pcast', [0.54, 0.95, -0.24], [0.54, LOW, -0.24], 0.15, { g: G_CYL(), one: false, tint: q.t(11, 0.85, [0.9, 0.86, 0.8]) }); q.rod('pcast', [0.54, LOW - 0.07, -0.24], [0.54, LOW, -0.24], 0.23, { g: G_DRUM(), one: false, tint: q.t(12, 0.8, [0.9, 0.86, 0.8]) }); q.box('pcast', 0.36, 0.42, -0.3, 0.72, 0.56, 0.3, 0.01, { tint: [0.75, 0.72, 0.68], chip: 0 }); q.hit(-1.16, 0, -0.62, 1.16, 0.42, 0.62); q.hit(-1.05, 0.42, -0.4, 0, 1.16, 0.4, 'metal'); q.hit(-0.66, 1.16, -0.16, -0.3, LOW, 0.16, 'metal'); q.hit(-0.03, 0.42, -0.2, 0.37, 1.02, 0.2, 'metal'); q.hit(0.34, 0.42, -0.4, 0.74, 1.18, 0.4, 'metal'); q.hit(0.74, 0.5, -0.24, 1.1, 1.06, 0.24, 'metal'); },
   });
 
+  // ---------------- the backrooms: stretches of the partitions, papered and skirted, one torn open to its plasterboard and studs; a square
+  // column; walls to the breast; cartons piled up. Drawn with the field's own hand (field_backroom.js, BR.T), for its light lies in the
+  // colours of what is drawn: a stone of the mason's own would stand there unlit
+  const BR = () => G.Backroom.T, GYP = [0.98, 0.95, 0.88];
+  // the brush as that hand holds it: B its groups, at(a, y, b) a place, lit and lay the light on a papered face and on what looks up
+  function papered(q) {
+    if (q.pp) return q.pp;
+    const T = BR(), M = q.M, w = M.w || G.world, r = q.r, y0 = q.y0, B = { _grp: (k) => M.g[k] || (M.g[k] = { p: [], n: [], u: [], c: [], i: [] }), geo: (k, g, m, o) => M.geo(k, g, m, Object.assign({ gy: y0 - 9 }, o)) };
+    const at = (a, y, b) => [q.X(a, b), y0 + y, q.Z(a, b)], dir = (na, nb) => [q.X(na, nb) - q.X(0, 0), 0, q.Z(na, nb) - q.Z(0, 0)];
+    const lit = (a, y, b, na, nb) => { const d = dir(na, nb); return T.lightOn(w, q.X(a, b), y0 + y, q.Z(a, b), d[0], d[2]); }, lay = (a, b, k) => T.lightAt(w, q.X(a, b), q.Z(a, b)).map((v) => v * (k ?? 1));
+    const m = (a, y, b, ry, rx, rz) => T.MM(q.X(a, b), y0 + y, q.Z(a, b), rx || 0, -r * PI / 2 + (ry || 0), rz || 0);
+    return (q.pp = { T, B, at, dir, lit, lay, m, box: (mk, a0, ya, b0, a1, yb, b1, o) => T.bxm(B, m(0, 0, 0), mk, a0, ya, b0, a1, yb, b1, Object.assign({ g: 0 }, o)) });
+  }
+  // a face standing from L to R (each [a, b], as seen from in front of it) and from ya up to yb(t), t its way along: papered, or of mk
+  function sheet(q, L, R, ya, yb, o) {
+    o = o || {}; const p = papered(q), l = Math.hypot(R[0] - L[0], R[1] - L[1]) || 1, ra = (R[0] - L[0]) / l, rb = (R[1] - L[1]) / l, N = [-rb, ra], S = [];
+    const top = typeof yb === 'function' ? yb : () => yb, mk = o.mk || 'brWall', uv = o.uv || G.Backroom.PAPER, step = o.step || 0.75, nc = Math.max(1, Math.round(l / step)), H = Math.max(top(0), top(1)) - ya, nr = Math.max(1, Math.round(H / 0.65)), n = p.dir(N[0], N[1]), G0 = p.B._grp(mk), k = o.k ?? 1, u0 = (o.u0 ?? 0) + L[0] * ra + L[1] * rb;
+    const pt = (i, j) => { const t = i / nc, a = lerp(L[0], R[0], t), b = lerp(L[1], R[1], t), y = lerp(ya, top(t), j / nr), c = p.lit(a, y, b, N[0], N[1]); return { p: p.at(a, y, b), u: [(u0 + t * l) / uv, y / uv], c: [c[0] * k * (o.c ? o.c[0] : 1), c[1] * k * (o.c ? o.c[1] : 1), c[2] * k * (o.c ? o.c[2] : 1)] }; };
+    for (let i = 0; i <= nc; i++) { S.push([]); for (let j = 0; j <= nr; j++) S[i].push(pt(i, j)); }
+    for (let i = 0; i < nc; i++) for (let j = 0; j < nr; j++) { const Q = [S[i][j], S[i + 1][j], S[i + 1][j + 1], S[i][j + 1]]; p.T.quad(G0, Q.map((v) => v.p), n, Q.map((v) => v.u), Q.map((v) => v.c)); }
+  }
+  // the skirting along that same line, and a strip of it under a top at y
+  function skirt(q, L, R, ya, yb, out, o) {
+    const p = papered(q), l = Math.hypot(R[0] - L[0], R[1] - L[1]), along = Math.abs(R[0] - L[0]) > Math.abs(R[1] - L[1]), n = Math.max(1, Math.round(l / 1.1)), f = along ? Math.sign(R[0] - L[0]) : -Math.sign(R[1] - L[1]), e = o && o.turn ? out : 0;
+    for (let i = 0; i < n; i++) {
+      const t0 = i / n, t1 = (i + 1) / n, a0 = lerp(L[0], R[0], t0), a1 = lerp(L[0], R[0], t1), b0 = lerp(L[1], R[1], t0), b1 = lerp(L[1], R[1], t1), c = p.lit((a0 + a1) / 2, (ya + yb) / 2, (b0 + b1) / 2, along ? 0 : f, along ? f : 0).map((v) => v * 0.95);
+      const x0 = i === 0 ? e : 0, x1 = i === n - 1 ? e : 0, s = along ? Math.sign(R[0] - L[0]) : Math.sign(R[1] - L[1]);
+      if (along) p.box('brTrim', Math.min(a0 - x0 * s, a1 + x1 * s), ya, Math.min(L[1], L[1] + f * out), Math.max(a0 - x0 * s, a1 + x1 * s), yb, Math.max(L[1], L[1] + f * out), { uv: 2, tint: c });
+      else p.box('brTrim', Math.min(L[0], L[0] + f * out), ya, Math.min(b0 - x0 * s, b1 + x1 * s), Math.max(L[0], L[0] + f * out), yb, Math.max(b0 - x0 * s, b1 + x1 * s), { uv: 2, tint: c });
+    }
+  }
+  // a cap laid over a wall that ends in the air
+  function cap(q, a0, a1, b0, b1, y, th, over) { const p = papered(q), n = Math.max(1, Math.round((a1 - a0) / 1.2)); for (let i = 0; i < n; i++) { const x0 = i ? lerp(a0, a1, i / n) : a0 - over, x1 = i < n - 1 ? lerp(a0, a1, (i + 1) / n) : a1 + over; p.box('brTrim', x0, y - th, b0 - over, x1, y, b1 + over, { uv: 2, tint: p.lay((x0 + x1) / 2, (b0 + b1) / 2, 0.92) }); } }
+  // a socket let into a wall's face
+  function socket(q, a, b, f) { const p = papered(q), c = p.lit(a, 0.35, b, 0, f), t = (k) => c.map((v, i) => v * k * [1, 0.97, 0.86][i]), s = (z0, z1) => [Math.min(b + f * z0, b + f * z1), Math.max(b + f * z0, b + f * z1)], d = s(0, 0.007), e = s(0.007, 0.0085); p.box('brPlas', a - 0.036, 0.29, d[0], a + 0.036, 0.41, d[1], { tint: t(0.8) }); for (const y of [0.32, 0.37]) for (const x of [-0.008, 0.008]) p.box('brDark', a + x - 0.0018, y, e[0], a + x + 0.0018, y + 0.012, e[1], {}); }
+  // broken plasterboard on the floor: a flat piece, its paper still on one side of it or its white back up
+  function scraps(q, a0, a1, b0, b1, n) {
+    const p = papered(q);
+    for (let i = 0; i < n; i++) {
+      const h = (k) => q.h(i * 9 + 900 + k), a = lerp(a0, a1, h(0)), b = lerp(b0, b1, h(1)), s = 0.09 + 0.3 * h(2) * h(2), d = s * (0.5 + 0.4 * h(3)), M4 = p.m(a, 0.004 + 0.006 * (i % 3), b, h(4) * 6.28, (h(5) - 0.5) * 0.1, (h(6) - 0.5) * 0.12), up = h(7) < 0.55, c = p.lay(a, b, 0.62 + 0.2 * h(8));
+      p.T.bxm(p.B, M4, 'brPlain', -s, 0, -d, s * 0.8, 0.013, d * 0.9, { uv: 2, g: 0, tint: c.map((v, k) => v * GYP[k]) }); if (up) p.T.bxm(p.B, M4, 'brWall', -s, 0.013, -d, s * 0.8, 0.0145, d * 0.9, { uv: G.Backroom.PAPER, g: 0, tint: c.map((v) => v * 1.1), uo: h(3) });
+    }
+  }
+  field('backroom', {
+    st: { mk: 'brPlain', tr: 'brTrim' }, arm: 0.2, edge: 0.6,
+    // a partition in steps. o.ends: how it ends either way ('p' papered round, 'x' broken, '-' nothing: it runs into something); o.whole: its top
+    // is finished with a cap. A broken one: the two boards, dark between them, the studs standing out of it
+    run(q, a0, a1, b0, b1, S, o) {
+      o = o || {}; const p = papered(q), E = o.ends || ['x', '-'], TR = G.Backroom.SKIRT, bd = 0.03, whole = !!o.whole, step = 0.22;
+      S = S.map((s) => [Math.max(a0, s[0]), Math.min(a1, s[1]), s[2]]).filter((s) => s[1] - s[0] > 0.04);
+      const jag = (s, i) => (a) => { if (whole) return s[2] - 0.05; const u = a / step + 40, k = Math.floor(u), f = u - k, v = (n) => q.h(n * 7 + 300 + i * 31); return s[2] - 0.012 - 0.085 * lerp(v(k), v(k + 1), f); };
+      S.forEach((s, i) => {
+        const J = jag(s, i), at = (t) => J(lerp(s[0], s[1], t)), back = (t) => J(lerp(s[1], s[0], t)), w = whole ? 0.75 : step;
+        sheet(q, [s[0], b1], [s[1], b1], 0, at, { step: w }); sheet(q, [s[1], b0], [s[0], b0], 0, back, { step: w, u0: 0.31 });
+        q.hit(s[0], 0, b0, s[1], s[2], b1, 'wood');
+        if (whole) return;
+        // (the broken top: the edges of the boards, and down between them into the dark)
+        const n = Math.max(1, Math.round((s[1] - s[0]) / step)), GP = p.B._grp('brPlain'), GD = p.B._grp('brDark'), up = [0, 1, 0], uv = (a, b) => [a / 2, b / 2];
+        for (let k = 0; k < n; k++) {
+          const x0 = lerp(s[0], s[1], k / n), x1 = lerp(s[0], s[1], (k + 1) / n), y = J(x0), z = J(x1), c = p.lay((x0 + x1) / 2, (b0 + b1) / 2, 0.9).map((v, j) => v * GYP[j]), dk = c.map((v) => v * 0.34);
+          for (const [e0, e1] of [[b0, b0 + bd], [b1 - bd, b1]]) p.T.quad(GP, [p.at(x0, y, e0), p.at(x1, z, e0), p.at(x1, z, e1), p.at(x0, y, e1)], up, [uv(x0, e0), uv(x1, e0), uv(x1, e1), uv(x0, e1)], c);
+          for (const [e, f] of [[b0 + bd, 1], [b1 - bd, -1]]) p.T.quad(GP, [p.at(x0, y - 0.22, e), p.at(x1, z - 0.22, e), p.at(x1, z, e), p.at(x0, y, e)], p.dir(0, f), [uv(x0, 0), uv(x1, 0), uv(x1, 0.22), uv(x0, 0.22)], [dk.map((v) => v * 0.3), dk.map((v) => v * 0.3), dk, dk]);
+          const d0 = k ? x0 : x0 + 0.04, d1 = k < n - 1 ? x1 : x1 - 0.04; if (d1 > d0) p.T.quad(GD, [p.at(d0, y - 0.2, b0 + bd), p.at(d1, z - 0.2, b0 + bd), p.at(d1, z - 0.2, b1 - bd), p.at(d0, y - 0.2, b1 - bd)], up, [[0, 0], [1, 0], [1, 1], [0, 1]], [1, 1, 1]);
+        }
+        // (the studs: channels of thin steel, torn off a little over the boards)
+        for (let a = Math.ceil((s[0] + 0.08) / 0.45) * 0.45; a < s[1] - 0.06; a += 0.45) for (const f of [-1, 1]) {
+          const e = f > 0 ? b1 - bd : b0 + bd, g = e - f * 0.075, h = J(a) + 0.02 + 0.2 * q.h(Math.round(a * 20) + 500 + f), y = J(a) - 0.21, c = p.lay(a, 0, 0.75), bar = (x0, z0, x1, z1, yb, k) => p.box('brSteel', x0, y, Math.min(z0, z1), x1, yb, Math.max(z0, z1), { uv: 2, tint: c.map((v) => v * k) });
+          bar(a - 0.022, e, a + 0.022, e - f * 0.003, h, 1); bar(a - 0.022, g, a + 0.022, g + f * 0.003, h - 0.05 * q.h(Math.round(a * 20) + 540 + f), 1); bar(a - 0.022, e - f * 0.003, a - 0.019, g + f * 0.003, h - 0.02, 0.8);
+        }
+      });
+      // where one step stands over the next, and at its two ends
+      const gap = (a, f, ya, yb) => {
+        if (yb - ya < 0.05) return; const L = f > 0 ? b1 : b0, R = f > 0 ? b0 : b1, s = f > 0 ? 1 : -1;
+        for (const [u, v] of [[L, L - s * bd], [R + s * bd, R]]) sheet(q, [a, u], [a, v], ya, yb, { mk: 'brPlain', uv: 2, c: GYP });
+        const x = a - f * 0.035, c = p.lit(a, (ya + yb) / 2, (b0 + b1) / 2, f, 0).map((v) => v * 0.8); p.box('brSteel', Math.min(x, x + f * 0.004), ya, b0 + bd, Math.max(x, x + f * 0.004), yb, b1 - bd, { uv: 2, tint: c });
+        const lo = Math.min(a, a - f * 0.035), hi = Math.max(a, a - f * 0.035); for (const e of [b0 + bd, b1 - bd]) sheet(q, [e > 0 ? hi : lo, e], [e > 0 ? lo : hi, e], ya, yb, { mk: 'brPlain', uv: 2, c: GYP, k: 0.5 });
+      };
+      for (let i = 0; i < S.length - 1; i++) { const h = jag(S[i], i)(S[i][1]), g = jag(S[i + 1], i + 1)(S[i + 1][0]); if (h > g) gap(S[i][1], 1, g - 0.2, h); else gap(S[i + 1][0], -1, h - 0.2, g); }
+      const F = S[0], Z = S[S.length - 1], hF = jag(F, 0)(F[0]), hZ = jag(Z, S.length - 1)(Z[1]);
+      if (E[0] === 'p') sheet(q, [F[0], b0], [F[0], b1], 0, hF, { u0: 0.5 }); else if (E[0] === 'x') gap(F[0], -1, 0, hF);
+      if (E[1] === 'p') sheet(q, [Z[1], b1], [Z[1], b0], 0, hZ, { u0: 0.5 }); else if (E[1] === 'x') gap(Z[1], 1, 0, hZ);
+      // the skirting (off a step or two of a broken one), the cap
+      S.forEach((s, i) => { if (!whole && s[2] < 0.6 && q.h(i + 620) < 0.6) return; skirt(q, [s[0], b1], [s[1], b1], 0, TR, 0.018); skirt(q, [s[1], b0], [s[0], b0], 0, TR, 0.018); });
+      if (E[0] === 'p') skirt(q, [F[0], b0], [F[0], b1], 0, TR, 0.018, { turn: 1 }); if (E[1] === 'p') skirt(q, [Z[1], b1], [Z[1], b0], 0, TR, 0.018, { turn: 1 });
+      if (whole) cap(q, S[0][0], Z[1], b0, b1, S[0][2], 0.05, 0.014);
+    },
+    low(q, a0, a1, b0, b1) { this.run(q, a0, a1, b0, b1, [[a0, a1, LOW]], { whole: 1, ends: ['p', 'p'] }); },
+    // (a square column, as those of the rooms: a deep skirting, a band about its head)
+    P(q) {
+      const p = papered(q), h = 0.6, H = 3.6, C = [[-h, h], [h, h], [h, -h], [-h, -h]];
+      for (let i = 0; i < 4; i++) { const L = C[i], R = C[(i + 1) % 4]; sheet(q, L, R, 0, H, { step: 0.6, u0: i * 0.4 }); skirt(q, L, R, 0, 0.22, 0.03, { turn: 1 }); skirt(q, L, R, H - 0.16, H, 0.02, { turn: 1 }); }
+      p.box('brPlain', -h, H - 0.02, -h, h, H - 0.002, h, { uv: 2, tint: p.lay(0, 0, 0.8) }); q.hit(-h, 0, -h, h, H, h, 'wood');
+    },
+    // (now and then flattened cartons stood against it)
+    W(q) {
+      this.run(q, -2.2, 2.2, -0.2, 0.2, [[-2.2, 2.2, H3]], { whole: 1, ends: ['p', 'p'] }); for (const f of [-1, 1]) socket(q, f * (0.5 + q.h(41 + f)), f * 0.2, f);
+      if (q.h(44) < 0.55) { const p = papered(q), f = q.h(45) < 0.5 ? 1 : -1, a = (q.h(46) - 0.5) * 2; p.T.flats(p.B, p.m(a, 0, f * 0.2, f > 0 ? 0 : PI), p.lay(a, f * 0.45), q.h(47)); q.hit(a - 0.5, 0, f > 0 ? 0.2 : -0.43, a + 0.5, 0.8, f > 0 ? 0.43 : -0.2, 'wood'); }
+    },
+    B(q) { this.run(q, -2.6, 2.6, -0.2, 0.2, fall(q, -2.6, 2.6, 2.6), { ends: ['p', 'x'] }); scraps(q, -0.4, 2.85, -0.92, -0.24, 11); scraps(q.sub(0, 0, 0, 3), -0.4, 2.85, 0.24, 0.92, 11); },
+    L(q) { this.low(q, -1.75, 1.75, -0.2, 0.2); socket(q, 0.9 * (q.h(41) < 0.5 ? 1 : -1), 0.2, 1); },
+    // (cartons, two deep and two high, taped or left open)
+    U(q) {
+      const p = papered(q), put = (a, y, b, w, h, d, k) => { const c = p.lay(a, b, 0.92); p.T.carton(p.B, p.m(a, y, b, (q.h(k + 80) - 0.5) * 0.05), w, h, d, c, { k: q.h(k + 90), open: y > 0.3 && q.h(k + 95) < 0.22 }); q.hit(a - w / 2, y, b - d / 2, a + w / 2, y + h, b + d / 2, 'wood'); }, v = q.h(70) < 0.5 ? 1 : -1;
+      for (const [i, a, w] of [[0, -0.79, 0.76], [1, 0, 0.78], [2, 0.79, 0.76]]) for (const f of [-1, 1]) put(a, 0, f * 0.335 + 0.02 * (q.h(i * 2 + f + 60) - 0.5), w, 0.62, 0.64, i * 2 + (f > 0 ? 1 : 0));
+      for (const [i, a, w] of [[0, -0.6 * v, 1.12], [1, 0.57 * v, 1.14]]) for (const f of [-1, 1]) if (i === 0 || f === v) put(a, 0.62, f * 0.32, w, 0.6, 0.6, 10 + i * 2 + (f > 0 ? 1 : 0)); put(0.57 * v, 0.62, -0.32 * v, 0.7, 0.36, 0.52, 20);
+    },
+    C(q) {
+      this.P(q.sub(0, 0, 0, 5), 1);
+      for (const t of [0, 2]) { const h = q.sub(0, 0, t, 9), w = this.arm; this.run(h, -3.65, -this.edge, -w, w, [[-3.65, -2.95, 1.75], [-2.95, -2.05, 2.5], [-2.05, -this.edge, 2.85]], { ends: ['x', '-'] }); this.low(h.sub(-3.65 + w, w + (2.85 - w) / 2, 1, 3), -(2.85 - w) / 2, (2.85 - w) / 2, -w, w); scraps(h, -3.3, -0.9, 0.35, 1.7, 12); }
+    },
+    M(q) { const w = this.arm; for (const t of [0, 2]) this.low(q.sub(0, 0, t, 4), 0.5, 2.75, -w, w); this.run(q, -0.5, 0.5, -w - 0.06, w + 0.06, [[-0.5, 0.5, 2.1]], { whole: 1, ends: ['p', 'p'] }); },
+  });
+
   // ================================================================ made, stood up, taken away
   // cur: what stands in the room. nxt: what is being made for the next bout, a piece a frame, not in the room yet. word, word2: the host's own
   // (this bout's and the next one's), as they go out in 'vsg'. CV.n goes up whenever the room changes: whoever keeps places of it (vsbot.js)
@@ -793,8 +906,8 @@
   const maker = (w) => MAKE[w.biome === 'crimson' ? 'void' : w.field] || MAKE.gate;
   CV.MAKE = MAKE;
   function start(w, d) {
-    const R = survey(w), s = { mats: w.mats, deferred: [], footOut: [], _mason: null };
-    return { w, d, L: CV.pieces(d, R.c), i: 0, y: R.y, of: maker(w), M: G.LevelGen.mason(s), cols: [], keys: null, group: null };
+    const R = survey(w), s = { mats: w.mats, deferred: [], footOut: [], _mason: null }, M = G.LevelGen.mason(s); M.w = w;
+    return { w, d, L: CV.pieces(d, R.c), i: 0, y: R.y, of: maker(w), M, cols: [], keys: null, group: null };
   }
   const put = (of, M, cols, p, y) => of[p.k](brush(M, cols, p, y), p.mid);
   // a step of the making: a piece, then a mesh for each material. false: all of it is made

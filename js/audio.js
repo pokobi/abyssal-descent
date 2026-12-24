@@ -84,7 +84,8 @@
     if (!ctx || !reverb) return;
     const n = NEW(), o = outdoor() && !(n && uw);
     const ir = n ? (o ? irOut : irIn) : irOld; if (reverb.buffer !== ir) reverb.buffer = ir;   // (the same room again: its answer goes on - given anew, it was cut off, and worked out over again)
-    revSend.gain.value = (n && o ? 0.4 : 0.55) * (n && uw ? 1.35 : 1) * (n && frost ? 1.2 : 1);
+    const soft = G.world && G.world.field === 'backroom';   // (carpet, paper and ceiling board drink most of it)
+    revSend.gain.value = (n && o ? 0.4 : 0.55) * (n && uw ? 1.35 : 1) * (n && frost ? 1.2 : 1) * (soft ? 0.45 : 1);
     eqLo.gain.value = n ? 2.5 : 0; eqHi.gain.value = n ? 2 : 0;
     if (n && A._setKey !== n + '|' + outdoor()) { shotWarm(!outdoor()); setTimeout(() => A.boomPrep(), 400); }   // (the guns in your hands, and the commonest blasts, ready for the new place before they are needed)
     A._setKey = n + '|' + outdoor();
@@ -403,7 +404,7 @@
     const again = sick && now - builtT < 6000; builtT = now; held0 = 0; A.late.built++;
     for (const n of [dry, revSend, gunDry, gunOut, gunMuf, master, eqHi, revOut, A._stage.lim, A._stage.edge]) n.disconnect();
     if (again) {
-      A.elecHumStop(); const g = revSend.gain.value; dry = ctx.createGain(); revSend = ctx.createGain(); revSend.gain.value = g; shaper.disconnect(); shaper.connect(dry);
+      A.elecHumStop(); A.tubesEnd(); const g = revSend.gain.value; dry = ctx.createGain(); revSend = ctx.createGain(); revSend.gain.value = g; shaper.disconnect(); shaper.connect(dry);
       for (const x of [gfl, tdr]) if (x && x.w) clearInterval(x.w);
       amb = wb = boil = gfl = tdr = null; beds = []; bedKey = null;
     }
@@ -2018,7 +2019,7 @@
 
   // ---------- movement ----------
   // (the new set: the level of each synthesized floor, so that it stands as loud as a recorded step on stone)
-  const STEPK = { water: 2, metal: 0.85, ice: 2.2 };
+  const STEPK = { water: 2, metal: 0.85, ice: 2.2, cloth: 0.9 };
   // an iron plate struck (a step, a landing): its modes are not multiples of one another (a struck plate's), each a damped tone with
   // a band of noise round it (rough, not a chime), each dying in its own time and a little off every time; where the boot lands some
   // modes are hardly struck - and a loose grating rattles after it. k: how long it rings
@@ -2043,7 +2044,7 @@
   A.step = function (surface, intensity) {
     if (!ctx) return;
     const sk = surface || 'stone';   // (turf is told from stone by what is underfoot: player.js surfaceBelow)
-    if (smp('step_' + sk, null, 0.35 * intensity, 0.92 + intensity * 0.08) || (sk !== 'wood' && sk !== 'metal' && sk !== 'water' && sk !== 'ice' && smp('step_stone', null, 0.35 * intensity))) return; // (a floor with no recording of its own is synthesized: boards must not sound of stone)
+    if (smp('step_' + sk, null, 0.35 * intensity, 0.92 + intensity * 0.08) || (sk !== 'wood' && sk !== 'metal' && sk !== 'water' && sk !== 'ice' && sk !== 'cloth' && smp('step_stone', null, 0.35 * intensity))) return; // (a floor with no recording of its own is synthesized: boards must not sound of stone)
     const n = NEW();
     if (!voice(n && surface === 'metal' ? 0.6 : 0.3)) return;
     const t = ctx.currentTime, out = dest(null, 0.15);
@@ -2072,6 +2073,12 @@
       nz({ t, buf: 'pink', f: [['bandpass', vr(950, 0.2), 1.2]], g: 0.9, d: 0.035, to: out });
       tn({ t, f0: vr(190, 0.1), f1: 120, d: 0.03, g: 0.18, to: out });
       rime(t, out);
+    } else if (surface === 'cloth') {
+      // short carpet on a slab, long damp: the weight comes through dull, the pile brushed under the sole, now and then the wet in it
+      nz({ t, buf: 'pink', f: [['lowpass', vr(430, 0.15), 0.8]], g: 0.95, a: 0.004, d: 0.07, to: out });
+      tn({ t, f0: vr(84, 0.1), f1: 50, d: 0.055, g: 0.45, to: out });
+      nz({ t: t + 0.012, buf: 'pink', f: [['bandpass', vr(1700, 0.2), 0.8]], g: 0.16, a: 0.012, d: 0.06, to: out });
+      if (Math.random() < 0.3) nz({ t: t + 0.035, f: [['bandpass', vr(760, 0.25), 2.5]], g: 0.09, a: 0.012, d: 0.045, to: out });
     } else {
       // stone + grit
       nz({ t, buf: 'pink', f: [['lowpass', vr(900, 0.2), 0.9]], g: 0.75, d: 0.06, to: out });
@@ -2531,18 +2538,18 @@
     // down again (k 0..1: how far it fell): the body's weight, the soles on what is there - stone gritting, boards booming and creaking,
     // turf and earth, an iron plate ringing, ice crunching (and cracking under a heavy fall) - the gear clattering, a grunt from a high one
     land(k, s) {
-      const b = k < 0.35 ? 0 : k < 0.7 ? 1 : 2, soft = s === 'grass';
+      const b = k < 0.35 ? 0 : k < 0.7 ? 1 : 2, rug = s === 'cloth', soft = s === 'grass' || rug;
       fxPlay('land7:' + s + b, 3, s === 'metal' ? 1.1 : 0.6, (L, R, sr, at) => {
         lowIn(L, R, 0, vr(110, 0.06), 45, 0.022 * (1 + 0.3 * b), 1 + 0.25 * b, sr);
         if (s !== 'metal') lowIn(L, R, 0, vr(260, 0.08), 180, 0.03 * (1 + 0.3 * b), 0.3 * (1 + 0.25 * b), sr);
-        thudIn(L, R, 0, soft ? 700 : 1100, 0.012, 0.7 * (1 + 0.25 * b), sr);
+        thudIn(L, R, 0, rug ? 460 : soft ? 700 : 1100, 0.012, 0.7 * (1 + 0.25 * b), sr);
         // (the floor and the room booming on under it a little while, as the old landing did)
         thudIn(L, R, at(0.01), 130, 0.13 + 0.04 * b, 0.13 + 0.07 * b, sr);
         if (s === 'stone' || s === 'ice') for (let i = 0; i < 6 + b * 4; i++) ringIn(L, R, at(0.004 + Math.random() * 0.08), [[vr(3200, 0.3), 0.2, 0.012]], 0.07, 0.4, Math.random() - 0.5, sr);
         if (s === 'wood') { ringIn(L, R, 0, [[vr(170, 0.08), 0.6, 0.16], [vr(410, 0.08), 0.4, 0.12], [vr(890, 0.08), 0.15, 0.08]], 0.4, 0.2, 0, sr); slideIn(L, R, at(0.06), 600, 420, 0.1, 0.06, 0, sr); }
         if (s === 'metal') { const f0 = vr(300, 0.1); ringIn(L, R, at(0.002), [[f0, 0.5, 0.85], [f0 * 1.59, 0.4, 0.65], [f0 * 2.14, 0.3, 0.5], [f0 * 2.83, 0.2, 0.35], [f0 * 3.61, 0.12, 0.25]], [0.55, 1.3, 2.6][b], 0.2, 0, sr); }
         if (s === 'ice') { for (let i = 0; i < 4 + b * 3; i++) ringIn(L, R, at(Math.random() * 0.05), [[vr(3600, 0.3), 0.3, 0.03]], 0.1, 0.4, Math.random() - 0.5, sr); if (b === 2) iceCrackIn(L, R, at(0.01), 0.3, 0, sr); }
-        if (soft) slideIn(L, R, at(0.004), 3000, 2200, 0.1, 0.07, 0, sr);
+        if (soft) slideIn(L, R, at(0.004), rug ? 1500 : 3000, rug ? 1000 : 2200, 0.1, 0.07, 0, sr);
         gearIn(L, R, at(0.006), 0.1 + 0.06 * b, sr);
         if (b === 2) breathIn(L, R, at(0.04), 0.18, 0.15, true, sr);
       }, BV.land * [0.55, 0.8, 1][b] * (LANDG[s] || LANDG.stone)[b], null, 0.25, undefined, 7000);
@@ -3804,6 +3811,7 @@
     catacombs: [['amb_deep', 0.5]], rooms: [['amb_deep', 0.55]], castle: [['amb_deep', 0.5]], mine: [['amb_deep', 0.5]], shaft: [['amb_deep', 0.45], ['amb_wind', 0.2]],
     pillars: [['amb_deep', 0.45]], flooded: [['amb_deep', 0.35], ['amb_water', 0.4]], foundry: [['amb_deep', 0.45], ['amb_fire', 0.4]], frozen: [['amb_wind', 0.45]],
     hamlet: [['amb_wind', 0.4]], battlefield: [['amb_wind', 0.5]], dusk: [['amb_wind', 0.4]],
+    backroom: [], // (no recording: the rumble underneath is the air going through its ducts, and the tubes hum over it, A.tubes)
   };
   let beds = [], bedKey = null, bedV = 1;
   function setBeds(v) {
@@ -3822,7 +3830,7 @@
     for (const b of beds) b.set(v);
     if (amb) amb.g.gain.setTargetAtTime(0.12 * v * (beds.length ? 0.55 : 1), ctx.currentTime, 0.5);
   }
-  A.setAmbience = function (v) { bedV = v; if (amb) setBeds(v); };
+  A.setAmbience = function (v) { bedV = v; if (amb) setBeds(v); if (!(G.world && G.world.hum)) A.tubesEnd(); else if (ctx) for (const k of [1, 2]) tubeBuf(k); }; // (the tubes' loops written while the area is still black)
   A.drip = function (pos) {
     if (!ctx || smp('drip', pos, 0.25, 1, 1.2) || !voice(0.5)) return;
     const t = ctx.currentTime, out = dest(pos, 1.2); out.gain.value = 0.25;
@@ -4109,9 +4117,9 @@
   const EHZ = 50;
   A.elecStats = { prep: {}, mix: {} };
   // one cycle of mains hum: harmonics of 50 Hz at these levels (index 0 = 50 Hz), driven into a soft clip by drive (its rasp);
-  // ph: the harmonics' phases (random when not given)
-  function humTab(amps, drive, ph) {
-    const P = Math.round(ctx.sampleRate / EHZ), t = new Float32Array(P);
+  // ph: the harmonics' phases (random when not given); hz: another line than 50 Hz
+  function humTab(amps, drive, ph, hz) {
+    const P = Math.round(ctx.sampleRate / (hz || EHZ)), t = new Float32Array(P);
     ph = ph || amps.map(() => Math.random() * 6.283);
     let pk = 0;
     for (let i = 0; i < P; i++) { let v = 0; for (let h = 0; h < amps.length; h++) if (amps[h]) v += amps[h] * Math.sin((2 * Math.PI * (h + 1) * i) / P + ph[h]); t[i] = v; pk = Math.max(pk, Math.abs(v)); }
@@ -4303,6 +4311,102 @@
     h.lp.frequency.setTargetAtTime(f, now, 0.08);
     h.p.pan.setTargetAtTime(Math.max(-0.85, Math.min(0.85, Math.sin(ang) * Math.min(1, dist / 4))), now, 0.08);
     h.s.gain.setTargetAtTime(0.22 * (1 + Math.min(1.5, dist * 0.03)), now, 0.1);
+  };
+  // ---------- the tubes of the backrooms (field_backroom.js lays w.hum: [{ x, y, z, k, v }], k 1 a sound tube, 2 a failing one, v how
+  // bright it burns now) ----------
+  // The ballast's core hums at twice the line (60 Hz here: 120, and its overtones up into the buzz small speakers carry), the gas hisses
+  // under it in bunches at every half cycle; a failing one is rougher, crackles, and goes up and down with its light. Two loops, written
+  // once. Five voices run while there are tubes near - the three nearest sound ones, the two nearest failing - each let down, moved and
+  // brought up again as you walk on: every ballast hangs on one line, so it is one unbroken hum over your head that thins between the
+  // lamps and thickens under them. Not asked for again within half a second (a pause, death), it falls silent by itself
+  const THZ = 60, TUBE = { far: 17, lv: [0, 0.2, 0.24], n: [0, 3, 2] }, TLOOP = [];
+  const HUMT = [0.1, 1, 0.08, 0.62, 0.05, 0.5, 0.03, 0.34, 0.02, 0.28, 0.02, 0.2, 0.01, 0.17, 0, 0.12, 0, 0.1, 0, 0.08, 0, 0.06, 0, 0.05];
+  const HUMTB = [0.3, 1, 0.34, 0.62, 0.24, 0.5, 0.2, 0.4, 0.15, 0.3, 0.12, 0.26, 0.1, 0.2, 0.08, 0.17, 0.06, 0.13, 0.05, 0.11, 0.04, 0.09, 0.03, 0.08];
+  A.tubeStats = { ms: 0, mix: {} };
+  function tubeLoop(bad) {
+    const sr = ctx.sampleRate, P = Math.round(sr / THZ), n = P * (bad ? 210 : 180), b = ctx.createBuffer(2, n, sr);
+    const amps = bad ? HUMTB : HUMT, ph = amps.map(() => Math.random() * 6.283), wb = wander(n, bad ? [2, 5, 9] : [1, 2, 5]);
+    const gate = gateLoop(n, sr, bad ? 0.05 : 0.3, bad ? 0.3 : 0.9, bad ? 0.2 : 0.75, 1), pz = new Float32Array(P);
+    for (let i = 0; i < P; i++) pz[i] = Math.pow(Math.abs(Math.sin((2 * Math.PI * i) / P)), bad ? 5 : 3);
+    const C = [b.getChannelData(0), b.getChannelData(1)], mix = { hum: 0, hiss: 0, crackle: 0 };
+    for (let c = 0; c < 2; c++) {
+      const X = C[c], t = humTab(amps, bad ? 2.4 : 1.25, ph.map((p, h) => (c && h > 2 ? Math.random() * 6.283 : p)), THZ), z = new Float32Array(n), k = new Float32Array(n);
+      for (let i = 0, j = 0; i < n; i++, j++) { if (j === P) j = 0; X[i] = t[j] * 0.6 * (bad ? 0.7 + 0.3 * wb[i] : 0.93 + 0.07 * wb[i]); z[i] = (Math.random() * 2 - 1) * (0.15 + 0.85 * pz[j]) * gate[i]; }
+      loopRun(z, [['bp', bad ? 3600 : 5200, 0.6], ['hp', 1800, 0.7], ['lp', 9000, 0.7]], sr);
+      if (bad) { for (let e = 0; e < 90; e++) { const i0 = Math.floor(Math.random() * n); tickIn(k, i0, Math.pow(Math.random(), 2) * (0.3 + 0.7 * gate[i0]), (0.0001 + Math.random() * 0.0003) * sr, true); } loopRun(k, [['bp', 2900, 0.7], ['hp', 1100, 0.7]], sr); }
+      const zg = bad ? 0.55 : 0.28, r = (x, g) => { let s = 0; for (let i = 0; i < n; i++) s += x[i] * x[i]; return Math.sqrt(s / n) * g; };
+      if (!c) { mix.hum = r(X, 1); mix.hiss = r(z, zg); mix.crackle = r(k, 5); }
+      for (let i = 0; i < n; i++) X[i] += z[i] * zg + k[i] * 5;
+    }
+    let sq = 0; for (const X of C) for (let i = 0; i < n; i++) sq += X[i] * X[i];
+    const sc = 0.1 / (Math.sqrt(sq / (2 * n)) || 1); for (const X of C) for (let i = 0; i < n; i++) X[i] = Math.max(-0.95, Math.min(0.95, X[i] * sc));
+    for (const m in mix) mix[m] = +(20 * Math.log10(Math.max(1e-9, mix[m] * sc))).toFixed(1);
+    A.tubeStats.mix[bad ? 'bad' : 'good'] = mix;
+    return b;
+  }
+  const tubes = []; let tubeAt = -1, tubeOf = null;
+  const tubeBuf = (k) => { if (!TLOOP[k]) { const t0 = performance.now(); TLOOP[k] = tubeLoop(k === 2); A.tubeStats.ms += Math.round(performance.now() - t0); } return TLOOP[k]; };
+  function tubeVoice(k) {
+    const src = ctx.createBufferSource(); src.buffer = tubeBuf(k); src.loop = true; src.playbackRate.value = k === 2 ? vr(1, 0.02) : vr(1, 0.0015); // (the sound ones hardly apart: a slow beat between them)
+    const g = ctx.createGain(), lp = ctx.createBiquadFilter(), p = ctx.createStereoPanner(), s = ctx.createGain(); g.gain.value = 0.0001; lp.type = 'lowpass'; lp.frequency.value = 12000; s.gain.value = 0.12;
+    src.connect(g); g.connect(lp); lp.connect(p); p.connect(dry); p.connect(s); s.connect(revSend); src.start(0, Math.random() * TLOOP[k].duration);
+    return { k, src, g, lp, p, s, at: null, to: null, up: 0 };
+  }
+  A.tubesEnd = function () {
+    if (!tubes.length) return;
+    const L = tubes.splice(0), now = ctx ? ctx.currentTime : 0; tubeOf = null; A.tubeStats.on = 0;
+    for (const v of L) try { v.g.gain.cancelScheduledValues(now); v.g.gain.setTargetAtTime(0.0001, now, 0.15); } catch (e) { /* gone */ }
+    setTimeout(() => { for (const v of L) { try { v.src.stop(); } catch (e) { /* stopped */ } for (const x of [v.src, v.g, v.lp, v.p, v.s]) try { x.disconnect(); } catch (e) { /* none */ } } }, 1300);
+  };
+  // (game.js, every frame in a place that has them; worked out ten times a second)
+  A.tubes = function (list) {
+    if (!ctx || !list || ctx.state !== 'running') return;
+    const now = ctx.currentTime; if (now >= tubeAt && now - tubeAt < 0.1) return; tubeAt = now;
+    if (tubeOf !== list) { A.tubesEnd(); tubeOf = list; }
+    const L = A.listener, near = [null, [], []];
+    for (const h of list) {
+      const dx = h.x - L.x, dy = h.y - L.y, dz = h.z - L.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz), k = h.k === 2 ? 2 : 1, q = near[k], v = h.v === undefined ? 1 : h.v;
+      if (k === 2) { if (h._sv !== undefined && v - h._sv > 0.35 && d < 13) A.tubeTick(h); h._sv = v; }
+      if (d >= TUBE.far) continue;
+      let i = q.length; while (i && q[i - 1].d > d) i--;
+      if (i < TUBE.n[k]) { q.splice(i, 0, { h, d }); if (q.length > TUBE.n[k]) q.pop(); }
+    }
+    for (const k of [1, 2]) if (near[k].length) while (tubes.filter((v) => v.k === k).length < TUBE.n[k]) tubes.push(tubeVoice(k));
+    A.tubeStats.on = tubes.length;
+    for (const k of [1, 2]) {
+      const mine = tubes.filter((v) => v.k === k), want = near[k].filter((q) => !mine.some((v) => v.to === q.h));
+      for (const v of mine) { if (near[k].some((q) => q.h === v.to)) continue; const q = want.shift(); v.to = q ? q.h : null; if (v.at) { v.up = now + 0.16; } }
+      for (const v of mine) {
+        if (v.at !== v.to && now >= v.up) v.at = v.to;
+        const h = v.at, gg = v.g.gain; let lv = 0.0001;
+        if (h && h === v.to) {
+          const dx = h.x - L.x, dy = h.y - L.y, dz = h.z - L.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz), b = h.v === undefined ? 1 : h.v;
+          lv = Math.max(0.0001, TUBE.lv[k] * (1 / (1 + Math.max(0, d - 1.5) * 0.24)) * Math.min(1, Math.max(0, TUBE.far - d) / 5) * (k === 2 ? 0.15 + 0.85 * b : 1));
+          const ang = Math.atan2(dx, -dz) - (A.listenerYawNeg || 0), flat = Math.sqrt(dx * dx + dz * dz);
+          v.lp.frequency.setTargetAtTime(Math.max(1400, 12000 / (1 + d * 0.16)), now, 0.1);
+          v.p.pan.setTargetAtTime(Math.max(-0.7, Math.min(0.7, Math.sin(ang) * Math.min(1, flat / 6))), now, 0.1); // (over your head it is all round you)
+        }
+        gg.cancelScheduledValues(now); gg.setTargetAtTime(lv, now, 0.05); gg.setTargetAtTime(0.0001, now + 0.5, 0.12); // (the dead man's fade)
+      }
+    }
+  };
+  // a failing tube striking again: the starter's tick, the glass ringing to it, a rasp of the gas taking
+  A.tubeTick = function (pos) {
+    if (!ctx || !voice(0.12, 'impact')) return;
+    const t = ctx.currentTime, out = dest(pos, 0.12); out.gain.value = 0.16;
+    nz({ t, f: [['bandpass', vr(4300, 0.15), 5]], g: 0.7, d: 0.014, to: out });
+    tn({ t, f0: vr(2650, 0.1), d: 0.05, g: 0.06, to: out }); tn({ t, f0: vr(4900, 0.1), d: 0.03, g: 0.03, to: out });
+    nz({ t: t + 0.012, f: [['bandpass', 2300, 1.2]], g: 0.16, a: 0.004, d: 0.07, to: out });
+  };
+  // something far off behind the walls: a weight let fall, a pipe knocking, the sheet metal of a duct giving as the air in it changes, a
+  // long thing dragged a little way over carpet. Dull (what reaches you came through many walls), and never a step or a voice: those are foes'
+  A.yonder = function (pos) {
+    if (!ctx || !voice(1.6)) return;
+    const t = ctx.currentTime, out = dest(pos, 1.1), r = Math.random(); out.gain.value = 0.9;
+    if (r < 0.3) { tn({ t, f0: vr(64, 0.15), f1: 34, d: 0.5, g: 0.8, a: 0.006, to: out }); nz({ t, buf: 'brown', f: [['lowpass', 260]], g: 0.9, a: 0.006, d: 0.35, to: out }); }
+    else if (r < 0.55) { const f = vr(210, 0.2), n = 2 + Math.floor(Math.random() * 3); let a = t; for (let i = 0; i < n; i++) { const g = 0.3 * vr(1, 0.4); tn({ t: a, f0: f, d: 0.22, g, to: out }); tn({ t: a, f0: f * 2.73, d: 0.12, g: g * 0.4, to: out }); nz({ t: a, buf: 'pink', f: [['bandpass', 520, 1.4]], g: g * 1.4, d: 0.03, to: out }); a += vr(0.34, 0.35); } }
+    else if (r < 0.8) { const f = vr(96, 0.2); for (const [d0, k] of [[0, 1], [vr(0.12, 0.3), 0.5]]) { tn({ t: t + d0, f0: f * 1.3, f1: f, fd: 0.05, d: 0.7, g: 0.45 * k, to: out }); tn({ t: t + d0, f0: f * 2.6, d: 0.4, g: 0.14 * k, to: out }); nz({ t: t + d0, buf: 'pink', f: [['bandpass', 420, 1]], g: 0.35 * k, d: 0.08, to: out }); } }
+    else { let a = t; for (let i = 0, n = 2 + Math.floor(Math.random() * 2); i < n; i++) { const d = vr(0.55, 0.3); nz({ t: a, buf: 'brown', f: [['bandpass', vr(330, 0.2), 0.8]], g: 1.1, a: d * 0.4, d: d * 0.6, to: out }); a += d + vr(0.25, 0.5); } }
   };
   // stop one running sound (key), or every one (no key)
   A.elecHumStop = function (key, fade) {
@@ -4580,7 +4684,7 @@
     if (!ctx || sndPrepped || !NEW()) return;
     sndPrepped = true;
     const asks = [() => SN.hurt(10), () => SN.jump()];
-    for (const s of ['stone', 'wood', 'grass', 'ice', 'metal']) for (const k of [0.2, 0.5, 0.9]) asks.push(() => SN.land(k, s));
+    for (const s of ['stone', 'wood', 'grass', 'ice', 'metal', 'cloth']) for (const k of [0.2, 0.5, 0.9]) asks.push(() => SN.land(k, s));
     asks.push(() => SN.heal(), () => SN.rush(), () => SN.ok(), () => SN.clear(), () => SN.level(), () => SN.timeIn(0), () => SN.timeOut(0), () => SN.timeTick(0),
       () => SN.invulnOn(), () => SN.invulnHum(), () => SN.invulnOff());
     for (const k of [0, 1 / 3, 2 / 3, 1]) asks.push(() => SN.invulnTick(k));
@@ -5354,7 +5458,7 @@
   // stone, a shield breaking, a bell) are turned away here when the weight is already too much; the rest are asked in voice().
   // PLAIN: what makes no sound, and the beds and hums that run on
   const PLAIN = new Set(('init bootPrep applySet underwater frostMuffle setVolume suspend resume now tap voicesNow loadNow report samplesOn fetchSample fetchLazy gunPrep shotPrep boomPrep boomStats usePrep useCues useBegin useTick useEnd ' +
-    'reloadPlan reloadStop holdOn holdTone holdToneEnd loop drone startAmbience setAmbience waterBed boilBed timeDrone gravFloat elecPrep elecHum elecHumStop elecHumN elecWarn plantFoePrep sndPrep').split(' '));
+    'reloadPlan reloadStop holdOn holdTone holdToneEnd loop drone startAmbience setAmbience waterBed boilBed timeDrone gravFloat elecPrep elecHum elecHumStop elecHumN elecWarn plantFoePrep sndPrep tubes tubesEnd').split(' '));
   const rankOf = (k, a) => (k === 'gun' ? (a[1] && !a[1].pos && a[1].id ? 3 : 1) : RANK[k] === undefined ? 1 : RANK[k]);
   function sounding(k, f) {
     return function () {

@@ -41,7 +41,7 @@ const PORT = +process.env.COOP_PORT || 9571;
     const live = `G.bosses.list.filter((b) => b && b.hu && !b._gone)`;
 
     // ---------------- (f) room in every field ----------------
-    const F = await J(`const R = G.Run, out = {}; const fs = R.TIERS.flat().filter((f) => !R.RETIRED.has(f)); return fs;`);
+    const F = await J(`const R = G.Run, out = {}; const fs = [...new Set(R.TIERS.flat())].filter((f) => !R.RETIRED.has(f)); return fs;`);
     const room = { n: 0, three: 0, want: 0, rows: [] };
     for (const f of F) for (const seed of [7001, 9113]) {
       await enter(9, f, seed);

@@ -168,7 +168,7 @@ function inPage() {
     await p.eval('(' + inPage.toString() + ')(); 1');
 
     // ---------------- 1. where it stands, every field
-    const all = await p.eval('JSON.stringify(G.Run.TIERS.flat().filter((f) => G.Run.isField(f)))').then(JSON.parse);
+    const all = await p.eval('JSON.stringify([...new Set(G.Run.TIERS.flat())].filter((f) => G.Run.isField(f)))').then(JSON.parse);
     const list = only.length ? all.filter((k) => only.includes(k)) : all;
     console.log('fields:', list.join(' '), '| seeds', SEEDS);
     for (const f of list) {

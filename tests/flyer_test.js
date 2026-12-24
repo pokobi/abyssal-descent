@@ -89,7 +89,7 @@ const SECS = +(process.env.FLY_SECS || 14);
       return res;
     };
     1`);
-    const fields = JSON.parse(await p.eval('JSON.stringify(G.Run.TIERS.flat().filter((f) => G.Run.isField(f)))')).filter((f) => !process.env.FLY_FIELDS || process.env.FLY_FIELDS.split(',').includes(f));
+    const fields = JSON.parse(await p.eval('JSON.stringify([...new Set(G.Run.TIERS.flat())].filter((f) => G.Run.isField(f)))')).filter((f) => !process.env.FLY_FIELDS || process.env.FLY_FIELDS.split(',').includes(f));
     let tot = { samples: 0, out: 0, solid: 0, roof: 0, flyers: 0, vault: 0, iceSpawned: 0 };
     for (const f of fields) {
       const r = JSON.parse(await p.eval(`window.__flyRun('${f}', ${(f.length * 7919) % 100000}, ${SECS}, ${OLD}).then(JSON.stringify)`));

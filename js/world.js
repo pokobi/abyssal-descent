@@ -1321,7 +1321,7 @@
   class World {
     constructor(W, D, biome) {
       this.W = W; this.D = D; this.biome = biome; this.zo = 0; this.Dn = D; this.xo = 0; this.Wn = W;
-      this.blue = !!(G.Run && G.Run._blueGen); // (the deep segments' cold fire: set before anything is built, G.Blue above)
+      this.blue = !!(G.Run && G.Run._blueGen && !G.Run.NO_BLUE.has(biome)); // (the deep segments' cold fire: set before anything is built, G.Blue above)
       this.mats = G.Tex.materials(biome);
       if (this.blue) this.mats = G.Blue.mats(this.mats);
       this.batch = new Batch();

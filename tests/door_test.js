@@ -237,7 +237,7 @@ function inPage() {
     await p.eval('(' + inPage.toString() + ')(); 1');
     if (VERB) await p.eval('DoorT.trace(); 1');
     await p.eval('DoorT.traceVis(); 1');
-    const all = await p.eval('JSON.stringify(G.Run.TIERS.flat().filter((f) => G.Run.isField(f)))').then(JSON.parse);
+    const all = await p.eval('JSON.stringify([...new Set(G.Run.TIERS.flat())].filter((f) => G.Run.isField(f)))').then(JSON.parse);
     const list = only.length ? all.filter((k) => only.includes(k)) : all;
     const ROOMS = await p.eval("JSON.stringify(G.Areas.ROOMS.concat(['trial']))").then(JSON.parse);
     const KINDS = opt('kinds', ['combat', 'boss', 'rooms', 'shop'].join(',')).split(',');

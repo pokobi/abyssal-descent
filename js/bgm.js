@@ -43,6 +43,7 @@
       flooded: 'yd_insistent', frozen: 'yd_insistent', // water and ice
       plant: 'yd_factory', foundry: 'yd_factory', mine: 'tg_machines', // machines
       sanctum: 'tg_drone', pillars: 'tg_drone', ruin: 'tg_drone', spire: 'tg_drone', // the abyss
+      backroom: null, // (the tubes' hum alone: audio.js A.tubes)
     },
     fieldOther: 'yd_insistent', // a field not in the list above
     // the blue depths (runplan.js R.blue: hard's last segment, every extra one), whatever the field: in turn, segment by segment
@@ -94,7 +95,7 @@
     if (((G.Areas && G.Areas.ROOMS) || ROOMS).includes(o.stage)) return T.room;
     if (o.stage === 'boss' && o.fight) return o.last ? T.boss.last : o.blue ? T.boss.deep : B.MACHINE.includes(o.field) ? T.boss.machine : T.boss.other;
     if (o.blue && T.deep && T.deep.length) return T.deep[Math.max(0, o.seg || 0) % T.deep.length];
-    return (o.field && T.field[o.field]) || T.fieldOther;
+    return o.field && T.field[o.field] !== undefined ? T.field[o.field] : T.fieldOther;
   };
   B.force = null; // tests: a track id held regardless of the game
   function placeNow() {

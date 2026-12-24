@@ -660,9 +660,11 @@
     dojo: { c: '#a07a40', k: 0.18, fog: 1.0, amb: 1.0, vig: 'rgba(80,55,20,0.35)', p: [1, 0.85, 0.55] },
     arsenal: { c: '#6a7480', k: 0.16, fog: 1.0, amb: 0.95, vig: 'rgba(30,34,40,0.4)', p: [0.85, 0.85, 0.8] },
   };
+  // (a field that keeps its one colour whatever the area is says so in its biome, mood: {c, vig, p, dread, moon, edge}; how thick the
+  // fog is and how dim the light stay as they are for the kind of area)
   GM.applyMood = function (kind) {
     GM.sceneTint = null; GM._skyBase = null;
-    const m = GM.mood = MOODS[kind] || null;
+    const own = G.world && G.world.mats && G.world.mats.biome.mood, m = GM.mood = MOODS[kind] ? (own ? Object.assign({}, MOODS[kind], own) : MOODS[kind]) : null;
     GM.stopDread(); GM.dreadLifted = false; GM._flashK = 0; GM._pulse = 0;
     GM.dread = 0; GM._dreadT = 4; GM.gateDrop = 0;
     const base = GM.moodBase = { fog: scene.fog.color.clone(), fogD: scene.fog.density, hemi: hemi.color.clone(), hemiI: hemi.intensity, amb: amb.intensity, moon: moon.color.clone(), moonI: moon.intensity, bg: scene.background && scene.background.isColor ? scene.background.clone() : null };
@@ -678,7 +680,7 @@
     vig.style.boxShadow = `inset 0 0 260px 70px ${m.vig}`; vig.style.opacity = 1;
   };
   // boss road: the nearer the fortress, the darker, redder and louder the world gets
-  const DREAD = new THREE.Color('#3a0608'), DREAD_F = new THREE.Color('#1c0830'), tmpC = new THREE.Color();
+  const DREAD = new THREE.Color('#3a0608'), DREAD_F = new THREE.Color('#1c0830'), tmpC = new THREE.Color(), tmpD = new THREE.Color();
   function restoreMood() {
     GM.sceneTint = null;
     if (GM._skyBase && skyDome) { ['top', 'mid', 'hor'].forEach((u, i) => skyDome.material.uniforms[u].value.copy(GM._skyBase[i])); GM._skyBase = null; }
@@ -812,7 +814,7 @@
     const k = GM.dread;
     const t = GM.time;
     // fog only tints slightly (keep the road readable); darkness and colour do the work
-    const DC = GM.bossDef && GM.bossDef.final ? DREAD_F : DREAD;
+    const last = !!(GM.bossDef && GM.bossDef.final), own = last ? null : w.mats.biome.mood || null, DC = last ? DREAD_F : own ? tmpD.set(own.dread) : DREAD;
     scene.fog.color.copy(b.fog).lerp(DC, k * 0.45);
     scene.fog.density = b.fogD * (1 + k * 0.45) * (GM.bossEngaged && w.fogK ? w.fogK : 1);
     if (scene.background && scene.background.isColor && b.bg) scene.background.copy(b.bg).lerp(DC, k * 0.55);
@@ -820,26 +822,26 @@
     GM._flashK = Math.max(0, (GM._flashK || 0) - dt * 3.5);
     const fl = GM._flashK;
     hemi.intensity = b.hemiI * (1 - k * 0.3) + fl * 1.2; amb.intensity = b.amb * (1 - k * 0.3) + fl * 0.8;
-    moon.intensity = b.moonI * (1 - k * 0.35) + fl * 4; moon.color.copy(b.moon).lerp(tmpC.set(GM.bossDef && GM.bossDef.final ? '#b060ff' : '#ff5038'), Math.min(1, k * 0.55 + fl));
+    moon.intensity = b.moonI * (1 - k * 0.35) + fl * 4; moon.color.copy(b.moon).lerp(tmpC.set(last ? '#b060ff' : own ? own.moon : '#ff5038'), Math.min(1, k * 0.55 + fl));
     applySceneTint();
     applySpace();
     G.fx.setFog(scene.fog.color, scene.fog.density);
     // pulsing blood-red vignette (beats with the heart near the gate)
     const vig = document.getElementById('mood-vig');
     GM._pulse = Math.max(0, (GM._pulse || 0) - dt * 2.2);
-    if (vig) { const a = 0.22 + k * 0.45 + GM._pulse * 0.25; vig.style.boxShadow = `inset 0 0 ${180 + k * 120 + GM._pulse * 60}px ${30 + k * 60}px rgba(${GM.bossDef && GM.bossDef.final ? '40,0,70' : '60,0,0'},${a.toFixed(2)})`; vig.style.opacity = k > 0.02 ? 1 : 0; }
+    if (vig) { const a = 0.22 + k * 0.45 + GM._pulse * 0.25; vig.style.boxShadow = `inset 0 0 ${180 + k * 120 + GM._pulse * 60}px ${30 + k * 60}px rgba(${last ? '40,0,70' : own ? own.edge : '60,0,0'},${a.toFixed(2)})`; vig.style.opacity = k > 0.02 ? 1 : 0; }
     // the drone swells as you approach
     if (!GM.drone && k > 0.05) GM.drone = G.sfx.drone ? G.sfx.drone() : null;
     if (GM.drone) GM.drone.set(GM.bossEngaged ? 0.35 : k);
     const cp = camera.position;
-    // falling ash, embers, dark wisps creeping up from the ground
+    // falling ash, embers, dark wisps creeping up from the ground (a field of one colour: dust alone, and nothing looks out of its walls)
     for (let n = spawnN(dt * (4 + k * 30)); n > 0; n--) G.fx.norm.spawn(cp.x + U.rand(-12, 12), cp.y + U.rand(3, 8), cp.z + U.rand(-14, 6), U.rand(-0.3, 0.3), -U.rand(0.4, 0.9), U.rand(-0.3, 0.3), 7, 0.05, 0.05, 0.25, 0.22, 0.2, 0.8, 0, 0);
-    if (k > 0.25 && Math.random() < dt * k * 22) G.fx.add.spawn(cp.x + U.rand(-10, 10), cp.y + U.rand(-1.5, 1), cp.z + U.rand(-12, 4), U.rand(-0.3, 0.3), U.rand(0.5, 1.4), U.rand(-0.3, 0.3), 2.2, 0.06, 0.01, 1, 0.35, 0.1, 0.9, 0, 0);
-    if (k > 0.35 && Math.random() < dt * k * 14) G.fx.norm.spawn(cp.x + U.rand(-8, 8), P.pos.y + 0.05, cp.z + U.rand(-10, 3), U.rand(-0.1, 0.1), U.rand(0.3, 0.7), U.rand(-0.1, 0.1), 2.5, 0.35, 1.2, 0.06, 0.0, 0.05, 0.55, -0.1, 1);
+    if (!own && k > 0.25 && Math.random() < dt * k * 22) G.fx.add.spawn(cp.x + U.rand(-10, 10), cp.y + U.rand(-1.5, 1), cp.z + U.rand(-12, 4), U.rand(-0.3, 0.3), U.rand(0.5, 1.4), U.rand(-0.3, 0.3), 2.2, 0.06, 0.01, 1, 0.35, 0.1, 0.9, 0, 0);
+    if (!own && k > 0.35 && Math.random() < dt * k * 14) G.fx.norm.spawn(cp.x + U.rand(-8, 8), P.pos.y + 0.05, cp.z + U.rand(-10, 3), U.rand(-0.1, 0.1), U.rand(0.3, 0.7), U.rand(-0.1, 0.1), 2.5, 0.35, 1.2, 0.06, 0.0, 0.05, 0.55, -0.1, 1);
     if (!GM.bossEngaged) {
       // eyes watching from the canyon walls
       GM._eyeT = (GM._eyeT ?? 3) - dt;
-      if (GM._eyeT <= 0 && k > 0.3) {
+      if (!own && GM._eyeT <= 0 && k > 0.3) {
         GM._eyeT = U.rand(2.5, 6) * (1.3 - k * 0.6);
         const side = Math.random() < 0.5 ? -1 : 1;
         const ez = P.pos.z - U.rand(4, 16), ex = w.W / 2 + side * U.rand(7.2, 8.8), ey = U.rand(2.5, 7);
@@ -893,7 +895,7 @@
     const R = G.Run, keepCur = R.cur, keepField = R.field, ok = (f) => R.ready(f) && !(R.RETIRED && R.RETIRED.has(f));
     let pool = [];
     if (deep) { for (const f of R.drawPool('ruin', R.DIFFS.extra, R.DIFFS.extra.segs.length - 1)) if (ok(f)) for (let i = R.drawWeight ? R.drawWeight('ruin', f) : 1; i > 0; i--) pool.push(f); }
-    else pool = R.TIERS.slice(0, 3).flat().filter((f) => ok(f) || R.TIERS.some((t) => t[0] === f));
+    else pool = [...new Set(R.TIERS.slice(0, 3).flat())].filter((f) => ok(f) || R.TIERS.some((t) => t[0] === f));
     const f = pool[Math.floor(Math.random() * pool.length)] || (deep ? 'foundry' : 'grave');
     R.cur = deep ? { id: 'extra', lv: 1 } : { id: 'normal', lv: 0 }; R.field = () => f; R._blueGen = !!deep;
     try { return G.LevelGen.generate(deep ? 13 : 1 + Math.floor(Math.random() * 21), (Math.random() * 1e9) >>> 0); }
@@ -1528,14 +1530,15 @@
   GM.targetCue = function (champion, name) { G.ui.toast(`${champion ? '👑' : '🎯'} 標的出現：${name}`, 'warn'); };
   function enemyPool(n, biomeKey) {
     const B = biomeKey || G.world.biome;
-    const fav = { grave: ['skeleton', 'hound', 'bat', 'wraith', 'gargoyle'], gate: ['skeleton', 'imp', 'spider', 'shaman', 'gargoyle'], halls: ['golem', 'mantis', 'brute', 'shaman', 'spider'], ruin: ['wraith', 'golem', 'worm', 'mantis', 'brute'], spire: ['wraith', 'gargoyle', 'skeleton', 'mantis', 'bat'], plant: ['golem', 'beetle', 'spider', 'brute', 'bat'], abyss: ['wraith', 'shaman', 'golem', 'mantis'], catacombs: ['skeleton', 'spider', 'wraith', 'slime', 'bat'], flooded: ['slime', 'worm', 'spider', 'mushroom', 'wraith'], forge: ['imp', 'golem', 'brute'], frozen: ['wraith', 'gargoyle', 'golem', 'mantis', 'skeleton'], temple: ['spider', 'mantis', 'mushroom'], ruins: ['brute', 'mantis', 'skeleton', 'worm'], sky: ['gargoyle', 'bat', 'wraith', 'golem'], void: ['wraith', 'gargoyle', 'imp', 'slime'], bloodmoon: ['skeleton', 'bat', 'brute', 'wraith'], hamlet: ['hound', 'skeleton', 'bat', 'slime', 'wraith'], battlefield: ['skeleton', 'hound', 'brute', 'wraith', 'bat'], shaft: ['bat', 'gargoyle', 'skeleton', 'spider', 'wraith'], mine: ['worm', 'spider', 'golem', 'bat', 'beetle'], pillars: ['wraith', 'gargoyle', 'mantis', 'shaman', 'bat'], dusk: ['gargoyle', 'imp', 'bat', 'beetle', 'skeleton'], castle: ['skeleton', 'gargoyle', 'brute', 'shaman', 'hound'], foundry: ['golem', 'imp', 'brute', 'beetle', 'gargoyle'], sanctum: ['gargoyle', 'wraith', 'shaman', 'mantis', 'bat'] }[B] || [];
+    const fav = { grave: ['skeleton', 'hound', 'bat', 'wraith', 'gargoyle'], gate: ['skeleton', 'imp', 'spider', 'shaman', 'gargoyle'], halls: ['golem', 'mantis', 'brute', 'shaman', 'spider'], ruin: ['wraith', 'golem', 'worm', 'mantis', 'brute'], spire: ['wraith', 'gargoyle', 'skeleton', 'mantis', 'bat'], plant: ['golem', 'beetle', 'spider', 'brute', 'bat'], abyss: ['wraith', 'shaman', 'golem', 'mantis'], catacombs: ['skeleton', 'spider', 'wraith', 'slime', 'bat'], flooded: ['slime', 'worm', 'spider', 'mushroom', 'wraith'], forge: ['imp', 'golem', 'brute'], frozen: ['wraith', 'gargoyle', 'golem', 'mantis', 'skeleton'], temple: ['spider', 'mantis', 'mushroom'], ruins: ['brute', 'mantis', 'skeleton', 'worm'], sky: ['gargoyle', 'bat', 'wraith', 'golem'], void: ['wraith', 'gargoyle', 'imp', 'slime'], bloodmoon: ['skeleton', 'bat', 'brute', 'wraith'], hamlet: ['hound', 'skeleton', 'bat', 'slime', 'wraith'], battlefield: ['skeleton', 'hound', 'brute', 'wraith', 'bat'], shaft: ['bat', 'gargoyle', 'skeleton', 'spider', 'wraith'], mine: ['worm', 'spider', 'golem', 'bat', 'beetle'], pillars: ['wraith', 'gargoyle', 'mantis', 'shaman', 'bat'], dusk: ['gargoyle', 'imp', 'bat', 'beetle', 'skeleton'], castle: ['skeleton', 'gargoyle', 'brute', 'shaman', 'hound'], foundry: ['golem', 'imp', 'brute', 'beetle', 'gargoyle'], sanctum: ['gargoyle', 'wraith', 'shaman', 'mantis', 'bat'], backroom: ['mushroom', 'wraith', 'slime', 'spider', 'mantis'] }[B] || [];
     const vfav = { frozen: 'frost', foundry: 'fire', flooded: 'tide', castle: 'shadow', sanctum: 'storm' }[B]; // (the new fields lean on one kind of the 10 variants)
     const k = Math.floor((Math.max(1, G.Run.depthArea(n)) - 1) / 5); // which foes have appeared by this depth
+    const roof = G.Run.FOE_H[B]; // (a ceiling close overhead: none that flies, none too tall to stand under it)
     const dn = Math.max(1, G.Run.depthArea(n));
     // (a field's own foes, fieldfoes.js, come only in that field, and often: FIELD_SHARE below - and from the first area the field is
     // drawn at, in any difficulty: the depth a kind waits for, unlockK, is not asked of them, or a field met shallow would have none.
     // Their variants, fieldvars.js, do wait for theirs)
-    const pool = G.ENEMIES.filter((e) => !e.special && (!e.fields || e.fields.includes(B)) && ((e.fields && !e.base) || (e.unlockK ?? 0) <= k) && !(e.fromArea > dn)).map((e) => [e, (e.variant === 'normal' || e.variant === 'field' ? 3 : e.variant === 'abyss' ? 0.5 : 1.4) * (fav.includes(e.plan) ? 2 : 1) * (vfav && e.variant === vfav ? 1.8 : 1) * ((e.unlockK ?? 0) === k && k > 0 ? 1.5 : 1)]);
+    const pool = G.ENEMIES.filter((e) => !e.special && (!e.fields || e.fields.includes(B)) && !(roof && !e.fields && (e.flyer || e.h > roof)) && ((e.fields && !e.base) || (e.unlockK ?? 0) <= k) && !(e.fromArea > dn)).map((e) => [e, (e.variant === 'normal' || e.variant === 'field' ? 3 : e.variant === 'abyss' ? 0.5 : 1.4) * (fav.includes(e.plan) ? 2 : 1) * (vfav && e.variant === vfav ? 1.8 : 1) * ((e.unlockK ?? 0) === k && k > 0 ? 1.5 : 1)]);
     // The field's own foes are a set part of what comes, at any depth: both of its two there, two in five; only one of them there
     // yet, one in four. (Their weight alone thinned out as the depth brought more kinds in - a third of the foes on the surface,
     // a few in a hundred further down.) Between the two, and among the others, the weights above stand as they are.
@@ -3227,10 +3230,15 @@
       while (a >= 1) { a -= 1; G.fx.flameLick(fp.x, fp.y, fp.z, s.flame, w.mats.biome.flame); }
       flameAcc.set(s, a);
     }
+    if (w.hum) { // (rooms lit by tubes, field_backroom.js: their hum, and now and then something far off behind the walls)
+      G.sfx.tubes(w.hum);
+      GM._yonT = (GM._yonT ?? U.rand(12, 25)) - dt;
+      if (GM._yonT <= 0) { GM._yonT = U.rand(22, 55); if (!w.indoor && !GM.bossEngaged) { const a = U.rand(0, 6.283), d = U.rand(24, 38); G.sfx.yonder(V(cp.x + Math.cos(a) * d, cp.y, cp.z + Math.sin(a) * d)); } }
+    }
     GM._ambT = (GM._ambT || 0) - dt;
     if (GM._ambT <= 0) {
       GM._ambT = U.rand(0.6, 2.2);
-      if (Math.random() < 0.5 && !w.mats.biome.outdoor && !w.indoor) G.sfx.drip(V(cp.x + U.rand(-15, 15), 2, cp.z + U.rand(-15, 15)));
+      if (Math.random() < 0.5 && !w.mats.biome.outdoor && !w.indoor && !w.hum) G.sfx.drip(V(cp.x + U.rand(-15, 15), 2, cp.z + U.rand(-15, 15)));
       if (w.mats.biome.outdoor && !w.indoor && Math.random() < 0.5) G.sfx.wind && G.sfx.wind(w.mats.biome.outdoor === 'sky' ? 1 : 0.6);
       let near = null, nd = 1e9; for (const s of w.lightSources) if (s.flame > 0.8) { const d = (s.fp || s.pos).distanceToSquared(cp); if (d < nd) { nd = d; near = s; } }   // (a fire is heard from where it burns, not from where its light is set)
       if (near && nd < 64) G.sfx.crackle(near.fp || near.pos);

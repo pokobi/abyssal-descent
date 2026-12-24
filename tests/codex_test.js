@@ -18,7 +18,7 @@ const PORT = +process.env.COOP_PORT || 9895;
     await p.eval("G.save.data.settings.volume = 0; G.save.write(); G.sfx.setVolume && G.sfx.setVolume(0); 1");
     // every field counted as met (an unmet one shows as ？？？), then the codex's field tab
     const r = await J(p, `
-      const R = G.Run, all = R.TIERS.flat().filter((f) => R.isField(f));
+      const R = G.Run, all = [...new Set(R.TIERS.flat())].filter((f) => R.isField(f));
       for (const f of all) G.save.data.codex.items['stage_' + f] = true;
       G.codex.open();
       const t = [...document.querySelectorAll('.cx-tab')].find((e) => e.dataset.t === 'stage'); t.click();

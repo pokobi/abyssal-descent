@@ -10,7 +10,7 @@
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
 const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 9893;
-const FIELDS = 'battlefield,castle,catacombs,dusk,flooded,foundry,frozen,gate,grave,halls,hamlet,mine,pillars,plant,sanctum,shaft'.split(',');
+const FIELDS = 'backroom,battlefield,castle,catacombs,dusk,flooded,foundry,frozen,gate,grave,halls,hamlet,mine,pillars,plant,sanctum,shaft'.split(',');
 (async () => {
   const fields = process.argv[2] ? process.argv[2].split(',') : FIELDS, seeds = (process.argv[3] || '7001,41,90210').split(',').map(Number);
   const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1000), fails = [];

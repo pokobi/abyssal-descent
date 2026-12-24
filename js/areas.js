@@ -139,6 +139,11 @@
       ex.labelY = sg.y; ex.lowSign = sg.low;
       sp.scale.set(SIGN_W * sg.k, SIGN_H * sg.k, 1); sp.position.set(ex.x, ex.labelY, sg.z);
       w.group.add(sp); ex.label = sp;
+      // (a gate out of the main hall's sight: the same sign and light at the door that leads to it, ex.door set by its field)
+      if (ex.door) {
+        const q = ex.door, s2 = new THREE.Sprite(sp.material); s2.scale.set(SIGN_W * q.k, SIGN_H * q.k, 1); s2.position.set(q.x, q.y, q.z); w.group.add(s2); ex.doorLabel = s2;
+        if (q.light) { q.light.on = true; q.light.intensity = 20; q.light.color = T.color; }
+      }
     });
     AR.noteGates(shown, GM.area + 1);
     if (!instant) { const at = V(w.W / 2, 2, 0); AR.later(3, () => G.sfx.stoneGrind(at, 2)); AR.later(4, () => G.sfx.bell()); }
@@ -1309,7 +1314,7 @@
     P.addShake(0.3);
   };
 
-  // ---------------- exit markers (the stacked-storey fields, where the slabs above hide the hanging sign, and every gate of a room too low for it) ----------------
+  // ---------------- exit markers (the stacked-storey fields, where the slabs above hide the hanging sign, every gate of a room too low for it, and a gate out of the main hall's sight) ----------------
   // a small screen marker per open gate: icon, name, distance; at the edge of the screen when the gate is out of view
   const _em = new THREE.Vector3();
   AR.exitMarks = function (w) {
@@ -1317,14 +1322,15 @@
     const on = root && w.exits && GM.state === 'playing';
     for (const ex of w.exits || []) {
       let m = ex.mark;
-      if (!on || !ex.open || !ex.type || !(w.strata || ex.lowSign)) { if (m) m.style.display = 'none'; continue; }
+      if (!on || !ex.open || !ex.type || !(w.strata || ex.lowSign || ex.door)) { if (m) m.style.display = 'none'; continue; }
       if (!m) {
         m = ex.mark = document.createElement('div'); m.className = 'exit-mark';
         const T = AR.TYPES[ex.type]; m.style.setProperty('--c', typeof T.color === 'string' ? T.color : '#' + (+T.color).toString(16).padStart(6, '0'));
         m.innerHTML = `<span>${T.icon}</span><em>${T.name || ''}</em><b></b>`; root.appendChild(m);
         ex.markD = m.querySelector('b');
       }
-      _em.set(ex.x, 3.2, 0.5).project(G.camera);
+      if (ex.door && P.pos.x < ex.door.x) _em.set(ex.door.x + 1, 2.2, ex.door.z); else _em.set(ex.x, 3.2, 0.5); // (from the hall, at the door that leads to it)
+      _em.project(G.camera);
       const W = innerWidth, H = innerHeight;
       let sx = _em.x, sy = _em.y;
       if (_em.z > 1) { sx = -sx; sy = -sy; } // behind: mirror so it points the way round
@@ -1347,7 +1353,7 @@
       if (it.model && it.model.animate) it.model.animate({ walk: 0, mv: 0, atk: 0, wind: Math.max(0, Math.sin(GM.time * 0.9)) * 0.25, flinch: 0, t: GM.time });
       if (it.model && it.type === 'npc') { const to = P.pos.clone().sub(it.model.group.position); if (!it.model.turns) it.model.group.rotation.y = Math.atan2(to.x, to.z); if (it.model.group.visible && (it.model.leave ? it.model.leave(it.used, GM.time) : it.used)) { it.model.group.visible = false; AR.keeperCol(G.world, it.model, true); G.fx.smoke(it.pos, 12, 1, 0x4a3a5a, 0.6, 1.2); } }
     }
-    for (const ex of w.exits || []) if (ex.label) { ex.label.position.y = (ex.labelY || 10.4) + Math.sin(GM.time * 1.5 + ex.idx) * 0.12; }
+    for (const ex of w.exits || []) if (ex.label) { const dy = Math.sin(GM.time * 1.5 + ex.idx) * 0.12; ex.label.position.y = (ex.labelY || 10.4) + dy; if (ex.doorLabel) { ex.doorLabel.position.y = ex.door.y + dy * 0.5; ex.doorLabel.visible = P.pos.x < ex.door.x; } }
     AR.exitMarks(w);
     if (GM.ambushReward && G.enemies.aliveCount() === 0) { GM.ambushReward = false; GM.spawnChestNear(2, undefined, true); G.ui.toast('👑 待ち伏せを退けた！ 宝箱が残された', 'good'); }
   };

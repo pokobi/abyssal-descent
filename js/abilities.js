@@ -1572,12 +1572,11 @@
     if (d.refill) { for (const w of P.weapons) w.mag = G.weapons.stats(w).mag; G.sfx.mech('magIn'); }
     if (d.chest) {
       const w = G.world;
-      const f = P.forward(); f.y = 0; f.normalize();
-      const pt = P.pos.clone().addScaledVector(f, 2.5);
-      if (w.boxFree(pt.x - 0.7, pt.y + 0.05, pt.z - 0.7, pt.x + 0.7, pt.y + 1, pt.z + 0.7) && w.groundAt(V(pt.x, pt.y + 0.3, pt.z), 0.3, 1) > -Infinity) {
-        G.Props.chest(w, pt.x, pt.z, w.groundAt(V(pt.x, pt.y + 0.3, pt.z), 0.3, 1), P.yaw, 1);
+      const s = G.game.chestSpot(1);
+      if (s) {
+        G.Props.chest(w, s.x, s.z, s.y, s.ry, 1);
         w.flushDeferred();
-        G.fx.smoke(pt, 8, 1, 0x8a7a50, 0.5, 1); G.sfx.coins(4);
+        G.fx.smoke(V(s.x, s.y, s.z), 8, 1, 0x8a7a50, 0.5, 1); G.sfx.coins(4);
       } else { P.addItem(id, 1); G.ui.toastSmall('🗺️ ここには出せない'); return; }
     }
     G.ui.refreshItems();

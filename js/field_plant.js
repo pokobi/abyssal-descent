@@ -340,6 +340,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   const BRIDGES = [[33, 26, 49, 28], [33, 60, 49, 62], [16, 31, 25, 33], [16, 55, 25, 57], [57, 21, 62.5, 23], [57, 65, 62.5, 67], [28, 12, 30, 16], [52, 12, 54, 16], [28, 72, 30, 73.5], [52, 72, 54, 73.5]];
   const TRANS = [17, 73];                            // the main transformers in the yard (z of their middles)
   const GANTRY = [35, 57];
+  const NDOOR = { z0: 1.35, z1: 7.35, top: 5.6 };    // the hall's north door to the yard, beside the third gate (clear of the gate's pier, which ends at z 1.3)
 
   // the world being built and its helpers (one area at a time: generation is not reentrant)
   let w = null, rng = null, occ = null;
@@ -711,6 +712,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     // the walkway lines painted on the floor (yellow, worn away in places): along the aisles beside the tables
     const line = (x0, z0, x1, z1) => { const ax = x1 - x0 > z1 - z0, L = ax ? x1 - x0 : z1 - z0; for (let u = 0; u < L; u += 0.9) { if (hsh(x0 + u, z0 + u, 5) < 0.4) continue; const a = (ax ? x0 : z0) + u, b = Math.min(ax ? x1 : z1, a + 0.92); if (ax) vb('ppaint', a, 0, z0 - 0.05, b, 0.003, z0 + 0.05, { uv: 1, grad: false, tint: [0.62, 0.5, 0.16], skip: { bottom: true, px: true, nx: true, pz: true, nz: true } }); else vb('ppaint', x0 - 0.05, 0, a, x0 + 0.05, 0.003, b, { uv: 1, grad: false, tint: [0.62, 0.5, 0.16], skip: { bottom: true, px: true, nx: true, pz: true, nz: true } }); } };
     for (const x of [24.4, 33.6, 48.4, 57.6]) { line(x, 2, x, 43); line(x, 45, x, 88); }
+    line(57.6, NDOOR.z0 + 0.5, BX, NDOOR.z0 + 0.5); line(57.6, NDOOR.z1 - 0.5, BX, NDOOR.z1 - 0.5);   // (the lane out by the north door)
     line(2, 13, 40, 13); line(42, 13, 64, 13); line(17.5, 78.5, 40, 78.5); line(42, 78.5, 64, 78.5);
     // the yard: gravel, the box you stand on; concrete paths along it
     col(BXO, -1, 0, W + 4, 0, D, { surf: 'stone' });
@@ -731,24 +733,27 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     brickWall(true, D, 1, -0.6, BXO, 0.6, [[W / 2 - 5.6, W / 2 + 5.6, -1, 8]], { dark: true, dado: true });
     // west: on the cave's rock (the switch room inside it below the mezzanine)
     brickWall(false, 0, -1, 0, D, 0.6, [], { dark: true });
-    // east: the yard beyond it. The big door (a shutter half up), the breach, a door at the north, the two openings at the middle level
-    // onto the transformers' platforms
-    const EH = [[41, 47, -1, 6.2], [79.5, 84.5, -1, 5.2], [3.6, 5.6, -1, 2.4], [TRANS[0] + 2.9, TRANS[0] + 5.9, ML - 0.2, ML + 2.7], [TRANS[1] + 2.9, TRANS[1] + 5.9, ML - 0.2, ML + 2.7]];
+    // east: the yard beyond it. The big door (a shutter half up), the breach, the door at the north end (a shutter all the way up: the
+    // way to the third gate, which stands outside the hall just round this corner), the two openings at the middle level onto the
+    // transformers' platforms
+    const EH = [[41, 47, -1, 6.2], [79.5, 84.5, -1, 5.2], [NDOOR.z0, NDOOR.z1, -1, NDOOR.top], [TRANS[0] + 2.9, TRANS[0] + 5.9, ML - 0.2, ML + 2.7], [TRANS[1] + 2.9, TRANS[1] + 5.9, ML - 0.2, ML + 2.7]];
     S.eastPil = brickWall(false, BX, 1, 0, D, 0.6, EH, { dado: true });
-    // the shutter: its curtain of slats rolled up to 3.4 m, the drum's box over the opening, the guides
-    for (let y = 3.4; y < 6.2; y += 0.09) gg('pcorr', boxG(), Mx(BX + 0.12, y + 0.045, 44, 0.05, 0.088, 6.1), { su: 6, sv: 0.1, tint: tint([0.75, 0.75, 0.72], y, 44, 2, 0.1) });
-    vb('prust', BX + 0.05, 3.36, 40.95, BX + 0.2, 3.44, 47.05, { uv: 1 });
-    vb('ppaint', BX - 0.55, 6.2, 40.6, BX, 7.0, 47.4, { uv: 1, tint: PAINT.grey });
-    for (const z of [40.9, 47.1]) vb('prust', BX - 0.05, 0, z - 0.1, BX + 0.25, 6.2, z + 0.1, { uv: 1 });
-    vb('prust', BX - 0.05, 0, 40.8, BX + 0.25, 6.3, 41, { uv: 1 }); vb('prust', BX - 0.05, 0, 47, BX + 0.25, 6.3, 47.2, { uv: 1 });
-    col(BX, 3.38, 41, BXO, 6.2, 47);
+    // the shutters: the curtain of slats rolled up to low, the drum's box over the opening, the guides
+    for (const [z0, z1, low, top] of [[41, 47, 3.4, 6.2], [NDOOR.z0, NDOOR.z1, 5.1, NDOOR.top]]) {
+      const zc = (z0 + z1) / 2;
+      for (let y = low; y < top; y += 0.09) gg('pcorr', boxG(), Mx(BX + 0.12, y + 0.045, zc, 0.05, 0.088, z1 - z0 + 0.1), { su: 6, sv: 0.1, tint: tint([0.75, 0.75, 0.72], y, zc, 2, 0.1) });
+      vb('prust', BX + 0.05, low - 0.04, z0 - 0.05, BX + 0.2, low + 0.04, z1 + 0.05, { uv: 1 });
+      vb('ppaint', BX - 0.55, top, z0 - 0.4, BX, top + 0.8, z1 + 0.4, { uv: 1, tint: PAINT.grey });
+      for (const z of [z0 - 0.1, z1 + 0.1]) vb('prust', BX - 0.05, 0, z - 0.1, BX + 0.25, top + 0.1, z + 0.1, { uv: 1 });
+      col(BX, low - 0.02, z0, BXO, top, z1);
+    }
+    // (nothing is set down in the way through the north one, nor before it)
+    mark(60.5, NDOOR.z0, 69, NDOOR.z1);
     // the breach: brick tumbled out both ways, the wall's broken edge (rubble heaps you walk over at the sides; the middle clear)
     for (let i = 0; i < 14; i++) { const z = 79.5 + hsh(i, 1, 2) * 5, x = BX + (hsh(i, 2, 3) - 0.5) * 3.4, s = 0.25 + hsh(i, 3, 4) * 0.35; if (Math.abs(z - 82) < 1.3) continue; gg('wall', boxG(), Mx(x, s * 0.4, z, s * 1.3, s * 0.8, s, hsh(i, 4, 5), hsh(i, 5, 6) * 3, 0.3), { su: 0.5, sv: 0.3 }); }
     // (each side of the gap broken back in steps of whole bricks, wider toward the top; the top's edge hanging ragged)
     for (const [z0, sg] of [[79.5, 1], [84.5, -1]]) for (let k = 0; k < 18; k++) { const y = k * 0.3, st = Math.floor(hsh(k, z0, 3) * 2 + k * 0.08) * 0.24 + (k % 2) * 0.12; if (st < 0.05) continue; sb('wall', BX, y, Math.min(z0, z0 + sg * st), BXO, y + 0.3, Math.max(z0, z0 + sg * st), { uv: 2.5 }); }
     for (let z = 79.5; z < 84.4; z += 0.24) { const dy = (hsh(z * 10, 1, 4) * 0.5 + 0.2) * (1 - Math.abs(z - 82) / 3.2) + 0.05; sb('wall', BX, 5.2 - dy, z, BXO, 5.2, z + 0.24, { uv: 2.5 }); }
-    // a steel door (the north door into the yard), standing open
-    gg('ppaint', boxG(), Mx(BX + 0.9, 1.1, 3.6 - 0.02, 1.0, 2.2, 0.05, 0, 0.3, 0), { tint: PAINT.dkgreen, su: 1, sv: 2.2 });
     // the roof: corrugated sheet on purlins and trusses; the trusses on the pilasters, a span over the switch room's bay and one over the hall
     { const c = w.addCollider(-3, RY, -3, BXO + 0.6, RY + 1.6, D + 3, { surf: 'metal' }); c.vis = true; w.skyCap(-3, RY + 1.6, -3, BXO + 0.6, D + 3); }
     vb('pcorr', -0.6, RY + 0.25, -0.6, BXO + 0.3, RY + 0.3, D + 0.6, { uv: 1, grad: false, skip: { top: true }, tint: [0.42, 0.42, 0.42] });
@@ -1154,7 +1159,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   // the yard's other lights: floods hung under each gantry's beam, sodium lamps on brackets off the hall's wall
   function yardLights() {
     for (const z of GANTRY) for (const x of [72.5, 83.5]) { const zz = z + 0.45; gg('ppaint', boxG(), Mx(x, 9.75, zz, 0.55, 0.32, 0.4, 0.5, 0, 0), { tint: PAINT.dkgreen }); gg('glow', boxG(), Mx(x, 9.62, zz + 0.16, 0.42, 0.04, 0.26, 0.5, 0, 0), { tint: [0.85, 0.92, 1] }); rod('prust', x, 10.2, z + 0.3, x, 9.85, zz, 0.02, 5); w.addLight(x, 9.2, zz + 1.2, { flame: 0, emit: false, steady: true, intensity: 13, range: 24, color: '#d8e4ff', prio: 0.9, elecLamp: true }); }
-    for (const z of [30, 52, 88]) { rod('prust', BXO, 6.6, z, BXO + 1.2, 6.6, z, 0.03, 6); rod('prust', BXO, 5.9, z, BXO + 0.8, 6.6, z, 0.02, 5); lamp(BXO + 1.2, 6.25, z, 6.6, hsh(z, 3, 95) < 0.3 ? 'blink' : true, { s: 0.7, I: 8, R: 16, prio: 0.7, kind: 'sod', cone: 4.5 }); }
+    for (const z of [9.2, 30, 52, 88]) { rod('prust', BXO, 6.6, z, BXO + 1.2, 6.6, z, 0.03, 6); rod('prust', BXO, 5.9, z, BXO + 0.8, 6.6, z, 0.02, 5); lamp(BXO + 1.2, 6.25, z, 6.6, z > 10 && hsh(z, 3, 95) < 0.3 ? 'blink' : true, { s: 0.7, I: 8, R: 16, prio: 0.7, kind: 'sod', cone: 4.5 }); }
   }
   // a main transformer at the hall's wall (z of its middle): its tank on a plinth in a bund, the cooling radiators, the bushings, the conservator
   function transformer(zc) {
@@ -1303,7 +1308,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     // the boiler feed pumps on their skids at the south end of the hall (motor, coupling guard, the pump's casing, its pipes)
     for (const [x, z] of [[22, 80.5], [61.6, 87.2], [58.5, 81]]) feedPump(x, z);
     // oil drums, crates (some burst), gas bottles in their rack, a workbench, a scaffold tower by the second east set
-    const spots = [[19, 9, 'barrels'], [36.5, 9.5, 'crates'], [60, 4, 'bottles'], [31.8, 46.8, 'barrels'], [45.5, 37, 'crates'], [36.6, 66, 'bench'], [60, 37, 'barrels'], [19.5, 37, 'crates'], [46, 89, 'crates'], [30, 88, 'barrels'], [58.5, 58, 'scaffold'], [22, 70, 'drum'], [44, 71.5, 'barrels'], [83, 13, 'crates'], [85, 40, 'barrels'], [70.5, 61, 'crates'], [84, 82, 'barrels'], [9, 6, 'crates'], [6, 88, 'barrels'], [12, 3, 'bottles']];
+    const spots = [[19, 9, 'barrels'], [36.5, 9.5, 'crates'], [57, 1.2, 'bottles'], [31.8, 46.8, 'barrels'], [45.5, 37, 'crates'], [36.6, 66, 'bench'], [60, 37, 'barrels'], [19.5, 37, 'crates'], [46, 89, 'crates'], [30, 88, 'barrels'], [58.5, 58, 'scaffold'], [22, 70, 'drum'], [44, 71.5, 'barrels'], [83, 13, 'crates'], [85, 40, 'barrels'], [70.5, 61, 'crates'], [84, 82, 'barrels'], [9, 6, 'crates'], [6, 88, 'barrels'], [12, 3, 'bottles']];
     for (const [x, z, k] of spots) {
       if (!occ.free(x - 1, z - 1, x + 1, z + 1)) continue;
       if (k === 'barrels') { const n = 1 + Math.floor(S.r() * 2); for (let i = 0; i < n; i++) { const a = i * 2.1 + S.r(), r = i ? 0.8 : 0; P().barrel(w, x + Math.cos(a) * r, z + Math.sin(a) * r, 0, rng, S.r() < 0.25); } }
@@ -1431,8 +1436,18 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     for (const z of [16, 38, 62]) { rod('prust', BX, ML + 3.0, z, BX - 1.6, ML + 3.0, z, 0.03, 6); rod('prust', BX, ML + 2.3, z, BX - 1.0, ML + 3.0, z, 0.02, 5); const h = hsh(z, 1, 92); lamp(BX - 1.6, ML + 2.6, z, ML + 3.0, h < 0.25 ? false : h < 0.45 ? 'blink' : true, { s: 0.6, I: 5, R: 11, prio: 0.6, kind: 'inc', cone: 2.4 }); }
     for (const x of [24, 48]) { rod('prust', x, ML, 73.62, x, ML + 3.1, 73.62, 0.035, 6); rod('prust', x, ML + 3.0, 73.62, x, ML + 3.0, 75, 0.025, 5); lamp(x, ML + 2.6, 75, ML + 3.0, hsh(x, 2, 93) < 0.3 ? 'blink' : true, { s: 0.6, I: 5, R: 11, prio: 0.6, kind: 'sod' }); }
     for (const [x, z, c, I] of [[8, 8, '#9fb4d6', 3.2], [8, 88, '#ff9646', 3.5], [41, 88, '#ffd2a0', 3.0], [41, 4, '#9fb4d6', 3.0], [24, 46, '#ff9646', 3.0], [58, 46, '#9fb4d6', 3.0]]) w.addLight(x, 3.5, z, { flame: 0, emit: false, steady: true, intensity: I, range: 13, color: c, prio: 0.45 });
+    // the lamps over the north door, lit and steady: the way to the third gate shows from down the hall
+    for (const z of [NDOOR.z0 + 0.9, NDOOR.z1 - 0.9]) { rod('prust', BX, 7.0, z, BX - 1.5, 7.0, z, 0.03, 6); rod('prust', BX, 6.55, z, BX - 0.9, 7.0, z, 0.02, 5); lamp(BX - 1.5, 6.65, z, 7.0, true, { s: 0.75, I: 12, R: 17, prio: 1.05, kind: 'sod', cone: 6.2 }); }
+    // the third gate is out of the hall's sight: a second sign in the head of the door that leads to it (there, not over it: over it the
+    // gallery hides it from most of the hall), a light of the gate's colour before it and the screen marker, once it is open (areas.js
+    // openGates, AR.exitMarks)
+    for (const ex of w.exits || []) if (ex.x > BXO) {
+      ex.door = { x: BX - 0.75, y: 4.15, z: (NDOOR.z0 + NDOOR.z1) / 2, k: 0.7 };
+      w.addLight(BX - 2.2, 2.6, ex.door.z, { flame: 0, emit: false, steady: true, intensity: 0, range: 15, color: '#ffc080', prio: 3 });
+      ex.door.light = w.lightSources[w.lightSources.length - 1]; ex.door.light.on = false;
+    }
     // the red emergency lamps by the ways out and the doors
-    for (const [x, y, z, fx, fz] of [[13.5, 3.4, 0.08, 0, 1], [52, 3.4, 0.08, 0, 1], [31, 3.4, D - 0.08, 0, -1], [BX - 0.08, 3.6, 49.5, -1, 0], [BX - 0.08, 3.0, 2.6, -1, 0], [SR.x1 - 0.08, 2.9, 47.5, -1, 0], [0.62, 2.9, 24, 1, 0]]) redLamp(x, y, z, fx, fz);
+    for (const [x, y, z, fx, fz] of [[13.5, 3.4, 0.08, 0, 1], [52, 3.4, 0.08, 0, 1], [31, 3.4, D - 0.08, 0, -1], [BX - 0.08, 3.6, 49.5, -1, 0], [BX - 0.08, 3.6, 8.4, -1, 0], [SR.x1 - 0.08, 2.9, 47.5, -1, 0], [0.62, 2.9, 24, 1, 0]]) redLamp(x, y, z, fx, fz);
     // the switch room's few live panel lamps cast a little green
     for (const [x, z] of [[6.0, 30], [10, 58], [2.0, 70]]) w.addLight(x, 1.9, z, { flame: 0, emit: false, steady: true, intensity: 1.1, range: 4, color: '#7dffa0', prio: 0.4 });
   }

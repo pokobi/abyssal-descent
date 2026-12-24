@@ -1964,25 +1964,51 @@
     if (!lastOne) G.ui.toast('🏆 守護者の秘宝箱が現れた！', 'good');
     clearArea({ boss: true });
   };
+  // where a chest set down for the player goes: on the floor in front of them and in plain sight, the nearest to the middle of the view.
+  // What they stand before - a merchant, the chest wheel, a wall - is often in the way straight ahead: then beside it, on their side of it,
+  // never past it. Its front is turned to them. null: no such floor
+  GM.chestSpot = function (tier) {
+    const w = G.world, o = P.pos, yaw = P.yaw, h = 0.55 * (tier >= 3 ? 1.38 : tier >= 2 ? 1.22 : tier ? 1.08 : 1) + 0.05;
+    const eye = V(o.x, o.y + 1.5, o.z), knee = V(o.x, o.y + 0.5, o.z), L = [];
+    for (let k = 0; k <= 8; k++) for (const s of k ? [1, -1] : [1]) for (const d of [2.2, 1.9, 1.6, 2.6, 3, 3.5, 4]) L.push([yaw + s * k * 0.17, d, k * 0.2 + (d > 2.2 ? d - 2.2 : (2.2 - d) * 0.6)]);
+    // (how far off the thing straight ahead is: a place beside it, but further from you than its face, is the worse the further)
+    const ahead = V(-Math.sin(yaw), 0, -Math.cos(yaw)), D = Math.min(4, ...[0.5, 1, 1.5].map((y) => { const q = w.raycast(V(o.x, o.y + y, o.z), ahead, 4); return q ? q.t : 4; }));
+    let best = null, bs = 1e9;
+    for (const [a, d, c0] of L) {
+      if (c0 >= bs) continue;
+      const sx = -Math.sin(a), sz = -Math.cos(a), x = o.x + sx * d, z = o.z + sz * d, g = w.groundAt(V(x, o.y + 0.5, z), 0.4, 2);
+      if (!(g > -Infinity)) continue;
+      // (on a slope the ground beside it may stand a little above its foot: taken, but only for want of a level place)
+      const flat = w.boxFree(x - h, g + 0.05, z - h, x + h, g + 1, z + h), c = c0 + Math.abs(g - o.y) * 0.5 + (flat ? 0 : 1) + Math.max(0, Math.cos(a - yaw) * d - D) * 0.4;
+      if (c >= bs || (!flat && !w.boxFree(x - h, g + 0.3, z - h, x + h, g + 1, z + h))) continue;
+      if (!w.los(knee, V(x, g + 0.5, z)) || [-0.45, 0, 0.45].some((q) => !w.los(eye, V(x - sz * q, g + 0.7, z + sx * q)))) continue;
+      // (no gap on the way to it)
+      if ([0.35, 0.7].some((q) => !(w.groundAt(V(o.x + sx * d * q, Math.max(o.y, g) + 0.5, o.z + sz * d * q), 0.3, 2.5) > -Infinity))) continue;
+      best = { x, y: g, z, ry: Math.atan2(o.x - x, o.z - z) }; bs = c;
+    }
+    return best;
+  };
   // (at: { pos, yaw } - set down there, a little before it, instead of before you; deal: it comes of a deal in an encounter, areas.js - whoever
   // made it has the chest)
   GM.spawnChestNear = function (tier, at, deal) {
     const put = (...a) => { const c = G.Props.chest(...a); if (c && deal) c.deal = 1; };
-    const w = G.world, o = at ? at.pos : P.pos, yaw = at ? at.yaw : P.yaw;
-    const f = at ? V(Math.sin(yaw), 0, Math.cos(yaw)) : P.forward(); f.y = 0; f.normalize();
-    for (let d = at ? 0 : 2.5; d < 6; d += 0.5) {
+    const w = G.world, o = at ? at.pos : P.pos, yaw = at ? at.yaw : P.yaw + Math.PI;
+    const s = at ? null : GM.chestSpot(tier);
+    if (s) { put(w, s.x, s.z, s.y, s.ry, tier); w.flushDeferred(); G.fx.smoke(V(s.x, s.y, s.z), 8, 1, 0x8a7a50, 0.5, 1); G.sfx.coins(4); return true; }
+    const f = V(Math.sin(yaw), 0, Math.cos(yaw));
+    for (let d = 0; at && d < 6; d += 0.5) {
       const pt = o.clone().addScaledVector(f, d);
       const g = w.groundAt(V(pt.x, pt.y + 0.5, pt.z), 0.4, 2);
       if (g > -Infinity && w.boxFree(pt.x - 0.7, g + 0.05, pt.z - 0.7, pt.x + 0.7, g + 1, pt.z + 0.7)) { put(w, pt.x, pt.z, g, yaw, tier); w.flushDeferred(); G.fx.smoke(pt, 8, 1, 0x8a7a50, 0.5, 1); G.sfx.coins(4); return true; }
     }
-    // (no room straight ahead - up to a wall, over a pit: the nearest floor all round that can be walked to, in sight of whoever it is for)
+    // (no room there - up to a wall, over a pit: the nearest floor all round that can be walked to, in sight of whoever it is for)
     const eye = V(o.x, o.y + 1.5, o.z), ref = at ? 0 : o.y;
     for (let r = 1; r <= (at ? 24 : 6); r += 1) for (let k = 0; k < 16; k++) {
       const a = yaw + (k / 16) * Math.PI * 2, pt = V(o.x + Math.sin(a) * r, ref, o.z + Math.cos(a) * r), g = w.groundAt(V(pt.x, ref + 0.5, pt.z), 0.4, 2);
       if (!(g > -Infinity) || !w.boxFree(pt.x - 0.7, g + 0.05, pt.z - 0.7, pt.x + 0.7, g + 1, pt.z + 0.7)) continue;
       const i = w.navIdx ? w.navIdx(pt.x, pt.z, g + 0.5) : -1;
       if (i < 0 || (w.nb && w.nb[i]) || (w.reachMask && !w.reachMask[i]) || (!at && !w.los(eye, V(pt.x, g + 0.8, pt.z)))) continue;
-      pt.y = g; put(w, pt.x, pt.z, g, a, tier); w.flushDeferred(); G.fx.smoke(pt, 8, 1, 0x8a7a50, 0.5, 1); G.sfx.coins(4); return true;
+      pt.y = g; put(w, pt.x, pt.z, g, at ? a : a + Math.PI, tier); w.flushDeferred(); G.fx.smoke(pt, 8, 1, 0x8a7a50, 0.5, 1); G.sfx.coins(4); return true;
     }
     G.combat.coins(Math.round(G.Run.income(150 + GM.area * 20)), null, '宝'); return false;
   };

@@ -824,5 +824,20 @@ float mN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     pm.dispose();
     return rt.texture;
   };
+  // The reflections of a place with no light in it (the anomaly of darkness, game.js setDarkness): a map of the very size and kind of `like`,
+  // all black. What it adds to a surface is nought, as with no map at all, but the surface's shader stays the one it has: with the map taken
+  // away every surface, and every thing held, needed a shader of its own for the dark
+  let night = null;
+  T.nightEnv = function (renderer, like) {
+    const im = like && like.image; if (!im || !im.height) return null;
+    if (night && night.width === im.width && night.height === im.height) return night.texture;
+    if (night) night.dispose();
+    night = new THREE.WebGLRenderTarget(im.width, im.height, { magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, generateMipmaps: false, depthBuffer: false });
+    night.texture.mapping = like.mapping; night.texture.name = 'nightEnv';
+    const col = renderer.getClearColor(new THREE.Color()), al = renderer.getClearAlpha(), to = renderer.getRenderTarget();
+    renderer.setClearColor(0x000000, 1); renderer.setRenderTarget(night); renderer.clear(true, false, false);
+    renderer.setRenderTarget(to); renderer.setClearColor(col, al);
+    return night.texture;
+  };
   const U = G.U;
 })();

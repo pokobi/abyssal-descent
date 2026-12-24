@@ -87,7 +87,7 @@ const PORT = +process.env.COOP_PORT || 9927;
 
     // ---- the same for ice: how long none holds it after a freeze is one count for all, and ice a guest shatters is gone everywhere
     const ICE = (free) => `(() => { const e = S; e.au = null; ${free ? 'e.freezeImmuneUntil = 0; ' : ''}G.Elem.give(e, 'water'); G.Elem.give(e, 'ice'); return JSON.stringify([+(e.st.frozen || 0).toFixed(2), +(e.st.elSlow || 0).toFixed(2), +((e.freezeImmuneUntil || 0) - G.game.time).toFixed(2)]); })()`;
-    const iNow = (p) => p.eval('JSON.stringify([+(S.st.frozen || 0).toFixed(2), +(S.st.elSlow || 0).toFixed(2), +((S.freezeImmuneUntil || 0) - G.game.time).toFixed(2), !!S._elFrozen])').then(JSON.parse);
+    const iNow = (p) => p.eval('JSON.stringify([+Math.max(0, S.st.frozen || 0).toFixed(2), +(S.st.elSlow || 0).toFixed(2), +((S.freezeImmuneUntil || 0) - G.game.time).toFixed(2), !!S._elFrozen])').then(JSON.parse);
     await h.eval('S.st = {}; S.au = null; S.freezeImmuneUntil = 0; 1');
     for (const p of [a, b]) await p.until('!(S.st.frozen > 0) && !(S.freezeImmuneUntil > G.game.time)', 4000).catch(() => {});
     const f1 = JSON.parse(await a.eval(ICE()));

@@ -132,13 +132,12 @@ const WAYS = [
       await on(2); await p.eval('play(); 1'); await p.gameFor(0.5);
       let gone = false; for (let i = 0; i < 6 && !gone; i++) { await p.send('HeapProfiler.collectGarbage'); await sleep(300); gone = await p.eval('__hall.deref() === undefined'); }
       check(gone, 'the hall left for a run: gone from memory in its second area');
-      // a warm-up of the dark hands that fails: the samples are out of them again
-      const wh = await J(p, `const W = G.Warm, GM = G.game, vs = G.weapons.vmScene, was = [vs.environment, W._vmSet, GM._dark, GM._warming, G.Post.drawWarm], g = new THREE.Group(); let n = 0;
-        W._vmSet = g; vs.environment = null; GM._dark = {}; GM._warming = true; G.Post.drawWarm = () => { n++; throw new Error('made to fail'); };
-        try { W.worldAsync(10, { noDraw: true }); } catch (e) { /* as asked */ } finally { [vs.environment, W._vmSet, GM._dark, GM._warming, G.Post.drawWarm] = was; }
-        return { n, out: g.parent === null };`);
-      check(wh.n > 0 && wh.out, 'the hands\' warm-up fails: no samples left in them ' + JSON.stringify(wh));
-      // and an area's
+      // the anomaly of darkness: the reflections black, not gone (every surface's shader hangs on their being there and on their size)
+      const nt = await J(p, `const GM = G.game, R = G.renderer, vs = G.weapons.vmScene, e0 = G.scene.environment, v0 = vs.environment, n0 = R.info.programs.length, to = R.getRenderTarget(); GM.setDarkness(true);
+        const e = G.scene.environment, v = vs.environment, same = (x, y) => !!x && x !== y && x.mapping === y.mapping && x.image.width === y.image.width && x.image.height === y.image.height; GM.setDarkness(false);
+        return { world: same(e, e0), hands: same(v, v0), back: G.scene.environment === e0 && vs.environment === v0, to: R.getRenderTarget() === to, made: R.info.programs.length - n0 };`);
+      check(nt.world && nt.hands && nt.back && nt.to && nt.made === 0, 'the darkness: reflections of the same size in the world and the hands, put back after it ' + JSON.stringify(nt));
+      // an area's warm-up that fails: the samples are out of it again
       await p.eval("window.__kit = null; { const k0 = G.Warm.kit, w0 = G.Warm.worldAsync; G.Warm.kit = function () { return (__kit = k0.apply(this, arguments)); }; G.Warm.worldAsync = () => { throw new Error('made to fail'); }; window.__back = () => { G.Warm.kit = k0; G.Warm.worldAsync = w0; return 1; }; } 1");
       const up = await on(3); await p.eval('__back()');
       const kt = await J(p, 'let s = false; if (__kit) for (let o = __kit; o; o = o.parent) if (o === G.scene) s = true; return { kit: !!__kit, inScene: s };');

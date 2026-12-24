@@ -355,8 +355,7 @@
       if (G.GrenFX) for (const it of G.ITEMS || []) if (it.cat === 'grenade') { try { tmp.add(G.GrenFX.build(it.id, 0.42)); } catch (e) { /* ignore */ } }
       if (G.ItemAnim) { try { const h = new THREE.Group(); G.ItemAnim.hand(h, true); tmp.add(h); } catch (e) { /* ignore */ } }
       await breath();
-      // (one stand-in for each surface on each kind of shape held, kept: an area in the darkness of the depths makes their shaders again
-      // without the reflections, behind its fade - see the end of this file)
+      // (one stand-in for each surface on each kind of shape held, kept: another graphics step makes their shaders again, autoq.js)
       let vmSet = null; try { vmSet = W._vmSet = standIns(tmp); } catch (e) { /* ignore */ }
       // see-through hands and gun (闇討ち, the invisibility draught: pstatus.js ghostMesh): their shader variants, once
       // (one arm of every kind, not one arm: their sights and fittings differ in what they are made of, and the first turn unseen
@@ -405,40 +404,6 @@
     const kit = lk.apply(this, arguments);
     try { const o = kit && G.SkillStone && G.SkillStone.kitObj ? G.SkillStone.kitObj() : null; if (o) kit.add(o); } catch (e) { if (W.log) console.warn('warm kit stone', e); }
     return kit;
-  };
-})();
-
-// an area in the darkness of the depths (depth.js start_darkness, before the area's fade: game.js enterArea): the reflections are taken
-// from the world and from the hands' scene (game.js setDarkness). What the hands hold - the gun, the hands, each item, throwable, melee
-// weapon and sight - is then drawn without them, shaders made nowhere else: at the first frame some 1.6 s, at each kind of thing
-// first held there some more. And at the clear the darkness lifts (depth.js liftDarkness): the world gets its reflections back, and
-// each of the area's surfaces needed its shader as it is drawn with them. Both made here, behind the area's fade, only for such an area
-(function () {
-  const W = G.Warm, wa = W && W.worldAsync; if (!wa) return;
-  const cmp = (r, sc, cam) => (G.Post && G.Post.withTarget ? G.Post.withTarget(() => r.compile(sc, cam)) : r.compile(sc, cam));
-  W.worldAsync = function () {
-    const GM = G.game, r = G.renderer, Wp = G.weapons, d = GM && GM._dark;
-    if (d && GM._warming && r) {
-      try {
-        const vs = Wp && Wp.vmScene, set = W._vmSet;
-        if (vs && Wp.vmCam && !vs.environment) {
-          // (taken out again whatever happens: left there, every item there is would hang in the hands for the rest of the visit)
-          if (set) vs.add(set);
-          try {
-            vs.updateMatrixWorld(true); cmp(r, vs, Wp.vmCam);
-            if (G.Post && G.Post.drawWarm) G.Post.drawWarm(vs, Wp.vmCam, true);
-          } finally { if (set) vs.remove(set); }
-        }
-      } catch (e) { if (W.log) console.warn('warm dark hands', e); }
-      try {
-        const sc = G.scene, cam = G.camera, was = sc && sc.environment;
-        if (sc && cam && d.env && was !== d.env) {
-          sc.environment = d.env;
-          try { sc.updateMatrixWorld(true); if (G.fx && G.fx.withWarm) G.fx.withWarm(() => cmp(r, sc, cam)); else cmp(r, sc, cam); } finally { sc.environment = was; }
-        }
-      } catch (e) { if (W.log) console.warn('warm lifted world', e); }
-    }
-    return wa.apply(this, arguments);
   };
 })();
 
@@ -602,36 +567,6 @@
     if (!GM || !GM._warming || GM.stage !== 'boss' || !bd || !D || !D.warm) return p; // (a group: the first of it that duels)
     let g; try { g = D.warm(bd.name); } catch (e) { g = null; }
     return g ? Promise.all([p, g.catch(() => {})]).then(() => undefined) : p;
-  };
-})();
-
-// what the hands' scene shows only now and then, made for the darkness of the depths too (the dark wrapper above draws W._vmSet there,
-// without the reflections):
-//  - the see-through hands and what they hold (the invisibility draught, 闇討ち: pstatus.js ghostMesh): the first drink in the dark,
-//    and a throw while still unseen, made their shaders on the spot
-//  - the things some moves hold in the hand (castanim.js warmProps: the shield of シールドラッシュ): its first cast in the dark made one
-// A stand-in of each, caught as the warm-up at the start makes them and added to W._vmSet before the first dark area draws it
-(function () {
-  const W = G.Warm, wa = W && W.worldAsync, si = W && W.standIns; if (!wa || !si) return;
-  let props = null, done = false;
-  const CA = G.CastAnim;
-  if (CA && CA.warm) {
-    const cw = CA.warm;
-    CA.warm = function () {
-      const vs = G.weapons && G.weapons.vmScene; if (!vs || props) return cw.apply(this, arguments);
-      const rm = vs.remove, own = Object.prototype.hasOwnProperty.call(vs, 'remove');
-      vs.remove = function (o) { if (!props && o && o.isGroup && o.children.length) { try { props = si(o); } catch (e) { props = null; } } return rm.apply(this, arguments); };
-      try { return cw.apply(this, arguments); } finally { if (own) vs.remove = rm; else delete vs.remove; }
-    };
-  }
-  W.worldAsync = function () {
-    const GM = G.game, set = W._vmSet;
-    if (!done && set && GM && GM._dark && GM._warming) {
-      done = true;
-      try { if (props) set.add(props); } catch (e) { if (W.log) console.warn('warm dark props', e); }
-      try { if (G.PStatus && G.PStatus.ghostWarm) { const gg = si(set); G.PStatus.ghostWarm(gg); set.add(gg); } } catch (e) { if (W.log) console.warn('warm dark ghost', e); }
-    }
-    return wa.apply(this, arguments);
   };
 })();
 

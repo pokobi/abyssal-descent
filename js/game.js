@@ -723,14 +723,15 @@
     moon.color.lerp(T.c, T.k * 0.6); moon.intensity *= 1 + T.k * 0.4; hemi.intensity *= 1 + T.k * 0.3;
   }
   // anomaly "darkness": kill the image-based light, dim torches and the sky; restored when the area ends
+  // (the reflections are made black, not taken away: textures.js nightEnv)
   GM.setDarkness = function (on) {
     if (on) {
       if (GM._dark) return;
       GM._dark = { dome: skyGen, env: scene.environment, lk: G.LIGHT_K, sky: skyDome ? ['top', 'mid', 'hor', 'fogc'].map((u) => skyDome.material.uniforms[u].value.clone()) : null, sunc: skyDome ? skyDome.material.uniforms.sunc.value.clone() : null, starsVis: skyDome ? skyDome.material.uniforms.uStars.value : null };
-      scene.environment = null; G.LIGHT_K = LIGHT_K * 0.22;
+      const night = (e) => (e ? G.Tex.nightEnv(renderer, e) : null); scene.environment = night(scene.environment); G.LIGHT_K = LIGHT_K * 0.22;
       // the hands / weapon have their own lights: dim those too (the lamp still catches them a little)
       const vs = G.weapons.vmScene;
-      if (vs) { GM._dark.vmEnv = vs.environment; vs.environment = null; GM._dark.vmL = []; vs.traverse((o) => { if (o.isLight && o.intensity > 0) { GM._dark.vmL.push([o, o.intensity]); o.intensity *= 0.4; } }); }
+      if (vs) { GM._dark.vmEnv = vs.environment; vs.environment = night(vs.environment); GM._dark.vmL = []; vs.traverse((o) => { if (o.isLight && o.intensity > 0) { GM._dark.vmL.push([o, o.intensity]); o.intensity *= 0.4; } }); }
       if (skyDome) { for (const u of ['top', 'mid', 'hor', 'fogc']) skyDome.material.uniforms[u].value.multiplyScalar(0.05); skyDome.material.uniforms.sunc.value.multiplyScalar(0.05); skyDome.material.uniforms.uStars.value = 0; }
     } else {
       const d = GM._dark; if (!d) return;

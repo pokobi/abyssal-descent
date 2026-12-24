@@ -18,7 +18,7 @@ const PORT = +process.env.COOP_PORT || 9985, N = 5;
 const part = { main: 'b.parts.indexOf(b.main)' };
 const P = (js) => `b.parts.indexOf(${js})`;
 const CASES = {
-  backroom: { ease: 'b.stunT = 0; b.hid = 0; b.lampOut = 0', list: [['body', part.main, 'body'], ['leg', part.main, 'leg'], ['bared', part.main, 'body', 'b.phase = 3'], ['light', P('b.lamp'), 'core'], ['light, glaring', P('b.lamp'), 'core', "b.act = { k: 'glare', t: 0, wind: 9 }"], ['staggered', part.main, 'body', "b.state = 'stun'; b.stunT = 9"]] },
+  backroom: { ease: 'b.stunT = 0; b.hid = 0; b.lampOut = 0', list: [['body', part.main, 'body'], ['leg', part.main, 'leg'], ['bared', part.main, 'body', 'b.phase = 3'], ['light', P('b.lamp'), 'core'], ['light, crying out', P('b.lamp'), 'core', "b.act = { k: 'shriek', t: 0, wind: 9 }"], ['staggered', part.main, 'body', "b.state = 'stun'; b.stunT = 9"]] },
   battlefield: { ease: 'b.dazeT = 0', list: [['body', part.main, 'body'], ['body, staggered', part.main, 'body', 'b.dazeT = 9'], ['neck, staggered', part.main, 'head', 'b.dazeT = 9'], ['the standard', part.main, 'flag']] },
   castle: { ease: 'b.windT = 0', list: [['body', part.main, 'body'], ['out of breath', part.main, 'body', 'b.windT = 9']] },
   catacombs: { ease: 'b.lampOpen = 0', list: [['body', part.main, 'body'], ['head', P('b.headP'), 'head'], ['head, fangs open', P('b.headP'), 'head', 'b.lampOpen = 9']] },

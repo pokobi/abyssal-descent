@@ -76,7 +76,7 @@
 
   // ---------------- the guardians' (by the guardian, then by the attack's id or k) ----------------
   const BOSS = {
-    fb_backroom: { swipe: '薙ぎ払い', slam: '叩きつけ', whip: '壁紙の鞭', glare: '照射', wave: '床の波', tiles: '天井板', wall: '壁からの奇襲', volley: '蛍光管', rush: '突進' },
+    fb_backroom: { swipe: '薙ぎ払い', slam: '叩きつけ', reach: '伸びる腕', shriek: '叫び', wires: '床の電線', tiles: '天井板', lurk: '柱の陰からの奇襲', volley: '電線の束', rush: '突進' },
     fb_battlefield: { charge: '突撃', sweep: '槍の薙ぎ', rear: '竿立ち', banner: '矢の雨', jav: '投げ槍', combo: '剣の連撃', rush: '盾の突進' },
     fb_castle: { thrust: '猪槍の突き', sweep: '足払い', jav: '投げ槍', hawk: '鷹', horn: '猟犬', charge: '突進' },
     fb_catacombs: { bite: '噛みつき', lash: '体の薙ぎ払い', spit: '毒液', dive: '地中からの奇襲', coil: '締め付け', rain: '骨の雨' },

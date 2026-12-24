@@ -1149,6 +1149,8 @@ uniform highp sampler2D pitR;`).replace('#include <clipping_planes_fragment>', `
       // gets to every wall, however far off; a wall's paper is made out from the middle)
       const S = Object.assign({ regs: [{ x0: 0, z0: 0, x1: RW, z1: AD }], rects: R.rects.filter((r) => r.z0 < AD).concat(B.rects), over: R.over.concat([{ x0: cx - GATE, z0: AD, x1: cx + GATE, z1: AD, y: dh }]), H: h, I: 0.135, fill: 0.32, marks: 0.9, seed: 7 }, gridOf(0, RW, 0, AD));
       let bad = 0; S.lamps = rows(0, 0, RW, AD, 6, 14, (x, z) => { const d = Math.hypot(x - cx, z - AD / 2 + 2) / 40, k = hsh(x, z, 120), p = 0.16 + 0.5 * d * d + 0.55 * Math.max(0, drift(x * 0.12 + B.seed, z * 0.12, 121) - 0.5); if (k < p) return 0; if (k > 0.93 && bad < 6) { bad++; return 2; } return 1; });
+      // (the end wall behind the guardian is the best lit place there is: from the doors it stands black against it)
+      for (const l of S.lamps) if (l.z < 10 && Math.abs(l.x - cx) < 15) { l.s = 1; l.g = 3.4; }
       const L = keepLight(w0, paint(w0, S));
       // the way there: its own light, its own low ceiling
       const S2 = Object.assign({ regs: [{ x0: cx - RHW, z0: gz1, x1: cx + RHW, z1: B.RD }, { x0: cx - RHW - 6, z0: B.nz - 5, x1: cx - RHW, z1: B.nz + 5 }], rects: R.rects.filter((r) => r.z0 > AD).map((r) => Object.assign({}, r, { x0: Math.max(cx - RHW, r.x0), x1: Math.min(cx + RHW, r.x1) })).concat(B.road), over: [{ x0: cx - GATE, z0: gz1, x1: cx + GATE, z1: gz1, y: dh }], open: R.open, H: BR.H.road, I: 0.88, marks: 1.1, seed: 11 }, { ox: cx - BW / 2 - 9 * BW, oz: gz1 });

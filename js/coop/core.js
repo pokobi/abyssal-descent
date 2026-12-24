@@ -334,8 +334,10 @@
   if (G.RunClock) G.RunClock.hooks.live = () => !!K.live; // (a shared game's world runs on through menus and hidden tabs: so does its clock)
   K.mine = function () {
     const g = GM(), run = {};
+    ownShop();
     if (g.run) for (const k of Object.keys(g.run)) if (!RUN_OWN.includes(k) && k[0] !== '_') run[k] = g.run[k];
-    // (rp: a boon won and not chosen yet; us: what was used up in the area it stands in - the shrine, the people, the cauldron, the fountain)
+    // (rp: a boon won and not chosen yet; us: what was used up in the area it stands in - the shrine, the people, the cauldron, the
+    // fountain - and the merchant's hall as it stands for this one: its wares, what is sold, the rerolls)
     const rp = g.rewardPending;
     // (hand: an item in use and not yet in effect, out of the bag already: given back to one who comes back, midsave.js)
     return Object.assign(g.playerSnap(), { hand: G.MidSave && G.MidSave.inHand ? G.MidSave.inHand() : undefined, coins: g.run ? g.run.coins : 0, run, rp: rp ? { reward: rp.reward, boss: rp.boss, n: rp.n, k: rp.k, got: rp.got } : null, us: usedHere() });
@@ -344,9 +346,19 @@
   function usedHere() {
     const g = GM(), w = g.world || G.world; if (!w || !w.interactables || !g.run || g.run.lobby) return null;
     const cz = w.interactables.find((i) => i.type === 'cauldron'), n = usable(w).map((i) => (i.used ? 1 : 0));
-    const c = (cz && cz.used) | 0, f = g.shop && g.shop.fountUsed ? 1 : 0;
-    return c || f || n.some(Boolean) ? { a: g.area, n, c, f } : null;
+    const c = (cz && cz.used) | 0, f = g.shop && g.shop.fountUsed ? 1 : 0, s = hallShop() ? G.MidSave.shopOf(g.shop, w) : undefined;
+    return c || f || s || n.some(Boolean) ? { a: g.area, n, c, f, s } : null;
   }
+  const hallShop = () => { const g = GM(); return g.stage === 'shop' && !!g.shop && !g.shop.mini; };
+  // The merchant's hall is each one's own, its wares too: what they are drawn from (game.js fillShopBody) carries this player's own word. It
+  // is written in its book of the run (GM.run, K.mine) before the first hall is met, so the same wares stand there again for one back
+  // after a lost line, from another tab, or with the run taken up on another day
+  function ownShop() { const r = GM().run; if (K.live && r && !r.lobby && !r.shopOwn) r.shopOwn = K.pid(); }
+  // (one back in the run, its things its own again: the hall as it left it - us - or, the area begun again, stocked by its own word, luck and boons)
+  K.takeShop = function (us) {
+    const g = GM(); if (!hallShop()) return;
+    if (us && us.a === g.area && us.s && Array.isArray(us.s.offers)) G.MidSave.restoreShop(us.s); else g.fillShop();
+  };
   // (one back in the very area it was cut off in: what it had used there is used still)
   K.takeUsed = function (us) {
     const g = GM(), w = G.world; if (!us || us.a !== g.area || !w) return;
@@ -974,11 +986,12 @@
     g.shopNote = (kind) => !K.live || (g.shop && g.shop.mini) ? '' : `<span class="coop-own">${kind === 'reroll' ? 'リロールは自分の品揃えだけ' : '自分だけの品揃え'}</span>`;
     const ea = g.enterArea;
     g.enterArea = function (...a) {
+      ownShop();
       const r = ea.apply(this, a);
       try {
         if (g.stage === 'shop' && g.run && !g.run._shopTold) {
           g.run._shopTold = 1;
-          setTimeout(() => { if (g.stage === 'shop' && K.live) G.ui.toastSmall('🛒 ショップは各自別'); }, 1800);
+          setTimeout(() => { if (g.stage === 'shop' && K.live) G.ui.toastSmall('🛒 品揃えは各自別・ピンで仲間に見せる'); }, 1800);
         }
       } catch (e) { console.error(e); }
       return r;

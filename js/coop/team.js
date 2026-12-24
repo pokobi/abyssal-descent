@@ -188,13 +188,19 @@
       const who = (it) => K.live && G.Areas.isFolk(it) && P.pos.distanceTo(it.pos) < 5;
       for (const it of G.world.interactables) { const T = who(it) ? [it.ev.icon, it.ev.npc] : THINGS[it.type]; if (T && it.pos && !(it.type === 'npc' && it.used) && !(it.type === 'chest' && it.opened && !(it.cont && it.cont.items.length))) look(it.pos, T[0], T[1], 'item'); }
       for (const ex of G.world.exits || []) if (ex.open) look(V(ex.x, 2, ex.z), '🚪', '門', 'item');
+      // (a ware on a stand, by its name. In the merchant's hall the shelves are each one's own: said as this one's, with what it costs them)
+      if (GM.shop) for (const o of GM.shop.offers) {
+        if (o.sold || !o.pos || !o.obj) continue;
+        const was = best; look(o.pos.clone().setY(o.pos.y + 0.4), o.obj.icon, o.obj.name, 'item');
+        if (best !== was && !GM.shop.mini) { const c = GM.priceLabel(o); best.sh = 1; best.lb += '　' + (/^\d/.test(c) ? c + '🪙' : c); }
+      }
       for (const rp of K.players.values()) if (rp.id !== K.id) look(rp.pos.clone().setY(rp.pos.y + 1), '👤', rp.name, 'item');
       return best || { k: 'spot', ic: '📍', lb: '', p: o.addScaledVector(d, t - 0.1) };
     }
     function ping() {
       const now = performance.now(), quick = now - pingT < 420; pingT = now;
       const a = pingAim();
-      const m = { t: 'mk', i: K.id, n: me(), p: K.vec(a.p), k: quick ? 'danger' : a.k, ic: quick ? '⚠' : a.ic, lb: quick ? '危険！' : a.lb, id: a.id };
+      const m = { t: 'mk', i: K.id, n: me(), p: K.vec(a.p), k: quick ? 'danger' : a.k, ic: quick ? '⚠' : a.ic, lb: quick ? '危険！' : a.lb, id: a.id, sh: quick ? undefined : a.sh };
       if (quick) for (const q of pings.filter((x) => x.who === K.id && performance.now() - x.at < 600)) { q.e.remove(); pings.splice(pings.indexOf(q), 1); }
       K.send(m); putPing(m, a.f);
     }
@@ -204,11 +210,12 @@
       FX.ring(pos.clone(), m.k === 'danger' ? 2.2 : 1.2, col, 0.7); FX.beam(pos.clone(), pos.clone().setY(pos.y + 7), col, 0.05, 1.2);
       // heard by everyone wherever they stand
       G.sfx.ui(m.k === 'danger' ? 'deny' : 'select'); if (G.sfx.chime) G.sfx.chime(G.camera.position.clone());
+      const own = m.sh && m.lb ? 'の棚：' : ''; // (off a shelf of its own hall: another ware stands there on this screen)
       const e = document.createElement('div'); e.className = 'cm'; e.style.setProperty('--pc', colOf(m.i));
-      e.innerHTML = `<i>${U.esc(m.ic)}</i><b>${U.esc(m.lb ? m.lb : m.n)}</b><span></span>`;
+      e.innerHTML = `<i>${U.esc(m.ic)}</i><b>${U.esc(m.lb ? (own && m.i !== K.id ? m.n + own : '') + m.lb : m.n)}</b><span></span>`;
       marks.appendChild(e);
       pings.push({ pos, t: m.k === 'foe' ? 10 : 7, e, id: m.id, f: foe || null, who: m.i, at: performance.now() });
-      if (m.lb) K.feed(`📍 <b>${U.esc(m.n)}</b> ${U.esc(m.lb)}`, true, m.i);
+      if (m.lb) K.feed(`📍 <b>${U.esc(m.n)}</b>${own || ' '}${U.esc(m.lb)}`, true, m.i);
     }
     K.handlers.mk = function (m, from) { putPing(m); if (K.role === 'host') K.relay(m, from); };
     // a thing you carry, shown to the others from the inventory's menu (invui.js UIV.onShow): the ping's mark over where you stand, with

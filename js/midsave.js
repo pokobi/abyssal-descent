@@ -75,6 +75,11 @@
     return null;
   }
   MS.objByKind = objByKind;
+  // a shop as it stands: what is on its stands, what is sold, the rerolls, the fountain (put back: restoreShop)
+  const shopOf = MS.shopOf = (sh, w) => {
+    const slots = sh.mini ? w.miniSlots : w.shopSlots;
+    return { lay: sh.mini ? 0 : G.LevelGen.SHOP_LAYOUT, mini: !!sh.mini, fount: sh.fountUsed ? 1 : 0, rerolls: sh.rerolls || 0, offers: sh.offers.map((o) => ({ kind: o.kind, id: objKey(o.kind, o.obj), price: o.price, sold: !!o.sold, free: !!o.free, ench: o.inst ? o.inst.ench : null, main: o.inst ? o.inst.main : null, si: slots ? slots.indexOf(o.slot) : -1 })) };
+  };
   MS.snapshot = function () {
     const w = G.world;
     if (G.Areas.roadKeep) G.Areas.roadKeep(); // (the stands of a guardian's road sold out, kept with the run: areas.js)
@@ -127,8 +132,7 @@
     S.npcs = w.interactables.filter((i) => i.type === 'npc' || i.type === 'shrine').map((i) => !!i.used);
     { const cz = w.interactables.find((i) => i.type === 'cauldron'); if (cz && cz.used) S.cauldron = cz.used; }
     if (GM.shop) {
-      const sh = GM.shop, slots = sh.mini ? w.miniSlots : w.shopSlots;
-      S.shop = { lay: sh.mini ? 0 : G.LevelGen.SHOP_LAYOUT, mini: !!sh.mini, fount: sh.fountUsed ? 1 : 0, rerolls: sh.rerolls || 0, offers: sh.offers.map((o) => ({ kind: o.kind, id: objKey(o.kind, o.obj), price: o.price, sold: !!o.sold, free: !!o.free, ench: o.inst ? o.inst.ench : null, main: o.inst ? o.inst.main : null, si: slots ? slots.indexOf(o.slot) : -1 })) };
+      S.shop = shopOf(GM.shop, w);
     }
     if (G.Rooms2) S.rooms = { offerN: G.Rooms2.offerN || 0, lots: G.Rooms2.lots && GM.stage === 'auction' ? G.Rooms2.lots.map((l) => ({ sold: l.sold, price: l.price, rival: l.rival })) : null };
     const A = G.Depth.cur;
@@ -269,6 +273,7 @@
     e.atkCd = Math.max(e.atkCd || 0, 2);
     return e;
   }
+  MS.restoreShop = restoreShop;
   function restoreShop(sh) {
     const w = G.world;
     if (!sh.mini && GM.shop) {

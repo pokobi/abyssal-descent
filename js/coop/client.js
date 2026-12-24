@@ -171,6 +171,7 @@
         K.takeMine(m.snap);
         G.weapons.dirty = true; G.weapons.equip(true); G.ui.refreshWeapon(); G.ui.refreshItems();
         K.msg(m.rs ? `🔗 エリア ${m.n} の入口から再開` : '🔗 復帰　インベントリは切断前のまま');
+        K.takeShop(m.rs ? null : m.snap.us);
         if (!m.rs) K.takeUsed(m.snap.us); else { delete GM.run.deals; delete GM.run.box; } // (the area begun again: so are the deals of an encounter, areas.js)
         if (m.snap.rp && m.snap.rp.reward) { GM.rewardPending = Object.assign({}, m.snap.rp); GM.rewardIn(1400); } // (a boon won and not chosen as the line was lost)
         // (down when the line was lost: down again - a reload is no way up. Up, the HP is as the host last heard it: host.js K.stampSaved)

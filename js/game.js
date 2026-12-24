@@ -2450,9 +2450,12 @@
   GM.fillShop = function () { GM._rb = G.Run.shopRarityBonus(GM.area); try { fillShopBody(); } finally { GM._rb = 0; } };
   function fillShopBody() {
     const S = GM.shop, w = S.w;
-    const r = new G.RNG((GM.seed ^ U.hashStr('shop' + GM.area + ':' + S.rerolls)) >>> 0);
+    // (run.shopOwn: set in a run shared with others, a word of this player's own kept with the run - each one's hall is stocked by a draw of
+    // its own, and the same again for one who comes back into it)
+    const r = new G.RNG((GM.seed ^ U.hashStr('shop' + GM.area + ':' + S.rerolls + (GM.run && GM.run.shopOwn ? '/' + GM.run.shopOwn : ''))) >>> 0);
     const luck = P.stats.luck;
     for (const o of S.offers) if (o.mesh) w.group.remove(o.mesh);
+    if (S.offers.length) w.lightSources = w.lightSources.filter((l) => !l.offer); // (the lights of the wares taken away go with them)
     // six stalls (slot order = the hall's, levelgen.js LG.SHOP_STALLS): weapons (3) / skills (5, the first always an ultimate) / attachments (3) /
     // consumables (3) / armour (5) / boons (5). (The enchantment re-roll and the skill tome are the hall's workshops: always there, as
     // often as you like, not stocked - GM.useWorkshop)

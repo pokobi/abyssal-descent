@@ -132,6 +132,15 @@ const PORT = +process.env.COOP_PORT || 8971;
     check(await h.eval(sold(0)), 'the host bought a ware in the merchant hall');
     await sleep(1200);
     check(await g.eval('G.game.shop.offers.every((o) => !o.sold)'), 'nothing is sold out in the guest\'s hall');
+    // (and other wares: drawn by a word of each one's own, kept with the run)
+    const wares = (pg) => pg.eval('G.game.shop.offers.map((o) => o.kind + ":" + o.obj.id).join()').then((x) => x.split(',').sort());
+    { const [x, y] = [await wares(h), await wares(g)], one = x.filter((i) => y.includes(i)).length; check(one < x.length / 2, `each has shelves of their own (${one} of ${x.length} the same)`); }
+    check(await h.eval('G.game.run.shopOwn !== G.Coop.pid() ? 0 : 1') && await g.eval('G.game.run.shopOwn === G.Coop.pid()'), 'each has a word of its own in its book of the run');
+    // (what the guest's hall says of itself, put back: the same wares, what is sold and the rerolls with them)
+    await g.eval('(() => { const GM = G.game; GM.shop.rerolls = 1; GM.fillShop(); GM.shop.offers[4].sold = true; GM.shop.offers[4].mesh.visible = false; return 1; })()');
+    const left = await wares(g), us = await g.eval('JSON.stringify(G.Coop.mine().us)');
+    check(await g.eval(`(() => { const GM = G.game, us = JSON.parse(${JSON.stringify(us)}); GM.shop.rerolls = 0; GM.fillShop(); G.Coop.takeShop(us); G.Coop.takeUsed(us); return GM.shop.rerolls === 1 && GM.shop.offers[4].sold && !GM.shop.offers[4].mesh.visible && GM.shop.offers.filter((o) => o.sold).length === 1; })()`), 'put back with what is sold and the rerolls');
+    check((await wares(g)).join() === left.join(), 'and the same wares');
     check(!h.errs.length && !g.errs.length, 'no errors ' + h.errs.concat(g.errs).slice(0, 3).join(' | ').slice(0, 500));
   } finally { ch.close(); srv.close(); }
   console.log(fails.length ? `\nMINISHOP TEST FAILED (${fails.length})` : '\nMINISHOP TEST PASSED');

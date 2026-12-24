@@ -479,8 +479,8 @@
   // the contracted mercenary under the skills: Lv, HP (with the locked part), XP. Hover for the full numbers.
   function mercChip() {
     const R2 = G.Rooms2, m = GM.run && GM.run.merc; if (!R2 || !m || m.left <= 0 || !R2.mercStats) return '';
-    const s = R2.mercStats(m), a = R2.mercAlly, hp = a ? a.hp : s.cap, need = m.lv >= R2.MERC.cap ? 0 : R2.mercNeed(m.lv), down = a && a.down > 0;
-    return `<div class="iv-merc${down ? ' down' : ''}" data-merc="1"><div class="mc-h"><span>${s.d.icon}</span><b>Lv${m.lv}</b><small>残${m.left}</small></div><div class="pa-hp"><div style="width:${U.clamp(hp / s.full, 0, 1) * 100}%"></div>${s.downs ? `<i class="pa-lock" style="width:${Math.min(100, s.downs * 25)}%"></i>` : ''}<span>${down ? (a.down === Infinity ? '戦闘不能' : '戦闘不能 ' + Math.ceil(a.down) + '秒') : Math.ceil(hp) + '/' + s.cap}</span></div><div class="pa-xp"><div style="width:${need ? U.clamp((m.xp || 0) / need, 0, 1) * 100 : 100}%"></div><span>${need ? 'XP ' + (m.xp || 0) + '/' + need : 'XP MAX'}</span></div></div>`;
+    const s = R2.mercStats(m), a = R2.mercAlly, hp = a ? a.hp : s.cap, need = R2.MERC.xp, down = a && a.down > 0;
+    return `<div class="iv-merc${down ? ' down' : ''}" data-merc="1"><div class="mc-h"><span>${s.d.icon}</span><b>Lv${m.lv}</b><small>残${m.left}</small></div><div class="pa-hp"><div style="width:${U.clamp(hp / s.full, 0, 1) * 100}%"></div>${s.downs ? `<i class="pa-lock" style="width:${Math.min(100, s.downs * 25)}%"></i>` : ''}<span>${down ? (a.down === Infinity ? '戦闘不能' : '戦闘不能 ' + Math.ceil(a.down) + '秒') : Math.ceil(hp) + '/' + s.cap}</span></div><div class="pa-xp"><div style="width:${U.clamp((m.xp || 0) / need, 0, 1) * 100}%"></div><span>XP ${m.xp || 0}/${need}</span></div></div>`;
   }
   // ---------------- the screens' frames: the parts marked data-p are patched one by one (each only when its markup changed) ----------------
   const HD = (en, jp) => `<div class="iv-hd"><span class="en">${en}</span><span class="jp">${jp}</span></div>`;

@@ -216,28 +216,34 @@
 
   // ---------------- mercenaries ----------------
   const MERCS = {
-    sword: { name: '傭兵剣士', icon: '🗡️', base: 1400, role: '前衛', hp: 420, dmg: 45, cd: 0.8, range: 1.4, ranged: false, desc: '敵に斬り込む前衛。' },
-    bow: { name: '傭兵弓兵', icon: '🏹', base: 1700, role: '後衛', hp: 260, dmg: 36, cd: 1.1, range: 16, ranged: true, desc: '後方から矢を射る。' },
-    shield: { name: '傭兵盾兵', icon: '🛡️', base: 1600, role: '壁役', hp: 780, dmg: 28, cd: 1.0, range: 1.4, ranged: false, reduce: 0.3, taunt: 14, desc: '被ダメ-30%。14m以内の敵を引きつける。' },
-    mage: { name: '傭兵術士', icon: '🔮', base: 2000, role: '後衛', hp: 220, dmg: 30, cd: 1.6, range: 18, ranged: true, splash: 3.5, desc: '着弾点の半径3.5mに範囲ダメージ（外側は半分）。HPが低い。' },
-    medic: { name: '傭兵衛生兵', icon: '➕', base: 1800, role: '支援', hp: 300, dmg: 14, cd: 1.4, range: 10, ranged: true, heal: 0.02, healCd: 4, desc: '自分のHPが90%以下の時、4秒ごとに最大HPの2%を回復してくれる。攻撃は弱い。' },
+    sword: { name: '傭兵剣士', icon: '🗡️', base: 1400, role: '前衛', hp: 110, dmg: 12, cd: 0.8, range: 1.4, ranged: false, desc: '敵に斬り込む前衛。' },
+    bow: { name: '傭兵弓兵', icon: '🏹', base: 1700, role: '後衛', hp: 95, dmg: 14, cd: 1.1, range: 16, ranged: true, desc: '後方から矢を射る。' },
+    shield: { name: '傭兵盾兵', icon: '🛡️', base: 1600, role: '壁役', hp: 190, dmg: 9, cd: 1.0, range: 1.4, ranged: false, reduce: 0.3, taunt: 14, desc: '被ダメ-30%。14m以内の敵を引きつける。' },
+    mage: { name: '傭兵術士', icon: '🔮', base: 2000, role: '後衛', hp: 90, dmg: 16, cd: 1.6, range: 18, ranged: true, splash: 3.5, desc: '着弾点の半径3.5mに範囲ダメージ（外側は半分）。HPが低い。' },
+    medic: { name: '傭兵衛生兵', icon: '➕', base: 1800, role: '支援', hp: 110, dmg: 9, cd: 1.4, range: 10, ranged: true, heal: 0.025, healCd: 4, desc: '自分のHPが90%以下の時、4秒ごとに最大HPの2.5%を回復してくれる。攻撃は弱い。' },
   };
   R2.MERCS = MERCS;
   // contract / growth / down rules (see mercStats and spawnMerc)
-  const MERC = { cap: 10, term: 8, ext: 4, grow: 1.25, downMax: 4, downT: 10, lock: 0.25 };
+  const MERC = { term: 8, ext: 4, xp: 10, train: 5, downMax: 4, downT: 10, lock: 0.25 };
   R2.MERC = MERC;
-  const mercNeed = (lv) => 6 + 4 * (lv - 1);
-  R2.mercNeed = mercNeed;
+  // Its Lv is the foes' own scale, with no end to it: it grows by a level as they do (nums.js foeHp, foeDmg), and what the difficulty and the
+  // depth make of a foe of that Lv here (runplan.js hpMul, dmgMul) they make of it too - its blows follow the foes' HP, its HP their blows. So one
+  // of them and one ordinary foe of the same Lv are an even match, a little in its favour, wherever they meet. Hired, it is of the Lv the
+  // foes have there (or the one the roster keeps, if that is higher)
+  R2.mercLv0 = () => G.Run.enemyLv(GM.area || 1);
+  // (one that has none of these yet - come along from the hall, meta.js; or in a run saved while its Lv went from 1 to 10 and each was worth a
+  // quarter, two of these for each it had gained)
+  R2.mercFit = function (r) { if (r && !r.v) { r.lv = R2.mercLv0() + 2 * Math.max(0, (r.lv || 1) - 1); r.xp = 0; r.v = 1; } return r; };
   // everything a mercenary is worth right now: full HP, the HP cap after this area's downs, damage, dps
   R2.mercStats = function (m) {
-    const d = MERCS[m.type], gr = Math.pow(MERC.grow, m.lv - 1), downs = Math.min(MERC.downMax, m.downs || 0);
-    const full = Math.round(d.hp * gr * (1 + (GM.area || 1) * 0.04));
+    const d = MERCS[m.type], n = GM.area || 1, downs = Math.min(MERC.downMax, m.downs || 0);
+    const full = Math.round(d.hp * G.Nums.foeDmg(m.lv - 1) * G.Run.dmgMul(n));
     const cap = downs >= MERC.downMax ? 0 : Math.round(full * (1 - MERC.lock * downs));
-    const dmg = d.dmg * gr;
-    return { d, full, cap, downs, dmg, cd: d.cd, range: d.range, dps: dmg / d.cd, healPct: d.heal ? d.heal * (1 + (m.lv - 1) * 0.1) : 0 };
+    const dmg = d.dmg * G.Nums.foeHp(m.lv - 1) * G.Run.hpMul(n);
+    return { d, full, cap, downs, dmg, cd: d.cd, range: d.range, dps: dmg / d.cd, healPct: d.heal || 0 };
   };
   // the roster keeps each type's Lv / XP for the rest of the run, so a lapsed contract is not a lost investment
-  function rosterSave(m) { if (!m) return; const r = GM.run.mercRoster || (GM.run.mercRoster = {}); r[m.type] = { lv: m.lv, xp: m.xp || 0 }; }
+  function rosterSave(m) { if (!m) return; const r = GM.run.mercRoster || (GM.run.mercRoster = {}); r[m.type] = { lv: m.lv, xp: m.xp || 0, v: 1 }; }
   // set the Lv (training, XP) and let a living mercenary's HP follow the new maximum
   function mercSetLv(m, lv) {
     const a = R2.mercAlly, c0 = a ? R2.mercStats(m).cap : 0;
@@ -245,10 +251,9 @@
     if (a && !a.dead && a.down <= 0) a.hp += R2.mercStats(m).cap - c0;
   }
   R2.mercXp = function (n) {
-    const m = GM.run.merc; if (!m || m.left <= 0 || m.lv >= MERC.cap) return;
-    m.xp = (m.xp || 0) + n; let up = 0;
-    while (m.lv < MERC.cap && m.xp >= mercNeed(m.lv)) { m.xp -= mercNeed(m.lv); mercSetLv(m, m.lv + 1); up++; }
-    if (m.lv >= MERC.cap) m.xp = 0;
+    const m = GM.run.merc; if (!m || m.left <= 0) return;
+    m.xp = (m.xp || 0) + n; const up = Math.floor(m.xp / MERC.xp);
+    if (up) { m.xp -= up * MERC.xp; mercSetLv(m, m.lv + up); }
     rosterSave(m);
     if (up) {
       const d = MERCS[m.type], a = R2.mercAlly;
@@ -262,12 +267,12 @@
   // Tab screen: the hover card (also usable by anything else that wants the numbers)
   R2.mercTip = function () {
     const m = GM.run && GM.run.merc; if (!m || m.left <= 0) return '';
-    const s = R2.mercStats(m), d = s.d, a = R2.mercAlly, hp = a ? a.hp : s.cap, need = m.lv >= MERC.cap ? 0 : mercNeed(m.lv);
+    const s = R2.mercStats(m), d = s.d, a = R2.mercAlly, hp = a ? a.hp : s.cap;
     const row = (k, v) => `<div class="ivt-r">${k}　<b>${v}</b></div>`;
     const lockTxt = s.downs >= MERC.downMax ? '<b style="color:#ff9090">このエリアでは復帰しない</b>' : s.downs ? `${s.downs}/${MERC.downMax}回　最大HP ${100 - MERC.lock * 100 * s.downs}%（このエリアのみ）` : 'なし（4回で復帰不可）';
     const sp = [d.reduce ? `被ダメ-${d.reduce * 100}%` : '', d.taunt ? `${d.taunt}m以内の敵を引きつける` : '', d.splash ? `範囲 半径${d.splash}m（外側は半分）` : '', d.heal ? `${d.healCd}秒ごとに最大HPの${(s.healPct * 100).toFixed(1)}%を回復` : ''].filter(Boolean);
     return `<div class="ivt-h">${d.icon} ${U.esc(d.name)} <b style="color:#ffd890">Lv${m.lv}</b></div><div class="ivt-s">${d.role}・契約 残り${m.left}エリア</div>`
-      + row('経験値', need ? `${m.xp || 0} / ${need}` : 'MAX')
+      + row('経験値', `${m.xp || 0} / ${MERC.xp}`)
       + row('HP', `${Math.ceil(hp)} / ${s.cap}（最大 ${s.full}）`)
       + row('攻撃力', `${Math.round(s.dmg)}${d.splash ? '（範囲）' : ''}`)
       + row('攻撃間隔', `${s.cd.toFixed(1)}秒`)
@@ -282,14 +287,14 @@
       id: 'merc', npc: '傭兵隊長', icon: '🛡️', repeat: true,
       get text() { const m = GM.run.merc; return `「腕は確かだ。契約は${MERC.term}エリア分。倒れても起き上がるが、金は前払いだ。腕前は名簿に残る」<br>${m ? `現在の契約：${MERCS[m.type].icon} ${MERCS[m.type].name} Lv${m.lv}（残り${m.left}エリア）` : '現在の契約：なし'}`; },
       opts: () => {
-        const m = GM.run.merc, ros = GM.run.mercRoster || {};
+        const m = GM.run.merc, ros = GM.run.mercRoster || {}, L0 = R2.mercLv0();
         const out = Object.entries(MERCS).map(([k, d]) => {
-          const pr = GM.price(d.base), rs = ros[k], same = m && m.type === k;
-          return { icon: d.icon, label: `${d.name}を雇う（${fmt(pr)}🪙）`, sub: `${d.desc} ${rs ? `名簿 Lv${rs.lv} から再開` : 'Lv1'}・${MERC.term}エリア契約${m && !same ? '・今の契約は解除' : ''}`, disabled: coins() < pr || same, run: () => { pay(pr); if (m) rosterSave(m); const r2 = ros[k]; GM.run.merc = { type: k, lv: r2 ? r2.lv : 1, xp: r2 ? r2.xp : 0, left: MERC.term, downs: 0, dArea: 0 }; R2.spawnMerc(); G.ui.toast(`${d.icon} ${d.name}と契約した`, 'good'); return { reopen: true }; } };
+          const pr = GM.price(d.base), rs = R2.mercFit(ros[k]), same = m && m.type === k, kept = rs && rs.lv >= L0 ? rs : null;
+          return { icon: d.icon, label: `${d.name}を雇う（${fmt(pr)}🪙）`, sub: `${d.desc} ${kept ? `名簿 Lv${kept.lv} から再開` : `Lv${L0}`}・${MERC.term}エリア契約${m && !same ? '・今の契約は解除' : ''}`, disabled: coins() < pr || same, run: () => { pay(pr); if (m) rosterSave(m); GM.run.merc = { type: k, lv: kept ? kept.lv : L0, xp: kept ? kept.xp : 0, v: 1, left: MERC.term, downs: 0, dArea: 0 }; R2.spawnMerc(); G.ui.toast(`${d.icon} ${d.name}と契約した`, 'good'); return { reopen: true }; } };
         });
         if (m) {
-          const up = GM.price(900 * Math.pow(1.35, m.lv)), ext = GM.price(MERCS[m.type].base * 0.6), cap = m.lv >= MERC.cap;
-          out.push({ icon: '⬆️', label: cap ? `鍛える（Lv${MERC.cap} が上限）` : `鍛える Lv${m.lv}→${m.lv + 1}（${fmt(up)}🪙）`, sub: `火力・HP+${Math.round((MERC.grow - 1) * 100)}%　経験値 ${m.xp || 0}/${cap ? '—' : mercNeed(m.lv)}`, disabled: cap || coins() < up, run: () => { pay(up); mercSetLv(m, m.lv + 1); if (m.lv >= MERC.cap) m.xp = 0; rosterSave(m); return { reopen: true }; } });
+          const to = m.lv + MERC.train, up = GM.price(900 * Math.pow(1.35, Math.max(0, m.lv - L0) / MERC.train)), ext = GM.price(MERCS[m.type].base * 0.6), more = G.Nums.foeHp(to - 1) / G.Nums.foeHp(m.lv - 1) - 1; // (dearer the further it is ahead of the foes)
+          out.push({ icon: '⬆️', label: `鍛える Lv${m.lv}→${to}（${fmt(up)}🪙）`, sub: `HP・攻撃力+${Math.round(more * 100)}%　経験値 ${m.xp || 0}/${MERC.xp}`, disabled: coins() < up, run: () => { pay(up); mercSetLv(m, to); rosterSave(m); return { reopen: true }; } });
           out.push({ icon: '📜', label: `契約延長 +${MERC.ext}エリア（${fmt(ext)}🪙）`, sub: `残り${m.left} → ${m.left + MERC.ext}`, disabled: coins() < ext, run: () => { pay(ext); m.left += MERC.ext; return { reopen: true }; } });
         }
         return out;
@@ -419,7 +424,7 @@
   };
   // spawned at the start of each area while the contract lasts
   R2.spawnMerc = function () {
-    const m = GM.run.merc; if (!m || m.left <= 0 || !G.world) return;
+    const m = R2.mercFit(GM.run.merc); if (!m || m.left <= 0 || !G.world) return;
     if (R2.mercAlly) { R2.mercAlly.dead = true; R2.mercAlly = null; }
     const d = MERCS[m.type], MF = G.MercFigs, HIT = MF.HIT[m.type], mdl = MF.model(m.type), fig = mdl.fig;
     const pos = P.pos.clone().add(V(1.5, 0, 1.5));
@@ -651,7 +656,7 @@
       st: {}, // (what the foes' blows have left on it, as your own P.st)
       taunt: d.taunt || 0,
       get foe() { return tgt; },
-      info() { const s = R2.mercStats(m); return { merc: true, icon: d.icon, name: d.name, lv: m.lv, hp: this.hp, maxHp: s.full, cap: s.cap, downs: s.downs, down: this.down, left: m.left, xp: m.xp || 0, need: m.lv >= MERC.cap ? 0 : mercNeed(m.lv), ail: G.PStatus.pack(this.st) }; },
+      info() { const s = R2.mercStats(m); return { merc: true, icon: d.icon, name: d.name, lv: m.lv, hp: this.hp, maxHp: s.full, cap: s.cap, downs: s.downs, down: this.down, left: m.left, xp: m.xp || 0, need: MERC.xp, ail: G.PStatus.pack(this.st) }; },
       targetable() { return this.down <= 0 && !(G.Arrival && G.Arrival.mine()); }, // (waits with you in the lift chamber: arrival.js)
       // elem: the blow's element, which leaves on it what it leaves on you; soft: a burn's, a poison's, a field's tick - it does not reel under it
       hurt(v, elem, soft) {

@@ -348,6 +348,8 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   function standSuits(w) {
     const S = suitShapes(), H = w.fbHalls;
     if (!FIGMAT) { const T = plateTex(); FIGMAT = new THREE.MeshStandardMaterial({ color: 0x8a8884, vertexColors: true, roughness: T ? 1 : 0.5, metalness: 0.55, side: THREE.DoubleSide }); if (T) { FIGMAT.map = T.map; FIGMAT.normalMap = T.normalMap; FIGMAT.roughnessMap = T.orm; } }
+    // (the suits are the guardian's: bosses.js hideProps)
+    w.fbHallsProps = [];
     H.stands.forEach((st, i) => {
       const g = new THREE.Group(); g.position.set(st.x, st.y, st.z); g.rotation.y = st.ry; g.name = 'fbSuit';
       const body = new THREE.Mesh(S.body, FIGMAT); g.add(body);
@@ -355,7 +357,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       const hj = new THREE.Group(); hj.position.set(0, 6.95 * FIG_S, 0.02); g.add(hj); hj.add(new THREE.Mesh(S.helms[i % 3], FIGMAT));
       const eye = new THREE.Mesh(slitGeo(0.5, 0.06), new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); eye.position.set(0, 0.58 * FIG_S * 0.85, 0.5 * FIG_S * 0.85); hj.add(eye);
       g.traverse((o) => { if (o.isMesh && o !== eye) { o.castShadow = true; o.receiveShadow = true; } });
-      w.group.add(g);
+      w.group.add(g); g.userData.col = st.col; w.fbHallsProps.push(g);
       st.fig = g; st.legs = legs; st.helm = hj; st.eye = eye; st.home = g.position.clone();
     });
   }

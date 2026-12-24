@@ -1279,9 +1279,10 @@
   // a guardian's fall has played out: the fight ends here (a group's ends with the last of them, multiboss.js)
   BS.defeated = function (b) { G.game.onBossDefeated(b); };
   // what stands in a hall in its guardian's stead until it is there (w.fb..Props, laid with the hall; it takes it away as it comes): out of
-  // sight in a hall whose guardian is beaten already, or that is used without one (midsave.js, coop/client.js, coop/venue.js)
+  // sight in a hall whose guardian is beaten already, or that is used without one (midsave.js, coop/client.js, coop/venue.js), and what
+  // stands in your way of it with it (userData.col)
   BS.hideProps = function (w) {
-    for (const k in w) if (/^fb[A-Z]\w*Props$/.test(k) && Array.isArray(w[k])) for (const m of w[k]) if (m && m.isObject3D) m.visible = false;
+    for (const k in w) if (/^fb[A-Z]\w*Props$/.test(k) && Array.isArray(w[k])) for (const m of w[k]) if (m && m.isObject3D) { m.visible = false; if (m.userData.col) w.removeCollider(m.userData.col); }
   };
   BS.list = [];
 })();

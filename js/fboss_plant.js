@@ -524,6 +524,8 @@
     const BS = G.bosses, U = G.U; if (!BS || !BS.Boss || BS.CLS[ID]) return;
     const Pl = () => G.player, C = () => G.combat, FX = () => G.fx, VX = () => G.vfx;
     const sfx = (fn, ...a) => { try { if (G.sfx[fn]) G.sfx[fn](...a); } catch (e) { /* no sound */ } };
+    // (its shapes are made anew for every body: let go of with it. Its surfaces are kept, as the backroom's guardian's are)
+    const shapesOff = (g) => g.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
     const T0 = V(), T1 = V(), T2 = V(), T3 = V(), T4 = V(), Q0 = new THREE.Quaternion(), Q1 = new THREE.Quaternion(), YV = V(0, 1, 0);
     const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
     const ease = (x) => { x = U.clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -549,7 +551,7 @@
         // where it wakes: the dormant copy's place (the north of the hall), and the copies taken away
         const w = world;
         this.pos.set(w.arenaCenter.x, 0, w.arenaCenter.z - 8); this.yaw = 0;
-        if (w.fbPlantProps) { for (const pr of w.fbPlantProps) if (pr.parent) pr.parent.remove(pr); w.fbPlantProps = null; }
+        if (w.fbPlantProps) { for (const pr of w.fbPlantProps) { if (pr.parent) pr.parent.remove(pr); shapesOff(pr); } w.fbPlantProps = null; }
         // what a shot hits: the casing, the core in the intake, the cab, the transformer, the pelvis, the legs
         const H = [
           { n: J.spine, r: 2.05, part: 'body', o: V(0, 2.05, 0.1) },
@@ -611,8 +613,9 @@
         if (this.state === 'stun') m *= N.stun;
         return m;
       }
+      dispose() { super.dispose(); shapesOff(this.root); }
       extraDispose() {
-        for (const o of this.owned) if (o.parent) o.parent.remove(o);
+        for (const o of this.owned) { if (o.parent) o.parent.remove(o); shapesOff(o); }
         this.owned = []; this.puddles = [];
         if (this.band) { this.band = null; }
         sfx('elecHumStop', 'fbp' + (this.mbI | 0), 0.3);

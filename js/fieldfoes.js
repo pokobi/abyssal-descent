@@ -1020,7 +1020,7 @@
     const eye0 = M.eye;
     mergeParts('rv', root, new Set([...beams, eye, beamM, amber]));
     return {
-      J: { body, hatch, tracks, wheels, mast, pan, cam, lampJ, spin, domeJ, beams, arm0, a1, a2, a3, tip, cab, eye }, h: 1.12, r: 0.62, mats: [],
+      J: { body, hatch, tracks, wheels, mast, pan, cam, lampJ, spin, domeJ, beams, arm0, a1, a2, a3, tip, cab, eye }, h: 1.12, r: 0.62, mats: [], own: tracks.map((t) => t.belt.g),
       hits: [{ n: cam, r: 0.1, part: 'head', o: V(0, 0, 0.02) }, { n: body, r: 0.4, part: 'body', o: V(0, 0.48, 0.22) }, { n: body, r: 0.4, part: 'body', o: V(0, 0.5, -0.3) }, { n: body, r: 0.26, part: 'body', o: V(-0.43, 0.22, 0) }, { n: body, r: 0.26, part: 'body', o: V(0.43, 0.22, 0) }],
       orn: { head: cam, back: body, backZ: [-0.35, 0.2], backY: 0.78 },
       animate(a) {

@@ -648,7 +648,9 @@
         if (t > 1.3 && !this.dThud) { this.dThud = true; G.sfx.breakObj && G.sfx.breakObj(this.pos, 'wood'); G.fx.dust(this.pos.clone().setY(0.2), V(0, 1, 0), 0x6a5a48, 8); }
         // the hawk lifts off and goes, circling up
         if (t > 0.6) {
-          if (this.hm !== 2) { this.root.updateMatrixWorld(true); this.J.perch.getWorldPosition(this.hawkW); this.hm = 2; this.dH0 = this.hawkW.clone(); G.sfx.monster && G.sfx.monster(this.hawkW, 'screech', 0.25, 1.7); }
+          if (this.hm !== 2) { this.root.updateMatrixWorld(true); this.J.perch.getWorldPosition(this.hawkW); this.hm = 2; G.sfx.monster && G.sfx.monster(this.hawkW, 'screech', 0.25, 1.7); }
+          // (away from him already as he falls - loosed on you, or on its way back: it goes from where it is)
+          if (!this.dH0) this.dH0 = this.hawkW.clone();
           const k = c01((t - 0.6) / 3.4), a = k * 5;
           this.hawkW.set(this.dH0.x + Math.sin(a) * 6 * k, this.dH0.y + k * 16, this.dH0.z + Math.cos(a) * 6 * k - k * 10);
           this.hawkY = a + PI / 2; this.hawkP = -0.3; this.hawkR = -0.4; this.hawkS = 1 - seg(t, 3.2, 4.0) * 0.999;

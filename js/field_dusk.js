@@ -39,7 +39,19 @@
       for (const h of hs.sort((p, q) => p.x0 - q.x0)) { if (h.x0 > x) w.solid('floor', x, -DECK, a, h.x0, 0, b, { uv: 4 }); x = Math.max(x, h.x1); }
       if (dx1 > x) w.solid('floor', x, -DECK, a, dx1, 0, b, { uv: 4 });
     }
-    if (gap) { w.solid('trim', gap.bx - 0.6, -0.5, gap.z0 - 0.3, gap.bx + 0.6, 0, gap.z1 + 0.3, { uv: 1, tag: 'bridge' }); for (let k = 0; k < 4; k++) P().rubble(w, rng.range(dx0 + 2, dx1 - 2), LOW, rng.range(gap.z0, gap.z1), rng, rng.range(1, 1.6)); }
+    if (gap) { w.solid('trim', gap.bx - 0.6, -0.5, gap.z0 - 0.3, gap.bx + 0.6, 0, gap.z1 + 0.3, { uv: 1, tag: 'bridge' });
+      // (the rubble lies on what is under it: the gallery's floor, or the bridge's body either side - sunk out of sight in that, all of it was at the gallery's level)
+      for (let k = 0; k < 4; k++) { const x = rng.range(dx0 + 2, dx1 - 2); P().rubble(w, x, Math.abs(x - gx) < GW ? LOW : -DECK, rng.range(gap.z0, gap.z1), rng, rng.range(1, 1.6)); }
+      // slabs of the deck lying one on the other against its north edge, in each part of the trough beside the gallery (the beam parts one in
+      // two): what is knocked down in there climbs out by them and goes round by the beam. None on the south side, or the trough would be a way over
+      const r2 = new G.RNG((seed ^ 0x51ab) >>> 0);
+      for (const [a0, b0] of [[dx0, gx - GW - 0.8], [gx + GW + 0.8, dx1]]) for (const [a, b] of gap.bx > a0 && gap.bx < b0 ? [[a0, gap.bx - 0.6], [gap.bx + 0.6, b0]] : [[a0, b0]]) {
+        const h = Math.min((b - a) / 2, 1.7), c = h < 1.7 ? (a + b) / 2 : U.clamp((a + b) / 2 + r2.range(-2, 2), a + h, b - h), s = r2.chance(0.5) ? 1 : -1;
+        w.solid('floor', c - h, -DECK, gap.z0, c + h, -0.4, gap.z0 + 0.8, { uv: 4 });
+        w.solid('floor', Math.max(a, c - h + s * 0.35), -DECK, gap.z0 + 0.8, Math.min(b, c + h + s * 0.35), -0.8, gap.z0 + 1.75, { uv: 4 });
+        if (h > 1) P().rubble(w, c - s * (h + 0.5), -DECK, gap.z0 + 0.7, r2, 1.1);
+      }
+    }
     // the body of the bridge under the deck (solid stone either side of the gallery), the piers going down into the dark
     w.solid('block', dx0, -16, ZN, gx - GW - 0.8, -DECK, ZS, { uv: 4 }); w.solid('block', gx + GW + 0.8, -16, ZN, dx1, -DECK, ZS, { uv: 4 });
     for (let z = ZN + 6; z < ZS - 4; z += 14) { w.visual('block', dx0 + 2, -60, z, dx1 - 2, -16, z + 6, { uv: 6 }); }

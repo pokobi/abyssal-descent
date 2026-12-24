@@ -77,7 +77,7 @@
     for (let i = 1; i <= gm.SLOTS; i++) {
       const d = gm.loadRun(i); if (!d) { out.push({ i, empty: true }); continue; }
       const df = d.run && d.run.diff && R.DIFFS[d.run.diff.id] ? d.run.diff : null, cl = G.Classes && G.Classes.BY[d.cls || (d.run && d.run.cls)], t = new Date(d.t);
-      out.push({ i, cls: cl, area: d.area, diff: df ? label(df) : '', col: df ? look(df).col : '', with: G.ui.teamOf(d), when: `${t.getMonth() + 1}/${t.getDate()} ${p2(t.getHours())}:${p2(t.getMinutes())}` });
+      out.push({ i, busy: G.Tabs.busy(i), cls: cl, area: d.area, diff: df ? label(df) : '', col: df ? look(df).col : '', with: G.ui.teamOf(d), when: `${t.getMonth() + 1}/${t.getDate()} ${p2(t.getHours())}:${p2(t.getMinutes())}` });
     }
     return out;
   }
@@ -97,8 +97,8 @@
     glowTick(true);
     return true;
   }
-  function resume(i) { G.sfx.ui('select'); if (L.hooks.resume) L.hooks.resume(i, () => { hold(); draw(true); }); else GM().continueRun(i); }
-  function del(i) { G.sfx.ui('click'); G.ui.slotConfirmDelete(i, () => { hold(); draw(true); }); }
+  function resume(i) { if (G.Tabs.busy(i)) { G.sfx.ui('deny'); return; } G.sfx.ui('select'); if (L.hooks.resume) L.hooks.resume(i, () => { hold(); draw(true); }); else GM().continueRun(i); }
+  function del(i) { if (G.Tabs.busy(i)) { G.sfx.ui('deny'); return; } G.sfx.ui('click'); G.ui.slotConfirmDelete(i, () => { hold(); draw(true); }); }
 
   // ---------------- the stele marks the depth chosen: gold laid in the cuts of its band (and in the extra's notches) ----------------
   // (laid over, not added as light: an added glow does not show on the stone where the lamps light it)
@@ -245,6 +245,10 @@
   .ls-rec .mt-ic { width: 34px; height: 34px; flex: none; font-size: 17px; }
   .ls-rec .mt-ic svg { width: 19px; height: 19px; fill: none; stroke: #cbb682; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   .ls-rec.own:hover { background: rgba(30, 24, 16, 0.9); border-color: rgba(236, 212, 154, 0.75); }
+  /* (its run is being played in another tab: js/tabs.js) */
+  .ls-rec.own.busy, .ls-rec.own.busy:hover { background: rgba(10, 8, 6, 0.62); border-color: rgba(170, 138, 84, 0.22); }
+  .ls-rec.busy .ls-go, .ls-rec.busy .ls-btn { cursor: default; }
+  .ls-rec.busy .mt-ic, .ls-rec.busy .mt-tx b, .ls-rec.busy .ls-btn { opacity: 0.45; }
   .ls-rec .mt-tx { min-width: 0; }
   .ls-rec .mt-tx b { display: flex; align-items: center; gap: 8px; }
   .ls-goh { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; font-style: normal; font-size: 11px; font-weight: 600; letter-spacing: 0.14em; color: var(--gold2); opacity: 0; transition: opacity .12s; }
@@ -323,7 +327,7 @@
   function recsHTML() {
     return `<div class="ls-recs">${slots().map((s) => s.empty
       ? `<div class="mt-card ls-rec none"><div class="mt-ic">${IC.book}</div><div class="mt-tx"><b>スロット${s.i}</b><small>空き</small></div></div>`
-      : `<div class="mt-card ls-rec own"><button class="ls-go" data-go="${s.i}"><div class="mt-ic">${s.cls ? s.cls.icon : IC.book}</div><div class="mt-tx"><b>スロット${s.i}<em class="ls-goh">${IC.play}再開する</em></b><small>${slotLine(s)}</small><small>${s.when} に保存${s.with ? '　👥 ' + s.with : ''}</small></div></button><button class="ls-btn" data-del="${s.i}" aria-label="この記録を消す" title="この記録を消す">${IC.trash}</button></div>`).join('')}</div>`;
+      : `<div class="mt-card ls-rec own${s.busy ? ' busy' : ''}"><button class="ls-go" data-go="${s.i}"><div class="mt-ic">${s.cls ? s.cls.icon : IC.book}</div><div class="mt-tx"><b>スロット${s.i}${s.busy ? '' : `<em class="ls-goh">${IC.play}再開する</em>`}</b><small>${slotLine(s)}</small><small>${s.busy ? G.Tabs.WHY : `${s.when} に保存${s.with ? '　👥 ' + s.with : ''}`}</small></div></button><button class="ls-btn" data-del="${s.i}" aria-label="この記録を消す" title="この記録を消す">${IC.trash}</button></div>`).join('')}</div>`;
   }
   function body() {
     const lock = locked(), v = view || { id: R.cur.id, lv: R.cur.id === 'extra' ? R.cur.lv : 0 }, note = L.hooks.diffNote && L.hooks.diffNote();
@@ -410,5 +414,7 @@
   // each frame in the hall: the lit band, the card's key made pressable
   const tick0 = L.tick;
   L.tick = function (dt) { tick0.call(this, dt); glowTick(false); markCard(); };
+  // (a run taken up or left in another tab while the screen is open: its record drawn again)
+  G.on('tabs', () => { if (L.active && doc.querySelector('#screens .ls-a')) draw(); });
   L.stele = { open, info, rows, facts, choose, slots, glow: () => glow };
 })();

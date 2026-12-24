@@ -236,7 +236,7 @@
   GD.quit = function () { closeBook(); G.sfx.ui('click'); stopHall(); };
   // from the start again: the hall's goals, the first area's hints and the first run's notes
   GD.restart = function () {
-    const g = SAVE(); g.hall = { done: [], end: false }; g.seen = {}; g.quiet = false; g.fight = false;
+    const g = SAVE(); g.hall = { done: [], end: false }; g.seen = {}; g.quiet = false; g.fight = false; left = null;
     G.save.data.settings.askTutorial = true; write();
     notes.length = 0; noteNow = null; hintNow = null; holdsN = 0;
     if (hold) endHold();
@@ -409,7 +409,8 @@
 
   // ---------------- time standing: pages shown one by one, the thing taught lit ----------------
   // hold = { id (its kind), pages: [{ title, lines, sub, at() }], i, stop (time stands), t, onEnd, step (a hall goal's) }
-  let hold = null, holdsN = 0;
+  // left: a hall goal's pages that another screen took over ({ id, title }): the goal comes back on the page it was at
+  let hold = null, holdsN = 0, left = null;
   const shownScreen = () => !!(G.ui.el && G.ui.el.screens && G.ui.el.screens.childElementCount);
   function canStop() {
     const g = GM(), p = P();
@@ -421,7 +422,8 @@
     pages = pages.filter((pg) => { try { const t = pg.at && pg.at(); return !t || !t.el || (Array.isArray(t.el) ? t.el.length > 0 : !!(t.el && t.el.isConnected && t.el.getClientRects().length)); } catch (e) { return false; } });
     if (!pages.length) { if (onEnd) onEnd(); return; }
     const stop = !!CFG.pauseKinds[kind] && canStop();
-    hold = { id: kind, pages, i: 0, stop, t: 0, onEnd, step };
+    hold = { id: kind, pages, i: step && left && left.id === step.id ? Math.max(0, pages.findIndex((pg) => pg.title === left.title)) : 0, stop, t: 0, onEnd, step };
+    left = null;
     if (stop) {
       const g = GM();
       g.state = 'modal'; g._guideHold = true;
@@ -468,7 +470,7 @@
     const h = hold; if (!h || !h.stop) return;
     const g = GM();
     // (something else took the game over - a screen, the title: the pages go, the game is not put back)
-    if (g.state !== 'modal' || !g._guideHold) { g._guideHold = false; hold = null; C().spotlight(null); C().show(null); return; }
+    if (g.state !== 'modal' || !g._guideHold || shownScreen()) { g._guideHold = false; if (h.step) left = { id: h.step.id, title: h.pages[h.i].title }; hold = null; C().spotlight(null); C().show(null); return; }
     // (a world thing out of view, or the window resized: placed again)
     if (h.target && h.target.world && (innerWidth !== h.W || innerHeight !== h.H)) { h.W = innerWidth; h.H = innerHeight; C().spotlight(h.target); }
   };

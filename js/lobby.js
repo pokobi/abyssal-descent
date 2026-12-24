@@ -569,13 +569,14 @@
   L.refreshResume = function () {
     resumeN = 0; resumeD = null;
     if (L.hooks.descend || (L.hooks.canResume && !L.hooks.canResume())) return 0;
-    const s = G.save.data.settings, n = s ? s.hallSlot | 0 : 0, d = n ? GM().loadRun(n) : null;
+    const s = G.save.data.settings, n = s ? s.hallSlot | 0 : 0, d = n && !G.Tabs.busy(n) ? GM().loadRun(n) : null; // (one being played in another tab: not gone on with here, tabs.js)
     if (d) { const df = d.run && d.run.diff && G.Run.DIFFS[d.run.diff.id] ? d.run.diff : { id: 'normal', lv: 0 }; resumeN = n; resumeD = { area: d.area, diff: df }; }
     return resumeN;
   };
   L.resumeSlot = () => resumeN;
   // (again after what may be gone on with has changed - the seams of a game with others set or let go: the sign painted anew if so)
   L.refreshSign = function () { const n = resumeN; L.refreshResume(); if (L.active && n !== resumeN) drawSign(G.world); };
+  G.on('tabs', () => L.refreshSign());
   // a depth chosen by hand at the stele (lobby_stele.js): kept for the next time in the hall, and it means a new run, not the one left
   // part-way (a shared game's depth, set from the room, is not kept so)
   L.keepDiff = function () {
@@ -624,6 +625,8 @@
     openUI(() => G.ui.slotForNew((s) => { G.ui.clearScreen(); gm.state = 'playing'; lift.going = false; depart(s); }, () => { lift.going = false; lift.hold = true; closeUI(); }));
   };
   L.liftState = () => ({ on: lift.on, t: lift.t, going: lift.going });
+  // (the hall is left, whichever way: game.js setWorld)
+  L.left = function (w) { clearDummies(); if (G.LobbyLook && G.LobbyLook.leave) G.LobbyLook.leave(w); };
   L.resetLift = function () { lift.going = false; lift.t = 0; lift.hold = lift.on; };
   function depart(slot, resume) {
     const gm = GM(), fade = document.getElementById('fade');

@@ -296,6 +296,7 @@
     if (G.Haul) G.Haul.settle(); // (what the fallen carried, still on its way, is put away before the world goes: haul.js)
     GM.dawn = null; GM.deathFrozen = false; liftHint = false; GM.search = null; if (G.InvUI) G.InvUI.close(); G.Inv.reset();
     if (G.abilities.leaveAuras) G.abilities.leaveAuras();
+    if (G.world && G.world.lobby && G.Lobby && G.Lobby.left) G.Lobby.left(G.world); // (what the hall's code still knows of it, let go: it stayed in memory through the whole run)
     if (G.world) G.world.dispose(scene);
     G.GroundLook.leave();
     G.combat.clear(); G.enemies.clear(); G.bosses.clear(); G.fx.clear();
@@ -917,7 +918,7 @@
     GM._warming = true; if (kind === 'boss') GM.stage = 'boss'; // (the guardian's own body comes with the kit of its hall)
     try {
       const kit = W.kit ? W.kit() : null; if (kit) scene.add(kit);
-      const p = W.worldAsync(20000); if (kit) scene.remove(kit);
+      let p = null; try { p = W.worldAsync(20000); } finally { if (kit) scene.remove(kit); }
       await p; W.kitGone(kit);
     } finally { if (!GM.run) { GM._warming = false; GM.stage = st0; GM.bossIds = ids0; } }
   };
@@ -972,13 +973,14 @@
   GM.leaveRun = function () { GM.toLobby(); };
   // the run put aside last, gone on with straight from the title - not through the hall (ui.js UI.title's 続きから)
   GM.resumeFromTitle = function (s) {
-    if (GM.state !== 'title' || GM.transitioning || !GM.loadRun(s)) return false;
+    if (GM.state !== 'title' || GM.transitioning || !GM.loadRun(s) || (G.Tabs && G.Tabs.busy(s))) return false;
+    if (G.Tabs) G.Tabs.look(); // (asked again while it goes dark: taken up in another tab a moment ago)
     const fade = document.getElementById('fade');
     GM.transitioning = true; fade.classList.add('on');
     I.requestLock(); // (asked while the press still counts)
     setTimeout(() => {
       GM.transitioning = false;
-      if (GM.state !== 'title' || !GM.loadRun(s)) { fade.classList.remove('on'); return; }
+      if (GM.state !== 'title' || !GM.loadRun(s) || (G.Tabs && G.Tabs.busy(s))) { fade.classList.remove('on'); if (GM.state === 'title') { I.exitLock(); G.ui.title(); } return; }
       GM.continueRun(s);
       GM.transitioning = true;
       (GM._warmP || Promise.resolve()).then(() => { GM.transitioning = false; fade.classList.remove('on'); });
@@ -997,7 +999,9 @@
     // (and what a foe that fell after the last run's end let go of - burnt out over the death screen - is not carried into this one: haul.js)
     if (G.Haul) G.Haul.newArea();
     GM.chronoT = 0; GM.slows.length = 0; GM.enemyTimeScale = 1;
-    GM.slot = slot === undefined ? (GM.slot || GM.firstEmptySlot() || 1) : slot;
+    // (again after a run's end: the same record, unless a run begun in another tab since then has taken it)
+    const free = GM.slot && !(G.Tabs && !G.Tabs.mine(GM.slot) && GM.loadRun(GM.slot));
+    GM.slot = slot === undefined ? (free ? GM.slot : GM.firstEmptySlot() || GM.slot || 1) : slot;
     if (GM.slot && G.save.data.settings) G.save.data.settings.hallSlot = GM.slot; // (the run the hall's lift goes on with, while it is under way: lobby.js)
     if (G.Dev && !G.Dev.keep && G.Dev.on()) G.Dev.disable();
     if (diff) G.Run.set(diff.id, diff.lv);
@@ -1095,6 +1099,7 @@
   };
   GM.saveRun = function (n, kind) {
     if (!GM.slot || (GM.run && GM.run.dev) || (G.Dev && G.Dev.on())) return;
+    if (G.Tabs) G.Tabs.hold(GM.slot); // (played here now: another tab leaves this record alone)
     try {
       const d = Object.assign({ v: 1, t: Date.now(), seed: GM.seed, area: n, kind, route: GM.route || [], run: GM.run }, GM.playerSnap());
       if (GM.rewardPending) d.rp = GM.rewardPending; // (a boon carried through the gate into this area: enterArea)
@@ -1114,7 +1119,7 @@
     return o;
   };
   GM.loadRun = function (s) { if (!(s || GM.slot)) return null; try { const d = JSON.parse(localStorage.getItem(GM.runKey(s)) || 'null'); return d && d.v === 1 ? GM.renameOld(d) : null; } catch (e) { return null; } };
-  GM.clearRun = function (s) { if (!(s || GM.slot)) return; try { localStorage.removeItem(GM.runKey(s)); } catch (e) { /* ignore */ } };
+  GM.clearRun = function (s) { if (!(s || GM.slot)) return; if (G.Tabs) G.Tabs.free(s || GM.slot); try { localStorage.removeItem(GM.runKey(s)); } catch (e) { /* ignore */ } };
   GM.continueRun = function (s) {
     const d = GM.loadRun(s); if (!d) return;
     // (as startRun: what was under way in the hall - an item in the hands, a throwable held, the time slowed - is put down first)
@@ -1329,9 +1334,8 @@
       // (what turns up later in the area, as samples: their shaders made now with the rest; the compile is started at once, so they leave at once)
       const shaders = () => {
         if (G.world !== w) return GM._warmR === ready ? null : GM._warmR; // (another area entered meanwhile: its own black, waited for)
-        kit = Wm.kit ? Wm.kit() : null; if (kit) G.scene.add(kit);
-        const p = Wm.worldAsync(Math.max(6000, t0 + 15000 - performance.now())); if (kit) G.scene.remove(kit);
-        return p;
+        // (whatever fails is made in play: the samples - one of every foe - never stay in the area, and the black always lifts)
+        try { kit = Wm.kit ? Wm.kit() : null; if (kit) G.scene.add(kit); return Wm.worldAsync(Math.max(6000, t0 + 15000 - performance.now())); } catch (e) { console.error(e); return null; } finally { if (kit) G.scene.remove(kit); }
       };
       // (first what the start left for later and this area may need: the bodies of the field's foes, and in a run's first area some more. warmup.js W.later)
       const left = Wm.later ? Wm.later.area(w, (k) => { from = 0.45 * k; pct(from); }) : null;

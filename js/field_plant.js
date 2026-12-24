@@ -1179,11 +1179,12 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     for (const dz of [-0.85, 0, 0.85]) { gg('pporc', insG(0.8, 0.08, 0.16), Mx(69.9, 3.86, zc + dz, 1, 1, 1)); gg('pcast', cylG(10), Mx(69.9, 4.72, zc + dz, 0.08, 0.12, 0.08)); }
     sb('ppaint', 67.0, 3.0, zc - 1.5, 69.2, 4.3, zc + 1.5, { uv: 1, tint: PAINT.grey });
     // the conservator on its legs, the pipe down to the tank and its relay; the tap changer's cabinet; a ladder up the tank's side
+    // (the cabinet is deep enough to stand on: what is knocked off the platform on to the tank gets down by it, the tank's top is 3.5 m up)
     gg('ppaint', cylG(18), Mx(70.6, 5.15, zc, 0.48, 3.4, 0.48, Math.PI / 2, 0, 0), { tint: T, su: 3, sv: 3 });
     for (const dz of [-1.2, 1.2]) { rod('prust', 70.6, 3.86, zc + dz, 70.6, 4.75, zc + dz, 0.05, 6); }
     pipe([[70.6, 4.7, zc - 0.6], [70.6, 4.3, zc - 0.6], [71.3, 4.3, zc - 0.6], [71.3, 3.86, zc - 0.6]], 0.05, { mk: 'ppaint', tint: T });
     col(70.1, 4.65, zc - 1.75, 71.1, 5.65, zc + 1.75);
-    sb('ppaint', 70.4, 0.3, tz0 - 0.65, 71.8, 2.2, tz0, { uv: 1, tint: PAINT.grey }); sign(71.1, 1.6, tz0 - 0.66, 0, -1, 0.3, 0);
+    sb('ppaint', 70.4, 0.3, tz0 - 0.95, 71.8, 2.2, tz0, { uv: 1, tint: PAINT.grey }); sign(71.1, 1.6, tz0 - 0.96, 0, -1, 0.3, 0);
     for (let y = 0.6; y < 3.7; y += 0.3) rod('prust', tx0 + 1.0, y, tz1 + 0.22, tx0 + 1.6, y, tz1 + 0.22, 0.014, 5);
     for (const x of [tx0 + 1.0, tx0 + 1.6]) rod('prust', x, 0.3, tz1 + 0.22, x, 3.9, tz1 + 0.22, 0.022, 5);
     sign(tx0 - 0.01, 2.4, zc, -1, 0, 0.36, 1);

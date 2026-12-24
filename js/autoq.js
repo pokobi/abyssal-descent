@@ -181,7 +181,8 @@
     if (AQ._cal) { calPre(); return; }
     if (ses.toast && eligible(GM)) { const q = ses.toast; ses.toast = null; try { G.ui.toast(`画質を「${JP[q]}」に変更`); } catch (e) { /* no HUD */ } }
     const a = mark();
-    if (!a || (a.st !== 'wait' && a.st !== 'rev')) { ses.frame = false; return; }
+    // (no step on the mark yet: the settings were just put back to the first visit's, and the page is about to be loaded again - util.js reset)
+    if (!a || (a.st !== 'wait' && a.st !== 'rev') || !a.q) { ses.frame = false; return; }
     if (!ours(a)) { done('hand'); ses.frame = false; return; }
     collect();
     const ok = eligible(GM), dt = ses.prevT ? (now - ses.prevT) / 1000 : 0;

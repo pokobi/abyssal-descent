@@ -109,7 +109,7 @@ const T = {
   merc: ['tests/merc_test.js'], coop_mercst: ['tests/coop/mercst_test.js'],
   armorlook: ['tests/armorlook_test.js'],
   groundlook: ['tests/groundlook_test.js'],
-  leftover: ['tests/leftover_test.js'],
+  leftover: ['tests/leftover_test.js'], leftfix: ['tests/leftfix_test.js'],
   saysdoes: ['tests/saysdoes_test.js'],
   bufffix: ['tests/bufffix_test.js'],
   inspect: ['tests/coop/inspect_test.js'], coop_watch: ['tests/coop/watch_test.js'], coop_watch_m: ['tests/coop/watch_test.js', 'm'],
@@ -265,6 +265,7 @@ const MAP = [
   [/^js\/arena2\.js$|^js\/coop\/arena2\.js$/, ['solo_smoke', 'playtest', 'arsenal']], // (防衛 and 狂宴: the beacons, the foes coming in, the clock; on a guest's screen; their gates)
   [/^js\/arsenal\.js$|^tests\/arsenal_test\.js$/, ['arsenal', 'room', 'geom_rooms']], // (the armoury: three plinths, one weapon taken, the rest go down; its gate)
   [/^js\/(game|ultimates|data_buffs|groundlook|haul|combat|midsave|areas|rift|pawn|depth|rooms2)\.js$|^tests\/leftover_test\.js$/, ['leftover']], // (what one area, one run or one sitting leaves behind for the next)
+  [/^js\/(tabs|util|autoq|guide|lobby|lobby_look|lobby_stele|warmup|mobile|field_dusk|field_shaft|field_plant)\.js$|^css\/mobile\.css$|^tests\/leftfix_test\.js$/, ['leftfix']], // (one run in one tab; a settings reset; the hall let go of; out of the pits; the phone's menus)
   [/^js\/(data_buffs|data_weapons|data_items|combat|player|abilities|element|weapons|melee|midsave|game|classes|meta|pawn|inventory|fieldfoes)\.js$|^tests\/saysdoes_test\.js$/, ['saysdoes']], // (boons and gear do what their words say)
   [/^js\/(data_buffs|combat|element|player|fields|weapons|melee|classes|elec|gimmick_b)\.js$|^tests\/bufffix_test\.js$/, ['bufffix']], // (boons and statuses that meet do not undo one another)
   [/^js\/(groundlook|armorlook|itemanim|grenfx|optics|weapons|melee|data_\w+|parts|inventory|haul|combat|warmup)\.js$|^tests\/groundlook_test\.js$/, ['groundlook']], // (what lies on the ground and flies from the fallen: every item its own shape, its box true, nothing left behind)

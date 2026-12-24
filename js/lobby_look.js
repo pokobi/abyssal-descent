@@ -247,7 +247,7 @@
   LL.build = function (w, L) {
     const A = lay(L), M = LL.mats();
     if (w.mats !== M) w.mats = M;
-    LL._w = w; LL._A = A;
+    LL._A = A;
     const ww = shifted(w, A.ox, A.oz);
     buildAt(ww, A);
     // the lift: its station stands about the cage's floor, in the hall's own frame
@@ -1315,7 +1315,7 @@
     const g = S.mesh(fn, [-0.3, 0.88, -0.2], [0.3, 1.56, 0.2], 0.011); boxUV(g, 3); g.userData.shared = true; return g;
   });
   // a gun of the game stood on its butt (barrel up, its side to -z), sized to len; out: where its meshes go
-  const DULL = new Map();
+  const DULL = new WeakMap(); // (every gun built has materials of its own: held by them, not by this - a hall's went on in memory after it, some two dozen more a visit)
   const standGun =(out, arch, x, y, z, len, lean, flat) => {
     const all = G.WEAPONS || Object.values(G.WEAPON_BY_ID || {}), def = typeof arch === 'object' ? arch : all.find((d) => d.arch === arch && d.rarity === 'common') || all.find((d) => d.arch === arch);
     if (!def || !G.weapons || !G.weapons.displayModel) return null;
@@ -2139,7 +2139,7 @@
     weather(g, w, h, 0.35, 5);
   });
   LL.banners = function (clears, w) {
-    w = w || LL._w; if (!w || !w.group) return null;
+    w = w || G.world; if (!w || !w.group) return null;
     const A = LL._A || lay(), z0 = A.hall.z0;
     if (!clears) { try { clears = G.Run && G.Run.rec ? G.Run.rec() : {}; } catch (e) { clears = {}; } }
     clears = clears || {};
@@ -2312,6 +2312,12 @@
   // what moves by itself (the bell, the dummies): stepped by the ticker unless its own tick(dt) was called lately
   const TICK = new Set();
   function ticking(o) { o.userData._born = performance.now(); TICK.add(o); return o; }
+  // (the hall w is left, lobby.js L.left: what of it moved by itself and its range's lights let go - through them the whole hall stayed
+  // in memory for the run. The next hall may stand already, not shown yet: its own are kept)
+  LL.leave = function (w) {
+    for (const o of TICK) for (let p = o; p; p = p.parent) if (p === w.group) { TICK.delete(o); break; }
+    if (w._lookRange && LL._rangeLights === w._lookRange) LL._rangeLights = null;
+  };
   // (when the world is finished: the stations' lights, G.Lobby's sign onto the plate, the ticker)
   function finish(w, grp) {
     grp.traverse((o) => { const ud = o.userData; if (ud && ud.id && ud.lights && ud.lights.length) LL.attach(w, o); });

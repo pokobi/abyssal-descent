@@ -200,7 +200,9 @@ window.G = window.G || {};
   const SAVE_KEY = 'abyssal_descent_save_v1';
   // Another page of the game open beside this one (a second tab, a second player on the same machine) writes the same key. So a write
   // takes in what is stored at that moment: of the codex and the records, the larger of each count is kept (an entry, a best, a clear),
-  // and nothing the other page wrote is lost. A wipe of the progress (reset sets _wipe) is written as it is.
+  // and nothing the other page wrote is lost. Of the rest - each setting by itself, each other part of the save - what this page has not
+  // changed since it last read or wrote it is left as the other page has it (theirs). A wipe of the progress (reset) is written as it is
+  // and counted (data.wiped): a page still holding what was wiped drops it at its next write, and does not put it back.
   // (b the newer: numbers the larger of the two, objects key by key, anything else the newer one)
   const more = (a, b) => {
     if (typeof a === 'number' && typeof b === 'number') return Math.max(a, b);
@@ -216,6 +218,12 @@ window.G = window.G || {};
     if (G.saveMerge && old) for (const k in G.saveMerge) if (old[k] !== undefined) cur[k] = cur[k] === undefined ? old[k] : G.saveMerge[k](old[k], cur[k]);
     return cur;
   };
+  // old: as stored now, by another page; cur: this page's, written over in place; was: this page's as it last read or wrote it
+  const txt = JSON.stringify;
+  const theirs = (old, cur, was, skip) => {
+    for (const k of new Set(Object.keys(old).concat(Object.keys(cur)))) if (!(skip && skip(k)) && txt(cur[k]) === txt(was[k])) { if (k in old) cur[k] = old[k]; else delete cur[k]; }
+  };
+  const isProg = (k) => PROG.includes(k) || !!(G.saveMerge && k in G.saveMerge);
   // (an older save of the shared game kept a key of its own: what it holds is taken in once, the larger of each, and it is removed)
   try {
     const OLD = 'abyssal_descent_coop_v1', was = localStorage.getItem(OLD);
@@ -242,13 +250,28 @@ window.G = window.G || {};
       d.codex = Object.assign(def.codex, d.codex || {});
       d.records = Object.assign(def.records, d.records || {});
       this.data = d;
+      this._raw = raw; this._mem = raw || '{}'; // (what is stored, and what this page holds: as last read or written)
       return d;
     },
     write() {
       try {
-        let v = JSON.stringify(this.data);
-        if (!this._wipe) { try { const st = localStorage.getItem(SAVE_KEY); if (st) v = JSON.stringify(fold(JSON.parse(st), JSON.parse(v))); } catch (e) { /* written as it is */ } }
-        localStorage.setItem(SAVE_KEY, v);
+        let v = txt(this.data);
+        const st = localStorage.getItem(SAVE_KEY);
+        if (st && (st !== this._raw || st !== this._mem)) { // (the same as both: no other page has a hand in it)
+          try {
+            const old = JSON.parse(st), was = JSON.parse(this._mem || '{}');
+            if (!this._wipe && (old.wiped | 0) > (this.data.wiped | 0)) {
+              const def = this.defaults(); this.data.wiped = old.wiped;
+              for (const k of PROG.concat(Object.keys(G.saveMerge || {}))) { if (old[k] !== undefined || def[k]) this.data[k] = Object.assign(def[k] || {}, old[k]); else delete this.data[k]; }
+              v = txt(this.data);
+            }
+            const cur = JSON.parse(v);
+            if (!this._allSet && old.settings && cur.settings) theirs(old.settings, cur.settings, was.settings || {});
+            if (!this._wipe) { theirs(old, cur, was, (k) => k === 'settings' || k === 'meta' || k === 'wiped' || isProg(k)); fold(old, cur); }
+            const m = v; v = txt(cur); this._mem = m;
+          } catch (e) { this._mem = v; /* written as it is */ }
+        } else this._mem = v;
+        localStorage.setItem(SAVE_KEY, v); this._raw = v;
       } catch (e) { this.failed(); /* storage unavailable */ }
     },
     // a write the browser refused (no room left, or its storage shut off): said once a page, in play - what is played on would be lost unseen
@@ -258,19 +281,20 @@ window.G = window.G || {};
     },
     // what: 'settings' (options and key bindings), 'progress' (codex, records, clears, the saved run) or 'all'. The page reloads afterwards.
     reset(what) {
-      const def = this.defaults(), was = this.data.settings;
-      if (what === 'settings' || what === 'all') this.data.settings = def.settings;
+      const def = this.defaults(), was = this.data.settings, was0 = this.data.wiped;
+      if (what === 'settings' || what === 'all') { this.data.settings = def.settings; this.data.settings.autoQ = { st: 'wait' }; } // (the graphics step picked for the machine again, as on a first visit: autoq.js)
       // (the settings alone: what is kept among them but is how far one is - the run the title goes on with, the difficulty and the class chosen - stays)
       if (what === 'settings') for (const k of ['hallSlot', 'hallDiff', 'lastClass', 'lobbyAsked']) if (was && was[k] !== undefined) this.data.settings[k] = was[k];
       if (what === 'progress' || what === 'all') {
         this.data.codex = def.codex; this.data.records = def.records; delete this.data.runlog;
         // (all: whatever else is kept beside them goes too - the guide's steps, sets of gear, what is not to be picked up. The merits are cleared by meta.js)
         if (what === 'all') for (const k of Object.keys(this.data)) if (!(k in def) && k !== 'meta') delete this.data[k];
-        if (what === 'all') this.data.settings.autoQ = { st: 'wait' };
+        let n = 0; try { n = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}').wiped | 0; } catch (e) { /* unreadable */ }
+        this.data.wiped = Math.max(n, was0 | 0) + 1;
         try { for (const k of ['abyss_run_v1', 'abyss_run_v1_s2', 'abyss_run_v1_s3', 'abyss_hallkit_v1']) localStorage.removeItem(k); } catch (e) { /* ignore */ }
       }
-      // (_wipe: a write takes in the larger of each count already stored - write() above; a wipe is written as it is)
-      this._dirty2 = false; this._wipe = true; this.write(); this._wipe = false;
+      // (_wipe: a write takes in the larger of each count already stored - write() above; a wipe is written as it is. _allSet: the settings are)
+      this._dirty2 = false; this._wipe = what !== 'settings'; this._allSet = what !== 'progress'; this.write(); this._wipe = this._allSet = false;
     },
     mark(kind, id, n) {
       if (kind === 'items' && G.attBase) id = G.attBase(id); // (a part of the starting kit is written down as the part it is: data_weapons.js G.kitAtt)

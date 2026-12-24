@@ -156,7 +156,8 @@ html.m-inv #m-close { display: block; }
 /* iPhone / iPad outside the home-screen app: how to add it, over everything until "このまま遊ぶ" (mobile.js) */
 #m-hometip { position: fixed; inset: 0; z-index: 510; display: flex; align-items: center; justify-content: center; padding: 14px; box-sizing: border-box; overflow: auto;
   background: #14110e; color: #f3dfae; font-family: inherit; text-align: center; }
-#m-hometip .ht-box { max-width: 540px; width: 100%; padding: 20px 24px 14px; box-sizing: border-box; border-radius: 9px; background: linear-gradient(180deg, rgba(56,50,43,.66), rgba(38,34,29,.7)); box-shadow: var(--gl-e); }
+/* (margin auto: on a screen lower than the box - the browser's bars out, a small phone on its side - it starts at the top and scrolls, not cut there) */
+#m-hometip .ht-box { margin: auto; max-width: 540px; width: 100%; padding: 20px 24px 14px; box-sizing: border-box; border-radius: 9px; background: linear-gradient(180deg, rgba(56,50,43,.66), rgba(38,34,29,.7)); box-shadow: var(--gl-e); }
 #m-hometip .ht-t { font-size: 19px; font-weight: 700; letter-spacing: .04em; text-wrap: balance; }
 @media (max-width: 440px) { #m-hometip .ht-t { font-size: 17px; letter-spacing: 0.02em; } }
 #m-hometip .ht-s { font-size: 13.5px; color: #cabfa8; margin-top: 8px; line-height: 1.6; text-wrap: balance; }
@@ -405,6 +406,7 @@ html.m #screens .title-menu .btn { font-size: 22px; letter-spacing: .14em; }
 html.m #screens .title-menu .t-cont { gap: 5px; padding: 11px 24px 10px; margin: 0; box-shadow: none; }
 html.m #screens .title-menu .t-cont-h { font-size: 25px; letter-spacing: .12em; }
 html.m #screens .title-menu .t-cont-s { font-size: 18px !important; color: #4a3816; }
+html.m #screens .title-menu .t-cont:disabled .t-cont-s { color: var(--text); }
 html.m .title-foot { display: none; }
 html.m #screens .title-ver { font-size: 18px; opacity: .75; }
 
@@ -484,7 +486,7 @@ html.m #screens .pk-wrap:not(.tome) .pk-cls { font-size: 19px; }
 html.m #screens .pk-wrap:not(.tome) .pk-cards { flex-direction: row; justify-content: center; width: auto; gap: 18px; padding: 0; background: none; border: 0; box-shadow: none; }
 html.m #screens .pk-wrap:not(.tome) .card.pk-card { width: min(420px, (var(--gl-w) - 100px) / 3); min-height: 270px; }
 html.m #screens .pk-wrap:not(.tome) .pk-ic { filter: none; } html.m #screens .pk-wrap:not(.tome) .pk-desc { font-size: 20px; line-height: 1.5; }
-html.m #screens .pk-wrap:not(.tome) :is(.pk-tag, .pk-foot, .pk-other) { font-size: 18px; }
+html.m #screens .pk-wrap:not(.tome) :is(.pk-foot, .pk-other) { font-size: 18px; }
 /* (written on the scroll: a sheet as large as the screen lets it be over the button, the one pressed marked in darker ink) */
 html.m #screens .pk-wrap.tome.flat .pk-sheet { top: 8px; width: min(1080px, var(--gl-w) - 120px); height: calc(var(--gl-h) - 98px); --sh: min(430px, var(--gl-h) - 98px); transform: translateX(-50%); }
 html.m #screens .pk-wrap.tome.flat .pk-foot { padding-bottom: 16px; } html.m #screens .pk-wrap.tome.flat .pk-cls { margin-top: 8px; }

@@ -422,10 +422,12 @@
       try {
         const vs = Wp && Wp.vmScene, set = W._vmSet;
         if (vs && Wp.vmCam && !vs.environment) {
+          // (taken out again whatever happens: left there, every item there is would hang in the hands for the rest of the visit)
           if (set) vs.add(set);
-          vs.updateMatrixWorld(true); cmp(r, vs, Wp.vmCam);
-          if (G.Post && G.Post.drawWarm) G.Post.drawWarm(vs, Wp.vmCam, true);
-          if (set) vs.remove(set);
+          try {
+            vs.updateMatrixWorld(true); cmp(r, vs, Wp.vmCam);
+            if (G.Post && G.Post.drawWarm) G.Post.drawWarm(vs, Wp.vmCam, true);
+          } finally { if (set) vs.remove(set); }
         }
       } catch (e) { if (W.log) console.warn('warm dark hands', e); }
       try {
@@ -818,8 +820,8 @@
     // (and their own shaders, asked for as the hall's fields' are: not drawn, the drivers at it on threads of their own)
     if (free && fresh.length && !asking && W._enemies) {
       asking = true; const g = new THREE.Group(); g.position.set(0, -800, 0); for (const o of fresh) g.add(o); G.scene.add(g);
-      const p = W.worldAsync(4000, { noDraw: true, every: 60 }); G.scene.remove(g); for (const o of fresh) W._enemies.add(o); fresh = [];
-      p.catch(() => {}).then(() => { W.keep(); asking = false; });
+      let p = null; try { p = W.worldAsync(4000, { noDraw: true, every: 60 }); } catch (e) { if (W.log) console.warn('warm later', e); } finally { G.scene.remove(g); for (const o of fresh) W._enemies.add(o); fresh = []; }
+      Promise.resolve(p).catch(() => {}).then(() => { W.keep(); asking = false; });
     }
   };
   // (an area's kit has them all: nothing of them is left to ask for)

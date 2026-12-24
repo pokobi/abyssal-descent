@@ -87,8 +87,25 @@
       } }
     for (const s of [-1, 1]) w.solid('trim', cx + s * 6.4 - 0.6, 0, archZ1 - 1.6, cx + s * 6.4 + 0.6, 9.8, archZ1 - 0.4, { uv: 2 });
     w.solid('trim', archX0 - 1, 9.8, archZ1 - 1.6, archX1 + 1, 11, archZ1 - 0.4, { uv: 2 });
+    // steps from the arch's top up to the road where it runs lowest beside it: the deeper the shaft, the higher the road over the arch, and
+    // what was knocked down on to it had no way off but the nine metres to the bottom floor
+    let way = null;
+    { const edge = (x) => { let b = null; for (const q of bridge) if (q[0] === x && (!b || q[1] > b[1])) b = q; return b; };
+      for (let x = Math.ceil(archX0) + 1; x + 3 <= Math.floor(archX1); x++) {
+        const a = edge(x), b = edge(x + 1); if (!a || !b || a[1] !== b[1]) continue;
+        const up = Math.round(Math.max(a[2], b[2]) * 4) / 4; if (!way || up < way.up) way = { x, z: a[1] + 1, up };
+      }
+      if (way) { const d = way.up - 9.6, m = Math.ceil(d / 0.3) - 1; for (let i = 0; i < m; i++) w.solid('block', way.x, 9.6, way.z + i * 0.46, way.x + 2, way.up - d * (i + 1) / (m + 1), way.z + (i + 1) * 0.46, { uv: 2, surf: 'stone' }); } }
     // the rock over the passage where no road crosses it (between the gallery and the span)
-    { const zs = bridge.length ? Math.min(...bridge.map((b) => b[1])) : archZ0; if (zs > archZ0) { w.solid('rock', archX0, 9.6, archZ0, archX1, ROCK, zs, { uv: 6, grad: false }); w.skyCap(archX0, ROCK, archZ0, archX1, zs); } }
+    { const zs = bridge.length ? Math.min(...bridge.map((b) => b[1])) : archZ0; if (zs > archZ0) { w.solid('rock', archX0, 9.6, archZ0, archX1, ROCK, zs, { uv: 6, grad: false }); w.skyCap(archX0, ROCK, archZ0, archX1, zs); }
+      // (and on, in each column, to the road's own outer edge: that is a curve, and beside it the arch's top lay bare in a slot a metre wide, up to
+      // three deep, with rock on the one side and the road on the other - no way out of it)
+      const first = (x) => { let m = Infinity; for (const b of bridge) if (b[0] === x && b[1] < m) m = b[1]; return m; };
+      for (let x = Math.floor(archX0); x < archX1;) {
+        const z1 = first(x); let x2 = x + 1; while (x2 < archX1 && first(x2) === z1) x2++;
+        const a = Math.max(archX0, x), b = Math.min(archX1, x2); x = x2;
+        if (z1 > zs && z1 < Infinity) { w.solid('rock', a, 9.6, zs, b, ROCK, z1, { uv: 6, grad: false }); w.skyCap(a, ROCK, zs, b, z1); }
+      } }
     w.navLayers = 2;
     // ---- the bounds of the gallery (rock round it, a roof of rock) and the gates in its north wall
     H.perimeter(w, rng, W, D, { gates, h: 12, walls: false, beams: 0, stub: 3.5, southY: TOP });
@@ -113,6 +130,7 @@
     for (let phi = 0.3; phi < PHI - 0.5; phi += 0.11) {
       if (rng.chance(0.42)) continue; // (broken: gaps to drop through)
       const p = at(phi, 0.97);
+      if (way && Math.abs(p.x - way.x - 1) < 2.4 && Math.abs(p.z - way.z) < 2.2) continue; // (none at the head of the steps up from the arch)
       w.batch.geo('block', PG().box, Mx(p.x, p.y + 0.45, p.z, 0.5, 0.9, 1.9, 0, -p.a * 1, 0));
       // (solid its whole length: three short boxes along it, turned with it)
       const ca = Math.cos(p.a), sa = Math.sin(p.a), ex = 0.25 * Math.abs(ca) + 0.32 * Math.abs(sa), ez = 0.25 * Math.abs(sa) + 0.32 * Math.abs(ca);

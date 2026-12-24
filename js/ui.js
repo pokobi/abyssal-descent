@@ -1257,17 +1257,18 @@
   UI.title = function () {
     // (the records - clears, foes felled, runs - are read in the hall: the codex's 記録 page and the banners of the clears)
     // the run put aside last (the one the hall's lift would go on with: lobby.js L.refreshResume): 続きから, first and largest, straight into it
-    const rs = G.Lobby && G.Lobby.refreshResume ? G.Lobby.refreshResume() : 0, rd = rs ? G.game.loadRun(rs) : null;
+    // (busy: that run is being played in another tab - said on the button, which waits: tabs.js)
+    const rs = G.Lobby && G.Lobby.refreshResume ? G.Lobby.refreshResume() : 0, bs = rs ? 0 : G.save.data.settings.hallSlot | 0, busy = !!bs && G.Tabs.busy(bs), rd = rs ? G.game.loadRun(rs) : null;
     let cont = '';
     if (rd) {
       const cl = G.Classes && G.Classes.BY[rd.cls || (rd.run && rd.run.cls)], df = rd.run && rd.run.diff && G.Run.DIFFS[rd.run.diff.id] ? rd.run.diff : null;
       const line = [cl ? `${cl.icon} ${cl.name}` : '', df ? G.Run.label(df) : '', `エリア ${rd.area}`].filter(Boolean).join('・');
       cont = `<button class="btn primary t-cont" id="t-cont"><span class="t-cont-h">▶ 続きから</span><small class="t-cont-s">${U.esc(line)}</small></button>`;
-    }
+    } else if (busy) cont = `<button class="btn t-cont" id="t-cont" disabled><span class="t-cont-h">▶ 続きから</span><small class="t-cont-s">${G.Tabs.WHY}</small></button>`;
     const s = UI.screen(`<div class="title-wrap">
       <div class="title-logo">ABYSSAL DESCENT</div>
       <div class="title-jp">深 淵 降 下</div>
-      <div class="title-menu${rd ? ' has-cont' : ''}">
+      <div class="title-menu${cont ? ' has-cont' : ''}">
         ${cont}
         <button class="btn${rd ? '' : ' primary'}" id="t-enter">⬇️ 入る</button>
         <button class="btn" id="t-settings">⚙️ 設定</button>
@@ -1283,6 +1284,7 @@
     s.querySelector('#t-settings').onclick = () => { G.sfx.init(); G.sfx.ui('open'); UI.settings(() => UI.title()); };
     s.querySelector('#t-quit').onclick = () => { G.sfx.init(); G.sfx.ui('click'); G.game.quitGame(() => UI.title()); };
   };
+  G.on('tabs', () => { if (G.game && G.game.state === 'title' && document.getElementById('t-enter')) UI.title(); });
   // the screen left standing when ゲーム終了 cannot close the window (a plain browser tab: game.js GM.quitGame). back: 戻る
   UI.quitScreen = function (back) {
     const s = UI.screen(`<div class="panel quit-panel">${G.HallUI ? G.HallUI.title('power', 'ゲーム終了') : '<h2>ゲーム終了</h2>'}
@@ -1319,6 +1321,7 @@
     const opts = [];
     for (let i = 1; i <= GM.SLOTS; i++) {
       const tx = slotText(i);
+      if (G.Tabs.busy(i)) { opts.push({ icon: '♻', label: tx.label, sub: G.Tabs.WHY, disabled: true }); continue; }
       opts.push({ icon: '♻', label: tx.label, sub: `${tx.sub}　上書きして開始`, onPick: () => UI.choice('この記録を上書きしますか？', `${tx.label}（${tx.sub}）は消えます。`, [{ icon: '⚔️', label: '上書きして始める', onPick: () => cb(i) }, { icon: '↩', label: 'やめる', onPick: () => UI.slotForNew(cb, cancel) }], () => UI.slotForNew(cb, cancel)) });
     }
     opts.push({ icon: '↩', label: 'やめる', onPick: cancel });

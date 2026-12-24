@@ -6,7 +6,9 @@
 //  (d) every place the routes lead through has a direction to go in (js/world.js updateFlow and flowDir say the same at corners)
 //  (e) the foundry: from every bay there is a way back to the entrance (its stairs are not built over); a carriage takes you along
 //      without drawing you into what stands by its stop (js/field_foundry.js)
-//  (f) nothing on foot is set down where it could not walk out again (js/world.js leadsOut)
+//  (f) nothing on foot is set down where it could not walk out again (js/world.js leadsOut): a pit made for it; and the two fields that had
+//      such places (js/field_dusk.js, js/field_shaft.js) have ways out of them now
+//  (g) where a crate, a barrel or an urn stood and was broken, a foe may walk (js/world.js reachOpen)
 //   node tests/footing_test.js        (about 1.5 minutes)
 const path = require('path');
 const { serve, launch } = require('./coop/cdp');
@@ -98,11 +100,42 @@ const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 993
     }
 
     // ---------------- (f) no foe in a hole ----------------
+    // (a ring of wall 1.4 m high with a step up to it from outside: walked on to, dropped into, not walked out of)
+    const pit = await J(`
+      const w = __gen('grave', 3, 5137), W = w.Wn, flat = (i) => !w.nb[i] && w.reachMask[i] && Math.abs(w.nf[i]) < 0.05; let at = null;
+      for (let z = 4; z < w.Dn - 12 && !at; z++) for (let x = 4; x < W - 12 && !at; x++) { let ok = true; for (let b = 0; b < 8 && ok; b++) for (let a = 0; a < 7 && ok; a++) ok = flat((z + b) * W + x + a); if (ok) at = [x + 1 - w.xo, z + 1 - w.zo]; }
+      if (!at) return { at };
+      const [X, Z] = at, add = (x0, z0, x1, z1, y) => w.addCollider(x0, -0.5, z0, x1, y, z1); add(X, Z, X + 5, Z + 1, 1.4); add(X, Z + 4, X + 5, Z + 5, 1.4); add(X, Z + 1, X + 1, Z + 4, 1.4); add(X + 4, Z + 1, X + 5, Z + 4, 1.4); add(X + 1, Z + 5, X + 4, Z + 6, 0.7);
+      w.buildNav(); w.reachMask = w.reach(w.navIdx(w.spawn.x, w.spawn.z, w.spawn.y)); w.updateFlow(w.spawn.x, w.spawn.z, w.spawn.y);
+      const inPit = (x, z) => x > X + 1 && x < X + 4 && z > Z + 1 && z < Z + 4, rng = new G.RNG(5); let hole = 0, all = 0, no = 0, pit = 0, open = 0;
+      for (let i = 0; i < w.nf.length; i++) if (w.reachMask[i] && !w.nb[i] && w.npen[i] <= 0.4 && !(w.ndist[i] < Infinity)) hole++;
+      for (let k = 0; k < 400; k++) { const c = w.randomOpenCell(rng, (x, z, i) => w.reachMask[i]); if (c) { all++; if (!(w.ndist[c.i] < Infinity)) no++; } if (w.randomOpenCell(rng, (x, z, i) => w.reachMask[i] && inPit(x, z))) pit++; }
+      w.leadsOut = () => true; for (let k = 0; k < 40; k++) if (w.randomOpenCell(rng, (x, z, i) => w.reachMask[i] && inPit(x, z))) open++;
+      return { at, hole, all, no, pit, open };`);
+    check(pit.hole === 9 && pit.all > 300 && !pit.no && !pit.pit && pit.open > 0, `a pit walked into and not out of: nothing on foot set down in it (${JSON.stringify(pit)}; open: with nobody asking)`);
     for (const [f, n, seed] of [['dusk', 6, 4292], ['shaft', 5, 4195]]) {
       const r = await J(`
         const w = __gen('${f}', ${n}, ${seed}), rng = new G.RNG(5); w.updateFlow(w.spawn.x, w.spawn.z, w.spawn.y); let hole = 0, picked = 0, no = 0; for (let i = 0; i < w.nf.length; i++) if (w.reachMask[i] && !w.nb[i] && w.npen[i] <= 0.4 && !(w.ndist[i] < Infinity)) hole++;
         for (let k = 0; k < 400; k++) { const c = w.randomOpenCell(rng, (x, z, i) => w.reachMask[i]); if (!c) continue; picked++; if (!(w.ndist[c.i] < Infinity)) no++; } return { hole, picked, no };`);
-      check(r.hole > 0 && r.picked > 300 && !r.no, `${f}: nothing on foot set down where it could not walk out (${JSON.stringify(r)})`);
+      check(r.hole === 0 && r.picked > 300 && !r.no, `${f}: a way out of every place one can get to, and nothing on foot set down where there is none (${JSON.stringify(r)})`);
+    }
+
+    // ---------------- (g) where a crate stood ----------------
+    // (and a wall that was there when the area was made and is gone: one storey, and two whose plan is made anew, js/world.js navPatch)
+    for (const [f, n, seed] of [['grave', 4, 4195], ['dusk', 4, 4195]]) {
+      const r = await J(`
+        const w = __gen('${f}', ${n}, ${seed}), si = () => w.navIdx(w.spawn.x, w.spawn.z, w.spawn.y), x = w.spawn.x - 3, z = w.spawn.z - 6, c = w.addCollider(x, 0, z, x + 5, 3, z + 2), un = () => { const R = w.reach(si()); let k = 0; for (let i = 0; i < R.length; i++) if (R[i] !== w.reachMask[i]) k++; return k; };
+        w.buildNav(); w.reachMask = w.reach(si()); c.alive = false; w.removeCollider(c); const M = w.reachMask.slice(); w.navPatch(x, z, x + 5, z + 2); const off = un(); w.reachMask = M; return { layers: w.L, stood: un(), off };`);
+      check(r.stood > 5 && r.off === 0, `${f}: a wall gone, a foe may walk where it stood (${JSON.stringify(r)})`);
+    }
+    for (const [f, n, seed] of [['halls', 5, 4195], ['plant', 5, 4195], ['castle', 5, 4195], ['foundry', 4, 4098]]) {
+      const r = await J(`
+        const w = __gen('${f}', ${n}, ${seed}), was = G.world, s = w.navIdx(w.spawn.x, w.spawn.z, w.spawn.y), D = w.destructibles.filter((d) => d.alive && d.col), nb = w.nb.slice(), M = w.reachMask.slice(); let opened = 0, no = 0, more = 0; const at = [];
+        G.world = w; try { for (const d of D) G.combat.removeDestructibleSilent(d); const R = w.reach(s);
+          for (let i = 0; i < R.length; i++) { if (w.reachMask[i] && !R[i]) more++; if (!R[i] || w.nb[i]) continue; if (nb[i]) opened++; const q = __at(w, i); if (!w.reachMask[i] || !G.enemies.walkOk(q[0], q[2], w.nf[i])) { no++; if (at.length < 3) at.push(q); } }
+          for (let i = 0; i < M.length; i++) if (M[i] && !w.reachMask[i]) more++; } finally { G.world = was; }
+        return { things: D.length, layers: w.L, opened, no, more, at };`);
+      check(r.things > 3 && r.opened > 0 && !r.no && !r.more, `${f}: every place come open where a thing was broken is one a foe may walk on (${JSON.stringify(r)})`);
     }
     check(!p.errs.length, 'no page error ' + p.errs.slice(0, 3).join(' | '));
   } catch (e) { check(false, 'the test stopped: ' + (e.stack || e)); } finally { await ch.close(); srv.close(); }

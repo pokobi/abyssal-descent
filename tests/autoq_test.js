@@ -119,7 +119,8 @@ const HOOK = "window.__errs = []; window.addEventListener('error', (e) => { wind
 
     // 7. a look again with no room: stays down, the look is over
     await p.eval('G.AutoQ.debug.k = 40; 1'); await p.eval('G.AutoQ.restart(); 1');
-    await waitSt('apply', 180000); await nextArea(); await p.eval('G.AutoQ.debug.k = 6; 1');
+    // (no room whatever the view is: looking at a near wall in a small window, a strong card's frame is a third of a millisecond)
+    await waitSt('apply', 180000); await nextArea(); await p.eval('G.AutoQ.debug.k = 400; 1');
     const over = await waitSt('done', 180000);
     if (!over) console.log('      still ' + await p.eval("(() => { const GM = G.game, P = G.player, f = G.enemies.list.filter((e) => e.alive).map((e) => [e.def.id, Math.round(e.pos.distanceTo(P.pos))]); return JSON.stringify({ q: G.AutoQ.state(), state: GM.state, stage: GM.stage, area: GM.area, warming: !!GM._warming, moving: !!GM.transitioning, hidden: document.hidden, boss: !!(G.bosses && G.bosses.active), dead: !!P.dead, foes: f.length, near: f.sort((a, b) => a[1] - b[1]).slice(0, 4) }); })()"));
     check(over, 'the look again without room: done');

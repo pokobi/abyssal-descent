@@ -307,7 +307,8 @@ const KEY = 'abyssal_descent_save_v1';
     check(await p.eval("G.Lobby.active && G.Lobby.stations.some((s) => s.id === 'merit')"), 'the hall of descent: the 功績 table stands there');
     // the refund of the third card said in the hall (once, nothing open over it)
     await p.eval("(() => { const m = G.save.data.meta; m.back = 300; m.rev++; G.save.write(); window.__toasts = []; G.ui.clearScreen(); G.game.state = 'playing'; return 1; })()");
-    let saidH = false; for (let i = 0; i < 100 && !saidH; i++) { await sleep(250); saidH = await p.eval("!G.save.data.meta.back"); }
+    // (no hold of the pointer headless: the browser's no comes when it comes, and pauses the hall - put back to play each time, as the word waits for it)
+    let saidH = false; for (let i = 0; i < 100 && !saidH; i++) { await p.eval("if (G.game.state !== 'playing') { G.ui.clearScreen(); G.game.state = 'playing'; } 1"); await sleep(250); saidH = await p.eval("!G.save.data.meta.back"); }
     await sleep(700);
     const th = await J(p, "return window.__toasts.filter((x) => /秘伝の書の選択肢/.test(x));");
     check(saidH && th.length === 1, `the hall says the refund once (${th.join(' | ')}${saidH ? '' : 'not said: ' + await p.eval("JSON.stringify([G.game.state, +(G.game.time || 0).toFixed(1), !!(G.Lobby && G.Lobby.active), (G.ui.el.screens.firstChild || {}).className || '', window.__toasts.slice(-3)])")})`);

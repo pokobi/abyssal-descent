@@ -58,8 +58,11 @@ const only = process.argv.slice(2);
         // (and a way straight through between the two: walkable floor at its height and room for a body all along it. A railing or a low
         // wall between them that the foe could see over but not get past held it 3 m off - it pressed at it, its blow never reached you)
         const clear = (c) => { for (let t = 0.1; t < 0.95; t += 0.1) { const z = c.z - 6.5 * t; if (!walk(c.x, z, c.y) || !w.boxFree(c.x - 0.45, c.y + 0.3, z - 0.45, c.x + 0.45, c.y + 1.8, z + 0.45)) return false; } return true; };
+        // (and for the turnkey's locks, room about the player: it throws a key to each of three sides and does not begin with a wall nearer than
+        // some 2 m to one of them (fieldfoes_b.js K.lock) - by a wall it thrusts instead, but here the locks are asked for by name)
+        const room = (c) => '${attack}' !== 'lock' || [0, 1, 2, 3, 4, 5, 6, 7].every((i) => [1.2, 2.5].every((r) => { const x = c.x + Math.sin(i * Math.PI / 4) * r, z = c.z + Math.cos(i * Math.PI / 4) * r; return walk(x, z, c.y) && w.boxFree(x - 0.3, c.y + 0.3, z - 0.3, x + 0.3, c.y + 1.8, z + 0.3); }));
         let at = null;
-        for (let k = 0; k < 400 && !at; k++) { const c = w.randomOpenCell(GM.arng, (x, z, i) => !w.reachMask || w.reachMask[i]); if (!c) continue; const ahead = { x: c.x, y: c.y, z: c.z - 6.5 }; if (byDeep(c.x, c.z) || byDeep(ahead.x, ahead.z) || byDeep(c.x, c.z - 3.25) || !clear(c)) continue; const fy = w.floorBelow(ahead.x, c.y + 1.5, ahead.z); if (isFinite(fy) && Math.abs(fy - c.y) < 0.3 && w.boxFree(ahead.x - 0.8, fy + 0.1, ahead.z - 0.8, ahead.x + 0.8, fy + 2.5, ahead.z + 0.8) && walk(ahead.x, ahead.z - 0.4, fy) && walk(ahead.x, ahead.z + 0.4, fy) && w.groundAt(new THREE.Vector3(c.x, c.y + 0.5, c.z - 3), 0.3, 1) > -Infinity) at = [c, Object.assign(ahead, { y: fy })]; }
+        for (let k = 0; k < 1500 && !at; k++) { const c = w.randomOpenCell(GM.arng, (x, z, i) => !w.reachMask || w.reachMask[i]); if (!c) continue; const ahead = { x: c.x, y: c.y, z: c.z - 6.5 }; if (byDeep(c.x, c.z) || byDeep(ahead.x, ahead.z) || byDeep(c.x, c.z - 3.25) || !clear(c) || !room(c)) continue; const fy = w.floorBelow(ahead.x, c.y + 1.5, ahead.z); if (isFinite(fy) && Math.abs(fy - c.y) < 0.3 && w.boxFree(ahead.x - 0.8, fy + 0.1, ahead.z - 0.8, ahead.x + 0.8, fy + 2.5, ahead.z + 0.8) && walk(ahead.x, ahead.z - 0.4, fy) && walk(ahead.x, ahead.z + 0.4, fy) && w.groundAt(new THREE.Vector3(c.x, c.y + 0.5, c.z - 3), 0.3, 1) > -Infinity) at = [c, Object.assign(ahead, { y: fy })]; }
         if (!at) return JSON.stringify({ err: 'no spot' });
         P.pos.set(at[0].x, at[0].y + 0.05, at[0].z); P.vel.set(0, 0, 0); P.yaw = 0; P.hp = P.stats.maxHp;
         // (the one foe alone: a pack foe (野犬) brings a second of its kind about one time in two (fieldfoes.js spawn, def.pack) - that one,
@@ -83,8 +86,10 @@ const only = process.argv.slice(2);
         for (let i = 0; performance.now() - w0 < 60000; i++) { await sl(50); if (e.attackState && ((def.skills || ['${attack}']).includes(e.attackState.kind) || (e.attackState.m && e.attackState.m.id === '${attack}'))) attacked = true; if (own && !attacked && e._mv && !e.attackState) e._mv.force = '${attack}'; if (own && !attacked && !e.attackState && i % 20 === 19 && !def.flyer && Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) < 4) e.pos.set(at[1].x, at[1].y + 0.05, at[1].z); if (attacked && !e.attackState) ended = true; if (attacked && ended && gt() > 3 && ((G.game.run.dmgTaken || 0) > hp0 || '${attack}' === 'raise')) break; if (gt() >= 10 && !(attacked && !ended)) break; if (gt() >= 15) break; P.hp = P.stats.maxHp; P.invulnT = 0; }
         const others = G.enemies.list.filter((o) => o.alive && o !== e && o.raisedBy !== e).map((o) => o.def.id), took = (G.game.run.dmgTaken || 0) - hp0, raised = G.enemies.list.filter((o) => o.alive && o.raisedBy === e).length;
         const model = !!(e.model && e.model.group && e.model.hits && e.model.hits.length);
+        // (what it was doing, should it not have attacked)
+        const why = attacked ? undefined : { game: +gt().toFixed(1), wall: +((performance.now() - w0) / 1000).toFixed(1), warming: !!GM._warming, state: GM.state, foe: e.state, alive: e.alive, los: e.hasLOS, cd: +e.atkCd.toFixed(1), d: +Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z).toFixed(1), dy: +(e.pos.y - P.pos.y).toFixed(1), force: e._mv && e._mv.force, dead: P.dead };
         e.alive = false; e.remove && e.remove(); G.enemies.clear();
-        return JSON.stringify({ attacked, ended, took: Math.round(took), raised, others, model, h: e.height, r: e.radius });
+        return JSON.stringify({ attacked, ended, took: Math.round(took), raised, others, model, h: e.height, r: e.radius, why });
       })()`).then(JSON.parse);
       console.log(id, JSON.stringify(r));
       check(!r.err, `${id}: set up (${r.err || 'ok'})`);

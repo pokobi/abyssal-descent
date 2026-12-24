@@ -91,6 +91,8 @@ const OUT = process.env.OUT || '';
     // (every bead let go, to you or to a box)
     await p.eval("window.__bd = { me: 0, box: 0, landed: 0 }; (() => { const sp = G.combat.spawnPickup; G.combat.spawnPickup = function (k, pos, v, o) { const r = sp.apply(this, arguments); if (k === 'loot') { if (o && o.to) __bd.box++; else __bd.me++; const l = r.land; r.land = () => { __bd.landed++; if (l) l(); }; } return r; }; })(); 1");
     const C0 = await ev(`(() => { const ob = G.game.offerBuffs; G.game.offerBuffs = function () { window.__tb = window.__tb || performance.now(); return ob.apply(this, arguments); }; })(); HT.foes().forEach(HT.kill); window.__t0 = performance.now(); if (!G.game.areaCleared) G.game.clearArea();
+      // (what of the wait is not the game's own: the page paused - no hold of the pointer headless - or drawing nothing for a while on a busy machine)
+      window.__lost = 0; window.__due = G.game._rwDue ? G.game._rwDue.at - __t0 : -1; { let last = __t0; const f = () => { const n = performance.now(), d = n - last; last = n; if (window.__tb) return; if (G.game.state !== 'playing') __lost += d; else if (d > 100) __lost += d - 50; requestAnimationFrame(f); }; requestAnimationFrame(f); }
       return { owed: G.Haul.owed.length, pending: G.Haul.pending(), bag: HT.bagN() };`);
     check(C0.owed === 0 && C0.pending > 0 && C0.bag === 0, `let go at the clear, nothing is in the bag before it reaches you (${JSON.stringify(C0)})`);
     await sleep(550); // (no picture here: taking one holds the page up, and the boon choice's timing is measured)
@@ -126,8 +128,8 @@ const OUT = process.env.OUT || '';
     console.log('      big box', JSON.stringify(BG));
     check(BG.same && BG.added >= 400 && BG.rows > 12 && BG.floor === 0, `four hundred more all go in the same box, grown past twelve rows, none beside it (${JSON.stringify(BG)})`);
     // (the boon choice that came with the clear put away first, its timing kept for its own check below)
-    await p.until('!!window.__tb', 4000).catch(() => {});
-    const tbDt = await p.eval('(window.__tb || performance.now()) - __t0');
+    await p.until('!!window.__tb', 10000).catch(() => {});
+    const tbDt = await ev('return { ms: (window.__tb || performance.now()) - __t0, lost: __lost, due: __due, came: !!window.__tb }');
     await p.eval("G.ui.clearScreen(); G.game.rewardPending = null; G.game.state = 'playing'; 1");
     await p.eval(`(() => { const P = G.player, b = G.Haul.boxes.find((x) => x.mine); P.pos.set(b.pos.x, b.pos.y - 0.5, b.pos.z + 2.4); P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = -0.35; })(); 1`);
     await sleep(500);
@@ -160,8 +162,8 @@ const OUT = process.env.OUT || '';
     // things are counted in it)
     await p.eval("(() => { const b = G.Haul.boxes.find((x) => x.mine); if (b) { b.cont.items = []; b.cont.rows = 6; G.Inv.changed(b.cont); } })(); 1");
     // the boon choice: half a second, not 1.6
-    const dt = tbDt;
-    check(dt < 1500, `the boon choice comes soon after the clear (${Math.round(dt)} ms)`);
+    const dt = tbDt.ms - tbDt.lost;
+    check(tbDt.came && tbDt.due > 0 && tbDt.due < 1200 && dt < 1500, `the boon choice comes soon after the clear (${Math.round(dt)} ms, asked for after ${Math.round(tbDt.due)}; the page paused or held ${Math.round(tbDt.lost)} ms besides)`);
     await p.eval("G.ui.clearScreen(); G.game.rewardPending = null; G.game.state = 'playing'; 1");
     // ---- after the clear: a foe that falls is let go at once
     const D = await ev(`

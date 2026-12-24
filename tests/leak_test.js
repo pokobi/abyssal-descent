@@ -15,6 +15,9 @@ const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 988
   try {
     const p = await ch.page(`http://127.0.0.1:${PORT}/index.html?pc=1`); await p.booted(); await sleep(500);
     await p.eval('G.sfx.setVolume(0); window.__w = []; 1');
+    // (what the start leaves to be cut later, on the title - the foes' bodies, the classes' clothes: js/warmup.js W.later - all made first. Made
+    // bit by bit while the areas are counted, it was a pile that grew: once each, not once an area)
+    for (let k = 1; k;) k = await p.eval('(() => { const L = G.Warm.later, t = performance.now(); for (let k; (k = L.left()[0]) && performance.now() - t < 1000;) L.now(k); return L.left().length; })()');
     const now = async () => { await p.send('HeapProfiler.collectGarbage'); await sleep(300); await p.send('HeapProfiler.collectGarbage'); return JSON.parse(await p.eval('JSON.stringify({ geo: G.renderer.info.memory.geometries, tex: G.renderer.info.memory.textures, mb: Math.round(performance.memory.usedJSHeapSize / 1048576), old: __w.filter((r) => r.deref()).length })')); };
     for (const f of fields) for (const kind of ['combat', 'boss']) {
       // (the first of a kind also makes what is kept for the session: the count is from the second)

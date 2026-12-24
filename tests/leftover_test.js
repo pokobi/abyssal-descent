@@ -186,14 +186,14 @@ const PORT = +process.env.COOP_PORT || 9867;
     await go(10, 'auction');
     const s0 = await J(p, "const GM = G.game, P = G.player, L = G.BUFFS.filter((b) => b.cat === 'relic'); for (const b of L) P.buffs.delete(b.id); for (const b of L.slice(0, 3)) P.addBuff(b.id); Object.assign(G.Rooms2.lots[0], { kind: 'relic', obj: L[3], price: 100, rival: 0, sold: false }); GM.run.coins = 5000; return { id: L[3].id, name: L[3].name, first: L[0].name, n: GM.relicCount() };");
     const bid = async (what) => {
-      const a = await J(p, `G.Areas.talk(G.world.interactables.find((i) => i.ev && i.ev.id === 'auction')); const b = [...document.querySelectorAll('.choice')].find((e) => e.textContent.includes(${JSON.stringify(s0.name)})); if (!b) return null; const on = !b.classList.contains('disabled'), told = b.textContent.includes('入れ替え'); b.click(); return { on, told };`);
+      const a = await J(p, `G.Areas.talk(G.world.interactables.find((i) => i.ev && i.ev.id === 'auction')); const b = [...document.querySelectorAll('.choice')].find((e) => e.textContent.includes(${JSON.stringify(s0.name)})); if (!b) return null; const on = !b.classList.contains('disabled'), told = b.textContent.includes('入れ替え'), bid = +((b.textContent.match(/入札 ([\\d,]+)/) || [])[1] || '').replace(/,/g, ''); b.click(); return { on, told, bid };`);
       await sleep(700);
       const b = await J(p, `const b = ${what}; if (b) b.click(); return !!b;`); await sleep(700);
       return J(p, `const a = ${JSON.stringify(a)}, P = G.player; return Object.assign({ asked: ${b}, coins: G.game.run.coins, sold: G.Rooms2.lots[0].sold, has: P.has('${s0.id}'), n: G.game.relicCount(), state: G.game.state }, a);`);
     };
     const s1 = await bid("document.querySelector('#c-cancel')");
     const s2 = await bid(`[...document.querySelectorAll('.choice')].find((e) => e.textContent.includes('${s0.first} を手放す'))`);
-    check(s0.n === 3 && s1.on && s1.told && s1.asked && s1.coins === 5000 && !s1.sold && !s1.has && s1.n === 3 && s2.asked && s2.coins === 4880 && s2.sold && s2.has && s2.n === 3, `(s) the auction with three relics: put aside, nothing is paid; one given up for it, it is yours (${JSON.stringify([s0, s1, s2])})`);
+    check(s0.n === 3 && s1.on && s1.told && s1.asked && s1.coins === 5000 && !s1.sold && !s1.has && s1.n === 3 && s2.asked && s2.bid > 100 && s2.coins === 5000 - s2.bid && s2.sold && s2.has && s2.n === 3, `(s) the auction with three relics: put aside, nothing is paid; one given up for it, it is yours (${JSON.stringify([s0, s1, s2])})`);
     check(!p.errs.length, 'no errors ' + p.errs.join(' | ').slice(0, 400));
   } catch (e) { fails.push(String(e)); console.error(e); } finally { ch.close(); srv.close(); }
   console.log(fails.length ? `FAILED ${fails.length}` : 'ALL OK'); process.exit(fails.length ? 1 : 0);

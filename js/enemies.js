@@ -1317,6 +1317,8 @@
     decideMove(tgt, toT, distH, dt) {
       const def = this.def, ai = def.ai, w = G.world;
       const out = { x: 0, z: 0 };
+      // (risen for a dive that was cut short - a stun, ice: back down to where it hovers. The crow stayed 7 m up, out of its own pecks' reach)
+      if (this.flyer && this.alt > 5) this.alt = Math.max(5, this.alt - dt * 3);
       const flow = (o) => {
         // strata fields: flyers follow the air routes (open air across the chasm, between the slabs of the storeys)
         if (this.flyer && w.navLayers > 1) {
@@ -1366,6 +1368,8 @@
         const l = distH || 1;
         if (distH > 6) { out.x = toT.x / l; out.z = toT.z / l; }
         else { out.x = -toT.z / l; out.z = toT.x / l; out.speed = this.speed * 0.6; }
+        // (right over your head: outward, or it hung there, too near for its dive and too high to peck)
+        if (distH < 2.5) { const k = distH > 0.05 ? 1 / l : 0; out.x = out.x * 0.5 - toT.x * k; out.z = out.z * 0.5 - (k ? toT.z * k : 1); }
         return out;
       }
       // melee / flank

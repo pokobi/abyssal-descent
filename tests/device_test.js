@@ -53,7 +53,7 @@ const FIELDS = { hamlet: 'bell', dusk: 'pillar', castle: 'oil', flooded: 'sluice
     const ev = async (js) => JSON.parse(await p.eval(`JSON.stringify((() => { ${js} })())`));
 
     // ================================================================ 1. building, area after area
-    const AREAS = [2, 3, 4, 5, 6, 8, 9, 10];
+    const AREAS = [2, 3, 4, 5, 6, 8, 9, 10], first = {}; // (first: the first of them a field's device stands in)
     for (const [field, kind] of Object.entries(FIELDS)) {
       const r = await ev(`
         const out = [];
@@ -83,9 +83,9 @@ const FIELDS = { hamlet: 'bell', dusk: 'pillar', castle: 'oil', flooded: 'sluice
           out.push({ n, c: gs.length, inside, reach, clear });
         }
         return out;`);
-      const tot = r.reduce((a, b) => a + b.c, 0), areasWith = r.filter((x) => x.c > 0).length;
+      const tot = r.reduce((a, b) => a + b.c, 0), areasWith = r.filter((x) => x.c > 0).length; first[field] = (r.find((x) => x.c > 0) || {}).n;
       console.log(`     ${field}: ${r.map((x) => `${x.n}:${x.c}`).join(' ')}`);
-      const min = { bell: [1, 8], pillar: [2, 8], oil: [1, 6], sluice: [1, 7], crucible: [1, 7], gale: [1, 7], gate: [2, 8] }[kind];
+      const min = { bell: [1, 8], pillar: [2, 8], oil: [1, 6], sluice: [1, 7], crucible: [1, 6], gale: [1, 7], gate: [2, 8] }[kind];
       check(r.every((x) => x.c >= (kind === 'bell' || kind === 'pillar' ? 1 : 0)) && areasWith >= min[1] && tot >= areasWith * min[0], `${field}: the ${kind} is built in ${areasWith}/${r.length} areas (${tot} in all)`);
       if (kind === 'gate') {
         check(r.every((x) => x.bad === 0), `${field}: every gate starts open, 3 m wide`);
@@ -95,6 +95,12 @@ const FIELDS = { hamlet: 'bell', dusk: 'pillar', castle: 'oil', flooded: 'sluice
         check(r.every((x) => x.reach === x.c), `${field}: you can get to where you work it (${r.map((x) => x.reach + '/' + x.c).join(' ')})`);
         check(r.every((x) => x.clear === x.c), `${field}: what it reaches is kept clear (${r.map((x) => x.clear + '/' + x.c).join(' ')})`);
       }
+    }
+    // (the crucible hangs over a low bay of the middle rows with no stair in it, and a few areas have none such - 6 to 8 of any eight have one,
+    // js/field_foundry.js: how many of them in forty more, made and not entered)
+    {
+      const r = await ev(`let n = 0, w1 = 0; const f0 = G.Run.field; G.Run.field = () => 'foundry'; try { for (let s = 0; s < 5; s++) for (const a of ${JSON.stringify(AREAS)}) { const w = G.LevelGen.generate(a, ((s * 7919 + 13) ^ G.U.hashStr('area' + a + 'combat')) >>> 0, { gates: 3, kind: 'combat' }); n++; if ((w.gims || []).some((g) => g.kind === 'crucible')) w1++; } } finally { G.Run.field = f0; } return { n, w1 };`);
+      check(r.n === 40 && r.w1 >= 32, `foundry: a crucible in ${r.w1} of ${r.n} more areas (32 at least)`);
     }
     const errs0 = await ev('return window.__errs.slice()');
     check(!errs0.length, 'no errors while building ' + errs0.slice(0, 2).join(' | '));
@@ -198,7 +204,7 @@ const FIELDS = { hamlet: 'bell', dusk: 'pillar', castle: 'oil', flooded: 'sluice
     }
     // the crucible: what it lands on burns (35 %), not past its circle; you in it take a fifth and burn; the pool burns you
     {
-      await ev("T.enter('foundry', 2); G.game.dev.god = false; return 1");
+      await ev(`T.enter('foundry', ${first.foundry}); G.game.dev.god = false; return 1`);
       const g = await ev("const g = G.Gim.list.find((g) => g.kind === 'crucible'); return { x: g.x, y: g.y, z: g.z, imp: g.imp }");
       await ev(`window.F = T.foes([[${g.imp.x + 0.6}, 0, ${g.imp.z}], [${g.imp.x}, 0, ${g.imp.z + 4.4}]]); T.me(${g.imp.x - 1.5}, 0, ${g.imp.z - 0.8}); return 1`);
       const hp0 = await ev('return G.player.hp / G.player.stats.maxHp');
@@ -330,7 +336,7 @@ const FIELDS = { hamlet: 'bell', dusk: 'pillar', castle: 'oil', flooded: 'sluice
       check(c.every((g) => g.used && g.oil), `save: tipped cauldrons come back tipped, their oil still on the ground (${c.length})`);
       const f = await one('flooded', 3, 1.2);
       check(f.length && f.every((g) => g.used && g.gate), `save: opened sluices come back open (${f.length})`);
-      const u = await one('foundry', 3, 1.5);
+      const u = await one('foundry', first.foundry, 1.5);
       check(u.length && u.every((g) => g.used && g.tip), `save: spilt crucibles hang spilt (${u.length})`);
       const b = await one('hamlet', 4, 0.5);
       check(b.length === 1 && b[0].used, 'save: a rung bell stays rung');

@@ -26,6 +26,8 @@ const LIMIT = +(process.env.CLEAR_SECS || 150);
     await p.eval(`(() => {
       window.__W = { bad: [], stuck: [], jump: 0, jumpEx: '', hurt: 0 };
       const seen = new Map(), E = G.enemies, upd = E.update;
+      // (where one is, as the ground plan has it)
+      const cell = (q) => { const w = G.world, i = w.navIdx(q.x, q.z, q.y); return i < 0 ? 'off the plan' : 'cell ' + (i % w.N) + (w.L > 1 ? '/' + ((i / w.N) | 0) : '') + ' floor ' + w.nf[i].toFixed(2) + (w.nb[i] ? ' shut' : '') + (w.reachMask && w.reachMask[i] ? ' reached' : ' not reached') + ', under it ' + w.floorBelow(q.x, q.y + 0.3, q.z).toFixed(2); };
       E.update = function (dt) {
         const before = new Map(); for (const e of E.list) if (e.alive) before.set(e, e.pos.clone());
         const hp0 = E.list.reduce((s, e) => s + (e.alive ? e.hp : 0), 0), n0 = E.list.filter((e) => e.alive).length;
@@ -38,9 +40,11 @@ const LIMIT = +(process.env.CLEAR_SECS || 150);
           const blinker = e.def.blink || e.def.variant === 'shadow' || (e.mut && e.mut.blink); // (their own sidestep / the mutation's blink: a move of theirs, not a warp to you)
           if (b && !blinker) { const step = Math.hypot(e.pos.x - b.x, e.pos.z - b.z); if (step > window.__W.jump) { window.__W.jump = step; window.__W.jumpEx = G.world.field + ' ' + e.def.name + ' ' + step.toFixed(2) + 'm in ' + dt.toFixed(3) + ' s @' + b.x.toFixed(1) + ',' + b.y.toFixed(1) + ',' + b.z.toFixed(1) + ' -> ' + e.pos.x.toFixed(1) + ',' + e.pos.y.toFixed(1) + ',' + e.pos.z.toFixed(1) + ' atk ' + (e.attackState && e.attackState.kind) + ' st ' + e.state; } }
           const onMover = (G.world.movers || []).some((m) => { const c = m.col; return e.pos.x > c.x0 - 0.3 && e.pos.x < c.x1 + 0.3 && e.pos.z > c.z0 - 0.3 && e.pos.z < c.z1 + 0.3 && Math.abs(e.pos.y - c.y1) < 0.3; }); // (riding a foundry's moving platform: you can ride it too)
-          const ok = onMover || (e.flyer ? E.airOk(e.pos.x, e.pos.z) : E.walkOk(e.pos.x, e.pos.z, e.pos.y));
+          // (one off the ground, a slime in its hop: by the floor it is over. The top of a rail beside it, come within a step of its feet, is no floor it stands on)
+          const under = G.world.floorBelow(e.pos.x, e.pos.y + 0.3, e.pos.z), fy = under > -50 && under < e.pos.y ? under : e.pos.y;
+          const ok = onMover || (e.flyer ? E.airOk(e.pos.x, e.pos.z) : E.walkOk(e.pos.x, e.pos.z, fy));
           let r = seen.get(e); if (!r || r.w !== G.world) { r = { w: G.world, p: e.pos.clone(), t: GM.time, noted: false, bad: false }; seen.set(e, r); }
-          if (!ok && !r.bad) { r.bad = true; window.__W.bad.push(G.world.field + ' ' + e.def.name + (e.flyer ? '(飛)' : '') + ' @' + e.pos.x.toFixed(1) + ',' + e.pos.y.toFixed(1) + ',' + e.pos.z.toFixed(1) + (b ? ' from ' + b.x.toFixed(1) + ',' + b.y.toFixed(1) + ',' + b.z.toFixed(1) : ' (new: no earlier place)') + ' age ' + (GM.time - (e.bornT || 0)).toFixed(1) + ' split ' + !!e.splitFrom); }
+          if (!ok && !r.bad) { r.bad = true; window.__W.bad.push(G.world.field + ' ' + e.def.name + (e.flyer ? '(飛)' : '') + ' @' + e.pos.x.toFixed(1) + ',' + e.pos.y.toFixed(1) + ',' + e.pos.z.toFixed(1) + (b ? ' from ' + b.x.toFixed(1) + ',' + b.y.toFixed(1) + ',' + b.z.toFixed(1) : ' (new: no earlier place)') + ' age ' + (GM.time - (e.bornT || 0)).toFixed(1) + ' split ' + !!e.splitFrom + ' | ' + cell(e.pos) + (b ? ' | before: ' + cell(b) : '') + ' | ' + e.state + ' ' + (e.attackState ? e.attackState.kind : '')); }
           if (e.pos.distanceTo(r.p) > 0.6) { r.p.copy(e.pos); r.t = GM.time; }
           else if (!r.noted && GM.time - r.t > 20 && Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) > 8) { r.noted = true; window.__W.stuck.push(G.world.field + ' ' + e.def.name + ' still 20 s @' + e.pos.x.toFixed(1) + ',' + e.pos.y.toFixed(1) + ',' + e.pos.z.toFixed(1) + ' sees you ' + !!e.hasLOS + ' aware ' + !!e.aware); }
         }

@@ -11,7 +11,8 @@ const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
 const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 9887;
 const OFF = process.argv.includes('--off'), only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
-// [foe, move, how far from it you stand, o]. o: at 'spot' (it bursts where you stood: you a step on from there, off m: clear of the turnkey's chains), h (the ledge, m), back (a wall behind
+// [foe, move, how far from it you stand, o]. o: at 'spot' (it bursts where you stood: you a step on from there, off m: clear of the turnkey's chains; full: with all its keys
+// that far from the middle, m - nearer in where there is a wall, their chains come to you there, on your side of the thin wall), h (the ledge, m), back (a wall behind
 // the foe, to leap from), turned (its back to you), over (it comes over any wall: a roof on it as well)
 const LIST = [
   ['spider_normal', 'pounce', 2.4], ['hound_normal', 'lunge', 2.4], ['hound_normal', 'runbite', 6.5], ['skeleton_normal', 'slash', 1.7], ['skeleton_normal', 'stepthrust', 3.4],
@@ -23,7 +24,7 @@ const LIST = [
   ['ff_voidray', 'sting', 4], ['ff_voidray', 'shadowpass', 8, { over: true }], ['ff_hookwraith', 'whirl', 3], ['ff_slag', 'slagslam', 2.6], ['ff_slag', 'spatter', 8, { at: 'spot' }],
   ['ff_bonecrawler', 'leap', 6, { back: 1.4 }], ['ff_bonecrawler', 'crawl', 7], ['ff_crow', 'peck', 3], ['ff_dog', 'bite', 1.8], ['ff_ghoul', 'rake', 2.1], ['ff_robber', 'dirt', 3],
   ['ff_robber', 'lantern', 8, { at: 'spot' }], ['ff_leech', 'slime', 7, { at: 'spot' }], ['ff_stoker', 'ladle', 8, { at: 'spot' }], ['ff_stoker', 'cinders', 2.4], ['ff_turnkey', 'keythrust', 1.9],
-  ['ff_turnkey', 'lock', 7, { at: 'spot', off: 0.8 }], ['ff_vulture', 'divebomb', 7, { at: 'spot' }], ['ff_scarecrow', 'reap', 2.4], ['ff_drowned', 'grab', 2.2], ['ff_rimewraith', 'frostrun', 6],
+  ['ff_turnkey', 'lock', 7, { at: 'spot', off: 0.8, full: 2.95 }], ['ff_vulture', 'divebomb', 7, { at: 'spot' }], ['ff_scarecrow', 'reap', 2.4], ['ff_drowned', 'grab', 2.2], ['ff_rimewraith', 'frostrun', 6],
   ['ff_pikeman', 'lancecharge', 6, { h: 1 }], ['ff_pikeman', 'thrusts', 2.6], ['ff_prisoner', 'sweep', 2], ['ff_prisoner', 'ball', 6, { at: 'spot' }], ['ff_orebeetle', 'oreroll', 7],
   ['ff_orebeetle', 'oreshed', 2.8, { at: 'spot' }], ['ff_icewarden', 'fists', 2.2, { h: 0.2 }], ['ff_knight', 'shieldpush', 2.6], ['ff_knight', 'wheel', 2.6, { turned: true }], ['ff_rockwarden', 'rollrock', 9], ['ff_jailer', 'shove', 1.35],
   ['ff_lost', 'clutch', 1.6], ['ff_lost', 'topple', 4], ['ff_wiring', 'floorarc', 6], ['ff_wiring', 'lash', 2],
@@ -61,7 +62,7 @@ function setup(off) {
     else if (kind === 'low') box(p.clone().addScaledVector(d, -0.5), d, 0.08, 1.5, y - 0.5, y + 0.45);
     else if (kind === 'edge') { const h = o.h || 0.4; box(p.clone().addScaledVector(d, 0.6), d, 0.95, 1.5, y - 0.5, y + h); p.y = y + h; }
   };
-  FT.go = (id, move, D, kind, o) => {
+  FT.go = (id, move, D, kind, o, n) => {
     const r = { begun: false, hit: 0, errs: [], d: 0 }; clean(); const q = place(D + 3), d = q.d; r.l = q.l;
     const def = G.ENEMY_BY_ID[id]; if (!def) return Object.assign(r, { errs: ['no such foe'] });
     try {
@@ -74,6 +75,8 @@ function setup(off) {
       for (let i = 0; i < 900 && s.force; i++) { put(); e.pos.x = at.x; e.pos.z = at.z; e.atkCd = 0; face(o.turned ? -1 : 1); step(1); }
       if (s.force) return r; r.begun = true;
       step(4); let p = stand.clone();
+      // (a wall about the place we know of, not one of ours, had them nearer in: the same again somewhere else)
+      if (o.full) { const A = e.attackState || {}; if (!A.p || A.p.some((q) => Math.hypot(q.x - A.c.x, q.z - A.c.z) < o.full)) { if ((n = n || 0) > 11) return Object.assign(r, { errs: ['no place with room for its keys'] }); Q = null; return FT.go(id, move, D, kind, o, n + 1); } }
       if (o.at === 'spot') { const A = e.attackState || {}, c = A.c || (A.L && A.L[0]) || (A.spots && A.spots[0]) || stand; p = V(c.x, q.p.y, c.z).addScaledVector(d, o.off || 1.05); }
       between(kind, p, d, o); hits = 0;
       for (let i = 0; i < 60 * 7; i++) { P.pos.copy(p); P.vel.set(0, 0, 0); P.pullT = P.dragT = 0; if (!e.alive) break; e.atkCd = Math.max(e.atkCd, 1); step(1); if (!e.attackState && !s.i) break; }

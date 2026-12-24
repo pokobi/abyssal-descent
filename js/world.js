@@ -1755,10 +1755,15 @@
     // exactly as buildNav does it, and the clearance penalty around them (single-storey areas only)
     navPatch(x0, z0, x1, z1) {
       // (a field of two layers that has things changing the ground, w.navRebuild: the whole grid is worked out again)
-      if (this.nf && this.L !== 1 && this.navRebuild) { this.buildNav(); this._vn = null; return; }
+      if (this.nf && this.L !== 1 && this.navRebuild) {
+        const nb = this.nb, nf = this.nf; this.buildNav(); this._vn = null; if (nb.length !== this.nb.length) return;
+        const open = []; for (let i = 0; i < nb.length; i++) if (!this.nb[i] && (nb[i] || nf[i] !== this.nf[i])) open.push(i);
+        if (open.length) this.reachOpen(open); return;
+      }
       if (!this.nf || this.L !== 1) return;
       const W = this.Wn, D = this.Dn, xo = this.xo, zo = this.zo, tmp = [];
       const ax = Math.max(0, Math.floor(x0) + xo), bx = Math.min(W - 1, Math.floor(x1) + xo), az = Math.max(0, Math.floor(z0) + zo), bz = Math.min(D - 1, Math.floor(z1) + zo);
+      let open = null;
       for (let z = az; z <= bz; z++) for (let x = ax; x <= bx; x++) {
         const i = z * W + x, cx = x - xo + 0.5, cz = z - zo + 0.5;
         tmp.length = 0;
@@ -1778,6 +1783,7 @@
         tmp.length = 0;
         this.query(cx - 0.32, floor + 0.85, cz - 0.32, cx + 0.32, floor + 1.9, cz + 0.32, tmp);
         this.nb[i] = tmp.some((c) => !c.navIgnore) || (this.nbk && this.nbk[i]) ? 1 : 0;
+        if (!this.nb[i]) (open = open || []).push(i);
       }
       for (let z = Math.max(0, az - 1); z <= Math.min(D - 1, bz + 1); z++) for (let x = Math.max(0, ax - 1); x <= Math.min(W - 1, bx + 1); x++) {
         const n = z * W + x; if (this.nf[n] === -Infinity) continue;
@@ -1790,6 +1796,30 @@
         this.npen[n] = p;
       }
       if (this.nfe) this.navEdges(ax - 1, az - 1, bx + 1, bz + 1);
+      if (open) this.reachOpen(open);
+    }
+    // cells changed since the area was made and open now (a crate broken, a wall or a pillar gone): those one can step into from where one could
+    // already get to are places one can get to as well, and so is what lies behind them (reachMask, as reach() finds it). Left out of it, no
+    // foe set foot where a crate had stood (enemies.js E.walkOk)
+    reachOpen(cells) {
+      const M = this.reachMask; if (!M || M.length !== this.nf.length) return;
+      const W = this.Wn, D = this.Dn, N = this.N, q = [], X = [1, -1, 0, 0], Z = [0, 0, 1, -1];
+      const from = (n) => {
+        const c = n % N, x = c % W, z = (c / W) | 0;
+        for (let k = 0; k < 4; k++) {
+          const ax = x + X[k], az = z + Z[k]; if (ax < 0 || az < 0 || ax >= W || az >= D) continue;
+          for (let l = 0; l < this.L; l++) { const a = l * N + az * W + ax; if (this.nf[a] === -Infinity) break; if (M[a] && this.land(a, c) === n && this.canStep(a, n)) return true; }
+        }
+        return false;
+      };
+      for (const i of cells) if (!M[i] && !this.nb[i] && from(i)) { M[i] = 1; q.push(i); }
+      while (q.length) {
+        const a = q.pop(), c = a % N, x = c % W, z = (c / W) | 0;
+        for (let k = 0; k < 4; k++) {
+          const bx = x + X[k], bz = z + Z[k]; if (bx < 0 || bz < 0 || bx >= W || bz >= D) continue;
+          const b = this.land(a, bz * W + bx); if (b >= 0 && !M[b] && this.canStep(a, b)) { M[b] = 1; q.push(b); }
+        }
+      }
     }
     // a low fence, a railing, a low wall standing on the line between two cell centres, so in neither cell's middle: the grid let a walker
     // step across, its body (enemies.js pushOut, from 0.6 m over its feet) was stopped there, and it pressed at it for good. nfe[n] bit d:

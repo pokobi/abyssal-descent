@@ -78,6 +78,8 @@ window.__wt = (function () {
       G.ui.update = function () { if (once && performance.now() > armAt) { once = false; const t = performance.now(); while (performance.now() - t < 160) { /* busy */ } } return u.apply(this, arguments); };
       G.Perf.enable();
       await new Promise((r) => setTimeout(r, 4000));
+      // (and on until that frame has been and the ones after it: a page held for seconds by a busy machine gets to it only then)
+      for (let i = 0, k = 0; i < 3000 && k < 10; i++) { await new Promise((r) => requestAnimationFrame(r)); if (!once) k++; }
       const rep = G.Perf.report(); G.Perf.disable(); G.ui.update = u;
       return JSON.stringify({ rep, spikes: G.Perf.spikes.map((k) => [Math.round(k.iv), Math.round(k.js), k.top]) });
     })()`));

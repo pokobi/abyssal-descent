@@ -880,19 +880,24 @@
     if (d.mesh) { d.mesh.position.x += U.rand(-0.03, 0.03); d.mesh.position.z += U.rand(-0.03, 0.03); }
     if (d.hp <= 0) C.breakDestructible(d);
   };
-  // restore helper: remove an already-broken object without effects or loot
-  C.removeDestructibleSilent = function (d) {
-    if (!d.alive) return;
-    d.alive = false; G.world.removeCollider(d.col); if (d.mesh) { G.world.group.remove(d.mesh); G.world.broken.push(d.mesh); }
-    const W = G.world;
+  // what stood in the cells about it is gone: they are open to walk, and count as reached where they can be walked to
+  function reopen(d) {
+    const W = G.world, open = [];
     for (let z = Math.floor(d.col.z0) - 1; z <= Math.ceil(d.col.z1); z++) for (let x = Math.floor(d.col.x0) - 1; x <= Math.ceil(d.col.x1); x++) {
       const i0 = W.navIdx(x + 0.5, z + 0.5); if (i0 < 0) continue;
       for (let k = 0; k < (W.L || 1); k++) {
         const i = i0 + k * W.N; if (W.nf[i] === -Infinity || (W.nhz && W.nhz[i]) || (W.nbk && W.nbk[i])) continue;
         const a = W.query(x + 0.5 - 0.32, W.nf[i] + 0.85, z + 0.5 - 0.32, x + 0.5 + 0.32, W.nf[i] + 1.9, z + 0.5 + 0.32);
-        W.nb[i] = a.length ? 1 : 0;
+        const shut = W.nb[i]; W.nb[i] = a.length ? 1 : 0; if (shut && !W.nb[i]) open.push(i);
       }
     }
+    if (open.length) W.reachOpen(open);
+  }
+  // restore helper: remove an already-broken object without effects or loot
+  C.removeDestructibleSilent = function (d) {
+    if (!d.alive) return;
+    d.alive = false; G.world.removeCollider(d.col); if (d.mesh) { G.world.group.remove(d.mesh); G.world.broken.push(d.mesh); }
+    reopen(d);
   };
   C.breakDestructible = function (d) {
     if (!d.alive) return;
@@ -903,16 +908,7 @@
     G.fx.debris(d.pos, d.mat === 'ceramic' ? mats.ceramic : mats.wood, d.type === 'urn' ? 10 : 12, d.type === 'urn' ? 0.12 : 0.2, 6);
     G.fx.dust(d.pos, null, 0x7a6a50, 6);
     G.sfx.breakObj(d.pos, d.mat);
-    // re-open nav cells
-    const W = G.world;
-    for (let z = Math.floor(d.col.z0) - 1; z <= Math.ceil(d.col.z1); z++) for (let x = Math.floor(d.col.x0) - 1; x <= Math.ceil(d.col.x1); x++) {
-      const i0 = W.navIdx(x + 0.5, z + 0.5); if (i0 < 0) continue;
-      for (let k = 0; k < (W.L || 1); k++) {
-        const i = i0 + k * W.N; if (W.nf[i] === -Infinity || (W.nhz && W.nhz[i]) || (W.nbk && W.nbk[i])) continue;
-        const a = W.query(x + 0.5 - 0.32, W.nf[i] + 0.85, z + 0.5 - 0.32, x + 0.5 + 0.32, W.nf[i] + 1.9, z + 0.5 + 0.32);
-        W.nb[i] = a.length ? 1 : 0;
-      }
-    }
+    reopen(d);
     const mul = P.has('e_destroy') ? 2 : 1;
     if (d.explosive) {
       setTimeout(() => C.explode(d.pos.clone(), 5, C.scale(140), { src: 'explosion', hurtsPlayer: false }), 60);

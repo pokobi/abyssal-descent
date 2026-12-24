@@ -68,6 +68,12 @@ const PORT = +process.env.COOP_PORT || 9401;
     check(true, 'the second form begins on the guest');
     await g.until('G.bosses.active.stage2 === true', 40000);
     await h.until('G.bosses.active.stage2 === true', 20000);
+    // (nothing of its own from here on: one time in four its first attack was the gravity reversal, which has the host in the air as it is
+    // looked at below; the floor, the vortices and the constructs on their own clocks are held too. One begun already is put away, and a lift
+    // of the reversal under way seen out: only the lift of the change of form is asked after)
+    await h.until('G.bosses.active.state === "fight"', 15000).catch(() => {});
+    await h.eval('(() => { const b = G.bosses.active; if (b.act) b.end(99); Object.assign(b, { cd: 99, segT: 99, bhT: 99, conCd: 99, conT: 99 }); })(); 1');
+    await h.until('!G.bosses.active.lift', 10000).catch(() => {});
     await sleep(3000);
     check(await g.eval('G.player.pos.y > 100'), 'the guest was carried up to the sky floor ' + await g.eval('Math.round(G.player.pos.y)'));
     // the host: up there too, and let go - not carried on upwards (host.js BS.update)

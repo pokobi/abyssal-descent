@@ -42,7 +42,9 @@ const LIMIT = +(process.env.CLEAR_SECS || 150);
           const onMover = (G.world.movers || []).some((m) => { const c = m.col; return e.pos.x > c.x0 - 0.3 && e.pos.x < c.x1 + 0.3 && e.pos.z > c.z0 - 0.3 && e.pos.z < c.z1 + 0.3 && Math.abs(e.pos.y - c.y1) < 0.3; }); // (riding a foundry's moving platform: you can ride it too)
           // (one off the ground, a slime in its hop: by the floor it is over. The top of a rail beside it, come within a step of its feet, is no floor it stands on)
           const under = G.world.floorBelow(e.pos.x, e.pos.y + 0.3, e.pos.z), fy = under > -50 && under < e.pos.y ? under : e.pos.y;
-          const ok = onMover || (e.flyer ? E.airOk(e.pos.x, e.pos.z) : E.walkOk(e.pos.x, e.pos.z, fy));
+          // (up on something you can jump on to from where you can walk to, 1.2 m at the most - the parapet round a stair well: you reach it there)
+          const hopUp = () => { const w = G.world, M = w.reachMask; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const i = w.navIdx(e.pos.x + dx, e.pos.z + dz, e.pos.y), d = i < 0 ? 0 : e.pos.y - w.nf[i]; if (M && M[i] && !w.nb[i] && d > 0.3 && d < 1.2) return true; } return false; };
+          const ok = onMover || (e.flyer ? E.airOk(e.pos.x, e.pos.z) : E.walkOk(e.pos.x, e.pos.z, fy) || hopUp());
           let r = seen.get(e); if (!r || r.w !== G.world) { r = { w: G.world, p: e.pos.clone(), t: GM.time, noted: false, bad: false }; seen.set(e, r); }
           if (!ok && !r.bad) { r.bad = true; window.__W.bad.push(G.world.field + ' ' + e.def.name + (e.flyer ? '(飛)' : '') + ' @' + e.pos.x.toFixed(1) + ',' + e.pos.y.toFixed(1) + ',' + e.pos.z.toFixed(1) + (b ? ' from ' + b.x.toFixed(1) + ',' + b.y.toFixed(1) + ',' + b.z.toFixed(1) : ' (new: no earlier place)') + ' age ' + (GM.time - (e.bornT || 0)).toFixed(1) + ' split ' + !!e.splitFrom + ' | ' + cell(e.pos) + (b ? ' | before: ' + cell(b) : '') + ' | ' + e.state + ' ' + (e.attackState ? e.attackState.kind : '')); }
           if (e.pos.distanceTo(r.p) > 0.6) { r.p.copy(e.pos); r.t = GM.time; }

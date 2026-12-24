@@ -1563,7 +1563,9 @@
     const pool = enemyPool(n);
     const def = opts.def || r.weighted(pool, (p) => p[1])[0];
     // opts.at: a fixed spot (a spawn grave) instead of a random open cell
-    const c = opts.at ? { x: opts.at.x, y: opts.at.y, z: opts.at.z } : w.randomOpenCell(r, (x, z, idx) => (!w.reachMask || w.reachMask[idx]) && !(G.Arrival && G.Arrival.near(x, z, 8)) && Math.hypot(x - P.pos.x, z - P.pos.z) > (opts.near ? 10 : opts.wave ? 13 : 17) && Math.hypot(x - P.pos.x, z - P.pos.z) < (opts.wave ? 40 : 60));
+    const open = (x, z, idx) => (!w.reachMask || w.reachMask[idx]) && !(G.Arrival && G.Arrival.near(x, z, 8)) && Math.hypot(x - P.pos.x, z - P.pos.z) > (opts.near ? 10 : opts.wave ? 13 : 17) && Math.hypot(x - P.pos.x, z - P.pos.z) < (opts.wave ? 40 : 60);
+    const fit = G.enemies.fits(def, opts.scale); // (a tall one: where its whole height fits; nowhere such, anywhere open)
+    const c = opts.at ? { x: opts.at.x, y: opts.at.y, z: opts.at.z } : (fit && w.randomOpenCell(r, (x, z, idx) => open(x, z, idx) && fit(x, z, idx))) || w.randomOpenCell(r, open);
     if (!c) return null;
     const pos = V(c.x, c.y + (def.flyer ? (opts.at ? 1.4 : 3) : 0), c.z);
     const mods = GM.areaMods || { hp: 1, dmg: 1 };

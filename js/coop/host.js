@@ -53,7 +53,9 @@
   K.hpScale = () => 1 + K.BOSS_SHARE * (K.players.size - 1); // (the guardians: one body cannot be made more numerous)
   // the chests of an area: as many again for every player. The host builds with the players it has (and remembers how many); a guest
   // builds with the host's number, sent with the area (a newcomer: the number the area was built with)
-  K.chestMul = () => (K.role === 'host' ? (K._pcUsed = Math.max(1, K.players.size)) : Math.max(1, K._pcHost || K.players.size || 1));
+  // (asked at any time - who may be met behind the next gates is worked out in the midst of an area, keepfigs.js - so it only answers: the
+  // number an area was built with, K._pcUsed, is written where the area is entered, below)
+  K.chestMul = () => Math.max(1, K.role === 'host' ? K.players.size : K._pcHost || K.players.size || 1);
   K.foeExtra = () => K.SHARE * Math.max(0, K.players.size - 1); // (the foes of an ordinary area: each player brings 60% more of them, not tougher ones)
 
   K.installHost = function () {
@@ -394,6 +396,7 @@
       if (P.dead) K.rise(P.pos, P.stats.maxHp * 0.5, false);
       K._svT = undefined;
       K.tollFix(); // (what everyone's boons do to the areas and the foes, as this one is built: toll.js)
+      K._pcUsed = K.chestMul(); // (how many it is built for: kept, one coming in later builds with the same)
       ea.call(GM, n, kind);
       scaleFoes();
       K.clearBossObjsHost();

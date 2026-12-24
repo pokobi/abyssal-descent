@@ -391,7 +391,7 @@
     const need = GM.foeWeight(st.next) / st.avgW;
     st.acc = Math.min(need + 1, st.acc + dt / gap);
     if (st.acc < need || hostile() + st.tells.length >= cap || (st.missT = (st.missT || 0) - dt) > 0) return;
-    const at = spot(F);
+    const at = spot(F, st.next);
     if (!at) { st.missT = 0.4; return; }
     st.acc -= need;
     const def = st.next; st.next = null;
@@ -412,17 +412,19 @@
   }
   // where one comes: away from the beacons and from every player (defense), or round a player (feast)
   const rnd = { next: Math.random };
-  function spot(F) {
+  // (a tall one: where its whole height fits, enemies.js E.fits; nowhere such, anywhere open)
+  function spot(F, def) { const fit = G.enemies.fits(def); return (fit && place(F, fit)) || place(F, null); }
+  function place(F, fit) {
     const w = st.w, me = P.dead ? [] : [P.pos], ppl = me.concat(A2.others());
     const near = (x, z, r) => ppl.some((p) => Math.hypot(p.x - x, p.z - z) < r) || st.tells.some((q) => Math.hypot(q.at.x - x, q.at.z - z) < 2);
-    const reach = (i) => !w.reachMask || w.reachMask[i];
+    const reach = (i, x, z) => (!w.reachMask || w.reachMask[i]) && (!fit || fit(x, z, i));
     if (F) {
       if (!ppl.length) return null;
       const c0 = ppl[Math.floor(Math.random() * ppl.length)];
-      return w.randomOpenCell(rnd, (x, z, i) => { if (!reach(i)) return false; const d = Math.hypot(x - c0.x, z - c0.z); return d >= FEAST.R0 && d <= FEAST.R1 && !near(x, z, FEAST.R0 * 0.8); });
+      return w.randomOpenCell(rnd, (x, z, i) => { if (!reach(i, x, z)) return false; const d = Math.hypot(x - c0.x, z - c0.z); return d >= FEAST.R0 && d <= FEAST.R1 && !near(x, z, FEAST.R0 * 0.8); });
     }
     for (const k of [1, 0.66]) {
-      const c = w.randomOpenCell(rnd, (x, z, i) => reach(i) && !near(x, z, DEF.FAR_P * k) && st.beacons.every((b) => Math.hypot(b.x - x, b.z - z) >= DEF.FAR_B * k) && !(G.Arrival && G.Arrival.near(x, z, 8)));
+      const c = w.randomOpenCell(rnd, (x, z, i) => reach(i, x, z) && !near(x, z, DEF.FAR_P * k) && st.beacons.every((b) => Math.hypot(b.x - x, b.z - z) >= DEF.FAR_B * k) && !(G.Arrival && G.Arrival.near(x, z, 8)));
       if (c) return c;
     }
     return null;

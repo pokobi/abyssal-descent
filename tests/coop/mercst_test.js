@@ -28,7 +28,8 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
     await both("G.game.dev = { god: true, speed: 1 }; G.Coop.noBack = true; clearInterval(window.__keep); window.__keep = setInterval(() => { const GM = G.game, P = G.player, a = G.Rooms2.mercAlly; if (GM.state === 'paused' || GM.state === 'modal' || GM.state === 'resuming') { G.ui.clearScreen(); GM.state = 'playing'; } if (!P.dead) P.hp = P.stats.maxHp; if (window.__pin) { P.pos.copy(window.__pin); P.vel.set(0, 0, 0); } if (a && window.__full) a.hp = window.__full; }, 30); 1");
     const J = async (pg, js) => JSON.parse(await pg.eval(`JSON.stringify((() => { ${js} })())`));
     // the area's own foes stand where they are (all gone, the area would be over); a spot with open floor round it for the mercenary, the two of them together 11 m or more off it
-    await h.eval('for (const e of G.enemies.list) { e.update = function () {}; e.hp = e.maxHp = 1e9; } 1');
+    // (and no aim to the area from here on: its first wave comes a second or so after it is entered, and one that came after this would not stand still - the area over, every foe set down here would be swept away)
+    await h.eval('for (const e of G.enemies.list) { e.update = function () {}; e.hp = e.maxHp = 1e9; } G.game.objective = null; G.game.waves = null; 1');
     const S = await J(h, `const w = G.world, P = G.player, open = (x, z, y, r) => { for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { const i = w.navIdx(x + a, z + b, y); if (i < 0 || w.nb[i] || (w.reachMask && !w.reachMask[i]) || Math.abs(w.nf[i] - y) > 0.4) return false; } return true; };
       const L = []; for (let i = 0; i < w.N; i++) { if (w.nb[i] || (w.reachMask && !w.reachMask[i])) continue; const x = (i % w.Wn) - w.xo + 0.5, z = ((i / w.Wn) | 0) - w.zo + 0.5, y = w.nf[i]; if (open(x, z, y, 1)) L.push([x, y, z]); }
       let at = null; for (const r of [6, 5, 4, 3]) { at = L.find((p) => open(p[0], p[2], p[1], r)); if (at) break; }
@@ -37,9 +38,12 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
     const V = (p) => `new THREE.Vector3(${p.join(', ')})`;
     await h.eval(`window.__pin = ${V(S.far)}; 1`); await g.eval(`window.__pin = ${V([S.far[0] + 0.8, S.far[1], S.far[2]])}; 1`);
     const hire = (type, dx) => `(() => { const GM = G.game, R2 = G.Rooms2; GM.run.merc = { type: '${type}', lv: 1, xp: 0, left: 8, downs: 0, dArea: GM.area }; if (R2.mercAlly) R2.mercAlly.dead = true; G.combat.allies = G.combat.allies.filter((a) => !a.dead); const a = R2.spawnMerc(), at = ${V([S.at[0] + dx, S.at[1], S.at[2]])}, u0 = a.update; a.ent.pos.copy(at); a.update = function (dt) { u0.call(this, dt); this.ent.pos.copy(at); }; window.__full = a.hp; return 1; })()`;
+    // (the area looks for a mercenary 0.3 s after it is entered, game.js enterArea: one hired sooner is taken away then, and another, not held to its spot, put in its place)
+    await both('new Promise((r) => setTimeout(() => r(1), 400))');
     await g.eval(hire('sword', 0));
     await h.until('G.Coop.mercs && G.Coop.mercs.get(1) && G.Coop.mercs.get(1).tg', 15000);
     await sleep(600);
+    { const d = await J(g, `return +G.Rooms2.mercAlly.ent.pos.distanceTo(${V(S.at)}).toFixed(2);`); check(d < 0.1, `the guest's mercenary stands where it was put (${d} m off)`); }
     const mine = (pg) => J(pg, "const a = G.Rooms2.mercAlly; return a ? { n: G.PStatus.pack(a.st), k: G.PStatus.marks(G.PStatus.pack(a.st)).map((q) => q.k + q.rm).join(), down: a.down > 0 } : null;");
     const seen = (pg, id) => J(pg, `const s = G.Coop.mercs.get(${id}); return s ? { n: s.ail | 0, k: G.PStatus.marks(s.ail | 0).map((q) => q.k + q.rm).join(), tg: s.tg } : null;`);
     const clean = () => g.eval('G.Rooms2.mercAlly.st = {}; G.Rooms2.mercAlly.jolt = null; 1');

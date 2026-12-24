@@ -1944,7 +1944,8 @@
         if (d >= r || c.y1 <= y0 || c.y1 <= up || c.y0 >= up - 0.1 && c.y1 <= up + 0.6) continue;
         if (d < 1e-4) { // center inside: push along least penetration
           // only the head is in it (a ceiling the body rose into): that is settled up and down, never by a throw to the slab's far edge
-          if (c.y0 >= y1 - 0.5) continue;
+          // (nor, to a walker, is what hangs over the 1.9 m the ground plan asks for, world.js nb, a wall: an elder ogre in a low house was thrown out through its wall)
+          if (c.y0 >= (this.flyer ? y1 - 0.5 : Math.min(y1 - 0.5, this.pos.y + 1.9))) continue;
           const pen = [[this.pos.x - c.x0, -1, 0], [c.x1 - this.pos.x, 1, 0], [this.pos.z - c.z0, 0, -1], [c.z1 - this.pos.z, 0, 1]].sort((p, q) => p[0] - q[0])[0];
           this.pos.x += pen[1] * (pen[0] + r); this.pos.z += pen[2] * (pen[0] + r);
         } else { this.pos.x += ox / d * (r - d); this.pos.z += oz / d * (r - d); }
@@ -2479,6 +2480,13 @@
     if (!(w.nf[i] > -Infinity)) return true;
     if (w.nf[i] > y + 1.0) return true; // (the body is down beside something tall here, a statue on its plinth: that is a wall to it, not a floor it stands on)
     return m[i] === 1 || m[i] === true || w.nb[i] === 1;
+  };
+  // the cells a walker of this kind can come in on and stand upright, an elite's size and the depth's reckoned in (scale: made bigger still):
+  // nothing within its height over the cell's middle, above the 1.9 m the ground plan asks for. In a low house its head stood in the roof, and
+  // out by the door it could not. Null: low enough, or a flyer - any open cell will do
+  E.fits = function (def, scale) {
+    const w = G.world, h = def.flyer ? 0 : def.h * 1.15 * (scale || 1) * (1 + 0.08 * Math.min(3, G.bosses.cycleOf(G.game.area)));
+    return h > 1.9 ? (x, z, i) => w.boxFree(x - 0.3, w.nf[i] + 1.9, z - 0.3, x + 0.3, w.nf[i] + h, z + 0.3) : null;
   };
   let restAt = -1, restS = null;
   // (anyState: asked whatever screen is up here - for players elsewhere still in the fight; not kept for the frame)

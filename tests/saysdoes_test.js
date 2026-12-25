@@ -22,6 +22,7 @@
 //  (Q) the damage in a skill's text on a stand, a stone or a tooltip is what its own card says at Lv1, not the table's.
 //  (R) 余剰の血 and 血の鎧 make a shield of all that is past full health, up to what they say, the heal still held to the pool; 茨の鎧 strikes a
 //  field's own foe once a blow; 生贄 with nobody near leaves the blow to you; 回転刃 and 剣舞 cut as hard in any area.
+//  (S) 弱点看破 counts on each foe an attack goes through or breathes on, as on one alone; two foes shot at in turn start anew each time.
 //   node tests/saysdoes_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -179,6 +180,12 @@ const PORT = +process.env.COOP_PORT || 9867;
       r.last = k(one([['h_last', 1]], 1)); r.notLast = k(one([['h_last', 1]], 5)); r.first = k(one([['h_firstb', 1]], 9, { k: 2, on: true })); const ads = P.adsActive; P.adsActive = false; let b = one([['h_hip', 1]], 9); P.adsActive = true; r.hip = k(b); b = one([['h_ads', 1]], 9); P.adsActive = false; r.ads = k(b); r.adsMod = 1 + P.stats.adsDmg; b = one([['h_ads', 1]], 9); P.adsActive = true; r.noAds = k(b); P.adsActive = ads;
       let bolts = 0; const sb = C.soulBolt; C.soulBolt = () => { bolts++; }; try { for (let i = 0; i < 4; i++) { const q = one([], 9); P.buffs = new Map([['h_echo', 1]]); if (!i) P.buffState = {}; else P.buffState = r.st; T.go(q); r.st = P.buffState; } } finally { C.soulBolt = sb; } r.bolts = bolts; delete r.st; P.recalc(); T.clear(); return r;`);
     check(y.last === 2 && y.notLast === 1 && y.first === 1.3 && y.hip === 1.15 && Math.abs(y.ads - y.adsMod) < 0.002 && y.adsMod > 1 && y.noAds === 1 && y.bolts === 1, `(y) the gun's boons in a blast, one round one count (${JSON.stringify(y)})`);
+
+    // ---- (S) 弱点看破, by the foe
+    const S = await J(p, `const C = G.combat, GM = G.game, t0 = GM.time; let now = t0; T.clear([['h_focus', 1]]); G.player.stats.critChance = -9; const r = {};
+      const run = (n, tok, rounds, turn) => { G.enemies.clear(); const L = Array.from({ length: n }, (_, i) => T.foe(5 + i * 3)), o = L.map(() => []); for (let i = 0; i < rounds; i++) { GM.time = (now += 0.06); const t = tok ? {} : null; L.forEach((e, k) => { if (turn) GM.time = (now += 0.06); const h = e.hp; C.damageEnemy(e, 100, { src: 'bullet', tok: turn ? {} : t }); o[k].push(h - e.hp); }); } return o.map((a) => +(a[a.length - 1] / a[0]).toFixed(3)); };
+      try { r.one = run(1, false, 12); r.flame = run(3, false, 12); r.through = run(2, true, 12); r.turn = run(2, true, 6, true); } finally { GM.time = t0; } T.clear(); return r;`);
+    check([...S.one, ...S.flame, ...S.through].every((v) => v === 1.2) && S.turn.every((v) => v === 1), `(S) 弱点看破 on each foe of an attack, none on two in turn (${JSON.stringify(S)})`);
 
     // ---- (z) range is speed
     const z = await J(p, "T.clear(); const v = (id, atts) => T.round(id, atts).vel.length(); const r = G.WEAPONS.filter((g) => g.proj).map((g) => [+(v(g.id) / g.proj.speed).toFixed(3), +(v(g.id, { barrel: 'b_long' }) / g.proj.speed).toFixed(3)]); return { n: r.length, plain: r.every((q) => q[0] === 1), long: r.every((q) => q[1] === 1.4) };");

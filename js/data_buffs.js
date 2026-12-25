@@ -126,12 +126,21 @@
   add('h_lone', 'はぐれ狩り', '🐺', 'common', 'offense', '8m以内にほかの敵がいない敵へのダメージ+8%。', { max: 3, hooks: { preHit(c, n) { const e = c.e; if (e && !G.enemies.inRadius(e.pos, 8).some((o) => o !== e && !o.ally)) c.bonus += 0.08 * n; } } });
   add('h_crouch', 'しゃがみ撃ち', '🧎', 'common', 'offense', 'しゃがみ中、反動-20%・与ダメ+5%。', { max: 3, mods: { crouchRecoil: 0.2 }, hooks: { preHit(c, n) { if (P.crouching) c.bonus += 0.05 * n; } } });
   add('h_chain', '雷鎖', '⛓️', 'rare', 'element', '命中時15%で2体に雷撃が連鎖（ダメージ50%）。', { max: 2, hooks: { onHit(c, n) { if (!c.proc && Math.random() < 0.15 * n) C.chain(c.e, 2, c.dmg * 0.5 + 5, 10, { src: 'buff', proc: true }); } } });
-  let focusFoe = null;
+  // the foes the last attack hit, and the one before it, each with its hits in a row. An attack is a shot (c.tok) or, of what has no
+  // mark, all that lands at one moment: a flame on three foes, or a round through two, goes on counting on each of them. One the next
+  // attack does not hit starts anew
+  let focusAt = null, focusNow = new WeakMap(), focusWas = new WeakMap();
+  const focusMark = (c) => c.tok || G.game.time;
+  const focusOf = (c) => (focusMark(c) === focusAt && !focusNow.has(c.e) ? focusWas : focusNow).get(c.e);
   add('h_focus', '弱点看破', '🔍', 'uncommon', 'offense', '同じ敵に連続命中するたび与ダメ+2%（最大+20%）。', {
-    // (the foe last hit is kept here, not in the buff's state: that state is written into the save, and a foe in it - its whole body,
+    // (the foes hit are kept here, not in the buff's state: that state is written into the save, and a foe in it - its whole body,
     // written out by three - made every save of the run fail or overfill the storage, 2026-12-18. A state from such a save may still
     // hold one: put down at the first hit)
-    hooks: { preHit(c, n, s) { if (focusFoe === c.e) c.bonus += Math.min(0.2, (s.k || 0) * 0.02); }, onHit(c, n, s) { if (s.e !== undefined) delete s.e; if (c.proc) return; if (focusFoe === c.e) s.k = (s.k || 0) + 1; else { focusFoe = c.e; s.k = 0; } } },
+    hooks: { preHit(c) { c.bonus += Math.min(0.2, (focusOf(c) || 0) * 0.02); }, onHit(c, n, s) {
+      if (s.e !== undefined) delete s.e; if (c.proc) return;
+      const k = focusOf(c), m = focusMark(c); if (m !== focusAt) { focusWas = focusNow; focusNow = new WeakMap(); focusAt = m; }
+      focusNow.set(c.e, k === undefined ? 0 : k + 1);
+    } },
   });
   add('h_first', '先制の一撃', '🗡️', 'uncommon', 'offense', 'HP満タンの敵へのダメージ+40%。シールドのある敵には無効。', { hooks: { preHit(c) { if (c.e.hp >= c.e.maxHp && c.e.shield <= 0) c.bonus += 0.4; } } });
   add('h_low', '処刑人', '⚰️', 'rare', 'offense', 'HP30%以下の敵へのダメージ+35%。', { hooks: { preHit(c) { if (c.e.hp < c.e.maxHp * 0.3) c.bonus += 0.35; } } });

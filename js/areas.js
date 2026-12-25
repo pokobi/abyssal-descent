@@ -775,7 +775,7 @@
   // what a piece has, as the inventory's hover card shows it: its main large in gold (◆), enchantments in purple (✦), one per line
   const fxLine = (it) => (it.main ? [`<span class="cd-line cd-main">◆ ${U.esc(G.mainText(it))}</span>`] : []).concat((it.ench || []).map((e) => `<span class="cd-line cd-en">✦ ${U.esc(G.enchantText(e))}</span>`)).join('');
   const fxInline = (it) => (it.main ? [`<span class="cd-main">◆${U.esc(G.mainText(it))}</span>`] : []).concat((it.ench || []).map((e) => `<span class="cd-en">✦${U.esc(G.enchantText(e))}</span>`)).join(' ');
-  const armorCard = (d, it) => `<span class="cd-line cd-dim">${U.esc(G.ARMOR_SLOT_BY_ID[d.slot].name)}（${U.esc(G.ARMOR_MAT_BY_ID[d.mat].name)}）</span><span class="cd-line">🛡️ 防御力 <b class="cd-n">${d.def}</b></span><span class="cd-line">🔧 耐久 <b class="cd-good">100%</b></span>${fxLine(it)}`;
+  const armorCard = (d, it) => `<span class="cd-line cd-dim">${U.esc(G.ARMOR_SLOT_BY_ID[d.slot].name)}（${U.esc(G.ARMOR_MAT_BY_ID[d.mat].name)}）</span><span class="cd-line">🛡️ 防御力 <b class="cd-n">${d.def}</b></span>${fxLine(it)}`;
   const r1 = (v) => Math.round(v * 10) / 10;
   const gunCard = (d) => { const tr = G.traitInfo(d); return `<span class="cd-line cd-dim">🔫 ${U.esc(d.cat || '')}</span><span class="cd-line">ダメージ <b class="cd-n">${r1(d.dmg)}</b></span><span class="cd-line">連射 <b class="cd-n">${r1(d.rpm)}</b>　${G.heatGun(d) ? `過熱まで <b class="cd-n">${G.weapons.heatText().fill}</b>` : `装弾 <b class="cd-n">${r1(d.mag)}</b>`}</span>${tr ? `<span class="cd-line cd-fx">◆ ${U.esc(tr.name)}：${U.esc(tr.desc)}</span>` : ''}${d.desc ? `<span class="cd-line cd-dim">${U.esc(d.desc)}</span>` : ''}`; };
   AR.gunCard = (d) => gunCard(d); AR.meleeCard = (d) => meleeCard(d);
@@ -1142,8 +1142,8 @@
         const tTier = s1.tier >= 5 ? s1.tier : s1.tier + 1;
         const tRar = G.RARITY[RAR_BY_TIER[tTier]];
         const catLabel = s1.cat === 'valuable' ? '防具・アタッチメント・消耗品' : ALCH_CATS[s1.cat].short;
-        // (a weapon comes out as worn as the two were between them, armour whole; the rest does not wear)
-        const worn = s1.cat === 'weapon' ? `（耐久${G.weapons.durInfo({ dur: (G.weapons.durOf(s1.it || s1.w) + G.weapons.durOf(s2.it || s2.w)) / 2 }).pct}%）` : s1.cat === 'armor' ? '（耐久100%）' : '';
+        // (a weapon comes out as worn as the two were between them; armour always whole, which goes without saying)
+        const worn = s1.cat === 'weapon' ? `（耐久${G.weapons.durInfo({ dur: (G.weapons.durOf(s1.it || s1.w) + G.weapons.durOf(s2.it || s2.w)) / 2 }).pct}%）` : '';
         prevHtml = `<div class="alch-prev ready ${isReroll ? 'reroll' : ''}" style="--rc:${G.ui.R(RAR_BY_TIER[tTier])}">
           <div class="ap-ic">？</div>
           <div class="ap-info">

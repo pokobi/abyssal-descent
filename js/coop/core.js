@@ -896,7 +896,9 @@
     t.onmsg = onMsg;
     // (ask: the host is asked whether to let this one in - waited on longer, said so)
     t.onstage = (s) => { if (s === 'ask') { K._lineUp = 1; if (!K._inRoom) K.UI.step('join', '相手の承諾を待っている…'); return; } if (!K._inRoom && K.role) K.UI.step(s); };
-    t.onerror = (why, w) => { if (K._cut) K.cutMiss(why, w); else netErr(why, w); };
+    // (turned away, or the line failed: this try is over, and the wait below with it. Left running, that wait put its own 'no answer from the
+    // other side' over the true reason - full, turned down, another version - some twenty seconds after the player had read it)
+    t.onerror = (why, w) => { if (K._cut) { K.cutMiss(why, w); return; } if (K.net === t) K.net = null; netErr(why, w); };
     // (a host that never answers - gone, stuck, or a line that opened to nobody). Only the time this page was itself awake counts: a page
     // busy loading - or a machine busy with something else - does not give up on a host it simply had no time to hear. Once the line has
     // reached the host, its page is given longer to answer (it may be loading too).
@@ -974,9 +976,10 @@
     }
     if (G.Tutorial && G.Tutorial.active) return { no: 'busy' };
     const testRoom = qs.has('room') && qs.has('host');
-    // (full: not for one whose old line is still counted - the same station back from a reload; core.js hi lets the old place go)
+    // (full: not for one whose old line is still counted - the same station back from a reload, or the same page by a new address, its old
+    // line fallen silent, as one gone down while its area was being made has, whose place is held for some 30 s; core.js hi lets the old place go)
     // (and the place of one cut off a moment ago is kept for it: back.js)
-    const full = () => K.role === 'host' && K.players.size + K.pend.size + K.awaySeats(who) >= K.MAX && ![...K.players.values(), ...K.pend.values()].some((p) => p.id && p.addr === l.id);
+    const full = () => K.role === 'host' && K.players.size + K.pend.size + K.awaySeats(who) >= K.MAX && ![...K.players.values(), ...K.pend.values()].some((p) => p.id && (p.addr === l.id || (who.pid && p.pid === who.pid && performance.now() - p.seen > 2000)));
     if (full()) return { no: 'full' };
     const ok = () => { if (!K.net) K.open(N().station.id, true, K.myName()); return K.net && K.role === 'host' ? { ok: 1 } : { no: 'busy' }; };
     if (testRoom) return ok();

@@ -3,6 +3,8 @@
 // while the others change area / stand in a room / fight a guardian, a full room, another build, a broker that never answers (and its script
 // blocked), a closed channel,
 // the host gone. Three pages: Host, G1, G2 (G2 draws for real, for the lost context).
+//   node tests/coop/robust_test.js [sections]     only the sections whose names hold one of these words, by commas (or ONLY=...); 'boss' is the
+//                                                 guardian fight. The room of three is made first whatever is asked
 const path = require('path');
 const { serve, launch, sleep } = require('./cdp');
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -11,7 +13,8 @@ const PORT = +process.env.COOP_PORT || 9951;
   const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1000);
   const fails = [];
   const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
-  const sec = async (name, fn) => { if (process.env.ONLY && name !== 'setup' && !process.env.ONLY.split(',').some((k) => name.includes(k))) return; console.log('-- ' + name); try { await fn(); } catch (e) { check(false, `${name}: ${String(e.message || e).slice(0, 300)}`); } };
+  const ONLY = (process.env.ONLY || process.argv[2] || '').split(',').filter(Boolean).map((k) => (k === 'boss' ? 'guardian fight' : k));
+  const sec = async (name, fn) => { if (ONLY.length && name !== 'setup' && !ONLY.some((k) => name.includes(k))) return; console.log('-- ' + name); try { await fn(); } catch (e) { check(false, `${name}: ${String(e.message || e).slice(0, 300)}`); } };
   const tq = '&local=1&lat=30&jit=10', room = 'Q' + Math.random().toString(36).slice(2, 6).toUpperCase();
   const url = (n, host) => `http://127.0.0.1:${PORT}/coop.html?room=${room}${host ? '&host=1' : ''}&name=${n}${tq}`;
   const off = 'G.renderer.render = () => {}; G.renderer.compile = () => {}; G.Warm = null; 1';
@@ -20,6 +23,10 @@ const PORT = +process.env.COOP_PORT || 9951;
   const freeze = async (pg, ms) => { await pg.send('Debugger.enable'); pg.send('Debugger.pause'); await sleep(ms); await pg.send('Debugger.resume'); await pg.send('Debugger.disable'); };
   const play = 'G.ui.clearScreen(); G.game.state = "playing"; 1';
   const errN = (pgs) => pgs.reduce((a, p) => a + p.errs.length, 0);
+  // G2's page is ended, and its place let go of by the host. (a page ended by this tool says no word as it goes, unlike one a player closes: its
+  // silence is waited out - 8 s, but up to 38 s for one that had only just come in and was still building the area (core.js waitT). A new G2
+  // before that is one too many in a room of three, and is rightly told so: with a fixed wait of 9.5 s this went by how long the area took)
+  const leave = async (pg) => { const id = await pg.eval('G.Coop.id'); await pg.close(); await h.until(`!G.Coop.players.has(${id}) && !G.Coop.pend.has(${id})`, 45000); };
   const newErrs = (pg, n0) => pg.errs.slice(n0).join(' | ').slice(0, 400);
   // a guest page that joins (or a fresh page that is told to join later: join=false)
   const guest = async (n, join) => {
@@ -156,7 +163,7 @@ const PORT = +process.env.COOP_PORT || 9951;
     });
 
     await sec('joining while the others change area', async () => {
-      await g2.close(); await sleep(9500);
+      await leave(g2);
       check(await h.eval('G.Coop.players.size') === 2, 'G2 gone');
       g2 = await guest('G2', false);
       await g2.eval(off);
@@ -177,7 +184,7 @@ const PORT = +process.env.COOP_PORT || 9951;
     });
 
     await sec('joining while the others stand in a shop', async () => {
-      await g2.close(); await sleep(9500);
+      await leave(g2);
       await h.eval(`G.ui.clearScreen(); G.game.state = 'playing'; G.game.transitioning = false; G.Coop.go(G.game.area + 1, 'shop'); 1`);
       await h.running(); await sleep(1000);
       g2 = await guest('G2');
@@ -188,7 +195,7 @@ const PORT = +process.env.COOP_PORT || 9951;
     });
 
     await sec('joining in the middle of a guardian fight', async () => {
-      await g2.close(); await sleep(9500);
+      await leave(g2);
       await h.eval(`G.ui.clearScreen(); G.game.state = 'playing'; G.game.transitioning = false; G.Coop.go(G.game.area + 1, 'boss'); 1`);
       await h.running(); await g1.until('G.game.stage === "boss" && !G.game.transitioning', 30000);
       await sleep(800);
@@ -209,9 +216,14 @@ const PORT = +process.env.COOP_PORT || 9951;
     });
 
     await sec('a full room', async () => {
-      const x = await guest('X');
+      // (jw: the page's own wait for the host, 25 s, cut to 6 s here)
+      const x = await ch.page(url('X') + '&jw=6000'); await x.booted();
       await x.until('/満員/.test(document.getElementById("cl-err").textContent)', 25000).catch(() => {});
       check(/満員/.test(await x.eval('document.getElementById("cl-err").textContent')), 'a fourth is told the room is full');
+      // (its wait was not over with the answer: 'no answer from the other side' came over the reason once it had run out)
+      await sleep(10000);
+      const why = await x.eval('document.getElementById("cl-err").textContent');
+      check(/満員/.test(why), 'and still reads so once its own wait has run out: ' + why);
       check(await h.eval('G.Coop.players.size') === 3, 'and the three stay three');
       await x.close();
     });

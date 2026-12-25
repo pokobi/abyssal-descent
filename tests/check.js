@@ -80,6 +80,7 @@ const T = {
   autoq: ['tests/autoq_test.js'],
   coop_minishop: ['tests/coop/minishop_test.js'],
   slot5: ['tests/slot5_test.js'],
+  inspect: ['tests/inspect_test.js'],
   meta: ['tests/meta_test.js'],
   runtime: ['tests/runtime_test.js'], coop_runtime: ['tests/coop/runtime_test.js'], save_plain: ['tests/save_plain_test.js'],
   armor: ['tests/armor_test.js'], armor_rework: ['tests/armor_rework_test.js'], inv_ui: ['tests/inventory_ui_test.js'],
@@ -208,6 +209,7 @@ const MAP = [
   [/^js\/(coop\/)?\w+\.js$|^tests\/xnames_test\.js$/, ['xnames']], // (the extra's names: extra / nightmare / abyss only through R.look / R.label - plain node, quick)
   [/^js\/(mobile(hud)?|grenhold|ultimates)\.js$|^tests\/mthrow_test\.js$/, ['mthrow']], // (a throw with two fingers down; the flare rolled by one press; drawn back and the game stopped)
   [/^js\/(mobile(hud)?|input)\.js$/, ['mobile']],
+  [/^js\/(gunlook\w*|bodyidle|castanim|itemanim|weapons|melee|mythic_stage|avatar|classes|input|mobile)\.js$|^tests\/inspect_test\.js$/, ['inspect']], // (the weapon looked over by Y: every kind, to its end, cut short by whatever is pressed, its rounds untouched; idle hands; a body standing about; not on a phone)
   [/^js\/(player|abilities|ui|input|mobile(hud)?|invui|skillstone|devmode|midsave|ultimates|codex|guide)\.js$|^js\/game\.js$|^tests\/slot5_test\.js$/, ['slot5']], // (the fourth skill slot, open from the start: on the HUD, taken, cast by its keys, swapped, saved and resumed (an older save too); the key settings; the phone's tiles)
   [/^js\/(skillfull_c|skillaug|abilities|ultimates|combat|enemies)\.js$|^tests\/skillfull_c_test\.js$/, ['skillfull_c']], // (折り返し・避雷針・朝日・血の池・数珠つなぎ・雷雲・引き波・二本目の光線: on a tap, held in full, what is left)
   [/^js\/(skillnew_b|skillcast|abilities|combat|enemies|bosses|hunt|data_items)\.js$|^tests\/skillnew_b_test\.js$/, ['skillnew_b']], // (投網・電磁砲: the steps, the reach, the wall, standing still, what is held and for how long, the flyer on the ground, nothing left behind)

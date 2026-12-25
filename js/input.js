@@ -11,8 +11,10 @@
     jump: ['Space'], sprint: ['ShiftLeft', 'ShiftRight'], crouch: ['ControlLeft', 'KeyC'],
     reload: ['KeyR'], interact: ['KeyE'], grapple: ['KeyF'], grenade: ['KeyG'], cycleGrenade: ['KeyT'],
     skill1: ['KeyQ'], skill2: ['KeyX'], skill3: ['KeyZ'], skill4: ['KeyV'],
-    // the fourth skill: the mouse's thumb button, Y on the keyboard - both away from the keys pressed while moving
-    skill5: ['Mouse4', 'KeyY'],
+    // the fourth skill: the mouse's thumb button, U on the keyboard - both away from the keys pressed while moving
+    skill5: ['Mouse4', 'KeyU'],
+    // the weapon in hand looked over (gunlook.js); not on a phone (mobile.js)
+    inspect: ['KeyY'],
     flask: ['Digit4'], item1: ['Digit5'],
     w1: ['Digit1'], w2: ['Digit2'], w3: ['Digit3'],
     status: ['Tab'], inventory: ['KeyB'],
@@ -22,7 +24,7 @@
   const DEF = JSON.parse(JSON.stringify(B)); I.DEFAULT_BIND = DEF;
   I.BIND_LIST = [
     ['skill1', '🌟 アルティメット'], ['skill2', '✨ スキル1'], ['skill3', '✨ スキル2'], ['skill4', '✨ スキル3'], ['skill5', '✨ スキル4'],
-    ['crouch', '🧎 しゃがみ／🔨 パイルドライバー'], ['grapple', '⚓ グラップル'], ['interact', '✋ インタラクト'], ['reload', '🔄 リロード／🛡️ 近接防御'],
+    ['crouch', '🧎 しゃがみ／🔨 パイルドライバー'], ['grapple', '⚓ グラップル'], ['interact', '✋ インタラクト'], ['reload', '🔄 リロード／🛡️ 近接防御'], ['inspect', '🔍 武器を眺める'],
     ['grenade', '💣 投擲物'], ['cycleGrenade', '🔁 投擲物の切替'],
     ['flask', '🧪 薬瓶'], ['item1', '🧪 消耗品'],
     ['jump', '⤴️ ジャンプ'], ['sprint', '🏃 スプリント／歩き'], ['forward', '⬆ 前進'], ['back', '⬇ 後退'], ['left', '⬅ 左'], ['right', '➡ 右'],
@@ -95,7 +97,7 @@
   I.down = (a) => B[a].some((k) => I.keys[k]);
   I.hit = (a) => B[a].some((k) => I.pressed[k]);
   I.up = (a) => B[a].some((k) => I.released[k]);
-  const GAMEKEYS = new Set(['Tab', 'Space', 'ControlLeft', 'ControlRight', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyF', 'KeyG', 'KeyR', 'KeyE', 'KeyX', 'KeyZ', 'KeyC', 'KeyV', 'KeyT', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7']);
+  const GAMEKEYS = new Set(['Tab', 'Space', 'ControlLeft', 'ControlRight', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyF', 'KeyG', 'KeyR', 'KeyE', 'KeyX', 'KeyZ', 'KeyC', 'KeyV', 'KeyT', 'KeyU', 'KeyY', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7']);
 
   // is el a box text is typed in (a slider, a tick box, a button take no letters)
   I.typing = (el) => !!el && (el.tagName === 'TEXTAREA' || !!el.isContentEditable || (el.tagName === 'INPUT' && !/^(range|checkbox|radio|button|submit|reset|color|file|image)$/.test(el.type)));

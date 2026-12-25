@@ -53,6 +53,8 @@
   const TOUCH_NAME = { forward: 'スティック', back: '', left: '', right: '', jump: 'ジャンプボタン', sprint: 'スティック全押し', crouch: 'しゃがみ', reload: 'リロード',
     interact: '対象をタップ', grapple: 'グラップル', grenade: '投擲', cycleGrenade: '投擲を上へはじく', skill1: 'ULT', skill2: 'スキル1', skill3: 'スキル2', skill4: 'スキル3', skill5: 'スキル4', flask: '薬瓶', item1: '消耗品',
     w1: '武器1', w2: '武器2', w3: '近接', status: 'バッグ', inventory: 'バッグ', ping: 'ピン' };
+  // (looking the weapon over is the keyboard's only: gunlook.js)
+  I.BIND_LIST = I.BIND_LIST.filter(([a]) => a !== 'inspect');
   const keyName0 = I.keyName;
   // (down, no target can be tapped: the line that offers a soul lantern names no control - its own button says it, below)
   I.keyName = (a) => (a === 'interact' && G.player && G.player.dead ? '' : a in TOUCH_NAME ? TOUCH_NAME[a] : keyName0(a));

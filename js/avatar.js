@@ -2886,6 +2886,7 @@
     const Y = QM.sc(u, -1);
     return { q: QM.basis(QM.cross(Y, z), Y, z), x: bend * Math.acos(U.clamp(QM.dot(u, f), -1, 1)), err: Math.abs(d0 - d) };
   }
+  AV.reach2 = reach2;   // (bodyidle.js)
   // the stances by what is held: the grip (g, a point) and the way the weapon points (d), the free hand (l) or the second hand on the
   // weapon (o: how far along it from the grip, less is towards the pommel), the shield's middle (s); the pelvis' height (y), its lean
   // (b), the chest's bend (c) and turn (t: the free / shield side brought forward). The free hand, the shield and the front foot on -x
@@ -2916,7 +2917,7 @@
   AV.skel = (J) => ({ chest: J.chest.position.toArray(), cs: J.chest.scale.x || 1, sh: J.arms.map((a) => a.sh.position.toArray()), L1: Math.abs(J.arms[0].el.position.y), L2: Math.abs(J.arms[0].hand.position.y), hip: J.legs.map((l) => l.hip.position.toArray()), T1: Math.abs(J.legs[0].kn.position.y), T2: 0.43, hold: J.hold ? J.hold.position.toArray() : AV.SKEL.hold });
   // A stance worked out. o: { kind, kick (a blocked blow, 1 falling to 0), pk (a parry, 0.2 s falling to 0), brk (the guard broken, 1
   // falling to 0), walk (the steps' phase), sp (0..1 of a walk), pitch, low (0..1: crouched, down on the back knee - up off it as it
-  // walks), slide (0..1: feet first along the ground, leaning back), air (0..1: off the ground, the legs drawn up) }; K: AV.skel; H: what is held (AV.holdMelee: the grip and the
+  // walks), slide (0..1: feet first along the ground, leaning back), br (the breath: how far up it has the body, m), air (0..1: off the ground, the legs drawn up) }; K: AV.skel; H: what is held (AV.holdMelee: the grip and the
   // weapon's axes in its own space). Each joint's turn in its parent's space (q; the elbows' and knees' bends, x), the pelvis' height, the
   // weapon's turn (w) and the shield's (s) in the figure's space, the grip, and how far each hand and foot stays short (err)
   AV.stance = function (o, K, H) {
@@ -2924,14 +2925,14 @@
     const two = !!S.o, b2 = two ? 0.5 * brk : brk; // (both hands on the weapon: it is knocked up and back with them still on it)
     const sl = U.clamp(o.slide || 0, 0, 1), air = U.clamp(o.air || 0, 0, 1) * (1 - sl), low = U.clamp(o.low || 0, 0, 1) * (1 - sl), cw = low * (o.sp || 0);
     const mixY = (a, b, k) => a + (b - a) * k, y0 = mixY(mixY(S.y, 0.5 + 0.08 * (o.sp || 0), low), 0.3, sl), dY = y0 - S.y;
-    const y = y0 - 0.04 * brk, bx = S.b + 0.1 * low - 0.5 * sl - 0.1 * kick - 0.22 * b2, cx = S.c + 0.08 * low + 0.12 * sl - 0.06 * kick - 0.2 * b2, ty = S.t * (1 - 0.5 * b2);
+    const br = o.br || 0, y = y0 - 0.04 * brk + br, bx = S.b + 0.1 * low - 0.5 * sl - 0.1 * kick - 0.22 * b2, cx = S.c + 0.08 * low + 0.12 * sl - 0.06 * kick - 0.2 * b2 - 3 * br, ty = S.t * (1 - 0.5 * b2);
     const qb = QM.eul(bx, 0, 0), qc = QM.eul(cx, ty, 0), P0 = [0, y, 0], qbc = QM.mul(qb, qc), qbcI = QM.inv(qbc);
     const toC = (p) => QM.sc(QM.sub(QM.rot(QM.inv(qc), QM.rot(QM.inv(qb), QM.sub(p, P0))), K.chest), 1 / K.cs);
     const C2F = (p) => QM.add(P0, QM.rot(qb, QM.add(K.chest, QM.rot(qc, QM.sc(p, K.cs)))));
     // (a parry throws the hands out a little; a blocked blow pushes them in; a broken guard lets them fall, out and low)
     // (low down the hands come down with the body; a tower shield only as far as its foot clears the ground)
     const dH = S === AV.GSTANCE.tower ? Math.max(dY, -0.3) : dY, zH = 0.1 * low - 0.14 * sl;
-    const at = (p) => { const q = [p[0], p[1] + dH + 0.04 * par - 0.02 * kick, p[2] + zH + 0.12 * par - 0.08 * kick]; return brk > 0 ? (two ? [q[0], q[1] + 0.04 * brk, q[2] - 0.1 * brk] : [q[0] * (1 + 0.6 * brk), q[1] - 0.32 * (1 - 0.5 * low) * brk, q[2] - 0.14 * brk]) : q; };
+    const at = (p) => { const q = [p[0], p[1] + dH + 1.7 * br + 0.04 * par - 0.02 * kick, p[2] + zH + 0.12 * par - 0.08 * kick]; return brk > 0 ? (two ? [q[0], q[1] + 0.04 * brk, q[2] - 0.1 * brk] : [q[0] * (1 + 0.6 * brk), q[1] - 0.32 * (1 - 0.5 * low) * brk, q[2] - 0.14 * brk]) : q; };
     let d = S.d ? QM.nrm(S.d) : null;
     if (d && brk > 0) d = two ? QM.nrm(QM.add(d, [0, 0.6 * brk, 0])) : QM.nrm(QM.add(QM.sc(d, 1 - brk), QM.sc([0.35, -0.55, 0.6], brk)));
     if (d && par > 0) d = QM.nrm(QM.add(d, [0, 0, 0.6 * par]));
@@ -3006,7 +3007,9 @@
     if (o.air) J.gAirT = (first ? 0 : J.gAirT || 0) + dt; else { if (J.gAirT > 0.35 && !first) J.gLand = Math.min(1, J.gAirT); J.gAirT = 0; }
     J.gLand = first ? 0 : Math.max(0, (J.gLand || 0) - dt * 3);
     const low = Math.max(ease('gLow', o.low ? 1 : 0, 14), 0.7 * J.gLand), slide = ease('gSlide', o.slide ? 1 : 0, 14), air = ease('gAir', o.air ? 1 : 0, 10);
-    const T = AV.stance(Object.assign({}, o, { kind: o.kind || (H && H.kind) || 'fist', walk: J.gWalk, low, slide, air }), AV.skel(J), H);
+    J.gBr = (J.gBr || 0) + dt * 2;
+    const br = 0.006 * Math.sin(J.gBr) * (1 - Math.min(1, 1.5 * (o.sp || 0))) * (1 - slide) * (1 - air);
+    const T = AV.stance(Object.assign({}, o, { kind: o.kind || (H && H.kind) || 'fist', walk: J.gWalk, low, slide, air, br }), AV.skel(J), H);
     const Q = AV._Q || (AV._Q = new THREE.Quaternion());
     const put = (obj, q) => { Q.set(q[0], q[1], q[2], q[3]); obj.quaternion.slerp(Q, k); };
     put(J.body, T.q.body); put(J.chest, T.q.chest); put(J.head, T.q.head);

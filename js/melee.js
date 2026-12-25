@@ -1159,6 +1159,10 @@
     [key([0.25, -0.01, -0.4, 0.35, 0.85, -0.25, -1, 0.3, -0.2]), key([0.12, -0.13, -0.45, -0.75, 0.62, 0.05, -0.5, -0.8, 0]), key([0.0, -0.16, -0.45, -0.9, 0.25, 0.0, 0.2, -1, 0])],
     MK.knife.light[1],
   ], heavy: [key([0.2, -0.02, -0.4, 0.25, 0.9, -0.05, -0.7, 0.2, -0.65]), MK.knife.heavy[1], MK.knife.heavy[2]] });
+  W.meleeTool = { key, mirror, blend6 };   // (gunlook.js: the poses of a weapon looked over are made as these are)
+  // how a weapon is carried: the right hand's pose, and the left's (its shield, its other fang, its fist)
+  const FIST = [0.19, -0.13, -0.36, 0.62, 0.36, 0.24];
+  W.meleeRest = (def) => { const r = def.model === 'fists' ? FIST : W.meleeMotion(def).rest; return { R: r, L: def.model === 'fists' || def.model === 'twin' ? mirror(r) : SHIELD_POSE[def.model] ? SHIELD_POSE[def.model].rest : [-0.17, -0.2, -0.36, 0, 0, 0] }; };
   W.meleeKeys = MK;   // (for the tools that look at the motions: docs/tools)
   W.meleeVM = () => mm;
   // which motions a weapon is swung with (the scythe's own, an axe's or a hammer's; otherwise by its kind of blow)
@@ -1179,7 +1183,7 @@
     const fist = def.model === 'fists', twin = def.model === 'twin';
     // rest poses: [x, y, z, rx, ry, rz]
     const MV = W.meleeMotion(def);
-    const REST = fist ? [0.19, -0.13, -0.36, 0.62, 0.36, 0.24] : MV.rest;
+    const REST = fist ? FIST : MV.rest;
     const LREST = fist ? [-0.19, -0.13, -0.36, 0.62, -0.36, -0.24] : twin ? mirror(MV.rest) : [-0.17, -0.2, -0.36, 0, 0, 0];
     let R = REST.slice(), Lp = LREST.slice();
     const t = ms.t, sd = ms.side;
@@ -1314,6 +1318,7 @@
       }
       if (k >= 1) ms.draw = null;
     }
+    if (G.GunLook) G.GunLook.meleePose(dt, R, Lp, mm);   // (looked over, idle hands: gunlook.js)
     lastR = R.slice(); lastL = Lp.slice();
     // grenade throw dips the hands
     if (W.anim.throwT > 0) { W.anim.throwT -= dt; const k = Math.sin(Math.min(1, W.anim.throwT / 0.4) * Math.PI); R[1] -= 0.2 * k; Lp[1] -= 0.2 * k; }
@@ -1322,7 +1327,9 @@
     if (G.ItemAnim.lower > 0.001) { const k = G.ItemAnim.lower; R[1] -= (0.34 + reachOf(mm.r)) * k; Lp[1] -= (0.34 + reachOf(mm.l)) * k; }
     // bob / sway / sprint
     const bob = P.bobAmt || 0;
-    const ox = Math.cos(P.bobPhase) * 0.012 * bob + W.anim.swayX, oy = -Math.abs(Math.sin(P.bobPhase)) * 0.014 * bob + W.anim.swayY + Math.sin(G.game.time * 1.6) * 0.002 + P.landDip * 0.15 + P.eyeOff * 0.1;
+    const br = G.GunLook ? G.GunLook.breath(dt, mm.wt || (mm.wt = G.GunLook.wtArm(def)), 0) : { x: 0, y: 0, z: 0, rx: 0, rz: 0 };   // (the breath: gunlook.js)
+    R[2] += br.z; R[3] += br.rx; R[5] += br.rz; Lp[2] += br.z; Lp[3] += br.rx; Lp[5] -= br.rz;
+    const ox = Math.cos(P.bobPhase) * 0.012 * bob + W.anim.swayX + br.x, oy = -Math.abs(Math.sin(P.bobPhase)) * 0.014 * bob + W.anim.swayY + br.y + P.landDip * 0.15 + P.eyeOff * 0.1;
     W.anim.swayX = U.damp(W.anim.swayX, U.clamp(-I.mx * 0.0006, -0.05, 0.05), 10, dt);
     W.anim.swayY = U.damp(W.anim.swayY, U.clamp(I.my * 0.0006, -0.05, 0.05), 10, dt);
     const spr = W._spr = U.damp(W._spr || 0, P.sprinting || (G.Arrival && G.Arrival.noFight()) ? 1 : 0, 10, dt); // (held low in the lift chamber too: arrival.js)
@@ -1332,7 +1339,7 @@
     if (!fist) { mm.wg.rotation.set(R[3] - 0.2 * spr - 0.6 * sw + spinX, R[4], R[5] + 0.3 * spr + spinZ); mm.wg.position.y = tossY; mm.wg.position.z = tossZ; mm.r.rotation.set(0, 0, 0); }
     if (mm.hf) mm.hf.rotation.set(R[3] - 0.2 * spr - 0.6 * sw, R[4], R[5] + 0.3 * spr);
     mm.l.position.set(Lp[0] + ox - 0.03 * spr, Lp[1] + oy - 0.04 * spr - 0.3 * sw, Lp[2]);
-    mm.l.rotation.set(fist ? Lp[3] - 0.25 * spr : 0, twin ? 0 : Lp[4], fist ? Lp[5] : 0);
+    mm.l.rotation.set(fist ? Lp[3] - 0.25 * spr : twin ? 0 : Lp[3], twin ? 0 : Lp[4], twin ? 0 : Lp[5]);
     // (the left fang: turned as the right one is, in a mirror; spun and tossed with it while it is drawn)
     if (twin && mm.l.userData.knife) {
       const k2 = mm.l.userData.knife, sp = ms.ph === 'idle';
@@ -1346,6 +1353,7 @@
       if (mm.rh) G.ItemAnim.aim(mm.rh, mm.hf && !tossY && !tossZ ? [mm.wg] : null);
       if (mm.lh) G.ItemAnim.aim(mm.lh, mm.l.userData.knife && !mm.l.userData.knife.position.y ? [mm.l.userData.knife] : null);
     }
+    if (G.GunLook) G.GunLook.meleeHands(mm, dt);   // (the free hand on it: gunlook.js)
     // the trail of the swing (trailStyle): from the point of the blade, and from the left one of the twin fangs; the heavy blow's a little
     // wider, the draw flourish's faint and short (no long chords across a spin)
     if (striking && !fist) {

@@ -695,11 +695,16 @@
   function poseArm(A, w, q, fa, el, elW, hint, exRef, aRef, qF) {
     const s = solveArm(w, q, el, elW || 0, A.sol, hint || null, 0, exRef, aRef);
     if (qF) holdTurn(s, qF);
+    lay(A, s, fa, null, 1);
+  }
+  // the arm drawn as solved (s), its fingers fa. yr, k: the way the back of the forearm looks at k 0 (at 1: as the hand's)
+  function lay(A, s, fa, yr, k) {
     A.hand.position.copy(s.W); A.hand.quaternion.copy(s.Q);
     // the forearm: its frame at the wrist (the hand's, the wrist's bend taken off), its sleeve from the glove's cuff towards the elbow
     _fq.copy(s.Q).multiply(wristQ(s.a, s.b, _wq));
     _zF.subVectors(s.E, s.W).normalize();
-    _yF.set(0, 1, 0).applyQuaternion(_fq); _yF.addScaledVector(_zF, -_yF.dot(_zF)).normalize(); _xF.crossVectors(_yF, _zF);
+    _yF.set(0, 1, 0).applyQuaternion(_fq); if (yr && k < 1) _yF.multiplyScalar(k).addScaledVector(yr, 1 - k);
+    _yF.addScaledVector(_zF, -_yF.dot(_zF)).normalize(); _xF.crossVectors(_yF, _zF);
     _cw.copy(CUFF0).applyQuaternion(_fq).add(s.W);
     A.fore.position.copy(_cw); A.fore.quaternion.setFromRotationMatrix(_m.makeBasis(_xF, _yF, _zF));
     bendTube(A.tube, s.E, s.S, _zF, _xF, _yF);
@@ -714,6 +719,34 @@
       A.oh.pose(_fa20, _ft, _fw);
     }
   }
+
+  // An arm whose hand is fixed to what it holds (gunlook.js: a weapon looked over in the hands). The hand goes just where it is asked
+  // for, turned as asked (drawn back into reach, as solveArm has it, it would come off the thing): where that is out of the arm's
+  // reach the shoulder goes on after it, out of sight behind the eye, and where the wrist would be bent past what a wrist can do, the
+  // forearm is brought round behind the hand and the elbow and the shoulder with it. k: 1 the forearm as the arm is most at ease; 0 as w0 (the bend of the wrist at rest) and yr (the way its back looks) have it - as the gun's
+  // own hands are made (weapons.js armOn), so that these arms take their place unseen. dt: the elbow goes round no faster than an arm
+  const HX0 = 0.34, HX1 = 0.5, HY = 0.95, _hS = new V3(), _hw = new V3(), _hd = new V3(), _hr = new V3(), _hE = new V3(), _hQi = new QT();
+  function holdArm(A, w, q, fa, w0, yr, k, dt) {
+    const s = A.sol; _hd.subVectors(w, shoulderFor(w, _hS)); const d = _hd.length();
+    _hd.multiplyScalar(Math.max(0, d - REACH + 0.03) / (d || 1)); _hw.subVectors(w, _hd);
+    const on = A.heldE && A.heldN; if (on) _hE.copy(A.heldE);
+    solveArm(_hw, q, null, 0, s, on ? _hE : null, on ? clamp(9 * dt, 0.02, 0.6) : 0, 0, on ? A.heldA : null);
+    (A.heldE || (A.heldE = new V3())).copy(s.E); A.heldN = 1; A.heldA = s.aRaw;
+    s.S.add(_hd); s.E.add(_hd); s.W.copy(w); s.Q.copy(q);
+    if (k < 1) {
+      _hd.subVectors(s.E, w).normalize(); _hr.set(0, 0, 1).applyQuaternion(wristQ(w0[0], w0[1], _wq)).applyQuaternion(q);
+      _hd.multiplyScalar(k).addScaledVector(_hr, 1 - k).normalize(); s.E.copy(w).addScaledVector(_hd, FORE);
+    }
+    // (in the hand's space: how far the forearm leans off the line of the hand, and which way - less to its edges than up and down)
+    _hQi.copy(q).invert(); _hd.subVectors(s.E, w).applyQuaternion(_hQi).normalize();
+    const lean = Math.acos(clamp(_hd.z, -1, 1)), l = Math.hypot(_hd.x, _hd.y) || 1, ux = _hd.x / l, uy = _hd.y / l, most = 1 / Math.hypot(ux / (ux > 0 ? HX1 : HX0), uy / HY);
+    s.k = k; s.over = Math.max(0, lean - most);
+    if (lean > most) { _hd.set(ux * Math.sin(most), uy * Math.sin(most), Math.cos(most)).applyQuaternion(q).multiplyScalar(FORE).add(w); s.S.add(_hd).sub(s.E); s.E.copy(_hd); }
+    const WL = WLIM(), ab = wristOf(s.E, w, _hQi, _ab); s.a = clamp(ab[0], WL[0][0], WL[0][1]); s.b = clamp(ab[1], WL[1][0], WL[1][1]);
+    lay(A, s, fa, yr, k);
+  }
+  // these arms lent to a motion that is none of the moves here (gunlook.js); free: whether none of them is in play
+  CA.kit = { rig: () => ensureRig(), root: () => root, hold: holdArm, fing: (f) => fingArr(f), free: () => !cur };
 
   // ------------------------------------------------ keys made into a way through time
   const EASE = { q: (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2), o: (t) => 1 - Math.pow(1 - t, 3), i: (t) => t * t * t, s: (t) => t * t * t * (t * (t * 6 - 15) + 10), l: (t) => t,
@@ -1078,7 +1111,8 @@
     if (!canPlay() || !ensureRig()) return false;
     hookScene();
     const e = CA.entryOf(id), mv = build(e); if (!mv || !mv.main) return false;
-    const from = cur && cur.freeze === undefined && opts.freeze === undefined ? armsNow(cur) : null;
+    const lent = G.GunLook && G.GunLook.lend ? G.GunLook.lend() : null;   // (a weapon being looked over: put down, the hands go on from there)
+    const from = cur && cur.freeze === undefined && opts.freeze === undefined ? armsNow(cur) : lent;
     if (cur) stop(cur, true);
     const P = G.player, W = G.weapons;
     const side = mv.side === 'R' ? 1 : -1, melee = !!P.meleeMode;

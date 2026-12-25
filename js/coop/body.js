@@ -266,6 +266,7 @@
     }
   }
   K.animBody = function (B, rp, dt) {
+    if (G.BodyIdle) { G.BodyIdle.undo(B.J); if (rp.dead || rp.rvg || rp.pl) G.BodyIdle.off(B.J); }
     swapUndo(B, B.J);
     warmXr();
     xrayLook(B, !!rp.dead);
@@ -362,9 +363,27 @@
     swapArm(B, dt, J, R, L);
     castArms(B, rp, dt, J, R, L); bandolierArms(B, rp, dt, J, R, L);
     rot(J.head, rp.sp ? -0.2 : -pitch * 0.5, 0, 0, k);
+    standing(B, rp, dt, sp, air);
     // the guard: the stance your own body takes in third person (avatar.js), laid over the pose
     if (rp.mm || J.gk) G.avatar.guardLayer(J, B.gH, { on: !!(rp.mm && rp.gd), kind: rp.mm ? G.avatar.guardKind(G.MELEE_BY_ID[rp.w]) : 'fist', sp: amp, pitch, low: rp.cr, slide: rp.cr && !air && sp > 6.5, air }, dt);
   };
+  // standing about (bodyidle.js): on its two feet and not a step; at ease - the weapon let down, the head looking round - once it has stood
+  // so a while with no shot, no wound and nothing alive near (at once where nothing comes for anyone), not in a bout; looking the weapon
+  // over while its player does (rp.lk)
+  const IDLE = { still: false, calm: false, look: false, cls: '', w: null, H: null, kind: null, size: 'long', left: false, yaw: 0, x: 0, z: 0, sc: 1, wide: 0.6 };
+  function standing(B, rp, dt, sp, air) {
+    const I = G.BodyIdle; if (!I) return;
+    const o = IDLE, GL = G.GunLook, T = G.game.time, busy = air || rp.cr || rp.sp || rp.gr || rp.mb || rp.wa || rp.ch || rp.ub || (rp.mm && rp.gd) || (B.waT !== undefined && B.waT < WS_T);
+    o.still = !busy && sp < 0.35;
+    if (!o.still || rp.sw || rp.rl || rp.ads > 0.05 || rp.hp < B.idHp - 0.5 || T - (rp.shT || -9) < 0.3) B.idT = 0; else B.idT = (B.idT || 0) + dt;
+    B.idHp = rp.hp;
+    if (!(B.idN > T) || B.idN > T + 1) { B.idN = T + 0.5; B.idSafe = !!(GL && GL.safe()); B.idQ = !(GL && !GL.quiet(rp.pos)) && !K.boutOn(); }
+    o.calm = !!B.idQ && B.idT > (B.idSafe ? 0.8 : 3) && !(B.swapT < SWAP);
+    o.look = !!rp.lk && !busy && !rp.rl && !rp.sw && rp.ads < 0.05;
+    o.cls = rp.cls || B.cls; o.w = B.hold; o.H = rp.mm ? B.gH : null; o.kind = rp.mm ? G.avatar.guardKind(G.MELEE_BY_ID[rp.w]) : null; o.size = rp.mm ? 'long' : I.gunSize(G.WEAPON_BY_ID[rp.w]);
+    const r = B.root; o.yaw = r.rotation.y; o.x = r.position.x; o.z = r.position.z; o.sc = r.scale.x || 1;
+    I.apply(B.J, o, dt);
+  }
   // a change of weapon (holdModel): the right arm dropped to the hip with what it held and swung up again with the next, the left off
   // the gun meanwhile, a turn of the chest with it, over SWAP s. Laid over the pose as it is drawn and taken off again before the next
   // frame's pose (swapUndo), so the pose's own easing never sees it

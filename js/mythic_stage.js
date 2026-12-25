@@ -904,6 +904,11 @@
   }
   MS.inspect = function () { const id = heldId(); if (!id) return false; startPose(id, 'insp', 0); return true; };
   MS.poseNow = () => (pose ? { id: pose.id, kind: pose.kind, t: pose.t, w: pose.w } : null);
+  MS.heldMyth = () => heldId() || null;
+  // put down (gunlook.js: what cuts a look at any other weapon short cuts this one)
+  MS.poseCut = () => { if (pose && pose.kind === 'insp') pose.cut = true; };
+  // about to be looked at by itself (tickIdle): idle hands do nothing else over the last few seconds before it
+  MS.idleDue = () => !!heldId() && !idleDone && idleT > 4;
   // (cut short by anything the hands are wanted for: a shot, a swing, aiming, a reload, a sprint)
   function poseBusy() {
     const p = P(), Wp = G.weapons;

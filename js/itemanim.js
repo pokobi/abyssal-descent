@@ -497,7 +497,7 @@
     else {
       const k = 1 - Math.exp(-fdt / 0.03);
       let d = bestT - h.th; d -= Math.round(d / TAU) * TAU; h.th += d * k;
-      d = phi - h.phi; d -= Math.round(d / TAU) * TAU; h.phi += d * (1 - Math.exp(-fdt / 0.05));
+      d = phi - h.phi; d -= Math.round(d / TAU) * TAU; h.phi += d * (1 - Math.exp(-fdt / (h.slow || 0.05)));   // (slow: gunlook.js)
     }
     h.th -= Math.round(h.th / TAU) * TAU; h.phi -= Math.round(h.phi / TAU) * TAU;
     _rw.phi = h.phi; _rw.th = h.th; poseCost(h, g, co); h.E.copy(_cE);

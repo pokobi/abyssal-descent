@@ -334,7 +334,7 @@
       for (const q of GP.parts) {
         const o = new THREE.Mesh(q.g, MM[q.m] || metal); o.position.set(q.at[0], q.at[1], q.at[2]);
         if (q.role === 'bolt') { M.bolt = o; g.add(o); } else if (q.role === 'mag') { M.mag = o; if (q.tank) o.userData.tank = q.tank; g.add(o); } else if (q.role === 'irons') { g.add(o); (M.irons = M.irons || []).push(o); } else if (q.role === 'spin' && barrels) barrels.add(o);
-        else if (q.role === 'extra') { g.add(o); M.extra.push(o); } else if (q.role === 'onbolt' || q.role === 'onmag') kids.push([q.role, o]); else g.add(o);
+        else if (q.role === 'extra') { g.add(o); M.extra.push(o); } else if (q.role === 'onbolt' || q.role === 'onmag') kids.push([q.role, o]); else { if (q.role === 'string') M.string = o; g.add(o); }
       }
       for (const [r, o] of kids) { const par = r === 'onbolt' ? M.bolt : M.mag; if (par) { o.position.sub(par.position); par.add(o); } else g.add(o); }
       if (GP.drum) { const d = new THREE.Group(); d.position.set(GP.drum.at[0], GP.drum.at[1], GP.drum.at[2]); d.rotation.x = Math.PI / 2; for (const q of GP.drum.parts) d.add(new THREE.Mesh(q.g, MM[q.m] || metal)); d.userData.spin = true; g.add(d); M.bolt = d; }
@@ -1256,6 +1256,7 @@
     if (P.meleeMode) { if (model) model.group.visible = false; W.melee.equip(immediate); return; }
     // (早替え of the 兵士: the gun in the hands is swept away as the next comes up - W.flingTick - and the next comes up its own way: W.animate)
     const quick = !immediate && !!(G.Classes && G.Classes.quickDraw && G.Classes.quickDraw());
+    if (G.GunLook) G.GunLook.stop();   // (the one being looked over goes away as it is carried, in its own hands)
     if (model) { if (quick && model.group.visible && vmRoot.visible) W.flingOut(model.group); else vmRoot.remove(model.group); }
     W.qsDraw = quick;
     model = buildGun(w.def, w.atts, true);
@@ -1512,6 +1513,7 @@
     if (W.melee && !W.melee.dressed) { const eq = W.melee.equip; W.melee.equip = function (im) { eq.call(this, im); W.dressHands(W.vmRoot); }; W.melee.dressed = true; W.dressHands(W.vmRoot); }
     G.ItemAnim.update(dt);
     if (G.CastAnim) G.CastAnim.update(dt);   // (a skill's motion of the arms: castanim.js)
+    if (G.GunLook) G.GunLook.update(dt);     // (the weapon looked over, idle hands: gunlook.js)
     W.traitTick(dt); if (W.spearTick) W.spearTick(dt);
     W.heatTick(dt); // (無尽's heat: every one carried, in hand or not)
     if (flung.length) W.flingTick(dt); // (早替え: the gun thrown aside)
@@ -1706,7 +1708,9 @@
     // map viewmodel-camera space point into world via the main camera (same orientation)
     const p = model.muzzle.clone();
     model.group.updateMatrixWorld(true);
-    const wp = model.group.localToWorld(p); // in vm camera space (vmCam at origin, identity)
+    // (looked over as it goes off: from where it is carried, not from where it has been turned to - gunlook.js)
+    const c = G.GunLook ? G.GunLook.carried(model.group) : null;
+    const wp = c ? p.multiply(model.group.scale).applyQuaternion(c.q).add(c.p) : model.group.localToWorld(p); // in vm camera space (vmCam at origin, identity)
     wp.z *= 0.9;
     return G.camera.localToWorld(wp);
   };
@@ -2167,9 +2171,9 @@
     const bobK = P.bobAmt * loose(0.85);
     p.x += Math.cos(P.bobPhase) * 0.012 * bobK;
     p.y += -Math.abs(Math.sin(P.bobPhase)) * 0.014 * bobK;
-    // idle breathing
+    // the breath (gunlook.js): the hands' rise and fall, the muzzle after them; while aiming nothing of it turns the gun
     const tt = G.game.time;
-    p.y += Math.sin(tt * 1.6) * 0.002 * loose(0.8);
+    if (G.GunLook) { const b = G.GunLook.breath(dt, model.wt || (model.wt = G.GunLook.wtOf(P.weapon.def)), ads), k = loose(0.8); p.x += b.x * k; p.y += b.y * k; p.z += b.z * k; rx += b.rx * k; ry += b.ry * k; rz += b.rz * k; }
     // sway
     { const sk = loose(0.7); p.x += anim.swayX * sk; p.y += anim.swayY * sk; ry += anim.swayX * 2 * sk; }
     // sprint pose
@@ -2261,6 +2265,7 @@
     g.position.copy(p);
     g.rotation.set(rx, ry, rz);
     if (G.MythicStage) G.MythicStage.vmPose(g, model, dt); // (a mythic's draw and inspect motions: mythic_stage.js)
+    if (G.GunLook) G.GunLook.vmPose(g, model, dt);
     // muzzle flash
     if (anim.flash > 0) {
       anim.flash -= dt;
@@ -2430,6 +2435,7 @@
 
   W.render = function (renderer) {
     if (!vmScene) return;
+    if (G.GunLook) G.GunLook.guard();
     if (pip && pip.on) {
       const sz = renderer.getDrawingBufferSize(pip.v2), size = W.pipSize(sz.x, sz.y);
       // (with the frame's passes on, post.js hands over the middle of the world's picture; else it is copied off the screen here)

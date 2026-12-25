@@ -1,7 +1,7 @@
 'use strict';
 // The fourth skill slot, open from the start for everyone (P.maxSkills() is 4: the ultimate, then four skills).
 //  - a new run: P.skills of 5, the fourth skill slot empty, its tile on the HUD with its key (the thumb button, shown as M4); the key lists name four skills
-//  - a skill taken goes into the empty slot; its key (thumb button, Y) casts it; the inventory swaps it with the others;
+//  - a skill taken goes into the empty slot; its key (thumb button, U) casts it; the inventory swaps it with the others;
 //    with every slot full a skill stone asks which slot to give up, the fourth skill's among them; a skill given with the slots full replaces the last one
 //  - a run saved with it comes back with it (levels too); an older save of four slots comes back with five; a new run keeps five
 //  - the key settings: the new action takes its default keys only where no saved action already holds them
@@ -40,7 +40,7 @@ const PORT = +process.env.COOP_PORT || 9993;
     check(s.max === 4 && s.n === 5 && s.ids[4] === null, `a new run: 4 skill slots, P.skills of 5, the last empty (${s.ids.join(', ')})`);
     check(s.ab === 5 && s.row === 7 && s.keys[4] === 'M4', `the HUD's row of five (+ pile, grapple), the last with the thumb button's short tag (${s.row} / ${s.keys.join(' ')})`);
     check(JSON.stringify(s.sk) === JSON.stringify(['X', 'Z', 'V', 'サイド1']), `the skill keys X / Z / V / サイド1 (${s.sk.join('/')})`);
-    check(JSON.stringify(await J('G.BIND.skill5')) === JSON.stringify(['Mouse4', 'KeyY']), 'the fourth skill\'s keys: the thumb button and Y');
+    check(JSON.stringify(await J('G.BIND.skill5')) === JSON.stringify(['Mouse4', 'KeyU']), 'the fourth skill\'s keys: the thumb button and U');
     check(await J("(() => { const n = (G.Meta && G.Meta.COMMON || []).map((c) => c.id); return !n.includes('slot5') && !(G.Meta && G.Meta.slot5) && !(G.Dev && 'slot5' in G.Dev); })()"), 'nothing to buy or switch for it (no slot5 on the shelf, in G.Meta or G.Dev)');
 
     // 2. taken: two skills, then a skill stone fills the empty last slot
@@ -50,11 +50,11 @@ const PORT = +process.env.COOP_PORT || 9993;
     s = await st();
     check(s.ids[4] === SK[3], `a skill stone fills the last slot (${s.ids.join(', ')})`);
     check(await J("G.player.freeSkill() === undefined"), 'all filled: no free slot');
-    // used: Y casts it, the thumb button too
+    // used: U casts it, the thumb button too
     const cd4 = () => J('(() => { const k = G.player.skills[4]; return k.maxCharges ? k.maxCharges - k.charges + (k.cd > 0 ? 0.5 : 0) : k.cd; })()');
     const reset4 = () => p.eval('(() => { const k = G.player.skills[4]; k.cd = 0; if (k.maxCharges) k.charges = k.maxCharges; })(); 1');
-    await reset4(); await press('KeyY'); await sleep(400);
-    check((await cd4()) > 0, 'Y casts the fourth skill');
+    await reset4(); await press('KeyU'); await sleep(400);
+    check((await cd4()) > 0, 'U casts the fourth skill');
     await reset4(); await sleep(1500); await reset4();
     await p.eval("window.dispatchEvent(new MouseEvent('mousedown', { button: 3, bubbles: true })); 1"); await sleep(120);
     await p.eval("window.dispatchEvent(new MouseEvent('mouseup', { button: 3, bubbles: true })); 1"); await frame(); await sleep(400);
@@ -146,7 +146,7 @@ const PORT = +process.env.COOP_PORT || 9993;
       S.keys = {}; for (const [a] of I.BIND_LIST) if (a !== 'skill5') S.keys[a] = I.DEFAULT_BIND[a] ? [I.DEFAULT_BIND[a][0] || null, I.DEFAULT_BIND[a][1] || null] : [null, null];
       S.keys.reload = ['KeyR', 'Mouse4']; I.applyBinds(); const a = { skill5: G.BIND.skill5.slice(), reload: G.BIND.reload.slice(), name: (I.BIND_LIST.find((b) => b[0] === 'skill5') || [])[1] || '' };
       S.keys = {}; I.applyBinds(); return a; })()`);
-    check(JSON.stringify(ks.skill5) === JSON.stringify(['KeyY']) && ks.reload.includes('Mouse4'), `an older key setting holding the thumb button keeps it; the fourth skill takes Y only (${ks.skill5.join(',')})`);
+    check(JSON.stringify(ks.skill5) === JSON.stringify(['KeyU']) && ks.reload.includes('Mouse4'), `an older key setting holding the thumb button keeps it; the fourth skill takes U only (${ks.skill5.join(',')})`);
     check(ks.name.includes('スキル4'), `the key settings list the fourth skill as スキル4 (${ks.name})`);
 
     check(!p.errs.length, 'no errors' + (p.errs.length ? ': ' + p.errs.slice(-2).join(' | ').slice(0, 300) : ''));

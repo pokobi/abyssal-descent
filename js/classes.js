@@ -768,7 +768,7 @@
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   function figureOf(c) {
     const F = G.avatar.buildFigure(), J = F.J;
-    G.avatar.dress(J, c.id);
+    G.avatar.dress(J, c.id); F.st = { still: true, calm: true, cls: c.id, w: null, size: 'long', left: false };   // (how it stands: bodyidle.js)
     // the armour the class starts its run with (meta.js kitOf); in a run, your own class in what you wear (armorlook.js)
     if (G.ArmorLook) { const P = G.player, mine = P && P.cls === c.id && P.equip && G.game && G.game.state !== 'title'; G.ArmorLook.sync(J, mine ? P.equip : G.ArmorLook.kitCode(c.id)); }
     // an easy stance: the gun held across the body
@@ -780,13 +780,14 @@
       const w = new THREE.Group(); g.rotation.set(0, 0, 0); g.position.set(0, 0, 0); w.add(g);
       w.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V3(-1, 0, 0), V3(0, 0, 1), V3(0, 1, 0)));
       const hold = new THREE.Group(); hold.position.set(0, -0.02, 0.06); J.arms[1].hand.add(hold); hold.add(w);
+      F.st.w = w; if (G.BodyIdle) F.st.size = G.BodyIdle.gunSize(d);
     } catch (e) { /* the figure without a gun is still worth showing */ }
     // the heavy's shield / the swordsman's blade in the other hand
     try {
       if (c.id === 'heavy' || c.id === 'blade') {
         const mm = G.weapons.meleeDisplayModel(G.MELEE_BY_ID[c.melee]);
         const w = new THREE.Group(); w.add(mm); w.rotation.set(Math.PI, 0, 0); w.scale.setScalar(0.9);
-        const h = new THREE.Group(); h.position.set(0, -0.02, 0.06); J.arms[0].hand.add(h); h.add(w);
+        const h = new THREE.Group(); h.position.set(0, -0.02, 0.06); J.arms[0].hand.add(h); h.add(w); F.st.left = true;
       }
     } catch (e) { /* likewise */ }
     F.root.traverse((o) => { o.frustumCulled = false; });
@@ -797,6 +798,7 @@
     if (PV.cv.parentNode !== host) { host.innerHTML = ''; host.appendChild(PV.cv); }
     if (PV.fig) PV.scene.remove(PV.fig.root);
     PV.fig = figureOf(c); PV.scene.add(PV.fig.root); PV.cls = c;
+    if (G.BodyIdle) G.BodyIdle.settle(PV.fig.J, c.id);
     PV.disc.material.color.set(c.col); PV.rim.color.set(0xe8dcc8).lerp(new THREE.Color(c.col), 0.22);
     CL.pvFrame(undefined, true);
     if (!PV.raf) PV.raf = requestAnimationFrame(pvLoop);
@@ -817,8 +819,9 @@
     if (!PV.drag) PV.yaw += 0.0016; // (a slow turn)
     const F = PV.fig; if (!F) return;
     t = t || performance.now();
+    const dt = Math.min(0.1, Math.max(0, (t - (PV.t || t)) / 1000)); PV.t = t;
     F.root.rotation.y = PV.yaw;
-    F.J.chest.rotation.y = Math.sin(t / 900) * 0.04; F.J.body.position.y = 0.95 + Math.sin(t / 700) * 0.008;
+    if (G.BodyIdle) { G.BodyIdle.undo(F.J); G.BodyIdle.apply(F.J, F.st, dt); }   // (the breath, the weight on one leg and the other, a thing of its own now and then)
     if (F.J.orbs) G.avatar.orbTick(F.J, 1 / 60, PV.cls && PV.cls.atts && PV.cls.atts.core ? G.ATT_BY_ID[PV.cls.atts.core].mods.el : null);
     PV.cam.position.set(0, 1.3, 5.6); PV.cam.lookAt(0, 0.95, 0);
     PV.view.frame([{ ctx: PV.ctx, draw: (R) => R.render(PV.scene, PV.cam) }], now);

@@ -570,9 +570,11 @@
   };
 
   // ---------------- curses helpers ----------------
+  // (a curse held as many times as it stacks is laid no more, one asked for by its id either; AR.stackFull: what a choice that names one goes by)
+  AR.stackFull = (id) => (P.buffs.get(id) || 0) >= G.BUFF_BY_ID[id].max;
   AR.addCurse = function (id, pick) {
-    const pool = G.BUFFS.filter((b) => b.cat === 'curse' && (P.buffs.get(b.id) || 0) < b.max);
-    const c = id ? G.BUFF_BY_ID[id] : (pick || U.pick)(pool);
+    const pool = G.BUFFS.filter((b) => b.cat === 'curse' && !AR.stackFull(b.id));
+    const c = id ? pool.find((b) => b.id === id) : (pick || U.pick)(pool);
     if (!c) return null;
     P.addBuff(c.id);
     G.ui.itemCard(c, '[呪い]');
@@ -623,7 +625,7 @@
       opts: () => [{ icon: '🥤', label: '泉の水を飲む', sub: '50%で加護 / 50%で呪い', run: () => { G.sfx.drink(); return { got: Math.random() < 0.5 ? AR.randomGoodBuff(1) : AR.addCurse() }; } }] },
     { id: 'lost_soul', npc: '迷える魂', icon: '👻', text: '「…さむい…なにか…わけて…」\n施せば何かを返してくれそうだ。',
       opts: () => [{ icon: '🪙', label: `${cost(80)}🪙 施す`, sub: 'レア以上の加護を1つ入手', disabled: GM.run.coins < cost(80) || !AR.goodBuffs(2).length, run: () => { GM.run.coins -= cost(80); return { got: AR.randomGoodBuff(2) }; } },
-        { icon: '🗡️', label: '魂を斬り払う', sub: '+' + G.combat.coinsOf(cost(150)) + '🪙 ／ 呪い「狩られる者」', run: () => { G.combat.coins(cost(150), null, '魂の残り香'); AR.addCurse('c_hunted'); } }] },
+        { icon: '🗡️', label: '魂を斬り払う', sub: '+' + G.combat.coinsOf(cost(150)) + '🪙 ／ 呪い「狩られる者」' + (AR.stackFull('c_hunted') ? '（最大）' : ''), run: () => { G.combat.coins(cost(150), null, '魂の残り香'); AR.addCurse('c_hunted'); } }] },
     // a worn piece of armour forged anew: every enchantment on it at the top of what its rarity draws (G.enchantBand), for a curse
     { id: 'ghost_smith', npc: '亡霊の鍛冶師', icon: '⚒️', text: '「その鎧、鍛え直してやろう。代価は…お前の運だ」',
       opts: () => { const hi = (it, E) => G.enchantBand(E, G.ARMOR_BY_ID[it.id].rarity)[1]; // (the top of what the piece's rarity draws)
@@ -660,7 +662,9 @@
     { id: 'ambush', npc: '物乞いの老人', icon: '🧓', text: '「…近う寄れ…」\nどこか様子がおかしい',
       opts: () => [{ icon: '⚔️', label: '近づく', sub: '???', run: () => { G.ui.toast('罠だ！ 魔物が現れた！', 'warn'); for (let i = 0; i < 2 + Math.floor(GM.area / G.Run.CYCLE); i++) GM.spawnEnemy({ elite: true, near: true }); GM.ambushReward = true; } }] },
     { id: 'spirit', npc: '囚われた精霊', icon: '🧚', text: '「封印を解いて…あなたの力を少しだけ分けて…」',
-      opts: () => [{ icon: '💔', label: 'HPを分け与える', sub: '現在HPの40%を失う → 使い魔を入手', run: () => { P.hp = Math.max(1, P.hp * 0.6); const b = P.has('z_owl') ? 'z_wolf' : 'z_owl'; P.addBuff(b); G.ui.itemCard(G.BUFF_BY_ID[b], '[使い魔]'); } }] },
+      // (the owl, then the wolf, then the owl's second: with all of them held there is none left to give)
+      opts: () => { const left = () => (P.has('z_owl') ? ['z_wolf', 'z_owl'] : ['z_owl']).find((id) => !AR.stackFull(id));
+        return [{ icon: '💔', label: 'HPを分け与える', sub: left() ? '現在HPの40%を失う → 使い魔を入手' : '使い魔は最大', disabled: !left(), run: () => { const b = left(); if (!b) return; P.hp = Math.max(1, P.hp * 0.6); P.addBuff(b); G.ui.itemCard(G.BUFF_BY_ID[b], '[使い魔]'); } }]; } },
     { id: 'purifier', npc: '浄化の僧', icon: '📿', text: '「呪いに蝕まれておるな。祓ってしんぜよう」',
       opts: () => { const cs = AR.curses(); return [{ icon: '✨', label: `全ての呪いを祓う（${cost(140)}🪙）`, sub: cs.length ? `呪い ${cs.length}種` : '呪いはない', disabled: !cs.length || GM.run.coins < cost(140), run: () => { GM.run.coins -= cost(140); for (const id of cs) { P.buffs.delete(id); } P.recalc(); G.ui.toast('✨ 全ての呪いが祓われた', 'good'); } }]; } },
     { id: 'veteran', npc: '老兵', icon: '🪖', text: '「その技…まだ甘い。稽古をつけてやる」',

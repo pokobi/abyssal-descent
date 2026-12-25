@@ -81,6 +81,7 @@ const T = {
   coop_minishop: ['tests/coop/minishop_test.js'],
   coop_stall: ['tests/coop/stall_check.js'],
   coop_revive3c: ['tests/coop/revive_trio_check.js'],
+  eventcap: ['tests/eventcap_check.js'], reset_check: ['tests/reset_check.js'],
   coop_gate_choose: ['tests/coop/gate_choose_check.js'],
   slot5: ['tests/slot5_test.js'],
   inspect: ['tests/inspect_test.js'],
@@ -364,6 +365,8 @@ const MAP = [
   [/^js\/(abilities|world|player)\.js$|^tests\/blink_test\.js$/, ['blink']], // (blink, lunge and rewind never put the body in a wall)
   [/^js\/(shrine|skillstone)\.js$|^js\/coop\/sync\.js$|^tests\/coop\/shrine_coop_test\.js$/, ['coop_shrine']],
   [/^js\/coop\/team\.js$|^tests\/coop\/revive_check_test\.js$/, ['coop_revive']],
+  [/^js\/(util|ui|meta|runclock|game|preload|devmode|hallkit)\.js$|^js\/coop\/|^tests\/reset_check\.js$/, ['reset_check']], // (what each data reset takes and leaves, against its words; a new key in the browser's storage; no browser)
+  [/^js\/(areas|data_buffs)\.js$|^tests\/eventcap_check\.js$/, ['eventcap']], // (a meeting's choice lays no curse, boon or familiar past what it stacks to; no browser)
   [/^js\/coop\/team\.js$|^tests\/coop\/revive_trio_check\.js$/, ['coop_revive3c']], // (two at the same fallen one, two fallen side by side: the bar; no browser)
   [/^js\/coop\/(team|body)\.js$|^tests\/coop\/revive_trio_test\.js$/, ['coop_revive3']], // (three in the run: the third hears a revive from where the one down lies; the one kneeling drawn with its hands on the chest)
   [/^(index|coop)\.html$|^css\//, ['mobile']],

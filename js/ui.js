@@ -1422,12 +1422,14 @@
     offRows();
     s.querySelector('#s-back').onclick = () => { G.sfx.ui('click'); back(); };
   };
-  // data reset: choose what, then confirm (nothing can be undone); the page reloads afterwards
+  // data reset: choose what, then confirm (nothing can be undone); the page reloads afterwards. What each takes: util.js G.save.reset and
+  // meta.js. None of them touches the friends' record (coop/friends.js: the name, the code, the list, what was played with each), so all
+  // three say that it stays; a key of the browser's storage that is new: tests/reset_check.js asks which of them it belongs to
   UI.resetData = function (back) {
     const kinds = {
-      settings: ['設定のみ', '操作感度・音量・画質・キー配置を初期値に戻します。プレイ進捗は残ります。'],
-      progress: ['プレイ進捗のみ', '図鑑・記録・クリア履歴・功績と強化・ランの振り返り・中断したランを消します。設定は残ります。'],
-      all: ['全て', '設定とプレイ進捗を消して初回起動の状態に戻します。'],
+      settings: ['設定のみ', '操作感度・音量・画質・キー配置など全ての設定を初期値に戻します。プレイ進捗とフレンドは残ります。'],
+      progress: ['プレイ進捗のみ', '図鑑・記録・クリア履歴・功績と強化・ランの振り返り・中断したランを消します。設定とフレンドは残ります。'],
+      all: ['全て', '設定とプレイ進捗を全て消します。名前・フレンドコード・フレンドとその記録は残ります。'],
     };
     const pick = () => {
       const s = UI.screen(`<div class="panel" style="width:min(560px,94vw)">${G.HallUI ? G.HallUI.title('settings', 'データのリセット') : '<h2>🗑️ データのリセット</h2>'}

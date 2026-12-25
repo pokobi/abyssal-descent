@@ -889,7 +889,7 @@
   function outlineMat(hex) {
     if (OL[hex]) return OL[hex];
     return (OL[hex] = new THREE.ShaderMaterial({
-      uniforms: { color: { value: new THREE.Color(hex) }, opacity: { value: 0.9 }, thick: { value: 0.0045 } },
+      uniforms: { color: { value: new THREE.Color(hex) }, opacity: { value: 0.9 }, thick: { value: 0.0024 } },
       // push each vertex out along (mostly) its direction from the part's centre, in view space and scaled by depth,
       // so the shell is a constant few pixels thick and has no cracks at box corners
       vertexShader: 'uniform float thick; void main() { vec3 d = normalize(normal + normalize(position + vec3(1e-4)) * 1.5); vec4 mv = modelViewMatrix * vec4(position, 1.0); mv.xyz += normalize(normalMatrix * d) * thick * max(1.0, -mv.z); gl_Position = projectionMatrix * mv; }',
@@ -898,6 +898,8 @@
     }));
   }
   const COL = { new: 0xffc040, loot: 0x48d8ff };
+  // (a chest not yet opened is outlined finely, in a colour near its own: grey boards, oak, gilt, rusted iron)
+  const KIND_COL = [0xc4b498, 0xcf9f62, 0xe6c078, 0xcc8460], colOf = (src, st) => (st === 'new' && KIND_COL[src.tier] ? KIND_COL[src.tier] : COL[st]);
   function stateOf(src) { return !src.opened ? 'new' : src.cont && src.cont.items.length ? 'loot' : 'empty'; }
   // the same pieces as that highlight (ring, glow, tag, outline shell), for the warm-up (warmup.js W.lateKit): their shaders are made
   // with the area's, not when the first foe falls
@@ -914,8 +916,8 @@
   function makeLook(src) {
     const w = G.world, root = src.mesh;
     const g = new THREE.Group();
-    const R = 0.95;
-    const ring = new THREE.Mesh(new THREE.RingGeometry(R, R + 0.09, 36), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    const R = src.footR || 0.95;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(R, R + 0.035, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.035; g.add(ring);
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.Tex.spr.soft, color: COL.new, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
     glow.scale.set(2.2, 1.3, 1); glow.position.y = 0.45; g.add(glow);
@@ -932,7 +934,7 @@
     // (a thing that gives its own plain shapes for it - a chest: its box, its lid, its straps and lock, not each board and stud of them:
     // props.js P.chest olParts - is outlined round those)
     const olOn = src.olParts ? src.olParts.map(([par, geo]) => ({ par, geo })) : shells.map((o) => ({ par: o, geo: o.geometry }));
-    const outl = olOn.map((q) => { const sh = new THREE.Mesh(q.geo, outlineMat(COL.new)); sh.userData.olShell = true; sh.castShadow = sh.receiveShadow = false; q.par.add(sh); return sh; });
+    const outl = olOn.map((q) => { const sh = new THREE.Mesh(q.geo, outlineMat(colOf(src, 'new'))); sh.userData.olShell = true; sh.castShadow = sh.receiveShadow = false; q.par.add(sh); return sh; });
     // per-instance materials so darkening one empty chest doesn't darken them all
     const mats = [], seen = new Map();
     for (const o of shells) { let c = seen.get(o.material); if (!c) { c = o.material.clone(); seen.set(o.material, c); mats.push(c); } o.material = c; }
@@ -949,17 +951,18 @@
   }
   function applyState(L, st) {
     L.state = st;
-    for (const sh of L.outl) { sh.visible = st !== 'empty'; if (st !== 'empty') sh.material = outlineMat(COL[st]); }
+    for (const sh of L.outl) { sh.visible = st !== 'empty'; if (st !== 'empty') sh.material = outlineMat(colOf(L.src, st)); }
     L.ring.visible = st !== 'empty';
-    if (st !== 'empty') L.ring.material.color.setHex(COL[st]);
+    if (st !== 'empty') { L.ring.material.color.setHex(colOf(L.src, st)); L.glow.material.color.setHex(colOf(L.src, st)); }
     L.glow.visible = st === 'new';
-    // empty: dim and desaturate the model (remember the originals once)
+    // empty: dim and desaturate the model (remember the originals once); dark steel less than wood, or nothing of it is left to see
+    const T = (L.src && L.src.tier) || 0, dk = T >= 3 ? 0.85 : T === 2 ? 0.42 : 0.32, gy = T >= 3 ? 0.35 : 0.7;
     for (const m of L.mats) {
       if (!m.userData.lk) m.userData.lk = { c: m.color.clone(), e: m.emissive ? m.emissive.clone() : null };
       const o = m.userData.lk;
       if (st === 'empty') {
         const l = o.c.r * 0.3 + o.c.g * 0.59 + o.c.b * 0.11;
-        m.color.setRGB(U.lerp(o.c.r, l, 0.7) * 0.32, U.lerp(o.c.g, l, 0.7) * 0.32, U.lerp(o.c.b, l, 0.7) * 0.32);
+        m.color.setRGB(U.lerp(o.c.r, l, gy) * dk, U.lerp(o.c.g, l, gy) * dk, U.lerp(o.c.b, l, gy) * dk);
         if (m.emissive) m.emissive.setRGB(0, 0, 0);
       } else { m.color.copy(o.c); if (m.emissive && o.e) m.emissive.copy(o.e); }
     }
@@ -986,9 +989,9 @@
       for (const sh of L.outl) sh.visible = near && st !== 'empty';
       if (st === 'new') {
         const k = 0.5 + 0.5 * Math.sin(t * 3.2 + L.ph);
-        L.ring.material.opacity = 0.35 + k * 0.45; L.ring.scale.setScalar(1 + k * 0.12);
-        L.glow.material.opacity = 0.18 + k * 0.22;
-        if (L.outl.length) L.outl[0].material.uniforms.opacity.value = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(t * 3.2));
+        L.ring.material.opacity = 0.13 + k * 0.2; L.ring.scale.setScalar(1 + k * 0.12);
+        L.glow.material.opacity = 0.07 + k * 0.09;
+        if (L.outl.length) L.outl[0].material.uniforms.opacity.value = 0.3 + 0.35 * (0.5 + 0.5 * Math.sin(t * 3.2));
         if (d < 16 && Math.random() < dt * 1.4) G.fx.sparks(L.g.position.clone().add(V(U.rand(-0.4, 0.4), 0.5, U.rand(-0.4, 0.4))), V(0, 1, 0), 2, COL.new, 1.5);
         L.tag.visible = false;
       } else if (st === 'loot') {
@@ -997,11 +1000,11 @@
         const n = src.cont.items.length;
         setTag(L, `🎒 ${n}`, '#9fe4ff');
         L.tag.visible = d < 18; L.tag.material.opacity = 0.95;
-        L.tag.position.y = 1.8 + Math.sin(t * 2 + L.ph) * 0.05;
+        L.tag.position.y = (src.tagY || 1.8) + Math.sin(t * 2 + L.ph) * 0.05;
       } else {
         setTag(L, '空', '#8a8a8a');
         L.tag.visible = d < 7; L.tag.material.opacity = Math.max(0, Math.min(0.75, (7 - d) / 3));
-        L.tag.position.y = 1.75;
+        L.tag.position.y = src.tagY || 1.75;
       }
     }
     // forget chests that vanished

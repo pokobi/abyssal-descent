@@ -70,7 +70,8 @@ void main(){
   gl_FragColor = vec4(clamp(1. - acc / 12. * aoStr, 0., 1.), clamp(s.g, 0.03, 1.), clamp(s.b, 0., 1.), clamp(h, 0., 1.));
 }`;
   let quad, cam, scene, mat2;
-  const surfMat = (body) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS(body), depthTest: false, depthWrite: false, uniforms: { mode: { value: 0 } } });
+  // (pic: the surface is worked from a picture of its own as well, its uniform tR - given to it as it is baked)
+  const surfMat = (body, pic) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS(body), depthTest: false, depthWrite: false, uniforms: pic ? { mode: { value: 0 }, tR: { value: null } } : { mode: { value: 0 } } });
   function ready() {
     if (quad) return;
     cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); scene = new THREE.Scene(); quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; scene.add(quad);
@@ -85,7 +86,7 @@ void main(){
     const tmp = new THREE.Scene(), add = (m) => { const q = new THREE.Mesh(quad.geometry, m); q.frustumCulled = false; tmp.add(q); };
     const one = (k, mk) => { if (kicked.has(k)) return; kicked.add(k); add(pending[k] = mk()); };
     for (const k in SRC) one('w:' + k, () => surfMat(SRC[k][1]));
-    if (X.EXSRC) for (const k in X.EXSRC) one('x:' + k, () => surfMat(X.EXSRC[k][2]));
+    if (X.EXSRC) for (const k in X.EXSRC) one('x:' + k, () => surfMat(X.EXSRC[k][2], X.EXSRC[k][3]));
     if (X.ISRC) for (const k in X.ISRC) one('i:' + k, () => surfMat(X.ISRC[k][2]));
     for (const k in SPR) one('s:' + k, () => sprMat(SPR[k][1]));
     if (!tmp.children.length) return;
@@ -101,7 +102,7 @@ void main(){
   X.bake = function (renderer, px, body, o) {
     o = o || {}; ready();
     if (X.maxPx > 0) px = Math.min(px, X.maxPx);
-    const mat = o.mat || surfMat(body);
+    const mat = o.mat || surfMat(body, o.pic), pic = o.pic ? (mat.uniforms.tR.value = o.pic()) : null;
     const rt = (srgb) => { const t = new THREE.WebGLRenderTarget(px, px, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8 }); if (srgb) t.texture.colorSpace = THREE.SRGBColorSpace; return t; };
     const hgt = new THREE.WebGLRenderTarget(px, px, { depthBuffer: false, type: THREE.HalfFloatType, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
     const out = [rt(true), rt(false), rt(false)], prev = renderer.getRenderTarget(), ac = renderer.autoClear;
@@ -111,7 +112,7 @@ void main(){
     quad.material = mat2; const u = mat2.uniforms; u.tH.value = hgt.texture; u.texel.value = 1 / px; u.nStr.value = (o.normal === undefined ? 1 : o.normal) * px / 64; u.aoStr.value = o.ao === undefined ? 3 : o.ao;
     u.mode.value = 0; renderer.setRenderTarget(out[1]); renderer.render(scene, cam);
     u.mode.value = 1; renderer.setRenderTarget(out[2]); renderer.render(scene, cam);
-    renderer.setRenderTarget(prev); renderer.autoClear = ac; mat.dispose(); hgt.dispose();
+    renderer.setRenderTarget(prev); renderer.autoClear = ac; mat.dispose(); hgt.dispose(); if (pic) pic.dispose();
     for (const t of out) RT_OF.set(t.texture, t);
     return out;
   };
@@ -969,7 +970,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     if (!src || !renderer) return null;
     const t0 = performance.now();
     try {
-      const size = src[0], rts = X.bake(renderer, size, src[2], { normal: src[1], ao: 2.5, mat: X.pendingMat('x:' + name) });
+      const size = src[0], rts = X.bake(renderer, size, src[2], { normal: src[1], ao: 2.5, mat: X.pendingMat('x:' + name), pic: src[3] });
       texCache[name] = { map: rts[0].texture, normalMap: rts[1].texture, orm: rts[2].texture }; X.stats.surf += Math.round(performance.now() - t0);
     } catch (e) { console.warn('gfx: no surface', name, e); }
     return texCache[name];

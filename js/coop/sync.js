@@ -710,8 +710,9 @@
         for (const R of [4.4, 6, 7.6, 9.2]) {
           const a = 0.5 * Math.PI + (i - 1) / Math.max(1, n - 1) * 2 * Math.PI + (R - 4.4) * 0.08;
           const x = c.x + Math.cos(a) * R, z = c.z + Math.sin(a) * R;
-          if (!w.boxFree(x - 0.95, y + 0.05, z - 0.95, x + 0.95, y + 1.5, z + 0.95)) continue;
-          chests.push(G.Props.chest(w, x, z, y, Math.atan2(c.x - x, c.z - z), 3));
+          const ry = Math.atan2(c.x - x, c.z - z), q = G.Props.chestHalf(3, ry);
+          if (!w.boxFree(x - q.x - 0.1, y + 0.05, z - q.z - 0.1, x + q.x + 0.1, y + 1.5, z + q.z + 0.1)) continue;
+          chests.push(G.Props.chest(w, x, z, y, ry, 3));
           break;
         }
       }

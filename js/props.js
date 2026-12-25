@@ -2222,477 +2222,110 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     return d;
   };
   // treasure chest: interactable
-  // What the chests are made of, one of each for all of them. The boards and the plate wear the world's own pictures (its wood, its iron)
-  // under a colour of their own, the same in every field: grey weathered boards, red-brown oak, the straps of the guardian's box
-  const CHM = {};
-  P.initChestMats = function (mats) {
-    const std = (color, roughness, metalness) => new THREE.MeshStandardMaterial({ color, roughness, metalness: metalness || 0 });
-    const like = (m, color, o) => { const c = m.clone(); c.color.set(color); return Object.assign(c, o); };
-    CHM.greyWood = like(mats.wood, '#98abb8', { roughness: 0.95 });
-    CHM.redWood = like(mats.wood, '#623a29', { roughness: 0.62 });
-    CHM.plate = std(0x343a42, 0.5, 0.6);
-    CHM.wrought = like(mats.iron, '#c4ccd8', { roughness: 0.5, metalness: 0.55, envMapIntensity: 0.9 });
-    CHM.rust = std(0x6e4028, 0.85, 0.3);
-    CHM.rope = std(0xa08c62, 0.95);
-    CHM.steel = std(0xb8bcc4, 0.3, 0.9);
-    CHM.leather = std(0x4a2816, 0.6);
-    CHM.linen = std(0x968a6e, 0.95);
-    CHM.lacquer = std(0x15100e, 0.26);
-    CHM.velvet = std(0x7a0a18, 0.85);
-    CHM.brass = std(0xb08a44, 0.38, 0.85);
-    CHM.paper = std(0xb8aa88, 0.9);
-    CHM.wax = std(0x641410, 0.45);
-  };
   // ---- the shapes of a chest, made once a kind and shared by every chest of that kind: four different things, told apart by their outline
   // before their size, by their size before what they are made of. In metres, in the chest's own frame: its length along x, its front +z,
   // the hinges at the back of the rim (hy, -hz).
-  //   0 the old one: low and flat, grey boards that no longer meet, one of them split, roped shut, one rusty strap
-  //   1 the fine one: a travelling trunk - a shallow round lid, two broad steel straps, shod corners, leather handles
-  //   2 the ornate one: tall, black lacquer that swells and draws in over brass beast's feet, its lid round every way, chased brass, a
-  //     quilted lining
-  //   3 the guardian's: a wide low strongbox of iron plate, a hipped lid, great rivets, chains to a padlock, paper seals over the seam;
-  //     its bolts under the lid
+  //   0 the old one: small, low and flat - six grey boards nailed together, split and broken at the edges, two rusty straps, one torn short, a
+  //     loop of rope at the one end it still has one
+  //   1 the fine one: a travelling chest of oak - a shallow round lid, four thin straps of iron, shod corners, leather handles
+  //   2 the ornate one: a chest again, but tall: polished wood under straps of brass, on a plinth with feet, a great stone in its lock and
+  //     small ones where the straps cross
+  //   3 the guardian's: the great coffer of a treasury, on steps: burnt steel and gold, chains crossed to a padlock, papers sealed over the
+  //     seam
   // Built as real ones are, open to look into. Parts of a kind and a material are one shape: a chest is a handful of meshes however much
-  // is on it. (CHD: a kind's measures, known before its shapes are made: length, depth, the rim's and the shut lid's height, how far the
-  // lid stands over the rim, the half width of the square kept clear for it as an area is laid out, its own faint light) ----
+  // is on it: chestlook.js. (CHD: a kind's measures, known before its shapes are made: length, depth, the rim's and the shut lid's height,
+  // how far the lid stands over the rim, how high it stands thrown back, the half width of the square kept clear for it as an area is laid
+  // out, its own faint light) ----
   const CHD = [
-    { L: 1.1, D: 0.66, hy: 0.385, H: 0.56, lid: 0.06, r: 0.55, light: ['#d8cab4', 2.1, 4.5] },
-    { L: 1.12, D: 0.66, hy: 0.47, H: 0.69, lid: 0.21, r: 0.594, light: ['#ffe0bc', 2.8, 5] },
-    { L: 1.24, D: 0.8, hy: 0.7, H: 1.12, lid: 0.44, r: 0.671, light: ['#ffd080', 5, 6] },
-    { L: 1.5, D: 0.96, hy: 0.47, H: 0.7, lid: 0.22, r: 0.759, light: ['#ffc2a0', 6, 7.5] },
-  ];
-  // what they are put together with
-  function chestKit(seed) {
-    const X = G.GFX, Ge = X.Geo, PI = Math.PI, S = {};
-    const put = (part, key, g) => { const p = S[part] || (S[part] = {}); (p[key] || (p[key] = [])).push(g); return g; };
-    let sd = seed; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
-    // a board: L long (x), H high (y), D thick (z) about its middle, its picture one board of the planks' five (slot) or, du given, as many
-    // boards as fit in its height; then placed
-    const board = (part, key, L, H, D, at, rot, slot, du) => {
-      const g = X.makeCbox(L, H, D, Math.min(0.007, D * 0.3)), p = g.attributes.position, uv = g.attributes.uv, s0 = rnd() * 4;
-      const u0 = du ? rnd() : (slot % 5) / 5 + 0.012, k = du || 0.176;
-      for (let i = 0; i < p.count; i++) uv.setXY(i, u0 + (p.getY(i) / H + 0.5) * k, p.getX(i) / 2.2 + s0);
-      return put(part, key, Ge.xf(g, at, rot));
-    };
-    const box = (part, key, w, h, d, at, rot, r) => put(part, key, Ge.xf(X.makeCbox(w, h, d, r === undefined ? Math.min(0.004, w * 0.3, h * 0.3, d * 0.3) : r), at, rot));
-    // faces from triangles, each turned to face the way its corners' normals look; flush: what has been laid down, as one shape
-    const P = [], N = [], U = [];
-    const tri = (a, b, c, na, nb, nc, ua, ub, uc) => {
-      const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-      const cx = e1[1] * e2[2] - e1[2] * e2[1], cy = e1[2] * e2[0] - e1[0] * e2[2], cz = e1[0] * e2[1] - e1[1] * e2[0];
-      if (cx * cx + cy * cy + cz * cz < 1e-14) return;
-      if (cx * (na[0] + nb[0] + nc[0]) + cy * (na[1] + nb[1] + nc[1]) + cz * (na[2] + nb[2] + nc[2]) < 0) { let q = b; b = c; c = q; q = nb; nb = nc; nc = q; q = ub; ub = uc; uc = q; }
-      P.push(...a, ...b, ...c); N.push(...na, ...nb, ...nc); U.push(...ua, ...ub, ...uc);
-    };
-    const quadN = (q, n, u) => { tri(q[0], q[1], q[2], n[0], n[1], n[2], u[0], u[1], u[2]); tri(q[0], q[2], q[3], n[0], n[2], n[3], u[0], u[2], u[3]); };
-    const O4 = [[0, 0], [0, 0], [0, 0], [0, 0]];
-    const quad = (a, b, c, d, n, u) => quadN([a, b, c, d], [n, n, n, n], u || O4);
-    const flush = (part, key) => {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
-      P.length = N.length = U.length = 0; return put(part, key, g);
-    };
-    const norm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
-    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-    // a flat piece cut to an outline (pts: x, y), th thick about z = 0; slot: as a board's
-    const slab = (part, key, pts, th, at, rot, slot) => {
-      const V = pts.map((p) => new THREE.Vector2(p[0], p[1])), h = th / 2, s0 = rnd() * 4;
-      let y0 = 1e9, y1 = -1e9; for (const p of pts) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
-      const uv = (p) => (slot === undefined ? [p[0], p[1]] : [(slot % 5) / 5 + 0.012 + (p[1] - y0) / (y1 - y0) * 0.176, p[0] / 2.2 + s0]);
-      for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(V, [])) for (const s of [-1, 1]) { const n = [0, 0, s], q = (m) => [pts[m][0], pts[m][1], s * h]; tri(q(i), q(j), q(k), n, n, n, uv(pts[i]), uv(pts[j]), uv(pts[k])); }
-      const way = THREE.ShapeUtils.area(V) > 0 ? 1 : -1;
-      for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], n = norm([(b[1] - a[1]) * way, (a[0] - b[0]) * way, 0]); quad([a[0], a[1], -h], [b[0], b[1], -h], [b[0], b[1], h], [a[0], a[1], h], n, [uv(a), uv(b), uv(b), uv(a)]); }
-      return at || rot ? Ge.xf(flush(part, key), at, rot) : flush(part, key);
-    };
-    // a flat board lying along x that has moved: dy(x) lifts it, its ends broken off unevenly (el, er: the three corners of an end drawn in)
-    const plank = (part, key, L, W, th, at, slot, dy, n, el, er) => {
-      const z = [-W / 2, 0, W / 2], s0 = rnd() * 4, u0 = (slot % 5) / 5 + 0.012, uv = (p) => [u0 + ((p[2] - at[2]) / W + 0.5) * 0.176, p[0] / 2.2 + s0];
-      const pt = (i, j, s) => { const x = -L / 2 + L * i / n + (i === 0 && el ? el[j] : 0) - (i === n && er ? er[j] : 0); return [at[0] + x, at[1] + dy(x) + s * th / 2, at[2] + z[j]]; };
-      const f = (a, b, c, d, nn) => quad(a, b, c, d, nn, [uv(a), uv(b), uv(c), uv(d)]);
-      for (let i = 0; i < n; i++) {
-        const a = pt(i, 1, 1), b = pt(i + 1, 1, 1), up = norm([a[1] - b[1], b[0] - a[0], 0]), dn = [-up[0], -up[1], 0];
-        for (let j = 0; j < 2; j++) f(pt(i, j, 1), pt(i + 1, j, 1), pt(i + 1, j + 1, 1), pt(i, j + 1, 1), up);
-        for (let j = 0; j < 2; j++) f(pt(i, j, -1), pt(i + 1, j, -1), pt(i + 1, j + 1, -1), pt(i, j + 1, -1), dn);
-        for (const [j, s] of [[0, -1], [2, 1]]) f(pt(i, j, -1), pt(i + 1, j, -1), pt(i + 1, j, 1), pt(i, j, 1), [0, 0, s]);
-      }
-      for (const [i, s] of [[0, -1], [n, 1]]) for (let j = 0; j < 2; j++) f(pt(i, j, -1), pt(i, j + 1, -1), pt(i, j + 1, 1), pt(i, j, 1), [s, 0, 0]);
-      return flush(part, key);
-    };
-    // a piece of the round about the line y = yc, z = 0: between the radii r0 < r1, from the angle a0 to a1 (0 at the front, PI/2 at the
-    // top) in n flat faces, x from x0 to x1. uw: how much of the planks' picture it takes across
-    const arc = (part, key, yc, a0, a1, r0, r1, x0, x1, n, uw) => {
-      const pt = (x, r, a) => [x, yc + r * Math.sin(a), r * Math.cos(a)], u0 = (Math.floor(rnd() * 5)) / 5 + 0.012, v0 = rnd() * 4, w = uw || 0.176, v = [x0 / 2.2 + v0, x1 / 2.2 + v0];
-      for (let j = 0; j < n; j++) {
-        const b0 = a0 + (a1 - a0) * j / n, b1 = a0 + (a1 - a0) * (j + 1) / n, bm = (b0 + b1) / 2, ou = [0, Math.sin(bm), Math.cos(bm)], ua = u0 + w * j / n, ub = u0 + w * (j + 1) / n, uv = [[ua, v[0]], [ua, v[1]], [ub, v[1]], [ub, v[0]]];
-        quad(pt(x0, r1, b0), pt(x1, r1, b0), pt(x1, r1, b1), pt(x0, r1, b1), ou, uv); quad(pt(x0, r0, b0), pt(x1, r0, b0), pt(x1, r0, b1), pt(x0, r0, b1), [0, -ou[1], -ou[2]], uv);
-        for (const [x, s] of [[x0, -1], [x1, 1]]) quad(pt(x, r0, b0), pt(x, r1, b0), pt(x, r1, b1), pt(x, r0, b1), [s, 0, 0], [[ua, 0], [ua, 0.02], [ub, 0.02], [ub, 0]]);
-      }
-      for (const [a, s] of [[a0, -1], [a1, 1]]) quad(pt(x0, r0, a), pt(x1, r0, a), pt(x1, r1, a), pt(x0, r1, a), [0, s * Math.cos(a), -s * Math.sin(a)], [[u0, v[0]], [u0, v[1]], [u0 + 0.02, v[1]], [u0 + 0.02, v[0]]]);
-      return flush(part, key);
-    };
-    // rings one over the other, each a rectangle with round corners: secs [y, half length, half depth, corner's radius]. Smooth from ring
-    // to ring; flip: seen from inside; ny: which way a ring laid flat looks
-    const ring = (s, nc) => { const [, hx, hz, r0] = s, r = Math.max(0, Math.min(r0 || 0, hx, hz)), o = []; for (let c = 0; c < 4; c++) for (let i = 0; i <= nc; i++) { const a = (c + i / nc) * PI / 2; o.push([(c === 0 || c === 3 ? 1 : -1) * (hx - r) + r * Math.cos(a), (c < 2 ? 1 : -1) * (hz - r) + r * Math.sin(a), Math.cos(a), Math.sin(a)]); } return o; };
-    const leaned = (n2, a, b, ny) => { const y = b[1] - a[1], s = y < 0 ? -1 : 1; return Math.abs(y) < 1e-6 ? [0, ny || 1, 0] : norm([y * s * n2[0], -s * ((b[0] - a[0]) * n2[0] + (b[2] - a[2]) * n2[1]), y * s * n2[1]]); };
-    const loft = (part, key, secs, o) => {
-      o = o || {}; const nc = o.nc === undefined ? 2 : o.nc, R = secs.map((s) => ring(s, nc)), m = R[0].length, at = (j, i) => [R[j][i % m][0], secs[j][0], R[j][i % m][1]], last = secs.length - 1, us = o.us || 1;
-      const nor = (j, i) => { const q = R[j][i % m], n = leaned([q[2], q[3]], at(Math.max(0, j - 1), i), at(Math.min(last, j + 1), i), o.ny); return o.flip ? [-n[0], -n[1], -n[2]] : n; };
-      const run = [0]; for (let i = 0; i < m; i++) { const a = at(0, i), b = at(0, i + 1); run.push(run[i] + Math.hypot(b[0] - a[0], b[2] - a[2])); }
-      for (let j = 0; j < last; j++) for (let i = 0; i < m; i++) quadN([at(j, i), at(j, i + 1), at(j + 1, i + 1), at(j + 1, i)], [nor(j, i), nor(j, i + 1), nor(j + 1, i + 1), nor(j + 1, i)], [[run[i] * us, secs[j][0] * us], [run[i + 1] * us, secs[j][0] * us], [run[i + 1] * us, secs[j + 1][0] * us], [run[i] * us, secs[j + 1][0] * us]]);
-      return flush(part, key);
-    };
-    // the same with an edge at every ring
-    const steps = (part, key, secs, o) => { for (let j = 0; j + 1 < secs.length; j++) loft(part, key, [secs[j], secs[j + 1]], o); };
-    const cap = (part, key, y, hx, hz, ny) => { quad([-hx, y, -hz], [hx, y, -hz], [hx, y, hz], [-hx, y, hz], [0, ny, 0], [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]]); return flush(part, key); };
-    // metal over the four corners of such rings, ext on to the flats either side, off thick
-    const corners = (part, key, secs, ext, off, nc) => {
-      const last = secs.length - 1;
-      for (let c = 0; c < 4; c++) {
-        const col = secs.map((s) => { const q = ring(s, nc).slice(c * (nc + 1), (c + 1) * (nc + 1)), a = q[0], b = q[nc], r = Math.min(s[3] || 0, s[1], s[2]), room = (dx) => Math.min(ext, Math.max(0, (Math.abs(dx) > 0.5 ? s[1] : s[2]) - r)), d0 = [a[3], -a[2]], d1 = [-b[3], b[2]]; return [[a[0] + d0[0] * room(d0[0]), a[1] + d0[1] * room(d0[0]), a[2], a[3]], ...q, [b[0] + d1[0] * room(d1[0]), b[1] + d1[1] * room(d1[0]), b[2], b[3]]]; });
-        const m = nc + 3, on = (j, i) => [col[j][i][0], secs[j][0], col[j][i][1]], nor = (j, i) => leaned([col[j][i][2], col[j][i][3]], on(Math.max(0, j - 1), i), on(Math.min(last, j + 1), i), 1), out = (j, i) => { const p = on(j, i), n = nor(j, i); return [p[0] + n[0] * off, p[1] + n[1] * off, p[2] + n[2] * off]; };
-        for (let j = 0; j < last; j++) {
-          for (let i = 0; i + 1 < m; i++) quadN([out(j, i), out(j, i + 1), out(j + 1, i + 1), out(j + 1, i)], [nor(j, i), nor(j, i + 1), nor(j + 1, i + 1), nor(j + 1, i)], [[0, 0], [0.1, 0], [0.1, 0.1], [0, 0.1]]);
-          for (const [i, k] of [[0, 1], [m - 1, m - 2]]) { const a = on(j, i), b = on(j, k), n = norm([a[0] - b[0], 0, a[2] - b[2]]); quad(on(j, i), out(j, i), out(j + 1, i), on(j + 1, i), n); }
-        }
-        for (const [j, s] of [[0, -1], [last, 1]]) for (let i = 0; i + 1 < m; i++) quad(on(j, i), out(j, i), out(j, i + 1), on(j, i + 1), [0, s, 0]);
-      }
-      return flush(part, key);
-    };
-    // a strap laid over a chest where x is the same: w wide, th thick, along pts (z, y) taken up the front, over and down the back; lip: its
-    // edges raised; soft: bent smoothly
-    const strap = (part, key, x, w, th, pts, o) => {
-      o = o || {}; const n = pts.length, sn = []; for (let i = 0; i + 1 < n; i++) { const dz = pts[i + 1][0] - pts[i][0], dy = pts[i + 1][1] - pts[i][1], l = Math.hypot(dz, dy) || 1; sn.push([dy / l, -dz / l]); }
-      const vn = pts.map((p, i) => { const a = sn[Math.max(0, i - 1)], b = sn[Math.min(n - 2, i)], z = a[0] + b[0], y = a[1] + b[1], l = Math.hypot(z, y) || 1, c = Math.max(0.5, (z * a[0] + y * a[1]) / l); return [z / l, y / l, 1 / c]; });
-      const pt = (i, s, h) => [x + s, pts[i][1] + vn[i][1] * vn[i][2] * h, pts[i][0] + vn[i][0] * vn[i][2] * h], e = Math.min(0.012, w * 0.2), W = w / 2, B0 = -0.005;   // (its edges go in a little: no gap under it)
-      const prof = o.lip ? [[-W, B0, -1], [-W, th, 0], [-W + e, th, 1], [-W + e * 1.2, th * 0.45, 0], [W - e * 1.2, th * 0.45, -1], [W - e, th, 0], [W, th, 1], [W, B0, 0]] : [[-W, B0, -1], [-W, th, 0], [W, th, 1], [W, B0, 0]];
-      for (let i = 0; i + 1 < n; i++) for (let k = 0; k + 1 < prof.length; k++) {
-        const a = prof[k], b = prof[k + 1], side = a[2], na = side ? [side, 0, 0] : o.soft ? [0, vn[i][1], vn[i][0]] : [0, sn[i][1], sn[i][0]], nb = side ? na : o.soft ? [0, vn[i + 1][1], vn[i + 1][0]] : na;
-        quadN([pt(i, a[0], a[1]), pt(i, b[0], b[1]), pt(i + 1, b[0], b[1]), pt(i + 1, a[0], a[1])], [na, na, nb, nb], [[a[0] * 2, pts[i][1]], [b[0] * 2, pts[i][1]], [b[0] * 2, pts[i + 1][1] + 0.1], [a[0] * 2, pts[i + 1][1] + 0.1]]);
-      }
-      for (const [i, s] of [[0, -1], [n - 1, 1]]) { const q = sn[i ? n - 2 : 0]; quad(pt(i, -W, 0), pt(i, W, 0), pt(i, W, th), pt(i, -W, th), [0, s * q[0], -s * q[1]]); }
-      return flush(part, key);
-    };
-    const dome = (part, key, r, at, rot, m, k) => put(part, key, Ge.xf(new THREE.SphereGeometry(r, m || 5, k || 2, 0, PI * 2, 0, PI / 2), at, rot));   // (a stud, a rivet: facing +y as made)
-    const domeOn = (part, key, r, at, n, m, k) => { if (Math.abs(n[0]) > 0.9) return dome(part, key, r, at, [0, 0, -Math.sign(n[0]) * PI / 2], m, k); return dome(part, key, r, at, [Math.atan2(n[2], n[1]), 0, 0], m, k); };
-    // rivets along such a strap's way, over it by th, a gap apart, kept from its ends
-    const studs = (part, key, x, r, th, pts, gap, m) => {
-      for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i], b = pts[i + 1], dz = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dz, dy), n = Math.max(1, Math.round(l / gap)); if (l < r * 2) continue; for (let j = 0; j < n; j++) { const f = (j + 0.5) / n; domeOn(part, key, r, [x, a[1] + dy * f - dz / l * th, a[0] + dz * f + dy / l * th], [0, -dz / l, dy / l], m); } }
-    };
-    // a bar along pts (x, y, z and, given, its radius there), m sided; k: how flat; tw: turned along its way, a turn in so many metres (a
-    // laid rope's strands); step: no longer than this between rings
-    const tube = (part, key, pts, r, o) => {
-      o = o || {}; const m = o.m || 6, k = o.k || [1, 1], Q = [];
-      for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i], b = pts[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = o.step ? Math.max(1, Math.round(l / o.step)) : 1; for (let j = 0; j < n; j++) { const f = j / n; Q.push([0, 1, 2, 3].map((q) => (q === 3 ? (a[3] || r) + ((b[3] || r) - (a[3] || r)) * f : a[q] + (b[q] - a[q]) * f))); } }
-      { const a = pts[pts.length - 1]; Q.push([a[0], a[1], a[2], a[3] || r]); }
-      let run = 0; const rows = Q.map((p, i) => {
-        const a = Q[Math.max(0, i - 1)], b = Q[Math.min(Q.length - 1, i + 1)], t = norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), n = norm(cross(t, Math.abs(t[0]) > 0.8 ? [0, 0, 1] : [1, 0, 0])), bb = cross(n, t);
-        if (i) run += Math.hypot(p[0] - Q[i - 1][0], p[1] - Q[i - 1][1], p[2] - Q[i - 1][2]); const tw = o.tw ? run / o.tw * PI * 2 : 0, c = Math.cos(tw), s = Math.sin(tw), V = [], NN = [];
-        for (let j = 0; j < m; j++) { const g = j / m * PI * 2, gx = Math.cos(g) * c + Math.sin(g) * s, gy = Math.sin(g) * c - Math.cos(g) * s, d = 1 / Math.hypot(gx / k[0], gy / k[1]), u = Math.cos(g) * d, v = Math.sin(g) * d, x2 = gx / k[0] / k[0], y2 = gy / k[1] / k[1], u2 = x2 * c - y2 * s, v2 = x2 * s + y2 * c; V.push([0, 1, 2].map((q) => p[q] + (n[q] * u + bb[q] * v) * p[3])); NN.push(norm([0, 1, 2].map((q) => n[q] * u2 + bb[q] * v2))); }
-        return { V, NN, t, p, run };
-      });
-      for (let i = 0; i + 1 < rows.length; i++) for (let j = 0; j < m; j++) { const a = rows[i], b = rows[i + 1], j2 = (j + 1) % m, v = [a.run * 3, b.run * 3]; quadN([a.V[j], a.V[j2], b.V[j2], b.V[j]], [a.NN[j], a.NN[j2], b.NN[j2], b.NN[j]], [[j / m, v[0]], [(j + 1) / m, v[0]], [(j + 1) / m, v[1]], [j / m, v[1]]]); }
-      for (const [e, s] of [[rows[0], -1], [rows[rows.length - 1], 1]]) { const n = [e.t[0] * s, e.t[1] * s, e.t[2] * s]; for (let j = 1; j + 1 < m; j++) tri(e.V[0], e.V[j], e.V[j + 1], n, n, n, [0, 0], [0, 0], [0, 0]); }
-      return flush(part, key);
-    };
-    // padding: nu by nv swellings, h high, on the face f(u, v) gives (a place and the way out of it), k faces to a swelling
-    const padding = (part, key, f, nu, nv, h, k) => {
-      const A = nu * k, B = nv * k, G2 = []; for (let j = 0; j <= B; j++) for (let i = 0; i <= A; i++) { const u = i / A, v = j / B, [p, n] = f(u, v), q = h * Math.pow(Math.abs(Math.sin(PI * u * nu) * Math.sin(PI * v * nv)), 0.6); G2.push([[p[0] + n[0] * q, p[1] + n[1] * q, p[2] + n[2] * q], n]); }
-      const at = (i, j) => G2[Math.min(B, Math.max(0, j)) * (A + 1) + Math.min(A, Math.max(0, i))], nor = (i, j) => { const a = at(i - 1, j)[0], b = at(i + 1, j)[0], c = at(i, j - 1)[0], d = at(i, j + 1)[0], n = norm(cross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [d[0] - c[0], d[1] - c[1], d[2] - c[2]])), w = at(i, j)[1]; return n[0] * w[0] + n[1] * w[1] + n[2] * w[2] < 0 ? [-n[0], -n[1], -n[2]] : n; };
-      for (let j = 0; j < B; j++) for (let i = 0; i < A; i++) quadN([at(i, j)[0], at(i + 1, j)[0], at(i + 1, j + 1)[0], at(i, j + 1)[0]], [nor(i, j), nor(i + 1, j), nor(i + 1, j + 1), nor(i, j + 1)], O4);
-      return flush(part, key);
-    };
-    // the inside is in shadow: its faces turned a little away from what lights them from above (no material of its own for it)
-    const shade = (g, k, fwd) => { const n = g.attributes.normal; for (let i = 0; i < n.count; i++) { let x = n.getX(i), y = n.getY(i), z = n.getZ(i); if (fwd && y > 0.5) { x = 0; y = 0.42; z = 0.9; } else { y -= k; } const l = Math.hypot(x, y, z) || 1; n.setXYZ(i, x / l, y / l, z / l); } return g; };
-    const cyl = (part, key, r, len, m, at, rot) => put(part, key, Ge.xf(new THREE.CylinderGeometry(r, r, len, m), at, rot));
-    const hoop = (part, key, R, r, at, rot, m, k, a) => put(part, key, Ge.xf(new THREE.TorusGeometry(R, r, m || 5, k || 12, a || PI * 2), at, rot));
-    const keyhole = (part, x, y, z) => { cyl(part, 'dark', 0.012, 0.004, 8, [x, y, z], [PI / 2, 0, 0]); box(part, 'dark', 0.009, 0.028, 0.004, [x, y - 0.019, z], null, 0.001); };
-    // the inside of a body of boards: a floor and four thin linings standing a little proud of the rim
-    const lined = (L, D, t, y0, hy, k) => {
-      shade(board('body', 'in', L - 2 * t, D - 2 * t, 0.02, [0, y0 + 0.02, 0], [PI / 2, 0, 0], 0, 0.9), 0, true);
-      const lt = 0.01, top = hy - 0.004, h = top - y0 - 0.02, yc = top - h / 2;
-      for (const s of [-1, 1]) { shade(board('body', 'in', L - 2 * t - 0.004, h, lt, [0, yc, s * (D / 2 - t - lt / 2)], null, 0, h / 0.65), k); shade(board('body', 'in', D - 2 * t - 2 * lt - 0.004, h, lt, [s * (L / 2 - t - lt / 2), yc, 0], [0, PI / 2, 0], 0, h / 0.65), k); }
-    };
-    return { S, X, Ge, PI, put, rnd, board, box, quad, flush, slab, plank, arc, loft, steps, cap, corners, strap, dome, domeOn, studs, tube, padding, shade, cyl, hoop, keyhole, lined };
-  }
-  const CHEST_MAKE = [
-    // ---------------- the old one ----------------
-    (K, C) => {
-      const { S, PI, board, box, slab, plank, strap, tube, hoop, dome, cyl, domeOn } = K, L = 1.06, D = 0.6, t = 0.028, y0 = 0.035, hy = C.hy, h = (hy - y0) / 2, zf = D / 2, f = zf - t / 2;
-      board('body', 'out', L - 0.012, h - 0.007, t, [0.004, y0 + h / 2, f], [0, 0, 0.007], 1);
-      // (the upper board of the front has split: two lengths of it, a piece gone from between them, the dark behind)
-      { const a = y0 + h + 0.003, b = hy - 0.002;
-        slab('body', 'out', [[-0.535, a], [0.205, a + 0.002], [0.17, a + 0.045], [0.186, a + 0.066], [0.105, a + 0.115], [0.118, b - 0.03], [0.075, b], [-0.528, b - 0.004]], t, [0, 0, f], null, 2);
-        slab('body', 'out', [[0.217, a + 0.002], [0.524, a], [0.532, b - 0.006], [0.262, b], [0.238, b - 0.045], [0.252, b - 0.07], [0.208, a + 0.06]], t, [0, 0, f - 0.004], null, 3); }
-      for (let i = 0; i < 2; i++) { board('body', 'out', L - 0.01 * i, h - 0.006, t, [0, y0 + h * (i + 0.5), -f], [0, 0, 0.006 - 0.012 * i], i + 2); for (const s of [-1, 1]) board('body', 'out', D - 2 * t, h - 0.006, t, [s * (L / 2 - t / 2), y0 + h * (i + 0.5), 0], [s * 0.008, PI / 2, 0], i + (s > 0 ? 4 : 1)); }
-      // posts nailed over the ends of the boards, down to the ground, none cut to the length of the next; a bar at each end to lift it by
-      [[-1, 1, 0.372], [1, 1, 0.352], [-1, -1, 0.36], [1, -1, 0.375]].forEach(([sx, sz, q], i) => { board('body', 'out', q, 0.078, 0.022, [sx * 0.478, q / 2, sz * (zf + 0.011)], [0, 0, PI / 2 + (i - 1.5) * 0.012], i + 1); for (const y of [0.09, 0.3]) domeOn('body', 'band', 0.008, [sx * 0.478, y, sz * (zf + 0.021)], [0, 0, sz]); });
-      for (const s of [-1, 1]) board('body', 'out', 0.4, 0.052, 0.026, [s * (L / 2 + 0.013), 0.268, 0], [s * 0.03, PI / 2, 0], 3);
-      K.lined(L, D, t, y0, hy, 0.75);
-      // the lid: three boards - the front one has cast up beyond the strap, the back one has lost a corner - and a batten across them
-      const ly = hy + 0.016, th = 0.026, W = 0.206, cast = (x) => (x > 0.37 ? Math.pow((x - 0.37) / 0.17, 1.5) * 0.075 : x < -0.46 ? (-0.46 - x) * 0.12 : 0);
-      plank('lid', 'out', L + 0.02, W, th, [0, ly, 0.208], 1, cast, 12, null, [0.012, 0, 0.02]);
-      plank('lid', 'out', L, W, th, [0.006, ly - 0.002, 0], 3, (x) => (x > 0.4 ? (x - 0.4) * 0.08 : 0), 5, [0, 0.016, 0.004], [0.05, 0.034, 0.06]);
-      plank('lid', 'out', L + 0.01, W, th, [0, ly + 0.002, -0.208], 4, () => 0, 3, [0.13, 0.07, 0.02], [0, 0.01, 0]);
-      board('lid', 'out', D + 0.02, 0.075, 0.026, [-0.415, ly + 0.026, 0.004], [-PI / 2, 0, PI / 2 + 0.05], 0);
-      for (const z of [0.24, 0.17, 0.03, -0.17, -0.24]) dome('lid', 'band', 0.008, [-0.415 + z * 0.05, ly + 0.038, z]);
-      for (const x of [-0.2, 0.2]) board('lid', 'out', D - 0.09, 0.06, 0.02, [x, ly - 0.023, 0], [-PI / 2, 0, PI / 2], 2);   // (and two under them)
-      // the strap: one, rusted, its foot come away from the wood; a hinge of the same where it has gone
-      const top = ly + 0.014, x1 = 0.335;
-      strap('lid', 'band', x1, 0.056, 0.007, [[zf + 0.003, hy + 0.001], [zf + 0.012, top], [-zf - 0.004, top], [-zf - 0.004, hy - 0.004]]);
-      strap('body', 'band', x1, 0.054, 0.007, [[zf + 0.036, 0.038], [zf + 0.012, 0.072], [zf + 0.001, 0.12], [zf + 0.001, hy - 0.003]]);
-      strap('body', 'band', x1, 0.054, 0.007, [[-zf - 0.001, hy - 0.004], [-zf - 0.001, 0.05]]);
-      for (const y of [0.15, 0.24, 0.34]) domeOn('body', 'band', 0.012, [x1, y, zf + 0.008], [0, 0, 1]);
-      for (const z of [0.2, 0.0, -0.2]) dome('lid', 'band', 0.012, [x1, top + 0.007, z]);
-      for (const x of [-0.34, x1]) { cyl('body', 'band', 0.014, 0.075, 8, [x, hy, -zf - 0.012], [0, 0, PI / 2]); box('body', 'band', 0.05, 0.1, 0.006, [x, hy - 0.06, -zf - 0.004]); }
-      box('lid', 'band', 0.05, 0.006, 0.13, [-0.34, top - 0.001, -zf + 0.06]);
-      // rope twice round it, a knot at the front, its ends hanging
-      const rp = { m: 6, k: [1.12, 0.72], tw: 0.085, step: 0.021 }, rt = top + 0.009;
-      for (const x of [-0.17, -0.143]) {
-        const j = x < -0.15 ? 0.006 : -0.004;
-        tube('lid', 'rope', [[x, hy - 0.004, zf + 0.017], [x + j, rt - 0.008, zf + 0.014], [x + j, rt, zf - 0.01], [x - j, rt, -zf + 0.012], [x, rt - 0.01, -zf - 0.012], [x, hy - 0.002, -zf - 0.014]], 0.012, rp);
-        tube('body', 'rope', [[x + j, 0.012, zf + 0.004], [x - j, 0.09, zf + 0.012], [x, hy - 0.002, zf + 0.017]], 0.012, rp); tube('body', 'rope', [[x, hy - 0.004, -zf - 0.013], [x, 0.012, -zf - 0.008]], 0.012, Object.assign({}, rp, { tw: 0, step: 0 }));
-      }
-      { const ky = 0.3, kz = zf + 0.03;
-        hoop('body', 'rope', 0.025, 0.013, [-0.157, ky, kz], [0.3, 0.25, 0.5], 6, 9); hoop('body', 'rope', 0.023, 0.013, [-0.156, ky - 0.006, kz + 0.006], [1.25, 0.35, -0.4], 6, 9);
-        tube('body', 'rope', [[-0.17, ky - 0.012, kz], [-0.21, ky - 0.05, kz + 0.012], [-0.226, ky - 0.13, kz - 0.004], [-0.218, ky - 0.17, kz - 0.006], [-0.214, ky - 0.196, kz - 0.006, 0.02]], 0.0115, rp);
-        tube('body', 'rope', [[-0.145, ky - 0.012, kz], [-0.112, ky - 0.045, kz + 0.01], [-0.1, ky - 0.1, kz - 0.002], [-0.102, ky - 0.122, kz - 0.004, 0.019]], 0.0115, rp); }
-      // a rusted lock plate and its hasp
-      box('body', 'band', 0.1, 0.11, 0.01, [-0.01, 0.312, zf + 0.004], [0, 0, 0.05]); K.keyhole('body', -0.01, 0.298, zf + 0.0095);
-      box('hasp', 'band', 0.046, 0.1, 0.007, [0, -0.052, 0], null, 0.002); cyl('hasp', 'band', 0.009, 0.056, 8, [0, 0, 0], [0, 0, PI / 2]);
-      const o = (part, w, hh, d, at) => box(part, 'x', w, hh, d, at, null, 0.01);
-      o('olBody', L, hy - y0, D, [0, (hy + y0) / 2, 0]); for (const s of [-1, 1]) o('olBody', 0.078, 0.36, D + 0.044, [s * 0.478, 0.18, 0]);
-      plank('olLid', 'x', L + 0.02, D, th, [0, ly, 0], 1, cast, 8); o('olLid', 0.075, 0.03, D + 0.02, [-0.415, ly + 0.026, 0]);
-      return { hz: zf + 0.012, hasp: [-0.01, hy - 0.002, zf + 0.016], swing: 1.62, loose: 0.05 };
-    },
-    // ---------------- the fine one ----------------
-    (K, C) => {
-      const { PI, board, box, slab, arc, strap, studs, tube, dome, domeOn, cyl } = K, L = 1.06, D = 0.62, t = 0.034, y0 = 0.05, hy = C.hy, hs = 0.07, hc = 0.14, zf = D / 2, R = (zf * zf + hc * hc) / (2 * hc), yc = hy + hs + hc - R, ph = Math.asin(zf / R), h = (hy - y0) / 3;
-      for (let i = 0; i < 3; i++) for (const s of [-1, 1]) { board('body', 'out', L, h - 0.002, t, [0, y0 + h * (i + 0.5), s * (zf - t / 2)], null, i * 2 + (s > 0 ? 1 : 2)); board('body', 'out', D - 2 * t, h - 0.002, t, [s * (L / 2 - t / 2), y0 + h * (i + 0.5), 0], [0, PI / 2, 0], i + 3); }
-      for (const z of [-0.22, 0.22]) board('body', 'out', L - 0.05, y0, 0.07, [0, y0 / 2, z], null, 4);
-      K.lined(L, D, t, y0, hy, 0.45);
-      // the lid: a frame of boards, staves in a shallow round over it, their ends over the end boards; linen under them
-      const A = (j) => PI / 2 - ph + 2 * ph * j / 6, end = [[zf - 0.004, hy]]; for (let j = 0; j <= 6; j++) end.push([(R - 0.02) * Math.cos(A(j)), yc + (R - 0.02) * Math.sin(A(j))]); end.push([-zf + 0.004, hy]);
-      for (const s of [-1, 1]) { board('lid', 'out', L, hs, t, [0, hy + hs / 2, s * (zf - t / 2)], null, s > 0 ? 2 : 4); slab('lid', 'out', end, t, [s * (L / 2 - t / 2), 0, 0], [0, -PI / 2, 0], 1); }
-      for (let j = 0; j < 6; j++) arc('lid', 'out', yc, A(j) + 0.002, A(j + 1) - 0.002, R - 0.022, R, -L / 2 - 0.006, L / 2 + 0.006, 1);
-      arc('lid', 'in', yc, A(0) + 0.06, A(6) - 0.06, R - 0.03, R - 0.0235, -L / 2 + t, L / 2 - t, 6, 0.9);
-      for (const s of [-1, 1]) box('lid', 'in', L - 2 * t, hs - 0.004, 0.006, [0, hy + hs / 2, s * (zf - t - 0.004)]);
-      for (const x of [-0.2, 0.2]) arc('lid', 'out', yc, A(0) + 0.09, A(6) - 0.09, R - 0.042, R - 0.029, x - 0.025, x + 0.025, 6);
-      // steel: two broad straps with rivets down both edges, a hinge under each at the back
-      const zs = zf + 0.002, bw = 0.09, over = [[zs, hy + 0.002], [zs, hy + hs]]; for (let j = 0; j <= 6; j++) over.push([(R + 0.002) * Math.cos(A(j)), yc + (R + 0.002) * Math.sin(A(j))]); over.push([-zs, hy + hs], [-zs, hy - 0.002]);
-      over.splice(2, 1); over.splice(over.length - 3, 1);
-      const up = [[zs, y0 - 0.004], [zs, hy - 0.002]], down = [[-zs, hy - 0.002], [-zs, y0 - 0.004]];
-      for (const x of [-0.27, 0.27]) {
-        strap('lid', 'band', x, bw, 0.009, over, { soft: false }); strap('body', 'band', x, bw, 0.009, up); strap('body', 'band', x, bw, 0.009, down);
-        for (const s of [-1, 1]) { const q = x + s * 0.031; studs('lid', 'band', q, 0.0095, 0.009, over, 0.11); studs('body', 'band', q, 0.0095, 0.009, up, 0.1); studs('body', 'band', q, 0.0095, 0.009, down, 0.14); }
-        cyl('body', 'band', 0.017, bw + 0.014, 10, [x, hy, -zf - 0.014], [0, 0, PI / 2]);
-      }
-      // the rim, the lid's edge and the foot bound; every corner shod
-      for (const [part, y] of [['body', hy - 0.013], ['lid', hy + 0.014], ['body', y0 + 0.012]]) for (const s of [-1, 1]) { box(part, 'band', L + 0.008, 0.022, 0.006, [0, y, s * (zf + 0.003)]); box(part, 'band', 0.006, 0.022, D + 0.008, [s * (L / 2 + 0.003), y, 0]); }
-      const shoe = (part, y, sy, r, hh) => {
-        const q = [[-0.007, 0]]; q.push([r, 0]); for (let i = 1; i < 5; i++) { const a = i / 5 * PI / 2; q.push([r * Math.cos(a), Math.min(hh, r * Math.sin(a))]); } q.push([-0.007, hh]);
-        for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-          slab(part, 'band', q.map((p) => [sx * (L / 2 - p[0]), y + sy * p[1]]), 0.008, [0, 0, sz * (zf + 0.009)]); slab(part, 'band', q.map((p) => [sz * (zf - p[0]), y + sy * p[1]]), 0.008, [sx * (L / 2 + 0.009), 0, 0], [0, -PI / 2, 0]);
-          domeOn(part, 'band', 0.0095, [sx * (L / 2 - r * 0.42), y + sy * hh * 0.45, sz * (zf + 0.012)], [0, 0, sz]); domeOn(part, 'band', 0.0095, [sx * (L / 2 + 0.012), y + sy * hh * 0.45, sz * (zf - r * 0.42)], [sx, 0, 0]);
-        }
-      };
-      shoe('body', y0, 1, 0.13, 0.13); shoe('body', hy - 0.001, -1, 0.09, 0.09); shoe('lid', hy + 0.001, 1, 0.12, hs + 0.012);
-      // a box lock and its hasp; a leather handle at each end
-      const ly = 0.366; box('body', 'band', 0.17, 0.17, 0.016, [0, ly, zf + 0.007]); box('body', 'band', 0.1, 0.1, 0.012, [0, ly - 0.012, zf + 0.018]); K.keyhole('body', 0, ly - 0.024, zf + 0.0245);
-      for (const x of [-0.068, 0.068]) for (const y of [-0.068, 0.068]) domeOn('body', 'band', 0.0095, [x, ly + y, zf + 0.015], [0, 0, 1]);
-      box('lid', 'band', 0.09, 0.05, 0.014, [0, hy + 0.034, zf + 0.007]);
-      box('hasp', 'band', 0.06, 0.112, 0.009, [0, -0.056, 0], null, 0.003); box('hasp', 'band', 0.034, 0.03, 0.016, [0, -0.1, 0.004]); cyl('hasp', 'band', 0.012, 0.07, 8, [0, 0, 0], [0, 0, PI / 2]);
-      for (const s of [-1, 1]) {
-        const x = s * (L / 2 + 0.012), pts = []; for (let i = 0; i <= 8; i++) { const a = i / 8 * PI; pts.push([x + s * (0.012 + 0.052 * Math.sin(a)), 0.375 - 0.075 * Math.sin(a), 0.115 * Math.cos(a)]); }
-        tube('body', 'leather', pts, 0.0145, { m: 6, k: [1.25, 0.85] });
-        for (const z of [-0.115, 0.115]) { box('body', 'band', 0.012, 0.055, 0.046, [x - s * 0.004, 0.378, z]); domeOn('body', 'band', 0.009, [x + s * 0.002, 0.394, z], [s, 0, 0]); }
-      }
-      const o = (part, w, hh, d, at) => box(part, 'x', w, hh, d, at, null, 0.012);
-      o('olBody', L + 0.02, hy, D + 0.02, [0, hy / 2, 0]); o('olBody', 0.17, 0.17, 0.05, [0, ly, zf]); for (const s of [-1, 1]) o('olBody', 0.05, 0.09, 0.22, [s * (L / 2 + 0.04), 0.34, 0]);
-      o('olLid', L + 0.02, hs, D + 0.02, [0, hy + hs / 2, 0]); arc('olLid', 'x', yc, A(0), A(6), R - 0.05, R + 0.008, -L / 2 - 0.01, L / 2 + 0.01, 6);
-      return { hz: zf + 0.014, hasp: [0, hy + 0.001, zf + 0.022], swing: 1.62 };
-    },
-    // ---------------- the ornate one ----------------
-    (K, C) => {
-      const { PI, put, Ge, box, slab, loft, steps, cap, corners, strap, studs, tube, padding, dome, domeOn, cyl, hoop } = K, hx0 = 0.6, hz0 = 0.37, y0 = 0.2, hy = C.hy, cr = 0.032;
-      const off = (y) => { const s = (y - y0) / (hy - y0); return s < 0.64 ? -0.09 * (1 - Math.sin(Math.max(0, s) / 0.64 * PI / 2)) : -0.034 * (1 - Math.cos((s - 0.64) / 0.36 * PI / 2)); };
-      const fz = (y) => hz0 + off(y), lean = (y) => Math.atan2(fz(y + 0.01) - fz(y - 0.01), 0.02), BY = [0.2, 0.26, 0.33, 0.41, 0.52, 0.61, hy - 0.006], sec = BY.map((y) => [y, hx0 + off(y), fz(y), cr]), hxr = hx0 + off(hy), hzr = fz(hy);
-      loft('body', 'out', sec, { nc: 2 }); cap('body', 'out', y0, hx0 - 0.1, hz0 - 0.1, -1);
-      corners('body', 'band', sec, 0.034, 0.009, 2);
-      // mouldings of brass at the foot of the body and round its rim; the rim's top
-      const mould = (part, q, hx, hz) => steps(part, 'band', q.map(([y, e]) => [y, hx + e, hz + e, cr + e]), { nc: 2, ny: 1 });
-      mould('body', [[0.186, -0.004], [0.192, 0.014], [0.208, 0.016], [0.214, 0.006], [0.226, 0.004]], hx0 - 0.09, hz0 - 0.09);
-      mould('body', [[hy - 0.04, 0.002], [hy - 0.034, 0.01], [hy - 0.02, 0.012], [hy - 0.014, 0.022], [hy - 0.002, 0.022], [hy - 0.002, -0.05]], hxr, hzr);
-      // the straps: raised edges, a row of small bosses between them
-      const front = BY.map((y) => [fz(y) + 0.001, y]).concat(), back = front.map(([z, y]) => [-z, y]).reverse();
-      for (const x of [-0.245, 0.245]) { strap('body', 'band', x, 0.066, 0.011, front, { lip: true, soft: true }); strap('body', 'band', x, 0.066, 0.009, back, { soft: true }); studs('body', 'band', x, 0.011, 0.005, front, 0.045); }
-      // a rosette beaten out of sheet brass in the panels either side, and at the ends, where a handle hangs from it
-      const rose = (at, rot, r, petals) => {
-        const g = (q) => put('body', 'band', Ge.xf(q, at, rot)); g(Ge.lathe([[r, 0], [r * 0.95, 0.01], [r * 0.86, 0.01], [r * 0.8, 0.003], [r * 0.34, 0.003], [r * 0.3, 0.007], [0, 0.01]], 16)); g(new THREE.SphereGeometry(r * 0.24, 8, 3, 0, PI * 2, 0, PI / 2));
-        for (let i = 0; i < petals; i++) { const a = i / petals * PI * 2, p = new THREE.SphereGeometry(1, 6, 3, 0, PI * 2, 0, PI / 2); p.scale(r * 0.24, 0.016, r * 0.13); p.translate(r * 0.55, 0.002, 0); p.rotateY(a); g(p); }
-      };
-      { const y = 0.455, a = lean(y); for (const s of [-1, 1]) { rose([s * 0.408, y, fz(y) + 0.001], [PI / 2 + a, 0, 0], 0.092, 8); rose([s * (hx0 + off(0.5) + 0.001), 0.5, 0], [0, 0, -s * PI / 2], 0.075, 0); hoop('body', 'band', 0.072, 0.011, [s * (hx0 + off(0.5) + 0.02), 0.5, 0], [0, PI / 2, PI], 6, 12, PI); for (const z of [-0.072, 0.072]) dome('body', 'band', 0.027, [s * (hx0 + off(0.5) + 0.007), 0.5, z], [0, 0, -s * PI / 2], 8, 3); } }
-      // the lock's plate, cut to a shape, a smaller one raised on it; the hasp in the same hand
-      const shield = (w, h) => [[0, -h], [w * 0.34, -h * 0.84], [w * 0.62, -h * 0.9], [w * 0.74, -h * 0.55], [w, -h * 0.34], [w * 0.84, 0], [w, h * 0.42], [w * 0.8, h], [-w * 0.8, h], [-w, h * 0.42], [-w * 0.84, 0], [-w, -h * 0.34], [-w * 0.74, -h * 0.55], [-w * 0.62, -h * 0.9], [-w * 0.34, -h * 0.84]];
-      { const y = 0.525, a = lean(y), z = fz(y); slab('body', 'band', shield(0.125, 0.15), 0.014, [0, y, z + 0.01], [a, 0, 0]); slab('body', 'band', shield(0.07, 0.084), 0.012, [0, y - 0.02, z + 0.02], [a, 0, 0]); for (const [x, q] of [[-0.09, 0.1], [0.09, 0.1], [-0.092, -0.04], [0.092, -0.04], [0, -0.122]]) domeOn('body', 'band', 0.012, [x, y + q, fz(y + q) + 0.013], [0, 0, 1], 6); K.keyhole('body', 0, y - 0.03, z + 0.0265); }
-      // a scalloped apron between the front feet; four legs that bow out at the knee, draw in at the ankle and end in a beast's paw
-      { const q = [[-0.44, 0.196], [-0.43, 0.158], [-0.34, 0.166], [-0.25, 0.148], [-0.16, 0.162], [-0.1, 0.13], [0, 0.112]], pts = q.concat(q.slice(0, -1).reverse().map(([x, y]) => [-x, y])); for (const s of [-1, 1]) slab('body', 'band', pts, 0.014, [0, 0, s * (hz0 - 0.084)]); }
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-        const at = (o, y, r) => [sx * (hx0 - 0.098 + o * 0.78), y, sz * (hz0 - 0.098 + o * 0.62), r];
-        tube('body', 'band', [at(-0.01, 0.222, 0.044), at(0.022, 0.196, 0.05), at(0.036, 0.166, 0.045), at(0.026, 0.126, 0.031), at(0.01, 0.088, 0.024), at(0.012, 0.06, 0.027), at(0.034, 0.036, 0.036), at(0.05, 0.014, 0.03)], 0.04, { m: 8 });
-        for (const k of [-1, 0, 1]) { const b = Math.atan2(sz * 0.62, sx * 0.78) + k * 0.62, c = at(0.044, 0.018), g = new THREE.SphereGeometry(1, 6, 4); g.scale(0.03, 0.02, 0.0145); put('body', 'band', Ge.xf(g, [c[0] + Math.cos(b) * 0.034, 0.019, c[2] + Math.sin(b) * 0.034], [0, -b, 0])); }
-      }
-      // the lining: buttoned padding on the floor, plain walls
-      loft('body', 'in', [[0.25, hx0 - 0.09, hz0 - 0.09, 0], [hy - 0.002, hxr - 0.05, hzr - 0.05, 0]], { nc: 1, flip: true });
-      padding('body', 'in', (u, v) => [[(u - 0.5) * 1.06, 0.262, (v - 0.5) * 0.6], [0, 1, 0]], 5, 3, 0.03, 3);
-      // the lid, round every way: its ends as its front, the crown a short ridge
-      const y1 = hy + 0.042, hd = 0.4, rx = 0.25, hxl = hxr + 0.004, hzl = hzr + 0.004, dsec = []; for (let j = 0; j <= 9; j++) { const a = j / 9 * PI / 2; dsec.push([y1 + hd * Math.sin(a), hxl - rx * (1 - Math.cos(a)), hzl * Math.cos(a) + 0.0005, Math.min(cr, hzl * Math.cos(a))]); }
-      loft('lid', 'out', dsec, { nc: 2 }); corners('lid', 'band', dsec, 0.034, 0.009, 2); steps('lid', 'band', [[hy, hxr - 0.05, hzr - 0.05, 0], [hy, hxr + 0.024, hzr + 0.024, cr + 0.024]], { nc: 2, ny: -1 }); mould('lid', [[hy, 0.024], [hy + 0.014, 0.024], [hy + 0.022, 0.014], [hy + 0.038, 0.012], [hy + 0.046, 0.002]], hxr, hzr);
-      const over = []; for (let j = 0; j <= 16; j++) { const a = j / 16 * PI; over.push([(hzl + 0.001) * Math.cos(a), y1 + (hd + 0.001) * Math.sin(a)]); }
-      for (const x of [-0.245, 0.245]) { strap('lid', 'band', x, 0.066, 0.011, over, { lip: true, soft: true }); studs('lid', 'band', x, 0.011, 0.005, over.slice(0, 13), 0.06); }
-      box('lid', 'band', (hxl - rx) * 2, 0.014, 0.034, [0, y1 + hd + 0.003, 0]);
-      // under it: the same stuff, puffed between brass buttons
-      loft('lid', 'in', [[hy, hxr - 0.05, hzr - 0.05, 0]].concat([1, 3, 5, 7, 9].map((j) => { const a = j / 9 * PI / 2; return [y1 + (hd - 0.05) * Math.sin(a), hxl - 0.05 - (rx - 0.05) * (1 - Math.cos(a)), (hzl - 0.05) * Math.cos(a) + 0.0005, 0]; })), { nc: 1, flip: true });
-      const under = (u, v) => { const a = (0.12 + v * 0.76) * PI; return [[(u - 0.5) * 0.74, y1 + (hd - 0.056) * Math.sin(a), (hzl - 0.056) * Math.cos(a)], [0, -Math.sin(a), -Math.cos(a)]]; };
-      padding('lid', 'in', under, 5, 5, 0.034, 3); for (let i = 1; i < 5; i++) for (let j = 1; j < 5; j++) { const [p, n] = under(i / 5, j / 5); domeOn('lid', 'band', 0.012, p, n); }
-      slab('hasp', 'band', [[-0.042, 0.004], [-0.05, -0.05], [-0.036, -0.085], [-0.046, -0.115], [0, -0.16], [0.046, -0.115], [0.036, -0.085], [0.05, -0.05], [0.042, 0.004]], 0.011); domeOn('hasp', 'band', 0.02, [0, -0.108, 0.005], [0, 0, 1], 8, 3); cyl('hasp', 'band', 0.013, 0.1, 10, [0, 0, 0], [0, 0, PI / 2]);
-      loft('olBody', 'x', [0, 2, 4, 6].map((i) => sec[i]), { nc: 1 }); cap('olBody', 'x', y0, hx0 - 0.09, hz0 - 0.09, -1); box('olBody', 'x', hxr * 2 + 0.05, 0.036, hzr * 2 + 0.05, [0, hy - 0.018, 0], null, 0.01); box('olBody', 'x', 0.22, 0.3, 0.05, [0, 0.525, hz0 - 0.01], null, 0.02);
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) tube('olBody', 'x', [[sx * 0.52, 0.2, sz * 0.286, 0.05], [sx * 0.52, 0.09, sz * 0.286, 0.026], [sx * 0.545, 0.0, sz * 0.31, 0.05]], 0.04, { m: 6 });
-      loft('olLid', 'x', [[hy, hxl, hzl, cr]].concat([0, 2, 4, 6, 8, 9].map((j) => dsec[j])), { nc: 1 });
-      return { hz: hzr + 0.03, hasp: [0, hy + 0.006, hzr + 0.034], swing: 1.64 };
-    },
-    // ---------------- the guardian's ----------------
-    (K, C) => {
-      const { S, PI, put, Ge, box, slab, loft, steps, cap, corners, strap, dome, domeOn, cyl, hoop, tube, shade } = K, hy = C.hy, E = { nc: 1, us: 1 }, r = 0.014;
-      const hb = (y) => (0.47 - y) / 0.375, fx = (y) => 0.68 + 0.022 * hb(y), fz = (y) => 0.41 + 0.022 * hb(y);   // (the walls lean in a little)
-      steps('body', 'out', [[0, 0.745, 0.475, r], [0.07, 0.745, 0.475, r], [0.095, 0.71, 0.44, r], [0.0955, 0.69, 0.42, r]], E); loft('body', 'out', [[0.095, fx(0.095), fz(0.095), r], [hy, fx(hy), fz(hy), r]], E);
-      steps('body', 'out', [[hy, fx(hy), fz(hy), r], [hy, 0.63, 0.36, r]], { nc: 1, ny: 1 }); shade(loft('body', 'out', [[0.1, 0.63, 0.36, r], [hy, 0.63, 0.36, r]], { nc: 1, flip: true }), 0.75); shade(cap('body', 'out', 0.1, 0.63, 0.36, 1), 0, true);
-      // the lid: a deep edge that stands out over the walls, four slopes, a flat crown
-      const a0 = hy + 0.004, a1 = 0.552, a2 = 0.676, lx = 0.715, lz = 0.445, tx = 0.5, tz = 0.24;
-      steps('lid', 'out', [[a0, 0.63, 0.36, r], [a0, lx, lz, r]], { nc: 1, ny: -1 }); steps('lid', 'out', [[a0, lx, lz, r], [a1, lx, lz, r], [a1 + 0.01, lx - 0.014, lz - 0.014, r], [a2, tx, tz, r]], E); cap('lid', 'out', a2, tx, tz, 1);
-      shade(loft('lid', 'out', [[a0, 0.63, 0.36, r], [a1, 0.63, 0.36, r], [a2 - 0.03, tx - 0.03, tz - 0.03, r]], { nc: 1, flip: true }), 0.5); cap('lid', 'out', a2 - 0.03, tx - 0.03, tz - 0.03, -1);
-      // iron laid over it: angle irons at the corners and the hips, broad straps up the walls and over, one round the waist
-      const bt = 0.013, bw = 0.088, W = 0.27, bk = [-0.44, 0, 0.44]; corners('body', 'band', [[0.095, fx(0.095), fz(0.095), r], [hy - 0.001, fx(hy), fz(hy), r]], 0.05, 0.011, 1); corners('lid', 'band', [[a0, lx, lz, r], [a1, lx, lz, r], [a1 + 0.01, lx - 0.014, lz - 0.014, r], [a2, tx, tz, r]], 0.045, 0.011, 1);
-      const up = [[fz(0.095), 0.095], [fz(hy), hy - 0.002]], down = up.map(([z, y]) => [-z, y]).reverse(), over = [[lz, a0 + 0.001], [lz, a1], [lz - 0.014, a1 + 0.01], [tz, a2], [-tz, a2], [-lz + 0.014, a1 + 0.01], [-lz, a1], [-lz, a0 + 0.001]];
-      for (const x of bk) { strap('body', 'band', x, bw, bt, up); strap('body', 'band', x, bw, bt, down); strap('lid', 'band', x, bw, bt, over); }
-      for (const s of [-1, 1]) { box('body', 'band', 1.36, 0.066, 0.01, [0, W, s * (fz(W) + 0.003)]); box('body', 'band', 0.01, 0.066, 0.82, [s * (fx(W) + 0.003), W, 0]); } box('lid', 'band', tx * 2 + 0.02, 0.01, 0.07, [0, a2 + 0.003, 0]);
-      // rivets, their heads worn bright
-      const rv = (part, R2, at, n) => domeOn(part, 'steel', R2, at, n, R2 > 0.02 ? 8 : 6, 2);
-      for (const s of [-1, 1]) for (const x of bk) { for (const y of [0.14, W, 0.41]) { if (x === 0 && s > 0 && y > 0.2) continue; rv('body', y === W ? 0.028 : 0.019, [x, y, s * (fz(y) + 0.011)], [0, 0, s]); } rv('lid', 0.02, [x, (a0 + a1) / 2, s * (lz + 0.012)], [0, 0, s]); { const q = Math.hypot(lz - 0.014 - tz, a2 - a1 - 0.01), ny = (lz - 0.014 - tz) / q, nz = (a2 - a1 - 0.01) / q, ym = (a1 + 0.01 + a2) / 2, zm = (lz - 0.014 + tz) / 2; rv('lid', 0.02, [x, ym + ny * 0.012, s * (zm + nz * 0.012)], [0, ny, s * nz]); } }
-      for (const x of bk) rv('lid', 0.028, [x, a2 + 0.012, 0], [0, 1, 0]);
-      for (const s of [-1, 1]) { for (const x of [-0.62, -0.33, -0.22, -0.11, 0.11, 0.22, 0.33, 0.62]) if (s < 0 || Math.abs(x) > 0.12) rv('body', 0.016, [x, W, s * (fz(W) + 0.007)], [0, 0, s]); for (const x of [-0.66, -0.33, -0.11, 0.11, 0.33, 0.66]) { rv('body', 0.018, [x, 0.036, s * 0.475], [0, 0, s]); if (s < 0 || Math.abs(x) !== 0.33) rv('lid', 0.016, [x, (a0 + a1) / 2, s * lz], [0, 0, s]); } for (const z of [-0.36, -0.12, 0.12, 0.36]) { rv('body', 0.018, [s * 0.745, 0.036, z], [s, 0, 0]); rv('lid', 0.016, [s * lx, (a0 + a1) / 2, z], [s, 0, 0]); rv('body', 0.016, [s * (fx(W) + 0.007), W, z], [s, 0, 0]); } }
-      // a ring at each end, and what hangs from it to the ground
-      for (const s of [-1, 1]) {
-        const x = s * (fx(0.38) + 0.004); box('body', 'band', 0.02, 0.09, 0.12, [x, 0.38, 0]); cyl('body', 'band', 0.02, 0.05, 8, [x + s * 0.02, 0.4, 0], [PI / 2, 0, 0]); hoop('body', 'band', 0.066, 0.0135, [x + s * 0.034, 0.345, 0], [0, PI / 2, s * 0.05], 6, 14);
-        cyl('body', 'band', 0.016, 0.11, 8, [s * 0.44, hy, -lz - 0.012], [0, 0, PI / 2]); cyl('body', 'band', 0.016, 0.11, 8, [0, hy, -lz - 0.012], [0, 0, PI / 2]);
-      }
-      // two chains from eyes at its upper corners to a great padlock, in two lengths each: let go, the one hangs and the other lies along
-      // the ground
-      const B = [0, 0.29, 0.5], link = (part, p, dir, odd) => { const g = new THREE.TorusGeometry(1, 0.2, 5, 9); g.scale(0.037, 0.024, 0.026); if (odd) g.rotateX(PI / 2); g.rotateZ(dir); put(part, 'iron', Ge.xf(g, p)); };
-      const ch = {};
-      for (const s of [-1, 1]) {
-        const k = s < 0 ? 'L' : 'R', A = [s * 0.6, 0.42, 0.458], d = [B[0] + s * 0.03 - A[0], 0.37 - A[1], B[2] - 0.006 - A[2]], len = Math.hypot(d[0], d[1], d[2]), dir = Math.atan2(d[1], d[0]), n = 11, cut = 7;
-        box('body', 'band', 0.075, 0.075, 0.012, [A[0], A[1], fz(A[1]) + 0.012]); hoop('body', 'band', 0.026, 0.009, [A[0], A[1], fz(A[1]) + 0.026], [0, PI / 2, 0], 5, 10);
-        const at = (i) => [d[0] * i / n, d[1] * i / n - Math.sin(i / n * PI) * 0.022, d[2] * i / n], e = at(cut);
-        for (let i = 0; i < n; i++) { const p = at(i + 0.5), q = i < cut ? p : [p[0] - e[0], p[1] - e[1], p[2] - e[2]], a = at(i), b = at(i + 1); link(i < cut ? 'chain' + k : 'tail' + k, q, Math.atan2(b[1] - a[1], b[0] - a[0]), i % 2); }
-        ch[k] = { at: A, dir, end: e };
-      }
-      box('lock', 'steel', 0.19, 0.16, 0.066, [0, 0, 0], null, 0.016); box('lock', 'steel', 0.15, 0.02, 0.078, [0, 0.055, 0]); box('lock', 'steel', 0.15, 0.02, 0.078, [0, -0.055, 0]);
-      tube('lock', 'steel', [[-0.058, 0.07, 0], [-0.058, 0.11, 0], [-0.041, 0.146, 0], [0, 0.162, 0], [0.041, 0.146, 0], [0.058, 0.11, 0], [0.058, 0.07, 0]], 0.0155, { m: 8 });
-      cyl('lock', 'dark', 0.017, 0.004, 10, [0, 0.008, 0.0335], [PI / 2, 0, 0]); box('lock', 'dark', 0.013, 0.04, 0.004, [0, -0.018, 0.0335], null, 0.001);
-      box('hasp', 'band', 0.075, 0.15, 0.014, [0, -0.075, 0], null, 0.004); cyl('hasp', 'band', 0.015, 0.1, 8, [0, 0, 0], [0, 0, PI / 2]);
-      // paper pasted over the seam, a round of wax at the head and the foot of each; they tear where the lid parts from the body
-      const SEAL = [[0.043, 0], [0.04, 0.012], [0.032, 0.017], [0.026, 0.013], [0, 0.014]];
-      for (const s of [-1, 1]) {
-        const x = s * 0.225, q = 0.05, t1 = [[-q, 0], [-q * 0.5, -0.008], [-q * 0.1, 0.004], [q * 0.4, -0.006], [q, 0.002]];
-        slab('body', 'paper', t1.map(([a, b]) => [a, hy - 0.004 + b]).concat([[q, 0.312], [q * 0.5, 0.306], [-q * 0.3, 0.314], [-q, 0.308]]), 0.004, [x, 0, fz(0.39) + 0.013], [0, 0, s * 0.03]);
-        slab('lid', 'paper', t1.map(([a, b]) => [a, a0 + 0.004 + b]).concat([[q, a1 + 0.004], [-q, a1 + 0.004]]), 0.004, [x, 0, lz + 0.004]); { const sl = Math.atan2(lz - 0.014 - tz, a2 - a1 - 0.01); slab('lid', 'paper', [[-q, 0], [q, 0], [q, 0.075], [q * 0.2, 0.068], [-q, 0.078]], 0.004, [x, a1 + 0.008, lz - 0.007], [-sl, 0, 0]); put('lid', 'wax', Ge.xf(Ge.lathe(SEAL, 12), [x, a1 + 0.01 + 0.052 * Math.cos(sl) + 0.004, lz - 0.01 - 0.052 * Math.sin(sl)], [PI / 2 - sl, 0, 0])); }
-        put('body', 'wax', Ge.xf(Ge.lathe(SEAL, 12), [x + s * 0.004, 0.345, fz(0.345) + 0.015], [PI / 2, 0, 0]));
-      }
-      // its bolts, seen when the lid is up: a wheel at the middle of the lid and what it throws, a bar between keepers to every side
-      { const y = a1 - 0.006; box('lid', 'band', 1.2, 0.01, 0.12, [0, y + 0.02, 0]); box('lid', 'band', 0.12, 0.01, 0.68, [0, y + 0.018, 0]); cyl('lid', 'steel', 0.105, 0.016, 16, [0, y, 0]); cyl('lid', 'steel', 0.034, 0.03, 10, [0, y - 0.01, 0]);
-        for (const [dx, dz, l] of [[1, 0, 0.6], [-1, 0, 0.6], [0, 1, 0.33], [0, -1, 0.33]]) for (const o of [-0.032, 0.032]) { box('lid', 'steel', dx ? l - 0.08 : 0.024, 0.02, dz ? l - 0.08 : 0.024, [dx * (l / 2 + 0.04) + dz * o, y - 0.004, dz * (l / 2 + 0.04) + dx * o]); if (o > 0) for (const f of [0.45, 0.85]) box('lid', 'band', dx ? 0.03 : 0.11, 0.03, dz ? 0.03 : 0.11, [dx * l * f, y - 0.004, dz * l * f]); } }
-      steps('olBody', 'x', [[0, 0.745, 0.475, r], [0.07, 0.745, 0.475, r], [0.095, 0.71, 0.44, r]], { nc: 1 }); steps('olBody', 'x', [[0.095, fx(0.095), fz(0.095), r], [hy, fx(hy), fz(hy), r]], { nc: 1 }); cap('olBody', 'x', 0, 0.74, 0.47, -1); cap('olBody', 'x', hy, 0.67, 0.4, 1);
-      steps('olLid', 'x', [[a0, lx, lz, r], [a1, lx, lz, r], [a2, tx, tz, r]], { nc: 1 }); cap('olLid', 'x', a2, tx, tz, 1); cap('olLid', 'x', a0, lx, lz, -1);
-      return { hz: lz + 0.014, hasp: [0, hy + 0.012, 0.474], swing: 1.66, lock: B, ch };
-    },
+    { L: 0.83, D: 0.51, hy: 0.345, H: 0.375, lid: 0.03, top: 0.83, r: 0.55, light: ['#d8cab4', 2.1, 4.5], lamp: [0.8, 0.46] },
+    { L: 1.12, D: 0.66, hy: 0.47, H: 0.69, lid: 0.21, top: 1.06, r: 0.594, light: ['#ffe0bc', 2.1, 5] },
+    G.ChestLook.DIM.O,
+    G.ChestLook.DIM.G,
   ];
   const CHG = {};
   function chestShapes(T) {
     if (CHG[T]) return CHG[T];
-    const K = chestKit(11 + T * 7), C = CHD[T], o = CHEST_MAKE[T](K, C), res = Object.assign({ hy: C.hy, parts: {} }, o);
-    // one shape to a part and a material; the lid's in its own frame, about the hinges' axis (the hasp's, the lock's and the chains' are
-    // laid out about their own already)
-    for (const part in K.S) {
-      const p = res.parts[part] = {};
-      for (const key in K.S[part]) {
-        let g = K.Ge.merge(K.S[part][key]); if (part === 'lid' || part === 'olLid') g.translate(0, -C.hy, o.hz);
-        g = K.Ge.weld ? K.Ge.weld(g) : g; g.computeBoundingSphere(); g.userData.shared = true; p[key] = g;
-      }
-    }
-    return (CHG[T] = res);
+    const C = CHD[T], q = G.ChestLook.shapes(T, C); q.piv = q.piv || [0, C.hy, -q.hz];
+    // (the lid's are laid out about the axis of its hinges; the hasp's, the lock's and the chains' about their own already)
+    for (const a in q.parts) for (const k in q.parts[a]) { const g = q.parts[a][k]; if (a === 'lid' || a === 'olLid') g.translate(-q.piv[0], -q.piv[1], -q.piv[2]); g.computeBoundingSphere(); g.userData.shared = true; }
+    return (CHG[T] = q);
   }
   P.chestShapes = chestShapes;
+  // the room a chest of a kind takes, turned to ry: half as wide along x, half as deep along z, as high
+  P.chestHalf = function (tier, ry) {
+    const C = CHD[Math.max(0, Math.min(3, tier || 0))], sn = Math.abs(Math.sin(ry)), cs = Math.abs(Math.cos(ry));
+    return { x: (cs * C.L + sn * C.D) / 2, z: (sn * C.L + cs * C.D) / 2, h: C.H };
+  };
+  // What stops you and your shots is the thing itself. Set square to the area it is one box; turned, a square round it would stop you far
+  // short of its sides, so it is cut across into strips no wider than 0.2, each as long as the chest is there: [x, z, half x, half z] of each
+  const chestCells = (C, ry) => {
+    const s = Math.sin(ry), c = Math.cos(ry), A = C.L / 2, B = C.D / 2, X = Math.abs(c) * A + Math.abs(s) * B, Z = Math.abs(s) * A + Math.abs(c) * B;
+    if (Math.abs(s * c) < 0.1) return [[0, 0, X, Z]];
+    const al = X < Z, E = al ? X : Z, n = Math.ceil(E / 0.1), o = [], span = (k, q, h) => { const u = (-h - q) / k, v = (h - q) / k; return u < v ? [u, v] : [v, u]; };
+    for (let i = 0; i < n; i++) {
+      const m = ((i + 0.5) / n * 2 - 1) * E, u = al ? span(-s, m * c, A) : span(c, -m * s, A), v = al ? span(c, m * s, B) : span(s, m * c, B), t0 = Math.max(u[0], v[0]), t1 = Math.min(u[1], v[1]), t = (t0 + t1) / 2, h = (t1 - t0) / 2;
+      o.push(al ? [m, t, E / n, h] : [t, m, h, E / n]);
+    }
+    return o;
+  };
   P.chest = function (w, x, z, y, ry, tier) {
-    if (!CHM.brass) P.initChestMats(w.mats);
     const T = Math.max(0, Math.min(3, tier || 0)), C = CHD[T];
     const it = { type: 'chest', pos: new THREE.Vector3(x, y + 0.5, z), r: 2.6, tier: tier || 0, opened: false, label: '宝箱を開ける', icon: G.Icons ? G.Icons.ch('chest:' + T, '📦') : '📦' };
     // (where its things spring out from: the middle of its open mouth, a little under the rim - game.js GM.spillChest)
-    it.mouth = new THREE.Vector3(x, y + C.hy - 0.08, z);
-    let col = null;
+    const mo = C.mouth || [0, C.hy - 0.08, 0]; it.mouth = new THREE.Vector3(x + Math.cos(ry) * mo[0] + Math.sin(ry) * mo[2], y + mo[1], z - Math.sin(ry) * mo[0] + Math.cos(ry) * mo[2]);
+    // (how high the tag of what is left in it hangs, clear of the lid thrown back; how wide the ring on the ground is drawn round it)
+    it.tagY = C.top + 0.32; it.footR = Math.hypot(C.L, C.D) / 2 + 0.2;
+    const cols = [];
     w.deferred.push((grp) => {
       const g = new THREE.Group();
-      // What a kind is made of. No crowns, no jewels, nothing that shines of itself: from afar it is the outline that tells them apart,
-      // then what they are made of (grey wood and rope, red wood and steel, black lacquer and brass, iron), then the tint of the faint
-      // light each stands in
-      const M = [
-        { out: CHM.greyWood, in: w.mats.woodDark, band: CHM.rust, rope: CHM.rope },
-        { out: CHM.redWood, in: CHM.linen, band: CHM.steel, leather: CHM.leather },
-        { out: CHM.lacquer, in: CHM.velvet, band: CHM.brass },
-        { out: CHM.plate, band: CHM.wrought, iron: CHM.wrought, steel: CHM.steel, paper: CHM.paper, wax: CHM.wax },
-      ][T]; M.dark = w.mats.dark;
+      // What a kind is made of. No crowns, nothing that shines of itself: from afar it is the outline that tells them apart,
+      // then what they are made of (grey boards and rust, oak and iron, polished wood and brass with a few stones, burnt steel and gold), then
+      // the tint of the faint light each stands in
       const SH = chestShapes(T), PT = SH.parts;
-      const meshes = (parent, part) => { for (const k in PT[part] || {}) parent.add(new THREE.Mesh(PT[part][k], M[k])); };
+      const meshes = (parent, part) => { for (const k in PT[part] || {}) parent.add(new THREE.Mesh(PT[part][k], G.ChestLook.mat(k))); };
       const joint = (parent, part, px, py, pz) => { const j = new THREE.Group(); j.position.set(px, py, pz); parent.add(j); meshes(j, part); return j; };
       const inner = new THREE.Group(); g.add(inner); meshes(inner, 'body');
-      const lidG = joint(inner, 'lid', 0, SH.hy, -SH.hz), rig = { inner, sh: SH };
-      rig.hasp = joint(lidG, 'hasp', SH.hasp[0], SH.hasp[1] - SH.hy, SH.hasp[2] + SH.hz);
-      if (SH.lock) rig.lock = joint(inner, 'lock', SH.lock[0], SH.lock[1], SH.lock[2]);
-      for (const s in SH.ch || {}) { const q = SH.ch[s]; rig['chain' + s] = joint(inner, 'chain' + s, q.at[0], q.at[1], q.at[2]); rig['tail' + s] = joint(rig['chain' + s], 'tail' + s, q.end[0], q.end[1], q.end[2]); }
+      const pv = SH.piv, lidG = joint(inner, 'lid', pv[0], pv[1], pv[2]), rig = { inner, sh: SH };
+      if (SH.hasp) rig.hasp = joint(lidG, 'hasp', SH.hasp[0] - pv[0], SH.hasp[1] - pv[1], SH.hasp[2] - pv[2]);
+      for (const j in SH.J || {}) { const q = SH.J[j]; rig[j] = joint(q[3] ? rig[q[3]] : inner, j, q[0], q[1], q[2]); }
       if (T >= 2) {
-        const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.Tex.spr.soft, color: T >= 3 ? 0xff9a58 : 0xffc878, transparent: true, opacity: T >= 3 ? 0.2 : 0.16, blending: THREE.AdditiveBlending, depthWrite: false }));
+        const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.Tex.spr.soft, color: T >= 3 ? 0xff9a58 : 0xffc878, transparent: true, opacity: T >= 3 ? 0.12 : 0.07, blending: THREE.AdditiveBlending, depthWrite: false }));
         halo.scale.set(T >= 3 ? 2.7 : 2.0, T >= 3 ? 1.3 : 1.8, 1); halo.position.y = T >= 3 ? 0.4 : 0.62; g.add(halo); it.halo = halo;
       }
       g.position.set(x, y, z); g.rotation.y = ry;
       g.traverse((o) => { o.castShadow = true; o.receiveShadow = true; });
       grp.add(g); it.mesh = g; it.lid = lidG; it.rig = rig;
       // (its outline is drawn round its plain shapes)
-      if (PT.olBody && PT.olLid) it.olParts = [[inner, PT.olBody.x], [lidG, PT.olLid.x]];
+      if (PT.olBody) it.olParts = [[inner, PT.olBody.x]].concat(PT.olLid ? [[lidG, PT.olLid.x]] : [], Object.keys(SH.J || {}).filter((j) => PT['ol' + j[0].toUpperCase() + j.slice(1)]).map((j) => [rig[j], PT['ol' + j[0].toUpperCase() + j.slice(1)].x]));
       P.clearGrass(w, x, z, C.L * 0.62 + 0.12);   // (no tuft of grass coming up inside it)
-      // what stops you and your shots is the thing itself: its own height, and its own length and depth as it is turned. (While the area
-      // was laid out it was a square, the same whichever way it faced. Only ever drawn in from that, so nothing set down round it is met)
+      // what stops you is as large as it is. (While the area was laid out it was a square, the same whichever way it faced: only ever drawn in
+      // from that, so nothing set down round it is met)
       const sn = Math.abs(Math.sin(ry)), cs = Math.abs(Math.cos(ry));
-      if (col) { const hx = Math.min(C.r, (cs * C.L + sn * C.D) / 2), hz = Math.min(C.r, (sn * C.L + cs * C.D) / 2); col.x0 = x - hx; col.x1 = x + hx; col.z0 = z - hz; col.z1 = z + hz; col.y1 = y + C.H; }
+      chestCells(C, ry).forEach((q, i) => {
+        const x0 = Math.max(x - C.r, x + q[0] - q[2]), x1 = Math.min(x + C.r, x + q[0] + q[2]), z0 = Math.max(z - C.r, z + q[1] - q[3]), z1 = Math.min(z + C.r, z + q[1] + q[3]), y1 = y + C.H;
+        if (i) cols.push(w.addCollider(x0, y, z0, x1, y1, z1, { surf })); else Object.assign(cols[0], { x0, x1, z0, z1, y1 });
+      });
       // how far the lid may go back: all the way where there is room behind it, less against a wall (it would go into it)
       it.openMax = 1.86;
       if (w.query) {
         const bx = -Math.sin(ry), bz = -Math.cos(ry), D2 = C.D / 2, hit = (A) => {
           // (the farthest back the lid's crown comes at that angle, from the middle of the chest; what stands between there and its back)
           const far = D2 + C.lid * Math.sin(A) - C.D * Math.cos(A) + 0.05, near = D2 + 0.08, d = (near + far) / 2, th = (far - near) / 2, cx = x + bx * d, cz = z + bz * d, hw2 = 0.03 + th * sn + C.L * 0.3 * cs, hd2 = 0.03 + th * cs + C.L * 0.3 * sn;
-          return th > 0 && w.query(cx - hw2, y + C.hy, cz - hd2, cx + hw2, y + C.hy + 0.5, cz + hd2).some((c) => c !== col && c.alive !== false && !c.ghost && !c.skyCap && !c.dest);
+          return th > 0 && w.query(cx - hw2, y + C.hy, cz - hd2, cx + hw2, y + C.hy + 0.5, cz + hd2).some((c) => !cols.includes(c) && c.alive !== false && !c.ghost && !c.skyCap && !c.dest);
         };
         if (hit(1.5)) it.openMax = 1.22; else if (hit(1.86)) it.openMax = 1.5;
       }
       // its faint light, a little before it: over it, it lit the top alone and left the front of it black
-      const q = C.D / 2 + 0.42;
-      w.lightSources.push({ pos: new THREE.Vector3(x + Math.sin(ry) * q, y + 0.9, z + Math.cos(ry) * q), color: C.light[0], intensity: C.light[1], range: C.light[2], flame: 0, emit: false, ph: 0, prio: tier >= 3 ? 1.4 : 0.8, steady: true, chest: it });
+      const lp = C.lamp || [0.9, 0.42], q = C.D / 2 + lp[1];
+      w.lightSources.push({ pos: new THREE.Vector3(x + Math.sin(ry) * q, y + lp[0], z + Math.cos(ry) * q), color: C.light[0], intensity: C.light[1], range: C.light[2], flame: 0, emit: false, ph: 0, prio: tier >= 3 ? 1.4 : 0.8, steady: true, chest: it });
     });
-    col = w.addCollider(x - C.r, y, z - C.r, x + C.r, y + C.r * 0.75 / 0.55, z + C.r, { surf: tier >= 2 ? 'metal' : 'wood' });
+    const surf = T >= 3 ? 'metal' : 'wood'; cols.push(w.addCollider(x - C.r, y, z - C.r, x + C.r, y + C.r * 0.75 / 0.55, z + C.r, { surf }));
     w.interactables.push(it);
     return it;
   };
-  // ---- a chest opening, t seconds after it was opened (t <= 0: shut; anything past CHEST_T: at rest, open). The lid is thrown back on
-  // its hinges, goes a little past and settles - most of the way in a fifth of a second, at rest after 0.42 s; the hasp, free of the
-  // staple, swings on its pin as it goes; the guardians' padlock drops to the floor and the chains it held fall to hang from their rings
+  // ---- a chest opening, t seconds after it was opened (t <= 0: shut; anything past CHEST_T: at rest, open). A lid has its weight: it is
+  // heaved up, slow to leave the rim, quicker as it comes over, and brought up short by its stays with a knock that goes through the whole
+  // box, back a little and back again. The hasp, free of the staple, swings on its pin as it goes. (The guardians' own: chestlook.js pose)
   const CHEST_T = 1.3;
   P.CHEST_T = CHEST_T;
   const ease = (t, zw, wd, t1, t2) => {   // (a damped swing from 0 to 1, made to arrive exactly between t1 and t2)
@@ -2701,34 +2334,28 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     if (t > t1) { const f = (t - t1) / (t2 - t1); k += (1 - k) * f * f * (3 - 2 * f); }
     return k;
   };
+  const heave = (t, T0, b) => {   // (from 0 to 1 in T0 s, faster and faster, against something hard: back by b of it, then by a quarter of that)
+    if (t <= 0) return 0; if (t < T0) return Math.pow(t / T0, 1.7);
+    const s = t - T0; return s < 0.22 ? 1 - b * Math.sin(Math.PI * s / 0.22) : s < 0.36 ? 1 - b * 0.26 * Math.sin(Math.PI * (s - 0.22) / 0.14) : 1;
+  };
   P.chestPose = function (it, t) {
     if (!it || !it.lid) return;
-    const A = it.openMax || 1.86, R = it.rig || {}, SH = R.sh || {}, PI = Math.PI;
-    const k = ease(t, 9.75, 11.4, 0.3, 0.45);
-    it.lid.rotation.x = -A * k;
-    if (SH.loose) it.lid.rotation.z = t > 0 && t < CHEST_T ? SH.loose * Math.sin(t * 21) * Math.exp(-t * 6) : 0;   // (hinges with play in them: it rattles as it goes)
+    const A = it.openMax || 1.86, R = it.rig || {}, SH = R.sh || {};
+    if (SH.pose) { SH.pose(it, R, t, ease, heave); return; }
+    const [T0, b, jolt] = SH.heft || [0.3, 0.07, 0.01];
+    it.lid.rotation.x = -A * heave(t, T0, b);
+    if (SH.loose) it.lid.rotation.z = t > 0 && t < CHEST_T ? SH.loose * Math.sin(t * 21) * Math.exp(-t * 5) : 0;   // (hinges with play in them: it rattles as it goes)
+    // (the knock: its front feet leave the ground for a moment)
+    if (R.inner) { const s = t - T0, k = s > 0 && s < 0.2 ? jolt * Math.sin(Math.PI * s / 0.2) : 0; R.inner.rotation.x = -k; R.inner.position.y = k * SH.hz; }
     // (free of the staple the hasp hangs as the lid rises, lagging a little behind, and comes to rest over the lid's edge)
-    if (R.hasp) R.hasp.rotation.x = Math.min(SH.swing, A) * ease(t - 0.03, 7, 10, 0.5, 0.75);
-    if (R.lock) {
-      const L0 = SH.lock, tt = Math.max(0, t - 0.02), fall = 4.9 * tt * tt, floor = 0.04, drop = L0[1] - floor, land = Math.sqrt(drop / 4.9);
-      if (t <= 0) { R.lock.position.set(L0[0], L0[1], L0[2]); R.lock.rotation.set(0, 0, 0); }
-      else {
-        const f = Math.min(1, tt / land);
-        R.lock.position.set(L0[0] + 0.03 * f, Math.max(floor, L0[1] - fall) + (tt > land ? Math.max(0, Math.sin((tt - land) * 22) * 0.025 * Math.exp(-(tt - land) * 14)) : 0), L0[2] + 0.16 * f);
-        R.lock.rotation.set(1.57 * f * f, 0, 0.5 * f);
-      }
-    }
-    for (const s in SH.ch || {}) {
-      // from lying across the front to hanging from its eye, a little outward; its second length falls out along the ground
-      const o = s === 'L' ? -1 : 1, D0 = SH.ch[s].dir, near = (a) => Math.atan2(Math.sin(a), Math.cos(a)), dn = near(-PI / 2 + o * 0.1 - D0);
-      R['chain' + s].rotation.z = dn * ease(t - 0.04, 3.2, 8.5, 0.95, 1.25);
-      R['tail' + s].rotation.z = near((o < 0 ? PI : 0) - D0 - dn) * ease(t - 0.1, 4, 7, 0.9, 1.15);
-    }
+    if (R.hasp) R.hasp.rotation.x = Math.min(SH.swing, A) * ease(t - 0.05, 7, 10, 0.6, 0.95);
   };
   // a frame of a chest opening (game.js): openAnim goes from 0 to 1 over CHEST_T
   P.chestTick = function (it, dt) {
-    it.openAnim = Math.min(1, (it.openAnim || 0) + dt / CHEST_T);
+    const t0 = (it.openAnim || 0) * CHEST_T, land = it.rig && it.rig.sh.land; it.openAnim = Math.min(1, (it.openAnim || 0) + dt / CHEST_T);
     P.chestPose(it, it.openAnim >= 1 ? 99 : it.openAnim * CHEST_T);
+    // (the front of a guardian's comes down flat: a breath of dust from under its edge)
+    if (land && t0 < land[0] && it.openAnim * CHEST_T >= land[0]) for (const q of [-0.55, 0, 0.55]) { const a = it.mesh.rotation.y, s = Math.sin(a), c = Math.cos(a); G.fx.smoke(new THREE.Vector3(it.mesh.position.x + c * q + s * land[1], it.mesh.position.y + 0.04, it.mesh.position.z - s * q + c * land[1]), 3, 0.55, 0x6a6258, 0.45, 0.4); }
   };
   // ---- the box by the gates (haul.js): a plain crate of boards, open, its iron-bound ends, the lid off and leant against its back. One
   // shape to a material, made once ----

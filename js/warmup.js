@@ -252,6 +252,13 @@
       g.add(new THREE.Mesh(new THREE.RingGeometry(0.8, 1.0, 32), new THREE.MeshBasicMaterial(Object.assign({}, base))));
       return g;
     });
+    // the chests' surfaces (chestlook.js): one that is only put down later - a reward, in an area without any - finds them made,
+    // and their shapes with them
+    add(() => {
+      const g = new THREE.Group(), C = G.ChestLook; if (!C) return null;
+      for (const t of [0, 1, 2, 3]) { const Q = G.Props.chestShapes(t).parts; for (const a in Q) if (!/^ol/.test(a)) for (const k in Q[a]) { const o = new THREE.Mesh(Q[a][k], C.mat(k)); o.castShadow = o.receiveShadow = true; g.add(o); } }
+      return g;
+    });
     // the shots that are things (an arrow's shaft, head and flights, a harpoon, a boulder: combat.js projMesh over gfx.js shotGeo): plain
     // shapes in the area's own materials, some of which nothing else in the area may wear until the first one flies
     add(() => {

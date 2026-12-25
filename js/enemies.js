@@ -32,7 +32,7 @@
     shaman: { skin: '#32283a', sec: '#d8ccb0', rough: 0.9, blood: 0x6a0c0c, tex: 'skin' },
     mantis: { skin: '#48562f', sec: '#252d18', rough: 0.45, blood: 0x6a9a20, tex: 'scales' },
     worm: { skin: '#74524a', sec: '#3a2a20', rough: 0.5, blood: 0x7a3010, tex: 'scales' },
-    mimic: { skin: '#623a29', sec: '#b8bcc4', rough: 0.62, blood: 0x6a0c0c, tex: 'planks' },
+    mimic: { skin: '#5a4632', sec: '#6a6a68', rough: 0.62, blood: 0x6a0c0c, tex: 'planks' },
   };
   // (a coat of its own kind for each, where gfx.js can make it: a pelt, a shell, a hide, a cloth)
   const XTEX = { golem: 'rock', gargoyle: 'rock', hound: 'fur', bat: 'fur', spider: 'chitin', beetle: 'chitin', mantis: 'chitin', brute: 'leather', imp: 'leather', worm: 'leather', mushroom: 'leather', wraith: 'weave', shaman: 'weave',
@@ -905,7 +905,7 @@
     if (!MIMG) MIMG = new THREE.CylinderGeometry(1, 1, 1, 18, 1, false, 0, Math.PI);      // (half a drum: turned on its side, the upper half)
     const flesh = new THREE.MeshStandardMaterial({ color: 0x5a1418, roughness: 0.32 }), roof = new THREE.MeshStandardMaterial({ color: 0x4a1014, roughness: 0.32, side: THREE.BackSide }), gold = new THREE.MeshStandardMaterial({ color: 0x8c7036, metalness: 0.8, roughness: 0.45 });
     const tongueM = new THREE.MeshStandardMaterial({ color: 0x6a1c24, roughness: 0.28 }); M.all.push(flesh, roof, gold, tongueM);
-    const CH = G.Props.chestShapes(1).parts, wear = { out: M.skin, band: M.sec, leather: M.dark, dark: M.dark }, chest = (at, part) => { for (const k in wear) if (CH[part][k]) mesh(at, CH[part][k], wear[k], 1.038, 1.17, 1.08); };
+    const CH = G.Props.chestShapes(1).parts, CL = G.ChestLook, wear = { wood: CL.mat('wood').clone(), iron: CL.mat('iron').clone() }, chest = (at, part) => { for (const k in wear) if (CH[part][k]) mesh(at, CH[part][k], wear[k], 1.038, 1.17, 1.08); }; M.all.push(wear.wood, wear.iron);   // (its own copies: a blow makes them flash)
     const body = joint(root, 0, 0.35, 0);
     chest(body, 'body');
     mesh(body, bx, flesh, 1.05, 0.04, 0.6, 0, 0.525, 0);                                                                           // the floor of the mouth

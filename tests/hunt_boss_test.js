@@ -122,6 +122,8 @@ const PORT = +process.env.COOP_PORT || 9571;
           }
           // held in the middle of each move: stun, freezing and a knock in turn
           const C = G.combat, cc = { n: 0, fold: 0, tele: 0, air: 0, off: 0, on: 0, knock: 0, skip: [] };
+          // (off its floor: where, and whether it was on its way back to it)
+          const offIt = (mv) => { cc.off++; (cc.at = cc.at || []).push([mv, b.pos.x.toFixed(1) + ',' + b.pos.z.toFixed(1), 'last on it ' + (b.hu.lx || 0).toFixed(1) + ',' + (b.hu.lz || 0).toFixed(1), b.hu.nav ? 'nav' : '', b.hu.run ? 'run' : '', b.hu.airY != null ? 'air' : '', 'floor ' + (b.hu.fy || 0)].join(' ')); };
           const free = () => { for (const p of b.parts) { p.stunImmuneUntil = 0; p.stunRes = 0; p.freezeImmuneUntil = 0; if (p.st) { p.st.stun = 0; p.st.frozen = 0; } G.Elem.setAura(p, null); } };
           const step = (s) => { for (let q = 0; q < s / 0.05; q++) { P.hp = P.stats.maxHp; P.invulnT = 0; const an = (GM.time || 0) * 0.4, px = hu.c.x + Math.cos(an) * 6, pz = hu.c.z + Math.sin(an) * 6; P.pos.set(px, Math.max(0, w.floorBelow(px, 3, pz)) + 0.05, pz); P.vel.set(0, 0, 0); if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } GM.step(0.05, 1); } };
           for (let a = 0; a < list.length; a++) {
@@ -130,7 +132,7 @@ const PORT = +process.env.COOP_PORT || 9571;
             BS.active = b; b.act = Object.assign({ t: 0, step: 0 }, list[a]); step(0.45);
             if (!b.act) continue;
             const kind = cc.n % 3; cc.n++; // (by those tried, not by its place in the list: a move already over is passed by)
-            if (kind === 2) { const x0 = b.pos.x, z0 = b.pos.z; b.main.knockback(new THREE.Vector3(1, 0, 0), 12); step(0.4); if (Math.hypot(b.pos.x - x0, b.pos.z - z0) > 0.05 || b.act) cc.knock++; if (!G.Hunt.inside(b, b.pos.x, b.pos.z)) cc.off++; continue; }
+            if (kind === 2) { const x0 = b.pos.x, z0 = b.pos.z; b.main.knockback(new THREE.Vector3(1, 0, 0), 12); step(0.4); if (Math.hypot(b.pos.x - x0, b.pos.z - z0) > 0.05 || b.act) cc.knock++; if (!G.Hunt.inside(b, b.pos.x, b.pos.z)) offIt('knock'); continue; }
             if (kind === 0) C.stun(b.main, 1.6); else { G.Elem.give(b.main, 'water'); G.Elem.give(b.main, 'ice'); }
             const mv = b.act.id || b.act.k || a, hid = (b.root && !b.root.visible) || !!(b.main && b.main.invuln);
             step(0.1);
@@ -139,7 +141,7 @@ const PORT = +process.env.COOP_PORT || 9571;
               cc.fold++;
               if (G.fx.teleAll().some((o) => o.active && o.mbOwner === b)) cc.tele++;
               if ((b.hY || 0) > 0.05 || (b.hYbase || 0) > 0.05 || b.hu.airY != null || Math.abs((b.pos.y || 0) - G.Hunt.feet(b)) > 0.05) cc.air++; // (its floor may be a high one)
-              if (!G.Hunt.inside(b, b.pos.x, b.pos.z)) cc.off++;
+              if (!G.Hunt.inside(b, b.pos.x, b.pos.z)) offIt(mv);
             } else cc.skip.push(mv + (hid ? '(h)' : ''));
             // (or, carried far off by the moves it was made to do one after the other, on its way back to you: 4 m of it)
             let went = 0, d0 = 0; const away = () => Math.hypot(b.pos.x - P.pos.x, b.pos.z - P.pos.z);
@@ -166,7 +168,7 @@ const PORT = +process.env.COOP_PORT || 9571;
     const held = all.map((x) => Object.assign({ id: x.id }, x.cc));
     console.log('      held: ' + held.map((x) => `${x.id} ${x.fold}/${x.n - x.knock} ${x.knock}k t${x.tele} a${x.air} o${x.off} on${x.on}${x.skip.length ? ' not:' + x.skip.join(',') : ''}`).join('  '));
     check(held.every((x) => x.n > 0 && x.fold > 0), `(g) every guardian held by a stun or freezing in the middle of its moves (${held.filter((x) => !x.fold).map((x) => x.id)})`);
-    check(held.every((x) => !x.tele && !x.air && !x.off), `(g) held: no warning of its move left, not in the air or off its floor (${held.filter((x) => x.tele || x.air || x.off).map((x) => x.id + ':' + x.tele + '/' + x.air + '/' + x.off)})`);
+    check(held.every((x) => !x.tele && !x.air && !x.off), `(g) held: no warning of its move left, not in the air or off its floor (${held.filter((x) => x.tele || x.air || x.off).map((x) => x.id + ':' + x.tele + '/' + x.air + '/' + x.off + (x.at ? ' ' + x.at.join(' | ') : ''))})`);
     check(held.every((x) => x.on >= Math.max(1, x.fold - 1)), `(g) free again it goes on with its next move (${held.filter((x) => x.on < Math.max(1, x.fold - 1)).map((x) => x.id + ' ' + x.on + '/' + x.fold + ' ' + JSON.stringify(x.why || ''))})`);
     check(held.every((x) => x.knock >= 1 || x.n < 3), `(g) a knock moves it (${held.filter((x) => !x.knock && x.n >= 3).map((x) => x.id)})`);
     // a hall's guardian: none of it

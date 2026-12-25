@@ -107,6 +107,8 @@ const PORT = +process.env.COOP_PORT || 8971;
     // ---- one who comes back is given the stall as it stands
     const soldList = 'JSON.stringify(G.game.shop && G.game.shop.mini ? G.game.shop.offers.map((o) => (o.sold ? 1 : 0)) : null)';
     const sh = await h.eval(soldList);
+    const word = 'G.game.run.shopOwn || ""', gw = await g.eval(word);
+    check(gw && gw === await g.eval('G.Coop.pid()'), 'the guest\'s hall has a word of its own');
     await g.close();
     await sleep(9500);
     g = await ch.page(url('Guest'));
@@ -135,7 +137,9 @@ const PORT = +process.env.COOP_PORT || 8971;
     // (and other wares: drawn by a word of each one's own, kept with the run)
     const wares = (pg) => pg.eval('G.game.shop.offers.map((o) => o.kind + ":" + o.obj.id).join()').then((x) => x.split(',').sort());
     { const [x, y] = [await wares(h), await wares(g)], one = x.filter((i) => y.includes(i)).length; check(one < x.length / 2, `each has shelves of their own (${one} of ${x.length} the same)`); }
-    check(await h.eval('G.game.run.shopOwn !== G.Coop.pid() ? 0 : 1') && await g.eval('G.game.run.shopOwn === G.Coop.pid()'), 'each has a word of its own in its book of the run');
+    // (the guest is on a new page since, with a new id: its word is the one it had, or its shelves would be others after a lost line)
+    const [hw, gw2] = [await h.eval(word), await g.eval(word)];
+    check(hw && hw === await h.eval('G.Coop.pid()') && gw2 === gw && gw2 !== hw, `each has a word of its own in its book of the run, one back the word it had (${hw} / ${gw} / ${gw2})`);
     // (what the guest's hall says of itself, put back: the same wares, what is sold and the rerolls with them)
     await g.eval('(() => { const GM = G.game; GM.shop.rerolls = 1; GM.fillShop(); GM.shop.offers[4].sold = true; GM.shop.offers[4].mesh.visible = false; return 1; })()');
     const left = await wares(g), us = await g.eval('JSON.stringify(G.Coop.mine().us)');

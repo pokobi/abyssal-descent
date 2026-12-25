@@ -106,7 +106,7 @@ exports.launch = async function (port) {
         // screen shuts by itself 4.5 m away (invui.js UIV.tick): one opened from across the area is shut again a frame later. The side
         // with room to stand is looked for; false when there is none.
         async standAt(i) {
-          for (const [dx, dz] of [[0, 2], [2, 0], [-2, 0], [0, -2]]) {
+          for (const [dx, dz] of [[0, 2], [2, 0], [-2, 0], [0, -2], [1.4, 1.4], [-1.4, 1.4], [1.4, -1.4], [-1.4, -1.4]]) {
             await this.eval(`(() => { const it = G.world.interactables[${i}], P = G.player; P.pos.set(it.pos.x + ${dx}, it.pos.y - 0.4, it.pos.z + ${dz}); P.vel.set(0, 0, 0); if (G.game.state !== 'playing') { G.ui.clearScreen(); G.game.state = 'playing'; } })(); 1`);
             await this.gameFor(0.3);
             if (await this.eval(`(() => { const q = G.world.interactables[${i}].pos, P = G.player; return Math.hypot(P.pos.x - q.x, P.pos.z - q.z) < 3.2 && Math.abs(P.pos.y - q.y) < 1.5; })()`)) return true;

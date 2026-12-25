@@ -114,15 +114,18 @@ const KEEP = "clearInterval(window.__keep); window.__keep = setInterval(() => { 
     await h.eval(clear);
     const ci = await a.eval("G.world.interactables.findIndex((x) => x.type === 'chest' && !x.opened)");
     if (ci >= 0) {
-      await a.standAt(ci);
+      check(await a.standAt(ci), 'it stands before a chest');
       await a.eval(`(() => { const K = G.Coop, f = K.handlers.cgive; K.handlers.cgive = function () { const r = f.apply(this, arguments); K.handlers.cgive = f; window.__in = G.Chest.open() ? G.Inv.openCont.items.length : -1; window.__cut(); return r; }; const it = G.world.interactables[${ci}]; it.opened = true; it.openAnim = 0; G.game.spillChest(it); })(); 1`);
       await sleep(900);
       const inn = await a.eval('window.__in'), left = () => h.eval(`G.world.interactables[${ci}].cont ? G.world.interactables[${ci}].cont.items.length : -1`), n4 = await left();
       check(inn > 0 && n4 === inn, `a chest opened, its screen up and the line cut: the host still has all of it in the chest (${n4} of ${inn})`);
-      await a.eval('window.__uncut(); 1'); await sleep(2500);
+      const up1 = await a.eval('!!G.Chest.open()');
+      await a.eval("(() => { const K = G.Coop, f = K.handlers.cdata, t = G.ui.toast, u = G.ui.toastSmall; window.__said = []; K.handlers.cdata = function (m) { __said.push('cdata ok ' + m.ok); return f.apply(this, arguments); }; G.ui.toast = function (x) { __said.push(x); return t.apply(this, arguments); }; G.ui.toastSmall = function (x) { __said.push(x); return u.apply(this, arguments); }; })(); window.__uncut(); 1"); await sleep(2500);
+      const up2 = await a.eval('!!G.Chest.open()');
       await a.eval(`(() => { if (G.Chest.open()) G.InvUI.close(); G.ui.clearScreen(); G.game.state = 'playing'; G.game.spillChest(G.world.interactables[${ci}]); })(); 1`);
-      await a.until('!!G.Chest.open()', 5000).catch(() => {}); await a.eval('G.Chest.takeAll(); 1'); await sleep(900);
-      check(await left() < inn, `back: it opens it again and takes it (${await left()} left)`);
+      await a.until('!!G.Chest.open()', 5000).catch(() => {}); await a.eval('window.__up = !!G.Chest.open(); G.Chest.takeAll(); 1'); await sleep(900);
+      const n5 = await left();
+      check(n5 < inn, `back: it opens it again and takes it (${n5} left)` + (n5 < inn ? '' : ' ' + await a.eval(`(() => { const q = G.world.interactables[${ci}].pos, P = G.player; return JSON.stringify({ up: G.InvUI.isOpen(), was: __up, cut: ${up1}, after: ${up2}, state: G.game.state, off: +Math.hypot(P.pos.x - q.x, P.pos.z - q.z).toFixed(1), dy: +(P.pos.y - q.y).toFixed(1), bag: P.bag.items.length, said: __said.join(' | ').slice(-240) }); })()`)));
     } else check(false, 'a chest to open in the area');
 
     // ---------------- an item in use: a fall, a cut ----------------

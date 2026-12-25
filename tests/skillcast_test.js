@@ -605,12 +605,21 @@ function phone() {
         const b = await J('__h.now()'); await flick(2, g); await p.gameFor(0.4); const c = await J('__h.now()'); await touch('touchStart', [[2, g[0], g[1]], [3, s[0], s[1]]]); await p.gameFor(0.3); const d = await J('__h.now()'); await touch('touchEnd', []); await p.gameFor(0.4); const e = await J('__h.now()');
         ok(b.ads === up && c.on && !d.on && !e.on && !e.z.length && e.cd[1] === 0, `the sights' button with the sights ${up ? 'up' : 'down'} puts it away, nothing spent (${[b.ads, c.on, d.on, e.z.length, e.cd[1]]})`);
       }
-      // and carried to the mark 解除 and let go there; one gathered (its key let go would throw it) the same
-      for (const [id, to, nm, i] of [[2, g, '重力場', 1], [1, a, '投槍', 0]]) {
-        await again(); await flick(id, to); await p.gameFor(0.4); const c = await J('__h.now()'), x = await J("__h.at('#m-btns [data-id=off]')");
+      // and carried to the mark 解除 and let go there; one gathered (its key let go would throw it) the same - also with one
+      // frame of 0.6 s as its key goes down, a phone that stutters: still in the hand, not let go by itself and thrown
+      await p.eval("(() => { const A = G.abilities, u = A.update; A.update = function () { for (const t = performance.now(); performance.now() - t < (window.__one || window.__slow || 0);); window.__one = 0; return u.apply(this, arguments); }; window.addEventListener('keydown', () => { if (window.__hitch) { window.__one = window.__hitch; window.__hitch = 0; } }, true); })(); 1");
+      for (const [id, to, nm, i, hitch] of [[2, g, '重力場', 1, 0], [1, a, '投槍', 0, 0], [1, a, '投槍, a frame of 0.6 s as it is taken up', 0, 600]]) {
+        await again(); await p.eval(`window.__hitch = ${hitch}`); await flick(id, to); await p.gameFor(0.4); const c = await J('__h.now()'), x = await J("__h.at('#m-btns [data-id=off]')");
         for (let k = 1; k <= 6; k++) { await touch('touchMove', [[id, to[0] + (x[0] - to[0]) * k / 6, to[1] + (x[1] - to[1]) * k / 6]]); await p.frames(1); } await touch('touchEnd', []); await p.gameFor(0.4); const e = await J('__h.now()');
         ok(c.on && x[0] > 0 && !e.on && !e.z.length && !e.p.length && e.cd[i] === 0, `${nm}, let go over 解除: put away, nothing spent (${[c.on, e.on, e.z.length, e.p.length, e.cd[i]]})`);
       }
+      // (a throwable held the same way in such frames: wound up, let go: one thrown)
+      await p.eval('window.__slow = 400'); await again(); const n = await J("__h.at('#m-btns [data-id=nade]')");
+      if (n[0] > 0 && await p.eval('G.abilities.grenOwned().length > 0')) {
+        await touch('touchStart', [[1, n[0], n[1]]]); await p.gameFor(1.2); const w = await J('({ wind: G.GrenHold.winding(), n: G.abilities.grenOwned().length })'); await touch('touchEnd', []);
+        ok(w.wind, `a throwable held in frames of 0.4 s: wound up (${JSON.stringify(w)})`); await p.gameFor(0.6);
+      } else ok(false, 'a throwable to hold (' + n + ')');
+      await p.eval('window.__slow = 0');
       ok(!p.errs.length, 'no errors on the page ' + p.errs.slice(0, 3).join(' | ').slice(0, 600));
       say('on a phone', { out, ms: Date.now() - t1 }); await p.close();
     }

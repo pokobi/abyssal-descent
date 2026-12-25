@@ -241,11 +241,15 @@
     if (b.id === 'tech' && castOn()) take(G.SkillCast.now().slot);
     if (!flickT) flickT = setInterval(flickTick, 16);
   }
-  function take(i) { F.slot = i; F.key = bind('skill' + (i + 1)); F.keyT = now(); kd(F.key); }
+  function take(i) { F.slot = i; F.key = bind('skill' + (i + 1)); F.keyT = now(); F.keyN = frameN(); kd(F.key); }
   // (its key let go without setting it off: put away first. The press itself taken back too, if no frame has read it yet)
   function dropKey(k) { I.pressed[k] = false; if (G.SkillCast) G.SkillCast.putAway(); ku(k); }
   function flickDead() { const f = F; if (!f) return; f.dead = true; aimEnd({ pointerId: f.pid }); petals(false); if (f.key) { ku(f.key); f.key = null; } if (f.wind === 2) fireUp(); f.wind = 0; }
   const inHand = (f) => { petals(false); aimAdd({ pointerId: f.pid, clientX: f.x, clientY: f.y }, false, true); buzz(10); };
+  // Taken as gone off only when the game has had the frames to take it up: by the clock alone, frames of 0.15 s or one long one let the key go
+  // under a finger still held, and the skill (or the throwable) went off at once, ungathered
+  const frameN = () => G.game.frameN | 0;
+  const coming = (f) => { const S = G.SkillCast.now(); return frameN() - f.keyN < 3 || !!(S && S.slot === f.slot); };
   function flickTick() {
     const f = F, t = now();
     if (!f) { clearInterval(flickT); flickT = 0; return; }
@@ -254,16 +258,16 @@
       if (f.key) {
         const on = castOn();
         if (on && !f.held) { f.held = true; f.heldT = t; inHand(f); }
-        else if (!on && (f.held || t - f.keyT > 450)) flickDead(); // (it went off, or was put away by something else: a stagger, the fall, a screen)
+        else if (!on && (f.held || (t - f.keyT > 450 && !coming(f)))) flickDead(); // (it went off, or was put away by something else: a stagger, the fall, a screen)
         return;
       }
       const i = f.sel ? slotOf(f.sel) : -1;
       if (i >= 0 && holds(i) && t - f.selT >= (f.sel === 'mid' ? 240 : 60)) return take(i);
     } else {
       if (f.sel === 'up' && t - f.selT > 150 && G.abilities.grenOwned().length > 1) { f.wheel = true; f.key = bind('grenade'); f.keyT = t; petals(false); kd(f.key); return; }
-      if (f.sel === 'mid' && !f.wind && t - f.t0 > 200 && G.abilities.grenOwned().length) { f.wind = 1; f.windT = t; asideFire(); inHand(f); if (!grenOn()) tapKey(bind('grenade')); }
-      if (f.wind === 1) { if (G.GrenHold.idle()) { f.wind = 2; f.windT = t; fireDown(); } else if (t - f.windT > 1200) flickDead(); return; }
-      if (f.wind === 2) { if (t - f.windT > 300 && !G.GrenHold.winding()) flickDead(); return; }
+      if (f.sel === 'mid' && !f.wind && t - f.t0 > 200 && G.abilities.grenOwned().length) { f.wind = 1; f.windT = t; f.windN = frameN(); asideFire(); inHand(f); if (!grenOn()) tapKey(bind('grenade')); }
+      if (f.wind === 1) { if (G.GrenHold.idle()) { f.wind = 2; f.windT = t; f.windN = frameN(); fireDown(); } else if (t - f.windT > 1200 && frameN() - f.windN > 24) flickDead(); return; } // (24: 1.2 s of the game's own time at its longest step)
+      if (f.wind === 2) { if (t - f.windT > 300 && frameN() - f.windN > 2 && !G.GrenHold.winding()) flickDead(); return; }
     }
     if (!f.pets && t - f.t0 > 90) petals(true);
   }

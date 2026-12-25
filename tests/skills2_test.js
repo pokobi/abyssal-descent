@@ -93,10 +93,16 @@ window.__s2 = {
     await p.eval("G.save.data.settings.askTutorial = false; G.save.data.settings.volume = 0; G.sfx.setVolume(0); G.game.startRun({ id: 'normal', lv: 0 }, 0); 1");
     await p.until('!!G.game.run && !!G.world', 30000); await sleep(800);
     await p.running();
-    await p.eval("G.game.dev = { god: true, speed: 1 }; G.game.objective = null; 1");
     await p.eval(PAGE);
-    const where = await J('__s2.init()');
-    console.log('      ' + JSON.stringify(where));
+    // (a run's first area is drawn at random and not every one has 16 m clear: areas of the same draw every time, until one that has)
+    let where = {};
+    for (let i = 0; i < 12 && !(where.open && where.wall); i++) {
+      await p.eval(`(() => { G.Run.field = () => 'dusk'; G.game.seed = ${4242 + i * 977}; G.game.area = 1; G.game.transitioning = false; G.ui.clearScreen(); G.game.state = 'playing'; G.game.enterArea(2, 'combat'); })(); 1`);
+      await sleep(300); await p.running();
+      await p.eval("G.game.dev = { god: true, speed: 1 }; G.game.objective = null; 1");
+      where = await J('__s2.init()');
+      console.log(`      seed ${4242 + i * 977} ` + JSON.stringify(where));
+    }
     ok(where.open, 'an open way of 16 m to run along');
 
     // ---- 居合斬り: the way, with nothing about

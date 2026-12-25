@@ -263,8 +263,8 @@
     if (s.ph === 'gone') {
       if (el < 0.01 && !s.fx) { s.fx = true; FX().smoke(this.pos.clone().setY(2), 14, 1.6, 0x1a0a20, 0.6, 1.4); G.sfx.magic(this.pos, 'dark'); this.root.visible = false; }
       if (el > 0.3) {
-        const an = Math.random() * 6.28, d = a.dist || 3.4;
-        this.pos.set(P.pos.x + Math.cos(an) * d, 0, P.pos.z + Math.sin(an) * d); arenaClamp(this, this.pos);
+        // (a strong foe of the hunt: beside you on its own floor, as the blink of bosses4.js)
+        for (let i = 0, d = a.dist || 3.4; i < 16; i++) { const an = Math.random() * 6.28; this.pos.set(P.pos.x + Math.cos(an) * d, 0, P.pos.z + Math.sin(an) * d); arenaClamp(this, this.pos); if (!this.hu || G.Hunt.inside(this, this.pos.x, this.pos.z)) break; }
         this.root.visible = true; this.face(P.pos, 1, 99); FX().smoke(this.pos.clone().setY(2), 12, 1.4, 0x1a0a20, 0.6, 1.2);
         s.ph = 'tele'; s.t = a.t; s.tele = FX().telegraph(this.pos.clone().setY(0), r, BS.slow(a.tele || 0.5), col); pose(this, 1); this.pose && (this.pose.n = 'swing');
       }

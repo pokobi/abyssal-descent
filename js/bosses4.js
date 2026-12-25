@@ -661,8 +661,14 @@
           if (a.t < (a.wind || 0.4)) { if (!a.s0) { a.s0 = true; G.fx.smoke(this.pos.clone().setY(2), 14, 1.6, 0x1a0a20, 0.6, 1.4); G.sfx.magic(this.pos, 'dark'); this.root.visible = false; } break; }
           if (!a.done) {
             a.done = true;
-            const an = Math.random() * Math.PI * 2, d = U.rand(5, 9), w = this.world;
-            this.pos.set(U.clamp(P.pos.x + Math.cos(an) * d, 4, w.W - 4), 0, U.clamp(P.pos.z + Math.sin(an) * d, 4, (w.arenaD || w.D) - 4));
+            // (a strong foe of the hunt: back on its own floor, not off its edge to slide there again)
+            const w = this.world; let x = 0, z = 0;
+            for (let i = 0; i < 16; i++) {
+              const an = Math.random() * Math.PI * 2, d = U.rand(5, 9);
+              x = U.clamp(P.pos.x + Math.cos(an) * d, 4, w.W - 4); z = U.clamp(P.pos.z + Math.sin(an) * d, 4, (w.arenaD || w.D) - 4);
+              if (!this.hu || G.Hunt.inside(this, x, z)) break;
+            }
+            this.pos.set(x, 0, z);
             this.root.visible = true; G.fx.smoke(this.pos.clone().setY(2), 14, 1.6, 0x1a0a20, 0.6, 1.4); G.sfx.magic(this.pos, 'dark');
             this.face(P.pos, 1, 99);
           }

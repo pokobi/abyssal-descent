@@ -216,7 +216,8 @@
       const src = find(m.id);
       if (!src) { K.send({ t: 'cdata', id: m.id, gone: 1 }, from); return; }
       ensure(src);
-      if (locks[m.id] !== undefined) { K.send({ t: 'cdata', id: m.id, ok: 0, d: snap(src.cont) }, from); return; }
+      // (held for the very one who asks: its word that it was shut was lost with the line)
+      if (locks[m.id] !== undefined && locks[m.id] !== from) { K.send({ t: 'cdata', id: m.id, ok: 0, d: snap(src.cont) }, from); return; }
       locks[m.id] = from;
       const d = snap(src.cont);
       K.send({ t: 'cdata', id: m.id, ok: 1, d }, from);

@@ -56,11 +56,12 @@ const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 993
     check(H.hot[0] > 0.8 && H.half[0] > 0.25 && H.half[0] < 0.35 && H.cold[0] === 0 && H.over[1] > 2.3 && H.over[1] < 2.6 && H.done[1] === 0 && H.reset[0] === 0, 'put away and taken up at once it is as hot as it was, cooler by the time between: ' + JSON.stringify(H));
 
     // ---------------- (c) ----------------
+    // (timed on the game's own clock: it runs slower for a moment now and then)
     const C = await J(`
       const P = G.player, W = G.weapons, GM = G.game; W.meleeBusy && 0; const w = W.make('y_crown'); P.weapons = [w]; P.wIdx = 0; P.meleeMode = false; W.equip(true); __f();
       const s = G.world.spawn || P.pos, e = G.enemies.spawn(G.ENEMY_BY_ID.skeleton_normal || G.ENEMIES[0], 3, P.pos.clone().add(new THREE.Vector3(0, 0, -4)), { noLoot: true }); e.hp = e.maxHp = 1e8; e.update = function () {};
       const rings = () => { let n = 0; G.scene.traverse((o) => { const u = o.visible && o.isMesh && o.material && o.material.uniforms; if (u && u.uTicks && u.uTicks.value === 8) n++; }); return n; };
-      const run = (t) => { const t1 = GM.time + t; for (let i = 0; i < 6000 && GM.time < t1; i++) __f(1); }; // (on the game's own clock: a heavy blow slows it for a moment) const out = { none: rings() };
+      const run = (t) => { const t1 = GM.time + t; for (let i = 0; i < 6000 && GM.time < t1; i++) __f(1); }; const out = { none: rings() };
       W.crown(e); run(1); out.on = rings(); run(8); out.nine = rings(); run(1.5); out.off = rings(); out.mark = +(e.st.mark || 0).toFixed(2); W.crown(e); run(1); out.again = rings(); e.alive = false; G.enemies.clear(); __f(); return out;`);
     check(C.none === 0 && C.on === 1 && C.nine === 1 && C.off === 0 && C.again === 1, 'the circlet stands over the crowned one for as long as the crown holds, and again with the next: ' + JSON.stringify(C));
 

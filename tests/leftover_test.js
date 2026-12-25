@@ -18,7 +18,8 @@
 //  (p) the shrine's prayer fills the HP up to what the max is once the curses are gone;
 //  (q) the stalker of an area begun again is not a kill of the run taken back;
 //  (r) the gold mimic comes once an area, a run taken up again or not, and its time to flee runs on;
-//  (s) a relic at the auction with three held: one is given up for it, and nothing is paid when none is.
+//  (s) a relic at the auction with three held: one is given up for it, and nothing is paid when none is;
+//  (t) 弾薬帯 with no room for its grenade: what lies on the floor is the same however often the run is taken up again.
 //   node tests/leftover_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -194,6 +195,11 @@ const PORT = +process.env.COOP_PORT || 9867;
     const s1 = await bid("document.querySelector('#c-cancel')");
     const s2 = await bid(`[...document.querySelectorAll('.choice')].find((e) => e.textContent.includes('${s0.first} を手放す'))`);
     check(s0.n === 3 && s1.on && s1.told && s1.asked && s1.coins === 5000 && !s1.sold && !s1.has && s1.n === 3 && s2.asked && s2.bid > 100 && s2.coins === 5000 - s2.bid && s2.sold && s2.has && s2.n === 3, `(s) the auction with three relics: put aside, nothing is paid; one given up for it, it is yours (${JSON.stringify([s0, s1, s2])})`);
+
+    // ---- (t) the grenade of 弾薬帯 laid at your feet, and the run taken up again
+    await go(4);
+    const t0 = await J(p, "const GM = G.game, P = G.player, IV = G.Inv, S = () => JSON.parse(JSON.stringify(G.MidSave.snapshot())), n = (id) => IV.ground.filter((g) => g.it.id === id).reduce((a, g) => a + (g.it.n || 1), 0), out = []; P.buffs.set('e_bandolier', 1); P.recalc(); for (let i = 0; i < 900 && IV.give(P, 'item', 'g_frag', 1); i++); const back = (s) => { GM.enterArea(4, 'combat'); if (s) G.MidSave.apply(s); }; back(); IV.dropToGround(IV.make('item', 'u_plate', 1), P.pos.clone()); out.push([n('g_frag'), n('u_plate'), IV.ground.length]); for (let i = 0; i < 2; i++) { back(S()); out.push([n('g_frag'), n('u_plate'), IV.ground.length]); } P.buffs.delete('e_bandolier'); P.recalc(); return out;");
+    check(t0[0][0] === 1 && t0[0][1] === 1 && t0.every((q) => q.join() === '1,1,2'), `(t) the floor is the same each time the run is taken up again (${JSON.stringify(t0)})`);
     check(!p.errs.length, 'no errors ' + p.errs.join(' | ').slice(0, 400));
   } catch (e) { fails.push(String(e)); console.error(e); } finally { ch.close(); srv.close(); }
   console.log(fails.length ? `FAILED ${fails.length}` : 'ALL OK'); process.exit(fails.length ? 1 : 0);

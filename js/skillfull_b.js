@@ -238,13 +238,13 @@
   };
   // what held the shield up glows through, white to red, and is driven into the body; the body smokes
   VX.shared.push('fuse');
-  let fuseT = -9;
+  let fuseT = -9; // (looked at both ways: a new run's clock starts again from 0)
   VX.fuse = function (e0) {
     const e = foeOf(e0); if (!e) return;
     const n = low() ? 12 : 26, R = Math.max(0.8, (e.radius || 0.5) * (E.shieldK || 1.6)), c = e.centerPos(), L = [], me = many(geo('wire', () => new THREE.BoxGeometry(1, 1, 1)), mat('hot'), n, () => 0xffffff); let t = 0, hit = false, puff = 0;
     for (let i = 0; i < n; i++) { const d = anyWay(), s = V().crossVectors(d, anyWay()).normalize(); L.push({ d, q0: new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), s), q1: new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), d), l: rnd(0.14, 0.34) * R, w: rnd(0.008, 0.017), t0: rnd(0, 0.03) }); }
     G.fx.arcsOn(c, R * 0.7, (e.height || 1.8) * 0.6, 4);
-    if (G.game.time - fuseT > 0.07) { fuseT = G.game.time; fuseSnd(c); }
+    if (Math.abs(G.game.time - fuseT) > 0.07) { fuseT = G.game.time; fuseSnd(c); }
     live.push({
       update(dt) {
         t += dt; if (up(e)) c.copy(e.centerPos());
@@ -502,7 +502,7 @@
     }
     for (let i = 0; i < HS; i++) { const w = i / HS * TAU + rnd(-0.3, 0.3), v = rnd(1.6, 3.6), k = R * rnd(0.45, 0.8); S.push({ p: V(at.x + Math.cos(w) * R * 0.45, at.y + 0.1, at.z + Math.sin(w) * R * 0.45), v: V(Math.cos(w) * v, rnd(4.5, 7.5), Math.sin(w) * v), q: new THREE.Quaternion().setFromAxisAngle(UP, rnd(0, 6.28)), ax: V(-Math.sin(w), rnd(-0.2, 0.2), Math.cos(w)).normalize(), w: -rnd(4, 9), s: [k, rnd(0.6, 1), k * rnd(0.7, 1)] }); }
     G.fx.dust(V(at.x, at.y + 0.1, at.z), UP, 0x7a6c58, low() ? 5 : 11); { const w = G.world.mats; if (w) G.fx.debris(V(at.x, at.y + 0.3, at.z), w.rock || w.floor, low() ? 3 : 7, 0.1, 6); } G.fx.decal(V(at.x, at.y + 0.02, at.z), UP, 'crack', R * 3.2, true);
-    if (G.game.time - heaveT > 0.05) { heaveT = G.game.time; heaveSnd(at, big); shake(at, 0.25, 12); }
+    if (Math.abs(G.game.time - heaveT) > 0.05) { heaveT = G.game.time; heaveSnd(at, big); shake(at, 0.25, 12); }
     live.push({
       update(dt) {
         t += dt; const go = 1 - smooth(1.35, 1.68, t);
@@ -528,7 +528,7 @@
     scatter(clodG(), mat('rock'), L, { life: 1.3, floor: at.y });
     G.fx.dust(V(at.x, at.y + 0.08, at.z), UP, 0x7a6c58, low() ? 5 : 10);
     for (let i = 0, m = low() ? 7 : 14; i < m; i++) { const a = i / m * TAU, v = rnd(2.6, 4.6); G.fx.norm.spawn(at.x + Math.cos(a) * R * 0.5, at.y + 0.12, at.z + Math.sin(a) * R * 0.5, Math.cos(a) * v, rnd(0.1, 0.6), Math.sin(a) * v, rnd(0.5, 0.9), 0.3, rnd(0.9, 1.4), 0.47, 0.42, 0.35, 0.36, 0.2, 3); }
-    if (G.game.time - landT > 0.05) { landT = G.game.time; shake(at, big ? 0.32 : 0.16, 11); landSnd(at, big); }
+    if (Math.abs(G.game.time - landT) > 0.05) { landT = G.game.time; shake(at, big ? 0.32 : 0.16, 11); landSnd(at, big); }
   };
   // (rock breaking through the floor; a body coming down on broken stone)
   const heaveSnd = (pos, big) => G.sfx.make(pos, 0.9, big ? 1.1 : 0.95, (s) => {

@@ -146,6 +146,9 @@
     const w = G.world;
     GM._restoring = true;
     try {
+      // (what the area's start put at the feet for want of room - a boon's grenade - is among what was saved as well: laid down anew below,
+      // or there was one more of it each time the run was taken up)
+      for (const g of G.Inv.ground.slice()) G.Inv.unground(g);
       // (the run first: what an older save is paid back for things taken out of the game is added to these coins, not overwritten by them)
       GM.run = Object.assign(GM.run, S.run, { combo: 0, lastKillT: -10, multiT: -10 });
       if (S.haul) G.Inv.oldParts(S.player, S.haul.owed, S.haul.box);

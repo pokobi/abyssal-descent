@@ -528,7 +528,7 @@
   };
   // the last warning circle a foe put on the floor (fx.js FX.telegraph, seen through below)
   let tele = null;
-  const teleNow = () => tele && GM().time - tele.t < 0.7 && near(tele, 22) && inView(v3.set(tele.x, tele.y, tele.z).clone(), 0.85) ? tele : null;
+  const teleNow = () => tele && Math.abs(GM().time - tele.t) < 0.7 && near(tele, 22) && inView(v3.set(tele.x, tele.y, tele.z).clone(), 0.85) ? tele : null;
   const lowMag = () => { const p = P(), w = p.weapon; if (!w || p.meleeMode || w.reloading) return false; let cap = 0; try { cap = G.weapons.stats(w).mag; } catch (e) { cap = 0; } return w.mag <= Math.max(1, Math.floor(cap * 0.25)); };
   const skillReady = () => skillSlots().some((x) => !(x.cd > 0) || x.charges > 0);
   // the fight's trackers, from the area's start

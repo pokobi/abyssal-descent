@@ -159,7 +159,9 @@
     K.handlers.msk = function (m) {
       if (K.role === 'host') return;
       const p = pend;
-      if (!p || p.i !== m.i || areaOf(p.S) !== m.a) return;
+      // (come too late, nobody waits for it now: the stand is let go again, or it would stay held from the others. Not one being chosen from
+      // here at this moment - asked for twice, answered twice)
+      if (!p || p.i !== m.i || areaOf(p.S) !== m.a) { if (m.ok && !(watch && watch.i === m.i && areaOf(watch.S) === m.a)) K.send({ t: 'msr', a: m.a, i: m.i }); return; }
       pend = null;
       if (!m.ok) { if (m.why === 'sold') markSold(p.o, undefined, false); deny(m.why === 'busy' ? '🛒 仲間が選んでいる' : '🛒 先に買われた'); return; }
       // (the shop gone meanwhile, or a menu opened: the stand is let go)

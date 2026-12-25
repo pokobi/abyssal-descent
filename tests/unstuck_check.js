@@ -17,11 +17,11 @@ function game(o) {
   if (o.shut) w.triggers.forEach((t) => { t.exit.open = false; });
   w.exits = o.noExits ? [] : w.triggers.map((t) => t.exit);
   const P = { pos: at(5, 50), dead: false };
-  const g = Object.assign({ area: 5, stage: 'combat', state: 'playing', run: {}, areaCleared: false, engage: () => { did.push('engage'); g.bossEngaged = true; G.bosses.list = [{ id: 'g', dead: false }]; }, onBossDefeated: (b) => { did.push('fell ' + b.id); if (!o.deaf) g.areaCleared = true; }, giveReward: () => { did.push('boon'); if (!o.deaf) g.rewardPending = null; }, enterArea: (n, k) => did.push('enter ' + n + ' ' + k) }, o.g);
+  const g = Object.assign({ area: 5, stage: 'combat', state: 'playing', run: {}, areaCleared: false, engage: () => { did.push('engage'); g.bossEngaged = true; G.bosses.list = [{ id: 'g', dead: false }]; }, onBossDefeated: (b) => { did.push('fell ' + b.id); if (!o.deaf) g.areaCleared = true; }, clearArea: (q) => { did.push('clear' + (q && q.boss ? ' boss' : '')); g.areaCleared = true; }, giveReward: () => { did.push('boon'); if (!o.deaf) g.rewardPending = null; }, enterArea: (n, k) => did.push('enter ' + n + ' ' + k) }, o.g);
   const G = { game: g, player: P, world: w, sfx: {}, Perf: { note: (s) => notes.push(s) }, Run: { isLast: (n) => n === 21 },
     Areas: { openGates: () => { did.push('gates'); if (!o.deaf) w.exits.forEach((e) => { e.open = true; }); } }, Hunt: { plan: null }, enemies: { list: [] },
     combat: { killEnemy: (e, i) => { did.push('kill ' + e.id + ' ' + i.src + (e.noReward ? ' unpaid' : '')); e.alive = false; } },
-    bosses: { list: [], all: () => G.bosses.list, startArea: () => { did.push('guardian'); G.bosses.list = [{ id: 'g', dead: false }]; } }, Rift: { t: null, target: () => G.Rift.t, open: () => { did.push('rift'); G.Rift.t = {}; } } };
+    bosses: { list: [], all: () => G.bosses.list, clear: () => { G.bosses.list = []; }, startArea: () => { did.push('guardian'); G.bosses.list = [{ id: 'g', dead: false }]; } }, Rift: { t: null, target: () => G.Rift.t, open: () => { did.push('rift'); G.Rift.t = {}; } } };
   const ctx = { G, THREE: { Vector3: V3 }, document: { getElementById: (id) => (id === 'fade' ? { classList: { add() {}, remove() {} } } : null) }, console: { warn() {}, error: console.error }, setTimeout: (f) => f(), Math, Number, Promise };
   vm.createContext(ctx); vm.runInContext(SRC, ctx);
   const run = (s, each) => { for (let t = 0; t < s - 1e-6; t += 0.05) { if (each) each(t); G.Unstuck.tick(0.05); } return did.length; };
@@ -83,6 +83,8 @@ S = game(hunt('defend')); S.G.enemies.list = [foe('a', 3, 3)]; quiet(S, 300, 'a 
 console.log('-- the guardian\'s fall');
 const fight = (m) => ({ g: Object.assign({ stage: 'boss', area: 14, bossEngaged: true }, m), noExits: true });
 S = game(fight()); S.G.bosses.list = [{ id: 'g1', dead: false }]; S.run(1); S.G.bosses.list[0].dead = true; acts(S, 19.5, 20.5, 'fell g1', 'down for 20 s and nothing came of it: its fall');
+S = game(fight()); S.G.bosses.list = [{ id: 'g1', dead: true }]; { let t0 = 0; const end = () => { t0 += 0.05; const b = S.G.bosses.list[0]; if (t0 > 26 && b) { S.G.bosses.list = []; S.g.onBossDefeated(b); } }; S.run(60, end); check(S.did.join() === 'fell g1', 'its own end would have come at 26 s: paid once all the same (' + S.did.join() + ')'); }
+S = Object.assign(game(Object.assign(fight(), { deaf: true }))); S.G.bosses.list = [{ id: 'g1', dead: true }]; S.run(120); check(S.did.join() === 'fell g1,clear boss' && S.notes.length === 2, 'its fall played out and the area not cleared by it: cleared, the fall not played again (' + S.did.join() + ')');
 S = game(fight()); S.G.bosses.list = [{ id: 'g1', dead: true }, { id: 'g2', dead: false }]; quiet(S, 300, 'one of two still up: let be');
 S = game(fight()); S.G.bosses.list = [{ id: 'g1', dead: false }]; quiet(S, 900, 'a long fight: let be');
 S = game(fight({ bossStartT: 1 })); quiet(S, 60, 'it is on its way in: let be');

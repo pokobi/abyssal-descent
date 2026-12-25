@@ -9,16 +9,19 @@
 //   COOP_PORT=n node tests/coop/unstuck_test.js [1|2]       (alone, or the two only; some eight minutes)
 const { run } = require('./fullrun');
 const BURY = `(() => { const g = G.game, w = G.world, L = G.enemies.list.filter((e) => e.alive && !e.boss && !e.ally && !e.ignoreCount && !e.flyer && e.def.plan !== 'worm'); if (!L.length) return 0; const e = L[0], x = e.pos.x, z = e.pos.z, y = w.floorBelow(x, e.pos.y + 1, z) - 3.4;
-  window.__buried = e; const pin = () => { if (!e.alive || G.world !== w) { window.__pinned = 0; return; } window.__pinned = 1; e.pos.set(x, y, z); if (e.vel) e.vel.set(0, 0, 0); requestAnimationFrame(pin); }; pin(); return 1; })()`;
+  window.__buried = e; const pin = () => { if (!e.alive || G.world !== w) { window.__pinned = 0; return; } window.__pinned = 1; e.pos.set(x, y, z); if (e.vel) e.vel.set(0, 0, 0); requestAnimationFrame(pin); }; pin(); return JSON.stringify([x, z]); })()`;
 const NOTES = "(() => { if (!window.__notes) { window.__notes = []; const n = G.Perf.note; G.Perf.note = function (s) { window.__notes.push(String(s)); return n.apply(this, arguments); }; } return 1; })()";
-const CLEARS = "(() => { if (!window.__cl) { window.__cl = []; const c = G.game.clearArea; G.game.clearArea = function () { if (!G.game.areaCleared) window.__cl.push(G.game.area); return c.apply(this, arguments); }; } return 1; })()";
-const once = (o, f) => `(() => { const o = ${o}, f = o.${f}; o.${f} = function () { o.${f} = f; window.__lost = (window.__lost || []).concat('${f}'); }; return 1; })()`;
+// (areas cleared, by the game's own word: once each)
+const CLEARS = "(() => { if (!window.__cl) { window.__cl = []; let v = G.game.areaCleared; Object.defineProperty(G.game, 'areaCleared', { configurable: true, get: () => v, set: (x) => { if (x && !v && G.game.stage !== 'lobby') window.__cl.push(G.game.area); v = x; } }); } return 1; })()";
+// (the first call swallowed, and only that one: a guardian's own workings may put this back in its place after, js/bossabyss.js)
+const once = (o, f) => `(() => { const o = ${o}, f = o.${f}; let n = 0; const g = function () { if (n++) return f.apply(this, arguments); window.__lost = (window.__lost || []).concat('${f}'); if (o.${f} === g) o.${f} = f; }; o.${f} = g; return 1; })()`;
 const legs = (n) => {
   const done = async (c, i, re, what) => { const L = JSON.parse(await c.pages[i].eval('JSON.stringify(G.Unstuck.done.concat(["|"], window.__notes || []))')), k = L.indexOf('|'), a = L.slice(0, k).filter((x) => re.test(x)).length, b = L.slice(k + 1).filter((x) => /^unstuck: /.test(x) && re.test(x)).length; if (a !== 1 || b !== 1) c.fail(`${what}: at work ${a} time(s), ${b} line(s) in the report (${L.join(' / ').slice(0, 400)})`); else c.log(`     ok   ${what}: by the net, once, told in the report`); };
   const on = [
     { name: 'a foe under the ground' + (n > 1 ? ', the boon screen of the guest lost, the word of the gates lost' : ''), when: (a) => a.area === 19 && !a.cl && a.foes > 0, do: async (c) => {
       for (const p of c.pages) { await p.eval(NOTES); await p.eval(CLEARS); }
-      if (!(await c.pages[0].eval(BURY))) c.fail('no foe to bury');
+      // (a guest draws it on the floor over its head and could hit it there: kept from every one of them)
+      const at = await c.pages[0].eval(BURY); if (!at) c.fail('no foe to bury'); else for (let i = 0; i < n; i++) await c.opt(i, { skipAt: JSON.parse(at) });
       if (n > 1) { await c.pages[1].eval(once('G.game', 'giveReward')); await c.pages[0].eval('window.__at0 = G.Coop.handlers.at; G.Coop.handlers.at = () => {}; 1'); } else await c.pages[0].eval(once('G.game', 'giveReward'));
     } },
     { name: 'the area cleared all the same', when: (a, s) => a.area === 19 && s.every((q) => q.cl), do: async (c) => { await done(c, 0, /nobody could get at/, 'the foe under the ground'); } },

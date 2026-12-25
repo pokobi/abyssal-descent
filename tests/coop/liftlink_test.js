@@ -5,11 +5,12 @@
 //   by a link   the guest on the lift alone: the host is told, nobody goes; the host on it too: both go down
 //   by the run  a host gone down alone, a friend come in on the way, the run lost: back in the hall the host on the lift alone goes nowhere
 //               and the guest is told; the guest on it too: both go down again
-//   COOP_PORT=n node tests/coop/liftlink_test.js       (some four minutes)
+//   COOP_PORT=n node tests/coop/liftlink_test.js [link|run]       (both: some four minutes)
 const path = require('path'), fs = require('fs');
 const { serve, launch, sleep } = require('./cdp');
 const { INIT } = require('./fullrun');
 const ROOT = path.resolve(__dirname, '..', '..'), PORT = +process.env.COOP_PORT || 9511, BOT = fs.readFileSync(path.join(__dirname, 'runbot.js'), 'utf8');
+const PART = process.argv[2] || '';
 const fails = [], check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
 const HALL = '!!(G.Lobby && G.Lobby.active) && !G.Coop.live && G.game.stage === "lobby"', DOWN = '!!G.game.run && !G.game.run.lobby && !(G.Lobby && G.Lobby.active) && G.game.area === 1 && !G.game._warming && !G.game.transitioning';
 const SEES = 'JSON.stringify({ seams: !!G.Lobby.hooks.canDescend, on: G.Lobby.liftState().on, all: G.Lobby.hooks.canDescend ? G.Lobby.hooks.canDescend() : "alone", rdy: [...G.Coop.players.values()].map((q) => [q.id, q.rdy ? 1 : 0]) })';
@@ -32,19 +33,25 @@ const SEES = 'JSON.stringify({ seams: !!G.Lobby.hooks.canDescend, on: G.Lobby.li
     check(ok, `${what}: both on it, both go down`); await step(a, false); await step(b, false); return ok;
   };
   const code = (p) => p.eval('G.Coop.code');
+  const said = async (...L) => { for (const p of L) for (const x of JSON.parse(await p.eval('JSON.stringify(__rb.log.splice(0))'))) console.log('     ' + (p === L[0] ? 'host ' : 'guest ') + x); };
   try {
+    if (PART !== 'run') {
     const h = await open('LK' + Math.random().toString(36).slice(2, 5).toUpperCase(), 0), g = await open(await code(h), 1);
     await sleep(2500); await both(g, h, 1, 0, 'come in by a link');
     await g.eval("window.onbeforeunload = null; G.game.debug = true; setTimeout(() => { location.href = 'about:blank'; }, 30); 1"); await h.eval("window.onbeforeunload = null; G.game.debug = true; setTimeout(() => { location.href = 'about:blank'; }, 30); 1"); await sleep(2500);
+    }
+    if (PART !== 'link') {
     const h2 = await open('LR' + Math.random().toString(36).slice(2, 5).toUpperCase(), 0);
     await step(h2, true); await h2.until(DOWN, 60000); await step(h2, false); check(true, 'the host gone down alone');
     const g2 = await open(await code(h2), 1); await g2.until('G.Coop.live && !G.game.run.lobby', 90000);
     check(await h2.eval('G.Coop.live && G.Coop.players.size === 2'), 'a friend come into its run'); await sleep(2000);
-    for (const p of [g2, h2]) await p.eval('G.player.revives = 0; __rb.fall(); 1');
+    // (nobody left up: the guest first, then the host. Each gets up by nothing)
+    for (const p of [g2, h2]) await p.eval('G.player.revives = 0; 1'); for (const p of [g2, h2]) check(await p.eval('__rb.fall()'), (p === h2 ? 'the host' : 'the guest') + ' struck down');
     let back = true; try { await Promise.all([h2.until(HALL, 60000), g2.until(HALL, 60000)]); } catch (e) { back = false; console.log('     ' + JSON.stringify([await h2.eval('JSON.stringify(__rb.snap())'), await g2.eval('JSON.stringify(__rb.snap())')]).slice(0, 900)); }
-    check(back, 'the run lost, both back in the hall'); await sleep(2500);
+    await said(h2, g2); check(back, 'the run lost, both back in the hall'); await sleep(2500);
     if (back) await both(h2, g2, 0, 1, 'after a run a friend came into');
     n = [h2, g2].reduce((s, p) => s + p.errs.filter((x) => !/peerjs|cdn\.jsdelivr|favicon|ERR_/i.test(x)).length, 0); check(n === 0, 'no error on either page' + (n ? ': ' + h2.errs.concat(g2.errs).join(' | ').slice(0, 400) : ''));
+    }
   } catch (e) { console.error(e); fails.push(e.message); }
   finally { ch.close(); srv.close(); }
   console.log(fails.length ? `\nLIFT LINK TEST: ${fails.length} failed` : '\nLIFT LINK TEST PASSED'); process.exit(fails.length ? 1 : 0);

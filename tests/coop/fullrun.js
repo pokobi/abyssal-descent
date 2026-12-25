@@ -84,7 +84,7 @@ exports.run = async function (o) {
       const L = Object.assign({ diff: 'normal', lv: 0, jumps: [], on: [] }, o.legs[li]), R = { name: L.name || `${L.diff}${L.lv || ''}`, bad: [], areas: [], near: {}, us: [], t: Date.now() }; res.push(R); R.bad = []; L.bad = R.bad;
       log(`==== leg ${li + 1}/${o.legs.length} ${R.name}: ${L.diff}${L.lv || ''}, ${N} player(s)`);
       for (let i = 0; i < N; i++) if (!pages[i]) { await openPage(i); await arm(pages[i], i); }
-      const h = pages[0]; for (const p of pages) if (p) p.opt = null; await all((p) => p.eval(`__rb.assist = 0; if (window.G && G.Unstuck) G.Unstuck.done.length = 0; Object.assign(__rb.opt, ${J(Object.assign({ prefs: [], use: 1, gate: -1, hold: false, ownGate: false, noTome: false, idle: false, noRift: false, stayEnd: false, foe: 2.2, boss: 40 }, L.opt || {}))}); 1`));
+      const h = pages[0]; for (const p of pages) if (p) p.opt = null; await all((p) => p.eval(`__rb.assist = 0; if (window.G && G.Unstuck) G.Unstuck.done.length = 0; Object.assign(__rb.opt, ${J(Object.assign({ prefs: [], use: 1, gate: -1, hold: false, ownGate: false, noTome: false, idle: false, noRift: false, stayEnd: false, holdHall: false, freeze: '', skipAt: null, foe: 2.2, boss: 40 }, L.opt || {}))}); 1`));
       // (cont: played on from where the leg before left it. pre: said on every page before the area is entered. until: far enough, not to the end)
       const inHall = !L.cont && (N === 1 || (await snap(h)).lobby);
       if (inHall) {

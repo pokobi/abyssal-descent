@@ -87,7 +87,9 @@ window.__rb = window.__rb || (function () {
   const lookAt = (p) => { const P = G.player, e = P.eyePos ? P.eyePos() : P.pos; const dx = p.x - e.x, dy = p.y - e.y, dz = p.z - e.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(dy, Math.hypot(dx, dz)); };
   // ---- the fight ----
   const foes = () => G.enemies.list.filter((e) => e.alive && !e.dying && !e.ally && !e.isTarget && !e.removed && !(e.def && e.def.id === 'mimic_gold'));
-  const open = (e) => e.state !== 'spawn' && !e.untargetable && !e.burrowed && !e.invuln && !(e.isInvuln && e.isInvuln({ src: 'bullet' }));
+  // (skipAt: one the test keeps from being hit. A foe stood beside for five seconds and not to be hit is left for a while: there are others)
+  const left = new WeakMap(), kept = (e) => { const s = RB.opt.skipAt; return !!s && Math.hypot(e.pos.x - s[0], e.pos.z - s[1]) < 0.8; };
+  const open = (e) => !kept(e) && !(left.get(e) > G.game.time) && e.state !== 'spawn' && !e.untargetable && !e.burrowed && !e.invuln && !(e.isInvuln && e.isInvuln({ src: 'bullet' }));
   const mid = (e) => (e.centerPos ? e.centerPos() : e.pos);
   const sees = (e) => { const P = G.player, c = mid(e); return G.world.los({ x: P.pos.x, y: P.pos.y + 1.62, z: P.pos.z }, c); };
   const V3 = (p) => new THREE.Vector3(p.x, p.y, p.z);
@@ -104,6 +106,7 @@ window.__rb = window.__rb || (function () {
     if (e !== seen) { seen = e; seenT = G.game.time; }
     const big = !!e.boss, ok = RB.assist || (bd < (big ? 90 : 26) && sees(e));
     if (ok) { seenT = G.game.time; lookAt(mid(e)); strike(e, big ? RB.opt.boss : e.maxHp > 0 && e.hunt ? RB.opt.foe * 4 : RB.opt.foe, dt); if (bd < 9 || G.world.final) { press('KeyW', false); press('ShiftLeft', false); return true; } }
+    if (!big && !ok && bd < 4 && G.game.time - seenT > 5) left.set(e, G.game.time + 20);
     if (big && G.game.time - seenT > 6) strike(e, RB.opt.boss, dt); // (a guardian behind its own pillar: hit all the same, after a while)
     if (G.world.final) { press('KeyW', false); return true; }          // (over the void: stand on the tile you are on)
     walk(e.pos.x, e.pos.z, e.pos.y, dt, { fresh: 1.2, look: ok });
@@ -116,6 +119,8 @@ window.__rb = window.__rb || (function () {
     if (st !== scrKey) { scrKey = st; scrT = now; scrN = 0; }
     const t = now - scrT; if (RB.opt.freeze && RB.opt.freeze === st) return;
     if (document.getElementById('v-title')) { if (t > 1500 && !RB.opt.stayEnd) { const b = document.getElementById('v-title'); if (!RB.clicked || now - RB.clicked > 15000) { RB.clicked = now; say('result: ' + b.textContent.trim() + ' pressed'); b.click(); } } return; }
+    // (a shared run lost: its own screen, js/coop/hall.js)
+    const th = document.getElementById('coop-tohall'); if (th && th.offsetParent) { if (t > 1500 && !RB.opt.stayEnd && now - (RB.homeT || 0) > 5000) { RB.homeT = now; say('lost: ' + th.textContent.trim() + ' pressed'); th.click(); } return; }
     const rv = document.getElementById('rv-yes'); if (rv) { if (t > 700) { say('a lantern burned'); RB.dead++; rv.click(); } return; }
     if (st === 'buff') {
       const c = [...document.querySelectorAll('#screens .card, #screens .skp-row, #screens .choice')].filter((q) => !q.classList.contains('disabled'));

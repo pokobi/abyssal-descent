@@ -25,7 +25,7 @@
   US.standing = () => (P().dead ? [] : [{ pos: P().pos, busy: false }]);
   US.pass = null; US.openHall = null;
   const T = {};
-  let world = null, look = 0, sawGuardian = null;
+  let world = null, look = 0, sawGuardian = null, fellIn = null;
   const zero = () => { for (const k in T) T[k] = 0; };
   // how long, in the game's own time, a thing has stood so without a break
   const long = (k, is, dt, lim) => { T[k] = is ? (T[k] || 0) + dt : 0; if (T[k] < lim) return false; T[k] = 0; return true; };
@@ -121,7 +121,10 @@
     const L = G.bosses.all(); if (L.length) sawGuardian = L[0];
     if (!g.areaCleared) {
       if (!long('fell', !(g.bossStartT > 0) && !L.some((b) => !b.dead), dt, US.FELL)) return;
-      if (sawGuardian) { told('the guardian was down and nothing came of it: its fall played out'); g.onBossDefeated(sawGuardian); }
+      // (played out here once a hall, and what still lies there of the guardians goes first: its own end, come after all, would pay a second
+      // time. Played out and the area not cleared by it all the same: cleared)
+      if (fellIn === w) { told('the guardian\'s fall was played out and the area not cleared: cleared'); g.clearArea({ boss: true }); }
+      else if (sawGuardian) { told('the guardian was down and nothing came of it: its fall played out'); fellIn = w; try { G.bosses.clear(); } catch (e) { console.error(e); } g.onBossDefeated(sawGuardian); }
       else { told('no guardian came to the hall: called again'); G.bosses.startArea(g.area, w); }
     } else if (G.Run.isLast(g.area) && long('rift', !G.Rift.target() && !document.getElementById('rift-fade') && US.standing().length > 0, dt, US.FELL)) { told('no rift after the last guardian: opened'); G.Rift.open(w.arenaCenter.clone().setY(0), false); }
   }

@@ -34,6 +34,7 @@
   R.active = () => !!(cur && !cur.entering && cur.t > 1);
   // what the crosshair has to be near to interact
   R.target = () => cur && cur.mid;
+  R.at = () => (cur ? { p: cur.g.position, grand: !!cur.grand } : null);
   R.reach = () => (cur && cur.grand ? { r: 2.8, d: 7 } : { r: 2, d: 5 });
   R.open = function (pos, grand) {
     R.clear();

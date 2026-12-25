@@ -902,7 +902,7 @@
     // Someone else stepped in first: you are brought along, onto real floor with nothing in the way (the road runs far below the arena, so moving you only sideways would leave you inside the ground).
     K.toHall = function () {
       const w = G.world;
-      if (GM.bossEngaged || P.dead || !w.arenaCenter) return;
+      if (GM.bossEngaged || !w.arenaCenter) return;
       const x0 = w.arenaCenter.x, z0 = (w.ledgeZ ? w.ledgeZ : w.arenaD) - 4;
       let at = null;
       for (let d = 0; d < 24 && !at; d += 2) for (const dx of [0, -2, 2, -4, 4]) {
@@ -910,13 +910,25 @@
         if (y > -1.5 && w.boxFree(x - 0.6, y + 0.05, z - 0.6, x + 0.6, y + 2, z + 0.6)) { at = [x, y, z]; break; }
       }
       P.pos.set(...(at || [x0, 0.2, z0])); P.vel.set(0, 0, 0); P.grounded = true;
+      // (one who lies outside is brought in as well, to be got up there: one who is down crosses no line of its own. Left out there, a host's
+      // guardian never came, with the others shut in its hall; and got up by a lantern it stood before a door shut for the fight)
+      if (P.dead) GM.engage();
       K.msg('仲間が守護者の間へ入った');
     };
     K.handlers.hall = function () { if (G.world) hallOpen(G.world); };
+    // (a way on where a run stands still, unstuck.js: the host's to see to, by where it has everyone; the guests follow it as ever)
+    if (G.Unstuck) {
+      const US = G.Unstuck, st0 = US.standing;
+      US.auth = () => !K.cpu && (!K.live || (K.role === 'host' && !K.boutOn()));
+      US.standing = () => (K.live ? standing().map((p) => (p.id === K.id ? { pos: P.pos, busy: GM.state === 'buff' || !!(GM.rewardPending && GM.rewardPending.got) } : { pos: p.to || p.pos, busy: !!p.bn })) : st0());
+      US.pass = (kind) => K.go(GM.area + 1, kind);
+      US.openHall = () => { hallOpen(G.world); K.send({ t: 'hall' }); };
+    }
     K.handlers.at = function (m, from) {
       const rp = K.players.get(from); if (!rp) return;
       if (m.a !== undefined && m.a !== GM.area) return; // (a word from the area before, come after the host moved on: its gates are not these)
-      const was = rp.at; rp.at = m.k; rp.bn = m.b | 0;
+      const was = rp.at; if ((was || null) === (m.k || null) && (rp.bn | 0) === (m.b | 0)) return;
+      rp.at = m.k; rp.bn = m.b | 0;
       if (K.role === 'host') { K.relay({ t: 'at', k: m.k, b: rp.bn, i: from, a: GM.area }, from); announce(rp, was); }
     };
     // a relayed presence carries who it is about
@@ -959,6 +971,9 @@
       // this one along with its screen open)
       const busy = GM.state === 'buff' || !!(GM.rewardPending && GM.rewardPending.got);
       if (busy) want = null;
+      // (a guest's word is said again every second while it stands in a gate or has just left it: lost, or come before the host was in this
+      // area, the host would wait for it for good)
+      if (K.role === 'guest' && want === at && busy === choosing && (GM.areaCleared || GM.stage === 'boss') && (K._atT = (K._atT || 0) + dt) > 1) { K._atT = 0; K.send({ t: 'at', k: at, b: busy ? 1 : 0, a: GM.area }); }
       if (want !== at || busy !== choosing) {
         const was = at; at = want; choosing = busy; if (me) { me.at = at; me.bn = busy ? 1 : 0; }
         K.send({ t: 'at', k: at, b: busy ? 1 : 0, a: GM.area });

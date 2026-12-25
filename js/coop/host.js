@@ -946,7 +946,8 @@
       if (GM.areaCleared && K._gtLast) K.send(K._gtLast, from);
       // (late: 1 - the area was cleared before this one came in: it stands cleared on that page as here, but the clear is not paid to it
       // again - one coming back had its pay with it, kept in what it carried - nor to one who was not there for it)
-      if (GM.areaCleared) K.send({ t: 'clear', boss: GM.stage === 'boss' ? 1 : 0, late: 1 }, from);
+      // (rf: the rift the last guardian left, that page has none of its own: it was not there for the fall)
+      if (GM.areaCleared) { const rf = G.Rift.at(); K.send({ t: 'clear', boss: GM.stage === 'boss' ? 1 : 0, late: 1, rf: rf ? [r2(rf.p.x), r2(rf.p.y), r2(rf.p.z), rf.grand ? 1 : 0] : undefined }, from); }
       if (GM.enrage.lv || GM.enrage.on) K.send(K.enMsg(), from); // (the fight's enrage as it stands, its clock with it: sent before only when it changed)
       K._objKey = ''; // (the objective as it stands goes out again at the next beat: a ritual's circles stand still while nobody is in them)
       K.catchUp(from);
@@ -979,7 +980,8 @@
       const L = BS.list.length ? BS.list : BS.active ? [BS.active] : [];
       if (!L.length) return;
       K.sendBossObjs();
-      for (const b of L) sendOne(b);
+      // (a place in it may stand empty: an elite hunt gone on with after one of its foes had fallen, js/hunt.js pump)
+      for (const b of L) if (b) sendOne(b);
     };
     // one guardian (bi: its place in a group, 0 for one alone)
     const r3 = (v) => Math.round(v * 1000) / 1000;

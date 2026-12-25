@@ -874,20 +874,23 @@
       if (k > 0.7) { GM._hbT = (GM._hbT || 0) - dt; if (GM._hbT <= 0) { GM._hbT = 1.15 - (k - 0.7) * 1.3; G.sfx.heartbeat(0.4 + (k - 0.7) * 2); GM._pulse = Math.max(GM._pulse, 0.6 + (k - 0.7)); } }
       // crossing the gate: the portcullis slams shut and the guardian awakens
       // (the last field: the fight starts once you step off the entrance ledge onto the tiles, and the ledge is sealed behind you)
-      if (P.pos.z < (w.ledgeZ ? w.ledgeZ - 1.5 : w.arenaD - 3) && !P.dead && (!w.ledgeZ || P.grounded)) {
-        GM.bossEngaged = true;
-        if (w.ledgeZ) G.bosses.terrain.seal(w);
-        const g = w.bossGate;
-        w.addCollider(g.x - g.w / 2, 0, g.z0, g.x + g.w / 2, 7, g.z1 + 0.2, { surf: 'metal' });   // (the portcullis: iron, it holds the hook)
-        GM.gateDrop = 0.0001;
-        G.sfx.mech('boltFwd', 0, 1.6); G.sfx.explosion(V(g.x, 1, g.z1), 0.5); P.addShake(0.5);
-        GM.objective = { icon: '👑', text: () => '守護者を討伐せよ', progress: () => { const L = G.bosses.all(); if (!L.length) return 1; let h = 0, m = 0; for (const b of L) { h += Math.max(0, b.hp); m += b.maxHp; } return m > 0 ? 1 - h / m : 1; } };
-        GM.bossStartT = 1.8;
-      }
+      if (P.pos.z < (w.ledgeZ ? w.ledgeZ - 1.5 : w.arenaD - 3) && !P.dead && (!w.ledgeZ || P.grounded)) GM.engage();
     }
     if (GM.gateDrop > 0 && w.bossGate.pc) { GM.gateDrop = Math.min(1, GM.gateDrop + dt * 4); w.bossGate.pc.position.y = 5.8 * (1 - GM.gateDrop * GM.gateDrop); if (GM.gateDrop >= 1) { GM.gateDrop = 0; w.bossGate.pc.position.y = 0; G.fx.dust(V(w.bossGate.x, 0.2, w.bossGate.z1), V(0, 1, 0), 0x6a5a48, 14); } }
   }
   GM.updateDread = updateDread;
+  // the way in shut behind you, the guardian to come
+  GM.engage = function () {
+    const w = G.world; if (GM.bossEngaged || GM.stage !== 'boss' || !w || !w.bossGate) return;
+    GM.bossEngaged = true;
+    if (w.ledgeZ) G.bosses.terrain.seal(w);
+    const g = w.bossGate;
+    w.addCollider(g.x - g.w / 2, 0, g.z0, g.x + g.w / 2, 7, g.z1 + 0.2, { surf: 'metal' });   // (the portcullis: iron, it holds the hook)
+    GM.gateDrop = 0.0001;
+    G.sfx.mech('boltFwd', 0, 1.6); G.sfx.explosion(V(g.x, 1, g.z1), 0.5); P.addShake(0.5);
+    GM.objective = { icon: '👑', text: () => '守護者を討伐せよ', progress: () => { const L = G.bosses.all(); if (!L.length) return 1; let h = 0, m = 0; for (const b of L) { h += Math.max(0, b.hp); m += b.maxHp; } return m > 0 ? 1 - h / m : 1; } };
+    GM.bossStartT = 1.8;
+  };
 
   // ---------------- run flow ----------------
   // The world behind the title screens. The standard ones: a field of the surface, the entrance or the middle depths - never a deep one,
@@ -1514,6 +1517,8 @@
     for (let i = 0; i < wv.n; i++) {
       const isT = tg > 0;
       const e = GM.spawnEnemy({ wave: true, elite: isT, mark: isT, def: wv.defs && wv.defs[i] });
+      // (no ground for a target just now: owed, set down as soon as there is some - updateObjective. Let go, the hunt could never be finished)
+      if (!e && isT) { tg--; (O.owed || (O.owed = [])).push((wv.defs && wv.defs[i] && wv.defs[i].id) || ''); }
       if (!e) continue;
       e.waveFoe = true; e.waveNo = O.wave; O.spawned++; O.waveSize++;
       if (isT) { tg--; O.marked++; GM.targetCue(false, e.def.name); }
@@ -1742,6 +1747,14 @@
       }
       if (O.t >= O.dur) clearArea();
     } else if (O.kind === 'hunt') {
+      const w0 = O.owed;
+      if (w0 && w0.length && (O.owedT = (O.owedT || 0) + dt) > 1) {
+        O.owedT = 0;
+        const e = GM.spawnEnemy({ wave: true, elite: true, mark: true, def: G.ENEMY_BY_ID[w0[0]] });
+        if (e) { w0.shift(); e.waveFoe = true; e.waveNo = O.wave; O.spawned++; O.waveSize++; O.marked++; GM.targetCue(false, e.def.name); }
+      }
+      // (every target set down and none of them left, one gone some other way than by a kill that was counted: the hunt is over all the same)
+      if (!moreWaves && !(w0 && w0.length) && O.markKilled < O.targets && !G.enemies.list.some((e) => e.alive && e.marked)) { if ((O.goneT = (O.goneT || 0) + dt) > 5) O.markKilled = O.targets; } else O.goneT = 0;
       if (O.markKilled >= O.targets && !moreWaves) clearArea();
     } else if (O.kind === 'elite') {
       if (O.down >= O.placed && (O.placed > 0 || (G.Hunt.plan && G.Hunt.plan.done))) clearArea(); // (no ground for any of them: not an area without an end)
@@ -1944,7 +1957,9 @@
       // the run ends through the rift of light that opens now (rift.js), not by itself
       const spot = boss && boss.riftSpot ? boss.riftSpot() : G.world.arenaCenter.clone().setY(0);
       // (one lying down with the others still up - co-op - is got up again and leaves by it too)
-      setTimeout(() => { if (GM.stage === 'boss' && (!P.dead || (GM.fallenWaits && GM.fallenWaits()))) G.Rift.open(spot, !!(boss && boss.def.id === 'sovereign')); }, 1800);
+      // (this hall's only: fallen with it and got up by a lantern, alone, you stand before the guardian again)
+      const w0 = G.world;
+      setTimeout(() => { if (G.world === w0 && GM.stage === 'boss' && (!P.dead || (GM.fallenWaits && GM.fallenWaits()))) G.Rift.open(spot, !!(boss && boss.def.id === 'sovereign')); }, 1800);
     }
     const c = G.world.arenaCenter, lastOne = G.Run.isLast(GM.area); // the last guardian ends the run: no chest, no road onward
     if (!lastOne) G.Props.chest(G.world, c.x, c.z, 0, 0, 3);
@@ -3606,6 +3621,7 @@
     G.Inv.tick(gdt); if (G.Haul) G.Haul.tick(gdt);
     if (G.FieldGen) G.FieldGen.tickDoor(gdt);
     FS.checkTriggers();
+    if (G.Unstuck) G.Unstuck.tick(gdt); // (a way on where a run stands still: unstuck.js)
     FS.updateWorldFx(gdt);
     G.ItemPhys.update(gdt); // (the things on the ground: after what moves under them)
     if (G.HealMark) G.HealMark.update(gdt); // (low on health: the places that still heal shown, healmark.js - before the lights are given out)

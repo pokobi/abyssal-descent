@@ -281,7 +281,10 @@
   K.rise = function (pos, hp, lantern) {
     const P = G.player;
     if (lantern) { P.revives--; if (GM().run) GM().run.lanterns = (GM().run.lanterns || 0) + 1; } // (a lantern spent: the 功績 of a clear without one, meta.js)
-    P.dead = false; P.deathT = 0; P.pos.copy(pos); P.pos.y += 0.05; P.vel.set(0, 0, 0); G.world.depenetrate(P.pos, P.hw, P.height);
+    P.dead = false; P.deathT = 0; P.pos.copy(pos); P.pos.y += 0.05; P.vel.set(0, 0, 0);
+    // (the floor it lay on gone meanwhile - a tile of the last field: up on the nearest that stands, not down into the void again)
+    { const w = G.world, f = w.floorBelow(P.pos.x, P.pos.y + 0.5, P.pos.z); if (!(f > Math.max(-50, w.killY === undefined ? -50 : w.killY))) { const s = (w.fallSpotAt && w.fallSpotAt(P.pos)) || w.fallSpot; if (s) P.pos.copy(s); } }
+    G.world.depenetrate(P.pos, P.hw, P.height);
     P.hp = hp; P.invulnT = 3; P.st = {}; P.grapple.state = 'none'; P.pileState = null;
     if (GM().state === 'dead' || !K.screenUp()) GM().state = 'playing'; // (a menu opened while down stays its own: it puts the play back when it is closed)
     GM().deathFrozen = false;

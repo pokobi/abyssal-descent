@@ -112,7 +112,7 @@
     const O = GM.objective;
     if (O) {
       S.obj = {};
-      for (const k of ['kind', 'killed', 'total', 'spawned', 'wave', 'waveT', 'waveSize', 'waveKilled', 't', 'marked', 'markKilled', 'targets', 'done', 'placed', 'down']) if (O[k] !== undefined && typeof O[k] !== 'function') S.obj[k] = O[k];
+      for (const k of ['kind', 'killed', 'total', 'spawned', 'wave', 'waveT', 'waveSize', 'waveKilled', 't', 'marked', 'markKilled', 'targets', 'done', 'placed', 'down', 'owed']) if (O[k] !== undefined && typeof O[k] !== 'function') S.obj[k] = O[k];
       if (O.altars) S.obj.altars = O.altars.map((a) => ({ p: a.p, done: a.done }));
       if (O.save) S.obj.x = O.save(); // (a fight of its own: arena2.js)
     }

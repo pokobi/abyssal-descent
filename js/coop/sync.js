@@ -829,7 +829,8 @@
     // what strengthens a foe, goes with each snapshot (host.js, client.js); the marks of one broken off go from every floor
     if (G.FoeMoves) {
       const MV = G.FoeMoves;
-      MV.mirror = (fn) => { if (!(K.live && K.role === 'host')) return fn(); K.own++; try { return fn(); } finally { K.own--; } };
+      // (its sounds are the foe's whose turn it is, K.src; out of any turn, nobody's: not the host's own - fxsync.js)
+      MV.mirror = (fn) => { if (!(K.live && K.role === 'host')) return fn(); const s0 = K.src; if (!s0) K.src = {}; K.own++; try { return fn(); } finally { K.own--; K.src = s0; } };
       MV.net = (m) => { if (K.live && K.role === 'host') K.send(m); };
       MV.most = () => (K.live && K.players.size > 1 ? 2 : 1);
       K.handlers.mvx = function (m) { if (K.role !== 'host') MV.unmark(m.g); };

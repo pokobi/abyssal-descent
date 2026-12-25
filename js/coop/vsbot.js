@@ -241,7 +241,8 @@
     const f = b.a === b.id ? b.b : b.a, k = {}; for (const q in b.tkBy) k[q] = Math.round(b.tkBy[q]);
     const d = Math.round(b.tk); b.tk = 0; b.tkBy = {}; if (d > 0) K.hear(b.id, { t: 'vst', i: f, d, k });
   }
-  const look = (b, e) => K.hear(b.id, { t: 'fx', a: GM.area, e });
+  // (a sound of its own that takes no place comes from where it stands, as a player's does: fxsync.js)
+  const look = (b, e) => { for (const x of e) if (x[0] === 's' && !x[3] && !x[2].some((v) => v && v.$v)) x[3] = [r2(b.pos.x), r2(b.pos.y + 1.1), r2(b.pos.z)]; K.hear(b.id, { t: 'fx', a: GM.area, e }); };
   const at = (v) => ({ $v: arr(v) });
 
   // ================================================================ the blows it is dealt (versus.js 'vsh': the damage ten times its health's measure)

@@ -116,11 +116,26 @@
       }
     };
     // sounds go the same way, a few at a time: skills, the guardian's attacks, and on the host the foes' growls and swings (the guests' foes are puppets and make none)
+    // Each goes with where it is heard from. One that takes no place (a blade's swing, a rumble, a chain) or was given none is sent from
+    // whoever makes it - you; the foe whose turn it is (K.src); the guardian, heard whole across its fight (GNEAR m) - and is placed there on
+    // the other screens: played as it was called it was as loud as one's own, from the middle, however far off its maker was
+    // (MINOR: the small ones, gone at so many m)
     let sndN = 0;
+    const GNEAR = 14, MINOR = { swing: 30, melee: 30, meleeHit: 30, mech: 30, throwG: 30 };
+    K.src = null;
+    const srcAt = () => { const s = K.src; if (!s) return P.chestPos(); if (!s.pos) return null; const c = s.centerPos ? s.centerPos() : V(s.pos.x, s.pos.y + 1.5, s.pos.z); return c && Number.isFinite(c.x + c.y + c.z) ? c : null; };
+    const hasAt = (v) => !!v && typeof v === 'object' && Number.isFinite(v.x + v.z);
+    const pushS = (fn, a) => {
+      if (sndN >= 10) return; sndN++;
+      const e = ['s', fn, Array.prototype.map.call(a, enc)];
+      if (!Array.prototype.some.call(a, hasAt)) { const c = srcAt(); if (c) { e.push(K.vec(c)); if (K.src && K.src === G.bosses.active) e.push(GNEAR); } }
+      push(e);
+    };
+    const playS = (fn, a, at, near) => { const f = () => G.sfx[fn](...a.map(dec)); const p = K.v3(at); if (p) G.sfx.from(p, { reach: MINOR[fn] || 0, near: near > 0 ? Math.min(GNEAR, near) : 0 }, f); else f(); };
     for (const fn of ['monster', 'magic', 'whoosh', 'attackWind', 'rumble', 'mech', 'shieldBreak', 'thunder', 'bell', 'chain', 'zap', 'fire', 'stoneGrind', 'swing', 'impact', 'spit', 'ice', 'plantFoeNet', 'foeMove', 'artyBoom', 'shellWhistle', 'flareHiss', 'breach', 'mythic']) {
       const f = G.sfx[fn]; if (!f) continue;
       G.sfx[fn] = function () {
-        if ((own() || (K.ownS > 0 && !K._fxNet)) && sndN < 10) { sndN++; push(['s', fn, Array.prototype.map.call(arguments, enc)]); }
+        if (own() || (K.ownS > 0 && !K._fxNet)) pushS(fn, arguments);
         return f.apply(G.sfx, arguments);
       };
     }
@@ -136,7 +151,7 @@
     for (const fn of ['rushCut', 'rushSever', 'shieldCharge', 'shieldSlam', 'rewind', 'railShot', 'netThrow']) {
       const f = G.sfx[fn]; if (!f) continue;
       G.sfx[fn] = function () {
-        if (own() && sndN < 10) { sndN++; push(['s', fn, Array.prototype.map.call(arguments, enc)]); }
+        if (own()) pushS(fn, arguments);
         return f.apply(G.sfx, arguments);
       };
     }
@@ -154,11 +169,12 @@
     G.bosses.update = function (dt) {
       const b = G.bosses.active;
       if (!(K.role === 'host' && K.live && b && !b.dead && b.state !== 'transform')) return bu.call(G.bosses, dt);
-      K.own++; try { return bu.call(G.bosses, dt); } finally { K.own--; }
+      const s0 = K.src; K.src = b;
+      K.own++; try { return bu.call(G.bosses, dt); } finally { K.own--; K.src = s0; }
     };
     if (K.role === 'host') {
       const Ep = G.enemies.Enemy.prototype, up = Ep.update;
-      Ep.update = function (dt) { K.ownS = (K.ownS || 0) + 1; try { return up.call(this, dt); } finally { K.ownS--; } };
+      Ep.update = function (dt) { const s0 = K.src; K.src = this; K.ownS = (K.ownS || 0) + 1; try { return up.call(this, dt); } finally { K.ownS--; K.src = s0; } };
     }
     // a melee weapon's sparks and swings
     const wu = G.weapons.update;
@@ -531,7 +547,7 @@
           else if (kind === 'vk') putCurtain(a);
           else if (kind === 'sr') putRing(a);
           else if (kind === 'sx') dropRing(a);
-          else if (kind === 's') { K._fxNet = true; try { G.sfx[a](...b.map(dec)); } finally { K._fxNet = false; } }
+          else if (kind === 's') { K._fxNet = true; try { playS(a, b, ent[3], ent[4]); } finally { K._fxNet = false; } }
           else if (kind === 'p') putProjectile(a);
           else if (kind === 'x') friendly(a);
           else if (kind === 'wl') putWall(a);

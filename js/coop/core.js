@@ -239,10 +239,10 @@
         for (let i = 0; i < 5; i++) { const sp = 10 + Math.random() * 5, j = () => (Math.random() - 0.5) * 0.3; G.fx.flame.spawn(a.x, a.y, a.z, (d.x + j()) * sp, (d.y + j()) * sp + 0.5, (d.z + j()) * sp, L / sp * (0.7 + Math.random() * 0.4), 0.12, 1.4, 1.5, 1.0, 0.5, 0.9, -1.5, 1.2, 1.2, 0.35, 0.1); }
       } else if (!(G.MythicStage && G.MythicStage.remoteShot(m.gi, a.clone(), b.clone()))) G.fx.tracer(a.clone(), b.clone(), 0xffd080, 0.03, 0.09); // (a mythic's shot: its own trail, mythic_stage.js)
       try {
-        // (how far off it is goes as the level: audio.js reads the distance back from it, 0.8 - d / 80, and mixes in the far recording from 12 m. The
-        // gun's id goes as rid, not id: an id marks your own gun there, its empties and the rest pulled down. Suppressed or not: m.q, as the foes hear it)
-        const d = G.player.pos.distanceTo(a), vol = Math.max(0.05, 0.8 - d / 80);
-        if (m.snd) { if (m.pj && m.snd !== 'nail') G.sfx.launcher(m.snd); else G.sfx.gun(m.snd, { vol, suppressed: !!m.q, auto: !!m.au, rid: m.gi, rar: m.gr }); }
+        // (heard from where they stand, as a foe's gun is: the side, the fall-off and the far recording go by the place, audio.js newShot. A little
+        // under one's own beside you, 0.8; the pump or the bolt worked after it only near by. The gun's id goes as rid, not id: an id marks your own gun
+        // there, its empties and the rest pulled down. Suppressed or not: m.q, as the foes hear it)
+        if (m.snd) G.sfx.from(a, { hands: G.player.pos.distanceTo(a) < 25 }, () => { if (m.pj && m.snd !== 'nail') G.sfx.launcher(m.snd, a); else G.sfx.gun(m.snd, { pos: a, vol: 0.8, suppressed: !!m.q, auto: !!m.au, rid: m.gi, rar: m.gr }); });
       } catch (e) { /* a sound that cannot be played is not worth an error */ }
     }
     if (K.role === 'host') for (const o of K.players.keys()) if (o && o !== m.i) K.net.send(o, m);

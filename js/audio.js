@@ -188,9 +188,16 @@
   // ---------- routing helpers ----------
   let slept = false;   // (the page put the sound to sleep: nothing here may wake it)
   // returns {node, wet} destination for a sound; positional when pos given
+  // (a small sound is gone at `reach` m: whole up to two fifths of it, then down to nothing)
+  const fade = (d, reach) => Math.max(0, Math.min(1, (reach - d) / (reach * 0.6)));
+  // (someone else's sound that is given no place of its own goes out from where they are: A.from, at the end of this file)
+  let from = null;
+  // (what it asks for a moment later comes from there too)
+  const kept = (f) => { const h = from; return h ? () => A.from(h.pos, h, f) : f; };
   function dest(pos, wet, bus) {
     if (baking) { const g = ctx.createGain(); g.connect(ctx.destination); return g; }   // (a take: what comes before its place, its room and its bus)
     if (rec && !rec.way) rec.way = { pos: !!pos, wet, bus: !bus || bus === dry ? 0 : bus === gunDry ? 1 : 2 };
+    if (from && !pos) pos = from.pos;
     const w0 = rec ? rec.pw : 0, set = NEW(); if (A._setKey !== set + '|' + outdoor()) A.applySet();
     const g = ctx.createGain();
     let out = g;
@@ -201,7 +208,7 @@
       const dx = pos.x - L.x, dy = pos.y - L.y, dz = pos.z - L.z;
       const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
       // manual distance attenuation + lowpass by distance (air absorption) + stereo pan
-      const att = 1 / (1 + Math.max(0, dist - 2) * 0.09);
+      const q = from && from.pos === pos ? from : null, att = 1 / (1 + Math.max(0, dist - (q && q.near || 2)) * 0.09) * (q && q.reach ? fade(dist, q.reach) : 1);
       // (whoever asks for this sets a level of its own on what it is handed - and so used to wipe the fall-off with distance out: a far sound
       // was as loud as a near one. In the new set the fall-off is a stage of its own behind that level. The old set is left as it was)
       let head = g;
@@ -1825,7 +1832,7 @@
       const e = dest(null, 0.1, gunDry), s3 = ctx.createBufferSource();
       e.gain.value = v * (room ? 0.035 : 0.018) * (p.cg || 1) * vr(1, 0.2); s3.buffer = caseTake(); s3.playbackRate.value = vr(1, 0.05); s3.connect(e); s3.start(t + p.cas[1] * vr(1, 0.15));
     }
-    if (at) return;   // (another's gun: its working is not in your hands)
+    if (at && !(from && from.hands)) return;   // (another's gun: its working is not in your hands - a friend's beside you is heard, from there)
     const mv = p.mv || 1;
     if (kind === 'shotgun' && !opts.auto) A.mech('pump', 0.35, 0.7 * mv, own);
     if (kind === 'sniper') { A.mech('boltBack', 0.4, 0.7 * mv, own); A.mech('boltFwd', 0.6, 0.7 * mv, own); }
@@ -2081,7 +2088,7 @@
   A.mech = function (kind, delay, vol, own) {
     if (!ctx || !voice(0.4)) return;
     if (!delay && smp('mech_' + kind, null, vol)) return;
-    if (delay && SB.bank['mech_' + kind] && usable('mech_' + kind)) { setTimeout(() => A.mech(kind, 0, vol, own), delay * 1000); return; }
+    if (delay && SB.bank['mech_' + kind] && usable('mech_' + kind)) { setTimeout(kept(() => A.mech(kind, 0, vol, own)), delay * 1000); return; }
     const t = ctx.currentTime + (delay || 0);
     if (NEW()) {
       if (kind === 'bolt') { A.mech('boltBack', delay, vol, own); A.mech('boltFwd', (delay || 0) + 0.2, vol, own); return; }
@@ -2608,7 +2615,7 @@
   }
   A.melee = function (hit) {
     if (!ctx) return;
-    if (smp('swing', null, 0.6)) { if (hit) setTimeout(() => smp('melee_blunt', null, 0.8), 80); return; }
+    if (smp('swing', null, 0.6)) { if (hit) setTimeout(kept(() => smp('melee_blunt', null, 0.8)), 80); return; }
     const t = ctx.currentTime, out = dest(null, 0.2);
     nz({ t, buf: 'pink', f: [['bandpass', 500, 1, 1500, 0.15]], g: 0.4, a: 0.03, d: 0.12, to: out });
     if (hit) { tn({ t: t + 0.08, f0: 140, f1: 60, d: 0.1, g: 0.7, to: out, type: 'triangle' }); nz({ t: t + 0.08, buf: 'pink', f: [['lowpass', 1100]], g: 0.7, d: 0.1, to: out }); }
@@ -4305,7 +4312,7 @@
   A.thunder = function (delay) {
     if (!ctx) return;
     if (!delay && smp('thunder', null, 0.9, 1, 0.5)) return;
-    if (delay && usable('thunder') && SB.bank.thunder.f.some((f) => bufs[f])) { setTimeout(() => A.thunder(0), delay * 1000); return; }
+    if (delay && usable('thunder') && SB.bank.thunder.f.some((f) => bufs[f])) { setTimeout(kept(() => A.thunder(0)), delay * 1000); return; }
     const t = ctx.currentTime + (delay || 0), out = dest(null, 0.5); out.gain.value = 0.9;
     nz({ t, buf: 'white', f: [['lowpass', 2400]], g: 0.35, a: 0.005, d: 0.25, to: out });
     nz({ t: t + 0.05, buf: 'brown', f: [['lowpass', 260, 0.8, 80, 3]], g: 1.0, a: 0.15, d: 3.2, to: out });
@@ -5786,6 +5793,16 @@
     };
   }
   for (const k of Object.keys(A)) if (typeof A[k] === 'function' && !PLAIN.has(k)) { raw[k] = A[k]; A[k] = sounding(k, A[k]); }
+  // Someone else's sound (another player's, or a foe's as it was heard on the host's screen): what f asks for with no place of its own goes
+  // out from pos, with the fall-off, the air and the side every placed sound has. o.near: as loud as beside you up to so many m (2).
+  // o.reach: a small one - a blade through the air, a blow landing - gone at so many m, and not asked for past it. o.hands: a gun's own
+  // working is heard with its shot
+  A.from = function (pos, o, f) {
+    const was = from, L = A.listener;
+    if (o && o.reach && pos && Math.hypot(pos.x - L.x, pos.y - L.y, pos.z - L.z) >= o.reach) return undefined;
+    from = pos ? { pos, near: (o && o.near) || 0, reach: (o && o.reach) || 0, hands: !!(o && o.hands) } : null;
+    try { return f(); } finally { from = was; }
+  };
   // (a sound put together elsewhere, by name: foemoves.js - f(pos, ...a) as one sound, with takes of its own)
   const own = {};
   A.named = function (name, pos, a, f) {

@@ -171,7 +171,7 @@
       MV.at = () => (K.swap ? tv0 : P.pos);
       MV.heard = (p, r) => !K.live || MV.at().distanceTo(p) < (r || 22);
       MV.isMe = (id) => !K.live || !id;
-      MV.aloud = (fn) => { if (!K.live) return fn(); K.ownS = (K.ownS || 0) + 1; try { return fn(); } finally { K.ownS--; } };
+      MV.aloud = (fn) => { if (!K.live) return fn(); const s0 = K.src; if (!s0) K.src = {}; K.ownS = (K.ownS || 0) + 1; try { return fn(); } finally { K.ownS--; K.src = s0; } };
       // (a move that is jumped asks whether whoever it looks at is over it, H.over: at a guest who was not when last heard of, how high that is goes with the blow)
       const over0 = MV.H.over; let each = false;
       MV.H.over = (t, y) => { const o = over0(t, y); if (!o && each && K.swap && t.isPlayer) K.hopY = r2(y + MV.H.OVER); return o; };

@@ -2149,6 +2149,7 @@
     G.WearLook.shot(w, mz, f);
     W.recoilShot(w, s);
     G.buffs.emit('onShoot', { weapon: w });
+    if (G.abilities.shadows) G.abilities.shadowCopy(s.dmg, false, null, reach); // (影分身: the shadows breathe it with you, no farther than you)
     if (G.sfx.lowShot) G.sfx.lowShot(w, s, P.stats.infAmmo > 0, false);
   };
 

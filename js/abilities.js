@@ -169,8 +169,9 @@
     S.list.forEach((s, i) => { if (s.g.parent !== G.scene) G.scene.add(s.g); A.shadowGo(s.g, P.pos, P.yaw, i, S.list.length, dt, !!P.meleeMode); });
   };
   // the shadows copy a shot / a blow: from where each one stands, at what you are aiming at
-  // (dmg: the whole of yours, of which each does its share; fall: what the way to the foe leaves of a shot, as it does of yours)
-  A.shadowCopy = function (dmg, isMelee, fall) {
+  // (dmg: the whole of yours, of which each does its share; fall: what the way to the foe leaves of a shot, as it does of yours; max: how
+  // far it goes at all, a flamethrower's breath)
+  A.shadowCopy = function (dmg, isMelee, fall, max) {
     const S = A.shadows; if (!S || !(dmg > 0)) return;
     const a = A.aim(isMelee ? 4 : 80), acts = [];
     for (const [i, s] of S.list.entries()) {
@@ -178,7 +179,8 @@
       let e = a.e;
       // (a blow, as your own: the nearest foe it can reach - not one through a wall, a stone wall set down, a partition)
       if (isMelee) { e = null; let bd = 3.2; for (const o of G.enemies.inRadius(s.g.position, 3.2)) { if (!o.alive || o.ally) continue; const d = o.pos.distanceTo(s.g.position); if (d < bd && G.world.los(from, o.centerPos())) { bd = d; e = o; } } }
-      const pt = e && e.alive ? e.centerPos() : a.point;
+      const pt = e && e.alive ? e.centerPos() : a.point.clone();
+      if (max) { const L = from.distanceTo(pt); if (L > max) { if (!e || L > max + (e.radius || 0)) e = null; pt.sub(from).multiplyScalar(max / L).add(from); } }
       A.shadowAct(s.g, isMelee, pt, isMelee && P.melee ? P.melee.id : ''); acts.push([i, pt]);
       if (!e || !e.alive) continue;
       C.damageEnemy(e, dmg * S.k * (fall && !e.noFalloff ? fall(from.distanceTo(e.centerPos())) : 1), { src: isMelee ? 'melee' : 'bullet', proc: true, noMarker: true, noWear: true });

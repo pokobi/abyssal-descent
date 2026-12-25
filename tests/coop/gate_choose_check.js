@@ -2,7 +2,7 @@
 // The gates while someone still has a choice open (js/coop/sync.js): the party does not leave until it is made. The host's page and a guest's,
 // both stand-ins, the messages carried by hand between them, both players standing in the same gate. No browser (under a second).
 //   - nothing open: they go
-//   - a boon's cards open on the guest's page, the armourer's box's re-roll, a skill to give up for a new one: they wait, and go once it is closed
+//   - a boon's cards open on the guest's page, the armourer's box's re-roll, a brew's results, a skill to give up for a new one: they wait, and go once it is closed
 //   - the same on the host's own page
 //   - the bag, the menu: they go (nothing is lost with those)
 //   node tests/coop/gate_choose_check.js            (exit code 0 = all fine)
@@ -32,11 +32,12 @@ function pair() {
 const OPEN = {
   'the cards of a boon': [(p) => { p.GM.state = 'buff'; }, true],
   "the re-roll of an armourer's box": [(p) => { p.GM.state = 'modal'; p.forge.up = true; }, true],
+  'the results of a brew': [(p) => { p.GM.state = 'modal'; p.GM.run.alch = {}; }, true],
   'a skill to give up': [(p) => { p.GM.state = 'modal'; p.GM._swapOpen = true; }, true],
   'the bag': [(p) => { p.GM.state = 'inv'; }, false],
   'the menu': [(p) => { p.GM.state = 'paused'; }, false],
 };
-const shut = (p) => { p.GM.state = 'playing'; p.forge.up = false; p.GM._swapOpen = false; };
+const shut = (p) => { p.GM.state = 'playing'; p.forge.up = false; p.GM._swapOpen = false; p.GM.run.alch = null; };
 { const q = pair(); q.run(3); check(q.H.went.length > 0, 'nothing open: they go'); }
 for (const [name, [open, waits]] of Object.entries(OPEN)) for (const who of ['A', 'H']) {
   const q = pair(), on = who === 'A' ? "the guest's page" : "the host's page";

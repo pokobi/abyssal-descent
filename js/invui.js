@@ -1036,7 +1036,10 @@
   // the chest or the box it was open beside, while that still holds something
   const boxIcon = () => G.ITEM_BY_ID.u_toolbox.icon;
   function boxOn(f, it, piece) {
-    const from = f.from, d = G.ARMOR_BY_ID[piece.id], gain = IV.useKit(P, it, from, piece), src = IV.openSrc, w = G.world;
+    const from = f.from, d = G.ARMOR_BY_ID[piece.id], src = IV.openSrc, w = G.world;
+    // (a re-roll paid for and not chosen from yet comes first, forge.js FG.again: this box is not touched)
+    if (GM.run.rrl) { GM.state = 'modal'; UIV.close(); if (G.Forge.again(GM.run.rrl)) return; }
+    const gain = IV.useKit(P, it, from, piece);
     if (gain > 0) G.ui.toastSmall(`${boxIcon()} ${d.name} の耐久を全回復した`);
     GM.state = 'modal'; UIV.close();
     G.Forge.boxReroll(piece, () => { if (gain > 0) return; IV.repairOne(P, piece, 1); IV.spendKit(it, from); }, () => {
@@ -1465,7 +1468,7 @@
     if (f.eq) opts.push(['📥 外す', () => { IV.unequip(P, f.eq); render(); }]);
     if (f.eq) opts.push(lockOpt(f.eq));
     if (IV.openCont && !f.eq) opts.push([isMine(f.from) ? '📤 箱へ移す' : '📥 インベントリへ', () => quickMove(f)]);
-    if (IV.stacks(it) && it.n > 1 && !f.eq) opts.push(['✂️ 半分に分ける', () => { const k = Math.floor(it.n / 2); const part = IV.make(it.type, it.id, k); const s = IV.findSpot(f.from, part); if (!s) { G.sfx.ui('deny'); return; } it.n -= k; Object.assign(part, s); f.from.items.push(part); IV.changed(f.from); render(); }]);
+    if (IV.stacks(it) && it.n > 1 && !f.eq) opts.push(['✂️ 半分に分ける', () => { const k = Math.floor(it.n / 2); if (!k) { G.sfx.ui('deny'); render(); return; } const part = IV.make(it.type, it.id, k); const s = IV.findSpot(f.from, part); if (!s) { G.sfx.ui('deny'); return; } it.n -= k; Object.assign(part, s); f.from.items.push(part); IV.changed(f.from); render(); }]);
     if (!f.eq) opts.push(['↻ 回転', () => { const nr = !it.rot; if (IV.fitsAt(f.from, it, it.x, it.y, nr, it)) { it.rot = nr; IV.changed(f.from); render(); } else G.sfx.ui('deny'); }]);
     if (!noDrop()) opts.push(['🗑️ 捨てる', () => discard(f)]);
     // (shown to the others: the ping's mark with this thing's name over where you stand - a hook, filled where the pings are made)

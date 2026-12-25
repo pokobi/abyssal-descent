@@ -272,11 +272,13 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await e.eval("G.Lobby.open('bell'); 1");
     await e.until(`/ラン中/.test(card('${D}'))`, 30000).catch(() => {});
     check(/ラン中：ノーマル・エリア 1/.test(await e.eval(`card('${D}')`)), 'E\'s list: D on a run (ラン中：ノーマル・エリア 1)');
+    // (what D is told is written down as it is said: a toast is gone again in a few seconds, and E's way in may take longer on a busy machine)
+    await d.eval('window.__said = []; const say = G.ui.toastSmall; G.ui.toastSmall = function (h) { window.__said.push(String(h)); return say.apply(this, arguments); }; 1');
     await e.eval(`document.querySelector('.fr-card[data-c="${D}"] [data-go]').click(); 1`);
     await e.until('!!G.Coop.lateInfo && G.Coop._inRoom', 40000).catch(() => {});
     await e.eval('play(); G.Coop.lateEnter(); 1');
     await e.until('G.Coop.lateInfo && G.Coop.lateInfo.w', 20000).catch(() => {});
-    check(await e.eval('!!(G.Coop.lateInfo && G.Coop.lateInfo.w)') && /次のエリアから参加する/.test(await d.eval("document.getElementById('toasts').textContent")), 'E asks in: told it comes in at the next area; D told so (が次のエリアから参加する)');
+    check(await e.eval('!!(G.Coop.lateInfo && G.Coop.lateInfo.w)') && /次のエリアから参加する/.test(await d.eval("window.__said.join()")), 'E asks in: told it comes in at the next area; D told so (が次のエリアから参加する)');
     await shot(e, 'progress_20_wait_next_area.png');
     check(await d.eval('!G.Coop.live && G.Coop.soloRun()'), 'D\'s run still its own meanwhile');
     await d.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.game.transitioning = false; G.game.enterArea(2, 'combat'); 1");

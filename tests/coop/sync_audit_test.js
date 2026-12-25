@@ -407,6 +407,9 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       await sleep(1500);
       await h.eval('for (const e of G.enemies.list) if (e.alive) { e.noReward = true; e.hp = 0; G.combat.killEnemy(e, { src: "clear" }, 0); } if (!G.game.areaCleared) G.game.clearArea(); SA.play()');
       await sleep(3000);
+      // (asked again once they are open, as keepfigs.js does 5 s into an area: the same answer, not a new draw)
+      const again = await h.J('return { a: G.Areas.rollGates(G.game.area + 1), b: G.Areas.rollGates(G.game.area + 1), open: SA.exits() };');
+      rec('1.gates.again', 'own', again.open.length > 0 && again.open.every((t, i) => t === again.a[i % again.a.length] && t === again.b[i % again.b.length]), 'the gates open: a draw asked for again is what they show', again.open, again.a);
       await reopenGuest();
       await g.until('G.game.areaCleared && SA.exits().length > 0', 15000).catch(() => {});
       const ex = await both('return SA.exits();');
@@ -440,11 +443,13 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       const st0 = await h.J('const E = G.game.enrage; return { on: E.on, lv: E.lv, stage: G.game.stage, cleared: G.game.areaCleared };');
       await h.eval("G.game.state = 'paused'; 1");
       const t0 = await h.eval('G.game.enrage.t'), T0 = Date.now();
+      await h.eval('window.__fr = 0; { const f = () => { window.__fr++; if (window.__fr > 0) requestAnimationFrame(f); }; requestAnimationFrame(f); } 1');
       await sleep(2500);
-      const t1 = await h.eval('G.game.enrage.t'), T1 = Date.now(), s1 = await h.eval('G.game.state');
+      const t1 = await h.eval('G.game.enrage.t'), T1 = Date.now(), s1 = await h.eval('G.game.state'), fr = await h.eval('const n = window.__fr; window.__fr = -1e9; n');
       await h.eval('SA.play()');
       const real = (T1 - T0) / 1000;
-      rec('C3.enrage-clock', 'own', st0.on && t1 - t0 > real * 0.5, "the frenzy's clock runs on while the host has a menu up (in co-op time stops for nobody's menu)", [Math.round(t0 * 10) / 10, Math.round(t1 * 10) / 10], null, `${real.toFixed(1)} s real, the host's state ${s1}, ${str(st0)}`);
+      // (a frame moves the game 0.05 s at most: on a machine with much else to do its clock falls behind the wall's)
+      rec('C3.enrage-clock', 'own', st0.on && t1 - t0 > Math.max(0.2, Math.min(real * 0.5, fr * 0.05 * 0.6)), "the frenzy's clock runs on while the host has a menu up (in co-op time stops for nobody's menu)", [Math.round(t0 * 10) / 10, Math.round(t1 * 10) / 10], null, `${real.toFixed(1)} s real, ${fr} frames, the host's state ${s1}, ${str(st0)}`);
     });
     // ================= B4/B5. a foe's blow on the guest: whose thorns answer it, and what a foe that drinks blood takes =================
     await phase('thorns', async () => {

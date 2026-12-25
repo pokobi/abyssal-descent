@@ -32,7 +32,7 @@
   const T = {};
   let world = null, look = 0, sawGuardian = null, fellIn = null;
   const zero = () => { for (const k in T) T[k] = 0; };
-  // how long, in the game's own time, a thing has stood so without a break
+  // how long, in the game's own time (or the wall's: US.tick), a thing has stood so without a break
   const long = (k, is, dt, lim) => { T[k] = is ? (T[k] || 0) + dt : 0; if (T[k] < lim) return false; T[k] = 0; return true; };
   const told = (what) => {
     const g = GM(), s = `unstuck: ${what} (area ${g.area} ${g.stage}, ${G.world && (G.world.field || G.world.biome) || '-'})`;
@@ -153,7 +153,10 @@
     if (!US.on || !w || w.quiet || !g.run || g.run.lobby || g.bout || g.won || g.transitioning || g._warming) { zero(); return; }
     if (g.state === 'playing') boon(dt);
     if (!US.auth()) return;
-    gates(dt); hall(dt); foes(dt); fall(dt);
+    // (the gates and the hall's door by the clock on the wall: what they wait for in ordinary play, a count and the others' word over the line,
+    // is no shorter where the developer's panel or a test has the game run faster)
+    const rt = dt / ((g.dev && g.dev.speed) || 1);
+    gates(rt); hall(rt); foes(dt); fall(dt);
   };
   US.times = T;
 })();

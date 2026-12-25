@@ -25,6 +25,8 @@
   AR.ROOMS = ['event', 'shrine', 'forge', 'alchemy', 'casino', 'bank', 'auction', 'merc', 'offering'];
 
   AR.rollGates = function (nextArea) {
+    // (open already: what they lead to, not a draw of its own - having been offered they weigh less now, noteGates)
+    const was = G.world && G.world.gateDraw; if (was && was.n === nextArea) return was.l.slice();
     if (G.Run.isBoss(nextArea)) return ['boss'];
     if (G.Run.isPrep(nextArea)) return ['shop']; // the area before a guardian is always a single merchant hall
     const rg = new G.RNG((GM.seed ^ U.hashStr('gates' + nextArea)) >>> 0), r = () => rg.next(); // from the run's own random key: the same doors after a restart
@@ -125,6 +127,7 @@
     // fewer exits than choices: the fight is the one that must survive
     const nEx = w.exits.filter((ex) => !ex.open).length;
     if (!preset && nEx < types.length) { const pri = (t) => (t === 'combat' || t === 'elite' || t === 'cursed' ? 0 : 1); types = types.slice().sort((a, b) => pri(a) - pri(b)); }
+    w.gateDraw = { n: GM.area + 1, l: types.slice() };
     const shown = [];
     w.exits.forEach((ex, i) => {
       if (ex.open) return;

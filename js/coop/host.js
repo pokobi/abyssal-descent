@@ -983,7 +983,7 @@
       if (snap && key !== saveKey(me)) { delete K.saved[key]; K.saved[saveKey(me)] = snap; K.bossKey(key, saveKey(me)); } // (theirs from now on, under the new id; and a guardian's chest of theirs: sync.js)
       // (this area's gates as drawn here go first: a page that opens them as it builds the area - one cleared already, its gates open from the
       // start - opens these, not a draw of its own weighed by its own bank. 'ready' sends them again for a clear still to come)
-      if (K._gtLast && K._gtLast.n === GM.area + 1) K.send(K._gtLast, to);
+      { const q = K.gatesNow(); if (q) K.send(q, to); }
       const fp = K._fpArea || [K.fingerprint(), K.fpInfo(), K.fpKinds()];
       K.send(Object.assign({ t: 'late', pc: K._pcUsed || 1, fp: fp[0], fi: fp[1], fk: fp[2], snap: (snap && snap.d) || null, rs: K._lateAll ? 1 : 0, ob: K.objSnap(), lk: K._lootK && K._lootK.a === GM.area ? K._lootK.k : undefined, ws: K._tollA }, K.runState()), to);
       K.tollTo(to);
@@ -1006,7 +1006,7 @@
       if (GM.bossEngaged) K.send({ t: 'engage' }, from);
       else if (G.world._hallOpen) K.send({ t: 'hall' }, from);
       // (the gates drawn at the clear go before the word of the clear: its own clear on that page opens the same ones)
-      if (GM.areaCleared && K._gtLast) K.send(K._gtLast, from);
+      if (GM.areaCleared) { const q = K.gatesNow(); if (q) K.send(q, from); }
       // (late: 1 - the area was cleared before this one came in: it stands cleared on that page as here, but the clear is not paid to it
       // again - one coming back had its pay with it, kept in what it carried - nor to one who was not there for it)
       // (rf: the rift the last guardian left, that page has none of its own: it was not there for the fall)

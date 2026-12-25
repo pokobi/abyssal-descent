@@ -879,6 +879,9 @@
       if (K.role === 'host') { const l = rg.call(G.Areas, n); K._gtLast = { t: 'gt', n, l }; if (K.live) K.send(K._gtLast); return l; }
       return K._gates && K._gates.n === n ? K._gates.l : rg.call(G.Areas, n);
     };
+    // what this area's gates lead to, for one coming in: as they stand open here (a record taken up again opens them with no draw at all),
+    // else the last draw
+    K.gatesNow = () => { const n = GM.area + 1, q = G.world && G.world.gateDraw; return q && q.n === n ? { t: 'gt', n, l: q.l } : K._gtLast && K._gtLast.n === n ? K._gtLast : null; };
     K.handlers.gt = function (m) { K._gates = m; };
     // The game's own check would take whoever steps into an open gate on alone, so its boxes are emptied here and kept aside; the check is done below for everyone.
     const prep = () => {

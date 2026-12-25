@@ -41,6 +41,18 @@ const L = (n) => {
       if (st.ph !== 'won' || (st.as && st.as[st.me]) || !st.max || st.free < 1) c.fail('not as meant: ' + JSON.stringify(st));
       for (let i = 0; i < n; i++) await c.opt(i, { hold: false });
     } }] });
+  // (the veil of the shrine stands up to the ossuary's vault: a wave come in the meantime stood on the roof, and the area never ended)
+  legs.push({ name: 'a wave while the shrine\'s veil stands, under a vault', from: 12, kind: 'combat', seed: 110781255, fields: ['battlefield', 'catacombs', 'mine'], pre: 'window.__wg && (G.RNG.prototype.weighted = window.__wg); G.Shrine.planned = () => true; G.FoeSkill.planned = () => false; G.FoeSkill._resetPlan()', until: past(12), on: [
+    { name: 'the trial begun', when: (a) => a.area === 12 && a.foes > 0, do: async (c) => {
+      if (!(await hot(c, 0, 'G.Shrine.st && G.Shrine.st.phase === "idle" ? 1 : 0'))) { c.fail('no shrine there'); return; }
+      for (let i = 0; i < n; i++) await c.opt(i, { hold: true });
+      await hot(c, 0, 'G.Shrine.begin(0, G.Shrine.me()); 1'); await c.pages[0].until('G.Shrine.st.fence.up', 30000);
+      const r = JSON.parse(await hot(c, 0, "JSON.stringify((() => { const w = G.world, m = w.waysFrom(G.Unstuck.standing().map((q) => q.pos)); let n = 0, up = 0, said = 0; for (let i = 0; i < w.nf.length; i++) if (w.reachMask[i] && !w.nb[i] && w.nf[i] > 12) said++; for (let k = 0; k < 40; k++) { const e = G.game.spawnEnemy({ wave: true }); if (!e) continue; n++; if (!e.flyer) { const i = w.navIdx(e.pos.x, e.pos.z, e.pos.y + 0.6); if (!m.some((q) => q[i])) up++; } e.alive = false; e.remove(); e.removed = true; } return { field: w.field, n, up, said }; })())"));
+      c.log('     put down while it stands: ' + JSON.stringify(r)); if (r.field !== 'catacombs' || r.n < 30 || r.up || r.said) c.fail('foes where nobody gets: ' + JSON.stringify(r));
+      for (let i = 0; i < 160 && !/won|lost/.test(await hot(c, 0, 'G.Shrine.st.phase')); i++) { await hot(c, 0, "for (const e of [...G.enemies.list]) if (e.alive && e.ordeal && e.state !== 'spawn') G.combat.killEnemy(e, { src: 'bullet' }, 0); 1"); await c.sleep(250); }
+      c.log('     the trial: ' + await hot(c, 0, 'G.Shrine.st.phase'));
+    } },
+    { name: 'the area ended', when: (a, s) => a.area === 12 && s.every((q) => q.cl), do: async (c) => { for (let i = 0; i < n; i++) await c.opt(i, { hold: false }); } }] });
   return legs.map((l, i) => Object.assign({ diff: 'normal', lv: 0, seq: true, max: 8, cont: i > 0 }, l));
 };
 (async () => {

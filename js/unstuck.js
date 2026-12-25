@@ -17,7 +17,7 @@
 // (busy: a choice of theirs still open), US.pass (kind) => through a gate of that kind, US.openHall () => the hall's door open for everyone.
 (function () {
   const US = (G.Unstuck = {});
-  US.GATE = 10; US.FOES = 60; US.FELL = 20;
+  US.GATE = 10; US.FOES = 60; US.FELL = 20; US.DRY = 15;
   US.on = true;
   US.done = []; // (what was done here since the page was opened, for the tests and the report)
   const GM = () => G.game, P = () => G.player;
@@ -83,14 +83,18 @@
   // ---------------- foes nobody can get at ----------------
   const counts = (e) => e.alive && !e.boss && !e.ignoreCount && !e.ally && e.def.id !== 'mimic_gold';
   const E1 = new THREE.Vector3();
-  // seen by someone who is up, or on ground there is a way to. (One that goes under the ground is not to be hit there, seen across a pit or
-  // not: only the ground over it counts)
-  function within(w, p, up, o, L) {
+  // seen by someone who is up. (One that goes under the ground is not to be hit there, seen across a pit or not: only the ground over it counts)
+  function seen(w, p, up, o, L) {
+    if (o.burrowed || !Number.isFinite(p.x + p.y + p.z)) return false;
+    for (const q of L) { E1.set(q.pos.x, q.pos.y + 1.5, q.pos.z); if (w.los(E1, up)) return true; }
+    return false;
+  }
+  // on ground there is a way to: by the level's own word (w.reachMask), and with m by a look at the ground as it is now as well
+  function within(w, p, o, m) {
     if (!Number.isFinite(p.x + p.y + p.z)) return false;
-    if (!o.burrowed) for (const q of L) { E1.set(q.pos.x, q.pos.y + 1.5, q.pos.z); if (w.los(E1, up)) return true; }
     if (!w.nf || !w.navIdx) return true;
     const i = w.navIdx(p.x, p.z, p.y + 0.6); if (i < 0 || w.nb[i]) return false;
-    return (!w.reachMask || !!w.reachMask[i]) && Math.abs(w.nf[i] - p.y) < (o.flyer ? 14 : 2.6);
+    return (!w.reachMask || !!w.reachMask[i]) && (!m || m.some((r) => r[i])) && Math.abs(w.nf[i] - p.y) < (o.flyer ? 14 : 2.6);
   }
   function foes(dt) {
     const g = GM(), w = G.world, O = g.objective, k = O && O.kind;
@@ -100,12 +104,15 @@
     let list;
     if (k === 'elite') list = G.Hunt.plan && G.Hunt.plan.w === w ? G.Hunt.plan.list.filter((e) => !e.down && e.b && !e.b.dead).map((e) => e.b) : [];
     else { list = G.enemies.list.filter(counts); if (k === 'hunt' && O.wave >= O.waves.length) list = list.filter((e) => e.marked); }
-    const got = (e) => { const p = e.pos, c = e.centerPos ? e.centerPos() : E1.clone().set(p.x, p.y + 1.6, p.z); return within(w, p, c, e, L); };
     // (struck since the last look: somebody can)
     let hit = false; for (const e of list) if (e._usHp !== e.hp) { e._usHp = e.hp; hit = true; }
+    hit = hit || list.some((e) => seen(w, e.pos, e.centerPos ? e.centerPos() : E1.clone().set(e.pos.x, e.pos.y + 1.6, e.pos.z), e, L));
+    // (not one of them struck nor seen for a while: the level's word that there is a way to them is looked into)
+    T.dry = hit || !list.length ? 0 : (T.dry || 0) + d;
+    const m = T.dry > US.DRY && w.nf && w.waysFrom ? w.waysFrom(L.map((k) => k.pos)) : null;
     // (the great foes of an elite area all gone, and it does not have them so)
     if (long('gone', k === 'elite' && !list.length && O.placed > 0 && O.down < O.placed && !!(G.Hunt.plan && G.Hunt.plan.w === w && G.Hunt.plan.done), d, US.FELL)) { told(`the elite foes were gone and ${O.placed - O.down} of them not counted: over`); O.down = O.placed; return; }
-    if (!long('foes', list.length > 0 && !hit && !list.some(got), d, US.FOES)) return;
+    if (!long('foes', list.length > 0 && !hit && !list.some((e) => within(w, e.pos, e, m)), d, US.FOES)) return;
     told(`${list.length} foe(s) nobody could get at (${list.map((e) => `${(e.def || {}).id} ${e.state || ''} ${[e.pos.x, e.pos.y, e.pos.z].map((v) => Math.round(v * 10) / 10)}`).slice(0, 4).join('; ')}): gone`);
     for (const e of list) {
       if (!Number.isFinite(e.pos.x + e.pos.y + e.pos.z)) e.pos.copy(w.spawn || P().pos);

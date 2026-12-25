@@ -1667,7 +1667,7 @@
         let floor = -Infinity;
         const ts = [], cs = [];
         for (const c of tmp) {
-          if (c.dest || c.navIgnore) continue;
+          if (c.dest || c.navIgnore || c.temp) continue;
           if (floor === -Infinity) { floor = c.y1; continue; }
           if (c.y0 <= floor + 0.8) floor = Math.max(floor, c.y1);
           else if (LM > 1) { ts.push(floor); cs.push(c.y0); floor = c.y1; }
@@ -1693,7 +1693,7 @@
           // blocked if something solid occupies body space near the cell center
           tmp.length = 0;
           this.query(cx - 0.32, floor + 0.85, cz - 0.32, cx + 0.32, floor + 1.9, cz + 0.32, tmp);
-          this.nb[n] = tmp.some((c) => !c.navIgnore) ? 1 : 0; // a cell gate counts as open: monsters path through it (and batter it down)
+          this.nb[n] = tmp.some((c) => !c.navIgnore && !c.temp) ? 1 : 0; // a cell gate counts as open: monsters path through it (and batter it down)
           // strata: the lava trench and the roof are no place to walk or spawn
           if (L > 1 && this.navHazard && this.navHazard(cx, floor, cz)) { this.nb[n] = 1; this.nhz[n] = 1; }
         }
@@ -1751,12 +1751,14 @@
         this.nadj = adj; this.rs = cnt; this.ra = ra; this.rd = rd;
       }
     }
+    // (a wall put up for a while, c.temp, abilities.js, is in neither: worked out while it stood, its top stayed the floor there after it had gone)
     // the ground changed after the area was built (a pillar fell): the floor and the blocked cells in x0..x1, z0..z1 are worked out again
     // exactly as buildNav does it, and the clearance penalty around them (single-storey areas only)
     navPatch(x0, z0, x1, z1) {
       // (a field of two layers that has things changing the ground, w.navRebuild: the whole grid is worked out again)
       if (this.nf && this.L !== 1 && this.navRebuild) {
         const nb = this.nb, nf = this.nf; this.buildNav(); this._vn = null; if (nb.length !== this.nb.length) return;
+        for (let i = 0; i < nf.length; i++) this.floorMoved(i, nf[i]);
         const open = []; for (let i = 0; i < nb.length; i++) if (!this.nb[i] && (nb[i] || nf[i] !== this.nf[i])) open.push(i);
         if (open.length) this.reachOpen(open); return;
       }
@@ -1771,18 +1773,18 @@
         tmp.sort((a, b) => a.y0 - b.y0);
         let floor = -Infinity, low = null;
         for (const c of tmp) {
-          if (c.dest || c.navIgnore) continue;
+          if (c.dest || c.navIgnore || c.temp) continue;
           if (floor === -Infinity) { floor = c.y1; low = c; continue; }
           if (c.y0 <= floor + 0.8) floor = Math.max(floor, c.y1);
         }
         // (nothing under a hall's vault here any more - the frozen lake's ice broken out - is no floor: the vault's top would be read as
         // one, and a foe brought in there, a burrower come up there, stood on the roof where nobody can get at it)
         if (low && low.vault) floor = -Infinity;
-        this.nf[i] = floor;
+        const was = this.nf[i]; this.nf[i] = floor; this.floorMoved(i, was);
         if (floor === -Infinity) { this.nb[i] = 1; continue; }
         tmp.length = 0;
         this.query(cx - 0.32, floor + 0.85, cz - 0.32, cx + 0.32, floor + 1.9, cz + 0.32, tmp);
-        this.nb[i] = tmp.some((c) => !c.navIgnore) || (this.nbk && this.nbk[i]) ? 1 : 0;
+        this.nb[i] = tmp.some((c) => !c.navIgnore && !c.temp) || (this.nbk && this.nbk[i]) ? 1 : 0;
         if (!this.nb[i]) (open = open || []).push(i);
       }
       for (let z = Math.max(0, az - 1); z <= Math.min(D - 1, bz + 1); z++) for (let x = Math.max(0, ax - 1); x <= Math.min(W - 1, bx + 1); x++) {
@@ -1797,6 +1799,13 @@
       }
       if (this.nfe) this.navEdges(ax - 1, az - 1, bx + 1, bz + 1);
       if (open) this.reachOpen(open);
+    }
+    // a cell whose floor is another one now, further up or down than a step (was: where it lay). That the old one could be got to says nothing
+    // of it: it is asked anew (reachOpen). A wall of light that stands up to the vault makes the vault's top the floor of its cells; still
+    // said to be reached, they gave the word on to the whole roof, and a wave's foes were set down up there, where nobody gets at them
+    floorMoved(i, was) {
+      const M = this.reachMask, f = this.nf[i];
+      if (M && M[i] && M.length === this.nf.length && was > -Infinity && f > -Infinity && Math.abs(f - was) > 0.8) M[i] = 0;
     }
     // cells changed since the area was made and open now (a crate broken, a wall or a pillar gone): those one can step into from where one could
     // already get to are places one can get to as well, and so is what lies behind them (reachMask, as reach() finds it). Left out of it, no
@@ -2113,6 +2122,13 @@
         }
       }
       return seen;
+    }
+    // where one gets to on foot from any of these places ({ x, y, z }), and from where you come in, worked out now: a map (as reach gives it)
+    // for each part of the area that has one of them in it. Null: none of them on open ground, no word of it
+    waysFrom(L) {
+      const m = [], s = (this.arrival && this.arrival.out) || this.spawn;
+      for (const q of s ? L.concat([s]) : L) { const i = this.navIdx(q.x, q.z, q.y + 0.6); if (i >= 0 && !this.nb[i] && !m.some((r) => r[i])) m.push(this.reach(i)); }
+      return m.length ? m : null;
     }
     // is there a way from node i to where you come in? No for a hole that one drops into and cannot step out of (the fallen stretch of the
     // great bridge, the top of the arch in the shaft): a walker set down there stood against its side for good. Worked out once

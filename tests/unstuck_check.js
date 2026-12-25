@@ -97,5 +97,48 @@ S = game({ g: { rewardPending: {} } }); acts(S, 19.5, 20.5, 'boon', 'its screen 
 S = game({ g: { rewardPending: {} } }); S.US.auth = () => false; acts(S, 19.5, 20.5, 'boon', 'each page its own: a guest\'s too');
 S = game({ g: { rewardPending: {} } }); S.P.dead = true; quiet(S, 300, 'not of one who is down');
 S = game({ g: { rewardPending: {}, state: 'buff' } }); quiet(S, 300, 'its screen up and nothing chosen yet: let be');
+// ---- the ground plan as things come and go on it (js/world.js, the game's own: buildNav, navPatch, reachOpen, waysFrom). A hall as the
+// ossuary's: a floor, a terrace along one wall with a face nobody climbs, stairs to it, a vault whose top is a floor to the plan. (WORLD=<file>:
+// another world.js in its place; one of before 2026-12-25 fails here)
+console.log('-- a floor that is another one for a while');
+const World = (() => {
+  const any = () => { const f = function () {}, p = new Proxy(f, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () {} : k === 'prototype' ? t.prototype : k in t && typeof k === 'symbol' ? t[k] : p), set: () => true, apply: () => p, construct: () => p }); return p; };
+  const stub = any(), G = { Tex: { materials: () => stub }, GFX: stub, U: stub, Run: null }, ctx = { G, THREE: stub, window: {}, document: stub, console, performance, Math, setTimeout };
+  vm.createContext(ctx); vm.runInContext(fs.readFileSync(process.env.WORLD || path.join(__dirname, '..', 'js', 'world.js'), 'utf8'), ctx); return G.World;
+})();
+const HALLS = [['two layers', 2], ['one layer', 1]];
+const hall = (L) => {
+  const w = new World(30, 40, 'test'), box = (x0, y0, z0, x1, y1, z1, o) => Object.assign(w.addCollider(x0, y0, z0, x1, y1, z1, {}), o);
+  box(0, -1, 0, 30, 0, 40); box(-3, 16, -3, 33, 17.5, 43); for (const q of [[-1, 0, 0, 40], [30, 31, 0, 40], [0, 30, -1, 0], [0, 30, 40, 41]]) box(q[0], -1, q[2], q[1], 16, q[3]);
+  box(0, 0, 6, 8, 4.5, 34); box(8, 0, 6, 8.6, 5.6, 26); for (let k = 0; k < 9; k++) box(8, 0, 26 + k, 10, 4.5 - k * 0.5, 27 + k);
+  w.navLayers = L; if (L > 1) w.navRebuild = true; w.spawn = { x: 20, y: 0, z: 37, yaw: 0 }; w.exits = []; w.buildNav(); w.reachMask = w.reach(w.navIdx(20, 37, 0)); w.box = box; return w;
+};
+// the cells said to be reached: by column, how high. bad: one at a height never reached there before
+const said = (w) => { const m = new Map(); for (let i = 0; i < w.nf.length; i++) if (w.reachMask[i] && !w.nb[i] && w.nf[i] > -Infinity) { const c = i % w.N; if (!m.has(c)) m.set(c, []); m.get(c).push(w.nf[i]); } return m; };
+const wrong = (w, m0) => { let n = 0; for (const [c, L] of said(w)) for (const y of L) if (!(m0.get(c) || []).some((q) => Math.abs(q - y) < 0.9)) n++; return n; };
+const same = (w, m0) => { const m = said(w); if (m.size !== m0.size) return false; for (const [c, L] of m0) { const k = m.get(c); if (!k || k.length !== L.length || L.some((y, j) => Math.abs(y - k[j]) > 0.05)) return false; } return true; };
+for (const [name, L] of HALLS) {
+  const THINGS = [ // (x0, x1, z0, z1, top)
+    ['the shrine\'s veil up to the vault', [[4.34, 4.66, 10, 31, 16.5], [4, 29, 10.34, 10.66, 16.5], [4, 29, 30.34, 30.66, 16.5], [28.34, 28.66, 10, 31, 16.5]], {}], ['a fallen pillar', [[12, 22, 14, 16, 2]], {}], ['a fort', [[13, 17, 12, 16, 1.2]], {}], ['a gravestone', [[15, 16, 20, 20.4, 1.5]], {}], ['a stone wall', [[12, 16, 20, 20.8, 3]], { temp: true }]];
+  for (const [what, B, o] of THINGS) {
+    const w = hall(L), m0 = said(w), nf0 = w.nf.slice(), cols = B.map((b) => w.box(b[0], -3, b[2], b[1], b[4], b[3], o)), patch = () => { for (const c of cols) w.navPatch(c.x0 - 1, c.z0 - 1, c.x1 + 1, c.z1 + 1); };
+    patch(); const up = wrong(w, m0), moved = nf0.some((y, i) => y !== w.nf[i]); for (const c of cols) c.alive = false; patch();
+    check(!up && same(w, m0), `${name}, ${what}: nothing said to be reached that was not (${up} cells), and all as it was once it is gone${same(w, m0) ? '' : ' - NOT'}`);
+    if (o.temp) check(!moved, `${name}, ${what}: the plan does not take it for ground`);
+  }
+}
+{
+  const w = hall(2), i = w.navIdx(15, 20, 17.6), m = w.waysFrom ? w.waysFrom([{ x: 15, y: 0, z: 20 }]) : null; w.reachMask[i] = 1;
+  check(w.nf[i] > 17 && !!m && m.length === 1 && !m[0][i] && !!m[0][w.navIdx(4, 20, 4.6)], 'the ways worked out now: up the stairs to the terrace, not on to the vault, whatever the plan is said to be');
+}
+console.log('-- foes on the roof of it, with the net');
+const roof = (lie) => {
+  const S = game(hunt('exterminate')), w = hall(2); Object.assign(w, { triggers: [], exits: [], los: () => false, field: 'test' }); if (lie) for (let i = 0; i < w.nf.length; i++) if (w.nf[i] > 17) w.reachMask[i] = 1;
+  S.w = S.G.world = w; S.P.pos.set(20, 0, 30); S.G.enemies.list = [foe('a', 15, 20)]; S.G.enemies.list[0].pos.y = 17.5; return S;
+};
+S = roof(false); acts(S, 59.5, 61.5, 'kill a clear unpaid', 'one that stood up there as the run was put aside, and stands there again as it is gone on with');
+S = roof(true); acts(S, 74.5, 77.5, 'kill a clear unpaid', 'the plan says there is a way up to it, and there is none');
+S = roof(true); S.G.enemies.list[0].pos.set(4, 4.5, 20); quiet(S, 300, 'one on the terrace the stairs lead up to: let be');
+S = roof(true); S.G.enemies.list[0].pos.set(4, 4.5, 20); S.P.pos.set(15, 17.5, 20); quiet(S, 300, 'you up there yourself, it below: let be');
 console.log(fails.length ? `\nUNSTUCK CHECK: ${fails.length} failed` : '\nUNSTUCK CHECK PASSED');
 process.exit(fails.length ? 1 : 0);

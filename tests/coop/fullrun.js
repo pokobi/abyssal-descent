@@ -74,14 +74,18 @@ exports.run = async function (o) {
   };
   const snap = async (pg) => JSON.parse(await pg.eval('JSON.stringify(__rb.snap())'));
   const all = async (f) => { const r = []; for (const pg of pages) if (pg) r.push(await f(pg)); return r; };
-  const opt = async (i, o2) => { const pg = pages[i]; if (!pg) return; pg.opt = Object.assign(pg.opt || {}, o2); await pg.eval(`Object.assign(__rb.opt, ${J(o2)}); 1`); };
+  const opt = async (i, o2) => { const pg = pages[i]; if (!pg) return; pg.opt = Object.assign(pg.opt || {}, o2); await pg.eval(`window.__rb && Object.assign(__rb.opt, ${J(o2)}); 1`); }; // (a page on its way up again takes them as it is back: rearm)
   const shot = async (pg, name) => { try { fs.mkdirSync(out, { recursive: true }); await pg.eval('if (window.__r0) { G.renderer.render = window.__r0; } 1'); await sleep(400); await pg.shot(path.join(out, name + '.png')); if (!o.real) await pg.eval('G.renderer.render = () => {}; 1'); } catch (e) { log('no picture: ' + e.message); } };
   const logs = async () => { for (const pg of pages) if (pg) { try { const a = JSON.parse(await pg.eval('JSON.stringify(__rb.log.splice(0))')); for (const x of a) log(`  p${pg.i} ${x}`); } catch (e) { /* a page between two loads */ } } };
   const ctx = { pages, log, sleep, snap, all, openPage, arm, room, PORT, shot, SPEED, launch: ch, N, reload, leave, opt };
   try {
     for (let i = 0; i < N; i++) { await openPage(i); await arm(pages[i], i); }
+    // (one leg broken off does not take the rest with it: the next on new pages, in a room of its own)
+    const fresh = async () => { for (let i = 0; i < N; i++) if (pages[i]) await leave(i); room = 'F' + Math.random().toString(36).slice(2, 6).toUpperCase(); ctx.room = room; ctx.off = 0; await sleep(1500); };
+    const more = (li) => li + 1 < o.legs.length && !o.legs[li + 1].cont;
     for (let li = 0; li < o.legs.length; li++) {
       const L = Object.assign({ diff: 'normal', lv: 0, jumps: [], on: [] }, o.legs[li]), R = { name: L.name || `${L.diff}${L.lv || ''}`, bad: [], areas: [], near: {}, us: [], t: Date.now() }; res.push(R); R.bad = []; L.bad = R.bad;
+      try {
       log(`==== leg ${li + 1}/${o.legs.length} ${R.name}: ${L.diff}${L.lv || ''}, ${N} player(s)`);
       for (let i = 0; i < N; i++) if (!pages[i]) { await openPage(i); await arm(pages[i], i); }
       const h = pages[0]; for (const p of pages) if (p) p.opt = null; await all((p) => p.eval(`__rb.assist = 0; if (window.G && G.Unstuck) G.Unstuck.done.length = 0; Object.assign(__rb.opt, ${J(Object.assign({ prefs: [], use: 1, gate: -1, hold: false, ownGate: false, noTome: false, idle: false, noRift: false, stayEnd: false, holdHall: false, freeze: '', skipAt: null, foe: 2.2, boss: 40 }, L.opt || {}))}); 1`));
@@ -103,7 +107,7 @@ exports.run = async function (o) {
           for (const p of pages) if (p) { log(`     p${p.i} ` + await p.eval(`(() => { const P = G.player, l = G.Lobby.LAYOUT.lift, o = G.Lobby.toWorld(l.x, 0, l.z), r = (v) => Math.round(v * 100) / 100, f = P.forward(); return JSON.stringify({ pos: [P.pos.x, P.pos.y, P.pos.z].map(r), lift: [o.x, o.z].map(r), vel: [P.vel.x, P.vel.z].map(r), yaw: r(P.yaw), st: G.game.state, on: G.Lobby.liftState(), room: G.Coop && G.Coop.players ? { id: G.Coop.id, rdy: G.Coop.rdy, inn: !!G.Coop._inRoom, hall: !!G.Coop.hall, late: G.Coop.lateInfo || 0, live: !!G.Coop.live, of: [...G.Coop.players.values()].map((q) => [q.id, q.rdy ? 1 : 0, q.first === undefined ? 'unheard' : 1, q.inHall ? 1 : 0, q.cls || '']), pend: [...(G.Coop.pend || new Map()).keys()] } : 0, ui: document.body.innerText.replace(/\s+/g, ' ').slice(-200), keys: Object.keys(G.input.keys).filter((k) => G.input.keys[k]), rb: [__rb.on, __rb.goal, r(__rb.dist || 0), __rb.opt.lift], hold: !!(P.holdsStill && P.holdsStill()), dbg: [document.hidden, document.hasFocus(), !!document.pointerLockElement, G.game.time], way: G.world.query(P.pos.x + f.x * 0.7 - 0.4, P.pos.y + 0.1, P.pos.z + f.z * 0.7 - 0.4, P.pos.x + f.x * 0.7 + 0.4, P.pos.y + 1.7, P.pos.z + f.z * 0.7 + 0.4).slice(0, 4).map((c) => [c.x0, c.x1, c.y0, c.y1, c.z0, c.z1].map(r).join('/') + ' ' + (c.mk || c.kind || c.surf || '')) }); })()`)); await shot(p, `${tag}_${li}_lift_p${p.i}`); }
           if (N === 1) throw e; await h.eval('G.Coop.begin(); 1'); await down(60000);
         }
-      } catch (e) { fail(R, 'the run did not start: ' + J(await all(snap)).slice(0, 700)); await logs(); break; }
+      } catch (e) { fail(R, 'the run did not start: ' + J(await all(snap)).slice(0, 700)); await logs(); log(`---- ${R.name}: NOT to the end (not begun)`); if (!more(li)) break; await fresh(); continue; }
       await all((p) => p.eval(`__rb.opt.lift = false; G.game.dev = { god: true, speed: ${SPEED} }; __rb.clicked = 0; 1`));
       if (L.pre) await all((p) => p.eval(`${L.pre}; 1`));
       if (L.seed !== undefined) await h.eval(`G.game.seed = ${L.seed >>> 0}; if (${J(L.fields || null)}) G.game.run.fields = ${J(L.fields || null)}; 1`);
@@ -155,7 +159,8 @@ exports.run = async function (o) {
       log(`---- ${R.name}: ${R.far ? 'as far as asked' : R.home ? 'to the end and back in the hall' : 'NOT to the end'}${R.bad.length ? ', ' + R.bad.length + ' problem(s)' : ''}, ${R.t} s, areas ${R.areas.map((x) => x[0] + ':' + x[1] + (x[2] && x[2] !== x[1] ? '/' + x[2] : '')).join(' ')}; the net's clocks at most ${J(R.near)}`);
       try { const e = await all(snap); log('  cards ' + e.map((q) => q.cards) + ', scrolls ' + e.map((q) => q.tm) + ', screens ' + e.map((q) => q.scr) + ', of them stuck ' + e.map((q) => q.bad)); } catch (e) { /* a page gone */ }
       // (not to its end: the next leg on new pages, in a room of its own - one that goes on from here cannot)
-      if (!R.home && li + 1 < o.legs.length) { if (o.legs[li + 1].cont) break; for (let i = 0; i < N; i++) if (pages[i]) await leave(i); room = 'F' + Math.random().toString(36).slice(2, 6).toUpperCase(); ctx.room = room; ctx.off = 0; await sleep(1500); }
+      if (!R.home && li + 1 < o.legs.length) { if (!more(li)) break; await fresh(); }
+      } catch (e) { fail(R, 'broken off: ' + String(e && e.stack || e).slice(0, 600)); log(`---- ${R.name}: NOT to the end (broken off)`); if (!more(li)) break; await fresh(); }
     }
     // the next run begins from that hall too (every leg after the first began so; the last one's is begun here)
     if (res.length && res[res.length - 1].home && !res[res.length - 1].far && !o.noNext) {

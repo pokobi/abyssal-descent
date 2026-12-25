@@ -1564,13 +1564,23 @@
   const FIELD_SHARE = [0.25, 0.4]; // (one of the field's own foes there / both)
   GM.enemyPool = function (n, biomeKey) { return enemyPool(n, biomeKey);
   }
+  // where one gets to on foot now, from where you come in and from where anyone who is up stands (world.js waysFrom): asked once for all that
+  // come in at one moment
+  let wyW = null, wyT = -1, wyM = null;
+  function waysNow(w) {
+    if (!w.nf || !w.waysFrom) return null;
+    if (wyW !== w || wyT !== GM.time) { wyW = w; wyT = GM.time; wyM = w.waysFrom(G.Unstuck ? G.Unstuck.standing().map((q) => q.pos) : [P.pos]); }
+    return wyM;
+  }
   GM.spawnEnemy = function (opts) {
     opts = opts || {};
     const w = G.world, r = GM.arng, n = GM.area;
     const pool = enemyPool(n);
     const def = opts.def || r.weighted(pool, (p) => p[1])[0];
     // opts.at: a fixed spot (a spawn grave) instead of a random open cell
-    const open = (x, z, idx) => (!w.reachMask || w.reachMask[idx]) && !(G.Arrival && G.Arrival.near(x, z, 8)) && Math.hypot(x - P.pos.x, z - P.pos.z) > (opts.near ? 10 : opts.wave ? 13 : 17) && Math.hypot(x - P.pos.x, z - P.pos.z) < (opts.wave ? 40 : 60);
+    // (a walker: only where one gets to on foot as the ground is at this moment, whatever the area's own word for it, reachMask, says)
+    const ways = def.flyer || opts.at ? null : waysNow(w);
+    const open = (x, z, idx) => (!w.reachMask || w.reachMask[idx]) && (!ways || ways.some((r) => r[idx])) && !(G.Arrival && G.Arrival.near(x, z, 8)) && Math.hypot(x - P.pos.x, z - P.pos.z) > (opts.near ? 10 : opts.wave ? 13 : 17) && Math.hypot(x - P.pos.x, z - P.pos.z) < (opts.wave ? 40 : 60);
     const fit = G.enemies.fits(def, opts.scale); // (a tall one: where its whole height fits; nowhere such, anywhere open)
     const c = opts.at ? { x: opts.at.x, y: opts.at.y, z: opts.at.z } : (fit && w.randomOpenCell(r, (x, z, idx) => open(x, z, idx) && fit(x, z, idx))) || w.randomOpenCell(r, open);
     if (!c) return null;

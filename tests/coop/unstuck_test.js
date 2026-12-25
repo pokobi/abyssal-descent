@@ -8,8 +8,11 @@
 // other run of fullrun.js fails if it is.)
 //   COOP_PORT=n node tests/coop/unstuck_test.js [1|2]       (alone, or the two only; some eight minutes)
 const { run } = require('./fullrun');
+// (it is held there by its own workings, not put back after them: the game would have it on its floor again in between, and that is what a guest was told)
 const BURY = `(() => { const g = G.game, w = G.world, L = G.enemies.list.filter((e) => e.alive && !e.boss && !e.ally && !e.ignoreCount && !e.flyer && e.def.plan !== 'worm'); if (!L.length) return 0; const e = L[0], x = e.pos.x, z = e.pos.z, y = w.floorBelow(x, e.pos.y + 1, z) - 3.4;
-  window.__buried = e; const pin = () => { if (!e.alive || G.world !== w) { window.__pinned = 0; return; } window.__pinned = 1; e.pos.set(x, y, z); if (e.vel) e.vel.set(0, 0, 0); requestAnimationFrame(pin); }; pin(); return JSON.stringify([x, z]); })()`;
+  window.__buried = e; const up = e.update; e.update = function (dt) { if (!this.alive || this.dying || G.world !== w) return up.call(this, dt); this.pos.set(x, y, z); if (this.vel) this.vel.set(0, 0, 0); this.model.group.position.copy(this.pos); this.model.group.updateMatrixWorld(true); this.updateHits(); }; e.pos.set(x, y, z);
+  { let hp = e.hp; window.__why = []; Object.defineProperty(e, 'hp', { configurable: true, get: () => hp, set: (v) => { if (v < hp) window.__why.push(Math.round(hp) + '>' + Math.round(v) + ' at ' + [e.pos.x, e.pos.y, e.pos.z].map((q) => q.toFixed(1)) + ' ' + String(new Error().stack).split('\\n').slice(2, 9).map((q) => q.trim().replace(/^at |https?:\\/\\/[^/]+\\//g, '')).join(' < ')); hp = v; } }); }
+  return JSON.stringify([x, z]); })()`;
 const NOTES = "(() => { if (!window.__notes) { window.__notes = []; const n = G.Perf.note; G.Perf.note = function (s) { window.__notes.push(String(s)); return n.apply(this, arguments); }; } return 1; })()";
 // (areas cleared, by the game's own word: once each)
 const CLEARS = "(() => { if (!window.__cl) { window.__cl = []; let v = G.game.areaCleared; Object.defineProperty(G.game, 'areaCleared', { configurable: true, get: () => v, set: (x) => { if (x && !v && G.game.stage !== 'lobby') window.__cl.push(G.game.area); v = x; } }); } return 1; })()";
@@ -24,7 +27,10 @@ const legs = (n) => {
       const at = await c.pages[0].eval(BURY); if (!at) c.fail('no foe to bury'); else for (let i = 0; i < n; i++) await c.opt(i, { skipAt: JSON.parse(at) });
       if (n > 1) { await c.pages[1].eval(once('G.game', 'giveReward')); await c.pages[0].eval('window.__at0 = G.Coop.handlers.at; G.Coop.handlers.at = () => {}; 1'); } else await c.pages[0].eval(once('G.game', 'giveReward'));
     } },
-    { name: 'the area cleared all the same', when: (a, s) => a.area === 19 && s.every((q) => q.cl), do: async (c) => { await done(c, 0, /nobody could get at/, 'the foe under the ground'); } },
+    { name: 'the area cleared all the same', when: (a, s) => a.area === 19 && s.every((q) => q.cl), do: async (c) => {
+      await done(c, 0, /nobody could get at/, 'the foe under the ground');
+      if (!/nobody could get at/.test(await c.pages[0].eval('G.Unstuck.done.join()'))) c.log('     who took it: ' + (await c.pages[0].eval('JSON.stringify(window.__why.slice(0, 3).concat(window.__why.slice(-1)))')).slice(0, 2600));
+    } },
     { name: 'the next area', when: (a, s) => s.every((q) => q.area === 20), do: async (c) => {
       const i = n - 1; await done(c, i, /boon owed/, 'the boon screen that never came'); if (n > 1) await done(c, 0, /in the open gate.*area 19/, 'the word of the gate lost');
     } },

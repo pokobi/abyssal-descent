@@ -631,7 +631,7 @@
             G.fx.explosion(c.clone().setY(c.y + 0.3), 1.8, 0x7a5a3a, { decal: false, noRing: true }); G.fx.debris(c.clone().setY(c.y + 0.4), (G.world.mats && G.world.mats.rock) || this.M.soil, 12, 0.28, 9); G.fx.dust(c.clone().setY(c.y + 0.2), V(0, 1, 0), 0x5a4a38, 16);
             G.vfx.spikes(G.vfx.ringPts(c.clone(), 1.6, 7), { kind: 'rock', r: 0.5, h: 0.6, n: 1, dur: 0.6 }); G.fx.decal(c.clone().setY(c.y + 0.02), V(0, 1, 0), 'scorch', 3.4, true, 0x2a2018);
             G.sfx.explosion(c, 1.2); P.addShake(0.6);
-            if (hd(P.pos, c) < 2.9 && this.over() < 2.2) { this.hit(DM.slam, 'aoe', c); const kd = P.pos.clone().sub(c).setY(0).normalize(); P.vel.addScaledVector(kd, 10); P.vel.y = Math.max(P.vel.y, 5); }
+            this.area(() => { if (hd(P.pos, c) < 2.9 && this.over() < 2.2) { this.hit(DM.slam, 'aoe', c); const kd = P.pos.clone().sub(c).setY(0).normalize(); P.vel.addScaledVector(kd, 10); P.vel.y = Math.max(P.vel.y, 5); } });
             a.ring = { r: 1.2, hit: false, sr: true }; this.waveC.copy(a.c); this.waveR = 1.2;
             this.stuck = true;
           }
@@ -642,8 +642,8 @@
         }
         if (a.ring && a.ring.sr) {
           const w = a.ring; w.r += 13 * dt * this.atkRate(); this.waveR = w.r;
-          const P = Pl(), d = hd(P.pos, a.c); this.runs(w, a.c, w.r, 13 * this.atkRate(), 16, 0xc89058);
-          if (!w.hit && Math.abs(d - w.r) < 0.8 && this.over() < 0.6) { w.hit = true; this.hit(DM.ring, 'aoe', a.c); P.vel.y = Math.max(P.vel.y, 4); }
+          const P = Pl(); this.runs(w, a.c, w.r, 13 * this.atkRate(), 16, 0xc89058);
+          this.area(() => { if (!w.hit && Math.abs(hd(P.pos, a.c) - w.r) < 0.8 && this.over() < 0.6) { w.hit = true; this.hit(DM.ring, 'aoe', a.c); P.vel.y = Math.max(P.vel.y, 4); } }, w, 0, { hit: false }, 0.6);
           if (Math.random() < 0.6) { const an = Math.random() * PI * 2; G.fx.dust(V(a.c.x + Math.cos(an) * w.r, 0.2, a.c.z + Math.sin(an) * w.r), V(0, 1, 0), 0x6a5a48, 1); }
           if (w.r >= 16) { w.sr = null; this.waveR = 0; }
         }
@@ -789,8 +789,8 @@
             if (sl.open) closeSlot(sl);
             openSlot(this, sl, m.c.x, m.c.z, m.ry, 4.6);
             sl.zone = C().zone(m.c.clone(), 1.05, 4.2, 'grasp', DM.grasp * this.dmgScale, { enemy: true, flat: true });
-            const lx = (P.pos.x - m.c.x), lz = (P.pos.z - m.c.z), u = lx * m.dv.z - lz * m.dv.x, v = lx * m.dv.x + lz * m.dv.z;
-            if (Math.abs(u) < 0.9 && Math.abs(v) < 1.45 && this.over() < 1.5 && !a.hitP) { a.hitP = true; this.hit(DM.pit, 'aoe', m.c); P.st.slow = Math.max(P.st.slow || 0, 1.6); P.vel.y = Math.max(P.vel.y, 3); }
+            this.area(() => { const lx = (P.pos.x - m.c.x), lz = (P.pos.z - m.c.z), u = lx * m.dv.z - lz * m.dv.x, v = lx * m.dv.x + lz * m.dv.z;
+            if (Math.abs(u) < 0.9 && Math.abs(v) < 1.45 && this.over() < 1.5 && !a.hitP) { a.hitP = true; this.hit(DM.pit, 'aoe', m.c); P.st.slow = Math.max(P.st.slow || 0, 1.6); P.vel.y = Math.max(P.vel.y, 3); } }, a, 0, { hitP: false });
           }
           P.addShake(0.4);
         }

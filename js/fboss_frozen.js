@@ -645,7 +645,7 @@
           G.fx.explosion(c.clone().setY(c.y + 0.3), 2, 0xbfe8ff, { decal: false, noRing: true }); G.fx.sparks(c.clone().setY(c.y + 0.4), UP, 16, 0xe0f4ff, 6);
           G.vfx.spikes(G.vfx.ringPts(c.clone(), 1.8, 7), { kind: 'ice', r: 0.5, h: 1.0, n: 1, dur: 0.9 });
           G.sfx.ice(c); G.sfx.explosion(c, 0.8); P.addShake(0.45);
-          if (hd(P.pos, c) < 2.6 && this.over() < 2.5) { this.hit(DM.trunk, 'aoe', c); P.vel.y = Math.max(P.vel.y, 5); }
+          this.area(() => { if (hd(P.pos, c) < 2.6 && this.over() < 2.5) { this.hit(DM.trunk, 'aoe', c); P.vel.y = Math.max(P.vel.y, 5); } });
           this.freezeAt(c, 2.6, this.phase >= 2 ? 9 : 6.5);
         }
         return a.t > W + DN + 1.05;
@@ -689,17 +689,17 @@
           a.down = true; a.t0 = a.t; const P = Pl(), c = a.qc;
           G.fx.explosion(c.clone().setY(0.3), 2.4, 0xbfe8ff, { decal: false, noRing: true }); G.fx.dust(c.clone().setY(0.3), UP, 0xd8e8f0, 20);
           G.sfx.explosion(c, 1.3); G.sfx.frostBreak(); P.addShake(0.7);
-          const q = hd(P.pos, c) < 3.2 && this.over() < 0.7; // (a jump goes over it)
-          if (q) { this.hit(DM.quake, 'aoe', c); P.vel.y = Math.max(P.vel.y, 5); }
-          this.ringFrom(c, 9, 14, DM.quake, 0); if (q) this.rings[0].hit = a.lh = true; // (one stamp, one blow: it threw you up, and the ring and the rows came under you as you fell)
+          // (a jump goes over it. One stamp, one blow: it threw you up, and the ring and the rows came under you as you fell)
+          this.ringFrom(c, 9, 14, DM.quake, 0); const w = this.rings[0];
+          this.area(() => { if (hd(P.pos, c) < 3.2 && this.over() < 0.7) { w.hit = a.lh = true; this.hit(DM.quake, 'aoe', c); P.vel.y = Math.max(P.vel.y, 5); } }, w, 0, { hit: false }, 0.7, a, { lh: false });
         }
         if (a.down) {
           const T = (a.t - a.t0), P = Pl();
           for (const l of a.lanes) {
             const f = Math.min(l.len, T * 17);
             while (l.sp < f) { const q = l.sp; l.sp += 1.6; const p = l.from.clone().addScaledVector(l.d, q); p.y = this.landY(p); G.vfx.spikes([p], { kind: 'ice', r: 0.9, h: 2.2, n: 2, dur: 1.4 }); if (Math.random() < 0.35) G.fx.sparks(p.clone().setY(p.y + 0.6), UP, 3, 0xe0f4ff, 4); }
-            if (!a.lh && !this.rings[0].hit && this.over() < 1.6) { // (one of the rows, once: side by side near its feet they lie over one another)
-              const v = P.pos.clone().sub(l.from), al = v.x * l.d.x + v.z * l.d.z, sd = Math.abs(v.x * l.d.z - v.z * l.d.x); if (al > 0 && al < f && al > f - 3 && sd < 1.4) { a.lh = true; if (this.rings[0]) this.rings[0].hit = true; this.hit(DM.lane, 'aoe', P.pos.clone()); P.vel.y = Math.max(P.vel.y, 7); } }
+            const w = this.rings[0]; this.area(() => { if (a.lh || w.hit || !(this.over() < 1.6)) return; // (one of the rows, once: side by side near its feet they lie over one another)
+              const v = P.pos.clone().sub(l.from), al = v.x * l.d.x + v.z * l.d.z, sd = Math.abs(v.x * l.d.z - v.z * l.d.x); if (al > 0 && al < f && al > f - 3 && sd < 1.4) { a.lh = w.hit = true; this.hit(DM.lane, 'aoe', P.pos.clone()); P.vel.y = Math.max(P.vel.y, 7); } }, w, 0, { hit: false }, undefined, a, { lh: false });
           }
           if (!a.ice && T > 0.1) { a.ice = true; G.sfx.ice(this.pos); }
           if (this.phase >= 3 && !a.again && T > 1.1) { this.act = Object.assign({}, a, { t: W * 0.55, again: true, lanes: null, down: false, call: true, ice: false, say: a.say }); return false; }
@@ -778,12 +778,13 @@
           a.sq = (a.sq || 0) - dt; if (a.sq <= 0) { a.sq = 0.12; const d = U.rand(2, RT), p = from.clone().addScaledVector(dir, d); G.fx.smoke(p, 3, 1.2 + d * 0.2, 0xe8f4ff, 0.2, 0.9); }
           a.tk = (a.tk || 0) - dt; if (a.tk <= 0) {
             a.tk = 0.25; G.sfx.foeSkill && G.sfx.foeSkill('wind', from, 'ice');
-            const P2 = Pl(), c = P2.chestPos(), v = c.clone().sub(from), dl = v.length(), fx = Math.sin(a.aim), fz = Math.cos(a.aim);
+            this.area(() => { const P2 = Pl(), c = P2.chestPos(), v = c.clone().sub(from), dl = v.length(), fx = Math.sin(a.aim), fz = Math.cos(a.aim);
             const bx = c.x - this.pos.x, bz = c.z - this.pos.z, cosA = (bx * fx + bz * fz) / (Math.hypot(bx, bz) || 1); // (in the fan shown, which opens from its body: measured from the trunk's end, one straight before it was missed)
             if (hd(c, this.pos) < R + 0.5 && cosA > Math.cos(HALF + 0.03) && v.y < dl * Math.sin(HALF - 0.09)) { // (nor over it: it blows a little downward)
               const h = G.world.raycast ? G.world.raycast(from, v.clone().normalize(), dl) : null;
               if (!(h && h.t < dl - 0.5)) { this.hit(DM.breath, 'aoe', P2.pos.clone()); P2.st.slow = Math.max(P2.st.slow || 0, 1.2); }
             }
+            });
           }
           return false;
         }
@@ -846,8 +847,8 @@
         for (let i = 0; i < 3; i++) {
           const w = this.rings[i]; if (!w || !w.live) continue;
           w.r += w.sp * dt * this.atkRate();
-          const d = hd(P.pos, w.c); this.runs(w, w.c, w.r, w.sp * this.atkRate(), w.rmax, VAR[this.vk].glow, 1.6);
-          if (!w.hit && Math.abs(d - w.r) < 0.8 && this.over(1.6) < 0.6) { w.hit = true; this.hit(w.dmg, 'aoe', P.pos.clone()); P.vel.y = Math.max(P.vel.y, 4); }
+          this.runs(w, w.c, w.r, w.sp * this.atkRate(), w.rmax, VAR[this.vk].glow, 1.6);
+          this.area(() => { if (!w.hit && Math.abs(hd(P.pos, w.c) - w.r) < 0.8 && this.over(1.6) < 0.6) { w.hit = true; this.hit(w.dmg, 'aoe', P.pos.clone()); P.vel.y = Math.max(P.vel.y, 4); } }, w, 0, { hit: false }, 0.6);
           if (Math.random() < 0.5) { const an = Math.random() * PI * 2; G.fx.dust(V(w.c.x + Math.cos(an) * w.r, 0.2, w.c.z + Math.sin(an) * w.r), UP, 0xe0f0ff, 1); }
           if (w.r >= w.rmax) w.live = false;
         }
@@ -871,7 +872,7 @@
             f.live = false; const c = f.p;
             G.fx.sparks(c.clone().setY(c.y + 0.4), UP, 18, 0xd8f0ff, 6); G.fx.debris(c.clone().setY(c.y + 0.6), this.M.ice, 6, 0.35, 6);
             G.vfx.spikes([c.clone()], { kind: 'ice', r: 0.6, h: 1.5, n: 2, dur: 0.8 }); G.sfx.ice(c);
-            if (hd(P.pos, c) < 1.6 && this.felt(c, 1.6, 3)) this.hit(DM.icicle, 'aoe', c.clone());
+            this.area(() => { if (hd(P.pos, c) < 1.6 && this.felt(c, 1.6, 3)) this.hit(DM.icicle, 'aoe', c.clone()); });
           }
         }
       }

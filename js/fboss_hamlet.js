@@ -373,7 +373,7 @@
             Object.assign(s, { pit: 0.3, yaw: lerp(0.9, -0.9, dir > 0 ? k : 1 - k), hy: -0.22, sx: Math.sin(th) * 0.32 - 0.08, sy: 1.18 + up / K, sz: Math.cos(th) * 0.3 + 0.1, sry: th, sre: -0.04, srr: dir > 0 ? 0 : PI, lf: 0.35, rf: -0.3, lx: 0.12, rx: -0.12 });
             this.pr = 34;
           }
-          if (a.sw !== i) { a.sw = i; a._sw = null; a.hitP = false; }
+          if (!(a.sw >= i)) { a.sw = i; a._sw = null; a.hitP = false; }
           const g = this.J.scy.getWorldPosition(V()), tp = this.bladeW(); if (a.t < t0 + SW + 0.06) this.each(a, i, { hitP: false, _sw: null }, () => { if (!a.hitP && this.swung(a, g, tp, 1.2) && !Pp.crouching && this.swept(a, 2.2)) { a.hitP = true; const f = this.fwd(); this.hit(DM.reap * (i ? 0.85 : 1), 'melee', this.pos.clone()); Pp.vel.x += -f.z * 9 * dir; Pp.vel.z += f.x * 9 * dir; Pp.vel.y = Math.max(Pp.vel.y, 3); } });
           if (!a['d' + i] && k > 0.5) {
             a['d' + i] = true;
@@ -406,7 +406,7 @@
         if (!a.hitD && a.t >= W + 0.1) {
           a.hitD = true; const c = this.tipW().setY(0);
           G.fx.dust(c, V(0, 1, 0), 0x5a4a32, 12); G.fx.debris(c.clone().setY(0.3), (G.world.mats && G.world.mats.dirt) || this.M.wood, 10, 0.2, 7); G.sfx.explosion(c, 0.9); Pp.addShake(0.5);
-          if (hd(Pp.pos, c) < 2.6 && this.over() < 2) { a.hitP = true; this.hit(DM.furrow, 'aoe', c); Pp.vel.y = Math.max(Pp.vel.y, 5); }
+          this.area(() => { if (hd(Pp.pos, c) < 2.6 && this.over() < 2) { a.hitP = true; this.hit(DM.furrow, 'aoe', c); Pp.vel.y = Math.max(Pp.vel.y, 5); } }, a, 0, { hitP: false });
         }
         let live = false;
         const tr = (a.t - W - 0.1) / this.atkRate();
@@ -416,10 +416,10 @@
             const p = l.o.clone().lerp(l.e, l.s / LEN);
             if (this.inHall(p.x, p.z, 0.5)) { p.y = this.landY(p); G.fx.dust(p.clone().setY(p.y + 0.2), V(0, 1, 0), 0x5a4a32, 5); G.fx.debris(p.clone().setY(p.y + 0.4), (G.world.mats && G.world.mats.dirt) || this.M.wood, 2, 0.16, 5); if (Math.floor(l.s / 4.8) !== Math.floor(s0 / 4.8)) G.sfx.impact(p, 'stone'); }
           }
-          if (!a.hitP && l.s > 0 && l.s < LEN) {   // (once in one attack: near its start the three lanes lie over each other)
-            const along = segK(Pp.pos.x, Pp.pos.z, l.o, l.e), side = segD(Pp.pos.x, Pp.pos.z, l.o, l.e);
+          if (l.s > 0 && l.s < LEN) this.area(() => {   // (once in one attack: near its start the three lanes lie over each other)
+            if (a.hitP) return; const along = segK(Pp.pos.x, Pp.pos.z, l.o, l.e), side = segD(Pp.pos.x, Pp.pos.z, l.o, l.e);
             if (side < WID / 2 + 0.35 && Math.abs(along - l.s) < 1.3 && this.over() < 0.6) { a.hitP = true; this.hit(DM.furrow, 'aoe', l.o); Pp.vel.y = Math.max(Pp.vel.y, 6); Pp.addShake(0.3); }
-          }
+          }, a, 0, { hitP: false }, 0.6);
         }
         if (this.phase >= 2 && tr > 0 && !a.fired && !live) { a.fired = true; for (const l of a.L) for (let i = 2; i <= 8; i += 3) this.fireAt(l.o.clone().lerp(l.e, i / 9), 1.6, 3.5); }
         return a.t > W + 0.4 && !live && a.t > W + 1.0;
@@ -455,7 +455,7 @@
             c.p.copy(c.a).lerp(c.b, q);
             if (k2 >= 1) {
               c.st = 2; c.t = 0; G.fx.dust(c.g.clone().setY(c.g.y + 0.2), V(0, 1, 0), 0x18181a, 4);
-              if (hd(Pp.pos, c.b) < 2.2 && this.felt(c.g, 2.1, 2.4)) this.hit(DM.crow, 'melee', c.b);
+              this.area(() => { if (hd(Pp.pos, c.b) < 2.2 && this.felt(c.g, 2.1, 2.4)) this.hit(DM.crow, 'melee', c.b); });
             }
           } else {
             c.t += dt; c.v.set(c.v.x * 0.98, 6, c.v.z * 0.98); c.p.addScaledVector(c.v, dt);
@@ -493,7 +493,7 @@
           if (q >= 1) {
             e.done = true; b.on = false;
             const c = b.b; G.fx.dust(c.clone().setY(c.y + 0.3), V(0, 1, 0), 0xb09a60, 10);
-            if (hd(Pp.pos, c) < 2.4 && this.felt(c, 2.4, 2.2)) { this.hit(DM.straw, 'aoe', c); }
+            this.area(() => { if (hd(Pp.pos, c) < 2.4 && this.felt(c, 2.4, 2.2)) { this.hit(DM.straw, 'aoe', c); } });
             if (this.phase >= 2) { this.fireAt(c, 2.2, 4); G.fx.fireBurst && G.fx.fireBurst(c.clone().setY(c.y + 0.4), 1.6); }
             else if (this.inHall(c.x, c.z, 1)) { const [q2, r2] = BS.poolAt(c, 2.4); C().zone(q2, r2, 5, 'web', 0, { enemy: true, flat: true }); }
           }
@@ -531,7 +531,7 @@
         if (!a.land) {
           a.land = true; const c = this.pos.clone().setY(0);
           G.fx.explosion(c.clone().setY(0.3), 1.6, 0x6a5a40, { decal: false, noRing: true }); G.fx.dust(c, V(0, 1, 0), 0x6a5a40, 16); G.fx.ring(c.clone().setY(0.2), 4.6, 0xb09a60, 0.4); G.sfx.explosion(c, 1); Pp.addShake(0.6);
-          if (hd(Pp.pos, c) < 4.6 && Pp.pos.y < 2.3) { this.hit(DM.pounce, 'aoe', c); const dx = Pp.pos.x - c.x, dz = Pp.pos.z - c.z, l = Math.hypot(dx, dz) || 1; Pp.vel.x += dx / l * 9; Pp.vel.z += dz / l * 9; Pp.vel.y = Math.max(Pp.vel.y, 5); }
+          this.area(() => { if (hd(Pp.pos, c) < 4.6 && Pp.pos.y < 2.3) { this.hit(DM.pounce, 'aoe', c); const dx = Pp.pos.x - c.x, dz = Pp.pos.z - c.z, l = Math.hypot(dx, dz) || 1; Pp.vel.x += dx / l * 9; Pp.vel.z += dz / l * 9; Pp.vel.y = Math.max(Pp.vel.y, 5); } });
           if (this.phase >= 2) this.fireAt(c, 3, 3);
         }
         Object.assign(s, { hy: -0.45, pit: 0.7, hp: -0.3, lf: 0.4, rf: -0.3, lx: 0.2, rx: -0.2, fx: 0.15, fy: 0.85, fz: 0.5, fre: -1.2, fry: 0, sx: -0.6, sy: 1.0, sre: 0.4, sry: -1.2 });

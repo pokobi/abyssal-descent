@@ -217,8 +217,8 @@
     if (w.r >= maxR) { if (w.sr) { w.sr.dispose(); w.sr = null; } return true; }
     w.r += speed * dt * b.rate();
     if (w.sr) w.sr.set(w.r, 1 - Math.min(1, w.r / maxR) * 0.25);
-    const P = Pl(), d = Math.hypot(P.pos.x - c.x, P.pos.z - c.z);
-    if (!w.hit && (Math.abs(d - w.r) < 0.75 || (w.r < 1.4 && d < w.r)) && P.pos.y < 0.6) { w.hit = true; b.hit(dmg, 'aoe', c); const k = flat(P.pos.clone().sub(c)); P.vel.addScaledVector(k, 7); P.vel.y = Math.max(P.vel.y, 4); }
+    const P = Pl();
+    b.area(() => { const d = Math.hypot(P.pos.x - c.x, P.pos.z - c.z); if (!w.hit && (Math.abs(d - w.r) < 0.75 || (w.r < 1.4 && d < w.r)) && P.pos.y < 0.6) { w.hit = true; b.hit(dmg, 'aoe', c); const k = flat(P.pos.clone().sub(c)); P.vel.addScaledVector(k, 7); P.vel.y = Math.max(P.vel.y, 4); } }, w, 0, { hit: false }, 0.6);
     if (Math.random() < 0.7) { const an = Math.random() * Math.PI * 2; G.fx.sparks(V(c.x + Math.cos(an) * w.r, 0.3, c.z + Math.sin(an) * w.r), V(0, 1, 0), 2, col, 3); }
     return false;
   }
@@ -418,7 +418,7 @@
       this.face(P.pos, 1, 99); this.pose = 'rise';
       G.fx.explosion(a.c.clone().setY(0.6), 2.2, 0x6020a0, { decal: false, noRing: true }); G.vfx.nova(a.c.clone(), 2.6, 0.08, { style: 'blood', dome: false, ground: 0xff3050 }); // (= the warning circle and the hit)
       G.fx.beam(a.c.clone().setY(0.2), a.c.clone().setY(4.5), 0xe0e6ff, 0.12, 0.35); G.sfx.swing(true, 'blade'); G.sfx.explosion(a.c, 0.6);
-      if (Math.hypot(P.pos.x - a.c.x, P.pos.z - a.c.z) < 2.6 && P.pos.y < 3) { this.hit(26, 'aoe', a.c); P.vel.y = Math.max(P.vel.y, 10); }
+      this.area(() => { if (Math.hypot(P.pos.x - a.c.x, P.pos.z - a.c.z) < 2.6 && P.pos.y < 3) { this.hit(26, 'aoe', a.c); P.vel.y = Math.max(P.vel.y, 10); } });
     }
     if (a.arc === undefined) a.arc = BS.arcOf(this, this.pos, this.pos, 2.2);
     this.hY = Math.max(0, Math.sin(Math.min(1, (a.t - UP) / 0.6) * Math.PI) * a.arc);
@@ -596,7 +596,7 @@
         this.hY = 0;
         G.fx.ring(a.c.clone().setY(0.15), 2.4, 0x80d0ff, 0.35); G.fx.fireBurst ? G.fx.fireBurst(a.c.clone().setY(0.3), 1.8, 0x60b0ff) : G.fx.explosion(a.c.clone().setY(0.3), 1.5, 0x60b0ff, { decal: false });
         G.sfx.explosion(a.c, 0.5); P.addShake(0.25);
-        if (Math.hypot(P.pos.x - a.c.x, P.pos.z - a.c.z) < 2.4 && P.pos.y < 1.4) { this.hit(20, 'aoe', a.c); const k = flat(P.pos.clone().sub(a.c)); P.vel.addScaledVector(k, 8); P.vel.y = Math.max(P.vel.y, 5); }
+        const c = a.c; this.area(() => { if (Math.hypot(P.pos.x - c.x, P.pos.z - c.z) < 2.4 && P.pos.y < 1.4) { this.hit(20, 'aoe', c); const k = flat(P.pos.clone().sub(c)); P.vel.addScaledVector(k, 8); P.vel.y = Math.max(P.vel.y, 5); } });
         if (this.phase > 1) C().zone(a.c.clone(), 1.5, 3, 'fire', 5 * this.dmgScale, { enemy: true });
         a.k++; a.c = null;
         if (a.k < n) { a.st = 'wind'; a.t0 = a.t; } else { a.st = 'rec'; a.t0 = a.t; }
@@ -657,7 +657,7 @@
     } else this.pose = 'howl';
     for (const m of a.marks) if (!m.done && a.t >= m.t) {
       m.done = true; G.fx.explosion(m.c.clone().setY(0.4), 1.4, 0x60b0ff, { decal: false }); G.sfx.fire ? G.sfx.fire(m.c) : G.sfx.explosion(m.c, 0.3);
-      if (Math.hypot(P.pos.x - m.c.x, P.pos.z - m.c.z) < 1.7 && P.pos.y < 2.5) this.hit(12, 'aoe', m.c, 'fire');
+      this.area(() => { if (Math.hypot(P.pos.x - m.c.x, P.pos.z - m.c.z) < 1.7 && P.pos.y < 2.5) this.hit(12, 'aoe', m.c, 'fire'); });
     }
     return a.t > dur && a.marks.every((m) => m.done) && a.t > dur + 1.1;
   }
@@ -849,7 +849,7 @@
     }
     for (const bm of a.bombs) if (!bm.done && a.t >= bm.t) {
       bm.done = true; G.fx.explosion(bm.c.clone().setY(0.5), 2, 0xffa050, { decal: true }); G.sfx.explosion(bm.c, 0.7); P.addShake(0.2);
-      if (Math.hypot(P.pos.x - bm.c.x, P.pos.z - bm.c.z) < 2.4 && P.pos.y < 2.5) { this.hit(18, 'explosion', bm.c); const k = flat(P.pos.clone().sub(bm.c)); P.vel.addScaledVector(k, 8); P.vel.y = Math.max(P.vel.y, 5); }
+      this.area(() => { if (Math.hypot(P.pos.x - bm.c.x, P.pos.z - bm.c.z) < 2.4 && P.pos.y < 2.5) { this.hit(18, 'explosion', bm.c); const k = flat(P.pos.clone().sub(bm.c)); P.vel.addScaledVector(k, 8); P.vel.y = Math.max(P.vel.y, 5); } });
     }
     if (f >= 1 && !a.landed) { a.landed = true; this.hY = 0; G.fx.dust(this.pos, V(0, 1, 0), 0x8a7a60, 10); G.sfx.impact(this.pos.clone().setY(0.5), 'metal'); }
     return a.landed && a.bombs.every((bm) => bm.done) && a.t > 0.4 + air + 0.3;
@@ -958,7 +958,7 @@
       p.done = true;
       G.fx.lightning(p.c.clone().add(V(U.rand(-2, 2), 20, U.rand(-2, 2))), p.c.clone().setY(0.1), 0xd0f0ff); G.fx.strike(p.c.clone(), 0xc8e8ff, true);
       G.fx.flash(p.c.clone().setY(1), 0xc0e0ff, 60, 0.2, 14); G.fx.ring(p.c.clone().setY(0.15), 2.5, 0xa0e0ff, 0.3); G.sfx.zap(p.c); G.sfx.thunder && G.sfx.thunder(0); P.addShake(0.3);
-      if (Math.hypot(P.pos.x - p.c.x, P.pos.z - p.c.z) < 2.5 && P.pos.y < 3.5) this.hit(16, 'aoe', p.c, 'shock');
+      this.area(() => { if (Math.hypot(P.pos.x - p.c.x, P.pos.z - p.c.z) < 2.5 && P.pos.y < 3.5) this.hit(16, 'aoe', p.c, 'shock'); });
     }
     const over = a.pts.length >= n && a.pts.every((p) => p.done);
     if (over) this.charging = false;
@@ -996,7 +996,7 @@
       G.fx.explosion(a.c.clone().setY(0.4), 2.6, 0x80c8ff, { decal: false }); G.fx.ring(a.c.clone().setY(0.15), 3.8, 0xc0e8ff, 0.4); G.fx.flash(a.c.clone().setY(1), 0xa0d8ff, 70, 0.25, 16);
       for (let i = 0; i < 5; i++) { const an = i / 5 * Math.PI * 2; G.fx.lightning(a.c.clone().setY(0.3), a.c.clone().add(V(Math.cos(an) * 3.8, 0.2, Math.sin(an) * 3.8)), 0xc0e8ff); } // (out to the 3.8 m it hurts)
       G.sfx.explosion(a.c, 1); G.sfx.zap(a.c); P.addShake(0.5);
-      if (Math.hypot(P.pos.x - a.c.x, P.pos.z - a.c.z) < 3.8 && P.pos.y < 2) { this.hit(24, 'aoe', a.c, 'shock'); const k = flat(P.pos.clone().sub(a.c)); P.vel.addScaledVector(k, 10); P.vel.y = Math.max(P.vel.y, 6); }
+      this.area(() => { if (Math.hypot(P.pos.x - a.c.x, P.pos.z - a.c.z) < 3.8 && P.pos.y < 2) { this.hit(24, 'aoe', a.c, 'shock'); const k = flat(P.pos.clone().sub(a.c)); P.vel.addScaledVector(k, 10); P.vel.y = Math.max(P.vel.y, 6); } });
       a.t1 = a.t;
     }
     this.pose = 'slump';
@@ -1037,7 +1037,7 @@
     for (const L of a.legs) if (!L.done && a.t >= L.t) {
       L.done = true; G.fx.endTeleLine(L.tele);
       G.fx.lightning(L.a.clone().setY(0.6), L.b.clone().setY(0.6), 0xd0f0ff); G.fx.lightning(L.a.clone().setY(1.6), L.b.clone().setY(1.6), 0xb0e0ff); G.vfx.ray(0x90d8ff, 0xe8f8ff, 0.7).set(L.a.clone().setY(1.25), L.b.clone().setY(1.25), 1.0, 1.25); G.sfx.zap(L.b);
-      if (segDist(P.pos, L.a, L.b) < 1.0 + 0.4 && P.pos.y < 2.5) this.hit(14, 'aoe', this.pos.clone(), 'shock');
+      this.area(() => { if (segDist(P.pos, L.a, L.b) < 1.0 + 0.4 && P.pos.y < 2.5) this.hit(14, 'aoe', this.pos.clone(), 'shock'); });
     }
     const done = a.k >= legs && a.legs.every((L) => L.done);
     if (done) this.wantY = 3.4;

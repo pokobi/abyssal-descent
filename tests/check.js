@@ -92,7 +92,7 @@ const T = {
   armor_main: ['tests/armor_main_test.js'],
   descent: ['tests/coop/descent_lobby_test.js'],
   net_split: ['tests/coop/net_split_test.js'],
-  comein: ['tests/coop/comein_test.js'], hits: ['tests/coop/hits_test.js'], fbsync: ['tests/coop/fbsync_test.js'], fboss_hits: ['tests/coop/fboss_hits_test.js'], hunt_hits: ['tests/coop/hunt_hits_test.js'], boss_through: ['tests/coop/boss_through_test.js'], hunt_logic: ['tests/hunt_logic_test.js'], boss_height: ['tests/boss_height_test.js'], reach: ['tests/reach_test.js'], bossgate: ['tests/bossgate_test.js'],
+  comein: ['tests/coop/comein_test.js'], hits: ['tests/coop/hits_test.js'], fbsync: ['tests/coop/fbsync_test.js'], fboss_hits: ['tests/coop/fboss_hits_test.js'], hunt_hits: ['tests/coop/hunt_hits_test.js'], boss_through: ['tests/coop/boss_through_test.js'], boss_mark: ['tests/coop/boss_mark_test.js'], hunt_logic: ['tests/hunt_logic_test.js'], boss_height: ['tests/boss_height_test.js'], reach: ['tests/reach_test.js'], bossgate: ['tests/bossgate_test.js'],
   friends: ['tests/coop/friends_test.js'], invite_door: ['tests/coop/invite_door_test.js'], entry: ['tests/coop/entry_test.js'], coop_resume: ['tests/coop/resume_test.js'],
   alone: ['tests/coop/alone_test.js'], ping: ['tests/coop/ping_test.js'],
   clean: ['tests/clean_test.js'],
@@ -372,6 +372,7 @@ const MAP = [
   [/^js\/fboss_\w+\.js$|^js\/coop\/(host|client|fxsync)\.js$|^tests\/coop\/(fbsync|fboss_hits)_test\.js$/, ['fbsync', 'fboss_hits']],
   [/^js\/(hunt|huntup|bosses4|bosses5\w?|bosses7)\.js$|^js\/coop\/(host|client)\.js$|^tests\/coop\/hunt_hits_test\.js$/, ['hunt_hits']],
   [/^js\/(fboss_\w+|huntup|bosses|bosses4|bosses5|bosses7)\.js$|^js\/coop\/host\.js$|^tests\/coop\/boss_through_test\.js$/, ['boss_through']], // (a guardian's swing or rush through everyone in its way: Boss.each)
+  [/^js\/(fboss_\w+|huntup|bosses\d?)\.js$|^js\/coop\/(host|client)\.js$|^tests\/coop\/boss_mark_test\.js$/, ['boss_mark']], // (its slams, shocks and marks take everyone in them: Boss.area)
   [/^js\/(hunt|huntup|bosses4|bosses5\w?|bosses7)\.js$|^tests\/hunt_logic_test\.js$/, ['hunt_logic']],
   // (how high the blows go: the judge and its plinths, leaps under low roofs, the great foes and one on a floor over theirs)
   [/^js\/(huntup|hunt|fboss_sanctum|world|enemies|bosses)\.js$|^tests\/reach_test\.js$/, ['reach']],

@@ -562,8 +562,12 @@
       if (e && e.alive) return e;
       return { pos: V(+ai[1] || 0, P.pos.y, +ai[2] || 0), radius: +ai[3] || 0.5, def: { name: n || '' }, isEnemy: true, alive: false };
     };
+    // (j: a shock over the floor, jumped by whose feet are higher than that. The host struck where it last heard you were: over it on your own page
+    // as it gets there, or on your way up, you have jumped it - and are not thrown by it, the kick that comes after)
+    let hopped = false;
     K.handlers.dmg = function (m) {
       if (!Number.isFinite(+m.a) || !(+m.a >= 0)) return;
+      hopped = Number.isFinite(m.j) && !P.grounded && (P.pos.y > m.j || P.vel.y > 2); if (hopped) return;
       const d = C.damagePlayer(+m.a, { src: m.s, elem: m.e, el: m.l || undefined, fixed: !!m.f, pos: K.v3(m.p), attacker: striker(m.ai, m.n), blW: m.w || m.n, blA: m.k, tl: m.tl });
       // (how much of a blow this one's armour lets through, said when it changes: what a foe that drinks its blood takes from it on the host - host.js.
       // More than the blow itself when the frenzy and a weakness add to it: x2.5 and a grenadier's x1.2 close by go past 3)
@@ -579,7 +583,7 @@
     };
     K.handlers.gvw = function (m) { const e = reps.get(m.n), D = G.Depth; if (e && e.alive && D && !P.dead) e._gw = D.gravShow(e); }; // (a gravity pull's warning, depth.js; the pull itself comes as pfx)
     // (q: its number, said back with one's own place - core.js sendSelf - so that the host knows it is in it: host.js countFx)
-    K.handlers.kick = function (m) { if (m.q) K._fxq = m.q; P.vel.x += m.v[0]; P.vel.y += m.v[1]; P.vel.z += m.v[2]; };
+    K.handlers.kick = function (m) { if (m.q) K._fxq = m.q; if (m.j !== undefined && hopped) return; P.vel.x += m.v[0]; P.vel.y += m.v[1]; P.vel.z += m.v[2]; };
     // what a foe did to you besides the damage: grabs, pulls, slows, being thrown off a grapple
     K.handlers.pfx = function (m) {
       const o = m.o; if (m.q) K._fxq = m.q;

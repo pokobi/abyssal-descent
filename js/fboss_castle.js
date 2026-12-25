@@ -520,7 +520,7 @@
         for (const q of a.pass || []) if (!q.done && t >= q.at) {
           q.done = true; G.sfx.whoosh(1, 0.7); G.sfx.monster && G.sfx.monster(q.c, 'screech', 0.25, 2.0);
           G.fx.dust(q.c.clone().setY(q.c.y + 0.3), V(0, 1, 0), 0x8a7a68, 8); G.fx.sparks(q.c.clone().setY(q.c.y + 0.8), null, 6, 0xd8c8a8, 3);
-          if (hd(P.pos, q.c) < R + 0.2 && this.felt(q.c, R, 3)) this.hit(DM.hawk, 'melee', q.c.clone());
+          this.area(() => { if (hd(P.pos, q.c) < R + 0.2 && this.felt(q.c, R, 3)) this.hit(DM.hawk, 'melee', q.c.clone()); });
         }
         if (i >= n) {
           if (!this.hawkHome) { this.hawkHome = true; }

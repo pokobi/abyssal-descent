@@ -103,6 +103,7 @@
     const MUCH_V = (a) => a[0] * a[0] + a[1] * a[1] + a[2] * a[2] > 1, MUCH_P = (a) => Math.abs(a[0]) + Math.abs(a[1]) + Math.abs(a[2]) > 0.05;
     // (what a blow aimed at a guest does to the host besides: worked out once the host is itself again)
     let later = [];
+    const settle = () => { if (later.length) { const l = later; later = []; for (const f of l) { try { f(); } catch (e) { console.error(e); } } } };
     function withTarget(rp, fn, ghost) {
       tv0.copy(P.pos); tv1.copy(P.vel);
       const cr0 = P.crouching, wet0 = P.inWater, d0 = P.dead, w = G.world, nd = w.ndist, smk = P.smokeT, inv = P.stats.invis, gr = P.grapple.state, pile = P.pileState, gnd = P.grounded, stS = P.st.slow, stL = P.st.slowLv, stK = P.st.shock, pd = P.pullDir;
@@ -136,7 +137,7 @@
         if (dp) put('dp', dp);
         if (o && !ghost) K.send({ t: 'pfx', o, q: o.dp ? oweFx(rp, { p: o.dp }) : undefined }, rp.id);
         K.swap = null; K.ghost = false; w.ndist = nd; P.pos.copy(tv0); P.vel.copy(tv1); P.dead = d0; P.smokeT = smk; P.stats.invis = inv; P.grounded = gnd; P.crouching = cr0; P.inWater = wet0; P.temps = tp;
-        if (later.length) { const l = later; later = []; for (const f of l) { try { f(); } catch (e) { console.error(e); } } }
+        settle();
       }
     }
     // (a gravity pull's warning: on the screen of the one it is for, depth.js)
@@ -184,15 +185,30 @@
       const now = m.by.get(id) || {}; for (const k in own) o[k] = k in now && !(c && WAY[k] && last !== c - 1) ? now[k] : own[k];
       m.at = id;
     };
-    BS.Boss.prototype.each = function (o, n, own, fn, o2, own2) {
+    // (area: a blow that takes a piece of ground, looked at by its shape. The one it goes for has all of it, anyone else in it K.BESIDE of it - hurtPlayer
+    // below, by b._part: k, how much; low, h: over what height it is jumped, and how high their feet are. b.aside: the floor it is aimed at, while
+    // it is somebody else's turn, bosses.js over. One aimed at a mercenary, or at one of yours, has the players who stand in it too)
+    K.BESIDE = 0.6;
+    const round = (b, fn, o, n, own, o2, own2, area, low) => {
+      const u = b.hu, H = G.Hunt, st = BS.swapMerc || (u && H.swapT) || null;
       // (at a mercenary, a decoy, one of yours: as alone, it is theirs only)
-      if (!K.live || BS.swapMerc || (this.hu && G.Hunt.swapT)) return fn();
-      const b = this, u = b.hu, H = G.Hunt, sw = K.swap, me = sw ? sw.id : 0, m = worn(o, n, me), m2 = o2 && worn(o2, 0, me), c = m.c, c2 = m2 && m2.c;
-      const as = (id, turn) => { wear(o, m, own, id, turn && c); if (m2) wear(o2, m2, own2, id, turn && c2); };
-      as(me, true); fn();
-      const rest = alivePlayers().filter((rp) => rp !== sw && !arrSafe(rp)); if (!rest.length && !sw) return;
+      if (!K.live || (st && (!area || st.decoy))) return fn();
+      const sw = K.swap, me = st ? 'm' : sw ? sw.id : 0, m = o && worn(o, n, me), m2 = o2 && worn(o2, 0, me), c = m && m.c, c2 = m2 && m2.c, y = area ? b.floorOf(99) : 0;
+      const as = (id, turn) => { if (m) wear(o, m, own, id, turn && c); if (m2) wear(o2, m2, own2, id, turn && c2); };
+      const part = (k, f, lo) => {
+        if (!area) return f();
+        const q = b._part, a = b.aside, t = K.swap, x = P.vel.x, vy = P.vel.y, z = P.vel.z; b.aside = k < 1 ? { y } : undefined;
+        const w = b._part = { k, low: lo, h: lo === undefined ? 0 : b.over(99) };
+        try { f(); } finally { b._part = q; b.aside = a; }
+        // (thrown by a shock that is jumped: with the word that says how high, as the blow is - so whoever is over it on their own page is not)
+        if (w.j === undefined || !t || K.ghost || (u && u.miss)) return;
+        const v = [r2(P.vel.x - x), r2(P.vel.y - vy), r2(P.vel.z - z)]; P.vel.set(x, vy, z);
+        if (v[0] || v[1] || v[2]) K.send({ t: 'kick', v, q: oweFx(t, { v }), j: w.j }, t.id);
+      };
+      as(me, true); part(1, fn, st ? undefined : low);
+      const rest = alivePlayers().filter((rp) => (st || rp !== sw) && !arrSafe(rp)); if (!rest.length && !sw && !st) return;
       // (what their floor keeps from them, huntup.js, leaves them where they are too)
-      const look = () => { bv.copy(P.vel); if (u) u.miss = false; fn(); if (u && u.miss) P.vel.copy(bv); };
+      const look = () => { bv.copy(P.vel); if (u) u.miss = false; part(K.BESIDE, fn, low); if (u && u.miss) P.vel.copy(bv); };
       const one = (id, run) => {
         const miss = u && u.miss, st = b._stood, sx = b._sx, sz = b._sz; as(id, true); b._sx = NaN;
         try { run(); } finally { as(me); if (u) u.miss = miss; b._stood = st; b._sx = sx; b._sz = sz; }
@@ -200,15 +216,17 @@
       // (a blow on one of them does not shake the host's screen)
       const still = (f) => { const own = Object.prototype.hasOwnProperty.call(P, 'addShake'), s = P.addShake; P.addShake = () => {}; try { f(); } finally { if (own) P.addShake = s; else delete P.addShake; } };
       const guests = (f) => { for (const rp of rest) if (!rp.dead && K.players.get(rp.id) === rp) one(rp.id, () => withTarget(rp, () => still(f))); };
-      if (!sw) { if (u) H.really(() => guests(() => H.within(look))); else guests(look); return; }
-      const on = u ? H.again() : (f) => f(), out = (f) => (G.FoeMoves && G.FoeMoves.mirror ? G.FoeMoves.mirror(f) : f());
-      later.push(() => { if (b.dead) return; out(() => { if (!P.dead && !hostSafe()) one(0, () => on(look)); guests(() => on(look)); }); });
+      if (!sw && !st) { if (u) H.really(() => guests(() => H.within(look))); else guests(look); return; }
+      const on = u ? H.again() : (f) => f(), out = (f) => (G.FoeMoves && G.FoeMoves.mirror ? G.FoeMoves.mirror(f) : f()), act = b.act;
+      later.push(() => {
+        if (b.dead) return;
+        // (its move may have ended with the blow: how high a floor it gets to is that move's)
+        const now = b.act; if (area) b.act = act;
+        try { out(() => { if (!P.dead && !hostSafe()) one(0, () => on(look)); guests(() => on(look)); }); } finally { if (area) b.act = now; }
+      });
     };
-    // (its own blast on top of such a blow: hurtPlayer below asks who has had the blow)
-    BS.Boss.prototype.but = function (o, had, fn) {
-      this._had = (id) => { const m = WORN.get(o), q = !m || m.at === id ? o : m.by.get(id); return !!q && !!had(q); };
-      try { return fn(); } finally { this._had = null; }
-    };
+    BS.Boss.prototype.each = function (o, n, own, fn, o2, own2) { return round(this, fn, o, n, own, o2, own2); };
+    BS.Boss.prototype.area = function (fn, o, n, own, low, o2, own2) { return round(this, fn, o, n || 0, own, o2, own2, true, low); };
     // ---------------- foes go for whoever is nearest (a little stickiness so they do not flip between two) ----------------
     // (one in the lift chamber who has never stepped out of it is nobody's to go for: coop/arrival.js, arrival.js)
     const arrSafe = (rp) => !!(K.arrSafe && K.arrSafe(rp)), hostSafe = () => !!(G.Arrival && G.Arrival.mine());
@@ -274,7 +292,7 @@
       // weakness to one close by, thorns on it)
       const ai = a && a.pos && !a.isPlayer ? [a._nid != null ? a._nid : -1, r2(a.pos.x), r2(a.pos.z), r2(a.radius || 0.5)] : undefined;
       const bl = G.Blame.of(i, i.src || 'melee'); // (whose blow and what: worked out here, where the foe is)
-      K.send({ t: 'dmg', a: r2(amount), s: i.src, e: i.elem, l: i.el || (i.src !== 'dot' && i.src !== 'react' && a && a.elAtk) || undefined, f: i.fixed ? 1 : 0, p: i.pos ? [r2(i.pos.x), r2(i.pos.y), r2(i.pos.z)] : null, n: a && a.def ? a.def.name : null, ai, w: bl.who || undefined, k: bl.what, tl: K.tollOf(i) }, rp.id);
+      K.send({ t: 'dmg', a: r2(amount), s: i.src, e: i.elem, l: i.el || (i.src !== 'dot' && i.src !== 'react' && a && a.elAtk) || undefined, f: i.fixed ? 1 : 0, p: i.pos ? [r2(i.pos.x), r2(i.pos.y), r2(i.pos.z)] : null, n: a && a.def ? a.def.name : null, ai, w: bl.who || undefined, k: bl.what, tl: K.tollOf(i), j: K.hopY }, rp.id);
       // (what the guest is taken to have lost: the blow as its armour lets it through, by the share it last said - a foe that drinks blood heals by that)
       return amount * (rp.tk >= 0 ? rp.tk : 1);
     };
@@ -291,7 +309,7 @@
     // (a blow that has hold of whoever it caught: carried in an arm, drawn in on a chain or a tongue. b._cpRp: the guest it was last run for,
     // null - the host)
     const holds = (b) => !!((b.act && (b.act.held || b.act.pulled > 0)) || (b.grab && b.grab.held));
-    const runFor = (b, rp, dt, ghost) => { b._cpRp = rp || null; return rp ? withTarget(rp, () => bu.call(BS, dt), ghost) : bu.call(BS, dt); };
+    const runFor = (b, rp, dt, ghost) => { b._cpRp = rp || null; if (rp) return withTarget(rp, () => bu.call(BS, dt), ghost); try { return bu.call(BS, dt); } finally { settle(); } }; // (settle: what a blow at the mercenary left to be looked at, round)
     const lost = (rp) => rp.dead || K.players.get(rp.id) !== rp;
     BS.update = function (dt) {
       const b = BS.active;
@@ -325,22 +343,25 @@
     };
     const hp = BS.Boss.prototype.hurtPlayer;
     BS.Boss.prototype.hurtPlayer = function (dmg, src, pos, elem) {
-      const sw = K.swap;
+      const sw = K.swap, q = this._part;
+      if (K.live && q) {
+        // (looked at by its shape: whoever else is in it has their own turn. A shock that is jumped goes with how high their feet are to be for that: client.js)
+        if (sw && q.low !== undefined) q.j = K.hopY = r2(P.pos.y - q.h + q.low);
+        try { return hp.call(this, q.k < 1 ? dmg * q.k : dmg, src, pos, elem); } finally { K.hopY = undefined; }
+      }
       hp.call(this, dmg, src, pos, elem);
       if (!K.live || !pos || this.dead || (src !== 'aoe' && src !== 'explosion')) return;
       // (a great foe's: what a decoy took catches nobody beside it, as alone; nor anyone under the floor it is struck on, huntup.js)
       if (this.hu && G.Hunt.swapT && G.Hunt.swapT.decoy) return;
       const fl = this.hu ? (this.hu.s || 0) - G.Hunt.LEV - 0.1 : -Infinity;
       const a0 = this.parts[0] && this.parts[0].pos ? this.parts[0] : this, ai = [-1, r2(a0.pos.x), r2(a0.pos.z), r2(a0.radius || 0.5)];
-      // (had: whom the blow it comes on top of has struck already. That is known for the others once the host is itself again: each above)
-      const had = this._had || (() => false), splash = () => { for (const rp of alivePlayers()) {
-        if (rp === sw || arrSafe(rp) || rp.to.y < fl || had(rp.id)) continue;
-        if (Math.hypot(rp.to.x - pos.x, rp.to.z - pos.z) < BS.SPLASH_R && Math.abs(rp.to.y - pos.y) < 4) K.send({ t: 'dmg', a: r2(dmg * this.dmgScale * 0.6), s: src, e: elem, p: [r2(pos.x), r2(pos.y), r2(pos.z)], n: this.def.name, ai, w: this.def.name, k: G.Blame.now(this.parts[0]) || undefined, tl: K.tollOf({ attacker: this.parts[0] }) }, rp.id);
-      } };
-      if (sw && this._had) later.push(splash); else splash();
+      for (const rp of alivePlayers()) {
+        if (rp === sw || arrSafe(rp) || rp.to.y < fl) continue;
+        if (Math.hypot(rp.to.x - pos.x, rp.to.z - pos.z) < BS.SPLASH_R && Math.abs(rp.to.y - pos.y) < 4) K.send({ t: 'dmg', a: r2(dmg * this.dmgScale * K.BESIDE), s: src, e: elem, p: [r2(pos.x), r2(pos.y), r2(pos.z)], n: this.def.name, ai, w: this.def.name, k: G.Blame.now(this.parts[0]) || undefined, tl: K.tollOf({ attacker: this.parts[0] }) }, rp.id);
+      }
       if (sw && !K.swapDead && tv0.y >= fl && Math.hypot(tv0.x - pos.x, tv0.z - pos.z) < BS.SPLASH_R && Math.abs(tv0.y - pos.y) < 4) {
-        const a = dmg * this.dmgScale * 0.6, by = this.parts[0], at = pos.clone(), blA = G.Blame.now(by) || undefined;
-        later.push(() => { if (!had(0)) dp.call(C, a, { src, attacker: by, pos: at, elem, blA }); });
+        const a = dmg * this.dmgScale * K.BESIDE, by = this.parts[0], at = pos.clone(), blA = G.Blame.now(by) || undefined;
+        later.push(() => dp.call(C, a, { src, attacker: by, pos: at, elem, blA }));
       }
     };
     // a guardian is built the same on both sides, then its pose is sent out node by node

@@ -110,7 +110,7 @@
       if (this.dead) return;
       if (BS.swapMerc) { BS.hurtMerc(BS.swapMerc, dmg * this.dmgScale, elem); return; }
       C.damagePlayer(dmg * this.dmgScale, { src: src || 'melee', attacker: this.parts[0], pos: pos || this.pos.clone(), elem });
-      const mc = (src === 'aoe' || src === 'explosion') && pos && BS.mercOf();
+      const mc = !this.aside && (src === 'aoe' || src === 'explosion') && pos && BS.mercOf();
       if (mc && Math.hypot(mc.ent.pos.x - pos.x, mc.ent.pos.z - pos.z) < BS.SPLASH_R && Math.abs(mc.ent.pos.y - pos.y) < 4) BS.hurtMerc(mc, dmg * this.dmgScale * 0.6, elem);
     }
     // A swing or a rush of its body looked at against whoever it goes for: fn, where it is now and whether they are in its way. Where there are
@@ -119,8 +119,10 @@
     // marks begin anew with the next (o2, own2: marks on a second one). What fn reads of the weapon is to be held outside it: it may be run
     // again as the step ends
     each(o, n, own, fn) { fn(); }
-    // a blast that comes on top of such a blow (fn): not for those whose marks on o say (had) that the blow has had them
-    but(o, had, fn) { fn(); }
+    // A blow that takes a piece of ground - a slam, a shock running out over it, something let fall, a mark on the floor. fn: whether they are in
+    // it, by its own shape, and what it does to them. Where there are more in the hall, each of them is looked at in turn; those it does not go for
+    // have a part of it. o, n, own: as in each, for what lasts longer than the one moment (a shock: each once); low: how high their feet clear it
+    area(fn, o, n, own, low, o2, own2) { fn(); }
     playerDistH() { return Math.hypot(P.pos.x - this.pos.x, P.pos.z - this.pos.z); }
     // every summoned gimmick of one batch broken by the player (ward-eyes, egg sacs, shadow clones, abyss wedges, crystals...): the guardian itself
     // loses GIMMICK_PCT of its max health. It never finishes the guardian off (that stays with the player's own blows, so phase changes keep working).
@@ -351,8 +353,7 @@
         w.r += dt * 16 * sp;
         w.sr.set(w.r, 1 - Math.max(0, w.r - 20) / 14 * 0.25);
         if (Math.random() < 0.8) { const an = Math.random() * 6.28; G.fx.dust(V(this.pos.x + Math.cos(an) * w.r, 0.1, this.pos.z + Math.sin(an) * w.r), V(0, 1, 0), 0x8a7a60, 1); }
-        const d = this.playerDistH();
-        if (!a.hitP && Math.abs(d - w.r) < 0.8 && P.pos.y < 0.6) { a.hitP = true; this.hurtPlayer(32, 'aoe'); P.vel.y = 6; }
+        this.area(() => { const d = this.playerDistH(); if (!a.hitP && Math.abs(d - w.r) < 0.8 && P.pos.y < 0.6) { a.hitP = true; this.hurtPlayer(32, 'aoe'); P.vel.y = 6; } }, a, 0, { hitP: false }, 0.6);
         if (w.r > 34) { w.sr.dispose(); this.act = null; this.noTurnT = 2.4 / sp; this.cd = U.rand(1.5, 2.5) / sp; }
       } else if (a.k === 'sweep') {
         const wind = BS.slow(1.0 / sp);
@@ -950,7 +951,7 @@
         if (this.stateT <= 0) {
           this.pos.y = 0; this.state = 'ground'; this.groundT = 16 / sp; this.cd = 1.5;
           G.sfx.explosion(this.pos, 1.4); G.fx.dust(this.pos, V(0, 1, 0), 0x7a6a50, 24); P.addShake(0.6);
-          if (this.playerDistH() < 5) this.hurtPlayer(36, 'aoe');
+          this.area(() => { if (this.playerDistH() < 5) this.hurtPlayer(36, 'aoe'); });
           // fail to break eggs -> remaining hatch now
           for (const e of this.eggs) if (e.alive) this.hatch(e);
         }
@@ -977,7 +978,7 @@
         if (a.t < wind) return;
         const k = Math.min(1, (a.t - wind) / dur);
         this.pos.lerpVectors(a.from, a.to, k); this.pos.y = Math.sin(k * Math.PI) * a.to.arc;
-        if (k >= 1 && !a.hit) { a.hit = true; this.pos.y = 0; G.sfx.explosion(this.pos, 1.2); G.fx.dust(this.pos, V(0, 1, 0), 0x7a6a50, 20); P.addShake(0.5); if (this.playerDistH() < 5) this.hurtPlayer(32, 'aoe'); }
+        if (k >= 1 && !a.hit) { a.hit = true; this.pos.y = 0; G.sfx.explosion(this.pos, 1.2); G.fx.dust(this.pos, V(0, 1, 0), 0x7a6a50, 20); P.addShake(0.5); this.area(() => { if (this.playerDistH() < 5) this.hurtPlayer(32, 'aoe'); }); }
         if (a.t > wind + dur + 0.5) { this.act = null; this.cd = 1.2; }
       } else if (a.k === 'web') {
         if (a.t > 0.5 && !a.done) { a.done = true; this.shootWeb(this.phase >= 2 ? 5 : 3); }
@@ -1065,7 +1066,8 @@
   // That floor's height, where a blow that gets up to `up` reaches it; else 0
   Boss.prototype.floorOf = function (up) { const s = underOf(this); return s <= lowOf(this, up) + 0.05 ? s : 0; };
   // How far their feet are over the floor a shock runs along (Infinity: they stand where it does not get)
-  Boss.prototype.over = function (up) { const s = underOf(this); return s > lowOf(this, up) + 0.05 ? Infinity : P.pos.y - s; };
+  // (aside: one beside the one it goes for. It runs over the hall's floor and over that one's, not on top of some other block)
+  Boss.prototype.over = function (up) { const s = underOf(this); if (this.aside && Math.abs(s - this.aside.y) > 0.1) return P.pos.y; return s > lowOf(this, up) + 0.05 ? Infinity : P.pos.y - s; };
   // The floor a low swing goes round over: theirs, as it is 0.3 s before it comes (W: when it does, on the attack's clock). And whether they
   // are at its height: their feet lower than h over that floor, and they not down off it, under the swing
   Boss.prototype.swingY = function (a, W) { if (a.fy === undefined || a.t < W - 0.3 * (this.atkRate || this.rate).call(this)) a.fy = this.floorOf(); return a.fy; };

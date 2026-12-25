@@ -516,7 +516,7 @@
           a.done = true; const Pp = Pl(), c = a.c;
           G.fx.explosion(c.clone().setY(0.3), 1.8, 0x7a5a3a, { decal: false, noRing: true }); G.fx.debris(c.clone().setY(0.4), (G.world.mats && G.world.mats.rock) || this.M.bone, 10, 0.25, 8);
           G.fx.ring(c.clone().setY(0.15), R, 0xc0a080, 0.4); G.sfx.explosion(c, 1.1); Pp.addShake(0.6);
-          if (hd(Pp.pos, c) < R + 0.3 && this.over() < 2.2) { this.hit(DM.rear, 'aoe', c); Pp.vel.y = Math.max(Pp.vel.y, 6); }
+          this.area(() => { if (hd(Pp.pos, c) < R + 0.3 && this.over() < 2.2) { this.hit(DM.rear, 'aoe', c); Pp.vel.y = Math.max(Pp.vel.y, 6); } });
         }
         return a.t > W + 0.95;
       }
@@ -554,7 +554,7 @@
         }
         for (const v of a.vol) if (!v.done && a.t >= v.T) {
           v.done = true; G.fx.dust(v.c.clone().setY(v.c.y + 0.2), V(0, 1, 0), DUST, 4); G.sfx.impact(v.c, 'wood');
-          if (hd(Pp.pos, v.c) < 2.1 && this.felt(v.c, 2.1, 2.6)) this.hit(DM.arrow, 'aoe', v.c);
+          this.area(() => { if (hd(Pp.pos, v.c) < 2.1 && this.felt(v.c, 2.1, 2.6)) this.hit(DM.arrow, 'aoe', v.c); });
         }
         const over = a.fell ? a.t > a.fell + 1.4 : a.t > RAISE + DUR + 0.4;
         return over && a.vol.every((v) => v.done);
@@ -589,7 +589,7 @@
             this.mark(aim, 1.9, T * this.atkRate(), 0xff5030, 2.4); G.sfx.whoosh(0.7, 0.8);
           }
         } else { this.J.jav.visible = false; Object.assign(s, { yaw: yaw * 0.6, pit: 0.2, gx: -0.2, gy: 1.4, gz: 0.4, ry: yaw, re: 0.1 }); }
-        for (const l of a.land) if (!l.done && a.t >= l.T) { l.done = true; G.fx.dust(l.c.clone().setY(l.c.y + 0.2), V(0, 1, 0), DUST, 5); G.sfx.impact(l.c, 'wood'); if (hd(Pp.pos, l.c) < 1.9 && this.felt(l.c, 1.9, 2.4)) this.hit(DM.jav, 'aoe', l.c); }
+        for (const l of a.land) if (!l.done && a.t >= l.T) { l.done = true; G.fx.dust(l.c.clone().setY(l.c.y + 0.2), V(0, 1, 0), DUST, 5); G.sfx.impact(l.c, 'wood'); this.area(() => { if (hd(Pp.pos, l.c) < 1.9 && this.felt(l.c, 1.9, 2.4)) this.hit(DM.jav, 'aoe', l.c); }); }
         return a.thrown >= n && a.land.every((l) => l.done) && a.t > W + (n - 1) * CY + 0.4;
       }
       // 連撃 (on foot): three blows, each with a lunge - right to left, left to right, then brought down overhead (back off)

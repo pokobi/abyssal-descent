@@ -827,14 +827,14 @@
             this.hookMode = 'pin'; this.hookPin.copy(this.hookP).setY(a.c.y + HOOK_H + 0.05); a.hitT = a.t;
             const c = a.c; FX().explosion(V(c.x, c.y + 0.4, c.z), 2.4, 0xffa060, { decal: false, noRing: true }); VX().nova(c.clone().setY(0), 9, 0.55 / this.atkRate(), { style: 'shock', dome: false, ground: 0xffc080, lin: true, hw: 0.8 });
             FX().dust(c, YV, 0x7a6a50, 18); FX().sparks(V(c.x, c.y + 0.5, c.z), null, 16, 0xffd8a8, 9); sfx('impact', c.clone(), 'metal'); sfx('stoneGrind', c.clone(), 0.6); Pl().addShake(Math.max(0.15, 0.7 - hd(P.pos, c) * 0.03));
-            if (hd(P.pos, c) < a.r && this.felt(c, a.r, 2.6)) { this.hit(a.dmg, 'aoe', c.clone(), null); const kd = T1.copy(P.pos).sub(c).setY(0).normalize(); P.vel.addScaledVector(kd, 10); P.vel.y = Math.max(P.vel.y, 5); a.hitP = true; }
+            this.area(() => { if (hd(P.pos, c) < a.r && this.felt(c, a.r, 2.6)) { this.hit(a.dmg, 'aoe', c.clone(), null); const kd = T1.copy(P.pos).sub(c).setY(0).normalize(); P.vel.addScaledVector(kd, 10); P.vel.y = Math.max(P.vel.y, 5); a.hitP = true; } }, a, 0, { hitP: false, ring: 0 });
             if (this.phase >= 3) { const [q, r] = BS.poolAt(c, 2.6); C().zone(q, r, 2.6, 'shock', NUM.dmg.puddle * this.dmgScale, { enemy: true, elem: 'volt', interval: 0.4, flat: true }); }
           }
           return a.t > W + 2.5;
         }
         // the ring of the blow along the floor (jump it)
         const s = a.t - a.hitT, rf = 9 * Math.min(1, s / 0.55);
-        if (!a.ring && s < 0.6) { const d = hd(P.pos, a.c); if (!a.hitP && d > a.r && Math.abs(d - rf) < 0.8 && this.over() < 0.6) { a.ring = 1; this.hit(NUM.dmg.hookRing, 'aoe', a.c.clone(), null); P.vel.y = Math.max(P.vel.y, 3); } }
+        if (s < 0.6) this.area(() => { const d = hd(P.pos, a.c); if (!a.ring && !a.hitP && d > a.r && Math.abs(d - rf) < 0.8 && this.over() < 0.6) { a.ring = 1; this.hit(NUM.dmg.hookRing, 'aoe', a.c.clone(), null); P.vel.y = Math.max(P.vel.y, 3); } }, a, 0, { hitP: false, ring: 0 }, 0.6);
         if (s > 1.0) { this.hookMode = 'hang'; T.hookL = 2.4; }
         if (Math.random() < 0.3 && s < 1.0) FX().sparks(this.hookP.clone(), null, 2, 0xffd8a8, 4);
         return s > 1.8;
@@ -901,7 +901,7 @@
           const bu = this.liveBush(), from = bu ? bu.tip.getWorldPosition(V()) : this.J.head.localToWorld(V(0.75, 2.6, -0.55));
           FX().lightning(from, p.c.clone().setY(p.c.y + 0.15), this.J.v.arc); FX().ring(p.c.clone(), 3, COL.elec, 0.3); VX().nova(p.c.clone(), 3, 0.12, { style: 'shock', dome: false, ground: COL.elec, clip: p.c.y > 0.2 ? BS.topBox(p.c.x, p.c.y, p.c.z) : null });
           sfx('zap', p.c.clone()); if (Math.random() < 0.4) sfx('thunder', 0);
-          if (hd(P.pos, p.c) < 3 && this.felt(p.c, 3, 3)) this.hit(a.dmg, 'aoe', p.c.clone(), 'volt');
+          this.area(() => { if (hd(P.pos, p.c) < 3 && this.felt(p.c, 3, 3)) this.hit(a.dmg, 'aoe', p.c.clone(), 'volt'); });
           const pd = this.puddleAt(p.c); if (pd) this.liveP(pd, 3.0);
         }
         return a.pts.length >= a.n && a.pts.every((p) => p.done) && a.t > a.pts[a.pts.length - 1].at + 0.5;
@@ -925,8 +925,8 @@
         if (!a.done) {
           a.done = 1; T.aP = -1.0; T.aE = -1.2; T.twist = -0.1; T.lean = 0.22; T.crouch = 0.4;
           this.cableHold = { mode: 'lay', a: a.l0.clone(), b: a.l1.clone(), w: 1 };
-          const dd = segDist(P.pos.x, P.pos.z, a.l0, a.l1);
-          if (dd < a.wid / 2 + 0.4 && this.over() < 1.4) { this.hit(a.dmg, 'aoe', a.l0.clone().lerp(a.l1, 0.5), 'volt'); const n = T2.set(a.l1.z - a.l0.z, 0, a.l0.x - a.l1.x).normalize(); const sd = (P.pos.x - a.l0.x) * n.x + (P.pos.z - a.l0.z) * n.z > 0 ? 1 : -1; P.vel.addScaledVector(n, 9 * sd); P.vel.y = Math.max(P.vel.y, 4); }
+          this.area(() => { const dd = segDist(P.pos.x, P.pos.z, a.l0, a.l1);
+          if (dd < a.wid / 2 + 0.4 && this.over() < 1.4) { this.hit(a.dmg, 'aoe', a.l0.clone().lerp(a.l1, 0.5), 'volt'); const n = T2.set(a.l1.z - a.l0.z, 0, a.l0.x - a.l1.x).normalize(); const sd = (P.pos.x - a.l0.x) * n.x + (P.pos.z - a.l0.z) * n.z > 0 ? 1 : -1; P.vel.addScaledVector(n, 9 * sd); P.vel.y = Math.max(P.vel.y, 4); } });
           for (let i = 1; i <= 5; i++) { const p = a.l0.clone().lerp(a.l1, i / 5.5); FX().dust(p, YV, 0x6a5a48, 5); FX().sparks(p.clone().setY(0.3), null, 5, 0xcfe0ff, 6); }
           FX().lightning(a.l0.clone().setY(0.3), a.l1.clone().setY(0.3), this.J.v.arc);
           sfx('impact', a.l0.clone().lerp(a.l1, 0.5), 'metal'); sfx('zap', a.l0.clone().lerp(a.l1, 0.5)); Pl().addShake(0.4);
@@ -951,8 +951,8 @@
           FX().dust(c, YV, 0x7a6a50, 22); sfx('impact', c.clone(), 'metal'); sfx('stoneGrind', c.clone(), 0.8); sfx('rumble', 0.8, 1.0); Pl().addShake(Math.max(0.2, 0.9 - this.playerDistH() * 0.05));
           for (const f of this.feet) FX().sparks(f.p.clone().setY(0.2), null, 6, 0xffd8a8, 6);
         }
-        const rf = a.r * Math.min(1, (a.t - a.lt) / 0.4), d = this.playerDistH();
-        if (!a.hitP && a.t - a.lt < 0.45 && d < a.r && Math.abs(d - rf) < 1.2 && this.over() < 0.6) { a.hitP = true; this.hit(a.dmg, 'aoe', this.pos.clone(), null); const kd = T1.copy(P.pos).sub(this.pos).setY(0).normalize(); P.vel.addScaledVector(kd, 10); P.vel.y = Math.max(P.vel.y, 5); }
+        const rf = a.r * Math.min(1, (a.t - a.lt) / 0.4);
+        if (a.t - a.lt < 0.45) this.area(() => { const d = this.playerDistH(); if (!a.hitP && d < a.r && Math.abs(d - rf) < 1.2 && this.over() < 0.6) { a.hitP = true; this.hit(a.dmg, 'aoe', this.pos.clone(), null); const kd = T1.copy(P.pos).sub(this.pos).setY(0).normalize(); P.vel.addScaledVector(kd, 10); P.vel.y = Math.max(P.vel.y, 5); } }, a, 0, { hitP: false }, 0.6);
         if (a.t - a.lt > 0.35) { T.crouch = 0.4; T.lean = 0.1; }
         return a.t - a.lt > 0.4 + a.rec;
       }
@@ -975,7 +975,7 @@
           a.land = 1; this.jumpY = 0; T.crouch = 1.6; T.lean = 0.35; a.lt = a.t; for (const ft of this.feet) ft.lift = 0; this.placeAll(true);
           const c = a.c; FX().explosion(V(c.x, 0.4, c.z), 3.2, 0xffa060, { decal: false, noRing: true }); VX().nova(c.clone(), a.r, 0.18, { style: 'shock', dome: false, ground: 0xffc080 }); FX().debris(V(c.x, 0.4, c.z), this.J.M.cast, 10, 0.3, 9);
           sfx('explosion', c, 1.6); sfx('impact', c.clone(), 'metal'); Pl().addShake(0.9);
-          if (this.playerDistH() < a.r && P.pos.y < 2.3) { this.hit(a.dmg, 'aoe', c.clone(), null); const kd = T1.copy(P.pos).sub(c).setY(0).normalize(); P.vel.addScaledVector(kd, 12); P.vel.y = Math.max(P.vel.y, 6); }
+          this.area(() => { if (this.playerDistH() < a.r && P.pos.y < 2.3) { this.hit(a.dmg, 'aoe', c.clone(), null); const kd = T1.copy(P.pos).sub(c).setY(0).normalize(); P.vel.addScaledVector(kd, 12); P.vel.y = Math.max(P.vel.y, 6); } });
         }
         if (a.t - a.lt > 0.5) T.crouch = 0.6;
         return a.t - a.lt > a.rec;
@@ -1012,8 +1012,8 @@
           VX().fan(c, f, a.r, FAN, 0.3, { col: 0xffb070 });
           for (let i = 0; i < 6; i++) FX().smoke(mouth.clone().addScaledVector(f, 2 + i * 2.2).add(V(U.rand(-1, 1) * i * 0.4, U.rand(-0.5, 0.5), 0)), 4, 1.6 + i * 0.3, 0xc8c4bc, 1.2, 1.4);
           sfx('explosion', mouth, 0.9); sfx('whoosh', 1.2, 1.2); Pl().addShake(0.4);
-          const to = T1.copy(P.pos).sub(this.pos).setY(0), d = to.length(); to.normalize();
-          if (d < a.r && to.dot(f) > Math.cos(FAN) && P.pos.y < 4.8 && G.world.los(mouth, P.chestPos())) { this.hit(a.dmg, 'aoe', mouth.clone(), 'fire'); P.vel.addScaledVector(to, 16); P.vel.y = Math.max(P.vel.y, 5); }
+          this.area(() => { const to = T1.copy(P.pos).sub(this.pos).setY(0), d = to.length(); to.normalize();
+          if (d < a.r && to.dot(f) > Math.cos(FAN) && P.pos.y < 4.8 && G.world.los(mouth, P.chestPos())) { this.hit(a.dmg, 'aoe', mouth.clone(), 'fire'); P.vel.addScaledVector(to, 16); P.vel.y = Math.max(P.vel.y, 5); } });
         }
         return s > SU + PRE + a.rec;
       }
@@ -1034,8 +1034,8 @@
           if (a.rings.length < n) G.fx.telegraph(c.clone(), 3.5, gap, COL.elec);
         }
         for (const r of a.rings) {
-          const s = a.t - r.t0, rf = a.r * Math.min(1, s / 0.7), d = hd(P.pos, r.c);
-          if (!r.hit && s < 0.75 && Math.abs(d - rf) < 0.9 && d < a.r && this.over() < 0.6) { r.hit = true; this.hit(a.dmg, 'aoe', r.c.clone(), 'volt'); P.vel.y = Math.max(P.vel.y, 3); }
+          const s = a.t - r.t0, rf = a.r * Math.min(1, s / 0.7);
+          if (s < 0.75) this.area(() => { const d = hd(P.pos, r.c); if (!r.hit && Math.abs(d - rf) < 0.9 && d < a.r && this.over() < 0.6) { r.hit = true; this.hit(a.dmg, 'aoe', r.c.clone(), 'volt'); P.vel.y = Math.max(P.vel.y, 3); } }, r, 0, { hit: false }, 0.6);
         }
         if (a.t > W + (n - 1) * gap + 0.9) {
           this.act = null; this.state = 'cool'; this.coolT = a.cool; lk.arc = 0;

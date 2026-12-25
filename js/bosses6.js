@@ -473,7 +473,7 @@
             G.fx.dust(S.c.clone().setY(0.3), V(0, 1, 0), 0x6a3a5a, 26);
             G.fx.decal(S.c.clone().setY(0.03), V(0, 1, 0), 'crack', 8, true);
             G.sfx.explosion(S.c, 1.6); P.addShake(0.75); G.sfx.rumble && G.sfx.rumble(0.8, 0.6);
-            if (Math.hypot(P.pos.x - S.c.x, P.pos.z - S.c.z) < R && P.pos.y < 3.4) { this.hit(30, 'aoe', S.c.clone()); const kd = P.pos.clone().sub(S.c).setY(0); if (kd.lengthSq() < 0.01) kd.set(1, 0, 0); kd.normalize(); P.vel.addScaledVector(kd, 12); P.vel.y = Math.max(P.vel.y, 6); }
+            this.area(() => { if (Math.hypot(P.pos.x - S.c.x, P.pos.z - S.c.z) < R && P.pos.y < 3.4) { this.hit(30, 'aoe', S.c.clone()); const kd = P.pos.clone().sub(S.c).setY(0); if (kd.lengthSq() < 0.01) kd.set(1, 0, 0); kd.normalize(); P.vel.addScaledVector(kd, 12); P.vel.y = Math.max(P.vel.y, 6); } });
             this.plant(h);
             if (!this.slamTip) { this.slamTip = true; G.ui.toastSmall('✋ 床を叩いた手はしばらく攻撃できる（被ダメ+50%）'); }
             if (this.phase >= 2 && Math.random() < 0.5) { const t = TR.at(S.c.x, S.c.z); if (t) a.crack = (a.crack || []).concat([t]); }
@@ -570,7 +570,7 @@
         if (a.t >= p.T) {
           p.done = true;
           G.fx.explosion(p.c.clone().setY(0.5), R * 0.7, this.col(), { decal: false, noRing: true }); G.vfx.nova(p.c.clone().setY(0), R, 0.1, { style: 'shock', dome: false, ground: this.col() }); G.sfx.explosion(p.c, 0.7);
-          if (Math.hypot(P.pos.x - p.c.x, P.pos.z - p.c.z) < R && P.pos.y < 3.5) this.hit(26, 'aoe', p.c.clone());
+          this.area(() => { if (Math.hypot(P.pos.x - p.c.x, P.pos.z - p.c.z) < R && P.pos.y < 3.5) this.hit(26, 'aoe', p.c.clone()); });
         }
       }
       return a.pts.every((p) => p.done) && a.t > a.pts[a.pts.length - 1].T + 0.4;
@@ -598,7 +598,7 @@
         a.done = true; G.scene.remove(r.m);
         G.fx.explosion(r.to.clone().setY(0.8), R * 0.75, 0xff7ab8, { noRing: true }); G.vfx.nova(r.to.clone().setY(0), R, 0.12, { style: 'shock', dome: false, ground: 0xff7ab8 }); G.fx.debris(r.to.clone().setY(1), this.M.rock, 10, 0.7, 9); G.fx.dust(r.to, V(0, 1, 0), 0x6a3a5a, 20);
         G.sfx.explosion(r.to, 1.4); P.addShake(0.5);
-        if (Math.hypot(P.pos.x - r.to.x, P.pos.z - r.to.z) < R && P.pos.y < 4) { this.hit(32, 'explosion', r.to.clone()); const kd = P.pos.clone().sub(r.to).setY(0).normalize(); P.vel.addScaledVector(kd, 10); P.vel.y = Math.max(P.vel.y, 6); }
+        this.area(() => { if (Math.hypot(P.pos.x - r.to.x, P.pos.z - r.to.z) < R && P.pos.y < 4) { this.hit(32, 'explosion', r.to.clone()); const kd = P.pos.clone().sub(r.to).setY(0).normalize(); P.vel.addScaledVector(kd, 10); P.vel.y = Math.max(P.vel.y, 6); } });
       }
       return a.done && a.t > DIP + RISE + FLY + 0.3;
     }
@@ -712,7 +712,7 @@
         if (c.pulse <= 0) {
           c.pulse = 4.8; c.tele = null;
           G.vfx.nova(c.pos.clone().setY(fl), 4.6, 0.12, { style: 'dark', dome: false, ground: this.col() }); G.sfx.magic(c.pos, 'dark');
-          if (Math.hypot(P.pos.x - c.pos.x, P.pos.z - c.pos.z) < 4.6 && P.pos.y < fl + 0.7) { this.hurtPlayer(14, 'aoe', c.pos.clone()); const kd = P.pos.clone().sub(c.pos).setY(0).normalize(); P.vel.addScaledVector(kd, 9); P.vel.y = Math.max(P.vel.y, 4); }
+          this.area(() => { if (Math.hypot(P.pos.x - c.pos.x, P.pos.z - c.pos.z) < 4.6 && P.pos.y < fl + 0.7) { this.hurtPlayer(14, 'aoe', c.pos.clone()); const kd = P.pos.clone().sub(c.pos).setY(0).normalize(); P.vel.addScaledVector(kd, 9); P.vel.y = Math.max(P.vel.y, 4); } }, null, 0, null, 0.7);
         }
       }
     }
@@ -988,9 +988,9 @@
           } }
         if (!busy && h.t > 0.6 && h.t < h.dur && !this.lift && !P.dead) {
           // up to 7 m/s: walking (6.2) is not enough, a run (9.7) gets you out
-          const to = h.c.clone().sub(P.pos).setY(0), l = to.length();
+          const to = h.c.clone().sub(P.pos).setY(0), l = to.length(); let near = l; // (near: how far the one it goes for was before it drew them this step)
           if (l > 0.8 && l < 40) { const spd = U.lerp(3, 7, Math.min(1, (h.t - 0.6) / 1.3)) * Math.min(1, 1.6 - l / 40); P.pos.addScaledVector(to.divideScalar(l), spd * dt); }
-          if (l < 2.4 && P.pos.y < h.c.y + 2) { h.hitCd = (h.hitCd || 0) - dt; if (h.hitCd <= 0) { h.hitCd = 0.8; this.hurtPlayer(16, 'aoe', h.c.clone()); } }
+          this.area(() => { const d = near ?? Math.hypot(h.c.x - P.pos.x, h.c.z - P.pos.z); near = null; if (d < 2.4 && P.pos.y < h.c.y + 2) { h.hitCd = (h.hitCd || 0) - dt; if (h.hitCd <= 0) { h.hitCd = 0.8; this.hurtPlayer(16, 'aoe', h.c.clone()); } } }, h, 0, { hitCd: 0 });
           P.addShake(dt * 0.12);
         }
         if (h.t >= h.dur) {
@@ -1084,10 +1084,10 @@
         sh.rotation.y += dt * 4;
         if (Math.random() < dt * 5) G.fx.add.spawn(sh.position.x, sh.position.y, sh.position.z, 0, 0.5, 0, 0.6, 0.3, 0.02, 0.8, 0.6, 1.3, 0.8, 0, 0.5);
         // each shard is an upright crystal 0.5 m round and 2.2 m tall: that is what touches you
-        if (k >= 1 && !a.hit && Math.hypot(P.pos.x - tgt.x, P.pos.z - tgt.z) < 0.5 + 0.4 && P.pos.y < tgt.y + 1.1 && P.pos.y + 1.8 > tgt.y - 1.1) {
+        if (k >= 1) this.area(() => { if (!a.hit && Math.hypot(P.pos.x - tgt.x, P.pos.z - tgt.z) < 0.5 + 0.4 && P.pos.y < tgt.y + 1.1 && P.pos.y + 1.8 > tgt.y - 1.1) {
           a.hit = true; this.hit(22, 'aoe', tgt.clone()); G.fx.sparks(tgt, null, 12, 0xe0c8ff, 6);
           const kd = P.pos.clone().sub(S.c).setY(0); if (kd.lengthSq() > 0.01) P.vel.addScaledVector(kd.normalize(), 7); P.vel.y = Math.max(P.vel.y, 4);
-        }
+        } }, a, 0, { hit: false });
       }
       if (a.r <= 3.2 && !a.done) {
         a.done = true;
@@ -1129,8 +1129,7 @@
           if (G.sfx.riftFall) G.sfx.riftFall(); P.addShake(0.3);
           G.fx.flash(r.mid.clone().setY(Y2 + 3), 0xd0b0ff, 90, 0.25, 30);
           for (let i = 0; i < 18; i++) { const q = r.grp.localToWorld(V(U.rand(-HW, HW), 0.2, U.rand(-r.half, r.half))); G.fx.add.spawn(q.x, q.y, q.z, U.rand(-2, 2), U.rand(4, 10), U.rand(-2, 2), 0.7, 0.3, 0.05, 1, 0.8, 1.4, 1, 6, 0.4); }
-          const rel = P.pos.clone().sub(r.mid), sd = rel.x * r.nrm.x + rel.z * r.nrm.z;
-          if (Math.abs(sd) < HW + 0.4 && P.pos.y < Y2 + 8) { this.hit(26, 'aoe', r.mid.clone()); P.vel.addScaledVector(r.nrm, (Math.sign(sd) || 1) * 9); P.vel.y = Math.max(P.vel.y, 5); }
+          this.area(() => { const rel = P.pos.clone().sub(r.mid), sd = rel.x * r.nrm.x + rel.z * r.nrm.z; if (Math.abs(sd) < HW + 0.4 && P.pos.y < Y2 + 8) { this.hit(26, 'aoe', r.mid.clone()); P.vel.addScaledVector(r.nrm, (Math.sign(sd) || 1) * 9); P.vel.y = Math.max(P.vel.y, 5); } });
         } else {
           const f = Math.max(0, 1 - (lt - W) / LIVE); r.cur.material.opacity = f; r.crack.material.opacity = f; r.edge.forEach((m) => { m.material.opacity = f * 0.8; });
         }
@@ -1182,7 +1181,7 @@
           G.fx.explosion(c.tgt.clone().setY(Y2 + 0.6), 2.2, VIO, { decal: false, noSmoke: true, noRing: true }); G.vfx.nova(c.tgt.clone().setY(Y2), R, 0.1, { style: 'dark', dome: false, ground: VIO }); // (the reticle's ring: touching it hurts)
           G.fx.flash(c.tgt.clone().setY(Y2 + 2), 0xe0c8ff, 100, 0.3, 25);
           if (G.sfx.lanceHit) G.sfx.lanceHit(c.tgt); P.addShake(0.35);
-          if (Math.hypot(P.pos.x - c.tgt.x, P.pos.z - c.tgt.z) < R + 0.4 && P.pos.y < Y2 + 3) this.hit(18, 'aoe', c.tgt.clone());
+          this.area(() => { if (Math.hypot(P.pos.x - c.tgt.x, P.pos.z - c.tgt.z) < R + 0.4 && P.pos.y < Y2 + 3) this.hit(18, 'aoe', c.tgt.clone()); });
           a.g.remove(c.L); a.g.remove(c.ret); a.g.remove(c.line); a.cur = null; a.i++;
         }
       } else if (a.i >= n) this.restHand(h, dt);

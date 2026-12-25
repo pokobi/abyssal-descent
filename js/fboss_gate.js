@@ -411,19 +411,19 @@
           a.hitD = true; const Pp = Pl(), c = a.c;
           G.fx.explosion(c.clone().setY(0.3), 1.8, 0x7a5a3a, { decal: false, noRing: true }); G.fx.debris(c.clone().setY(0.4), (G.world.mats && G.world.mats.rock) || this.M.stone, 12, 0.28, 9);
           G.fx.decal(c.clone().setY(0.02), V(0, 1, 0), 'scorch', 3.4, true, 0x2a2018); G.sfx.explosion(c, 1.2); Pp.addShake(0.6);
-          if (hd(Pp.pos, c) < 2.8 && this.over() < 2.2) { this.hit(DM.slam, 'aoe', c); Pp.vel.y = Math.max(Pp.vel.y, 5); }
+          this.area(() => { if (hd(Pp.pos, c) < 2.8 && this.over() < 2.2) { this.hit(DM.slam, 'aoe', c); Pp.vel.y = Math.max(Pp.vel.y, 5); } });
           this.stuck = true;
         }
         if (a.t >= W + DN + CR && !a.done) {
           a.done = true; const Pp = Pl();
           G.sfx.explosion(this.pos, 1); Pp.addShake(0.5);
-          let hit = false; // (the three run together near their root: one blow, not one for each)
+          const one = { hit: false }; // (the three run together near their root: one blow, not one for each)
           for (const l of a.L) {
             G.fx.endTeleLine && G.fx.endTeleLine(l.tele);
             const pts = []; for (let i = 1, n = Math.round(LEN / 2); i <= n; i++) { const p = l.o.clone().lerp(l.e, i / n); if (this.inHall(p.x, p.z, 1)) { p.y = this.landY(p); pts.push(p); } }
             if (pts.length) G.vfx.spikes(pts, { kind: 'rock', r: WID / 2 + 0.2, h: 1.6, n: 3, dur: 0.6, step: 0.012 });
             for (let i = 1; i <= 4; i++) { const p = l.o.clone().lerp(l.e, i / 4.5); G.fx.dust(p, V(0, 1, 0), 0x6a5a48, 4); }
-            if (!hit && segD(Pp.pos.x, Pp.pos.z, l.o, l.e) < WID / 2 + 0.4 && this.over() < 1.8) { hit = true; this.hit(DM.crack, 'aoe', l.o); Pp.vel.y = Math.max(Pp.vel.y, 5); }
+            this.area(() => { if (!one.hit && segD(Pp.pos.x, Pp.pos.z, l.o, l.e) < WID / 2 + 0.4 && this.over() < 1.8) { one.hit = true; this.hit(DM.crack, 'aoe', l.o); Pp.vel.y = Math.max(Pp.vel.y, 5); } }, one, 0, { hit: false });
             if (this.phase >= 2) for (let i = 2; i <= 8; i += 3) { const p = l.o.clone().lerp(l.e, i / 9); if (this.inHall(p.x, p.z, 1)) C().zone(p, 1.8, 4, 'fire', DM.fire * this.dmgScale, { enemy: true, elem: 'fire', flat: true }); }
           }
         }
@@ -457,7 +457,7 @@
             if (hd(c, a.sm) >= 1.5) G.fx.endTelegraph(a.smT);
             G.fx.explosion(c.clone().setY(0.6), 2.2, 0x7a5a3a, { decal: false, noRing: true }); G.fx.debris(c.clone().setY(1.2), (G.world.mats && G.world.mats.rock) || this.M.stone, 14, 0.3, 9); G.sfx.explosion(c, 1.4); Pp2.addShake(0.7);
             // (only at its mark - not where a pillar stopped it short - and not on one the run itself has struck)
-            if (!a.hitP && hd(c, a.sm) < 1.5 && hd(Pp2.pos, a.sm) < 3 && Pp2.pos.y < 3) this.but(a, (q) => q.hitP, () => this.hit(DM.charge * 0.6, 'aoe', c));
+            if (hd(c, a.sm) < 1.5) this.area(() => { if (!a.hitP && hd(Pp2.pos, a.sm) < 3 && Pp2.pos.y < 3) this.hit(DM.charge * 0.6, 'aoe', c); }, a, 0, { hitP: false });
             // rubble shaken down: two on you, three round where it struck
             a.rocks = []; const n = this.phase >= 2 ? 7 : 5;
             for (let i = 0; i < n; i++) {

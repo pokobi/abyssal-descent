@@ -77,14 +77,13 @@
       }
     }
     if (a.t >= T && !a.done) {
-      a.done = true; G.sfx.explosion(this.pos, 1); P.addShake(0.5); let hit = false; // (they burst as one: where they meet, it hurts once)
+      a.done = true; G.sfx.explosion(this.pos, 1); P.addShake(0.5); const one = { hit: false }; // (they burst as one: where they meet, it hurts once)
       for (const l of a.L) {
         FX().endTeleLine(l.tele);
         const pts = []; for (let i = 1, n = Math.round(len / 2); i <= n; i++) pts.push(l.o.clone().lerp(l.e, i / n));
         G.vfx.spikes(pts, { kind: 'rock', r: wid / 2 + 0.2, h: 1.9, n: 3, dur: 0.6, step: 0.012 }); // (the lane's full width: what hurts)
         for (let i = 1; i <= 4; i++) { const p = l.o.clone().lerp(l.e, i / 4.5); FX().explosion(p.clone().setY(0.3), 1.6, col, { decal: false }); FX().dust(p, V(0, 1, 0), 0x6a5a48, 4); }
-        const s = segDist(P.pos.x, P.pos.z, l.o, l.e), al = ((P.pos.x - l.o.x) * (l.e.x - l.o.x) + (P.pos.z - l.o.z) * (l.e.z - l.o.z)) / len;
-        if (!hit && s.d < wid / 2 + 0.4 && al > -0.4 && P.pos.y < 1.8) { hit = true; this.hurtPlayer(a.dmg || 30, 'aoe', l.o, a.elem); P.vel.y = Math.max(P.vel.y, 5); }
+        this.area(() => { const s = segDist(P.pos.x, P.pos.z, l.o, l.e), al = ((P.pos.x - l.o.x) * (l.e.x - l.o.x) + (P.pos.z - l.o.z) * (l.e.z - l.o.z)) / len; if (!one.hit && s.d < wid / 2 + 0.4 && al > -0.4 && P.pos.y < 1.8) { one.hit = true; this.hurtPlayer(a.dmg || 30, 'aoe', l.o, a.elem); P.vel.y = Math.max(P.vel.y, 5); } }, one, 0, { hit: false });
         if (a.zone) for (let i = 2; i <= 8; i += 3) C().zone(l.o.clone().lerp(l.e, i / 9), 1.8, a.zone.dur || 4, a.zone.kind, (a.zone.dps || 8) * this.dmgScale, { enemy: true });
       }
     }
@@ -104,17 +103,15 @@
     const e = a.t - W;
     for (const t of a.tl) FX().endTeleLine(t);
     a.ang += a.dir * (a.rot || 0.8) * (1 + e * 0.1) * dt;
-    const o = this.pos.clone().setY(a.h || 1.1), top = a.top || 0.7, lo = top / 2 + 0.05; let hit = false; // (top: a low one is cleared above it; two arms crossing you by its feet are one blow)
-    a.tick -= dt;
+    const o = this.pos.clone().setY(a.h || 1.1), top = a.top || 0.7, lo = top / 2 + 0.05; // (top: a low one is cleared above it; two arms crossing you by its feet are one blow)
     for (let k = 0; k < a.arms; k++) {
       const an = a.ang + k * Math.PI * 2 / a.arms, dir = V(Math.sin(an), 0, Math.cos(an));
       const wh = G.world.raycast(o, dir, len), end = o.clone().addScaledVector(dir, wh ? wh.t : len); // cut short by the first pillar / wall: the drawn beam is the hit beam
       a.rays = a.rays || []; a.rays[k] = G.vfx.hold(a.rays[k], col, 0xffe0e8); if (a.low) a.rays[k].set(V(o.x, lo, o.z), end.clone().setY(lo), wid / 2, lo); else a.rays[k].set(o, end, wid / 2); // (radius = the half-width it hurts; a low one is a flat band along the floor whose top is the height you clear it at)
       if (Math.random() < 0.7) FX().sparks(end.clone().setY(0.2), null, 2, col, 4);
       // (looked at each step as it turns: it strikes as it touches you, and again each 0.2 s in it; one that is not low goes by under your feet and over your head)
-      if (a.tick <= 0) { const s = segDist(P.pos.x, P.pos.z, o, end); if (!hit && s.d < wid / 2 + 0.35 && (a.low ? P.pos.y < top : P.pos.y < o.y + wid / 2 && P.pos.y + 1.75 > o.y - wid / 2)) { hit = true; this.hurtPlayer(a.dmg || 9, 'aoe', o, a.elem); } }
+      this.area(() => { if (!k) { a.tick -= dt; a.in = false; } const s = segDist(P.pos.x, P.pos.z, o, end); if (a.tick <= 0 && !a.in && s.d < wid / 2 + 0.35 && (a.low ? P.pos.y < top : P.pos.y < o.y + wid / 2 && P.pos.y + 1.75 > o.y - wid / 2)) { a.in = true; this.hurtPlayer(a.dmg || 9, 'aoe', o, a.elem); } if (k === a.arms - 1 && a.in) a.tick = 0.2; }, a, 0, { tick: 0, in: false }, a.low ? top : undefined);
     }
-    if (hit) a.tick = 0.2;
     return e > dur;
   };
 
@@ -138,7 +135,7 @@
       if (!p.fall && a.t >= p.t - 0.45 * rate) { p.fall = true; G.vfx.meteor(V(p.c.x + 6, 34, p.c.z + 3), p.c.clone().setY(0.6), Math.max(0.05, (p.t - a.t) / rate), Math.min(1.6, r * 0.4)); }
       if (a.t < p.t) { all = false; continue; }
       p.done = true;
-      boom(p.c, r, col, () => { if (hd(P.pos, p.c) < r && P.pos.y < BS.blastTop(r)) this.hurtPlayer(a.dmg || 26, 'aoe', p.c, a.elem); });
+      boom(p.c, r, col, () => { this.area(() => { if (hd(P.pos, p.c) < r && P.pos.y < BS.blastTop(r)) this.hurtPlayer(a.dmg || 26, 'aoe', p.c, a.elem); }); });
       if (a.zone) C().zone(p.c.clone(), r * 0.7, a.zone.dur || 3, a.zone.kind, (a.zone.dps || 8) * this.dmgScale, { enemy: true });
     }
     return all && a.t > a.pts[a.pts.length - 1].t + 0.4;
@@ -155,7 +152,7 @@
     }
     if (s.cur && a.t >= s.cur.t) {
       const c = s.cur.c; s.cur = null; s.next = a.t + 0.12;
-      boom(c, r, col, () => { if (hd(P.pos, c) < r && P.pos.y < BS.blastTop(r)) this.hurtPlayer(a.dmg || 26, 'aoe', c, a.elem); });
+      boom(c, r, col, () => { this.area(() => { if (hd(P.pos, c) < r && P.pos.y < BS.blastTop(r)) this.hurtPlayer(a.dmg || 26, 'aoe', c, a.elem); }); });
       if (a.zone) C().zone(c.clone(), r * 0.7, a.zone.dur || 3, a.zone.kind, (a.zone.dps || 8) * this.dmgScale, { enemy: true });
     }
     return s.i >= n && !s.cur;
@@ -176,7 +173,7 @@
       if (!g.started) { g.started = true; g.sr = FX().shockRing(a.o, col, RING_HW, R); G.sfx.explosion(a.o, 1.0); P.addShake(0.5); FX().dust(a.o, V(0, 1, 0), 0x7a6a50, 14); }
       const r = (a.t - g.t0) * speed;
       if (g.sr) { if (r > R) { g.sr.dispose(); g.sr = null; } else g.sr.set(r, 1 - Math.max(0, r - R * 0.6) / (R * 0.4) * 0.25); } // the drawn band is exactly the hit band
-      if (!g.hit && Math.abs(hd(P.pos, a.o) - r) < RING_HW && P.pos.y < 0.6) { g.hit = true; this.hurtPlayer(a.dmg || 28, 'aoe', a.o, a.elem); P.vel.y = Math.max(P.vel.y, 5); }
+      this.area(() => { if (!g.hit && Math.abs(hd(P.pos, a.o) - r) < RING_HW && P.pos.y < 0.6) { g.hit = true; this.hurtPlayer(a.dmg || 28, 'aoe', a.o, a.elem); P.vel.y = Math.max(P.vel.y, 5); } }, g, 0, { hit: false }, 0.6);
     }
     return a.t > W + (n - 1) * gap + R / speed;
   };
@@ -216,8 +213,7 @@
       const c = w.o.clone().addScaledVector(w.dir, d);
       { const a0 = c.clone().addScaledVector(w.perp, wid / 2).setY(0.35), b0 = c.clone().addScaledVector(w.perp, -wid / 2).setY(0.35); w.ray = G.vfx.hold(w.ray, col, 0xffffff); w.ray.set(a0, b0, 0.6); } // a bar of light along the front: the hit test is the same width, about 1 m deep
       if (Math.random() < 0.6) FX().dust(c.clone().addScaledVector(w.perp, U.rand(-wid / 2, wid / 2)), V(0, 1, 0), 0x8a8a8a, 1);
-      const rel = P.pos.clone().sub(w.o), along = rel.dot(w.dir), across = Math.abs(rel.dot(w.perp));
-      if (!w.hit && Math.abs(along - d) < 0.9 && across < wid / 2 + 0.1 && P.pos.y < 0.6) { w.hit = true; this.hurtPlayer(a.dmg || 28, 'aoe', c, a.elem); P.vel.y = Math.max(P.vel.y, 5); P.vel.addScaledVector(w.dir, 6); }
+      this.area(() => { const rel = P.pos.clone().sub(w.o), along = rel.dot(w.dir), across = Math.abs(rel.dot(w.perp)); if (!w.hit && Math.abs(along - d) < 0.9 && across < wid / 2 + 0.1 && P.pos.y < 0.6) { w.hit = true; this.hurtPlayer(a.dmg || 28, 'aoe', c, a.elem); P.vel.y = Math.max(P.vel.y, 5); P.vel.addScaledVector(w.dir, 6); } }, w, 0, { hit: false }, 0.6);
     }
     return !live;
   };
@@ -231,7 +227,7 @@
     for (const b of a.bombs) {
       if (b.done) continue;
       if (a.t < b.t) { open = true; continue; }
-      b.done = true; boom(b.c, r, col, () => { if (hd(P.pos, b.c) < r && P.pos.y < BS.blastTop(r)) this.hurtPlayer(a.dmg || 24, 'aoe', b.c, a.elem); });
+      b.done = true; boom(b.c, r, col, () => { this.area(() => { if (hd(P.pos, b.c) < r && P.pos.y < BS.blastTop(r)) this.hurtPlayer(a.dmg || 24, 'aoe', b.c, a.elem); }); });
       if (a.zone) C().zone(b.c.clone(), r * 0.7, a.zone.dur || 3, a.zone.kind, (a.zone.dps || 8) * this.dmgScale, { enemy: true });
     }
     return a.t > W + dur && !open;
@@ -254,7 +250,7 @@
       if (p.done) continue;
       if (a.t < p.t) { all = false; continue; }
       p.done = true; FX().strike(p.c.clone().setY(0.1), col, true); G.vfx.area(p.c.clone(), r, 'shock', 0.35);
-      if (hd(P.pos, p.c) < r && P.pos.y < 4) this.hurtPlayer(a.dmg || 24, 'aoe', p.c, 'shock');
+      this.area(() => { if (hd(P.pos, p.c) < r && P.pos.y < 4) this.hurtPlayer(a.dmg || 24, 'aoe', p.c, 'shock'); });
     }
     return all && a.t > a.pts[a.pts.length - 1].t + 0.4;
   };
@@ -299,7 +295,7 @@
     }
     if (!a.done) {
       a.done = true;
-      boom(a.c, R, col, () => { if (hd(P.pos, a.c) < R && P.pos.y < 3) { this.hurtPlayer(a.dmg || 34, 'aoe', a.c, a.elem); const kd = P.pos.clone().sub(a.c).setY(0).normalize(); P.vel.addScaledVector(kd, 14); P.vel.y = 6; } });
+      boom(a.c, R, col, () => { this.area(() => { if (hd(P.pos, a.c) < R && P.pos.y < 3) { this.hurtPlayer(a.dmg || 34, 'aoe', a.c, a.elem); const kd = P.pos.clone().sub(a.c).setY(0).normalize(); P.vel.addScaledVector(kd, 14); P.vel.y = 6; } }); });
       P.addShake(0.7);
     }
     return e > dur + 0.5;
@@ -319,7 +315,7 @@
       this.pos.lerpVectors(s.from, s.c, f); this.pos.y = 0; this.hYbase = Math.sin(f * Math.PI) * s.c.arc;
       if (f >= 1) {
         this.hYbase = 0; arenaClamp(this, this.pos);
-        boom(s.c, r, col, () => { if (hd(P.pos, s.c) < r && P.pos.y < 1.3) { this.hurtPlayer(a.dmg || 30, 'aoe', s.c, a.elem); const kd = P.pos.clone().sub(s.c).setY(0).normalize(); P.vel.addScaledVector(kd, 10); P.vel.y = 5; } });
+        const to = s.c; boom(to, r, col, () => { this.area(() => { if (hd(P.pos, to) < r && P.pos.y < 1.3) { this.hurtPlayer(a.dmg || 30, 'aoe', to, a.elem); const kd = P.pos.clone().sub(to).setY(0).normalize(); P.vel.addScaledVector(kd, 10); P.vel.y = 5; } }); });
         P.addShake(0.5); s.i++; s.ph = 'rec'; s.t = a.t;
       }
     } else if (s.ph === 'rec' && el > 0.22) {

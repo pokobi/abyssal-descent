@@ -531,7 +531,7 @@
             a.done = true; this.hY = 0;
             G.fx.explosion(a.c.clone().setY(0.4), a.r * 0.6, a.col || 0xffa060, { decal: false, noRing: true }); G.vfx.nova(a.c.clone(), a.r, 0.14, { style: 'shock', dome: false, ground: a.col || 0xffc080 }); G.vfx.spikes(G.vfx.ringPts(a.c.clone(), a.r * 0.6, 8), { kind: 'rock', r: 0.6, h: 0.8, n: 1, dur: 0.5 }); G.fx.dust(a.c, V(0, 1, 0), 0x7a6a50, 18);
             G.sfx.explosion(a.c, 1.1); P.addShake(0.5);
-            if (Math.hypot(P.pos.x - a.c.x, P.pos.z - a.c.z) < a.r && P.pos.y < (a.jumpable ? 0.7 : 3)) { this.hit(a.dmg, 'aoe', a.c, a.elem); const kd = P.pos.clone().sub(a.c).setY(0).normalize(); P.vel.addScaledVector(kd, a.knock || 10); P.vel.y = Math.max(P.vel.y, 5); }
+            this.area(() => { if (Math.hypot(P.pos.x - a.c.x, P.pos.z - a.c.z) < a.r && P.pos.y < (a.jumpable ? 0.7 : 3)) { this.hit(a.dmg, 'aoe', a.c, a.elem); const kd = P.pos.clone().sub(a.c).setY(0).normalize(); P.vel.addScaledVector(kd, a.knock || 10); P.vel.y = Math.max(P.vel.y, 5); } }, null, 0, null, a.jumpable ? 0.7 : undefined);
             if (a.zone) C().zone(a.c.clone(), a.r * 0.8, a.zone.dur || 5, a.zone.kind, a.zone.dps * this.dmgScale, { enemy: true, elem: a.zone.elem });
             if (a.shards) for (let i = 0; i < a.shards; i++) { const an = i / a.shards * Math.PI * 2; C().spawnProjectile({ kind: a.shardKind || 'boulder', pos: a.c.clone().setY(1), vel: V(Math.cos(an) * 14, 0, Math.sin(an) * 14), owner: 'enemy', dmg: a.dmg * 0.4 * this.dmgScale, radius: 0.45, life: 2.2, attacker: this.main, elem: a.elem }); }
           }
@@ -563,7 +563,7 @@
           if (f >= 1 && !a.done) {
             a.done = true; this.hYbase = 0;
             G.fx.explosion(a.c.clone().setY(0.4), a.r * 0.6, 0xffa060, { decal: false, noRing: true }); G.vfx.nova(a.c.clone(), a.r, 0.14, { style: 'shock', dome: false }); G.fx.debris(a.c.clone().setY(0.4), G.world.mats.rock, 8, 0.3, 8); G.sfx.explosion(a.c, 1.3); P.addShake(0.7);
-            if (this.playerDistH() < a.r && P.pos.y < 1.2) { this.hit(a.dmg, 'aoe', a.c, a.elem); const kd = P.pos.clone().sub(a.c).setY(0).normalize(); P.vel.addScaledVector(kd, 12); P.vel.y = 6; }
+            const at = this.pos.clone(); this.area(() => { if (Math.hypot(P.pos.x - at.x, P.pos.z - at.z) < a.r && P.pos.y < 1.2) { this.hit(a.dmg, 'aoe', a.c, a.elem); const kd = P.pos.clone().sub(a.c).setY(0).normalize(); P.vel.addScaledVector(kd, 12); P.vel.y = 6; } });
             if (a.zone) C().zone(a.c.clone(), a.r * 0.7, a.zone.dur || 5, a.zone.kind, a.zone.dps * this.dmgScale, { enemy: true });
           }
           if (a.t > wind + (a.air || 0.7) + (a.rec || 0.7)) { this.hYbase = 0; this.end(); }
@@ -611,7 +611,7 @@
           for (const p of a.pts) if (!p.done && a.t >= p.t) {
             p.done = true;
             G.fx.explosion(p.c.clone().setY(0.5), (a.r || 2.6) * 0.7, a.col || 0xa060ff, { decal: false, noRing: true }); G.vfx.nova(p.c.clone(), a.r || 2.6, 0.1, { style: 'shock', dome: false, ground: a.col || 0xc090ff }); G.sfx.explosion(p.c, 0.6);
-            if (Math.hypot(P.pos.x - p.c.x, P.pos.z - p.c.z) < (a.r || 2.6) && P.pos.y < BS.blastTop(a.r || 2.6)) this.hit(a.dmg, 'aoe', p.c, a.elem);
+            this.area(() => { if (Math.hypot(P.pos.x - p.c.x, P.pos.z - p.c.z) < (a.r || 2.6) && P.pos.y < BS.blastTop(a.r || 2.6)) this.hit(a.dmg, 'aoe', p.c, a.elem); });
             if (a.zone) C().zone(p.c.clone(), (a.r || 2.6) * 0.8, a.zone.dur || 4, a.zone.kind, a.zone.dps * this.dmgScale, { enemy: true });
           }
           this.pose.k = 1;
@@ -633,8 +633,7 @@
           a.tick = (a.tick || 0) - dt;
           if (a.tick <= 0) {
             a.tick = 0.25;
-            const to = P.pos.clone().sub(from).setY(0), d = to.length();
-            if (d < a.far && (d < 0.5 || to.normalize().dot(dir) > 0.92) && P.pos.y < 4 && (G.world.los(from, P.chestPos()) || G.world.los(from, V(P.pos.x, P.pos.y + 0.5, P.pos.z)))) this.hit(a.dmg, 'aoe', from, a.elem); // a pillar between you and the mouth shields you
+            this.area(() => { const to = P.pos.clone().sub(from).setY(0), d = to.length(); if (d < a.far && (d < 0.5 || to.normalize().dot(dir) > 0.92) && P.pos.y < 4 && (G.world.los(from, P.chestPos()) || G.world.los(from, V(P.pos.x, P.pos.y + 0.5, P.pos.z)))) this.hit(a.dmg, 'aoe', from, a.elem); }); // a pillar between you and the mouth shields you
             if (a.zone && Math.random() < 0.5) C().zone(from.clone().addScaledVector(dir, U.rand(1, Math.max(1.5, a.far - 1))).setY(0.05), 1.6, 4, a.zone, 6 * this.dmgScale, { enemy: true });
           }
           if (a.t > wind + (a.dur || 2.4)) this.end();

@@ -523,7 +523,7 @@
           if (!a.out && this.hy > 0) {
             a.out = true; this.bones(a.c.clone().setY(0.4), 18); G.sfx.explosion(a.c, 0.9); G.sfx.breakObj && G.sfx.breakObj(a.c, 'stone'); P.addShake(0.6);
             G.fx.decal && G.fx.decal(a.c.clone().setY(0.02), UP, 'scorch', 3.4, true, 0x2a241c);
-            if (hd(P.pos, a.c) < 2.7 * RK && P.pos.y < 5) { this.hit(DM.dive, 'aoe', a.c.clone()); P.vel.y = Math.max(P.vel.y, 8); const kd = P.pos.clone().sub(a.c).setY(0); if (kd.lengthSq() > 1e-4) P.vel.addScaledVector(kd.normalize(), 6); }
+            this.area(() => { if (hd(P.pos, a.c) < 2.7 * RK && P.pos.y < 5) { this.hit(DM.dive, 'aoe', a.c.clone()); P.vel.y = Math.max(P.vel.y, 8); const kd = P.pos.clone().sub(a.c).setY(0); if (kd.lengthSq() > 1e-4) P.vel.addScaledVector(kd.normalize(), 6); } });
           }
           return false;
         }

@@ -1004,14 +1004,14 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         for (let i = 0; i <= 8; i++) { const k = i / 8, x = A.x + (B.x - A.x) * k, y = A.y + (B.y - A.y) * k, z = A.z + (B.z - A.z) * k; const dy = y < y0 ? y0 - y : y > y1 ? y - y1 : 0; const d = Math.hypot(x - P.pos.x, z - P.pos.z, dy); if (d < best) best = d; }
         return best;
       }
-      feetUp() { const P = Pl(); return P.pos.y - Math.max(0, this.floorAt(P.pos.x, P.pos.z)) >= 0.6; }
+      feetUp() { const P = Pl(), f = Math.max(0, this.floorAt(P.pos.x, P.pos.z)); return P.pos.y - (this.aside && Math.abs(f - this.aside.y) > 0.1 ? 0 : f) >= 0.6; }
       // a ring of force running out over the floor from c (jump it): drawn on every machine from its marker
       ringStart(a, i, c) { const m = this.J.rings[i]; m.visible = true; m.position.set(c.x - this.root.position.x, 0.08, c.z - this.root.position.z); m.scale.setScalar(0.5); a.ring = i; a.ringC = c.clone(); a.ringHit = false; }
       ringStep(a, r, dmg) {
         const m = this.J.rings[a.ring]; if (!m) return;
         m.position.set(a.ringC.x - this.pos.x, 0.08, a.ringC.z - this.pos.z); m.scale.setScalar(Math.max(0.5, r));
-        const P = Pl(), d = hd(P.pos, a.ringC);
-        if (!a.ringHit && Math.abs(d - r) < 0.75 && !this.feetUp()) { a.ringHit = true; this.hit(dmg, 'aoe', P.pos.clone()); P.vel.y = Math.max(P.vel.y, 4); }
+        const P = Pl();
+        this.area(() => { if (!a.ringHit && Math.abs(hd(P.pos, a.ringC) - r) < 0.75 && !this.feetUp()) { a.ringHit = true; this.hit(dmg, 'aoe', P.pos.clone()); P.vel.y = Math.max(P.vel.y, 4); } }, a, 0, { ringHit: false }, 0.6);
       }
       ringEnd(a) { if (a.ring != null) { this.J.rings[a.ring].visible = false; a.ring = null; } }
       tip(key, text) { if (this._pup) return; const k = '_tip_' + key; if ((this[k] || 0) >= 2) return; this[k] = (this[k] || 0) + 1; G.ui.toastSmall(text); }
@@ -1086,7 +1086,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           G.fx.dust(T.clone().setY(0.1), V(0, 1, 0), 0x6a645e, 26); G.fx.sparks(T.clone().setY(0.3), V(0, 1, 0), 22, 0xffd8a0, 9);
           G.vfx.nova(T.clone().setY(0.05), 3.4, 0.35, { style: 'shock', dome: false, ground: this.var.glow });
           G.vfx.quake && G.vfx.quake(T, 3.4, a.dir);
-          if (hd(P.pos, T) < 3.4) { this.hit(NUM.dmg.slam, 'aoe', T.clone()); P.vel.y = Math.max(P.vel.y, 5); }
+          this.area(() => { if (hd(P.pos, T) < 3.4) { this.hit(NUM.dmg.slam, 'aoe', T.clone()); P.vel.y = Math.max(P.vel.y, 5); } });
           if (this.phase >= 2) { this.ringStart(a, 0, T); this.tip('ring', '⚠ 床を走る衝撃 — 跳べ'); }
           this.jit = 1.2;
         }
@@ -1284,7 +1284,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           const T = a.T; P.addShake(Math.max(0.12, 0.8 - hd(P.pos, T) * 0.05));
           G.sfx.impact(T, 'stone'); G.sfx.impact(T, 'metal'); G.sfx.rumble && G.sfx.rumble(0.5, 0.8);
           G.fx.dust(T.clone().setY(0.1), V(0, 1, 0), 0x6a645e, 28); G.vfx.nova(T.clone().setY(0.05), 5.2, 0.4, { style: 'shock', dome: false, ground: this.var.glow });
-          if (hd(P.pos, T) < 5.2 && !this.feetUp()) { this.hit(NUM.dmg.stomp, 'aoe', T.clone()); P.vel.y = Math.max(P.vel.y, 5); }
+          this.area(() => { if (hd(P.pos, T) < 5.2 && !this.feetUp()) { this.hit(NUM.dmg.stomp, 'aoe', T.clone()); P.vel.y = Math.max(P.vel.y, 5); } }, null, 0, null, 0.6);
           if (this.phase >= 2) this.ringStart(a, 1, T);
           this.jit = 1.5;
         }
@@ -1328,7 +1328,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           const T = a.T; P.addShake(0.8); G.sfx.impact(T, 'metal'); G.sfx.explosion && G.sfx.explosion(T, 1.6); G.sfx.rumble && G.sfx.rumble(0.6, 0.9);
           G.fx.dust(T.clone().setY(0.1), V(0, 1, 0), 0x6a645e, 34); G.fx.sparks(T.clone().setY(1), V(0, 1, 0), 30, 0xffd8a0, 10);
           G.vfx.nova(T.clone().setY(0.05), 4.6, 0.4, { style: 'shock', dome: false, ground: this.var.glow });
-          if (hd(P.pos, T) < 4.6) { this.hit(NUM.dmg.land, 'aoe', T.clone()); const o = V(P.pos.x - T.x, 0, P.pos.z - T.z).normalize(); P.vel.addScaledVector(o, 9); P.vel.y = 6; }
+          this.area(() => { if (hd(P.pos, T) < 4.6) { this.hit(NUM.dmg.land, 'aoe', T.clone()); const o = V(P.pos.x - T.x, 0, P.pos.z - T.z).normalize(); P.vel.addScaledVector(o, 9); P.vel.y = 6; } });
           this.jit = 2;
         }
         if (a.landed) this.bodyTo({ crouch: 0.15, lean: 0.05 }, 2.5);
@@ -1454,7 +1454,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         if (k >= 1 && !a.hitDone) {
           a.hitDone = true; this.charge('H', 0); P.addShake(0.8); G.sfx.impact(T, 'metal'); G.sfx.explosion && G.sfx.explosion(T, 1.5); G.sfx.rumble && G.sfx.rumble(0.5, 0.8);
           G.fx.dust(T.clone().setY(0.1), V(0, 1, 0), 0x6a645e, 28); G.vfx.nova(T.clone().setY(0.05), 3.6, 0.35, { style: 'shock', dome: false, ground: this.var.glow });
-          if (hd(P.pos, T) < 3.6) { this.hit(NUM.dmg.slam, 'aoe', T.clone()); P.vel.y = Math.max(P.vel.y, 5); }
+          this.area(() => { if (hd(P.pos, T) < 3.6) { this.hit(NUM.dmg.slam, 'aoe', T.clone()); P.vel.y = Math.max(P.vel.y, 5); } });
           this.ringStart(a, 0, T);
         }
         if (a.ring != null) { const rr = 0.5 + (a.t - W - GO) / 1.0 * 11; this.ringStep(a, rr, NUM.dmg.ring); if (rr > 11.5) this.ringEnd(a); }

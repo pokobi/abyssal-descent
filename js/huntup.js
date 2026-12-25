@@ -407,7 +407,7 @@
       if (f < 1) return false;
       a.done = true; hop(0); if (big) this.pose.hit = 1;
       G.fx.explosion(a.c.clone().setY(0.4), a.r * 0.6, 0xffa060, { decal: false, noRing: true }); G.vfx.nova(a.c.clone(), a.r, 0.14, { style: 'shock', dome: false }); G.fx.dust(a.c.clone().setY(0.1), V(0, 1, 0), 0x8a7a60, 12); G.sfx.explosion(a.c, 1.1); P.addShake(0.5);
-      if (Math.hypot(P.pos.x - a.c.x, P.pos.z - a.c.z) < a.r && P.pos.y < H.LEV && P.pos.y > -H.LEV) { this.hurtPlayer(a.dmg, 'aoe', a.c, a.elem); const kd = P.pos.clone().sub(a.c).setY(0); if (kd.lengthSq() > 1e-4) P.vel.addScaledVector(kd.normalize(), 9); P.vel.y = Math.max(P.vel.y, 5); }
+      this.area(() => { if (Math.hypot(P.pos.x - a.c.x, P.pos.z - a.c.z) < a.r && P.pos.y < H.LEV && P.pos.y > -H.LEV) { this.hurtPlayer(a.dmg, 'aoe', a.c, a.elem); const kd = P.pos.clone().sub(a.c).setY(0); if (kd.lengthSq() > 1e-4) P.vel.addScaledVector(kd.normalize(), 9); P.vel.y = Math.max(P.vel.y, 5); } });
       if (a.zone && a.zone.kind) G.combat.zone(a.c.clone(), a.r * 0.7, a.zone.dur || 5, a.zone.kind, (a.zone.dps || 8) * this.dmgScale, { enemy: true });
       if (a.stand) { hu.fy = Math.abs(a.y1) < 0.3 ? 0 : a.y1; hu.airY = null; hu.lx = a.l.x; hu.lz = a.l.z; }
       a.t1 = a.t;

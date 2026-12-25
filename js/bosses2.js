@@ -220,7 +220,7 @@
         if (a.t >= 1.2 && !a.hit) {
           a.hit = true;
           for (const p of a.pts) { G.vfx.pillar(p.clone().setY(0), 2.3, 18, 0xfff0b0, 0.55, { c2: 0xffffff }); // (a column as wide as what it hurts)
-            G.fx.flash(p.clone().setY(2), 0xffe0a0, 30, 0.2, 8); if (distH(P.pos, p) < 2.3 && P.pos.y < 6) this.hurtPlayer(24, 'aoe', p); }
+            G.fx.flash(p.clone().setY(2), 0xffe0a0, 30, 0.2, 8); this.area(() => { if (distH(P.pos, p) < 2.3 && P.pos.y < 6) this.hurtPlayer(24, 'aoe', p); }); }
           G.sfx.zap(k.pos);
         }
         if (a.t > 1.6) end();
@@ -379,7 +379,7 @@
           a.wave.sr = G.fx.shockRing(V(c.x, 0, c.z), 0xff3050, 0.9, 36); G.sfx.explosion(c, 1.2); P.addShake(0.3); // (drawn band = tested band, fx.js)
         }
         const w = a.wave; w.r += dt * 14 * sp; w.sr.set(w.r, 1 - Math.min(1, w.r / 34) * 0.25);
-        if (!a.hitP && Math.abs(distH(P.pos, c) - w.r) < 0.9 && P.pos.y < 0.6) { a.hitP = true; this.hurtPlayer(26, 'aoe', c); P.vel.y = 6; }
+        this.area(() => { if (!a.hitP && Math.abs(distH(P.pos, c) - w.r) < 0.9 && P.pos.y < 0.6) { a.hitP = true; this.hurtPlayer(26, 'aoe', c); P.vel.y = 6; } }, a, 0, { hitP: false }, 0.6);
         if (w.r > 34) { this.dropWave(); end(); }
       } else if (a.k === 'rain') {
         if (!a.pts) {
@@ -390,7 +390,7 @@
         }
         if (a.t > 1.3 && !a.hit) {
           a.hit = true;
-          for (const p of a.pts) { G.fx.blood(p.clone().setY(0.5), V(0, 1, 0), 0x8a0010, 6); if (distH(P.pos, p) < 2.4 && P.pos.y < 2) this.hurtPlayer(22, 'aoe', p); }
+          for (const p of a.pts) { G.fx.blood(p.clone().setY(0.5), V(0, 1, 0), 0x8a0010, 6); this.area(() => { if (distH(P.pos, p) < 2.4 && P.pos.y < 2) this.hurtPlayer(22, 'aoe', p); }); }
           if (this.phase >= 2) for (let i = 0; i < 3; i++) C.zone(a.pts[i].clone(), 2.2, 5, 'acid', 10 * this.dmgScale, { enemy: true });
           G.sfx.monster(c, 'gurgle', 0.6, 0.8);
         }
@@ -416,8 +416,7 @@
         const dx = Math.sin(a.ang), dz = Math.cos(a.ang), BY = 0.4, BR = 0.45;
         a.ray = G.vfx.hold(a.ray, 0xff2040, 0xffc0c8); a.ray.set(c.clone().setY(BY), c.clone().add(V(dx * 24, 0, dz * 24)).setY(BY), BR, BY); // (a flat band along the floor, a little over the height you clear it at)
         if (G.vfx.debug && Math.random() < dt * 4) G.vfx.dbgLane(c.clone().setY(0), V(dx, 0, dz), 24, (BR + 0.35) * 2);
-        const rx = P.pos.x - c.x, rz = P.pos.z - c.z, s = rx * dx + rz * dz;
-        if (s > 0 && s < 24 && Math.abs(rx * dz - rz * dx) < BR + 0.35 && P.pos.y < 0.7) { a.tick = (a.tick || 0) - dt; if (a.tick <= 0) { a.tick = 0.4; this.hurtPlayer(18, 'aoe', c); } }
+        this.area(() => { const rx = P.pos.x - c.x, rz = P.pos.z - c.z, s = rx * dx + rz * dz; if (s > 0 && s < 24 && Math.abs(rx * dz - rz * dx) < BR + 0.35 && P.pos.y < 0.7) { a.tick = (a.tick || 0) - dt; if (a.tick <= 0) { a.tick = 0.4; this.hurtPlayer(18, 'aoe', c); } } }, a, 0, { tick: 0 }, 0.7);
         if (a.t > 0.8 + 2.4 / sp) end();
       }
     }
@@ -563,7 +562,7 @@
         this.pos.y = 0; this.state = 'ground'; this.cd = U.rand(1.4, 2.2);
         G.vfx.nova(this.pos.clone().setY(0), 4.6, 0.12, { style: 'shock', dome: false, ground: 0xff4050 }); G.fx.dust(this.pos, V(0, 1, 0), 0x3a2a3a, 26); G.fx.decal(this.pos.clone().setY(0.03), V(0, 1, 0), 'crack', 6, true);
         G.sfx.explosion(this.pos, 1.3); P.addShake(0.6);
-        if (distH(P.pos, this.pos) < 4.6 && P.pos.y < 2) { this.hurtPlayer(34, 'aoe', this.pos); P.vel.y = 8; }
+        this.area(() => { if (distH(P.pos, this.pos) < 4.6 && P.pos.y < 2) { this.hurtPlayer(34, 'aoe', this.pos); P.vel.y = 8; } });
       }
     }
     spawnClones() {

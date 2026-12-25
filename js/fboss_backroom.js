@@ -800,10 +800,10 @@
         if (!a.land) {
           a.land = 1; const c = a.c; FX().dust(V(c.x, c.y + 0.2, c.z), UP, DUST, 26); FX().debris(V(c.x, c.y + 0.4, c.z), this.J.M.dWire, 8, 0.2, 8); FX().sparks(V(c.x, c.y + 0.3, c.z), null, 10, 0xffc070, 7); VX().nova(c.clone(), 8.5, 0.55 / this.rt, { style: 'shock', dome: false, ground: 0xffd080, lin: true, hw: 0.8 }); if (VX().quake && c.y < 0.2) VX().quake(c.clone(), 3.4, this.fwd(T1).clone());
           sfx('impact', c.clone(), 'metal'); snd('brHook', c.clone(), 1); sfx('rumble', 0.7, 1.0); Pl().addShake(Math.max(0.15, 0.75 - hd(P.pos, c) * 0.03));
-          if (hd(P.pos, c) < a.r && this.felt(c, a.r, 2.6)) { this.hit(a.dmg, 'aoe', c.clone(), null); this.shove(c, 10, 5); a.hitP = true; }
+          this.area(() => { if (hd(P.pos, c) < a.r && this.felt(c, a.r, 2.6)) { this.hit(a.dmg, 'aoe', c.clone(), null); this.shove(c, 10, 5); a.hitP = true; } }, a, 0, { hitP: false, ring: 0 });
         }
-        const s = a.t - W, rf = 8.5 * Math.min(1, s / 0.55), d = hd(P.pos, a.c);
-        if (!a.hitP && !a.ring && s < 0.6 && d > a.r && Math.abs(d - rf) < 0.8 && this.over() < 0.6) { a.ring = 1; this.hit(NUM.dmg.slamRing, 'aoe', a.c.clone(), null); P.vel.y = Math.max(P.vel.y, 3); }
+        const s = a.t - W, rf = 8.5 * Math.min(1, s / 0.55);
+        if (s < 0.6) this.area(() => { const d = hd(P.pos, a.c); if (!a.hitP && !a.ring && d > a.r && Math.abs(d - rf) < 0.8 && this.over() < 0.6) { a.ring = 1; this.hit(NUM.dmg.slamRing, 'aoe', a.c.clone(), null); P.vel.y = Math.max(P.vel.y, 3); } }, a, 0, { hitP: false, ring: 0 }, 0.6);
         if (s > 0.45) { this.kk = 6; T.my = 6.0; T.mp = 0.4; T.hy = 3.8; }
         return s > a.rec;
       }
@@ -841,8 +841,8 @@
           if (!a.on) { a.on = 1; a.tk = 0; snd('brShriek', lp, ON / this.rt + 0.15); sfx('whoosh', 1.0, 1.0); Pl().addShake(0.3); FX().flash(lp, this.J.v.glow, 60, 0.4, 26); FX().debris(lp, this.J.M.dWire, 6, 0.2, 8); }
           this.cryPose(T, 1.05); T.mr += 0.05 * (Math.floor(a.t / 0.06) % 2 ? 1 : -1); lk.lamp = 3.4; lk.cry = Math.min(1, s / 0.08) * Math.min(1, (ON - s) / 0.15); lk.stir = 3; this.kk = 14;
           if (this.phase >= 3) { const w = U.wrapAngle(Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z) - a.yw); a.yw += clamp(w, -0.25 * rdt, 0.25 * rdt); }
-          a.tk -= rdt; const dx = P.pos.x - this.pos.x, dz = P.pos.z - this.pos.z, d = Math.hypot(dx, dz);
-          if (a.tk <= 0 && d < CRY.r && P.pos.y < 6 && Math.abs(U.wrapAngle(Math.atan2(dx, dz) - this.yaw)) < CRY.half + 0.2 / Math.max(1, d) && G.world.los(lp, P.chestPos())) { a.tk = 0.36; this.hit(a.dmg, 'aoe', lp.clone(), null); }
+          const yaw = this.yaw; this.area(() => { a.tk -= rdt; const dx = P.pos.x - this.pos.x, dz = P.pos.z - this.pos.z, d = Math.hypot(dx, dz);
+          if (a.tk <= 0 && d < CRY.r && P.pos.y < 6 && Math.abs(U.wrapAngle(Math.atan2(dx, dz) - yaw)) < CRY.half + 0.2 / Math.max(1, d) && G.world.los(lp, P.chestPos())) { a.tk = 0.36; this.hit(a.dmg, 'aoe', lp.clone(), null); } }, a, 0, { tk: 0 });
           return false;
         }
         lk.lamp = 0.6; T.mp = 0.4; T.my = 6.5; T.op = 0.2; this.kk = 6;
@@ -883,7 +883,7 @@
           for (const l of w.L) { l.n.visible = !over; if (over) continue; T1.copy(l.A).setY(0); Q0.setFromAxisAngle(UP, l.yw); this.setRootNode(l.n, T1, Q0); l.n.scale.set(1, up, Math.max(0.05, l.len * run)); }
           if (over) { w.done = 1; gone = 1; continue; }
           if (s >= 0 && !w.sp) { w.sp = 1; const k = w.L[Math.floor(w.L.length / 2)]; if (k) snd('brSnap', P.pos.clone().setY(0.4), 1); Pl().addShake(0.3); for (const l of w.L) for (let i = 1; i < 5; i++) { T1.lerpVectors(l.A, l.B, i / 5 + U.rand(-0.06, 0.06)); FX().dust(T1.clone().setY(0.15), UP, DUST, 3); if (i % 2) FX().sparks(T1.clone().setY(0.5), null, 3, 0xa8ccff, 5); } }
-          if (s >= 0 && s < 0.12 && !w.hit && this.over(1.2) < 0.6) for (const l of w.L) if (segDist(P.pos.x, P.pos.z, l.A, l.B) < WIRE.wid / 2 + 0.05) { w.hit = true; this.hit(NUM.dmg.wires, 'aoe', T1.set(P.pos.x, 0, P.pos.z).clone(), null); this.shove(l.A, 3, 5); break; }
+          if (s >= 0 && s < 0.12) this.area(() => { if (!w.hit && this.over(1.2) < 0.6) for (const l of w.L) if (segDist(P.pos.x, P.pos.z, l.A, l.B) < WIRE.wid / 2 + 0.05) { w.hit = true; this.hit(NUM.dmg.wires, 'aoe', T1.set(P.pos.x, 0, P.pos.z).clone(), null); this.shove(l.A, 3, 5); break; } }, w, 0, { hit: false }, 0.6);
         }
         if (gone) this.waves = this.waves.filter((w) => !w.done);
       }
@@ -907,7 +907,7 @@
           b.t += dt; const f = Math.min(1, b.t / b.T), h = Math.min(3.2, Math.max(0.5, 13 - Math.max(b.a.y, b.c.y)) * 0.8); // (thrown up under the ceiling and down)
           T1.lerpVectors(b.a, b.c, f); T1.y = lerp(b.a.y, b.c.y + 0.12, f * f) + Math.sin(f * PI) * h * (1 - f * 0.4);
           Q0.setFromEuler(E0.set(lerp(2.4 + b.sp, PI / 2 * 5, f), b.sp * 5 * (1 - f), b.sp * 3 * (1 - f))); this.setRootNode(b.n, T1, Q0); b.n.visible = true;
-          if (f >= 1) { b.on = 0; b.n.visible = false; const c = b.c; FX().debris(V(c.x, c.y + 0.4, c.z), this.J.M.dTile, 14, 0.34, 8); FX().dust(V(c.x, c.y + 0.2, c.z), UP, 0xc8bc9a, 18); snd('brBoard', c.clone()); sfx('impact', c.clone(), 'stone'); Pl().addShake(Math.max(0.05, 0.3 - hd(P.pos, c) * 0.015)); if (hd(P.pos, c) < b.r && this.felt(c, b.r, 2.4)) { this.hit(b.dmg, 'aoe', c.clone(), null); this.shove(c, 7, 4); } }
+          if (f >= 1) { b.on = 0; b.n.visible = false; const c = b.c; FX().debris(V(c.x, c.y + 0.4, c.z), this.J.M.dTile, 14, 0.34, 8); FX().dust(V(c.x, c.y + 0.2, c.z), UP, 0xc8bc9a, 18); snd('brBoard', c.clone()); sfx('impact', c.clone(), 'stone'); Pl().addShake(Math.max(0.05, 0.3 - hd(P.pos, c) * 0.015)); this.area(() => { if (hd(P.pos, c) < b.r && this.felt(c, b.r, 2.4)) { this.hit(b.dmg, 'aoe', c.clone(), null); this.shove(c, 7, 4); } }); }
         }
       }
       // lurk: it leaps to a pillar and hangs behind it with only its hooks showing, goes over to another, comes round that one and down onto the
@@ -960,11 +960,11 @@
           if (f < 1) return false;
           this.jumpY = 0; this.hid = 0; for (const ft of this.feet) ft.lift = 0; this.groundMove(0, 0, 0, 0, NUM.radius); this.placeFeet(); go(4);
           const c = a.c; VX().nova(c.clone(), 9.5, 0.62 / this.rt, { style: 'shock', dome: false, ground: 0xffd080, lin: true, hw: 0.8 }); if (VX().quake) VX().quake(c.clone(), a.r, this.fwd(T1).clone()); FX().dust(c.clone().setY(0.2), UP, DUST, 34); FX().debris(c.clone().setY(0.5), this.J.M.dWire, 12, 0.25, 9); FX().sparks(c.clone().setY(0.3), null, 14, 0xffc070, 8); sfx('impact', c.clone(), 'metal'); sfx('rumble', 0.9, 1.1); snd('brHook', c.clone(), 1); Pl().addShake(0.8); this.look.stir = 3.5;
-          if (hd(P.pos, c) < a.r && P.pos.y < 2.4) { a.hitP = true; this.hit(a.dmg, 'aoe', c.clone(), null); this.shove(c, 12, 6); }
+          this.area(() => { if (hd(P.pos, c) < a.r && P.pos.y < 2.4) { a.hitP = true; this.hit(a.dmg, 'aoe', c.clone(), null); this.shove(c, 12, 6); } }, a, 0, { hitP: false, ring: 0 });
         }
         // (landed: the shock of it goes out over the floor)
         Object.assign(T, ALL4); T.my = 2.9; T.mz = 1.3; T.hy = 2.6; T.lx = -3.4; T.lz = 3.2; T.rx = 3.2; T.rz = 3.0; T.ls = 1; this.kk = a.r2 < 0.2 ? 30 : 6;
-        { const s = a.r2 * this.rt, rf = 9.5 * Math.min(1, s / 0.62), d = hd(P.pos, a.c); if (!a.hitP && !a.ring && s < 0.66 && d > a.r && Math.abs(d - rf) < 0.8 && this.over(1.6) < 0.6) { a.ring = 1; this.hit(NUM.dmg.lurkRing, 'aoe', a.c.clone(), null); P.vel.y = Math.max(P.vel.y, 3); } }
+        { const s = a.r2 * this.rt, rf = 9.5 * Math.min(1, s / 0.62); if (s < 0.66) this.area(() => { const d = hd(P.pos, a.c); if (!a.hitP && !a.ring && d > a.r && Math.abs(d - rf) < 0.8 && this.over(1.6) < 0.6) { a.ring = 1; this.hit(NUM.dmg.lurkRing, 'aoe', a.c.clone(), null); P.vel.y = Math.max(P.vel.y, 3); } }, a, 0, { hitP: false, ring: 0 }, 0.6); }
         return a.r2 > a.rec;
       }
       // the pillars of the hall as they stand { x, z, h: half as wide }, and the face of one to hang on, away from you: the nearest it can leap to (not `not`)

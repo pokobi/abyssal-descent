@@ -359,12 +359,12 @@
           if (a.pt <= 0) {
             a.pt = 0.3; G.sfx.whoosh(0.5, 0.9);
             for (let i = 1; i <= 3; i++) G.fx.dust(a.o.clone().addScaledVector(a.f, i * 6).add(V(U.rand(-3, 3), 0.2, U.rand(-3, 3))), a.f, 0x8a8478, 4);
-            const rx = Pp.pos.x - a.o.x, rz = Pp.pos.z - a.o.z, along = rx * a.f.x + rz * a.f.z, side = Math.abs(rx * a.f.z - rz * a.f.x);
+            this.area(() => { const rx = Pp.pos.x - a.o.x, rz = Pp.pos.z - a.o.z, along = rx * a.f.x + rz * a.f.z, side = Math.abs(rx * a.f.z - rz * a.f.x);
             if (along > -1 && along < LEN && side < WID / 2 && Pp.pos.y < 6 && this.covered(Pp) === false) {
               const push = (this.world.tiles && this.world.tiles.length) ? 5 : 9;
               Pp.vel.addScaledVector(a.f, push); Pp.addShake(0.25);
               a.np = (a.np || 0) + 1; if (a.np === 1 || a.np === 4) this.hit(DM.gust, 'aoe', this.pos.clone());
-            }
+            } }, a, 0, { np: 0 });
           }
           return false;
         }
@@ -384,7 +384,7 @@
           if (!g.on) { g.on = true; G.sfx.monster(this.pos, 'screech', 1.2 + i * 0.1, 0.9); Pp.addShake(0.3); G.fx.dust(a.o, V(0, 1, 0), 0x7a6a80, 8); }
           if (r < R) { m.visible = true; m.scale.setScalar(Math.max(0.01, r)); m.position.y = -this.alt; } else { m.visible = false; m.scale.setScalar(0.001); }
           this.runs(g, a.o, r, SPD * this.atkRate(), R, 0xb090ff, undefined, HW);
-          if (!g.hit && r < R && Math.abs(hd(Pp.pos, a.o) - r) < HW && this.over() < 0.6) { g.hit = true; this.hit(DM.ring, 'aoe', a.o); Pp.vel.y = Math.max(Pp.vel.y, 4); Pp.addShake(0.9); }
+          if (r < R) this.area(() => { if (!g.hit && Math.abs(hd(Pp.pos, a.o) - r) < HW && this.over() < 0.6) { g.hit = true; this.hit(DM.ring, 'aoe', a.o); Pp.vel.y = Math.max(Pp.vel.y, 4); Pp.addShake(0.9); } }, g, 0, { hit: false }, 0.6);
         }
         // (the rings stand round the spot it screamed from: it holds still till they are gone)
         this.pos.x = a.o.x; this.pos.z = a.o.z;
@@ -440,7 +440,7 @@
           const k = sm(a.t / LAND); this.pos.set(lerp(a.p0.x, a.L.x, k), 0, lerp(a.p0.z, a.L.z, k)); this.alt = lerp(a.a0, GROUND, k);
           Object.assign(this.ps, { bp: 0.3, fold: 0.4 * k, lift: 0.4, flap: 1 - k }); this.face(Pp.pos, dt, 4); return false;
         }
-        if (!a.landed) { a.landed = true; this.alt = GROUND; G.fx.dust(this.pos.clone().setY(0.1), V(0, 1, 0), 0x5a5048, 14); G.sfx.explosion(this.pos, 0.5); Pp.addShake(0.5); if (hd(Pp.pos, this.pos) < 2.8 && Pp.pos.y < 1.5) this.hit(DM.land, 'aoe', this.pos.clone()); a.c0 = a.t; }
+        if (!a.landed) { a.landed = true; this.alt = GROUND; G.fx.dust(this.pos.clone().setY(0.1), V(0, 1, 0), 0x5a5048, 14); G.sfx.explosion(this.pos, 0.5); Pp.addShake(0.5); this.area(() => { if (hd(Pp.pos, this.pos) < 2.8 && Pp.pos.y < 1.5) this.hit(DM.land, 'aoe', this.pos.clone()); }); a.c0 = a.t; }
         this.alt = GROUND;
         if (!a.b) {
           // crawling: on its wrists, the body heaving from side to side

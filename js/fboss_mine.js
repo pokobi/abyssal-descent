@@ -661,8 +661,8 @@
         const w = a.ring; if (!w || !w.sr) return;
         if (w.hold > 0) { w.hold -= dt * this.atkRate(); if (w.hold > 0) return; this.waveR = w.r; }   // (a breath between the blow and its ring: time to jump it)
         w.r += 13 * dt * this.atkRate(); this.waveR = w.r;
-        const P = Pl(), d = hd(P.pos, w.c); this.runs(w, w.c, w.r, 13 * this.atkRate(), max || 16, VAR[this.vk].xtal, 1.6);
-        if (!w.hit && Math.abs(d - w.r) < 0.8 && this.over(1.6) < 0.6) { w.hit = true; this.hit(DM.ring, 'aoe', w.c); P.vel.y = Math.max(P.vel.y, 4); }
+        const P = Pl(); this.runs(w, w.c, w.r, 13 * this.atkRate(), max || 16, VAR[this.vk].xtal, 1.6);
+        this.area(() => { if (!w.hit && Math.abs(hd(P.pos, w.c) - w.r) < 0.8 && this.over(1.6) < 0.6) { w.hit = true; this.hit(DM.ring, 'aoe', w.c); P.vel.y = Math.max(P.vel.y, 4); } }, w, 0, { hit: false }, 0.6);
         if (Math.random() < 0.6) { const an = Math.random() * PI * 2; G.fx.dust(V(w.c.x + Math.cos(an) * w.r, 0.2, w.c.z + Math.sin(an) * w.r), UP, 0x6a5a48, 1); }
         if (w.r >= (max || 16)) { w.sr = null; this.waveR = 0; }
       }
@@ -831,7 +831,7 @@
               const c = L.from.clone().addScaledVector(L.d, L.i * GAP); L.i++;
               if (!floorOK(c.x, c.z) || c.x < 1 || c.z < 1 || c.x > this.world.W - 1 || c.z > (this.world.arenaD || this.world.D) - 1) continue;
               c.y = this.landY(c); this.spike(c, U.rand(0, PI * 2), 1 + U.rand(-0.1, 0.15), 1.6);
-              if (!a.hitP && hd(P.pos, c) < 1.55 && this.over() < 2.2) { a.hitP = true; this.hit(DM.spike, 'aoe', c); P.vel.y = Math.max(P.vel.y, 7); }
+              this.area(() => { if (!a.hitP && hd(P.pos, c) < 1.55 && this.over() < 2.2) { a.hitP = true; this.hit(DM.spike, 'aoe', c); P.vel.y = Math.max(P.vel.y, 7); } }, a, 0, { hitP: false });
             }
           }
         }
@@ -1011,7 +1011,7 @@
         // up
         const k = seg(a.t, DIG + CH + MK, DIG + CH + MK + UPT);
         this.hidden = false; this.yOff = lerp(-4.5, 0, k);
-        if (!a.up) { a.up = true; setW(m, this.pos.x, 0, this.pos.z, 0, 0.001); this.face(Pl().pos, 1, 99); this.placeFeet(); this.ev(4); this.startRing(a, this.pos.clone().setY(0)); const P = Pl(); if (hd(P.pos, this.pos) < 3.9 && P.pos.y < 2.7) { this.hit(DM.erupt, 'aoe', this.pos.clone()); P.vel.y = Math.max(P.vel.y, 9); P.vel.addScaledVector(P.pos.clone().sub(this.pos).setY(0).normalize(), 7); } }
+        if (!a.up) { a.up = true; setW(m, this.pos.x, 0, this.pos.z, 0, 0.001); this.face(Pl().pos, 1, 99); this.placeFeet(); this.ev(4); this.startRing(a, this.pos.clone().setY(0)); const P = Pl(); this.area(() => { if (hd(P.pos, this.pos) < 3.9 && P.pos.y < 2.7) { this.hit(DM.erupt, 'aoe', this.pos.clone()); P.vel.y = Math.max(P.vel.y, 9); P.vel.addScaledVector(P.pos.clone().sub(this.pos).setY(0).normalize(), 7); } }); }
         Object.assign(s, { bp: lerp(-0.7, 0, seg(a.t, DIG + CH + MK + UPT, DIG + CH + MK + UPT + 0.6)), hp: -0.4, jaw: 1, ant: 1, by: 0.4 * (1 - seg(a.t, DIG + CH + MK + UPT, DIG + CH + MK + UPT + 0.6)) });
         this.pr = 14;
         this.ringTick(a, dt);
@@ -1040,7 +1040,7 @@
         this.yOff = (HY + 0.6) * (1 - k * k); Object.assign(s, { bp: 0.25, tuck: 0.8 * (1 - k), jaw: 1 }); this.pr = 20;
         if (k >= 1 && !a.down) {
           a.down = true; this.yOff = 0; this.placeFeet(); this.ev(5); this.startRing(a, this.pos.clone().setY(0));
-          if (hd(P.pos, this.pos) < 4.3 && P.pos.y < 2.7) { this.hit(DM.dive, 'aoe', this.pos.clone()); P.vel.y = Math.max(P.vel.y, 7); P.vel.addScaledVector(P.pos.clone().sub(this.pos).setY(0).normalize(), 9); }
+          this.area(() => { if (hd(P.pos, this.pos) < 4.3 && P.pos.y < 2.7) { this.hit(DM.dive, 'aoe', this.pos.clone()); P.vel.y = Math.max(P.vel.y, 7); P.vel.addScaledVector(P.pos.clone().sub(this.pos).setY(0).normalize(), 9); } });
           for (let i = 0; i < 7; i++) { const an = i / 7 * PI * 2 + this.yaw, c = this.pos.clone().add(V(Math.sin(an) * 5.4, 0, Math.cos(an) * 5.4)); if (floorOK(c.x, c.z)) this.spike(c, an, 0.85, 1.4); }
         }
         if (a.down) { Object.assign(s, { by: -0.5 * (1 - seg(a.t, a.dT || (a.dT = a.t), a.dT + 0.9)), bp: 0.2, jaw: 0.3, ely: this.phase >= 3 ? 0.55 : 0, wing: this.phase >= 3 ? 0.5 : 0 }); this.buzz = 0; this.ringTick(a, dt); }

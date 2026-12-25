@@ -1110,7 +1110,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         if (!a.hit && !this.lp) {
           a.hit = true; this.pz.mouth = 0.5;
           this.landFx(4.5, 0.75); G.vfx.nova(a.T.clone().setY(0.05), 4.5, 0.25, { style: 'shock', dome: false, ground: TELE });
-          if (hd(P.pos, a.T) < 4.5 && P.pos.y < a.T.y + 2.4) { this.hit(NUM.dmg.pounce, 'aoe', a.T.clone()); const k = V(P.pos.x - a.T.x, 0, P.pos.z - a.T.z); if (k.lengthSq() < 0.01) k.copy(this.fwd); k.normalize(); this.knock(k, 8, 5); }
+          this.area(() => { if (hd(P.pos, a.T) < 4.5 && P.pos.y < a.T.y + 2.4) { this.hit(NUM.dmg.pounce, 'aoe', a.T.clone()); const k = V(P.pos.x - a.T.x, 0, P.pos.z - a.T.z); if (k.lengthSq() < 0.01) k.copy(this.fwd); k.normalize(); this.knock(k, 8, 5); } });
           a.rest = a.t;
         }
         if (a.hit && a.t - a.rest > 0.75) {
@@ -1252,8 +1252,8 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         G.fx.decal(a0.clone().addScaledVector(V(x, 0, z), p.h * 0.5).setY(0.03), V(0, 1, 0), 'crack', 6, true);
         G.sfx.explosion(a0, 1.4); G.sfx.rumble && G.sfx.rumble(0.8, 1); P.addShake(Math.max(0.2, 0.9 - hd(P.pos, a0) * 0.025));
         // in its lane
-        const rel = V(P.pos.x - a0.x, 0, P.pos.z - a0.z), along = rel.x * x + rel.z * z, off = Math.abs(rel.x * z - rel.z * x);
-        if (along > -0.5 && along < p.h + 0.5 && off < PA + 0.6 && P.pos.y < 4) { this.hit(NUM.dmg.topple, 'aoe', P.pos.clone()); this.knock(V(z, 0, -x).multiplyScalar(Math.sign(rel.x * z - rel.z * x) || 1), 8, 5); }
+        this.area(() => { const rel = V(P.pos.x - a0.x, 0, P.pos.z - a0.z), along = rel.x * x + rel.z * z, off = Math.abs(rel.x * z - rel.z * x);
+        if (along > -0.5 && along < p.h + 0.5 && off < PA + 0.6 && P.pos.y < 4) { this.hit(NUM.dmg.topple, 'aoe', P.pos.clone()); this.knock(V(z, 0, -x).multiplyScalar(Math.sign(rel.x * z - rel.z * x) || 1), 8, 5); } });
         // a lizard of the group on it falls off
         for (const b of BS.all ? BS.all() : [this]) if (b && b.pil === p && b.dropOff) b.dropOff();
       }
@@ -1331,7 +1331,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
             o.live = false; o.m.visible = false; if (o.tele) G.fx.endTelegraph(o.tele); o.tele = null;
             G.fx.explosion(o.T.clone().setY(o.T.y + 0.3), o.r * 0.7, 0x8a7a68, { decal: false, noSmoke: true }); G.fx.dust(o.T.clone().setY(o.T.y + 0.2), V(0, 1, 0), 0x7a7268, 10);
             G.fx.decal(o.T.clone().setY(o.T.y + 0.03), V(0, 1, 0), 'crack', o.r * 1.3, true); G.sfx.explosion(o.T, 0.55);
-            if (hd(P.pos, o.T) < o.r && Math.abs(P.pos.y - o.T.y) < 2.4) this.hit(o.kind === 'drop' ? NUM.dmg.drop : NUM.dmg.rock, 'aoe', o.T.clone());
+            this.area(() => { if (hd(P.pos, o.T) < o.r && Math.abs(P.pos.y - o.T.y) < 2.4) this.hit(o.kind === 'drop' ? NUM.dmg.drop : NUM.dmg.rock, 'aoe', o.T.clone()); });
           }
         }
       }
@@ -1458,7 +1458,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         if (t2 > 0.65 && !a.go) { a.go = true; const to = V(a.T.x - this.bp.x, 0, a.T.z - this.bp.z).normalize(); this.leapTo(a.T.clone().addScaledVector(to, -0.8), UP, to, 0.55, 1.8, 'floor', null); }
         if (a.go && !this.lp && !a.hit) {
           a.hit = true; this.landFx(4, 0.7);
-          if (hd(P.pos, a.T) < 4 && P.pos.y < a.T.y + 2.4) { this.hit(NUM.dmg.ambush, 'aoe', a.T.clone()); const k = V(P.pos.x - a.T.x, 0, P.pos.z - a.T.z); if (k.lengthSq() < 0.01) k.copy(this.fwd); this.knock(k.normalize(), 8, 5); }
+          this.area(() => { if (hd(P.pos, a.T) < 4 && P.pos.y < a.T.y + 2.4) { this.hit(NUM.dmg.ambush, 'aoe', a.T.clone()); const k = V(P.pos.x - a.T.x, 0, P.pos.z - a.T.z); if (k.lengthSq() < 0.01) k.copy(this.fwd); this.knock(k.normalize(), 8, 5); } });
           a.tE = a.t;
         }
         return a.hit && a.t - a.tE > 0.8;

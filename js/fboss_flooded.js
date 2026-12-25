@@ -1020,13 +1020,12 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           G.vfx.nova(T.clone().setY(surf), s.r, 0.12, { style: 'shock', dome: false, ground: TELE });
           if (surf >= 0) { G.fx.dust(T.clone().setY(0.2), V(0, 1, 0), 0x6a6a60, 14); G.fx.decal(T.clone().setY(0.03), V(0, 1, 0), 'crack', s.r * 1.8, true); }
           G.sfx.explosion(T, 0.9); G.sfx.monster(T, 'rumble', 0.5, 0.5); P.addShake(Math.max(0.15, 0.7 - hd(P.pos, T) * 0.03));
-          if (hd(P.pos, T) < s.r && P.pos.y < surf + 2.6 && !(a.hT > a.t - 0.1)) { // (arms coming down together: where their circles lie over one another, one blow)
-            a.hT = a.sT = a.t; a.sP = T; const at = a.t; this.but(a, (q) => q.hT > at - 0.1, () => this.hit(s.dmg, 'aoe', T.clone())); const kd = P.pos.clone().sub(T).setY(0); if (kd.lengthSq() < 0.01) kd.copy(s.dir); kd.normalize(); P.vel.addScaledVector(kd, 9); P.vel.y = Math.max(P.vel.y, 5); s.hitP = true; }
+          this.area(() => { if (hd(P.pos, T) < s.r && P.pos.y < surf + 2.6 && !(a.hT > a.t - 0.1)) { // (arms coming down together: where their circles lie over one another, one blow)
+            a.hT = a.t; this.hit(s.dmg, 'aoe', T.clone()); const kd = P.pos.clone().sub(T).setY(0); if (kd.lengthSq() < 0.01) kd.copy(s.dir); kd.normalize(); P.vel.addScaledVector(kd, 9); P.vel.y = Math.max(P.vel.y, 5); s.hitP = true; } }, s, 0, { hitP: false }, undefined, a, { hT: undefined });
           s.laneT = 0.12;
         }
         // the arm's length coming down on you along the lane
-        // (nor on one the end has caught as it burst: a.sT, a.sP, when and where the last one did)
-        if (s.laneT > 0) { s.laneT -= dt; this.each(s, 0, { hitP: false }, () => { if (!s.hitP && !(a.hT > a.t - 0.2) && !(a.sT > a.t - 0.2 && hd(P.pos, a.sP) < G.bosses.SPLASH_R) && (P.pos.x - T.x) * s.dir.x + (P.pos.z - T.z) * s.dir.z < s.r + 0.3 && this.armTouch(arm, 5, 0.25)) { s.hitP = true; // (not its end, thrown on past the circle)
+        if (s.laneT > 0) { s.laneT -= dt; this.each(s, 0, { hitP: false }, () => { if (!s.hitP && !(a.hT > a.t - 0.2) && (P.pos.x - T.x) * s.dir.x + (P.pos.z - T.z) * s.dir.z < s.r + 0.3 && this.armTouch(arm, 5, 0.25)) { s.hitP = true; // (not its end, thrown on past the circle)
           a.hT = a.t; this.hit(NUM.dmg.lane, 'melee', P.pos.clone()); P.vel.addScaledVector(V(-s.dir.z, 0, s.dir.x).multiplyScalar(Math.sign(Math.random() - 0.5) * 7), 1); } }, a, { hT: undefined }); }
         const lie = t - s.W - DROP;
         if (lie < s.plant) {
@@ -1261,7 +1260,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           const c = this.pos.clone().setY(this.wy);
           G.Water && G.Water.splash(c, 1.5, { column: true }); G.fx.explosion(c.clone().setY(0.5), 3, 0xa8d8d0, { decal: false, noSmoke: true, noRing: true });
           G.sfx.explosion(c, 1.2); G.sfx.monster(c.clone().setY(3), 'roar', 0.42, 1.2); P.addShake(0.7);
-          if (hd(P.pos, c) < 4.2 && P.pos.y < 3) { this.hit(NUM.dmg.rise, 'aoe', c.clone()); P.vel.y = Math.max(P.vel.y, 7); }
+          this.area(() => { if (hd(P.pos, c) < 4.2 && P.pos.y < 3) { this.hit(NUM.dmg.rise, 'aoe', c.clone()); P.vel.y = Math.max(P.vel.y, 7); } });
           a.wave = { r: 4, hit: false };
           G.vfx.nova(c.clone().setY(0.02), 25, 25 / 15, { style: 'shock', dome: false, ground: TELE, lin: true, at: 4 / 15, hw: 0.9 }); // (where the wave that hurts is: from 4 m out, 15 m a second)
           for (const arm of this.arms) if (!arm.well && !arm.busy && !arm.hidden) arm.slap = 0.7;
@@ -1270,8 +1269,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           const w = a.wave; w.r += dt * 15;
           const c = this.pos;
           for (let i = 0; i < 6; i++) { const an = Math.random() * 6.28; const x = c.x + Math.sin(an) * w.r, z = c.z + Math.cos(an) * w.r; G.fx.norm.spawn(x, 0.15, z, Math.sin(an) * 2, U.rand(1.5, 3), Math.cos(an) * 2, 0.45, 0.12, 0.05, 0.82, 0.92, 0.96, 0.8, 9, 0.6); }
-          const d = hd(P.pos, c);
-          if (!w.hit && Math.abs(d - w.r) < 0.9 && P.pos.y < this.groundAt(P.pos.x, P.pos.z) + 0.6) { w.hit = true; this.hit(NUM.dmg.wave, 'aoe', P.pos.clone()); P.vel.y = Math.max(P.vel.y, 5); P.vel.addScaledVector(V(P.pos.x - c.x, 0, P.pos.z - c.z).normalize(), 6); }
+          this.area(() => { if (!w.hit && Math.abs(hd(P.pos, c) - w.r) < 0.9 && P.pos.y < this.groundAt(P.pos.x, P.pos.z) + 0.6) { w.hit = true; this.hit(NUM.dmg.wave, 'aoe', P.pos.clone()); P.vel.y = Math.max(P.vel.y, 5); P.vel.addScaledVector(V(P.pos.x - c.x, 0, P.pos.z - c.z).normalize(), 6); } }, w, 0, { hit: false }, 0.6);
           if (w.r > 25) a.wave = null;
           return false;
         }
@@ -1296,8 +1294,9 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
             P.pos.x += dx * sp + dz * sp * 0.35; P.pos.z += dz * sp - dx * sp * 0.35;
             if (G.world.depenetrate) G.world.depenetrate(P.pos, P.hw, P.height);
           }
-          a.tick = (a.tick || 0) - dt;
-          if (d < 6 && P.pos.y < this.wy + 1.5 && a.tick <= 0) { a.tick = 0.5; this.hit(NUM.dmg.whirl, 'aoe', P.pos.clone()); }
+          // (d0: the one it draws in, how far off they were before that)
+          let d0 = d;
+          this.area(() => { const q = d0 === null ? hd(P.pos, this.pos) : d0; d0 = null; a.tick = (a.tick || 0) - dt; if (q < 6 && P.pos.y < this.wy + 1.5 && a.tick <= 0) { a.tick = 0.5; this.hit(NUM.dmg.whirl, 'aoe', P.pos.clone()); } }, a, 0, { tick: 0 });
           if (Math.random() < dt * 30) { const an = Math.random() * 6.28, r = U.rand(2, 10 * k); G.fx.norm.spawn(this.pos.x + Math.sin(an) * r, this.wy + 0.1, this.pos.z + Math.cos(an) * r, Math.cos(an) * 3, U.rand(0.5, 1.5), -Math.sin(an) * 3, 0.6, 0.15, 0.4, 0.85, 0.93, 0.95, 0.6, 2, 1); }
         }
         // the arms not striking stir the water round it
@@ -1370,7 +1369,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
             G.fx.blood(T.clone().setY(T.y + 0.2), V(0, 1, 0), 0x120a1c, 24); G.fx.smoke(T.clone().setY(T.y + 0.3), 4, 1.2, 0x140e1c, 0.4, 1.2);
             G.sfx.splash ? G.sfx.splash(T, 0.7) : G.sfx.impact(T, 'flesh');
             if (inW && G.Water) G.Water.splash(T, 0.8, { silent: true });
-            if (hd(P.pos, T) < 2.3 && P.pos.y < T.y + 2.4) { this.hit(NUM.dmg.ink, 'aoe', T.clone()); P.faBlind = Math.max(P.faBlind || 0, 1.8); P.st.slow = Math.max(P.st.slow || 0, 1.2); }
+            this.area(() => { if (hd(P.pos, T) < 2.3 && P.pos.y < T.y + 2.4) { this.hit(NUM.dmg.ink, 'aoe', T.clone()); P.faBlind = Math.max(P.faBlind || 0, 1.8); P.st.slow = Math.max(P.st.slow || 0, 1.2); } });
             const pu = this.objs.puddles.find((q) => q.t >= q.life) || this.objs.puddles[0];
             pu.t = 0; pu.life = inW ? 4 : 7; pu.r = inW ? 3 : 2.1; pu.m.visible = true; pu.m.position.set(T.x - o.x, T.y + 0.04, T.z - o.z); pu.m.rotation.y = Math.random() * 6.28; pu.m.scale.setScalar(0.3);
             G.combat.zone(V(T.x, T.y, T.z), 2.0, pu.life, 'ink', NUM.dmg.inkDps * this.dmgScale, { enemy: true, elem: 'water' });
@@ -1394,7 +1393,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
               G.fx.ring(T.clone().setY(T.y + 0.05), 3.8, 0x8a8070, 0.4);
               if (T.y < 0 && G.Water) G.Water.splash(T, 1.4, { column: true, silent: true });
               G.sfx.explosion(T, 1.0); G.sfx.breakObj && G.sfx.breakObj(T, 'stone'); P.addShake(Math.max(0.1, 0.6 - hd(P.pos, T) * 0.03));
-              if (hd(P.pos, T) < 3.4 && P.pos.y < T.y + 3) { this.hit(NUM.dmg.rock, 'aoe', T.clone(), 'earth'); const kd = P.pos.clone().sub(T).setY(0).normalize(); P.vel.addScaledVector(kd, 8); P.vel.y = Math.max(P.vel.y, 4); }
+              this.area(() => { if (hd(P.pos, T) < 3.4 && P.pos.y < T.y + 3) { this.hit(NUM.dmg.rock, 'aoe', T.clone(), 'earth'); const kd = P.pos.clone().sub(T).setY(0).normalize(); P.vel.addScaledVector(kd, 8); P.vel.y = Math.max(P.vel.y, 4); } });
             }
           } else if (d.state === 'lie') {
             d.t += dt;

@@ -459,12 +459,12 @@
           a.hitD = true; a.r0 = a.rt; const Pp = Pl(), c = a.c, c0 = c.clone().setY(0);
           G.fx.explosion(c.clone().setY(c.y + 0.4), 2, 0x7a5a3a, { decal: false, noRing: true }); G.fx.debris(c.clone().setY(c.y + 0.5), (G.world.mats && G.world.mats.rock) || this.M.bell, 12, 0.28, 9);
           G.fx.decal(c.clone().setY(c.y + 0.02), V(0, 1, 0), 'crack', 5, true); G.sfx.explosion(c, 1.3); G.sfx.ordeal && G.sfx.ordeal('bell', c, 1); Pp.addShake(0.7);
-          const under = hd(Pp.pos, c) < 3.3 && this.felt(c, 3.3, 3); if (under) { this.hit(DM.drop, 'aoe', c); Pp.vel.y = Math.max(Pp.vel.y, 6); }
-          a.rings = [{ c: c0, t0: a.rt, hit: under }]; a.rHit = under; G.vfx.nova(c0.clone(), RR, RD, { style: 'shock', jump: true, hw: 0.9 });
+          this.area(() => { if (hd(Pp.pos, c) < 3.3 && this.felt(c, 3.3, 3)) { a.rHit = true; this.hit(DM.drop, 'aoe', c); Pp.vel.y = Math.max(Pp.vel.y, 6); } }, a, 0, { rHit: false });
+          a.rings = [{ c: c0, t0: a.rt }]; G.vfx.nova(c0.clone(), RR, RD, { style: 'shock', jump: true, hw: 0.9 });
           this.stuck = true;
         }
-        if (a.rings && this.phase >= 2 && a.rings.length < 2 && a.rt > a.r0 + 0.55) { const c0 = a.rings[0].c; a.rings.push({ c: c0, t0: a.rt, hit: false }); G.vfx.nova(c0.clone(), RR, RD, { style: 'shock', jump: true, hw: 0.9 }); G.sfx.explosion(a.c, 0.8); Pl().addShake(0.4); }
-        if (a.rings) { const Pp = Pl(); for (const g of a.rings) { if (g.hit || a.rHit || a.rt - g.t0 > RD) continue; const R = novaR(RR, a.rt - g.t0, RD), d = hd(Pp.pos, g.c); if (d > 3.5 && Math.abs(d - R) < 0.9 && this.over() < 0.45) { g.hit = a.rHit = true; this.hit(DM.shock, 'aoe', g.c); Pp.vel.y = Math.max(Pp.vel.y, 5); } } }
+        if (a.rings && this.phase >= 2 && a.rings.length < 2 && a.rt > a.r0 + 0.55) { const c0 = a.rings[0].c; a.rings.push({ c: c0, t0: a.rt }); G.vfx.nova(c0.clone(), RR, RD, { style: 'shock', jump: true, hw: 0.9 }); G.sfx.explosion(a.c, 0.8); Pl().addShake(0.4); }
+        if (a.rings) { const Pp = Pl(); this.area(() => { for (const g of a.rings) { if (a.rHit || a.rt - g.t0 > RD) continue; const R = novaR(RR, a.rt - g.t0, RD), d = hd(Pp.pos, g.c); if (d > 3.5 && Math.abs(d - R) < 0.9 && this.over() < 0.45) { a.rHit = true; this.hit(DM.shock, 'aoe', g.c); Pp.vel.y = Math.max(Pp.vel.y, 5); } } }, a, 0, { rHit: false }, 0.45); }
         const T2 = W + DN + 1.3;
         if (a.t < T2) { this.stuck = true; return false; }
         this.stuck = false;
@@ -493,10 +493,11 @@
         }
         const Pp = Pl(), f = this.fwd();
         for (const g of a.rings) {
-          if (g.hit || a.rt - g.t0 > RD) continue;
-          const R = novaR(RR, a.rt - g.t0, RD), d = hd(Pp.pos, g.c);
-          const tx = Pp.pos.x - this.pos.x, tz = Pp.pos.z - this.pos.z, l = Math.hypot(tx, tz) || 1, lee = (f.x * tx + f.z * tz) / l < -0.3 && l < 12;
-          if (Math.abs(d - R) < 1.0 && !lee && this.over() < 5) { g.hit = true; this.hit(DM.toll, 'aoe', g.c); const k = 1 / (d || 1); Pp.vel.x += (Pp.pos.x - g.c.x) * k * 8; Pp.vel.z += (Pp.pos.z - g.c.z) * k * 8; Pp.vel.y = Math.max(Pp.vel.y, 3); }
+          if (a.rt - g.t0 > RD) continue;
+          const R = novaR(RR, a.rt - g.t0, RD); this.area(() => {
+            const d = hd(Pp.pos, g.c), tx = Pp.pos.x - this.pos.x, tz = Pp.pos.z - this.pos.z, l = Math.hypot(tx, tz) || 1, lee = (f.x * tx + f.z * tz) / l < -0.3 && l < 12;
+            if (!g.hit && Math.abs(d - R) < 1.0 && !lee && this.over() < 5) { g.hit = true; this.hit(DM.toll, 'aoe', g.c); const k = 1 / (d || 1); Pp.vel.x += (Pp.pos.x - g.c.x) * k * 8; Pp.vel.z += (Pp.pos.z - g.c.z) * k * 8; Pp.vel.y = Math.max(Pp.vel.y, 3); }
+          }, g, 0, { hit: false });
         }
         const last = W + (N - 1) * GAP;
         if (a.t > last + 0.3) Object.assign(s, { st: 1 - seg(a.t, last + 0.5, last + 1.0), lm: a.t > last + 0.9 ? 0 : 2 });

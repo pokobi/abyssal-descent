@@ -800,7 +800,7 @@
       a_wave(a) {
         const P = Pl();
         if (!a.init) {
-          a.init = true; a.wind = BS.slow(Math.max(0.95, 1.15 / this.rate())) * this.clk(); a.n = this.phase >= 2 ? 2 : 1; a.gap = 1.7; a.hit = [false, false]; a.on = [{}, {}]; a.o = this.pos.clone().setY(0);
+          a.init = true; a.wind = BS.slow(Math.max(0.95, 1.15 / this.rate())) * this.clk(); a.n = this.phase >= 2 ? 2 : 1; a.gap = 1.7; a.on = [{}, {}]; a.o = this.pos.clone().setY(0);
           a.tele = G.fx.telegraph(a.o, 6.5, a.wind, 0xff7a30); G.sfx.monster(this.pos, 'gurgle', 0.6, 1.2);
         }
         this.flatT = seg(a.t, 0, a.wind);
@@ -811,7 +811,7 @@
           const r = R0 + (a.t - t0) * SPEED;
           if (r > RMAX) { this.wr[i] = 0; continue; }
           live = true; this.wr[i] = r; this.runs(a.on[i], a.o, r, SPEED * (G.fx.teleK || 1), RMAX, 0xff8a40, undefined, 1.0);
-          if (!a.hit[i] && Math.abs(hd(P.pos, a.o) - r) < 1.0 && this.over() < 0.5) { a.hit[i] = true; this.hurtPlayer(NUM.dmg.wave, 'aoe', P.pos.clone().setY(0), 'fire'); P.vel.y = Math.max(P.vel.y, 6); const d = P.pos.clone().sub(a.o).setY(0).normalize(); P.vel.addScaledVector(d, 7); }
+          const w = a.on[i]; this.area(() => { if (!w.hit && Math.abs(hd(P.pos, a.o) - r) < 1.0 && this.over() < 0.5) { w.hit = true; this.hurtPlayer(NUM.dmg.wave, 'aoe', P.pos.clone().setY(0), 'fire'); P.vel.y = Math.max(P.vel.y, 6); const d = P.pos.clone().sub(a.o).setY(0).normalize(); P.vel.addScaledVector(d, 7); } }, w, 0, { hit: false }, 0.5);
         }
         if (!a.sp && a.t >= a.wind) { a.sp = true; this.spend(0.2); }
         if (!live || a.t > a.wind + (a.n - 1) * a.gap + 1.2) this.flatT = 1 - seg(a.t, a.wind + (a.n - 1) * a.gap + 0.6, a.wind + (a.n - 1) * a.gap + 1.8);

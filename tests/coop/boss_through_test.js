@@ -30,18 +30,22 @@ const FIELDS = ['gate', 'castle', 'mine', 'dusk', 'frozen', 'hamlet', 'battlefie
     for (const pg of [h, g]) await pg.running(null, 120000);
     // (kept playing, alive, and where the test wants each of them)
     for (const pg of [h, g]) await pg.eval(`G.game.dev = { god: true, speed: 1 }; G.Coop.noBack = true; window.__at = null; setInterval(() => { const GM = G.game, P = G.player; if (GM.state === 'paused' || GM.state === 'modal' || GM.state === 'resuming') { G.ui.clearScreen(); GM.state = 'playing'; } if (!P.dead && !window.__raw) P.hp = P.stats.maxHp; if (window.__at) { P.pos.set(...__at); P.vel.set(0, 0, 0); } }, 15); 1`);
-    // every blow of the body the host deals out: [whom, when (the game's own time)]
+    // every blow of the guardian's body the host deals out: [whom, when (the game's own time)]. Its own only: the soldiers the castle's calls in
+    // strike as well, each at the one it goes for
     await h.eval(`(() => { window.__blows = []; const C = G.combat, K = G.Coop, d = C.damagePlayer, n = K.net, s = n.send;
-      C.damagePlayer = function (a, i) { if (!K.swap && i && i.src === 'melee') __blows.push([0, +G.game.time.toFixed(3)]); return d.apply(this, arguments); };
-      n.send = function (to, m) { if (m && m.t === 'dmg' && m.s === 'melee') __blows.push([to, +G.game.time.toFixed(3)]); return s.apply(this, arguments); }; return 1; })()`);
+      C.damagePlayer = function (a, i) { const b = G.bosses.active, by = window.__by; window.__by = !!(b && i && i.src === 'melee' && b.parts.includes(i.attacker)); try { if (!K.swap && __by) __blows.push([0, +G.game.time.toFixed(3)]); return d.apply(this, arguments); } finally { window.__by = by; } };
+      n.send = function (to, m) { if (m && m.t === 'dmg' && window.__by) __blows.push([to, +G.game.time.toFixed(3)]); return s.apply(this, arguments); }; return 1; })()`);
     // let go for a while: it rests little, is never down, and goes for the one asked for (the other unseen)
-    const loose = async (secs, aim) => {
-      await h.eval(`(() => { const b = G.bosses.active; __blows.length = 0; clearInterval(window.__go); window.__aim = ${JSON.stringify(aim || '')}; b.graceT = 0; b.state = 'fight'; delete b.update;
-        window.__go = setInterval(() => { b.hp = b.maxHp; if (b.cd > 0.3) b.cd = 0.3; G.player.smokeT = __aim === 'guest' ? 1 : 0; }, 15); return 1; })()`);
+    const loose = async (secs, aim, near) => {
+      await h.eval(`(() => { const b = G.bosses.active; __blows.length = 0; clearInterval(window.__go); window.__aim = ${JSON.stringify(aim || '')}; window.__near = ${!!near}; b.graceT = 0; b.state = 'fight'; delete b.update;
+        window.__go = setInterval(() => { b.hp = b.maxHp; if (b.cd > 0.3) b.cd = 0.3; if (__near && !b.act && b.state === 'fight') { const to = __aim === 'guest' ? G.Coop.players.get(1).to : G.player.pos, c = G.world.arenaCenter, x = c.x - to.x, z = c.z - to.z, l = Math.hypot(x, z) || 1; if (Math.hypot(b.pos.x - to.x, b.pos.z - to.z) > 7.5) { b.pos.x = to.x + x / l * 6; b.pos.z = to.z + z / l * 6; } } G.player.smokeT = __aim === 'guest' ? 1 : 0; }, 15); return 1; })()`);
       await sleep(secs * 1000);
       await h.eval('clearInterval(__go); G.player.smokeT = 0; G.bosses.active.update = () => {}; 1'); await sleep(300);
       return JSON.parse(await h.eval('JSON.stringify(__blows)'));
     };
+    // (some moves take the ground, not the body: let go again until it has struck a few times, stood near them between its moves - the mine's keeps
+    // off, and spits)
+    const enough = async (aim) => { let L = []; for (let i = 0; i < 4 && L.length < 6; i++) L = L.concat(await loose(SECS, aim, i > 0)); return L; };
     const of = (L, id) => L.filter((x) => x[0] === id).map((x) => x[1]);
     // (a blow on the one with none on the other within a step or two of it: where each page has the other a little later)
     const lone = (A, B) => A.filter((t) => !B.some((u) => Math.abs(u - t) < 0.12)).length;
@@ -67,19 +71,20 @@ const FIELDS = ['gate', 'castle', 'mine', 'dusk', 'frozen', 'hamlet', 'battlefie
     await h.until('G.bosses.active && G.game.bossEngaged', 40000); await g.until('G.bosses.active && G.game.bossEngaged', 20000);
     const put = async (field) => {
       await g.eval('G.bosses.clear(); 1');
-      const id = await h.eval(`(() => { const BS = G.bosses; BS.clear(); const id = G.Run.fixedBoss('${field}'), b = BS.start(id, ${N}, G.world); b.update = () => {}; b.pos.set(G.world.arenaCenter.x, b.pos.y, G.world.arenaCenter.z - 3); return id; })()`);
+      const id = await h.eval(`(() => { const BS = G.bosses; BS.clear(); G.enemies.clear(); const id = G.Run.fixedBoss('${field}'), b = BS.start(id, ${N}, G.world); b.update = () => {}; b.pos.set(G.world.arenaCenter.x, b.pos.y, G.world.arenaCenter.z - 3); return id; })()`);
       await g.until(`!!G.bosses.active && G.bosses.active.def.id === '${id}'`, 20000); await sleep(500);
     };
     for (const f of FIELDS) {
       if (!want(f)) continue;
       await put(f); for (const pg of [h, g]) await spot(pg); await sleep(500);
-      together(f, await loose(SECS));
+      together(f, await enough());
       if (f !== 'gate' && f !== 'mine') continue;
       // (at the guest: the host is looked at as its turn ends)
-      together(f + ', at the guest', await loose(SECS, 'guest'));
+      together(f + ', at the guest', await enough('guest'));
       for (const [far, near, id] of [[g, h, 1], [h, g, 0]]) {
         await spot(far, '3'); await spot(near, 'w.arenaD - 6'); await h.eval('(() => { const b = G.bosses.active; b.pos.z = G.world.arenaD - 10; return 1; })()'); await sleep(500);
-        const L = await loose(10, id ? '' : 'guest'), a = of(L, 1 - id), c = of(L, id);
+        let L = []; for (let i = 0; i < 4 && of(L, 1 - id).length < 2; i++) L = L.concat(await loose(10, id ? '' : 'guest', i > 0));
+        const a = of(L, 1 - id), c = of(L, id);
         check(a.length >= 1 && c.length <= a.length * 0.34, `${f}: the ${id ? 'guest' : 'host'} at the far end of the hall (${c.length} blows, the one it goes for ${a.length})`);
       }
     }
@@ -110,8 +115,8 @@ const FIELDS = ['gate', 'castle', 'mine', 'dusk', 'frozen', 'hamlet', 'battlefie
         await h.eval(`(() => { const BS = G.bosses; BS.clear(); const b = BS.start('${id}', ${E}, G.world); b.pos.set(${S.x}, ${S.y}, ${S.z}); b.root.position.copy(b.pos); b.hu.awake = true; b.update = () => {}; return 1; })()`);
         await g.until(`!!G.bosses.active && G.bosses.active.def.id === '${id}'`, 20000);
         for (const pg of [h, g]) await pg.eval(`__at = [${S.x + 3}, ${S.y + 0.05}, ${S.z}]; 1`); await sleep(500);
-        together(`${id}, a strong foe on a floor at ${S.y.toFixed(1)}`, await loose(SECS));
-        together(`${id}, at the guest`, await loose(SECS, 'guest'));
+        together(`${id}, a strong foe on a floor at ${S.y.toFixed(1)}`, await enough());
+        together(`${id}, at the guest`, await enough('guest'));
       }
     }
     check(!h.errs.length, 'no errors on the host ' + h.errs.slice(0, 2).join(' | ').slice(0, 400));

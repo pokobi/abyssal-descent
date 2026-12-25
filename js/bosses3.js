@@ -28,7 +28,7 @@
     for (let i = boss.waves.length - 1; i >= 0; i--) {
       const w = boss.waves[i];
       w.r += w.speed * dt; w.sr.set(w.r, 1 - Math.max(0, w.r - w.maxR * 0.6) / (w.maxR * 0.4) * 0.25);
-      if (!w.hit && Math.abs(distH(P.pos, w.c) - w.r) < 0.75 && P.pos.y < 0.6) { w.hit = true; boss.hurtPlayer(w.dmg, 'aoe', w.c); P.vel.y = 6; }
+      boss.area(() => { if (!w.hit && Math.abs(distH(P.pos, w.c) - w.r) < 0.75 && P.pos.y < 0.6) { w.hit = true; boss.hurtPlayer(w.dmg, 'aoe', w.c); P.vel.y = 6; } }, w, 0, { hit: false }, 0.6);
       if (w.r >= w.maxR) { w.sr.dispose(); boss.waves.splice(i, 1); }
     }
   }
@@ -148,7 +148,7 @@
         this.stT += dt;
         const k = Math.min(1, this.stT / 1.1);
         this.pos.y = this.from.y * (1 - k * k); this.yaw += dt * 2;
-        if (k >= 1) { this.pos.y = 0; this.state = 'ground'; this.crashed = true; this.groundT = 11; this.cd = 4; G.sfx.explosion(this.pos, 2); G.fx.dust(this.pos, V(0, 1, 0), 0x6a5a48, 30); P.addShake(0.8); if (this.playerDistH() < 6) this.hurtPlayer(30, 'aoe'); }
+        if (k >= 1) { this.pos.y = 0; this.state = 'ground'; this.crashed = true; this.groundT = 11; this.cd = 4; G.sfx.explosion(this.pos, 2); G.fx.dust(this.pos, V(0, 1, 0), 0x6a5a48, 30); P.addShake(0.8); this.area(() => { if (this.playerDistH() < 6) this.hurtPlayer(30, 'aoe'); }); }
       } else if (this.state === 'ground') {
         this.groundT -= dt;
         if (!this.act) {
@@ -213,7 +213,7 @@
         if (Math.random() < dt * 40) G.fx.flameLick(cur.x + U.rand(-1, 1), 0.2, cur.z + U.rand(-1, 1), 2.2);
         G.fx.beam(m, cur.clone().setY(0.3), 0xff8030, 0.25, 0.05);
         a.zT = (a.zT || 0) - dt; if (a.zT <= 0) { a.zT = 0.22; C.zone(cur.clone().setY(0), 2.2, 4, 'fire', 12 * this.dmgScale, { enemy: true }); }
-        if (!a.hit && segDist(P.pos, a.A, cur) < 2.6 && P.pos.y < 3) { a.hit = true; this.hurtPlayer(30, 'aoe', cur, 'fire'); }
+        this.area(() => { if (!a.hit && segDist(P.pos, a.A, cur) < 2.6 && P.pos.y < 3) { a.hit = true; this.hurtPlayer(30, 'aoe', cur, 'fire'); } }, a, 0, { hit: false });
         if (k >= 1) end();
       } else if (a.k === 'volley') {
         this.moveTo(V(this.pos.x, 12, this.pos.z), 4, dt); this.face(P.pos, dt, 4);
@@ -225,7 +225,7 @@
           const from = this.mouthW(), t = 1.1, vel = to.clone().sub(from).divideScalar(t); vel.y += 0.5 * 14 * t;
           G.fx.telegraph(to.clone().setY(0.02), 3, t, 0xff5020);
           C.spawnProjectile({ kind: 'bigfire', pos: from, vel, grav: 14, owner: 'enemy', dmg: 10 * this.dmgScale, radius: 0.6, life: 4, attacker: this.body,
-            onEnd: (p) => { const q = V(p.pos.x, 0, p.pos.z); G.fx.explosion(q.clone().setY(0.5), 3, 0xff7020, { decal: true }); G.sfx.explosion(q, 0.7); if (distH(P.pos, q) < 3 && P.pos.y < 3) this.hurtPlayer(24, 'aoe', q, 'fire'); if (this.phase >= 2) C.zone(q, 2.4, 4, 'fire', 10 * this.dmgScale, { enemy: true }); } });
+            onEnd: (p) => { const q = V(p.pos.x, 0, p.pos.z); G.fx.explosion(q.clone().setY(0.5), 3, 0xff7020, { decal: true }); G.sfx.explosion(q, 0.7); this.area(() => { if (distH(P.pos, q) < 3 && P.pos.y < 3) this.hurtPlayer(24, 'aoe', q, 'fire'); }); if (this.phase >= 2) C.zone(q, 2.4, 4, 'fire', 10 * this.dmgScale, { enemy: true }); } });
           G.sfx.fire && G.sfx.fire(from, true);
         }
         if (a.n >= N && a.t > a.next + 0.6) end();
@@ -255,7 +255,7 @@
             const top = q.clone().setY(40).add(V(U.rand(-4, 4), 0, U.rand(-4, 4)));
             G.fx.lightning(top, q.clone().setY(0.1), 0xa0e0ff); G.fx.lightning(top, q.clone().setY(0.1), 0xffffff);
             G.fx.flash(q, 0x80c8ff, 60, 0.2, 24); G.sfx.thunder && G.sfx.thunder(0.5); G.sfx.zap && G.sfx.zap(q);
-            if (distH(P.pos, q) < 2.6) { this.hurtPlayer(22, 'aoe', q, 'shock'); P.st.shock = Math.max(P.st.shock || 0, 1.5 * (P.lent ? 1 : C.cleanseK())); }
+            this.area(() => { if (distH(P.pos, q) < 2.6) { this.hurtPlayer(22, 'aoe', q, 'shock'); P.st.shock = Math.max(P.st.shock || 0, 1.5 * (P.lent ? 1 : C.cleanseK())); } });
           }, 900);
         }
         if (a.n >= 6 && a.t > a.next + 1) end();
@@ -283,7 +283,7 @@
         this.mouthOpen = true;
         if (a.t > 0.5 && !a.hit) {
           a.hit = true; G.sfx.monster(this.pos, 'roar', 0.4, 1.5); P.addShake(0.5); G.vfx.nova(this.pos.clone().setY(0), 10, 0.12, { style: 'shout', ground: 0x9fd8ff }); // (as far as it throws you)
-          if (this.playerDistH() < 10) { const d = P.pos.clone().sub(this.pos).setY(0).normalize(); P.vel.x += d.x * 16; P.vel.z += d.z * 16; P.vel.y = 4; this.hurtPlayer(12, 'aoe'); }
+          this.area(() => { if (this.playerDistH() < 10) { const d = P.pos.clone().sub(this.pos).setY(0).normalize(); P.vel.x += d.x * 16; P.vel.z += d.z * 16; P.vel.y = 4; this.hurtPlayer(12, 'aoe'); } });
         }
         if (a.t > 1.3) end();
       }
@@ -493,7 +493,7 @@
         arm.rotation.x = U.damp(arm.rotation.x, -0.9, 18, dt);
         if (!a.hit) {
           a.hit = true; G.sfx.explosion(a.to, 2); G.fx.dust(a.to, V(0, 1, 0), 0x4a3a5a, 30); G.fx.decal(a.to.clone().setY(0.03), V(0, 1, 0), 'crack', 7, true); P.addShake(0.8);
-          if (distH(P.pos, a.to) < 4.2 && P.pos.y < 2.5) this.hurtPlayer(40, 'aoe', a.to);
+          this.area(() => { if (distH(P.pos, a.to) < 4.2 && P.pos.y < 2.5) this.hurtPlayer(40, 'aoe', a.to); });
           shockwave(this, a.to, 15, 26, 22, 0xb040ff); G.ui.toastSmall('⚠ 衝撃波 — ジャンプ！');
           const w0 = G.world; if (this.phase >= 2) setTimeout(() => { if (!this.dead && this.form === 1 && !(G.world !== w0 || !['playing', 'inv', 'buff'].includes(G.game.state))) shockwave(this, a.to, 14, 26, 22, 0xff4080); }, 1300); // the second ring used to follow 0.45 s behind, faster: no time to land and jump again
         }
@@ -650,8 +650,7 @@
       for (const an of this.anchors) if (an.alive) { an.holder.rotation.y += dt * 1.5; G.fx.beam(an.centerRef.clone(), this.coreJ.getWorldPosition(V()), 0xc060ff, 0.06, 0.05); }
       // void edge in phase 3
       if (this.form === 3) {
-        const d = distH(P.pos, c);
-        if (d > this.edgeR()) { this.edgeT = (this.edgeT || 0) - dt; if (this.edgeT <= 0) { this.edgeT = 0.5; this.hurtPlayer(10, 'aoe', P.pos.clone()); G.ui.tint && G.ui.tint('poison', 0.4); } }
+        this.area(() => { if (distH(P.pos, c) > this.edgeR()) { this.edgeT = (this.edgeT || 0) - dt; if (this.edgeT <= 0) { this.edgeT = 0.5; this.hurtPlayer(10, 'aoe', P.pos.clone()); if (!this.aside && G.ui.tint) G.ui.tint('poison', 0.4); } } }, this, 0, { edgeT: 0 });
         if (this.edgeRing) { this.edgeRing.rotation.y += dt * 0.2; this.edgeRing.material.opacity = 0.18 + Math.sin(this.t * 3) * 0.06; }
       }
       // echoes of fallen guardians
@@ -702,7 +701,7 @@
       if (!a.blown) {
         a.blown = true; if (a.ring) G.scene.remove(a.ring);
         G.fx.ring(o.clone().setY(0.2), 34, 0xc080ff, 0.7); G.fx.ring(o.clone().setY(1.5), 24, 0xe0c0ff, 0.5); G.sfx.explosion(o, 1.6); P.addShake(0.6);
-        const d = P.pos.clone().sub(o).setY(0), L = d.length();
+        this.area(() => { const d = P.pos.clone().sub(o).setY(0), L = d.length();
         if (L < 34 && L > 0.01 && G.world.los(o.clone().setY(1.5), P.chestPos())) {
           d.divideScalar(L);
           let k = Math.max(0.6, 1 - L / 50);
@@ -710,7 +709,7 @@
           if (P.grapple && P.grapple.state === 'attached') k *= 0.2;
           P.vel.x += d.x * 28 * k; P.vel.z += d.z * 28 * k; P.vel.y = Math.max(P.vel.y, 4.5 * k + 1); P.grounded = false;
           this.hurtPlayer(10, 'aoe', o);
-        }
+        } });
       }
       if (a.t > WIND + 0.6) end();
     }
@@ -754,7 +753,7 @@
         if (!warm) a.ang += a.dir * dt * 0.55;
         a.rays = a.rays || []; a.curt = a.curt || []; a.track = a.track || [];
         const fy = c.y || 0, o0 = V(from.x, fy, from.z);
-        let hurt = false;
+        const swords = [];
         for (let i = 0; i < n; i++) {
           const an = a.ang + i / n * Math.PI * 2;
           const to = V(c.x + Math.sin(an) * 34, fy, c.z + Math.cos(an) * 34);
@@ -778,11 +777,11 @@
             a.track[i] = G.vfx.hold(a.track[i], 0xff40c0, 0xffc0e8); a.track[i].set(o0.clone().setY(fy + 0.04), fb.clone().setY(fy + 0.04), 0.55);
             if (G.vfx.debug && Math.random() < dt * 4) G.vfx.dbgLane(o0, dh, Lc, 1.8);
           }
-          const rx = P.pos.x - o0.x, rz = P.pos.z - o0.z, s = rx * dh.x + rz * dh.z, perp = Math.abs(rx * dh.z - rz * dh.x);
-          if (s > 0 && s < Lc && perp < 0.55 + 0.35 && P.pos.y - fy < hAt(s)) hurt = true;
+          swords.push(() => { const rx = P.pos.x - o0.x, rz = P.pos.z - o0.z, s = rx * dh.x + rz * dh.z, perp = Math.abs(rx * dh.z - rz * dh.x);
+          return s > 0 && s < Lc && perp < 0.55 + 0.35 && P.pos.y - fy < hAt(s); });
           if (Math.random() < dt * 20) G.fx.flameLick(hitP.x, hitP.y + 0.1, hitP.z, 1.5, 0xc060ff);
         }
-        if (hurt) { a.tick = (a.tick || 0) - dt; if (a.tick <= 0) { a.tick = 0.35; this.hurtPlayer(20, 'aoe', from); } }
+        this.area(() => { if (swords.some((f) => f())) { a.tick = (a.tick || 0) - dt; if (a.tick <= 0) { a.tick = 0.35; this.hurtPlayer(20, 'aoe', from); } } }, a, 0, { tick: 0 });
         if (a.t > 1.2 + 4.2) end();
       } else if (a.k === 'meteor') {
         if (!a.pts) {
@@ -795,7 +794,7 @@
         if (a.t > 0.6 && !a.fall) { a.fall = true; for (const p of a.pts) { const from = p.clone().setY(36).add(V(U.rand(-6, 6), 0, U.rand(-6, 6))); const t = 0.9; C.spawnProjectile({ kind: 'bigfire', pos: from, vel: p.clone().sub(from).divideScalar(t), grav: 0, owner: 'enemy', dmg: 0, radius: 0.5, life: t + 0.05, attacker: this.avBody }); } }
         if (a.t > 1.5 && !a.hit) {
           a.hit = true;
-          for (const p of a.pts) { G.fx.explosion(p.clone().setY(0.6), 2.8, 0xd050ff, { decal: true }); if (distH(P.pos, p) < 2.8 && P.pos.y < 3) this.hurtPlayer(26, 'aoe', p); }
+          for (const p of a.pts) { G.fx.explosion(p.clone().setY(0.6), 2.8, 0xd050ff, { decal: true }); this.area(() => { if (distH(P.pos, p) < 2.8 && P.pos.y < 3) this.hurtPlayer(26, 'aoe', p); }); }
           G.sfx.explosion(P.pos, 1.4); P.addShake(0.5);
         }
         if (a.t > 2) end();
@@ -814,7 +813,7 @@
             const k = (performance.now() - h0) / 1000;
             if (this.dead || k > 2.2) { clearInterval(iv); G.scene.remove(hand); return; }
             if (k < 0.85) hand.position.y = 22 - k * 4; else if (k < 1.0) hand.position.y = Math.max(0.5, 18.6 - (k - 0.85) * 120);
-            else if (!hand.userData.hit) { hand.userData.hit = true; hand.position.y = 0.5; G.sfx.explosion(q, 1.5); G.fx.dust(q, V(0, 1, 0), 0x3a2a4a, 24); G.vfx.nova(q.clone(), 3.8, 0.1, { style: 'dark', dome: false, ground: 0xff3080 }); P.addShake(0.5); if (distH(P.pos, q) < 3.8 && P.pos.y < 3) this.hurtPlayer(32, 'aoe', q); if (this.form === 3) shockwave(this, q, 14, 14, 16, 0xff3080); }
+            else if (!hand.userData.hit) { hand.userData.hit = true; hand.position.y = 0.5; G.sfx.explosion(q, 1.5); G.fx.dust(q, V(0, 1, 0), 0x3a2a4a, 24); G.vfx.nova(q.clone(), 3.8, 0.1, { style: 'dark', dome: false, ground: 0xff3080 }); P.addShake(0.5); this.area(() => { if (distH(P.pos, q) < 3.8 && P.pos.y < 3) this.hurtPlayer(32, 'aoe', q); }); if (this.form === 3) shockwave(this, q, 14, 14, 16, 0xff3080); }
             else hand.position.y += 0.4;
           }, 16);
         }
@@ -828,11 +827,11 @@
         const vc = a.ring.position;
         a.ring.rotation.z += dt * 4;
         if (a.t < 4.5) {
-          const d = P.pos.clone().sub(vc).setY(0), L = d.length();
+          const d = P.pos.clone().sub(vc).setY(0), L = d.length(); let near = L; // (near: how far the one it goes for was before it drew them this step)
           if (L > 0.5 && L < 40) { const f = 30 * (1 - Math.min(1, L / 40)) + 11; P.vel.x -= d.x / L * f * dt; P.vel.z -= d.z / L * f * dt; }
-          if (L < 4.5) { a.tick = (a.tick || 0) - dt; if (a.tick <= 0) { a.tick = 0.4; this.hurtPlayer(14, 'aoe', vc); } }
+          this.area(() => { const d2 = near ?? distH(P.pos, vc); near = null; if (d2 < 4.5) { a.tick = (a.tick || 0) - dt; if (a.tick <= 0) { a.tick = 0.4; this.hurtPlayer(14, 'aoe', vc); } } }, a, 0, { tick: 0 });
           if (Math.random() < dt * 40) { const an = Math.random() * 6.28, r = U.rand(5, 24); G.fx.add.spawn(vc.x + Math.cos(an) * r, 0.4, vc.z + Math.sin(an) * r, -Math.cos(an) * r * 0.6, 0.3, -Math.sin(an) * r * 0.6, 1.2, 0.15, 0.02, 0.6, 0.2, 1, 0.8, 0, 0); }
-        } else { G.scene.remove(a.ring); G.fx.explosion(vc.clone().setY(1), 5, 0xa040ff); if (distH(P.pos, vc) < 5) this.hurtPlayer(24, 'aoe', vc); end(); }
+        } else { G.scene.remove(a.ring); G.fx.explosion(vc.clone().setY(1), 5, 0xa040ff); this.area(() => { if (distH(P.pos, vc) < 5) this.hurtPlayer(24, 'aoe', vc); }); end(); }
       }
     }
     // --------------------------------------------------------- echoes of the fallen guardians
@@ -914,7 +913,7 @@
         const pp = P.pos;
         switch (e.id) {
           case 'colossus': shockwave(this, e.pos.clone().setY(0), 15, 24, 24, 0xb040ff); G.sfx.explosion(e.pos, 1.2); P.addShake(0.4); break;
-          case 'wyrm': case 'heart': for (const p of e.pts) { G.fx.explosion(p.clone().setY(0.6), e.id === 'wyrm' ? 3.4 : 2.4, 0xc050ff, { decal: false }); if (distH(pp, p) < (e.id === 'wyrm' ? 3.4 : 2.4) && pp.y < 3) { this.hurtPlayer(e.id === 'wyrm' ? 30 : 20, 'aoe', p); if (e.id === 'wyrm') P.vel.y = 10; } } G.sfx.explosion(e.pts[0], 1); break;
+          case 'wyrm': case 'heart': for (const p of e.pts) { G.fx.explosion(p.clone().setY(0.6), e.id === 'wyrm' ? 3.4 : 2.4, 0xc050ff, { decal: false }); this.area(() => { if (distH(P.pos, p) < (e.id === 'wyrm' ? 3.4 : 2.4) && P.pos.y < 3) { this.hurtPlayer(e.id === 'wyrm' ? 30 : 20, 'aoe', p); if (e.id === 'wyrm') P.vel.y = 10; } }); } G.sfx.explosion(e.pts[0], 1); break;
           case 'executioner': case 'drake': case 'twins':
             for (const [a, b] of e.lines) { const w = e.id === 'drake' ? 2.6 : 2.0, pts = []; for (let i = 0, n = Math.round(a.distanceTo(b) / 1.8); i <= n; i++) pts.push(a.clone().lerp(b, i / n).setY(0)); G.vfx.spikes(pts, { kind: 'dark', r: w, h: 2.2, n: 3, dur: 0.7, step: 0.01 }); for (let i = 0; i < 6; i++) G.fx.flameLick(a.x + (b.x - a.x) * i / 6, 0.2, a.z + (b.z - a.z) * i / 6, 2.4, 0xc050ff); // (thorns as wide as the hit)
               if (segDist(pp, a, b) < (e.id === 'drake' ? 2.6 : 2.0) && pp.y < 3) { this.hurtPlayer(e.id === 'executioner' ? 32 : 24, 'melee', a); break; } }

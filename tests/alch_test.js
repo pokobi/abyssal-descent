@@ -41,7 +41,7 @@ window.T = {
     const tag = (document.querySelector('.ap-tag') || {}).textContent || '', main = (document.querySelector('.ap-main') || {}).textContent || '';
     const go = document.getElementById('alch-go'); if (!go || go.disabled) return { n, tag, main, cards: [], warned: false, stuck: true };
     go.click(); await T.wait(400);
-    const read = () => [...document.querySelectorAll('.card')].map((c) => ({ name: (c.querySelector('.c-name') || {}).textContent || '', rar: (c.querySelector('.c-rar') || {}).textContent || '' }));
+    const read = () => [...document.querySelectorAll('.card')].map((c) => ({ name: (c.querySelector('.c-name') || {}).textContent || '', rar: (c.querySelector('.c-rar') || {}).textContent || '', mn: (c.querySelector('.cd-main') || {}).textContent || '' }));
     let cards = read(), warned = false;
     // (the warning before a remaking within the rarity: a plain list of two choices, the first goes on)
     const ch = document.querySelectorAll('.choice');
@@ -85,6 +85,7 @@ window.T = {
       check(/\+1/.test(r.tag) && r.main.indexOf(MY) >= 0, `${what}: the panel promises a rarity up, ミシック (${r.tag} / ${r.main})`);
       check(!r.warned, `${what}: no "nothing higher" warning before it`);
       check(r.cards.length === 3 && all(r, MY), `${what}: all three results are ミシック (${show(r)})`);
+      if (cat === 'armor') check(r.cards.every((c) => /\+[\d.]+/.test(c.mn) && !/\+0%?$/.test(c.mn)), `armour: each card says what its main gives (${r.cards.map((c) => c.mn).join(', ')})`);
       if (cat !== 'att') {
         const t = await J(p, 'return await T.take();');
         check(!!t && (cat === 'armor' ? t.arm.length === 1 && /:mythic$/.test(t.arm[0]) : t.guns.length === 1 && /:mythic$/.test(t.guns[0])), `${what}: the one taken is yours and the two materials are gone (${JSON.stringify(t)})`);

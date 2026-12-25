@@ -1018,7 +1018,7 @@
     const A = mat(q.a), B = mat(q.b), dur = q.w === undefined ? 1 : q.w;
     const worn = dur < 1 ? `<div class="si-stat"><span>耐久</span><b style="color:${G.weapons.durInfo({ dur }).col}">${G.weapons.durInfo({ dur }).pct}%</b></div>` : '';
     const KIND = {
-      armor: { name: '【防具】', icon: (d) => G.armorIcon(d), sub: (d, c) => armorCard(d, { ench: c.e, main: c.m }), give: (d, c) => {
+      armor: { name: '【防具】', icon: (d) => G.armorIcon(d), sub: (d, c) => armorCard(d, { id: d.id, ench: c.e, main: c.m }), give: (d, c) => {
         const own = { ench: c.e, main: c.m };
         if (!any && P.equip && !P.equip[d.slot]) { P.equip[d.slot] = G.Inv.make('armor', d.id, 1, own); P.recalc(); }
         else { P.recalc(); G.Inv.give(P, 'armor', d.id, 1, own); }

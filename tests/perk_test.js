@@ -296,6 +296,14 @@ window.T = {
       return { up, kept, hurtBack, used: Math.round(mx - sh1), mx: Math.round(mx), regen: [Math.round(s1 - s0), Math.round(s2 - s1)], broke, upB, back2: Math.round(back2) };`);
     check(sh.up && sh.kept && sh.used > 0 && sh.hurtBack && sh.mx === Math.round(sh.mx), `重装兵 防弾盾: up with the sights, it takes a blow from the front (${sh.used} of ${sh.mx} = 60% of max HP), not one from behind`);
     check(sh.regen[0] === 0 && sh.regen[1] > 0 && sh.broke && !sh.upB && sh.back2 === sh.mx, `重装兵 防弾盾: refills only 2 s after it was down (${sh.regen}), broken it is down, then whole again after 20 s (${sh.back2})`);
+    // (a gun being loaded is not aimed: the sights and the shield go down, and come up again at its end with the button still held)
+    const ra = await J(p, `const C = G.Classes, W = G.weapons, I = G.input, P = T.as('heavy', ['heavy_2a']); P.meleeMode = false; G.game.step(0.02, 2);
+      const w = P.weapon, at = (sec) => { I.mouse[2] = true; T.step(sec); return [w.reloading, W.adsT > 0.9, W.adsT < 0.05, C.shieldRaised()]; };
+      w.reloading = false; w.mag = W.stats(w).mag; const aim = at(1);
+      w.mag = 1; W.startReload(w, W.stats(w)); w.reloadT = w.reloadDur = 3; const first = [w.reloading, C.shieldRaised()], mid = at(1);
+      w.reloadT = 0.01; const end = at(1); I.mouse[2] = false; T.step(0.5); return { aim, first, mid, end };`);
+    check(String(ra.aim) === 'false,true,false,true' && String(ra.first) === 'true,false' && String(ra.mid) === 'true,false,true,false' && String(ra.end) === 'false,true,false,true',
+      `a reload takes the sights and 防弾盾 down, and both are up again after it (${JSON.stringify(ra)})`);
     const gr = await J(p, `const C = G.Classes; const P = T.as('heavy', ['heavy_2b']); P.hp = 10; G.combat.damagePlayer(500, { src: 'melee', fixed: true }); const hp1 = P.hp, inv = P.invulnT;
       const left = C.gritLeft(), again = C.lethal(500); P.hp = P.stats.maxHp; P.invulnT = 0; return { hp1, inv: Math.round(inv * 10) / 10, left: Math.round(left), again };`);
     check(gr.hp1 === 1 && gr.inv >= 1.9 && gr.left >= 89 && gr.again === 500, `重装兵 不屈: a lethal blow leaves 1 HP and 2 s untouchable (${gr.hp1}, ${gr.inv} s), then not again for 90 s (${gr.left})`);

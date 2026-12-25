@@ -454,7 +454,7 @@
   // how far off the mark it stands now: 9 while there is nothing to shoot at
   function aim(b, f, dt) {
     const lv = lvOf(), e = eyeOf(b), s = b.s, seen = b.vis > 0;
-    b.ads = U.clamp(b.ads + (seen && !b.mm && !b.run && flat(b.pos, f.pos) > 7 && b.kind !== 'shotgun' ? dt : -dt) / 0.18, 0, 1);
+    b.ads = U.clamp(b.ads + (seen && !b.mm && !b.run && !(b.rl > 0) && flat(b.pos, f.pos) > 7 && b.kind !== 'shotgun' ? dt : -dt) / 0.18, 0, 1);
     if (!seen) {
       const q = b.lost < 2.5 && b.mem ? b.mem : null, vx = q ? q.x - b.pos.x : b.wx, vz = q ? q.z - b.pos.z : b.wz;
       if (Math.hypot(vx, vz) > 0.05) turn(b, Math.atan2(-vx, -vz), 0, dt); return 9;

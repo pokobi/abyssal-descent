@@ -276,10 +276,10 @@
   // (combat.js C.spawnProjectile / stepProjectile; a friend's picture of it turns the same way: coop/fxsync.js)
   CL.throwCurve = () => (CL.has('grenadier_1a') ? 1.6 : 0);
   // 防弾盾: while aiming down the sights a shield takes what comes from the front (60% of max HP); it refills from 2 s after it was last
-  // raised, all of it in 15 s; broken, it is back whole 20 s later
+  // raised, all of it in 15 s; broken, it is back whole 20 s later. Down at once when a reload begins (the sights take a moment more)
   CL.shMax = () => G.player.stats.maxHp * 0.6;
   const SH = () => { const s = S(); if (s.shHp == null) s.shHp = CL.shMax(); return s; };
-  CL.shieldRaised = () => CL.has('heavy_2a') && !G.player.meleeMode && G.weapons.adsT > 0.5 && !G.player.dead;
+  CL.shieldRaised = () => CL.has('heavy_2a') && !G.player.meleeMode && G.weapons.adsT > 0.5 && !(G.player.weapon && G.player.weapon.reloading) && !G.player.dead;
   CL.shieldUp = () => CL.shieldRaised() && !(SH().shBrokeT > now()) && SH().shHp > 0;
   CL.shieldAbsorb = function (dmg, info) {
     if (dmg <= 0 || !CL.shieldUp() || info.fixed || info.src === 'dot' || info.src === 'fall') return dmg;

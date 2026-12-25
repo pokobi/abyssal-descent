@@ -15,7 +15,7 @@
 //    the guests follow it as they always do.)
 // Hooks for a shared game (coop/sync.js): US.auth () => whether this page decides, US.standing () => those who are up, as { pos, busy }
 // (busy: a choice of theirs still open, or a 秘伝の書 of theirs still to be picked up, US.held: the gates keep them back for it, tome.js),
-// US.pass (kind) => through a gate of that kind, US.openHall () => the hall's door open for everyone.
+// US.pass (kind) => through a gate of that kind, US.openHall () => the hall's door open for everyone. A world with quiet set is left alone.
 (function () {
   const US = (G.Unstuck = {});
   US.GATE = 10; US.FOES = 60; US.FELL = 20; US.DRY = 15;
@@ -24,7 +24,10 @@
   const GM = () => G.game, P = () => G.player;
   US.auth = () => true;
   US.held = () => !!(G.Tome && G.Tome.mustPick && G.Tome.mustPick());
-  US.standing = () => (P().dead ? [] : [{ pos: P().pos, busy: US.held() }]);
+  // (alone the gates take nobody through but in play itself: not with a boon to choose or the bag open, walking about as one may)
+  US.standing = () => (P().dead ? [] : [{ pos: P().pos, busy: GM().state !== 'playing' || US.held() }]);
+  // (the shrine's trial under way: its veil may stand between those inside it and every foe of the area, for as long as it lasts)
+  const trial = () => { const s = G.Shrine && G.Shrine.st; return !!s && s.w === G.world && (s.phase === 'call' || s.phase === 'fight'); };
   US.pass = null; US.openHall = null;
   const T = {};
   let world = null, look = 0, sawGuardian = null, fellIn = null;
@@ -78,7 +81,7 @@
     const L = US.standing(), dz = w.slideDoor ? w.slideDoor.z : b.z1, dx = w.slideDoor ? w.slideDoor.x : b.x;
     // (measured from the door itself, not from where the shared game has everyone gather)
     const before = (p) => p.z > dz - 0.5 && p.z - dz < 9 && Math.abs(p.x - dx) < 9, past = (p) => p.z < (w.ledgeZ || w.arenaD) - 5;
-    if (long('door', !!w.hallShut && L.length > 0 && L.every((q) => before(q.pos)), dt, US.GATE) && US.openHall) { told('everyone stood before the shut door of the hall: opened'); US.openHall(); }
+    if (long('door', !!w.hallShut && L.length > 0 && L.every((q) => !q.busy && before(q.pos)), dt, US.GATE) && US.openHall) { told('everyone stood before the shut door of the hall: opened'); US.openHall(); }
     if (long('past', L.length > 0 && L.every((q) => past(q.pos)), dt, US.GATE)) { told('everyone was in the hall and the fight had not begun: begun'); g.engage(); }
   }
 
@@ -100,7 +103,7 @@
   }
   function foes(dt) {
     const g = GM(), w = G.world, O = g.objective, k = O && O.kind;
-    if (g.areaCleared || !O || O.done || (k !== 'exterminate' && k !== 'hunt' && k !== 'elite')) { T.foes = T.gone = 0; return; }
+    if (g.areaCleared || !O || O.done || (k !== 'exterminate' && k !== 'hunt' && k !== 'elite') || trial()) { T.foes = T.gone = T.dry = 0; return; }
     look += dt; if (look < 1) return; const d = look; look = 0;
     const L = US.standing(); if (!L.length) return; // (all down: nobody to get at anything)
     let list;
@@ -147,7 +150,7 @@
   US.tick = function (dt) {
     const g = GM(), w = G.world;
     if (w !== world) { world = w; sawGuardian = null; look = 0; zero(); }
-    if (!US.on || !w || !g.run || g.run.lobby || g.bout || g.won || g.transitioning || g._warming) { zero(); return; }
+    if (!US.on || !w || w.quiet || !g.run || g.run.lobby || g.bout || g.won || g.transitioning || g._warming) { zero(); return; }
     if (g.state === 'playing') boon(dt);
     if (!US.auth()) return;
     gates(dt); hall(dt); foes(dt); fall(dt);

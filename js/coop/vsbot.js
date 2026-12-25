@@ -658,7 +658,7 @@
   const others = () => K.role === 'guest' || (K.live && !B) || (!B && (K.players.size > 1 || K.pend.size > 0));
   // the room as after its guardian: nothing to fight in it, the gate behind closed
   function bare() {
-    const w = G.world;
+    const w = G.world; w.quiet = true; // (no guardian, no rift and no way on here, and none owed: unstuck.js)
     GM.bossEngaged = true; GM.areaCleared = true; GM.bossStartT = 0; GM.dreadLifted = false; GM.objective = null; GM.gateDrop = 0;
     G.bosses.clear(); G.enemies.clear();
     K.Venue.shut(w);

@@ -56,10 +56,15 @@ S = game({ g: { areaCleared: true, run: { lobby: true } }, shut: true }); quiet(
 S = game({ g: { areaCleared: true }, shut: true }); S.US.auth = () => false; quiet(S, 200, 'a guest leaves it to the host');
 S = game({ g: { areaCleared: true }, shut: true }); quiet(S, 9.5, 'a new area begins its clocks anew (1)'); S.G.world = Object.assign({}, S.w); quiet(S, 9.5, 'a new area begins its clocks anew (2)');
 
+for (const st of ['buff', 'inv']) { S = game({ g: { areaCleared: true, state: st } }); S.P.pos = at(12, 1); quiet(S, 200, `alone in the gate, ${st === 'buff' ? 'a boon to choose' : 'the bag open'}: let be`); }
+S = game({ g: { areaCleared: true, state: 'inv' } }); S.P.pos = at(12, 1); S.run(100); S.g.state = 'playing'; quiet(S, 9.5, 'and its clock begins as the bag is shut');
+S = game({ g: { areaCleared: true }, shut: true }); S.w.quiet = true; quiet(S, 200, 'a room made for a bout against the machine: left alone');
+
 console.log('-- the guardian\'s hall');
 const road = { g: { stage: 'boss', area: 14 }, w: { bossGate: { x: 20, z1: 60 }, arenaD: 60, hallShut: true } };
 S = game(road); three(S, [{ pos: at(20, 63) }, { pos: at(22, 66) }]); acts(S, 9.8, 10.3, 'hall', 'everyone before the shut door for 10 s: opened');
 S = game(road); three(S, [{ pos: at(20, 63) }, { pos: at(22, 80) }]); quiet(S, 200, 'one still on the road: waited for');
+S = game(road); three(S, [{ pos: at(20, 63) }, { pos: at(22, 66), busy: true }]); quiet(S, 200, 'one of those before the door still choosing: waited for');
 S = game(road); three(S, [{ pos: at(20, 63) }]); S.w.hallShut = false; quiet(S, 200, 'the door is open already: let be');
 S = game(road); S.w.hallShut = false; three(S, [{ pos: at(20, 40) }, { pos: at(22, 50) }]); acts(S, 9.8, 10.3, 'engage', 'everyone past the door for 10 s and no fight: begun');
 S = game(road); S.w.hallShut = false; three(S, [{ pos: at(20, 40) }, { pos: at(22, 62) }]); quiet(S, 200, 'one not in yet: let be');
@@ -69,6 +74,8 @@ const hunt = (k, more) => ({ g: { objective: Object.assign({ kind: k, wave: 2, w
 S = game(hunt('exterminate')); S.G.enemies.list = [foe('a', 3, 3), foe('b', -5, 3)]; acts(S, 59.5, 61.5, 'kill a clear unpaid,kill b clear unpaid', 'two nobody can get at for 60 s: gone, unpaid');
 S = game(hunt('exterminate')); S.G.enemies.list = [foe('a', 3, 3), foe('b', 8, 8)]; S.w.reachMask[8 * 20 + 8] = 1; quiet(S, 300, 'one of the two on ground there is a way to: let be, however long');
 S = game(hunt('exterminate')); S.G.enemies.list = [foe('a', 3, 3)]; S.w.los = () => true; quiet(S, 300, 'one that is seen: let be');
+for (const ph of ['call', 'fight']) { S = game(hunt('exterminate')); S.G.enemies.list = [foe('a', 3, 3)]; S.G.Shrine = { st: { w: S.w, phase: ph } }; quiet(S, 300, `the shrine's trial under way (${ph}), the area's foes beyond its veil: let be`); }
+S = game(hunt('exterminate')); S.G.enemies.list = [foe('a', 3, 3)]; S.G.Shrine = { st: { w: S.w, phase: 'won' } }; acts(S, 59.5, 61.5, 'kill a clear unpaid', 'the trial over and still nobody can get at it: gone');
 S = game(hunt('exterminate')); S.G.enemies.list = [foe('a', 3, 3, { burrowed: true })]; S.w.los = () => true; acts(S, 59.5, 61.5, 'kill a clear unpaid', 'one under ground nobody can come to, in the line of sight or not: gone');
 S = game(hunt('exterminate')); S.G.enemies.list = [foe('a', 8, 8, { burrowed: true })]; S.w.reachMask[8 * 20 + 8] = 1; quiet(S, 300, 'one under ground there is a way to: let be');
 S = game(hunt('exterminate')); S.G.enemies.list = [foe('a', 3, 3)]; quiet(S, 300, 'one that is hit now and then: let be', (t) => { if (Math.floor(t) % 50 === 49) S.G.enemies.list[0].hp -= 0.02; });

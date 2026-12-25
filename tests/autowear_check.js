@@ -85,6 +85,8 @@ try {
   P = BUILDS.crit(); { const old = mk('chest', 'chain', 'legendary', 'hp', [['crit', 6], ['dmg', 3]], 0.3), nw = mk('chest', 'chain', 'epic', 'hp', [['crit', 5], ['dmg', 2.5]], 1); P.equip.chest = old; P.recalc();
     check(!IV.better(nw, old, P), 'a worn legendary (30%) stays on against a new epic');
     const same = mk('chest', 'chain', 'legendary', 'hp', [['crit', 6], ['dmg', 3]], 0.9); check(IV.better(same, old, P) && !IV.better(old, same, P), '... the same piece in better repair does go on');
+    const kin = mk('chest', 'chain', 'legendary', 'hp', [['crit', 6], ['dmg', 3], ['coin', 1]], 0.9); check(IV.better(kin, old, P) && !IV.better(old, kin, P), '... and one with a little more in it, without the 10%');
+    const less = mk('chest', 'chain', 'legendary', 'hp', [['dmg', 1]], 1); check(!IV.better(less, old, P), '... but not one whose enchantments do less for you');
     const bad = mk('chest', 'plate', 'mythic', 'hp', [['crit', 8], ['dmg', 3.5]], 0.1); check(!IV.better(bad, nw, P), 'one about to break (10%) does not go on'); }
 
   // ---- stars ----
@@ -113,6 +115,18 @@ try {
   const back = IV.de(JSON.parse(JSON.stringify(IV.ser(b)))); check(IV.isOff(back), 'the mark is kept in a save'); { const t = G.save.data.armTag; G.save.data.armTag = t + 1; check(!IV.isOff(back), '... and means nothing to another player'); G.save.data.armTag = t; }
   IV.equip(P, b, null); check(!IV.isOff(b), 'put on by hand again: the mark is gone'); IV.unequip(P, 'head'); check(IV.isOff(b) && !P.equip.head && !IV.autoWear(P, b), 'taken off by hand: a bare part does not take it back either');
   P = player('soldier', [], {}); { const c = mk('feet', 'cloth', 'common', 'hp'), l = mk('feet', 'leather', 'common', 'hp'), m = mk('feet', 'plate', 'rare', 'hp'); IV.handOff(m); P.bag.items = [c, m, l]; check(IV.spareFor(P, 'feet') === l, 'a spare: the best of those not taken off by hand'); P.bag.items = [m]; check(IV.spareFor(P, 'feet') === m, '... that one when there is no other'); }
+  // ---- the same armour in better repair, out of the bag, as the worn one wears down ----
+  { const crit = [['crit', 6], ['dmg', 3]], set = (w, bag, off) => { P = player('soldier', [], { chest: w }); P.bag.items = bag; if (off) IV.handOff(bag[0]); return P; }, hit = (n) => { for (let i = 0; i < n; i++) IV.wear(P, 6); };
+    const A = () => mk('chest', 'plate', 'common', 'heal', [], 0.28), B = (f, e, m) => mk('chest', 'plate', 'common', m || 'heal', e || [], f);
+    let w = A(), o = B(0.36); set(w, [o]); hit(1); check(P.equip.chest === o && P.bag.items.includes(w) && !IV.isOff(w), 'worn 28%, the same in the bag at 36%: it goes on by itself');
+    w = A(); o = B(0.3); set(w, [o]); hit(1); check(P.equip.chest === w, '... not for a difference of a few percent');
+    w = A(); o = B(1); set(w, [o]); IV.setLock(P, 'chest', true); hit(3); check(P.equip.chest === w, '... nor on a locked part');
+    w = A(); o = B(1); set(w, [o], true); hit(1); check(P.equip.chest === o, '... taken off by hand: still, as the two are alike');
+    w = A(); o = B(1, [['coin', 2]]); set(w, [o], true); hit(12); check(P.equip.chest === w, '... but not one with other enchantments');
+    w = B(0.6, crit); o = B(1); set(w, [o]); hit(12); check(P.equip.chest === w && IV.durFrac(w) < 0.55, 'the worn one has the better enchantments: it stays on, however worn');
+    w = B(0.6); o = B(1, crit); set(w, [o]); hit(12); check(P.equip.chest === o, '... and the other way round the one in the bag goes on');
+    w = B(0.6); o = B(1, [], 'hp'); set(w, [o]); hit(12); check(P.equip.chest === w, 'another main is another armour: left to what you pick up');
+    const isOpen = G.InvUI; G.InvUI = { isOpen: () => true }; w = A(); o = B(1); set(w, [o]); hit(1); check(P.equip.chest === w, '... and nothing moves while the inventory is open'); G.InvUI = isOpen; }
   check(/防御\+\d/.test(IV.diffText(b, a)), 'the notice names the differences: ' + IV.diffText(b, a));
   { P = BUILDS.crit(); let ms = Infinity; for (let k = 0; k < 5; k++) { const t0 = process.hrtime.bigint(); for (let i = 0; i < 40; i++) IV.better(steel, cloth, P); ms = Math.min(ms, Number(process.hrtime.bigint() - t0) / 4e7); } check(ms < 3, `one choice takes ${ms.toFixed(2)} ms`); }
 } catch (e) { check(false, 'crashed: ' + (e && e.stack || e).toString().split('\n').slice(0, 5).join(' | ')); }

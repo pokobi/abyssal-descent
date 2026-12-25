@@ -39,11 +39,12 @@
     const worn = Object.keys(P.equip).filter((k) => P.equip[k] && !P.equip[k].broken);
     if (!worn.length) return;
     const tot = worn.reduce((s, k) => s + (WEAR_SHARE[k] || 0.1), 0), pts = IV.WEAR_K * dmg / Math.max(20, P.stats.maxHp);
-    const broke = [];
+    const broke = [], step = {};
     for (const k of worn) {
       const it = P.equip[k], was = IV.durFrac(it);
       it.dur = IV.durOf(it) - pts * (WEAR_SHARE[k] || 0.1) / tot;
       const d = G.ARMOR_BY_ID[it.id];
+      step[k] = Math.floor(was * 20) !== Math.floor(IV.durFrac(it) * 20);
       if (it.dur <= 0) {
         // broken: it stays on, doing nothing, until it is repaired (or a spare takes its place below)
         it.dur = 0; it.broken = true; broke.push(k);
@@ -60,6 +61,13 @@
       if (IV.noAuto || IV.locked(P, k)) continue;
       const sp = IV.spareFor(P, k); if (!sp || !IV.equip(P, sp, P.bag, true)) continue;
       G.ui.toastSmall(`🛡 予備の ${G.ARMOR_BY_ID[sp.id].name} を装備した${offNote()}`);
+    }
+    // the same armour in better repair, out of the bag, takes the place of the worn one (IV.fresher; those with other enchantments are
+    // weighed only now and then, every 5% of wear). Not under your hands in the inventory screen
+    if (!IV.noAuto && !(G.InvUI && G.InvUI.isOpen && G.InvUI.isOpen())) for (const k of worn) {
+      if (IV.locked(P, k)) continue;
+      const cur = P.equip[k], o = IV.fresher(P, k, step[k]); if (!o) continue;
+      const diff = IV.diffText(o, cur); if (IV.equip(P, o, P.bag, true)) G.ui.toastSmall(swapNote(o, cur, diff));
     }
     if (G.InvUI && G.InvUI.isOpen && G.InvUI.isOpen()) IV.onChange && IV.onChange();
   };
@@ -471,6 +479,7 @@
     if (b && Math.abs(fa - fb) > 0.05) out.push({ v: fa - fb, k: 0.1, t: () => `耐久${Math.round(fb * 100)}→${Math.round(fa * 100)}%` });
     return out.filter((o) => Math.abs(o.v) > 1e-6).sort((x, y) => Math.abs(y.v * (y.k ?? 1)) - Math.abs(x.v * (x.k ?? 1))).slice(0, 2).map((o) => o.t(o.v)).join('、');
   };
+  const swapNote = (it, cur, diff) => { const a = G.ARMOR_BY_ID[it.id], b = G.ARMOR_BY_ID[cur.id]; return `🛡 ${a === b ? `${a.name} を付け替えた` : `${b ? b.name : '?'} → ${a.name}`}${diff ? `（${diff}）` : ''}${offNote()}`; };
   // A: a piece you pick up (whatever way it comes in through IV.stow) goes on when its part is bare, or when it is the better one for you
   // (IV.better), unless you took it off by hand before; the piece taken off goes to the bag, or on to the box by the gates when the bag is full (IV.equip auto)
   IV.autoWear = function (P, it) {
@@ -478,9 +487,9 @@
     const cur = P.equip[d.slot];
     if (!cur) { if (!IV.equip(P, it, null)) return false; if (G.ui && G.ui.toastSmall) G.ui.toastSmall(`🛡 ${d.name} を装備した`); return true; }
     const X = IV.AW.look(P); if (!IV.better(it, cur, P, X)) return false;
-    const dc = G.ARMOR_BY_ID[cur.id], diff = IV.diffText(it, cur, X);
+    const diff = IV.diffText(it, cur, X);
     if (!IV.equip(P, it, null, true)) return false;
-    if (G.ui && G.ui.toastSmall) G.ui.toastSmall(`🛡 ${dc ? dc.name : '?'} → ${d.name}${diff ? `（${diff}）` : ''}${offNote()}`);
+    if (G.ui && G.ui.toastSmall) G.ui.toastSmall(swapNote(it, cur, diff));
     return true;
   };
   // E: a piece that broke is replaced by the best spare of that part in the bag (not on a locked part); one you took off by hand only

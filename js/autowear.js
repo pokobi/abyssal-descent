@@ -14,6 +14,8 @@
 //  - A set (armorset.js) counts: two of a material through the stats, four by what it comes to in a fight (AW.SET). Four of one material are
 //    never broken up by a piece that goes on by itself.
 //  - The wear of a piece settles only what is otherwise even; one about to break never goes on in place of a sound one.
+//  - The same armour (IV.twin) in better repair goes on, out of the bag too, as the worn one wears down (IV.fresher, asked by IV.wear):
+//    unless the enchantments of the worn one do more for you.
 //  - A piece you took off by hand does not go back on by itself (it.off, the mark of this player's own: IV.handOff).
 (function () {
   const G = window.G, IV = G.Inv;
@@ -177,6 +179,10 @@
     return X.val(X.stats(slot, it)) - X.val(X.stats(slot, null)) - (it.broken ? 1 : 0);
   };
   const starVal = (D, s) => { if (!D.el) return s[D.k] || 0; let v = 0; for (const k in s) if (k.startsWith(D.k)) v += s[k]; return v; };
+  // the same armour: one kind, one main (whatever the enchantments); alike: those the same as well
+  IV.twin = (a, b) => !!(a && b) && a !== b && a.type === 'armor' && a.id === b.id && (a.main ? a.main.id + (a.main.el || '') : '') === (b.main ? b.main.id + (b.main.el || '') : '');
+  const enchSig = (it) => (it.ench || []).map((e) => `${e.id}/${e.el || ''}/${e.v}`).sort().join();
+  IV.alike = (a, b) => IV.twin(a, b) && enchSig(a) === enchSig(b);
   // is a to be worn rather than b, of the same part? (gain: how much more it must be worth, 1 = any)
   IV.better = function (a, b, P, X, gain) {
     P = P || G.player; gain = gain || AW.GAIN;
@@ -198,7 +204,20 @@
     }
     const v0 = X.val(X.stats(slot, null)), va = X.val(sa) - v0, vb = X.val(sb) - v0;
     if (Math.abs(va - vb) < 0.02) return fa > fb + 0.05;
+    if (fa >= fb && IV.twin(a, b)) gain = 1;   // (the same armour, no more worn than this one: anything more in its enchantments is enough)
     return vb > 0 ? va >= vb * gain && va > vb : va > vb;
+  };
+  // of the same armour as the one worn on a part, a piece in the bag in better repair that is to go on by itself, or null. One you took
+  // off by hand only where the two are alike. all: also those whose enchantments differ (these have to be weighed: IV.better)
+  IV.fresher = function (P, slot, all) {
+    const cur = P.equip[slot]; let best = null, X = null; if (!cur || cur.broken || !P.bag) return null;
+    for (const o of P.bag.items) {
+      if (o.broken || !IV.twin(o, cur) || IV.durFrac(o) <= IV.durFrac(cur) + 0.05) continue;
+      const same = IV.alike(o, cur); if (!same && (!all || IV.isOff(o))) continue;
+      if (!X && (!same || best)) X = AW.look(P);
+      if ((same || IV.better(o, cur, P, X)) && (!best || IV.better(o, best, P, X, 1))) best = o;
+    }
+    return best;
   };
   // ---- おすすめ ----
   // Of pieces within your reach (pool: the bag's, an open chest's, the stands of a shop ...), the one to put on for each part: the best of

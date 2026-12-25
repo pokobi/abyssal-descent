@@ -281,9 +281,9 @@
     const rvStop = (id, name) => {
       rvGo = false; G.sfx.holdToneEnd(false);
       rvFlash(`${name} の蘇生を中断`, +rv._k || 0, false); // (where the bar stood: the hands may have been taken already, rvT 0)
-      if (id !== null && id !== undefined) K.send({ t: 'rvp', to: id, n: K.name, k: 0, x: 1 });
+      if (id !== null && id !== undefined) K.send({ t: 'rvp', to: id, n: K.name, i: K.id, k: 0, x: 1 });
     };
-    let helped = null; // (a teammate is getting you up: { n its name, k how far, t when last heard })
+    let helped = null; // (a teammate is getting you up: { i who, n its name, k how far, t when last heard })
     // reviving takes the hands like a reload or a bandage (player.js stopActions): starting it puts those down, and starting one of them
     // puts the revive down (the key has to be let go and held again)
     P.handsHooks = P.handsHooks || {};
@@ -435,8 +435,8 @@
         }
       }
       // a teammate down beside you: hold interact
-      let near = null;
-      if (!P.dead && (GM.state === 'playing')) for (const rp of K.players.values()) if (rp.id !== K.id && rp.dead && (!K.samePlace || K.samePlace(rp)) && rp.pos.distanceTo(P.pos) < 2.8) { near = rp; break; }
+      let near = null, nd = 2.8;
+      if (!P.dead && (GM.state === 'playing')) for (const rp of K.players.values()) if (rp.id !== K.id && rp.dead && (!K.samePlace || K.samePlace(rp))) { const d = rp.pos.distanceTo(P.pos); if (d >= 2.8) continue; if (rvGo && rp.id === rvWho) { near = rp; break; } if (d < nd) { nd = d; near = rp; } } // (two down here: the nearer, as the others see it - body.js kneel - and the one being got up stays the one)
       if (near) {
         if (rvWho !== near.id) { if (rvGo) { const o = K.players.get(rvWho); rvStop(rvWho, o ? o.name : ''); } rvWho = near.id; rvT = 0; }
         if (!I.down('interact')) rvHeld = false;
@@ -453,8 +453,8 @@
           if (rvBeat <= 0) {
             rvBeat = 0.6; const bk = Math.min(1, rvT / REVIVE);
             try { G.sfx.heartbeat(0.45 + 0.55 * bk); } catch (e) { /* no sound now */ }
-            K.send({ t: 'rvp', to: near.id, n: K.name, k: +bk.toFixed(2), h: 1 });
-          } else if (half && rvBeat <= 0.3) K.send({ t: 'rvp', to: near.id, n: K.name, k: +Math.min(1, rvT / REVIVE).toFixed(2) }); // (how far, between two beats: the other's bar keeps pace)
+            K.send({ t: 'rvp', to: near.id, n: K.name, i: K.id, k: +bk.toFixed(2), h: 1 });
+          } else if (half && rvBeat <= 0.3) K.send({ t: 'rvp', to: near.id, n: K.name, i: K.id, k: +Math.min(1, rvT / REVIVE).toFixed(2) }); // (how far, between two beats: the other's bar keeps pace)
           if (G.ItemAnim) { tend.k = Math.min(1, rvT / REVIVE); tend.beat = 0.6 - rvBeat; tend.n = 3; tendAim(near); G.ItemAnim.tend = tend; }
         } else tendOff();
         // (and a high clear tone the whole time, climbing as it goes: audio.js holdTone - the one on the ground hears it too)
@@ -470,8 +470,9 @@
         rvSet(`${helped.n} が蘇生中`, k, true); G.sfx.holdTone(k);
       } else {
         P.handsLow = false; tendOff();
-        // (left on the way - walked off, or the one on the ground stood up some other way: as let go; their word stopped coming: the same)
-        if (rvGo) { const o = K.players.get(rvWho); rvStop(rvWho, o ? o.name : ''); }
+        // (left on the way - walked off: as let go; their word stopped coming: the same. The one on the ground up already - another teammate at
+        // them was done first - is nothing broken off)
+        if (rvGo) { const o = K.players.get(rvWho); if (o && !o.dead && !P.dead) { rvGo = false; G.sfx.holdToneEnd(false); rvHide(); } else rvStop(rvWho, o ? o.name : ''); }
         if (helped) { if (P.dead) rvFlash(`${helped.n} が蘇生を中断`, helped.now || helped.k, false); helped = null; G.sfx.holdToneEnd(false); }
         rvT = 0; rvWho = null;
         if (!rvFlashing(dt)) rvHide();
@@ -506,8 +507,12 @@
       else if (m.to !== undefined && m.to !== K.id) { rvHeard(m); return; }
       if (!P.dead) return;
       // (let go on the way: red for a moment)
-      if (m.x) { if (helped) { rvFlash(`${helped.n} が蘇生を中断`, helped.now || helped.k, false); helped = null; G.sfx.holdToneEnd(false); } return; }
-      helped = { n: K.cleanName ? K.cleanName(m.n) : String(m.n || ''), k: Math.max(0, Math.min(1, +m.k || 0)), t: performance.now() };
+      // (two teammates at you: the one further on is shown, and only its own letting go ends that)
+      const by = K.role === 'host' ? from : m.i, now = performance.now();
+      if (m.x) { if (helped && helped.i === by) { rvFlash(`${helped.n} が蘇生を中断`, helped.now || helped.k, false); helped = null; G.sfx.holdToneEnd(false); } return; }
+      const k = Math.max(0, Math.min(1, +m.k || 0));
+      if (helped && helped.i !== by && now - helped.t < 1500 && helped.k >= k) return;
+      helped = { i: by, n: K.cleanName ? K.cleanName(m.n) : String(m.n || ''), k, t: now };
       if (m.h) try { G.sfx.heartbeat(0.4 + 0.6 * helped.k); } catch (e) { /* no sound now */ }
     };
 

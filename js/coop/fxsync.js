@@ -381,7 +381,10 @@
       for (const a of A.auras) if (a.kind === 'beam' && a._cid) push(['b', { id: a._cid, pt: K.vec(a.pt) }]);
     };
     const auraVisual = (a, dt) => {
-      const rp = K.players.get(a.who), c = a.k === 'beam' && a.pt ? a.pt : a.fol && rp ? rp.pos : a.c ? a.c : rp ? rp.pos : P.pos;
+      const rp = K.players.get(a.who);
+      // (one that goes about with its maker, who has left: over - it went on round whoever looked)
+      if (!rp && !a.c && !a.pt) { a.t = 0; return; }
+      const c = a.k === 'beam' && a.pt ? a.pt : a.fol && rp ? rp.pos : a.c ? a.c : rp ? rp.pos : P.pos;
       G.vfx.auraTick(a, c, dt); // (the same look as the caster's own: vfx.js)
       // the sanctuary heals everyone inside it
       if (a.k === 'holy' && a.heal && !P.dead && !K.boutOn() && Math.hypot(P.pos.x - c.x, P.pos.z - c.z) < a.r) C.heal(P.stats.maxHp * a.heal * dt, true);

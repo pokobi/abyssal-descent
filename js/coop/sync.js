@@ -960,7 +960,7 @@
     };
     // a relayed presence carries who it is about
     const at0 = K.handlers.at;
-    K.handlers.at = function (m, from) { if (m.i !== undefined && K.role === 'guest') { if (m.a !== undefined && m.a !== GM.area) return; const rp = K.players.get(m.i); if (rp) { rp.at = m.k; rp.bn = m.b | 0; } return; } at0(m, from); };
+    K.handlers.at = function (m, from) { if (m.i !== undefined && K.role === 'guest') { if (m.i === K.id || (m.a !== undefined && m.a !== GM.area)) return; const rp = K.players.get(m.i); if (rp) { rp.at = m.k; rp.bn = m.b | 0; } return; } at0(m, from); };
     K.handlers.gn = function (m) { K.msg(m.x); };
     // (one who stands there but has something to choose is not said to have left it: the banner says what is waited for)
     const announce = (rp, was) => {
@@ -1001,6 +1001,9 @@
       // (a guest's word is said again every second while it stands in a gate or has just left it: lost, or come before the host was in this
       // area, the host would wait for it for good)
       if (K.role === 'guest' && want === at && busy === choosing && (GM.areaCleared || GM.stage === 'boss') && (K._atT = (K._atT || 0) + dt) > 1) { K._atT = 0; K.send({ t: 'at', k: at, b: busy ? 1 : 0, h: held(), a: GM.area }); }
+      // (and how everyone stands is said again by the host as often: one who came in, or was still making this area, as the word went out has
+      // not heard it - the count at its gate stayed short)
+      if (K.role === 'host' && K.live && (GM.areaCleared || GM.stage === 'boss') && (K._atT = (K._atT || 0) + dt) > 1) { K._atT = 0; for (const p of K.players.values()) K.send({ t: 'at', k: p.at || null, b: p.bn | 0, i: p.id, a: GM.area }); }
       if (want !== at || busy !== choosing) {
         const was = at; at = want; choosing = busy; if (me) { me.at = at; me.bn = busy ? 1 : 0; }
         K.send({ t: 'at', k: at, b: busy ? 1 : 0, h: held(), a: GM.area });

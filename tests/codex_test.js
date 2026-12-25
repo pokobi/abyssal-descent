@@ -1,5 +1,6 @@
 'use strict';
 // The codex's field list (codex.js stages): every field a new run can draw is listed, a retired one (runplan.js R.RETIRED) is not.
+// Its foes: every kind some area can bring is listed, and none that no area can (what is found could never come to the whole).
 //   node tests/codex_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -51,6 +52,18 @@ const PORT = +process.env.COOP_PORT || 9895;
       return { tab: t2.classList.contains('on') && !t2.classList.contains('cx-off'), item: !!it, desc: ti.desc, has: body.indexOf(ti.name + ': ' + ti.desc) >= 0 };
     `);
     check(w.tab && w.item && w.has && /75%/.test(w.desc), `the gear group's weapon tab shows s_swarm's trait with its own numbers (${w.desc})`);
+    // the foes: with the extra open and none met yet, what the areas of every difficulty can bring, and the gold mimic
+    const f = await J(p, `
+      const R = G.Run, D = G.save.data, was = R.cur, cl = D.records.clears, met = D.codex.enemies, out = new Set(['mimic_gold']);
+      D.records.clears = { hard: 1 }; D.codex.enemies = {};
+      try {
+        for (const id in R.DIFFS) { R.set(id, R.XMAX); for (let n = 1; n <= R.areas(); n++) if (!R.isBoss(n) && !R.isPrep(n)) for (const k of R.drawPool(R.DIFFS[id].segs[R.seg(n)][0], R.DIFFS[id], R.seg(n))) if (R.isField(k) && !R.RETIRED.has(k)) for (const [d] of G.game.enemyPool(n, k)) out.add(d.id); }
+        G.codex.open();
+        const t = document.querySelector('.cx-tab[data-t="enemy"]');
+        return { n: +t.querySelector('.cx-count').textContent, want: out.size, all: G.ENEMIES.length };
+      } finally { R.cur = was; D.records.clears = cl; D.codex.enemies = met; }
+    `);
+    check(f.want > 100 && f.n === f.want, `the foes listed (${f.n}) are those some area can bring (${f.want}, of ${f.all} in the game)`);
     await sleep(200);
     check(!p.errs.length, 'no page errors ' + p.errs.slice(0, 3).join(' | ').slice(0, 500));
   } catch (e) { console.error(e); fails.push(String(e)); }

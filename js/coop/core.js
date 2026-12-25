@@ -637,6 +637,8 @@
     const rp = K.players.get(m.i); if (!rp) return;
     keepRow(rp);
     K.players.delete(m.i); if (rp.body) { G.scene.remove(rp.body.root); K.freeBody(rp.body); rp.body = null; } if (rp.mk) { rp.mk.remove(); rp.mk = null; }
+    // (the faint scrolls and stones that were theirs go too: K.onLeave, where the host's do, is the host's alone)
+    try { if (G.Tome) G.Tome.unghost(m.i); if (G.SkillStone) G.SkillStone.unghost(m.i); } catch (e) { console.error(e); }
     K.msg(m.aw ? `${rp.name} の接続が切れた　戻るのを待っている` : `${rp.name} が抜けた`); K.notice('out');
     if (!K.live) { K.UI.left(rp); K.UI.log(`<b>${G.U.esc(rp.name)}</b> が抜けた`); roomScreen(); }
   };

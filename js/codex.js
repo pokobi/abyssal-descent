@@ -16,7 +16,7 @@
     ['valuable', '💰 金品', () => G.VALUABLES],
     ['skill', '🔮 スキル', () => G.SKILLS],
     ['ult', '🌟 アルティメット', () => G.ULTS],
-    ['enemy', '👹 敵', () => G.ENEMIES.filter((e) => !extraHidden('enemy', e))],
+    ['enemy', '👹 敵', () => G.ENEMIES.filter((e) => !extraHidden('enemy', e) && !nowhere(e))],
     ['hunt', '⚔️ 強敵', () => G.BOSSES.filter((b) => huntFoe(b) && !(G.RETIRED_BOSSES || []).includes(b.id) && !b.codexHide)], // (those of the elite hunt, js/hunt.js: no guardians now, a tab of their own; their record is the guardians' - codex.bosses)
     ['boss', '👑 ボス', () => G.BOSSES.filter((b) => ownGuardian(b) && !(G.RETIRED_BOSSES || []).includes(b.id) && !b.codexHide && !extraHidden('boss', b)).concat(G.BossAbyss ? G.BossAbyss.entries().filter((b) => !extraHidden('boss', b)) : [])], // (codexHide: kept in the game, left out of the codex - its record kept; the deep guardians: entries of their own, bossabyss.js)
     ['stage', '🗺️ フィールド', () => stages()],
@@ -69,6 +69,26 @@
     if (extraOpen()) return false;
     const only = (kind === 'boss' && (o.id === 'sovereign' || o.id === 'sovereign2' || !!o.abyss)) || (kind === 'enemy' && o.variant === 'abyss');
     return only && !disc(kind, o);
+  }
+  // A foe that comes nowhere is left out as well, as a guardian met nowhere is (one met before stays listed): the variant of a field's own
+  // foe waiting for a depth that field never lies at, whatever the difficulty (game.js enemyPool), and the chest that bites while the room
+  // it is met in is off the gates (areas.js)
+  let DEEP = null;
+  function deepest() {
+    const R = G.Run, keep = R.cur, out = {};
+    try {
+      for (const id in R.DIFFS) {
+        R.set(id, R.XMAX);
+        for (let n = 1; n <= R.areas(); n++) if (!R.isBoss(n) && !R.isPrep(n)) { const k = R.seg(n), dn = R.depthArea(n); for (const f of R.drawPool(R.DIFFS[id].segs[k][0], R.DIFFS[id], k)) out[f] = Math.max(out[f] || 0, dn); }
+      }
+    } finally { R.cur = keep; }
+    return out;
+  }
+  function nowhere(e) {
+    if (e.id === 'mimic_trap') return !!(G.Areas.TYPES.vault && G.Areas.TYPES.vault.off) && !disc('enemy', e);
+    if (!e.fields || !e.base) return false;
+    DEEP = DEEP || deepest();
+    return Math.max(...e.fields.map((f) => DEEP[f] || 0)) < e.unlockK * 5 + 1 && !disc('enemy', e);
   }
   // sorting: the way the list is ordered is chosen in the header (kept between visits). A tab offers the modes that mean something for it.
   const SORTS = {

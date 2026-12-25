@@ -2320,6 +2320,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       w.lightSources.push({ pos: new THREE.Vector3(x + Math.sin(ry) * q, y + lp[0], z + Math.cos(ry) * q), color: C.light[0], intensity: C.light[1], range: C.light[2], flame: 0, emit: false, ph: 0, prio: tier >= 3 ? 1.4 : 0.8, steady: true, chest: it });
     });
     const surf = T >= 3 ? 'metal' : 'wood'; cols.push(w.addCollider(x - C.r, y, z - C.r, x + C.r, y + C.r * 0.75 / 0.55, z + C.r, { surf }));
+    it.own = cols; // (what of the solid things round it is the chest itself: game.js GM.chestSeen)
     w.interactables.push(it);
     return it;
   };

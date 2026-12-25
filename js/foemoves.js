@@ -196,8 +196,9 @@
     go(e, 0, 0);
   }
   // a warning kept in a list to be taken away with the rest of it - only while it is still this one: the circles and lanes are used again
-  // and again (fx.js), and one that has run out may by then be another foe's
-  MV.mark = (list, o) => { list.push({ o, n: o.gen }); return o; };
+  // and again (fx.js), and one that has run out may by then be another foe's. (by: a move gone on with after its foe's fall still comes on
+  // the foes' clock, its marks with it)
+  MV.mark = (list, o) => { list.push({ o, n: o.gen }); o.by = null; return o; };
   MV.wipe = function (list, tell) {
     const g = [];
     for (const { o, n } of list || []) if (o.active && o.gen === n) { g.push([Math.round(o.m.position.x * 100) / 100, Math.round(o.m.position.z * 100) / 100]); G.fx.endTelegraph(o); }

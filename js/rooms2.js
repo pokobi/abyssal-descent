@@ -747,7 +747,7 @@
         const k = Math.pow(1.5, R2.offerN || 0);
         const t1 = GM.price(1500 * k), t2 = GM.price(4000 * k), t3 = GM.price(10000 * k), t4 = GM.price(25000 * k);
         const after = () => { R2.offerN = (R2.offerN || 0) + 1; G.fx.ring(P.pos.clone(), 3, 0xffd070, 0.6); G.sfx.bell(); };
-        const pick = (icon, label, sub, cost, filter) => { const any = GM.buffPool(filter).length > 0; return { icon, label, sub: any ? sub : '授かれる加護が残っていない', disabled: !any || coins() < cost, run: () => { pay(cost); after(); return { offer: filter }; } }; };
+        const pick = (icon, label, sub, cost, kind) => { const any = GM.buffPool(GM.PAID_BOONS[kind][1].filter).length > 0; return { icon, label, sub: any ? sub : '授かれる加護が残っていない', disabled: !any || coins() < cost, run: () => { pay(cost); after(); return { offer: kind }; } }; };
         return [
           // (the small offering's boons are looked at first: with none left to give it is not offered, and takes no coins)
           (() => {
@@ -755,9 +755,9 @@
             return { icon: '🪙', label: `小献納（${fmt(t1)}🪙）`, sub: pool.length ? 'レア以上の加護をランダムに1つ' : '授かれる加護が残っていない', disabled: !pool.length || coins() < t1, run: () => { pay(t1); after(); const b = U.pick(pool); P.addBuff(b.id); G.ui.itemCard(b, '[献納]', { now: true }); return { reopen: true }; } };
           })(),
           // (the chosen offerings likewise: with no boon of their kind left to draw they are not offered, and take no coins)
-          pick('💰', `大献納（${fmt(t2)}🪙）`, 'エピック以上の加護から1つ選ぶ', t2, (x) => G.RARITY[x.rarity] && G.RARITY[x.rarity].tier >= 3 && G.RARITY[x.rarity].tier <= 4 && x.cat !== 'relic'),
-          pick('👑', `至高の献納（${fmt(t3)}🪙）`, 'レジェンダリーの加護から1つ選ぶ', t3, (x) => x.rarity === 'legendary' && x.cat !== 'relic'),
-          pick('🌟', `神域の献納（${fmt(t4)}🪙）`, 'ミシックの加護から1つ選ぶ', t4, (x) => x.rarity === 'mythic' && x.cat !== 'relic' && !x.skill),
+          pick('💰', `大献納（${fmt(t2)}🪙）`, 'エピック以上の加護から1つ選ぶ', t2, 'high'),
+          pick('👑', `至高の献納（${fmt(t3)}🪙）`, 'レジェンダリーの加護から1つ選ぶ', t3, 'leg'),
+          pick('🌟', `神域の献納（${fmt(t4)}🪙）`, 'ミシックの加護から1つ選ぶ', t4, 'myth'),
           // coins into a skill level: pick the skill (or the ultimate / the pile driver); the price follows that skill's own Lv and the altar's rising factor
           (() => {
             const costs = GM.tomeTargets().map((x) => Math.round(GM.price(1500 * Math.pow(1.25, x.lv)) * k / 10) * 10), lo = costs.length ? Math.min(...costs) : 0;

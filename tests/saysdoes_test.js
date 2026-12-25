@@ -299,7 +299,7 @@ const PORT = +process.env.COOP_PORT || 9867;
     check(Object.values(P1).every((q) => q.every((v) => v[0] > 1 && v[1] === 1 && v[2] === 1)), `(P) one shot, one swing, one moment of a skill: once each, the next again [blows, 手応え, 冴え] (${JSON.stringify(P1)})`);
 
     const Q1 = await J(p, `const bad = [], seen = []; for (const d of G.SKILLS) for (const m of d.desc.matchAll(/(\\d+)ダメージ/g)) { const v = +m[1]; if (v !== d.p.dmg && v !== d.p.dps) continue;
-      const card = String(G.StatusUI.skillParts(d.id).desc).replace(/<[^>]*>/g, ''), n = (/(\\d+)ダメージ/.exec(G.abilities.saysOf(d)) || [])[1]; seen.push(d.id + ' ' + v + '>' + n); if (!card.includes(n + 'ダメージ')) bad.push([d.id, n, card]); }
+      const card = String(G.StatusUI.skillParts(d.id).desc).replace(/<[^>]*>/g, ''), n = (/([\\d.]+)ダメージ/.exec(G.abilities.saysOf(d)) || [])[1]; seen.push(d.id + ' ' + v + '>' + n); if (!card.includes(n + 'ダメージ') && !card.includes(n + '〜')) bad.push([d.id, n, card]); }
       const u = G.ULTS.filter((d) => G.abilities.saysOf(d) !== d.desc).length; return { bad, seen, u };`);
     check(Q1.seen.length >= 5 && !Q1.bad.length && !Q1.u, `(Q) a skill's text on a stand says the damage its own card says at Lv1; an ultimate's stays (${JSON.stringify(Q1)})`);
 

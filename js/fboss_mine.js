@@ -288,13 +288,27 @@
     const m = new THREE.MeshStandardMaterial({ roughness: 0.9 });
     HB().coat(m, tex, o); m.userData.uvk = 1; list.push(m); return m;
   }
+  // the ore's crystals, as they are lit before her colours are set (setVariant)
+  const xtalMat = () => new THREE.MeshStandardMaterial({ color: 0x1a4a5e, emissive: 0x4ad8ff, emissiveIntensity: 0.9, roughness: 0.18, metalness: 0.05, flatShading: true, vertexColors: true });
+  // the mine's hall dressed as hers: ore crystals grown at the foot of its walls and pillars (drawn only: nothing to stand on). Laid with the
+  // hall itself, so they are there whether she is still to come or beaten already (a run taken up again, someone come in later)
+  function dress(w) {
+    if (w.field !== 'mine' || (w.tiles && w.tiles.length) || w._fbMine || !w.group) return;
+    w._fbMine = true;
+    const X = geo().X, AD = w.arenaD || w.D, list = [];
+    const add = (x, z, nx, nz, n, h) => { for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * 0.55, dx = nx * 0.9 + -nz * a * 0.6, dz = nz * 0.9 + nx * a * 0.6; list.push([x + -nz * a, -0.1, z + nx * a, dx, 0.8 + Math.random() * 0.5, dz, h * (0.5 + 0.6 * Math.random()), 0.22 + 0.2 * Math.random()]); } };
+    for (let i = 0; i < 7; i++) add(6 + i * ((w.W - 12) / 6) + U.rand(-2, 2), 1.0, 0, 1, 4, 1.6);
+    for (let i = 0; i < 5; i++) { add(1.0, 8 + i * (AD - 20) / 4 + U.rand(-2, 2), 1, 0, 3, 1.3); add(w.W - 1.0, 8 + i * (AD - 20) / 4 + U.rand(-2, 2), -1, 0, 3, 1.3); }
+    for (const p of (w.bossPillars || []).slice(0, 8)) { const a = Math.random() * PI * 2; add(p.x + Math.cos(a) * 1.6, p.z + Math.sin(a) * 1.6, Math.cos(a), Math.sin(a), 3, 1.1); }
+    const m = new THREE.Mesh(cluster(X, list), xtalMat()); m.name = 'fbMineOre'; m.castShadow = false; m.receiveShadow = false; w.group.add(m);
+  }
   function build(b) {
     const H = HB(), Gm = geo(), r = b.root, put = H.put, joint = H.joint;
     const all = [];
     const M = b.M = {
       rock: rim(mkMat(all, 'rock', { roughness: 0.95 }), 0x5a9ab8, 1.0), chit: rim(mkMat(all, 'chitin', { roughness: 0.38, metalness: 0.1 }), 0x5a9ab8, 1.2),
       sac: rim(mkMat(all, 'flesh', { roughness: 0.5 }), 0xc08050, 0.3), core: mkMat(all, 'flesh', { roughness: 0.4 }),
-      xtal: new THREE.MeshStandardMaterial({ color: 0x1a4a5e, emissive: 0x4ad8ff, emissiveIntensity: 0.9, roughness: 0.18, metalness: 0.05, flatShading: true, vertexColors: true }),
+      xtal: xtalMat(),
       eye: new THREE.MeshStandardMaterial({ color: 0x0a1216, emissive: 0x7af0ff, emissiveIntensity: 0.5, roughness: 0.15, flatShading: true, vertexColors: true }),
       maw: new THREE.MeshBasicMaterial({ color: 0xff8a30 }),
       eggIn: new THREE.MeshStandardMaterial({ color: 0x6a4a20, emissive: 0xffb050, emissiveIntensity: 0.9, roughness: 0.3, vertexColors: true }),
@@ -529,7 +543,7 @@
         this.vel = V(); this.lp = this.pos.clone(); this.hidden = false; this.buzz = 0;
         this.tempo = BS.tempo ? BS.tempo() : 1;
         this.cd = 1.6; this.state = world.isBoss ? 'intro' : 'fight'; this.introT = 0;
-        if (world.isBoss) { this.pickIntro(world); if (!(BS._mbIdx | 0)) this.dress(world); }
+        if (world.isBoss) this.pickIntro(world);
         this.feet = LEGS.map((L) => ({ L, p: V(), from: V(), to: V(), st: -1 }));
         this.placeFeet();
         this.setVariant(BS._mbIdx | 0);
@@ -545,18 +559,6 @@
         const see = (x, z) => { if (!wr) return true; for (const sx of [0, -2.6, 2.6]) { const o = V(c.x, 1.7, ez), d = V(x + sx - c.x, 0.3, z - ez), L = d.length(); d.normalize(); const h = wr(o, d, L); if (h && h.t < L - 3.2) return false; } return true; };
         const clear = (x, z) => see(x, z) && pil.every((p) => { const t = U.clamp((p.z - ez) / (z - ez), 0, 1), px = lerp(c.x, x, t); return Math.hypot(p.x - px, p.z - lerp(ez, z, t)) > 3.0 && Math.hypot(p.x - x, p.z - z) > 5.5; });
         for (const dz of [-8, -4, 0, 4]) for (const dx of [0, 6, -6, 3, -3, 10, -10, 14, -14]) { const x = c.x + dx, z = Math.max(12, c.z + dz); if (x > 8 && x < w.W - 8 && floorOK(x, z) && clear(x, z)) { this.pos.set(x, 0, z); return; } }
-      }
-      // the mine's hall dressed as hers: ore crystals grown at the foot of its walls and pillars (drawn only: nothing to stand on)
-      dress(w) {
-        if (w.field !== 'mine' || (w.tiles && w.tiles.length) || w._fbMine || !w.group) return;
-        w._fbMine = true;
-        const X = geo().X, AD = w.arenaD || w.D, list = [];
-        const add = (x, z, nx, nz, n, h) => { for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * 0.55, dx = nx * 0.9 + -nz * a * 0.6, dz = nz * 0.9 + nx * a * 0.6; list.push([x + -nz * a, -0.1, z + nx * a, dx, 0.8 + Math.random() * 0.5, dz, h * (0.5 + 0.6 * Math.random()), 0.22 + 0.2 * Math.random()]); } };
-        for (let i = 0; i < 7; i++) add(6 + i * ((w.W - 12) / 6) + U.rand(-2, 2), 1.0, 0, 1, 4, 1.6);
-        for (let i = 0; i < 5; i++) { add(1.0, 8 + i * (AD - 20) / 4 + U.rand(-2, 2), 1, 0, 3, 1.3); add(w.W - 1.0, 8 + i * (AD - 20) / 4 + U.rand(-2, 2), -1, 0, 3, 1.3); }
-        for (const p of (w.bossPillars || []).slice(0, 8)) { const a = Math.random() * PI * 2; add(p.x + Math.cos(a) * 1.6, p.z + Math.sin(a) * 1.6, Math.cos(a), Math.sin(a), 3, 1.1); }
-        const g = cluster(X, list), m = new THREE.Mesh(g, this.M.xtal.clone()); m.castShadow = false; m.receiveShadow = false; w.group.add(m);
-        this.dressM = m;
       }
       setVariant(k) {
         k = Math.max(0, Math.min(VAR.length - 1, k | 0)); this.vk = k; const v = VAR[k], M = this.M;
@@ -1161,6 +1163,13 @@
     if (!G.BOSS_BY_ID[ID]) G.BOSSES.push(def);
     G.BOSS_BY_ID = Object.fromEntries(G.BOSSES.map((b) => [b.id, b]));
     BS.CLS[ID] = Queen;
+    { const LG = G.LevelGen, lb = LG && LG.boss;
+      if (lb) LG.boss = function (area, seed, bossId) {
+        const w = lb.apply(this, arguments);
+        try { if (w && (Array.isArray(bossId) ? bossId : [bossId]).includes(ID)) dress(w); } catch (e) { console.error(e); }
+        return w;
+      };
+    }
     if (G.Elem && G.Elem.BOSS) G.Elem.BOSS[ID] = ['earth', 'volt'];
     // two or three of it may share a hall (extra's nightmare / abyss)
     { const mo = BS.multiOk; if (mo) BS.multiOk = (id) => id === ID || mo(id); }

@@ -943,7 +943,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           if (t > 0.6 + i * 0.14) { st.helm.rotation.y = U.damp(st.helm.rotation.y, clamp(wrap(want - st.fig.rotation.y), -1.2, 1.2), 5, dt); if (!st.turned) { st.turned = true; G.sfx.stoneGrind && G.sfx.stoneGrind(st.fig.position, 0.3); } }
           const w0 = 1.5 + (i % 4) * 0.12;
           if (t > w0) {
-            if (st.col && !st.colOff) { st.colOff = true; try { this.world.removeCollider(st.col); } catch (e) { /* already gone */ } }
+            if (st.col && !st.colOff) { st.colOff = true; BS.clearCol(this.world, st.col); }
             st.fig.rotation.y += wrap(want - st.fig.rotation.y) * Math.min(1, dt * 4);
             st.helm.rotation.y = U.damp(st.helm.rotation.y, 0, 4, dt);
             const d = hd(st.fig.position, c), k = clamp((t - w0) / 0.35, 0, 1);

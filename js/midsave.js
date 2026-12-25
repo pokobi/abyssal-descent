@@ -105,7 +105,7 @@
     S.corpses = G.Inv.corpses.filter((c) => c.e && !c.e.removed && c.e.def && G.ENEMY_BY_ID[c.e.def.id]).map((c) => ({ id: c.e.def.id, lv: c.e.level, pos: vec(c.e.pos), yaw: r2(c.e.yaw), sc: Math.round(G.enemies.sizeOf(c.e) * (c.e.elite ? 1.15 : 1) * 1000) / 1000 }));
     if (G.Haul) S.haul = G.Haul.save();
     S.ground = G.Inv.ground.map((g) => Object.assign({ it: G.Inv.ser(g.it) }, G.ItemPhys.saved(g))); // (one still in the air: where it will come to rest)
-    if (GM.stage === 'boss') { S.boss = { engaged: !!GM.bossEngaged }; S.exits = (w.exits || []).map((ex) => ({ type: ex.type || null, open: !!ex.open })); return S; }
+    if (GM.stage === 'boss') { S.boss = { engaged: !!GM.bossEngaged, left: w.bossLeft }; S.exits = (w.exits || []).map((ex) => ({ type: ex.type || null, open: !!ex.open })); return S; }
     S.elapsed = GM.time - (GM.areaStartT || 0); S.areaDamage = GM.areaDamage || 0; S.areaKills = GM.areaKills || 0; S.areaMods = GM.areaMods;
     S.enrage = { t: GM.enrage.t, lv: GM.enrage.lv, warned: !!GM.enrage.warned }; // the "fight drags on" timer survives a reload (it must not be a way to reset it)
     S.mimicT = GM.mimicT; // (the gold mimic still to come, or come already: the area is set out anew with one to come, and it came again)
@@ -238,6 +238,7 @@
       // guardian already slain: stand in the courtyard with the exits open
       GM.bossEngaged = true; GM.areaCleared = true; GM.bossStartT = 0; GM.dreadLifted = false;
       G.bosses.hideProps(w);
+      for (const q of (S.boss && S.boss.left) || []) G.bosses.leaves(w, q, true);
       const c = w.arenaCenter; P.pos.set(c.x, 0, c.z + 10); P.vel.set(0, 0, 0); P.yaw = 0;
       GM.objective = { icon: '👑', text: () => '守護者は倒れた — 次の道を選べ', done: true };
       if (G.Run.isLast(GM.area)) {

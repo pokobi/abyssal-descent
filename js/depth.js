@@ -424,7 +424,7 @@
     const m = e.mut;
     if (m.volatile) {
       const p = e.centerPos(), dmg = P.stats.maxHp * 0.3;
-      G.fx.telegraph(e.pos.clone(), 4, 1.0, 0xff6020);
+      G.fx.onReal(() => G.fx.telegraph(e.pos.clone(), 4, 1.0, 0xff6020));
       // (on the game's time, as its circle fills; left behind with the area. null: no skill's doing, whatever killed it)
       G.abilities.task(() => C.explode(p, 4, dmg, { enemy: true, src: 'explosion', blW: e.def.name, blA: '死に際の爆発' }), 1.0, null);
     }

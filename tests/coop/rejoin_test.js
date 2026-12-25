@@ -109,19 +109,53 @@ const PORT = +process.env.COOP_PORT || 9951;
     check(await t.eval('G.Coop.pid()') === pid0, 'the page keeps its id over a reload');
     check(await coins(t) === 444, `reloaded, it is known by its page's id and has its own coins again (${await coins(t)})`);
     check(await h.eval('G.Coop.players.size') === 3, 'all three are in');
-    // a boon paid for: till it is picked the host keeps what was carried before the price, then the price and the boon together
-    const kept = () => h.eval(`(() => { const s = G.Coop.saved, l = Object.values(s).filter((x) => x.d.coins === 444 || x.d.coins === 144); return l.length === 1 ? l[0].d.coins : 'n' + l.length; })()`);
+    // a boon paid for and not picked: the host keeps the price as paid and the boon as owed (game.js paidDue), and all that comes in while its
+    // screen is up (the others fight on). Cut off there, one comes back to the same cards
+    const kept = async () => JSON.parse(await h.eval(`JSON.stringify((({ d }) => ({ coins: d.coins, bd: d.bd || null, chp: (d.run.chp || []).length }))(G.Coop.saved['p:${pid0}']))`));
+    // (the page stands paused till its player clicks to go on, and what is owed waits for that: goes on by itself here)
+    const GOON = "setInterval(() => { const GM = G.game; if (GM.state === 'paused' || GM.state === 'resuming') { G.ui.clearScreen(); GM.state = 'playing'; } }, 100); 1";
+    // (coins are thrown out at the chest and fly in, up to 6 s of the game's own clock: till none is under way)
+    const landed = async () => { await sleep(2500); await t.until("!G.combat.pickups.some((p) => p.kind === 'coin')", 25000); await sleep(400); };
+    const again = async () => { tErrs.push(...t.errs); await t.eval('G.game.debug = true; location.reload(); 1'); await sleep(3000); await enter(t); await t.eval(GOON); };
+    const cards = async () => JSON.parse(await t.eval("JSON.stringify([...document.querySelectorAll('.bs-cards .card')].map((c) => c.textContent.slice(0, 60)))"));
+    const boons = () => t.eval('[...G.player.buffs.values()].reduce((a, b) => a + b, 0)');
+    const BUFF = "G.game.state === 'buff' && document.querySelectorAll('.bs-cards .card').length > 0";
     await sleep(600);
-    check(await kept() === 444, `before the price: ${await kept()}`);
-    await t.eval('G.game.run.coins -= 300; G.game.boonSoon(); setTimeout(() => G.game.offerBuffs(true), 60); 1');
-    await t.until("G.game.state === 'buff' && document.querySelectorAll('.bs-cards .card').length > 0", 8000);
-    await sleep(2600);
-    check(await coins(t) === 144 && await kept() === 444, `the boon paid for and not picked: ${await coins(t)} carried, the host keeps ${await kept()}`);
-    const nb = await t.eval('[...G.player.buffs.values()].reduce((a, b) => a + b, 0)');
+    let k = await kept(); check(k.coins === 444 && !k.bd, `before the price: ${JSON.stringify(k)}`);
+    await t.eval("G.game.run.coins -= 300; G.game.boonSoon(); setTimeout(() => G.game.offerPaid('boost'), 60); 1");
+    await t.until(BUFF, 8000); await sleep(900);
+    k = await kept(); check(k.coins === 144 && k.bd && k.bd.k === 'boost', `paid for, its cards up: ${JSON.stringify(k)}`);
+    const c0 = await cards(), nb = await boons();
+    await t.eval("G.game.run.coins += 50; G.Inv.give(G.player, 'valuable', G.VALUABLES[0].id, 1); 1"); await sleep(700);
+    k = await kept(); check(k.coins === 194, `what comes in while they are up is kept too: ${JSON.stringify(k)}`);
+    await again(); await t.until(BUFF, 30000);
+    const c1 = await cards();
+    check(await coins(t) === 194 && c0.length > 0 && JSON.stringify(c0) === JSON.stringify(c1), `cut off there and back: ${await coins(t)} coins and the same cards (${JSON.stringify(c0.map((q) => q.slice(0, 12)))} / ${JSON.stringify(c1.map((q) => q.slice(0, 12)))})`);
+    check(await t.eval("[...G.Inv.pcs(G.player), G.player.bag].some((c) => c.items.some((i) => i.type === 'valuable' && i.id === G.VALUABLES[0].id))"), 'and the thing that came in');
     await t.eval('G.ui._buffApi.pick(0); 1');
     await t.until(`[...G.player.buffs.values()].reduce((a, b) => a + b, 0) === ${nb + 1}`, 5000);
     await sleep(900);
-    check(await kept() === 144, `picked: the host keeps ${await kept()}`);
+    k = await kept(); check(k.coins === 194 && !k.bd, `picked: ${JSON.stringify(k)}`);
+    await again(); await sleep(3500);
+    check(await boons() === nb + 1 && await t.eval("G.game.state !== 'buff'"), `back again: the boon is theirs, once (${await boons()} of ${nb + 1})`);
+
+    // a chest opened, the line lost before its answer came: its coins are given to the one who comes back, once
+    const free = JSON.parse(await h.eval("JSON.stringify(G.world.interactables.map((x, i) => x.type === 'chest' && !x.trap && !x.locked && !x.opened && x.owner === undefined ? i : -1).filter((i) => i >= 0))"));
+    check(free.length >= 2, `chests to open: ${free.length}`);
+    const openIt = (i) => t.eval(`(() => { const it = G.world.interactables[${i}]; it.opened = true; it.openAnim = 0; it.pay = G.game.chestPay(it.tier, G.game.area, it.pos); G.game.fillChest(it); G.game.spillChest(it); return 1; })()`);
+    let n0 = await coins(t);
+    await t.eval('G.Coop.handlers.cgive = () => {}; 1'); await openIt(free[0]); await sleep(900);
+    check(await coins(t) === n0 && await h.eval(`!!G.world.interactables[${free[0]}].taken`), 'the host has it as opened, its answer lost on the way');
+    await again(); await landed();
+    const n1 = await coins(t); check(n1 > n0, `back: its coins come (${n0} -> ${n1}; paid for by number: ${await t.eval('(G.game.run.chp || []).length')})`);
+    await again(); await landed();
+    check(await coins(t) === n1, `and not a second time (${await coins(t)})`);
+    // (one whose answer came: paid there and then, nothing more to come. Cut off with its coins still in the air: they are kept)
+    n0 = n1; await openIt(free[1]); await t.until('G.combat.pickups.some((p) => p.kind === "coin")', 5000); await sleep(60);
+    await again(); await landed();
+    const n2 = await coins(t); check(n2 > n0, `cut off with the coins still in the air: ${n0} -> ${n2}`);
+    await again(); await landed();
+    check(await coins(t) === n2, `and no more of them after (${await coins(t)})`);
     await sleep(1000);
     check(!h.errs.length && !g.errs.length && !tErrs.length && !t.errs.length, 'no errors ' + h.errs.concat(g.errs, tErrs, t.errs).slice(0, 3).join(' | ').slice(0, 500));
   } finally { ch.close(); srv.close(); }

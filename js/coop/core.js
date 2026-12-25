@@ -54,13 +54,13 @@
   // players are against each other just now (versus.js, which sets it): what one gives a team-mate is not given
   K.boutOn = () => false;
   // (lr: the room's classes and who is ready, before the run - K.lobbyTick)
-  const gone = {}, FROM_HOST = { no: 1, room: 1, roster: 1, left: 1, diff: 1, gone: 1, lr: 1, ar: 1, sg: 1, aw: 1, ga: 1, gx: 1, sl: 1, vsg: 1, hm: 1, tv: 1, csa: 1, evk: 1, evt: 1, evl: 1, crs: 1, bch: 1 }; // (bch: the guardian's chests and whose each is, sync.js; evk / evt / evl: the people of an encounter, event.js; csa: whose boons lie on the foes and the areas, toll.js; ar: the lift chamber's state, coop/arrival.js; sg: a fight against the clock, coop/arena2.js; aw / ga / gx: the way back after a cut line, coop/back.js; sl: the host picks a record, hall.js; vsg: the bouts between players, versus.js; tv: the warnings on the floor as they move, fxsync.js)
+  const gone = {}, FROM_HOST = { no: 1, room: 1, roster: 1, left: 1, diff: 1, gone: 1, lr: 1, ar: 1, sg: 1, aw: 1, ga: 1, gx: 1, sl: 1, vsg: 1, hm: 1, tv: 1, csa: 1, evk: 1, evt: 1, evl: 1, crs: 1, bch: 1, bleft: 1, chpay: 1 }; // (bch: the guardian's chests and whose each is, bleft: what a fallen one left in its hall, chpay: a chest's coins still owed to you, sync.js; evk / evt / evl: the people of an encounter, event.js; csa: whose boons lie on the foes and the areas, toll.js; ar: the lift chamber's state, coop/arrival.js; sg: a fight against the clock, coop/arena2.js; aw / ga / gx: the way back after a cut line, coop/back.js; sl: the host picks a record, hall.js; vsg: the bouts between players, versus.js; tv: the warnings on the floor as they move, fxsync.js)
   // what one waiting to come into a run under way may say: its class, that it comes in, that it goes (K.pend)
   const PEND_SAYS = { ls: 1, lj: 1, bye: 1, ch: 1 }; // (ch: the chat goes both ways while it waits - team.js)
   // What some kinds cannot do without, and what it must be (a: a list, o: an object, s: a word, n: a number): a message without it is let be
   // quietly - a page of another make, or a message cut short, is no reason for an error
   const SHAPE = { hit: { h: 'a' }, tsu: { a: 'a' }, rel: { n: 'n' }, cr: { s: 'n', d: 'n' }, crs: { s: 'n', d: 'n' }, dd: { a: 'a' }, mvx: { g: 'a' }, ss: { a: 'a' }, ps: { a: 'a' }, sn: { a: 'a' }, xs: { a: 'a' }, ax: { a: 'a' }, gtq: { gid: 'n' }, gy: { gid: 'n' }, gf: { gid: 'n', n: 'n' }, es: { a: 'a' }, s: { e: 'a' }, kick: { v: 'a' }, pfx: { o: 'o' },
-    zn: { a: 'a' }, bm: { a: 'a' }, tg: { a: 'a' }, tl: { a: 'a' }, tv: { m: 'a', e: 'a' }, mc: { i: 'n' }, bstart: { id: 's' }, bo: { d: 'o' }, bn: { r: 'a' }, copen: { id: 's' }, ctake: { id: 's' }, cgive: { id: 's', it: 'a' }, cs: { id: 's', d: 'o' },
+    zn: { a: 'a' }, bm: { a: 'a' }, tg: { a: 'a' }, tl: { a: 'a' }, tv: { m: 'a', e: 'a' }, bleft: { a: 'a' }, chpay: { l: 'a' }, mc: { i: 'n' }, bstart: { id: 's' }, bo: { d: 'o' }, bn: { r: 'a' }, copen: { id: 's' }, ctake: { id: 's' }, cgive: { id: 's', it: 'a' }, cs: { id: 's', d: 'o' },
     cset: { id: 's', d: 'o' }, ar: { o: 'a' }, sh: { a: 'a', b: 'a' }, fx: { e: 'a' }, dmg: { a: 'n' }, gd: { p: 'a' }, gw: { gid: 'n' }, mk: { p: 'a' }, wv: { w: 'n', n: 'n' }, dcr: { a: 'n' }, aw: { a: 'a' }, ga: { n: 'n', m: 'n' }, czp: { d: 'o' },
     vsg: { ph: 's', n: 'n', w: 'a' }, vsh: { n: 'n', to: 'n', h: 'a', c: 'a' }, vsr: { n: 'n', to: 'n', h: 'a' }, vsd: { n: 'n', i: 'n' }, vst: { i: 'n', d: 'n' }, spv: { i: 'n', n: 'n', d: 'o', e: 'o' }, spq: { i: 'n', w: 'n' }, hm: { r: 'a' }, hmq: { w: 'n' }, vsq: { w: 'n' }, vsy: { n: 'n' }, vsw: { n: 'n', v: 'n' }, vsc: { n: 'n', to: 'n', c: 'a', l: 'n' }, vsp: { i: 'n', n: 'n', h: 'n', m: 'n' }, skb: { k: 'n', a: 'a', v: 'n' }, skw: { n: 'n', d: 'a', l: 'n' }, lnk: { a: 'a' }, udt: { n: 'a', o: 'a', d: 'a' }, cst: { b: 'o' }, csa: { a: 'a' }, evq: { i: 'n' }, evk: { i: 'n' }, evd: { i: 'n', r: 'n' }, evl: { i: 'n', l: 's' }, evt: { h: 'a', u: 'a', c: 'a' }, bch: { l: 'a' } };
   const IS = { a: Array.isArray, o: (v) => !!v && typeof v === 'object' && !Array.isArray(v), s: (v) => typeof v === 'string' && v.length > 0, n: (v) => Number.isFinite(v) };
@@ -233,7 +233,11 @@
     if (K.role === 'host' && K.remoteShot && from) { try { K.remoteShot(m, from); } catch (e) { console.error(e); } }
     if (m.i !== K.id) {
       const by = K.players.get(m.i); if (by) by.shT = G.game.time;   // (the gun up again: body.js)
-      if (!(G.MythicStage && G.MythicStage.remoteShot(m.gi, a.clone(), b.clone()))) G.fx.tracer(a.clone(), b.clone(), 0xffd080, 0.03, 0.09); // (a mythic's shot: its own trail, mythic_stage.js)
+      if (m.fl) {
+        // (a flamethrower: the fire as weapons.js W.fireFlame throws it, out to its reach)
+        const d = b.clone().sub(a), L = Math.max(1, d.length()); d.divideScalar(L);
+        for (let i = 0; i < 5; i++) { const sp = 10 + Math.random() * 5, j = () => (Math.random() - 0.5) * 0.3; G.fx.flame.spawn(a.x, a.y, a.z, (d.x + j()) * sp, (d.y + j()) * sp + 0.5, (d.z + j()) * sp, L / sp * (0.7 + Math.random() * 0.4), 0.12, 1.4, 1.5, 1.0, 0.5, 0.9, -1.5, 1.2, 1.2, 0.35, 0.1); }
+      } else if (!(G.MythicStage && G.MythicStage.remoteShot(m.gi, a.clone(), b.clone()))) G.fx.tracer(a.clone(), b.clone(), 0xffd080, 0.03, 0.09); // (a mythic's shot: its own trail, mythic_stage.js)
       try {
         // (how far off it is goes as the level: audio.js reads the distance back from it, 0.8 - d / 80, and mixes in the far recording from 12 m. The
         // gun's id goes as rid, not id: an id marks your own gun there, its empties and the rest pulled down. Suppressed or not: m.q, as the foes hear it)
@@ -346,7 +350,9 @@
     // fountain - and the merchant's hall as it stands for this one: its wares, what is sold, the rerolls)
     const rp = g.rewardPending;
     // (hand: an item in use and not yet in effect, out of the bag already: given back to one who comes back, midsave.js)
-    return Object.assign(g.playerSnap(), { hand: G.MidSave && G.MidSave.inHand ? G.MidSave.inHand() : undefined, coins: g.run ? g.run.coins : 0, run, rp: rp ? { reward: rp.reward, boss: rp.boss, n: rp.n, k: rp.k, got: rp.got } : null, us: usedHere() });
+    // (bd: a boon paid for and not chosen yet. The coins still on their way to you are yours: one cut off before they came in has them)
+    const air = G.combat.pickups.reduce((n, p) => n + (p.kind === 'coin' ? p.value || 0 : 0), 0);
+    return Object.assign(g.playerSnap(), { bd: (g.paidDue && g.paidDue()) || undefined, hand: G.MidSave && G.MidSave.inHand ? G.MidSave.inHand() : undefined, coins: g.run ? g.run.coins + air : 0, run, rp: rp ? { reward: rp.reward, boss: rp.boss, n: rp.n, k: rp.k, got: rp.got } : null, us: usedHere() });
   };
   const usable = (w) => w.interactables.filter((i) => i.type === 'npc' || i.type === 'shrine');
   function usedHere() {
@@ -1186,11 +1192,11 @@
     if (G.MidSave) { const shared = () => K.role !== 'host' || K.players.size > 1 || (K._pcUsed || 1) > 1; G.MidSave.hold = () => (!!K.live || !!K._leaving) && shared(); }
     // your shots are drawn on the others' screens (a line from you along your aim, a few per second at most)
     const sh = G.weapons.shoot;
-    let shotT = 0, heard = null, loud = null;
+    let shotT = 0, heard = null, loud = null, breath = false;
     // what solo's W.shoot tells the foes of your shot (enemies.js E.heardShot: the muzzle, the kind of gun, suppressed or not) goes out with it, so the
     // host's foes hear a guest's shots too (host.js K.remoteShot). Of the shots between two messages the loudest is sent.
     const hs = G.enemies.heardShot;
-    if (hs) G.enemies.heardShot = function (pos, arch, quiet) { if (K.own > 0) heard = { p: pos.clone(), arch, quiet: !!quiet }; return hs.call(this, pos, arch, quiet); };
+    if (hs) G.enemies.heardShot = function (pos, arch, quiet) { if (K.own > 0 || breath) heard = { p: pos.clone(), arch, quiet: !!quiet }; return hs.call(this, pos, arch, quiet); };
     G.weapons.shoot = function (w, st) {
       K.own++; heard = null;
       let r; try { r = sh.call(G.weapons, w, st); } finally { K.own--; }
@@ -1205,6 +1211,21 @@
         if (st && (st.auto || st.autoShot)) m.au = 1;
         if (loud) { m.ar = loud.arch || ''; m.q = loud.quiet ? 1 : 0; m.m = K.vec(loud.p); m.o = K.vec(P.pos); loud = null; }
         K.send(m);
+      }
+      return r;
+    };
+    // a flamethrower's breath goes past W.shoot (weapons.js W.fireFlame): the host's foes hear it as they hear a shot, and the others see it
+    const ff = G.weapons.fireFlame;
+    G.weapons.fireFlame = function (w, st) {
+      breath = true; heard = null;
+      let r; try { r = ff.apply(this, arguments); } finally { breath = false; }
+      if (heard && (!loud || (loud.quiet && !heard.quiet))) loud = heard;
+      const now = performance.now();
+      if ((K.live || K.hall) && K.net && loud && now - shotT > 110) {
+        shotT = now;
+        const P = G.player, d = V(0, 0, -1).applyQuaternion(G.camera.quaternion), a = P.chestPos().add(d.clone().multiplyScalar(0.6));
+        K.send({ t: 'sh', i: K.id, a: K.vec(a), b: K.vec(a.clone().addScaledVector(d, (st && st.range) || 10)), snd: '', fl: 1, ar: loud.arch || '', q: loud.quiet ? 1 : 0, m: K.vec(loud.p), o: K.vec(P.pos) });
+        loud = null;
       }
       return r;
     };

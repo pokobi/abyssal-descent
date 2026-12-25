@@ -1153,7 +1153,14 @@
     const u = o.m.material.uniforms; if (clip) u.uCl.value.set(clip[0], clip[1], clip[2], clip[3] || 0); else u.uCl.value.set(0, 0, 0, 0);
     const violet = warnCol(color || 0xc02010, u.uC.value);
     u.uCold.value = violet ? 0 : coldOf(u.uC.value); u.uSeed.value = Math.random(); u.uK.value = 0; u.uA.value = 0;
+    o.foe = FX.foeClk; o.by = FX.foeWho; o.in = 0;
   };
+  // whose clock a warning fills on: made in the foes' and guardians' own turn (game.js) it is on theirs - time slowed, stopped or hurried
+  // (enemyTimeScale), it fills as slow or as fast as the blow it warns of comes. onReal: one whose blow comes on the game's own time
+  // (what a foe leaves behind as it dies), whoever's turn it is. foeWho: the foe whose turn it is (enemies.js E.update). Fallen in the
+  // middle of it, what it had laid runs out on the game's own time: no blow is to come, and it would lie there for as long as time stands
+  FX.foeClk = false; FX.foeWho = null;
+  FX.onReal = function (fn) { const c = FX.foeClk; FX.foeClk = false; try { return fn(); } finally { FX.foeClk = c; } };
   // fan: [which way (as a foe's yaw), how far to each side of it] - only that sector of the circle
   // clip: [x, z, r] - only what of it lies within r of (x, z): the part of a wide one that goes over a plinth, laid at the plinth's top;
   // [x, z, hx, hz]: only what of it lies in that box
@@ -1287,10 +1294,10 @@
       r.t -= dt; FX.ringStep(r, Math.min(1, 1 - r.t / r.ml)); if (r.t <= 0) r.m.visible = false;
     }
     for (let j = 0; j < 2; j++) for (let i = 0, A = j ? pools.teleL : pools.tele; i < A.length; i++) { const o = A[i]; if (!o.active) continue;
-      o.t += dt; const u = o.m.material.uniforms;
+      o.t += o.foe && !(o.by && !o.by.alive) ? dt * (G.game.enemyTimeScale ?? 1) : dt; o.in += dt; const u = o.m.material.uniforms;
       if (o.follow) o.m.position.set(o.follow.x, o.follow.y + 0.06, o.follow.z);
-      u.uK.value = Math.min(1, o.t / o.ml); u.uA.value = Math.min(1, o.t / 0.08);
-      if (o.t > o.ml + 0.05) { o.active = false; o.m.visible = false; }
+      u.uK.value = Math.min(1, o.t / o.ml); u.uA.value = Math.min(1, o.in / 0.08);
+      if (o.t > o.ml + 0.05) { o.active = false; o.m.visible = false; o.by = null; }
     }
     for (let i = 0, A = pools.beam; i < A.length; i++) { const b = A[i]; if (!(b.t > 0)) continue;
       b.t -= dt; b.m.material.uniforms.uA.value = Math.max(0, b.t / b.ml);

@@ -174,6 +174,7 @@
         K.takeShop(m.rs ? null : m.snap.us);
         if (!m.rs) K.takeUsed(m.snap.us); else { delete GM.run.deals; delete GM.run.box; } // (the area begun again: so are the deals of an encounter, areas.js)
         if (m.snap.rp && m.snap.rp.reward) { GM.rewardPending = Object.assign({}, m.snap.rp); GM.rewardIn(1400); } // (a boon won and not chosen as the line was lost)
+        if (m.snap.bd) GM.paidBack(m.snap.bd); // (one paid for likewise)
         // (down when the line was lost: down again - a reload is no way up. Up, the HP is as the host last heard it: host.js K.stampSaved)
         // (it lies where it fell - host.js K.stampSaved keeps the place - so the others find it where they saw it go down. Down in an area
         // the run has left since: up, as the next area got everyone down up, with the half of its health that gives)
@@ -198,7 +199,9 @@
       if (!GM.run || GM.run.lobby) return;
       // (a boon paid for and not picked yet: what was carried before the price stands with the host till it is, as alone - midsave.js canSave. A
       // page closed on that screen came back with the price paid and no boon)
-      if (GM._boonDue > performance.now() || (GM._boonUp && GM._boonUp.run === GM.run)) return;
+      // (once its cards are up it goes along as paid and still to be chosen - game.js paidDue -, with all that has come in meanwhile: the
+      // others fight on. One back has the same cards again)
+      if (GM._boonDue > performance.now() || (GM._boonUp && GM._boonUp.run === GM.run && !GM.paidDue())) return;
       // (the same for the two others that are paid before they are chosen: a box's skill with every slot full, a re-roll's three candidates)
       if ((GM._swapOpen && GM.state === 'modal') || (G.Forge && G.Forge.choosing())) return;
       // (a run of its own: what was last said of the one before is no measure of this one - it goes at once)
@@ -605,8 +608,10 @@
       if (m.h) wrapNet(() => C.explode(V(...p), r, dmg, o));
       else { const q = V(...p); G.fx.explosion(q, r, o.color || 0xff9a40); G.sfx.explosion(q, r / 4); }
     };
-    K.handlers.tg = function (m) { const [p, r, dur, col, fan, clip] = m.a; K.teleIn(m.n, FX.telegraph(V(...p), r, dur, col, fan || undefined, clip)); };
-    K.handlers.tl = function (m) { const [a, b, w, dur, col, clip] = m.a; K.teleIn(m.n, FX.teleLine(V(...a), V(...b), w, dur, col, clip)); };
+    // (f: a foe's or a guardian's - it fills on their clock here too, fx.js foeClk)
+    const teleGot = (m, o) => { if (o) o.foe = !!m.f; K.teleIn(m.n, o); };
+    K.handlers.tg = function (m) { const [p, r, dur, col, fan, clip] = m.a; teleGot(m, FX.telegraph(V(...p), r, dur, col, fan || undefined, clip)); };
+    K.handlers.tl = function (m) { const [a, b, w, dur, col, clip] = m.a; teleGot(m, FX.teleLine(V(...a), V(...b), w, dur, col, clip)); };
     // ---------------- the state of the area ----------------
     K.handlers.o = function (m) {
       const O = GM.objective; if (!O || O.kind === 'trial') return;

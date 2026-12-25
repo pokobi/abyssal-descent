@@ -489,14 +489,15 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       const thA = await h.J('return window.__th.slice();');
       const hitsA = thA.filter((r) => r[0] === 'hit' && r[2] === 'melee').length, thornA = thA.filter((r) => r[0] === 'thorn').length;
       rec('B4.host-thorns', 'own', hitsA > 0 && thornA === 0, "the host in 茨の鎧, the guest not: a foe's close blow on the guest takes no thorns back on the host", { hits: hitsA, thorns: thornA }, null, 'foes ' + str(fsA));
-      // ---- B4 (b): the guest in its thorns: each close blow on it is answered on the host (as solo answers the player's) ----
+      // ---- B4 (b): the guest in its thorns: each close blow on it is answered once, on its own page (combat.js damagePlayer) ----
       await h.eval("G.combat.untemp('thornarmor'); window.__th = []; 1"); await g.eval("G.combat.temp('thornarmor', 120, { armor: 0.35 }, '🌵'); window.__gth = 0; 1");
       await h.until(`(G.Coop.players.get(${gid}).ps & 128) > 0`, 8000).catch(() => {});
       await h.eval('window.__th = []; 1');
       const fsB = await blows(2, 20000);
       const thB = await h.J('return window.__th.slice();');
       const hitsB = thB.filter((r) => r[0] === 'hit' && r[2] === 'melee').length, thornB = thB.filter((r) => r[0] === 'thorn').length;
-      rec('B4.guest-thorns', 'own', hitsB > 0 && thornB === hitsB, "the guest in 茨の鎧: each foe's close blow on it is answered with thorns on the host", { hits: hitsB, thorns: thornB, ps128: await h.eval(`(G.Coop.players.get(${gid}).ps & 128) > 0`) }, { reflectedOnGuest: await g.eval('window.__gth') }, 'foes ' + str(fsB));
+      const backB = await g.eval('window.__gth');
+      rec('B4.guest-thorns', 'own', hitsB > 0 && thornB === 0 && Math.abs(backB - hitsB) <= 1, "the guest in 茨の鎧: each foe's close blow on it is answered once, by the guest's own page", { hits: hitsB, thorns: thornB, ps128: await h.eval(`(G.Coop.players.get(${gid}).ps & 128) > 0`) }, { reflectedOnGuest: backB }, 'foes ' + str(fsB));
       // ---- B5: what the host counts the guest to have lost (a foe that drinks blood heals by it): the blow times the share the guest said ----
       await sleep(800);
       const tkH = await h.eval(`G.Coop.players.get(${gid}).tk`), tkG = await g.eval('G.Coop._tk'), dpG = await g.J('return window.__dp.slice(-20);');

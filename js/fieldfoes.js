@@ -1681,7 +1681,7 @@
     if (real && this.def.deathZap) {
       this._zapOn = true;
       // (its ring marked by the host or alone; a guest is sent the host's)
-      if (!this._rep) { const p = this.pos.clone(), fy = G.world.floorBelow(p.x, p.y + 1, p.z); if (isFinite(fy) && fy > -50) p.y = fy; G.fx.telegraph(p.setY(p.y + 0.03), ZAP_R, ZAP_T, 0x7f9ee0); }
+      if (!this._rep) { const p = this.pos.clone(), fy = G.world.floorBelow(p.x, p.y + 1, p.z); if (isFinite(fy) && fy > -50) p.y = fy; G.fx.onReal(() => G.fx.telegraph(p.setY(p.y + 0.03), ZAP_R, ZAP_T, 0x7f9ee0)); }
       snd(this.centerPos(), 'wDie');
     }
     if (real && this.def.plantFx === 'rover') this._wreck = true;

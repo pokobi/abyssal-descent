@@ -1138,7 +1138,7 @@
       G.sfx.monsterDie(this.pos, this.def.sound, this.def.pitch);
       if (this.def.plan === 'skeleton' && G.sfx.bones) G.sfx.bones(this.pos); // (its bones coming apart)
       G.fx.blood(this.centerPos(), null, this.bloodColor, 18);
-      if (this.eliteMod && this.eliteMod.id === 'bomb' && !cleared) { G.abilities.task(() => C.explode(this.centerPos(), 4.5, this.dmg * 1.5, { enemy: true, src: 'explosion', blW: this.def.name, blA: '死に際の爆発' }), 0.4, null); G.fx.telegraph(this.pos, 4.5, 0.4, 0xff6020); }
+      if (this.eliteMod && this.eliteMod.id === 'bomb' && !cleared) { G.abilities.task(() => C.explode(this.centerPos(), 4.5, this.dmg * 1.5, { enemy: true, src: 'explosion', blW: this.def.name, blA: '死に際の爆発' }), 0.4, null); G.fx.onReal(() => G.fx.telegraph(this.pos, 4.5, 0.4, 0xff6020)); }
       if (this.def.plan === 'mushroom' && !cleared) { C.zone(this.pos.clone(), 3.5, 5, 'acid', this.dmg * 0.6, { enemy: true, blW: this.def.name, blA: '毒胞子' }); G.fx.smoke(this.centerPos(), 14, 1.5, 0x6a8a2a, 0.5, 1.5); }
       if (this.split && !cleared) {
         for (let i = 0; i < 2; i++) {
@@ -1422,7 +1422,7 @@
       const l = distH || 1;
       const dirx = toT.x / l, dirz = toT.z / l;
       const end = (cd) => { this.attackState = null; this.atk = 0; this.wind = 0; this.atkCd = (cd ?? def.cd) * (this.eliteMod && this.eliteMod.id === 'rage' ? 0.7 : 1) * U.rand(0.85, 1.2); if (this.tele) { G.fx.endTelegraph(this.tele); this.tele = null; } };
-      const hitPlayer = (dmg, src, to) => { const t = to || tgt; if (t.decoy) { t.decoy.t -= 1; return; } if (t.ally) { t.ally.hurt(dmg, def.elem); return; } const dealtP = C.damagePlayer(dmg, { src: src || 'melee', attacker: this, pos: this.pos.clone(), elem: def.elem }); if (this.mut && dealtP > 0) G.Depth.onPlayerHit(this, dealtP); if (this.eliteMod && this.eliteMod.id === 'vamp') this.hp = Math.min(this.maxHp, this.hp + dmg * 0.35); if (P.temps.has('thornarmor') && (src || 'melee') === 'melee') C.damageEnemy(this, dmg * 1.2 + C.scale(8), { src: 'skill', proc: true }); };
+      const hitPlayer = (dmg, src, to) => { const t = to || tgt; if (t.decoy) { t.decoy.t -= 1; return; } if (t.ally) { t.ally.hurt(dmg, def.elem); return; } const dealtP = C.damagePlayer(dmg, { src: src || 'melee', attacker: this, pos: this.pos.clone(), elem: def.elem }); if (this.mut && dealtP > 0) G.Depth.onPlayerHit(this, dealtP); if (this.eliteMod && this.eliteMod.id === 'vamp') this.hp = Math.min(this.maxHp, this.hp + dmg * 0.35); }; // (茨の鎧 strikes back once, for all alike: combat.js damagePlayer)
       const inWind = A.t < A.wind;
       this.wind = inWind ? A.t / A.wind : 0;
       switch (A.kind) {
@@ -2411,11 +2411,12 @@
     // (a foe leaving the list gives its health bar back here: updateBars only walks the list, so a bar left behind would stay on screen)
     const drop = (i) => { const e = E.list[i]; if (e.bar) { e.bar.el.style.display = 'none'; if (e.bar.el._s) e.bar.el._s.display = 'none'; e.bar.used = false; e.bar = null; } E.list.splice(i, 1); };
     for (let i = E.list.length - 1; i >= 0; i--) {
-      const e = E.list[i];
+      const e = G.fx.foeWho = E.list[i];
       if (e.custom) { e.update(dt); if (e.removed) drop(i); continue; }
       e.update(dt);
       if (e.removed) drop(i);
     }
+    G.fx.foeWho = null;
     E.updateBars();
   };
 
@@ -2493,10 +2494,47 @@
   };
   // the cells a walker of this kind can come in on and stand upright, an elite's size and the depth's reckoned in (scale: made bigger still):
   // nothing within its height over the cell's middle, above the 1.9 m the ground plan asks for. In a low house its head stood in the roof, and
-  // out by the door it could not. Null: low enough, or a flyer - any open cell will do
+  // out by the door it could not; nor where it can stand but is shut in by doors lower than it is (tallWay). Null: low enough, or a flyer -
+  // any open cell will do
   E.fits = function (def, scale) {
     const w = G.world, h = def.flyer ? 0 : def.h * 1.15 * (scale || 1) * (1 + 0.08 * Math.min(3, G.bosses.cycleOf(G.game.area)));
-    return h > 1.9 ? (x, z, i) => w.boxFree(x - 0.3, w.nf[i] + 1.9, z - 0.3, x + 0.3, w.nf[i] + h, z + 0.3) : null;
+    if (!(h > 1.9)) return null;
+    const out = E.tallWay(h);
+    return (x, z, i) => w.boxFree(x - 0.3, w.nf[i] + 1.9, z - 0.3, x + 0.3, w.nf[i] + h, z + 0.3) && (!out || out(i));
+  };
+  // can a walker h tall go from cell i to where you come in, upright all the way (under every lintel between two cells too)? Looked for from
+  // each cell asked about, towards the way in first, and kept: in the open it is there or on ground known to lead there in some steps, and a
+  // house it cannot leave is a few cells. Null: no way in to go by. h in steps of 0.2 m, for foes of about one height to share what is known;
+  // the head room of each step (up: from a cell, the way q goes) is measured once for them all
+  E.tallWay = function (h) {
+    const w = G.world, R = w.arrival && w.arrival.out, s = R ? w.navIdx(R.x, R.z, w.arrival.fy) : w.spawn ? w.navIdx(w.spawn.x, w.spawn.z, w.spawn.y) : -1;
+    if (s < 0 || w.nb[s]) return null;
+    const T = w._tall && w._tall.nf === w.nf ? w._tall : (w._tall = { nf: w.nf, m: {}, up: new Float32Array(w.nf.length * 4), q: [] }), k = Math.ceil(h * 5 - 1e-6), H = k / 5, m = T.m[k] || (T.m[k] = new Uint8Array(w.nf.length));
+    const W = w.Wn, D = w.Dn, N = w.N, X = (i) => (i % N) % W, Z = (i) => ((i % N) / W) | 0, sx = X(s), sz = Z(s);
+    m[s] = 1; // (1: leads out, 2: shut in)
+    const room = (a, b, q) => {
+      const n = a * 4 + q; if (T.up[n]) return T.up[n];
+      const y = Math.max(w.nf[a], w.nf[b]), ax = X(a) - w.xo + 0.5, az = Z(a) - w.zo + 0.5, bx = X(b) - w.xo + 0.5, bz = Z(b) - w.zo + 0.5, L = T.q; let up = 9;
+      L.length = 0; w.query(Math.min(ax, bx) - 0.3, y + 1.9, Math.min(az, bz) - 0.3, Math.max(ax, bx) + 0.3, y + 8, Math.max(az, bz) + 0.3, L);
+      for (const c of L) up = Math.min(up, Math.max(1.9, c.y0 - y));
+      return (T.up[n] = up);
+    };
+    return (i) => {
+      if (m[i]) return m[i] === 1;
+      const from = new Map([[i, -1]]), near = [i], far = [];
+      while (near.length || far.length) {
+        const a = near.length ? near.pop() : far.pop(), x = X(a), z = Z(a), d = Math.abs(x - sx) + Math.abs(z - sz);
+        for (let q = 0; q < 4; q++) {
+          const bx = x + (q === 0 ? 1 : q === 1 ? -1 : 0), bz = z + (q === 2 ? 1 : q === 3 ? -1 : 0); if (bx < 0 || bz < 0 || bx >= W || bz >= D) continue;
+          const b = w.land(a, bz * W + bx); if (b < 0 || from.has(b) || m[b] === 2 || !w.canStep(a, b) || room(a, b, q) < H) continue;
+          from.set(b, a);
+          if (m[b] === 1) { for (let c = a; c >= 0; c = from.get(c)) m[c] = 1; return true; }
+          (Math.abs(bx - sx) + Math.abs(bz - sz) < d ? near : far).push(b);
+        }
+      }
+      for (const c of from.keys()) m[c] = 2;
+      return false;
+    };
   };
   let restAt = -1, restS = null;
   // (anyState: asked whatever screen is up here - for players elsewhere still in the fight; not kept for the frame)

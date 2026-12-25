@@ -1143,10 +1143,11 @@
         super.kill(); this.adoptPose(); this.endAct(true); this.state = 'dead'; this.lash = null; this.waves = []; for (const n of [...this.J.wire, ...this.J.tile, ...this.J.fly, this.J.cry]) n.visible = false; for (const s of this.shots) s.on = 0; for (const b of this.boards) b.on = 0;
         this._dim = 1; this.lampOut = 0; const p = this.pos.clone().setY(6); snd('brShriek', p, 1.1); snd('brCreak', p, 1.2);
       }
-      // the lines of a limb let go of whatever they hung from (from here on they lie where they fall)
+      // the lines of a limb let go of whatever they hung from (from here on they lie where they fall; an arm let out along the floor as it was
+      // struck down stays as long as it was let out, not drawn in to the length it hangs at)
       loose(names) {
         const J = this.J, R = this._ropes || (this._ropes = []);
-        for (const k of names) { const b = LB[k]; if (!b || !(J.thin[k] > 0.1)) { J.thin[k] = 0; continue; } const n = b.n, p = new Float32Array(n * 3), q = new Float32Array(n * 3), len = []; for (let i = 0; i < n * 3; i++) { p[i] = J.F[b.i * 3 + i]; q[i] = p[i] - (Math.random() - 0.5) * 0.05; } for (let i = 0; i < n - 1; i++) len.push(b.ys[i + 1] - b.ys[i]); R.push({ k, b, n, p, q, len, t: 0, fl: new Float32Array(n).fill(1e9) }); }
+        for (const k of names) { const b = LB[k]; if (!b || !(J.thin[k] > 0.1)) { J.thin[k] = 0; continue; } const n = b.n, p = new Float32Array(n * 3), q = new Float32Array(n * 3), len = []; for (let i = 0; i < n * 3; i++) { p[i] = J.F[b.i * 3 + i]; q[i] = p[i] - (Math.random() - 0.5) * 0.05; } for (let i = 0; i < n - 1; i++) len.push(Math.max(b.ys[i + 1] - b.ys[i], Math.hypot(p[i * 3 + 3] - p[i * 3], p[i * 3 + 4] - p[i * 3 + 1], p[i * 3 + 5] - p[i * 3 + 2]))); R.push({ k, b, n, p, q, len, t: 0, fl: new Float32Array(n).fill(1e9) }); }
       }
       // (the hand goes with its arm, the hooks with the hand)
       tie(a, i, b) { const R = this._ropes, A = R.find((r) => r.k === a), B = R.find((r) => r.k === b); if (A && B) (B.on = B.on || []).push([A, i < 0 ? A.n + i : i]); }

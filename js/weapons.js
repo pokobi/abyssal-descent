@@ -1410,6 +1410,14 @@
   };
   // the heat taken off (the boons that put rounds back in a magazine: combat.js C.refill / refillN); none while it is overheated
   W.heatVent = function (w, frac) { if (!W.isHeat(w) || w.overheat > 0 || !(frac > 0)) return; w.heat = Math.max(0, (w.heat || 0) - frac); };
+  // the heat of a gun put down or into the bag (game.js gunItem), and taken up again (takeGun): cooled by the time between, as in the holster.
+  // [heat, s of the lock left, when]. A clock that has started over (a save taken up again) finds it cold
+  W.heatKeep = (w) => (W.isHeat(w) && w.heat > 0 ? [+w.heat.toFixed(3), +(w.overheat || 0).toFixed(2), +G.game.time.toFixed(2)] : undefined);
+  W.heatBack = function (w, h) {
+    const s = Array.isArray(h) && W.isHeat(w) ? G.game.time - h[2] : -1; if (!(s >= 0)) return;
+    if (h[1] > 0) { w.overheat = Math.max(0, h[1] - s); w.heat = w.overheat / HEAT.LOCK; w.ovModel = null; } else w.heat = Math.max(0, h[0] - s / HEAT.COOL);
+    w.heatHi = w.heat;
+  };
   W.heatOfRounds = (w, n) => n * 60 / W.stats(w).rpm / HEAT.FILL;
   W.heatTick = function (dt) {
     const t = G.game.time;

@@ -1301,7 +1301,21 @@
   // sight in a hall whose guardian is beaten already, or that is used without one (midsave.js, coop/client.js, coop/venue.js), and what
   // stands in your way of it with it (userData.col)
   BS.hideProps = function (w) {
-    for (const k in w) if (/^fb[A-Z]\w*Props$/.test(k) && Array.isArray(w[k])) for (const m of w[k]) if (m && m.isObject3D) { m.visible = false; if (m.userData.col) w.removeCollider(m.userData.col); }
+    for (const k in w) if (/^fb[A-Z]\w*Props$/.test(k) && Array.isArray(w[k])) for (const m of w[k]) if (m && m.isObject3D) { m.visible = false; if (m.userData.col) BS.clearCol(w, m.userData.col); }
+  };
+  // one of them gone from where it stood: the ground there is walked on again
+  BS.clearCol = function (w, c) {
+    if (!c.alive) return; w.removeCollider(c);
+    if (w.navPatch && w.nf) { w.navPatch(c.x0 - 0.5, c.z0 - 0.5, c.x1 + 0.5, c.z1 + 0.5); w._vn = null; }
+  };
+  // what a guardian leaves lying in its hall for good (BS.LEFT, by its id: laid out as q says - k, where, how it lay, its colour), kept with
+  // the hall as plain words: a run taken up again there (midsave.js) and one who comes in later (coop/sync.js) see it too
+  BS.LEFT = {};
+  BS.leaves = function (w, q, cold) {
+    if (!w || !q || !BS.LEFT[q.k]) return;
+    const L = w.bossLeft || (w.bossLeft = []);
+    if (L.some((o) => o.k === q.k && Math.hypot(o.x - q.x, o.z - q.z) < 2)) return;
+    L.push(q); BS.LEFT[q.k](w, q, cold);
   };
   BS.list = [];
 })();

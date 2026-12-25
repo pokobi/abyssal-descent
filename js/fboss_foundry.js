@@ -1169,12 +1169,7 @@
           P.addShake(dt * 0.8);
         } else if (!this._heap) {
           this._heap = true;
-          // the heap it leaves: black iron, its last seams dying out (it stays in the hall)
-          const w = this.world, hm = meltMat('limb'); hm.userData.u.uWob.value = 0; hm.color.setRGB(...PAL[this.vk].crust); hm.userData.u.uGA.value.set(...PAL[this.vk].ga); hm.userData.u.uGB.value.set(...PAL[this.vk].gb);
-          const heap = new THREE.Mesh(heapGeo(), hm); heap.position.set(this.pos.x, 0, this.pos.z); heap.rotation.y = this.yaw; heap.castShadow = true; heap.receiveShadow = true;
-          const t0 = performance.now();
-          heap.onBeforeRender = () => { const s = (performance.now() - t0) / 1000, u = hm.userData.u; u.uT.value = (performance.now() / 1000) % 1000; u.uHeat.value = Math.max(0, 0.35 * (1 - s / 25)); };
-          (w && w.group ? w.group : G.scene).add(heap);
+          BS.leaves(this.world, { k: ID, x: r2(this.pos.x), z: r2(this.pos.z), yaw: r2(this.yaw), v: this.vk });
           G.fx.explosion(this.pos.clone().add(V(0, 2, 0)), 6, 0xff8a40, { decal: false });
           G.fx.debris(this.pos.clone().add(V(0, 3, 0)), this.plateMat, 16, 0.7, 11);
           G.fx.dust(this.pos.clone().setY(0.4), V(0, 1, 0), 0x3a3028, 40);
@@ -1195,6 +1190,15 @@
       }
       extraDispose() { if (this.light) { this.light.intensity = 0; const L = this.world.lightSources, i = L ? L.indexOf(this.light) : -1; if (i >= 0) L.splice(i, 1); this.light = null; } }
     }
+    // the heap it leaves: black iron, its last seams dying out (it stays in the hall: bosses.js BS.leaves). cold: it has lain there a while
+    const r2 = (v) => Math.round(v * 100) / 100;
+    BS.LEFT[ID] = function (w, q, cold) {
+      const hm = meltMat('limb'), pal = PAL[q.v] || PAL[0]; hm.userData.u.uWob.value = 0; hm.color.setRGB(...pal.crust); hm.userData.u.uGA.value.set(...pal.ga); hm.userData.u.uGB.value.set(...pal.gb);
+      const heap = new THREE.Mesh(heapGeo(), hm); heap.name = 'fbFoundryHeap'; heap.position.set(q.x, 0, q.z); heap.rotation.y = q.yaw; heap.castShadow = true; heap.receiveShadow = true;
+      const t0 = performance.now() - (cold ? 25000 : 0);
+      heap.onBeforeRender = () => { const s = (performance.now() - t0) / 1000, u = hm.userData.u; u.uT.value = (performance.now() / 1000) % 1000; u.uHeat.value = Math.max(0, 0.35 * (1 - s / 25)); };
+      (w && w.group ? w.group : G.scene).add(heap);
+    };
     // (a girder's flight, the waves: the rest of the shapes made before the fight, in the warm-up: no stall at its start)
     // (every attack in turn, for the tests: tests/fboss_test.js)
     const MOVES = ['slam', 'swipe', 'spit', 'river', 'wave', 'throw', 'sink', 'geyser'];

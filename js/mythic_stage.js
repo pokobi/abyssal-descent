@@ -679,7 +679,7 @@
         G.fx.flash(hp, 0x6a1e14, 18, 0.1, 5);
       }
     }
-    if (id === 'y_crown' && e._crown && !wS(e).crowned) crownOn(e);
+    if (id === 'y_crown' && crowned(e) && !wS(e).crowned) crownOn(e);
     if (id === 'y_storm' && info && info.head) {
       // 天雷: the sky splits - a white flash over the screen, thunder rolling after the strike, arcs crawling on the body
       proc(id, hp); flash(0.28, 0.2); vig(0xb8c0cc, 0.3, 0.5);
@@ -688,11 +688,12 @@
       shake(0.25);
     }
   };
-  // 王権: a circlet of old gold over the crowned head, as long as it holds
+  // 王権: a circlet of old gold over the crowned head, as long as it holds (weapons.js W.crown: CROWN_T s; put on again, it is there again)
+  const crowned = (e) => !!e._crown && (e._crownT || 0) > G.game.time;
   function crownOn(e) {
     wS(e).crowned = true; proc('y_crown', e.centerPos(), { crown: 1 });
     const h = () => headOf(e).add(V(0, 0.32, 0));
-    ringFx({ follow: h, r0: 0.26, r1: 0.26, dur: Infinity, col: 0xc09a40, a: 1, w: 0.08, ticks: 8, spin: 1.1, fade: 'none', life: () => e.alive && !e.removed && G.enemies.list.includes(e) });
+    ringFx({ follow: h, r0: 0.26, r1: 0.26, dur: Infinity, col: 0xc09a40, a: 1, w: 0.08, ticks: 8, spin: 1.1, fade: 'none', life: () => e.alive && !e.removed && crowned(e) && G.enemies.list.includes(e) });
     ringFx({ follow: h, r0: 0.9, r1: 0.26, dur: 0.4, col: 0xdcbc6a, a: 1, w: 0.05 });
     for (let i = 0; i < 8; i++) addP(headOf(e), rnd(-1, 1), rnd(0.5, 1.5), rnd(-1, 1), 0.8, 0.04, 0.01, 0xdcbc6a, 0.7, 0.5, 1.5);
   }
@@ -729,7 +730,7 @@
   }
   // a crown spread by a kill (a foe crowned by any means): the circlets come with it
   function tickCrowns() {
-    for (const e of G.enemies.list) if (e._crown && e.alive && !wS(e).crowned) crownOn(e);
+    for (const e of G.enemies.list) if (e._crown && e.alive) { if (!crowned(e)) wS(e).crowned = false; else if (!wS(e).crowned) crownOn(e); }
   }
 
   // ---------------------------------------------------------------- killed: each one's way of dying

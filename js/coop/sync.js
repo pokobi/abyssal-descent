@@ -138,8 +138,22 @@
       src.taken = src.opened = true; IV.ver++;
       // (held for the one who opened it: its screen comes up with the answer)
       locks[m.id] = from;
-      K.send(Object.assign(as(src.cont), { ok: 1 }), from);
+      // (q: a number of its own for what opening it brings - its coins. One cut off before it had them, or before this answer came, comes back
+      // without that number in its book of the run, GM.run.chp, and is given them then: K.catchUp)
+      const q = 1 + Math.floor(Math.random() * 1e9), rp = K.players.get(from);
+      if (rp) { gave.push({ key: K.saveKey(rp), r: K.runId(), v: [q, src.tier, GM.area, m.id] }); if (gave.length > 60) gave.shift(); }
+      K.send(Object.assign(as(src.cont), { ok: 1, q }), from);
       took(src, m.id, from);
+    };
+    const gave = [];
+    const paid = (q) => { const L = GM.run.chp || (GM.run.chp = []); L.push(q); if (L.length > 60) L.shift(); if (K.saveSoon) K.saveSoon(); };
+    K.handlers.chpay = function (m) {
+      if (K.role === 'host' || !GM.run) return;
+      for (const [q, tier, n, id] of m.l) {
+        if ((GM.run.chp || []).includes(q) || !(tier >= 0)) continue;
+        const src = n === GM.area ? find(id) : null;
+        GM.chestPay(tier, n, src ? src.pos : P.pos.clone())(); paid(q);
+      }
     };
     K.handlers.cgive = function (m) {
       if (K.role === 'host') return;
@@ -150,6 +164,7 @@
       // (another had it open first: what opening it brings is theirs)
       if (!m.ok) { src.pay = null; if (!items.length) K.msg('中身は空'); spill0.call(GM, src); return; }
       hold = { id: m.id, cont: src.cont, src };
+      if (m.q && src.pay) { const f = src.pay; src.pay = () => { if ((GM.run.chp || []).includes(m.q)) return; f(); paid(m.q); }; } // (paid by 'chpay' as it was opening: not again)
       K._real = true;
       try { spill0.call(GM, src); } finally { K._real = false; }
       if (IV.openSrc !== src) release();
@@ -253,7 +268,11 @@
       G.world.destructibles.forEach((d, i) => { if (!d.alive) K.send({ t: 'ds', i, a: GM.area }, to); });
       if (K.groundSnap) K.groundSnap(to);
       if (K.elecSnap) K.elecSnap(to);
+      if (G.world.bossLeft) K.send({ t: 'bleft', a: G.world.bossLeft, ar: GM.area }, to);
+      { const rp = K.players.get(to), l = rp ? gave.filter((g) => g.key === K.saveKey(rp) && g.r === K.runId()).map((g) => g.v) : []; if (l.length) K.send({ t: 'chpay', l }, to); }
     };
+    // what a guardian fallen before you came has left in its hall (js/bosses.js leaves)
+    K.handlers.bleft = function (m) { if (m.ar === GM.area && G.world) for (const q of m.a) G.bosses.leaves(G.world, q, true); };
     // ---------------- things on the ground ----------------
     // (each screen reckons its way itself from the same start - itemphys.js - and the one who let it go, or stirred it last, tells where it
     // came to rest: 'gw', as when it is stirred again)
@@ -662,7 +681,7 @@
     K.fallOn = () => !!(K._fell && K._fell.w === G.world) && GM.stage === 'boss' && !GM.areaCleared;
     const bossOnes = () => G.world.interactables.filter((it) => it._gd).map((it) => it._gd).concat(K._fell ? K._fell.l : []);
     // (what was kept for it goes by another key from now on: host.js K.lateJoin)
-    K.bossKey = (was, now) => { if (G.world) for (const q of bossOnes()) if (q.key === was) q.key = now; };
+    K.bossKey = (was, now) => { for (const g of gave) if (g.key === was) g.key = now; if (G.world) for (const q of bossOnes()) if (q.key === was) q.key = now; };
     K.tellBoss = function () {
       const L = [...K.players.values()], l = [];
       G.world.interactables.forEach((it, i) => {

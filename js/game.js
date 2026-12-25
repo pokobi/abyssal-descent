@@ -2058,7 +2058,7 @@
   };
   // a gun thrown away from the inventory screen becomes a pickup on the ground that keeps its upgrades, parts and ammo
   // a gun out of your hands as an inventory thing (attachments, level, ammo and kills ride along)
-  GM.gunItem = (w) => G.Inv.make('gun', w.id, 1, { gun: { rar: G.armRar(w), atts: Object.assign({}, w.atts), mag: w.mag, kills: w.kills || 0, el: w.el || undefined, kit: w.kit ? 1 : undefined, soul: w.soul || undefined, soulArea: w.soul ? w.soulArea : undefined, glg: w.glg ? 1 : undefined, dur: G.Dur.keep(w) } }); // (its own element, the kit mark, 魂喰らい's count, a launcher's gift given - weapons.js glGift - and its wear ride along)
+  GM.gunItem = (w) => G.Inv.make('gun', w.id, 1, { gun: { rar: G.armRar(w), atts: Object.assign({}, w.atts), mag: w.mag, kills: w.kills || 0, el: w.el || undefined, kit: w.kit ? 1 : undefined, soul: w.soul || undefined, soulArea: w.soul ? w.soulArea : undefined, glg: w.glg ? 1 : undefined, dur: G.Dur.keep(w), ht: G.weapons.heatKeep(w) } }); // (its own element, the kit mark, 魂喰らい's count, a launcher's gift given - weapons.js glGift -, its wear and 無尽's heat ride along)
   GM.meleeItem = (m) => G.Inv.make('melee', m.id, 1, { gun: { rar: G.armRar(m), kit: m.kit ? 1 : undefined, atts: m.atts && m.atts.core ? { core: m.atts.core } : undefined, dur: G.Dur.keep(m) } }); // (its 属性コア and its wear ride along)
   // take a gun out of your hands (every gun can go: with none left you fight with the melee weapon / fists)
   GM.releaseGun = function (w) {
@@ -2137,7 +2137,7 @@
   GM.takeGun = function (it, quiet, stay) {
     if (P.weapons.length >= P.stats.weaponSlots) return false;
     const x = it.gun || {}, w = G.weapons.make(it.id, x.rar);
-    w.atts = Object.fromEntries(Object.entries(x.atts || {}).filter(([, a]) => G.ATT_BY_ID[a])); w.kills = x.kills || 0; if (x.el) w.el = x.el; if (x.kit) w.kit = true; w.ver++; w.mag = x.mag ?? w.mag; if (x.soul) { w.soul = x.soul; w.soulArea = x.soulArea; } if (x.glg) w.glg = true; if (x.dur !== undefined) w.dur = x.dur;
+    w.atts = Object.fromEntries(Object.entries(x.atts || {}).filter(([, a]) => G.ATT_BY_ID[a])); w.kills = x.kills || 0; if (x.el) w.el = x.el; if (x.kit) w.kit = true; w.ver++; w.mag = x.mag ?? w.mag; if (x.soul) { w.soul = x.soul; w.soulArea = x.soulArea; } if (x.glg) w.glg = true; if (x.dur !== undefined) w.dur = x.dur; if (x.ht) G.weapons.heatBack(w, x.ht);
     for (const [slot, id] of Object.entries(w.atts)) if (!G.attOk(G.ATT_BY_ID[id], w)) { P.attStash.push(id); delete w.atts[slot]; } // (a part it cannot take is kept aside: a 属性コア on a gun with an element of its own, a scope on a gun for dot sights only)
     P.weapons.push(w); if (!stay || P.weapons.length === 1) G.weapons.switchTo(P.weapons.length - 1); G.ui.refreshWeapon(); P.recalc();
     const d = G.WEAPON_BY_ID[it.id]; G.ui.toastSmall(`${d.icon} ${d.name} を${quiet ? '装備した' : '拾った'}`);
@@ -2254,7 +2254,7 @@
     const seq = (GM.run && GM.run.boonN) | 0, ar = GM.area;
     const rndOf = (k) => { const g = new G.RNG((GM.seed ^ U.hashStr('boon' + ar + ':' + seq + ':' + k)) >>> 0); return () => g.next(); };
     let last = null;
-    const up = o.rp || o.own ? null : (GM._boonUp = { run: GM.run, show: () => { GM.state = 'buff'; GM._boonDue = 0; I.exitLock(); render(last); } });
+    const up = o.rp || o.own ? null : (GM._boonUp = { run: GM.run, paid: o.paid, rolls: 0, show: () => { GM.state = 'buff'; GM._boonDue = 0; I.exitLock(); render(last); } });
     // free the cursor so the cards can be clicked; held movement keys survive the unlock (see input.js)
     I.exitLock();
     const seen = new Set(); // what this screen has already shown: a reroll never brings it back
@@ -2290,14 +2290,37 @@
             GM.run.coins -= state.cost;
             G.sfx.coins(3);
           }
-          rolls++;
+          rolls++; if (up) up.rolls = rolls;
           render(next);
         },
       });
     };
     let first = GM.rollBuffs(Math.max(2, P.stats.buffChoices), boost, o.filter, null, rndOf(0));
     if (!first.length) first = GM.rollBuffs(3, boost, null, null, rndOf('any'));
+    // (brought up again as it stood: the cards already passed over, passed over again)
+    for (let i = o.rolls | 0; i > 0; i--) {
+      for (const b of first) seen.add(b.id);
+      const next = GM.rollBuffs(Math.max(2, P.stats.buffChoices), boost, o.filter, seen, rndOf(rolls + 1)); if (!next.length) break;
+      rolls++; if (up) up.rolls = rolls; first = next;
+    }
     render(first);
+  };
+  // the boons one pays for (areas.js, rooms2.js), by what is paid for: royal or not, which cards, what the screen says
+  const TIER = (b) => (G.RARITY[b.rarity] ? G.RARITY[b.rarity].tier : 0), offering = (filter) => [true, { filter, title: 'OFFERING', sub: '捧げた分の加護 — 1つを選べ', onPicked: (b) => G.ui.itemCard(b, '[献納]', { now: true }) }];
+  const PAID = GM.PAID_BOONS = {
+    boost: [true, {}],
+    pile: [false, { filter: (b) => G.isTech(b), title: 'SKILL TRAINING', sub: 'スキル・アルティメットの強化を1つ選べ' }],
+    high: offering((b) => TIER(b) >= 3 && TIER(b) <= 4 && b.cat !== 'relic'),
+    leg: offering((b) => b.rarity === 'legendary' && b.cat !== 'relic'),
+    myth: offering((b) => b.rarity === 'mythic' && b.cat !== 'relic' && !b.skill),
+  };
+  GM.offerPaid = function (k, after, rolls) { const q = PAID[k]; if (q) GM.offerBuffs(q[0], Object.assign({ paid: k, after, rolls }, q[1])); };
+  // one paid for and not chosen yet, in plain words, for whoever keeps what you carry; and brought up again from them
+  GM.paidDue = () => { const u = GM._boonUp; return u && u.run === GM.run && u.paid ? { k: u.paid, n: u.rolls } : null; };
+  GM.paidBack = function (d) {
+    if (!d || !PAID[d.k]) return;
+    GM._boonUp = { run: GM.run, paid: d.k, rolls: d.n | 0, show: () => GM.offerPaid(d.k, null, d.n) };
+    boonAgain();
   };
 
   // ---------------- shop ----------------
@@ -2734,6 +2757,19 @@
   // ---------------- interaction ----------------
   let lookTarget = null;
   let cTo = null;
+  // Is there no wall and no floor between the eye and a chest? Any one of a few points of it in sight will do. The chest itself, what can be
+  // broken and what stands no higher than the hip on the same floor (one reaches over it) are not in the way
+  GM.chestSeen = function (it, eye) {
+    const w = G.world, own = it.own || [], y0 = it.pos.y - 0.5, top = (own.length ? own[0].y1 : y0 + 0.7) + 0.1, p = cTo2 || (cTo2 = new THREE.Vector3()), d = cDir || (cDir = new THREE.Vector3());
+    const opts = { filter: (c) => !c.dest && !own.includes(c) && !(c.y0 <= y0 + 0.3 && c.y1 > y0 + 0.05 && c.y1 < y0 + 1.1) };
+    for (const q of CHEST_PTS) {
+      d.subVectors(p.set(it.pos.x + q[0], q[2] ? it.pos.y : top, it.pos.z + q[1]), eye); const L = d.length(); if (L < 0.1) return true;
+      if (!w.raycast(eye, d.divideScalar(L), L - 0.05, opts)) return true;
+    }
+    return false;
+  };
+  const CHEST_PTS = [[0, 0, 0], [0, 0, 1], [0.35, 0, 0], [-0.35, 0, 0], [0, 0.35, 0], [0, -0.35, 0]];
+  let cTo2 = null, cDir = null;
   function updateInteraction(dt) {
     const w = G.world;
     cTo = cTo || new THREE.Vector3();
@@ -2766,8 +2802,10 @@
     }
     for (const g of G.Inv.ground) consider(g.pos, 0.6, { type: 'loot', g }, 3.2);
     for (const it of w.interactables) {
-      if (it.type === 'chest' && it.opened && it.cont && it.cont.items.length) consider(it.pos, 0.9, { type: 'chestOpen', it }, 3.2);
-      if (it.type === 'chest' && !it.opened) consider(it.pos, 0.9, { type: 'chest', it }, 3.2);
+      if (it.type === 'chest') {
+        const left = it.opened && it.cont && it.cont.items.length;
+        if ((left || !it.opened) && it.pos.distanceTo(eye) <= 3.2 && GM.chestSeen(it, P.eyePos())) consider(it.pos, 0.9, { type: left ? 'chestOpen' : 'chest', it }, 3.2);
+      }
       else if (it.type === 'npc' && !it.used) consider(it.pos, 1.0, { type: 'npc', it }, 4);
       else if (it.type === 'shrine' && !it.used) consider(it.pos, 1.2, { type: 'shrine', it }, 4);
       else if (it.type === 'anvil') consider(it.pos, 1.2, { type: 'anvil', it }, 4);
@@ -3079,21 +3117,25 @@
     const tier = it.tier;
     G.sfx.mech('boltBack'); G.sfx.stoneGrind(it.pos, 0.4);
     const n = GM.area;
-    let coins = Math.round(G.Run.income((40 + n * 9) * (G.Chest.COIN[tier] || 3) * (1 + P.stats.chestBonus)));
     // (what opening it brings besides its things: with them, once it is known whose they are - GM.spillChest)
-    it.pay = () => {
-      G.combat.coins(coins, it.pos.clone().add(V(0, 0.6, 0)));
-      G.fx.sparks(it.pos.clone().add(V(0, 0.6, 0)), V(0, 1, 0), 30, tier >= 3 ? 0xff78e8 : 0xffd070, 6);
-      G.fx.flash(it.pos, tier >= 3 ? 0xff78e8 : 0xffd070, 40, 0.4, 8);
-      G.sfx.coins(8);
-      G.buffs.emit('onChest', {});
-      GM.healDrops(tier, it.pos.clone().add(V(0, 0.7, 0)));
-    };
+    it.pay = GM.chestPay(tier, n, it.pos);
     GM.fillChest(it);
     it.openAnim = 0;
     G.ui.showInteract(null);
     GM.spillChest(it);
   }
+  // the coins (as its opener's luck with chests stands now) and drops of healing a chest of this tier, met in area n, gives at `at`: the giving
+  GM.chestPay = function (tier, n, at) {
+    const coins = Math.round(G.Run.income((40 + n * 9) * (G.Chest.COIN[tier] || 3) * (1 + P.stats.chestBonus)));
+    return () => {
+      G.combat.coins(coins, at.clone().add(V(0, 0.6, 0)));
+      G.fx.sparks(at.clone().add(V(0, 0.6, 0)), V(0, 1, 0), 30, tier >= 3 ? 0xff78e8 : 0xffd070, 6);
+      G.fx.flash(at, tier >= 3 ? 0xff78e8 : 0xffd070, 40, 0.4, 8);
+      G.sfx.coins(8);
+      G.buffs.emit('onChest', {});
+      GM.healDrops(tier, at.clone().add(V(0, 0.7, 0)));
+    };
+  };
   // Drops of healing out of an opened chest: by its tier, the chance of any and how many (each GM.HEAL_DROP_K of your max HP, combat.js
   // 'orb'). One with your health full is left lying.
   GM.HEAL_DROP = [[0.25, 1], [0.35, 1], [0.5, 1], [1, 2]];
@@ -3597,8 +3639,11 @@
     if (G.Arrival) G.Arrival.tick(gdt);
     G.weapons.update(gdt);
     G.abilities.update(gdt);
-    G.enemies.update(gdt);
-    G.bosses.tick(gdt * GM.enemyTimeScale); // time slowing / stopping works on guardians too (enemyTimeScale already carries the enrage factor)
+    G.fx.foeClk = true; // (the warnings they lay now fill on their clock: fx.js)
+    try {
+      G.enemies.update(gdt);
+      G.bosses.tick(gdt * GM.enemyTimeScale); // time slowing / stopping works on guardians too (enemyTimeScale already carries the enrage factor)
+    } finally { G.fx.foeClk = false; G.fx.foeWho = null; }
     for (const b of G.bosses.all()) for (const p of b.parts) if (p.alive && !p.removed) G.combat.updateStatus(p, gdt);
     G.combat.update(gdt);
     G.buffs.emit('tick', gdt);

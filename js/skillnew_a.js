@@ -369,9 +369,10 @@
     }, dispose() { drop(g); for (const l of ls) l.dispose(); } };
     live.push(o);
   };
-  // (what cuts goes with every flow that is dropped; what is seen of it with it)
+  // (what cuts goes with every flow that is dropped; what is seen of it with it, and on the others' screens it drops: called as the skill
+  // calls it, for it to be passed on to them)
   const cua = A.clearUltAuras;
-  A.clearUltAuras = function () { for (const w of wires) { w.off = true; const it = strung.get(w.name); if (it) it.end(); } wires.length = 0; return cua.apply(this, arguments); };
+  A.clearUltAuras = function () { for (const w of wires) { w.off = true; A.withSk('sk_wire', () => VX.wireSnap(w.name, -1))(); const it = strung.get(w.name); if (it) it.end(); } wires.length = 0; return cua.apply(this, arguments); };
   // here(who): is the one it belongs to still in the game (js/coop/fxsync.js, each frame)
   VX.ownersHere = function (here) { for (const it of strung.values()) if (it.who && !here(it.who)) it.end(); };
 

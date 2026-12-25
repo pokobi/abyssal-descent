@@ -897,6 +897,9 @@
       if (w._hall && p.z > hallZ(w) && p.z - hallZ(w) < 10) return 'hall';
       return null;
     };
+    // (this one has a choice open that is gone with the area: a boon's screen or the next of several still to come, the re-roll of an
+    // armourer's box - the box is spent by then, forge.js - or which skill to give up for a new one)
+    const picking = () => GM.state === 'buff' || !!(GM.rewardPending && GM.rewardPending.got) || (GM.state === 'modal' && !!(GM._swapOpen || (G.Forge && G.Forge.isOpen())));
     const kindName = (k) => { if (k === 'hall') return '👑 守護者の間'; const T = G.Areas.TYPES[k]; return T ? `${T.icon} ${T.name}` : k; };
     // those the gate waits for: everyone who is not down. (One's own entry in K.players is never told that one is down - core.js handlers.p
     // leaves it be - so for oneself it is the player that is asked. Counted as standing while down, the host could never be 'at the gate',
@@ -943,7 +946,7 @@
     if (G.Unstuck) {
       const US = G.Unstuck, st0 = US.standing;
       US.auth = () => !K.cpu && (!K.live || (K.role === 'host' && !K.boutOn()));
-      US.standing = () => (K.live ? standing().map((p) => (p.id === K.id ? { pos: P.pos, busy: GM.state === 'buff' || !!(GM.rewardPending && GM.rewardPending.got) || US.held() } : { pos: p.to || p.pos, busy: !!p.bn || !!p.hb })) : st0());
+      US.standing = () => (K.live ? standing().map((p) => (p.id === K.id ? { pos: P.pos, busy: picking() || US.held() } : { pos: p.to || p.pos, busy: !!p.bn || !!p.hb })) : st0());
       US.pass = (kind) => K.go(GM.area + 1, kind);
       US.openHall = () => { hallOpen(G.world); K.send({ t: 'hall' }); };
     }
@@ -959,7 +962,7 @@
     const at0 = K.handlers.at;
     K.handlers.at = function (m, from) { if (m.i !== undefined && K.role === 'guest') { if (m.a !== undefined && m.a !== GM.area) return; const rp = K.players.get(m.i); if (rp) { rp.at = m.k; rp.bn = m.b | 0; } return; } at0(m, from); };
     K.handlers.gn = function (m) { K.msg(m.x); };
-    // (one who stands there but has a boon to choose is not said to have left it: the banner says what is waited for)
+    // (one who stands there but has something to choose is not said to have left it: the banner says what is waited for)
     const announce = (rp, was) => {
       if ((rp.at || null) === (was || null) || (!rp.at && rp.bn)) return;
       const live = standing(), n = live.filter((p) => p.at).length;
@@ -972,7 +975,7 @@
       const kinds = new Set(live.filter((p) => p.at).map((p) => p.at));
       let h = '';
       const bn = live.filter((p) => p.bn), tk = K.talkers ? K.talkers() : [];   // (tk: with someone of an encounter, event.js)
-      if (mine && n < live.length && bn.length) h = `⏳ ${bn.map((p) => U.esc(p.name)).join('・')} が加護を選択中（${n}/${live.length}）`;
+      if (mine && n < live.length && bn.length) h = `⏳ ${bn.map((p) => U.esc(p.name)).join('・')} が選択中（${n}/${live.length}）`;
       else if (mine && n < live.length && tk.length) h = `⏳ ${tk.map(U.esc).join('・')} が話し中（${n}/${live.length}）`;
       else if (mine && n < live.length) h = mine === 'hall' ? `⏳ 全員が扉の前に集まると開く（${n}/${live.length}）` : `⏳ 全員が同じ門に入ると次のエリアへ（${n}/${live.length}）`;
       if (mine && kinds.size > 1) h = `⚠ 行き先が分かれている<small>${[...kinds].map(kindName).join(' / ')}</small>`;
@@ -992,9 +995,8 @@
       let want = !P.dead && !GM.transitioning ? gateAt(P.pos) : null;
       // (a 秘伝の書 of yours still lying here: held back at the gate, shown where it is - you are not counted as at the gate)
       if (want && want !== 'hall' && G.Tome && G.Tome.gate()) want = null;
-      // (a boon's screen up, or the next of several still to come: not at the gate until they are chosen - gone through, the others would take
-      // this one along with its screen open)
-      const busy = GM.state === 'buff' || !!(GM.rewardPending && GM.rewardPending.got);
+      // (picking: not at the gate until it is chosen - gone through, the others would take this one along with its screen open)
+      const busy = picking();
       if (busy) want = null;
       // (a guest's word is said again every second while it stands in a gate or has just left it: lost, or come before the host was in this
       // area, the host would wait for it for good)

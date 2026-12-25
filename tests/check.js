@@ -80,6 +80,7 @@ const T = {
   autoq: ['tests/autoq_test.js'],
   coop_minishop: ['tests/coop/minishop_test.js'],
   coop_stall: ['tests/coop/stall_check.js'],
+  coop_gate_choose: ['tests/coop/gate_choose_check.js'],
   slot5: ['tests/slot5_test.js'],
   inspect: ['tests/inspect_test.js'],
   meta: ['tests/meta_test.js'],
@@ -335,6 +336,7 @@ const MAP = [
   [/^js\/(autoq|util)\.js$|^tests\/autoq_test\.js$/, ['autoq']], // (the graphics step picked for the machine on a first visit)
   [/^js\/(areas|midsave)\.js$|^js\/game\.js$|^js\/coop\/(shop|sync|core|host|client)\.js$|^tests\/coop\/minishop_test\.js$/, ['coop_minishop']], // (the mini shop in co-op: the host's wares on every screen, one of each for everyone, each one's prices and basin)
   [/^js\/coop\/shop\.js$|^tests\/coop\/stall_check\.js$/, ['coop_stall']], // (a stand of that stall asked for: held only while somebody chooses; no browser)
+  [/^js\/coop\/sync\.js$|^tests\/coop\/gate_choose_check\.js$/, ['coop_gate_choose']], // (a choice still open while everyone stands in the gate; no browser)
   [/^js\/(runplan|game)\.js$/, ['fieldrot']], // (a new game passes over the fields the last one went into; a run keeps the fields it drew) // (the guardians come up from the deep work in the fields of their new tiers)
   [/^js\/bosses7\.js$/, ['boss_hp']],
   [/^js\/bosses\d?\.js$/, ['gimmick']], // (a guardian's gimmicks cleared: a share of its health)

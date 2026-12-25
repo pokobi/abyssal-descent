@@ -256,12 +256,15 @@ function inPage() {
           return true; };
         let a = null, o = 0; for (const q of [[F.x, F.z], [-F.z, F.x], [F.z, -F.x], [-F.x, -F.z]]) { for (const k of [0, 2, -2, 4, -4, 6, -6, 8, -8]) if (clear(q, k)) { a = q; o = k; break; } if (a) break; }
         if (!a) return { ok: false, why: why.filter((q, k) => k % 9 === 0).join(' ;; ') + ' C.y ' + C.y.toFixed(2) }; window._vs = { a, o }; const R = [-a[1], a[0]]; let k = 0;
-        // the trial's foes held 1.4 m inside the line on the lane (still, 5000 hp)
-        for (const e of st.foes) if (e.alive) { const x = C.x + a[0] * (FH - 1.4) + R[0] * (o + (k - 1) * 1.6), z = C.z + a[1] * (FH - 1.4) + R[1] * (o + (k - 1) * 1.6), i = w.navIdx(x, z, C.y + 1.2); e.pos.set(x, (i >= 0 && w.nf[i] > -50 ? w.nf[i] : C.y) + (e.flyer ? 1.2 : 0), z); e.vel && e.vel.set(0, 0, 0); e.speed = 0; e.atkCd = 99; e.hp = e.maxHp = 5000; k++; }
+        // the trial's foes held inside the line on the lane (still, 5000 hp): 1.4 m, one with long arms or a shield's bubble round it farther in,
+        // all of it inside - what stands out through the veil is struck before the veil is, and only the guard lets it off
+        const kinds = [];
+        for (const e of st.foes) if (e.alive) { const far = Math.max(e.shield > 0 ? e.radius * G.enemies.shieldK : e.radius, ...e.hitW.map((h) => Math.hypot(h.w.x - e.pos.x, h.w.z - e.pos.z) + h.r)), D = FH - Math.min(2.9, Math.max(1.4, far + 0.4)); kinds.push(e.def.id + ' ' + far.toFixed(2));
+          const x = C.x + a[0] * D + R[0] * (o + (k - 1) * 1.6), z = C.z + a[1] * D + R[1] * (o + (k - 1) * 1.6), i = w.navIdx(x, z, C.y + 1.2); e.pos.set(x, (i >= 0 && w.nf[i] > -50 ? w.nf[i] : C.y) + (e.flyer ? 1.2 : 0), z); e.vel && e.vel.set(0, 0, 0); e.speed = 0; e.atkCd = 99; e.hp = e.maxHp = 5000; k++; }
         // you, out of it: put 3.5 m outside on the lane (the veil let go of you: as if you had never been in)
         const P = G.player, x = C.x + a[0] * (FH + 3.5) + R[0] * o, z = C.z + a[1] * (FH + 3.5) + R[1] * o, i = w.navIdx(x, z, C.y + 1.2); P.pos.set(x, w.nf[i] + 0.02, z); P.vel.set(0, 0, 0); st.inMe = false; w.veilPass = true; G.Shrine.tick(0);
-        return { ok: true, held: k, inMe: !!st.inMe, a, o };`);
-      check(V0.ok && V0.held > 0 && !V0.inMe, `outside the veil (a clear lane across it found ${V0.ok}${V0.ok ? `: side ${V0.a}, ${V0.o} m along` : ''}), ${V0.held} of its foes held just inside${V0.why ? ' — ' + V0.why : ''}`);
+        return { ok: true, held: k, inMe: !!st.inMe, a, o, kinds };`);
+      check(V0.ok && V0.held > 0 && !V0.inMe, `outside the veil (a clear lane across it found ${V0.ok}${V0.ok ? `: side ${V0.a}, ${V0.o} m along` : ''}), ${V0.held} of its foes held just inside (how far out each reaches: ${(V0.kinds || []).join(', ')})${V0.why ? ' — ' + V0.why : ''}`);
       if (V0.ok) {
         const hit = await J(p, `const st = G.Shrine.st, P = G.player, V = (x, y, z) => new THREE.Vector3(x, y, z), C = st.spot.C, FH = st.spot.FH, { a, o } = window._vs, R = [-a[1], a[0]];
           const e = st.foes.find((q) => q.alive && !q.dying), eye = () => P.pos.clone().add(V(0, 1.6, 0)), hp = () => st.foes.filter((q) => q.alive).reduce((s, q) => s + q.hp, 0), h0 = hp(), out = {};

@@ -443,6 +443,8 @@
   // how far round the beam is, k seconds since it was lit: from your left to your right
   const sweepAt = (k) => LB.half * (-1 + 2 * c01((k - LB.s0) / LB.T));
   const lampOf = (e) => { if (e._gLamp) return e._gLamp; const J = e.model.J, L = { amber: null, bulb: null }; J.domeJ.traverse((m) => { if (m.isMesh && m.material.emissive && m.material.emissive.getHex() === 0xff8a1a) L.amber = m.material; }); J.spin.traverse((m) => { if (m.isMesh && m.material.emissive && m.material.emissive.getHex() === 0xffc070) L.bulb = m.material; }); return (e._gLamp = L); };
+  // how far it gets from c on the floor along v, and where on the floor that is
+  const beamTo = (c, v) => { const L = H.reach(c, v, LB.R, 0.32), end = c.clone().addScaledVector(v, L), fy = H.floor(end.x, c.y, end.z); end.y = (fy == null || Math.abs(fy - c.y) > 1 ? c.y : fy) + 0.2; return { L, end }; };
   // the turning lamp lit, a turns of it, b bright (written after the body's own colours of the frame are set: its animate writes them again in the next)
   const lamp = (e, a, b) => { const J = e.model.J, L = lampOf(e); J.spin.rotation.y = a; if (L.amber) L.amber.emissiveIntensity = 0.03 + 1.1 * b; if (L.bulb) L.bulb.emissiveIntensity = 3.6 * b; for (const m of J.beams) { m.visible = b > 0.05; m.material.opacity = 0.34 * b; } };
   // sparks thrown off somewhere on its hull
@@ -457,7 +459,7 @@
       if (!A.on) return MV.STAND;
       if (!A.run) { A.run = true; A.n = 0; A.a = -LB.half; MV.sound('cutRun', e.centerPos()); }
       if (A.s <= LB.s0 + LB.T) {
-        const a0 = A.a, a1 = (A.a = sweepAt(A.s)), n = ++A.n, c = A.c, tip = H.at(e.model.J.tip, 0, 0, 0), y = A.yaw + a1, v = V(sin(y), 0, cos(y)), L = H.reach(c, v, LB.R, 0.32), end = c.clone().addScaledVector(v, L), fy = H.floor(end.x, c.y, end.z); end.y = (fy == null || Math.abs(fy - c.y) > 1 ? c.y : fy) + 0.2;
+        const a0 = A.a, a1 = (A.a = sweepAt(A.s)), n = ++A.n, c = A.c, tip = H.at(e.model.J.tip, 0, 0, 0), y = A.yaw + a1, v = V(sin(y), 0, cos(y)), { L, end } = beamTo(c, v);
         A.h = G.vfx.hold(A.h, 0x9fbcf0, 0xffffff); A.h.set(tip, end, 0.085);
         if (A.n % 3 === 1) { FX().sparks(end, V(-v.x, 0.5, -v.z), 5, 0xffd0a0, 5); if (L < LB.R - 0.1) FX().flash(end, 0xbcd4ff, 10, 0.08, 5); }
         // (whoever it goes past at the height of the shins; a wall or a crate between keeps it off)
@@ -474,6 +476,8 @@
     },
     fx(e, q) {
       const J = e.model.J, on = q.ph && q.k < LB.s0 + LB.T, p = H.at(J.tip, 0, 0, 0); lamp(e, q.gt * 9, q.ph ? 1 - ease((q.k - LB.T) / 0.4) : ease(q.w * 4));
+      // (the beam itself, on a page that does not work the attack out)
+      if (on && e._rep) { const y = e.yaw + sweepAt(q.k); e._gBeam = G.vfx.hold(e._gBeam, 0x9fbcf0, 0xffffff); e._gBeam.set(p, beamTo(H.onFloor(e.pos), V(sin(y), 0, cos(y))).end, 0.085); }
       if (on) { FX().add.spawn(p.x, p.y, p.z, 0, 0, 0, 0.045, 0.34, 0.26, 0.75, 0.88, 1.2, 0.9, 0, 0); if (Math.random() < q.dt * 40) FX().sparks(p, V(sin(e.yaw), 0.3, cos(e.yaw)), 2, 0xffd0a0, 4); const y = e.yaw + sweepAt(q.k), d = R(1.4, LB.R * 0.95), x = p.x + sin(y) * d, z = p.z + cos(y) * d; if (Math.random() < q.dt * 70) { const h = H.floor(x, e.pos.y, z); if (h != null) { puff(x, h + 0.1, z, 0, R(0.5, 1.2), 0, 0.8, 0.12, 0.6, 0x6a6a6c, 0.3); if (Math.random() < 0.4) FX().sparks(V(x, h + 0.08, z), UP, 2, 0xffc890, 3); } } }
       else if (!q.ph) { const w = q.w; FX().add.spawn(p.x, p.y, p.z, 0, 0, 0, 0.045, 0.05 + 0.2 * w, 0.04 + 0.14 * w, 0.5, 0.62, 0.95, 0.75 * w, 0, 0); if (Math.random() < q.dt * (4 + 18 * w)) FX().arcsOn(p, 0.09, 0.16, 1, ARC); }
     },

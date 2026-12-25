@@ -218,7 +218,7 @@
       const t = A.t - A.wind, n = (L.n = (L.n || 0) + 1); if (t > 0.5) return;
       // (each to the first wall in its way now, as the one between them)
       const c = e.centerPos(), ends = L.lanes.map(([, z]) => { const v = z.clone().setY(z.y + 1.2).sub(c), l = v.length() || 1, r = G.FieldFoes.toWall(c, v.divideScalar(l), l); return v.multiplyScalar(r).add(c); });
-      L.rays = ends.map((p, i) => { const h = G.vfx.hold(L.rays && L.rays[i], SUN, 0xfff0c0); h.set(c, p, 0.6); return h; });
+      L.rays = ends.map((p, i) => { const h = G.vfx.hold(L.rays && L.rays[i], SUN, 0xfff0c0); h.set(c, p, 0.6); return h; }); A.more = ends;
       if (t > 0.05) MV.each(e.target(), (o) => { if (H.side(o.pos, A.lane.a, A.lane.b) < FAN.hw || o.pos.y - A.lane.a.y > 2.4 || !L.lanes.some(([a], i) => H.side(o.pos, a, ends[i]) < FAN.hw) || !E.open(c, o) || !once(L, o, n)) return; as(e, 'sunray', () => H.hit(e, o, 1, { src: 'ranged' })); });
     },
     fx(e, dt, left) {

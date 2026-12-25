@@ -1124,6 +1124,7 @@
   const EP = E.Enemy.prototype, try0 = EP.tryAttack, upd0 = EP.updateAttack, move0 = EP.decideMove;
   const K = {};
   const C = () => G.combat, Pl = () => G.player;
+  const MV = () => G.FoeMoves;   // (what a blow shows as it lands goes by its seen / mirror: every screen has it, foemoves.js)
   const endA = (e, cd) => { e.attackState = null; e.atk = 0; e.wind = 0; e.atkCd = (cd ?? e.def.cd) * (e.eliteMod && e.eliteMod.id === 'rage' ? 0.7 : 1) * U.rand(0.85, 1.2); if (e.tele) { G.fx.endTelegraph(e.tele); e.tele = null; } };
   // the same as the attack switch's own hitPlayer
   // you, as a foe's aim (enemies.js target() gives its own little record each time, never the player itself)
@@ -1180,7 +1181,7 @@
       const t = A.t - A.wind, L = lineNow(e, A.lane);
       if (A.tl) { G.fx.endTeleLine(A.tl); A.tl = null; }
       e.atk = 1;
-      A.ray = G.vfx.hold(A.ray, 0xffa040, 0xfff0c0); A.ray.set(L.c, L.p, 0.6); // (radius 0.6 + the body's 0.35 = the lane's half width)
+      A.at = L.p; A.wall = L.wall; A.ray = G.vfx.hold(A.ray, 0xffa040, 0xfff0c0); A.ray.set(L.c, L.p, 0.6); // (radius 0.6 + the body's 0.35 = the lane's half width)
       if (L.wall && Math.random() < dt * 20) G.fx.sparks(L.p, L.v.clone().negate(), 2, 0xffc080, 3);
       if (!A.snd) { A.snd = true; G.sfx.fire(e.pos, true); }
       if (t > 0.05) E.all(e, tgt, (o) => { if (!E.had(A, o) && segDistH(o.pos, A.lane.a, L.b) < 0.6 + 0.35 && o.pos.y - A.lane.a.y < 2.4 && open(L.c, o)) { E.got(A, o); hitP(e, o, e.dmg, 'ranged'); } }, { A, at: A.lane.a, r: A.lane.len + 1 });
@@ -1200,7 +1201,7 @@
       if (L > 0.6 && A.t - A.wind < 1.2) { e.pos.addScaledVector(dv.divideScalar(L), Math.min(L, 26 * dt)); return { x: 0, z: 0, speed: 0, fly: true }; }
       if (!A.hit) {
         A.hit = true; if (e.tele) { G.fx.endTelegraph(e.tele); e.tele = null; }
-        G.vfx.nova(A.c.clone(), R, 0.12, { style: 'shock', dome: false, ground: 0xc8a070, walls: 1.1 }); G.fx.dust(A.c, V(0, 1, 0), 0x8a7a60, 12); G.sfx.explosion(A.c, 0.4);
+        MV().seen('dive', A.c, R);
         E.all(e, tgt, (t) => { if (Math.hypot(t.pos.x - A.c.x, t.pos.z - A.c.z) < R && t.pos.y - A.c.y < 1.6 && E.openAt(A.c, t)) hitP(e, t, e.dmg, 'aoe'); });
       }
       e.alt = U.rand(3.5, 5); endA(e);
@@ -1229,7 +1230,7 @@
             p = q;
           }
           if (!p) p = e.pos.clone();
-          A.spots.push(p); G.vfx.area(p.clone(), 1.2, 'dark', A.wind + 0.3);
+          A.spots.push(p); MV().mirror(() => G.vfx.area(p.clone(), 1.2, 'dark', A.wind + 0.3));
         }
         G.sfx.magic(e.pos, 'dark');
       }
@@ -1237,7 +1238,7 @@
       if (!A.done) {
         A.done = true; e.atk = 1;
         const def = G.ENEMY_BY_ID.skeleton_normal;
-        for (const p of A.spots) { const s = E.spawn(def, Math.max(1, e.level - 1), p.clone(), { noLoot: true, hpMul: 0.5 }); if (s) { s.raisedBy = e; s.aware = true; G.fx.dust(p, V(0, 1, 0), 0x6a5a48, 10); G.fx.debris && G.fx.debris(p.clone().setY(p.y + 0.3), G.world.mats.rock, 5, 0.12, 4); } }
+        for (const p of A.spots) { const s = E.spawn(def, Math.max(1, e.level - 1), p.clone(), { noLoot: true, hpMul: 0.5 }); if (s) { s.raisedBy = e; s.aware = true; MV().seen('risen', p); } }
       }
       if (A.t - A.wind > 0.5) endA(e);
       return { x: 0, z: 0 };
@@ -1268,8 +1269,8 @@
       e.atk = Math.min(1, (A.t - A.wind) * 4);
       if (!A.hit && Math.hypot(tgt.pos.x - e.pos.x, tgt.pos.z - e.pos.z) < e.radius + 1.15 && Math.abs(tgt.pos.y - e.pos.y) < 1.8 && E.reaches(e, tgt)) {
         A.hit = true; hitP(e, tgt, e.dmg);
-        if (isP(tgt)) { const P = Pl(); P.st.slow = Math.max(P.st.slow || 0, 2.5); G.ui.tint && G.ui.tint('web', 1.2); } else C().slowAlly(tgt, 2.5);
-        G.fx.norm && G.fx.norm.spawn(tgt.pos.x, tgt.pos.y + 0.4, tgt.pos.z, 0, 2, 0, 0.6, 0.3, 0.1, 0.5, 0.7, 0.8, 0.6, 4, 0);
+        if (isP(tgt)) { const P = Pl(); P.st.slow = Math.max(P.st.slow || 0, 2.5); MV().seen('tinted', MV().who(), 'web', 1.2); } else C().slowAlly(tgt, 2.5);
+        MV().seen('wetGrip', tgt.pos);
       }
       if (A.t - A.wind > 0.3 && e.grounded || A.t > 2) endA(e);
       return { x: 0, z: 0, speed: 0 };
@@ -1286,8 +1287,7 @@
       e.atk = Math.min(1, (A.t - A.wind) / 0.15);
       if (!A.hit) {
         A.hit = true; if (e.tele) { G.fx.endTelegraph(e.tele); e.tele = null; }
-        G.vfx.nova(A.c, R, 0.12, { style: 'fire', dome: false, ground: 0xff7030, walls: 1.1 }); G.fx.debris(A.c.clone().add(V(0, 0.3, 0)), G.world.mats.rock, 6, 0.2, 6);
-        G.sfx.explosion(A.c, 0.6); Pl().addShake(Math.max(0, 0.6 - Pl().pos.distanceTo(A.c) * 0.04));
+        MV().seen('slagSlam', A.c, R);
         E.all(e, tgt, (t) => { if (Math.hypot(t.pos.x - A.c.x, t.pos.z - A.c.z) < R && t.pos.y - A.c.y < 0.9 && t.pos.y - A.c.y > -1.5 && E.reaches(e, t)) hitP(e, t, e.dmg, 'aoe'); }, { low: () => A.c.y + 0.9 });
         C().zone(A.c.clone(), 2.4, 4.5, 'fire', e.dmg * 0.25, { enemy: true, elem: 'fire' });
       }
@@ -1296,22 +1296,28 @@
     },
   };
   // 火吹き職人: a stream of fire swept slowly toward you for a second and a half (step out of the fan, or behind a wall: neither it nor its picture goes through)
+  // (jet: where it comes from just now, and which way - from its lips, or as near before it as a wall lets it. puff: a quarter of a second of it)
+  const FL = { half: 0.36, every: 0.25 };
+  const jet = (e) => { const f = V(Math.sin(e.yaw), 0, Math.cos(e.yaw)), b = E.bodyAt(e); return { f, b, o: e.pos.clone().addScaledVector(f, Math.max(0, Math.min(0.8, toWall(b, f, 0.85) - 0.05))), R: e.def.range - 0.5 }; };
+  const puff = (e, { f, b, o, R }) => {
+    G.vfx.fan(o.clone().setY(e.pos.y + 0.05), f, R, FL.half, 0.3, { col: 0xff6a20, walls: b.y - e.pos.y });
+    for (let i = 0; i < 6; i++) { const v = yawed(f, (Math.random() - 0.5) * FL.half * 2), q = o.clone().addScaledVector(v, Math.random() * toWall(V(o.x, b.y, o.z), v, R)); G.fx.flameLick(q.x, e.pos.y + 0.3 + Math.random() * 0.8, q.z, 0.8, 0xff7020); }
+  };
   K.flame = {
     can: (e, tgt, toT, d) => (d < e.def.range && Math.abs(toT.y) < 2.5 ? 0.55 : null),
     update(e, A, dt, tgt, toT, d, inWind) {
-      const R = e.def.range - 0.5, HALF = 0.36;
+      const HALF = FL.half;
       if (inWind) return { x: 0, z: 0 };
       const t = A.t - A.wind;
       // it turns toward you, but slowly
       const dy = angDiff(Math.atan2(toT.x, toT.z), e.yaw);
       e.yaw += Math.max(-1.3 * dt, Math.min(1.3 * dt, dy));
       e.atk = 1;
-      const f = V(Math.sin(e.yaw), 0, Math.cos(e.yaw)), b = E.bodyAt(e), o = e.pos.clone().addScaledVector(f, Math.max(0, Math.min(0.8, toWall(b, f, 0.85) - 0.05)));
+      const F = jet(e), { b, o, R } = F;
       A.tick = (A.tick || 0) - dt;
       if (A.tick <= 0) {
-        A.tick = 0.25;
-        G.vfx.fan(o.clone().setY(e.pos.y + 0.05), f, R, HALF, 0.3, { col: 0xff6a20, walls: b.y - e.pos.y });
-        for (let i = 0; i < 6; i++) { const v = yawed(f, (Math.random() - 0.5) * HALF * 2), q = o.clone().addScaledVector(v, Math.random() * toWall(V(o.x, b.y, o.z), v, R)); G.fx.flameLick(q.x, e.pos.y + 0.3 + Math.random() * 0.8, q.z, 0.8, 0xff7020); }
+        A.tick = FL.every;
+        puff(e, F);
         E.all(e, tgt, (q) => {
           const rel = V(q.pos.x - o.x, 0, q.pos.z - o.z), dist = rel.length();
           if (dist < R && Math.abs(angDiff(Math.atan2(rel.x, rel.z), e.yaw)) < HALF && Math.abs(q.pos.y - e.pos.y) < 2.2 && open(b, q)) hitP(e, q, e.dmg, 'ranged');
@@ -1367,8 +1373,8 @@
       if (!A.done) {
         A.done = true; e.atk = 1; if (A.tl) { G.fx.endTeleLine(A.tl); A.tl = null; }
         A.rows = rows(e, A.lane);
-        for (const r of A.rows) { const pts = r.pts.filter((p, k) => k % 2 === 0 && (k * SH.step < r.len - 0.4 || !k)); if (pts.length) G.vfx.spikes(pts, { kind: 'ice', r: 0.55, h: r.i ? 1.8 : 2.2, n: 1, dur: 0.8, step: 0.025 }); }
-        G.sfx.ice ? G.sfx.ice(e.pos) : G.sfx.explosion(e.pos, 0.4); Pl().addShake(0.15);
+        MV().seen('shards', A.rows.map((r) => [r.i ? 1.8 : 2.2, r.pts.filter((p, k) => k % 2 === 0 && (k * SH.step < r.len - 0.4 || !k))]).filter((r) => r[1].length));
+        G.sfx.ice ? G.sfx.ice(e.pos) : G.sfx.explosion(e.pos, 0.4); MV().seen('jolt', e.pos, 0.15);
       }
       // the spikes reach a point 0.025 s per 1.4 m along the lane: it hurts as they reach you
       // (the row it stands nearest to, as far as that one got, over the floor there; and nobody behind what stands between them)
@@ -1394,7 +1400,7 @@
       if (inWind) return { x: 0, z: 0 };
       if (!A.hit) {
         A.hit = true; e.atk = 1; if (e.tele) { G.fx.endTelegraph(e.tele); e.tele = null; }
-        G.vfx.pillar(A.c.clone(), R, 16, 0xffe6a8, 0.6, { c2: 0xffffff });
+        MV().mirror(() => G.vfx.pillar(A.c.clone(), R, 16, 0xffe6a8, 0.6, { c2: 0xffffff }));
         G.sfx.zap && G.sfx.zap(A.c);
         E.all(e, tgt, (t) => { if (Math.hypot(t.pos.x - A.c.x, t.pos.z - A.c.z) < R && t.pos.y - A.c.y < 6) hitP(e, t, e.dmg, 'aoe'); });
       }
@@ -1445,11 +1451,11 @@
       if (A.tl) { G.fx.endTeleLine(A.tl); A.tl = null; G.sfx.whoosh(0.5, 0.7); }
       e.atk = 1;
       const t = A.t - A.wind, L = lineNow(e, A.lane), reach = Math.min(L.n, t * 34), tip = L.c.clone().addScaledVector(L.v, reach);
-      A.ray = G.vfx.hold(A.ray, 'chain'); A.ray.set(L.c, A.caught ? tgt.pos.clone().setY(tgt.pos.y + 1) : A.missed || tip, 0.055);
-      if (!A.caught && !A.missed && segDistH(tgt.pos, A.lane.a, tip) < 1.0 && Math.abs(tgt.pos.y - A.lane.a.y) < 2.4 && open(L.c, tgt)) { A.caught = true; A.ct = 0; hitP(e, tgt, e.dmg, 'ranged'); G.sfx.hit && G.sfx.hit(tgt.pos, 'metal'); }
-      if (!A.caught && !A.missed && reach >= L.n) { A.missed = tip; if (L.wall) { G.fx.sparks(tip, L.v.clone().negate(), 8, 0xe0d8c0, 4); G.sfx.hit && G.sfx.hit(tip, 'metal'); } }
+      A.at = L.p; A.ray = G.vfx.hold(A.ray, 'chain'); A.ray.set(L.c, A.caught ? tgt.pos.clone().setY(tgt.pos.y + 1) : A.missed || tip, 0.055);
+      if (!A.caught && !A.missed && segDistH(tgt.pos, A.lane.a, tip) < 1.0 && Math.abs(tgt.pos.y - A.lane.a.y) < 2.4 && open(L.c, tgt)) { A.caught = true; A.ct = 0; A.who = isP(tgt) ? MV().who() : -1; hitP(e, tgt, e.dmg, 'ranged'); }
+      if (!A.caught && !A.missed && reach >= L.n) { A.missed = tip; if (L.wall) MV().mirror(() => G.fx.sparks(tip, L.v.clone().negate(), 8, 0xe0d8c0, 4)); }
       if (A.caught) {
-        A.ct += dt;
+        A.ct += dt; A.held = tgt.pos;
         if (isP(tgt)) { const P = Pl(), dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, L = Math.hypot(dx, dz); if (L > 2.2) { P.vel.x = dx / L * 13; P.vel.z = dz / L * 13; P.vel.y = Math.max(P.vel.y, 1.5); P.grounded = false; } }
         if (A.ct > 0.55) endA(e);
       } else if (A.missed && t > A.lane.len / 34 + 0.25) endA(e);
@@ -1475,11 +1481,11 @@
         A.done = true; e.atk = 1;
         for (const tl of A.teles) G.fx.endTelegraph(tl);
         for (const q of A.spots) {
-          G.fx.debris(q.clone().setY(q.y + 6), G.world.mats.rock, 7, 0.45, 6); G.fx.dust(q, V(0, 1, 0), 0x7a6e60, 10); G.vfx.nova(q.clone(), R, 0.12, { style: 'shock', dome: false, ground: 0x9a8a70 });
+          MV().seen('rocks', q, R);
           E.all(e, tgt, (t) => { if (!E.had(A, t) && Math.hypot(t.pos.x - q.x, t.pos.z - q.z) < R && t.pos.y - q.y < 2) { E.got(A, t); hitP(e, t, e.dmg, 'aoe'); } });
           if (A.hit && !E.many()) break;
         }
-        G.sfx.explosion(A.spots[0] || e.pos, 0.35);
+        MV().seen('thud', A.spots[0] || e.pos, 0.35);
       }
       if (A.t - A.wind > 0.4) endA(e);
       return { x: 0, z: 0 };
@@ -1494,7 +1500,7 @@
       if (inWind) { e.yaw = Math.atan2(toT.x, toT.z); return { x: 0, z: 0 }; }
       if (!A.done) {
         A.done = true; e.atk = 1; if (e.tele) { G.fx.endTelegraph(e.tele); e.tele = null; }
-        G.vfx.nova(A.c.clone(), R, 0.14, { style: 'shock', dome: false, ground: 0x9a70d0 }); G.fx.dust(A.c, V(0, 1, 0), 0x6a5a80, 10); G.sfx.stoneGrind(A.c, 0.7);
+        MV().seen('tremor', A.c, R); G.sfx.stoneGrind(A.c, 0.7);
         E.all(e, tgt, (t) => { if (Math.hypot(t.pos.x - A.c.x, t.pos.z - A.c.z) < R && t.pos.y - A.c.y < 1.8) hitP(e, t, e.dmg, 'aoe'); });
         const F = G.FieldGen, p = F && F.pillarAt && F.pillarAt(G.world, A.c.x, A.c.z); if (p && p.st === 'up' && !e._rep) F.sinkNow(G.world, p);
       }
@@ -1510,9 +1516,7 @@
       if (!A.done) {
         A.done = true; e.atk = 1;
         const f = V(Math.sin(e.yaw), 0, Math.cos(e.yaw)), o = e.pos.clone(); o.y = G.world.floorBelow(o.x, o.y + 0.5, o.z); if (!(o.y > -50)) o.y = tgt.pos.y; // (it hangs out over the void: no floor under it, see smite)
-        const b = E.bodyAt(e), up = Math.max(1.1, b.y - o.y), W = G.fx.wallsAt(o, up, R, Math.atan2(f.z, f.x), HALF + 0.06); G.vfx.fan(o.clone().setY(o.y + 0.05), f, R, HALF, 0.45, { col: 0xdff0ff, walls: up });
-        // (what it carries with it, too, gets no further than the first wall)
-        for (let i = 0; i < 14; i++) { const d1 = yawed(f, (Math.random() - 0.5) * HALF * 2), r = Math.random() * Math.min(R, W.at(Math.atan2(d1.z, d1.x)) - 0.15), q = o.clone().addScaledVector(d1, Math.max(0, r)), y = o.y + 0.5 + Math.random() * 2, v = Math.min(14, E.clearTo(q, f, 7, 1.1) / 0.5); G.fx.norm.spawn(q.x, y, q.z, f.x * v, 0.5, f.z * v, 0.5, 0.25, 0.6, 0.9, 0.95, 1, 0.4, 0, 0); }
+        const b = E.bodyAt(e); MV().seen('gust', o, f, R, HALF, Math.max(1.1, b.y - o.y));
         G.sfx.whoosh(0.6, 0.5);
         E.all(e, tgt, (t) => {
           const rel = V(t.pos.x - e.pos.x, 0, t.pos.z - e.pos.z), dist = rel.length();
@@ -1546,8 +1550,7 @@
         A.hit = true; hitP(e, tgt, e.dmg);
         if (isP(tgt)) { const P = Pl(); P.joltT = JOLT_T; P.joltDmg = e.dmg * 0.12; } else if (tgt.ally && tgt.ally.lay) tgt.ally.lay('jolt', e.dmg * 0.12, JOLT_T, JOLT_TICK);
         const to = tgt.eye ? tgt.eye.clone() : tgt.pos.clone().setY(tgt.pos.y + 1.1);
-        for (const a of e.model.J.arms) { a.hand.getWorldPosition(_a); G.fx.arcBolt(_a, to.clone().add(V((Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.3)), { col: ARC, w: 0.045, life: 0.14, branches: 1, rough: 0.3 }); }
-        G.fx.sparks(to, null, 8, 0xd8e4ff, 4);
+        MV().seen('shockGrip', to, e.model.J.arms.map((a) => a.hand.getWorldPosition(V())), ARC);
         sndNet(to, 'wHit');
       }
       if ((t > 0.3 && e.grounded) || t > 1.6) endA(e);
@@ -1596,9 +1599,7 @@
       e.atk = 0.5; e.wind = Math.min(1, u / RW);
       if (!A.ring && u >= RW) {
         A.ring = true; if (e.tele) { G.fx.endTelegraph(e.tele); e.tele = null; }
-        G.vfx.nova(A.c.clone(), R, 0.3, { style: 'emp', dome: false, ground: 0xa8c0ff, walls: 1.1 });
-        e.model.J.tip.getWorldPosition(_a); for (let i = 0; i < 5; i++) { const a = Math.random() * 6.283, v = V(Math.cos(a), 0, Math.sin(a)), q = A.c.clone().addScaledVector(v, E.clearTo(A.c, v, R * 0.8, 1.1)).setY(A.c.y + 0.05); G.fx.arcBolt(_a, q, { col: ARC, w: 0.05, life: 0.13, branches: 1, rough: 0.3 }); }
-        G.fx.flash(_a, 0xbcd4ff, 12, 0.12, 8);
+        MV().seen('discharge', A.c, R, e.model.J.tip.getWorldPosition(V()), ARC);
         sndNet(A.c, 'mRing');
         E.all(e, tgt, (o) => { if (Math.hypot(o.pos.x - A.c.x, o.pos.z - A.c.z) < R && o.pos.y - A.c.y < 1.8 && o.pos.y - A.c.y > -1.2 && E.openAt(A.c, o)) hitP(e, o, e.dmg * 0.8, 'aoe'); });
       }
@@ -1739,5 +1740,5 @@
     A.t += dt; const inWind = A.t < A.wind; this.wind = inWind ? A.t / A.wind : 0;
     return k.update(this, A, dt, tgt, toT, distH, inWind);
   };
-  G.FieldFoes = { K, hitP, endA, mergeParts, wear, toWall, open };   // (mergeParts, wear: for the bodies built elsewhere, fieldfoes_beasts.js)
+  G.FieldFoes = { K, hitP, endA, mergeParts, wear, toWall, open, jet, puff };   // (mergeParts, wear: for the bodies built elsewhere, fieldfoes_beasts.js)
 })();

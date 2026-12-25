@@ -12,6 +12,7 @@
   const E = G.enemies, U = G.U, V = U.V;
   const FF = G.FieldFoes, K = FF.K, hitP = FF.hitP, endA = FF.endA;
   const C = () => G.combat, Pl = () => G.player;
+  const MV = () => G.FoeMoves;   // (what a blow shows as it lands goes by its seen / mirror: every screen has it, foemoves.js)
   const EP = E.Enemy.prototype;
 
   // ---------------------------------------------------------------- the foes
@@ -102,7 +103,7 @@
       A.lt += dt;
       if (Math.hypot(e.pos.x - A.p0.x, e.pos.z - A.p0.z) >= L.len - 0.2 || A.stuck > 0.15 || A.lt > L.len / SP + 0.5) {
         // the wall: a knock of stone, and on along the bounce if there is one
-        G.fx.dust(e.pos.clone(), V(-L.dir.x, 0.8, -L.dir.z), 0x6a6458, 6); G.sfx.impact(e.pos, 'stone');
+        MV().mirror(() => G.fx.dust(e.pos.clone(), V(-L.dir.x, 0.8, -L.dir.z), 0x6a6458, 6)); G.sfx.impact(e.pos, 'stone');
         if (A.li + 1 < A.legs.length && A.stuck <= 0.15) { A.li++; A.p0.copy(e.pos); A.lt = 0; A.stuck = 0; }
         else { endA(e); return STAND; }
       }
@@ -126,10 +127,10 @@
       }
       if (inWind) { e.wind = A.t / A.wind; return STAND; }
       const t = A.t - A.wind;
-      if (!A.fell) { A.fell = true; e.atk = 0.66; for (const q of A.spots) G.fx.sparks(q.clone().setY(q.y + 0.2), V(0, 1, 0), 4, 0x80e8ff, 3); G.sfx.stoneGrind(e.pos, 0.3); }
+      if (!A.fell) { A.fell = true; e.atk = 0.66; MV().seen('oreFall', A.spots); G.sfx.stoneGrind(e.pos, 0.3); }
       if (!A.done && t >= BURST) {
         A.done = true; e.atk = 0.8;
-        for (const q of A.spots) { G.vfx.nova(q.clone(), R, 0.12, { style: 'shock', dome: false, ground: 0x60c8e8, walls: 1.1 }); G.fx.sparks(q.clone().setY(q.y + 0.3), null, 6, 0xa0f0ff, 5); }
+        MV().seen('oreBurst', A.spots, R);
         G.sfx.impact(e.pos, 'glass');
         E.all(e, tgt, (o) => { for (const q of A.spots) if (inRing(o, q, R + 0.2) && E.openAt(q, o)) { hitP(e, o, e.dmg * 0.9, 'aoe'); break; } });
       }
@@ -158,18 +159,18 @@
         A.thrown = true; e.atk = 1;
         const from = e.centerPos().add(V(0, 0.5, 0)), mid = V((from.x + A.c.x) / 2, Math.max(from.y, A.c.y), (from.z + A.c.z) / 2);
         lob(e, 'fireball', from, A.c.clone().setY(A.c.y + 0.15), FLY, Math.min(2.5, roomAbove(mid, 4) - 0.8), e.dmg * 0.3, 'gl_g_dyna');
-        G.sfx.whoosh(0.35, 0.6);
+        G.sfx.whoosh(0.35, 0.6); MV().tell('fuse', A.c, FLY, FUSE);
       }
       if (t > FLY && t < FLY + FUSE && Math.random() < dt * 30) G.fx.sparks(A.c.clone().setY(A.c.y + 0.2), V(0, 1, 0), 1, 0xffc060, 2);
       if (!A.boom && t >= FLY + FUSE) {
         A.boom = true;
-        G.vfx.nova(A.c.clone(), R, 0.14, { style: 'fire', dome: false, ground: 0xff7030, walls: 1.1 }); G.fx.dust(A.c, V(0, 1, 0), 0x6a5a48, 14); G.fx.debris(A.c.clone().setY(A.c.y + 0.3), G.world.mats.rock, 6, 0.2, 6);
-        G.sfx.impact(A.c, 'stone'); G.sfx.rumble(0.6, 0.6); Pl().addShake(Math.max(0, 0.5 - Pl().pos.distanceTo(A.c) * 0.04));
+        MV().seen('blast', A.c, R);
+        G.sfx.impact(A.c, 'stone'); G.sfx.rumble(0.6, 0.6); MV().seen('felt', A.c, 0.5);
         E.all(e, tgt, (o) => { if (inRing(o, A.c, R) && E.openAt(A.c, o)) { hitP(e, o, e.dmg, 'aoe'); const dx = o.pos.x - A.c.x, dz = o.pos.z - A.c.z, l = Math.hypot(dx, dz) || 1; knock(o, dx / l, dz / l, 7, 4); } });
       }
       if (A.boom && !A.fall && t >= FLY + FUSE + 0.35) {
         A.fall = true;
-        for (const q of A.rocks) { G.fx.debris(q.clone().setY(q.y + 3.5), G.world.mats.rock, 6, 0.4, 4); G.fx.dust(q, V(0, 1, 0), 0x7a6e60, 8); }
+        if (A.rocks.length) MV().seen('roofFall', A.rocks);
         if (A.rocks.length) G.sfx.stoneGrind(A.rocks[0], 0.5);
         E.all(e, tgt, (o) => { for (const q of A.rocks) if (inRing(o, q, RR)) { hitP(e, o, e.dmg * 0.6, 'aoe'); break; } });
       }
@@ -194,10 +195,7 @@
       if (inWind) return STAND;
       if (!A.done) {
         A.done = true; e.atk = 1;
-        for (const [a, b] of A.lines) for (let k = 1; k <= 3; k++) G.fx.dust(a.clone().lerp(b, k / 3), V(0, 1, 0), 0x6a5a48, 3);
-        // (the cracks themselves: the floor's own stone broken up along all three, one after the other from the pick)
-        const pts = []; for (let k = 1.1; k < LEN; k += 0.62) for (const [a, b] of A.lines) if (k < a.distanceTo(b)) pts.push(a.clone().lerp(b, k / a.distanceTo(b)));
-        if (pts.length) G.vfx.spikes(pts, { kind: 'rock', r: 0.45, h: 0.55, n: 2, dur: 0.6, step: 0.004 });
+        MV().seen('pickCracks', A.lines, LEN);
         G.sfx.impact(e.pos, 'stone'); G.sfx.stoneGrind(e.pos, 0.3);
         E.all(e, tgt, (t) => { for (const [a, b] of A.lines) if (inStrip(t.pos, a, b, 0.75) && Math.abs(t.pos.y - a.y) < 1.5 && E.reaches(e, t)) { hitP(e, t, e.dmg, 'melee'); slowP(t, 2); break; } });
       }
@@ -254,7 +252,7 @@
       if (inWind) { e.atk = 0.2; return STAND; }   // (atk: the tail cocked, then how far the lash has gone - fieldfoes_beasts.js)
       if (!A.done) {
         A.done = true; G.sfx.whoosh(0.3, 1.0);
-        G.fx.sparks(A.b.clone().setY(A.b.y + 0.3), V(0, 1, 0), 5, 0xd090ff, 3);
+        MV().mirror(() => G.fx.sparks(A.b.clone().setY(A.b.y + 0.3), V(0, 1, 0), 5, 0xd090ff, 3));
         E.all(e, tgt, (t) => { if (inStrip(t.pos, A.a, A.b, 0.8) && t.pos.y - A.a.y < 2 && t.pos.y - A.a.y > -1 && E.reaches(e, t)) { hitP(e, t, e.dmg, 'melee'); slowP(t, 1.5); } });
       }
       e.atk = 0.9 - 0.25 * Math.min(1, (A.t - A.wind) / 0.4);
@@ -304,7 +302,7 @@
           if (!A.pd) A.pd = V(dir.x, 0, dir.z);
           P.pullDir = A.pd; P.pullSpd = SP; P.pullT = 0.12; P.dragT = 0.12;
           S.pin = gone < SP * dt * 0.3 && S.ht > 0.08 ? S.pin + dt : 0;
-          if (S.pin > 0.1) { S.done = true; hitP(e, o, e.dmg * 1.3, 'melee'); P.addShake && P.addShake(0.35); G.sfx.impact(o.pos, 'metal'); G.fx.dust(V(fx, e.pos.y + 1, fz), V(0, 1, 0), 0x6a6050, 6); }
+          if (S.pin > 0.1) { S.done = true; hitP(e, o, e.dmg * 1.3, 'melee'); MV().shake(0.35); G.sfx.impact(o.pos, 'metal'); MV().mirror(() => G.fx.dust(V(fx, e.pos.y + 1, fz), V(0, 1, 0), 0x6a6050, 6)); }
           else if (along > e.radius + 2.2) S.held = false;
         }
         if (!S.done && over) last(o, S);
@@ -330,7 +328,7 @@
       e.atk = Math.min(1, t / 0.15); e.yaw = A.y0 - 0.6 + Math.min(1, t / 0.3) * Math.PI * 2;
       if (!A.done) {
         A.done = true; G.sfx.whoosh(0.4, 0.9);
-        G.vfx.nova(A.c.clone(), R, 0.15, { style: 'shock', dome: false, ground: 0xb03028, walls: 1.1 });
+        MV().mirror(() => G.vfx.nova(A.c.clone(), R, 0.15, { style: 'shock', dome: false, ground: 0xb03028, walls: 1.1 }));
         E.all(e, tgt, (o) => { if (inRing(o, A.c, R, 1.6) && E.reaches(e, o)) { hitP(e, o, e.dmg * 0.9, 'melee'); const dx = o.pos.x - A.c.x, dz = o.pos.z - A.c.z, l = Math.hypot(dx, dz) || 1; knock(o, dx / l, dz / l, 6, 3); } });
       }
       if (t > 0.45) endA(e);
@@ -361,7 +359,7 @@
         A.ph = 'leap'; A.lt = A.t;
         const dx = A.c.x - e.pos.x, dz = A.c.z - e.pos.z, l = Math.hypot(dx, dz) || 1, sp = Math.min(11, l / 0.35);
         e.vel.x = dx / l * sp; e.vel.z = dz / l * sp; e.leapUp(5);
-        G.fx.dust(e.pos.clone(), V(0, 1, 0), 0x8ab0a8, 8); G.sfx.monster(e.pos, 'slosh', 1.0, 1);
+        MV().mirror(() => G.fx.dust(e.pos.clone(), V(0, 1, 0), 0x8ab0a8, 8)); G.sfx.monster(e.pos, 'slosh', 1.0, 1);
       }
       e.atk = 1;
       E.all(e, tgt, (t) => { if (!E.had(A, t) && inRing(t, A.c, R + 0.2) && Math.hypot(t.pos.x - e.pos.x, t.pos.z - e.pos.z) < e.radius + 1.2 && E.reaches(e, t)) { E.got(A, t); hitP(e, t, e.dmg); } }, { A, r: e.radius + 1.2 });
@@ -488,7 +486,7 @@
       if (!A.done && t >= FLY) {
         A.done = true;
         for (const q of A.spots) {
-          G.vfx.nova(q.clone(), R, 0.12, { style: 'fire', dome: false, ground: 0xff7030, walls: 1.1 });
+          MV().mirror(() => G.vfx.nova(q.clone(), R, 0.12, { style: 'fire', dome: false, ground: 0xff7030, walls: 1.1 }));
           C().zone(q.clone(), R * 0.85, 3, 'fire', e.dmg * 0.25, { enemy: true, elem: 'fire' });
           E.all(e, tgt, (o) => { if (!E.had(A, o) && inRing(o, q, R) && E.openAt(q, o)) { E.got(A, o); hitP(e, o, e.dmg, 'aoe'); } });
         }
@@ -510,7 +508,7 @@
       const t = A.t - A.wind;
       if (!A.done) {
         A.done = true; e.atk = 1;
-        G.fx.sparks(A.c.clone().setY(A.c.y + 0.3), V(0, 1, 0), 14, 0xffa040, 5); G.fx.ring(A.c.clone().setY(A.c.y + 0.08), R, 0xff7a28, 0.35); G.sfx.fire(A.c, false); G.sfx.whoosh(0.3, 0.6);
+        MV().seen('cinders', A.c, R); G.sfx.fire(A.c, false); G.sfx.whoosh(0.3, 0.6);
         C().zone(A.c.clone(), 1.6, 2, 'fire', e.dmg * 0.2, { enemy: true, elem: 'fire' });
         E.all(e, tgt, (o) => { if (inRing(o, A.c, R, 1.6) && E.openAt(A.c, o)) hitP(e, o, e.dmg * 0.8, 'melee'); });
       }

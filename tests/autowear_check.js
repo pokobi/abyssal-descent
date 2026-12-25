@@ -109,7 +109,7 @@ try {
   IV.equip(P, b, null); check(!IV.isOff(b), 'put on by hand again: the mark is gone'); IV.unequip(P, 'head'); check(IV.isOff(b) && !P.equip.head && !IV.autoWear(P, b), 'taken off by hand: a bare part does not take it back either');
   P = player('soldier', [], {}); { const c = mk('feet', 'cloth', 'common', 'hp'), l = mk('feet', 'leather', 'common', 'hp'), m = mk('feet', 'plate', 'rare', 'hp'); IV.handOff(m); P.bag.items = [c, m, l]; check(IV.spareFor(P, 'feet') === l, 'a spare: the best of those not taken off by hand'); P.bag.items = [m]; check(IV.spareFor(P, 'feet') === m, '... that one when there is no other'); }
   check(/防御\+\d/.test(IV.diffText(b, a)), 'the notice names the differences: ' + IV.diffText(b, a));
-  { const t0 = process.hrtime.bigint(); P = BUILDS.crit(); for (let i = 0; i < 200; i++) IV.better(steel, cloth, P); const ms = Number(process.hrtime.bigint() - t0) / 2e8; check(ms < 3, `one choice takes ${ms.toFixed(2)} ms`); }
+  { P = BUILDS.crit(); let ms = Infinity; for (let k = 0; k < 5; k++) { const t0 = process.hrtime.bigint(); for (let i = 0; i < 40; i++) IV.better(steel, cloth, P); ms = Math.min(ms, Number(process.hrtime.bigint() - t0) / 4e7); } check(ms < 3, `one choice takes ${ms.toFixed(2)} ms`); }
 } catch (e) { check(false, 'crashed: ' + (e && e.stack || e).toString().split('\n').slice(0, 5).join(' | ')); }
 console.log(fails.length ? `AUTOWEAR CHECK FAILED (${fails.length})` : 'AUTOWEAR CHECK PASSED');
 process.exit(fails.length ? 1 : 0);

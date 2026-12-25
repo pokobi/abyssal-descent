@@ -272,6 +272,12 @@
       fpMine.s.forEach((s, i) => { const h = K.fpHash(s); if (left.has(h)) go.push(i + ':' + s); });
       console.error('coop: world differs, area ' + m.n + ' (host ' + m.nh + ' / guest ' + fpMine.s.length + ') host only [' + m.ho.map((r) => r[0] + ':' + r[1]).join(' ; ') + '] guest only [' + go.join(' ; ') + ']');
     };
+    if (G.FoeMoves) {
+      const MV = G.FoeMoves;
+      MV.heard = (p, r) => !K.live || P.pos.distanceTo(p) < (r || 22);
+      MV.isMe = (id) => !K.live || id === K.id;
+      MV.where = (id) => { const rp = id === K.id ? P : K.players.get(id); return rp ? rp.pos : null; };
+    }
     // ---------------- foes ----------------
     function repUpdate(dt) {
       if (this.dying) return this.updateDeath(dt);
@@ -298,6 +304,7 @@
       if (this.getUp) E.riseEnd(this);
       if (this._gw) { const g = this._gw, D = G.Depth; g.t += dt; if (P.dead || g.t >= 1) { if (!P.dead) D.gravSnap(this, P.chestPos()); D.gravEnd(this, g); this._gw = null; } else D.gravFrame(this, g); }
       this.animate(dt);
+      if (G.FoeMoves) G.FoeMoves.lasting(this, dt); // (what its attack goes on showing: a stream of fire, a ray, the dust behind it)
       this.updateHits();
     }
     // The host's statuses are what a foe really has: they are shown from its snapshots (and tick there). A status you put on it yourself shows at once and is
@@ -605,7 +612,7 @@
       if (o.dp && !(BS.active && BS.active.holes && BS.active.holes.length)) { P.pos.x += o.dp[0]; P.pos.y += o.dp[1]; P.pos.z += o.dp[2]; G.world.depenetrate(P.pos, P.hw, P.height); }
     };
     const wrapNet = (fn) => { net = true; try { fn(); } finally { net = false; } };
-    K.handlers.pj = function (m) { const o = K.unplain(m.o); if (!o.pos || !o.vel) return; if (o.explode) o.info = { pjx: 1, elem: o.xel }; wrapNet(() => C.spawnProjectile(o)); };
+    K.handlers.pj = function (m) { const o = K.unplain(m.o); if (!o.pos || !o.vel) return; if (o.explode) o.info = { pjx: 1, elem: o.xel }; if (o.lands) E.landing(o); wrapNet(() => C.spawnProjectile(o)); };
     K.handlers.zn = function (m) { const [p, r, dur, kind, dps] = m.a; wrapNet(() => C.zone(V(...p), r, dur, kind, dps, K.unplain(m.o))); };
     K.handlers.bm = function (m) {
       const [p, r, dmg] = m.a, o = K.unplain(m.o);

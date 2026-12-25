@@ -140,10 +140,12 @@ const PORT = +process.env.COOP_PORT || 9981;
       const it = await at('#inv-ui .iv-bagwrap .iv-it');
       check(!!it, 'a thing lies in the bag to carry');
       if (it) {
-        await rt('touchStart', [[75, it[0], it[1]]]); await rt('touchMove', [[75, it[0] + 30, it[1] + 10]]); await sleep(100);
-        const held = await p.eval('!!document.querySelector(".iv-ghost")');
-        await rt('touchCancel', []); await sleep(200);
-        check(held && await p.eval('!document.querySelector(".iv-ghost")'), 'a carry whose touch is cancelled is put back, its ghost gone');
+        await rt('touchStart', [[75, it[0], it[1]]]); await rt('touchMove', [[75, it[0] + 30, it[1] + 10]]); 
+        // (waited for, up to 3 s each: a busy machine's page is late with a touch)
+        const held = await p.until('!!document.querySelector(".iv-ghost")', 3000).then(() => true, () => false);
+        await rt('touchCancel', []);
+        const gone = held && await p.until('!document.querySelector(".iv-ghost")', 3000).then(() => true, () => false);
+        check(held && gone, 'a carry whose touch is cancelled is put back, its ghost gone' + (!held ? ' - never taken up: no ghost in 3 s' : !gone ? ' - its ghost still there 3 s after' : ''));
         check(await tapX(76), 'and the close button still closes the bag after it');
         // a finger already down elsewhere lifting while another carries: the thing stays carried (it used to be let go where that finger was)
         // (pointer events made here: the touch protocol lifts all fingers at once)

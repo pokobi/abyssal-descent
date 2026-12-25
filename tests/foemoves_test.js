@@ -61,7 +61,8 @@ function setup() {
         // (up out of the floor beside you: you have stepped away from it)
         if (!r.begun && def.plan === 'worm' && !e.burrowed && D > 5 && e.pos.distanceTo(P.pos) < 5.2) P.pos.copy(FT.q.p);
         if (!r.begun) { if (!s.force) { r.begun = true; r.at = D; } else if (i > (D > 5 ? 600 : 75)) break; else { P.hp = P.stats.maxHp; continue; } }
-        if (what === 'break' && s.chg && A && A.t > 0.4) { C.damageEnemy(e, e.maxHp * 0.25 + (e.shield || 0), { src: 'bullet', proc: true, noBuffs: true, silent: true, pos: e.centerPos(), armorPierce: true }); what = ''; }
+        // (past the shield, armorPierce: a quarter of its health and no more, a crit half as much again - the shield's worth on top felled one in twenty)
+        if (what === 'break' && s.chg && A && A.t > 0.4) { C.damageEnemy(e, e.maxHp * 0.25, { src: 'bullet', proc: true, noBuffs: true, silent: true, pos: e.centerPos(), armorPierce: true }); what = ''; if (!e.alive) r.killed = true; }
         if (r.begun && A && A.marks && A.marks.length) own = A.marks.slice();
         if (s.reel > 0 && !r.broken) { r.broken = true; r.marks = left(own); }
         if ((!A && !s.i) || !e.alive) { if (!e.alive) r.fell = true; r.over = true; e.atkCd = 1e9; r.t = i / 60; break; }
@@ -121,7 +122,7 @@ function setup() {
           const r = JSON.parse(await p.eval(`JSON.stringify(FT.go('${id}', '${m}', 'run'))`)); n++;
           check(r.begun, ` ${id} ${m}: begins when it can`); if (!r.begun) { if (r.errs.length) console.log(r.errs[0]); continue; }
           check(r.over, ` ${id} ${m}: comes to its end`); check(!r.errs.length, ` ${id} ${m}: no error ${r.errs[0] || ''}`); check(!r.marks, ` ${id} ${m}: no warning left on the floor (${r.marks})`);
-          if (charge && !VARS) { const b = JSON.parse(await p.eval(`JSON.stringify(FT.go('${id}', '${m}', 'break'))`)); check(b.broken && !b.errs.length && !b.marks, ` ${id} ${m}: a hard blow breaks it off ${JSON.stringify(b)}`); }
+          if (charge && !VARS) { const b = JSON.parse(await p.eval(`JSON.stringify(FT.go('${id}', '${m}', 'break'))`)); check(!b.killed, ` ${id} ${m}: a blow of a quarter of its health does not fell it ${JSON.stringify(b)}`); if (!b.killed) check(b.broken && !b.errs.length && !b.marks, ` ${id} ${m}: a hard blow breaks it off ${JSON.stringify(b)}`); }
         }
         if (VARS) { const f = JSON.parse(await p.eval(`JSON.stringify(FT.fall('${id}'))`)); check(f.down && f.gone && f.up === revive && !f.errs.length, ` ${id} ${name}: falls${revive ? ', gets up once and falls' : ''} and is gone ${JSON.stringify(f)}`); }
       }

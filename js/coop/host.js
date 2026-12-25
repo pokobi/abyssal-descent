@@ -152,16 +152,35 @@
         try { return oh0.apply(this, arguments); } finally { P.pos.copy(p0); }
       };
     }
+    // fn: a blow looked at for the guest rp. One that is jumped (y: over what height, or K.hopY put on by fn itself) goes with the word that says how
+    // high, and so do the throw and the slow it leaves, as a guardian's shock does (round, below): whoever is over it on their own page is let be
+    const hopped = (rp, fn, y) => {
+      const x = P.vel.x, vy = P.vel.y, z = P.vel.z, sl = P.st.slow; let j; K.hopY = y === undefined ? undefined : r2(y);
+      try { fn(); } finally { j = K.hopY; K.hopY = undefined; }
+      if (j === undefined) return;
+      const v = [r2(P.vel.x - x), r2(P.vel.y - vy), r2(P.vel.z - z)], s = P.st.slow; P.vel.set(x, vy, z); P.st.slow = sl; if (K.ghost) return;
+      if (v[0] || v[1] || v[2]) K.send({ t: 'kick', v, q: oweFx(rp, { v }), j }, rp.id);
+      if (s > sl) K.send({ t: 'pfx', o: { slow: s }, j }, rp.id);
+    };
     // a foe's move that may catch more than the one it goes for (foemoves.js MV.each): everyone else is looked at where they stand, each hurt as
     // their own page takes a blow. (During a guest's turn the host itself, and the other guests, once the host is itself again)
     if (G.FoeMoves) {
       const MV = G.FoeMoves, each0 = MV.each, low0 = MV.low, shake0 = MV.shake;
       MV.shake = (v) => { if (!K.swap) shake0(v); };
+      // (what a blow shows is seen from where the host is, whoever it is aimed at)
+      MV.at = () => (K.swap ? tv0 : P.pos);
+      MV.heard = (p, r) => !K.live || MV.at().distanceTo(p) < (r || 22);
+      MV.isMe = (id) => !K.live || !id;
+      MV.aloud = (fn) => { if (!K.live) return fn(); K.ownS = (K.ownS || 0) + 1; try { return fn(); } finally { K.ownS--; } };
+      // (a move that is jumped asks whether whoever it looks at is over it, H.over: at a guest who was not when last heard of, how high that is goes with the blow)
+      const over0 = MV.H.over; let each = false;
+      MV.H.over = (t, y) => { const o = over0(t, y); if (!o && each && K.swap && t.isPlayer) K.hopY = r2(y + MV.H.OVER); return o; };
       const mine = (who) => Object.assign(MV.me(), { who }); // (who: that nobody is taken for the one beside them, MV.once)
       MV.low = () => (K.swap ? !!K.swap.cr : low0());
       MV.who = () => (K.swap ? K.swap.id : 0);
-      MV.each = function (tgt, fn) {
-        if (!K.live) return each0(tgt, fn);
+      MV.each = function (tgt, fn0) {
+        if (!K.live) return each0(tgt, fn0);
+        const fn = (t) => { if (!K.swap || !t.isPlayer) return fn0(t); const e0 = each; each = true; try { hopped(K.swap, () => fn0(t)); } finally { each = e0; } };
         const sw = K.swap;
         if (tgt.isPlayer) tgt.who = sw ? sw.id : 0;
         fn(tgt); if (!tgt.isPlayer && (sw || (!P.dead && !hostSafe()))) fn(mine(sw ? sw.id : 0));
@@ -182,14 +201,10 @@
       };
       E.got = (A, t, k) => { got0(A, t, k); if (lead) A[k || 'hit'] = true; };
       const mine = (id) => ({ pos: P.pos, eye: P.chestPos(), vel: P.vel, invisible: false, isPlayer: true, who: id });
-      // (one that is jumped, at a guest: with the word that says how high, and so are the throw and the slow it leaves, as a guardian's shock is - round, below)
+      // (one that is jumped, at a guest: with the word that says how high - hopped, above)
       const look = (fn, t, o) => {
         const rp = K.swap, y = rp && t.isPlayer && o && o.low ? o.low(t) : undefined; if (y === undefined) return fn(t);
-        const x = P.vel.x, vy = P.vel.y, z = P.vel.z, sl = P.st.slow, j = r2(y); K.hopY = j;
-        try { fn(t); } finally { K.hopY = undefined; }
-        const v = [r2(P.vel.x - x), r2(P.vel.y - vy), r2(P.vel.z - z)], s = P.st.slow; P.vel.set(x, vy, z); P.st.slow = sl; if (K.ghost) return;
-        if (v[0] || v[1] || v[2]) K.send({ t: 'kick', v, q: oweFx(rp, { v }), j }, rp.id);
-        if (s > sl) K.send({ t: 'pfx', o: { slow: s }, j }, rp.id);
+        hopped(rp, () => fn(t), y);
       };
       E.all = function (e, tgt, fn, o) {
         if (!E.many() || e.ally) return all0(e, tgt, fn, o);

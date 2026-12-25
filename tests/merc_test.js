@@ -104,11 +104,14 @@ const FLAT = process.argv[2] || 'grave', TALL = process.argv[3] || 'foundry', AL
       const a = __hire('mage'); for (const el of ['fire', 'poison', 'frost', 'shock']) a.hurt(0.1, el); out.four = G.PStatus.marks(G.PStatus.pack(a.st)).map((q) => q.k).join(); a.hurt(1e9, 'fire'); out.fell = [a.down > 0, G.PStatus.pack(a.st)]; a.hurt(1, 'fire'); a.lay('slow', 3); out.still = G.PStatus.pack(a.st); return out;`);
     check(Math.abs(S1.s1 - 0.7) < 0.03 && Math.abs(S1.s3 - 0.5) < 0.03 && Math.abs(S1.sh - S1.run) < 0.03, `slowed as you are, at a walk under a shock (${JSON.stringify(S1)})`);
     check(S1.four === 'burn,poison,shock,slow' && S1.fell[0] && S1.fell[1] === 0 && S1.still === 0, 'four at once; none of it left when it falls, none laid on it as it lies');
-    // ---- a foe of each element, let loose on it, you out of the way
+    // ---- a foe of each element, let loose on it, you out of the way. The spider's slow is its web's, and near by it leaps as often as it spits: none
+    // spat of its own accord in 12 s, one is asked of it. A web that flew and slowed nothing is a fault
     for (const [id, el] of [['hound_fire', 'burn'], ['hound_venom', 'poison'], ['hound_frost', 'slow'], ['hound_storm', 'shock'], ['spider_venom', 'slow']]) {
-      const r = await J(`const P = G.player, C = G.combat, R2 = G.Rooms2; __bare(); const a = __hire('shield'); const f = __spot(24, 60) || P.pos.clone(), e = G.enemies.spawn(G.ENEMY_BY_ID.${id}, 5, a.ent.pos.clone().add(new THREE.Vector3(3, 0, 1)), { noSplit: true }); e.maxHp = e.hp = 1e9; let got = 0, t = 0;
-        for (; t < 12 && !got; t += 0.1) { __run(0.1, () => { P.pos.copy(f); P.vel.set(0, 0, 0); a.ent.pos.copy(__home); a.hp = 500; }); if (a.st.${el} > 0) got = +t.toFixed(1); } const you = G.PStatus.pack(P.st); __bare(); P.pos.copy(__home); return { got, you };`);
-      check(r.got > 0 && !r.you, `${id}: ${el} on it after ${r.got} s, none on you`);
+      const r = await J(`const P = G.player, C = G.combat, R2 = G.Rooms2; __bare(); const a = __hire('shield'); const f = __spot(24, 60) || P.pos.clone(), e = G.enemies.spawn(G.ENEMY_BY_ID.${id}, 5, a.ent.pos.clone().add(new THREE.Vector3(3, 0, 1)), { noSplit: true }); e.maxHp = e.hp = 1e9; let got = 0, t = 0, webs = 0, asked = false; const web = ${id.startsWith('spider')}, sp = C.spawnProjectile;
+        C.spawnProjectile = function (o) { if (o.kind === 'web' && o.owner === 'enemy') webs++; return sp.apply(this, arguments); };
+        for (; t < 20 && !got; t += 0.1) { if (t > 12) { if (!web || (webs && !asked && t > 13.5)) break; if ((!webs || asked) && e._mv && !e.attackState) { asked = true; e._mv.force = 'web'; } }
+          __run(0.1, () => { P.pos.copy(f); P.vel.set(0, 0, 0); a.ent.pos.copy(__home); a.hp = 500; }); if (a.st.${el} > 0) got = +t.toFixed(1); } C.spawnProjectile = sp; const you = G.PStatus.pack(P.st); __bare(); P.pos.copy(__home); return { got, you, webs, asked };`);
+      check(r.got > 0 && !r.you, `${id}: ${el} on it after ${r.got} s, none on you${id.startsWith('spider') ? ` (webs spat: ${r.webs}${r.asked ? ', asked for' : ''})` : ''}`);
     }
     // ---- the foes' fields
     const F = await J(`const P = G.player, C = G.combat, R2 = G.Rooms2, w = __way, H = __home, out = {};

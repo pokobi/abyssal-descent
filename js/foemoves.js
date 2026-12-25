@@ -43,6 +43,7 @@
 
   // ------------------------------------------------ set by the shared game (its host.js, sync.js)
   MV.mirror = (fn) => fn();      // what fn shows is shown to the others too
+  MV.aloud = (fn) => fn();       // what fn sounds is heard by the others too (a foe's own turn is as it is)
   MV.net = null;                 // sends to the others
   MV.most = () => 1;             // how many may gather at once
   MV.low = () => G.player.crouching || G.player.sliding;
@@ -53,6 +54,12 @@
   const me = () => { const P = G.player; return { pos: P.pos, eye: P.chestPos(), vel: P.vel, invisible: false, isPlayer: true }; };
   MV.me = me;
   MV.shake = (v) => { const P = G.player; if (P.addShake) P.addShake(v); };   // the screen of the one struck
+  // where this page's own player is, and whether what happens at p is near enough to them to be felt or heard at all (r: how near). Alone
+  // it always is: a foe is never far from the one it strikes at
+  MV.at = () => G.player.pos;
+  MV.heard = () => true;
+  MV.where = () => null;         // where the player of that number is seen
+  MV.isMe = () => true;          // whether the player of that number (MV.who) is this page's own
   // fn(t) for the one it goes for and then for everyone else a blow may catch (fn only looks whether t is caught, and hurts)
   MV.each = (tgt, fn) => { fn(tgt); if (!tgt.isPlayer && !G.player.dead && !(G.Arrival && G.Arrival.safe())) fn(me()); };
 
@@ -170,12 +177,14 @@
     if (tgt.sheltered) { drop(A); return true; }   // (nobody out there to be struck: as its own turn is let go of then, enemies.js target)
     e.attackState = A; e.tele = null; s.mid = A.mid;
     try {
-      if (A.kind !== 'mv') old(e, A, dt, tgt, toT, d);
+      if (A.kind !== 'mv') MV.aloud(() => old(e, A, dt, tgt, toT, d));
       else { A.t += dt; if (A.t >= A.wind) { A.on = true; A.s = A.t - A.wind; } MV.mirror(() => A.m.update(e, A, dt, tgt, toT, d, !A.on)); }
       return e.attackState !== A;
     } finally { OWN.forEach((k, i) => { e[k] = own[i]; }); s.mid = mid; if (!e.alive) e.hp = hp; }
   }
   const eall0 = E.update, clear0 = E.clear;
+  const LATE = [];   // [{ t, T, fn(dt) }]: small things that go on for a while on this page, on the foes' clock
+  MV.goOn = (T, fn) => { LATE.push({ t: 0, T, fn }); };
   E.update = function (dt) {
     const r = eall0.apply(this, arguments);
     for (let i = AWAY.length - 1; i >= 0; i--) {
@@ -183,9 +192,10 @@
       try { over = MV.toward(e, () => G.Blame.as(e, () => onward(e, A, dt * G.game.enemyTimeScale))); } catch (err) { console.error(err); }
       if (over) { const j = AWAY.findIndex((o) => o.A === A); if (j >= 0) AWAY.splice(j, 1); }
     }
+    for (let i = LATE.length - 1; i >= 0; i--) { const o = LATE[i], n = dt * G.game.enemyTimeScale; o.t += n; if (o.t >= o.T) LATE.splice(i, 1); else o.fn(n); }
     return r;
   };
-  E.clear = function () { const r = clear0.apply(this, arguments); for (const o of AWAY) MV.wipe(o.A.marks); AWAY.length = 0; return r; };
+  E.clear = function () { const r = clear0.apply(this, arguments); for (const o of AWAY) MV.wipe(o.A.marks); AWAY.length = LATE.length = 0; return r; };
   // held by ice or by the foot: it is over, as a stun ends it, whether it had struck by then or not. What was still to come of it (the
   // rest of a charge, a second blow) would come once it is free again, long after its mark has run out, with nothing to warn of it
   function held(e, A) {
@@ -294,12 +304,28 @@
     if (m && m.glow) for (let i = 0; i < 14; i++) { const a = Math.random() * 6.283, k = R(2, 5); G.fx.add.spawn(c.x, c.y + R(-0.3, 0.4) * e.height * 0.5, c.z, Math.cos(a) * k, R(0, 2.5), Math.sin(a) * k, R(0.25, 0.5), 0.07, 0.01, q.r, q.g, q.b, 0.8, 6, 1); }
   };
   const _c = new THREE.Color();
-  // for the others: [the move, its part, the time since that part began, the wind-up's length, [[buff, time left] ...]], 0 when there is nothing
+  // What an old attack goes on showing for as long as it lasts (a stream of fire, a ray, a chain on its way out, the dust behind a charge). The page
+  // that works the attack out draws it in the attack's own code; every other page draws the like of it, by the move's id, for as long as the row
+  // below says that it is on - so nothing of it is left once the foe is down, held or broken off. MV.C[id]:
+  //   row(e, A)        a few numbers the others need for it ([]: none), null while there is nothing of it to be seen
+  //   fx(e, a, dt, o)  a frame of it there. a: those numbers; o: kept while it lasts, o.t the time since it began. far: seen from any distance
+  MV.C = {};
+  const HUSH = 500;   // (ms without a word of that foe: the line is slow or cut, and it is let be)
+  const goesOn = (e, s) => { const A = s && s.A, c = A && A.kind !== 'mv' && A === e.attackState ? MV.C[A.mid] : null, a = c ? c.row(e, A) : null; return a ? [A.mid, ...a.map(r2)] : null; };
+  MV.lasting = function (e, dt) {
+    const far = e.pos.distanceTo(G.camera.position) > 60, s = e._mv, o = s && s.on;
+    if (e.burrowed && !far) MV.C.burrow.fx(e, [], dt);
+    if (!o || performance.now() - o.at > HUSH || e.st.frozen > 0) return;
+    const c = MV.C[o.k]; if (c && !(far && !c.far)) { o.t += dt; c.fx(e, o.a, dt, o); }
+  };
+  // for the others: [the move, its part, the time since that part began, the wind-up's length, [[buff, time left] ...], [what goes on being seen of
+  // it, its numbers ...] if there is any], 0 when there is nothing
   const r2 = (v) => Math.round(v * 100) / 100;
-  MV.row = function (e) { const s = e._mv; if (!s || !(s.i || s.buffs.length)) return 0; return [s.i, s.ph, r2(s.pt), r2(s.w), s.buffs.length ? s.buffs.map((b) => [b.k, b.t === Infinity ? -1 : r2(b.t)]) : 0]; };
+  MV.row = function (e) { const s = e._mv, c = goesOn(e, s); if (!s || !(s.i || s.buffs.length || c)) return 0; const r = [s.i, s.ph, r2(s.pt), r2(s.w), s.buffs.length ? s.buffs.map((b) => [b.k, b.t === Infinity ? -1 : r2(b.t)]) : 0]; if (c) r.push(c); return r; };
   MV.fromRow = function (e, r) {
     if (!r && !e._mv) return;
-    const s = st(e), [i, ph, pt, w, bf] = r || [0, 0, 0, 0, 0];
+    const s = st(e), [i, ph, pt, w, bf, c] = r || [0, 0, 0, 0, 0];
+    if (!Array.isArray(c)) s.on = null; else { if (!s.on || s.on.k !== c[0]) s.on = { k: c[0], t: 0 }; s.on.a = c.slice(1); s.on.at = performance.now(); }
     if (i !== s.i || ph !== s.ph || (i && pt < s.pt - 0.6)) go(e, i, ph, w);
     if (i && Math.abs(pt - s.pt) > 0.15) s.pt = pt;
     const L = bf || [];
@@ -365,10 +391,15 @@
   };
 
   // ------------------------------------------------ pictures and sounds of their own, on every screen (the shared game's fxsync.js sends these two)
-  G.vfx.foeMove = function (name, ...a) { const f = MV.V[name]; if (f) f(...a); };
+  let mute = false;
+  G.vfx.foeMove = function (name, ...a) { const f = MV.V[name]; if (f && !mute) f(...a); };
   G.sfx.foeMove = function (name, pos, ...a) { const f = MV.S[name]; if (f) G.sfx.named('foe:' + name, pos, a, f); };
   MV.show = (name, ...a) => G.vfx.foeMove(name, ...a);
   MV.sound = (name, pos, ...a) => G.sfx.foeMove(name, pos, ...a);
+  // what an old attack shows as it strikes, all of it under one name (foemoves_a.js): here and on every other screen. (tell: on the others only, for
+  // what this page draws by itself, frame by frame)
+  MV.seen = (name, ...a) => MV.mirror(() => MV.show(name, ...a));
+  MV.tell = (name, ...a) => { mute = true; try { MV.seen(name, ...a); } finally { mute = false; } };
 
   // ------------------------------------------------ shared pieces
   const H = (MV.H = { hitP: FF.hitP });
@@ -394,7 +425,8 @@
   H.inLane = (t, a, b, hw, up) => H.side(t.pos, a, b) < hw + 0.3 && t.pos.y - a.y < (up === undefined ? 1.8 : up) && t.pos.y - a.y > -1.5;
   H.inFan = (t, p, yaw, R, half, up) => { const x = t.pos.x - p.x, z = t.pos.z - p.z, d = Math.hypot(x, z); return d < R + 0.3 && (d < 0.7 || Math.abs(U.wrapAngle(Math.atan2(x, z) - yaw)) < half) && Math.abs(t.pos.y - p.y) < (up === undefined ? 1.9 : up); };
   // jumped clear of what runs along the floor (y: the floor's height); crouched under what comes at the height of a head
-  H.over = (t, y) => t.pos.y - y > 0.45;
+  H.OVER = 0.45;
+  H.over = (t, y) => t.pos.y - y > H.OVER;
   H.under = (t) => t.isPlayer && MV.low(t);
   // k times its blow. o: src ('melee'), from (where it came from), knock, up, slow (s), burn
   H.hit = (e, t, k, o) => {

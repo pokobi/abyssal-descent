@@ -530,7 +530,7 @@
   };
   const drop = (o) => { o.on = false; o.g.visible = false; };
   const _up = V(0, 1, 0), _d = V();
-  const nearShake = (p, k) => { const P = Pl(); if (P && P.addShake) P.addShake(Math.max(0, k - P.pos.distanceTo(p) * 0.05)); };
+  const nearShake = (p, k) => { const P = Pl(); if (P && P.addShake) P.addShake(Math.max(0, k - G.FoeMoves.at().distanceTo(p) * 0.05)); };
   // each: its arguments are plain (arrays for points), so a guest makes the same from what the host sent
   const FXS = {
     bw(p) { G.fx.dust(v3(p), V(0, 0.6, 0), 0xb8ae98, 8); },

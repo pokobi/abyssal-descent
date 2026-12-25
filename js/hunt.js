@@ -460,18 +460,20 @@
   H.hop = (b) => (b.J.anim ? b.hYbase : b.hY) || 0;
   // come down in the middle of something that stands on its floor (a blink into a barrel): out by its nearest side. Its own steps push it
   // off what it touches from outside only (bosses.js groundMove), so it stood in there for the rest of its moves (hunt_boss_test, 2026-12-22)
+  // Closer to its side than WEDGE it stands half in it as well: nothing pushes it off while it stands there for a move
+  const WEDGE = 0.3;
   function unwedge(b) {
     // (over it in a hop of its own: it goes on)
     const w = G.world, p = b.pos, y = b.hu.fy || 0; if (p.y - y > 0.3 || H.hop(b) > 0.3 || hidden(b)) return;
-    for (const c of w.query(p.x - 0.05, y + 0.9, p.z - 0.05, p.x + 0.05, y + 1.6, p.z + 0.05)) {
-      const r = BS.radiusOf(b), W = [[c.x0 - r, p.z], [c.x1 + r, p.z], [p.x, c.z0 - r], [p.x, c.z1 + r]]
-        .filter((q) => H.inside(b, q[0], q[1]) && !w.query(q[0] - 0.05, y + 0.9, q[1] - 0.05, q[0] + 0.05, y + 1.6, q[1] + 0.05).length)
-        .sort((m, n) => Math.hypot(m[0] - p.x, m[1] - p.z) - Math.hypot(n[0] - p.x, n[1] - p.z))[0];
-      if (!W) return;
-      p.x = W[0]; p.z = W[1]; if (b.hu) { b.hu.lx = p.x; b.hu.lz = p.z; }
-      if (b.root) { b.root.position.x = p.x; b.root.position.z = p.z; b.updateHits(); }
-      return;
-    }
+    const at = (x, z) => w.query(x - WEDGE, y + 0.9, z - WEDGE, x + WEDGE, y + 1.6, z + WEDGE), L = at(p.x, p.z); if (!L.length) return;
+    const r = Math.max(BS.radiusOf(b), WEDGE + 0.05); let W = null, bd = 1e9;
+    const look = (x, z) => { const d = Math.hypot(x - p.x, z - p.z); if (d < bd && H.inside(b, x, z) && !at(x, z).length) { bd = d; W = [x, z]; } };
+    for (const c of L) { look(c.x0 - r, p.z); look(c.x1 + r, p.z); look(p.x, c.z0 - r); look(p.x, c.z1 + r); }
+    // (no side of it open - a corner, things that stand close together: the nearest open place round it)
+    for (let d = 0.4; !W && d <= 4; d += 0.4) for (let i = 0; i < 16; i++) look(p.x + Math.sin(i * PI4 / 2) * d, p.z + Math.cos(i * PI4 / 2) * d);
+    if (!W) return;
+    p.x = W[0]; p.z = W[1]; if (b.hu) { b.hu.lx = p.x; b.hu.lz = p.z; }
+    if (b.root) { b.root.position.x = p.x; b.root.position.z = p.z; b.updateHits(); }
   }
   // kept on its floor: what took it off (a leap, a blink) leaves it at the floor's edge on the way back to its middle; a step off it is
   // not taken (the edge stops a charge as a wall would: its own move asks)

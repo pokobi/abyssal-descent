@@ -62,6 +62,7 @@ function dealt() {
     await g.booted(); await g.until('window.G && G.Coop && G.Coop.id === 1', 90000);
     const both = (js) => Promise.all([h.eval(js), g.eval(js)]), J = async (pg, js) => JSON.parse(await pg.eval(`JSON.stringify(${js})`));
     await both('G.save.data.settings.volume = 0; G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.castRelease = false; G.renderer.render = (s, c) => { if (c && c.updateMatrixWorld) c.updateMatrixWorld(); }; G.renderer.compile = () => {}; G.Warm = null; 1');
+    await both('if (G.GunLook) G.GunLook.quiet = () => false; 1');   // (nobody stands at ease, weapon let down: the arms are compared with how they hold it)
     await h.eval('G.Coop.begin(); 1');
     await g.until('G.game.run && G.game.state === "playing" && G.Coop.fpOk !== undefined', 180000);
     await Promise.all([h.running(null, 120000), g.running(null, 120000)]);
@@ -82,12 +83,14 @@ function dealt() {
     const same = (r) => { const k = [...new Set(Object.keys(r.host).concat(Object.keys(r.here)))]; return k.length > 0 && k.every((i) => near(r.host[i] || 0, r.here[i] || 0, 0.03)); };
     const txt = (o) => Object.entries(o).map(([k, v]) => `${k}: ${R(v)}`).join(' ') || 'none';
 
+    // (a short press: down and up by the page's own frames. Asked for from here, a word at a time, a busy machine held it to the third step)
+    const TAP = '(async () => { const f = () => new Promise((r) => requestAnimationFrame(r)); __s.key(__s.kc, true); await f(); await f(); const s = __s.look(); __s.key(__s.kc, false); return JSON.stringify(s); })()';
     const way = {
       // gathered: a short press, then the third step
       charge: async (id) => {
         const run = id === 'sk_shieldrush' ? [8, 12] : null, ats = run ? [[0, 5], [0, (run[0] + run[1]) / 2 + 1]] : [[0, 6]], K = await J(g, `(() => { const d = G.SKILL_BY_ID[${JSON.stringify(id)}], S = G.SkillCast; return { k: S.T[d.id].dmg === false ? 1 : (d.ult ? S.K.u : S.K.s)[2], t: (d.ult ? S.STEP.u : S.STEP.s)[1] }; })()`), out = [];
-        for (const t of [0, K.t + 0.25]) { await set(id, ats, -0.03); await key(g, true); if (t) await g.gameFor(t); else await g.frames(2); const s = await J(g, '__s.look()'); await key(g, false); const r = await over(2.6); r.lv = s ? s.lv : 1; out.push(r); }
-        const [a, b] = out; check(b.lv === 3 && a.cd > 0 && b.cd > 0 && same(a) && same(b), `${id} ${name[id]}: the host's foes lose what the guest's page took (a short press ${txt(a.host)} / ${txt(a.here)}, the third step ${txt(b.host)} / ${txt(b.here)})`);
+        for (const t of [0, K.t + 0.25]) { await set(id, ats, -0.03); let s; if (t) { await key(g, true); await g.gameFor(t); s = await J(g, '__s.look()'); await key(g, false); } else s = JSON.parse(await g.eval(TAP)); const r = await over(2.6); r.lv = s ? s.lv : 1; out.push(r); }
+        const [a, b] = out; check(a.lv < 3 && b.lv === 3 && a.cd > 0 && b.cd > 0 && same(a) && same(b), `${id} ${name[id]}: the host's foes lose what the guest's page took (a short press, step ${a.lv}, ${txt(a.host)} / ${txt(a.here)}, the third step ${txt(b.host)} / ${txt(b.here)})`);
         check(near(b.host[0] / a.host[0], K.k, 0.04), `   x${(b.host[0] / a.host[0]).toFixed(2)} at the third step on the host (${K.k})`);
         if (run) check(!a.host[1] && b.host[1] > 0, `   the foe ${ats[1][1]} m on is reached by the third step alone`);
       },

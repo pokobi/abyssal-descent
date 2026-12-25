@@ -21,6 +21,7 @@
   const V = (x, y, z) => new V3(x, y, z);
   const U = G.U;
   const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+  const MV = () => G.FoeMoves;   // (what a cast shows as it goes off goes by its seen: every screen has it, foemoves.js)
   const rnd = (a, b) => a + Math.random() * (b - a);
 
   // ------------------------------------------------ how often
@@ -312,14 +313,14 @@
         if (!A.go) {
           A.go = true; A.t0 = A.t; e.tele = null;
           fire(e, A.id, { s: 'sweep', a: ARR(A.a), d: [A.dir.x, A.dir.z], len: A.len, hw: S.hw, sp: S.sp, dmg: Math.round(power(e, S.k)), knock: S.knock || 0, src: 'melee', heal: S.heal || 0 });
-          if (G.sfx.foeSkill) G.sfx.foeSkill('rush', e.pos);
+          MV().seen('skillSound', 'rush', e.pos);
         }
         e.atk = 0.6;
         const run = A.t - A.t0, gone = e.pos.distanceTo(A.a);
         if (G.vfx.rushTrail && A.last) G.vfx.rushTrail(A.last, e.centerPos(), S.col, { w: 0.3, dur: 0.35, a: 0.5 });
         A.last = e.centerPos();
         if (gone >= A.len - 0.3 || run > A.len / S.sp + 0.35 || (e.hitWallFlag && run > 0.12)) {
-          if (S.bash) { G.fx.dust(e.centerPos(), null, 0x8a7a60, 8); if (G.sfx.clang) G.sfx.clang(e.pos); }
+          if (S.bash) MV().seen('bashEnd', e.centerPos(), e.pos);
           end(1.4); return null;
         }
         return { x: A.dir.x, z: A.dir.z, speed: S.sp };
@@ -344,7 +345,7 @@
           const pr = { kind: S.proj, pos: from, vel, grav: 0, owner: 'enemy', dmg: power(e, S.k), radius: S.proj === 'spear' ? 0.3 : 0.32, life: 3, attacker: e, elem: S.elem === 'shock' ? null : S.elem };
           if (S.boom) { pr.explode = S.boom; pr.info = { elem: S.elem, color: S.col }; }
           G.combat.spawnProjectile(pr);
-          if (G.sfx.foeSkill) G.sfx.foeSkill('throw', e.pos, S.elem);
+          MV().seen('skillSound', 'throw', e.pos, S.elem);
           e.atk = 1;
         }
         if (A.t - A.wind > 0.35) end(1.2);
@@ -370,7 +371,7 @@
         if (!A.hit) {
           A.hit = true; e.tele = null; A.tl = null; e.atk = 1;
           for (const l of A.ls) fire(e, A.id, { s: 'sweep', a: ARR(A.a), d: [l.d.x, l.d.z], len: l.len, hw: S.hw, sp: S.sp, dmg: Math.round(power(e, S.k)), knock: S.knock || 3, up: 4, src: 'aoe', lane: 1 });
-          if (G.sfx.foeSkill) G.sfx.foeSkill('slam', e.pos);
+          MV().seen('skillSound', 'slam', e.pos);
         }
         if (A.t - A.wind > 0.5) end(1.4);
         return { x: 0, z: 0 };
@@ -429,6 +430,8 @@
         const front = Math.min(L.len, L.sp * L.t), rx = p.x - ax, rz = p.z - az, along = rx * dx + rz * dz, side = Math.abs(rx * dz - rz * dx);
         if (!L.hit && side < L.hw + 0.3 && along > -0.6 && along < L.len + 0.8 && front >= along - 0.9 && front <= along + 1.6 && Math.abs(p.y - L.a[1]) < 1.8 && inOpen(L, along)) { L.hit = true; hurt(L); }
         if (L.lane) laneFx(L, front);
+        // (the streak behind one that rushes: on the page that works it out it is drawn as it goes, above)
+        else if (L.e && L.e._rep && L.e.alive && front < L.len) { const c = L.e.centerPos(); if (G.vfx.rushTrail && L.last) G.vfx.rushTrail(L.last, c, L.S.col, { w: 0.3, dur: 0.35, a: 0.5 }); L.last = c; }
         if (front >= L.len && L.t > L.len / L.sp + 0.15) FS.live.splice(i, 1);
       } else if (L.s === 'circle') {
         if (!L.hit) {

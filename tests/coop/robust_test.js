@@ -102,11 +102,14 @@ const PORT = +process.env.COOP_PORT || 9951;
     });
 
     await sec('the host\'s tab away for 5 s', async () => {
-      const t0 = await gt(h);
-      await freeze(h, 5000);
-      const t1 = await gt(h);
-      // (at most 1 s caught up at once (core.js), plus the moments the test itself takes to resume the page and ask; the 5 s away must not all come at once)
-      check(t1 - t0 < 2.5, `the host's world did not run on through the time away in one jump (${(t1 - t0).toFixed(2)} s of game time)`);
+      // (the longest its page stood still is told by its own frames: the word to stop reaches a busy page late, and until then it runs on)
+      await h.eval('window.__gap = 0; window.__gapOn = true; let was = performance.now(); (function look() { const n = performance.now(); window.__gap = Math.max(window.__gap, n - was); was = n; if (window.__gapOn) requestAnimationFrame(look); })(); 1');
+      const at = () => h.eval('JSON.stringify([G.game.time, performance.now(), window.__gap])').then(JSON.parse);
+      const [t0, w0] = await at();
+      await freeze(h, 5000); await sleep(300);
+      const [t1, w1, gap] = await at(), awake = (w1 - w0 - gap) / 1000; await h.eval('window.__gapOn = false; 1');
+      // (at most 1 s caught up at once (core.js), and the time its page was awake; the 5 s away must not all come at once)
+      check(gap > 3000 && t1 - t0 < awake + 1.4, `the host's world did not run on through the time away in one jump (${(t1 - t0).toFixed(2)} s of game time, ${awake.toFixed(2)} s awake, away for ${(gap / 1000).toFixed(2)} s)`);
       for (const g of [g1, g2]) check(await g.eval('G.Coop.live && G.Coop.players.has(0) && !/切れ|外れ/.test(document.getElementById("coop-back").textContent)'), 'a guest waited for the host');
       await sleep(3000);
       const hp = await h.eval('JSON.stringify([G.player.pos.x, G.player.pos.y, G.player.pos.z].map(Number.isFinite))');

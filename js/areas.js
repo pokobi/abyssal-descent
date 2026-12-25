@@ -1121,12 +1121,14 @@
         const tTier = s1.tier >= 5 ? s1.tier : s1.tier + 1;
         const tRar = G.RARITY[RAR_BY_TIER[tTier]];
         const catLabel = s1.cat === 'valuable' ? '防具・アタッチメント・消耗品' : ALCH_CATS[s1.cat].short;
+        // (a weapon comes out as worn as the two were between them, armour whole; the rest does not wear)
+        const worn = s1.cat === 'weapon' ? `（耐久${G.weapons.durInfo({ dur: (G.weapons.durOf(s1.it || s1.w) + G.weapons.durOf(s2.it || s2.w)) / 2 }).pct}%）` : s1.cat === 'armor' ? '（耐久100%）' : '';
         prevHtml = `<div class="alch-prev ready ${isReroll ? 'reroll' : ''}" style="--rc:${G.ui.R(RAR_BY_TIER[tTier])}">
           <div class="ap-ic">？</div>
           <div class="ap-info">
             <div class="ap-tag">${isReroll ? '⚠ 同レアリティ再練成' : '✦ レアリティ +1 確定'}</div>
             <div class="ap-main" style="color:${G.ui.R(RAR_BY_TIER[tTier])}">【${tRar.name}】の${catLabel}</div>
-            <div class="ap-sub">${isReroll ? `${G.RARITY[RAR_BY_TIER[s1.tier]].name}同士ではレアリティは上がらず別の候補へ作り変える` : '候補から1つを選択（耐久100%）'}</div>
+            <div class="ap-sub">${isReroll ? `${G.RARITY[RAR_BY_TIER[s1.tier]].name}同士ではレアリティは上がらず別の候補へ作り変える` : '候補から1つを選択'}${worn}</div>
           </div>
         </div>`;
       }

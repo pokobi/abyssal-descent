@@ -20,7 +20,7 @@
   // ---- the numbers in one place (pokobi to look over). Its depth is the middle one (R.TIER_POW.halls: 4550 health, a blow of 23) ----
   const BASE = { hp: 4550 };
   const DM = { sweep: 24, gore: 28, trunk: 26, lane: 21, quake: 15, charge: 32, breath: 5, icicle: 19, pulse: 16 };
-  const PH = [0.65, 0.3];             // phase 2 / 3 begin at these fractions of health
+  const PH = [2 / 3, 1 / 3];             // phase 2 / 3 begin at these fractions of health
   const CHEST = 0.05;                 // the ice over the heart: its own health, of the guardian's
   const STUN = 2.6, OPEN = 6;         // broken: down for STUN seconds, the heart open for OPEN seconds, then frozen over again
   const CRASH = 2.6;                  // a charge into a wall or a pillar: down this long (and the chest ice broken)
@@ -456,7 +456,7 @@
       constructor(def, level, world) {
         super(def, level, world);
         this.S = { radius: 3.6, speed: SPEED[0], stride: 2.4, attacks: ATTACKS };
-        this.maxHp = Math.round(BASE.hp * this.hpScale); this.hp = this.maxHp;
+        this.maxHp = Math.round(BASE.hp * this.hpScale); this.hp = this.maxHp; this.gates = PH;
         this.bloodColor = 0x9fd8f0;
         this.J = build(this);
         this.ps = Object.assign({}, POSE0); this.pc = Object.assign({}, POSE0); this.pr = 6;
@@ -517,7 +517,7 @@
         // what the chest's ice took is taken off the guardian too; broken, it goes down and the heart lies open
         const ch = this.chestP;
         if (this.chMx !== ch.maxHp) { this.chMx = ch.maxHp; this.chHp = ch.hp; } // (its health set anew from outside: made harder for more players after it was built)
-        if (ch.hp < this.chHp) { const dd = this.chHp - Math.max(0, ch.hp); this.chHp = Math.max(0, ch.hp); if (this.state !== 'intro') this.hp = Math.max(1, this.hp - dd); }
+        if (ch.hp < this.chHp) { const dd = this.chHp - Math.max(0, ch.hp); this.chHp = Math.max(0, ch.hp); if (this.state !== 'intro') this.hp = this.toGate(Math.max(1, this.hp - dd)); }
         if (ch.hp <= 0 && this.phase < 3 && !this.chestOut && this.state !== 'intro' && this.state !== 'shift') this.breakChest(STUN, 'shot');
         if (this.openT > 0) this.openT -= dt;
         if (this.chestOut && this.phase < 3 && !(this.openT > 0) && this.state === 'fight') this.refreeze();
@@ -899,7 +899,8 @@
         Object.assign(s, { bh: -1.0 * k * (1 - up), bp: 0.32 * k * (1 - up), br: 0.08 * k * (1 - up), nk: lerp(0.18, 0.75, k * (1 - up)), hp: lerp(0.12, 0.3, k * (1 - up)), tb: 0.3, tc: 0.4, jaw: 0.25, ear: -0.1, ffz: 0.5 * k * (1 - up), hfz: -0.2, hrt: 0.3 });
         this.pr = 5;
         if (Math.random() < dt * 5) G.fx.sparks(this.J.head.localToWorld(V(0, 1.4, 0)), null, 2, 0xfff0a0, 2);
-        if (this.stunT >= T) { this.state = 'fight'; this.recover(1.0); }
+        if (this.atGate()) this.state = 'fight'; // (it changes at once)
+        else if (this.stunT >= T) { this.state = 'fight'; this.recover(1.0); }
       }
 
       // ---------------------------------------------------------------- the change of phase: it rears and trumpets. 65%: two plates of

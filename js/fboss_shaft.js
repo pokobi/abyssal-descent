@@ -180,7 +180,7 @@
       constructor(def, level, world) {
         super(def, level, world);
         this.S = { radius: 2.0, speed: SPEED[0], attacks: ATTACKS };
-        this.maxHp = Math.round(BASE.hp * this.hpScale); this.hp = this.maxHp;
+        this.maxHp = Math.round(BASE.hp * this.hpScale); this.hp = this.maxHp; this.gates = [PH];
         this.bloodColor = 0x5a1410;
         this.J = build(this);
         this.ps = Object.assign({}, POSE0); this.pc = Object.assign({}, POSE0); this.pr = 6; this.fr = 7;
@@ -481,6 +481,7 @@
       updDown(dt) {
         this.dT += dt; const t = this.dT, FALL = 0.55, LIE = 3.2;
         if (t < FALL) { this.alt = lerp(this.a0, GROUND * 0.8, (t / FALL) * (t / FALL)); Object.assign(this.ps, { bp: 0.4, br: 0.5, fold: 0.3, flap: 0, lift: 0.6, jaw: 0.6 }); this.pr = 8; return; }
+        if (this.dLand && this.atGate()) { this.state = 'fight'; this.dLand = false; this.crashCd = 9; return; } // (it changes at once)
         if (!this.dLand) { this.dLand = true; G.fx.dust(this.pos.clone().setY(0.1), V(0, 1, 0), 0x5a5048, 18); G.sfx.explosion(this.pos, 0.6); Pl().addShake(0.6); }
         this.alt = GROUND * 0.8;
         if (t < FALL + LIE) { Object.assign(this.ps, { bp: 0.15, br: 0.25 + Math.sin(t * 3) * 0.05, fold: 0, lift: -0.25, flap: 0.08, jaw: 0.5 + 0.3 * Math.sin(t * 5), hp: -0.2 }); this.fr = 3; this.pr = 4; return; }

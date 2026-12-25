@@ -384,7 +384,7 @@ function zoneKill() {
   for (let i = 0; i < 3; i++) C.zone(at.clone().setX(at.x + 8 + i * 3), 2, 20, 'acid', 1, { enemy: true });
   C.zone(at.clone(), 4, 3, 'fire', 400);
   const n0 = C.zones.length;
-  b.hp = 1;
+  b.gates = null; b.hp = 1; // (no stop at a change of phase: bosses.js toGate)
   let err = null;
   try { for (let i = 0; i < 30 && !b.dead; i++) G.game.step(1 / 60, 1); for (let i = 0; i < 240; i++) G.game.step(1 / 60, 1); } catch (e) { err = String(e && e.message || e); }
   return JSON.stringify({ id: b.def.id, n0, dead: !!b.dead, hostile: C.zones.filter((z) => z.enemy).length, left: C.zones.length, err });

@@ -33,7 +33,7 @@
     statueMax: 7,           // a statue at most this long (sooner if the small statues fall)
     speed: 3.0, turn: 1.4, range: 10, radius: 3.0,
     cd: [1.6, 1.3, 1.05],
-    p2: 0.6, p3: 0.3,
+    p2: 2 / 3, p3: 1 / 3,
   };
   // ---- the three looks of the body (a group of two or three in the extra wears them: setVariant)
   const VARS = [
@@ -415,7 +415,7 @@
     class StatueBoss extends BS.Boss {
       constructor(def, level, world) {
         super(def, level, world);
-        this.maxHp = Math.round(NUM.hp * this.hpScale); this.hp = this.maxHp;
+        this.maxHp = Math.round(NUM.hp * this.hpScale); this.hp = this.maxHp; this.gates = [NUM.p2, NUM.p3];
         this.bloodColor = 0xd8d2c6;
         this.S = { radius: NUM.radius, speed: NUM.speed, stride: 3, attacks: ATTACKS };
         const J = (this.J = buildBody(this.root));

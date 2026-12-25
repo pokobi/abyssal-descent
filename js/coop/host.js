@@ -1114,7 +1114,7 @@
       if (b.act && b.act.k === 'gravity' && b.act.zones && K._gaSent !== b.act) { K._gaSent = b.act; K.send(gravOf(b.act)); }
       if (b.constructs) for (const c of b.constructs) if (!c._sent) { c._sent = true; K.send(conOf(b, c)); }
       if (b.holes) for (const h of b.holes) if (!h._sent) { h._sent = true; K.send(holeOf(h)); }
-      K.send({ t: 'b', bi, pa: b.phase, cs: b.constructs ? b.constructs.map((c) => [b.parts.indexOf(c.p), r2(c.pos.x), r2(c.pos.y), r2(c.pos.z)]) : undefined, hp: Math.round(b.hp), sh: Math.round(b.shield || 0), mxs: Math.round(b.maxShield || 0), pos: K.vec(b.pos), yaw: r2(b.yaw), ph: b.phaseText ? b.phaseText() : '', nodes, parts,
+      K.send({ t: 'b', bi, pa: b.phase, gt: b.gates && b.gated() ? 1 : undefined, cs: b.constructs ? b.constructs.map((c) => [b.parts.indexOf(c.p), r2(c.pos.x), r2(c.pos.y), r2(c.pos.z)]) : undefined, hp: Math.round(b.hp), sh: Math.round(b.shield || 0), mxs: Math.round(b.maxShield || 0), pos: K.vec(b.pos), yaw: r2(b.yaw), ph: b.phaseText ? b.phaseText() : '', nodes, parts,
         mu: mulRow(b), dd: K.ddRow(b), ds: b.duelSt && b.duelSt.stunT > 0 ? r2(b.duelSt.stunT) : 0, nl: b.parts.some((p) => p.st && p.st.nails > 0) ? b.parts.map((p) => (p.st && p.st.nails) | 0) : 0, sr: b.hu && b.parts.some(holdRow) ? b.parts.map(holdRow) : 0,
         lk: b.K ? (b.linked ? 1 : 0) : undefined, kn: b.K ? b.K.map((q) => [q.down ? 1 : 0, r2(q.reviveT || 0), q.enraged ? 1 : 0]) : undefined,
         st: typeof b.state === 'string' ? b.state : '', tl:BS.terrain && G.world.final ? scan(BS.terrain.tiles()) : undefined, sg: b.stg ? scan(b.stg.segs) : undefined });

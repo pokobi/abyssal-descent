@@ -26,7 +26,7 @@
     slumpT: 5.5, slumpMul: 1.5,  // how long the head stays down, damage taken meanwhile
     plantMul: 1.5,               // damage taken by an arm lying where it struck
     grabFree: 0.3,               // of an arm's health shot into it: it lets go
-    phase: [0.65, 0.3],          // health left at phase 2 / phase 3
+    phase: [2 / 3, 1 / 3],          // health left at phase 2 / phase 3
     dmg: { slam: 30, lane: 22, sweep: 24, grab: 8, grabTick: 3, dunk: 14, ink: 16, inkDps: 5, rock: 28, rise: 30, wave: 22, whirl: 6, barrage: 26, well: 22 },
   };
   // ---------------------------------------------------------------- the hall (76 x 76; z grows towards the way in)
@@ -340,7 +340,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       constructor(def, level, world) {
         super(def, level, world);
         this.S = { attacks: ATK, radius: 3.2 };
-        this.maxHp = Math.round(NUM.hp * this.hpScale); this.hp = this.maxHp;
+        this.maxHp = Math.round(NUM.hp * this.hpScale); this.hp = this.maxHp; this.gates = NUM.phase;
         this.bloodColor = 0x1c1026;
         this.tempo = BS.tempo ? BS.tempo() : 1;
         const pool = world.fbPool;
@@ -786,7 +786,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       flinch() { this.flinchT = 0.55; this.flinchCd = 4; this.dmgWin = []; this.leanKick(-0.3); G.sfx.monster(this.pos.clone().setY(2), 'groan', 0.55, 0.9); }
       leanKick(k) { this.J.tilt.rotation.x += k; }
       phaseUp(ph) {
-        this.phase = ph; this.end(1.4);
+        this.phase = ph; this.gateT0 = this.t; this.end(1.4);
         const P = Pl(); P.addShake(0.6);
         G.sfx.monster(this.pos.clone().setY(3), 'roar', ph === 3 ? 0.32 : 0.4, 1.4); G.sfx.rumble && G.sfx.rumble(1.2, 0.9);
         G.fx.ring(this.pos.clone().setY(this.wy + 0.1), 12, 0xbfe8e0, 0.8);
@@ -801,7 +801,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       armHurt(a, d) {
         if (this._pup || this.dead) return;
         a.grabDmg += d;
-        this.hp = Math.max(0, this.hp - d * NUM.armShare);
+        this.hp = this.toGate(Math.max(0, this.hp - d * NUM.armShare));
         if (this.hp <= 0 && !this.dead) { this.hp = 0; this.kill(); }
       }
       onPartDeath(p) {

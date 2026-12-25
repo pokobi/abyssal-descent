@@ -28,7 +28,7 @@
     armShare: 0.6,               // what an arm takes goes on to the guardian at this share
     guardK: 0.12,                // what the raised shield lets through
     grabFree: 0.25,              // of the gauntlet's health shot into it while it holds you: it lets go
-    phase: [0.65, 0.32],         // health left at phase 2 / phase 3
+    phase: [2 / 3, 1 / 3],         // health left at phase 2 / phase 3
     walk: 2.3,                   // its walking speed (m/s)
     dmg: { sweep: 26, slam: 30, ring: 18, thrust: 28, bolt: 12, bash: 26, grab: 8, grabTick: 3, toss: 16, stomp: 24, land: 28, plate: 12, spin: 24, pincer: 26 },
   };
@@ -420,7 +420,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       constructor(def, level, world) {
         super(def, level, world);
         this.S = { attacks: ATK, radius: 2.6 };
-        this.maxHp = Math.round(NUM.hp * this.hpScale); this.hp = this.maxHp;
+        this.maxHp = Math.round(NUM.hp * this.hpScale); this.hp = this.maxHp; this.gates = NUM.phase;
         this.bloodColor = 0x8a96a0;
         this.tempo = BS.tempo ? BS.tempo() : 1;
         this.yaw = 0; this.pos.y = 0;
@@ -806,7 +806,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       // a flinch: the plates rattle, it rocks back a step (what it was doing goes on: a stagger is only the look of it)
       flinch() { this.flinchCd = 4.5; this.dmgWin = []; this.kick = -0.35; this.jit = 1; G.sfx.impact(this.pos.clone().setY(5), 'metal'); G.sfx.monster(this.pos.clone().setY(6), 'groan', 0.5, 0.8); }
       phaseUp(ph) {
-        this.phase = ph; this.end(1.2);
+        this.phase = ph; this.gateT0 = this.t; this.end(1.2);
         const P = Pl(); P.addShake(0.55);
         G.sfx.monster(this.pos.clone().setY(6), 'roar', ph === 3 ? 0.3 : 0.38, 1.4); G.sfx.rumble && G.sfx.rumble(1.2, 0.8);
         G.vfx.nova(this.pos.clone().setY(0.1), 9, 0.5, { style: 'shock', dome: false, ground: this.var.glow });
@@ -819,7 +819,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       armHurt(a, d) {
         if (this._pup || this.dead) return;
         a.dmgT = (a.dmgT || 0) + d;
-        this.hp = Math.max(0, this.hp - d * NUM.armShare);
+        this.hp = this.toGate(Math.max(0, this.hp - d * NUM.armShare));
         if (this.hp <= 0 && !this.dead) { this.hp = 0; this.kill(); }
       }
       onPartDeath(p) {

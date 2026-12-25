@@ -28,7 +28,7 @@
     crackMul: 2.0, // a split while it is set
     heartMul: 2.5, // the bare heart (the jaw open, or the crust burst)
     crackHp: 0.03, // a split breaks after this share of max health taken through it
-    phases: [0.65, 0.3],
+    phases: [2 / 3, 1 / 3],
     cooledT: [11, 9, 7], // how long it stays set, by phase
     staggerT: 4.5,
   };
@@ -377,7 +377,7 @@
     class MoltenMass extends BS.Boss {
       constructor(def, level, world) {
         super(def, level, world);
-        this.maxHp = Math.round(NUM.hp * this.hpScale); this.hp = this.maxHp;
+        this.maxHp = Math.round(NUM.hp * this.hpScale); this.hp = this.maxHp; this.gates = NUM.phases;
         this.bloodColor = 0x3a1a08;
         this.S = { radius: 4.4, speed: 2.2, stride: 1 }; // (how big it stands for a group, multiboss.js; never a spec of attacks)
         this.vk = 0;
@@ -484,7 +484,7 @@
           for (let k = 0; k < 6; k++) { const s = mesh(g, PG().box, this.heartM, 0.09, 0.9 + (k % 3) * 0.35, 0.12, 0, 0, 0.05, 0, 0, k * 1.05 + i); s.position.set(Math.cos(k * 1.05 + i) * 0.35, Math.sin(k * 1.05 + i) * 0.35, 0.05); s.castShadow = false; }
           for (let k = 0; k < 4; k++) mesh(g, PG().dode, this.plateMat, 0.32, 0.22, 0.2, Math.cos(k * 1.6) * 0.7, Math.sin(k * 1.6) * 0.7, 0.12, k, k * 0.7, 0);
           const p = this.part({ name: '割れ目', shared: false, hitW: [{ n: j, r: 0.95, part: 'body', o: V(0, 0, 0.35) }], radius: 0.9, height: 1 });
-          Object.defineProperty(p, 'hp', { get: () => this.hp, set: (v) => { const d = this.hp - v; this.hp = v; if (d > 0) this.crackHit(c, d); } });
+          Object.defineProperty(p, 'hp', { get: () => this.hp, set: (v) => { const d = this.hp - v; this.hp = this.toGate(v); if (d > 0) this.crackHit(c, d); } });
           Object.defineProperty(p, 'maxHp', { get: () => this.maxHp });
           p.dmgMul = () => NUM.crackMul;
           p.struck = (info) => this.chill(info);

@@ -34,8 +34,9 @@
   BS.at = (i) => (BS.list.length ? BS.list[i | 0] || null : (i | 0) === 0 ? BS.active : null);
   BS.nid = (i, pi) => -((i | 0) * 1000 + pi + 1);
   BS.byNid = function (id) { const k = -id - 1, b = BS.at(Math.floor(k / 1000)); return b && b.parts ? b.parts[k % 1000] : null; };
-  // a guardian held out of a duel takes no harm
-  BS.held = (p) => { if (!BS.list.length) return false; const b = BS.ownerOf(p); return !!(b && b._held); };
+  // a guardian held out of a duel takes no harm, nor one changing its phase (bosses.js gated)
+  BS.GATE_T = 1.6; // (s: how long a change with no state of its own lasts)
+  BS.held = (p) => { const b = BS.ownerOf(p); return !!b && ((BS.list.length > 0 && !!b._held) || (!!b.gates && b.gated())); };
   // the guardians that can share a hall: the data-driven ones (bosses4.js Beast, bosses7.js Agile). The older guardians with classes of
   // their own run the whole hall their own way (the nest on the wall, the burrowing serpent) and are not drawn into a group.
   BS.multiOk = (id) => { const C = BS.CLS[id]; return !!C && (C === BS.CLS.houndlord || C === BS.Agile || G.Run.isFixedBoss(id)); }; // (a field's own guardian: made to stand in a group)

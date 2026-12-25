@@ -21,7 +21,7 @@
   // ---------------------------------------------------------------- the numbers (all in one place)
   const NUM = {
     hp: 6500,                    // base health (R.TIER_POW.ruin: the deep tier's big guardians)
-    phase: [0.65, 0.3],          // health left at phase 2 / phase 3
+    phase: [2 / 3, 1 / 3],          // health left at phase 2 / phase 3
     weakMul: 1.6,                // the belly, the open mouth, the root of the tail
     revealMul: 1.5, revealT: 2.2, // found while it hides as stone: damage taken for a while
     stunMul: 1.3,                // dazed (ran into a pillar, after its roll)
@@ -351,7 +351,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       constructor(def, level, world) {
         super(def, level, world);
         this.S = { radius: 2.6 };
-        this.maxHp = Math.round(NUM.hp * this.hpScale); this.hp = this.maxHp;
+        this.maxHp = Math.round(NUM.hp * this.hpScale); this.hp = this.maxHp; this.gates = NUM.phase;
         this.bloodColor = 0x3a2a22;
         this.tempo = BS.tempo ? BS.tempo() : 1;
         this.mbN = BS._mbN || 1;
@@ -757,7 +757,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         if (fromWall) this.dropOff();
       }
       phaseUp(ph) {
-        this.phase = ph; this.end(1.2);
+        this.phase = ph; this.gateT0 = this.t; this.end(1.2);
         const P = Pl(); P.addShake(0.55);
         G.sfx.monster(this.bp.clone().setY(3), 'roar', ph === 3 ? 0.45 : 0.55, 1.4); G.sfx.rumble && G.sfx.rumble(1.4, 0.9);
         G.vfx.nova(this.pos.clone().setY(0.05), 12, 0.6, { style: 'shock', dome: false, ground: TELE });
@@ -1177,7 +1177,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       }
       tongueHurt(d) {
         if (this._pup || this.dead) return;
-        this.hp = Math.max(0, this.hp - d); if (this.hp <= 0) { this.hp = 0; this.kill(); return; }
+        this.hp = this.toGate(Math.max(0, this.hp - d)); if (this.hp <= 0) { this.hp = 0; this.kill(); return; }
         const a = this.act;
         if (a && a.k === 'tongue' && this.tongueHp <= 0) {
           G.fx.blood(this.tgA ? this.tgA.tip.clone() : this.bp.clone(), V(0, 1, 0), 0x5a1010, 14);

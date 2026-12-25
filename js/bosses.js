@@ -42,7 +42,7 @@
       this.parts = [];
       this.root = new THREE.Group();
       G.scene.add(this.root);
-      this.t = 0; this.phase = 1; this.dead = false; this.deathT = 0;
+      this.t = 0; this.phase = 1; this.dead = false; this.deathT = 0; this.gates = null; this.gateT0 = -99;
       this.pos = world.arenaCenter.clone();
       this.yaw = Math.PI;
       this.act = null; this.actT = 0; this.cd = 2.5;
@@ -64,7 +64,7 @@
         remove() {},
       }, o);
       if (o.shared !== false) {
-        Object.defineProperty(p, 'hp', { get: () => boss.hp, set: (v) => { boss.hp = v; } });
+        Object.defineProperty(p, 'hp', { get: () => boss.hp, set: (v) => { boss.hp = boss.toGate(v); } });
         Object.defineProperty(p, 'maxHp', { get: () => boss.maxHp });
       }
       for (const h of p.hitW) { h.w = h.w || V(); h.o = h.o || V(); }
@@ -72,6 +72,19 @@
       this.parts.push(p);
       return p;
     }
+    // ---- the change of phase (2026-12-26) ----
+    // gates: the shares of its health at which the next phase begins (a field's own guardian sets them; none: nothing here is at work).
+    // No blow takes it past the next one, and from the moment it stands there until the change is over nothing harms it (BS.held in
+    // multiboss.js): one attack never takes more than one phase. gateHp: the health it is held at; atGate: it has come to it, the change
+    // not begun; gateT0: when a change with no state of its own began (this.t); _gt: on a guest's page, the host's word for it.
+    // Every loss of health goes through toGate; a plain b.hp = v (the host's numbers, the tests, the dev panel) does not
+    gateHp() { const g = this.gates, k = this.phase - 1; return g && k < g.length ? Math.floor(this.maxHp * g[k]) : 0; }
+    atGate() { const h = this.gateHp(); return h > 0 && this.hp <= h; }
+    gated() {
+      if (!this.gates || this.dead) return false;
+      return !!this._gt || this.state === 'shift' || this.state === 'phase' || this.t - this.gateT0 < BS.GATE_T || this.atGate();
+    }
+    toGate(v) { return !this.gates || this.dead || !(v < this.hp) ? v : this.gated() ? this.hp : Math.max(v, this.gateHp()); }
     updateHits() {
       this.root.updateMatrixWorld(true);
       for (const p of this.parts) {
@@ -129,7 +142,7 @@
     // Gimmicks that already hurt it piece by piece (the colossus's cores, the heart's pylons, the drake's wings, the king's echoes, the sovereign's constructs) keep their own rule.
     gimmickClear(what, at, col) {
       if (this.dead || !(this.hp > 1)) return;
-      const v = Math.min(this.hp - 1, this.maxHp * BS.GIMMICK_PCT);
+      const v = this.hp - this.toGate(this.hp - Math.min(this.hp - 1, this.maxHp * BS.GIMMICK_PCT)); if (!(v > 0)) return;
       this.hp -= v;
       const p = at || (this.main && this.main.centerRef ? this.main.centerRef.clone() : this.pos.clone().setY(2));
       G.fx.explosion(p, 3, col || 0xffc060, { decal: false }); G.sfx.shieldBreak && G.sfx.shieldBreak(p);

@@ -23,7 +23,7 @@
   // ---- the numbers in one place (pokobi to look over). Middle depths (R.TIER_POW.halls: 4550 health, a blow of about 23) ----
   const BASE = { hp: 4550 };
   const DM = { snap: 24, charge: 28, rock: 17, spike: 22, shard: 10, acid: 14, acidDps: 5, roll: 26, erupt: 28, ring: 16, dive: 30 };
-  const PH = [0.65, 0.33];         // phase 2 / 3 begin at these fractions of health
+  const PH = [2 / 3, 1 / 3];         // phase 2 / 3 begin at these fractions of health
   const SPEED = [3.4, 3.8, 4.4];
   const DAZE = 2.6;                // seconds dazed after a charge into a pillar or a wall
   const SAC = 1.2, MAW = 1.35, CORE = 1.4, DAZEK = 1.25, BALLK = 0.5;   // damage taken: the egg sac, the open mouth, the back (phase 3), dazed, curled up
@@ -505,7 +505,7 @@
       constructor(def, level, world) {
         super(def, level, world);
         this.S = { radius: 2.6, speed: SPEED[0], attacks: ATTACKS };
-        this.maxHp = Math.round(BASE.hp * this.hpScale); this.hp = this.maxHp;
+        this.maxHp = Math.round(BASE.hp * this.hpScale); this.hp = this.maxHp; this.gates = PH;
         this.bloodColor = 0x8a7040;
         this.wn = [];
         this.J = build(this);
@@ -520,7 +520,7 @@
         this.sacP = this.part({ name: '卵嚢', shared: false, hitW: [{ n: J.abd, r: 1.45, part: 'body', o: V(0, 0.2, -2.0) }, { n: J.abd, r: 1.3, part: 'body', o: V(0, 0.1, -3.6) }, { n: J.abd, r: 0.8, part: 'body', o: V(0, -0.05, -4.85) }], blood: 0xc8a040 });
         this.sacP.dmgMul = () => SAC * (this.state === 'dazed' ? DAZEK : 1);
         // (its health is hers; what it takes is noted, for the flinch)
-        Object.defineProperty(this.sacP, 'hp', { get: () => this.hp, set: (v) => { const d = this.hp - v; if (d > 0) this.sacLog.push([this.t, d]); this.hp = v; } });
+        Object.defineProperty(this.sacP, 'hp', { get: () => this.hp, set: (v) => { const d = this.hp - v; if (d > 0) this.sacLog.push([this.t, d]); this.hp = this.toGate(v); } });
         Object.defineProperty(this.sacP, 'maxHp', { get: () => this.maxHp });
         this.coreP = this.part({ name: '背', hitW: [{ n: J.bod, r: 0.95, part: 'body', o: V(0, 1.0, -1.4) }], blood: 0xc87040 });
         this.coreP.dmgMul = () => CORE * (this.state === 'dazed' ? DAZEK : 1);
@@ -803,7 +803,8 @@
         Object.assign(s, { by: -0.75 * k * (1 - up), bp: (0.35 * k - 0.1) * (1 - up), br: 0.15 * Math.sin(this.dzT * 3) * (1 - up), hp: 0.45 * (1 - up), jaw: 0.7 * (1 - up), ant: -0.9 * (1 - up), tuck: 0.25 * k * (1 - up), mw: 0.8 });
         this.pr = 7;
         if (Math.random() < dt * 5) G.fx.sparks(this.headW().setY(3.2), null, 2, 0xfff0a0, 2);
-        if (this.dzT >= DAZE) { this.state = 'fight'; this.recover(1.0); }
+        if (this.atGate()) this.state = 'fight'; // (it changes at once)
+        else if (this.dzT >= DAZE) { this.state = 'fight'; this.recover(1.0); }
       }
       // 結晶の柱: reared up on her hind legs, the front legs stamped down, and crystals burst up out of the floor in a lane towards you
       // (in two more lanes from phase 2: step out of them)

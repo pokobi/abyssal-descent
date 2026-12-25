@@ -287,7 +287,7 @@
       constructor(def, level, world) {
         super(def, level, world);
         this.S = { radius: 2.4, speed: SPEED[0], attacks: ATTACKS };
-        this.maxHp = Math.round(BASE.hp * this.hpScale); this.hp = this.maxHp;
+        this.maxHp = Math.round(BASE.hp * this.hpScale); this.hp = this.maxHp; this.gates = [PH];
         this.bloodColor = 0x4a3a2a;
         this.J = build(this);
         this.main = this.part({ name: def.name, hitW: this.J.hits, blood: this.bloodColor, undead: true });

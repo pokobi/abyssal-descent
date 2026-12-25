@@ -32,7 +32,7 @@
     mul: { core: 2.5, coreSuck: 1.6, xfmr: 1.5, leg: 0.75, bare: 1.15, stun: 1.3 },
     speed: 3.4, turn: 1.5, range: 9, radius: 3.0,
     cd: [1.55, 1.25, 1.05],
-    p2: 0.6, p3: 0.3,
+    p2: 2 / 3, p3: 1 / 3,
   };
   // ---- the three looks of the body (a group of two or three in the extra wears them: setVariant)
   const VARS = [
@@ -541,7 +541,7 @@
     class PlantBoss extends BS.Boss {
       constructor(def, level, world) {
         super(def, level, world);
-        this.maxHp = Math.round(NUM.hp * this.hpScale); this.hp = this.maxHp;
+        this.maxHp = Math.round(NUM.hp * this.hpScale); this.hp = this.maxHp; this.gates = [NUM.p2, NUM.p3];
         this.bloodColor = 0x1a1612;
         this.S = { radius: NUM.radius, speed: NUM.speed, stride: 3, attacks: ATTACKS };
         const J = (this.J = buildBody(this.root));
@@ -569,7 +569,7 @@
           const hpI = Math.round(this.maxHp * NUM.insulHp);
           const p = this.part({ name: '碍子', shared: false, hp: hpI, maxHp: hpI, hitW: [{ n: bu.j, r: 0.42, part: 'body', o: V(0, 0.85, 0) }, { n: bu.j, r: 0.36, part: 'body', o: V(0, 1.45, 0) }], radius: 0.45, height: 1.8 });
           let own = hpI;
-          Object.defineProperty(p, 'hp', { configurable: true, get: () => own, set: (v) => { const d = own - v; own = v; if (d > 0 && !this.dead && this.hp > 1) this.hp = Math.max(1, this.hp - d * NUM.insulLeak); } });
+          Object.defineProperty(p, 'hp', { configurable: true, get: () => own, set: (v) => { const d = own - v; own = v; if (d > 0 && !this.dead && this.hp > 1) this.hp = this.toGate(Math.max(1, this.hp - d * NUM.insulLeak)); } });
           p.die = () => { if (!p.alive) return false; p.alive = false; this.insulBroken(i); return true; };
           return p;
         });

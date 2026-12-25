@@ -811,6 +811,7 @@
       if (b.hu) b.parts.forEach((p, i) => K.applyHold(p, m.sr ? m.sr[i] : 0));
       if (b.duelSt) b.duelSt.stunT = m.ds || 0;
       if (m.pa) b.phase = m.pa;
+      b._gt = !!m.gt; // (it is changing its phase: nothing harms it, bosses.js gated)
       if (m.cs && b.constructs) for (const [pi, x, y, z] of m.cs) { const c = b.constructs.find((q) => q.p === b.parts[pi]); if (c) c.pos.set(x, y, z); }
       // the last guardian's second form: the same set piece runs here (the fall of the crown, the climb to the sky floor), carried by its own code
       if (m.st === 'transform' && b.state !== 'transform' && !b._bT && b.beginTransform) { b._bT = true; b.beginTransform(); }

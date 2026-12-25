@@ -21,7 +21,7 @@
   // big guardians average 4020 health (ガルム 3900, 骸の王 4300, 女王蜘蛛 3900, 大蛇 3800, 巨像 4200) and a blow of about 26 ----
   const BASE = { hp: 4000 };
   const DM = { sweep: 27, slam: 34, ring: 20, clod: 20, whirl: 30, throw: 32, drag: 22, pit: 26, soul: 14, grasp: 8 };
-  const PH = [0.65, 0.33];          // phase 2 / 3 begin at these fractions of health
+  const PH = [2 / 3, 1 / 3];          // phase 2 / 3 begin at these fractions of health
   const STUCK = [1.5, 1.25, 1.05];  // seconds the spade stays in the ground after a slam, by phase
   const LANTERN = 0.05;             // the lantern's own health, of the guardian's (broken: STUN seconds down, lit again after RELIT)
   const STUN = 3.2, RELIT = 12;
@@ -451,7 +451,7 @@
       constructor(def, level, world) {
         super(def, level, world);
         this.S = { radius: 2.8, speed: SPEED[0], stride: 3.4, attacks: ATTACKS };
-        this.maxHp = Math.round(BASE.hp * this.hpScale); this.hp = this.maxHp;
+        this.maxHp = Math.round(BASE.hp * this.hpScale); this.hp = this.maxHp; this.gates = PH;
         this.bloodColor = 0x3a2016;
         this.J = build(this);
         this.ps = Object.assign({}, POSE0); this.pc = Object.assign({}, POSE0); this.pr = 7;
@@ -533,7 +533,7 @@
         // what the lantern took is taken off the guardian too; broken, he goes down
         const lan = this.lantern;
         if (this.lanMx !== lan.maxHp) { this.lanMx = lan.maxHp; this.lanHp = lan.hp; } // (its health set anew from outside: made harder for more players after it was built)
-        if (lan.hp < this.lanHp) { const dd = this.lanHp - Math.max(0, lan.hp); this.lanHp = Math.max(0, lan.hp); if (this.state !== 'intro') this.hp = Math.max(1, this.hp - dd); }
+        if (lan.hp < this.lanHp) { const dd = this.lanHp - Math.max(0, lan.hp); this.lanHp = Math.max(0, lan.hp); if (this.state !== 'intro') this.hp = this.toGate(Math.max(1, this.hp - dd)); }
         if (lan.hp <= 0 && !(this.lanOut > 0) && this.state !== 'intro') this.breakLantern();
         if (this.lanOut > 0) { this.lanOut -= dt; if (this.lanOut <= 0) this.relight(); }
         this.main.invuln = this.state === 'intro'; lan.invuln = this.state === 'intro' || this.lanOut > 0; lan.untargetable = this.lanOut > 0;
@@ -863,7 +863,8 @@
         Object.assign(s, { hy: -0.42 * (1 - up), pit: lerp(0.42, 0.85, k * (1 - up)), hp: -0.6, lf: 0.36, rf: -0.4, rx: -0.08, gx: -0.25, gy: 1.0, gz: 0.5, sy: 0.1, se: -1.42, lm: 2, lx2: 0.22, ly2: P.hipY - 0.1, lz2: 0.3 });
         this.pr = 6;
         if (Math.random() < dt * 5) G.fx.sparks(this.pos.clone().setY(3.6 * (1 - 0.3 * k)), null, 2, 0xfff0a0, 2);
-        if (this.stunT >= STUN) { this.state = 'fight'; this.recover(1.2); }
+        if (this.atGate()) this.state = 'fight'; // (it changes at once)
+        else if (this.stunT >= STUN) { this.state = 'fight'; this.recover(1.2); }
       }
 
       // ---------------------------------------------------------------- the change of phase: he roars, hammers the spade in, and

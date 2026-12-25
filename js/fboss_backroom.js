@@ -29,7 +29,7 @@
     mul: { lamp: 1.5, lampOpen: 2.0, limb: 0.8, bare: 1.15, stun: 1.3 },
     speed: 3.3, turn: 1.7, range: 7, radius: 2.6,
     cd: [1.5, 1.2, 1.0],
-    p2: 0.62, p3: 0.32,
+    p2: 2 / 3, p3: 1 / 3,
   };
   // ---- the three looks (a group of two or three in the extra wears them: setVariant). the covering / bare metal where it has split / the
   // light it has swallowed / how its edges catch the light of the hall
@@ -530,7 +530,7 @@
     class Lodger extends BS.Boss {
       constructor(def, level, world) {
         super(def, level, world);
-        this.maxHp = Math.round(NUM.hp * this.hpScale); this.hp = this.maxHp;
+        this.maxHp = Math.round(NUM.hp * this.hpScale); this.hp = this.maxHp; this.gates = [NUM.p2, NUM.p3];
         this.bloodColor = 0x15120e;
         this.S = { radius: NUM.radius, speed: NUM.speed, stride: 3, attacks: ATTACKS };
         const J = (this.J = buildBody(this.root)); J.height = 8.8; J.anim = (b, dt) => { b.t += dt; b._dt = dt; b.idlePose(); b.animate(dt); b.updateHits(); };
@@ -649,7 +649,7 @@
       updLamp(dt) {
         const l = this.lamp, lk = this.look;
         if (this.lampMx !== l.maxHp) { this.lampMx = l.maxHp; this.lampSeen = l.hp; } // (its health set anew from outside: made harder for more players after it was built)
-        if (l.hp < this.lampSeen) { const d = this.lampSeen - Math.max(0, l.hp); this.lampSeen = Math.max(0, l.hp); if (this.hp > 1) this.hp = Math.max(1, this.hp - d * NUM.lampLeak); lk.fl = Math.max(lk.fl, 0.5); }
+        if (l.hp < this.lampSeen) { const d = this.lampSeen - Math.max(0, l.hp); this.lampSeen = Math.max(0, l.hp); if (this.hp > 1) this.hp = this.toGate(Math.max(1, this.hp - d * NUM.lampLeak)); lk.fl = Math.max(lk.fl, 0.5); }
         if (l.hp <= 0 && !(this.lampOut > 0)) this.lampBroken();
         if (this.lampOut > 0) { this.lampOut -= dt; if (this.lampOut <= 0) { l.hp = l.maxHp; this.lampSeen = l.hp; lk.lamp = 1; lk.fl = 1; snd('brStart', this.partW(this.J.lampJ, 0, 0, 0)); } }
         l.untargetable = this.lampOut > 0; l.invuln = this.lampOut > 0;

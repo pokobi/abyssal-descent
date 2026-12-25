@@ -311,7 +311,7 @@
       constructor(def, level, world) {
         super(def, level, world);
         this.S = { radius: 2.6, speed: SPEED[0], stride: 3.4, attacks: ATTACKS };
-        this.maxHp = Math.round(BASE.hp * this.hpScale); this.hp = this.maxHp;
+        this.maxHp = Math.round(BASE.hp * this.hpScale); this.hp = this.maxHp; this.gates = [PH2];
         this.bloodColor = 0x6a0c0c;
         this.J = build(this);
         this.ps = Object.assign({}, POSE0); this.pc = Object.assign({}, POSE0); this.pr = 7;
@@ -362,7 +362,7 @@
         this.main.invuln = this.state === 'intro';
         if (this.state === 'intro') this.updIntro(dt);
         else if (this.state === 'shift') this.updShift(dt);
-        else if (!this.act && this.windT > 0) this.updWind(dt);
+        else if (!this.act && this.windT > 0 && !this.atGate()) this.updWind(dt);
         else if (!this.act) {
           if (this.phase < 2 && this.hp / this.maxHp <= PH2) this.beginShift(2);
           else {

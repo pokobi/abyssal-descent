@@ -94,9 +94,10 @@
       if (inWind) { e.yaw = Math.atan2(L.dir.x, L.dir.z); e.atk = 0.25; return STAND; }   // (atk: how the body shows it, on every screen - fieldfoes_beasts.js)
       e.atk = 1; e.yaw = Math.atan2(L.dir.x, L.dir.z);
       if (!A.p0) { A.p0 = e.pos.clone(); A.lp = e.pos.clone(); A.stuck = 0; G.sfx.stoneGrind(e.pos, 0.5); }
-      if (!A.hit && Math.hypot(tgt.pos.x - e.pos.x, tgt.pos.z - e.pos.z) < e.radius + 0.55 && Math.abs(tgt.pos.y - e.pos.y) < 1.6 && E.reaches(e, tgt)) {
-        A.hit = true; hitP(e, tgt, e.dmg, 'melee'); knock(tgt, L.dir.x, L.dir.z, 9, 4); G.sfx.impact(tgt.pos, 'stone');
-      }
+      E.all(e, tgt, (t) => {
+        if (E.had(A, t) || !(Math.hypot(t.pos.x - e.pos.x, t.pos.z - e.pos.z) < e.radius + 0.55 && Math.abs(t.pos.y - e.pos.y) < 1.6 && E.reaches(e, t))) return;
+        E.got(A, t); hitP(e, t, e.dmg, 'melee'); knock(t, L.dir.x, L.dir.z, 9, 4); G.sfx.impact(t.pos, 'stone');
+      }, { A, r: e.radius + 0.55 });
       const moved = Math.hypot(e.pos.x - A.lp.x, e.pos.z - A.lp.z); A.lp.copy(e.pos); A.stuck = moved < SP * dt * 0.2 ? A.stuck + dt : 0;
       A.lt += dt;
       if (Math.hypot(e.pos.x - A.p0.x, e.pos.z - A.p0.z) >= L.len - 0.2 || A.stuck > 0.15 || A.lt > L.len / SP + 0.5) {
@@ -130,7 +131,7 @@
         A.done = true; e.atk = 0.8;
         for (const q of A.spots) { G.vfx.nova(q.clone(), R, 0.12, { style: 'shock', dome: false, ground: 0x60c8e8, walls: 1.1 }); G.fx.sparks(q.clone().setY(q.y + 0.3), null, 6, 0xa0f0ff, 5); }
         G.sfx.impact(e.pos, 'glass');
-        for (const q of A.spots) if (inRing(tgt, q, R + 0.2) && E.openAt(q, tgt)) { hitP(e, tgt, e.dmg * 0.9, 'aoe'); break; }
+        E.all(e, tgt, (o) => { for (const q of A.spots) if (inRing(o, q, R + 0.2) && E.openAt(q, o)) { hitP(e, o, e.dmg * 0.9, 'aoe'); break; } });
       }
       if (t > BURST + 0.35) endA(e);
       return STAND;
@@ -164,13 +165,13 @@
         A.boom = true;
         G.vfx.nova(A.c.clone(), R, 0.14, { style: 'fire', dome: false, ground: 0xff7030, walls: 1.1 }); G.fx.dust(A.c, V(0, 1, 0), 0x6a5a48, 14); G.fx.debris(A.c.clone().setY(A.c.y + 0.3), G.world.mats.rock, 6, 0.2, 6);
         G.sfx.impact(A.c, 'stone'); G.sfx.rumble(0.6, 0.6); Pl().addShake(Math.max(0, 0.5 - Pl().pos.distanceTo(A.c) * 0.04));
-        if (inRing(tgt, A.c, R) && E.openAt(A.c, tgt)) { hitP(e, tgt, e.dmg, 'aoe'); const dx = tgt.pos.x - A.c.x, dz = tgt.pos.z - A.c.z, l = Math.hypot(dx, dz) || 1; knock(tgt, dx / l, dz / l, 7, 4); }
+        E.all(e, tgt, (o) => { if (inRing(o, A.c, R) && E.openAt(A.c, o)) { hitP(e, o, e.dmg, 'aoe'); const dx = o.pos.x - A.c.x, dz = o.pos.z - A.c.z, l = Math.hypot(dx, dz) || 1; knock(o, dx / l, dz / l, 7, 4); } });
       }
       if (A.boom && !A.fall && t >= FLY + FUSE + 0.35) {
         A.fall = true;
         for (const q of A.rocks) { G.fx.debris(q.clone().setY(q.y + 3.5), G.world.mats.rock, 6, 0.4, 4); G.fx.dust(q, V(0, 1, 0), 0x7a6e60, 8); }
         if (A.rocks.length) G.sfx.stoneGrind(A.rocks[0], 0.5);
-        for (const q of A.rocks) if (inRing(tgt, q, RR)) { hitP(e, tgt, e.dmg * 0.6, 'aoe'); break; }
+        E.all(e, tgt, (o) => { for (const q of A.rocks) if (inRing(o, q, RR)) { hitP(e, o, e.dmg * 0.6, 'aoe'); break; } });
       }
       if (t > FLY + FUSE + 0.6) endA(e);
       // (it steps back from where the charge lies while the fuse burns)
@@ -198,7 +199,7 @@
         const pts = []; for (let k = 1.1; k < LEN; k += 0.62) for (const [a, b] of A.lines) if (k < a.distanceTo(b)) pts.push(a.clone().lerp(b, k / a.distanceTo(b)));
         if (pts.length) G.vfx.spikes(pts, { kind: 'rock', r: 0.45, h: 0.55, n: 2, dur: 0.6, step: 0.004 });
         G.sfx.impact(e.pos, 'stone'); G.sfx.stoneGrind(e.pos, 0.3);
-        for (const [a, b] of A.lines) if (inStrip(tgt.pos, a, b, 0.75) && Math.abs(tgt.pos.y - a.y) < 1.5 && E.reaches(e, tgt)) { hitP(e, tgt, e.dmg, 'melee'); slowP(tgt, 2); break; }
+        E.all(e, tgt, (t) => { for (const [a, b] of A.lines) if (inStrip(t.pos, a, b, 0.75) && Math.abs(t.pos.y - a.y) < 1.5 && E.reaches(e, t)) { hitP(e, t, e.dmg, 'melee'); slowP(t, 2); break; } });
       }
       if (A.t - A.wind > 0.5) endA(e);
       return STAND;
@@ -227,12 +228,13 @@
       if (inWind) return STAND;
       e.atk = 1;
       if (!A.p0) { A.p0 = e.pos.clone(); G.sfx.whoosh(0.6, 0.7); }
-      const dy = e.pos.y - tgt.pos.y;
-      if (!A.hit && Math.hypot(tgt.pos.x - e.pos.x, tgt.pos.z - e.pos.z) < 1.6 && dy > -0.2 && dy < 2.9 && E.reaches(e, tgt)) {
-        A.hit = true; hitP(e, tgt, e.dmg, 'melee');
-        if (isP(tgt)) { const P = Pl(); if (!P.grounded) { P.vel.y = Math.min(P.vel.y, -9); P.vel.x *= 0.3; P.vel.z *= 0.3; } }
-        G.sfx.impact(tgt.pos, 'flesh');
-      }
+      E.all(e, tgt, (t) => {
+        const dy = e.pos.y - t.pos.y;
+        if (E.had(A, t) || !(Math.hypot(t.pos.x - e.pos.x, t.pos.z - e.pos.z) < 1.6 && dy > -0.2 && dy < 2.9 && E.reaches(e, t))) return;
+        E.got(A, t); hitP(e, t, e.dmg, 'melee');
+        if (isP(t)) { const P = Pl(); if (!P.grounded) { P.vel.y = Math.min(P.vel.y, -9); P.vel.x *= 0.3; P.vel.z *= 0.3; } }
+        G.sfx.impact(t.pos, 'flesh');
+      }, { A, r: 1.6 });
       if (Math.random() < dt * 20) G.fx.smoke(e.pos.clone(), 1, 0.4, 0x1a1428, 0.5, 0.8);
       if (Math.hypot(e.pos.x - A.p0.x, e.pos.z - A.p0.z) >= A.lane.len - 0.3 || A.t - A.wind > A.lane.len / SP + 0.6) { endA(e); return STAND; }
       return { x: dir.x, z: dir.z, speed: SP };
@@ -253,7 +255,7 @@
       if (!A.done) {
         A.done = true; G.sfx.whoosh(0.3, 1.0);
         G.fx.sparks(A.b.clone().setY(A.b.y + 0.3), V(0, 1, 0), 5, 0xd090ff, 3);
-        if (inStrip(tgt.pos, A.a, A.b, 0.8) && tgt.pos.y - A.a.y < 2 && tgt.pos.y - A.a.y > -1 && E.reaches(e, tgt)) { hitP(e, tgt, e.dmg, 'melee'); slowP(tgt, 1.5); }
+        E.all(e, tgt, (t) => { if (inStrip(t.pos, A.a, A.b, 0.8) && t.pos.y - A.a.y < 2 && t.pos.y - A.a.y > -1 && E.reaches(e, t)) { hitP(e, t, e.dmg, 'melee'); slowP(t, 1.5); } });
       }
       e.atk = 0.9 - 0.25 * Math.min(1, (A.t - A.wind) / 0.4);
       if (A.t - A.wind > 0.4) endA(e);
@@ -284,27 +286,33 @@
       const t = A.t - A.wind;
       // (the shield's face: just before it)
       const fx = e.pos.x + dir.x * (e.radius + 0.6), fz = e.pos.z + dir.z * (e.radius + 0.6);
-      const along = (tgt.pos.x - e.pos.x) * dir.x + (tgt.pos.z - e.pos.z) * dir.z, side = Math.abs((tgt.pos.x - e.pos.x) * dir.z - (tgt.pos.z - e.pos.z) * dir.x);
-      if (!A.held && !A.done && along > 0 && along < e.radius + 0.95 && side < 1.2 && Math.abs(tgt.pos.y - e.pos.y) < 1.6 && E.reaches(e, tgt)) {
-        A.held = true; A.ht = 0; A.pin = 0;
-        if (!isP(tgt)) { A.done = true; hitP(e, tgt, e.dmg * 0.5, 'melee'); }
-        else A.lp = tgt.pos.clone();
-      }
-      if (A.held && !A.done) {
-        A.ht += dt;
-        const P = Pl(), gone = (tgt.pos.x - A.lp.x) * dir.x + (tgt.pos.z - A.lp.z) * dir.z; A.lp.copy(tgt.pos);
-        // (carried along at the shield's pace, out of your own control as a foe's pull takes you (player.js pullT / dragT; a guest is
-        // sent them, coop host.js); held where it does not get on - a wall behind)
-        if (!A.pd) A.pd = V(dir.x, 0, dir.z);
-        P.pullDir = A.pd; P.pullSpd = SP; P.pullT = 0.12; P.dragT = 0.12;
-        A.pin = gone < SP * dt * 0.3 && A.ht > 0.08 ? A.pin + dt : 0;
-        if (A.pin > 0.1) { A.done = true; hitP(e, tgt, e.dmg * 1.3, 'melee'); P.addShake && P.addShake(0.35); G.sfx.impact(tgt.pos, 'metal'); G.fx.dust(V(fx, e.pos.y + 1, fz), V(0, 1, 0), 0x6a6050, 6); }
-        else if (along > e.radius + 2.2) A.held = false;
-      }
-      const run = Math.hypot(e.pos.x - A.p0.x, e.pos.z - A.p0.z);
-      if (!A.done && (run >= LEN || t > LEN / SP + 0.4)) {
+      const run = Math.hypot(e.pos.x - A.p0.x, e.pos.z - A.p0.z), over = run >= LEN || t > LEN / SP + 0.4;
+      // (each who is met is carried by a hold of their own, S: alone, the blow itself keeps it)
+      const last = (o, S) => { S.done = true; if (S.held) { hitP(e, o, e.dmg * 0.5, 'melee'); knock(o, dir.x, dir.z, 8, 3); G.sfx.impact(o.pos, 'metal'); } };
+      if (!A.done) E.all(e, tgt, (o) => {
+        const S = E.per(A, o), along = (o.pos.x - e.pos.x) * dir.x + (o.pos.z - e.pos.z) * dir.z, side = Math.abs((o.pos.x - e.pos.x) * dir.z - (o.pos.z - e.pos.z) * dir.x);
+        if (!S.held && !S.done && along > 0 && along < e.radius + 0.95 && side < 1.2 && Math.abs(o.pos.y - e.pos.y) < 1.6 && E.reaches(e, o)) {
+          S.held = true; S.ht = 0; S.pin = 0;
+          if (!isP(o)) { S.done = true; hitP(e, o, e.dmg * 0.5, 'melee'); }
+          else S.lp = o.pos.clone();
+        }
+        if (S.held && !S.done) {
+          S.ht += dt;
+          const P = Pl(), gone = (o.pos.x - S.lp.x) * dir.x + (o.pos.z - S.lp.z) * dir.z; S.lp.copy(o.pos);
+          // (carried along at the shield's pace, out of your own control as a foe's pull takes you (player.js pullT / dragT; a guest is
+          // sent them, coop host.js); held where it does not get on - a wall behind)
+          if (!A.pd) A.pd = V(dir.x, 0, dir.z);
+          P.pullDir = A.pd; P.pullSpd = SP; P.pullT = 0.12; P.dragT = 0.12;
+          S.pin = gone < SP * dt * 0.3 && S.ht > 0.08 ? S.pin + dt : 0;
+          if (S.pin > 0.1) { S.done = true; hitP(e, o, e.dmg * 1.3, 'melee'); P.addShake && P.addShake(0.35); G.sfx.impact(o.pos, 'metal'); G.fx.dust(V(fx, e.pos.y + 1, fz), V(0, 1, 0), 0x6a6050, 6); }
+          else if (along > e.radius + 2.2) S.held = false;
+        }
+        if (!S.done && over) last(o, S);
+      }, { r: e.radius + 2.2 });
+      if (over || E.per(A, tgt).done) {
         A.done = true;
-        if (A.held) { hitP(e, tgt, e.dmg * 0.5, 'melee'); knock(tgt, dir.x, dir.z, 8, 3); G.sfx.impact(tgt.pos, 'metal'); }
+        // (it stops for the one it goes for: whoever else it has hold of by then is let go as at the end of its run)
+        if (E.many() && !A.let) { A.let = true; E.all(e, tgt, (o) => { const S = E.per(A, o); if (S.held && !S.done) last(o, S); }, { r: e.radius + 2.2 }); }
       }
       if (A.done) { if (A.doneT == null) A.doneT = t; if (t - A.doneT > 0.3) endA(e); return STAND; }
       return { x: dir.x, z: dir.z, speed: SP };
@@ -323,7 +331,7 @@
       if (!A.done) {
         A.done = true; G.sfx.whoosh(0.4, 0.9);
         G.vfx.nova(A.c.clone(), R, 0.15, { style: 'shock', dome: false, ground: 0xb03028, walls: 1.1 });
-        if (inRing(tgt, A.c, R, 1.6) && E.reaches(e, tgt)) { hitP(e, tgt, e.dmg * 0.9, 'melee'); const dx = tgt.pos.x - A.c.x, dz = tgt.pos.z - A.c.z, l = Math.hypot(dx, dz) || 1; knock(tgt, dx / l, dz / l, 6, 3); }
+        E.all(e, tgt, (o) => { if (inRing(o, A.c, R, 1.6) && E.reaches(e, o)) { hitP(e, o, e.dmg * 0.9, 'melee'); const dx = o.pos.x - A.c.x, dz = o.pos.z - A.c.z, l = Math.hypot(dx, dz) || 1; knock(o, dx / l, dz / l, 6, 3); } });
       }
       if (t > 0.45) endA(e);
       return STAND;
@@ -356,7 +364,7 @@
         G.fx.dust(e.pos.clone(), V(0, 1, 0), 0x8ab0a8, 8); G.sfx.monster(e.pos, 'slosh', 1.0, 1);
       }
       e.atk = 1;
-      if (!A.hit && inRing(tgt, A.c, R + 0.2) && Math.hypot(tgt.pos.x - e.pos.x, tgt.pos.z - e.pos.z) < e.radius + 1.2 && E.reaches(e, tgt)) { A.hit = true; hitP(e, tgt, e.dmg); }
+      E.all(e, tgt, (t) => { if (!E.had(A, t) && inRing(t, A.c, R + 0.2) && Math.hypot(t.pos.x - e.pos.x, t.pos.z - e.pos.z) < e.radius + 1.2 && E.reaches(e, t)) { E.got(A, t); hitP(e, t, e.dmg); } }, { A, r: e.radius + 1.2 });
       if ((A.t - A.lt > 0.3 && e.grounded) || A.t - A.lt > 1.5) endA(e);
       return STAND;
     },
@@ -373,7 +381,7 @@
       if (!A.done && t >= FLY) {
         A.done = true;
         C().zone(A.c.clone(), R, 4, 'web', 0, { enemy: true });
-        if (inRing(tgt, A.c, R) && E.openAt(A.c, tgt)) { hitP(e, tgt, e.dmg * 0.6, 'ranged'); slowP(tgt, 2); }
+        E.all(e, tgt, (o) => { if (inRing(o, A.c, R) && E.openAt(A.c, o)) { hitP(e, o, e.dmg * 0.6, 'ranged'); slowP(o, 2); } });
       }
       e.atk = 0.85 - 0.25 * Math.min(1, t / (FLY + 0.3));   // (atk: how far the spit has gone - fieldfoes_beasts.js)
       if (t > FLY + 0.3) endA(e);
@@ -412,13 +420,14 @@
         const f = e.centerPos().add(V(0, 0.3, 0)); G.FieldFoesA.show('ky', f.toArray(), A.p.map((q) => q.toArray()), A.c.toArray(), LOCK.fly, LOCK.slack, LOCK.hold, LOCK.shut);
       }
       if (s >= taut && !A.ringed) { A.ringed = true; e.atk = 0.5; G.fx.telegraph(A.c, LOCK.mid, LOCK.hold + LOCK.shut, 0xe0a040); }
-      if (s >= taut && s < shut - LOCK.shut && !A.trip) {
-        const f = floorAt(tgt.pos.x, tgt.pos.y, tgt.pos.z), up = f == null ? 9 : tgt.pos.y - f;
-        if (up < LOCK.jump && Math.abs(tgt.pos.y - A.c.y) < 1.2 && [0, 1, 2].some((i) => segDistH(tgt.pos, A.p[i], A.p[(i + 1) % 3]) < LOCK.side)) {
-          A.trip = true; hitP(e, tgt, e.dmg * 0.6, 'melee'); slowP(tgt, 1.2); G.sfx.impact(tgt.pos, 'metal');
+      if (s >= taut && s < shut - LOCK.shut) E.all(e, tgt, (t) => {
+        if (E.had(A, t, 'trip')) return;
+        const f = floorAt(t.pos.x, t.pos.y, t.pos.z), up = f == null ? 9 : t.pos.y - f;
+        if (up < LOCK.jump && Math.abs(t.pos.y - A.c.y) < 1.2 && [0, 1, 2].some((i) => segDistH(t.pos, A.p[i], A.p[(i + 1) % 3]) < LOCK.side)) {
+          E.got(A, t, 'trip'); hitP(e, t, e.dmg * 0.6, 'melee'); slowP(t, 1.2); G.sfx.impact(t.pos, 'metal');
         }
-      }
-      if (s >= shut && !A.done) { A.done = true; e.atk = 1; if (inRing(tgt, A.c, LOCK.mid) && E.openAt(A.c, tgt)) hitP(e, tgt, e.dmg * 0.8, 'aoe'); }
+      }, { A, k: 'trip', at: A.c, r: LOCK.R + LOCK.side, low: (t) => { const f = floorAt(t.pos.x, t.pos.y, t.pos.z); return f == null ? undefined : f + LOCK.jump; } });
+      if (s >= shut && !A.done) { A.done = true; e.atk = 1; E.all(e, tgt, (t) => { if (inRing(t, A.c, LOCK.mid) && E.openAt(A.c, t)) hitP(e, t, e.dmg * 0.8, 'aoe'); }); }
       if (s > shut + 0.3) endA(e);
       return STAND;
     },
@@ -440,12 +449,12 @@
       const s = A.t - A.wind;
       if (!A.done) {
         A.done = true; e.atk = 1; G.sfx.whoosh(0.35, 0.9);
-        if (inStrip(tgt.pos, A.a, A.b, 0.45 + 0.3) && Math.abs(tgt.pos.y - A.a.y) < 1.8 && E.reaches(e, tgt)) hitP(e, tgt, e.dmg * 0.4, 'melee');
+        E.all(e, tgt, (t) => { if (inStrip(t.pos, A.a, A.b, 0.45 + 0.3) && Math.abs(t.pos.y - A.a.y) < 1.8 && E.reaches(e, t)) hitP(e, t, e.dmg * 0.4, 'melee'); });
         A.c = onFloor(A.b); G.fx.telegraph(A.c, R, TURN, 0xe0a040);
       }
       if (s >= TURN && !A.turned) {
         A.turned = true; G.sfx.chain(0.6, 0.9); G.FieldFoesA.show('sw', A.c.toArray(), R);
-        if (inRing(tgt, A.c, R) && E.reaches(e, tgt)) { hitP(e, tgt, e.dmg * 0.4, 'melee'); knock(tgt, A.dir.x, A.dir.z, 6, 3); }
+        E.all(e, tgt, (t) => { if (inRing(t, A.c, R) && E.reaches(e, t)) { hitP(e, t, e.dmg * 0.4, 'melee'); knock(t, A.dir.x, A.dir.z, 6, 3); } });
       }
       if (s > TURN + 0.3) endA(e);
       return STAND;
@@ -477,11 +486,11 @@
         G.sfx.whoosh(0.4, 0.6);
       }
       if (!A.done && t >= FLY) {
-        A.done = true; let hit = false;
+        A.done = true;
         for (const q of A.spots) {
           G.vfx.nova(q.clone(), R, 0.12, { style: 'fire', dome: false, ground: 0xff7030, walls: 1.1 });
           C().zone(q.clone(), R * 0.85, 3, 'fire', e.dmg * 0.25, { enemy: true, elem: 'fire' });
-          if (!hit && inRing(tgt, q, R) && E.openAt(q, tgt)) { hit = true; hitP(e, tgt, e.dmg, 'aoe'); }
+          E.all(e, tgt, (o) => { if (!E.had(A, o) && inRing(o, q, R) && E.openAt(q, o)) { E.got(A, o); hitP(e, o, e.dmg, 'aoe'); } });
         }
         G.sfx.fire(A.spots[0], true);
       }
@@ -503,7 +512,7 @@
         A.done = true; e.atk = 1;
         G.fx.sparks(A.c.clone().setY(A.c.y + 0.3), V(0, 1, 0), 14, 0xffa040, 5); G.fx.ring(A.c.clone().setY(A.c.y + 0.08), R, 0xff7a28, 0.35); G.sfx.fire(A.c, false); G.sfx.whoosh(0.3, 0.6);
         C().zone(A.c.clone(), 1.6, 2, 'fire', e.dmg * 0.2, { enemy: true, elem: 'fire' });
-        if (inRing(tgt, A.c, R, 1.6) && E.openAt(A.c, tgt)) hitP(e, tgt, e.dmg * 0.8, 'melee');
+        E.all(e, tgt, (o) => { if (inRing(o, A.c, R, 1.6) && E.openAt(A.c, o)) hitP(e, o, e.dmg * 0.8, 'melee'); });
       }
       if (t > 0.4) endA(e);
       return STAND;

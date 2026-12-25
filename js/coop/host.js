@@ -169,6 +169,48 @@
         if (sw) later.push(() => MV.mirror(() => { if (!P.dead && !hostSafe()) fn(mine(0)); go(); })); else go();
       };
     }
+    // The older blows of the foes, those that take a piece of the floor, an arc or the way they go (enemies.js E.all): everyone who stands in one, all of
+    // it for each, as with the moves above. Looked at once a blow, at the moment it strikes: for those whose turn comes after the foe's own, it is stood
+    // where it was then. What a blow keeps of each player is kept by who they are; what the foe does next goes by the one it goes for (lead), as alone
+    {
+      const all0 = E.all, per0 = E.per, got0 = E.got; let lead = true;
+      E.many = () => K.live && K.players.size > 1 && !K.boutOn();
+      const now = () => (K.swap ? K.swap.id : 0), who = (t) => (t.who === undefined ? now() : t.who);
+      E.per = (o, t) => {
+        if (!t.isPlayer || !E.many()) return per0(o, t);
+        const m = o._per || (o._per = new Map()), k = who(t); let s = m.get(k); if (!s) m.set(k, (s = {})); return s;
+      };
+      E.got = (A, t, k) => { got0(A, t, k); if (lead) A[k || 'hit'] = true; };
+      const mine = (id) => ({ pos: P.pos, eye: P.chestPos(), vel: P.vel, invisible: false, isPlayer: true, who: id });
+      // (one that is jumped, at a guest: with the word that says how high, and so are the throw and the slow it leaves, as a guardian's shock is - round, below)
+      const look = (fn, t, o) => {
+        const rp = K.swap, y = rp && t.isPlayer && o && o.low ? o.low(t) : undefined; if (y === undefined) return fn(t);
+        const x = P.vel.x, vy = P.vel.y, z = P.vel.z, sl = P.st.slow, j = r2(y); K.hopY = j;
+        try { fn(t); } finally { K.hopY = undefined; }
+        const v = [r2(P.vel.x - x), r2(P.vel.y - vy), r2(P.vel.z - z)], s = P.st.slow; P.vel.set(x, vy, z); P.st.slow = sl; if (K.ghost) return;
+        if (v[0] || v[1] || v[2]) K.send({ t: 'kick', v, q: oweFx(rp, { v }), j }, rp.id);
+        if (s > sl) K.send({ t: 'pfx', o: { slow: s }, j }, rp.id);
+      };
+      E.all = function (e, tgt, fn, o) {
+        if (!E.many() || e.ally) return all0(e, tgt, fn, o);
+        const sw = K.swap, id = now(), at = o && o.at, r = o && o.r !== undefined ? o.r + 0.5 : Infinity, c = r < Infinity ? at || e.pos : null, cx = c && c.x, cz = c && c.z, k = (o && o.k) || 'hit';
+        const due = (i, p) => !(c && Math.hypot(p.x - cx, p.z - cz) > r) && !(o && o.A && o.A._per && (o.A._per.get(i) || 0)[k]);
+        if (tgt.isPlayer) tgt.who = id;
+        lead = true; look(fn, tgt, o); lead = false;
+        try {
+          if (!tgt.isPlayer && (sw || (!P.dead && !hostSafe())) && due(id, P.pos)) look(fn, mine(id), o);
+          const rest = alivePlayers().filter((rp) => rp !== sw && !arrSafe(rp) && due(rp.id, rp.to)), host = !!sw && !K.swapDead && !hostSafe() && due(0, tv0);
+          const go = () => {
+            lead = false;
+            try { if (host && !P.dead) look(fn, mine(0), o); for (const rp of rest) if (!rp.dead && K.players.get(rp.id) === rp) withTarget(rp, () => look(fn, mine(rp.id), o)); } finally { lead = true; }
+          };
+          if (!host && !rest.length) return;
+          if (!sw) return go();
+          const p = e.pos.clone(), yaw = e.yaw;
+          later.push(() => { const q = e.pos.clone(), w = e.yaw; e.pos.copy(p); e.yaw = yaw; try { go(); } finally { e.pos.copy(q); e.yaw = w; } });
+        } finally { lead = true; }
+      };
+    }
     // A guardian's swing or rush (bosses.js Boss.each) goes through everyone in its way, not only the one it goes for. What a blow remembers of
     // the one it looks at is kept for each player apart: worn, whose marks are on o now and whose are laid by (n: which blow of the move; at the
     // next one all begin anew); WAY, where the weapon was when it last looked at them - nothing, unless that was a step ago

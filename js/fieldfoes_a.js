@@ -53,6 +53,8 @@
   // the floor under a point (from just over it); null over the void
   const floorAt = (x, y, z) => { const f = W().floorBelow(x, y + 0.5, z); return f > -50 ? f : null; };
   const spotOf = (p) => { const f = floorAt(p.x, p.y, p.z); return f == null ? null : V(p.x, f, p.z); };
+  // (what runs over the floor and is jumped by feet up over their own floor: how high that is, enemies.js E.all low)
+  const overFloor = (up) => (t) => { const f = floorAt(t.pos.x, t.pos.y, t.pos.z); return f == null ? undefined : f + up; };
   const flat = (x, z) => { const l = Math.hypot(x, z) || 1; return V(x / l, 0, z / l); };
   const ring = (e, c, r, dur, col) => { e.tele = G.fx.telegraph(c.clone().setY(c.y + 0.02), r, dur, col); };
   const lane = (a, b, w, dur, col) => G.fx.teleLine(a, b, w, dur, col);
@@ -121,10 +123,11 @@
       }
       if (!A.lv) { leap(e, A, A.end, A.T); G.sfx.whoosh(0.25, 1.3); }
       e.atk = 1; e.yaw = Math.atan2(A.dir.x, A.dir.z);
-      if (!A.hit && hd(tgt.pos, e.pos) < e.radius + 0.85 && Math.abs(tgt.pos.y - e.pos.y) < 1.6 && E.reaches(e, tgt)) {
-        A.hit = true; hitP(e, tgt, e.dmg, 'melee');
-        if (isP(tgt)) { const P = Pl(); P.vel.x += A.dir.x * 5; P.vel.z += A.dir.z * 5; }
-      }
+      E.all(e, tgt, (t) => {
+        if (E.had(A, t) || !(hd(t.pos, e.pos) < e.radius + 0.85 && Math.abs(t.pos.y - e.pos.y) < 1.6 && E.reaches(e, t))) return;
+        E.got(A, t); hitP(e, t, e.dmg, 'melee');
+        if (isP(t)) { const P = Pl(); P.vel.x += A.dir.x * 5; P.vel.z += A.dir.z * 5; }
+      }, { A, r: e.radius + 0.85 });
       const s = A.t - A.lv.t0;
       if ((s > A.lv.T && e.grounded) || s > A.lv.T + 0.6) endA(e);
       return fly(A);
@@ -155,7 +158,7 @@
         if (e.tele) { G.fx.endTelegraph(e.tele); e.tele = null; }
         show('br', arr(e.pos), BONE.riseR);
         G.sfx.monster(e.pos, 'chitter', e.def.pitch * 0.7, 1);
-        if (hd(tgt.pos, e.pos) < BONE.riseR + 0.3 && tgt.pos.y - e.pos.y < 1.6 && tgt.pos.y - e.pos.y > -0.8 && E.reaches(e, tgt)) hitP(e, tgt, e.dmg * 1.2, 'aoe');
+        E.all(e, tgt, (t) => { if (hd(t.pos, e.pos) < BONE.riseR + 0.3 && t.pos.y - e.pos.y < 1.6 && t.pos.y - e.pos.y > -0.8 && E.reaches(e, t)) hitP(e, t, e.dmg * 1.2, 'aoe'); });
       }
       e.atk = 1;
       if (s - A.rise > 0.4) endA(e);
@@ -185,7 +188,7 @@
       if (!A.let) { A.let = true; show('sp', arr(e.centerPos()), arr(A.c), CROW.fall); G.sfx.whoosh(0.3, 0.9); }
       if (!A.hit && s >= CROW.fall) {
         A.hit = true; e.tele = null;
-        if (hd(tgt.pos, A.c) < CROW.R + 0.25 && Math.abs(tgt.pos.y - A.c.y) < 2) hitP(e, tgt, e.dmg * 1.4, 'ranged');
+        E.all(e, tgt, (t) => { if (hd(t.pos, A.c) < CROW.R + 0.25 && Math.abs(t.pos.y - A.c.y) < 2) hitP(e, t, e.dmg * 1.4, 'ranged'); });
       }
       if (s > CROW.fall + 0.15) { e.alt = U.rand(3, 5); endA(e); }
       return { x: 0, z: 0, speed: 0, fly: true };
@@ -235,7 +238,7 @@
       if (A.land == null && ((s > A.T - 0.05 && e.grounded) || s > A.T + 0.25)) {
         A.land = s; e.tele && G.fx.endTelegraph(e.tele); e.tele = null;
         show('th', arr(A.c), GHOUL.R);
-        if (hd(tgt.pos, A.c) < GHOUL.R + 0.25 && Math.abs(tgt.pos.y - A.c.y) < 1.8 && E.openAt(A.c, tgt)) { hitP(e, tgt, e.dmg * 1.3, 'aoe'); if (isP(tgt)) { const P = Pl(); P.st.slow = Math.max(P.st.slow || 0, 1.0); } else C().slowAlly(tgt, 1.0); }
+        E.all(e, tgt, (t) => { if (hd(t.pos, A.c) < GHOUL.R + 0.25 && Math.abs(t.pos.y - A.c.y) < 1.8 && E.openAt(A.c, t)) { hitP(e, t, e.dmg * 1.3, 'aoe'); if (isP(t)) { const P = Pl(); P.st.slow = Math.max(P.st.slow || 0, 1.0); } else C().slowAlly(t, 1.0); } });
       }
       if (A.land != null && s - A.land > 0.45) endA(e);
       return fly(A);
@@ -253,11 +256,12 @@
       e.atk = 1;
       if (!A.done) {
         A.done = true; show('rk', arr(A.a), arr(A.dir), rakeAt(e)); G.sfx.whoosh(0.25, 1.1);
-        if (inStrip(tgt.pos, A.a, A.b, GHOUL.rakeW / 2 + 0.3) && Math.abs(tgt.pos.y - A.a.y) < 1.8 && E.reaches(e, tgt)) {
-          hitP(e, tgt, e.dmg * 0.8, 'melee');
+        E.all(e, tgt, (t) => {
+          if (!(inStrip(t.pos, A.a, A.b, GHOUL.rakeW / 2 + 0.3) && Math.abs(t.pos.y - A.a.y) < 1.8 && E.reaches(e, t))) return;
+          hitP(e, t, e.dmg * 0.8, 'melee');
           // hooked: dragged in to it, into the pack, and slow to get away
-          if (isP(tgt)) { const P = Pl(); P.vel.x -= A.dir.x * GHOUL.pull; P.vel.z -= A.dir.z * GHOUL.pull; P.st.slow = Math.max(P.st.slow || 0, 1.2); } else C().slowAlly(tgt, 1.2);
-        }
+          if (isP(t)) { const P = Pl(); P.vel.x -= A.dir.x * GHOUL.pull; P.vel.z -= A.dir.z * GHOUL.pull; P.st.slow = Math.max(P.st.slow || 0, 1.2); } else C().slowAlly(t, 1.2);
+        });
       }
       if (A.t - A.wind > 0.35) endA(e);
       return { x: 0, z: 0, speed: 0 };
@@ -279,10 +283,11 @@
       e.atk = 1;
       if (!A.done) {
         A.done = true; show('dt', arr(A.a), arr(A.dir), hd(A.a, A.b)); G.sfx.whoosh(0.3, 0.8);
-        if (inStrip(tgt.pos, A.a, A.b, ROB.dirtW / 2 + 0.3) && Math.abs(tgt.pos.y - A.a.y) < 2 && E.reaches(e, tgt)) {
-          hitP(e, tgt, e.dmg * 0.5, 'melee');
-          if (isP(tgt)) { const P = Pl(); P.faBlind = 1.6; P.st.slow = Math.max(P.st.slow || 0, 1.5); } else C().slowAlly(tgt, 1.5);
-        }
+        E.all(e, tgt, (t) => {
+          if (!(inStrip(t.pos, A.a, A.b, ROB.dirtW / 2 + 0.3) && Math.abs(t.pos.y - A.a.y) < 2 && E.reaches(e, t))) return;
+          hitP(e, t, e.dmg * 0.5, 'melee');
+          if (isP(t)) { const P = Pl(); P.faBlind = 1.6; P.st.slow = Math.max(P.st.slow || 0, 1.5); } else C().slowAlly(t, 1.5);
+        });
       }
       if (A.t - A.wind > 0.4) endA(e);
       return { x: 0, z: 0, speed: 0 };
@@ -298,7 +303,7 @@
       if (!A.thrown) { A.thrown = true; show('ln', arr(e.centerPos().add(V(0, 0.5, 0))), arr(A.c), ROB.fly); G.sfx.whoosh(0.3, 1.0); }
       if (!A.hit && s >= ROB.fly) {
         A.hit = true; e.tele = null;
-        if (hd(tgt.pos, A.c) < ROB.R && Math.abs(tgt.pos.y - A.c.y) < 1.8 && E.openAt(A.c, tgt)) hitP(e, tgt, e.dmg, 'aoe');
+        E.all(e, tgt, (t) => { if (hd(t.pos, A.c) < ROB.R && Math.abs(t.pos.y - A.c.y) < 1.8 && E.openAt(A.c, t)) hitP(e, t, e.dmg, 'aoe'); });
         C().zone(A.c.clone(), ROB.R, ROB.burn, 'fire', e.dmg * 0.3, { enemy: true, elem: 'fire' });
       }
       if (s > ROB.fly + 0.2) endA(e);
@@ -338,7 +343,7 @@
       if (A.land == null && ((s > A.T - 0.05 && e.grounded) || s > A.T + 0.25)) {
         A.land = s; e.tele && G.fx.endTelegraph(e.tele); e.tele = null;
         show('th', arr(e.pos), DOG.R);
-        if (hd(tgt.pos, e.pos) < DOG.R + 0.25 && Math.abs(tgt.pos.y - e.pos.y) < 1.6 && E.reaches(e, tgt)) hitP(e, tgt, e.dmg * 1.2, 'melee');
+        E.all(e, tgt, (t) => { if (hd(t.pos, e.pos) < DOG.R + 0.25 && Math.abs(t.pos.y - e.pos.y) < 1.6 && E.reaches(e, t)) hitP(e, t, e.dmg * 1.2, 'melee'); });
       }
       if (A.land != null && s - A.land > 0.35) endA(e);
       return fly(A);
@@ -387,10 +392,11 @@
       e.atk = 1;
       if (!A.done) {
         A.done = true; e.tele = null;
-        if (hd(tgt.pos, A.c) < JAIL.R - 0.1 && Math.abs(tgt.pos.y - A.c.y) < 2) {
-          hitP(e, tgt, e.dmg * 0.6, 'aoe');
-          if (isP(tgt)) { const P = Pl(); P.faCageT = JAIL.hold; P.faCageX = A.c.x; P.faCageZ = A.c.z; P.faCageR = JAIL.R - 0.4; }
-        }
+        E.all(e, tgt, (t) => {
+          if (!(hd(t.pos, A.c) < JAIL.R - 0.1 && Math.abs(t.pos.y - A.c.y) < 2)) return;
+          hitP(e, t, e.dmg * 0.6, 'aoe');
+          if (isP(t)) { const P = Pl(); P.faCageT = JAIL.hold; P.faCageX = A.c.x; P.faCageZ = A.c.z; P.faCageR = JAIL.R - 0.4; }
+        });
       }
       if (A.t - A.wind > 0.4) endA(e);
       return { x: 0, z: 0, speed: 0 };
@@ -408,21 +414,24 @@
       e.atk = 1;
       if (!A.done) {
         A.done = true; G.sfx.monster(e.pos, 'groan', e.def.pitch * 0.9, 1);
-        if (inStrip(tgt.pos, A.a, A.b, JAIL.shoveW / 2 + 0.3) && Math.abs(tgt.pos.y - A.a.y) < 1.8 && E.reaches(e, tgt)) {
-          hitP(e, tgt, e.dmg * 0.7, 'melee');
-          if (isP(tgt)) {
+        E.all(e, tgt, (t) => {
+          if (!(inStrip(t.pos, A.a, A.b, JAIL.shoveW / 2 + 0.3) && Math.abs(t.pos.y - A.a.y) < 1.8 && E.reaches(e, t))) return;
+          hitP(e, t, e.dmg * 0.7, 'melee');
+          if (isP(t)) {
             const P = Pl(); P.vel.x += A.dir.x * JAIL.knock; P.vel.z += A.dir.z * JAIL.knock; P.vel.y = Math.max(P.vel.y, 3.5); P.grounded = false;
             // a wall behind you: thrown against it
-            const h = W().raycast(V(tgt.pos.x, tgt.pos.y + 1.0, tgt.pos.z), A.dir, 3.5);
-            if (h && Math.abs(h.normal.y) < 0.5) A.wall = { at: 0.1 + h.t / 10, p: h.point };
+            const h = W().raycast(V(t.pos.x, t.pos.y + 1.0, t.pos.z), A.dir, 3.5);
+            if (h && Math.abs(h.normal.y) < 0.5) { E.per(A, t).wall = { at: 0.1 + h.t / 10, p: h.point }; A.flung = true; }
           }
-        }
+        });
       }
-      if (A.wall && !A.slam && s >= A.wall.at) {
-        A.slam = true;
-        if (hd(tgt.pos, A.wall.p) < 1.4) { hitP(e, tgt, e.dmg * 0.6, 'melee'); show('wh', arr(A.wall.p)); }
-      }
-      if (s > Math.max(0.45, A.wall ? A.wall.at + 0.05 : 0)) endA(e);
+      if (A.flung) E.all(e, tgt, (t) => {
+        const S = E.per(A, t); if (!(S.wall && !S.slam && s >= S.wall.at)) return;
+        S.slam = true;
+        if (hd(t.pos, S.wall.p) < 1.4) { hitP(e, t, e.dmg * 0.6, 'melee'); show('wh', arr(S.wall.p)); }
+      }, { A, k: 'slam', r: shoveAt(e) + 5 });
+      const wall = E.per(A, tgt).wall;
+      if (s > Math.max(0.45, wall ? wall.at + 0.05 : 0)) endA(e);
       return { x: 0, z: 0, speed: 0 };
     },
   };
@@ -445,17 +454,20 @@
       if (!A.hit && s >= PRIS.fly) {
         A.hit = true; e.tele = null;
         lane(A.c, A.home, PRIS.chainW * 2, PRIS.wait, 0xc08050);
-        if (hd(tgt.pos, A.c) < PRIS.R + 0.2 && Math.abs(tgt.pos.y - A.c.y) < 1.8 && E.openAt(A.c, tgt)) { hitP(e, tgt, e.dmg * 1.1, 'aoe'); A.trip = true; }
+        E.all(e, tgt, (t) => { if (hd(t.pos, A.c) < PRIS.R + 0.2 && Math.abs(t.pos.y - A.c.y) < 1.8 && E.openAt(A.c, t)) { hitP(e, t, e.dmg * 1.1, 'aoe'); E.got(A, t, 'trip'); } });
       }
       // dragged back along the floor: whoever it meets with feet on the floor is knocked off them (jump it)
       const r0 = PRIS.fly + PRIS.wait;
-      if (s >= r0 && !A.trip) {
+      if (s >= r0) {
         const u = Math.min(1, (s - r0) / PRIS.reel), b = A.c.clone().lerp(A.home, u), a = A.bp || A.c;
         A.bp = b;
-        const f = floorAt(tgt.pos.x, tgt.pos.y, tgt.pos.z), up = f == null ? 9 : tgt.pos.y - f;
-        if (segDistH(tgt.pos, a, b) < PRIS.chainW && up < PRIS.jump && Math.abs(tgt.pos.y - A.c.y) < 1.5 && E.openAt(b, tgt)) {
-          A.trip = true; hitP(e, tgt, e.dmg * 0.5, 'melee'); if (isP(tgt)) { const P = Pl(); P.st.slow = Math.max(P.st.slow || 0, 1.2); } else C().slowAlly(tgt, 1.2);
-        }
+        E.all(e, tgt, (t) => {
+          if (E.had(A, t, 'trip')) return;
+          const f = floorAt(t.pos.x, t.pos.y, t.pos.z), up = f == null ? 9 : t.pos.y - f;
+          if (segDistH(t.pos, a, b) < PRIS.chainW && up < PRIS.jump && Math.abs(t.pos.y - A.c.y) < 1.5 && E.openAt(b, t)) {
+            E.got(A, t, 'trip'); hitP(e, t, e.dmg * 0.5, 'melee'); if (isP(t)) { const P = Pl(); P.st.slow = Math.max(P.st.slow || 0, 1.2); } else C().slowAlly(t, 1.2);
+          }
+        }, { A, k: 'trip', at: b, r: hd(a, b) + PRIS.chainW, low: overFloor(PRIS.jump) });
       }
       if (s > r0 + PRIS.reel + 0.1) endA(e);
       return { x: 0, z: 0, speed: 0 };
@@ -469,11 +481,12 @@
       e.atk = 1;
       if (!A.done) {
         A.done = true; e.tele = null; show('sw', arr(A.c), PRIS.sweepR); G.sfx.whoosh(0.3, 0.6);
-        const f = floorAt(tgt.pos.x, tgt.pos.y, tgt.pos.z), up = f == null ? 9 : tgt.pos.y - f;
-        if (hd(tgt.pos, A.c) < PRIS.sweepR && up < PRIS.jump && Math.abs(tgt.pos.y - A.c.y) < 1.2 && E.reaches(e, tgt)) {
-          hitP(e, tgt, e.dmg * 0.8, 'melee');
-          if (isP(tgt)) { const P = Pl(), o = flat(tgt.pos.x - A.c.x, tgt.pos.z - A.c.z); P.st.slow = Math.max(P.st.slow || 0, 1.4); P.vel.x += o.x * 5; P.vel.z += o.z * 5; } else C().slowAlly(tgt, 1.4);
-        }
+        E.all(e, tgt, (t) => {
+          const f = floorAt(t.pos.x, t.pos.y, t.pos.z), up = f == null ? 9 : t.pos.y - f;
+          if (!(hd(t.pos, A.c) < PRIS.sweepR && up < PRIS.jump && Math.abs(t.pos.y - A.c.y) < 1.2 && E.reaches(e, t))) return;
+          hitP(e, t, e.dmg * 0.8, 'melee');
+          if (isP(t)) { const P = Pl(), o = flat(t.pos.x - A.c.x, t.pos.z - A.c.z); P.st.slow = Math.max(P.st.slow || 0, 1.4); P.vel.x += o.x * 5; P.vel.z += o.z * 5; } else C().slowAlly(t, 1.4);
+        }, { low: overFloor(PRIS.jump) });
       }
       if (A.t - A.wind > 0.3) endA(e);
       return { x: 0, z: 0, speed: 0 };

@@ -1183,7 +1183,7 @@
       A.ray = G.vfx.hold(A.ray, 0xffa040, 0xfff0c0); A.ray.set(L.c, L.p, 0.6); // (radius 0.6 + the body's 0.35 = the lane's half width)
       if (L.wall && Math.random() < dt * 20) G.fx.sparks(L.p, L.v.clone().negate(), 2, 0xffc080, 3);
       if (!A.snd) { A.snd = true; G.sfx.fire(e.pos, true); }
-      if (!A.hit && t > 0.05 && segDistH(tgt.pos, A.lane.a, L.b) < 0.6 + 0.35 && tgt.pos.y - A.lane.a.y < 2.4 && open(L.c, tgt)) { A.hit = true; hitP(e, tgt, e.dmg, 'ranged'); }
+      if (t > 0.05) E.all(e, tgt, (o) => { if (!E.had(A, o) && segDistH(o.pos, A.lane.a, L.b) < 0.6 + 0.35 && o.pos.y - A.lane.a.y < 2.4 && open(L.c, o)) { E.got(A, o); hitP(e, o, e.dmg, 'ranged'); } }, { A, at: A.lane.a, r: A.lane.len + 1 });
       if (t > 0.5) endA(e);
       return { x: 0, z: 0 };
     },
@@ -1201,7 +1201,7 @@
       if (!A.hit) {
         A.hit = true; if (e.tele) { G.fx.endTelegraph(e.tele); e.tele = null; }
         G.vfx.nova(A.c.clone(), R, 0.12, { style: 'shock', dome: false, ground: 0xc8a070, walls: 1.1 }); G.fx.dust(A.c, V(0, 1, 0), 0x8a7a60, 12); G.sfx.explosion(A.c, 0.4);
-        if (Math.hypot(tgt.pos.x - A.c.x, tgt.pos.z - A.c.z) < R && tgt.pos.y - A.c.y < 1.6 && E.openAt(A.c, tgt)) hitP(e, tgt, e.dmg, 'aoe');
+        E.all(e, tgt, (t) => { if (Math.hypot(t.pos.x - A.c.x, t.pos.z - A.c.z) < R && t.pos.y - A.c.y < 1.6 && E.openAt(A.c, t)) hitP(e, t, e.dmg, 'aoe'); });
       }
       e.alt = U.rand(3.5, 5); endA(e);
       return { x: 0, z: 0, speed: 0, fly: true };
@@ -1288,7 +1288,7 @@
         A.hit = true; if (e.tele) { G.fx.endTelegraph(e.tele); e.tele = null; }
         G.vfx.nova(A.c, R, 0.12, { style: 'fire', dome: false, ground: 0xff7030, walls: 1.1 }); G.fx.debris(A.c.clone().add(V(0, 0.3, 0)), G.world.mats.rock, 6, 0.2, 6);
         G.sfx.explosion(A.c, 0.6); Pl().addShake(Math.max(0, 0.6 - Pl().pos.distanceTo(A.c) * 0.04));
-        if (Math.hypot(tgt.pos.x - A.c.x, tgt.pos.z - A.c.z) < R && tgt.pos.y - A.c.y < 0.9 && tgt.pos.y - A.c.y > -1.5 && E.reaches(e, tgt)) hitP(e, tgt, e.dmg, 'aoe');
+        E.all(e, tgt, (t) => { if (Math.hypot(t.pos.x - A.c.x, t.pos.z - A.c.z) < R && t.pos.y - A.c.y < 0.9 && t.pos.y - A.c.y > -1.5 && E.reaches(e, t)) hitP(e, t, e.dmg, 'aoe'); }, { low: () => A.c.y + 0.9 });
         C().zone(A.c.clone(), 2.4, 4.5, 'fire', e.dmg * 0.25, { enemy: true, elem: 'fire' });
       }
       if (A.t - A.wind > 0.8) endA(e);
@@ -1312,8 +1312,10 @@
         A.tick = 0.25;
         G.vfx.fan(o.clone().setY(e.pos.y + 0.05), f, R, HALF, 0.3, { col: 0xff6a20, walls: b.y - e.pos.y });
         for (let i = 0; i < 6; i++) { const v = yawed(f, (Math.random() - 0.5) * HALF * 2), q = o.clone().addScaledVector(v, Math.random() * toWall(V(o.x, b.y, o.z), v, R)); G.fx.flameLick(q.x, e.pos.y + 0.3 + Math.random() * 0.8, q.z, 0.8, 0xff7020); }
-        const rel = V(tgt.pos.x - o.x, 0, tgt.pos.z - o.z), dist = rel.length();
-        if (dist < R && Math.abs(angDiff(Math.atan2(rel.x, rel.z), e.yaw)) < HALF && Math.abs(tgt.pos.y - e.pos.y) < 2.2 && open(b, tgt)) hitP(e, tgt, e.dmg, 'ranged');
+        E.all(e, tgt, (q) => {
+          const rel = V(q.pos.x - o.x, 0, q.pos.z - o.z), dist = rel.length();
+          if (dist < R && Math.abs(angDiff(Math.atan2(rel.x, rel.z), e.yaw)) < HALF && Math.abs(q.pos.y - e.pos.y) < 2.2 && open(b, q)) hitP(e, q, e.dmg, 'ranged');
+        }, { r: R + 1 });
         if (!A.snd) { A.snd = true; G.sfx.fire(o, true); }
       }
       if (t > 1.5) endA(e);
@@ -1370,11 +1372,12 @@
       }
       // the spikes reach a point 0.025 s per 1.4 m along the lane: it hurts as they reach you
       // (the row it stands nearest to, as far as that one got, over the floor there; and nobody behind what stands between them)
-      if (!A.hit) {
-        const t = A.t - A.wind, D = A.lane.dir, x = tgt.pos.x - A.lane.a.x, z = tgt.pos.z - A.lane.a.z, along = x * D.x + z * D.z, side = x * D.z - z * D.x;
+      E.all(e, tgt, (o) => {
+        if (E.had(A, o)) return;
+        const t = A.t - A.wind, D = A.lane.dir, x = o.pos.x - A.lane.a.x, z = o.pos.z - A.lane.a.z, along = x * D.x + z * D.z, side = x * D.z - z * D.x;
         const r = A.rows.reduce((m, q) => (Math.abs(side - q.i * SH.row) < Math.abs(side - m.i * SH.row) ? q : m)), g = r.pts[Math.max(0, Math.min(r.pts.length - 1, Math.round(along / SH.step)))];
-        if (g && along > -0.5 && along < r.len + 0.5 && Math.abs(side) < HW + 0.35 && t > Math.max(0, along / 1.4) * 0.025 + 0.06 && tgt.pos.y - g.y < 2 && open(e.centerPos(), tgt)) { A.hit = true; hitP(e, tgt, e.dmg, 'aoe'); }
-      }
+        if (g && along > -0.5 && along < r.len + 0.5 && Math.abs(side) < HW + 0.35 && t > Math.max(0, along / 1.4) * 0.025 + 0.06 && o.pos.y - g.y < 2 && open(e.centerPos(), o)) { E.got(A, o); hitP(e, o, e.dmg, 'aoe'); }
+      }, { A, at: A.lane.a, r: A.lane.len + 2 });
       if (A.t - A.wind > 0.7) endA(e);
       return { x: 0, z: 0 };
     },
@@ -1393,7 +1396,7 @@
         A.hit = true; e.atk = 1; if (e.tele) { G.fx.endTelegraph(e.tele); e.tele = null; }
         G.vfx.pillar(A.c.clone(), R, 16, 0xffe6a8, 0.6, { c2: 0xffffff });
         G.sfx.zap && G.sfx.zap(A.c);
-        if (Math.hypot(tgt.pos.x - A.c.x, tgt.pos.z - A.c.z) < R && tgt.pos.y - A.c.y < 6) hitP(e, tgt, e.dmg, 'aoe');
+        E.all(e, tgt, (t) => { if (Math.hypot(t.pos.x - A.c.x, t.pos.z - A.c.z) < R && t.pos.y - A.c.y < 6) hitP(e, t, e.dmg, 'aoe'); });
       }
       if (A.t - A.wind > 0.5) endA(e);
       return { x: 0, z: 0 };
@@ -1418,10 +1421,11 @@
       if (A.tl) { G.fx.endTeleLine(A.tl); A.tl = null; G.sfx.monster(e.pos, 'groan', 0.6, 1); }
       e.atk = 1; e.yaw = Math.atan2(dir.x, dir.z);
       const t = A.t - A.wind, SP = 15;
-      if (!A.hit && Math.hypot(tgt.pos.x - e.pos.x, tgt.pos.z - e.pos.z) < 1.5 && Math.abs(tgt.pos.y - e.pos.y) < 1.8 && E.reaches(e, tgt)) {
-        A.hit = true; hitP(e, tgt, e.dmg, 'melee');
-        if (isP(tgt)) { const P = Pl(); P.vel.x += dir.x * 11; P.vel.z += dir.z * 11; P.vel.y = Math.max(P.vel.y, 4); P.grounded = false; }
-      }
+      E.all(e, tgt, (o) => {
+        if (E.had(A, o) || !(Math.hypot(o.pos.x - e.pos.x, o.pos.z - e.pos.z) < 1.5 && Math.abs(o.pos.y - e.pos.y) < 1.8 && E.reaches(e, o))) return;
+        E.got(A, o); hitP(e, o, e.dmg, 'melee');
+        if (isP(o)) { const P = Pl(); P.vel.x += dir.x * 11; P.vel.z += dir.z * 11; P.vel.y = Math.max(P.vel.y, 4); P.grounded = false; }
+      }, { A, r: 1.5 });
       if (Math.random() < dt * 30) G.fx.dust(e.pos.clone(), V(-dir.x, 0.6, -dir.z), 0x6a6050, 1);
       if (t * SP >= A.lane.len || t > 1.6) endA(e);
       return { x: dir.x, z: dir.z, speed: SP };
@@ -1472,7 +1476,8 @@
         for (const tl of A.teles) G.fx.endTelegraph(tl);
         for (const q of A.spots) {
           G.fx.debris(q.clone().setY(q.y + 6), G.world.mats.rock, 7, 0.45, 6); G.fx.dust(q, V(0, 1, 0), 0x7a6e60, 10); G.vfx.nova(q.clone(), R, 0.12, { style: 'shock', dome: false, ground: 0x9a8a70 });
-          if (Math.hypot(tgt.pos.x - q.x, tgt.pos.z - q.z) < R && tgt.pos.y - q.y < 2) { hitP(e, tgt, e.dmg, 'aoe'); break; }
+          E.all(e, tgt, (t) => { if (!E.had(A, t) && Math.hypot(t.pos.x - q.x, t.pos.z - q.z) < R && t.pos.y - q.y < 2) { E.got(A, t); hitP(e, t, e.dmg, 'aoe'); } });
+          if (A.hit && !E.many()) break;
         }
         G.sfx.explosion(A.spots[0] || e.pos, 0.35);
       }
@@ -1490,7 +1495,7 @@
       if (!A.done) {
         A.done = true; e.atk = 1; if (e.tele) { G.fx.endTelegraph(e.tele); e.tele = null; }
         G.vfx.nova(A.c.clone(), R, 0.14, { style: 'shock', dome: false, ground: 0x9a70d0 }); G.fx.dust(A.c, V(0, 1, 0), 0x6a5a80, 10); G.sfx.stoneGrind(A.c, 0.7);
-        if (Math.hypot(tgt.pos.x - A.c.x, tgt.pos.z - A.c.z) < R && tgt.pos.y - A.c.y < 1.8) hitP(e, tgt, e.dmg, 'aoe');
+        E.all(e, tgt, (t) => { if (Math.hypot(t.pos.x - A.c.x, t.pos.z - A.c.z) < R && t.pos.y - A.c.y < 1.8) hitP(e, t, e.dmg, 'aoe'); });
         const F = G.FieldGen, p = F && F.pillarAt && F.pillarAt(G.world, A.c.x, A.c.z); if (p && p.st === 'up' && !e._rep) F.sinkNow(G.world, p);
       }
       if (A.t - A.wind > 0.4) endA(e);
@@ -1509,11 +1514,12 @@
         // (what it carries with it, too, gets no further than the first wall)
         for (let i = 0; i < 14; i++) { const d1 = yawed(f, (Math.random() - 0.5) * HALF * 2), r = Math.random() * Math.min(R, W.at(Math.atan2(d1.z, d1.x)) - 0.15), q = o.clone().addScaledVector(d1, Math.max(0, r)), y = o.y + 0.5 + Math.random() * 2, v = Math.min(14, E.clearTo(q, f, 7, 1.1) / 0.5); G.fx.norm.spawn(q.x, y, q.z, f.x * v, 0.5, f.z * v, 0.5, 0.25, 0.6, 0.9, 0.95, 1, 0.4, 0, 0); }
         G.sfx.whoosh(0.6, 0.5);
-        const rel = V(tgt.pos.x - e.pos.x, 0, tgt.pos.z - e.pos.z), dist = rel.length();
-        if (dist < R && Math.abs(angDiff(Math.atan2(rel.x, rel.z), e.yaw)) < HALF && Math.abs(tgt.pos.y - o.y) < 4 && open(b, tgt)) {
-          hitP(e, tgt, e.dmg, 'aoe');
-          if (isP(tgt)) { const P = Pl(); P.vel.x += f.x * 15; P.vel.z += f.z * 15; P.vel.y = Math.max(P.vel.y, 5.5); P.grounded = false; }
-        }
+        E.all(e, tgt, (t) => {
+          const rel = V(t.pos.x - e.pos.x, 0, t.pos.z - e.pos.z), dist = rel.length();
+          if (!(dist < R && Math.abs(angDiff(Math.atan2(rel.x, rel.z), e.yaw)) < HALF && Math.abs(t.pos.y - o.y) < 4 && open(b, t))) return;
+          hitP(e, t, e.dmg, 'aoe');
+          if (isP(t)) { const P = Pl(); P.vel.x += f.x * 15; P.vel.z += f.z * 15; P.vel.y = Math.max(P.vel.y, 5.5); P.grounded = false; }
+        });
       }
       if (A.t - A.wind > 0.5) endA(e);
       return { x: 0, z: 0 };
@@ -1570,11 +1576,12 @@
       const t = A.t - A.wind;
       if (A.stop == null) {
         e.atk = 1; e.yaw = Math.atan2(dir.x, dir.z);
-        if (!A.hit && Math.hypot(tgt.pos.x - e.pos.x, tgt.pos.z - e.pos.z) < e.radius + 0.75 && Math.abs(tgt.pos.y - e.pos.y) < 1.8 && E.reaches(e, tgt)) {
-          A.hit = true; hitP(e, tgt, e.dmg, 'melee');
-          if (isP(tgt)) { const P = Pl(); P.vel.x += dir.x * 9; P.vel.z += dir.z * 9; P.vel.y = Math.max(P.vel.y, 3.5); P.grounded = false; }
+        E.all(e, tgt, (o) => {
+          if (E.had(A, o) || !(Math.hypot(o.pos.x - e.pos.x, o.pos.z - e.pos.z) < e.radius + 0.75 && Math.abs(o.pos.y - e.pos.y) < 1.8 && E.reaches(e, o))) return;
+          E.got(A, o); hitP(e, o, e.dmg, 'melee');
+          if (isP(o)) { const P = Pl(); P.vel.x += dir.x * 9; P.vel.z += dir.z * 9; P.vel.y = Math.max(P.vel.y, 3.5); P.grounded = false; }
           sndNet(e.pos, 'mHit');
-        }
+        }, { A, r: e.radius + 0.75 });
         // (a wall in the way stops it: it has not got anywhere for a moment)
         const moved = Math.hypot(e.pos.x - A.lp.x, e.pos.z - A.lp.z); A.lp.copy(e.pos); A.stuck = moved < SP * dt * 0.2 ? A.stuck + dt : 0;
         if (Math.hypot(e.pos.x - A.p0.x, e.pos.z - A.p0.z) < A.lane.len - 0.2 && t < 1.4 && A.stuck < 0.15) {
@@ -1593,7 +1600,7 @@
         e.model.J.tip.getWorldPosition(_a); for (let i = 0; i < 5; i++) { const a = Math.random() * 6.283, v = V(Math.cos(a), 0, Math.sin(a)), q = A.c.clone().addScaledVector(v, E.clearTo(A.c, v, R * 0.8, 1.1)).setY(A.c.y + 0.05); G.fx.arcBolt(_a, q, { col: ARC, w: 0.05, life: 0.13, branches: 1, rough: 0.3 }); }
         G.fx.flash(_a, 0xbcd4ff, 12, 0.12, 8);
         sndNet(A.c, 'mRing');
-        if (Math.hypot(tgt.pos.x - A.c.x, tgt.pos.z - A.c.z) < R && tgt.pos.y - A.c.y < 1.8 && tgt.pos.y - A.c.y > -1.2 && E.openAt(A.c, tgt)) hitP(e, tgt, e.dmg * 0.8, 'aoe');
+        E.all(e, tgt, (o) => { if (Math.hypot(o.pos.x - A.c.x, o.pos.z - A.c.z) < R && o.pos.y - A.c.y < 1.8 && o.pos.y - A.c.y > -1.2 && E.openAt(A.c, o)) hitP(e, o, e.dmg * 0.8, 'aoe'); });
       }
       if (u > RW + 0.35) endA(e);
       return { x: 0, z: 0, speed: 0 };

@@ -1232,7 +1232,10 @@
         }
       }
       // aura damage (abyss)
-      if (def.aura && distH < 3.5 && Math.abs(toT.y) < 2.5 && tgt.isPlayer) { this.auraT = (this.auraT || 0) - dt; if (this.auraT <= 0 && E.reaches(this, tgt)) { this.auraT = 1; C.damagePlayer(this.dmg * 0.25, { src: 'aoe', attacker: this, pos: this.pos, blA: '瘴気' }); } }
+      if (def.aura) E.all(this, tgt, (t) => {
+        const own = t === tgt, d = own ? distH : Math.hypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z), y = own ? toT.y : t.pos.y - this.pos.y; if (!(d < 3.5 && Math.abs(y) < 2.5 && t.isPlayer)) return;
+        const S = E.per(this, t); S.auraT = (S.auraT || 0) - dt; if (S.auraT <= 0 && E.reaches(this, t)) { S.auraT = 1; C.damagePlayer(this.dmg * 0.25, { src: 'aoe', attacker: this, pos: this.pos, blA: '瘴気' }); }
+      }, { r: 3.5 });
       // face movement or target
       // (while it cannot see you - you are unseen, or it is blinded - it never faces where you really are: it looks the way it wanders,
       // and where it stops it turns its head left and right. A blow already begun, a shot it goes to look into, and fear keep their own facing)
@@ -1419,7 +1422,7 @@
       const l = distH || 1;
       const dirx = toT.x / l, dirz = toT.z / l;
       const end = (cd) => { this.attackState = null; this.atk = 0; this.wind = 0; this.atkCd = (cd ?? def.cd) * (this.eliteMod && this.eliteMod.id === 'rage' ? 0.7 : 1) * U.rand(0.85, 1.2); if (this.tele) { G.fx.endTelegraph(this.tele); this.tele = null; } };
-      const hitPlayer = (dmg, src) => { if (tgt.decoy) { tgt.decoy.t -= 1; return; } if (tgt.ally) { tgt.ally.hurt(dmg, def.elem); return; } const dealtP = C.damagePlayer(dmg, { src: src || 'melee', attacker: this, pos: this.pos.clone(), elem: def.elem }); if (this.mut && dealtP > 0) G.Depth.onPlayerHit(this, dealtP); if (this.eliteMod && this.eliteMod.id === 'vamp') this.hp = Math.min(this.maxHp, this.hp + dmg * 0.35); if (P.temps.has('thornarmor') && (src || 'melee') === 'melee') C.damageEnemy(this, dmg * 1.2 + C.scale(8), { src: 'skill', proc: true }); };
+      const hitPlayer = (dmg, src, to) => { const t = to || tgt; if (t.decoy) { t.decoy.t -= 1; return; } if (t.ally) { t.ally.hurt(dmg, def.elem); return; } const dealtP = C.damagePlayer(dmg, { src: src || 'melee', attacker: this, pos: this.pos.clone(), elem: def.elem }); if (this.mut && dealtP > 0) G.Depth.onPlayerHit(this, dealtP); if (this.eliteMod && this.eliteMod.id === 'vamp') this.hp = Math.min(this.maxHp, this.hp + dmg * 0.35); if (P.temps.has('thornarmor') && (src || 'melee') === 'melee') C.damageEnemy(this, dmg * 1.2 + C.scale(8), { src: 'skill', proc: true }); };
       const inWind = A.t < A.wind;
       this.wind = inWind ? A.t / A.wind : 0;
       switch (A.kind) {
@@ -1438,7 +1441,7 @@
         case 'slash': {
           if (inWind) return { x: dirx, z: dirz, speed: this.speed * 0.2 };
           this.atk = Math.min(1, (A.t - A.wind) / 0.18);
-          if (!A.hit && A.t - A.wind > 0.1) { A.hit = true; const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), L = E.ARM.slash(this); G.vfx.slash(this.pos.clone().setY(this.pos.y + this.height * 0.5), V(fx, 0, fz), L, 2 * Math.acos(0.3), this.elite ? 0xffb080 : 0xffe8d8, { tilt: (Math.random() - 0.5) * 0.8, dur: 0.12, r0: this.radius * 0.6, cw: Math.random() < 0.5 }); if (distH < L && (fx * dirx + fz * dirz) > 0.3 && Math.abs(toT.y) < 2 && E.reaches(this, tgt)) { hitPlayer(this.dmg); } G.sfx.melee(false); }
+          if (!A.hit && A.t - A.wind > 0.1) { A.hit = true; const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), L = E.ARM.slash(this); G.vfx.slash(this.pos.clone().setY(this.pos.y + this.height * 0.5), V(fx, 0, fz), L, 2 * Math.acos(0.3), this.elite ? 0xffb080 : 0xffe8d8, { tilt: (Math.random() - 0.5) * 0.8, dur: 0.12, r0: this.radius * 0.6, cw: Math.random() < 0.5 }); E.all(this, tgt, (t) => { const x = t.pos.x - this.pos.x, z = t.pos.z - this.pos.z, r = Math.hypot(x, z); if (r < L && (fx * (x / (r || 1)) + fz * (z / (r || 1))) > 0.3 && Math.abs(t.pos.y - this.pos.y) < 2 && E.reaches(this, t)) hitPlayer(this.dmg, undefined, t); }); G.sfx.melee(false); }
           if (A.t - A.wind > 0.45) end();
           return { x: 0, z: 0 };
         }
@@ -1451,8 +1454,7 @@
             A.hit = true; this.tele = null;
             G.vfx.nova(A.c, reach, 0.12, { style: 'shock', dome: false, walls: 1.1 }); G.fx.debris(A.c.clone().add(V(0, 0.3, 0)), G.world.mats.rock, 6, 0.2, 6); G.fx.dust(A.c, V(0, 1, 0), 0x8a7a60, 14); G.fx.decal(A.c.clone().setY(A.c.y + 0.02), V(0, 1, 0), 'crack', reach * 1.4, true);
             G.sfx.explosion(A.c, 0.5); P.addShake(Math.max(0, 0.6 - P.pos.distanceTo(A.c) * 0.04));
-            const d = Math.hypot(tgt.pos.x - A.c.x, tgt.pos.z - A.c.z);
-            if (d < reach && tgt.pos.y - A.c.y < 0.9 && tgt.pos.y - A.c.y > -1.5 && E.reaches(this, tgt)) hitPlayer(this.dmg, 'aoe');
+            E.all(this, tgt, (t) => { if (Math.hypot(t.pos.x - A.c.x, t.pos.z - A.c.z) < reach && t.pos.y - A.c.y < 0.9 && t.pos.y - A.c.y > -1.5 && E.reaches(this, t)) hitPlayer(this.dmg, 'aoe', t); }, { low: () => A.c.y + 0.9 });
           }
           if (A.t - A.wind > 0.8) end();
           return { x: 0, z: 0 };
@@ -1461,7 +1463,7 @@
           if (inWind) return { x: 0, z: 0 };
           if (!A.leapt) { A.leapt = true; const t = 0.7; this.vel.x = toT.x / t; this.vel.z = toT.z / t; this.leapUp(7); G.sfx.monster(this.pos, 'slosh', def.pitch, 0.8); }
           this.atk = 0.5;
-          if (A.t - A.wind > 0.2 && this.grounded && !A.hit) { A.hit = true; G.fx.ring(this.pos, 2.4 + this.radius, 0x6aa040, 0.35); G.vfx.area(this.pos.clone(), 2.4 + this.radius, 'acid', 0.4); G.sfx.monster(this.pos, 'slosh', def.pitch * 0.8, 1); if (Math.hypot(tgt.pos.x - this.pos.x, tgt.pos.z - this.pos.z) < 2.4 + this.radius && Math.abs(tgt.pos.y - this.pos.y) < 1.5 && E.reaches(this, tgt)) hitPlayer(this.dmg, 'aoe'); }
+          if (A.t - A.wind > 0.2 && this.grounded && !A.hit) { A.hit = true; G.fx.ring(this.pos, 2.4 + this.radius, 0x6aa040, 0.35); G.vfx.area(this.pos.clone(), 2.4 + this.radius, 'acid', 0.4); G.sfx.monster(this.pos, 'slosh', def.pitch * 0.8, 1); E.all(this, tgt, (t) => { if (Math.hypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z) < 2.4 + this.radius && Math.abs(t.pos.y - this.pos.y) < 1.5 && E.reaches(this, t)) hitPlayer(this.dmg, 'aoe', t); }); }
           if (A.hit || A.t > 2.5) end();
           return { x: 0, z: 0, speed: 0 };
         }
@@ -1517,7 +1519,7 @@
           if (inWind) { if (!A.dir) { this.yaw = Math.atan2(toT.x, toT.z); } if (Math.random() < 0.3) G.fx.dust(this.pos, V(0, 1, 0), 0x7a6a50, 1); A.dir = V(dirx, 0, dirz); this.yaw = Math.atan2(dirx, dirz); return { x: 0, z: 0 }; }
           if (!A.roar) { A.roar = true; G.sfx.monster(this.pos, 'roar', def.pitch * 1.2, 0.8); }
           this.atk = 0.5;
-          if (!A.hit && distH < this.radius + 1.2 && Math.abs(toT.y) < 1.8 && E.reaches(this, tgt)) { A.hit = true; hitPlayer(this.dmg * 1.3); if (tgt.isPlayer) { P.vel.x += A.dir.x * 12; P.vel.z += A.dir.z * 12; P.vel.y = 5; } }
+          E.all(this, tgt, (t) => { if (!E.had(A, t) && Math.hypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z) < this.radius + 1.2 && Math.abs(t.pos.y - this.pos.y) < 1.8 && E.reaches(this, t)) { E.got(A, t); hitPlayer(this.dmg * 1.3, undefined, t); if (t.isPlayer) { P.vel.x += A.dir.x * 12; P.vel.z += A.dir.z * 12; P.vel.y = 5; } } }, { A, r: this.radius + 1.2 });
           if (this.hitWallFlag && A.t - A.wind > 0.15) { G.sfx.explosion(this.pos, 0.3); P.addShake(0.2); this.st.stun = 1.8; G.fx.dust(this.centerPos(), null, 0x8a7a60, 8); end(2.5); return null; }
           if (A.t - A.wind > 1.4) end();
           return { x: A.dir.x, z: A.dir.z, speed: 17 * C.speedMul(this) };
@@ -1533,7 +1535,7 @@
           if (inWind) return { x: 0, z: 0 };
           if (!A.dir) { A.dir = V(dirx, 0, dirz); G.sfx.monster(this.pos, 'hiss', def.pitch, 0.9); G.sfx.whoosh(0.25, 0.6); }
           this.atk = Math.min(1, (A.t - A.wind) * 4);
-          if (!A.hit && distH < E.ARM.dash(this) && E.reaches(this, tgt)) { A.hit = true; hitPlayer(this.dmg); G.vfx.slash(this.centerPos(), A.dir, E.ARM.dash(this), 2.2, 0xd0b0ff, { tilt: -0.6, dur: 0.1 }); }
+          E.all(this, tgt, (t) => { if (!E.had(A, t) && Math.hypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z) < E.ARM.dash(this) && E.reaches(this, t)) { E.got(A, t); hitPlayer(this.dmg, undefined, t); G.vfx.slash(this.centerPos(), A.dir, E.ARM.dash(this), 2.2, 0xd0b0ff, { tilt: -0.6, dur: 0.1 }); } }, { A, r: E.ARM.dash(this) });
           if (A.hit || A.t - A.wind > 0.5) end();
           return { x: A.dir.x, z: A.dir.z, speed: 19 };
         }
@@ -1611,7 +1613,7 @@
             this.burrowed = false; this.model.group.visible = true; this.emergeT = 0; this.surfaceT = U.rand(3, 4.5);
             this.leapUp(9, this.pos);
             G.fx.debris(this.pos, G.world.mats.rock, 10, 0.3, 7); G.fx.dust(this.pos, V(0, 1, 0), 0x7a6a50, 16); G.sfx.explosion(this.pos, 0.6);
-            if (Math.hypot(tgt.pos.x - this.pos.x, tgt.pos.z - this.pos.z) < 2.6 && tgt.isPlayer && Math.abs(tgt.pos.y - this.pos.y) < 1.5 && E.reaches(this, tgt)) { C.damagePlayer(this.dmg * 1.3, { src: 'melee', attacker: this, blA: '地中からの突き上げ', pos: this.pos.clone(), elem: this.def.elem }); P.vel.y = 7; }
+            E.all(this, tgt, (t) => { if (Math.hypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z) < 2.6 && t.isPlayer && Math.abs(t.pos.y - this.pos.y) < 1.5 && E.reaches(this, t)) { C.damagePlayer(this.dmg * 1.3, { src: 'melee', attacker: this, blA: '地中からの突き上げ', pos: this.pos.clone(), elem: this.def.elem }); P.vel.y = 7; } });
             if (this.tele) { G.fx.endTelegraph(this.tele); this.tele = null; }
             this.erupt = null; this.atkCd = this.def.cd;
           }
@@ -2315,6 +2317,18 @@
   E.ARM = { slash: (e) => 1.7 * e.model.scale + 0.35, bite: (e) => e.radius + 1.1, dash: (e) => e.radius + 0.85, worm: (e) => e.radius + 1.3 };
   // E.clearTo: how far along d from a (on the floor) it is clear, up to L, at h over the floor
   E.clearTo = (a, d, L, h) => { const r = G.world.raycast(V(a.x, a.y + (h || 1), a.z), d, L); return r ? r.t : L; };
+  // Whom a blow gets that takes a piece of the floor, an arc or the way it goes: fn(t) looks whether t stands in it, by its own shape, and strikes.
+  // Alone, only the one it goes for is looked at (you, or a mercenary, a decoy). In a shared game (its host.js puts its own here) that one first, then
+  // every other player by where they stand. (A bite, a hold, a shot at someone: theirs only, not by way of this.) o:
+  //   A, k      the blow's state, and its mark there (E.had): who has had it is not looked at again
+  //   r, at     for one that lasts: nobody farther than r from at (the foe, if not given) is looked at
+  //   low(t)    how high the feet of t are to be for it to be jumped
+  E.all = (e, tgt, fn, o) => fn(tgt);
+  E.many = () => false;
+  // what a blow (or a foe) keeps of each of them apart: alone, it is kept on the blow itself. had / got: whether t has had it (k: 'hit', if not given)
+  E.per = (o, t) => o;
+  E.had = (A, t, k) => !!E.per(A, t)[k || 'hit'];
+  E.got = (A, t, k) => { E.per(A, t)[k || 'hit'] = true; };
   E.onDamaged = function (e, info) {
     e.aware = true; if (e.cloaked && e.cloakOn) e.setCloak(false);
     // hurt by you (not by a burn, a chain, a lasting zone, an ally): it turns to where the blow came from and goes to look there, even

@@ -563,7 +563,7 @@
       return { pos: V(+ai[1] || 0, P.pos.y, +ai[2] || 0), radius: +ai[3] || 0.5, def: { name: n || '' }, isEnemy: true, alive: false };
     };
     // (j: a shock over the floor, jumped by whose feet are higher than that. The host struck where it last heard you were: over it on your own page
-    // as it gets there, or on your way up, you have jumped it - and are not thrown by it, the kick that comes after)
+    // as it gets there, or on your way up, you have jumped it - and are neither thrown nor slowed by it, the kick and the pfx that come after)
     let hopped = false;
     K.handlers.dmg = function (m) {
       if (!Number.isFinite(+m.a) || !(+m.a >= 0)) return;
@@ -589,7 +589,7 @@
       const o = m.o; if (m.q) K._fxq = m.q;
       for (const k of ['dragT', 'pullT', 'pullSpd', 'gravFreeAt', 'mirTip', 'joltT', 'joltDmg', 'faBlind', 'faCageT', 'faCageX', 'faCageZ', 'faCageR']) if (k in o) P[k] = o[k];
       if ('invulnT' in o) P.invulnT = Math.max(P.invulnT || 0, o.invulnT || 0);
-      if (o.slow) { const was = P.st.slow > 0 ? P.st.slowLv || 1 : 1; P.st.slow = Math.max(P.st.slow || 0, o.slow); P.st.slowLv = Math.max(was, Math.min(3, o.slowLv || 1)); }
+      if (o.slow && !(m.j !== undefined && hopped)) { const was = P.st.slow > 0 ? P.st.slowLv || 1 : 1; P.st.slow = Math.max(P.st.slow || 0, o.slow); P.st.slowLv = Math.max(was, Math.min(3, o.slowLv || 1)); }
       if (o.shock) P.st.shock = Math.max(P.st.shock || 0, o.shock * G.combat.cleanseK());
       if (o.gr) P.grapple.state = 'none';
       if (o.pile) P.pileState = null;

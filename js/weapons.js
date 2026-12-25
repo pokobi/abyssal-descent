@@ -273,6 +273,38 @@
     }
     M.sightY = yF; M.ironY = yF; M.ironsAligned = true;
   }
+  // ---- where a part meets the gun. The guns were given new shapes, and the places their parts are fitted to were still numbers taken
+  // from the old ones: a grip hung in the air under the fore-end, a butt pad stood behind the stock, bands ran round a magazine that was
+  // not there. So such a place is read from the shape itself, once for each shape, and kept (SEAT). reach: how far the triangles of these
+  // meshes go along an axis (ax: 0 x, 1 y, 2 z; dir: 1 or -1) inside the window from the corner lo to the corner hi, in the gun's own
+  // measure; null where there is nothing of them ----
+  const SEAT = new Map(), ID4 = new THREE.Matrix4(), CLP = [new Float64Array(36), new Float64Array(36)];
+  const seatOf = (key, f) => { let v = SEAT.get(key); if (v === undefined) SEAT.set(key, v = f()); return v; };
+  function reach(list, lo, hi, ax, dir) {
+    let best = null;
+    for (const o of list) {
+      const geo = o.geometry, ps = geo && geo.attributes.position; if (!ps) continue;
+      const a = ps.array, ix = geo.index && geo.index.array, n = ix ? geo.index.count : ps.count, e = o.matrixWorld.elements;
+      for (let i = 0; i + 2 < n; i += 3) {
+        let P = CLP[0], Q = CLP[1], c = 3;
+        for (let j = 0; j < 3; j++) { const q = (ix ? ix[i + j] : i + j) * 3, x = a[q], y = a[q + 1], z = a[q + 2]; for (let k = 0; k < 3; k++) P[j * 3 + k] = e[k] * x + e[4 + k] * y + e[8 + k] * z + e[12 + k]; }
+        for (let k = 0; k < 3 && c; k++) if ((P[k] < lo[k] && P[3 + k] < lo[k] && P[6 + k] < lo[k]) || (P[k] > hi[k] && P[3 + k] > hi[k] && P[6 + k] > hi[k])) c = 0;
+        if (!c || (best !== null && Math.max(P[ax] * dir, P[3 + ax] * dir, P[6 + ax] * dir) <= best * dir)) continue;
+        for (let f = 0; f < 6 && c; f++) {
+          // (cut to the window, one face of it after another)
+          const k = f >> 1, s = f & 1 ? -1 : 1, w = (f & 1 ? hi[k] : lo[k]) * s; let m = 0;
+          for (let j = 0; j < c; j++) {
+            const p = j * 3, q = ((j + 1) % c) * 3, u = P[p + k] * s - w, v = P[q + k] * s - w;
+            if (u >= 0) { for (let r = 0; r < 3; r++) Q[m * 3 + r] = P[p + r]; m++; }
+            if ((u >= 0) !== (v >= 0)) { const t = u / (u - v); for (let r = 0; r < 3; r++) Q[m * 3 + r] = P[p + r] + (P[q + r] - P[p + r]) * t; m++; }
+          }
+          const T = P; P = Q; Q = T; c = m;
+        }
+        for (let j = 0; j < c; j++) { const v = P[j * 3 + ax]; if (best === null || (v - best) * dir > 0) best = v; }
+      }
+    }
+    return best;
+  }
   function buildGun(def, atts, showHands) {
     const g = new THREE.Group();
     const isLeg = (def.base || def).rarity === 'legendary' || def.rarity === 'mythic' || !!def.mythic; // (a gun raised by the whetstone keeps its own look)
@@ -315,7 +347,7 @@
           const part = (geo, m, parent) => { const o = new THREE.Mesh(geo, m); (parent || g).add(o); return o; };
           const sl = new THREE.Group(); sl.position.set(0, 0.035, -0.02); g.add(sl); part(PP.slide, metal, sl); part(PP.slideSteel, mats.steel, sl); if (PP.slideIrons) M.irons = [part(PP.slideIrons, metal, sl)]; M.bolt = sl;
           part(PP.frame, poly); part(PP.steel, mats.steel);
-          M.mag = part(PP.mag, metal); M.mag.position.set(0, -0.07, 0.048); M.mag.rotation.x = 0.22;
+          M.mag = part(PP.mag, metal); M.mag.position.set(0, -0.07, 0.0515); M.mag.rotation.x = -0.27;   // (it stands in the grip, which leans back: along the grip's own middle)
           M.muzzle.set(0, 0.035, -0.13); M.sightY = 0.06; M.ironY = 0.06; M.railY = 0.054; M.opticZ = 0.02; M.fore.set(0, -0.06, 0.04); M.grip.set(0, -0.05, 0.05); M.ejector.set(0.02, 0.045, -0.01);
           break;
         }
@@ -786,17 +818,20 @@
       sniper: { rear: [0.0, 0.46], stock: true, rw: 0.026, br: 0.013, under: [-0.035, -0.2] },
       shotgun: { rear: [0.0, 0.41], stock: true, rw: 0.026, br: 0.017, under: [-0.025, -0.5] },
       lmg: { rear: [0.0, 0.45], stock: true, rw: 0.036, br: 0.014, under: [-0.015, -0.36] },
-      minigun: { rear: [0.0, 0.37], stock: false, rw: 0.07, br: 0.011, under: [-0.07, 0.1] },
-      crossbow: { rear: [0.0, 0.38], stock: true, rw: 0.02, br: 0.01, under: [-0.025, -0.25] },
+      minigun: { rear: [0.03, 0.37], stock: false, rw: 0.07, br: 0.011, nk: 0.046, under: [-0.07, 0.1] },
+      crossbow: { rear: [0.0, 0.38], stock: true, rw: 0.02, br: 0.01, nl: 0.11, under: [-0.025, -0.25] },
       rocket: { rear: [0.03, 0.33], stock: false, rw: 0.062, br: 0.06, under: [-0.032, -0.45] },
-      gl: { rear: [0.0, 0.4], stock: true, rw: 0.026, br: 0.03, under: [0.0, -0.25] },
+      gl: { rear: [0.0, 0.4], stock: true, rw: 0.026, br: 0.03, under: [0.0, -0.29] },
       flame: { rear: [0.0, 0.4], stock: true, rw: 0.026, br: 0.02, under: [0.0, -0.38] },
-      rail: { rear: [0.0, 0.41], stock: true, rw: 0.036, br: 0.02, under: [-0.02, -0.3] },
-      nail: { rear: [0.02, 0.14], stock: false, rw: 0.03, br: 0.012, under: [-0.03, -0.1] },
+      rail: { rear: [0.0, 0.41], stock: true, rw: 0.036, br: 0.02, nk: 0.034, under: [-0.015, -0.29] },
+      nail: { rear: [0.02, 0.14], stock: false, rw: 0.03, br: 0.012, under: [0.018, -0.2] },
       harpoon: { rear: [0.0, 0.37], stock: true, rw: 0.015, br: 0.03, under: [0.0, -0.3] },
       tesla: { rear: [0.0, 0.4], stock: true, rw: 0.03, br: 0.012, under: [-0.02, -0.1] },
     };
-    MNT.burst = MNT.dmr = MNT.rifle; MNT.autoshotgun = MNT.shotgun;
+    MNT.dmr = MNT.rifle; MNT.autoshotgun = MNT.shotgun; MNT.burst = Object.assign({}, MNT.rifle, { under: [-0.011, -0.365] });
+    // where the trigger of each gun is: [its width, y0, y1, z0, z1] (those not here have none to be seen)
+    const TRG = { pistol: [0.006, -0.034, -0.012, -0.036, -0.021], revolver: [0.006, -0.032, -0.012, -0.004, 0.009], smg: [0.0072, -0.0583, -0.0312, -0.0183, -0.0064], rifle: [0.0083, -0.0678, -0.0368, -0.0008, 0.0128], sniper: [0.006, -0.06, -0.04, 0.04, 0.05], shotgun: [0.006, -0.042, -0.022, -0.006, 0.007], lmg: [0.006, -0.05, -0.03, 0.055, 0.064], crossbow: [0.006, -0.056, -0.03, 0.014, 0.03], rocket: [0.006, -0.058, -0.034, -0.036, -0.021], gl: [0.006, -0.062, -0.04, 0.075, 0.085], harpoon: [0.006, -0.06, -0.034, 0.014, 0.03] };
+    TRG.burst = TRG.dmr = TRG.rifle; TRG.autoshotgun = TRG.shotgun;   // (it has a grip of its own under the fore-end: a part goes before that)
     // ammo type -> the colour of the round showing in the port and of the band on the magazine
     // (a box magazine with a shape of its own: its size as a box, for what an attachment or a kind of round builds on it)
     if (M.mag && M.mag.isMesh && !M.mag.userData.box && { pistol: 1, smg: 1, rifle: 1, burst: 1, dmr: 1, sniper: 1, lmg: 1, minigun: 1, rail: 1 }[def.arch]) {
@@ -804,6 +839,15 @@
     }
     const AMMO_COL = { a_hollow: 0xd8b070, a_ap: 0x4a90e0, a_reduced: 0xc8b48a, a_match: 0xd8a040, a_toxic: 0x70e040, a_sabot: 0x9aa4b0, a_explo: 0xff3030, a_rico: 0xc0c0c8, a_silver: 0xeef2ff, a_slug: 0x9a6a3a, a_pierce: 0xa060e8, a_bleed: 0xc02030, a_tracer: 0xff8040, a_hunter: 0x88a850 };
     if (M.irons && M.irons.length) alignIrons(g, M);
+    // (the gun as it is without its parts, for reading where they go: own() is what of it is to be seen, the magazine left out; more: other
+    // things to count in)
+    const nOwn = g.children.length, SK = isLeg ? def.id : def.arch, mag0 = M.mag;
+    const own = (more, but) => {
+      g.updateMatrixWorld(true); const l = [], walk = (o) => { if (!o.visible || o === mag0 || o === but) return; if (o.isMesh) l.push(o); for (const c of o.children) walk(c); };
+      for (let i = 0; i < nOwn; i++) walk(g.children[i]);
+      if (more) for (const o of more) walk(o);
+      return l;
+    };
     // ---- attachments ----
     const atop = (id) => G.ATT_BY_ID[id] && G.ATT_BY_ID[id].visual;
     if (atts.optic && G.Optics) {
@@ -823,6 +867,15 @@
       glows: {},
     });
     const glowM = (hex) => AM.glows[hex] || (AM.glows[hex] = new THREE.MeshBasicMaterial({ color: hex }));
+    if (atts.optic && G.Optics) {
+      // (a riser where the top of the gun is lower than the place a sight stands at, as long as the sight's foot is)
+      const ry = M.railY, F = seatOf(SK + '|o|' + atop(atts.optic), () => {
+        g.updateMatrixWorld(true); const s = [], lo = [-0.05, ry - 0.001, -1], hi = [0.05, ry + 0.002, 1]; for (const c of g.children.slice(nOwn)) c.traverse((o) => { if (o.isMesh) s.push(o); });
+        const z0 = reach(s, lo, hi, 2, -1), z1 = reach(s, lo, hi, 2, 1); if (z0 === null) return [null];
+        return [reach(own(), [-0.006, ry - 0.03, z0], [0.006, ry + 0.004, z1], 1, 1), z0, z1];
+      });
+      if (F[0] !== null && ry - F[0] > 0.0002) box(0.022, ry - F[0] + 0.005, F[2] - F[1] - 0.002, 0, (ry + F[0] - 0.003) / 2, (F[1] + F[2]) / 2, AM.dark);
+    }
     const vc = (r, h, x, y, z, m, parent) => { const o = new THREE.Mesh(PG.cyl, m || AM.steel2); o.scale.set(r, h, r); o.position.set(x, y, z); (parent || g).add(o); return o; };
     const rod = (a, b, r, m, parent) => {
       const d = new THREE.Vector3().subVectors(b, a), len = d.length(), o = new THREE.Mesh(PG.cyl8, m || AM.steel2);
@@ -830,10 +883,24 @@
     };
     // (shaped in gfx.js attGeo: turned muzzle pieces with their ports, grips with swells, clamps. The boxes and rods they were stay as the fallback)
     const AGf = G.GFX && G.GFX.attGeo, attPut = (name, at, MM, r, parent) => { const d = AGf ? AGf(name, r) : null; if (!d) return false; for (const q of d) { const o = new THREE.Mesh(q.g, MM[q.m] || AM.dark); o.position.set(at.x, at.y, at.z); (parent || g).add(o); } return true; };
+    const nBar = g.children.length;
+    // (the gun's shape may end short of the muzzle's place, or in a bundle of barrels or a frame. A neck joins the two: as thick as the
+    // barrel is at its end, at most rp; or, MP.nk, a plate that thick over the bundle; MP.nl: a tube round the arrow, that far back along
+    // the gun, on a post)
+    const neck = (rp, more, always) => {
+      const mz = M.muzzle, w = MP.nk || 0.012, N = seatOf(SK + '|n|' + (more ? atts.barrel : ''), () => {
+        const l = own(more), z = reach(l, [mz.x - w, mz.y - w, mz.z - 0.1], [mz.x + w, mz.y + w, mz.z + 0.06], 2, -1); if (z === null) return [0.02, 0.01];
+        return [z - mz.z, (reach(l, [mz.x, mz.y - 0.002, z + 0.0005], [mz.x + 0.06, mz.y + 0.002, z + 0.004], 0, 1) || 0.01) - mz.x];
+      });
+      if (N[0] < 0.0003 && !always && !MP.nk) return;
+      const z0 = MP.nk ? -0.001 : -0.005, z1 = Math.max(N[0] + (MP.nk ? 0.01 : 0.003), MP.nl || 0); cyl(MP.nk || (MP.nl ? 0.0115 : Math.max(0.006, Math.min(rp, N[1]))), z1 - z0, mz.x, mz.y, mz.z + (z0 + z1) / 2, AM.steel2);
+      if (MP.nl) box(0.012, 0.022, 0.014, mz.x, mz.y - 0.012, mz.z + z1 - 0.01, AM.dark);
+    };
     if (atts.barrel) {
+      if (MP.fwd || MP.nk) neck(bR);
       // the barrel parts sit behind the muzzle (over the barrel's exposed length); on a pistol the barrel ends inside the slide, so they go in front of it
       const id = atts.barrel, mz = M.muzzle, fwd = !!MP.fwd, kL = fwd ? 0.55 : 1, zz = (z) => (fwd ? -z : z);
-      const sleeve = (rAdd, len, m, z0) => { len *= kL; cyl(bR + rAdd, len, mz.x, mz.y, mz.z + zz((z0 || 0) + len / 2), m); return len; };
+      const sleeve = (rAdd, len, m, z0) => { len *= kL; cyl(bR + rAdd, len, mz.x, mz.y, mz.z + zz((z0 || 0) * kL + len / 2), m); return len; };
       const ringAt = (rAdd, z, m, len) => cyl(bR + rAdd, len || 0.008, mz.x, mz.y, mz.z + zz(z * kL), m);
       let used = 0;
       if (id === 'b_long') { cyl(bR + 0.001, 0.14, mz.x, mz.y, mz.z - 0.07, AM.steel2); cyl(bR + 0.006, 0.016, mz.x, mz.y, mz.z, AM.dark); M.muzzle = V(mz.x, mz.y, mz.z - 0.14); }
@@ -847,9 +914,11 @@
       else if (id === 'b_blast') { used = sleeve(0.012, 0.15, AM.dark); ringAt(0.015, 0.006, glowM(0xff8a2a), 0.012); ringAt(0.015, 0.145, AM.steel2, 0.012); }
       if (fwd && used) M.muzzle = V(mz.x, mz.y, mz.z - used);
     }
+    const barParts = g.children.slice(nBar);
     if (atts.muzzle) {
       const id = atts.muzzle, v = atop(id), mz = M.muzzle, r0 = Math.max(0.017, bR + 0.006);
       const MMz = { dark: AM.dark, steel: AM.steel2, blade: mats.steel, glow: glowM(v === 'supp2' ? 0xb070ff : v === 'amp' ? 0xff9a2a : 0xff7a20) };
+      if (v !== 'bayonet') neck(v === 'supp' || v === 'supp2' ? Math.max(0.021, bR + 0.01) * 0.85 : v === 'nozzle' ? 0.03 : r0 * 0.86, barParts, v === 'supp' || v === 'supp2');
       if (v === 'supp' || v === 'supp2') {
         const r = Math.max(0.021, bR + 0.01), pur = v === 'supp2';
         if (!attPut(v, mz, MMz, r)) {
@@ -905,28 +974,58 @@
       // (the magazine's own body: a plain box; or, where it has a shape of its own, that shape again - stretched where the part is longer)
       const body = (sy, x, y) => { if (!mm.userData.shaped) return mb(bw, bh * sy, bd, x, y, 0); const o = new THREE.Mesh(mm.geometry, mm.material); o.scale.y = sy; o.position.set(x, y, 0); sg.add(o); return o; };
       for (const c of mm.children.slice()) sg.add(c); // (what rode on it rides on)
+      // (a magazine may be bent and lean forward, and stand inside the gun for a part of its height. What goes round it - bands, a floor -
+      // takes its width, its depth, its middle and its lean from the magazine's own shape at that height. SY, OY: how the body is stretched
+      // and where its middle went; cut: the magazine across at a height of its own, [x0, x1, z0, z1])
+      let SY = 1, OY = 0; const mID = mm.geometry.uuid, mL = [{ geometry: mm.geometry, matrixWorld: ID4 }], fix = (v, a, b) => Math.max(a, Math.min(b, v));
+      const cut = (y) => (!mm.userData.shaped ? [-bw / 2, bw / 2, -bd / 2, bd / 2] : seatOf(mID + '|c|' + (y = fix(y, -bh * 0.496, bh * 0.496)).toFixed(4), () => { const lo = [-1, y - 0.0002, -1], hi = [1, y + 0.0002, 1]; return [reach(mL, lo, hi, 0, -1) || 0, reach(mL, lo, hi, 0, 1) || 0, reach(mL, lo, hi, 2, -1) || 0, reach(mL, lo, hi, 2, 1) || 0]; }));
+      // a band round it at the height h, t high, standing out by out on every side; wide: made that much wider to the right (for a second one)
+      const band = (h, t, out, m, wide) => {
+        const y = (h - OY) / SY, d = bh * 0.08, a = cut(y + d), b = cut(y - d), ya = fix(y + d, -bh * 0.496, bh * 0.496), yb = fix(y - d, -bh * 0.496, bh * 0.496);
+        // (its lean: between the two of those heights at which it is as deep as at the other - not over the step of a foot)
+        const q = cut(y), zc = (q[2] + q[3]) / 2, yq = fix(y, -bh * 0.496, bh * 0.496), D = (c) => c[3] - c[2], C = (c) => (c[2] + c[3]) / 2, up = Math.abs(D(a) - D(q)), dn = Math.abs(D(q) - D(b));
+        const lean = (up > 0.003 || dn > 0.003) && ya > yq && yq > yb ? (up < dn ? (C(a) - C(q)) / (ya - yq) : (C(q) - C(b)) / (yq - yb)) : (C(a) - C(b)) / (ya - yb); let x0 = 9, x1 = -9, z0 = 9, z1 = -9;
+        for (const k of [-0.5, 0, 0.5]) { const c = cut(y + k * t / SY), z = zc + lean * k * t / SY; x0 = Math.min(x0, c[0]); x1 = Math.max(x1, c[1]); z0 = Math.min(z0, c[2] - z); z1 = Math.max(z1, c[3] - z); }
+        const an = Math.atan(lean / SY), w = wide || 0; return mb(x1 - x0 + out * 2 + w, t, (z1 - z0) * Math.cos(an) + out * 2, (x0 + x1 + w) / 2, h, zc + (z0 + z1) / 2, m).rotateX(an);
+      };
+      // its floor: where the underside runs from and to, [z0, y0, z1, y1] - it may slope - and a plate t thick set against it
+      const flr = !mm.userData.shaped ? [-bd / 2, -bh / 2, bd / 2, -bh / 2] : seatOf(mID + '|f', () => {
+        const z0 = reach(mL, [-1, -1, -1], [1, 1, 1], 2, -1), z1 = reach(mL, [-1, -1, -1], [1, 1, 1], 2, 1), N = 24, dz = (z1 - z0) / N, L = []; let i = 0;
+        for (let k = 0; k < N; k++) { L.push(reach(mL, [-1, -1, z0 + (k + 0.45) * dz], [1, 1, z0 + (k + 0.55) * dz], 1, -1)); if (L[k] < L[i]) i = k; }
+        let a = i, b = i; while (a > 0 && Math.abs(L[a - 1] - L[a]) < dz * 0.75) a--; while (b < N - 1 && Math.abs(L[b + 1] - L[b]) < dz * 0.75) b++;
+        const k = b > a ? (L[b] - L[a]) / ((b - a) * dz) : 0; return [z0 + a * dz, L[a] - k * dz * 0.5, z0 + (b + 1) * dz, L[b] + k * dz * 0.5];
+      });
+      // (f: 0 the front of the floor, 1 its back - as seen along +z; the point there, in the group)
+      const flrAt = (f) => [OY + SY * (flr[1] + (flr[3] - flr[1]) * f), flr[0] + (flr[2] - flr[0]) * f], flrLean = () => Math.atan(SY * (flr[3] - flr[1]) / (flr[2] - flr[0]));
+      const floor = (t, out, m, x, wide) => { const p = flrAt(0.5), an = flrLean(), c = cut((flr[1] + flr[3]) / 2 + bh * 0.03), e = t / 2 - 0.0005; return mb(c[1] - c[0] + out * 2 + (wide || 0), t, (flr[2] - flr[0]) / Math.cos(an) + out * 2, (c[0] + c[1]) / 2 + (x || 0), p[0] - Math.cos(an) * e, p[1] + Math.sin(an) * e, m).rotateX(-an); };
+      // the height at which it comes out of the gun: what is to be seen on it goes under that
+      const seen = seatOf(SK + '|m', () => { const c = cut(-bh * 0.3), y = reach(own(), [mm.position.x + c[0] + 0.002, mm.position.y - bh * 0.75, mm.position.z + (c[2] + c[3]) / 2 - 0.006], [mm.position.x + c[1] - 0.002, mm.position.y + bh * 0.6, mm.position.z + (c[2] + c[3]) / 2 + 0.006], 1, -1); return y === null ? bh * 0.5 : fix((y - mm.position.y) / Math.cos(mm.rotation.x), -bh * 0.5, bh * 0.5); });
       const dr = Math.min(0.065, Math.max(0.042, bd * 1.1));
       if (v === 'drum' || v === 'infdrum') {
         const inf = v === 'infdrum', cy = -bh * 0.5 - 0.012, rim = inf ? glowM(0xb070ff) : AM.steel2;
         body(1, 0, 0);
         const d0 = sg.children.length;
-        if (attPut('drum', V(0, cy - dr * 0.55, 0), { metal, rim, dark: AM.dark }, dr, sg)) { for (let i = d0; i < sg.children.length; i++) sg.children[i].rotation.y = Math.PI / 2 - sg.rotation.y; } else {   // (its faces look to the gun's sides, whichever way the magazine itself is turned)   // (a drum on its side under the magazine, its axis along the bore: gfx.js)
+        if (attPut('drum', V(0, flrAt(0.5)[0] - 0.012 - dr * 0.55, flrAt(0.5)[1]), { metal, rim, dark: AM.dark }, dr, sg)) { for (let i = d0; i < sg.children.length; i++) sg.children[i].rotation.y = Math.PI / 2 - sg.rotation.y; } else {   // (its faces look to the gun's sides, whichever way the magazine itself is turned)   // (a drum on its side under the magazine, its axis along the bore: gfx.js)
           vc(dr, 0.05, 0, cy, 0, metal, sg); vc(dr * 1.05, 0.008, 0, cy + 0.022, 0, rim, sg); vc(dr * 1.05, 0.008, 0, cy - 0.022, 0, rim, sg); vc(dr * 0.5, 0.006, 0, cy - 0.027, 0, AM.dark, sg);
           for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; box(0.006, 0.04, 0.012, Math.cos(a) * dr, cy, Math.sin(a) * dr, AM.dark, 0, -a, 0, sg); }
         }
       } else if (v === 'ext') {
-        body(1.5, 0, -bh * 0.25); mb(bw * 1.16, 0.008, bd * 1.12, 0, -bh * 1.0 - 0.004, 0, AM.steel2);
-        for (let i = 0; i < 3; i++) mb(bw * 1.04, 0.004, bd * 1.04, 0, -bh * 0.1 - i * bh * 0.28, 0, AM.dark);
+        SY = 1.5; OY = -bh * 0.25; body(SY, 0, OY); floor(0.008, 0.0022, AM.steel2);
+        const h0 = Math.min(-bh * 0.1, seen - 0.008), h2 = h0 > -bh * 0.3 ? -bh * 0.66 : -bh * 0.88;
+        for (let i = 0; i < 3; i++) band(h0 + (h2 - h0) * i / 2, 0.004, 0.0008, AM.dark);
       } else if (v === 'dual') {
-        body(1, 0, 0); body(1, bw * 1.12, 0); mb(bw * 2.4, 0.012, bd * 1.08, bw * 0.56, bh * 0.2, 0, AM.dark); mb(bw * 2.4, 0.012, bd * 1.08, bw * 0.56, -bh * 0.2, 0, AM.dark);
-        mb(bw * 1.15, 0.006, bd * 1.1, bw * 1.12, -bh * 0.5 - 0.003, 0, AM.steel2);
+        body(1, 0, 0); body(1, bw * 1.12, 0); const h0 = Math.min(bh * 0.2, seen - 0.008), hs = [h0, Math.min(-bh * 0.2, h0 - 0.02)].filter((h) => h > -bh * 0.5 + 0.006); for (const h of hs) band(h, 0.012, 0.0014, AM.dark, bw * 1.12);
+        // (nothing of it to be seen but its floor: one plate under the two)
+        if (hs.length) floor(0.006, 0.0018, AM.steel2, bw * 1.12); else floor(0.007, 0.0012, AM.dark, bw * 0.56, bw * 1.12);
       } else if (v === 'belt') {
-        body(1, 0, 0); mb(bw * 2.4, bh * 0.45, bd * 1.2, -bw * 2.1, -bh * 0.15, 0, AM.dark); mb(bw * 2.5, 0.006, bd * 1.25, -bw * 2.1, bh * 0.08, 0, AM.steel2);
-        for (let i = 0; i < 6; i++) { const t = i / 5; mb(0.012, 0.016, 0.02, -bw * 1.6 + t * (bw * 1.1), bh * 0.08 + t * bh * 0.45, 0, mats.brass); }
+        // (the box against the magazine's left side, as deep as it is there; the belt out of its lid, up and over into the gun)
+        body(1, 0, 0); const c = cut(-bh * 0.15), Wb = Math.min(bw * 2.4, 0.085), Db = (c[3] - c[2]) * 1.12, xb = c[0] - Wb / 2 + 0.001, zb = (c[2] + c[3]) / 2; mb(Wb, bh * 0.45, Db, xb, -bh * 0.15, zb, AM.dark); mb(Wb + 0.003, 0.006, Db + 0.003, xb, bh * 0.08, zb, AM.steel2);
+        const zt = (cut(bh * 0.3)[2] + cut(bh * 0.3)[3]) / 2, p0 = [xb - Wb * 0.12, bh * 0.085], p1 = [c[0] + 0.004, bh * 0.5], nb = Math.max(6, Math.ceil(Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / 0.0105));
+        for (let i = 0; i <= nb; i++) { const t = i / nb; mb(0.012, 0.016, 0.02, p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t, zb + (zt - zb) * t, mats.brass); }
       } else if (v === 'quick') {
-        body(1, 0, 0); mb(bw * 1.1, bh * 0.14, bd * 1.1, 0, -bh * 0.3, 0, glowM(0xff8a2a)); mb(bw * 0.7, 0.03, 0.005, 0, -bh * 0.5 - 0.016, bd * 0.4, glowM(0xff8a2a)); mb(bw * 0.7, 0.006, bd * 0.9, 0, -bh * 0.5 - 0.003, 0, AM.steel2);
-      } else { body(1, 0, 0); mb(bw * 1.1, 0.006, bd * 1.1, 0, -bh * 0.5 - 0.003, 0, AM.steel2); }
-      if (ammoCol) mb(bw * 1.08, 0.014, bd * 1.08, 0, bh * 0.34, 0, glowM(ammoCol));
+        body(1, 0, 0); const t = fix(seen + bh * 0.5 - 0.004, 0.004, bh * 0.14), p = flrAt(0.88); band(fix(-bh * 0.3, -bh * 0.5 + t / 2, seen - t / 2), t, 0.0016, glowM(0xff8a2a)); floor(0.006, 0.0006, AM.steel2); mb(bw * 0.7, 0.03, 0.005, 0, p[0] - 0.016, p[1], glowM(0xff8a2a));
+      } else { body(1, 0, 0); floor(0.006, 0.0016, AM.steel2); }
+      if (ammoCol) { const low = SY > 1 ? -bh : -bh * 0.5, t = fix(seen - low - 0.006, 0.005, 0.014); band(fix(bh * 0.34, low + t / 2 + 0.002, seen - t / 2 - 0.002), t, 0.0013, glowM(ammoCol)); }
     } else if (atts.mag && M.mag) {
       // round tanks and drums (shotgun, flamethrower, nail gun, tesla): fatter, banded
       const v = atop(atts.mag), mm = M.mag, k = v === 'tank' ? 1.3 : v === 'drum' || v === 'infdrum' ? 1.35 : 1.15;
@@ -939,15 +1038,21 @@
       }
     } else if (atts.mag) {
       // guns without a magazine (revolver, crossbow, rocket, harpoon, grenade launcher): a pouch clipped to the side
-      const v = atop(atts.mag), sx = -(MP.rw + 0.02), py = 0.005, pz = MP.rear[1] - 0.18;
+      const v = atop(atts.mag), py = 0.005, pz = MP.rear[1] - 0.18, side = seatOf(SK + '|p', () => reach(own(), [-0.3, py - 0.022, pz - 0.022], [0, py + 0.022, pz + 0.022], 0, -1));
+      const sx = (side === null ? -MP.rw : side) - (v === 'drum' || v === 'infdrum' ? 0.023 : 0.011);
       if (v === 'drum' || v === 'infdrum') { const cd = vc(0.04, 0.05, sx, py, pz, metal); cd.rotation.z = Math.PI / 2; }
       else box(0.026, v === 'ext' || v === 'dual' || v === 'belt' ? 0.075 : 0.055, 0.05, sx, py, pz, v === 'quick' ? glowM(0xff8a2a) : metal);
       box(0.012, 0.012, 0.03, sx + 0.016, py + 0.03, pz, AM.dark);
     }
-    if (ammoCol) { const ej = M.ejector; box(0.007, 0.012, 0.022, Math.min(ej.x, MP.rw + 0.002), ej.y, ej.z, glowM(ammoCol)); }
+    // (how far the gun's right side stands out at a place, over so much of it; what is set against it goes from there)
+    const sideAt = (y, z, h, d) => seatOf(SK + '|s|' + y.toFixed(3) + '|' + z.toFixed(3) + '|' + h, () => { const x = reach(own(), [0, y - h, z - d], [0.15, y + h, z + d], 0, 1); return x === null ? MP.rw : x; });
+    if (ammoCol) { const ej = M.ejector; box(0.007, 0.012, 0.022, sideAt(ej.y, ej.z, 0.004, 0.008) + 0.0015, ej.y, ej.z, glowM(ammoCol)); }
     // ---- under-barrel ----
     if (atts.under) {
-      const id = atts.under, v = atop(id), ux = 0, uy = MP.under[0], uz = MP.under[1];
+      // (the clamp's upper face goes 2 mm into the underside of the gun there: the lowest of it, or of the barrel's part, over the middle of
+      // the clamp's length)
+      const id = atts.under, v = atop(id), ux = 0, uz = MP.under[1], uH = ({ handstop: 0.07, laser: 0.07, agrip: 0.08, bipod: 0.05 }[v] || 0.06) * 0.4;
+      const uy = seatOf(SK + '|u|' + uH + '|' + (atts.barrel || ''), () => { const y = reach(own(barParts), [-0.012, MP.under[0] - 0.07, uz - uH], [0.012, MP.under[0] + 0.07, uz + uH], 1, -1); return y === null ? MP.under[0] : y; });
       const UA = V(ux, uy, uz), MMu = { dark: AM.dark, steel: AM.steel2, poly, glow: glowM(0x60b8ff) };
       const mount = (len) => { box(0.03, 0.01, len, ux, uy - 0.004, uz, AM.dark); for (let i = 0; i < 3; i++) box(0.032, 0.012, 0.004, ux, uy - 0.006, uz - len / 2 + len * (i + 0.5) / 3, AM.steel2); };
       if (v === 'vgrip' || v === 'gyro') {
@@ -970,7 +1075,7 @@
         if (!attPut('laser', UA, MMu)) {
         mount(0.07); box(0.026, 0.03, 0.075, ux, uy - 0.02, uz - 0.004, AM.dark); cyl(0.011, 0.02, ux, uy - 0.02, uz - 0.045, AM.steel2);
         }
-        const l = new THREE.Mesh(PG.sph, mats.glow); l.scale.setScalar(0.0045); l.position.set(ux, uy - 0.02, uz - 0.056); g.add(l); M.laser = V(ux, uy - 0.02, uz - 0.058);
+        const l = new THREE.Mesh(PG.sph, mats.glow); l.scale.setScalar(0.0045); l.position.set(ux, uy - 0.02, uz - 0.0545); g.add(l); M.laser = V(ux, uy - 0.02, uz - 0.058);
         box(0.007, 0.006, 0.012, 0.0, uy - 0.037, uz + 0.01, glowM(0x60e060));
       } else if (v === 'bipod') {
         if (!attPut('bipod', UA, MMu)) {
@@ -985,18 +1090,33 @@
     // ---- stock: where the gun's own stock ends (or, on a pistol, behind the slide) ----
     const stockFrom = g.children.length;
     if (atts.stock) {
-      const v = atop(atts.stock), ry = MP.rear[0], rz = MP.rear[1], has = MP.stock, rub = mats.poly;
+      const v = atop(atts.stock), ry = MP.rear[0], has = MP.stock, rub = mats.poly;
+      // (the end of the gun's own stock: [z, y0, y1, half its width] of the face there. A gun without one: the z at which what is set
+      // against its back is in it all the way down)
+      const RB = seatOf(SK + '|r', () => {
+        const l = own(), z0 = MP.rear[1];
+        if (!has) { let z = 9; for (let y = -0.028; y < 0.018; y += 0.01) { const b = reach(l, [-0.008, ry + y - 0.002, 0], [0.008, ry + y + 0.002, 1], 2, 1); if (b !== null) z = Math.min(z, b); } return [z < 9 ? z : z0]; }
+        const z = reach(l, [-0.03, ry - 0.12, z0 - 0.15], [0.03, ry + 0.08, z0 + 0.15], 2, 1); if (z === null) return [z0, -0.054, 0.046, 0.022];
+        const lo = [-0.1, ry - 0.15, z - 0.01], hi = [0.1, ry + 0.12, z]; return [z, reach(l, lo, hi, 1, -1), reach(l, lo, hi, 1, 1), reach(l, lo, hi, 0, 1)];
+      }), rz = RB[0];
       if (AGf && AGf('pad')) {
         // (shaped in gfx.js: a pad bowed to the shoulder, a comb for the cheek, a fixed stock or one of bent wire where the gun has none.
         // On a gun that has a stock they sit close on it instead of standing out behind it)
         const MMs = { poly, rub, dark: AM.dark, steel: AM.steel2 };
+        // (as high and as wide as the end of the stock it goes on)
+        const sy = has ? Math.max(0.8, Math.min(1.5, (RB[2] - RB[1]) / 0.104)) : 1, sx = has ? Math.max(0.8, Math.min(1.1, (RB[3] + 0.001) / 0.025)) : 1, yc = has ? (RB[1] + RB[2]) / 2 : ry - 0.037;
+        const put = (name, y, z, L) => { const n = g.children.length; attPut(name, V(0, y, z), MMs, L); for (let i = n; i < g.children.length; i++) g.children[i].scale.set(sx, sy, 1); };
         if (v === 'heavy' || v === 'tac' || v === 'cheek') {
           const L = has ? 0.03 : 0.2;
-          if (has) attPut('spacer', V(0, ry - 0.008, rz + L), MMs, L); else attPut('fixed', V(0, ry, rz - 0.004), MMs);
-          attPut('pad', V(0, ry - (has ? 0.008 : 0.035), rz + L), MMs);
-          if (v === 'cheek') attPut('cheek', V(0, ry + (has ? 0.032 : 0.018), rz + (has ? -0.11 : 0.03)), MMs);
-          if (v === 'tac') { box(0.008, 0.034, 0.024, 0.027, ry - 0.016, rz + (has ? 0.012 : 0.025), AM.dark); for (let i = 0; i < 4; i++) box(0.046, 0.003, 0.006, 0, ry + (has ? 0.037 : 0.021), rz + 0.004 + i * (has ? 0.006 : 0.012), AM.steel2); }
-        } else if (has) attPut('skelpad', V(0, ry - 0.008, rz), MMs);
+          if (has) put('spacer', yc + 0.001 * sy, rz - 0.001, L); else attPut('fixed', V(0, ry, rz - 0.004), MMs);
+          put('pad', yc + 0.002 * sy, rz + L - 0.001);
+          if (v === 'cheek' && has) {
+            // (on the top of the stock, and leaning as that does)
+            const T = seatOf(SK + '|k', () => { const l = own(), at = (z) => reach(l, [-0.012, RB[1], z - 0.005], [0.012, 0.25, z + 0.005], 1, 1), b = at(rz - 0.012), a = at(rz - 0.122); return [a === null ? b : a, b]; });
+            const n = g.children.length, k = (T[1] - T[0]) / 0.11; attPut('cheek', V(0, T[0] - k * 0.01 - 0.002, rz - 0.132), MMs); for (let i = n; i < g.children.length; i++) g.children[i].rotation.x = -Math.atan(k);
+          } else if (v === 'cheek') attPut('cheek', V(0, ry + 0.018, rz + 0.03), MMs);
+          if (v === 'tac') { box(0.008, 0.034, 0.024, (has ? 0.022 * sx : 0.02) + 0.003, has ? yc - 0.012 : ry - 0.016, rz + (has ? 0.0135 : 0.025), AM.dark); for (let i = 0; i < 4; i++) box(has ? 0.034 * sx : 0.026, 0.003, has ? 0.0035 : 0.006, 0, has ? yc + 0.045 * sy + 0.0005 : ry + 0.0195, rz + 0.004 + i * (has ? 0.006 : 0.012), AM.steel2); }
+        } else if (has) put('skelpad', yc + 0.003 * sy, rz - 0.001);
         else attPut('wire', V(0, ry, rz), MMs, 0.24);
       } else {
         if (v === 'heavy' || v === 'tac' || v === 'cheek') {
@@ -1020,14 +1140,24 @@
     M.stockParts = g.children.slice(stockFrom); // the add-on stock reaches back past the eye on some guns: it is hidden while aiming down the sights
     // ---- trigger group ----
     if (atts.trigger) {
-      const id = atts.trigger, tx = MP.rw + 0.004, ty = M.grip.y + 0.032, tz = M.grip.z - 0.052;
-      if (id === 't_match') { box(0.007, 0.034, 0.011, 0, ty, tz, AM.gold); box(0.016, 0.004, 0.018, 0, ty - 0.017, tz - 0.003, AM.gold); box(0.004, 0.012, 0.012, tx, ty + 0.02, tz + 0.02, AM.gold); }
-      else if (id === 't_hair') { box(0.004, 0.03, 0.007, 0, ty, tz, AM.steel2); box(0.005, 0.006, 0.009, 0, ty - 0.017, tz - 0.002, glowM(0xff5030)); }
+      const id = atts.trigger, ty = M.grip.y + 0.032, tz0 = M.grip.z - 0.052, SP = { t_match: [0.02, 0.02], t_auto: [0.03, 0.04], t_bolt: [0.05, 0.04], t_crit: [0.03, 0.03], t_charge: [0.034, 0.03], t_spin: [0.034, 0.03] }[id] || [0.03, 0.03];
+      // (tz: that far forward that the gun has a side there. tx: where a part 8 mm thick goes on it. T: the trigger itself; a gun with none
+      // to be seen gets one under its body)
+      const tz = seatOf(SK + '|z|' + id, () => { const l = own(), y = ty + SP[0]; for (let z = tz0; z > tz0 - 0.08; z -= 0.01) if (reach(l, [MP.rw * 0.5, y - 0.003, z + SP[1] - 0.003], [0.15, y + 0.003, z + SP[1] + 0.003], 0, 1) !== null) return z; return tz0; });
+      const tx = sideAt(ty + SP[0], tz + SP[1], 0.003, 0.003) + 0.003, T = TRG[def.arch] || seatOf(SK + '|t', () => { const y = reach(own(), [-0.003, -0.15, tz0 - 0.004], [0.003, 0.1, tz0 + 0.004], 1, -1) || ty; return [0.006, y - 0.024, y + 0.003, tz0 - 0.0065, tz0 + 0.0065]; });
+      const blade = (wide, d, m) => box(T[0] + wide, T[2] - T[1] + 0.001, d, 0, (T[1] + T[2]) / 2, (T[3] + T[4]) / 2, m, -Math.atan((T[4] - T[3] - 0.006) / (T[2] - T[1])));
+      if (id === 't_match') { blade(0.0016, 0.0085, AM.gold); box(0.012, 0.003, 0.012, 0, T[1] + 0.001, T[4] - 0.005, AM.gold); box(0.004, 0.012, 0.012, tx - 0.002, ty + 0.02, tz + 0.02, AM.gold); }
+      else if (id === 't_hair') { blade(0.001, 0.0075, AM.steel2); box(T[0] + 0.002, 0.007, 0.0105, 0, T[1] + 0.0035, T[4] - 0.0045, glowM(0xff5030)); }
       else if (id === 't_auto') { box(0.01, 0.034, 0.06, tx, ty + 0.03, tz + 0.04, AM.dark); box(0.012, 0.008, 0.02, tx + 0.003, ty + 0.034, tz + 0.03, AM.steel2); box(0.0045, 0.006, 0.006, tx + 0.006, ty + 0.045, tz + 0.058, glowM(0xff4030)); }
       else if (id === 't_bolt' && def.arch === 'revolver') { box(0.014, 0.0035, 0.018, 0, 0.0625, 0.078, AM.steel2, -0.1); for (let i = 0; i < 4; i++) box(0.0145, 0.001, 0.0016, 0, 0.0638 + i * 0.00045, 0.071 + i * 0.0045, AM.dark); }   // (a revolver has no bolt: a wide target spur, its top cut across, on the hammer - under the rear notch)
       else if (id === 't_bolt' && def.arch === 'shotgun' && M.bolt && M.bolt.isMesh) { const pg = M.bolt.geometry; if (!pg.boundingBox) pg.computeBoundingBox(); const bb = pg.boundingBox, c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()); for (const k of [-0.36, 0.36]) box(sz.x + 0.003, sz.y + 0.003, 0.008, c.x, c.y, c.z + k * sz.z, AM.steel2, 0, 0, 0, M.bolt); }   // (a pump gun has no bolt: steel ferrules round the fore-end, a slicker, stiffer slide - they ride with it)
-      else if (id === 't_bolt') { rod(V(tx - 0.002, ty + 0.05, tz + 0.04), V(tx + 0.038, ty + 0.056, tz + 0.04), 0.004, AM.steel2); const kn = new THREE.Mesh(PG.sph, AM.dark); kn.scale.setScalar(0.011); kn.position.set(tx + 0.042, ty + 0.057, tz + 0.04); g.add(kn); }
-      else if (id === 't_crit') { box(0.008, 0.03, 0.04, tx, ty + 0.03, tz + 0.03, AM.dark); const gm = new THREE.Mesh(PG.sph, glowM(0xff3040)); gm.scale.set(0.006, 0.011, 0.009); gm.position.set(tx + 0.006, ty + 0.03, tz + 0.03); g.add(gm); box(0.0035, 0.004, 0.05, tx + 0.003, ty + 0.012, tz + 0.03, AM.gold); }
+      else if (id === 't_bolt' && def.arch === 'sniper' && M.bolt && M.bolt.isMesh) {
+        // (it has a bolt with a handle: a bigger knob over the one there, going with the bolt)
+        const K = seatOf(SK + '|b', () => { g.updateMatrixWorld(true); const l = [M.bolt], x = reach(l, [0, -1, -1], [0.2, 1, 1], 0, 1); if (x === null) return [0.055, 0.018, 0.08, 0.0095]; const lo = [x - 0.012, -1, -1], hi = [x, 1, 1], q = [1, 2].map((k) => [reach(l, lo, hi, k, -1), reach(l, lo, hi, k, 1)]), r = (q[0][1] - q[0][0]) / 2; return [x - r, (q[0][0] + q[0][1]) / 2, (q[1][0] + q[1][1]) / 2, r]; });
+        const kn = new THREE.Mesh(PG.sph, AM.dark); kn.scale.setScalar(K[3] + 0.004); kn.position.set(K[0] + 0.002, K[1], K[2]); M.bolt.updateMatrixWorld(true); M.bolt.worldToLocal(kn.position); M.bolt.add(kn);
+      }
+      else if (id === 't_bolt') { rod(V(tx - 0.006, ty + 0.05, tz + 0.04), V(tx + 0.038, ty + 0.056, tz + 0.04), 0.004, AM.steel2); const kn = new THREE.Mesh(PG.sph, AM.dark); kn.scale.setScalar(0.011); kn.position.set(tx + 0.042, ty + 0.057, tz + 0.04); g.add(kn); }
+      else if (id === 't_crit') { box(0.008, 0.03, 0.04, tx, ty + 0.03, tz + 0.03, AM.dark); const gm = new THREE.Mesh(PG.sph, glowM(0xff3040)); gm.scale.set(0.006, 0.011, 0.009); gm.position.set(tx + 0.006, ty + 0.03, tz + 0.03); g.add(gm); box(0.0035, 0.004, 0.05, tx + 0.001, ty + 0.0135, tz + 0.03, AM.gold); }
       else if (id === 't_charge') { cyl(0.011, 0.07, tx + 0.008, ty + 0.034, tz + 0.03, AM.dark); for (const s of [-0.02, 0.02]) cyl(0.0125, 0.007, tx + 0.008, ty + 0.034, tz + 0.03 + s, glowM(0x60c8ff)); }
       else if (id === 't_spin') { const mo = vc(0.018, 0.04, tx + 0.016, ty + 0.034, tz + 0.03, AM.dark); mo.rotation.z = Math.PI / 2; for (let i = 0; i < 4; i++) box(0.04, 0.003, 0.012, tx + 0.016, ty + 0.034, tz + 0.03, AM.steel2, i * Math.PI / 4); }
     }

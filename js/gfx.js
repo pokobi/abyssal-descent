@@ -1358,7 +1358,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     // frame: one outline, the trigger guard cut through it
     const fr = [[0.1, 0.0175], [0.1, -0.004], [0.052, -0.006], [0.0535, -0.014], [0.051, -0.04], [0.046, -0.045], [0.002, -0.045], [-0.006, -0.038], [-0.014, -0.024], [-0.036, -0.105], [-0.038, -0.112], [-0.082, -0.108], [-0.085, -0.101], [-0.062, -0.02], [-0.066, -0.004], [-0.082, 0.004], [-0.08, 0.0175]];
     FR.push(side(fr, 0.0285, 0.0042, [[[0.046, -0.012], [0.0445, -0.037], [0.006, -0.0395], [-0.006, -0.014]]], 0, 2));
-    for (const sx of [-1, 1]) FR.push(rb(0.0014, 0.06, 0.03, 0.0005, sx * 0.0146, -0.064, -0.049, [0.26, 0, 0]));
+    for (const sx of [-1, 1]) FR.push(rb(0.0014, 0.06, 0.03, 0.0005, sx * 0.0146, -0.064, -0.049, [-0.26, 0, 0]));
     for (let i = 0; i < 3; i++) FR.push(rb(0.021, 0.003, 0.0045, 0.0006, 0, -0.0052, 0.062 + i * 0.012));
     // the barrel's end and the guide rod under it, trigger, slide stop, magazine catch, hammer
     const brl = lathe([[0.0005, 0.1], [0.0064, 0.1], [0.0064, 0.1235], [0.005, 0.1255], [0.0005, 0.1255]], 14); brl.translate(0, 0.035, 0); ST.push(brl);
@@ -3748,18 +3748,18 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     aq('dark', [rb(0.012, 0.004, 0.011, 0.001, 0, r * 0.985, 0.018), rb(0.012, 0.004, 0.011, 0.001, 0, r * 0.985, 0.036), rb(0.004, 0.011, 0.011, 0.001, r * 0.985, 0.003, 0.018), rb(0.004, 0.011, 0.011, 0.001, -r * 0.985, 0.003, 0.018), rb(0.004, 0.011, 0.011, 0.001, r * 0.985, 0.003, 0.036), rb(0.004, 0.011, 0.011, 0.001, -r * 0.985, 0.003, 0.036)])];
   // a muzzle brake: a block wider than it is high, three slots through its sides, two over the top
   ATT.brake = (r) => {
-    const w = r * 1.18, h = r * 0.88, dk = [lathe([[0.0005, 0.0704], [r * 0.5, 0.0704], [0.0005, 0.071]], 12)];
+    const w = r * 1.18, h = r * 0.88, dk = [lathe([[0.0005, 0.069], [r * 0.5, 0.069], [r * 0.5, 0.0704], [0.0005, 0.071]], 12)];
     for (const sx of [-1, 1]) for (const f of [0.018, 0.036, 0.054]) dk.push(rb(0.004, h * 1.3, 0.009, 0.001, sx * w, 0, f));
     for (const f of [0.024, 0.048]) dk.push(rb(w * 1.2, 0.004, 0.009, 0.001, 0, h, f));
     return [aq('steel', sec([[-w, -h * 0.6], [-w * 0.7, -h], [w * 0.7, -h], [w, -h * 0.6], [w, h * 0.6], [w * 0.7, h], [-w * 0.7, h], [-w, h * 0.6]], 0, 0.07, 0.003)), aq('dark', dk)];
   };
   // a flash hider: four prongs out of a collar, tied by a ring at their tips
   ATT.flash = (r) => {
-    const pr = []; for (let i = 0; i < 4; i++) { const a = i * HX + Math.PI / 4; pr.push(rb(0.0075, 0.0075, 0.052, 0.002, Math.cos(a) * r * 0.86, Math.sin(a) * r * 0.86, 0.05, [0, 0, a])); }
+    const pr = []; for (let i = 0; i < 4; i++) { const a = i * HX + Math.PI / 4; pr.push(rb(Math.max(0.0075, r * 0.36), Math.max(0.0075, r * 0.36), 0.052, 0.002, Math.cos(a) * r * 0.86, Math.sin(a) * r * 0.86, 0.05, [0, 0, a])); }
     return [aq('steel', [lathe([[0.0005, 0], [r * 0.95, 0], [r * 0.98, 0.004], [r * 0.98, 0.024], [r * 0.6, 0.026], [0.0005, 0.02]], 16), ringF(r * 1.08, 0.075, 0.004)]), aq('dark', pr)];
   };
   // an amplifier: a bell out of a collar, a lit band where it begins
-  ATT.amp = (r) => [aq('dark', lathe([[0.0005, 0], [r, 0], [r, 0.03], [r * 1.02, 0.032], [r * 0.9, 0.036], [0.0005, 0.03]], 16)), aq('steel', lathe([[r * 0.95, 0.03], [r * 1.25, 0.045], [r * 2.05, 0.098], [r * 2.12, 0.1], [r * 2.0, 0.1], [r * 1.2, 0.05], [r * 0.9, 0.036]], 20)), aq('glow', lathe([[r * 1.04, 0.027], [r * 1.1, 0.03], [r * 1.04, 0.033]], 16))];
+  ATT.amp = (r) => [aq('dark', lathe([[0.0005, 0], [r, 0], [r, 0.03], [r * 1.02, 0.032], [r * 0.9, 0.036], [0.0005, 0.03]], 16)), aq('steel', lathe([[r * 0.95, 0.03], [r * 1.25, 0.045], [r * 2.05, 0.098], [r * 2.12, 0.1], [r * 2.0, 0.1], [r * 1.2, 0.05], [r * 0.9, 0.036]], 20)), aq('glow', lathe([[r * 0.99, 0.0265], [r * 1.1, 0.03], [r * 0.99, 0.0335]], 16))];
   // a fire nozzle: a fat collar, a lip, a lit ring inside the lip
   ATT.nozzle = () => [aq('dark', lathe([[0.0005, 0], [0.03, 0], [0.034, 0.01], [0.034, 0.045], [0.03, 0.05], [0.026, 0.03], [0.0005, 0.03]], 18)), aq('steel', lathe([[0.034, 0.045], [0.044, 0.05], [0.046, 0.06], [0.04, 0.066], [0.03, 0.06], [0.03, 0.05]], 18)), aq('glow', lathe([[0.03, 0.06], [0.038, 0.0645], [0.03, 0.062]], 18))];
   // a choke: a sleeve drawn in at its mouth, knurled at its root
@@ -3774,7 +3774,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   const vgripG = () => hl([[0.0005, -0.103], [0.016, -0.103], [0.019, -0.098], [0.019, -0.09], [0.0165, -0.086], [0.0175, -0.075], [0.0155, -0.066], [0.0175, -0.055], [0.0155, -0.046], [0.0175, -0.035], [0.0155, -0.026], [0.017, -0.014], [0.012, -0.01], [0.0005, -0.01]], 0.9, 1.1, 14);
   // a vertical grip with swells for the fingers; the same with a gyro wheel before it; a hand stop; an angled grip; a laser; a bipod
   ATT.vgrip = () => [aq('dark', mountG(0.06).concat([hl([[0.0005, -0.106], [0.017, -0.106], [0.02, -0.1], [0.0195, -0.094], [0.0005, -0.094]], 0.9, 1.1, 14)])), aq('poly', vgripG())];
-  ATT.gyro = () => ATT.vgrip().concat([aq('steel', prism(0.026, 0.014, [0, -0.016, -0.045], [0, 0, HX], 16)), aq('glow', new THREE.TorusGeometry(0.0265, 0.002, 4, 20).rotateY(HX).translate(0, -0.016, -0.045)), aq('dark', prism(0.008, 0.02, [0, -0.016, -0.045], [0, 0, HX], 8))]);
+  ATT.gyro = () => ATT.vgrip().concat([aq('steel', prism(0.026, 0.014, [0, -0.027, -0.045], [0, 0, HX], 16)), aq('glow', new THREE.TorusGeometry(0.0265, 0.002, 4, 20).rotateY(HX).translate(0, -0.027, -0.045)), aq('dark', prism(0.008, 0.02, [0, -0.027, -0.045], [0, 0, HX], 8))]);
   ATT.handstop = () => [aq('dark', mountG(0.07)), aq('poly', side([[0.034, -0.01], [0.036, -0.02], [0.012, -0.05], [-0.008, -0.053], [-0.03, -0.03], [-0.036, -0.01]], 0.028, 0.005))];
   ATT.agrip = () => [aq('dark', mountG(0.08)), aq('poly', side([[0.046, -0.01], [0.05, -0.02], [0.012, -0.062], [-0.028, -0.072], [-0.04, -0.062], [-0.022, -0.032], [-0.046, -0.01]], 0.03, 0.006))];
   ATT.laser = () => [aq('dark', mountG(0.07).concat([rbx(0.026, 0.03, 0.075, 0.005, 0, -0.02, -0.004), rbx(0.006, 0.008, 0.016, 0.002, 0.016, -0.02, 0.015)])), aq('steel', [lathe([[0.0005, 0.04], [0.011, 0.04], [0.012, 0.043], [0.012, 0.054], [0.009, 0.056], [0.0005, 0.05]], 12).translate(0, -0.02, 0), tubeR([[0.012, -0.03, 0.03], [0.02, -0.02, 0.05], [0.014, 0.0, 0.07]], 0.002, 4, 8)])];

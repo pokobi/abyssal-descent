@@ -264,7 +264,8 @@
       if (G.Haul) for (const b of G.Haul.boxes) if (b.owner !== undefined && b.cont.items.length) K.send({ t: 'hb', o: b.owner, a: GM.area, p: G.Haul.boxAt(b), d: snap(b.cont) }, to);
       for (const gr of IV.ground) if (gr.gid) K.send(gdMsg(gr), to);
       { const l = C0.pickups.filter((p) => p.kind === 'orb' && p.nid).map((p) => [p.nid, p.m.position.x, p.m.position.y, p.m.position.z, p.b ? IP.state(p.b) : 0]); if (l.length) K.send({ t: 'ho', a: GM.area, l }, to); }
-      (G.Strata.doors || []).forEach((d, i) => { if (d.state !== (d.s0 || 'closed')) K.send({ t: 'dr', i, s: d.state, a: GM.area }, to); }); // (a crypt gate starts open)
+      (G.Strata.doors || []).forEach((d, i) => { if (d.state !== (d.s0 || 'closed')) K.send({ t: 'dr', i, s: d.state, a: GM.area }, to); else if (d.state === 'closed' && d.hp < 100) K.send({ t: 'dh', i, hp: Math.round(d.hp), a: GM.area }, to); }); // (a crypt gate starts open; one the foes have battered hangs as battered)
+      if ((G.world.graves || []).length) K.send({ t: 'grs', a: GM.area, l: G.Graves.save().left }, to);
       if (G.Gim && G.Gim.list.some((g) => g.used)) K.send({ t: 'gms', u: G.Gim.save(), a: GM.area }, to);
       G.world.destructibles.forEach((d, i) => { if (!d.alive) K.send({ t: 'ds', i, a: GM.area }, to); });
       if (K.groundSnap) K.groundSnap(to);
@@ -650,6 +651,9 @@
       const o = G.Graves.list.find((q) => q.i === m.i && !q.used); if (!o) return;
       K._net = true; try { G.Graves.trigger(o); } finally { K._net = false; }
     };
+
+    // (one who comes in: the graves woken before are gone there too, not stood by for a foe that is not coming)
+    K.handlers.grs = function (m) { if (m.a === GM.area) G.Graves.restore({ left: m.l }); };
 
     // ---------------- the guardian's chest: one for each player, each with contents of its own, and the colour of the one it is for ----------------
     // (the chest the game makes at the centre is the first; both sides lay out the rest the same way, from the players listed when the guardian fell)

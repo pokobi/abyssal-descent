@@ -1021,6 +1021,7 @@
       { let any = false; for (const b of BS.all()) if (!b.dead && b._kBs) { K.send(b._kBs, from); b._kLast = []; any = true; } if (any) K.resendBossObjs(from); }
       if (GM.bossEngaged) K.send({ t: 'engage' }, from);
       else if (G.world._hallOpen) K.send({ t: 'hall' }, from);
+      if (GM.bossEngaged) lastField(from);
       // (the gates drawn at the clear go before the word of the clear: its own clear on that page opens the same ones)
       if (GM.areaCleared) { const q = K.gatesNow(); if (q) K.send(q, from); }
       // (late: 1 - the area was cleared before this one came in: it stands cleared on that page as here, but the clear is not paid to it
@@ -1062,6 +1063,26 @@
       // (a place in it may stand empty: an elite hunt gone on with after one of its foes had fallen, js/hunt.js pump)
       for (const b of L) if (b) sendOne(b);
     };
+    // the last guardian's set pieces, as they are told
+    const gravOf = (a) => ({ t: 'bg', z: a.zones.map(K.vec) });
+    const conOf = (b, c) => ({ t: 'bcn', pi: b.parts.indexOf(c.p), tile: c.tile ? BS.terrain.tiles().indexOf(c.tile) : -1, seg: c.seg ? b.stg.segs.indexOf(c.seg) : -1 });
+    const holeOf = (h) => ({ t: 'bhl', c: K.vec(h.c) });
+    // One who comes in during the fight on the last field is told how it stands: that page has just made it, whole and with nothing on it, and
+    // what sendOne tells goes out once, as it happens. tl / sg: the tiles, and the segments of the sky floor, that are not whole - about to
+    // go (warn), gone (down), coming back in so many seconds (wait). sk: up on the sky stage - how far on the change of form is, 99 once it
+    // is over, the guardian fallen since or not. Then what is out: the constructs, the vortices, a gravity reversal still charging (k: its age)
+    const NOT_UP = { warn: 'warn', wait: 'wait', rise: 'wait' };
+    const floorRows = (list) => { const out = []; (list || []).forEach((t, i) => { if (t.state !== 'up') out.push([i, NOT_UP[t.state] || 'down', t.state === 'rise' ? 0 : r2(t.timer || 0)]); }); return out; };
+    function lastField(to) {
+      const w = G.world, T = BS.terrain; if (!T || !w.final || !w.tiles) return;
+      const b = BS.all().find((q) => !q.dead), sk = b && b.state === 'transform' && !b.stage2 ? Math.max(0.01, r2(b.trT)) : T.stage && T.stage.w === w ? 99 : 0;
+      if (!b && !sk) return;
+      K.send({ t: 'bfl', a: GM.area, tl: b ? floorRows(T.tiles()) : [], sg: b && b.stg ? floorRows(b.stg.segs) : [], sk }, to);
+      if (!b) return;
+      for (const c of b.constructs || []) if (c._sent) K.send(conOf(b, c), to);
+      for (const h of b.holes || []) if (h._sent) K.send(Object.assign(holeOf(h), { k: r2(h.t) }), to);
+      const a = b.act; if (a && a === K._gaSent && !a.done) K.send(Object.assign(gravOf(a), { k: r2(a.t) }), to);
+    }
     // one guardian (bi: its place in a group, 0 for one alone)
     const r3 = (v) => Math.round(v * 1000) / 1000;
     function sendOne(b) {
@@ -1084,13 +1105,15 @@
           const was = t._ns; t._ns = t.state;
           if (was === undefined && t.state === 'up') return;
           if (t.state === 'warn' || t.state === 'wait' || (t.state === 'up' && was === 'warn')) out.push([i, t.state, r2(t.timer || 0)]);
+          // (its wait begun and over between two beats, on its way up or back already: untold, it stayed gone on the guests' screens)
+          else if ((t.state === 'rise' || t.state === 'up') && was !== 'wait' && was !== 'rise') out.push([i, 'wait', 0]);
         });
         return out.length ? out : undefined;
       };
       // the last guardian's set pieces: each is announced once, and runs from its own code on the guests' machines
-      if (b.act && b.act.k === 'gravity' && b.act.zones && K._gaSent !== b.act) { K._gaSent = b.act; K.send({ t: 'bg', z: b.act.zones.map(K.vec) }); }
-      if (b.constructs) for (const c of b.constructs) if (!c._sent) { c._sent = true; K.send({ t: 'bcn', pi: b.parts.indexOf(c.p), tile: c.tile ? BS.terrain.tiles().indexOf(c.tile) : -1, seg: c.seg ? b.stg.segs.indexOf(c.seg) : -1 }); }
-      if (b.holes) for (const h of b.holes) if (!h._sent) { h._sent = true; K.send({ t: 'bhl', c: K.vec(h.c) }); }
+      if (b.act && b.act.k === 'gravity' && b.act.zones && K._gaSent !== b.act) { K._gaSent = b.act; K.send(gravOf(b.act)); }
+      if (b.constructs) for (const c of b.constructs) if (!c._sent) { c._sent = true; K.send(conOf(b, c)); }
+      if (b.holes) for (const h of b.holes) if (!h._sent) { h._sent = true; K.send(holeOf(h)); }
       K.send({ t: 'b', bi, pa: b.phase, cs: b.constructs ? b.constructs.map((c) => [b.parts.indexOf(c.p), r2(c.pos.x), r2(c.pos.y), r2(c.pos.z)]) : undefined, hp: Math.round(b.hp), sh: Math.round(b.shield || 0), mxs: Math.round(b.maxShield || 0), pos: K.vec(b.pos), yaw: r2(b.yaw), ph: b.phaseText ? b.phaseText() : '', nodes, parts,
         mu: mulRow(b), dd: K.ddRow(b), ds: b.duelSt && b.duelSt.stunT > 0 ? r2(b.duelSt.stunT) : 0, nl: b.parts.some((p) => p.st && p.st.nails > 0) ? b.parts.map((p) => (p.st && p.st.nails) | 0) : 0, sr: b.hu && b.parts.some(holdRow) ? b.parts.map(holdRow) : 0,
         lk: b.K ? (b.linked ? 1 : 0) : undefined, kn: b.K ? b.K.map((q) => [q.down ? 1 : 0, r2(q.reviveT || 0), q.enraged ? 1 : 0]) : undefined,

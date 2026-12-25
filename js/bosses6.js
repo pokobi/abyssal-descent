@@ -134,6 +134,7 @@
   // the sky platform is cut into rings of segments that fall on their own: a disc in the middle, then 8, 12 and 16 sectors outwards
   const RINGS = [[0, 7, 1], [7, 15, 8], [15, 22, 12], [22, PR, 16]];
   const TOP = 24; // how high the gravity reversal throws you
+  const TURN = 6.8; // s into the change of form: the sky platform is solid and you are over it
   // the open hand, palm to claw tips, runs from -2.6 to +8.9 m along its fingers: 11.5 m long, centred 3.15 m ahead of the palm
   const HAND_L = 11.5, HAND_C = 3.15;
   const SC = 1.4; // the body (not the hands) is built at 1 and shown 1.4x: the head ends up about 33 m above the tiles
@@ -828,7 +829,7 @@
         this.root.position.copy(this.home); this.pos.copy(this.home);
         // the platform assembles out of the dark
         if (T > 4.6) { const kp = U.clamp((T - 4.6) / 1.7, 0, 1), ep = 1 - Math.pow(1 - kp, 3); S.plat.visible = true; S.spin.visible = true; S.plat.scale.setScalar(Math.max(0.001, ep)); if (Math.random() < dt * 40) { const an = Math.random() * 6.28; G.fx.add.spawn(S.c.x + Math.cos(an) * PR * ep, Y2, S.c.z + Math.sin(an) * PR * ep, 0, U.rand(1, 3), 0, 0.8, 0.25, 0.04, 0.85, 0.6, 1.3, 1, 0, 0.3); } }
-        if (T >= 6.8) { this.solidSky(); this.stage2 = true; S.plat.scale.setScalar(1); P.pos.y = Math.max(P.pos.y, Y2 + 4); P.liftVy = -10; G.game.setSpace && G.game.setSpace(1); S.stars.material.opacity = 1; }
+        if (T >= TURN) { this.solidSky(); this.stage2 = true; S.plat.scale.setScalar(1); P.pos.y = Math.max(P.pos.y, Y2 + 4); P.liftVy = -10; G.game.setSpace && G.game.setSpace(1); S.stars.material.opacity = 1; }
       } else if (this.stage2 && P.liftVy != null) {
         // settling onto the platform
         P.dragT = Math.max(P.dragT || 0, 0.1); P.invulnT = Math.max(P.invulnT || 0, 0.5);
@@ -842,7 +843,7 @@
     }
     // ---------------------------------------------------------------- the sky stage
     buildSky() {
-      const w = this.world, c = w.arenaCenter, S = this.stg = { c: V(c.x, Y2, c.z), R: PR };
+      const w = this.world, c = w.arenaCenter, S = this.stg = { c: V(c.x, Y2, c.z), R: PR, w };
       const grp = w.group || G.scene; // (owned by the field: it stays after the Avatar falls and goes with the area)
       const stars = new THREE.Mesh(new THREE.SphereGeometry(330, 32, 16), new THREE.MeshBasicMaterial({ map: starTex(), side: THREE.BackSide, transparent: true, opacity: 0, depthWrite: false, fog: false }));
       stars.renderOrder = -8; stars.frustumCulled = false; grp.add(stars); S.stars = stars;
@@ -1277,6 +1278,18 @@
       for (const h of (this.holes || []).slice()) this.dropHole(h); this.holes = [];
     }
   }
+  // The sky stage as one finds it who comes to it after the crown broke. b: the Avatar (none: it has fallen since), t: how far on the change
+  // is, by updateTransform's clock. Still under way, it goes on from there; past TURN the platform stands whole, and nothing of the change is shown
+  TR.sky = function (w, b, t) {
+    if (b && t < TURN) { b.beginTransform(); b.trT = t; return; }
+    const q = b || Object.assign(Object.create(Sovereign.prototype), { world: w });
+    q.buildSky(); q.solidSky();
+    const S = q.stg; S.plat.visible = S.spin.visible = true; S.plat.scale.setScalar(1); S.stars.material.opacity = 1;
+    if (G.game.setSpace) G.game.setSpace(1);
+    if (!b) return;
+    b._broke = true; b.avatarLook(); b.coreHits(); G.save.mark('bosses', 'sovereign2');
+    Object.assign(b, { stage2: true, state: 'fight', form: 2, phase: 3, speedK: 1.15, maxHp: b.hp2 });
+  };
   // keep a planned spot on the floor (never over the void around it)
   function clampTiles(p) {
     const T = TR.tiles(); if (!T.length) return p;

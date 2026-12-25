@@ -773,7 +773,8 @@
       E0.lv = m.lv; E0.dmg = m.d; E0.tm = m.tm;
       if (m.on !== undefined) enH = { on: !!m.on, t: +m.et || 0, g: +m.g || 0, st: +m.st || 20, ar: m.ar, at: performance.now() };
     };
-    K.handlers.clear = function (m) { if (!GM.run) return; if (m.boss && G.world && (m.late || K._bossW !== G.world)) BS.hideProps(G.world); if (GM.stage === 'trial') { if (!GM.areaCleared) { K._net = true; try { G.Areas.finishTrial(); } finally { K._net = false; } } return; } if (!GM.areaCleared) { const O = GM.objective; if (O && O.kind === 'ritual' && O.altars) O.altars.forEach((a) => altarFinished(a, !!m.late)); GM.clearArea({ boss: !!m.boss, noPay: !!m.late }); if (m.late && m.boss && G.Run.isLast(GM.area) && !G.Rift.at()) { const c = G.world.arenaCenter, f = Array.isArray(m.rf) && m.rf.every(Number.isFinite) ? m.rf : [c.x, 0, c.z, 0]; G.Rift.open(V(f[0], f[1], f[2]), !!f[3]); } } }; // (a rite ends only with every altar done: the last one's word can come after the clear)
+    // (the rift is opened here for one with no copy of the last guardian, whose fall would open it: come in after it fell, or while it was falling)
+    K.handlers.clear = function (m) { if (!GM.run) return; if (m.boss && G.world && (m.late || K._bossW !== G.world)) BS.hideProps(G.world); if (GM.stage === 'trial') { if (!GM.areaCleared) { K._net = true; try { G.Areas.finishTrial(); } finally { K._net = false; } } return; } if (!GM.areaCleared) { const O = GM.objective; if (O && O.kind === 'ritual' && O.altars) O.altars.forEach((a) => altarFinished(a, !!m.late)); GM.clearArea({ boss: !!m.boss, noPay: !!m.late }); if ((m.late || K._bossW !== G.world) && m.boss && G.Run.isLast(GM.area) && !G.Rift.at()) { const S = BS.terrain.stage, c = S && S.w === G.world ? S.c : G.world.arenaCenter.clone().setY(0), f = Array.isArray(m.rf) && m.rf.every(Number.isFinite) ? m.rf : [c.x, c.y, c.z, 0]; G.Rift.open(V(f[0], f[1], f[2]), !!f[3]); } } }; // (a rite ends only with every altar done: the last one's word can come after the clear)
     K.handlers.engage = () => K.toHall();
     K.handlers.wipe = function () { K.ended('全滅', `エリア ${GM.area} で倒れた`); };
     // ---------------- the guardian as a puppet ----------------
@@ -844,6 +845,7 @@
       b.act = a;
       b.clampFloor = () => zs[0].clone(); b.stagePt = () => (zs[1] || zs[0]).clone();
       try { b.a_gravity(a, 0.001); } catch (e) { console.error(e); } finally { b.clampFloor = cf; b.stagePt = sp; }
+      a.t = Math.max(a.t, +m.k || 0); // (one who came in while it charged)
       K._gact = a;
     };
     K.handlers.bcn = function (m) {
@@ -852,24 +854,40 @@
       const U0 = G.U, pk = U0.pick, n0 = b.parts.length;
       U0.pick = () => tgt;
       try { b.spawnConstruct(); } catch (e) { console.error(e); } finally { U0.pick = pk; }
-      if (b.parts.length > n0) { b.parts[b.parts.length - 1]._nid = -(m.pi + 1); while (b.parts.length <= m.pi) b.parts.splice(b.parts.length - 1, 0, { alive: false, hitW: [], shield: 0 }); }
+      if (b.parts.length > n0) { b.parts[b.parts.length - 1]._nid = -(m.pi + 1); while (b.parts.length <= m.pi) b.parts.splice(b.parts.length - 1, 0, { alive: false, hitW: [], shield: 0, st: {}, isGap: true }); }
     };
     K.handlers.bhl = function (m) {
       const b = BS.active; if (!b || b.dead || !b.spawnHole) return;
       b.holes = b.holes || [];
-      try { b.spawnHole(); const h = b.holes[b.holes.length - 1]; h.c.set(...m.c); h.g.position.copy(h.c); } catch (e) { console.error(e); }
+      try { b.spawnHole(); const h = b.holes[b.holes.length - 1]; h.c.set(...m.c); h.g.position.copy(h.c); h.t = +m.k || 0; } catch (e) { console.error(e); }
     };
     K.handlers.bdead = function (m) { const b = BS.at(m && m.bi); if (!BS.list.length || BS.list.every((q) => q === b || q.dead || q._gone)) K.clearBossObjs(); K._bossIds = m && m.ids; if (b && !b.dead) { b.hp = 0; b.kill(); } }; // (of a group: what the others made stays until the last falls)
+    // how the last field stands, for one who comes in during the fight there (host.js lastField): the floor as the others have it, at once, and
+    // you on a whole piece of it - on the tiles, or with them up on the sky stage
+    K.handlers.bfl = function (m) {
+      const w = G.world, T = BS.terrain; if (m.a !== GM.area || GM.stage !== 'boss' || !w || !w.final || !w.tiles || !T) return;
+      const b = BS.active && !BS.active.dead ? BS.active : null;
+      const lay = (L, rows, y0) => { for (const [i, s, tm] of rows) { if (s !== 'warn') applyFloor(L[i], 'down', 0, y0); if (s !== 'down') applyFloor(L[i], s, +tm || 0, y0); } };
+      lay(T.tiles(), m.tl, -0.5);
+      if (m.sk > 0 && !(T.stage && T.stage.w === w)) { T.sky(w, b && b.buildSky ? b : null, m.sk); if (b) b._bT = true; }
+      if (b && b.stg) lay(b.stg.segs, m.sg, 0);
+      let at = null;
+      if (T.stage && T.stage.w === w) at = T.stageSpot(P.pos);
+      else { const t = T.at(P.pos.x, P.pos.z), q = t && t.state === 'up' ? null : T.nearestSafe(P.pos); if (q) at = V(q.cx, 0.1, q.cz); }
+      if (at) { P.pos.copy(at); P.vel.set(0, 0, 0); P.grounded = true; }
+      GM.engage();
+    };
     function applyFloor(t, s, tm, y0) {
       if (!t) return;
       if (s === 'warn') { t.state = 'warn'; t.warn = t.timer = Math.max(0.1, tm); t.rot = t.rot || 1; }
       else if (s === 'wait') { t.state = 'wait'; t.timer = tm; }
+      else if (s === 'down') { t.state = 'down'; t.dy = 0; t.mesh.visible = false; for (const c of t.col ? [t.col] : t.cols || []) G.world.removeCollider(c); }
       else if (s === 'up') { t.state = 'up'; t.dy = 0; t.mesh.visible = true; t.mesh.position.y = y0; t.mesh.material.emissive.setRGB(0, 0, 0); if (t.col) t.col.alive = true; for (const c of t.cols || []) c.alive = true; }
     }
     function puppet(dt) {
       const b = BS.active, k = Math.min(1, dt * 14);
       if (b.state === 'transform' && b.updateTransform) { try { b.trT = b.trT || 0; b.updateTransform(dt); } catch (e) { console.error(e); } }
-      if (G.world.final && G.world.tiles && BS.terrain) BS.terrain.update(dt);
+      if (G.world.final && G.world.tiles && BS.terrain && K._flT !== GM.time) { K._flT = GM.time; BS.terrain.update(dt); } // (once a frame: with two or three guardians the tiles fell that much sooner here)
       if (b.stage2 && b.segTick) { try { b.segTick(dt); } catch (e) { console.error(e); } }
       if (b.stage2 && b.updateHoles) { b.bhT = 1e9; try { b.updateHoles(dt); } catch (e) { console.error(e); } }
       if (K._gact && b.act === K._gact) {

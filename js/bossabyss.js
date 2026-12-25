@@ -286,6 +286,8 @@
     if (duel && !fl.duel) { fl.tr._restoreQ = []; T.restoreAll(false); }
     fl.duel = !!duel;
     const live = list.filter((b) => !b.dead);
+    // (a guest's copy: one of a group falling has its update run there while the others still fight. The floor stays the host's to tear)
+    if (live.length && G.Duel && !G.Duel.authority) return;
     const spare = (t) => live.some((b) => { const p = b.pos, dx = Math.max(t.x0 - p.x, 0, p.x - t.x1), dz = Math.max(t.z0 - p.z, 0, p.z - t.z1); return Math.hypot(dx, dz) < b.aby.rr + 3; });
     T.spare = spare;
     try { T.tick(fl.tr, dt); } finally { T.spare = null; }

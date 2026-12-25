@@ -83,10 +83,11 @@
   // ---------------- foes nobody can get at ----------------
   const counts = (e) => e.alive && !e.boss && !e.ignoreCount && !e.ally && e.def.id !== 'mimic_gold';
   const E1 = new THREE.Vector3();
-  // seen by someone who is up, or on ground there is a way to
+  // seen by someone who is up, or on ground there is a way to. (One that goes under the ground is not to be hit there, seen across a pit or
+  // not: only the ground over it counts)
   function within(w, p, up, o, L) {
     if (!Number.isFinite(p.x + p.y + p.z)) return false;
-    for (const q of L) { E1.set(q.pos.x, q.pos.y + 1.5, q.pos.z); if (w.los(E1, up)) return true; }
+    if (!o.burrowed) for (const q of L) { E1.set(q.pos.x, q.pos.y + 1.5, q.pos.z); if (w.los(E1, up)) return true; }
     if (!w.nf || !w.navIdx) return true;
     const i = w.navIdx(p.x, p.z, p.y + 0.6); if (i < 0 || w.nb[i]) return false;
     return (!w.reachMask || !!w.reachMask[i]) && Math.abs(w.nf[i] - p.y) < (o.flyer ? 14 : 2.6);

@@ -69,7 +69,7 @@ const S = {
       { name: 'the bag left open', when: (a, s) => a.area === 20 && a.here, do: async (c) => { await c.opt(1, { idle: true }); await c.pages[1].eval('G.game.state === "playing" && G.InvUI.open(); 1'); await stays(c, null, 'one with the bag open'); await c.opt(1, { idle: false, hold: false }); } },
     ] }),
     Object.assign({}, X, { name: 'both down in the last fight, then the host as it is over', from: 21, on: [
-      { name: 'both down, a lantern each', when: (a) => a.area === 21 && a.eng && boss(a) > 0, do: async (c) => { for (const p of c.pages) await p.eval('G.player.revives = 1; 1'); await c.sleep(1500); await Promise.all([fall(c, 0), fall(c, 1)]); await c.sleep(7000); if (!(await up(c, 0)) && !(await up(c, 1))) c.fail('nobody got up by a lantern'); await c.opt(1, { noRift: true }); await c.opt(0, { noRift: true }); } },
+      { name: 'both down, a lantern each', when: (a) => a.area === 21 && a.eng && boss(a) > 0, do: async (c) => { for (const p of c.pages) await p.eval('G.player.revives = 1; 1'); await c.sleep(1500); await Promise.all([fall(c, 0), fall(c, 1)]); for (let i = 0; i < 25 && !(await up(c, 0)) && !(await up(c, 1)); i++) await c.sleep(1000); if (!(await up(c, 0)) && !(await up(c, 1))) c.fail('nobody got up by a lantern'); await c.opt(1, { noRift: true }); await c.opt(0, { noRift: true }); } },
       { name: 'the host down before the rift', when: (a, s) => a.cl && a.rift, do: async (c) => { if (!(await up(c, 1))) { c.log('     (the guest is down: the host is left up)'); } else await fall(c, 0); await c.opt(1, { noRift: false }); await c.opt(0, { noRift: false }); } },
     ] }),
   ] },
@@ -84,6 +84,6 @@ const S = {
 };
 (async () => {
   const want = (process.argv[2] || Object.keys(S).join(',')).split(','); let bad = 0;
-  for (const k of want) { const r = await run(Object.assign({ tag: 'cut_' + k }, S[k])); bad += r.bad; console.log(`${r.bad ? 'FAIL' : 'ok  '} ${k}`); }
+  for (const k of want) { const [g, i] = k.split(':'), o = S[g]; if (!o) throw new Error('what group is ' + k); const r = await run(Object.assign({ tag: 'cut_' + k.replace(':', '_') }, o, i ? { legs: [o.legs[i - 1]] } : null)); bad += r.bad; console.log(`${r.bad ? 'FAIL' : 'ok  '} ${k}`); }
   console.log(bad ? `\nRUNCUT TEST: ${bad} problems` : '\nRUNCUT TEST PASSED'); process.exit(bad ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

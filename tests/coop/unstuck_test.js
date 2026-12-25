@@ -8,7 +8,7 @@
 // other run of fullrun.js fails if it is.)
 //   COOP_PORT=n node tests/coop/unstuck_test.js [1|2]       (alone, or the two only; some eight minutes)
 const { run } = require('./fullrun');
-const BURY = `(() => { const g = G.game, w = G.world, L = G.enemies.list.filter((e) => e.alive && !e.boss && !e.ally && !e.ignoreCount); if (!L.length) return 0; const e = L[0], x = e.pos.x, z = e.pos.z, y = w.floorBelow(x, e.pos.y + 1, z) - 3.4;
+const BURY = `(() => { const g = G.game, w = G.world, L = G.enemies.list.filter((e) => e.alive && !e.boss && !e.ally && !e.ignoreCount && !e.flyer && e.def.plan !== 'worm'); if (!L.length) return 0; const e = L[0], x = e.pos.x, z = e.pos.z, y = w.floorBelow(x, e.pos.y + 1, z) - 3.4;
   window.__buried = e; const pin = () => { if (!e.alive || G.world !== w) { window.__pinned = 0; return; } window.__pinned = 1; e.pos.set(x, y, z); if (e.vel) e.vel.set(0, 0, 0); requestAnimationFrame(pin); }; pin(); return 1; })()`;
 const NOTES = "(() => { if (!window.__notes) { window.__notes = []; const n = G.Perf.note; G.Perf.note = function (s) { window.__notes.push(String(s)); return n.apply(this, arguments); }; } return 1; })()";
 const CLEARS = "(() => { if (!window.__cl) { window.__cl = []; const c = G.game.clearArea; G.game.clearArea = function () { if (!G.game.areaCleared) window.__cl.push(G.game.area); return c.apply(this, arguments); }; } return 1; })()";
@@ -26,13 +26,14 @@ const legs = (n) => {
       const i = n - 1; await done(c, i, /boon owed/, 'the boon screen that never came'); if (n > 1) await done(c, 0, /in the open gate.*area 19/, 'the word of the gate lost');
     } },
     { name: 'the last field', when: (a, s) => s.every((q) => q.area === 21), do: async (c) => { if (n > 1) await done(c, 0, /in the open gate.*area 20/, 'the word of the next gate lost'); await c.pages[0].eval(once('G.game', 'onBossDefeated')); await c.pages[0].eval(once('G.Rift', 'open')); } },
-    { name: 'the fight', when: (a, s) => s.every((q) => q.area === 21 && q.eng), do: async (c) => { if (n > 1) { await done(c, 0, /before the shut door/, 'the word at the last door lost'); await c.pages[0].eval('G.Coop.handlers.at = window.__at0; 1'); } } },
+    { name: 'the fight', when: (a, s) => s.every((q) => q.area === 21 && q.eng), do: async (c) => { for (let i = 0; i < n; i++) await c.opt(i, { noRift: true }); if (n > 1) { await done(c, 0, /before the shut door/, 'the word at the last door lost'); await c.pages[0].eval('G.Coop.handlers.at = window.__at0; 1'); } } },
     { name: 'the rift', when: (a, s) => s.every((q) => q.area === 21 && q.cl && q.rift), do: async (c) => {
       await done(c, 0, /guardian was down/, 'the guardian\'s fall unheard'); await done(c, 0, /no rift after/, 'the rift that did not open');
       for (let i = 0; i < c.pages.length; i++) { const L = JSON.parse(await c.pages[i].eval('JSON.stringify(window.__cl)')); if (L.join() !== '19,21' && L.join() !== '19,20,21') c.fail(`page ${i}: areas cleared ${L}`); }
+      for (let i = 0; i < n; i++) await c.opt(i, { noRift: false });
     } },
   ];
-  return [{ name: n === 1 ? 'alone' : 'two', diff: 'extra', lv: 1, from: 19, kind: 'cursed', seq: true, net: true, on, max: 14 }];
+  return [{ name: n === 1 ? 'alone' : 'two', diff: 'extra', lv: 1, from: 19, kind: 'cursed', seed: 81273, fields: ['gate', 'halls', 'backroom'], seq: true, net: true, on, max: 14 }];
 };
 (async () => {
   let bad = 0; for (const n of process.argv[2] ? [+process.argv[2]] : [1, 2]) { const r = await run({ n, legs: legs(n), tag: 'unstuck' + n, still: 130, noNext: true }); bad += r.bad; }

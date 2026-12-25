@@ -81,6 +81,9 @@
   function enterHall() {
     if (K.live) return;
     LB().enter({ noAsk: true, quiet: true });
+    // (the lift's seams with it: a room come into before the hall stood - by a link, or into a friend's run - had left them as alone: whoever
+    // stepped on first was told to nobody, and the others waited for one who stood on the lift with them)
+    syncHooks();
     if (inRoom()) { if (K.role === 'host') LB().setDiff(K.diff); else syncDiff(true); }
     else K.diff = { id: G.Run.cur.id, lv: G.Run.cur.lv };
     hideShell();
@@ -542,7 +545,7 @@
     const H = LB().hooks, S = LB().STATIONS;
     // (the lift's seams are filled only while others are here: alone, the lift is solo's - its count, its records to go on with)
     syncHooks = () => {
-      const on = inRoom();
+      const on = inRoom(), late = on && !H.onBoard;
       H.canDescend = on ? canDescend : null;
       H.onBoard = on ? setAboard : null;
       H.descend = on ? descend : null;
@@ -554,6 +557,8 @@
       H.canResume = on ? () => K.role === 'host' && !K.lateInfo : null;
       H.resume = on ? resumeTogether : null;
       if (LB().refreshSign) LB().refreshSign();
+      // (on the lift already as someone came in: said now)
+      if (late && myAboard()) setAboard(true);
     };
     syncHooks();
     H.onDiff = (d) => {

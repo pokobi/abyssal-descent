@@ -68,6 +68,8 @@ const hunt = (k, more) => ({ g: { objective: Object.assign({ kind: k, wave: 2, w
 S = game(hunt('exterminate')); S.G.enemies.list = [foe('a', 3, 3), foe('b', -5, 3)]; acts(S, 59.5, 61.5, 'kill a clear unpaid,kill b clear unpaid', 'two nobody can get at for 60 s: gone, unpaid');
 S = game(hunt('exterminate')); S.G.enemies.list = [foe('a', 3, 3), foe('b', 8, 8)]; S.w.reachMask[8 * 20 + 8] = 1; quiet(S, 300, 'one of the two on ground there is a way to: let be, however long');
 S = game(hunt('exterminate')); S.G.enemies.list = [foe('a', 3, 3)]; S.w.los = () => true; quiet(S, 300, 'one that is seen: let be');
+S = game(hunt('exterminate')); S.G.enemies.list = [foe('a', 3, 3, { burrowed: true })]; S.w.los = () => true; acts(S, 59.5, 61.5, 'kill a clear unpaid', 'one under ground nobody can come to, in the line of sight or not: gone');
+S = game(hunt('exterminate')); S.G.enemies.list = [foe('a', 8, 8, { burrowed: true })]; S.w.reachMask[8 * 20 + 8] = 1; quiet(S, 300, 'one under ground there is a way to: let be');
 S = game(hunt('exterminate')); S.G.enemies.list = [foe('a', 3, 3)]; quiet(S, 300, 'one that is hit now and then: let be', (t) => { if (Math.floor(t) % 50 === 49) S.G.enemies.list[0].hp -= 0.02; });
 S = game(hunt('exterminate')); S.G.enemies.list = [foe('a', 3, 3, { ignoreCount: true }), foe('b', 3, 3, { ally: true }), foe('c', 3, 3, { boss: true })]; quiet(S, 300, 'those the area does not wait for: let be');
 S = game(hunt('exterminate')); quiet(S, 300, 'nobody there (between two waves): let be');

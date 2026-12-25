@@ -63,8 +63,8 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     // ---- the friend: sees the host in the hall on its list, and goes to it ----
     const g = await open(`fid=${GC}`);
     await g.eval("G.Lobby.open('bell'); 1");
-    await g.until(`(() => { const c = document.querySelector('.fr-card[data-c="${HC}"]'); return !!c && /降下口にいる/.test(c.textContent) && !!c.querySelector('[data-go]'); })()`, 30000).catch(() => {});
-    const card = await g.eval(`(document.querySelector('.fr-card[data-c="${HC}"]') || {}).textContent || ''`);
+    await g.until(`(() => { const c = document.querySelector('.nf-row[data-c="${HC}"]'); return !!c && /降下口にいる/.test(c.textContent) && !!c.querySelector('[data-go]'); })()`, 30000).catch(() => {});
+    const card = await g.eval(`(document.querySelector('.nf-row[data-c="${HC}"]') || {}).textContent || ''`);
     check(/ホスト/.test(card) && /降下口にいる/.test(card), 'the friend\'s list: the host, in its hall ' + card.replace(/\s+/g, ' '));
     // (from its own hall: no page loaded again - its steps over the hall, then the host's hall)
     await g.eval("document.querySelector('[data-go]').click(); 1");
@@ -76,7 +76,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     // its name, changed at the bell
     // (its friends' screen was up when it went: back in the game first - the click that takes the hall up again)
     await g.eval("play(); G.Lobby.open('bell'); 1"); await g.until("!!document.getElementById('fr-name')", 5000);
-    await g.eval("document.getElementById('fr-name').value = 'ゲスト2'; document.getElementById('fr-rename').click(); G.Coop.Friends.close(); play()");
+    await g.eval("document.getElementById('fr-name').value = 'ゲスト2'; document.getElementById('fr-name').onblur(); G.Coop.Friends.close(); play()");
     await h.until("G.Coop.players.get(1).name === 'ゲスト2'", 8000).catch(() => {});
     check(await h.eval("G.Coop.players.get(1).name === 'ゲスト2'") && await g.eval(`localStorage.getItem('abyss_coop_name@${GC}') === 'ゲスト2'`), 'a name changed at the bell reaches the host, and is kept as this player\'s');
     // ---- each sees the other ----
@@ -105,10 +105,10 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await shot(h, 'progress_1_hall.png');
     // ---- the difficulty: the host's ----
     await g.eval("play(); G.Lobby.open('stele'); 1"); await sleep(300);
-    const gs = await J(g, "const w = document.querySelector('#screens .ls-why'); const b = document.querySelector('#screens [data-d=hard]'); if (b) b.click(); const o = { open: !!document.querySelector('#screens .ls-a'), why: w ? w.textContent : '', recs: !!document.querySelector('#screens .ls-recs') || !!document.querySelector('#screens [data-go]'), d: G.Coop.diff.id, run: G.Run.cur.id }; document.querySelector('#ls-close').click(); return o;");
+    const gs = await J(g, "const w = document.querySelector('#screens .nd-shut'); const b = document.querySelector('#screens [data-d=hard]'); if (b) b.click(); const o = { open: !!document.querySelector('#screens .nd'), why: w ? w.textContent : '', recs: !!document.querySelector('#screens .nd-recs') || !!document.querySelector('#screens [data-go]'), d: G.Coop.diff.id, run: G.Run.cur.id }; document.querySelector('#ls-close').click(); return o;");
     check(gs.open && /ホスト が決める/.test(gs.why) && !gs.recs && gs.d === 'normal' && gs.run === 'normal', 'the guest at the stele sees it, is told the host chooses, and cannot change it (no solo records offered) ' + JSON.stringify(gs));
     await h.eval("play(); G.Lobby.open('stele'); 1"); await sleep(300);
-    check(await h.eval("!document.querySelector('#screens .ls-why') && /仲間全員の碑と昇降機の札も変わる/.test(document.getElementById('screens').textContent)"), 'the host at the stele can choose (told the others follow)');
+    check(await h.eval("!document.querySelector('#screens .nd-shut') && /仲間全員の碑と昇降機の札も変わる/.test(document.getElementById('screens').textContent)"), 'the host at the stele can choose (told the others follow)');
     await h.eval("document.querySelector('#screens [data-d=hard]').click(); document.querySelector('#ls-close').click(); play(); 1");
     await g.until("G.Coop.diff.id === 'hard' && G.Run.cur.id === 'hard'", 8000).catch(() => {});
     const gd = await J(g, "return { diff: G.Coop.diff.id, run: G.Run.cur.id, hall: G.game.run && G.game.run.diff && G.game.run.diff.id, hp: G.Lobby.dummies()[0] && G.Lobby.dummies()[0].maxHp, hp1: G.Lobby.dummyHp(G.Lobby.range().power) };");

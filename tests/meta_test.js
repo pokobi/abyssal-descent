@@ -58,7 +58,7 @@ const KEY = 'abyssal_descent_save_v1';
     check(tm2.back === 380 && tm2.pts === tm.pts && tm2.got === tm.got, `...read again: nothing more (${tm2.pts}, still ${tm2.back} to be said)`);
     // the table opened: the gift said once
     await p.eval("window.__toasts = []; { const t0 = G.ui.toast; G.ui.toast = function (t) { window.__toasts.push(String(t)); return t0.apply(this, arguments); }; } G.Meta.openTable(); 1"); await sleep(200);
-    check(await p.eval("!G.save.data.meta.gift && document.querySelectorAll('.mt-card').length === G.Meta.COMMON.length && document.querySelectorAll('.mt-clsb').length === 7"), 'the table: the gift said and cleared, a card per common item, a button per class');
+    check(await p.eval("!G.save.data.meta.gift && document.querySelectorAll('.nb-row').length === G.Meta.COMMON.length && document.querySelectorAll('.nb-cls').length === 7"), 'the table: the gift said and cleared, a card per common item, a button per class');
     const said = await J(p, "return { back: G.save.data.meta.back, t: window.__toasts.filter((x) => /秘伝の書の選択肢/.test(x)) };");
     check(!said.back && said.t.length === 1 && /380/.test(said.t[0]) && /最初の回復薬/.test(said.t[0]), `...and the refund said once (${said.t.join(' | ')})`);
 
@@ -196,7 +196,7 @@ const KEY = 'abyssal_descent_save_v1';
     check(JSON.stringify(f3.price) === '[120,500,1500]' && f3.left.every((l, i) => l === i + 1 + f3.room), `the free re-rolls in three steps: prices ${JSON.stringify(f3.price)}, free ones an area by step ${JSON.stringify(f3.left)} (the room's own ${f3.room})`);
     // the first boon: offered a moment in
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.game.resume && G.game.resume(); 1");
-    let boonUp = false; for (let i = 0; i < 100 && !boonUp; i++) { await p.eval("if (G.game.state === 'paused') G.game.state = 'playing'; 1"); await sleep(250); boonUp = await p.eval("G.game.run.metaBoon === 1 && !!document.querySelector('#screens .bs-cards')"); }
+    let boonUp = false; for (let i = 0; i < 100 && !boonUp; i++) { await p.eval("if (G.game.state === 'paused') G.game.state = 'playing'; 1"); await sleep(250); boonUp = await p.eval("G.game.run.metaBoon === 1 && !!document.querySelector('#screens :is(.bs-cards, [data-sig=pick-boon])')"); }
     check(boonUp, 'the first boon is offered once the run has begun');
     await p.eval("G.ui.clearScreen(); G.game.state = 'paused'; 1");
 
@@ -204,7 +204,7 @@ const KEY = 'abyssal_descent_save_v1';
     const pk = await J(p, `const M = G.Meta, P = G.player, GM = G.game; P.cls = 'heavy'; P.perks = []; const pairs = G.Classes.PERKS.heavy;
       const buy = M.buy({ common: 'tome' }); const st = GM.state, a = GM.area, s = GM.stage, ac = GM.areaCleared;
       GM.area = G.Run.CYCLE; GM.stage = 'boss'; GM.areaCleared = true; G.Classes.offerPerks(null);
-      const cards = [...document.querySelectorAll('#screens .pk-card .pk-name')].map((e) => e.textContent), other = document.querySelectorAll('#screens .pk-other').length;
+      const cards = [...document.querySelectorAll('#screens :is(.pk-card .pk-name, .nu-pk .nu-name)')].map((e) => e.textContent), other = document.querySelectorAll('#screens .pk-other').length;
       G.Classes._offering = false; G.ui.clearScreen(); GM.state = st; GM.area = a; GM.stage = s; GM.areaCleared = ac;
       return { buy, cards, other, own: pairs[0].map((x) => x.name) };`);
     check(!pk.buy && pk.cards.join() === pk.own.join() && pk.other === 0, `the 秘伝 choice: the tier's own two cards (${pk.cards.join(', ')}); the third card cannot be bought`);
@@ -212,7 +212,7 @@ const KEY = 'abyssal_descent_save_v1';
     // ---- the award: once a run, and its block on the death screen
     const aw = await J(p, `const GM = G.game, M = G.Meta; GM.area = 8; GM.areaCleared = false; const g0 = M.got();
       const a = M.award({ end: 'death' }); const again = M.award({ end: 'death' }); const g1 = M.got();
-      G.ui.death({ cause: 'test' }); const box = document.querySelector('#screens .mt-res');
+      G.ui.death({ cause: 'test' }); const box = document.querySelector('#screens .ne-merit');
       const w = M.calc({ diff: { id: 'normal', lv: 0 }, bosses: 1 }), base = w.total; M.timeBonus(w, GM.run, 8); // (the run's own time: a quick run is paid more - runtime_test.js)
       return { total: a && a.total, base, want: w.total, again, gain: g1 - g0, box: box ? box.textContent.replace(/\\s+/g, ' ') : '' };`);
     check(aw.base === 20 && aw.total === aw.want && aw.gain === aw.total && aw.again === null, `a death past the first guardian (normal): +${aw.total} (the table's ${aw.base}, the time's bonus on top), paid once`);
@@ -240,33 +240,33 @@ const KEY = 'abyssal_descent_save_v1';
     check(nr.rev === 5 && nr.resumed === 4 && nr.coins === 1000 && nr.n === 2 && nr.tome === 'due' && nr.boon === 'due', `a new normal run: 5 lanterns (a resume keeps its own: ${nr.resumed}), ${nr.coins} coins, the boon twice and the 一の巻 due (${JSON.stringify(nr)})`);
     // the boon twice, one screen after the other, then the 一の巻; held in the lift chamber until both are done
     await p.eval("clearInterval(window._keep); window._keep = setInterval(() => { if (G.game.state === 'paused' || G.game.state === 'resuming') { G.ui.clearScreen(); G.game.state = 'playing'; } }, 30); G.ui.clearScreen(); G.game.state = 'playing'; 1");
-    const boonScr = "G.game.state === 'buff' && !!document.querySelector('#screens .bs-cards')";
-    const subOf = "(document.querySelector('#screens .bs-sub, #screens .sub') || document.querySelector('#screens')).textContent";
+    const boonScr = "G.game.state === 'buff' && !!document.querySelector('#screens :is(.bs-cards, [data-sig=pick-boon])')";
+    const subOf = "(document.querySelector('#screens .bs-sub, #screens .sub, #screens .nu-ttl') || document.querySelector('#screens')).textContent";
     const b1 = await p.until(boonScr, 30000).then(() => true).catch(() => false);
     const b1t = await p.eval(subOf);
     const held1 = await p.eval("!G.Arrival.mine() || !!G.Arrival.held()");
-    await p.eval("document.querySelector('#screens .bs-cards .card').click(); 1");
+    await p.eval("document.querySelector('#screens :is(.bs-cards .card, [data-sig=pick-boon] .nu-card)').click(); document.querySelector('#screens :is(.bs-cards .card, [data-sig=pick-boon] .nu-card)').click(); 1");
     const b1d = await p.until('G.player.buffs.size === 1 && G.game.run.metaBoonTook === 1 && G.game.run.metaBoon === "due"', 5000).then(() => true).catch(() => false);
     const held2 = await p.eval("!G.Arrival.mine() || /加護/.test((G.Arrival.held() || {}).say || '')");
     const b2 = await p.until(boonScr, 15000).then(() => true).catch(() => false);
     const b2t = await p.eval(subOf);
-    await p.eval("document.querySelector('#screens .bs-cards .card').click(); 1");
+    await p.eval("document.querySelector('#screens :is(.bs-cards .card, [data-sig=pick-boon] .nu-card)').click(); document.querySelector('#screens :is(.bs-cards .card, [data-sig=pick-boon] .nu-card)').click(); 1");
     const b2d = await p.until('G.player.buffs.size === 2 && G.game.run.metaBoon === 2', 5000).then(() => true).catch(() => false);
-    check(b1 && b2 && b1d && b2d && /1\/2/.test(b1t) && /2\/2/.test(b2t) && held1 && held2, `the first boon chosen twice (${b1t.match(/出発の加護[^—]*/)} / ${b2t.match(/出発の加護[^—]*/)}), held in between`);
+    check(b1 && b2 && b1d && b2d && /1 ?\/ ?2/.test(b1t) && /2 ?\/ ?2/.test(b2t) && held1 && held2, `the first boon chosen twice (${b1t.match(/出発の加護[^—]*/)} / ${b2t.match(/出発の加護[^—]*/)}), held in between`);
     const held3 = await p.eval("!G.Arrival.mine() || /秘伝/.test((G.Arrival.held() || {}).say || '')");
     // the 一の巻: no card screen; a 秘伝の書 laid before you (a guardian's own), picked up and chosen on in the hands
     const laid = await p.until("G.Tome.pending() === 1 && G.Tome.list[0].landed", 15000).then(() => true).catch(() => false);
-    const noScr = await p.eval("!document.querySelector('#screens .pk-card') && G.game.state === 'playing' && G.game.run.metaTome === 1");
+    const noScr = await p.eval("!document.querySelector('#screens :is(.pk-card, .nu-pk)') && G.game.state === 'playing' && G.game.run.metaTome === 1");
     const lt = await J(p, "const t = G.Tome.list[0], P = G.player, R = G.Arrival.room && G.Arrival.room(); return { d: +Math.hypot(t.pos.x - P.pos.x, t.pos.z - P.pos.z).toFixed(2), start: !!t.start, inRoom: R ? G.Arrival.inside(t.pos) : null, gate: G.Tome.mustPick() };");
     await p.eval("G.Tome.pick(G.Tome.list[0]); 1");
-    const t1 = await p.until("G.game.state === 'buff' && !!document.querySelector('#screens .pk-wrap.tome .pk-card')", 15000).then(() => true).catch(() => false);
-    const t1c = await J(p, "const P = G.player; return { cards: [...document.querySelectorAll('#screens .pk-card .pk-name')].map((e) => e.textContent), own: G.Classes.PERKS[P.cls][0].map((x) => x.name), title: (document.querySelector('#screens .pk-title') || {}).textContent };");
-    await p.eval("document.querySelector('#screens .pk-card').click(); 1");
+    const t1 = await p.until("G.game.state === 'buff' && !!document.querySelector('#screens :is(.pk-wrap.tome .pk-card, .nu-page.tome .nu-pk)')", 15000).then(() => true).catch(() => false);
+    const t1c = await J(p, "const P = G.player; return { cards: [...document.querySelectorAll('#screens :is(.pk-card .pk-name, .nu-pk .nu-name)')].map((e) => e.textContent), own: G.Classes.PERKS[P.cls][0].map((x) => x.name), title: (document.querySelector('#screens :is(.pk-title, .nu-ttl)') || {}).textContent };");
+    await p.eval("document.querySelector('#screens :is(.pk-card, .nu-pk)').click(); document.querySelector('#screens :is(.pk-card, .nu-pk)').click(); 1");
     const t1d = await p.until('G.Classes.perksOf(G.player).length === 1 && G.game.run.metaTome === 2 && !G.Tome.reading', 5000).then(() => true).catch(() => false);
     await p.eval("if (G.game.state === 'buff') { G.ui.clearScreen(); G.game.state = 'playing'; } 1"); await sleep(1200);
     const free = await p.eval("!G.Arrival.held() && G.Tome.pending() === 0 && !G.Tome.mustPick()");
     // (2 m before you, or the nearest level clear floor to that: tome.js spots looks up to 16 m round)
-    check(laid && noScr && lt.start && lt.gate && lt.d < 14 && lt.inRoom !== false, `the 一の巻: no card screen, a 秘伝の書 laid ${lt.d} m before you (${JSON.stringify(lt)})`);
+    check(laid && noScr && lt.start && lt.gate && lt.d < 14 && lt.inRoom !== false, `the 一の巻: no card screen, a 秘伝の書 laid ${lt.d} m before you (${JSON.stringify([laid, noScr, lt])})`);
     check(t1 && t1d && held3 && free && t1c.cards.join() === t1c.own.join() && /一の巻/.test(t1c.title), `picked up, the class's 一の巻 on the scroll (${t1c.cards.join(', ')}), held until chosen, then nothing holds, none laid again`);
     // the guardians after it: the first gives the 二の巻 (easy's first too: one, not two), none after
     const pd = await J(p, `const GM = G.game, R = G.Run, C = G.Classes, sv = { a: GM.area, s: GM.stage, c: GM.areaCleared, cur: R.cur }, o = {};
@@ -283,10 +283,10 @@ const KEY = 'abyssal_descent_save_v1';
     check(await p.eval("(() => { const m = G.save.data.meta, b = m.buy; const keep = Object.assign({}, b); delete b.lantern; delete b.perk1; const r = G.Meta.lanterns() === 0 && G.Meta.has('perk1') === 0 && G.Meta.nextCommon('lantern').price === 2000; Object.assign(b, keep); return r; })()"), 'a save without the new rows: no lanterns added, nothing owned, the first step on offer');
     // the table: the dear rows marked, their prices kept inside the card
     await p.eval("G.ui.clearScreen(); G.Meta.openTable(); 1"); await sleep(250);
-    const tb = await J(p, `const card = (id) => document.querySelector('.mt-card[data-id="' + id + '"]');
-      const fit = (id) => { const c = card(id), r = c.getBoundingClientRect(); return [...c.querySelectorAll('button, .mt-tx b, small')].every((e) => { const q = e.getBoundingClientRect(); return q.right <= r.right + 0.5 && e.scrollWidth <= e.clientWidth + 1; }); };
-      return { hi: ['lantern', 'perk1'].every((id) => card(id).classList.contains('hi')), lowHi: card('hp').classList.contains('hi'), fit: ['lantern', 'boon', 'perk1', 'coins'].every(fit), pips: card('lantern').querySelectorAll('.mt-pips i').length, coinPips: card('coins').querySelectorAll('.mt-pips i').length, step: (card('coins').querySelector('.mt-tx em') || {}).textContent };`);
-    check(tb.hi && !tb.lowHi && tb.fit && tb.pips === 2 && tb.coinPips === 3 && tb.step === '+1,000', `the table: the dear rows marked, the 4-figure prices inside their cards, steps 2 / 3 (${JSON.stringify(tb)})`);
+    const tb = await J(p, `const card = (id) => document.querySelector('.nb-row[data-id="' + id + '"]');
+      const fit = (id) => { const c = card(id), r = c.getBoundingClientRect(); return [...c.querySelectorAll('button, .nb-w b, .nb-w p, .nb-steps span')].filter((e) => { const q = e.getBoundingClientRect(); return !(q.right <= r.right + 0.5 && e.scrollWidth <= e.clientWidth + 1); }).map((e) => id + ' ' + e.textContent + ' ' + [e.scrollWidth, e.clientWidth]); };
+      return { hi: ['lantern', 'perk1'].every((id) => card(id).classList.contains('hi')), lowHi: card('hp').classList.contains('hi'), out: ['lantern', 'boon', 'perk1', 'coins'].flatMap(fit), pips: card('lantern').querySelectorAll('.nb-steps > div').length, coinPips: card('coins').querySelectorAll('.nb-steps > div').length, step: ([...card('coins').querySelectorAll('.nb-steps > .on > span')].pop() || {}).textContent };`);
+    check(tb.hi && !tb.lowHi && !tb.out.length && tb.pips === 2 && tb.coinPips === 3 && tb.step === '+1,000', `the table: the dear rows marked, the 4-figure prices inside their cards, steps 2 / 3 (${JSON.stringify(tb)})`);
     // refunds: step by step, every point back
     const rr = await J(p, `const M = G.Meta, o = {}; const back = (c) => { const a = M.pts(), ok = M.refund({ common: c }); return ok ? M.pts() - a : 0; };
       o.lan = [back('lantern'), back('lantern'), back('lantern')]; o.perk1 = [back('perk1'), back('perk1')]; o.boon = back('boon'); o.coins = back('coins');
@@ -316,29 +316,29 @@ const KEY = 'abyssal_descent_save_v1';
     const hh = await J(p, "const M = G.Meta, P = G.player, z = P.stats.maxHp; M.buy({ common: 'hp' }); const a = P.stats.maxHp; if (a - z !== 5) return { z, a }; M.refund({ common: 'hp' }); const b = P.stats.maxHp; M.buy({ common: 'hp' }); return { a, b, c: P.stats.maxHp, hp: P.hp };");
     check(hh.a - hh.b === 5 && hh.c === hh.a && hh.hp === hh.c, `the hall: max hp ${hh.a}, a step refunded ${hh.b}, bought again ${hh.c}`);
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.Lobby.open('merit'); 1"); await sleep(300);
-    await p.eval("document.querySelector('.mt-clsb[data-c=\"heavy\"]').click(); 1"); await sleep(200);
-    const sc = await J(p, "return { h: (document.querySelector('.mc-wrap h2') || {}).textContent || '', tabs: document.querySelectorAll('.mc-tab').length, lad: document.querySelectorAll('.mc-lad').length, chips: document.querySelectorAll('.mc-chip').length, sum: !!document.querySelector('.mc-sum') };");
+    await p.eval("document.querySelector('.nb-cls[data-c=\"heavy\"]').click(); 1"); await sleep(200);
+    const sc = await J(p, "return { h: (document.querySelector('.nc-tree .nc-list .on b') || {}).textContent || '', tabs: document.querySelectorAll('.nc-list .nu-row').length, lad: document.querySelectorAll('.nc-tree .nc-steps').length, chips: document.querySelectorAll('.nc-gun, .nc-kind, .nc-sq').length, sum: !!document.querySelector('.nc-sum') };");
     check(/重装兵/.test(sc.h) && sc.tabs === 7 && sc.lad === 4 && sc.chips >= 6 && sc.sum, `a class's branch: ${sc.h}, ${sc.lad} ladders, ${sc.chips} kinds, the kit`);
     await p.eval("document.querySelector('#mc-back').click(); 1"); await sleep(200);
-    check(await p.eval("!!document.querySelector('.mt-wrap')"), '...and back to the table');
+    check(await p.eval("!!document.querySelector('.nb-page')"), '...and back to the table');
     // the sight row on a class's branch: the blade's pistol takes no scope - those chips say so
-    await p.eval("document.querySelector('.mt-clsb[data-c=\"blade\"]').click(); 1"); await sleep(200);
-    const orow = await J(p, "const k = [...document.querySelectorAll('.mc-kinds')].find((e) => /照準器/.test(e.querySelector('.mc-lab').textContent)); if (!k) return null; return { n: k.querySelectorAll('.mc-chip').length, no: [...k.querySelectorAll('.mc-chip')].filter((c) => /今の銃には装着不可/.test(c.textContent)).map((c) => c.querySelector('.mc-pc b').textContent), on: (k.querySelector('.mc-chip.on .mc-pc b') || {}).textContent };");
+    await p.eval("document.querySelector('.nb-cls[data-c=\"blade\"]').click(); 1"); await sleep(200);
+    const orow = await J(p, "const k = () => document.querySelector('.nc-small[data-t=optic]'); if (!k()) return null; const n = k().children.length, on = k().parentElement.querySelector('.nc-small[data-t=optic] + .nc-at b').textContent, no = []; for (let i = 0; i < n; i++) { k().children[i].click(); const a = k().parentElement.querySelector('.nc-small[data-t=optic] + .nc-at'); if (/今の銃には装着不可/.test(a.textContent)) no.push(a.querySelector('b').textContent); } return { n, no, on };");
     check(orow && orow.n === 6 && orow.no.length === 2 && orow.no.every((t) => /スコープ/.test(t)), `blade's sight row: ${orow && orow.n} chips, the scopes marked as not fitting (${orow && orow.no.join(', ')}), chosen: ${orow && orow.on}`);
     await p.eval("document.querySelector('#mc-back').click(); 1"); await sleep(200);
     // ---- 戻る (and Esc) from a class's branch: one step to the station's first screen, however it was reached - never into another
     // class's branch (the branch's 功績の台 button used to open the table over the branch, and 戻る from it walked back into that class)
-    const at = "(() => { const s = document.querySelector('#screens'); if (s.querySelector('.mc-wrap')) { const t = s.querySelector('.mc-tab.on'); return 'class:' + (t ? t.dataset.tab : '?'); } return s.querySelector('.mt-wrap') ? 'table' : s.querySelector('.cls-wrap') ? 'select' : 'closed'; })()";
+    const at = "(() => { const s = document.querySelector('#screens'); if (s.querySelector('.nc-tree')) { const t = s.querySelector('.nc-list .nu-row.on'); return 'class:' + (t ? t.dataset.i : '?'); } return s.querySelector('.nb-page') ? 'table' : s.querySelector('.nc-page') ? 'select' : 'closed'; })()";
     const tap = async (sel) => { const ok = await p.eval(`(() => { const b = document.querySelector(${JSON.stringify(sel)}); if (!b) return false; b.click(); return true; })()`); await sleep(220); return ok ? await p.eval(at) : 'no ' + sel; };
     const escK = async () => { await p.eval("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); 1"); await sleep(220); return p.eval(at); };
     const openSt = async (id) => { await p.eval(`G.ui.clearScreen(); G.game.state = 'playing'; G.Lobby.open('${id}'); 1`); await sleep(300); return p.eval(at); };
-    const w1 = [await openSt('merit'), await tap('.mt-clsb[data-c="heavy"]'), await tap('.mc-tab[data-tab="sniper"]'), await tap('.mc-tab[data-tab="mage"]'), await tap('#mc-back'), await tap('#mt-back')];
+    const w1 = [await openSt('merit'), await tap('.nb-cls[data-c="heavy"]'), await tap('.nc-list .nu-row[data-i="sniper"]'), await tap('.nc-list .nu-row[data-i="mage"]'), await tap('#mc-back'), await tap('#mt-back')];
     check(w1.join() === 'table,class:heavy,class:sniper,class:mage,table,closed', `the table: a branch, its class changed twice, 戻る - the table; 閉じる - closed (${w1.join(' > ')})`);
-    const w2 = [await openSt('merit'), await tap('.mt-clsb[data-c="heavy"]'), await tap('#mc-table'), await tap('.mt-clsb[data-c="blade"]'), await escK(), await escK()];
+    const w2 = [await openSt('merit'), await tap('.nb-cls[data-c="heavy"]'), await tap('#mc-table'), await tap('.nb-cls[data-c="blade"]'), await escK(), await escK()];
     check(w2.join() === 'table,class:heavy,table,class:blade,table,closed', `the table, a branch, its 功績の台 button, another branch, Esc twice: the table, then closed - not the first branch (${w2.join(' > ')})`);
-    const w3 = [await openSt('armory'), await tap('[data-hstab="tree"]'), await tap('.mc-tab[data-tab="heavy"]'), await tap('.mc-tab[data-tab="mage"]'), await tap('#mc-back')];
+    const w3 = [await openSt('armory'), await tap('[data-tab="hs-tree"]'), await tap('.nc-list .nu-row[data-i="heavy"]'), await tap('.nc-list .nu-row[data-i="mage"]'), await tap('#mc-back')];
     check(w3[0] === 'select' && w3[3] === 'class:mage' && w3[4] === 'closed', `the bench: its branches' tab, the class changed twice, 閉じる - closed (${w3.join(' > ')})`);
-    const w4 = [await openSt('armory'), await tap('[data-hstab="tree"]'), await tap('#mc-table'), await p.eval("(document.querySelector('#mt-back') || {}).textContent || ''"), await tap('.mt-clsb[data-c="blade"]'), await tap('#mc-back'), await escK()];
+    const w4 = [await openSt('armory'), await tap('[data-tab="hs-tree"]'), await tap('#mc-table'), await p.eval("(document.querySelector('#mt-back') || {}).textContent || ''"), await tap('.nb-cls[data-c="blade"]'), await tap('#mc-back'), await escK()];
     check(w4[2] === 'table' && /閉じる/.test(w4[3]) && w4[4] === 'class:blade' && w4[5] === 'table' && w4[6] === 'closed', `the bench's branch, its 功績の台 button: the table (its button ${w4[3].trim()}), a branch, 戻る - the table, Esc - closed (${w4.join(' > ')})`);
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
     await sleep(200);

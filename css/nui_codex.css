@@ -1,0 +1,136 @@
+/* The codex of the PC (js/nuicodex.js). Everything under .nu.nx; the shared parts are css/nui.css's */
+/* (the place behind is still seen a little) */
+.nu.nx .nu-veil.still { background: linear-gradient(180deg, rgba(6,5,5,.86), rgba(6,5,5,.66) 16%, rgba(6,5,5,.62) 78%, rgba(6,5,5,.88)); }
+.nu.nx .nx-in { animation: nuIn .15s ease-out; }
+/* ---- the head: the order, the search ---- */
+.nu .nx-tools { display: flex; align-items: center; gap: calc(44*var(--u)); }
+.nu .nx-tools.off { visibility: hidden; }
+.nu .nx-sort { position: relative; }
+.nu .nx-so { display: flex; align-items: center; gap: calc(10*var(--u)); height: calc(36*var(--u)); font: 700 var(--f16)/calc(36*var(--u)) var(--nu); color: var(--ash); transition: color .12s linear; }
+.nu .nx-so:hover, .nu .nx-sort.open .nx-so { color: var(--bone); }
+.nu .nx-ar { display: block; width: calc(9*var(--u)); height: calc(9*var(--u)); border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.nu .nx-ar.l { transform: rotate(-135deg); }
+.nu .nx-ar.d { transform: translateY(calc(-3*var(--u))) rotate(135deg); }
+.nu .nx-pop { position: absolute; right: calc(-18*var(--u)); top: calc(40*var(--u)); z-index: 9; min-width: calc(236*var(--u)); padding: calc(10*var(--u)) 0; visibility: hidden; opacity: 0; background: linear-gradient(0deg, rgba(16,13,11,.98), rgba(16,13,11,.95)); border-bottom: 2px solid var(--rule); box-shadow: 0 calc(14*var(--u)) calc(34*var(--u)) rgba(0,0,0,.6); transition: opacity .12s linear; }
+.nu .nx-sort.open .nx-pop { visibility: visible; opacity: 1; }
+.nu .nx-op { display: block; width: 100%; padding: 0 calc(22*var(--u)); height: calc(40*var(--u)); font: 700 var(--f16)/calc(40*var(--u)) var(--nu); color: var(--ash); }
+.nu button.nx-op { padding: 0 calc(22*var(--u)); }
+.nu .nx-op:hover { background: linear-gradient(90deg, rgba(244,239,228,.12), transparent); color: var(--bone); }
+.nu .nx-op.on { color: var(--lamp); }
+.nu .nx-find { position: relative; display: flex; align-items: center; gap: calc(10*var(--u)); width: calc(300*var(--u)); height: calc(36*var(--u)); border-bottom: 1px solid var(--rule); cursor: text; transition: border-color .12s linear; }
+.nu .nx-find:focus-within { border-color: var(--lamp); }
+.nu .nx-find > i:not(.gx) { flex: none; width: calc(18*var(--u)); height: calc(18*var(--u)); color: var(--ash); }
+.nu .nx-find > input { flex: 1; min-width: 0; height: calc(34*var(--u)); margin: 0; padding: 0; border: 0; outline: 0; border-radius: 0; background: none; box-shadow: none; color: var(--bone); font: 700 var(--f16)/calc(34*var(--u)) var(--nu); user-select: text; }
+.nu .nx-find > input::placeholder { color: var(--dim2); font-weight: 500; }
+.nu .nx-x { flex: none; width: calc(24*var(--u)); height: calc(34*var(--u)); font: 500 var(--f22)/calc(32*var(--u)) var(--nu); color: var(--ash); text-align: center; }
+.nu .nx-x:hover { color: var(--bone); } .nu .nx-x.none { visibility: hidden; }
+
+/* ---- the index ---- */
+.nu .nx-side { position: absolute; left: calc(96*var(--u)); top: calc(132*var(--u)); width: calc(264*var(--u)); }
+.nu .nx-grp + .nx-grp { margin-top: calc(20*var(--u)); }
+.nu .nx-tab { position: relative; display: flex; align-items: baseline; width: 100%; height: calc(40*var(--u)); color: var(--ash); transition: color .12s linear; }
+.nu .nx-tab > b { flex: 1; font: 700 var(--f20)/calc(40*var(--u)) var(--nu); white-space: nowrap; }
+.nu .nx-tab .nx-n { font: 500 var(--f16)/calc(40*var(--u)) var(--nu); color: var(--dim2); white-space: nowrap; }
+.nu .nx-tab .nx-n > b { font: 700 var(--f16)/calc(40*var(--u)) var(--nu); color: var(--ash); }
+.nu .nx-tab .nx-of { display: inline-block; min-width: calc(28*var(--u)); text-align: right; }
+.nu .nx-tab:hover, .nu .nx-tab.on { color: var(--bone); }
+.nu .nx-tab.on > b { font: 900 var(--f22)/calc(40*var(--u)) var(--nu); }
+.nu .nx-tab.on .nx-n > b { color: var(--lamp); }
+.nu .nx-tab.none { color: rgba(187,180,168,.45); }
+.nu .nx-tab > .nu-lamp { left: calc(-34*var(--u)); right: calc(-14*var(--u)); height: calc(34*var(--u)); }
+.nu .nx-tab > .nu-lamp::before { background: linear-gradient(90deg, rgba(240,182,92,.34), rgba(212,138,56,.1) 60%, transparent); -webkit-mask: linear-gradient(0deg, #000, transparent); mask: linear-gradient(0deg, #000, transparent); }
+.nu .nx-tab > .nu-lamp::after { background: linear-gradient(90deg, transparent, var(--lamp) 14%, var(--lamp2) 40%, var(--lamp) 66%, transparent); }
+
+/* ---- a page of things ---- */
+.nu .nx-grid { position: absolute; left: calc(440*var(--u)); top: calc(136*var(--u)); width: calc(760*var(--u)); height: calc(788*var(--u)); display: grid; align-content: start; }
+.nu .nx-grid.tile { grid-template-columns: repeat(6, calc(108*var(--u))); gap: calc(20*var(--u)) calc(22.4*var(--u)); }
+.nu .nx-grid.gun { grid-template-columns: repeat(4, calc(172*var(--u))); gap: calc(14*var(--u)) calc(24*var(--u)); }
+.nu .nx-grid.face { grid-template-columns: repeat(5, calc(134*var(--u))); gap: calc(12*var(--u)) calc(22.5*var(--u)); }
+.nu .nx-grid.place { grid-template-columns: repeat(3, calc(240*var(--u))); gap: calc(20*var(--u)) calc(20*var(--u)); }
+.nu .nx-it { position: relative; display: block; min-width: 0; height: 100%; }
+.nu .nx-it > .nu-cell { width: 100%; height: calc(108*var(--u)); }
+.nu .nx-it.gun > .nu-cell { height: calc(88*var(--u)); } .nu .nx-it.face > .nu-cell { height: calc(130*var(--u)); } .nu .nx-it.place > .nu-cell { height: calc(138*var(--u)); }
+.nu .nx-it > .nx-nm { display: block; height: calc(54*var(--u)); margin-top: calc(5*var(--u)); padding: calc(4*var(--u)) 0; font: 700 var(--f16)/calc(23*var(--u)) var(--nu); color: var(--ash); text-align: center; overflow: hidden; word-break: auto-phrase; text-wrap: balance; overflow-wrap: anywhere; transition: color .12s linear; }
+.nu .nx-it.tile > .nx-nm { margin-left: calc(-10*var(--u)); margin-right: calc(-10*var(--u)); }
+.nu .nx-nm > small { display: block; font: 500 max(11px, calc(14*var(--u)))/calc(20*var(--u)) var(--nu); color: var(--dim2); }
+.nu .nx-it:hover > .nu-cell { filter: brightness(1.28); } .nu .nx-it:hover > .nx-nm, .nu .nx-it.on > .nx-nm { color: var(--bone); }
+.nu .nx-it.unmet > .nu-cell { --ra: #171513; --rb: #1f1d1b; border-bottom-color: color-mix(in srgb, var(--rc) 46%, #15130f); }
+.nu .nx-it.unmet:not(.secret) .nu-cell-i { opacity: .42; filter: grayscale(.55); }
+.nu .nx-it.unmet > .nx-nm { color: var(--dim2); }
+.nu .nx-it.on.unmet > .nu-cell { border-bottom-color: transparent; }
+.nu .nx-it .nu-cell-t .nu-ei { display: block; width: calc(18*var(--u)); height: calc(18*var(--u)); filter: drop-shadow(0 1px 2px #000); }
+.nu .nx-it.tile .nu-cell-i { inset: 17% 17% 16%; }
+.nu .nx-it:is(.gun, .face, .place) .nu-cell-i { inset: 0; display: grid; place-items: center; overflow: hidden; }
+.nu .nu-cell-i > .bv-gun, .nu .nu-cell-i > .nx-sil { grid-area: 1 / 1; } .nu .nx-sil { opacity: .3; filter: grayscale(1); } .nu .nx-sil svg { width: calc(60*var(--u)); height: calc(60*var(--u)); } .nu .nx-in > .nx-sil { display: none; }
+.nu .nx-it.gun .nu-cell-i > svg { width: calc(64*var(--u)); height: calc(64*var(--u)); }
+.nu .nx-it.gun canvas { filter: drop-shadow(0 5px 6px rgba(0,0,0,.6)); }
+.nu .nx-face { display: block; width: 100%; height: 100%; object-fit: contain; }
+.nu .nx-it.face .nx-face { height: calc(126*var(--u)); } .nu .nx-it.place > .nx-nm { height: calc(32*var(--u)); }
+.nu .nx-q { display: grid; place-items: center; width: 100%; height: 100%; font: 700 var(--f30)/1 var(--nu); color: rgba(187,180,168,.34); }
+.nu .nx-q.big { position: relative; height: 100%; font-size: calc(120*var(--u)); }
+.nu .nx-place { position: relative; display: grid; place-items: center; width: 100%; height: 100%; background: radial-gradient(90% 120% at 50% 118%, color-mix(in srgb, var(--p2) 62%, transparent), transparent 62%), linear-gradient(0deg, var(--p1), color-mix(in srgb, var(--p1) 34%, #0b0908)); }
+.nu .nx-place > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; } .nu .nx-place:not(.nopic) > svg { visibility: hidden; } .nu .nx-place.nopic > img { display: none; }
+.nu .nx-place > svg { width: calc(76*var(--u)); height: calc(76*var(--u)); filter: drop-shadow(0 3px 5px rgba(0,0,0,.7)); }
+.nu .nx-none { grid-column: 1 / -1; padding-top: calc(300*var(--u)); font: 500 var(--f20)/calc(32*var(--u)) var(--nu); color: var(--dim2); text-align: center; }
+.nu .nx-page { position: absolute; left: calc(440*var(--u)); top: calc(934*var(--u)); width: calc(760*var(--u)); height: calc(40*var(--u)); display: flex; justify-content: center; align-items: center; gap: calc(14*var(--u)); }
+.nu .nx-pg { display: grid; place-items: center; width: calc(56*var(--u)); height: calc(40*var(--u)); color: var(--bone); }
+.nu .nx-pg > .nx-ar { width: calc(12*var(--u)); height: calc(12*var(--u)); } .nu .nx-pg:hover { color: var(--lamp); } .nu .nx-pg[disabled] { color: rgba(187,180,168,.28); cursor: default; }
+.nu .nx-line { position: relative; width: calc(300*var(--u)); height: calc(40*var(--u)); cursor: pointer; } .nu .nx-line::before { content: ""; position: absolute; left: 0; right: 0; top: calc(19*var(--u)); height: 2px; background: rgba(244,239,228,.2); }
+.nu .nx-thumb { position: absolute; top: calc(calc(19*var(--u)) - 1px); height: 4px; min-width: calc(10*var(--u)); background: var(--lamp); }
+.nu .nx-pn { min-width: calc(84*var(--u)); font: 500 var(--f16)/calc(40*var(--u)) var(--nu); color: var(--ash); text-align: center; } .nu .nx-pn > b { font: 700 var(--f22)/calc(40*var(--u)) var(--nu); color: var(--bone); }
+
+/* ---- the one chosen: it stands on its line, the light of its rarity under it; its words below ---- */
+.nu .nx-detail { position: absolute; left: calc(1280*var(--u)); top: calc(104*var(--u)); width: calc(544*var(--u)); height: calc(876*var(--u)); }
+.nu .nx-d { display: flex; flex-direction: column; height: 100%; }
+.nu .nx-band { position: relative; flex: 1 1 0; min-height: calc(224*var(--u)); max-height: calc(470*var(--u)); display: grid; place-items: center; border-bottom: max(2px, calc(3*var(--u))) solid var(--rc); }
+.nu .nx-glow { position: absolute; left: calc(-40*var(--u)); right: calc(-40*var(--u)); bottom: 0; height: 100%; background: radial-gradient(50% 88% at 50% 100%, rgba(var(--rg),.4), rgba(var(--rl),.34) 42%, transparent 92%); pointer-events: none; }
+.nu .nx-band::after { content: ""; position: absolute; left: calc(-40*var(--u)); right: calc(-40*var(--u)); bottom: calc(-1 * max(2px, calc(3*var(--u)))); height: max(2px, calc(3*var(--u))); background: linear-gradient(90deg, transparent, var(--rc) 10%, color-mix(in srgb, var(--rc) 60%, #fff) 50%, var(--rc) 90%, transparent); }
+.nu .nx-3d { position: absolute; left: calc(-30*var(--u)); right: calc(-30*var(--u)); top: 0; bottom: 0; }
+.nu .nx-3d > canvas { display: block; width: 100%; height: 100%; cursor: grab; } .nu .nx-3d > canvas.hold { cursor: grabbing; }
+.nu .nx-emb { position: relative; display: block; width: min(calc(248*var(--u)), 78%); aspect-ratio: 1; height: auto; }
+.nu .nx-pic { position: relative; display: block; width: calc(236*var(--u)); height: calc(236*var(--u)); filter: drop-shadow(0 12px 14px rgba(0,0,0,.6)); }
+.nu .nx-band > .nx-place { position: absolute; inset: 0 calc(-20*var(--u)) 0; width: auto; height: auto; -webkit-mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
+.nu .nx-band > .nx-place > svg { width: calc(172*var(--u)); height: calc(172*var(--u)); }
+.nu .nx-txt { flex: 0 1 auto; min-height: 0; padding: calc(18*var(--u)) 0 calc(10*var(--u)); }
+.nu .nx-un { color: var(--dim2); }
+.nu .nx-name { display: block; font: 800 var(--f30)/calc(42*var(--u)) var(--mi); letter-spacing: .02em; overflow-wrap: anywhere; }
+.nu .nx-desc { margin-top: calc(6*var(--u)); font: 700 var(--f20)/calc(32*var(--u)) var(--nu); text-wrap: pretty; text-autospace: normal; }
+.nu .nx-d.long .nx-desc { font-size: var(--f16); line-height: calc(27*var(--u)); }
+.nu .nx-sts { display: grid; grid-template-columns: 1fr 1fr; gap: calc(6*var(--u)) calc(36*var(--u)); margin-top: calc(14*var(--u)); }
+.nu .nx-st { display: grid; grid-template-columns: 1fr auto; align-items: baseline; font: 500 var(--f16)/calc(28*var(--u)) var(--nu); color: var(--ash); }
+.nu .nx-st > b { font: 700 var(--f20)/calc(28*var(--u)) var(--nu); color: var(--bone); white-space: nowrap; } .nu .nx-st small { margin-left: calc(1*var(--u)); font: 500 var(--f16)/1 var(--nu); color: var(--ash); }
+.nu .nx-st > .nu-bar { grid-column: 1 / -1; height: calc(3*var(--u)); }
+.nu .nx-ln { display: flex; gap: calc(16*var(--u)); margin-top: calc(8*var(--u)); font: 500 var(--f16)/calc(26*var(--u)) var(--nu); color: var(--ash); } .nu .nx-st + .nx-ln, .nu .nx-sts + .nx-ln { margin-top: calc(16*var(--u)); }
+.nu .nx-ln > span { flex: none; width: calc(130*var(--u)); } .nu .nx-ln > b { flex: 1; min-width: 0; font: 700 var(--f16)/calc(26*var(--u)) var(--nu); color: var(--bone); word-break: auto-phrase; }
+.nu .nx-ln small { color: var(--ash); font-weight: 500; }
+.nu .nx-say { margin: calc(12*var(--u)) 0 0; font: 700 var(--f16)/calc(26*var(--u)) var(--nu); } .nu .nx-say.trait > b:first-child:not(.cd-n) { margin-right: calc(10*var(--u)); color: var(--lamp2); }
+.nu .nx-note { margin-top: calc(10*var(--u)); font: 500 max(12px, calc(15*var(--u)))/calc(24*var(--u)) var(--nu); color: var(--dim2); }
+.nu .nx-d:is([data-kind="boss"], [data-kind="hunt"]) .nx-ln { margin-top: calc(3*var(--u)); } .nu .nx-d:is([data-kind="boss"], [data-kind="hunt"]) .nx-band { min-height: calc(200*var(--u)); }
+.nu .nx-hd { margin-top: calc(14*var(--u)); font: 500 var(--f16)/calc(26*var(--u)) var(--nu); color: var(--ash); }
+.nu .nx-main { display: grid; grid-template-columns: 1fr 1fr; gap: 0 calc(24*var(--u)); font: 700 var(--f16)/calc(26*var(--u)) var(--nu); } .nu .nx-main > span { white-space: nowrap; }
+.nu .nx-mech { margin: calc(12*var(--u)) 0 calc(10*var(--u)); } .nu .nx-mech > span { position: relative; display: block; padding: 0 0 0 calc(20*var(--u)); font: 700 var(--f16)/calc(26*var(--u)) var(--nu); text-wrap: pretty; }
+.nu .nx-mech > span::before { content: ""; position: absolute; left: calc(2*var(--u)); top: calc(10*var(--u)); width: calc(7*var(--u)); height: calc(7*var(--u)); background: var(--blood-t); transform: rotate(45deg); }
+.nu .nx-steps { display: flex; gap: calc(10*var(--u)); } .nu .nx-step { min-width: calc(40*var(--u)); height: calc(28*var(--u)); text-align: center; font: 700 var(--f16)/calc(26*var(--u)) var(--nu); color: var(--ash); border-bottom: 2px solid var(--rc); } .nu button.nx-step { padding: 0 calc(8*var(--u)); border-bottom: 2px solid var(--rc); text-align: center; } .nu .nx-step:hover, .nu .nx-step.on { color: var(--bone); background: linear-gradient(0deg, rgba(var(--rg),.4), transparent); }
+.nu .nx-foes { display: flex; flex-wrap: wrap; align-items: center; gap: calc(10*var(--u)) calc(14*var(--u)); margin-top: calc(6*var(--u)); }
+.nu .nx-fi { inset: 0; } .nu .nx-who { display: flex; align-items: center; gap: calc(14*var(--u)); font: 700 var(--f20)/calc(28*var(--u)) var(--nu); } .nu .nx-who > b { font: inherit; }
+.nu button.nx-go:hover .nu-cell { filter: brightness(1.35); }
+.nu .nx-out { position: absolute; right: calc(96*var(--u)); top: calc(1000*var(--u)); display: flex; }
+
+/* ---- the records: one sheet ---- */
+.nu .nx-isrec :is(.nx-grid, .nx-page, .nx-detail) { display: none; }
+.nu .nx-rec { position: absolute; left: calc(440*var(--u)); top: calc(136*var(--u)); width: calc(1384*var(--u)); }
+.nu .nx-bigs { display: flex; justify-content: space-between; padding: 0 calc(12*var(--u)) calc(18*var(--u)); border-bottom: 1px solid var(--rule); }
+.nu .nx-big > b { display: block; font: 700 var(--f60)/calc(64*var(--u)) var(--nu); } .nu .nx-big > span { font: 500 var(--f16)/calc(24*var(--u)) var(--nu); color: var(--ash); }
+.nu .nx-tb { width: 100%; margin-top: calc(34*var(--u)); border-collapse: collapse; table-layout: fixed; }
+.nu .nx-tb :is(th, td) { padding: 0 calc(6*var(--u)); border-bottom: 1px solid var(--hair); font: 700 var(--f20)/calc(28*var(--u)) var(--nu); text-align: center; vertical-align: middle; height: calc(66*var(--u)); }
+.nu .nx-tb thead :is(th, td) { height: calc(44*var(--u)); font: 700 var(--f16)/calc(24*var(--u)) var(--nu); color: var(--ash); border-bottom-color: var(--rule); }
+.nu .nx-tb thead th { font-weight: 500; }
+.nu .nx-tb :is(th) { width: calc(232*var(--u)); padding-left: calc(12*var(--u)); text-align: left; white-space: nowrap; }
+.nu .nx-tb th > i:not(.gx) { display: inline-block; width: calc(28*var(--u)); height: calc(28*var(--u)); margin-right: calc(14*var(--u)); vertical-align: calc(-7*var(--u)); }
+.nu .nx-tb td > b { display: block; font: 700 var(--f22)/calc(26*var(--u)) var(--nu); } .nu .nx-tb td > small { display: block; font: 500 var(--f16)/calc(20*var(--u)) var(--nu); color: var(--ash); }
+.nu .nx-tb td.no > b { color: rgba(187,180,168,.4); }
+.nu .nx-tb .all th { font: 800 var(--f22)/calc(32*var(--u)) var(--mi); } .nu .nx-tb .all td.ar, .nu .nx-tb td.ar { font: 700 var(--f22)/calc(26*var(--u)) var(--nu); }
+.nu .nx-tb.many th { width: calc(176*var(--u)); } .nu .nx-tb.many thead td { padding: 0 calc(2*var(--u)); font-size: max(12px, calc(15*var(--u))); } .nu .nx-tb.many td > b { font-size: var(--f20); } .nu .nx-tb.many td > small { font-size: max(11px, calc(14*var(--u))); }
+.nu .nx-arm { display: block; width: 100%; height: 100%; }
+/* (what is said folds between words, never inside one) */
+.nu :is(.nx-grid, .nx-d) { word-break: auto-phrase; }

@@ -66,15 +66,15 @@ const PORT = +process.env.COOP_PORT || 9993;
 
     // (4) the workshop's screen: a slot, three candidates and keep; keep leaves the piece as it was; no skill tab
     r = await p.eval(`(() => { __reset(); const P = G.player, it = G.Inv.makeArmor('ar_head_chain_epic'); P.equip.head = it; P.recalc(); G.Areas.useForge();
-      const tabs = [...document.querySelectorAll('#screens .fg-tabs .pw-tab')].map((t) => t.dataset.tab).join(',');
-      const sel = [...document.querySelectorAll('#screens .fg-it')].findIndex((b) => b.classList.contains('sel'));
-      document.querySelector('#screens .fg-slot[data-slot="1"]').click(); const before = JSON.stringify(it.ench[1]);
+      const tabs = [...document.querySelectorAll('#screens .ns-top [data-tab]')].map((t) => t.dataset.tab).join(',');
+      const sel = [...document.querySelectorAll('#screens .ns-tile')].findIndex((b) => b.classList.contains('on'));
+      document.querySelector('#screens [data-slot="1"]').click(); const before = JSON.stringify(it.ench[1]);
       document.getElementById('fg-roll').click();
-      const cands = document.querySelectorAll('#screens .fg-cand:not(.keep)').length, keep = !!document.querySelector('#screens .fg-cand.keep');
-      document.querySelector('#screens .fg-cand.keep').click();
-      const after = JSON.stringify(it.ench[1]), title = document.querySelector('#screens .alch-ph b').textContent;
+      const cands = document.querySelectorAll('#screens .ns-cand:not(.keep)').length, keep = !!document.querySelector('#screens .ns-cand.keep');
+      { const k = document.querySelector('#screens .ns-cand.keep'); k.click(); k.click(); }
+      const after = JSON.stringify(it.ench[1]), title = document.querySelector('#screens .nu-ttl').textContent;
       document.getElementById('c-cancel').click();
-      return { tabs, sel, cands, keep, same: before === after, rr: it.rr, title, state: G.game.state, shut: !document.querySelector('#screens .fg-panel') }; })()`);
+      return { tabs, sel, cands, keep, same: before === after, rr: it.rr, title, state: G.game.state, shut: !document.querySelector('#screens [data-sig="forge"]') }; })()`);
     console.log('     screen', JSON.stringify(r));
     check(r.tabs === 'ench,fix' && /防具工房/.test(r.title), `the workshop: called 防具工房, the re-roll and the repair only (tabs ${r.tabs}, 「${r.title}」)`);
     check(r.sel === 0 && r.cands === 3 && r.keep, 'on the screen: the piece chosen, three candidates and a keep');
@@ -122,13 +122,13 @@ const PORT = +process.env.COOP_PORT || 9993;
     r = await p.eval(`(() => { G.ui.clearScreen(); G.game.state = 'playing'; __reset(); const P = G.player, GM = G.game, it = G.Inv.makeArmor('ar_hands_plate_epic'); P.equip.hands = it; P.recalc();
       if (!(G.world.workshop && G.world.workshop.forge)) return { none: true };
       GM.run.coins = 1e6; const stand = GM.shop.offers.some((x) => x.kind === 'forge'), range = GM.wsRange('forge'), c = G.Forge.rerollCost(it, GM.WS_MUL), c1 = G.Forge.rerollCost(it), coins0 = GM.run.coins;
-      GM.useWorkshop('forge'); const open = !!document.querySelector('#screens .fg-panel'), once = !!document.querySelector('#screens .fg-panel.fg-once'), tabs = document.querySelectorAll('#screens .fg-tabs .pw-tab').length;
-      document.querySelector('#screens .fg-slot:not(.fg-main)').click(); document.getElementById('fg-roll').click();
-      const cands = document.querySelectorAll('#screens .fg-cand:not(.keep)').length, paid = coins0 - GM.run.coins;
-      document.querySelector('#screens .fg-cand').click();
-      const still = !!document.querySelector('#screens .fg-panel'), again = !!document.getElementById('fg-roll');
+      GM.useWorkshop('forge'); const open = !!document.querySelector('#screens [data-sig="forge"]'), once = !!document.querySelector('#screens .nu-ttl small'), tabs = document.querySelectorAll('#screens .ns-top [data-tab]').length;
+      document.querySelector('#screens [data-slot]:not([data-slot="m"])').click(); document.getElementById('fg-roll').click();
+      const cands = document.querySelectorAll('#screens .ns-cand:not(.keep)').length, paid = coins0 - GM.run.coins;
+      { const k = document.querySelector('#screens .ns-cand'); k.click(); k.click(); }
+      const still = !!document.querySelector('#screens [data-sig="forge"]'), again = !!document.getElementById('fg-roll');
       const cc = document.getElementById('c-cancel'); if (cc) cc.click();
-      return { stand, open, once, tabs, cands, paid, c, c1, range, still, again, shut: !document.querySelector('#screens .fg-panel'), rr: it.rr }; })()`);
+      return { stand, open, once, tabs, cands, paid, c, c1, range, still, again, shut: !document.querySelector('#screens [data-sig="forge"]'), rr: it.rr }; })()`);
     console.log('     workshop', JSON.stringify(r));
     if (r.none) check(false, 'the merchant\'s hall has its armour workshop');
     else {

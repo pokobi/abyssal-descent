@@ -346,6 +346,7 @@
   // (left / right go through the extra's levels alone: named only while one of them is read out)
   const hint = () => (locked() ? '' : `↑↓ 難易度${(view || R.cur).id === 'extra' ? '　←→ 段' : ''}`);
   function draw(first) {
+    if (G.NuStele) return G.NuStele.draw(first); // (the PC's own: js/nuistele.js)
     const b = body();
     if (first || !doc.querySelector('#screens .ls-a')) {
       const H = HU(), head = H ? H.title('stele', '難易度の碑') : '<h2>難易度の碑</h2>';
@@ -424,4 +425,6 @@
   // (a run taken up or left in another tab while the screen is open: its record drawn again)
   G.on('tabs', () => { if (L.active && doc.querySelector('#screens .ls-a')) draw(); });
   L.stele = { open, info, rows, facts, choose, slots, glow: () => glow };
+  // (what the PC's own screen of it is drawn from: js/nuistele.js)
+  L.stele.parts = { GLYPH, rows, facts, slots, choose, resume, del, clearOf, clearCls, opens, locked, why, resumable, canExtra, xmax, get view() { return view; }, set view(d) { view = d; } };
 })();

@@ -935,6 +935,8 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     let M = CUT.get(g0); if (!M) CUT.set(g0, (M = new Map()));
     const kk = key + '|' + m4.elements.map((e) => e.toFixed(4)).join(',');
     if (M.has(kk)) return M.get(kk);
+    // (none of it kept: nothing to go through)
+    if (keep === NONE && (g0.index || g0.attributes.position).count > 2) { M.set(kk, EMPTY); return EMPTY; }
     const P0 = g0.attributes.position, I = g0.index, n = I ? I.count : P0.count, v = V3(), w = V3(), q = V3(), out = [];
     let cut = 0;
     for (let i = 0; i + 2 < n; i += 3) {
@@ -965,7 +967,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   // the class's clothes under the armour: what each worn slot cuts away (by the triangle's middle, in the bone's frame)
   function cutRules(spec) {
     const on = (sl) => !!spec[SLOTS.indexOf(sl)], R = {};
-    const and = (k, part, fn) => { const r = R[k] || (R[k] = {}); const prev = r[part]; r[part] = prev ? ((x, y, z) => prev(x, y, z) && fn(x, y, z)) : fn; };
+    const and = (k, part, fn) => { const r = R[k] || (R[k] = {}); const prev = r[part]; r[part] = prev === NONE || fn === NONE ? NONE : prev ? ((x, y, z) => prev(x, y, z) && fn(x, y, z)) : fn; };
     if (on('head')) { and('H', 'dress', NONE); and('H', 'base', NONE); and('C', 'dress', (x, y, z) => !(y > 0.46 && Math.hypot(x, z) < 0.17)); }
     if (on('chest')) { and('C', 'dress', NONE); and('S', 'dress', NONE); and('B', 'dress', (x, y) => y < -0.26); }
     if (on('legs')) { and('T', 'dress', NONE); and('B', 'dress', (x, y) => y > -0.06); and('K', 'dress', (x, y) => y < -0.36); }

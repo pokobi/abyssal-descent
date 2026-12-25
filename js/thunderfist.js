@@ -24,7 +24,7 @@
   const marked = new Set();
   TF.count = (e) => (e && e.alive && e._tfN > 0 && e._tfT > now() ? e._tfN : 0);
 
-  // a blow of the fist landed on e (melee.js doHit): n brands; base: the fist's blow as it was swung (its dmg, before 与ダメ and crits)
+  // a blow of the fist landed on e (melee.js doHit): n brands; base: the fist's blow as it was swung (its dmg, before 与ダメージ and crits)
   TF.onHit = function (e, n, base) {
     if (!e || !e.alive || e.ally) return;
     // (a guest: counted by the host, shown here at once - the host's word comes back in a moment)

@@ -993,7 +993,7 @@
     define();
     const def = { id: ID, name: '棺担ぎ', title: 'THE PALLBEARER', icon: '⚰️', field: true,
       desc: '墓地を掘り続けてきた大男。大鋤を振るい鎖でつないだ棺を振り回す。腰のカンテラを割られると膝をつく。',
-      mech: ['カンテラが弱点 — 割ると膝をつく', '背中の棺 被ダメ+30%', '薙ぎ払いはしゃがむ・叩きつけの衝撃はジャンプ', 'HP65%で墓を掘り返す・HP33%でカンテラの火が青くなる'] };
+      mech: ['カンテラが弱点 — 割ると膝をつく', '背中の棺 被ダメージ+30%', '薙ぎ払いはしゃがむ・叩きつけの衝撃はジャンプ', 'HP65%で墓を掘り返す・HP33%でカンテラの火が青くなる'] };
     if (!G.BOSS_BY_ID[ID]) G.BOSSES.push(def);
     G.BOSS_BY_ID = Object.fromEntries(G.BOSSES.map((b) => [b.id, b]));
     BS.CLS[ID] = Digger;

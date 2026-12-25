@@ -2,7 +2,7 @@
 // Armour (5 slots x 5 materials x 5 rarities = 125 pieces) and valuables (sell-only loot).
 (function () {
   // ---------------- armour ----------------
-  // defence is its own number (damage x 100 / (100 + defence)), separate from the "被ダメ軽減" percentage.
+  // defence is its own number (damage x 100 / (100 + defence)), separate from the "被ダメージ軽減" percentage.
   // heavier materials protect more but weigh more; weight slows you down (cloth weighs nothing).
   G.ARMOR_SLOTS = [
     { id: 'head', name: '頭', icon: '🪖', def: 6, w: 0.8, size: [2, 2] },
@@ -70,21 +70,21 @@
   const ALL = ['head', 'chest', 'legs', 'hands', 'feet'];
   G.ARMOR_MAINS = [
     { id: 'crit', name: '会心率', stat: 'critChance', v: [4, 6, 9, 12, 15, 20], slots: ['head'], w: 2 },
-    { id: 'critd', name: '会心ダメ', stat: 'critMul', v: [9, 12, 18, 24, 30, 40], slots: ['head'], w: 2 },
-    { id: 'skill', name: 'スキルダメ', stat: 'skillDmg', v: [8, 10, 15, 20, 25, 32], slots: ['head'], w: 2 },
-    { id: 'red', name: '被ダメ軽減', stat: 'armor', v: [1.5, 2, 3, 4.5, 6, 7.5], slots: ['chest', 'legs'], w: 2 },
+    { id: 'critd', name: '会心ダメージ', stat: 'critMul', v: [9, 12, 18, 24, 30, 40], slots: ['head'], w: 2 },
+    { id: 'skill', name: 'スキルダメージ', stat: 'skillDmg', v: [8, 10, 15, 20, 25, 32], slots: ['head'], w: 2 },
+    { id: 'red', name: '被ダメージ軽減', stat: 'armor', v: [1.5, 2, 3, 4.5, 6, 7.5], slots: ['chest', 'legs'], w: 2 },
     { id: 'heal', name: '回復力', stat: 'healMul', v: [6, 9, 12, 15, 18, 22], slots: ['chest'], w: 2 },
     { id: 'move', name: '移動速度', stat: 'moveSpeed', v: [3, 4, 6, 7, 9, 12], slots: ['legs', 'feet'], w: 2 },
-    { id: 'melee', name: '近接ダメ', stat: 'meleeDmg', v: [8, 10, 15, 20, 25, 32], slots: ['hands'], w: 2 },
-    { id: 'blast', name: '爆発ダメ', stat: 'explosionDmg', v: [8, 10, 15, 20, 25, 32], slots: ['hands'], w: 2 },
-    { id: 'eldmg', name: '属性ダメ', stat: 'elDmg_', perEl: true, elWord: '属性ダメ', v: [9, 12, 18, 24, 30, 40], slots: ['hands'], w: 2 },
+    { id: 'melee', name: '近接ダメージ', stat: 'meleeDmg', v: [8, 10, 15, 20, 25, 32], slots: ['hands'], w: 2 },
+    { id: 'blast', name: '爆発ダメージ', stat: 'explosionDmg', v: [8, 10, 15, 20, 25, 32], slots: ['hands'], w: 2 },
+    { id: 'eldmg', name: '属性ダメージ', stat: 'elDmg_', perEl: true, elWord: '属性ダメージ', v: [9, 12, 18, 24, 30, 40], slots: ['hands'], w: 2 },
     { id: 'reload', name: 'リロード速度', stat: 'reloadSpeed', v: [6, 9, 12, 15, 18, 22], slots: ['hands'], w: 2 },
-    { id: 'cdr', name: 'スキルCT短縮', stat: 'cdr', v: [3, 4, 6, 9, 12, 15], slots: ['hands'], w: 2 },
-    { id: 'grapple', name: 'グラップルCT短縮', stat: 'grappleCd', v: [6, 9, 12, 15, 18, 22], slots: ['feet'], w: 2 },
+    { id: 'cdr', name: 'スキルクールタイム短縮', stat: 'cdr', v: [3, 4, 6, 9, 12, 15], slots: ['hands'], w: 2 },
+    { id: 'grapple', name: 'グラップルクールタイム短縮', stat: 'grappleCd', v: [6, 9, 12, 15, 18, 22], slots: ['feet'], w: 2 },
     { id: 'luck', name: '幸運', stat: 'luck', v: [6, 7, 9, 12, 15, 18], slots: ['feet'], w: 2 },
     { id: 'coin', name: 'コイン獲得', stat: 'coinMul', v: [6, 7, 9, 12, 15, 18], slots: ['feet'], w: 2 },
     { id: 'hp', name: '最大HP', stat: 'maxHpPct', v: [3, 4, 6, 7, 9, 11], slots: ALL, w: 1 },
-    { id: 'dmg', name: '与ダメ', stat: 'dmg', v: [3, 4, 6, 8, 10, 12], slots: ALL, w: 1 },
+    { id: 'dmg', name: '与ダメージ', stat: 'dmg', v: [3, 4, 6, 8, 10, 12], slots: ALL, w: 1 },
     { id: 'elm', name: '属性熟練', stat: 'elMastery', flat: true, v: [15, 22, 33, 45, 57, 75], slots: ALL, w: 1 },
   ];
   G.ARMOR_MAIN_BY_ID = Object.fromEntries(G.ARMOR_MAINS.map((m) => [m.id, m]));
@@ -107,7 +107,7 @@
   // the stat key and amount it adds (as applyArmor adds them)
   G.mainMod = (it) => { const M = it && it.main && G.ARMOR_MAIN_BY_ID[it.main.id]; if (!M) return null; const v = G.mainV(it); return [M.perEl ? M.stat + (it.main.el || 'fire') : M.stat, M.flat ? v : v / 100]; };
   G.mainText = (it) => { const M = it && it.main && G.ARMOR_MAIN_BY_ID[it.main.id]; if (!M) return ''; const v = G.mainV(it); if (M.perEl) { const L = G.Elem && G.Elem.BY[it.main.el]; return `${L ? L.icon + L.name : ''}${M.elWord}+${v}%`; } return M.flat ? `${M.name}+${v}` : `${M.name}+${v}%`; };
-  // an enchantment is the main's kind (属性ダメ only of the same element)
+  // an enchantment is the main's kind (属性ダメージ only of the same element)
   G.enchClash = (main, e) => { const E = e && G.ENCHANT_BY_ID[e.id]; return !!(main && E && E.id === main.id && (!E.perEl || e.el === main.el)); };
   // random enchantments: a piece has a set number of them by rarity (G.ENCH_SLOTS); kind and value random (0.1 steps), no kind twice on one piece.
   // cat: the group the status screen adds them up in (G.ENCHANT_CATS)
@@ -115,20 +115,20 @@
   // min..max: the whole range of a kind. A piece draws from a band of it set by its rarity (G.ENCH_BAND), so the rarer the piece, the higher
   // the values. The kinds that work whatever you play keep a narrow range; the ones that work only for one way of playing a wide, high one.
   G.ENCHANTS = [
-    { id: 'dmg', name: '与ダメ', min: 1.4, max: 3.5, stat: 'dmg', cat: 'atk' },
+    { id: 'dmg', name: '与ダメージ', min: 1.4, max: 3.5, stat: 'dmg', cat: 'atk' },
     { id: 'crit', name: '会心率', min: 1.05, max: 8.4, stat: 'critChance', cat: 'atk' },
-    { id: 'critd', name: '会心ダメ', min: 2.1, max: 16.8, stat: 'critMul', cat: 'atk' },
+    { id: 'critd', name: '会心ダメージ', min: 2.1, max: 16.8, stat: 'critMul', cat: 'atk' },
     { id: 'defign', name: '防御無視', min: 0.7, max: 4.2, stat: 'defIgnore', cat: 'atk' },   // the enemy's defence ignored (combat.js C.defK)
-    { id: 'skill', name: 'スキルダメ', min: 2.1, max: 11.2, stat: 'skillDmg', cat: 'atk' },
-    { id: 'melee', name: '近接ダメ', min: 2.1, max: 11.2, stat: 'meleeDmg', cat: 'atk' },
-    { id: 'blast', name: '爆発ダメ', min: 2.1, max: 11.2, stat: 'explosionDmg', cat: 'atk' },
-    // elements (element.js): 属性熟練, a plain number. (属性ダメ is no enchantment any more, 2026-12-18: the hands' main alone gives it. One on
+    { id: 'skill', name: 'スキルダメージ', min: 2.1, max: 11.2, stat: 'skillDmg', cat: 'atk' },
+    { id: 'melee', name: '近接ダメージ', min: 2.1, max: 11.2, stat: 'meleeDmg', cat: 'atk' },
+    { id: 'blast', name: '爆発ダメージ', min: 2.1, max: 11.2, stat: 'explosionDmg', cat: 'atk' },
+    // elements (element.js): 属性熟練, a plain number. (属性ダメージ is no enchantment any more, 2026-12-18: the hands' main alone gives it. One on
     // an older piece is drawn again as another kind, as 属性耐性 was: G.armorFix)
     { id: 'elm', name: '属性熟練', min: 4.2, max: 31.5, stat: 'elMastery', flat: true, cat: 'atk' },
     { id: 'reload', name: 'リロード速度', min: 2.8, max: 5.6, stat: 'reloadSpeed', cat: 'use' },
-    { id: 'cdr', name: 'スキルCT短縮', min: 0.7, max: 5.6, stat: 'cdr', cat: 'use' },
-    { id: 'grapple', name: 'グラップルCT短縮', min: 0.7, max: 7, stat: 'grappleCd', cat: 'use' },
-    { id: 'red', name: '被ダメ軽減', min: 0.7, max: 2.1, stat: 'armor', cat: 'def' },
+    { id: 'cdr', name: 'スキルクールタイム短縮', min: 0.7, max: 5.6, stat: 'cdr', cat: 'use' },
+    { id: 'grapple', name: 'グラップルクールタイム短縮', min: 0.7, max: 7, stat: 'grappleCd', cat: 'use' },
+    { id: 'red', name: '被ダメージ軽減', min: 0.7, max: 2.1, stat: 'armor', cat: 'def' },
     { id: 'heal', name: '回復力', min: 2.8, max: 5.6, stat: 'healMul', cat: 'def' },
     { id: 'move', name: '移動速度', min: 1.4, max: 3.5, stat: 'moveSpeed', cat: 'mov' },
     { id: 'luck', name: '幸運', min: 2.45, max: 5.25, stat: 'luck', cat: 'earn' },          // +0.0245 .. +0.0525 luck (a 幸運 boon is +0.35)
@@ -177,7 +177,7 @@
     return out;
   };
   // a piece put right (made, or read from an older save): a main of its part (one with none, or of a kind its part has not, gets one);
-  // an enchantment of a kind there is no more (属性耐性, 属性ダメ), of the main's kind or a second of a kind drawn again as another kind
+  // an enchantment of a kind there is no more (属性耐性, 属性ダメージ), of the main's kind or a second of a kind drawn again as another kind
   G.armorFix = function (it, rnd) {
     const d = it && G.ARMOR_BY_ID[it.id]; if (!d) return it;
     const M = it.main && G.ARMOR_MAIN_BY_ID[it.main.id], ench = Array.isArray(it.ench) ? it.ench : [];

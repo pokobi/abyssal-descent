@@ -847,7 +847,7 @@
       return k;
     };
     C.status = function (e) { if (e && e._dotBy) e._dotBy = 0; return st0.apply(C, arguments); };
-    // ---------------- whose damage it was (the run's 与ダメ, run.dmgDealt) ----------------
+    // ---------------- whose damage it was (the run's 与ダメージ, run.dmgDealt) ----------------
     // A guest's own blows are counted on its own screen (client.js C.damageEnemy); the host takes them in as info.remote and does not count them
     // (combat.js). What a guest set going that is worked out here - its burning, poison and 漏電 ticking (e._dotBy: who put the statuses on last;
     // the host's own status takes it back, C.status above), a foe it threw into a wall (爆風, info.slamHit) - is put down to that guest here

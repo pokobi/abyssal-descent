@@ -487,7 +487,7 @@
             G.sfx.explosion(S.c, 1.6); P.addShake(0.75); G.sfx.rumble && G.sfx.rumble(0.8, 0.6);
             this.area(() => { if (Math.hypot(P.pos.x - S.c.x, P.pos.z - S.c.z) < R && P.pos.y < 3.4) { this.hit(30, 'aoe', S.c.clone()); const kd = P.pos.clone().sub(S.c).setY(0); if (kd.lengthSq() < 0.01) kd.set(1, 0, 0); kd.normalize(); P.vel.addScaledVector(kd, 12); P.vel.y = Math.max(P.vel.y, 6); } });
             this.plant(h);
-            if (!this.slamTip) { this.slamTip = true; G.ui.toastSmall('✋ 床を叩いた手はしばらく攻撃できる（被ダメ+50%）'); }
+            if (!this.slamTip) { this.slamTip = true; G.ui.toastSmall('✋ 床を叩いた手はしばらく攻撃できる（被ダメージ+50%）'); }
             if (this.phase >= 2 && Math.random() < 0.5) { const t = TR.at(S.c.x, S.c.z); if (t) a.crack = (a.crack || []).concat([t]); }
           }
           const tp = a.t - W - DROP;
@@ -1237,7 +1237,7 @@
         const cp = a.c.clone().setY(Y2 + 2.7);
         G.fx.flash(cp, 0xe8d0ff, 160, 0.35, 40); for (let i = 0; i < 30; i++) { const d = a.v.clone().multiplyScalar(U.rand(-1, 1)).add(V(0, U.rand(0.2, 1), 0)).normalize(); G.fx.add.spawn(cp.x, cp.y, cp.z, d.x * 14, d.y * 10, d.z * 14, 0.6, 0.35, 0.05, 1, 0.8, 1.4, 1, 6, 0.5); }
         if (G.sfx.clap) G.sfx.clap(); P.addShake(0.8);
-        if (!this.clapTip) { this.clapTip = true; G.ui.toastSmall('✋ 閉じた両手はしばらく攻撃できる（被ダメ+50%）'); }
+        if (!this.clapTip) { this.clapTip = true; G.ui.toastSmall('✋ 閉じた両手はしばらく攻撃できる（被ダメージ+50%）'); }
       }
       return a.t > W + GO + PLANT + 0.5;
     }
@@ -1411,8 +1411,8 @@
   G.BOSSES.push(
     // (codexHide: not met in a run now - extra's last area has the deep guardians, bossabyss.js - so out of the codex; its record kept, the
     // dev menu still brings it. Take the mark away to show it again)
-    { id: 'sovereign', codexHide: true, name: '真紅の王', title: 'CRIMSON SOVEREIGN', icon: '🌑', rarity: 'mythic', desc: '紅い月の下、深淵の最奥の奈落の向こう岸にそびえる巨人。決して届かない場所から床を剥がし、巨大な手で叩き潰し薙ぎ払う。', mech: ['エクストラの最終エリアに必ず出現 — 戦いが始まると入口の足場が閉じる', '赤く光る床は約2秒後に崩れる — 落ちると最大HPの30%のダメージ', '叩きつけ — 床に残った手を撃て（被ダメ+50%）', '薙ぎ払い — 大きくノックバック', 'しばらくダメージが入らないと水晶の巨像が出現 — 砕くと王に大ダメージ'], field: true, ending: true },
-    { id: 'sovereign2', codexHide: true, name: '虚無の化身', title: 'AVATAR OF THE VOID', icon: '🌌', rarity: 'mythic', codexOnly: true, desc: '王冠が砕けた王の真の姿。重力を裏返して戦う者を星々の只中へ引きずり上げ、天空の円い足場の周りを巡りながら攻め立てる。', mech: ['真紅の王冠が砕けると出現 — 重力が裏返り舞台は天空の円い足場へ', '足場は扇形や渦巻き状に崩れてしばらくすると戻る — 落ちると大ダメージ', '胸の虚無核が弱点', '星の環・天の裂け目・彗星の槍', '掌の檻 — 閉じた両手を撃て（被ダメ+50%）', '紫の紋章に入ると重力が反転 — 打ち上げられて叩きつけられる（最大HPの50%）', '打ち上げられている間はスキル・アルティメット・グラップルを使えない', '重力崩壊は強く引き寄せる — スプリントで逃げろ'], field: true },
+    { id: 'sovereign', codexHide: true, name: '真紅の王', title: 'CRIMSON SOVEREIGN', icon: '🌑', rarity: 'mythic', desc: '紅い月の下、深淵の最奥の奈落の向こう岸にそびえる巨人。決して届かない場所から床を剥がし、巨大な手で叩き潰し薙ぎ払う。', mech: ['エクストラの最終エリアに必ず出現 — 戦いが始まると入口の足場が閉じる', '赤く光る床は約2秒後に崩れる — 落ちると最大HPの30%のダメージ', '叩きつけ — 床に残った手を撃て（被ダメージ+50%）', '薙ぎ払い — 大きくノックバック', 'しばらくダメージが入らないと水晶の巨像が出現 — 砕くと王に大ダメージ'], field: true, ending: true },
+    { id: 'sovereign2', codexHide: true, name: '虚無の化身', title: 'AVATAR OF THE VOID', icon: '🌌', rarity: 'mythic', codexOnly: true, desc: '王冠が砕けた王の真の姿。重力を裏返して戦う者を星々の只中へ引きずり上げ、天空の円い足場の周りを巡りながら攻め立てる。', mech: ['真紅の王冠が砕けると出現 — 重力が裏返り舞台は天空の円い足場へ', '足場は扇形や渦巻き状に崩れてしばらくすると戻る — 落ちると大ダメージ', '胸の虚無核が弱点', '星の環・天の裂け目・彗星の槍', '掌の檻 — 閉じた両手を撃て（被ダメージ+50%）', '紫の紋章に入ると重力が反転 — 打ち上げられて叩きつけられる（最大HPの50%）', '打ち上げられている間はスキル・アルティメット・グラップルを使えない', '重力崩壊は強く引き寄せる — スプリントで逃げろ'], field: true },
   );
   G.BOSS_BY_ID = Object.fromEntries(G.BOSSES.map((b) => [b.id, b]));
   BS.CLS.sovereign = Sovereign; BS.CLS.sovereign2 = Sovereign; // (sovereign2: only ever built by the codex)

@@ -585,7 +585,7 @@
       R.at += dt;
       if (P.dead) abort();
       else if (!R.shown && R.at >= (R.anim ? SHOW : 0.12)) showChoice();
-      else if (R.shown && !R.picked && !document.querySelector('#screens .pk-card')) abort();
+      else if (R.shown && !R.picked && !document.querySelector('#screens :is(.pk-card, .nu-pk)')) abort();
       else if (R.shown) {
         // (the hands kept up while the choice is open, should their motion run out or be cut)
         const CA = G.CastAnim, cur = CA && CA.current();

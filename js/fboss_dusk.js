@@ -689,7 +689,7 @@
     define();
     const def = { id: ID, name: '晩鐘の鐘撞き', title: 'THE VESPER RINGER', icon: '🔔', field: true,
       desc: '鐘楼から落ちた大鐘を鎖で引きずる鐘撞き。鐘を振り回し打ち鳴らす。',
-      mech: ['背中が弱点・鐘が埋まっている間は被ダメ増', '薙ぎは印の外か懐へ・鐘落としの衝撃は跳ぶ', '鐘の音は背中の陰に入る・鐘投げは戻りの線から出る', 'HP50%で鐘が割れ鎖鎌と大回しが加わる・大回しは懐へ'] };
+      mech: ['背中が弱点・鐘が埋まっている間は被ダメージ増', '薙ぎは印の外か懐へ・鐘落としの衝撃は跳ぶ', '鐘の音は背中の陰に入る・鐘投げは戻りの線から出る', 'HP50%で鐘が割れ鎖鎌と大回しが加わる・大回しは懐へ'] };
     if (!G.BOSS_BY_ID[ID]) G.BOSSES.push(def);
     G.BOSS_BY_ID = Object.fromEntries(G.BOSSES.map((b) => [b.id, b]));
     BS.CLS[ID] = Ringer;

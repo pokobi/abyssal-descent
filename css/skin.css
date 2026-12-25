@@ -22,7 +22,7 @@ select, input, textarea, button { font-family: var(--serif); }
 #boss-name,
 #hold-ring .hr-key,
 #status-overlay .sh-t,
-:is(#status-overlay, #iv-st) .sp > header .en,
+:is(#status-overlay, :where(html.m) #iv-st) .sp > header .en,
 #trial-clock b,
 #trial-hud .th-rank,
 #trial-hud .th-score,
@@ -51,19 +51,19 @@ select, input, textarea, button { font-family: var(--serif); }
 #trial-hud,
 #pguard .pg,
 #pallies .pa,
-.iv-armorcol,
-.iv-merc,
+:where(html.m) .iv-armorcol,
+:where(html.m) .iv-merc,
 #status-overlay .sh,
-:is(#status-overlay, #iv-st) .sp,
+:is(#status-overlay, :where(html.m) #iv-st) .sp,
 .iv-tip,
-.iv-panel,
-.iv-eq,
-.iv-wbox,
-.iv-sk,
-.iv-spec,
-.iv-menu,
-.iv-hs,
-.iv-kitguide,
+:where(html.m) .iv-panel,
+:where(html.m) .iv-eq,
+:where(html.m) .iv-wbox,
+:where(html.m) .iv-sk,
+:where(html.m) .iv-spec,
+:where(html.m) .iv-menu,
+:where(html.m) .iv-hs,
+:where(html.m) .iv-kitguide,
 .panel.alch-panel,
 .alch-work,
 .alch-prev,
@@ -78,7 +78,7 @@ select, input, textarea, button { font-family: var(--serif); }
 .codex,
 .panel.alch-panel,
 #interact-panel,
-#iv-st .sp, #status-overlay .sp,
+:where(html.m) #iv-st .sp, #status-overlay .sp,
 .icard,
 .side-info,
 .alch-work,
@@ -90,7 +90,7 @@ select, input, textarea, button { font-family: var(--serif); }
 }
 /* (the great ones: the full fitting, and a device at the middle of the top and bottom edges) */
 .panel,
-.iv-panel,
+:where(html.m) .iv-panel,
 .cls-view {
   background-image: var(--c-tl), var(--c-tr), var(--c-br), var(--c-bl), var(--crest), var(--crest-b), var(--loz), var(--loz), var(--grain), linear-gradient(180deg, rgba(34, 30, 25, 0.97), rgba(17, 15, 12, 0.98));
   background-position: left 2px top 2px, right 2px top 2px, right 2px bottom 2px, left 2px bottom 2px, center top 1px, center bottom 1px, left -2px center, right -2px center, 0 0, 0 0;
@@ -98,7 +98,7 @@ select, input, textarea, button { font-family: var(--serif); }
   box-shadow: var(--frame), 0 18px 60px rgba(0, 0, 0, 0.75);
 }
 /* (the carry screen's: the fittings the size of the screen, never over its headings) */
-#inv-ui .iv-panel {
+:where(html.m) #inv-ui .iv-panel {
   --cf: min(64px, calc(var(--u) * 64));
   background-size: var(--cf) var(--cf), var(--cf) var(--cf), var(--cf) var(--cf), var(--cf) var(--cf), auto, auto, auto, auto, auto, auto;
 }
@@ -187,7 +187,7 @@ input[type="range"] { accent-color: #c9a45c; }
 .set-row { border-bottom: 1px solid rgba(170, 138, 84, 0.12); }
 #tooltip, .iv-tip { border-top: 1px solid rgba(226, 190, 118, 0.55); }
 /* ---- the bag: its cells ruled in gold, plainly, so that where a thing lies and how many cells it takes is seen at once ---- */
-.iv-grid {
+:where(html.m) .iv-grid {
   background-color: rgba(7, 6, 5, 0.78);
   background-image: linear-gradient(rgba(214, 178, 106, 0.36) 1px, transparent 1px), linear-gradient(90deg, rgba(214, 178, 106, 0.36) 1px, transparent 1px);
   background-size: var(--cs) var(--cs);

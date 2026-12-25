@@ -382,7 +382,7 @@
     if (e.elite || e.boss) add += st.eliteDmg + (info.eliteBonus || 0);
     if ((src === 'bullet' || info.blast) && (info.fired ? info.fired.ads : P.adsActive)) add += st.adsDmg;
     if (G.Classes && !info.enemy && src !== 'dot' && src !== 'react') add += G.Classes.dmgAdd(P, dist, src);
-    // 属性ダメ: a hit of your own carrying an element (the gun's / blade's, a skill's, a grenade's), added with 与ダメ (not reactions, not ticks); elBonus: the 属性コア's, on its weapon's own attacks only
+    // 属性ダメージ: a hit of your own carrying an element (the gun's / blade's, a skill's, a grenade's), added with 与ダメージ (not reactions, not ticks); elBonus: the 属性コア's, on its weapon's own attacks only
     const hel = G.Elem && src !== 'dot' ? G.Elem.preHit(e, info, src) : null; if (hel) add += (st['elDmg_' + hel] || 0) + (info.elBonus || 0);
     if (hel && G.ArmorSet) G.ArmorSet.onElem(hel, info, src);
     if (src === 'dot' || src === 'react') add = 0; // (a reaction's strength is its own: 属性熟練 and the reaction boons, see element.js)

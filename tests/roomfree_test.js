@@ -57,7 +57,7 @@ const OUT = process.env.ROOMFREE_OUT || 'E:/dev-work/abyssal-descent/out/roomfre
     check(/無料/.test(a.hint), `the gate's sign says so (${a.hint})`);
     // the screen: the button and the note, the first one still there
     await p.eval("G.game.run.metaFree = {}; G.Forge.open('ench'); document.querySelector('#screens [data-slot=\"0\"]').click(); 1");
-    const s1 = await J("const b = document.getElementById('fg-roll'); return { btn: b && b.textContent, note: (document.querySelector('#screens .fg-note') || {}).textContent || '' };");
+    const s1 = await J("const b = document.getElementById('fg-roll'); return { btn: b && b.textContent, note: (document.querySelector('#screens .ns-card') || {}).textContent || '' };");
     check(/無料/.test(s1.btn) && /あと1回/.test(s1.note), `the screen: the button 無料, the note the free ones left (${s1.btn.trim()} / ${s1.note})`);
     await shot('forge_free_1.png');
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
@@ -76,7 +76,7 @@ const OUT = process.env.ROOMFREE_OUT || 'E:/dev-work/abyssal-descent/out/roomfre
     check(b.next === 2, `the next area gives them again (${b.next})`);
     check(b.old === 1 && b.oldOther === 2, `an older save's mark, this area alone: one used, one left (${b.old}); another area's: both left (${b.oldOther})`);
     await p.eval("G.Forge.open('ench'); document.querySelector('#screens [data-slot=\"1\"]').click(); 1");
-    const s2 = await J("return { btn: document.getElementById('fg-roll').textContent, note: document.querySelector('#screens .fg-note').textContent };");
+    const s2 = await J("return { btn: document.getElementById('fg-roll').textContent, note: (document.querySelector('#screens .ns-card') || {}).textContent };");
     check(/無料/.test(s2.btn) && /あと2回/.test(s2.note), `the screen: two left (${s2.note})`);
     await shot('forge_free_2.png');
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
@@ -96,8 +96,8 @@ const OUT = process.env.ROOMFREE_OUT || 'E:/dev-work/abyssal-descent/out/roomfre
     check(d.lab0 === '無料！' && d.left0 === 1 && d.paid[0][0] === 0 && d.paid[1][0] > 0 && d.paid[1][0] === d.paid[1][1] && d.lab1 !== '無料！', `bought: its first free, its second paid (${d.lab0} -> ${d.lab1}, ${JSON.stringify(d.paid)})`);
     // the tome: paid, the bought one or not, the training hall's free one nowhere here
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.player.skills[1] = G.player.skills[1] || G.abilities.makeSlot('dash'); G.player.skills[1].lv = 0; G.game.useWorkshop('tome'); 1");
-    const t = await J(`const rows = [...document.querySelectorAll('#screens .choice')].map((e) => e.innerText.replace(/\\n/g, ' / ')), GM = G.game, c0 = GM.run.coins;
-      const el = [...document.querySelectorAll('#screens .choice')].find((e) => /→ Lv/.test(e.innerText) && !e.classList.contains('disabled')); el.click();
+    const t = await J(`const rows = [...document.querySelectorAll('#screens .ns-lift')].map((e) => e.innerText.replace(/\\n/g, ' / ')), GM = G.game, c0 = GM.run.coins;
+      const el = [...document.querySelectorAll('#screens .ns-lift')].find((e) => /Lv\\d+\\s*Lv\\d+/.test(e.innerText) && !e.classList.contains('no')); if (!el.classList.contains('on')) el.click(); document.querySelector('#screens [data-act="go"]').click();
       return { rows, free: rows.some((r) => /無料/.test(r)), paid: c0 - GM.run.coins, dojo: G.Meta.free('dojo') };`);
     check(!t.free && t.paid > 0 && !t.dojo && !d.dojo, `the merchant's hall's skill tome: paid with 防具工房のリロール bought (${t.paid}), never 無料`);
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
@@ -108,12 +108,12 @@ const OUT = process.env.ROOMFREE_OUT || 'E:/dev-work/abyssal-descent/out/roomfre
     await sleep(3500);
     await p.eval("(() => { const P = G.player; G.game.run.coins = 999999; P.skills.forEach((s) => { if (s) s.lv = 0; }); P.pileTome = 0; G.Areas.runEvent(G.world.interactables.find((i) => i.ev && i.ev.id === 'dojo')); return 1; })()");
     await sleep(300);
-    const e0 = await J("return { rows: [...document.querySelectorAll('#screens .choice')].map((e) => e.innerText.replace(/\\n/g, ' / ')), text: (document.querySelector('#screens .ev-text, #screens p') || {}).textContent || document.querySelector('#screens').textContent };");
-    check(e0.rows.length > 1 && e0.rows.every((r) => /（無料）/.test(r)), `the training hall: every row 無料 at first (${e0.rows[0]})`);
+    const e0 = await J("return { rows: [...document.querySelectorAll('#screens .ns-lift')].map((e) => e.innerText.replace(/\\n/g, ' / ')), text: document.querySelector('#screens').textContent };");
+    check(e0.rows.length > 1 && e0.rows.every((r) => /無料/.test(r)), `the training hall: every row 無料 at first (${e0.rows[0]})`);
     check(/初回は無料/.test(e0.text), 'the stele says the first one is free');
     await shot('dojo_free.png');
-    const e1 = await J(`const GM = G.game, P = G.player, s = P.skills.find(Boolean), c0 = GM.run.coins, lv0 = s.lv | 0; document.querySelectorAll('#screens .choice')[0].click();
-      const c1 = GM.run.coins, lv1 = s.lv | 0, want = G.Areas.skillUpCost(s); document.querySelectorAll('#screens .choice')[0].click();
+    const e1 = await J(`const GM = G.game, P = G.player, s = P.skills.find(Boolean), c0 = GM.run.coins, lv0 = s.lv | 0, up = () => { const e = document.querySelectorAll('#screens .ns-lift')[0]; if (!e.classList.contains('on')) e.click(); document.querySelector('#screens [data-act="go"]').click(); }; up();
+      const c1 = GM.run.coins, lv1 = s.lv | 0, want = G.Areas.skillUpCost(s); up();
       return { free: c0 - c1, lv0, lv1, paid: c1 - GM.run.coins, want, lv2: s.lv | 0 };`);
     check(e1.free === 0 && e1.lv1 === e1.lv0 + 1 && e1.paid === e1.want && e1.paid > 0 && e1.lv2 === e1.lv1 + 1, `the first level free, the second paid (${JSON.stringify(e1)})`);
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
@@ -128,18 +128,18 @@ const OUT = process.env.ROOMFREE_OUT || 'E:/dev-work/abyssal-descent/out/roomfre
     // ---- 6. 練成所: the words, a pair that could give back only itself
     await J("const P = G.player; P.addItem('h_fairy', 2); P.addItem('u_chisel', 1); const ar = G.ARMOR.filter((x) => x.rarity === 'mythic').slice(0, 2); for (const x of ar) G.Inv.give(P, 'armor', x.id, 1); G.ui.refreshItems(); return 1;");
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; window.__toasts = []; G.Areas.useAlchemy(); 1"); await sleep(200);
-    const f0 = await J("return { wait: (document.querySelector('#screens .alch-prev') || {}).textContent || '', go: (document.getElementById('alch-go') || {}).textContent || '' };");
+    const f0 = await J("return { wait: (document.querySelector('#screens .ns-card') || {}).textContent || '', go: (document.getElementById('alch-go') || {}).textContent || '' };");
     check(!/3/.test(f0.wait) && /候補/.test(f0.wait) && !/3/.test(f0.go), `no "3" said of the candidates (${f0.wait.trim()} / ${f0.go.trim()})`);
-    const tile = (name) => `[...document.querySelectorAll('#screens .alch-item')].filter((b) => b.querySelector('.ai-nm') && b.querySelector('.ai-nm').textContent === ${JSON.stringify(name)})`;
+    const tile = (name) => `[...document.querySelectorAll('#screens .ns-tile')].filter((b) => b.querySelector('.ns-tw > b').textContent === ${JSON.stringify(name)})`;
     const f1 = await J(`const t = [...${tile('妖精の小瓶')}.slice(0, 1), ...${tile('金剛砥石')}]; t[0] && t[0].click(); t[1] && t[1].click();
-      return { n: t.length, sel: document.querySelectorAll('#screens .alch-item.sel').length, dis: !!(document.getElementById('alch-go') || {}).disabled, toast: window.__toasts.slice(-1)[0] || '' };`);
+      return { n: t.length, sel: document.querySelectorAll('#screens .ns-tile.on').length, dis: !!(document.getElementById('alch-go') || {}).disabled, toast: window.__toasts.slice(-1)[0] || '' };`);
     check(f1.n >= 2 && f1.sel === 1 && f1.dis && /同じアイテムしか出ない/.test(f1.toast), `妖精の小瓶 and 金剛砥石 cannot be paired (${f1.n} there, ${f1.sel} chosen; ${f1.toast})`);
-    const f3 = await J(`const n = () => document.querySelectorAll('#screens .alch-item.sel').length, un = () => { for (const k of [1, 0]) { const b = document.querySelector('#screens [data-unel="' + k + '"]'); if (b) b.click(); } };
+    const f3 = await J(`const n = () => document.querySelectorAll('#screens .ns-tile.on').length, un = () => { for (const k of [1, 0]) { const b = document.querySelector('#screens [data-off="' + k + '"]'); if (b) b.click(); } };
       un(); const t = ${tile('妖精の小瓶')}; t[0] && t[0].click(); t[1] && t[1].click(); const o = { n: t.length, sel: n(), dis: !!document.getElementById('alch-go').disabled }; un(); o.after = n(); return o;`);
     check(f3.n >= 2 && f3.sel === 2 && !f3.dis && f3.after === 0, `two 妖精の小瓶 can be paired: there is another of the rarity (${JSON.stringify(f3)})`);
     const ar = await J("return G.ARMOR.filter((x) => x.rarity === 'mythic').slice(0, 2).map((x) => x.name);");
     const f2 = await J(`const t = [...${tile(ar[0])}, ...${tile(ar[1])}]; t[0] && t[0].click(); t[1] && t[1].click();
-      return { sel: document.querySelectorAll('#screens .alch-item.sel').length, dis: !!document.getElementById('alch-go').disabled, sub: (document.querySelector('#screens .ap-sub') || {}).textContent || '' };`);
+      return { sel: document.querySelectorAll('#screens .ns-tile.on').length, dis: !!document.getElementById('alch-go').disabled, sub: (document.querySelector('#screens .ns-res') || {}).textContent || '' };`);
     check(f2.sel === 2 && !f2.dis && !/3/.test(f2.sub), `two ミシック armour pieces can be paired, remade into another (${f2.sub})`);
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
 

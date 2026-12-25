@@ -12,7 +12,7 @@
   const DEF = {
     id: ID, name: '間借り人', title: 'THE LODGER', icon: '🚪', field: true,
     desc: '天井裏の電線が絡み合って立ち上がった巨体。頭も顔もない黒い塊の奥で明かりがひとつだけ灯る。',
-    mech: ['塊の奥の明かりが弱点（+50%）', '明かりを割ると怯み', '叫びの間は塊が裂けて弱点の被ダメ+100%', '叫びは柱の陰か背後へ', '薙ぎ払いは跳ぶ', '床の電線は線の間へ', '柱の陰に潜んだら回り込んで撃つ', '第3形態は体がほどける（+15%）'],
+    mech: ['塊の奥の明かりが弱点（+50%）', '明かりを割ると怯み', '叫びの間は塊が裂けて弱点の被ダメージ+100%', '叫びは柱の陰か背後へ', '薙ぎ払いは跳ぶ', '床の電線は線の間へ', '柱の陰に潜んだら回り込んで撃つ', '第3形態は体がほどける（+15%）'],
   };
   if (G.BOSSES && !G.BOSSES.some((b) => b.id === ID)) { G.BOSSES.push(DEF); G.BOSS_BY_ID = Object.fromEntries(G.BOSSES.map((b) => [b.id, b])); }
   if (G.Elem && G.Elem.BOSS) G.Elem.BOSS[ID] = ['volt', 'fire'];
@@ -569,12 +569,12 @@
       phaseText() {
         const a = this.act, k = a && a.k;
         if (this.state === 'stun') return '💫 明かりが割れた — 総攻撃！';
-        if (k === 'shriek') return this.lampOut > 0 ? '⚠ 叫び' : `💡 叫び — ${this.world.abyssIds ? '' : '柱の陰か'}背後へ　|　塊の奥の明かりに被ダメ+100%`;
+        if (k === 'shriek') return this.lampOut > 0 ? '⚠ 叫び' : `💡 叫び — ${this.world.abyssIds ? '' : '柱の陰か'}背後へ　|　塊の奥の明かりに被ダメージ+100%`;
         if (k === 'lurk') return a.c ? '⚠ 飛びかかり — 円から出て衝撃は跳べ' : a.low ? '⚠ 這い寄り — 離れろ' : '⚠ 柱の陰に潜んでいる — 回り込んで撃て';
         const HINT = { swipe: '⚠ 薙ぎ払い — 跳べ', slam: '⚠ 叩きつけ — 円から出て衝撃は跳べ', reach: '⚠ 伸びる腕 — 線から横へ', wires: '⚠ 床の電線 — 線の間へ', tiles: '⚠ 天井板 — 円から出ろ', volley: '⚠ 電線の束 — 隙間を抜けろ', rush: '⚠ 突進 — 線から横へ' };
         if (k && HINT[k]) return HINT[k];
-        if (this.lampOut > 0) return this.phase >= 3 ? '体がほどけている（被ダメ+15%）' : '明かりが消えている';
-        return this.phase >= 3 ? '体がほどけている（被ダメ+15%）　|　塊の奥の明かりが弱点' : '塊の奥の明かりが弱点　|　割ると怯む';
+        if (this.lampOut > 0) return this.phase >= 3 ? '体がほどけている（被ダメージ+15%）' : '明かりが消えている';
+        return this.phase >= 3 ? '体がほどけている（被ダメージ+15%）　|　塊の奥の明かりが弱点' : '塊の奥の明かりが弱点　|　割ると怯む';
       }
       // under way with its ambush: from the leap to the pillar on, up to its step n (4: it has come down)
       ambush(n) { const a = this.act; return !!a && a.k === 'lurk' && a.st > 0 && a.st < n; }

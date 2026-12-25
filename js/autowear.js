@@ -33,7 +33,7 @@
   });
 
   // ---- what can be starred ----
-  // k: the stat (el: 属性ダメ, whatever the element); u: a whole main's worth of it (a レア one's)
+  // k: the stat (el: 属性ダメージ, whatever the element); u: a whole main's worth of it (a レア one's)
   const STAR = [];
   const starDefs = () => {
     if (STAR.length) return STAR;

@@ -1,7 +1,7 @@
 'use strict';
 // Armour main stats and enchantments (data_armor.js, inventory.js, forge.js), without a browser (a few seconds):
 //  (1) 10000 new pieces of each part x rarity: one main of the part's pool at the table's shares (the three every part has: half),
-//      its value the rarity's; the enchantments' count, bands, no kind twice, none the main's (属性ダメ: never an enchantment)
+//      its value the rarity's; the enchantments' count, bands, no kind twice, none the main's (属性ダメージ: never an enchantment)
 //  (2) pieces of older saves (fixed effects of before, 属性耐性, no main, a main the part cannot have) load with a main, keep their
 //      sound enchantments, and the rest drawn again; saved and read again the same
 //  (3) 1000 main re-rolls a part: never the same kind again, no clash with an enchantment left; a sub re-roll never offers the main's
@@ -48,7 +48,7 @@ for (const S of G.ARMOR_SLOTS) {
 // sub kinds: every kind about as likely (no lean)
 { const c = {}; let n = 0; for (let i = 0; i < 20000; i++) for (const e of G.rollEnchants('legendary', null, null)) { c[e.id] = (c[e.id] || 0) + 1; n++; }
   const k = Object.keys(c); console.log('  sub kinds', k.length, 'min', Math.min(...Object.values(c)), 'max', Math.max(...Object.values(c))); if (k.length !== G.ENCHANTS.length) fail('sub kinds'); }
-// 属性ダメ is the hands' main alone (2026-12-18): never an enchantment, whatever the main
+// 属性ダメージ is the hands' main alone (2026-12-18): never an enchantment, whatever the main
 { let n = 0; for (let i = 0; i < 20000; i++) for (const main of [null, { id: 'eldmg', el: 'fire' }]) for (const e of G.rollEnchants('mythic', null, main)) if (e.id === 'eldmg') n++; console.log('  sub eldmg drawn', n); if (n) fail('eldmg sub'); }
 
 // (2) old pieces

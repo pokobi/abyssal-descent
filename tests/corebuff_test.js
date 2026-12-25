@@ -1,5 +1,5 @@
 'use strict';
-// 属性コア's 属性ダメ (data_weapons.js 'elDmg+', element.js EL.coreDmg, combat.js info.elBonus): +15% of its own element on the attacks of the
+// 属性コア's 属性ダメージ (data_weapons.js 'elDmg+', element.js EL.coreDmg, combat.js info.elBonus): +15% of its own element on the attacks of the
 // weapon it is on (gun and melee), 混沌 +40% on whatever element it turns to; none on a weapon with an element of its own, a grenade,
 // a skill, another weapon, a reaction or a status's ticks.
 const path = require('path');
@@ -39,13 +39,13 @@ const PORT = +process.env.COOP_PORT || 9993;
       G.player.stats.critChance = 0; G.player.stats.critDmg = 0;
       return 1; })()`);
     const ratio = (a, b) => Math.round(a / b * 1000) / 1000;
-    // the 与ダメ added on top of 1 for a plain hit of this kind, so that +x shows as (1+a+x)/(1+a)
+    // the 与ダメージ added on top of 1 for a plain hit of this kind, so that +x shows as (1+a+x)/(1+a)
     const base = await p.eval("T.dmg({ src: 'bullet', el: null }) / 100 - 1");
     const exp = (x) => Math.round((1 + base + x) / (1 + base) * 1000) / 1000;
 
     check(await p.eval("G.ATT_BY_ID.c_fire.mods['elDmg+'] === 0.15 && ['c_water', 'c_ice', 'c_volt', 'c_wind', 'c_earth'].every((id) => G.ATT_BY_ID[id].mods['elDmg+'] === 0.15) && G.ATT_BY_ID.c_chaos.mods['elDmg+'] === 0.4"), 'six cores +15%, 混沌 +40%');
     const ds = await p.eval("[G.ATT_BY_ID.c_fire.desc, G.ATT_BY_ID.c_earth.desc, G.ATT_BY_ID.c_chaos.desc]");
-    check(ds[0].endsWith('炎属性ダメ+15%。') && ds[1].includes('地属性になる。地属性ダメ+15%。') && ds[2].endsWith('全属性ダメ+40%。'), 'the cores say so ' + ds.join(' / '));
+    check(ds[0].endsWith('炎属性ダメージ+15%。') && ds[1].includes('地属性になる。地属性ダメージ+15%。') && ds[2].endsWith('全属性ダメージ+40%。'), 'the cores say so ' + ds.join(' / '));
 
     // ---- a gun with 炎の属性コア
     const g = await p.eval("(() => { const w = G.weapons.make('starter'); w.atts.core = 'c_fire'; const r = T.gun(w); return r ? { src: r[0], el: r[1].el, b: r[1].elBonus } : null; })()");

@@ -1,0 +1,97 @@
+/* The PC's title, pause menu and closing screen (js/nuimenu.js). Parts: css/nui.css. Every name here starts with nm- */
+.nu.nm-page p { margin: 0; }
+.nu .nm-ver { position: absolute; right: calc(96*var(--u)); top: calc(1008*var(--u)); font: 600 var(--f15)/calc(24*var(--u)) var(--nu); color: var(--dim2); }
+
+/* ---- the pause menu: the board at the left, cut at 12 degrees; what the run is at the right ---- */
+.nu .nm-board { position: absolute; left: calc(-1 * var(--ox)); top: calc(-1 * var(--oy)); width: calc(calc(620*var(--u)) + var(--ox)); height: calc(calc(1080*var(--u)) + 2 * var(--oy)); background: linear-gradient(90deg, rgba(7,6,6,.93), rgba(7,6,6,.86) 70%, rgba(7,6,6,.7)); clip-path: polygon(0 0, 100% 0, calc(100% - calc(229.6*var(--u))) 100%, 0 100%); animation: nmBoard .15s ease-out; }
+.nu .nm-pause .nu-top, .nu.nm-pause .nu-top { left: calc(96*var(--u)); }
+.nu .nm-edge { position: absolute; }
+#screens .nu .panel.nm-pz { all: unset; position: absolute; left: calc(96*var(--u)); top: calc(176*var(--u)); width: calc(400*var(--u)); pointer-events: auto; }
+#screens .nu .panel.nm-pz::before, #screens .nu .panel.nm-pz::after { content: none; }
+.nu .nm-menu.col { display: flex; flex-direction: column; gap: calc(6*var(--u)); }
+#screens .nu .nm-menu .btn { all: unset; box-sizing: border-box; position: relative; display: block; width: calc(320*var(--u)); padding: calc(9*var(--u)) 0 calc(10*var(--u)); font: 700 var(--f22)/calc(34*var(--u)) var(--nu); color: var(--ash); cursor: pointer; transition: color .12s linear; }
+#screens .nu .nm-menu .btn::before, #screens .nu .nm-menu .btn::after { content: none; }
+#screens .nu .nm-menu .btn > small { display: block !important; margin: 0 !important; font: 500 var(--f16)/calc(24*var(--u)) var(--nu) !important; color: var(--ash) !important; }
+#screens .nu .nm-menu .btn > kbd { margin-left: calc(12*var(--u)); vertical-align: calc(2*var(--u)); }
+#screens .nu .nm-menu .btn > .nu-lamp { left: calc(-28*var(--u)); right: calc(20*var(--u)); }
+#screens .nu .nm-menu .btn.primary { font-size: var(--f30); line-height: calc(38*var(--u)); color: var(--bone); }
+#screens .nu .nm-menu .btn:hover { color: var(--bone); }
+.nu .nm-menu .btn:hover > .nu-lamp, .nu .nm-menu:not(:hover) .btn.primary > .nu-lamp { opacity: 1; }
+.nu .nm-menu > hr { width: calc(292*var(--u)); margin: calc(14*var(--u)) 0 calc(12*var(--u)); }
+/* what the run is */
+.nu.nm-pause .nu-veil { background: linear-gradient(90deg, transparent 40%, rgba(6,5,5,.64) 62%, rgba(6,5,5,.76)), linear-gradient(180deg, rgba(6,5,5,.6), rgba(6,5,5,.4) 18%, rgba(6,5,5,.4) 60%, rgba(6,5,5,.86)); }
+.nu .nm-now { position: absolute; left: calc(1240*var(--u)); top: calc(176*var(--u)); width: calc(584*var(--u)); animation: nuFade .15s linear; }
+.nu .nm-area { display: flex; align-items: baseline; gap: calc(18*var(--u)); margin-left: calc(-6*var(--u)); }
+.nu .nm-area > b { font: 700 calc(176*var(--u))/calc(140*var(--u)) var(--nu); letter-spacing: -.02em; }
+.nu .nm-area > span { font: 700 max(26px, calc(40*var(--u)))/1 var(--nu); color: var(--ash); }
+.nu .nm-sub { display: flex; align-items: baseline; gap: calc(22*var(--u)); margin-top: calc(18*var(--u)) !important; font: 700 var(--f20)/calc(32*var(--u)) var(--nu); }
+.nu .nm-diff { color: color-mix(in srgb, var(--dc) 70%, #fff); }
+.nu .nm-way { position: relative; display: flex; justify-content: space-between; margin-top: calc(26*var(--u)); }
+.nu .nm-way::before { content: ""; position: absolute; left: 0; right: 0; top: calc(46*var(--u)); height: 1px; background: var(--rule); }
+.nu .nm-way > span { position: relative; width: calc(56*var(--u)); text-align: center; color: var(--dim2); }
+.nu .nm-way > span > i:not(.nu-lamp):not(.gx) { display: block; width: calc(28*var(--u)); height: calc(28*var(--u)); margin: calc(6*var(--u)) auto calc(12*var(--u)); }
+.nu .nm-way > span > i > u { display: block; width: calc(6*var(--u)); height: calc(6*var(--u)); margin: 0 auto; transform: translateY(calc(11*var(--u))); background: var(--dim2); }
+.nu .nm-way > span > b { display: block; font: 600 var(--f16)/calc(24*var(--u)) var(--nu); }
+.nu .nm-way > .past { color: var(--ash); } .nu .nm-way > .on { color: var(--bone); } .nu .nm-way > .boss { color: var(--blood-t); }
+.nu .nm-way > .on > .nu-lamp { bottom: auto; top: calc(-2*var(--u)); height: calc(49*var(--u)); left: calc(-14*var(--u)); right: calc(-14*var(--u)); }
+.nu .nm-next { margin-top: calc(6*var(--u)) !important; } .nu .nm-next > b { margin: 0 .1em; color: var(--bone); font-weight: 700; }
+.nu .nm-stats { display: flex; justify-content: space-between; margin-top: calc(30*var(--u)); }
+.nu .nm-stats > p > span { display: block; }
+.nu .nm-boons { margin-top: calc(34*var(--u)); }
+.nu .nm-boons > .nu-cells { margin-top: calc(10*var(--u)); gap: calc(8*var(--u)); }
+.nu .nm-boons.n2 > .nu-cells { gap: calc(7*var(--u)); } .nu .nm-boons.n2 .nu-cell { width: calc(34*var(--u)); height: calc(34*var(--u)); }
+.nu .nm-boons.n3 > .nu-cells { gap: calc(5*var(--u)); } .nu .nm-boons.n3 .nu-cell { width: calc(28*var(--u)); height: calc(28*var(--u)); } .nu .nm-boons.n3 .nu-cell-n { font-size: max(11.6px, calc(12*var(--u))); right: calc(1*var(--u)); bottom: calc(1*var(--u)); }
+/* the team: their numbers, and what each carries */
+.nu .nm-live { color: var(--blood-t) !important; }
+.nu .nm-team:empty { display: none; }
+.nu .nm-team { margin-top: calc(26*var(--u)); }
+.nu .coop-stats { width: 100%; margin: 0; border-collapse: collapse; border: 0; background: none; font: 700 var(--f16)/calc(24*var(--u)) var(--nu); color: var(--bone); }
+.nu .coop-stats :is(th, td) { padding: calc(5*var(--u)) 0 calc(6*var(--u)); border: 0; border-bottom: 1px solid var(--hair); background: none; color: inherit; font: inherit; text-align: right; white-space: nowrap; }
+.nu .coop-stats :is(th, td):first-child { text-align: left; max-width: calc(200*var(--u)); overflow: hidden; text-overflow: ellipsis; }
+.nu .coop-stats th { font-weight: 500; color: var(--ash); border-bottom-color: var(--rule); }
+.nu .coop-stats td small { font: 500 var(--f15)/1 var(--nu); color: var(--dim2); }
+.nu .insp-pz { all: unset; display: flex; flex-wrap: wrap; align-items: center; gap: calc(6*var(--u)) calc(24*var(--u)); margin-top: calc(14*var(--u)); }
+.nu .insp-pz > .insp-h { all: unset; font: 500 var(--f16)/calc(24*var(--u)) var(--nu); color: var(--ash); }
+#screens .nu .insp-pz .btn { all: unset; font: 700 var(--f16)/calc(28*var(--u)) var(--nu); color: var(--bone); border-bottom: 1px solid var(--rule); cursor: pointer; }
+#screens .nu .insp-pz .btn::before, #screens .nu .insp-pz .btn::after { content: none; }
+#screens .nu .insp-pz .btn:hover { color: var(--lamp2); border-color: var(--lamp); }
+.nu.nm-pause.with .nm-now { top: calc(100*var(--u)); }
+/* one's row: as in the fight (nui_hud.css #coop-hud), its line of health in the place of the row's own */
+.nu .nm-tb :is(th, td) { padding-top: calc(7*var(--u)); } .nu .nm-tb :is(th, td):first-child { width: calc(232*var(--u)); max-width: none; padding: 0 calc(24*var(--u)) 0 0; border-bottom-color: transparent; overflow: visible; }
+.nu .nm-tb .ch-p { position: relative; isolation: isolate; width: calc(208*var(--u)); height: calc(38*var(--u)); } .nu .nm-tb :is(.ch-ic, .ch-ping, .ch-row) { display: none; }
+.nu .nm-tb .ch-top { display: flex; align-items: center; gap: calc(9*var(--u)); height: calc(32*var(--u)); padding: calc(6*var(--u)) calc(46*var(--u)) 0 0; box-sizing: border-box; } .nu .nm-tb .ch-top::before { content: ""; flex: none; width: calc(4*var(--u)); height: calc(20*var(--u)); background: var(--pc); }
+.nu .nm-tb .ch-nm { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 var(--f16)/calc(24*var(--u)) var(--jp); } .nu .nm-tb .ch-tg { flex: none; font: 700 var(--f15)/calc(24*var(--u)) var(--jp); color: var(--ash); }
+.nu .nm-tb .ch-b { position: absolute; left: 0; right: 0; bottom: -1px; height: max(2px, calc(4*var(--u))); background: rgba(244,239,228,.24); } .nu .nm-tb .ch-b > i:not(.gx) { display: block; height: 100%; background: var(--bone); transition: width .15s linear; }
+.nu .nm-tb .ch-b > b { position: absolute; right: 0; bottom: calc(8*var(--u)); font: 700 var(--f20)/calc(24*var(--u)) var(--nu); } .nu .nm-tb .ch-b small { display: none; } .nu .nm-tb .ch-lv { display: none; }
+.nu .nm-tb .low .ch-b > i:not(.gx) { background: #F2495C; } .nu .nm-tb .low .ch-b > b { color: var(--blood-t); }
+.nu .nm-tb .down::before { content: ""; position: absolute; inset: 0 calc(-12*var(--u)) 0 calc(-24*var(--u)); z-index: -1; background: linear-gradient(90deg, transparent, rgba(150,18,38,.86) 12%, rgba(150,18,38,.5) 62%, transparent); } .nu .nm-tb .down .ch-top { padding-right: 0; }
+.nu .nm-tb .down .ch-b { background: rgba(255,102,115,.6); } .nu .nm-tb .down .ch-b > b { display: none; } .nu .nm-tb .down .ch-tg { color: #fff; font-weight: 900; }
+.nu .nm-tb .down .ch-lv { display: flex; align-items: center; gap: calc(5*var(--u)); margin-left: auto; font: 700 var(--f20)/calc(24*var(--u)) var(--nu); } .nu .nm-tb .ch-lv > i:not(.gx) { width: calc(20*var(--u)); height: calc(20*var(--u)); }
+.nu .nm-tb .away { display: flex; align-items: center; gap: calc(9*var(--u)); opacity: .6; } .nu .nm-tb .away .ch-top { display: contents; } .nu .nm-tb .away .ch-row { display: block; order: 1; } .nu .nm-tb .away .ch-ping { display: block; order: 2; margin-left: auto; font: 700 var(--f16)/calc(24*var(--u)) var(--nu); }
+.nu .nm-tb .away .ch-tag { font: 700 var(--f15)/calc(22*var(--u)) var(--jp); color: var(--ash); } .nu .nm-tb .away .ch-tag .gx { display: none; }
+.nu .nm-ms { display: grid; grid-template-columns: 1fr 1fr; gap: calc(10*var(--u)) calc(32*var(--u)); } .nu .nm-ms .ch-p { width: auto; }
+.nu.nm-pause.with .nm-area > b { font-size: calc(120*var(--u)); line-height: calc(100*var(--u)); } .nu.nm-pause.with .nm-way { margin-top: calc(18*var(--u)); } .nu.nm-pause.with .nm-stats { margin-top: calc(20*var(--u)); }
+.nu.nm-pause.with .nm-boons { margin-top: calc(22*var(--u)); } .nu.nm-pause.with .nu-cells { gap: calc(5*var(--u)); } .nu.nm-pause.with .nu-cell { width: calc(28*var(--u)); height: calc(28*var(--u)); } .nu.nm-pause.with .nu-cell-n { font-size: max(11.6px, calc(12*var(--u))); right: calc(1*var(--u)); bottom: calc(1*var(--u)); }
+.nu .coop-stats td:first-child { color: var(--bone); }
+
+/* ---- the title ---- */
+.nu .nm-dark { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(46% 52% at 50% 48%, rgba(6,5,5,.86), rgba(6,5,5,.7) 46%, rgba(6,5,5,.3) 100%), linear-gradient(0deg, rgba(6,5,5,.75), transparent 24%); }
+#screens .nu.nm-title .title-logo { position: absolute; left: 0; right: 0; top: calc(246*var(--u)); margin: 0; font-size: calc(104*var(--u)); line-height: calc(124*var(--u)); letter-spacing: calc(12*var(--u)); color: #F0DDAE; text-shadow: 0 calc(4*var(--u)) calc(26*var(--u)) rgba(0,0,0,.85), 0 0 calc(60*var(--u)) rgba(217,140,60,.22); }
+#screens .nu.nm-title .title-jp { position: absolute; left: 0; right: 0; top: calc(378*var(--u)); margin: 0; padding-left: calc(26*var(--u)); font: 800 var(--f22)/calc(32*var(--u)) var(--mi); letter-spacing: calc(26*var(--u)); text-align: center; color: var(--bone); text-shadow: 0 2px 10px #000; }
+#screens .nu .nm-tm { position: absolute; left: 50%; top: calc(520*var(--u)); width: calc(420*var(--u)); min-width: 0; margin: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: calc(8*var(--u)); animation: nuFade .5s .25s both linear; }
+#screens .nu .nm-tm.has-cont { top: calc(500*var(--u)); }
+#screens .nu .nm-t { position: relative; display: block; width: calc(420*var(--u)); padding: calc(8*var(--u)) 0 calc(11*var(--u)); text-align: center; color: var(--ash); transition: color .12s linear; }
+.nu .nm-t > b { display: block; font: 800 var(--f22)/calc(36*var(--u)) var(--mi); letter-spacing: .1em; text-indent: .1em; text-shadow: 0 1px 6px rgba(0,0,0,.9); }
+.nu .nm-t > small { display: block; font: 700 var(--f16)/calc(24*var(--u)) var(--nu); color: var(--ash); text-shadow: 0 1px 4px #000; }
+.nu .nm-t.on { color: var(--bone); }
+.nu .nm-t.on > b { font-size: var(--f30); line-height: calc(42*var(--u)); }
+.nu .nm-t > .nu-lamp { left: calc(40*var(--u)); right: calc(40*var(--u)); height: calc(54*var(--u)); }
+.nu .nm-t[disabled] { cursor: default; color: var(--dim2); } .nu .nm-t[disabled] > small { color: var(--bone); }
+
+/* ---- the last screen; the press the browser asks for ---- */
+.nu .nm-mid { position: absolute; left: 50%; top: calc(470*var(--u)); width: calc(640*var(--u)); transform: translateX(-50%); text-align: center; }
+.nu .nm-mid > h2 { margin: 0 0 calc(14*var(--u)); } .nu .nm-mid > .nu-btn { margin-top: calc(34*var(--u)); }
+#screens .nu.nm-click.clicklock { all: unset; position: absolute; inset: 0; cursor: pointer; }
+.nu.nm-click p { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: calc(10*var(--u)) calc(60*var(--u)) calc(14*var(--u)); font: 800 var(--f30)/calc(42*var(--u)) var(--mi); color: var(--bone); white-space: nowrap; }
+.nu.nm-click .nu-lamp { opacity: 1; }
+@keyframes nmBoard { from { opacity: 0; transform: translateX(-24px); } }

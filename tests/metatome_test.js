@@ -1,7 +1,7 @@
 'use strict';
 // 一の巻を持って出発 (js/meta.js, js/tome.js TM.lay): no card screen at the start; a 秘伝の書 falls in the lift chamber before you (after
 // the first boon when that is bought too), picked up with the interact key, opened in the hands and chosen on; held in the room until then:
-//  - with and without the first boon: the scroll laid inside the room, no .pk-card screen of its own, the veil shut (walking at it: still
+//  - with and without the first boon: the scroll laid inside the room, no :is(.pk-card, .nu-pk) screen of its own, the veil shut (walking at it: still
 //    inside, the line about the scroll); looked at and the key pressed: the choice on the open scroll; a card taken: the veil opens, out;
 //  - kept: taken up again before picking it up, the scroll lies there again (one); after choosing, none and nothing holds;
 //  - a phone: the page marked for a tap (m-use), the prompt's action 拾う; the tap's key: the choice.
@@ -25,7 +25,7 @@ const PORT = +process.env.COOP_PORT || 9950;
       inRoom: () => { const R = G.world.arrival, P = G.player; P.pos.set(R.cx, R.fy + 0.05, (R.zF + R.zB) / 2); P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = 0; return 1; },
       key: (c, on) => { G.input.keys[c] = on; if (on) G.input.pressed[c] = true; return 1; },
       st: () => { const P = G.player, g = G.game, T = G.Tome, t = T.list[0]; return { held: !!G.Arrival.held(), say: (G.Arrival.held() || {}).say || '', out: !!g.run.arrOut, inside: G.Arrival.inside(P.pos), state: g.state,
-        pk: !!document.querySelector('#screens .pk-card'), tomeScr: !!document.querySelector('#screens .pk-wrap.tome .pk-card'), n: T.pending(), landed: !!(t && t.landed), tIn: t ? G.Arrival.inside(t.pos) : null,
+        pk: !!document.querySelector('#screens :is(.pk-card, .nu-pk)'), tomeScr: !!document.querySelector('#screens :is(.pk-wrap.tome .pk-card, .nu-page.tome .nu-pk)'), n: T.pending(), landed: !!(t && t.landed), tIn: t ? G.Arrival.inside(t.pos) : null,
         d: t ? +Math.hypot(t.pos.x - P.pos.x, t.pos.z - P.pos.z).toFixed(2) : null, mt: g.run.metaTome, perks: G.Classes.perksOf(P).length, reading: !!T.reading }; },
       // stand a step from the scroll, looking at it (kept each frame)
       look: () => { const t = G.Tome.list[0], P = G.player; clearInterval(window._lk); window._lk = setInterval(() => { if (!t || t.gone) return clearInterval(window._lk);
@@ -45,10 +45,10 @@ const PORT = +process.env.COOP_PORT || 9950;
       await p.eval("clearInterval(window._keep); window._keep = setInterval(() => { if (G.game.state === 'paused' || G.game.state === 'resuming') { G.ui.clearScreen(); G.game.state = 'playing'; } }, 30); 1");
       await sleep(400);
       if (boon) {
-        const up = await p.until("G.game.state === 'buff' && !!document.querySelector('#screens .bs-cards')", 15000).then(() => true).catch(() => false);
+        const up = await p.until("G.game.state === 'buff' && !!document.querySelector('#screens :is(.bs-cards, [data-sig=pick-boon])')", 15000).then(() => true).catch(() => false);
         const pre = await st();
         check(up && pre.n === 0 && /加護/.test(pre.say), `the first boon first, no scroll yet (${JSON.stringify(pre)})`);
-        await p.eval("document.querySelector('#screens .bs-cards .card').click(); { const b = document.querySelector('#screens .pick-go'); if (b) b.click(); } 1");
+        await p.eval("document.querySelector('#screens :is(.bs-cards .card, [data-sig=pick-boon] .nu-card)').click(); document.querySelector('#screens :is(.bs-cards .card, [data-sig=pick-boon] .nu-card)').click(); { const b = document.querySelector('#screens .pick-go'); if (b) b.click(); } 1");
         await p.until('G.game.run.metaBoon === 2', 5000).catch(() => {});
         await p.eval("if (G.game.state === 'buff') { G.ui.clearScreen(); G.game.state = 'playing'; } 1");
       }
@@ -70,12 +70,12 @@ const PORT = +process.env.COOP_PORT || 9950;
       } else check(pr && /秘伝の書/.test(pr.name) && pr.action === '拾う', `${tag}: looked at, the prompt (${JSON.stringify(pr)})`);
       if (SHOTS && !viaButton) await p.shot(path.join(SHOTS, `${tag}_look.png`));
       await p.eval("AT.key('KeyE', true)"); await p.gameFor(0.15); await p.eval("AT.key('KeyE', false)");
-      const up = await p.until("!!document.querySelector('#screens .pk-wrap.tome .pk-card')", 8000).then(() => true).catch(() => false);
+      const up = await p.until("!!document.querySelector('#screens :is(.pk-wrap.tome .pk-card, .nu-page.tome .nu-pk)')", 8000).then(() => true).catch(() => false);
       await p.gameFor(0.8);
       if (SHOTS) await p.shot(path.join(SHOTS, `${tag}_open${viaButton ? '_m' : ''}.png`));
       const B = await st();
       check(up && B.reading && B.held, `${tag}: picked up, the 一の巻 on the open scroll (${JSON.stringify(B)})`);
-      await p.eval("clearInterval(window._lk); document.querySelector('#screens .pk-card').click(); { const b = document.querySelector('#screens .pick-go'); if (b) b.click(); } 1");
+      await p.eval("clearInterval(window._lk); document.querySelector('#screens :is(.pk-card, .nu-pk)').click(); document.querySelector('#screens :is(.pk-card, .nu-pk)').click(); { const b = document.querySelector('#screens .pick-go'); if (b) b.click(); } 1");
       const took = await p.until('G.Classes.perksOf(G.player).length === 1 && G.game.run.metaTome === 2 && !G.Tome.reading', 6000).then(() => true).catch(() => false);
       await p.eval("if (G.game.state === 'buff') { G.ui.clearScreen(); G.game.state = 'playing'; } 1");
       await p.gameFor(1.5);

@@ -38,7 +38,7 @@ const PORT = +process.env.COOP_PORT || 9932;
       inRoom: () => { const R = G.world.arrival, P = G.player; P.pos.set(R.cx, R.fy + 0.05, (R.zF + R.zB) / 2); P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = 0; return 1; },
       key: (c, on) => { G.input.keys[c] = on; if (on) G.input.pressed[c] = true; return 1; },
       st: () => { const R = G.world.arrival, P = G.player, g = G.game; return { held: !!G.Arrival.held(), out: !!g.run.arrOut, inside: G.Arrival.inside(P.pos), mine: G.Arrival.mine(),
-        z: +(P.pos.z - R.zo).toFixed(2), shut: R.shut == null ? null : +R.shut.toFixed(2), mb: g.run.metaBoon, state: g.state, cards: !!document.querySelector('#screens .bs-cards'), buffs: P.buffs.size }; },
+        z: +(P.pos.z - R.zo).toFixed(2), shut: R.shut == null ? null : +R.shut.toFixed(2), mb: g.run.metaBoon, state: g.state, cards: !!document.querySelector('#screens :is(.bs-cards, [data-sig=pick-boon])'), buffs: P.buffs.size }; },
       toasts: () => (AT.log || []).join('|'),
     };
     if (!G.ui._slLog) { G.ui._slLog = 1; const t0 = G.ui.toast; G.ui.toast = function (t) { (AT.log = AT.log || []).push(String(t)); return t0.apply(this, arguments); }; }
@@ -57,7 +57,7 @@ const PORT = +process.env.COOP_PORT || 9932;
 
     // ---- the first boon bought: held in, the screen up
     await start(true);
-    const up = await p.until("G.game.state === 'buff' && !!document.querySelector('#screens .bs-cards')", 10000).then(() => true).catch(() => false);
+    const up = await p.until("G.game.state === 'buff' && !!document.querySelector('#screens :is(.bs-cards, [data-sig=pick-boon])')", 10000).then(() => true).catch(() => false);
     const A = await st();
     check(up && A.held && A.inside && A.mine, `the run begins in the room, the screen up, held in (${JSON.stringify(A)})`);
     await hold(['KeyW'], 3);
@@ -104,11 +104,11 @@ const PORT = +process.env.COOP_PORT || 9932;
     await hold(['KeyW'], 0.5);
     // (the screen it brings back hidden for the picture: the veil and the line behind it)
     if (SHOTS) { await p.eval("document.getElementById('screens').style.visibility = 'hidden'; 1"); await p.frames(2); await p.shot(path.join(SHOTS, 'b_touched.png')); await p.eval("document.getElementById('screens').style.visibility = ''; 1"); }
-    const back = await p.until("G.game.state === 'buff' && !!document.querySelector('#screens .bs-cards')", 3000).then(() => true).catch(() => false);
+    const back = await p.until("G.game.state === 'buff' && !!document.querySelector('#screens :is(.bs-cards, [data-sig=pick-boon])')", 3000).then(() => true).catch(() => false);
     check(back, `touched, the screen comes back (${JSON.stringify(await st())})`);
 
     // ---- a card taken: open, walks out
-    await p.eval("document.querySelector('#screens .card').click(); 1");
+    await p.eval("document.querySelector('#screens :is(.card, .nu-card)').click(); document.querySelector('#screens :is(.card, .nu-card)').click(); 1");
     const took = await p.until('G.player.buffs.size > 0 && G.game.run.metaBoon === 2', 5000).then(() => true).catch(() => false);
     await p.eval("if (G.game.state === 'buff') { G.ui.clearScreen(); G.game.state = 'playing'; } 1");
     const E = await st();
@@ -145,9 +145,9 @@ const PORT = +process.env.COOP_PORT || 9932;
     await p.eval("if (G.game.state === 'title') { G.ui.clearScreen(); G.game.state = 'playing'; } 1");
     await sleep(800);
     const G1 = await st();
-    const again = await p.until("G.game.state === 'buff' && !!document.querySelector('#screens .bs-cards')", 10000).then(() => true).catch(() => false);
+    const again = await p.until("G.game.state === 'buff' && !!document.querySelector('#screens :is(.bs-cards, [data-sig=pick-boon])')", 10000).then(() => true).catch(() => false);
     check(G1.held && G1.inside && again, `taken up again before choosing: held, inside, the screen comes back (${JSON.stringify(G1)})`);
-    await p.eval("document.querySelector('#screens .card').click(); 1");
+    await p.eval("document.querySelector('#screens :is(.card, .nu-card)').click(); document.querySelector('#screens :is(.card, .nu-card)').click(); 1");
     await p.until('G.player.buffs.size > 0 && G.game.run.metaBoon === 2', 5000).catch(() => {});
     await p.eval("if (G.game.state === 'buff') { G.ui.clearScreen(); G.game.state = 'playing'; } 1");
     await p.gameFor(0.3);

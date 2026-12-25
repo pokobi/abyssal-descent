@@ -823,7 +823,7 @@
   FR.strike = function (kind, root) {
     if (G.sfx && G.sfx.forge) G.sfx.forge(kind); else if (G.sfx) G.sfx.ui('level');
     if (!root || !root.isConnected) return;
-    const hd = root.querySelector('.fg-hd'), ic = hd && hd.querySelector('.fg-hic');
+    const hd = root.querySelector('.fg-hd, .ns-card > .nt-band'), ic = hd && hd.querySelector('.fg-hic, .nt-pic');
     const blows = kind === 'roll' ? [0, 160, 430] : kind === 'apply' ? [0] : [0, 190, 320, 420, 500];
     // the panel jolts with each blow
     for (const [i, ms] of blows.entries()) setTimeout(() => { if (!root.isConnected) return; root.classList.remove('fgx-jolt'); void root.offsetWidth; root.style.setProperty('--fgx-j', (i === blows.length - 1 && kind !== 'fix' ? 3 : 1.6) + 'px'); root.classList.add('fgx-jolt'); }, ms);
@@ -842,8 +842,8 @@
     };
     blows.forEach((ms, i) => setTimeout(() => burst(kind === 'fix' && i > 1 ? 4 : i === blows.length - 1 ? 26 : 12, i === blows.length - 1), ms));
     // the slot just taken glows with it; the mended piece's bar runs up bright
-    if (kind === 'apply') { const sl = root.querySelector('.fg-slot.on') || root.querySelector('.fg-slots .fg-slot'); if (sl) { sl.classList.remove('fgx-set'); void sl.offsetWidth; sl.classList.add('fgx-set'); } }
-    if (kind === 'fix') { const bar = root.querySelector('.fg-durbig i'); if (bar) { bar.classList.remove('fgx-mend'); void bar.offsetWidth; bar.classList.add('fgx-mend'); } }
+    if (kind === 'apply') { const sl = root.querySelector('.fg-slot.on, .ns-slot.on') || root.querySelector('.fg-slots .fg-slot'); if (sl) { sl.classList.remove('fgx-set'); void sl.offsetWidth; sl.classList.add('fgx-set'); } }
+    if (kind === 'fix') { const bar = root.querySelector('.fg-durbig i, .ns-job .ns-two'); if (bar) { bar.classList.remove('fgx-mend'); void bar.offsetWidth; bar.classList.add('fgx-mend'); } }
   };
   const css = document.createElement('style');
   css.textContent = `

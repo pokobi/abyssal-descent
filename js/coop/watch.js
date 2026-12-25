@@ -310,6 +310,7 @@
     if (S.ok) tick(rp);
   };
   WT.on = () => on;
+  WT.id = () => (on ? S.id : '');
   WT.ready = () => on && S.ok && S.seen;
 
   // ================================================================ where the game's own calls are met

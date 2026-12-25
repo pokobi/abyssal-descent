@@ -5,7 +5,7 @@ window.__coopbot = async function (ms) {
   G.input.keys = G.input.keys || {};
   while (performance.now() - t0 < ms) {
     await new Promise((r) => setTimeout(r, 120));
-    if (GM.state === 'buff') { const c = document.querySelector('#screens .card'); if (c) { c.click(); const b = document.querySelector('#screens .pick-go'); if (b) b.click(); window.__cbs.cards++; } continue; }
+    if (GM.state === 'buff') { const c = document.querySelector('#screens :is(.card, .nu-card)'); if (c) { c.click(); c.click(); const b = document.querySelector('#screens .pick-go'); if (b) b.click(); window.__cbs.cards++; } continue; }
     if (GM.state === 'modal' || GM.state === 'paused' || GM.state === 'resuming') { G.ui.clearScreen(); GM.state = 'playing'; continue; }
     if (P.dead || GM.transitioning || GM._warming) continue;
     if (window.__cbRun) {

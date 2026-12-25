@@ -128,7 +128,7 @@ const play = 'G.ui.clearScreen(); G.game.state = "playing"; 1';
     const ask = await h.eval("(document.querySelector('#screens') || {}).textContent.replace(/\\s+/g, ' ')");
     check(/全員で続きから/.test(ask) && /エリア 2/.test(ask) && !/不在/.test(ask) && !/初期装備/.test(ask), 'the record picked at the stele: asked, everyone of it is here: ' + ask.slice(0, 120));
     await shot(h, 'resume_5_ask.png');
-    await h.eval("document.querySelector('#screens .choice').click(); 1");
+    await h.eval("{ const c = document.querySelector('#screens .choice'); c.click(); if (c.classList.contains('on')) c.click(); } 1");
     await h.until(inRun, 120000); await g.until(inRun, 120000); await god(h); await god(g); await sleep(1000);
     const h4 = await J(h, me), g4 = await J(g, me);
     check(h4.area === 2 && g4.area === 2 && g4.fp && h4.rid === h0.rid && g4.rid === h0.rid && h4.coins === 210 && g4.coins === 432 && g4.iron === 1 && g4.cls === 'heavy' && h4.n === 2, 'taken up from the hall together, each with what it had ' + JSON.stringify([h4, g4]));

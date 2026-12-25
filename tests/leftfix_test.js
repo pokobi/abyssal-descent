@@ -59,10 +59,10 @@ const WAYS = [
       await b.eval('G.save.data.settings.askTutorial = false; G.save.data.settings.lobbyAsked = true; G.Lobby.enter({ noAsk: true }); play(); 1'); await inHall(b);
       check((await b.eval('G.Lobby.refreshResume()')) === 0, 'tab 2: the lift does not go on with it either');
       await b.eval("G.Lobby.open('stele'); 1"); await b.frames(3); await sleep(400);
-      const st = await J(b, "const r = document.querySelector('#screens .ls-rec.own.busy'); return r ? { t: r.textContent.replace(/\\s+/g, ' ').trim() } : null;");
+      const st = await J(b, "const r = document.querySelector('#screens .nd-rec.busy'); return r ? { t: r.textContent.replace(/\\s+/g, ' ').trim() } : null;");
       check(!!st && st.t.includes('別のタブ'), 'the stele: the record is there, marked ' + JSON.stringify(st)); await shot(b, 'tabs_stele_busy');
       const raw0 = await b.eval("localStorage.getItem('abyss_run_v1')");
-      await b.eval("const g = document.querySelector('#screens .ls-rec.own.busy [data-go]'); if (g) g.click(); 1"); await sleep(600);
+      await b.eval("const g = document.querySelector('#screens .nd-rec.busy [data-go]'); if (g) g.click(); 1"); await sleep(600);
       check(await b.eval("G.Lobby.active && !!localStorage.getItem('abyss_run_v1')") && !!raw0, 'pressed, nothing is taken up and nothing is lost');
       await b.eval('play(); 1');
       // the settings: each tab's own change stays
@@ -182,7 +182,7 @@ const WAYS = [
           for (const e of L) { const s = scr(e); if (s) e.scrollIntoView({ block: 'center', inline: 'center' }); const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
             if (r.left < -1 || r.right > W + 1 || r.top < -1 && !s || r.bottom > H + 1 && !s) { bad.push('off ' + nm(e) + ' ' + [r.left, r.top, r.right, r.bottom].map(Math.round)); continue; }
             if (e.disabled || getComputedStyle(e).pointerEvents === 'none') continue; const h = document.elementFromPoint(x, y); if (!h || !(h === e || e.contains(h) || h.contains(e) && !h.matches('button') || h.closest('label') && h.closest('label').contains(e))) bad.push('under ' + nm(e) + ' < ' + (h ? nm(h) : 'nothing')); }
-          for (const e of document.querySelectorAll('#screens .panel, #screens .title-wrap, #screens .codex, #screens .cls-wrap')) if (e.scrollWidth > e.clientWidth + 2) bad.push('wide ' + nm(e) + ' ' + e.scrollWidth + '>' + e.clientWidth);
+          for (const e of document.querySelectorAll('#screens .panel, #screens .title-wrap, #screens .codex, #screens .cls-wrap, #screens .nu-stage, #screens .nu-scr')) if (e.scrollWidth > e.clientWidth + 2) bad.push('wide ' + nm(e) + ' ' + e.scrollWidth + '>' + e.clientWidth);
           return { n: L.length, bad: [...new Set(bad)].slice(0, 12) }; }; 1`);
       await begin(p, 1); await p.eval('G.game.saveRun(G.game.area, G.game.stage); G.game.dev = { god: true, speed: 1 }; 1');
       const MENUS = [

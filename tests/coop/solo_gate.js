@@ -67,8 +67,8 @@ const ALONE_OK = JSON.stringify({ on: 'bell,onClass,onDiff,onEnter,onReturn', pa
     // (headless the pointer is never held, so the hall stands at "click to go on": walked in as a player does first)
     await p.eval("if (G.game.state === 'paused') { G.ui.clearScreen(); G.game.state = 'playing'; } G.Lobby.open('stele'); 1"); await p.frames(3);
     const t0 = await p.eval('G.game.time'); await sleep(1200); const t1 = await p.eval('G.game.time');
-    check(t1 === t0 && (await p.eval("G.game.state === 'modal' && !!document.querySelector('#screens .choice, #screens .card, #screens .panel')")), `a screen in the hall stops the world alone (time ${t0} -> ${t1})`);
-    check(await p.eval("!!document.querySelector('#screens .ls-recs') && !document.querySelector('#screens .ls-why')"), 'the stele alone is solo\'s (its records are there, nothing held from you)');
+    check(t1 === t0 && (await p.eval("G.game.state === 'modal' && !!document.querySelector('#screens .screen')")), `a screen in the hall stops the world alone (time ${t0} -> ${t1})`);
+    check(await p.eval("!!document.querySelector('#screens .nd-recs') && !document.querySelector('#screens .nd-shut')"), 'the stele alone is solo\'s (its records are there, nothing held from you)');
     await p.eval("G.Lobby.closeUI(); 1");
     check(!p.reqs.some(netReq), 'no network library asked for alone (the test line runs between tabs) ' + p.reqs.filter(netReq).slice(0, 2).join(' '));
     const o = await play(p, +process.argv[2] || 45);

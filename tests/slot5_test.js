@@ -73,7 +73,10 @@ const PORT = +process.env.COOP_PORT || 9993;
       for (let k = 1; k <= 6; k++) { await M('mouseMoved', B[0] + (B[2] - B[0]) * k / 6, B[1] + (B[3] - B[1]) * k / 6, 1); await sleep(40); }
       // (the held copy: inside the screen, as wide as the box it came from, nothing of it spilt below)
       ghostOk = await J(`(() => { const g = document.querySelector('#inv-ui .iv-ghost.iv-sk'), b = document.querySelector('#inv-ui .iv-sk[data-sk="4"]'); if (!g) return false;
-        const r = g.getBoundingClientRect(), rb = b.getBoundingClientRect(); return Math.abs(r.width - rb.width) < 2 && g.scrollHeight <= r.height + 2 && getComputedStyle(g).display === 'flex'; })()`);
+        const r = g.getBoundingClientRect(), rb = b.getBoundingClientRect();
+        // (the PC's bag: held by its picture, its name and key put away - as large as the picture in the box, nothing else of it shown)
+        if (!document.documentElement.classList.contains('m')) { const q = (e) => { const s = e.querySelector('.sb'), z = s && s.getBoundingClientRect(); return z ? [z.width, z.height] : [0, 0]; }, m = q(g), n = q(b); window.__gh = [m, n, [...g.children].filter((e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true })).map((e) => e.className)]; return m[0] > 8 && Math.abs(m[0] - n[0]) < 3 && Math.abs(m[1] - n[1]) < 3; }
+        return Math.abs(r.width - rb.width) < 2 && g.scrollHeight <= r.height + 2 && getComputedStyle(g).display === 'flex'; })()`);
       if (process.env.SLOT5_SHOTS) await p.shot(process.env.SLOT5_SHOTS + '/inv_drag_holding.png');
       await M('mouseReleased', B[2], B[3], 0); await sleep(300);
       if (process.env.SLOT5_SHOTS) await p.shot(process.env.SLOT5_SHOTS + '/inv_drag_after.png');
@@ -82,15 +85,15 @@ const PORT = +process.env.COOP_PORT || 9993;
     const cols = await J("document.querySelectorAll('#inv-ui .iv-sks > .iv-sk').length");
     s = await st();
     check(sw === 'ok' && s.ids[1] === SK[3] && s.ids[4] !== SK[3] && s.ids[4] !== null, `the inventory swaps the last with the first (${sw}; ${s.ids.join(', ')})`);
-    check(ghostOk, 'the skill held in the inventory is drawn as its box (laid out, nothing spilt)');
+    check(ghostOk, 'the skill held in the inventory is drawn as its box (laid out, nothing spilt) ' + JSON.stringify(await J('window.__gh || 0')));
     check(cols === 6, `the inventory's skill row holds five slots and the pile driver (${cols})`);
     await p.eval("G.InvUI.close(); G.ui.clearScreen(); G.game.state = 'playing'; 1"); await frame();
     // every slot full: a stone asks which slot to give up, the fourth skill's among them
     await p.eval(`G.SkillStone.learn('${SK[4]}', () => {}, { src: 'shrine' }); 1`); await sleep(300);
-    const opts = await J("[...document.querySelectorAll('#screens .skp-slot')].map((e) => e.textContent)");
+    const opts = await J("[...document.querySelectorAll('#screens :is(.skp-slot, [data-sig=pick-swap] .nu-card:not(.np-new))')].map((e) => e.textContent)");
     check(opts.length === 4 && opts.some((t) => t.includes('サイド1')), `full: the stone offers the four skill slots, the fourth's key among them (${opts.length})`);
     const before4 = (await st()).ids[4];
-    await p.eval("[...document.querySelectorAll('#screens .skp-slot')].find((e) => e.textContent.includes('サイド1')).click(); 1"); await sleep(300);
+    await p.eval("(() => { const c = [...document.querySelectorAll('#screens :is(.skp-slot, [data-sig=pick-swap] .nu-card:not(.np-new))')].find((e) => e.textContent.includes('サイド1')); if (!c) return; c.click(); if (c.classList.contains('nu-card')) c.click(); })(); 1"); await sleep(700);
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
     s = await st();
     check(s.ids[4] === SK[4] && !s.ids.includes(before4), `full: the slot given up takes the new skill (${s.ids.join(', ')})`);
@@ -99,10 +102,10 @@ const PORT = +process.env.COOP_PORT || 9993;
     // only one that changes (and no sixth appears)
     const box = async () => {
       await p.eval(`(() => { G.ui.clearScreen(); G.game.state = 'playing'; G.game.run.coins = 5000; const keep = G.Areas.boxRnd; G.Areas.boxRnd = () => () => 0.3;
-        try { G.Areas.runEvent({ ev: G.Areas.EVENTS.find((e) => e.id === 'peddler') }); document.querySelector('#screens .choice').click(); } finally { G.Areas.boxRnd = keep; } })(); 1`);
+        try { G.Areas.runEvent({ ev: G.Areas.EVENTS.find((e) => e.id === 'peddler') }); { const c = document.querySelector('#screens .choice'); c.click(); c.click(); } } finally { G.Areas.boxRnd = keep; } })(); 1`);
       await sleep(400);
-      return J(`(() => { const s = document.querySelector('#screens .skp'); return { up: !!s, state: G.game.state, slots: s ? [...s.querySelectorAll('.skp-slot')].map((e) => +e.dataset.i) : [], lv: s ? s.querySelectorAll('.skp-own .lv').length : 0,
-        nw: s ? (s.querySelector('.skp-new .nm') || {}).textContent || '' : '', desc: s ? s.querySelectorAll('.sc-d').length : 0, coins: G.game.run.coins }; })()`);
+      return J(`(() => { const s = document.querySelector('#screens :is(.skp, [data-sig=pick-swap])'), nu = s && s.matches('.nu'); return { up: !!s, state: G.game.state, slots: s ? [...s.querySelectorAll(':is(.skp-slot, [data-sig=pick-swap] .nu-card:not(.np-new))')].map((e) => +e.dataset.i + (nu ? 1 : 0)) : [], lv: s ? s.querySelectorAll('.skp-own .lv, .nu-card:not(.np-new) .nu-name small').length : 0,
+        nw: s ? (s.querySelector('.skp-new .nm, .np-new .nu-name') || {}).textContent || '' : '', desc: s ? s.querySelectorAll('.sc-d, .np-d').length : 0, coins: G.game.run.coins }; })()`);
     };
     const held = (await st()).ids;
     let bx = await box();
@@ -110,13 +113,13 @@ const PORT = +process.env.COOP_PORT || 9993;
     if (process.env.SLOT5_SHOTS) await p.shot(process.env.SLOT5_SHOTS + '/swap_pc.png');
     s = await st();
     check(JSON.stringify(s.ids) === JSON.stringify(held), `full: nothing replaced while it asks (${s.ids.join(', ')})`);
-    await p.eval("document.querySelector('#screens .skp #c-cancel').click(); 1"); await sleep(300);
+    await p.eval("document.querySelector('#screens :is(.skp, [data-sig=pick-swap]) #c-cancel').click(); 1"); await sleep(300);
     s = await st();
     const back = await J('G.game.run.coins');
-    check(JSON.stringify(s.ids) === JSON.stringify(held) && back === 5000 && !(await J("!!document.querySelector('#screens .skp')")), `full: 入れ替えない keeps all four, the box's price back (${s.ids.join(', ')} · ${back}🪙)`);
+    check(JSON.stringify(s.ids) === JSON.stringify(held) && back === 5000 && !(await J("!!document.querySelector('#screens :is(.skp, [data-sig=pick-swap])')")), `full: 入れ替えない keeps all four, the box's price back (${s.ids.join(', ')} · ${back}🪙)`);
     bx = await box();
-    const nwId = await J(`(() => { const n = (document.querySelector('#screens .skp-new .nm') || {}).firstChild; const t = n ? n.textContent.trim() : ''; const d = G.SKILLS.find((x) => x.name === t); return d ? d.id : t; })()`);
-    await p.eval("document.querySelector('#screens .skp-slot[data-i=\"2\"]').click(); 1"); await sleep(400);
+    const nwId = await J(`(() => { const n = (document.querySelector('#screens :is(.skp-new .nm, .np-new .nu-name)') || {}).firstChild; const t = n ? n.textContent.trim() : ''; const d = G.SKILLS.find((x) => x.name === t); return d ? d.id : t; })()`);
+    await p.eval("(() => { const c = document.querySelector('#screens .skp-slot[data-i=\"2\"], #screens [data-sig=pick-swap] .nu-card:not(.np-new)[data-i=\"1\"]'); if (!c) return; c.click(); if (c.classList.contains('nu-card')) c.click(); })(); 1"); await sleep(700);
     s = await st();
     check(s.n === 5 && s.ids[2] === nwId && s.ids[1] === held[1] && s.ids[3] === held[3] && s.ids[4] === held[4] && s.ids[0] === held[0], `full: the slot picked takes the event's skill, the others as they were (${held.join(', ')} → ${s.ids.join(', ')})`);
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
@@ -184,7 +187,7 @@ const PORT = +process.env.COOP_PORT || 9993;
     // phone: the same choice when an event gives a skill with every slot full; it fits the screen and a tap on a slot takes it
     await m.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 1, mobile: false }); await sleep(300); await m.eval('window.__mobile.layout(); 1'); await sleep(400);
     await m.eval(`(() => { const P = G.player; for (let i = 1; i < 5; i++) if (!P.skills[i]) P.skills[i] = G.abilities.makeSlot(${JSON.stringify(SK)}.find((id) => !P.skills.some((s) => s && s.id === id))); G.game.run.coins = 5000; G.ui.clearScreen(); G.game.state = 'playing';
-      const keep = G.Areas.boxRnd; G.Areas.boxRnd = () => () => 0.3; try { G.Areas.runEvent({ ev: G.Areas.EVENTS.find((e) => e.id === 'peddler') }); document.querySelector('#screens .choice').click(); document.querySelector('#screens .pick-go').click(); } finally { G.Areas.boxRnd = keep; } })(); 1`);
+      const keep = G.Areas.boxRnd; G.Areas.boxRnd = () => () => 0.3; try { G.Areas.runEvent({ ev: G.Areas.EVENTS.find((e) => e.id === 'peddler') }); { const c = document.querySelector('#screens .choice'); c.click(); if (c.classList.contains('on')) c.click(); const go = document.querySelector('#screens .pick-go'); if (go) go.click(); } } finally { G.Areas.boxRnd = keep; } })(); 1`);
     await sleep(500);
     const mb = JSON.parse(await m.eval(`JSON.stringify((() => { const s = document.querySelector('#screens .skp'); if (!s) return { up: false }; const r = s.getBoundingClientRect(), b = s.querySelector('#c-cancel').getBoundingClientRect(); return { up: true, slots: s.querySelectorAll('.skp-slot').length, inW: r.left >= -1 && r.right <= innerWidth + 1, state: G.game.state, ids: G.player.skills.map((k) => k && k.id) }; })())`));
     if (process.env.SLOT5_SHOTS) await m.shot(process.env.SLOT5_SHOTS + '/swap_phone.png');

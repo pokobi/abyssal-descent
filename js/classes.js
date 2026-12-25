@@ -36,15 +36,15 @@
       notes: [] },
     assault: { name: '全力疾走', icon: '💨', short: '速く動き続けるほど撃つ手が速くなる', rows: [['連射速度', '+25%'], ['リロード速度', '+30%'], ['拡散', '-40%']],
       notes: ['表は満タン時の値。効果はゲージの量に比例する。', '走るより速く動くとたまる。止まると約2秒で空になる。', 'スライディング・ダッシュ・グラップルでたまる。移動速度が高いほどたまりやすい。', '敵を倒すとゲージ+25%。倒した後と満タンの後は3秒減らない。'] },
-    sniper: { name: '一点集中', icon: '🎯', short: 'ためるほど強い1発。ヘッドショットでゲージ回復', rows: [['与ダメ', '+40%'], ['弾の貫通', '1体']],
-      notes: ['与ダメは満タン時の値。ゲージの量に比例する。', 'ADS中にゲージがたまる（1.5秒で満タン）。撃つと0。ADSを解除すると1秒で半分減る。', 'ヘッドショットでゲージ50%回復。ヘッドショットで倒すと全回復。', '腰だめ射撃には乗らない。火炎放射器には無効。'] },
+    sniper: { name: '一点集中', icon: '🎯', short: 'ためるほど強い1発。ヘッドショットでゲージ回復', rows: [['与ダメージ', '+40%'], ['弾の貫通', '1体']],
+      notes: ['与ダメージは満タン時の値。ゲージの量に比例する。', 'ADS中にゲージがたまる（1.5秒で満タン）。撃つと0。ADSを解除すると1秒で半分減る。', 'ヘッドショットでゲージ50%回復。ヘッドショットで倒すと全回復。', '腰だめ射撃には乗らない。火炎放射器には無効。'] },
     blade: { name: '連斬', icon: '⚔️', short: '近接を当て続けるほど攻撃も移動も速くなる', rows: [['近接の攻撃速度', '+30%'], ['移動速度', '+20%']],
       notes: ['表は10層の値。近接を当てると層がたまる（上限10層）。', '1層につき近接の攻撃速度+3%・移動速度+2%。', '当てるたびに7.5秒続く。切れると全てなくなる。'] },
-    heavy: { name: '鉄壁', icon: '🛡️', short: '被弾するとしばらく硬くなる', rows: [['被弾後3秒間の被ダメ', '-10%'], ['常に被ダメ', '-10%']],
+    heavy: { name: '鉄壁', icon: '🛡️', short: '被弾するとしばらく硬くなる', rows: [['被弾後3秒間の被ダメージ', '-10%'], ['常に被ダメージ', '-10%']],
       notes: [] },
     mage: { name: '反応強化', icon: '🔮', short: '属性反応のダメージが大きい', rows: [['反応のダメージ・凍結の時間', '+20%'], ['沸騰・熱融のダメージボーナス', '+10%'], ['銃の属性付与の間隔', '-40%']],
       notes: [] },
-    grenadier: { name: '火薬庫', icon: '💣', short: '手榴弾が尽きず爆発が大きい。自分の爆発で傷つかない', rows: [['手榴弾', '減らない（∞）'], ['爆発の半径', '+25%'], ['自分の爆発からの被ダメ', 'なし']],
+    grenadier: { name: '火薬庫', icon: '💣', short: '手榴弾が尽きず爆発が大きい。自分の爆発で傷つかない', rows: [['手榴弾', '減らない（∞）'], ['爆発の半径', '+25%'], ['自分の爆発からの被ダメージ', 'なし']],
       notes: ['手榴弾は持っていなくても投げられる。グレネードランチャーでも撃てる。'] },
   };
   for (const c of CL.LIST) c.pas = PAS[c.id];
@@ -52,18 +52,18 @@
   // (a new way to fight). Easy has two guardians, the last ending the run: both at the first. The pairs are fixed (seen on the class screen).
   const PK = (id, name, icon, desc) => ({ id, name, icon, desc });
   const PERKS = {
-    soldier: [[PK('soldier_1a', '選り取り', '🗂️', '加護の選択肢+1枚。'), PK('soldier_1b', '歴戦', '🎖️', '持っている加護1つにつき与ダメ上昇（コモン・アンコモン+1.25%・レア+2.5%・エピック+5%・レジェンダリー+10%・ミシック+20%）。')],
-      [PK('soldier_2a', '追加砲撃', '🧨', '撃破時、近くの敵に砲弾が落ちる（支援砲撃の砲弾の25%のダメージ・半径3m）。'), PK('soldier_2b', '早替え', '🔀', '武器の持ち替えから3秒間、与ダメ+20%・連射速度+15%。持ち替え前の銃は1.5秒後にリロード完了。')]],
+    soldier: [[PK('soldier_1a', '選り取り', '🗂️', '加護の選択肢+1枚。'), PK('soldier_1b', '歴戦', '🎖️', '持っている加護1つにつき与ダメージ上昇（コモン・アンコモン+1.25%・レア+2.5%・エピック+5%・レジェンダリー+10%・ミシック+20%）。')],
+      [PK('soldier_2a', '追加砲撃', '🧨', '撃破時、近くの敵に砲弾が落ちる（支援砲撃の砲弾の25%のダメージ・半径3m）。'), PK('soldier_2b', '早替え', '🔀', '武器の持ち替えから3秒間、与ダメージ+20%・連射速度+15%。持ち替え前の銃は1.5秒後にリロード完了。')]],
     assault: [[PK('assault_1a', '全速', '👟', '全力疾走の効果+50%。'), PK('assault_1b', '血の昂り', '🩸', '撃破時、HP5回復。5秒間移動速度+25%。')],
-      [PK('assault_2a', '滑り込み', '🛷', 'スライディングを始めると銃のリロードが終わる（4秒に1回）。スライディングの距離+30%。スライディング中は拡散なし。'), PK('assault_2b', '畳みかけ', '🤜', '撃破時、全力疾走のゲージが満タンになる。満タンの間、与ダメ+35%。')]],
-    sniper: [[PK('sniper_1a', '鷹の目', '🦅', '遠い敵ほど銃の与ダメ上昇（30mで最大+40%）。'), PK('sniper_1b', '一発入魂', '🔂', 'ゲージのたまる速さ+100%。満タンの1発のヘッドショットで残弾+1。倒すとさらに+1。火炎放射器には無効。')],
+      [PK('assault_2a', '滑り込み', '🛷', 'スライディングを始めると銃のリロードが終わる（4秒に1回）。スライディングの距離+30%。スライディング中は拡散なし。'), PK('assault_2b', '畳みかけ', '🤜', '撃破時、全力疾走のゲージが満タンになる。満タンの間、与ダメージ+35%。')]],
+    sniper: [[PK('sniper_1a', '鷹の目', '🦅', '遠い敵ほど銃の与ダメージ上昇（30mで最大+40%）。'), PK('sniper_1b', '一発入魂', '🔂', 'ゲージのたまる速さ+100%。満タンの1発のヘッドショットで残弾+1。倒すとさらに+1。火炎放射器には無効。')],
       [PK('sniper_2a', '急所撃ち', '💀', '満タンの1発のヘッドショットが必ず会心になる。火炎放射器には無効。'), PK('sniper_2b', '一閃', '⚡', '満タンの1発が太い光の筋になり線上の敵を全て貫く。貫通でダメージが落ちない。火炎放射器には無効。')]],
     blade: [[PK('blade_1a', '乱れ斬り', '🌀', '連斬の層1つにつき近接ダメージ+3%。'), PK('blade_1b', '間合い', '🍃', '近接攻撃の届く距離+30%。')],
       [PK('blade_2a', '見切り', '👁️', '近接武器を持っている間、被弾直前にリロードでガードするとパリィ。近接攻撃には重撃の200%のダメージを返す。遠距離攻撃は防ぐだけ。'), PK('blade_2b', '飛燕', '🕊️', '重撃で前へ斬撃を飛ばす。斬撃は敵を貫いて重撃の60%のダメージを与える。')]],
-    heavy: [[PK('heavy_1a', '不動の城', '🏯', '常時の被ダメが-10%から-20%になる。'), PK('heavy_1b', '完全防御', '🌳', '近接防御のガード率100%。')],
+    heavy: [[PK('heavy_1a', '不動の城', '🏯', '常時の被ダメージが-10%から-20%になる。'), PK('heavy_1b', '完全防御', '🌳', '近接防御のガード率100%。')],
       [PK('heavy_2a', '防弾盾', '🔰', 'ADS中、正面からの攻撃を防ぐ盾を構える。耐久は最大HPの60%。構えていない間に回復する。壊れると20秒で復活。'), PK('heavy_2b', '不屈', '💢', 'HPが0になる攻撃を受けてもHP1で耐えて2秒間無敵になる（90秒に1回）。')]],
     mage: [[PK('mage_1a', '連鎖反応', '🌊', '反応のダメージ・凍結の時間が+20%から+35%になる。'), PK('mage_1b', '詠唱短縮', '📜', '属性を持つスキル・アルティメットのクールタイム-20%。')],
-      [PK('mage_2a', '臨界', '🔥', '反応を起こすたびに8秒間与ダメ+4%（最大+40%）。'), PK('mage_2b', '魔法障壁', '🔷', '反応を起こすたびにオーバーシールド+8（最大80）。')]],
+      [PK('mage_2a', '臨界', '🔥', '反応を起こすたびに8秒間与ダメージ+4%（最大+40%）。'), PK('mage_2b', '魔法障壁', '🔷', '反応を起こすたびにオーバーシールド+8（最大80）。')]],
     grenadier: [[PK('grenadier_1a', '誘導弾', '🦾', '投擲物とグレネードランチャーの弾が近くの敵へ少し曲がる。'), PK('grenadier_1b', '着発信管', '💥', 'グレネードランチャーの弾が着弾で爆発する。')],
       [PK('grenadier_2a', 'クラスター弾', '🎆', '投擲物・グレネードランチャーの弾・アルティメットで投げた投擲物が爆発すると、同じ種類の子爆弾を3個撒く（ダメージ35%・半径55%）。'), PK('grenadier_2b', '爆風', '🧱', '爆発が敵に与えるノックバック+100%。壁に当たった敵は1秒スタン・追加で50%のダメージ。ボスと強敵には無効。')]],
   };
@@ -522,7 +522,7 @@
     // a perk still owed with no scroll for it (joined a run under way, a run resumed before its scroll was read): its scroll is
     // brought back once the area is quiet (tome.js TM.owed: where it lay, or before you)
     const GM = G.game;
-    if (CL._offering && GM.state === 'playing' && !document.querySelector('#screens .pk-card')) CL._offering = false; // (its screen was taken down without a choice)
+    if (CL._offering && GM.state === 'playing' && !document.querySelector('#screens :is(.pk-card, .nu-pk)')) CL._offering = false; // (its screen was taken down without a choice)
     if (!CL._offering && GM.state === 'playing' && GM.areaCleared && !GM.rewardPending && !GM.transitioning && !P.dead && now() > (CL._dueT || 0)) {
       CL._dueT = now() + 2;
       if (G.Tome) G.Tome.owed(); else if (CL.perkDue() > 0) CL.offerPerks(null);
@@ -558,6 +558,7 @@
   // over its sheet, or makes it a sheet of its own: .flat). Also built by the warm-ups (ui.js warmChoice / warmLayout)
   // (offer: the cards to show, when not the tier's own two)
   CL.perkHTML = function (c, tier, mine, tome, offer) {
+    if (G.NuPick) return G.NuPick.perkPage(c, tier, mine, tome, offer);
     const pairs = PERKS[c.id], pair = offer || pairs[tier], nextPair = pairs[tier + 1];
     const card = (pk, i) => `<div class="card pk-card" data-i="${i}" style="--rc:${c.col};animation-delay:${i * 0.14}s"><span class="c-key">${i + 1}</span>
       ${pk.tier !== tier + 1 ? `<span class="pk-other">${CL.TIER[pk.tier - 1]}</span>` : ''}<div class="pk-ic">${pk.icon}</div><div class="pk-name">${esc(pk.name)}</div><div class="pk-desc">${esc(pk.desc)}</div></div>`;
@@ -589,7 +590,7 @@
     GM.state = 'buff';
     G.input.exitLock();
     const pair = pairs[tier];
-    const s = G.ui.screen(CL.perkHTML(c, tier, CL.perksOf(P).map((id) => CL.PERK[id]), !!o.tome, pair), o.tome ? 'live tome' : 'live');
+    const s = G.ui.screen(CL.perkHTML(c, tier, CL.perksOf(P).map((id) => CL.PERK[id]), !!o.tome, pair), (G.NuPick ? 'nu-scr ' : '') + (o.tome ? 'live tome' : 'live'));
     G.ui.redeal(s);
     let picked = false;
     const els = [...s.querySelectorAll('.pk-card')];
@@ -610,6 +611,7 @@
         if (after) { GM.state = 'playing'; after(); } else GM.resume();
       }, 320);
     };
+    if (G.NuPick) { G.NuPick.perks(s, pair.length, pick); return; }
     const lit = G.ui.wireCards(els, s.querySelector('.pick-go'), pick, () => picked);
     G.ui._buffApi = { pick: (i) => pick(i), move: lit.move, confirm: lit.confirm, reroll: () => {} };
     G.ui._buffKeys = (code) => { if (code === 'Digit1' || code === 'Numpad1') pick(0); else if (code === 'Digit2' || code === 'Numpad2') pick(1); else if (code === 'Digit3' || code === 'Numpad3') pick(2); else if (code === 'ArrowLeft' || code === 'ArrowRight') G.ui._buffApi.move(code === 'ArrowLeft' ? -1 : 1); };
@@ -735,7 +737,7 @@
     } catch (e) { PV.env = null; /* plain lights only */ }
     if (PV.scene) PV.scene.environment = PV.env;
   }
-  CL.warmEnv = function () { try { if (!PV.scene) pvScene(); pvEnv(); } catch (e) { /* made at the first opening */ } };
+  CL.warmEnv = function () { if (G.NuClass) return G.NuClass.warmEnv(); try { if (!PV.scene) pvScene(); pvEnv(); } catch (e) { /* made at the first opening */ } };
   function pvScene() {
     PV.scene = new THREE.Scene();
     // (lit as a figure by a lamp in a dark vault: a warm key from in front and a little above, a weak cool fill from the other side,
@@ -761,7 +763,7 @@
   // (warmFigure: one class's figure made ahead of it, W.later asks for them one at a time)
   let viewWarm = null; const ahead = new Map();
   CL.warmFigure = function (c) { if (!viewWarm && !PV.view && !ahead.has(c.id)) ahead.set(c.id, figureOf(c)); };
-  CL.warmView = function () { return viewWarm || (viewWarm = new Promise((ok) => { try { warmFigures(ok); } catch (e) { ok(); } })); };
+  CL.warmView = function () { return viewWarm || (viewWarm = G.NuClass ? G.NuClass.warm(CL.LIST.map((c) => ahead.get(c.id) || figureOf(c))).then(() => ahead.clear()) : new Promise((ok) => { try { warmFigures(ok); } catch (e) { ok(); } })); };
   function warmFigures(ok) {
     if (PV.view || !pvInit()) return ok();
     let g = null;
@@ -849,6 +851,7 @@
   // extra - { label, onClick(cur) } a further button; tabs - the bench's tabs (js/hallui.js H.benchTabs), this screen its first;
   // cur - the class shown first
   CL.select = function (onPick, back, opts) {
+    if (G.NuClass) return G.NuClass.select(onPick, back, opts); // (a PC: js/nuiclass.js)
     opts = opts || {};
     const UI = G.ui, HU = G.Lobby && G.Lobby.active && G.HallUI, T = HU && opts.tabs; let cur = (opts.cur && CL.of(opts.cur) && opts.cur) || CL.last();
     const head = T ? HU.title('armory', 'クラス選びの台') + T.html('select') : `<h2 class="df-title${HU ? ' hs-h' : ''}">${HU ? HU.ic('armory', 'hs-big') : ''}クラスを選択</h2>`;

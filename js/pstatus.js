@@ -224,6 +224,14 @@
       invRingT -= dt; if (invRingT <= 0) { invRingT = 0.9; G.fx.ring(P.pos.clone().setY(P.pos.y + 0.1), 2.2, 0x8fe4ff, 0.6); }
     }
   }
+  // The sparkles of being beyond harm fly right round the eye: a screen comes up and stops the world, and they would hang there before its
+  // words until it is closed. Those near you are put out as such a screen comes (ui.js scrMarks)
+  PS.hush = function () {
+    const P = G.player, A = G.fx && G.fx.add; if (!A || !P || !P.pos || !(P.invulnT > 0)) return;
+    for (let i = 0; i < A.n; i++) if (Math.hypot(A.p[i * 3] - P.pos.x, A.p[i * 3 + 2] - P.pos.z) < 2.4 && Math.abs(A.p[i * 3 + 1] - P.pos.y - 1.2) < 2.6) A.life[i] = 0;
+    A.update(0);
+    if (shards) shards.visible = false;
+  };
   let invRingT = 0, invLast = 0, invMax = 0, endId = null, endTick = 0;
   PS.active = function () {
     const s = G.player.st || {};
@@ -477,7 +485,7 @@
         if (!el) {
           el = document.createElement('div'); el.className = 'pst in ' + w.cls; el.title = w.name;
           el.innerHTML = '<div class="pst-ring"><span class="pst-ic"></span><b class="pst-b"></b></div><i class="pst-t"></i><em class="pst-n"></em>';
-          el.style.setProperty('--c', w.col); el.querySelector('.pst-ic').textContent = w.icon; el.querySelector('.pst-n').textContent = w.name;
+          el.style.setProperty('--c', w.col); { const ic = el.querySelector('.pst-ic'); if (G.ui.putIc) G.ui.putIc(ic, w.icon); else ic.textContent = w.icon; } el.querySelector('.pst-n').textContent = w.name;
           host.appendChild(el); PS.els.set(w.key, el);
           setTimeout(() => el.classList.remove('in'), 400);
         }
@@ -487,7 +495,7 @@
         el.style.setProperty('--p', (w.frac * 100).toFixed(1) + '%');
         const b = el.querySelector('.pst-b'); if (b.textContent !== w.badge) { b.textContent = w.badge; b.style.display = w.badge ? '' : 'none'; }
         const nm = el.querySelector('.pst-n'); if (nm && nm.textContent !== w.name) { nm.textContent = w.name; el.title = w.name; }
-        el.querySelector('.pst-t').textContent = w.t.toFixed(1) + 's';
+        { const te = el.querySelector('.pst-t'), v = G.ui.cdText ? G.ui.cdText(w.t) : w.t.toFixed(1) + 's'; if (te.textContent !== v) te.textContent = v; }
         el.classList.toggle('low', w.frac < 0.25);
         if (host.children[i] !== el) host.insertBefore(el, host.children[i] || null);
       });

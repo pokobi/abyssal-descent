@@ -57,21 +57,21 @@
   // what each stat does (the tooltip on its name in the status / inventory screens)
   G.STAT_DESC = {
     elMastery: '属性反応のダメージが増える。値が大きいほど伸びは緩やか。',
-    elRes_fire: '炎属性の被ダメを減らす（最大70%）。',
-    elRes_water: '水属性の被ダメを減らす（最大70%）。',
-    elRes_ice: '氷属性の被ダメを減らす（最大70%）。',
-    elRes_volt: '雷属性の被ダメを減らす（最大70%）。',
-    elRes_wind: '風属性の被ダメを減らす（最大70%）。',
-    elRes_earth: '地属性の被ダメを減らす（最大70%）。',
-    elDmg_fire: '炎属性の与ダメが増える。属性反応のダメージは対象外。',
-    elDmg_water: '水属性の与ダメが増える。属性反応のダメージは対象外。',
-    elDmg_ice: '氷属性の与ダメが増える。属性反応のダメージは対象外。',
-    elDmg_volt: '雷属性の与ダメが増える。属性反応のダメージは対象外。',
-    elDmg_wind: '風属性の与ダメが増える。属性反応のダメージは対象外。',
-    elDmg_earth: '地属性の与ダメが増える。属性反応のダメージは対象外。',
+    elRes_fire: '炎属性の被ダメージを減らす（最大70%）。',
+    elRes_water: '水属性の被ダメージを減らす（最大70%）。',
+    elRes_ice: '氷属性の被ダメージを減らす（最大70%）。',
+    elRes_volt: '雷属性の被ダメージを減らす（最大70%）。',
+    elRes_wind: '風属性の被ダメージを減らす（最大70%）。',
+    elRes_earth: '地属性の被ダメージを減らす（最大70%）。',
+    elDmg_fire: '炎属性の与ダメージが増える。属性反応のダメージは対象外。',
+    elDmg_water: '水属性の与ダメージが増える。属性反応のダメージは対象外。',
+    elDmg_ice: '氷属性の与ダメージが増える。属性反応のダメージは対象外。',
+    elDmg_volt: '雷属性の与ダメージが増える。属性反応のダメージは対象外。',
+    elDmg_wind: '風属性の与ダメージが増える。属性反応のダメージは対象外。',
+    elDmg_earth: '地属性の与ダメージが増える。属性反応のダメージは対象外。',
     maxHp: 'HPの上限。',
-    armor: '被ダメを割合で減らす（最大85%）。',
-    dmg: '銃・近接・スキル・爆発の与ダメが増える。',
+    armor: '被ダメージを割合で減らす（最大85%）。',
+    dmg: '銃・近接・スキル・爆発の与ダメージが増える。',
     fireRate: '銃の連射速度。近接武器の連撃間隔にも半分だけ効く。',
     reloadSpeed: 'リロード速度。',
     critChance: '会心の発生率。',
@@ -82,13 +82,13 @@
     flaskTime: '薬瓶を1回飲む時間の増減。マイナスほど速い。',
     cdr: 'スキルのクールタイムを短縮（最大60%）。アルティメットには半分だけ効く。',
     coinMul: 'コイン獲得量が増える。',
-    skillDmg: 'スキル・アルティメットの与ダメが増える。',
-    explosionDmg: '投擲物・爆発する弾・地雷の与ダメが増える。',
-    defense: '防具の防御力。防御力100で被ダメ半分。',
+    skillDmg: 'スキル・アルティメットの与ダメージが増える。',
+    explosionDmg: '投擲物・爆発する弾・地雷の与ダメージが増える。',
+    defense: '防具の防御力。防御力100で被ダメージ半分。',
     weight: '防具の重さ。重いほど移動速度が低下する。布の防具は重さ0。',
     shieldDmg: '敵のシールドへのダメージが増える。',
-    defIgnore: '敵の防御を無視する割合。防御ダウンと合わせて最大100%。100%で与ダメ+100%。',
-    defIgnoreGun: '銃の攻撃だけにかかる防御無視。防御ダウンと合わせて最大100%。100%で与ダメ+100%。',
+    defIgnore: '敵の防御を無視する割合。防御ダウンと合わせて最大100%。100%で与ダメージ+100%。',
+    defIgnoreGun: '銃の攻撃だけにかかる防御無視。防御ダウンと合わせて最大100%。100%で与ダメージ+100%。',
     maxJumps: '空中を含めて連続でジャンプできる回数。',
     grappleRange: 'グラップルが届く距離。',
     luck: 'レアリティの高いアイテムが出やすくなる。',
@@ -96,10 +96,10 @@
   G.statTip = (k) => { const n = G.STAT_NAMES[k], d = G.STAT_DESC[k]; return n && d ? `data-tip="${('<b>' + n[0] + ' ' + n[1] + '</b><br>' + d + (k === 'elMastery' && G.Elem && G.Elem.masteryTip ? G.Elem.masteryTip() : '')).replace(/"/g, '&quot;')}"` : ''; };
   G.STAT_NAMES = {
     elMastery: ['🔮', '属性熟練', 'n'], elRes_fire: ['🔥', '炎耐性', 'p'], elRes_water: ['💧', '水耐性', 'p'], elRes_ice: ['❄️', '氷耐性', 'p'], elRes_volt: ['⚡', '雷耐性', 'p'], elRes_wind: ['🌪️', '風耐性', 'p'], elRes_earth: ['🪨', '地耐性', 'p'],
-    elDmg_fire: ['🔥', '炎属性ダメ', 'p'], elDmg_water: ['💧', '水属性ダメ', 'p'], elDmg_ice: ['❄️', '氷属性ダメ', 'p'], elDmg_volt: ['⚡', '雷属性ダメ', 'p'], elDmg_wind: ['🌪️', '風属性ダメ', 'p'], elDmg_earth: ['🪨', '地属性ダメ', 'p'],
-    maxHp: ['❤️', '最大HP', 'n'], armor: ['🛡️', '被ダメ軽減', 'p'], dmg: ['💪', '与ダメ', 'p'], fireRate: ['🔁', '連射', 'p'], reloadSpeed: ['♻️', 'リロード', 'p'],
-    critChance: ['💢', '会心率', 'p'], critMul: ['💥', '会心ダメージ', 'cd'], headMul: ['🎯', 'HS倍率', 'p'], moveSpeed: ['👟', '移動', 'p'], hpRegen: ['💚', '再生/秒', 'n'], flaskTime: ['🧪', '薬瓶を飲む時間', 'p'],
-    cdr: ['⏳', 'CT短縮', 'p'], coinMul: ['🪙', 'コイン獲得', 'p'], skillDmg: ['🔮', 'スキル', 'p'],
+    elDmg_fire: ['🔥', '炎属性ダメージ', 'p'], elDmg_water: ['💧', '水属性ダメージ', 'p'], elDmg_ice: ['❄️', '氷属性ダメージ', 'p'], elDmg_volt: ['⚡', '雷属性ダメージ', 'p'], elDmg_wind: ['🌪️', '風属性ダメージ', 'p'], elDmg_earth: ['🪨', '地属性ダメージ', 'p'],
+    maxHp: ['❤️', '最大HP', 'n'], armor: ['🛡️', '被ダメージ軽減', 'p'], dmg: ['💪', '与ダメージ', 'p'], fireRate: ['🔁', '連射', 'p'], reloadSpeed: ['♻️', 'リロード', 'p'],
+    critChance: ['💢', '会心率', 'p'], critMul: ['💥', '会心ダメージ', 'cd'], headMul: ['🎯', 'ヘッドショット倍率', 'p'], moveSpeed: ['👟', '移動', 'p'], hpRegen: ['💚', '再生/秒', 'n'], flaskTime: ['🧪', '薬瓶を飲む時間', 'p'],
+    cdr: ['⏳', 'クールタイム短縮', 'p'], coinMul: ['🪙', 'コイン獲得', 'p'], skillDmg: ['🔮', 'スキル', 'p'],
     explosionDmg: ['💣', '爆発', 'p'], defense: ['🛡️', '防御力', 'n'], weight: ['⚖️', '重さ', 'n'], shieldDmg: ['🔨', '対シールド', 'p'], defIgnore: ['⛏️', '防御無視', 'p'], defIgnoreGun: ['🎯', '防御無視（銃）', 'p'], maxJumps: ['🪽', 'ジャンプ回数', 'n'], grappleRange: ['⚓', 'グラップル射程', 'n'], luck: ['🍀', '幸運', 'p'],
   };
 
@@ -460,7 +460,7 @@
         if (this.pos.y - below > 1.3 || below === -Infinity) {
           // (the press is the drive's: with crouch as a toggle it left you crouched after landing)
           if (this.pileReady() && !this.duelLock) { this.startPile(); if (S.crouchToggle) wantCrouch = this.crouchToggle = false; }
-          else { G.ui.toastSmall(`🔨 パイルドライバー CT ${this.pileCd.toFixed(1)}秒`); G.sfx.ui('deny'); }
+          else { G.ui.toastSmall(`🔨 パイルドライバー クールタイム ${this.pileCd.toFixed(1)}秒`); G.sfx.ui('deny'); }
         }
       }
 

@@ -98,7 +98,7 @@ const SHOTS = process.env.SHOTS || '';
     await step('move', "kd('KeyW'); await key('ShiftLeft'); await wait(1600); ku('KeyW'); await key('Space'); await wait(700); await key('KeyC', 200);");
 
     // ---- the class: the bench marked, its screen opened, its parts taught on the card lent into the screen, closed: done
-    const ovl = "const c = document.getElementById('guide').getBoundingClientRect(), hit = []; for (const sel of ['.cls-list', '.cls-detail', '#cls-go', '#cls-back']) { const e = document.querySelector('#screens ' + sel); if (!e) { hit.push('no ' + sel); continue; } const r = e.getBoundingClientRect(); if (r.left < c.right - 1 && r.right > c.left + 1 && r.top < c.bottom - 1 && r.bottom > c.top + 1) hit.push(sel); }";
+    const ovl = "const c = document.getElementById('guide').getBoundingClientRect(), hit = []; for (const sel of [':is(.cls-list, .nc-list)', ':is(.cls-detail, .nc-detail)', '#cls-go', '#cls-back']) { const e = document.querySelector('#screens ' + sel); if (!e) { hit.push('no ' + sel); continue; } const r = e.getBoundingClientRect(); if (r.left < c.right - 1 && r.right > c.left + 1 && r.top < c.bottom - 1 && r.bottom > c.top + 1) hit.push(sel); }";
     const litOf = "[...document.querySelectorAll('#screens .gd-lit')].map((e) => e.id || e.className.split(' ')[0])";
     await p.gameFor(0.3);
     const cb0 = await J("const m = document.getElementById('guide-mk'); return { s: gs().step, card: card(), mk: !!(m && m.classList.contains('on')), mtxt: m ? m.textContent : '' };");
@@ -115,17 +115,17 @@ const SHOTS = process.env.SHOTS || '';
     check(an && atx.includes('クラス選びの台'), 'near the bench: its note, once ' + atx);
     await shot(p, 'progress_guide_08_station_note');
     await p.eval("G.Lobby.open('armory'); 1");
-    await p.until("!!document.querySelector('#screens .cls-model > #guide.on')", 8000).catch(() => {});
+    await p.until("!!document.querySelector('#screens .nc-model > #guide.on')", 8000).catch(() => {});
     const cb2 = await J(ovl + ` return { t: gs().tour, txt: card(), lit: ${litOf}, hit, state: G.game.state, w: Math.round(c.width) };`);
-    check(cb2.t && cb2.t.i === 0 && /クラスの選択/.test(cb2.txt) && cb2.lit.includes('cls-list') && cb2.lit.includes('cls-go'), 'the screen opened: its first part taught on the card, the list and the button lit ' + JSON.stringify(cb2));
+    check(cb2.t && cb2.t.i === 0 && /クラスの選択/.test(cb2.txt) && cb2.lit.includes('nc-list') && cb2.lit.includes('cls-go'), 'the screen opened: its first part taught on the card, the list and the button lit ' + JSON.stringify(cb2));
     check(!cb2.hit.length && cb2.w >= 200, 'the card in the figure pane: over none of the list, the details nor the buttons ' + JSON.stringify(cb2));
     await sleep(500); await shot(p, 'progress_guide_02c_class_screen');
     // (the screen still works under it: another class shown)
-    await p.eval("[...document.querySelectorAll('#screens .cls-item')].find((b) => !b.classList.contains('on')).click(); 1"); await sleep(200);
-    check(await p.eval("!!document.querySelector('#screens .cls-model > #guide.on') && document.querySelector('#screens .cls-list').classList.contains('gd-lit')"), 'another class picked in the list: the card and the light stay');
+    await p.eval("[...document.querySelectorAll('#screens .nc-list .nu-row')].find((b) => !b.classList.contains('on')).click(); 1"); await sleep(200);
+    check(await p.eval("!!document.querySelector('#screens .nc-model > #guide.on') && document.querySelector('#screens .nc-list').classList.contains('gd-lit')"), 'another class picked in the list: the card and the light stay');
     await p.eval("document.querySelector('#guide button[data-a=\"next\"]').click(); 1"); await sleep(200);
     const cb3 = await J(`return { t: gs().tour, txt: card(), lit: ${litOf} };`);
-    check(cb3.t && cb3.t.i === 1 && /固有効果/.test(cb3.txt) && /秘伝/.test(cb3.txt) && cb3.lit.join() === 'cls-detail', 'next: the details lit, what differs by class ' + JSON.stringify(cb3));
+    check(cb3.t && cb3.t.i === 1 && /固有効果/.test(cb3.txt) && /秘伝/.test(cb3.txt) && cb3.lit.join() === 'nc-detail', 'next: the details lit, what differs by class ' + JSON.stringify(cb3));
     await shot(p, 'progress_guide_02d_class_detail');
     await p.eval("document.querySelector('#guide button[data-a=\"next\"]').click(); 1"); await sleep(200);
     const cb4 = await J(`return { t: gs().tour, txt: card(), lit: ${litOf}, last: (document.querySelector('#guide button[data-a="next"]') || {}).textContent };`);
@@ -255,8 +255,8 @@ const SHOTS = process.env.SHOTS || '';
     await untilG('G.game.areaCleared', 30);
     await untilG("G.save.data.guide.seen.f_clear", 15);
     // (the boon: chosen)
-    await untilG("!!document.querySelector('#screens .card')", 15);
-    await p.eval("(() => { const c = document.querySelector('#screens .card'); if (c) c.click(); return 1; })()"); await sleep(600);
+    await untilG("!!document.querySelector('#screens :is(.card, .nu-card)')", 15);
+    await p.eval("(() => { const c = document.querySelector('#screens :is(.card, .nu-card)'); if (c) { c.click(); c.click(); }; return 1; })()"); await sleep(600);
     await p.eval("(() => { const b = document.querySelector('#screens .btn.primary, #screens #b-ok'); if (b) b.click(); return 1; })()"); await sleep(300);
     await p.eval('play()');
     // (the gates: in view - brought within 20 m of the nearest open one (a wide field's gates lie farther than the stop looks: guide.js
@@ -277,20 +277,19 @@ const SHOTS = process.env.SHOTS || '';
     await p.eval("G.ui.clearScreen(); G.game.toTitle(); G.Lobby.enter(); play()"); await p.gameFor(0.4);
     check(!/\d+ \/ \d+/.test(await p.eval('card()')), 'back in the hall after the lift: no goal card');
     await p.eval("G.Lobby.open('training'); 1"); await sleep(300);
-    const m1 = await J("return [...document.querySelectorAll('#screens .hs-opt')].map((c) => c.textContent.trim().slice(0, 14));");
-    check(m1.some((t) => /最初から/.test(t)) && m1.some((t) => /操作の一覧/.test(t)), 'the 手引き station: again from the start, the list of controls ' + JSON.stringify(m1));
-    const m1h = await J("const h = document.querySelector('#screens h2.hs-h'), b = document.querySelector('#screens #hs-back'); return { svg: !!(h && h.querySelector('svg')), word: b ? b.textContent.trim() : '', esc: !!(b && b.hasAttribute('data-esc')), emoji: /[\\u{1F300}-\\u{1FAFF}\\u2600-\\u27BF]/u.test(document.getElementById('screens').textContent) };");
-    check(m1h.svg && /閉じる/.test(m1h.word) && m1h.esc && !m1h.emoji, 'its screen in the hall\'s manner: the line drawing in the heading, one 閉じる at the foot (Esc), no emoji ' + JSON.stringify(m1h));
+    const m1 = await J("return [...document.querySelectorAll('#screens .nz-tp, #screens #nz-again')].map((c) => c.textContent.trim().slice(0, 14));");
+    check(m1.some((t) => /最初から/.test(t)) && m1.some((t) => /動く/.test(t)) && m1.length > 5, 'the 手引き station: again from the start, the list of controls ' + JSON.stringify(m1));
+    const m1h = await J("const h = document.querySelector('#screens .nu-ttl'), b = document.querySelector('#screens :is([data-esc], #h-back)'); return { svg: !!h && /手引き/.test(h.textContent), word: b ? b.textContent.trim() : '', esc: !!b, emoji: /[\\u{1F300}-\\u{1FAFF}\\u2600-\\u27BF]/u.test(document.getElementById('screens').textContent) };");
+    check(m1h.svg && /閉じる/.test(m1h.word) && m1h.esc && !m1h.emoji, 'its screen in the PC\'s manner: its name at the head, one 閉じる at the foot (Esc), no emoji ' + JSON.stringify(m1h));
     await shot(p, 'progress_guide_15_station_menu');
-    await p.eval("[...document.querySelectorAll('#screens .hs-opt')].find((c) => /操作の一覧/.test(c.textContent)).click(); 1"); await sleep(250);
-    await p.eval("[...document.querySelectorAll('#screens .hs-opt')].find((c) => /動く/.test(c.textContent)).click(); 1"); await sleep(250);
+    await p.eval("[...document.querySelectorAll('#screens .nz-tp')].find((c) => /動く/.test(c.textContent)).click(); 1"); await sleep(250);
     const m2 = await p.eval("document.getElementById('screens').textContent");
     check(/グラップル/.test(m2) && /パイルドライバー/.test(m2), 'a page of the list: what each thing does');
-    check(/戻る/.test(await p.eval("document.querySelector('#screens #hs-back').textContent")), 'a page: its button goes 戻る (back to the list)');
+    check(await p.eval("document.querySelectorAll('#screens .nz-tp').length > 5 && document.querySelectorAll('#screens .nz-tp.on').length === 1"), 'the list stays beside the page, the one open marked');
     await p.eval("G.Lobby.closeUI(); G.Lobby.open('training'); 1"); await sleep(250);
     // (the station's menu waited for: drawn a moment late on a busy machine, its option was looked for before it was there)
-    await p.until("[...document.querySelectorAll('#screens .hs-opt')].some((c) => /最初から/.test(c.textContent))", 8000).catch(() => {});
-    await p.eval("[...document.querySelectorAll('#screens .hs-opt')].find((c) => /最初から/.test(c.textContent)).click(); play()"); await p.gameFor(0.4);
+    await p.until("!!document.querySelector('#screens #nz-again')", 8000).catch(() => {});
+    await p.eval("document.querySelector('#screens #nz-again').click(); play()"); await p.gameFor(0.4);
     const g1 = await J('return { s: gs(), seen: Object.keys(G.save.data.guide.seen).length, fight: G.save.data.guide.fight };');
     check(g1.s.step === 'look' && !g1.s.end && g1.seen === 0 && g1.fight === false, 'again from the start: the first goal, the notes and the fight\'s hints forgotten ' + JSON.stringify(g1));
 

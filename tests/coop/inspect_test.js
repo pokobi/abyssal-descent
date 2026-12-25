@@ -23,8 +23,8 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
   // Here each page is a player of its own: it keeps what it has in hand)
   if (G.Lobby) G.Lobby.redeal = () => {};
   window.play =() => { if (G.game.state !== 'playing') { G.ui.clearScreen(); G.game.state = 'playing'; } return 1; };
-  window.ovText = () => { const o = document.getElementById('status-overlay'); return o && !o.classList.contains('hidden') ? o.textContent.replace(/\\s+/g, ' ') : ''; };
-  window.card = (c) => { const e = document.querySelector('.fr-card[data-c="' + c + '"]'); return e ? e.textContent.replace(/\\s+/g, ' ') : ''; };
+  window.ovText = () => { const s = document.querySelector('#screens .insp-hold .nm'); if (s) { const d = document.createElement('div'); d.innerHTML = [...s.querySelectorAll('[data-tip]')].map((e) => e.dataset.tip).join(' '); return (s.textContent + ' ' + d.textContent).replace(/\\s+/g, ' '); } /* (a PC: what is told of a thing pointed at counts too) */ const o = document.getElementById('status-overlay'); return o && !o.classList.contains('hidden') ? o.textContent.replace(/\\s+/g, ' ') : ''; };
+  window.card = (c) => { const e = document.querySelector('.nf-row[data-c="' + c + '"]'); return e ? e.textContent.replace(/\\s+/g, ' ') : ''; };
   // (what a snapshot says, as the ids the other side should see)
   window.ids = (d) => d ? JSON.stringify({ k: d.k, w: d.w.map((x) => x[0] + '|' + x[1].join(',')), m: d.m && d.m[0], a: d.a.map((x) => x ? x[0] + '|' + x[1].map((e) => e[0] + ':' + e[1]).join(',') : '-'), s: d.s.map((x) => x ? x[0] + ':' + x[1] : '-') }) : '';
   window.seen = (o) => o ? JSON.stringify({ k: o.k, w: o.w.map((x) => x.def.id + '|' + Object.keys(G.ATT_SLOTS).map((sl) => x.atts[sl]).filter(Boolean).join(',')), m: o.m && o.m.def.id, a: o.a.map((x) => x ? x.id + '|' + x.ench.map((e) => e.id + ':' + e.v).join(',') : '-'), s: o.s.map((x) => x ? x.def.id + ':' + x.lv : '-') }) : '';
@@ -79,7 +79,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     const want1 = await b.eval('ids(G.Coop.Inspect.snap())'), got1 = await a.eval('seen(G.Coop.Inspect.last)');
     check(want1 && want1 === got1, 'the hall: A asked from the list sees B\'s own equipment (class, guns and parts, melee, armour and enchantments, skills and levels) ' + got1.slice(0, 300));
     const t1 = await a.eval('ovText()'), names1 = await J(b, "const P = G.player; return { w: P.weapons.map((w) => w.def.name), a: Object.values(P.equip).filter(Boolean).map((it) => G.ARMOR_BY_ID[it.id].name), c: G.Classes.of(P.cls).name, u: P.skills[0].def.name };");
-    check(names1.w.every((n) => t1.includes(n)) && names1.a.every((n) => t1.includes(n)) && t1.includes(names1.c) && t1.includes(names1.u) && /アルティメット/.test(t1) && /ベニ の装備/.test(t1), 'the sheet names them: guns, armour, class, the ultimate ' + JSON.stringify(names1));
+    check(names1.w.every((n) => t1.includes(n)) && names1.a.every((n) => t1.includes(n)) && t1.includes(names1.c) && t1.includes(names1.u) && /アルティメット/.test(t1) && /仲間の装備/.test(t1) && /ベニ/.test(t1), 'the sheet names them: guns, armour, class, the ultimate ' + JSON.stringify(names1));
     check(t1.includes(await a.eval("G.traitInfo(G.WEAPON_BY_ID.s_swarm).desc")) && /75%/.test(t1), 'a gun\'s trait is told with its own numbers (蜂の巣: 75%, 4 bounces)');
     check(!/ビルド|ULT\b/.test(t1) && await a.eval("G.game.state === 'modal'"), 'no 「ビルド」 or a shortened アルティメット on it; the hall held under it as its stations hold it');
     await shot(a, 'progress_1_inspect_hall_pc.png');
@@ -153,7 +153,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     for (const p of [a, b]) await p.eval('G.game.dev = { god: true, speed: 1 }; play()');
     await a.eval('dress(); 1');
     await b.eval('G.game.state = "paused"; G.ui.pause(); 1');
-    check(await b.eval("!!document.querySelector('#insp-pz [data-insp=\"1\"]') && /アオ の装備を見る/.test(document.getElementById('insp-pz').textContent)"), 'the pause menu in a run: a button for each team-mate (アオ の装備を見る)');
+    check(await b.eval("!!document.querySelector('#insp-pz [data-insp=\"1\"]') && /仲間の装備[\\s\\S]*アオ/.test(document.getElementById('insp-pz').textContent)"), 'the pause menu in a run: a button for each team-mate (アオ の装備を見る)');
     await b.eval("G.Coop.Inspect.last = null; document.querySelector('#insp-pz [data-insp=\"1\"]').click(); 1");
     await b.until('!!G.Coop.Inspect.last', 8000).catch(() => {});
     check(await b.eval('seen(G.Coop.Inspect.last)') === await a.eval('ids(G.Coop.Inspect.snap())'), 'the host asks a guest in a run: the guest\'s own equipment');

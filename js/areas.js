@@ -72,7 +72,7 @@
     g.font = '86px "Segoe UI Emoji","Noto Color Emoji",sans-serif'; if (G.Icons && G.Icons.split(t.icon).some((q) => typeof q !== 'string')) G.Icons.fillText(g, t.icon, 256, 70, { iconScale: 1.05 }); else g.fillText(t.icon, 256, 70);
     g.font = '900 44px "Noto Sans JP",sans-serif'; g.fillStyle = t.color; g.fillText(t.name, 256, 140);
     g.font = '500 24px "Noto Sans JP",sans-serif'; g.fillStyle = '#e8dcc4'; g.fillText(t.hint, 256, 186);
-    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.userData.sign = 1;
     return tex;
   }
   // The face of each kind of gate's sign is the same every time: drawn once a session and shared by every sign of that kind (drawn at
@@ -632,7 +632,7 @@
         const top = (it) => (it.ench || []).some((e) => { const E = G.ENCHANT_BY_ID[e.id]; return E && e.v < hi(it, E); });
         const worn = G.ARMOR_SLOTS.map((S) => P.equip && P.equip[S.id]).filter((it) => it && G.ARMOR_BY_ID[it.id] && !it.broken && top(it));
         if (!worn.length) return [{ icon: '⚒️', label: '鍛えてもらう', sub: '鍛え直せる防具を装備していない', disabled: true, run: () => {} }];
-        return worn.map((it) => { const d = G.ARMOR_BY_ID[it.id]; return { icon: G.armorIcon(d), label: `${d.name} を鍛えてもらう`, sub: `エンチャントの値が全て最大になる（${it.ench.map((e) => U.esc(G.enchantText(e))).join('・')}） ／ ランダムな呪い`,
+        return worn.map((it) => { const d = G.ARMOR_BY_ID[it.id]; return { icon: G.NuShop ? d.icon : G.armorIcon(d), label: `${d.name} を鍛えてもらう`, sub: `エンチャントの値が全て最大になる（${it.ench.map((e) => U.esc(G.enchantText(e))).join('・')}） ／ ランダムな呪い`,
           run: () => { for (const e of it.ench) { const E = G.ENCHANT_BY_ID[e.id]; if (E && e.v < hi(it, E)) e.v = hi(it, E); } P.recalc(); G.ui.toast(`⚒️ ${d.name} を鍛え直した`, 'good'); return { got: AR.addCurse() }; } }; }); } },
     { id: 'peddler', npc: '怪しい行商人', icon: '🎁', text: '「中身は開けてのお楽しみさ。損はさせない…たぶんね」',
       opts: () => [{ icon: '🎁', label: `謎の箱を買う（${cost(160)}🪙）`, sub: GM.run.bx ? '前の箱のスキルが未選択' : '武器／スキル／アイテム／呪い のどれか', disabled: GM.run.coins < cost(160) || !!GM.run.bx, run: () => {
@@ -670,7 +670,7 @@
     { id: 'veteran', npc: '老兵', icon: '🪖', text: '「その技…まだ甘い。稽古をつけてやる」',
       opts: () => [{ icon: '🔨', label: '稽古を受ける', sub: 'HP30を失う → スキル・アルティメットの強化を1つ選ぶ', run: () => { P.hp = Math.max(1, P.hp - 30); return { boon: 'pile' }; } }] },
     { id: 'bard', npc: '吟遊詩人', icon: '🪕', text: '「一曲いかが？ 次の戦いで力が湧くよ」',
-      opts: () => [{ icon: '🎵', label: `歌を聴く（${cost(60)}🪙）`, sub: '120秒間 与ダメ+25%・移動速度+10%', disabled: GM.run.coins < cost(60), run: () => { GM.run.coins -= cost(60); G.combat.temp('bard', 120, { dmg: 0.25, moveSpeed: 0.1 }, '🪕', undefined, 'event'); } }] }, // (its time stands still in here: it is for the fight to come)
+      opts: () => [{ icon: '🎵', label: `歌を聴く（${cost(60)}🪙）`, sub: '120秒間 与ダメージ+25%・移動速度+10%', disabled: GM.run.coins < cost(60), run: () => { GM.run.coins -= cost(60); G.combat.temp('bard', 120, { dmg: 0.25, moveSpeed: 0.1 }, '🪕', undefined, 'event'); } }] }, // (its time stands still in here: it is for the fight to come)
     { id: 'cartographer', npc: '地図描き', icon: '🗺️', text: '「この先に隠し宝がある。地図、要るかい？」',
       opts: () => [{ icon: '🗺️', label: `地図を買う（${cost(70)}🪙）`, sub: 'この場に宝箱が出現する', disabled: GM.run.coins < cost(70), run: () => { GM.run.coins -= cost(70); GM.spawnChestNear(1, undefined, true); } }] },
   ];
@@ -896,7 +896,7 @@
     });
     const mat = (x) => { const r = RAR_BY_TIER[x.tier] || 'common'; return `<div class="si-stat"><span>${x.d.icon} ${U.esc(x.d.name)}</span><b style="color:${G.ui.R(r)}">${G.RARITY[r].name}</b></div>`; };
     const side = a && b ? `<h3 style="margin-top:0">⚗️ 練成の素材</h3>${mat(a)}${mat(b)}<div style="margin-top:10px;font-size:12px;color:var(--dim);line-height:1.6">${desc}</div>` : '';
-    G.ui.cardSelect(wrap, { title: 'TRANSMUTATION', sub: title, side });
+    G.ui.cardSelect(wrap, { title: 'TRANSMUTATION', sub: title, side, mats: a && b ? [a, b] : null });
   }
   // a ミシック pair's remake: how many things other than the two materials it could give, from the pools alchOpenResult draws on. None
   // (妖精の小瓶 with 金剛砥石, the two consumables of that rarity) and the pair cannot be chosen. Valuables always
@@ -1041,7 +1041,7 @@
     const opts = [];
     for (const c of q.o || []) {
       const K = KIND[c.k], d = K && alchDef(c); if (!d) continue;
-      opts.push({ icon: K.icon ? K.icon(d) : d.icon, label: `${any ? K.name : ''}${d.name}（${G.RARITY[d.rarity].name}）`, sub: K.sub(d, c), onPick: () => {
+      opts.push({ icon: K.icon ? K.icon(d) : d.icon, label: `${any ? K.name : ''}${d.name}（${G.RARITY[d.rarity].name}）`, sub: K.sub(d, c), d, inst: c.k === 'armor' ? { id: d.id, ench: c.e, main: c.m } : undefined, dur: K === KIND.gun || K === KIND.melee ? dur : undefined, onPick: () => {
         if (GM.run !== run || run.alch !== q) return; // (picked from already)
         run.alch = null;
         K.give(d, c); G.ui.refreshItems();
@@ -1080,6 +1080,7 @@
         }
       }
     }
+    if (G.NuShop) return G.NuShop.alchemy({ items, pair: pairableUids, left, max: ALCH_MAX, cats: ALCH_CATS, dead: alchDead, result: alchOpenResult, keep: keepState });
     let tab = keepState ? keepState.tab : 'all';
     let sel = keepState && keepState.selUids ? keepState.selUids.map((u) => items.find((x) => x.uid === u)).filter(Boolean) : [];
     const dots = Array.from({ length: ALCH_MAX }, (_, i) => `<i class="alch-dot ${i < left ? 'on' : 'off'}"></i>`).join('');
@@ -1256,8 +1257,9 @@
   AR.talk = function (it) {
     AR._alchIt = it;
     const ev = it.ev, shared = AR.isFolk(it) && AR.shared();
+    if (ev.raise && G.NuShop) return ev.raise(() => { if (it.model && it.model.act) it.model.act('deal'); });
     const opts = ev.opts();
-    const choices = opts.map((o) => ({ icon: o.icon, label: o.label, sub: o.sub || '', disabled: o.disabled, onPick: () => {
+    const choices = opts.map((o) => ({ icon: o.icon, label: o.label, sub: o.sub || '', disabled: o.disabled, nums: o.nums, brief: o.brief, terms: o.terms, onPick: () => {
       if (o.disabled) { G.sfx.ui('error'); return; }
       if (!ev.repeat) it.used = true;
       if (ev.repeat && it.model && it.model.act) it.model.act('deal');
@@ -1274,7 +1276,7 @@
     // (a one-off meeting offers leaving as one of its choices; a counter you come back to - a shop, the bank, the stele - is left by
     // its cancel button alone)
     if (!ev.repeat) choices.push({ icon: '🚶', label: '立ち去る', sub: '何もしない', out: true, onPick: () => {} });
-    GM.modal(`${ev.icon} ${ev.npc}`, ev.text.replace(/\n/g, '<br>'), choices, { coins: !!ev.repeat, pick: !ev.repeat || !!ev.pick });
+    GM.modal(`${ev.icon} ${ev.npc}`, ev.text.replace(/\n/g, '<br>'), choices, { coins: !!ev.repeat, pick: !ev.repeat || !!ev.pick, note: AR.folkLeft && shared ? AR.folkLeft() : '' });
   };
 
   // ---------------- shrine / forge ----------------

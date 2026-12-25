@@ -12,7 +12,7 @@ const PORT = +process.env.COOP_PORT || 9957;
 const MUTE = "try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.volume = 0; } catch (e) {} 1";
 const OFF = 'G.renderer.render = (s, c) => { if (c && c.updateMatrixWorld) c.updateMatrixWorld(); }; G.renderer.compile = () => {}; G.Warm = null; 1';
 // a page kept in play (a choice of boons answered; a talk, a shop and a swap left alone), nothing about it hurt but by the test
-const KEEP = "clearInterval(window.__keep); window.__keep = setInterval(() => { const GM = G.game; if (GM.state === 'buff') { const c = document.querySelector('#screens .card'); if (c) c.click(); } else if (GM.state === 'paused' || GM.state === 'resuming') { G.ui.clearScreen(); GM.state = 'playing'; } if (!window.__hurt) G.player.invulnT = 1; }, 150);"
+const KEEP = "clearInterval(window.__keep); window.__keep = setInterval(() => { const GM = G.game; if (GM.state === 'buff') { const c = document.querySelector('#screens :is(.card, .nu-card)'); if (c) { c.click(); c.click(); }; } else if (GM.state === 'paused' || GM.state === 'resuming') { G.ui.clearScreen(); GM.state = 'playing'; } if (!window.__hurt) G.player.invulnT = 1; }, 150);"
   // the line cut from here on, whatever the page still says (the goodbye of a closing page too), once the turn now under way is over
   + " window.__cut = async () => { for (let i = 0; i < 12; i++) await null; const n = G.Coop.net; if (!n.__s) n.__s = n.send; n.send = () => {}; }; window.__uncut = () => { const n = G.Coop.net; if (n.__s) { n.send = n.__s; n.__s = null; } }; 1";
 (async () => {
@@ -61,29 +61,29 @@ const KEEP = "clearInterval(window.__keep); window.__keep = setInterval(() => { 
     const stand = (pg) => pg.eval("(() => { const P = G.player, q = G.world.folk[0].pos, y = P.pos.y; clearInterval(window.__pin); window.__pin = setInterval(() => { P.pos.x = q.x; P.pos.z = q.z + 1.3; P.vel.set(0, 0, 0); }, 50); P.pos.set(q.x, y, q.z + 1.3); })(); 1");
     const talk = async (pg) => { await stand(pg); await sleep(400); for (let k = 0; k < 6; k++) { if (await pg.eval("G.game.state === 'playing'")) await pg.eval('G.Areas.runEvent(G.world.folk[0]); 1'); if (await pg.until("G.game.state === 'modal'", 1500).catch(() => 0)) return true; } return false; };
     // (the draw of the box held to a skill: 0.3)
-    const box = (pg) => pg.eval("(() => { const c = [...document.querySelectorAll('#screens .choice')].find((x) => x.textContent.includes('謎の箱')); if (!c) return false; const r = G.Areas.boxRnd; G.Areas.boxRnd = () => () => 0.3; try { c.click(); } finally { G.Areas.boxRnd = r; } return true; })()");
+    const box = (pg) => pg.eval("(() => { const c = [...document.querySelectorAll('#screens .choice')].find((x) => x.textContent.includes('謎の箱')); if (!c) return false; const r = G.Areas.boxRnd; G.Areas.boxRnd = () => () => 0.3; try { c.click(); if (c.classList.contains('on')) c.click(); } finally { G.Areas.boxRnd = r; } return true; })()");
     await peddler();
     await a.eval("(() => { const P = G.player; for (const s of G.SKILLS) { const i = P.freeSkill(); if (!i) break; if (!s.ult && !P.skills.some((x) => x && x.id === s.id)) P.skills[i] = G.abilities.makeSlot(s.id); } G.game.run.coins = 5000; })(); 1");
     await sleep(900);
     const sk0 = await a.eval('JSON.stringify(G.player.skills.map((s) => s && s.id))');
     check((await kept()).coins === 5000, 'before the box the host has the 5000 coins');
     check(await talk(a) && await box(a), 'the box is bought');
-    check(!!(await a.until("document.querySelector('#screens .skp')", 4000).catch(() => 0)), 'every slot full: which skill to give up is asked');
+    check(!!(await a.until("document.querySelector('#screens :is(.skp, [data-sig=pick-swap])')", 4000).catch(() => 0)), 'every slot full: which skill to give up is asked');
     await sleep(1500);
-    const NM = "(document.querySelector('#screens .skp-new .nm') || {}).textContent || ''", nm1 = await a.eval(NM);
+    const NM = "(document.querySelector('#screens :is(.skp-new .nm, [data-sig=pick-swap] .np-new .nu-name)') || {}).textContent || ''", nm1 = await a.eval(NM);
     const k1 = await kept(), c1 = await coins(a);
     check(c1 < 5000 && k1.coins === c1, `paid and not chosen: ${c1} carried, the host keeps ${k1.coins}`);
     await back(); await peddler();
-    const up = !!(await a.until("document.querySelector('#screens .skp-slot')", 15000).catch(() => 0));
+    const up = !!(await a.until("document.querySelector('#screens :is(.skp-slot, [data-sig=pick-swap] .nu-card:not(.np-new))')", 15000).catch(() => 0));
     check(up && nm1 && await a.eval(NM) === nm1 && await coins(a) === c1 && await a.eval('JSON.stringify(G.player.skills.map((s) => s && s.id))') === sk0, `cut on that screen and back: asked again for the same (${nm1} / ${await a.eval(NM)}), ${await coins(a)} coins, the same skills`);
     await a.eval("document.querySelector('#screens #c-cancel').click(); 1"); await sleep(900);
     check(await coins(a) === 5000 && (await kept()).coins === 5000 && !(await a.eval('!!G.game.run.bx')) && !(await h.eval('!!G.world.folk[0].used')), `handed back: ${await coins(a)} coins, its seller there still`);
     // (what is asked is gone from the screen with the talk - down, the others gone on -, and comes up again by itself)
-    check(await talk(a) && await box(a) && !!(await a.until("document.querySelector('#screens .skp-slot')", 4000).catch(() => 0)) && await a.eval(NM) === nm1, 'the box again: the same skill');
+    check(await talk(a) && await box(a) && !!(await a.until("document.querySelector('#screens :is(.skp-slot, [data-sig=pick-swap] .nu-card:not(.np-new))')", 4000).catch(() => 0)) && await a.eval(NM) === nm1, 'the box again: the same skill');
     await a.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
-    check(!!(await a.until("document.querySelector('#screens .skp-slot')", 6000).catch(() => 0)) && await a.eval(NM) === nm1 && await coins(a) === c1, 'its screen taken away unanswered: up again, the price paid once');
+    check(!!(await a.until("document.querySelector('#screens :is(.skp-slot, [data-sig=pick-swap] .nu-card:not(.np-new))')", 6000).catch(() => 0)) && await a.eval(NM) === nm1 && await coins(a) === c1, 'its screen taken away unanswered: up again, the price paid once');
     await sleep(700);
-    await a.eval("document.querySelector('#screens .skp-slot').click(); 1"); await sleep(1000);
+    await a.eval("(() => { const c = document.querySelector('#screens :is(.skp-slot, [data-sig=pick-swap] .nu-card:not(.np-new))'); if (!c) return; c.click(); if (c.classList.contains('nu-card')) c.click(); })(); 1"); await sleep(1000);
     const k2 = await kept(), s2 = await a.eval('JSON.stringify(G.player.skills.map((s) => s && s.id))');
     check(s2 !== sk0 && JSON.stringify(k2.skills) === s2 && k2.coins === await coins(a), `chosen: the price and the skill are kept together (${k2.coins})`);
     check(await h.eval('!!G.world.folk[0].used') && await b.eval('!!G.world.folk[0].used'), 'and its seller goes from the other two screens');
@@ -91,12 +91,12 @@ const KEEP = "clearInterval(window.__keep); window.__keep = setInterval(() => { 
     // ---------------- a re-roll's candidates ----------------
     await a.eval("clearInterval(window.__pin); G.game.run.coins = 9000; const d = G.ARMOR.find((x) => x.rarity === 'epic' || x.rarity === 'legendary'); G.Inv.give(G.player, 'armor', d.id); 1"); await sleep(700);
     await a.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.Forge.open('ench'); 1");
-    await a.eval("(() => { const l = [...document.querySelectorAll('#screens .fg-it')]; for (const x of l) { if (x.querySelector('.cd-en') && x.querySelector('.cd-en').textContent) { x.click(); break; } } document.querySelector('#screens [data-slot=\"0\"]').click(); document.querySelector('#fg-roll').click(); })(); 1");
-    check(await a.eval("document.querySelectorAll('#screens .fg-cand').length") === 4, 'a re-roll paid, its candidates up');
+    await a.eval("(() => { const l = [...document.querySelectorAll('#screens .ns-tile')]; for (const x of l) { if (x.querySelector('.ns-dots u')) { if (!x.classList.contains('on')) x.click(); break; } } document.querySelector('#screens [data-slot=\"0\"]').click(); document.querySelector('#fg-roll').click(); })(); 1");
+    check(await a.eval("document.querySelectorAll('#screens .ns-cand').length") === 4, 'a re-roll paid, its candidates up');
     await sleep(900);
     const k3 = await kept(), c3 = await coins(a);
     check(c3 < 9000 && k3.coins === c3 && k3.rr === 3, `not chosen from yet: ${c3} carried, the host keeps ${k3.coins} and the ${k3.rr} candidates`);
-    await a.eval("document.querySelector('#screens [data-cand=\"0\"]').click(); 1"); await sleep(900);
+    await a.eval("{ const k = document.querySelector('#screens [data-cand=\"0\"]'); k.click(); k.click(); } 1"); await sleep(900);
     { const k4 = await kept(); check(k4.coins === c3 && !k4.rr, `chosen: the price is kept, the candidates are not (${k4.coins}, ${k4.rr})`); }
     await a.eval("document.querySelector('#screens #c-cancel').click(); 1");
 

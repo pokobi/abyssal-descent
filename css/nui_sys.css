@@ -1,0 +1,83 @@
+/* The PC's settings, key settings, guide and data reset (js/nuisys.js). The parts come from css/nui.css; everything here starts with nz-. */
+.nu.nz > .nu-veil.still { background: linear-gradient(180deg, rgba(6,5,5,.84), rgba(6,5,5,.68) 18%, rgba(6,5,5,.66) 76%, rgba(6,5,5,.88)); }
+/* the index at the left, cut off from the rest by the slanted line of the pause menu */
+.nu .nz-side { position: absolute; left: calc(-1 * var(--ox)); top: calc(-1 * var(--oy)); width: calc(calc(598*var(--u)) + var(--ox)); height: calc(calc(1080*var(--u)) + 2 * var(--oy)); background: linear-gradient(90deg, rgba(6,5,5,.72), rgba(6,5,5,.5)); clip-path: polygon(0 0, 100% 0, calc(100% - calc(226*var(--u))) 100%, 0 100%); pointer-events: none; }
+.nu .nz-side::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(244,239,228,.2), rgba(244,239,228,.62) 45%, rgba(244,239,228,.2)); clip-path: polygon(calc(100% - 2px) 0, 100% 0, calc(100% - calc(226*var(--u))) 100%, calc(100% - calc(226*var(--u)) - 2px) 100%); }
+.nu.one .nz-side { display: none; }
+.nu .nz-menu { position: absolute; left: calc(96*var(--u)); top: calc(216*var(--u)); width: calc(300*var(--u)); display: flex; flex-direction: column; }
+.nu .nz-m { position: relative; height: calc(58*var(--u)); font: 700 var(--f20)/calc(58*var(--u)) var(--nu); color: var(--ash); white-space: nowrap; }
+.nu .nz-m:hover { color: var(--bone); }
+.nu .nz-m.on { font: 800 var(--f22)/calc(58*var(--u)) var(--nu); color: var(--bone); }
+.nu .nz-m > .nu-lamp, .nu .nz-tp > .nu-lamp { left: calc(-34*var(--u)); right: calc(-20*var(--u)); }
+.nu .nz-m > .nu-lamp { bottom: calc(6*var(--u)); }
+.nu .nz-m > .nu-lamp::before, .nu .nz-tp > .nu-lamp::before { background: linear-gradient(90deg, rgba(240,182,92,.34), rgba(212,138,56,.1) 60%, transparent); -webkit-mask: linear-gradient(0deg, #000, transparent); mask: linear-gradient(0deg, #000, transparent); }
+.nu .nz-m > .nu-lamp::after, .nu .nz-tp > .nu-lamp::after { background: linear-gradient(90deg, transparent, var(--lamp) 14%, var(--lamp2) 40%, var(--lamp) 66%, transparent); }
+.nu .nz-in { position: absolute; left: calc(660*var(--u)); top: calc(136*var(--u)); width: calc(1164*var(--u)); height: calc(820*var(--u)); }
+.nu.one .nz-in { left: calc(378*var(--u)); }
+.nu #nz-body { position: relative; width: 100%; height: 100%; }
+.nu .nz-act { position: absolute; right: 0; bottom: 0; display: flex; gap: calc(40*var(--u)); }
+.nu .nz-out { position: absolute; right: calc(96*var(--u)); top: calc(1000*var(--u)); display: flex; gap: calc(40*var(--u)); } .nu .nz-ask { align-self: center; font: 500 var(--f16)/calc(28*var(--u)) var(--nu); color: var(--blood-t); white-space: nowrap; }
+.nu .nz-ver { position: absolute; left: calc(96*var(--u)); top: calc(1008*var(--u)); font: 500 var(--f15)/calc(24*var(--u)) var(--nu); color: var(--dim2); }
+
+/* ---- the settings: a row stands on its line. A number's line is its slider ---- */
+.nu .nz-cols { display: grid; grid-template-columns: repeat(3, calc(344*var(--u))); gap: calc(66*var(--u)); }
+.nu .nz-cols h3, .nu .nz-lines h3 { margin: 0; padding: 0; border: 0; background: none; color: var(--bone); font: 800 var(--f22)/calc(32*var(--u)) var(--mi); letter-spacing: .04em; text-shadow: none; text-align: left; }
+.nu .nz-cols h3 { margin-bottom: calc(10*var(--u)); }
+.nu .nz-r { position: relative; display: flex; align-items: center; justify-content: space-between; height: calc(76*var(--u)); margin: 0; }
+.nu .nz-r::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(12*var(--u)); height: 1px; background: var(--hair); pointer-events: none; transition: background .12s linear; }
+.nu .nz-w { font: 700 var(--f20)/calc(28*var(--u)) var(--nu); color: var(--ash); white-space: nowrap; transition: color .12s linear; }
+.nu .nz-w > small { display: block; font: 500 var(--f16)/calc(20*var(--u)) var(--nu); color: var(--dim2); }
+.nu .nz-r > .nz-w > small { display: inline; margin-left: calc(12*var(--u)); }
+.nu .nz-r:hover .nz-w, .nu .nz-r:focus-within .nz-w { color: var(--bone); }
+.nu .nz-r.flag { cursor: pointer; } .nu .nz-r.flag:hover::after { background: var(--rule); }
+.nu .nz-r.off { opacity: .42; cursor: default; } .nu .nz-r.off::after { background: var(--hair); }
+.nu .nz-r > input[type="checkbox"], .nu .nz-r > select { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.nu .nz-sw, .nu .nz-sg { display: flex; align-items: stretch; height: calc(64*var(--u)); }
+.nu .nz-sw > b, .nu .nz-sg > button { position: relative; min-width: calc(44*var(--u)); padding: 0 calc(8*var(--u)); text-align: center; font: 700 var(--f20)/calc(62*var(--u)) var(--nu); color: var(--dim2); opacity: .72; }
+.nu .nz-sg > button:hover { color: var(--bone); opacity: 1; }
+.nu .nz-sw > b::after, .nu .nz-sg > button::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(5*var(--u)); height: 3px; background: transparent; }
+.nu .nz-r > input:checked ~ .nz-sw > b:first-child, .nu .nz-r > input:not(:checked) ~ .nz-sw > b:last-child, .nu .nz-sg > button.on { color: var(--bone); opacity: 1; }
+.nu .nz-r > input:checked ~ .nz-sw > b:first-child::after, .nu .nz-r > input:not(:checked) ~ .nz-sw > b:last-child::after, .nu .nz-sg > button.on::after { background: var(--bone); }
+.nu .nz-r > input:checked ~ .nz-sw > b:first-child::after { background: var(--lamp); }
+.nu .nz-r > input:focus-visible ~ .nz-sw { outline: 1px solid var(--lamp); outline-offset: calc(2*var(--u)); }
+.nu .nz-r.wide { flex-direction: column; align-items: stretch; justify-content: flex-start; height: calc(112*var(--u)); padding-top: calc(24*var(--u)); } .nu .nz-r.wide > .nz-sg { height: calc(58*var(--u)); justify-content: space-between; margin: 0 calc(-8*var(--u)); } .nu .nz-r.wide > .nz-sg > button { min-width: calc(36*var(--u)); line-height: calc(52*var(--u)); }
+.nu .nz-v { display: flex; align-items: baseline; font: 700 var(--f20)/calc(28*var(--u)) var(--nu); }
+.nu .nz-v > small { min-width: calc(16*var(--u)); margin-left: calc(2*var(--u)); font: 500 var(--f16)/calc(28*var(--u)) var(--nu); color: var(--ash); }
+.nu .nz-v > input { width: calc(76*var(--u)); height: calc(32*var(--u)); margin: 0; padding: 0; border: 0; border-bottom: 1px solid transparent; border-radius: 0; outline: 0; background: none; box-shadow: none; color: var(--bone); font: 700 var(--f20)/calc(32*var(--u)) var(--nu); text-align: right; user-select: text; -moz-appearance: textfield; appearance: textfield; }
+.nu .nz-v > input::-webkit-inner-spin-button, .nu .nz-v > input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.nu .nz-r:hover .nz-v > input { border-color: var(--rule); } .nu .nz-v > input:focus { border-color: var(--lamp); color: var(--lamp2); }
+.nu .nz-r.num { align-items: flex-start; padding-top: calc(24*var(--u)); } .nu .nz-r.num::after { display: none; }
+.nu .nz-r > input[type="range"] { -webkit-appearance: none; appearance: none; position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: calc(26*var(--u)); margin: 0; padding: 0; background: linear-gradient(90deg, var(--bone) var(--k), rgba(244,239,228,.22) var(--k)) 0 50% / 100% 3px no-repeat; border: 0; outline: 0; box-shadow: none; cursor: pointer; }
+.nu .nz-r > input[type="range"]::-webkit-slider-runnable-track { height: calc(26*var(--u)); background: none; border: 0; box-shadow: none; }
+.nu .nz-r > input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: calc(6*var(--u)); height: calc(20*var(--u)); margin-top: calc(3*var(--u)); border: 0; border-radius: 0; background: var(--bone); box-shadow: 0 0 0 calc(3*var(--u)) rgba(10,9,8,.8); }
+.nu .nz-r > input[type="range"]::-moz-range-track { background: none; } .nu .nz-r > input[type="range"]::-moz-range-thumb { width: calc(6*var(--u)); height: calc(20*var(--u)); border: 0; border-radius: 0; background: var(--bone); }
+.nu .nz-r > input[type="range"]:hover, .nu .nz-r > input[type="range"]:focus { background-image: linear-gradient(90deg, var(--lamp) var(--k), rgba(244,239,228,.22) var(--k)); } .nu .nz-r > input[type="range"]:is(:hover, :focus)::-webkit-slider-thumb { background: var(--lamp2); }
+
+/* ---- the keys: two columns, each action with its two places ---- */
+.nu .nz-keys { display: grid; grid-template-columns: repeat(2, calc(549*var(--u))); gap: calc(66*var(--u)); margin-top: calc(-16*var(--u)); }
+.nu .nz-k { display: grid; grid-template-columns: minmax(0, 1fr) calc(100*var(--u)) calc(100*var(--u)); gap: calc(8*var(--u)); align-items: center; height: calc(54*var(--u)); border-bottom: 1px solid var(--hair); }
+.nu .nz-k:hover .nz-w { color: var(--bone); }
+.nu .nz-k > .nz-w { line-height: calc(24*var(--u)); }
+.nu .nz-k > .nz-w > small { font: 500 var(--f15)/calc(20*var(--u)) var(--nu); }
+.nu button.kc-btn { min-width: 0; width: 100%; height: calc(36*var(--u)); border: 1px solid var(--rule); background: rgba(8,7,6,.35); text-align: center; font: 700 var(--f16)/calc(34*var(--u)) var(--nu); letter-spacing: 0; color: var(--bone); white-space: nowrap; }
+.nu button.kc-btn > small { display: block; margin: calc(-3*var(--u)) 0; font: 700 max(11px, calc(14*var(--u)))/calc(18*var(--u)) var(--nu); }
+.nu button.kc-btn.none { border-color: var(--hair); background: none; }
+.nu button.kc-btn:hover { border-color: var(--bone); background: rgba(244,239,228,.12); }
+.nu button.kc-btn.wait { border-color: transparent; border-bottom: 2px solid var(--lamp); background: linear-gradient(0deg, rgba(240,182,92,.4), transparent); color: var(--lamp2); animation: nsWait .7s linear infinite alternate; }
+@keyframes nsWait { from { opacity: 1; } to { opacity: .55; } }
+.nu .nz-fix { position: absolute; left: 0; bottom: calc(4*var(--u)); display: flex; gap: calc(26*var(--u)); font: 500 var(--f16)/calc(24*var(--u)) var(--nu); color: var(--ash); } .nu .nz-fix > span { display: flex; align-items: center; gap: calc(8*var(--u)); white-space: nowrap; }
+
+/* ---- the guide, the data reset: what there is at the left, its lines at the right ---- */
+.nu .nz-topics, .nu .nz-kinds { position: absolute; left: 0; top: calc(-8*var(--u)); width: calc(260*var(--u)); display: flex; flex-direction: column; }
+.nu .nz-tp { position: relative; height: calc(54*var(--u)); font: 700 var(--f20)/calc(54*var(--u)) var(--nu); color: var(--ash); white-space: nowrap; } .nu .nz-tp:hover, .nu .nz-tp.on { color: var(--bone); }
+.nu .nz-lines { position: absolute; left: calc(330*var(--u)); right: 0; top: 0; }
+.nu .nz-lines h3 { font: 800 var(--f30)/calc(42*var(--u)) var(--mi); letter-spacing: .02em; margin-bottom: calc(14*var(--u)); }
+.nu .nz-lines ul { margin: 0; padding: 0; list-style: none; }
+.nu .nz-lines li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: calc(34*var(--u)); margin: 0; padding: calc(14*var(--u)) 0 calc(13*var(--u)); border-bottom: 1px solid var(--hair); font: 700 var(--f20)/calc(30*var(--u)) var(--nu); color: var(--bone); } .nu .nz-lines li > span + span { color: var(--ash); font-weight: 500; }
+.nu .nz-lines kbd, .nu .nz-lines kbd.nu-key { display: inline-block; min-width: calc(26*var(--u)); height: calc(26*var(--u)); margin: 0 calc(6*var(--u)) 0 0; padding: 0 calc(7*var(--u)); border: 1px solid var(--rule); border-radius: 0; background: rgba(8,7,6,.35); box-shadow: none; text-align: center; font: 700 var(--f16)/calc(24*var(--u)) var(--nu); color: var(--bone); vertical-align: calc(1*var(--u)); }
+.nu .nz-lines .gd-ms { display: inline-block; width: calc(17*var(--u)); height: calc(26*var(--u)); margin: 0 calc(8*var(--u)) 0 calc(2*var(--u)); vertical-align: calc(-6*var(--u)); } .nu .nz-lines .gd-ms svg { width: 100%; height: 100%; fill: none; stroke: var(--bone); stroke-width: 1.4; overflow: visible; } .nu .nz-lines .gd-ms svg .on { fill: var(--lamp); stroke: none; }
+.nu .nz-erase { position: absolute; left: calc(330*var(--u)); right: 0; top: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: calc(66*var(--u)); }
+.nu .nz-erase dl { margin: 0; } .nu .nz-erase dt { font: 800 var(--f22)/calc(32*var(--u)) var(--mi); letter-spacing: .04em; padding-bottom: calc(10*var(--u)); border-bottom: 1px solid var(--rule); } .nu .nz-erase dt.red { color: var(--blood-t); border-color: var(--blood); } .nu .nz-erase dd { margin: 0; font: 700 var(--f20)/calc(45*var(--u)) var(--nu); border-bottom: 1px solid var(--hair); } .nu .nz-erase dd.none { color: var(--dim2); }
+.nu .nu-btn.red { color: var(--blood-t); border-color: var(--blood); } .nu .nu-btn.red:hover { color: #fff; }
+/* (what is said folds between words, never inside one) */
+.nu :is(.nz-lines, .nz-cols, .nz-keys) { word-break: auto-phrase; }

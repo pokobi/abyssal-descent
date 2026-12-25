@@ -145,9 +145,9 @@ const PORT = +process.env.COOP_PORT || 9867;
       const on = () => { w.atts.mag = big.id; w.ver++; w.mag = W.stats(w).mag; return w.mag; };
       out.full = on(); G.Areas.alchItems().find((o) => o.uid === 'att:w:0:mag').consume(); out.alch = w.mag; out.cap = W.stats(w).mag; on();
       const d = G.ARMOR.find((x) => x.slot === G.ARMOR_SLOTS[0].id); IV.equip(P, IV.make('armor', d.id, 1), null); IV.setLock(P, d.slot, true); const L0 = IV.locked(P, d.slot); G.Areas.alchItems().find((o) => o.uid === 'eq:' + d.slot).consume(); P.equip[d.slot] = IV.make('armor', d.id, 1); out.lock = [L0, IV.locked(P, d.slot)];
-      G.Pawn.tab = 'att'; G.Pawn.open(); const row = [...document.querySelectorAll('.pw-row')].find((e) => e.textContent.includes(big.name) && e.textContent.includes('装着中')); const sell = row && row.querySelector('[data-s]'); out.row = !!sell; if (sell) sell.click(); return out;`);
+      G.Pawn.tab = 'att'; G.Pawn.open(); const row = [...document.querySelectorAll('.ns-ha .nu-cell')].find((e) => (e.dataset.tip || '').includes(big.name)); if (row && !row.classList.contains('on')) row.click(); out.row = !!row && document.querySelector('.ns-card').textContent.includes('装着中'); if (row) document.querySelector('.ns-card [data-act="sell"]').click(); return out;`);
     await sleep(400);
-    const l1 = await J(p, "const b = [...document.querySelectorAll('.choice')].find((e) => e.textContent.includes('外して売る')); if (b) b.click(); return !!b;"); await sleep(300);
+    const l1 = await J(p, "const q = document.querySelector('.ns-card .ns-q'), b = document.querySelector('.ns-card [data-act=yes]'), off = document.querySelector('.ns-card').textContent.includes('外して売却'); if (b) b.click(); return !!q && !!b && off;"); await sleep(300);
     const l2 = await J(p, "const w = G.player.weapons[0]; return { mag: w.mag, cap: G.weapons.stats(w).mag, on: w.atts.mag || null };");
     check(l0.full > l0.cap && l0.alch === l0.cap && l0.row && l1 && !l2.on && l2.mag === l2.cap && l0.lock[0] && !l0.lock[1], `(l) a gun's magazine sold or melted holds no more than it can, a melted piece's lock is gone (${JSON.stringify([l0, l1, l2])})`);
     // ---- (m) an item in the hands as the run is written down
@@ -157,7 +157,7 @@ const PORT = +process.env.COOP_PORT || 9867;
 
     // ---- (n) the cauldron's panel left at once after a transmutation, and not left
     await go(2, 'alchemy');
-    const melt = "const GM = G.game, P = G.player; for (const id of ['u_plate', 'u_plate']) P.addItem(id, 1); G.Areas.useAlchemy(); const S0 = [...document.querySelectorAll('#screens .choice, #screens .alch-item, #screens [data-uid]')].length;";
+    const melt = "const GM = G.game, P = G.player; for (const id of ['u_plate', 'u_plate']) P.addItem(id, 1); G.Areas.useAlchemy(); const S0 = [...document.querySelectorAll('#screens .ns-tile')].length;";
     const n0 = await J(p, `${melt} return { n: S0, state: GM.state, panel: !!document.getElementById('alch-close') };`);
     const back = async (leave) => { await J(p, `const GM = G.game; GM.state = 'modal'; G.Areas._alchAgain(); ${leave ? 'G.ui.clearScreen(); GM.resume();' : ''} return 1;`); await sleep(700); return J(p, "return { panel: !!document.getElementById('alch-close'), state: G.game.state };"); };
     const n1 = await back(true); await J(p, "G.ui.clearScreen(); return 1;"); const n2 = await back(false);
@@ -169,7 +169,7 @@ const PORT = +process.env.COOP_PORT || 9867;
     check(o0.a && o0.still && !o0.err, `(o) off the rack: the one bought comes into the hands, whatever was sold meanwhile (${JSON.stringify(o0)})`);
     // ---- (p) the prayer under a curse on the max HP
     await go(3);
-    const p0 = await J(p, "const P = G.player; P.buffs.set('c_frail', 2); P.recalc(); P.hp = 5; const low = P.stats.maxHp; G.Areas.useShrine({ used: false }); const b = [...document.querySelectorAll('.choice')].find((e) => e.textContent.includes('祈る')); if (b) b.click(); return { b: !!b, low, max: P.stats.maxHp, hp: P.hp, left: P.buffs.get('c_frail') || 0 };");
+    const p0 = await J(p, "const P = G.player; P.buffs.set('c_frail', 2); P.recalc(); P.hp = 5; const low = P.stats.maxHp; G.Areas.useShrine({ used: false }); const b = [...document.querySelectorAll('.choice')].find((e) => e.textContent.includes('祈る')); if (b) { b.click(); if (b.classList.contains('on')) b.click(); } return { b: !!b, low, max: P.stats.maxHp, hp: P.hp, left: P.buffs.get('c_frail') || 0 };");
     check(p0.b && p0.max > p0.low && p0.hp === p0.max && !p0.left, `(p) the prayer: the curses go and the HP is full of what the max is without them (${JSON.stringify(p0)})`);
     await sleep(900);
 
@@ -187,13 +187,13 @@ const PORT = +process.env.COOP_PORT || 9867;
     await go(10, 'auction');
     const s0 = await J(p, "const GM = G.game, P = G.player, L = G.BUFFS.filter((b) => b.cat === 'relic'); for (const b of L) P.buffs.delete(b.id); for (const b of L.slice(0, 3)) P.addBuff(b.id); Object.assign(G.Rooms2.lots[0], { kind: 'relic', obj: L[3], price: 100, rival: 0, sold: false }); GM.run.coins = 5000; return { id: L[3].id, name: L[3].name, first: L[0].name, n: GM.relicCount() };");
     const bid = async (what) => {
-      const a = await J(p, `G.Areas.talk(G.world.interactables.find((i) => i.ev && i.ev.id === 'auction')); const b = [...document.querySelectorAll('.choice')].find((e) => e.textContent.includes(${JSON.stringify(s0.name)})); if (!b) return null; const on = !b.classList.contains('disabled'), told = b.textContent.includes('入れ替え'), bid = +((b.textContent.match(/入札 ([\\d,]+)/) || [])[1] || '').replace(/,/g, ''); b.click(); return { on, told, bid };`);
+      const a = await J(p, `G.Areas.talk(G.world.interactables.find((i) => i.ev && i.ev.id === 'auction')); const b = [...document.querySelectorAll('.choice')].find((e) => e.textContent.includes(${JSON.stringify(s0.name)})); if (!b) return null; const on = !b.classList.contains('disabled'), told = b.textContent.includes('入れ替え'), bid = +((b.textContent.match(/入札\\s*([\\d,]+)/) || [])[1] || '').replace(/,/g, ''); b.click(); if (b.classList.contains('on')) b.click(); return { on, told, bid };`);
       await sleep(700);
-      const b = await J(p, `const b = ${what}; if (b) b.click(); return !!b;`); await sleep(700);
+      const b = await J(p, `const b = ${what}; if (b) { b.click(); if (b.classList.contains('on')) b.click(); } return !!b;`); await sleep(700);
       return J(p, `const a = ${JSON.stringify(a)}, P = G.player; return Object.assign({ asked: ${b}, coins: G.game.run.coins, sold: G.Rooms2.lots[0].sold, has: P.has('${s0.id}'), n: G.game.relicCount(), state: G.game.state }, a);`);
     };
     const s1 = await bid("document.querySelector('#c-cancel')");
-    const s2 = await bid(`[...document.querySelectorAll('.choice')].find((e) => e.textContent.includes('${s0.first} を手放す'))`);
+    const s2 = await bid(`[...document.querySelectorAll('.choice')].find((e) => e.textContent.includes('${s0.first} を手放す')) || [...document.querySelectorAll('#screens .nu-card:not(.np-new)')].find((e) => e.textContent.includes('${s0.first}'))`);
     check(s0.n === 3 && s1.on && s1.told && s1.asked && s1.coins === 5000 && !s1.sold && !s1.has && s1.n === 3 && s2.asked && s2.bid > 100 && s2.coins === 5000 - s2.bid && s2.sold && s2.has && s2.n === 3, `(s) the auction with three relics: put aside, nothing is paid; one given up for it, it is yours (${JSON.stringify([s0, s1, s2])})`);
 
     // ---- (t) the grenade of 弾薬帯 laid at your feet, and the run taken up again

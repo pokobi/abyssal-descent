@@ -62,7 +62,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await g.eval("document.getElementById('fr-name').value = 'ミラ'; 1");
     await sleep(800);
     check(await h.eval("G.Coop.players.get(1).name !== 'ミラ'"), 'nothing goes while it is typed');
-    await g.eval("document.getElementById('fr-rename').click(); G.Coop.Friends.close(); 1");
+    await g.eval("document.getElementById('fr-name').onblur(); G.Coop.Friends.close(); 1"); // (the field left: the name is taken)
     await h.until("G.Coop.players.get(1).name === 'ミラ'", 8000).catch(() => {});
     check(await h.eval("G.Coop.players.get(1).name === 'ミラ' && /ミラ/.test(document.getElementById('coop-hall').textContent) && /に名前を変えた/.test(feed())"), 'the guest\'s new name on the host: its line on the panel, said in the chat lines');
     check(await g.eval("localStorage.getItem('abyss_coop_name') === 'ミラ' && G.Coop.name === 'ミラ' && G.Coop.Friends.name() === 'ミラ'"), 'and it is kept for next time');
@@ -80,7 +80,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await g.eval("G.Coop.setName('ミラ'); 1"); await h.until("G.Coop.players.get(1).name === 'ミラ'", 8000).catch(() => {});
     // ---- only the host changes the difficulty ----
     await g.eval("G.Coop.setDiff({ id: 'hard', lv: 0 }); play(); G.Lobby.open('stele'); 1"); await sleep(600);
-    check(await h.eval("G.Coop.diff.id === 'normal' && G.Coop.ff === true") && await g.eval("(() => { const w = document.querySelector('#screens .ls-why'), b = document.querySelector('#screens [data-d=extra], #screens [data-d=easy]'); if (b) b.click(); const ok = /アルド が決める/.test(w ? w.textContent : '') && G.Run.cur.id === 'normal'; document.querySelector('#ls-close').click(); return ok; })()"), 'the guest cannot change it (told so at the stele); a friend\'s blasts always hurt');
+    check(await h.eval("G.Coop.diff.id === 'normal' && G.Coop.ff === true") && await g.eval("(() => { const w = document.querySelector('#screens .nd-shut'), b = document.querySelector('#screens [data-d=extra], #screens [data-d=easy]'); if (b) b.click(); const ok = /アルド が決める/.test(w ? w.textContent : '') && G.Run.cur.id === 'normal'; document.querySelector('#ls-close').click(); return ok; })()"), 'the guest cannot change it (told so at the stele); a friend\'s blasts always hurt');
     await h.eval("play(); G.Lobby.setDiff({ id: 'hard', lv: 0 }); 1");
     await g.until("G.Coop.diff.id === 'hard' && G.Run.cur.id === 'hard'", 8000).catch(() => {});
     check(await g.eval("G.Coop.diff.id === 'hard' && G.Run.cur.id === 'hard' && /ハード|hard/i.test(document.getElementById('coop-hall').textContent + G.Run.label())"), 'the host changed it: the guest\'s hall follows');
@@ -92,7 +92,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     // ---- the rules, from the friends' screen and back to it ----
     await bell(g);
     await g.eval("document.getElementById('fr-rules').click(); 1");
-    check(await g.eval("!!document.querySelector('.lb-modal.on') && document.querySelectorAll('.lb-acc').length >= 7 && document.querySelectorAll('.lb-acc.open').length === 1 && /降下口/.test(document.querySelector('.lb-modal').textContent)"), 'the rules open, one item open at a time, the hall among them');
+    check(await g.eval("!!document.querySelector('.lb-modal.on') && document.querySelectorAll('.lb-modal .nr-h').length >= 7 && document.querySelectorAll('.lb-modal .nr-h.on').length === 1 && document.querySelectorAll('.lb-modal .nr-say li').length > 0 && /降下口/.test(document.querySelector('.lb-modal').textContent)"), 'the rules open, one item open at a time, the hall among them');
     await g.eval("document.querySelector('.lb-modal [data-n]').click(); 1");
     check(await g.eval("!document.querySelector('.lb-modal.on') && !!document.getElementById('fr-add')"), 'closed: back at the friends\' screen');
     await g.eval("G.Coop.Friends.close(); 1");
@@ -115,7 +115,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     check(await g.eval("(() => { const ids = []; G.Lobby.consider((p, r, d) => ids.push(d.id)); return !/coop_lift/.test(ids.join()); })()"), 'a guest is not offered it');
     await h.eval("G.Lobby.open('coop_lift'); 1"); await sleep(300);
     check(await h.eval("/全員で降りる/.test(document.getElementById('screens').textContent) && !G.Coop.live"), 'it asks first');
-    await h.eval("[...document.querySelectorAll('#screens .choice')].find((c) => /全員で降りる/.test(c.textContent)).click(); 1");
+    await h.eval("{ const c = [...document.querySelectorAll('#screens .choice')].find((c) => /全員で降りる/.test(c.textContent)); c.click(); if (c.classList.contains('on')) c.click(); } 1");
     await h.until('G.Coop.live && !!G.game.run && !G.game.run.lobby && !!G.world', 60000);
     await g.until('G.Coop.live && !!G.game.run && !G.game.run.lobby && !!G.world && G.Coop.fpOk !== undefined', 60000);
     check(await g.eval("G.player.cls === 'heavy' && G.Coop.fpOk") && await h.eval("G.player.cls === 'mage'"), 'started without waiting: each in the class it put on, the same world');
@@ -132,7 +132,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     check(l0.late && !l0.live && l0.hall && /仲間は降下中（エリア 1）/.test(l0.panel), 'a newcomer to a run under way stands in a hall of its own: "仲間は降下中（エリア 1）" ' + JSON.stringify(l0));
     check(await h.eval('G.Coop.pend.size === 1 && G.Coop.players.size === 2'), 'the host holds it apart meanwhile');
     await l.eval("play(); G.Lobby.open('stele'); 1"); await sleep(300);
-    check(await l.eval("(() => { const w = document.querySelector('#screens .ls-why'), k = G.Run.key(), b = document.querySelector('#screens [data-d=easy]'); if (b) b.click(); const ok = /ランの途中/.test(w ? w.textContent : '') && G.Run.key() === k; document.querySelector('#ls-close').click(); return ok; })()"), 'it cannot change the difficulty');
+    check(await l.eval("(() => { const w = document.querySelector('#screens .nd-shut'), k = G.Run.key(), b = document.querySelector('#screens [data-d=easy]'); if (b) b.click(); const ok = /ランの途中/.test(w ? w.textContent : '') && G.Run.key() === k; document.querySelector('#ls-close').click(); return ok; })()"), 'it cannot change the difficulty');
     await l.eval("play(); G.Lobby.setClass('grenadier'); 1");
     await h.until("[...G.Coop.pend.values()][0].cls === 'grenadier'", 8000).catch(() => {});
     check(await h.eval("[...G.Coop.pend.values()][0].cls === 'grenadier'"), 'the host hears its class');

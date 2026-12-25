@@ -38,15 +38,15 @@ window.T = {
   async brew(tab, pre) {
     const cz = G.world.interactables.find((i) => i.type === 'cauldron'); if (cz.used >= 2) { cz.used = 0; cz.dead = false; }
     G.Areas.useAlchemy(); await T.wait(250);
-    const tb = document.querySelector('.pw-tab[data-tab="' + tab + '"]'); if (tb) { tb.click(); await T.wait(150); }
-    for (let k = 0; k < 2; k++) { const b = [...document.querySelectorAll('.alch-item')].filter((x) => x.dataset.uid.indexOf(pre) === 0 && !x.classList.contains('sel'))[0]; if (b) { b.click(); await T.wait(120); } }
+    const tb = document.querySelector('.ns-kinds [data-tab="' + tab + '"]'); if (tb) { tb.click(); await T.wait(150); }
+    for (let k = 0; k < 2; k++) { const b = [...document.querySelectorAll('.ns-tile')].filter((x) => x.dataset.i.indexOf(pre) === 0 && !x.classList.contains('on') && !x.classList.contains('off'))[0]; if (b) { b.click(); await T.wait(120); } }
     const go = document.getElementById('alch-go'); if (!go || go.disabled) return null;
     go.click(); await T.wait(200);
-    const ch = document.querySelectorAll('#screens .choice'); if (!document.querySelector('#screens .card') && ch.length === 2) { ch[0].click(); await T.wait(450); }
+    if (!document.querySelector('#screens :is(.card, .nu-card)') && document.querySelector('.ns-q')) { await T.wait(200); document.getElementById('alch-go').click(); await T.wait(450); }
     return T.cards();
   },
-  cards: () => [...document.querySelectorAll('#screens .card')].map((c) => (c.querySelector('.c-name') || {}).textContent + ' | ' + (c.querySelector('.c-desc') || {}).textContent.replace(/\\s+/g, ' ')),
-  async pick(n) { const c = document.querySelectorAll('#screens .card')[n || 0]; if (!c) return false; c.click(); await T.wait(900); return true; },
+  cards: () => [...document.querySelectorAll('#screens :is(.card, .nu-card)')].map((c) => (c.querySelector('.c-name, .nu-name') || {}).textContent + ' | ' + (c.querySelector('.c-desc, .nu-desc') || {}).textContent.replace(/\\s+/g, ' ')),
+  async pick(n) { const c = document.querySelectorAll('#screens :is(.card, .nu-card)')[n || 0]; if (!c) return false; c.click(); if (c.classList.contains('nu-card')) c.click(); await T.wait(900); return true; },
   // the screen up within so long
   async see(q, ms) { const t = performance.now(); while (performance.now() - t < ms) { if (document.querySelector(q)) return true; await T.wait(100); } return false; },
   // (what a stored inventory holds, by id: the bag, the pouches, what is worn)
@@ -103,13 +103,13 @@ window.T = {
       check(l1.st && l1.st0.join() === 'u_plate', `stored at once: the results owed, the two no longer in the bag (${S([l1.st, l1.st0])})`);
       await p.eval('setTimeout(() => location.reload(), 30); 1'); await sleep(2500); await ready();
       await p.eval('G.game.continueRun(1); 1'); await run();
-      const up = await J(p, "return await T.see('#screens .card', 9000);"), c2 = await J(p, 'return { c: T.cards(), all: T.all() };');
+      const up = await J(p, "return await T.see('#screens :is(.card, .nu-card)', 9000);"), c2 = await J(p, 'return { c: T.cards(), all: T.all() };');
       check(up && same(c1, c2.c), `the page loaded again: the same three come up by themselves (${S(c2.c.map((x) => x.split(' | ')[0]))})`);
       check(c2.all.join() === 'u_plate', `and the materials are not back (${c2.all.join(' ')})`);
       const t1 = await J(p, 'await T.pick(1); const it = Object.values(P.equip).find(Boolean) || G.Inv.pcs(P).flatMap((c) => c.items).find((o) => o.type === "armor"); return { all: T.all(), owed: GM.run.alch || null, nm: it && G.ARMOR_BY_ID[it.id].name, main: it && G.mainText(it), en: it && it.ench.map(G.enchantText), used: G.world.interactables.find((i) => i.type === "cauldron").used, panel: !!document.getElementById("alch-close") };');
       check(t1.all.length === 2 && !t1.owed && c2.c[1] && c2.c[1].indexOf(t1.nm) === 0 && t1.en.every((e) => c2.c[1].includes(e)), `the second taken: that one, as its card said, and nothing more (${S(t1)})`);
       check(t1.used === 1 && t1.panel, 'one of the two brews of the hall used, the panel back for the other');
-      await again(); const no1 = await J(p, "return { up: await T.see('#screens .card', 4000), all: T.all(), owed: GM.run.alch || null };");
+      await again(); const no1 = await J(p, "return { up: await T.see('#screens :is(.card, .nu-card)', 4000), all: T.all(), owed: GM.run.alch || null };");
       check(!no1.up && !no1.owed && same(no1.all, t1.all), `taken up again after that: no cards, the same things (${S(no1)})`);
 
       // ---------------- guns, one of them in the hands; the same two from the area's entrance ----------------
@@ -127,14 +127,14 @@ window.T = {
       await into(6, 'alchemy');
       await J(p, `${GIVE} return 1;`); const h1 = await J(p, "return await T.brew('armor', '');");
       await into(7, 'combat');
-      const h2 = await J(p, "P.hp = P.stats.maxHp; const f = await T.see('#screens .card', 3500); return { f, clear: !!GM.areaCleared, owed: !!GM.run.alch, all: T.all() };");
+      const h2 = await J(p, "P.hp = P.stats.maxHp; const f = await T.see('#screens :is(.card, .nu-card)', 3500); return { f, clear: !!GM.areaCleared, owed: !!GM.run.alch, all: T.all() };");
       check(!h2.f && !h2.clear && h2.owed, `in a fight they stay away, owed still (${S(h2)})`);
       await J(p, 'for (const e of G.enemies.list.slice()) { e.noReward = true; e.alive = false; e.remove && e.remove(); } GM.areaCleared = true; return 1;');
-      const h3 = await J(p, "const f = await T.see('#screens .card', 5000); const c = T.cards(); await T.pick(2); return { f, c, all: T.all(), owed: GM.run.alch || null, st: GM.state };");
+      const h3 = await J(p, "const f = await T.see('#screens :is(.card, .nu-card)', 5000); const c = T.cards(); await T.pick(2); return { f, c, all: T.all(), owed: GM.run.alch || null, st: GM.state };");
       check(h3.f && same(h1, h3.c) && !h3.owed && h3.all.length === 2, `over, the same three; one taken (${S([h3.all, h3.st])})`);
       check(!!(await J(p, 'const d = GM.loadRun(); return !!(d && d.run.alch);')), "(this area's checkpoint was written with them owed)");
       await J(p, "G.ui.clearScreen(); GM.state = 'playing'; return 1;"); await again();
-      const h4 = await J(p, "GM.areaCleared = true; return { f: await T.see('#screens .card', 4000), all: T.all(), owed: GM.run.alch || null };");
+      const h4 = await J(p, "GM.areaCleared = true; return { f: await T.see('#screens :is(.card, .nu-card)', 4000), all: T.all(), owed: GM.run.alch || null };");
       check(!h4.f && !h4.owed && same(h4.all, h3.all), `taken up again there: not a second time (${S(h4)})`);
 
       // ---------------- its results in the game no longer: the materials back ----------------
@@ -151,23 +151,23 @@ window.T = {
     if (!ONLY || ONLY === 'forge') {
       // ---------------- a re-roll's candidates ----------------
       await into(9, 'forge');
-      const OPEN = "const l = [...document.querySelectorAll('#screens .fg-it')]; const b = l.find((x) => (x.querySelector('.cd-en') || {}).textContent); if (b) b.click(); document.querySelector('#screens [data-slot=\"0\"]').click(); document.querySelector('#fg-roll').click();";
-      const CANDS = "[...document.querySelectorAll('#screens .fg-cand')].map((b) => b.querySelector('.fg-ctx').textContent)";
+      const OPEN = "const l = [...document.querySelectorAll('#screens .ns-tile')]; const b = l.find((x) => x.querySelector('.ns-dots u')); if (b && !b.classList.contains('on')) b.click(); document.querySelector('#screens [data-slot=\"0\"]').click(); document.querySelector('#fg-roll').click();";
+      const CANDS = "[...document.querySelectorAll('#screens .ns-cand')].map((b) => b.querySelector('.ns-cl > b').textContent)";
       const PIECE = "FGP()"; await p.eval("window.FGP = () => { const it = G.Forge.pieces()[0]; return { en: it.ench.map(G.enchantText), rr: it.rr | 0 }; }; 1");
       await J(p, "T.bare(); const d = G.ARMOR.find((x) => x.rarity === 'legendary'); G.Inv.give(P, 'armor', d.id, 1); GM.run.coins = 9000; GM.run.metaFree = { forge: GM.area, forgeN: 9 }; GM.saveRun(9, 'forge'); return 1;");
       const f0 = await J(p, `return ${PIECE};`), f1 = await J(p, `G.Forge.open('ench'); ${OPEN} await T.wait(100); return { c: ${CANDS}, coins: GM.run.coins, st: T.stored() ? [T.stored().run.coins, !!T.stored().run.rrl] : null };`);
       check(f1.c.length === 4 && f1.coins < 9000 && f1.st && f1.st[0] === f1.coins && f1.st[1], `a re-roll paid (${f1.coins} left), its three up, stored so at once (${S(f1.st)})`);
       await p.eval('setTimeout(() => location.reload(), 30); 1'); await sleep(2500); await ready();
       await p.eval("window.FGP = () => { const it = G.Forge.pieces()[0]; return { en: it.ench.map(G.enchantText), rr: it.rr | 0 }; }; G.game.continueRun(1); 1"); await run();
-      const f2 = await J(p, `const f = await T.see('#screens .fg-cand', 9000); return { f, c: ${CANDS}, coins: GM.run.coins, pc: ${PIECE} };`);
+      const f2 = await J(p, `const f = await T.see('#screens .ns-cand', 9000); return { f, c: ${CANDS}, coins: GM.run.coins, pc: ${PIECE} };`);
       check(f2.f && same(f1.c, f2.c) && f2.coins === f1.coins && same(f2.pc.en, f0.en), `the page loaded again: the same three, the coins stay paid (${f2.coins}) (${S(f2.c)})`);
-      const f3 = await J(p, `document.querySelectorAll('#screens .fg-cand')[1].click(); await T.wait(300); return { pc: ${PIECE}, st: GM.state, owed: GM.run.rrl || null, open: G.Forge.isOpen() };`);
+      const f3 = await J(p, `{ const k = document.querySelectorAll('#screens .ns-cand')[1]; k.click(); k.click(); } await T.wait(300); return { pc: ${PIECE}, st: GM.state, owed: GM.run.rrl || null, open: G.Forge.isOpen() };`);
       check(f2.c[1].includes(f3.pc.en[0]) && !f3.owed && !f3.open && f3.pc.rr === f0.rr + 1, `the second taken, the screen shut (${S(f3)})`);
-      await again(); const f4 = await J(p, `return { f: await T.see('#screens .fg-cand', 4000), pc: ${PIECE}, coins: GM.run.coins };`);
+      await again(); const f4 = await J(p, `return { f: await T.see('#screens .ns-cand', 4000), pc: ${PIECE}, coins: GM.run.coins };`);
       check(!f4.f && same(f4.pc, f3.pc) && f4.coins === f3.coins || !f4.f && same(f4.pc, f3.pc) && f4.coins === f1.coins, `taken up again: nothing more (${S(f4)})`);
       // left with the candidates up: the piece as it was, the price paid, as ever
       const f5 = await J(p, `G.Forge.open('ench'); ${OPEN} await T.wait(100); const c = ${CANDS}; document.querySelector('#screens #c-cancel').click(); await T.wait(300); return { n: c.length, owed: GM.run.rrl || null, pc: ${PIECE}, st: GM.state };`);
-      await sleep(2500); const f6 = await J(p, 'return !!document.querySelector("#screens .fg-cand");');
+      await sleep(2500); const f6 = await J(p, 'return !!document.querySelector("#screens .ns-cand");');
       check(f5.n === 4 && !f5.owed && same(f5.pc.en, f3.pc.en) && !f6, `walked away with the three up: the piece as it was, they do not come back (${S(f5)})`);
       // from the entrance: the coins back, the same three of the same piece
       await again('entrance'); const f7 = await J(p, `const c0 = GM.run.coins; G.Forge.open('ench'); ${OPEN} await T.wait(100); return { c0, c: ${CANDS} };`);
@@ -253,7 +253,7 @@ window.T = {
       await into(8, 'event');
       const FULL = "for (const s of G.SKILLS) { const i = P.freeSkill(); if (i === undefined || i > 4) break; if (!s.ult && !P.skills.some((x) => x && x.id === s.id)) P.skills[i] = G.abilities.makeSlot(s.id); } GM.run.coins = 5000; G.world.folk[0].ev = G.Areas.EVENTS.find((e) => e.id === 'peddler'); G.world.folk[0].used = false;";
       // (the draw held to a skill)
-      const BUY = "const r0 = Math.random, b0 = G.Areas.boxRnd; Math.random = () => 0.3; G.Areas.boxRnd = () => () => 0.3; try { G.Areas.runEvent(G.world.folk[0]); document.querySelector('#screens .choice').click(); const go = document.querySelector('#screens .pick-go'); if (go) go.click(); } finally { Math.random = r0; G.Areas.boxRnd = b0; }";
+      const BUY = "const r0 = Math.random, b0 = G.Areas.boxRnd; Math.random = () => 0.3; G.Areas.boxRnd = () => () => 0.3; try { G.Areas.runEvent(G.world.folk[0]); { const c = document.querySelector('#screens .choice'); c.click(); if (c.isConnected && c.classList.contains('on')) c.click(); } const go = document.querySelector('#screens .pick-go'); if (go) go.click(); } finally { Math.random = r0; G.Areas.boxRnd = b0; }";
       const BOX = "return { up: !!document.querySelector('#screens .skp'), nm: (document.querySelector('#screens .skp-new .nm') || {}).textContent || '', coins: GM.run.coins, ids: P.skills.map((s) => s && s.id), owed: GM.run.bx || null };";
       const TAKE = "document.querySelector('#screens .skp-slot').click(); { const go = document.querySelector('#screens .pick-go'); if (go) go.click(); } await T.wait(500);";
       await J(p, `${FULL} GM.saveRun(8, 'event'); return 1;`);

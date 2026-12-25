@@ -77,7 +77,7 @@ const PORT = +process.env.COOP_PORT || 9987;
 
     // ---- Alt+n: each screen
     const close = "(document.querySelector('#screens :is(#c-cancel, #cx-back, #s-back, #cls-back, #fr-back, #df-back, #kc-back, #mt-back, #hs-back, #ls-close)') || { click() {} }).click(); if (G.InvUI.isOpen()) G.InvUI.close(); 1";
-    const SEEN = { stele: "/難易度の碑/.test(T)", armory: "!!document.querySelector('#screens .cls-wrap, #cls-back')", merit: "document.querySelectorAll('#screens > *').length > 0", codex: "!!document.querySelector('#cx-back')", range: "/試し撃ち/.test(T)", training: "/手引き/.test(T) && /最初から/.test(T)", bell: "/フレンド/.test(T)", bag: "G.InvUI.isOpen()" };
+    const SEEN = { stele: "/難易度の碑/.test(T)", armory: "!!document.querySelector('#screens .nc-page, #cls-back')", merit: "document.querySelectorAll('#screens > *').length > 0", codex: "!!document.querySelector('#cx-back')", range: "/試し撃ち/.test(T)", training: "/手引き/.test(T) && /最初から/.test(T)", bell: "/フレンド/.test(T)", bag: "G.InvUI.isOpen()" };
     for (let i = 0; i < b1.list.length; i++) {
       const it = b1.list[i];
       await p.eval('play()'); await settle();
@@ -185,9 +185,9 @@ const PORT = +process.env.COOP_PORT || 9987;
     const r0 = await J(snap);
     await key('rawKeyDown', 'AltLeft', true); await settle();
     const r1 = await J(snap + '');
-    const rb = await J("return Object.assign(bar(), { list: G.Lobby.bar.list().map((x) => x.id).join(), run: document.getElementById('lbar').classList.contains('run'), r: (() => { const a = document.getElementById('lbar').getBoundingClientRect(), b = document.getElementById('hud-tr').getBoundingClientRect(); return { top: a.top, trBottom: b.bottom, right: a.right }; })() });");
+    const rb = await J("return Object.assign(bar(), { list: G.Lobby.bar.list().map((x) => x.id).join(), run: document.getElementById('lbar').classList.contains('run'), r: (() => { const a = document.getElementById('lbar').getBoundingClientRect(), b = document.getElementById('hud-tr').getBoundingClientRect(); return { top: a.top, bottom: a.bottom, trTop: b.top, trBottom: b.bottom, right: a.right }; })() });");
     check(r1.free && r1.st === 'playing' && !r1.locked, 'a run, Alt held: the pointer out, still in play ' + JSON.stringify(r1).slice(0, 200));
-    check(rb.on && rb.run && rb.list === 'bag,pause' && rb.r.top >= rb.r.trBottom && rb.r.right > 1400, 'a bag and a pause sign at the top right, under the coins and the time ' + JSON.stringify(rb));
+    check(rb.on && rb.run && rb.list === 'bag,pause' && (rb.r.top >= rb.r.trBottom || rb.r.bottom <= rb.r.trTop) && rb.r.right > 1400, 'a bag and a pause sign at the top right, clear of the coins and the time ' + JSON.stringify(rb));
     // the mouse moved: the view stays; a click on nothing: no shot, no lock asked for; the wheel: no weapon taken up
     await mouse('mouseMoved', 300, 300); await mouse('mouseMoved', 900, 600); await mouse('mouseMoved', 1300, 200);
     await clickAt([800, 450]); await clickAt([800, 450], { button: 'right' });
@@ -203,9 +203,11 @@ const PORT = +process.env.COOP_PORT || 9987;
     check(r2.mag === r1.mag && r2.asked === 0, 'a click on nothing fires nothing and does not take the lock ' + JSON.stringify([r1.mag, r2.mag, r2.asked]));
     check(r2.wIdx === r1.wIdx && r2.melee === r1.melee, 'the wheel takes up nothing');
     // a weapon's slot: the melee weapon (3), then the gun (1)
-    const s3 = await ctr('#weapon-slots .wslot.fp-btn:last-child'), s1 = await ctr('#weapon-slots .wslot.fp-btn');
+    // (the PC's new look keeps the one in hand out of the row of slots: the gun's is looked for once the melee weapon is up)
+    const s3 = await ctr('#weapon-slots .wslot.fp-btn:last-child');
     await clickAt(s3); await sleep(700);
     const r3 = await J(snap);
+    const s1 = await J("const b = [...document.querySelectorAll('#weapon-slots .wslot.fp-btn')].find((e) => e.getClientRects().length).getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];");
     await clickAt(s1); await sleep(900);
     const r4 = await J(snap);
     check(r3.melee && !r4.melee && r4.free, 'the weapon slots, pressed: the melee weapon taken up, then the gun ' + JSON.stringify([r3.melee, r4.melee]));
@@ -233,13 +235,13 @@ const PORT = +process.env.COOP_PORT || 9987;
       await p.eval('G.save.data.settings.keys = {}; G.input.applyBinds(); G.ui.buildAbilityRow(); 1'); await settle();
     }
     // the bag sign, then the pause sign
-    await clickAt(await ctr('#lbar .lb-i[data-id=bag] .lb-ic')); await sleep(400);
+    await clickAt(await ctr('#lbar .lb-i[data-id=bag]')); await sleep(400);
     const bg = await J('return { st: G.game.state, bag: G.InvUI.isOpen(), free: !!G.input.free };');
     check(bg.bag && bg.st === 'inv' && !bg.free, 'the bag sign opens the bag ' + JSON.stringify(bg));
     await key('keyUp', 'AltLeft', false); await settle();
     await p.eval('G.InvUI.close(); play()'); await settle();
     await key('rawKeyDown', 'AltLeft', true); await settle();
-    await clickAt(await ctr('#lbar .lb-i[data-id=pause] .lb-ic')); await sleep(400);
+    await clickAt(await ctr('#lbar .lb-i[data-id=pause]')); await sleep(400);
     const pz = await J("return { st: G.game.state, menu: !!document.querySelector('#p-resume'), free: !!G.input.free };");
     check(pz.st === 'paused' && pz.menu && !pz.free, 'the pause sign opens the pause menu ' + JSON.stringify(pz));
     await key('keyUp', 'AltLeft', false); await settle();

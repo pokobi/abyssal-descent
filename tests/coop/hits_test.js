@@ -103,8 +103,8 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
       check(got === 1 && !l[0] && !l[1], `one laid down by ${who}, the guest alone reaching for it: the guest has it (${got}), gone on both pages (${l})`);
     }
     // ---- the boons left to choose ----
-    const cards = (pg) => J(pg, "return { st: G.game.state, t: ((document.querySelector('#screens') || {}).textContent.match(/(CURSED SPOILS|OFFERING)[^\\\\n]{0,6}/) || [''])[0], rp: G.game.rewardPending, bn: G.game.run.boonN | 0, nm: [...document.querySelectorAll('#screens .card')].map((c) => c.textContent.replace(/\\\\s+/g, ' ').slice(0, 30)) };");
-    const one = "(() => { const c = document.querySelector('#screens .card'); if (!c) return 0; c.click(); return 1; })()";
+    const cards = (pg) => J(pg, "return { st: G.game.state, t: ((document.querySelector('#screens') || {}).textContent.match(/(CURSED SPOILS|OFFERING|呪いの地の報酬|献納の加護)[^\\\\n]{0,6}/) || [''])[0], rp: G.game.rewardPending, bn: G.game.run.boonN | 0, nm: [...document.querySelectorAll('#screens :is(.card, .nu-card)')].map((c) => c.textContent.replace(/\\\\s+/g, ' ').slice(0, 30)) };");
+    const one = "(() => { const c = document.querySelector('#screens :is(.card, .nu-card)'); if (!c) return 0; c.click(); c.click(); return 1; })()";
     await both('clearInterval(window.__p); 1');
     await g.eval("clearInterval(__keep); G.game.run.metaBoon = 2; G.ui.clearScreen(); G.game.state = 'playing'; G.game.areaCleared = true; G.game.rewardPending = { reward: 'double', boss: false, n: 1 }; G.game.giveReward(G.game.rewardPending); 1");
     await h.eval('G.game.run.metaBoon = 2; 1');

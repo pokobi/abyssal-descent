@@ -91,8 +91,8 @@
     ['f_phoenix', 'flame', '不死鳥の吐息', 'legendary', { dmg: 0.96, range: 1.3 }, 'wildfire', 'gold', '黄金の火炎放射器。ヘッドショットなし。'],
     ['v_lance', 'rail', 'ランス RG', 'epic', { dmg: 1.06 }, null, 'steel', '全てを貫く電磁投射砲。'],
     ['v_judgement', 'rail', '雷罰', 'legendary', { dmg: 1.03, charge: 0.7 }, 'chainHit', 'gold', '貫いた敵それぞれから雷撃が連鎖する。'],
-    ['t_rivet', 'nail', 'リベッター', 'common', { dmg: 0.83 }, null, 'rust', '工業用ネイルガンを改造した銃。当たった釘は刺さったまま残って敵の被ダメを上げる（1本+3%・最大5本）。'],
-    ['t_impaler', 'nail', 'インペイラー', 'rare', { dmg: 1.05 }, 'pierce', 'black', '釘が敵を串刺しにする。刺さった釘は残って敵の被ダメを上げる（1本+3%・最大5本）。'],
+    ['t_rivet', 'nail', 'リベッター', 'common', { dmg: 0.83 }, null, 'rust', '工業用ネイルガンを改造した銃。当たった釘は刺さったまま残って敵の被ダメージを上げる（1本+3%・最大5本）。'],
+    ['t_impaler', 'nail', 'インペイラー', 'rare', { dmg: 1.05 }, 'pierce', 'black', '釘が敵を串刺しにする。刺さった釘は残って敵の被ダメージを上げる（1本+3%・最大5本）。'],
     ['h_whaler', 'harpoon', 'ホエーラー', 'uncommon', { dmg: 0.83 }, null, 'wood', '敵を引き寄せる銛撃ち銃。'],
     ['h_leviathan', 'harpoon', 'リヴァイアサン', 'epic', { dmg: 1.03, mag: 3 }, 'shock', 'steel', '3連装の電撃銛。'],
     ['e_arc', 'tesla', 'アークスロワー', 'rare', { dmg: 1.05 }, null, 'brass', '近くの敵へ電撃が連鎖する。'],
@@ -106,12 +106,12 @@
     // 神器 (mythic, deep shops / auctions only)
     ['y_midas', 'revolver', '神器「黄金律」', 'mythic', { dmg: 0.91, rpm: 1.2 }, 'goldrush', 'gold', '撃つたびにコインを3枚弾丸に込める。コインがある限り威力+120%。'],
     ['y_echo', 'rifle', '神器「残響のアリア」', 'mythic', { dmg: 0.85, rpm: 1.1, mag: 1.3 }, 'echo', 'gold', '4発ごとに周囲の敵3体へ亡霊の弾が追撃する。'],
-    ['y_maw', 'shotgun', '神器「虚喰らい」', 'mythic', { dmg: 0.65, pellets: 1.2 }, 'voidmaw', 'black', '命中した敵を手元へ引き寄せて被ダメ+60%の刻印を刻む。ボスには無効。'],
+    ['y_maw', 'shotgun', '神器「虚喰らい」', 'mythic', { dmg: 0.65, pellets: 1.2 }, 'voidmaw', 'black', '命中した敵を手元へ引き寄せて被ダメージ+60%の刻印を刻む。ボスには無効。'],
     ['y_hive', 'smg', '神器「女王蜂の羽音」', 'mythic', { dmg: 0.83, rpm: 1.1, mag: 1.5 }, 'hive', 'gold', '撃ち込んだ弾が敵に「蜂」を残す。蜂は3秒ごとに近くの別の敵へ飛び移って刺す（同時に最大12匹）。'],
     ['y_ruin', 'rocket', '神器「終末の砲声」', 'mythic', { dmg: 1.11 }, 'ruin', 'black', '着弾点に3秒間ブラックホールを残す。敵を吸い寄せて最後に再び爆発する。'],
     ['y_eternal', 'lmg', '神器「無尽蔵」', 'mythic', { dmg: 1, rpm: 1.1 }, 'eternal', 'gold', 'マガジンもリロードもない。10秒撃ち続けると過熱して3秒撃てなくなる。指を離せば4秒で冷める。'],
     ['y_moon', 'pistol', '神器「六文銭」', 'mythic', { dmg: 0.89, rpm: 1.1, mag: 1.5 }, 'moon', 'steel', '6発目ごとに必ず会心・2体貫通・氷を付ける弾になる。会心で倒すと6発目までのカウントが2進む。'],
-    ['y_crown', 'dmr', '神器「王の印章」', 'mythic', { dmg: 0.96, rpm: 1.15 }, 'crown', 'gold', 'ヘッドショットした敵に被ダメが増える「王印」を刻む。王印の敵が倒れると、周囲10mの敵全員に王印が移る。'],
+    ['y_crown', 'dmr', '神器「王の印章」', 'mythic', { dmg: 0.96, rpm: 1.15 }, 'crown', 'gold', 'ヘッドショットした敵に被ダメージが増える「王印」を刻む。王印の敵が倒れると、周囲10mの敵全員に王印が移る。'],
     ['y_tide', 'shotgun', '神器「蒼海の咆哮」', 'mythic', { dmg: 0.65, pellets: 1.2 }, 'tide', 'steel', '水属性の散弾。水が付いた敵を狙うと、散弾が全弾中心に収束する。'],
     ['y_storm', 'sniper', '神器「稲妻」', 'mythic', { dmg: 0.94, rpm: 1.25, mag: 1.4 }, 'stormcall', 'steel', 'ヘッドショットで天から雷が落ちて周囲5体へ連鎖する。'],
   ];
@@ -129,7 +129,7 @@
     cryo: { icon: '❄️', name: '冷気', el: 'ice', slow: 0.3, txt: () => elName('ice') + 'この銃の氷は鈍化30%' },
     toxic: stTrait('☠️', '猛毒', 'poison', 0.4, null, () => '（蓄積）'),
     shock: { icon: '⚡', name: '電撃', el: 'volt', txt: (t) => elName('volt') + `シールドへのダメージ+${pc(t.sh - 1)}` },
-    lifesteal: { icon: '🩸', name: '吸血', txt: (t) => `与ダメの${+(t.ls * 100).toFixed(1)}%を回復` },
+    lifesteal: { icon: '🩸', name: '吸血', txt: (t) => `与ダメージの${+(t.ls * 100).toFixed(1)}%を回復` },
     wildfire: { icon: '🔥', name: '野火', txt: (t) => `この武器で付けた炎上は燃え移る距離+${t.r}m・燃え移る数+${t.n}` },
     ricochet: { icon: '↪️', name: '跳弾', txt: (t) => `命中時${pc(t.p)}で近くの敵へ跳ねる（${t.n}回まで）` },
     pierce: { icon: '➶', name: '貫通', txt: (t) => `敵を${t.n + 1}体まで貫通する` },
@@ -146,7 +146,7 @@
     silent: { icon: '🤫', name: '消音', desc: '銃声とマズルフラッシュが小さい。銃声で敵が寄ってくる範囲が狭い' },
     goldrush: { icon: '🪙', name: '黄金律', desc: '1発ごとにコイン3枚を消費して威力+120%' },
     echo: { icon: '👻', name: '残響', desc: '4発ごとに周囲3体へ追撃' },
-    voidmaw: { icon: '🕳️', name: '虚喰らい', desc: '命中で引き寄せ・被ダメ+60%の刻印。ボスには無効' },
+    voidmaw: { icon: '🕳️', name: '虚喰らい', desc: '命中で引き寄せ・被ダメージ+60%の刻印。ボスには無効' },
     stormcall: { icon: '🌩️', name: '天雷', desc: 'ヘッドショットで落雷が5体へ連鎖' },
     hive: { icon: '🐝', name: '蜂群', desc: '命中した敵に蜂を残す。3秒ごとに別の敵へ飛び移って刺す（最大12匹）' },
     ruin: { icon: '🌀', name: '終末', desc: '着弾点に3秒間ブラックホールを残して最後に再爆発' },
@@ -275,7 +275,7 @@
     ['a_silver', 'ammo', '銀の弾丸', '🥈', 'rare', 400, { 'eliteDmg+': 0.25 }, null, '精鋭・ボスへのダメージ+25%。', GUNLIKE],
     ['a_slug', 'ammo', 'スラッグ弾', '⚫', 'uncommon', 260, { 'slug+': 1 }, null, '散弾を一発の重い弾に変える。射程・精度が大幅に向上。', SHOTGUN],
     ['a_pierce', 'ammo', '貫通弾', '➶', 'rare', 420, { 'pierce+': 1 }, null, '敵を1体追加で貫通。ロケットランチャー・グレネードランチャーには装着不可。', DIRECT],
-    ['a_bleed', 'ammo', '破砕弾', '🔨', 'uncommon', 280, { 'shred+': 1 }, null, '同じ敵に当て続けると、1発ごとに与ダメ+3%（最大+30%）。1.5秒当てないとリセット。ロケットランチャー・グレネードランチャーには装着不可。', DIRECT],
+    ['a_bleed', 'ammo', '破砕弾', '🔨', 'uncommon', 280, { 'shred+': 1 }, null, '同じ敵に当て続けると、1発ごとに与ダメージ+3%（最大+30%）。1.5秒当てないとリセット。ロケットランチャー・グレネードランチャーには装着不可。', DIRECT],
     // the enemy's defence (combat.js C.defK / C.defOnHit)
     ['a_hardcore', 'ammo', 'タングステン弾', '🔩', 'legendary', 650, { 'defIgnore+': 0.6 }, null, '防御無視+60%。', GUNLIKE],
     ['a_drill', 'ammo', '削岩弾', '⛏️', 'epic', 520, { 'gnaw+': 1 }, null, '命中時、その敵に防御ダウン3%（重複で最大30%・最後の命中から4秒）。ロケットランチャー・グレネードランチャーには装着不可。', DIRECT],
@@ -298,13 +298,13 @@
     ['t_spin', 'trigger', 'プレスピンモーター', '🌀', 'legendary', 650, { spinup: 0.1, rpm: 1.1 }, null, '回転開始時間-90%・連射速度+10%。', (w) => !!w.spinup],
     ['g_fuel', 'mag', '大型燃料タンク', '🛢️', 'legendary', 650, { mag: 2.5 }, 'tank', '燃料容量+150%。', (w) => !!w.flame],
     ['m_nozzle', 'muzzle', '拡散ノズル', '🌬️', 'legendary', 650, { range: 1.6, dmg: 1.25 }, 'nozzle', '火炎射程+60%・ダメージ+25%。', (w) => !!w.flame],
-    // 属性コア (element.js): the gun's hits carry the element, and its own attacks take elDmg+ more 属性ダメ (combat.js info.elBonus). Not on a gun born with one
-    ['c_fire', 'core', '炎の属性コア', '🔥', 'epic', 520, { el: 'fire', 'elDmg+': 0.15 }, null, '銃・近接武器の攻撃が炎属性になる。炎属性ダメ+15%。', NOEL],
-    ['c_water', 'core', '水の属性コア', '💧', 'epic', 520, { el: 'water', 'elDmg+': 0.15 }, null, '銃・近接武器の攻撃が水属性になる。水属性ダメ+15%。', NOEL],
-    ['c_ice', 'core', '氷の属性コア', '❄️', 'epic', 520, { el: 'ice', 'elDmg+': 0.15 }, null, '銃・近接武器の攻撃が氷属性になる。氷属性ダメ+15%。', NOEL],
-    ['c_volt', 'core', '雷の属性コア', '⚡', 'epic', 520, { el: 'volt', 'elDmg+': 0.15 }, null, '銃・近接武器の攻撃が雷属性になる。雷属性ダメ+15%。', NOEL],
-    ['c_wind', 'core', '風の属性コア', '🌪️', 'epic', 520, { el: 'wind', 'elDmg+': 0.15 }, null, '銃・近接武器の攻撃が風属性になる。風属性ダメ+15%。風は敵に付いた属性を周囲へ広げる。', NOEL],
-    ['c_earth', 'core', '地の属性コア', '🪨', 'epic', 520, { el: 'earth', 'elDmg+': 0.15 }, null, '銃・近接武器の攻撃が地属性になる。地属性ダメ+15%。地は敵に付いた属性で結晶を作る。', NOEL],
+    // 属性コア (element.js): the gun's hits carry the element, and its own attacks take elDmg+ more 属性ダメージ (combat.js info.elBonus). Not on a gun born with one
+    ['c_fire', 'core', '炎の属性コア', '🔥', 'epic', 520, { el: 'fire', 'elDmg+': 0.15 }, null, '銃・近接武器の攻撃が炎属性になる。炎属性ダメージ+15%。', NOEL],
+    ['c_water', 'core', '水の属性コア', '💧', 'epic', 520, { el: 'water', 'elDmg+': 0.15 }, null, '銃・近接武器の攻撃が水属性になる。水属性ダメージ+15%。', NOEL],
+    ['c_ice', 'core', '氷の属性コア', '❄️', 'epic', 520, { el: 'ice', 'elDmg+': 0.15 }, null, '銃・近接武器の攻撃が氷属性になる。氷属性ダメージ+15%。', NOEL],
+    ['c_volt', 'core', '雷の属性コア', '⚡', 'epic', 520, { el: 'volt', 'elDmg+': 0.15 }, null, '銃・近接武器の攻撃が雷属性になる。雷属性ダメージ+15%。', NOEL],
+    ['c_wind', 'core', '風の属性コア', '🌪️', 'epic', 520, { el: 'wind', 'elDmg+': 0.15 }, null, '銃・近接武器の攻撃が風属性になる。風属性ダメージ+15%。風は敵に付いた属性を周囲へ広げる。', NOEL],
+    ['c_earth', 'core', '地の属性コア', '🪨', 'epic', 520, { el: 'earth', 'elDmg+': 0.15 }, null, '銃・近接武器の攻撃が地属性になる。地属性ダメージ+15%。地は敵に付いた属性で結晶を作る。', NOEL],
     ['b_blast', 'barrel', '高圧発射筒', '🎇', 'legendary', 650, { 'explodeR+': 2, dmg: 1.25 }, null, '爆発半径+2m・ダメージ+25%。', (w) => !!(w.proj && w.proj.explode)],
     // レジェンダリー: each slot gets one (2026-11)
     ['o_seer', 'optic', '千里眼', '👁️', 'legendary', 680, { critChance: 0.08, 'xray+': 1 }, 'seer', 'ADS中、壁越しに敵の姿が光って見える。会心率+8%。', GUNLIKE],
@@ -315,9 +315,9 @@
     ['a_chain', 'ammo', '連鎖弾', '🔗', 'legendary', 650, { 'chainKill+': 1 }, null, '敵を倒すと、その敵から12m以内の敵へ弾が1発跳ぶ。', NOT_PROJ],
     ['t_magic', 'trigger', '魔弾の引き金', '🔮', 'legendary', 650, { 'critChain+': 3 }, null, '会心時、次の射撃も必ず会心になる（最大3回連続）。', GUNLIKE],
     // ミシック
-    ['c_chaos', 'core', '混沌の属性コア', '🌈', 'mythic', 1400, { 'chaos+': 1, 'elDmg+': 0.4 }, null, '命中のたびに武器（銃・近接）の属性が敵に付いている属性と反応する属性へ切り替わる。全属性ダメ+40%。', NOEL],
+    ['c_chaos', 'core', '混沌の属性コア', '🌈', 'mythic', 1400, { 'chaos+': 1, 'elDmg+': 0.4 }, null, '命中のたびに武器（銃・近接）の属性が敵に付いている属性と反応する属性へ切り替わる。全属性ダメージ+40%。', NOEL],
     ['g_eternal', 'mag', '永久弾倉', '🔄', 'mythic', 1400, { 'noReload+': 1 }, 'infdrum', 'リロードがなくなる。構えている間、毎秒装弾数の15%ずつ自動で補充される。', GUNLIKE],
-    ['a_soul', 'ammo', '魂喰らいの弾', '👻', 'mythic', 1400, { 'soulAmmo+': 1 }, null, 'この武器で倒すたびに、エリア内で与ダメ+1%（最大+40%）。次のエリアには半分を持ち越す。', GUNLIKE],
+    ['a_soul', 'ammo', '魂喰らいの弾', '👻', 'mythic', 1400, { 'soulAmmo+': 1 }, null, 'この武器で倒すたびに、エリア内で与ダメージ+1%（最大+40%）。次のエリアには半分を持ち越す。', GUNLIKE],
     ['o_god', 'optic', '神の眼', '🌟', 'mythic', 1400, { adsTime: 0.77, 'godEye+': 1 }, 'god', 'ADS中、敵の弱点（頭）が光って見える。ADS中の弱点への命中は必ず会心。ADS速度+23%。', GUNLIKE],
     ['t_time', 'trigger', '時穿ちの引鉄', '⏳', 'mythic', 1400, { 'echoShot+': 1 }, null, '撃った弾が0.5秒後に同じ軌道でもう一度飛ぶ（ダメージ60%）。', GUNLIKE],
   ];
@@ -370,7 +370,7 @@
     ['m_frost', '氷牙の短剣', '❄️', 'rare', 'knife', { guard: [0.3, 30, 45], dmg: 31, swing: 0.3, range: 2.5, arc: 0.6, heavy: [2.8, 0.32, 0.4], moveMul: MOVE.light, knock: 3, el: 'ice', iceSlow: 0.3 }, null, 'frostknife', '冷気の刃。斬るたびに敵を凍てつかせる。'],
     ['m_ember', '妖刀「緋桜」', '🔥', 'epic', 'blade', { guard: [0.5, 50, 55], dmg: 48, swing: 0.42, range: 3.0, arc: 0.45, heavy: [2.8, 0.42, 0.5], moveMul: MOVE.normal, knock: 5, el: 'fire', burn: true }, 'flameWave', 'emberblade', '燃え盛る刀身。重撃は前方へ炎の斬撃波を放つ。'],
     ['m_venom', '毒蛇の双短剣', '🐍', 'epic', 'knife', { dmg: 20, swing: 0.2, range: 2.4, arc: 0.6, heavy: [3.4, 0.28, 0.35], moveMul: MOVE.light, knock: 2, elem: 'poison', elemChance: 0.8 }, null, 'twin', '左右交互の超高速連撃。猛毒を重ねる。'],
-    ['m_scythe', '死神の大鎌', '💀', 'epic', 'scythe', { guard: [0.4, 55, 75], dmg: 56, swing: 0.6, range: 3.4, arc: -0.1, heavy: [2.6, 0.5, 0.6], moveMul: MOVE.heavy, knock: 6, lifesteal: 0.01 }, 'reap', 'scythe', '周囲ほぼ全方位を刈り取る。与ダメの1%を回復する。重撃はボス以外のHP25%以下の敵を即死させる。'],
+    ['m_scythe', '死神の大鎌', '💀', 'epic', 'scythe', { guard: [0.4, 55, 75], dmg: 56, swing: 0.6, range: 3.4, arc: -0.1, heavy: [2.6, 0.5, 0.6], moveMul: MOVE.heavy, knock: 6, lifesteal: 0.01 }, 'reap', 'scythe', '周囲ほぼ全方位を刈り取る。与ダメージの1%を回復する。重撃はボス以外のHP25%以下の敵を即死させる。'],
     ['m_thunder', '大槌「鳴神」', '⚡', 'legendary', 'blunt', { guard: [0.55, 70, 60], dmg: 63, swing: 0.68, range: 2.9, arc: 0.4, heavy: [2.8, 0.55, 0.6], moveMul: MOVE.vheavy, knock: 12, el: 'volt', shieldMul: 2.0 }, 'thunder', 'thunder', '雷を纏う戦鎚。命中時40%で雷撃が連鎖。重撃は落雷を呼ぶ。'],
     ['m_devour', '神器「喰魂の大鎌」', '🌑', 'mythic', 'scythe', { guard: [0.35, 45, 75], dmg: 51, swing: 0.55, range: 3.6, arc: -0.15, heavy: [2.8, 0.45, 0.55], moveMul: MOVE.heavy, knock: 6 }, 'devour', 'scythe', '変異した敵を喰らうほど強くなる（エリア内で最大10層・1層につき+8%・HP1.5%回復）。'],
     ['m_midas', '神器「雷鳴の拳」', '⚡', 'mythic', 'fist', { guard: [0.7, 50, 50], dmg: 32, swing: 0.3, range: 2.5, arc: 0.6, heavy: [3.0, 0.35, 0.4], moveMul: MOVE.light, knock: 8, critChance: 0.15 }, 'stormfist', 'fists', '殴ると刻印1層・重撃は2層。5層で落雷。'],
@@ -385,7 +385,7 @@
   ];
   const MTRAIT = {
     sweep: '横薙ぎ：攻撃範囲が広い', lunge: '居合：重撃で前方へ踏み込む', quake: '地震：重撃で周囲に衝撃波＋スタン', pierceLine: '貫通：直線上の敵をまとめて貫く',
-    flameWave: '炎波：重撃で炎の斬撃波を放つ', bash: '盾撃：重撃で盾を叩きつけて長くスタンさせる', devour: '喰魂：変異体を倒すほど強化', stormfist: '刻印：殴ると刻印（6秒）。5層で落雷。刻印の敵に拳の1000%・周囲5mに500%の雷ダメージ。ボス以外は0.6秒スタン', reap: '刈取：ほぼ全方位攻撃・与ダメの1%を回復。重撃はボス以外のHP25%以下の敵を即死', thunder: '落雷：連鎖雷・重撃で落雷', beam: '光刃：重撃で前方28mまで貫く光の斬撃を飛ばす（重撃の120%のダメージ）',
+    flameWave: '炎波：重撃で炎の斬撃波を放つ', bash: '盾撃：重撃で盾を叩きつけて長くスタンさせる', devour: '喰魂：変異体を倒すほど強化', stormfist: '刻印：殴ると刻印（6秒）。5層で落雷。刻印の敵に拳の1000%・周囲5mに500%の雷ダメージ。ボス以外は0.6秒スタン', reap: '刈取：ほぼ全方位攻撃・与ダメージの1%を回復。重撃はボス以外のHP25%以下の敵を即死', thunder: '落雷：連鎖雷・重撃で落雷', beam: '光刃：重撃で前方28mまで貫く光の斬撃を飛ばす（重撃の120%のダメージ）',
     iai: '居合：重撃で前方20mを斬り抜けて0.6秒後にまとめて大ダメージ', breach: '破城：重撃が当たった敵に防御ダウン60%（8秒）', abyssSpear: '深淵の槍：重撃で投げて重力場・もう一度重撃で呼び戻して貫く',
   };
   // (a row's dmg is the weapon at common strength; its rarity's step is multiplied in here, nums.js G.Nums.ARMS)

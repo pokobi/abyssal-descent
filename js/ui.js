@@ -22,17 +22,20 @@
 
   const scrMarks = () => {
     const box = UI.el && UI.el.screens; if (!box) return;
-    let up = false, dim = false, tome = false;
+    let up = false, dim = false, tome = false, nu = false;
     for (const c of box.children) {
       const l = c.classList; if (!l.contains('screen')) continue;
       up = true;
       if (l.contains('dim') || l.contains('solid')) dim = true;
       if (l.contains('live') && l.contains('tome')) tome = true;
+      if (l.contains('nu-scr')) nu = true;
     }
     const h = document.documentElement.classList;
     if (h.contains('scr-up') !== up) h.toggle('scr-up', up);
     if (h.contains('scr-dim') !== dim) h.toggle('scr-dim', dim);
     if (h.contains('scr-tome') !== tome) h.toggle('scr-tome', tome);
+    if (nu && !h.contains('nu-up') && G.PStatus && G.PStatus.hush) G.PStatus.hush(); // (sparks at the very eye do not hang still before the words)
+    if (h.contains('nu-up') !== nu) h.toggle('nu-up', nu); // (a screen of the new parts, nui.js: the HUD is put away behind it - css/nui.css)
   };
   UI.init = function () {
     P = G.player;
@@ -52,10 +55,12 @@
       if (G.input.locked) { tt.style.display = 'none'; return; }
       const t = e.target.closest && e.target.closest('[data-tip]');
       if (!t) { tt.style.display = 'none'; return; }
+      tt.classList.toggle('nu', !!t.closest('.nu'));
       tt.innerHTML = t.getAttribute('data-tip');
       tt.style.setProperty('--rc', t.getAttribute('data-rc') || 'var(--line)');
       tt.style.display = 'block';
-      const x = Math.min(window.innerWidth - tt.offsetWidth - 10, e.clientX + 16), y = Math.min(window.innerHeight - tt.offsetHeight - 10, e.clientY + 16);
+      const [mx, my] = UI.tipEdge && tt.classList.contains('nu') ? UI.tipEdge() : [10, 10]; // (the new screens: no further out than their own words, nuimenu.js)
+      const x = Math.min(window.innerWidth - tt.offsetWidth - mx, e.clientX + 16), y = Math.min(window.innerHeight - tt.offsetHeight - my, e.clientY + 16);
       tt.style.left = x + 'px'; tt.style.top = y + 'px';
     });
     UI.dirHits = [];
@@ -503,7 +508,7 @@
     if (CL.rushLeft() > 0) txt += (txt ? '　' : '') + `🩸 血の昂り 移動+25% ${CL.rushLeft().toFixed(1)}秒`;
     if (UI._rushEl) sStyle(UI._rushEl, 'opacity', (CL.rushLeft() / 5 * 0.4).toFixed(2)); // (the red edge fades with the speed)
     if (CL.rxStacks() > 0) txt += (txt ? '　' : '') + `🔥 臨界 ×${CL.rxStacks()}`;
-    if (CL.qsLeft && CL.qsLeft() > 0) txt += (txt ? '　' : '') + `🔀 早替え 与ダメ+20% ${CL.qsLeft().toFixed(1)}秒`;
+    if (CL.qsLeft && CL.qsLeft() > 0) txt += (txt ? '　' : '') + `🔀 早替え 与ダメージ+20% ${CL.qsLeft().toFixed(1)}秒`;
     sText(el, txt); el.classList.toggle('on', !!txt);
     // 防弾盾 (重装兵): its strength as an upright gauge beside the crosshair while the sights are up, a blue rim round the screen
     let sg = UI._shEl;
@@ -559,7 +564,7 @@
     const cd = el._cd || (el._cd = el.querySelector('.cd')), ct = el._cdt || (el._cdt = el.querySelector('.cdt'));
     const pc = Math.round(frac * 100);
     if (el._pc !== pc) { el._pc = pc; cd.style.setProperty('--p', pc + '%'); }
-    sText(ct, secs > 0 ? (secs < 10 ? secs.toFixed(1) : Math.ceil(secs)) : '');
+    sText(ct, secs > 0 ? (UI.cdText ? UI.cdText(secs) : secs < 10 ? secs.toFixed(1) : Math.ceil(secs)) : '');
     sClass(el, 'ready', ready);
   }
   // ---- the flask's tile (js/flask.js): the bottle in it, the level of its draught in the glass ----
@@ -840,7 +845,7 @@
     const fmt = (t) => { t = Math.max(0, Math.ceil(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
     if (E.lv > 0) {
       const into = (E.t - E.grace) % E.step, k = E.lv >= 10 ? 1 : into / E.step;
-      return `<div class="en-g hot"><span>🔥 激化 Lv${E.lv}（被ダメ+${E.lv * 15}% ／ 敵の動き+${E.lv * 3}%）${E.lv < 10 ? ' 次まで ' + fmt(E.step - into) : ''}</span><i><b style="width:${Math.round(k * 100)}%"></b></i></div>`;
+      return `<div class="en-g hot"><span>🔥 激化 Lv${E.lv}（被ダメージ+${E.lv * 15}% ／ 敵の動き+${E.lv * 3}%）${E.lv < 10 ? ' 次まで ' + fmt(E.step - into) : ''}</span><i><b style="width:${Math.round(k * 100)}%"></b></i></div>`;
     }
     return `<div class="en-g"><span>⏳ 激化まで ${fmt(E.grace - E.t)}</span><i><b style="width:${Math.round(U.clamp(E.t / E.grace, 0, 1) * 100)}%"></b></i></div>`;
   };
@@ -940,7 +945,7 @@
     const au = p0 && EL ? EL.auraOf(p0) : null;
     const ea = au ? `<span class="boss-au" style="--ec:${EL.BY[au].col}" title="付いている属性">${EL.BY[au].icon}</span>` : '';
     const dd = p0 && G.combat.defDownOf && G.combat.defDownOf(p0) > 0 && G.enemies.DD_ICON ? `<span class="boss-dd" title="防御ダウン" style="display:inline-block;width:0;height:21px;overflow:visible;white-space:nowrap;vertical-align:-4px;line-height:0;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000)">${G.enemies.DD_ICON.replace('width="14" height="16"', 'width="18" height="21" style="margin-left:6px"')}</span>` : '';
-    const bn = p0 && p0.st && p0.st.bane > 0 ? '<span class="boss-bane" title="強酸：被ダメ+40%" style="margin-left:6px">🥀</span>' : '';   // (強酸瓶: combat.js C.bane)
+    const bn = p0 && p0.st && p0.st.bane > 0 ? '<span class="boss-bane" title="強酸：被ダメージ+40%" style="margin-left:6px">🥀</span>' : '';   // (強酸瓶: combat.js C.bane)
     return `${o.lv ? `<span class="boss-lv">Lv.${UI.bossLv(o.lv)}</span>` : ''}${ew}${noTitle ? `<span class="boss-nm">${U.esc(o.name)}</span>` : `${U.esc(o.name)}  —  ${U.esc(o.title)}`}${ea}${dd}${bn}`;
   };
   UI.bossBar = function (o) {
@@ -1005,6 +1010,7 @@
   UI.showInteract = function (o) {
     const p = UI.el.interact;
     if (!o) { if (UI._ikey !== null || !p.classList.contains('hidden')) p.classList.add('hidden'); UI._ikey = null; return; }
+    if (G.NuTag) return G.NuTag.show(o);
     if (UI._ikey === o.key && !o.force) return;
     UI._ikey = o.key;
     p.classList.remove('hidden');
@@ -1270,13 +1276,13 @@
     // the run put aside last (the one the hall's lift would go on with: lobby.js L.refreshResume): 続きから, first and largest, straight into it
     // (busy: that run is being played in another tab - said on the button, which waits: tabs.js)
     const rs = G.Lobby && G.Lobby.refreshResume ? G.Lobby.refreshResume() : 0, bs = rs ? 0 : G.save.data.settings.hallSlot | 0, busy = !!bs && G.Tabs.busy(bs), rd = rs ? G.game.loadRun(rs) : null;
-    let cont = '';
+    let cont = '', go = busy ? { why: G.Tabs.WHY } : null;
     if (rd) {
       const cl = G.Classes && G.Classes.BY[rd.cls || (rd.run && rd.run.cls)], df = rd.run && rd.run.diff && G.Run.DIFFS[rd.run.diff.id] ? rd.run.diff : null;
-      const line = [cl ? `${cl.icon} ${cl.name}` : '', df ? G.Run.label(df) : '', `エリア ${rd.area}`].filter(Boolean).join('・');
+      const line = [cl ? `${cl.icon} ${cl.name}` : '', df ? G.Run.label(df) : '', `エリア ${rd.area}`].filter(Boolean).join('・'); go = { line };
       cont = `<button class="btn primary t-cont" id="t-cont"><span class="t-cont-h">▶ 続きから</span><small class="t-cont-s">${U.esc(line)}</small></button>`;
     } else if (busy) cont = `<button class="btn t-cont" id="t-cont" disabled><span class="t-cont-h">▶ 続きから</span><small class="t-cont-s">${G.Tabs.WHY}</small></button>`;
-    const s = UI.screen(`<div class="title-wrap">
+    const s = G.NuMenu ? G.NuMenu.title(go) : UI.screen(`<div class="title-wrap">
       <div class="title-logo">ABYSSAL DESCENT</div>
       <div class="title-jp">深 淵 降 下</div>
       <div class="title-menu${cont ? ' has-cont' : ''}">
@@ -1298,7 +1304,7 @@
   G.on('tabs', () => { if (G.game && G.game.state === 'title' && document.getElementById('t-enter')) UI.title(); });
   // the screen left standing when ゲーム終了 cannot close the window (a plain browser tab: game.js GM.quitGame). back: 戻る
   UI.quitScreen = function (back) {
-    const s = UI.screen(`<div class="panel quit-panel">${G.HallUI ? G.HallUI.title('power', 'ゲーム終了') : '<h2>ゲーム終了</h2>'}
+    const s = G.NuMenu ? G.NuMenu.quit(!!(G.save.refused || G.save.runRefused)) : UI.screen(`<div class="panel quit-panel">${G.HallUI ? G.HallUI.title('power', 'ゲーム終了') : '<h2>ゲーム終了</h2>'}
       <div class="quit-line">${G.save.refused || G.save.runRefused ? '⚠ 記録を保存できなかった<br>ブラウザの保存設定と空き容量を確認' : '記録は保存済み<br>このタブを閉じれば終了'}</div>
       <div class="col"><button class="btn" id="q-back" data-esc>↩ 戻る</button></div></div>`, 'dim');
     s.querySelector('#q-back').onclick = () => back();
@@ -1329,16 +1335,17 @@
     const GM = G.game, free = GM.firstEmptySlot();
     if (free) return cb(free);
     G.input.exitLock(); if (GM.state !== 'title') GM.state = 'modal';
-    const opts = [];
+    const opts = [], art = /\p{Extended_Pictographic}\uFE0F?\s*/u;
     for (let i = 1; i <= GM.SLOTS; i++) {
-      const tx = slotText(i);
-      if (G.Tabs.busy(i)) { opts.push({ icon: '♻', label: tx.label, sub: G.Tabs.WHY, disabled: true }); continue; }
-      opts.push({ icon: '♻', label: tx.label, sub: `${tx.sub}　上書きして開始`, onPick: () => UI.choice('この記録を上書きしますか？', `${tx.label}（${tx.sub}）は消えます。`, [{ icon: '⚔️', label: '上書きして始める', onPick: () => cb(i) }, { icon: '↩', label: 'やめる', onPick: () => UI.slotForNew(cb, cancel) }], () => UI.slotForNew(cb, cancel)) });
+      const tx = slotText(i), ic = (G.NuPick && (art.exec(tx.label) || [''])[0].trim()) || '♻'; if (G.NuPick) tx.label = tx.label.replace(art, ''); // (a PC: the class's drawing at the row's left, not in its words)
+      if (G.Tabs.busy(i)) { opts.push({ icon: ic, label: tx.label, sub: G.Tabs.WHY, disabled: true }); continue; }
+      opts.push({ icon: ic, label: tx.label, sub: `${tx.sub}　上書きして開始`, onPick: () => UI.choice('この記録を上書きしますか？', `${tx.label}（${tx.sub}）は消えます。`, [{ icon: '⚔️', label: '上書きして始める', onPick: () => cb(i) }, { icon: '↩', label: 'やめる', onPick: () => UI.slotForNew(cb, cancel) }], () => UI.slotForNew(cb, cancel)) });
     }
     opts.push({ icon: '↩', label: 'やめる', onPick: cancel });
     UI.choice('記録が満杯です', '新しく始めるにはどれか1つを上書きします。', opts, cancel);
   };
   UI.help = function (back) {
+    if (G.NuSys) return void G.NuSys.open('help', back); // (the PC's own: js/nuisys.js. So the three below)
     const S = G.save.data.settings;
     const k = (a, b) => `<kbd>${a}</kbd><span>${b}</span>`;
     const s = UI.screen(`<div class="panel help-panel" style="width:min(920px,94vw)">${G.HallUI ? G.HallUI.title('keys', '操作方法') : '<h2>🎮 操作方法</h2>'}
@@ -1362,6 +1369,7 @@
   const noPic = (t) => String(t).replace(/^(?:[\p{Extended_Pictographic}←-⇿️‍]+\s*)+/u, '');
   UI.noPic = noPic;
   UI.settings = function (back) {
+    if (G.NuSys) return void G.NuSys.open('set', back);
     const S = G.save.data.settings;
     if (S.askTutorial === undefined) S.askTutorial = true;
     if (S.motionBlur === undefined) S.motionBlur = true; // (a save from before the setting: on)
@@ -1426,6 +1434,7 @@
   // meta.js. None of them touches the friends' record (coop/friends.js: the name, the code, the list, what was played with each), so all
   // three say that it stays; a key of the browser's storage that is new: tests/reset_check.js asks which of them it belongs to
   UI.resetData = function (back) {
+    if (G.NuSys) return void G.NuSys.open('reset', back);
     const kinds = {
       settings: ['設定のみ', '操作感度・音量・画質・キー配置など全ての設定を初期値に戻します。プレイ進捗とフレンドは残ります。'],
       progress: ['プレイ進捗のみ', '図鑑・記録・クリア履歴・功績と強化・ランの振り返り・中断したランを消します。設定とフレンドは残ります。'],
@@ -1452,6 +1461,7 @@
   // key configuration: each action has two slots. Click a slot, press a key / wheel click / side button / wheel (Esc cancels, right-click empties a slot).
   // A key already used by another action is taken away from it.
   UI.keyConfig = function (back) {
+    if (G.NuSys) return void G.NuSys.open('keys', back);
     const I = G.input, S = G.save.data.settings;
     let waiting = null; // { a, i }
     const plain = I.bareName; // (an action's name without its signs)
@@ -1494,7 +1504,7 @@
     render();
   };
   UI.pause = function () {
-    const s = UI.screen(`<div class="panel" style="min-width:340px;text-align:center">${G.HallUI ? G.HallUI.title('pause', 'PAUSED') : '<h2>⏸ PAUSED</h2>'}
+    const s = G.NuMenu ? G.NuMenu.pause() : UI.screen(`<div class="panel" style="min-width:340px;text-align:center">${G.HallUI ? G.HallUI.title('pause', 'PAUSED') : '<h2>⏸ PAUSED</h2>'}
       <div class="col">
         <button class="btn primary" id="p-resume">▶ 再開</button>
         <button class="btn" id="p-status">📊 ステータス</button>
@@ -1525,10 +1535,10 @@
     s.querySelector('#p-help').onclick = () => { G.sfx.ui('open'); UI.help(() => UI.pause()); };
     { const d = s.querySelector('#p-dev'); if (d) d.onclick = () => { G.sfx.ui('open'); G.ui.clearScreen(); G.Dev.open(() => UI.pause()); }; }
     { const b = s.querySelector('#p-susp'); if (b) b.onclick = () => { G.sfx.ui('click'); G.game.suspend(); }; }
-    s.querySelector('#p-quit').onclick = () => { G.sfx.ui('click'); UI.choice('本当に諦めますか？', 'このランは終了します。戦績は記録に残り、功績ポイントも入ります。', [{ icon: '🏳', label: '諦める', onPick: () => G.game.abandon() }], () => UI.pause()); };
+    s.querySelector('#p-quit').onclick = () => { G.sfx.ui('click'); UI.choice('本当に諦めますか？', 'このランは終了します。戦績は記録に残り、功績も入ります。', [{ icon: '🏳', label: '諦める', onPick: () => G.game.abandon() }], () => UI.pause()); };
   };
   UI.clickToResume = function () {
-    const s = UI.screen(`<div class="clicklock" id="cl">🖱️ クリックして再開</div>`);
+    const s = G.NuMenu ? G.NuMenu.click() : UI.screen(`<div class="clicklock" id="cl">🖱️ クリックして再開</div>`);
     s.style.pointerEvents = 'auto';
     s.onclick = () => G.game.resume();
   };
@@ -1574,7 +1584,8 @@
     // without one - a counter you come back to shows it always)
     const coins = !!(opt && opt.coins) || /所持 🪙/.test(desc || '');
     if (coins) desc = desc.replace(/所持 🪙[\d,]+[　 ]*/g, '').replace(/(?:<br>|[　 ])+$/, '');
-    const s = UI.screen(`<div class="panel" style="width:min(520px,94vw);position:relative">${coins ? UI.coinBox('float') : ''}<h2>${title}</h2>${desc ? `<div style="font-size:13.5px;color:#ddd3c0;line-height:1.6">${desc}</div>` : ''}<div class="choice-list">${options.map((o, i) => `<div class="choice${o.disabled ? ' disabled' : ''}" data-i="${i}" ${o.tip ? o.tip : ''}><span class="ci">${o.icon}</span><div style="flex:1"><b>${U.esc(o.label)}</b>${o.sub ? `<div style="font-size:12px;color:var(--dim)">${o.sub}</div>` : ''}</div>${o.aside ? `<button class="choice-aside" data-i="${i}" title="${U.esc(o.aside.tip || '')}"${o.aside.hidden ? ' style="visibility:hidden" tabindex="-1"' : ''}>${o.aside.icon}</button>` : ''}</div>`).join('')}</div>${two ? `<div class="ch-ft">${opt.note ? `<span>${opt.note}</span>` : ''}${cancel ? `<button class="btn" id="c-cancel">${U.esc(off)}</button>` : ''}${UI.goBtn()}</div>` : cancel ? '<div style="margin-top:14px;text-align:right"><button class="btn small" id="c-cancel">キャンセル</button></div>' : ''}</div>`, 'dim');
+    if (G.NuShop) return G.NuShop.choice(title, desc, options, cancel, { opt, off, coins });
+    const nu = G.NuPick, s = nu ? UI.screen(nu.askPage(title, desc, options, { cancel: !!cancel, off, coins }), 'nu-scr dim') : UI.screen(`<div class="panel" style="width:min(520px,94vw);position:relative">${coins ? UI.coinBox('float') : ''}<h2>${title}</h2>${desc ? `<div style="font-size:13.5px;color:#ddd3c0;line-height:1.6">${desc}</div>` : ''}<div class="choice-list">${options.map((o, i) => `<div class="choice${o.disabled ? ' disabled' : ''}" data-i="${i}" ${o.tip ? o.tip : ''}><span class="ci">${o.icon}</span><div style="flex:1"><b>${U.esc(o.label)}</b>${o.sub ? `<div style="font-size:12px;color:var(--dim)">${o.sub}</div>` : ''}</div>${o.aside ? `<button class="choice-aside" data-i="${i}" title="${U.esc(o.aside.tip || '')}"${o.aside.hidden ? ' style="visibility:hidden" tabindex="-1"' : ''}>${o.aside.icon}</button>` : ''}</div>`).join('')}</div>${two ? `<div class="ch-ft">${opt.note ? `<span>${opt.note}</span>` : ''}${cancel ? `<button class="btn" id="c-cancel">${U.esc(off)}</button>` : ''}${UI.goBtn()}</div>` : cancel ? '<div style="margin-top:14px;text-align:right"><button class="btn small" id="c-cancel">キャンセル</button></div>' : ''}</div>`, 'dim');
     s.querySelectorAll('.choice-aside').forEach((el) => el.onclick = (ev) => { ev.stopPropagation(); G.sfx.ui('click'); const a = options[+el.dataset.i].aside; if (a && a.onPick) a.onPick(); });
     const rows = [...s.querySelectorAll('.choice')];
     // unaffordable / unavailable options are greyed out and simply don't respond
@@ -1594,6 +1605,7 @@
   // its slot up, the button at the foot keeps them all (Esc presses it: game.js). o: { def, nw (the new skill's slot), slots (indices
   // of P.skills on offer), title, why, keepLabel, keepSub, trade, pick(i), keep() }. Built once: nothing in it changes while it is up
   UI.skillSwap = function (o) {
+    if (G.NuPick) { G.NuPick.skillSwap(o); return; }
     const SU = G.StatusUI, esc = U.esc;
     const own = o.slots.map((i) => {
       const sk = P.skills[i], key = G.input.skillKey(i);
@@ -1632,8 +1644,10 @@
       ${UI.peekBtn()}
     </div>`;
   };
+  // (opts.head, opts.step: a PC's title, and which of how many - nuipick.js)
   UI.buffSelect = function (choices, opts) {
     opts = opts || {};
+    if (G.NuPick) { G.NuPick.boons(choices, opts); return; }
     const cards = choices.map((b, i) => buffCard(b, i, P.buffs.get(b.id) || 0)).join('');
     const s = UI.screen(buffScreen(cards, choices.length, opts), 'live');
     UI.redeal(s);
@@ -1719,7 +1733,8 @@
       // of the rules for the screen that is up, or for the HUD round it, take it for one)
       ov.style.cssText = 'position:fixed;inset:0;pointer-events:none;overflow:hidden;opacity:0.002;z-index:2147483646';
       const pk = c0 ? (tome) => CL.perkHTML(c0, 1, [CL.PERKS[c0.id][0][0]], tome) : null;
-      ov.innerHTML = scr(buffScreen(cards, 3, { reroll: { free: 1, cost: 200, afford: true } }))
+      if (G.NuPick) G.NUI.warm();
+      ov.innerHTML = G.NuPick ? G.NuPick.warmHTML(pick, c0) + banner('AREA CLEAR', '— 次の道を選べ —') + banner('FALLEN', '— 守護者は倒れた —', true) : scr(buffScreen(cards, 3, { reroll: { free: 1, cost: 200, afford: true } }))
         + (pk ? scrT(pk(true).replace('<div class="pk-sheet">', `<div class="pk-sheet" style="left:${Math.round(innerWidth * 0.3)}px;top:${Math.round(innerHeight * 0.14)}px;width:${Math.round(innerWidth * 0.4)}px;height:${Math.round(innerHeight * 0.62)}px">`))
           + scrT(pk(true).replace('class="pk-wrap tome"', 'class="pk-wrap tome flat"')) + scr(pk(false)) : '')
         + banner('AREA CLEAR', '— 次の道を選べ —') + banner('FALLEN', '— 守護者は倒れた —', true);
@@ -1763,7 +1778,7 @@
       warmK++;
       const scr = (html) => `<div class="screen live" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">${html}</div>`;
       const c = CL && CL.perkHTML && CL.PERKS && CL.of && CL.of(P.cls), tier = c && CL.perksOf ? Math.min(1, CL.perksOf(P).length) : 0;
-      host.innerHTML = scr(buffScreen(pick.map((b, k) => buffCard(b, k, P.buffs.get(b.id) || 0)).join(''), 3, { reroll: { free: 1, cost: 200, afford: true } }))
+      host.innerHTML = G.NuPick ? G.NuPick.warmHTML(pick, c && CL.PERKS[c.id] ? c : null, tier) : scr(buffScreen(pick.map((b, k) => buffCard(b, k, P.buffs.get(b.id) || 0)).join(''), 3, { reroll: { free: 1, cost: 200, afford: true } }))
         + (c && CL.PERKS[c.id] ? scr(CL.perkHTML(c, tier, CL.perksOf(P).map((id) => CL.PERK[id]), true)) : '');
       UI.el.screens.appendChild(host);
       if (G.Icons && G.Icons.scan) G.Icons.scan(host);
@@ -1797,6 +1812,7 @@
   // options: { icon, label, sub, rar, onPick }; opts: { title, sub, side (html for the left panel), onPick (after the card's own) }
   UI.cardSelect = function (options, opts) {
     opts = opts || {};
+    if (G.NuPick) return G.NuPick.results(options, opts);
     const cards = options.map((o, i) => {
       const rr = G.RARITY[o.rar] ? o.rar : 'common';
       return `<div class="card" data-i="${i}" style="--rc:${R(rr)};animation-delay:${i * 0.12}s"><span class="c-key">${i + 1}</span><div class="c-rar">${o.rarName || G.RARITY[rr].name}</div><div class="c-icon">${o.icon}${G.Elem.badge(o.el)}</div><div class="c-name">${U.esc(o.label)}</div>${o.cat ? `<div class="c-cat">${o.cat}</div>` : ''}<div class="c-desc">${o.sub || ''}</div></div>`;
@@ -1842,7 +1858,7 @@
   };
   UI.victory = function (o) {
     const r = G.game.run, R = G.Run;
-    const s = UI.screen(`<div class="panel victory-panel" style="width:min(980px,94vw);text-align:center">
+    const s = G.NuEnd ? G.NuEnd.victory(o) : UI.screen(`<div class="panel victory-panel" style="width:min(980px,94vw);text-align:center">
       <div class="vic-title">CLEAR</div><div style="color:#e8d8b0;margin-top:-4px;letter-spacing:6px">深 淵 を 制 し た</div>
       <div class="vic-diff${R.look().t ? ' x' + R.look().t : ''}" style="--dc:${R.look().col};--dc2:${R.look().col2}">${R.look().icon} ${R.label()}</div>
       <div class="stats-grid">
@@ -1877,7 +1893,7 @@
       </div>`;
   };
   UI.death = function (stats) {
-    const s = UI.screen(`<div class="panel end-panel" style="width:min(980px,94vw);text-align:center">
+    const s = G.NuEnd ? G.NuEnd.death(stats) : UI.screen(`<div class="panel end-panel" style="width:min(980px,94vw);text-align:center">
       <div class="death-title">YOU DIED</div><div style="color:var(--dim);margin-top:-4px;letter-spacing:6px">力 尽 き た</div>
       ${endBoxes('生存時間')}
       <div style="font-size:13px;color:var(--dim)">${[G.RunLog.told() ? '' : '致命傷：' + U.esc(stats.cause || '不明'), stats.newRecord ? '<b style="color:var(--gold2)">🏆 新記録！</b>' : ''].filter(Boolean).join('　·　')}</div>
@@ -1892,7 +1908,7 @@
   // the way back to the hall is the game's leaveRun (a shared run's goes out of the room)
   UI.retreat = function (o) {
     o = o || {};
-    const s = UI.screen(`<div class="panel end-panel retreat-panel" style="width:min(980px,94vw);text-align:center">
+    const s = G.NuEnd ? G.NuEnd.retreat(o) : UI.screen(`<div class="panel end-panel retreat-panel" style="width:min(980px,94vw);text-align:center">
       <div class="death-title quit-title">RETREAT</div><div class="quit-sub">撤 退</div>
       ${endBoxes('経過時間')}
       ${o.newRecord ? '<div style="font-size:13px"><b style="color:var(--gold2)">🏆 新記録！</b></div>' : ''}
@@ -1906,7 +1922,7 @@
   };
   UI.revivePrompt = function (left, cause, onRevive, onGiveUp) {
     const tk = G.RunLog.took();
-    const s = UI.screen(`<div class="panel revive-panel" style="width:min(520px,94vw);text-align:center">
+    const s = G.NuEnd ? G.NuEnd.revive(left, cause) : UI.screen(`<div class="panel revive-panel" style="width:min(520px,94vw);text-align:center">
       <div class="death-title" style="font-size:44px">FALLEN</div>${tk ? `<div class="rl-box rl-took rv-took"><div class="rl-h">直前に受けた攻撃</div>${tk.html}</div>` : `<div style="color:var(--dim);margin-top:-2px;letter-spacing:4px">致命傷：${U.esc(cause || '不明')}</div>`}
       <div class="revive-ticket">🪔</div>
       <div style="font-size:15px;color:#ecdcb8">魂の灯火を燃やし、深淵より還りますか？ <b style="color:var(--gold2)">残り ${left} 灯</b></div>
@@ -1958,7 +1974,7 @@
     const d = document.createElement('div'); d.className = 'gain ' + kind; d.style.setProperty('--rc', R(o.rarity));
     const hold = gainQ.length >= 2 ? 1700 : 3000;
     d.style.setProperty('--hold', hold + 'ms');
-    d.innerHTML = `${fam ? `<div class="g-fam">${fam}</div>` : ''}<div class="g-tag">${tag}</div><div class="g-main"><div class="g-ic">${o.icon || ''}</div><div class="g-t"><div class="g-name">${U.esc(o.name)}</div><div class="g-rar">${rar ? rar.name : ''}${o.cat && G.BUFF_CAT && G.BUFF_CAT[o.cat] ? '・' + G.BUFF_CAT[o.cat].name : ''}</div></div></div><div class="g-desc">${U.esc(o.desc || '')}</div>${q.hint && String(q.hint).length > 6 ? `<div class="g-hint">${U.esc(String(q.hint).replace(/^\[|\]$/g, ''))}</div>` : ''}`;
+    d.innerHTML = `${fam ? `<div class="g-fam">${fam}</div>` : ''}<div class="g-tag">${tag}</div><div class="g-main"><div class="g-ic">${o.icon || ''}</div><div class="g-t"><div class="g-name">${U.esc(o.name)}</div><div class="g-rar">${rar ? rar.name : ''}${o.cat && G.BUFF_CAT && G.BUFF_CAT[o.cat] ? '・' + G.BUFF_CAT[o.cat].name : ''}</div></div></div><div class="g-desc">${U.esc(o.desc || '')}</div>${q.hint && String(q.hint).length > 6 ? `<div class="g-hint">${(UI.hintHTML ? (x) => UI.hintHTML(q.hint) : U.esc)(String(q.hint).replace(/^\[|\]$/g, ''))}</div>` : ''}`;
     host.appendChild(d);
     const tier = rar ? rar.tier : 0;
     G.sfx.ui(kind === 'curse' ? 'deny' : tier >= 3 ? 'rare' : kind.startsWith('gear') ? 'select' : 'level');
@@ -2060,9 +2076,10 @@
     }
     const lc0 = top0;
     if (vis(bb)) top0 = Math.max(top0, bTop + lcH.get(bb) * zz(bb) + (m ? 10 : 20));
+    if (!m && UI.clockTop) top0 = Math.max(top0, UI.clockTop());
     // (the survival clock, survclock.js, is kept hidden between its fights: only while it is up)
-    for (const id of ['trial-clock', 'trial-hud', 'ordeal-hud', 'surv-clock', 'vs-bar']) { const t = document.getElementById(id); if (t && (id !== 'surv-clock' || t.classList.contains('on'))) { lcWatch(t); if ((lcH.get(t) || 0) > 0) { if (m) { const z = zz(t); setTop(t, (mTop + 4) / z); top0 = Math.max(top0, mTop + 4 + lcH.get(t) * z * (id === 'trial-hud' ? 0.62 : 1) + 8); } else top0 = Math.max(top0, 86 + lcH.get(t) + 10); } } }
-    { const t = document.getElementById('a2-hud'); if (t && t.classList.contains('on')) { lcWatch(t); const z = zz(t); if ((lcH.get(t) || 0) > 0) { if (m) setTop(t, (mTop + 4) / z); top0 = Math.max(top0, m ? mTop + 4 + lcH.get(t) * z + 8 : (50 + lcH.get(t)) * z + 14); } } } // (防衛 / 狂宴: arena2.js)
+    for (const id of ['trial-clock', 'trial-hud', 'ordeal-hud', 'surv-clock', 'vs-bar']) { const t = document.getElementById(id); if (t && (id !== 'surv-clock' || t.classList.contains('on'))) { lcWatch(t); if ((lcH.get(t) || 0) > 0) { if (m) { const z = zz(t); setTop(t, (mTop + 4) / z); top0 = Math.max(top0, mTop + 4 + lcH.get(t) * z * (id === 'trial-hud' ? 0.62 : 1) + 8); } else top0 = Math.max(top0, (UI.clockTop ? UI.clockTop() : 86) + lcH.get(t) + 10); } } }
+    { const t = document.getElementById('a2-hud'); if (t && t.classList.contains('on')) { lcWatch(t); const z = zz(t); if ((lcH.get(t) || 0) > 0) { if (m) setTop(t, (mTop + 4) / z); top0 = Math.max(top0, m ? mTop + 4 + lcH.get(t) * z + 8 : UI.clockTop ? UI.clockTop() + lcH.get(t) + 14 : (50 + lcH.get(t)) * z + 14); } } } // (防衛 / 狂宴: arena2.js)
     // (watching another: whom, right under what is up there - js/coop/team.js)
     { const t = document.getElementById('coop-spec'); if (shown(t)) { lcWatch(t); const z = zz(t), y0 = top0 > lc0 ? top0 : m ? mTop + 6 : 54; setTop(t, y0 / z); top0 = Math.max(top0, y0 + lcH.get(t) * z + 8); } else if (t) lcWatch(t); }
     // the great card
@@ -2105,7 +2122,8 @@
     const bc = document.getElementById('hud-bc'); lcWatch(bc);
     const band = H - 20 - (bc && !m ? (lcH.get(bc) || 120) * zz(bc) : 60) - 10; // (zz: a large screen draws the row with zoom, css/hud.css)
     const ip = UI.el.interact; lcWatch(ip);
-    if (vis(ip)) {
+    // (a PC's tag stands beside the crosshair, its middle at the crosshair's height where there is room: nuitag.js)
+    if (G.NuTag && vis(ip)) { const h = lcH.get(ip) || 0, t0 = H * 0.13, k = h > 0 ? U.clamp((band - t0) / h, 0.6, 1) : 1; setTop(ip, Math.max(t0, Math.min(H * 0.5 - h * k / 2, band - h * k))); setScale(ip, k); } else if (vis(ip)) {
       const zk = zz(ip), h = (lcH.get(ip) || 0) * zk, nat = H * (m ? 0.4 : 0.56);
       let top = Math.min(nat, band - h); top = Math.max(top, H * (m ? 0.3 : 0.53));
       const k = h > 0 ? U.clamp((band - top) / h, 0.6, 1) : 1;
@@ -2174,6 +2192,7 @@
   // game's clock or a pause between calls)
   let mkObs = [], mkObsAt = -1e9, mkPlaced = [], mkFrameT = -1, mkLast = 0;
   const MK_OBS = ['#gain-host > *', '#anom-alert', '#wait-gauge.on', '#toasts > .toast', '#bossbar:not(.hidden)', '#interact-panel:not(.hidden)', '#guide.on'];
+  UI.markObs = MK_OBS; // (the PC's own screen adds its compass: nuihud.js)
   // (read where the page's layout is still clean - the head of the game's frame, UI.markPre, before the frame writes anything - not in
   // the middle of the frame's writes, where each read laid the page out on the spot. Only a first read after a while is taken at once)
   let mkWant = false;

@@ -52,8 +52,8 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       for (const id of ['hp', 'cd']) while (G.Meta.buy({ common: id })); 1`); // (頑健 / 練達 to the top: +15 max hp, -10% cooldowns)
     const goToHost = async (pg) => {
       await pg.eval("play(); G.Lobby.open('bell'); 1");
-      await pg.until(`(() => { const c = document.querySelector('.fr-card[data-c="${HC}"]'); return !!c && !!c.querySelector('[data-go]'); })()`, 40000);
-      await pg.eval(`document.querySelector('.fr-card[data-c="${HC}"] [data-go]').click(); 1`);
+      await pg.until(`(() => { const c = document.querySelector('.nf-row[data-c="${HC}"]'); return !!c && !!c.querySelector('[data-go]'); })()`, 40000);
+      await pg.eval(`document.querySelector('.nf-row[data-c="${HC}"] [data-go]').click(); 1`);
       await pg.until("window.G && G.Coop && G.Coop.role === 'guest' && G.Coop._inRoom && G.Lobby.active", 90000);
       await pg.eval(PREP);
     };

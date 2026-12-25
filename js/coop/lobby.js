@@ -165,6 +165,7 @@
     root.style.display = 'none';
     K.lobbyEl = root;
     const dp = document.createElement('div'); dp.id = 'coop-depart'; document.body.appendChild(dp); UI.departEl = dp;
+    if (K.NuRoom) K.NuRoom.dress(root, dp); // (the PC's looks: js/coop/nuiroom.js)
     // (Esc closes a dialog that is open. I goes from the pause menu, and from all that was opened from it, straight back to the fight - game.js,
     // at this same key: the rules read from there go with it, they were left standing over the fight)
     const up = () => root.style.display !== 'none' && $('.lb-modal').classList.contains('on');
@@ -200,7 +201,7 @@
     const i = conn.list.findIndex((s) => s[0] === k); if (i < 0) return;
     conn.at = Math.max(conn.at, i);
     $$('.lb-steps li').forEach((li, j) => { li.className = j < conn.at ? 'ok' : j === conn.at ? 'now' : ''; li.querySelector('i').textContent = j < conn.at ? '✓' : j + 1; });
-    $('#cl-err').textContent = text || conn.list[conn.at][1] + '…';
+    $('#cl-err').textContent = text || (K.NuRoom ? '' : conn.list[conn.at][1] + '…'); // (the PC's own steps have the one under way lit: not said again under them)
   };
   UI.connected = function () { conn = null; K.lobbyEl.classList.remove('conn-on'); };
   // what went wrong, in words a player acts on: the reason (core.js K.whyText), and the next things to try
@@ -216,6 +217,10 @@
   ];
   UI.fail = function (msg) {
     const cp = $('.lb-cp'); if (!cp) return;
+    // (the PC's own look: the reason alone, and under it only what neither it nor the button says)
+    const nu = !!K.NuRoom, both = /両方のページ/.test(msg), n = NEXT.find((r) => r[0].test(msg));
+    let next = n ? n[1] : ['しばらく待って再試行'];
+    if (nu && n && n[2] === 'reload') { if (/^版が違う/.test(msg)) { msg = '版が違う'; next = both ? ['相手のページも読み込み直してもらう'] : []; } else next = ['回線を確認', '広告ブロックなどの拡張機能を確認']; }
     clearInterval(depT); if (UI.departEl) { UI.departEl._live = false; UI.departEl.classList.remove('show', 'on'); }
     K.lobbyEl.style.display = ''; K.lobbyEl.classList.remove('leave');
     K.lobbyEl.classList.add('conn-on');
@@ -224,8 +229,7 @@
     else { $('.lb-cp-h', cp).textContent = '参加できなかった'; const li = $$('.lb-steps li')[conn.at]; if (li) { li.className = 'bad'; li.querySelector('i').textContent = '×'; } }
     conn = null;
     $('#cl-err').textContent = msg;
-    const n = NEXT.find((r) => r[0].test(msg));
-    G.ui.put($('.lb-next', cp), (n ? n[1] : ['しばらく待って再試行']).map((t) => `<li>${esc(t)}</li>`).join(''));
+    G.ui.put($('.lb-next', cp), next.map((t) => `<li>${esc(t)}</li>`).join(''));
     G.ui.put($('.lb-cp-b', cp), (n && n[2] === 'reload' ? '<button class="btn primary" data-act="reload">読み込み直す</button>' : '') + '<button class="btn" data-act="out">降下口へ戻る</button>');
     wireActs(cp);
     K.notice('out');
@@ -273,7 +277,7 @@
   const xMul = (lv) => { const R = G.Run, c = R.cur; try { R.cur = { id: 'extra', lv }; return R.baseMul(); } finally { R.cur = c; } };
   const off = (v) => (v < 1 ? '-' : v > 1 ? '+' : '±') + Math.round(Math.abs(v - 1) * 100) + '%';
   // ---- the rules of playing together: what the code does (js/coop/*.js), item by item, opened one at a time ----
-  UI.rulesHTML = function () {
+  UI.rulesHTML = function (plain) {
     const R = G.Run, sh = K.SHARE || 0.6, pct = (v) => Math.round(v * 100) + '%';
     const key = (a) => { try { return `<kbd>${esc(G.K(a))}</kbd>`; } catch (e) { return a; } };
     const items = [
@@ -321,10 +325,12 @@
         '全員が降下口に集まりホストが碑で「続きから」を選択']],
     ];
     if (!isM()) items.push(['📍', '合図とチャット', [`${key('ping')} 視線の先にピン・すばやく2回で危険の合図`, '<kbd>Enter</kbd> チャット', 'メニュー中も時間は止まらない']]);
+    if (plain) return items;
     return items.map(([ic, t, li], i) => `<div class="lb-acc${i === 0 ? ' open' : ''}"><button><span class="lb-seal">${ic}</span>${esc(t)}</button><div><ul>${li.map((x) => `<li>${x}</li>`).join('')}</ul></div></div>`).join('');
   };
   UI.rules = function () {
     const m = $('.lb-modal');
+    if (K.NuRoom) { K.NuRoom.rules(m, UI.rulesHTML(true), () => { sfx('click'); UI.closeModal(); }); m.classList.add('on'); sfx('click'); return; }
     G.ui.put(m, `<div class="lb-dlg lb-plate lb-great"><div class="lb-dlg-h">仲間と潜る決まり</div><div class="lb-dlg-b">${UI.rulesHTML()}</div><div class="lb-dlg-f"><button class="btn" data-n="1">閉じる</button></div></div>`);
     m.classList.add('on');
     $$('.lb-acc > button', m).forEach((b) => { b.onclick = () => { const a = b.parentNode, o = a.classList.contains('open'); $$('.lb-acc', m).forEach((x) => x.classList.remove('open')); if (!o) a.classList.add('open'); sfx('click'); }; });
@@ -359,7 +365,7 @@
   UI.depart = function (early) {
     const dp = UI.departEl, D = G.Run.DIFFS[K.diff.id] || G.Run.DIFFS.normal;
     const team = members().map((rp) => `<span style="--pc:${pcol(rp.id)}"><i></i>${esc(rp.name)}・${esc((CL().BY[clsOf(rp)] || CL().of(myCls())).name)}</span>`).join('');
-    if (!(dp.classList.contains('on') && dp._live)) dp.innerHTML = `<div class="dp-k">ABYSSAL DESCENT</div><div class="dp-t">${K.lateInfo ? '参加' : '降下'}</div><div class="dp-d">${esc(G.Run.label(K.diff))}${K.lateInfo ? `・エリア ${K.lateInfo.a}へ` : ''}</div><div class="dp-team">${team}</div><div class="dp-bar"><i></i></div><div class="dp-s">エリアを生成中…</div>`;
+    if (!(dp.classList.contains('on') && dp._live)) dp.innerHTML = K.NuRoom ? K.NuRoom.depart({ title: K.lateInfo ? '参加' : '降下', sub: esc(G.Run.label(K.diff)) + (K.lateInfo ? `・エリア ${K.lateInfo.a}` : ''), team: members().map((rp) => { const c = CL().BY[clsOf(rp)] || CL().of(myCls()); return { name: rp.name, cls: c.name, icon: c.icon, col: pcol(rp.id) }; }) }) : `<div class="dp-k">ABYSSAL DESCENT</div><div class="dp-t">${K.lateInfo ? '参加' : '降下'}</div><div class="dp-d">${esc(G.Run.label(K.diff))}${K.lateInfo ? `・エリア ${K.lateInfo.a}へ` : ''}</div><div class="dp-team">${team}</div><div class="dp-bar"><i></i></div><div class="dp-s">エリアを生成中…</div>`;
     dp.classList.add('on'); dp._live = true; void dp.offsetWidth; dp.classList.add('show');
     if (early) return;
     const t0 = performance.now(), bar = dp.querySelector('.dp-bar i'), s = dp.querySelector('.dp-s'), GM = G.game;
@@ -368,7 +374,7 @@
     depT = setInterval(() => {
       const el = performance.now() - t0, run = !!GM.run && !GM.run.lobby && !!G.world, warm = !!GM._warming || !!GM.transitioning;
       const want = !run ? Math.min(0.55, el / 9000) : warm ? 0.6 + Math.min(0.3, el / 30000) : 1;
-      k = Math.max(k, want); bar.style.width = (k * 100).toFixed(1) + '%';
+      k = Math.max(k, want); bar.style.width = (k * 100).toFixed(1) + '%'; if (K.NuRoom) dp.querySelector('.nr-dl b').textContent = Math.floor(k * 100) + '%';
       s.textContent = !run ? 'エリアを生成中…' : warm ? '準備中…' : '降りる';
       if (run && !warm) okT = okT || performance.now();
       if ((okT && performance.now() - okT > 450) || el > 25000) { clearInterval(depT); dp.classList.remove('show'); dp._live = false; setTimeout(() => { if (!dp._live) dp.classList.remove('on'); }, 600); }

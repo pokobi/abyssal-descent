@@ -37,7 +37,7 @@ const PORT = +process.env.COOP_PORT || 9955;
       await ready();
     };
     const again = async () => { await p.eval('G.MidSave.tick(); G.game.state = "title"; G.game.continueRun(3); 1'); await sleep(200); await ready(); };
-    const up = () => p.until("G.game.state === 'buff' && document.querySelectorAll('#screens .bty-card').length > 0", 12000).then(() => true).catch(() => false);
+    const up = () => p.until("G.game.state === 'buff' && document.querySelectorAll('#screens :is(.bty-card, .np-bty)').length > 0", 12000).then(() => true).catch(() => false);
     return { p, ev, start, again, up };
   };
   // (every count has to stand still but for what the test does: no foe acts on its own)
@@ -55,17 +55,17 @@ const PORT = +process.env.COOP_PORT || 9955;
     // ---- the choice, two of three; the mercenary beside you
     await start({ bounty: 2, merc: 1 }, ['head', 'clean', 'hits']);
     const u = await up();
-    const A = await ev("return { held: (G.Arrival.held() || {}).say, cards: [...document.querySelectorAll('#screens .bty-card')].map((e) => e.innerText.replace(/\\s+/g, ' ')), merc: G.game.run.merc && G.game.run.merc.left };");
+    const A = await ev("return { held: (G.Arrival.held() || {}).say, cards: [...document.querySelectorAll('#screens :is(.bty-card, .np-bty)')].map((e) => e.innerText.replace(/\\s+/g, ' ')), merc: G.game.run.merc && G.game.run.merc.left };");
     check(u && A.cards.length === 3 && /手配書/.test(A.held || ''), `three posters, held in (${JSON.stringify(A)})`);
     if (SHOTS) { await sleep(900); await p.shot(path.join(SHOTS, 'bounty_choice.png')); }
-    await p.eval("document.querySelectorAll('#screens .bty-card')[0].click(); document.querySelectorAll('#screens .bty-card')[0].click(); document.querySelectorAll('#screens .bty-card')[1].click(); 1");
+    await p.eval("{ const l = document.querySelectorAll('#screens :is(.bty-card, .np-bty)'); l[0].click(); l[0].click(); l[1].click(); } 1");
     await sleep(700);
     check(await p.eval('G.Bounty.due()'), 'one put back, one chosen: still open');
     if (SHOTS) await p.shot(path.join(SHOTS, 'bounty_one.png'));
-    await p.eval("document.querySelectorAll('#screens .bty-card')[2].click(); 1");
+    await p.eval("{ const c = document.querySelectorAll('#screens :is(.bty-card, .np-bty)')[2]; c.click(); if (c.classList.contains('nu-card')) { if (!G.Bounty.due()) console.error('two sealed: taken before it was said'); c.click(); } } 1");
     await p.until('!G.Bounty.due()', 4000).catch(() => {});
     await sleep(400);
-    const B = await ev("return { t: G.game.run.bounty.t.map((t) => t.id), held: !!G.Arrival.held(), scr: !!document.querySelector('#screens .bty-card'), rows: G.ui.statusHTML(false).includes('bty-sr'), allies: [G.Rooms2.mercAlly].filter((a) => a && !a.dead).length };");
+    const B = await ev("return { t: G.game.run.bounty.t.map((t) => t.id), held: !!G.Arrival.held(), scr: !!document.querySelector('#screens :is(.bty-card, .np-bty)'), rows: G.ui.statusHTML(false).includes('bty-sr'), allies: [G.Rooms2.mercAlly].filter((a) => a && !a.dead).length };");
     check(B.t.join() === 'clean,hits' && !B.held && !B.scr, `two chosen: nothing holds (${JSON.stringify(B)})`);
     check(B.rows, 'on the status screen');
     check(B.allies === 1 && A.merc === 8, 'one mercenary, a contract of 8 areas');
@@ -103,23 +103,23 @@ const PORT = +process.env.COOP_PORT || 9955;
     check(R0.o.join() === 'b,r' && String(R0.n) === '2', `taken up again: counted and owed as before (${JSON.stringify(R0)})`);
     check(!R0.due && R0.plain === 0 && R0.allies === 1, 'nothing to choose again, plain data, one mercenary');
     await p.eval("for (const e of G.enemies.list) { e.noReward = true; if (e.alive) { e.alive = false; e.remove(); } } G.game.clearArea({ noPay: true }); 1");
-    const b1 = await p.until("G.game.state === 'buff' && !!document.querySelector('#screens .bs-cards')", 20000).then(() => true).catch(() => false);
-    const rar = await ev("return [...document.querySelectorAll('#screens .bs-cards .card .c-rar, #screens .bs-cards .card')].length;");
+    const b1 = await p.until("G.game.state === 'buff' && !!document.querySelector('#screens :is(.bs-cards, [data-sig=pick-boon])')", 20000).then(() => true).catch(() => false);
+    const rar = await ev("return [...document.querySelectorAll('#screens :is(.bs-cards .card, [data-sig=pick-boon] .nu-card) .c-rar, #screens :is(.bs-cards .card, [data-sig=pick-boon] .nu-card)')].length;");
     const n0 = await p.eval('G.player.buffs.size');
     check(b1 && rar > 0, `the area clear: the boon (${await p.eval("G.game.state + ' ' + document.getElementById('screens').textContent.replace(/\\s+/g, ' ').slice(0, 90)")})`);
     if (SHOTS) { await sleep(800); await p.shot(path.join(SHOTS, 'bounty_boon.png')); }
-    await p.eval("document.querySelector('#screens .card').click(); 1");
+    await p.eval("document.querySelector('#screens :is(.card, .nu-card)').click(); document.querySelector('#screens :is(.card, .nu-card)').click(); 1");
     await p.until("G.game.run.bounty.o.join() === 'r'", 5000).catch(() => {});
     const got = await ev("return [...G.player.buffs.keys()].map((id) => G.RARITY[G.BUFF_BY_ID[id].rarity].tier);");
     check(got.length === n0 + 1 && got[got.length - 1] >= 2, `rare or better (${got.join()})`);
-    const b2 = await p.until("G.game.state === 'buff' && !!document.querySelector('#screens .bs-cards')", 15000).then(() => true).catch(() => false);
+    const b2 = await p.until("G.game.state === 'buff' && !!document.querySelector('#screens :is(.bs-cards, [data-sig=pick-boon])')", 15000).then(() => true).catch(() => false);
     check(b2, 'then the relics');
     if (SHOTS) { await sleep(800); await p.shot(path.join(SHOTS, 'bounty_relic.png')); }
-    await p.eval("document.querySelector('#screens .card').click(); 1");
+    await p.eval("document.querySelector('#screens :is(.card, .nu-card)').click(); document.querySelector('#screens :is(.card, .nu-card)').click(); 1");
     await p.until('G.game.run.bounty.o.length === 0', 5000).catch(() => {});
     check(await p.eval('G.game.relicCount() === 1 && G.game.run.bounty.o.length === 0'), 'one relic, nothing more owed');
     await p.gameFor(4);
-    check(!(await p.eval("!!document.querySelector('#screens .bs-cards')")), 'and nothing comes up again');
+    check(!(await p.eval("!!document.querySelector('#screens :is(.bs-cards, [data-sig=pick-boon])')")), 'and nothing comes up again');
     await p.eval('clearInterval(window._keep); G.game.clearRun(3); 1');
 
     // ---- not bought: nothing of either

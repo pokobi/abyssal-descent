@@ -31,14 +31,14 @@
     shatter: { name: '粉砕', col: '#e8f8ff', desc: '凍結中の敵に地属性・近接の重撃・パイルドライバー。凍結を割って大ダメージ。' },
     blast: { name: '爆轟', col: '#ff6aa8', desc: '炎と雷。半径4mの爆発とノックバック。' },
     leak: { name: '漏電', col: '#7aa8ff', desc: '水と雷。4秒間0.5秒ごとにダメージ。近くの水が付いた敵にも移る。' },
-    brittle: { name: '脆化', col: '#d0b8ff', desc: '氷と雷。8秒間その敵の被ダメ+25%（ボスは+15%）。' },
+    brittle: { name: '脆化', col: '#d0b8ff', desc: '氷と雷。8秒間その敵の被ダメージ+25%（ボスは+15%）。' },
     swirl: { name: '旋風', col: '#4fd8c0', desc: '風と炎・水・氷・雷。周囲6mの敵に同じ属性をばらまき、8秒間その属性の耐性-30%（ボスは-15%）。' },
     crystal: { name: '晶壁', col: '#e0a640', desc: '地と炎・水・氷・雷。結晶が落ちる。拾うとシールドとその属性の耐性を得る。' },
   };
 
   // the codex page (js/codex.js): the elements are always shown, a reaction once you have set it off
   EL.CODEX = [
-    { id: 'el_about', name: '属性について', icon: '🌈', rarity: 'common', cat: '属性', always: true, desc: '【属性】炎・水・氷・雷は当たった敵に8秒間残る（自分にも6秒）。風と地は残らず、付いている属性に作用する。\n【反応】属性が残っている敵に違う属性が当たると反応が起き、両方の属性と炎上・鈍化が消える。炎上が消える反応は炎上の段1つにつき反応ダメージ+5%。\n【炎上・鈍化】炎上させる武器や技は炎を付けてから燃やす。氷が付いた敵は鈍化する。\n【反応の間隔】属性のない敵にはいつでも付く。反応を起こせるのは銃が同じ敵へ2.5秒に1回・近接が1秒に1回。スキル・アルティメット・投擲物は毎回。加護が付ける属性は同じ敵へ2.5秒に1回。\n【属性を帯びた敵】常に属性を帯びた敵は上書きされず、ほかの属性で必ず反応する（同じ敵では1秒に1回）。\n【能力値】属性熟練：反応が強くなる。属性耐性：その属性の被ダメが減る。' },
+    { id: 'el_about', name: '属性について', icon: '🌈', rarity: 'common', cat: '属性', always: true, desc: '【属性】炎・水・氷・雷は当たった敵に8秒間残る（自分にも6秒）。風と地は残らず、付いている属性に作用する。\n【反応】属性が残っている敵に違う属性が当たると反応が起き、両方の属性と炎上・鈍化が消える。炎上が消える反応は炎上の段1つにつき反応ダメージ+5%。\n【炎上・鈍化】炎上させる武器や技は炎を付けてから燃やす。氷が付いた敵は鈍化する。\n【反応の間隔】属性のない敵にはいつでも付く。反応を起こせるのは銃が同じ敵へ2.5秒に1回・近接が1秒に1回。スキル・アルティメット・投擲物は毎回。加護が付ける属性は同じ敵へ2.5秒に1回。\n【属性を帯びた敵】常に属性を帯びた敵は上書きされず、ほかの属性で必ず反応する（同じ敵では1秒に1回）。\n【能力値】属性熟練：反応が強くなる。属性耐性：その属性の被ダメージが減る。' },
     ...['fire', 'water', 'ice', 'volt', 'wind', 'earth'].map((id) => ({ id: 'el_' + id, always: true, cat: '属性' })),
     ...Object.entries({ boil: '♨️', thaw: '🌡️', freeze: '🧊', shatter: '💎', blast: '💥', leak: '🔌', brittle: '💔', swirl: '🌀', crystal: '💠' }).map(([id, icon]) => ({ id: 'rx_' + id, icon, rarity: 'rare', cat: '反応' })),
   ];
@@ -84,7 +84,7 @@
     if (a === 'volt') return 'fire'; // 爆轟
     EL._chaosI = ((EL._chaosI || 0) + 1) % 4; return ['fire', 'water', 'ice', 'volt'][EL._chaosI]; // nothing on it yet: lay one down
   };
-  // the 属性ダメ a weapon's 属性コア adds to that weapon's own attacks (info.elBonus, read by C.damageEnemy); none on one with an element of its own
+  // the 属性ダメージ a weapon's 属性コア adds to that weapon's own attacks (info.elBonus, read by C.damageEnemy); none on one with an element of its own
   EL.coreDmg = function (w) {
     if (!w || !w.def || G.ownEl(w)) return 0;
     const a = w.atts && w.atts.core && G.ATT_BY_ID[w.atts.core];
@@ -256,7 +256,7 @@
   };
 
   // Called by C.damageEnemy first: settles the element of a player's own hit (混沌の属性コア picks it here, by what the foe carries)
-  // and returns it, for 属性ダメ (elDmg_*). A reaction's own damage, a status's ticks and a hit without an element: null.
+  // and returns it, for 属性ダメージ (elDmg_*). A reaction's own damage, a status's ticks and a hit without an element: null.
   EL.preHit = function (e, info, src) {
     if (!e || !ownHit(info, src) || src === 'react') return null;
     if (info.pile && info.el === undefined && P && P.has('p_fire') && P.has('p_frost')) info.el = EL.side(e);

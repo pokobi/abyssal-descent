@@ -33,7 +33,7 @@ const PORT = +process.env.COOP_PORT || 9894;
       window.HIT = (sel) => {
         const bad = [], n = { all: 0 };
         for (const el of document.querySelectorAll(sel || '#screens :is(button, .btn, .choice, .card, .choice-aside, [data-i], [data-r], [data-f], [data-slot], [data-tab])')) {
-          if (el.disabled) continue;
+          if (el.disabled || (el.classList.contains('none') && getComputedStyle(el).pointerEvents === 'none')) continue; // (put out: there is nothing to press)
           const r0 = el.getBoundingClientRect(); if (r0.width < 4 || r0.height < 4 || getComputedStyle(el).visibility === 'hidden') continue;
           // (the part of it that can be seen: inside the window and inside every box round it that clips what it holds - a list
           // scrolled, the rest of it out of sight below, is pressed where it shows, not where it is hidden)
@@ -89,8 +89,8 @@ const PORT = +process.env.COOP_PORT || 9894;
     await screen('a stand’s enchant re-roll', "G.game.run.coins = 99999; const o = { price: 0, free: false }; G.Forge.rerollTargets().length ? G.Forge.standReroll(o, () => {}) : G.Forge.open('ench'); 1");
     await screen('the pawn counter', "G.Pawn && G.Pawn.open ? G.Pawn.open() : G.ui.pause(); 1");
     // (a sale pressed as a player does - a real press where it is drawn - and taken: one of three sold)
-    await J("const P = G.player, IV = G.Inv; G.ui.clearScreen(); P.bag.items = []; IV.put(P.bag, IV.make('item', G.ITEMS.find((i) => i.cat !== 'grenade' && IV.maxStack(IV.make('item', i.id, 1)) === 3).id, 3)); G.Pawn.tab = 'item'; G.Pawn.open(); return 1;"); await p.frames(3); await sleep(300);
-    const sHit = await J("const b = document.querySelector('#screens .pw-row [data-s]'); if (!b || b.disabled) return null; const r = b.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };");
+    await J("const P = G.player, IV = G.Inv; G.ui.clearScreen(); P.bag.items = []; IV.put(P.bag, IV.make('item', G.ITEMS.find((i) => i.cat !== 'grenade' && IV.maxStack(IV.make('item', i.id, 1)) === 3).id, 3)); G.Pawn.tab = 'item'; G.Pawn.open(); if (!document.querySelector('#screens .ns-it.on')) document.querySelector('#screens .ns-it:not(.far)').click(); return 1;"); await p.frames(3); await sleep(300);
+    const sHit = await J("const b = document.querySelector('#screens .ns-card [data-act=sell]'); if (!b || b.disabled) return null; const r = b.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };");
     if (sHit) {
       const c0 = await J("return [G.player.bag.items.reduce((n, o) => n + o.n, 0), G.game.run.coins];");
       await p.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: sHit.x, y: sHit.y, button: 'none' });
@@ -137,7 +137,7 @@ const PORT = +process.env.COOP_PORT || 9894;
       await p.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: sp.x, y: sp.y, button: 'left', clickCount: 1 });
       await sleep(400);
     }
-    const cx = await J("return { codex: !!document.querySelector('#screens .codex'), free: G.input.free, st: G.game.state };");
+    const cx = await J("return { codex: !!document.querySelector('#cx-back'), free: G.input.free, st: G.game.state };");
     check(!!sp && cx.codex && !cx.free, 'Alt let go before the mouse: the sign’s screen still opens, and the hold is over ' + JSON.stringify([sp, cx]));
   } catch (e) { console.error(e); fails.push(String(e.message || e)); }
   finally { ch.close(); srv.close(); }

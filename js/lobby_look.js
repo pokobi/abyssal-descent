@@ -2267,6 +2267,7 @@
     const ic = iconImg(id, done ? () => { drawLabel(c, id, name); done(); } : null), IS = ic ? 132 : 0, GAP = ic ? 14 : 0;
     g.font = LFONT(92); const nw = g.measureText(name).width, tw = IS + GAP + nw, pw = Math.min(W - 16, tw + 110), x0 = (W - pw) / 2;
     const rr = (x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
+    c._k = pw / W; // (how much of the picture's width the plate takes)
     rr(x0, 10, pw, H - 20, 30); const gr = g.createLinearGradient(0, 10, 0, H - 10); gr.addColorStop(0, 'rgba(34,27,20,0.9)'); gr.addColorStop(1, 'rgba(9,7,5,0.92)'); g.fillStyle = gr; g.fill();
     g.strokeStyle = 'rgba(190,158,94,0.9)'; g.lineWidth = 3.5; g.stroke();
     rr(x0 + 9, 19, pw - 18, H - 38, 22); g.strokeStyle = 'rgba(190,158,94,0.32)'; g.lineWidth = 1.5; g.stroke();
@@ -2283,7 +2284,7 @@
       const s = S[id]; if (!have[id] || !s.name) continue;
       const c = document.createElement('canvas'); c.width = 1024; c.height = 192;
       let tex = null; drawLabel(c, id, s.name, () => { if (tex) tex.needsUpdate = true; });
-      tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.userData.own = true;
+      tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.userData.own = true; tex.userData.sign = 2; // (goes under a whole screen: nuisigns.js)
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false, opacity: 0 }));
       const f = FACE[s.face] || 0, o = LABEL.out[id] || 0;
       sp.position.set(s.x + A.ox + Math.sin(f) * o, LABEL.y[id] || (s.h || 2) + 0.8, s.z + A.oz + Math.cos(f) * o);
@@ -2294,18 +2295,28 @@
     if (document.fonts && document.fonts.load) document.fonts.load(LFONT(92)).then(() => { for (const sp of out) { drawLabel(sp.userData.c, sp.userData.id, sp.userData.name); sp.userData.tex.needsUpdate = true; } }).catch(() => {});
   }
   const lv = new THREE.Vector3();
+  // (LL.keepOff() -> a box on the screen, in px, or null: a name that would come under it fades out - the room's panel, js/coop/nuiroom.js)
+  const lq = new THREE.Vector3();
+  function under(sp, h, box) {
+    const cam = G.camera; if (!cam || !cam.isCamera) return false;
+    const z = -lq.copy(sp.position).applyMatrix4(cam.matrixWorldInverse).z; if (z < 0.1) return false; lq.copy(sp.position).project(cam);
+    const x = (lq.x + 1) / 2 * innerWidth, y = (1 - lq.y) / 2 * innerHeight, hh = h / (2 * z * Math.tan(cam.fov * Math.PI / 360)) * innerHeight / 2, hw = hh * 1024 / 192 * (sp.userData.c._k || 1), m = innerHeight * 0.028;
+    return x + hw > box.left - m && x - hw < box.right + m && y + hh > box.top - m && y - hh < box.bottom + m;
+  }
   function labelsFx(w, cp, d) {
     const L = w._lookLabels; if (!L || !L.length) return;
     const P = G.player, eye = P && P.pos ? lv.set(P.pos.x, P.pos.y + 1.6, P.pos.z) : cp;
     // (a phone's screen is low: its signs a third larger, to be read from as far)
     const K = document.documentElement.classList.contains('m') ? LABEL.k * 1.35 : LABEL.k;
-    // (behind the title the hall is a backdrop: no names over its stations until it is entered)
-    const ttl = !!(G.game && G.game.state === 'title');
+    // (behind the title and behind a screen of the new parts - ui.js nu-up, js/coop/nuiroom.js nr-up - the hall is a backdrop: no names over
+    // its stations)
+    const ttl = !!(G.game && G.game.state === 'title') || /\bn[ur]-up\b/.test(document.documentElement.className), box = LL.keepOff && !ttl ? LL.keepOff() : null;
     for (const sp of L) {
       const u = sp.userData, dd = sp.position.distanceTo(cp);
       u.t -= d; if (u.t <= 0) { u.t = 0.2 + Math.random() * 0.05; u.see = w.los ? w.los(eye, sp.position) : true; }
-      u.vis = ttl ? 0 : clamp(u.vis + (u.see ? 1 : -1) * d * 4, 0, 1);
-      const k = clamp((dd - LABEL.near) / LABEL.fade, 0, 1) * u.vis, h = Math.max(LABEL.min, dd * K);
+      const h = Math.max(LABEL.min, dd * K);
+      u.vis = ttl ? 0 : clamp(u.vis + (u.see && !(box && under(sp, h, box)) ? 1 : -1) * d * 4, 0, 1);
+      const k = clamp((dd - LABEL.near) / LABEL.fade, 0, 1) * u.vis;
       sp.material.opacity = k; sp.visible = k > 0.01; sp.scale.set(h * 1024 / 192, h, 1);
     }
   }

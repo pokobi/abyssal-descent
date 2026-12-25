@@ -69,7 +69,7 @@
     // a live readout while dev mode is on
     setInterval(() => {
       if (!D.on() || !GM.run || !P.pos) { info.textContent = ''; return; }
-      const cheats = Object.entries({ 無敵: GM.dev.god, 一撃: GM.dev.oneHit, CT無: GM.dev.noCd, 敵停止: GM.dev.freeze }).filter(([, v]) => v).map(([k]) => k).join(' ');
+      const cheats = Object.entries({ 無敵: GM.dev.god, 一撃: GM.dev.oneHit, クールタイム無: GM.dev.noCd, 敵停止: GM.dev.freeze }).filter(([, v]) => v).map(([k]) => k).join(' ');
       info.textContent = `AREA ${GM.area} ${GM.stage} · pos ${P.pos.x.toFixed(1)},${P.pos.y.toFixed(1)},${P.pos.z.toFixed(1)} · 敵 ${G.enemies.list.filter((e) => e.alive).length} · ×${GM.dev.speed} ${cheats}`;
     }, 250);
   };
@@ -85,7 +85,7 @@
       aim = hit ? hit.point.clone().addScaledVector(d, -0.6) : o.clone().addScaledVector(d, 10);
       GM._devPrev = GM.state; if (GM.state === 'playing') GM.state = 'modal'; I.exitLock();
     }
-    if (!panel) { panel = document.createElement('div'); panel.id = 'dev-panel'; document.body.appendChild(panel); }
+    if (!panel) { panel = document.createElement('div'); panel.id = 'dev-panel'; if (G.NUI && G.NUI.on) panel.className = 'nu'; document.body.appendChild(panel); }
     render();
   };
   D.close = function () {
@@ -267,7 +267,7 @@
         ACT['sl-' + i] = () => { if (P.skills[i]) P.skills[i].lv = Math.max(0, (P.skills[i].lv || 0) - 1); };
         ACT['sx' + i] = () => { if (i > 0) P.skills[i] = null; };
         ACT['sc' + i] = () => { if (P.skills[i]) { P.skills[i].cd = 0; if (P.skills[i].maxCharges) P.skills[i].charges = P.skills[i].maxCharges; } };
-        return `<div class="dv-it"><span><b>[${key}]</b> ${sk ? sk.def.icon + ' ' + esc(sk.def.name) + ` <b>Lv${(sk.lv || 0) + 1}</b>` : '— 空き —'}</span>${sk ? btn('sl-' + i, '−') + btn('sl+' + i, '+') + btn('sc' + i, 'CT解除') : ''}${i > 0 && sk ? btn('sx' + i, '外す', 'warn') : ''}</div>`;
+        return `<div class="dv-it"><span><b>[${key}]</b> ${sk ? sk.def.icon + ' ' + esc(sk.def.name) + ` <b>Lv${(sk.lv || 0) + 1}</b>` : '— 空き —'}</span>${sk ? btn('sl-' + i, '−') + btn('sl+' + i, '+') + btn('sc' + i, 'クールタイム解除') : ''}${i > 0 && sk ? btn('sx' + i, '外す', 'warn') : ''}</div>`;
       };
       const list = (arr, isUlt) => arr.filter((o) => match('s', o)).map((o) => {
         if (isUlt) { ACT['su-' + o.id] = () => { P.skills[0] = G.abilities.makeSlot(o.id); }; return `<div class="dv-it" style="--rc:${R(o.rarity)}"><span>${o.icon} ${esc(o.name)}</span>${btn('su-' + o.id, '[' + G.input.skillKey(0) + '] に装備')}</div>`; }

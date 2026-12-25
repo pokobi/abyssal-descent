@@ -51,10 +51,10 @@ const PORT = +process.env.COOP_PORT || 9930;
     // ---- 鎧 I reads 2.5% on its card and on the status screen; the effect is 2.5%
     r = await J(p, `const P = G.player, b = G.BUFF_BY_ID.s_armor_1; T.bare(); const eff0 = P.stats.armor; P.buffs.set('s_armor_1', 1); P.recalc();
       const tab = document.createElement('div'); tab.innerHTML = G.StatusUI.tabHTML('stat');
-      const row = [...tab.querySelectorAll('.sg')].map((e) => e.textContent).find((t) => /被ダメ軽減/.test(t)) || '';
+      const row = [...tab.querySelectorAll('.sg')].map((e) => e.textContent).find((t) => /被ダメージ軽減/.test(t)) || '';
       const card = G.U.descHTML(b.desc).replace(/<[^>]+>/g, ''); const eff = P.stats.armor; T.bare();
       return { desc: b.desc, card, row, eff, eff0, d2: G.BUFF_BY_ID.s_armor_2.desc, d3: G.BUFF_BY_ID.s_armor_3.desc };`);
-    check(r.desc === '被ダメ-2.5%。' && /2\.5%/.test(r.card) && r.d2 === '被ダメ-4%。' && r.d3 === '被ダメ-6%。', `鎧 I/II/III: ${r.desc} ${r.d2} ${r.d3} (card: ${r.card})`);
+    check(r.desc === '被ダメージ-2.5%。' && /2\.5%/.test(r.card) && r.d2 === '被ダメージ-4%。' && r.d3 === '被ダメージ-6%。', `鎧 I/II/III: ${r.desc} ${r.d2} ${r.d3} (card: ${r.card})`);
     check(Math.abs(r.eff - r.eff0 - 0.025) < 1e-9 && /2\.5%/.test(r.row), `鎧 I worn: the damage cut is 0.025 and the status screen says so (${r.row.trim()})`);
 
     // ---- 不屈の城塞: 48% at Lv1, 66% at Lv15 (the status screen's numbers are the cast's)

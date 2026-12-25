@@ -329,6 +329,15 @@
     '🍒': ['cherry', '#e8404a'], '↪': ['ricochet', '#8fd0ff'],
     '🪡': ['railgun-s', '#c9d2dc'], '🥅': ['castnet-s', '#d8c498'],
     '⬇': ['arrow-s', '#e8d6a4'], '⬆': ['arrow-n', '#e8d6a4'], '⬅': ['arrow-w', '#e8d6a4'], '➡': ['arrow-e', '#e8d6a4'],
+    // the boons of a skill (skillaug.js), two more boons (data_buffs.js)
+    '📻': ['radar-dish', '#9fb4c8'],
+    '⤴': ['volcano', '#ff9a4a'],
+    '⏩': ['stopwatch', '#8fd0ff'],
+    '🌘': ['evil-moon', '#b9a2ff'],
+    '📢': ['hunting-horn', '#ffcf7a'],
+    '🤾': ['juggler', '#ffb27a'],
+    '🐈‍⬛': ['cat', '#a9a297'],
+    '❤‍🔥': ['flame', '#ff6a5a'],
   };
 
   // ---------------- colours ----------------
@@ -363,6 +372,8 @@
   IC.def = function (key, layers, fallback) { SPEC[key] = layers; if (fallback) FALLBACK[key] = fallback; delete SVG[key]; delete FLAT[key]; dropImg(key); return key; };
   IC.has = (key) => !!SPEC[key];
   IC.keys = () => Object.keys(SPEC);
+  // a drawing by its own name in icondata.js, where no emoji stands for it: its key ('n:' + name), or null (js/nuipick.js)
+  IC.use = (name) => { const k = 'n:' + name; if (!SPEC[k] && PATHS[name]) SPEC[k] = [big(name, '#d8d0c0')]; return SPEC[k] ? k : null; };
   // (emoji that still reached the page as the system's own coloured pictures: the coin - a disc with a raised rim and a lozenge struck
   // in it, drawn here - and those that had no drawing yet, given the nearest of the silhouettes there are)
   PATHS['coin'] = 'M20 256a236 236 0 1 1 472 0a236 236 0 1 1 -472 0z M60 256a196 196 0 1 0 392 0a196 196 0 1 0 -392 0z M80 256a176 176 0 1 1 352 0a176 176 0 1 1 -352 0z M256 150L170 256L256 362L342 256z';

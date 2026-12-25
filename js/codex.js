@@ -161,6 +161,7 @@
   const lastIn = {};
   const plainName = (s) => String(s).replace(/^[^\p{L}\p{N}]+/u, '').trim();
   CX.open = function (back) {
+    if (G.NuCodex) return G.NuCodex.open(back); // (the PC's own: js/nuicodex.js)
     backFn = back;
     const ent = TABS.filter((t) => t[0] !== 'rec'); // (the records are not things to find)
     const total = ent.reduce((a, t) => a + t[2]().length, 0);
@@ -528,4 +529,6 @@
   }
   // (at once when a model is new on the page, so that it does not show the last one or nothing for a frame)
   function draw3d(now) { if (now && model) model.rotation.y = performance.now() / 1000 * 0.6; if (view && scene) view.frame([{ ctx, draw: (R) => R.render(scene, cam) }], now); }
+  // what the PC's codex (js/nuicodex.js) is made from: the same lists, in the same order, with the same numbers
+  CX.parts = { TABS, GROUPS, SORTS, ATK, AI, HUNT_NO, BOSS_REF, sortsOf, sortMode, list, disc, secret, plainName, firstSeen, bossStats, bossHpMax, bossWhere, skMax, skRank, get tab() { return tab; }, set tab(v) { tab = v; }, get query() { return query; }, set query(v) { query = v; } };
 })();

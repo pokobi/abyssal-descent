@@ -45,8 +45,8 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     const g = await open(`fid=${GC}`);
     const goToHost = async () => {
       await g.eval("play(); G.Lobby.open('bell'); 1");
-      await g.until(`(() => { const c = document.querySelector('.fr-card[data-c="${HC}"]'); return !!c && !!c.querySelector('[data-go]'); })()`, 40000);
-      await g.eval(`document.querySelector('.fr-card[data-c="${HC}"] [data-go]').click(); 1`);
+      await g.until(`(() => { const c = document.querySelector('.nf-row[data-c="${HC}"]'); return !!c && !!c.querySelector('[data-go]'); })()`, 40000);
+      await g.eval(`document.querySelector('.nf-row[data-c="${HC}"] [data-go]').click(); 1`);
     };
     await goToHost();
     await g.until("window.G && G.Coop && G.Coop.role === 'guest' && G.Coop._inRoom && G.Coop.hall && G.Lobby.active", 90000);

@@ -14,7 +14,7 @@ const AL = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', rc = () => Array.from({ length: 8 
 const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.volume = 0; } catch (e) {}
   G.game.debug = true;
   window.play = () => { if (G.game.state !== 'playing') { G.ui.clearScreen(); G.game.state = 'playing'; } return 1; };
-  window.card = (c) => { const e = document.querySelector('.fr-card[data-c="' + c + '"]'); return e ? e.textContent.replace(/\\s+/g, ' ') : ''; }; 1`;
+  window.card = (c) => { const e = document.querySelector('.nf-row[data-c="' + c + '"]'); return e ? e.textContent.replace(/\\s+/g, ' ') : ''; }; 1`;
 (async () => {
   const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1000);
   const J = async (p, expr) => JSON.parse(await p.eval(`JSON.stringify((() => { ${expr} })())`));
@@ -45,7 +45,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     // E comes in at the next area
     await e.eval("G.Lobby.open('bell'); 1");
     await e.until(`/ラン中/.test(card('${D}'))`, 30000).catch(() => {});
-    await e.eval(`document.querySelector('.fr-card[data-c="${D}"] [data-go]').click(); 1`);
+    await e.eval(`document.querySelector('.nf-row[data-c="${D}"] [data-go]').click(); 1`);
     await e.until('!!G.Coop.lateInfo && G.Coop._inRoom', 40000).catch(() => {});
     await e.eval('play(); G.Coop.lateEnter(); 1');
     await e.until('G.Coop.lateInfo && G.Coop.lateInfo.w', 20000).catch(() => {});

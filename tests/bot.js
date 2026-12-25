@@ -20,10 +20,10 @@ window.__bot = async function (ms, opts) {
     if (P.dead || GM.state === 'dead') { window.__log.push('DEAD at ' + GM.area); return 'dead'; }
     // (a 秘伝の書 being opened in the hands: its choice comes up in a moment - the game run on until it does, not taken away)
     if (GM.state === 'buff' && G.Tome && G.Tome.reading && !G.Tome.reading.shown) { for (let k = 0; k < 4; k++) GM.step(0.033, 1); await new Promise((r) => setTimeout(r, 30)); continue; }
-    if (GM.state === 'buff') { const c = document.querySelector('#screens .card'); if (c) c.click(); await new Promise((r) => setTimeout(r, 350)); if (GM.state !== 'playing') { GM.state = 'playing'; G.ui.clearScreen(); } continue; }
+    if (GM.state === 'buff') { const c = document.querySelector('#screens :is(.card, .nu-card)'); if (c) { c.click(); c.click(); }; await new Promise((r) => setTimeout(r, 350)); if (GM.state !== 'playing') { GM.state = 'playing'; G.ui.clearScreen(); } continue; }
     if (GM.state === 'modal' || GM.state === 'paused' || GM.state === 'resuming') {
       const ch = [...document.querySelectorAll('#screens .choice')].filter((e) => !e.classList.contains('disabled'));
-      if (ch.length) { ch[0].click(); await new Promise((r) => setTimeout(r, 200)); }
+      if (ch.length) { ch[0].click(); if (ch[0].classList.contains('on')) ch[0].click(); await new Promise((r) => setTimeout(r, 200)); }
       GM.state = 'playing'; G.ui.clearScreen(); continue;
     }
     const w = G.world;

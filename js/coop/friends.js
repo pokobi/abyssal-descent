@@ -411,7 +411,7 @@
   function note(o) {
     if (!notesEl) return;
     unnote(o.key);
-    const d = document.createElement('div'); d.className = 'fr-n';
+    const d = document.createElement('div'); d.className = 'fr-n'; d.style.setProperty('--t', (o.t || 8000) + 'ms');
     d.innerHTML = `<i>${o.icon}</i><b>${o.text}</b><small>${esc(o.sub || '')}</small>${o.acts ? `<div>${o.acts.map(([t], i) => `<button class="btn small${i ? '' : ' primary'}" data-i="${i}">${esc(t)}</button>`).join('')}</div>` : ''}`;
     d.querySelectorAll('[data-i]').forEach((b) => { b.onclick = (ev) => { ev.stopPropagation(); const a = o.acts[+b.dataset.i]; unnote(o.key, true); sfx('click'); if (a && a[1]) a[1](); }; });
     notesEl.appendChild(d);
@@ -484,6 +484,7 @@
     back0 = back || null; addFor = addC || addFor || ''; view = '';
     const g = G.game;
     if (g.state === 'playing') { g.state = 'modal'; G.input.exitLock(); }
+    if (K.NuFriends) { scrEl = K.NuFriends.open(addFor); fresh(); return scrEl; } // (the PC's own: js/coop/nuifriends.js)
     const pol = R().pol, P = [['open', 'いつでも入れる'], ['ask', '承諾してから'], ['closed', '入れない']];
     const s = G.ui.screen(`<div class="panel mt-wrap fr-wrap" data-sig="fr">${G.HallUI ? G.HallUI.title('bell', 'フレンド') : '<h2>🔔 フレンド</h2>'}
       <div class="pn-scroll"><div class="mt-sec">自分</div>
@@ -517,12 +518,15 @@
     const k = (e) => { if (G.ui.gone(s, gen)) { window.removeEventListener('keydown', k, true); return; } if (e.key === 'Escape' && !e.isComposing) { e.preventDefault(); e.stopPropagation(); window.removeEventListener('keydown', k, true); G.game.escCloseT = performance.now(); close(); } }; // (escCloseT: the pointer the browser lets go at that Esc is taken back, no pause menu - as js/hallui.js does. An Esc that only ends a word being composed is the box's)
     window.addEventListener('keydown', k, true);
     wireBody(s);
-    // (everyone is asked after now: what the list says is fresh)
+    fresh();
+    return s;
+  };
+  // (everyone is asked after now: what the list says is fresh)
+  function fresh() {
     for (const e of R().list) if (e.st !== 'in' && performance.now() - (asked.get(e.c) || -1e9) > 3000) asked.set(e.c, -1e9);
     if (N().station.state === 'off') K.station();
     poll();
-    return s;
-  };
+  }
   function wireBody(s) {
     const on = (sel, fn) => s.querySelectorAll(sel).forEach((b) => { b.onclick = (ev) => { ev.stopPropagation(); fn(b); }; });
     on('[data-go]', (b) => F.join(b.dataset.go));
@@ -540,6 +544,7 @@
     if (!scr()) return;
     // (a button of the list being pressed now: drawn once it is let go - drawn under it, the press never became a click)
     if (G.ui.afterPress && G.ui.pressing()) { G.ui.afterPress(repaint); return; }
+    if (K.NuFriends) return K.NuFriends.paint();
     if (view) { const v = scrEl.querySelector('#fr-pv'); if (!v) return; const h = plateHTML(view); if (v._h === h) return; v._h = h; G.ui.put(v, h); wirePlate(v, view); return; }
     const b = scrEl.querySelector('#fr-body'); if (!b) return;
     const h = body(); if (b._h === h) return;
@@ -578,6 +583,7 @@
     view = c;
     const g = G.game;
     if (g.state === 'playing') { g.state = 'modal'; G.input.exitLock(); }
+    if (K.NuFriends) { scrEl = K.NuFriends.show(c); if (e && e.st === 'ok' && performance.now() - (asked.get(c) || -1e9) > 3000) asked.set(c, -1e9); poll(); return scrEl; }
     const h = plateHTML(c), friend = !!(e && e.st === 'ok');
     const s = G.ui.screen(`<div class="panel mt-wrap fr-wrap" data-sig="fr-${c}"><div class="pn-scroll" id="fr-pv">${h}</div>
       <div class="mt-foot">${friend ? `<button class="mt-ref" id="fr-prm">フレンドから消す</button>` : ''}<span class="hs-sp"></span><button class="btn" id="fr-pback">↩ 戻る</button></div></div>`, 'dim mt-screen');
@@ -602,12 +608,16 @@
     const L = LB(); if (L && L.active) L.closeUI(); else if (G.game.state === 'modal') G.game.resume();
   }
   F.close = close;
+  // (what the PC's own screen is drawn from: js/coop/nuifriends.js)
+  F.parts = { note, R, entry, show, pres, pending, called, order, stateText, canGo, withHost, met0, wireBody, close, MAX_F, station: () => N().station, get back() { return back0; }, asked() { addFor = ''; },
+    rules() { const r = K.lobbyEl; if (r) { r.style.display = ''; r.classList.add('hall'); } const b = back0; K._rulesBack = () => F.open(b); K.UI.rules(); },
+    leave() { G.ui.choice('抜けますか？', '自分の降下口へ戻る。', [{ icon: '🚪', label: '抜ける', onPick: () => K.quit() }], () => F.open(back0)); } };
 
   // ---------------- installed by core.js, once the rest is in ----------------
   F.install = function () {
     R();
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-    notesEl = document.createElement('div'); notesEl.id = 'fr-notes'; document.body.appendChild(notesEl);
+    notesEl = document.createElement('div'); notesEl.id = 'fr-notes'; if (K.NuFriends) notesEl.className = 'nu'; document.body.appendChild(notesEl);
     N().oninbound = inbound;
     // (the station is opened as you first stand in the hall; it stays up through runs)
     const H = LB().hooks, en0 = H.onEnter;

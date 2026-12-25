@@ -719,7 +719,7 @@
     define();
     const def = { id: ID, name: '納骨壁の大百足', title: 'THE OSSUARY CRAWLER', icon: '🦴', field: true,
       desc: '納骨壁の骨が寄り集まった長い百足。床の下を這い回り、頭の奥に灯がともる。',
-      mech: ['頭の灯が弱点 — 牙が開くと被ダメ増', '体はダメージ軽減', '体の薙ぎ払いはジャンプ・地中からの奇襲は印から離れる', 'HP50%で灯の色が変わり締め付けと骨の雨が加わる'] };
+      mech: ['頭の灯が弱点 — 牙が開くと被ダメージ増', '体はダメージ軽減', '体の薙ぎ払いはジャンプ・地中からの奇襲は印から離れる', 'HP50%で灯の色が変わり締め付けと骨の雨が加わる'] };
     if (!G.BOSS_BY_ID[ID]) G.BOSSES.push(def);
     G.BOSS_BY_ID = Object.fromEntries(G.BOSSES.map((b) => [b.id, b]));
     BS.CLS[ID] = Crawler;

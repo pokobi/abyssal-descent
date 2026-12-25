@@ -143,6 +143,7 @@
     GM().state = 'modal';
     G.input.exitLock();
     const hd = once ? '<b>✦ エンチャントのリロール（1回）</b>' : ws ? '<b>⚒️ エンチャントのリロール</b>' : '<b>⚒️ 防具工房</b>';
+    if (G.NuShop) return G.NuShop.forge(S, PCS);
     const s = G.ui.screen(`<div class="panel alch-panel fg-panel${once ? ' fg-once' : ''}">
       <div class="alch-ph">${hd}<div class="alch-uses fg-coins"></div></div>
       <div class="pw-tabs alch-tabs fg-tabs"></div>
@@ -154,6 +155,9 @@
   };
   FG.isOpen = () => !!(S && S.root && S.root.isConnected);
   const close = () => { const back = S && S.once && S.once.back; if (S && S.cands) settled(); S = null; if (back) back(); else GM().resume(); };
+
+  // (what the PC's screen of it works with: nuishop.js NS.forge)
+  const PCS = { lockIt: () => lockIt(), roll: () => roll(), take: (k) => takeCand(k), fixOne: () => fixOne(), fixAll: () => fixAll(), close: () => close(), deny: (m) => deny(m), cost: (it) => cost(it), isWorn: (it) => isWorn(it), locked: (it) => wornLock(it), mainTip: (it, d) => mainTip(it, d), range: (e, d) => range(e, d) };
 
   // the rows of the list on the left, by tab: { it, html }
   function rows() {
@@ -172,8 +176,48 @@
     return out;
   }
 
+  // ---- what can be done ----
+  const lockIt = () => { const it = S.sel, slot = it && G.ARMOR_BY_ID[it.id].slot; if (!it || !isWorn(it)) return; G.Inv.setLock(PL(), slot, !G.Inv.locked(PL(), slot)); S.hot = null; G.sfx.ui('click'); render(); };
+  const roll = () => {
+    const run = GM().run;
+    const it = S.sel, i = S.slot;
+    if (!it || i < 0) return deny('リロールする枠を選択');
+    const c = cost(it); if (run.coins < c) return deny('🪙 コインが足りない');
+    if (i === 'm') {
+      // the main: one new kind at once, nothing to choose (an enchantment of its kind is drawn again as another, FG.newMain: said too)
+      const was = (it.ench || []).slice();
+      if (S.once) { S.once.o.price = c; it.rr = (it.rr || 0) + 1; FG.newMain(it); S.once.done(); if (G.Meta && !S.once.o.free) G.Meta.useFree('forge'); }
+      else { if (!FG.rollMain(it, S.ws && S.ws.mul)) return deny(); G.sfx.ui('buy'); }
+      G.sfx.ui('rare'); G.ui.toast(`◆ ${G.ARMOR_BY_ID[it.id].name}：${G.mainText(it)}`, 'good');
+      (it.ench || []).forEach((e, k) => { if (e && e !== was[k]) G.ui.toast(`✦ ${G.enchantText(was[k])} → ${G.enchantText(e)}`, 'warn'); });
+      if (S.once) { fx('apply'); return close(); }
+      S.hot = it; render(); fx('apply'); return;
+    }
+    if (S.once) {
+      // a stand's one re-roll: the stand is bought here (done() charges o.price and takes it off the shelf), the piece's count goes up
+      // as at the workshop
+      if (!it.ench || !it.ench[i]) return deny();
+      S.once.o.price = c; it.rr = (it.rr || 0) + 1; S.cands = FG.candidates(it, i, lot(it, i)); S.once.done();
+      if (G.Meta && !S.once.o.free) G.Meta.useFree('forge');
+    } else { S.cands = FG.roll(it, i, S.ws && S.ws.mul); if (!S.cands) return deny(); G.sfx.ui('buy'); }
+    owe(it, i); render(); fx('roll');
+  };
+  // k: which of the candidates (-1: it stays as it is)
+  const takeCand = (k) => {
+    const it = S.sel, i = S.slot, e = k >= 0 ? S.cands[k] : null, d = G.ARMOR_BY_ID[it.id];
+    S.cands = null; settled();
+    const ok = !!(e && FG.apply(it, i, e));
+    if (ok) { G.sfx.ui('rare'); G.ui.toast(`✦ ${d.name}：${G.enchantText(e)}`, 'good'); } else G.sfx.ui('click');
+    if (S.once) { if (ok) fx('apply'); return close(); }
+    if (ok) S.hot = it;
+    render(); if (ok) fx('apply');
+  };
+  const fixOne = () => { const run = GM().run; const it = S.sel, c = FG.repairPrice(it); if (run.coins < c) return deny('🪙 コインが足りない'); run.coins -= c; const was = it.broken; FG.repair([it]); G.ui.toast(`🛡️ ${G.ARMOR_BY_ID[it.id].name} を修理${was ? ' — 効果が復活' : ''}`, 'good'); render(); fx('fix'); };
+  const fixAll = () => { const run = GM().run; const l = FG.damagedList(), c = FG.repairTotal(l); if (!l.length) return deny(); if (run.coins < c) return deny('🪙 コインが足りない'); run.coins -= c; FG.repair(l); G.ui.toast(`🛡️ 防具を ${l.length}点 修理`, 'good'); render(); fx('fix'); };
+
   function render() {
     if (!FG.isOpen()) return;
+    if (G.NuShop) return G.NuShop.forge(S, PCS);
     const run = GM().run, root = S.root, list = rows();
     const keyOf = (r) => r.it;
     // the selection: kept while it is still in the list, else the first row
@@ -198,44 +242,14 @@
     work.querySelectorAll('button').forEach((b) => { b.onmouseenter = () => G.sfx.ui('hover'); });
     const on = (sel, f) => { const b = work.querySelector(sel); if (b) b.onclick = f; };
     work.querySelectorAll('[data-slot]').forEach((b) => { b.onclick = () => { if (S.cands) return; G.sfx.ui('click'); S.slot = b.dataset.slot === 'm' ? 'm' : +b.dataset.slot; render(); }; });
-    on('#fg-lk', () => { const it = S.sel, slot = it && G.ARMOR_BY_ID[it.id].slot; if (!it || !isWorn(it)) return; G.Inv.setLock(PL(), slot, !G.Inv.locked(PL(), slot)); S.hot = null; G.sfx.ui('click'); render(); });
-    on('#fg-roll', () => {
-      const it = S.sel, i = S.slot;
-      if (!it || i < 0) return deny('リロールする枠を選択');
-      const c = cost(it); if (run.coins < c) return deny('🪙 コインが足りない');
-      if (i === 'm') {
-        // the main: one new kind at once, nothing to choose (an enchantment of its kind is drawn again as another, FG.newMain: said too)
-        const was = (it.ench || []).slice();
-        if (S.once) { S.once.o.price = c; it.rr = (it.rr || 0) + 1; FG.newMain(it); S.once.done(); if (G.Meta && !S.once.o.free) G.Meta.useFree('forge'); }
-        else { if (!FG.rollMain(it, S.ws && S.ws.mul)) return deny(); G.sfx.ui('buy'); }
-        G.sfx.ui('rare'); G.ui.toast(`◆ ${G.ARMOR_BY_ID[it.id].name}：${G.mainText(it)}`, 'good');
-        (it.ench || []).forEach((e, k) => { if (e && e !== was[k]) G.ui.toast(`✦ ${G.enchantText(was[k])} → ${G.enchantText(e)}`, 'warn'); });
-        if (S.once) { fx('apply'); return close(); }
-        S.hot = it; render(); fx('apply'); return;
-      }
-      if (S.once) {
-        // a stand's one re-roll: the stand is bought here (done() charges o.price and takes it off the shelf), the piece's count goes up
-        // as at the workshop
-        if (!it.ench || !it.ench[i]) return deny();
-        S.once.o.price = c; it.rr = (it.rr || 0) + 1; S.cands = FG.candidates(it, i, lot(it, i)); S.once.done();
-        if (G.Meta && !S.once.o.free) G.Meta.useFree('forge');
-      } else { S.cands = FG.roll(it, i, S.ws && S.ws.mul); if (!S.cands) return deny(); G.sfx.ui('buy'); }
-      owe(it, i); render(); fx('roll');
-    });
+    on('#fg-lk', lockIt);
+    on('#fg-roll', roll);
     // (a phone: the one pressed lights up, the button under them takes it - ui.js UI.wireCards)
     const cands = [...work.querySelectorAll('[data-cand]')], go = work.querySelector('.pick-go');
-    const take = (n) => {
-      const it = S.sel, i = S.slot, k = +cands[n].dataset.cand, e = k >= 0 ? S.cands[k] : null, d = G.ARMOR_BY_ID[it.id];
-      S.cands = null; settled();
-      const ok = !!(e && FG.apply(it, i, e));
-      if (ok) { G.sfx.ui('rare'); G.ui.toast(`✦ ${d.name}：${G.enchantText(e)}`, 'good'); } else G.sfx.ui('click');
-      if (S.once) { if (ok) fx('apply'); return close(); }
-      if (ok) S.hot = it;
-      render(); if (ok) fx('apply');
-    };
+    const take = (n) => takeCand(+cands[n].dataset.cand);
     if (go) G.ui.wireCards(cands, go, take, () => !S.cands); else cands.forEach((b, n) => { b.onclick = () => take(n); });
-    on('#fg-fix1', () => { const it = S.sel, c = FG.repairPrice(it); if (run.coins < c) return deny('🪙 コインが足りない'); run.coins -= c; const was = it.broken; FG.repair([it]); G.ui.toast(`🛡️ ${G.ARMOR_BY_ID[it.id].name} を修理${was ? ' — 効果が復活' : ''}`, 'good'); render(); fx('fix'); });
-    on('#fg-fixall', () => { const l = FG.damagedList(), c = FG.repairTotal(l); if (!l.length) return deny(); if (run.coins < c) return deny('🪙 コインが足りない'); run.coins -= c; FG.repair(l); G.ui.toast(`🛡️ 防具を ${l.length}点 修理`, 'good'); render(); fx('fix'); });
+    on('#fg-fix1', fixOne);
+    on('#fg-fixall', fixAll);
     // leaving with candidates up keeps the piece as it was (the re-roll is paid)
     on('#c-cancel', () => { G.sfx.ui('click'); close(); });
   }
@@ -314,7 +328,7 @@
       const f = G.Inv.durFrac(it);
       return `<div class="fga-row${it.broken ? ' brk' : ''}" style="--rc:${R(d.rarity)}"><span class="fga-p">${Sl.name}</span><span class="fga-nm">${esc(d.name)}</span><span class="fga-en">${'✦'.repeat((it.ench || []).length)}</span><span class="fga-st">${it.broken ? '破損' : `<i class="fga-d" style="--f:${f.toFixed(3)};--dc:${durCol(f)}"></i>`}</span></div>`;
     }).join('');
-    // the enchantments of the sound pieces, added up kind by kind (属性ダメ by element), in their groups
+    // the enchantments of the sound pieces, added up kind by kind (属性ダメージ by element), in their groups
     const sum = new Map();
     const mains = [];
     for (const Sl of G.ARMOR_SLOTS) {
@@ -328,7 +342,7 @@
       return `<div class="fga-cat"><b>${C.name}</b><span>${items.map((s) => `<i>${esc(G.enchantText({ id: s.id, el: s.el, v: Math.round(s.v * 10) / 10 }))}</i>`).join('')}</span></div>`;
     }).join('');
     const broken = G.ARMOR_SLOTS.filter((Sl) => P.equip[Sl.id] && P.equip[Sl.id].broken).length;
-    const sets = !G.ArmorSet ? '' : G.ArmorSet.worn(P.equip).map((s) => { const D = G.ArmorSet.BY[s.mat]; return `<div class="fga-cat"><b>${G.ARMOR_MAT_BY_ID[s.mat].name}${s.n}</b><span><i>${esc(s.n === 2 ? D.twoText : D.fourText)}</i></span></div>`; }).join('');
+    const sets = !G.ArmorSet ? '' : !window.G_MOBILE && G.NUI ? G.NUI.sets(P.equip) : G.ArmorSet.worn(P.equip).map((s) => { const D = G.ArmorSet.BY[s.mat]; return `<div class="fga-cat"><b>${G.ARMOR_MAT_BY_ID[s.mat].name}${s.n}</b><span><i>${esc(s.n === 2 ? D.twoText : D.fourText)}</i></span></div>`; }).join('');
     return `<div class="fga">${rows}</div>
       ${mains.length ? `<div class="fga-h">メイン</div>${mains.join('')}` : ''}
       <div class="fga-h">エンチャントの合計</div>${cats || '<div class="none">エンチャントなし</div>'}

@@ -624,7 +624,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       await g.until('G.player.dead', 8000).catch(() => {});
       await h.until(`!!(G.Coop.players.get(${gid}) || {}).dead`, 8000).catch(() => {});
       await h.eval(down);
-      const endT = "/全滅/.test((document.querySelector('#coop-back .cb-t') || {}).textContent || '')";
+      const endT = "/全滅/.test((document.querySelector('#coop-back .ne-jp b') || {}).textContent || '')";
       await h.until(endT, 15000).catch(() => {});
       await g.until(endT, 15000).catch(() => {});
       await sleep(800);
@@ -662,9 +662,9 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       // (let go: it waits to come back in - and gives it up for its hall: coop/back.js. The run's numbers first, then the way there)
       await g.until("!!document.querySelector('#coop-back [data-bk=hall]')", 10000);
       await g.eval("document.querySelector('#coop-back [data-bk=hall]').click(); 1");
-      await g.until("!!document.querySelector('#coop-back .cb-box.out .btn')", 10000);
-      const shown = await g.J('return { title: (document.querySelector(".cb-t") || {}).textContent || "", paid: !!G.game.run.metaPaid, got: G.Meta.got() };');
-      await g.eval("window.__was = 1; document.querySelector('#coop-back .cb-box.out .btn').click(); 1");
+      await g.until("!!document.querySelector('#coop-back .ne-room.out .btn')", 10000);
+      const shown = await g.J('return { title: (document.querySelector("#coop-back .ne-jp b") || {}).textContent || "", paid: !!G.game.run.metaPaid, got: G.Meta.got() };');
+      await g.eval("window.__was = 1; document.querySelector('#coop-back .ne-room.out .btn').click(); 1");
       await g.until('!window.__was && window.G && G.Lobby && G.Lobby.active', 60000).catch(() => {});
       await sleep(800);
       // (the run's time multiplies what is due - meta.js M.timeBonus: counted in what was due before the cut, the few seconds between far

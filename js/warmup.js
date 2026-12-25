@@ -313,6 +313,7 @@
     await step('foe', 0.7);
     // (the skill stones, the sign over a skilled foe, the shrine of trial's bell and relief: skillstone.js)
     try { if (G.SkillStone && G.SkillStone.warm) G.SkillStone.warm(r); } catch (e) { /* made at the first one */ }
+    try { if (!window.G_MOBILE && G.BodyView) G.BodyView.stageUp(); } catch (e) { /* made with the first picture */ }   // (where the body of the inventory stands, its lamps and its film: bodyview.js)
     try { if (G.Tome && G.Tome.warm) G.Tome.warm(r); } catch (e) { /* made at its first fall */ }   // (the 秘伝の書: its pictures and its shaders in the world, tome.js)
     await step('foe', 0.9);
     const draws = [], ask = (f) => { try { const d = f(); if (typeof d === 'function') draws.push(d); } catch (e) { /* made when first drawn */ } };
@@ -326,6 +327,8 @@
     const made = hold.then(() => W.ready(40000, (k) => { part = k; }, 60)).then(() => { going = false; });
     await step('shape', 0);
     try { await warmShapes(); } catch (e) { /* ignore */ }
+    // (your own body at the left of the inventory, of the class you were last: bodyview.js)
+    if (!window.G_MOBILE && G.BodyView) while (going && G.BodyView.early(24)) await new Promise((ok) => setTimeout(ok, 0));
     // (and while some of the shaders are still being made, of what was to wait: W.later)
     await step('shd', 0);
     if (W.later) await W.later.during(() => going, () => { if (G.Load) G.Load.at('shd', part * 0.8); });
@@ -559,11 +562,17 @@
 // black lifts when both are done
 (function () {
   const W = G.Warm, wa = W && W.worldAsync; if (!wa) return;
+  let first = true;
   W.worldAsync = function () {
-    const p = wa.apply(this, arguments), GM = G.game, IU = G.InvUI;
-    if (!GM || !GM._warming || !GM.run || !IU || !IU.ghost || IU._ghost) return p;
-    let g; try { g = IU.ghost(); } catch (e) { g = null; }
-    return g ? Promise.all([p, g.catch(() => {})]).then(() => undefined) : p;
+    const p = wa.apply(this, arguments), GM = G.game, IU = G.InvUI, B = G.BodyView;
+    if (!GM || !GM._warming || !GM.run || !IU || !IU.ghost) return p;
+    let g = null; try { if (!IU._ghost) g = IU.ghost(); } catch (e) { g = null; }
+    // (and your body in what you wear, seen at the left of it - bodyview.js: nothing to do when it has not changed. The area's own done, it
+    // is given a second more at most, the first of a page 5: what is left of it then is made in the play, and the first pass is never to be)
+    let b = null; try { if (!window.G_MOBILE && B && B.prepare) b = B.prepare(); } catch (e) { b = null; }
+    if (!g && !b) return p;
+    const most = first ? 5000 : 1000; if (b) first = false;
+    return Promise.all([p, g ? g.catch(() => {}) : null]).then(() => (b ? Promise.race([b, new Promise((ok) => setTimeout(ok, most))]).then(() => B.ease()) : null)).then(() => undefined);
   };
 })();
 
@@ -747,9 +756,12 @@
   };
 
   // each frame drawn (game.js): only on the title and in the hall
-  let next = 0, still = 0, was = [0, 0, 0, 0, 0], asking = false;
+  // (on the title your own body at the left of the inventory before the rest, 7 ms a frame: bodyview.js)
+  let next = 0, still = 0, was = [0, 0, 0, 0, 0], asking = false, body = !window.G_MOBILE && !!G.BodyView;
   LT.tick = function () {
-    const GM = G.game, P = G.player, t = now(); if (t < next || (list && !list.length && !fresh.length) || !G.Load || !G.Load.done) return;
+    const GM = G.game, P = G.player, t = now();
+    if (body && GM.state === 'title' && !GM.run && G.Load && G.Load.done) { if (G.BodyView.early(7)) return; body = false; }
+    if (t < next || (list && !list.length && !fresh.length) || !G.Load || !G.Load.done) return;
     const hall = !!(GM.run && GM.run.lobby); if (GM.run ? !hall : GM.state !== 'title') return;
     let free = !hall || GM.state !== 'playing';
     if (!free && P && P.pos) {

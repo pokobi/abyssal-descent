@@ -698,7 +698,7 @@
     define();
     const def = { id: ID, name: '狩りの城伯', title: 'THE MASTER OF THE HUNT', icon: '🦅', field: true,
       desc: '古城の主。猪槍を振るい猟犬と鷹に獲物を追わせる。',
-      mech: ['技のあとの息継ぎは被ダメ+35%', '足払いはジャンプ・突きと突進は横へ', '鷹と投げ槍は印から離れる', 'HP50%で外套を脱ぎ突進が加わる'] };
+      mech: ['技のあとの息継ぎは被ダメージ+35%', '足払いはジャンプ・突きと突進は横へ', '鷹と投げ槍は印から離れる', 'HP50%で外套を脱ぎ突進が加わる'] };
     if (!G.BOSS_BY_ID[ID]) G.BOSSES.push(def);
     G.BOSS_BY_ID = Object.fromEntries(G.BOSSES.map((b) => [b.id, b]));
     BS.CLS[ID] = Lord;

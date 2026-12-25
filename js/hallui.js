@@ -147,6 +147,7 @@
 
   // ---------------- the firing range ----------------
   H.range = function (close) {
+    if (G.NuHall) return G.NuHall.range(close); // (the PC's own: js/nuihall.js)
     const R = L.RANGE, cur = L.range(), Run = G.Run;
     const kinds = R.KINDS.map((k) => `<button class="hs-opt${k === cur.kind ? ' on' : ''}" data-kind="${k}"><em>選択中</em><b>${esc(R.KIND[k].name)}</b><small>${esc(R.KIND[k].desc)}</small></button>`).join('');
     const pows = R.POWERS.map((n) => `<button class="hs-opt${n === cur.power ? ' on' : ''}" data-pow="${n}"><em>選択中</em><small>エリア</small><span class="hs-n">${n}</span><small>HP ${U.fmt(L.dummyHp(n))}</small></button>`).join('');

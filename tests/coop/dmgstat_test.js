@@ -1,5 +1,5 @@
 'use strict';
-// Each player's 与ダメ in co-op (run.dmgDealt: the Esc table, team.js K.statsHTML, and the result screen) - js/combat.js, js/coop/host.js, client.js:
+// Each player's 与ダメージ in co-op (run.dmgDealt: the Esc table, team.js K.statsHTML, and the result screen) - js/combat.js, js/coop/host.js, client.js:
 //  (a) a guest's blows on the host's foe count for the guest only (the host takes them in, info.remote, without counting them);
 //  (b) the host's blows count for the host only;
 //  (c) a burn and poison the guest put on, ticking on the host after the guest has gone off, count for the guest (told by the host: 'dcr'),
@@ -62,16 +62,16 @@ const PORT = +process.env.COOP_PORT || 9682;
     let shGone = await h.eval('300 - window.__F.shield');
     let fa = (await lost()) - f0 + shGone, ha = (await hostD()) - h0, ga = (await guestD()) - g0;
     base.sh += shGone;
-    check(fa > 300 && ha === 0, `(a) the guest's blows: the host's 与ダメ stays (${ha.toFixed(1)}), the foe lost ${fa.toFixed(1)} (shield ${shGone.toFixed(1)} of it)`);
-    check(near(ga, fa, 0.01), `(a) the guest's 与ダメ is what its blows took (${ga.toFixed(1)} / ${fa.toFixed(1)})`);
+    check(fa > 300 && ha === 0, `(a) the guest's blows: the host's 与ダメージ stays (${ha.toFixed(1)}), the foe lost ${fa.toFixed(1)} (shield ${shGone.toFixed(1)} of it)`);
+    check(near(ga, fa, 0.01), `(a) the guest's 与ダメージ is what its blows took (${ga.toFixed(1)} / ${fa.toFixed(1)})`);
 
     // ---------------- (b) the host's blows ----------------
     f0 = await lost(); h0 = await hostD(); g0 = await guestD();
     await h.eval(`(() => { for (let i = 0; i < 6; i++) G.combat.damageEnemy(window.__F, 80, { src: 'bullet' }); })(); 1`);
     await sleep(1200);
     const fb = (await lost()) - f0, hb = (await hostD()) - h0, gb = (await guestD()) - g0;
-    check(fb > 0 && gb === 0, `(b) the host's blows: the guest's 与ダメ stays (${gb.toFixed(1)}), the foe lost ${fb.toFixed(1)}`);
-    check(near(hb, fb, 0.001), `(b) the host's 与ダメ is what its blows took (${hb.toFixed(1)} / ${fb.toFixed(1)})`);
+    check(fb > 0 && gb === 0, `(b) the host's blows: the guest's 与ダメージ stays (${gb.toFixed(1)}), the foe lost ${fb.toFixed(1)}`);
+    check(near(hb, fb, 0.001), `(b) the host's 与ダメージ is what its blows took (${hb.toFixed(1)} / ${fb.toFixed(1)})`);
 
     // ---------------- (c) the guest's burn and poison, ticking on the host after the guest has gone off ----------------
     f0 = await lost(); h0 = await hostD(); g0 = await guestD();
@@ -81,8 +81,8 @@ const PORT = +process.env.COOP_PORT || 9682;
     await h.until('!(window.__F.st.burn > 0) && !(window.__F.st.poison > 0)', 20000).catch(() => {});
     await sleep(1200);
     const fc = (await lost()) - f0, hc = (await hostD()) - h0, gc = (await guestD()) - g0;
-    check(fc > 20 && hc === 0, `(c) the guest's burn and poison: the host's 与ダメ stays (${hc.toFixed(1)}), the foe lost ${fc.toFixed(1)}`);
-    check(near(gc, fc, 0.01), `(c) the guest's 与ダメ takes in its burn and poison ticking on the host (${gc.toFixed(1)} / ${fc.toFixed(1)})`);
+    check(fc > 20 && hc === 0, `(c) the guest's burn and poison: the host's 与ダメージ stays (${hc.toFixed(1)}), the foe lost ${fc.toFixed(1)}`);
+    check(near(gc, fc, 0.01), `(c) the guest's 与ダメージ takes in its burn and poison ticking on the host (${gc.toFixed(1)} / ${fc.toFixed(1)})`);
     // the host's own burn: the host's
     f0 = await lost(); h0 = await hostD(); g0 = await guestD();
     // (bare first: a foe wet with the rain boils instead of catching - element.js EL.give)

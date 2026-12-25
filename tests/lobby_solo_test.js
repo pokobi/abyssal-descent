@@ -28,7 +28,7 @@ const PORT = +process.env.COOP_PORT || 9995;
       window.play = () => { G.ui.clearScreen(); G.game.state = 'playing'; return 1; }; 1`);
 
     // ---- the title, and in
-    const t0 = await J("window.__w0 = G.world; return { lobby: !!G.world.lobby, btn: [...document.querySelectorAll('.title-menu .btn')].map((b) => b.id).join() };");
+    const t0 = await J("window.__w0 = G.world; return { lobby: !!G.world.lobby, btn: [...document.querySelectorAll('.title-menu button')].map((b) => b.id).join() };");
     check(t0.lobby && t0.btn === 't-enter,t-settings,t-quit', 'the title stands in the hall of descent, with 入る / 設定 / ゲーム終了 ' + JSON.stringify(t0));
     await p.eval("document.getElementById('t-enter').click(); 1"); await sleep(500);
     const e1 = await J("return { act: G.Lobby.active, same: G.world === window.__w0, stage: G.game.stage, area: G.game.area, slot: G.game.slot, hud: document.body.classList.contains('in-lobby'), ask: document.querySelectorAll('#screens > *').length > 0, guide: G.Guide && G.Guide.state().step, runs: G.save.data.records.runs || 0, used: G.game.slotsUsed() };");
@@ -44,8 +44,8 @@ const PORT = +process.env.COOP_PORT || 9995;
     check(/タイトルへ/.test(pz.q || '') && pz.hall && !pz.area, 'the pause menu: to the title, and the hall\'s name where the area\'s number is ' + JSON.stringify(pz));
     // its heading and every button: the row's line drawings, nothing else before the words
     await p.eval("G.game.state = 'paused'; G.ui.pause(); 1"); await sleep(100);
-    const pzi = await J("const bs = [...document.querySelectorAll('#screens .panel .col .btn')]; const r = { n: bs.length, drawn: bs.filter((b) => b.firstElementChild && b.firstElementChild.classList.contains('pz-ic') && b.firstElementChild === b.firstChild && b.querySelectorAll('.hs-ic').length === 1 && !b.querySelector('.gx')).length, head: !!document.querySelector('#screens .panel > h2.hs-h .hs-ic svg'), q: (document.querySelector('#p-quit') || {}).textContent }; play(); return r;");
-    check(pzi.n >= 6 && pzi.drawn === pzi.n && pzi.head && pzi.q === 'タイトルへ', 'the pause menu: a line drawing at its heading and before each button\'s words ' + JSON.stringify(pzi));
+    const pzi = await J("const bs = [...document.querySelectorAll('#screens .panel .col .btn')]; const r = { n: bs.length, drawn: bs.filter((b) => b.firstElementChild && b.firstElementChild.classList.contains('nu-lamp') && b.firstElementChild === b.firstChild && !b.querySelector('.gx') && !/\\p{Extended_Pictographic}/u.test(b.textContent)).length, head: /ポーズ/.test((document.querySelector('#screens .nm-pause .nu-ttl') || {}).textContent), q: (document.querySelector('#p-quit') || {}).textContent }; play(); return r;");
+    check(pzi.n >= 6 && pzi.drawn === pzi.n && pzi.head && pzi.q === 'タイトルへ', 'the pause menu: its heading, and before each button\'s words nothing but its lamp ' + JSON.stringify(pzi));
 
     // ---- the prompts
     const S = await J('return G.Lobby.LAYOUT.stations;');
@@ -81,37 +81,37 @@ const PORT = +process.env.COOP_PORT || 9995;
       if (then) { await p.eval(then); await sleep(300); }
       const r = await J(`return { st: G.game.state, n: document.querySelectorAll(${JSON.stringify(sel)}).length, t: document.getElementById('screens').textContent.replace(/\\s+/g, ' ').slice(0, 6000) };`);
       // (read in the same turn as the click: 400 ms on, a page that could not take the pointer back puts up its "click to resume" - game.js GM.resume)
-      const back = await J("(document.querySelector('#cls-back, #cx-back, #c-cancel, #fr-back, #hs-back, #ls-close') || { click() {} }).click(); const o = { st: G.game.state, empty: !document.querySelector('#screens .screen') }; play(); return o;");
+      const back = await J("(document.querySelector('#cls-back, #cx-back, #c-cancel, #fr-back, #hs-back, #h-back, #ls-close') || { click() {} }).click(); const o = { st: G.game.state, empty: !document.querySelector('#screens .screen') }; play(); return o;");
       return { ok: r.st === 'modal' && r.n > 0 && re.test(r.t) && back.empty && back.st !== 'modal', r, back };
     };
     const os = [
-      ['stele', '#screens .ls-a [data-d]', /難易度の碑[\s\S]*難易度[\s\S]*記録[\s\S]*スロット1/],
-      ['armory', '.cls-item', /クラス選びの台[\s\S]*クラスの選択[\s\S]*クラスの強化[\s\S]*にする/],
-      ['codex', '.cx-tab[data-t="rec"].on', /全体の記録[\s\S]*挑戦回数/, "document.querySelector('.cx-tab[data-t=\"rec\"]').click(); document.querySelector('.cx-item') && document.querySelector('.cx-item').click(); 1"],
-      ['training', '#screens .hs-opt', /手引き[\s\S]*最初から[\s\S]*操作の一覧/],
-      ['bell', '#screens .fr-wrap', /フレンド[\s\S]*自分のコード[\s\S]*参加の受け付け/],
+      ['stele', '#screens .nd [data-d]', /難易度の碑[\s\S]*ノーマル[\s\S]*続きから[\s\S]*スロット1/],
+      ['armory', '.nc-list .nu-row', /クラスの選択[\s\S]*クラスの強化[\s\S]*決定/],
+      ['codex', '.nx-tab[data-t="rec"].on', /図鑑[\s\S]*挑戦回数/, "document.querySelector('.nx-tab[data-t=\"rec\"]').click(); 1"],
+      ['training', '#screens .nz-tp', /手引き[\s\S]*動く[\s\S]*最初から/],
+      ['bell', '#screens #fr-body', /フレンド[\s\S]*コード[\s\S]*参加の受け付け/],
     ];
     for (const [id, sel, re, then] of os) { const r = await open(id, sel, re, then); check(r.ok, `${S[id].name}: its screen opens, and goes back to the hall ` + (r.ok ? '' : JSON.stringify(r).slice(0, 500))); }
-    check(await J("G.Lobby.open('stele'); const d = !document.querySelector('#screens [data-go]') && document.querySelectorAll('#screens .ls-rec.none').length === 3; document.querySelector('#ls-close').click(); play(); return d;"), 'the stele: no record to take up, its three slots empty');
+    check(await J("G.Lobby.open('stele'); const d = !document.querySelector('#screens [data-go]') && document.querySelectorAll('#screens .nd-rec.none').length === 3; document.querySelector('#ls-close').click(); play(); return d;"), 'the stele: no record to take up, its three slots empty');
     // the firing range's screen: the kinds and strengths as cards, the one chosen marked; a pick sets the targets; Esc leaves (one step)
-    const rs = await J(`play(); G.Lobby.setRange({ kind: 'plain', power: 1 }); G.Lobby.open('range'); const o = { t: document.getElementById('screens').textContent, n: document.querySelectorAll('#screens .hs-opt').length, on: [...document.querySelectorAll('#screens .hs-opt.on')].map((e) => e.dataset.kind || e.dataset.pow || (e.dataset.ncd !== undefined ? 'ncd' + e.dataset.ncd : 'inf' + e.dataset.inf)).join() };
-      document.querySelector('#screens [data-kind="armored"]').click(); o.kind = G.Lobby.range().kind; o.on2 = [...document.querySelectorAll('#screens .hs-opt.on')].map((e) => e.dataset.kind || e.dataset.pow || (e.dataset.ncd !== undefined ? 'ncd' + e.dataset.ncd : 'inf' + e.dataset.inf)).join();
+    const rs = await J(`play(); G.Lobby.setRange({ kind: 'plain', power: 1 }); G.Lobby.open('range'); const o = { t: document.getElementById('screens').textContent, n: document.querySelectorAll('#screens :is(.nl-kind, .nl-pow, .nl-sw)').length, on: [...document.querySelectorAll('#screens :is(.nl-kind, .nl-pow).on')].map((e) => e.dataset.kind || e.dataset.pow).concat([...document.querySelectorAll('#screens .nl-sw')].map((e) => e.dataset.sw + (e.classList.contains('set') ? 1 : 0))).join() };
+      document.querySelector('#screens [data-kind="armored"]').click(); o.kind = G.Lobby.range().kind; o.on2 = [...document.querySelectorAll('#screens :is(.nl-kind, .nl-pow).on')].map((e) => e.dataset.kind || e.dataset.pow).concat([...document.querySelectorAll('#screens .nl-sw')].map((e) => e.dataset.sw + (e.classList.contains('set') ? 1 : 0))).join();
       document.querySelector('#screens [data-pow="7"]').click(); o.pow = G.Lobby.range().power; o.shield = G.Lobby.dummies().every((d) => d.maxShield > 0);
       window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true })); o.st = G.game.state; o.gone = !document.querySelector('#screens .screen'); G.Lobby.setRange({ kind: 'plain', power: 1 }); play(); return o;`);
-    check(/試し撃ちの場[\s\S]*的の種類[\s\S]*的の強さ[\s\S]*閉じる/.test(rs.t) && rs.n === 11 && rs.on === 'plain,1,inf0,ncd0', 'the firing range: its screen, three kinds, four strengths, 弾を減らさない and クールタイムなし off / on, the ones set marked ' + JSON.stringify([rs.n, rs.on]));
-    check(rs.kind === 'armored' && rs.on2 === 'armored,1,inf0,ncd0' && rs.pow === 7 && rs.shield, 'a kind and a strength picked there set the targets ' + JSON.stringify(rs));
+    check(/試し撃ちの場[\s\S]*的の種類[\s\S]*的の強さ[\s\S]*閉じる/.test(rs.t) && rs.n === 9 && rs.on === 'plain,1,inf0,nocd0', 'the firing range: its screen, three kinds, four strengths, 弾を減らさない and クールタイムなし off / on, the ones set marked ' + JSON.stringify([rs.n, rs.on]));
+    check(rs.kind === 'armored' && rs.on2 === 'armored,1,inf0,nocd0' && rs.pow === 7 && rs.shield, 'a kind and a strength picked there set the targets ' + JSON.stringify(rs));
     check(rs.gone && rs.st !== 'modal', 'Esc closes it, back to the hall ' + JSON.stringify([rs.st, rs.gone]));
     // the bench's class screen: Esc is its 閉じる too
-    const ce = await J(`play(); G.Lobby.open('armory'); const t = (document.querySelector('#cls-back') || {}).textContent; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true })); const o = { t, gone: !document.querySelector('#screens .cls-wrap'), st: G.game.state }; play(); return o;`);
+    const ce = await J(`play(); G.Lobby.open('armory'); const t = (document.querySelector('#cls-back') || {}).textContent; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true })); const o = { t, gone: !document.querySelector('#screens .nc-page'), st: G.game.state }; play(); return o;`);
     check(/閉じる/.test(ce.t || '') && ce.gone && ce.st !== 'modal', 'the class screen: 閉じる, and Esc closes it ' + JSON.stringify(ce));
     // its second tab: a class's kit and branch, the class shown carried across both ways; the merit table from there, and Esc from it
     // leaves as the branch would have (out to the hall in one step, never back into the branch: js/meta.js M.openClass's 功績の台)
     const bt = await J(`play(); const esc = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true })); G.Lobby.open('armory'); const o = {};
-      document.querySelector('#screens .cls-item[data-c="sniper"]').click(); document.querySelector('#screens [data-hstab="tree"]').click();
-      o.tree = !!document.querySelector('#screens .mc-wrap') && document.querySelector('#screens .mc-tab.on').dataset.tab; o.tabOn = document.querySelector('#screens .hs-tab.on').dataset.hstab;
-      document.querySelector('#screens [data-tab="blade"]').click(); document.querySelector('#screens [data-hstab="select"]').click(); o.sel = document.querySelector('#screens .cls-item.on').dataset.c;
-      document.querySelector('#screens [data-hstab="tree"]').click(); document.querySelector('#screens #mc-table').click(); o.table = !!document.querySelector('#screens #mt-back');
-      esc(); o.backTree = !!document.querySelector('#screens .mc-wrap'); o.gone = !document.querySelector('#screens .screen'); o.st = G.game.state; play(); return o;`);
+      document.querySelector('#screens .nc-list .nu-row[data-i="sniper"]').click(); document.querySelector('#screens [data-tab="hs-tree"]').click();
+      o.tree = !!document.querySelector('#screens .nc-tree') && document.querySelector('#screens .nc-list .nu-row.on').dataset.i; o.tabOn = document.querySelector('#screens .nc-tabs .nu-tab.on').dataset.tab.slice(3);
+      document.querySelector('#screens .nc-list .nu-row[data-i="blade"]').click(); document.querySelector('#screens [data-tab="hs-select"]').click(); o.sel = document.querySelector('#screens .nc-list .nu-row.on').dataset.i;
+      document.querySelector('#screens [data-tab="hs-tree"]').click(); document.querySelector('#screens #mc-table').click(); o.table = !!document.querySelector('#screens #mt-back');
+      esc(); o.backTree = !!document.querySelector('#screens .nc-tree'); o.gone = !document.querySelector('#screens .screen'); o.st = G.game.state; play(); return o;`);
     check(bt.tree === 'sniper' && bt.tabOn === 'tree' && bt.sel === 'blade' && bt.table && !bt.backTree && bt.gone && bt.st !== 'modal', "the bench's two tabs: the class carried across, Esc from the merit table out in one step " + JSON.stringify(bt));
 
     // ---- the levers, and the difficulty the targets follow
@@ -125,11 +125,11 @@ const PORT = +process.env.COOP_PORT || 9995;
 
     // ---- the bench: a class put on at once
     await p.eval("window.__cls = []; G.Lobby.hooks.onClass = (id) => __cls.push(id); play(); G.Lobby.open('armory'); 1"); await sleep(400);
-    await p.eval("document.querySelector('.cls-item[data-c=\"mage\"]').click(); 1"); await sleep(150);
+    await p.eval("document.querySelector('.nc-list .nu-row[data-i=\"mage\"]').click(); 1"); await sleep(150);
     const goTxt = await p.eval("document.querySelector('#cls-go').textContent");
     await p.eval("document.querySelector('#cls-go').click(); 1"); await sleep(300);
     const cl = await J("const P = G.player, c = G.Classes.BY.mage, ids = P.skills.filter(Boolean).map((s) => s.id); return { act: G.Lobby.active, cls: P.cls, last: G.Classes.last(), gun: P.weapons[0].id === c.gun, melee: P.melee.id === c.melee, sk: ids.includes(c.skill) && ids.includes(c.ult), hook: __cls.join(), hp: P.hp === P.stats.maxHp, run: G.game.run.cls };");
-    check(/術士にする/.test(goTxt) && cl.act && cl.cls === 'mage' && cl.last === 'mage' && cl.gun && cl.melee && cl.sk && cl.hp && cl.run === 'mage', 'the bench: 術士にする puts on the class there and then: its gun, melee weapon, skill and ultimate, full health, remembered ' + JSON.stringify(cl));
+    check(/決定/.test(goTxt) && cl.act && cl.cls === 'mage' && cl.last === 'mage' && cl.gun && cl.melee && cl.sk && cl.hp && cl.run === 'mage', 'the bench: 決定 puts on the class there and then: its gun, melee weapon, skill and ultimate, full health, remembered ' + JSON.stringify(cl));
     check(cl.hook === 'mage', 'hooks.onClass hears the class');
     await p.eval('G.Lobby.hooks.onClass = null; play()');
 
@@ -171,20 +171,20 @@ const PORT = +process.env.COOP_PORT || 9995;
     const am2 = await J(`const P = G.player, w = P.weapon; return { mag: w.mag, full: G.weapons.stats(w).mag, rl: !!w.reloading };`);
     check(!am2.rl && am2.mag === am2.full, 'the reload fills the magazine ' + JSON.stringify(am2));
     // the range's 弾を減らさない: its two cards, off at first; on, a shot takes nothing and the HUD shows ∞; off again, as before
-    const inf = await J(`play(); G.Lobby.open('range'); const o = { t: document.getElementById('screens').textContent, on: (document.querySelector('#screens .hs-opt.on[data-inf]') || {}).dataset };
-      o.on0 = o.on && o.on.inf; document.querySelector('#screens [data-inf="1"]').click(); o.on1 = (document.querySelector('#screens .hs-opt.on[data-inf]') || { dataset: {} }).dataset.inf;
+    const inf = await J(`play(); G.Lobby.open('range'); const o = { t: document.getElementById('screens').textContent, sw: () => (document.querySelector('#screens .nl-sw[data-sw=inf]').classList.contains('set') ? '1' : '0') };
+      o.on0 = o.sw(); document.querySelector('#screens [data-sw=inf]').click(); o.on1 = o.sw();
       const P = G.player, W = G.weapons, w = P.weapon; o.st = P.stats.infAmmo; const m0 = w.mag; for (let i = 0; i < 6; i++) W.shoot(w, W.stats(w)); o.same = w.mag === m0;
       G.ui.update && G.ui.update(0.016); o.hud = document.getElementById('ammo-mag').textContent; o.keep = G.Lobby.range().inf;
-      document.querySelector('#screens [data-inf="0"]').click(); o.st2 = P.stats.infAmmo; for (let i = 0; i < 3; i++) W.shoot(w, W.stats(w)); o.less = w.mag < m0;
-      G.ui.update && G.ui.update(0.016); o.hud2 = document.getElementById('ammo-mag').textContent; delete o.on; document.querySelector('#hs-back').click(); play(); return o;`);
-    check(/弾を減らさない[\s\S]*切[\s\S]*入/.test(inf.t) && inf.on0 === '0' && inf.on1 === '1', 'the firing range: 弾を減らさない, off at first, turned on there ' + JSON.stringify([inf.on0, inf.on1]));
+      document.querySelector('#screens [data-sw=inf]').click(); o.on2 = o.sw(); o.st2 = P.stats.infAmmo; for (let i = 0; i < 3; i++) W.shoot(w, W.stats(w)); o.less = w.mag < m0;
+      G.ui.update && G.ui.update(0.016); o.hud2 = document.getElementById('ammo-mag').textContent; delete o.sw; document.querySelector('#hs-back').click(); play(); return o;`);
+    check(/弾を減らさない/.test(inf.t) && inf.on0 === '0' && inf.on1 === '1', 'the firing range: 弾を減らさない, off at first, turned on there ' + JSON.stringify([inf.on0, inf.on1]));
     check(inf.st > 0 && inf.same && inf.hud === '∞' && inf.keep === true, 'on: a shot takes no round, the HUD shows ∞ ' + JSON.stringify(inf));
-    check(!(inf.st2 > 0) && inf.less && inf.hud2 !== '∞', 'off again: the rounds run down as before ' + JSON.stringify(inf));
+    check(inf.on2 === '0' && !(inf.st2 > 0) && inf.less && inf.hud2 !== '∞', 'off again: the rounds run down as before ' + JSON.stringify(inf));
     // what the merit table and the bench's second tab are called, and the line that says what they are for
     const mw = await J(`play(); const o = {}; G.Lobby.open('merit'); const t = document.getElementById('screens').textContent; o.table = /共通の強化[^]*クラスの強化/.test(t); o.lead = !t.includes('次の出発を強くする');
       o.how = t.includes('守護者撃破・クリアで功績を入手') === !(G.Meta.got() > 0);
-      document.querySelector('#screens [data-c="soldier"]').click(); o.head = (document.querySelector('#screens .mc-wrap h2') || {}).textContent; o.lead2 = !document.getElementById('screens').textContent.includes('次の出発を強くする');
-      G.ui.clearScreen(); play(); G.Lobby.open('armory'); document.querySelector('#screens [data-hstab="tree"]').click(); o.tab = (document.querySelector('#screens .hs-tab.on') || {}).textContent; o.lead3 = !document.getElementById('screens').textContent.includes('次の出発を強くする');
+      document.querySelector('#screens [data-c="soldier"]').click(); o.head = (document.querySelector('#screens .nc-tree .nc-list .on b') || {}).textContent; o.lead2 = !document.getElementById('screens').textContent.includes('次の出発を強くする');
+      G.ui.clearScreen(); play(); G.Lobby.open('armory'); document.querySelector('#screens [data-tab="hs-tree"]').click(); o.tab = (document.querySelector('#screens .nc-tabs .nu-tab.on') || {}).textContent; o.lead3 = !document.getElementById('screens').textContent.includes('次の出発を強くする');
       const all = document.getElementById('screens').textContent; o.old = /育成|枝/.test(all + t); G.ui.clearScreen(); play();
       const card = G.Lobby.STATIONS.merit.info(); o.desc = card.desc; return o;`);
     check(mw.table && mw.lead && mw.how, 'the merit table: 共通の強化 and クラスの強化, no lead under the title (only, before any merit, how it comes) ' + JSON.stringify(mw));

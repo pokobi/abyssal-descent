@@ -75,10 +75,10 @@ const PORT = +process.env.COOP_PORT || 9841;
 
     // ---- a death: written down once, the row on the death screen, the 功績 as the table says
     await p.eval("G.player.revives = 0; G.game.area = 8; G.game.areaCleared = false; G.player.hp = 0; G.game.playerDied(); 1");
-    await p.until("!!document.querySelector('#screens .mt-res')", 15000);
+    await p.until("!!document.querySelector('#screens .ne-merit')", 15000);
     const de = await J(p, `const GM = G.game, M = G.Meta, B = G.save.data.runlog, L = B.recent['normal|' + GM.run.cls] || [];
       const t = GM.run.playT; GM.step(0.033, 30); const t2 = GM.run.playT; GM.recordRun(); G.RunClock.end('quit');
-      const box = document.querySelector('#screens .mt-res').textContent.replace(/\\s+/g, ' ');
+      const box = document.querySelector('#screens .ne-merit').textContent.replace(/\\s+/g, ' ');
       return { n: (B.recent['normal|' + GM.run.cls] || []).length, e: L[0] && L[0].e, a: L[0] && L[0].a, lt: L[0] && L[0].t, t, t2, box, total: M.last && M.last.total, base: M.calc({ diff: { id: 'normal', lv: 0 }, bosses: 1 }).total,
         want: (() => { const w = M.calc({ diff: { id: 'normal', lv: 0 }, bosses: 1 }); M.timeBonus(w, { playT: t }, 8); return w.total; })(), last: B.last && B.last.log.length, fmt: G.U.time(t) };`);
     check(de.n === 1 && de.e === 'd' && de.a === 8 && Math.abs(de.lt - de.t) < 0.1, `a death: one entry (${de.e}, area ${de.a}, ${de.lt} s)`);
@@ -92,7 +92,7 @@ const PORT = +process.env.COOP_PORT || 9841;
     await start();
     const cl = await J(p, `const GM = G.game, M = G.Meta, R = G.Run; GM.run.playT = 1234.5; GM.area = R.areas(); GM.areaCleared = true;
       GM.victory(); GM.victory(); GM.recordRun();
-      const B = G.save.data.runlog, L = B.recent['normal|' + GM.run.cls] || [], box = document.querySelector('#screens .mt-res');
+      const B = G.save.data.runlog, L = B.recent['normal|' + GM.run.cls] || [], box = document.querySelector('#screens .ne-merit');
       const res = M.last, wr = M.calc({ diff: { id: 'normal', lv: 0 }, bosses: Math.floor(R.areas() / R.CYCLE), clear: true, first: res && res.rows.some((r) => r.label === '初めてのクリア'), lanterns: 0, lanternsOn: R.revivesAllowed() });
       M.timeBonus(wr, { playT: 1234.5 }, R.areas()); const want = wr.total;
       return { n: L.length, e: L[0] && L[0].e, best: G.RunClock.best('normal'), mine: G.RunClock.best('normal', GM.run.cls), box: box ? box.textContent.replace(/\\s+/g, ' ') : '', total: res && res.total, want, stat: [...document.querySelectorAll('#screens .stat-box')].map((b) => b.textContent).join('|') };`);
@@ -112,15 +112,15 @@ const PORT = +process.env.COOP_PORT || 9841;
       const toasts = [], t0 = G.ui.toast; G.ui.toast = function (t) { toasts.push(String(t)); return t0.apply(this, arguments); };
       const g0 = M.got(); GM.state = 'paused'; G.ui.pause(); document.querySelector('#screens #p-quit').click();
       const ask = (document.querySelector('#screens .panel') || {}).textContent || '';
-      document.querySelector('#screens .choice').click(); G.ui.toast = t0;
+      { const c = document.querySelector('#screens .choice'); c.click(); if (c.classList.contains('on')) c.click(); } G.ui.toast = t0;
       const L = G.save.data.runlog.recent['normal|' + cls], pan = document.querySelector('#screens .retreat-panel');
       const w = M.calc({ diff: { id: 'normal', lv: 0 }, bosses: 1 }); M.timeBonus(w, { playT: 77 }, R.CYCLE);
-      return { n: L.length, e: L[0].e, t: L[0].t, ask, pan: !!pan, head: pan ? pan.querySelector('.quit-title').textContent : '', text: pan ? pan.textContent.replace(/\\s+/g, ' ') : '',
-        boxes: pan ? pan.querySelectorAll('.stat-box').length : 0, res: pan ? (pan.querySelector('.mt-res') || {}).textContent || '' : '', btns: pan ? [...pan.querySelectorAll('button')].map((x) => x.id) : [],
+      return { n: L.length, e: L[0].e, t: L[0].t, ask, pan: !!pan, head: pan ? pan.querySelector('.ne-word').textContent : '', text: pan ? pan.textContent.replace(/\\s+/g, ' ') : '',
+        boxes: pan ? pan.querySelectorAll('.ne-stats > p').length : 0, res: pan ? (pan.querySelector('.ne-merit') || {}).textContent || '' : '', btns: pan ? [...pan.querySelectorAll('button')].map((x) => x.id) : [],
         total: M.last && M.last.total, mine: !!M.last && M.last.run === GM.run, paid: GM.run.metaPaid, gain: M.got() - g0, want: w.total, state: GM.state, kept: !!GM.loadRun(1), hud: G.ui.el.hud && getComputedStyle(G.ui.el.hud).display, toasts };`);
-    check(/諦めますか/.test(qu.ask) && /功績ポイント/.test(qu.ask) && /戦績/.test(qu.ask), `the confirmation says the record stays and the points are paid (${qu.ask.replace(/\s+/g, ' ').slice(0, 80)})`);
+    check(/諦めますか/.test(qu.ask) && /功績も入ります/.test(qu.ask) && /戦績/.test(qu.ask), `the confirmation says the record stays and the points are paid (${qu.ask.replace(/\s+/g, ' ').slice(0, 80)})`);
     check(qu.n === 4 && qu.e === 'q' && qu.t === 77, `given up: one entry (${qu.e}, ${qu.t} s)`);
-    check(qu.pan && qu.head === 'RETREAT' && /撤 退/.test(qu.text) && qu.boxes === 6 && /経過時間/.test(qu.text) && !/致命傷|YOU DIED|生存時間/.test(qu.text), `the result screen: ${qu.head}, ${qu.boxes} boxes (${qu.text.slice(0, 140)})`);
+    check(qu.pan && qu.head === 'RETREAT' && /撤退/.test(qu.text) && qu.boxes === 7 && /経過時間/.test(qu.text) && !/致命傷|YOU DIED|生存時間/.test(qu.text), `the result screen: ${qu.head}, ${qu.boxes} boxes (${qu.text.slice(0, 140)})`);
     check(qu.btns.join() === 'q-title,q-retry', `...its buttons: back to the hall, the same again (${qu.btns.join()})`);
     check(qu.mine && qu.paid === 1 && qu.total === qu.want && qu.want === 26 && qu.gain === qu.total, `the 功績 paid as the table says, past one guardian in 77 s: +${qu.total} (gain ${qu.gain}, want ${qu.want})`);
     check(qu.res.includes('+' + qu.total) && /守護者 1体/.test(qu.res), `...and shown on it: ${qu.res.replace(/\s+/g, ' ').slice(0, 120)}`);

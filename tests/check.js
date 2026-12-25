@@ -83,7 +83,7 @@ const T = {
   coop_revive3c: ['tests/coop/revive_trio_check.js'],
   eventcap: ['tests/eventcap_check.js'], reset_check: ['tests/reset_check.js'],
   coop_gate_choose: ['tests/coop/gate_choose_check.js'],
-  slot5: ['tests/slot5_test.js'],
+  slot5: ['tests/slot5_test.js'], nupick: ['tests/nupick_test.js'], endplace: ['tests/endplace_test.js'],
   inspect: ['tests/inspect_test.js'],
   meta: ['tests/meta_test.js'],
   runtime: ['tests/runtime_test.js'], coop_runtime: ['tests/coop/runtime_test.js'], save_plain: ['tests/save_plain_test.js'], contsave: ['tests/contsave_test.js'],
@@ -185,6 +185,7 @@ const MAP = [
   [/^js\/(durability|wearlook|chest|weapons|melee|groundlook|combat|data_weapons)\.js$|^css\/style\.css$|^tests\/durability_test\.js$/, ['durability']], // (the same in a run: the line, the warning, broken, mended, saved, on the ground, the workbench, a chest)
   [/^js\/(durability|chest)\.js$/, ['chisel', 'chest', 'haul', 'workshop', 'loot', 'coop_event', 'coop_chestback', 'coopread2', 'inspect', 'coop_watch']],
   [/^js\/chisel\.js$|^tests\/chisel_test\.js$/, ['chisel', 'items3', 'toolbox']], // (the whetstone: a weapon one rarity up, kept in saves; an old run's weapon parts sold once)
+  [/^js\/(invui|bagcard|bodyview|inventory|statusui)\.js$|^css\/(bag|style|skin)\.css$|^tests\/bagview_test\.js$/, ['bag_view', 'inv_ui']], // (the bag of a PC: every class and window with nothing over anything, every operation by the mouse and the keys, without the body too)
   [/^js\/(invui|inventory|statusui|forge|lobby)\.js$|^css\/(style|skin|mobile)\.css$|^tests\/inventory_ui_test\.js$/, ['inv_ui']], // (the inventory screen by hand: tabs, card, lock, sweep, letting go where nothing takes it, the menu, closed, the hall)
   // (what the fallen carry and what is in a chest: flying in, in the bag on arrival, the box, the swap, the marks, the lines at the side; co-op: the chest to its opener)
   [/^js\/(haul|inventory|invui|combat|midsave)\.js$|^js\/game\.js$|^css\/style\.css$|^tests\/haul_test\.js$/, ['haul']],
@@ -198,6 +199,9 @@ const MAP = [
   [/^js\/(arrival|meta|world)\.js$|^tests\/startlock_test\.js$/, ['startlock']], // (the first boon holds the player in the lift chamber until it is chosen: every way out tried, the screen brought back, kept in saves)
   // (手配書 and なじみの傭兵: bought, chosen in the lift chamber, counted, paid once, kept through a mid-area save, one mercenary)
   [/^js\/(ui|classes|bounty|forge|mobile)\.js$|^css\/mobile\.css$|^tests\/mpick_test\.js$/, ['mpick']], // (a phone's choice for good: what is tapped lights up, the button under it takes it; a PC's click takes at once)
+  [/^js\/(nui|nuipick|data_\w+|classes|bounty|icons|bagcard)\.js$|^css\/nui\w*\.css$|^tests\/nupick_test\.js$/, ['nupick']], // (the PC's choosing screens: chosen, then taken; every boon, 秘伝, poster, skill and made thing fits its card)
+  [/^js\/(nuiend|nuiplace)\.js$|^css\/nui_end\.css$|^tests\/endplace_test\.js$/, ['endplace', 'runtime', 'scope', 'coop_runtime', 'coop_robust']], // (the end of a run on a PC: the place it ended in stands still behind it, wherever that was)
+  [/^js\/(nui|nuipick)\.js$|^css\/nui\w*\.css$/, ['noredraw', 'screens', 'bounty', 'perk', 'slot5', 'alch', 'warm']], // (the screens made of those parts)
   [/^js\/(bounty|meta|arrival|rooms2|midsave|runlog|flask|statusui)\.js$|^css\/meta\.css$|^tests\/bounty_test\.js$/, ['bounty']],
   // (the five mercenaries: figures, blows, down and up, healing, the next area, the great foes of an elite one on one storey and on several; the others' view of them)
   [/^js\/(mercfigs|rooms2|world|enemies|hunt|bosses|combat|warmup)\.js$|^tests\/merc_test\.js$/, ['merc']],

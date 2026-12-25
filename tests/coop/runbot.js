@@ -137,8 +137,8 @@ window.__rb = window.__rb || (function () {
     // watcher a run that stood still was one that came on)
     if (st === 'playing') return;
     if (st === 'buff') {
-      const c = [...document.querySelectorAll('#screens .card, #screens .skp-row, #screens .choice')].filter((q) => !q.classList.contains('disabled'));
-      if (t > 500 && c.length && now - (RB.cardT || 0) > 700) { RB.cardT = now; const q = c[Math.floor(Math.random() * c.length)]; q.click(); const go = document.querySelector('#screens .pick-go'); if (go && !go.disabled) go.click(); RB.cards++; }
+      const c = [...document.querySelectorAll('#screens :is(.card, .nu-card), #screens .skp-row, #screens .choice')].filter((q) => !q.classList.contains('disabled'));
+      if (t > 500 && c.length && now - (RB.cardT || 0) > 700) { RB.cardT = now; const q = c[Math.floor(Math.random() * c.length)]; q.click(); if (q.classList.contains('nu-card') || q.classList.contains('on')) q.click(); const go = document.querySelector('#screens .pick-go'); if (go && !go.disabled) go.click(); RB.cards++; }
       if (t > 12000 && now - (RB.scrSaid || 0) > 12000) { RB.scrSaid = now; say('SCREEN buff for ' + Math.round(t / 1000) + 's: ' + (S ? S.textContent.replace(/\s+/g, ' ').slice(0, 200) : '')); }
       return;
     }
@@ -146,7 +146,7 @@ window.__rb = window.__rb || (function () {
     if (t < 500 + scrN * 500) return; scrN++; RB.screens++;
     const all = [...document.querySelectorAll('#screens button, #screens .choice, #inv button')].filter((b) => b.offsetParent && !b.disabled && !b.classList.contains('disabled'));
     const pick = all.filter((b) => b.classList.contains('choice')), shut = all.filter((b) => /閉じる|やめる|立ち去|離れる|戻る|いいえ|完了|終わる|去る|受け取る|決定/.test(b.textContent));
-    if (scrN <= 3 && pick.length) pick[Math.floor(Math.random() * pick.length)].click();
+    if (scrN <= 3 && pick.length) { const q = pick[Math.floor(Math.random() * pick.length)]; q.click(); if (q.classList.contains('on')) q.click(); }
     else if (scrN % 2 === 0) { key('keydown', 'Escape'); setTimeout(() => key('keyup', 'Escape'), 60); } else if (shut.length) shut[0].click(); else if (all.length && scrN > 6) all[Math.floor(Math.random() * all.length)].click();
     if (scrN === 16) { say('SCREEN ' + st + ' would not close: ' + (S ? S.textContent.replace(/\s+/g, ' ').slice(0, 260) : '')); RB.badScreen = (RB.badScreen || 0) + 1; G.ui.clearScreen(); if (G.InvUI && G.InvUI.isOpen()) G.InvUI.close(); GM.state = 'playing'; }
   }

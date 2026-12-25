@@ -155,10 +155,17 @@
     const up = !G.Load || G.Load.done; // (not before this page is up itself: its warm-ups and the area's would be made in the midst of each other)
     if (all) { g.all = g.all || now; if (now - g.all > 1200 && up) { resumeAll(); return; } } else g.all = 0;
     if (g.go && up) { resumeAll(); return; }
+    const goes = (k) => { if (k !== 'go') { gatherOff(); return; } g.go = 1; gatherTick(); };
+    if (K.NuRoom) {
+      show(K.NuRoom.wait({ title: all ? '全員そろった' : late && !n ? '仲間が戻らなかった' : '仲間を待っている', bad: late && !n, say: `エリア ${g.area}${g.diff && G.Run.DIFFS[g.diff.id] ? '・' + esc(G.Run.label(g.diff)) : ''} の入口から再開`, left: all || late ? undefined : g.until - now, of: WAIT, busy: !all && !late,
+        who: g.d.m.map((m, i) => ({ name: m.name, cls: (here[i] && here[i].cls) || m.cls, col: colHex(m.col), on: !!here[i], say: here[i] ? '戻った' : late ? '不在' : '接続待ち' })),
+        acts: [{ k: 'hall', label: '降下口へ戻る' }, { k: 'go', go: 1, off: !!g.go, label: n ? '今すぐ再開' : late ? '一人で再開' : '待たずに再開' }] }), goes);
+      return;
+    }
     const list = `<div class="bk-l">${g.d.m.map((m, i) => { const C = G.Classes.BY[(here[i] && here[i].cls) || m.cls]; return `<div class="bk-p${here[i] ? ' on' : ''}" style="--pc:${colHex(m.col)}"><i class="bk-g"></i><b>${esc(m.name)}</b><small>${C ? C.icon + ' ' + esc(C.name) : ''}</small><em>${here[i] ? '戻った' : late ? '不在' : '接続待ち'}</em></div>`; }).join('')}</div>`;
     const where = `エリア ${g.area}${g.diff && G.Run.DIFFS[g.diff.id] ? '・' + esc(G.Run.label(g.diff)) : ''} の入口から再開`;
     show(frame(all ? '全員そろった' : late && !n ? '仲間が戻らなかった' : '仲間を待っている', `${where}${all || late ? '' : `<br>あと ${mmss(g.until - now)}`}`, list,
-      btn('go', n ? '▶ 今すぐ再開' : late ? '▶ 一人で再開' : '▶ 待たずに再開', true).replace('<button', g.go ? '<button disabled' : '<button') + btn('hall', '⬇️ 降下口へ戻る')), (k) => { if (k !== 'go') { gatherOff(); return; } g.go = 1; gatherTick(); });
+      btn('go', n ? '▶ 今すぐ再開' : late ? '▶ 一人で再開' : '▶ 待たずに再開', true).replace('<button', g.go ? '<button disabled' : '<button') + btn('hall', '⬇️ 降下口へ戻る')), goes);
   }
   function gatherEnd() { const g = K._gather; if (!g) return null; clearInterval(g.iv); K._gather = null; K._post = false; hide(); return g; }
   function resumeAll() {
@@ -242,6 +249,13 @@
   function cutDraw() {
     const c = K._cut; if (!c) return;
     const now = Date.now(), run = GM().run && !GM().run.lobby, hall = btn('hall', '⬇️ 降下口へ戻る', false);
+    if (K.NuRoom) {
+      const hb = { k: 'hall', label: '降下口へ戻る' }, bad = !!c.over, time = c.over === 'time', hand = c.over === 'hand', ga = !c.over && c.ga;
+      show(K.NuRoom.wait({ title: time ? 'ホストが戻らなかった' : hand ? '接続が安定しない' : c.over ? esc(c.over) : ga ? 'ホストが戻った' : c.title, bad: bad || (!c.boot && !ga),
+        say: time ? (run ? 'ここまでの功績を受け取って戻る' : '') : c.over ? '' : ga ? `仲間を待っている　${ga.n | 0} / ${ga.m | 0}　・　エリア ${ga.a | 0} の入口から再開` : c.note || 'つなぎ直している',
+        left: c.over || ga ? undefined : c.until - now, of: WAIT, busy: !c.over, acts: [hb].concat(time ? { k: 'wait', go: 1, label: 'もう一度待つ' } : hand ? { k: 'hand', go: 1, label: 'つなぎ直す' } : []) }), cutAct);
+      return;
+    }
     if (c.over) {
       const w = c.over === 'time' ? ['ホストが戻らなかった', run ? 'ここまでの功績を受け取って戻る' : ''] : c.over === 'hand' ? ['接続が安定しない', ''] : [esc(c.over), ''];
       show(frame(w[0], w[1], '', (c.over === 'time' ? btn('wait', '⏳ もう一度待つ', true) : c.over === 'hand' ? btn('hand', '🔗 つなぎ直す', true) : '') + hall, true), cutAct);

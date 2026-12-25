@@ -177,6 +177,7 @@
   IN.isOpen = () => !!openFor;
   const ov = () => G.ui.el.statusOv;
   function paint(html) {
+    if (K.NuMate) { if (openFor) paintNu(html); return; }
     const o = ov(); if (!o || !openFor) return;
     const first = !o.querySelector('#insp-close');
     G.ui.put(o, html + '<button class="btn" id="insp-close">↩ 閉じる</button>'); // (the answer put over the wait in place)
@@ -184,21 +185,26 @@
     o.querySelector('#insp-close').onclick = () => { snd('click'); IN.close(); };
     if (G.StatusUI) G.StatusUI.mount(o);
   }
-  const waitHTML = (name, t, bad) => `<div class="sw insp"><div class="sh"><div class="sh-t">EQUIPMENT<span>${esc(name)} の装備</span></div></div><div class="insp-wait${bad ? ' bad' : ''}">${t}</div></div>`;
+  // (the PC's own look: a screen of its own in place of the empty one, the others of the room to go over to, js/coop/numate.js)
+  function paintNu(html) {
+    hold = G.ui.screen(html, 'nu-scr dim insp-hold'); K.NuMate.mount(hold);
+    hold.querySelector('#insp-close').onclick = () => { snd('click'); IN.close(); };
+    for (const b of hold.querySelectorAll('[data-mate]')) b.onclick = () => { if (+b.dataset.mate === openFor.id) return; const k = back0; IN.open(+b.dataset.mate, k); };
+  }
+  const waitHTML = (name, t, bad) => K.NuMate ? K.NuMate.html(openFor.id, name, null, t, bad) : `<div class="sw insp"><div class="sh"><div class="sh-t">EQUIPMENT<span>${esc(name)} の装備</span></div></div><div class="insp-wait${bad ? ' bad' : ''}">${t}</div></div>`;
   // id: the team-mate's number in the room; back: what the screen goes back to when closed (the pause menu), or nothing (the game / the hall)
   IN.open = function (id, back) {
     const rp = K.players.get(id); if (!rp || id === K.id) return false;
     if (openFor) IN.close(true);
-    const g = GM();
+    const g = GM(), nu = !!K.NuMate;
     if (g.state === 'playing' || g.state === 'paused') { g.state = 'modal'; G.input.exitLock(); }
     back0 = back || null; openFor = { id, name: rp.name };
     G.ui.clearScreen();
     // (a screen of nothing, under the sheet: a shared run sees a screen up and leaves the game's state be, core.js unstick)
-    hold = G.ui.screen('', 'insp-hold'); hold.style.pointerEvents = 'none';
-    G.ui.statusOverlay(true, true);
+    if (!nu) { hold = G.ui.screen('', 'insp-hold'); hold.style.pointerEvents = 'none'; G.ui.statusOverlay(true, true); }
     document.documentElement.classList.add('insp-on');
     paint(waitHTML(rp.name, '確認中…'));
-    onKey = (e) => { if (!openFor) return; if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) { snd('back'); g.escCloseT = performance.now(); IN.close(); } } }; // (escCloseT: no pause menu at the pointer that Esc lets go, js/hallui.js)
+    onKey = (e) => { if (!openFor) return; if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) { snd('back'); g.escCloseT = performance.now(); IN.close(); } } else if (nu && G.BIND.status.includes(e.code) && !e.repeat) { e.preventDefault(); e.stopImmediatePropagation(); snd('back'); back0 = null; IN.close(); } }; // (escCloseT: no pause menu at the pointer that Esc lets go, js/hallui.js)
     window.addEventListener('keydown', onKey, true);
     snd('open');
     const me = openFor;
@@ -206,7 +212,7 @@
       if (openFor !== me) return;
       IN.last = o;
       if (!o) { paint(waitHTML(me.name, '装備を見られなかった', true)); return; }
-      try { paint(IN.html(me.name, o)); } catch (e) { console.error(e); paint(waitHTML(me.name, '装備を見られなかった', true)); }
+      try { paint(nu ? K.NuMate.html(me.id, me.name, o) : IN.html(me.name, o)); } catch (e) { console.error(e); paint(waitHTML(me.name, '装備を見られなかった', true)); }
     });
     return true;
   };
@@ -215,8 +221,8 @@
     openFor = null; if (want) { clearTimeout(want.t); want = null; }
     document.documentElement.classList.remove('insp-on');
     if (onKey) { window.removeEventListener('keydown', onKey, true); onKey = null; }
-    G.ui.statusOverlay(false);
-    const o = ov(); if (o && !o._parked) o.innerHTML = '';
+    if (!K.NuMate) G.ui.statusOverlay(false);
+    const o = K.NuMate ? null : ov(); if (o && !o._parked) o.innerHTML = '';
     if (hold && hold.isConnected) G.ui.clearScreen();
     hold = null;
     if (quiet) return;

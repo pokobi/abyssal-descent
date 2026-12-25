@@ -737,7 +737,7 @@
     else lines.push(`インベントリへ入れる`);
     lines.push('選ばなかった2つは台座に沈む');
     const note = lines.join('<br>');
-    G.ui.showInteract({ key: 'ars' + o.i + ob.id + P.wIdx + P.weapons.length + (P.melee && P.melee.id) + G.Inv.ver + (room ? 1 : 0), icon: ob.icon, el: G.Elem && G.Elem.tagOf ? G.Elem.tagOf(ob) : '', name: ob.name, rc: G.ui.R(ob.rarity), cat: info.cat, desc: G.U.esc(ob.desc || ''), stats: info.stats, note, action: '持って行く' });
+    G.ui.showInteract({ offer: { kind: o.kind, obj: ob, bare: true }, own: lines.slice(-2).join('<br>'), key: 'ars' + o.i + ob.id + P.wIdx + P.weapons.length + (P.melee && P.melee.id) + G.Inv.ver + (room ? 1 : 0), icon: ob.icon, el: G.Elem && G.Elem.tagOf ? G.Elem.tagOf(ob) : '', name: ob.name, rc: G.ui.R(ob.rarity), cat: info.cat, desc: G.U.esc(ob.desc || ''), stats: info.stats, note, action: '持って行く' });
     if (I.hit('interact')) take(o);
   }
   function take(o) {

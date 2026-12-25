@@ -17,7 +17,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
   G.game.debug = true; G.Warm = null; G.renderer.render = (s, c) => { if (c && c.updateMatrixWorld) c.updateMatrixWorld(); }; G.renderer.compile = () => {};
   window.play = () => { if (G.game.state !== 'playing') { G.ui.clearScreen(); G.game.state = 'playing'; } return 1; };
   window.note = (re) => [...document.querySelectorAll('#fr-notes .fr-n')].find((n) => re.test(n.textContent)) || null;
-  window.card = (c) => { const e = document.querySelector('.fr-card[data-c="' + c + '"]'); return e ? e.textContent.replace(/\\s+/g, ' ') : ''; };
+  window.card = (c) => { const e = document.querySelector('.nf-row[data-c="' + c + '"]'); return e ? e.textContent.replace(/\\s+/g, ' ') : ''; };
   window.err = () => (document.getElementById('cl-err') || {}).textContent || '';
   window.adm = (c, v) => { const r = G.Coop.Friends.admit({}, { id: c }, !!v); return r && r.then ? 'asks' : r.ok ? 'ok' : r.no; };
   window.at = (ms, f) => { const b = performance.now(); performance.now = () => b + ms; try { return f(); } finally { delete performance.now; } };
@@ -71,12 +71,12 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     pages.splice(pages.indexOf(a), 1); await a.close(); await sleep(1500);
     const a2 = await open(A), z = await open(Z);
     await z.eval("G.Lobby.open('bell'); 1"); await z.until(`/入れない設定/.test(card('${A}'))`, 30000).catch(() => {});
-    check(/入れない設定/.test(await z.eval(`card('${A}')`)) && !(await z.eval(`!!document.querySelector('.fr-card[data-c="${A}"] [data-go]')`)), 'Z\'s list: A\'s door shut, no 参加する ' + await z.eval(`card('${A}')`));
+    check(/入れない設定/.test(await z.eval(`card('${A}')`)) && !(await z.eval(`!!document.querySelector('.nf-row[data-c="${A}"] [data-go]')`)), 'Z\'s list: A\'s door shut, no 参加する ' + await z.eval(`card('${A}')`));
     await a2.eval(`G.Coop.Friends.call('${Z}'); 1`);
     await z.until('!!note(/から招待/)', 15000).catch(() => {});
     const nt = await z.eval("(note(/から招待/) || {}).textContent || ''");
     check(/アオ から招待/.test(nt) && !/入れない/.test(nt), 'the notice there: ' + nt);
-    check(await z.eval(`!!document.querySelector('.fr-card[data-c="${A}"] [data-go]')`), 'and 参加する on A\'s card, for a notice let go by');
+    check(await z.eval(`!!document.querySelector('.nf-row[data-c="${A}"] [data-go]')`), 'and 参加する on A\'s card, for a notice let go by');
     await z.eval('G.Coop.Friends.close(); play()');
     await z.eval("note(/から招待/).querySelector('[data-i=\"0\"]').click(); 1");
     await z.until('G.Coop._inRoom && G.Coop.players.size === 2', 60000).catch(() => {});

@@ -36,12 +36,18 @@ const PORT = +process.env.COOP_PORT || 9989;
       for (let i = 0; i < 40; i++) {
         await p.eval(`G.input.pressed[G.BIND.interact[0]] = true; 1`);
         await sleep(120);
-        if (await p.eval("!!document.querySelector('#screens .choice')")) break;
+        if (await p.eval("!!document.querySelector('#screens :is(.choice, .ns-lift)')")) break;
+      }
+      const lifts = await p.eval("document.querySelectorAll('#screens .ns-lift').length"); // (the skill tome: its own screen, the first of the list raised)
+      if (lifts) {
+        const label = await p.eval("document.querySelector('#screens .ns-lift').textContent.replace(/\\s+/g, ' ').slice(0, 90)");
+        await p.eval("{ const e = document.querySelector('#screens .ns-lift'); if (!e.classList.contains('on')) e.click(); document.querySelector('#screens [data-act=go]').click(); } 1"); await sleep(400);
+        return { asked: lifts, label, sold: await p.eval('window.__offer.sold'), coins: await p.eval('G.game.run.coins') };
       }
       const asked = await p.eval("document.querySelectorAll('#screens .choice').length");
       if (!asked) return { asked: 0 };
       const label = await p.eval("document.querySelector('#screens .choice').textContent.replace(/\\s+/g, ' ').slice(0, 90)");
-      await p.eval("document.querySelector('#screens .choice').click(); 1");
+      await p.eval("{ const c = document.querySelector('#screens .choice'); c.click(); if (c.classList.contains('on')) c.click(); } 1");
       await sleep(400);
       return { asked, label, sold: await p.eval('window.__offer.sold'), coins: await p.eval('G.game.run.coins') };
     };
@@ -51,17 +57,17 @@ const PORT = +process.env.COOP_PORT || 9989;
     await p.eval(`(() => { const S = G.game.shop, o = window.__mk('forge'), P = G.player; o.sold = false; if (o.mesh) o.mesh.visible = true; o.free = true; o.price = 0; G.game.run.coins = 5;
       const s = o.slot, x = o.pos.x + s.nx * 1.6, z = o.pos.z + s.nz * 1.6; P.pos.set(x, s.y - 1.15 + 0.01, z); P.vel.set(0, 0, 0);
       const eye = new THREE.Vector3(x, P.pos.y + 1.6, z), v = o.pos.clone().sub(eye).normalize(); P.yaw = Math.atan2(-v.x, -v.z); P.pitch = Math.asin(v.y); window.__offer = o; })(); 1`);
-    for (let i = 0; i < 40; i++) { await p.eval(`G.input.pressed[G.BIND.interact[0]] = true; 1`); await sleep(120); if (await p.eval("!!document.querySelector('#screens .fg-panel')")) break; }
-    let r = await p.eval(`(() => { const it = window.__rr, rr0 = it.rr || 0, b = [...document.querySelectorAll('#screens .fg-it')].find((x) => x.classList.contains('sel')); if (!b) return { open: !!document.querySelector('#screens .fg-panel') };
+    for (let i = 0; i < 40; i++) { await p.eval(`G.input.pressed[G.BIND.interact[0]] = true; 1`); await sleep(120); if (await p.eval("!!document.querySelector('#screens .ns-page')")) break; }
+    let r = await p.eval(`(() => { const it = window.__rr, rr0 = it.rr || 0, b = [...document.querySelectorAll('#screens .ns-tile')].find((x) => x.classList.contains('on')); if (!b) return { open: !!document.querySelector('#screens .ns-page') };
       document.querySelector('#screens [data-slot="0"]').click(); const go = document.getElementById('fg-roll'), label = go.textContent; go.click();
-      const cands = document.querySelectorAll('#screens .fg-cand:not(.keep)').length;
+      const cands = document.querySelectorAll('#screens .ns-cand:not(.keep)').length;
       return { open: true, label, cands, rr: (it.rr || 0) - rr0, sold: window.__offer.sold, coins: G.game.run.coins }; })()`);
     console.log('     ', JSON.stringify(r));
     check(r.open && r.cands === 3 && r.sold === true && r.coins === 5 && r.rr === 1, 'a free armour re-roll costs nothing, even with 5 coins in the purse, and draws three');
     check(/無料/.test(r.label || ''), 'and its button says so');
-    await p.eval("document.querySelector('#screens [data-cand=\"0\"]').click(); 1");
+    await p.eval("{ const k = document.querySelector('#screens [data-cand=\"0\"]'); k.click(); k.click(); } 1");
     await sleep(200);
-    check(!(await p.eval("!!document.querySelector('#screens .fg-panel')")), 'one re-roll and the screen shuts');
+    check(!(await p.eval("!!document.querySelector('#screens .ns-page')")), 'one re-roll and the screen shuts');
     let stocked = 0; for (let i = 0; i < 8; i++) { await p.eval('G.game.shop.rerolls++; G.game.fillShop(); 1'); if (await p.eval("G.game.shop.offers.some((o) => o.kind === 'forge' || o.kind === 'tome')")) stocked++; }
     check(!stocked, 'the round hall stocks no re-roll or tome on its stands: they are its workshops (' + stocked + ' of 8 restocks had one)');
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");

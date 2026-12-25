@@ -12,7 +12,7 @@
   const scTag = (sc) => {
     if (sc === G.scene) return 'world';
     if (G.weapons && sc === G.weapons.vmScene) return 'vm';
-    try { if (G.Classes && G.Classes._pv && sc === G.Classes._pv.scene) return 'class'; } catch (e) { /* none */ }
+    try { if ((G.Classes && G.Classes._pv && sc === G.Classes._pv.scene) || (G.NuClass && sc === G.NuClass._stage.sc)) return 'class'; } catch (e) { /* none */ }
     if (sc && sc.isScene) { let lights = 0; sc.traverse((o) => { if (o.isLight) lights++; }); return 'scene(' + sc.children.length + 'ch,' + lights + 'L' + (sc.fog ? ',fog' : '') + (sc.environment ? ',env' : '') + ')'; }
     return (sc && sc.type) || '?';
   };

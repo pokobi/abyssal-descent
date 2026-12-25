@@ -10,6 +10,7 @@
 //   8  a start without WebGL says so
 // Run alone, muted, on its own port: COOP_PORT=9915 node tests/hallfix_test.js
 const path = require('path');
+const CXQ = require('./nu_codex.js');
 const { serve, launch, sleep } = require('./coop/cdp');
 const ROOT = path.resolve(__dirname, '..');
 const PORT = +process.env.COOP_PORT || 9915, URL0 = `http://127.0.0.1:${PORT}/index.html`;
@@ -58,8 +59,7 @@ const PORT = +process.env.COOP_PORT || 9915, URL0 = `http://127.0.0.1:${PORT}/in
     check(rv.held === 0 && rv.fresh === 1, '4 a key still held burns no lantern, a new press does', rv);
 
     // 5
-    const where = `G.codex.open(() => { window.__left = 1; }); const g = [...document.querySelectorAll('.cx-tab')].find((e) => e.dataset.t === 'stage'); if (g) g.click(); else { for (const gr of [...document.querySelectorAll('.cx-grp')].map((e) => e.dataset.g)) { document.querySelector('.cx-grp[data-g="' + gr + '"]').click(); const t = document.querySelector('.cx-tab[data-t=stage]'); if (t) { t.click(); break; } } }
-      const it = document.querySelector('#cx-grid .cx-item:not(.unk):not(.locked)'); const L = [...document.querySelectorAll('#cx-grid .cx-item')]; let txt = ''; for (const e of L) { e.click(); txt += document.getElementById('cx-detail').textContent; } return { n: L.length, extra: /エクストラ/.test(txt), hard: /ハード/.test(txt) };`;
+    const where = `G.codex.open(() => { window.__left = 1; }); ${CXQ} cxTab('stage'); let txt = ''; const L = cxAll(cxName); for (const n of L) { const e = cxFind(n); if (e) e.click(); txt += document.getElementById('nx-detail').textContent; } return { n: L.length, extra: /エクストラ/.test(txt), hard: /ハード/.test(txt) };`;
     await p.eval("(() => { const d = G.save.data; d.records.clears = {}; for (const k in G.Tex.BIOMES) d.codex.items['stage_' + k] = 1; G.game.state = 'modal'; return 1; })()");
     const w0 = await J(p, where); await p.eval("G.save.data.records.clears = { hard: 1 }; 1"); const w1 = await J(p, where);
     check(w0.n > 5 && w0.hard && !w0.extra && w1.extra, '5 where a field comes: the extra named once it is open', [w0, w1]);
@@ -70,7 +70,7 @@ const PORT = +process.env.COOP_PORT || 9915, URL0 = `http://127.0.0.1:${PORT}/in
     // 6
     const mt = await J(p, `G.game.state = 'modal'; G.game.escCloseT = 0; window.__mb = 0; G.Meta.openTable(() => { window.__mb = 1; }); window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true, cancelable: true })); return { back: window.__mb, t: performance.now() - (G.game.escCloseT || 0) };`);
     check(mt.back === 1 && mt.t < 1000, '6 Esc on the merit table: back, and the pointer to be taken again', mt);
-    const ar = await J(p, `const S = G.save.data.settings, k0 = S.keys; S.keys = Object.assign({}, k0, { w1: ['KeyP', null], w3: ['KeyO', null] }); G.input.applyBinds(); G.Armory.open(() => {}); const r = [...document.querySelectorAll('.ar-now .ar-grp')][0], t = [...r.querySelectorAll('kbd')].map((e) => e.textContent); if (k0) S.keys = k0; else delete S.keys; G.input.applyBinds(); G.ui.clearScreen(); return t;`);
+    const ar = await J(p, `const S = G.save.data.settings, k0 = S.keys; S.keys = Object.assign({}, k0, { w1: ['KeyP', null], w3: ['KeyO', null] }); G.input.applyBinds(); G.Armory.open(() => {}); const t = [...document.querySelectorAll('#nk-set .nk-w .nk-wn kbd')].map((e) => e.textContent); if (k0) S.keys = k0; else delete S.keys; G.input.applyBinds(); G.ui.clearScreen(); return t;`);
     check(ar.join() === 'P,2,O', '6 the rack: the weapons\' keys as bound', ar);
     const it = await J(p, `const S = G.save.data.settings, k0 = S.keys, P = G.player, n0 = Object.assign({}, P.grenades); const g = Object.keys(P.grenades)[0] || 'g_frag'; P.grenades[g] = 2; S.keys = Object.assign({}, k0, { grenade: ['KeyP', null] }); G.input.applyBinds(); const d = document.createElement('div'); d.innerHTML = G.ui.statusHTML(false); const t = [...d.querySelectorAll('.igrid .sub')].map((e) => e.textContent.trim()); P.grenades = n0; if (k0) S.keys = k0; else delete S.keys; G.input.applyBinds(); return t;`);
     check(it.some((t) => /P$/.test(t)) && !it.some((t) => /G$/.test(t)), '6 the status sheet: the throwables\' key as bound', it);

@@ -378,7 +378,7 @@ function inPage() {
     await waitT(2.2);
     let boon = 0;
     for (let k = 0; k < 30; k++) {
-      const s = await p.eval("(() => { const GM = G.game; if (GM.state === 'buff') { const c = document.querySelector('#screens .card'); if (c) c.click(); return 'buff'; } return GM.state === 'playing' && GM.rewardPending ? 'pending' : GM.state; })()");
+      const s = await p.eval("(() => { const GM = G.game; if (GM.state === 'buff') { const c = document.querySelector('#screens :is(.card, .nu-card)'); if (c) { c.click(); c.click(); }; return 'buff'; } return GM.state === 'playing' && GM.rewardPending ? 'pending' : GM.state; })()");
       if (s === 'buff') { boon++; await sleep(400); continue; }
       if (s === 'playing') break;
       // (chosen, the game waits for the pointer to be locked again, which a page driven like this one never gets: as tests/bot.js does)

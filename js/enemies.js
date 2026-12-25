@@ -2659,8 +2659,24 @@
     }
     for (const b of E.bars) if (b.used) b.el.classList.toggle('aim', b === aimBar);
     for (const [e, m] of E.marks) if (!e.alive || !E.list.includes(e)) { m.remove(); E.marks.delete(e); }
+    spread();
   };
   // off-screen pointer at the screen edge toward a living hunt target
+  // the marks over foes in view but out of sight, of this frame: two of them on one spot of the screen hid each other's distance. The nearest
+  // foe's stays where the foe is, one farther off goes up until it is clear of those nearer (a mark: its picture and the distance under it)
+  const inView = [];
+  function spread() {
+    if (inView.length > 1) {
+      const N = G.NUI, k = N && N.hud && N.hud.el ? N.u() : 1, w = 40 * k, h = 50 * k;
+      inView.sort((a, b) => a.d - b.d);
+      for (let i = 1; i < inView.length; i++) {
+        const q = inView[i], y0 = q.y;
+        for (let pass = 0; pass < i; pass++) { let hit = null; for (let j = 0; j < i; j++) { const o = inView[j]; if (Math.abs(o.x - q.x) < w && Math.abs(o.y - q.y) < h) { hit = o; break; } } if (!hit) break; q.y = hit.y - h; }
+        if (q.y !== y0) q.m.style.top = q.y + 'px';
+      }
+    }
+    inView.length = 0;
+  }
   E.marks = new Map();
   // (kind 'hunt': one of the elite hunt, pointed at from the first to the last; in front of you past its bar's reach, shown where it stands)
   // (kind 'rest': one of the last foes (E.restSet): a paler mark; in front of you but out of sight, it is shown where the foe stands)
@@ -2677,6 +2693,7 @@
       m.style.display = ''; m.style.left = scr.x + 'px'; m.style.top = scr.y + 'px';
       m.querySelector('i').style.display = 'none';
       m.querySelector('b').textContent = Math.round(to.length()) + 'm';
+      inView.push({ m, x: scr.x, y: scr.y, d: to.length() });
       return;
     }
     m.querySelector('i').style.display = '';
@@ -2684,7 +2701,7 @@
     let mx = q.x, my = q.y;
     // (a phone: kept in the HUD's free room like the other edge marks, off its columns and the buttons - ui.js markClamp)
     // (put just past the room's edge along its way, so that it is taken as pinned to the edge and slides past the middle's cards)
-    if (document.documentElement.classList.contains('m') && G.ui.markClamp) {
+    if ((document.documentElement.classList.contains('m') || (G.NUI && G.NUI.hud && G.NUI.hud.el)) && G.ui.markClamp) {
       const W = innerWidth, cx = W / 2, cy = innerHeight / 2, sx = q.sx, sy = q.sy;
       const B = G.HudLay && G.HudLay.box;
       if (B) { let t = Infinity; if (sx > 0.001) t = Math.min(t, (B.r - 30 - cx) / sx); if (sx < -0.001) t = Math.min(t, (B.l + 30 - cx) / sx); if (sy > 0.001) t = Math.min(t, (B.b - 22 - cy) / sy); if (sy < -0.001) t = Math.min(t, (B.t + 22 - cy) / sy); if (t > 0 && isFinite(t)) { mx = cx + sx * (t + 40); my = cy + sy * (t + 40); } }

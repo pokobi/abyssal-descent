@@ -39,13 +39,13 @@ const PORT = +process.env.COOP_PORT || 9711;
     // (a card taken, the game asks for the pointer back (GM.resume: 'resuming' until the player's click locks it); a test has no click: given back here)
     // (first the card screen gone and its own hand-back done: the boon's and the perk's take effect a moment after the click)
     const back = async (pg) => {
-      for (let i = 0; i < 40; i++) { if (await pg.eval("!document.querySelector('#screens .bs-cards, #screens .pk-card') && G.game.state !== 'buff'")) break; await sleep(100); }
+      for (let i = 0; i < 40; i++) { if (await pg.eval("!document.querySelector('#screens :is(.bs-cards, [data-sig=pick-boon]), #screens :is(.pk-card, .nu-pk)') && G.game.state !== 'buff'")) break; await sleep(100); }
       await sleep(500);
       return pg.eval("(() => { const GM = G.game; if (GM.state === 'resuming') { G.ui.clearScreen(); GM.state = 'playing'; } return 1; })()");
     };
-    const hb = await waitFor(h, '.bs-cards .card'), gb = await waitFor(g, '.bs-cards .card');
-    check(hb && gb && !(await h.eval("!!document.querySelector('.pk-card')")) && !(await g.eval("!!document.querySelector('.pk-card')")), 'a guardian falls: the boon on each screen first, no 秘伝 screen with it');
-    for (const pg of [h, g]) await pg.eval("(() => { if (document.querySelector('.bs-cards .card') && G.ui._buffApi) G.ui._buffApi.pick(0); return 1; })()");
+    const hb = await waitFor(h, ':is(.bs-cards .card, [data-sig=pick-boon] .nu-card)'), gb = await waitFor(g, ':is(.bs-cards .card, [data-sig=pick-boon] .nu-card)');
+    check(hb && gb && !(await h.eval("!!document.querySelector(':is(.pk-card, .nu-pk)')")) && !(await g.eval("!!document.querySelector(':is(.pk-card, .nu-pk)')")), 'a guardian falls: the boon on each screen first, no 秘伝 screen with it');
+    for (const pg of [h, g]) await pg.eval("(() => { if (document.querySelector(':is(.bs-cards .card, [data-sig=pick-boon] .nu-card)') && G.ui._buffApi) G.ui._buffApi.pick(0); return 1; })()");
     await sleep(700); await back(h); await back(g);
     const tomes = 'G.Tome.list.filter((t) => t.landed && !t.gone).length';
     const hl = await waitJs(h, `${tomes} === 1 && G.Tome.ghosts.length === 1`), gl = await waitJs(g, `${tomes} === 1 && G.Tome.ghosts.length === 1`);
@@ -54,13 +54,13 @@ const PORT = +process.env.COOP_PORT || 9711;
     check(await h.eval('G.Tome.pick(G.Tome.ghosts[0]) === false && G.game.state === "playing" && G.Tome.mustPick()'), "the guest's scroll cannot be picked up by the host; the host's own still holds the gates");
     const pick = async (pg) => { await back(pg); return pg.eval('(() => { const t = G.Tome.list.find((q) => q.landed && !q.gone); return !!t && G.Tome.pick(t); })()'); };
     await pick(h); await pick(g);
-    const hs = await waitFor(h, '.pk-card'), gs = await waitFor(g, '.pk-card');
-    const ht = hs ? await h.eval("document.querySelector('.pk-wrap').textContent") : '', gt = gs ? await g.eval("document.querySelector('.pk-wrap').textContent") : '';
+    const hs = await waitFor(h, ':is(.pk-card, .nu-pk)'), gs = await waitFor(g, ':is(.pk-card, .nu-pk)');
+    const ht = hs ? await h.eval("document.querySelector(':is(.pk-wrap, .np-perk)').textContent") : '', gt = gs ? await g.eval("document.querySelector(':is(.pk-wrap, .np-perk)').textContent") : '';
     check(hs && gs && /不動の城/.test(ht) && /完全防御/.test(ht) && /乱れ斬り/.test(gt) && /間合い/.test(gt), 'each picks up their own: their own class\'s 一の巻 (host: 重装兵, guest: 剣士)');
-    await h.eval("G.ui._buffKeys('Digit1'); 1"); await sleep(800);
-    const gStill = await g.eval("!!document.querySelector('.pk-card')");
+    await h.eval("G.ui._buffApi.pick(0); 1"); await sleep(800);
+    const gStill = await g.eval("!!document.querySelector(':is(.pk-card, .nu-pk)')");
     check(gStill && (await h.eval("G.player.perks.join()")) === 'heavy_1a' && (await h.eval("G.game.state")) !== 'buff', 'the host chose (不動の城) and plays on while the guest is still choosing: nobody waits');
-    await g.eval("G.ui._buffKeys('Digit2'); 1"); await sleep(800);
+    await g.eval("G.ui._buffApi.pick(1); 1"); await sleep(800);
     check((await g.eval("G.player.perks.join()")) === 'blade_1b' && (await h.eval("G.player.perks.join()")) === 'heavy_1a', 'each keeps their own choice (guest: 間合い)');
     const gone = (await waitJs(h, 'G.Tome.ghosts.length === 0 && G.Tome.list.length === 0', 4000)) && (await waitJs(g, 'G.Tome.ghosts.length === 0 && G.Tome.list.length === 0', 4000));
     check(gone && !(await h.eval('G.Tome.mustPick()')), "a scroll read is gone from the other's screen too; the gates let the host on");
@@ -68,9 +68,9 @@ const PORT = +process.env.COOP_PORT || 9711;
     await g.eval("(() => { const GM = G.game, P = G.player; G.ui.clearScreen(); GM.state = 'playing'; P.perks = []; GM.area = 10; GM.stage = 'combat'; GM.areaCleared = true; GM.rewardPending = null; G.Classes._offering = false; G.Classes._dueT = 0; GM.run.tomeAt = null; return 1; })()");
     const lt = await waitJs(g, `${tomes} === 1`, 6000);
     await pick(g);
-    const late = await waitFor(g, '.pk-card', 6000);
-    check(lt && late && /一の巻/.test(await g.eval("document.querySelector('.pk-title').textContent")), 'a player with nothing chosen at area 10 (joined later): a scroll appears once the area is clear, and gives 一の巻');
-    await g.eval("G.ui._buffKeys('Digit1'); 1"); await sleep(600);
+    const late = await waitFor(g, ':is(.pk-card, .nu-pk)', 6000);
+    check(lt && late && /一の巻/.test(await g.eval("document.querySelector(':is(.pk-title, .np-perk .nu-ttl)').textContent")), 'a player with nothing chosen at area 10 (joined later): a scroll appears once the area is clear, and gives 一の巻');
+    await g.eval("G.ui._buffApi.pick(0); 1"); await sleep(600);
     // (back in the host's area: the area 10 above was this page's alone, and words from another area are let go - fxsync.js)
     { const ha = await h.eval('JSON.stringify([G.game.area, G.game.stage])'); await g.eval(`(() => { const [a, st] = ${ha}; G.game.area = a; G.game.stage = st; return 1; })()`); }
     // ---- the pictures of the perks show on the other screen
@@ -79,7 +79,7 @@ const PORT = +process.env.COOP_PORT || 9711;
     let n1 = n0; for (let i = 0; i < 12 && n1 < n0 + 2; i++) { await sleep(150); n1 = await h.eval('G.vfx.liveCount()'); }
     check(n1 >= n0 + 2, `飛燕's crescent and 一閃's beam made on the guest show on the host's screen (${n0} -> ${n1})`);
     // ---- 追加砲撃 on a guest 兵士: the guest kills a foe (the host says so), its shell falls on the next and kills it, the next one's falls on the
-    // last; the host's foes take it and the host sees the shells; the damage is the guest's (its 与ダメ, not the host's)
+    // last; the host's foes take it and the host sees the shells; the damage is the guest's (its 与ダメージ, not the host's)
     await g.eval("(() => { const P = G.player; G.ui.clearScreen(); G.game.state = 'playing'; P.cls = 'soldier'; G.game.run.cls = 'soldier'; P._cs = null; P.perks = ['soldier_2a']; P.recalc(); G.game.areaCleared = false; G.game.stage = 'combat'; P.stats.critChance = 0; P.stats.elemChance = 0; return 1; })()");
     await h.eval(`(() => {
       const GM = G.game; G.ui.clearScreen(); GM.state = 'playing'; GM.dev = { god: true, speed: 1, freeze: true };

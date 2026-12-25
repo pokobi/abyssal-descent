@@ -1,0 +1,25 @@
+/* The PC's 功績の台 (js/nuitable.js). Parts: css/nui.css, the prices and the ways back: css/nui_class.css. Every name here starts with nb- */
+.nu.nb-page p { margin: 0; }
+.nu.nb-page .nu-veil { background: linear-gradient(90deg, rgba(6,5,5,.985), rgba(6,5,5,.96) 60%, rgba(6,5,5,.98)); }
+.nu .nb-l { position: absolute; left: calc(96*var(--u)); top: calc(122*var(--u)); width: calc(1112*var(--u)); } .nu .nb-r { position: absolute; left: calc(1304*var(--u)); top: calc(122*var(--u)); width: calc(520*var(--u)); }
+.nu .nb-l > .nu-hd, .nu .nb-r > .nu-hd { padding-bottom: calc(8*var(--u)); border-bottom: 1px solid var(--rule); }
+.nu .nb-row { display: flex; align-items: center; gap: calc(16*var(--u)); height: calc(70*var(--u)); border-bottom: 1px solid var(--hair); }
+.nu .nb-row > .nu-cell { filter: brightness(.62); } .nu .nb-row.own > .nu-cell { filter: none; }
+.nu .nb-w { flex: 1 1 0; min-width: 0; } .nu .nb-w > p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nu .nb-w > b { display: block; line-height: calc(30*var(--u)); } .nu .nb-row:not(.own) .nb-w > b { color: var(--ash); }
+.nu .nb-steps { flex: none; display: flex; justify-content: flex-start; gap: calc(8*var(--u)); width: max(204px, calc(300*var(--u))); height: calc(64*var(--u)); }
+.nu .nb-steps > div { position: relative; width: max(62px, calc(94*var(--u))); font: 700 var(--f16)/calc(24*var(--u)) var(--nu); color: var(--dim2); white-space: nowrap; }
+.nu .nb-steps > div > s { display: block; height: calc(4*var(--u)); margin-top: calc(2*var(--u)); background: rgba(244,239,228,.17); }
+.nu .nb-steps > .on { color: var(--bone); } .nu .nb-steps > .on > s { background: var(--bone); }
+.nu .nb-steps > .nx > s { background: linear-gradient(90deg, rgba(233,180,92,.75), rgba(244,239,228,.17) 60%); }
+.nu .nb-steps .nc-buy { height: calc(28*var(--u)); margin-top: calc(4*var(--u)); }
+.nu .nb-ref { flex: none; width: max(50px, calc(74*var(--u))); text-align: right; }
+.nu .nb-mercs { display: flex; align-items: center; gap: calc(30*var(--u)); height: calc(54*var(--u)); margin-top: calc(6*var(--u)); white-space: nowrap; }
+.nu .nb-mercs > .nu-l16 { margin-right: calc(4*var(--u)); }
+.nu .nb-merc { position: relative; display: flex; align-items: center; gap: calc(8*var(--u)); height: calc(44*var(--u)); font: 700 var(--f20)/calc(32*var(--u)) var(--nu); color: var(--ash); cursor: pointer; }
+.nu .nb-merc > i:not(.nu-lamp):not(.gx) { width: calc(24*var(--u)); height: calc(24*var(--u)); } .nu .nb-merc > .nu-lamp { left: calc(-12*var(--u)); right: calc(-12*var(--u)); height: calc(40*var(--u)); }
+.nu .nb-merc.on { color: var(--bone); cursor: default; } .nu .nb-merc:hover { color: var(--bone); } .nu .nb-merc.off { color: var(--dim2); cursor: default; } .nu .nb-merc.off > i:not(.nu-lamp) { opacity: .4; }
+.nu .nb-cls { width: 100%; min-height: calc(96*var(--u)); padding: calc(8*var(--u)) 0; cursor: pointer; }
+.nu .nb-cls .nu-row-w > span { line-height: calc(22*var(--u)); white-space: nowrap; }
+.nu .nb-sp { margin-left: auto; font: 700 var(--f20)/calc(28*var(--u)) var(--nu); color: var(--lamp); white-space: nowrap; }
+.nu .nb-cls:hover > .nu-lamp { opacity: 1; }

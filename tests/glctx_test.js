@@ -11,6 +11,8 @@ const ROOT = path.resolve(__dirname, '..');
 const PORT = +process.env.COOP_PORT || 9988;
 const MOBILE = process.env.MOBILE !== '0';
 const CYCLES = +process.env.CYCLES || 20;
+// (a phone has the screens of its own: the class screen, the codex; its bag draws no weapon)
+const V = MOBILE ? { cls: '.cls-cv', gun: 'canvas.pv', tab: '.cx-tab[data-t="weapon"]', item: '.cx-item' } : { cls: '.nc-host canvas', gun: '#inv-ui canvas.bv-gun', tab: '.nx-tab[data-t="weapon"]', item: '#nx-grid .nx-it' };
 // every WebGL context the page makes (before its scripts run), and every loss seen on a canvas
 const HOOK = `(function () {
   const L = (window.__glx = { list: [], lost: [] });
@@ -44,7 +46,7 @@ const HOOK = `(function () {
     check(await alive() === 1, `at the title: one context, the game's (${await alive()})`);
     // the class screen: its figure drawn, no context of its own
     await p.eval('G.Classes.select(() => {}, () => {}); 1');
-    const fig = await drawn('.cls-cv');
+    const fig = await drawn(V.cls);
     check(fig > 2000, `class screen: the figure is drawn (${fig} pixels)`);
     check(await alive() === 1, `class screen: still one context (${await alive()})`);
     await p.eval('G.ui.title(); 1'); await p.frames(3);
@@ -54,11 +56,13 @@ const HOOK = `(function () {
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1"); await p.frames(3);
     const before = await p.eval(rstate);
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.InvUI.open(null); 1");
-    const card = await drawn('canvas.pv');
-    check(card > 500, `bag: the weapon card is drawn (${card} pixels)`);
+    if (!MOBILE) await p.until("(() => { const i = G.BodyView.info(); return i.key && i.pass >= i.of; })()", 20000).catch(() => {});
+    const card = await drawn(V.gun), body = MOBILE ? 0 : await drawn('#inv-ui .bv-fig');
+    if (!MOBILE) check(card > 500, `bag: a weapon's still is drawn (${card} pixels)`);
+    if (!MOBILE) check(body > 20000, `bag: the body is drawn (${body} pixels)`);
     // (read between the game's frames: a view draws in a frame callback of its own, after the game's)
     const during = await p.eval(rstate);
-    check(during === before, `bag: the game renderer's state is as it was after the cards drew (${during === before ? 'same' : before + ' -> ' + during})`);
+    check(during === before, `bag: the game renderer's state is as it was after the body drew (${during === before ? 'same' : before + ' -> ' + during})`);
     await p.eval('G.InvUI.close(); 1'); await p.frames(3);
     // the status screen's cards
     await p.eval('G.ui.pause(); G.ui.statusOverlay(true, true); 1');
@@ -66,7 +70,7 @@ const HOOK = `(function () {
     check(st > 500, `status screen: the weapon card is drawn (${st} pixels)`);
     await p.eval('G.ui.statusOverlay(false); 1'); await p.frames(3);
     // the codex's model
-    await p.eval("G.ui.clearScreen(); G.codex.open(() => G.ui.pause()); document.querySelector('.cx-tab[data-t=\"weapon\"]').click(); document.querySelector('.cx-item').click(); 1");
+    await p.eval("G.ui.clearScreen(); G.codex.open(() => G.ui.pause()); 1"); await p.eval(`document.querySelector('${V.tab}').click(); document.querySelector('${V.item}').click(); 1`);
     const cx = await drawn('#cx-3d canvas');
     check(cx > 500, `codex: the weapon model is drawn (${cx} pixels)`);
     check(await alive() === 1, `codex: still one context (${await alive()})`);
@@ -75,7 +79,7 @@ const HOOK = `(function () {
     let most = 1;
     for (let i = 0; i < CYCLES; i++) {
       await p.eval('G.Classes.select(() => {}, () => {}); 1'); await p.frames(4); most = Math.max(most, await alive()); await p.eval('G.ui.clearScreen(); 1'); await p.frames(3);
-      await p.eval("G.ui.clearScreen(); G.codex.open(() => G.ui.pause()); document.querySelector('.cx-item').click(); 1"); await p.frames(4); most = Math.max(most, await alive()); await p.eval("document.querySelector('#cx-back').click(); 1"); await p.frames(3);
+      await p.eval("G.ui.clearScreen(); G.codex.open(() => G.ui.pause()); 1"); await p.eval(`document.querySelector('${V.item}').click(); 1`); await p.frames(4); most = Math.max(most, await alive()); await p.eval("document.querySelector('#cx-back').click(); 1"); await p.frames(3);
       await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.InvUI.open(null); 1"); await p.frames(4); most = Math.max(most, await alive()); await p.eval('G.InvUI.close(); 1'); await p.frames(3);
     }
     check(most === 1 && await alive() === 1, `${CYCLES} times each screen opened and closed: never more than one context (most ${most})`);

@@ -38,7 +38,7 @@ const GONE_BUFFS = ['s_lifesteal_1', 's_lifesteal_2', 's_lifesteal_3', 't_blood'
     check(!r.ids.length && !r.augs.length && !r.mods.length && !r.words.length, `no boon or augment of 吸血 is left (${r.ids.concat(r.augs, r.mods, r.words).join(' ') || 'none'})`);
     check(!r.ench && r.vampEnch === 0 && !r.att && r.attLs === 0 && !r.stat, `no 吸血 enchantment drawn (${r.vampEnch} in 20000 pieces), no 吸血弾, no 吸血 row in the stat tables`);
     check(r.offered === 0 && r.seen > 20, `the boon draws never offer a removed one (${r.offered} in 400 draws, ${r.seen} kinds seen)`);
-    check(!/回復/.test(r.chalice || 'x') && /与ダメ\+40%/.test(r.chalice || '') && /大鎌：近接ダメージ\+20%/.test(r.way || ''), `血の杯 keeps only +40% (${r.chalice}); 武器の真髄's scythe: +20% melee damage`);
+    check(!/回復/.test(r.chalice || 'x') && /与ダメージ\+40%/.test(r.chalice || '') && /大鎌：近接ダメージ\+20%/.test(r.way || ''), `血の杯 keeps only +40% (${r.chalice}); 武器の真髄's scythe: +20% melee damage`);
 
     // ---- the pool: max HP 150 -> at most 7.5 at once, 3 a second, however many sources pour into it
     r = await J(p, `const P = G.player, C = G.combat, GM = G.game; P.recalc(); P.stats.maxHp = 150; P.stats.healMul = 0; P.stats.hpRegen = 0; P.hp = 1; P._lsB = undefined; P._lsT = undefined;

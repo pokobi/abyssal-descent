@@ -598,13 +598,13 @@
       own(o) { G.scene.add(o); this.owned.push(o); return o; }
       phaseText() {
         if (this.state === 'stun') return '💫 碍子が砕けた — 総攻撃！';
-        if (this.state === 'cool') return '🔥 冷却中 — 正面の炉心が弱点（被ダメ+150%）';
-        if (this.act && this.act.k === 'turbine' && this.act.suck) return '🌀 吸い込み中 — 正面の羽根車が弱点（被ダメ+60%）';
+        if (this.state === 'cool') return '🔥 冷却中 — 正面の炉心が弱点（被ダメージ+150%）';
+        if (this.act && this.act.k === 'turbine' && this.act.suck) return '🌀 吸い込み中 — 正面の羽根車が弱点（被ダメージ+60%）';
         // (what to do about the move being wound up: the bar is the line a guest's page reads too)
         const k = this.act && this.act.k, HINT = { swipe: '⚠ 薙ぎ払い — 跳べ', hook: '⚠ 鉤が落ちる — 円から出て衝撃は跳べ', stomp: '⚠ 踏みつけ — 離れろ', leap: '⚠ 跳躍 — 円から出ろ', overload: '⚡ 過負荷 — 輪を跳べ', claw: '⚠ 掴み爪 — 線から横へ', cable: '⚠ ケーブル — 線から出ろ', discharge: '⚡ 落雷 — 印と水たまりから出ろ' };
         if (k === 'turbine') return '💨 排気 — 柱の陰へ';
         if (k && HINT[k]) return HINT[k];
-        return this.phase >= 3 ? '巻き線がむき出し（被ダメ+15%）　|　背中の変圧器が弱点' : '背の碍子を砕くと怯む　|　背中の変圧器が弱点';
+        return this.phase >= 3 ? '巻き線がむき出し（被ダメージ+15%）　|　背中の変圧器が弱点' : '背の碍子を砕くと怯む　|　背中の変圧器が弱点';
       }
       dmgMulOf(info) {
         const p = info && info.part, N = NUM.mul;

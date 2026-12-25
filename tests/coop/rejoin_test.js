@@ -117,9 +117,9 @@ const PORT = +process.env.COOP_PORT || 9951;
     // (coins are thrown out at the chest and fly in, up to 6 s of the game's own clock: till none is under way)
     const landed = async () => { await sleep(2500); await t.until("!G.combat.pickups.some((p) => p.kind === 'coin')", 25000); await sleep(400); };
     const again = async () => { tErrs.push(...t.errs); await t.eval('G.game.debug = true; location.reload(); 1'); await sleep(3000); await enter(t); await t.eval(GOON); };
-    const cards = async () => JSON.parse(await t.eval("JSON.stringify([...document.querySelectorAll('.bs-cards .card')].map((c) => c.textContent.slice(0, 60)))"));
+    const cards = async () => JSON.parse(await t.eval("JSON.stringify([...document.querySelectorAll(':is(.bs-cards .card, [data-sig=pick-boon] .nu-card)')].map((c) => c.textContent.slice(0, 60)))"));
     const boons = () => t.eval('[...G.player.buffs.values()].reduce((a, b) => a + b, 0)');
-    const BUFF = "G.game.state === 'buff' && document.querySelectorAll('.bs-cards .card').length > 0";
+    const BUFF = "G.game.state === 'buff' && document.querySelectorAll(':is(.bs-cards .card, [data-sig=pick-boon] .nu-card)').length > 0";
     await sleep(600);
     let k = await kept(); check(k.coins === 444 && !k.bd, `before the price: ${JSON.stringify(k)}`);
     await t.eval("G.game.run.coins -= 300; G.game.boonSoon(); setTimeout(() => G.game.offerPaid('boost'), 60); 1");
@@ -164,20 +164,20 @@ const PORT = +process.env.COOP_PORT || 9951;
     for (const pg of [h, t]) await pg.eval("G.game.rewardPending = null; G.game._boonUp = null; G.ui.clearScreen(); if (G.game.state !== 'playing') G.game.state = 'playing'; 1");
     await h.eval(`G.game.transitioning = false; G.Coop.go(${aN}, 'alchemy'); 1`);
     await t.until(`G.game.area === ${aN} && G.game.stage === 'alchemy' && G.Coop.fpOk !== undefined`, 90000); for (const pg of [h, t]) await pg.running(); await sleep(1500);
-    const ARM = "G.Inv.pcs(P).flatMap((c) => c.items).concat(Object.values(P.equip)).filter((o) => o && o.type === 'armor').map((o) => o.id).sort()", CARDS = "[...document.querySelectorAll('#screens .card .c-name')].map((c) => c.textContent)";
+    const ARM = "G.Inv.pcs(P).flatMap((c) => c.items).concat(Object.values(P.equip)).filter((o) => o && o.type === 'armor').map((o) => o.id).sort()", CARDS = "[...document.querySelectorAll('#screens :is(.card .c-name, .nu-card .nu-name)')].map((c) => c.textContent)";
     const st0 = await tj(`G.ui.clearScreen(); GM.state = 'playing'; P.cls = 'heavy'; GM.run.cls = 'heavy'; P.perks = ['heavy_2a', 'heavy_2b']; P._cs = null; P.recalc(); P.hp = P.stats.maxHp;
       for (const c of G.Inv.pcs(P)) c.items.length = 0; for (const k in P.equip) P.equip[k] = null; for (const d of G.ARMOR.filter((x) => x.rarity === 'epic').slice(0, 2)) G.Inv.give(P, 'armor', d.id, 1);
       GM.run.merc = { type: Object.keys(R2.MERCS)[0], lv: R2.mercLv0(), xp: 0, v: 1, left: 8, downs: 0, dArea: 0 }; R2.spawnMerc(); await wait(300);
-      G.Areas.useAlchemy(); await wait(300); for (let k = 0; k < 2; k++) { const b = [...document.querySelectorAll('.alch-item')].find((x) => !x.classList.contains('sel') && /^(eq|bag):/.test(x.dataset.uid)); if (b) b.click(); await wait(150); }
+      G.Areas.useAlchemy(); await wait(300); for (let k = 0; k < 2; k++) { const b = [...document.querySelectorAll('.ns-tile')].find((x) => !x.classList.contains('on') && !x.classList.contains('off') && /^(eq|bag):/.test(x.dataset.i)); if (b) b.click(); await wait(150); }
       document.getElementById('alch-go').click(); await wait(300); const CL = G.Classes, s = CL.state(); s.gritT = GM.time + 80; s.shHp = CL.shMax() * 0.3; s.shUpT = GM.time; const m = R2.mercAlly; m.hp = R2.mercStats(GM.run.merc).full * 0.3; m.lastHurt = GM.time;
       await wait(900); return { cards: ${CARDS}, arm: ${ARM}, grit: Math.round(CL.gritLeft()) };`);
     check(st0.cards.length === 3 && !st0.arm.length, `the guest brews two: three results up, the two gone (${JSON.stringify(st0)})`);
     await again();
-    const st1 = await tj(`for (let i = 0; i < 90 && !document.querySelector('#screens .card'); i++) await wait(100); const CL = G.Classes, s = CL.state(), m = R2.mercAlly; return { cards: ${CARDS}, arm: ${ARM}, grit: Math.round(CL.gritLeft()), sh: +((s.shHp ?? CL.shMax()) / CL.shMax()).toFixed(2), merc: m ? +(m.hp / R2.mercStats(GM.run.merc).full).toFixed(2) : -1 };`);
+    const st1 = await tj(`for (let i = 0; i < 90 && !document.querySelector('#screens :is(.card, .nu-card)'); i++) await wait(100); const CL = G.Classes, s = CL.state(), m = R2.mercAlly; return { cards: ${CARDS}, arm: ${ARM}, grit: Math.round(CL.gritLeft()), sh: +((s.shHp ?? CL.shMax()) / CL.shMax()).toFixed(2), merc: m ? +(m.hp / R2.mercStats(GM.run.merc).full).toFixed(2) : -1 };`);
     check(JSON.stringify(st1.cards) === JSON.stringify(st0.cards) && !st1.arm.length, `cut off there and back: the same three, the two still gone (${JSON.stringify(st1)})`);
     check(st1.grit > 30 && st1.grit <= 80, `不屈's wait goes on: ${st0.grit} -> ${st1.grit} s`);
     check(st1.sh >= 0.29 && st1.sh < 0.999 && st1.merc >= 0.29 && st1.merc < 0.95, `the shield and the mercenary as they were left, mending from there: ${st1.sh}, ${st1.merc}`);
-    const st2 = await tj(`document.querySelector('#screens .card').click(); await wait(1300); return { arm: ${ARM}, owed: GM.run.alch || null };`);
+    const st2 = await tj(`{ const c = document.querySelector('#screens :is(.card, .nu-card)'); c.click(); if (c.classList.contains('nu-card')) c.click(); } await wait(1300); return { arm: ${ARM}, owed: GM.run.alch || null };`);
     check(st2.arm.length === 1 && !st2.owed, `one taken: that one (${JSON.stringify(st2)})`);
     await again(); await sleep(4000);
     const st3 = await tj(`return { arm: ${ARM}, owed: GM.run.alch || null, cards: ${CARDS} };`);

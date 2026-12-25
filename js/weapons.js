@@ -79,10 +79,10 @@
     return s;
   };
   W.dps = function (s) { return s.dmg * (s.pellets || 1) * s.rpm / 60; };
-  // the DPS every screen shows (status, inventory): the gun's own numbers x 与ダメ; a melee weapon also takes 近接ダメージ
+  // the DPS every screen shows (status, inventory): the gun's own numbers x 与ダメージ; a melee weapon also takes 近接ダメージ
   W.dmgMul = () => Math.max(0.1, 1 + (G.player.stats.dmg || 0));
   W.meleeDmgMul = () => { const st = G.player.stats; return Math.max(0.1, 1 + (st.dmg || 0) + (st.meleeDmg || 0) + (G.ArmorSet ? G.ArmorSet.meleeAdd() : 0)); };
-  // The shown numbers of a weapon, as it hits in your hands (its parts, your stats, 与ダメ / 近接ダメージ).
+  // The shown numbers of a weapon, as it hits in your hands (its parts, your stats, 与ダメージ / 近接ダメージ).
   // Every screen that shows a weapon's damage or DPS (shop, forge, inventory, status) takes them from here, so they can never disagree.
   W.gunView = (w) => {
     const s = W.stats(w), hit = s.dmg * W.dmgMul(), pellets = s.pellets || 1, shot = hit * pellets;

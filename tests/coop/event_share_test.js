@@ -15,7 +15,7 @@ const PORT = +process.env.COOP_PORT || 8798, SHOTS = process.env.SHOTS;
 const MUTE = "try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.volume = 0; } catch (e) {} 1";
 const OFF = SHOTS ? '1' : 'G.renderer.render = (s, c) => { if (c && c.updateMatrixWorld) c.updateMatrixWorld(); }; G.renderer.compile = () => {}; G.Warm = null; 1';
 // keep a page playing and well (a card screen is answered with its first card; a talk is left alone), and write down what its log says
-const KEEP = "clearInterval(window.__keep); window.__keep = setInterval(() => { const GM = G.game; if (GM.state === 'buff') { const c = document.querySelector('#screens .card'); if (c) c.click(); } else if (GM.state === 'paused' || GM.state === 'resuming') { G.ui.clearScreen(); GM.state = 'playing'; } G.player.hp = G.player.stats.maxHp; }, 150);"
+const KEEP = "clearInterval(window.__keep); window.__keep = setInterval(() => { const GM = G.game; if (GM.state === 'buff') { const c = document.querySelector('#screens :is(.card, .nu-card)'); if (c) { c.click(); c.click(); }; } else if (GM.state === 'paused' || GM.state === 'resuming') { G.ui.clearScreen(); GM.state = 'playing'; } G.player.hp = G.player.stats.maxHp; }, 150);"
   + " if (!window.__said) { window.__said = []; const f = G.Coop.feed; G.Coop.feed = function (h) { window.__said.push(String(h).replace(/<[^>]+>/g, '')); return f.apply(this, arguments); }; window.__toast = []; const t = G.ui.toast; G.ui.toast = function (x) { window.__toast.push(String(x)); return t.apply(this, arguments); }; } G.game.dev = { god: true, speed: 1 }; 1";
 (async () => {
   const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1000);
@@ -50,7 +50,7 @@ const KEEP = "clearInterval(window.__keep); window.__keep = setInterval(() => { 
     const talking = (pg) => pg.eval("G.game.state === 'modal'");
     // (a page with no hold of the pointer stands paused for a moment now and then: asked again)
     const talk = async (pg, i) => { await stand(pg, i); for (let k = 0; k < 5; k++) { if (await pg.eval("G.game.state === 'playing'")) await press(pg, i); if (await pg.until("G.game.state === 'modal'", 1200).catch(() => 0)) return true; } return false; };
-    const pick = (pg, label) => pg.eval(`(() => { const c = [...document.querySelectorAll('#screens .choice')].find((x) => x.textContent.includes('${label}')); if (!c) return false; c.click(); return true; })()`);
+    const pick = (pg, label) => pg.eval(`(() => { const c = [...document.querySelectorAll('#screens .choice')].find((x) => x.textContent.includes('${label}')); if (!c) return false; c.click(); if (c.classList.contains('on')) c.click(); return true; })()`);
     const leave = (pg) => pick(pg, '立ち去る');
     const note = (pg, i) => pg.eval(`G.Areas.folkNote(G.world.folk[${i}])`);
     const gone = async (i) => (await h.eval(`!!G.world.folk[${i}].used`)) && (await g.eval(`!!G.world.folk[${i}].used`));

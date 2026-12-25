@@ -34,7 +34,7 @@ const OUT = process.env.TITLEFLOW_OUT || 'E:/dev-work/abyssal-descent/out/titlef
       window.__aw = []; { const a0 = G.Meta.award; G.Meta.award = function (o) { const r = a0.apply(this, arguments); __aw.push(o && o.end); return r; }; }
       window.__ent = 0; { const e0 = G.Lobby.enter; G.Lobby.enter = function () { __ent++; return e0.apply(this, arguments); }; }
       window.play = () => { G.ui.clearScreen(); G.game.state = 'playing'; return 1; };
-      window.btns = () => [...document.querySelectorAll('.title-menu .btn')].map((b) => b.id).join();
+      window.btns = () => [...document.querySelectorAll('.title-menu button')].map((b) => b.id).join();
       window.where = () => ({ st: G.game.state, hall: !!(G.Lobby && G.Lobby.active), stage: G.game.stage, area: G.game.area, slot: G.game.slot, run: !!(G.game.run && !G.game.run.lobby) });
       1`);
     await sleep(300);
@@ -74,7 +74,7 @@ const OUT = process.env.TITLEFLOW_OUT || 'E:/dev-work/abyssal-descent/out/titlef
     check(await inRun(), 'a run begun (record 1)');
     await p.gameFor(1.5);
     const pt = await pauseTexts();
-    check(pt.susp && /^🏠?\s*中断して降下口へ/.test(pt.susp) && /諦めて降下口へ/.test(pt.quit || '') && !/タイトル/.test(pt.quit), 'the pause menu in a run: 中断して降下口へ, 諦めて降下口へ ' + JSON.stringify(pt));
+    check(pt.susp && /^(🏠)?\s*中断して降下口へ/.test(pt.susp) && /諦めて降下口へ/.test(pt.quit || '') && !/タイトル/.test(pt.quit), 'the pause menu in a run: 中断して降下口へ, 諦めて降下口へ ' + JSON.stringify(pt));
     await shot('02_pause_run_pc');
     await p.eval("document.getElementById('p-susp').click(); 1");
     check(await inHall(), 'put aside: standing in the hall ' + JSON.stringify(await J('return where();')));

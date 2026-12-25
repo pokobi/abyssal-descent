@@ -112,7 +112,8 @@
     if (K.lateInfo && K.lateInfo.w) return '仲間が次のエリアへ進むと参加';
     if (K.lateInfo) return true;
     const m = members(), n = m.filter(aboard).length;
-    return n === m.length ? true : `仲間を待っている　${n} / ${m.length}`;
+    // ('': waited for without a word - the board in view says the same, and who it is that is missing)
+    return n === m.length ? true : K.NuRoom && boardSeen() ? '' : `仲間を待っている　${n} / ${m.length}`;
   }
   function setAboard(on) {
     if (!inRoom()) return;
@@ -178,6 +179,11 @@
 
   // ---------------- what the lift and the others look like ----------------
   const vis = { world: null };
+  // the PC's own look (js/coop/nuiroom.js): the board on the shaft's wall in view; and it looked at, its way down ready for the key - no
+  // panel comes up over it, it says itself what the key does (its last line lit)
+  const bq = V(0, 0, 0); let boardT = -1e9;
+  const boardSeen = () => { const c = G.camera; if (!vis.at || vis.world !== G.world || !c || !vis.grp || !vis.grp.visible) return false; bq.copy(vis.at).project(c); return bq.z < 1 && Math.abs(bq.x) < 0.8 && Math.abs(bq.y) < 0.9; };
+  const boardPrompt = (best, I) => { G.ui.showInteract(null); boardT = performance.now(); if (I.hit('interact')) allDown(); };
   let colTex = null;
   function columnTex() {
     if (colTex) return colTex;
@@ -206,13 +212,16 @@
     // a column of light rising off the ring as the lift fills
     const col = new THREE.Mesh(new THREE.CylinderGeometry(lf.ring - 0.05, lf.ring - 0.05, 4.4, 48, 1, true), addMat({ map: columnTex(), opacity: 0, fog: false }));
     col.position.set(cx, 2.2, cz); col.renderOrder = 2; grp.add(col); vis.col = col;
-    // the board on the shaft's back wall: who is aboard (and, for the host, the way to take everyone down)
+    // the board on the shaft's back wall, before the bars of the cage (js/lobby_look.js: they and their posts reach 0.1 in from the wall):
+    // who is aboard (and, for the host, the way to take everyone down)
     const c = document.createElement('canvas'); c.width = 768; c.height = 384;
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.userData.own = true;
     const bm = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.4), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide }));
-    bm.position.set(cx, 2.55, lf.z - lf.d / 2 + O.z + 0.06); grp.add(bm);
+    // (the PC's: a little smaller and lower, clear of the row of stations at the top of its screen and of the sight in the middle)
+    const by = K.NuRoom ? 2.34 : 2.55; if (K.NuRoom) bm.scale.setScalar(0.9);
+    bm.position.set(cx, by, lf.z - lf.d / 2 + O.z + 0.13); grp.add(bm);
     vis.board = { c, g: c.getContext('2d'), tex, m: bm, key: '' };
-    vis.at = V(cx, 2.55, lf.z - lf.d / 2 + O.z + 0.1);
+    vis.at = V(cx, by, lf.z - lf.d / 2 + O.z + 0.17);
     vis.allT = 0; vis.n = -1; vis.k = 0;
   }
   function boardDraw(st) {
@@ -225,11 +234,12 @@
     x.strokeStyle = 'rgba(201,164,92,0.75)'; x.lineWidth = 4; x.strokeRect(14, 14, W - 28, H - 28);
     x.strokeStyle = 'rgba(0,0,0,0.8)'; x.lineWidth = 3; x.strokeRect(22, 22, W - 44, H - 44);
     x.fillStyle = 'rgba(201,164,92,0.8)'; for (const [rx, ry] of [[30, 30], [W - 30, 30], [30, H - 30], [W - 30, H - 30]]) { x.beginPath(); x.arc(rx, ry, 6, 0, Math.PI * 2); x.fill(); }
-    const T = (s, px, py, size, col, wt, al) => { x.font = `${wt || 700} ${size}px 'Shippori Mincho','Noto Serif JP',serif`; x.textAlign = al || 'center'; x.textBaseline = 'middle'; x.lineWidth = Math.max(3, size / 9); x.strokeStyle = 'rgba(0,0,0,0.85)'; x.strokeText(s, px, py); x.fillStyle = col; x.fillText(s, px, py); };
+    const T = (s, px, py, size, col, wt, al, mw) => { x.font = `${wt || 700} ${size}px 'Shippori Mincho','Noto Serif JP',serif`; x.textAlign = al || 'center'; x.textBaseline = 'middle'; x.lineWidth = Math.max(3, size / 9); x.strokeStyle = 'rgba(0,0,0,0.85)'; x.strokeText(s, px, py, mw); x.fillStyle = col; x.fillText(s, px, py, mw); };
     T('⬇ 昇 降 機', W / 2, 62, 38, '#c9a45c', 700);
     T(`${st.n} / ${st.tot}`, 150, H / 2 + 8, 92, st.all ? '#ffe7a8' : '#ecd49a', 900);
-    st.list.forEach((p, i) => { const y = 128 + i * 58; x.fillStyle = p.c; x.save(); x.translate(312, y); x.rotate(Math.PI / 4); x.fillRect(-8, -8, 16, 16); x.restore(); T(p.nm, 340, y, 34, p.on ? '#fff0c8' : '#8f846f', p.on ? 800 : 600, 'left'); T(p.on ? '乗った' : '…', W - 56, y, 28, p.on ? '#ecd49a' : '#6f6656', 700, 'right'); });
-    T(st.foot, W / 2, H - 50, 28, st.all ? '#ffe7a8' : '#bfb196', 700);
+    st.list.forEach((p, i) => { const y = 128 + i * 58; x.fillStyle = p.c; x.save(); x.translate(312, y); x.rotate(Math.PI / 4); x.fillRect(-8, -8, 16, 16); x.restore(); T(p.nm, 340, y, 34, p.on ? '#fff0c8' : '#8f846f', p.on ? 800 : 600, 'left', 280); T(p.on ? '乗った' : '…', W - 56, y, 28, p.on ? '#ecd49a' : '#6f6656', 700, 'right'); });
+    if (st.hot) { const g = x.createLinearGradient(W / 2 - 260, 0, W / 2 + 260, 0); g.addColorStop(0, 'rgba(240,182,92,0)'); g.addColorStop(0.5, 'rgba(240,182,92,0.34)'); g.addColorStop(1, 'rgba(240,182,92,0)'); x.fillStyle = g; x.fillRect(W / 2 - 260, H - 74, 520, 48); }
+    T(st.foot, W / 2, H - 50, 28, st.all || st.hot ? '#ffe7a8' : '#bfb196', 700);
     b.tex.needsUpdate = true;
   }
   // the mark over a name while its player stands on the lift
@@ -303,7 +313,7 @@
     else if (all) foot = 'まもなく降下';
     else if (host && list.length > 1) foot = lift.on ? `〔${G.K('interact')}〕全員で降下` : '全員が乗ると2秒で降下';
     else foot = list.length < 2 ? '仲間を待っている' : '全員が乗ると2秒で降下';
-    boardDraw({ n: K.lateInfo ? (lift.on ? 1 : 0) : on.length, tot: K.lateInfo ? 1 : list.length, all, foot, list: list.slice(0, K.MAX).map((rp) => ({ nm: rp.name + (rp.id === K.id ? '（自分）' : ''), c: pcol(rp.id), on: aboard(rp) })) });
+    boardDraw({ hot: performance.now() - boardT < 200, n: K.lateInfo ? (lift.on ? 1 : 0) : on.length, tot: K.lateInfo ? 1 : list.length, all, foot, list: list.slice(0, K.MAX).map((rp) => ({ nm: rp.name + (rp.id === K.id ? '（自分）' : ''), c: pcol(rp.id), on: aboard(rp) })) });
     // a guest that counted its two seconds waits for the host's word; one stepping off meanwhile, or no word, gives it up
     if (goWait) {
       if (K.live) goWait = 0;
@@ -317,7 +327,7 @@
   let hallEl = null, paintT = 0;
   function paint(force) {
     if (!hallEl) return;
-    const show = K.hall;
+    const show = K.hall; if (K.NuRoom) K.NuRoom.room(show && inRoom(), hallEl);
     if (!show) { if (hallEl.style.display !== 'none') hallEl.style.display = 'none'; return; }
     hallEl.style.display = 'block';
     let h;
@@ -325,12 +335,19 @@
     if (!inRoom()) { if (hallEl.style.display !== 'none') hallEl.style.display = 'none'; return; }
     else {
       const m = members(), D = G.Run.look(K.diff), h0 = K.players.get(0);
+      const placeOf = (rp, on, away) => (rp.id === K.id ? (on ? '昇降機' : '降下口') : rp.first === undefined ? '接続中…' : away ? (rp.inHall ? '降下口' : 'ラン中') : on ? '昇降機' : '降下口');
+      if (K.NuRoom) { // (the PC's own: js/coop/nuiroom.js)
+        const L = K.lateInfo;
+        h = K.NuRoom.hall({ host: h0 ? h0.name : '', of: K.MAX, diff: diffName(K.diff), col: D.col, n: m.filter(aboard).length, mine: K.role === 'host', late: L ? { a: L.a | 0, w: L.w } : null,
+          who: m.map((rp) => { const me = rp.id === K.id, on = aboard(rp), away = !me && !K.samePlace(rp); return { name: rp.name, host: rp.id === 0, me, on, away, col: pcol(rp.id), cls: clsOf(me ? G.Classes.last() : rp.cls), at: placeOf(rp, on, away) }; }) });
+        if (force || hallEl._h !== h) { hallEl._h = h; G.ui.put(hallEl, h); } return;
+      }
       h = `<div class="hl-box"><div class="hl-h"><span>降下口</span><b>${esc(h0 ? h0.name : '')}</b><em>${m.length} / ${K.MAX}</em></div>`
         + `<div class="hl-d">難易度　<b style="color:${D.col || '#ecd49a'}">${D.icon || ''} ${esc(diffName(K.diff))}</b></div>`;
       for (const rp of m) {
         const C = clsOf(rp.id === K.id ? G.Classes.last() : rp.cls), on = aboard(rp), me = rp.id === K.id;
         const away = !me && !K.samePlace(rp);
-        const where = me ? (on ? '昇降機' : '降下口') : rp.first === undefined ? '接続中…' : away ? (rp.inHall ? '降下口' : 'ラン中') : on ? '昇降機' : '降下口';
+        const where = placeOf(rp, on, away);
         h += `<div class="hl-p${on ? ' on' : ''}${me ? ' me' : ''}${away ? ' away' : ''}" style="--pc:${pcol(rp.id)};--cc:${C ? C.col : '#c9b88f'}"><i></i><div class="nm">${rp.id === 0 ? '👑 ' : ''}${esc(rp.name)}<small>${C ? C.icon + ' ' + esc(C.name) : ''}</small></div><em>${where}</em></div>`;
       }
       for (let i = m.length; i < K.MAX; i++) h += '<div class="hl-p empty"><i></i><div class="nm">空き</div></div>';
@@ -394,7 +411,7 @@
   // ---------------- installed once the rest of js/coop is in (core.js start) ----------------
   K.installHall = function () {
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-    hallEl = document.createElement('div'); hallEl.id = 'coop-hall'; document.body.appendChild(hallEl);
+    hallEl = document.createElement('div'); hallEl.id = 'coop-hall'; if (K.NuRoom) K.NuRoom.dress(hallEl); document.body.appendChild(hallEl);
     const UI = K.UI;
     const r = shell(); r.classList.add('hall'); r.style.display = 'none';
     // what was said in the room's record goes to the chat lines
@@ -578,7 +595,7 @@
       cons0.call(LB(), consider);
       if (!LB().active || K.role !== 'host' || !inRoom() || K.lateInfo || !myAboard() || !vis.at) return;
       const m = members(); if (m.length < 2 || m.every(aboard)) return;
-      consider(vis.at, 1.6, { type: 'lobby', id: 'coop_lift', prompt: LB().prompt }, 7);
+      consider(vis.at, 1.6, { type: 'lobby', id: 'coop_lift', prompt: K.NuRoom ? boardPrompt : LB().prompt }, 7);
     };
     // Once the page is up: the title, as solo has it - unless the address (or this tab, a moment ago) says where to go: into the hall (hall=1:
     // back from a room; coop: an old address of the co-op page; a room of a test's, ?room=), on to a friend's room (go=, and an old room link's join=), or a friend's invite (f=,

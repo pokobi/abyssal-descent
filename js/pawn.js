@@ -88,12 +88,14 @@
   function confirmSkill(i) {
     const sk = P().skills[i], d = sk.def, key = G.input.skillKey(i);
     const augs = [...P().buffs.keys()].filter((id) => G.BUFF_BY_ID[id] && G.BUFF_BY_ID[id].skill === sk.id).length;
-    GM().modal(`⚠ ${d.ult ? 'アルティメット' : 'スキル'}を売却しますか？`, `<b style="color:${R(d.rarity)}">[${key}] ${d.icon} ${U.esc(d.name)}${G.abilities.lvText(sk) ? ' ' + G.abilities.lvText(sk) : ''}</b> を売却します。${d.ult ? `${key}枠は初期のアルティメット（${G.SKILL_BY_ID[G.Classes ? G.Classes.of(P().cls).ult : G.DEFAULT_ULT].name}）に戻ります。` : key + '枠は空になります。'}${augs ? `<br>このスキル専用の強化（${augs}種）は同じスキルを再び入手するまで効果がありません。` : ''}`, [
+    ask(`⚠ ${d.ult ? 'アルティメット' : 'スキル'}を売却しますか？`, `<b style="color:${R(d.rarity)}">[${key}] ${d.icon} ${U.esc(d.name)}${G.abilities.lvText(sk) ? ' ' + G.abilities.lvText(sk) : ''}</b> を売却します。${d.ult ? `${key}枠は初期のアルティメット（${G.SKILL_BY_ID[G.Classes ? G.Classes.of(P().cls).ult : G.DEFAULT_ULT].name}）に戻ります。` : key + '枠は空になります。'}${augs ? `<br>このスキル専用の強化（${augs}種）は同じスキルを再び入手するまで効果がありません。` : ''}`, [
       { icon: '💰', label: `売る（+${fmt(PW.skillValue(sk))}🪙）`, onPick: () => { sellSkill(i); again(); } },
       { icon: '↩', label: 'やめる', onPick: again },
     ]);
   }
   // ---------------- confirmations ----------------
+  // (on a PC they are asked in the counter's own card: nuishop.js. more: a word of warning by itself)
+  function ask(t, d, o, more) { if (G.NuShop) G.NuShop.ask(t, d, o, more); else GM().modal(t, d, o); }
   function confirmGun(w) {
     const atts = Object.values(w.atts || {}).filter((a) => G.ATT_BY_ID[a]);
     const base = PW.weaponValue(w), extra = atts.reduce((s, a) => s + PW.attValue(a), 0);
@@ -104,11 +106,11 @@
       opts.push({ icon: '💰', label: `アタッチメントごと売る（+${fmt(base + extra)}🪙）`, sub: 'アタッチメントも一緒に手放します', onPick: () => { sellGun(w, true); again(); } });
     } else opts.push({ icon: '💰', label: `売る（+${fmt(base)}🪙）`, onPick: () => { sellGun(w, false); again(); } });
     opts.push({ icon: '↩', label: 'やめる', onPick: again });
-    GM().modal('⚠ 武器を売却しますか？', `<b style="color:${R(w.def.rarity)}">${G.weapons.keyLabel(w)}${w.def.icon} ${U.esc(w.def.name)}</b> を売却します。売却した武器は戻りません。${attTxt}${P().weapons.length <= 1 ? `<br><b style="color:#ff8a70">⚠ これが最後の銃です。売ると${P().melee && P().melee.id !== (G.BARE_MELEE || 'fists') ? '近接武器' : '素手'}だけで戦うことになります。</b>` : ''}`, opts);
+    ask('⚠ 武器を売却しますか？', `<b style="color:${R(w.def.rarity)}">${G.weapons.keyLabel(w)}${w.def.icon} ${U.esc(w.def.name)}</b> を売却します。売却した武器は戻りません。${attTxt}${P().weapons.length <= 1 ? `<br><b style="color:#ff8a70">⚠ これが最後の銃です。売ると${P().melee && P().melee.id !== (G.BARE_MELEE || 'fists') ? '近接武器' : '素手'}だけで戦うことになります。</b>` : ''}`, opts);
   }
   function confirmMelee() {
     const m = P().melee;
-    GM().modal('⚠ 近接武器を売却しますか？', `<b style="color:${R(m.def.rarity)}">${m.def.icon} ${U.esc(m.def.name)}</b> を売却します。売ると近接武器は素手になります。`, [
+    ask('⚠ 近接武器を売却しますか？', `<b style="color:${R(m.def.rarity)}">${m.def.icon} ${U.esc(m.def.name)}</b> を売却します。売ると近接武器は素手になります。`, [
       { icon: '💰', label: `売る（+${fmt(PW.meleeValue(m))}🪙）`, onPick: () => { sellMelee(); again(); } },
       { icon: '↩', label: 'やめる', onPick: again },
     ]);
@@ -128,11 +130,11 @@
     } else opts.push({ icon: '💰', label: `売る（+${fmt(all)}🪙）`, onPick: () => { if (held()) sellInst(it, 1); again(); } });
     opts.push({ icon: '↩', label: 'やめる', onPick: again });
     const attTxt = atts.length ? `<br>装着中のアタッチメント：${atts.map((a) => `${G.ATT_BY_ID[a].icon} ${G.ATT_BY_ID[a].name}`).join('、')}` : '';
-    GM().modal(it.type === 'melee' ? '⚠ 近接武器を売却しますか？' : '⚠ 武器を売却しますか？', `インベントリの <b style="color:${R(d.rarity)}">${d.icon} ${U.esc(d.name)}</b> を売却します。売却した武器は戻りません。${attTxt}`, opts);
+    ask(it.type === 'melee' ? '⚠ 近接武器を売却しますか？' : '⚠ 武器を売却しますか？', `インベントリの <b style="color:${R(d.rarity)}">${d.icon} ${U.esc(d.name)}</b> を売却します。売却した武器は戻りません。${attTxt}`, opts);
   }
   function confirmAtt(id, w) {
     const a = G.ATT_BY_ID[id];
-    GM().modal('⚠ 装着中のアタッチメントを売却しますか？', `<b style="color:${R(a.rarity)}">${a.icon} ${U.esc(a.name)}</b> は <b>${G.weapons.keyLabel(w)}${w.def.icon} ${U.esc(w.def.name)}</b> に装着中です。<br>外して売却するとその武器から効果（${U.esc(a.desc)}）が失われます。`, [
+    ask('⚠ 装着中のアタッチメントを売却しますか？', `<b style="color:${R(a.rarity)}">${a.icon} ${U.esc(a.name)}</b> は <b>${G.weapons.keyLabel(w)}${w.def.icon} ${U.esc(w.def.name)}</b> に装着中です。<br>外して売却するとその武器から効果（${U.esc(a.desc)}）が失われます。`, [
       { icon: '💰', label: `外して売る（+${fmt(PW.attValue(id))}🪙）`, onPick: () => { sellAtt(id, w); again(); } },
       { icon: '↩', label: 'やめる', onPick: again },
     ]);
@@ -157,11 +159,11 @@
     const guns = G.weapons.gunsInOrder();
     for (const w of guns) {
       const start = w.id === 'starter' || !!w.kit, last = p.weapons.length <= 1, atts = Object.values(w.atts || {}).filter((a) => G.ATT_BY_ID[a]); // (the last gun sells too, after a warning)
-      out.push({ cat: 'weapon', icon: w.def.icon, el: G.Elem.tagOf(w), rc: w.def.rarity, name: `${G.weapons.keyLabel(w)}${w.def.name}`, sub: `${last ? '⚠ 最後の銃・' : ''}${start ? '初期装備（0🪙）' : '銃'}${atts.length ? `・アタッチメント${atts.length}個装着中` : ''}${worn(w)}`, v: PW.weaponValue(w), act: () => { GM()._keepModal = true; setTimeout(() => confirmGun(w), 0); } });
+      out.push({ cat: 'weapon', ref: w, last, icon: w.def.icon, el: G.Elem.tagOf(w), rc: w.def.rarity, name: `${G.weapons.keyLabel(w)}${w.def.name}`, sub: `${last ? '⚠ 最後の銃・' : ''}${start ? '初期装備（0🪙）' : '銃'}${atts.length ? `・アタッチメント${atts.length}個装着中` : ''}${worn(w)}`, v: PW.weaponValue(w), act: () => { GM()._keepModal = true; setTimeout(() => confirmGun(w), 0); } });
     }
-    if (p.melee && p.melee.id !== (G.BARE_MELEE || 'fists')) { const startM = p.melee.id === G.DEFAULT_MELEE || !!p.melee.kit; out.push({ cat: 'melee', icon: p.melee.def.icon, el: G.Elem.tagOf(p.melee), rc: p.melee.def.rarity, name: p.melee.def.name, sub: `${startM ? '初期近接武器（0🪙）' : '近接武器'}・売ると素手になる${worn(p.melee)}`, v: PW.meleeValue(p.melee), act: () => { GM()._keepModal = true; setTimeout(() => confirmMelee(), 0); } }); }
-    for (const w of guns) for (const sl in w.atts) { const id = w.atts[sl], a = G.ATT_BY_ID[id]; if (a) out.push({ cat: 'att', icon: a.icon, el: G.Elem.tagOf(a), rc: a.rarity, name: a.name, sub: `${a.given ? '初期装備（0🪙）・' : ''}${w.def.name}に装着中`, v: PW.attValue(id), act: () => { GM()._keepModal = true; setTimeout(() => confirmAtt(id, w), 0); } }); }
-    p.skills.forEach((sk, i) => { if (!sk) return; const def = !!(sk.kit && sk.def.ult); out.push({ cat: 'skill', icon: sk.def.icon, el: G.Elem.tagOf(sk.def), rc: sk.def.rarity, name: `[${G.input.skillKey(i)}] ${sk.def.name}${G.abilities.lvText(sk) ? ' ' + G.abilities.lvText(sk) : ''}`, sub: def ? '初期装備のアルティメットは売れません' : sk.def.ult ? 'アルティメット' : sk.kit ? `初期装備のスキル${sk.lv ? '' : '（未強化は0🪙）'}` : 'スキル', v: def ? 0 : PW.skillValue(sk), no: def, act: () => { GM()._keepModal = true; setTimeout(() => confirmSkill(i), 0); } }); });
+    if (p.melee && p.melee.id !== (G.BARE_MELEE || 'fists')) { const startM = p.melee.id === G.DEFAULT_MELEE || !!p.melee.kit; out.push({ cat: 'melee', ref: p.melee, icon: p.melee.def.icon, el: G.Elem.tagOf(p.melee), rc: p.melee.def.rarity, name: p.melee.def.name, sub: `${startM ? '初期近接武器（0🪙）' : '近接武器'}・売ると素手になる${worn(p.melee)}`, v: PW.meleeValue(p.melee), act: () => { GM()._keepModal = true; setTimeout(() => confirmMelee(), 0); } }); }
+    for (const w of guns) for (const sl in w.atts) { const id = w.atts[sl], a = G.ATT_BY_ID[id]; if (a) out.push({ cat: 'att', ref: w, sl, icon: a.icon, el: G.Elem.tagOf(a), rc: a.rarity, name: a.name, sub: `${a.given ? '初期装備（0🪙）・' : ''}${w.def.name}に装着中`, v: PW.attValue(id), act: () => { GM()._keepModal = true; setTimeout(() => confirmAtt(id, w), 0); } }); }
+    p.skills.forEach((sk, i) => { if (!sk) return; const def = !!(sk.kit && sk.def.ult); out.push({ cat: 'skill', ref: sk, sl: i, icon: sk.def.icon, el: G.Elem.tagOf(sk.def), rc: sk.def.rarity, name: `[${G.input.skillKey(i)}] ${sk.def.name}${G.abilities.lvText(sk) ? ' ' + G.abilities.lvText(sk) : ''}`, sub: def ? '初期装備のアルティメットは売れません' : sk.def.ult ? 'アルティメット' : sk.kit ? `初期装備のスキル${sk.lv ? '' : '（未強化は0🪙）'}` : 'スキル', v: def ? 0 : PW.skillValue(sk), no: def, act: () => { GM()._keepModal = true; setTimeout(() => confirmSkill(i), 0); } }); });
     // everything in the bag
     for (const it of IV.pcs(p).flatMap((c) => c.items).sort((a, b) => (a.type || '').localeCompare(b.type || '') || (a.id || '').localeCompare(b.id || ''))) {
       const d = IV.def(it); if (!d) continue;
@@ -175,10 +177,10 @@
   // tab bulk sales (all but valuables) always ask first: what goes, for how much, and any piece worth a second look
   function confirmBulk(title, what, sum, warn, doSell) {
     GM()._keepModal = true;
-    setTimeout(() => GM().modal(title, `${what} <b>（+${fmt(sum)}🪙）</b> を売却します。${warn ? `<br><span style="color:#e080ff">⚠ ${warn} が含まれています。</span>` : ''}`, [
+    setTimeout(() => ask(title, `${what} <b>（+${fmt(sum)}🪙）</b> を売却します。${warn ? `<br><span style="color:#e080ff">⚠ ${warn} が含まれています。</span>` : ''}`, [
       { icon: '💰', label: `全て売る（+${fmt(sum)}🪙）`, onPick: () => { doSell(); again(); } },
       { icon: '↩', label: 'やめる', onPick: again },
-    ]), 0);
+    ], { what, warn }), 0);
   }
   function getBulk(tab) {
     const p = P(), IV = G.Inv;
@@ -304,6 +306,7 @@
   }
   function wireBulk(s, bulk) { const b = s.querySelector('#pw-bulk-btn'); if (b && bulk) b.onclick = bulk.act; }
   PW.open = function () {
+    if (G.NuShop) return G.NuShop.pawn(rows(), CATS, getBulk);
     const all = rows();
     const list = all.filter((r) => PW.tab === 'all' || r.cat === PW.tab);
     const bulk = getBulk(PW.tab);
@@ -323,6 +326,7 @@
   // one row's thing sold (one, or all of it): that row drawn again - or gone, sold out - and the tabs' counts, the coins and the bulk
   // button; the rest of the screen is left as it is. The counter drawn since by another hand (a confirmation over it): drawn whole
   function sold(key) {
+    if (G.NuShop) return PW.open();
     const c = cur, s = c && c.s;
     if (!s || G.ui.gone(s, c.gen) || GM().state !== 'modal') return PW.open();
     const i = c.list.findIndex((r) => r && r.key === key), el = i >= 0 ? s.querySelector(`.pw-row[data-r="${i}"]`) : null;

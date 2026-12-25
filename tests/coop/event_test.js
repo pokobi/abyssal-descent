@@ -35,7 +35,7 @@ const MUTE = "try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await g.eval('G.game.dev = { god: true, speed: 1 }; 1');
     check(await g.eval('G.Coop.fpOk === true'), 'both sides built the same world');
     // keep both pages playing and well; a card screen is answered with its first card
-    const KEEP = "window.__keep = setInterval(() => { const GM = G.game; if (GM.state === 'buff') { const c = document.querySelector('#screens .card'); if (c) c.click(); } else if (GM.state === 'paused' || GM.state === 'resuming') { G.ui.clearScreen(); GM.state = 'playing'; } G.player.hp = G.player.stats.maxHp; }, 150); 1";
+    const KEEP = "window.__keep = setInterval(() => { const GM = G.game; if (GM.state === 'buff') { const c = document.querySelector('#screens :is(.card, .nu-card)'); if (c) { c.click(); c.click(); }; } else if (GM.state === 'paused' || GM.state === 'resuming') { G.ui.clearScreen(); GM.state = 'playing'; } G.player.hp = G.player.stats.maxHp; }, 150); 1";
     await h.eval(KEEP); await g.eval(KEEP);
     // into an event area (game.js enterArea, kind 'event'): no fight of its own
     await h.eval("G.game.transitioning = false; G.Coop.go(2, 'event'); 1");
@@ -59,7 +59,7 @@ const MUTE = "try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     // the guest stands by the old beggar, the host where it came in
     const gPos = await g.eval("(() => { const q = G.world.folk[0].pos; return [q.x, q.z + 1.3]; })()");
     // ---- the guest springs the ambush ----
-    const pick = (label) => `(() => { const c = [...document.querySelectorAll('#screens .choice')].find((x) => x.textContent.includes('${label}')); if (!c) return false; c.click(); return true; })()`;
+    const pick = (label) => `(() => { const c = [...document.querySelectorAll('#screens .choice')].find((x) => x.textContent.includes('${label}')); if (!c) return false; c.click(); if (c.classList.contains('on')) c.click(); return true; })()`;
     const c0h = JSON.parse(await chests(h)), c0g = JSON.parse(await chests(g));
     check(await talk(g, 0), 'the guest speaks to the old beggar');
     await h.eval("window.__evw = []; const hw = G.Coop.handlers.evw; G.Coop.handlers.evw = function (m, f) { window.__evw.push(JSON.stringify(m)); return hw.apply(this, arguments); }; 1");
@@ -159,7 +159,7 @@ const MUTE = "try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await g.until('G.game.area === 4 && G.game.stage === "merc" && G.Coop.fpOk !== undefined', 60000);
     for (const pg of [h, g]) await pg.running();
     await sleep(1500);
-    const hire = await g.eval("(() => { G.game.run.coins += 50000; const it = G.world.interactables.find((x) => x.type === 'npc' && x.ev && x.ev.id === 'merc'); if (!it) return 'no captain'; G.Areas.runEvent(it); const c = [...document.querySelectorAll('#screens .choice:not(.disabled)')].find((x) => x.textContent.includes('雇う')); if (!c) return 'no offer'; c.click(); setTimeout(() => { G.ui.clearScreen(); G.game.state = 'playing'; }, 100); return 'ok'; })()");
+    const hire = await g.eval("(() => { G.game.run.coins += 50000; const it = G.world.interactables.find((x) => x.type === 'npc' && x.ev && x.ev.id === 'merc'); if (!it) return 'no captain'; G.Areas.runEvent(it); const c = [...document.querySelectorAll('#screens .choice:not(.disabled)')].find((x) => x.textContent.includes('雇う')); if (!c) return 'no offer'; c.click(); if (c.classList.contains('on')) c.click(); setTimeout(() => { G.ui.clearScreen(); G.game.state = 'playing'; }, 100); return 'ok'; })()");
     check(hire === 'ok', 'the guest hires a mercenary (' + hire + ')');
     const mercAt = async () => {
       const a = JSON.parse(await g.eval('JSON.stringify(G.Rooms2.mercAlly && !G.Rooms2.mercAlly.dead ? [G.Rooms2.mercAlly.ent.pos.x, G.Rooms2.mercAlly.ent.pos.z] : null)'));

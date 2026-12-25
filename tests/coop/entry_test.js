@@ -27,7 +27,7 @@ const HALL = "window.G && G.Coop && G.Lobby && G.Lobby.active && G.game.state !=
     const s = await open(ORIGIN + '/index.html'); pages.push(s);
     await s.until("window.G && G.game && G.game.state === 'title'", 90000);
     await s.booted();
-    const btns = await s.eval(`JSON.stringify([...document.querySelectorAll('.title-menu .btn')].map((b) => { const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    const btns = await s.eval(`JSON.stringify([...document.querySelectorAll('.title-menu button')].map((b) => { const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
       return { id: b.id, h: r.height, inView: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth, top: !!hit && (hit === b || b.contains(hit)) }; }))`).then(JSON.parse);
     console.log('title', JSON.stringify(btns));
     check(btns.map((b) => b.id).join(',') === 't-enter,t-settings,t-quit' && btns.every((b) => b.inView && b.top && b.h >= 28), 'the title: 入る, 設定 and ゲーム終了 only, on screen, not covered');

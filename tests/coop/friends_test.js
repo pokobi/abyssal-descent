@@ -26,7 +26,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
   window.play = () => { if (G.game.state !== 'playing') { G.ui.clearScreen(); G.game.state = 'playing'; } return 1; };
   window.note = (re) => [...document.querySelectorAll('#fr-notes .fr-n')].find((n) => re.test(n.textContent)) || null;
   window.pick = (re, i) => { const n = note(re); if (!n) return 0; n.querySelector('[data-i="' + (i || 0) + '"]').click(); return 1; };
-  window.card = (c) => { const e = document.querySelector('.fr-card[data-c="' + c + '"]'); return e ? e.textContent.replace(/\\s+/g, ' ') : ''; };
+  window.card = (c) => { const e = document.querySelector('.nf-row[data-c="' + c + '"]'); return e ? e.textContent.replace(/\\s+/g, ' ') : ''; };
   window.err = () => (document.getElementById('cl-err') || {}).textContent || ''; 1`;
 (async () => {
   const srv = await serve(ROOT, PORT), ch = await launch(+process.env.COOP_CDP || PORT + 1000); // (COOP_CDP: the browser's port, when PORT + 1000 is not to be used)
@@ -103,21 +103,20 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
 
     // ---- 4. who is where; a call, and joining from it ----
     await a.until(`/降下口にいる/.test(card('${B}'))`, 20000).catch(() => {});
-    check(/ベニ/.test(await a.eval(`card('${B}')`)) && /降下口にいる/.test(await a.eval(`card('${B}')`)) && await a.eval(`!!document.querySelector('.fr-card[data-c="${B}"] [data-go]')`), 'A\'s list: ベニ, in its hall, a 参加する button ' + await a.eval(`card('${B}')`));
+    check(/ベニ/.test(await a.eval(`card('${B}')`)) && /降下口にいる/.test(await a.eval(`card('${B}')`)) && await a.eval(`!!document.querySelector('.nf-row[data-c="${B}"] [data-go]')`), 'A\'s list: ベニ, in its hall, a 参加する button ' + await a.eval(`card('${B}')`));
     await shot(a, 'progress_12_friends_list.png');
     // (what each says of itself came with the asking: A's of B, B's of A)
     await a.until(`!!(G.Coop.FriendRec.raw('${B}') || {}).i`, 20000).catch(() => {});
     await b.until(`!!(G.Coop.FriendRec.raw('${A}') || {}).i`, 20000).catch(() => {});
     check(await a.eval(`!!(G.Coop.FriendRec.raw('${B}') || {}).i`) && await b.eval(`!!(G.Coop.FriendRec.raw('${A}') || {}).i`), 'what each says of itself came with the asking, both ways');
     check(await a.eval(`!!G.Coop.FriendRec.raw('${B}').fs && !!G.Coop.FriendRec.raw('${B}').so`) && await b.eval(`!!G.Coop.FriendRec.raw('${A}').fs`), 'the day they became friends kept on both sides, and when it was last seen open');
-    await a.eval(`document.querySelector('.fr-card[data-c="${B}"] .mt-tx').click(); 1`);
-    await a.until("!!document.querySelector('#fr-pv .fp-nm')", 5000).catch(() => {});
-    const pg = await J(a, `const v = document.getElementById('fr-pv'); return v ? { nm: v.querySelector('.fp-nm').textContent, st: v.querySelector('.fp-st').textContent, go: !!v.querySelector('[data-go]'), call: !!v.querySelector('[data-call]'), me: /ベニ の記録/.test(v.textContent), sig: document.querySelector('#screens .fr-wrap').dataset.sig, rm: !!document.getElementById('fr-prm'), nums: v.querySelectorAll('.fp-num').length, rows: [...v.querySelectorAll('.fp-tab tbody th')].map((e) => e.textContent) } : null;`);
-    check(pg && pg.nm === 'ベニ' && /降下口にいる/.test(pg.st) && pg.go && pg.call && pg.rm && pg.sig === 'fr-' + B, 'a card pressed: its own page - the name, what it is doing, 参加する / 招待, フレンドから消す ' + JSON.stringify(pg));
+    await a.eval(`document.querySelector('.nf-row[data-c="${B}"] .nf-w').click(); 1`);
+    await a.until("!!document.querySelector('#nf-one .nf-head b')", 5000).catch(() => {});
+    const pg = await J(a, `const v = document.getElementById('nf-one'); return v ? { nm: v.querySelector('.nf-head b').textContent, st: v.querySelector('.nf-head span').textContent, go: !!v.querySelector('[data-go]'), call: !!v.querySelector('[data-call]'), me: /ベニ の記録/.test(v.textContent), sig: document.querySelector('.nf-row.on').dataset.c, rm: !!v.querySelector('[data-rm]'), nums: v.querySelectorAll('.fp-num').length, rows: [...v.querySelectorAll('.fp-tab tbody th')].map((e) => e.textContent) } : null;`);
+    check(pg && pg.nm === 'ベニ' && /降下口にいる/.test(pg.st) && pg.go && pg.call && pg.rm && pg.sig === B, 'a line pressed: its record at the right - the name, what it is doing, 参加する / 招待, フレンドから消す ' + JSON.stringify(pg));
     check(pg && pg.me && pg.nums >= 4 && pg.rows.join(',') === 'イージー,ノーマル,ハード', 'on it: the numbers, each difficulty (nothing yet: — ), and what B says of itself ' + JSON.stringify(pg && pg.rows));
     await shot(a, 'progress_12b_friend_page.png');
-    await a.eval("document.getElementById('fr-pback').click(); 1");
-    check(await a.eval(`!!document.getElementById('fr-body') && !!document.querySelector('.fr-card[data-c="${B}"]') && document.querySelector('#screens .fr-wrap').dataset.sig === 'fr'`), '戻る: the list again');
+    check(await a.eval(`!!document.getElementById('fr-body') && !!document.querySelector('.nf-row[data-c="${B}"]') && !!document.getElementById('fr-back')`), 'the list stays beside it');
     await a.eval('G.Coop.Friends.close(); play()');
     await b.eval(`G.Coop.Friends.call('${A}'); 1`);
     await a.until('!!note(/から招待/)', 15000).catch(() => {});
@@ -147,7 +146,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     check(await c.eval(`G.Coop.Friends.isFriend('${A}')`) && await a.eval(`G.Coop.Friends.isFriend('${C}')`), 'C opens, takes A\'s request: friends');
     await c.eval("window.__build = window.BUILD; window.BUILD = 'other'; G.Lobby.open('bell'); 1");
     await c.until(`/版が違う/.test(card('${A}'))`, 20000).catch(() => {});
-    check(/版が違う/.test(await c.eval(`card('${A}')`)) && !(await c.eval(`!!document.querySelector('.fr-card[data-c="${A}"] [data-go]')`)), 'another build: the list says 版が違う, no 参加する ' + await c.eval(`card('${A}')`));
+    check(/版が違う/.test(await c.eval(`card('${A}')`)) && !(await c.eval(`!!document.querySelector('.nf-row[data-c="${A}"] [data-go]')`)), 'another build: the list says 版が違う, no 参加する ' + await c.eval(`card('${A}')`));
     // (whose is the older, by when each copy was made - window.BUILD_AT, core.js K.bt: C's the newer, then the older)
     await a.eval("window.__bat = window.BUILD_AT; window.BUILD_AT = '2026-12-01 10:00'; 1");
     await c.eval("window.__bat = window.BUILD_AT; window.BUILD_AT = '2026-12-01 12:00'; G.Lobby.open('bell'); 1");
@@ -165,7 +164,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await b.eval("G.Lobby.open('bell'); 1"); await b.until("!!document.querySelector('[data-pol=closed]')", 5000);
     await b.eval("document.querySelector('[data-pol=closed]').click(); G.Coop.Friends.close(); play()");
     check(await b.eval("G.Coop.Friends.policy() === 'closed'"), 'B sets its door to 入れない');
-    await c.eval(`document.querySelector('.fr-card[data-c="${A}"] [data-go]').click(); 1`);
+    await c.eval(`document.querySelector('.nf-row[data-c="${A}"] [data-go]').click(); 1`);
     await c.until('/入れない設定/.test(err())', 30000).catch(() => {});
     check(/入れない設定/.test(await c.eval('err()')) && await b.eval('G.Coop.players.size === 2'), 'C to A (a guest of B\'s): sent on to B, turned away by B\'s rule (今は入れない設定になっている)');
     await shot(c, 'progress_16_door_closed.png');
@@ -206,7 +205,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await c.eval("G.Lobby.open('bell'); 1");
     await c.until(`/ラン中：ハード・エリア 1/.test(card('${A}'))`, 25000).catch(() => {});
     check(/ラン中：ハード・エリア 1/.test(await c.eval(`card('${A}')`)), 'C\'s list: A on a run (ラン中：ハード・エリア 1) ' + await c.eval(`card('${A}')`));
-    await c.eval(`document.querySelector('.fr-card[data-c="${A}"] [data-go]').click(); 1`);
+    await c.eval(`document.querySelector('.nf-row[data-c="${A}"] [data-go]').click(); 1`);
     await c.until('!!G.Coop.lateInfo && G.Coop._inRoom && G.Coop.hall', 40000).catch(() => {});
     check(await c.eval('!!G.Coop.lateInfo && G.Coop._inRoom') && await b.eval('G.Coop.pend.size === 1'), 'C into the run under way: in a hall of its own meanwhile, held apart by the host');
     await c.eval('play(); G.Coop.lateEnter(); 1');
@@ -248,7 +247,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     const rc2 = await J(c, `const s = G.Coop.FriendRec.raw('${A}'); return s && { n: s.n, h: s.b.hard, e: s.h[0] && s.h[0].e };`);
     check(ra && ra.n === 1 && ra.h[2] === 1 && ra.e === 'c' && rc2 && rc2.n === 1 && rc2.h[2] === 1 && rc2.e === 'c', 'and the guests too (A of B, C of A, C counted once through its reload) ' + JSON.stringify([ra, rc2]));
     await b.eval(`G.ui.clearScreen(); G.Coop.Friends.plate('${A}'); 1`); await sleep(300);
-    check(await b.eval(`/ハード1回エリア11回/.test(document.querySelector('#fr-pv .fp-tab').textContent.replace(/\\s+/g, '')) && /クリア/.test(document.querySelector('#fr-pv .fp-log').textContent)`), 'on B\'s page of A: ハード 1回 エリア 1 1回, the run in the latest list');
+    check(await b.eval(`/ハード1回エリア11回/.test(document.querySelector('#nf-one .fp-tab').textContent.replace(/\\s+/g, '')) && /クリア/.test(document.querySelector('#nf-one .fp-log').textContent)`), 'on B\'s page of A: ハード 1回 エリア 1 1回, the run in the latest list');
     await shot(b, 'progress_19b_friend_page_after_clear.png');
     // (a friend removed: its record goes with it)
     await c.eval(`G.Coop.Friends.remove('${A}'); 1`);
@@ -260,7 +259,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await d.eval(`G.Lobby.open('bell'); 1`); await sleep(300);
     check(/一緒に 3 回 最深 エリア 7/.test(await d.eval(`card('${Y}')`)), 'a record of the first form: its line as before (no difficulty) ' + await d.eval(`card('${Y}')`));
     await d.eval(`G.Coop.Friends.plate('${Y}'); 1`); await sleep(300);
-    const py = await J(d, `const v = document.getElementById('fr-pv'); return { old: (v.querySelector('.fp-tab tr.old') || { textContent: '' }).textContent.replace(/\\s+/g, ''), me: /ユウ の記録/.test(v.textContent), st: v.querySelector('.fp-st').textContent, n: v.querySelector('.fp-num b').textContent };`);
+    const py = await J(d, `const v = document.getElementById('nf-one'); return { old: (v.querySelector('.fp-tab tr.old') || { textContent: '' }).textContent.replace(/\\s+/g, ''), me: /ユウ の記録/.test(v.textContent), st: v.querySelector('.nf-head span').textContent, n: v.querySelector('.fp-num b').textContent };`);
     check(py.old === '以前の記録3回エリア7' && py.n === '3', 'its page: the runs under 以前の記録 (3回 エリア 7), counted in the whole ' + JSON.stringify(py));
     check(!py.me, 'what Y says of itself never came: that part is not there');
     await shot(d, 'progress_20a_old_record.png');
@@ -274,7 +273,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     check(/ラン中：ノーマル・エリア 1/.test(await e.eval(`card('${D}')`)), 'E\'s list: D on a run (ラン中：ノーマル・エリア 1)');
     // (what D is told is written down as it is said: a toast is gone again in a few seconds, and E's way in may take longer on a busy machine)
     await d.eval('window.__said = []; const say = G.ui.toastSmall; G.ui.toastSmall = function (h) { window.__said.push(String(h)); return say.apply(this, arguments); }; 1');
-    await e.eval(`document.querySelector('.fr-card[data-c="${D}"] [data-go]').click(); 1`);
+    await e.eval(`document.querySelector('.nf-row[data-c="${D}"] [data-go]').click(); 1`);
     await e.until('!!G.Coop.lateInfo && G.Coop._inRoom', 40000).catch(() => {});
     await e.eval('play(); G.Coop.lateEnter(); 1');
     await e.until('G.Coop.lateInfo && G.Coop.lateInfo.w', 20000).catch(() => {});

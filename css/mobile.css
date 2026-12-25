@@ -834,7 +834,7 @@ html.m #inv-ui .ivc .ivt-en { font-size: max(11px, calc(var(--u) * 12.5)); }
 html.m #inv-ui .ivc .ivt-set { font-size: max(11px, calc(var(--u) * 12)); line-height: 1.35; }
 html.m #inv-ui .ivc .ivt-main { font-size: max(11.5px, calc(var(--u) * 14)); font-weight: 700; border-bottom-color: var(--gl-r); }
 html.m #inv-ui .ivc-price { padding-top: calc(var(--u) * 6); font-size: calc(var(--u) * 13); border-top: 1px solid var(--gl-r); } html.m #inv-ui .ivc-price b { font-size: calc(var(--u) * 16); font-weight: 600; }
-html.m #inv-ui .ivc-cmp { padding-top: 3px; font-size: max(11px, calc(var(--u) * 11.5)); border-top-color: var(--gl-r); }
+html.m #inv-ui .ivc-cmp { padding-top: 3px; font-size: max(11px, calc(var(--u) * 11.5)); border-top-color: var(--gl-r); } html.m #inv-ui .ivc-b > .ivc-cmp { padding: 0 0 2px; border: 0; line-height: 1.3; }
 html.m #inv-ui .ivc-act { flex: none; display: flex; gap: calc(var(--u) * 7); margin-top: auto; padding-top: calc(var(--u) * 4); }
 html.m #inv-ui .ivc-act .btn { flex: 1 0 auto; min-width: 0; white-space: nowrap; min-height: max(36px, calc(var(--u) * 38)); padding: 0 calc(var(--u) * 8); border: 0; border-radius: 6px; font-size: max(12px, calc(var(--u) * 13.5)); font-weight: 600; letter-spacing: .02em; color: #f4ecdc; text-shadow: none; background: var(--gl-b); box-shadow: var(--gl-be); }
 html.m #inv-ui .ivc-act .btn { position: relative; } html.m #inv-ui .ivc-act .btn::before { content: ''; position: absolute; inset: -5px 0; } /* (a press a little above and below it is its own) */

@@ -1,0 +1,80 @@
+/* What only the choosing screens have (js/nuipick.js); the cards themselves are shared: css/nui.css */
+/* numbers on a card: what a transmutation gives, a skill */
+.nu .np-curse { --ra: #26141a; --rb: #4c1a26; --rc: #C64A58; --rl: 92,28,40; --rg: 198,74,88; }
+.nu .nu-card .np-shot.nu-card-art { display: grid; place-items: center; place-content: center; width: 100%; height: calc(118*var(--u)); margin: calc(14*var(--u)) 0 calc(16*var(--u)); }
+.nu .nu-card.on .np-shot.nu-card-art { height: calc(160*var(--u)); margin: calc(20*var(--u)) 0 calc(20*var(--u)); }
+.nu .nu-cards.tall .nu-card.on .np-shot.nu-card-art { width: 100%; height: calc(118*var(--u)); margin: calc(14*var(--u)) 0 calc(16*var(--u)); }
+.nu .np-shot > canvas { transition: transform .15s ease-out; filter: drop-shadow(0 8px 10px rgba(0,0,0,.55)); }
+.nu .nu-card.on .np-shot > canvas { transform: scale(1.3); }
+.nu .nu-cards.tall .nu-card.on .np-shot > canvas { transform: scale(1.1); }
+.nu .np-thing { display: block; }
+.nu .np-thing > svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 8px 10px rgba(0,0,0,.55)); }
+.nu .nu-cell.np-wide { width: calc(116*var(--u)); } .nu .np-wide > .nu-cell-i { inset: 0; display: grid; place-items: center; }
+.nu .np-num .nu-desc { margin-top: calc(8*var(--u)); font: 700 var(--f16)/calc(26*var(--u)) var(--nu); }
+.nu .np-num .nu-kv { gap: calc(8*var(--u)); min-height: calc(28*var(--u)); line-height: calc(28*var(--u)); }
+.nu .np-num .nu-kv > b { font-size: var(--f20); line-height: calc(28*var(--u)); }
+.nu .np-num .nu-kv-d { min-width: 0; font-size: var(--f16); line-height: calc(28*var(--u)); }
+.nu .np-num .nu-kv-d:empty { display: none; }
+.nu .np-num .nu-name > small { margin-left: calc(10*var(--u)); font: 600 var(--f16)/calc(24*var(--u)) var(--nu); color: var(--ash); letter-spacing: 0; }
+.nu .nu-card .np-say { display: block; margin-top: calc(6*var(--u)); font: 700 var(--f16)/calc(24*var(--u)) var(--nu); }
+.nu .nu-card:not(.np-num) .np-say { margin-top: calc(4*var(--u)); font: 700 var(--f20)/calc(32*var(--u)) var(--nu); }
+.nu .nu-card .np-say > b:not(.cd-n) { margin-right: calc(8*var(--u)); color: var(--lamp2); }
+.nu .nu-card .np-say.dim { color: var(--ash); font-weight: 500; }
+.nu .nu-card .np-say.ench { word-break: keep-all; } .nu .nu-card .nu-main { --mv: max(18px, calc(26*var(--u))); height: auto; white-space: normal; word-break: keep-all; margin: calc(2*var(--u)) 0 calc(4*var(--u)); } .nu .nu-card .nu-main-d { display: none; }
+.nu .nu-card .nu-main > b { font: 700 var(--f20)/calc(32*var(--u)) var(--nu); } .nu .nu-card .nu-mv { margin-left: calc(8*var(--u)); font: 700 var(--mv)/calc(32*var(--u)) var(--nu); }
+.nu .nu-card .np-say.ench { margin-top: calc(2*var(--u)); color: #D9C2F2; }
+.nu .nu-card .np-d { display: block; }
+.nu .nu-card .np-kv { display: block; margin-top: calc(8*var(--u)); }
+.nu .nu-card .np-aug { display: flex; flex-wrap: wrap; gap: calc(6*var(--u)); margin-top: calc(10*var(--u)); }
+/* named squares in a line: the materials, the 秘伝 held or to come */
+.nu .np-mats { display: flex; flex-wrap: wrap; gap: calc(10*var(--u)) calc(34*var(--u)); margin-top: calc(10*var(--u)); }
+.nu .np-mats > span { display: flex; align-items: center; gap: calc(12*var(--u)); }
+.nu .np-mats > span > b { font: 700 var(--f20)/calc(28*var(--u)) var(--nu); }
+/* the 秘伝: two wide cards in the class's colour, standing before the scroll */
+.nu .np-cc .nu-card { --rl: inherit; --rg: inherit; --rc: inherit; }
+.nu .nu-cards.np-two { --cw: 330; --cg: 56; }
+.nu .np-warn { position: absolute; left: 0; right: 0; top: calc(800*var(--u)); text-align: center; font: 500 var(--f16)/calc(24*var(--u)) var(--nu); color: var(--ash); }
+.nu.tome > .nu-veil.live { background: linear-gradient(180deg, rgba(6,5,5,.8), rgba(6,5,5,.12) 20%, rgba(6,5,5,.06) 55%, rgba(6,5,5,.72) 78%, rgba(6,5,5,.92)); }
+#screens > .screen.nu-scr.live.tome { background: none; }
+/* one for one of those held: the new one at the left, an arrow, those held */
+.nu .nu-card.np-new { cursor: default; width: calc(330*var(--u)); margin-right: calc(26*var(--u)); margin-left: 0; }
+.nu .nu-card.np-new > .nu-card-ft { color: var(--lamp2); font-weight: 700; }
+.nu .np-to { align-self: center; flex: none; width: calc(30*var(--u)); height: calc(64*var(--u)); margin-right: calc(26*var(--u)); color: var(--bone); }
+.nu .np-to svg { width: 100%; height: 100%; }
+.nu .nu-cards.np-swap { --cg: 24; }
+.nu .nu-cards.np-swap.four { --cw: 262; --cg: 16; } .nu .np-swap.four .nu-card:not(.np-new) { padding-left: calc(20*var(--u)); padding-right: calc(16*var(--u)); } .nu .np-swap.four .nu-name > small { margin-left: calc(6*var(--u)); }
+.nu .nu-cards.np-swap > .nu-card.np-new { margin-right: calc(8*var(--u)); }
+.nu .nu-cards.np-swap > .np-to { margin-right: calc(8*var(--u)); }
+/* the posters: paper on the dark, nailed up, sealed when chosen */
+.nu .nu-cards.np-post { --cw: 300; --cg: 48; }
+.nu .np-bty { padding: calc(18*var(--u)) calc(26*var(--u)) calc(22*var(--u)); color: #2A1C0E; }
+.nu .np-bty > .nu-card-bg, .nu .np-bty.on > .nu-card-bg { border: 0; background: radial-gradient(120% 90% at 50% 40%, rgba(255,240,205,.16), transparent 60%), radial-gradient(90% 60% at 100% 100%, rgba(58,34,12,.5), transparent 70%), radial-gradient(70% 50% at 0 0, rgba(70,42,16,.42), transparent 70%), linear-gradient(176deg, #B99E70, #A78A5C 52%, #8B6F45); clip-path: polygon(0 1%, 7% 0, 16% 1.2%, 31% .2%, 48% 1.1%, 66% 0, 82% 1.3%, 100% .3%, 99.2% 14%, 100% 31%, 98.8% 50%, 100% 69%, 99% 86%, 100% 98.6%, 88% 100%, 73% 98.8%, 57% 100%, 40% 98.7%, 22% 100%, 9% 98.8%, 0 99.7%, 1% 82%, 0 64%, 1.2% 45%, 0 27%, .9% 12%); }
+.nu .np-bty > .nu-card-bg::before { opacity: 1; mix-blend-mode: multiply; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='480'%3E%3Cfilter id='p' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.011 .016' numOctaves='5' seed='8'/%3E%3CfeColorMatrix values='0 0 0 0 .34 0 0 0 0 .22 0 0 0 0 .1 1.15 0 0 0 -.44'/%3E%3C/filter%3E%3Cfilter id='q' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55 .7' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .2 0 0 0 0 .1 .9 0 0 0 -.36'/%3E%3C/filter%3E%3Crect width='360' height='480' filter='url(%23p)'/%3E%3Crect width='360' height='480' filter='url(%23q)'/%3E%3C/svg%3E") center / 100% 100%; }
+.nu .np-bty:nth-child(2) > .nu-card-bg::before { transform: scaleX(-1); } .nu .np-bty:nth-child(3) > .nu-card-bg::before { transform: rotate(180deg); }
+.nu .np-bty > .nu-card-bg::after { inset: calc(12*var(--u)); border: 1px solid rgba(52,30,10,.5); -webkit-mask: none; mask: none; }
+.nu .np-bty:hover:not(.on) > .nu-card-bg::before, .nu .np-bty.on > .nu-card-bg::before { opacity: 1; }
+.nu .np-bty:hover:not(.on) > .nu-card-bg { filter: brightness(1.08); }
+.nu .np-bty.on > .nu-card-bg { filter: brightness(1.14); }
+.nu .np-post > .nu-card.on { width: calc(var(--cw) * var(--u)); margin-top: 0; transform: translateY(calc(-14*var(--u))); }
+.nu .np-bty > kbd.nu-key { left: calc(24*var(--u)); top: calc(24*var(--u)); background: none; border-color: rgba(42,28,14,.6); color: #2A1C0E; }
+.nu .np-pin { position: absolute; left: 50%; top: calc(-6*var(--u)); width: calc(18*var(--u)); height: calc(18*var(--u)); margin-left: calc(-9*var(--u)); border-radius: 50%; background: radial-gradient(circle at 38% 32%, #D9CFBE, #6E665A 46%, #1D1A16 78%); box-shadow: 0 calc(5*var(--u)) calc(8*var(--u)) rgba(0,0,0,.6); }
+.nu .np-sheet { position: relative; display: block; text-align: center; font: 800 var(--f30)/calc(42*var(--u)) var(--mi); letter-spacing: .3em; text-indent: .3em; }
+.nu .np-pic { position: relative; display: block; width: calc(132*var(--u)); height: calc(132*var(--u)); margin: calc(10*var(--u)) auto calc(14*var(--u)); color: #2E1D0D; }
+.nu .np-bty .nu-kind > b { color: #7A1420; }
+.nu .np-bty.t0 .nu-kind > b { color: #4A3A22; }
+.nu .np-bty .nu-name, .nu .np-post .nu-card.on .nu-name { font-size: var(--f22); line-height: calc(32*var(--u)); letter-spacing: .02em; }
+.nu .np-bty .nu-desc { margin-top: calc(6*var(--u)); font-size: var(--f16); line-height: calc(24*var(--u)); color: #4A3820; }
+.nu .np-bty .nu-card-ft { gap: calc(8*var(--u)); margin-top: auto; padding-top: calc(12*var(--u)); color: #4A3820; }
+.nu .np-bty .nu-card-ft::before { content: ""; position: absolute; left: 0; right: 0; top: calc(4*var(--u)); height: 1px; background: rgba(52,30,10,.45); }
+.nu .np-bty .nu-card-ft > small { font: 700 var(--f16)/calc(24*var(--u)) var(--nu); }
+.nu .np-bty .nu-card-ft > .nu-ei { width: calc(22*var(--u)); height: calc(22*var(--u)); }
+.nu .np-bty .nu-card-ft > b { color: #2A1C0E; }
+.nu .np-seal { position: absolute; right: calc(-10*var(--u)); bottom: calc(42*var(--u)); padding: calc(4*var(--u)) calc(12*var(--u)) calc(6*var(--u)); border: calc(4*var(--u)) solid #A3172A; color: #A3172A; font: 800 var(--f30)/calc(36*var(--u)) var(--mi); letter-spacing: .1em; transform: rotate(-11deg) scale(1.7); opacity: 0; transition: transform .14s cubic-bezier(.3,0,.6,1), opacity .08s linear; pointer-events: none; }
+.nu .np-bty.on .np-seal { opacity: .92; transform: rotate(-11deg); }
+/* the short list: the rooms' rows were drawn as .choice, and still carry the name */
+.nu .choice.nu-row, .nu .choice.nu-row:hover { gap: calc(18*var(--u)); padding: calc(9*var(--u)) calc(14*var(--u)) calc(10*var(--u)) calc(12*var(--u)); border: 0; border-bottom: 1px solid var(--hair); border-radius: 0; background: none; box-shadow: none; filter: none; opacity: 1; transform: none; transition: none; }
+.nu .choice.nu-row > .ci { font-size: calc(30*var(--u)); line-height: calc(40*var(--u)); text-align: center; }
+.nu .choice.nu-row:not(.off):hover > .nu-lamp { opacity: 1; }
+.nu .choice.nu-row:not(.off):hover::after { opacity: 0; }
+.nu .nu-btn.choice-aside, .nu .nu-btn.choice-aside:hover { width: auto; height: calc(32*var(--u)); min-width: calc(32*var(--u)); justify-content: center; font-size: var(--f20); background: none; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; box-shadow: none; }
+.nu .nu-ask .nu-say { font-size: var(--f16) !important; }

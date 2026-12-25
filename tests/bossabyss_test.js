@@ -20,6 +20,7 @@
 //     one by one in its deep form, fought for SEC seconds (default 20): met, no errors, never off the tiles nor sunk, its hit spheres on
 //     its body, a blade reaches it, it can be killed
 const path = require('path');
+const CXQ = require('./nu_codex.js');
 const { serve, launch, sleep } = require('./coop/cdp');
 const ROOT = path.resolve(__dirname, '..');
 const PORT = +process.env.COOP_PORT || 9874;
@@ -272,12 +273,11 @@ window.addEventListener('error', (e) => T._errs.push(String(e.message).slice(0, 
           notEntry: drawn.filter((id) => !ents.some((e) => e.abyss === id)),
           // (each its own name: none the same as another entry's or a guardian's own, none 深淵の深淵の…)
           names: ents.map((e) => e.name).filter((nm, i, L) => L.indexOf(nm) !== i || G.BOSSES.some((b) => b.name === nm) || /深淵の深淵/.test(nm)) };
-        const tabEl = () => [...document.querySelectorAll('.cx-tab')].find((e) => e.dataset.t === 'boss');
+        ${CXQ}
         const view = () => {
-          GM.state = 'paused'; CX.open(() => {}); tabEl().click();
-          const items = [...document.querySelectorAll('#cx-grid .cx-item')].map((e) => e.querySelector('.cn').textContent);
-          return { items, count: +tabEl().querySelector('.cx-count').textContent, found: document.querySelector('.cx-found').textContent.replace(/\\s+/g, ' ').trim(),
-            sov: /真紅の王|虚無の化身/.test(document.querySelector('.codex').textContent), deep: items.filter((t) => ents.some((e) => e.name === t)), unk: items.filter((t) => t === '？？？').length };
+          GM.state = 'paused'; CX.open(() => {}); const tab = cxTab('boss'), items = cxAll(cxName);
+          return { items, count: +tab.querySelector('.nx-of').textContent, found: tab.querySelector('.nx-n').textContent.replace(/\\s+/g, ' ').trim(),
+            sov: /真紅の王|虚無の化身/.test(items.join()), deep: items.filter((t) => ents.some((e) => e.name === t)), unk: items.filter((t) => t === '？？？').length };
         };
         const c0 = S.records.clears, sov0 = [cb.sovereign, cb.sovereign2];
         try {
@@ -285,11 +285,11 @@ window.addEventListener('error', (e) => T._errs.push(String(e.message).slice(0, 
           S.records.clears = { hard: 1 }; r.open = view();
           cb.sovereign = 1; cb.sovereign2 = 1; r.old = view();
           // a met one opened: its deep model (BossAbyss.dress) under its own name
-          const nm = A.nameOf(drawn[0]), el = [...document.querySelectorAll('#cx-grid .cx-item')].find((e) => e.querySelector('.cn').textContent === nm);
+          const nm = A.nameOf(drawn[0]), el = cxFind(nm);
           const dr = A.dress, dressed = []; A.dress = function (m, id) { dressed.push(id); return dr.apply(this, arguments); };
           try { if (el) el.click(); await new Promise((ok) => setTimeout(ok, 400)); } finally { A.dress = dr; }
-          const d = document.getElementById('cx-detail');
-          r.detail = { clicked: !!el, name: (d.querySelector('.cd-name') || {}).textContent, canvas: !!d.querySelector('#cx-3d canvas'), where: /エクストラの最終エリア/.test(d.textContent), mech: /HP\\+\\d+%。/.test(d.textContent) && !/大きさ\\+0%/.test(d.textContent), dressed };
+          const d = document.getElementById('nx-detail');
+          r.detail = { clicked: !!el, name: (d.querySelector('.nx-name') || {}).textContent, canvas: !!d.querySelector('#cx-3d canvas'), where: /エクストラの最終エリア/.test(d.textContent), mech: /HP\\+\\d+%。/.test(d.textContent) && !/大きさ\\+0%/.test(d.textContent), dressed };
         } finally {
           S.records.clears = c0; if (sov0[0] === undefined) delete cb.sovereign; else cb.sovereign = sov0[0]; if (sov0[1] === undefined) delete cb.sovereign2; else cb.sovereign2 = sov0[1];
           CX.close(); G.ui.clearScreen(); GM.state = 'playing';

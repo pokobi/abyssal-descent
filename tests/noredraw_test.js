@@ -122,8 +122,13 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
     await run({ name: 'bag: the list of things not picked up', open: BAG, root: '#inv-ui .iv-screen', press: '#inv-ui [data-npt]', look: "!!document.querySelector('#inv-ui .iv-npl')", scroll: 'none' });
     await p.eval("G.Inv.setNoPick('valuable', 'v_bone', false); G.Inv.setNoPick('valuable', 'v_shard', false); 1");
     const at = (sel, i) => `(() => { const e = document.querySelectorAll(${JSON.stringify(sel)})[${i}], r = e.getBoundingClientRect(); return { e, x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`;
-    await redraw({ name: 'bag: the hover card drawn again', open: BAG + `; { const a = ${at('#inv-ui .iv-wbox .iv-as', 0)}; a.e.dispatchEvent(new MouseEvent('mousemove', { clientX: a.x, clientY: a.y, bubbles: true })); } 1`, root: '.iv-tip',
-      act: `{ const a = ${at('#inv-ui .iv-wbox .iv-as', 1)}; a.e.dispatchEvent(new MouseEvent('mousemove', { clientX: a.x, clientY: a.y, bubbles: true })); } 1`, keep: '.ivt-h', look: T('.iv-tip .ivt-h') });
+    // pointed at one thing, then at another: the words at the left change; the cells, their pictures and the weapons' stills stay the same nodes
+    const over = (sel, i) => `{ const a = ${at(sel, i)}; for (const t of ['mouseenter', 'mousemove']) a.e.dispatchEvent(new MouseEvent(t, { clientX: a.x, clientY: a.y, bubbles: t === 'mousemove' })); } 1`;
+    const NM = T('#inv-ui .iv-card .ivc-nm'), CELL = '#inv-ui .iv-grid[data-grid="bag"] .iv-it';
+    await redraw({ name: 'bag: another thing pointed at', open: BAG + '; ' + over(CELL, 0), root: '#inv-ui .iv-screen', act: over(CELL, 1), keep: '.iv-grid[data-grid="bag"] .iv-it .iv-ic, .iv-grid[data-grid="bag"] .iv-it .ib-ic', look: NM });
+    await redraw({ name: 'bag: a weapon pointed at', open: BAG + '; ' + over(CELL, 0), root: '#inv-ui .iv-screen', act: over('#inv-ui .iv-wbox[data-wslot]', 0), keep: '.iv-wbox canvas.bv-gun', look: NM });
+    await redraw({ name: 'bag: a skill pointed at', open: BAG + '; ' + over(CELL, 0), root: '#inv-ui .iv-screen', act: over('#inv-ui .iv-sk[data-sk]', 1), keep: '.iv-wbox canvas.bv-gun', look: NM });
+    await redraw({ name: 'looting: a thing in the box pointed at', open: TALL + '; ' + over('#inv-ui .iv-contbody .iv-it', 0), root: '#inv-ui .iv-screen', act: over('#inv-ui .iv-contbody .iv-it', 1), keep: '.iv-contbody .iv-it', look: NM });
     await redraw({ name: 'bag: the menu opened on another thing', open: BAG + `; { const a = ${at('#inv-ui .iv-grid[data-grid="bag"] .iv-it', 0)}; a.e.dispatchEvent(new PointerEvent('pointerdown', { button: 2, buttons: 2, clientX: a.x, clientY: a.y, bubbles: true })); } 1`, root: '.iv-menu',
       act: `{ const a = ${at('#inv-ui .iv-grid[data-grid="bag"] .iv-it', 1)}; a.e.dispatchEvent(new PointerEvent('pointerdown', { button: 2, buttons: 2, clientX: a.x, clientY: a.y, bubbles: true })); } 1`, keep: '[data-i="0"]', look: "document.querySelector('.iv-menu').style.left + ',' + document.querySelector('.iv-menu').style.top" });
     // the status tab scrolled, then the screen drawn again by a change in the bag (a pickup): the pane, its nodes and its scroll stay
@@ -144,56 +149,70 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
     await p.eval('G.InvUI.close(); play(); 1'); await sleep(800); await p.eval('play()');
 
     // ---- the HUD's flask tile (js/ui.js): a draught gone changes its count and marks, the tile and its marks stay the same nodes
-    await redraw({ name: 'the flask tile after a draught', open: "play(); G.player.flask = G.Flask.max(); 1", root: '#item-row', act: 'G.player.flask = G.Flask.max() - 1; 1', keep: '.ab.flask .fl-glass svg', look: T('#item-row .ab.flask .cnt') });
+    await redraw({ name: 'the flask tile after a draught', open: "play(); G.player.flask = G.Flask.max(); 1", root: '#hud', act: 'G.player.flask = G.Flask.max() - 1; 1', keep: '.ab.flask .fl-glass svg', look: T('#hud .ab.flask .cnt') });
+    // ---- the HUD of the PC's new look (js/nuihud.js): what changes is written into the parts that stand there, a skill's picture, the gun's, the mate's row stay the same nodes
+    await redraw({ name: 'hud: a skill waiting', open: "play(); for (const k of G.player.skills) if (k) k.cd = 0; 1", root: '#hud', act: "{ const k = G.player.skills.find((x) => x); k.cd = k.maxCd * 0.5; } 1", keep: '#ability-row .ab .ic svg', look: T('#ability-row .ab .cdt') });
+    await redraw({ name: 'hud: a round fired', open: "play(); if (G.player.weapon) G.player.weapon.mag = 20; 1", root: '#hud', act: 'if (G.player.weapon) G.player.weapon.mag = 11; 1', keep: '.nh-sil svg, .nh-sil canvas, .nh-sil img', look: T('#hud #ammo') });
+    await redraw({ name: 'hud: health lost', open: 'play(); G.player.hp = G.player.stats.maxHp; 1', root: '#hud', act: 'G.player.hp = G.player.stats.maxHp * 0.5; 1', keep: '#hp-fill', look: T('#hp-text') });
+    await redraw({ name: 'hud: the guardian\'s bar', open: "play(); G.ui.bossBar({ lv: 8, name: '鉱滓の王', title: '', hp: 90, max: 100 }); 1", root: '#hud', act: "G.ui.bossBar({ lv: 8, name: '鉱滓の王', title: '', hp: 40, max: 100, phase: '冷え固まり' }); 1", keep: '#boss-fill', look: "document.querySelector('#boss-phase').textContent + document.querySelector('#boss-fill').style.cssText" });
+    await p.eval('G.ui.bossBar(null); 1');
     // ---- the menus of the game
     await redraw({ name: 'pause drawn again', open: "play(); G.game.state = 'paused'; G.ui.pause(); 1", act: 'G.ui.pause(); 1', keep: '#p-resume' });
     // the title with a run put aside (a record of record 3 made for it, taken away after): its 続きから stays the same node
     await redraw({ name: 'title with 続きから drawn again', open: "play(); window.__hs = G.save.data.settings.hallSlot; localStorage.setItem(G.game.runKey(3), JSON.stringify({ v: 1, t: Date.now(), seed: 1, area: 4, kind: 'combat', route: [], run: { diff: { id: 'normal', lv: 0 } }, cls: G.player.cls })); G.save.data.settings.hallSlot = 3; G.ui.title(); 1", act: 'G.ui.title(); 1', keep: '#t-cont' });
     await p.eval("G.game.clearRun(3); G.save.data.settings.hallSlot = window.__hs; play(); 1");
-    await run({ name: 'settings tab', open: "play(); G.game.state = 'paused'; G.ui.settings(() => G.ui.pause()); 1", press: '.set-tab', pick: "!e.classList.contains('on')", look: T('.set-tab.on') });
+    await run({ name: 'settings tab', open: "play(); G.game.state = 'paused'; G.ui.settings(() => G.ui.pause()); 1", press: '.nz-m', pick: "!e.classList.contains('on')", look: T('.nz-m.on') });
     await run({ name: 'key settings slot', open: "play(); G.game.state = 'paused'; G.ui.keyConfig(() => G.ui.pause()); 1", press: '.kc-btn', look: T('.kc-btn.wait') });
     await p.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', code: 'Escape', key: 'Escape', windowsVirtualKeyCode: 27 }); await p.send('Input.dispatchKeyEvent', { type: 'keyUp', code: 'Escape', key: 'Escape', windowsVirtualKeyCode: 27 });
-    await run({ name: 'key settings reset', open: '', press: '#kc-reset', look: "G.save.data.settings.keys ? Object.keys(G.save.data.settings.keys).length : -1", scroll: 'end' });
-    await run({ name: 'a choice asked again', open: "play(); G.game.state = 'modal'; window.__ch = (n) => G.ui.choice('テスト', '回 ' + n, [{ icon: '1', label: '押す ' + n, onPick: () => __ch(n + 1) }, { icon: '2', label: '別', onPick: () => {} }], () => {}); __ch(0); 1", press: '.choice', look: T('.choice b') });
+    await run({ name: 'key settings reset asks', open: '', press: '#kc-reset', look: "!!document.querySelector('#kc-yes')", scroll: 'end', gone: true });
+    await p.eval("G.save.data.settings.keys = { ping: ['KeyP', null] }; 1");
+    await run({ name: 'key settings reset', open: '', press: '#kc-yes', look: "G.save.data.settings.keys ? Object.keys(G.save.data.settings.keys).length : -1", scroll: 'end', gone: true });
+    await run({ name: 'a choice: a line chosen', open: "play(); G.game.state = 'modal'; G.ui.choice('テスト', '', [{ icon: '1', label: '一', onPick() {} }, { icon: '2', label: '二', onPick() {} }], () => {}); 1", press: '.choice', look: "document.querySelectorAll('.choice.on').length" });
+    await run({ name: 'a choice asked again', open: "play(); G.game.state = 'modal'; window.__ch = (n) => G.ui.choice('テスト', '回 ' + n, [{ icon: '1', label: '押す ' + n, onPick: () => __ch(n + 1) }, { icon: '2', label: '別', onPick: () => {} }], () => {}); __ch(0); document.querySelector('.choice').click(); 1", press: '.choice', look: T('.choice b') });
     // ---- a skill coming with every slot full (game.js GM.skillSwap): the choice asked again for another skill is the same screen, its
     // buttons the same nodes, the new skill's card brought up to date
     const SKS = "G.SKILLS.filter((s) => !s.ult && !s.mythic).map((s) => s.id)";
     await redraw({ name: 'a skill choice asked again', open: `play(); { const P = G.player, ids = ${SKS}; for (let i = 1; i < 5; i++) P.skills[i] = G.abilities.makeSlot(ids[i]); G.game.skillSwap(ids[6], { trade: true }); } 1`,
-      act: `G.game.skillSwap(${SKS}[7], { trade: true }); 1`, keep: '#c-cancel', look: T('.skp-new .nm') });
+      act: `G.game.skillSwap(${SKS}[7], { trade: true }); 1`, keep: '#c-cancel', look: T(':is(.skp-new .nm, .np-new .nu-name)') });
     await p.eval('play(); 1');
     // ---- the boon pick: a reroll
-    await run({ name: 'boon pick reroll', open: "play(); G.game.run.coins = 99999; G.game.offerBuffs(false); 1", press: '#bs-reroll', look: T('.card .c-name'), after: 400 });
+    await run({ name: 'boon pick reroll', open: "play(); G.game.run.coins = 99999; G.game.offerBuffs(false); 1", press: '#bs-reroll', look: T(':is(.card .c-name, .nu-card .nu-name)'), after: 400 });
     // ---- the workshop and the counters of a run
     await p.eval("for (const d of G.ARMOR.filter((x) => x.rarity === 'rare' && !x.mythic).slice(0, 2)) G.Inv.give(G.player, 'armor', d.id, 1); 1");
-    await run({ name: 'workshop slot', open: "play(); G.game.run.coins = 99999; G.Forge.open('ench'); 1", press: '.fg-slots [data-slot]', look: T('.fg-slot.on') });
-    await run({ name: 'workshop re-roll', open: '', press: '#fg-roll', look: "document.querySelectorAll('[data-cand]').length", gone: true });
-    await run({ name: 'workshop keep as it was', open: '', press: '[data-cand="-1"]', look: "document.querySelectorAll('[data-cand]').length", gone: true });
-    await run({ name: 'workshop repair tab', open: '', press: '.pw-tab', pick: "!e.classList.contains('on')", look: T('.fg-tabs .pw-tab.on') });
-    await run({ name: 'pawn counter tab', open: "play(); G.Pawn.tab = 'all'; G.Pawn.open(); 1", press: '.pw-tab', pick: "!e.classList.contains('on') && !e.classList.contains('none')", look: T('.pw-tab.on') });
+    await run({ name: 'workshop slot', open: "play(); G.game.run.coins = 99999; G.Forge.open('ench'); 1", press: '#screens [data-slot]', pick: "!e.classList.contains('on')", look: T('[data-slot].on') });
+    await run({ name: 'workshop re-roll', open: "document.querySelector('#screens [data-slot=\"0\"]').click(); 1", press: '#fg-roll', look: "document.querySelectorAll('[data-cand]').length", gone: true });
+    await run({ name: 'workshop candidate chosen', open: '', press: '[data-cand="-1"]', look: T('.ns-cand.on') }); await run({ name: 'workshop keep as it was', open: '', press: '[data-cand="-1"]', look: "document.querySelectorAll('[data-cand]').length", gone: true });
+    await run({ name: 'workshop repair tab', open: '', press: '.ns-top [data-tab]', pick: "!e.classList.contains('on')", look: T('.ns-top .on') });
+    await run({ name: 'pawn counter tab', open: "play(); G.Pawn.tab = 'all'; G.Pawn.open(); 1", press: '.ns-kinds [data-tab]', pick: "!e.classList.contains('on') && !e.classList.contains('none')", look: T('.ns-kinds .on') });
     // (four kinds of consumable, three of each in one cell: a row each)
-    const PWI = "play(); { const IV = G.Inv, P = G.player; P.bag.items = []; for (const c of Object.values(P.spec)) c.items = []; for (const d of G.ITEMS.filter((i) => i.cat !== 'grenade' && IV.maxStack(IV.make('item', i.id, 1)) === 3).slice(0, 4)) IV.put(P.bag, IV.make('item', d.id, 3)); } G.Pawn.tab = 'item'; G.Pawn.open(); ";
-    await run({ name: 'pawn counter sell', open: PWI + "1", press: '[data-s]', look: "G.game.run.coins" });
-    // (a sale draws again only its own row, the tabs' counts, the coins and the bulk button: the screen is not drawn again - its count of
-    // drawings stays - and the other rows are the same nodes with the same words and buttons (its icons drawn as pictures meanwhile not counted); all of one sold, its row goes and the tab's count with it)
-    const PWM = "{ const TX = (e) => e.textContent.replace(/\\p{Extended_Pictographic}|\\uFE0F/gu, ''), s = document.querySelector('#screens > .screen'); window.__pwr = { gen: s._gen, rows: [...s.querySelectorAll('.pw-row')].map((e) => [e, TX(e), [...e.querySelectorAll('button')]]) }; window.TX = TX; } 1";
+    const PWI = "play(); { const IV = G.Inv, P = G.player; P.bag.items = []; for (const c of Object.values(P.spec)) c.items = []; for (const d of G.ITEMS.filter((i) => i.cat !== 'grenade' && IV.maxStack(IV.make('item', i.id, 1)) === 3).slice(0, 4)) IV.put(P.bag, IV.make('item', d.id, 3)); } G.Pawn.tab = 'item'; G.Pawn.open(); ", PWO = "document.querySelector('.ns-it:not(.far)').click(); ";
+    await run({ name: 'pawn counter: a thing chosen', open: PWI + "1", press: '.ns-it:not(.far)', look: T('.ns-card .nt-nm') });
+    await run({ name: 'pawn counter sell', open: PWI + PWO + "1", press: '[data-act="sell"]', look: "G.game.run.coins" });
+    // (a sale changes only the thing sold, the counts, the coins and the card: everything else is the same nodes with the same words; all of
+    // one sold, it goes and the kind's count with it)
+    const PWM = "{ const TX = (e) => e.textContent.replace(/\\p{Extended_Pictographic}|\\uFE0F|[\\uE000-\\uF8FF]/gu, ''), s = document.querySelector('#screens > .screen'); window.__pwr = { rows: [...s.querySelectorAll('.ns-it, .ns-hw, .ns-sk')].map((e) => [e, TX(e), e.classList.contains('on')]) }; window.TX = TX; } 1";
     const PWC = async (name, gone) => {
-      const r = await J(`const s = document.querySelector('#screens > .screen'), R = __pwr.rows, b = R.find(([e]) => e.contains(__nr.b) || !e.isConnected); return { gen: s._gen === __pwr.gen, others: R.filter(([e]) => !b || e !== b[0]).every(([e, h, bs]) => e.isConnected && TX(e) === h && bs.every((x) => e.contains(x))), n: R.length, row: !!b && (${gone ? '!b[0].isConnected' : 'b[0].isConnected && TX(b[0]) !== b[1]'}), tab: document.querySelector('.pw-tab.on small').textContent };`);
-      check(r.gen && r.others && r.row, `${name}: the screen not drawn again (${r.gen}), the other ${r.n - 1} rows untouched (${r.others}), the sold one's row ${gone ? 'gone' : 'brought up to date'} (${r.row}), the tab's count ${r.tab}`);
+      const r = await J(`const s = document.querySelector('#screens > .screen'), R = __pwr.rows, b = R.find((r) => r[2]); return { gen: s === __nr.root, others: R.filter((r) => r !== b).every(([e, h]) => e.isConnected && TX(e) === h), n: R.length, row: !!b && (${gone ? '!b[0].isConnected' : 'b[0].isConnected && TX(b[0]) !== b[1]'}), tab: document.querySelector('.ns-kinds .on b').textContent };`);
+      check(r.gen && r.others && r.row, `${name}: the same screen (${r.gen}), the other ${r.n - 1} untouched (${r.others}), the one sold ${gone ? 'gone' : 'brought up to date'} (${r.row}), the tab's count ${r.tab}`);
       rows.push([name + ' (its row alone)', r.gen && r.others && r.row ? 'ok' : 'NG', '']);
     };
-    await run({ name: 'pawn counter sell one', open: PWI + PWM, press: '[data-s]', look: "G.game.run.coins + '|' + document.querySelector('.pw-head .coinbox b').textContent" });
+    await run({ name: 'pawn counter sell one', open: PWI + PWO + PWM, press: '[data-act="sell"]', look: "G.game.run.coins + '|' + document.querySelector('.ns-act').textContent" });
     await PWC('pawn counter sell one');
-    await run({ name: 'pawn counter sell all of one', open: PWM, press: '[data-a]', look: "G.game.run.coins + '|' + document.querySelector('.pw-tab.on small').textContent", gone: true });
+    await run({ name: 'pawn counter sell all of one', open: PWM, press: '[data-act="all"]', look: "G.game.run.coins + '|' + document.querySelector('.ns-kinds .on b').textContent", gone: true });
     await PWC('pawn counter sell all of one', true);
     await p.eval("play(); window.__T = { of: (list, rar, n) => list.filter((d) => d.rarity === rar && !d.mythic).slice(0, n) }; for (const d of __T.of(G.ARMOR, 'common', 2)) { G.Inv.give(G.player, 'armor', d.id, 1); G.Inv.give(G.player, 'armor', d.id, 1); } 1");
-    await run({ name: 'transmutation pick', open: "play(); G.Areas.useAlchemy(); 1", press: '.alch-item', pick: "!/dim/.test(e.className)", look: "document.querySelectorAll('.alch-slot.filled').length" });
-    await run({ name: 'transmutation tab', open: '', press: '.alch-tabs .pw-tab', pick: "!e.classList.contains('on') && !e.classList.contains('none')", look: T('.alch-tabs .pw-tab.on'), top0: true });
-    await run({ name: 'codex item', open: "play(); G.game.state = 'paused'; G.codex.open(() => G.ui.pause()); 1", press: '.cx-item', pick: "!e.classList.contains('sel')", look: T('#cx-detail .cd-name') });
-    await run({ name: 'codex tab', open: '', press: '.cx-tab', pick: "!e.classList.contains('on') && !e.classList.contains('cx-off')", look: T('.cx-tab.on'), top0: true });
-    await run({ name: 'codex group', open: '', press: '.cx-grp', pick: "!e.classList.contains('on')", look: T('.cx-grp.on'), top0: true });
-    await run({ name: 'merit table buy', open: "play(); G.save.data.meta.got = (G.save.data.meta.got || 0) + 50000; G.Meta.openTable(() => play()); 1", press: '[data-buy]', pick: "!!e.closest('.mt-card').querySelector('.mt-pips')", look: T('.mt-purse b') });
-    await run({ name: 'class branch tab', open: "play(); G.Meta.openClass('assault', () => play()); 1", press: '.mc-tab', pick: "!e.classList.contains('on')", look: T('.mc-tab.on') });
-    await run({ name: 'class branch buy', open: '', press: '[data-g]', look: T('.mt-purse b') });
+    await run({ name: 'transmutation pick', open: "play(); G.Areas.useAlchemy(); 1", press: '.ns-tile', pick: "!/off/.test(e.className)", look: "document.querySelectorAll('.ns-mat:not(.none)').length" });
+    await run({ name: 'transmutation tab', open: '', press: '.ns-kinds [data-tab]', pick: "!e.classList.contains('on') && !e.classList.contains('none')", look: T('.ns-kinds .on'), top0: true });
+    await run({ name: 'workbench: another weapon', open: "play(); G.Dur.bench(); 1", press: '.ns-bw', pick: "!e.classList.contains('on')", look: T('.ns-card .nt-nm') });
+    await run({ name: 'skill levels: another skill', open: "play(); G.game.run.coins = 99999; G.game.useWorkshop('tome'); 1", press: '.ns-lift', pick: "!e.classList.contains('on')", look: T('.ns-lc .nt-nm') });
+    await run({ name: 'skill levels: raised', open: '', press: '.ns-act [data-act="go"]', look: "G.game.run.coins" });
+    await run({ name: 'codex item', open: "play(); G.game.state = 'paused'; G.codex.open(() => G.ui.pause()); 1", press: '.nx-it', pick: "!e.classList.contains('on')", look: T('#nx-detail .nx-name') });
+    await run({ name: 'codex page', open: '', press: '.nx-pg', pick: '!e.disabled', look: T('.nx-pn'), scroll: 'none' });
+    await run({ name: 'codex tab', open: '', press: '.nx-tab', pick: "!e.classList.contains('on') && !e.classList.contains('none')", look: T('.nx-tab.on'), top0: true });
+    await run({ name: 'codex: the records', open: '', press: '.nx-tab[data-t="rec"]', look: T('.nx-tab.on'), top0: true });
+    await run({ name: 'merit table buy', open: "play(); G.save.data.meta.got = (G.save.data.meta.got || 0) + 50000; G.Meta.openTable(() => play()); 1", press: '[data-buy]', pick: "!!e.closest('.nb-row')", look: T('.nb-page .nu-chip b') });
+    await run({ name: 'class branch tab', open: "play(); G.Meta.openClass('assault', () => play()); 1", press: '.nc-list .nu-row', pick: "!e.classList.contains('on')", look: T('.nc-list .nu-row.on b') });
+    await run({ name: 'class branch buy', open: '', press: '[data-g]', look: T('.nc-tree .nu-chip b') });
 
     // ---- the big clock of a survival fight (survclock.js): made once, its number written in place as the seconds go
     const SURV = "play(); G.enemies.clear(); { const GM = G.game; window.__sv0 = [GM.stage, GM.areaCleared]; GM.stage = 'combat'; GM.areaCleared = false; } { const GM = G.game, r = GM.arng, w = r.weighted; r.weighted = function (a) { if (!(Array.isArray(a) && a.includes('survive'))) return w.apply(r, arguments); r.weighted = w; w.apply(r, arguments); return 'survive'; }; try { GM.setupObjective(6); } finally { r.weighted = w; } GM.objective.t = 5; } 1";
@@ -205,18 +224,18 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.game.toLobby(); 1");
     await p.until('G.Lobby && G.Lobby.active && G.game.state === "playing"', 30000).catch(() => {});
     await sleep(800);
-    await run({ name: 'difficulty stele', open: "play(); G.Lobby.open('stele'); 1", press: '[data-d]', pick: "!e.closest('.on') && !e.classList.contains('on')", look: T('.ls-det') });
-    await run({ name: 'bench class', open: "play(); G.Lobby.open('armory'); 1", press: '.cls-item', pick: "!e.classList.contains('on')", look: T('.cls-item.on b') });
-    await run({ name: 'bench tab to the branches', open: '', press: '.hs-tab', pick: "!e.classList.contains('on')", look: T('.hs-tab.on') });
-    await run({ name: 'bench tab back to the classes', open: '', press: '.hs-tab', pick: "!e.classList.contains('on')", look: T('.hs-tab.on'), scroll: 'none' });
-    await run({ name: 'firing range power', open: "play(); G.Lobby.open('range'); 1", press: '[data-pow]', pick: "!e.classList.contains('on')", look: T('.hs-opt.on') });
-    await run({ name: 'firing range クールタイムなし', open: '', press: '[data-ncd]', pick: "!e.classList.contains('on')", look: "String(G.Lobby.range().nocd)" });
+    await run({ name: 'difficulty stele', open: "play(); G.Lobby.open('stele'); 1", press: '[data-d]', pick: "!e.closest('.on') && !e.classList.contains('on')", look: T('#nd-seen') });
+    await run({ name: 'bench class', open: "play(); G.Lobby.open('armory'); 1", press: '.nc-list .nu-row', pick: "!e.classList.contains('on')", look: T('.nc-list .nu-row.on b') });
+    await run({ name: 'bench tab to the branches', open: '', press: '.nc-tabs .nu-tab', pick: "!e.classList.contains('on')", look: T('.nc-tabs .nu-tab.on') });
+    await run({ name: 'bench tab back to the classes', open: '', press: '.nc-tabs .nu-tab', pick: "!e.classList.contains('on')", look: T('.nc-tabs .nu-tab.on'), scroll: 'none' });
+    await run({ name: 'firing range power', open: "play(); G.Lobby.open('range'); 1", press: '[data-pow]', pick: "!e.classList.contains('on')", look: T('.nl-pow.on') });
+    await run({ name: 'firing range クールタイムなし', open: '', press: '[data-sw=nocd]', look: "String(G.Lobby.range().nocd)" });
     // the rack (armory.js): a gun of the codex worn, a tab, a skill's slot chosen
-    await run({ name: 'rack a gun worn', open: "play(); G.Lobby.setRange({ nocd: false }); for (const o of G.WEAPONS.slice(0, 8)) G.save.data.codex.items[o.id] = 1; G.Lobby.open('rack'); 1", press: '.ar-c[data-a^="wput:"]', pick: "!e.classList.contains('on')", look: T('.ar-sl.on b') });
-    await run({ name: 'rack tab', open: '', press: '.ar-wrap .hs-tab', pick: "!e.classList.contains('on')", look: T('.ar-wrap .hs-tab.on'), top0: true });
+    await run({ name: 'rack a gun worn', open: "play(); G.Lobby.setRange({ nocd: false }); for (const o of G.WEAPONS.slice(0, 8)) G.save.data.codex.items[o.id] = 1; G.Lobby.open('rack'); 1", press: '#nk-grid .nx-it', pick: "!e.classList.contains('on') && !e.classList.contains('unmet')", look: T('.nk-w.on .nk-wn b') });
+    await run({ name: 'rack tab', open: '', press: '#nk-set .nk-k', pick: "!e.classList.contains('on')", look: T('.nk-at b') });
     await run({ name: 'rack back to the kit', open: '', press: '[data-a="reset"]', look: "String(G.Lobby.loaned)", scroll: 'none' });
-    await run({ name: 'guide list page', open: "play(); G.Lobby.open('training'); 1", press: '[data-a=list]', look: T('h2'), gone: true });
-    await run({ name: 'guide a page of the list', open: '', press: '[data-a=i1]', look: T('.gd-list li'), gone: true });
+    await run({ name: 'guide: another subject', open: "play(); G.Lobby.open('training'); 1", press: '.nz-tp', pick: "!e.classList.contains('on')", look: T('#nz-lines h3') });
+    await run({ name: 'guide: a third one, its lines', open: '', press: '.nz-tp[data-tp="3"]', look: T('#nz-lines li') });
     // the guide's card (guidecard.js): a goal's line done, the next goal - the card, its lines and its buttons the same nodes, written in place
     await redraw({ name: 'the guide card: a line done', open: "G.ui.clearScreen(); play(); G.Guide.restart(); 1", root: '#guide', act: 'G.Guide.state().s.turn = 9; 1', keep: '.gd-p', look: "document.querySelectorAll('#guide .gd-p.ok').length" });
     await redraw({ name: 'the guide card: the next goal', open: '', root: '#guide', act: 'G.Guide.skip(); 1', keep: 'button[data-a="skip"]', look: T('#guide .gd-t') });
@@ -228,15 +247,14 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
     await redraw({ name: 'friends list from the net', open: '', act: "G.Coop.Friends.repaint(); 1", keep: '#fr-body' });
     // a friend's own page (friends.js plate): opened from its card and left by 戻る in the same frame; its record drawn again in place
     const FRIEND = "play(); { const r = G.Coop.Friends.store(); r.list = r.list.filter((e) => e.c !== 'BM6T2CWH').concat([{ c: 'BM6T2CWH', n: 'kaji', st: 'ok', at: 1 }]); r.fr = { BM6T2CWH: { v: 2, n: 2, a: 5, b: { normal: [2, 5, 1, 900] }, c: 1 } }; } G.Coop.Friends.open(); 1";
-    await run({ name: 'friends: a card opens its page', open: FRIEND, press: '.fr-card[data-open]', look: "document.querySelector('#screens .fr-wrap').dataset.sig", gone: true, top0: true });
-    await redraw({ name: 'a friend\'s page from the net', open: '', act: "G.Coop.FriendRec.raw('BM6T2CWH').c = 3; G.Coop.Friends.repaint(); 1", keep: '#fr-pback', look: T('.fp-num b') });
-    await run({ name: 'a friend\'s page: back to the list', open: '', press: '#fr-pback', look: "document.querySelector('#screens .fr-wrap').dataset.sig", gone: true, scroll: 'none' });
-    await p.eval("G.Coop.Friends.remove('BM6T2CWH'); 1");
+    await run({ name: 'friends: a line opens its record at the right', open: FRIEND + "; G.Coop.Friends.store().list.push({ c: 'CN7V3DXJ', n: 'mio', st: 'ok', at: 1 }); G.Coop.Friends.repaint(); 1", press: '.nf-row[data-open]', pick: "!e.classList.contains('on')", look: T('#nf-one .nf-head b') });
+    await redraw({ name: 'a friend\'s page from the net', open: '', act: "G.Coop.NuFriends.show('BM6T2CWH'); G.Coop.FriendRec.raw('BM6T2CWH').c = 3; G.Coop.Friends.repaint(); 1", keep: '#fr-back', look: T('.fp-num b') });
+    await p.eval("G.Coop.Friends.remove('BM6T2CWH'); G.Coop.Friends.remove('CN7V3DXJ'); 1");
     await redraw({ name: 'a dialog of the shared game asked again', open: "play(); G.Coop.lobbyEl.style.display = ''; G.Coop.UI.confirm('一', '最初', 'はい', () => {}); 1", root: '#coop-lobby .lb-modal', act: "G.Coop.UI.confirm('二', '次', 'はい', () => {}); 1", keep: '[data-y]', look: T('#coop-lobby .lb-dlg-h') });
     await p.eval("G.Coop.UI.closeModal(); G.Coop.lobbyEl.style.display = 'none'; play(); 1");
 
     // ---- a room's counter (the bank, the casino, the mercenaries...): a purchase asks the same dialog again (game.js modal, _keepModal)
-    await run({ name: 'a room counter asked again', open: "play(); window.__bn = 0; window.__bk = () => G.game.modal('🏦 深淵銀行', '預金 ' + __bn, [{ icon: '📥', label: '預ける ' + __bn, onPick: () => { __bn++; G.game._keepModal = true; setTimeout(__bk, 0); } }, { icon: '↩', label: '去る', onPick: () => {} }]); __bk(); 1", press: '.choice', look: T('.choice b'), after: 300 });
+    await run({ name: 'a room counter asked again', open: "play(); window.__bn = 0; window.__bk = () => G.game.modal('🏦 深淵銀行', '預金 ' + __bn, [{ icon: '📥', label: '預ける ' + __bn, onPick: () => { __bn++; G.game._keepModal = true; setTimeout(__bk, 0); } }, { icon: '↩', label: '去る', onPick: () => {} }]); __bk(); document.querySelector('.choice').click(); 1", press: '.choice', look: T('.choice b'), after: 300 });
 
     // ---- a phone: the same screens, drawn smaller (#screens zoomed), pressed where they are drawn
     await p.close?.();

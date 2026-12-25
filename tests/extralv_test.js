@@ -24,7 +24,7 @@ const PORT = +process.env.COOP_PORT || 9883;
     // the stele's screen, the lift set to normal: the extra level it offers (the one its arrows step into from hard)
     const open = async () => {
       await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.Lobby.setDiff({ id: 'normal', lv: 0 }); G.Lobby.open('stele'); 1");
-      await p.until("!!document.querySelector('#screens .ls-xs [data-lv]')", 5000); await sleep(150);
+      await p.until("!!document.querySelector('#screens .nd [data-lv]')", 5000); await sleep(150);
       return p.eval("(G.Lobby.stele.rows().find((d) => d.id === 'extra') || {}).lv");
     };
     const pickAt = async (lv) => {

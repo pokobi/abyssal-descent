@@ -126,13 +126,13 @@ const PORT = +process.env.COOP_PORT || 9871, OUT = process.env.OUT || '';
     await p.until("G.game.stage === 'shop' && !!G.world.workshop && !!G.world.workshop.arms && !!G.game.shop", 30000); await p.running(); await sleep(500);
     await p.eval("(() => { DT.play(); const P = G.player, a = G.world.workshop.arms; G.Dur.set(P.weapons[0], 0.25); G.game.run.coins = 50000; P.pos.set(a.x - 2.2, P.pos.y, a.z); P.yaw = -Math.PI / 2; P.pitch = -0.2; return 1; })()"); await p.frames(6); await shot('bench');
     await p.eval("G.game.useWorkshop('arms'); 1"); await p.frames(3); await shot('bench_screen');
-    r = await J(`const P = G.player, el = document.querySelector('#screens .db-panel'), fix = el && el.querySelector('[data-fix="0"]'), c0 = G.game.run.coins, want = G.Dur.fixCost(P.weapons[0], P.weapons[0].def); if (!fix) return { none: 1 };
-      const rows = el.querySelectorAll('.db-row').length, line = el.querySelectorAll('.db-row .dur-line').length; fix.click(); await new Promise((q) => setTimeout(q, 120)); const el2 = document.querySelector('#screens .db-panel');
-      return { rows, line, paid: c0 - G.game.run.coins, want, k: G.weapons.durOf(P.weapons[0]), same: el === el2, off: !!el2.querySelector('[data-fix="0"]').disabled };`);
+    r = await J(`const P = G.player, el = document.querySelector('#screens [data-sig="bench"]'), one = el && el.querySelector('.ns-bw[data-i="0"]'), fix = one && (one.classList.contains('on') || one.click(), el.querySelector('[data-act="fix"]')), c0 = G.game.run.coins, want = G.Dur.fixCost(P.weapons[0], P.weapons[0].def); if (!fix) return { none: 1 };
+      const rows = el.querySelectorAll('.ns-bs.own .ns-bw').length, line = el.querySelectorAll('.ns-bs.own .ns-bw > s').length; fix.click(); await new Promise((q) => setTimeout(q, 120)); const el2 = document.querySelector('#screens [data-sig="bench"]');
+      return { rows, line, paid: c0 - G.game.run.coins, want, k: G.weapons.durOf(P.weapons[0]), same: el === el2 && one === el2.querySelector('.ns-bw[data-i="0"]'), off: !el2.querySelector('[data-act="fix"]') };`);
     check(r.rows === 3 && r.line === 3 && r.paid === r.want && r.want > 0 && r.k === 1 && r.off, `the workbench: three rows with their lines, mended for what it says (${JSON.stringify(r)})`);
     check(r.same, 'its screen is not made anew');
     await sleep(600);
-    r = await J(`const P = G.player, up = document.querySelector('#screens [data-up="0"]'), c0 = G.game.run.coins, r0 = P.weapons[0].def.rarity, want = G.Dur.upCost(G.Dur.arms()[0]); G.Dur.set(P.weapons[0], 0.4); const w2 = G.Dur.upCost(G.Dur.arms()[0]); up.click(); await new Promise((q) => setTimeout(q, 120));
+    r = await J(`const P = G.player, up = document.querySelector('#screens [data-act="up"]'), c0 = G.game.run.coins, r0 = P.weapons[0].def.rarity, want = G.Dur.upCost(G.Dur.arms()[0]); G.Dur.set(P.weapons[0], 0.4); const w2 = G.Dur.upCost(G.Dur.arms()[0]); up.click(); await new Promise((q) => setTimeout(q, 120));
       const O = G.RARITY_ORDER; return { step: O.indexOf(P.weapons[0].def.rarity) - O.indexOf(r0), paid: c0 - G.game.run.coins, want, w2, k: G.weapons.durOf(P.weapons[0]) };`);
     check(r.step === 1 && r.paid === r.w2 && r.w2 > r.want && r.k === 1, `raised one rarity, whole; a worn one is taken in for less (${JSON.stringify(r)})`);
 

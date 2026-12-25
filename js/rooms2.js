@@ -193,7 +193,7 @@
       get text() { return `「さぁ本日の目玉だ。競り相手は手強いぞ…」<br>所持 🪙${fmt(coins())}`; },
       opts: () => lots.filter((l) => !l.sold).map((l) => {
         const bid = Math.round(l.price * 1.15 / 10) * 10, full = l.kind === 'relic' && GM.relicCount() >= 3;
-        return { icon: l.obj.icon, label: `${l.obj.name}　入札 ${fmt(bid)}🪙`, sub: `${l.kind === 'relic' ? '🏺 遺物' : l.kind === 'buff' ? '🌟 レジェンダリーの加護' : '✴️ 神器'} · 現在値 ${fmt(l.price)}　— ${U.esc(l.obj.desc || '')}${full ? '　⚠ 落札時に手持ちの遺物と入れ替え' : ''}`, disabled: coins() < bid, run: () => {
+        return { icon: l.obj.icon, label: `${l.obj.name}　入札 ${fmt(bid)}🪙`, sub: `${l.kind === 'relic' ? '🏺 遺物' : l.kind === 'buff' ? '🌟 レジェンダリーの加護' : '✴️ 神器'} · 現在値 ${fmt(l.price)}　— ${U.esc(l.obj.desc || '')}${full ? '　⚠ 落札時に手持ちの遺物と入れ替え' : ''}`, brief: `${l.kind === 'relic' ? '遺物' : l.kind === 'buff' ? 'レジェンダリーの加護' : '神器'}　現在値 <b>${fmt(l.price)}</b><br>${U.esc(l.obj.desc || '')}${full ? '<br>落札時に手持ちの遺物と入れ替え' : ''}`, disabled: coins() < bid, run: () => {
           if (bid > l.rival || Math.random() < 0.18) {
             // a 4th relic: close the auction and ask which one to give up - paid for when one is, and not taken when none is
             if (full) { G.sfx.bell(); setTimeout(() => GM.relicSwap(l.obj, { cancelLabel: 'やめる', onDone: () => { pay(bid); l.sold = true; G.sfx.ui('rare'); } }), 120); return { reopen: false }; }
@@ -218,7 +218,7 @@
   const MERCS = {
     sword: { name: '傭兵剣士', icon: '🗡️', base: 1400, role: '前衛', hp: 110, dmg: 12, cd: 0.8, range: 1.4, ranged: false, desc: '敵に斬り込む前衛。' },
     bow: { name: '傭兵弓兵', icon: '🏹', base: 1700, role: '後衛', hp: 95, dmg: 14, cd: 1.1, range: 16, ranged: true, desc: '後方から矢を射る。' },
-    shield: { name: '傭兵盾兵', icon: '🛡️', base: 1600, role: '壁役', hp: 190, dmg: 9, cd: 1.0, range: 1.4, ranged: false, reduce: 0.3, taunt: 14, desc: '被ダメ-30%。14m以内の敵を引きつける。' },
+    shield: { name: '傭兵盾兵', icon: '🛡️', base: 1600, role: '壁役', hp: 190, dmg: 9, cd: 1.0, range: 1.4, ranged: false, reduce: 0.3, taunt: 14, desc: '被ダメージ-30%。14m以内の敵を引きつける。' },
     mage: { name: '傭兵術士', icon: '🔮', base: 2000, role: '後衛', hp: 90, dmg: 16, cd: 1.6, range: 18, ranged: true, splash: 3.5, desc: '着弾点の半径3.5mに範囲ダメージ（外側は半分）。HPが低い。' },
     medic: { name: '傭兵衛生兵', icon: '➕', base: 1800, role: '支援', hp: 110, dmg: 9, cd: 1.4, range: 10, ranged: true, heal: 0.025, healCd: 4, desc: '自分のHPが90%以下の時、4秒ごとに最大HPの2.5%を回復してくれる。攻撃は弱い。' },
   };
@@ -270,7 +270,7 @@
     const s = R2.mercStats(m), d = s.d, a = R2.mercAlly, hp = a ? a.hp : s.cap;
     const row = (k, v) => `<div class="ivt-r">${k}　<b>${v}</b></div>`;
     const lockTxt = s.downs >= MERC.downMax ? '<b style="color:#ff9090">このエリアでは復帰しない</b>' : s.downs ? `${s.downs}/${MERC.downMax}回　最大HP ${100 - MERC.lock * 100 * s.downs}%（このエリアのみ）` : 'なし（4回で復帰不可）';
-    const sp = [d.reduce ? `被ダメ-${d.reduce * 100}%` : '', d.taunt ? `${d.taunt}m以内の敵を引きつける` : '', d.splash ? `範囲 半径${d.splash}m（外側は半分）` : '', d.heal ? `${d.healCd}秒ごとに最大HPの${(s.healPct * 100).toFixed(1)}%を回復` : ''].filter(Boolean);
+    const sp = [d.reduce ? `被ダメージ-${d.reduce * 100}%` : '', d.taunt ? `${d.taunt}m以内の敵を引きつける` : '', d.splash ? `範囲 半径${d.splash}m（外側は半分）` : '', d.heal ? `${d.healCd}秒ごとに最大HPの${(s.healPct * 100).toFixed(1)}%を回復` : ''].filter(Boolean);
     return `<div class="ivt-h">${d.icon} ${U.esc(d.name)} <b style="color:#ffd890">Lv${m.lv}</b></div><div class="ivt-s">${d.role}・契約 残り${m.left}エリア</div>`
       + row('経験値', `${m.xp || 0} / ${MERC.xp}`)
       + row('HP', `${Math.ceil(hp)} / ${s.cap}（最大 ${s.full}）`)
@@ -289,8 +289,8 @@
       opts: () => {
         const m = GM.run.merc, ros = GM.run.mercRoster || {}, L0 = R2.mercLv0();
         const out = Object.entries(MERCS).map(([k, d]) => {
-          const pr = GM.price(d.base), rs = R2.mercFit(ros[k]), same = m && m.type === k, kept = rs && rs.lv >= L0 ? rs : null;
-          return { icon: d.icon, label: `${d.name}を雇う（${fmt(pr)}🪙）`, sub: `${d.desc} ${kept ? `名簿 Lv${kept.lv} から再開` : `Lv${L0}`}・${MERC.term}エリア契約${m && !same ? '・今の契約は解除' : ''}`, disabled: coins() < pr || same, run: () => { pay(pr); if (m) rosterSave(m); GM.run.merc = { type: k, lv: kept ? kept.lv : L0, xp: kept ? kept.xp : 0, v: 1, left: MERC.term, downs: 0, dArea: 0 }; R2.spawnMerc(); G.ui.toast(`${d.icon} ${d.name}と契約した`, 'good'); return { reopen: true }; } };
+          const pr = GM.price(d.base), rs = R2.mercFit(ros[k]), same = m && m.type === k, kept = rs && rs.lv >= L0 ? rs : null, q = R2.mercStats({ type: k, lv: kept ? kept.lv : L0 });
+          return { icon: d.icon, label: `${d.name}を雇う（${fmt(pr)}🪙）`, sub: `${d.desc} ${kept ? `名簿 Lv${kept.lv} から再開` : `Lv${L0}`}・${MERC.term}エリア契約${m && !same ? '・今の契約は解除' : ''}`, disabled: coins() < pr || same, brief: d.desc + (kept ? '　名簿から再開' : ''), terms: `${MERC.term}エリア契約${m ? '・新しく雇うと今の契約は解除' : ''}`, nums: [['Lv', kept ? kept.lv : L0], ['HP', fmt(q.full)], ['DPS', fmt(Math.round(q.dps))], ['射程', d.range <= 2 ? '近接' : d.range + 'm']], run: () => { pay(pr); if (m) rosterSave(m); GM.run.merc = { type: k, lv: kept ? kept.lv : L0, xp: kept ? kept.xp : 0, v: 1, left: MERC.term, downs: 0, dArea: 0 }; R2.spawnMerc(); G.ui.toast(`${d.icon} ${d.name}と契約した`, 'good'); return { reopen: true }; } };
         });
         if (m) {
           const to = m.lv + MERC.train, up = GM.price(900 * Math.pow(1.35, Math.max(0, m.lv - L0) / MERC.train)), ext = GM.price(MERCS[m.type].base * 0.6), more = G.Nums.foeHp(to - 1) / G.Nums.foeHp(m.lv - 1) - 1; // (dearer the further it is ahead of the foes)
@@ -334,7 +334,7 @@
       const x = new THREE.Mesh(o.geometry, xray); x.userData.allyFx = true; x.renderOrder = 4; x.castShadow = false; o.add(x);
     }
     const tagC = document.createElement('canvas'); tagC.width = 320; tagC.height = 132; // (36 over the name: what is on it)
-    const tagT = new THREE.CanvasTexture(tagC); tagT.colorSpace = THREE.SRGBColorSpace;
+    const tagT = new THREE.CanvasTexture(tagC); tagT.colorSpace = THREE.SRGBColorSpace; tagT.userData.sign = 2;
     const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagT, transparent: true, depthTest: false, depthWrite: false })); tag.scale.set(2.0, 0.825, 1); tag.center.set(0.5, 48 / 132); tag.renderOrder = 8; G.scene.add(tag);
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.75, 0.9, 32), new THREE.MeshBasicMaterial({ color: ALLY_COL, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     ring.rotation.x = -Math.PI / 2; G.scene.add(ring);
@@ -746,7 +746,9 @@
     });
     // (worded so that the button at the foot, and Esc, do what this row does: back to the altar - ui.js UI.choice)
     out.push({ icon: '↩', label: 'やめる', out: true, onPick: () => { GM._keepModal = true; setTimeout(back, 0); } });
-    GM.modal('📘 スキルの献納', `どれを捧げて強化する？　所持 🪙${fmt(coins())}`, out, { pick: true });
+    // (a PC's screen of it, game.js modal: the row pressed goes back to the altar by itself)
+    const raise = list.map((x) => Object.assign({}, x, { cost: Math.round(GM.price(1500 * Math.pow(1.25, x.lv)) * k / 10) * 10 }));
+    GM.modal('📘 スキルの献納', `どれを捧げて強化する？　所持 🪙${fmt(coins())}`, out, { pick: true, raise, head: 'スキルの献納', again: () => { GM._keepModal = false; }, leave: back });
   };
 
   // ---------------- offering altar ----------------

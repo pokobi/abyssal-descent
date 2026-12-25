@@ -1,8 +1,8 @@
 'use strict';
 // Enchantment values by rarity (docs/enchant_plan.md): every kind drawn inside its rarity's band (G.enchantBand), the ends of the bands
-// reached and equal to the plan's table; 属性ダメ (elDmg_*) only on a hit of your own that carries that element, added with 与ダメ, never
+// reached and equal to the plan's table; 属性ダメージ (elDmg_*) only on a hit of your own that carries that element, added with 与ダメージ, never
 // on a reaction or a hit without the element; its boons (cat attr) more often for the 術士; the armour price factor.
-// SHOTS=<dir>: pictures of the inventory (armour of every rarity) and the boon choice with 属性ダメ.
+// SHOTS=<dir>: pictures of the inventory (armour of every rarity) and the boon choice with 属性ダメージ.
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
 const ROOT = path.resolve(__dirname, '..');
@@ -31,10 +31,10 @@ const PORT = +process.env.COOP_PORT || 9994;
     r = await p.eval(`(() => { const B = (id, rar) => G.enchantBand(G.ENCHANT_BY_ID[id], rar).join('-');
       return [B('dmg', 'rare'), B('crit', 'legendary'), B('critd', 'rare'), B('elm', 'epic'), B('cdr', 'rare'), B('luck', 'uncommon')].join(' '); })()`);
     check(r === '1.7-2.8 4.4-8 4.3-11.7 12-26 1.4-3.9 2.5-3.9', 'the bands are the plan\'s table (' + r + ')');
-    check(await p.eval("G.rollEnchants('common').length === 0 && G.mainText({ id: 'ar_hands_cloth_rare', main: { id: 'eldmg', el: 'fire' } }) === '🔥炎属性ダメ+18%'"), 'a コモン has none; the hands\' main 属性ダメ reads 🔥炎属性ダメ+18%');
-    check(await p.eval("(() => { const P = G.player, it = { type: 'armor', id: 'ar_hands_cloth_rare', main: { id: 'eldmg', el: 'volt' }, ench: [{ id: 'dmg', v: 9 }] }; const old = P.equip.hands; P.equip.hands = null; P.recalc(); const v0 = P.stats.elDmg_volt; P.equip.hands = it; P.recalc(); const ok = Math.abs(P.stats.elDmg_volt - v0 - 0.18) < 1e-9; P.equip.hands = old; P.recalc(); return ok; })()"), 'a worn main of 属性ダメ adds to elDmg of its element');
+    check(await p.eval("G.rollEnchants('common').length === 0 && G.mainText({ id: 'ar_hands_cloth_rare', main: { id: 'eldmg', el: 'fire' } }) === '🔥炎属性ダメージ+18%'"), 'a コモン has none; the hands\' main 属性ダメージ reads 🔥炎属性ダメージ+18%');
+    check(await p.eval("(() => { const P = G.player, it = { type: 'armor', id: 'ar_hands_cloth_rare', main: { id: 'eldmg', el: 'volt' }, ench: [{ id: 'dmg', v: 9 }] }; const old = P.equip.hands; P.equip.hands = null; P.recalc(); const v0 = P.stats.elDmg_volt; P.equip.hands = it; P.recalc(); const ok = Math.abs(P.stats.elDmg_volt - v0 - 0.18) < 1e-9; P.equip.hands = old; P.recalc(); return ok; })()"), 'a worn main of 属性ダメージ adds to elDmg of its element');
 
-    // ---- 属性ダメ in the damage
+    // ---- 属性ダメージ in the damage
     await p.eval(`(() => { for (const e of G.enemies.list.slice()) { e.alive = false; e.remove && e.remove(); } G.enemies.list.length = 0;
       window.T = {}; const P = G.player; P.stats.critChance = 0;
       T.mk = (dx) => { const e = G.enemies.spawn(G.ENEMY_BY_ID.brute_normal, 5, new THREE.Vector3(P.pos.x + (dx || 0), P.pos.y, P.pos.z - 6), { noSplit: true }); e.maxHp = e.hp = 1e6; e.shield = e.maxShield = 0; e.update = () => {}; e.def = Object.assign({}, e.def, { frontArmor: 0 }); return e; };
@@ -49,13 +49,13 @@ const PORT = +process.env.COOP_PORT || 9994;
       s.elDmg_fire = 0; const g0 = (() => { T.clean(); const e = T.mk(); return G.combat.damageEnemy(e, 100, { src: 'bullet', weapon: gun, el: G.Elem.wEl(gun), noMarker: true }); })();
       const dot0 = (() => { T.clean(); const e = T.mk(); return G.combat.damageEnemy(e, 100, { src: 'dot', el: 'fire', noMarker: true }); })();
       const k = (x) => Math.round(x / b * 100) / 100; return [k(f), k(w), k(none), k(both), Math.round(g1 / g0 * 100) / 100, Math.round(dot / dot0 * 100) / 100, Math.round(n / b * 100) / 100].join(' '); })()`);
-    check(r === '1.5 1 1 2 1.5 1 1', '炎属性ダメ +50%: a fire skill x1.5, water and no element x1, added to 与ダメ +50% (x2, not x2.25), a gun with a fire core x1.5, burning ticks x1 (' + r + ')');
+    check(r === '1.5 1 1 2 1.5 1 1', '炎属性ダメージ +50%: a fire skill x1.5, water and no element x1, added to 与ダメージ +50% (x2, not x2.25), a gun with a fire core x1.5, burning ticks x1 (' + r + ')');
     r = await p.eval(`(() => { const s = G.player.stats; const rxh = (el) => { T.clean(); const e = T.mk(); return G.combat.damageEnemy(e, 100, { src: 'react', rx: 'blast', proc: true, noBuffs: true, noMarker: true, el }); };
       const a = rxh(null), af = rxh('fire'); s.elDmg_fire = s.elDmg_volt = 1; const b = rxh(null), bf = rxh('fire'); s.elDmg_fire = s.elDmg_volt = 0; return [b / a, bf / af].map((x) => Math.round(x * 100) / 100).join(' '); })()`);
-    check(r === '1 1', 'a reaction\'s own damage (爆轟) is not raised by 属性ダメ, even one marked with an element (' + r + ')');
+    check(r === '1 1', 'a reaction\'s own damage (爆轟) is not raised by 属性ダメージ, even one marked with an element (' + r + ')');
 
     // ---- the boons
-    check(await p.eval("['fire', 'water', 'ice', 'volt', 'wind', 'earth'].every((el) => [1, 2, 3].every((i) => { const b = G.BUFF_BY_ID['s_elDmg_' + el + '_' + i]; return b && b.cat === 'attr' && b.mods['elDmg_' + el] === [0.13, 0.22, 0.35][i - 1] && G.Elem.isElementBoon(b); }))"), 'six 属性ダメ boons in three tiers (+13/22/35%), element boons');
+    check(await p.eval("['fire', 'water', 'ice', 'volt', 'wind', 'earth'].every((el) => [1, 2, 3].every((i) => { const b = G.BUFF_BY_ID['s_elDmg_' + el + '_' + i]; return b && b.cat === 'attr' && b.mods['elDmg_' + el] === [0.13, 0.22, 0.35][i - 1] && G.Elem.isElementBoon(b); }))"), 'six 属性ダメージ boons in three tiers (+13/22/35%), element boons');
     r = await p.eval(`(() => { const P = G.player, cls0 = P.cls, b = G.BUFF_BY_ID.s_elDmg_fire_2; P.cls = 'mage'; const m = G.Classes.boonW(b); P.cls = 'assault'; const a = G.Classes.boonW(b); P.cls = cls0; return m + ':' + a; })()`);
     check(r === '1.3:1', 'the 術士 sees them x1.3, others x1 (' + r + ')');
 

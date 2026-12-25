@@ -36,6 +36,7 @@
       if (by !== undefined && by !== K.id && K.players.has(by)) return `${nameOf(by)} が話し中`;
       return deals() >= DEALS ? `取引は1人${DEALS}回まで` : '';
     };
+    AR.folkLeft = () => `取引 残り${DEALS - deals()}回`; // (said in the talk itself, on a PC: nuishop.js)
     // (those talking just now, but for oneself: the gate says who is waited for - sync.js)
     K.talkers = () => [...new Set(Object.values(st().h))].filter((id) => id !== K.id && K.players.has(id)).map(nameOf);
     const deny = (msg) => { G.sfx.ui('error'); G.ui.shakeInteract(); if (msg) G.ui.toastSmall(msg); };

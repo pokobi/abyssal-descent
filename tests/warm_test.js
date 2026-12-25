@@ -62,7 +62,7 @@ window.__wt = (function () {
       await p.eval("window.__wt.phase = 'clear'; 1");
       await p.eval("for (const e of G.enemies.list.slice()) if (e.alive) { e.hp = 0; G.combat.killEnemy(e, { src: 'bullet' }); } if (!G.game.areaCleared) G.game.clearArea({}); 1");
       await sleep(3800);
-      const shop = await p.eval("!!(G.game.shop && G.game.shop.offers.length) + ' ' + !!document.querySelector('.bs-cards .card')");
+      const shop = await p.eval("!!(G.game.shop && G.game.shop.offers.length) + ' ' + !!document.querySelector(':is(.bs-cards .card, [data-sig=pick-boon] .nu-card)')");
       const r = JSON.parse(await p.eval("JSON.stringify(window.__wt.hits)"));
       for (const h of r) { console.log(`      new shader x${h.n} in the ${h.scene} render, ${h.ms} ms (${h.st}, ${h.phase}): ${h.who.join(' | ')}`); if (process.env.WARM_KEYS) for (const k of h.keys) console.log('        key ' + k); }
       const slow = r.filter((h) => h.ms >= 15);

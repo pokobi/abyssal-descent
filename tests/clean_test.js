@@ -83,27 +83,27 @@ const PORT = +process.env.COOP_PORT || 9863;
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.enemies.clear(); 1");
     const st = await J(p, `const P = G.player, GM = G.game; GM.run.coins = 50000; P.skills.forEach((s) => { if (s) s.lv = 0; }); P.pileTome = 0;
       G.Areas.runEvent(G.world.interactables.find((i) => i.ev && i.ev.id === 'dojo'));
-      const scr = document.querySelector('#screens'), rows = [...scr.querySelectorAll('.choice')], ui = rows.findIndex((r) => r.querySelector('.r3-ult'));
-      const desc = (scr.querySelector('.panel > div:not(.choice-list):not(.coinbox)') || {}).innerText || '';
-      return { boxes: scr.querySelectorAll('.coinbox').length, coinsInText: /所持/.test(desc), desc, rows: rows.map((r) => r.innerText.replace(/\\n/g, ' / ')), cancel: scr.querySelectorAll('#c-cancel').length,
-        ult: ui, ultIsUlt: ui >= 0 && !!(P.skills[0] && P.skills[0].def.ult), ultTag: ui >= 0 ? rows[ui].querySelector('.r3-ult').textContent : '', brackets: /（ULT）|\\(ULT\\)/.test(scr.innerText), nUlt: rows.filter((r) => r.querySelector('.r3-ult')).length };`);
+      const scr = document.querySelector('#screens'), rows = [...scr.querySelectorAll('.ns-lift')], isU = (r) => /アルティメット/.test(r.querySelector('.ns-lw > span').textContent), ui = rows.findIndex(isU);
+      const desc = (scr.querySelector('.nu-ttl') || {}).innerText || '';
+      return { boxes: scr.querySelectorAll('[data-coins]').length, coinsInText: /所持/.test(desc), desc, rows: rows.map((r) => r.innerText.replace(/\\n/g, ' / ')), cancel: scr.querySelectorAll('#pw-close').length,
+        ult: ui, ultIsUlt: ui >= 0 && !!(P.skills[0] && P.skills[0].def.ult), ultTag: ui >= 0 ? rows[ui].querySelector('.ns-lw > span').lastChild.textContent : '', brackets: /（ULT）|\\(ULT\\)/.test(scr.innerText), nUlt: rows.filter(isU).length };`);
     console.log('      ' + JSON.stringify(st).slice(0, 600));
     check(st.boxes === 1 && !st.coinsInText, `the money is shown once, in its box (boxes ${st.boxes}; text "${st.desc}")`);
     check(st.ult >= 0 && st.ultIsUlt && st.nUlt === 1 && st.ultTag === 'アルティメット' && !st.brackets, `the ultimate's row carries its plate, no "（ULT）" anywhere (${st.rows[st.ult] || '-'})`);
     check(st.cancel === 1 && !st.rows.some((r) => /立ち去る/.test(r)) && /パイルドライバー/.test(st.rows[st.rows.length - 1] || ''), 'one way to leave it: the cancel button (no 立ち去る row)');
-    const esc = await J(p, `document.querySelector('#screens #c-cancel').click(); return { st: G.game.state, open: !!document.querySelector('#screens .choice') };`);
+    const esc = await J(p, `document.querySelector('#screens #pw-close').click(); return { st: G.game.state, open: !!document.querySelector('#screens .ns-lift') };`);
     check(esc.st !== 'modal' && !esc.open, `the cancel button closes it (${esc.st})`);
     // a one-off meeting keeps leaving as one of its choices
     const one = await J(p, `const ev = G.Areas.EVENTS.find((e) => !e.repeat && e.id === 'ghost_smith') || G.Areas.EVENTS.find((e) => !e.repeat);
       G.Areas.runEvent({ type: 'npc', ev, pos: G.player.pos.clone(), used: false });
-      const rows = [...document.querySelectorAll('#screens .choice')].map((r) => r.innerText); const r = { id: ev.id, last: rows[rows.length - 1] || '' };
+      const r = { id: ev.id, last: (document.querySelector('#screens #c-cancel') || {}).innerText || '' };
       G.ui.clearScreen(); G.game.state = 'playing'; return r;`);
-    check(/立ち去る/.test(one.last), `a one-off meeting (${one.id}) still offers leaving as a choice`);
+    check(/立ち去る/.test(one.last), `a one-off meeting (${one.id}) can be left without a deal`);
 
     // ---- 5. a level bought: the toast carries the place's icon (🤺 at the stele, ⚒️ when none is given)
     const ic = await J(p, `const P = G.player, AR = G.Areas, i = P.skills.findIndex(Boolean), got = []; const t0 = G.ui.toast; G.ui.toast = (m) => { got.push(String(m)); };
       try { G.game.run.coins = 1e7; P.skills[i].lv = 0; P.pileTome = 0; AR.skillUp(i, '🤺'); AR.skillUp(i); AR.skillUp('pile', '🤺');
-        G.Areas.runEvent(G.world.interactables.find((x) => x.ev && x.ev.id === 'dojo')); document.querySelectorAll('#screens .choice')[0].click(); } finally { G.ui.toast = t0; }
+        G.Areas.runEvent(G.world.interactables.find((x) => x.ev && x.ev.id === 'dojo')); { const e = document.querySelectorAll('#screens .ns-lift')[0]; if (!e.classList.contains('on')) e.click(); } document.querySelector('#screens [data-act="go"]').click(); } finally { G.ui.toast = t0; }
       G.ui.clearScreen(); G.game.state = 'playing'; return got;`);
     check(ic.length >= 4 && ic[0].startsWith('🤺') && ic[1].startsWith('⚒️') && /^🤺 パイルドライバー/.test(ic[2]) && ic[3].startsWith('🤺'), `the toast's icon follows the caller (${ic.join(' | ')})`);
 

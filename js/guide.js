@@ -345,8 +345,8 @@
   // details and the buttons, and goes through the screen's parts a page at a time, the part taught lit; 次へ goes on, the last closes it.
   // Time stands already (a screen is up). Another tab of the bench: the card back to the HUD, the tour kept until the bench is shown again
   const CLS_PAGES = [
-    { title: 'クラスの選択', lines: ['左の一覧でクラスを選択', window.G_MOBILE ? '右上のボタンで決定' : '右下のボタンで決定'], lit: ['.cls-list', '#cls-go'] },
-    { title: 'クラスごとに違う', lines: ['武器・スキル・固有効果・秘伝'], lit: ['.cls-detail'] },
+    { title: 'クラスの選択', lines: ['左の一覧でクラスを選択', window.G_MOBILE ? '右上のボタンで決定' : '右下のボタンで決定'], lit: ['.cls-list, .nc-list', '#cls-go'] },
+    { title: 'クラスごとに違う', lines: ['武器・スキル・固有効果・秘伝'], lit: ['.cls-detail, .nc-detail'] },
     { title: 'いつでも変更', lines: ['降下口のクラス選びの台で変更'], sub: '閉じると今のクラスのまま', lit: ['#cls-back'] },
   ];
   let tour = null, tourRaf = 0, lit = [];
@@ -361,7 +361,7 @@
     tourRaf = 0;
     if (!tour) return;
     if (!tourOn()) { endTour(); return; }
-    const scr = document.querySelector('#screens .cls-wrap'), box = scr && scr.querySelector('.cls-model');
+    const scr = document.querySelector('#screens :is(.cls-wrap, .nc-page)'), box = scr && scr.querySelector('.cls-model, .nc-model');
     if (!box) {
       if (C().lent()) { unlit(); C().host(null); C().show(null); tour.shown = -1; }
       if (GM().state === 'playing') { endTour(); return; } // (the screen closed: the goal's own card again)
@@ -380,7 +380,7 @@
   function tourNext() {
     if (!tour) return;
     G.sfx.ui('click');
-    if (tour.i < CLS_PAGES.length - 1) { tour.i++; const scr = document.querySelector('#screens .cls-wrap'), box = scr && scr.querySelector('.cls-model'); if (box) tourPage(scr, box); return; }
+    if (tour.i < CLS_PAGES.length - 1) { tour.i++; const scr = document.querySelector('#screens :is(.cls-wrap, .nc-page)'), box = scr && scr.querySelector('.cls-model, .nc-model'); if (box) tourPage(scr, box); return; }
     if (st) st.toured = true;
     endTour();
   }
@@ -783,7 +783,7 @@
   const LIST = [
     { name: '動く', lines: () => [pc(`${k('マウス')} 見回す　${k(WASD())} 移動`, '画面の右側をドラッグで見回す　左のスティックで移動'), G.save.data.settings.autoSprint ? `${K('sprint')} 押している間は歩く` : `${K('sprint')} スプリント　止まる・撃つ・構えると解除`, `${K('jump')} ジャンプ　段差の前で押し続けてよじ登る`, `${K('crouch')} しゃがみ　スプリント中でスライディング`, `${K('grapple')} グラップル　長押しで壁や天井に掛けて巻き取る`, `グラップル中に ${K('jump')} 大ジャンプ`, `高い空中で ${K('crouch')} パイルドライバー　高所からほど強い`, ...(phone() ? ['景色を2回タップでピン'] : [])] },
     { name: '撃つ', lines: () => [`${CLICK()} 撃つ`, `${RCLICK()} ${pc('押し続けて構える', '構える・解除')}`, `${K('reload')} リロード　空になると自動`, '頭に当てると大ダメージ', pc(`${K('w1')} ${K('w2')} ${C().mouse('w')} 銃の切り替え`, `${K('gun')} タップで持ち替え　横へはじいて前後の武器`)] },
-    { name: '近接武器', lines: () => [`${pc(K('w3'), K('gun'))} 近接武器に切り替え`, `${CLICK()} 連撃　${RCLICK()} 重撃`, `${K('reload')} 押し続けて防御　正面からの被ダメを軽減`, '軽い近接武器ほど移動が速い'] },
+    { name: '近接武器', lines: () => [`${pc(K('w3'), K('gun'))} 近接武器に切り替え`, `${CLICK()} 連撃　${RCLICK()} 重撃`, `${K('reload')} 押し続けて防御　正面からの被ダメージを軽減`, '軽い近接武器ほど移動が速い'] },
     { name: '武器の耐久', lines: () => ['武器の名前の下の線が残りの耐久　数値はインベントリに表示', '敵を倒すと減る　強敵と守護者は大きく減る', '0%で破損して威力-50%', 'ショップの修理台で修理・レアリティを1段上げる', 'リペアキット・ガンオイル・祈りの祠でも回復'] },
     { name: 'スキルとアルティメット', lines: () => [...(phone() ? [`${firstK()} スキルのボタンを左・下・右へはじく　真ん中はタップ`, `${K('skill1')} 上へはじいてアルティメット`, '押し続けるとためる・場所を狙う　離すと発動', `${C().btn('off')} 運んで離すと解除`]
       : [`${G.input.skillKeys().map(k).join(' ')} スキル`, `${K('skill1')} アルティメット`, 'ためるスキルは押し続けて離す', G.save.data.settings.castRelease ? '場所を狙うスキルは押し続けて狙い、離すと発動' : `場所を狙うスキルは ${CLICK()} で発動`, `${RCLICK()} ためる・狙う間に押して解除`]), 'スキルは商人・遭遇・試練の祠・敵が落とす刻石で入手'] },
@@ -806,6 +806,7 @@
   };
   const opt = (a, b, sm) => `<button class="hs-opt${sm ? '' : ' one'}" data-a="${a}"><b>${b}</b>${sm ? `<small>${sm}</small>` : ''}</button>`;
   GD.menu = function (close) {
+    if (G.NuSys) return void G.NuSys.open('help', close, true); // (the PC's own: js/nuisys.js)
     const going = GD.hallActive();
     const body = `<div class="hs-opts${going ? '' : ' gd-two'}">${opt('restart', '案内を最初から受ける', '')}${phone() ? opt('touch', '指の操作の練習', '') : ''}${opt('list', '操作の一覧', '')}${going ? opt('quit', '案内をやめる', 'この台で受け直せる') : ''}</div>`;
     const s = sheet('手引き', '', body, close);

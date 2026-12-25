@@ -213,6 +213,7 @@
     const take = (is) => { b.t = is.map((i) => ({ id: ids[i], n: 0, d: 0 })); b.o = []; b.s = 1; };
     if (!want) { take([]); return; }
     GM.state = 'buff'; G.input.exitLock();
+    if (G.NuPick) { G.NuPick.bounty(run, ids, want, (l) => { if (GM.run !== run || b.s !== 'due') return; take(l); G.ui._buffKeys = null; G.ui._buffApi = null; GM.resume(); }); return; }
     const s = G.ui.screen(`<div class="bty-wrap"><div class="bs-title">BOUNTY</div><div class="bs-sub">手配書を${want}枚選べ　<span class="bs-keys">クリック：選択 ／ ホイール：切替 → Enter：決定</span></div><div class="bty-row">${ids.map(cardHTML).join('')}</div>${G.ui.goRow()}</div>`, 'live');
     // (go: a phone's button under the posters - ui.js UI.goBtn; what is pressed is sealed, one more than wanted takes the oldest one's place)
     const els = [...s.querySelectorAll('.bty-card')], got = [], go = s.querySelector('.pick-go');
@@ -250,11 +251,11 @@
   // (the screens are the game's own; what is owed is struck off as the card is taken, so a screen gone without one comes up again)
   B.give = function (run, o) {
     const GM = G.game, P = G.player;
-    if (o === 'b') { GM.offerBuffs(false, { own: true, title: 'BOUNTY', sub: '手配書の報酬 — 1つを選べ', filter: B.RARE, onPicked: () => { if (GM.run === run) paid(run, 'b'); } }); return; }
+    if (o === 'b') { GM.offerBuffs(false, { own: true, title: 'BOUNTY', head: '手配書の報酬', sub: '手配書の報酬 — 1つを選べ', filter: B.RARE, onPicked: () => { if (GM.run === run) paid(run, 'b'); } }); return; }
     const g = new G.RNG((run.bounty.k ^ U.hashStr('relic')) >>> 0), L = GM.rollBuffs(3, false, (b) => b.cat === 'relic', null, () => g.next());
     if (!L.length) { paid(run, 'r'); G.combat.coins(B.COINS, null, '手配書'); return; } // (every relic there is held already)
     GM.state = 'buff'; G.input.exitLock();
-    G.ui.buffSelect(L, { title: 'BOUNTY', sub: '手配書の報酬 — 遺物を1つ選べ', reroll: null, onPick: (b) => {
+    G.ui.buffSelect(L, { title: 'BOUNTY', head: '手配書の報酬', sub: '手配書の報酬 — 遺物を1つ選べ', reroll: null, onPick: (b) => {
       if (GM.run !== run) return;
       if (GM.relicCount() >= 3) { GM.relicSwap(b, { onDone: () => paid(run, 'r'), onCancel: () => paid(run, 'r'), cancelLabel: '受け取らない', onBack: () => { if (GM.run === run) B.give(run, 'r'); else GM.resume(); } }); return; }
       P.addBuff(b.id); paid(run, 'r'); G.ui.toast(`${b.icon} ${b.name} を入手`, 'good'); GM.resume();

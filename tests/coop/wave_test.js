@@ -143,7 +143,7 @@ const AREA0 = 6;
     he = JSON.parse(await h.eval(EN)); ge = JSON.parse(await g.eval(EN));
     check(he.lv >= 1 && ge.lv === he.lv && Math.abs(ge.t - he.t) < 2, `it steps up on the guest with the host's (host lv ${he.lv} / guest lv ${ge.lv})`);
     check(await g.until('/激化 Lv1/.test(G.ui.el.objective.innerHTML)', 5000).then(() => true, () => false), 'the guest\'s panel shows 激化 Lv1');
-    check(await g.eval('window.__cue.some((c) => c[0] === "toast" && /被ダメ\\+15%/.test(c[1]))'), 'the guest is told as the host is, in the same words');
+    check(await g.eval('window.__cue.some((c) => c[0] === "toast" && /被ダメージ\\+15%/.test(c[1]))'), 'the guest is told as the host is, in the same words');
 
     // ---------------- 5. a guest who drops out and comes back ----------------
     errs.push(...g.errs);

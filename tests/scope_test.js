@@ -45,7 +45,7 @@ const PORT = +process.env.COOP_PORT || 9995;
     // ---- the view model: iron sights on a bare rifle, the scope drawn when fitted
     // (the class is put on at the bench of the hall of descent, and the lift takes it down: lobby.js)
     await p.eval("G.game.debug = true; G.save.data.settings.lobbyAsked = true; G.Lobby.enter({ noAsk: true, quiet: true }); G.Lobby.open('armory'); 1"); await sleep(500);
-    await p.eval("document.querySelector('.cls-item[data-c=\"sniper\"]').click(); document.querySelector('#cls-go').click(); 1"); await sleep(300);
+    await p.eval("document.querySelector('.nc-list .nu-row[data-i=\"sniper\"]').click(); document.querySelector('#cls-go').click(); 1"); await sleep(300);
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.game.debug = false; G.Lobby.descend(); 1");
     await p.until("!!G.game.run && !G.game.run.lobby && !!G.world && !G.world.lobby", 60000);
     // (the first area's shaders are made behind the black screen, and nothing runs until they are (game.js GM._warming): no aiming either.

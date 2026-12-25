@@ -34,23 +34,22 @@ window.T = {
     G.ui.clearScreen && G.ui.clearScreen(); G.game.state = 'playing';
     const cz = G.world.interactables.find((i) => i.type === 'cauldron'); cz.used = 0; cz.dead = false;
     G.Areas.useAlchemy(); await T.wait(250);
-    const tb = document.querySelector('.pw-tab[data-tab="' + tab + '"]'); if (tb) { tb.click(); await T.wait(200); }
-    let its = [...document.querySelectorAll('.alch-item')].filter((b) => b.dataset.uid.indexOf(pre) === 0);
+    const tb = document.querySelector('.ns-kinds [data-tab="' + tab + '"]'); if (tb) { tb.click(); await T.wait(200); }
+    let its = [...document.querySelectorAll('.ns-tile')].filter((b) => b.dataset.i.indexOf(pre) === 0);
     const n = its.length;
-    for (let k = 0; k < 2; k++) { its = [...document.querySelectorAll('.alch-item')].filter((b) => b.dataset.uid.indexOf(pre) === 0 && !b.classList.contains('sel')); if (its[0]) { its[0].click(); await T.wait(150); } }
-    const tag = (document.querySelector('.ap-tag') || {}).textContent || '', main = (document.querySelector('.ap-main') || {}).textContent || '';
+    for (let k = 0; k < 2; k++) { its = [...document.querySelectorAll('.ns-tile')].filter((b) => b.dataset.i.indexOf(pre) === 0 && !b.classList.contains('on') && !b.classList.contains('off')); if (its[0]) { its[0].click(); await T.wait(150); } }
+    const tag = (document.querySelector('.ns-res b') || {}).textContent || '', main = (document.querySelector('.ns-res') || {}).textContent || '';
     const go = document.getElementById('alch-go'); if (!go || go.disabled) return { n, tag, main, cards: [], warned: false, stuck: true };
     go.click(); await T.wait(400);
-    const read = () => [...document.querySelectorAll('.card')].map((c) => ({ name: (c.querySelector('.c-name') || {}).textContent || '', rar: (c.querySelector('.c-rar') || {}).textContent || '', mn: (c.querySelector('.cd-main') || {}).textContent || '' }));
+    const read = () => [...document.querySelectorAll(':is(.card, .nu-card)')].map((c) => ({ name: (c.querySelector('.c-name, .nu-name') || {}).textContent || '', rar: (c.querySelector('.c-rar, .nu-kind > b') || {}).textContent || '', mn: (c.querySelector('.cd-main, .np-say.main') || {}).textContent || '' }));
     let cards = read(), warned = false;
-    // (the warning before a remaking within the rarity: a plain list of two choices, the first goes on)
-    const ch = document.querySelectorAll('.choice');
-    if (!cards.length && ch.length === 2) { warned = true; ch[0].click(); await T.wait(450); cards = read(); }
+    // (the warning before a remaking within the rarity: asked in the screen itself, the same button goes on)
+    if (!cards.length && document.querySelector('.ns-q')) { warned = true; go.click(); await T.wait(450); cards = read(); }
     return { n, tag, main, cards, warned };
   },
   // the first result taken: what is carried afterwards
   async take() {
-    const P = G.player, c = document.querySelector('.card'); if (!c) return null; c.click(); await T.wait(900);
+    const P = G.player, c = document.querySelector(':is(.card, .nu-card)'); if (!c) return null; c.click(); if (c.classList.contains('nu-card')) c.click(); await T.wait(900);
     const rar = (id) => { const d = G.ARMOR.find((x) => x.id === id); return id + ':' + (d ? d.rarity : '?'); };
     return { arm: G.Inv.pcs(P).reduce((a, x) => a.concat(x.items.filter((o) => o.type === 'armor').map((o) => rar(o.id))), []).concat(Object.values(P.equip || {}).filter(Boolean).map((o) => rar(o.id))), guns: P.weapons.map((w) => w.def.id + ':' + w.def.rarity), state: G.game.state };
   },
@@ -82,7 +81,7 @@ window.T = {
       const had = await J(p, `return T.give('${cat}', 'legendary');`);
       const r = await J(p, `return await T.brew('${cat}', '${pre}');`);
       check(had.length === 2 && r.n >= 2 && !r.stuck, `two legendary ${what} are laid in (${had.join(', ')}; ${r.n} offered)`);
-      check(/\+1/.test(r.tag) && r.main.indexOf(MY) >= 0, `${what}: the panel promises a rarity up, ミシック (${r.tag} / ${r.main})`);
+      check(r.tag === MY && r.main.indexOf(MY) >= 0, `${what}: the panel promises a rarity up, ミシック (${r.tag} / ${r.main})`);
       check(!r.warned, `${what}: no "nothing higher" warning before it`);
       check(r.cards.length === 3 && all(r, MY), `${what}: all three results are ミシック (${show(r)})`);
       if (cat === 'armor') check(r.cards.every((c) => /\+[\d.]+/.test(c.mn) && !/\+0%?$/.test(c.mn)), `armour: each card says what its main gives (${r.cards.map((c) => c.mn).join(', ')})`);

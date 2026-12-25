@@ -68,29 +68,29 @@
     const es = (key, v, bare) => A.effStats(sk, { [key]: v }, bare)[key], pc = (v) => v * 100;
     const row = (lab, key, v0, vCur) => { const v = vCur !== undefined ? vCur : v0; return [lab, pc(v0), pc(es(key, v, false)), '%', undefined, false, pc(es(key, v0, true))]; };
     switch (id) {
-      case 'ult_bastion': { const r = m.x_regen ? 1.5 : 0.9, rk = A.bastionRegenK ? A.bastionRegenK(sk) : 1 + 0.04 * L, rk0 = A.bastionRegenK ? A.bastionRegenK(sk, true) : 1 + 0.04 * L0; return [row('被ダメ軽減', 'armor', 0.48, m.x_fort ? 0.58 : 0.48), ['毎秒回復（最大HP比）', 0.9, r * rk, '%', 1, false, 0.9 * rk0]]; }
-      case 'ult_berserk': return [row('与ダメ', 'dmg', 0.8, 0.8 + (m.x_rage ? 0.4 : 0)), row('連射速度', 'fireRate', 0.4), row('移動速度', 'moveSpeed', 0.2)];
+      case 'ult_bastion': { const r = m.x_regen ? 1.5 : 0.9, rk = A.bastionRegenK ? A.bastionRegenK(sk) : 1 + 0.04 * L, rk0 = A.bastionRegenK ? A.bastionRegenK(sk, true) : 1 + 0.04 * L0; return [row('被ダメージ軽減', 'armor', 0.48, m.x_fort ? 0.58 : 0.48), ['毎秒回復（最大HP比）', 0.9, r * rk, '%', 1, false, 0.9 * rk0]]; }
+      case 'ult_berserk': return [row('与ダメージ', 'dmg', 0.8, 0.8 + (m.x_rage ? 0.4 : 0)), row('連射速度', 'fireRate', 0.4), row('移動速度', 'moveSpeed', 0.2)];
       case 'ult_armory': return [row('連射速度', 'fireRate', 0.5, m.x_rate ? 0.75 : 0.5)];
       case 'ult_shadow': return [row('会心率', 'critChance', 0.6), row('会心ダメージ', 'critMul', 0.5, m.x_lethal ? 1 : 0.5)];
-      case 'ult_breach': return [row('突進中の被ダメ軽減', 'armor', A.breachArmor || 0.48)];
+      case 'ult_breach': return [row('突進中の被ダメージ軽減', 'armor', A.breachArmor || 0.48)];
       case 'ult_mark': return []; // (every hit on a marked foe a crit, at the usual multiplier: no number of its own)
-      case 'ult_titan': return [row('最大HP', 'maxHpPct', 0.8), row('近接ダメージ', 'meleeDmg', 1.5), row('パイルドライバーのダメージ', 'pileDmg', 1), row('被ダメ軽減', 'armor', 0.2, m.x_iron ? 0.32 : 0.2)];
+      case 'ult_titan': return [row('最大HP', 'maxHpPct', 0.8), row('近接ダメージ', 'meleeDmg', 1.5), row('パイルドライバーのダメージ', 'pileDmg', 1), row('被ダメージ軽減', 'armor', 0.2, m.x_iron ? 0.32 : 0.2)];
       case 'ult_overcharge': return [['スキルのクールタイム短縮', 70, pc(1 - Math.max(0.12, 0.3 * Math.pow(0.95, L))), '%', 0, false, pc(1 - Math.max(0.12, 0.3 * Math.pow(0.95, L0)))]];
       case 'ult_sanctuary': { const h = m.x_heal ? 2 : 1.2; return [['毎秒回復（最大HP比）', 1.2, h * k, '%', 1, false, 1.2 * k0]]; }
-      case 'berserk': return [row('与ダメ', 'dmg', 0.5, m.x_fury ? 0.8 : 0.5), row('連射速度', 'fireRate', 0.3)];
+      case 'berserk': return [row('与ダメージ', 'dmg', 0.5, m.x_fury ? 0.8 : 0.5), row('連射速度', 'fireRate', 0.3)];
       case 'haste': return [row('移動速度', 'moveSpeed', 0.6), row('ジャンプ力', 'jumpPower', 0.3, m.x_jump ? 0.6 : 0.3)];
       case 'overdrive': return [row('追加の弾のダメージ', 'fanK', A.FAN.k, m.x_dmg ? A.FAN.kUp : A.FAN.k)];
-      case 'thornarmor': return [row('被ダメ軽減', 'armor', 0.28, m.x_harden ? 0.4 : 0.28), ['反射ダメージ', 100, (m.x_reflect ? 200 : 100) * k, '%', 0, false, 100 * k0]];
-      case 'healaura': return [row('被ダメ軽減', 'armor', 0.16, m.x_armor ? 0.28 : 0.16)];
-      case 'warcry': return [row('与ダメ', 'dmg', 0.25, m.x_rally ? 0.45 : 0.25)];
+      case 'thornarmor': return [row('被ダメージ軽減', 'armor', 0.28, m.x_harden ? 0.4 : 0.28), ['反射ダメージ', 100, (m.x_reflect ? 200 : 100) * k, '%', 0, false, 100 * k0]];
+      case 'healaura': return [row('被ダメージ軽減', 'armor', 0.16, m.x_armor ? 0.28 : 0.16)];
+      case 'warcry': return [row('与ダメージ', 'dmg', 0.25, m.x_rally ? 0.45 : 0.25)];
       case 'cloak': return [['最初の一撃の会心ダメージ', 50, 50 * k, '%', 0, false, 50 * k0]];
       case 'chrono': { const b = m.x_deep ? 0.2 : 0.4; return [['減速量', 60, pc(1 - Math.max(0.08, b * Math.pow(0.93, L))), '%', 0, false, pc(1 - Math.max(0.08, 0.4 * Math.pow(0.93, L0)))]]; }
-      case 'mark': return [['被ダメ増加', 40, 40 * (1 + 0.5 * (k - 1)), '%', 0, false, 40 * (1 + 0.5 * (k0 - 1))]];
+      case 'mark': return [['被ダメージ増加', 40, 40 * (1 + 0.5 * (k - 1)), '%', 0, false, 40 * (1 + 0.5 * (k0 - 1))]];
       case 'rewind': return [['巻き戻り時の回復（最大HP比）', 0, 0.6 * L, '%', 1, false, 0.6 * L0]];
       case 'flight': return [['上昇の勢い', 100, 100 * (1 + 0.02 * L), '%', 0, false, 100 * (1 + 0.02 * L0)]];
       case 'dash': case 'dash2': return [['突進の距離', 100, 100 * (1 + 0.03 * L), '%', 0, false, 100 * (1 + 0.03 * L0)]];
       case 'sk_rushcut': return [['1体へのダメージ', A.rushCutDmg(sk, 'base'), A.rushCutDmg(sk), '', 0, false, A.rushCutDmg(sk, 'mid')], ['駆け抜ける距離', 11, A.rushDist(sk), 'm', 0, false, 11]];
-      case 'sk_shieldrush': return [['突進の距離', 8, A.shieldDist(sk), 'm', 0, false, 8], row('正面からの被ダメ軽減', 'armor', 0.48, m.x_guard ? 0.6 : 0.48)];
+      case 'sk_shieldrush': return [['突進の距離', 8, A.shieldDist(sk), 'm', 0, false, 8], row('正面からの被ダメージ軽減', 'armor', 0.48, m.x_guard ? 0.6 : 0.48)];
       case 'ricostorm': return [['跳弾のダメージ', 100, 100 * (1 + 0.06 * L), '%', 0, false, 100 * (1 + 0.06 * L0)]];
     }
     return [];
@@ -982,7 +982,7 @@
   A.rushDist = (sk, bare) => (11 + (!bare && A.skm(sk.id).x_far ? 3 : 0)) * rushStretch(sk, bare);
   A.rushRate = function () { const s = G.weapons.meleeStats(rushMelee()); return Math.max(A.RUSH_FLOOR, s.dmg / Math.max(0.15, s.swing)); };
   A.rushRaw = (sk) => A.rushRate() * A.RUSH_K * A.power(sk);
-  // one foe's cut for the status card: base (the weapon as it comes, Lv1), mid (the levels alone), else all of it (与ダメ and 近接ダメージ
+  // one foe's cut for the status card: base (the weapon as it comes, Lv1), mid (the levels alone), else all of it (与ダメージ and 近接ダメージ
   // are added in C.damageEnemy, as they are here)
   A.rushCutDmg = function (sk, mode) {
     const m = rushMelee(), d = m.def;

@@ -26,7 +26,9 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
   // what is in hand: the guns (id, rarity, parts), the melee weapon, the skills, the 秘伝
   window.kitNow = () => { const P = G.player; return { g: G.weapons.gunSlots().map((w) => (w ? w.id + ':' + w.def.rarity + ':' + Object.values(w.atts).filter(Boolean).sort().join('+') : null)), m: P.melee && P.melee.id + ':' + (P.melee.atts.core || ''),
     s: P.skills.map((s) => s && s.id), p: (P.perks || []).slice(), dev: Object.keys(P.devMods || {}).filter((k) => P.devMods[k]), lent: !!G.Lobby.loaned }; };
-  window.btn = (a) => { const b = document.querySelector('[data-a="' + a + '"]'); if (!b) return 'none'; if (b.disabled) return 'disabled'; b.click(); return 'ok'; };
+  // (what may go in the chosen place is listed a page at a time, a square each: wput: / aput: / sput: press the square)
+  window.cell = (id) => { const F = (d) => { const n = document.querySelector('#nk-page .nx-pg[data-pg="' + d + '"]'); if (!n || n.disabled) return false; n.click(); return true; }; while (F(-1)); do { const e = document.querySelector('#nk-grid .nx-it[data-id="' + id + '"]'); if (e) return e; } while (F(1)); return null; };
+  window.btn = (a) => { const m = /^[was]put:(.+)$/.exec(a); if (m) { const e = cell(m[1]); if (!e) return 'none'; if (e.classList.contains('nk-cant')) return 'disabled'; e.click(); return 'ok'; } const b = document.querySelector('[data-a="' + a + '"]'); if (!b) return 'none'; if (b.disabled) return 'disabled'; b.click(); return 'ok'; };
   1`;
 (async () => {
   const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1000);
@@ -65,10 +67,9 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
 
     // ---- 2: the screen ----
     await p.eval("G.Lobby.open('rack'); 1"); await sleep(400);
-    const scr = await J(`const s = document.querySelector('.ar-wrap'); if (!s) return null; const unk = [...s.querySelectorAll('.ar-c.unk')];
-      return { tabs: [...s.querySelectorAll('.hs-tab')].map((b) => b.textContent), unk: unk.length, unkOff: unk.every((b) => b.disabled && !b.dataset.a), names: unk.some((b) => /？？？/.test(b.textContent)),
-        unkGun: !!s.querySelector('[data-a="wput:${pick.unk}"]'), known: !!s.querySelector('[data-a="wput:${pick.gun}"]') };`);
-    check(scr && scr.tabs.join() === '武器,アタッチメント,スキル,秘伝' && scr.unk > 0 && scr.unkOff && scr.names && !scr.unkGun && scr.known, '2.1', 'four tabs; what the codex does not hold is ？？？ and cannot be chosen', scr);
+    const scr = await J(`const s = document.querySelector('#screens .nk'); if (!s) return null; const k0 = JSON.stringify(kitNow()), known = !!cell('${pick.gun}'), unkGun = !!cell('${pick.unk}'), F = document.querySelector('#nk-page .nx-pg[data-pg="1"]'); if (F && !F.disabled) F.click(); const unk = [...s.querySelectorAll('.nx-it.unmet')]; if (unk[0]) unk[0].click();
+      return { tabs: ['weapon:0', 'att:0:optic', 'skill:1', 'perk:0'].map((k) => !!s.querySelector('[data-s="' + k + '"]')), unk: unk.length, unkOff: JSON.stringify(kitNow()) === k0, names: unk.every((b) => /？？？/.test(b.textContent)), unkGun, known };`);
+    check(scr && scr.tabs.every(Boolean) && scr.unk > 0 && scr.unkOff && scr.names && !scr.unkGun && scr.known, '2.1', 'the set worn: the guns, their sockets, the skills, the 秘伝; what the codex does not hold is ？？？ and cannot be chosen', scr);
     // (a gun not met cannot be worn by any way round the screen either)
     const sneak = await J(`G.Armory.wear({ g: [{ id: '${pick.unk}', rar: 'legendary', atts: {} }, null] }); return kitNow();`);
     check(!sneak.g.some((x) => x && x.startsWith('${pick.unk}')), '2.2', 'a set naming a gun not met: that gun is left out', sneak);
@@ -78,7 +79,7 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
     const worn = await J(`G.Armory.ui.tab = 'weapon'; G.Armory.open(); G.Armory.ui.ws = 1; G.Armory.open();
       const r = []; r.push(btn('wput:${pick.gun}')); r.push(btn('wr:epic'));
       G.Armory.ui.tab = 'att'; G.Armory.ui.as = 1; G.Armory.ui.sock = 'optic'; G.Armory.open();
-      const badBtn = document.querySelector('[data-a="aput:${pick.bad}"]'), why = badBtn ? badBtn.disabled + ':' + badBtn.textContent.slice(-14) : 'none';
+      const badBtn = cell('${pick.bad}'); if (badBtn) badBtn.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); const why = badBtn ? badBtn.classList.contains('nk-cant') + ':' + ((document.querySelector('#nk-one .nk-why') || {}).textContent || '') : 'none';
       r.push(btn('aput:${pick.att}'));
       G.Armory.ui.tab = 'weapon'; G.Armory.ui.ws = 'm'; G.Armory.open(); r.push(btn('wput:${pick.mel}'));
       G.Armory.ui.tab = 'skill'; G.Armory.ui.ss = 2; G.Armory.open(); r.push(btn('sput:${pick.sk}'));
@@ -108,7 +109,7 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
     const n2 = await J('const P = G.player; return { cd: P.skills.map((s) => s && +s.cd.toFixed(2)), cap: G.Lobby.HALL_CD };');
     check(ncd === 1 && n1.cd.every((c) => c === null || c === 0) && n1.gr === 0 && n2.cd[2] > 0 && n2.cd[2] <= n2.cap && n2.cd[0] > 0, '4.1', 'クールタイムなし on: no wait at all; off: the hall\'s short wait', { on: n1, off: n2 });
     // (the range's screen has the row and the way to the rack)
-    const rs = await J(`G.Lobby.open('range'); const s = document.querySelector('.hs-wrap'); const r = { row: !!s.querySelector('[data-ncd="1"]'), rack: !!s.querySelector('#hs-rack') }; s.querySelector('[data-ncd="1"]').click(); r.on = G.Lobby.range().nocd; document.querySelector('[data-ncd="0"]').click(); r.off = G.Lobby.range().nocd; document.querySelector('#hs-rack').click(); r.to = !!document.querySelector('.ar-wrap'); return r;`);
+    const rs = await J(`G.Lobby.open('range'); const s = document.querySelector('#screens .nl'); const r = { row: !!s.querySelector('[data-sw="nocd"]'), rack: !!s.querySelector('#hs-rack') }; document.querySelector('[data-sw="nocd"]').click(); r.on = G.Lobby.range().nocd; document.querySelector('[data-sw="nocd"]').click(); r.off = G.Lobby.range().nocd; document.querySelector('#hs-rack').click(); r.to = !!document.querySelector('#screens .nk'); return r;`);
     check(rs.row && rs.rack && rs.on === true && rs.off === false && rs.to, '4.2', 'the range\'s screen: クールタイムなし 入／切, and 武器棚を開く', rs);
     await p.eval('play()');
 
@@ -184,8 +185,8 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
     await h.eval("G.Lobby.setClass('heavy'); play(); 1");
     const g = await open(`fid=${GC}`);
     await g.eval("G.Lobby.setClass('soldier'); play(); G.Lobby.open('bell'); 1");
-    await g.until(`(() => { const c = document.querySelector('.fr-card[data-c="${HC}"]'); return !!c && !!c.querySelector('[data-go]'); })()`, 40000);
-    await g.eval(`document.querySelector('.fr-card[data-c="${HC}"] [data-go]').click(); 1`);
+    await g.until(`(() => { const c = document.querySelector('.nf-row[data-c="${HC}"]'); return !!c && !!c.querySelector('[data-go]'); })()`, 40000);
+    await g.eval(`document.querySelector('.nf-row[data-c="${HC}"] [data-go]').click(); 1`);
     await g.until("window.G && G.Coop && G.Coop.role === 'guest' && G.Coop._inRoom && G.Lobby.active", 90000);
     await g.eval(PREP); await h.until('G.Coop.players.size === 2', 15000);
     await h.eval(PREP); await g.eval(PREP);

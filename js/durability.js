@@ -141,6 +141,7 @@
       + `<button class="btn small db-up" data-up="${i}" style="--uc:${to ? R(to) : 'inherit'}" ${to && coins >= u ? '' : 'disabled'}>${to ? `<b>${G.RARITY[to].name}</b>に上げる　${U.fmt(u)}🪙` : '上げる'}</button></div>`;
   }
   DU.bench = function () {
+    if (G.NuShop) return G.NuShop.bench();
     const L = DU.arms(); GM().state = 'modal'; G.input.exitLock();
     const s = G.ui.screen(`<div class="panel pw-panel db-panel" data-sig="durbench" style="width:min(940px,96vw)">
       <div class="pw-head"><h2>🔧 修理台</h2><span>上げた武器は耐久も全回復する</span>${G.ui.coinBox()}</div>

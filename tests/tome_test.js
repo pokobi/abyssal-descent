@@ -50,7 +50,7 @@ window.TT = {
     GM.area = n; GM.stage = 'boss'; GM.areaCleared = false; const f = P.forward(); f.y = 0; f.normalize(); GM._bossAt = P.pos.clone().addScaledVector(f, 5);
     GM.clearArea({ boss: true }); return 1;
   },
-  noBoon() { const GM = G.game; if (G.ui._buffApi && document.querySelector('.bs-cards .card')) G.ui._buffApi.pick(0); return 1; },
+  noBoon() { const GM = G.game; if (G.ui._buffApi && document.querySelector(':is(.bs-cards .card, [data-sig=pick-boon] .nu-card)')) G.ui._buffApi.pick(0); return 1; },
   landed() { return G.Tome.list.filter((t) => t.landed && !t.gone).length; },
   pick() { const t = G.Tome.list.find((q) => q.landed && !q.gone); return !!t && G.Tome.pick(t); },
   gate() { const w = G.world; const t = (w.triggers || []).find((q) => q.kind === 'exit' && q.exit && q.exit.open); return t ? (t._r || t) : null; },
@@ -75,7 +75,7 @@ window.TT = {
     // (a card taken, the game asks for the pointer back (GM.resume: 'resuming' until the player's click locks it); a test has no click: given back here)
     // (first the card screen gone and its own hand-back done: the boon's and the perk's take effect a moment after the click)
     const back = async (pg) => {
-      for (let i = 0; i < 40; i++) { if (await pg.eval("!document.querySelector('#screens .bs-cards, #screens .pk-card') && G.game.state !== 'buff'")) break; await sleep(100); }
+      for (let i = 0; i < 40; i++) { if (await pg.eval("!document.querySelector('#screens :is(.bs-cards, [data-sig=pick-boon]), #screens :is(.pk-card, .nu-pk)') && G.game.state !== 'buff'")) break; await sleep(100); }
       await sleep(500);
       return pg.eval("(() => { const GM = G.game; if (GM.state === 'resuming') { G.ui.clearScreen(); GM.state = 'playing'; } return 1; })()");
     };
@@ -102,7 +102,7 @@ window.TT = {
     const cnt = async (n, easy, perks) => {
       await p.eval(`G.Tome._clear(); G.Run.set('${easy ? 'easy' : 'normal'}'); G.player.perks = ${JSON.stringify(perks || [])}; TT.guardian(${n}); 1`);
       // (the boon comes once the clear's banner is down: waited for, taken, and the game given back)
-      await waitJs('!!document.querySelector(".bs-cards .card") || !G.game.rewardPending', 8000); await p.eval('TT.noBoon(); 1'); await sleep(700); await back(p); await sleep(1300);
+      await waitJs('!!document.querySelector(":is(.bs-cards .card, [data-sig=pick-boon] .nu-card)") || !G.game.rewardPending', 8000); await p.eval('TT.noBoon(); 1'); await sleep(700); await back(p); await sleep(1300);
       return p.eval('G.Tome.list.length');
     };
     const c1 = await cnt(7), c2 = await cnt(7, true), c3 = await cnt(14, false, ['soldier_1a']), c4 = await cnt(14, false, ['soldier_1a', 'soldier_2a']);
@@ -142,8 +142,8 @@ window.TT = {
     await p.eval("(() => { const t = G.Tome.list[0], P = G.player; P.pos.set(t.pos.x + 1, t.pos.y + 0.05, t.pos.z); P.vel.set(0, 0, 0); return 1; })()");
     await waitT(0.1);
     const k = await p.eval('TT.pick()');
-    const up = await waitJs("!!document.querySelector('.pk-wrap.tome .pk-card')", 4000);
-    const s = await J(p, "return { at: G.Tome.shownAt, st: G.game.state, anim: G.Tome.reading && G.Tome.reading.anim, n: document.querySelectorAll('.pk-card').length, t: (document.querySelector('.pk-title') || {}).textContent, hid: !G.Tome.list[0].g.visible };");
+    const up = await waitJs("!!document.querySelector(':is(.pk-wrap.tome .pk-card, .nu-page.tome .nu-pk)')", 4000);
+    const s = await J(p, "return { at: G.Tome.shownAt, st: G.game.state, anim: G.Tome.reading && G.Tome.reading.anim, n: document.querySelectorAll(':is(.pk-card, .nu-pk)').length, t: (document.querySelector(':is(.pk-title, .np-perk .nu-ttl)') || {}).textContent, hid: !G.Tome.list[0].g.visible };");
     check(k && up && s.n === 2 && /一の巻/.test(s.t) && s.st === 'buff' && s.hid, `picked up: 一の巻 on the open scroll (${s.n} cards), the game held as on the perk screen (${s.st}), the scroll off the floor`);
     check(s.anim && s.at > 0 && s.at <= 1.2, `the hands open it, the choice is up ${s.at && s.at.toFixed(2)} s after it is picked up (no more than 1.2 s)`);
 
@@ -164,8 +164,8 @@ window.TT = {
     await p.eval("(() => { const t = G.Tome.list[0], P = G.player; P.pos.set(t.pos.x + 1, t.pos.y + 0.05, t.pos.z); return 1; })()");
     await waitT(0.1);
     await p.eval('TT.pick()');
-    await waitJs("!!document.querySelector('.pk-wrap.tome .pk-card')", 4000);
-    await p.eval("G.ui._buffKeys('Digit1'); 1"); await sleep(900);
+    await waitJs("!!document.querySelector(':is(.pk-wrap.tome .pk-card, .nu-page.tome .nu-pk)')", 4000);
+    await p.eval("G.ui._buffApi.pick(0); 1"); await sleep(900);
     const done = await J(p, "return { perks: G.player.perks.join(), st: G.game.state, left: G.Tome.list.length, at: G.game.run.tomeAt && G.game.run.tomeAt.p.length, must: G.Tome.mustPick(), cur: (G.CastAnim.current() || {}).id || '' };");
     check(done.perks === 'soldier_1a' && done.st !== 'buff' && done.left === 0 && done.at === 0 && !done.must, `a card taken: ${done.perks}, the scroll used up and gone from the run's record, back to the game, the gates open`);
     if (g0) {

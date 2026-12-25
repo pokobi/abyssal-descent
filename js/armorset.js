@@ -25,7 +25,7 @@
     { id: 'leather', icon: '💢', two: { critChance: 0.04 }, twoText: '会心率+4%', fourText: '攻撃を当てるたびに会心率+2%・会心ダメージ+4%（最大15回）。4秒当てないとリセット。' },
     { id: 'scale', icon: '🔮', two: { elMastery: 30 }, twoText: '属性熟練+30', fourText: '10秒以内に当てた属性1種類につき属性熟練+50（最大+200）。' },
     { id: 'chain', icon: '🔁', two: { reloadSpeed: 0.1 }, twoText: 'リロード速度+10%', fourText: '戦闘中2秒ごとに連射速度+5%（最大+50%）。5秒間攻撃も被弾もないとリセット。' },
-    { id: 'plate', icon: '🛡️', two: { maxHpPct: 0.06 }, twoText: '最大HP+6%', fourText: '6m以内の敵1体につき被ダメ-8%・近接ダメージ+20%（最大5体）。' },
+    { id: 'plate', icon: '🛡️', two: { maxHpPct: 0.06 }, twoText: '最大HP+6%', fourText: '6m以内の敵1体につき被ダメージ-8%・近接ダメージ+20%（最大5体）。' },
   ];
   AS.BY = Object.fromEntries(AS.LIST.map((s, i) => [s.id, Object.assign(s, { ix: i + 1 })]));
 
@@ -123,6 +123,14 @@
     const n = equip ? AS.counts(equip)[mat] || 0 : 0;
     return `<div class="ivt-set${n >= 2 ? ' on' : ''}"><b>2部位</b><span>${D.twoText}</span></div><div class="ivt-set${n >= 4 ? ' on' : ''}"><b>4部位</b><span>${D.fourText}</span></div>`;
   };
+  // what putting a piece on would do to the sets: how many of its material are worn, before and after, and which effects come on and go off
+  AS.change = function (equip, it) {
+    const d = G.ARMOR_BY_ID[it.id], a = AS.counts(equip), b = AS.counts(Object.assign({}, equip, { [d.slot]: it })), gain = [], lose = [];
+    for (const D of AS.LIST) for (const n of [2, 4]) { const x = (a[D.id] || 0) >= n, y = (b[D.id] || 0) >= n; if (x !== y) (y ? gain : lose).push({ mat: D.id, n }); }
+    return { mat: d.mat, was: a[d.mat] || 0, now: b[d.mat] || 0, gain, lose };
+  };
+  // [{ mat, n }] of the materials with at least min worn, the most worn first, max of them at most
+  AS.held = function (equip, min, max) { const n = AS.counts(equip); return AS.LIST.filter((D) => (n[D.id] || 0) >= min).map((D) => ({ mat: D.id, n: n[D.id] })).sort((a, b) => b.n - a.n).slice(0, max || 9); };
   // [{ mat, n, text }] of what is on
   AS.worn = function (equip) {
     const n = AS.counts(equip), out = [];

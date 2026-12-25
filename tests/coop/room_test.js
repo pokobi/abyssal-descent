@@ -41,7 +41,7 @@ const PORT = +process.env.COOP_PORT || 9961;
         await sleep(120);
         await g.eval(`G.input.pressed[G.BIND.interact[0]] = true; 1`);
         await sleep(350);
-        const r = await g.eval(`(() => { const c = [...document.querySelectorAll('#screens .choice, #screens .card')].filter((e) => !e.classList.contains('disabled')); if (c.length) { c[0].click(); return 1; } return 0; })()`);
+        const r = await g.eval(`(() => { const c = [...document.querySelectorAll('#screens .choice, #screens :is(.card, .nu-card)')].filter((e) => !e.classList.contains('disabled')); if (c.length) { c[0].click(); if (c[0].classList.contains('on')) c[0].click(); return 1; } return 0; })()`);
         used += r;
         await sleep(200);
         await g.eval(`(() => { const b = document.querySelector('#screens #c-cancel, #screens #pw-close, #screens #alch-close'); if (b) b.click(); if (G.InvUI.isOpen()) G.InvUI.close(); })(); 1`);

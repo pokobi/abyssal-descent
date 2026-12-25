@@ -61,10 +61,10 @@ const PORT = +process.env.COOP_PORT || 9842;
     const n0 = await h.eval('G.Coop.players.size');
     const e = JSON.parse(await t.eval(`(() => { const K = G.Coop, M = G.Meta, toasts = [], t0 = G.ui.toast; G.ui.toast = function (x) { toasts.push(String(x)); return t0.apply(this, arguments); };
       const g0 = M.got(); K.quit(); K.payRun('quit'); G.ui.toast = t0; // (K.quit again from here would go at once, as from K.ended's screen)
-      const box = document.querySelector('#coop-back .cb-box.out'), L = G.RunClock.lastEnt;
+      const box = document.querySelector('#coop-back .ne-room.out'), L = G.RunClock.lastEnt;
       return JSON.stringify({ e: L, n: Object.values(G.save.data.runlog.recent).reduce((s, Q) => s + Q.filter((x) => x.id === (L || {}).id).length, 0),
-        box: !!box && getComputedStyle(document.getElementById('coop-back')).display === 'flex', title: box ? box.querySelector('.cb-t').textContent : '', stats: box ? box.querySelectorAll('.coop-stats tr').length : 0,
-        res: box ? (box.querySelector('.mt-res') || {}).textContent || '' : '', total: M.last && M.last.total, mine: !!M.last && M.last.run === G.game.run, gain: M.got() - g0,
+        box: !!box && getComputedStyle(document.getElementById('coop-back')).display === 'flex', title: box ? box.querySelector('.ne-jp b').textContent : '', stats: box ? box.querySelectorAll('.coop-stats tr').length : 0,
+        res: box ? (box.querySelector('.ne-merit') || {}).textContent || '' : '', total: M.last && M.last.total, mine: !!M.last && M.last.run === G.game.run, gain: M.got() - g0,
         live: K.live, net: !!K.net, state: G.game.state, here: /room=/.test(location.search), toasts });
     })()`));
     check(e.e && e.e.e === 'q' && Math.abs(e.e.t - d.t) < 3 && e.e.s && e.e.s < e.e.t - 5 && e.n === 1, `the late one leaving: one entry, the run's ${e.e && e.e.t} s and its own ${e.e && e.e.s} s`);

@@ -452,13 +452,13 @@
     const t = best.t, def = G.SKILL_BY_ID[t.id], P = G.player;
     if (!def) return;
     const rc = G.ui.R(def.rarity);
-    if (t.ghost) { G.ui.showInteract({ key: 'stg' + t.owner + t.id, icon: def.icon, name: `${t.name || '仲間'} の刻石 — ${def.name}`, rc, cat: '拾えるのは本人だけ', desc: def.desc, action: null }); return; }
+    if (t.ghost) { G.ui.showInteract({ sk: t.id, key: 'stg' + t.owner + t.id, icon: def.icon, name: `${t.name || '仲間'} の刻石 — ${def.name}`, rc, cat: '拾えるのは本人だけ', desc: def.desc, action: null }); return; }
     const own = P.skills.find((s, i) => i > 0 && s && s.id === t.id);
     const full = !P.freeSkill();
     const cat = `刻石 — スキル（${RN(def.rarity)}）${t.src === 'foe' ? '・敵から奪ったスキル' : '・試練の褒美'}`;
     const top = !!own && (own.lv || 0) >= G.abilities.MAXLV;
     const note = top ? '<br><small>習得済み：最大レベル</small>' : own ? `<br><small>習得済み：拾うと Lv+1</small>` : full ? `<br><small>スキル枠が満杯：拾うと入れ替えるスキルを選択</small>` : '';
-    G.ui.showInteract({ key: 'st' + t.id + (top ? 'm' : own ? 'o' : full ? 'f' : ''), icon: def.icon, name: def.name, rc, cat, desc: G.abilities.saysOf(def) + note, action: top ? null : '拾う' });
+    G.ui.showInteract({ sk: t.id, key: 'st' + t.id + (top ? 'm' : own ? 'o' : full ? 'f' : ''), icon: def.icon, name: def.name, rc, cat, desc: G.abilities.saysOf(def) + note, action: top ? null : '拾う' });
     if (!top && I.hit('interact')) SS.take(t);
   };
   // read: the stone being read ({ t, at })

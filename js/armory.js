@@ -300,6 +300,7 @@
         <span class="hs-sp"></span><button class="btn" id="ar-back" data-a="back" data-esc>↩ ${H ? H.leaveWord(back) : '閉じる'}</button></div></div>`;
   }
   function draw(top) {
+    if (G.NuRack) return G.NuRack.draw(top); // (the PC's own: js/nuirack.js)
     if (top) G.ui._noKeep = true; // (another tab: its list from the top)
     const s = G.ui.screen(html(), 'dim mt-screen');
     s.onclick = onClick;
@@ -308,7 +309,11 @@
   const pull = () => { if (G.sfx.mech) G.sfx.mech('boltBack', 0, 0.9); else sfx('click'); };
   function onClick(e) {
     const b = e.target.closest('[data-a]'); if (!b || b.disabled || !this.contains(b)) return;
-    const [a, v] = b.dataset.a.split(/:(.*)/s);
+    act(b.dataset.a);
+  }
+  // one press, by its name: 'wput:<id>', 'ss:2', 'reset'...
+  function act(what) {
+    const [a, v] = what.split(/:(.*)/s);
     const d = AR.cur(), num = (q) => (q === 'm' ? 'm' : +q);
     let wear = false, top = false;
     switch (a) {
@@ -355,4 +360,6 @@
   // open the rack's screen (back: what its one button that leaves does - the hall's closing)
   AR.open = function (b) { back = b || back || L.closeUI; return draw(true); };
   AR.ui = ui; // (the tests')
+  // (what the PC's own screen is drawn from: js/nuirack.js)
+  AR.parts = { ui, KEYS, wkey, kitIds, known, MELEE, rname, byRar, act, get back() { return back; } };
 })();

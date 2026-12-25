@@ -56,13 +56,14 @@ const PIECES = String.raw`(() => {
   return { n: out.length, bad, outside, names: out.map((p) => p.n) };
 })()`;
 
-// the team's cards as coop/core.js hud() makes them (n mates), the chat, and marks at both edges of the screen
+// the team's cards as coop/core.js hud() makes them (n mates; the PC's new look has its own row for each, js/nuihud.js), the chat, and marks at both edges of the screen
 const TEAM = (n) => String.raw`(() => {
   const K = G.Coop, COLS = ['#ffd27a', '#7ad0ff', '#ff9ab0', '#9aef8a'];
   const ps = [[1, 'Kaito', 412, 520, '🔫 鉄鎖の機関銃', 2, ''], [2, 'Mio', 96, 470, '🗡 刃こぼれた長剣', 1, ''], [3, 'Ren', 0, 500, '🔫 狩人の小銃', 0, 'dead']].slice(0, ${n});
   let h = '';
   for (const [id, nm, hp, mx, w, rev, st] of ps) {
     const pct = Math.round(hp / mx * 100), col = COLS[id];
+    if (G.NUI && G.NUI.hud && G.NUI.hud.el) { h += G.NUI.hud.mate({ name: nm, col, hp, max: mx, down: st === 'dead', rev, tag: id === 2 ? '門で待機' : '' }); continue; }
     const tags = st === 'dead' ? '<span class="ch-tag" style="color:#ff9a80;border-color:#ff7a60">ダウン</span>' : '';
     h += '<div class="ch-p' + (st === 'dead' ? ' down' : pct < 30 ? ' low' : '') + '" style="--pc:' + col + '"><div class="ch-top"><div class="ch-ic">' + nm[0] + '</div><div class="ch-nm">' + nm + '</div><div class="ch-ping">' + (40 + id * 13) + 'ms</div></div>'
       + '<div class="ch-b"><i style="width:' + pct + '%"></i><b>' + hp + ' / ' + mx + '</b></div>'
@@ -128,13 +129,19 @@ const HP_RESET = "(() => { const P = G.player; P.permMaxHp = 0; P.recalc(); P.hp
 const HP_READ = String.raw`(() => {
   const R = (e) => e.getBoundingClientRect(), $ = (id) => document.getElementById(id), bad = [];
   const wrap = R($('hp-wrap')), bars = R($('hp-bars')), hpb = R($('hp-bar')), osb = R($('os-bar')), ht = $('hp-text'), M = document.documentElement.classList.contains('m'), L = M ? R($('hud-bl')) : $('hud-L') ? R($('hud-L')) : null; // (a phone: health stands by itself along the bottom, its own width set by mobile.js hpBox)
-  for (const c of ht.children) { const rs = c.getClientRects(); if (rs.length > 1) bad.push(c.className + ' on ' + rs.length + ' lines'); const r = R(c); if (getComputedStyle(c).visibility !== 'hidden' && (r.left < wrap.left - 1 || r.right > wrap.right + 1 || r.top < wrap.top - 1 || r.bottom > wrap.bottom + 1)) bad.push(c.className + ' out of the block'); }
-  const t = R(ht); if (t.left < bars.right - 1) bad.push('the figures over the bars (' + Math.round(bars.right - t.left) + ' px)');
+  // (the PC's new look, html.nh: the figures stand in one line over the bars, not beside them; the lanterns in the row under them. The HP's two figures
+  // are parts of that line, each looked at by itself; the overshield's is not there without one. The big figure begins 2 px of the design out, by its own side bearing)
+  const nh = document.documentElement.classList.contains('nh'), sb = nh ? 2 * G.NUI.u() + 0.5 : 1, figs = nh ? [...ht.querySelectorAll('.hp-cur, .hp-max, .hp-os.on')] : [...ht.children];
+  if (nh && !figs.length) bad.push('no figures');
+  for (const c of figs) { const rs = c.getClientRects(); if (rs.length > 1) bad.push(c.className + ' on ' + rs.length + ' lines'); const r = R(c); if (getComputedStyle(c).visibility !== 'hidden' && (r.left < wrap.left - sb || r.right > wrap.right + 1 || r.top < wrap.top - 1 || r.bottom > wrap.bottom + 1)) bad.push(c.className + ' out of the block'); }
+  const t = R(ht); if (nh ? t.bottom > hpb.top + 1 : t.left < bars.right - 1) bad.push('the figures over the bars (' + Math.round(bars.right - t.left) + ' px)');
   if (wrap.left < -1 || wrap.right > innerWidth + 1 || wrap.bottom > innerHeight + 1) bad.push('the block off the screen');
   if (L && !$('hud-bl').classList.contains('m-moved') && wrap.right > L.right + 1) bad.push('the block wider than its column (' + Math.round(wrap.right - L.right) + ' px)');
   const mid = (r) => (r.top + r.bottom) / 2, n = ht.querySelector('.hp-n'), o = ht.querySelector('.hp-os'), rv = ht.querySelector('.revives');
-  if (n && Math.abs(mid(R(n)) - mid(hpb)) > 4) bad.push('the HP figure not level with its bar (' + Math.round(mid(R(n)) - mid(hpb)) + ' px)');
-  if (o && o.classList.contains('on') && Math.abs(mid(R(o)) - mid(osb)) > 5) bad.push('the overshield figure not level with its bar (' + Math.round(mid(R(o)) - mid(osb)) + ' px)');
+  if (nh && n && o && o.classList.contains('on') && R(o).left < R(n).right + 1) bad.push('the overshield figure over the HP figure');
+  if (nh && $('hud-bl').querySelector('.nh-under') && R($('hud-bl').querySelector('.nh-under')).top < Math.max(hpb.bottom, osb.bottom) - 1) bad.push('the row under the bars over them');
+  if (!nh && n && Math.abs(mid(R(n)) - mid(hpb)) > 4) bad.push('the HP figure not level with its bar (' + Math.round(mid(R(n)) - mid(hpb)) + ' px)');
+  if (!nh && o && o.classList.contains('on') && Math.abs(mid(R(o)) - mid(osb)) > 5) bad.push('the overshield figure not level with its bar (' + Math.round(mid(R(o)) - mid(osb)) + ' px)');
   if (rv && Math.abs(mid(R(rv)) - mid(M ? osb : hpb)) > (M ? 5 : 4)) bad.push('the lanterns not level with ' + (M ? 'the overshield\'s bar' : 'the HP bar'));
   if (rv && o && o.classList.contains('on') && M && R(rv).left < R(o.querySelector('b')).right + 1) bad.push('the lanterns over the overshield figure');
   if (bars.width < (M && +(ht.querySelector('.hp-max').textContent.replace(/[^0-9]/g, '')) < 1000 ? 58 : 36)) bad.push('the bars squeezed to ' + Math.round(bars.width) + ' px');

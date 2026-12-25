@@ -154,6 +154,8 @@
       const cp = G.camera.position, inMe = !rp.dead && Math.hypot(cp.x - rp.pos.x, cp.z - rp.pos.z) < 0.6 && cp.y > rp.pos.y - 0.2 && cp.y < rp.pos.y + 2.4;
       b.root.visible = !!G.world && !inMe;
       K.animBody(b, rp, dt);
+      // (the one you watch is named by the line at the foot of the screen, one who is down by the red mark over them: not over the head as well)
+      { const w = !!(G.NUI && G.NUI.hud && G.NUI.hud.el) && (!!(K.Watch && K.Watch.id && K.Watch.id() === rp.id) || (rp.dead && !K.boutOn())); if (b._wat !== w) { b._wat = w; b.tag.visible = !w; } if (w) b.hpFg.visible = b.hpBg.visible = false; }
     }
   }
   K.updateBodies = updateBodies;
@@ -165,6 +167,8 @@
       if (rp.id === K.id) continue;
       const pct = Math.round(Math.max(0, Math.min(1, rp.hp / (rp.maxHp || 1))) * 100), col = K.colOf(rp.id);
       const tags = (K.boutOn() && !K.boutIn(rp.id) ? '<span class="ch-tag">👁 観戦</span>' : rp.dead ? '<span class="ch-tag" style="color:#ff9a80;border-color:#ff7a60">ダウン</span>' : '') + (rp.at ? '<span class="ch-tag">🚪 門で待機</span>' : '') + (rp.inHall ? '<span class="ch-tag">⬇️ 降下口</span>' : '') + (rp.stats && rp.stats.tr !== undefined ? `<span class="ch-tag">🎯 ${rp.stats.tr}</span>` : '');
+      if (G.NUI && G.NUI.hud && G.NUI.hud.el && K.boutOn() && K.boutIn(rp.id)) continue; // (in a bout: at the top, across from the other - among the friends it read as one)
+      if (G.NUI && G.NUI.hud && G.NUI.hud.el) { h += G.NUI.hud.mate({ name: rp.name || '?', col, hp: rp.hp, max: rp.maxHp, ms: rp.rtt, down: rp.dead && !(K.boutOn() && !K.boutIn(rp.id)), rev: K.boutOn() ? undefined : Math.max(0, rp.rev), tag: K.boutOn() && !K.boutIn(rp.id) ? '観戦' : rp.at ? '門で待機' : rp.inHall ? '降下口' : rp.stats && rp.stats.tr !== undefined ? rp.stats.tr + '点' : '' }); continue; }
       h += `<div class="ch-p${rp.dead && !(K.boutOn() && !K.boutIn(rp.id)) ? ' down' : pct < 30 ? ' low' : ''}" style="--pc:${col}"><div class="ch-top"><div class="ch-ic">${G.U.esc((rp.name || '?').slice(0, 1))}</div><div class="ch-nm">${G.U.esc(rp.name)}</div><div class="ch-ping">${rp.rtt ? rp.rtt + 'ms' : ''}</div></div>`
         + `<div class="ch-b"><i style="width:${pct}%"></i><b>${G.ui.hpN(Math.round(rp.hp))} / ${G.ui.hpN(Math.round(rp.maxHp))}</b></div>`
         + `<div class="ch-row"><span style="flex:1;min-width:0">${G.U.esc(wname(rp))}</span>${K.boutOn() ? '' : `<span>🪔×${Math.max(0, rp.rev)}</span>`}</div>${tags ? `<div class="ch-row ch-t">${tags}</div>` : ''}</div>`;
@@ -422,7 +426,8 @@
     K.specOff();
     const b = K.backEl; b.style.display = 'flex'; b.onclick = null;
     const bad = /抜けた|全滅/.test(title);
-    b.innerHTML = `<div class="cb-box wide${bad ? ' bad' : ''}"><div class="cb-t">${title}</div><div class="cb-s">${sub || ''}</div>${K.statsHTML ? K.statsHTML() : ''}${G.RunLog.html(G.player.dead, mh)}<div class="cb-b"><button class="btn primary" id="coop-quit">抜ける</button><button class="btn" id="coop-set">⚙ 設定</button></div></div>`;
+    if (G.NuEnd) G.NuEnd.room(b, { title, sub, wipe: /全滅/.test(title), stats: K.statsHTML ? K.statsHTML() : '', btns: [['coop-quit', '抜ける', 1], ['coop-set', '設定']] });
+    else b.innerHTML = `<div class="cb-box wide${bad ? ' bad' : ''}"><div class="cb-t">${title}</div><div class="cb-s">${sub || ''}</div>${K.statsHTML ? K.statsHTML() : ''}${G.RunLog.html(G.player.dead, mh)}<div class="cb-b"><button class="btn primary" id="coop-quit">抜ける</button><button class="btn" id="coop-set">⚙ 設定</button></div></div>`;
     document.getElementById('coop-quit').onclick = () => K.quit();
     document.getElementById('coop-set').onclick = () => { if (K.UI && K.UI.openSettings) K.UI.openSettings(); };
   };
@@ -477,7 +482,8 @@
     for (const e of [K.hudEl, K.waitEl, K.msgEl]) if (e) e.style.display = 'none';
     K.specOff();
     const b = K.backEl; b.style.display = 'flex'; b.onclick = null;
-    b.innerHTML = `<div class="cb-box out wide"><div class="cb-t">ランから抜けた</div><div class="cb-s">${area > 0 ? `エリア ${area}（${G.Run.label()}）まで` : ''}</div>${stats}${G.RunLog.html(G.player.dead, mh)}<div class="cb-b"><button class="btn primary" id="coop-out">⬇️ 降下口へ戻る</button></div></div>`;
+    if (G.NuEnd) G.NuEnd.room(b, { out: true, title: 'ランから抜けた', sub: area > 0 ? `エリア ${area}（${G.Run.label()}）まで` : '', stats, btns: [['coop-out', '降下口へ戻る', 1]] });
+    else b.innerHTML = `<div class="cb-box out wide"><div class="cb-t">ランから抜けた</div><div class="cb-s">${area > 0 ? `エリア ${area}（${G.Run.label()}）まで` : ''}</div>${stats}${G.RunLog.html(G.player.dead, mh)}<div class="cb-b"><button class="btn primary" id="coop-out">⬇️ 降下口へ戻る</button></div></div>`;
     const go = b.querySelector('#coop-out');
     go.onclick = () => { if (go.disabled) return; go.disabled = true; G.sfx.ui('click'); g.debug = true; location.href = pageUrl(); };
   }
@@ -552,7 +558,7 @@
   let lostT = 0;
   function unstick(dt) {
     const g = GM();
-    const lost = (g.state === 'buff' && !document.querySelector('#screens .card') && !G.InvUI.isOpen()) || (g.state === 'inv' && !G.InvUI.isOpen()) || ((g.state === 'modal' || g.state === 'paused') && !K.screenUp());
+    const lost = (g.state === 'buff' && !document.querySelector('#screens :is(.card, .nu-card)') && !G.InvUI.isOpen()) || (g.state === 'inv' && !G.InvUI.isOpen()) || ((g.state === 'modal' || g.state === 'paused') && !K.screenUp());
     lostT = lost ? lostT + dt : 0;
     if (lostT > 0.8) { lostT = 0; g.state = 'playing'; G.ui.clearScreen(); g.resume(); }
   }
@@ -579,9 +585,9 @@
     const want = K.live && g.state === 'playing' && !I.locked && !K.noBack && !G.InvUI.isOpen();
     const b = K.backEl;
     if (want && b.style.display !== 'flex') {
-      b.innerHTML = `<div class="cb-box mini"><div class="cb-t">クリックで戦闘に戻る</div><div class="cb-s">仲間といる間は時間が止まらない</div><div class="cb-b"><button class="btn" id="coop-quit">🚪 抜ける</button></div></div>`;
+      b.innerHTML = K.NuRoom ? K.NuRoom.mini() : `<div class="cb-box mini"><div class="cb-t">クリックで戦闘に戻る</div><div class="cb-s">仲間といる間は時間が止まらない</div><div class="cb-b"><button class="btn" id="coop-quit">🚪 抜ける</button></div></div>`;
       b.style.display = 'flex';
-      b.onclick = (e) => { if (e.target.closest && e.target.closest('#coop-quit')) { K.quit(); return; } b.style.display = 'none'; I.requestLock(); };
+      b.onclick = (e) => { if (e.target.closest && e.target.closest('#coop-quit')) { if (K.NuRoom) K.NuRoom.askQuit(); else K.quit(); return; } b.style.display = 'none'; I.requestLock(); };
     } else if (!want && b.style.display === 'flex' && K.live) b.style.display = 'none';
   }
   // How long one is heard nothing from before being let go: a guest 8 s (it can come back in with what it carried); the host 20 s, as everyone's
@@ -1147,7 +1153,7 @@
     K.hudEl = el('div', 'coop-hud'); K.hudEl.style.display = 'none';
     K.backEl = el('div', 'coop-back');
     K.msgEl = el('div', 'coop-msg');
-    K.waitEl = el('div', 'coop-wait');
+    K.waitEl = el('div', 'coop-wait'); if (K.NuRoom) K.NuRoom.dress(K.waitEl);
     // (their places in the HUD: the cards at the top of the right column, the wait as a line under the middle's card - hudlay.js, ui.js)
     if (G.HudLay) G.HudLay.put(K.hudEl, 'right');
     (G.ui.midLines || (G.ui.midLines = [])).push(K.waitEl);
@@ -1261,10 +1267,12 @@
       up.apply(G.ui, arguments);
       const p = document.querySelector('#screens .panel'), q = document.querySelector('#p-quit');
       // (alone: the keys of the ping and the chat, where there are keys - in the training Enter moves its pages on instead)
+      if (!K.live && G.NuMenu) { if (!(G.Tutorial && G.Tutorial.active)) G.NuMenu.team({ keys: coopHint() }); return; }
       if (!K.live) { const h = coopHint(); if (p && h && !(G.Tutorial && G.Tutorial.active)) p.insertAdjacentHTML('beforeend', `<div class="coop-keys" style="margin-top:6px;font-size:11px;color:var(--dim)">${h.trim()}</div>`); return; }
       // (putting the run aside is leaving it here: the one button, which says what stays)
       { const su = document.querySelector('#p-susp'); if (su) su.remove(); }
       if (q) { q.textContent = '🚪 抜ける'; q.onclick = () => { G.sfx.ui('click'); G.ui.choice('抜けますか？', K.role === 'host' ? (K.keptRun() ? '仲間のランもここで終わる。自分のランは続きから再開できる。' : '仲間のランもここで終わる。') : 'ランから抜けて降下口へ戻る。', [{ icon: '🚪', label: '抜ける', onPick: () => K.quit() }], () => G.ui.pause()); }; }
+      if (G.NuMenu) { const H = G.NUI.hud, P = G.player; G.NuMenu.team({ live: true, keys: coopHint(), stats: K.statsHTML && !K.boutOn() ? K.statsHTML() : '', rows: H && H.el && K.hudEl ? () => [K.boutOn() ? '' : K.statsHTML(), H.mate({ name: K.name, col: K.colOf(K.id), hp: P.hp, max: P.stats.maxHp, down: P.dead, rev: K.boutOn() ? undefined : P.revives }) + (K.hudEl._h || '')] : null }); return; }
       if (p) p.insertAdjacentHTML('beforeend', '<div style="margin-top:8px;font-size:11px;color:#c9a070">仲間といる間はメニュー中も時間が止まらない<br>' + coopHint() + '</div>' + (K.statsHTML && !K.boutOn() ? K.statsHTML() : ''));
     };
     const pu = G.player.update;

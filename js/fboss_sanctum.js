@@ -456,8 +456,8 @@
       phaseText() {
         if (this.state === 'stun') return '💫 光が乱れた — 総攻撃！';
         if (this.state === 'statue') return '🗿 像に戻った — 動き出した像を倒せ';
-        if (this.act && this.act.k === 'radiance' && this.act.t < this.act.wind) return '✨ 光を溜めている — 顔の光を撃て（被ダメ+140%）';
-        return this.phase >= 3 ? '石が剥がれた（被ダメ+15%）　|　顔の光と翼の付け根が弱点' : '顔の光と翼の付け根が弱点';
+        if (this.act && this.act.k === 'radiance' && this.act.t < this.act.wind) return '✨ 光を溜めている — 顔の光を撃て（被ダメージ+140%）';
+        return this.phase >= 3 ? '石が剥がれた（被ダメージ+15%）　|　顔の光と翼の付け根が弱点' : '顔の光と翼の付け根が弱点';
       }
       dmgMulOf(info) {
         const p = info && info.part, N = NUM.mul;

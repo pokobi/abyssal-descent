@@ -354,7 +354,7 @@
   let againAt = 0;
   setInterval(() => {
     const GM = G.game, run = GM && GM.run, P = G.player;
-    if (run && run.metaBoon === 1 && M.firstDue() && GM.state !== 'buff' && !GM.transitioning && !document.querySelector('#screens .bs-cards') && !(G.InvUI && G.InvUI.isOpen())) { run.metaBoon = 'due'; againAt = performance.now() + 2500; }
+    if (run && run.metaBoon === 1 && M.firstDue() && GM.state !== 'buff' && !GM.transitioning && !document.querySelector('#screens :is(.bs-cards, .nu-cards)') && !(G.InvUI && G.InvUI.isOpen())) { run.metaBoon = 'due'; againAt = performance.now() + 2500; }
     // (in the lift chamber of the first area, arrival.js: as soon as the area is up, while you are still inside)
     const inRoom = !!(G.Arrival && G.Arrival.mine());
     if (!run || run.metaBoon !== 'due' || !M.on() || GM.bout || GM.state !== 'playing' || GM.transitioning || GM._warming || (GM.time || 0) < (inRoom ? 1.5 : 4) || !P || P.dead) return;
@@ -364,7 +364,7 @@
     if (boonHeld(P, run)) return;
     if (!GM.rollBuffs(1).length) { run.metaBoon = 2; return; } // (nothing there to choose: nothing waits for it)
     const nB = Math.max(1, run.metaBoonN | 0), k = (run.metaBoonTook | 0) + 1;
-    GM.offerBuffs(false, { own: true, title: 'FIRST BOON', sub: nB > 1 ? `出発の加護 ${k}/${nB} — 1つを選べ` : '出発の加護 — 1つを選べ', onPicked: () => {
+    GM.offerBuffs(false, { own: true, title: 'FIRST BOON', head: '出発の加護', step: [k, nB], sub: nB > 1 ? `出発の加護 ${k}/${nB} — 1つを選べ` : '出発の加護 — 1つを選べ', onPicked: () => {
       if (GM.run !== run) return;
       run.metaBoonTook = k;
       if (k < nB) { run.metaBoon = 'due'; againAt = performance.now() + 700; } else run.metaBoon = 2; // (the next one a moment later)
@@ -544,14 +544,14 @@
       return `<span class="mt-kit"><span>${nm(G.WEAPON_BY_ID[k.gun])}・${nm(G.MELEE_BY_ID[k.melee])}</span><span>${nm(sk[k.skill])} Lv${(k.lv | 0) + 1}・${nm(sk[k.ult])}</span></span>`;
     };
     const clsRow = (c) => { const sp = M.spent({ buy: {}, cls: { [c.id]: m.cls[c.id] || {} } }); return `<button class="mt-clsb" data-c="${c.id}" style="--cc:${c.col}"><span class="mt-clsi">${c.icon}</span><b>${esc(c.name)}</b>${kitLines(c)}<small>${sp ? `${W.icon}${U.fmt(sp)}` : '—'}</small></button>`; };
-    const HU = G.HallUI, s = UI.screen(`<div class="panel mt-wrap">${HU ? HU.title('merit', W.table) : `<h2>${W.icon} ${W.table}</h2>`}${purse()}${lead()}
+    const HU = G.HallUI, s = G.NuTable ? G.NuTable.draw(back) : UI.screen(`<div class="panel mt-wrap">${HU ? HU.title('merit', W.table) : `<h2>${W.icon} ${W.table}</h2>`}${purse()}${lead()}
       <div class="pn-scroll"><div class="mt-sec">${W.common}</div><div class="mt-grid">${M.COMMON.map(card).join('')}</div>
       <div class="mt-sec">${W.cls}</div><div class="mt-clss">${CLS().LIST.map(clsRow).join('')}</div></div>
       <div class="mt-foot"><button class="btn small" id="mt-all">${W.refundAll}</button><button class="btn" id="mt-back">↩ ${HU ? HU.leaveWord(back) : W.back}</button></div></div>`, 'dim mt-screen');
     // (marked as the table: a class's branch opened from here goes back to it in one step, and its 功績の台 button is that same step -
     // the table is never opened again over a branch, so that 戻る never walks back through screens stacked one on another)
     const again = () => M.openTable(back); again.mtTable = back;
-    s.querySelectorAll('[data-buy]').forEach((b) => { b.onclick = () => { if (M.buy({ common: b.dataset.buy })) sfx('buy'); again(); }; });
+    s.querySelectorAll('[data-buy]').forEach((b) => { b.onclick = () => { if (M.buy({ common: b.dataset.buy })) sfx('buy'); else if (G.NuTable) { sfx('deny'); G.NuTable.nope(b); return; } again(); }; });
     s.querySelectorAll('[data-ref]').forEach((b) => { b.onclick = () => { if (M.refund({ common: b.dataset.ref })) sfx('click'); again(); }; });
     s.querySelectorAll('[data-mc]').forEach((b) => { b.onclick = () => { M.pickMerc(b.dataset.mc); sfx('select'); again(); }; });
     s.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => { sfx('click'); M.openClass(b.dataset.c, again); }; });
@@ -568,6 +568,7 @@
   // the class's branch and the choice of its starting kit. o.tabs: shown as the hall's bench's second tab (js/hallui.js H.benchTabs) -
   // the bench's heading and tabs where the class's own heading was
   M.openClass = function (cls, back, o) {
+    if (G.NuClass) return G.NuClass.tree(cls, back, o); // (a PC: js/nuiclass.js)
     if (!back) { back = () => M.openTable(); back.mtTable = null; }
     o = o || {};
     const UI = G.ui, CLx = CLS(), c = CLx.of(cls), m = M.data(), s0 = m.cls[c.id] || {}, own = s0.k || {}, kit = M.kitOf(c.id), list = M.kindList(c.id);

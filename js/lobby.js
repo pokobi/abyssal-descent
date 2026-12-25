@@ -59,7 +59,7 @@
   const FACE = { pz: 0, nz: Math.PI, px: Math.PI / 2, nx: -Math.PI / 2 };
 
   // the seams the shared game fills in (js/coop): null in solo
-  //  canDescend() -> true | false | a reason (string): may the lift leave now; onBoard(on): you stepped on / off the lift; descend(): leave
+  //  canDescend() -> true | false | a reason (string; '': waited for, nothing said): may the lift leave now; onBoard(on): you stepped on / off the lift; descend(): leave
   //  (instead of solo's start); canSetDiff() -> bool: may the difficulty be changed here; onDiff(d): it was; onClass(id): you changed class;
   //  bell(): the gathering bell rung; onEnter(): you stand in the hall; onReturn() -> true when it took the way back from a run over itself;
   //  the stele's screen (js/lobby_stele.js): diffWhy() -> the line saying why the difficulty cannot be changed; diffNote() -> a line under
@@ -103,7 +103,7 @@
   // a drawn board of text: a canvas on a plane (or a sprite, always turned to you)
   function board(w, wm, hm, pxW, pxH, sprite) {
     const c = document.createElement('canvas'); c.width = pxW; c.height = pxH;
-    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.userData.own = true;
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.userData.own = true; tex.userData.sign = 2;
     const o = { transparent: true, depthWrite: false, fog: false, toneMapped: false, map: tex };
     const m = sprite ? new THREE.Sprite(new THREE.SpriteMaterial(o)) : new THREE.Mesh(plane(), new THREE.MeshBasicMaterial(Object.assign(o, { side: THREE.DoubleSide })));
     m.scale.set(wm, hm, 1);
@@ -605,7 +605,7 @@
         const n = Math.min(7, Math.floor(k * 8));
         if (n > lift.notch && lift.t < LIFT_T) { lift.notch = n; liftSnd('tick', n); }
         if (lift.t >= LIFT_T) { lift.notch = 0; liftSnd('full'); L.descend(); }
-      } else { lift.t = 0; G.ui.holdRing(0, null, { center: '…', label: typeof ok === 'string' ? ok : '出発待ち' }); }
+      } else { lift.t = 0; if (ok !== '') G.ui.holdRing(0, null, { center: '…', label: typeof ok === 'string' ? ok : '出発待ち' }); }
     } else if (on && lift.hold) G.ui.holdRing(0, null, { center: '↩', label: '降りるとカウントをリセット' });
     if (lift.notch && !lift.going && lift.t === 0) { lift.notch = 0; liftSnd('back'); }
     if (lift.going) { k = 1; lift.notch = 0; }

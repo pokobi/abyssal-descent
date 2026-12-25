@@ -862,18 +862,21 @@
     const topName = (k) => { const n = k ? RL.nameOf(k) : null; return n ? `${n[0]} ${U.esc(n[1])}` : '<span class="dim">—</span>'; };
     const rows = (sc) => sc.slice().sort((p, q) => q[1] - p[1] || q[3] - p[3]);
     function table(sc, mark) {
-      return `<table class="vs-tb"><tr><th></th>${mark ? '<th></th>' : ''}<th>勝ち</th><th>与ダメ</th><th>最多与ダメ</th></tr>${rows(sc).map((q) => `<tr class="${q[0] === K.id ? 'me' : ''}"><td>${U.esc(String(q[5] || ''))}</td>${mark ? `<td>${mark(q[0])}</td>` : ''}<td><span class="big">${q[1] | 0}</span> / ${q[2] | 0}</td><td>${U.fmt(q[3] || 0)}</td><td>${topName(q[4])}</td></tr>`).join('')}</table>`;
+      return `<table class="vs-tb"><tr><th></th>${mark ? '<th></th>' : ''}<th>勝ち</th><th>与ダメージ</th><th>最多与ダメージ</th></tr>${rows(sc).map((q) => `<tr class="${q[0] === K.id ? 'me' : ''}"><td>${U.esc(String(q[5] || ''))}</td>${mark ? `<td>${mark(q[0])}</td>` : ''}<td><span class="big">${q[1] | 0}</span> / ${q[2] | 0}</td><td>${U.fmt(q[3] || 0)}</td><td>${topName(q[4])}</td></tr>`).join('')}</table>`;
     }
     let restUp = false;
     function restShow(first) {
       if (first) { restUp = true; took = lostLast() ? RL.took() : null; }
       if (!restUp || S.ph !== 'rest' || GM.state !== 'modal' || G.InvUI.isOpen() || G.Forge.isOpen() || document.querySelector('#screens .choice')) return; // (the forge's screen: an armourer's box used from the bag)
       const nx = S.nx || [], mine = nx.includes(K.id), ok = S.rdy.includes(K.id);
-      const s = G.ui.screen(`<div class="panel vs-panel"><div class="vs-ttl">${S.wn >= 0 ? nm(S.wn) + ' の勝ち' + (S.row > 1 ? `<small>${S.row}連勝</small>` : '') : ''}</div>
+      const nu = K.NuMate && { ttl: S.wn >= 0 ? nm(S.wn) + ' の勝ち' : '', row: S.row, next: nx.length ? [nm(nx[0]), nm(nx[1])] : null, left: Math.ceil(left()), took: took && took.html, ready: mine ? ok : undefined, join: !S.w.includes(K.id), cpu: K.cpu, host: host(),
+        rows: rows(S.sc).map((q) => ({ me: q[0] === K.id, name: U.esc(String(q[5] || '')), st: S.rdy.includes(q[0]) ? 'ok' : nx.length && !nx.includes(q[0]) ? 'watch' : '', win: q[1] | 0, of: q[2] | 0, dmg: U.fmt(q[3] || 0), top: topName(q[4]) })) };
+      const s = nu ? G.ui.screen(K.NuMate.rest(nu), 'nu-scr dim') : G.ui.screen(`<div class="panel vs-panel"><div class="vs-ttl">${S.wn >= 0 ? nm(S.wn) + ' の勝ち' + (S.row > 1 ? `<small>${S.row}連勝</small>` : '') : ''}</div>
         <div class="vs-next">${nx.length ? `${nm(nx[0])} 対 ${nm(nx[1])}　` : ''}開始まで <b id="vs-t">${Math.ceil(left())}秒</b></div>
         ${table(S.sc, (id) => (S.rdy.includes(id) ? '<span class="ok">✅ 準備完了</span>' : nx.length && !nx.includes(id) ? '<span class="dim">👁 観戦</span>' : ''))}
         ${took ? `<div class="rl vs-took"><div class="rl-box rl-took"><div class="rl-h">直前に受けた攻撃</div>${took.html}</div></div>` : ''}
         <div class="vs-btns">${mine ? `<button class="btn primary" id="vs-ok"${ok ? ' disabled' : ''}>✅ 準備完了</button>` : ''}${S.w.includes(K.id) ? '' : '<button class="btn primary" id="vs-in">⚔️ 参加する</button>'}<button class="btn" id="vs-bag">🎒 インベントリ</button>${K.cpu ? '<button class="btn" id="vs-dev">🛠 ビルドを変える</button>' : ''}${host() ? '<button class="btn" id="vs-end">🏁 対戦モードを終了する</button>' : ''}</div></div>`, 'dim');
+      if (nu) K.NuMate.mount(s);
       const on = (id, f) => { const b = s.querySelector(id); if (b) b.onclick = f; };
       on('#vs-ok', () => { if (!S.rdy.includes(K.id)) sayReady(); }); on('#vs-in', () => ask(true)); on('#vs-bag', bag); on('#vs-dev', () => { G.sfx.ui('open'); G.Dev.versus.build(); });
       on('#vs-end', () => { G.sfx.ui('click'); askEnd(() => restShow()); });
@@ -884,7 +887,7 @@
     const askEnd = (back) => G.ui.choice('対戦モードを終了しますか？', '次の試合は始まりません。全員が最終結果に移り、降下口へ戻ります。', [{ icon: '🏁', label: '終了して最終結果へ', onPick: () => { if (host() && ON[H.ph]) finish(); } }], back);
     function overShow(sc) {
       restUp = false;
-      const s = G.ui.screen(`<div class="panel vs-panel"><div class="vs-ttl">対戦終了<small>最終結果</small></div>${table(sc)}<div class="vs-btns"><button class="btn primary" id="vs-home">⬇️ 降下口へ戻る</button></div></div>`, 'dim');
+      const s = G.NuEnd ? G.NuEnd.scores(table(sc)) : G.ui.screen(`<div class="panel vs-panel"><div class="vs-ttl">対戦終了<small>最終結果</small></div>${table(sc)}<div class="vs-btns"><button class="btn primary" id="vs-home">⬇️ 降下口へ戻る</button></div></div>`, 'dim');
       s.querySelector('#vs-home').onclick = () => { G.sfx.ui('click'); GM.toLobby(); };
       if (K.homeDraw) K.homeDraw(); // (with others there: together, once all are done with the scores - hall.js)
     }

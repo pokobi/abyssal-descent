@@ -557,7 +557,7 @@
       reheat() { this.cooled = false; this.heat = 1; for (const c of this.cracks) c.open = false; }
       phaseText() {
         if (this.state === 'stagger') return '💥 芯が露出';
-        if (this.cooled) return `⬛ 冷え固まり 被ダメ-50%　割れ目 ${this.cracks.filter((c) => c.open).length}`;
+        if (this.cooled) return `⬛ 冷え固まり 被ダメージ-50%　割れ目 ${this.cracks.filter((c) => c.open).length}`;
         return this.phase >= 3 ? '🔥 炉とつながった' : '';
       }
 
@@ -1222,7 +1222,7 @@
     const DEF = {
       id: ID, name: '鉱滓の王', title: 'THE SLAG KING', icon: '🌋', field: true,
       desc: '炉の底で煮えたぎる鉄。浮いた鉱滓を冠に纏い、腕を伸ばしては床に沈める。冷えれば殻が割れ、白く焼けた芯がのぞく。',
-      mech: ['冷え固まると被ダメ-50%・割れ目が弱点', '割れ目を全て壊すと殻が砕けて芯が露出', '口を開けた時は芯が弱点', '溶鉄の波はジャンプでかわせる', '水・氷の攻撃で早く冷える', 'HP30%で炉の溶鉄が流れ込む'],
+      mech: ['冷え固まると被ダメージ-50%・割れ目が弱点', '割れ目を全て壊すと殻が砕けて芯が露出', '口を開けた時は芯が弱点', '溶鉄の波はジャンプでかわせる', '水・氷の攻撃で早く冷える', 'HP30%で炉の溶鉄が流れ込む'],
     };
     if (!G.BOSS_BY_ID[ID]) { G.BOSSES.push(DEF); G.BOSS_BY_ID[ID] = DEF; }
     if (G.Elem && G.Elem.BOSS) G.Elem.BOSS[ID] = ['fire', 'water'];

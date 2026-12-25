@@ -252,7 +252,7 @@
     let rvEnd = 0;
     const rvSet = (txt, k, num, cls) => {
       if (rv.style.display !== 'block') rv.style.display = 'block';
-      if (rv._t !== txt) { rv._t = txt; rvL.textContent = txt; }
+      if (rv._t !== txt) { rv._t = txt; if (G.NUI && G.NUI.hud && G.NUI.hud.el) G.NUI.hud.keyed(rvL, txt); else rvL.textContent = txt; }
       const n = num ? Math.floor(k * 100) + '%' : ''; if (rv._n !== n) { rv._n = n; rvN.textContent = n; }
       const sx = Math.max(0, Math.min(1, k)).toFixed(3); if (rv._k !== sx) { rv._k = sx; rvF.style.transform = `scaleX(${sx})`; }
       cls = cls || ''; if (rv._c !== cls) { rv._c = cls; rv.className = cls; }
@@ -336,7 +336,7 @@
       tookShow();
       // (with a lantern left you wait too, watching, and the line says the key that burns it: core.js K.lantern)
       // (a phone has a button of its own for it)
-      const list = specOrder(), bout = K.boutOn(), lan = P.revives > 0 && !bout, burn = lan && !isM() ? `<span><kbd>${G.K('interact')}</kbd>魂の灯火で復活（残り ${P.revives}灯）</span>` : '';
+      const list = specOrder(), bout = K.boutOn(), lan = P.revives > 0 && !bout, burn = lan && !isM() ? `<span class="lan"><kbd>${G.K('interact')}</kbd>魂の灯火で復活（残り ${P.revives}灯）</span>` : '';
       let h;
       if (!list.length) {
         K.Watch.at(null);
@@ -522,7 +522,7 @@
     K.statsHTML = function () {
       const n0 = { k: 0, d: 0, t: 0, c: 0 }, num = (v) => (+v || 0).toLocaleString();
       const row = (n, s, gone) => `<tr${gone ? ' style="opacity:.6"' : ''}><td>${U.esc(n)}${gone ? ' <small>離脱</small>' : ''}</td><td>${+s.k || 0}</td><td>${num(s.d)}</td><td>${num(s.t)}</td><td>${num(s.c)}</td></tr>`;
-      let h = `<table class="coop-stats"><tr><th></th><th>撃破</th><th>与ダメ</th><th>被ダメ</th><th>獲得コイン</th></tr>` + row(K.name, myStats());
+      let h = `<table class="coop-stats"><tr><th></th><th>撃破</th><th>与ダメージ</th><th>被ダメージ</th><th>獲得コイン</th></tr>` + row(K.name, myStats());
       for (const rp of K.players.values()) if (rp.id !== K.id) h += row(rp.name, rp.stats || n0);
       // (those who left the run on the way: their numbers as last heard - the host gone included; one back in under its name has its own line)
       for (const o of (GM.run && GM.run._gone) || []) if (![...K.players.values()].some((rp) => rp.name === o.n)) h += row(o.n, o.s || n0, true);

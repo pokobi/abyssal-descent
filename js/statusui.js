@@ -19,7 +19,7 @@
     if (!base || Math.abs(cur - base) < Math.max(1e-6, Math.abs(base) * 0.005)) return `<b class="sv">${txt}</b>`;
     const pct = o.abs ? cur - base : (cur / base - 1) * 100, better = o.lowerBetter ? pct < 0 : pct > 0;
     // split: o.mid = the weapon's own value, before anything of yours (there are no forge levels any more, so it is mostly the base).
-    //   amber = the weapon's own change, as a fixed amount (e.g. +9.8);  cyan = everything else (attachments, buffs, 与ダメ, enchantments), as a % of it.
+    //   amber = the weapon's own change, as a fixed amount (e.g. +9.8);  cyan = everything else (attachments, buffs, 与ダメージ, enchantments), as a % of it.
     if (o.mid != null) {
       const eps = Math.max(1e-6, Math.abs(base) * 0.005);
       const dl = o.mid - base, hasL = Math.abs(dl) >= eps, hasB = Math.abs(cur - o.mid) >= eps;
@@ -44,14 +44,14 @@
     const pl = G.player, real = pl.stats, cache = w._sc, dyn = pl.dynFireRate, atts = w.atts;
     try { pl.stats = Object.assign({}, G.PLAYER_BASE); pl.dynFireRate = 0; w.atts = {}; w._sc = null; return Object.assign({}, G.weapons.stats(w)); } finally { pl.stats = real; pl.dynFireRate = dyn; w.atts = atts; w._sc = cache; }
   }
-  const legend = '<div class="wc-legend"><span class="sdb">■ アタッチメント・加護・与ダメなど（%）</span></div>';
+  const legend = '<div class="wc-legend"><span class="sdb">■ アタッチメント・加護・与ダメージなど（%）</span></div>';
   // (how worn it is, as a number: durability.js; '' for what does not wear)
   const wear = (w) => { if (!G.Dur.wears(w)) return ''; const n = G.weapons.durInfo(w); return `<div class="cat" style="color:${n.col}">${n.text}</div>`; };
   function gunCard(w) {
     const d = w.def, s = G.weapons.stats(w), st = P.stats, cur = w === P.weapon && !P.meleeMode;
     const trait = G.traitInfo(d);
     const crit = st.critChance + (s.critChance || 0), B = G.PLAYER_BASE;
-    const dmgMul = G.weapons.dmgMul(); // 与ダメ (boons, enchantments ...) counts in the shown damage and DPS
+    const dmgMul = G.weapons.dmgMul(); // 与ダメージ (boons, enchantments ...) counts in the shown damage and DPS
     const s0 = bareStats(w); // the weapon by itself (none of your stats or attachments)
     const tiles = [
       tile('ダメージ', dv(s.dmg * dmgMul, d.dmg, { mid: s0.dmg }) + (s.pellets > 1 ? `<span class="sx">×${s.pellets}</span>` : '')),
@@ -73,7 +73,7 @@
           <div class="cat">${esc(d.cat || '')}・${G.RARITY[d.rarity].name}</div>
           <div class="dps"><b>${Math.round(G.weapons.gunDps(w))}</b><span>DPS</span></div>${wear(w)}
           ${trait ? `<div class="tr">${trait.icon} ${esc(trait.name)}</div>` : ''}
-          ${(() => { const el = G.Elem.wEl(w); const cb = G.Elem.coreDmg(w); return el ? `<div class="tr" style="color:${G.Elem.BY[el].col}">${G.Elem.BY[el].icon} ${G.Elem.BY[el].name}属性${cb ? ` ダメ+${Math.round(cb * 100)}%` : ''}</div>` : ''; })()}
+          ${(() => { const el = G.Elem.wEl(w); const cb = G.Elem.coreDmg(w); return el ? `<div class="tr" style="color:${G.Elem.BY[el].col}">${G.Elem.BY[el].icon} ${G.Elem.BY[el].name}属性${cb ? ` ダメージ+${Math.round(cb * 100)}%` : ''}</div>` : ''; })()}
           ${(() => { if (d.arch !== 'gl') return ''; const id = P.grenadeSel, it = G.ITEM_BY_ID[id], n = it ? G.abilities.grenHave(id) : 0; return `<div class="tr">💣 弾：${it && n > 0 ? `${it.icon} ${esc(it.name)} ×${n === Infinity ? '∞' : n}` : '<span style="color:#ff6a4d">投擲物なし</span>'}</div>`; })()}
         </div>
       </div>
@@ -82,7 +82,7 @@
   }
   function meleeCard() {
     const m = P.melee, d = m.def, s = G.weapons.meleeStats(m), st = P.stats, B = G.PLAYER_BASE;
-    const dmgMul = G.weapons.meleeDmgMul(); // 与ダメ + 近接ダメージ (both always apply to a melee weapon) count in the shown damage and DPS
+    const dmgMul = G.weapons.meleeDmgMul(); // 与ダメージ + 近接ダメージ (both always apply to a melee weapon) count in the shown damage and DPS
     const crit = st.critChance + (s.critChance || 0) + (d.mcat === 'blade' && P.has('k_weaponway') ? 0.2 : 0), dps = G.weapons.meleeDps(m), dps0 = d.dmg / d.swing;
     const tiles = [
       tile('ダメージ', dv(s.dmg * dmgMul, d.dmg, { mid: d.dmg })),
@@ -133,7 +133,7 @@
     const p0 = d.p, p = A.scaleP(sk), pMid = A.scaleP(sk, true);
     const baseCd = ult ? d.cd : d.cd * A.SKILL_CD_MUL, cd = A.cdOf(sk), cdMid = A.cdOf(sk, true);
     const powBase = ult ? 1 : A.SKILL_POW_MUL, powMid = ult ? A.ultPower(sk, true) : A.power(sk, true);
-    const pow = (ult ? A.ultPower(sk) : A.power(sk)) * (1 + st.dmg + st.skillDmg + (ult ? st.ultDmg || 0 : 0)); // 与ダメ and スキルダメージ add up, as in C.damageEnemy
+    const pow = (ult ? A.ultPower(sk) : A.power(sk)) * (1 + st.dmg + st.skillDmg + (ult ? st.ultDmg || 0 : 0)); // 与ダメージ and スキルダメージ add up, as in C.damageEnemy
     // (held to gather it, js/skillcast.js: what a number of it comes to at the last step, where it grows)
     const SC = G.SkillCast, top = SC ? SC.top(sk.id) : 3, held = SC && SC.kind(sk.id) === 'charge' ? SC.worth(sk, top) : null, pHi = held ? SC.at(sk, top, () => A.scaleP(sk)) : p;
     const hi = (k, v) => { if (!held) return undefined; const x = v * (k === 'dmg' || k === 'dps' ? held.k : 1) * (p[k] ? pHi[k] / p[k] : 1); return x > v * 1.001 ? x : undefined; };
@@ -177,7 +177,7 @@
       ${augs.length ? `<div class="sc-a">${augs.map(([id, n]) => { const b = G.BUFF_BY_ID[id]; return `<span ${UI.tipAttr(b)} style="--rc:${R(b.rarity)}">${b.icon}${n > 1 ? `<sub>${n}</sub>` : ''}</span>`; }).join('')}</div>` : ''}</div>`;
   }
   function pileCard() {
-    const pi = P.pileInfo(), pk = 1 + (P.stats.dmg || 0) + (P.stats.skillDmg || 0); // the shockwave is a skill hit: 与ダメ + スキルダメージ apply
+    const pi = P.pileInfo(), pk = 1 + (P.stats.dmg || 0) + (P.stats.skillDmg || 0); // the shockwave is a skill hit: 与ダメージ + スキルダメージ apply
     pi.dmg *= pk; pi.dmgMax *= pk;
     return `<div class="sc" style="--rc:var(--gold2)">
       <div class="sc-h"><span class="key">${G.input.keyName('crouch')}</span><span class="ic">🔨</span><span class="nm">パイルドライバー<b class="lv">Lv${pi.lvl + 1}</b></span><span class="st ${P.pileReady() ? 'ok' : ''}">${P.pileReady() ? 'READY' : Math.ceil(P.pileCd) + '秒'}</span></div>
@@ -214,7 +214,7 @@
     return `<div class="pgrid">${list.map(([id, n]) => {
       const b = G.BUFF_BY_ID[id]; if (!b) return '';
       const cnt = b.counter ? ` <span class="cnt">[${b.counter(P.buffState[id] || {})}]</span>` : '';
-      return `<div class="bf" style="--rc:${R(b.rarity)}"><div class="bicon" style="--rc:${R(b.rarity)}">${b.icon}${n > 1 ? `<span class="st">${n}</span>` : ''}</div><div class="bt"><b>${esc(b.name)}</b>${cnt}<div>${U.descHTML(b.desc, { inline: true })}</div></div></div>`;
+      return `<div class="bf" style="--rc:${R(b.rarity)}"><div class="bicon" style="--rc:${R(b.rarity)}">${b.icon}${n > 1 ? `<span class="st">${n}</span>` : ''}</div><div class="bt"><b>${esc(b.name)}</b>${cnt}<div>${U.descHTML(b.desc, { inline: !(G.NUI && G.NUI.on) })}</div></div></div>`;
     }).join('')}</div>`;
   }
   function itemsBody() {
@@ -252,7 +252,16 @@
 
   // the inventory screen's two other tabs (invui.js): 能力値 = what the short sheet held (route, class, stats, armour), laid out across
   // the width; 加護 = the boons. Nothing here queues a 3D view (the weapon cards' views are queued by the inventory around it).
-  SU.tabHTML = function (which) {
+  // On a PC its pictures are the one-colour drawings of the screens where they are chosen (nuipick.js); an element keeps its own colour
+  const PIC = /\p{Extended_Pictographic}\uFE0F?/u;
+  function oneColour(html) {
+    const t = document.createElement('template'), w = document.createTreeWalker((t.innerHTML = html, t.content), NodeFilter.SHOW_TEXT), l = [], el = new Set(Object.values(G.Elem.BY).map((e) => e.icon)); let n;
+    while ((n = w.nextNode())) if (PIC.test(n.nodeValue)) l.push(n);
+    for (const x of l) { const b = document.createElement('b'); b.innerHTML = esc(x.nodeValue).replace(new RegExp(PIC.source + ' ?', 'gu'), (c) => (el.has(c.trim()) ? c : `<u class="ib-m">${G.NUI.icon(c.trim(), 'm')}</u>`)); x.replaceWith(...b.childNodes); }
+    return t.innerHTML;
+  }
+  SU.tabHTML = (which) => { const h = tabHTML(which); return G.NUI && G.NUI.on ? oneColour(h) : h; };
+  function tabHTML(which) {
     P = G.player;
     const run = G.game.run || {}, hall = !!(G.Lobby && G.Lobby.active);
     if (which === 'boon') return `<div class="sw iv-stw boon">${panel(`PERKS・${P.buffs.size}`, '加護', perksBody(), 'perks')}</div>`;
@@ -260,7 +269,7 @@
     const clsP = cl && cl.pas ? panel('CLASS', `${cl.icon} ${cl.name}`, `<div style="--cc:${cl.col}">${CLS.pasHTML(cl)}${CLS.perksHTML(cl, CLS.perksOf(P))}<div class="cls-pas-n">▼ 短所：${esc(cl.minus)}</div></div>`) : '';
     const facts = `<div class="iv-stfacts"><span>🪔 <b>${P.revives || 0}</b></span>${hall ? '' : `<span>撃破 <b>${run.kills || 0}</b></span>`}</div>`;
     return `<div class="sw iv-stw stat"><div class="scols"><div class="col">${facts}${hall ? '' : panel('ROUTE', '道のり', UI.routeHTML()) + bountyP()}${clsP}</div><div class="col">${panel('STATS', '能力値', statsBody())}</div><div class="col">${armorP()}</div></div></div>`;
-  };
+  }
 
   // hover cards (the weapon / skill boxes on the inventory screen)
   const tipOf = (fn) => { P = G.player; noPv = true; try { return fn(); } finally { noPv = false; } };
@@ -268,6 +277,56 @@
   SU.meleeTip = () => tipOf(() => meleeCard());
   SU.skillTip = (sk, key) => tipOf(() => skillCard(sk, key));
   SU.pileTip = () => tipOf(() => pileCard());
+  // ---------------- the same cards as values (the bag of a PC lays them out itself: js/bagcard.js) ----------------
+  // a Fact: { k, lab, v, own, txt, unit, diff, good, lower } - own: the thing's own number, before anything of yours; diff: how far v is
+  // from it, in % (or points), '' when it is not; good: is that for the better (null: no difference); lower: less is better
+  const signT = (p, u) => `${p > 0 ? '+' : '−'}${Math.abs(p)}${u}`;
+  function fact(k, lab, v, own, o) {
+    o = o || {};
+    const base = own == null ? v : own, eps = Math.max(1e-6, Math.abs(base) * 0.005), has = own != null && Math.abs(v - base) >= eps && (o.abs || base);
+    const p = has ? Math.round(o.abs ? v - base : (v / base - 1) * 100) : 0;
+    return { k, lab, v, own: base, txt: o.txt != null ? o.txt : num(v, o.dec) + (o.tail || ''), unit: o.unit || '', dec: o.dec, diff: p ? signT(p, o.abs ? '' : '%') : '', good: has ? (o.lower ? v < base : v > base) : null, lower: !!o.lower };
+  }
+  const factT = (k, lab, txt) => ({ k, lab, v: null, own: null, txt: String(txt), unit: '', diff: '', good: null, lower: false });
+  const valOf = (fn) => { P = G.player; noPv = true; try { return fn(); } finally { noPv = false; } };
+  const elemOf = (w) => { const el = G.Elem.wEl(w), L = el && G.Elem.BY[el]; return L ? { id: el, name: L.name, icon: L.icon, col: L.col, dmg: G.Elem.coreDmg(w) } : null; };
+  SU.gunFacts = (w) => valOf(() => {
+    const W = G.weapons, d = w.def, s = W.stats(w), s0 = bareStats(w), st = P.stats, B = G.PLAYER_BASE, mul = W.dmgMul();
+    const n = s.pellets > 1 ? s.pellets : 1, hot = G.heatGun(d) ? W.heatText() : null;
+    const dmg = fact('dmg', 'ダメージ', s.dmg * mul, s0.dmg, { tail: n > 1 ? '×' + n : '' }); dmg.mul = n;
+    const list = [dmg, fact('rpm', '連射', s.rpm, s0.rpm, { unit: '/分', dec: 0 }),
+      d.proj ? fact('speed', '弾速', W.projSpeed(w, s), d.proj.speed, { unit: 'm/秒', dec: 0 }) : fact('range', '射程', s.range, s0.range, { unit: 'm', dec: 0 }),
+      ...(hot ? [factT('hot', '過熱まで', hot.fill), factT('lock', '過熱で停止', hot.lock)] : [fact('mag', '装弾数', s.mag, s0.mag, { dec: 0 }), fact('reload', 'リロード', s.reload, s0.reload, { unit: '秒', lower: true })]),
+      fact('crit', '会心率', (st.critChance + (s.critChance || 0)) * 100, (B.critChance + (s0.critChance || 0)) * 100, { unit: '%', dec: 0, abs: true }),
+      fact('critMul', '会心ダメージ', (st.critMul - 1 + (s.critMul || 0)) * 100, (B.critMul - 1) * 100, { unit: '%', dec: 0, abs: true }),
+      fact('head', 'ヘッドショット', s.headMul, s0.headMul, { unit: '倍' })];
+    let gl = null;
+    if (d.arch === 'gl') { const it = G.ITEM_BY_ID[P.grenadeSel], c = it ? G.abilities.grenHave(it.id) : 0; gl = it && c > 0 ? { icon: it.icon, name: it.name, n: c } : { icon: '', name: '', n: 0 }; }
+    return { dps: W.gunDps(w), list, trait: G.traitInfo(d), el: elemOf(w), gl, falloff: !!(W.FALLOFF[d.arch] && !d.proj) };
+  });
+  SU.meleeFacts = (m) => valOf(() => {
+    const W = G.weapons, d = m.def, s = W.meleeStats(m), st = P.stats, B = G.PLAYER_BASE, mul = W.meleeDmgMul();
+    const crit = st.critChance + (s.critChance || 0) + (d.mcat === 'blade' && P.has('k_weaponway') ? 0.2 : 0);
+    const list = [fact('dmg', 'ダメージ', s.dmg * mul, d.dmg), fact('swing', '攻撃間隔', s.swing, d.swing, { unit: '秒', lower: true }), fact('reach', 'リーチ', s.range, d.range, { unit: 'm' }),
+      fact('heavy', '重撃ダメージ', s.dmg * mul * s.heavy[0], d.dmg * d.heavy[0]), factT('heavyMul', '重撃倍率', Math.round(s.heavy[0] * 100) + '%'),
+      fact('crit', '会心率', crit * 100, ((d.critChance || 0) + B.critChance) * 100, { unit: '%', dec: 0, abs: true }), fact('critMul', '会心ダメージ', (st.critMul - 1) * 100, (B.critMul - 1) * 100, { unit: '%', dec: 0, abs: true }),
+      factT('head', 'ヘッドショット', num(d.headMul || 1) + '倍'), factT('move', '移動', (d.moveMul < 1 ? '' : '+') + Math.round((d.moveMul - 1) * 100) + '%')].concat(W.guardStats(d).map(([k, v], i) => factT('guard' + i, k, v)));
+    return { dps: W.meleeDps(m), list, fx: W.meleeFx ? W.meleeFx(d) : d.traitDesc ? ['✦ ' + d.traitDesc] : [], el: elemOf(m), desc: d.desc || '' };
+  });
+  // (a skill's card is worked out as one: its parts are kept as it is made)
+  SU.skillFacts = (sk) => valOf(() => {
+    const A = G.abilities, d = sk.def; SU._parts = null; skillCard(sk, '');
+    const q = SU._parts, ult = !!d.ult, cd = fact('cd', 'クールタイム', A.cdOf(sk), ult ? d.cd : d.cd * A.SKILL_CD_MUL, { unit: '秒', lower: true });
+    return { cd, rows: q.rows, list: q.nums.map((n) => ({ k: n.k, lab: n.lab, v: n.v, own: n.v, txt: n.hi != null ? span(n.v, n.hi, n.dec) : num(n.v, n.dec), unit: n.unit || '', diff: '', good: null, lower: false })), desc: q.desc,
+      way: G.SkillCast ? G.SkillCast.way(d.id) : null, lv: A.lvHTML(sk), augs: [...P.buffs].filter(([id]) => G.BUFF_BY_ID[id] && G.BUFF_BY_ID[id].skill === sk.id).map(([id, n]) => ({ id, n })),
+      ready: A.ready(sk), left: sk.maxCharges ? `${sk.charges}/${sk.maxCharges}` : A.ready(sk) ? '' : `${Math.ceil(sk.cd)}秒` };
+  });
+  SU.pileFacts = () => valOf(() => {
+    const pi = P.pileInfo(), pk = 1 + (P.stats.dmg || 0) + (P.stats.skillDmg || 0), hold = `<b class="sv">${G.input.keyName('crouch')}</b>`;
+    return { cd: fact('cd', 'クールタイム', pi.cd, 8, { unit: '秒', lower: true }), list: [fact('dmg', '威力', pi.dmg * pk, 120, { dec: 0 }), fact('r', '範囲', pi.radius, 5.5, { unit: 'm' })], lv: pi.lvl + 1, fx: pi.fx || [],
+      desc: `空中で ${hold}：真下へ急降下して叩きつける。高所から落ちるほど威力が上がる（10mごとに${dv(pi.heightPer10, 100, { unit: '%', dec: 0 })}、最大 ${dv(pi.dmgMax * pk, 120 * 2.5, { dec: 0 })}）。シールドへのダメージ <b class="sv">+${Math.round((pi.shieldMul - 1) * 100)}%</b>`,
+      ready: P.pileReady(), left: P.pileReady() ? '' : Math.ceil(P.pileCd) + '秒' };
+  });
   // a live 3D model canvas for other screens: build the html, then call SU.mount(root) once it is in the page
   SU.preview = (kind, def, atts) => preview(kind, def, atts);
 

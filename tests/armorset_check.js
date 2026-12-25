@@ -103,6 +103,12 @@ try {
   P = start(wear('leather', 4)); at(500); AS.tick(0.05); AS.onHit(shot, 'bullet'); at(0); AS.tick(0.05); check(AS.critAdd() === 0, 'a new run starts from nothing');
   AS.onHit(shot, 'bullet'); check(/\+2%/.test(AS.hud()) && !/full/.test(AS.hud()), 'the chip says what there is'); at(50); check(AS.hud() === '', '... and goes with it');
   check(/ivt-set on.*ivt-set on/.test(AS.lines('leather', P.equip)) && !/ on/.test(AS.lines('plate', P.equip)), 'the card lights the lines that are on');
+  // (what a piece would bring and take, before it is put on: 3 and 2 -> 4 and 1; the same material again; a broken one in its place)
+  { const eq = wear('leather', 3, 'scale'), hands = mk('hands', 'leather', 'rare', 'hp', []), ks = Object.keys(eq), free = ks.find((k) => G.ARMOR_BY_ID[eq[k].id].mat === 'scale'), say = (l) => l.map((g) => g.mat + g.n).join(); hands.id = `ar_${free}_leather_rare`;
+    const c = AS.change(eq, hands); check(c.was === 3 && c.now === 4 && say(c.gain) === 'leather4' && say(c.lose) === 'scale2', `a fourth of leather over one of two of scale: four comes on, two goes (${JSON.stringify(c)})`);
+    const w = ks.find((k) => G.ARMOR_BY_ID[eq[k].id].mat === 'leather'), d = AS.change(eq, mk(w, 'leather', 'epic', 'hp', [])); check(d.was === 3 && d.now === 3 && !d.gain.length && !d.lose.length, 'leather for leather: nothing changes');
+    const e = AS.change(Object.assign({}, eq, { [w]: Object.assign({}, eq[w], { broken: true }) }), mk(w, 'leather', 'epic', 'hp', [])); check(e.was === 2 && e.now === 3 && !e.gain.length, 'over a broken one: one more, no effect yet');
+    check(AS.held(eq, 2).map((x) => x.mat + x.n).join() === 'leather3,scale2' && AS.held(eq, 1, 1).length === 1 && !AS.held({}, 1).length, 'the materials worn, the most worn first'); }
   check(!JSON.stringify(G.PLAYER_BASE).includes('setFour'), 'no new kind among the stats');
 
   // ---- and what goes on by itself leaves four of one material alone ----

@@ -81,8 +81,8 @@ const WATCH = `(() => {
       if (ov) {
         const r = ov.getBoundingClientRect();
         W.warm.push({ op: +getComputedStyle(ov).opacity, vis: vis(ov), w: Math.round(r.width), h: Math.round(r.height), inScr: !!ov.closest('#screens'),
-          cards: ov.querySelectorAll('.card').length, sheets: ov.querySelectorAll('.pk-sheet').length, banners: ov.querySelectorAll('.bn-big').length,
-          sheetVis: [...ov.querySelectorAll('.pk-sheet, .card')].filter((e) => vis(e) && e.getBoundingClientRect().width > 50).length });
+          cards: ov.querySelectorAll('.card, .nu-card').length, sheets: ov.querySelectorAll('.pk-sheet, .nu-pk').length, banners: ov.querySelectorAll('.bn-big').length,
+          sheetVis: [...ov.querySelectorAll('.pk-sheet, .card, .nu-card')].filter((e) => vis(e) && e.getBoundingClientRect().width > 50).length });
       }
       const G = window.G;
       if (G && G.ui && G.ui._ghost) {
@@ -120,7 +120,7 @@ const PAGE = `(() => {
 })()`;
 const SCREENS = [
   ['Tab screen', 'G.InvUI.open(null); return G.InvUI.isOpen()', 'G.InvUI.close(); FG.play(); return 1'],
-  ['boon screen', "const b = G.BUFFS.filter((x) => G.RARITY[x.rarity] && x.cat !== 'curse' && x.cat !== 'relic'); G.game.state = 'buff'; G.ui.buffSelect([b[3], b[40], b[77]], { reroll: { free: 1, cost: 200, afford: true } }); return !!document.querySelector('#screens .card')",
+  ['boon screen', "const b = G.BUFFS.filter((x) => G.RARITY[x.rarity] && x.cat !== 'curse' && x.cat !== 'relic'); G.game.state = 'buff'; G.ui.buffSelect([b[3], b[40], b[77]], { reroll: { free: 1, cost: 200, afford: true } }); return !!document.querySelector('#screens :is(.card, .nu-card)')",
     'G.ui.clearScreen(); G.ui._buffApi = null; G.ui._buffKeys = null; FG.play(); return 1'],
   ['秘伝 screen', "const C = G.Classes; C._pd = C._pd || C.perkDue; C.perkDue = () => 2; const P = G.player; P.perks = []; G.Tome.drop(P.pos.clone().addScaledVector(FG.fwd(), 1.5)); for (let i = 0; i < 60 && !(G.Tome.list || []).some((x) => x.landed && !x.gone); i++) await new Promise((r) => setTimeout(r, 100)); FG.start(); const t = (G.Tome.list || []).find((x) => x.landed && !x.gone); return !!t && !!G.Tome.pick(t)",
     'const a = G.ui._buffApi; if (a) a.pick(0); await new Promise((r) => setTimeout(r, 1600)); if (G.Classes._pd) G.Classes.perkDue = G.Classes._pd; FG.play(); return 1', 3200],

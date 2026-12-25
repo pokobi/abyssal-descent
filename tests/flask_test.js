@@ -53,12 +53,12 @@ const PORT = +process.env.COOP_PORT || 9930;
     check(Math.abs(r.amt - r.max * 0.4 * (1 + r.hm)) < 1e-6, `a draught gives max HP x 0.4 x (1 + 回復量): ${r.amt.toFixed(1)} of ${r.max}`);
     const applyAt = r.st.apply;
     await p.until(`G.player.flask === ${MX - 1}`, 8000).catch(() => {});
-    r = await J(`const P = G.player, t = P.temps.get('regen_flask'); return { fl: P.flask, hp: P.hp, t: t && t.t, rate: t && t.mods.hpRegen, tile: (document.querySelector('#item-row .ab.flask .cnt') || {}).textContent, lv: +document.querySelector('#item-row .ab.flask').style.getPropertyValue('--lv'), cuts: document.querySelectorAll('#item-row .ab.flask .fl-cut').length, amt: (document.querySelector('#item-row .ab.flask .fl-amt') || {}).textContent };`);
+    r = await J(`const P = G.player, t = P.temps.get('regen_flask'); return { fl: P.flask, hp: P.hp, t: t && t.t, rate: t && t.mods.hpRegen, tile: (document.querySelector('#hud .ab.flask .cnt') || {}).textContent, lv: +document.querySelector('#hud .ab.flask').style.getPropertyValue('--lv'), cuts: document.querySelectorAll('#hud .ab.flask .fl-cut').length, amt: (document.querySelector('#hud .ab.flask .fl-amt') || {}).textContent };`);
     check(r.fl === MX - 1 && r.t > 1.4 && r.t <= 2, `it takes effect: ${r.fl} left, the HP coming back over 2 s (${r.rate && r.rate.toFixed(2)}/s, ${r.t && r.t.toFixed(2)} s left; it took effect at ${applyAt}s of the motion)`);
     // (game time, not the wall clock: a slow headless frame is cut short, so wait for the draught to run out)
     await p.until(`!G.player.temps.has('regen_flask')`, 40000).catch(() => {});
     await sleep(200);
-    r = await J(`const P = G.player; return { hp: P.hp, max: P.stats.maxHp, hm: P.stats.healMul, tile: (document.querySelector('#item-row .ab.flask .cnt') || {}).textContent, lv: +document.querySelector('#item-row .ab.flask').style.getPropertyValue('--lv'), cuts: document.querySelectorAll('#item-row .ab.flask .fl-cut').length, amt: !!document.querySelector('#item-row .ab.flask .fl-amt') };`);
+    r = await J(`const P = G.player; return { hp: P.hp, max: P.stats.maxHp, hm: P.stats.healMul, tile: (document.querySelector('#hud .ab.flask .cnt') || {}).textContent, lv: +document.querySelector('#hud .ab.flask').style.getPropertyValue('--lv'), cuts: document.querySelectorAll('#hud .ab.flask .fl-cut').length, amt: !!document.querySelector('#hud .ab.flask .fl-amt') };`);
     const want = 20 + r.max * 0.4 * (1 + r.hm);
     check(Math.abs(r.hp - Math.min(r.max, want)) < 1.5, `2 s on: HP ${r.hp.toFixed(1)} (20 + ${(r.max * 0.4).toFixed(1)})`);
     check(r.tile === (MX - 1) + '/' + MX && Math.abs(r.lv - (MX - 1) / MX) < 1e-3 && r.cuts === MX - 1 && !r.amt, `the tile: ${r.tile}, the draught standing at ${r.lv} of the glass, ${r.cuts} lines between draughts, no number at its top right`);
@@ -78,7 +78,7 @@ const PORT = +process.env.COOP_PORT || 9930;
     await p.until('G.player.flask === 0 && !G.ItemAnim.busy()', 8000).catch(() => {});
     r = await J(`const P = G.player; P.hp = 10; const ok = G.Flask.use(); return { ok, fl: P.flask, busy: G.ItemAnim.busy() };`);
     await p.frames(3);
-    const dry = await J(`return { dry: document.querySelector('#item-row .ab.flask').classList.contains('dry'), tile: document.querySelector('#item-row .ab.flask .cnt').textContent };`);
+    const dry = await J(`return { dry: document.querySelector('#hud .ab.flask').classList.contains('dry'), tile: document.querySelector('#hud .ab.flask .cnt').textContent };`);
     check(!r.ok && r.fl === 0 && !r.busy && dry.dry && dry.tile === '0/' + MX, `empty: not drunk, the tile ${dry.tile} and dim`);
 
     // ---- an area cleared: nothing; a guardian's fall: the flask and the HP full
@@ -138,7 +138,7 @@ const PORT = +process.env.COOP_PORT || 9930;
     // a kit used: 40% over 2 s, one less, the kit's own motion
     await p.eval('play(); var P = G.player; P.kits = 2; P.healSel = "kit"; P.flask = ' + MX + '; P.hp = 20; P.os = 0; 1');
     await p.frames(3);
-    r = await J(`const el = document.querySelector('#item-row .ab.flask'); return { kit: el.classList.contains('kit'), ksel: el.classList.contains('ksel'), n: (el.querySelector('.fl-kit b') || {}).textContent };`);
+    r = await J(`const el = document.querySelector('#hud .ab.flask'); return { kit: el.classList.contains('kit'), ksel: el.classList.contains('ksel'), n: (el.querySelector('.fl-kit b') || {}).textContent };`);
     check(r.kit && r.ksel && r.n === '×2', `the flask tile shows the kits (${r.n}) and that the key uses one (${r.ksel})`);
     await tap('Digit4');
     r = await J(`return { busy: G.ItemAnim.busy(), using: G.abilities.usingId, kits: G.player.kits, fl: G.player.flask, plan: G.ItemAnim.stages('h_medkit').plan, dur: G.ItemAnim.stages('h_medkit').dur };`);
@@ -160,7 +160,7 @@ const PORT = +process.env.COOP_PORT || 9930;
     r = await J(`return { using: G.abilities.usingId };`);
     check(r.using === 'h_medkit', `the flask empty: the tap uses the kit (${r.using})`);
     await p.until('G.player.kits === 0 && !G.ItemAnim.busy()', 10000).catch(() => {});
-    r = await J(`const P = G.player, el = document.querySelector('#item-row .ab.flask'); return { kits: P.kits, sel: P.healSel, kit: el.classList.contains('kit') };`);
+    r = await J(`const P = G.player, el = document.querySelector('#hud .ab.flask'); return { kits: P.kits, sel: P.healSel, kit: el.classList.contains('kit') };`);
     check(r.kits === 0 && r.sel === 'flask' && !r.kit, `the last kit used: none left, the flask chosen again, the corner gone (${r.kit})`);
     // the wheel: held, while a kit is carried; with none the key drinks at once and no wheel comes
     await p.eval('play(); var P = G.player; P.kits = 2; P.flask = ' + MX + '; P.healSel = "flask"; P.hp = 20; key("Digit4", true); 1');
@@ -205,7 +205,7 @@ const PORT = +process.env.COOP_PORT || 9930;
     await p.eval(`(() => { const m = [...document.querySelectorAll('.iv-menu [data-i]')].find((d) => /1個落とす/.test(d.textContent)); if (m) m.click(); return m ? 1 : 0; })()`);
     await p.frames(4); await sleep(250);
     r = await J(`const P = G.player, g = G.Inv.ground, b = document.querySelector('#inv-ui .iv-kit'); return { kits: P.kits, sel: P.healSel, gn: g.length, gt: g.map((o) => o.it.type + ':' + o.it.id), near: g.length ? Math.hypot(g[0].pos.x - P.pos.x, g[0].pos.z - P.pos.z) : -1,
-      n: b && (b.querySelector('.iv-n') || {}).textContent, same: !!b && b === KB.cell && document.querySelector('#inv-ui .iv-screen') === KB.scr, tile: (document.querySelector('#item-row .ab.flask .fl-kit b') || {}).textContent, look: g.length ? g[0].g.children.length : 0 };`);
+      n: b && (b.querySelector('.iv-n') || {}).textContent, same: !!b && b === KB.cell && document.querySelector('#inv-ui .iv-screen') === KB.scr, tile: (document.querySelector('#hud .ab.flask .fl-kit b') || {}).textContent, look: g.length ? g[0].g.children.length : 0 };`);
     check(r.kits === 2 && r.sel === 'kit' && r.gn === 1 && r.gt[0] === 'kit:h_medkit' && r.near >= 0 && r.near < 2.5, `its menu's 1個落とす: one kit laid at the feet (${r.kits} left, ground ${JSON.stringify(r.gt)}, ${r.near.toFixed(2)} m away)`);
     check(r.n === '2' && r.same, `the box shows ×${r.n} at once, the screen and the cell the same nodes (not built again: ${r.same})`);
     check(r.tile === '×2', `the flask tile's corner follows (${r.tile})`);
@@ -216,7 +216,7 @@ const PORT = +process.env.COOP_PORT || 9930;
       await p.eval(`(() => { const m = [...document.querySelectorAll('.iv-menu [data-i]')].find((d) => /1個落とす/.test(d.textContent)); if (m) m.click(); return m ? 1 : 0; })()`);
       await p.frames(4); await sleep(250);
     }
-    r = await J(`const P = G.player; return { kits: P.kits, sel: P.healSel, gn: G.Inv.ground.length, box: !!document.querySelector('#inv-ui .iv-kit'), kitTile: document.querySelector('#item-row .ab.flask').classList.contains('kit') };`);
+    r = await J(`const P = G.player; return { kits: P.kits, sel: P.healSel, gn: G.Inv.ground.length, box: !!document.querySelector('#inv-ui .iv-kit'), kitTile: document.querySelector('#hud .ab.flask').classList.contains('kit') };`);
     check(r.kits === 0 && r.sel === 'flask' && r.gn === 3, `its menu's 1個落とす twice: none left (${r.kits}), the flask chosen again (${r.sel}), three on the ground (${r.gn})`);
     check(!r.box && !r.kitTile, `with none carried the box is not shown (${r.box}), nor the tile's corner (${r.kitTile})`);
     // dragged as a thing of the bag is (the browser's own mouse): a plain press still opens its menu; held and moved over the bag, or back
@@ -273,7 +273,7 @@ const PORT = +process.env.COOP_PORT || 9930;
     await tap('KeyE'); await p.until('G.player.kits === 1', 3000).catch(() => {});
     // (a press the game's frame did not see - the page held between frames - pressed once more)
     if (!(await J('return G.player.kits;'))) { console.log('     (the first press not seen: pressed again)'); await tap('KeyE'); await p.until('G.player.kits === 1', 3000).catch(() => {}); }
-    r = await J(`const P = G.player; return { kits: P.kits, gn: G.Inv.ground.length, bag: P.bag.items.length, tile: (document.querySelector('#item-row .ab.flask .fl-kit b') || {}).textContent };`);
+    r = await J(`const P = G.player; return { kits: P.kits, gn: G.Inv.ground.length, bag: P.bag.items.length, tile: (document.querySelector('#hud .ab.flask .fl-kit b') || {}).textContent };`);
     check(r.kits === 1 && r.gn === 2 && r.bag === bag0 && r.tile === '×1', `the interact key takes it up: ${r.kits} kit, ${r.gn} left on the ground, the bag untouched, the tile ×1 (${r.tile})`);
     // three carried: not taken up, told so, it stays
     await p.eval('play(); G.player.kits = 3; ' + stand(0)); await p.frames(3); await p.eval(aim(0)); await p.frames(4); await p.eval(aim(0)); await p.frames(4);

@@ -46,7 +46,7 @@ exports.two = async (H) => {
     await p.running();
     await p.eval(`G.save.data.settings.volume = 0; G.sfx.setVolume && G.sfx.setVolume(0); G.renderer.render = () => {}; G.renderer.compile = () => {}; G.Warm = null;
       { const st = document.createElement('style'); st.textContent = '#coop-back{display:none!important}'; document.head.appendChild(st);
-        const P = G.player, u0 = P.update; P.update = function () { const GM = G.game; if (GM.bout && G.Coop.boutOn() && G.Coop.VS.S.ph !== 'rest' && (GM.state === 'resuming' || GM.state === 'paused' || document.querySelector('#screens .panel'))) { G.ui.clearScreen(); GM.state = 'playing'; } return u0.apply(this, arguments); }; }
+        const P = G.player, u0 = P.update; P.update = function () { const GM = G.game; if (GM.bout && G.Coop.boutOn() && G.Coop.VS.S.ph !== 'rest' && (GM.state === 'resuming' || GM.state === 'paused' || document.querySelector('#screens .screen'))) { G.ui.clearScreen(); GM.state = 'playing'; } return u0.apply(this, arguments); }; }
       G.bosses.forArea = () => 'madman'; G.ui.clearScreen(); G.game.state = 'playing'; 1`);
   }
   await h.eval('G.game.area = 4; G.game.transitioning = false; 1'); await g.eval('G.Coop.fpOk = undefined; 1'); await h.eval("G.Coop.go(5, 'boss'); 1");

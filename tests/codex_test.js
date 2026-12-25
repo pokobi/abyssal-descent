@@ -3,6 +3,7 @@
 // Its foes: every kind some area can bring is listed, and none that no area can (what is found could never come to the whole).
 //   node tests/codex_test.js
 const path = require('path');
+const CXQ = require('./nu_codex.js');
 const { serve, launch, sleep } = require('./coop/cdp');
 const ROOT = path.resolve(__dirname, '..');
 const PORT = +process.env.COOP_PORT || 9895;
@@ -19,18 +20,16 @@ const PORT = +process.env.COOP_PORT || 9895;
     await p.eval("G.save.data.settings.volume = 0; G.save.write(); G.sfx.setVolume && G.sfx.setVolume(0); 1");
     // every field counted as met (an unmet one shows as ？？？), then the codex's field tab
     const r = await J(p, `
-      const R = G.Run, all = [...new Set(R.TIERS.flat())].filter((f) => R.isField(f));
+      ${CXQ} const R = G.Run, all = [...new Set(R.TIERS.flat())].filter((f) => R.isField(f));
       for (const f of all) G.save.data.codex.items['stage_' + f] = true;
       G.codex.open();
-      const t = [...document.querySelectorAll('.cx-tab')].find((e) => e.dataset.t === 'stage'); t.click();
-      const shown = [...document.querySelectorAll('.cx-item .cn')].map((e) => e.textContent);
-      const count = +(([...document.querySelectorAll('.cx-tab')].find((e) => e.dataset.t === 'stage').querySelector('.cx-count') || {}).textContent || -1);
+      const t = cxTab('stage'), shown = cxAll(cxName), count = +((t.querySelector('.nx-of') || {}).textContent || -1);
       const nm = (f) => (G.Tex.BIOMES[f] ? G.Tex.BIOMES[f].name : R.FIELD_NAME[f] || f);
       const retired = all.filter((f) => R.RETIRED.has(f)), live = all.filter((f) => !R.RETIRED.has(f));
       // what new runs can draw, over many seeds
       const drawn = new Set();
       for (const d of ['easy', 'normal', 'hard', 'extra']) for (let s = 1; s <= 60; s++) for (const f of R.fieldsFor(s * 7919, { id: d })) drawn.add(f);
-      return { shown, count, retired: retired.map(nm), live: live.map(nm), drawn: [...drawn].map(nm), drawnRetired: retired.filter((f) => drawn.has(f)), body: document.querySelector('.codex').textContent.indexOf('新しいランには現れない') };
+      return { shown, count, retired: retired.map(nm), live: live.map(nm), drawn: [...drawn].map(nm), drawnRetired: retired.filter((f) => drawn.has(f)), body: document.querySelector('#screens .nx').textContent.indexOf('新しいランには現れない') };
     `);
     check(r.shown.length >= 8 && r.count === r.shown.length, `the field tab lists ${r.shown.length} fields, the tab's count agrees (${r.count})`);
     check(r.retired.length >= 2 && r.retired.every((n) => r.shown.indexOf(n) < 0), `no retired field is listed (${r.retired.join(', ')})`);
@@ -41,15 +40,13 @@ const PORT = +process.env.COOP_PORT || 9895;
     check(r.body < 0, 'no "not in new runs" note is left');
     // a gun's trait shows its own numbers (data_weapons.js G.traitInfo) in the gear group's weapon tab
     const w = await J(p, `
-      G.save.data.codex.items.s_swarm = true;
+      ${CXQ} G.save.data.codex.items.s_swarm = true;
       G.codex.open();
-      const grp = [...document.querySelectorAll('.cx-grp')].find((e) => e.dataset.g === 'gear'); if (grp && !grp.classList.contains('on')) grp.click();
-      const t = [...document.querySelectorAll('.cx-tab')].find((e) => e.dataset.t === 'weapon'); if (!t.classList.contains('on')) t.click();
-      // data-i counts within the tab's own sorted list, so the gun is found by its name
-      const def = G.WEAPONS.find((x) => x.id === 's_swarm'), it = [...document.querySelectorAll('.cx-item')].find((e) => (e.querySelector('.cn') || {}).textContent === def.name); if (it) it.click();
-      const ti = G.traitInfo(def), body = document.querySelector('.codex').textContent;
-      const t2 = document.querySelector('.cx-tab[data-t="weapon"]');
-      return { tab: t2.classList.contains('on') && !t2.classList.contains('cx-off'), item: !!it, desc: ti.desc, has: body.indexOf(ti.name + ': ' + ti.desc) >= 0 };
+      cxTab('weapon'); // (the gun is found by its name: a page at a time)
+      const def = G.WEAPONS.find((x) => x.id === 's_swarm'), it = cxFind(def.name); if (it) it.click();
+      const ti = G.traitInfo(def), body = document.querySelector('#nx-detail').textContent.replace(/\\s+/g, '');
+      const t2 = document.querySelector('.nx-tab[data-t="weapon"]');
+      return { tab: t2.classList.contains('on') && !t2.classList.contains('none'), item: !!it, desc: ti.desc, has: body.indexOf((ti.name + ti.desc).replace(/\\s+/g, '')) >= 0 };
     `);
     check(w.tab && w.item && w.has && /75%/.test(w.desc), `the gear group's weapon tab shows s_swarm's trait with its own numbers (${w.desc})`);
     // the foes: with the extra open and none met yet, what the areas of every difficulty can bring, and the gold mimic

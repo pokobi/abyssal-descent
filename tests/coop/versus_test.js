@@ -36,7 +36,7 @@ const ID = process.argv[2] || 'madman', OUT = process.env.VS_OUT || '';
     const rig = `(() => { if (window.__vs) return 1; window.__vs = { fire: false, tap: 0, met: [], raw: 0, feed: [], ban: [] };
       const I = G.input, P = G.player, pu = P.update; let was = false; { const st = document.createElement('style'); st.textContent = '#coop-back{display:none!important}'; document.head.appendChild(st); }
       P.update = function (dt) { const v = window.__vs, R = G.Coop.VS && G.Coop.VS.rival(), GM = G.game;
-        if (GM.bout && G.Coop.boutOn() && G.Coop.VS.S.ph !== 'rest' && !v.hold && (GM.state === 'resuming' || GM.state === 'paused' || document.querySelector('#screens .panel'))) { G.ui.clearScreen(); GM.state = 'playing'; }
+        if (GM.bout && G.Coop.boutOn() && G.Coop.VS.S.ph !== 'rest' && !v.hold && (GM.state === 'resuming' || GM.state === 'paused' || document.querySelector('#screens .screen'))) { G.ui.clearScreen(); GM.state = 'playing'; }
         if (v.fire && R && !this.dead) { const t = R.hitW[v.head ? 0 : 1].w, y = this.pos.y + (this.eyeH || 1.62), dx = t.x - this.pos.x, dz = t.z - this.pos.z; this.yaw = Math.atan2(-dx, -dz); this.pitch = Math.atan2(t.y - y, Math.hypot(dx, dz)); I.mouse[0] = true; if (!was || v.semi) I.mpressed[0] = true; was = true; }
         else if (was) { was = false; I.mouse[0] = false; I.mreleased[0] = true; }
         if (v.tap > 0) { v.tap--; I.pressed[(G.BIND.jump || ['Space'])[0]] = true; }

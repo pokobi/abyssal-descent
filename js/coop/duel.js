@@ -39,7 +39,7 @@
         const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
         x.font = "bold 34px 'Noto Sans JP', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 6; x.strokeStyle = 'rgba(0,0,0,0.85)'; x.strokeText('⚔ 決闘中', 128, 32); x.fillStyle = '#ffd760'; x.fillText('⚔ 決闘中', 128, 32);
         const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }));
-        tag.scale.set(2.2, 0.55, 1); tag.position.y = 2.75; tag.renderOrder = 998; aura.add(tag);
+        tag.material.map.userData.sign = 2; tag.scale.set(2.2, 0.55, 1); tag.position.y = 2.75; tag.renderOrder = 998; aura.add(tag);
         aura.userData.col = col;
         G.scene.add(aura);
       }

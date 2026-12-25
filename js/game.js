@@ -2255,7 +2255,7 @@
       G.ui.buffSelect(choices, {
         title: o.title || (boost ? 'ROYAL BOON' : 'CHOOSE A BOON'), sub: o.sub || (boost ? '強大な加護 — 1つを選べ' : undefined),
         reroll: { free: ri.free, cost: ri.cost, afford: ri.afford },
-        onPick: (b) => { P.addBuff(b.id); G.ui.toast(`${b.icon} ${b.name} を入手`, 'good'); done(); },
+        onPick: (b) => { P.addBuff(b.id); if (o.onPicked) o.onPicked(b); G.ui.toast(`${b.icon} ${b.name} を入手`, 'good'); done(); },
         onReroll: () => {
           const state = getReroll();
           if (!state.afford) { G.sfx.ui('deny'); return; }

@@ -133,7 +133,7 @@
     t.askT = performance.now();
     fetch(B.DIR + t.file).then((r) => (r.ok ? r.blob() : Promise.reject(r.status))).then((b) => {
       if (t.gone) return;
-      t.url = URL.createObjectURL(b); t.kb = Math.round(b.size / 1024);
+      t.gotT = performance.now(); t.url = URL.createObjectURL(b); t.kb = Math.round(b.size / 1024);
       for (const v of t.p) v.el.src = t.url;
     }).catch(() => { t.bad = true; });
     return t;
@@ -178,9 +178,29 @@
   }
 
   // ---------------- each tick ----------------
+  // A track under way is looked after: held up from outside (a media key, the card taken away, a play that was refused, its end come while
+  // the page stood still) it is played on, one whose file broke is asked for anew, a context asleep in view is woken - a try every 2 s
+  // (before this the music stayed gone until the next change of track)
+  B.kept = { play: 0, anew: 0, wake: 0 };
+  let keepT = 0, wakeT = 0;
+  function keep() {
+    const n = performance.now(), el = live(cur).el;
+    if (!cur.bad && !el.paused) { keepT = n; return; }
+    if (n - keepT < 2000) return; keepT = n;
+    if (cur.bad) { B.kept.anew++; drop(cur); cur = null; return; }
+    B.kept.play++; if (el.ended) { try { el.currentTime = 0; } catch (e) { /* not loaded */ } } play(el);
+  }
+  // (a track waited for: its file is here for 8 s and it does not say it can play, or no file at all in a minute and a half - asked for anew)
+  function waited() { const n = performance.now(); if (!want.ok && !want.bad && (want.gotT ? n - want.gotT > 8000 : n - want.askT > 90000)) { B.kept.anew++; drop(want); want = null; } }
+  function wakeUp() {
+    const n = performance.now(); if (ctx.state === 'running' || ctx.state === 'closed') { wakeT = n; return; }
+    if (n - wakeT < 2000 || (navigator.userActivation && !navigator.userActivation.hasBeenActive)) return;
+    wakeT = n; B.kept.wake++; const p = ctx.resume(); if (p && p.catch) p.catch(() => {});
+  }
   let lastEnded = false;
   function tick() {
     if (!ctx || hidden) return;
+    wakeUp();
     const now = ctx.currentTime, lv = level();
     out.gain.setTargetAtTime(lv, now, 0.08);
     sink.gain.value = B.silent ? 0 : 1;
@@ -196,6 +216,8 @@
       if (want.ok && !want.bad) { if (cur) fadeOut(cur, FADE_OUT); cur = want; startTrack(cur); } else { drop(want); if (cur) fadeOut(cur, FADE_OUT); cur = null; }
       want = null;
     }
+    if (want) waited();
+    if (cur && cur.started) keep();
     if (cur && cur.started && !cur.bad) turn(cur);
     // menus, the pause, the inventory, a choice: the music steps back (lower, duller)
     const m = st === 'paused' || st === 'modal' || st === 'buff' || st === 'inv' || st === 'resuming' ? 'menu' : 'play';
@@ -243,8 +265,11 @@
   // what is playing now (tests, and the tools)
   B.state = () => ({ ctx: ctx ? ctx.state : null, track: cur ? cur.id : null, want: want ? want.id : null, mood, level: level(), place: placeNow(), load: cur ? { kb: cur.kb, ms: cur.readyT && cur.askT ? Math.round(cur.readyT - cur.askT) : null } : null });
   // tests: a meter on the music as it leaves (after both sliders, before the speakers)
+  // (a line for the frame-time report: audio.js A.report)
+  B.line = () => `  曲: ${ctx ? ctx.state : 'まだ'} ${cur ? cur.id + (cur.bad ? ' 壊れた' : live(cur).el.paused ? ' 停止' : '') + ' ' + cur.gain.gain.value.toFixed(2) : '-'} 出口 ${out ? out.gain.value.toFixed(2) : '-'} 下げ ${duck ? duck.gain.value.toFixed(2) : '-'} 鳴らし直し ${B.kept.play} 取り直し ${B.kept.anew} 起こし直し ${B.kept.wake}`;
   B.meter = () => { if (!ctx) return null; if (!B._an) { B._an = ctx.createAnalyser(); B._an.fftSize = 2048; out.connect(B._an); } return B._an; };
   // tests: the playing track sent to a share (0..1) of its length
+  B._hold = () => { if (cur) live(cur).el.pause(); };   // (tests: held up from outside)
   B._seekTo = (k) => { if (cur) { const e = live(cur).el; if (isFinite(e.duration)) try { e.currentTime = e.duration * k; } catch (er) {} } };
   // tests: the playing track sent to `secs` before its end (to measure the end-of-track crossfade)
   B._seekEnd = (secs) => { if (cur) { const e = live(cur).el; if (isFinite(e.duration)) try { e.currentTime = Math.max(0, e.duration - secs); } catch (er) {} } };

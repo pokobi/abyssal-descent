@@ -114,7 +114,7 @@
   };
   // The ways to the card: everything common through the master volume, the tone, the compressor and the limiter; the room's answer; the
   // guns' own. Built at the start, and anew if they ever go bad (health): what comes in - dry, revSend, gunDry - stays
-  let ear = null;
+  let ear = null, far = null;
   function lastStages() {
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 5; comp.attack.value = 0.002; comp.release.value = 0.25;
@@ -129,7 +129,7 @@
     for (let i = 0; i < 4097; i++) { const x = i / 2048 - 1, a = Math.abs(x); ec[i] = a <= 0.96 ? x : Math.sign(x) * (0.96 + 0.0395 * Math.tanh((a - 0.96) / 0.0395)); }
     edge.curve = ec;
     master.connect(muffle); muffle.connect(eqLo); eqLo.connect(eqHi); eqHi.connect(comp); comp.connect(lim); lim.connect(edge); edge.connect(ctx.destination);
-    A._stage = { comp, lim, edge, master };   // (measurements: the last stages, to be metered after the master volume)
+    A._stage = { comp, lim, edge, master, ways: () => ({ dry, revSend, revOut, gunDry, gunOut, muffle }) };   // (measurements and tests: the last stages, to be metered after the master volume, and the ways to them)
     reverb = ctx.createConvolver();
     const revLP = ctx.createBiquadFilter(); revLP.type = 'lowpass'; revLP.frequency.value = 3200;
     const revHP = ctx.createBiquadFilter(); revHP.type = 'highpass'; revHP.frequency.value = 120;
@@ -142,12 +142,14 @@
     gunMuf = ctx.createBiquadFilter(); gunMuf.type = 'lowpass'; gunMuf.frequency.value = 22000; gunMuf.Q.value = 0.5;
     gunDry.connect(gunOut); gunOut.connect(gunMuf); gunMuf.connect(lim);
     ear = ctx.createAnalyser(); ear.fftSize = 2048; eqHi.connect(ear); gunMuf.connect(ear);   // (what comes to the last stages: health)
+    far = ctx.createAnalyser(); far.fftSize = 4096; edge.connect(far);   // (what is handed to the card: hush)
     dry.connect(master);
   }
   // (how much sound the card is handed at a time: the engine's own choice unless the page's address says otherwise, to measure it -
   // ?sndlat=playback, balanced, interactive, or seconds)
   A.latencyHint = window.location && /[?&]sndlat=([\w.]+)/.test(window.location.search) ? RegExp.$1 : '';
   A.init = function () {
+    if (!Number.isFinite(A.volume)) A.volume = 0.8;
     slept = false; if (held) { ctx = held; held = null; ctx.resume(); A.applySet(); const l = parked; parked = []; for (const f of l) soon(f, 16); return; } // (what the loading screen had no time for goes on)
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
     try { const h = A.latencyHint; ctx = new (window.AudioContext || window.webkitAudioContext)(h ? { latencyHint: +h || h } : undefined); } catch (e) { ctx = null; return; }
@@ -171,11 +173,13 @@
     setTimeout(() => { try { const t0 = performance.now(); shotTake('pistol', SHOT.pistol, [], true); mechTake('magIn', 'rifle'); A.shotStats.jit = performance.now() - t0; } catch (e) { /* none, then */ } }, 30);
   };
   A.setVolume = (v) => { A.volume = v; const c = ctx || held; if (master && c) master.gain.setTargetAtTime(v, c.currentTime, 0.05); if (gunOut && c) gunOut.gain.setTargetAtTime(v, c.currentTime, 0.05); };
-  A.suspend = () => { slept = true; if (ctx && ctx.state === 'running') ctx.suspend(); };
+  // (asked for whatever it is just now: put to sleep and back within the same moment - a tab flicked past - it still reads 'running', the
+  // sleep comes after, and a wake left out for that reason left all of it silent until the next key)
+  A.suspend = () => { slept = true; if (ctx && ctx.state !== 'closed') { const p = ctx.suspend(); if (p && p.catch) p.catch(() => {}); } };
   // (a phone that switched apps, took a call or locked its screen can leave the context 'interrupted' (Safari) or still 'suspended' after
   // the page is back: resume() may then only take with a touch, so the next touch of a page that is in view asks again. A context made
   // to sleep while the page is hidden stays asleep until it is in view)
-  A.resume = () => { slept = false; if (ctx && ctx.state !== 'running' && ctx.state !== 'closed' && !document.hidden) { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } };
+  A.resume = () => { slept = false; if (ctx && ctx.state !== 'closed' && !document.hidden) { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } };
   for (const ev of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(ev, () => { if (ctx && ctx.state !== 'running' && ctx.state !== 'closed' && !document.hidden) A.resume(); }, true);
   A.now = () => (ctx ? ctx.currentTime : 0);
   // (tests: a meter on everything before the master volume, so a muted game can still be measured)
@@ -205,7 +209,7 @@
       const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.max(900, 16000 / (1 + dist * 0.08));
       const p = ctx.createStereoPanner();
       // pan relative to listener yaw
-      const ang = Math.atan2(dx, -dz) - (A.listenerYawNeg || 0);
+      const ang = (Math.atan2(dx, -dz) - (A.listenerYawNeg || 0)) || 0;
       p.pan.value = Math.max(-0.85, Math.min(0.85, Math.sin(ang) * Math.min(1, dist / 4)));
       if (set) { const c = Math.cos(ang); if (c < 0) lp.frequency.value *= 0.62 + 0.38 * (1 + c); } // (what is behind you is duller)
       head.connect(lp); lp.connect(p); out = p;
@@ -238,10 +242,11 @@
     if (baking) return true;
     if (rec && !rec.seat) rec.seat = [dur, k, pri];
     const t = ctx.currentTime, cap = k ? VCAP[k] : 0; let n = 0, nk = 0;
-    for (let i = seats.length - 1; i >= 0; i--) { const q = seats[i]; if (q.end <= t) { seats.splice(i, 1); continue; } n++; if (cap && q.k === k) nk++; }
+    for (let i = seats.length - 1; i >= 0; i--) { const q = seats[i]; if (!(q.end > t)) { seats.splice(i, 1); continue; } n++; if (cap && q.k === k) nk++; }
     if (!pri && (n >= MAXV || (cap && nk >= cap) || tooMuch(rec ? rec.r : 1))) return refuse(k || (rec && rec.k));
     if (n + 1 > A.vstat.most) A.vstat.most = n + 1;
-    seats.push({ end: t + dur + 0.1, k });
+    // (a length left out or not a number: such a seat was never given back, and each one more left less for everything else)
+    seats.push({ end: t + (dur >= 0 ? Math.min(dur, SEATMAX) : 0.5) + 0.1, k });
     return true;
   }
 
@@ -256,7 +261,7 @@
   // weighs no more than the few that sound at once.
   // tooMuch(rank): the seats count sounds, this their weight - past MAXW no more is let in, the least of them first. rank: 0 what comes in
   // crowds and is not missed (strikes, foes' voices, rubble, chains), 1 the rest, 2 cues and what your own hands do, 3 never turned away
-  const live = [], seats = [], MAXW = 1200, RW = [0.7, 1, 1.4, Infinity];
+  const live = [], seats = [], MAXW = 1200, SEATMAX = 12, RW = [0.7, 1, 1.4, Infinity];
   let rec = null;
   const RANK = {}; {
     for (const k of 'impact ricochet hitFlesh bounce itemHit monster bones breakObj drumBreak rumble stoneGrind chain crackle lava lavaPop drip splash bubbles waterRush whisper hiss clang graveStir thunder wind shaftWind lobbyCreak coin coins'.split(' ')) RANK[k] = 0;
@@ -265,11 +270,12 @@
       'timeIn timeOut timeTick shing focus dash lowPlay rush heal healDrop drink flaskFill rewind alarm meleeHit swing grappleFire grappleHit ratchet step jump land breach').split(' ')) RANK[k] = 2;
     for (const k of 'hurt heartbeat notice gravWarn launcher death armWarn armBreak'.split(' ')) RANK[k] = 3;
   }
-  // (a buffer written here with something in it that is no number - it runs on to the end, as it comes from a filter: made silence)
+  // (a buffer written here with something in it that is no number: made silence there. All of it is looked at, once: one such sample in its
+  // middle, let out, stays in every filter it goes through)
   const seen = new WeakSet();
   function whole(b) {
     if (seen.has(b)) return; seen.add(b);
-    for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); if (Number.isFinite(d[d.length - 1] + d[d.length >> 1])) continue; for (let i = 0; i < d.length; i++) if (!Number.isFinite(d[i])) d[i] = 0; A.vstat.holes = (A.vstat.holes || 0) + 1; }
+    for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); let sum = 0; for (let i = 0; i < d.length; i++) sum += d[i]; if (Number.isFinite(sum)) continue; for (let i = 0; i < d.length; i++) if (!Number.isFinite(d[i])) d[i] = 0; A.vstat.holes = (A.vstat.holes || 0) + 1; }
   }
   function weigh(c) {
     const up = Object.getPrototypeOf(c);   // (looked up at each call: whoever measures wraps them there)
@@ -293,7 +299,7 @@
   // (kept once it is made; one that runs on until it is told to stop - a bed, a hum - is no part of the crowd)
   function closed(r) {
     rec = null; if (!r.src.length) return null;
-    let ws = 0; for (const s of r.src) { if (s.end === Infinity) return null; ws += s.w * (s.end - s.t0); r.end = Math.max(r.end, s.end); }
+    let ws = 0; for (const s of r.src) { if (s.end === Infinity) return null; ws += s.w * Math.max(0, s.end - s.t0); r.end = Math.max(r.end, s.end); }
     r.w = r.base + ws / Math.max(0.02, r.end - r.t0); live.push(r); return r;
   }
   function load() {
@@ -310,14 +316,26 @@
   // too late: a jam is heard as a crackle and then as silence for as long as it takes to work off - seconds, when what is sounding is
   // nearly as much as the thread can do, and for good when it is more. (Read from how Chrome hands sound to the card.)
   // The audio clock runs behind the page's by just what is owed: looked at every 50 ms, against the best it has been.
+  // But not all it lies behind is owed. The card's own thread held up (the PC busy with something else) leaves out a few hundredths and goes
+  // on: the clock stands that much further back for good, and everything after it is heard as it should be. That stands still, where
+  // something owed is worked off or grows (still, easing: over the last 8 looks): it is taken as the new best, and nothing is held back.
   // room: how much weight is let in. Owing something cuts it below what was sounding, by how much is owed, and what is over it is
   // stopped at once - the least and the oldest first; ranks 2 and 3 never. It comes back slowly, slower still near where it last broke
   // (able), up to MAXW. jam (0..3): how bad it is; from 1 on what comes in crowds goes without the room's answer, from 2 on that is
   // closed altogether; back a step at a time, after 1.5 s without owing. If it still owes after that, the context is put to sleep and
   // woken: what is owed is forgotten there, a gap of some hundredths instead of seconds.
-  const OWES = [0.06, 0.15, 0.3], CUTS = [0.75, 0.55, 0.35], ROOM0 = 180, OWED = 0.015;
-  let room = MAXW, able = MAXW, jam = 0, offs = [], best = -Infinity, lookT = 0, calmT = 0, awakeT = 0, jamT = 0, okT = 0, stillT = 0, flushT = -1e9, owedMax = 0, owedWas = 0, revShut = false;
-  A.late = { jam: 0, owed: 0, room, most: 0, jams: 0, cut: 0, flushes: 0 };   // (tests and measurements)
+  // Who is to blame: the sounds, when much is sounding (half of MAXW), or when in the last half minute it fell behind with about as much and
+  // worked it off by itself or had to be slept off (blameW). Else there is little to stop: it is given 0.3 s, and only then room comes down,
+  // for the first second never under ROOM1.
+  // (It used to come down to ROOM0 at once, whatever was sounding: one short hold-up of the PC, and for the next 20-30 s nearly every
+  // skill, blast, step and foe was turned away - only your own shots were left.) When it stands still after all, it was the card: room
+  // comes back in a few seconds. And when it goes on for a second with next to nothing sounding, it is not the sounds and cutting them mends
+  // nothing: they are let in again as before, and are not cut for a minute unless much is sounding (clearT)
+  const OWES = [0.06, 0.15, 0.3], CUTS = [0.75, 0.55, 0.35], ROOM0 = 180, ROOM1 = 300, OWED = 0.015, STILL = 0.012, FLAT = 0.007;
+  let room = MAXW, able = MAXW, base = MAXW, jam = 0, offs = [], owes = [], best = -Infinity, lookT = 0, calmT = 0, awakeT = 0, jamT = 0, okT = 0, flushT = -1e9, owedMax = 0, revShut = false, blameT = -1e9, blameW = 0, spellW = 0, spellJ = 0, muteT = 0, muteM = -1, lowT = 0, clearT = -1e9, lossT = -1e9, twice = false, ctWas = -1, ctT = 0, lostT = 0, lostAt = [], downT = 0, askT = 0;
+  // (tests and measurements, and the frame-time report. slips: what was left out for good; light: falling behind with little sounding; other: the
+  // sounds found not to be the cause; mute: on time and yet not heard, or its clock stopped; woken: asleep in view and asked again; built .. level: see the last stages, below)
+  A.late = { jam: 0, owed: 0, room, most: 0, jams: 0, cut: 0, flushes: 0, slips: 0, light: 0, other: 0, mute: 0, woken: 0, built: 0, nan: 0, held: 0, hush: 0, level: 0 };
   function cut(r, soft) {
     const t = ctx.currentTime, end = soft ? t + 0.06 : t;
     for (const [g, out, s] of r.outs) { if (soft) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.01); } else out.disconnect(); if (s) s.disconnect(); }
@@ -334,37 +352,73 @@
   }
   // (what is owed is forgotten by a context put to sleep and woken - unless the page wants it asleep by then)
   function flush(now) {
-    const c = ctx; flushT = now; A.late.flushes++; offs = []; best = -Infinity; awakeT = now;
+    const c = ctx; flushT = now; A.late.flushes++; offs = []; owes = []; lostAt = []; muteT = 0; ctT = now; if (spellW >= ROOM1) { blameT = now; blameW = spellW; } spellW = spellJ = 0; best = -Infinity; awakeT = now;
     c.suspend().then(() => { if (!slept) return c.resume(); }).catch(() => {});
+  }
+  // (what the browser counts as not ready in time, where it counts it: seconds since the start, told once a second)
+  const missed = () => { const s = ctx.playbackStats || ctx.playoutStats, v = s ? (s.underrunDuration !== undefined ? s.underrunDuration : (s.fallbackFramesDuration || 0) / 1000) : -1; return Number.isFinite(v) ? v : -1; };
+  // (asleep though the page is in view and wants it awake - the card taken away, a call, a wake that did not take: asked again every 2 s)
+  function wakeUp(now) {
+    if (!ctx || slept || booting || document.hidden || ctx.state === 'running' || ctx.state === 'closed' || (navigator.userActivation && !navigator.userActivation.hasBeenActive)) { downT = 0; return; }
+    if (!downT) { downT = askT = now; return; }
+    if (now - askT > 2000) { askT = now; A.late.woken++; if (now - downT < 2500) tell('眠ったまま'); const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
   }
   function watch() {
     const now = performance.now(), dt = (now - lookT) / 1000; lookT = now;
     if (ctx && !document.hidden && now - logT > 900) note(now, -200, 0);   // (asleep, or not looked at for a while)
-    if (!ctx || ctx.state !== 'running' || document.hidden || dt > 1) { offs = []; best = -Infinity; awakeT = now; return; }
+    if (!ctx || ctx.state !== 'running' || document.hidden || dt > 1) { offs = []; owes = []; lostAt = []; spellW = spellJ = muteT = 0; best = -Infinity; awakeT = ctT = lowT = now; wakeUp(now); return; }
+    downT = 0; const L = A.late, ct = ctx.currentTime;
+    if (ct !== ctWas) { ctWas = ct; ctT = now; } else if (now - ctT > 700 && now - flushT > 3000) { L.mute++; tell('音の時計が止まった'); flush(now); return; }
     if (now - awakeT < 400) return;   // (just woken: it runs ahead to fill what it hands over from)
     offs.push(ctx.currentTime - now / 1000); if (offs.length > 3) offs.shift(); if (offs.length < 3) return;
     const o = Math.max(offs[0], offs[1], offs[2]), owed = (best = Math.max(best - 0.002 * dt, o)) - o;
-    const L = A.late; L.owed = owed; if (owed > L.most) L.most = owed;
+    const w = load(); L.owed = owed; if (owed > L.most) L.most = owed;
+    owes.push(owed); if (owes.length > 8) owes.shift();
+    const hi = Math.max(...owes), still = owes.length > 7 && hi - Math.min(...owes) < STILL, easing = owed < hi - STILL, l4 = owes.slice(-4), flat = l4.length > 3 && Math.max(...l4) - Math.min(...l4) < FLAT;   // (flat: standing still for the last 0.15 s - nothing is cut on that, still is waited for)
     let j = 0; while (j < 3 && owed > OWES[j]) j++;
-    // (a hair of it is enough for silence, if it stays: OWED looks at that. What does not move at all - some engines drop what came too
-    // late and go on - is nothing to work off: taken as the new best when it is little, slept off when it is much)
-    if (Math.abs(owed - owedWas) > 0.004) { owedWas = owed; stillT = now; }
-    const owing = owed > OWED; if (!owing) okT = now;
-    const long = now - okT, still = now - stillT > 300, since = now - jamT;
-    if (j > jam || (j && owed > owedMax + 0.05) || (long > 300 && !still && since > 300)) {
-      const again = owedMax && j <= jam; if (!owedMax) { able = Math.min(MAXW, load()); L.jams++; }
-      room = Math.max(ROOM0, again ? room * 0.7 : Math.min(room, able * CUTS[Math.max(j, 1) - 1])); jam = Math.max(jam, j, 1); owedMax = owed; calmT = jamT = now;
+    const owing = owed > OWED;
+    if (owing) { spellW = Math.max(spellW, w); spellJ = Math.max(spellJ, j); } else { if (spellW >= ROOM1 && (now - okT > 300 || spellJ > 1)) { blameT = now; blameW = spellW; } spellW = spellJ = 0; okT = now; }
+    const long = now - okT, since = now - jamT, heavy = w >= MAXW / 2 || (now - blameT < 30000 && w >= blameW * 0.6), more = j > jam || (j && owed > owedMax + 0.05);
+    const jammed = () => { twice = now - jamT < 25000 && able <= MAXW && w < able * 1.6; };
+    const anew = () => { best = o; owes = []; owedMax = spellW = spellJ = 0; able = MAXW * 2; L.slips++; };
+    // (once room has been cut, standing still may also be the thread just keeping up with all of it too late: the browser's count tells)
+    const m = missed(), n = lostAt.length, lossy = m < 0 ? jam > 0 : n > 2 && m - lostAt[n - 3] > 0.4;
+    if (!owing || w >= ROOM0 * 1.2 || easing) lowT = now;
+    else if (now - lowT > 1000) { if (now - clearT > 60000) L.other++; clearT = lowT = now; anew(); blameT = -1e9; jam = 0; calmT = 0; shutRoom(false); }
+    const clear = now - clearT < 60000 && w < MAXW / 2;
+    if (clearT === now) { /* (looked at again from the next) */ }
+    // (two fifths of a second and more of the last one lost by the browser's own count, with sounds enough to be the cause: cut by a third
+    // each time until it holds, however little the clock shows - also when the sounds were found not to be the cause: a PC that busy is
+    // helped by less all the same)
+    else if (m >= 0 && lossy && w > ROOM0 * 1.2 && now - lossT > 1400) {
+      lossT = now; clearT = -1e9; if (!jam) { L.jams++; jammed(); } able = blameW = Math.min(MAXW, w); blameT = calmT = jamT = now;
+      room = Math.max(ROOM0, Math.min(room, w) * 0.65); jam = Math.max(jam, 1); owedMax = Math.max(owedMax, owed); trim(jam < 2); shutRoom(jam > 1);
+    }
+    else if (owing && still && !lossy && (!jam || long > 1000)) anew();
+    else if (owing && clear) { if (long > 1500) anew(); room = Math.min(MAXW, room + dt * 240); }
+    else if (owing && !flat && ((more && (jam || (heavy && long > 90))) || (long > (j || heavy ? 300 : 600) && since > 300 && (j || !easing)))) {
+      const again = owedMax && j <= jam;
+      if (!owedMax) { jammed(); base = w; able = heavy ? Math.min(MAXW, w) : MAXW * 2; L.jams++; if (!heavy) L.light++; }
+      if (long > 1000 && able > MAXW && spellW >= ROOM1) able = Math.min(MAXW, spellW);
+      room = Math.max(able > MAXW ? ROOM1 : ROOM0, again ? room * 0.7 : Math.min(room, base * CUTS[Math.max(j, 1) - 1])); jam = Math.max(jam, j, 1); owedMax = owed; calmT = jamT = now;
       trim(j < 2); shutRoom(jam > 1);
     } else if (owing) {
       calmT = now;
-      if (still && !j) best = o; else if ((still || long > 900 || (j > 1 && since > 300)) && now - flushT > 3000) flush(now);
+      if (!j && long > 1500) anew();   // (never more than a hair, coming and going: the card's own unevenness)
+      else if (j && !easing && (long > 900 || still) && lossy && now - flushT > 3000) flush(now);
     } else {
       owedMax = 0;
       if (jam && now - calmT > 1500) { jam--; calmT = now; shutRoom(jam > 1); }
-      if (room < MAXW && now - calmT > 1000) room = Math.min(MAXW, room + dt * (room > able * 0.8 && room < able * 1.2 ? 8 : 60));
+      if (room < MAXW && now - calmT > 1000) room = Math.min(MAXW, room + dt * (now - calmT > 4000 && !twice ? 3 : 1) * (room > able * 0.8 && room < able * 1.2 ? 8 : able > MAXW ? 240 : 60));   // (4 s with nothing owed: it was not that near the edge, unless it has come back once already)
     }
+    if (now - lostT > 500) { lostT = now; lostAt.push(m); if (lostAt.length > 3) lostAt.shift(); }
+    // (on time by its own clock, and yet most of 2 s on end not ready when the card asked for it - counted from a while after it last owed
+    // anything, as the browser tells its count once a second: slept off)
+    if (owing || m < 0 || !muteT) { muteT = now; muteM = -1; }
+    else if (muteM < 0) { if (now - muteT > 1200) { muteT = now; muteM = m; } }
+    else if (now - muteT > 2000) { const gone = m - muteM; muteT = now; muteM = m; if (gone > 1.4 && now - flushT > 3000) { L.mute++; tell('時計は合っているのに端末へ届いていない'); spellW = w; flush(now); return; } }
     L.jam = jam; L.room = room;
-    health(now);
+    health(now); hush(now);
     if (want.size && !owing && now - bakeT > (jam ? 1000 : 200)) bakeNext(now);   // (worked out on a thread of its own, some hundredths of a second each)
   }
 
@@ -372,8 +426,16 @@
   // Something that is not a number, once it is in a filter's or the compressor's memory, stays there: nothing is heard any more. And a
   // compressor that goes on holding down though nothing comes in has lost its place. Looked at twice a second: the stages are built anew,
   // what was sounding is stopped; if it comes back at once it is one of the beds that run on, and those are begun again as well
+  // And whatever else may be wrong, known or not: your own gun goes off, and for two seconds nothing at all comes out at the far end - all of
+  // it is built anew, seats and room with it (hush). Each time, what the stages stood at is kept for the report (tell)
   const red = (n) => (typeof n.reduction === 'number' ? n.reduction : n.reduction ? n.reduction.value : 0), earB = new Float32Array(2048);
-  let healthT = 0, builtT = -1e9, held0 = 0;
+  let healthT = 0, builtT = -1e9, held0 = 0, ill = false, illN = 0, ownN = 0, ownAt = -1e9, hushT = 0, hushN = 0, hushK = 0, hushAt = -1e9, heardT = 0;
+  const farB = new Float32Array(4096), told = [], off = [];
+  function tell(what) {
+    const f = (x, n) => (Number.isFinite(x) ? x.toFixed(n) : String(x)), names = {}; for (const r of live) names[r.k] = (names[r.k] || 0) + 1;
+    told.push({ t: performance.now(), s: `${what}｜${ctx.state} 主 ${f(master.gain.value, 2)} 銃 ${f(gunOut.gain.value, 2)} 共通 ${f(dry.gain.value, 2)} こもり ${f(muffle.frequency.value, 0)}/${f(gunMuf.frequency.value, 0)} 押し下げ ${f(red(A._stage.comp), 1)}/${f(red(A._stage.lim), 1)} 席 ${A.voicesNow()} 重さ ${f(load(), 0)}/${f(room, 0)} 混み ${jam} 遅れ ${f(A.late.owed, 3)} 途切れ ${f(missed(), 2)} 銃声 ${ownN}｜${Object.entries(names).sort((p, q) => q[1] - p[1]).slice(0, 6).map((q) => q.join('×')).join(' ')}` });
+    if (told.length > 8) told.shift();
+  }
   // the last three minutes of what came to the last stages, twice a second (health): for the frame-time report (perfmon.js), so a silence
   // heard in play can be told apart - nothing asked for, asked for and refused, held down, late, or handed over and not heard
   const LOGN = 360, logS = []; let logI = 0, logT = -1e9;
@@ -387,31 +449,66 @@
     L.push(`音: ${ctx.state} ${ctx.sampleRate}Hz 遅れ ${f((ctx.outputLatency || 0) * 1000, 0)}ms 音量 ${f(A.volume, 2)} 主 ${f(master.gain.value, 2)} 銃 ${f(gunOut.gain.value, 2)} こもり ${f(muffle.frequency.value, 0)}/${f(gunMuf.frequency.value, 0)}Hz 響き ${f(revOut.gain.value, 2)} 押し下げ ${f(red(A._stage.comp))}/${f(red(A._stage.lim))}dB`);
     L.push(`  今 ${A.voicesNow()}音 重さ ${f(load(), 0)}/${f(room, 0)} 混み ${jam} 遅れ ${f(a.owed, 3)}s（最大 ${f(a.most, 3)}） 混んだ回数 ${a.jams} 切った音 ${a.cut} 眠らせた ${a.flushes} 作り直し ${a.built} 断った音 ${A.vstat.refused}${j ? ' 途切れ ' + JSON.stringify(j) : ''}`);
     const by = Object.entries(A.vstat.by).sort((p, q) => q[1] - p[1]).slice(0, 8); if (by.length) L.push('  断った音の内訳: ' + by.map((q) => q.join(' ')).join('・'));
+    L.push(`  見張り: 作り直し ${a.built}（数でない値 ${a.nan}・押し下げ ${a.held}・撃っても無音 ${a.hush}） 戻した音量 ${a.level} 起こし直し ${a.woken} 届かず ${a.mute} 飛んだ時計 ${a.slips} 音が少ない時の遅れ ${a.light} 音のせいでない遅れ ${a.other} 直した波 ${A.vstat.holes || 0}`);
+    if (G.bgm && G.bgm.line) L.push(G.bgm.line());
+    for (const q of told) L.push(`    ${Math.round((now - q.t) / 1000)}秒前 ${q.s}`);
     // (each stretch of 5 s: the loudest that came to the last stages, the most it was held down, how much was sounding, refused, late)
     const s = logS.slice(logI).concat(logS.slice(0, logI)).filter((o) => o.t), rows = []; let r = null;
     for (const o of s) { const k = Math.floor((now - o.t) / 5000); if (!r || r.k !== k) rows.push((r = { k, db: -200, down: 0, load: 0, owed: 0, n: 0, off: 0, r0: o.ref, r1: o.ref })); r.n++; if (!(o.db <= r.db)) r.db = o.db; r.down = Math.min(r.down, o.down); r.load = Math.max(r.load, o.load); r.owed = Math.max(r.owed, o.owed); r.r1 = o.ref; if (!o.on) r.off++; }
     if (rows.length) L.push('  5秒ごと（何秒前: 大きさdB/押し下げ/重さ/断り/遅れ）: ' + rows.map((q) => `${q.k * 5}: ${q.off === q.n ? '停止' : f(q.db, 0)}/${f(q.down, 0)}/${f(q.load, 0)}/${q.r1 - q.r0}/${f(q.owed, 2)}`).join(' | '));
     return L;
   };
-  A.late.built = 0;
   function health(now) {
-    if (now - healthT < 500 || now - builtT < 1500) return; healthT = now;
+    const again = ill && illN < 3; if (now - healthT < (again ? 250 : 500) || now - builtT < (again ? 250 : 1500)) return; healthT = now;
     ear.getFloatTimeDomainData(earB); let e = 0; for (let i = 0; i < earB.length; i++) e += earB[i] * earB[i];
     const down = Math.min(red(A._stage.comp), red(A._stage.lim)), sick = !Number.isFinite(e + down);
-    note(now, sick ? NaN : e > 0 ? 10 * Math.log10(e / earB.length) : -200, down);
+    note(now, sick ? NaN : e > 0 ? 10 * Math.log10(e / earB.length) : -200, down); ill = sick;
     held0 = !sick && down < -6 && e / earB.length < 1e-4 ? held0 + 1 : 0;
+    level();
     if (!sick && held0 < 4) return;
-    if (sick) for (const r of live) cut(r);
-    const again = sick && now - builtT < 6000; builtT = now; held0 = 0; A.late.built++;
+    if (sick) { A.late.nan++; illN = now - builtT < 6000 ? illN + 1 : 1; } else A.late.held++;
+    rebuild(sick && now - builtT < 6000, sick ? '数でない値' : '押し下げが残った', sick);
+  }
+  // (a level that was pulled down and has not come back - by your shot, for a jam, under ice - for four looks on end: put where it belongs)
+  function level() {
+    // (the guns' way only while they are heard: a stage with nothing going through it does not tell its level anew)
+    const t = ctx.currentTime, f = Math.min(ctx.sampleRate / 2, uw ? 620 : frost ? 900 : 22000), on = performance.now() - ownAt < 700;
+    const q = [[master.gain, A.volume], [gunOut.gain, on ? A.volume : NaN], [muffle.frequency, f], [gunMuf.frequency, on ? f : NaN], [revOut.gain, revShut ? NaN : 1], [gunDry.gain, on ? (frost && !uw ? 1.1 : 1) : NaN], [dry.gain, t - duckT > 3 ? 1 : NaN]];
+    for (let i = 0; i < q.length; i++) {
+      const [p, to] = q[i], v = p.value; off[i] = Number.isFinite(to) && !(Math.abs(v - to) <= Math.max(0.02, to * 0.15)) ? (off[i] || 0) + 1 : 0;
+      if (off[i] < 4) continue;
+      off[i] = 0; A.late.level++; tell('戻らない音量 ' + ['主', '銃', 'こもり', '銃のこもり', '響き', '銃の道', '共通'][i] + ' ' + (Number.isFinite(v) ? v.toFixed(2) : v) + '→' + to); p.cancelScheduledValues(0); p.setValueAtTime(to, t);
+    }
+    if (frost && G.player && !(G.player.elFrozen > 0)) { if (++thawN > 3) { thawN = 0; A.late.level++; A.frostMuffle(false); } } else thawN = 0;
+  }
+  let thawN = 0;
+  // all: the beds, the hums and the three ways in as well
+  function rebuild(all, why, stop) {
+    tell(why + (all ? '（環境音ごと）' : '')); A.late.built++; builtT = performance.now(); held0 = 0; off.length = 0;
+    if (stop) for (const r of live) cut(r);
     for (const n of [dry, revSend, gunDry, gunOut, gunMuf, master, eqHi, revOut, A._stage.lim, A._stage.edge]) n.disconnect();
-    if (again) {
-      A.elecHumStop(); A.tubesEnd(); const g = revSend.gain.value; dry = ctx.createGain(); revSend = ctx.createGain(); revSend.gain.value = g; shaper.disconnect(); shaper.connect(dry);
+    if (all) {
+      A.elecHumStop(); A.tubesEnd(); A.holdToneEnd(false); const g = revSend.gain.value; dry = ctx.createGain(); revSend = ctx.createGain(); revSend.gain.value = Number.isFinite(g) ? g : 0.55; gunDry = ctx.createGain(); gunBus.disconnect(); shaper.disconnect();
+      const k = shaper.curve; shaper = ctx.createWaveShaper(); shaper.curve = k; gunBus = ctx.createGain(); gunBus.gain.value = 0.9; gunBus.connect(shaper); shaper.connect(dry);
       for (const x of [gfl, tdr]) if (x && x.w) clearInterval(x.w);
       amb = wb = boil = gfl = tdr = null; beds = []; bedKey = null;
+      try { if (G.game.stopDread) G.game.stopDread(); if (G.weapons.stopLoops) G.weapons.stopLoops(); } catch (e) { /* none on */ }   // (they are asked for again while they last)
     }
     revShut = false; lastStages(); A.applySet(); applyMuffle(0.001); if (A._tap) { dry.connect(A._tap); gunDry.connect(A._tap); }
-    if (again) { A.startAmbience(); setBeds(bedV); }
+    if (all) { A.startAmbience(); setBeds(bedV); }
     if (jam > 1) shutRoom(true);
+  }
+  // (looked at ten times a second, only while you are shooting: the last 85 ms handed to the card)
+  function hush(now) {
+    if (now - ownAt > 2500 || !(A.volume > 0.005)) { hushT = 0; return; }
+    if (now - heardT < 90) return; heardT = now;
+    far.getFloatTimeDomainData(farB); let e = 0; for (let i = 0; i < farB.length; i++) e += farB[i] * farB[i];
+    if (e > farB.length * 1e-8) { hushT = 0; return; }
+    if (!hushT) { hushT = now; hushN = ownN; hushK = 0; }
+    if (++hushK < 8 || now - hushT < 2000 || ownN - hushN < 2) return;
+    A.late.hush++; hushT = 0; const twice = now - hushAt < 15000; hushAt = now;
+    rebuild(true, '撃っているのに2秒無音', true); seats.length = 0; room = MAXW; jam = 0; owedMax = 0;
+    if (twice) flush(performance.now());
   }
 
   // ---------- takes ----------
@@ -1739,7 +1836,7 @@
     opts = opts || {};
     // (your own shot - no place, a gun's id - is never turned away and holds no seat: it keeps its own count (ownBody). Another's - a
     // foe's, a guardian's, a friend's - holds one of the guns' seats)
-    if (!(!opts.pos && opts.id) && !voice(1, 'gun')) return;
+    if (!opts.pos && opts.id) { ownN++; ownAt = performance.now(); } else if (!voice(1, 'gun')) return;
     // (the arc thrower's shot is the nail gun's at half, as weapons.js plays your own: a friend's comes here as 'tesla', which has no
     // shot of its own and was the assault rifle's layers)
     if (kind === 'tesla') { kind = 'nail'; opts = Object.assign({}, opts, { vol: (opts.vol || 1) * 0.5 }); }

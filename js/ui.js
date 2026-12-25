@@ -94,10 +94,10 @@
   UI.tipFor = function (o, extra) {
     if (!o) return '';
     const rar = G.RARITY[o.rarity];
-    const cat = o.kind === 'buff' ? (G.BUFF_CAT[o.cat] ? UI.catLabel(o.cat, '加護') : '加護') : o.kind === 'weapon' ? '🔫 ' + o.cat : o.kind === 'attachment' ? G.ATT_SLOTS[o.slot].icon + ' アタッチメント / ' + G.ATT_SLOTS[o.slot].name : o.kind === 'skill' ? '🔮 スキル（CT ' + o.cd + '秒）' : o.kind === 'item' ? G.ITEM_CAT[o.cat].icon + ' ' + G.ITEM_CAT[o.cat].name : '';
+    const cat = o.kind === 'buff' ? (G.BUFF_CAT[o.cat] ? UI.catLabel(o.cat, '加護') : '加護') : o.kind === 'weapon' ? '🔫 ' + o.cat : o.kind === 'attachment' ? G.ATT_SLOTS[o.slot].icon + ' アタッチメント / ' + G.ATT_SLOTS[o.slot].name : o.kind === 'skill' ? '🔮 スキル（CT ' + Math.round(o.cd * G.abilities.SKILL_CD_MUL) + '秒）' : o.kind === 'item' ? G.ITEM_CAT[o.cat].icon + ' ' + G.ITEM_CAT[o.cat].name : '';
     const elL = (o.kind === 'weapon' || o.kind === 'melee') && o.el && G.Elem && G.Elem.BY[o.el] ? `<div style="margin-top:4px;color:${G.Elem.BY[o.el].col}">${G.Elem.BY[o.el].icon} ${G.Elem.BY[o.el].name}属性</div>` : '';
     const tg = !elL && G.Elem && G.Elem.tagOf(o), tgL = tg ? `<div style="margin-top:4px">${G.Elem.chip(tg)} <span style="color:var(--dim);font-size:12px">${o.kind === 'attachment' && o.slot === 'core' ? '装着した武器の攻撃に付く' : o.kind === 'attachment' || o.kind === 'weapon' ? '状態異常と一緒に付く' : '当たった敵に付く'}</span></div>` : '';
-    return `<div class="tt-name">${o.icon || ''} ${U.esc(o.name)}</div><div class="tt-cat">${rar ? rar.name + ' · ' : ''}${cat}</div>${elL}${tgL}<div style="margin-top:6px">${U.descHTML(o.desc)}</div>${extra || ''}`;
+    return `<div class="tt-name">${o.icon || ''} ${U.esc(o.name)}</div><div class="tt-cat">${rar ? rar.name + ' · ' : ''}${cat}</div>${elL}${tgL}<div style="margin-top:6px">${U.descHTML(o.kind === 'skill' ? G.abilities.saysOf(o) : o.desc)}</div>${extra || ''}`;
   };
   UI.tipAttr = (o, extra) => `data-tip="${UI.tipFor(o, extra).replace(/"/g, '&quot;')}" data-rc="${R(o.rarity)}"`;
   UI.toast = function (text, cls) {

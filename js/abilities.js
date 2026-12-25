@@ -21,6 +21,12 @@
     return s;
   };
   A.SKILL_CD_MUL = 1.2; A.SKILL_POW_MUL = 0.85;
+  // a skill's text with the damage it deals at Lv1 (the table's number stands before SKILL_POW_MUL), for a card that shows the text as it is:
+  // a stand, a stone, a tooltip. The skill's own card works its numbers out itself (js/statusui.js skillCard). Anything else: its own text
+  A.saysOf = (d) => {
+    if (!d || !d.desc || d.ult || !d.p || !G.SKILL_BY_ID || G.SKILL_BY_ID[d.id] !== d) return (d && d.desc) || '';
+    return d.desc.replace(/\d+(?=ダメージ)/g, (n) => (+n === d.p.dmg || +n === d.p.dps ? String(Math.round(n * A.SKILL_POW_MUL)) : n));
+  };
   // Mastery boons add levels in a separate layer: shown as Lv(base+mastery), and the numbers use the total (so Lv 15 can be passed, up to 15+3)
   A.mastery = (sk) => { const p = G.player; return sk && p && p.buffs ? p.buffs.get('sk_' + sk.id + '_mastery') || 0 : 0; };
   A.totalLv = (sk) => ((sk && sk.lv) || 0) + A.mastery(sk);

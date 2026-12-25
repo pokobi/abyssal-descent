@@ -19,6 +19,7 @@
 //  heal to 8% at once, nothing else over 5%; (L) the kit's own parts sell for 0 wherever they are, a save old or new; (M) EMP's 2.5 s; (N) 防弾盾 counts.
 // Settled on 2026-12-25: (O) 抜刀術 and 受け流し are on every foe of the one swing, and on no other; (P) 手応え and 冴え come once a shot, however many
 //  pellets or foes, once a swing, and once a moment of anything else.
+//  (Q) the damage in a skill's text on a stand, a stone or a tooltip is what its own card says at Lv1, not the table's.
 //   node tests/saysdoes_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -294,6 +295,11 @@ const PORT = +process.env.COOP_PORT || 9867;
       const skill = () => { const es = up([[4, -1], [4, 0], [4, 1]]); try { return [0, 1].map(() => { G.game.time += 0.5; P.stats.critChance = 9; for (const e of es) C.damageEnemy(e, 10, { src: 'skill' }); return got(3); }); } finally { G.game.time = t0; down(); } };
       try { r.pellets = gun('g_breacher', [[2.5, 0]]); r.doubled = gun('g_breacher', [[2.5, 0]], { doubleShot: 1 }); r.through = gun('a_ranger', [[4, 0], [6, 0], [8, 0]], { pierce: 3 }); r.bolt = gun('c_hunter', [[4, 0], [6, 0], [8, 0]], { pierce: 3 }); r.blade = blade(); r.skill = skill(); } finally { P.weapons = was[0]; P.wIdx = was[1]; P.meleeMode = was[2]; W.melee.equip(!!P.meleeMode); W.dirty = true; P.recalc(); } return r;`);
     check(Object.values(P1).every((q) => q.every((v) => v[0] > 1 && v[1] === 1 && v[2] === 1)), `(P) one shot, one swing, one moment of a skill: once each, the next again [blows, 手応え, 冴え] (${JSON.stringify(P1)})`);
+
+    const Q1 = await J(p, `const bad = [], seen = []; for (const d of G.SKILLS) for (const m of d.desc.matchAll(/(\\d+)ダメージ/g)) { const v = +m[1]; if (v !== d.p.dmg && v !== d.p.dps) continue;
+      const card = String(G.StatusUI.skillParts(d.id).desc).replace(/<[^>]*>/g, ''), n = (/(\\d+)ダメージ/.exec(G.abilities.saysOf(d)) || [])[1]; seen.push(d.id + ' ' + v + '>' + n); if (!card.includes(n + 'ダメージ')) bad.push([d.id, n, card]); }
+      const u = G.ULTS.filter((d) => G.abilities.saysOf(d) !== d.desc).length; return { bad, seen, u };`);
+    check(Q1.seen.length >= 5 && !Q1.bad.length && !Q1.u, `(Q) a skill's text on a stand says the damage its own card says at Lv1; an ultimate's stays (${JSON.stringify(Q1)})`);
 
     check(!p.errs.length, 'no errors ' + p.errs.join(' | ').slice(0, 400));
   } catch (e) { fails.push(String(e)); console.error(e); } finally { ch.close(); srv.close(); }

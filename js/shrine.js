@@ -761,13 +761,13 @@
     if (best.spent) { const shut = st.phase === 'lost' || st.phase === 'spent'; G.ui.showInteract({ key: 'ordealx' + st.phase, icon: '🔔', name: shut ? '閉ざされた祠' : '試練を終えた祠', rc: '#8a7a60', cat: '試練の祠', desc: shut ? '灯は消え、祠はもう応えない。' : '試練は越えた。台は空になり、祠はもう応えない。', action: null }); return; }
     const s = best.s, def = G.SKILL_BY_ID[s.id]; if (!def) return;
     const T = st.left, own = have(s.id), cat = `試練の祠 — スキル（${RN(def.rarity)}）`;
-    if (maxed(s.id)) { G.ui.showInteract({ key: 'ordealm' + s.id, icon: def.icon, name: def.name, rc: G.ui.R(def.rarity), cat, desc: `${def.desc}<br><small>習得済み：最大レベル</small>`, action: null }); return; }
+    if (maxed(s.id)) { G.ui.showInteract({ key: 'ordealm' + s.id, icon: def.icon, name: def.name, rc: G.ui.R(def.rarity), cat, desc: `${G.abilities.saysOf(def)}<br><small>習得済み：最大レベル</small>`, action: null }); return; }
     if (best.claim) {
-      G.ui.showInteract({ key: 'ordealc' + s.id, icon: def.icon, name: def.name, rc: G.ui.R(def.rarity), cat, desc: `${def.desc}<br><small>台に残った刻石から1つ選択（1人1つ・早い者勝ち）${own ? '・習得済み：入手で Lv+1' : ''}</small>`, action: '選ぶ' });
+      G.ui.showInteract({ key: 'ordealc' + s.id, icon: def.icon, name: def.name, rc: G.ui.R(def.rarity), cat, desc: `${G.abilities.saysOf(def)}<br><small>台に残った刻石から1つ選択（1人1つ・早い者勝ち）${own ? '・習得済み：入手で Lv+1' : ''}</small>`, action: '選ぶ' });
       if (I.hit('interact')) confirmClaim(s);
       return;
     }
-    G.ui.showInteract({ key: 'ordeal' + s.id, icon: def.icon, name: def.name, rc: G.ui.R(def.rarity), cat, desc: `${def.desc}<br><small>試練：囲いの中の敵を${T}秒以内に全て倒すとこのスキルを入手${own ? '・習得済み：入手で Lv+1' : ''}</small>`, action: '選ぶ' });
+    G.ui.showInteract({ key: 'ordeal' + s.id, icon: def.icon, name: def.name, rc: G.ui.R(def.rarity), cat, desc: `${G.abilities.saysOf(def)}<br><small>試練：囲いの中の敵を${T}秒以内に全て倒すとこのスキルを入手${own ? '・習得済み：入手で Lv+1' : ''}</small>`, action: '選ぶ' });
     if (I.hit('interact')) confirm(s);
   };
   function confirm(s) {

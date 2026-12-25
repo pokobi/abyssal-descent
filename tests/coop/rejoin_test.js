@@ -156,6 +156,32 @@ const PORT = +process.env.COOP_PORT || 9951;
     const n2 = await coins(t); check(n2 > n0, `cut off with the coins still in the air: ${n0} -> ${n2}`);
     await again(); await landed();
     check(await coins(t) === n2, `and no more of them after (${await coins(t)})`);
+
+    // a brew's results up, 不屈 just used, the shield and the mercenary hurt: cut off there, each is as it was left - the same three results,
+    // the two materials gone; one taken, and nothing of it a second time (areas.js GM.run.alch, classes.js CL.keep, rooms2.js mercKeep)
+    const tj = async (js) => JSON.parse(await t.eval(`(async () => JSON.stringify(await (async () => { const GM = G.game, P = G.player, R2 = G.Rooms2, wait = (ms) => new Promise((r) => setTimeout(r, ms)); ${js} })() ?? null))()`));
+    const aN = await h.eval('G.game.area') + 1;
+    for (const pg of [h, t]) await pg.eval("G.game.rewardPending = null; G.game._boonUp = null; G.ui.clearScreen(); if (G.game.state !== 'playing') G.game.state = 'playing'; 1");
+    await h.eval(`G.game.transitioning = false; G.Coop.go(${aN}, 'alchemy'); 1`);
+    await t.until(`G.game.area === ${aN} && G.game.stage === 'alchemy' && G.Coop.fpOk !== undefined`, 90000); for (const pg of [h, t]) await pg.running(); await sleep(1500);
+    const ARM = "G.Inv.pcs(P).flatMap((c) => c.items).concat(Object.values(P.equip)).filter((o) => o && o.type === 'armor').map((o) => o.id).sort()", CARDS = "[...document.querySelectorAll('#screens .card .c-name')].map((c) => c.textContent)";
+    const st0 = await tj(`G.ui.clearScreen(); GM.state = 'playing'; P.cls = 'heavy'; GM.run.cls = 'heavy'; P.perks = ['heavy_2a', 'heavy_2b']; P._cs = null; P.recalc(); P.hp = P.stats.maxHp;
+      for (const c of G.Inv.pcs(P)) c.items.length = 0; for (const k in P.equip) P.equip[k] = null; for (const d of G.ARMOR.filter((x) => x.rarity === 'epic').slice(0, 2)) G.Inv.give(P, 'armor', d.id, 1);
+      GM.run.merc = { type: Object.keys(R2.MERCS)[0], lv: R2.mercLv0(), xp: 0, v: 1, left: 8, downs: 0, dArea: 0 }; R2.spawnMerc(); await wait(300);
+      G.Areas.useAlchemy(); await wait(300); for (let k = 0; k < 2; k++) { const b = [...document.querySelectorAll('.alch-item')].find((x) => !x.classList.contains('sel') && /^(eq|bag):/.test(x.dataset.uid)); if (b) b.click(); await wait(150); }
+      document.getElementById('alch-go').click(); await wait(300); const CL = G.Classes, s = CL.state(); s.gritT = GM.time + 80; s.shHp = CL.shMax() * 0.3; s.shUpT = GM.time; const m = R2.mercAlly; m.hp = R2.mercStats(GM.run.merc).full * 0.3; m.lastHurt = GM.time;
+      await wait(900); return { cards: ${CARDS}, arm: ${ARM}, grit: Math.round(CL.gritLeft()) };`);
+    check(st0.cards.length === 3 && !st0.arm.length, `the guest brews two: three results up, the two gone (${JSON.stringify(st0)})`);
+    await again();
+    const st1 = await tj(`for (let i = 0; i < 90 && !document.querySelector('#screens .card'); i++) await wait(100); const CL = G.Classes, s = CL.state(), m = R2.mercAlly; return { cards: ${CARDS}, arm: ${ARM}, grit: Math.round(CL.gritLeft()), sh: +((s.shHp ?? CL.shMax()) / CL.shMax()).toFixed(2), merc: m ? +(m.hp / R2.mercStats(GM.run.merc).full).toFixed(2) : -1 };`);
+    check(JSON.stringify(st1.cards) === JSON.stringify(st0.cards) && !st1.arm.length, `cut off there and back: the same three, the two still gone (${JSON.stringify(st1)})`);
+    check(st1.grit > 30 && st1.grit <= 80, `不屈's wait goes on: ${st0.grit} -> ${st1.grit} s`);
+    check(st1.sh >= 0.29 && st1.sh < 0.999 && st1.merc >= 0.29 && st1.merc < 0.95, `the shield and the mercenary as they were left, mending from there: ${st1.sh}, ${st1.merc}`);
+    const st2 = await tj(`document.querySelector('#screens .card').click(); await wait(1300); return { arm: ${ARM}, owed: GM.run.alch || null };`);
+    check(st2.arm.length === 1 && !st2.owed, `one taken: that one (${JSON.stringify(st2)})`);
+    await again(); await sleep(4000);
+    const st3 = await tj(`return { arm: ${ARM}, owed: GM.run.alch || null, cards: ${CARDS} };`);
+    check(JSON.stringify(st3.arm) === JSON.stringify(st2.arm) && !st3.owed && !st3.cards.length, `back once more: not a second time (${JSON.stringify(st3)})`);
     await sleep(1000);
     check(!h.errs.length && !g.errs.length && !tErrs.length && !t.errs.length, 'no errors ' + h.errs.concat(g.errs, tErrs, t.errs).slice(0, 3).join(' | ').slice(0, 500));
   } finally { ch.close(); srv.close(); }

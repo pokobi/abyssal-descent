@@ -1104,6 +1104,7 @@
       melee: { id: P.melee.id, rar: G.armRar(P.melee), dur: G.Dur.keep(P.melee), kit: P.melee.kit ? 1 : undefined, atts: P.melee.atts && P.melee.atts.core ? { core: P.melee.atts.core } : undefined },
       skills: P.skills.map((s) => (s ? s.id : null)), skillLv: P.skills.map((s) => (s ? s.lv || 0 : 0)), skillKit: P.skills.map((s) => (s && s.kit ? 1 : 0)), pileTome: P.pileTome || 0,
       grenadeSel: P.grenadeSel, isel: P.isel, invGrid: G.Inv.snap(P), flask: P.flask, kits: P.kits, healSel: P.healSel,
+      cs: G.Classes ? G.Classes.keep() : undefined,
     };
   };
   GM.saveRun = function (n, kind) {
@@ -1159,7 +1160,7 @@
     // enterArea re-ran the area-start effects; put HP back to the checkpoint value
     P.hp = Math.min(P.stats.maxHp, Math.max(P.hp, d.hp || 0));
     if (d.fallen) { // (closed on the soul lantern's prompt: it was spent, the area begins again - GM.saveFallen)
-      P.hp = P.stats.maxHp; P.invulnT = 3;
+      P.hp = P.stats.maxHp; P.invulnT = 3; P._cs = null;
       GM.toastSeen(`🪔 魂の灯火が燃え尽きた — エリア ${d.area} の入口から再開（残り ${P.revives}灯）`, 'good');
     } else if (mid) {
       G.MidSave.apply(mid);
@@ -1231,6 +1232,7 @@
     P.recalc();
     P.hp = Math.min(P.stats.maxHp, d.hp || P.stats.maxHp); P.os = d.os || 0; P.tShields = (d.ts || []).map((s) => ({ left: +s.left || 0, t: +s.t || 0 }));
     P.miserArea = d.miserArea;
+    if (G.Classes) G.Classes.back(d.cs); // (不屈's wait, the shield: classes.js)
     for (const it of P.bag ? P.bag.items : []) { // (the guns put away too)
       const g = it.type === 'gun' && it.gun, def = g && G.WEAPON_BY_ID[it.id]; if (!def || !g.atts) continue;
       for (const [slot, id] of Object.entries(g.atts)) if (G.ATT_BY_ID[id] && !G.attOk(G.ATT_BY_ID[id], { def, el: g.el })) { coresBack.push(id); delete g.atts[slot]; }
@@ -3297,7 +3299,7 @@
       GM.run = Object.assign({ coins: 0, coinsTotal: 0, kills: 0, headshots: 0, combo: 0, lastKillT: -10, multi: 0, multiT: -10, dmgTaken: 0, destroyed: 0, startT: 0, areasCleared: 0, shopVisits: 0 }, d.run, { combo: 0, lastKillT: -10, multiT: -10, playT: keepT, selfT: keepS, dmgDealt: keepD, log: keepG, lanterns: keepL }); }
     if (G.Haul) G.Haul.newArea(); // (what the life that ended still had on its way is gone with it: the bag is the checkpoint's)
     GM.applyPlayerSnap(d);
-    P.revives = left;
+    P.revives = left; P._cs = null;
     P.dead = false; P.deathT = 0; P.st = {}; P.temps = new Map(); G.buffs.emit('onRestore', {});
     for (const sk of P.skills) if (sk) { sk.cd = 0; if (sk.maxCharges) sk.charges = sk.maxCharges; }
     G.weapons.dirty = true;

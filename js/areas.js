@@ -732,12 +732,13 @@
   AR.extinguishAlchemy = alchExtinguish;
   // one more left: the transmutation panel comes straight back (the second use was easy to miss), unless you have left it meanwhile
   AR._alchAgain = function () { const w = G.world; setTimeout(() => { if (G.world === w && GM.state === 'modal' && !P.dead) AR.useAlchemy(); }, 350); };
-  function alchFx() {
-    const cz = alchCauldron();
+  // (q: the brew one of whose results was picked; its hall may have been left since)
+  function alchFx(q) {
+    const cz = q.n === GM.area ? alchCauldron() : null;
     if (cz && cz.model && cz.model.act) cz.model.act('deal');
-    if (cz) { cz.used = (cz.used || 0) + 1; if (cz.used >= ALCH_MAX) alchExtinguish(cz); }
+    if (cz && cz.used >= ALCH_MAX) alchExtinguish(cz);
     if (cz && cz.used < ALCH_MAX) { GM._keepModal = true; AR._alchAgain(); }
-    const p = (G.world && G.world.cauldronPos) ? G.world.cauldronPos.clone() : P.pos.clone().add(V(0, 1, 0));
+    const p = cz && G.world.cauldronPos ? G.world.cauldronPos.clone() : P.pos.clone().add(V(0, 1, 0));
     G.sfx.magic(p, 'holy'); G.sfx.ui('rare');
     G.fx.sparks(p.clone().add(V(0, 0.3, 0)), V(0, 1, 0), 32, 0x58ff98, 7);
     G.fx.ring(p.clone(), 2.2, 0x58ff98, 0.55);
@@ -903,115 +904,139 @@
     return 1;
   }
   const alchDead = (x, y) => x.tier >= 5 && alchRemakeOthers(x, y) === 0;
+  // ---- what a brew brings ----
+  // Its results are drawn once, and the two materials are paid there and then. From that moment the brew stands in the book of the run
+  // (GM.run.alch), in plain words, till one of its results is picked: it goes wherever the book goes - the save midway, an area's
+  // checkpoint, what is kept of a player in a shared game - together with the bag that has the two no longer, and its cards come up
+  // again by themselves (owedTick). Set to null, never deleted, once picked: a save midway is laid over the checkpoint's book.
+  // { n: its area, cat, t: the rarity's tier, a, b: the two (G.Inv.ser), w: how worn a weapon comes out, o: [{ k: type, id, e, m: an
+  // armour's enchantments and main }] }
+  // (Drawn from the run's seed, the area, how many were brewed there and the two: an area begun again from its checkpoint, the two back in
+  // the bag, brings the same results of them)
+  const alchSer = (x) => {
+    const it = x.it || (x.cat === 'weapon' ? (x.gun ? GM.gunItem(x.w) : GM.meleeItem(x.w)) : x.cat === 'att' ? G.Inv.make('att', x.w.atts[x.sl], 1) : G.Inv.make('item', x.itemId, 1));
+    const s = G.Inv.ser(it);
+    if (s.g) s.g = Object.assign({}, s.g, { atts: {} }); // (a weapon's parts come off into the bag)
+    return s;
+  };
+  const alchDef = (s) => (s && G.Inv.def({ type: s.t || s.k, id: (s.t || s.k) === 'att' ? G.attBase(s.id) : s.id, gun: s.g })) || null;
   function alchOpenResult(a, b) {
-    const tA = a.tier, targetTier = tA >= 5 ? tA : tA + 1, rarName = G.RARITY[RAR_BY_TIER[targetTier]].name; // (two of a rarity make one of the next - legendary + legendary: ミシック; ミシック + ミシック: another ミシック)
-    const consumeBoth = () => { a.consume(); b.consume(); };
+    const tA = a.tier, targetTier = tA >= 5 ? tA : tA + 1; // (two of a rarity make one of the next - legendary + legendary: ミシック; ミシック + ミシック: another ミシック)
+    const cz = alchCauldron(), run = GM.run, sa = alchSer(a), sb = alchSer(b);
+    const g = new G.RNG((GM.seed ^ U.hashStr(`alch${GM.area}:${(cz && cz.used) | 0}:${run.shopOwn || ''}:${[sa.id, sb.id].sort().join('+')}`)) >>> 0), rnd = () => g.next();
+    const pick = (l) => l[Math.floor(rnd() * l.length)], mix = (l) => U.shuffle(l.slice(), rnd), of = (d) => ({ k: a.cat, id: d.id });
+    const q = { n: GM.area, cat: a.cat, t: targetTier, a: sa, b: sb, o: [] };
+    const armour = (d, rar) => {
+      const inst = G.Inv.makeArmor(d.id, rnd);
+      if (targetTier >= 4 && (!inst.ench || inst.ench.length < 2)) inst.ench = G.rollEnchants(rar, rnd, inst.main);
+      return { k: 'armor', id: d.id, e: inst.ench, m: inst.main };
+    };
     if (a.cat === 'armor') {
       let pool = G.ARMOR.filter((x) => G.RARITY[x.rarity].tier === targetTier && (tA < 5 || (x.id !== a.d.id && x.id !== b.d.id)));
       if (!pool.length) pool = G.ARMOR.filter((x) => G.RARITY[x.rarity].tier === targetTier);
       const cands = [];
       const sameSlot = pool.filter((x) => x.slot === a.d.slot || x.slot === b.d.slot);
       const sameMat = pool.filter((x) => (x.mat === a.d.mat || x.mat === b.d.mat) && !cands.includes(x));
-      if (sameSlot.length) cands.push(U.pick(sameSlot));
+      if (sameSlot.length) cands.push(pick(sameSlot));
       const sm = sameMat.filter((x) => !cands.includes(x));
-      if (sm.length) cands.push(U.pick(sm));
-      for (const x of U.shuffle(pool.slice())) { if (cands.length >= 3) break; if (!cands.includes(x)) cands.push(x); }
-      const built = cands.map((d) => {
-        const inst = G.Inv.makeArmor(d.id);
-        if (targetTier >= 4 && (!inst.ench || inst.ench.length < 2)) inst.ench = G.rollEnchants(d.rarity === 'mythic' ? 'mythic' : 'legendary', null, inst.main);
-        return { d, inst };
-      });
-      const opts = built.map(({ d, inst }) => {
-        return { icon: G.armorIcon(d), label: `${d.name}（${G.RARITY[d.rarity].name}）`, sub: armorCard(d, inst), onPick: () => {
-          consumeBoth();
-          if (P.equip && !P.equip[d.slot]) { P.equip[d.slot] = inst; P.recalc(); }
-          else { P.recalc(); G.Inv.give(P, 'armor', d.id, 1, { ench: inst.ench, main: inst.main }); }
-          G.ui.refreshItems();
-          alchFx(); G.ui.toast(`⚗️ ${a.d.name} ＋ ${b.d.name} → ${d.icon} ${d.name}`, 'good'); G.ui.itemCard(d, '[防具練成]');
-        } };
-      });
-      alchChoiceModal(`🛡️ 練成結果の選択（${rarName}）`, `${a.d.icon} ${a.d.name} ＋ ${b.d.icon} ${b.d.name}`, opts, RAR_BY_TIER[targetTier], a, b);
-      return;
-    }
-    if (a.cat === 'weapon') {
+      if (sm.length) cands.push(pick(sm));
+      for (const x of mix(pool)) { if (cands.length >= 3) break; if (!cands.includes(x)) cands.push(x); }
+      q.o = cands.map((d) => armour(d, d.rarity === 'mythic' ? 'mythic' : 'legendary'));
+    } else if (a.cat === 'weapon') {
       const allowMythic = targetTier >= 5;
       let gunPool = G.WEAPONS.filter((x) => x.id !== 'starter' && x.id !== a.d.id && x.id !== b.d.id && (allowMythic ? !!(x.mythic || x.rarity === 'mythic') : (!x.mythic && G.RARITY[x.rarity].tier === targetTier)));
       if (!gunPool.length) gunPool = G.WEAPONS.filter((x) => x.id !== 'starter' && !x.mythic && G.RARITY[x.rarity].tier === targetTier);
       const meleePool = G.MELEE.filter((x) => !G.isDefaultMelee(x.id) && x.id !== a.d.id && x.id !== b.d.id && (allowMythic ? !!(x.mythic || x.rarity === 'mythic') : (!x.mythic && G.RARITY[x.rarity].tier === targetTier)));
       const pool = (!a.gun || !b.gun) && meleePool.length ? gunPool.concat(meleePool) : gunPool;
-      const cands = U.shuffle(pool.slice()).slice(0, 3);
+      q.o = mix(pool).slice(0, 3).map((d) => ({ k: d.kind === 'melee' ? 'melee' : 'gun', id: d.id }));
       // (as worn as the two it is made of were between them)
-      const dur = (G.weapons.durOf(a.it || a.w) + G.weapons.durOf(b.it || b.w)) / 2, worn = dur < 1 ? `<div class="si-stat"><span>耐久</span><b style="color:${G.weapons.durInfo({ dur }).col}">${G.weapons.durInfo({ dur }).pct}%</b></div>` : '';
-      const opts = cands.map((d) => ({ icon: d.icon, label: `${d.name}（${G.RARITY[d.rarity].name}）`, sub: (d.kind === 'melee' ? meleeCmpCard(d) : gunCmpCard(d)) + worn, onPick: () => {
-        consumeBoth();
-        const stash = (it) => { if (G.Inv.stow(P, it) > 0) { G.Inv.dropToGround(it, P.pos.clone().add(V(0, 0.4, 0))); G.ui.toastSmall('🎒 インベントリが満杯 — 足元に置いた'); } };
-        if (d.kind === 'melee') {
-          if (P.melee && P.melee.id !== (G.BARE_MELEE || 'fists')) stash(GM.meleeItem(P.melee)); // the one in hand was not a material: it goes into the bag
-          P.melee = G.weapons.makeMelee(d.id); G.Dur.set(P.melee, dur);
-          if (P.meleeMode) G.weapons.melee.equip(false);
-        } else {
-          const nw = G.weapons.make(d.id); G.Dur.set(nw, dur); nw.ver++; nw.mag = G.weapons.stats(nw).mag;
-          if (P.weapons.length < P.stats.weaponSlots) { P.weapons.push(nw); G.weapons.switchTo(P.weapons.length - 1); }
-          else stash(GM.gunItem(nw));
-        }
-        G.weapons.order(); G.ui.refreshWeapon(); G.ui.refreshItems(); P.recalc();
-        alchFx(); G.ui.toast(`⚗️ ${a.d.name} ＋ ${b.d.name} → ${d.icon} ${d.name}`, 'good'); G.ui.itemCard(d, '[武器練成]');
-      } }));
-      alchChoiceModal(`🔫 練成結果の選択（${rarName}）`, `${a.d.icon} ${a.d.name} ＋ ${b.d.icon} ${b.d.name} — （ ）内は今の武器の値`, opts, RAR_BY_TIER[targetTier], a, b);
-      return;
-    }
-    if (a.cat === 'att') {
+      q.w = (G.weapons.durOf(a.it || a.w) + G.weapons.durOf(b.it || b.w)) / 2;
+    } else if (a.cat === 'att') {
       let pool = G.ATTACHMENTS.filter((x) => G.RARITY[x.rarity].tier === targetTier && (tA < 5 || (x.id !== a.d.id && x.id !== b.d.id)));
       // (what is made is of the rarity the heading says, never of another: where there are fewer than three of it the row is short.
       // Only with none at all - no such rarity of this kind - is the nearest rarity taken)
-      if (!pool.length) {
-        const extra = G.ATTACHMENTS.filter((x) => G.RARITY[x.rarity].tier >= Math.max(2, targetTier - 1) && x.id !== a.d.id && x.id !== b.d.id);
-        pool = U.shuffle(extra);
-      }
+      if (!pool.length) pool = mix(G.ATTACHMENTS.filter((x) => G.RARITY[x.rarity].tier >= Math.max(2, targetTier - 1) && x.id !== a.d.id && x.id !== b.d.id));
       const comp = pool.filter((x) => [...P.weapons, P.melee].some((pw) => G.attOk(x, pw)));
-      const cands = U.shuffle((comp.length >= 3 ? comp : pool).slice()).slice(0, 3);
-      const opts = cands.map((d) => ({ icon: d.icon, label: `${d.name}（${G.RARITY[d.rarity].name}）`, sub: attCard(d), onPick: () => {
-        consumeBoth();
-        G.Inv.give(P, 'att', d.id, 1); G.ui.refreshWeapon(); G.ui.refreshItems();
-        alchFx(); G.ui.toast(`⚗️ ${a.d.name} ＋ ${b.d.name} → ${d.icon} ${d.name}`, 'good'); G.ui.itemCard(d, '[アタッチメント練成]');
-      } }));
-      alchChoiceModal(`🔩 練成結果の選択（${rarName}）`, `${a.d.icon} ${a.d.name} ＋ ${b.d.icon} ${b.d.name}`, opts, RAR_BY_TIER[targetTier], a, b);
-      return;
-    }
-    if (a.cat === 'item') {
+      q.o = mix(comp.length >= 3 ? comp : pool).slice(0, 3).map(of);
+    } else if (a.cat === 'item') {
       const bothGren = a.d.cat === 'grenade' && b.d.cat === 'grenade';
       const own = (x) => tA >= 5 && (x.id === a.d.id || x.id === b.d.id); // (ミシック + ミシック: another one, not what went in)
-      let pool = G.ITEMS.filter((x) => (bothGren ? true : x.cat !== 'grenade') && !x.noLoot && !own(x) && G.RARITY[x.rarity].tier === targetTier);
+      const pool = G.ITEMS.filter((x) => (bothGren ? true : x.cat !== 'grenade') && !x.noLoot && !own(x) && G.RARITY[x.rarity].tier === targetTier);
       // (what is made is of the rarity the heading says, never of another - two rare ones once showed a legendary and a rare under
       // "epic", the few consumables left at a rarity being filled up from every rarity above the one below. Fewer than three of the
       // kind: the grenades of the rarity fill the row, and a row still short is shown short. Only with none at all is the nearest taken)
-      let cands = U.shuffle(pool.slice()).slice(0, 3);
-      if (cands.length < 3) cands = cands.concat(U.shuffle(G.ITEMS.filter((x) => !x.noLoot && !own(x) && G.RARITY[x.rarity].tier === targetTier && !pool.includes(x))).slice(0, 3 - cands.length));
-      if (!cands.length) cands = U.shuffle(G.ITEMS.filter((x) => (bothGren ? true : x.cat !== 'grenade') && !x.noLoot && G.RARITY[x.rarity].tier >= Math.max(2, targetTier - 1))).slice(0, 3);
-      const opts = cands.map((d) => ({ icon: d.icon, label: `${d.name}（${G.RARITY[d.rarity].name}）`, sub: itemCard(d), onPick: () => {
-        consumeBoth();
-        P.addItem(d.id, 1); G.ui.refreshItems();
-        alchFx(); G.ui.toast(`⚗️ ${a.d.name} ＋ ${b.d.name} → ${d.icon} ${d.name}`, 'good'); G.ui.itemCard(d, '[消耗品練成]');
-      } }));
-      alchChoiceModal(`🧪 練成結果の選択（${rarName}）`, `${a.d.icon} ${a.d.name} ＋ ${b.d.icon} ${b.d.name}`, opts, RAR_BY_TIER[targetTier], a, b);
-      return;
-    }
-    if (a.cat === 'valuable') {
-      const arD = U.pick(G.ARMOR.filter((x) => G.RARITY[x.rarity].tier === targetTier)) || U.pick(G.ARMOR.filter((x) => G.RARITY[x.rarity].tier >= 2));
-      const arInst = G.Inv.makeArmor(arD.id);
-      if (targetTier >= 4 && (!arInst.ench || arInst.ench.length < 2)) arInst.ench = G.rollEnchants(RAR_BY_TIER[targetTier], null, arInst.main);
+      let cands = mix(pool).slice(0, 3);
+      if (cands.length < 3) cands = cands.concat(mix(G.ITEMS.filter((x) => !x.noLoot && !own(x) && G.RARITY[x.rarity].tier === targetTier && !pool.includes(x))).slice(0, 3 - cands.length));
+      if (!cands.length) cands = mix(G.ITEMS.filter((x) => (bothGren ? true : x.cat !== 'grenade') && !x.noLoot && G.RARITY[x.rarity].tier >= Math.max(2, targetTier - 1))).slice(0, 3);
+      q.o = cands.map(of);
+    } else if (a.cat === 'valuable') {
+      const arD = pick(G.ARMOR.filter((x) => G.RARITY[x.rarity].tier === targetTier)) || pick(G.ARMOR.filter((x) => G.RARITY[x.rarity].tier >= 2));
+      const ar = armour(arD, RAR_BY_TIER[targetTier]);
       const attPool = G.ATTACHMENTS.filter((x) => G.RARITY[x.rarity].tier === targetTier && [...P.weapons, P.melee].some((pw) => G.attOk(x, pw)));
       const attAny = G.ATTACHMENTS.filter((x) => G.RARITY[x.rarity].tier === targetTier); // (none your weapons take at the rarity: any of the rarity, never one of another)
-      const attD = U.pick(attPool.length ? attPool : attAny.length ? attAny : G.ATTACHMENTS.filter((x) => G.RARITY[x.rarity].tier >= Math.max(2, targetTier - 1)));
+      const attD = pick(attPool.length ? attPool : attAny.length ? attAny : G.ATTACHMENTS.filter((x) => G.RARITY[x.rarity].tier >= Math.max(2, targetTier - 1)));
       const cons = G.ITEMS.filter((x) => x.cat !== 'grenade' && !x.noLoot && G.RARITY[x.rarity].tier === targetTier);
-      const itD = U.pick(targetTier >= 5 ? G.mythPool(cons, Math.random()) : cons) || U.pick(G.ITEMS.filter((x) => x.cat !== 'grenade' && !x.noLoot && G.RARITY[x.rarity].tier >= Math.max(2, targetTier - 1)));
-      const opts = [
-        { icon: G.armorIcon(arD), label: `【防具】${arD.name}（${G.RARITY[arD.rarity].name}）`, sub: armorCard(arD, arInst), onPick: () => { consumeBoth(); G.Inv.give(P, 'armor', arD.id, 1, { ench: arInst.ench, main: arInst.main }); G.ui.refreshItems(); alchFx(); G.ui.toast(`⚗️ ${a.d.name} ＋ ${b.d.name} → ${arD.icon} ${arD.name}`, 'good'); G.ui.itemCard(arD, '[練成した]'); } },
-        { icon: attD.icon, label: `【アタッチメント】${attD.name}（${G.RARITY[attD.rarity].name}）`, sub: attCard(attD), onPick: () => { consumeBoth(); G.Inv.give(P, 'att', attD.id, 1); G.ui.refreshWeapon(); G.ui.refreshItems(); alchFx(); G.ui.toast(`⚗️ ${a.d.name} ＋ ${b.d.name} → ${attD.icon} ${attD.name}`, 'good'); G.ui.itemCard(attD, '[練成した]'); } },
-        { icon: itD.icon, label: `【消耗品】${itD.name}（${G.RARITY[itD.rarity].name}）`, sub: itemCard(itD), onPick: () => { consumeBoth(); P.addItem(itD.id, 1); G.ui.refreshItems(); alchFx(); G.ui.toast(`⚗️ ${a.d.name} ＋ ${b.d.name} → ${itD.icon} ${itD.name}`, 'good'); G.ui.itemCard(itD, '[練成した]'); } },
-      ];
-      alchChoiceModal(`💎 練成結果の選択（${rarName}）`, `${a.d.icon} ${a.d.name} ＋ ${b.d.icon} ${b.d.name}`, opts, RAR_BY_TIER[targetTier], a, b);
+      const itD = pick(targetTier >= 5 ? G.mythPool(cons, rnd()) : cons) || pick(G.ITEMS.filter((x) => x.cat !== 'grenade' && !x.noLoot && G.RARITY[x.rarity].tier >= Math.max(2, targetTier - 1)));
+      q.o = [ar, { k: 'att', id: attD.id }, { k: 'item', id: itD.id }];
     }
+    if (!alchShow(q)) return;
+    // paid, written down and saved at once
+    const bare = P.melee && P.melee.id;
+    a.consume(); b.consume();
+    if (P.meleeMode && P.melee && P.melee.id !== bare) G.weapons.melee.equip(false); // (the one in the hands went into the cauldron)
+    run.alch = q; if (cz) cz.used = (cz.used || 0) + 1;
+    P.recalc(); G.ui.refreshWeapon(); G.ui.refreshItems();
+    if (G.MidSave) G.MidSave.tick();
+  }
+  const ALCH_WORD = { armor: ['🛡️', '[防具練成]'], weapon: ['🔫', '[武器練成]'], att: ['🔩', '[アタッチメント練成]'], item: ['🧪', '[消耗品練成]'], valuable: ['💎', '[練成した]'] };
+  const alchStash = (it) => { if (G.Inv.stow(P, it) > 0) { G.Inv.dropToGround(it, P.pos.clone().add(V(0, 0.4, 0))); G.ui.toastSmall('🎒 インベントリが満杯 — 足元に置いた'); } };
+  // the cards of a brew: as it is drawn, and again for one taken up from the book of the run. false: none of its results is in the game any more
+  function alchShow(q) {
+    const run = GM.run, any = q.cat === 'valuable', [ic, word] = ALCH_WORD[q.cat] || ALCH_WORD.valuable;
+    const mat = (s) => { const d = alchDef(s) || { icon: '⚗️', name: '—', rarity: RAR_BY_TIER[q.t] }; return { d, tier: G.RARITY[d.rarity].tier }; };
+    const A = mat(q.a), B = mat(q.b), dur = q.w === undefined ? 1 : q.w;
+    const worn = dur < 1 ? `<div class="si-stat"><span>耐久</span><b style="color:${G.weapons.durInfo({ dur }).col}">${G.weapons.durInfo({ dur }).pct}%</b></div>` : '';
+    const KIND = {
+      armor: { name: '【防具】', icon: (d) => G.armorIcon(d), sub: (d, c) => armorCard(d, { ench: c.e, main: c.m }), give: (d, c) => {
+        const own = { ench: c.e, main: c.m };
+        if (!any && P.equip && !P.equip[d.slot]) { P.equip[d.slot] = G.Inv.make('armor', d.id, 1, own); P.recalc(); }
+        else { P.recalc(); G.Inv.give(P, 'armor', d.id, 1, own); }
+      } },
+      gun: { sub: (d) => gunCmpCard(d) + worn, give: (d) => {
+        const nw = G.weapons.make(d.id); G.Dur.set(nw, dur); nw.ver++; nw.mag = G.weapons.stats(nw).mag;
+        if (P.weapons.length < P.stats.weaponSlots) { P.weapons.push(nw); G.weapons.switchTo(P.weapons.length - 1); }
+        else alchStash(GM.gunItem(nw));
+        G.weapons.order(); G.ui.refreshWeapon(); P.recalc();
+      } },
+      melee: { sub: (d) => meleeCmpCard(d) + worn, give: (d) => {
+        if (P.melee && P.melee.id !== (G.BARE_MELEE || 'fists')) alchStash(GM.meleeItem(P.melee)); // the one in hand was not a material: it goes into the bag
+        P.melee = G.weapons.makeMelee(d.id); G.Dur.set(P.melee, dur);
+        if (P.meleeMode) G.weapons.melee.equip(false);
+        G.weapons.order(); G.ui.refreshWeapon(); P.recalc();
+      } },
+      att: { name: '【アタッチメント】', sub: (d) => attCard(d), give: (d) => { G.Inv.give(P, 'att', d.id, 1); G.ui.refreshWeapon(); } },
+      item: { name: '【消耗品】', sub: (d) => itemCard(d), give: (d) => { P.addItem(d.id, 1); } },
+    };
+    const opts = [];
+    for (const c of q.o || []) {
+      const K = KIND[c.k], d = K && alchDef(c); if (!d) continue;
+      opts.push({ icon: K.icon ? K.icon(d) : d.icon, label: `${any ? K.name : ''}${d.name}（${G.RARITY[d.rarity].name}）`, sub: K.sub(d, c), onPick: () => {
+        if (GM.run !== run || run.alch !== q) return; // (picked from already)
+        run.alch = null;
+        K.give(d, c); G.ui.refreshItems();
+        alchFx(q); G.ui.toast(`⚗️ ${A.d.name} ＋ ${B.d.name} → ${d.icon} ${d.name}`, 'good'); G.ui.itemCard(d, word);
+      } });
+    }
+    if (!opts.length) return false;
+    alchChoiceModal(`${ic} 練成結果の選択（${G.RARITY[RAR_BY_TIER[q.t]].name}）`, `${A.d.icon} ${A.d.name} ＋ ${B.d.icon} ${B.d.name}${q.cat === 'weapon' ? ' — （ ）内は今の武器の値' : ''}`, opts, RAR_BY_TIER[q.t], A, B);
+    return true;
+  }
+  // one taken up from the book of the run: its cards, or - its results gone from the game since - the two materials back
+  function alchBack(q) {
+    if (alchShow(q)) return;
+    GM.run.alch = null;
+    for (const s of [q.a, q.b]) if (s && alchDef(s)) alchStash(G.Inv.de(s));
+    G.ui.toast('⚗️ 練成の素材を返却', 'warn');
   }
   const ALCH_CAT_ORDER = { armor: 0, weapon: 1, att: 2, item: 3, valuable: 4 };
   function alchDurBar(it) {
@@ -1019,6 +1044,7 @@
     return `<i class="iv-dur" style="--f:${f.toFixed(3)};--dc:${col}"></i>`;
   }
   AR.useAlchemy = function (arg) {
+    if (GM.run && GM.run.alch) return alchBack(GM.run.alch); // (one brewed and not picked from yet: that first)
     const cz = alchCauldron(), used = cz ? cz.used || 0 : 0, left = ALCH_MAX - used;
     if (left <= 0) { G.ui.toast('⚗️ 練成の釜はもう冷え切っている（練成は2回まで）', 'warn'); return; }
     const keepState = arg && arg.keep ? arg : null;
@@ -1328,9 +1354,25 @@
     }
   };
 
+  // ---------------- paid for and not chosen from yet ----------------
+  // A brew (GM.run.alch) and a re-roll's three candidates (GM.run.rrl, forge.js) stand in the book of the run till one is chosen. The screen
+  // gone without that - the page closed on it and the run taken up again, a line cut, the others gone on through the gate - it comes up again
+  // by itself, once nothing is fought here
+  let owedT = 0, owedSaid = 0;
+  function owedTick(dt) {
+    const r = GM.run, due = r && (r.alch || r.rrl);
+    // (a boon owed comes first; so do a bout, and the hall)
+    const boon = GM.rewardPending || (GM._boonUp && GM._boonUp.run === r) || GM._boonDue > performance.now();
+    if (!due || r.lobby || GM.bout || boon || GM.state !== 'playing' || GM.transitioning || P.dead || performance.now() < (G.ui.bannerHold || 0)) { owedT = 0; return; }
+    if ((owedT += dt) < 1.2) return;
+    if (!GM.areaCleared) { if (owedSaid !== GM.area) { owedSaid = GM.area; G.ui.toastSmall(r.alch ? '⚗️ 練成結果はエリアクリア後に選択' : '✦ リロールの候補はエリアクリア後に選択'); } return; }
+    owedT = 0;
+    if (r.alch) alchBack(r.alch); else G.Forge.again(r.rrl);
+  }
+
   // ---------------- per-frame ----------------
   AR.update = function (dt) {
-    AR.updateTrial(dt);
+    AR.updateTrial(dt); owedTick(dt);
     const w = G.world; G.KeepFigs.tick(dt);
     for (const it of w.interactables) {
       if (it.model && it.model.animate) it.model.animate({ walk: 0, mv: 0, atk: 0, wind: Math.max(0, Math.sin(GM.time * 0.9)) * 0.25, flinch: 0, t: GM.time });

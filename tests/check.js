@@ -83,7 +83,7 @@ const T = {
   slot5: ['tests/slot5_test.js'],
   inspect: ['tests/inspect_test.js'],
   meta: ['tests/meta_test.js'],
-  runtime: ['tests/runtime_test.js'], coop_runtime: ['tests/coop/runtime_test.js'], save_plain: ['tests/save_plain_test.js'],
+  runtime: ['tests/runtime_test.js'], coop_runtime: ['tests/coop/runtime_test.js'], save_plain: ['tests/save_plain_test.js'], contsave: ['tests/contsave_test.js'],
   armor: ['tests/armor_test.js'], armor_rework: ['tests/armor_rework_test.js'], inv_ui: ['tests/inventory_ui_test.js'],
   nums: ['tests/nums_test.js'],
   hall: ['tests/lobby_solo_test.js'], hall_inv: ['tests/lobby_inv_audit_test.js'],
@@ -270,6 +270,7 @@ const MAP = [
   [/^js\/(codex|runplan)\.js$|^tests\/codex_test\.js$/, ['codex']], // (the codex's field list: every field a new run can draw, no retired one)
   [/^js\/enemies\.js$|^tests\/seek_test\.js$/, ['seek']], // (foes that cannot see you do not face where you are)
   [/^js\/(meta|forge|rooms3|areas)\.js$|^tests\/roomfree_test\.js$/, ['roomfree']], // (a room's first one free: the armour workshop's re-roll, the training hall's level; a ミシック pair at the cauldron)
+  [/^js\/(areas|forge|midsave|classes|rooms2|inventory|game)\.js$|^tests\/contsave_test\.js$/, ['contsave']], // (a run taken up again: nothing gained, nothing paid for lost)
   [/^js\/areas\.js$|^tests\/alch_test\.js$/, ['alch']], // (the transmutation hall: two of a rarity make one of the next)
   [/^js\/(enemies|world|fieldfoes|fieldfoes_a|fieldfoes_b|fieldfoes_c|data_enemies|fieldgen\w*|field_\w+|levelgen|terrain)\.js$|^tests\/flyer_test\.js$/, ['flyer']], // (flyers never leave the field: never into the rock, over the outer wall or a roof)
   [/^js\/(fx|vfx|pstatus|warmup|ultimates)\.js$|^tests\/reuse_test\.js$/, ['reuse']], // (what comes and goes makes no shader on the spot: shock rings, see-through hands, the great wave)

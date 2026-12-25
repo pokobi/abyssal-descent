@@ -13,7 +13,7 @@ window.T = {
   wait: (ms) => new Promise((r) => setTimeout(r, ms)),
   // nothing carried but what the case gives
   bare() {
-    const P = G.player; P.resetRun(); P.recalc();
+    const P = G.player; P.resetRun(); P.recalc(); G.game.run.alch = null; // (a brew looked at and not picked from is owed: forgotten here)
     G.Inv.clearItems(P, true); G.Inv.clearItems(P, false);
     for (const c of G.Inv.pcs(P)) c.items.length = 0;
     for (const k in (P.equip || {})) P.equip[k] = null;

@@ -36,11 +36,15 @@ const play = 'G.ui.clearScreen(); G.game.state = "playing"; 1';
   // (the page again, as the browser's reload button does it - the address without the test's room, as a player's has none)
   const reload = (p) => p.eval("G.game.debug = true; window.__old = 1; if (!/host=1/.test(location.search)) history.replaceState(null, '', location.pathname + location.search.replace(/room=[^&]*&?/, '')); location.reload(); 1");
   const fresh = (p) => p.until('!window.__old && !!window.G && !!G.Coop && !!G.game', 60000);
+  // (the fights of this run: always 殲滅, on both pages and through every load of them. A seed whose second area was 生存 - over by itself after some
+  // 32 s - cleared it in the middle of the test, and what the two carried was no longer what they had been given)
+  const init = `(() => { const iv = setInterval(() => { const g = window.G && G.game; if (!g || !g.setupObjective) return; clearInterval(iv); const f = g.setupObjective;
+    g.setupObjective = function () { const r = g.arng, w = r.weighted; r.weighted = function (a) { const p = w.apply(r, arguments); return a.length === 4 && a[1] === 'survive' ? 'exterminate' : p; }; try { return f.apply(this, arguments); } finally { r.weighted = w; } }; }, 20); })()`;
   let h, g;
   try {
-    h = await ch.page(url('Host', true));
+    h = await ch.page(url('Host', true), init);
     await h.until("window.G && G.Coop && G.Coop.role === 'host' && G.Lobby.active", 150000); await h.booted();
-    g = await ch.page(url('Gst'));
+    g = await ch.page(url('Gst'), init);
     await g.until('window.G && G.Coop && G.Coop._inRoom && G.Coop.players.size === 2', 150000); await g.booted();
     await g.eval("G.game.debug = true; G.Lobby.setClass('heavy'); for (let i = 1; i <= 3; i++) G.game.clearRun(i); 1");
     await h.eval("G.game.debug = true; G.Lobby.setDiff({ id: 'hard', lv: 0 }); 1");
@@ -134,6 +138,18 @@ const play = 'G.ui.clearScreen(); G.game.state = "playing"; 1';
     const paid = await J(g, `const R = G.game.run, M = G.Meta, out = [], a0 = G.game.area, one = (a) => { G.game.area = a; R.metaPaid = undefined; delete R.metaPaid; const b = M.got(); M.award({ end: 'quit', shown: true }); return M.got() - b; };
       const x = one(9), y = one(9), z = one(17); const R2 = R.rid; R.rid = 'other.g'; const w = one(17); R.rid = R2; G.game.area = a0; return { x, y, z, w };`);
     check(paid.x > 0 && paid.y === 0 && paid.z > 0 && paid.x + paid.z === paid.w, 'the 功績 of a run left and come back to: only what it is worth more (' + JSON.stringify(paid) + ')');
+
+    // ---- hurt, and long in the area; the line cut; back, and the area cleared: nothing for a quick or an unhurt clear ----
+    const AR = 'return { t: Math.round(G.game.time - G.game.areaStartT), dmg: G.game.areaDamage, area: G.game.area, kind: (G.game.objective || {}).kind, clear: !!G.game.areaCleared };';
+    await h.eval('G.game.areaStartT -= 600; 1'); await g.eval('G.game.areaDamage = 12; 1'); await sleep(900);
+    const sv = await J(h, "return Object.values(G.Coop.saved).filter((s) => s.name === 'Gst').map((s) => s.d.ad);");
+    await g.eval('window.__old = 1; G.Coop.net.onleave(0); 1'); await fresh(g); await g.until(inRun, 90000); await god(g); await sleep(3000);
+    const a1 = await J(h, AR), a2 = await J(g, AR);
+    check(a1.kind === 'exterminate' && !a1.clear && a2.area === a1.area && a2.dmg >= 12 && Math.abs(a2.t - a1.t) <= 3 && a2.t > 600, 'hurt and cut off, back: as long in the area as the host, and hurt still ' + JSON.stringify([a1, a2, sv]));
+    for (const p of [h, g]) await p.eval("window.__lab = []; { const c = G.combat.coins; G.combat.coins = function (v, at, l) { window.__lab.push(l || ''); return c.apply(this, arguments); }; } 1");
+    await h.eval('G.game.clearArea(); 1'); await g.until('G.game.areaCleared', 15000); await sleep(2500);
+    const lab = await J(g, 'return window.__lab.filter(Boolean);');
+    check(lab.includes('エリアクリア') && !lab.includes('速攻') && !lab.includes('無傷'), 'the area cleared: paid for the clear, not for a quick or an unhurt one ' + JSON.stringify(lab));
     const E = (p) => p.errs.filter((t) => !/peerjs|cdn\.jsdelivr|favicon/i.test(t));
     check(!E(h).length && !E(g).length, 'no errors ' + E(h).concat(E(g)).slice(0, 4).join(' | ').slice(0, 600));
   } catch (e) {

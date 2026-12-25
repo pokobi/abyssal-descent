@@ -549,7 +549,10 @@
     }
     function dropMerc(id) { const s = mercs.get(id); if (!s) return; G.scene.remove(s.mdl.group); s.mdl.fig.dispose(); if (s.fx) s.fx.dispose(); mercs.delete(id); }
     K.handlers.mc = function (m, from) {
-      if (K.role === 'host') K.relay(m, from);
+      if (K.role === 'host') {
+        K.relay(m, from);
+        const o = K.players.get(from); if (o && m.i === from) o.mc = m.x ? null : { a: m.ar, k: m.ty, h: +m.h || 0, d: +m.d || 0 }; // (kept with its things: host.js stamp)
+      }
       if (m.i === K.id || !G.world) return;
       let s = mercs.get(m.i);
       const MF = G.MercFigs, d = R2.MERCS && Object.prototype.hasOwnProperty.call(R2.MERCS, m.ty) ? R2.MERCS[m.ty] : null;

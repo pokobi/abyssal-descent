@@ -422,9 +422,21 @@
     out.up = !out.h; if (out.up) { out.h = fh; best = far; }
     out.gap = best; out.x = out.h.w.x; out.z = out.h.w.z; return out;
   };
+  // What a save has of the one at your side (midsave.js, and what is kept of a player in a shared game): { a: the area, k: its kind, h: its
+  // HP as a share of the whole (its level and the depth say how much that is), d: the seconds till it is up again, -1 not in this area }.
+  // Put back (mercBack), the next one to come up takes it, of the same kind and in the same area - an area's start and one just hired
+  // are whole, as ever
+  let back = null;
+  R2.mercBack = (o) => { back = o || null; };
+  R2.mercKeep = function () {
+    const m = GM.run && GM.run.merc, a = R2.mercAlly; if (!m || m.left <= 0) return undefined;
+    if (!a || a.dead) return back && back.a === GM.area && back.k === m.type ? back : undefined; // (not up yet: still owed)
+    return { a: GM.area, k: m.type, h: Math.round(a.hp / Math.max(1, R2.mercStats(m).full) * 1000) / 1000, d: a.down === Infinity ? -1 : Math.round(Math.max(0, a.down) * 10) / 10 };
+  };
   // spawned at the start of each area while the contract lasts
   R2.spawnMerc = function () {
     const m = R2.mercFit(GM.run.merc); if (!m || m.left <= 0 || !G.world) return;
+    const was = back && back.a === GM.area && back.k === m.type ? back : null; back = null;
     if (R2.mercAlly) { R2.mercAlly.dead = true; R2.mercAlly = null; }
     const d = MERCS[m.type], MF = G.MercFigs, HIT = MF.HIT[m.type], mdl = MF.model(m.type), fig = mdl.fig;
     const pos = P.pos.clone().add(V(1.5, 0, 1.5));
@@ -652,7 +664,7 @@
     const tick = (kind, v) => ally.hurt(v, null, true);
     let jolt = null;
     const ally = R2.mercAlly = C.addAlly({
-      t: 1e9, ent, mdl, hp: m.lies ? 0 : maxHp(), down: (m.downs || 0) >= MERC.downMax ? Infinity : m.lies ? MERC.downT : 0, lastHurt: -10, // (down, for a while or for good in this area: a run gone on with finds them so)
+      t: 1e9, ent, mdl, hp: m.lies ? 0 : was ? U.clamp(R2.mercStats(m).full * (+was.h || 0), 1, Math.max(1, maxHp())) : maxHp(), down: (m.downs || 0) >= MERC.downMax ? Infinity : m.lies ? (was && was.d > 0 ? Math.min(MERC.downT, was.d) : MERC.downT) : 0, lastHurt: -10, // (down, for a while or for good in this area: a run gone on with finds them so)
       st: {}, // (what the foes' blows have left on it, as your own P.st)
       taunt: d.taunt || 0,
       get foe() { return tgt; },

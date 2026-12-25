@@ -970,6 +970,7 @@
       // (where it lies, and in which area: one back comes back there, where the others saw it fall - not at the area's start (in the
       // first area the lift chamber, which nobody can go back into). Down in an area left since: the next one has got it up)
       s.d.at = rp.dead ? [GM.area, r2(rp.pos.x), r2(rp.pos.y), r2(rp.pos.z)] : null;
+      if (rp.mc && rp.mc.a === GM.area) s.d.mc = rp.mc; // (its mercenary likewise, as last heard: team.js K.handlers.mc)
     };
     K.stampSaved = function () { for (const rp of K.players.values()) stamp(rp); };
     K.lateJoin = function (to, name) {

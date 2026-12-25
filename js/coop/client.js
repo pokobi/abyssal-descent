@@ -171,6 +171,7 @@
         K.takeMine(m.snap);
         G.weapons.dirty = true; G.weapons.equip(true); G.ui.refreshWeapon(); G.ui.refreshItems();
         K.msg(m.rs ? `🔗 エリア ${m.n} の入口から再開` : '🔗 復帰　インベントリは切断前のまま');
+        if (!m.rs && Array.isArray(m.snap.ad) && m.snap.ad[0] === GM.area) GM.areaDamage = +m.snap.ad[1] || 0; // (hurt here before the line was lost: no 無傷 for having been away)
         K.takeShop(m.rs ? null : m.snap.us);
         if (!m.rs) K.takeUsed(m.snap.us); else { delete GM.run.deals; delete GM.run.box; } // (the area begun again: so are the deals of an encounter, areas.js)
         if (m.snap.rp && m.snap.rp.reward) { GM.rewardPending = Object.assign({}, m.snap.rp); GM.rewardIn(1400); } // (a boon won and not chosen as the line was lost)
@@ -193,6 +194,8 @@
     // what you carry (core.js K.mine) goes to the host as soon as it changes - looked at four times a second - and every 20 s besides: if your
     // line drops, you come back with what you had a moment before. (Health and the like change all through a fight and alone do not make it go)
     let svKey = '', svT = 0, svRun = null;
+    // (不屈's wait and the shield run on by the second: what makes it go is one of them begun or over, and a quarter of the shield)
+    const csKey = (c) => (c ? [c.grit ? 1 : 0, c.broke ? 1 : 0, c.sh === undefined ? 4 : Math.ceil(c.sh / G.Classes.shMax() * 4)] : 0);
     const saveMe = (force) => {
       // (down as well: a friend's kill still brings coins and things, a boon still comes. Whether one is down and the HP are the host's word on
       // each copy: host.js K.stampSaved)
@@ -202,11 +205,12 @@
       // (once its cards are up it goes along as paid and still to be chosen - game.js paidDue -, with all that has come in meanwhile: the
       // others fight on. One back has the same cards again)
       if (GM._boonDue > performance.now() || (GM._boonUp && GM._boonUp.run === GM.run && !GM.paidDue())) return;
-      // (the same for the two others that are paid before they are chosen: a box's skill with every slot full, a re-roll's three candidates)
-      if ((GM._swapOpen && GM.state === 'modal') || (G.Forge && G.Forge.choosing())) return;
+      // (the same for a box's skill with every slot full. A re-roll's three candidates and a brew's results are written in the book of the
+      // run, paid and still to be chosen: they go along - forge.js, areas.js owedTick)
+      if (GM._swapOpen && GM.state === 'modal') return;
       // (a run of its own: what was last said of the one before is no measure of this one - it goes at once)
       if (GM.run !== svRun) { svRun = GM.run; svKey = ''; }
-      const d = K.mine(), s = JSON.stringify(Object.assign({}, d, { hp: 0, os: 0, ts: 0, run: Object.assign({}, d.run, { playT: 0, dmgTaken: 0, dmgDealt: 0, log: 0, destroyed: 0, combo: 0, lastKillT: 0, multi: 0, multiT: 0, gateW: 0 }) }));
+      const d = K.mine(), s = JSON.stringify(Object.assign({}, d, { hp: 0, os: 0, ts: 0, cs: csKey(d.cs), mc: 0, ad: d.ad[1] > 0 ? d.ad[0] : 0, run: Object.assign({}, d.run, { playT: 0, dmgTaken: 0, dmgDealt: 0, log: 0, destroyed: 0, combo: 0, lastKillT: 0, multi: 0, multiT: 0, gateW: 0 }) }));
       const now = performance.now();
       if (!force && s === svKey && now - svT < 20000) return;
       svKey = s; svT = now;

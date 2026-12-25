@@ -119,9 +119,27 @@
   };
   const is = (id) => !!G.player && G.player.cls === id;
   const now = () => (G.game ? G.game.time : 0);
+  const GRIT = 90, SHUT = 20; // (s: 不屈's wait, and a broken shield's)
   // the running state (stacks, gauges, timers), kept on the player and cleared with the kit
   const S = () => { const P = G.player; return P._cs || (P._cs = { blade: 0, bladeT: 0, focus: 0, ironT: 0 }); };
   CL.state = S;
+  // What of it is written down with what the player carries (game.js GM.playerSnap: an area's checkpoint, the save midway, what is kept of
+  // a player in a shared game): the seconds left of 不屈's wait and of a broken shield's, and the shield's durability - seconds left and
+  // never the moment they are up, the clock begins again with the page. The rest only falls to nothing with a page closed (the stacks and
+  // the gauges of the other classes) or is over in a few seconds. Nothing to keep: undefined
+  const r2 = (v) => Math.round(v * 100) / 100;
+  CL.keep = function () {
+    const s = G.player._cs, t = now(), o = {}; if (!s) return undefined;
+    if (s.gritT > t) o.grit = r2(s.gritT - t);
+    if (s.shBrokeT > t) o.broke = r2(s.shBrokeT - t); else if (s.shHp != null && s.shHp < CL.shMax()) o.sh = r2(s.shHp);
+    return Object.keys(o).length ? o : undefined;
+  };
+  CL.back = function (o) {
+    if (!o) return;
+    const s = S(), t = now(), sec = (v, top) => t + Math.max(0, Math.min(top, +v || 0));
+    if (o.grit) s.gritT = sec(o.grit, GRIT);
+    if (o.broke) { s.shHp = 0; s.shBrokeT = sec(o.broke, SHUT); } else if (o.sh !== undefined) s.shHp = Math.max(0, +o.sh || 0);
+  };
   // ---- 全力疾走 (突撃兵): a gauge (0-1, a bar under the crosshair) that only your speed moves. Faster than DASH.cut x the class's run (CL.runRef: its own
   // 移動速度 and the gun in hand; what boons, armour and 血の昂り add is over it) it fills, slower it drains, the slower the faster (stopped: empty in
   // 2 s, walking 4.5 s, running 15 s). A slide is measured by its own lower scale (DASH.sl0 of the run nothing, sl1 all of the fill): fast at its
@@ -276,7 +294,7 @@
     G.fx.sparks(at, null, 10, 0x9fd0ff, 6); s.shFlash = 1;
     if (G.sfx.shieldHit) G.sfx.shieldHit(); else G.sfx.impact(at, 'metal');
     if (s.shHp <= 0.01) {
-      s.shHp = 0; s.shBrokeT = now() + 20;
+      s.shHp = 0; s.shBrokeT = now() + SHUT;
       G.fx.sparks(at, null, 30, 0xcfe8ff, 9); G.fx.flash(at, 0x9fd0ff, 40, 0.2, 8);
       if (G.sfx.shieldBreak) G.sfx.shieldBreak(P.pos);
       G.ui.toastSmall('🔰 防弾盾が壊れた（20秒で復活）');
@@ -288,7 +306,7 @@
   CL.lethal = function (dmg) {
     const P = G.player;
     if (!CL.has('heavy_2b') || dmg < P.hp || CL.gritLeft() > 0) return dmg;
-    S().gritT = now() + 90;
+    S().gritT = now() + GRIT;
     P.invulnT = Math.max(P.invulnT || 0, 2);
     const c = P.pos.clone(); c.y += 1;
     G.fx.ring(P.pos.clone().setY(P.pos.y + 0.1), 2.2, 0xffd060, 0.5); G.fx.flash(c, 0xffc040, 50, 0.3, 10); G.fx.sparks(c, null, 24, 0xffd890, 8);

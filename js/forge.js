@@ -52,6 +52,10 @@
     for (let n = 0; n < 3; n++) { const o = G.rollEnchant(d.rarity, rnd, it.main, others.concat(out.map((e) => e.id))); if (o) out.push(o); }
     return out;
   };
+  // what the candidates of a re-roll paid for are drawn with: the run's seed, the piece as it stands and how often it was re-rolled. (An
+  // area begun again from its checkpoint, the coins back with it, brings the same three of the same piece)
+  const mark = (it) => JSON.stringify([it.id, it.rr || 0, it.main ? [it.main.id, it.main.v, it.main.el || 0] : 0, (it.ench || []).map((e) => [e.id, e.v, e.el || 0])]);
+  const lot = (it, i) => { const g = new G.RNG((GM().seed ^ U.hashStr(`rr${GM().run.shopOwn || ''}:${i}:${mark(it)}`)) >>> 0); return () => g.next(); };
   // a new main of any kind of the part but the one it has; an enchantment of the new main's kind is drawn again as another kind
   FG.newMain = function (it, rnd) {
     const d = G.ARMOR_BY_ID[it.id];
@@ -75,7 +79,7 @@
     if (!it.ench || !it.ench[i] || run.coins < c) return null;
     run.coins -= c; it.rr = (it.rr || 0) + 1;
     if (G.Meta) G.Meta.useFree('forge');
-    return FG.candidates(it, i);
+    return FG.candidates(it, i, lot(it, i));
   };
   // the choice: one of the candidates in place of slot i (or nothing: kept as it was)
   FG.apply = function (it, i, e) {
@@ -121,11 +125,21 @@
     if (a) G.fx.sparks(a.clone().add(V(0, 0.3, 0)), V(0, 1, 0), kind === 'apply' ? 24 : 14, 0xffb060, 5);
     const it = G.world && G.world.interactables.find((q) => q.type === 'anvil'); if (it && it.model && it.model.act) it.model.act('deal'); // (the master of the workshop, keepfigs.js)
   };
-  // paid for a re-roll, and its candidates not chosen from yet
-  FG.choosing = () => !!(S && S.cands) && GM().state === 'modal' && FG.isOpen();
+  // Paid for a re-roll, and its candidates not chosen from yet: they stand in the book of the run (GM.run.rrl, plain words: { n: the area,
+  // k: the piece as it stands, i: the slot, c: the three }), saved with the price paid, till one is taken or the screen is left. Null then,
+  // never deleted (areas.js, on GM.run.alch). The screen gone any other way, they come up again of themselves (areas.js owedTick)
+  const owe = (it, i) => { GM().run.rrl = { n: GM().area, k: mark(it), i, c: S.cands.map((e) => Object.assign({}, e)) }; if (G.MidSave) G.MidSave.tick(); };
+  const settled = () => { const r = GM().run; if (r && r.rrl) r.rrl = null; };
+  // q: such a re-roll. false: its piece is not on you (forgotten in the next area)
+  FG.again = function (q) {
+    const it = FG.pieces().find((o) => mark(o) === q.k), c = (q.c || []).filter((e) => e && G.ENCHANT_BY_ID[e.id]);
+    if (!it || !c.length || !(it.ench || [])[q.i]) { if (!c.length || q.n !== GM().area) settled(); return false; }
+    return FG.open('ench', { o: { free: true }, done() {}, it }, null, { sel: it, slot: q.i, cands: c });
+  };
   const deny = (msg) => { G.sfx.ui('deny'); if (msg) G.ui.toastSmall(msg); };
-  FG.open = function (tab, once, ws) {
-    S = { tab: once || ws ? 'ench' : tab === 'fix' ? 'fix' : 'ench', sel: null, cands: null, slot: -1, once: once || null, ws: ws || null };
+  FG.open = function (tab, once, ws, held) {
+    const due = !held && GM().run && GM().run.rrl, s0 = due && FG.again(due); if (s0) return s0; // (one paid for and not chosen from yet: that first)
+    S = Object.assign({ tab: once || ws ? 'ench' : tab === 'fix' ? 'fix' : 'ench', sel: null, cands: null, slot: -1, once: once || null, ws: ws || null }, held);
     GM().state = 'modal';
     G.input.exitLock();
     const hd = once ? '<b>✦ エンチャントのリロール（1回）</b>' : ws ? '<b>⚒️ エンチャントのリロール</b>' : '<b>⚒️ 防具工房</b>';
@@ -139,7 +153,7 @@
     return s;
   };
   FG.isOpen = () => !!(S && S.root && S.root.isConnected);
-  const close = () => { const back = S && S.once && S.once.back; S = null; if (back) back(); else GM().resume(); };
+  const close = () => { const back = S && S.once && S.once.back; if (S && S.cands) settled(); S = null; if (back) back(); else GM().resume(); };
 
   // the rows of the list on the left, by tab: { it, html }
   function rows() {
@@ -203,16 +217,16 @@
         // a stand's one re-roll: the stand is bought here (done() charges o.price and takes it off the shelf), the piece's count goes up
         // as at the workshop
         if (!it.ench || !it.ench[i]) return deny();
-        S.once.o.price = c; it.rr = (it.rr || 0) + 1; S.cands = FG.candidates(it, i); S.once.done();
+        S.once.o.price = c; it.rr = (it.rr || 0) + 1; S.cands = FG.candidates(it, i, lot(it, i)); S.once.done();
         if (G.Meta && !S.once.o.free) G.Meta.useFree('forge');
       } else { S.cands = FG.roll(it, i, S.ws && S.ws.mul); if (!S.cands) return deny(); G.sfx.ui('buy'); }
-      render(); fx('roll');
+      owe(it, i); render(); fx('roll');
     });
     // (a phone: the one pressed lights up, the button under them takes it - ui.js UI.wireCards)
     const cands = [...work.querySelectorAll('[data-cand]')], go = work.querySelector('.pick-go');
     const take = (n) => {
       const it = S.sel, i = S.slot, k = +cands[n].dataset.cand, e = k >= 0 ? S.cands[k] : null, d = G.ARMOR_BY_ID[it.id];
-      S.cands = null;
+      S.cands = null; settled();
       const ok = !!(e && FG.apply(it, i, e));
       if (ok) { G.sfx.ui('rare'); G.ui.toast(`✦ ${d.name}：${G.enchantText(e)}`, 'good'); } else G.sfx.ui('click');
       if (S.once) { if (ok) fx('apply'); return close(); }

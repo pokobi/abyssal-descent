@@ -42,7 +42,7 @@ const KEEP = "clearInterval(window.__keep); window.__keep = setInterval(() => { 
       await sleep(1200);
     };
     // what the host would hand back to GuestA now
-    const kept = async () => JSON.parse(await h.eval(`JSON.stringify((() => { const s = Object.values(G.Coop.saved).find((x) => x.name === 'GuestA'); if (!s) return {}; const d = s.d, n = (id) => { let k = 0; JSON.stringify(d.invGrid, (_, v) => { if (v && v.t === 'item' && v.id === id) k += v.n || 1; return v; }); return k; }; return { coins: d.coins, skills: d.skills, plates: n('u_plate'), hand: d.hand || '', down: d.down | 0, hp: d.hp, revives: d.revives, haul: (d.haul || []).length }; })())`));
+    const kept = async () => JSON.parse(await h.eval(`JSON.stringify((() => { const s = Object.values(G.Coop.saved).find((x) => x.name === 'GuestA'); if (!s) return {}; const d = s.d, n = (id) => { let k = 0; JSON.stringify(d.invGrid, (_, v) => { if (v && v.t === 'item' && v.id === id) k += v.n || 1; return v; }); return k; }; return { coins: d.coins, skills: d.skills, plates: n('u_plate'), hand: d.hand || '', down: d.down | 0, hp: d.hp, revives: d.revives, haul: (d.haul || []).length, rr: d.run && d.run.rrl ? d.run.rrl.c.length : 0 }; })())`));
     const errsA = [];
     // GuestA's page gone with its line, then opened again
     const back = async (before) => {
@@ -86,12 +86,12 @@ const KEEP = "clearInterval(window.__keep); window.__keep = setInterval(() => { 
     await a.eval("clearInterval(window.__pin); G.game.run.coins = 9000; const d = G.ARMOR.find((x) => x.rarity === 'epic' || x.rarity === 'legendary'); G.Inv.give(G.player, 'armor', d.id); 1"); await sleep(700);
     await a.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.Forge.open('ench'); 1");
     await a.eval("(() => { const l = [...document.querySelectorAll('#screens .fg-it')]; for (const x of l) { if (x.querySelector('.cd-en') && x.querySelector('.cd-en').textContent) { x.click(); break; } } document.querySelector('#screens [data-slot=\"0\"]').click(); document.querySelector('#fg-roll').click(); })(); 1");
-    check(await a.eval('G.Forge.choosing()') === true, 'a re-roll paid, its candidates up');
+    check(await a.eval("document.querySelectorAll('#screens .fg-cand').length") === 4, 'a re-roll paid, its candidates up');
     await sleep(900);
     const k3 = await kept(), c3 = await coins(a);
-    check(c3 < 9000 && k3.coins === 9000, `not chosen from yet: ${c3} carried, the host keeps ${k3.coins}`);
+    check(c3 < 9000 && k3.coins === c3 && k3.rr === 3, `not chosen from yet: ${c3} carried, the host keeps ${k3.coins} and the ${k3.rr} candidates`);
     await a.eval("document.querySelector('#screens [data-cand=\"0\"]').click(); 1"); await sleep(900);
-    check((await kept()).coins === c3, 'chosen: the price is kept');
+    { const k4 = await kept(); check(k4.coins === c3 && !k4.rr, `chosen: the price is kept, the candidates are not (${k4.coins}, ${k4.rr})`); }
     await a.eval("document.querySelector('#screens #c-cancel').click(); 1");
 
     // ---------------- dropped, taken up: the line cut at the end of that very moment ----------------

@@ -320,14 +320,21 @@
     const H = new Set(here), one = (f) => { const L = Object.keys(map).filter((k) => !H.has(k) && f(map[k])); return L.length === 1 ? L[0] : ''; };
     return (rp.addr && one((s) => s.addr === rp.addr)) || (rp.fc && one((s) => s.fc === rp.fc)) || one((s) => s.name === rp.name && (!rp.addr || !s.addr));
   };
+  // how long the area has been going on (s): the same for everyone in it, and what a clear's 速攻 goes by. Nothing while its clock is still
+  // held (nobody out of the lift chamber yet: arrival.js)
+  const areaFor = () => { const g = GM(), A = G.Arrival; return g.run && !(A && A.holding && A.holding()) ? +(g.time - (g.areaStartT || 0)).toFixed(1) : undefined; };
+  let forW = null; // (the world of an area come into under way: its time is the host's, K.handlers.rt)
   K.runState = function () {
     const g = GM(), E = g.enrage;
-    return { n: g.area, kind: g.stage, seed: g.seed, diff: G.Run.cur.id, lv: G.Run.cur.lv, of: G.Run.legacy ? 1 : 0, fl: (g.run && g.run.fields) || null, route: g.route, gs: g.run && g.run.gateSeen ? Object.assign({}, g.run.gateSeen) : null, en: E && E.lv ? { lv: E.lv, d: E.dmg, tm: E.tm } : null, rc: K.runClock(), ri: K.runId() };
+    return { n: g.area, kind: g.stage, seed: g.seed, diff: G.Run.cur.id, lv: G.Run.cur.lv, of: G.Run.legacy ? 1 : 0, fl: (g.run && g.run.fields) || null, route: g.route, gs: g.run && g.run.gateSeen ? Object.assign({}, g.run.gateSeen) : null, en: E && E.lv ? { lv: E.lv, d: E.dmg, tm: E.tm } : null, rc: K.runClock(), ri: K.runId(), el: areaFor() };
   };
   K.takeRunState = function (s) {
     const g = GM();
     K.takeRid(s.ri);
     if (g.run && s.gs && typeof s.gs === 'object') g.run.gateSeen = Object.assign({}, s.gs);
+    // (the area under way: as long here as at the host's; begun again from its entrance - rs - from nothing, as the host's)
+    forW = null;
+    if (g.run && !s.rs && typeof s.el === 'number') { g.run.arrGo = 1; g.areaStartT = g.time - s.el; forW = G.world; }
     if (s.en && g.enrage) { g.enrage.lv = s.en.lv | 0; g.enrage.dmg = +s.en.d || 1; g.enrage.tm = +s.en.tm || 0; }
     K.takeRunClock(s.rc);
   };
@@ -340,7 +347,7 @@
     if (Array.isArray(rc.log)) r.areaLog = rc.log.slice();
     if (Array.isArray(rc.cur) && r.areaCur && rc.cur[0] === r.areaCur[0]) r.areaCur = rc.cur.slice();
   };
-  K.handlers.rt = function (m) { const r = GM().run; if (K.role === 'guest' && r && !r.lobby && !r._timeEnd && m.n === GM().area && typeof m.v === 'number') r.playT = m.v; };
+  K.handlers.rt = function (m) { const r = GM().run; if (K.role === 'guest' && r && !r.lobby && !r._timeEnd && m.n === GM().area && typeof m.v === 'number') { r.playT = m.v; if (forW && forW === G.world && typeof m.e === 'number' && !GM().areaCleared) GM().areaStartT = GM().time - m.e; } }; // (e: the area's time. The page of one who came in under way was still getting up as it was told the first time)
   if (G.RunClock) G.RunClock.hooks.live = () => !!K.live; // (a shared game's world runs on through menus and hidden tabs: so does its clock)
   K.mine = function () {
     const g = GM(), run = {};
@@ -350,9 +357,11 @@
     // fountain - and the merchant's hall as it stands for this one: its wares, what is sold, the rerolls)
     const rp = g.rewardPending;
     // (hand: an item in use and not yet in effect, out of the bag already: given back to one who comes back, midsave.js)
+    // (ad: the damage taken in the area it stands in - a clear's 無傷 goes by it)
+    // (mc: the mercenary's HP and the seconds till it is up, rooms2.js; as the host last heard them - host.js stamp)
     // (bd: a boon paid for and not chosen yet. The coins still on their way to you are yours: one cut off before they came in has them)
     const air = G.combat.pickups.reduce((n, p) => n + (p.kind === 'coin' ? p.value || 0 : 0), 0);
-    return Object.assign(g.playerSnap(), { bd: (g.paidDue && g.paidDue()) || undefined, hand: G.MidSave && G.MidSave.inHand ? G.MidSave.inHand() : undefined, coins: g.run ? g.run.coins + air : 0, run, rp: rp ? { reward: rp.reward, boss: rp.boss, n: rp.n, k: rp.k, got: rp.got } : null, us: usedHere() });
+    return Object.assign(g.playerSnap(), { bd: (g.paidDue && g.paidDue()) || undefined, hand: G.MidSave && G.MidSave.inHand ? G.MidSave.inHand() : undefined, mc: G.Rooms2.mercKeep(), ad: [g.area, g.areaDamage || 0], coins: g.run ? g.run.coins + air : 0, run, rp: rp ? { reward: rp.reward, boss: rp.boss, n: rp.n, k: rp.k, got: rp.got } : null, us: usedHere() });
   };
   const usable = (w) => w.interactables.filter((i) => i.type === 'npc' || i.type === 'shrine');
   function usedHere() {
@@ -384,7 +393,7 @@
     // (the run first: what an older save is paid back for things taken out of the game is added to these coins, not overwritten by them)
     if (g.run && d.run && typeof d.run === 'object') for (const k of Object.keys(d.run)) if (!RUN_OWN.includes(k) && k[0] !== '_') g.run[k] = d.run[k];
     if (g.run && d.coins !== undefined) g.run.coins = d.coins;
-    g.applyPlayerSnap(d);
+    g.applyPlayerSnap(d); G.Rooms2.mercBack(d.mc);
     if (d.hand && G.ITEM_BY_ID[d.hand]) G.Inv.give(G.player, 'item', d.hand, 1);
   };
   // (what stands over the view while down - whom you watch, the last blows: put away with the run, or it lay under the screen of its end)
@@ -526,7 +535,7 @@
       updateBack();
       unstick(dt);
       // (once a second of real time: a page whose frames hardly come still looks every second)
-      if (performance.now() - lastWatch >= 1000) { watchPeers(); K._pgT = (K._pgT || 0) + 1; if (K._pgT % 2 === 0) K.send({ t: 'pg', ts: performance.now() }); if (K._pgT % 2 === 1 && K.role === 'host' && g.run && !g.run.lobby) K.send({ t: 'rt', v: +(g.run.playT || 0).toFixed(2), n: g.area }); }
+      if (performance.now() - lastWatch >= 1000) { watchPeers(); K._pgT = (K._pgT || 0) + 1; if (K._pgT % 2 === 0) K.send({ t: 'pg', ts: performance.now() }); if (K._pgT % 2 === 1 && K.role === 'host' && g.run && !g.run.lobby) K.send({ t: 'rt', v: +(g.run.playT || 0).toFixed(2), n: g.area, e: areaFor() }); }
     } catch (e) { console.error(e); }
   }
   // Another player can take the area on while a screen of yours is up, so the game's state can end up saying "a screen is open" with nothing on the screen, and then no

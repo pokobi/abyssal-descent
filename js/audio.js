@@ -262,7 +262,7 @@
     for (const k of 'impact ricochet hitFlesh bounce itemHit monster bones breakObj drumBreak rumble stoneGrind chain crackle lava lavaPop drip splash bubbles waterRush whisper hiss clang graveStir thunder wind shaftWind lobbyCreak coin coins'.split(' ')) RANK[k] = 0;
     RANK.armSpoil = 0;
     for (const k of ('attackWind shellWhistle elecShock markLock markOut headshot hitConfirm hitShield shieldHit shieldUp ui mech reloadPart ultReady ultCast beacon tick survive invulnOn invulnHum invulnTick invulnOff ' +
-      'timeIn timeOut timeTick shing focus dash rush heal healDrop drink flaskFill rewind alarm meleeHit swing grappleFire grappleHit ratchet step jump land breach').split(' ')) RANK[k] = 2;
+      'timeIn timeOut timeTick shing focus dash lowPlay rush heal healDrop drink flaskFill rewind alarm meleeHit swing grappleFire grappleHit ratchet step jump land breach').split(' ')) RANK[k] = 2;
     for (const k of 'hurt heartbeat notice gravWarn launcher death armWarn armBreak'.split(' ')) RANK[k] = 3;
   }
   // (a buffer written here with something in it that is no number - it runs on to the end, as it comes from a filter: made silence)
@@ -1625,7 +1625,7 @@
     const P = G.player;
     // (a gun with something on its muzzle may be suppressed: its suppressed takes are made too - a few ms of spare time, if not)
     for (const w of (P && P.weapons) || []) {
-      if (w && w.def) rlFetch(w.def.arch);   // (its reload's recorded parts: see A.reloadPlan)
+      if (w && w.def) { rlFetch(w.def.arch); lowWarm(w.def.arch); }   // (its reload's recorded parts: see A.reloadPlan; its last rounds': A.lowShot)
       const d = w && w.def, k = d && (d.sound === 'tesla' ? 'nail' : d.sound); if (!SHOT[k]) continue;
       // (a launcher's shot is played without its gun's name (A.launcher: newShot(kind, {})): its takes made the same way, or the first
       // launch wrote one on the spot)
@@ -2017,6 +2017,186 @@
       case 'grab': nz({ t, buf: 'pink', f: [['bandpass', 1200, 0.8]], g: 0.12, d: 0.08, to: out }); break;
     }
   };
+
+  // ---------- the magazine running out (2026-12-25) ----------
+  // Your own gun's last rounds are heard. From the shot that turns the ammo counter red (ui.js: a quarter of the magazine left, one round
+  // at least) the lightness of the gun is laid on top of its shot, which itself stays as it is: a steel magazine ringing thin round its
+  // spring, a revolver's empty chambers ticking by, the hollow tube of a shotgun, the loose end of a belt, a charge sinking lower at each
+  // shot - plainer with every round gone. The last round has a sound of its own: the slide staying back, the belt's end through the tray,
+  // the charge running down to nothing. A gun of one or two rounds has none of it (every shot would be its last), nor has one that spends
+  // no rounds (全弾発射 and the like, 無尽's heat), nor anyone else's gun: weapons.js W.shoot asks for it, after your own shot only.
+  // LOWF: the family of each kind of gun. LOW, by the family: r0, r1: dB under the shot (K-weighted energy) at the first such round and at
+  // the one before the last, rl: at the last; p0, p1: its speed at those two; gap: s between two of them at least (a gun that fires faster
+  // has it at every second shot); wet: how much of the room; low / last: [takes, s, build]. All of it is written ahead, in the page's
+  // spare time (lowWarm, with the shots of the guns in the hands: shotWarm); one not written yet is left out, never written on the spot
+  const LOWF = { pistol: 'mag', smg: 'mag', rifle: 'mag', burst: 'mag', dmr: 'mag', autoshotgun: 'mag', nail: 'nail', revolver: 'cyl', shotgun: 'tube', lmg: 'belt', minigun: 'rotary', sniper: 'bolt', crossbow: 'bow', rocket: 'pipe', gl: 'drum', rail: 'elec', tesla: 'elec', flame: 'gas' };
+  // (a spring let go: a tone running down fast from f0 to f1 as it dies, and its echo along the coil)
+  function springIn(L, R, i0, f0, f1, d, g, pan, sr) {
+    for (const [dt, k] of [[0, 1], [d * 0.7, 0.45]]) {
+      const a = i0 + Math.round(dt * sr), n = Math.min(L.length - a, Math.round(d * 1.6 * sr)); if (n <= 0) continue;
+      const kf = Math.exp(-1 / (d * 0.22 * sr)), ka = Math.exp(-1 / (d * 0.3 * sr)), ra = 0.0008 * sr, gl = g * k * Math.min(1, 1 - pan), gr = g * k * Math.min(1, 1 + pan), h0 = f0 * vr(1, 0.04), h1 = f1 * vr(1, 0.04);
+      let ph = 0, q = 1, e = 1;
+      for (let j = 0; j < n; j++) { ph += (2 * Math.PI * (h1 + (h0 - h1) * q)) / sr; q *= kf; const v = (Math.sin(ph) + 0.35 * Math.sin(ph * 2.02)) * e * Math.min(1, j / ra); e *= ka; L[a + j] += v * gl; R[a + j] += v * gr; }
+    }
+  }
+  // (a charge sinking: a tone and two of its overtones from f0 down to f1, tau s to fall, dying in d; fl: how much it flutters)
+  function whineIn(L, R, i0, f0, f1, tau, d, g, fl, sr) {
+    const n = Math.min(L.length - i0, Math.round(d * sr)); if (n <= 0) return;
+    const kf = Math.exp(-1 / (tau * sr)), ra = 0.004 * sr, w = (2 * Math.PI) / sr; let ph = 0, q = 1, am = 1;
+    for (let j = 0; j < n; j++) {
+      ph += w * (f1 + (f0 - f1) * q); q *= kf; if (j % 32 === 0) am = 1 - fl * (0.5 + 0.5 * Math.sin(w * 38 * j));
+      const u = 1 - j / n, x = Math.sin(ph), v = x * (1 + 0.8 * Math.cos(ph) + 0.22 * (3 - 4 * x * x)) * Math.min(1, j / ra) * u * u * am * g; L[i0 + j] += v; R[i0 + j] += v;
+    }
+  }
+  // (a puff of gas: noise in a band falling from f0 to f1, up fast and dying in d)
+  function puffIn(L, R, i0, f0, f1, d, g, sr) {
+    const n = Math.min(L.length - i0, Math.round(d * sr)); if (n <= 0) return;
+    const x = new Float32Array(n), y = new Float32Array(n);
+    for (let j = 0; j < n; j++) { const u = j / n, v = (Math.random() * 2 - 1) * Math.min(1, u / 0.06) * Math.pow(1 - u, 2.2); x[j] = v * (1 - u); y[j] = v * u; }
+    bqRun(x, 'bp', f0, 0.9, sr); bqRun(y, 'bp', f1, 0.9, sr);
+    for (let j = 0; j < n; j++) { const v = (x[j] + y[j]) * 3 * g; L[i0 + j] += v; R[i0 + j] += v; }
+  }
+  // (f: the gun's own scale - a heavy gun's parts lower; k: how long its steel rings - polymer less)
+  const LOW = {
+    mag: { r0: -13, r1: -6.5, rl: -6.6, p0: 0.92, p1: 1.1, gap: 0.055, wet: 0.08,
+      low: [3, 0.4, (L, R, sr, at, f, k) => {
+        knockIn(L, R, at(0.028), 1150 * f, 0.07, 0.2, sr); ringIn(L, R, at(0.028), [[1470 * f, 0.5, 0.42 * k], [2010 * f, 0.45, 0.38 * k], [2930 * f, 0.28, 0.28 * k], [4310 * f, 0.15, 0.2 * k]], 0.55, 0.3, 0.2, sr);
+        springIn(L, R, at(0.032), 3600 * f, 1500 * f, 0.07, 0.1, 0.25, sr); }],
+      last: [2, 1.1, (L, R, sr, at, f, k) => {
+        slideIn(L, R, at(0.012), 1100 * f, 1700 * f, 0.03, 0.25, 0.2, sr); knockIn(L, R, at(0.045), 520 * f, 0.45, 0.2, sr);
+        ringIn(L, R, at(0.045), [[1130 * f, 0.5, 0.7 * k], [1690 * f, 0.55, 0.9 * k], [2680 * f, 0.4, 0.9 * k], [3900 * f, 0.18, 0.6 * k]], 0.8, 0.4, 0.2, sr);
+        knockIn(L, R, at(0.1), 950 * f, 0.4, 0.25, sr); ringIn(L, R, at(0.1), [[2040 * f, 0.45, 0.95 * k], [3160 * f, 0.32, 0.85 * k], [4420 * f, 0.14, 0.5 * k]], 0.6, 0.4, 0.3, sr);
+        springIn(L, R, at(0.115), 3600 * f, 1300 * f, 0.13, 0.2, 0.2, sr); }] },
+    nail: { r0: -16, r1: -9.5, rl: -7, p0: 0.94, p1: 1.08, gap: 0.055, wet: 0.06,
+      low: [3, 0.26, (L, R, sr, at, f) => { knockIn(L, R, at(0.024), 1300 * f, 0.3, 0.2, sr); ringIn(L, R, at(0.024), [[1250 * f, 0.45, 0.2], [1880 * f, 0.4, 0.2], [2900 * f, 0.2, 0.14]], 0.5, 0.4, 0.2, sr); puffIn(L, R, at(0.03), 3400, 2400, 0.09, 0.12, sr); }],
+      last: [2, 0.7, (L, R, sr, at, f) => {
+        knockIn(L, R, at(0.03), 760 * f, 0.7, 0.2, sr); ringIn(L, R, at(0.03), [[1020 * f, 0.5, 0.3], [1620 * f, 0.5, 0.4], [2700 * f, 0.35, 0.4]], 0.7, 0.5, 0.2, sr);
+        knockIn(L, R, at(0.09), 1100 * f, 0.55, 0.2, sr); ringIn(L, R, at(0.09), [[1430 * f, 0.4, 0.35], [2150 * f, 0.4, 0.35], [3500 * f, 0.2, 0.25]], 0.55, 0.5, 0.2, sr); puffIn(L, R, at(0.1), 3800, 1500, 0.5, 0.5, sr); }] },
+    cyl: { r0: -8, r1: -8, rl: -6.8, p0: 1, p1: 1, gap: 0.05, wet: 0.08,
+      low: [3, 0.55, (L, R, sr, at, f) => {
+        for (const [t, g] of [[0.05, 1], [0.105, 0.85]]) { knockIn(L, R, at(t), 1050 * f, 0.22 * g, 0.2, sr); ringIn(L, R, at(t), [[1650 * f, 0.4, 0.12], [2550 * f, 0.4, 0.12], [3950 * f, 0.2, 0.08]], 0.6 * g, 0.5, 0.2, sr); }
+        ringIn(L, R, at(0.052), [[1090 * f, 0.36, 0.5], [2060 * f, 0.34, 0.5], [3240 * f, 0.18, 0.36]], 0.6, 0, 0.15, sr); }],
+      last: [2, 1.2, (L, R, sr, at, f) => {
+        let g = 1; for (const t of [0.04, 0.075, 0.118, 0.172, 0.24, 0.326, 0.436]) { knockIn(L, R, at(t), 1000 * f, 0.26 * g, 0.2, sr); ringIn(L, R, at(t), [[1620 * f, 0.4, 0.11], [2480 * f, 0.42, 0.12], [3850 * f, 0.2, 0.08]], 0.7 * g, 0.5, 0.2, sr); g *= 0.88; }
+        knockIn(L, R, at(0.04), 560 * f, 0.35, 0.15, sr); ringIn(L, R, at(0.042), [[1040 * f, 0.45, 0.9], [1980 * f, 0.42, 0.95], [3180 * f, 0.24, 0.8], [4700 * f, 0.1, 0.5]], 0.55, 0, 0.15, sr); }] },
+    tube: { r0: -8, r1: -7.5, rl: -6.6, p0: 1, p1: 1, gap: 0.05, wet: 0.1,
+      low: [3, 0.6, (L, R, sr, at, f) => { knockIn(L, R, at(0.05), 720 * f, 0.3, 0.1, sr); ringIn(L, R, at(0.05), [[690 * f, 0.4, 0.4], [1385 * f, 0.55, 0.45], [2210 * f, 0.4, 0.4], [3400 * f, 0.16, 0.3]], 0.6, 0.3, 0.1, sr); springIn(L, R, at(0.06), 3300, 1000, 0.12, 0.26, 0.1, sr); }],
+      last: [2, 1.1, (L, R, sr, at, f) => {
+        knockIn(L, R, at(0.045), 480 * f, 0.6, 0.1, sr); ringIn(L, R, at(0.045), [[610 * f, 0.4, 0.7], [1210 * f, 0.6, 0.85], [2020 * f, 0.5, 0.8], [3180 * f, 0.22, 0.5]], 0.75, 0.4, 0.1, sr);
+        springIn(L, R, at(0.075), 3400, 800, 0.18, 0.34, 0.1, sr);
+        // (the slide home on nothing, as the pump comes forward: A.gun's pump at 0.35 s)
+        knockIn(L, R, at(0.625), 620 * f, 0.4, 0.15, sr); ringIn(L, R, at(0.625), [[850 * f, 0.5, 0.4], [1710 * f, 0.45, 0.45], [2900 * f, 0.2, 0.3]], 0.45, 0.4, 0.15, sr); }] },
+    belt: { r0: -13, r1: -6.5, rl: -6.8, p0: 0.92, p1: 1.08, gap: 0.055, wet: 0.08,
+      low: [4, 0.24, (L, R, sr, at) => { for (const t of [0.026, vr(0.047, 0.12), vr(0.07, 0.1)]) { const f = vr(1, 0.12); ringIn(L, R, at(t), [[1540 * f, 0.4, 0.12], [2230 * f, 0.45, 0.13], [3350 * f, 0.3, 0.1]], vr(0.5, 0.25), 0.4, vr(0.3, 0.5), sr); } }],
+      last: [2, 1.0, (L, R, sr, at) => {
+        for (let i = 0, t = 0.02; i < 6; i++, t += 0.019 + i * 0.002) { const f = vr(1, 0.1) * (1 + i * 0.03); ringIn(L, R, at(t), [[1540 * f, 0.4, 0.12], [2300 * f, 0.45, 0.13], [3500 * f, 0.28, 0.1]], 0.45, 0.5, 0.3 - i * 0.05, sr); }
+        knockIn(L, R, at(0.145), 380, 0.8, 0.1, sr); ringIn(L, R, at(0.145), [[820, 0.4, 0.5], [1480, 0.55, 0.7], [2390, 0.45, 0.7], [3700, 0.2, 0.5]], 0.8, 0.4, 0.1, sr);
+        for (const t of [0.27, 0.34, 0.42, 0.49, 0.6]) { const f = vr(1, 0.15); ringIn(L, R, at(vr(t, 0.05)), [[2300 * f, 0.4, 0.2], [3300 * f, 0.4, 0.2], [4900 * f, 0.2, 0.12]], vr(0.2, 0.3), 0.3, Math.random() * 1.2 - 0.4, sr); } }] },
+    rotary: { r0: -13, r1: -7, rl: -6.6, p0: 0.92, p1: 1.08, gap: 0.07, wet: 0.08, low: null,
+      last: [2, 1.1, (L, R, sr, at) => {
+        // (the barrels going round on nothing: the hammers' dry fall, slower and slower)
+        for (let i = 0, t = 0.035, g = 1; i < 9; i++) { knockIn(L, R, at(t), 760, 0.5 * g, 0, sr); ringIn(L, R, at(t), [[1280, 0.45, 0.12], [1960, 0.45, 0.14], [3050, 0.25, 0.1]], 0.6 * g, 0.5, 0.1, sr); g *= 0.88; t += 0.04 * Math.pow(1.2, i); }
+        ringIn(L, R, at(0.037), [[940, 0.35, 0.7], [1530, 0.35, 0.8], [2510, 0.25, 0.8]], 0.4, 0, 0, sr); }] },
+    bolt: { r0: -8, r1: -7.5, rl: -6.6, p0: 1, p1: 1, gap: 0.05, wet: 0.12,
+      low: [3, 0.8, (L, R, sr, at, f) => { knockIn(L, R, at(0.05), 900 * f, 0.15, 0.15, sr); ringIn(L, R, at(0.052), [[1390 * f, 0.45, 0.7], [2130 * f, 0.5, 0.8], [3370 * f, 0.26, 0.6]], 0.6, 0.3, 0.15, sr); springIn(L, R, at(0.06), 3600, 1500, 0.09, 0.14, 0.2, sr); }],
+      last: [2, 1.5, (L, R, sr, at, f) => {
+        knockIn(L, R, at(0.045), 460 * f, 0.5, 0.1, sr); ringIn(L, R, at(0.047), [[1060 * f, 0.45, 1.1], [1640 * f, 0.55, 1.4], [2620 * f, 0.42, 1.5], [3950 * f, 0.18, 1.0]], 0.8, 0.4, 0.1, sr);
+        // (the bolt drawn back over an empty magazine: its follower springs up)
+        knockIn(L, R, at(0.53), 800 * f, 0.4, 0.2, sr); ringIn(L, R, at(0.53), [[1450 * f, 0.4, 0.4], [2300 * f, 0.35, 0.45]], 0.4, 0.4, 0.2, sr); springIn(L, R, at(0.54), 3900, 1200, 0.14, 0.26, 0.2, sr); }] },
+    bow: { r0: -8, r1: -7, rl: -6, p0: 1, p1: 1, gap: 0.05, wet: 0.15,
+      low: [3, 0.5, (L, R, sr, at) => { whineIn(L, R, at(0.04), 392, 330, 0.12, 0.42, 0.45, 0.35, sr); ringIn(L, R, at(0.045), [[1150, 0.4, 0.2], [1760, 0.35, 0.2], [2700, 0.2, 0.15]], 0.5, 0.3, 0.1, sr); }],
+      last: [2, 0.95, (L, R, sr, at) => {
+        // (the string flapping loose on the lath, the empty rail knocked)
+        let g = 1; for (const t of [0.035, 0.07, 0.11, 0.157, 0.212, 0.278]) { slideIn(L, R, at(t), 1900, 1300, 0.016, 0.6 * g, 0, sr); knockIn(L, R, at(t), 740, 0.45 * g, 0, sr); g *= 0.8; }
+        whineIn(L, R, at(0.035), 330, 165, 0.2, 0.85, 0.6, 0.5, sr); ringIn(L, R, at(0.04), [[1020, 0.4, 0.5], [1640, 0.35, 0.55], [2600, 0.18, 0.4]], 0.5, 0.3, 0, sr); }] },
+    pipe: { r0: -10, r1: -9, rl: -6.8, p0: 1, p1: 1, gap: 0.05, wet: 0.2,
+      low: [2, 0.7, (L, R, sr, at) => { knockIn(L, R, at(0.08), 520, 0.3, 0, sr); ringIn(L, R, at(0.08), [[760, 0.45, 0.5], [1340, 0.5, 0.55], [2300, 0.25, 0.4]], 0.6, 0.3, 0, sr); }],
+      last: [2, 1.4, (L, R, sr, at) => {
+        knockIn(L, R, at(0.08), 360, 0.6, 0, sr); ringIn(L, R, at(0.08), [[415, 0.4, 0.9], [835, 0.55, 1.2], [1390, 0.5, 1.2], [2280, 0.3, 0.9], [3350, 0.12, 0.5]], 0.8, 0.3, 0, sr);
+        knockIn(L, R, at(0.36), 900, 0.4, 0.2, sr); ringIn(L, R, at(0.36), [[1750, 0.4, 0.25], [2700, 0.35, 0.25]], 0.45, 0.5, 0.2, sr); }] },
+    drum: { r0: -10, r1: -10, rl: -7, p0: 1, p1: 1, gap: 0.05, wet: 0.12,
+      low: [3, 0.5, (L, R, sr, at) => { for (const [t, g] of [[0.06, 1], [0.13, 0.85]]) { knockIn(L, R, at(t), 820, 0.35 * g, 0.1, sr); ringIn(L, R, at(t), [[1180, 0.45, 0.25], [1890, 0.42, 0.25], [2900, 0.2, 0.18]], 0.6 * g, 0.4, 0.1, sr); } }],
+      last: [2, 1.1, (L, R, sr, at) => {
+        knockIn(L, R, at(0.055), 420, 0.7, 0, sr); ringIn(L, R, at(0.055), [[540, 0.4, 0.7], [1050, 0.55, 0.9], [1870, 0.45, 0.85], [3050, 0.2, 0.6]], 0.8, 0.4, 0, sr);
+        let g = 1; for (const t of [0.12, 0.2, 0.3, 0.43]) { knockIn(L, R, at(t), 880, 0.35 * g, 0.1, sr); ringIn(L, R, at(t), [[1430, 0.4, 0.15], [2300, 0.4, 0.15]], 0.5 * g, 0.4, 0.1, sr); g *= 0.85; } }] },
+    elec: { r0: -16, r1: -9.5, rl: -7, p0: 1, p1: 0.52, gap: 0.055, wet: 0.12,
+      low: [2, 0.24, (L, R, sr, at) => { whineIn(L, R, at(0.02), 3000, 2100, 0.05, 0.2, 0.7, 0.2, sr); }],
+      last: [2, 1.0, (L, R, sr, at) => {
+        whineIn(L, R, at(0.03), 1750, 95, 0.24, 0.95, 0.9, 0.3, sr); whineIn(L, R, at(0.03), 2640, 140, 0.22, 0.7, 0.35, 0.45, sr);
+        knockIn(L, R, at(0.045), 900, 0.4, 0.1, sr); ringIn(L, R, at(0.045), [[1500, 0.35, 0.12], [2400, 0.3, 0.12]], 0.45, 0.5, 0.1, sr); knockIn(L, R, at(0.32), 700, 0.35, 0.1, sr); ringIn(L, R, at(0.32), [[1300, 0.35, 0.15], [2100, 0.25, 0.12]], 0.4, 0.5, 0.1, sr); }] },
+    gas: { r0: -11, r1: -4.5, rl: -3, p0: 1.05, p1: 0.85, gap: 0.15, wet: 0.2,
+      low: [4, 0.2, (L, R, sr, at) => { puffIn(L, R, at(0.004), vr(520, 0.15), vr(300, 0.15), vr(0.16, 0.2), 1, sr); puffIn(L, R, at(0.004), 1700, 900, 0.07, 0.3, sr); }],
+      last: [2, 0.8, (L, R, sr, at) => {
+        puffIn(L, R, at(0.004), 620, 240, 0.3, 1, sr); puffIn(L, R, at(0.03), 3600, 2200, 0.7, 0.6, sr);
+        knockIn(L, R, at(0.16), 900, 0.3, 0.1, sr); ringIn(L, R, at(0.16), [[1800, 0.4, 0.2], [3150, 0.35, 0.2]], 0.4, 0.5, 0.1, sr); }] },
+  };
+  LOW.rotary.low = LOW.belt.low;
+  // (a kind's own scale: the pistol's shot is full from 1.5 kHz up, and leaves room lower down)
+  const LOWP = { pistol: 0.65 };
+  // (what a shot comes to by the K weighting where no take of it says so, dB as kEnergy at 48 kHz: the crossbow's recordings, the fire's bed)
+  const LOWE = { crossbow: 16.5, flame: 23 };
+  const lowSets = {}, lowQ = [], lowE = {}, lowOf = new WeakMap(); let lowBusy = false, lowDim = false;
+  // (played: how many, how many last ones, how many left out for want of a take, the ones just played; made: takes, the ms they took)
+  A.lowStat = { played: 0, last: 0, late: 0, made: 0, ms: 0, max: 0, log: [] };
+  const kDb = (b) => 10 * Math.log10(kEnergy(b) || 1e-12) - 10 * Math.log10(b.sampleRate / 48000);
+  function lowTake(arch, end) {
+    const F = LOW[LOWF[arch]], [n, secs, build] = end ? F.last : F.low, key = arch + (end ? '!' : ''), set = lowSets[key] || (lowSets[key] = []);
+    if (set.length >= n) return false;
+    const t0 = performance.now(), sr = ctx.sampleRate, b = ctx.createBuffer(2, Math.round(secs * sr), sr), L = b.getChannelData(0), R = b.getChannelData(1), N = L.length, fo = Math.round(0.3 * N);
+    build(L, R, sr, (x) => Math.min(N - 1, Math.round(x * sr)), LOWP[arch] || 1 / Math.sqrt(WT[arch] || 1), POLY[arch] ? 0.85 : 1);
+    for (const c of [L, R]) bqRun(c, 'hp', 160, 0.7, sr);
+    let pk = 0; for (let i = 0; i < N; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i]));
+    for (let i = 0; i < N; i++) { const g = (i > N - fo ? (N - i) / fo : 1) / (pk || 1); L[i] *= g; R[i] *= g; }
+    b.kdb = kDb(b); set.push(b);
+    const ms = performance.now() - t0, S = A.lowStat; S.made++; S.ms += ms; S.max = Math.max(S.max, ms); return true;
+  }
+  // (a kind's takes queued, one of some 3 ms at a time; more while the game loads)
+  function lowWarm(arch) {
+    if (!LOWF[arch] || lowSets[arch]) return;
+    lowSets[arch] = []; lowQ.push([arch, false], [arch, true]);
+    if (lowBusy) return; lowBusy = true;
+    const slice = () => {
+      const t0 = performance.now();
+      while (lowQ.length && performance.now() - t0 < (booting ? SL() : 1)) { let more = false; try { more = lowTake(...lowQ[0]); } catch (e) { /* none, then */ } if (!more) lowQ.shift(); }
+      if (lowQ.length) soon(slice, 16); else lowBusy = false;
+    };
+    soon(slice, 60);
+  }
+  // (how loud the shot it is laid on is: read off the take it is played from, once for each)
+  function lowRef(kind, supp, auto, room, id) {
+    if (kind === 'crossbow' || kind === 'flame') return LOWE[kind];
+    const q = kind + (supp ? 's' : '') + (auto ? 'a' : '') + (room ? 'i' : 'o') + A.gunFlavor + id; if (lowE[q] !== undefined) return lowE[q];
+    const k = kind === 'tesla' ? 'nail' : kind, pl = shotPlan(k, supp, auto, room, A.gunFlavor, false, id), b = (shotSets[pl.key] || [])[0], g = 20 * Math.log10(pl.p.lv * pl.gv) + (kind === 'tesla' ? -2.4 : 0);
+    if (!b) return (pl.kref !== undefined ? pl.kref : 22) + g;
+    const db = kDb(b) + g; if (pl.R || !RP[k]) lowE[q] = db; return db;   // (kept once it is the recorded shot's own, or the kind has none)
+  }
+  A.lowPlay = function (def, s, k, end, supp) {
+    const arch = def.arch, F = LOW[LOWF[arch]], key = arch + (end ? '!' : ''), set = lowSets[key], S = A.lowStat;
+    if (!set || !set.length) { S.late++; lowWarm(arch); return; }
+    const kind = arch === 'flame' ? 'flame' : s.sound, room = !outdoor(), auto = !!(kind === 'shotgun' && (s.auto || s.autoShot)), rid = LAUNCH.has(kind) ? null : rId({ id: def.id, rar: (def.base || def).rarity });
+    let i = Math.floor(Math.random() * set.length); if (set.length > 1 && i === set.at) i = (i + 1) % set.length; set.at = i;
+    const b = set[i], out = dest(null, F.wet, gunDry), src = ctx.createBufferSource(), db = lowRef(kind, !!supp, auto, room, rid) + (end ? F.rl : F.r0 + (F.r1 - F.r0) * k) - b.kdb;
+    out.gain.value = Math.pow(10, db / 20) * vr(1, 0.04); src.buffer = b; src.playbackRate.value = (end ? 1 : F.p0 + (F.p1 - F.p0) * k) * vr(1, 0.012); src.connect(out); src.start();
+    S.played++; if (end) S.last++; S.log.push([arch, end ? 'last' : 'low', +k.toFixed(3), +db.toFixed(1), +src.playbackRate.value.toFixed(3)]); if (S.log.length > 80) S.log.shift();
+  };
+  // after each shot of your own gun (its rounds as they are now, one given back by a boon in the same moment counted): w the gun, s its
+  // numbers, free: no round is being spent, supp: a suppressed shot
+  A.lowShot = function (w, s, free, supp) {
+    if (!ctx || !NEW() || !w || !w.def || !s) return;
+    const f = LOWF[w.def.arch], n = Math.floor(Math.max(1, s.mag * 0.25)), m = w.mag, on = !!f && !free && !s.heat && s.mag >= 3 && m <= n, fl = f === 'gas' && G.weapons.flameLoop;
+    let q = lowOf.get(w); if (!q) lowOf.set(w, (q = { up: true, t: -9, g: -9 }));
+    if (fl && (on || lowDim)) { fl.set(on ? 1 - 0.42 * (n - m + 1) / (n + 1) : 1); lowDim = on; }   // (the fire's own bed sinks with the tank)
+    if (!on) { if (m > n) q.up = true; return; }
+    const t = ctx.currentTime;
+    // (the last round is told once for each magazine; again when the gun is filled past the red, or fired dry anew a while later. A gun
+    // whose rounds come back by themselves, 永久弾倉, sits at its last one as long as it fires: told once, then left alone)
+    if (s.noReload && !q.up) return;
+    const end = m <= 0 && (q.up || t - q.t > 1.2);
+    if (end) { q.up = false; q.t = t; } else if (t - q.g < LOW[f].gap) return;
+    q.g = t; A.lowPlay(w.def, s, m <= 0 ? 1 : (n - m + 1) / n, end, supp);
+  };
+  // (for the measurements and tests/lowammo_test.js)
+  A.lowLab = { LOW, LOWF, LOWE, sets: lowSets, ref: lowRef, take: lowTake, warm: lowWarm, kDb, ready: (arch) => !lowBusy && !!(lowSets[arch + '!'] || []).length };
 
   // ---------- movement ----------
   // (the new set: the level of each synthesized floor, so that it stands as loud as a recorded step on stone)
@@ -5495,7 +5675,7 @@
   // it sounds. One that asks for another (a guardian's fall for a chain) is one sound with it. Those that hold no seat (rubble, a grinding
   // stone, a shield breaking, a bell) are turned away here when the weight is already too much; the rest are asked in voice().
   // PLAIN: what makes no sound, and the beds and hums that run on
-  const PLAIN = new Set(('init bootPrep applySet underwater frostMuffle setVolume suspend resume now tap voicesNow loadNow report samplesOn fetchSample fetchLazy gunPrep shotPrep boomPrep boomStats usePrep useCues useBegin useTick useEnd ' +
+  const PLAIN = new Set(('init bootPrep applySet underwater frostMuffle setVolume suspend resume now tap voicesNow loadNow report samplesOn fetchSample fetchLazy gunPrep shotPrep lowShot boomPrep boomStats usePrep useCues useBegin useTick useEnd ' +
     'reloadPlan reloadStop holdOn holdTone holdToneEnd loop drone startAmbience setAmbience waterBed boilBed timeDrone gravFloat elecPrep elecHum elecHumStop elecHumN elecWarn plantFoePrep sndPrep tubes tubesEnd').split(' '));
   const rankOf = (k, a) => (k === 'gun' ? (a[1] && !a[1].pos && a[1].id ? 3 : 1) : RANK[k] === undefined ? 1 : RANK[k]);
   function sounding(k, f) {

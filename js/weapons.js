@@ -1804,6 +1804,7 @@
       G.fx.casing(ej, ev, s.sound === 'shotgun' ? 'shell' : s.sound === 'pistol' || s.sound === 'smg' ? 'small' : 'rifle');
     }
     G.buffs.emit('onShoot', { weapon: w });
+    if (G.sfx.lowShot) G.sfx.lowShot(w, s, st.infAmmo > 0, silent); // (the magazine running out, heard: audio.js)
     if (G.abilities.shadows) G.abilities.shadowCopy(s.dmg * (s.pellets || 1), false, s.proj || s.noFall ? null : (d) => W.fallAt(w, s, d)); // (影分身: the shadows fire with you)
     // 残響: every 4th shot, phantom rounds chase nearby foes
     if (w.def.trait === 'echo') {
@@ -2136,6 +2137,7 @@
     G.WearLook.shot(w, mz, f);
     W.recoilShot(w, s);
     G.buffs.emit('onShoot', { weapon: w });
+    if (G.sfx.lowShot) G.sfx.lowShot(w, s, P.stats.infAmmo > 0, false);
   };
 
   // melee weapon logic lives in melee.js (slot 3)

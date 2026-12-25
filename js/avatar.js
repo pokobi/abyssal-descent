@@ -2821,6 +2821,7 @@
     // the guard over it all (not in a duel, which has its own, nor in the pile driver)
     if (!duel && !P.pileState && !((P.pileLandT || 0) > 0)) {
       const gd = G.weapons.gd || {};
+      if (mel) AV.carryShield(J, J.gH);
       const gk = AV.guardLayer(J, mel ? J.gH : null, { on: !!AV.guardOn && mel, kind: AV.guardKind(mdef), kick: gd.kick, pk: gd.pk, brk: gd.brk, sp: Math.min(1, (P.speedH || 0) / 4), pitch: P.pitch, low: P.crouching, slide: P.sliding, air: !P.grounded && !(P.coyote > 0) }, dt);
       guardArc(P, G.weapons.guarding && G.weapons.guarding() ? gk : 0, gd.flash || 0);
     } else guardArc(P, 0, 0);
@@ -2993,6 +2994,23 @@
     if (!H) return;
     if (H.w.parent) H.w.parent.remove(H.w);
     if (H.sg && H.sg.parent) H.sg.parent.remove(H.sg);
+  };
+  // a tower shield carried with no guard up: upright whatever its arm does (fixed to the hand it lay on its side), the face ahead and a
+  // little out, the foot clear of the ground. Worked out anew each frame, before guardLayer: what the guard comes in from and goes back to
+  AV.CARRY = { lean: -0.04, turn: -0.42, back: 0.09, half: 0.68, clear: 0.05 };
+  AV.carryShield = function (J, H) {
+    if (!H || !H.sg || H.kind !== 'tower' || !H.sq0) return;
+    const C = AV.CARRY, top = J.body.parent, sg = H.sg.children[0]; let p = [0, 0, 0], q = [0, 0, 0, 1], sc = 1;
+    for (let o = J.arms[0].hand; o && o !== top; o = o.parent) {
+      const oq = [o.quaternion.x, o.quaternion.y, o.quaternion.z, o.quaternion.w];
+      p = QM.add(QM.rot(oq, QM.sc(p, o.scale.x)), [o.position.x, o.position.y, o.position.z]); q = QM.mul(oq, q); sc *= o.scale.x;
+    }
+    const f = QM.eul(C.lean, C.turn, 0), qi = QM.inv(q), out = QM.rot(f, [0, 0, C.back]);
+    const s = QM.mul(QM.mul(qi, QM.mul(f, QM.eul(0, Math.PI, 0))), QM.inv([sg.quaternion.x, sg.quaternion.y, sg.quaternion.z, sg.quaternion.w]));
+    out[1] += Math.max(0, C.half + C.clear - p[1]);
+    const at = QM.sc(QM.rot(qi, out), 1 / (sc || 1));
+    H.sq0.set(s[0], s[1], s[2], s[3]); H.sp0.set(at[0], at[1], at[2]);
+    if (!(J.gk > 0)) { H.sg.quaternion.copy(H.sq0); H.sg.position.copy(H.sp0); }
   };
   // the guard laid over whatever pose the figure took this frame, coming in and going out in 0.15 s (as the camera does, player.js).
   // o: AV.stance's, with on (guarding now). Returns how far in it is (0..1)

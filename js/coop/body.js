@@ -346,6 +346,7 @@
       if (rp.sw && B.swT < 0.42) { const u = B.swT / 0.42; sh = u < 0.3 ? -0.7 - u / 0.3 * 1.9 : -2.6 + (u - 0.3) / 0.7 * 3.0; el = u < 0.3 ? -1.2 : -0.2; }
       rot(R.sh, sh, 0, rp.sw ? -0.25 : 0, rp.sw ? 0.5 : k); rot(R.el, el, 0, 0, k);
       if (rp.gd) { rot(L.sh, -1.4, 0, 0.35, k); rot(L.el, -1.3, 0, 0, k); }
+      else if (B.gH && B.gH.kind === 'tower') { rot(L.sh, s1 * 0.08 * a - 0.28, 0, -0.1, k); rot(L.el, -0.8, 0, 0, k); }
       else { rot(L.sh, s1 * 0.5 * a - 0.15, 0, 0.05, k); rot(L.el, -0.25, 0, 0, k); }
     } else if (rp.rl) {
       rot(R.sh, -0.95, 0, -0.1, k); rot(R.el, -0.9, 0, 0, k);
@@ -365,6 +366,7 @@
     rot(J.head, rp.sp ? -0.2 : -pitch * 0.5, 0, 0, k);
     standing(B, rp, dt, sp, air);
     // the guard: the stance your own body takes in third person (avatar.js), laid over the pose
+    if (rp.mm) G.avatar.carryShield(J, B.gH);
     if (rp.mm || J.gk) G.avatar.guardLayer(J, B.gH, { on: !!(rp.mm && rp.gd), kind: rp.mm ? G.avatar.guardKind(G.MELEE_BY_ID[rp.w]) : 'fist', sp: amp, pitch, low: rp.cr, slide: rp.cr && !air && sp > 6.5, air }, dt);
   };
   // standing about (bodyidle.js): on its two feet and not a step; at ease - the weapon let down, the head looking round - once it has stood

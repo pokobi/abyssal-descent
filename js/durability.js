@@ -80,17 +80,18 @@
   };
   // every weapon in your hands made whole (the prayer at the shrine). Returns how many were worn
   DU.mendHeld = function () { let n = 0; for (const w of P().weapons.concat(P().melee || [])) if (DU.mend(w, 1) > 0) n++; return n; };
-  // the weapon in your hands now, and what the bag's own mend with: a gun oil on it (abilities.js), a repair kit (its data.arm) on one of
-  // CH.arms, dropped on it in the inventory. DU.useKit: what was put back (0..1), -1 when it is as good as new
+  // the weapon in your hands now. What the bag's own mend with: a repair kit or a gun oil (its data.arm) on one of CH.arms, dropped on it
+  // in the inventory. DU.kitTo: how whole it would be then; DU.useKit: what was put back (0..1), -1 when it is as good as new
   DU.held = () => { const p = P(), w = p.meleeMode ? p.melee : p.weapon; return DU.wears(w) ? w : null; };
   DU.kitArms = () => DU.arms().filter((t) => W.durOf(t.it || t.w) < 1);
   DU.kitWorst = () => DU.kitArms().filter((t) => !t.it).sort((a, b) => W.durOf(a.w) - W.durOf(b.w))[0] || null;
+  DU.kitTo = (t, kit) => Math.min(1, W.durOf(t.it || t.w) + (G.ITEM_BY_ID[kit.id].data.arm || 0));
   DU.useKit = function (t, kit, from) {
-    const o = t && (t.it || t.w), by = kit && G.ITEM_BY_ID[kit.id] && G.ITEM_BY_ID[kit.id].data.arm;
-    const gain = o && by ? DU.mend(o, by) : 0; if (!(gain > 0)) { G.sfx.ui('deny'); if (t) G.ui.toastSmall(`🛠️ ${t.def.name} の耐久は最大`); return -1; }
+    const o = t && (t.it || t.w), d = kit && G.ITEM_BY_ID[kit.id], by = d && d.data.arm;
+    const gain = o && by ? DU.mend(o, by) : 0; if (!(gain > 0)) { G.sfx.ui('deny'); if (t) G.ui.toastSmall(`${d ? d.icon : '🛠️'} ${t.def.name} の耐久は最大`); return -1; }
     if (t.it) G.Inv.changed(t.c);
-    G.Inv.spendKit(kit, from); G.sfx.mech('magIn', 0, 0.9); setTimeout(() => G.sfx.mech('magOut', 0, 0.8), 110);
-    G.ui.toastSmall(`🛠️ ${t.def.name} の耐久を +${Math.round(gain * 100)}% 回復した（${W.durInfo(o).pct}%）`);
+    G.Inv.spendKit(kit, from); if (d.data.repair || !G.sfx.oiled || !G.sfx.oiled()) { G.sfx.mech('magIn', 0, 0.9); setTimeout(() => G.sfx.mech('magOut', 0, 0.8), 110); }
+    G.ui.toastSmall(`${d.icon} ${t.def.name} の耐久を +${Math.round(gain * 100)}% 回復した（${W.durInfo(o).pct}%）`);
     return gain;
   };
   // broken, or mended: its numbers and its looks anew

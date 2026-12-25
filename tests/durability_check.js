@@ -74,7 +74,11 @@ try {
   // ---- mending ----
   DU.set(gun, 0.5); check(near(DU.mend(gun, 0.3), 0.3) && near(W.durOf(gun), 0.8) && near(DU.mend(gun, 0.3), 0.2) && !('dur' in gun), 'mended by a share, no further than whole');
   check(G.ITEM_BY_ID.u_repair && G.ITEM_BY_ID.u_repair.data.arm === 0.3, 'a repair kit: 30% of a weapon');
-  { const o = G.ITEM_BY_ID.u_gunoil; check(o && o.rarity === 'rare' && o.price === 180, 'the gun oil: rare, 180 coins'); }
+  { const o = G.ITEM_BY_ID.u_gunoil; check(o && o.rarity === 'rare' && o.price === 180, 'the gun oil: rare, 180 coins');
+    const it = IV.make('item', 'u_gunoil', 2), kit = IV.make('item', 'u_repair', 1); check(o.kit && !IV.specOf(it) && IV.isArmKit(it) && !IV.isRepairKit(it) && IV.isArmKit(kit) && !IV.isArmKit(IV.make('item', 'u_toolbox', 1)), 'the gun oil: a bag tool for weapons, in no pocket');
+    DU.set(gun, 0.5); const t = { w: gun, def: gun.def }; check(near(DU.kitTo(t, it), 0.7) && near(DU.kitTo(t, kit), 0.8), 'what a weapon would be mended to: 50% to 70% by the oil, to 80% by the kit');
+    IV.put(P.bag, it); const b = P.bag.items.find((x) => x.id === 'u_gunoil'), g1 = DU.useKit(t, b, P.bag); DU.set(gun, 0.9); const g2 = DU.kitTo(t, b), g3 = DU.useKit(t, b, P.bag), g4 = DU.useKit(t, kit, P.bag);
+    check(near(g1, 0.2) && g2 === 1 && near(g3, 0.1) && !P.bag.items.some((x) => x.id === 'u_gunoil') && g4 === -1 && kit.n === 1, `the oil used: +20%, then no further than whole; none spent on a whole one (${[g1, g2, g3, g4].map((x) => +x.toFixed(2))})`); }
 
   // ---- the workbench ----
   { const plain = { common: 900, uncommon: 1350, rare: 2000, epic: 2900, legendary: 4100 }, R = ['common', 'uncommon', 'rare', 'epic', 'legendary'];

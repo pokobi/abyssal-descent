@@ -9,7 +9,7 @@
 //    grenade; melee damage nothing to one who never strikes.
 //  - Which of the two counts for more: by the boons taken, how many of them are for staying alive (AW.lean).
 //  - What cannot be told in either - move speed, luck, coins, the grapple - counts for little by itself. A kind you care about can be
-//    starred, two at most (IV.setStar, in the inventory screen; kept in the save): a piece with less of it never goes on by itself, one
+//    starred, two at most, each class its own (IV.setStar, in the inventory screen; kept in the save): a piece with less of it never goes on by itself, one
 //    with more does, up to a loss of LOSS of firepower and toughness for a whole main's worth of it, less for less of it.
 //  - A set (armorset.js) counts: two of a material through the stats, four by what it comes to in a fight (AW.SET). Four of one material are
 //    never broken up by a piece that goes on by itself.
@@ -45,14 +45,22 @@
   };
   IV.STAR_MAX = 2;
   IV.starKinds = () => starDefs().map((s) => ({ id: s.id, name: s.name }));
-  IV.stars = () => { const L = G.save && G.save.data && G.save.data.armStars; return Array.isArray(L) ? L.filter((id) => starDefs().some((s) => s.id === id)).slice(0, IV.STAR_MAX) : []; };
+  // (kept by class: { class: [kinds] }. One list for all, from before, becomes the list of the class in play and of no other)
+  const starCls = () => { const C = G.Classes, P = G.player; return C ? C.of((P && P.cls) || C.last()).id : 'soldier'; };
+  const starBook = () => {
+    const D = G.save && G.save.data; if (!D) return {};
+    const B = D.armStars; if (B && typeof B === 'object' && !Array.isArray(B)) return B;
+    D.armStars = {}; if (Array.isArray(B) && B.length) { D.armStars[starCls()] = B; G.save.write(); }
+    return D.armStars;
+  };
+  IV.stars = () => { const L = starBook()[starCls()]; return Array.isArray(L) ? L.filter((id) => starDefs().some((s) => s.id === id)).slice(0, IV.STAR_MAX) : []; };
   IV.starred = (id) => IV.stars().includes((G.ENCHANT_BY_ID[id] || { id }).id);
   // false: two are starred already
   IV.setStar = function (id, on) {
     if (!G.save || !G.save.data) return false;
     const L = IV.stars().filter((x) => x !== id);
     if (on) { if (L.length >= IV.STAR_MAX) return false; L.push(id); }
-    G.save.data.armStars = L; G.save.write();
+    starBook()[starCls()] = L; G.save.write();
     return true;
   };
 

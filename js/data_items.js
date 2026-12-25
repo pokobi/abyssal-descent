@@ -36,8 +36,8 @@
     ['u_invis', 'util', '透明薬', '👻', 'rare', 190, '8秒間透明になって敵に狙われなくなる。同じ場所から撃ち続けると見つかる。', { invis: 8 }],
     // (rekindle: every skill's and the ultimate's cooldown to 0 - abilities.js; not drunk while none of them is cooling down)
     ['u_spirit', 'util', '火酒', '🍶', 'legendary', 360, '喉を焼く古い酒。全てのスキルとアルティメットのクールタイムを0にする。', { rekindle: true }],
-    // (oil: on the weapon in your hands - durability.js DU.held, abilities.js; kept while that one is as good as new)
-    ['u_gunoil', 'util', 'ガンオイル', '🧴', 'rare', 180, '手にしている武器の耐久+20%。', { oil: 0.2 }],
+    // the gun oil: a bag tool as the repair kit is, dropped on a weapon (durability.js DU.useKit, js/invui.js)
+    ['u_gunoil', 'util', 'ガンオイル', '🧴', 'rare', 180, 'インベントリで武器にドラッグ＆ドロップすると耐久+20%。', { arm: 0.2 }],
     // repair kit: not a pocket item - it is dragged onto an armour piece or a weapon on the inventory screen (see js/invui.js)
     // the chisel: a bag tool as the repair kit is, dropped on a weapon - one rarity up (chisel.js)
     // the armourer's box: the repair kit's better - the whole durability, and one re-roll of that piece for nothing (invui.js boxOn)
@@ -87,9 +87,9 @@
   for (const it of G.ITEMS) if (it.data && it.data.brew) it.slot = 'heal';
   // items that work just by being carried (e.g. the fairy bottle) take no key slot at all
   for (const it of G.ITEMS) if (it.data && it.data.revive) { it.passive = true; it.slot = 'passive'; }
-  // the bag tools take no key slot either: they stay in the bag (1x2 cells) and are used by dropping them on what they work on
-  // (the repair kit and the armourer's box on an armour piece, the chisel on a weapon: js/invui.js)
-  for (const it of G.ITEMS) if (it.data && (it.data.repair || it.data.chisel)) { it.kit = true; it.slot = 'kit'; it.sub = 'tool'; it.size = [1, 2]; }
+  // the bag tools take no key slot either: they stay in the bag (1x2 cells, the gun oil's can one) and are used by dropping them on what
+  // they work on (the repair kit and the armourer's box on an armour piece, the kit, the oil and the chisel on a weapon: js/invui.js)
+  for (const it of G.ITEMS) if (it.data && (it.data.repair || it.data.chisel || it.data.arm)) { it.kit = true; it.slot = 'kit'; it.sub = 'tool'; if (it.id !== 'u_gunoil') it.size = [1, 2]; }
   G.passiveItems = (P) => Object.keys(P.inv).filter((id) => P.inv[id] > 0 && G.ITEM_BY_ID[id] && G.ITEM_BY_ID[id].passive);
   G.ITEM_CAP = 9;
 

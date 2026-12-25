@@ -13,7 +13,6 @@
     h_brew: 'drink', h_snake: 'drink', h_dragon: 'drink',   // (the slow draughts, js/flask.js G.Brew)
     h_troll: 'eat', h_herb: 'eat', u_berserk: 'eat',
     u_plate: 'plate',
-    u_gunoil: 'oil',
     flask: 'drink',   // (the flask, js/flask.js)
     h_medkit: 'inject',   // (the kit, js/flask.js G.Medkit: the medkit's dose of before the flask)
   };
@@ -21,7 +20,7 @@
   const LOOK = {};
   IA.kindOf = (id) => KIND[id] || 'device';
   // ---- how long a use takes. DUR: each kind's length in seconds; DUR_ID: an item with a length of its own. The length is multiplied by IA.useMul (never below MUL_MIN); the grenade's throw is not
-  const DUR = { throw: 0.5, drink: 1.55, eat: 1.7, plate: 1.95, device: 1.3, oil: 1.2 };
+  const DUR = { throw: 0.5, drink: 1.55, eat: 1.7, plate: 1.95, device: 1.3 };
   const DUR_ID = { h_medkit: 2.6 };
   const MUL_MIN = 0.5;
   // what a use's length is multiplied by - the one place for anything that makes using quicker (a perk adds a line here)
@@ -49,9 +48,6 @@
     // up; turned over and looked at; to the chest; its edge into the vest; pushed down twice; home (seat); two pats on it (each the
     // moment the hand meets it); down
     plate: { apply: 0.72, at: [['draw', 0], ['look', 0.12], ['insert', 0.3], ['slip', 0.42], ['push1', 0.48], ['push2', 0.6], ['seat', 0.7], ['pat1', 0.81], ['pat2', 0.89], ['lower', 0.93]] },
-    // the weapon laid across before you, the can in the left hand and the rag in the right up over it; the can tipped, its oil run along
-    // it (pour); the can drawn off as the rag comes down on it: three strokes along it; both away
-    oil: { apply: 0.8, at: [['draw', 0], ['pour', 0.2], ['off', 0.4], ['rub1', 0.46], ['rub2', 0.57], ['rub3', 0.68], ['lower', 0.82]] },
     device: { apply: 0.7, at: [['draw', 0], ['use', 0.22], ['lower', 0.78]] },
   };
   for (const k in PLAN) PLAN[k].a = Object.fromEntries(PLAN[k].at);
@@ -111,7 +107,7 @@
       plateSteel: mk(Object.assign({ color: 0x86888a, metalness: 0.85, roughness: 0.8 }, sf(steelT))),
       leatherDk: mk(Object.assign({ color: 0x2e1e14, roughness: 1, side: THREE.DoubleSide }, sf(hide))),
       // the gun oil's can under its paint, a rag where it is soaked
-      oilRun: mk({ color: 0x7a5a1a, roughness: 0.08, transparent: true, opacity: 0.75 }), oilPaint: mk(Object.assign({ color: 0x3c4a3e, metalness: 0.35, roughness: 0.8 }, sf(steelT))), linenOil: mk(Object.assign({ color: 0x5a4c34, roughness: 0.55 }, sf(it('linen')))),
+      oilPaint: mk(Object.assign({ color: 0x3c4a3e, metalness: 0.35, roughness: 0.8 }, sf(steelT))), linenOil: mk(Object.assign({ color: 0x5a4c34, roughness: 0.55 }, sf(it('linen')))),
       // the whetstone's two grits, the wet on its face
       hone: mk(Object.assign({ color: 0x3e4244, roughness: 1 }, sf(rock))), honeFine: mk(Object.assign({ color: 0x9a948a, roughness: 0.8 }, sf(rock))), slurry: mk({ color: 0x4a4a46, roughness: 0.12, transparent: true, opacity: 0.55 }),
       // (the rest, as they were)
@@ -609,8 +605,6 @@
         else { const c = sph(g, M.shroom, 0.05, 0.03, 0.05, 0, 0.03); cyl(g, M.stem, 0.016, 0.05, 0, -0.005); g.userData.cap = c; }
       }
       else if (!putG(g, 'herb')) { for (let i = 0; i < 5; i++) { const lf = new THREE.Mesh(PGg().plane, M.green); lf.scale.set(0.03, 0.08, 1); lf.position.set(U.rand(-0.015, 0.015), 0.03, 0); lf.rotation.set(0, i, U.rand(-0.6, 0.6)); g.add(lf); } }
-    } else if (kind === 'oil') {
-      if (!putG(g, 'oilcan')) { cyl(g, M.tin, 0.026, 0.07); cyl(g, M.tin, 0.004, 0.06, 0, 0.06); }
     } else if (kind === 'plate') {
       if (!putG(g, 'plate')) { box(g, M.plate, 0.14, 0.16, 0.012); box(g, M.steel, 0.15, 0.015, 0.014, 0, 0.07); }
     } else {
@@ -741,29 +735,6 @@
     const rh = hand(c.g, true); if (!rh.userData.hold) rh.userData.arm.scale.z = 0.7; rh.visible = false;
     c.dr = { rh, cork, C, base: cork.map((o) => o.position.clone()), top: bx.max.clone().applyMatrix4(inv).y - C.y };
   }
-  // the oil: the rag in a right hand of its own, and the weapon in your hands - its own shape, as worn as it is (weapons.js) - laid
-  // across, its muzzle or its point to the left; long ones no longer than the view is wide
-  function playOil(c) {
-    const W = G.weapons, w = G.Dur && G.Dur.held();
-    const r = new THREE.Group(), rag = new THREE.Group(); r.add(rag); if (!putG(rag, 'rag')) box(rag, M.linen, 0.07, 0.014, 0.05);
-    rag.position.set(-0.004, -0.02, -0.012); r.userData.hand = hand(r, true, { r: 0.016 }); r.userData.hand.position.set(0.012, 0.012, 0.01); r.userData.hand.rotation.set(0.25, 0, 1.3);   // (palm down on it)
-    const lay = new THREE.Group(); let m = null;
-    try { m = w ? (w.def.kind === 'melee' || w === G.player.melee ? W.meleeDisplayModel(w.def) : W.displayModel(w.def, w.atts)) : null; } catch (e) { m = null; }
-    if (m) {
-      G.WearLook.dress(w, m, w === G.player.melee && m.children[0] ? m.children[0].children[0] : null); c.arm = m;
-      // (stood in the display's own turn: taken back to straight, then its longest side along x)
-      if (m.rotation.order === 'ZXY') m.rotation.set(0, 0, 0); else for (const q of m.children) for (const o of q.children) if (o.rotation.order === 'ZXY') o.rotation.set(0, 0, 0);
-      const turn = new THREE.Group(); turn.add(m); let bx = new THREE.Box3().setFromObject(m), s = bx.getSize(new V3());
-      if (s.z >= s.x && s.z >= s.y) turn.rotation.y = HX; else if (s.y > s.x) turn.rotation.z = HX;
-      turn.updateMatrixWorld(true); bx = new THREE.Box3().setFromObject(turn); s = bx.getSize(new V3()); turn.position.sub(bx.getCenter(new V3()));
-      lay.add(turn); lay.scale.setScalar(Math.min(1, 0.52 / Math.max(0.05, s.x))); c.half = s.x * 0.5 * lay.scale.x;
-      c.top = Math.min(0.03, Math.min(s.y, s.z) * 0.5 * lay.scale.x); c.roll = s.y < s.z ? HX : 0;   // (its flat side up)
-    } else { c.top = 0; c.half = 0.2; c.roll = 0; }
-    root.add(r, lay); c.rag = r; c.lay = lay;
-    // (the run of oil: a thread of it from the spout)
-    c.run = cyl(root, M.oilRun, 0.0017, 1); c.run.visible = false;
-    for (const g of [r, lay, c.run]) g.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } });
-  }
   IA.play = function (kind, id, onApply, onDone) {
     if (cur || !G.weapons.vmRoot) return false;
     mats();
@@ -786,7 +757,6 @@
     cur = { kind, vis, plan, id, t: 0, dur: IA.durOf(id, kind), apply: pl.apply, A: pl.a, applied: false, onApply, onDone, g, item, hand: h, fore: null, rel: [] };
     if (vis === 'inject') playInject(cur);
     if (vis === 'drink') playDrink(cur);
-    if (vis === 'oil') playOil(cur);
     if (plan === 'kit') item.visible = false;   // (the syrette is in the kit until it is taken out)
     // what is let go of on the way: [what, at, from when it falls, its speed then] (taken into the room where it was at that moment)
     if (plan === 'plate') cur.rel.push({ obj: item, k: pl.a.seat, fall: 9, v: new V3() });
@@ -837,10 +807,6 @@
       [a.pat1 - 0.04, -0.025, -0.1, -0.24, -0.55, 0.1, 0, 'q'], [a.pat1, -0.012, -0.142, -0.226, -0.62, 0.1, 0, 'i'],   // (the hand up off it, and down on it: two pats)
       [a.pat2 - 0.04, -0.025, -0.104, -0.24, -0.55, 0.1, 0, 'o'], [a.pat2, -0.012, -0.142, -0.226, -0.62, 0.1, 0, 'i'],
       [a.lower, -0.03, -0.125, -0.24, -0.5, 0.1, 0, 'o'], [1, -0.17, -0.46, -0.3, -0.3, 0, 0, 'i']];
-    if (plan === 'oil') return [
-      [0, -0.2, -0.42, -0.36, 0, 0.2, 0.2], [a.pour - 0.03, -0.15, -0.055, -0.4, 0, 0.1, -0.35, 'o'], [a.pour + 0.05, -0.15, -0.035, -0.4, 0.05, 0.1, -1.2, 'q'],   // (over it, and tipped to its spout)
-      [a.off - 0.02, -0.08, -0.038, -0.4, 0.05, 0.1, -1.28, 's'], [a.off + 0.07, -0.165, -0.075, -0.4, 0, 0.15, -0.2, 'q'],   // (along it; upright again and off)
-      [a.lower, -0.195, -0.12, -0.4, 0, 0.2, 0, 's'], [1, -0.22, -0.46, -0.34, 0, 0.2, 0.2, 'i']];
     return [[0, 0.14, -0.26, -0.35, 0, 0, 0], [a.use, 0.04, -0.06, -0.36, 0.2, 0.5, 0, 'o'], [a.use + 0.2, 0.03, -0.055, -0.36, 0.25, 1.4, 0, 'q'], [a.lower, 0.03, -0.06, -0.36, 0.2, 2.2, 0, 'q'], [1, 0.14, -0.31, -0.35, 0, 0, 0, 'i']];
   }
   // ---- the dose. The hand's turn for a needle along Y (its +y), its forearm running back, down and out to the right (towards where
@@ -1202,24 +1168,7 @@
     if (!on && c.out > 0.97) { root.remove(c.g); mn = null; }
   }
   IA.mendUp = () => !!mn && mn.out < 0.8;   // (the hands of a mend still up: the gun stays down)
-  // the oil's other hand and the weapon under them, at moment k: the weapon up from below and down again; the rag beside it while the oil
-  // runs, down on it, three strokes along it (each the other way), away
-  const _tip = new V3();
-  function oilStep(c, k) {
-    const A = c.A, up = k < A.pour ? EASE.o(seg(k, 0, A.pour)) : 1 - EASE.i(seg(k, A.lower, 1)), y0 = -0.155, z0 = -0.41;
-    c.lay.position.set(0.01, y0 - 0.3 * (1 - up), z0); c.lay.rotation.set(c.roll - 1, 0, 0.04);   // (on its side, its face up and towards you)
-    const w = c.half * 0.55, on = EASE.s(seg(k, A.off, A.rub1)) * (1 - EASE.s(seg(k, A.lower - 0.03, A.lower + 0.05)));
-    let x = 0.05; for (const [a, b, from, to] of [[A.rub1, A.rub2, 0.05, -w], [A.rub2, A.rub3, -w, w], [A.rub3, A.lower, w, -w * 0.4]]) if (k >= a) x = L(from, to, EASE.s(seg(k, a, b)));
-    c.rag.position.set(L(0.15, x + 0.01, on), L(-0.12, y0 + c.top + 0.024, on) - 0.34 * (1 - up), z0 + L(0.03, 0.012, on));
-    c.rag.rotation.set(0.5 * on, L(0.2, 0, on), 0.04);
-    c.lay.position.y -= 0.004 * on * Math.abs(Math.sin((k - A.rub1) * 28));   // (it gives a little under the hand)
-    const pour = k > A.pour + 0.04 && k < A.off - 0.01; c.run.visible = pour;
-    if (pour) {
-      const t = (G.GFX && G.GFX.OIL_TIP) || [0.04, 0.098, 0]; c.g.updateMatrixWorld(true); _tip.fromArray(t).applyMatrix4(c.item.matrixWorld); root.worldToLocal(_tip);
-      const len = Math.max(0.004, _tip.y - (y0 + c.top)); c.run.scale.y = len; c.run.position.set(_tip.x, _tip.y - len / 2, _tip.z);
-    }
-  }
-  function drop(c) { root.remove(c.g); IA.release(c.g); if (c.rag) { root.remove(c.rag, c.lay, c.run); IA.release(c.rag); if (c.arm) G.WearLook.free(c.arm); } if (c.fore) root.remove(c.fore); for (const r of c.rel) if (r.obj.parent === root) root.remove(r.obj); }
+  function drop(c) { root.remove(c.g); IA.release(c.g); if (c.fore) root.remove(c.fore); for (const r of c.rel) if (r.obj.parent === root) root.remove(r.obj); }
   // the whole pose of a use at moment k of it (a function of k alone: a use can be set to any moment of it)
   function pose(c, k) {
     const v = c.vis, pl = c.plan;
@@ -1234,7 +1183,6 @@
     else { const p = path(c.keys, k); c.g.position.set(p[0], p[1], p[2]); c.g.rotation.set(p[3], p[4], p[5]); }
     if (v === 'drink') drinkStep(c, k);
     if (v === 'eat') eatStep(c, k);
-    if (v === 'oil') oilStep(c, k);
     if (v === 'device' && c.item.userData.flash) { const fk = Math.max(0, 1 - Math.abs(k - (c.A.use + 0.25)) * 8); c.item.userData.flash.scale.setScalar(0.001 + fk * 0.05); }
     if (v === 'throw' && k > 0.45) c.item.visible = false;
   }

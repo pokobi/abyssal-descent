@@ -6,7 +6,7 @@
 //     no error when it is fired; mended: its own shape again
 //  3. the blade: the same, by its own blows
 //  4. saved and loaded, thrown down (its look on the ground another one than a new one's) and picked up: as worn as it was
-//  5. the repair kit in the bag, the gun oil in the hands
+//  5. the repair kit and the gun oil dropped on a weapon in the bag's screen: what it would be mended to shown on its line first
 //  6. the merchant's workbench: its row, mended, raised one rarity; coins as the buttons say, the screen not made anew
 //  7. the shrine's prayer mends what is in the hands
 //  8. an ornate chest: a worn weapon in it, its cell; the same key again takes all of it; the coins counted
@@ -103,11 +103,23 @@ const PORT = +process.env.COOP_PORT || 9871, OUT = process.env.OUT || '';
       const t = G.Dur.kitWorst(), gain = G.Dur.useKit(t, kit, P.bag), a = [G.weapons.durOf(P.weapons[0]), IV.count(P.bag, 'item', 'u_repair')]; G.Dur.set(P.weapons[0], 1); const no = G.Dur.useKit(G.Dur.arms()[0], kit, P.bag);
       return { gain, a, no, left: IV.count(P.bag, 'item', 'u_repair') };`);
     check(near(r.gain, 0.3) && near(r.a[0], 0.8) && r.a[1] === 1 && r.no === -1 && r.left === 1, `the repair kit: +30%, one spent; none on a whole one (${JSON.stringify(r)})`);
-    await p.eval("(() => { const P = G.player, IV = G.Inv; for (const k in P.spec) P.spec[k].items = []; DT.play(); G.Dur.set(P.weapons[0], 0.5); IV.put(P.spec.c1, IV.make('item', 'u_gunoil', 2)); G.abilities.useItemId('u_gunoil'); return 1; })()");
-    await sleep(700); await shot('oil');
-    await p.until('G.weapons.durOf(G.player.weapons[0]) > 0.6', 12000).catch(() => {});
-    r = await J("return { k: G.weapons.durOf(G.player.weapons[0]), left: G.player.spec.c1.items.reduce((n, o) => n + (o.n || 1), 0) };");
-    check(near(r.k, 0.7) && r.left === 1, `the gun oil: +20% on the gun in the hands, one spent (${JSON.stringify(r)})`);
+    // (with the mouse: from the bag onto the gun's box, onto the blade's, onto a gun lying in the bag)
+    const mouse = (type, x, y, button, buttons) => p.send('Input.dispatchMouseEvent', { type, x, y, button: button || 'none', buttons: buttons || 0, clickCount: type === 'mouseMoved' ? 0 : 1 });
+    const mid = (sel) => J(`const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 };`);
+    for (const [id, to] of [['u_gunoil', '.iv-wbox[data-wslot="0"]'], ['u_repair', '.iv-wbox[data-melee]'], ['u_gunoil', 'bag']]) {
+      await p.eval(`(() => { const P = G.player, IV = G.Inv; for (const k in P.spec) P.spec[k].items = []; DT.play(); P.bag.items = []; for (const w of P.weapons.concat(P.melee)) G.Dur.set(w, 0.5);
+        IV.give(P, 'item', '${id}', 2); const g = G.game.gunItem(P.weapons[1]); IV.put(P.bag, g); G.InvUI.open(null); return 1; })()`); await p.frames(4); await sleep(250);
+      const uid = await p.eval(`G.player.bag.items.find((x) => x.id === '${id}').uid`), gu = await p.eval("G.player.bag.items.find((x) => x.type === 'gun').uid"), dst = to === 'bag' ? `#inv-ui .iv-it[data-where="bag"][data-uid="${gu}"]` : '#inv-ui ' + to;
+      const a = await mid(`#inv-ui .iv-it[data-where="bag"][data-uid="${uid}"]`), b = await mid(dst); if (!a || !b) { check(false, `${id} on ${to}: not on the screen (${JSON.stringify([a, b])})`); continue; }
+      await mouse('mouseMoved', a.x, a.y); await mouse('mousePressed', a.x, a.y, 'left', 1); for (let i = 1; i <= 10; i++) { await mouse('mouseMoved', a.x + (b.x - a.x) * i / 10, a.y + (b.y - a.y) * i / 10, 'left', 1); await sleep(16); } await p.frames(2);
+      const v = await J(`const e = document.querySelector(${JSON.stringify(dst)}), n = e.querySelector('.iv-kitnote'), d = e.querySelector('.iv-dur'); return { note: n && n.textContent, pf: d && d.style.getPropertyValue('--pf'), lit: d && d.classList.contains('iv-mend') };`);
+      await shot('mend_' + id + (to === 'bag' ? '_bag' : '')); await mouse('mouseReleased', b.x, b.y, 'left', 0); await p.frames(4);
+      const k = id === 'u_repair' ? 0.8 : 0.7;
+      r = await J(`const P = G.player, g = P.bag.items.find((x) => x.type === 'gun'), o = ${to === 'bag' ? 'g' : to.includes('melee') ? 'P.melee' : 'P.weapons[0]'}; return { k: G.weapons.durOf(o), left: G.Inv.count(P.bag, 'item', '${id}'), pocket: P.spec.c1.items.length, marks: document.querySelectorAll('.iv-kitnote, .iv-dur.iv-mend').length };`);
+      check(v.note === `50%→${k * 100}%` && +v.pf === k && v.lit, `${id} held over ${to}: its line and tag say what it would be (${JSON.stringify(v)})`);
+      check(near(r.k, k) && r.left === 1 && !r.pocket && !r.marks, `... dropped: mended so far, one spent, nothing left on the line (${JSON.stringify(r)})`);
+    }
+    await p.eval('DT.play(); 1');
 
     // ---- 6. the workbench ----
     await p.eval("DT.play(); G.game.run.freeArea = -1; G.game.rewardPending = null; G.game.transitioning = false; G.game.enterArea(6, 'shop'); 1");

@@ -1741,6 +1741,13 @@
     sp += P.weapon.bloom * (1 - ads * 0.5) * Math.min(1, cm);
     return sp;
   };
+  // how far a gun is into its last rounds, those that turn the ammo counter red (ui.js): 0 before them, more with each, 1 at the very last.
+  // Its shot thins out by it (audio.js A.thin). None while no round is spent, for a gun of heat or of one or two rounds, or for one whose
+  // rounds come back by themselves (永久弾倉: it would fire on at its last one)
+  W.lowK = function (w, s) {
+    if (P.stats.infAmmo > 0 || s.heat || s.noReload || !(s.mag >= 3)) return 0;
+    const n = Math.floor(Math.max(1, s.mag * 0.25)), m = Math.max(0, w.mag); return m > n ? 0 : (n - m + 1) / (n + 1);
+  };
   W.shoot = function (w, s) {
     if (G.CastAnim) G.CastAnim.cut('fire');   // (a shot cuts a skill's motion short at once)
     if (G.game.search) G.game.cancelSearch('射撃で探索を中断');
@@ -1795,7 +1802,8 @@
     }
     // feedback
     const silent = model && model.suppressed || w.def.trait === 'silent' || !!s.hush;
-    if (s.proj && s.sound !== 'nail') G.sfx.launcher(s.sound); else if (s.sound === 'tesla') { G.sfx.zap(null); G.sfx.gun('nail', { vol: 0.5, suppressed: silent }); } else if (s.sound === 'rail') { if (silent) G.sfx.gun('rail', { suppressed: true, id: w.def.id, trait: w.def.trait, rar: (w.def.base || w.def).rarity }); else G.sfx.launcher('rail'); } else G.sfx.gun(s.sound, { suppressed: silent, auto: s.auto || s.autoShot, id: w.def.id, trait: w.def.trait, rar: (w.def.base || w.def).rarity });
+    const bang = () => { if (s.proj && s.sound !== 'nail') G.sfx.launcher(s.sound); else if (s.sound === 'tesla') { G.sfx.zap(null); G.sfx.gun('nail', { vol: 0.5, suppressed: silent }); } else if (s.sound === 'rail') { if (silent) G.sfx.gun('rail', { suppressed: true, id: w.def.id, trait: w.def.trait, rar: (w.def.base || w.def).rarity }); else G.sfx.launcher('rail'); } else G.sfx.gun(s.sound, { suppressed: silent, auto: s.auto || s.autoShot, id: w.def.id, trait: w.def.trait, rar: (w.def.base || w.def).rarity }); }, low = W.lowK(w, s);
+    if (low && G.sfx.thin) G.sfx.thin(low, bang); else bang();
     // the foes round about hear it (enemies.js E.heardShot): how far goes by the kind of gun, a quarter of it suppressed
     if (G.enemies.heardShot) G.enemies.heardShot(muzzle, w.def.arch, silent);
     const hider = model && model.flashHider ? 0.4 : 1; // (フラッシュハイダー: a smaller muzzle flash)
@@ -1816,7 +1824,6 @@
       G.fx.casing(ej, ev, s.sound === 'shotgun' ? 'shell' : s.sound === 'pistol' || s.sound === 'smg' ? 'small' : 'rifle');
     }
     G.buffs.emit('onShoot', { weapon: w });
-    if (G.sfx.lowShot) G.sfx.lowShot(w, s, st.infAmmo > 0, silent); // (the magazine running out, heard: audio.js)
     if (G.abilities.shadows) G.abilities.shadowCopy(s.dmg * (s.pellets || 1), false, s.proj || s.noFall ? null : (d) => W.fallAt(w, s, d)); // (影分身: the shadows fire with you)
     // 残響: every 4th shot, phantom rounds chase nearby foes
     if (w.def.trait === 'echo') {
@@ -2150,7 +2157,7 @@
     W.recoilShot(w, s);
     G.buffs.emit('onShoot', { weapon: w });
     if (G.abilities.shadows) G.abilities.shadowCopy(s.dmg, false, null, reach); // (影分身: the shadows breathe it with you, no farther than you)
-    if (G.sfx.lowShot) G.sfx.lowShot(w, s, P.stats.infAmmo > 0, false);
+    if (W.flameLoop && W.flameLoop.thin) W.flameLoop.thin(W.lowK(w, s)); // (the tank running out, heard in the fire: audio.js)
   };
 
   // melee weapon logic lives in melee.js (slot 3)

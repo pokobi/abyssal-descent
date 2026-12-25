@@ -1845,6 +1845,9 @@ html.m #inv-ui .iv-stp .sp-b:has(.rt-bar), html.m #inv-ui .iv-stp .sp-b:has(.fga
 .iv-dur.iv-mend::after { position: relative; }
 .iv-kitnote { position: absolute; left: 50%; top: 4%; transform: translateX(-50%); z-index: 4; padding: 0 0.4em; border-radius: 0.3em; font-size: 0.66em; font-weight: 800; line-height: 1.5; white-space: nowrap; pointer-events: none; background: rgba(8,40,48,0.94); color: #8ff0ff; }
 .iv-kitnote.no { background: rgba(40,10,6,0.94); color: #ffb0a0; }
+/* ... and over a weapon's box: its line is a thin one, the tag stands just over it */
+#inv-ui .iv-wbox > .iv-dur.iv-mend { height: max(6px, calc(var(--u) * 9)); }
+#inv-ui .iv-wbox > .iv-kitnote { top: auto; bottom: calc(var(--u) * 18); font-size: max(11px, calc(var(--u) * 17)); }
 /* a bag tool in hand (the repair kit): where it goes, beside the cursor */
 .iv-kitguide { position: fixed; z-index: 81; pointer-events: none; display: flex; flex-direction: column; gap: 0.1em; padding: 0.3em 0.7em; border-radius: 0.4em; border: 1px solid rgba(255,200,110,0.55); background: rgba(14,10,6,0.94); color: #f4e4c0; font-size: calc(16px * var(--s, 1)); white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,0.6); }
 .iv-kitguide b { color: #ffd27a; margin-left: 0.2em; }

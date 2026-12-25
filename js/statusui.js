@@ -45,6 +45,8 @@
     try { pl.stats = Object.assign({}, G.PLAYER_BASE); pl.dynFireRate = 0; w.atts = {}; w._sc = null; return Object.assign({}, G.weapons.stats(w)); } finally { pl.stats = real; pl.dynFireRate = dyn; w.atts = atts; w._sc = cache; }
   }
   const legend = '<div class="wc-legend"><span class="sdb">■ アタッチメント・加護・与ダメなど（%）</span></div>';
+  // (how worn it is, as a number: durability.js; '' for what does not wear)
+  const wear = (w) => { if (!G.Dur.wears(w)) return ''; const n = G.weapons.durInfo(w); return `<div class="cat" style="color:${n.col}">${n.text}</div>`; };
   function gunCard(w) {
     const d = w.def, s = G.weapons.stats(w), st = P.stats, cur = w === P.weapon && !P.meleeMode;
     const trait = G.traitInfo(d);
@@ -69,7 +71,7 @@
         <div class="wc-info">
           <div class="nm">${esc(d.name)}</div>
           <div class="cat">${esc(d.cat || '')}・${G.RARITY[d.rarity].name}</div>
-          <div class="dps"><b>${Math.round(G.weapons.gunDps(w))}</b><span>DPS</span></div>
+          <div class="dps"><b>${Math.round(G.weapons.gunDps(w))}</b><span>DPS</span></div>${wear(w)}
           ${trait ? `<div class="tr">${trait.icon} ${esc(trait.name)}</div>` : ''}
           ${(() => { const el = G.Elem.wEl(w); const cb = G.Elem.coreDmg(w); return el ? `<div class="tr" style="color:${G.Elem.BY[el].col}">${G.Elem.BY[el].icon} ${G.Elem.BY[el].name}属性${cb ? ` ダメ+${Math.round(cb * 100)}%` : ''}</div>` : ''; })()}
           ${(() => { if (d.arch !== 'gl') return ''; const id = P.grenadeSel, it = G.ITEM_BY_ID[id], n = it ? G.abilities.grenHave(id) : 0; return `<div class="tr">💣 弾：${it && n > 0 ? `${it.icon} ${esc(it.name)} ×${n === Infinity ? '∞' : n}` : '<span style="color:#ff6a4d">投擲物なし</span>'}</div>`; })()}
@@ -101,7 +103,7 @@
         <div class="wc-info">
           <div class="nm">${esc(d.name)}</div>
           <div class="cat">${esc(d.cat)}・${G.RARITY[d.rarity].name}</div>
-          <div class="dps"><b>${Math.round(dps)}</b><span>DPS</span>${Math.abs(dps - dps0) > dps0 * 0.005 ? `<span class="sd ${dps > dps0 ? 'up' : 'dn'}">(${dps > dps0 ? '+' : ''}${Math.round((dps / dps0 - 1) * 100)}%)</span>` : ''}</div>
+          <div class="dps"><b>${Math.round(dps)}</b><span>DPS</span>${Math.abs(dps - dps0) > dps0 * 0.005 ? `<span class="sd ${dps > dps0 ? 'up' : 'dn'}">(${dps > dps0 ? '+' : ''}${Math.round((dps / dps0 - 1) * 100)}%)</span>` : ''}</div>${wear(m)}
           ${fxLines.map((x) => `<div class="tr">${esc(x)}</div>`).join('')}
           ${(() => { const a = m.atts && m.atts.core && G.ATT_BY_ID[m.atts.core], L = a && G.Elem.BY[a.mods.el]; return L ? `<div class="tr" style="color:${L.col}" ${UI.tipAttr(a)}>${a.icon} ${esc(a.name)}（${L.name}属性）</div>` : ''; })()}
         </div>

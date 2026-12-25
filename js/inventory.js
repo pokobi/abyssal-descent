@@ -82,8 +82,10 @@
   };
   // repair kit (u_repair): +150 durability on one armour piece, dropped on it in the inventory screen (on a weapon: durability.js DU.useKit). returns the points restored, or -1 when the piece is not worn down
   IV.isKit = (it) => !!it && it.type === 'item' && !!(G.ITEM_BY_ID[it.id] && G.ITEM_BY_ID[it.id].kit);
-  // the bag tools: the repair kit and the armourer's box (on armour) and the chisel (on a weapon: chisel.js)
+  // the bag tools: the repair kit and the armourer's box (on armour), the chisel (on a weapon: chisel.js), and what mends a weapon (the
+  // repair kit again, and the gun oil: durability.js DU.useKit)
   IV.isRepairKit = (it) => IV.isKit(it) && !!G.ITEM_BY_ID[it.id].data.repair;
+  IV.isArmKit = (it) => IV.isKit(it) && !!G.ITEM_BY_ID[it.id].data.arm;
   IV.isChisel = (it) => IV.isKit(it) && !!G.ITEM_BY_ID[it.id].data.chisel;
   // the armourer's box (u_toolbox): a repair kit that mends the whole piece, with one free re-roll of it (invui.js boxOn)
   IV.isToolbox = (it) => IV.isKit(it) && !!G.ITEM_BY_ID[it.id].data.reroll;
@@ -91,7 +93,7 @@
   // one of a bag tool used up
   IV.spendKit = function (kit, from) { kit.n--; if (kit.n <= 0 && from) IV.remove(from, kit); else if (from) IV.changed(from); };
   // what the item cards say of a bag tool
-  IV.kitHint = (d) => 'インベントリで' + (d.data.chisel ? '武器へドラッグしてレアリティ+1' : d.data.reroll ? '防具へドラッグして耐久全回復＋リロール' : d.data.arm ? '防具か武器へドラッグして修理' : '防具へドラッグして修理');
+  IV.kitHint = (d) => 'インベントリで' + (d.data.chisel ? '武器へドラッグしてレアリティ+1' : d.data.reroll ? '防具へドラッグして耐久全回復＋リロール' : !d.data.repair ? `武器へドラッグして耐久+${Math.round(d.data.arm * 100)}%` : d.data.arm ? '防具か武器へドラッグして修理' : '防具へドラッグして修理');
   IV.kitGain = (kit, piece) => (IV.durFrac(piece) >= 0.995 ? 0 : Math.min(IV.kitPower(kit), IV.durMax(piece) - IV.durOf(piece)));
   IV.useKit = function (P, kit, from, piece) {
     if (!IV.isRepairKit(kit) || !piece || piece.type !== 'armor') return -1;

@@ -3667,9 +3667,8 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       gq('cord', [spool].concat(thread)), gq('brassOld', [-0.065, -0.03, 0.005].map((x) => ball(0.0026, [x, 0.0045, D / 2 - 0.004], [1, 0.5, 1])))];
   };
   // ---- the gun oil (ガンオイル): a small flat can of tin, painted once and worn to the metal at its rims, its shoulders drawn in to a collar
-  // and a long thin spout bent over, a paper label round it; its mouth at (OIL_TIP). With it a rag: a pad of linen folded over itself, one
+  // and a long thin spout bent over, a paper label round it; its mouth at the spout's end. With it a rag: a pad of linen folded over itself, one
   // corner hanging, darker where it is soaked (the rag alone, held to its own middle: ITEM.rag) ----
-  X.OIL_TIP = [0.0435, 0.0985, 0];
   const flat = (g) => g.scale(1, 1, 0.62);
   ITEM.oilcan = () => {
     const body = flat(hl([[0.0005, -0.05], [0.0265, -0.05], [0.028, -0.0485], [0.028, 0.0205], [0.0265, 0.022], [0.0005, 0.022]], 1, 1, 26));

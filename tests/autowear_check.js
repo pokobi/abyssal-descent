@@ -98,6 +98,11 @@ try {
     P.equip.feet = strong; P.recalc(); const X = IV.AW.look(P), A = X.ft(X.stats('feet', tiny)), B = X.ft(X.stats('feet', strong));
     check(!IV.better(tiny, strong, P), `a crumb of a starred kind does not cost a strong piece (it would cost ${Math.round(100 * (1 - Math.exp(A[0] + A[1] - B[0] - B[1])))}%)`);
     check(!IV.better(weak, strong, P), '... nor a piece without it'); }
+  // ---- the kinds starred are each class's own ----
+  { const D = G.save.data, as = (c) => { G.player.cls = c; return IV.stars().join(); }; P = player('soldier', []); IV.setStar('luck', true); IV.setStar('hp', true);
+    const a = as('soldier'), b = as('blade'); IV.setStar('melee', true); const c = as('blade'), d = as('soldier'), e = as('heavy');
+    check(a === 'luck,hp' && !b && c === 'melee' && d === 'luck,hp' && !e, `starred kinds stay with their class (${[a, b, c, d, e].join(' | ')})`);
+    D.armStars = ['luck']; const f = as('blade'), g = as('soldier'), h = as('blade'); check(f === 'luck' && !g && h === 'luck', `a list from before goes to the class in play alone (${[f, g, h].join(' | ')})`); }
   P = BUILDS.crit(); { const q = mk('legs', 'leather', 'rare', 'move', []), pl = mk('legs', 'plate', 'epic', 'move', []); P.equip.legs = q; P.recalc(); G.save.data.armStars = ['move']; const X = IV.AW.look(P);
     check(X.stats('legs', pl).moveSpeed < X.stats('legs', q).moveSpeed ? !IV.better(pl, q, P) : true, 'move speed starred: the weight of a piece counts against it'); }
 

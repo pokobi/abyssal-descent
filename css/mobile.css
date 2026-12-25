@@ -870,6 +870,8 @@ html.m #inv-ui .iv-wbox { height: max(45px, calc(var(--u) * 47)); padding: calc(
 html.m #inv-ui .iv-wbox::before { display: none; }
 html.m #inv-ui .iv-wbox > .iv-dur { left: 4px; right: 4px; bottom: 3px; height: 2px; }
 html.m #inv-ui .iv-wbox > .iv-dur::after { box-shadow: none; }
+html.m #inv-ui .iv-wbox > .iv-dur.iv-mend { height: 5px; }
+html.m #inv-ui .iv-wbox > .iv-kitnote { bottom: 10px; }
 html.m #inv-ui .iv-wh { flex: 1; min-width: 0; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr auto; align-items: center; gap: 0 calc(var(--u) * 5); }
 html.m #inv-ui .iv-wh kbd { display: none; } /* (they stand in their order: 武器1, 武器2, 近接) */
 html.m #inv-ui .iv-wh .wnm { grid-column: 1 / -1; min-width: 0; }

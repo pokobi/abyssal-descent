@@ -88,7 +88,7 @@ const MUTE = "try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     check(nh && Math.hypot(nh[1] - gPos[0], nh[2] - gPos[1]) < 8, 'it was set down before the guest');
     check(await h.eval(`G.game.chestOf(G.world.interactables[${nh[0]}])`) === 'Guest' && await g.eval(`G.game.chestOf(G.world.interactables[${ng[0]}])`) === '', 'the chest is the guest\'s, who sprang the ambush');
     // the guest opens it: its screen; the same key again takes all of it (chest.js, sync.js ctake / cgive)
-    const open = (pg, i) => pg.eval(`(() => { const it = G.world.interactables[${i}]; it.opened = true; it.openAnim = 0; if (G.Coop.role === 'host') it.cont = G.Inv.chestLoot(it.tier); G.game.spillChest(it); })(); 1`);
+    const open = async (pg, i) => (await pg.standAt(i)) && pg.eval(`(() => { const it = G.world.interactables[${i}]; it.opened = true; it.openAnim = 0; if (G.Coop.role === 'host') it.cont = G.Inv.chestLoot(it.tier); G.game.spillChest(it); })(); 1`);
     const items = (pg, i) => pg.eval(`(() => { const it = G.world.interactables[${i}]; return it.cont ? it.cont.items.length : -1; })()`);
     // opens chest i on page pg and takes all of it: how many things came out (-1: no screen)
     const takeOf = async (pg, i) => {

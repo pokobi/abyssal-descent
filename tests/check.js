@@ -374,8 +374,8 @@ const MAP = [
   [/^js\/coop\/(host|client|sync|fxsync)\.js$|^tests\/coop\/hits_test\.js$/, ['hits']],
   [/^js\/fboss_\w+\.js$|^js\/coop\/(host|client|fxsync)\.js$|^tests\/coop\/(fbsync|fboss_hits)_test\.js$/, ['fbsync', 'fboss_hits']],
   [/^js\/(hunt|huntup|bosses4|bosses5\w?|bosses7)\.js$|^js\/coop\/(host|client)\.js$|^tests\/coop\/hunt_hits_test\.js$/, ['hunt_hits']],
-  [/^js\/(fboss_\w+|huntup|bosses|bosses4|bosses5|bosses7)\.js$|^js\/coop\/host\.js$|^tests\/coop\/boss_through_test\.js$/, ['boss_through']], // (a guardian's swing or rush through everyone in its way: Boss.each)
-  [/^js\/(fboss_\w+|huntup|bosses\d?)\.js$|^js\/coop\/(host|client)\.js$|^tests\/coop\/boss_mark_test\.js$/, ['boss_mark']], // (its slams, shocks and marks take everyone in them: Boss.area)
+  [/^js\/(fboss_\w+|huntup|bosses|bosses4|bosses5|bosses7)\.js$|^js\/coop\/host\.js$|^tests\/coop\/(boss_through_test|bossdrill)\.js$/, ['boss_through']], // (a guardian's swing or rush through everyone in its way: Boss.each)
+  [/^js\/(fboss_\w+|huntup|bosses\d?)\.js$|^js\/coop\/(host|client)\.js$|^tests\/coop\/(boss_mark_test|bossdrill)\.js$/, ['boss_mark']], // (its slams, shocks and marks take everyone in them: Boss.area)
   [/^js\/(hunt|huntup|bosses4|bosses5\w?|bosses7)\.js$|^tests\/hunt_logic_test\.js$/, ['hunt_logic']],
   // (how high the blows go: the judge and its plinths, leaps under low roofs, the great foes and one on a floor over theirs)
   [/^js\/(huntup|hunt|fboss_sanctum|world|enemies|bosses)\.js$|^tests\/reach_test\.js$/, ['reach']],

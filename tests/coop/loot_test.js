@@ -33,7 +33,7 @@ const PORT = +process.env.COOP_PORT || 8961;
     const cl = JSON.parse(await h.eval(chestsAt));
     check(cl.length >= 2 && JSON.stringify(cl) === await g.eval(chestsAt), 'both worlds have the same chests ' + JSON.stringify(cl));
     // (as the game opens one, game.js openChest: the host rolls it there; a guest's opening asks the host for its things, sync.js ctake)
-    const openOn = (pg, i) => pg.eval(`(() => { const it = G.world.interactables[${i}]; it.opened = true; it.openAnim = 0; if (G.Coop.role === 'host' && !it.cont) it.cont = G.Inv.chestLoot(it.tier); G.game.spillChest(it); return 1; })()`);
+    const openOn = async (pg, i) => (await pg.standAt(i)) && pg.eval(`(() => { const it = G.world.interactables[${i}]; it.opened = true; it.openAnim = 0; if (G.Coop.role === 'host' && !it.cont) it.cont = G.Inv.chestLoot(it.tier); G.game.spillChest(it); return 1; })()`);
     const takeOn = async (pg, i) => { await openOn(pg, i); await pg.until('!!G.Chest.open()', 5000).catch(() => {}); return +(await pg.eval("(() => { const c = G.Chest.open() && G.Inv.openCont; if (!c) return -1; const n = c.items.length; G.Chest.takeAll(); return n - c.items.length; })()")); };
     const stateOf = (pg, i) => pg.eval(`JSON.stringify((() => { const it = G.world.interactables[${i}]; return { opened: !!it.opened, n: it.cont ? it.cont.items.length : -1, taken: !!it.taken }; })())`).then(JSON.parse);
     const fullBag = (pg) => pg.eval(`(() => { const P = G.player, IV = G.Inv, v = G.VALUABLES.find((x) => x.size[0] === 1 && x.size[1] === 1) || G.VALUABLES[0]; P.bag.items = []; for (let y = 0; y < P.bag.rows; y++) for (let x = 0; x < P.bag.cols; x++) P.bag.items.push(Object.assign(IV.make('valuable', v.id, 1), { x, y })); IV.changed(P.bag); return 1; })()`);

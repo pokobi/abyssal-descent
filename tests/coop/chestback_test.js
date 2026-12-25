@@ -47,7 +47,7 @@ const PORT = +process.env.COOP_PORT || 9987;
     const same = async (p, what) => { let x = '', y = ''; for (let t = Date.now(); Date.now() - t < 8000; await sleep(250)) { x = await L(h); y = await L(p); if (x === y) break; } check(x === y, `${what} (${x}${x === y ? '' : ' / ' + y})`); return JSON.parse(x); };
     const idOf = (p) => p.eval('G.Coop.id');
     // as the game opens one (game.js openChest), past its own word of whose it is
-    const open = (p, i) => p.eval(`(() => { const it = G.world.interactables[${i}]; if (!it || it.type !== 'chest') return 'none'; if (it.opened) return 'open'; if (G.game.mayOpen(it) !== true) return 'locked'; it.opened = true; it.openAnim = 0; if (G.Coop.role === 'host') it.cont = G.Inv.chestLoot(it.tier); it.pay = () => { window.__paid++; }; G.game.spillChest(it); return 'opened'; })()`);
+    const open = async (p, i) => (await p.standAt(i)) && p.eval(`(() => { const it = G.world.interactables[${i}]; if (!it || it.type !== 'chest') return 'none'; if (it.opened) return 'open'; if (G.game.mayOpen(it) !== true) return 'locked'; it.opened = true; it.openAnim = 0; if (G.Coop.role === 'host') it.cont = G.Inv.chestLoot(it.tier); it.pay = () => { window.__paid++; }; G.game.spillChest(it); return 'opened'; })()`);
     // (its screen up, the same key again: all of it. chest.js)
     const got = async (p) => { await sleep(1200); await p.eval('G.Chest.takeAll(); 1'); await sleep(300); return JSON.parse(await p.eval('JSON.stringify([window.__got, window.__paid])')); };
     const reload = async (p) => { await p.eval('G.game.debug = true; location.reload(); 1'); };

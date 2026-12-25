@@ -102,6 +102,17 @@ exports.launch = async function (port) {
         },
         // n more frames of the page (the game draws and reads its input once a frame: whatever was changed is seen after this)
         async frames(n) { await this.eval(`new Promise((r) => { let k = 0; const f = () => (++k >= ${n || 3} ? r(1) : requestAnimationFrame(f)); requestAnimationFrame(f); })`); },
+        // This page's player stood before the thing of number i in the world's list, in play. A chest is opened from 3.2 m at most and its
+        // screen shuts by itself 4.5 m away (invui.js UIV.tick): one opened from across the area is shut again a frame later. The side
+        // with room to stand is looked for; false when there is none.
+        async standAt(i) {
+          for (const [dx, dz] of [[0, 2], [2, 0], [-2, 0], [0, -2]]) {
+            await this.eval(`(() => { const it = G.world.interactables[${i}], P = G.player; P.pos.set(it.pos.x + ${dx}, it.pos.y - 0.4, it.pos.z + ${dz}); P.vel.set(0, 0, 0); if (G.game.state !== 'playing') { G.ui.clearScreen(); G.game.state = 'playing'; } })(); 1`);
+            await this.gameFor(0.3);
+            if (await this.eval(`(() => { const q = G.world.interactables[${i}].pos, P = G.player; return Math.hypot(P.pos.x - q.x, P.pos.z - q.z) < 3.2 && Math.abs(P.pos.y - q.y) < 1.5; })()`)) return true;
+          }
+          return false;
+        },
         // the game has run for t more seconds of its own time (frames, not the clock: a slow frame of a busy machine takes its time)
         async gameFor(t, ms) {
           const t0 = await this.eval('G.game.time');

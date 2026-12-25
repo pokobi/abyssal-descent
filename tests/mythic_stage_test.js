@@ -71,9 +71,12 @@ window.T = {
     check(pu3.n === pu3.n0, `the same mythic picked up again in the run: no second fanfare (${pu3.n0} -> ${pu3.n})`);
 
     // ---------------- held: motes on it, the HUD's own frame; every one of the 14
+    // (motes come by chance, 1.5 a second at the least - 無尽 while it is cold: one in ten times none within 1.6 s. One that has shown
+    // none yet is held on, 8 s in all)
     const held = await J(p, `const out = {};
-      for (const id of ${JSON.stringify(GUNS)}) { T.gun(id); const m0 = T.st().motes; T.step(1.6); const s = T.st(); out[id] = [s.held, s.motes - m0, s.hud]; }
-      for (const id of ${JSON.stringify(MELEE)}) { T.melee(id); const m0 = T.st().motes; T.step(1.6); const s = T.st(); out[id] = [s.held, s.motes - m0, s.hud]; }
+      const hold = (id) => { const m0 = T.st().motes; T.step(1.6); const s = T.st(); let n = s.motes - m0; for (let t = 1.6; !(n > 0) && t < 8; t += 0.4) { T.step(0.4); n = T.st().motes - m0; } out[id] = [s.held, n, s.hud]; };
+      for (const id of ${JSON.stringify(GUNS)}) { T.gun(id); hold(id); }
+      for (const id of ${JSON.stringify(MELEE)}) { T.melee(id); hold(id); }
       return out;`);
     const badHeld = Object.entries(held).filter(([id, v]) => v[0] !== id || !(v[1] > 0) || !v[2]);
     check(!badHeld.length, `all 14 held: its motes in the hand and the HUD's frame (${badHeld.length ? JSON.stringify(badHeld) : 'ok'})`);

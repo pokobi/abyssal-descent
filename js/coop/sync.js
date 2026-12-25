@@ -920,13 +920,14 @@
     if (G.Unstuck) {
       const US = G.Unstuck, st0 = US.standing;
       US.auth = () => !K.cpu && (!K.live || (K.role === 'host' && !K.boutOn()));
-      US.standing = () => (K.live ? standing().map((p) => (p.id === K.id ? { pos: P.pos, busy: GM.state === 'buff' || !!(GM.rewardPending && GM.rewardPending.got) } : { pos: p.to || p.pos, busy: !!p.bn })) : st0());
+      US.standing = () => (K.live ? standing().map((p) => (p.id === K.id ? { pos: P.pos, busy: GM.state === 'buff' || !!(GM.rewardPending && GM.rewardPending.got) || US.held() } : { pos: p.to || p.pos, busy: !!p.bn || !!p.hb })) : st0());
       US.pass = (kind) => K.go(GM.area + 1, kind);
       US.openHall = () => { hallOpen(G.world); K.send({ t: 'hall' }); };
     }
     K.handlers.at = function (m, from) {
       const rp = K.players.get(from); if (!rp) return;
       if (m.a !== undefined && m.a !== GM.area) return; // (a word from the area before, come after the host moved on: its gates are not these)
+      rp.hb = m.h | 0; // (kept back at the gates by a 秘伝の書 of its own: not one who only stands there, unstuck.js)
       const was = rp.at; if ((was || null) === (m.k || null) && (rp.bn | 0) === (m.b | 0)) return;
       rp.at = m.k; rp.bn = m.b | 0;
       if (K.role === 'host') { K.relay({ t: 'at', k: m.k, b: rp.bn, i: from, a: GM.area }, from); announce(rp, was); }
@@ -954,10 +955,11 @@
       if (mine && kinds.size > 1) h = `⚠ 行き先が分かれている<small>${[...kinds].map(kindName).join(' / ')}</small>`;
       if (gateEl._h !== h) { gateEl._h = h; gateEl.innerHTML = h; gateEl.style.display = h ? 'block' : 'none'; }
     };
+    const held = () => (G.Unstuck && G.Unstuck.held() ? 1 : 0);
     K.onFrame = function (dt) {
       // (the hall of descent has no gates: hall.js)
       if (!G.world || !GM.run || K.hall) return;
-      if (G.world !== lastWorld) { lastWorld = G.world; lastArea = null; K._owned = (G.world.interactables || []).filter((it) => it.owner !== undefined); prep(); at = null; choosing = false; for (const p of K.players.values()) { p.at = null; p.bn = 0; } }
+      if (G.world !== lastWorld) { lastWorld = G.world; lastArea = null; K._owned = (G.world.interactables || []).filter((it) => it.owner !== undefined); prep(); at = null; choosing = false; for (const p of K.players.values()) { p.at = null; p.bn = p.hb = 0; } }
       hallDoor(G.world);
       if (GM.bossEngaged) hallOpen(G.world);
       hallGate(G.world, dt);
@@ -973,10 +975,10 @@
       if (busy) want = null;
       // (a guest's word is said again every second while it stands in a gate or has just left it: lost, or come before the host was in this
       // area, the host would wait for it for good)
-      if (K.role === 'guest' && want === at && busy === choosing && (GM.areaCleared || GM.stage === 'boss') && (K._atT = (K._atT || 0) + dt) > 1) { K._atT = 0; K.send({ t: 'at', k: at, b: busy ? 1 : 0, a: GM.area }); }
+      if (K.role === 'guest' && want === at && busy === choosing && (GM.areaCleared || GM.stage === 'boss') && (K._atT = (K._atT || 0) + dt) > 1) { K._atT = 0; K.send({ t: 'at', k: at, b: busy ? 1 : 0, h: held(), a: GM.area }); }
       if (want !== at || busy !== choosing) {
         const was = at; at = want; choosing = busy; if (me) { me.at = at; me.bn = busy ? 1 : 0; }
-        K.send({ t: 'at', k: at, b: busy ? 1 : 0, a: GM.area });
+        K.send({ t: 'at', k: at, b: busy ? 1 : 0, h: held(), a: GM.area });
         if (K.role === 'host' && me) announce(me, was);
       }
       // (standing in a gate while the others are not all in it: measured, runclock.js)

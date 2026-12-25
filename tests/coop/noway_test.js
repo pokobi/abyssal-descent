@@ -30,6 +30,7 @@ const L = (n) => {
   if (n > 1) legs.push({ name: 'the shrine, the guest with every stone left at its highest', from: 12, kind: 'combat', pre: 'G.RNG.prototype.weighted = window.__wg; G.Shrine.planned = () => true; G.FoeSkill.planned = () => false; G.FoeSkill._resetPlan()', until: past(12), on: [
     { name: 'the trial begun by the host', when: (a) => a.area === 12 && a.foes > 0, do: async (c) => {
       if (!(await hot(c, 0, 'G.Shrine.st && G.Shrine.st.phase === "idle" ? 1 : 0'))) { c.fail('no shrine there'); return; }
+      await c.pages[1].until('G.Shrine.st && G.Shrine.st.offers', 15000);
       await hot(c, 1, "(() => { const A = G.abilities, P = G.player, o = G.Shrine.st.offers; o.slice(1).forEach((id, k) => { P.skills[k + 1] = A.makeSlot(id); P.skills[k + 1].lv = A.MAXLV; }); window.__off = o.length; return 1; })()");
       for (let i = 0; i < n; i++) await c.opt(i, { hold: true });
       await hot(c, 0, 'G.Shrine.begin(0, G.Shrine.me()); 1');
@@ -40,6 +41,16 @@ const L = (n) => {
       const st = JSON.parse(await hot(c, 1, "JSON.stringify((() => { const st = G.Shrine.st, P = G.player; return { ph: st.phase, as: st.as, me: G.Shrine.me(), free: st.stones.filter((s) => !s.gone && s.back && !s.hide && !s.crumble).length, max: st.offers.slice(1).every((id) => P.skills.some((k) => k && k.id === id && k.lv >= G.abilities.MAXLV)) }; })())")); c.log('     the guest: ' + JSON.stringify(st));
       if (st.ph !== 'won' || (st.as && st.as[st.me]) || !st.max || st.free < 1) c.fail('not as meant: ' + JSON.stringify(st));
       for (let i = 0; i < n; i++) await c.opt(i, { hold: false });
+    } }] });
+  // (one's own 秘伝の書 not picked up: the gate keeps that one back, for as long as it stands there. The net has to let it be - with two, the host's,
+  // which sees the guest stand in the gate)
+  legs.unshift({ name: 'kept back at the gate by a scroll not picked up', from: 8, kind: 'combat', opt: { noTome: true }, until: past(8), on: [
+    { name: 'the last player leaves it lying', when: (a) => a.area === 8, do: async (c) => { for (let i = 0; i < n - 1; i++) await c.opt(i, { noTome: false }); } },
+    { name: 'kept back', when: (a, s) => a.area === 8 && s.every((q) => q.cl) && /^gate/.test(s[n - 1].goal) && s[n - 1].dist < 7 && (n < 2 || a.here), do: async (c) => {
+      const t0 = await hot(c, 0, 'G.game.time'); await c.pages[0].until(`G.game.area !== 8 || G.game.time > ${t0} + 30`, 60000);
+      const r = JSON.parse(await hot(c, 0, 'JSON.stringify([G.game.area, G.Unstuck.done.length, Math.round((G.Unstuck.times.gate || 0) * 10) / 10])')), h = await hot(c, n - 1, 'G.Tome.pending() + "/" + G.Tome.holds');
+      c.log('     half a minute at the gate: ' + JSON.stringify(r) + ', its scrolls lying / times kept back: ' + h); if (r[0] !== 8 || r[1] || r[2] > 1 || !(parseInt(h, 10) > 0)) c.fail('not let be: ' + JSON.stringify(r) + ' ' + h);
+      await c.opt(n - 1, { noTome: false });
     } }] });
   // (the veil of the shrine stands up to the ossuary's vault: a wave come in the meantime stood on the roof, and the area never ended)
   legs.push({ name: 'a wave while the shrine\'s veil stands, under a vault', from: 12, kind: 'combat', seed: 110781255, fields: ['battlefield', 'catacombs', 'mine'], pre: 'window.__wg && (G.RNG.prototype.weighted = window.__wg); G.Shrine.planned = () => true; G.FoeSkill.planned = () => false; G.FoeSkill._resetPlan()', until: past(12), on: [

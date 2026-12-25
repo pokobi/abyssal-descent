@@ -14,7 +14,8 @@
 //  - A boon owed and its screen never up (US.FELL s): it comes up. (Each page's own; all the others are the host's in a shared game, and
 //    the guests follow it as they always do.)
 // Hooks for a shared game (coop/sync.js): US.auth () => whether this page decides, US.standing () => those who are up, as { pos, busy }
-// (busy: a choice of theirs still open), US.pass (kind) => through a gate of that kind, US.openHall () => the hall's door open for everyone.
+// (busy: a choice of theirs still open, or a 秘伝の書 of theirs still to be picked up, US.held: the gates keep them back for it, tome.js),
+// US.pass (kind) => through a gate of that kind, US.openHall () => the hall's door open for everyone.
 (function () {
   const US = (G.Unstuck = {});
   US.GATE = 10; US.FOES = 60; US.FELL = 20; US.DRY = 15;
@@ -22,7 +23,8 @@
   US.done = []; // (what was done here since the page was opened, for the tests and the report)
   const GM = () => G.game, P = () => G.player;
   US.auth = () => true;
-  US.standing = () => (P().dead ? [] : [{ pos: P().pos, busy: false }]);
+  US.held = () => !!(G.Tome && G.Tome.mustPick && G.Tome.mustPick());
+  US.standing = () => (P().dead ? [] : [{ pos: P().pos, busy: US.held() }]);
   US.pass = null; US.openHall = null;
   const T = {};
   let world = null, look = 0, sawGuardian = null, fellIn = null;

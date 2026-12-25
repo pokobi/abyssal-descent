@@ -44,6 +44,7 @@ S = game({ g: { areaCleared: true }, noExits: true }); quiet(S, 200, 'an area wi
 S = game({ g: { areaCleared: true } }); S.P.pos = at(12, 1); acts(S, 9.8, 10.3, 'enter 6 elite', 'one alone in an open gate for 10 s: through it');
 S = game({ g: { areaCleared: true } }); S.P.pos = at(12, 5); quiet(S, 200, 'before the gate, not in it: let be');
 S = game({ g: { areaCleared: true } }); S.P.pos = at(12, 1); quiet(S, 200, 'in and out of the gate: let be', (t) => { S.P.pos = Math.floor(t) % 9 === 8 ? at(12, 9) : at(12, 1); });
+S = game({ g: { areaCleared: true } }); S.P.pos = at(12, 1); S.G.Tome = { mustPick: () => true }; quiet(S, 200, 'kept back at the gate, a scroll of one\'s own still lying here: let be');
 const three = (S, L) => { S.US.standing = () => L; S.US.pass = (k) => { S.did.push('pass ' + k); S.g.areaCleared = false; }; S.US.openHall = () => { S.did.push('hall'); S.w.hallShut = false; }; };
 S = game({ g: { areaCleared: true } }); three(S, [{ pos: at(1, 1) }, { pos: at(2, 1) }, { pos: at(3, 2) }]); acts(S, 9.8, 10.3, 'pass combat', 'all three in the same gate for 10 s: through it');
 S = game({ g: { areaCleared: true } }); three(S, [{ pos: at(1, 1) }, { pos: at(2, 1) }, { pos: at(12, 1) }]); quiet(S, 200, 'one of three in another gate: waited for');

@@ -7,15 +7,15 @@
 //  3. the same of a strong foe of the elite hunt, on the floor it stands on;
 //  4. a guest's guard holds against a blow meant for the host: it is the guest's own page that takes it (what is shut out there takes no health);
 //  5. no errors on either page.
-//   COOP_PORT=9987 node tests/coop/boss_through_test.js      (ROOT=<another copy of the game>; ONLY=gate,mine: some of them; SECS=n: a look)
+//   COOP_PORT=9987 node tests/coop/boss_through_test.js [gate,mine,...,hunt: some of them]      (ROOT=<another copy of the game>)
 const path = require('path');
 const { serve, launch, sleep } = require('./cdp');
 const ROOT = process.env.ROOT ? path.resolve(process.env.ROOT) : path.resolve(__dirname, '..', '..');
-const PORT = +process.env.COOP_PORT || 9987, N = 5, E = 16, SECS = +process.env.SECS || 25;
+const PORT = +process.env.COOP_PORT || 9987, N = 5, E = 16;
 const FIELDS = ['gate', 'castle', 'mine', 'dusk', 'frozen', 'hamlet', 'battlefield'];
 (async () => {
   const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1000), t0 = Date.now();
-  const fails = [], only = (process.env.ONLY || '').split(',').filter(Boolean), want = (f) => !only.length || only.includes(f);
+  const fails = [], only = (process.argv[2] || process.env.ONLY || '').split(',').filter(Boolean), want = (f) => !only.length || only.includes(f);
   const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
   try {
     const q = '&local=1&lat=30&jit=10', room = 'T' + Math.random().toString(36).slice(2, 6).toUpperCase();
@@ -35,17 +35,8 @@ const FIELDS = ['gate', 'castle', 'mine', 'dusk', 'frozen', 'hamlet', 'battlefie
     await h.eval(`(() => { window.__blows = []; const C = G.combat, K = G.Coop, d = C.damagePlayer, n = K.net, s = n.send;
       C.damagePlayer = function (a, i) { const b = G.bosses.active, by = window.__by; window.__by = !!(b && i && i.src === 'melee' && b.parts.includes(i.attacker)); try { if (!K.swap && __by) __blows.push([0, +G.game.time.toFixed(3)]); return d.apply(this, arguments); } finally { window.__by = by; } };
       n.send = function (to, m) { if (m && m.t === 'dmg' && window.__by) __blows.push([to, +G.game.time.toFixed(3)]); return s.apply(this, arguments); }; return 1; })()`);
-    // let go for a while: it rests little, is never down, and goes for the one asked for (the other unseen)
-    const loose = async (secs, aim, near) => {
-      await h.eval(`(() => { const b = G.bosses.active; __blows.length = 0; clearInterval(window.__go); window.__aim = ${JSON.stringify(aim || '')}; window.__near = ${!!near}; b.graceT = 0; b.state = 'fight'; delete b.update;
-        window.__go = setInterval(() => { b.hp = b.maxHp; if (b.cd > 0.3) b.cd = 0.3; if (__near && !b.act && b.state === 'fight') { const to = __aim === 'guest' ? G.Coop.players.get(1).to : G.player.pos, c = G.world.arenaCenter, x = c.x - to.x, z = c.z - to.z, l = Math.hypot(x, z) || 1; if (Math.hypot(b.pos.x - to.x, b.pos.z - to.z) > 7.5) { b.pos.x = to.x + x / l * 6; b.pos.z = to.z + z / l * 6; } } G.player.smokeT = __aim === 'guest' ? 1 : 0; }, 15); return 1; })()`);
-      await sleep(secs * 1000);
-      await h.eval('clearInterval(__go); G.player.smokeT = 0; G.bosses.active.update = () => {}; 1'); await sleep(300);
-      return JSON.parse(await h.eval('JSON.stringify(__blows)'));
-    };
-    // (some moves take the ground, not the body: let go again until it has struck a few times, stood near them between its moves - the mine's keeps
-    // off, and spits)
-    const enough = async (aim) => { let L = []; for (let i = 0; i < 4 && L.length < 6; i++) L = L.concat(await loose(SECS, aim, i > 0)); return L; };
+    // (each of its moves in turn, until it has struck often enough: bossdrill.js)
+    const drill = require('./bossdrill')(h);
     const of = (L, id) => L.filter((x) => x[0] === id).map((x) => x[1]);
     // (a blow on the one with none on the other within a step or two of it: where each page has the other a little later)
     const lone = (A, B) => A.filter((t) => !B.some((u) => Math.abs(u - t) < 0.12)).length;
@@ -77,14 +68,13 @@ const FIELDS = ['gate', 'castle', 'mine', 'dusk', 'frozen', 'hamlet', 'battlefie
     for (const f of FIELDS) {
       if (!want(f)) continue;
       await put(f); for (const pg of [h, g]) await spot(pg); await sleep(500);
-      together(f, await enough());
+      together(f, await drill(f, '', 8));
       if (f !== 'gate' && f !== 'mine') continue;
       // (at the guest: the host is looked at as its turn ends)
-      together(f + ', at the guest', await enough('guest'));
+      together(f + ', at the guest', await drill(f + ', at the guest', 'guest', 8));
       for (const [far, near, id] of [[g, h, 1], [h, g, 0]]) {
         await spot(far, '3'); await spot(near, 'w.arenaD - 6'); await h.eval('(() => { const b = G.bosses.active; b.pos.z = G.world.arenaD - 10; return 1; })()'); await sleep(500);
-        let L = []; for (let i = 0; i < 4 && of(L, 1 - id).length < 2; i++) L = L.concat(await loose(10, id ? '' : 'guest', i > 0));
-        const a = of(L, 1 - id), c = of(L, id);
+        const L = await drill(`${f}, the ${id ? 'guest' : 'host'} far off`, id ? '' : 'guest', 3), a = of(L, 1 - id), c = of(L, id);
         check(a.length >= 1 && c.length <= a.length * 0.34, `${f}: the ${id ? 'guest' : 'host'} at the far end of the hall (${c.length} blows, the one it goes for ${a.length})`);
       }
     }
@@ -93,9 +83,9 @@ const FIELDS = ['gate', 'castle', 'mine', 'dusk', 'frozen', 'hamlet', 'battlefie
     if (want('gate')) {
       await put('gate'); for (const pg of [h, g]) await spot(pg); await sleep(500);
       await g.eval('window.__raw = 1; G.game.dev = null; window.__took = 0; { const d = G.combat.damagePlayer; G.combat.damagePlayer = function () { const p0 = G.player.hp, r = d.apply(this, arguments); __took += Math.max(0, p0 - G.player.hp); G.player.hp = G.player.stats.maxHp; return r; }; } window.__inv = setInterval(() => { G.player.invulnT = 0.5; }, 10); 1');
-      const L = await loose(12); const shut = await g.eval('__took');
+      const L = await drill('gate, shut out', '', 6); await sleep(600); const shut = await g.eval('__took');
       await g.eval('clearInterval(__inv); G.player.invulnT = 0; 1'); await sleep(600);
-      const L2 = await loose(12), open = await g.eval('__took');
+      const L2 = await drill('gate, let through', '', 6); await sleep(600); const open = await g.eval('__took');
       check(of(L, 1).length >= 1 && shut === 0 && of(L2, 1).length >= 1 && open > 0, `what the guest's page shuts out takes no health (${of(L, 1).length} blows sent, ${shut} taken; then ${of(L2, 1).length} sent, ${Math.round(open)} taken)`);
       await g.eval('window.__raw = 0; G.game.dev = { god: true, speed: 1 }; 1');
     }
@@ -115,8 +105,8 @@ const FIELDS = ['gate', 'castle', 'mine', 'dusk', 'frozen', 'hamlet', 'battlefie
         await h.eval(`(() => { const BS = G.bosses; BS.clear(); const b = BS.start('${id}', ${E}, G.world); b.pos.set(${S.x}, ${S.y}, ${S.z}); b.root.position.copy(b.pos); b.hu.awake = true; b.update = () => {}; return 1; })()`);
         await g.until(`!!G.bosses.active && G.bosses.active.def.id === '${id}'`, 20000);
         for (const pg of [h, g]) await pg.eval(`__at = [${S.x + 3}, ${S.y + 0.05}, ${S.z}]; 1`); await sleep(500);
-        together(`${id}, a strong foe on a floor at ${S.y.toFixed(1)}`, await enough());
-        together(`${id}, at the guest`, await enough('guest'));
+        together(`${id}, a strong foe on a floor at ${S.y.toFixed(1)}`, await drill(id, '', 16));
+        together(`${id}, at the guest`, await drill(id + ', at the guest', 'guest', 16));
       }
     }
     check(!h.errs.length, 'no errors on the host ' + h.errs.slice(0, 2).join(' | ').slice(0, 400));

@@ -114,6 +114,7 @@ const KEEP = "clearInterval(window.__keep); window.__keep = setInterval(() => { 
     await h.eval(clear);
     const ci = await a.eval("G.world.interactables.findIndex((x) => x.type === 'chest' && !x.opened)");
     if (ci >= 0) {
+      await a.standAt(ci);
       await a.eval(`(() => { const K = G.Coop, f = K.handlers.cgive; K.handlers.cgive = function () { const r = f.apply(this, arguments); K.handlers.cgive = f; window.__in = G.Chest.open() ? G.Inv.openCont.items.length : -1; window.__cut(); return r; }; const it = G.world.interactables[${ci}]; it.opened = true; it.openAnim = 0; G.game.spillChest(it); })(); 1`);
       await sleep(900);
       const inn = await a.eval('window.__in'), left = () => h.eval(`G.world.interactables[${ci}].cont ? G.world.interactables[${ci}].cont.items.length : -1`), n4 = await left();

@@ -47,12 +47,14 @@ const PORT = +process.env.COOP_PORT || 9801;
     const ci = await a.eval('G.world.interactables.findIndex((x) => x.type === "chest")');
     // (its screen, then the same key again: all of it to the one who opened it, chest.js / sync.js ctake)
     const take = (p) => p.eval("(() => { const c = G.Chest.open() && G.Inv.openCont; if (!c) return -1; const n = c.items.length; G.Chest.takeAll(); return n - c.items.length; })()");
+    await a.standAt(ci);
     await a.eval(`(() => { const it = G.world.interactables[${ci}]; it.opened = true; it.openAnim = 0; G.game.spillChest(it); })(); 1`);
     await a.until('!!G.Chest.open()', 4000).catch(() => {});
     const an = +(await take(a));
     await sleep(700);
     check(await b.eval(`G.world.interactables[${ci}].opened === true`), 'a chest opened by one guest is open for the other');
     check(an > 0, `its things are the one's who opened it (${an})`);
+    await b.standAt(ci);
     await b.eval(`(() => { const it = G.world.interactables[${ci}]; G.game.spillChest(it); })(); 1`);
     await sleep(800);
     check(+(await take(b)) <= 0 && await b.eval(`(G.world.interactables[${ci}].cont || { items: [] }).items.length === 0`), 'the other finds it empty: nothing comes twice');

@@ -588,8 +588,9 @@
         const k = sm(c01((a.t - W) / SW)), ang = lerp(0.75, -0.85, k) * dir;
         Object.assign(s, { bh: -0.45 + fy * BU, bp: 0.16, br: -0.08 * dir * (k * 2 - 1), byw: lerp(0.3, -0.35, k) * dir, nk: 0.55 - fy * NU, nyw: ang, hp: 0.4, hr: lerp(0.25, -0.3, k) * dir, tc: 1.6, tb: 0.15, ear: 0.5, ffz: 0.4, hfz: -0.2 });
         this.pr = 26;
-        if (!a.hitP && a.t < W + SW + 0.06 && this.swung(a, this.J.head.localToWorld(V(0, -1.6, 0.9)), this.J.head.localToWorld(V(0, -1.5, 3.3)), 1.9) && this.swept(a, 0.55)) { // (the tusks, both of them; they take 0.15 s to go by, and the heavy one's low jump lasts it)
-          a.hitP = true; const P = Pl(), f = this.fwd(); this.hit(DM.sweep, 'melee', this.pos.clone()); P.vel.x += -f.z * 10 * dir; P.vel.z += f.x * 10 * dir; P.vel.y = Math.max(P.vel.y, 4); }
+        const g = this.J.head.localToWorld(V(0, -1.6, 0.9)), tp = this.J.head.localToWorld(V(0, -1.5, 3.3));
+        this.each(a, 0, { hitP: false, _sw: null }, () => { if (!a.hitP && a.t < W + SW + 0.06 && this.swung(a, g, tp, 1.9) && this.swept(a, 0.55)) { // (the tusks, both of them; they take 0.15 s to go by, and the heavy one's low jump lasts it)
+          a.hitP = true; const P = Pl(), f = this.fwd(); this.hit(DM.sweep, 'melee', this.pos.clone()); P.vel.x += -f.z * 10 * dir; P.vel.z += f.x * 10 * dir; P.vel.y = Math.max(P.vel.y, 4); } });
         if (!a.done && k > 0.45) {
           a.done = true;
           const f = this.fwd();
@@ -614,9 +615,9 @@
         Object.assign(s, { bh: lerp(-0.5, 0.35, k) - 0.35 * k2, bz: lerp(-0.5, 0.9, k) - 0.9 * k2, bp: lerp(0.2, -0.28, k) + 0.28 * k2, nk: lerp(0.7, -0.35, k) + 0.5 * k2, hp: lerp(0.45, -0.5, k) + 0.6 * k2, tc: lerp(1.8, 0.4, k), tb: lerp(0.35, -0.6, k), jaw: 0.3 * k, ear: 0.6, ffz: 0.3 + 0.6 * k, hfz: -0.2, tail: 0.3 });
         this.pr = a.t < W + TH ? 22 : 7;
         if (!a.done && k > 0.6) {
-          a.done = true; const P = Pl(), v = P.pos.clone().sub(a.from).setY(0), along = v.dot(a.dir), side = Math.abs(v.x * a.dir.z - v.z * a.dir.x);
+          a.done = true; const P = Pl();
           G.sfx.whoosh(0.5, 0.9); G.sfx.monster(this.pos, 'roar', 0.55, 0.6); Pl().addShake(0.25);
-          if (along > 0 && along < 10 && side < 1.8 && P.pos.y < 3.6) { this.hit(DM.gore, 'melee', this.pos.clone()); P.vel.addScaledVector(a.dir, 7); P.vel.y = Math.max(P.vel.y, 9); }
+          this.each(a, 0, {}, () => { const v = P.pos.clone().sub(a.from).setY(0), along = v.dot(a.dir), side = Math.abs(v.x * a.dir.z - v.z * a.dir.x); if (along > 0 && along < 10 && side < 1.8 && P.pos.y < 3.6) { this.hit(DM.gore, 'melee', this.pos.clone()); P.vel.addScaledVector(a.dir, 7); P.vel.y = Math.max(P.vel.y, 9); } });
           G.fx.dust(this.pos.clone().addScaledVector(a.dir, 6).setY(0.3), UP, 0xd8e8f0, 8);
         }
         return a.t > W + TH + 0.65;
@@ -733,9 +734,9 @@
           this.mv = 1; this.run = 1; this.walk += dt * SP * 0.5 / 3.6;
           Object.assign(s, { bh: -0.25, bp: 0.14, nk: 0.55, hp: 0.25, tc: 1.9, tb: 0.45, ear: 1, tail: 0.6 });
           this.pr = 8;
-          const P = Pl(), v = P.pos.clone().sub(this.pos).setY(0), al = v.dot(a.dir), sd = Math.abs(v.x * a.dir.z - v.z * a.dir.x);
+          this.each(a, 0, { hitP: false }, () => { const P = Pl(), v = P.pos.clone().sub(this.pos).setY(0), al = v.dot(a.dir), sd = Math.abs(v.x * a.dir.z - v.z * a.dir.x);
           if (!a.hitP && al > -1 && al < 6.5 && (P.pos.x - a.from.x) * a.dir.x + (P.pos.z - a.from.z) * a.dir.z < a.L + 3.4 && sd < 2.4 && P.pos.y < 3.3) { // (not past the lane's end)
-            a.hitP = true; this.hit(DM.charge, 'melee', this.pos.clone()); const sg = (v.x * a.dir.z - v.z * a.dir.x) > 0 ? 1 : -1; P.vel.x += a.dir.z * 11 * sg + a.dir.x * 8; P.vel.z += -a.dir.x * 11 * sg + a.dir.z * 8; P.vel.y = Math.max(P.vel.y, 6); }
+            a.hitP = true; this.hit(DM.charge, 'melee', this.pos.clone()); const sg = (v.x * a.dir.z - v.z * a.dir.x) > 0 ? 1 : -1; P.vel.x += a.dir.z * 11 * sg + a.dir.x * 8; P.vel.z += -a.dir.x * 11 * sg + a.dir.z * 8; P.vel.y = Math.max(P.vel.y, 6); } });
           if (Math.random() < dt * 10) G.fx.dust(this.pos.clone().setY(0.2), UP, 0xd8e8f0, 3);
           if (blocked || a.held > 0.12 || hd(this.pos, a.from) >= a.L - 0.05) {
             a.stop = a.t;

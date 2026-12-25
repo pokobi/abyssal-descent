@@ -374,7 +374,7 @@
             this.pr = 34;
           }
           if (a.sw !== i) { a.sw = i; a._sw = null; a.hitP = false; }
-          if (!a.hitP && a.t < t0 + SW + 0.06 && this.swung(a, this.J.scy.getWorldPosition(V()), this.bladeW(), 1.2) && !Pp.crouching && this.swept(a, 2.2)) { a.hitP = true; const f = this.fwd(); this.hit(DM.reap * (i ? 0.85 : 1), 'melee', this.pos.clone()); Pp.vel.x += -f.z * 9 * dir; Pp.vel.z += f.x * 9 * dir; Pp.vel.y = Math.max(Pp.vel.y, 3); }
+          const g = this.J.scy.getWorldPosition(V()), tp = this.bladeW(); if (a.t < t0 + SW + 0.06) this.each(a, i, { hitP: false, _sw: null }, () => { if (!a.hitP && this.swung(a, g, tp, 1.2) && !Pp.crouching && this.swept(a, 2.2)) { a.hitP = true; const f = this.fwd(); this.hit(DM.reap * (i ? 0.85 : 1), 'melee', this.pos.clone()); Pp.vel.x += -f.z * 9 * dir; Pp.vel.z += f.x * 9 * dir; Pp.vel.y = Math.max(Pp.vel.y, 3); } });
           if (!a['d' + i] && k > 0.5) {
             a['d' + i] = true;
             const f = this.fwd();
@@ -559,8 +559,8 @@
         if (left > 0.4) this.groundMove(dx / left, dz / left, Math.min(15, left / Math.max(dt, 1e-3)), dt, this.S.radius);
         L.d = (L.d || 0) + 15 * dt; if (L.d > 2.4) { L.d = 0; this.fireAt(this.pos, 1.8, 4.5); }
         if (Math.random() < dt * 12) G.fx.dust(this.pos.clone().setY(0.15), V(0, 1, 0), 0x3a2a1a, 2);
-        const al = ((Pp.pos.x - this.pos.x) * dx + (Pp.pos.z - this.pos.z) * dz) / (left || 1), lat = Math.abs((Pp.pos.x - this.pos.x) * dz - (Pp.pos.z - this.pos.z) * dx) / (left || 1);
-        if (!L.hitP && al > -1.2 && al < 2.4 && lat < 2 && Pp.pos.y < 3.3) { L.hitP = true; this.hit(DM.blaze, 'melee', this.pos.clone()); Pp.vel.x += -dz / (left || 1) * 8; Pp.vel.z += dx / (left || 1) * 8; Pp.vel.y = Math.max(Pp.vel.y, 4); }
+        this.each(L, 0, { hitP: false }, () => { const al = ((Pp.pos.x - this.pos.x) * dx + (Pp.pos.z - this.pos.z) * dz) / (left || 1), lat = Math.abs((Pp.pos.x - this.pos.x) * dz - (Pp.pos.z - this.pos.z) * dx) / (left || 1);
+        if (!L.hitP && al > -1.2 && al < 2.4 && lat < 2 && Pp.pos.y < 3.3) { L.hitP = true; this.hit(DM.blaze, 'melee', this.pos.clone()); Pp.vel.x += -dz / (left || 1) * 8; Pp.vel.z += dx / (left || 1) * 8; Pp.vel.y = Math.max(Pp.vel.y, 4); } });
         if (left <= 0.5 || L.t > hold + 2.4) {
           G.fx.endTeleLine && G.fx.endTeleLine(L.tele); G.fx.fireBurst && G.fx.fireBurst(this.pos.clone().setY(0.5), 1.8);
           a.step++; if (a.step >= LEGS) a.endT = a.t; else a.L = lay();

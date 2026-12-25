@@ -9,8 +9,8 @@
 //   calling a friend: { t: 'call', n, v, s } - a small notice there; taking it goes to the caller.
 //   What goes out: the name, the code (the address itself), and the state of play (where: the hall / a run / elsewhere, the difficulty,
 //   the area, how many are together, full, the rule of the door). Nothing else of the player, and nothing at all to an unknown code.
-// The rule of the door (who may come into your hall or run): 'open' every friend / 'ask' asked first / 'closed' nobody. A friend of a friend
-// who is with you (sent on to you by them, core.js) is held to the same rule.
+// The rule of the door (who may come into your hall or run): 'open' every friend / 'ask' asked first / 'closed' nobody - but a friend you call
+// over yourself, for two minutes (letIn). A friend of a friend who is with you (sent on to you by them, core.js) is held to the same rule.
 // How often: a friend is asked after every 8 s while this screen is open, 20 s while you stand in the hall, 60 s in a run; 4 lines at most
 // at once; 30 friends at most; a line gets 6 s to answer.
 (function () {
@@ -89,6 +89,18 @@
     if (G.Guide && G.Guide.closed && G.Guide.closed()) s.g = 1;
     return s;
   };
+  // One called over with the door shut may come in all the same, for two minutes from the last call: that one only, known by its station as
+  // any friend is (F.admit). Over sooner with the run it was called to and with the room, and at any word on the door (F.setPolicy). Called
+  // from the hall: the run begun and the room opened since are what it was called to. (In another's room it is that one's door that counts)
+  const LET = 120000, lets = new Map(); // c -> { t: when called, run: the run's number, end: over already then, room: its line }
+  const letIn = (c) => {
+    const p = lets.get(c); if (!p) return false;
+    const run = K.runId(), room = K.role === 'host' ? K.net : null, over = !!run && !!G.game.run._timeEnd;
+    if (performance.now() - p.t >= LET || (p.run && p.run !== run) || (p.room && p.room !== room) || (over && !p.end)) { lets.delete(c); return false; }
+    p.run = run; p.room = room; return true;
+  };
+  // (what is said of the door to one called over: open, or its page would show no way in)
+  const stateTo = (c) => { const s = myState(); if (s.pol === 'closed' && letIn(c)) s.pol = 'open'; return s; };
   // a state from the other side, kept only in its plain parts
   const takeState = (s) => {
     if (!s || typeof s !== 'object') return null;
@@ -134,7 +146,7 @@
     const tm = setTimeout(() => end('none'), Q_WAIT);
     // (r0: which request of ours this line asks for)
     let me = null, r0 = 0;
-    l.onopen = () => { const ee = entry(c); if (!ee) { end(); return; } const m = { t: 'q', n: F.name(), v: K.ver(), bt: K.bt(), rel: ee.st === 'ok' ? 'ok' : 'out' }; if (ee.st === 'ok') { m.s = myState(); me = introTo(c); if (me) m.me = me.m; } else m.r = r0 = +ee.at || 0; l.send(m); };
+    l.onopen = () => { const ee = entry(c); if (!ee) { end(); return; } const m = { t: 'q', n: F.name(), v: K.ver(), bt: K.bt(), rel: ee.st === 'ok' ? 'ok' : 'out' }; if (ee.st === 'ok') { m.s = stateTo(c); me = introTo(c); if (me) m.me = me.m; } else m.r = r0 = +ee.at || 0; l.send(m); };
     l.ondata = (m) => {
       if (!m || done) return;
       clearTimeout(tm);
@@ -211,7 +223,7 @@
         if (e.st === 'out') { e.st = 'ok'; befriend(c); say(`👥 ${nameOf(m.n)} とフレンドになった`, 'good'); K.notice('ok'); }
         if (m.rel !== 'ok' && m.rel !== 'out') { reply({ t: 'x' }); return; }
         e.n = nameOf(m.n); save(); heard(c, m); repaint();
-        const r = { t: 'st', n: F.name(), v: K.ver(), bt: K.bt(), s: myState() }, me = introTo(c);
+        const r = { t: 'st', n: F.name(), v: K.ver(), bt: K.bt(), s: stateTo(c) }, me = introTo(c);
         if (me) { r.me = me.m; K.FriendRec.sent(c, me.k); }
         reply(r);
         return;
@@ -222,7 +234,7 @@
         called.set(c, performance.now());
         note({ key: 'call' + c, icon: '🔔', text: `${esc(e.n)} から招待`, sub: stateText(pres.get(c)), acts: [['参加する', () => F.join(c)], ['あとで', null]], t: 30000 });
         K.notice('come'); repaint();
-        reply({ t: 'st', n: F.name(), v: K.ver(), bt: K.bt(), s: myState() });
+        reply({ t: 'st', n: F.name(), v: K.ver(), bt: K.bt(), s: stateTo(c) });
       }
     };
     setTimeout(() => { try { l.close(); } catch (e) { /* gone */ } }, 10000);
@@ -255,21 +267,22 @@
   F.remove = function (c, block) {
     // (a request turned down: remembered, its page goes on asking until it has heard so)
     const e = entry(c); if (e && e.st === 'in' && !block) R().no = [{ c, r: +e.r || 0, t: Date.now() }].concat(R().no.filter((x) => x.c !== c)).slice(0, 50);
-    R().list = R().list.filter((x) => x.c !== c); pres.delete(c);
+    R().list = R().list.filter((x) => x.c !== c); pres.delete(c); lets.delete(c);
     if (block && !R().block.includes(c)) R().block.push(c);
     save(); unnote('req' + c); repaint();
   };
-  F.setPolicy = function (p) { if (/^(open|ask|closed)$/.test(p)) { R().pol = p; save(); repaint(); } };
+  F.setPolicy = function (p) { if (/^(open|ask|closed)$/.test(p)) { R().pol = p; lets.clear(); save(); repaint(); } };
   // a friend called over: a small notice on its screen
   const callT = new Map();
   F.call = function (c) {
     const e = entry(c); if (!e || e.st !== 'ok') return;
     if (performance.now() - (callT.get(c) || -1e9) < 15000) { say('🔔 招待したばかり'); return; }
     callT.set(c, performance.now());
+    if (R().pol === 'closed' && K.role !== 'guest') lets.set(c, { t: performance.now(), run: K.runId(), end: !!(G.game.run && G.game.run._timeEnd), room: K.role === 'host' ? K.net : null });
     const l = N().connect(c, 'f');
-    l.onopen = () => l.send({ t: 'call', n: F.name(), v: K.ver(), bt: K.bt(), s: myState() });
-    l.ondata = (m) => { if (m && m.t === 'st') { heard(c, m); say(`🔔 ${e.n} を招待した`, 'good'); } else if (m && m.t === 'x') say('🔔 招待できなかった'); try { l.close(); } catch (e2) { /* gone */ } repaint(); };
-    l.onclose = () => { if (l.na) { const p = pres.get(c) || {}; p.on = false; pres.set(c, p); say(`🔔 ${e.n} は今ゲームを開いていない`); repaint(); } };
+    l.onopen = () => l.send({ t: 'call', n: F.name(), v: K.ver(), bt: K.bt(), s: stateTo(c) });
+    l.ondata = (m) => { if (m && m.t === 'st') { heard(c, m); say(`🔔 ${e.n} を招待した${letIn(c) ? '・2分間だけ参加可' : ''}`, 'good'); } else if (m && m.t === 'x') { lets.delete(c); say('🔔 招待できなかった'); } try { l.close(); } catch (e2) { /* gone */ } repaint(); };
+    l.onclose = () => { if (l.na) { const p = pres.get(c) || {}; p.on = false; pres.set(c, p); lets.delete(c); say(`🔔 ${e.n} は今ゲームを開いていない`); repaint(); } };
     sfx('select');
   };
   // to a friend: into its hall, or its run under way. Leaving where you are is asked first
@@ -319,7 +332,7 @@
     if (G.Guide && G.Guide.closed && G.Guide.closed() && !(performance.now() - (callT.get(c) || -1e9) < 120000)) return { no: 'guide' };
     if (e && e.st === 'ok' && typeof k.n === 'string') { e.n = nameOf(k.n); save(); }
     const pol = R().pol;
-    if (pol === 'closed') return { no: 'closed' };
+    if (pol === 'closed' && !letIn(c)) return { no: 'closed' };
     if (pol === 'ask' && !(okUntil[c] > performance.now())) {
       return new Promise((ok) => {
         let done = false;
@@ -617,7 +630,7 @@
       b.onclick = () => { sfx('open'); F.open(() => G.ui.pause()); };
     };
     N().onstate = () => repaint();
-    setInterval(() => { try { poll(); met(); reclaim(); } catch (e) { console.error(e); } }, 1000);
+    setInterval(() => { try { for (const c of [...lets.keys()]) letIn(c); poll(); met(); reclaim(); } catch (e) { console.error(e); } }, 1000);
   };
   F.boot = function () { K.station(); };
 })();

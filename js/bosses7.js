@@ -348,12 +348,14 @@
       const blocked = this.dash(a.dir.x, a.dir.z, step / Math.max(dt, 1e-4), dt);
       a.go += step;
       this.trail(dt, 0.02, 0xc0c8ff);
-      if (!a.hit && segDist(P.pos, a.prev, this.pos) < 1.35 && P.pos.y < 2.6) {
+      const p0 = a.prev.clone();
+      this.each(a, a.k, { hit: false }, () => {
+        if (a.hit || !(segDist(P.pos, p0, this.pos) < 1.35 && P.pos.y < 2.6)) return;
         a.hit = true; this.hit(22, 'melee', this.pos.clone());
         const side = V(-a.dir.z, 0, a.dir.x); if (side.dot(P.pos.clone().sub(this.pos)) < 0) side.negate();
         P.vel.addScaledVector(side, 9); P.vel.y = Math.max(P.vel.y, 4);
         G.fx.blood(P.chestPos(), a.dir.clone(), 0x8a0a0a, 6);
-      }
+      });
       a.prev.copy(this.pos);
       if (a.go >= a.len - 0.01 || blocked) {
         G.fx.endTeleLine(a.lane); a.lane = null;
@@ -466,7 +468,7 @@
         const step = Math.min(44 * dt * this.rate(), x.len - x.go);
         x.go += step; x.pos.addScaledVector(x.dir, step);
         if (x.self) { this.pos.copy(x.pos); this.pose = 'slash'; this.trail(dt, 0.025, 0xc0c8ff); } else { x.o.position.copy(x.pos); if (Math.random() < 0.6) G.fx.smoke(x.pos.clone().setY(1), 1, 0.6, 0x2a1050, 0.3, 0.4); }
-        if (!x.hit && segDist(P.pos, x.prev, x.pos) < 1.3 && P.pos.y < 2.6) { x.hit = true; this.hit(x.self ? 22 : 16, 'melee', x.pos.clone()); P.vel.y = Math.max(P.vel.y, 3); }
+        const p0 = x.prev.clone(); this.each(x, 0, { hit: false }, () => { if (!x.hit && segDist(P.pos, p0, x.pos) < 1.3 && P.pos.y < 2.6) { x.hit = true; this.hit(x.self ? 22 : 16, 'melee', x.pos.clone()); P.vel.y = Math.max(P.vel.y, 3); } });
         x.prev.copy(x.pos);
         if (x.go >= x.len - 0.01) {
           x.st = 'done'; G.fx.endTeleLine(x.lane);
@@ -772,7 +774,7 @@
       a.go += step;
       this.trail(dt, 0.04, 0xff8040);
       if (Math.random() < 0.8) G.fx.sparks(this.pos.clone().setY(0.1), V(-a.dir.x, 0.6, -a.dir.z), 2, 0xffd080, 6);
-      if (!a.hit && segDist(P.pos, a.prev, this.pos) < 1.1 && P.pos.y < 2.2) { a.hit = true; this.hit(18, 'melee', this.pos.clone()); P.vel.addScaledVector(a.dir, 10); P.vel.y = Math.max(P.vel.y, 4); G.sfx.meleeHit(true, 'blade', false); }
+      const p0 = a.prev.clone(); this.each(a, a.k, { hit: false }, () => { if (!a.hit && segDist(P.pos, p0, this.pos) < 1.1 && P.pos.y < 2.2) { a.hit = true; this.hit(18, 'melee', this.pos.clone()); P.vel.addScaledVector(a.dir, 10); P.vel.y = Math.max(P.vel.y, 4); G.sfx.meleeHit(true, 'blade', false); } });
       a.prev.copy(this.pos);
       if (blocked || a.go > a.len + 1.5) {
         G.fx.endTeleLine(a.lane); a.lane = null;
@@ -809,13 +811,13 @@
     if (a.t < TW) { this.pose = 'spin'; this.yaw += dt * a.t * 40; if (!a.tele) a.tele = G.fx.telegraph(this.pos.clone().setY(0), R, TW, 0xff6020); G.fx.teleMove(a.tele, this.pos.clone().setY(0)); if (!a.s0) { a.s0 = true; G.sfx.mech('boltBack', 0, 1.2); } return false; }
     if (a.t < TW + dur) {
       this.pose = 'spin'; this.yaw += dt * 22;
-      const to = P.pos.clone().sub(this.pos); to.y = 0; const d = to.length();
+      const at = this.pos.clone(), to = P.pos.clone().sub(at); to.y = 0; const d = to.length();
       if (d > 0.5) this.dash(to.x / d, to.z / d, this.phase > 1 ? 5.6 : 4.6, dt);
       if (!a.ring) { a.ring = new THREE.Mesh(new THREE.RingGeometry(R - 0.12, R, 40), addM(0xffa040, 0.55)); a.ring.rotation.x = -Math.PI / 2; this.keep(a.ring); }
       a.ring.position.set(this.pos.x, 0.08, this.pos.z);
       if (Math.random() < 0.9) { const an = Math.random() * Math.PI * 2; G.fx.sparks(V(this.pos.x + Math.cos(an) * R * 0.8, 1.2, this.pos.z + Math.sin(an) * R * 0.8), V(Math.cos(an), 0.2, Math.sin(an)), 2, 0xffe0a0, 7); }
       a.tick = (a.tick || 0) - dt;
-      if (a.tick <= 0) { a.tick = 0.3; G.sfx.swing(false, 'blade'); if (d < R && P.pos.y < 1.8) { this.hit(9, 'melee', this.pos.clone()); const k = flat(P.pos.clone().sub(this.pos)); P.vel.addScaledVector(k, 6); } }
+      if (a.tick <= 0) { a.tick = 0.3; G.sfx.swing(false, 'blade'); this.each(a, 0, {}, () => { if (P.pos.clone().sub(at).setY(0).length() < R && P.pos.y < 1.8) { this.hit(9, 'melee', this.pos.clone()); const k = flat(P.pos.clone().sub(this.pos)); P.vel.addScaledVector(k, 6); } }); }
       return false;
     }
     if (a.ring) { if (a.ring.parent) a.ring.parent.remove(a.ring); a.ring = null; }

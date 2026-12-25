@@ -276,7 +276,7 @@
       FX().teleMove(s.tele, this.pos.clone().setY(0)); // (moved off a wall or a floor's edge as it came: the blow lands round it)
     } else if (s.ph === 'tele') {
       s.ph = 'hit'; s.t = a.t; if (this.pose) this.pose.hit = 1;
-      boom(this.pos, r, col, () => { if (hd(P.pos, this.pos) < r && P.pos.y < Math.min(3, BS.blastTop(r))) { this.hurtPlayer(a.dmg || 24, 'melee', this.pos.clone(), a.elem); const kd = P.pos.clone().sub(this.pos).setY(0).normalize(); P.vel.addScaledVector(kd, 9); P.vel.y = Math.max(P.vel.y, 4); } });
+      boom(this.pos, r, col, () => { this.each(a, 0, {}, () => { if (hd(P.pos, this.pos) < r && P.pos.y < Math.min(3, BS.blastTop(r))) { this.hurtPlayer(a.dmg || 24, 'melee', this.pos.clone(), a.elem); const kd = P.pos.clone().sub(this.pos).setY(0).normalize(); P.vel.addScaledVector(kd, 9); P.vel.y = Math.max(P.vel.y, 4); } }); });
     } else if (s.ph === 'hit' && el > 0.25) {
       s.i++; if (this.pose) this.pose.hit = 0;
       if (s.i >= hits) { this.root.visible = true; return true; }

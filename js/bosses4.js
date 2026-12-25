@@ -457,22 +457,25 @@
     // the blow it is swinging, looked at as it is drawn: whether it has gone through you since the last step (what goes by under your feet or
     // over your head does not)
     strike() {
-      const B = this.blow, a = B.a, P = Pl();
-      if (this.act !== a) { this.blow = null; return; }
-      const q = this.root.scale.x, d = this.playerDistH();
+      const B = this.blow;
+      if (this.act !== B.a) { this.blow = null; return; }
+      this.each(B, 0, { hit: false, o: null }, () => this.through(B));
+      if (this.pose.hit >= 1) this.blow = null;
+    }
+    through(B) {
+      const a = B.a, P = Pl(), q = this.root.scale.x, d = this.playerDistH();
       const land = () => { B.hit = true; this.hit(a.dmg, 'melee', this.pos.clone(), a.elem); P.vel.addScaledVector(V(Math.sin(this.yaw), 0, Math.cos(this.yaw)), a.knock || 8); P.vel.y = Math.max(P.vel.y, 3); };
       if (!B.hit) this.J.edge((g, t, thick, i) => {
         if (q > 0.75) { g.y = Math.min(g.y, 1.6); t.y = Math.min(t.y, 1.6); } // (at its full size, four times as tall as you, all of it goes by over you: taken as coming down to you)
         const w = thick * q, l = Math.hypot(g.x - this.pos.x, g.z - this.pos.z);
         if (!i) { B.in = l; B.near = Math.max(BS.radiusOf(this), l) + 0.35; B.top = g.y; } else B.near = Math.max(B.near, Math.min(l + 0.4, B.in + 0.8));
-        const by = this.swung(B.o[i] || (B.o[i] = {}), g, t, w + 0.4); if (B.hit || !by) return;
+        const o = B.o || (B.o = []), by = this.swung(o[i] || (o[i] = {}), g, t, w + 0.4); if (B.hit || !by) return;
         const dx = t.x - g.x, dz = t.z - g.z, k = U.clamp(((P.pos.x - g.x) * dx + (P.pos.z - g.z) * dz) / (dx * dx + dz * dz || 1), 0, 1);
         if (P.pos.y > g.y + (t.y - g.y) * k + w) return;
         land();
       });
       // (one right up against it, inside its arm or under its throat, and it with no room to step back: its own chest comes with the blow)
       if (!B.hit && this.pose.hit > 0.35 && d < B.near && P.pos.y < B.top && P.pos.y > -1.4 && (d < 0.6 || ((P.pos.x - this.pos.x) * Math.sin(this.yaw) + (P.pos.z - this.pos.z) * Math.cos(this.yaw)) / d > Math.cos(BS.blowOf(this).half))) land();
-      if (this.pose.hit >= 1) this.blow = null;
     }
     // how fast the attack clock runs: phase speed x difficulty tempo, but capped so the fastest moves stay readable
     atkRate() { const cap = [1.15, 1.25, 1.35, 1.45][BS.diffRank ? BS.diffRank() : 1]; return Math.min(this.speedK * this.tempo, cap); }
@@ -545,8 +548,8 @@
           }
           this.mv = 2; this.walk = (this.walk || 0) + dt * 14;
           const blocked = this.groundMove(fwd.x, fwd.z, a.speed || 20, dt, S.radius || 1.6);
-          const B = BS.blowOf(this), rx = P.pos.x - this.pos.x, rz = P.pos.z - this.pos.z, al = rx * fwd.x + rz * fwd.z; // (its body from tail to head, no wider and no higher than it is)
-          if (!a.done && Math.abs(rx * fwd.z - rz * fwd.x) < B.wide && al < B.fore && al > -B.aft && P.pos.y < Math.min(3, this.J.height * (S.rig === 'quad' ? 0.75 : 0.9))) { a.done = true; this.hit(a.dmg, 'melee'); P.vel.addScaledVector(fwd, a.knock || 16); P.vel.y = 6; }
+          const B = BS.blowOf(this), top = Math.min(3, this.J.height * (S.rig === 'quad' ? 0.75 : 0.9)); // (its body from tail to head, no wider and no higher than it is)
+          this.each(a, 0, { done: false }, () => { const rx = P.pos.x - this.pos.x, rz = P.pos.z - this.pos.z, al = rx * fwd.x + rz * fwd.z; if (!a.done && Math.abs(rx * fwd.z - rz * fwd.x) < B.wide && al < B.fore && al > -B.aft && P.pos.y < top) { a.done = true; this.hit(a.dmg, 'melee'); P.vel.addScaledVector(fwd, a.knock || 16); P.vel.y = 6; } });
           if (Math.random() < 0.6) G.fx.dust(this.pos, V(0, 1, 0), 0x6a5a48, 2);
           if (blocked || a.t > wind + (a.dur || 1.1)) { if (blocked) { G.sfx.explosion(this.pos, 0.8); P.addShake(0.4); if (a.stunWall) { this.stunned(a.stunWall); return; } } this.end(); }
           break;

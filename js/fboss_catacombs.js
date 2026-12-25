@@ -418,10 +418,10 @@
           const k = sm(c01((a.t - W) / LU)), x0 = this.pos.x, z0 = this.pos.z;
           this.headTo(lerp(a.back.x, a.to.x, k), lerp(a.back.z, a.to.z, k)); this.hy = lerp(2.8 * K, 0.7 * K, k); this.hpit = 0.45; this.jaw = k > 0.75 ? 0.2 : 1;
           const P = Pl(), ex = this.pos.x - x0, ez = this.pos.z - z0, el = Math.hypot(ex, ez);
-          if (!a.hit && el > 1e-4) {
-            const px = P.pos.x - x0, pz = P.pos.z - z0, u = U.clamp((px * ex + pz * ez) / (el * el), 0, 1), d = Math.hypot(px - ex * u, pz - ez * u);
+          if (el > 1e-4) this.each(a, 0, { hit: false }, () => {
+            if (a.hit) return; const px = P.pos.x - x0, pz = P.pos.z - z0, u = U.clamp((px * ex + pz * ez) / (el * el), 0, 1), d = Math.hypot(px - ex * u, pz - ez * u);
             if (d < 1.7 * RK && (P.pos.x - a.from.x) * a.dir.x + (P.pos.z - a.from.z) * a.dir.z > 0 && P.pos.y < 3.1) { a.hit = true; this.hit(DM.bite, 'melee', this.pos.clone()); P.vel.addScaledVector(a.dir, 10); P.vel.y = Math.max(P.vel.y, 4); }
-          }
+          });
           if (!a.wh) { a.wh = true; G.sfx.whoosh(0.8, 0.5); }
           return false;
         }
@@ -450,9 +450,10 @@
           this.headTo(a.c.x + Math.sin(an) * R0, a.c.z + Math.cos(an) * R0, true); this.hy = LO + fy; // (ploughing half through the floor: its back at about the height it is jumped at)
           this.yaw = Math.atan2(this.pos.x - x0, this.pos.z - z0) || this.yaw;
           // the body passing over where you stand (anywhere in its reach): unless you are in the air
-          const P = Pl(), d = hd(P.pos, a.c), pa = Math.atan2(P.pos.x - a.c.x, P.pos.z - a.c.z), ba = an - a.dir * 0.9;
+          const P = Pl(), ba = an - a.dir * 0.9;
+          this.each(a, 0, { pa: null, hits: 0 }, () => { const d = hd(P.pos, a.c), pa = Math.atan2(P.pos.x - a.c.x, P.pos.z - a.c.z);
           if (a.pa !== null && d < RW) { const was = U.wrapAngle(a.pa - pa), now = U.wrapAngle(ba - pa); if (Math.sign(was) !== Math.sign(now) && Math.abs(now) < 1.2 && this.swept(a, 0.7) && a.hits < 1) { a.hits++; this.hit(DM.lash, 'melee', a.c.clone()); const kd = P.pos.clone().sub(a.c).setY(0).normalize(); P.vel.addScaledVector(kd, 11); P.vel.y = Math.max(P.vel.y, 4.5); } }
-          a.pa = ba;
+          a.pa = ba; });
           a.sq = (a.sq || 0) - dt; if (a.sq <= 0) { a.sq = 0.18; G.sfx.whoosh(0.5, 0.6); }
           if (Math.random() < dt * 30) { const an2 = Math.random() * PI * 2, rr = U.rand(2, RW); G.fx.dust(V(a.c.x + Math.sin(an2) * rr, 0.2, a.c.z + Math.cos(an2) * rr), UP, 0x6a5e4c, 1); }
           this.gait += dt * 14;
@@ -565,15 +566,15 @@
             this.yaw = Math.atan2(this.pos.x - x0, this.pos.z - z0) || this.yaw; this.gait += dt * 24;
           } else { this.jaw = 0.2; this.hpit = 0.2 * Math.sin(t * 8); }
           // crossing the laid body (from the head back, as far as the body goes: where the tail has passed the way is open)
-          const d = hd(P.pos, a.c), side = d - R, pa = U.wrapAngle(Math.atan2(P.pos.x - a.c.x, P.pos.z - a.c.z) - a.a0) * a.dir;
+          this.each(a, 0, { pa: null, gr: false }, () => { const d = hd(P.pos, a.c), side = d - R, pa = U.wrapAngle(Math.atan2(P.pos.x - a.c.x, P.pos.z - a.c.z) - a.a0) * a.dir;
           const pas = pa < 0 ? pa + 2 * PI : pa;
           if (a.pa !== null && Math.sign(side) !== Math.sign(a.pa) && pas < SW * k && pas > SW * k - LEN + 3 * q && P.pos.y < 1.4 && !a.gr) { a.gr = true; this.hit(DM.graze, 'melee', P.pos.clone()); }
-          a.pa = side;
+          a.pa = side; });
           return false;
         }
         if (!a.sq) {
           a.sq = true;
-          if (hd(P.pos, a.c) < R - 0.3 && P.pos.y < 2.8) { this.hit(DM.coil, 'melee', a.c.clone()); P.st.slow = Math.max(P.st.slow || 0, 1.5); P.vel.y = Math.max(P.vel.y, 3); }
+          this.each(a, 0, {}, () => { if (hd(P.pos, a.c) < R - 0.3 && P.pos.y < 2.8) { this.hit(DM.coil, 'melee', a.c.clone()); P.st.slow = Math.max(P.st.slow || 0, 1.5); P.vel.y = Math.max(P.vel.y, 3); } });
           for (let i = 0; i < 10; i++) { const an = (i / 10) * PI * 2; G.fx.dust(V(a.c.x + Math.sin(an) * R, 0.3, a.c.z + Math.cos(an) * R), UP, 0x6a5e4c, 3); }
           G.sfx.bones && G.sfx.bones(a.c, 1); G.sfx.breakObj && G.sfx.breakObj(a.c, 'stone'); P.addShake(0.4);
         }

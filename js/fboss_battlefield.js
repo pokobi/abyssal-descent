@@ -461,9 +461,9 @@
           const left = Math.max(0, (a.e.x - this.pos.x) * a.f.x + (a.e.z - this.pos.z) * a.f.z), moved = left > 0.4 ? this.move(a.f.x, a.f.z, Math.min(21, left / Math.max(dt, 1e-3)), dt) : 0;
           this.gaitOn(21, dt); this.gal = 1;
           if (Math.random() < dt * 14) G.fx.dust(this.pos.clone().setY(0.15), V(0, 1, 0), DUST, 2);
-          const al = (Pp.pos.x - this.pos.x) * a.f.x + (Pp.pos.z - this.pos.z) * a.f.z, lat = Math.abs((Pp.pos.x - this.pos.x) * a.f.z - (Pp.pos.z - this.pos.z) * a.f.x); // (the horse, from its croup to its chest and the lance over it: as wide as the lane drawn)
+          this.each(a, 0, { hitP: false }, () => { const al = (Pp.pos.x - this.pos.x) * a.f.x + (Pp.pos.z - this.pos.z) * a.f.z, lat = Math.abs((Pp.pos.x - this.pos.x) * a.f.z - (Pp.pos.z - this.pos.z) * a.f.x); // (the horse, from its croup to its chest and the lance over it: as wide as the lane drawn)
           if (!a.hitP && al > -2.6 && al < 4.4 && lat < 1.7 && (Pp.pos.x - a.o.x) * a.f.x + (Pp.pos.z - a.o.z) * a.f.z > -0.4 && Pp.pos.y < 3.6) { // (not one behind him as he sets off)
-            a.hitP = true; this.hit(DM.charge, 'melee', this.pos.clone()); Pp.vel.addScaledVector(a.f, 10); Pp.vel.x += -a.f.z * 6; Pp.vel.z += a.f.x * 6; Pp.vel.y = Math.max(Pp.vel.y, 5); G.sfx.impact(Pp.pos, 'metal'); }
+            a.hitP = true; this.hit(DM.charge, 'melee', this.pos.clone()); Pp.vel.addScaledVector(a.f, 10); Pp.vel.x += -a.f.z * 6; Pp.vel.z += a.f.x * 6; Pp.vel.y = Math.max(Pp.vel.y, 5); G.sfx.impact(Pp.pos, 'metal'); } });
           if (left <= 0.5 || (moved < 0.02 && a.t > W + 0.2) || a.t > W + 2.6) { a.stop = a.t; G.fx.endTeleLine && G.fx.endTeleLine(a.tele); G.fx.dust(this.pos.clone().setY(0.2), V(0, 1, 0), DUST, 10); Pp.addShake(0.3); }
           return false;
         }
@@ -486,7 +486,7 @@
         const k = sm(c01((a.t - W) / SW)), th = lerp(-1.9, 1.7, k);
         Object.assign(s, { pit: 0.35, yaw: lerp(-0.9, 0.8, k), roll: lerp(-0.25, 0.15, k), gx: Math.sin(th) * 0.3 - 0.05, gy: 0.85 + fy * GU, gz: Math.cos(th) * 0.3, ry: th, re: -0.5 + fy * RU, nk: 0.2 });
         this.pr = 34;
-        if (!a.hitP && a.t < W + SW + 0.06 && this.swung(a, this.tipW(V(), 0), this.tipW(), 0.95) && this.swept(a, 0.7)) { a.hitP = true; const Pp = Pl(), f = this.fwd(); this.hit(DM.sweep, 'melee', this.pos.clone()); Pp.vel.x += -f.z * 10; Pp.vel.z += f.x * 10; Pp.vel.y = Math.max(Pp.vel.y, 4); }
+        const g = this.tipW(V(), 0), tp = this.tipW(); this.each(a, 0, { hitP: false, _sw: null }, () => { if (!a.hitP && a.t < W + SW + 0.06 && this.swung(a, g, tp, 0.95) && this.swept(a, 0.7)) { a.hitP = true; const Pp = Pl(), f = this.fwd(); this.hit(DM.sweep, 'melee', this.pos.clone()); Pp.vel.x += -f.z * 10; Pp.vel.z += f.x * 10; Pp.vel.y = Math.max(Pp.vel.y, 4); } });
         if (!a.done && k > 0.5) {
           a.done = true;
           const f = this.fwd();
@@ -612,13 +612,13 @@
         else Object.assign(s, { pit: 0.75, hy: -0.3, gx: -0.1, gy: 0.9, gz: 0.45, ry: 0.05, re: -0.85, lm: 2, lx2: 0.25, ly2: 1.0, lz2: 0.4, lf: 0.5, rf: -0.4 });
         this.pr = 30;
         const blow = () => { a.hitP = true; this.hit(DM.combo, 'melee', this.pos.clone()); Pp.vel.addScaledVector(this.fwd(), 7); };
-        if (i < 2 && !a.hitP && lt < W + SW + 0.06 && this.swung(a, this.tipW(V(), 0), this.tipW(V(), 1.23), 0.95) && Pp.pos.y < 2.2) blow();
+        if (i < 2 && lt < W + SW + 0.06) { const g = this.tipW(V(), 0), tp = this.tipW(V(), 1.23); this.each(a, i, { hitP: false, _sw: null }, () => { if (!a.hitP && this.swung(a, g, tp, 0.95) && Pp.pos.y < 2.2) blow(); }); }
         if (!a.hitD && k > 0.55) {
           a.hitD = true; const c = this.pos.clone().addScaledVector(this.fwd(), 2.0).setY(0);
           G.sfx.whoosh(0.9, 0.5);
           if (i < 2) G.vfx.slash(this.pos.clone().setY(1.5), this.fwd(), R, 1.6, 0xd0c0a0, { tilt: 0.25 * side, dur: 0.14, r0: 1.2, cw: side > 0 });
           else { G.fx.dust(c.clone().setY(0.2), V(0, 1, 0), DUST, 8); G.fx.ring(c.clone().setY(0.15), R, 0xc0a080, 0.3); G.sfx.explosion(c, 0.6); Pp.addShake(0.4); }
-          if (i === 2 && hd(Pp.pos, c) < R + 0.2 && Pp.pos.y < 2.2) blow();
+          if (i === 2) this.each(a, i, {}, () => { if (hd(Pp.pos, c) < R + 0.2 && Pp.pos.y < 2.2) blow(); });
         }
         if (lt > W + SW + (i === 2 ? 0.8 : 0.08)) { if (i === 2) return true; a.i++; a.t0 = a.t; a.tele = null; a.hitD = a.hitP = false; }
         return false;
@@ -638,7 +638,7 @@
         if (!a.stop) {
           const left = Math.max(0, (a.e.x - this.pos.x) * a.f.x + (a.e.z - this.pos.z) * a.f.z), moved = left > 0.4 ? this.move(a.f.x, a.f.z, Math.min(16, left / Math.max(dt, 1e-3)), dt) : 0;
           this.gaitOn(16, dt); this.pr = 12;
-          if (!a.hitP && hd(Pp.pos, this.pos.clone().addScaledVector(a.f, 1.0)) < 1.7 && Pp.pos.y < 2.8) { a.hitP = true; this.hit(DM.rush, 'melee', this.pos.clone()); Pp.vel.addScaledVector(a.f, 13); Pp.vel.y = Math.max(Pp.vel.y, 4); G.sfx.impact(this.pos, 'metal'); }
+          this.each(a, 0, { hitP: false }, () => { if (!a.hitP && hd(Pp.pos, this.pos.clone().addScaledVector(a.f, 1.0)) < 1.7 && Pp.pos.y < 2.8) { a.hitP = true; this.hit(DM.rush, 'melee', this.pos.clone()); Pp.vel.addScaledVector(a.f, 13); Pp.vel.y = Math.max(Pp.vel.y, 4); G.sfx.impact(this.pos, 'metal'); } });
           if (left <= 0.5 || (moved < 0.02 && a.t > W + 0.2) || a.t > W + 1.6) { a.stop = a.t; G.fx.endTeleLine && G.fx.endTeleLine(a.tele); G.fx.dust(this.pos.clone().setY(0.2), V(0, 1, 0), DUST, 6); }
           return false;
         }

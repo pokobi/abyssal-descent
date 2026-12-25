@@ -436,10 +436,10 @@
         if (k < 1) { const f = this.fwd(); if (floorOK(this.pos.x + f.x * 2, this.pos.z + f.z * 2)) this.groundMove(f.x, f.z, 9, dt * this.atkRate(), this.S.radius); }
         if (!a.done && k > 0.6) {
           a.done = true;
-          const P = Pl(), f = this.fwd(), rx = P.pos.x - a.c0.x, rz = P.pos.z - a.c0.z, al = rx * f.x + rz * f.z, lat = Math.abs(-rx * f.z + rz * f.x);
+          const P = Pl(), f = this.fwd(), c0 = a.c0;
           G.sfx.whoosh(0.9, 0.6); G.sfx.swing && G.sfx.swing(true);
           G.vfx.slash(this.tipW().setY(1.9), f, 3, 0.9, 0xd8d0c0, { tilt: 1.4, dur: 0.12, r0: 0.6 });
-          if (al > 0 && al < LEN && lat < WID && P.pos.y < 2.7) { this.hit(DM.thrust, 'melee', this.pos.clone()); P.vel.x += f.x * 9; P.vel.z += f.z * 9; P.vel.y = Math.max(P.vel.y, 3.5); }
+          this.each(a, a.step, {}, () => { const rx = P.pos.x - c0.x, rz = P.pos.z - c0.z, al = rx * f.x + rz * f.z, lat = Math.abs(-rx * f.z + rz * f.x); if (al > 0 && al < LEN && lat < WID && P.pos.y < 2.7) { this.hit(DM.thrust, 'melee', this.pos.clone()); P.vel.x += f.x * 9; P.vel.z += f.z * 9; P.vel.y = Math.max(P.vel.y, 3.5); } });
         }
         if (t > W + ST + 0.32) {
           if (a.step + 1 < n) { a.step++; a.go = false; a.done = false; return false; }
@@ -462,9 +462,9 @@
         Object.assign(s, { pit: 0.5, yaw: 0.4, hy: -0.32, hp: -0.2, gx: -0.36, gy: 0.75 + fy * GU, gz: 0.25, sy: -0.4, se: -0.3 + fy * RU, sr: 0, lm: 1, lf: 0.3, rf: -0.3, lx: 0.16, rx: -0.16 });
         this.pr = 26;
         if (t < SP) {
-          const P = Pl(), dh = this.playerDistH(), pa = Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z), ca = this.yaw - 0.4;
+          this.each(a, 0, { pa: null, hitd: false }, () => { const P = Pl(), dh = this.playerDistH(), pa = Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z), ca = this.yaw - 0.4;
           if (a.pa !== null && dh < R && !a.hitd) { const was = U.wrapAngle(a.pa - pa), now = U.wrapAngle(ca - pa); if (Math.sign(was) !== Math.sign(now) && Math.abs(now) < 1.2 && this.swept(a, 0.7)) { a.hitd = true; this.hit(DM.sweep, 'melee', this.pos.clone()); const kd = P.pos.clone().sub(this.pos).setY(0).normalize(); P.vel.addScaledVector(kd, 8); P.vel.y = Math.max(P.vel.y, 4); } }
-          a.pa = ca;
+          a.pa = ca; });
           a.sq = (a.sq || 0) - dt; if (a.sq <= 0) { a.sq = 0.15; G.sfx.whoosh(0.5, 0.6); }
           if (Math.random() < dt * 24) { const tp = this.tipW(); G.fx.dust(tp.setY(this.world.floorBelow(tp.x, fy + 0.4, tp.z) + 0.15), V(0, 1, 0), 0x6a5a48, 1); }
         }
@@ -596,8 +596,8 @@
           Object.assign(s, { pit: 0.55, hy: -0.18, hp: -0.3, gx: -0.2, gy: 1.0, gz: 0.4, sy: 0, se: -0.1, sr: 0, lm: 1, mt: 1 });
           this.pr = 12;
           // (round the spear's head, and only as wide as the lane drawn: the head is carried to one side of its middle)
-          const P = Pl(), tp = this.tipW(), al = (P.pos.x - tp.x) * a.dir.x + (P.pos.z - tp.z) * a.dir.z, ac = Math.abs((P.pos.x - a.c.x) * a.dir.z - (P.pos.z - a.c.z) * a.dir.x);
-          if (!a.hitd && al > -4.6 && al < 0.9 && ac < 1.5 && P.pos.y < 2.7) { a.hitd = true; this.hit(DM.charge, 'melee', this.pos.clone()); P.vel.addScaledVector(a.dir, 14); P.vel.x += -a.dir.z * 4; P.vel.z += a.dir.x * 4; P.vel.y = Math.max(P.vel.y, 6); P.addShake(0.5); }
+          const P = Pl(), tp = this.tipW();
+          this.each(a, 0, { hitd: false }, () => { const al = (P.pos.x - tp.x) * a.dir.x + (P.pos.z - tp.z) * a.dir.z, ac = Math.abs((P.pos.x - a.c.x) * a.dir.z - (P.pos.z - a.c.z) * a.dir.x); if (!a.hitd && al > -4.6 && al < 0.9 && ac < 1.5 && P.pos.y < 2.7) { a.hitd = true; this.hit(DM.charge, 'melee', this.pos.clone()); P.vel.addScaledVector(a.dir, 14); P.vel.x += -a.dir.z * 4; P.vel.z += a.dir.x * 4; P.vel.y = Math.max(P.vel.y, 6); P.addShake(0.5); } });
           if (Math.random() < dt * 20) G.fx.dust(this.pos.clone().setY(0.15), V(0, 1, 0), 0x6a5a48, 2);
           a.sq = (a.sq || 0) - dt; if (a.sq <= 0) { a.sq = 0.25; G.sfx.whoosh(0.3, 0.4); }
           if (left < 0.6 || moved < step * 0.3 || a.t > W + 3) { a.ran = true; a.te = a.t; G.fx.dust(this.pos.clone().addScaledVector(a.dir, 2).setY(0.2), V(0, 1, 0), 0x6a5a48, 12); G.sfx.breakObj && G.sfx.breakObj(this.pos, 'stone'); Pl().addShake(0.3); }

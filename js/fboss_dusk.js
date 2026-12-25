@@ -402,8 +402,8 @@
         const by = Math.max(0, this.world.floorBelow(this.bW.x, a.hb.from.y - K + 0.4, this.bW.z)); this.bW.y = K + by; // (along what it lies on, and off its edge: K, from its rim to where it hangs)
         Object.assign(this.ps, { pit: -0.05, hz: -0.12, hy: -0.12, lm: 1, tg: 0.8, lf: 0.36, rf: -0.4, hp: -0.1 }); this.pr = 10;
         if (Math.random() < 0.5) { const p = this.bW.clone(); p.y = by + 0.2; G.fx.dust(p, V(0, 1, 0), 0x6a5a48, 2); G.fx.sparks(p, null, 2, 0xffc080, 4); }
-        const Pp = Pl(), ac = Math.abs((Pp.pos.x - a.hb.from.x) * a.hb.uz - (Pp.pos.z - a.hb.from.z) * a.hb.ux); // (as wide as the lane drawn)
-        if (dmg && !a.hb.hit && k > 0.05 && k < 0.95 && hd(Pp.pos, this.bW) < 2.6 && ac < 2.0 && Pp.pos.y < by + 2.6 && Pp.pos.y > by - 0.9) { a.hb.hit = true; this.hit(dmg, 'melee', this.bW.clone()); Pp.vel.y = Math.max(Pp.vel.y, 5); }
+        const Pp = Pl(), hb = a.hb, bw = this.bW; // (ac: as wide as the lane drawn)
+        if (dmg && k > 0.05 && k < 0.95) this.each(hb, 0, { hit: false }, () => { const ac = Math.abs((Pp.pos.x - hb.from.x) * hb.uz - (Pp.pos.z - hb.from.z) * hb.ux); if (!hb.hit && hd(Pp.pos, bw) < 2.6 && ac < 2.0 && Pp.pos.y < by + 2.6 && Pp.pos.y > by - 0.9) { hb.hit = true; this.hit(dmg, 'melee', bw.clone()); Pp.vel.y = Math.max(Pp.vel.y, 5); } });
         if (k >= 1) { if (a.hb.lane) G.fx.endTeleLine(a.hb.lane); this.relBW(); return true; }
         return false;
       }
@@ -424,7 +424,7 @@
         Object.assign(s, { pit: 0.42, yaw: lerp(-0.75, 0.85, k), hy: -0.24, bx: Math.sin(th) * 2.75, by: 1.15, bz: Math.cos(th) * 2.75, tg: 1, bt: 0, lm: 0, lf: 0.32, rf: -0.3, lx: 0.14, rx: -0.14 });
         this.pr = 30;
         // (struck where the bell itself goes by, from its crown to its lip)
-        if (!a.hitP && a.t < W + SW + 0.06 && this.swung(a, this.J.bell.localToWorld(V(0, -0.15, 0)), this.J.bell.localToWorld(V(0, -0.7, 0)), 1.75) && Pl().pos.y < 2.8) { a.hitP = true; const Pp = Pl(), f = this.fwd(); this.hit(DM.sweep, 'melee', this.pos.clone()); Pp.vel.x += -f.z * 11; Pp.vel.z += f.x * 11; Pp.vel.y = Math.max(Pp.vel.y, 4); }
+        const g = this.J.bell.localToWorld(V(0, -0.15, 0)), tp = this.J.bell.localToWorld(V(0, -0.7, 0)); this.each(a, 0, { hitP: false, _sw: null }, () => { if (!a.hitP && a.t < W + SW + 0.06 && this.swung(a, g, tp, 1.75) && Pl().pos.y < 2.8) { a.hitP = true; const Pp = Pl(), f = this.fwd(); this.hit(DM.sweep, 'melee', this.pos.clone()); Pp.vel.x += -f.z * 11; Pp.vel.z += f.x * 11; Pp.vel.y = Math.max(Pp.vel.y, 4); } });
         if (!a.done && k > 0.4) {
           a.done = true;
           G.sfx.whoosh(0.7, 0.5); G.sfx.ordeal && G.sfx.ordeal('bell', this.bellW(), 0.4);
@@ -564,7 +564,7 @@
             this.cW = (this.cW || V()).copy(l.o).lerp(l.e, sm(kk)); this.cW.y = l.y + 1.2;
             Object.assign(s, { lx2: 0.35, ly2: 1.35, lz2: 0.75, pit: 0.4, yaw: 0.15 });
             const Pp = Pl();
-            if (!l.hit && ko > 0.5 && segD(Pp.pos.x, Pp.pos.z, l.o, this.cW) < 1.2 && segD(Pp.pos.x, Pp.pos.z, this.leftW(), this.cW) < 1.2 && Pp.pos.y < l.y + 2.6 && Pp.pos.y > l.y - 0.9) { l.hit = true; this.hit(DM.lash, 'melee', this.cW.clone()); Pp.vel.y = Math.max(Pp.vel.y, 3); }
+            const cw = this.cW.clone(), hand = this.leftW(); if (ko > 0.5) this.each(l, 0, { hit: false }, () => { if (!l.hit && segD(Pp.pos.x, Pp.pos.z, l.o, cw) < 1.2 && segD(Pp.pos.x, Pp.pos.z, hand, cw) < 1.2 && Pp.pos.y < l.y + 2.6 && Pp.pos.y > l.y - 0.9) { l.hit = true; this.hit(DM.lash, 'melee', cw.clone()); Pp.vel.y = Math.max(Pp.vel.y, 3); } });
             if (!l.sfx && ko >= 1) { l.sfx = true; G.fx.dust(l.e.clone().setY(l.y + 0.3), V(0, 1, 0), 0x6a5a48, 5); G.sfx.impact(l.e, 'metal'); }
           }
         }
@@ -583,13 +583,12 @@
         if (sp) {
           this.yaw += dt * 6.5 * Math.min(1, (a.t - W) * 3);
           const Pp = Pl(), b = this.bellW(); b.y = 0.2;
-          a.cd = (a.cd || 0) - dt;
           if (Math.random() < 0.6) G.fx.dust(b, V(0, 1, 0), 0x6a5a48, 2);
           if (!a.ws || a.rt - a.ws > 0.9) { a.ws = a.rt; G.sfx.whoosh(0.6, 0.55); }
-          const d = hd(Pp.pos, this.pos);
           // (struck where the bell passes)
-          const bt = Math.atan2(b.x - this.pos.x, b.z - this.pos.z), pt = Math.atan2(Pp.pos.x - this.pos.x, Pp.pos.z - this.pos.z);
-          if (a.cd <= 0 && d > RIN && d < ROUT && Math.abs(U.wrapAngle(bt - pt)) < 0.23 && Pp.pos.y < 2.8) { a.cd = 0.7; this.hit(DM.whirl, 'melee', b.clone()); Pp.vel.x += (Pp.pos.x - this.pos.x) / d * 10; Pp.vel.z += (Pp.pos.z - this.pos.z) / d * 10; Pp.vel.y = Math.max(Pp.vel.y, 4); }
+          const bt = Math.atan2(b.x - this.pos.x, b.z - this.pos.z);
+          this.each(a, 0, { cd: 0 }, () => { const d = hd(Pp.pos, this.pos), pt = Math.atan2(Pp.pos.x - this.pos.x, Pp.pos.z - this.pos.z); a.cd = (a.cd || 0) - dt;
+          if (a.cd <= 0 && d > RIN && d < ROUT && Math.abs(U.wrapAngle(bt - pt)) < 0.23 && Pp.pos.y < 2.8) { a.cd = 0.7; this.hit(DM.whirl, 'melee', b.clone()); Pp.vel.x += (Pp.pos.x - this.pos.x) / d * 10; Pp.vel.z += (Pp.pos.z - this.pos.z) / d * 10; Pp.vel.y = Math.max(Pp.vel.y, 4); } });
         }
         if (a.t >= W + SPIN) { this.stuck = a.t < W + SPIN + 0.9; Object.assign(s, { pit: 0.55, hp: -0.4, hy: -0.15, tg: 0.2, bx: -1.6, bz: 0.4, by: 0.95 }); this.pr = 4; }
         return a.t > W + SPIN + 1.1;

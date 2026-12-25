@@ -798,12 +798,12 @@
           this.hookLow = fy; T.twist = -0.45 + 0.95 * e; T.cY = -1.25 + 2.25 * e; T.cP = -1.0; T.cE = -0.5; T.hookL = 3.0 - fy; T.crouch = 0.35 - 0.2 * e; T.lean = 0.1;
           if (!a.sw) { a.sw = 1; sfx('whoosh', 0.9, 1.0); sfx('chain', 0.5, 0.6); }
           // the hook is what hits: near it and low enough
-          const h = this.hookP, lo = T4.copy(h).setY(h.y - (this.hookDn || 0) - HOOK_H * 0.88); // (where it is drawn: updHook)
-          if (!a.hitP && this.swung(a, lo, lo, 1.9) && this.swept(a, Math.min(h.y - HOOK_H + 0.3 - fy, 0.7))) {   // (jumped, however high the falls have swung it)
+          const h = this.hookP.clone(), lo = h.clone().setY(h.y - (this.hookDn || 0) - HOOK_H * 0.88); // (where it is drawn: updHook)
+          this.each(a, a.n || 1, { hitP: false, _sw: null }, () => { if (!a.hitP && this.swung(a, lo, lo, 1.9) && this.swept(a, Math.min(h.y - HOOK_H + 0.3 - fy, 0.7))) {   // (jumped, however high the falls have swung it)
             a.hitP = true; this.hit(a.dmg, 'melee', h.clone(), null);
             const tg = T1.set(P.pos.x - this.pos.x, 0, P.pos.z - this.pos.z).normalize(); const side = T2.set(tg.z, 0, -tg.x).multiplyScalar(a.dir || 1);
             P.vel.addScaledVector(side, 9).addScaledVector(tg, 6); P.vel.y = Math.max(P.vel.y, 4); FX().sparks(T4.copy(h).setY(fy + 0.5).clone(), null, 10, 0xffd8a8, 8); sfx('impact', h.clone(), 'metal');
-          }
+          } });
           if (Math.random() < 0.5) FX().dust(V(h.x, fy + 0.1, h.z), YV, 0x6a5a48, 2);
           return false;
         }

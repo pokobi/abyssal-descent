@@ -696,8 +696,8 @@
           this.bodyTilt = 0.18 * k;
           if (k >= 1) {
             a.hit = true;
-            const rel = P.pos.clone().sub(a.o), along = rel.x * a.dir.x + rel.z * a.dir.z, across = Math.abs(rel.x * a.dir.z - rel.z * a.dir.x);
-            if (along > -0.6 && along < a.len && across < 1.7 && this.over() < 2.2) { this.hurtPlayer(NUM.dmg.slam, 'melee', a.o.clone().addScaledVector(a.dir, along)); P.vel.y = Math.max(P.vel.y, 5); P.vel.x += a.dir.x * 6; P.vel.z += a.dir.z * 6; }
+            this.each(a, 0, {}, () => { const rel = P.pos.clone().sub(a.o), along = rel.x * a.dir.x + rel.z * a.dir.z, across = Math.abs(rel.x * a.dir.z - rel.z * a.dir.x);
+            if (along > -0.6 && along < a.len && across < 1.7 && this.over() < 2.2) { this.hurtPlayer(NUM.dmg.slam, 'melee', a.o.clone().addScaledVector(a.dir, along)); P.vel.y = Math.max(P.vel.y, 5); P.vel.x += a.dir.x * 6; P.vel.z += a.dir.z * 6; } });
             const tip = a.o.clone().addScaledVector(a.dir, a.len - 1);
             if (this.phase >= 2) G.combat.zone(tip, 1.9, 3.5, 'fbmelt', NUM.dps.spitPool * this.dmgScale, { enemy: true, elem: 'fire', flat: true });
             this.spend(0.05);
@@ -727,11 +727,13 @@
         arm.tg.ry = ang; arm.tg.k = 50; this.twist = a.s * 0.3 * (k * 2 - 1);
         if (!a.sw) { a.sw = true; G.sfx.whoosh(0.6, 1.2); }
         // the arm itself passing you
-        if (!a.hit && k > 0 && a.t < a.wind + D + 0.1) {
-          if (this.swung(a, this.shoulderW(a.i), arm.fist.localToWorld(V(0, 0, 0.8)), 2)) {
+        if (k > 0 && a.t < a.wind + D + 0.1) {
+          const g = this.shoulderW(a.i), tp = arm.fist.localToWorld(V(0, 0, 0.8));
+          this.each(a, 0, { hit: false, _sw: null }, () => {
+            if (a.hit || !this.swung(a, g, tp, 2)) return;
             a.hit = true;
             if (this.swept(a, 0.7)) { this.hurtPlayer(NUM.dmg.sweep, 'melee', P.pos.clone()); P.vel.x += Math.cos(this.yaw) * a.s * 9; P.vel.z -= Math.sin(this.yaw) * a.s * 9; P.vel.y = Math.max(P.vel.y, 4); }
-          }
+          });
         }
         if (k >= 1 && !a.done) { a.done = true; this.spend(0.04); }
         return a.t > a.wind + D + 0.45;

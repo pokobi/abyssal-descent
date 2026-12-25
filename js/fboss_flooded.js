@@ -1021,12 +1021,13 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           if (surf >= 0) { G.fx.dust(T.clone().setY(0.2), V(0, 1, 0), 0x6a6a60, 14); G.fx.decal(T.clone().setY(0.03), V(0, 1, 0), 'crack', s.r * 1.8, true); }
           G.sfx.explosion(T, 0.9); G.sfx.monster(T, 'rumble', 0.5, 0.5); P.addShake(Math.max(0.15, 0.7 - hd(P.pos, T) * 0.03));
           if (hd(P.pos, T) < s.r && P.pos.y < surf + 2.6 && !(a.hT > a.t - 0.1)) { // (arms coming down together: where their circles lie over one another, one blow)
-            a.hT = a.t; this.hit(s.dmg, 'aoe', T.clone()); const kd = P.pos.clone().sub(T).setY(0); if (kd.lengthSq() < 0.01) kd.copy(s.dir); kd.normalize(); P.vel.addScaledVector(kd, 9); P.vel.y = Math.max(P.vel.y, 5); s.hitP = true; }
+            a.hT = a.sT = a.t; a.sP = T; const at = a.t; this.but(a, (q) => q.hT > at - 0.1, () => this.hit(s.dmg, 'aoe', T.clone())); const kd = P.pos.clone().sub(T).setY(0); if (kd.lengthSq() < 0.01) kd.copy(s.dir); kd.normalize(); P.vel.addScaledVector(kd, 9); P.vel.y = Math.max(P.vel.y, 5); s.hitP = true; }
           s.laneT = 0.12;
         }
         // the arm's length coming down on you along the lane
-        if (s.laneT > 0) { s.laneT -= dt; if (!s.hitP && !(a.hT > a.t - 0.2) && (P.pos.x - T.x) * s.dir.x + (P.pos.z - T.z) * s.dir.z < s.r + 0.3 && this.armTouch(arm, 5, 0.25)) { s.hitP = true; // (not its end, thrown on past the circle)
-          a.hT = a.t; this.hit(NUM.dmg.lane, 'melee', P.pos.clone()); P.vel.addScaledVector(V(-s.dir.z, 0, s.dir.x).multiplyScalar(Math.sign(Math.random() - 0.5) * 7), 1); } }
+        // (nor on one the end has caught as it burst: a.sT, a.sP, when and where the last one did)
+        if (s.laneT > 0) { s.laneT -= dt; this.each(s, 0, { hitP: false }, () => { if (!s.hitP && !(a.hT > a.t - 0.2) && !(a.sT > a.t - 0.2 && hd(P.pos, a.sP) < G.bosses.SPLASH_R) && (P.pos.x - T.x) * s.dir.x + (P.pos.z - T.z) * s.dir.z < s.r + 0.3 && this.armTouch(arm, 5, 0.25)) { s.hitP = true; // (not its end, thrown on past the circle)
+          a.hT = a.t; this.hit(NUM.dmg.lane, 'melee', P.pos.clone()); P.vel.addScaledVector(V(-s.dir.z, 0, s.dir.x).multiplyScalar(Math.sign(Math.random() - 0.5) * 7), 1); } }, a, { hT: undefined }); }
         const lie = t - s.W - DROP;
         if (lie < s.plant) {
           // lying where it struck: it twitches (a mark for your guns)
@@ -1094,12 +1095,13 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         if (!a.go) { a.go = true; G.sfx.whoosh(0.7, 1.4); }
         this.setCtl(arm, R.clone().add(V(0, a.h + 1, 0)), at(an - a.sd * 0.1, 6.5, a.h + (a.low ? 0.05 : 0.2)), at(an - a.sd * 0.35, 13, a.h), 0, 0, 24, 0.2);
         this.yaw += U.wrapAngle(an - this.yaw) * Math.min(1, dt * 4);
-        const up = a.low && P.pos.y - Math.max(this.groundAt(P.pos.x, P.pos.z), G.bosses.standY()) >= 0.7; // (jumped)
-        if (!a.hitP && !up && k > 0.05 && k < 0.98 && this.armTouch(arm, 4, 0)) {
+        this.each(a, a.i, { hitP: false }, () => {
+          const up = a.low && P.pos.y - Math.max(this.groundAt(P.pos.x, P.pos.z), G.bosses.standY()) >= 0.7; // (jumped)
+          if (a.hitP || up || !(k > 0.05 && k < 0.98) || !this.armTouch(arm, 4, 0)) return;
           a.hitP = true; this.hit(NUM.dmg.sweep, 'melee', P.pos.clone());
           const o = V(P.pos.x - this.pos.x, 0, P.pos.z - this.pos.z).normalize(), tg = V(o.z, 0, -o.x).multiplyScalar(a.sd);
           P.vel.addScaledVector(o, 8).addScaledVector(tg, 8); P.vel.y = Math.max(P.vel.y, 5);
-        }
+        });
         if (k >= 1 && t > W + GO + 0.25) {
           if (++a.i < a.n) { this.sweepSet(a, !a.low); return false; }
           return true;

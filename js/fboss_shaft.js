@@ -334,7 +334,7 @@
           this.pos.set(lerp(a.p0.x, a.e.x, sm(k) * 0.3 + k * 0.7), 0, lerp(a.p0.z, a.e.z, sm(k) * 0.3 + k * 0.7));
           this.alt = k < kt ? lerp(a.a0, a.lw, sm(k / kt)) : lerp(a.lw, a.lw + 3.8, sm((k - kt) / (1 - kt)));
           Object.assign(this.ps, { bp: k < kt ? 0.55 : -0.35, fold: k < kt ? 0.55 : 0.1, flap: k < kt ? 0 : 1, lift: 0.3, jaw: 0.7, hp: -0.2 }); this.pr = 10;
-          if (!a.hitP && this.alt < a.lw + 1.2 && hd(Pp.pos, this.pos) < 2.3 && Pp.pos.y < this.alt + 2.2 && Pp.pos.y > this.alt - 3.7) { a.hitP = true; this.hit(DM.dive, 'melee', this.pos.clone()); const f = this.fwd(); Pp.vel.addScaledVector(f, 9); Pp.vel.y = Math.max(Pp.vel.y, 5); Pp.addShake(0.5); }
+          this.each(a, a.rep || 1, { hitP: false }, () => { if (!a.hitP && this.alt < a.lw + 1.2 && hd(Pp.pos, this.pos) < 2.3 && Pp.pos.y < this.alt + 2.2 && Pp.pos.y > this.alt - 3.7) { a.hitP = true; this.hit(DM.dive, 'melee', this.pos.clone()); const f = this.fwd(); Pp.vel.addScaledVector(f, 9); Pp.vel.y = Math.max(Pp.vel.y, 5); Pp.addShake(0.5); } });
           if (!a.whoosh && k > kt - 0.1) { a.whoosh = true; G.sfx.whoosh(0.8, 0.6); G.fx.dust(a.tg.clone().setY(0.1), V(0, 1, 0), 0x5a5048, 10); }
           return false;
         }
@@ -459,8 +459,8 @@
           if (bt < BW + 0.15) this.groundMove(a.f.x, a.f.z, a.lu / 0.15, dt, this.S.radius);   // (the lunge across the gap)
           if (!a.hitB && bt > BW + 0.1) {
             a.hitB = true; G.sfx.monster(this.pos, 'snarl', 1.0, 1.0); G.sfx.whoosh(0.5, 0.6);
-            const rx = Pp.pos.x - a.o.x, rz = Pp.pos.z - a.o.z, along = rx * a.f.x + rz * a.f.z;
-            if (along > 0 && along < a.lu + 4.4 && segD(Pp.pos.x, Pp.pos.z, a.o, a.e) < 1.8 && Pp.pos.y < 2.3) { this.hit(DM.bite, 'melee', this.pos.clone()); Pp.vel.addScaledVector(a.f, 7); Pp.vel.y = Math.max(Pp.vel.y, 3.5); }
+            this.each(a, 0, {}, () => { const rx = Pp.pos.x - a.o.x, rz = Pp.pos.z - a.o.z, along = rx * a.f.x + rz * a.f.z;
+            if (along > 0 && along < a.lu + 4.4 && segD(Pp.pos.x, Pp.pos.z, a.o, a.e) < 1.8 && Pp.pos.y < 2.3) { this.hit(DM.bite, 'melee', this.pos.clone()); Pp.vel.addScaledVector(a.f, 7); Pp.vel.y = Math.max(Pp.vel.y, 3.5); } });
           }
           return false;
         }

@@ -727,10 +727,10 @@
         if (t < W + LU) { const f = this.fwd(); this.groundMove(f.x, f.z, 11 * this.atkRate(), dt, this.S.radius); }
         if (!a['h' + i] && k > 0.6) {
           a['h' + i] = true;
-          const P = Pl(), f = this.fwd(), dh = this.playerDistH(), tx = (P.pos.x - this.pos.x) / (dh || 1), tz = (P.pos.z - this.pos.z) / (dh || 1);
+          const P = Pl(), f = this.fwd();
           G.sfx.swing && G.sfx.swing(true); G.sfx.breakObj && G.sfx.breakObj(this.headW(), 'stone');
           G.vfx.slash && G.vfx.slash(this.pos.clone().setY(1.2), f, 6.5, 2.4, 0xd8d0c0, { tilt: 0.1 * sd, dur: 0.12, r0: 3, cw: sd < 0 });
-          if (dh < 7.2 && f.x * tx + f.z * tz > 0.55 && P.pos.y < 2.8) { this.hit(DM.snap, 'melee', this.pos.clone()); P.vel.addScaledVector(f, 9); P.vel.y = Math.max(P.vel.y, 4); }
+          this.each(a, i, {}, () => { const dh = this.playerDistH(), tx = (P.pos.x - this.pos.x) / (dh || 1), tz = (P.pos.z - this.pos.z) / (dh || 1); if (dh < 7.2 && f.x * tx + f.z * tz > 0.55 && P.pos.y < 2.8) { this.hit(DM.snap, 'melee', this.pos.clone()); P.vel.addScaledVector(f, 9); P.vel.y = Math.max(P.vel.y, 4); } });
         }
         return a.t > (n > 1 ? B1 + W1 : W0) + LU + 0.6;
       }
@@ -761,7 +761,7 @@
           const blocked = this.groundMove(a.dir.x, a.dir.z, SPD * this.atkRate(), dt, this.S.radius);
           a.run += hd(before, this.pos);
           const stopped = hd(before, this.pos) < step * 0.45; a.held = stopped ? (a.held || 0) + dt : 0;
-          const P = Pl(); if (!a.hitP && this.playerDistH() < 3.4 && P.pos.y < 2.6) { a.hitP = true; this.hit(DM.charge, 'melee', this.pos.clone()); const side = (P.pos.x - this.pos.x) * a.dir.z - (P.pos.z - this.pos.z) * a.dir.x > 0 ? 1 : -1; P.vel.x += a.dir.z * 12 * side + a.dir.x * 6; P.vel.z += -a.dir.x * 12 * side + a.dir.z * 6; P.vel.y = Math.max(P.vel.y, 5); }
+          const P = Pl(); this.each(a, 0, { hitP: false }, () => { if (!a.hitP && this.playerDistH() < 3.4 && P.pos.y < 2.6) { a.hitP = true; this.hit(DM.charge, 'melee', this.pos.clone()); const side = (P.pos.x - this.pos.x) * a.dir.z - (P.pos.z - this.pos.z) * a.dir.x > 0 ? 1 : -1; P.vel.x += a.dir.z * 12 * side + a.dir.x * 6; P.vel.z += -a.dir.x * 12 * side + a.dir.z * 6; P.vel.y = Math.max(P.vel.y, 5); } });
           if (Math.random() < dt * 20) G.fx.dust(this.pos.clone().setY(0.2), UP, 0x6a5a48, 2);
           if ((blocked || stopped) && a.run > 1) { a.done = 'crash'; this.crash(); return true; }
           if (a.run >= hd(a.from, a.to) - 0.5 || a.held > 0.3) { // (held where it stood, before it had got going: over)
@@ -974,7 +974,7 @@
         const blocked = this.groundMove(L.dir.x, L.dir.z, SPD * this.atkRate(), dt, 2.3);
         const moved = hd(before, this.pos); L.run += moved; this.rollA = (this.rollA || 0) + moved / 2.25;
         if (Math.random() < dt * 25) G.fx.dust(this.pos.clone().setY(0.2), UP, 0x6a5a48, 2);
-        const P = Pl(); if (!L.hitP && this.playerDistH() < 3.1 && P.pos.y < 3.3) { L.hitP = true; this.hit(DM.roll, 'melee', this.pos.clone()); P.vel.addScaledVector(L.dir, 10); P.vel.y = Math.max(P.vel.y, 6); }
+        const P = Pl(); this.each(L, 0, { hitP: false }, () => { if (!L.hitP && this.playerDistH() < 3.1 && P.pos.y < 3.3) { L.hitP = true; this.hit(DM.roll, 'melee', this.pos.clone()); P.vel.addScaledVector(L.dir, 10); P.vel.y = Math.max(P.vel.y, 6); } });
         if ((blocked || moved < step * 0.45 || L.run >= hd(L.from, L.to) - 0.3) && L.t > AIM + 0.1) {
           this.ev(7);
           if (L.i + 1 < n) { a.leg = { i: L.i + 1, t: 0 }; return false; }

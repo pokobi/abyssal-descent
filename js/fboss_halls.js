@@ -1037,11 +1037,13 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         const f = (1.75 - yaw) / 3.5 * 8, i0 = Math.max(0, Math.min(7, Math.floor(f))), kin = Math.min(1, k / 0.15);
         S.tgt = SWEEP[i0].map((x, i) => lerp(a.arm0[i], lerp(x, SWEEP[i0 + 1][i], f - i0), kin)); this.snapArm(S);
         // you are hit when the blade itself passes you unless your feet are up
-        if (!a.hitP && this.swung(a, this.tipW(S, 0), this.tipW(S, 1), 1) && !this.feetUp()) {
+        const g = this.tipW(S, 0), tip = this.tipW(S, 1), sd = a.sd;
+        this.each(a, a.i, { hitP: false, _sw: null }, () => {
+          if (a.hitP || !this.swung(a, g, tip, 1) || this.feetUp()) return;
           a.hitP = true; this.hit(NUM.dmg.sweep, 'melee', P.pos.clone());
-          const o = V(P.pos.x - this.pos.x, 0, P.pos.z - this.pos.z).normalize(), tg = V(o.z, 0, -o.x).multiplyScalar(a.sd);
+          const o = V(P.pos.x - this.pos.x, 0, P.pos.z - this.pos.z).normalize(), tg = V(o.z, 0, -o.x).multiplyScalar(sd);
           P.vel.addScaledVector(o, 6).addScaledVector(tg, 7); P.vel.y = Math.max(P.vel.y, 4.5);
-        }
+        });
         if (k > 0.1 && k < 0.95 && Math.random() < dt * 40) { const tp = this.tipW(S, 1, vb); G.fx.sparks(tp.setY(0.15), V(0, 1, 0), 2, 0xffd0a0, 3); }
         if (t > W + GO + 0.35) {
           if (a.i < n) { a.i++; a.t0 = a.t - W * 0.45; a.sd = -a.sd; a.go = false; a.hitP = false; a.tc = this.tl(a, this.tele(this.pos, 8.6, W * 0.55, 0, [this.yaw, 2.45])); return false; }
@@ -1117,10 +1119,13 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         this.bt.twist = this.bp.twist = lerp(0.35, -0.3, e); this.bt.lean = this.bp.lean = lerp(-0.05, 0.4, e); this.bt.crouch = this.bp.crouch = 0.5;
         S.tgt = [lerp(0.15, -0.1, e), lerp(0.45, -1.22, e), lerp(0.2, 0.05, e), lerp(1.9, 0.05, e), lerp(1.5, 1.2, e), 0]; this.snapArm(S);
         if (k < 1) this.moveBy(4.5 * this.rate() * (1 - k), dt, a.dir);
-        if (!a.hitP && k > 0.35 && t < W + GO + 0.3) {   // (not once the spear is drawn back)
-          const o = a.o, dx = P.pos.x - o.x, dz = P.pos.z - o.z, al = dx * a.dir.x + dz * a.dir.z, lat = Math.abs(dx * a.dir.z - dz * a.dir.x);
-          if (al > 0 && al < L && lat < 1.2 && P.pos.y < 3.5) { a.hitP = true; this.hit(NUM.dmg.thrust, 'melee', P.pos.clone()); P.vel.addScaledVector(a.dir, 9); P.vel.y = Math.max(P.vel.y, 3); }
-          if (k > 0.6 && !a.spk) { a.spk = true; const tp = this.tipW(S, 1, vb); G.fx.dust(tp.setY(0.1), V(0, 1, 0), 0x6a645e, 6); }
+        if (k > 0.35 && t < W + GO + 0.3) {   // (not once the spear is drawn back)
+          const o = a.o, was = a.hitP;
+          this.each(a, a.i, { hitP: false }, () => {
+            const dx = P.pos.x - o.x, dz = P.pos.z - o.z, al = dx * a.dir.x + dz * a.dir.z, lat = Math.abs(dx * a.dir.z - dz * a.dir.x);
+            if (!a.hitP && al > 0 && al < L && lat < 1.2 && P.pos.y < 3.5) { a.hitP = true; this.hit(NUM.dmg.thrust, 'melee', P.pos.clone()); P.vel.addScaledVector(a.dir, 9); P.vel.y = Math.max(P.vel.y, 3); }
+          });
+          if (!was && k > 0.6 && !a.spk) { a.spk = true; const tp = this.tipW(S, 1, vb); G.fx.dust(tp.setY(0.1), V(0, 1, 0), 0x6a645e, 6); }
         }
         if (t > W + GO + 0.3) {
           if (a.i < n) { a.i++; a.t0 = a.t; a.dir = null; a.go = false; a.hitP = false; a.spk = false; return false; }
@@ -1184,7 +1189,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         if (t < GO) {
           const sp = L / GO * this.rate(), moved = this.moveBy(sp, dt, a.dir);
           a.ran += moved; this.bodyTo({ lean: 0.4, crouch: 0.6, twist: -0.3 }, 8);
-          if (!a.hitP && this.playerDistH() < 3.0 && P.pos.y < 4) { a.hitP = true; this.hit(NUM.dmg.bash, 'melee', P.pos.clone()); P.vel.addScaledVector(a.dir, 12); P.vel.y = Math.max(P.vel.y, 5); P.addShake(0.5); }
+          this.each(a, 0, { hitP: false }, () => { if (!a.hitP && this.playerDistH() < 3.0 && P.pos.y < 4) { a.hitP = true; this.hit(NUM.dmg.bash, 'melee', P.pos.clone()); P.vel.addScaledVector(a.dir, 12); P.vel.y = Math.max(P.vel.y, 5); P.addShake(0.5); } });
           // into a pillar or a wall: it reels
           if (moved < sp * dt * 0.35 && t > 0.1) { a.crash = 1.0; this.jit = 2; this.kick = -0.5; P.addShake(0.35); const p = this.pos.clone().addScaledVector(a.dir, 2.4).setY(2); G.sfx.impact(p, 'stone'); G.sfx.rumble && G.sfx.rumble(0.4, 0.7); G.fx.dust(p, a.dir.clone().negate(), 0x6a645e, 18); G.fx.sparks(p, a.dir.clone().negate(), 14, 0xffd8a0, 7); }
           return false;
@@ -1426,8 +1431,8 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         h.spin += dt * this.rate() * 10 * sstep(0, 0.25, t) * (1 - sstep(SP - 0.3, SP, t));
         this.hoverTo(h.pos, 0.6, dt, 0);
         if (Math.random() < dt * 30) { const an = Math.random() * PI * 2; G.fx.sparks(V(h.pos.x + Math.sin(an) * 6, 0.2, h.pos.z + Math.cos(an) * 6), V(0, 1, 0), 2, 0xffd0a0, 3); }
-        a.nh = (a.nh || 0) - dt;
-        if (t < SP && a.nh <= 0 && hd(P.pos, h.pos) < R && !P.crouching && P.pos.y < 2.6) { a.nh = 0.5; this.hit(NUM.dmg.spin, 'melee', P.pos.clone()); const o = V(P.pos.x - h.pos.x, 0, P.pos.z - h.pos.z).normalize(); P.vel.addScaledVector(o, 9); P.vel.y = 3.5; }
+        this.each(a, 0, { nh: 0 }, () => { a.nh = (a.nh || 0) - dt;
+        if (t < SP && a.nh <= 0 && hd(P.pos, h.pos) < R && !P.crouching && P.pos.y < 2.6) { a.nh = 0.5; this.hit(NUM.dmg.spin, 'melee', P.pos.clone()); const o = V(P.pos.x - h.pos.x, 0, P.pos.z - h.pos.z).normalize(); P.vel.addScaledVector(o, 9); P.vel.y = 3.5; } });
         if (!a.snd || t - a.snd > 0.4) { a.snd = t || 0.001; G.sfx.whoosh(0.35, 1.3); }
         if (t > SP) { this.charge('S', 0); this.charge('H', 0); h.spin = wrap(h.spin); }
         return t > SP + 0.5;
@@ -1476,8 +1481,8 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         h.pos.copy(a.A).addScaledVector(a.dir, along); h.y = U.damp(h.y, 1.4, 8, dt); h.tLean = 0.45;
         if (this.act && this.act.k === 'brace') { this.act.go = k < 0.7; }
         if (!a.go) { a.go = true; G.sfx.whoosh(0.6, 1.2); G.sfx.monster(h.pos.clone().setY(3), 'roar', 0.5, 1); }
-        const dx = P.pos.x - a.A.x, dz = P.pos.z - a.A.z, al = dx * a.dir.x + dz * a.dir.z, lat = Math.abs(dx * a.dir.z - dz * a.dir.x);
-        if (!a.hitP && lat < 1.8 && al < along + 1.5 && al > along - 2.5 && P.pos.y < 4) { a.hitP = true; this.hit(NUM.dmg.pincer, 'melee', P.pos.clone()); P.vel.addScaledVector(V(a.dir.z, 0, -a.dir.x), Math.sign(a.dir.z * dx - a.dir.x * dz) * 10 || 10); P.vel.y = 5; }
+        this.each(a, 0, { hitP: false }, () => { const dx = P.pos.x - a.A.x, dz = P.pos.z - a.A.z, al = dx * a.dir.x + dz * a.dir.z, lat = Math.abs(dx * a.dir.z - dz * a.dir.x);
+        if (!a.hitP && lat < 1.8 && al < along + 1.5 && al > along - 2.5 && P.pos.y < 4) { a.hitP = true; this.hit(NUM.dmg.pincer, 'melee', P.pos.clone()); P.vel.addScaledVector(V(a.dir.z, 0, -a.dir.x), Math.sign(a.dir.z * dx - a.dir.x * dz) * 10 || 10); P.vel.y = 5; } });
         if (k >= 1 && !a.clash) { a.clash = true; const m = h.pos.clone().setY(2.5); G.sfx.impact(m, 'metal'); G.fx.sparks(m, V(0, 1, 0), 30, 0xffe0b0, 10); P.addShake(0.4); this.jit = 2; }
         if (a.t > W + GO + 0.3) { h.tLean = 0; this.hoverTo(h.pos, 4.2, dt, 0); }
         return a.t > W + GO + 0.9;

@@ -356,9 +356,9 @@
           if (!a.done && k > 0.7) {
             a.done = true; const Pp = Pl(), hp = this.headW();
             G.sfx.whoosh(0.9, 0.4); G.fx.dust(hp.setY(0.3), a.f, 0x6a5a48, 8); Pp.addShake(0.3);
-            const al = (Pp.pos.x - a.o.x) * a.f.x + (Pp.pos.z - a.o.z) * a.f.z;
+            this.each(a, 0, {}, () => { const al = (Pp.pos.x - a.o.x) * a.f.x + (Pp.pos.z - a.o.z) * a.f.z;
             if (al > 0 && al < LEN && segD(Pp.pos.x, Pp.pos.z, a.o, a.e) < WID && Pp.pos.y < 3) { // (not one behind him)
-              this.hit(DM.thrust, 'melee', this.pos.clone()); Pp.vel.addScaledVector(a.f, 12); Pp.vel.y = Math.max(Pp.vel.y, 3.5); }
+              this.hit(DM.thrust, 'melee', this.pos.clone()); Pp.vel.addScaledVector(a.f, 12); Pp.vel.y = Math.max(Pp.vel.y, 3.5); } });
           }
           return false;
         }
@@ -378,7 +378,7 @@
         const k = sm(c01((a.t - W) / SW)), th = lerp(-1.7, 1.9, k);
         Object.assign(s, { pit: 0.45, yaw: lerp(-0.8, 0.9, k), hy: -0.24, gx: Math.sin(th) * 0.3 - 0.05, gy: 0.78 + fy * GU, gz: Math.cos(th) * 0.3, ry: th, re: -0.34 + fy * RU, lf: 0.3, rf: -0.25, lx: 0.12, rx: -0.12 });
         this.pr = 34;
-        if (!a.hitP && a.t < W + SW + 0.06 && this.swung(a, this.J.ram.getWorldPosition(V()), this.headW(), 1.15) && this.swept(a, 0.7)) { a.hitP = true; const Pp = Pl(), f = this.fwd(); this.hit(DM.sweep, 'melee', this.pos.clone()); Pp.vel.x += -f.z * 10; Pp.vel.z += f.x * 10; Pp.vel.y = Math.max(Pp.vel.y, 4); }
+        const g = this.J.ram.getWorldPosition(V()), tp = this.headW(); this.each(a, 0, { hitP: false, _sw: null }, () => { if (!a.hitP && a.t < W + SW + 0.06 && this.swung(a, g, tp, 1.15) && this.swept(a, 0.7)) { a.hitP = true; const Pp = Pl(), f = this.fwd(); this.hit(DM.sweep, 'melee', this.pos.clone()); Pp.vel.x += -f.z * 10; Pp.vel.z += f.x * 10; Pp.vel.y = Math.max(Pp.vel.y, 4); } });
         if (!a.done && k > 0.5) {
           a.done = true;
           const f = this.fwd();
@@ -450,14 +450,14 @@
           const moved = Math.hypot(this.pos.x - bx, this.pos.z - bz);
           this.tread(dt * 2); if (Math.random() < dt * 14) G.fx.dust(this.pos.clone().setY(0.15), V(0, 1, 0), 0x6a5a48, 2);
           const Pp = Pl();
-          const al = (Pp.pos.x - this.pos.x) * a.f.x + (Pp.pos.z - this.pos.z) * a.f.z, lat = Math.abs((Pp.pos.x - this.pos.x) * a.f.z - (Pp.pos.z - this.pos.z) * a.f.x); // (as wide as the lane drawn; from his back to the ram's head)
-          if (!a.hitP && al > -1.2 && al < 3.6 && lat < 2 && Pp.pos.y < 3.3) { a.hitP = true; this.hit(DM.charge, 'melee', this.pos.clone()); Pp.vel.addScaledVector(a.f, 9); Pp.vel.x += -a.f.z * 6; Pp.vel.z += a.f.x * 6; Pp.vel.y = Math.max(Pp.vel.y, 5); }
+          this.each(a, 0, { hitP: false }, () => { const al = (Pp.pos.x - this.pos.x) * a.f.x + (Pp.pos.z - this.pos.z) * a.f.z, lat = Math.abs((Pp.pos.x - this.pos.x) * a.f.z - (Pp.pos.z - this.pos.z) * a.f.x); // (as wide as the lane drawn; from his back to the ram's head)
+          if (!a.hitP && al > -1.2 && al < 3.6 && lat < 2 && Pp.pos.y < 3.3) { a.hitP = true; this.hit(DM.charge, 'melee', this.pos.clone()); Pp.vel.addScaledVector(a.f, 9); Pp.vel.x += -a.f.z * 6; Pp.vel.z += a.f.x * 6; Pp.vel.y = Math.max(Pp.vel.y, 5); } });
           if (left <= 0.5 || (moved < 0.02 && a.t > W + 0.2) || a.t > W + 3) {
             a.stop = a.t; const c = this.headW().setY(0), Pp2 = Pl();
             if (hd(c, a.sm) >= 1.5) G.fx.endTelegraph(a.smT);
             G.fx.explosion(c.clone().setY(0.6), 2.2, 0x7a5a3a, { decal: false, noRing: true }); G.fx.debris(c.clone().setY(1.2), (G.world.mats && G.world.mats.rock) || this.M.stone, 14, 0.3, 9); G.sfx.explosion(c, 1.4); Pp2.addShake(0.7);
             // (only at its mark - not where a pillar stopped it short - and not on one the run itself has struck)
-            if (!a.hitP && hd(c, a.sm) < 1.5 && hd(Pp2.pos, a.sm) < 3 && Pp2.pos.y < 3) this.hit(DM.charge * 0.6, 'aoe', c);
+            if (!a.hitP && hd(c, a.sm) < 1.5 && hd(Pp2.pos, a.sm) < 3 && Pp2.pos.y < 3) this.but(a, (q) => q.hitP, () => this.hit(DM.charge * 0.6, 'aoe', c));
             // rubble shaken down: two on you, three round where it struck
             a.rocks = []; const n = this.phase >= 2 ? 7 : 5;
             for (let i = 0; i < n; i++) {
@@ -520,8 +520,8 @@
         if (a.t > SET && a.t < SET + GO) {
           this.face(Pp.pos, dt, 0.9);
           const f = this.fwd(); this.groundMove(f.x, f.z, 4.6 * this.speedK, dt, this.S.radius); this.mv = 0.6; this.walk = (this.walk || 0) + dt * 3.4; this.tread(dt);
-          a.cd = (a.cd || 0) - dt;
-          if (a.cd <= 0 && hd(Pp.pos, c) < R && Pp.pos.y < 2.8) { a.cd = 0.9; a.push = 0.32; this.hit(DM.wall, 'melee', c); Pp.vel.addScaledVector(f, 13); Pp.vel.y = Math.max(Pp.vel.y, 3); G.sfx.impact(this.pos, 'metal'); }
+          this.each(a, 0, { cd: 0 }, () => { a.cd = (a.cd || 0) - dt;
+          if (a.cd <= 0 && hd(Pp.pos, c) < R && Pp.pos.y < 2.8) { a.cd = 0.9; a.push = 0.32; this.hit(DM.wall, 'melee', c); Pp.vel.addScaledVector(f, 13); Pp.vel.y = Math.max(Pp.vel.y, 3); G.sfx.impact(this.pos, 'metal'); } });
         }
         if (a.t >= SET + GO && a.tele) { G.fx.endTelegraph && G.fx.endTelegraph(a.tele); a.tele = null; }
         return a.t > SET + GO + OFF + 0.2;

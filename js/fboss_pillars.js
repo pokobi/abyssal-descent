@@ -1206,12 +1206,13 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           const k = sstep(0, 1, (t - a.W) / S); this.pz.curl = a.dirS * 1.6 * (k * 2 - 1);
           // the body turns with the blow
           this.yaw += a.dirS * dt * 4.5; this.fwd.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); frameQ(this.up, this.fwd, this.q);
-          if (!a.hitP && !this.pAir() && hd(P.pos, this.tailBase()) < 10.5 && Math.abs(P.pos.y - this.bp.y) < 2.2) {
+          this.each(a, a.i, { hitP: false }, () => {
+            if (a.hitP || this.pAir() || !(hd(P.pos, this.tailBase()) < 10.5 && Math.abs(P.pos.y - this.bp.y) < 2.2)) return;
             // where the tail is now (round from its root)
             const tip = this.J.by.T6.getWorldPosition(V()), mid = this.J.by.T3.getWorldPosition(V());
             const near = Math.min(this.segD(P.pos, this.tailBase(), mid), this.segD(P.pos, mid, tip));
             if (near < 1.5) { a.hitP = true; this.hit(NUM.dmg.sweep, 'melee', P.pos.clone()); const side = V(P.pos.x - this.bp.x, 0, P.pos.z - this.bp.z).normalize(); this.knock(V(-side.z * a.dirS + side.x * 0.5, 0, side.x * a.dirS + side.z * 0.5).normalize(), 9, 4); }
-          }
+          });
           // a pillar the tail passes through cracks and falls outward
           if (!a.broke) for (const p of this.standing()) { const tip = this.J.by.T5.getWorldPosition(V()); if (Math.hypot(tip.x - p.x, tip.z - p.z) < PR + 0.8) { a.broke = true; this.crackPillar(p, V(p.x - this.bp.x, 0, p.z - this.bp.z), 1.1); break; } }
           if (!a.whoosh && t > a.W + 0.1) { a.whoosh = true; G.sfx.whoosh && G.sfx.whoosh(0.4, 1, false); }
@@ -1365,7 +1366,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
             return false;
           }
           this.bp.set(nx, this.floorY(nx, nz) ?? 0, nz); a.ran = (a.ran || 0) + step;
-          if (!a.hitP && hd(P.pos, this.bp.clone().addScaledVector(a.dir, 1.5)) < 2.6 && P.pos.y < this.bp.y + 2.4) { a.hitP = true; this.hit(NUM.dmg.charge, 'melee', P.pos.clone()); const sd = V(-a.dir.z, 0, a.dir.x); if ((P.pos.x - this.bp.x) * sd.x + (P.pos.z - this.bp.z) * sd.z < 0) sd.negate(); this.knock(sd.addScaledVector(a.dir, 0.6).normalize(), 10, 4.5); }
+          this.each(a, a.i, { hitP: false }, () => { if (!a.hitP && hd(P.pos, this.bp.clone().addScaledVector(a.dir, 1.5)) < 2.6 && P.pos.y < this.bp.y + 2.4) { a.hitP = true; this.hit(NUM.dmg.charge, 'melee', P.pos.clone()); const sd = V(-a.dir.z, 0, a.dir.x); if ((P.pos.x - this.bp.x) * sd.x + (P.pos.z - this.bp.z) * sd.z < 0) sd.negate(); this.knock(sd.addScaledVector(a.dir, 0.6).normalize(), 10, 4.5); } });
           if (Math.random() < dt * 25) G.fx.dust(this.bp.clone().addScaledVector(a.dir, -2.5).setY(0.2), V(-a.dir.x, 0.6, -a.dir.z), 0x6c665e, 2);
           return false;
         }
@@ -1490,11 +1491,12 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           if (Math.random() < dt * 30) G.fx.dust(this.bp.clone().setY(0.2), V(U.rand(-1, 1), 0.8, U.rand(-1, 1)), 0x6c665e, 2);
           if ((a.rg = (a.rg || 0) - dt) <= 0) { a.rg = 0.5; G.fx.ring(this.bp.clone().setY(0.06), 9, TELE, 0.45); }
           // its body, and its tail swung round (jump it)
-          if ((a.hitCd = (a.hitCd || 0) - dt) <= 0 && Math.abs(P.pos.y - this.bp.y) < 2.4) {
+          this.each(a, 0, { hitCd: 0 }, () => {
+            if (!((a.hitCd = (a.hitCd || 0) - dt) <= 0 && Math.abs(P.pos.y - this.bp.y) < 2.4)) return;
             const tip = this.J.by.T7.getWorldPosition(V()), mid = this.J.by.T3.getWorldPosition(V()), tb = this.tailBase();
             const body = hd(P.pos, this.bp) < 3.0, tail = !this.pAir() && Math.min(this.segD(P.pos, tb, mid), this.segD(P.pos, mid, tip)) < 1.5;
             if (body || tail) { a.hitCd = 0.8; this.hit(NUM.dmg.spin, 'melee', P.pos.clone()); const k = V(P.pos.x - this.bp.x, 0, P.pos.z - this.bp.z).normalize(); this.knock(k, 9, 5); }
-          }
+          });
           if (!a.broke) for (const p of this.standing()) { const tip = this.J.by.T5.getWorldPosition(V()); if (Math.hypot(tip.x - p.x, tip.z - p.z) < PR + 0.6) { a.broke = true; this.crackPillar(p, V(p.x - this.bp.x, 0, p.z - this.bp.z), 1.0); break; } }
           if ((a.snd = (a.snd || 0) - dt) <= 0) { a.snd = 0.45; G.sfx.whoosh && G.sfx.whoosh(0.35, 1, false); G.sfx.stoneGrind && G.sfx.stoneGrind(this.bp, 0.4); }
           return false;

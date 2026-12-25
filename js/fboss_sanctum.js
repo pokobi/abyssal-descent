@@ -717,12 +717,14 @@
           if (!a.sw) { a.sw = 1; sfx('whoosh', 0.9, 1.2); VX().slash(this.pos.clone().setY(a.fy + 0.5), this.fwd(T1).clone(), a.r, 4.2, this.J.v.glow, { tilt: 0.05, cw: dir < 0, dur: 0.45 }); }
           // the head of the spear is what hits: as it passes you, within its reach and low enough (it passes at the knee over what you
           // stood on: jumped, or down off the plinth, it goes under or over you)
-          const d = this.playerDistH(), psi = an + T.twist, pv = a.psi ?? -1.85 * dir, pa = U.wrapAngle(Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z) - this.yaw);
+          const psi = an + T.twist, pv = a.psi ?? -1.85 * dir;
           a.psi = psi;
-          if (!a.hitP && d < a.r && d > 2 && P.pos.y < a.fy + 0.7 && P.pos.y > a.fy - 0.9) {
+          this.each(a, a.n || 1, { hitP: false }, () => {
+            const d = this.playerDistH(), pa = U.wrapAngle(Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z) - this.yaw);
+            if (a.hitP || !(d < a.r && d > 2 && P.pos.y < a.fy + 0.7 && P.pos.y > a.fy - 0.9)) return;
             const tg = T1.set(P.pos.x - this.pos.x, 0, P.pos.z - this.pos.z).normalize();
             if (pa > Math.min(pv, psi) - 0.1 && pa < Math.max(pv, psi) + 0.1) { a.hitP = true; this.hit(a.dmg, 'melee', this.spearTip(), null); const side = T2.set(tg.z, 0, -tg.x).multiplyScalar(-dir); P.vel.addScaledVector(side, 8).addScaledVector(tg, 6); P.vel.y = Math.max(P.vel.y, 3.5); sfx('impact', P.pos.clone(), 'stone'); }
-          }
+          });
           if (Math.random() < 0.6) FX().dust(this.spearTip().setY(a.fy + 0.1), YV, 0xb8b0a0, 2);
           return false;
         }
@@ -757,10 +759,11 @@
           T.crouch = 0.2; T.lean = 0.3; T.twist = 0.25; lerp3(T.rh, [-0.24, 0.42, -0.2], [-0.1, 0.12, 0.55], ease(s * 1.6)); T.rs = 0.5;
           this.sweepTo(U.wrapAngle(Math.atan2(a.dir.x, a.dir.z) - this.yaw), a.fy + 0.6); // (its head low down the lane, at whom it is meant for: not over them)
           const tip = this.spearTip();
-          const al = (P.pos.x - a.a0.x) * a.dir.x + (P.pos.z - a.a0.z) * a.dir.z, to = (tip.x - a.a0.x) * a.dir.x + (tip.z - a.a0.z) * a.dir.z + 0.9; // (as far as the spear's head has got)
+          const to = (tip.x - a.a0.x) * a.dir.x + (tip.z - a.a0.z) * a.dir.z + 0.9; // (as far as the spear's head has got)
+          this.each(a, a.n || 1, { hitP: false }, () => { const al = (P.pos.x - a.a0.x) * a.dir.x + (P.pos.z - a.a0.z) * a.dir.z;
           if (!a.hitP && segDist(P.pos.x, P.pos.z, a.a0, a.a1) < a.wid * 0.5 && al > 0 && al < to && P.pos.y < 3.2 && s > 0.3) {
             a.hitP = true; this.hit(a.dmg, 'melee', tip.clone(), null); P.vel.addScaledVector(a.dir, 12); P.vel.y = Math.max(P.vel.y, 4); FX().sparks(tip.clone(), null, 10, 0xfff0d0, 8); sfx('impact', tip.clone(), 'stone');
-          }
+          } });
           if (Math.random() < 0.5) FX().sparks(tip, null, 2, this.J.v.glow, 4);
           return false;
         }

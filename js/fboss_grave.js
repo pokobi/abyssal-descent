@@ -600,7 +600,7 @@
         const k = sm(c01((a.t - W) / SW)), th = lerp(th0, th1, k);
         Object.assign(s, { pit: 0.6, yaw: lerp(rev ? 0.8 : -0.8, rev ? -0.9 : 0.9, k), hy: -0.14, hp: -0.4, gx: Math.sin(th) * 0.46, gy: 1.02 + fy / K, gz: Math.cos(th) * 0.46 + 0.05, sy: th, se: -0.1, sr: rev ? -0.3 : 0.3, lm: 1, lf: 0.24, rf: -0.22, lx: 0.07, rx: -0.07 });
         this.pr = 34;
-        if (!a.hitP && a.t < W + SW + 0.06 && this.swung(a, this.J.sp.getWorldPosition(V()), this.tipW(), 1.1) && !Pl().crouching && this.swept(a, 2.2)) { a.hitP = true; const P = Pl(), f = this.fwd(), sx = rev ? 1 : -1; this.hit(DM.sweep, 'melee', this.pos.clone()); P.vel.x += -f.z * 11 * sx; P.vel.z += f.x * 11 * sx; P.vel.y = Math.max(P.vel.y, 4); }
+        const g = this.J.sp.getWorldPosition(V()), tp = this.tipW(); this.each(a, 0, { hitP: false, _sw: null }, () => { if (!a.hitP && a.t < W + SW + 0.06 && this.swung(a, g, tp, 1.1) && !Pl().crouching && this.swept(a, 2.2)) { a.hitP = true; const P = Pl(), f = this.fwd(), sx = rev ? 1 : -1; this.hit(DM.sweep, 'melee', this.pos.clone()); P.vel.x += -f.z * 11 * sx; P.vel.z += f.x * 11 * sx; P.vel.y = Math.max(P.vel.y, 4); } });
         if (!a.done && k > 0.5) {
           a.done = true;
           const f = this.fwd();
@@ -704,9 +704,9 @@
         this.pr = 14;
         if (t >= SP && t < SP + DUR) {
           // a pass of the coffin over where you stand (anywhere inside its round): unless you are in the air
-          const P = Pl(), dh = this.playerDistH(), pa = Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z), ca = this.yaw + α;
+          this.each(a, 0, { pa: null, hits: 0, hitT: undefined }, () => { const P = Pl(), dh = this.playerDistH(), pa = Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z), ca = this.yaw + α;
           if (a.pa !== null && dh < Rw) { const was = U.wrapAngle(a.pa - pa), now = U.wrapAngle(ca - pa); if (Math.sign(was) !== Math.sign(now) && Math.abs(now) < 1.2 && this.swept(a, 0.7) && a.hits < (this.phase >= 3 ? 2 : 1) && !(a.hitT > a.t - 0.5)) { a.hits++; a.hitT = a.t; this.hit(DM.whirl, 'melee', this.pos.clone()); const kd = P.pos.clone().sub(this.pos).setY(0).normalize(); P.vel.addScaledVector(kd, 12); P.vel.y = Math.max(P.vel.y, 5); } }
-          a.pa = ca;
+          a.pa = ca; });
           a.sq = (a.sq || 0) - dt; if (a.sq <= 0) { a.sq = 0.2; G.sfx.whoosh(0.4, 0.6); G.sfx.chain && G.sfx.chain(0.2, 0.4); }
           if (Math.random() < dt * 20) { const cp = this.J.cof.getWorldPosition(V()); G.fx.dust(cp.setY(fy + 0.15), V(0, 1, 0), 0x6a5a48, 1); }
         }
@@ -741,7 +741,7 @@
         this.cofR = this.cofR || V();
         if (t < FL) {
           const k = t / FL; this.cofW = (this.cofW || V()).copy(a.from).lerp(a.to, k); this.cofW.y += 0.5 + Math.sin(k * PI) * 2.2; this.cofR.set(PI / 2 + k * 3, a.yaw, 0);
-          const P = Pl(); if (!a.hit1 && hd(P.pos, this.cofW) < 1.7 && P.pos.y < this.cofW.y + 0.6 && P.pos.y > this.cofW.y - 2.8) { a.hit1 = true; this.hit(DM.throw, 'melee', this.cofW.clone()); P.vel.addScaledVector(a.dir, 12); P.vel.y = 5; }
+          const P = Pl(); this.each(a, 0, { hit1: false }, () => { if (!a.hit1 && hd(P.pos, this.cofW) < 1.7 && P.pos.y < this.cofW.y + 0.6 && P.pos.y > this.cofW.y - 2.8) { a.hit1 = true; this.hit(DM.throw, 'melee', this.cofW.clone()); P.vel.addScaledVector(a.dir, 12); P.vel.y = 5; } });
         } else if (t < FL + LIE) {
           if (!a.landed) { a.landed = true; this.cofW.copy(a.to).setY(a.to.y + 0.36); this.cofR.set(PI / 2, a.yaw, 0.15); this.blast(a.to, 3, DM.throw, 0x7a5a3a); G.fx.debris(a.to.clone().setY(a.to.y + 0.3), (G.world.mats && G.world.mats.rock) || this.M.soil, 10, 0.25, 8); G.sfx.breakObj && G.sfx.breakObj(a.to, 'wood'); Pl().addShake(0.5); }
         } else if (t < FL + LIE + DW) {
@@ -751,7 +751,7 @@
           const k = sm((t - FL - LIE - DW) / DR), hand = this.handW();
           this.cofW.copy(a.to).lerp(hand.setY(0.36), k); const by = Math.max(0, this.world.floorBelow(this.cofW.x, a.to.y + 0.4, this.cofW.z)); this.cofW.y = by + 0.36 + Math.abs(Math.sin(k * 9)) * 0.25; this.cofR.set(PI / 2, a.yaw, 0.15 * (1 - k));
           s.pit = 0.6 - 0.4 * k; s.lz2 = 0.65 - 0.5 * k; s.hz = -0.06;
-          const P = Pl(); if (!a.hit2 && hd(P.pos, this.cofW) < 1.5 && P.pos.y < by + 1.3 && P.pos.y > by - 0.9) { a.hit2 = true; this.hit(DM.drag, 'melee', this.cofW.clone()); P.vel.addScaledVector(a.dir, -9); P.vel.y = 4; }
+          const P = Pl(); this.each(a, 0, { hit2: false }, () => { if (!a.hit2 && hd(P.pos, this.cofW) < 1.5 && P.pos.y < by + 1.3 && P.pos.y > by - 0.9) { a.hit2 = true; this.hit(DM.drag, 'melee', this.cofW.clone()); P.vel.addScaledVector(a.dir, -9); P.vel.y = 4; } });
           if (Math.random() < dt * 25) G.fx.dust(this.cofW.clone().setY(by + 0.1), V(0, 1, 0), 0x6a5a48, 2);
         } else {
           const k = seg(t, FL + LIE + DW + DR, FL + LIE + DW + DR + 0.5);

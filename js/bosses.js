@@ -113,6 +113,14 @@
       const mc = (src === 'aoe' || src === 'explosion') && pos && BS.mercOf();
       if (mc && Math.hypot(mc.ent.pos.x - pos.x, mc.ent.pos.z - pos.z) < BS.SPLASH_R && Math.abs(mc.ent.pos.y - pos.y) < 4) BS.hurtMerc(mc, dmg * this.dmgScale * 0.6, elem);
     }
+    // A swing or a rush of its body looked at against whoever it goes for: fn, where it is now and whether they are in its way. Where there are
+    // more in the hall than that one, everyone it goes through is looked at in turn, each once, with fn run as if they were it. o keeps what fn
+    // remembers of them, own: those marks as they begin (struck already, where the blade was a step ago); n: which blow of the move it is, the
+    // marks begin anew with the next (o2, own2: marks on a second one). What fn reads of the weapon is to be held outside it: it may be run
+    // again as the step ends
+    each(o, n, own, fn) { fn(); }
+    // a blast that comes on top of such a blow (fn): not for those whose marks on o say (had) that the blow has had them
+    but(o, had, fn) { fn(); }
     playerDistH() { return Math.hypot(P.pos.x - this.pos.x, P.pos.z - this.pos.z); }
     // every summoned gimmick of one batch broken by the player (ward-eyes, egg sacs, shadow clones, abyss wedges, crystals...): the guardian itself
     // loses GIMMICK_PCT of its max health. It never finishes the guardian off (that stays with the player's own blows, so phase changes keep working).

@@ -247,6 +247,15 @@
     }
   };
   H.really = real;
+  // (one more looked at in a move of its own, bosses.js each: they are set in its place where all really is, then looked at from its floor
+  // as the one it goes for is)
+  H.within = function (fn) {
+    if (!cur || !depth) return fn();
+    const b = cur, s = S, d = depth; depth = 0; G.player.pos.y -= s; cam().y -= s; b.pos.y = 0;
+    try { return fn(); } finally { depth = d; G.player.pos.y += s; cam().y += s; b.pos.y = H.feet(b); }
+  };
+  // what runs fn on the floor its move is on now, when its turn is over
+  H.again = function () { if (!cur) return (fn) => fn(); const b = cur, s = S, m = mir; return (fn) => H.at(b, s, m, fn); };
   // its floor, for a step or a push from outside its own turn (a knock, two eased apart)
   H.onOwn = (b, fn) => (cur || !b.hu || !H.feet(b) ? fn() : H.at(b, H.feet(b), false, fn));
 

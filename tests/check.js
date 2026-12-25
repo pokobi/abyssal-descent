@@ -91,8 +91,8 @@ const T = {
   armor_main: ['tests/armor_main_test.js'],
   descent: ['tests/coop/descent_lobby_test.js'],
   net_split: ['tests/coop/net_split_test.js'],
-  comein: ['tests/coop/comein_test.js'], hits: ['tests/coop/hits_test.js'], fbsync: ['tests/coop/fbsync_test.js'], fboss_hits: ['tests/coop/fboss_hits_test.js'], hunt_hits: ['tests/coop/hunt_hits_test.js'], hunt_logic: ['tests/hunt_logic_test.js'], boss_height: ['tests/boss_height_test.js'], reach: ['tests/reach_test.js'], bossgate: ['tests/bossgate_test.js'],
-  friends: ['tests/coop/friends_test.js'], entry: ['tests/coop/entry_test.js'], coop_resume: ['tests/coop/resume_test.js'],
+  comein: ['tests/coop/comein_test.js'], hits: ['tests/coop/hits_test.js'], fbsync: ['tests/coop/fbsync_test.js'], fboss_hits: ['tests/coop/fboss_hits_test.js'], hunt_hits: ['tests/coop/hunt_hits_test.js'], boss_through: ['tests/coop/boss_through_test.js'], hunt_logic: ['tests/hunt_logic_test.js'], boss_height: ['tests/boss_height_test.js'], reach: ['tests/reach_test.js'], bossgate: ['tests/bossgate_test.js'],
+  friends: ['tests/coop/friends_test.js'], invite_door: ['tests/coop/invite_door_test.js'], entry: ['tests/coop/entry_test.js'], coop_resume: ['tests/coop/resume_test.js'],
   alone: ['tests/coop/alone_test.js'], ping: ['tests/coop/ping_test.js'],
   clean: ['tests/clean_test.js'],
   lobby_look: ['tests/lobby_look_test.js'],
@@ -353,10 +353,11 @@ const MAP = [
   [/^js\/coop\/(core|lobby|net)\.js$|^coop\.html$|^tests\/coop\/lobby_test\.js$/, ['lobby']], // (the lobby: two in a room, classes and ready seen by the other, the host's settings, the start, coming in late, leaving)
   [/^js\/coop\/(core|lobby|net|hall|friends)\.js$|^coop\.html$|^tests\/coop\/lobby_test\.js$/, ['lobby']], // (the room in the hall of descent: alone in it solo's, names changed at the bell, the host's difficulty, the lift's count, everyone down, coming in late by the lift, back after all down, the host leaving)
   // (friends: the code kept, a request and its answer, seen in the list, into a friend's hall or run in one press, the three rules of the door, a call, another build turned away; the ways in by address)
-  [/^js\/coop\/(core|net|hall|friends|lobby)\.js$|^(index|coop)\.html$|^tests\/coop\/(friends|entry|comein)_test\.js$/, ['friends', 'entry', 'comein']],
+  [/^js\/coop\/(core|net|hall|friends|lobby)\.js$|^(index|coop)\.html$|^tests\/coop\/(friends|entry|comein|invite_door)_test\.js$/, ['friends', 'entry', 'comein', 'invite_door']],
   [/^js\/coop\/(host|client|sync|fxsync)\.js$|^tests\/coop\/hits_test\.js$/, ['hits']],
   [/^js\/fboss_\w+\.js$|^js\/coop\/(host|client|fxsync)\.js$|^tests\/coop\/(fbsync|fboss_hits)_test\.js$/, ['fbsync', 'fboss_hits']],
   [/^js\/(hunt|huntup|bosses4|bosses5\w?|bosses7)\.js$|^js\/coop\/(host|client)\.js$|^tests\/coop\/hunt_hits_test\.js$/, ['hunt_hits']],
+  [/^js\/(fboss_\w+|huntup|bosses|bosses4|bosses5|bosses7)\.js$|^js\/coop\/host\.js$|^tests\/coop\/boss_through_test\.js$/, ['boss_through']], // (a guardian's swing or rush through everyone in its way: Boss.each)
   [/^js\/(hunt|huntup|bosses4|bosses5\w?|bosses7)\.js$|^tests\/hunt_logic_test\.js$/, ['hunt_logic']],
   // (how high the blows go: the judge and its plinths, leaps under low roofs, the great foes and one on a floor over theirs)
   [/^js\/(huntup|hunt|fboss_sanctum|world|enemies|bosses)\.js$|^tests\/reach_test\.js$/, ['reach']],

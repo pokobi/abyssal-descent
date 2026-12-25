@@ -16,8 +16,8 @@ function game(o) {
   const w = Object.assign({ triggers: [gate(0, true), gate(1, true)], spawn: at(5, 60), arenaCenter: at(20, 20), los: () => false, nf: new Float32Array(400).fill(0), nb: new Uint8Array(400), reachMask: new Uint8Array(400).fill(0), navIdx: (x, z) => (x < 0 || z < 0 || x >= 20 || z >= 20 ? -1 : Math.floor(z) * 20 + Math.floor(x)), field: 'test' }, o.w);
   if (o.shut) w.triggers.forEach((t) => { t.exit.open = false; });
   w.exits = o.noExits ? [] : w.triggers.map((t) => t.exit);
-  const P = { pos: at(5, 50), dead: false };
-  const g = Object.assign({ area: 5, stage: 'combat', state: 'playing', run: {}, areaCleared: false, engage: () => { did.push('engage'); g.bossEngaged = true; G.bosses.list = [{ id: 'g', dead: false }]; }, onBossDefeated: (b) => { did.push('fell ' + b.id); if (!o.deaf) g.areaCleared = true; }, clearArea: (q) => { did.push('clear' + (q && q.boss ? ' boss' : '')); g.areaCleared = true; }, giveReward: () => { did.push('boon'); if (!o.deaf) g.rewardPending = null; }, enterArea: (n, k) => did.push('enter ' + n + ' ' + k) }, o.g);
+  const P = { pos: at(5, 50), vel: at(0, 0), lastSafe: at(5, 50), dead: false };
+  const g = Object.assign({ area: 5, stage: 'combat', state: 'playing', run: {}, areaCleared: false, hallSpot: () => { did.push('in'); return at(20, 56); }, engage: () => { did.push('engage'); g.bossEngaged = true; G.bosses.list = [{ id: 'g', dead: false }]; }, onBossDefeated: (b) => { did.push('fell ' + b.id); if (!o.deaf) g.areaCleared = true; }, clearArea: (q) => { did.push('clear' + (q && q.boss ? ' boss' : '')); g.areaCleared = true; }, giveReward: () => { did.push('boon'); if (!o.deaf) g.rewardPending = null; }, enterArea: (n, k) => did.push('enter ' + n + ' ' + k) }, o.g);
   const G = { game: g, player: P, world: w, sfx: {}, Perf: { note: (s) => notes.push(s) }, Run: { isLast: (n) => n === 21 },
     Areas: { openGates: () => { did.push('gates'); if (!o.deaf) w.exits.forEach((e) => { e.open = true; }); } }, Hunt: { plan: null }, enemies: { list: [] },
     combat: { killEnemy: (e, i) => { did.push('kill ' + e.id + ' ' + i.src + (e.noReward ? ' unpaid' : '')); e.alive = false; } },
@@ -68,6 +68,40 @@ S = game(road); three(S, [{ pos: at(20, 63) }, { pos: at(22, 66), busy: true }])
 S = game(road); three(S, [{ pos: at(20, 63) }]); S.w.hallShut = false; quiet(S, 200, 'the door is open already: let be');
 S = game(road); S.w.hallShut = false; three(S, [{ pos: at(20, 40) }, { pos: at(22, 50) }]); acts(S, 9.8, 10.3, 'engage', 'everyone past the door for 10 s and no fight: begun');
 S = game(road); S.w.hallShut = false; three(S, [{ pos: at(20, 40) }, { pos: at(22, 62) }]); quiet(S, 200, 'one not in yet: let be');
+
+const shut = (m, w) => ({ g: Object.assign({ stage: 'boss', area: 14, bossEngaged: true }, m), w: Object.assign({ bossGate: { x: 20, z0: 60, z1: 63 }, arenaD: 60 }, w), noExits: true });
+const out = (z, m, w) => { const S = game(shut(m, w)); S.G.bosses.list = [{ id: 'g', dead: false }]; S.G.Rift.t = {}; S.P.pos = at(20, z); return S; };
+S = out(64); acts(S, 9.8, 10.3, 'in', 'the fight on, one up and out on the road for 10 s: brought in'); check(S.P.pos.z === 56 && S.P.lastSafe.z === 56, 'and stands in the hall, the place to come back to with it');
+S = out(64.65, { area: 21, areaCleared: true }, { bossGate: { x: 20, z0: 76, z1: 79 }, arenaD: 76, ledgeZ: 64 }); acts(S, 9.8, 10.3, 'in', 'the last guardian down, one still on the ledge behind the wall of light: brought in, to the rift');
+S = out(64); S.US.auth = () => false; acts(S, 9.8, 10.3, 'in', 'each page its own: a guest\'s too');
+S = out(58); quiet(S, 300, 'in the hall by its door: let be');
+S = out(62, {}, { bossGate: { x: 20, z0: 76, z1: 79 }, arenaD: 76, ledgeZ: 64 }); quiet(S, 300, 'on the last field\'s tiles by the wall: let be');
+S = out(64); quiet(S, 300, 'out there for a moment, brought along with the others: let be', (t) => { if (t > 8) S.P.pos = at(20, 50); });
+S = out(64); S.P.dead = true; quiet(S, 300, 'one who lies there: nothing of its own');
+S = out(64, { bossEngaged: false }); three(S, [{ pos: at(20, 100) }]); quiet(S, 300, 'the fight not begun: let be');
+S = out(64, { bout: {} }); quiet(S, 300, 'a bout between players: let be');
+
+// Where a fall from the last field ends (fieldgen.js w.fallSpotAt, bosses6.js BS.terrain): never behind the wall of light once it stands. (JSDIR=<dir>:
+// another copy's js/; one of before 2026-12-26 fails here)
+console.log('-- a fall from the last field');
+{
+  const any = () => { const f = function () {}, p = new Proxy(f, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () {} : k === 'prototype' ? t.prototype : p), set: () => true, apply: () => p, construct: () => p }); return p; };
+  const JS = process.env.JSDIR || path.join(__dirname, '..', 'js'), stub = any(), V = (x, y, z) => new V3(x, y, z);
+  const G = { bosses: { h: stub, register: stub }, game: { time: 0, bossEngaged: false }, U: new Proxy({ V }, { get: (t, k) => t[k] || stub }), world: null, player: { pos: V() }, fx: stub, sfx: stub, ui: stub, Tex: stub, Props: stub };
+  const ctx = { G, THREE: stub, window: {}, document: stub, console, performance, Math, setTimeout }; vm.createContext(ctx);
+  let T = null; try { vm.runInContext(fs.readFileSync(path.join(JS, 'bosses6.js'), 'utf8'), ctx); } catch (e) { /* (what comes after the terrain wants more of the game) */ } T = G.bosses.terrain;
+  const w = G.world = { ledgeZ: 64, tiles: [], fallSpot: V(38, 0.1, 72) };
+  for (let j = 0; j < 7; j++) for (let i = 0; i < 7; i++) w.tiles.push({ i, j, cx: 14 + i * 8, cz: 12 + j * 8, state: 'up', dy: 0, mesh: { visible: true, position: V(0, -0.5, 0), rotation: V(), material: { emissive: { setRGB() {} } } }, col: { alive: true } });
+  const spot = vm.runInContext('((w, V) => ' + /w\.fallSpotAt = (.*);\r?\n/.exec(fs.readFileSync(path.join(JS, 'fieldgen.js'), 'utf8'))[1] + ')', ctx)(w, V), at0 = V(39, -24, 41);
+  const all = (st, but) => w.tiles.forEach((t, k) => { t.state = k === but ? 'up' : st; t.col.alive = t.state === 'up'; t.mesh.visible = t.state === 'up'; });
+  check(spot(at0).z === 72, 'before the fight: back on the ledge');
+  G.game.bossEngaged = true; w.ledgeWall = {};
+  let p = spot(at0); check(p.x === 38 && p.z === 44, 'the fight on: the nearest tile (' + [p.x, p.z] + ')');
+  all('down', 3); p = spot(at0); check(p.x === 38 && p.z === 12, 'one tile left, the farthest: there (' + [p.x, p.z] + ')');
+  all('down'); p = spot(at0); const t = w.tiles.find((q) => q.cx === p.x && q.cz === p.z);
+  check(p.z < 63.5 && !!t && t.state === 'up' && t.col.alive && t.mesh.visible, 'not one whole: on this side of the wall all the same, the nearest given back to stand on (' + [p.x, p.z] + ')');
+  check(w.tiles.filter((q) => q.state === 'up').length === 1, 'and only that one');
+}
 
 console.log('-- foes nobody can get at');
 const hunt = (k, more) => ({ g: { objective: Object.assign({ kind: k, wave: 2, waves: [1, 2] }, more) } });

@@ -732,7 +732,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         const P = Pl(), J = this.J;
         if (P && !P.dead && !this.dead) {
           const bp = J.body.getWorldPosition(V()), d = Math.hypot(P.pos.x - bp.x, P.pos.z - bp.z), R = 3.3;
-          if (d < R && P.pos.y < bp.y + 5 && P.pos.y > bp.y - 2.5) { const k = (R - d) / (d || 1); P.pos.x += (P.pos.x - bp.x) * k; P.pos.z += (P.pos.z - bp.z) * k; if (G.world.depenetrate) G.world.depenetrate(P.pos, P.hw, P.height); }
+          if (d < R && P.pos.y < bp.y + 5 && P.pos.y > bp.y - 2.5) { const k = (R - d) / (d || 1); P.carry(V((P.pos.x - bp.x) * k, 0, (P.pos.z - bp.z) * k)); }
         }
       }
       // splashes and rings where an arm strikes or crosses the water, drops off the raised parts (made on every machine, not sent)

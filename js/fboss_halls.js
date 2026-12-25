@@ -1241,7 +1241,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         Gm.grip = 1;
         this.root.updateMatrixWorld(true);
         const hp = J.hand.getWorldPosition(vc);
-        if (!P.dead) { P.pos.set(hp.x, Math.max(0.05, hp.y - 1.0), hp.z); P.vel.set(0, 0, 0); P.grounded = false; P.dragT = Math.max(P.dragT || 0, 0.15); }
+        if (!P.dead) { P.carry(V(hp.x, Math.max(0.05, hp.y - 1.0), hp.z).sub(P.pos)); P.vel.set(0, 0, 0); P.grounded = false; P.dragT = Math.max(P.dragT || 0, 0.15); }
         a.tick -= dt; if (a.tick <= 0) { a.tick = 0.5; this.hit(NUM.dmg.grabTick, 'melee', P.pos.clone()); this.jit = 0.4; }
         // shot enough: it lets go
         if ((Gm.dmgT || 0) - a.d0 >= Gm.part.maxHp * NUM.grabFree || !Gm.alive) { this.letGo(a, false); Gm.grip = 0; this.kick = -0.3; G.sfx.monster(this.pos.clone().setY(6), 'groan', 0.6, 0.9); a.t = 99; return true; }

@@ -930,17 +930,11 @@
       if (to > k && k === 0) { G.sfx.mech && G.sfx.mech('boltBack', 0, 1.2); G.sfx.rumble && G.sfx.rumble(0.35, 0.8); }
     };
     const hallOpen = (w) => { w._hallOpen = true; w.hallShut = false; if (w._hall) { w._hall.alive = false; w._hall = null; } if (w._hallPc) { w._hallPc.alive = false; w._hallPc = null; } }; // (for good: a wall put back around people walking through traps them inside it)
-    // Someone else stepped in first: you are brought along, onto real floor with nothing in the way (the road runs far below the arena, so moving you only sideways would leave you inside the ground).
+    // Someone else stepped in first: you are brought along (game.js hallSpot)
     K.toHall = function () {
       const w = G.world;
       if (GM.bossEngaged || !w.arenaCenter) return;
-      const x0 = w.arenaCenter.x, z0 = (w.ledgeZ ? w.ledgeZ : w.arenaD) - 4;
-      let at = null;
-      for (let d = 0; d < 24 && !at; d += 2) for (const dx of [0, -2, 2, -4, 4]) {
-        const x = x0 + dx, z = z0 - d, y = w.floorBelow(x, 3, z);
-        if (y > -1.5 && w.boxFree(x - 0.6, y + 0.05, z - 0.6, x + 0.6, y + 2, z + 0.6)) { at = [x, y, z]; break; }
-      }
-      P.pos.set(...(at || [x0, 0.2, z0])); P.vel.set(0, 0, 0); P.grounded = true;
+      P.pos.copy(GM.hallSpot(w)); P.vel.set(0, 0, 0); P.grounded = true; P.lastSafe.copy(P.pos);
       // (one who lies outside is brought in as well, to be got up there: one who is down crosses no line of its own. Left out there, a host's
       // guardian never came, with the others shut in its hall; and got up by a lantern it stood before a door shut for the fight)
       if (P.dead) GM.engage();

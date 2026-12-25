@@ -129,7 +129,7 @@ const T = {
   coop_mobile_down: ['tests/coop/mobile_down_test.js'], coop_rejoin: ['tests/coop/rejoin_test.js'], coop_chestback: ['tests/coop/chestback_test.js'], coop_robust: ['tests/coop/robust_test.js'], coop_scale: ['tests/coop/scale_test.js'],
   coop_solojoin: ['tests/coop/solojoin_test.js'], coop_sync_def: ['tests/coop/sync_def_test.js'], coop_trio: ['tests/coop/trio_test.js'], coop_duel_trio: ['tests/coop/duel_trio_test.js'],
   coopread2: ['tests/coop/coopread2_test.js'],
-  run_solo: ['tests/run_solo_test.js', 'easy,extra1@20'], unstuck: ['tests/unstuck_check.js'], coop_unstuck: ['tests/coop/unstuck_test.js'], noway: ['tests/coop/noway_test.js'], liftlink: ['tests/coop/liftlink_test.js'],
+  run_solo: ['tests/run_solo_test.js', 'easy,extra1@20'], unstuck: ['tests/unstuck_check.js'], carry: ['tests/carry_check.js'], coop_unstuck: ['tests/coop/unstuck_test.js'], noway: ['tests/coop/noway_test.js'], liftlink: ['tests/coop/liftlink_test.js'],
   // (long ones, of a whole run: only with --all or when they are changed themselves)
   runcut: ['tests/coop/runcut_test.js'],
   coop_extra: ['tests/coop/extra_test.js'], coop_long: ['tests/coop/long_test.js'],
@@ -139,7 +139,9 @@ const MAP = [
   // (whole runs to the clear screen and on into the next: alone, and - with the shared ones below - by two; nothing may stand still)
   [/^js\/(game|areas|bosses\w*|fboss\w*|rift|tome|runplan|hunt|midsave|unstuck)\.js$|^tests\/(run_solo_test|coop\/(fullrun|runbot))\.js$/, ['run_solo']],
   // (the net under a run that stands still: each of its clocks, what it must let be; at work in the game itself, once, told in the report)
-  [/^js\/unstuck\.js$|^tests\/unstuck_check\.js$/, ['unstuck']],
+  [/^js\/(unstuck|bosses6|fieldgen)\.js$|^tests\/unstuck_check\.js$/, ['unstuck']], // (and where a fall from the last field ends)
+  // (one put along by a guardian's body or hand never comes out on the far side of a wall: the last field's wall of light)
+  [/^js\/(player|world|fboss_(foundry|flooded|halls)|coop\/client)\.js$|^tests\/carry_check\.js$/, ['carry']],
   [/^js\/unstuck\.js$|^js\/coop\/sync\.js$|^tests\/coop\/unstuck_test\.js$/, ['coop_unstuck']],
   // (areas that could be left without an end: an elite hunt with no ground or a foe not made, a hunt's target gone uncounted, a shrine's stones nobody can take)
   [/^js\/(lobby|coop\/(hall|core|sync))\.js$|^tests\/coop\/liftlink_test\.js$/, ['liftlink']], // (the lift for a room come into by a link, or into a run under way)

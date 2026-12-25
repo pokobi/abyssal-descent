@@ -627,7 +627,7 @@
       if (o.pile) P.pileState = null;
       if (o.pd) P.pullDir = V(...o.pd);
       if (o.pullT > 0 && !P.pullDir) P.pullT = 0;
-      if (o.dp && !(BS.active && BS.active.holes && BS.active.holes.length)) { P.pos.x += o.dp[0]; P.pos.y += o.dp[1]; P.pos.z += o.dp[2]; G.world.depenetrate(P.pos, P.hw, P.height); }
+      if (o.dp && !(BS.active && BS.active.holes && BS.active.holes.length)) P.carry(V(...o.dp));
     };
     const wrapNet = (fn) => { net = true; try { fn(); } finally { net = false; } };
     K.handlers.pj = function (m) { const o = K.unplain(m.o); if (!o.pos || !o.vel) return; if (o.explode) o.info = { pjx: 1, elem: o.xel }; if (o.lands) E.landing(o); wrapNet(() => C.spawnProjectile(o)); };

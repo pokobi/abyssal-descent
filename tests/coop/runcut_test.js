@@ -36,7 +36,8 @@ const again = async (c) => {
   // (as anyone would: the title comes up, 続きから is pressed there; with no run left to go on with, in to the hall)
   await c.reload(0); const p = c.pages[0]; await p.until("!window.__old && !!window.G && !!G.game && (G.game.state === 'title' || (G.Lobby && G.Lobby.active)) && document.getElementById('loading').classList.contains('done')", 150000); await c.sleep(1500);
   const k = await p.eval("(() => { const a = document.getElementById('t-cont'), b = document.getElementById('t-enter'); if (a && !a.disabled) { a.click(); return a.textContent.trim(); } if (b) { b.click(); return b.textContent.trim(); } return 'neither'; })()"); c.log('     the title, pressed: ' + k);
-  await p.until("G.game.run && G.game.state === 'playing' && !G.game._warming && !G.game.transitioning", 90000);
+  // (a boon still owed is offered again as the run is taken up: its screen may be up before the first look)
+  await p.until("G.game.run && /^(playing|buff)$/.test(G.game.state) && !G.game._warming && !G.game.transitioning", 90000);
 };
 const S = {
   solo: { n: 1, legs: [Object.assign({ name: 'alone, the page loaded again', on: [start(0), ...scenes(0, again).filter((e) => !/gate|door|hall/.test(e.name))] }, X)] },
@@ -60,6 +61,23 @@ const S = {
       { name: 'it falls', when: (a, s) => a.area === 21 && s[1].here === 'hall' && !a.eng, do: async (c) => { await stays(c, null, 'the host behind on the road'); await fall(c, 0); await c.opt(0, { holdHall: false }); } },
       { name: 'the fight begins', when: (a, s) => a.eng && s[1].eng && (a.boss || []).length > 0 && (s[1].boss || []).length > 0, do: async (c) => {
         const q = await Promise.all(c.pages.map((p) => p.eval('JSON.stringify([+G.player.pos.z.toFixed(1), G.world.arenaD, G.player.dead ? 1 : 0, G.enemies.list.filter((e) => e.boss || e.def.boss).map((e) => e.def.id)])'))); c.log('     where each is (z, the hall\'s door, down, guardians): ' + q.join(' ')); if (!q.every((x) => JSON.parse(x)[0] < JSON.parse(x)[1])) c.fail('one of them is left outside');
+      } },
+      // (pushed out of the great heap's round it came out behind the wall of light, 0.6 m through: out of the fight, and the rift out of its reach
+      // - the host down, nobody could end the run. js/player.js carry, tests/carry_check.js; the host's word here is the very one it sends then)
+      { name: 'the guest by the wall of light, pushed at it by the guardian', when: (a, s) => a.eng && s[1].eng, do: async (c) => {
+        const g = c.pages[1]; let far = 0, l = 0;
+        for (const d of [1.2, 2.5, 3.7]) {
+          await g.eval("(() => { const P = G.player; P.pos.set(38, 0.05, 63); P.vel.set(0, 0, 0); return 1; })()");
+          await c.pages[0].eval(`(() => { const K = G.Coop; K.send({ t: 'pfx', o: { dp: [0, 0, ${d}] } }, [...K.players.keys()].find((i) => i)); return 1; })()`); await c.sleep(250);
+          const q = JSON.parse(await g.eval('JSON.stringify([+G.player.pos.z.toFixed(2), G.world.ledgeZ])')); far = Math.max(far, q[0]); l = q[1];
+        }
+        c.log(`     the farthest it came: z ${far} (the wall of light: ${l})`); if (!(far < l)) c.fail('pushed out through the wall of light');
+        await g.eval("(() => { const w = G.world, P = G.player; if (P.pos.z > w.ledgeZ) { P.pos.set(38, 0.05, 60); P.vel.set(0, 0, 0); } return 1; })()");
+      } },
+      // (and with no tile to stand on it would be put back on the ledge, behind that wall: bosses6.js TR.fallSpot)
+      { name: 'the guest over the edge, not one tile whole on its screen', when: (a, s) => a.eng && s[1].eng, do: async (c) => {
+        const g = c.pages[1]; await g.eval("for (const t of G.world.tiles) { t.state = 'down'; t.mesh.visible = false; t.col.alive = false; } 1"); await c.sleep(4000);
+        const [z, l, y] = JSON.parse(await g.eval('JSON.stringify([+G.player.pos.z.toFixed(1), G.world.ledgeZ, +G.player.pos.y.toFixed(1)])')); c.log(`     it stands at z ${z}, y ${y} (the wall of light: ${l})`); if (!(z < l)) c.fail('put back outside the wall of light');
       } },
     ] }),
     Object.assign({}, X, { name: 'down', from: 17, jumps: [[19, 19, 'combat']], on: [

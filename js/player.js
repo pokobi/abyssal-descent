@@ -725,6 +725,17 @@
       this.clampBounds(q.set(x, y, z));
       return Math.abs(q.x - x) < 1e-6 && Math.abs(q.z - z) < 1e-6;
     }
+    // Put along by another's body or hand (out of a guardian's round, in its grip): by d, as far as there is room on the way (world.js sweepBody),
+    // and along what stands in the way for the rest. Set down at the end of d whatever stood between and then moved out of what it was in
+    // (depenetrate), it came out of a thin wall on the far side - of the last field's wall of light, for good. (One already deep in
+    // something: set there and moved out, as ever)
+    carry(d) {
+      const w = G.world, p = this.pos, o = { inBounds: (x, y, z) => this.inBounds(x, y, z) }, go = (v) => w.sweepBody(p, v, v.length(), this.hw, this.height, o);
+      const r = go(d), left = r.stopped ? 1 - r.went / d.length() : 0;
+      if (r.stopped && !r.went && !w.bodyFree(V(p.x, p.y + 0.3, p.z), this.hw, this.height)) { p.add(d); w.depenetrate(p, this.hw, this.height); return; }
+      p.copy(r.pos);
+      if (left > 0) for (const v of [V(d.x * left, 0, 0), V(0, 0, d.z * left), V(0, d.y * left, 0)]) p.copy(go(v).pos);
+    }
     surfaceBelow() {
       if (this.inWater) return 'water';
       if (G.Strata.onRope) return 'metal';

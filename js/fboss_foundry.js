@@ -600,7 +600,7 @@
         // never inside it: a player pressed against the heap is eased out
         if (this.sink < 0.5 && this.flat < 0.5) {
           const dx = P.pos.x - this.pos.x, dz = P.pos.z - this.pos.z, l = Math.hypot(dx, dz), R = 4.1;
-          if (l < R && P.pos.y < 5.5) { const k = l > 0.01 ? (R - l) / l : 0; P.pos.x += dx * k; P.pos.z += dz * k; }
+          if (l < R && P.pos.y < 5.5) { const k = l > 0.01 ? (R - l) / l : 0; P.carry(V(dx * k, 0, dz * k)); }
         }
         this.pose(dt);
         this.root.position.set(this.pos.x, 0, this.pos.z); this.root.rotation.y = this.yaw;

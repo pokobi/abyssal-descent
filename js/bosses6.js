@@ -30,9 +30,10 @@
   TR.restore = function (list, delay) {
     for (const t of list) if (t.state === 'down' || t.state === 'fall') { t.state = 'wait'; t.timer = (delay || 0) + Math.random() * 0.9; }
   };
+  const whole = (t) => { t.state = 'up'; t.dy = 0; t.mesh.visible = true; t.mesh.position.y = -0.5; t.mesh.rotation.set(0, 0, 0); t.mesh.material.emissive.setRGB(0, 0, 0); if (t.col) t.col.alive = true; };
   TR.restoreAll = function (instant) {
     for (const t of TR.tiles()) {
-      if (instant) { t.state = 'up'; t.dy = 0; t.mesh.visible = true; t.mesh.position.y = -0.5; t.mesh.rotation.set(0, 0, 0); t.mesh.material.emissive.setRGB(0, 0, 0); if (t.col) t.col.alive = true; }
+      if (instant) whole(t);
       else if (t.state === 'down' || t.state === 'fall') { t.state = 'wait'; t.timer = Math.random() * 0.8; }
       else if (t.state === 'warn') { t.state = 'up'; t.mesh.position.y = -0.5; t.mesh.material.emissive.setRGB(0, 0, 0); }
     }
@@ -42,6 +43,16 @@
     let best = null, bd = 1e9;
     for (const t of TR.tiles()) { if (t.state !== 'up') continue; const d = Math.hypot(t.cx - p.x, t.cz - p.z); if (d < bd) { bd = d; best = t; } }
     return best;
+  };
+  // where one who fell is put: on the sky stage while there is one, before the fight on the ledge (w.fallSpot), and once the ledge is shut off
+  // on the tiles, whatever has become of them - with not one of them whole the nearest is given back at once. The ledge lies on the far side of
+  // the wall of light then: one put there would be out of the fight, and out of the reach of the rift after it, for good
+  TR.fallSpot = function (w, p) {
+    if (TR.stage) return TR.stageSpot(p);
+    if (!G.game.bossEngaged && !w.ledgeWall) return w.fallSpot;
+    let t = TR.nearestSafe(p);
+    if (!t) { let bd = 1e9; for (const q of w.tiles) { const d = Math.hypot(q.cx - p.x, q.cz - p.z); if (d < bd) { bd = d; t = q; } } whole(t); }
+    return V(t.cx, 0.1, t.cz);
   };
   // the sky stage (second half): set while it exists; a fall from it puts you back on it, on the side you went over
   TR.stage = null;

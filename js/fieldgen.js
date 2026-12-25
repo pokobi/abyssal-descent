@@ -494,8 +494,8 @@
     w.arenaCenter = V(cx, 0, cz);
     w.bossPillars = [];
     w.fallSpot = V(cx, 0.1, AD - 4); // (a fall costs 30% of max HP, as everywhere: player.js fellInPit)
-    // once the fight is on you come back on the whole tile nearest to where you fell (the ledge is sealed then, see bosses6.js TR.seal)
-    w.fallSpotAt = (p) => { const TR = G.bosses.terrain; if (TR.stage) return TR.stageSpot(p); const t = TR.nearestSafe(p); return t && G.game.bossEngaged ? V(t.cx, 0.1, t.cz) : w.fallSpot; };
+    // once the fight is on you come back on the whole tile nearest to where you fell (the ledge is sealed then, see bosses6.js TR.fallSpot, TR.seal)
+    w.fallSpotAt = (p) => G.bosses.terrain.fallSpot(w, p);
     w.ledgeZ = LEDGE;
     w.bossHome = V(cx, 0, -16); // the guardian stands across the void, north of the tiles, out of reach
     w.fogK = 0.5; // thinner fog during the fight: the giant must be readable 30-80 m away

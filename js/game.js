@@ -879,10 +879,21 @@
     if (GM.gateDrop > 0 && w.bossGate.pc) { GM.gateDrop = Math.min(1, GM.gateDrop + dt * 4); w.bossGate.pc.position.y = 5.8 * (1 - GM.gateDrop * GM.gateDrop); if (GM.gateDrop >= 1) { GM.gateDrop = 0; w.bossGate.pc.position.y = 0; G.fx.dust(V(w.bossGate.x, 0.2, w.bossGate.z1), V(0, 1, 0), 0x6a5a48, 14); } }
   }
   GM.updateDread = updateDread;
+  // a place just inside the guardian's hall, on real floor with nothing in the way (the road runs far below some arenas: moved only sideways,
+  // one would stand inside the ground)
+  GM.hallSpot = function (w) {
+    const x0 = w.arenaCenter.x, z0 = (w.ledgeZ ? w.ledgeZ : w.arenaD) - 4;
+    for (let d = 0; d < 24; d += 2) for (const dx of [0, -2, 2, -4, 4]) {
+      const x = x0 + dx, z = z0 - d, y = w.floorBelow(x, 3, z);
+      if (y > -1.5 && w.boxFree(x - 0.6, y + 0.05, z - 0.6, x + 0.6, y + 2, z + 0.6)) return V(x, y, z);
+    }
+    return V(x0, 0.2, z0);
+  };
   // the way in shut behind you, the guardian to come
   GM.engage = function () {
     const w = G.world; if (GM.bossEngaged || GM.stage !== 'boss' || !w || !w.bossGate) return;
     GM.bossEngaged = true;
+    if (P.grounded) P.lastSafe.copy(P.pos); // (the place to come back to is in here from now on, not one on the road)
     if (w.ledgeZ) G.bosses.terrain.seal(w);
     const g = w.bossGate;
     w.addCollider(g.x - g.w / 2, 0, g.z0, g.x + g.w / 2, 7, g.z1 + 0.2, { surf: 'metal' });   // (the portcullis: iron, it holds the hook)

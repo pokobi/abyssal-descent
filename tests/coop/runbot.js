@@ -30,13 +30,15 @@ window.__rb = window.__rb || (function () {
   }
   // Off the area's nav altogether (a ruin whose only door gives on a ledge the foes do not walk): the way out felt for by the body's own width,
   // half a metre at a time, to the nearest ground the nav knows. None at all: a place one cannot leave on foot, and that is told
+  // (to: the ways to where it is going. On ground the nav knows with no way on from it - foes drop to it and do not come back, the great
+  // pillars' low blocks -, felt for to the nearest from which there is one: a step up of a metre is one no foe takes)
   let lost = 0, out = null;
-  function feel() {
+  function feel(to) {
     const w = G.world, P = G.player, S = 0.5, R = 64, n = R * 2 + 1, from = new Int32Array(n * n).fill(-1), ys = new Float32Array(n * n), Q = [R * n + R], X = (c) => P.pos.x + ((c % n) - R) * S, Z = (c) => P.pos.z + (((c / n) | 0) - R) * S;
     from[Q[0]] = Q[0]; ys[Q[0]] = P.pos.y;
     for (let h = 0; h < Q.length; h++) {
       const c = Q[h], x = X(c), z = Z(c), y = ys[c], j = w.navIdx(x, z, y + 0.4);
-      if (h && j >= 0 && !w.nb[j] && (!w.reachMask || w.reachMask[j]) && Math.abs(w.nf[j] - y) < 0.5) { const L = []; for (let k = c; from[k] !== k; k = from[k]) L.unshift([X(k), Z(k)]); return L; }
+      if (h && j >= 0 && !w.nb[j] && (to ? to[j] < 1e8 : !w.reachMask || w.reachMask[j]) && Math.abs(w.nf[j] - y) < 0.5) { const L = []; for (let k = c; from[k] !== k; k = from[k]) L.unshift([X(k), Z(k)]); return L; }
       for (const d of [1, -1, n, -n]) {
         const k = c + d; if (k < 0 || k >= n * n || from[k] >= 0 || Math.abs((k % n) - (c % n)) > 1) continue;
         const nx = X(k), nz = Z(k), f = w.floorBelow(nx, y + 1.2, nz); if (!(f > -50) || f > y + 1.1 || f < y - 6) continue;
@@ -62,9 +64,9 @@ window.__rb = window.__rb || (function () {
     for (let dx = -3; dx <= 3; dx += 0.5) for (let dz = -3; dz <= 3; dz += 0.5) { const x = p.x + dx, z = p.z + dz, i = w.navIdx(x, z, p.y); if (i < 0 || w.nb[i] || (w.reachMask && !w.reachMask[i]) || w.nf[i] > p.y + 0.6 || w.nf[i] < p.y - 3.4) continue; const d = Math.hypot(dx, dz); if (d < bd) { bd = d; b = { x: Math.floor(x) + 0.5, z: Math.floor(z) + 0.5, y: w.nf[i] }; } }
     return b || p;
   }
-  function wayOut(dt) {
-    const P = G.player; if (ladder(dt)) return true;
-    if (!out || out.w !== G.world || G.game.time - out.t > 12) { if (!P.grounded && !P.swimming) return false; const L = feel(); out = { w: G.world, t: G.game.time, L, i: 0 }; say((L ? `off the ways, out by ${L.length * 0.5} m` : 'SEALED IN: no way out on foot') + ' from ' + [P.pos.x, P.pos.y, P.pos.z].map((v) => v.toFixed(1))); if (!L) RB.sealed = (RB.sealed || 0) + 1; }
+  function wayOut(dt, on) {
+    const P = G.player; if (!on && ladder(dt)) return true;
+    if (!out || out.w !== G.world || G.game.time - out.t > 12 || (!out.L && out.on && !on)) { if (!P.grounded && !P.swimming) return false; const L = feel(on ? nav.d : null); out = { w: G.world, t: G.game.time, L, i: 0, on }; if (on && !L) return false; say((L ? `off the ways, out by ${L.length * 0.5} m` : 'SEALED IN: no way out on foot') + ' from ' + [P.pos.x, P.pos.y, P.pos.z].map((v) => v.toFixed(1))); if (!L) RB.sealed = (RB.sealed || 0) + 1; }
     if (!out.L) return false;
     while (out.i < out.L.length - 1 && Math.hypot(out.L[out.i][0] - P.pos.x, out.L[out.i][1] - P.pos.z) < 0.45) out.i++;
     const q = out.L[out.i], dx = q[0] - P.pos.x, dz = q[1] - P.pos.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = 0; press('KeyW', true); press('ShiftLeft', false);
@@ -76,7 +78,9 @@ window.__rb = window.__rb || (function () {
   let wetT = 0;
   function walk(tx, tz, ty, dt, o) {
     o = o || {}; const P = G.player, d = o.straight ? null : way(tx, tz, ty, o.fresh);
-    if (o.straight || RB.navD < 1e8 || onWays()) lost = 0; else if ((lost += dt) > 1.2 && P.grounded !== undefined && wayOut(dt)) return (RB.dist = Math.hypot(tx - P.pos.x, tz - P.pos.z)); else if (lost < 0.1) out = null;
+    // (some seconds on ground it knows, and no way from there: out of it too. None out: it is the goal that lies off the ways, and it goes straight at it)
+    const on = !o.straight && !(RB.navD < 1e8) && onWays();
+    if (o.straight || RB.navD < 1e8) lost = 0; else if ((lost += dt) > (on ? 4 : 1.2) && P.grounded !== undefined && wayOut(dt, on)) return (RB.dist = Math.hypot(tx - P.pos.x, tz - P.pos.z)); else if (lost < 0.1) out = null;
     let dx = tx - P.pos.x, dz = tz - P.pos.z; const far = Math.hypot(dx, dz); RB.dist = far; if (o.straight) RB.navD = far;
     if (d && (far > 1.6 || off(ty))) { dx = d.x; dz = d.z; }
     still += dt; if (Math.hypot(P.pos.x - lx, P.pos.z - lz) > 0.7) { lx = P.pos.x; lz = P.pos.z; still = 0; hops = 0; }
@@ -129,6 +133,9 @@ window.__rb = window.__rb || (function () {
     // (a shared run lost: its own screen, js/coop/hall.js)
     const th = document.getElementById('coop-tohall'); if (th && th.offsetParent) { if (t > 1500 && !RB.opt.stayEnd && now - (RB.homeT || 0) > 5000) { RB.homeT = now; say('lost: ' + th.textContent.trim() + ' pressed'); th.click(); } return; }
     const rv = document.getElementById('rv-yes'); if (rv) { if (t > 700) { say('a lantern burned'); RB.dead++; rv.click(); } return; }
+    // (down in a shared run, the world going on: there is no screen to shut. Its keys pressed all the same, the pause came up and went, and to the
+    // watcher a run that stood still was one that came on)
+    if (st === 'playing') return;
     if (st === 'buff') {
       const c = [...document.querySelectorAll('#screens .card, #screens .skp-row, #screens .choice')].filter((q) => !q.classList.contains('disabled'));
       if (t > 500 && c.length && now - (RB.cardT || 0) > 700) { RB.cardT = now; const q = c[Math.floor(Math.random() * c.length)]; q.click(); const go = document.querySelector('#screens .pick-go'); if (go && !go.disabled) go.click(); RB.cards++; }

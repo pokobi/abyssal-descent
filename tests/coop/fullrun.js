@@ -85,7 +85,9 @@ exports.run = async function (o) {
   try {
     for (let i = 0; i < N; i++) { await openPage(i); await arm(pages[i], i); }
     // (one leg broken off does not take the rest with it: the next on new pages, in a room of its own)
-    const fresh = async () => { for (let i = 0; i < N; i++) if (pages[i]) await leave(i); room = 'F' + Math.random().toString(36).slice(2, 6).toUpperCase(); ctx.room = room; ctx.off = 0; await sleep(1500); };
+    // (and with nothing of the run broken off: gone in the midst of it, the host's new page called the rest together again and took that run up,
+    // and the leg to come was begun on top of it - by the host alone, the guest outside in its hall: back.js writeMark, gather)
+    const fresh = async () => { if (pages[0]) try { await pages[0].eval('(() => { const g = G.game, K = G.Coop; if (K) K._leaving = 1; g.clearRun(); g.slot = 0; return 1; })()'); } catch (e) { /* a page that is gone */ } for (let i = 0; i < N; i++) if (pages[i]) await leave(i); room = 'F' + Math.random().toString(36).slice(2, 6).toUpperCase(); ctx.room = room; ctx.off = 0; await sleep(1500); };
     // (the next leg to go on with after one that failed: one that was to go on from it begins on its own, if it has an area to begin at)
     const more = (li) => { const n = o.legs[li + 1]; if (n && n.cont && n.from) n.cont = false; return !!n && !n.cont; };
     for (let li = 0; li < o.legs.length; li++) {

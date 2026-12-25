@@ -6,13 +6,13 @@
 //  - The gates of a cleared area (US.GATE s): none of them open - they are opened; everyone who is up stands inside the same open one and
 //    nobody has a choice left to make, and still nothing comes of it - they go through.
 //  - The guardian's hall (US.GATE s): everyone up stands before its shut door - it opens; everyone up is past it and the fight has not
-//    begun - it begins.
+//    begun - it begins. Once it is on, one who is up and still out on the road, the way in shut behind the others (US.GATE s) - is brought in.
 //  - Foes nobody can get at (US.FOES s): of those the area waits for not one is struck, seen, or on ground there is a way to - they go.
 //    The great foes of an elite area all gone and not all of them counted (US.FELL s) - they are.
 //  - The guardian's fall (US.FELL s): all of them down, or none there to fight, and nothing has come of it - its fall is played out; the
 //    last one's, with no rift to leave by - it opens.
-//  - A boon owed and its screen never up (US.FELL s): it comes up. (Each page's own; all the others are the host's in a shared game, and
-//    the guests follow it as they always do.)
+//  - A boon owed and its screen never up (US.FELL s): it comes up. (This and being brought into the hall are each page's own; all the others
+//    are the host's in a shared game, and the guests follow it as they always do.)
 // Hooks for a shared game (coop/sync.js): US.auth () => whether this page decides, US.standing () => those who are up, as { pos, busy }
 // (busy: a choice of theirs still open, or a 秘伝の書 of theirs still to be picked up, US.held: the gates keep them back for it, tome.js),
 // US.pass (kind) => through a gate of that kind, US.openHall () => the hall's door open for everyone. A world with quiet set is left alone.
@@ -85,6 +85,14 @@
     if (long('past', L.length > 0 && L.every((q) => past(q.pos)), dt, US.GATE)) { told('everyone was in the hall and the fight had not begun: begun'); g.engage(); }
   }
 
+  // (the way in is never opened again, not after the fight either, and what leads on lies in the hall: out here one could neither fight nor leave)
+  function outside(dt) {
+    const g = GM(), w = G.world, b = w.bossGate, p = P();
+    if (!long('out', g.stage === 'boss' && !!g.bossEngaged && !!b && !!w.arenaCenter && !p.dead && p.pos.z > (w.ledgeZ || b.z0), dt, US.GATE)) return;
+    told(`left outside the hall at ${[p.pos.x, p.pos.y, p.pos.z].map((v) => Math.round(v * 10) / 10)}, the way in shut: brought in`);
+    p.pos.copy(g.hallSpot(w)); p.vel.set(0, 0, 0); p.lastSafe.copy(p.pos);
+  }
+
   // ---------------- foes nobody can get at ----------------
   const counts = (e) => e.alive && !e.boss && !e.ignoreCount && !e.ally && e.def.id !== 'mimic_gold';
   const E1 = new THREE.Vector3();
@@ -152,10 +160,11 @@
     if (w !== world) { world = w; sawGuardian = null; look = 0; zero(); }
     if (!US.on || !w || w.quiet || !g.run || g.run.lobby || g.bout || g.won || g.transitioning || g._warming) { zero(); return; }
     if (g.state === 'playing') boon(dt);
-    if (!US.auth()) return;
     // (the gates and the hall's door by the clock on the wall: what they wait for in ordinary play, a count and the others' word over the line,
     // is no shorter where the developer's panel or a test has the game run faster)
     const rt = dt / ((g.dev && g.dev.speed) || 1);
+    outside(rt);
+    if (!US.auth()) return;
     gates(rt); hall(rt); foes(dt); fall(dt);
   };
   US.times = T;

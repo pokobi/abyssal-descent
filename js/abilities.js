@@ -1526,7 +1526,7 @@
     // (the spirit: not drunk while nothing is cooling down - it is kept)
     if (d.rekindle && !A.anyCooling()) { G.ui.toastSmall(`${it.icon} クールタイム中のスキルがない`); G.sfx.ui('deny'); return; }
     // (the oil: only on a weapon in the hands that is worn)
-    if (d.oil) { const w = G.Dur.held(); if (!w || W.durOf(w) >= 1) { G.ui.toastSmall(w ? `${it.icon} ${w.def.name} の耐久は最大` : `${it.icon} 武器を手にしていない`); G.sfx.ui('deny'); return; } }
+    if (d.oil) { const w = G.Dur.held(); if (!w || G.weapons.durOf(w) >= 1) { G.ui.toastSmall(w ? `${it.icon} ${w.def.name} の耐久は最大` : `${it.icon} 武器を手にしていない`); G.sfx.ui('deny'); return; } }
     // the same item already in the hands: the key again changes nothing. Another one: the one in the hands is put down (given back if it
     // has not taken effect yet) and this one is used (player.js stopActions)
     if (G.ItemAnim.busy() && G.ItemAnim.left(id)) return;
@@ -1562,7 +1562,7 @@
     if (d.resist) C.temp('item_resist', d.resist, { statusRes: 0.7, dotRes: 0.5 }, it.icon, '状態異常耐性'); // status time -70%, burn / poison damage -50% (see player.js updateStatuses)
     if (d.temp) C.temp('item_' + u.id, d.dur, d.temp, it.icon);
     if (d.brew) G.Brew.apply(id);
-    if (d.oil) { const w = G.Dur.held(); if (w && G.Dur.mend(w, d.oil) > 0) { G.ui.refreshItems(); G.ui.toastSmall(`${it.icon} ${w.def.name} 耐久${W.durInfo(w).pct}%`); return; } }
+    if (d.oil) { const w = G.Dur.held(); if (w && G.Dur.mend(w, d.oil) > 0) { G.ui.refreshItems(); G.ui.toastSmall(`${it.icon} ${w.def.name} 耐久${G.weapons.durInfo(w).pct}%`); return; } }
     if (d.slowmo) { G.game.slowTime(0.5, d.slowmo); G.ui.tint('chrono', d.slowmo); }
     if (d.cdReset) { C.cdResetAll(); G.sfx.magic(P.pos); }
     // the spirit: every skill and the ultimate ready again (their charges full)

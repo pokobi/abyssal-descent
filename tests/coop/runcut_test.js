@@ -2,6 +2,8 @@
 // A shared run whose players are cut off, down, late or elsewhere, played on to its end (tests/coop/fullrun.js): it has to go on every time.
 //   guest / host   that one's page loaded again: choosing a boon, waiting in a gate, before the last door, in the guardian's fight, as the
 //                  last guardian has fallen, at the result
+//   gates          the page loaded again where three gates stand open, each to something else: the guest's, the host's, then the guest's while the fight is on
+//                  (fullrun.js compares the gates of the two pages)
 //   gone           the guest gone for good at each of these
 //   down           one down, the other down, both down with a lantern each, a screen left open, one down on the way to the last hall
 //                  (the guest, the host), the host down as the last guardian has fallen
@@ -38,8 +40,16 @@ const S = {
   solo: { n: 1, legs: [Object.assign({ name: 'alone, the page loaded again', on: [start(0), ...scenes(0, again).filter((e) => !/gate|door|hall/.test(e.name))] }, X)] },
   guest: { n: 2, legs: [Object.assign({ name: 'the guest loads its page again', on: [start(1), ...scenes(1, (c) => c.reload(1))] }, X)] },
   host: { n: 2, legs: [Object.assign({ name: 'the host loads its page again', on: [start(0), ...scenes(0, (c) => c.reload(0))] }, X)] },
+  gates: { n: 2, legs: [Object.assign({}, X, { name: 'three gates open, one page loaded again', from: 15, kind: 'combat', jumps: [[16, 16, 'combat'], [17, 17, 'combat']], until: (a, s) => s.length === 2 && s.every((q) => q.area === 18 && q.st === 'playing'), on: [
+    { name: 'set', when: (a) => a.area === 15, do: async (c) => { await c.opt(0, { hold: true }); await c.opt(1, { hold: true }); } },
+    ...[[15, 1], [16, 0]].map(([n, who]) => ({ name: (who ? 'the guest' : 'the host') + ' again, the gates of area ' + n + ' open', when: (a, s) => a.area === n && s.every((q) => q.area === n && q.cl && !q.rp && q.st === 'playing' && q.gx && !q.tomes), do: async (c) => {
+      const g = c.s.map((q) => q.gx); await c.reload(who); c.held = [n, g[0]]; } })).flatMap((e, i) => [e, { name: 'both there again', when: (a, s) => s.length === 2 && s.every((q) => q.area === [15, 16][i] && q.cl && q.gx && q.st === 'playing' && !q.tr), do: async (c) => {
+      await c.sleep(2500); const s = await c.all(c.snap); c.log('     before ' + c.held[1] + ' | now ' + s.map((q) => q.gx).join(' / ')); if (s.some((q) => q.gx !== c.held[1])) c.fail('the gates are others than before the page was loaded again: ' + JSON.stringify([c.held[1], s.map((q) => q.gx)]));
+      await c.opt(0, { hold: false }); await c.opt(1, { hold: false }); } }, { name: 'set', when: (a) => a.area === [16, 17][i], do: async (c) => { await c.opt(0, { hold: i === 0 }); await c.opt(1, { hold: i === 0 }); } }]),
+    { name: 'the guest again in the fight', when: (a, s) => a.area === 17 && !a.cl && a.foes > 0, do: async (c) => { await c.reload(1); } },
+  ] })] },
   gone: { n: 2, legs: [0, 1, 3, 4, 5, 6].map((k) => {
-    const L = scenes(1, (c) => c.leave(1)), e = L[k], on = k === 0 ? [start(1), e] : k === 1 ? [{ name: 'set', when: (a) => a.area === 19, do: (c) => c.opt(0, { hold: true }) }, e] : k === 3 ? [L[2], e] : k === 4 ? [e] : k === 5 ? [{ name: 'set', when: (a) => a.area === 21, do: async (c) => { await c.opt(0, { noRift: true }); await c.opt(1, { noRift: true }); } }, e] : [{ name: 'set', when: (a) => a.area === 21, do: async (c) => { await c.opt(0, { stayEnd: true }); await c.opt(1, { stayEnd: true }); } }, e];
+    const L = scenes(1, (c) => c.leave(1)), e = Object.assign({}, L[k], { do: async (c) => { await L[k].do(c); await c.opt(0, { hold: false, noRift: false, stayEnd: false }); } }), on = k === 0 ? [start(1), e] : k === 1 ? [{ name: 'set', when: (a) => a.area === 19, do: (c) => c.opt(0, { hold: true }) }, e] : k === 3 ? [L[2], e] : k === 4 ? [e] : k === 5 ? [{ name: 'set', when: (a) => a.area === 21, do: async (c) => { await c.opt(0, { noRift: true }); await c.opt(1, { noRift: true }); } }, e] : [{ name: 'set', when: (a) => a.area === 21, do: async (c) => { await c.opt(0, { stayEnd: true }); await c.opt(1, { stayEnd: true }); } }, e];
     return Object.assign({}, X, { name: 'the guest gone: ' + e.name, on, from: k < 2 ? 19 : 21 });
   }) },
   down: { n: 2, legs: [
@@ -74,9 +84,9 @@ const S = {
     ] }),
   ] },
   trio: { n: 3, legs: [
-    Object.assign({}, X, { name: 'three, apart', pre: 'if (__rb.opt.id === 2) __rb.opt.holdHall = true', on: [
-      { name: 'set', when: (a) => a.area === 19, do: async (c) => { await c.opt(2, { ownGate: true, gate: 0 }); await c.opt(1, { ownGate: true, gate: 1 }); await c.opt(0, { ownGate: true, gate: 1 }); } },
-      { name: 'one at another gate', when: (a, s) => a.area === 19 && s.every((q) => q.here), do: async (c) => { await stays(c, null, 'one at another gate'); await c.opt(2, { gate: 1 }); } },
+    Object.assign({}, X, { name: 'three, apart', from: 18, kind: 'combat', pre: 'if (__rb.opt.id === 2) __rb.opt.holdHall = true', on: [
+      { name: 'set', when: (a) => a.area === 18, do: async (c) => { await c.opt(2, { ownGate: true, gate: 0 }); await c.opt(1, { ownGate: true, gate: 1 }); await c.opt(0, { ownGate: true, gate: 1 }); } },
+      { name: 'one at another gate', when: (a, s) => a.area === 18 && s.every((q) => q.here), do: async (c) => { c.log('     each at: ' + c.s.map((q) => q.here).join()); if (new Set(c.s.map((q) => q.here)).size < 2) c.fail('all at the same gate'); await stays(c, null, 'one at another gate'); await c.opt(2, { gate: 1 }); } },
       { name: 'the two before it', when: (a, s) => a.area === 21 && s[0].here === 'hall' && s[1].here === 'hall', do: async (c) => { await stays(c, null, 'one behind at the last door'); await c.opt(2, { holdHall: false }); } },
       { name: 'one down, one gone in the fight', when: (a) => a.area === 21 && a.eng && boss(a) > 0, do: async (c) => { await c.sleep(1500); await fall(c, 1); await c.leave(2); } },
     ] }),

@@ -47,6 +47,8 @@ window.T = {
   async pick(n) { const c = document.querySelectorAll('#screens .card')[n || 0]; if (!c) return false; c.click(); await T.wait(900); return true; },
   // the screen up within so long
   async see(q, ms) { const t = performance.now(); while (performance.now() - t < ms) { if (document.querySelector(q)) return true; await T.wait(100); } return false; },
+  // (what a stored inventory holds, by id: the bag, the pouches, what is worn)
+  kept: (v) => v.bag.concat(...Object.values(v.spec || {}), Object.values(v.equip || {}).filter(Boolean)).map((o) => o.id).sort(),
   stored: () => { const d = G.game.loadRun(); return d && d.mid ? d.mid : null; },
   // the page put away as a browser does it, and the run taken up again from what was stored
   async again() {
@@ -72,10 +74,15 @@ window.T = {
     const p = await ch.page(`http://127.0.0.1:${PORT}/index.html?pc=1`);
     const ready = async () => {
       await p.until("window.G && G.game && G.game.state === 'title'", 90000); await p.booted();
-      await p.eval("G.save.data.settings.volume = 0; G.save.data.settings.askTutorial = false; G.save.write(); G.sfx.setVolume && G.sfx.setVolume(0); G.renderer.render = () => {}; G.renderer.compile = () => {}; G.Warm = null; 1");
+      await p.eval("G.game.debug = true; G.save.data.settings.volume = 0; G.save.data.settings.askTutorial = false; G.save.write(); G.sfx.setVolume && G.sfx.setVolume(0); G.renderer.render = () => {}; G.renderer.compile = () => {}; G.Warm = null; 1");
       await p.eval(PAGE);
     };
-    const run = async () => { await p.running(null, 90000); await p.eval('G.game.dev = null; 1'); };
+    // (up and in play. A page with no hand on it is not given the mouse, and stands at 'click to go on': gone on with here, as that click does -
+    // what is owed comes up in play, never over that screen)
+    const run = async () => {
+      await p.running(null, 90000); await sleep(600);
+      await p.eval("G.game.dev = null; if (G.game.state === 'resuming' || G.game.state === 'paused') { G.game.state = 'playing'; G.ui.clearScreen(); } 1");
+    };
     const into = async (n, kind) => {
       await p.eval(`G.ui.clearScreen(); G.game.state = 'playing'; G.game.transitioning = false; G.game.rewardPending = null; G.game._boonUp = null; G.game.enterArea(${n}, '${kind}'); 1`);
       await p.until(`G.game.stage === '${kind}' && G.game.area === ${n}`, 30000); await run(); await sleep(700);
@@ -89,7 +96,7 @@ window.T = {
       // ---------------- a brew, the page itself closed on its results ----------------
       await into(4, 'alchemy');
       const GIVE = "T.bare(); for (const d of G.ARMOR.filter((x) => x.rarity === 'epic').slice(0, 2)) G.Inv.give(P, 'armor', d.id, 1); G.Inv.give(P, 'item', 'u_plate', 1);";
-      const had = await J(p, `${GIVE} return T.all();`), c1 = await J(p, "return await T.brew('armor', '');"), l1 = await J(p, 'return { all: T.all(), st: !!(T.stored() && T.stored().run.alch), st0: T.stored() ? T.stored().player.invGrid.bag.map((o) => o.id) : null };');
+      const had = await J(p, `${GIVE} return T.all();`), c1 = await J(p, "return await T.brew('armor', '');"), l1 = await J(p, 'return { all: T.all(), st: !!(T.stored() && T.stored().run.alch), st0: T.stored() ? T.kept(T.stored().player.invGrid) : null };');
       check(c1 && c1.length === 3 && l1.all.join() === 'u_plate', `two epic pieces brewed (${had.join(' ')}): three results up, the two gone from what is carried (${l1.all.join(' ')})`);
       check(l1.st && l1.st0.join() === 'u_plate', `stored at once: the results owed, the two no longer in the bag (${S([l1.st, l1.st0])})`);
       await p.eval('setTimeout(() => location.reload(), 30); 1'); await sleep(2500); await ready();

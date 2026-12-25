@@ -326,7 +326,7 @@
     if (w && w.nf && w.reachMask && out.length < n) {
       const L = []; for (let i = 0; i < w.nf.length; i++) if (w.reachMask[i] && !w.nb[i]) { const x = (i % w.N) % w.Wn - w.xo + 0.5, z = (((i % w.N) / w.Wn) | 0) - w.zo + 0.5; L.push([(x - at.x) ** 2 + (z - at.z) ** 2 + (w.nf[i] - at.y) ** 2, x, z, w.nf[i]]); }
       L.sort((a, b) => a[0] - b[0]);
-      for (let k = 0; k < L.length && k < 6000 && out.length < n; k++) { const [, x, z, f] = L[k], y = spotOk(w, x, z, f, taken.concat(out)); if (y !== null) out.push(V(x, y, z)); }
+      for (let k = 0; k < L.length && out.length < n; k++) { const [, x, z, f] = L[k], y = spotOk(w, x, z, f, taken.concat(out)); if (y !== null) out.push(V(x, y, z)); }
     }
     // (nowhere at all: at your feet)
     // (on the floor under that spot when there is one near your feet's height, else at your feet: never in the air when you jump)

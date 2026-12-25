@@ -89,7 +89,7 @@ exports.run = async function (o) {
     // (the next leg to go on with after one that failed: one that was to go on from it begins on its own, if it has an area to begin at)
     const more = (li) => { const n = o.legs[li + 1]; if (n && n.cont && n.from) n.cont = false; return !!n && !n.cont; };
     for (let li = 0; li < o.legs.length; li++) {
-      const L = Object.assign({ diff: 'normal', lv: 0, jumps: [], on: [] }, o.legs[li]), R = { name: L.name || `${L.diff}${L.lv || ''}`, bad: [], areas: [], near: {}, us: [], t: Date.now() }; res.push(R); R.bad = []; L.bad = R.bad; asked = 0; self = (x) => fail(R, x);
+      const L = Object.assign({ diff: 'normal', lv: 0, jumps: [], on: [] }, o.legs[li]), R = { name: L.name || `${L.diff}${L.lv || ''}`, bad: [], areas: [], near: {}, us: [], gates: 0, t: Date.now() }; res.push(R); R.bad = []; L.bad = R.bad; asked = 0; self = (x) => fail(R, x);
       try {
       log(`==== leg ${li + 1}/${o.legs.length} ${R.name}: ${L.diff}${L.lv || ''}, ${N} player(s)`);
       for (let i = 0; i < N; i++) if (!pages[i]) { await openPage(i); await arm(pages[i], i); }
@@ -124,7 +124,7 @@ exports.run = async function (o) {
         await sleep(1000);
         // (a page on its way back: nothing is judged meanwhile, but it has to come)
         if (!(await rearm())) { ctx.off = ctx.off || Date.now(); if (Date.now() - ctx.off > 150000) { const st = await all(async (p) => { try { return await p.eval("JSON.stringify([location.href, window.G && G.game && G.game.state, ((document.getElementById('coop-back') || {}).textContent || '').replace(/\\s+/g, ' ').slice(0, 200), document.body.innerText.slice(0, 200)])"); } catch (e) { return e.message; } }); fail(R, 'a page did not come back: ' + J(st)); for (const p of pages) if (p) await shot(p, `${tag}_${li}_away_p${p.i}`); break; } key = ''; continue; }
-        if (ctx.off) { ctx.off = 0; key = ''; ctx.wall = Date.now(); }
+        if (ctx.off) { ctx.off = 0; ctx.back = (ctx.back || 0) + 1; key = ''; ctx.wall = Date.now(); }
         let s; try { s = await all(snap); } catch (e) { continue; }
         await logs(); const a = s[0], sum = (f) => s.reduce((x, q) => x + f(q), 0);
         // (seq: one after another, in the order they stand in)
@@ -135,6 +135,11 @@ exports.run = async function (o) {
         }
         s.forEach((q, i) => { if (q.fp === false && !said.has('fp' + a.area + i)) { said.add('fp' + a.area + i); fail(R, `the world differs from the host's at area ${a.area} ${a.stage} (player ${i})`); } });
         pages.forEach((p, i) => { if (!p) return; const e = p.errs.slice(p._e0 || 0).filter((x) => !/peerjs|cdn\.jsdelivr|favicon|ERR_|world differs/i.test(x) && !(L.errs && L.errs.test(x))); if (e.length > (p._en || 0)) { p._en = e.length; const x = e[e.length - 1].slice(0, 500), k = x.slice(0, 90); if (!said.has(k)) { said.add(k); fail(R, `error on player ${i} at ${a.area} ${a.stage}: ${x}`); } } });
+        // (the gates: open on every page of an area that is over, and leading to the same - one that came back has them as the host does)
+        if (s.length > 1 && a.cl && a.gx && s.every((q) => q.area === a.area && !q.tr && !q.wm && q.st !== 'loading')) {
+          const g0 = J([a.gx, a.gl]); if (s.every((q) => J([q.gx, q.gl]) === g0)) { ctx.gn = 0; if (!said.has('gates' + a.area + g0 + ctx.back)) { said.add('gates' + a.area + g0 + ctx.back); R.gates++; log(`     the gates alike on ${s.length} pages${ctx.back ? ' (after a page came back)' : ''}: ${a.gl} | ${a.gx}`); } }
+          else if ((ctx.gn = (ctx.gn || 0) + 1) === 6) fail(R, `the gates differ at area ${a.area} ${a.stage}: ${J(s.map((q) => [q.gx, q.gl]))}`);
+        } else ctx.gn = 0;
         // (everyone in the gate for some seconds and not gone yet: what each page holds of it, before the net comes to it)
         if (!L.net && !said.has('at' + a.area) && s.some((q) => (q.ut || {}).gate > 3)) { said.add('at' + a.area); log('     long in the gate: ' + (await all((p) => p.eval("(() => { const g = G.game, K = G.Coop, P = G.player, r = (v) => Math.round(v * 10) / 10; return JSON.stringify({ area: g.area, cl: !!g.areaCleared, st: g.state, tr: !!g.transitioning, rp: g.rewardPending || 0, pos: [r(P.pos.x), r(P.pos.y), r(P.pos.z)], pick: G.Tome.mustPick() ? 1 : 0, pend: G.Tome.pending(), miss: G.Tome.missing(), dead: !!P.dead, goT: K && r(K._goT || 0), who: K && K.players && [...K.players.values()].map((p) => [p.id, p.at || '', p.bn | 0, p.hb | 0, p.to ? r(p.to.x) : '', p.to ? r(p.to.z) : '', p.dead ? 1 : 0, p.dn || p.down || 0]), ex: (G.world.exits || []).map((x) => [x.type, x.open ? 1 : 0, r(x.x)]), box: G.world.triggers.filter((t) => t.kind === 'exit').map((t) => { const b = t._r || t; return [r(b.x0), r(b.x1), r(b.z0), r(b.z1)]; }) }); })()"))).join('\n       ')); }
         // (the net under a run, js/unstuck.js: never at work in a run that goes as it should; how near each of its clocks came is told)
@@ -163,7 +168,7 @@ exports.run = async function (o) {
       }
       for (const ev of L.on) if (!fired.has(ev)) fail(R, 'never came to it: ' + ev.name);
       R.t = Math.round((Date.now() - R.t) / 1000);
-      log(`---- ${R.name}: ${R.far ? 'as far as asked' : R.home ? 'to the end and back in the hall' : 'NOT to the end'}${R.bad.length ? ', ' + R.bad.length + ' problem(s)' : ''}, ${R.t} s, areas ${R.areas.map((x) => x[0] + ':' + x[1] + (x[2] && x[2] !== x[1] ? '/' + x[2] : '')).join(' ')}; the net's clocks at most ${J(R.near)}`);
+      log(`---- ${R.name}: ${R.far ? 'as far as asked' : R.home ? 'to the end and back in the hall' : 'NOT to the end'}${R.bad.length ? ', ' + R.bad.length + ' problem(s)' : ''}, ${R.t} s, ${N > 1 ? 'gates compared ' + R.gates + ' times, ' : ''}areas ${R.areas.map((x) => x[0] + ':' + x[1] + (x[2] && x[2] !== x[1] ? '/' + x[2] : '')).join(' ')}; the net's clocks at most ${J(R.near)}`);
       try { const e = await all(snap); if (e.some((q) => q.shut)) fail(R, 'chests that would not open: ' + e.map((q) => q.shut)); log('  chests opened ' + e.map((q) => q.cho) + ', cards ' + e.map((q) => q.cards) + ', scrolls ' + e.map((q) => q.tm) + ', screens ' + e.map((q) => q.scr) + ', of them stuck ' + e.map((q) => q.bad)); } catch (e) { /* a page gone */ }
       // (not to its end: the next leg on new pages, in a room of its own - one that goes on from here cannot)
       if (!R.home && li + 1 < o.legs.length) { if (!more(li)) break; await fresh(); }

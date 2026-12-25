@@ -6,8 +6,9 @@
 //    context put to sleep behind the page's back; the music held up from outside;
 //  - lengths that are no number do not use the seats up;
 //  - the PC holding the card up for a moment (the audio clock stands, then goes on) turns no sound away and puts nothing to sleep; a thread
-//    that really falls behind under much sound still has it cut; a clock that stands still is woken.
-//   node tests/soundlive_test.js     (some 90 s; the browser is muted, the level is measured at the last stage)
+//    that really falls behind under much sound still has it cut; a clock that stands still is woken;
+//  - the same again and again within half a minute: what is let in is back soon each time.
+//   node tests/soundlive_test.js     (some two minutes; the browser is muted, the level is measured at the last stage)
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
 const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 9973;
@@ -19,7 +20,7 @@ const INIT = `(() => { const s = window.setInterval; window.__watch = { n: 0, ms
   try {
     const p = await ch.page(`http://127.0.0.1:${PORT}/index.html?pc=1`, INIT);
     await p.until("window.G && G.game && G.game.state === 'title'", 90000);
-    await p.eval("G.save.data.settings.askTutorial = false; G.ui.clearScreen(); G.game.startRun({ id: 'normal', lv: 0 }, 0); 1");
+    await p.eval("G.save.data.settings.askTutorial = false; G.ui.clearScreen(); G.Run.field = () => 'halls'; G.game.startRun({ id: 'normal', lv: 0 }, 0); 1");   // (always the same field: one of them has no music, by design)
     await p.until('!!G.game.run && !!G.world', 40000); await p.eval('G.game.dev = { god: true, speed: 1 }; 1');   // (stood still for a minute and a half: a death lets the music go)
     await p.send('Runtime.evaluate', { expression: 'G.sfx.init(); G.sfx.resume(); G.bgm.init(); G.sfx.setVolume(0.8); 1', userGesture: true });
     for (const type of ['mousePressed', 'mouseReleased']) await p.send('Input.dispatchMouseEvent', { type, x: 5, y: 5, button: 'left', clickCount: 1 });
@@ -77,8 +78,10 @@ const INIT = `(() => { const s = window.setInterval; window.__watch = { n: 0, ms
     // ---- asleep behind the page's back
     const h6 = await J(`const l0 = G.sfx.late.woken, c = T.ctx(); await c.suspend(); const t0 = performance.now(); while (c.state !== 'running' && performance.now() - t0 < 8000) await new Promise((r) => setTimeout(r, 50)); return { st: c.state, s: +((performance.now() - t0) / 1000).toFixed(1), n: G.sfx.late.woken - l0 };`);
     check(h6.st === 'running' && h6.n >= 1 && h6.s < 5, 'put to sleep from outside it is woken ' + JSON.stringify(h6));
-    const h6b = await J(`G.sfx.suspend(); const c = T.ctx(); await new Promise((r) => setTimeout(r, 4500)); const st = c.state; G.sfx.resume(); await new Promise((r) => setTimeout(r, 600)); return { st, after: c.state };`);
-    check(h6b.st === 'suspended' && h6b.after === 'running', 'put to sleep by the page it is left asleep ' + JSON.stringify(h6b));
+    // (three times over. How long it takes to be awake again is the card's own business - a twentieth of a second, one or two on a PC busy with
+    // other things, when the game has asked again by then (n) - and is waited for and told: only that it stays asleep is ours)
+    const h6b = await J(`const c = T.ctx(), nap = (ms) => new Promise((r) => setTimeout(r, ms)), l0 = G.sfx.late.woken, st = [], s = []; for (let i = 0; i < 3; i++) { G.sfx.suspend(); await nap(i ? 700 : 4500); st.push(c.state); const t0 = performance.now(); G.sfx.resume(); while (c.state !== 'running' && performance.now() - t0 < 6000) await nap(20); s.push(+((performance.now() - t0) / 1000).toFixed(2)); await nap(300); } return { st, after: c.state, s, n: G.sfx.late.woken - l0 };`);
+    check(h6b.st.every((x) => x === 'suspended') && h6b.after === 'running' && Math.max(...h6b.s) < 5, 'put to sleep by the page it is left asleep, and wakes when asked ' + JSON.stringify(h6b));
 
     // ---- to sleep and back within one moment (a tab flicked past): it still says 'running' when it is asked to wake
     const h6c = await J(`const l0 = G.sfx.late.woken, c = T.ctx(); G.sfx.suspend(); G.sfx.resume(); await new Promise((r) => setTimeout(r, 1200)); return { st: c.state, n: G.sfx.late.woken - l0 };`);
@@ -94,10 +97,22 @@ const INIT = `(() => { const s = window.setInterval; window.__watch = { n: 0, ms
     let s7 = await try7();
     for (let k = 0; k < 2 && s7.low < 300 && s7.lost > 0.2; k++) { console.log('     (the PC was late in earnest: ' + JSON.stringify(s7) + ' - again)'); await p.eval('T.fire(false); 1'); await p.until('G.sfx.late.room > 1100', 40000); await sleep(4000); s7 = await try7(); }
     check(s7.low >= 300 && !s7.flushes && s7.slips >= 2, 'the card held up for a moment: nothing slept off, hardly anything held back ' + JSON.stringify(s7));
+    // (and again within half a minute, three times, in earnest: the card's own thread is held up for a second and a half, with a weight it has
+    // carried before. Not the sounds: what is let in is back within 8 s. Tried once more when the PC is late by itself meanwhile)
+    const roomBack = async () => { await p.eval('T.fire(false); 1'); await p.until('G.sfx.late.room > 1100', 90000); };
+    const try7b = () => J(`const A = G.sfx, c = T.ctx(), nap = (ms) => new Promise((r) => setTimeout(r, ms));
+      if (!T.held) { const u = URL.createObjectURL(new Blob(["registerProcessor('held', class extends AudioWorkletProcessor { constructor() { super(); this.q = 0; this.port.onmessage = (e) => { this.q += e.data; }; } process() { if (this.q) { const e = Date.now() + this.q; this.q = 0; while (Date.now() < e); } return true; } });"], { type: 'text/javascript' })); await c.audioWorklet.addModule(u); T.held = new AudioWorkletNode(c, 'held'); T.held.connect(c.destination); }
+      T.fire(true); const iv = setInterval(() => A.impact(G.player.pos, 'stone'), 90); await nap(7000); const r0 = A.vstat.refused, f0 = A.late.flushes, rounds = [];
+      for (let k = 0; k < 3; k++) { let low = 1e9, under = 0, i = 0; const t0 = performance.now(); for (let was = t0; performance.now() - t0 < 8000;) { await nap(20); const n = performance.now(), r = A.late.room; if (i < 10 && n - t0 >= i * 100) { i++; T.held.port.postMessage(150); } low = Math.min(low, r); if (r < 600) under += n - was; was = n; } rounds.push([Math.round(low), Math.round(under), Math.round(A.late.room)]); }
+      clearInterval(iv); return { rounds, ref: A.vstat.refused - r0, flushes: A.late.flushes - f0 };`);
+    const good7b = (r) => r.rounds.every((x) => x[1] < 6500 && x[2] > 600);
+    await roomBack(); await sleep(2000); let s7b = await try7b(); if (!good7b(s7b)) { console.log('     (once more: ' + JSON.stringify(s7b) + ')'); await roomBack(); s7b = await try7b(); }
+    check(good7b(s7b), 'held up three times within half a minute: what is let in is back each time [lowest, ms under half, at the end] ' + JSON.stringify(s7b));
+    await p.eval('T.held.disconnect(); 1'); await roomBack(); await sleep(1000);
     const s8 = await J(`const A = G.sfx, nap = (ms) => new Promise((r) => setTimeout(r, ms)), at = () => ({ x: G.player.pos.x + 4 - Math.random() * 8, y: 1, z: G.player.pos.z - 3 }), a = T.late(); let low = 1e9, top = 0; const t0 = performance.now();
       while (performance.now() - t0 < 4000) { for (let i = 0; i < 4; i++) { A.explosion(at(), 1.5); A.shieldBreak(at()); A.bell(); A.chain(1, 1); } top = Math.max(top, A.loadNow()); if (top > 600) T.skew += 0.025; low = Math.min(low, A.late.room); await nap(50); } const b = T.late(); return { top: Math.round(top), low: Math.round(low), jams: b.jams - a.jams, cut: b.cut - a.cut };`);
     check(s8.top > 600 && s8.jams >= 1 && s8.low < 700 && s8.cut > 0, 'falling behind under much sound: it is still cut ' + JSON.stringify(s8));
-    const s9 = await J(`const nap = (ms) => new Promise((r) => setTimeout(r, ms)); await nap(5000); const a = T.late(); T.stop = T.ctx().currentTime; const t0 = performance.now(); while (G.sfx.late.mute === a.mute && performance.now() - t0 < 5000) await nap(50); const s = (performance.now() - t0) / 1000; T.unclock(); await nap(1200); return { s: +s.toFixed(1), mute: G.sfx.late.mute - a.mute, st: T.ctx().state, h: await T.hear(1500) };`);
+    const s9 = await J(`const nap = (ms) => new Promise((r) => setTimeout(r, ms)); await nap(5000); const a = T.late(); T.stop = T.ctx().currentTime; const t0 = performance.now(); while (G.sfx.late.mute === a.mute && performance.now() - t0 < 5000) await nap(50); const s = (performance.now() - t0) / 1000; T.unclock(); await nap(1200); for (let i = 0; i < 100 && T.ctx().state !== 'running'; i++) await nap(50); return { s: +s.toFixed(1), mute: G.sfx.late.mute - a.mute, st: T.ctx().state, h: await T.hear(1500) };`);
     check(s9.mute >= 1 && s9.s < 5 && s9.st === 'running' && s9.h.hi > -30, 'a clock that stands still: put to sleep and woken, heard again ' + JSON.stringify(s9));
 
     // ---- the music

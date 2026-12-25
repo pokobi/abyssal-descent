@@ -331,15 +331,18 @@
   // (able), up to MAXW. jam (0..3): how bad it is; from 1 on what comes in crowds goes without the room's answer, from 2 on that is
   // closed altogether; back a step at a time, after 1.5 s without owing. If it still owes after that, the context is put to sleep and
   // woken: what is owed is forgotten there, a gap of some hundredths instead of seconds.
-  // Who is to blame: the sounds, when much is sounding (half of MAXW), or when in the last half minute it fell behind with about as much and
-  // worked it off by itself or had to be slept off (blameW). Else there is little to stop: it is given 0.3 s, and only then room comes down,
-  // for the first second never under ROOM1.
+  // Who is to blame. Not the sounds, when as much has sounded for two seconds on end within the last five minutes with nothing owed and
+  // nothing lost (fine; proven - only where the browser counts what is lost): then the PC was busy elsewhere, and its count decides. Lost once is
+  // over before it is told, and nothing is held back for it; lost again right after, room comes down to ROOM1; and again, it is the sounds
+  // after all (lossN). Without that proof: the sounds, when much is
+  // sounding (half of MAXW), or when in the last half minute it fell behind with about as much and sound was lost by it (blameW). Else there
+  // is little to stop: it is given 0.3 s, and only then room comes down, for the first seconds never under ROOM1.
   // (It used to come down to ROOM0 at once, whatever was sounding: one short hold-up of the PC, and for the next 20-30 s nearly every
   // skill, blast, step and foe was turned away - only your own shots were left.) When it stands still after all, it was the card: room
   // comes back in a few seconds. And when it goes on for a second with next to nothing sounding, it is not the sounds and cutting them mends
   // nothing: they are let in again as before, and are not cut for a minute unless much is sounding (clearT)
   const OWES = [0.06, 0.15, 0.3], CUTS = [0.75, 0.55, 0.35], ROOM0 = 180, ROOM1 = 300, OWED = 0.015, STILL = 0.012, FLAT = 0.007;
-  let room = MAXW, able = MAXW, base = MAXW, jam = 0, offs = [], owes = [], best = -Infinity, lookT = 0, calmT = 0, awakeT = 0, jamT = 0, okT = 0, flushT = -1e9, owedMax = 0, revShut = false, blameT = -1e9, blameW = 0, spellW = 0, spellJ = 0, muteT = 0, muteM = -1, lowT = 0, clearT = -1e9, lossT = -1e9, twice = false, ctWas = -1, ctT = 0, lostT = 0, lostAt = [], downT = 0, askT = 0;
+  let room = MAXW, able = MAXW, base = MAXW, jam = 0, offs = [], owes = [], best = -Infinity, lookT = 0, calmT = 0, awakeT = 0, jamT = 0, okT = 0, flushT = -1e9, owedMax = 0, revShut = false, blameT = -1e9, blameW = 0, spellW = 0, spellJ = 0, muteT = 0, muteM = -1, lowT = 0, clearT = -1e9, lossT = -1e9, lossM = 0, heavyT = 0, lossN = 0, twice = false, avg = 0, avg0 = 0, fine = 0, fineW = 0, fineT = -1e9, bkT = 0, bk = [], badT = 0, badM = 0, easeT = 0, quick = false, spellL = false, ctWas = -1, ctT = 0, lostT = 0, lostAt = [], downT = 0, askT = 0;
   // (tests and measurements, and the frame-time report. slips: what was left out for good; light: falling behind with little sounding; other: the
   // sounds found not to be the cause; mute: on time and yet not heard, or its clock stopped; woken: asleep in view and asked again; built .. level: see the last stages, below)
   A.late = { jam: 0, owed: 0, room, most: 0, jams: 0, cut: 0, flushes: 0, slips: 0, light: 0, other: 0, mute: 0, woken: 0, built: 0, nan: 0, held: 0, hush: 0, level: 0 };
@@ -357,9 +360,10 @@
     if (on === revShut) return; revShut = on;
     if (on) { revOut.gain.cancelScheduledValues(0); revOut.gain.value = 0; revOut.disconnect(); } else { revOut.connect(master); revOut.gain.setTargetAtTime(1, ctx.currentTime, 0.15); }
   }
+  const proven = (now) => badM >= 0 && fine > 0 && now - fineT < 300000 && avg0 <= fine * 1.15 && load() <= fineW * 1.35;
   // (what is owed is forgotten by a context put to sleep and woken - unless the page wants it asleep by then)
   function flush(now) {
-    const c = ctx; flushT = now; A.late.flushes++; offs = []; owes = []; lostAt = []; muteT = 0; ctT = now; if (spellW >= ROOM1) { blameT = now; blameW = spellW; } spellW = spellJ = 0; best = -Infinity; awakeT = now;
+    const c = ctx; flushT = now; A.late.flushes++; offs = []; owes = []; lostAt = []; muteT = 0; ctT = badT = now; if (spellW >= ROOM1 && !proven(now)) { blameT = now; blameW = spellW; } spellL = false; spellW = spellJ = 0; best = -Infinity; awakeT = now;
     c.suspend().then(() => { if (!slept) return c.resume(); }).catch(() => {});
   }
   // (what the browser counts as not ready in time, where it counts it: seconds since the start, told once a second)
@@ -373,41 +377,64 @@
   function watch() {
     const now = performance.now(), dt = (now - lookT) / 1000; lookT = now;
     if (ctx && !document.hidden && now - logT > 900) note(now, -200, 0);   // (asleep, or not looked at for a while)
-    if (!ctx || ctx.state !== 'running' || document.hidden || dt > 1) { offs = []; owes = []; lostAt = []; spellW = spellJ = muteT = 0; best = -Infinity; awakeT = ctT = lowT = now; wakeUp(now); return; }
+    if (!ctx || ctx.state !== 'running' || document.hidden || dt > 1) { offs = []; owes = []; lostAt = []; spellW = spellJ = muteT = 0; best = -Infinity; awakeT = ctT = lowT = badT = now; wakeUp(now); return; }
     downT = 0; const L = A.late, ct = ctx.currentTime;
     if (ct !== ctWas) { ctWas = ct; ctT = now; } else if (now - ctT > 700 && now - flushT > 3000) { L.mute++; tell('音の時計が止まった'); flush(now); return; }
     if (now - awakeT < 400) return;   // (just woken: it runs ahead to fill what it hands over from)
     offs.push(ctx.currentTime - now / 1000); if (offs.length > 3) offs.shift(); if (offs.length < 3) return;
-    const o = Math.max(offs[0], offs[1], offs[2]), owed = (best = Math.max(best - 0.002 * dt, o)) - o;
+    const o = Math.max(offs[0], offs[1], offs[2]), m = missed();
+    // (what the browser has counted as lost by now is over and done with, not owed: with a weight carried before it is taken off at once)
+    if (m > badM && badM >= 0 && proven(now)) best = Math.max(best - (m - badM), o);
+    const owed = (best = Math.max(best - 0.002 * dt, o)) - o;
     const w = load(); L.owed = owed; if (owed > L.most) L.most = owed;
     owes.push(owed); if (owes.length > 8) owes.shift();
     const hi = Math.max(...owes), still = owes.length > 7 && hi - Math.min(...owes) < STILL, easing = owed < hi - STILL, l4 = owes.slice(-4), flat = l4.length > 3 && Math.max(...l4) - Math.min(...l4) < FLAT;   // (flat: standing still for the last 0.15 s - nothing is cut on that, still is waited for)
     let j = 0; while (j < 3 && owed > OWES[j]) j++;
     const owing = owed > OWED;
-    if (owing) { spellW = Math.max(spellW, w); spellJ = Math.max(spellJ, j); } else { if (spellW >= ROOM1 && (now - okT > 300 || spellJ > 1)) { blameT = now; blameW = spellW; } spellW = spellJ = 0; okT = now; }
-    const long = now - okT, since = now - jamT, heavy = w >= MAXW / 2 || (now - blameT < 30000 && w >= blameW * 0.6), more = j > jam || (j && owed > owedMax + 0.05);
+    // (once room has been cut, standing still may also be the thread just keeping up with all of it too late: the browser's count tells)
+    const n = lostAt.length, lossy = m < 0 ? jam > 0 : (n > 2 && m - lostAt[n - 3] > 0.4) || (n > 5 && m - lostAt[n - 6] > 0.6 && m - lostAt[n - 3] > 0.1);
+    // (what it has carried of late: the weight, evened out over some 0.7 s, while nothing was owed or lost for 2 s)
+    // (told of a loss when there have been hardly any sounds for longer than it is told late: not theirs)
+    if (w >= ROOM0 * 1.2) heavyT = now;
+    const others = badM >= 0 && m > badM + 0.1 && now - heavyT > 1500;
+    avg += (w - avg) * Math.min(1, dt * 1.5); if (!owing) avg0 = avg; if (owing || m > badM + 0.015) badT = now; badM = m;
+    // (by the half second, and each only once two more have gone by well: a loss is told up to a second late)
+    if (!bk.length || now - bkT > 500) { bkT = now; bk.push({ a: avg, w }); if (bk.length > 4) { const b = bk.shift(); if (now - badT > 2000) { if (now - fineT > 300000) fine = fineW = 0; if (b.a > fine * 0.8) fineT = now; fine = Math.max(fine, b.a); fineW = Math.max(fineW, b.w); } } }
+    else { const b = bk[bk.length - 1]; b.a = Math.max(b.a, avg); b.w = Math.max(b.w, w); }
+    const sound = proven(now);
+    if (owing) { spellW = Math.max(spellW, w); spellJ = Math.max(spellJ, j); spellL = spellL || lossy || spellW >= MAXW / 2; }
+    else { if (spellW >= ROOM1 && spellL && !sound && (now - okT > 300 || spellJ > 1)) { blameT = now; blameW = spellW; } spellW = spellJ = 0; spellL = false; okT = now; }
+    const long = now - okT, since = now - jamT, heavy = !sound && (w >= MAXW / 2 || (now - blameT < 30000 && w >= blameW * 0.6)), more = j > jam || (j && owed > owedMax + 0.05);
     const jammed = () => { twice = now - jamT < 25000 && able <= MAXW && w < able * 1.6; };
     const anew = () => { best = o; owes = []; owedMax = spellW = spellJ = 0; able = MAXW * 2; L.slips++; };
-    // (once room has been cut, standing still may also be the thread just keeping up with all of it too late: the browser's count tells)
-    const m = missed(), n = lostAt.length, lossy = m < 0 ? jam > 0 : n > 2 && m - lostAt[n - 3] > 0.4;
     if (!owing || w >= ROOM0 * 1.2 || easing) lowT = now;
-    else if (now - lowT > 1000) { if (now - clearT > 60000) L.other++; clearT = lowT = now; anew(); blameT = -1e9; jam = 0; calmT = 0; shutRoom(false); }
+    if (others || now - lowT > 1000) { if (now - clearT > 60000) L.other++; clearT = lowT = now; anew(); blameT = -1e9; jam = 0; calmT = 0; shutRoom(false); }
     const clear = now - clearT < 60000 && w < MAXW / 2;
+    const after = now - lossT < 3500, worse = m >= 0 && (after ? now - lossT > 900 && m - lossM > 0.3 && m - lostAt[Math.max(0, n - 3)] > 0.1 : lossy);   // (the count is told once a second: what the next one adds came after the answer to the last. And told just now: what was lost and is over is not answered)
     if (clearT === now) { /* (looked at again from the next) */ }
     // (two fifths of a second and more of the last one lost by the browser's own count, with sounds enough to be the cause: cut by a third
     // each time until it holds, however little the clock shows - also when the sounds were found not to be the cause: a PC that busy is
-    // helped by less all the same)
-    else if (m >= 0 && lossy && w > ROOM0 * 1.2 && now - lossT > 1400) {
-      lossT = now; clearT = -1e9; if (!jam) { L.jams++; jammed(); } able = blameW = Math.min(MAXW, w); blameT = calmT = jamT = now;
-      room = Math.max(ROOM0, Math.min(room, w) * 0.65); jam = Math.max(jam, 1); owedMax = Math.max(owedMax, owed); trim(jam < 2); shutRoom(jam > 1);
+    // helped by less all the same. With a weight it has carried before: nothing for the first such second - it may be over by the time it is
+    // told - then down to ROOM1, and further only when that does not help either)
+    else if (worse && w > ROOM0 * 1.2) {
+      lossN = after ? lossN + 1 : 1; lossT = now; lossM = m;
+      if (!sound || lossN > 1) {
+        if (!jam) { L.jams++; jammed(); }
+        if (sound && lossN < 3) { quick = false; room = Math.min(room, Math.max(ROOM1, w * 0.65)); }
+        else { clearT = -1e9; fine = 0; quick = false; able = blameW = Math.min(MAXW, Math.max(w, avg)); blameT = now; room = Math.max(ROOM0, Math.min(room, w) * 0.65); }
+        calmT = jamT = easeT = now; jam = Math.max(jam, 1); owedMax = Math.max(owedMax, owed); trim(jam < 2); shutRoom(jam > 1);
+      }
     }
     else if (owing && still && !lossy && (!jam || long > 1000)) anew();
     else if (owing && clear) { if (long > 1500) anew(); room = Math.min(MAXW, room + dt * 240); }
+    // (a weight carried before, and a browser that counts: its count decides, above; only a gap of a third of a second is answered before it)
+    else if (owing && sound && m >= 0 && j < 3) { if (long > 1500) anew(); }
     else if (owing && !flat && ((more && (jam || (heavy && long > 90))) || (long > (j || heavy ? 300 : 600) && since > 300 && (j || !easing)))) {
       const again = owedMax && j <= jam;
       if (!owedMax) { jammed(); base = w; able = heavy ? Math.min(MAXW, w) : MAXW * 2; L.jams++; if (!heavy) L.light++; }
-      if (long > 1000 && able > MAXW && spellW >= ROOM1) able = Math.min(MAXW, spellW);
-      room = Math.max(able > MAXW ? ROOM1 : ROOM0, again ? room * 0.7 : Math.min(room, base * CUTS[Math.max(j, 1) - 1])); jam = Math.max(jam, j, 1); owedMax = owed; calmT = jamT = now;
+      if (able > MAXW && spellW >= ROOM1 && (long > 2500 || (long > 1000 && !sound && spellL))) { able = Math.min(MAXW, spellW); fine = 0; }
+      quick = able > MAXW && sound;
+      room = Math.max(able > MAXW ? ROOM1 : ROOM0, again ? room * 0.7 : Math.min(room, base * CUTS[Math.max(j, 1) - 1])); jam = Math.max(jam, j, 1); owedMax = owed; calmT = jamT = easeT = now;
       trim(j < 2); shutRoom(jam > 1);
     } else if (owing) {
       calmT = now;
@@ -415,10 +442,10 @@
       else if (j && !easing && (long > 900 || still) && lossy && now - flushT > 3000) flush(now);
     } else {
       owedMax = 0;
-      if (jam && now - calmT > 1500) { jam--; calmT = now; shutRoom(jam > 1); }
-      if (room < MAXW && now - calmT > 1000) room = Math.min(MAXW, room + dt * (now - calmT > 4000 && !twice ? 3 : 1) * (room > able * 0.8 && room < able * 1.2 ? 8 : able > MAXW ? 240 : 60));   // (4 s with nothing owed: it was not that near the edge, unless it has come back once already)
+      if (jam && now - Math.max(easeT, calmT) > (quick ? 700 : 1500)) { jam--; easeT = now; shutRoom(jam > 1); }
+      if (room < MAXW && now - calmT > (quick ? 500 : 1000)) room = Math.min(MAXW, room + dt * (twice ? 1 : now - calmT > 6000 ? 12 : now - calmT > 4000 ? 3 : 1) * (room > able * 0.8 && room < able * 1.2 ? 8 : able > MAXW ? (quick ? 480 : 240) : 60));   // (4 s with nothing owed: it was not that near the edge, unless it has come back once already)
     }
-    if (now - lostT > 500) { lostT = now; lostAt.push(m); if (lostAt.length > 3) lostAt.shift(); }
+    if (now - lostT > 500) { lostT = now; lostAt.push(m); if (lostAt.length > 6) lostAt.shift(); }
     // (on time by its own clock, and yet most of 2 s on end not ready when the card asked for it - counted from a while after it last owed
     // anything, as the browser tells its count once a second: slept off)
     if (owing || m < 0 || !muteT) { muteT = now; muteM = -1; }

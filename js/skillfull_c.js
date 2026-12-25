@@ -410,7 +410,7 @@
         for (const e of E.inRadius(at, r)) { if (e.ally) continue; const q = e.centerPos(), d = C.damageEnemy(e, dmg * POOL.k, { src: 'skill', sk: 'drain', proc: true, noMarker: true }) || 0; tot += d; if (d > 0 && from.length < (low() ? 4 : 9)) from.push(q); }
         if (!(tot > 0)) continue;
         VX.bloodDraw(from, p, 0.34);
-        const room = p.stats.maxHp - p.hp, h = C.leech(tot * ls, true, big); if (over && h > room) C.timedShield(Math.min(80, h - room), 8, 150);
+        if (over) C.leechOver(tot * ls, true, big, 80, 150); else C.leech(tot * ls, true, big);
       }
       return n < POOL.n;
     }, 'drain');

@@ -20,6 +20,8 @@
 // Settled on 2026-12-25: (O) 抜刀術 and 受け流し are on every foe of the one swing, and on no other; (P) 手応え and 冴え come once a shot, however many
 //  pellets or foes, once a swing, and once a moment of anything else.
 //  (Q) the damage in a skill's text on a stand, a stone or a tooltip is what its own card says at Lv1, not the table's.
+//  (R) 余剰の血 and 血の鎧 make a shield of all that is past full health, up to what they say, the heal still held to the pool; 茨の鎧 strikes a
+//  field's own foe once a blow; 生贄 with nobody near leaves the blow to you; 回転刃 and 剣舞 cut as hard in any area.
 //   node tests/saysdoes_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -300,6 +302,15 @@ const PORT = +process.env.COOP_PORT || 9867;
       const card = String(G.StatusUI.skillParts(d.id).desc).replace(/<[^>]*>/g, ''), n = (/(\\d+)ダメージ/.exec(G.abilities.saysOf(d)) || [])[1]; seen.push(d.id + ' ' + v + '>' + n); if (!card.includes(n + 'ダメージ')) bad.push([d.id, n, card]); }
       const u = G.ULTS.filter((d) => G.abilities.saysOf(d) !== d.desc).length; return { bad, seen, u };`);
     check(Q1.seen.length >= 5 && !Q1.bad.length && !Q1.u, `(Q) a skill's text on a stand says the damage its own card says at Lv1; an ultimate's stays (${JSON.stringify(Q1)})`);
+
+    const R1 = await J(p, `const C = G.combat, A = G.abilities, r = {}, t0 = G.game.time, a0 = G.game.area, od = C.damageEnemy; let P = T.clear([]);
+      C.leechOver(60, false, false, 80, 150); r.over = [Math.round(P.os)]; P.os = 0; P.tShields = []; C.leechOver(500, false, false, 80, 150); r.over.push(Math.round(P.os));
+      P = T.clear([]); P.tShields = []; P.hp = P.stats.maxHp * 0.2; P._lsT = undefined; P._lsB = undefined; const h0 = P.hp, need = P.stats.maxHp - P.hp; C.leechOver(need * 0.9, false, false, 80, 150); r.short = [Math.round(P.os), +((P.hp - h0) / P.stats.maxHp).toFixed(3)];
+      const blow = (e) => { P.hp = P.stats.maxHp; P.os = 0; P.invulnT = 0; C.damagePlayer(10, { src: 'melee', attacker: e || null, pos: P.pos.clone() }); return +(P.stats.maxHp - P.hp).toFixed(2); };
+      const sc0 = A.scale; A.scale = { r: 12 }; P = T.clear([]); const bare = blow(null); P.temps.set('sk_scale', { t: 9, max: 9, mods: {} }); r.alone = blow(null) === bare && bare > 0; const e = T.foe(4); const eh = e.hp; r.taken = blow(null) === 0 && e.hp < eh; A.scale = sc0;
+      const cut = (ar) => { P = T.clear([]); G.game.area = ar; const f = T.foe(3); let d = 0; C.damageEnemy = function (q, v) { if (!d && q === f) d = v; return od.apply(this, arguments); }; P.bladesT = 9; P.bladesN = 6; P.bladesR = 3; P.bladesDps = 100; P.bladesSk = 'blades'; for (let i = 0; i < 120 && !d; i++) { G.game.time += 1 / 60; C.update(1 / 60); } P.bladesT = 0; C.damageEnemy = od; return +d.toFixed(2); };
+      try { r.cut = [cut(1), cut(14)]; } finally { G.game.area = a0; G.game.time = t0; C.damageEnemy = od; T.clear([]); } return r;`);
+    check(R1.over.join() === '60,80' && R1.short[0] === 0 && R1.short[1] > 0 && R1.short[1] <= 0.0501 && R1.alone && R1.taken && R1.cut[0] === 35 && R1.cut[1] === 35, `(R) the shield as said, a blow with nobody near, the blades in any area (${JSON.stringify(R1)})`);
 
     check(!p.errs.length, 'no errors ' + p.errs.join(' | ').slice(0, 400));
   } catch (e) { fails.push(String(e)); console.error(e); } finally { ch.close(); srv.close(); }

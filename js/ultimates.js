@@ -330,7 +330,7 @@
         let dealt = 0;
         let nb = 0;
         for (const e of G.enemies.inRadius(c, a.r)) { const d = C.damageEnemy(e, a.dps * 0.5, { src: 'skill', ult: true, proc: true, sk: a.sk, burn: !!a.burn }); dealt += d || 0; if (a.kind === 'holy' && G.Elem) G.Elem.give(e, 'ice'); if (a.kind === 'drain' && d > 0 && nb++ < 6) G.fx.beam(e.centerPos(), P.chestPos(), 0xc01828, 0.05, 0.35); }
-        if (a.ls && dealt) { const room = P.stats.maxHp - P.hp, h = C.leech(dealt * a.ls, false, a.big); if (a.over && h > room) C.timedShield(h - room, 8, 120); } // (the shield: only what the pool let through, past full)
+        if (a.ls && dealt) { if (a.over) C.leechOver(dealt * a.ls, false, a.big, 120, 120); else C.leech(dealt * a.ls, false, a.big); }
         if (a.heal && Math.hypot(P.pos.x - c.x, P.pos.z - c.z) < a.r) C.heal(P.stats.maxHp * a.heal * 0.5, true);
       }
       if (a.t <= 0) { VX.auraEnd(a); A.auras.splice(i, 1); if (a.onEnd) A.withSk(a.sk, a.onEnd)(); }

@@ -528,7 +528,7 @@
       case 'emp': {
         const o = P.chestPos(), dur = 0.3, burn = m.x_fuse && A.full(id); // (焼き切り: skillfull_b.js)
         G.vfx.nova(P.pos.clone(), p.r, dur, { style: 'emp' });
-        const n = A.radial(o, p.r, dur, (e) => { const had = e.shield > 0, sh0 = e.shield; C.damageEnemy(e, sc(p.dmg), { src: 'skill', shieldMul: p.shieldMul, emp: true, stunK: ch.t }); if (burn) A.fullB.fuse(e, sh0); if (had) C.stun(e, 3 * ch.t); else if (m.x_stunall && !C.ccBoss(e)) C.stun(e, 1.2 * ch.t); });
+        const n = A.radial(o, p.r, dur, (e) => { const had = e.shield > 0, sh0 = e.shield; C.damageEnemy(e, sc(p.dmg), { src: 'skill', shieldMul: p.shieldMul, emp: true, stunK: ch.t }); if (burn) A.fullB.fuse(e, sh0); if (had) C.stun(e, 2.5 * ch.t); else if (m.x_stunall && !C.ccBoss(e)) C.stun(e, 1.2 * ch.t); });
         if (m.x_absorb && n) C.timedShield(Math.min(60, 6 * n), 8, 150);
         for (const b of G.bosses.all()) if (b.emp) b.emp(o, p.r);
         G.fx.flash(o, 0xa8d0ff, 60, 0.2, 20);
@@ -587,8 +587,7 @@
         for (const e of G.enemies.inRadius(P.pos, p.r)) { tot += C.damageEnemy(e, sc(p.dmg), { src: 'skill' }); G.fx.beam(e.centerPos(), P.chestPos(), 0xc02030, [0.05, 0.07, 0.1][ch.i], 0.4); }
         if (tot <= 0) { G.ui.toastSmall('🩸 範囲内に敵がいない'); ok = false; break; }
         G.vfx.area(P.pos.clone(), p.r, 'blood', 0.6);
-        const room = P.stats.maxHp - P.hp, h = C.leech(tot * (m.x_heal ? 0.125 : 0.075), true, !!m.x_heal);
-        if (m.x_over && h > room) C.timedShield(Math.min(80, h - room), 8, 150);
+        const ls = tot * (m.x_heal ? 0.125 : 0.075); if (m.x_over) C.leechOver(ls, true, !!m.x_heal, 80, 150); else C.leech(ls, true, !!m.x_heal);
         if (m.x_pool && A.full(id)) A.fullC.pool(p.r, sc(p.dmg), m.x_heal ? 0.125 : 0.075, m.x_over, !!m.x_heal); // (血の池: skillfull_c.js)
         G.sfx.magic(P.pos, 'dark');
         break;

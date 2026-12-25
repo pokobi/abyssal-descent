@@ -394,7 +394,7 @@
         const q = e.centerPos(), d = C.damageEnemy(e, dmg, info) || 0; dealt += d; if (d > 0 && from.length < 10) from.push(q);
       }
       if (from.length) VX.bloodDraw(from, p, 0.42);
-      if (dealt) { const room = p.stats.maxHp - p.hp, h = C.leech(dealt * a.ls, false, a.big); if (a.over && h > room) C.timedShield(h - room, 8, 120); }
+      if (dealt) { if (a.over) C.leechOver(dealt * a.ls, false, a.big, 120, 120); else C.leech(dealt * a.ls, false, a.big); }
     }, 0.2);
   }
   // ---- 鳳凰: the coat of fire thrown off with both arms: a mass of flame with its wings out goes the way you look and burns what it passes,

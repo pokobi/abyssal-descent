@@ -43,7 +43,6 @@
     const P = Pl(), dealt = C().damagePlayer(dmg, { src: src || 'melee', attacker: e, pos: e.pos.clone(), elem: e.def.elem });
     if (e.mut && dealt > 0) G.Depth.onPlayerHit(e, dealt);
     if (e.eliteMod && e.eliteMod.id === 'vamp') e.hp = Math.min(e.maxHp, e.hp + dmg * 0.35);
-    if (P.temps.has('thornarmor') && (src || 'melee') === 'melee') C().damageEnemy(e, dmg * 1.2 + C().scale(8), { src: 'skill', proc: true });
     return dealt;
   };
   const isP = (tgt) => tgt === Pl() || !!tgt.isPlayer;

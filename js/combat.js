@@ -42,6 +42,14 @@
     if (h > 0) C.heal(h, !loud);
     return h;
   };
+  // the same for a skill that makes a shield of what is past full health (余剰の血, 血の鎧): the pool holds the heal back, not the shield.
+  // most: what one draw may add to it; cap: what the shield may come to
+  C.leechOver = function (amount, loud, big, most, cap) {
+    if (!P || P.dead || !(amount > 0)) return 0;
+    const over = amount - Math.max(0, P.stats.maxHp - P.hp), h = C.leech(amount, loud, big);
+    if (over > 0) C.timedShield(Math.min(most, over), 8, cap);
+    return h;
+  };
   C.heal = function (amount, silent) {
     if (!P || P.dead || amount <= 0) return;
     amount *= Math.max(0, 1 + P.stats.healMul);
@@ -1027,13 +1035,15 @@
     if (G.weapons.guardAbsorb && !fall) { const d0 = dmg; dmg = G.weapons.guardAbsorb(dmg, info); if (d0 > dmg && G.game.run) G.game.run.dmgTaken = (G.game.run.dmgTaken || 0) + (d0 - dmg); }
     if (G.Classes && !fall) dmg = G.Classes.shieldAbsorb(dmg, info); // 防弾盾 (重装兵): the shield raised with the sights
     if (P.has('d_iron') && !fall) dmg = Math.min(dmg, P.stats.maxHp * 0.25);
-    // 生贄: the foes around you take the blow instead (x3: their health runs on a bigger scale)
+    // 生贄: the foes around you take the blow instead (x3: their health runs on a bigger scale). Nobody there to take it: it is yours
     if (dmg > 0 && P.temps.has('sk_scale') && G.abilities.scale && !fall) {
       const A = G.abilities, r = A.scale.r, foes = G.enemies.inRadius(P.pos, r).filter((e) => e.alive && !e.ally).slice(0, 3);
-      for (const e of foes) { G.fx.beam(P.chestPos(), e.centerPos(), 0xffe090, 0.05, 0.25); C.damageEnemy(e, dmg * 3 * rawK, { src: 'skill', sk: 'sk_scale', proc: true, noMarker: true }); }
-      if (A.scale.heal) C.heal(dmg * 0.06, true);
-      G.fx.ring(P.pos.clone().setY(P.pos.y + 1), 1, 0xffe090, 0.25);
-      return 0;
+      if (foes.length) {
+        for (const e of foes) { G.fx.beam(P.chestPos(), e.centerPos(), 0xffe090, 0.05, 0.25); C.damageEnemy(e, dmg * 3 * rawK, { src: 'skill', sk: 'sk_scale', proc: true, noMarker: true }); }
+        if (A.scale.heal) C.heal(dmg * 0.06, true);
+        G.fx.ring(P.pos.clone().setY(P.pos.y + 1), 1, 0xffe090, 0.25);
+        return 0;
+      }
     }
     if (dmg > 0 && P.temps.has('ambrosia') && !fall) setTimeout(() => { if (!P.dead) C.heal(dmg * 0.5, true); }, 0); // (神酒)
     if (dmg <= 0) return 0;
@@ -1756,7 +1766,7 @@
       for (const e of G.enemies.inRadius(m.position, 0.9 + 0.3)) {
         if ((e._bladeT || 0) > t) continue;
         e._bladeT = t + (own ? 0.35 : 0.35 * 6 / skillBlades); // (刃の追加: more blades in the ring cut that much oftener, and not only look it)
-        C.damageEnemy(e, i < nb * 2 ? C.scale(14) : C.scale(pl.bladesDps * 0.35), { src: 'skill', sk: i < nb * 2 ? null : pl.bladesSk, rk: i < nb * 2 ? 'b:z_blades' : undefined, ult: i >= nb * 2 && pl.bladesUlt, proc: true, noMarker: true });
+        C.damageEnemy(e, i < nb * 2 ? C.scale(14) : pl.bladesDps * 0.35, { src: 'skill', sk: i < nb * 2 ? null : pl.bladesSk, rk: i < nb * 2 ? 'b:z_blades' : undefined, ult: i >= nb * 2 && pl.bladesUlt, proc: true, noMarker: true });
         G.fx.sparks(m.position, null, 4, 0xe0e8ff, 4);
       }
     }

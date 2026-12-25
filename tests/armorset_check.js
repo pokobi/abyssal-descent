@@ -91,8 +91,10 @@ try {
   AS.onHurt('dot'); AS.onHurt('fall'); check(AS.fireAdd() === 0, 'chain: a burn or a fall is no fight');
 
   // ---- 板金 ----
-  P = start(wear('plate', 4)); FOES.push({}, { ignoreCount: true }, { ally: true }, { ignoreCount: true, isTarget: true }, { ignoreCount: true, rival: true }); run(0.3);
+  P = start(wear('plate', 4)); FOES.push({}, { ignoreCount: true }, { ally: true }, { ignoreCount: true, isTarget: true }); run(0.3);
   check(near(AS.red(), 0.16) && near(AS.meleeAdd(), 0.4), 'plate: two foes near: -16% taken, +40% melee');
+  FOES.push({ ignoreCount: true, rival: true }); run(0.3); check(near(AS.red(), 0.24) && near(AS.meleeAdd(), 0.6), 'plate: the one you fight in a bout is a foe near you');
+  FOES.pop(); run(0.3); check(near(AS.red(), 0.16), '... and is none once down (off the list of those that stand)');
   for (let i = 0; i < 9; i++) FOES.push({}); run(0.3); check(near(AS.red(), 0.4) && near(AS.meleeAdd(), 1), 'plate: five at the most');
   P.equip.head.broken = true; P.recalc(); check(AS.red() === 0 && AS.meleeAdd() === 0, 'plate: a piece breaks: the set of four is off at once');
   FOES.length = 0;

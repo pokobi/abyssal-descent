@@ -288,6 +288,8 @@
       MV.where = (id) => { const rp = id === K.id ? P : K.players.get(id); return rp ? rp.pos : null; };
     }
     // ---------------- foes ----------------
+    // (someone standing within r m of it, as the host's foe measures it: along the floor)
+    const someBy = (e, r) => { const by = (p) => Math.hypot(p.x - e.pos.x, p.z - e.pos.z) <= r; if (!P.dead && by(P.pos)) return true; for (const rp of K.players.values()) if (!rp.dead && by(rp.to)) return true; return false; };
     function repUpdate(dt) {
       if (this.dying) return this.updateDeath(dt);
       if (!this.alive) return;
@@ -305,6 +307,10 @@
       K.mirrorStatus(this, n, dt);
       this.burrowed = !!(n.fl & 1); this.untargetable = !!(n.fl & 2); this.invuln = !!(n.fl & 4);
       this.model.group.visible = !(n.fl & 64);
+      // unseen, as the host has it (the mantis: enemies.js setCloak - how see-through it is, no bar, no mark of its skill). A blow of yours brings it
+      // out here at once, and it stays out while the host's word on that is on its way; with nobody within 10 m of it, it is gone again the next
+      // moment on the host's screen, and so on this one
+      { const c = !!(n.fl & 256); if (c !== !!this.cloakOn && !(c && performance.now() - (this._ckT || -1e9) < 400 && someBy(this, 10))) { this.setCloak(c); this._ckT = 0; } }
       // whether it is in sight of you: what shows its health bar, as in solo (enemies.js works it out in the foe's own update, which a puppet does not run)
       this.losT = (this.losT || 0) - dt;
       if (this.losT <= 0) { this.losT = 0.2 + Math.random() * 0.1; this.hasLOS = !!(G.world && G.world.los(V(this.pos.x, this.pos.y + this.height * 0.7, this.pos.z), P.chestPos())); }
@@ -355,6 +361,8 @@
         e.bossSpawn = !!(fl & 4); e.cursed = !!(fl & 8); e.champion = !!(fl & 16); e.marked = !!(fl & 32); e.graveSpawn = !!(fl & 64); if (e.graveSpawn) e.ignoreCount = true; // (as on the host: outside the area's count, game.js spawnEnemy)
         if (name !== def.name) e.def = Object.assign({}, e.def, { name });
         e.revived = true; e.eliteMod = null; e.split = false; e.state = 'chase';
+        // (the puff it comes out in is the host's, and comes with its effects: fxsync.js; _ckT: when a blow of yours last brought it out)
+        if (e.cloaked) { const sc = e.setCloak; e.setCloak = function (on) { if (!on && this.cloakOn) this._ckT = performance.now(); sc.call(this, on, true); }; }
         if (e.cursed && e.makeCurseRing) e.makeCurseRing(0x9a30ff);
         if (e.champion && e.makeCurseRing) e.makeCurseRing(0xff3018);
         if (e.marked && e.markTarget) e.markTarget(e.champion);
@@ -404,6 +412,7 @@
       reps.delete(m.id);
       if (!e.alive) return;
       if (m.r) { e.alive = false; e.remove(); return; }
+      if (e.cloakOn) e.setCloak(false); // (the blow that felled it brought it out: its body lies there to be seen)
       e.hp = 0; net = true;
       // how it died on the host: swept away by the clear (no body, no reward, none of its death's doings), worth nothing, or leaving no body to search
       if (m.nr) e.noReward = true;

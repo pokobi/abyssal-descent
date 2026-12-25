@@ -1589,11 +1589,12 @@
       puff();
       G.sfx.magic(this.pos, 'dark');
     }
-    setCloak(on) {
+    // (quiet: without the puff it comes out in - on a friend's screen that comes with the host's effects, coop/client.js)
+    setCloak(on, quiet) {
       if (this.cloakOn === on) return;
       this.cloakOn = on;
       for (const m of this.model.M.all) m.opacity = on ? 0.12 : 1;
-      if (!on) MV().mirror(() => G.fx.smoke(this.centerPos(), 6, 0.8, 0x2a3a1a, 0.4, 0.6));
+      if (!on && !quiet) MV().mirror(() => G.fx.smoke(this.centerPos(), 6, 0.8, 0x2a3a1a, 0.4, 0.6));
     }
     burrowMove(tgt, toT, distH, dt, out) {
       const l = distH || 1;

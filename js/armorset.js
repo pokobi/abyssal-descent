@@ -92,11 +92,12 @@
       else if (S.run > 0 && !P.sliding && P.grounded) { S.keep -= dt; if (S.keep <= 0) S.run = 0; } // (a slide or a jump out of the run neither adds nor takes)
     } else if (is('plate') && (S.nearT -= dt) <= 0) {
       S.nearT = 0.2;
-      // (a foe that is no part of an area's count is a foe all the same - a guardian, a shrine's, one risen from a grave; a guardian counts
-      // once, however many parts of it are near. Not: a practice target, the other side of a duel)
+      // (a foe that is no part of an area's count is a foe all the same - a guardian, a shrine's, one risen from a grave, the one you fight in a
+      // bout (coop/versus.js: on the list only while it stands, and only for the two who fight); a guardian counts once, however many parts of
+      // it are near. Not: a practice target)
       let n = 0; const at = P.pos.clone(), seen = new Set(); at.y += 1;
       for (const e of G.enemies.inRadius(at, N.plate.r)) {
-        if (e.ally || e.isTarget || e.rival) continue;
+        if (e.ally || e.isTarget) continue;
         const who = (e.multiPart && G.bosses.ownerOf(e)) || e;
         if (!seen.has(who)) { seen.add(who); n++; }
       }

@@ -6,7 +6,7 @@
 //   window.__rb: { opt, log, snap(), start(), stop() }
 window.__rb = window.__rb || (function () {
   const RB = { on: false, log: [], assist: 0, goal: null, visited: [], cards: 0, tomes: 0, hits: 0, screens: 0, waits: false, dead: 0 };
-  RB.opt = { foe: 2.2, boss: 40, prefs: [], use: 1, take: true, id: 0, gate: -1, hold: false };
+  RB.opt = { foe: 2.2, boss: 40, prefs: [], use: 1, chests: 2, take: true, id: 0, gate: -1, hold: false };
   const say = (x) => { RB.log.push(`[${G.game.area}${G.game.stage ? ' ' + G.game.stage : ''} ${Math.round(G.game.time)}s] ` + x); if (RB.log.length > 400) RB.log.splice(0, 100); };
   const held = {};
   const key = (type, code) => window.dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true, cancelable: true }));
@@ -71,15 +71,20 @@ window.__rb = window.__rb || (function () {
     still += dt; if (Math.hypot(P.pos.x - lx, P.pos.z - lz) > 0.5) { lx = P.pos.x; lz = P.pos.z; still = 0; } else if (still > 0.6) { still = 0; tap('Space', 200); }
     return true;
   }
+  // (on another storey than y: right over it or under it is not there)
+  const off = (y) => Math.abs((y || 0) - G.player.pos.y) > 3;
+  let wetT = 0;
   function walk(tx, tz, ty, dt, o) {
     o = o || {}; const P = G.player, d = o.straight ? null : way(tx, tz, ty, o.fresh);
     if (o.straight || RB.navD < 1e8 || onWays()) lost = 0; else if ((lost += dt) > 1.2 && P.grounded !== undefined && wayOut(dt)) return (RB.dist = Math.hypot(tx - P.pos.x, tz - P.pos.z)); else if (lost < 0.1) out = null;
     let dx = tx - P.pos.x, dz = tz - P.pos.z; const far = Math.hypot(dx, dz); RB.dist = far; if (o.straight) RB.navD = far;
-    if (d && far > 1.6) { dx = d.x; dz = d.z; }
+    if (d && (far > 1.6 || off(ty))) { dx = d.x; dz = d.z; }
     still += dt; if (Math.hypot(P.pos.x - lx, P.pos.z - lz) > 0.7) { lx = P.pos.x; lz = P.pos.z; still = 0; hops = 0; }
     if (side > 0) side -= dt;
     P.yaw = Math.atan2(-dx, -dz) + (side > 0 ? sgn * 1.15 : 0); if (!o.look) P.pitch = 0;
-    press('KeyW', true); press('ShiftLeft', far > 6 && !o.slow);
+    // (no running in water nor for a moment after: leaping out of it at a run, the jump held, it flew past the foot of the stairs time and again)
+    if (P.swimming) wetT = G.game.time + 2; else if (wetT > G.game.time + 2) wetT = 0;
+    press('KeyW', true); press('ShiftLeft', far > 6 && !o.slow && G.game.time > wetT);
     if (P.swimming || held.Space) press('Space', !!P.swimming); // (in deep water: the jump held, up to the surface and out over its edge)
     if (still > 0.8 && !o.push) { tap('Space', 200); hops++; still = 0.35; if (hops % 2 === 0) { side = 0.35 + (hops % 6) * 0.14; sgn = -sgn; } }
     return far;
@@ -156,9 +161,35 @@ window.__rb = window.__rb || (function () {
     if (GM.time - q.t0 > 40) { say('did not get to ' + q.n + ' ' + [q.p.x, q.p.y, q.p.z].map((v) => v.toFixed(1)) + ' from ' + [P.pos.x, P.pos.y, P.pos.z].map((v) => v.toFixed(1))); room.list.shift(); return true; }
     const d = Math.hypot(q.p.x - P.pos.x, q.p.z - P.pos.z);
     if (!q.at) q.at = beside(q.p); const da = Math.hypot(q.at.x - P.pos.x, q.at.z - P.pos.z);
-    if (d > 2.3 && da > 0.7) { walk(q.at.x, q.at.z, q.at.y, dt, { slow: d < 5 }); return true; }
+    if ((d > 2.3 && da > 0.7) || off(q.at.y)) { walk(q.at.x, q.at.z, q.at.y, dt, { slow: d < 5 }); return true; }
     letGo(); lookAt(q.p); q.n1 = (q.n1 || 0) + dt; if (q.n1 > 0.3 && tap('KeyE', 900)) q.k = (q.k || 0) + 1;
     if ((q.k || 0) >= 2) room.list.shift();
+    return true;
+  }
+  // ---- the chests of the area: two of them opened, from a place one gets to and sees them from. One that will not open is told with its place ----
+  let cx = null;
+  function chests(dt) {
+    const GM = G.game, P = G.player, w = G.world, V = (x, y, z) => new THREE.Vector3(x, y, z);
+    if (!cx || cx.w !== w) {
+      const L = (w.interactables || []).filter((it) => it.type === 'chest' && !it.opened && !it.locked && !(GM.chestOf && GM.chestOf(it)));
+      cx = { w, list: L.sort((a, b) => a.pos.distanceTo(P.pos) - b.pos.distanceTo(P.pos)).slice(0, RB.opt.chests) };
+    }
+    const it = cx.list[0]; if (!it) return false;
+    const where = () => `${[it.pos.x, it.pos.y, it.pos.z].map((v) => v.toFixed(1))} tier ${it.tier}, field ${w.field || w.biome}, run seed ${GM.run && GM.run.seed}, area ${GM.area} ${GM.stage}`;
+    if (it.opened) { if (it._bt !== undefined) RB.opened = (RB.opened || 0) + 1; cx.list.shift(); return true; }
+    if (it._bt === undefined) {
+      it._bt = GM.time; let b = null, bd = 1e9, near = 0;
+      for (let dx = -3; dx <= 3; dx += 0.5) for (let dz = -3; dz <= 3; dz += 0.5) {
+        const x = it.pos.x + dx, z = it.pos.z + dz, i = w.navIdx(x, z, it.pos.y + 0.1); if (i < 0 || w.nb[i] || (w.reachMask && !w.reachMask[i]) || Math.abs(w.nf[i] - it.pos.y + 0.5) > 1.2) continue;
+        const e = V(x, w.nf[i] + 1.62, z); if (e.distanceTo(it.pos) > 2.9) continue; near++; if (!GM.chestSeen(it, e)) continue;
+        const d = Math.hypot(dx, dz); if (d < bd) { bd = d; b = { x: Math.floor(x) + 0.5, z: Math.floor(z) + 0.5, y: w.nf[i] }; }
+      }
+      if (!b) { if (near) { RB.shut = (RB.shut || 0) + 1; say('CHEST SHUT, seen from none of ' + near + ' places by it: ' + where()); } cx.list.shift(); return true; } // (none by it: one has to climb to it)
+      it._ba = b; it._bn = 0;
+    }
+    const q = it._ba; if (GM.time - it._bt > 40) { say('did not get to the chest at ' + where() + ' from ' + [P.pos.x, P.pos.y, P.pos.z].map((v) => v.toFixed(1))); cx.list.shift(); return true; }
+    if (Math.hypot(q.x - P.pos.x, q.z - P.pos.z) > 0.7 || off(q.y)) { walk(q.x, q.z, q.y, dt, { slow: true }); return true; }
+    letGo(); lookAt(it.pos); if (tap('KeyE', 900) && ++it._bn > 5) { RB.shut = (RB.shut || 0) + 1; say('CHEST SHUT, five times tried from ' + [P.pos.x, P.pos.y, P.pos.z].map((v) => v.toFixed(1)) + ': ' + where()); cx.list.shift(); }
     return true;
   }
   // ---- on to the next ----
@@ -208,14 +239,16 @@ window.__rb = window.__rb || (function () {
     }
     // cleared: the scroll first, then the room's things, then a gate
     const T = G.Tome, tm = T && T.list.find((q) => q.landed && !q.gone); if (T && T.reading) { letGo(); return; }
-    if (tm && !RB.opt.noTome) { RB.goal = 'tome'; const d = Math.hypot(tm.pos.x - P.pos.x, tm.pos.z - P.pos.z); if (d > 1.7) { walk(tm.pos.x, tm.pos.z, tm.pos.y, dt, { slow: d < 4 }); return; } letGo(); lookAt({ x: tm.pos.x, y: tm.pos.y + 0.4, z: tm.pos.z }); if (tap('KeyE', 800)) { RB.tomes++; if (tomeSaid !== tm) { tomeSaid = tm; say('the scroll picked up'); } } return; }
+    if (tm && !RB.opt.noTome) { RB.goal = 'tome'; const d = Math.hypot(tm.pos.x - P.pos.x, tm.pos.z - P.pos.z), up = off(tm.pos.y), deep = up || (Math.hypot(d, P.pos.y + 1.6 - tm.pos.y) > 3 && d > 0.3); if (d > 1.7 || deep) { walk(tm.pos.x, tm.pos.z, tm.pos.y, dt, { slow: d < 4, straight: d <= 1.7 && !up }); return; } // (deep: beside it on a bank, and it lies in the water below)
+    letGo(); lookAt({ x: tm.pos.x, y: tm.pos.y + 0.4, z: tm.pos.z }); if (tap('KeyE', 800)) { RB.tomes++; if (tomeSaid !== tm) { tomeSaid = tm; say('the scroll picked up'); } } return; }
     if (GM.rewardPending && RB.opt.take) { RB.goal = 'boon'; letGo(); return; }
     if (RB.opt.use && useThings(dt)) { RB.goal = 'things'; return; }
+    if (RB.opt.use && RB.opt.chests && !RB.opt.hold && chests(dt)) { RB.goal = 'chest'; return; }
     onward(dt);
   }
   RB.snap = function () {
     const GM = G.game, P = G.player, K = G.Coop, O = GM.objective, B = G.bosses.all ? G.bosses.all() : [], L = foes();
-    return { area: GM.area, stage: GM.stage, st: GM.state, lobby: !!(G.Lobby && G.Lobby.active), cl: !!GM.areaCleared, eng: GM.stage === 'boss' && !!GM.bossEngaged, won: !!GM.won, tr: !!GM.transitioning, wm: !!GM._warming, gt: +(GM.time || 0).toFixed(1), goal: RB.goal, dist: +(Math.min(RB.navD === undefined || !Number.isFinite(RB.navD) ? 999 : RB.navD, 999)).toFixed(1), wave: O ? O.wave | 0 : 0, kind: O ? O.kind || '' : '', prog: O && O.progress ? +(+O.progress() || 0).toFixed(3) : 0, foes: L.length, hp: Math.round(L.reduce((s, e) => s + Math.max(0, e.hp) + Math.max(0, e.shield || 0), 0)), boss: B.map((b) => [b.def.id, Math.round(b.hp), b.dead ? 1 : 0]), rp: GM.rewardPending ? 1 : 0, tomes: G.Tome ? G.Tome.list.filter((q) => !q.gone).length : 0, rift: !!(G.Rift.target && G.Rift.target()), dead: !!P.dead, cards: RB.cards, kills: GM.areaKills | 0, live: !!(K && K.live), n: K ? K.players.size : 0, at: K && K.players ? [...K.players.values()].map((p) => [p.id, p.at || '', p.dead ? 1 : 0]) : [], fps: K ? K.fps : 0, pos: [P.pos.x, P.pos.y, P.pos.z].map((v) => +v.toFixed(1)), fp: K ? K.fpOk : undefined, here: K && K.players && K.players.get(K.id) ? K.players.get(K.id).at || '' : '', z0: G.world && G.world.spawn ? G.world.spawn.z : 0, us: G.Unstuck ? G.Unstuck.done.length : 0, ut: G.Unstuck ? Object.assign({}, G.Unstuck.times) : {}, scr: RB.screens, tm: RB.tomes, bad: RB.badScreen || 0 };
+    return { area: GM.area, stage: GM.stage, st: GM.state, lobby: !!(G.Lobby && G.Lobby.active), cl: !!GM.areaCleared, eng: GM.stage === 'boss' && !!GM.bossEngaged, won: !!GM.won, tr: !!GM.transitioning, wm: !!GM._warming, gt: +(GM.time || 0).toFixed(1), goal: RB.goal, dist: +(Math.min(RB.navD === undefined || !Number.isFinite(RB.navD) ? 999 : RB.navD, 999)).toFixed(1), wave: O ? O.wave | 0 : 0, kind: O ? O.kind || '' : '', prog: O && O.progress ? +(+O.progress() || 0).toFixed(3) : 0, foes: L.length, hp: Math.round(L.reduce((s, e) => s + Math.max(0, e.hp) + Math.max(0, e.shield || 0), 0)), boss: B.map((b) => [b.def.id, Math.round(b.hp), b.dead ? 1 : 0]), rp: GM.rewardPending ? 1 : 0, tomes: G.Tome ? G.Tome.list.filter((q) => !q.gone).length : 0, rift: !!(G.Rift.target && G.Rift.target()), dead: !!P.dead, cards: RB.cards, kills: GM.areaKills | 0, live: !!(K && K.live), n: K ? K.players.size : 0, at: K && K.players ? [...K.players.values()].map((p) => [p.id, p.at || '', p.dead ? 1 : 0]) : [], fps: K ? K.fps : 0, pos: [P.pos.x, P.pos.y, P.pos.z].map((v) => +v.toFixed(1)), fp: K ? K.fpOk : undefined, here: K && K.players && K.players.get(K.id) ? K.players.get(K.id).at || '' : '', z0: G.world && G.world.spawn ? G.world.spawn.z : 0, us: G.Unstuck ? G.Unstuck.done.length : 0, ut: G.Unstuck ? Object.assign({}, G.Unstuck.times) : {}, scr: RB.screens, tm: RB.tomes, bad: RB.badScreen || 0, shut: RB.shut || 0, cho: RB.opened || 0 };
   };
   RB.dump = function () {
     const GM = G.game, w = G.world, O = GM.objective;

@@ -290,7 +290,8 @@
     const f = w.nf[i];
     if (f < (w.killY || -9) + 1) return null;
     for (const q of w.deepWater || []) if (x > q.x0 - 0.8 && x < q.x1 + 0.8 && z > q.z0 - 0.8 && z < q.z1 + 0.8) return null;
-    for (const q of w.fields || []) if ((q.kind === 'lava' || q.kind === 'poison' || q.kind === 'vent' || q.kind === 'water') && x > q.x0 - 0.8 && x < q.x1 + 0.8 && z > q.z0 - 0.8 && z < q.z1 + 0.8) return null;
+    // (what burns or bites: not in it - a walkway well above it is as good as any floor)
+    for (const q of w.fields || []) if ((q.kind === 'lava' || q.kind === 'poison' || q.kind === 'vent' || q.kind === 'water') && f < (q.y || 0) + (q.vdist || 1.2) && x > q.x0 - 0.8 && x < q.x1 + 0.8 && z > q.z0 - 0.8 && z < q.z1 + 0.8) return null;
     if (inGate(x, z)) return null;
     let gy = -Infinity, mid = null;
     for (const [a, b] of [[0, 0], [-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]]) { const g = w.groundAt(V(x + a, f + 0.4, z + b), 0.05, 0.8); if (!(g > f - 0.12) || !(g < f + 0.12)) return null; if (mid === null) mid = g; gy = Math.max(gy, g); }
@@ -321,6 +322,12 @@
       }
     };
     if (w && w.nf) { tryFrom(at, 16); if (out.length < n) { const P = G.player; tryFrom(P.pos, 12); } }
+    // (nowhere near: the nearest place there is on ground one gets to. Down in the melt of a foundry as it came, it lay on the bottom of it)
+    if (w && w.nf && w.reachMask && out.length < n) {
+      const L = []; for (let i = 0; i < w.nf.length; i++) if (w.reachMask[i] && !w.nb[i]) { const x = (i % w.N) % w.Wn - w.xo + 0.5, z = (((i % w.N) / w.Wn) | 0) - w.zo + 0.5; L.push([(x - at.x) ** 2 + (z - at.z) ** 2 + (w.nf[i] - at.y) ** 2, x, z, w.nf[i]]); }
+      L.sort((a, b) => a[0] - b[0]);
+      for (let k = 0; k < L.length && k < 6000 && out.length < n; k++) { const [, x, z, f] = L[k], y = spotOk(w, x, z, f, taken.concat(out)); if (y !== null) out.push(V(x, y, z)); }
+    }
     // (nowhere at all: at your feet)
     // (on the floor under that spot when there is one near your feet's height, else at your feet: never in the air when you jump)
     while (out.length < n) {

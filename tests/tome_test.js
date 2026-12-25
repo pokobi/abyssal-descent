@@ -22,7 +22,10 @@ window.TT = {
     let s = 12345; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
     for (let k = 0; k < 24; k++) { const x = rnd() * w.W, z = rnd() * w.D, y = w.floorBelow(x, 30, z); ats.push(new THREE.Vector3(x, y > -50 ? y : 0, z)); }
     const inF = (q, x, z) => x > q.x0 - 0.3 && x < q.x1 + 0.3 && z > q.z0 - 0.3 && z < q.z1 + 0.3;
+    // (and with you standing right there: up on a roof, down in the melt of the foundry)
+    const P = G.player, home = P.pos.clone(); for (let k = 0; k < 24; k++) { const x = rnd() * w.W, z = rnd() * w.D, y = w.floorBelow(x, 1, z); if (y > (w.killY || -9)) ats.push(Object.assign(new THREE.Vector3(x, y, z), { here: true })); }
     for (const at of ats) for (const sl of [{ i: 0, n: 1 }, { i: 1, n: 3 }]) {
+      P.pos.copy(at.here ? at : home);
       for (const p of TM._spots(at, 2, sl)) {
         n++;
         const why = [];
@@ -31,13 +34,14 @@ window.TT = {
         const fb = w.floorBelow(p.x, p.y + 1, p.z); if (!(Math.abs(fb - p.y) < 0.15)) why.push('ground ' + (fb > -50 ? fb.toFixed(2) : 'none'));
         if (p.y < (w.killY || -9) + 1) why.push('in a pit');
         if ((w.deepWater || []).some((q) => inF(q, p.x, p.z))) why.push('deep water');
-        const f = (w.fields || []).find((q) => /lava|poison|vent|water/.test(q.kind) && inF(q, p.x, p.z)); if (f) why.push(f.kind);
+        const f = (w.fields || []).find((q) => /lava|poison|vent|water/.test(q.kind) && p.y < (q.y || 0) + 1 && inF(q, p.x, p.z)); if (f) why.push(f.kind);
         if (w.voidBelow && w.voidBelow(p.x, p.y + 0.2, p.z)) why.push('over the void');
         if (!w.boxFree(p.x - 0.3, p.y + 0.06, p.z - 0.3, p.x + 0.3, p.y + 1.8, p.z + 0.3)) why.push('in a wall');
         if (why.length && bad.length < 4) bad.push([+p.x.toFixed(1), +p.y.toFixed(1), +p.z.toFixed(1), why.join('+')]);
         else if (why.length) bad.push(0);
       }
     }
+    P.pos.copy(home);
     return { n, bad: bad.length, ex: bad.filter(Boolean) };
   },
   // a guardian of area n falls d m ahead

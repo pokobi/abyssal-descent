@@ -31,13 +31,14 @@ exports.run = async function (o) {
   const pages = []; let room = 'F' + Math.random().toString(36).slice(2, 6).toUpperCase(); const q = '&local=1&lat=40&jit=20';
   const bot = fs.readFileSync(path.join(__dirname, 'runbot.js'), 'utf8');
   // the page again as the browser's reload button does it: the address without the test's room, as a player's has none
+  let asked = 0, self = null; // (asked: this leg has had a page loaded again or closed by the test; self: told of one that went without that)
   const reload = async (i) => {
-    const pg = pages[i]; pg.arm = 0;
+    asked = 1; const pg = pages[i]; pg.arm = 0;
     await pg.eval("window.onbeforeunload = null; G.game.debug = true; window.__old = 1; if (!/host=1/.test(location.search)) history.replaceState(null, '', location.pathname + location.search.replace(/room=[^&]*&?/, '')); setTimeout(() => location.reload(), 30); 1");
     await sleep(600);
   };
   // gone for good: the tab closed
-  const leave = async (i) => { const pg = pages[i]; pages[i] = null; try { await pg.eval("window.onbeforeunload = null; G.game.debug = true; setTimeout(() => { location.href = 'about:blank'; }, 30); 1"); } catch (e) { /* gone already */ } };
+  const leave = async (i) => { asked = 1; const pg = pages[i]; pages[i] = null; try { await pg.eval("window.onbeforeunload = null; G.game.debug = true; setTimeout(() => { location.href = 'about:blank'; }, 30); 1"); } catch (e) { /* gone already */ } };
   // the pages that have come up again and stand in the run (or in the hall), the bot put back into them. false: one is still on its way
   const rearm = async () => {
     let ok = true;
@@ -46,12 +47,15 @@ exports.run = async function (o) {
       // (cut off for good - the run is over, the host does not come back: the one button there is, as anyone would press it)
       try { const x = await pg.eval("(() => { const c = window.G && G.Coop && G.Coop._cut, b = c && c.over && document.querySelector('#coop-back [data-bk=hall]'); if (!b) return ''; const t = document.getElementById('coop-back').textContent.replace(/\\s+/g, ' ').trim(); b.click(); return t; })()"); if (x) log(`  p${pg.i} back to the hall from: ${x}`); } catch (e) { /* between two loads */ }
       let v = 0; try { v = await pg.eval("window.__old ? 0 : window.__rb && !(G.Coop && G.Coop._cut) && !(G.Coop && G.Coop._gather) ? 1 : window.G && G.game && G.game.run && !G.game._warming && document.getElementById('loading').classList.contains('done') && !(G.Coop && (G.Coop._cut || G.Coop._gather)) && G.player.weapons ? 2 : 0"); } catch (e) { v = 0; }
-      if (v === 2) { await arm(pg, pg.i); if (pg.opt) await pg.eval(`Object.assign(__rb.opt, ${J(pg.opt)}); 1`); log(`  p${pg.i} is back`); v = 1; }
+      if (v === 2) { await arm(pg, pg.i); if (pg.opt) await pg.eval(`Object.assign(__rb.opt, ${J(pg.opt)}); 1`); const why = await pg.eval("(() => { const x = sessionStorage.__why || ''; sessionStorage.__why = ''; return x; })()"); log(`  p${pg.i} is back${why ? ':' + why : ''}`); if (!asked && self) self(`player ${pg.i}'s page loaded itself again:${why || ' no word why'}`); v = 1; }
       if (!v) ok = false;
     }
     return ok;
   };
+  // (why a page went of itself, kept over its going: how long it had had no word from the host as it let go of the line, or what it was at)
+  const WHY = "(() => { if (window.__whyOn) return 1; window.__whyOn = 1; const K = G.Coop, put = (x) => { try { sessionStorage.__why = ((sessionStorage.__why || '') + ' / ' + x).slice(-900); } catch (e) { return; } }, h = () => { const q = K && K.players && K.players.get(0); return q && K.role === 'guest' ? ', the host unheard for ' + Math.round((performance.now() - q.seen) / 100) / 10 + ' s' : ''; }; if (K && K.cut) { const c = K.cut; K.cut = function (o) { if (!K._cut) put('the line let go' + h() + ' ' + (new Error().stack || '').split('\\n').slice(2, 5).map((l) => l.trim().replace(/http[^ ]*\\//, '')).join(' < ')); return c.apply(this, arguments); }; } addEventListener('pagehide', () => { if (!window.__old) put('gone at area ' + G.game.area + ' ' + G.game.stage + ' ' + G.game.state + h()); }); return 1; })()";
   const arm = async (pg, i) => {
+    await pg.eval(WHY);
     await pg.eval(`(0, eval)(${J(bot)}); G.game.dev = { god: true, speed: ${SPEED} }; 1`);
     if (!o.real) await pg.eval('window.__r0 = window.__r0 || G.renderer.render; G.renderer.render = () => {}; G.renderer.compile = () => {}; G.Warm = null; 1');
     await pg.eval(`__rb.start({ id: ${i}, lift: false })`);
@@ -82,13 +86,14 @@ exports.run = async function (o) {
     for (let i = 0; i < N; i++) { await openPage(i); await arm(pages[i], i); }
     // (one leg broken off does not take the rest with it: the next on new pages, in a room of its own)
     const fresh = async () => { for (let i = 0; i < N; i++) if (pages[i]) await leave(i); room = 'F' + Math.random().toString(36).slice(2, 6).toUpperCase(); ctx.room = room; ctx.off = 0; await sleep(1500); };
-    const more = (li) => li + 1 < o.legs.length && !o.legs[li + 1].cont;
+    // (the next leg to go on with after one that failed: one that was to go on from it begins on its own, if it has an area to begin at)
+    const more = (li) => { const n = o.legs[li + 1]; if (n && n.cont && n.from) n.cont = false; return !!n && !n.cont; };
     for (let li = 0; li < o.legs.length; li++) {
-      const L = Object.assign({ diff: 'normal', lv: 0, jumps: [], on: [] }, o.legs[li]), R = { name: L.name || `${L.diff}${L.lv || ''}`, bad: [], areas: [], near: {}, us: [], t: Date.now() }; res.push(R); R.bad = []; L.bad = R.bad;
+      const L = Object.assign({ diff: 'normal', lv: 0, jumps: [], on: [] }, o.legs[li]), R = { name: L.name || `${L.diff}${L.lv || ''}`, bad: [], areas: [], near: {}, us: [], t: Date.now() }; res.push(R); R.bad = []; L.bad = R.bad; asked = 0; self = (x) => fail(R, x);
       try {
       log(`==== leg ${li + 1}/${o.legs.length} ${R.name}: ${L.diff}${L.lv || ''}, ${N} player(s)`);
       for (let i = 0; i < N; i++) if (!pages[i]) { await openPage(i); await arm(pages[i], i); }
-      const h = pages[0]; for (const p of pages) if (p) p.opt = null; await all((p) => p.eval(`__rb.assist = 0; if (window.G && G.Unstuck) G.Unstuck.done.length = 0; Object.assign(__rb.opt, ${J(Object.assign({ prefs: [], use: 1, gate: -1, hold: false, ownGate: false, noTome: false, idle: false, noRift: false, stayEnd: false, holdHall: false, freeze: '', skipAt: null, foe: 2.2, boss: 40 }, L.opt || {}))}); 1`));
+      const h = pages[0]; for (const p of pages) if (p) p.opt = null; await all((p) => p.eval(`__rb.assist = 0; if (window.G && G.Unstuck) G.Unstuck.done.length = 0; Object.assign(__rb.opt, ${J(Object.assign({ prefs: [], use: 1, chests: 2, gate: -1, hold: false, ownGate: false, noTome: false, idle: false, noRift: false, stayEnd: false, holdHall: false, freeze: '', skipAt: null, foe: 2.2, boss: 40 }, L.opt || {}))}); 1`));
       // (cont: played on from where the leg before left it. pre: said on every page before the area is entered. until: far enough, not to the end)
       const inHall = !L.cont && (N === 1 || (await snap(h)).lobby);
       if (inHall) {
@@ -130,6 +135,8 @@ exports.run = async function (o) {
         }
         s.forEach((q, i) => { if (q.fp === false && !said.has('fp' + a.area + i)) { said.add('fp' + a.area + i); fail(R, `the world differs from the host's at area ${a.area} ${a.stage} (player ${i})`); } });
         pages.forEach((p, i) => { if (!p) return; const e = p.errs.slice(p._e0 || 0).filter((x) => !/peerjs|cdn\.jsdelivr|favicon|ERR_|world differs/i.test(x) && !(L.errs && L.errs.test(x))); if (e.length > (p._en || 0)) { p._en = e.length; const x = e[e.length - 1].slice(0, 500), k = x.slice(0, 90); if (!said.has(k)) { said.add(k); fail(R, `error on player ${i} at ${a.area} ${a.stage}: ${x}`); } } });
+        // (everyone in the gate for some seconds and not gone yet: what each page holds of it, before the net comes to it)
+        if (!L.net && !said.has('at' + a.area) && s.some((q) => (q.ut || {}).gate > 3)) { said.add('at' + a.area); log('     long in the gate: ' + (await all((p) => p.eval("(() => { const g = G.game, K = G.Coop, P = G.player, r = (v) => Math.round(v * 10) / 10; return JSON.stringify({ area: g.area, cl: !!g.areaCleared, st: g.state, tr: !!g.transitioning, rp: g.rewardPending || 0, pos: [r(P.pos.x), r(P.pos.y), r(P.pos.z)], pick: G.Tome.mustPick() ? 1 : 0, pend: G.Tome.pending(), miss: G.Tome.missing(), dead: !!P.dead, goT: K && r(K._goT || 0), who: K && K.players && [...K.players.values()].map((p) => [p.id, p.at || '', p.bn | 0, p.hb | 0, p.to ? r(p.to.x) : '', p.to ? r(p.to.z) : '', p.dead ? 1 : 0, p.dn || p.down || 0]), ex: (G.world.exits || []).map((x) => [x.type, x.open ? 1 : 0, r(x.x)]), box: G.world.triggers.filter((t) => t.kind === 'exit').map((t) => { const b = t._r || t; return [r(b.x0), r(b.x1), r(b.z0), r(b.z1)]; }) }); })()"))).join('\n       ')); }
         // (the net under a run, js/unstuck.js: never at work in a run that goes as it should; how near each of its clocks came is told)
         s.forEach((q, i) => { for (const k in q.ut || {}) R.near[k] = Math.max(R.near[k] || 0, Math.round(q.ut[k] * 10) / 10); if (q.us > (R.us[i] || 0) && !L.net) { R.us[i] = q.us; ctx.usT = i; } });
         if (ctx.usT !== undefined) { const i = ctx.usT; ctx.usT = undefined; fail(R, `the net was at work (player ${i}): ${await pages.filter(Boolean)[i].eval('G.Unstuck.done.join(" / ")')}`); }
@@ -157,7 +164,7 @@ exports.run = async function (o) {
       for (const ev of L.on) if (!fired.has(ev)) fail(R, 'never came to it: ' + ev.name);
       R.t = Math.round((Date.now() - R.t) / 1000);
       log(`---- ${R.name}: ${R.far ? 'as far as asked' : R.home ? 'to the end and back in the hall' : 'NOT to the end'}${R.bad.length ? ', ' + R.bad.length + ' problem(s)' : ''}, ${R.t} s, areas ${R.areas.map((x) => x[0] + ':' + x[1] + (x[2] && x[2] !== x[1] ? '/' + x[2] : '')).join(' ')}; the net's clocks at most ${J(R.near)}`);
-      try { const e = await all(snap); log('  cards ' + e.map((q) => q.cards) + ', scrolls ' + e.map((q) => q.tm) + ', screens ' + e.map((q) => q.scr) + ', of them stuck ' + e.map((q) => q.bad)); } catch (e) { /* a page gone */ }
+      try { const e = await all(snap); if (e.some((q) => q.shut)) fail(R, 'chests that would not open: ' + e.map((q) => q.shut)); log('  chests opened ' + e.map((q) => q.cho) + ', cards ' + e.map((q) => q.cards) + ', scrolls ' + e.map((q) => q.tm) + ', screens ' + e.map((q) => q.scr) + ', of them stuck ' + e.map((q) => q.bad)); } catch (e) { /* a page gone */ }
       // (not to its end: the next leg on new pages, in a room of its own - one that goes on from here cannot)
       if (!R.home && li + 1 < o.legs.length) { if (!more(li)) break; await fresh(); }
       } catch (e) { fail(R, 'broken off: ' + String(e && e.stack || e).slice(0, 600)); log(`---- ${R.name}: NOT to the end (broken off)`); if (!more(li)) break; await fresh(); }

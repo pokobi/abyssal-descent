@@ -570,9 +570,9 @@
   };
 
   // ---------------- curses helpers ----------------
-  AR.addCurse = function (id) {
+  AR.addCurse = function (id, pick) {
     const pool = G.BUFFS.filter((b) => b.cat === 'curse' && (P.buffs.get(b.id) || 0) < b.max);
-    const c = id ? G.BUFF_BY_ID[id] : U.pick(pool);
+    const c = id ? G.BUFF_BY_ID[id] : (pick || U.pick)(pool);
     if (!c) return null;
     P.addBuff(c.id);
     G.ui.itemCard(c, '[呪い]');
@@ -633,29 +633,29 @@
         return worn.map((it) => { const d = G.ARMOR_BY_ID[it.id]; return { icon: G.armorIcon(d), label: `${d.name} を鍛えてもらう`, sub: `エンチャントの値が全て最大になる（${it.ench.map((e) => U.esc(G.enchantText(e))).join('・')}） ／ ランダムな呪い`,
           run: () => { for (const e of it.ench) { const E = G.ENCHANT_BY_ID[e.id]; if (E && e.v < hi(it, E)) e.v = hi(it, E); } P.recalc(); G.ui.toast(`⚒️ ${d.name} を鍛え直した`, 'good'); return { got: AR.addCurse() }; } }; }); } },
     { id: 'peddler', npc: '怪しい行商人', icon: '🎁', text: '「中身は開けてのお楽しみさ。損はさせない…たぶんね」',
-      opts: () => [{ icon: '🎁', label: `謎の箱を買う（${cost(160)}🪙）`, sub: '武器／スキル／アイテム／呪い のどれか', disabled: GM.run.coins < cost(160), run: () => {
-        GM.run.coins -= cost(160);
+      opts: () => [{ icon: '🎁', label: `謎の箱を買う（${cost(160)}🪙）`, sub: GM.run.bx ? '前の箱のスキルが未選択' : '武器／スキル／アイテム／呪い のどれか', disabled: GM.run.coins < cost(160) || !!GM.run.bx, run: () => {
+        const run = GM.run, c = cost(160), rnd = AR.boxRnd(), pick = (l) => l[Math.floor(rnd() * l.length)];
+        run.coins -= c;
         // (a box handed back with others about, its seller still there: bought again it is the same box, not another draw)
-        const kept = GM.run.box && GM.run.box[0] === GM.area && !P.skills.some((s) => s && s.id === GM.run.box[1]) ? G.SKILL_BY_ID[GM.run.box[1]] : null;
-        const r = kept ? 0.3 : Math.random();
+        const kept = run.box && run.box[0] === GM.area && !P.skills.some((s) => s && s.id === run.box[1]) ? G.SKILL_BY_ID[run.box[1]] : null;
+        const r = kept ? 0.3 : rnd();
         if (r < 0.20) {
-          const rw = Math.random();
+          const rw = rnd();
           const tier = rw < 0.05 ? 4 : rw < 0.30 ? 3 : 2;
           const pool = G.WEAPONS.filter((x) => G.RARITY[x.rarity].tier === tier);
-          const wd = U.pick(pool.length ? pool : G.WEAPONS.filter((x) => G.RARITY[x.rarity].tier >= 2));
+          const wd = pick(pool.length ? pool : G.WEAPONS.filter((x) => G.RARITY[x.rarity].tier >= 2));
           GM.giveWeapon(wd.id);
           return { got: wd };
         } else if (r < 0.70) {
           // a skill you don't have yet (an item once you have them all)
-          const sk = kept || r < 0.40 && U.pick(G.SKILLS.filter((x) => !x.ult && !P.skills.some((s) => s && s.id === x.id)));
-          // (every slot full: which to give up is asked; turned down, the box goes back and its price with it, as a shelf's goods are not bought)
-          const back = () => { GM.run.coins += cost(160); G.ui.toastSmall(`🎁 箱を返品（${cost(160)}🪙 返金）`); if (AR.shared()) GM.run.box = [GM.area, sk.id]; };
-          if (sk && !P.freeSkill()) return { sub: (again, done) => GM.giveSkill(sk.id, { onTaken: () => done({ got: sk }), onKeep: () => { back(); done(null); }, keepSub: `箱を返品・${cost(160)}🪙 返金` }) };
+          const sk = kept || r < 0.40 && pick(G.SKILLS.filter((x) => !x.ult && !P.skills.some((s) => s && s.id === x.id)));
+          // (every slot full: which to give up is asked, the box written down as paid for and saved so at once)
+          if (sk && !P.freeSkill()) { const q = run.bx = { n: GM.area, id: sk.id, c }; if (G.MidSave) G.MidSave.tick(); return { sub: () => boxShow(q) }; }
           if (sk) { GM.giveSkill(sk.id); return { got: sk }; }
-          const it = U.pick(G.ITEMS.filter((x) => !x.noLoot && G.RARITY[x.rarity].tier >= 1)); P.addItem(it.id, 1); G.ui.itemCard(it, '[謎の箱]');
+          const it = pick(G.ITEMS.filter((x) => !x.noLoot && G.RARITY[x.rarity].tier >= 1)); P.addItem(it.id, 1); G.ui.itemCard(it, '[謎の箱]');
           return { got: it };
         }
-        return { got: AR.addCurse() };
+        return { got: AR.addCurse(null, pick) };
       } }] },
     { id: 'ambush', npc: '物乞いの老人', icon: '🧓', text: '「…近う寄れ…」\nどこか様子がおかしい',
       opts: () => [{ icon: '⚔️', label: '近づく', sub: '???', run: () => { G.ui.toast('罠だ！ 魔物が現れた！', 'warn'); for (let i = 0; i < 2 + Math.floor(GM.area / G.Run.CYCLE); i++) GM.spawnEnemy({ elite: true, near: true }); GM.ambushReward = true; } }] },
@@ -670,6 +670,23 @@
     { id: 'cartographer', npc: '地図描き', icon: '🗺️', text: '「この先に隠し宝がある。地図、要るかい？」',
       opts: () => [{ icon: '🗺️', label: `地図を買う（${cost(70)}🪙）`, sub: 'この場に宝箱が出現する', disabled: GM.run.coins < cost(70), run: () => { GM.run.coins -= cost(70); GM.spawnChestNear(1, undefined, true); } }] },
   ];
+  // What is in the peddler's box is drawn from the run's seed and the area (and, with others about, whose box it is): an area begun again
+  // brings the same box. Its skill, with every slot full, stands in the book of the run from the moment it is paid for - GM.run.bx: { n: the
+  // area, id: the skill, c: what was paid } - till a slot is given up for it or the box is handed back, its price with it. Null then, never
+  // deleted (on GM.run.alch, below); its screen gone any other way, it comes up again by itself (owedTick)
+  AR.boxRnd = () => { const g = new G.RNG((GM.seed ^ U.hashStr(`box${GM.area}:${GM.run.shopOwn || ''}`)) >>> 0); return () => g.next(); };
+  function boxShow(q) {
+    const run = GM.run, sk = G.SKILL_BY_ID[q.id];
+    // (the deal with the peddler, who may stand there still, is settled with it. r: what came of it, null: handed back)
+    const settle = (r) => {
+      run.bx = null;
+      const it = q.n === GM.area && ((G.world && G.world.folk) || []).find((f) => f.ev.id === 'peddler');
+      if (it && AR.shared()) { if (r) it.used = true; AR.onDeal(it, { label: '謎の箱を買う' }, r); }
+    };
+    const back = () => { run.coins += q.c; G.ui.toastSmall(`🎁 箱を返品（${q.c}🪙 返金）`); if (AR.shared()) run.box = [q.n, q.id]; settle(null); };
+    if (!sk || P.skills.some((s) => s && s.id === q.id)) { back(); return; } // (out of the game, or come by some other way since)
+    GM.giveSkill(q.id, { owed: true, onTaken: () => settle({ got: sk }), onKeep: back, keepSub: `箱を返品・${q.c}🪙 返金` });
+  }
   // The people of an encounter (w.folk): each makes one deal and goes. Two stand there for a lone player; with others about (AR.shared) two for
   // each (AR.folkN), and a word with one is asked for first - AR.talkGate says true: held, had later by AR.talk or not at all - as each
   // talks with one alone. AR.onDeal is told what came of it (r: what run returned; null: handed back, no deal made and they stay),
@@ -1357,19 +1374,20 @@
   };
 
   // ---------------- paid for and not chosen from yet ----------------
-  // A brew (GM.run.alch) and a re-roll's three candidates (GM.run.rrl, forge.js) stand in the book of the run till one is chosen. The screen
-  // gone without that - the page closed on it and the run taken up again, a line cut, the others gone on through the gate - it comes up again
-  // by itself, once nothing is fought here
+  // A brew (GM.run.alch), a re-roll's three candidates (GM.run.rrl, forge.js) and the skill in the peddler's box (GM.run.bx, above) stand in
+  // the book of the run till one is chosen. The screen gone without that - the page closed on it and the run taken up again, a line cut, the
+  // others gone on through the gate - it comes up again by itself, once nothing is fought here
   let owedT = 0, owedSaid = 0;
   function owedTick(dt) {
-    const r = GM.run, due = r && (r.alch || r.rrl);
+    const r = GM.run, due = r && (r.alch || r.rrl || r.bx);
     // (a boon owed comes first; so do a bout, and the hall)
     const boon = GM.rewardPending || (GM._boonUp && GM._boonUp.run === r) || GM._boonDue > performance.now();
     if (!due || r.lobby || GM.bout || boon || GM.state !== 'playing' || GM.transitioning || P.dead || performance.now() < (G.ui.bannerHold || 0)) { owedT = 0; return; }
     if ((owedT += dt) < 1.2) return;
-    if (!GM.areaCleared) { if (owedSaid !== GM.area) { owedSaid = GM.area; G.ui.toastSmall(r.alch ? '⚗️ 練成結果はエリアクリア後に選択' : '✦ リロールの候補はエリアクリア後に選択'); } return; }
+    if (!GM.areaCleared) { if (owedSaid !== GM.area) { owedSaid = GM.area; G.ui.toastSmall(r.alch ? '⚗️ 練成結果はエリアクリア後に選択' : r.rrl ? '✦ リロールの候補はエリアクリア後に選択' : '🎁 箱のスキルはエリアクリア後に選択'); } return; }
+    if (GM.stage === 'event' && G.enemies.aliveCount() > 0) return; // (the old man's ambush)
     owedT = 0;
-    if (r.alch) alchBack(r.alch); else G.Forge.again(r.rrl);
+    if (r.alch) alchBack(r.alch); else if (!(r.rrl && G.Forge.again(r.rrl)) && r.bx) boxShow(r.bx);
   }
 
   // ---------------- per-frame ----------------

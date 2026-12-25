@@ -141,11 +141,17 @@ const play = 'G.ui.clearScreen(); G.game.state = "playing"; 1';
 
     // ---- hurt, and long in the area; the line cut; back, and the area cleared: nothing for a quick or an unhurt clear ----
     const AR = 'return { t: Math.round(G.game.time - G.game.areaStartT), dmg: G.game.areaDamage, area: G.game.area, kind: (G.game.objective || {}).kind, clear: !!G.game.areaCleared };';
-    await h.eval('G.game.areaStartT -= 600; 1'); await g.eval('G.game.areaDamage = 12; 1'); await sleep(900);
+    // (what waits besides - 命綱, the skills, the grapple -, each written as the time of the run it is over at: away or not, that stays)
+    const ENDS = "const P = G.player, t = G.game.run.playT; return { line: +(t + 40 - (G.game.time - ((P.buffState.d_lifeline || {}).last ?? -99))).toFixed(1), sk: P.skills.filter(Boolean).map((s) => +(t + s.cd).toFixed(1)), gr: +(t + P.grappleCd).toFixed(1), t: +t.toFixed(1) };";
+    await h.eval('G.game.areaStartT -= 600; 1'); await g.eval('G.game.areaDamage = 12; 1');
+    await g.eval("{ const P = G.player; if (!P.buffs.get('d_lifeline')) P.addBuff('d_lifeline'); (P.buffState.d_lifeline = P.buffState.d_lifeline || {}).last = G.game.time + 50; for (const s of P.skills) if (s) { s.cd = 90; if (s.maxCharges) s.charges = s.maxCharges - 1; } P.grappleCd = 80; } 1");
+    await sleep(900); const w0 = await J(g, ENDS);
     const sv = await J(h, "return Object.values(G.Coop.saved).filter((s) => s.name === 'Gst').map((s) => s.d.ad);");
     await g.eval('window.__old = 1; G.Coop.net.onleave(0); 1'); await fresh(g); await g.until(inRun, 90000); await god(g); await sleep(3000);
     const a1 = await J(h, AR), a2 = await J(g, AR);
     check(a1.kind === 'exterminate' && !a1.clear && a2.area === a1.area && a2.dmg >= 12 && Math.abs(a2.t - a1.t) <= 3 && a2.t > 600, 'hurt and cut off, back: as long in the area as the host, and hurt still ' + JSON.stringify([a1, a2, sv]));
+    const w1 = await J(g, ENDS), near = (a, b) => Math.abs(a - b) < 3;
+    check(w1.t > w0.t && near(w0.line, w1.line) && near(w0.gr, w1.gr) && w0.sk.length === w1.sk.length && w0.sk.every((v, i) => near(v, w1.sk[i])), 'and what waited is over when it would have been, had it stayed ' + JSON.stringify([w0, w1]));
     for (const p of [h, g]) await p.eval("window.__lab = []; { const c = G.combat.coins; G.combat.coins = function (v, at, l) { window.__lab.push(l || ''); return c.apply(this, arguments); }; } 1");
     await h.eval('G.game.clearArea(); 1'); await g.until('G.game.areaCleared', 15000); await sleep(2500);
     const lab = await J(g, 'return window.__lab.filter(Boolean);');

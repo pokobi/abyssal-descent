@@ -19,7 +19,7 @@
   };
   // (hold: a reason from outside not to write one now - an area whose foes were made for more than one player)
   MS.hold = null;
-  MS.canSave = () => !(MS.hold && MS.hold()) && GM && !GM.tutorial && G.world && GM.run && !GM.run.dev && !(G.Dev && G.Dev.on()) && GM.area && !GM.transitioning && !P.dead && ['playing', 'paused', 'resuming', 'modal', 'inv'].includes(GM.state) && GM.stage && GM.stage !== 'title' && !GM._restoring && !(GM._boonDue > performance.now()) && !(GM._shopDue > performance.now()) && !(GM._swapOpen && GM.state === 'modal');
+  MS.canSave = () => !(MS.hold && MS.hold()) && GM && !GM.tutorial && G.world && GM.run && !GM.run.dev && !(G.Dev && G.Dev.on()) && GM.area && !GM.transitioning && !P.dead && ['playing', 'paused', 'resuming', 'modal', 'inv'].includes(GM.state) && GM.stage && GM.stage !== 'title' && !GM._restoring && !(GM._boonDue > performance.now()) && !(GM._shopDue > performance.now()) && !(GM._swapOpen && GM._swapOpen !== 'owed' && GM.state === 'modal');
   MS.tick = function () {
     if (!MS.canSave()) return;
     const t0 = performance.now();
@@ -88,8 +88,7 @@
       pos: vec(P.pos), yaw: r2(P.yaw), pitch: r2(P.pitch),
       st: Object.assign({}, P.st),
       temps: [...P.temps].filter(([, t]) => t.t < 9000).map(([id, t]) => [id, { t: t.t, max: t.max, mods: t.mods, icon: t.icon, label: t.label, hold: t.hold }]),
-      skillCd: P.skills.map((s) => (s ? { cd: s.cd, charges: s.charges, max: s.maxCharges || 0 } : null)),
-      grappleCd: P.grappleCd || 0, pileCd: P.pileCd || 0, pileFree: !!P.pileFree, meleeMode: !!P.meleeMode, devour: G.weapons.devour || 0, hand: inHand(),
+      pileFree: !!P.pileFree, meleeMode: !!P.meleeMode, devour: G.weapons.devour || 0, hand: inHand(),
       mc: G.Rooms2 ? G.Rooms2.mercKeep() : undefined,
     });
     S.cleared = !!GM.areaCleared;
@@ -159,10 +158,7 @@
       if (pl.hand && G.ITEM_BY_ID[pl.hand]) G.Inv.give(P, 'item', pl.hand, 1);
       P.st = Object.assign({}, pl.st || {});
       P.temps = new Map((pl.temps || []).map(([id, t]) => [id, Object.assign({}, t)])); G.buffs.emit('onRestore', {}); P.recalc();
-      // (the charges' top as saved with them: A.update moves the count by how much the top changed, and a slot made anew starts at the
-      // skill's own top. A save from before this has none: its count is held to the slot's top)
-      (pl.skillCd || []).forEach((c, i) => { const s = P.skills[i]; if (s && c) { s.cd = c.cd; if (c.max) s.maxCharges = c.max; s.charges = c.max || !s.maxCharges ? c.charges : Math.min(c.charges, s.maxCharges); s.maxCd = G.abilities.cdOf(s); } });
-      P.grappleCd = pl.grappleCd || 0; P.pileCd = pl.pileCd || 0; P.pileFree = !!pl.pileFree; G.weapons.devour = pl.devour || 0; // (喰魂の大鎌: its stacks last the area)
+      G.abilities.cdBack(pl); P.pileFree = !!pl.pileFree; G.weapons.devour = pl.devour || 0; // (喰魂の大鎌: its stacks last the area)
       P.hp = Math.min(P.stats.maxHp, pl.hp); P.os = pl.os || 0; P.tShields = (pl.ts || []).map((s) => ({ left: +s.left || 0, t: +s.t || 0 }));
       if (G.Rooms2) G.Rooms2.mercBack(pl.mc); // (it comes up a moment from now: rooms2.js R2.spawnMerc)
       G.weapons.equip(true);

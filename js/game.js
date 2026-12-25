@@ -1018,7 +1018,7 @@
     const seed = (Math.random() * 999999999) >>> 0;
     GM.seed = seed;
     GM.rng = new G.RNG(seed);
-    GM.time = 0;
+    GM.time = 0; GM.clock = GM.newRid();
     GM.run = { rid: GM.newRid(), coins: 0, coinsTotal: 0, kills: 0, headshots: 0, combo: 0, lastKillT: -10, multi: 0, multiT: -10, dmgTaken: 0, destroyed: 0, startT: 0, areasCleared: 0, shopVisits: 0 };
     GM.run.diff = Object.assign({}, G.Run.cur); GM.won = false;
     G.Run.legacy = !!G.Run._nextLegacy; G.Run._nextLegacy = false; if (!G.Run.legacy) GM.run.fd = 1; // (fd: this run draws its fields; see runplan.js)
@@ -1095,6 +1095,8 @@
   GM.runKey = (s) => ((s || GM.slot) === 1 ? 'abyss_run_v1' : 'abyss_run_v1_s' + (s || GM.slot));
   GM.firstEmptySlot = () => { for (let i = 1; i <= GM.SLOTS; i++) if (!GM.loadRun(i)) return i; return 0; };
   GM.slotsUsed = () => { let n = 0; for (let i = 1; i <= GM.SLOTS; i++) if (GM.loadRun(i)) n++; return n; };
+  // (clk: the clock the moments in it are of - its mark, GM.clock, new each time the clock starts at 0, and its time as this is written.
+  // lg: when 踏みとどまり / 不死身 last held. skillCd, grappleCd, pileCd: what is left of the waits, abilities.js A.cdBack)
   GM.playerSnap = function () {
     return {
       cls: P.cls, perks: (P.perks || []).slice(), hp: P.hp, os: P.os || 0, ts: (P.tShields || []).map((s) => ({ left: s.left, t: s.t })), revives: P.revives, permMaxHp: P.permMaxHp || 0, phoenixUsed: !!P.phoenixUsed, miserArea: P.miserArea,
@@ -1105,6 +1107,7 @@
       skills: P.skills.map((s) => (s ? s.id : null)), skillLv: P.skills.map((s) => (s ? s.lv || 0 : 0)), skillKit: P.skills.map((s) => (s && s.kit ? 1 : 0)), pileTome: P.pileTome || 0,
       grenadeSel: P.grenadeSel, isel: P.isel, invGrid: G.Inv.snap(P), flask: P.flask, kits: P.kits, healSel: P.healSel,
       cs: G.Classes ? G.Classes.keep() : undefined,
+      clk: [GM.clock, GM.time], lg: P.lastGuardT, skillCd: G.abilities.cdKeep(), grappleCd: P.grappleCd || 0, pileCd: P.pileCd || 0,
     };
   };
   GM.saveRun = function (n, kind) {
@@ -1140,12 +1143,13 @@
     if (GM.slot && G.save.data.settings && G.save.data.settings.hallSlot !== GM.slot) { G.save.data.settings.hallSlot = GM.slot; G.save.write(); }
     G.sfx.init();
     GM.seed = d.seed; GM.rng = new G.RNG((d.seed ^ U.hashStr('resume' + d.area)) >>> 0);
-    GM.time = 0;
+    GM.time = 0; GM.clock = GM.newRid();
     GM.run = Object.assign({ coins: 0, coinsTotal: 0, kills: 0, headshots: 0, combo: 0, lastKillT: -10, multi: 0, multiT: -10, dmgTaken: 0, destroyed: 0, startT: 0, areasCleared: 0, shopVisits: 0 }, d.run, { combo: 0, lastKillT: -10, multiT: -10, startT: 0 });
     if (!GM.run.rid) GM.run.rid = GM.newRid(); // (a run saved before they had one)
     G.Run.set((d.run && d.run.diff && d.run.diff.id) || 'normal', d.run && d.run.diff && d.run.diff.lv);
     G.Run.legacy = !(d.run && d.run.fd); // (a run saved before the field draw keeps its old fields)
     GM.applyPlayerSnap(d);
+    if (!d.fallen) G.abilities.cdBack(d); // (the waits as the area was come into - before its checkpoint is written anew, enterArea. After a lantern: fresh, as GM.revive has them)
     if (G.HallKit && GM.slot) G.HallKit.spend(P.cls); // (the run has its own things; back from it, the class's kit in the hall is dealt anew: hallkit.js)
     G.weapons.dirty = true;
     GM.area = d.area;
@@ -1175,7 +1179,8 @@
   // the last reading paid back is told, so each reading calls off the notes of the one before)
   let payT = [];
   const payNote = (msg, ms) => payT.push(setTimeout(() => GM.toastSeen(msg, 'good'), ms));
-  GM.applyPlayerSnap = function (d) {
+  // (gone: the seconds the run went on for since it was written, a shared one its player was cut off from: core.js takeMine)
+  GM.applyPlayerSnap = function (d, gone) {
     for (const t of payT) clearTimeout(t);
     payT = [];
     P.cls = d.cls || (GM.run && GM.run.cls) || 'soldier';
@@ -1184,9 +1189,15 @@
     // boons taken out of the game (鋸刃 with bleeding, 回避; 再生 I-III, 漁り屋, 生命の泉 with the healing that came of itself): a run saved with them is paid back in coins
     { const RET = { h_bleed: 150, s_dodge_1: 150, s_dodge_2: 250, s_dodge_3: 400, s_hpRegen_1: 150, s_hpRegen_2: 250, s_hpRegen_3: 400, o_scavenger: 150, d_spring: 250 }; const gone = (d.buffs || []).reduce((n, [id, c]) => n + (RET[id] ? RET[id] * (c || 1) : 0), 0); if (gone && GM.run) { GM.run.coins += gone; payNote(`🪙 失われた加護を ${gone} コインに換金`, 1500); } }
     P.buffState = d.buffState || {};
-    // (the clock begins again with the page: a moment later than now is of the time before it - a 命綱 used half an hour in would have
-    // been held back for that half hour)
-    for (const s of Object.values(P.buffState)) if (s) for (const k of ['last', 'until']) if (s[k] > GM.time) delete s[k];
+    // (the clock begins again with the page: the moment a boon with a wait last went off - 命綱, 緊急障壁 - is moved to the clock of now, as
+    // long ago as it was when this was written; so is 踏みとどまり's. Written by this very clock - a soul lantern's restart - they stand as
+    // they are. A save from before clk has no telling: a moment later than now is of the time before it, and is let go)
+    const mv = Array.isArray(d.clk) && d.clk[0] !== GM.clock && Number.isFinite(d.clk[1]) ? GM.time - d.clk[1] - (gone || 0) : null;
+    if (mv !== null) P.lastGuardT = typeof d.lg === 'number' ? d.lg + mv : undefined;
+    for (const s of Object.values(P.buffState)) if (s) {
+      if (mv !== null && typeof s.last === 'number') s.last += mv; else if (s.last > GM.time) delete s.last;
+      if (s.until > GM.time) delete s.until;
+    }
     P.permMaxHp = d.permMaxHp || 0;
     P.perks = (d.perks || []).filter((id) => G.Classes && G.Classes.PERK[id]);
     P.recalc();
@@ -1232,7 +1243,7 @@
     P.recalc();
     P.hp = Math.min(P.stats.maxHp, d.hp || P.stats.maxHp); P.os = d.os || 0; P.tShields = (d.ts || []).map((s) => ({ left: +s.left || 0, t: +s.t || 0 }));
     P.miserArea = d.miserArea;
-    if (G.Classes) G.Classes.back(d.cs); // (不屈's wait, the shield: classes.js)
+    if (G.Classes) G.Classes.back(d.cs, gone); // (不屈's wait, the shield: classes.js)
     for (const it of P.bag ? P.bag.items : []) { // (the guns put away too)
       const g = it.type === 'gun' && it.gun, def = g && G.WEAPON_BY_ID[it.id]; if (!def || !g.atts) continue;
       for (const [slot, id] of Object.entries(g.atts)) if (G.ATT_BY_ID[id] && !G.attOk(G.ATT_BY_ID[id], { def, el: g.el })) { coresBack.push(id); delete g.atts[slot]; }
@@ -2172,7 +2183,7 @@
     return true;
   };
   // a skill (or an ultimate) given - an event's gift, a box's contents. Into a free slot as it comes; with every slot full (an ultimate
-  // already held) the choice of which to give up, or none (GM.skillSwap). o: { onKeep (turned down: nothing taken), onTaken(i), keepSub }.
+  // already held) the choice of which to give up, or none (GM.skillSwap). o: { onKeep (turned down: nothing taken), onTaken(i), keepSub, owed }.
   // Returns true when it went in at once, false when the choice is up
   GM.giveSkill = function (id, o) {
     o = o || {};
@@ -2180,22 +2191,23 @@
     const card = (i) => { G.ui.itemCard(def, def.ult ? `[${G.input.skillKey(0)} アルティメット]` : `[${G.input.skillKey(i)}]`); if (G.ui.buildAbilityRow) G.ui.buildAbilityRow(); G.ui.refreshItems(); if (o.onTaken) o.onTaken(i); };
     const free = def.ult ? (P.skills[0] ? undefined : 0) : P.freeSkill();
     if (free !== undefined) { P.skills[free] = G.abilities.makeSlot(id); card(free); return true; }
-    GM.skillSwap(id, { trade: !def.ult, onPick: (i) => card(i), onKeep: o.onKeep, keepSub: o.keepSub });
+    GM.skillSwap(id, { trade: !def.ult, onPick: (i) => card(i), onKeep: o.onKeep, keepSub: o.keepSub, owed: o.owed });
     return false;
   };
   // ---------------- a skill with no room for it ----------------
   // One screen for every way a skill or an ultimate comes with every slot full (a shelf, a 刻石, an event's gift): the new one beside the
   // ones held, effects and levels shown; one pressed gives its slot up, or none (the gift is then not taken - what that means is the
   // caller's: onKeep). Time stands as for the shop's choices (state 'modal'). o: { title, why, keepLabel, keepSub, trade (the one given
-  // up is taken in for coins, G.Pawn), onPick(i, old) (the slot holds the new one now), onKeep() }
+  // up is taken in for coins, G.Pawn), onPick(i, old) (the slot holds the new one now), onKeep(), owed (what brought it stands in the book of
+  // the run, paid and still to be chosen: areas.js, the peddler's box) }
   GM.skillSwap = function (id, o) {
     o = o || {};
     const def = G.SKILL_BY_ID[id]; if (!def) return;
     const ult = !!def.ult, slots = ult ? [0] : P.skills.map((s, i) => i).filter((i) => i > 0 && P.skills[i]);
     const cur = ult && P.skills[0];
     // (no mid-area save while it is up: what brought it - a box, a shelf - is often paid for already, and a page closed on it would keep
-    // the price and lose the skill; closed, the area comes back from before it: midsave.js canSave)
-    GM.state = 'modal'; GM._swapOpen = true; GM._boonDue = 0; I.exitLock(); G.ui.showInteract(null);
+    // the price and lose the skill; closed, the area comes back from before it: midsave.js canSave. One owed is saved as it is: it comes up again)
+    GM.state = 'modal'; GM._swapOpen = o.owed ? 'owed' : true; GM._boonDue = 0; I.exitLock(); G.ui.showInteract(null);
     const end = (fn) => { GM._swapOpen = false; if (fn) fn(); if (GM._keepModal) { GM._keepModal = false; return; } GM.resume(); };
     G.ui.skillSwap({ def, nw: G.abilities.makeSlot(id), slots,
       title: o.title || (ult ? '🌟 アルティメットを入れ替える？' : '🔮 スキル枠が満杯'),
@@ -3270,6 +3282,7 @@
       const d = GM.loadRun(); if (!d || d.area !== GM.area || d.fallen) return;
       delete d.mid;
       d.revives = left; d.fallen = 1;
+      if (d.clk && d.clk[0] === GM.clock) { d.clk[1] = GM.time; d.lg = P.lastGuardT; } // (the boons' waits ran on to here, as a restart without closing the page has them)
       d.run = Object.assign({}, d.run, { playT: GM.run.playT || 0, selfT: GM.run.selfT || 0, dmgDealt: GM.run.dmgDealt || 0, log: GM.run.log, lanterns: (GM.run.lanterns || 0) + 1 });
       localStorage.setItem(GM.runKey(), JSON.stringify(d));
     } catch (e) { /* storage unavailable */ }

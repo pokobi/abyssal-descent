@@ -1,7 +1,7 @@
 'use strict';
 // A guest's line cut at the worst moment, three in the run (a host, two guests): nothing paid for is lost, nothing is had twice.
-// Paid and not chosen yet (a box's skill with every slot full, a re-roll's three candidates): the host keeps what was carried before the
-// price. A thing dropped, taken up or got out of a chest is in the host's copy with the word of it, not a quarter second later. Down, what
+// Paid and not chosen yet (a box's skill with every slot full, a re-roll's three candidates): the host keeps it so, and one back is asked
+// again - the box handed back then is the same box when bought again. A thing dropped, taken up or got out of a chest is in the host's copy with the word of it, not a quarter second later. Down, what
 // still comes is kept. An item in use is not used up by a fall, nor lost with the line. A lantern burned and the getting up go together.
 // And Esc on the friends' screens and a team-mate's gear leaves no pause menu behind (js/coop/friends.js, inspect.js).
 // Sound off, nothing drawn.   COOP_PORT=n node tests/coop/coopread2_test.js
@@ -61,7 +61,7 @@ const KEEP = "clearInterval(window.__keep); window.__keep = setInterval(() => { 
     const stand = (pg) => pg.eval("(() => { const P = G.player, q = G.world.folk[0].pos, y = P.pos.y; clearInterval(window.__pin); window.__pin = setInterval(() => { P.pos.x = q.x; P.pos.z = q.z + 1.3; P.vel.set(0, 0, 0); }, 50); P.pos.set(q.x, y, q.z + 1.3); })(); 1");
     const talk = async (pg) => { await stand(pg); await sleep(400); for (let k = 0; k < 6; k++) { if (await pg.eval("G.game.state === 'playing'")) await pg.eval('G.Areas.runEvent(G.world.folk[0]); 1'); if (await pg.until("G.game.state === 'modal'", 1500).catch(() => 0)) return true; } return false; };
     // (the draw of the box held to a skill: 0.3)
-    const box = (pg) => pg.eval("(() => { const c = [...document.querySelectorAll('#screens .choice')].find((x) => x.textContent.includes('謎の箱')); if (!c) return false; const r = Math.random; Math.random = () => 0.3; try { c.click(); } finally { Math.random = r; } return true; })()");
+    const box = (pg) => pg.eval("(() => { const c = [...document.querySelectorAll('#screens .choice')].find((x) => x.textContent.includes('謎の箱')); if (!c) return false; const r = G.Areas.boxRnd; G.Areas.boxRnd = () => () => 0.3; try { c.click(); } finally { G.Areas.boxRnd = r; } return true; })()");
     await peddler();
     await a.eval("(() => { const P = G.player; for (const s of G.SKILLS) { const i = P.freeSkill(); if (!i) break; if (!s.ult && !P.skills.some((x) => x && x.id === s.id)) P.skills[i] = G.abilities.makeSlot(s.id); } G.game.run.coins = 5000; })(); 1");
     await sleep(900);
@@ -69,13 +69,19 @@ const KEEP = "clearInterval(window.__keep); window.__keep = setInterval(() => { 
     check((await kept()).coins === 5000, 'before the box the host has the 5000 coins');
     check(await talk(a) && await box(a), 'the box is bought');
     check(!!(await a.until("document.querySelector('#screens .skp')", 4000).catch(() => 0)), 'every slot full: which skill to give up is asked');
-    await sleep(3000); // (past the two seconds of a boon still to come up: what holds is the screen itself)
+    await sleep(1500);
+    const NM = "(document.querySelector('#screens .skp-new .nm') || {}).textContent || ''", nm1 = await a.eval(NM);
     const k1 = await kept(), c1 = await coins(a);
-    check(c1 < 5000 && k1.coins === 5000, `paid and not chosen: ${c1} carried, the host keeps ${k1.coins}`);
-    await back();
-    check(await coins(a) === 5000 && await a.eval('JSON.stringify(G.player.skills.map((s) => s && s.id))') === sk0, `cut on that screen and back: ${await coins(a)} coins, the same skills`);
-    await peddler();
-    check(await talk(a) && await box(a) && !!(await a.until("document.querySelector('#screens .skp-slot')", 4000).catch(() => 0)), 'the box again');
+    check(c1 < 5000 && k1.coins === c1, `paid and not chosen: ${c1} carried, the host keeps ${k1.coins}`);
+    await back(); await peddler();
+    const up = !!(await a.until("document.querySelector('#screens .skp-slot')", 15000).catch(() => 0));
+    check(up && nm1 && await a.eval(NM) === nm1 && await coins(a) === c1 && await a.eval('JSON.stringify(G.player.skills.map((s) => s && s.id))') === sk0, `cut on that screen and back: asked again for the same (${nm1} / ${await a.eval(NM)}), ${await coins(a)} coins, the same skills`);
+    await a.eval("document.querySelector('#screens #c-cancel').click(); 1"); await sleep(900);
+    check(await coins(a) === 5000 && (await kept()).coins === 5000 && !(await a.eval('!!G.game.run.bx')) && !(await h.eval('!!G.world.folk[0].used')), `handed back: ${await coins(a)} coins, its seller there still`);
+    // (what is asked is gone from the screen with the talk - down, the others gone on -, and comes up again by itself)
+    check(await talk(a) && await box(a) && !!(await a.until("document.querySelector('#screens .skp-slot')", 4000).catch(() => 0)) && await a.eval(NM) === nm1, 'the box again: the same skill');
+    await a.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
+    check(!!(await a.until("document.querySelector('#screens .skp-slot')", 6000).catch(() => 0)) && await a.eval(NM) === nm1 && await coins(a) === c1, 'its screen taken away unanswered: up again, the price paid once');
     await sleep(700);
     await a.eval("document.querySelector('#screens .skp-slot').click(); 1"); await sleep(1000);
     const k2 = await kept(), s2 = await a.eval('JSON.stringify(G.player.skills.map((s) => s && s.id))');

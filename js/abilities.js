@@ -187,6 +187,26 @@
     }
     if (A.onShadow) A.onShadow(isMelee, acts); // (told to whoever else sees them)
   };
+  // ---- what is left of the waits, written down and put back ----
+  // The skills' (with their charges and the top of them), the grapple's and the pile driver's go with what the player carries (game.js
+  // playerSnap). Put back wherever a run is gone on with - where it was left, from its area's entrance, by one whose line was cut -, not by
+  // a soul lantern's restart (GM.revive: fresh). gone: s the run went on for meanwhile, taken off as they would have run down
+  A.cdKeep = () => P.skills.map((s) => (s ? { cd: s.cd, charges: s.charges, max: s.maxCharges || 0 } : null));
+  A.cdBack = function (d, gone) {
+    const g = Math.max(0, gone || 0);
+    // (the charges' top as saved with them: A.update moves the count by how much the top changed, and a slot made anew starts at the
+    // skill's own top. A save from before this has none: its count is held to the slot's top)
+    (d.skillCd || []).forEach((c, i) => {
+      const s = P.skills[i]; if (!s || !c) return;
+      s.cd = c.cd; if (c.max) s.maxCharges = c.max; s.charges = c.max || !s.maxCharges ? c.charges : Math.min(c.charges, s.maxCharges); s.maxCd = A.cdOf(s);
+      for (let t = g; t > 0 && s.cd > 0;) {
+        if (s.cd > t) { s.cd -= t; break; }
+        t -= s.cd; s.cd = 0;
+        if (s.maxCharges && s.charges < s.maxCharges && ++s.charges < s.maxCharges) s.cd = s.maxCd;
+      }
+    });
+    P.grappleCd = Math.max(0, (d.grappleCd || 0) - g); P.pileCd = Math.max(0, (d.pileCd || 0) - g);
+  };
   A.update = function (dt) {
     A.tickTasks(dt);
     A.updateUltAuras && A.updateUltAuras(dt);

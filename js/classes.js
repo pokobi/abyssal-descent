@@ -134,9 +134,10 @@
     if (s.shBrokeT > t) o.broke = r2(s.shBrokeT - t); else if (s.shHp != null && s.shHp < CL.shMax()) o.sh = r2(s.shHp);
     return Object.keys(o).length ? o : undefined;
   };
-  CL.back = function (o) {
+  // (gone: s the run went on for since, a shared one its player was cut off from)
+  CL.back = function (o, gone) {
     if (!o) return;
-    const s = S(), t = now(), sec = (v, top) => t + Math.max(0, Math.min(top, +v || 0));
+    const s = S(), t = now(), sec = (v, top) => t + Math.max(0, Math.min(top, +v || 0) - (gone || 0));
     if (o.grit) s.gritT = sec(o.grit, GRIT);
     if (o.broke) { s.shHp = 0; s.shBrokeT = sec(o.broke, SHUT); } else if (o.sh !== undefined) s.shHp = Math.max(0, +o.sh || 0);
   };

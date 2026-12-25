@@ -359,9 +359,10 @@
     // (hand: an item in use and not yet in effect, out of the bag already: given back to one who comes back, midsave.js)
     // (ad: the damage taken in the area it stands in - a clear's 無傷 goes by it)
     // (mc: the mercenary's HP and the seconds till it is up, rooms2.js; as the host last heard them - host.js stamp)
+    // (pt: the run's time as this is written, the host's clock: what the waits in it have run down since goes by it - takeMine)
     // (bd: a boon paid for and not chosen yet. The coins still on their way to you are yours: one cut off before they came in has them)
     const air = G.combat.pickups.reduce((n, p) => n + (p.kind === 'coin' ? p.value || 0 : 0), 0);
-    return Object.assign(g.playerSnap(), { bd: (g.paidDue && g.paidDue()) || undefined, hand: G.MidSave && G.MidSave.inHand ? G.MidSave.inHand() : undefined, mc: G.Rooms2.mercKeep(), ad: [g.area, g.areaDamage || 0], coins: g.run ? g.run.coins + air : 0, run, rp: rp ? { reward: rp.reward, boss: rp.boss, n: rp.n, k: rp.k, got: rp.got } : null, us: usedHere() });
+    return Object.assign(g.playerSnap(), { bd: (g.paidDue && g.paidDue()) || undefined, hand: G.MidSave && G.MidSave.inHand ? G.MidSave.inHand() : undefined, mc: G.Rooms2.mercKeep(), pt: g.run ? +(g.run.playT || 0).toFixed(2) : undefined, ad: [g.area, g.areaDamage || 0], coins: g.run ? g.run.coins + air : 0, run, rp: rp ? { reward: rp.reward, boss: rp.boss, n: rp.n, k: rp.k, got: rp.got } : null, us: usedHere() });
   };
   const usable = (w) => w.interactables.filter((i) => i.type === 'npc' || i.type === 'shrine');
   function usedHere() {
@@ -393,7 +394,12 @@
     // (the run first: what an older save is paid back for things taken out of the game is added to these coins, not overwritten by them)
     if (g.run && d.run && typeof d.run === 'object') for (const k of Object.keys(d.run)) if (!RUN_OWN.includes(k) && k[0] !== '_') g.run[k] = d.run[k];
     if (g.run && d.coins !== undefined) g.run.coins = d.coins;
-    g.applyPlayerSnap(d); G.Rooms2.mercBack(d.mc);
+    // (the waits - the boons', 不屈's, the skills', the grapple's, the pile driver's - ran on with the run while this one was away, its time
+    // taken up already: takeRunState. Begun again from a record, the run's time is no later than theirs. The skills' stand still while one
+    // is down. The grapple is ready at an area's start)
+    const gone = g.run && Number.isFinite(d.pt) ? Math.max(0, (g.run.playT || 0) - d.pt) : 0;
+    g.applyPlayerSnap(d, gone); G.abilities.cdBack(d, d.down ? 0 : gone); G.Rooms2.mercBack(d.mc);
+    if (Array.isArray(d.ad) && d.ad[0] !== g.area) G.player.grappleCd = 0;
     if (d.hand && G.ITEM_BY_ID[d.hand]) G.Inv.give(G.player, 'item', d.hand, 1);
   };
   // (what stands over the view while down - whom you watch, the last blows: put away with the run, or it lay under the screen of its end)

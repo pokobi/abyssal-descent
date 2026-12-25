@@ -98,8 +98,8 @@ const PORT = +process.env.COOP_PORT || 9993;
     // new skill beside the four held with their levels; 入れ替えない keeps all four and gives the box's price back; a slot picked is the
     // only one that changes (and no sixth appears)
     const box = async () => {
-      await p.eval(`(() => { G.ui.clearScreen(); G.game.state = 'playing'; G.game.run.coins = 5000; const keep = Math.random; Math.random = () => 0.3;
-        try { G.Areas.runEvent({ ev: G.Areas.EVENTS.find((e) => e.id === 'peddler') }); document.querySelector('#screens .choice').click(); } finally { Math.random = keep; } })(); 1`);
+      await p.eval(`(() => { G.ui.clearScreen(); G.game.state = 'playing'; G.game.run.coins = 5000; const keep = G.Areas.boxRnd; G.Areas.boxRnd = () => () => 0.3;
+        try { G.Areas.runEvent({ ev: G.Areas.EVENTS.find((e) => e.id === 'peddler') }); document.querySelector('#screens .choice').click(); } finally { G.Areas.boxRnd = keep; } })(); 1`);
       await sleep(400);
       return J(`(() => { const s = document.querySelector('#screens .skp'); return { up: !!s, state: G.game.state, slots: s ? [...s.querySelectorAll('.skp-slot')].map((e) => +e.dataset.i) : [], lv: s ? s.querySelectorAll('.skp-own .lv').length : 0,
         nw: s ? (s.querySelector('.skp-new .nm') || {}).textContent || '' : '', desc: s ? s.querySelectorAll('.sc-d').length : 0, coins: G.game.run.coins }; })()`);
@@ -184,7 +184,7 @@ const PORT = +process.env.COOP_PORT || 9993;
     // phone: the same choice when an event gives a skill with every slot full; it fits the screen and a tap on a slot takes it
     await m.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 1, mobile: false }); await sleep(300); await m.eval('window.__mobile.layout(); 1'); await sleep(400);
     await m.eval(`(() => { const P = G.player; for (let i = 1; i < 5; i++) if (!P.skills[i]) P.skills[i] = G.abilities.makeSlot(${JSON.stringify(SK)}.find((id) => !P.skills.some((s) => s && s.id === id))); G.game.run.coins = 5000; G.ui.clearScreen(); G.game.state = 'playing';
-      const keep = Math.random; Math.random = () => 0.3; try { G.Areas.runEvent({ ev: G.Areas.EVENTS.find((e) => e.id === 'peddler') }); document.querySelector('#screens .choice').click(); document.querySelector('#screens .pick-go').click(); } finally { Math.random = keep; } })(); 1`);
+      const keep = G.Areas.boxRnd; G.Areas.boxRnd = () => () => 0.3; try { G.Areas.runEvent({ ev: G.Areas.EVENTS.find((e) => e.id === 'peddler') }); document.querySelector('#screens .choice').click(); document.querySelector('#screens .pick-go').click(); } finally { G.Areas.boxRnd = keep; } })(); 1`);
     await sleep(500);
     const mb = JSON.parse(await m.eval(`JSON.stringify((() => { const s = document.querySelector('#screens .skp'); if (!s) return { up: false }; const r = s.getBoundingClientRect(), b = s.querySelector('#c-cancel').getBoundingClientRect(); return { up: true, slots: s.querySelectorAll('.skp-slot').length, inW: r.left >= -1 && r.right <= innerWidth + 1, state: G.game.state, ids: G.player.skills.map((k) => k && k.id) }; })())`));
     if (process.env.SLOT5_SHOTS) await m.shot(process.env.SLOT5_SHOTS + '/swap_phone.png');

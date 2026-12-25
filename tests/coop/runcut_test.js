@@ -33,8 +33,10 @@ const fall = async (c, i) => { if (!(await c.pages[i].eval('__rb.fall()'))) c.fa
 const up = async (c, i) => c.pages[i].eval('!G.player.dead');
 // alone: the page again, and from its hall back into the run by its record (none left: the run is over, and it stays in the hall)
 const again = async (c) => {
-  await c.reload(0); const p = c.pages[0]; await p.until('!window.__old && !!window.G && !!G.Lobby && G.Lobby.active && document.getElementById("loading").classList.contains("done")', 120000);
-  const k = await p.eval('[1, 2, 3].find((i) => G.game.loadRun(i)) || 0'); c.log('     its record: ' + k); if (k) await p.eval(`G.game.continueRun(${k}); 1`);
+  // (as anyone would: the title comes up, 続きから is pressed there; with no run left to go on with, in to the hall)
+  await c.reload(0); const p = c.pages[0]; await p.until("!window.__old && !!window.G && !!G.game && (G.game.state === 'title' || (G.Lobby && G.Lobby.active)) && document.getElementById('loading').classList.contains('done')", 150000); await c.sleep(1500);
+  const k = await p.eval("(() => { const a = document.getElementById('t-cont'), b = document.getElementById('t-enter'); if (a && !a.disabled) { a.click(); return a.textContent.trim(); } if (b) { b.click(); return b.textContent.trim(); } return 'neither'; })()"); c.log('     the title, pressed: ' + k);
+  await p.until("G.game.run && G.game.state === 'playing' && !G.game._warming && !G.game.transitioning", 90000);
 };
 const S = {
   solo: { n: 1, legs: [Object.assign({ name: 'alone, the page loaded again', on: [start(0), ...scenes(0, again).filter((e) => !/gate|door|hall/.test(e.name))] }, X)] },

@@ -5,7 +5,9 @@
 //  - 不屈's wait and the bulletproof shield (classes.js CL.keep) go on from the seconds and the durability left; a soul lantern still makes
 //    them new; a save from before this has none of it and reads as ever
 //  - a mercenary's HP and the seconds till it is up (rooms2.js R2.mercKeep); an area's start and one just hired: whole
-//   node tests/contsave_test.js   (ONLY=alch|forge|heavy|merc: that part alone)
+//  - the waits of the boons (命綱, 緊急障壁, 踏みとどまり), the skills, the grapple and the pile driver (game.js playerSnap, abilities.js A.cdBack)
+//  - the skill in the peddler's box, every slot full (areas.js, GM.run.bx): as a brew's results; the box of an area is the same each time
+//   node tests/contsave_test.js   (ONLY=alch|forge|heavy|merc|wait|box: that part alone)
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
 const ROOT = path.resolve(__dirname, '..');
@@ -17,7 +19,7 @@ window.T = {
   wait: (ms) => new Promise((r) => setTimeout(r, ms)),
   // nothing carried, nothing owed
   bare() {
-    const P = G.player, r = G.game.run; for (const k of ['alch', 'rrl']) if (r[k]) r[k] = null;
+    const P = G.player, r = G.game.run; for (const k of ['alch', 'rrl', 'bx']) if (r[k]) r[k] = null;
     G.ui.clearScreen(); G.game.state = 'playing';
     for (const c of G.Inv.pcs(P)) c.items.length = 0;
     for (const k in (P.equip || {})) P.equip[k] = null;
@@ -214,8 +216,75 @@ window.T = {
       await J(p, 'R2.mercAlly.hp *= 0.2; R2.mercAlly.lastHurt = GM.time; return 1;'); await again('entrance'); await p.until('!!G.Rooms2.mercAlly', 5000); const m8 = await J(p, M);
       check(m8.h === 1, `from the entrance: as it was at the entrance, whole (${S(m8)})`);
       const m9 = await J(p, `R2.mercAlly.hp *= 0.2; GM.run.merc = null; ${HIRE} ${M}`); check(m9.h === 1, `another hired: whole (${S(m9)})`);
-      check(!(await J(p, 'return G.U.plainBad.length;')), 'nothing but plain data went into the saves');
     }
+
+    if (!ONLY || ONLY === 'wait') {
+      // ---------------- what waits: boons, skills, the grapple, the pile driver ----------------
+      await into(3, 'event');
+      const W = "const left = (id, s) => +Math.max(0, s - (GM.time - ((P.buffState[id] || {}).last ?? -99))).toFixed(1); return { line: left('d_lifeline', 40), em: left('d_emergency', 15), grit: +Math.max(0, 45 - (GM.time - (P.lastGuardT ?? -99))).toFixed(1), sk: P.skills.filter(Boolean).map((s) => [+s.cd.toFixed(1), s.maxCharges ? s.charges : -1]), gr: +P.grappleCd.toFixed(1), pile: +(P.pileCd || 0).toFixed(1) };";
+      // (the clock well on, as an hour into a run has it: a moment of the page before is later than all of this one's)
+      const USE = "GM.time = 1000; for (const id of ['d_lifeline', 'd_emergency', 'd_grit']) if (!P.buffs.get(id)) P.addBuff(id); for (const id of ['d_lifeline', 'd_emergency']) (P.buffState[id] = P.buffState[id] || {}).last = 1000; P.lastGuardT = 1000; const ch = G.SKILLS.find((s) => !s.ult && s.p.charges > 1); P.skills[1] = G.abilities.makeSlot(ch.id); G.abilities.update(0); for (const s of P.skills) if (s) { s.maxCd = G.abilities.cdOf(s); s.cd = 30; if (s.maxCharges) s.charges = 0; } P.grappleCd = 14; P.pileCd = 12; GM.state = 'modal';";
+      // (some seconds of the page getting up are played: never more than was left, and not much less)
+      const held = (a, b, k) => b[k] > 0.05 && b[k] <= a[k] + 0.05 && a[k] - b[k] < 9;
+      const skOk = (a, b) => a.sk.length === b.sk.length && a.sk.every((s, i) => s[0] <= 0 || b.sk[i][0] > s[0] - 9 && b.sk[i][0] <= s[0] + 0.05 && b.sk[i][1] === s[1]);
+      const w0 = await J(p, `${USE} ${W}`); await again(); const w1 = await J(p, W);
+      check(w0.line === 40 && w0.em === 15 && w0.grit === 45 && ['line', 'em', 'grit'].every((k) => held(w0, w1, k)), `命綱, 緊急障壁, 踏みとどまり just used: held back still as the run is taken up (${S([w0.line, w0.em, w0.grit])} -> ${S([w1.line, w1.em, w1.grit])})`);
+      check(skOk(w0, w1) && held(w0, w1, 'gr') && held(w0, w1, 'pile'), `the skills, the grapple and the pile driver as well (${S([w0.sk, w0.gr, w0.pile])} -> ${S([w1.sk, w1.gr, w1.pile])})`);
+      // 命綱 itself, a blow at a tenth of the HP: not before its time, and once it is there
+      const BLOW = "const fire = (at) => { GM.time = at; const s = P.buffState.d_lifeline, l0 = s.last; P.hp = P.stats.maxHp * 0.1; G.buffs.emit('onDamaged', { amount: 1 }); return s.last !== l0; }; const end = P.buffState.d_lifeline.last + 40; const r = [fire(end - 0.5), fire(end + 0.5)]; P.hp = P.stats.maxHp; return r;";
+      check(same(await J(p, BLOW), [false, true]), '命綱 does not go off before its 40 s are over, and does after');
+      // through a gate, and from the entrance: the grapple is ready at an area's start, the rest runs on
+      await J(p, `${USE} GM.state = 'playing'; return 1;`); await into(4, 'event'); const e0 = await J(p, "const d = GM.loadRun(); return { sk: d.skillCd, lg: d.lg, clk: d.clk };");
+      await again('entrance'); const e1 = await J(p, W);
+      check(e1.line > 20 && e1.line <= 40 && e1.grit > 25 && e1.grit <= 45 && e1.sk[0][0] > 14 && e1.sk[0][0] <= 30 && e1.gr === 0, `carried through a gate and taken up from the entrance (${S(e1)} / ${S(e0).slice(0, 160)})`);
+      await again('entrance'); const e2 = await J(p, W);
+      check(e2.line > 20 && e2.sk[0][0] > 14, `again and again: no way round them (${S(e2)})`);
+      // a soul lantern: the skills new, as its rule is; the boons' run on, the page closed on its prompt or not
+      const l0 = await J(p, "P.revives = 2; const d = GM.loadRun(); d.revives = 2; localStorage.setItem(GM.runKey(), JSON.stringify(d)); const left = +(40 - (GM.time - P.buffState.d_lifeline.last)).toFixed(1); GM.revive(); return left;"); await run();
+      const l1 = await J(p, W); check(l1.sk.every((s) => s[0] === 0) && l1.line > 0 && l1.line <= l0, `a soul lantern burned: the skills ready, 命綱 as it was (${l0} -> ${S(l1)})`);
+      // a save from before this: read as ever
+      await J(p, `${USE} G.MidSave.tick(); const k = GM.runKey(1), d = JSON.parse(localStorage.getItem(k)); for (const o of [d, d.mid.player]) { delete o.clk; delete o.lg; } delete d.skillCd; delete d.grappleCd; delete d.pileCd; GM.toTitle(); localStorage.setItem(k, JSON.stringify(d)); await T.wait(300); GM.continueRun(1); return 1;`); await run();
+      const o2 = await J(p, W); check(o2.line === 0 && o2.em === 0 && o2.grit === 0 && o2.sk[0][0] > 14 && o2.sk[0][0] <= 30, `a save with none of it is read as ever (${S(o2)})`);
+      await J(p, "for (const id of ['d_lifeline', 'd_emergency', 'd_grit']) { P.buffs.delete(id); delete P.buffState[id]; } P.recalc(); return 1;");
+    }
+
+    if (!ONLY || ONLY === 'box') {
+      // ---------------- the peddler's box ----------------
+      await into(8, 'event');
+      const FULL = "for (const s of G.SKILLS) { const i = P.freeSkill(); if (i === undefined || i > 4) break; if (!s.ult && !P.skills.some((x) => x && x.id === s.id)) P.skills[i] = G.abilities.makeSlot(s.id); } GM.run.coins = 5000; G.world.folk[0].ev = G.Areas.EVENTS.find((e) => e.id === 'peddler'); G.world.folk[0].used = false;";
+      // (the draw held to a skill)
+      const BUY = "const r0 = Math.random, b0 = G.Areas.boxRnd; Math.random = () => 0.3; G.Areas.boxRnd = () => () => 0.3; try { G.Areas.runEvent(G.world.folk[0]); document.querySelector('#screens .choice').click(); const go = document.querySelector('#screens .pick-go'); if (go) go.click(); } finally { Math.random = r0; G.Areas.boxRnd = b0; }";
+      const BOX = "return { up: !!document.querySelector('#screens .skp'), nm: (document.querySelector('#screens .skp-new .nm') || {}).textContent || '', coins: GM.run.coins, ids: P.skills.map((s) => s && s.id), owed: GM.run.bx || null };";
+      const TAKE = "document.querySelector('#screens .skp-slot').click(); { const go = document.querySelector('#screens .pick-go'); if (go) go.click(); } await T.wait(500);";
+      await J(p, `${FULL} GM.saveRun(8, 'event'); return 1;`);
+      const x0 = await J(p, `${BUY} await T.see('#screens .skp', 3000); ${BOX}`), xs = await J(p, 'const m = (G.MidSave.tick(), T.stored()); return m ? { coins: m.run.coins, bx: m.run.bx || null } : null;');
+      check(x0.up && x0.coins < 5000 && x0.owed && xs && xs.coins === x0.coins && xs.bx && xs.bx.id === x0.owed.id, `every slot full: which to give up is asked, the box paid for and stored so (${S([x0.nm, x0.coins, xs])})`);
+      await p.eval('setTimeout(() => location.reload(), 30); 1'); await sleep(2500); await ready();
+      await p.eval('G.game.continueRun(1); 1'); await run();
+      const x1 = await J(p, `await T.see('#screens .skp', 9000); ${BOX}`);
+      check(x1.up && x1.nm === x0.nm && x1.coins === x0.coins && same(x1.ids, x0.ids), `the page loaded again: the same skill asked for again, the price paid once (${S([x1.nm, x1.coins])})`);
+      const x2 = await J(p, `${TAKE} ${BOX}`);
+      check(!x2.up && !x2.owed && x2.ids[1] === x0.owed.id && x2.ids.slice(2).join() === x0.ids.slice(2).join(), `a slot given up for it: that one, once (${S(x2)})`);
+      await again(); const x3 = await J(p, `await T.see('#screens .skp', 4000); ${BOX}`);
+      check(!x3.up && !x3.owed && same(x3.ids, x2.ids), `taken up again after that: not a second time (${S(x3)})`);
+      // handed back after a reload: the price back, once
+      await into(9, 'event'); const y0 = await J(p, `${FULL} ${BUY} await T.see('#screens .skp', 3000); ${BOX}`); await again();
+      const y1 = await J(p, `await T.see('#screens .skp', 9000); document.querySelector('#screens #c-cancel').click(); await T.wait(400); ${BOX}`);
+      check(y0.up && y0.coins < 5000 && !y1.up && !y1.owed && y1.coins === 5000 && same(y1.ids, y0.ids), `handed back after it: the price back, the skills as they were (${S([y0.coins, y1.coins])})`);
+      await again(); const y2 = await J(p, `await T.see('#screens .skp', 4000); ${BOX}`); check(!y2.up && y2.coins === 5000, `and once only (${y2.coins})`);
+      // left unsettled as the run goes on: a fight first, then asked
+      await into(10, 'event'); const z0 = await J(p, `${FULL} ${BUY} await T.see('#screens .skp', 3000); ${BOX}`); await into(11, 'combat');
+      const z1 = await J(p, `P.hp = P.stats.maxHp; await T.see('#screens .skp', 3500); ${BOX}`);
+      await J(p, 'for (const e of G.enemies.list.slice()) { e.noReward = true; e.alive = false; e.remove && e.remove(); } GM.areaCleared = true; return 1;');
+      const z2 = await J(p, `await T.see('#screens .skp', 5000); ${BOX}`);
+      check(z0.up && !z1.up && z1.owed && z2.up && z2.nm === z0.nm, `gone on through the gate with it up: not in the fight, asked for once it is over (${S([z0.nm, z1.up, z2.nm])})`);
+      await J(p, `${TAKE} return 1;`);
+      // the box of an area is one and the same, however often the area is begun again
+      await into(12, 'event'); await J(p, `${FULL} GM.saveRun(12, 'event'); return 1;`);
+      const got = []; for (let i = 0; i < 3; i++) { await again('entrance'); got.push(await J(p, "GM.run.coins = 5000; const r = G.Areas.EVENTS.find((e) => e.id === 'peddler').opts()[0].run(); const n = GM.run.bx ? GM.run.bx.id : r.got && r.got.id; GM.run.bx = null; return n;")); }
+      check(got[0] && got.every((x) => x === got[0]), `the area begun again and again: the same box (${got.join(', ')})`);
+    }
+    check(!(await J(p, 'return G.U.plainBad.length;')), 'nothing but plain data went into the saves');
     check(!p.errs.length, 'no page errors ' + p.errs.slice(0, 3).join(' | ').slice(0, 500));
   } catch (e) { console.error(e); fails.push(String(e)); }
   finally { await ch.close(); srv.close(); }

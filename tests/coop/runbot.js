@@ -80,6 +80,8 @@ window.__rb = window.__rb || (function () {
     let dx = tx - P.pos.x, dz = tz - P.pos.z; const far = Math.hypot(dx, dz); RB.dist = far; if (o.straight) RB.navD = far;
     if (d && (far > 1.6 || off(ty))) { dx = d.x; dz = d.z; }
     still += dt; if (Math.hypot(P.pos.x - lx, P.pos.z - lz) > 0.7) { lx = P.pos.x; lz = P.pos.z; still = 0; hops = 0; }
+    // (a cell's iron gate, shut, right there and no getting on: opened, as anyone would)
+    if (still > 0.5) { const g = (G.world.interactables || []).find((q) => q.type === 'celldoor' && q.door.state === 'closed' && Math.hypot(q.pos.x - P.pos.x, q.pos.z - P.pos.z) < 2.8 && Math.abs(q.pos.y - P.pos.y) < 2.5); if (g) { letGo(); lookAt(g.pos); if (tap('KeyE', 700)) say('a cell door tried, ' + g.door.state); return far; } }
     if (side > 0) side -= dt;
     P.yaw = Math.atan2(-dx, -dz) + (side > 0 ? sgn * 1.15 : 0); if (!o.look) P.pitch = 0;
     // (no running in water nor for a moment after: leaping out of it at a run, the jump held, it flew past the foot of the stairs time and again)
@@ -175,7 +177,7 @@ window.__rb = window.__rb || (function () {
       cx = { w, list: L.sort((a, b) => a.pos.distanceTo(P.pos) - b.pos.distanceTo(P.pos)).slice(0, RB.opt.chests) };
     }
     const it = cx.list[0]; if (!it) return false;
-    const where = () => `${[it.pos.x, it.pos.y, it.pos.z].map((v) => v.toFixed(1))} tier ${it.tier}, field ${w.field || w.biome}, run seed ${GM.run && GM.run.seed}, area ${GM.area} ${GM.stage}`;
+    const where = () => `${[it.pos.x, it.pos.y, it.pos.z].map((v) => v.toFixed(1))} tier ${it.tier}, field ${w.field || w.biome}, run seed ${GM.seed}, area ${GM.area} ${GM.stage}`;
     if (it.opened) { if (it._bt !== undefined) RB.opened = (RB.opened || 0) + 1; cx.list.shift(); return true; }
     if (it._bt === undefined) {
       it._bt = GM.time; let b = null, bd = 1e9, near = 0;

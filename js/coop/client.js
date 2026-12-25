@@ -185,6 +185,9 @@
           if (at && at.slice(1).every(Number.isFinite)) { P.pos.set(at[1], at[2] + 0.05, at[3]); G.world.depenetrate(P.pos, P.hw, P.height); }
           P.hp = 0; P.os = 0; P.dead = true; P.deathT = 0; P.vel.set(0, 0, 0); GM.playerDied();
         }
+        // (its things are of an area before this one - the others went on meanwhile, or the run is begun again at this one's entrance: come
+        // into now, with what its boons do at an area's start; what counts by the area - 修羅, 砕きの祈り - is not carried over from the last)
+        if (Array.isArray(m.snap.ad) && m.snap.ad[0] !== GM.area) G.buffs.emit('onAreaStart', {});
       }
       if (!m.rs && G.Bounty) G.Bounty.lateIn(); // (a fight come into under way: its time and its hits are not counted, js/bounty.js)
       const fp = K.fingerprint();
@@ -196,6 +199,12 @@
     let svKey = '', svT = 0, svRun = null;
     // (不屈's wait and the shield run on by the second: what makes it go is one of them begun or over, and a quarter of the shield)
     const csKey = (c) => (c ? [c.grit ? 1 : 0, c.broke ? 1 : 0, c.sh === undefined ? 4 : Math.ceil(c.sh / G.Classes.shMax() * 4)] : 0);
+    // (so do the waits of the skills, the grapple and the pile driver, and what is kept of them is read with the run's time since taken off -
+    // core.js takeMine: what makes it go is one that ends later than was last said, begun since, or a good while sooner. By the run's clock;
+    // the skills' stand still while one is down)
+    let svEnd = [];
+    const endsAt = (t) => P.skills.map((s) => (s && s.cd > 0 ? t + s.cd + Math.max(0, (s.maxCharges || 0) - s.charges - 1) * (s.maxCd || 0) : t)).concat(t + (P.grappleCd || 0), t + (P.pileCd || 0));
+    const endsMoved = (t) => endsAt(t).some((v, i) => { const was = Math.max(t, svEnd[i] || 0); return v > was + (P.dead ? 5 : 0.5) || v < was - 3; });
     const saveMe = (force) => {
       // (down as well: a friend's kill still brings coins and things, a boon still comes. Whether one is down and the HP are the host's word on
       // each copy: host.js K.stampSaved)
@@ -205,15 +214,15 @@
       // (once its cards are up it goes along as paid and still to be chosen - game.js paidDue -, with all that has come in meanwhile: the
       // others fight on. One back has the same cards again)
       if (GM._boonDue > performance.now() || (GM._boonUp && GM._boonUp.run === GM.run && !GM.paidDue())) return;
-      // (the same for a box's skill with every slot full. A re-roll's three candidates and a brew's results are written in the book of the
-      // run, paid and still to be chosen: they go along - forge.js, areas.js owedTick)
-      if (GM._swapOpen && GM.state === 'modal') return;
+      // (the same for a skill's choice with every slot full. A re-roll's three candidates, a brew's results and the skill in the peddler's box
+      // are written in the book of the run, paid and still to be chosen: they go along - forge.js, areas.js owedTick)
+      if (GM._swapOpen && GM._swapOpen !== 'owed' && GM.state === 'modal') return;
       // (a run of its own: what was last said of the one before is no measure of this one - it goes at once)
       if (GM.run !== svRun) { svRun = GM.run; svKey = ''; }
-      const d = K.mine(), s = JSON.stringify(Object.assign({}, d, { hp: 0, os: 0, ts: 0, cs: csKey(d.cs), mc: 0, ad: d.ad[1] > 0 ? d.ad[0] : 0, run: Object.assign({}, d.run, { playT: 0, dmgTaken: 0, dmgDealt: 0, log: 0, destroyed: 0, combo: 0, lastKillT: 0, multi: 0, multiT: 0, gateW: 0 }) }));
+      const d = K.mine(), s = JSON.stringify(Object.assign({}, d, { hp: 0, os: 0, ts: 0, cs: csKey(d.cs), clk: 0, pt: 0, skillCd: 0, grappleCd: 0, pileCd: 0, mc: 0, ad: d.ad[1] > 0 ? d.ad[0] : 0, run: Object.assign({}, d.run, { playT: 0, dmgTaken: 0, dmgDealt: 0, log: 0, destroyed: 0, combo: 0, lastKillT: 0, multi: 0, multiT: 0, gateW: 0 }) }));
       const now = performance.now();
-      if (!force && s === svKey && now - svT < 20000) return;
-      svKey = s; svT = now;
+      if (!force && s === svKey && now - svT < 20000 && !endsMoved(d.pt || 0)) return;
+      svKey = s; svT = now; svEnd = endsAt(d.pt || 0);
       K.send({ t: 'sv', d });
     };
     // (coins paid or got - a reroll, a purchase, a free reroll spent - go at once, at the end of what paid them: a page closed a moment

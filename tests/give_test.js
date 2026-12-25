@@ -37,9 +37,9 @@ const PORT = +process.env.COOP_PORT || 9991;
     // 1. the peddler's mystery box landing on a weapon, gun slots full
     await setup(false);
     const got = await p.eval(`(() => {
-      const ev = G.Areas.EVENTS.find((e) => e.id === 'peddler'), r0 = Math.random; let n = 0;
-      Math.random = () => (n++ === 0 ? 0.05 : 0.5); // the box roll lands on "weapon" (then an ordinary rare)
-      try { ev.opts()[0].run(); } finally { Math.random = r0; }
+      const ev = G.Areas.EVENTS.find((e) => e.id === 'peddler'), r0 = G.Areas.boxRnd; let n = 0;
+      G.Areas.boxRnd = () => () => (n++ === 0 ? 0.05 : 0.5); // the box roll lands on "weapon" (then an ordinary rare)
+      try { ev.opts()[0].run(); } finally { G.Areas.boxRnd = r0; }
       return 1; })()`);
     let s = await state();
     check(got && kept(s), `mystery box with every gun slot taken: the guns held stay (${s.guns.join(', ')})`);

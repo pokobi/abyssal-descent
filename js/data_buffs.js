@@ -31,7 +31,7 @@
     ['skillDmg', '魔力', '🔮', [0.08, 0.12, 0.18], (v) => `スキルダメージ+${Math.round(v * 100)}%。`],
     ['explosionDmg', '爆破', '💣', [0.12, 0.2, 0.32], (v) => `爆発ダメージ+${Math.round(v * 100)}%。`],
     ['shieldDmg', '盾砕き', '🔨', [0.25, 0.4, 0.6], (v) => `シールドへのダメージ+${Math.round(v * 100)}%。`],
-    ['spread', '精密', '📐', [-0.1, -0.17, -0.25], (v) => `弾の拡散${Math.round(v * 100)}%。`],
+    ['spread', '精密', '📐', [-0.1, -0.17, -0.25], (v) => `弾の拡散${Math.round(v * 100)}%。火炎放射器には無効。`],
     ['recoil', '安定', '🧘', [-0.12, -0.2, -0.3], (v) => `反動${Math.round(v * 100)}%。`],
     ['jumpPower', '跳躍', '🦘', [0.08, 0.14, 0.2], (v) => `ジャンプ力+${Math.round(v * 100)}%。`],
     ['grappleCd', 'グラップル習熟', '⚓', [0.12, 0.2, 0.3], (v) => `グラップルのクールタイム-${Math.round(v * 100)}%。`],
@@ -164,9 +164,9 @@
   add('h_elite', '精鋭狙い', '⭐', 'uncommon', 'offense', '精鋭・ボスへのダメージ+25%。', { mods: { eliteDmg: 0.25 }, max: 2 });
   add('h_flyer', '撃墜王', '🪃', 'uncommon', 'offense', '飛行する敵へのダメージ+35%。', { hooks: { preHit(c) { if (c.e.flyer) c.bonus += 0.35; } } });
   add('h_big', '巨獣狩り', '🐘', 'uncommon', 'offense', '大型の敵へのダメージ+25%。', { hooks: { preHit(c) { if (c.e.big) c.bonus += 0.25; } } });
-  add('h_ricochet', '跳弾', '↪️', 'rare', 'offense', '15%で弾が近くの敵へ跳弾する。', { mods: { ricochet: 0.15 }, max: 3 });
-  add('h_pierce', '貫通', '➶', 'rare', 'offense', '弾の貫通数+1。', { mods: { pierce: 1 }, max: 3 });
-  add('h_double', '双撃', '👯', 'epic', 'offense', '10%で弾が2発発射される。', { mods: { doubleShot: 0.1 }, max: 3 });
+  add('h_ricochet', '跳弾', '↪️', 'rare', 'offense', '15%で弾が近くの敵へ跳弾する。火炎放射器には無効。', { mods: { ricochet: 0.15 }, max: 3 });
+  add('h_pierce', '貫通', '➶', 'rare', 'offense', '弾の貫通数+1。火炎放射器には無効。', { mods: { pierce: 1 }, max: 3 });
+  add('h_double', '双撃', '👯', 'epic', 'offense', '10%で弾が2発発射される。火炎放射器には無効。', { mods: { doubleShot: 0.1 }, max: 3 });
   add('h_echo', '亡霊の弾', '🔁', 'epic', 'offense', '4発命中ごとに幽霊弾が同じ敵を追撃（ダメージ50%）。', { hooks: { onHit(c, n, s) { if (c.proc || c.nth || !isWeapon(c)) return; s.k = (s.k || 0) + 1; if (s.k >= 4) { s.k = 0; C.soulBolt(P.eyePos(), c.dmg * 0.5 + 4, c.e); } } } });
   add('h_boom', '爆裂弾', '💥', 'rare', 'offense', '命中時、8%で爆発を起こす（半径2.5m）。', { max: 3, hooks: { onHit(c, n) { if (!c.proc && !c.nth && isWeapon(c) && Math.random() < 0.08 * n) C.explode(c.pos, 2.5, c.dmg * 0.8 + sc(10), { src: 'buff', proc: true, small: true }); } } });
   add('h_critchain', '会心雷', '⚡', 'rare', 'element', '会心時に近くの敵3体へ雷撃が連鎖。', { hooks: { onHit(c) { if (c.crit && !c.proc) C.chain(c.e, 3, c.dmg * 0.4 + 5, 10, { src: 'buff', proc: true }); } } });
@@ -294,7 +294,7 @@
 
   // ---------- extra flavourful ones ----------
   add('o_glasscrit', '会心の一撃', '🔪', 'epic', 'offense', '会心ダメージ+60%・会心率+5%。', { mods: { critMul: 0.6, critChance: 0.05 } });
-  add('o_ricochetwall', '壁跳ね', '🧱', 'rare', 'offense', '壁に当たった弾が30%で近くの敵へ跳ね返る。', { flag: true });
+  add('o_ricochetwall', '壁跳ね', '🧱', 'rare', 'offense', '壁に当たった弾が30%で近くの敵へ跳ね返る。火炎放射器には無効。', { flag: true });
   add('o_vengeance', '報復', '😤', 'uncommon', 'offense', '被弾後4秒間、与ダメ+30%。', { hooks: { onDamaged() { C.temp('o_vengeance', 4, { dmg: 0.3 }, '😤'); } } });
   add('o_opening', '号砲', '📯', 'uncommon', 'offense', 'エリア開始から10秒間、与ダメ+50%・連射速度+25%。', { hooks: { onAreaStart() { C.temp('o_opening', 10, { dmg: 0.5, fireRate: 0.25 }, '📯'); } } });
   add('o_closer', '幕引き', '🎬', 'rare', 'offense', '残り敵が3体以下になると与ダメ+40%。', { hooks: { preHit(c) { if (G.enemies.aliveCount() <= 3) c.bonus += 0.4; } } });
@@ -471,7 +471,7 @@
   add('o_myth', '神殺し', '🗡️', 'mythic', 'offense', 'ボス・精鋭へのダメージ+50%。ボスの部位破壊ごとにさらに+5%（最大+30%・エリアごとにリセット）。', { hooks: {
     tick(dt, n, s) { const b = G.bosses.active; if (s.area !== G.game.area) { s.area = G.game.area; s.k = 0; s.alive = -1; } if (!b || !b.parts) return; let a = 0; for (const q of G.bosses.all()) a += q.parts.filter((p) => p.alive).length; if (s.alive >= 0 && a < s.alive) s.k = Math.min(6, (s.k || 0) + (s.alive - a)); s.alive = a; },
     preHit(c, n, s) { if (c.e && (c.e.boss || c.e.elite)) c.bonus += 0.5 + 0.05 * (s.k || 0); } } });
-  add('h_myth', '追尾弾', '🧭', 'mythic', 'offense', '外れた弾が0.4秒後に20m以内の一番近い敵へ向きを変えて飛ぶ（ダメージ70%）。', { flag: true });
+  add('h_myth', '追尾弾', '🧭', 'mythic', 'offense', '外れた弾が0.4秒後に20m以内の一番近い敵へ向きを変えて飛ぶ（ダメージ70%）。火炎放射器には無効。', { flag: true });
   add('d_myth', '鏡の鎧', '🪞', 'mythic', 'defense', '状態異常（炎上・毒・電撃・鈍化）を受けた時、その状態異常を解除して周囲8mの敵へ移す（6秒に1回）。', { hooks: {
     tick(dt, n, s) {
       s.cd = Math.max(0, (s.cd || 0) - dt); if (s.cd > 0 || !P.st) return;

@@ -64,6 +64,8 @@ window.G = window.G || {};
   U.hashStr = (s) => { let h = 2166136261 >>> 0; s = String(s); for (let i = 0; i < s.length; i++) { h = Math.imul(h ^ s.charCodeAt(i), 16777619); } return h >>> 0; };
   U.wrapAngle = (a) => { a = (a + Math.PI) % (Math.PI * 2); if (a < 0) a += Math.PI * 2; return a - Math.PI; };
   U.fmt = (n) => Math.round(n).toLocaleString('ja-JP');
+  // (a number as it is shown: one place after the point at the most, none for a whole one. 957.0000000000001 is what a rate times a rarity leaves)
+  U.n1 = (n) => String(Math.round(n * 10) / 10);
   U.pct = (v) => (v >= 0 ? '+' : '') + Math.round(v * 100) + '%';
   U.time = (s) => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, ss = String(s % 60).padStart(2, '0'); return h ? h + ':' + String(m).padStart(2, '0') + ':' + ss : m + ':' + ss; }; // 12:34, past an hour 1:02:03
   U.weighted = (arr, wf, rnd = Math.random) => {

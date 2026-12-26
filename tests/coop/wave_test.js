@@ -7,7 +7,8 @@
 //  3. the last foes: pointed at on the guest when the host points at them (E.restSet), and not before;
 //  4. the frenzy's clock (hard / extra): the guest's gauge runs from the host's (on, grace, time), and steps up with it;
 //  5. a guest who drops out and comes back finds the panel, the pointer and the clock as the host has them;
-//  6. no errors on any page.
+//  6. the first fight after a guardian's: the panel is the host's there too (GM.bossEngaged left on from it kept every word of it out);
+//  7. no errors on any page.
 //   COOP_PORT=9952 node tests/coop/wave_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./cdp');
@@ -169,7 +170,26 @@ const AREA0 = 6;
     }
     await h.eval("G.Run.cur = Object.assign({}, G.Run.cur, { id: 'normal' }); 1");
 
-    // ---------------- 6. no errors ----------------
+    // ---------------- 6. the area after a guardian's ----------------
+    // (both pages as a guardian's fight leaves them, and on into the next area)
+    for (const pg of [h, g]) await pg.eval("G.game.bossEngaged = true; G.Coop.fpOk = undefined; G.game.rewardPending = null; " + play);
+    for (let to = area + 1, tries = 0; tries < 6; tries++, to++) {
+      await h.eval(`G.game.area = ${to - 1}; G.game.transitioning = false; G.ui.clearScreen(); G.game.state = 'playing'; G.Coop.go(${to}, 'combat'); 1`);
+      await g.until(`G.game.area === ${to} && G.game.stage === 'combat' && G.Coop.fpOk !== undefined`, 90000);
+      kind = await h.eval('G.game.objective.kind');
+      if (kind === 'exterminate' || kind === 'hunt') break;
+      for (const pg of [h, g]) await pg.eval('G.game.bossEngaged = true; G.Coop.fpOk = undefined; 1');
+    }
+    for (const pg of [h, g]) { await pg.running(undefined, 120000); await pg.eval('G.game.dev = { god: true, speed: 1, freeze: true }; ' + play); }
+    await h.until('G.game.objective.wave >= 1', 20000);
+    check(!(await g.eval('G.game.bossEngaged')) && !(await h.eval('G.game.bossEngaged')), 'after a guardian\'s area: no page holds its fight for still on');
+    r = await waitSame(8000);
+    check(r.ok && !/敵が現れる/.test(r.b), `after a guardian's area (${kind}): the guest's panel is the host's (host ${r.a} / guest ${r.b})`);
+    await h.eval('{ const e = G.enemies.restLeft()[0]; if (e) { e.hp = 0; G.combat.killEnemy(e, { src: "bullet" }, 0); } } 1'); await sleep(600);
+    r = await waitSame(8000);
+    check(r.ok, `and it counts on as a foe falls (host ${r.a} / guest ${r.b})`);
+
+    // ---------------- 7. no errors ----------------
     errs.push(...h.errs, ...g.errs);
     check(!errs.length, 'no errors ' + errs.slice(0, 3).join(' | ').slice(0, 600));
   } finally { ch.close(); srv.close(); }

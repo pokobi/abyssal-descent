@@ -1312,6 +1312,7 @@
     G.weapons.equip(true);
     G.weapons.hidden(false);
     GM.areaCleared = false; GM.areaDamage = 0; GM.areaStartT = GM.time; GM.areaKills = 0; GM.enrageReset();
+    GM.bossEngaged = false; // (a guardian's fight is over with its area: left on, a guest took no word of the host's on the fights after it - its panel stood at 0, a rite's circles still)
     if (G.Haul) G.Haul.newArea();
     GM.objective = null; GM.waves = null; GM.shop = null; GM.clearMarkers(); GM.clearSweep = false; { const fmk = document.getElementById('free-markers'); if (fmk) fmk.innerHTML = ''; } GM.mimic = null; GM.mimicT = -1; GM.ambushReward = false;
     GM.areaMods = { hp: G.Run.hpMul(n), dmg: G.Run.dmgMul(n) };
@@ -1331,7 +1332,7 @@
       GM.bossIds = ids;
       const bd0 = G.BOSS_BY_ID[bid], cyc = G.bosses.cycleOf(n);
       const bd = cyc > 0 ? Object.assign({}, bd0, { name: G.bosses.cyclePrefix(cyc) + bd0.name }) : bd0;
-      GM.bossDef = bd; GM.bossEngaged = false; GM.bossStartT = 0;
+      GM.bossDef = bd; GM.bossStartT = 0;
       const RT = w.roadText || { sub: '— 回廊の奥へ —', icon: '🚪', obj: '回廊の奥へ進め' }; // (each field's approach, fieldgen.js F.SHELL)
       G.ui.banner(`AREA ${n}`, RT.sub);
       GM.objective = { icon: RT.icon, text: () => RT.obj, done: false };

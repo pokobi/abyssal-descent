@@ -967,7 +967,7 @@
     ['1〜4', '絞り込み'], tabKey(-1) ? [tabKey(-1) + (tabKey(1) !== tabKey(-1) ? '・' + tabKey(1) : ''), 'タブの切り替え'] : null, [`${keyTag('status')}・Esc`, '閉じる']].filter(Boolean);
   const contRar = (C) => (C.kind !== 'chest' ? 'common' : C.cols >= 8 ? 'mythic' : C.cols >= 6 ? 'legendary' : C.cols >= 5 ? 'rare' : 'common'); // (a chest by its kind, as its cells tell: the colours its name has before it is opened, game.js)
   function pcContHead(C) {
-    if (isPawn()) return `<b class="ib-m22">${U.esc(C.name)}</b>${C.items.length ? `<small>${C.items.length}</small>` : ''}<span class="ib-gap"></span><button class="ib-btn ib-undo" data-pw="back"${C.items.length ? '' : ' disabled'}>全て戻す</button>`;
+    if (isPawn()) return `<b class="ib-m22">${U.esc(C.name)}</b><small>${C.items.length || ''}</small><span class="ib-gap"></span><button class="ib-btn ib-undo" data-pw="back"${C.items.length ? '' : ' disabled'}>全て戻す</button>`;
     const nm = C.kind === 'corpse' ? C.name + 'の亡骸' : C.name, chest = isChest(), none = !C.items.some((it) => !(chest && IV.noPick(it)));
     return `<b class="ib-m22">${U.esc(nm)}</b>${C.items.length ? `<small>${C.items.length}</small>` : ''}<span class="ib-gap"></span>${UIV.viewOnly ? '' : `<button class="iv-all" id="iv-all"${none ? ' disabled' : ''}>${chest ? `<kbd class="ib-key">${U.esc(keyTag('interact'))}</kbd>` : ''}全て取る</button>`}`;
   }

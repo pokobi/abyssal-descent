@@ -33,8 +33,11 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
       G.input.requestLock = () => { if (!G.input.locked) { G.input.locked = true; G.emit('lockchange', true); } };
       G.input.exitLock = () => { if (G.input.locked) { G.input.locked = false; G.emit('lockchange', false); } };
       // (the player is kept from harm: the run's first area has its foes, and on a busy machine the test is long enough for them to
-      // bring the player down - the bag then does not open, invui.js UIV.open, and a case finds nothing to press)
-      window.play = () => { G.ui.clearScreen(); if (G.InvUI.isOpen()) G.InvUI.close(); G.game.dev = Object.assign(G.game.dev || {}, { god: true, speed: 1 }); if (G.player.dead && G.Coop && G.Coop.rise) G.Coop.rise(G.player.pos, G.player.stats.maxHp, false); G.game.state = 'playing'; G.input.locked = true; return 1; };
+      // bring the player down - the bag then does not open, invui.js UIV.open, and a case finds nothing to press. They stand still, and are
+      // left where they are: taken away wave after wave - the world goes on under an open bag - the area is cleared, and its boon comes up
+      // over whatever screen is being looked at. __why: what brought a boon up all the same, told with the case it spoils)
+      window.__why = ''; { const GM = G.game, r0 = GM.rewardIn; GM.rewardIn = function (ms) { const O = GM.objective || {}; window.__why += ' [boon in ' + ms + ': ' + O.kind + ' wave ' + O.wave + '/' + (O.waves || []).length + ', foes ' + G.enemies.list.filter((e) => e.alive).length + ', kills ' + GM.run.kills + ', area cleared ' + !!GM.areaCleared + ', by ' + (new Error().stack || '').split('\\n').slice(2, 5).map((s) => s.trim().split(' ')[1]).join(' < ') + ']'; return r0.apply(this, arguments); }; }
+      window.play = () => { G.ui.clearScreen(); if (G.InvUI.isOpen()) G.InvUI.close(); G.game.dev = Object.assign(G.game.dev || {}, { god: true, freeze: true, speed: 1 }); if (G.player.dead && G.Coop && G.Coop.rise) G.Coop.rise(G.player.pos, G.player.stats.maxHp, false); G.game.state = 'playing'; G.input.locked = true; return 1; };
       // the nearest box round el that scrolls
       const scroller = (el) => { for (let a = el && el.parentElement; a && a !== document.body; a = a.parentElement) { const cs = getComputedStyle(a); if (a.scrollHeight > a.clientHeight + 8 && /auto|scroll/.test(cs.overflowY)) return a; } return null; };
       const shows = (el) => { const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4 || el.disabled) return null; const x = r.left + r.width / 2, y = r.top + r.height / 2; const at = document.elementFromPoint(x, y); return at && (at === el || el.contains(at)) ? { x: Math.round(x), y: Math.round(y) } : null; };
@@ -79,7 +82,7 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
       // the page's state is told with it)
       let pre = null;
       for (let k = 0; k < 12; k++) { pre = await J(`return NR0(${JSON.stringify(rootSel)}, ${JSON.stringify(c.press)}, ${c.pick ? `(e) => (${c.pick})` : 'null'}, () => (${c.look}), ${JSON.stringify(c.scroll || '')});`); if (!pre.err || !/^nothing to press/.test(pre.err)) break; await sleep(300); }
-      if (pre.err) pre.err += ' ' + await p.eval("JSON.stringify({ state: G.game.state, dead: G.player.dead, inv: G.InvUI.isOpen() })");
+      if (pre.err) pre.err += ' ' + await p.eval("JSON.stringify({ state: G.game.state, dead: G.player.dead, inv: G.InvUI.isOpen(), why: window.__why })");
       if (pre.err) { check(false, `${c.name}: ${pre.err}`); rows.push([c.name, 'NG', pre.err]); return; }
       await shot(c.name, 'a');
       await click(pre.at);
@@ -88,7 +91,7 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
       await sleep(250); await shot(c.name, 'b');
       const topOk = c.top0 ? post.top === 0 : !pre.sc || Math.abs(post.top - pre.top) <= 2;
       const ok = post.root && (c.gone || post.alive) && post.scAlive && topOk && JSON.stringify(post.look) !== JSON.stringify(pre.look);
-      check(ok, `${c.name}: root kept ${post.root}, pressed kept ${c.gone ? '(not asked)' : post.alive}, scroll ${pre.sc ? pre.top + '->' + post.top : '-'}${c.top0 ? ' (to the top)' : ''}, changed ${JSON.stringify(pre.look)} -> ${JSON.stringify(post.look)}`);
+      check(ok, `${c.name}: root kept ${post.root}, pressed kept ${c.gone ? '(not asked)' : post.alive}, scroll ${pre.sc ? pre.top + '->' + post.top : '-'}${c.top0 ? ' (to the top)' : ''}, changed ${JSON.stringify(pre.look)} -> ${JSON.stringify(post.look)}${ok ? '' : ' ' + await p.eval("G.game.state + (window.__why || '')")}`);
       rows.push([c.name, ok ? 'ok' : 'NG', '']);
     };
     // a redraw from outside: the node of keep stays through act
@@ -109,7 +112,7 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
 
     // ---- the bag screen (invui.js): its parts are patched in place (patch / G.ui.morph); the hover card and the right-click menu are one
     // element each, their lines brought up to date (G.ui.put)
-    const BAG = "play(); G.enemies.clear(); G.player.hp = G.player.stats.maxHp; { const IV = G.Inv, P = G.player; P.bag.items = []; IV.changed(P.bag); for (const id of ['v_ring', 'v_chalice', 'v_scepter', 'r_keys', 'v_coinold']) IV.put(P.bag, IV.make('valuable', id, 1)); IV.put(P.bag, IV.make('item', G.ITEMS.find((i) => i.cat === 'heal').id, 2)); const r = P.bag.items.find((o) => o.id === 'v_ring'); r.x = P.bag.cols - 1; r.y = P.bag.rows - 1; IV.changed(P.bag); G.game.state = 'playing'; G.InvUI.open(null); } 1";
+    const BAG = "play(); G.player.hp = G.player.stats.maxHp; { const IV = G.Inv, P = G.player; P.bag.items = []; IV.changed(P.bag); for (const id of ['v_ring', 'v_chalice', 'v_scepter', 'r_keys', 'v_coinold']) IV.put(P.bag, IV.make('valuable', id, 1)); IV.put(P.bag, IV.make('item', G.ITEMS.find((i) => i.cat === 'heal').id, 2)); const r = P.bag.items.find((o) => o.id === 'v_ring'); r.x = P.bag.cols - 1; r.y = P.bag.rows - 1; IV.changed(P.bag); G.game.state = 'playing'; G.InvUI.open(null); } 1";
     await run({ name: 'bag: kind filter', open: BAG, root: '#inv-ui .iv-screen', press: '#inv-ui .iv-kf button', pick: "!e.classList.contains('on')", look: "document.querySelector('#inv-ui .iv-screen').dataset.kf", scroll: 'none' });
     await run({ name: 'bag: a thing chosen', open: '', root: '#inv-ui .iv-screen', press: '#inv-ui .iv-grid[data-grid="bag"] .iv-it', pick: "!e.classList.contains('iv-sel')", look: T('#inv-ui .ivc-nm'), scroll: 'none', after: 500 });
     await run({ name: 'bag: tidy-up', open: '', root: '#inv-ui .iv-screen', press: '#iv-sort', look: "G.player.bag.items.map((o) => o.x + ',' + o.y).join(' ')", scroll: 'none' });

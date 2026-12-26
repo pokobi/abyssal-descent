@@ -2244,6 +2244,8 @@
     p.y += (P.landDip * 0.15 + P.eyeOff * 0.1) * still;
     const air = W._air = U.damp(W._air || 0, P.grounded ? 0 : U.clamp(P.vel.y * 0.01, -0.03, 0.03), 8, dt);
     p.y -= air * still;
+    // (pushed off a wall, 壁ジャンプ: the gun left behind the body - toward the wall and down - and tipped over with it)
+    { const k = P.wallLean ? P.wallLean() * still : 0; if (k > 0) { const j = P.wj; p.x -= j.r * 0.035 * k; p.y -= 0.03 * k; p.z += j.f * 0.03 * k; rz += j.r * 0.2 * k; rx -= (0.05 - j.f * 0.07) * k; ry += j.r * 0.06 * k; } }
     // recoil
     const hold = W.scopeHold();
     // (aimed as well: the gun driven back at the shoulder, the muzzle up, twisted a little; through a lens scope as little as before)

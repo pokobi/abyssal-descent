@@ -325,7 +325,13 @@
     rot(J.body, lean, 0, 0, k);
     rot(J.chest, rp.sp ? 0.1 : 0, 0, 0, k);
     const s0 = Math.sin(B.ph), s1 = Math.sin(B.ph + Math.PI), a = amp * (rp.sp ? 1.0 : 0.7);
-    if (air) {
+    if (air && rp.wj) {
+      // (off a wall: the leg on its side thrust out straight at it, the other drawn up, the body leaning away)
+      const [i, x0, z0, x1, z1] = WALL_LEGS[rp.wj] || WALL_LEGS[3];
+      rot(J.legs[i].hip, x0, 0, z0, k); rot(J.legs[i].kn, 0.12, 0, 0, k);
+      rot(J.legs[1 - i].hip, -0.75, 0, 0, k); rot(J.legs[1 - i].kn, 1.25, 0, 0, k);
+      rot(J.body, x1, 0, z1, k);
+    } else if (air) {
       rot(J.legs[0].hip, -0.5, 0, 0, k); rot(J.legs[0].kn, 0.9, 0, 0, k);
       rot(J.legs[1].hip, 0.1, 0, 0, k); rot(J.legs[1].kn, 0.5, 0, 0, k);
     } else {
@@ -372,6 +378,9 @@
   // standing about (bodyidle.js): on its two feet and not a step; at ease - the weapon let down, the head looking round - once it has stood
   // so a while with no shot, no wound and nothing alive near (at once where nothing comes for anyone), not in a bout; looking the weapon
   // over while its player does (rp.lk)
+  // 壁ジャンプ, by where the wall is (core.js rp.wj: at the left, at the right, ahead, behind): which leg meets it, how its thigh and the body turn
+  // (the figure looks along +z, so its +x is the left of the one it is)
+  const WALL_LEGS = { 1: [1, -0.1, 1.1, 0.05, 0.32], 2: [0, -0.1, -1.1, 0.05, -0.32], 3: [0, -1.35, 0, -0.3, 0], 4: [0, 0.95, 0, 0.4, 0] };
   const IDLE = { still: false, calm: false, look: false, cls: '', w: null, H: null, kind: null, size: 'long', left: false, yaw: 0, x: 0, z: 0, sc: 1, wide: 0.6 };
   function standing(B, rp, dt, sp, air) {
     const I = G.BodyIdle; if (!I) return;

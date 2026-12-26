@@ -50,7 +50,7 @@
   // another action has is taken from that one
   const ORDER = [['forward', 'back', 'left', 'right', 'jump', 'sprint', 'crouch', 'grapple', 'interact', 'flask', 'item1', 'status', 'inventory'], ['skill1', 'skill2', 'skill3', 'skill4', 'skill5', 'reload', 'grenade', 'cycleGrenade', 'w1', 'w2', 'w3', 'inspect', 'ping']];
   const NAME = { status: 'インベントリ', inventory: 'インベントリ 2', crouch: 'しゃがみ・パイルドライバー', sprint: 'スプリント・歩き', reload: 'リロード・近接防御' };
-  const SUB = { jump: () => '段差の前で長押しするとよじ登る', sprint: () => (SV().autoSprint ? '押している間 歩く' : SV().sprintTap === false ? '押している間 走る' : '1回押すと走り続ける'), crouch: () => '走行中はスライディング', grapple: () => '長押しで巻き取り・ジャンプで解除', reload: () => '近接武器は長押しで防御', grenade: () => '長押しで選択ホイール', flask: () => '長押しで薬瓶・救急キット・酒を選択', item1: () => '長押しで選択ホイール' };
+  const SUB = { forward: () => '空中で押すと視点の向きへ曲がる', jump: () => '長押しでよじ登る・壁際で壁ジャンプ', sprint: () => (SV().autoSprint ? '押している間 歩く' : SV().sprintTap === false ? '押している間 走る' : '1回押すと走り続ける'), crouch: () => '走行中はスライディング', grapple: () => '長押しで巻き取り・ジャンプで解除', reload: () => '近接武器は長押しで防御', grenade: () => '長押しで選択ホイール', flask: () => '長押しで薬瓶・救急キット・酒を選択', item1: () => '長押しで選択ホイール' };
   const nameOf = (a) => NAME[a] || I.bareName((I.BIND_LIST.find((b) => b[0] === a) || [a, a])[1]);
   // (a long one on two lines: ホイールクリック)
   const capOf = (c) => { const n = c ? (/^(Shift|Control|Alt)Right$/.test(c) ? '右 ' : '') + esc(I.codeName(c)) : ''; return n.length > 7 ? `<small>${n.replace(/(?=クリック)/, '<br>')}</small>` : n; };

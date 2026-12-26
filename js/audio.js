@@ -2267,6 +2267,8 @@
     nz({ t, buf: 'pink', f: [['bandpass', 700, 0.8]], g: 0.3, d: 0.09, to: out });
     nz({ t: t + 0.02, f: [['bandpass', 1500, 0.6, 600, 0.2]], g: 0.12, a: 0.03, d: 0.18, to: out });
   };
+  // pushed off a wall (s: what it is made of)
+  A.wallJump = function (s) { if (!ctx) return; if (NEW()) SN.wallJump(s); else A.jump(); };
   A.land = function (intensity, surface) {
     if (ctx && surface === 'water') { A.splash(null, 0.55 + Math.min(1, intensity) * 0.8); return; } // (a splash, with its own thump when it is a big one)
     if (!ctx) return;
@@ -2638,7 +2640,7 @@
     for (let j = 0; j < n; j++) { L[i0 + j] += x[j] * k; R[i0 + j] += x[j] * k; }
   }
   // each sound's level (so that it stands as loud against the rest as the old one did)
-  const BV = { lastBlow: 0.75, hurt: 0.48, heal: 0.038, rush: 0.14, drink: 0.021, jump: 0.026, land: 0.62, ok: 0.165, level: 0.31, clear: 0.47, focus: 0.053, focusFull: 0.125, dashUp: 0.05, dashFull: 0.2, dashOff: 0.06, beacon: 0.2, invOn: 0.17, invHum: 0.037, invTick: 0.19, invOff: 0.114,
+  const BV = { lastBlow: 0.75, hurt: 0.48, heal: 0.038, rush: 0.14, drink: 0.021, jump: 0.026, wallJump: 0.2, land: 0.62, ok: 0.165, level: 0.31, clear: 0.47, focus: 0.053, focusFull: 0.125, dashUp: 0.05, dashFull: 0.2, dashOff: 0.06, beacon: 0.2, invOn: 0.17, invHum: 0.037, invTick: 0.19, invOff: 0.114,
     timeIn: 0.7, timeOut: 0.335, timeTick: 0.16, tick: 0.215, liftTk: 0.1, liftFull: 0.22, liftBack: 0.12 };
   // (a landing's level by what is underfoot and how far it fell: light, middling, heavy)
   const LANDG = { stone: [0.75, 0.85, 0.85], wood: [0.98, 0.93, 0.78], grass: [0.74, 0.76, 0.74], ice: [0.8, 0.9, 0.85], metal: [1, 1.3, 1.15] };
@@ -2708,6 +2710,19 @@
         slideIn(L, R, 0, 700, 1100, 0.035, 0.6, 0, sr); thudIn(L, R, 0, 500, 0.008, 0.5, sr); gearIn(L, R, at(0.02), 0.3, sr);
         slideIn(L, R, at(0.03), 1500, 600, 0.14, 0.3, 0, sr); breathIn(L, R, at(0.01), 0.1, 0.25, true, sr);
       }, BV.jump, null, 0.1);
+    },
+    // off a wall: the sole planted flat on it - stone gritting, boards booming, iron ringing, ice crunching - and pushed off it, the gear
+    // thrown about, the cloth going with the body
+    wallJump(s) {
+      const m = s === 'wood' || s === 'metal' || s === 'ice' ? s : s === 'grass' || s === 'cloth' || s === 'hide' ? 'soft' : 'stone';
+      fxPlay('wallJump:' + m, 3, m === 'metal' ? 0.8 : 0.42, (L, R, sr, at) => {
+        lowIn(L, R, 0, vr(170, 0.06), 80, 0.016, 0.8, sr); thudIn(L, R, 0, m === 'soft' ? 700 : 1300, 0.01, 0.75, sr);
+        if (m === 'stone' || m === 'ice') for (let i = 0; i < 7; i++) ringIn(L, R, at(0.004 + Math.random() * 0.12), [[vr(3200, 0.3), 0.2, 0.012]], 0.08, 0.4, Math.random() - 0.5, sr);
+        if (m === 'wood') ringIn(L, R, 0, [[vr(210, 0.08), 0.6, 0.12], [vr(480, 0.08), 0.4, 0.09], [vr(960, 0.08), 0.15, 0.06]], 0.4, 0.2, 0, sr);
+        if (m === 'metal') { const f = vr(360, 0.1); ringIn(L, R, at(0.002), [[f, 0.5, 0.6], [f * 1.59, 0.4, 0.45], [f * 2.14, 0.3, 0.35], [f * 2.83, 0.2, 0.25]], 0.5, 0.2, 0, sr); }
+        slideIn(L, R, at(0.035), 700, 1500, 0.07, m === 'soft' ? 0.16 : 0.26, 0, sr); gearIn(L, R, at(0.05), 0.22, sr);
+        slideIn(L, R, at(0.09), 1500, 600, 0.18, 0.12, 0, sr); breathIn(L, R, at(0.04), 0.1, 0.12, true, sr);
+      }, BV.wallJump * (m === 'metal' ? 1.2 : 1), null, 0.2, undefined, 7000);
     },
     // down again (k 0..1: how far it fell): the body's weight, the soles on what is there - stone gritting, boards booming and creaking,
     // turf and earth, an iron plate ringing, ice crunching (and cracking under a heavy fall) - the gear clattering, a grunt from a high one
@@ -4883,6 +4898,7 @@
     sndPrepped = true;
     const asks = [() => SN.hurt(10), () => SN.jump()];
     for (const s of ['stone', 'wood', 'grass', 'ice', 'metal', 'cloth']) for (const k of [0.2, 0.5, 0.9]) asks.push(() => SN.land(k, s));
+    for (const s of ['stone', 'wood', 'metal', 'ice', 'cloth']) asks.push(() => SN.wallJump(s));
     asks.push(() => SN.heal(), () => SN.rush(), () => SN.ok(), () => SN.clear(), () => SN.level(), () => SN.timeIn(0), () => SN.timeOut(0), () => SN.timeTick(0), () => SN.lastBlow(),
       () => SN.invulnOn(), () => SN.invulnHum(), () => SN.invulnOff());
     for (const k of [0, 1 / 3, 2 / 3, 1]) asks.push(() => SN.invulnTick(k));

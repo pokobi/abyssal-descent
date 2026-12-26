@@ -732,9 +732,11 @@
     return !!on;
   };
   // ---- ladders: player.js climbs while you hold forward or jump inside the opening ----
+  const inOpening = (Pl, l) => !(Math.abs(Pl.pos.x - l.x) > 0.75 || Math.abs(Pl.pos.z - l.z) > 0.75 || Pl.pos.y < l.y0 - 0.2 || Pl.pos.y > l.y1 + 0.3);
+  S.atLadder = (Pl) => S.ladders.some((l) => inOpening(Pl, l));
   S.ladder = function (Pl, wantUp, dt) {
     for (const l of S.ladders) {
-      if (Math.abs(Pl.pos.x - l.x) > 0.75 || Math.abs(Pl.pos.z - l.z) > 0.75 || Pl.pos.y < l.y0 - 0.2 || Pl.pos.y > l.y1 + 0.3) continue;
+      if (!inOpening(Pl, l)) continue;
       if (!wantUp) return false;
       if (Pl.pos.y > l.y1 - 0.25) { Pl.vel.x = l.dir[0] * 4.5; Pl.vel.z = l.dir[1] * 4.5; Pl.vel.y = 3.2; return true; }
       Pl.vel.y = 4.6; Pl.vel.x = (l.x - Pl.pos.x) * 6; Pl.vel.z = (l.z - Pl.pos.z) * 6;

@@ -49,6 +49,16 @@
         X.block.visible = true; const k = sm((t - 0.42) / 0.16) * (1 - sm((t - 1.72) / 0.22)); if (k <= 0) return 0;
         const e = (x) => QM.sub([x, LEDGE + 0.05, 0.5], o.p); o.g = mixV(o.g, e(0.24), k); o.l = mixV(o.l, e(-0.24), k); return 0;
       } },
+    // (off a wall that stands before it: up at it, a boot planted on it, and pushed back off it, higher)
+    walljump: { s: 2.5, cut: true, yaw: -1.25, cam: [1.45, 7.2, -0.3], k: [[0, {}], [0.2, {}], [0.38, { y: 0.7, b: [0.34, 0, 0], h: [-0.2, 0, 0], g: [0.17, 1.05, 0.3], d: [-0.2, 0.1, 1] }], [0.5, { y: 0.95, b: [0.02, 0, 0], h: [-0.15, 0, 0], g: [0.16, 1.34, 0.26], f0: [-0.12, 0.12, 0.1], f1: [0.14, 0.06, -0.2] }],
+      [0.68, { y: 0.84, b: [-0.12, 0, 0], h: [0.05, 0, 0], f0: [-0.1, 0.44, 0.44], f1: [0.13, 0.3, 0.05] }], [0.78, { y: 0.76, b: [-0.16, 0, 0], g: [0.17, 1.12, 0.3], f0: [-0.1, 0.42, 0.44] }],
+      [0.94, { y: 0.93, b: [-0.24, 0, 0], h: [0.18, 0, 0], g: [0.18, 1.36, 0.24], d: [-0.05, 0.12, 1], f0: [-0.11, 0.18, 0.52], f1: [0.14, 0.36, 0.12] }], [1.2, { b: [0.06, 0, 0], h: [0.1, 0, 0], y: 0.92, f0: [-0.13, 0.12, 0.24], f1: [0.15, 0.14, -0.1] }],
+      [1.4, { y: 0.72, b: [0.32, 0, 0], h: [0, 0, 0], g: [0.16, 1.08, 0.28], d: [-0.1, -0.05, 1], f0: [-0.13, 0.03, 0.18], f1: [0.15, 0.03, -0.16] }], [1.8, 0], [2.5, 0]],
+      go: (o, t, X) => {
+        X.block.visible = true; X.tall = 2; const a = clamp((t - 0.44) / 0.24, 0, 1), u = clamp((t - 0.78) / 0.56, 0, 1), FAR = -0.85;
+        o.p = u > 0 ? [0, Math.max(0, 0.5 + 1.9 * u - 2.4 * u * u), mix(0, FAR, u)] : [0, 0.5 * Math.sin(a * PI / 2), mix(FAR, 0, a)];
+        if (t > 0.68 && t < 1.2) { X.dust(o, t - 0.68, 0.5); } return 0;
+      } },
     crouch: { s: 2.4, k: [[0, 0], [0.4, 0], [0.72, { y: 0.5, b: [0.16, 0, 0], c: [0.1, 0.34, 0], g: [0.15, 0.96, 0.3], f0: [-0.13, 0.03, 0.3], f1: [0.15, 0.1, -0.26] }], [1.8, {}], [2.15, 0], [2.4, 0]] },
     slide: { s: 2.3, k: [[0, RUN], [0.7, RUN], [0.95, { y: 0.31, b: [-0.52, 0, 0], c: [0.2, 0.3, 0], h: [0.05, 0, 0], g: [0.16, 0.76, 0.18], d: [-0.12, 0.06, 1], u: [0, 1, 0], f0: [-0.12, 0.08, 0.76], f1: [0.2, 0.07, 0.3] }], [1.62, {}], [1.9, Object.assign({}, RUN, { f0: [-0.13, 0.03, 0.18], f1: [0.15, 0.03, -0.16] })], [2.3, {}]],
       go: (o, t, X) => { const k = t < 0.78 ? 1 - sm((t - 0.66) / 0.12) : sm((t - 1.74) / 0.16), v = gait(o, t, 9.6, 0.46, 0.27, k); if (t > 0.85 && t < 1.7) X.dust(o, t, 0.6); return Math.max(v, t > 0.7 && t < 1.8 ? mix(6, 3.4, clamp((t - 0.8) / 0.9, 0, 1)) : 0); } },
@@ -166,7 +176,7 @@
   MV.step = function (S, dt) {
     const X = S.mv, F = S.fig, D = X && MOVES[X.id]; if (!D || !F) return;
     X.t += dt; const L = D.s; if (X.t >= L) X.t %= L;
-    const t = X.t, o = at(D.at, t); X.rope = X.flash = X.glow = X.nade = X.spark = X.thing = 0; X.drink = -1; X.dk = 0; vis(X.block, false);
+    const t = X.t, o = at(D.at, t); X.rope = X.flash = X.glow = X.nade = X.spark = X.thing = 0; X.drink = -1; X.dk = 0; X.tall = 1; vis(X.block, false);
     const v = (D.go && D.go(o, t, X)) || 0, H = hands(F), name = D.hand ? D.hand(t) : D.w || 'gun', held = H[name] || null;
     for (const n in H) vis(H[n].w, H[n] === held);
     if (H.gun2 && name === 'gun2' && !H.gun2.w.visible) vis(H.gun2.w, true);
@@ -177,7 +187,7 @@
     X.cam[0] = mix(X.cam[0], c[0], k); X.cam[1] = mix(X.cam[1], c[1], k); X.cam[2] = mix(X.cam[2] || 0, c[2] || 0, k); S.cam.position.set(X.cam[2], X.cam[0], X.cam[1]);
     // (everything on the stage is in the figure's own space: the group turns with it)
     const set = (s, p, r, a) => { vis(s, a > 0.004); if (a <= 0.004) return; s.position.set(p[0], p[1], p[2]); s.scale.setScalar(r); s.material.opacity = Math.min(1, a); };
-    X.block.position.set(0, LEDGE / 2, 0.5 + 0.75);
+    X.block.scale.y = X.tall; X.block.position.set(0, LEDGE / 2 * X.tall, 0.5 + 0.75);
     vis(X.line, X.rope > 0); if (X.rope > 0) { const a = O.left, b = QM.add(a, QM.sc(QM.nrm([-0.04, 0.72, 0.7]), 3.4 * X.rope)), m = QM.sc(QM.add(a, b), 0.5), dd = QM.sub(b, a); X.line.position.set(m[0], m[1], m[2]); X.line.scale.set(1, QM.len(dd), 1); X.line.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...QM.nrm(dd))); }
     const mz = held && held.gun ? QM.add(O.grip, QM.add(QM.sc(O.dir, muzzle(held.w) + 0.06), [0, 0.045, 0])) : [0, 0, 0];
     set(X.fl, mz, 0.34 + 0.2 * X.flash, X.flash); const lh = QM.add(O.left, QM.sc(O.leftUp, 0.1)); set(X.gl, lh, 0.3 + 0.55 * X.glow, 0.55 * Math.min(1.3, X.glow)); set(X.gl2, lh, 0.1 + 0.16 * X.glow, Math.min(1, X.glow));

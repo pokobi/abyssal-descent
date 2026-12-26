@@ -495,6 +495,7 @@
       { id: 'look', t: '見回す', k: ['mouse:move'], n: pc('', '右側をドラッグ') }, { id: 'walk', t: '移動', k: ['wasd'], n: pc('', '左側をドラッグ') },
       auto ? { id: 'walk', t: '歩く', k: [pc('sprint', 'wasd')], n: pc('押している間', 'いっぱいに倒す') } : { id: 'run', t: 'スプリント', k: [pc('sprint', 'wasd')], n: pc(S.sprintTap === false ? '押している間' : '止まる・撃つ・構えると解除', 'いっぱいに倒す') },
       { id: 'jump', t: 'ジャンプ', k: ['jump'] }, { id: 'climb', t: 'よじ登る', k: ['jump'], hold: true, n: '段差の前で' },
+      { id: 'walljump', t: '壁ジャンプ', k: ['jump'], n: '空中で壁に触れて　着地まで1回' }, { id: 'jump', t: 'エアストレイフ', k: pc(['left', '/', 'right'], ['wasd']), n: pc('空中で視点を同じ側へ回す', '空中で横へ倒し視点を同じ側へ') }, { id: 'jump', t: 'タップストレイフ', k: [pc('forward', 'wasd')], n: pc('空中で押すたびに視点の向きへ', '空中で前へ倒し直す') },
       { id: 'crouch', t: 'しゃがみ', k: ['crouch'] }, { id: 'slide', t: 'スライディング', k: phone() || auto ? ['crouch'] : ['sprint', '+', 'crouch'], n: 'スプリント中に' },
       { id: 'grapple', t: 'グラップル', k: ['grapple'], hold: true, n: '壁や天井に掛けて巻き取る' }, { id: 'grapple', t: '大ジャンプ', k: ['jump'], n: 'グラップル中に' }, { id: 'pile', t: 'パイルドライバー', k: ['crouch'], n: '高い空中で　高所からほど強い' }]; }, lines: () => [] },
     { name: '戦闘', rows: () => [

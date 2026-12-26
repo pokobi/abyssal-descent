@@ -1360,7 +1360,7 @@
     const k = (a, b) => `<kbd>${a}</kbd><span>${b}</span>`;
     const s = UI.screen(`<div class="panel help-panel" style="width:min(920px,94vw)">${G.HallUI ? G.HallUI.title('keys', '操作方法') : '<h2>🎮 操作方法</h2>'}
       <div class="keys">
-        ${k(['forward', 'left', 'back', 'right'].map(G.K).join(' '), '移動')}${k(G.K('jump'), 'ジャンプ・段差の前で長押しでよじ登り')}${k('空中で' + G.K('crouch'), 'パイルドライバー')}
+        ${k(['forward', 'left', 'back', 'right'].map(G.K).join(' '), '移動')}${k(G.K('jump'), 'ジャンプ・段差の前で長押しでよじ登り・空中の壁際で壁ジャンプ')}${k('空中で' + G.K('crouch'), 'パイルドライバー')}
         ${k(G.K('sprint'), S.autoSprint ? '押している間 歩く' : S.sprintTap === false ? '押している間 スプリント' : 'スプリント・1回押すと継続')}${k(G.BIND.crouch.map(G.input.codeName).filter((v, i, a) => a.indexOf(v) === i).join(' / '), 'しゃがみ・スプリント中はスライディング')}
         ${k('左クリック', '射撃・近接武器は連撃')}${k('右クリック', 'ADS・近接武器は重撃')}
         ${k(G.K('reload'), 'リロード・近接武器は長押しで防御')}${k(G.K('w3'), '近接武器に切り替え')}

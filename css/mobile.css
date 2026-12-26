@@ -279,6 +279,7 @@ html.m body.boss-many :is(#area-title .ar-diff, #coins) { display: none; }
 html.m #boss-name { font: 600 15px/1.2 var(--serif); letter-spacing: .14em; color: #ffe2bd; text-shadow: 0 0 5px rgba(0,0,0,.65); }
 html.m #boss-bar { height: 5px; border: 0; border-radius: 3px; background: rgba(255,248,232,.2); box-shadow: 0 0 0 .5px rgba(0,0,0,.3); }
 :where(html.m) #boss-fill { background: #ee6f5a; box-shadow: none; }
+html.m :is(#anom-alert, #gain-host, #toasts, #wait-gauge, #coop-wait, #tome-nag) { transform-origin: 0 0; } /* (each hangs by its middle, translateX(-50%): drawn smaller about its own middle it went half of what it lost to the right - ui.js UI.layoutCenter) */
 html.m #toasts { top: 16%; z-index: 6; text-shadow: 0 0 3px rgba(0,0,0,.62), 0 0 9px rgba(0,0,0,.42), 0 1px 1px rgba(0,0,0,.4); } /* (the HUD's own layer and shadow: it stands beside #hud, not in it) */
 html.m:is(.scr-up, .scr-sheet) #toasts { z-index: 45; }
 html.m:is(.scr-dim, .scr-sheet) #toasts, html.m #hud.hidden ~ #toasts { max-width: 70%; } /* (nothing beside it there) */

@@ -110,11 +110,11 @@
   const phone = () => document.documentElement.classList.contains('m');
   const scr = { x: 0, y: 0 }, eo = {}, padNow = [0, 0], ctr = new THREE.Vector3(), to = new THREE.Vector3();
   // on a phone: the buttons, the HUD's panels, a guardian's bar and the phone's other top buttons (.m-avoid, as lobby_bar.js
-  // keeps off them) - looked up at most twice a second
-  let boxes = [], boxT = -1e9;
+  // keeps off them) - looked up at most twice a second, and at once when a row more over health makes that block taller (hudlay.js HL.footN)
+  let boxes = [], boxT = -1e9, footN = 0;
   function keepOut() {
-    const t = performance.now(); if (t - boxT < 500) return boxes;
-    boxT = t; boxes = G.mBtnBoxes ? G.mBtnBoxes() : [];
+    const t = performance.now(), n = (G.HudLay && G.HudLay.footN) || 0; if (t - boxT < 500 && n === footN) return boxes;
+    boxT = t; footN = n; boxes = G.mBtnBoxes ? G.mBtnBoxes() : [];
     for (const el of document.querySelectorAll('#hud-tl, #hud-tr, #hud-br, #hud-bl, #bossbar, .m-avoid')) { const r = el.getBoundingClientRect(); if (r.width > 2 && r.height > 2) boxes.push(r); }
     return boxes;
   }

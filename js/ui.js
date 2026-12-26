@@ -2049,15 +2049,31 @@
   // (a phone's buttons in the way of the middle's lines and of the marks at the edge: read twice a second, as the zoom above)
   let mbC = [], mbGen = -1;
   const mBtns = () => { if (!G.mBtnBoxes) return mbC; if (mbGen !== zzGen) { mbGen = zzGen; mbC = G.mBtnBoxes(); } return mbC; };
-  // a short line as low as a phone's buttons on the right goes left of them, and is drawn smaller where the left column leaves it no room
-  const lcClear = (el, y, zk, cx) => {
-    const h = (lcH.get(el) || 0) * zk, w = (lcW.get(el) || 0) * zk; let R = Infinity;
+  // (what stands free at the left of a phone's middle: the guide's card, the friends' talk. Read at the head of the frame, where the page's
+  // layout is clean, at most 5 times a second: UI.markPre)
+  const LC_LEFT = ['#guide.on:not(.gd-lent)', '#coop-chat']; let lcLeft = [], lcLeftAt = -1e9;
+  const lcReadLeft = (now) => {
+    if (now - lcLeftAt < 200) return;
+    lcLeftAt = now; lcLeft = [];
+    for (const sel of LC_LEFT) { const e = document.querySelector(sel); if (!e || !e.firstChild) continue; const q = e.getBoundingClientRect(); if (q.width > 4 && q.height > 4 && q.left < innerWidth * 0.4) lcLeft.push({ t: q.top, r: q.right, b: q.bottom }); }
+  };
+  // a short line, or the card of a thing gained, as low as a phone's buttons on the right goes left of them; over the head of what stands at
+  // the left it is drawn a little smaller, beside it it goes right of it; and smaller where the two leave it no room (k0: how small it is already).
+  // Returns how small it is drawn
+  const lcClear = (el, y, zk, cx, k0) => {
+    const w = (lcW.get(el) || 0) * zk; let k = k0 || 1, h = (lcH.get(el) || 0) * zk * k, L = -Infinity, R = Infinity; if (!w || !h) return k;
+    for (const o of lcLeft) if (o.t < y + h + 3 && o.b > y - 3 && o.r + 4 > cx - w * k / 2) { const v = (o.t - 4 - y) / h; if (v >= 0.7) { k *= v; h *= v; } else L = Math.max(L, o.r + 6); }
+    const wk = w * k;
     for (const b of mBtns()) if (b.top > 70 && b.left > cx - w * 0.3 && b.top < y + h + 4 && b.bottom > y - 4) R = Math.min(R, b.left - 6);
-    let dx = 0, k = 1;
-    if (cx + w / 2 > R) { const L = (G.HudLay && G.HudLay.box ? G.HudLay.box.l : 0), v = Math.min(w, Math.max(w * 0.6, R - L)); k = v / w; dx = R - v / 2 - cx; }
+    let dx = 0;
+    if (cx + wk / 2 > R || cx - wk / 2 < L) {
+      const B = (G.HudLay && G.HudLay.box) || { l: 0, r: innerWidth }, l = L > -Infinity ? L : B.l, r = R < Infinity ? R : Math.max(B.r, cx + wk / 2);
+      const v = Math.min(wk, Math.max(w * 0.6, r - l)); k = v / w; dx = Math.min(Math.max(cx, l + v / 2), r - v / 2) - cx;
+    }
     dx = Math.round(dx / zk);
     if (el._lcDx !== dx) { el._lcDx = dx; el.style.translate = dx ? dx + 'px 0' : ''; }
     setLcScale(el, k);
+    return k;
   };
   const setLcScale = (el, k) => { const v = k < 0.995 ? k.toFixed(3) : ''; if (el._lcSc !== v) { el._lcSc = v; el.style.scale = v; } };
   UI.bigBusy = () => !!document.getElementById('anom-alert') || UI.bannerOn();
@@ -2103,7 +2119,7 @@
     for (const el of UI.midLines) { smEl.push(el); smOn.push(shown(el)); }
     smEl.push(tn); smOn.push(!!(tn && tn.classList.contains('on')));
     let smallH = 0; for (let i = 0; i < smEl.length; i++) { const el = smEl[i]; if (el) { lcWatch(el); if (smOn[i]) smallH += (lcH.get(el) || 0) * zz(el) + 8; } }
-    const lim = H * (tut ? 0.66 : 0.45); // (its foot: over the crosshair)
+    let lim = H * (tut ? 0.66 : 0.45); // (its foot: over the crosshair)
     // (no room for both the card and two lines under it - a guardian's bar over them on a low screen: the newest line only)
     // (the lines are reckoned as if all were shown - a line's height from those shown now - so that hiding one does not undo the need)
     const kMin = m ? 0.6 : 0.72;
@@ -2112,11 +2128,17 @@
       const tight = !!big && nT > 1 && top0 + (lcH.get(big) || 0) * zz(big) * kMin + rest + tH > H * 0.48;
       // (not from inside the observer: the lines' box would change size there - the game's frame calls this again)
       if (!lcInRO) for (let i = 0; i < ts.children.length; i++) { const c = ts.children[i], g = tight && i < ts.children.length - 1; if (c._lcG !== g) { c._lcG = g; c.style.display = g ? 'none' : ''; } } }
+    // (a phone: over the head of what stands at the left too, where the card drawn smaller and the lines under it fit there: lcClear)
+    if (m && big) {
+      let w = (lcW.get(big) || 0) * zz(big); for (let i = 0; i < smEl.length; i++) if (smEl[i] && smOn[i]) w = Math.max(w, (lcW.get(smEl[i]) || 0) * zz(smEl[i]));
+      const low = top0 + (lcH.get(big) || 0) * zz(big) * kMin + smallH * 0.8;
+      for (const o of lcLeft) if (o.t - 6 < lim && o.t - 6 > low && o.r + 4 > innerWidth * 0.5 - w / 2) lim = o.t - 6;
+    }
     let y = top0;
     if (big) {
       const h = lcH.get(big) || 0, zk = zz(big); // (a phone's cards are drawn smaller: mobile.js hudScale)
-      const k = h > 0 ? U.clamp((lim - smallH - y) / (h * zk), kMin, 1) : 1;
-      setTop(big, y / zk); setScale(big, k);
+      let k = h > 0 ? U.clamp((lim - smallH - y) / (h * zk), kMin, 1) : 1;
+      setTop(big, y / zk); if (m && big === gh) k = lcClear(big, y, zk, innerWidth * 0.5, k); else setScale(big, k);
       y += h * zk * k + 10;
     }
     for (let i = 0; i < smEl.length; i++) { const el = smEl[i]; if (!el || !smOn[i]) continue; const zk = zz(el); setTop(el, y / zk); if (m) lcClear(el, y, zk, innerWidth * 0.5); y += (lcH.get(el) || 0) * zk + 8; }
@@ -2204,7 +2226,7 @@
     mkRead(now);
     return mkObs;
   }
-  UI.markPre = function () { if (mkWant) { mkWant = false; mkRead(performance.now()); } };
+  UI.markPre = function () { const now = performance.now(); if (mkWant) { mkWant = false; mkRead(now); } if (document.documentElement.classList.contains('m')) lcReadLeft(now); };
   function mkRead(now) {
     mkObsAt = now; mkObs = [];
     for (const sel of MK_OBS) for (const e of document.querySelectorAll(sel)) {
@@ -2213,6 +2235,8 @@
       const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || +cs.opacity < 0.05) continue;
       mkObs.push({ l: q.left, t: q.top, r: q.right, b: q.bottom });
     }
+    // (the banner by its words: its own box is as wide as the screen)
+    const bn = UI.el.banner; if (bn && UI.bannerOn() && !bn.classList.contains('lc-off')) for (const c of bn.children) { if (!c.textContent.trim()) continue; const rg = document.createRange(); rg.selectNodeContents(c); const q = rg.getBoundingClientRect(); if (q.width > 4 && q.height > 4) mkObs.push({ l: q.left, t: q.top, r: q.right, b: q.bottom }); }
     if (document.documentElement.classList.contains('m')) for (const q of mBtns()) mkObs.push({ l: q.left, t: q.top, r: q.right, b: q.bottom }); // (and of a phone's buttons)
   }
   let mkSeen = []; // (the marks over things in view, of the frame before: a pinned mark keeps clear of them too, whichever was placed first)

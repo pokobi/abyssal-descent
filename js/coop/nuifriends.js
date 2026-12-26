@@ -105,7 +105,7 @@
     $('#fr-rules').onclick = () => { sfx('click'); Q.rules(); }; const lv = $('#fr-leave'); if (lv) lv.onclick = () => { sfx('click'); Q.leave(); };
     $('#fr-back').onclick = () => { rename(); sfx('back'); Q.close(); };
     // (as js/hallui.js does: the pointer the browser lets go at that Esc is taken back, no pause menu. An Esc that only ends a word being composed is the box's)
-    const my = gen, k = (e) => { if (scr !== s || UI().gone(s, my)) { window.removeEventListener('keydown', k, true); return; } if (e.key !== 'Escape' || e.isComposing) return; e.preventDefault(); e.stopPropagation(); window.removeEventListener('keydown', k, true); G.game.escCloseT = performance.now(); Q.close(); };
+    const my = gen, k = (e) => { if (scr !== s || UI().gone(s, my)) { window.removeEventListener('keydown', k, true); return; } if (e.key !== 'Escape' || e.isComposing) return; e.preventDefault(); e.stopPropagation(); window.removeEventListener('keydown', k, true); rename(); G.game.escCloseT = performance.now(); Q.close(); };
     window.addEventListener('keydown', k, true);
     Z.paint(); return s;
   };

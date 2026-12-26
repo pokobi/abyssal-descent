@@ -653,6 +653,8 @@
   window.addEventListener('resize', layout); window.addEventListener('orientationchange', () => setTimeout(layout, 120));
   // (the address bar coming and going changes the visible height without always firing a resize on the window)
   if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (Math.abs(window.innerHeight - parseFloat(root.style.getPropertyValue('--vh1'))) > 1) layout(); });
+  // (turned over, a phone may tell its safe area a moment after its size: the probe is as large as that area's margins, so its size changes with them)
+  if (window.ResizeObserver) new ResizeObserver(() => { const was = [sa.l, sa.r, sa.t, sa.b].join(); readSafe(); if ([sa.l, sa.r, sa.t, sa.b].join() !== was) { layout(); if (G.SP) G.SP.edges(); } }).observe(probe, { box: 'border-box' });
   layout();
 
   // The task, in the middle of the top: one line (the task, its bar, the chests left). For a few seconds after it changes (ui.js: UI._obOpenUntil)

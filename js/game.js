@@ -3116,6 +3116,7 @@
           const d = x.pile ? { icon: '🔨', name: 'パイルドライバー', key: G.input.keyName('crouch') } : { icon: x.s.def.icon, name: x.s.def.name, key: G.input.skillKey(x.i) };
           const cost = o.free ? 0 : x.cost;
           return { icon: d.icon, label: `[${d.key}]${!x.pile && x.s.def.ult ? ' アルティメット' : ''} ${d.name} Lv${x.lv + 1} → Lv${x.lv + 2}（${o.free ? '無料' : U.fmt(cost) + '🪙'}）`, disabled: run.coins < cost, onPick: () => {
+            if (run.coins < cost) return deny('🪙 コインが足りない');
             o.price = cost;
             if (x.pile) { P.pileTome = (P.pileTome || 0) + 1; G.sfx.ui('rare'); done(); }
             else { x.s.lv = x.lv + 1; x.s.maxCd = G.abilities.cdOf(x.s); done(); G.sfx.magic(P.pos, 'holy'); }

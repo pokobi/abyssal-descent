@@ -757,12 +757,14 @@
   // blue every cold light of the deep is given, the ruin's: white-blue at the heart where the tongues lie thick, plain blue at their
   // thin edges. Kept per colour)
   const BLUE_FLAME = 0x4a9cff, blueOf = new Map();
-  const flameBlue = (c) => { const k = c == null ? 0xff9a40 : c; let b = blueOf.get(k); if (b === undefined) { b = G.Blue && G.Blue.light ? G.Blue.light(k) : BLUE_FLAME; blueOf.set(k, b); } return b; };
+  let blueTone = '';
+  const flameBlue = (c) => { const k = c == null ? 0xff9a40 : c; if (G.Blue && G.Blue.tone !== blueTone) { blueTone = G.Blue.tone; blueOf.clear(); } let b = blueOf.get(k); if (b === undefined) { b = G.Blue && G.Blue.light ? G.Blue.light(k) : BLUE_FLAME; blueOf.set(k, b); } return b; };
+  const FIRE_COOL = [1.2, 0.6, 0.25, 1.2, 0.45, 0.15];
   FX.flameLick = function (x, y, z, s, color) {
     const w = G.world, blue = !!(w && w.blue && w.mats && w.mats.biome && color === w.mats.biome.flame && decoFlame(w, x, y, z));
     const c = rgb(blue ? flameBlue(color) : color || 0xff9a40), S = 0.3 * Math.pow(s, 1.15), FK = FLAME_K * (s > 1 ? 1 / Math.sqrt(s) : 1);   // (a great fire is many tongues over one another: each is drawn the dimmer, or a bed of them is white)
-    // (what a tongue cools to as it dies: a fire's to a dull red; the blue to a deep dim blue, not to a red that would read as a fire's)
-    const er = blue ? 0.5 : 1.2, eg = blue ? 0.62 : 0.6, eb = blue ? 0.55 : 0.25, er2 = blue ? 0.45 : 1.2, eg2 = blue ? 0.55 : 0.45, eb2 = blue ? 0.5 : 0.15;
+    // (what a tongue cools to as it dies: a fire's to a dull red; the run's cold colour to a deep dim one of its own, not to a red that would read as a fire's)
+    const [er, eg, eb, er2, eg2, eb2] = blue ? G.Blue.T.cool : FIRE_COOL;
     // (the flame itself stands where it burns, its root at the wick: a tongue that the next replaces before it is gone. It was a puff
     // sent up half a metre, which over a candle is a string of small flames in the air)
     FX.flame.spawn(x + rs(0.02 * s), y + S * 0.4, z + rs(0.02 * s), rs(0.04 * s), 0.14 * s, rs(0.04 * s), 0.3 + Math.random() * 0.16, S * (1.05 + Math.random() * 0.3), S * 0.8, c.r * FK, c.g * FK, c.b * FK, 0.9, 0, 0, c.r * er, c.g * eg, c.b * eb);

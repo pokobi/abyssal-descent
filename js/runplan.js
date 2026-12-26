@@ -50,6 +50,9 @@
   // (the fields that keep their own colour however deep they are met: world.js asks as it makes the world)
   R.NO_BLUE = new Set(['backroom']);
   R.blue = (n) => (R.blueForce != null ? !!R.blueForce : R.segBase(n) === 'ruin');
+  // what colour the fires of such a place burn in (world.js G.Blue.TONES): the nightmare's its purple, the abyss's its red, blue below them
+  // (pokobi, 2026-12-26: every area of the two; the fires of the fight keep their own)
+  R.tone = () => ['blue', 'blue', 'purple', 'red'][R.look().t] || 'blue';
   // how tall a common foe may stand in a field with a ceiling close overhead (its kind's height, data_enemies.js: an elite is 1.15 of it),
   // and none that flies (game.js enemyPool)
   R.FOE_H = { backroom: 2.6 };

@@ -3368,7 +3368,8 @@
   // ---------------- world ambience ----------------
   const flameAcc = new WeakMap(); // (by the light itself: a Map kept the last areas' lights, and their worlds with them)
   const FIRE_COL = [0xff4a10, 0xff6a18, 0xff8a28, 0xffb040];
-  const BLUE_COL = [0x1040ff, 0x2a6aff, 0x4a8aff, 0x80b8ff];
+  // (a bed of a deep segment burns in the run's own colour, world.js G.Blue.T: its tongues, their heart and its sparks as its licks)
+  const FIRE_K = { tongue: [1.8, 0.55, 0.12], body: [1.0, 0.35, 0.04], spark: [1.7, 0.6, 0.15] };
   function updateFireBeds(w, cp, dt) {
     if (!w.fireRects || !w.fireRects.length) return;
     // budget the flames: the nearest beds burn densest, long beams only burn around the camera
@@ -3387,14 +3388,15 @@
       while (r.acc >= 1) {
         r.acc -= 1;
         const x = U.rand(sx0, sx1), z = U.rand(sz0, sz1), s = r.low ? U.rand(1.5, 2.3) : U.rand(2.2, 3.6);
-        G.fx.flameLick(x, r.y + 0.1, z, s, ((r.blue || G.world.blue) ? BLUE_COL : FIRE_COL)[(Math.random() * 4) | 0]);
+        const cold = (r.blue || G.world.blue) ? G.Blue.T : null, { tongue: tg, body: bd, spark: sk } = cold || FIRE_K;
+        G.fx.flameLick(x, r.y + 0.1, z, s, (cold ? cold.fire : FIRE_COL)[(Math.random() * 4) | 0]);
         // long walkways / beams burn low and clean (they run across the view); short perches roar
-        if (r.low) { if (Math.random() < 0.3) G.fx.flame.spawn(x, r.y + 0.2, z, U.rand(-0.2, 0.2), U.rand(1.6, 2.8), U.rand(-0.2, 0.2), U.rand(0.35, 0.55), U.rand(0.6, 0.9), 0.1, (r.blue || G.world.blue) ? 0.15 : 1.8, 0.55, r.blue ? 1.8 : 0.12, 1, -1, 1.2); if (Math.random() < 0.3) G.fx.norm.spawn(x, r.y + 0.2, z, 0, U.rand(1.2, 2), 0, 0.4, 0.5, 0.1, r.blue ? 0.08 : 1.0, 0.35, r.blue ? 1.0 : 0.04, 0.85, -0.8, 1); continue; }
+        if (r.low) { if (Math.random() < 0.3) G.fx.flame.spawn(x, r.y + 0.2, z, U.rand(-0.2, 0.2), U.rand(1.6, 2.8), U.rand(-0.2, 0.2), U.rand(0.35, 0.55), U.rand(0.6, 0.9), 0.1, tg[0], tg[1], tg[2], 1, -1, 1.2); if (Math.random() < 0.3) G.fx.norm.spawn(x, r.y + 0.2, z, 0, U.rand(1.2, 2), 0, 0.4, 0.5, 0.1, bd[0], bd[1], bd[2], 0.85, -0.8, 1); continue; }
         // tall roaring tongues (well above the rim, so they show from the ground), embers and black smoke
-        if (Math.random() < 0.75) G.fx.flame.spawn(x, r.y + 0.3, z, U.rand(-0.35, 0.35), U.rand(3.5, 6.5), U.rand(-0.35, 0.35), U.rand(0.45, 0.8), U.rand(0.9, 1.6), 0.15, 1.8, U.rand(0.45, 0.75), 0.1, 1, -2, 1.1);
-        if (Math.random() < 0.18) G.fx.add.spawn(x, r.y + 0.3, z, U.rand(-1, 1), U.rand(2, 5.5), U.rand(-1, 1), U.rand(0.8, 1.7), 0.05, 0.01, 1.7, 0.6, 0.15, 1, -0.4, 0.4);
+        if (Math.random() < 0.75) G.fx.flame.spawn(x, r.y + 0.3, z, U.rand(-0.35, 0.35), U.rand(3.5, 6.5), U.rand(-0.35, 0.35), U.rand(0.45, 0.8), U.rand(0.9, 1.6), 0.15, tg[0], cold ? tg[1] : U.rand(0.45, 0.75), cold ? tg[2] : 0.1, 1, -2, 1.1);
+        if (Math.random() < 0.18) G.fx.add.spawn(x, r.y + 0.3, z, U.rand(-1, 1), U.rand(2, 5.5), U.rand(-1, 1), U.rand(0.8, 1.7), 0.05, 0.01, sk[0], sk[1], sk[2], 1, -0.4, 0.4);
         // solid (non-additive) flame bodies so the fire still reads as deep orange-red against a bright sky
-        if (Math.random() < 0.5) G.fx.norm.spawn(x, r.y + 0.25, z, U.rand(-0.3, 0.3), U.rand(2.2, 4.2), U.rand(-0.3, 0.3), U.rand(0.35, 0.6), U.rand(0.6, 1.0), 0.12, 1.0, U.rand(0.25, 0.45), 0.04, 0.85, -1.2, 1);
+        if (Math.random() < 0.5) G.fx.norm.spawn(x, r.y + 0.25, z, U.rand(-0.3, 0.3), U.rand(2.2, 4.2), U.rand(-0.3, 0.3), U.rand(0.35, 0.6), U.rand(0.6, 1.0), 0.12, bd[0], cold ? bd[1] : U.rand(0.25, 0.45), bd[2], 0.85, -1.2, 1);
         // (the smoke off the bed: grey, climbing and spreading thin as it goes - not a black lump in a grey sky. Far off and in a thick fog it
         // takes the fog's colour and is fainter)
         if (Math.random() < 0.16) { const fg = scene.fog, fd = Math.hypot(x - cp.x, z - cp.z), fk = Math.min(0.6, fg.density * 7 + fd / 160), fa = (1 - 0.5 * Math.min(1, fd / 70)) * (1 - 0.4 * Math.min(1, fg.density * 18)), c0 = 0.17, c1 = 0.3; G.fx.norm.spawn(x, r.y + 1.8, z, U.rand(-0.3, 0.3), U.rand(1.0, 1.8), U.rand(-0.3, 0.3), U.rand(3.2, 4.6), 0.7, 3.6, c0 + (fg.color.r - c0) * fk, c0 * 0.95 + (fg.color.g - c0 * 0.95) * fk, c0 * 0.9 + (fg.color.b - c0 * 0.9) * fk, 0.55 * fa, -0.25, 0.35, c1 + (fg.color.r - c1) * Math.min(1, fk + 0.3), c1 + (fg.color.g - c1) * Math.min(1, fk + 0.3), c1 + (fg.color.b - c1) * Math.min(1, fk + 0.3)); }

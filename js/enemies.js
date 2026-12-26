@@ -1821,8 +1821,8 @@
         const tx = m === dW ? wl - 1.8 : m === dE ? er + 1.8 : this.pos.x, tz = m === dN ? T.zN - 1.8 : m === dS ? T.zS + 1.8 : this.pos.z;
         this.vel.y = 12.5; this.grounded = false;
         this.tramp = { vx: (tx - this.pos.x) / 1.05, vz: (tz - this.pos.z) / 1.05, t: 1.25 };
-        G.fx.flash(this.pos.clone().setY(this.pos.y + 0.3), T.blue ? 0x4a9cff : 0xff7a30, 30, 0.25, 6);
-        for (let k = 0; k < 6; k++) G.fx.flameLick(this.pos.x + U.rand(-0.6, 0.6), this.pos.y + 0.05, this.pos.z + U.rand(-0.6, 0.6), U.rand(1.2, 2), T.blue ? 0x4a9cff : undefined);
+        G.fx.flash(this.pos.clone().setY(this.pos.y + 0.3), T.blue ? G.Blue.T.col : 0xff7a30, 30, 0.25, 6);
+        for (let k = 0; k < 6; k++) G.fx.flameLick(this.pos.x + U.rand(-0.6, 0.6), this.pos.y + 0.05, this.pos.z + U.rand(-0.6, 0.6), U.rand(1.2, 2), T.blue ? G.Blue.T.col : undefined);
         G.sfx.bounce(this.pos, 9); G.sfx.lava(this.pos);
       }
       this.clampBounds();

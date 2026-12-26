@@ -1255,21 +1255,42 @@
   // The deep segments (runplan.js R.blue) burn cold: their decorative fires and lights are blue and their fog and light lean blue, the
   // field's own stone and earth kept. A world made while G.Run._blueGen is set (game.js enterArea, just round the generation) carries
   // w.blue from its first line on, so the generators, the lights and the lava read it while they build. The fight's fire is not touched.
+  // The nightmare's burn purple and the abyss's red instead (runplan.js R.tone): the same places, the same way, by another table of
+  // colours. 'blue' below reads 'the cold colour of the run'; w.blue says that a world has one, w.tone which.
   const Blue = (G.Blue = {});
+  // h, dh: the hue of a light, and how far it runs on from the deep end of l (its lightness) to the pale one; s: the most colour in it. air, k: the
+  // hue of the fog and the sky's light, and how much of the colour they take. col, hex, fire: a tongue of flame, a light by it, a bed's four; tongue,
+  // body, spark: its tall tongues, their solid heart, what flies off (fx.js gains); cool: what a tongue dies to; melt: the molten floor (its
+  // crust, its cracks, a bubble's skin and what it adds), pop: its bubbles as they swell and as they burst; wax: a lit candle's; name: the floor's
+  Blue.TONES = {
+    blue: { h: 0.598, dh: -0.05, l: [0.55, 0.74], s: 0.85, air: 0.6, k: 1, col: 0x4a9cff, hex: '#3a8aff', fire: [0x1040ff, 0x2a6aff, 0x4a8aff, 0x80b8ff], tongue: [0.15, 0.55, 1.8], body: [0.08, 0.35, 1], spark: [0.3, 0.8, 1.7],
+      cool: [0.5, 0.62, 0.55, 0.45, 0.55, 0.5], melt: [0x06102a, 0x2a86ff, [0.55, 0.8, 1], [0.02, 0.1, 0.3]], pop: [[0.35, 0.75, 1], [0.08, 0.28, 0.95]], steam: [0.38, 0.5, 0.65], wax: [0.46, 0.68, 1], name: '🔵 蒼炎' },
+    purple: { h: 0.733, dh: 0.03, l: [0.6, 0.77], s: 0.9, air: 0.735, k: 0.86, col: 0xa060ff, hex: '#9a5cff', fire: [0x6a18ff, 0x8a3cff, 0xa468ff, 0xc8a0ff], tongue: [0.85, 0.32, 1.9], body: [0.45, 0.14, 1], spark: [1.1, 0.6, 1.8],
+      cool: [0.55, 0.45, 0.62, 0.5, 0.4, 0.55], melt: [0x140828, 0x8a34ff, [0.85, 0.6, 1], [0.12, 0.03, 0.3]], pop: [[0.75, 0.45, 1], [0.4, 0.1, 0.95]], steam: [0.52, 0.42, 0.66], wax: [0.74, 0.55, 1], name: '🟣 紫の炎' },
+    red: { h: 0.99, dh: 0.09, l: [0.48, 0.63], s: 0.9, air: 0.995, k: 0.68, col: 0xff2c22, hex: '#ff3a2c', fire: [0xd00c08, 0xf01c12, 0xff3a24, 0xff6a4a], tongue: [1.9, 0.2, 0.12], body: [0.95, 0.08, 0.04], spark: [1.9, 0.35, 0.2],
+      cool: [0.8, 0.3, 0.3, 0.7, 0.2, 0.2], melt: [0x240404, 0xff1c10, [1, 0.42, 0.3], [0.3, 0.02, 0.01]], pop: [[1, 0.3, 0.2], [0.75, 0.04, 0.02]], steam: [0.55, 0.36, 0.34], wax: [1, 0.42, 0.34], name: '🔴 赤い炎' },
+  };
+  Blue.tone = 'blue'; Blue.T = Blue.TONES.blue;
+  // (set as a world is made: one run has one. What the shaders read of it: textures.js T.toneU)
+  Blue.set = (k) => {
+    const t = Blue.TONES[k] ? k : 'blue', q = Blue.TONES[t], u = G.Tex && G.Tex.toneU; Blue.tone = t; Blue.T = q;
+    if (u) { u.wax.value.fromArray(q.wax); u.hot.value.fromArray(q.melt[2]); u.add.value.fromArray(q.melt[3]); }
+  };
   const BH = { h: 0, s: 0, l: 0 }, bc = new THREE.Color(), bc2 = new THREE.Color();
   const lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
   // is this colour a warm one (red .. orange .. yellow, with some colour in it)?
   Blue.warm = (c) => { bc.set(c); bc.getHSL(BH, THREE.SRGBColorSpace); return BH.s > 0.12 && (BH.h <= 0.2 || BH.h >= 0.93); };
   // a warm light's colour turned cold: the hue moved to the blue of the ruin's flame ('#3a8aff'), its saturation kept, its lightness held
   // within #3a8aff .. #7ab8ff (a pale candle -> the pale end, a deep ember -> the deep end), its saturation held under 0.85 (a cold flame,
-  // not an electric one); cold, green, purple and white lights stay.
+  // not an electric one); cold, green, purple and white lights stay. (The run's own colour, Blue.T: blue as said, or purple, or a red deeper
+  // than any fire's. Given its own answer it gives it again)
   // Takes a hex string, a number or a Color; gives a '#rrggbb' string (or the input itself, unchanged)
   Blue.light = (c) => {
     if (c == null) return c;
     bc.set(c); bc.getHSL(BH, THREE.SRGBColorSpace);
     if (!(BH.s > 0.12 && (BH.h <= 0.2 || BH.h >= 0.93))) return c;
-    const l = Math.min(0.74, Math.max(0.55, BH.l));
-    bc.setHSL(0.598 - (l - 0.55) * 0.05, Math.min(0.85, BH.s), l, THREE.SRGBColorSpace);
+    const q = Blue.T, l = Math.min(q.l[1], Math.max(q.l[0], BH.l));
+    bc.setHSL(q.h + (l - q.l[0]) * q.dh, Math.min(q.s, BH.s), l, THREE.SRGBColorSpace);
     return '#' + bc.getHexString();
   };
   // an air colour (fog, sky light, ground light, moon) laid onto a blue hue and saturation, its brightness (luminance) kept
@@ -1285,34 +1306,36 @@
   // the same brightness everywhere, only hue and saturation moved. Applied twice it gives the same table
   Blue.env = (B) => {
     if (!B) return B;
-    const o = Object.assign({}, B);
+    const o = Object.assign({}, B), H = Blue.T.air, k = Blue.T.k;
     o.blue = true;
-    if (o.fog) o.fog = Blue.air(o.fog, 0.6, 0.5);
-    if (o.hemiS) o.hemiS = Blue.air(o.hemiS, 0.615, 0.35);
-    if (o.hemiG) o.hemiG = Blue.air(o.hemiG, 0.62, 0.35);
-    if (o.moon) o.moon = Blue.air(o.moon, 0.6, 0.28);
-    if (Array.isArray(o.sky)) o.sky = o.sky.map((c) => (typeof c === 'string' ? Blue.air(c, 0.6, 0.42) : c));
-    if (Array.isArray(o.sunCol)) { bc.setRGB(o.sunCol[0], o.sunCol[1], o.sunCol[2]); const y0 = lum(bc); bc.getHSL(BH, THREE.SRGBColorSpace); bc2.setHSL(0.6, 0.3, BH.l, THREE.SRGBColorSpace); const k = y0 / Math.max(1e-6, lum(bc2)); o.sunCol = [bc2.r * k, bc2.g * k, bc2.b * k]; }
-    if (Array.isArray(o.under) && typeof o.under[0] === 'string') o.under = [Blue.air(o.under[0], 0.6, 0.45), o.under[1]];
+    if (o.fog) o.fog = Blue.air(o.fog, H, 0.5 * k);
+    if (o.hemiS) o.hemiS = Blue.air(o.hemiS, H + 0.015, 0.35 * k);
+    if (o.hemiG) o.hemiG = Blue.air(o.hemiG, H + 0.02, 0.35 * k);
+    if (o.moon) o.moon = Blue.air(o.moon, H, 0.28 * k);
+    if (Array.isArray(o.sky)) o.sky = o.sky.map((c) => (typeof c === 'string' ? Blue.air(c, H, 0.42 * k) : c));
+    if (Array.isArray(o.sunCol)) { bc.setRGB(o.sunCol[0], o.sunCol[1], o.sunCol[2]); const y0 = lum(bc); bc.getHSL(BH, THREE.SRGBColorSpace); bc2.setHSL(H, 0.3 * k, BH.l, THREE.SRGBColorSpace); const y = y0 / Math.max(1e-6, lum(bc2)); o.sunCol = [bc2.r * y, bc2.g * y, bc2.b * y]; }
+    if (Array.isArray(o.under) && typeof o.under[0] === 'string') o.under = [Blue.air(o.under[0], H, 0.45 * k), o.under[1]];
     if (o.torch != null) o.torch = Blue.light(o.torch);
     if (o.flame != null) { const f = Blue.light(o.flame); o.flame = typeof o.flame === 'number' && typeof f === 'string' ? parseInt(f.slice(1), 16) : f; }
     return o;
   };
   // the materials a blue world is drawn with: the field's own, but its lava the blue flame's, its glow (furnace mouths, lit windows,
   // embers in a grate) a cold one, and its table of light and fog leaned blue. One per field, made once
-  const blueMatCache = new Map();
-  let blueGlow = null;
+  // (one per field and colour. The melt itself is one material whatever the colour, set to the run's as a world takes it)
+  const blueMatCache = new Map(), blueGlows = {};
   Blue.mats = (M) => {
-    let o = blueMatCache.get(M);
+    for (const m of [M.bluefire, M.vc && M.vc.bluefire]) if (m) { m.color.setHex(Blue.T.melt[0]); m.emissive.setHex(Blue.T.melt[1]); }
+    let c = blueMatCache.get(M); if (!c) blueMatCache.set(M, (c = {}));
+    let o = c[Blue.tone];
     if (o) return o;
-    if (!blueGlow) blueGlow = new THREE.MeshBasicMaterial({ color: Blue.air(Blue.light(M.glow ? M.glow.color.getHex() : 0xffb060), 0.598, 0.72) });
+    const blueGlow = blueGlows[Blue.tone] || (blueGlows[Blue.tone] = new THREE.MeshBasicMaterial({ color: Blue.air(Blue.light(M.glow ? M.glow.color.getHex() : 0xffb060), Blue.T.h, 0.72) }));
     o = Object.create(M);
     o.biome = Blue.env(M.biome);
     o.lava = M.bluefire || M.lava;
     o.glow = blueGlow;
     if (M.vc) o.vc = Object.assign({}, M.vc, { lava: M.vc.bluefire || M.vc.lava, glow: blueGlow });
     o.blue = true;
-    blueMatCache.set(M, o);
+    c[Blue.tone] = o;
     return o;
   };
 
@@ -1323,7 +1346,7 @@
       this.W = W; this.D = D; this.biome = biome; this.zo = 0; this.Dn = D; this.xo = 0; this.Wn = W;
       this.blue = !!(G.Run && G.Run._blueGen && !G.Run.NO_BLUE.has(biome)); // (the deep segments' cold fire: set before anything is built, G.Blue above)
       this.mats = G.Tex.materials(biome);
-      if (this.blue) this.mats = G.Blue.mats(this.mats);
+      if (this.blue) { G.Blue.set(G.Run.tone()); this.tone = G.Blue.tone; this.mats = G.Blue.mats(this.mats); }
       this.batch = new Batch();
       this.colliders = [];
       this.hash = new Map();

@@ -268,6 +268,7 @@
     '👣': ['footprint', '#c8c0b0'],
     '🛌': ['bed', '#b0c0e0'],
     '🔵': ['plain-circle', '#64aaff'],
+    '🟣': ['plain-circle', '#b48cf0'],
     '👼': ['angel-outfit', '#fff0b8'],
     '🏷': ['price-tag', '#e0c080'],
     '🃏': ['card-joker', '#eef2f6'],

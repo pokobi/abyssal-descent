@@ -619,22 +619,23 @@ float wFoam = 0.0, wFall = 0.0;
   // whether the field now shown is blue (G.world.blue), and the shader moves the colour over. Its brightness is kept: the brightest of
   // its channels, laid on a pale blue
   T.deepBlueU = { get value() { const w = G.world; return w && w.blue ? 1 : 0; } };
-  const DEEP_BLUE = 'vec3(0.46, 0.68, 1.0)';
+  // (which colour that is: the run's, world.js Blue.set. wax: the candle's; hot, add: the skin of the melt's bubbles, boil below)
+  T.toneU = { wax: { value: new THREE.Vector3(0.46, 0.68, 1) }, hot: { value: new THREE.Vector3(0.55, 0.8, 1) }, add: { value: new THREE.Vector3(0.02, 0.1, 0.3) } };
   function deepEmissive(m) {   // (a lit surface with a glow of its own, MeshStandardMaterial: only the glow)
     m.onBeforeCompile = (sh) => {
-      sh.uniforms.uDeepBlue = T.deepBlueU;
-      sh.fragmentShader = 'uniform float uDeepBlue;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-  totalEmissiveRadiance = mix(totalEmissiveRadiance, ${DEEP_BLUE} * max(totalEmissiveRadiance.r, max(totalEmissiveRadiance.g, totalEmissiveRadiance.b)), uDeepBlue);`);
+      sh.uniforms.uDeepBlue = T.deepBlueU; sh.uniforms.uWax = T.toneU.wax;
+      sh.fragmentShader = 'uniform float uDeepBlue; uniform vec3 uWax;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  totalEmissiveRadiance = mix(totalEmissiveRadiance, uWax * max(totalEmissiveRadiance.r, max(totalEmissiveRadiance.g, totalEmissiveRadiance.b)), uDeepBlue);`);
     };
     m.customProgramCacheKey = () => 'deepEmissive';
   }
   function boil(m, blue) {
     m.onBeforeCompile = (sh) => {
-      sh.uniforms.uTime = T.lavaT;
+      sh.uniforms.uTime = T.lavaT; if (blue) { sh.uniforms.uHot = T.toneU.hot; sh.uniforms.uAdd = T.toneU.add; }
       sh.vertexShader = `varying vec3 vWP;
 ` + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
   vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
-      sh.fragmentShader = `uniform float uTime; varying vec3 vWP;
+      sh.fragmentShader = `uniform float uTime; varying vec3 vWP;${blue ? ' uniform vec3 uHot, uAdd;' : ''}
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 ` + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       {
@@ -657,8 +658,8 @@ float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32);
         float cr = sin(vWP.x * 1.1 + sin(vWP.z * 0.9 + uTime * 0.3) * 1.5) * sin(vWP.z * 1.3 - uTime * 0.2 + sin(vWP.x * 0.8) * 1.5) * 0.5 + 0.5;
         float crust = smoothstep(0.5, 0.9, cr);
         float a1 = min(acc, 1.0);
-        totalEmissiveRadiance *= swell * (1.0 - crust * 0.5) * (1.0 + a1 * 0.45) * mix(vec3(1.0), ${blue ? 'vec3(0.55, 0.8, 1.0)' : 'vec3(1.0, 0.5, 0.18)'}, a1);
-        totalEmissiveRadiance += ${blue ? 'vec3(a1 * 0.02, a1 * 0.1, a1 * 0.3)' : 'vec3(a1 * 0.3, a1 * 0.08, 0.0)'};
+        totalEmissiveRadiance *= swell * (1.0 - crust * 0.5) * (1.0 + a1 * 0.45) * mix(vec3(1.0), ${blue ? 'uHot' : 'vec3(1.0, 0.5, 0.18)'}, a1);
+        totalEmissiveRadiance += ${blue ? 'uAdd * a1' : 'vec3(a1 * 0.3, a1 * 0.08, 0.0)'};
       }`);
     };
     // (the two kinds share this function's text, which is what three.js keys its compiled programs by: without a key of its own, the

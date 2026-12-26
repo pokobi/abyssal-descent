@@ -2,7 +2,7 @@
 // The numbers of the wear of weapons, checked without a browser (some seconds): the page's own scripts in a bare node vm.
 //   js/durability.js: what a foe costs, whose weapon it is, what does not wear, half the damage at nothing left and all of it at 1%, the
 //     warnings said once, mending, what the workbench asks (by area), what a worn weapon sells for;
-//   js/chest.js + levelgen.js: how often each kind of chest, the weapon in it (how often, how worn, two a stretch, none mythic), the rest
+//   js/chest.js + levelgen.js: how often each kind of chest, the weapon in it (how often, how worn, none mythic), the rest
 //     of the chest as it was without it, as many numbers drawn from the area's seed as ever;
 //   js/hunt.js: the coins of the elite hunt.
 //   node tests/durability_check.js            (exit code 0 = all fine)
@@ -109,11 +109,11 @@ try {
       for (const t of [0, 1, 2]) { GM.run = { coins: 0, log: {} }; CH.enter(GM.area); const c = CH.fill(at(s % 50, t * 9, t)), L = arms(c); n[t] += L.length;
         for (const o of L) { const k = W.durOf(o), d = IV.def(o); all++; if (k <= 0) dead++; else lo = Math.min(lo, k); hi = Math.max(hi, k); if (d.rarity === 'mythic' || G.RARITY[d.rarity].tier < t) bad++; }
         if (t === 2 && G.RARITY[IV.def(c.items[0]).rarity].tier < 3) epic++; } }
-    check(near(n[0] / N, 0.12, 0.03) && near(n[1] / N, 0.35, 0.04) && n[2] === N, `a weapon in ${n.map((v) => (v / N * 100).toFixed(1) + '%').join(' / ')} of them`);
+    check(near(n[0] / N, 0.12, 0.03) && near(n[1] / N, 0.3, 0.04) && near(n[2] / N, 0.7, 0.04), `a weapon in ${n.map((v) => (v / N * 100).toFixed(1) + '%').join(' / ')} of them`);
     check(lo >= 0.01 && lo < 0.03 && hi <= 0.3 && hi > 0.28 && near(dead / all, 0.3, 0.03) && !bad && !epic, `worn (${(dead / all * 100).toFixed(1)}% of them broken, the others ${lo.toFixed(2)} to ${hi.toFixed(2)} left), none mythic, none under its chest's rarity; an ornate one starts with an epic`); }
   { let n = 0, m = 0; GM.seed = 5; GM.run = { log: {} }; for (let a = 1; a <= 7; a++) { GM.area = a; CH.enter(a); for (let i = 0; i < 25; i++) n += arms(CH.fill(at(i, a, 1))).length; }
     GM.area = 8; CH.enter(8); for (let i = 0; i < 40; i++) m += arms(CH.fill(at(i, 8, 0))).length;
-    check(n === 2 && m === 2 && arms(CH.fill(at(3, 99, 2))).length === 1, `two a stretch of seven areas (${n}, then ${m}), an ornate one's own apart`); }
+    check(n > 35 && n < 71 && m > 0, `no end to them in a stretch: ${n} in 175 fine ones, ${m} in 40 plain ones`); }
   { let same = true; const keep = CH.ARM, sig = (c) => c.items.filter((o) => !IV.isArm(o)).map((o) => o.type + o.id + (o.n || 1)).join(); GM.seed = 77; GM.area = 5;
     for (let i = 0; i < 120; i++) { GM.run = { log: {} }; const a = sig(CH.fill(at(i, 3, i % 3))); CH.ARM = [0, 0, 0]; GM.run = { log: {} }; const b = sig(CH.fill(at(i, 3, i % 3))); CH.ARM = keep; if (a !== b) same = false; }
     check(same, 'what else is in a chest is the same with the weapon and without'); }

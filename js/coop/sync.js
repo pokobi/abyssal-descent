@@ -110,7 +110,6 @@
     }
     // ---- a chest: what opening it brings to the one who opened it, the host deciding who that is; then its screen, held as any other
     const fill0 = GM.fillChest, spill0 = GM.spillChest;
-    G.Chest.cap = () => G.Chest.ARM_MAX * (K.live ? K.chestMul() : 1);
     const took = (src, id, to) => { for (const o of K.players.keys()) if (o && o !== to) K.send({ t: 'cs', id, d: snap(src.cont), a: GM.area }, o); };
     // (a guest: the host fills it)
     GM.fillChest = function (src) { if (K.live && K.role !== 'host' && cidOf(src)) src.cont = IV.container(1, 1, '', 'chest'); else fill0.call(GM, src); };

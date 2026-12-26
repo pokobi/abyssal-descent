@@ -142,7 +142,7 @@ const PORT = +process.env.COOP_PORT || 9871, OUT = process.env.OUT || '';
 
     // ---- 8. a chest ----
     r = await J(`const P = G.player, IV = G.Inv; DT.play(); P.bag.items = []; IV.changed(P.bag); for (const k in P.spec) P.spec[k].items = [];
-      const it = window.__it = { type: 'chest', tier: 2, icon: '💎', pos: P.pos.clone(), opened: true, openAnim: 1 }; it.pos.z -= 2; G.Chest.enter(G.game.area); it.cont = G.Chest.fill(it); const arm = it.cont.items.find((o) => IV.isArm(o)); window.__arm = arm; G.game.spillChest(it);
+      const it = window.__it = { type: 'chest', tier: 2, icon: '💎', pos: P.pos.clone(), opened: true, openAnim: 1 }; it.pos.z -= 2; G.Chest.enter(G.game.area); const sd = G.game.seed; let arm; for (let i = 0; i < 40 && !arm; i++) { G.game.seed = sd + i; it.cont = G.Chest.fill(it); arm = it.cont.items.find((o) => IV.isArm(o)); } G.game.seed = sd; window.__arm = arm; G.game.spillChest(it);
       return { inv: G.InvUI.isOpen(), mine: G.Chest.open() === it, n: it.cont.items.length, k: arm ? G.weapons.durOf(arm) : -1, first: G.RARITY[IV.def(it.cont.items[0]).rarity].tier };`);
     await p.frames(3); await shot('chest');
     check(r.inv && r.mine && r.k >= 0 && r.k <= 0.3 && r.first >= 3, `an ornate chest: its screen, a worn weapon in it, an epic or better on top (${JSON.stringify(r)})`);

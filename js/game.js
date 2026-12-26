@@ -1078,7 +1078,7 @@
     w.ver++; G.weapons.dirty = true; GM.capMag(w);
     if (!P.meleeMode && w === P.weapon) G.weapons.equip(true);
     if (w === P.melee) G.weapons.melee.rebuild();
-    G.ui.refreshWeapon();
+    G.ui.refreshWeapon(); G.Inv.noteAll(P);
   };
   // a gun bought comes into the hands wherever it stands by then (another may have been sold while the hand was on its way to the rack)
   GM._toHand = function (w) { const i = P.weapons.indexOf(w); if (i >= 0) G.weapons.switchTo(i); };
@@ -1104,7 +1104,7 @@
     for (const x of [from, to]) GM.capMag(x);
     if (!P.meleeMode && (from === P.weapon || to === P.weapon)) G.weapons.equip(true);
     if (from === P.melee || to === P.melee) G.weapons.melee.rebuild(); // (the element skin of the blade)
-    G.ui.refreshWeapon();
+    G.ui.refreshWeapon(); G.Inv.noteAll(P);
     return true;
   }
 
@@ -1280,6 +1280,7 @@
   GM.enterArea = function (n, kind) {
     if (G.Haul) G.Haul.settle(); // (what is still on its way to you is yours before the area's checkpoint is written: haul.js)
     if (G.Pawn) G.Pawn.back(); // (and what lies on the buyer's table, not sold, is back with you)
+    G.Inv.noteAll(P); // (a run gone on with, too: what an older version did not write down)
     if (G.AutoQ) G.AutoQ.onArea(); // (a graphics step picked for the machine is made here, behind the fade, before the world is built: autoq.js)
     if (G.RunClock) G.RunClock.enter(n, kind); // (the time of the area left behind; the new one's begins: runclock.js)
     if (G.Chest) G.Chest.enter(n); // (what has been used the most so far: its chests go by it, chest.js)
@@ -3151,7 +3152,7 @@
       if (o.kind === 'attachment') {
         const ok = G.weapons.gunsInOrder().concat(ob.slot === 'core' && P.melee ? [P.melee] : []).map((pw) => [pw, P.weapons.indexOf(pw)]).filter(([pw]) => G.attOk(ob, pw)); // (a 属性コア fits the melee weapon too)
         if (!ok.length) { P.attStash.push(ob.id); done(); G.ui.toastSmall('🔩 インベントリへ入れた'); return; }
-        const apply = (pw) => { const prev = pw.atts[ob.slot]; if (prev && G.attBase(prev) === ob.id) { GM.attOff(ob.id); done(); setTimeout(() => G.ui.toastSmall('🔩 インベントリへ入れた'), 400); return; } pw.atts[ob.slot] = ob.id; if (prev) GM.attOffNote(prev, 400); pw.ver++; G.weapons.dirty = true; if (pw === P.weapon) G.weapons.equip(true); if (pw === P.melee) G.weapons.melee.rebuild(); done(); };
+        const apply = (pw) => { const prev = pw.atts[ob.slot]; if (prev && G.attBase(prev) === ob.id) { GM.attOff(ob.id); done(); setTimeout(() => G.ui.toastSmall('🔩 インベントリへ入れた'), 400); return; } pw.atts[ob.slot] = ob.id; if (prev) GM.attOffNote(prev, 400); pw.ver++; G.weapons.dirty = true; if (pw === P.weapon) G.weapons.equip(true); if (pw === P.melee) G.weapons.melee.rebuild(); G.Inv.noteAll(P); done(); };
         if (ok.length === 1) return apply(ok[0][0]);
         return modal('装着する武器を選択', `${ob.icon} <b>${ob.name}</b>（${G.ATT_SLOTS[ob.slot].name}）`, ok.map(([pw]) => ({ icon: pw.def.icon, arm: pw, label: G.weapons.keyLabel(pw) + pw.def.name, sub: pw.atts[ob.slot] ? '交換：' + G.ATT_BY_ID[pw.atts[ob.slot]].name + '・外したアタッチメントはインベントリへ' : '空き枠', brief: pw.atts[ob.slot] ? G.ATT_BY_ID[pw.atts[ob.slot]].name + 'と入れ替え' : '空き枠', terms: pw.atts[ob.slot] ? '外したアタッチメントはインベントリへ' : '', onPick: () => apply(pw) })));
       }
@@ -3378,6 +3379,7 @@
   };
   function recordRun() {
     const R = G.save.data.records; let nr = false;
+    G.Inv.noteAll(P);
     if (G.RunClock) G.RunClock.end(GM.won ? 'clear' : P.dead || GM.state === 'dead' ? 'death' : 'quit'); // (the run's time, once: runclock.js)
     if (GM.run && GM.run.dev) return false; // debug runs leave no records
     if (GM.area > R.bestArea) { R.bestArea = GM.area; nr = true; }

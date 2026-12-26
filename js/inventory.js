@@ -389,7 +389,21 @@
   };
   IV.remove = function (c, it) { const i = c.items.indexOf(it); if (i >= 0) c.items.splice(i, 1); IV.changed(c); };
   IV.ver = 0;
-  IV.changed = function (c) { IV.ver++; if (G.player && (c === G.player.bag || c.kind === 'spec')) { G.ui && (G.ui._itemsDirty = true); if (G.ui && G.ui.refreshItems) G.ui.refreshItems(); } if (IV.onChange) IV.onChange(c); };
+  // What is yours is in the codex (and so on the hall's rack, armory.js), whichever way it came: all that is carried, worn and fitted is
+  // looked through whenever any of it changes, and what the codex has not got yet is written down (a part of the starting kit as the part
+  // it is: util.js mark). Before, each way in had to say so itself, and a part fitted at once, or a thing put in by hand, never was
+  IV.noteAll = function (P) {
+    const C = G.save && G.save.data && G.save.data.codex && G.save.data.codex.items; if (!C || !P) return 0;
+    let n = 0;
+    const one = (id) => { if (!id || id === 'fists' || id === G.BARE_MELEE || C[G.attBase(id)]) return; G.save.mark('items', id); n++; };
+    const arm = (id, atts) => { one(id); for (const k in atts || {}) one(atts[k]); };
+    for (const c of IV.pcs(P)) for (const o of c.items) arm(o.id, o.gun && o.gun.atts);
+    for (const k in P.equip || {}) if (P.equip[k]) one(P.equip[k].id);
+    for (const w of (P.weapons || []).concat(P.melee || [])) if (w) arm(w.id, w.atts);
+    for (const s of P.skills || []) if (s) one(s.id);
+    return n;
+  };
+  IV.changed = function (c) { IV.ver++; if (G.player && (c === G.player.bag || c.kind === 'spec')) { IV.noteAll(G.player); G.ui && (G.ui._itemsDirty = true); if (G.ui && G.ui.refreshItems) G.ui.refreshItems(); } if (IV.onChange) IV.onChange(c); };
   IV.count = function (c, type, id) { let n = 0; for (const o of c.items) if (o.type === type && o.id === id) n += o.n; return n; };
   IV.take = function (c, type, id, n) {
     n = n || 1;
@@ -544,7 +558,7 @@
       w.atts[a.slot] = it.id; w.ver++; G.weapons.dirty = true;
       if (!P.meleeMode && w === P.weapon) G.weapons.equip(true);
       if (w === P.melee && G.weapons.melee) G.weapons.melee.rebuild();
-      G.ui.refreshWeapon();
+      G.ui.refreshWeapon(); IV.noteAll(P);
     } else if (!G.game.moveAtt(it.id, 'stash', w)) return false;
     G.ui.toastSmall(`🔩 ${a.icon} ${a.name} を ${w.def.name} に装着した`);
     return true;

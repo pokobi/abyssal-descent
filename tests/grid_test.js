@@ -27,7 +27,8 @@ const OUT = process.env.OUT || '';
     await p.eval("G.save.data.settings.askTutorial = false; G.save.data.settings.volume = 0; G.sfx.setVolume(0); G.save.data.noPick = {}; G.game.startRun({ id: 'normal', lv: 0 }, 0); 1");
     await p.until('!!G.game.run && !!G.world', 30000);
     await p.running();
-    await p.eval("setInterval(() => { if (G.game.state === 'paused') { G.ui.clearScreen(); G.game.state = 'playing'; } G.enemies.clear(); G.player.hp = G.player.stats.maxHp; }, 30); G.game.state = 'playing'; 1");
+    // (the foes stand still and do no harm. Not taken away: wave after wave of them gone, the area is cleared, and its boon comes up over a screen looked at)
+    await p.eval("G.game.dev = { god: true, freeze: true, speed: 1 }; setInterval(() => { if (G.game.state === 'paused') { G.ui.clearScreen(); G.game.state = 'playing'; } G.player.hp = G.player.stats.maxHp; }, 30); G.game.state = 'playing'; 1");
     const ev = async (js) => JSON.parse(await p.eval(`JSON.stringify((() => { ${js} })())`));
 
     // ---- the plain box: as before
@@ -173,10 +174,12 @@ const OUT = process.env.OUT || '';
     check(box, 'relics go to the box by the gates and show in it');
     await p.eval('G.InvUI.close(); G.ui.clearScreen(); G.game.state = "playing"; G.Pawn.open(); 1'); await sleep(600); await shot(p, 'pawn');
     await p.eval('G.InvUI.close(); G.ui.clearScreen(); G.game.state = "playing"; 1');
-    await p.eval("G.Classes.select(() => {}, () => {}); 1"); await sleep(800);
+    // (up as a screen of the game's: in play, the pointer the closing bag asks for - refused, headless - comes back as a pause a moment later,
+    // and what puts the pause away above takes this screen with it)
+    await p.eval("G.game.state = 'modal'; G.Classes.select(() => {}, () => {}); 1"); await sleep(800);
     for (const cl of ['grenadier', 'blade']) { await p.eval(`(() => { const b = document.querySelector('.nc-list .nu-row[data-i="${cl}"]'); b && b.click(); return 1; })()`); await sleep(500); await shot(p, 'class_' + cl); }
     await p.until(`!!document.querySelector('.nc-detail .nc-bag svg rect')`, 6000).catch(() => {}); // (a busy machine: the screen's detail may come after the fixed waits above)
-    check(await p.eval(`!!document.querySelector('.nc-detail .nc-bag svg rect')`), 'the class screen shows the bag\'s shape');
+    check(await p.eval(`!!document.querySelector('.nc-detail .nc-bag svg rect')`), 'the class screen shows the bag\'s shape ' + await p.eval("JSON.stringify({ state: G.game.state, screen: (document.querySelector('#screens > .screen > *') || {}).id || '', cleared: !!G.game.areaCleared, foes: G.enemies.list.filter((e) => e.alive).length })"));
     await p.eval('G.ui.clearScreen(); G.game.state = "playing"; 1');
 
     check(!p.errs.length, 'no errors on the page' + (p.errs.length ? ': ' + p.errs.slice(0, 3).join(' | ') : ''));

@@ -92,19 +92,19 @@ const PORT = +process.env.COOP_PORT || 9894;
     await J("const P = G.player, IV = G.Inv; play(); P.bag.items = []; IV.put(P.bag, IV.make('item', G.ITEMS.find((i) => i.cat !== 'grenade' && IV.maxStack(IV.make('item', i.id, 1)) === 3).id, 3)); G.Pawn.open(); G.Pawn.lay({ it: P.bag.items[0], from: P.bag }, null, 1); IV.changed(P.bag); return 1;"); await p.frames(3); await sleep(300);
     const sHit = await J("const b = document.querySelector('#inv-ui [data-pw=sell]'); if (!b || b.disabled) return null; const r = b.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };");
     if (sHit) {
-      const c0 = await J("return [G.player.bag.items.reduce((n, o) => n + o.n, 0), G.game.run.coins];");
+      const c0 = await J("return [G.player.bag.items.concat(G.Pawn.laid()).reduce((n, o) => n + o.n, 0), G.game.run.coins];");
       await p.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: sHit.x, y: sHit.y, button: 'none' });
       await p.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: sHit.x, y: sHit.y, button: 'left', clickCount: 1 });
       await p.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: sHit.x, y: sHit.y, button: 'left', clickCount: 1 });
       await p.frames(2);
-      const c1 = await J("return [G.player.bag.items.reduce((n, o) => n + o.n, 0), G.game.run.coins];");
+      const c1 = await J("return [G.player.bag.items.concat(G.Pawn.laid()).reduce((n, o) => n + o.n, 0), G.game.run.coins];");
       check(c1[0] === c0[0] - 1 && c1[1] > c0[1], `the pawn counter: a press on a sale sells one (${JSON.stringify([c0, c1])})`);
     } else check(false, 'the pawn counter: a press on a sale sells one (no button to press)');
     await screen('the codex', "G.game.state = 'paused'; G.codex.open(() => G.ui.pause()); 1");
 
     // ---- a screen built again: no coming in again
     await p.eval("play(); G.game.state = 'paused'; G.ui.settings(() => G.ui.pause()); 1"); await p.frames(2);
-    const ag = await J("const s0 = document.querySelector('#screens > .screen'); const a0 = s0.classList.contains('again'); G.ui.settings(() => G.ui.pause()); const s = document.querySelector('#screens > .screen'), pn = s.querySelector('.panel'); return { a0, again: s.classList.contains('again'), anim: [s, pn].map((e) => e ? e.getAnimations().length : -1) };");
+    const ag = await J("const s0 = document.querySelector('#screens > .screen'); const a0 = s0.classList.contains('again'); G.ui.settings(() => G.ui.pause()); const s = document.querySelector('#screens > .screen'), pn = s.querySelector('.panel') || s.firstElementChild; return { a0, again: s.classList.contains('again'), anim: [s, pn].map((e) => e ? e.getAnimations().length : -1) };");
     check(!ag.a0 && ag.again && ag.anim.every((n) => n === 0), 'the same screen built again does not fade or pop in again ' + JSON.stringify(ag));
 
     // ---- a redraw during a press waits for it: the click arrives on the button pressed

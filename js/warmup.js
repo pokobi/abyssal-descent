@@ -710,6 +710,7 @@
       if (d.base) continue;
       if (d.fieldFoe) { list.push({ k: 'foe ' + d.id, ms: 120, of: d.fields || null, run: () => sample(E.buildModel(d, { scale: 1 }).group) }); continue; }
       if (seen.has(d.plan)) continue; seen.add(d.plan);
+      for (let i = 0, n = (E.bodyCuts && E.bodyCuts[d.plan]) || 0; i < n; i++) list.push({ k: 'cut ' + d.plan + ' ' + i, ms: 50, own: true, run: () => E.cutBody(d.plan, 40) });
       list.push({ k: 'body ' + d.plan, ms: 60, run: () => E.buildModel(d, { scale: 1 }) });
     }
     if (G.FoeBodyB) list.push(...G.FoeBodyB.jobs());   // (what the common variants wear and grow: foebody_b.js)

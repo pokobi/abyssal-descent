@@ -478,7 +478,7 @@
     if (MB) h = loot
       ? `<div class="iv-screen m loot">${INV_PANEL}<div class="iv-side iv-panel ${PL} iv-contp"><div class="iv-eqstrip" data-p="eq"></div><div class="iv-conthead" data-p="conth"></div><div class="iv-contbody" data-p="cont"></div><div class="iv-card" data-p="card"></div></div></div>`
       : `<div class="iv-screen m">${INV_PANEL}<div class="iv-side iv-panel ${PL}"><div class="iv-card" data-p="card"></div><div class="iv-eqstrip" data-p="arm"></div><div class="iv-weaprow" data-p="weap"></div><div class="iv-sks" data-p="skill"></div><div class="iv-mercw" data-p="merc"></div></div></div>`;
-    else h = `<div class="iv-screen${loot ? ' loot' : ''}"><div class="iv-card" data-p="card"></div>${loot ? '<div class="iv-contp"><div class="iv-conthead" data-p="conth"></div><div class="iv-contbody" data-p="cont"></div></div>' : ''}<div class="ib-sets" data-p="sets"></div><div class="ib-arm" data-p="arm"></div><div class="iv-bagbar" data-p="invh"></div><div class="iv-bagwrap" data-p="bag"></div><div class="iv-specs" data-p="specs"></div><div class="iv-weaprow" data-p="weap"></div><div class="iv-sks" data-p="skill"></div><div class="ib-under" data-p="under"></div></div>`;
+    else h = `<div class="iv-screen${loot ? ' loot' : ''}"><div class="iv-card" data-p="card"></div>${loot ? '<div class="iv-contp" data-p="contp"><div class="iv-conthead" data-p="conth"></div><div class="iv-contbody" data-p="cont"></div></div>' : ''}<div class="ib-sets" data-p="sets"></div><div class="ib-arm" data-p="arm"></div><div class="iv-bagbar" data-p="invh"></div><div class="iv-bagwrap" data-p="bag"></div><div class="iv-specs" data-p="specs"></div><div class="iv-weaprow" data-p="weap"></div><div class="iv-sks" data-p="skill"></div><div class="ib-under" data-p="under"></div></div>`;
     t.innerHTML = h;
     const s = t.content.firstElementChild; s._sec = {};
     s.querySelectorAll('[data-p]').forEach((n) => { s._sec[n.dataset.p] = n; n.removeAttribute('data-p'); });
@@ -665,7 +665,7 @@
     return typeof v === 'number' && v >= 0 ? Math.min(1, v) : null;
   };
   const brokenOf = (o) => !!o && (o.type === 'armor' ? !!o.broken : !!(G.weapons.broken && G.weapons.broken(o)));
-  const pcWear = (w) => { const f = wearOf(w); return f == null ? '' : `<span class="ib-wpc${f <= 0.2 ? ' lo' : f <= 0.5 ? ' mid' : ''}">耐久<b>${G.weapons.durInfo(w).pct}%</b></span>`; };
+  const pcWear = (w) => { const f = wearOf(w); return f == null ? '' : `<span class="ib-wpc${f <= 0.2 ? ' lo' : f <= 0.5 ? ' mid' : ''}"><label>耐久</label><b>${G.weapons.durInfo(w).pct}%</b></span>`; };
   function pcDur(o, cls) { const f = wearOf(o); return f == null ? '' : `<i class="iv-dur${cls ? ' ' + cls : ''}${f >= 0.995 ? ' ib-full' : f <= 0.5 ? ' ib-low' : ''}" style="--f:${f.toFixed(3)};--dc:${f > 0.5 ? '#F4EFE4' : f > 0.2 ? '#E9B45C' : '#DB2A40'}"></i>`; }
   // the armour to put on, of what lies in the bag and in the open box (autowear.js IV.recs, where there is one): a gold star on it. Read once a render
   let recNow = null;
@@ -676,14 +676,20 @@
 
   function pcLayout(loot, C) {
     const W = innerWidth, H = innerHeight, u = Math.max(0.5, Math.min(2, Math.min(W / 1920, H / 1080))), B = P.bag, fl = (n) => Math.floor(n + 1e-6);
-    const cs = Math.max(20, fl(Math.min(64 * u, 896 * u / B.cols, 406 * u / B.rows)));
+    // (across: the armour, the bag; with something searched they stand further left, closer, and it has the right side, where the skills were)
+    const X = loot ? { ax: 316, aw: 136, bx: 468, bw: 812, pc: 58, wg: 286, ww: 240, as: 48 } : { ax: 580, aw: 152, bx: 752, bw: 896, pc: 64, wg: 320, ww: 256, as: 51 };
+    const cs = Math.max(20, fl(Math.min(X.pc * u, X.bw * u / B.cols, 396 * u / B.rows)));
     const cells = IV.SPEC.reduce((n, S) => n + P.spec[S.id].cols, 0);
-    const ly = { u, ox: Math.max(0, Math.round((W - 1920 * u) / 2)), oy: Math.max(0, Math.round((H - 1080 * u) / 2)), cs, pcs: fl(64 * u), ccs: cs, cvh: 0,
-      up: Math.max(0, Math.round(384 - B.rows * cs / u)), gap: Math.max(0, (896 - 64 * cells) / (IV.SPEC.length - 1)) };
+    const ly = Object.assign(X, { u, ox: Math.max(0, Math.round((W - 1920 * u) / 2)), oy: Math.max(0, Math.round((H - 1080 * u) / 2)), cs, pcs: fl(X.pc * u), ccs: cs, cvh: 0,
+      up: 0, us: 0, gap: Math.max(0, (X.bw - X.pc * cells) / (IV.SPEC.length - 1)), as: fl(X.as * u), ct: 0 });
+    // (what a low bag leaves: under 56 of it is too little for the weapons' numbers, and it is shared out between the rows)
+    { const f = Math.max(0, Math.round(384 - B.rows * cs / u)); ly.us = f < 56 ? Math.round(f * 2 / 3) : f; ly.up = f < 56 ? Math.round(f / 3) : f; }
     if (loot) {
       const tall = C.rows > VIEW_ROWS;
-      ly.ccs = Math.max(14, fl(Math.min(64 * u, (456 * u - (tall ? SBW : 0)) / C.cols, 342 * u / Math.min(C.rows, VIEW_ROWS))));
+      ly.ccs = Math.max(14, fl(Math.min(X.pc * u, (464 * u - (tall ? SBW : 0)) / C.cols, 348 * u / Math.min(C.rows, VIEW_ROWS))));
       if (tall) ly.cvh = VIEW_ROWS * ly.ccs;
+      // (what is searched stands in a frame of three rows at the least; the words of what is looked at come under it)
+      ly.ch = Math.max(174, Math.ceil(Math.min(C.rows, VIEW_ROWS) * ly.ccs / u)); ly.ct = 184 + ly.ch + 44;
     }
     return ly;
   }
@@ -792,12 +798,14 @@
   // ---------------- the armour ----------------
   const matTag = (m) => `<span class="iv-mt" style="--mc:${G.ARMOR_MAT_BY_ID[m].col}">${G.ARMOR_MAT_BY_ID[m].name}</span>`;
   function pcArmor() {
+    const worn = G.ArmorSet ? G.ArmorSet.counts(P.equip) : {};
     return '<div class="ib-hd">防具</div>' + SLOT_ORDER.map((k, i) => {
       const S = G.ARMOR_SLOT_BY_ID[k], it = P.equip[k], d = it && IV.def(it), top = `style="--i:${i}"`;
-      if (!it) return `<div class="iv-eq ${k}" data-eq="${k}" ${top}><i class="ib-f1"></i><span class="iv-ghosticon">${BC.icon(S.icon, 'm')}</span><span class="ib-cn iv-eqe">空き</span></div>`;
-      const lk = IV.locked(P, k);
-      return `<div class="iv-eq ${k} on" data-eq="${k}"${it.broken ? '' : ` data-mat="${d.mat}"`} ${top}><i class="ib-f1"></i><div class="iv-it ib-it ${BC.rar(d.rarity)} t-armor${it.broken ? ' iv-broken' : ''}" data-uid="${it.uid}" data-where="eq:${k}" style="left:0;top:0;width:${PCS - 3}px;height:${PCS - 3}px">${LAMP}<i class="ib-ic" style="inset:${inset(PCS / 64, [6, 7, 7])}">${BC.icon(d.icon)}</i><span class="iv-nm">${U.esc(d.name)}</span>${pcDur(it)}${it.broken ? '<b class="iv-brk">破損</b>' : ''}</div>`
-        + `<b class="iv-def ib-n22">${d.def}</b>${matTag(d.mat)}<span class="ib-cn">${U.esc(d.name)}</span>${UIV.viewOnly && !lk ? '' : `<button class="iv-lk${lk ? ' on' : ''}" data-lk="${k}" title="${lk ? '自動で替えない' : '自動で替えてよい'}">${lk ? SV.lock : SV.unlock}</button>`}</div>`;
+      if (!it) return `<div class="iv-eq ${k}" data-eq="${k}" ${top}><i class="ib-f1"></i><span class="iv-ghosticon">${BC.icon(S.icon, 'm')}</span><div class="ib-cap"><span class="ib-cn iv-eqe">空き</span></div></div>`;
+      // (one piece, one plate: its picture, its material with how many of that set are worn, its defence, its name)
+      const lk = IV.locked(P, k), n = it.broken ? 0 : worn[d.mat] || 0, lit = n >= 4 ? 4 : n >= 2 ? 2 : 0;
+      return `<div class="iv-eq ${k} on" data-eq="${k}"${it.broken ? '' : ` data-mat="${d.mat}"`} ${top}><i class="ib-f1"></i><div class="iv-it ib-it ${BC.rar(d.rarity)} t-armor${it.broken ? ' iv-broken' : ''}" data-uid="${it.uid}" data-where="eq:${k}">${LAMP}<i class="ib-ic">${BC.icon(d.icon)}</i>${it.ench && it.ench.length ? `<span class="iv-tl"><i class="iv-ench">${'<u></u>'.repeat(it.ench.length)}</i></span>` : ''}<span class="iv-nm">${U.esc(d.name)}</span>${pcDur(it)}${it.broken ? '<b class="iv-brk">破損</b>' : ''}</div>`
+        + `<div class="ib-cap"><p>${matTag(d.mat)}<span class="ib-pips">${[1, 2, 3, 4].map((q) => `<u class="${q > n ? '' : q <= lit ? 'on lit' : 'on'}"></u>`).join('')}</span><b class="iv-def">${SV.shield}${d.def}</b></p><span class="ib-cn">${U.esc(d.name)}</span></div>${UIV.viewOnly && !lk ? '' : `<button class="iv-lk${lk ? ' on' : ''}" data-lk="${k}" title="${lk ? '自動で替えない' : '自動で替えてよい'}">${lk ? SV.lock : SV.unlock}</button>`}</div>`;
     }).join('');
   }
 
@@ -811,7 +819,7 @@
     let x = 0;
     return IV.SPEC.map((S) => {
       const c = P.spec[S.id], left = x, g = S.id === 'h' ? `<div style="position:relative;width:${c.cols * PCS}px">${pcGrid(Object.assign({}, c, { mask: null }), 'spec:h', PCS)}${pcKit()}</div>` : pcGrid(c, 'spec:' + S.id, PCS);
-      x += 64 * c.cols + LY.gap;
+      x += LY.pc * c.cols + LY.gap;
       return `<div class="iv-spec" data-spec="${S.id}" style="left:calc(${left} * var(--u))"><div class="iv-sph"><span>${S.name}</span><kbd class="ib-key">${U.esc(keyTag(S.key))}</kbd></div>${g}</div>`;
     }).join('');
   }
@@ -835,16 +843,17 @@
   // (the numbers under the name: only where the bag is low enough to leave the weapons the height for them)
   function pcWNums(list, keys) { return `<div class="ib-wn">${keys.map((k) => list.find((f) => f.k === k)).filter(Boolean).map((f) => `<span><label>${f.k === 'heavy' ? '重撃' : f.lab}</label><b>${f.txt}<small>${f.unit}</small></b></span>`).join('')}</div>`; }
   function pcWeapons() {
-    const W = G.weapons, SU = G.StatusUI, guns = W.gunSlots(), b = BV(), D = LY.up, box = (o) => Object.assign({ view: 'side', ax: 0, ay: 1 }, o), ph = Math.min(150, 74 + D - (D >= 84 ? 84 : D >= 56 ? 56 : 0));
+    const W = G.weapons, SU = G.StatusUI, guns = W.gunSlots(), b = BV(), D = LY.up, box = (o) => Object.assign({ view: 'side', ax: 0, ay: 1 }, o), ph = Math.min(150, 66 + D - (D >= 84 ? 84 : D >= 56 ? 56 : 0)), none = `<div class="iv-ats ib-nil">${'<i></i>'.repeat(9)}</div>`;
     const slot = (i, act, w, melee) => {
       const attr = `${melee ? 'data-melee="1"' : `data-wslot="${i}"`} style="--i:${i}"`, now = melee ? P.meleeMode : w === P.weapon && !P.meleeMode, kb = `<kbd class="ib-key${w && now ? ' on' : ''}">${U.esc(keyTag(act))}</kbd>`;
-      if (!w) return `<div class="iv-wbox empty" ${attr}><div class="iv-wh">${kb}<span class="wnm"><b>空き</b></span></div>${LAMP}<i class="ib-line"></i></div>`;
-      const d = w.def, bare = melee && d.id === (G.BARE_MELEE || 'fists'), where = melee ? 'w:m' : 'w:' + i, wd = melee ? 100 : 200;
-      const pic = bare ? '' : (b && b.gunHTML(box({ kind: melee ? 'melee' : 'gun', id: d.id, atts: w.atts, rar: d.rarity, w: wd * SC, h: (melee ? 96 : ph) * SC }))) || `<i class="ib-ic">${BC.icon(d.icon)}</i>`;
-      const sl = bare ? [] : melee ? ['core'] : Object.keys(G.ATT_SLOTS), n = sl.filter((s) => w.atts && w.atts[s] && G.ATT_BY_ID[w.atts[s]]).length;
-      const nums = bare || D < 56 ? '' : melee ? pcWNums(SU.meleeFacts(w).list, ['dmg', 'heavy', 'swing', 'reach']) : pcWNums(SU.gunFacts(w).list, D >= 84 ? ['dmg', 'rpm', 'mag', 'hot', 'reload', 'lock', 'range', 'speed', 'crit'] : ['dmg', 'rpm', 'mag', 'hot', 'reload', 'lock']);
+      if (!w) return `<div class="iv-wbox empty" ${attr}><div class="iv-wh">${kb}<span class="wnm"><b>空き</b></span></div>${LAMP}<i class="ib-line"></i>${none}</div>`;
+      const d = w.def, bare = melee && d.id === (G.BARE_MELEE || 'fists'), where = melee ? 'w:m' : 'w:' + i, wd = melee ? 100 : Math.min(200, LY.ww - 56);
+      const pic = bare ? '' : (b && b.gunHTML(box({ kind: melee ? 'melee' : 'gun', id: d.id, atts: w.atts, rar: d.rarity, w: wd * SC, h: (melee ? Math.min(110, 70 + D) : ph) * SC }))) || `<i class="ib-ic">${BC.icon(d.icon)}</i>`;
+      const sl = bare ? [] : melee ? ['core'] : Object.keys(G.ATT_SLOTS);
+      // (a melee weapon has one place only: its numbers stand beside it)
+      const nums = bare ? '' : melee ? pcWNums(SU.meleeFacts(w).list, ['dmg', 'heavy', 'swing', 'reach']) : D < 56 ? '' : pcWNums(SU.gunFacts(w).list, D >= 84 ? ['dmg', 'rpm', 'mag', 'hot', 'reload', 'lock', 'range', 'speed', 'crit'] : ['dmg', 'rpm', 'mag', 'hot', 'reload', 'lock']);
       return `<div class="iv-wbox ${BC.rar(d.rarity)}${melee ? ' mel' : ''}${now ? ' ib-now' : ''}" ${attr}>${LAMP}<i class="ib-line"></i><div class="iv-wh">${kb}<span class="wnm"><b>${U.esc(d.name)}</b>${elIcon(w)}</span></div>${nums}<div class="ib-wart">${pic}</div>`
-        + `<span class="wdps"><b>${Math.round(melee ? W.meleeDps(w) : W.gunDps(w))}</b><small>DPS</small></span>${pcDur(w, 'ib-wdur')}${pcWear(w)}${brokenOf(w) ? '<b class="iv-brk">破損</b>' : ''}<div class="iv-ats${n || melee ? '' : ' ib-no'}">${sl.map((s) => pcSocket(w, melee ? 'm' : i, s)).join('')}</div></div>`;
+        + `<span class="wdps"><b>${Math.round(melee ? W.meleeDps(w) : W.gunDps(w))}</b><small>DPS</small></span>${pcDur(w, 'ib-wdur')}${pcWear(w)}${brokenOf(w) ? '<b class="iv-brk">破損</b>' : ''}${bare ? '' : `<div class="iv-ats">${sl.map((s) => pcSocket(w, melee ? 'm' : i, s)).join('')}</div>`}</div>`;
     };
     return slot(0, 'w1', guns[0]) + slot(1, 'w2', guns[1]) + slot(2, 'w3', P.melee, true);
   }
@@ -926,10 +935,10 @@
   const backB = () => `<button class="ib-btn" id="iv-peekback">↩ 選択画面に戻る</button>`;
   const opsList = () => [['つかむ', '移動・入れ替え'], ['R', 'つかんだまま回転'], ['クリック', '選択'], ['ダブルクリック', '装備・使う・取る'], ['Shift+なぞる', 'まとめて移す'], ['右クリック', 'メニュー'], noDrop() ? null : ['右クリック長押し', '武器を捨てる'], noDrop() ? null : ['枠の外へつかむ', '捨てる'],
     ['1〜4', '絞り込み'], tabKey(-1) ? [tabKey(-1) + (tabKey(1) !== tabKey(-1) ? '・' + tabKey(1) : ''), 'タブの切り替え'] : null, [`${keyTag('status')}・Esc`, '閉じる']].filter(Boolean);
-  const contRar = (C) => (C.kind !== 'chest' ? 'common' : C.cols >= 8 ? 'legendary' : C.cols >= 6 ? 'epic' : C.cols >= 5 ? 'rare' : 'common'); // (a chest by its kind, as its cells tell)
+  const contRar = (C) => (C.kind !== 'chest' ? 'common' : C.cols >= 8 ? 'mythic' : C.cols >= 6 ? 'legendary' : C.cols >= 5 ? 'rare' : 'common'); // (a chest by its kind, as its cells tell: the colours its name has before it is opened, game.js)
   function pcContHead(C) {
-    const nm = C.kind === 'corpse' ? C.name + 'の亡骸' : C.name, chest = isChest(), rar = contRar(C), none = !C.items.some((it) => !(chest && IV.noPick(it)));
-    return `<i class="ib-cl ${BC.rar(rar)}" style="height:${LY.cvh || C.rows * CCS}px"></i><b class="${[...String(nm)].length > 9 ? 'ib-m22' : 'ib-m30'}">${U.esc(nm)}${C.items.length ? `<small>${C.items.length}</small>` : ''}</b>${UIV.viewOnly ? '' : `<button class="iv-all" id="iv-all"${none ? ' disabled' : ''}>${chest ? `<kbd class="ib-key">${U.esc(keyTag('interact'))}</kbd>` : ''}全て取る</button>`}`;
+    const nm = C.kind === 'corpse' ? C.name + 'の亡骸' : C.name, chest = isChest(), none = !C.items.some((it) => !(chest && IV.noPick(it)));
+    return `<b class="ib-m22">${U.esc(nm)}</b>${C.items.length ? `<small>${C.items.length}</small>` : ''}<span class="ib-gap"></span>${UIV.viewOnly ? '' : `<button class="iv-all" id="iv-all"${none ? ' disabled' : ''}>${chest ? `<kbd class="ib-key">${U.esc(keyTag('interact'))}</kbd>` : ''}全て取る</button>`}`;
   }
 
   // ---------------- the left: what is pointed at, chosen or held ----------------
@@ -1084,7 +1093,8 @@
       document.body.classList.add(ghosting && !shown ? 'inv-ghost' : 'inv-open');
       document.body.classList.toggle('inv-loot', loot); document.body.classList.toggle('inv-view', UIV.viewOnly);
     }
-    const V = { '--u': ly.u.toFixed(4) + 'px', '--ox': ly.ox + 'px', '--oy': ly.oy + 'px', '--cs': CS + 'px', '--pcs': PCS + 'px', '--ccs': CCS + 'px', '--up': String(ly.up) };
+    const V = { '--u': ly.u.toFixed(4) + 'px', '--ox': ly.ox + 'px', '--oy': ly.oy + 'px', '--cs': CS + 'px', '--pcs': PCS + 'px', '--ccs': CCS + 'px', '--up': String(ly.up), '--us': String(ly.us), '--ax': String(ly.ax), '--aw': String(ly.aw), '--bx': String(ly.bx), '--bw': String(ly.bw), '--wg': String(ly.wg), '--ww': String(ly.ww), '--as': ly.as + 'px' };
+    if (loot) { V['--ch'] = String(ly.ch); V['--ct'] = String(ly.ct); }
     for (const k in V) if (root.style.getPropertyValue(k) !== V[k]) root.style.setProperty(k, V[k]);
     setAttr(root, 'data-tab', TAB); root.classList.toggle('ib-flat', !(G.Post && G.Post.softOk)); root.classList.toggle('ib-loot', loot); root.classList.toggle('ib-view', UIV.viewOnly);
     AC = attCtx(); recNow = pcRecs();
@@ -1097,7 +1107,7 @@
       setAttr(s, 'data-kf', KF);
       patch(sec.arm, pcArmor()); patch(sec.sets, pcSets()); patch(sec.invh, pcFilter()); patch(sec.bag, pcGrid(P.bag, 'bag', CS)); patch(sec.specs, pcSpecs()); patch(sec.weap, pcWeapons()); patch(sec.skill, pcSkills()); patch(sec.under, pcUnder());
       if (loot) {
-        const cr = BC.rar(contRar(C)); if (sec.cont._cr !== cr) { if (sec.cont._cr) sec.cont.classList.remove(sec.cont._cr); sec.cont.classList.add(cr); sec.cont._cr = cr; }
+        setAttr(sec.contp, 'class', `iv-contp ${BC.rar(contRar(C))}${C.kind === 'chest' ? ' ib-chest' : ''}`);
         patch(sec.conth, pcContHead(C)); patch(sec.cont, pcGrid(C, 'cont', CCS)); contFrame(sec.cont, C, ly.cvh);
       }
       if (TAB !== 'inv' && !bgRender) pcStat();
@@ -1648,7 +1658,7 @@
     const el = a && root.querySelector(armSel(a)); if (!el) return;
     const o = a.it || a.w; if (!G.Dur.wears(o)) return;
     const k = G.weapons.durOf(o), to = G.Dur.kitTo(a, kit), pct = (x) => G.weapons.durInfo({ dur: x }).pct + '%';
-    const note = document.createElement('b'); note.className = 'iv-kitnote' + (k < 1 ? '' : ' no'); note.textContent = k < 1 ? `${pct(k)}→${pct(to)}` : '耐久最大';
+    const note = document.createElement('b'); note.className = 'iv-kitnote' + (k < 1 ? '' : ' no'); note.textContent = isPC() && !a.it ? (k < 1 ? `${pct(k)}\n→${pct(to)}` : '耐久\n最大') : k < 1 ? `${pct(k)}→${pct(to)}` : '耐久最大';
     el.appendChild(note);
     const bar = el.querySelector('.iv-dur'); if (bar && k < 1) { bar.classList.add('iv-mend'); bar.style.setProperty('--pf', to.toFixed(3)); }
   }
@@ -1915,7 +1925,7 @@
     if (f.eq) opts.push(lockOpt(f.eq));
     if (IV.openCont && !f.eq) opts.push([isMine(f.from) ? '📤 箱へ移す' : '📥 インベントリへ', () => quickMove(f)]);
     if (IV.stacks(it) && it.n > 1 && !f.eq) opts.push(['✂️ 半分に分ける', () => { const k = Math.floor(it.n / 2); if (!k) { G.sfx.ui('deny'); render(); return; } const part = IV.make(it.type, it.id, k); const s = IV.findSpot(f.from, part); if (!s) { G.sfx.ui('deny'); return; } it.n -= k; Object.assign(part, s); f.from.items.push(part); IV.changed(f.from); render(); }]);
-    if (!f.eq) opts.push(['↻ 回転', () => { const nr = !it.rot; if (IV.fitsAt(f.from, it, it.x, it.y, nr, it)) { it.rot = nr; IV.changed(f.from); render(); } else G.sfx.ui('deny'); }]);
+    if (!f.eq) opts.push(['🔄 回転', () => { const nr = !it.rot; if (IV.fitsAt(f.from, it, it.x, it.y, nr, it)) { it.rot = nr; IV.changed(f.from); render(); } else G.sfx.ui('deny'); }]);
     if (!noDrop()) opts.push(['🗑️ 捨てる', () => discard(f)]);
     // (shown to the others: the ping's mark with this thing's name over where you stand - a hook, filled where the pings are made)
     if (UIV.onShow && (isMine(f.from) || f.eq)) opts.push(['📣 仲間に見せる', () => UIV.onShow(it)]);

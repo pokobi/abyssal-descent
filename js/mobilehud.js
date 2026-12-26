@@ -143,7 +143,7 @@
     { const air = !P.grounded && !P.climbing && !P.swimming, lock = !!(G.ui.pileEl && G.ui.pileEl.classList.contains('locked')), t = air && !P.pileFree ? P.pileCd || 0 : 0;
       sign(B.crouch, air ? 'pile' : P.sprinting ? 'slide' : 'crouch'); txt(B.crouch.t, secs(t)); cls(B.crouch.el, 'cd', air && (t > 0 || lock)); cls(B.crouch.el, 'lit2', !!P.pileState || !!P.crouching); }
     { const cd = P.grappleCd || 0; txt(B.hook.t, secs(cd)); cls(B.hook.el, 'cd', cd > 0); cls(B.hook.el, 'can', cd <= 0 && !!G.ui._grOk); cls(B.hook.el, 'on', P.grapple && P.grapple.state === 'attached'); }
-    { const id = P.grenadeSel, n = G.abilities.grenHave(id), it = G.ITEM_BY_ID[id]; pic(B.nade.pc, it ? it.icon : ''); txt(B.nade.c, n === Infinity ? '∞' : n || ''); cls(B.nade.el, 'one', G.abilities.grenOwned().length < 2); cls(B.nade.el, 'hold', gr); }
+    { const id = P.grenadeSel, n = G.abilities.grenHave(id), it = G.ITEM_BY_ID[id]; pic(B.nade.pc, it ? it.icon : ''); txt(B.nade.c, n === Infinity ? '∞' : n || ''); cls(B.nade.el, 'one', G.abilities.grenOwned().length < 2); cls(B.nade.el, 'hold', gr); cls(B.nade.el, 'noitem', !G.abilities.grenAny()); }
     if (MH.endSlot >= 0) {
       const sk = P.skills[MH.endSlot], left = sk && SCr() ? SCr().left(sk) : null;
       if (sk) { pic(B.end.pc, sk.def.icon); txt(B.end.c, left ? left.n : ''); att(B.end.pr, 'stroke-dasharray', ((left ? U.clamp(left.t, 0, 1) : 1) * 100).toFixed(0) + ' 200'); }

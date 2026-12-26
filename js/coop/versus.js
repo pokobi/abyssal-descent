@@ -272,9 +272,10 @@
     }
     // the clocks put on by ms: nothing went on meanwhile
     function wait(ms) { if (H.end) H.end += ms; if (S.end) S.end += ms; goT += ms; H.f0 += ms; S.t0 += ms; for (const [id, t] of H.downs) H.downs.set(id, t + ms); }
+    // (none is thrown in a match, abilities.js itemOff: they are what a grenade launcher fires, one with nothing for it given some)
     function throwables() {
       const have = Object.keys(IV.counts(P, true));
-      if (!have.length) { const it = IV.make('item', 'g_frag', 1); it.n = IV.maxStack(it); IV.stow(P, it); P.grenadeSel = 'g_frag'; }
+      if (!have.length && P.weapons.some((w) => w && w.def.arch === 'gl')) { const it = IV.make('item', 'g_frag', 1); it.n = IV.maxStack(it); IV.stow(P, it); P.grenadeSel = 'g_frag'; }
       for (const c of IV.pcs(P)) { let t = false; for (const o of c.items) if (o.type === 'item' && have.includes(o.id) && o.n < IV.maxStack(o)) { o.n = IV.maxStack(o); t = true; } if (t) IV.changed(c); }
     }
     function refit() {

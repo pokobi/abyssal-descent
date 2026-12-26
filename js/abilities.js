@@ -1380,6 +1380,15 @@
     if (A.grenInf(id)) return;
     if (!(P.has('g_refund') && Math.random() < 0.3)) P.takeItem(id);
   };
+  // ---- between players (the match after a run, GM.bout) nothing carried is used: not the flask, the kit, what is drunk or set down, what
+  // mends or raises a thing, nor what is thrown - but the 擲弾兵's endless grenades, which are that class's own. A grenade launcher fires
+  // what is carried as ever. itemOff: is it so now (id: of this throwable)? itemNo: the same, and it is said ----
+  A.itemOff = (id) => !!G.game.bout && !(id && A.grenInf(id));
+  A.itemNo = function (id) { if (!A.itemOff(id)) return false; G.ui.toastSmall('対戦中は使えない'); G.sfx.ui('deny'); return true; };
+  // the throwable a readied throw takes: the chosen kind, else the first that may be thrown; null: none
+  A.grenThrow = function () { const ok = (id) => A.grenHave(id) > 0 && !A.itemOff(id); return ok(P.grenadeSel) ? P.grenadeSel : A.grenOwned().find(ok) || null; };
+  // is a kind of throwable worth choosing (a match: to throw the endless one, or for the launcher)?
+  A.grenAny = () => !A.itemOff() || A.grenInf('g_frag') || (P.weapons || []).some((w) => w && w.def && w.def.arch === 'gl');
   // the chosen kind, or (none of it left) the first one there is, the way the readied throw picks (GrenHold.toggle); null: nothing
   A.grenPick = function () {
     if (A.grenHave(P.grenadeSel) > 0) return P.grenadeSel;
@@ -1469,11 +1478,11 @@
   A.press = null;
   A.wheelOpen = () => !!(A.press && A.press.wheel);
   A.updateItemKeys = function (dt) {
-    if (I.hit('cycleGrenade')) A.cycleGrenade();
+    if (I.hit('cycleGrenade') && (A.grenAny() || !A.itemNo())) A.cycleGrenade();
     // (the flask's key, js/flask.js: a tap uses the one chosen of the flask and the kit; held, the wheel of the two - only while a kit is
     // carried: with none, the tap drinks at once, as the key always did)
-    if (I.hit('flask') && !A.press && G.Flask) { if (G.Brew.list().length > 1) A.press = { act: 'flask', slot: 'heal', t: 0 }; else G.Flask.use(); }
-    if (!A.press) for (const [act, slot] of SLOTKEYS) if (I.hit(act)) { A.press = { act, slot, t: 0 }; break; }
+    if (I.hit('flask') && !A.press && G.Flask && !A.itemNo()) { if (G.Brew.list().length > 1) A.press = { act: 'flask', slot: 'heal', t: 0 }; else G.Flask.use(); }
+    if (!A.press) for (const [act, slot] of SLOTKEYS) if (I.hit(act)) { if (!(slot === 'g' && A.grenAny()) && A.itemNo()) break; A.press = { act, slot, t: 0 }; break; }
     const pr = A.press; if (!pr) return;
     if (I.down(pr.act)) {
       pr.t += dt;
@@ -1493,7 +1502,7 @@
     } else if (pr.slot === 'heal') G.Flask.useChosen();
     else if (pr.slot === 'g') {
       // readying a throwable takes the hands: what else had them is put down (player.js stopActions); the key again puts it away
-      if (!G.GrenHold.active() && A.grenOwned().length > 0) { if (P.handsBlocked()) { A.press = null; return; } P.beginHands('grenade'); }
+      if (!G.GrenHold.active() && A.grenThrow()) { if (P.handsBlocked()) { A.press = null; return; } P.beginHands('grenade'); }
       G.GrenHold.toggle();
     }
     else A.useSlot(pr.slot);
@@ -1508,14 +1517,14 @@
   // ---------------- use all: every one of a kind queued, used one after another (each with its own motion) ----------------
   A.useQueue = null; // { id, left }
   A.queueUse = function (id, n) {
-    const it = G.ITEM_BY_ID[id]; if (!it || n < 1) return;
+    const it = G.ITEM_BY_ID[id]; if (!it || n < 1 || A.itemNo()) return;
     A.useQueue = { id, left: n };
     G.ui.toastSmall(`${it.icon} ${it.name} を${n}個まとめて使う — 撃つ・ほかの消耗品で中止`);
   };
   A.cancelUseQueue = function (why) { if (!A.useQueue) return; A.useQueue = null; if (why) G.ui.toastSmall(why); };
   A.tickUseQueue = function () {
     const q = A.useQueue; if (!q) return;
-    if (P.dead || !G.game.run) { A.useQueue = null; return; }
+    if (P.dead || !G.game.run || A.itemOff()) { A.useQueue = null; return; }
     if (I.mpressed[0] && G.game.state === 'playing') { A.cancelUseQueue('🍶 まとめて使うのを中止した'); return; }
     if (G.ItemAnim.busy() || G.game.state !== 'playing') return;
     const have = P.itemCount(q.id);
@@ -1569,6 +1578,7 @@
   // ---------------- utility items ----------------
   A.useItemId = function (id, fromQueue) {
     if (P.duelLock) { G.sfx.ui('deny'); return; } // sealed in a duel (duel.js)
+    if (A.itemNo()) return;
     if (!fromQueue && A.useQueue) A.useQueue = null; // using anything by hand ends a queue
     const it = G.ITEM_BY_ID[id], d = it.data;
     if (d.revive) { G.ui.toastSmall('🧚 所持しているだけで効果を発揮'); return; }

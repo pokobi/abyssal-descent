@@ -274,7 +274,7 @@
   // id, when(), show(): what G.Prompt.show takes; now: comes in place of another that is up; stop: the world stands (G.Prompt.stop)
   const FIGHT = [
     { id: 'f_tele', now: true, when: () => !!teleNow(), show: () => { const t = teleNow() || { x: P().pos.x, y: P().pos.y, z: P().pos.z, r: 2 }, c = { x: t.x, z: t.z, r: t.r }; return { text: '赤い円の外へ', sec: 2.6, done: () => Math.hypot(P().pos.x - c.x, P().pos.z - c.z) > c.r + 0.3 }; } },
-    { id: 'f_drink', now: true, when: () => P().hp < P().stats.maxHp * 0.45 && P().flask > 0 && !fs.flask, show: () => ({ keys: ['flask'], text: '薬瓶を飲む', el: () => G.ui.flEl, done: () => fs.flask }) },
+    { id: 'f_drink', now: true, when: () => !GM().bout && P().hp < P().stats.maxHp * 0.45 && P().flask > 0 && !fs.flask, show: () => ({ keys: ['flask'], text: '薬瓶を飲む', el: () => G.ui.flEl, done: () => fs.flask }) },
     { id: 'f_shoot', when: () => arena() && !fs.hit && !!seenFoe(), show: () => ({ keys: ['mouse:l'], text: '撃つ', more: '頭は大ダメージ', world: aimFoe(), done: () => fs.hit }) },
     { id: 'f_ads', when: () => arena() && fs.hit && !fs.ads && !P().meleeMode && !!seenFoe((e) => e.pos.distanceTo(P().pos) > 11), show: () => ({ keys: ['mouse:r'], text: '構える', hold: pc(0.3, false), world: aimFoe(), done: () => fs.ads }) },
     { id: 'f_reload', when: () => arena() && lowMag() && !fs.rl, show: () => ({ keys: ['reload'], text: 'リロード', el: () => pc($('weapon-info'), null), done: () => fs.rl }) },
@@ -308,7 +308,7 @@
 
   // ---------------- a control not used for a while ----------------
   const NUDGE = {
-    flask: { when: () => P().hp < P().stats.maxHp * 0.4 && P().flask > 0, show: () => ({ keys: ['flask'], text: '薬瓶を飲む', el: () => G.ui.flEl }) },
+    flask: { when: () => !GM().bout && P().hp < P().stats.maxHp * 0.4 && P().flask > 0, show: () => ({ keys: ['flask'], text: '薬瓶を飲む', el: () => G.ui.flEl }) },
     skill: { when: () => arena() && foesNear(18).length > 1 && skillReady(), show: () => ({ keys: [firstS()], text: 'スキル', el: () => G.ui.abEls[firstI()] }) },
     melee: { when: () => arena() && !P().meleeMode && foesNear(2.8).length > 0 && lowMag(), show: () => ({ keys: ['w3', '>', 'mouse:l'], text: '近接武器', el: armAt(3) }) },
     rope: { when: () => GM().areaCleared && fs.calmT > 3 && !GM().rewardPending && !(P().grappleCd > 0) && P().sprinting && !gateNear(24), show: () => ({ keys: ['grapple'], text: 'グラップル', hold: true }) },

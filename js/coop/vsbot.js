@@ -188,7 +188,7 @@
       dead: !inBout(b), max: P.stats.maxHp, hp: P.stats.maxHp, cr: false, run: false, ads: 0, gnd: true, wx: 0, wz: 0, cool: 0, rl: 0, burst: 0, trig: 0, rest: 0, sw: 0, swHit: false, cast: null,
       stun: 0, fz: 0, root: 0, grace: 0, slow: [], slT: 0, slLv: 0, inv: 0, burn: null, psn: null, tk: 0, tkBy: {}, lastBy: -1, lastKey: '', hurt: 9, mv: V(), hl: null, sv: V(),
       path: null, pi: 0, goT: 0, cutT: 0, stT: 0, stN: 0, stAt: V(), hopT: U.rand(1.5, 3.5), crT: 0, hide: 0, hid: false, lookT: 0, vis: 0, seeT: 0, lost: 9, mem: null, memT: 0,
-      ex: 0, ey: 0, tx: 0, ty: 0, errT: 0, head: false, headT: 0, thinkT: U.rand(1.2, 2.4), cd: { dash: [0, 0], wave: U.rand(2, 4), frag: U.rand(4, 8), flash: U.rand(7, 13) }, h: [], c: [], kx: 0, kz: 0, shT: 0,
+      ex: 0, ey: 0, tx: 0, ty: 0, errT: 0, head: false, headT: 0, thinkT: U.rand(1.2, 2.4), cd: { dash: [0, 0], wave: U.rand(2, 4) }, h: [], c: [], kx: 0, kz: 0, shT: 0,
     });
     if (q) { b.pos.set(q[0], q[1] + 0.02, q[2]); b.yaw = q[3]; b.pit = 0; } b.vel.set(0, 0, 0); b.safe.copy(b.pos); b.stAt.copy(b.pos);
     if (inBout(b)) arm(b);
@@ -229,7 +229,6 @@
     if (lv.cd) {
       d.k1 = ['shockwave', 0, 10 * lv.cd, 0, 0]; e.k1 = Math.max(0, cd.wave);
       d.k2 = ['dash', 0, 6 * lv.cd, n, 2]; if (n < 2) e.k2 = Math.min(...cd.dash.filter((q) => q > 0));
-      d.gd = 'g_frag'; if (cd.frag <= 0) d['g.g_frag'] = 1;
     }
     if (on.some((t) => t > 0)) d.st = [1, 1, 1, 1, 1];
     if (b.fz > 0) { b.fzN = Math.max(b.fzN || 0, b.fz); d.fz = r1(b.fzN); e.fz = b.fz; } else b.fzN = 0;
@@ -578,10 +577,10 @@
     if (b.cool <= 0 && b.vis > 0 && b.seeT > lvOf().react * 0.6 && d < s.range + 0.2 && off < 0.5) { b.sw = s.swing; b.swHit = false; b.cool = s.swing + (lvOf().tap || 0.2) * 0.5; look(b, [['s', 'swing', [(s.knock || 0) > 8, s.mcat === 'knife' ? 'knife' : 'blade']]]); }
   }
 
-  // ================================================================ four of the player's skills: 手榴弾, 閃光弾, 衝撃波, ダッシュ (none for the weak one)
+  // ================================================================ two of the player's skills: 衝撃波, ダッシュ (none for the weak one). Nothing is thrown: no items in a match
   function skills(b, f, dt) {
     const lv = lvOf(); if (!lv.cd) return;
-    const cd = b.cd; cd.wave -= dt; cd.frag -= dt; cd.flash -= dt; cd.dash[0] -= dt; cd.dash[1] -= dt; cd.gap = (cd.gap || 0) - dt;
+    const cd = b.cd; cd.wave -= dt; cd.dash[0] -= dt; cd.dash[1] -= dt; cd.gap = (cd.gap || 0) - dt;
     if (b.cast) { b.cast.t -= dt; if (b.cast.t <= 0) { const c = b.cast; b.cast = null; c.go(); } return; }
     if ((b.thinkT -= dt) > 0) return;
     b.thinkT = 0.25; const d = flat(b.pos, f.pos), see = b.vis > 0 && b.seeT > lv.react;
@@ -590,10 +589,6 @@
       const i = cd.dash[0] <= 0 ? 0 : cd.dash[1] <= 0 ? 1 : -1; if (i >= 0 && dash(b, f, b.mm && d > 4)) { cd.dash[i] = 6 * lv.cd; cd.gap = 0.8; return; }
     }
     if (see && d < 9 && cd.wave <= 0 && Math.random() < 0.6) { cd.wave = 10 * lv.cd; b.cast = { id: 'wave', t: 0.22, go: () => wave(b) }; return; }
-    const to = b.mem && b.lost < 2.5 ? b.mem : null; if (!to) return;
-    const dm = flat(b.pos, to);
-    if (see && dm > 7 && dm < 19 && cd.flash <= 0 && Math.random() < 0.3) { cd.flash = 18 * lv.cd; b.cast = { id: 'flash', t: 0.45, go: () => lob(b, 'g_flash') }; return; }
-    if (dm > 8 && dm < 25 && cd.frag <= 0 && Math.random() < 0.35) { cd.frag = 12 * lv.cd; b.cast = { id: 'frag', t: 0.45, go: () => lob(b, 'g_frag') }; }
   }
   function dash(b, f, near) {
     const x = f.pos.x - b.pos.x, z = f.pos.z - b.pos.z, l = Math.hypot(x, z) || 1, w = G.world, side = Math.random() < 0.5 ? 1 : -1;
@@ -611,25 +606,6 @@
     const f = K.boutFoe(b.id); if (!f) return;
     const x = f.pos.x - c.x, z = f.pos.z - c.z, l = Math.hypot(x, z) || 1; if (f.centerPos().distanceTo(o) > r + 0.45 || (l > 2 && (x * fw.x + z * fw.z) / l < 0.35)) return;
     B.tasks.push({ t: G.vfx.novaTime ? G.vfx.novaTime(Math.max(0, l - 0.45), r, 0.25) : 0.1, fn: () => { if (b.n !== n || b.dead) return; strike(b, C.scale(p.dmg || 90), 'skill', 's:shockwave', 0); b.c.push(['kn', r2(x / l * 16.7), 4, r2(z / l * 16.7)]); } });
-  }
-  // thrown as a player throws it (grenhold.js: 20 m/s along the look, 8 up), the look found that brings it down where you were last seen
-  function lob(b, id) {
-    const it = G.ITEM_BY_ID[id].data, w = G.world, e = eyeOf(b), to = b.mem; if (!to) return;
-    const dx = to.x - e.x, dz = to.z - e.z, d = Math.max(1, Math.hypot(dx, dz) - 0.8), dy = to.y + 0.3 - e.y, ux = dx / Math.hypot(dx, dz), uz = dz / Math.hypot(dx, dz); let best = null, bd = 1e9;
-    for (let a = -40; a <= 55; a += 2.5) {
-      const vh = 20 * Math.cos(a * DEG), vy = 20 * Math.sin(a * DEG) + 8, t = d / vh, off = Math.abs(vy * t - 9 * t * t - dy); if (off >= bd - 0.05) continue;
-      let ok = true, p = e.clone(); for (let i = 1; i <= 6 && ok; i++) { const s = t * i / 6 * 0.8, q = V(e.x + ux * vh * s, e.y + vy * s - 9 * s * s, e.z + uz * vh * s); ok = w.los(p, q); p = q; }
-      if (ok) { bd = off; best = [vh, vy]; }
-    }
-    if (!best || bd > 3) { b.cd[id === 'g_frag' ? 'frag' : 'flash'] = 2; return; }
-    const n = b.n, dmg = C.scale(it.dmg);
-    if (G.sfx.throwG) look(b, [['s', 'throwG', []]]);
-    launch(b, { kind: 'grenade', look: 'gl_' + id, pos: V(e.x + ux * 0.4, e.y - 0.05, e.z + uz * 0.4), vel: V(ux * best[0], best[1], uz * best[0]), grav: 18, radius: 0.12, life: 10, fuse: it.fuse, bounce: true, explode: it.r }, (o) => {
-      const fl = w.floorBelow(o.x, o.y + 0.3, o.z), ground = V(o.x, fl > -50 ? fl : o.y, o.z); if (b.n !== n) return;
-      if (G.GrenFX) { K._fxNet = true; try { G.GrenFX.boom(id, o, ground, Object.assign({}, it, { rb: it.r })); } finally { K._fxNet = false; } }
-      if (it.stun) { look(b, [['f', 'flash', [at(o), 0xffffff, 120, 0.3, 30]], ['s', 'explosion', [at(o), 0.3]]]); const f = K.boutFoe(b.id); if (f && !b.dead && f.centerPos().distanceTo(o) < it.r + 0.45) b.c.push(['st', it.stun]); return; }
-      look(b, [['f', 'explosion', [at(o), it.r, 0xff9a40]]]); blast(b, o, it.r, dmg, 'g:' + id, 0);
-    });
   }
 
   // ================================================================ each frame

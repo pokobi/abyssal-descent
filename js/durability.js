@@ -97,6 +97,7 @@
   DU.kitWorst = () => DU.kitArms().filter((t) => !t.it).sort((a, b) => W.durOf(a.w) - W.durOf(b.w))[0] || null;
   DU.kitTo = (t, kit) => Math.min(1, W.durOf(t.it || t.w) + (G.ITEM_BY_ID[kit.id].data.arm || 0));
   DU.useKit = function (t, kit, from) {
+    if (G.abilities.itemNo && G.abilities.itemNo()) return -1;
     const o = t && (t.it || t.w), d = kit && G.ITEM_BY_ID[kit.id], by = d && d.data.arm;
     const gain = o && by ? DU.mend(o, by) : 0; if (!(gain > 0)) { G.sfx.ui('deny'); if (t) G.ui.toastSmall(`${d ? d.icon : '🛠️'} ${t.def.name} の耐久は最大`); return -1; }
     if (t.it) G.Inv.changed(t.c);

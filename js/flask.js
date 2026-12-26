@@ -44,6 +44,7 @@
     const p = P(), A = G.abilities, IA = G.ItemAnim, GM = G.game;
     if (!p || p.dead || !GM.run || GM.state !== 'playing') return false;
     if (p.duelLock) { G.sfx.ui('deny'); return false; }
+    if (A.itemNo()) return false;
     // (the same flask already at the lips: the key again changes nothing)
     if (IA.busy() && IA.left(F.ID)) return false;
     if (!(p.flask > 0)) { G.ui.toastSmall(`${F.icon()} 薬瓶は空`); G.sfx.ui('deny'); return false; }
@@ -162,6 +163,7 @@
     const p = P(), A = G.abilities, IA = G.ItemAnim, GM = G.game;
     if (!p || p.dead || !GM.run || GM.state !== 'playing') return false;
     if (p.duelLock) { G.sfx.ui('deny'); return false; }
+    if (A.itemNo()) return false;
     if (IA.busy() && IA.left(K.ID)) return false;
     if (!(p.kits > 0)) { G.ui.toastSmall(`${K.icon()} 救急キットを持っていない`); G.sfx.ui('deny'); return false; }
     if (p.hp >= p.stats.maxHp) { G.ui.toastSmall('❤️ HPは最大'); G.sfx.ui('deny'); return false; }

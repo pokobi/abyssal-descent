@@ -619,7 +619,8 @@
       sClass(el, 'kit', an > 0); sClass(el, 'ksel', ks);
     }
     // low on health with a draught (or a kit) left: the tile beats slowly (from where the screen's red edge begins: UI.update's lowk)
-    const P = G.player, can = (n > 0 || an > 0) && !P.dead && P.hp < P.stats.maxHp;
+    const P = G.player, off = A.itemOff(), can = (n > 0 || an > 0) && !P.dead && P.hp < P.stats.maxHp && !off;
+    sClass(el, 'noitem', off);
     sClass(el, 'urge', can && hpk < 0.5 && !sip);
   }
   let slowT = 0, lastHp = -1, trailHp = 0;
@@ -752,12 +753,13 @@
       UI.setIc(UI.gnEl, gi && gn ? gi.icon : '💣'); UI.setEl(UI.gnEl, gi && gn ? gi : null);
       // (written only when they change, the tiles' parts found once: the tiles are made again whole when they change - buildAbilityRow)
       sText(UI.gnEl._cnt || (UI.gnEl._cnt = UI.gnEl.querySelector('.cnt')), gn === Infinity ? '×∞' : gn ? '×' + gn : '');
-      UI.gnEl.classList.toggle('empty', !gn);
+      UI.gnEl.classList.toggle('empty', !gn); sClass(UI.gnEl, 'noitem', !G.abilities.grenAny());
       const types = G.abilities.grenOwned().length;
       { const gk = G.input.keyName('grenade'); sText(UI.gnEl._key || (UI.gnEl._key = UI.gnEl.querySelector('.key')), types > 1 ? `${gk} (${G.input.keyName('cycleGrenade')})` : gk); }
       G.ITEM_SLOTS.forEach((S, i) => {
         const el = UI.itEls[i], id = P.selItem(S.id), kinds = P.slotItems(S.id).length;
         const cnt = el._cnt || (el._cnt = el.querySelector('.cnt'));
+        sClass(el, 'noitem', G.abilities.itemOff());
         if (!id) { el.classList.toggle('empty', true); UI.setIc(el, '·'); sText(cnt, ''); return; }
         el.classList.toggle('empty', false);
         UI.setIc(el, G.ITEM_BY_ID[id].icon); sText(cnt, '×' + P.itemCount(id) + (kinds > 1 ? ` +${kinds - 1}` : ''));

@@ -305,6 +305,8 @@ html.m #banner { left: 25%; right: 25%; } html.m #banner.show { animation-name: 
 .ab.flask.dry .fl-glass { opacity: 0.7; }
 .ab.flask.dry.kit .fl-glass { opacity: 0.45; }
 .ab.flask.dry .cnt { color: #b06050; }
+/* a match between players: nothing carried is used (abilities.js itemOff) */
+.ab.noitem:not(#_):not(#_) { opacity: 0.32; filter: grayscale(1); }
 /* the kits carried (js/flask.js G.Medkit): a small plate in the top right corner, the kit's drawing and how many; while the key uses the
    kit, the plate lit and the bottle stepped back */
 .ab.flask .fl-kit { display: none; position: absolute; right: 2px; top: 2px; z-index: 4; align-items: center; gap: 1px; padding: 1px 3px 1px 1px; border-radius: 2px;

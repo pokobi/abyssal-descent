@@ -264,8 +264,8 @@
       const i = f.sel ? slotOf(f.sel) : -1;
       if (i >= 0 && holds(i) && t - f.selT >= (f.sel === 'mid' ? 240 : 60)) return take(i);
     } else {
-      if (f.sel === 'up' && t - f.selT > 150 && G.abilities.grenOwned().length > 1) { f.wheel = true; f.key = bind('grenade'); f.keyT = t; petals(false); kd(f.key); return; }
-      if (f.sel === 'mid' && !f.wind && t - f.t0 > 200 && G.abilities.grenOwned().length) { f.wind = 1; f.windT = t; f.windN = frameN(); asideFire(); inHand(f); if (!grenOn()) tapKey(bind('grenade')); }
+      if (f.sel === 'up' && t - f.selT > 150 && G.abilities.grenOwned().length > 1 && G.abilities.grenAny()) { f.wheel = true; f.key = bind('grenade'); f.keyT = t; petals(false); kd(f.key); return; }
+      if (f.sel === 'mid' && !f.wind && t - f.t0 > 200 && G.abilities.grenThrow()) { f.wind = 1; f.windT = t; f.windN = frameN(); asideFire(); inHand(f); if (!grenOn()) tapKey(bind('grenade')); }
       if (f.wind === 1) { if (G.GrenHold.idle()) { f.wind = 2; f.windT = t; f.windN = frameN(); fireDown(); } else if (t - f.windT > 1200 && frameN() - f.windN > 24) flickDead(); return; } // (24: 1.2 s of the game's own time at its longest step)
       if (f.wind === 2) { if (t - f.windT > 300 && frameN() - f.windN > 2 && !G.GrenHold.winding()) flickDead(); return; }
     }

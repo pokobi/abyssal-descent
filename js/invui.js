@@ -1553,7 +1553,10 @@
     else return undefined;
     return (w && arms.find((a) => a.w === w)) || null;
   }
+  // (nothing is used in a match between players: abilities.js itemOff)
+  const noUse = () => { if (!G.abilities.itemNo()) return false; render(); return true; };
   function chiselOn(f, it, a) {
+    if (noUse()) return;
     const why = G.Chisel.use(a, it, f.from);
     if (why) { G.sfx.ui('deny'); G.ui.toastSmall(`⚒️ ${a ? a.def.name + '：' : ''}${why}`); }
     render();
@@ -1564,6 +1567,7 @@
   // the chest or the box it was open beside, while that still holds something
   const boxIcon = () => G.ITEM_BY_ID.u_toolbox.icon;
   function boxOn(f, it, piece) {
+    if (noUse()) return;
     const from = f.from, d = G.ARMOR_BY_ID[piece.id], src = IV.openSrc, w = G.world;
     // (a re-roll paid for and not chosen from yet comes first, forge.js FG.again: this box is not touched)
     if (GM.run.rrl) { GM.state = 'modal'; UIV.close(); if (G.Forge.again(GM.run.rrl)) return; }
@@ -1583,6 +1587,7 @@
     });
   }
   function mend(f, it, piece) {
+    if (noUse()) return;
     if (IV.isToolbox(it)) { if (isMine(f.from)) { boxOn(f, it, piece); return; } G.sfx.ui('deny'); G.ui.toastSmall(`${boxIcon()} 先にインベントリへ入れる`); render(); return; }
     const d = G.ARMOR_BY_ID[piece.id], gain = IV.useKit(P, it, f.from, piece);
     if (gain < 0) { G.sfx.ui('deny'); G.ui.toastSmall(`🛠️ ${d.name} の耐久は最大`); }
@@ -1601,7 +1606,7 @@
     if (IV.isToolbox(it)) { G.sfx.ui('deny'); G.ui.toastSmall(`${boxIcon()} 使いたい防具へドラッグして使う`); return; }
     if (isRepair(it) || IV.isArmKit(it)) { const w = isRepair(it) && worstWorn(), a = !w && G.Dur.kitWorst(); if (w) mend(f, it, w); else if (a) { G.Dur.useKit(a, it, f.from); render(); } else { G.sfx.ui('deny'); G.ui.toastSmall(isRepair(it) ? '🛠️ 修理が必要な装備がない' : `${IV.def(it).icon} 修理が必要な武器がない`); } return; }
     if (IV.isChisel(it)) { G.sfx.ui('deny'); G.ui.toastSmall('⚒️ レアリティを上げたい武器へドラッグして使う'); return; }
-    if (usable(it)) { UIV.close(); G.abilities.useItemId(it.id); return; }
+    if (usable(it)) { if (noUse()) return; UIV.close(); G.abilities.useItemId(it.id); return; }
     if (IV.openCont) quickMove(f);
   }
   function quickMove(f) {
@@ -2037,8 +2042,8 @@
     if (f.as) { opts.push(['📥 外してインベントリへ', () => unequipAtt(f.as)]); if (!noDrop()) opts.push(['🗑️ 捨てる', () => discard(f)]); }
     else if (it.type === 'att' && isMine(f.from)) for (const w of armsAll()) if (G.attOk(G.ATT_BY_ID[it.id], w)) opts.push([`🔩 装着：${w === P.melee ? '' : G.weapons.keyLabel(w)}${w.def.name}`, () => equipAtt(it, w)]);
     if (f.as) { popMenu(opts.map(([l, fn]) => [l, () => { if (stillThere(f)) fn(); else { G.sfx.ui('deny'); render(); } }]), e); return; }
-    if (isMine(f.from) && usable(it)) opts.push(['🍶 使う', () => { UIV.close(); G.abilities.useItemId(it.id); }]);
-    if (isMine(f.from) && usable(it) && P.itemCount(it.id) > 1) { const n = P.itemCount(it.id); opts.push([`🍶 まとめて使う（×${n}）`, () => { UIV.close(); G.abilities.queueUse(it.id, n); }]); }
+    if (isMine(f.from) && usable(it)) opts.push(['🍶 使う', () => { if (noUse()) return; UIV.close(); G.abilities.useItemId(it.id); }]);
+    if (isMine(f.from) && usable(it) && P.itemCount(it.id) > 1) { const n = P.itemCount(it.id); opts.push([`🍶 まとめて使う（×${n}）`, () => { if (noUse()) return; UIV.close(); G.abilities.queueUse(it.id, n); }]); }
     if (isMine(f.from) && IV.isChisel(it)) for (const a of G.Chisel.arms()) if (!G.Chisel.why(a)) opts.push([`⚒️ レアリティ+1：${a.where} ${a.def.name}`, () => chiselOn(f, it, a)]);
     if (isMine(f.from) && IV.isToolbox(it)) for (const p of G.Forge.pieces()) opts.push([`${boxIcon()} ${IV.kitGain(it, p) > 0 ? '耐久全回復＋リロール' : 'リロール'}：${Object.values(P.equip).includes(p) ? '装備中 ' : ''}${G.ARMOR_BY_ID[p.id].name}`, () => boxOn(f, it, p)]);
     else if (isMine(f.from) && isRepair(it)) { const w = worstWorn(), wd = w && G.ARMOR_BY_ID[w.id]; if (w) opts.push([`🛠️ 最も傷んでいる防具を修理：${wd.name} ${Math.ceil(IV.durOf(w))}/${IV.durMax(w)}`, () => mend(f, it, w)]); const a = G.Dur.kitWorst(); if (a) opts.push([`🛠️ 最も傷んでいる武器を修理：${a.def.name} ${G.weapons.durInfo(a.w).pct}%`, () => { G.Dur.useKit(a, it, f.from); render(); }]); }

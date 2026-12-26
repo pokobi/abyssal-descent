@@ -165,20 +165,20 @@
   // ---------------- state ----------------
   // (how many are to hand: abilities.js grenHave / grenOwned - the 擲弾兵's fragmentation grenades never run out)
   const have = (id) => G.abilities.grenHave(id);
-  function owned() { return G.abilities.grenOwned(); }
   GH.toggle = function () {
     if (h) return GH.putAway();
     const p = P();
     if (p.dead || p.pileState) return;
-    let id = p.grenadeSel;
-    if (!(have(id) > 0)) { const o = owned()[0]; if (!o) { G.ui.toastSmall('💣 投擲物がない'); G.sfx.ui('deny'); return; } id = p.grenadeSel = o; }
+    const id = G.abilities.grenThrow();
+    if (!id) { if (!G.abilities.itemNo()) { G.ui.toastSmall('💣 投擲物がない'); G.sfx.ui('deny'); } return; }
+    p.grenadeSel = id;
     if (G.ItemAnim.busy()) return;
     h = { id, ph: 'raise', t: 0, weapon: p.weapon, melee: !!p.meleeMode, pose: POSE.down.slice() };
     buildModel(id);
     G.sfx.mech('click', 0, 0.7);
     showHint(true);
   };
-  GH.refresh = function () { if (h && h.ph !== 'throw' && P().grenadeSel !== h.id && have(P().grenadeSel) > 0) { h.id = P().grenadeSel; buildModel(h.id); setPose(h.pose); G.sfx.mech('click', 0, 0.7); if (h.ph !== 'lower') showHint(true); } };
+  GH.refresh = function () { if (h && h.ph !== 'throw' && P().grenadeSel !== h.id && have(P().grenadeSel) > 0 && !G.abilities.itemOff(P().grenadeSel)) { h.id = P().grenadeSel; buildModel(h.id); setPose(h.pose); G.sfx.mech('click', 0, 0.7); if (h.ph !== 'lower') showHint(true); } };
   GH.putAway = function (instant) {
     if (!h) return;
     hideGuide(); showHint(false);
@@ -203,8 +203,8 @@
     // anything that takes the hands away cancels the readied grenade
     if (h.ph !== 'lower' && h.ph !== 'throw' && (p.dead || p.weapon !== h.weapon || !!p.meleeMode !== h.melee || W.switchT > 0 || p.pileState || G.ItemAnim.busy())) { GH.putAway(true); return; }
     if (h.ph !== 'lower' && h.ph !== 'throw') {
-      if (!(have(h.id) > 0)) { GH.putAway(true); return; } // (dropped, sold or passed on out of the bag meanwhile: there is none to throw)
-      if (h.ph !== 'wind' && p.grenadeSel !== h.id) GH.refresh(); // (another kind chosen with its key: that one is in the hand)
+      if (!(have(h.id) > 0) || G.abilities.itemOff(h.id)) { GH.putAway(true); return; } // (dropped, sold or passed on out of the bag meanwhile: there is none to throw)
+      if (h.ph !== 'wind' && p.grenadeSel !== h.id) { if (G.abilities.itemOff(p.grenadeSel)) { GH.putAway(); return; } GH.refresh(); } // (another kind chosen with its key: that one is in the hand)
     }
     if (grp) grp.visible = G.avatar.tpK < 0.3 && G.game.state !== 'dead';
     h.t += dt;

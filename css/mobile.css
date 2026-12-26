@@ -93,6 +93,7 @@ html.m-play #m-ui, html.m-play #m-btns { display: block; }
 .mb[data-id=nade] .c { position: absolute; right: 4px; bottom: 2px; font: 600 12.5px/1 var(--num); color: #fff; }
 .mb[data-id=nade].one .lz { display: none; }
 .mb[data-id=nade].hold > .mx { background: rgba(240,214,150,.26); }
+.mb[data-id=nade].noitem > :is(.pc, .c, .lz) { opacity: .3; }
 .mb[data-id=crouch].cd .mi { opacity: .36; }
 /* the last blow of a skill that is going on, its time running out round it */
 .mb.endb > .mx { background: rgba(240,214,150,.2); box-shadow: 0 0 16px rgba(255,220,150,.2); }

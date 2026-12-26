@@ -40,20 +40,20 @@
   K.goAway = function (rp) {
     const g = GM();
     if (K.role !== 'host' || !K.live || g.won || !g.run || !rp.hi) return false;
-    // (up: was it on its feet - of one cut off again on its way in, not heard of since, as it was the first time)
-    const o = row(rp), up = rp.first === undefined && rp.wasUp !== undefined ? rp.wasUp : !rp.dead;
+    // (up: was it on its feet, ar: in which area - of one cut off again on its way in, not heard of since, as it was the first time)
+    const o = row(rp), was = rp.first === undefined && rp.wasUp !== undefined, up = was ? rp.wasUp : !rp.dead, ar = was ? rp.wasAr : g.area;
     // (the same one is in already, by a new line: no place to keep. It has yet to come into the run, though, and is waited for as one up -
     // K.holdWipe)
     const same = find([...K.players.values(), ...K.pend.values()].filter((p) => p.id && p !== rp && p.hi), { pid: o.pid, addr: o.addr });
-    if (same) { same.wasUp = up; same.until = Date.now() + WAIT; return false; }
-    K.away.set(K.saveKey(rp), Object.assign(o, { until: Date.now() + WAIT, led: rp.led, up }));
+    if (same) { same.wasUp = up; same.wasAr = ar; same.until = Date.now() + WAIT; return false; }
+    K.away.set(K.saveKey(rp), Object.assign(o, { until: Date.now() + WAIT, led: rp.led, up, ar }));
     sayAway();
     return true;
   };
   K.backIn = function (rp) {
     const a = find([...K.away.values()], rp); if (!a) return false;
     for (const [k, v] of K.away) if (v === a) K.away.delete(k);
-    rp.wasUp = a.up;
+    rp.wasUp = a.up; rp.wasAr = a.ar;
     sayAway();
     return true;
   };
@@ -88,14 +88,15 @@
   // The run is held as long as a place is kept for one who was up as its line went (or it is there by a new line, about to come in): until it
   // is back, until its time is out, or until everyone still here has given it up - the interact key held, each for itself: one giving up does
   // not end it for another. One who left by its own will has no place kept; one who was down as its line went could get nobody up. Neither
-  // is waited for.
+  // is waited for - unless the others have gone on to another area since: there it comes back on its feet (client.js).
   //   K.downWait, the same on every page: null, or a: whom (as awRows), g: the ids of those who have given up
   const GIVE_MS = 1500;
   K.downWait = null;
+  const able = (up, ar) => up || (up === false && ar !== GM().area);
   // (the host, everyone down and no lantern: is the run to be held)
   K.holdWipe = function () {
-    const outside = [...K.pend.values()].filter((p) => p.wasUp && Date.now() < p.until).map((p) => Object.assign(row(p), { until: p.until }));
-    const L = [...K.away.values()].filter((a) => a.up).concat(outside), ids = [...K.players.keys()], w = K.downWait || { g: [], at: 0 };
+    const outside = [...K.pend.values()].filter((p) => able(p.wasUp, p.wasAr) && Date.now() < p.until).map((p) => Object.assign(row(p), { until: p.until }));
+    const L = [...K.away.values()].filter((a) => able(a.up, a.ar)).concat(outside), ids = [...K.players.keys()], w = K.downWait || { g: [], at: 0 };
     w.a = L; w.g = w.g.filter((id) => ids.includes(id));
     if (!L.length || ids.every((id) => w.g.includes(id))) { K.holdOff(); return false; }
     K.downWait = w;
@@ -253,8 +254,9 @@
     let ok = false;
     try { ok = K.begin(g.d.slot, true); } catch (e) { console.error(e); K.live = false; }
     if (!ok) { K.dropMark(); K.enterHall(); G.ui.toast('⚠ 記録から再開できなかった', ''); return; }
-    // (those not back yet keep their places for what is left of the two minutes: they come straight into the run)
-    if (left > 0) for (const m of miss) K.away.set(m.pid ? 'p:' + m.pid : 'n:' + m.name, Object.assign(row(m), { until: g.until }));
+    // (those not back yet keep their places for what is left of the two minutes: they come straight into the run, on their feet as everyone
+    // at its entrance)
+    if (left > 0) for (const m of miss) K.away.set(m.pid ? 'p:' + m.pid : 'n:' + m.name, Object.assign(row(m), { until: g.until, up: true }));
     sayAway();
   }
   function gatherOff() { if (!gatherEnd()) return; K.dropMark(); K.send({ t: 'gx' }); K.enterHall(); }

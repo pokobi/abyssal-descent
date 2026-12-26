@@ -631,7 +631,7 @@
   K.drop = function (id, why) {
     K.early.delete(id);
     // (one on its way back in, before it was in: gone home, its place is not kept on; cut off once more, it is - back.js)
-    if (K.pend.has(id)) { const rp = K.pend.get(id); K.pend.delete(id); if (why === 'bye') K.notBack(rp); else if (rp.wasUp) K.goAway(rp); sendLr(); return; }
+    if (K.pend.has(id)) { const rp = K.pend.get(id); K.pend.delete(id); if (why === 'bye') K.notBack(rp); else if (rp.wasUp !== undefined) K.goAway(rp); sendLr(); return; }
     const rp = K.players.get(id);
     // (a guest whose line to the host goes after its 'hi', before the host's 'room' has come: there is no entry of the host's yet. Nothing was
     // done, and the screen of getting in stood there until the wait for an answer ran out, 45 s)

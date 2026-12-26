@@ -9,6 +9,8 @@
 //    begun - it begins. Once it is on, one who is up and still out on the road, the way in shut behind the others (US.GATE s) - is brought in.
 //  - Foes nobody can get at (US.FOES s): of those the area waits for not one is struck, seen, or on ground there is a way to - they go.
 //    The great foes of an elite area all gone and not all of them counted (US.FELL s) - they are.
+//  - One whose own frame fails again and again (enemies.js, multiboss.js: _bad) stands where it is for good, it may be where no blow lands: it
+//    is there only as long as somebody strikes it now and then (US.FOES s) - a foe goes as those above, a guardian counts as down.
 //  - The guardian's fall (US.FELL s): all of them down, or none there to fight, and nothing has come of it - its fall is played out; the
 //    last one's, with no rift to leave by - it opens.
 //  - A boon owed and its screen never up (US.FELL s): it comes up. (This and being brought into the hall are each page's own; all the others
@@ -95,7 +97,7 @@
 
   // ---------------- foes nobody can get at ----------------
   const counts = (e) => e.alive && !e.boss && !e.ignoreCount && !e.ally && e.def.id !== 'mimic_gold';
-  const E1 = new THREE.Vector3();
+  const E1 = new THREE.Vector3(), broken = (e) => (e._bad | 0) > 60;
   // seen by someone who is up. (One that goes under the ground is not to be hit there, seen across a pit or not: only the ground over it counts)
   function seen(w, p, up, o, L) {
     if (o.burrowed || !Number.isFinite(p.x + p.y + p.z)) return false;
@@ -119,13 +121,13 @@
     else { list = G.enemies.list.filter(counts); if (k === 'hunt' && O.wave >= O.waves.length) list = list.filter((e) => e.marked); }
     // (struck since the last look: somebody can)
     let hit = false; for (const e of list) if (e._usHp !== e.hp) { e._usHp = e.hp; hit = true; }
-    hit = hit || list.some((e) => seen(w, e.pos, e.centerPos ? e.centerPos() : E1.clone().set(e.pos.x, e.pos.y + 1.6, e.pos.z), e, L));
+    hit = hit || list.some((e) => !broken(e) && seen(w, e.pos, e.centerPos ? e.centerPos() : E1.clone().set(e.pos.x, e.pos.y + 1.6, e.pos.z), e, L));
     // (not one of them struck nor seen for a while: the level's word that there is a way to them is looked into)
     T.dry = hit || !list.length ? 0 : (T.dry || 0) + d;
     const m = T.dry > US.DRY && w.nf && w.waysFrom ? w.waysFrom(L.map((k) => k.pos)) : null;
     // (the great foes of an elite area all gone, and it does not have them so)
     if (long('gone', k === 'elite' && !list.length && O.placed > 0 && O.down < O.placed && !!(G.Hunt.plan && G.Hunt.plan.w === w && G.Hunt.plan.done), d, US.FELL)) { told(`the elite foes were gone and ${O.placed - O.down} of them not counted: over`); O.down = O.placed; return; }
-    if (!long('foes', list.length > 0 && !hit && !list.some((e) => within(w, e.pos, e, m)), d, US.FOES)) return;
+    if (!long('foes', list.length > 0 && !hit && !list.some((e) => !broken(e) && within(w, e.pos, e, m)), d, US.FOES)) return;
     told(`${list.length} foe(s) nobody could get at (${list.map((e) => `${(e.def || {}).id} ${e.state || ''} ${[e.pos.x, e.pos.y, e.pos.z].map((v) => Math.round(v * 10) / 10)}`).slice(0, 4).join('; ')}): gone`);
     for (const e of list) {
       if (!Number.isFinite(e.pos.x + e.pos.y + e.pos.z)) e.pos.copy(w.spawn || P().pos);
@@ -135,12 +137,18 @@
   }
 
   // ---------------- the guardian's fall ----------------
+  function up(b, dt) {
+    if (b.dead) return false;
+    if (!broken(b) || b._usHp !== b.hp) { b._usHp = b.hp; b._usT = 0; } else b._usT += dt;
+    return b._usT < US.FOES;
+  }
   function fall(dt) {
     const g = GM(), w = G.world;
     if (g.stage !== 'boss' || !g.bossEngaged || g.won) { T.fell = T.rift = 0; return; }
     const L = G.bosses.all(); if (L.length) sawGuardian = L[0];
     if (!g.areaCleared) {
-      if (!long('fell', !(g.bossStartT > 0) && !L.some((b) => !b.dead), dt, US.FELL)) return;
+      let n = 0; for (const b of L) if (up(b, dt)) n++;
+      if (!long('fell', !(g.bossStartT > 0) && !n, dt, US.FELL)) return;
       // (played out here once a hall, and what still lies there of the guardians goes first: its own end, come after all, would pay a second
       // time. Played out and the area not cleared by it all the same: cleared)
       if (fellIn === w) { told('the guardian\'s fall was played out and the area not cleared: cleared'); g.clearArea({ boss: true }); }

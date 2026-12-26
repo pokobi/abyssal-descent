@@ -147,11 +147,14 @@ const play = 'G.ui.clearScreen(); G.game.state = "playing"; 1';
     await g.eval("{ const P = G.player; if (!P.buffs.get('d_lifeline')) P.addBuff('d_lifeline'); (P.buffState.d_lifeline = P.buffState.d_lifeline || {}).last = G.game.time + 50; for (const s of P.skills) if (s) { s.cd = 90; if (s.maxCharges) s.charges = s.maxCharges - 1; } P.grappleCd = 80; } 1");
     await sleep(900); const w0 = await J(g, ENDS);
     const sv = await J(h, "return Object.values(G.Coop.saved).filter((s) => s.name === 'Gst').map((s) => s.d.ad);");
-    await g.eval('window.__old = 1; G.Coop.net.onleave(0); 1'); await fresh(g); await g.until(inRun, 90000); await god(g); await sleep(3000);
+    await g.eval('window.__old = 1; G.Coop.net.onleave(0); 1'); await fresh(g);
+    // (the moment it is handed back what it had: from there on its own game counts the waits, and that one stands still while the page makes the area's shaders - the run's time, the host's, does not)
+    await g.until('window.G && G.Coop && G.Coop.takeMine', 90000); await g.eval("{ const K = G.Coop, t0 = K.takeMine; K.takeMine = function () { const r = t0.apply(this, arguments); window.__at = [G.game.run.playT, G.game.time]; return r; }; } 1");
+    await g.until(inRun, 90000); await god(g); await sleep(3000);
     const a1 = await J(h, AR), a2 = await J(g, AR);
     check(a1.kind === 'exterminate' && !a1.clear && a2.area === a1.area && a2.dmg >= 12 && Math.abs(a2.t - a1.t) <= 3 && a2.t > 600, 'hurt and cut off, back: as long in the area as the host, and hurt still ' + JSON.stringify([a1, a2, sv]));
-    const w1 = await J(g, ENDS), near = (a, b) => Math.abs(a - b) < 3;
-    check(w1.t > w0.t && near(w0.line, w1.line) && near(w0.gr, w1.gr) && w0.sk.length === w1.sk.length && w0.sk.every((v, i) => near(v, w1.sk[i])), 'and what waited is over when it would have been, had it stayed ' + JSON.stringify([w0, w1]));
+    const w1 = await J(g, ENDS), still = await g.eval('window.__at ? Math.max(0, (G.game.run.playT - __at[0]) - (G.game.time - __at[1])) : 0'), near = (a, b) => Math.abs(b - still - a) < 3;
+    check(w1.t > w0.t && near(w0.line, w1.line) && near(w0.gr, w1.gr) && w0.sk.length === w1.sk.length && w0.sk.every((v, i) => near(v, w1.sk[i])), 'and what waited is over when it would have been, had it stayed (its page stood still for ' + (+still).toFixed(1) + ' s) ' + JSON.stringify([w0, w1]));
     for (const p of [h, g]) await p.eval("window.__lab = []; { const c = G.combat.coins; G.combat.coins = function (v, at, l) { window.__lab.push(l || ''); return c.apply(this, arguments); }; } 1");
     await h.eval('G.game.clearArea(); 1'); await g.until('G.game.areaCleared', 15000); await sleep(2500);
     const lab = await J(g, 'return window.__lab.filter(Boolean);');

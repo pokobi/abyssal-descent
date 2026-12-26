@@ -120,6 +120,11 @@ S = game(hunt('elite')); const el = { def: { id: 'e' }, pos: at(3, 3), hp: 50, d
 const gone = (down) => { const S = game(hunt('elite', { placed: 2, down })); S.G.Hunt.plan = { w: S.w, done: true, list: [{ down: true }, { down: down > 1, b: { dead: true } }] }; return S; };
 S = gone(1); S.run(18); { const e = S.g.objective.down; S.run(4); check(e === 1 && S.g.objective.down === 2 && S.notes.length === 1, 'two elites gone, one of them not counted, for 20 s: both are'); }
 S = gone(2); quiet(S, 300, 'both counted: let be');
+// (one whose own frame fails: enemies.js _bad, how many in a row)
+S = game(hunt('exterminate')); S.G.enemies.list = [foe('a', 8, 8, { burrowed: true, _bad: 0 })]; S.w.reachMask[8 * 20 + 8] = 1; { const each = () => { S.G.enemies.list[0]._bad++; }; S.run(59, each); const n = S.did.length; S.run(6, each); check(!n && S.did.join() === 'kill a clear unpaid' && S.notes.length === 1, 'one that fails every frame, under ground there is a way to: gone after 60 s'); }
+S = game(hunt('exterminate')); S.G.enemies.list = [foe('a', 8, 8, { _bad: 900 })]; S.w.los = () => true; S.w.reachMask[8 * 20 + 8] = 1; quiet(S, 300, 'one that fails, struck now and then: let be', (t) => { if (Math.floor(t) % 50 === 49) S.G.enemies.list[0].hp -= 0.02; });
+S = game(hunt('exterminate')); S.G.enemies.list = [foe('a', 8, 8, { _bad: 900 }), foe('b', 9, 9)]; S.w.reachMask[9 * 20 + 9] = 1; quiet(S, 300, 'one that fails, another still to be fought: let be');
+S = game(hunt('exterminate')); S.G.enemies.list = [foe('a', 8, 8, { _bad: 20 })]; S.w.los = () => true; quiet(S, 300, 'one that failed for a moment: let be');
 S = game(hunt('defend')); S.G.enemies.list = [foe('a', 3, 3)]; quiet(S, 300, 'a defence goes by its own time: let be');
 
 console.log('-- the guardian\'s fall');
@@ -129,6 +134,8 @@ S = game(fight()); S.G.bosses.list = [{ id: 'g1', dead: true }]; { let t0 = 0; c
 S = Object.assign(game(Object.assign(fight(), { deaf: true }))); S.G.bosses.list = [{ id: 'g1', dead: true }]; S.run(120); check(S.did.join() === 'fell g1,clear boss' && S.notes.length === 2, 'its fall played out and the area not cleared by it: cleared, the fall not played again (' + S.did.join() + ')');
 S = game(fight()); S.G.bosses.list = [{ id: 'g1', dead: true }, { id: 'g2', dead: false }]; quiet(S, 300, 'one of two still up: let be');
 S = game(fight()); S.G.bosses.list = [{ id: 'g1', dead: false }]; quiet(S, 900, 'a long fight: let be');
+S = game(fight()); S.G.bosses.list = [{ id: 'g1', dead: false, hp: 9, _bad: 900 }]; acts(S, 79.5, 80.7, 'fell g1', 'one that fails every frame and is not struck for 60 s: its fall');
+S = game(fight()); S.G.bosses.list = [{ id: 'g1', dead: false, hp: 900, _bad: 900 }]; quiet(S, 300, 'one that fails, struck now and then: let be', (t) => { if (Math.floor(t) % 50 === 49) S.G.bosses.list[0].hp -= 0.02; });
 S = game(fight({ bossStartT: 1 })); quiet(S, 60, 'it is on its way in: let be');
 S = game(fight()); acts(S, 19.5, 20.5, 'guardian', 'no guardian came for 20 s: called again');
 S = game(fight({ area: 21, areaCleared: true })); acts(S, 19.5, 20.5, 'rift', 'the last one down for 20 s and no rift: opened');

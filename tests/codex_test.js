@@ -56,8 +56,8 @@ const PORT = +process.env.COOP_PORT || 9895;
       try {
         for (const id in R.DIFFS) { R.set(id, R.XMAX); for (let n = 1; n <= R.areas(); n++) if (!R.isBoss(n) && !R.isPrep(n)) for (const k of R.drawPool(R.DIFFS[id].segs[R.seg(n)][0], R.DIFFS[id], R.seg(n))) if (R.isField(k) && !R.RETIRED.has(k)) for (const [d] of G.game.enemyPool(n, k)) out.add(d.id); }
         G.codex.open();
-        const t = document.querySelector('.cx-tab[data-t="enemy"]');
-        return { n: +t.querySelector('.cx-count').textContent, want: out.size, all: G.ENEMIES.length };
+        const t = document.querySelector('.nx-tab[data-t="enemy"]');
+        return { n: +t.querySelector('.nx-of').textContent, want: out.size, all: G.ENEMIES.length };
       } finally { R.cur = was; D.records.clears = cl; D.codex.enemies = met; }
     `);
     check(f.want > 100 && f.n === f.want, `the foes listed (${f.n}) are those some area can bring (${f.want}, of ${f.all} in the game)`);

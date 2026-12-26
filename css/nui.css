@@ -272,10 +272,13 @@
 
 /* ---- the HUD while such a screen is up (html.nu-up: ui.js scrMarks): only what is of the others and of blows coming.
    (not while the inventory is up over the cards, .inv-up: it lies in the HUD, and so does what is said over it) ---- */
-/* (the bag stands in the HUD: drawn once unseen while it is out of sight, js/invui.js ghost, it is laid down in full all the same) */
-html.nu-up:not(.inv-up) :is(#hud, #hud :where(:not(#inv-ui *)), #worldui, #compass, #crosshair) { visibility: hidden; }
-html.nu-up:not(.inv-up) body.inv-ghost #inv-ui { visibility: visible; }
-html.nu-up:not(.inv-up) #dirind, html.nu-up:not(.inv-up) #dirind * { visibility: visible; }
+/* (No * below a mark that comes and goes with a screen - .nu-up, .inv-up, .inv-open, .parked: with one, every element of the page was styled
+   again at each opening and closing, 5000 of them, 60 - 100 ms. What is in the HUD takes its hiding from the HUD itself; the few that say
+   they are visible are named. The bag stands in the HUD with some 3500 of them: it says it is visible whatever the HUD does, so nothing in
+   it is styled again; put away it is unseen by its opacity, js/invui.js parkRoot) */
+html.nu-up:not(.inv-up) :is(#hud, #worldui, #compass, #crosshair, #surv-clock, #hp-text .hp-os, #worldui .eb) { visibility: hidden; }
+#hud > #inv-ui { visibility: visible; }
+html.nu-up:not(.inv-up) #dirind { visibility: visible; }
 /* (the rims of what the body feels - nothing can hurt it, a ward, a status, unseen, the dark - lie over the whole page, so over the words of
    these screens. In play none is up and the mark is not there) */
 html.nu-up:not(.m) :is(#st-vig, #buff-vig, #inv-vig, #invis-vig, #mood-vig) { visibility: hidden; }

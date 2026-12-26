@@ -14,7 +14,7 @@ const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 994
     await p.until("window.G && G.game && G.game.state === 'title'", 90000); await p.booted();
     await p.eval("G.save.data.settings.volume = 0; G.save.data.settings.askTutorial = false; G.sfx.setVolume && G.sfx.setVolume(0); G.renderer.render = (s, c) => { if (c && c.updateMatrixWorld) c.updateMatrixWorld(); }; G.Run.field = () => 'castle'; G.game.startRun({ id: 'normal', lv: 0 }, 1); 1");
     await p.until('!!G.game.run && !!G.world', 30000); await p.running(undefined, 90000); await sleep(600);
-    await J("const GM = G.game; GM.rewardPending = null; G.ui.clearScreen(); GM.state = 'playing'; GM.dev = { god: true, speed: 1 }; GM.areaCleared = true; G.enemies.clear(); return 1;");
+    await J("const GM = G.game; GM.rewardPending = null; G.ui.clearScreen(); GM.state = 'playing'; GM.dev = { god: true, speed: 1, freeze: true }; GM.areaCleared = true; G.enemies.clear(); return 1;");
     // a wall 5 - 14 m off at the height of the eye, level ground before it; a foe 3 m out from it and 2.5 m to its side, out of the round's way
     const found = await J(`const P = G.player, w = G.world, eye = () => P.pos.clone().setY(P.pos.y + 1.5);
       window.T = {
@@ -22,8 +22,11 @@ const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 994
         foe(x, y, z) { const e = G.enemies.spawn(G.ENEMY_BY_ID.brute_normal, 5, new THREE.Vector3(x, y, z), { noSplit: true }); e.state = 'idle'; e.stunT = 99; e.shield = 0; e.maxHp = e.hp = 1e6; e.noReward = true; e.push = 0; const kb = e.knockback; e.knockback = function (d, f) { e.push = Math.max(e.push, f); return kb.apply(this, arguments); }; return e; },
         gun() { const d = G.WEAPONS.find((q) => q.arch === 'crossbow' && !q.trait); return (T.w = T.w || G.weapons.make(d.id)); },
         wait: (ms) => new Promise((r) => setTimeout(r, ms)), eye, wall: null };
-      for (let i = 0; i < 48 && !T.wall; i++) { const a = i * Math.PI / 24, d = new THREE.Vector3(Math.sin(a), 0, Math.cos(a)), h = w.raycast(eye(), d, 16); if (!h || h.t < 5 || Math.abs(h.normal.y) > 0.1) continue;
+      const p0 = P.pos.clone(); // (from where you stand, or from another open spot of the area)
+      for (let n = 0; n < 160 && !T.wall; n++) { if (n) { const x = 4 + (n * 0.618034 % 1) * (w.W - 8), z = 4 + (n * 0.754878 % 1) * (w.D - 8), y = w.floorBelow(x, p0.y + 1.2, z); if (Math.abs(y - p0.y) > 1.2 || !w.boxFree(x - 0.6, y + 0.2, z - 0.6, x + 0.6, y + 2, z + 0.6)) continue; P.pos.set(x, y, z); P.vel.set(0, 0, 0); }
+      for (let i = 0; i < 48 && !T.wall; i++) { const a = i * Math.PI / 24, d = new THREE.Vector3(Math.sin(a), 0, Math.cos(a)), h = w.raycast(eye(), d, 16); if (!h || h.t < 5 || h.normal.dot(d) > -0.97) continue; // (met square on: beside the foe, not through it)
         for (const s of [1, -1]) { const t = new THREE.Vector3(-h.normal.z, 0, h.normal.x).multiplyScalar(s * 2.5), q = h.point.clone().addScaledVector(h.normal, 3).add(t), y = w.floorBelow(q.x, P.pos.y + 1, q.z); if (Math.abs(y - P.pos.y) > 0.6 || !w.boxFree(q.x - 0.9, y + 0.2, q.z - 0.9, q.x + 0.9, y + 2.2, q.z + 0.9)) continue; if (!w.los(h.point.clone().addScaledVector(h.normal, 0.1), new THREE.Vector3(q.x, y + 1.2, q.z))) continue; T.wall = { d, at: [q.x, y, q.z], t: h.t }; break; } }
+      }
       return { gun: T.gun().def.id, wall: T.wall && +T.wall.t.toFixed(1), side: T.wall && T.wall.at }; `);
     check(!!found.wall, `a wall to shoot at (${JSON.stringify(found)})`);
     // the round into the foe before you, another one beside it: what each loses, how hard the first is pushed

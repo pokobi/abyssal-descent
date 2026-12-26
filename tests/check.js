@@ -45,7 +45,7 @@ const T = {
   hpguide: ['tests/hpguide_test.js'],
   flask: ['tests/flask_test.js'], items3: ['tests/items3_test.js'], toolbox: ['tests/toolbox_test.js'], defnerf: ['tests/defnerf_test.js'], nolife: ['tests/nolife_test.js'], coop_death: ['tests/coop/death_test.js'],
   smoke: ['tests/smoke_test.js'], coop_smoke: ['tests/coop/smoke_test.js'], halldoor: ['tests/coop/halldoor_test.js'], depth_mirror: ['tests/coop/depth_mirror_test.js'],
-  enchant_band: ['tests/enchant_band_test.js'], noredraw: ['tests/noredraw_test.js'], grid: ['tests/grid_test.js'], blink: ['tests/blink_test.js'], coop_shrine: ['tests/coop/shrine_coop_test.js'], coop_revive: ['tests/coop/revive_check_test.js'], coop_revive3: ['tests/coop/revive_trio_test.js'],
+  enchant_band: ['tests/enchant_band_test.js'], noredraw: ['tests/noredraw_test.js'], stylemark: ['tests/stylemark_check.js'], grid: ['tests/grid_test.js'], blink: ['tests/blink_test.js'], coop_shrine: ['tests/coop/shrine_coop_test.js'], coop_revive: ['tests/coop/revive_check_test.js'], coop_revive3: ['tests/coop/revive_trio_test.js'],
   codex: ['tests/codex_test.js'], seek: ['tests/seek_test.js'], alch: ['tests/alch_test.js'], roomfree: ['tests/roomfree_test.js'],
   ults3: ['tests/ults3_test.js'],
   augnew_A: ['tests/augnew_A_test.js'],
@@ -205,6 +205,7 @@ const MAP = [
   [/^js\/(ui|classes|bounty|forge|mobile)\.js$|^css\/mobile\.css$|^tests\/mpick_test\.js$/, ['mpick']], // (a phone's choice for good: what is tapped lights up, the button under it takes it; a PC's click takes at once)
   [/^js\/(nui|nuipick|data_\w+|classes|bounty|icons|bagcard)\.js$|^css\/nui\w*\.css$|^tests\/nupick_test\.js$/, ['nupick']], // (the PC's choosing screens: chosen, then taken; every boon, 秘伝, poster, skill and made thing fits its card)
   [/^js\/(nuiend|nuiplace)\.js$|^css\/nui_end\.css$|^tests\/endplace_test\.js$/, ['endplace', 'runtime', 'scope', 'coop_runtime', 'coop_robust']], // (the end of a run on a PC: the place it ended in stands still behind it, wherever that was)
+  [/^css\/|^tests\/stylemark_check\.js$|^js\/coop\/(inspect|watch|team|hall|core)\.js$/, ['stylemark']], // (a rule on a mark of the page that would style all of it again)
   [/^js\/(nui|nuipick)\.js$|^css\/nui\w*\.css$/, ['noredraw', 'screens', 'bounty', 'perk', 'slot5', 'alch', 'warm']], // (the screens made of those parts)
   [/^js\/(bounty|meta|arrival|rooms2|midsave|runlog|flask|statusui)\.js$|^css\/meta\.css$|^tests\/bounty_test\.js$/, ['bounty']],
   // (the five mercenaries: figures, blows, down and up, healing, the next area, the great foes of an elite one on one storey and on several; the others' view of them)

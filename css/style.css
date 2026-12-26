@@ -1299,7 +1299,6 @@ body.boss-on #objective { display: none; }
   background: radial-gradient(ellipse at 50% 45%, rgba(14,11,8,0.86), rgba(4,3,3,0.95) 75%); }
 :where(html.m) body.inv-loot #inv-ui { background: radial-gradient(ellipse at 60% 45%, rgba(24,18,10,0.86), rgba(4,3,3,0.95) 75%); }
 :where(html.m) #inv-ui { pointer-events: auto; }
-:where(html.m) #inv-ui.parked, :where(html.m) #inv-ui.parked * { pointer-events: none !important; }
 /* the screen's own messages stay readable above it; what the HUD was saying before it opened (a hint, the area's banner, the cards
    of things first picked up, the big pickup notice) is kept out of the way while it is open (invui.js marks the old toasts iv-hush) */
 body.inv-open #toasts, body.inv-open #feed { z-index: 70; }

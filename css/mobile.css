@@ -312,8 +312,9 @@ html.m ::-webkit-scrollbar-thumb { background: rgba(var(--ln), .3); border: 0; b
 
 /* the picture behind, dimmed; what is written over it in play stays out of the way of a menu (ui.js marks: scr-dim, a menu; scr-up, cards too - with
    those the area and the coins stay) */
-html.m.scr-dim :is(#hud > :not(#inv-ui, #status-overlay, #toasts), #worldui, #gain-host, #lbar, #hall-cls, #m-ui, #m-btns) { visibility: hidden; }
-html.m.scr-up :is(#hud > :not(#inv-ui, #status-overlay, #toasts, #hud-L, #hud-R), #hud-L > :not(#hud-tl), #hud-R > :not(#hud-tr)) { visibility: hidden; }
+/* (the HUD hides what is in it, and what stays says so by name: a :not() with nothing else in it would have the whole page styled again at each screen, css/nui.css .nu-up) */
+html.m.scr-dim :is(#hud, #worldui, #gain-host, #lbar, #hall-cls, #m-ui, #m-btns), html.m.scr-up :is(#hud, #surv-clock, #hp-text .hp-os, #worldui .eb) { visibility: hidden; }
+html.m.scr-up #hud > :is(#status-overlay, #toasts), html.m.scr-up:not(.scr-dim, .nu-up) #hud :is(#hud-tl, #hud-tr) { visibility: visible; }
 html.m #screens > .screen.dim { background: var(--gl-v); }
 html.m #screens > .screen.live:not(.tome) { background: rgba(18,16,14,.42); }
 /* the plate */

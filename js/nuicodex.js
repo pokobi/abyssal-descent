@@ -69,6 +69,13 @@
     const half = Math.tan(cam.fov * Math.PI / 360), h = m.h * (1 + low), d = Math.max(h / (2 * half), w / (2 * half * asp)) * 1.03 + w * 0.22;
     cam.aspect = asp; cam.near = d * 0.02; cam.far = d * 6; cam.position.set(0, m.h * 0.5 + d * 0.13, d); cam.lookAt(0, m.h * (0.5 - low * 0.5), 0); cam.updateProjectionMatrix();
   }
+  // the programs of what is newly in a scene, made in the background: a test, true once they are there (or after 8 s: then as they are first
+  // drawn). A guardian's are a dozen, and drawn at once the page stood still for seconds
+  function making(view, sc, cam, root) {
+    const R = G.renderer, end = performance.now() + 8000; let l = [];
+    try { G.StatusUI.lend((q) => { q.setRenderTarget(view.rt); q.compile(sc, cam); }); root.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) { const g = m && R.properties.get(m).currentProgram; if (g && g.isReady && !l.includes(g)) l.push(g); } }); } catch (e) { l = []; }
+    return () => { l = l.filter((g) => !g.isReady()); return !l.length || performance.now() > end; };
+  }
   const putFace = (cv, src) => { const g = cv.getContext('2d'); g.clearRect(0, 0, FP, FP); g.drawImage(src, 0, 0, FP, FP); cv._f = cv.dataset.face; };
   function faces(root) {
     for (const cv of root.querySelectorAll('.nx-face')) {
@@ -78,8 +85,19 @@
     }
     if (wait.size && !fraf) fraf = requestAnimationFrame(nextFace);
   }
+  let job = null; // (the one whose programs are being made: { k, m, ready })
   function nextFace() {
-    fraf = 0; if (UI.gone(scr, gen)) { wait.clear(); return; }
+    fraf = 0; if (UI.gone(scr, gen)) { wait.clear(); if (job) { stage.s.remove(job.m.g); job = null; } return; }
+    if (job) {
+      if (!job.ready()) { fraf = requestAnimationFrame(nextFace); return; }
+      const { k, m } = job; job = null;
+      try {
+        const c = document.createElement('canvas'); c.width = c.height = FP; fview.frame([{ ctx: c.getContext('2d'), draw: (R) => R.render(stage.s, stage.c) }], true);
+        FACE.set(k, c); while (FACE.size > KEEP) FACE.delete(FACE.keys().next().value); for (const cv of scr.querySelectorAll('.nx-face')) if (cv.dataset.face === k) putFace(cv, c);
+      } catch (e) { console.warn('codex face', k, e); } finally { stage.s.remove(m.g); }
+      if (wait.size) fraf = requestAnimationFrame(nextFace);
+      return;
+    }
     const here = (k) => [...scr.querySelectorAll('.nx-face')].filter((c) => c.dataset.face === k);
     for (const k of [...wait.keys()]) {
       wait.delete(k); const cvs = here(k); if (!cvs.length) continue; // (the page was turned before its time came)
@@ -88,12 +106,11 @@
         if (!fview) { fview = G.StatusUI.view(); if (!fview.size(FP, FP)) { fview = null; return; } }
         if (!stage) { stage = { s: new THREE.Scene(), c: new THREE.PerspectiveCamera(24, 1, 0.01, 100) }; lights(stage.s); }
         const m = modelOf(t, o); if (!m) continue; m.g.rotation.y = 0.55; stage.s.add(m.g); frame(stage.c, m, 1, Math.max(m.side * 0.86, m.w * 0.7), 0.02);
-        const c = document.createElement('canvas'); c.width = c.height = FP; fview.frame([{ ctx: c.getContext('2d'), draw: (R) => R.render(stage.s, stage.c) }], true); stage.s.remove(m.g);
-        FACE.set(k, c); while (FACE.size > KEEP) FACE.delete(FACE.keys().next().value); cvs.forEach((cv) => putFace(cv, c));
+        job = { k, m, ready: making(fview, stage.s, stage.c, m.g) };
       } catch (e) { console.warn('codex face', k, e); }
       break;
     }
-    if (wait.size) fraf = requestAnimationFrame(() => { fraf = requestAnimationFrame(nextFace); });
+    if (job || wait.size) fraf = requestAnimationFrame(nextFace);
   }
 
   // ---------------- the one chosen, turning on its line: held, it is turned by hand ----------------
@@ -108,11 +125,13 @@
     if (V.key !== key) {
       if (V.m) V.sc.remove(V.m.g); V.m = null; V.key = key;
       try { V.m = modelOf(t, o); } catch (e) { console.warn('codex model', key, e); }
-      if (!V.m) return; V.sc.add(V.m.g); V.yaw = arm(t) ? 1.2 : 0.55; V.t0 = performance.now(); V.free = V.t0 + 1800; V.last = 0; // (its front first; then it turns)
+      if (!V.m) return; V.sc.add(V.m.g); V.yaw = arm(t) ? 1.2 : 0.55; V.t0 = performance.now(); V.free = V.t0 + 1800; V.last = 0; V.ready = null; V.fresh = true; // (its front first; then it turns)
     }
     if (!V.m) return;
     if (arm(t)) frame(V.cam, V.m, w / h, Math.max(V.m.side, V.m.h * 2.1) * 1.06, 0); else frame(V.cam, V.m, w / h, Math.max(V.m.side, V.m.w * 0.86), 0.06);
-    draw(true); cancelAnimationFrame(V.raf); V.raf = requestAnimationFrame(turn);
+    if (V.fresh) { V.fresh = false; V.view.drop(); V.ready = making(V.view, V.sc, V.cam, V.m.g); }
+    if (!V.ready || V.ready()) { V.ready = null; draw(true); } else V.ctx.clearRect(0, 0, w, h);
+    cancelAnimationFrame(V.raf); V.raf = requestAnimationFrame(turn);
     cv.onpointerdown = (e) => { if (e.button) return; e.preventDefault(); cv.setPointerCapture(e.pointerId); V.hold = [e.clientX, V.yaw]; cv.classList.add('hold'); };
     cv.onpointermove = (e) => { if (V && V.hold) V.yaw = V.hold[1] + (e.clientX - V.hold[0]) * 0.011; };
     cv.onpointerup = cv.onpointercancel = () => { if (V) { V.hold = null; V.free = performance.now() + 2500; } cv.classList.remove('hold'); };
@@ -120,7 +139,8 @@
   function draw(now) { const m = V.m; m.g.rotation.y = V.yaw; V.view.frame([{ ctx: V.ctx, draw: (R) => R.render(V.sc, V.cam) }], now); }
   function turn(ts) {
     if (!V) return; if (UI.gone(scr, gen) || !V.cv.isConnected) { drop(); return; }
-    V.raf = requestAnimationFrame(turn); const dt = Math.min(0.05, (ts - (V.last || ts)) / 1000); V.last = ts;
+    V.raf = requestAnimationFrame(turn); if (V.ready) { if (!V.ready()) return; V.ready = null; V.t0 = ts; V.free = ts + 1800; V.last = ts; }
+    const dt = Math.min(0.05, (ts - (V.last || ts)) / 1000); V.last = ts;
     if (!V.hold && ts > V.free) V.yaw += dt * 0.5; if (V.m.step) V.m.step((ts - V.t0) / 1000); draw();
   }
 
@@ -302,7 +322,7 @@
   const flip = (d) => { const p = Math.max(0, Math.min(pages() - 1, page + d)); if (p === page) return; page = p; G.sfx.ui('hover'); drawGrid(); };
   const jump = (to) => { const i = to.indexOf(':'), t = to.slice(0, i), id = to.slice(i + 1); P0.tab = t; P0.query = ''; scr.querySelector('#cx-q').value = ''; G.sfx.ui('click'); refresh(id); };
   const search = () => { const q = scr.querySelector('#cx-q'); P0.query = q.value.trim(); refresh(sel && sel.id); };
-  function close(go) { drop(); wait.clear(); window.removeEventListener('keydown', onKey, true); if (fview) { fview.dispose(); fview = null; } go(); }
+  function close(go) { drop(); wait.clear(); if (job) { stage.s.remove(job.m.g); job = null; } window.removeEventListener('keydown', onKey, true); if (fview) { fview.dispose(); fview = null; } go(); }
 
   X.parts = { shot, shots, pic, fold, FACTS, armArt }; // (the weapon rack's screen shows the same things: js/nuirack.js)
 

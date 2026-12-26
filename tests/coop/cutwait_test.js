@@ -33,6 +33,8 @@ const PORT = +process.env.COOP_PORT || 9967, SHOTS = process.env.SHOTS || '';
     const key = (type) => `window.dispatchEvent(new KeyboardEvent('${type}', { code: G.BIND.interact[0], key: 'e', bubbles: true })); 1`;
     const spec = "(() => { const e = document.getElementById('coop-spec'), b = e && e.getBoundingClientRect(); return JSON.stringify(e && getComputedStyle(e).display !== 'none' ? { t: e.innerText.replace(/\\s+/g, ' ').trim(), own: !!document.getElementById('coop-dw'), in: b.left >= 0 && b.right <= innerWidth && b.top >= 0 } : { t: '' }); })()";
     const shot = async (n) => { if (SHOTS) await h.shot(path.join(SHOTS, `cutwait_${n}.png`)); };
+    // (a window of a PC: the tests' own is 480 across, less than the line is wide)
+    for (const pg of [h, g]) await pg.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
     const sees = async (pg) => JSON.parse(await (pg || h).eval(spec)), live = () => h.eval('G.Coop.live === true');
 
     check(await h.eval(fall) === true, 'the host is down, no lantern left');
@@ -42,7 +44,7 @@ const PORT = +process.env.COOP_PORT || 9967, SHOTS = process.env.SHOTS || '';
     await g.eval('window.__old = 1; G.Coop.net.onleave(0); 1');
     await h.until("G.Coop.players.size === 1 && !!document.getElementById('coop-dw')", 6000).catch(() => {});
     await h.eval(play); await sleep(600);
-    const s1 = await sees(); check(await live() && s1.own && s1.in && /^Guest の接続を待っている ?1:[45]\d ?\S+ ?長押しで諦める$/.test(s1.t), `the guest's line cut: held, on the screen ${JSON.stringify(s1)}`);
+    const s1 = await sees(); check(await live() && s1.own && s1.in && /^Guest の接続を待っている ?(?:2:00|1:[45]\d) ?\S+ ?長押しで諦める$/.test(s1.t), `the guest's line cut: held, on the screen ${JSON.stringify(s1)}`);
     await shot('1_time'); await h.eval(key('keydown')); await sleep(SHOTS ? 800 : 600); await shot('2_hold'); await h.eval(key('keyup')); await drawn(false);
     await sleep(1500); check(await live() && (await sees()).own, 'a short press gives up nothing');
 
@@ -55,7 +57,7 @@ const PORT = +process.env.COOP_PORT || 9967, SHOTS = process.env.SHOTS || '';
     check(await h.eval('G.player.dead === false && G.player.hp > 0') && await live(), 'it gets the host up by its own hand');
     await sleep(1500); check(await live() && await g.eval('G.Coop.live && G.game.state === "playing"') && (await sees()).t === '', 'and the run goes on for both');
 
-    t = await ch.page(url('Third')); await t.until('window.G && G.Coop && G.Coop.live && G.Coop.players.size === 3 && G.game.run && G.Coop.fpOk !== undefined && !G.game._warming && !G.game.transitioning', 100000);
+    t = await ch.page(url('Third')); await t.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false }); await t.until('window.G && G.Coop && G.Coop.live && G.Coop.players.size === 3 && G.game.run && G.Coop.fpOk !== undefined && !G.game._warming && !G.game.transitioning', 100000);
     await t.eval(mute + off); await t.eval(still); await t.running(); await t.eval(outAt(0)); await sleep(1500);
     check(await t.eval(fall) === true && await h.eval(fall) === true, 'the third one and the host down, the guest up'); await g.until('[...G.Coop.players.values()].filter((p) => p.dead).length === 2', 6000);
     await drawn(true); await g.eval('G.Coop.net.onleave(0); 1'); await h.until('G.Coop.players.size === 2', 6000); await g.close();

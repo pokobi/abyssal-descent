@@ -164,9 +164,9 @@
   #coop-hall .hl-p:not(.me):not(.empty){pointer-events:auto;cursor:pointer}
   #coop-hall .hl-p:not(.me):not(.empty):hover{box-shadow:inset 0 0 0 1px rgba(236,212,154,.55)}
   /* (but not while anything is up over the hall: the panel stands above the screens and the bag, and its lines took the presses meant
-     for the buttons under them). The :has is asked of #app (#screens is in it; #coop-hall is a later child of body): asked of html, every
-     change anywhere in the HUD restyled the whole page - some 1900 elements, about 10 ms - every frame */
-  html.scr-up #coop-hall *,body:is(.inv-open,.inv-ghost) #coop-hall *{pointer-events:none!important}
+     for the buttons under them). By name, not by a *: with one every element of the page - 5000 - was styled again whenever a screen or the
+     bag was opened or closed, 60 to 120 ms each time, alone too */
+  html.scr-up #coop-hall :is(.hl-p,button),body:is(.inv-open,.inv-ghost) #coop-hall :is(.hl-p,button){pointer-events:none!important}
   .insp-pz{margin-top:10px;display:flex;flex-direction:column;gap:6px}
   .insp-pz .insp-h{font-size:11px;letter-spacing:.12em;color:var(--dim)}
   html.insp-on :is(#coop-hall,#coop-hud,#coop-chat,#coop-quick,#coop-marks,#coop-gate,#coop-rv,#coop-spec){visibility:hidden!important}

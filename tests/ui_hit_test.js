@@ -70,7 +70,7 @@ const PORT = +process.env.COOP_PORT || 9894;
     await p.frames(3);
     await p.eval('G.InvUI.close(); play(); G.InvUI.open(null); 1'); await p.frames(3);
     await p.eval('G.InvUI.close(); play()'); await p.frames(2);
-    const park = await J("const r = document.getElementById('inv-ui'); const kids = r ? [...r.querySelectorAll('button, .btn')].filter((b) => getComputedStyle(b).pointerEvents !== 'none').length : -1; return { parked: !!r && r.classList.contains('parked'), kids };");
+    const park = await J("const r = document.getElementById('inv-ui'); const kids = r ? [...r.querySelectorAll('button, .btn')].filter((b) => { const q = b.getBoundingClientRect(); return q.width > 0 && r.contains(document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2)); }).length : -1; return { parked: !!r && r.classList.contains('parked'), kids };");
     check(park.parked && park.kids === 0, 'the bag put away: parked, and none of its buttons takes the pointer ' + JSON.stringify(park));
 
     const screen = async (name, open) => {

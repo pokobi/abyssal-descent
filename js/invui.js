@@ -334,7 +334,7 @@
   // (each of its cells stops 3 px short of its right and bottom edges where the next one is not its own, as every thing's box does: the
   // line of the grid shows all round it, inside its bends too. The loops run clockwise: down is a right edge, leftward a bottom one)
   function shapePath(it, rot, cell) {
-    return IV.outline(IV.cellsOf(it, !!rot)).map((L) => 'M' + L.map((p, i) => {
+    return IV.outline(IV.cellsOf(it, rot & 3)).map((L) => 'M' + L.map((p, i) => {
       const a = L[(i + L.length - 1) % L.length], b = L[(i + 1) % L.length], [v0, v1] = a[0] === p[0] ? [a, p] : [p, b], [h0, h1] = a[0] === p[0] ? [p, b] : [a, p];
       return (p[0] * cell - (v1[1] > v0[1] ? 3 : 0)) + ' ' + (p[1] * cell - (h1[0] < h0[0] ? 3 : 0));
     }).join('L') + 'Z').join('');
@@ -349,7 +349,7 @@
     return `<svg class="iv-art" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs>${defs}</defs><g fill="#0b0806" stroke="#0b0806" stroke-width="9" stroke-linejoin="round" opacity="0.85">${ol}</g>${fl}</svg>`;
   }
   // the drawing's size and turn for a cell size (also the held copy's, as it is turned)
-  const artCss = (it, rot, cell) => { const [bw, bh] = IV.baseSize(it); return `width:${bw * cell}px;height:${bh * cell}px;${rot ? `transform:translate(${bh * cell}px,0) rotate(90deg)` : ''}`; };
+  const artCss = (it, rot, cell) => { const [bw, bh] = IV.baseSize(it), r = rot & 3; return `width:${bw * cell}px;height:${bh * cell}px;${r ? `transform:translate(${[0, bh, bw, 0][r] * cell}px,${[0, 0, bh, bw][r] * cell}px) rotate(${r * 90}deg)` : ''}`; };
   function shapedEl(it, where, cell, d, w, h, np) {
     const p = shapePath(it, it.rot, cell), c0 = IV.cellsOf(it)[0];
     const art = artSvg(d, 'iva' + d.id + '_').replace('<svg class="iv-art"', `<svg class="iv-art" style="${artCss(it, it.rot, cell)}"`);
@@ -359,7 +359,7 @@
   }
   // a held odd-shaped thing: its cut, drawing and outline made again for the cell size and turn it is held at
   function shapeTo(el, it, rot, cell) {
-    const [bw, bh] = IV.baseSize(it), [w, h] = rot ? [bh, bw] : [bw, bh], p = shapePath(it, rot, cell);
+    const [bw, bh] = IV.baseSize(it), [w, h] = rot & 1 ? [bh, bw] : [bw, bh], p = shapePath(it, rot, cell);
     el.style.clipPath = `path(evenodd,'${p}')`;
     const a = el.querySelector('.iv-art'); if (a) a.setAttribute('style', artCss(it, rot, cell));
     const o = el.querySelector('.iv-sol'); if (o) { o.setAttribute('width', w * cell - 3); o.setAttribute('height', h * cell - 3); o.querySelectorAll('path').forEach((q) => q.setAttribute('d', p)); }
@@ -791,10 +791,10 @@
     else if (it.type === 'valuable') n = footNum('iv-val', BC.icon('🪙'), IV.value(it) * (it.n || 1), W);
     if (it.n > 1 || (it.type === 'item' && !d.kit && !d.passive)) n = `<b class="iv-n">${it.n}</b>`;
     const pawn = isPawn(); if (pawn) n = sellNum(IV.value(it), it.type === 'armor' ? W - 34 * SC : W);
-    // (a blade is drawn slantwise, 34 degrees up: turned to stand or to lie, in a square as long as its cells)
-    const blade = it.type === 'melee', long = Math.max(w, h) * cell - 22 * k;
-    const pic = arm && b ? b.gunHTML({ kind: it.type, id: it.id, atts: it.gun && it.gun.atts, rar: d.rarity, view: 'side', w: blade ? long : w * cell - 16 * k, h: blade ? long : h * cell - 10 * k, ax: 0.5, ay: blade ? 0.5 : 0.4, turn: blade ? (h > w ? 56 : -34) : h > w ? 90 : 0 }) : '';
-    const ic = pic ? `<i class="ib-ic g">${pic}</i>` : `<i class="ib-ic" style="inset:${inset(k, w > 1 && h > 1 ? [14, 14, 18] : one && n ? [4, 10, 17] : [6, 7, 5])}">${BC.icon(d.icon)}</i>`;
+    // (a blade is drawn slantwise, 34 degrees up: turned to stand or to lie, in a square as long as its cells. Every picture turns with its thing)
+    const blade = it.type === 'melee', long = Math.max(w, h) * cell - 22 * k, rot = (it.rot & 3) * 90, bs = IV.baseSize(it);
+    const pic = arm && b ? b.gunHTML({ kind: it.type, id: it.id, atts: it.gun && it.gun.atts, rar: d.rarity, view: 'side', w: blade ? long : w * cell - 16 * k, h: blade ? long : h * cell - 10 * k, ax: 0.5, ay: blade ? 0.5 : 0.4, turn: (blade ? (bs[1] > bs[0] ? 56 : -34) : 0) + rot }) : '';
+    const ic = pic ? `<i class="ib-ic g">${pic}</i>` : `<i class="ib-ic" style="inset:${inset(k, w > 1 && h > 1 ? [14, 14, 18] : one && n ? [4, 10, 17] : [6, 7, 5])}${rot ? `;transform:rotate(${rot}deg)` : ''}">${BC.icon(d.icon)}</i>`;
     const tag = G.Elem.itemTag(it), E = tag && G.Elem.BY[tag], own = it.type === 'item' || it.type === 'att' || arm;
     return `<div class="${cls}" ${at}">${LAMP}${G.NUI.fx(d.rarity, 'cell')}${ic}${it.ench && it.ench.length ? `<span class="iv-tl"><i class="iv-ench">${'<u></u>'.repeat(it.ench.length)}</i></span>` : ''}${fit ? `<b class="iv-fitb">${SV.plus}</b>` : ''}${recOf(it) ? `<b class="iv-recb">${SV.star}</b>` : ''}${E && own && !np ? `<i class="ib-el">${BC.icon(E.icon)}</i>` : ''}${npm}${pawn && it.n > 1 ? `<b class="ib-x">×${it.n}</b>` : ''}${n ? `<span class="iv-tr">${n}</span>` : ''}${it.type === 'armor' ? matTag(d.mat) : ''}<span class="iv-nm">${U.esc(d.name)}</span>${pcDur(it)}${brokenOf(it) ? '<b class="iv-brk">破損</b>' : ''}</div>`;
   }
@@ -1367,7 +1367,7 @@
   function takeAll(leave) {
     const C = IV.openCont; if (!C) return;
     let moved = 0, rest = 0; const chest = isPC() && isChest();
-    for (const it of C.items.slice()) { if (chest && IV.noPick(it)) continue; hand(it); IV.remove(C, it); const left = IV.stow(P, it); if (left > 0) { it.n = left; it.rot = false; IV.put(C, it); rest++; } else moved++; }
+    for (const it of C.items.slice()) { if (chest && IV.noPick(it)) continue; hand(it); IV.remove(C, it); const left = IV.stow(P, it); if (left > 0) { it.n = left; it.rot = 0; IV.put(C, it); rest++; } else moved++; }
     if (!leave || moved || rest) G.sfx.ui(moved ? 'select' : 'deny');
     if (chest ? rest : C.items.length) G.ui.toastSmall('🎒 入りきらないアイテムが残った');
     if (leave) UIV.close(); else render();
@@ -1648,7 +1648,7 @@
     if (noDrop()) { render(); return; }
     const it = f.it;
     if (f.eq) IV.unworn(P, f.eq); else IV.remove(f.from, it);
-    IV.handOff(it); it.rot = false;   // (armour thrown away does not go on again by itself when it is picked up)
+    IV.handOff(it); it.rot = 0;   // (armour thrown away does not go on again by itself when it is picked up)
     IV.toss(it);
     G.sfx.ui('click');
     render();
@@ -1702,7 +1702,7 @@
     // them and its key, name and level spilt out below a narrow empty column)
     { const cs = getComputedStyle(root); for (const v of ['--u', '--jp', '--cin']) { const x = cs.getPropertyValue(v); if (x) ghost.style.setProperty(v, x); } }
     if (f.sk !== undefined || isPC()) root.appendChild(ghost); else document.body.appendChild(ghost);
-    drag = { f, el, ghost, gx: e.clientX - r.left, gy: e.clientY - r.top, rot: !!(f.it && f.it.rot), x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, w0: r.width, h0: r.height, pid: e.pointerId };
+    drag = { f, el, ghost, gx: e.clientX - r.left, gy: e.clientY - r.top, rot: f.it ? f.it.rot & 3 : 0, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, w0: r.width, h0: r.height, pid: e.pointerId };
     // (a PC: a thing is held at the size of the bag's cells, turned as it would lie; a skill by its picture; a weapon's picture is drawn again)
     if (isPC()) { if (f.it) { drag.gRot = drag.rot; pcHeld(ghost, f.it, drag.rot); } else { if (f.sk !== undefined) { drag.gx = Math.min(drag.gx, PCS * 0.6); drag.gy = Math.min(drag.gy, PCS * 0.6); } const b = BV(); if (b) b.fill(ghost); } }
     el.classList.add('iv-dragging');
@@ -1775,7 +1775,7 @@
     if (!n) g.classList.add('no');
     (isPC() ? root : document.body).appendChild(g); return g;
   }
-  function dims() { const [w, h] = IV.baseSize(drag.f.it); return drag.rot ? [h, w] : [w, h]; }
+  function dims() { const [w, h] = IV.baseSize(drag.f.it); return drag.rot & 1 ? [h, w] : [w, h]; }
   function moveGhost(x, y) {
     drag.x = x; drag.y = y;
     // (a PC: a press becomes a hold when it has gone a few pixels; until then the thing lies where it is)
@@ -1876,7 +1876,7 @@
     if ((!c.accept || c.accept(it)) && IV.fitsAt(c, it, cx, cy, rot)) {
       it.x = cx; it.y = cy; it.rot = rot; c.items.push(it);
       if (!src.accept || src.accept(over)) {
-        for (const r2 of [!!over.rot, !over.rot]) {
+        for (const r2 of IV.turns(over, over.rot)) {
           if (IV.fitsAt(src, over, oldX, oldY, r2)) { over.x = oldX; over.y = oldY; over.rot = r2; src.items.push(over); placed = true; break; }
         }
         if (!placed) { const sp = IV.findSpot(src, over); if (sp) { Object.assign(over, sp); src.items.push(over); placed = true; } }
@@ -1985,7 +1985,7 @@
   }
   window.addEventListener('keydown', (e) => {
     if (!shown) return;
-    if (drag && e.code === 'KeyR' && drag.f.it) { e.preventDefault(); e.stopPropagation(); drag.rot = !drag.rot; moveGhost(drag.x, drag.y); return; }
+    if (drag && e.code === 'KeyR' && drag.f.it) { e.preventDefault(); e.stopPropagation(); drag.rot = (drag.rot + 1) & 3; moveGhost(drag.x, drag.y); return; }
     // (a PC, over a chest: all of it is taken and the screen closed)
     if (isPC() && isChest() && !drag && !UIV.viewOnly && G.BIND.interact.includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) takeAll(true); return; }
     // (the buyer's counter: Enter sells, and answers what is asked; Esc takes the question back)
@@ -2048,7 +2048,7 @@
     if (f.eq) opts.push(lockOpt(f.eq));
     if (IV.openCont && !isPawn() && !f.eq) opts.push([isMine(f.from) ? '📤 箱へ移す' : '📥 インベントリへ', () => quickMove(f)]);
     if (IV.stacks(it) && it.n > 1 && !f.eq) opts.push(['✂️ 半分に分ける', () => { const k = Math.floor(it.n / 2); if (!k) { G.sfx.ui('deny'); render(); return; } const part = IV.make(it.type, it.id, k); const s = IV.findSpot(f.from, part); if (!s) { G.sfx.ui('deny'); return; } it.n -= k; Object.assign(part, s); f.from.items.push(part); IV.changed(f.from); render(); }]);
-    if (!f.eq) opts.push(['🔄 回転', () => { const nr = !it.rot; if (IV.fitsAt(f.from, it, it.x, it.y, nr, it)) { it.rot = nr; IV.changed(f.from); render(); } else G.sfx.ui('deny'); }]);
+    if (!f.eq) opts.push(['🔄 回転', () => { const nr = [1, 2, 3].map((q) => (it.rot + q) & 3).find((q) => IV.fitsAt(f.from, it, it.x, it.y, q, it)); if (nr !== undefined) { it.rot = nr; IV.changed(f.from); render(); } else G.sfx.ui('deny'); }]); // (the next turn it has room for where it lies)
     if (!noDrop()) opts.push(['🗑️ 捨てる', () => discard(f)]);
     // (shown to the others: the ping's mark with this thing's name over where you stand - a hook, filled where the pings are made)
     if (UIV.onShow && (isMine(f.from) || f.eq)) opts.push(['📣 仲間に見せる', () => UIV.onShow(it)]);

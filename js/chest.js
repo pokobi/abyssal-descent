@@ -57,7 +57,7 @@
       if (IV.noPick(it)) continue;
       IV.remove(c, it);
       const k = G.Haul.take(it, batch);
-      if (k > 0) { const o = G.Haul.rest(it, k); o.rot = false; IV.put(c, o); left++; } else n++;
+      if (k > 0) { const o = G.Haul.rest(it, k); o.rot = 0; IV.put(c, o); left++; } else n++;
     }
     G.sfx.ui(n ? 'select' : 'deny');
     G.InvUI.close();

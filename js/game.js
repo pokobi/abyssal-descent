@@ -2123,7 +2123,7 @@
   GM.stowGun = function (w, c, x, y, rot) {
     if (!w) return false;
     const probe = GM.gunItem(w);
-    const spot = c ? (fitAt(c, probe, x, y, rot) ? { x, y, rot: !!rot } : null) : G.Inv.findSpot(P.bag, probe);
+    const spot = c ? (fitAt(c, probe, x, y, rot) ? { x, y, rot: rot & 3 } : null) : G.Inv.findSpot(P.bag, probe);
     if (!spot) return false;
     const it = GM.releaseGun(w);
     Object.assign(it, spot); (c || P.bag).items.push(it); G.Inv.changed(c || P.bag);
@@ -2132,7 +2132,7 @@
   GM.stowMelee = function (c, x, y, rot) {
     const m = P.melee; if (!m || m.id === (G.BARE_MELEE || 'fists')) return false;
     const it = GM.meleeItem(m);
-    const spot = c ? (fitAt(c, it, x, y, rot) ? { x, y, rot: !!rot } : null) : G.Inv.findSpot(P.bag, it);
+    const spot = c ? (fitAt(c, it, x, y, rot) ? { x, y, rot: rot & 3 } : null) : G.Inv.findSpot(P.bag, it);
     if (!spot) return false;
     Object.assign(it, spot); (c || P.bag).items.push(it); G.Inv.changed(c || P.bag);
     P.melee = G.weapons.makeMelee(G.BARE_MELEE || 'fists');
@@ -2171,8 +2171,8 @@
     return true;
   };
   // where a swapped-out weapon goes: the cell the new one came from when it fits there, else any free cell
-  const spotAt = (c, it, at) => (G.Inv.fitsAt(c, it, at.x, at.y, false) ? { x: at.x, y: at.y, rot: false } : G.Inv.fitsAt(c, it, at.x, at.y, true) ? { x: at.x, y: at.y, rot: true } : G.Inv.findSpot(c, it));
-  const fitAt = (c, it, x, y, rot) => G.Inv.fitsAt(c, it, x, y, !!rot);
+  const spotAt = (c, it, at) => { const rot = G.Inv.turns(it, 0).find((r) => G.Inv.fitsAt(c, it, at.x, at.y, r)); return rot !== undefined ? { x: at.x, y: at.y, rot } : G.Inv.findSpot(c, it); };
+  const fitAt = (c, it, x, y, rot) => G.Inv.fitsAt(c, it, x, y, rot);
   // (stay: the gun in your hands stays there - one that came in by itself only fills the open slot)
   GM.takeGun = function (it, quiet, stay) {
     if (P.weapons.length >= P.stats.weaponSlots) return false;

@@ -230,7 +230,7 @@
         const o = q.c.items.find((p) => p.type === 'item' && p.id === q.id && p.x === q.x && p.y === q.y);
         if (o) { const k = Math.min(miss, q.n - o.n); if (k > 0) { o.n += k; have[q.id] = (have[q.id] || 0) + k; touched.add(q.c); } continue; }
         const it = IV.make('item', q.id, Math.min(miss, q.n)); miss = it.n;
-        if (IV.fitsAt(q.c, it, q.x, q.y, q.rot)) { it.x = q.x; it.y = q.y; it.rot = !!q.rot; q.c.items.push(it); touched.add(q.c); have[q.id] = (have[q.id] || 0) + miss; }
+        if (IV.fitsAt(q.c, it, q.x, q.y, q.rot)) { it.x = q.x; it.y = q.y; it.rot = q.rot & 3; q.c.items.push(it); touched.add(q.c); have[q.id] = (have[q.id] || 0) + miss; }
         else { const over = IV.stow(P, it) || 0; have[q.id] = (have[q.id] || 0) + miss - over; }
       }
       stock = null;
@@ -263,7 +263,7 @@
       if (stock) {
         const n1 = tallyOf(stacks());
         for (const id of new Set([...Object.keys(n0), ...Object.keys(n1)])) {
-          let d = (n0[id] || 0) - (n1[id] || 0); if (d < 0) { stock.push({ c: P.bag, x: 0, y: 0, rot: false, id, n: -d }); continue; } if (d > 0 && !n1[id]) d = Infinity;
+          let d = (n0[id] || 0) - (n1[id] || 0); if (d < 0) { stock.push({ c: P.bag, x: 0, y: 0, rot: 0, id, n: -d }); continue; } if (d > 0 && !n1[id]) d = Infinity;
           for (const q of stock) if (d > 0 && q.id === id) { const c = Math.min(q.n, d); q.n -= c; d -= c; }
         }
         stock = stock.filter((q) => q.n > 0);

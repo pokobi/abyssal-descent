@@ -9,7 +9,7 @@
 
   // ---------------- item instances ----------------
   // { uid, type: 'item' | 'armor' | 'valuable' | 'att', id, n, x, y, rot, ench? }
-  IV.make = function (type, id, n, extra) { const it = Object.assign({ uid: uidN++, type, id, n: n || 1, x: 0, y: 0, rot: false }, extra || {}); if (type === 'armor') IV.fillEnch(it); return it; };
+  IV.make = function (type, id, n, extra) { const it = Object.assign({ uid: uidN++, type, id, n: n || 1, x: 0, y: 0, rot: 0 }, extra || {}); if (type === 'armor') IV.fillEnch(it); return it; };
   // a piece with fewer enchantments than its rarity's slots (one from an older save) is filled up, one with no main gets one (G.armorFix);
   // one at 0 durability is broken
   IV.fillEnch = function (it) {
@@ -136,25 +136,40 @@
   // guns lie flat: sidearms are short, long guns long
   IV.gunSize = (d) => (/ハンドガン|リボルバー|ネイルガン|雷管銃/.test(d.cat) ? [2, 1] : /サブマシンガン|クロスボウ/.test(d.cat) ? [3, 1] : [4, 1]);
   IV.isArm = (it) => !!it && (it.type === 'gun' || it.type === 'melee');
-  IV.size = function (it) { const [w, h] = IV.baseSize(it); return it.rot ? [h, w] : [w, h]; };
+  IV.size = function (it) { const [w, h] = IV.baseSize(it); return it.rot & 1 ? [h, w] : [w, h]; };
 
   // ---------------- shapes: a thing and a grid are each a set of cells ----------------
   // A thing's cells: every cell of its box (w x h), or those of its shape (rows of 'X': the odd-shaped relics, data_armor.js).
-  // Turned (rot): a quarter turn clockwise, (x, y) -> (h - 1 - y, x), so a box turned is h x w as it always was.
+  // Turned (rot: 0-3 quarter turns clockwise; an older save's true is one of them), (x, y) -> (h - 1 - y, x) for each: a box turned once or
+  // three times is h x w.
   const SHP = new Map();
   const rowsCells = (rows) => { const o = []; rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] === 'X') o.push([x, y]); }); return o; };
   IV.cellsOf = function (it, rot) {
     if (rot === undefined) rot = it.rot;
-    const d = IV.def(it), [w, h] = IV.baseSize(it), key = (d && d.shape ? 's:' + d.id : w + 'x' + h) + (rot ? 'r' : '');
+    rot &= 3;
+    const d = IV.def(it), [w, h] = IV.baseSize(it), key = (d && d.shape ? 's:' + d.id : w + 'x' + h) + ':' + rot;
     let c = SHP.get(key);
     if (!c) {
       c = d && d.shape ? rowsCells(d.shape) : (() => { const o = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) o.push([x, y]); return o; })();
-      if (rot) c = c.map(([x, y]) => [h - 1 - y, x]);
+      if (rot) c = c.map(([x, y]) => (rot === 1 ? [h - 1 - y, x] : rot === 2 ? [w - 1 - x, h - 1 - y] : [y, w - 1 - x]));
       SHP.set(key, c);
     }
     return c;
   };
-  IV.cellN = (it) => IV.cellsOf(it, false).length;
+  IV.cellN = (it) => IV.cellsOf(it, 0).length;
+  // the ways a thing can be turned that take other cells, the one given first, then upright, then the rest (a box: it standing and it lying;
+  // a blade laid down points to the right)
+  const TURNS = new Map();
+  IV.turns = function (it, first) {
+    const r = first & 3, d = IV.def(it), blade = it.type === 'melee', key = (d && d.shape ? 's:' + d.id : IV.baseSize(it).join('x') + (blade ? 'b' : '')) + ':' + r;
+    let t = TURNS.get(key);
+    if (!t) {
+      const seen = new Set();
+      t = [r].concat(blade ? [0, 3, 2, 1] : [0, 1, 2, 3]).filter((q) => { const k = IV.cellsOf(it, q).map(String).sort().join(' '); return !seen.has(k) && !!seen.add(k); });
+      TURNS.set(key, t);
+    }
+    return t;
+  };
   IV.shaped = (it) => { const d = IV.def(it); return !!(d && d.shape); };
   // A grid's own shape: c.mask, rows of 'X' (a cell to put things in) and '.' (no cell there); none: every cell of cols x rows
   IV.open = (c, x, y) => x >= 0 && y >= 0 && x < c.cols && y < c.rows && (!c.mask || (c.mask[y] && c.mask[y][x] === 'X'));
@@ -169,12 +184,12 @@
   // the thing would lie there, so turned (rot), with nothing in its way (occ: what IV.occ gave, when it is asked for many places at once)
   IV.fitsAt = function (c, it, x, y, rot, ignore, occ) {
     const o = occ || IV.occ(c, ignore), W = c.cols;
-    for (const [dx, dy] of IV.cellsOf(it, !!rot)) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= c.rows || o[Y * W + X]) return false; }
+    for (const [dx, dy] of IV.cellsOf(it, rot & 3)) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= c.rows || o[Y * W + X]) return false; }
     return true;
   };
   // the things in a grid that a thing laid there would lie on
   IV.under = function (c, it, x, y, rot) {
-    const at = new Set(IV.cellsOf(it, !!rot).map(([dx, dy]) => (x + dx) + ',' + (y + dy)));
+    const at = new Set(IV.cellsOf(it, rot & 3).map(([dx, dy]) => (x + dx) + ',' + (y + dy)));
     return c.items.filter((o) => o !== it && IV.cellsOf(o).some(([dx, dy]) => at.has((o.x + dx) + ',' + (o.y + dy))));
   };
   // a copy of the grid's frame (its size and shape) with other things in it, to try a packing in
@@ -239,13 +254,16 @@
     for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (o[yy * c.cols + xx]) return false;
     return true;
   };
-  // the first free place, read from the top left, as it is turned now; else turned the other way
+  // the first free place, read from the top left, turned so
+  const spotAs = (c, it, rot, o) => {
+    const [bw, bh] = IV.baseSize(it), [w, h] = rot & 1 ? [bh, bw] : [bw, bh];
+    for (let y = 0; y <= c.rows - h; y++) for (let x = 0; x <= c.cols - w; x++) if (IV.fitsAt(c, it, x, y, rot, null, o)) return { x, y, rot };
+    return null;
+  };
+  // the first free place as it is turned now; else turned another way
   IV.findSpot = function (c, it) {
     const o = IV.occ(c);
-    for (const rot of [!!it.rot, !it.rot]) {
-      const [w, h] = rot ? [IV.baseSize(it)[1], IV.baseSize(it)[0]] : IV.baseSize(it);
-      for (let y = 0; y <= c.rows - h; y++) for (let x = 0; x <= c.cols - w; x++) if (IV.fitsAt(c, it, x, y, rot, null, o)) return { x, y, rot };
-    }
+    for (const rot of IV.turns(it, it.rot)) { const s = spotAs(c, it, rot, o); if (s) return s; }
     return null;
   };
   // put an item in: tops up existing stacks first, then takes a free spot. returns how many did NOT fit.
@@ -286,18 +304,18 @@
   const ITEM_CAT = { heal: 0, util: 1, grenade: 2 };
   const cells = (it) => IV.cellN(it);
   // put the list into a fresh copy of the grid in that order: the ones that found a place, and the ones that did not
-  const packIn = (c, list) => {
+  const packIn = (c, list, ways) => {
     // (the things themselves are not moved here: at[] holds where each would go, put() moves them)
     const tmp = IV.blank(c), miss = [], at = [];
-    for (const it of list) { const sp = IV.bestSpot(tmp, it); if (sp) { tmp.items.push(Object.assign({}, it, sp)); at.push([it, sp]); } else miss.push(it); }
+    for (const it of list) { const sp = IV.bestSpot(tmp, it, ways); if (sp) { tmp.items.push(Object.assign({}, it, sp)); at.push([it, sp]); } else miss.push(it); }
     const put = () => { for (const [it, sp] of at) Object.assign(it, sp); tmp.items = at.map((a) => a[0]); };
     return { tmp, miss, put };
   };
-  // for packing: the earlier of the first free places as it is turned and turned the other way (read from the top left)
-  IV.bestSpot = function (c, it) {
-    const a = IV.findSpot(c, Object.assign({}, it, { rot: false })), b = a && IV.findSpot(c, Object.assign({}, it, { rot: true }));
-    if (!a || !b || a.rot === b.rot) return a;
-    return b.y * c.cols + b.x < a.y * c.cols + a.x ? b : a;
+  // for packing: the earliest of the first free places upright and turned (read from the top left; ways: only so many turns tried)
+  IV.bestSpot = function (c, it, ways) {
+    const o = IV.occ(c); let best = null;
+    for (const rot of IV.turns(it, 0).slice(0, ways || 4)) { const s = spotAs(c, it, rot, o); if (s && (!best || s.y * c.cols + s.x < best.y * c.cols + best.x)) best = s; }
+    return best;
   };
   IV.sortContainer = function (c) {
     const items = c.items.slice(), merged = [], snap = items.map((o) => [o, o.n, o.x, o.y, o.rot]);
@@ -320,9 +338,14 @@
     const tier = (it) => { const d = IV.def(it); return d && G.RARITY[d.rarity] ? G.RARITY[d.rarity].tier : 0; };
     const key = (it) => { const d = IV.def(it) || {}; return [KIND_RANK[it.type] ?? 9, it.type === 'item' ? (ITEM_CAT[d.cat] ?? 9) : 0, -cells(it), -tier(it), -(d.price || d.value || 0), String(d.name || it.id), -it.n]; };
     const cmp = (f) => (a, b) => { const ka = f(a), kb = f(b); for (let i = 0; i < ka.length; i++) { if (ka[i] < kb[i]) return -1; if (ka[i] > kb[i]) return 1; } return 0; };
-    let r = packIn(c, merged.slice().sort(cmp(key)));
-    if (r.miss.length) { const r2 = packIn(c, merged.slice().sort(cmp((it) => [-cells(it)].concat(key(it))))); if (r2.miss.length <= r.miss.length) r = r2; }
-    if (r.miss.length) { const r3 = packIn(c, merged.slice().sort(cmp((it) => { const s = snap.find((q) => q[0] === it); return [s ? s[3] * c.cols + s[2] : 1e9]; }))); if (r3.miss.length < r.miss.length) r = r3; }
+    const pack = (ways) => {
+      let r = packIn(c, merged.slice().sort(cmp(key)), ways);
+      if (r.miss.length) { const r2 = packIn(c, merged.slice().sort(cmp((it) => [-cells(it)].concat(key(it)))), ways); if (r2.miss.length <= r.miss.length) r = r2; }
+      if (r.miss.length) { const r3 = packIn(c, merged.slice().sort(cmp((it) => { const s = snap.find((q) => q[0] === it); return [s ? s[3] * c.cols + s[2] : 1e9]; })), ways); if (r3.miss.length < r.miss.length) r = r3; }
+      return r;
+    };
+    // (the odd shapes turned every way; where that leaves something over, with a quarter turn at the most)
+    let r = pack(4); if (r.miss.length) { const q = pack(2); if (q.miss.length < r.miss.length) r = q; }
     // (what is still left over: back where it lay if that is free in the new order, else any room there is)
     const old = new Map(snap.map(([o, , x, y, rr]) => [o, [x, y, rr]]));
     r.put();
@@ -341,7 +364,7 @@
   // where it was put by hand, the biggest first, each turned if it fits better so. null: no room even so. Nothing is changed here.
   IV.planFit = function (c, it, out, keep) {
     const rest = c.items.filter((o) => !out.includes(o));
-    const sp = IV.findSpot(IV.blank(c, rest), Object.assign({}, it, { rot: false }));
+    const sp = IV.findSpot(IV.blank(c, rest), Object.assign({}, it, { rot: 0 }));
     if (sp) return { at: sp, moves: [] };
     const tmp = IV.blank(c, rest.filter(keep)), mov = rest.filter((o) => !keep(o)).concat([it]);
     const tier = (o) => { const d = IV.def(o); return d && G.RARITY[d.rarity] ? G.RARITY[d.rarity].tier : 0; };
@@ -640,10 +663,10 @@
   // ---------------- serialisation (mid-run save) ----------------
   // (armour: m = its main { id, el? }, b = broken, rr = how many times its main and enchantments were re-rolled at the forge)
   // (a = it came in by itself, haul.js: it may be moved out to the box for a better one. o = taken off by hand: IV.handOff)
-  IV.ser = (it) => ({ t: it.type, id: it.id, n: it.n, x: it.x, y: it.y, r: it.rot ? 1 : 0, e: it.ench, m: it.main, d: it.dur, g: it.gun, b: it.broken ? 1 : undefined, rr: it.rr || undefined, a: it.auto ? 1 : undefined, o: it.off || undefined });
+  IV.ser = (it) => ({ t: it.type, id: it.id, n: it.n, x: it.x, y: it.y, r: it.rot & 3, e: it.ench, m: it.main, d: it.dur, g: it.gun, b: it.broken ? 1 : undefined, rr: it.rr || undefined, a: it.auto ? 1 : undefined, o: it.off || undefined });
   // (a weapon's forge levels from an old save, gun.lv / gun.forge, are left behind: there is no forging any more)
   const unforged = (g) => { const c = Object.assign({}, g); delete c.lv; delete c.forge; return c; };
-  IV.de = (o) => IV.make(o.t, o.id, o.n, Object.assign({ x: o.x, y: o.y, rot: !!o.r, ench: o.e, main: o.m }, (o.d !== undefined && o.d !== null ? { dur: o.d } : {}), o.g ? { gun: unforged(o.g) } : {}, o.b ? { broken: true } : {}, o.rr ? { rr: o.rr } : {}, o.a ? { auto: true } : {}, o.o ? { off: o.o } : {}));
+  IV.de = (o) => IV.make(o.t, o.id, o.n, Object.assign({ x: o.x, y: o.y, rot: o.r & 3, ench: o.e, main: o.m }, (o.d !== undefined && o.d !== null ? { dur: o.d } : {}), o.g ? { gun: unforged(o.g) } : {}, o.b ? { broken: true } : {}, o.rr ? { rr: o.rr } : {}, o.a ? { auto: true } : {}, o.o ? { off: o.o } : {}));
   // (what lies on the buyer's table is still yours: saved as in the bag, where it was - pawn.js PW.saved)
   IV.snap = (P) => ({ bag: P.bag.items.map(IV.ser).concat(P === G.player && G.Pawn ? G.Pawn.saved() : []), spec: Object.fromEntries(Object.entries(P.spec || {}).map(([k, c]) => [k, c.items.map(IV.ser)])), equip: Object.fromEntries(Object.entries(P.equip).map(([k, v]) => [k, v ? IV.ser(v) : null])), over: (P.over || []).map(IV.ser), lock: Object.keys(P.armLock || {}).filter((k) => IV.locked(P, k)) });
   // the weapon parts a run saved before 2026-12 still holds (three of a rarity raised a weapon at a bench: there are none any more): sold as

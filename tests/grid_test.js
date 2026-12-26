@@ -37,7 +37,7 @@ const OUT = process.env.OUT || '';
       IV.put(c, gun); IV.put(c, ch);
       const r = { gun: [gun.x, gun.y, gun.rot], ch: [ch.x, ch.y, ch.rot], f1: IV.fits(c, 2, 2, 0, 1), f2: IV.fits(c, 2, 2, 3, 1), cells: IV.cellsOf(ch, true).length, sz: IV.size(Object.assign({}, ch, { rot: true })) };
       return r;`);
-    check(A.gun.join() === '0,0,false' && A.ch.join() === '4,0,false', 'box-shaped things go where they always went (gun at the top left, the chest beside it)');
+    check(A.gun.join() === '0,0,0' && A.ch.join() === '4,0,0', 'box-shaped things go where they always went (gun at the top left, the chest beside it)');
     check(A.f1 === true && A.f2 === false && A.cells === 6 && A.sz.join() === '3,2', 'a box turned is h x w; fits sees what lies there');
 
     // ---- an odd shape: only its cells
@@ -107,7 +107,7 @@ const OUT = process.env.OUT || '';
       const IV = G.Inv, P = G.player; P.cls = 'soldier';
       const old = { bag: [{ t: 'valuable', id: 'v_ring', n: 1, x: 13, y: 5, r: 0 }, { t: 'armor', id: G.ARMOR[0].id, n: 1, x: 0, y: 0, r: 1 }], spec: { g: [], c1: [], c2: [] }, equip: {} };
       IV.load(P, old); return P.bag.items.map((o) => [o.id, o.x, o.y, o.rot]);`);
-    check(F2.length === 2 && F2[0][1] === 13 && F2[1][3] === true, 'an older save loads where things lay');
+    check(F2.length === 2 && F2[0][1] === 13 && F2[1][3] === 1, 'an older save loads where things lay');
 
     // ---- rolled: the odd ones turn up among valuables
     const R = await ev(`const IV = G.Inv; let odd = 0, all = 0; for (let i = 0; i < 4000; i++) { const it = IV.rollThing('valuable', 0, 1); all++; if (IV.shaped(it)) odd++; } return { share: odd / all };`);
@@ -156,9 +156,23 @@ const OUT = process.env.OUT || '';
     check(held1.ghost && held1.hl && held2.bad && held3.turned, 'held, a relic shows its own cells where it would go (red where it does not), and turns with R ' + JSON.stringify([held1, held2, held3]));
     const dropped = await ev(`const it = G.player.bag.items.find((o) => o.id === 'r_crown'); return { in: !!it, rot: !!(it && it.rot) };`);
     check(dropped.in, 'let go on the bag, it stays in the bag');
+    // held, R turns it a quarter each time, four to come round: the picture of a plain thing too (a piece of armour, a gun)
+    for (const kind of ['armor', 'gun', 'valuable']) {
+      const at = await ev(`const IV = G.Inv, P = G.player; G.InvUI.close(); G.game.state = 'playing'; P.bag.items = []; const id = { armor: G.ARMOR.find((a) => a.slot === 'chest').id, gun: G.WEAPONS.find((w) => IV.gunSize(w)[0] === 3).id, valuable: 'r_keys' }['${kind}'];
+        const it = IV.make('${kind}', id, 1); IV.put(P.bag, it); G.InvUI.open(null); const r = document.querySelector('#inv-ui .iv-it[data-uid="' + it.uid + '"]').getBoundingClientRect(); return { x: r.left + 12, y: r.top + 12, uid: it.uid };`);
+      await mouse('mouseMoved', at.x, at.y); await mouse('mousePressed', at.x, at.y); await sleep(80); await mouse('mouseMoved', at.x + 9, at.y + 9); await sleep(80);
+      const LOOK = `const g = document.querySelector('.iv-ghost'), i = g && g.querySelector('.ib-ic'), a = g && g.querySelector('.iv-art'), cv = g && g.querySelector('canvas.bv-gun'); return !g ? '' : cv ? cv.dataset.bv.split(',').pop() : ((a || i).getAttribute('style').match(/rotate\\((\\d+)deg/) || [0, '0'])[1];`;
+      const looks = [await ev(LOOK)];
+      for (let i = 0; i < 4; i++) { for (const type of ['keyDown', 'keyUp']) await p.send('Input.dispatchKeyEvent', { type, code: 'KeyR', key: 'r', windowsVirtualKeyCode: 82 }); await sleep(60); looks.push(await ev(LOOK)); if (i === 1) await shot(p, 'turned_twice_' + kind); }
+      check(looks.join() === '0,90,180,270,0', `held, R turns it a quarter each time, all the way round (${kind}: ${looks})`);
+      await p.send('Input.dispatchKeyEvent', { type: 'keyDown', code: 'KeyR', key: 'r', windowsVirtualKeyCode: 82 }); await p.send('Input.dispatchKeyEvent', { type: 'keyDown', code: 'KeyR', key: 'r', windowsVirtualKeyCode: 82 });
+      await mouse('mouseReleased', at.x + 9, at.y + 9); await sleep(200);
+      check(await ev(`const it = G.player.bag.items.find((o) => o.uid === ${at.uid}); return !!it && it.rot === 2 && G.Inv.de(G.Inv.ser(it)).rot === 2;`), `let go upside down it lies so, and is saved so (${kind})`);
+    }
+    await p.eval(`(() => { const IV = G.Inv, c = G.player.bag; G.InvUI.close(); G.game.state = 'playing'; c.items = []; for (const id of ['r_candle', 'r_chain']) IV.put(c, IV.make('valuable', id, 1)); return 1; })()`);
     // a picture: the candle and the chain turned a quarter, lying in the bag so
     await p.eval(`(() => { const IV = G.Inv, c = G.player.bag; for (const id of ['r_candle', 'r_chain']) { const it = c.items.find((o) => o.id === id); if (!it) continue;
-      for (let y = 0; y < c.rows && it.rot === false; y++) for (let x = 0; x < c.cols; x++) if (IV.fitsAt(c, it, x, y, true, it)) { Object.assign(it, { x, y, rot: true }); break; } }
+      for (let y = 0; y < c.rows && !it.rot; y++) for (let x = 0; x < c.cols; x++) if (IV.fitsAt(c, it, x, y, 1, it)) { Object.assign(it, { x, y, rot: 1 }); break; } }
       IV.changed(c); G.InvUI.close(); G.game.state = 'playing'; G.InvUI.open(null); return 1; })()`);
     await sleep(400); await shot(p, 'relic_turned_in_bag');
     await p.eval('G.InvUI.close(); 1');

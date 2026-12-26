@@ -362,7 +362,7 @@
   // where a thing let go over x, y comes to lie: there, else the first free place, the table made longer for it
   PW.spot = function (it, x, y, rot) {
     const IV = G.Inv, c = PW.table();
-    if (x !== undefined && IV.fitsAt(c, it, x, y, !!rot)) return { x, y, rot: !!rot };
+    if (x !== undefined && IV.fitsAt(c, it, x, y, rot)) return { x, y, rot: rot & 3 };
     for (let k = 0; k < 40; k++) { const s = IV.findSpot(c, it); if (s) return s; c.rows++; }
     return null;
   };
@@ -392,7 +392,7 @@
       else if (o.as) { const id = o.as.w.atts[o.as.sl]; if (!id) return false; it = IV.make('att', id, 1); note = { as: { w: o.as.w, sl: o.as.sl } }; GM().setPart(o.as.w, o.as.sl, null); }
       else {
         if (!it || !o.from || !o.from.items.includes(it)) return false;
-        const d = IV.def(it), k = Math.min(n || it.n, it.n); note = { c: o.from, x: it.x, y: it.y, rot: !!it.rot };
+        const d = IV.def(it), k = Math.min(n || it.n, it.n); note = { c: o.from, x: it.x, y: it.y, rot: it.rot & 3 };
         if (k < it.n) { it.n -= k; IV.changed(o.from); it = IV.make(it.type, it.id, k); } else IV.remove(o.from, it);
         if (it.type === 'item' && d.cat === 'grenade' && G.GrenHold && G.GrenHold.active()) G.GrenHold.putAway(true);
         if (IV.stacks(it)) for (const q of c.items) if (it.n > 0 && q.type === it.type && q.id === it.id && q.n < IV.maxStack(q)) { const m = Math.min(IV.maxStack(q) - q.n, it.n); q.n += m; it.n -= m; }
@@ -423,7 +423,7 @@
         return;
       }
       if (q.c && IV.pcs(p).includes(q.c) && IV.fitsAt(q.c, it, q.x, q.y, q.rot)) { Object.assign(it, { x: q.x, y: q.y, rot: q.rot }); q.c.items.push(it); IV.changed(q.c); return; }
-      it.rot = false; const left = IV.stow(p, it);
+      it.rot = 0; const left = IV.stow(p, it);
       if (left > 0) { it.n = left; IV.overflow(p, it); }
     } finally { IV.noAuto = was; }
   };
@@ -438,7 +438,7 @@
   // forgotten, not given back: whose they were is dealt or read anew, all of what they have (a new run, a save taken up - IV.setupPlayer)
   PW.wipe = function () { if (T) { T.items = []; T.rows = ROWS; } from.clear(); };
   // (for the save: in the bag, at the cell it came from; what came from elsewhere is given a place as the save is read, IV.load)
-  PW.saved = () => PW.laid().map((it) => { const q = from.get(it) || {}, s = G.Inv.ser(it), b = q.c && q.c === P().bag; return Object.assign(s, b ? { x: q.x, y: q.y, r: q.rot ? 1 : 0 } : { x: -1, y: -1, r: 0 }); });
+  PW.saved = () => PW.laid().map((it) => { const q = from.get(it) || {}, s = G.Inv.ser(it), b = q.c && q.c === P().bag; return Object.assign(s, b ? { x: q.x, y: q.y, r: q.rot & 3 } : { x: -1, y: -1, r: 0 }); });
   // the kinds that are laid down all at once. A press more, with none left in the bag, takes them back
   PW.KINDS = [['valuable', '金品'], ['armor', '防具'], ['att', 'アタッチメント'], ['item', '消耗品'], ['grenade', '投擲物']];
   const kindOf = (it) => (it.type === 'item' ? ((G.ITEM_BY_ID[it.id] || {}).cat === 'grenade' ? 'grenade' : 'item') : it.type);

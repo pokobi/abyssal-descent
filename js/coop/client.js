@@ -882,7 +882,8 @@
     function applyFloor(t, s, tm, y0) {
       if (!t) return;
       if (s === 'warn') { t.state = 'warn'; t.warn = t.timer = Math.max(0.1, tm); t.rot = t.rot || 1; }
-      else if (s === 'wait') { t.state = 'wait'; t.timer = tm; }
+      // (its warning still running here, this page having stood still a while: it is gone first, or it would be there to stand on till it rises)
+      else if (s === 'wait') { if (t.state === 'up' || t.state === 'warn') applyFloor(t, 'down', 0, y0); t.state = 'wait'; t.timer = tm; }
       else if (s === 'down') { t.state = 'down'; t.dy = 0; t.mesh.visible = false; for (const c of t.col ? [t.col] : t.cols || []) G.world.removeCollider(c); }
       else if (s === 'up') { t.state = 'up'; t.dy = 0; t.mesh.visible = true; t.mesh.position.y = y0; t.mesh.material.emissive.setRGB(0, 0, 0); if (t.col) t.col.alive = true; for (const c of t.cols || []) c.alive = true; }
     }

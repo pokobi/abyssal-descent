@@ -149,7 +149,7 @@ const PORT = +process.env.COOP_PORT || 9995;
     const hr = await J(`const P = G.player, A = G.abilities, U = G.ui, i = P.skills.findIndex((x) => x && !A.isUlt(x)), s = P.skills[i]; s.cd = 0.5; P.grappleCd = 0.5; U.update(0.016);
       const rd = (el) => ({ p: el.querySelector('.cd').style.getPropertyValue('--p'), t: el.querySelector('.cdt').textContent });
       return { sk: rd(U.abEls[i]), gr: rd(U.grEl), cap: G.Lobby.cdCap(30) };`);
-    check(hr.cap === 1 && hr.sk.p === '50%' && hr.gr.p === '50%' && hr.sk.t === '0.5' && hr.gr.t === '0.5', 'the HUD measures the hall\'s waits against one second: half a second left shows half the ring and 0.5 ' + JSON.stringify(hr));
+    check(hr.cap === 1 && hr.sk.p === '50%' && hr.gr.p === '50%' && hr.sk.t === '1' && hr.gr.t === '1', 'the HUD measures the hall\'s waits against one second: half a second left shows half the ring and 1 (whole seconds, nuihud.js UI.cdText) ' + JSON.stringify(hr));
     await p.gameFor(1.2);
     const rr = await J(`const P = G.player, A = G.abilities; return { cd: P.skills.filter(Boolean).map((s) => s.cd), gr: P.grappleCd, pile: P.pileCd, ready: P.skills.filter(Boolean).every((s) => A.ready(s)) };`);
     check(rr.ready && rr.gr <= 0 && rr.pile <= 0, 'a second later all of them are ready again ' + JSON.stringify(rr));
@@ -183,12 +183,12 @@ const PORT = +process.env.COOP_PORT || 9995;
     // what the merit table and the bench's second tab are called, and the line that says what they are for
     const mw = await J(`play(); const o = {}; G.Lobby.open('merit'); const t = document.getElementById('screens').textContent; o.table = /共通の強化[^]*クラスの強化/.test(t); o.lead = !t.includes('次の出発を強くする');
       o.how = t.includes('守護者撃破・クリアで功績を入手') === !(G.Meta.got() > 0);
-      document.querySelector('#screens .nb-tabs [data-tab="cls"]').click(); document.querySelector('#screens .nc-list .nu-row[data-i="soldier"]').click(); o.head = (document.querySelector('#screens .nc-tree .nc-list .on b') || {}).textContent; o.lead2 = !document.getElementById('screens').textContent.includes('次の出発を強くする');
+      document.querySelector('#screens .nb-tabs [data-tab="cls"]').click(); document.querySelector('#screens .nc-list .nu-row[data-i="soldier"]').click(); o.head = (document.querySelector('#screens .nc-tree .nc-list .on b') || {}).textContent; o.all = (document.querySelector('#screens .nc-tree #mc-all') || {}).textContent; o.lead2 = !document.getElementById('screens').textContent.includes('次の出発を強くする');
       G.ui.clearScreen(); play(); G.Lobby.open('armory'); document.querySelector('#screens [data-tab="hs-tree"]').click(); o.tab = (document.querySelector('#screens .nc-tabs .nu-tab.on') || {}).textContent; o.lead3 = !document.getElementById('screens').textContent.includes('次の出発を強くする');
       const all = document.getElementById('screens').textContent; o.old = /育成|枝/.test(all + t); G.ui.clearScreen(); play();
       const card = G.Lobby.STATIONS.merit.info(); o.desc = card.desc; return o;`);
     check(mw.table && mw.lead && mw.how, 'the merit table: 共通の強化 and クラスの強化, no lead under the title (only, before any merit, how it comes) ' + JSON.stringify(mw));
-    check(/兵士の強化/.test(mw.head || '') && mw.lead2 && mw.tab === 'クラスの強化' && mw.lead3 && !mw.old, 'a class\'s screen is 兵士の強化; the bench\'s second tab クラスの強化, no lead; no 育成 or 枝 left ' + JSON.stringify(mw));
+    check(mw.head === '兵士' && /兵士の強化/.test(mw.all || '') && mw.lead2 && mw.tab === 'クラスの強化' && mw.lead3 && !mw.old, 'a class\'s screen: 兵士 chosen in the list, 兵士の強化 given back at the foot; the bench\'s second tab クラスの強化, no lead; no 育成 or 枝 left ' + JSON.stringify(mw));
     check(mw.desc === '次の出発を強化', 'the stand\'s card: 次の出発を強化 ' + JSON.stringify(mw.desc));
 
     // ---- the firing range
@@ -212,7 +212,7 @@ const PORT = +process.env.COOP_PORT || 9995;
 
     // ---- the hooks a shared game takes over
     const hk = await J(`const L = G.Lobby, H = L.hooks, o = {}; H.bell = () => { o.bell = 1; }; L.open('bell'); H.bell = null; o.scr = !!document.querySelector('#screens .screen');
-      H.canSetDiff = () => false; const k0 = G.Run.key(); L.open('stele'); document.querySelector('#screens [data-d=hard]').click(); o.lock = !!document.querySelector('#screens .ls-why') && G.Run.key() === k0; G.ui.clearScreen(); H.canSetDiff = null; play();
+      H.canSetDiff = () => false; const k0 = G.Run.key(); L.open('stele'); document.querySelector('#screens [data-d=hard]').click(); o.lock = !!document.querySelector('#screens :is(.ls-why, .nd-shut)') && G.Run.key() === k0; G.ui.clearScreen(); H.canSetDiff = null; play();
       H.onDiff = (d) => { o.diff = d.id; }; L.setDiff({ id: 'easy', lv: 0 }); L.setDiff({ id: 'normal', lv: 0 }); H.onDiff = null;
       H.descend = () => { o.desc = 1; }; L.descend(); o.going = L.liftState().going; H.descend = null; L.resetLift(); o.after = L.liftState().going; return o;`);
     check(hk.bell === 1 && !hk.scr, 'hooks.bell takes the bell over');
@@ -254,7 +254,7 @@ const PORT = +process.env.COOP_PORT || 9995;
     const bk = await J("return { act: G.Lobby.active, cls: G.player.cls, slot: G.game.slot, saved: !!G.game.loadRun(1) };");
     check(bk.act && bk.cls === 'mage' && bk.slot === null && bk.saved, 'back in the hall, the record kept ' + JSON.stringify(bk));
     await p.eval("play(); G.Lobby.open('stele'); 1"); await sleep(300);
-    const ct = await J("const g = document.querySelectorAll('#screens [data-go]'); return { n: g.length, t: g[0] ? g[0].textContent : '' };");
+    const ct = await J("const g = document.querySelectorAll('#screens [data-go]'); return { n: g.length, t: g[0] ? (g[0].closest('.nd-rec') || g[0]).textContent : '' };");
     check(ct.n === 1 && /スロット1/.test(ct.t), 'the stele: one record to take up ' + JSON.stringify(ct));
     await p.eval("document.querySelector('#screens [data-go=\"1\"]').click(); 1");
     await p.until("!G.Lobby.active && !!G.game.run && !G.game.run.lobby && !G.world.lobby", 30000);

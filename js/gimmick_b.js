@@ -292,10 +292,10 @@
     });
   }
   // (fieldgen_t3.js foundry) a crucible at height y over (x, z), hanging from the vault at `top`; the iron lands round imp
+  Gm.crucibleDx = () => V(0.85 + 1.4, 0.1, 0).applyAxisAngle(V(0, 0, 1), CR.swing).x - 0.85; // (straight below where the lip ends up)
   Gm.addCrucible = function (w, x, y, z, top) {
     const g = Gm.add(w, 'crucible', { x, y, z, top, look: V(x, y, z), useR: 1.6, useD: 14 });
-    const q = V(0.85 + 1.4, 0.1, 0).applyAxisAngle(V(0, 0, 1), CR.swing);
-    g.imp = V(x - 0.85 + q.x, 0, z); // (straight below where the lip ends up)
+    g.imp = V(x + Gm.crucibleDx(), 0, z);
     Gm.col(w, g, x - 1.3, y - 0.95, z - 1.3, x + 1.3, y + 0.95, z + 1.3, { shotOnly: true, surf: 'metal' });
     for (const sx of [-0.85, 0.85]) Gm.col(w, g, x + sx - 0.14, y + 0.95, z - 0.14, x + sx + 0.14, top - 0.6, z + 0.14, { shotOnly: true, surf: 'metal' });
     g.hb.push({ p: V(x, y, z), r: 1.4 });

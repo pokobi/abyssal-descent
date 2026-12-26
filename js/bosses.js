@@ -1233,6 +1233,17 @@
     }
     return on(V(fr.x, to.y, fr.z));
   };
+  // Where one that vanishes comes out again beside the one it goes for, d0 to d1 m off: a floor it may stand on, clear of what stands on it.
+  // Drawn at random; if none of the draws will do (a bank or a wall round them, another floor), the first that will all round them, about as
+  // far off; none there either: where it was
+  BS.beside = function (b, d0, d1) {
+    const w = b.world, t = P.pos, zM = (w.arenaD || w.D) - 4, at = (an, d) => V(U.clamp(t.x + Math.cos(an) * d, 4, w.W - 4), 0, U.clamp(t.z + Math.sin(an) * d, 4, zM));
+    const ok = (p) => (b.hu ? G.Hunt.inside(b, p.x, p.z) : w.floorBelow(p.x, 1.2, p.z) > -0.3) && !w.query(p.x - 0.35, 0.9, p.z - 0.35, p.x + 0.35, 1.6, p.z + 0.35).length;
+    for (let i = 0; i < 16; i++) { const p = at(Math.random() * 6.283, U.rand(d0, d1)); if (ok(p)) return p; }
+    const a0 = Math.random() * 6.283, d = (d0 + d1) / 2;
+    for (const k of [1, 1.3, 0.8, 1.6, 2]) for (let i = 0; i < 16; i++) { const p = at(a0 + i * Math.PI / 8, d * k); if (ok(p)) return p; }
+    return b.pos.clone().setY(0);
+  };
   BS.forArea = function (area) { return BS.order[(Math.floor(area / 5) - 1) % BS.order.length]; };
   BS.has = (id) => !!CLS[id];
   BS.start = function (id, level, world) {

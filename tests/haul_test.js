@@ -160,9 +160,9 @@ const OUT = process.env.OUT || '';
     // (the box emptied into the bag's place, as a player takes things from it, for the steps after: the full bag's, the swap's, the mark's
     // things are counted in it)
     await p.eval("(() => { const b = G.Haul.boxes.find((x) => x.mine); if (b) { b.cont.items = []; b.cont.rows = 6; G.Inv.changed(b.cont); } })(); 1");
-    // the boon choice: half a second, not 1.6
+    // the boon choice: a second after the clear, not more - and after the last foe's fall, when there was one (lastblow.js, 0.64 s)
     const dt = tbDt.ms - tbDt.lost;
-    check(tbDt.came && tbDt.due > 0 && tbDt.due < 1200 && dt < 1500, `the boon choice comes soon after the clear (${Math.round(dt)} ms, asked for after ${Math.round(tbDt.due)}; the page paused or held ${Math.round(tbDt.lost)} ms besides)`);
+    check(tbDt.came && tbDt.due > 0 && tbDt.due < 1200 + 640 && dt < 1500 + 640, `the boon choice comes soon after the clear (${Math.round(dt)} ms, asked for after ${Math.round(tbDt.due)}; the page paused or held ${Math.round(tbDt.lost)} ms besides)`);
     await p.eval("G.ui.clearScreen(); G.game.rewardPending = null; G.game.state = 'playing'; 1");
     // ---- after the clear: a foe that falls is let go at once
     const D = await ev(`

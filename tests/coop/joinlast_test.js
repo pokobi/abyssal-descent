@@ -90,7 +90,8 @@ const PORT = +process.env.COOP_PORT || 10049;
     // the tiles, or the sky floor's segments, that are not whole: [which, state, time left]. (Falling and gone are one here: the two pages are a moment apart)
     const ROWS = (l) => `(${l}).map((t, i) => [i, t.state === 'fall' ? 'down' : t.state, +(t.timer || 0).toFixed(1)]).filter((r) => r[1] !== 'up')`;
     const TILES = ROWS('G.bosses.terrain.tiles()'), SEGS = ROWS('(G.bosses.active && G.bosses.active.stg || { segs: [] }).segs');
-    const same = (a, b) => a.length === b.length && a.every((r, i) => r[0] === b[i][0] && r[1] === b[i][1] && (r[1] === 'down' || Math.abs(r[2] - b[i][2]) < 4));
+    // (the clocks of the floor stand still on the guest's page while it is made ready: on a busy machine it is some seconds behind, of the 200 given here)
+    const same = (a, b) => a.length === b.length && a.every((r, i) => r[0] === b[i][0] && r[1] === b[i][1] && (r[1] === 'down' || b[i][2] - r[2] > -1 && b[i][2] - r[2] < 12));
     const CONS = '((G.bosses.active || {}).constructs || []).map((c) => [G.bosses.active.parts.indexOf(c.p), Math.round(c.pos.x), Math.round(c.pos.z)])';
 
     if (want('graves')) {

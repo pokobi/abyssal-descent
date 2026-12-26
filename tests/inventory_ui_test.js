@@ -10,7 +10,7 @@
 //     (a pocket for its own kind only, a full box): nothing is thrown away
 //  5b. E over a chest: all that fits is taken and the screen is closed; what is not to be picked up and what does not fit stay in it
 //  6. an open right-click menu is not closed by a change in the bag (the screen waits for it)
-//  7. closed: nothing of the screen takes a press (the root parked, pointer-events none, a press at its middle reaches the game)
+//  7. closed: nothing of the screen takes a press (the root parked and cut off whole: a press anywhere on it reaches what is under)
 //  8. the hall: let go out in the dark, nothing is thrown away (noDrop)
 //  6b. (between 6 and 7) the right button held on a gun's box throws it away (a ring fills; on the ground); a short press opens its
 //     menu; let go early, nothing; a fitted part keeps its own menu
@@ -221,8 +221,8 @@ const PORT = +process.env.COOP_PORT || 9975;
 
     // ---- 7. closed: nothing takes a press ----
     await p.eval('G.InvUI.isOpen() && G.InvUI.close(); G.game.state = "playing"; 1'); await p.frames(3);
-    const closed = await p.eval("(() => { const r = document.getElementById('inv-ui'); const at = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return JSON.stringify({ pe: getComputedStyle(r).pointerEvents, parked: r.classList.contains('parked'), hit: !!(at && at.closest('#inv-ui')) }); })()");
-    check(closed === '{"pe":"none","parked":true,"hit":false}', `7. closed: the screen is parked and a press at its middle does not reach it (${closed})`);
+    const closed = await p.eval("(() => { const r = document.getElementById('inv-ui'); const hit = []; for (const x of [0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95]) for (const y of [0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95]) { const at = document.elementFromPoint(innerWidth * x, innerHeight * y); if (at && at.closest('#inv-ui')) hit.push([x, y]); } return JSON.stringify({ parked: r.classList.contains('parked'), hit }); })()");
+    check(closed === '{"parked":true,"hit":[]}', `7. closed: the screen is parked and a press at none of 49 places on it reaches it (${closed})`);
 
     check(!p.errs.length, 'no errors' + (p.errs.length ? ': ' + p.errs.slice(-2).join(' | ').slice(0, 300) : ''));
 

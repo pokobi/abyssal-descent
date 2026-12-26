@@ -362,10 +362,27 @@
     try { for (const b of wallBoxes(cx, cz, ux, uz, hw, ht)) if (!w.boxFree(b[0], y0 + 0.05, b[1], b[2], y0 + h, b[3])) return false; return true; }
     finally { for (const c of off) c.alive = true; }
   };
+  // You where another player's slab comes up (they set it down over you): put aside as it rises, to the nearest place there is room for you
+  // on the floor you are on, with nothing on the way to it. Between it and a wall there was none, and you stood in it till it was gone
+  // (2026-12-26). { p: that place, t: s to get there }; null: you are not in it, or there is no such place
+  function asideOf(cols) {
+    const w = G.world, p = P.pos, q = V(), d = V(), o = { inBounds: (x, y, z) => P.inBounds(x, y, z) };
+    if (P.dead || !p || !w.sweepBody || !cols.some((c) => p.x + P.hw > c.x0 && p.x - P.hw < c.x1 && p.z + P.hw > c.z0 && p.z - P.hw < c.z1 && p.y + P.height > c.y0 && p.y < c.y1 - 0.05)) return null;
+    for (let r = 0.1; r <= 3; r += 0.1) for (let i = 0; i < 16; i++) {
+      d.set(Math.sin(i * Math.PI / 8), 0, Math.cos(i * Math.PI / 8)); q.copy(p).addScaledVector(d, r);
+      if (!P.inBounds(q.x, q.y, q.z) || !w.bodyFree(q, P.hw, P.height)) continue;
+      for (const c of cols) c.alive = false;
+      const g = w.sweepBody(p, d, r, P.hw - 0.03, P.height - 0.05, o), f = w.groundAt(g.pos, P.hw, 8);
+      for (const c of cols) c.alive = true;
+      if (!g.stopped && f > p.y - (P.grounded ? 0.7 : 8) && w.bodyFree(g.pos, P.hw, P.height)) return { p: g.pos, t: Math.max(0.15, r / 12) };
+    }
+    return null;
+  }
   A.stoneWall = function (cx, y0, cz, ux, uz, hw, ht, h, dur, o) {
     const w = G.world, net = !!(o && o.net), boxes = wallBoxes(cx, cz, ux, uz, hw, ht);
     if (!net && !A.wallFits(cx, y0, cz, ux, uz, hw, ht, h, o && o.replace)) return null;
     const cols = boxes.map((b) => Object.assign(w.addCollider(b[0], y0, b[1], b[2], y0 + h, b[3], { surf: 'stone' }), { temp: true }));   // (temp: it will be gone, combat.js reopen)
+    let aside = asideOf(cols); if (aside) for (const c of cols) c.alive = false;   // (no solid to you till you are out of it)
     const mesh = new THREE.Mesh(G.Props.PG.box, w.mats.block);
     mesh.scale.set(hw * 2, h, ht * 2); mesh.rotation.y = Math.atan2(-uz, ux); mesh.position.set(cx, y0 + h / 2, cz); mesh.castShadow = true; mesh.receiveShadow = true;
     G.scene.add(mesh); G.vfx.rise(mesh, h, y0, 0.18);
@@ -373,6 +390,11 @@
     let beat = 0, said = 0;
     const wall = { t: dur, wall: [cx, y0, cz, ux, uz, hw, ht, h], cols, zones: [],
       tick(dt) {
+        if (aside) {
+          const k = Math.min(1, dt / Math.max(dt, aside.t)), q = aside.p; aside.t -= dt;
+          if (P.dead || Math.hypot(q.x - P.pos.x, q.z - P.pos.z) > 3.2) aside.t = 0; else { P.pos.x += (q.x - P.pos.x) * k; P.pos.z += (q.z - P.pos.z) * k; P.vel.x = P.vel.z = 0; }
+          if (!(aside.t > 0)) { aside = null; for (const c of cols) c.alive = true; }
+        }
         if (this.t > WALL_WARN || this.t <= 0) return;
         const k = 1 - this.t / WALL_WARN, j = 0.014 + 0.036 * k;
         mesh.position.set(cx + (Math.random() - 0.5) * j, y0 + h / 2, cz + (Math.random() - 0.5) * j);
@@ -383,7 +405,7 @@
         G.fx.debris(V(x, y0 + h * (0.45 + Math.random() * 0.55), z), w.mats.block, 2 + Math.round(3 * k), 0.11, 2);
         G.fx.dust(V(x, y0 + h, z), V(0, -1, 0), 0x8a8070, 2 + Math.round(4 * k));
       },
-      remove(gone) { for (const c of cols) c.alive = false; G.scene.remove(mesh); if (gone) return; G.fx.debris(V(cx, y0 + 1, cz), w.mats.block, 10, 0.3, 4); if (!net) G.sfx.breakObj(V(cx, y0, cz), 'stone'); } };
+      remove(gone) { aside = null; for (const c of cols) c.alive = false; G.scene.remove(mesh); if (gone) return; G.fx.debris(V(cx, y0 + 1, cz), w.mats.block, 10, 0.3, 4); if (!net) G.sfx.breakObj(V(cx, y0, cz), 'stone'); } };
     C.walls.push(wall);
     return wall;
   };

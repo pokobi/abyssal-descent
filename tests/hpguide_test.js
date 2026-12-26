@@ -73,8 +73,9 @@ window.T = {
     r = await J(p, 'return T.read();');
     check(r.marks.length === 1 && near(r.marks[0].at, 30, 0.01) && !/wait/.test(r.marks[0].cls), `命綱: a notch at 30%, ready (${JSON.stringify(r.marks)})`);
     // (the marks stand just above the bar, on a strip as wide as it: the mark at 30% is over 30% of the bar)
-    { const g = JSON.parse(await p.eval("(() => { const a = document.querySelector('.hpg-marks').getBoundingClientRect(), b = document.getElementById('hp-bar').getBoundingClientRect(), m = document.querySelector('.hpg-mk').getBoundingClientRect(); return JSON.stringify({ sw: a.width, bw: b.width, sb: a.bottom, bt: b.top, mx: m.left + m.width / 2, x30: b.left + b.width * 0.3, mb: m.bottom }); })()"));
-      check(Math.abs(g.sw - g.bw) < 1 && Math.abs(g.sb - g.bt) < 1.5 && Math.abs(g.mx - g.x30) < 1.5 && g.mb <= g.bt + 0.5, `the mark sits just above the bar, over its 30% (${JSON.stringify(g)})`); }
+    { const g = JSON.parse(await p.eval("(() => { const a = document.querySelector('.hpg-marks').getBoundingClientRect(), b = document.getElementById('hp-bar').getBoundingClientRect(), m = document.querySelector('.hpg-mk').getBoundingClientRect(); return JSON.stringify({ sw: a.width, bw: b.width, sb: a.bottom, bt: b.top, mx: m.left + m.width / 2, x30: b.left + b.width * 0.3, mb: m.bottom, mt: m.top, bb: b.bottom, nh: document.documentElement.classList.contains('nh') }); })()"));
+      // (the PC's new look, html.nh: the mark is a line through the bar, standing out at both its edges - css/nui_hud.css .hpg-mk)
+      check(Math.abs(g.sw - g.bw) < 1 && Math.abs(g.mx - g.x30) < 1.5 && (g.nh ? g.mt < g.bt && g.mb > g.bb : Math.abs(g.sb - g.bt) < 1.5 && g.mb <= g.bt + 0.5), `the mark ${g.nh ? 'goes through' : 'sits just above'} the bar, over its 30% (${JSON.stringify(g)})`); }
     await J(p, "G.player.buffState.d_lifeline = { last: G.game.time }; return 1;"); await p.frames(3);
     r = await J(p, 'return T.read();');
     check(r.marks.length === 1 && /wait/.test(r.marks[0].cls), `命綱 used: the notch dims (${JSON.stringify(r.marks)})`);

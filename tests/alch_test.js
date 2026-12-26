@@ -41,7 +41,7 @@ window.T = {
     const tag = (document.querySelector('.ns-res b') || {}).textContent || '', main = (document.querySelector('.ns-res') || {}).textContent || '';
     const go = document.getElementById('alch-go'); if (!go || go.disabled) return { n, tag, main, cards: [], warned: false, stuck: true };
     go.click(); await T.wait(400);
-    const read = () => [...document.querySelectorAll(':is(.card, .nu-card)')].map((c) => ({ name: (c.querySelector('.c-name, .nu-name') || {}).textContent || '', rar: (c.querySelector('.c-rar, .nu-kind > b') || {}).textContent || '', mn: (c.querySelector('.cd-main, .np-say.main') || {}).textContent || '' }));
+    const read = () => [...document.querySelectorAll(':is(.card, .nu-card)')].map((c) => ({ name: (c.querySelector('.c-name, .nu-name') || {}).textContent || '', rar: (c.querySelector('.c-rar, .nu-kind > b') || {}).textContent || '', mn: (c.querySelector('.cd-main, .nu-main') || {}).textContent || '' }));
     let cards = read(), warned = false;
     // (the warning before a remaking within the rarity: asked in the screen itself, the same button goes on)
     if (!cards.length && document.querySelector('.ns-q')) { warned = true; go.click(); await T.wait(450); cards = read(); }

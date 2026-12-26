@@ -192,7 +192,27 @@
     occ.mark(0, pz0, W, pz1, 2);
     for (const b of bays) if (!b.cru) occ.mark(b.x0 + 0.5, b.z0 + 0.5, b.x1 - 0.5, b.z1 - 0.5, 0);
     w.groundTop = (x, z) => { if (z < pz0 || z > pz1) return 0; const b = bays.find((q) => x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1); return b ? b.y : null; };
-    return FB.finish(w, rng, occ, W, D, area, kind, extraChests);
+    const made = FB.finish(w, rng, occ, W, D, area, kind, extraChests);
+    if (made && !live && G.Gim) spareCrucible(made, bays, nR, seed, HT);
+    return made;
+  }
+  // No bay of the middle rows was both low and without a stair (one foundry in twelve): one crucible all the same, where all that has been
+  // laid leaves the floor clear for its pour - on a low bay of the middle rows if there is such a place, else on one of the rows by the
+  // landings. Its own dice, thrown when all is laid: nothing else of the field comes out another way for it
+  function spareCrucible(w, bays, nR, seed, HT) {
+    const Gm = G.Gim, rg = new G.RNG((seed ^ 0x6c72) >>> 0), y = rg.range(6, 8), dx = Gm.crucibleDx(), low = U.shuffle(bays.filter((b) => b.y === 0), () => rg.next()), mid = (b) => b.r > 0 && b.r < nR - 1;
+    const near = (r, x0, z0, x1, z1, x, z) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)) < r;
+    // (ix, iz): where the iron lands, a round of r about it
+    const clear = (ix, iz, r) => !w.query(ix - r, 0.1, iz - r, ix + r, 3, iz + r).some((c) => near(r, c.x0, c.z0, c.x1, c.z1, ix, iz))
+      && !(w.fields || []).some((f) => !f.lavaDeep && near(r, f.x0, f.z0, f.x1, f.z1, ix, iz)) && !(w.movers || []).some((m) => near(r, Math.min(m.x0, m.x0 + m.dx), Math.min(m.z0, m.z0 + m.dz), Math.max(m.x1, m.x1 + m.dx), Math.max(m.z1, m.z1 + m.dz), ix, iz))
+      && !(w.interactables || []).concat(w.gims || [], w.graves || []).some((q) => { const p = q.pos || q; return Math.hypot(p.x - ix, p.z - iz) < r + 0.8; })
+      && w.boxFree(ix - dx - 1.7, y - 2, iz - 1.5, ix + 0.6, HT - 0.7, iz + 1.5);
+    for (const r of [Gm.CR.r, 2.4]) for (const b of low.filter(mid).concat(low.filter((q) => !mid(q)))) {
+      const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, L = [];
+      for (let x = b.x0 + r; x <= b.x1 - r + 0.01; x += 0.5) for (let z = b.z0 + r; z <= b.z1 - r + 0.01; z += 0.5) L.push([x, z, Math.hypot(x - cx, z - cz)]);
+      const at = L.sort((p, q) => p[2] - q[2]).find((p) => clear(p[0], p[1], r));
+      if (at) { Gm.addCrucible(w, at[0] - dx, y, at[1], HT); return; }
+    }
   }
   // the iron ladders out of the melt (strata.js climbs them: w.ladders): maintenance ladders, where they would be - by a bay's corner, at
   // the end of a landing's face - and no more of them than it takes to have one within 10 m walk of anywhere in the melt (the gaps between

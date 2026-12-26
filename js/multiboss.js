@@ -224,7 +224,7 @@
   let duelWas = null;
   BS.tick = function (dt) {
     // (one by itself: what it makes is marked as its own too)
-    if (BS.list.length < 2) { ctx = BS.active; made = []; try { return BS.update(dt); } finally { ctx = null; } }
+    if (BS.list.length < 2) { ctx = BS.active; made = []; try { return BS.update(dt); } catch (e) { G.fault('守護者', e); return; } finally { ctx = null; } }
     const D = G.Duel, auth = !D || D.authority;
     let duel = D && D.cur;
     if (duel && auth && !BS.inFight(duel.b)) { D.abort(); duel = null; }
@@ -233,7 +233,7 @@
       BS.active = b;
       if (auth && duel && b !== duel.b && !b.dead) { hold(b, duel, dt); continue; }
       ctx = b; made = [];
-      try { BS.update(dt); } finally { ctx = null; }
+      try { BS.update(dt); } catch (e) { G.fault('守護者', e); } finally { ctx = null; }
       if (auth && !b.dead && !b._gone) gate(b, made);
       if (D && D.cur && !duel) duel = D.cur; // (a duel called just now: the rest of this frame waits too)
     }

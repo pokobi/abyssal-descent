@@ -224,7 +224,7 @@
   function updatePickups(dt) {
     const eye = P.pos.clone(); eye.y += 1.0;
     for (let i = C.pickups.length - 1; i >= 0; i--) {
-      const p = C.pickups[i];
+      const p = itNow = C.pickups[i];
       p.t += dt;
       if (p.kind === 'orb') { if (orbTick(p, dt, eye)) C.pickups.splice(i, 1); continue; }
       const at = p.to ? p.to() || eye : eye; // (a thing coming in to a box by the gates, or to a friend)
@@ -1317,10 +1317,11 @@
   //  - the rounds that bounce and roll (grenades, the launcher's, the clusters) bounce on the frame they meet the floor, and roll as many
   //    small bounces: they move in fixed steps of 1/144 s instead, so where they bounce, where they come to rest and when they blow are
   //    those of a 144 Hz screen at any rate. (On a faster screen, a frame with no step of its own draws it between its last two.)
+  let itNow = null; // (the one of a list being gone through: C.update takes it off if it fails again and again)
   function updateProjectiles(dt) {
     const pdt = dt;
     for (let i = C.projectiles.length - 1; i >= 0; i--) {
-      const p = C.projectiles[i]; if (!p) continue;
+      const p = itNow = C.projectiles[i]; if (!p) continue;
       const sdt = p.owner === 'enemy' ? pdt * G.game.enemyTimeScale : pdt;
       if (p.bounce && p.fuse !== undefined) {
         p.acc = (p.acc || 0) + sdt;
@@ -1544,7 +1545,7 @@
   function updateZones(dt) {
     const pl = G.player;
     for (let i = C.zones.length - 1; i >= 0; i--) {
-      const z = C.zones[i];
+      const z = itNow = C.zones[i];
       // (a zone's own hit can end the fight - the guardian falls, its zones are swept away: C.purgeHostile - and the list is shorter
       // than this loop's place in it: nothing there to run)
       if (!z) continue;
@@ -1618,7 +1619,7 @@
   };
   function updateMines(dt) {
     for (let i = C.mines.length - 1; i >= 0; i--) {
-      const m = C.mines[i];
+      const m = itNow = C.mines[i];
       m.armed -= dt;
       if (m.armed > 0) continue;
       if (Math.random() < dt * 2) G.fx.add.spawn(m.pos.x, m.pos.y + 0.12, m.pos.z, 0, 0, 0, 0.15, 0.12, 0.05, 1.2, 0.3, 0.2, 1, 0, 0);
@@ -1664,7 +1665,7 @@
       }
     }
     for (let i = C.allies.length - 1; i >= 0; i--) {
-      const a = C.allies[i];
+      const a = itNow = C.allies[i];
       a.t -= dt;
       a.update(dt);
       if (a.t <= 0 || a.dead) { a.remove(); C.allies.splice(i, 1); }
@@ -1796,16 +1797,14 @@
     C.spawnProjectile({ kind: 'soul', pos: pos.clone(), vel: dir.multiplyScalar(22), owner: 'player', dmg, homing: 9, target: t, radius: 0.3, life: 3, info: { src: 'buff', proc: true, noMarker: true } });
   };
 
+  // (each by itself: what throws keeps none of the others from going on, util.js G.fault; itNow: the thing of the list in hand)
+  const offMesh = (o) => { if (o.mesh) G.scene.remove(o.mesh); };
+  const LISTS = [['弾', updateProjectiles, () => C.projectiles, (p) => { if (p.mesh) releaseMesh(p.mesh); }], ['地面の効果', updateZones, () => C.zones, (z) => G.vfx.zoneEnd(z)], ['落とし物', updatePickups, () => C.pickups, offMesh],
+    ['地雷', updateMines, () => C.mines, offMesh], ['設置物', updateAllies, () => C.allies, (a) => a.remove()], ['光輪', updateAuras], ['防御', updateDefence], ['爆風', updateSlams]];
   C.update = function (dt) {
-    if (G.Elem) G.Elem.update(dt);
-    updateProjectiles(dt);
-    updateZones(dt);
-    updatePickups(dt);
-    updateMines(dt);
-    updateAllies(dt);
-    updateAuras(dt);
-    updateDefence(dt);
-    updateSlams(dt);
+    if (G.Elem) try { G.Elem.update(dt); } catch (e) { G.fault('属性', e); }
+    for (const [k, f, list, off] of LISTS) { itNow = null; try { f(dt); } catch (e) { if (list) G.faultOf(k, e, list(), itNow, off); else G.fault(k, e); } }
+    itNow = null;
   };
   // ---- 爆風 (擲弾兵, classes.js CL.slam): a foe a blast of yours throws is watched for 0.6 s; meeting a wall while still flying (1 m/s
   // and faster, its own walking not counted: that is not in vel) it is stunned for 1 s and takes half the blast's damage again, once.

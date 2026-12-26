@@ -317,4 +317,22 @@ window.G = window.G || {};
 
   G.U = U;
   G.RNG = RNG;
+
+  // ---------------- a fault in one part of the game ----------------
+  // What throws stops itself, not the frame: the parts after it go on and the picture is drawn (game.js PARTS, one foe of enemies.js, one
+  // guardian of multiboss.js, one thing of combat.js). It is said once for each place and message, in the console and at the screen's foot
+  // for a while; G.faults counts the rest
+  const seen = new Set(); G.faults = 0;
+  G.fault = function (where, e) {
+    G.faults++; const m = String((e && e.message) || e), k = where + '|' + m; if (seen.has(k) || seen.size > 60) return; seen.add(k);
+    console.error(e);
+    const f = document.getElementById('fatal'); if (!f) return;
+    const d = document.createElement('div'); d.innerHTML = '⚠ ' + U.esc(where + '：' + m) + '<br><small>' + U.esc(((e && e.stack) || '').split('\n').slice(0, 3).join(' | ')) + '</small>';
+    f.classList.remove('hidden'); f.appendChild(d); setTimeout(() => { d.remove(); if (!f.firstElementChild) f.classList.add('hidden'); }, 20000);
+  };
+  // a list's own thing that throws again and again is taken off it: gone after 20 frames of it, a third of a second
+  G.faultOf = function (where, e, list, it, off) {
+    G.fault(where, e); if (!it || (it._bad = (it._bad || 0) + 1) < 20) return;
+    const i = list.indexOf(it); if (i < 0) return; list.splice(i, 1); try { if (off) off(it); } catch (er) { /* already gone */ }
+  };
 })();

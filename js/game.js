@@ -3595,8 +3595,8 @@
     const cap = GM.fpsCap();
     if (capGate.skip(now, hzMs && cap * hzMs >= 970 ? 0 : cap, hzMs)) return;
     GM.frameN = (GM.frameN || 0) + 1;
-    if (G.ui.markPre) G.ui.markPre(); // (the edge marks' reads of the middle's boxes, before the frame writes anything: ui.js)
-    if (G.GuideCard) G.GuideCard.pre(now); // (the guide's card: what it keeps clear of read here too, guidecard.js)
+    // (what fails here or below stops only itself, util.js G.fault: the rest of the frame goes on, and it is drawn)
+    try { if (G.ui.markPre) G.ui.markPre(); if (G.GuideCard) G.GuideCard.pre(now); } catch (e) { G.fault('目印', e); } // (the edge marks' reads of the middle's boxes, before the frame writes anything: ui.js; the guide's card: what it keeps clear of, guidecard.js)
     const PF = G.Perf; if (PF && PF.on) PF.begin(now);
     const real = (now - last) / 1000;
     let dt = Math.min(0.05, real);
@@ -3637,6 +3637,8 @@
       else if (GM.state === 'paused' || GM.state === 'modal' || GM.state === 'resuming') { if (G.Rewind && G.Rewind.active()) G.Rewind.finish(true); G.fx.update(0, camera, renderer); if (G.ui.coinSync) G.ui.coinSync(); if (GM._guideHold && G.Guide) G.Guide.heldTick(dt); } // (a screen opened: 巻き戻し's way back ends at once - rewind.js; time stood still by the guide: its pages, guide.js)
       G.ui.speedTick(spdDt);
       if (G.ui.layoutCenter) G.ui.layoutCenter();
+    } catch (e) { G.fault('更新', e); }
+    try {
       // (the GPU's time for the frame, on a first visit only: autoq.js)
       const AQ = G.AutoQ;
       if (AQ) AQ.pre(now);
@@ -3644,13 +3646,61 @@
       if (AQ) AQ.post();
       if (G.Warm && G.Warm.keepNew) G.Warm.keepNew(); // (a shader made in play is made once: warmup.js)
       if (G.Warm && G.Warm.later) G.Warm.later.tick(); // (on the title and in the hall: what the start left for later, warmup.js)
-    } catch (e) {
-      console.error(e);
-      if (!GM._errShown) { GM._errShown = true; const f = document.getElementById('fatal'); f.classList.remove('hidden'); f.innerHTML += '<div>⚠ ' + U.esc(e.message) + '<br><small>' + U.esc((e.stack || '').split('\n').slice(0, 3).join(' | ')) + '</small></div>'; setTimeout(() => { GM._errShown = false; }, 4000); }
-    }
+    } catch (e) { G.fault('描画', e); }
     I.endFrame();
     if (PF && PF.on) PF.end();
   }
+  // The parts of a frame, in their order. Each by itself: one that throws is said and left (util.js G.fault), and the others go on - a fault in
+  // one place must not hold up the exits, the menus or the picture. (gdt: the world's time of the frame, dt: the frame's own)
+  const PARTS = [
+    ['プレイヤー', (gdt) => { if (G.world) G.world.pp = true; try { P.update(gdt); } finally { if (G.world) G.world.pp = false; } }], // (your own movement does not see monster-only colliders: the tightrope)
+    ['到着', (gdt) => { if (G.Arrival) G.Arrival.tick(gdt); }],
+    ['武器', (gdt) => { G.weapons.update(gdt); }],
+    ['スキル', (gdt) => { G.abilities.update(gdt); }],
+    ['敵', (gdt) => { G.fx.foeClk = true; try { G.enemies.update(gdt); } finally { G.fx.foeClk = false; G.fx.foeWho = null; } }], // (the warnings they lay now fill on their clock: fx.js)
+    ['守護者', (gdt) => { G.fx.foeClk = true; try { G.bosses.tick(gdt * GM.enemyTimeScale); } finally { G.fx.foeClk = false; G.fx.foeWho = null; } }], // (time slowing / stopping works on guardians too: enemyTimeScale already carries the enrage factor)
+    ['守護者の部位', (gdt) => { for (const b of G.bosses.all()) for (const p of b.parts) if (p.alive && !p.removed) G.combat.updateStatus(p, gdt); }],
+    ['戦闘', (gdt) => { G.combat.update(gdt); }],
+    ['加護', (gdt) => { G.buffs.emit('tick', gdt); }],
+    ['クラス', (gdt) => { if (G.Classes) G.Classes.tick(gdt); }],
+    ['防具セット', (gdt) => { if (G.ArmorSet) G.ArmorSet.tick(gdt); }],
+    ['目標', (gdt) => { FS.updateObjective(gdt); }],
+    ['激化', (gdt) => { GM.updateEnrage(gdt); }],
+    ['上位の炎', (gdt) => { FS.updateHighFire(gdt); }],
+    ['フィールド', (gdt) => { G.Fields.update(gdt); }],
+    ['天候', (gdt) => { if (G.Weather) G.Weather.update(gdt); }], // (rain, snow, embers keep their element on everyone; lightning: weather.js)
+    ['地層', (gdt) => { G.Strata.update(gdt); }],
+    ['仕掛け', (gdt) => { if (G.Gim) G.Gim.update(gdt); }],
+    ['水', (gdt) => { if (G.Water) G.Water.update(gdt); }],
+    ['溶岩', (gdt) => { G.Tex.lavaT.value = GM.time; }],
+    ['墓標', (gdt) => { G.Graves.update(gdt); }],
+    ['エリア', (gdt) => { G.Areas.update(gdt); }],
+    ['異変', (gdt) => { G.Depth.update(gdt); }],
+    ['反射', (gdt) => { G.Depth.mirFrame(gdt); }], // (the 反射 shells: depth.js)
+    ['状態異常', (gdt) => { G.PStatus.update(gdt); }],
+    ['HUD', (gdt) => { G.HudX.update(gdt); }],
+    ['残り時間', (gdt) => { if (G.SurvClock) G.SurvClock.update(gdt); }], // (the big clock of a survival fight)
+    ['HPの目安', (gdt) => { G.HpGuide.update(gdt); }],
+    ['裂け目', (gdt) => { G.Rift.update(gdt); }],
+    ['スキルの石', (gdt) => { if (G.SkillStone) G.SkillStone.tick(gdt); }], // (skill stones, foes' skills, the shrine of trial: skillstone.js, foeskill.js, shrine.js)
+    ['カジノ', (gdt) => { if (G.Casino) G.Casino.tick(gdt); }], // (the casino's machines and what they owe, casino.js)
+    ['拠点', (gdt) => { if (G.Lobby) G.Lobby.tick(gdt); }], // (the hall of descent: its lift and its rules, lobby.js)
+    ['案内', (gdt) => { if (G.Guide) G.Guide.tick(gdt); }], // (the guide: the hall's goals, the first run's notes - guide.js)
+    ['守護者の登場', (gdt) => { if (GM.stage === 'boss' && GM.bossStartT > 0) { GM.bossStartT -= gdt; if (GM.bossStartT <= 0) G.bosses.startArea(GM.area, G.world); } }],
+    ['操作', (gdt) => { FS.updateInteraction(gdt); }],
+    ['持ち物', (gdt) => { G.Inv.tick(gdt); if (G.Haul) G.Haul.tick(gdt); }],
+    ['扉', (gdt) => { if (G.FieldGen) G.FieldGen.tickDoor(gdt); }],
+    ['出口', (gdt) => { FS.checkTriggers(); }],
+    ['進路', (gdt) => { if (G.Unstuck) G.Unstuck.tick(gdt); }], // (a way on where a run stands still: unstuck.js)
+    ['景色', (gdt) => { FS.updateWorldFx(gdt); }],
+    ['床の物', (gdt) => { G.ItemPhys.update(gdt); }], // (the things on the ground: after what moves under them)
+    ['回復の目印', (gdt) => { if (G.HealMark) G.HealMark.update(gdt); }], // (low on health: the places that still heal shown, healmark.js - before the lights are given out)
+    ['明かり', (gdt) => { G.LightPool.update(gdt, G.world, camera.position, GM.time); }],
+    ['ミシック', (gdt, dt) => { if (G.MythicStage) G.MythicStage.tick(gdt, dt); }], // (the mythic weapons' presentation: mythic_stage.js)
+    ['エフェクト', (gdt) => { G.fx.update(gdt, camera, renderer); }],
+    ['空', (gdt) => { if (G.Sky) G.Sky.update(gdt, camera); }],
+    ['画面', (gdt) => { G.ui.update(gdt); }],
+  ];
   // (in the lift chamber the inputs of an attack are held back for the frame: arrival.js)
   function update(dt) {
     const ar = G.Arrival ? G.Arrival.mask() : null;
@@ -3677,57 +3727,7 @@
     GM.enemyTimeScale *= GM.enrage.tm;
     if (GM.dev) { if (GM.dev.freeze) GM.enemyTimeScale = 0; if (GM.dev.noCd) { for (const s of P.skills) if (s) { s.cd = 0; if (s.maxCharges) s.charges = s.maxCharges; } P.pileCd = 0; P.grappleCd = 0; } }
     if (GM.state === 'dead') { if (GM.deathFrozen) return; P.update(gdt); G.enemies.update(gdt); G.bosses.tick(gdt); G.combat.update(gdt); G.ItemPhys.update(gdt); G.fx.update(gdt, camera, renderer); G.LightPool.update(gdt, G.world, camera.position, GM.time); return; }
-    if (G.world) G.world.pp = true; // the player's own movement does not see monster-only colliders (the tightrope)
-    try { P.update(gdt); } finally { if (G.world) G.world.pp = false; }
-    if (G.Arrival) G.Arrival.tick(gdt);
-    G.weapons.update(gdt);
-    G.abilities.update(gdt);
-    G.fx.foeClk = true; // (the warnings they lay now fill on their clock: fx.js)
-    try {
-      G.enemies.update(gdt);
-      G.bosses.tick(gdt * GM.enemyTimeScale); // time slowing / stopping works on guardians too (enemyTimeScale already carries the enrage factor)
-    } finally { G.fx.foeClk = false; G.fx.foeWho = null; }
-    for (const b of G.bosses.all()) for (const p of b.parts) if (p.alive && !p.removed) G.combat.updateStatus(p, gdt);
-    G.combat.update(gdt);
-    G.buffs.emit('tick', gdt);
-    if (G.Classes) G.Classes.tick(gdt);
-    if (G.ArmorSet) G.ArmorSet.tick(gdt);
-    FS.updateObjective(gdt);
-    GM.updateEnrage(gdt);
-    FS.updateHighFire(gdt);
-    G.Fields.update(gdt);
-    if (G.Weather) G.Weather.update(gdt); // (rain, snow, embers keep their element on everyone; lightning: weather.js)
-    G.Strata.update(gdt);
-    if (G.Gim) G.Gim.update(gdt);
-    if (G.Water) G.Water.update(gdt);
-    G.Tex.lavaT.value = GM.time;
-    G.Graves.update(gdt);
-    G.Areas.update(gdt);
-    G.Depth.update(gdt);
-    G.Depth.mirFrame(gdt); // (the 反射 shells: depth.js)
-    G.PStatus.update(gdt);
-    G.HudX.update(gdt);
-    if (G.SurvClock) G.SurvClock.update(gdt); // (the big clock of a survival fight)
-    G.HpGuide.update(gdt);
-    G.Rift.update(gdt);
-    if (G.SkillStone) G.SkillStone.tick(gdt); // (skill stones, foes' skills, the shrine of trial: skillstone.js, foeskill.js, shrine.js)
-    if (G.Casino) G.Casino.tick(gdt); // (the casino's machines and what they owe, casino.js)
-    if (G.Lobby) G.Lobby.tick(gdt); // (the hall of descent: its lift and its rules, lobby.js)
-    if (G.Guide) G.Guide.tick(gdt); // (the guide: the hall's goals, the first run's notes - guide.js)
-    if (GM.stage === 'boss' && GM.bossStartT > 0) { GM.bossStartT -= gdt; if (GM.bossStartT <= 0) G.bosses.startArea(GM.area, G.world); }
-    FS.updateInteraction(gdt);
-    G.Inv.tick(gdt); if (G.Haul) G.Haul.tick(gdt);
-    if (G.FieldGen) G.FieldGen.tickDoor(gdt);
-    FS.checkTriggers();
-    if (G.Unstuck) G.Unstuck.tick(gdt); // (a way on where a run stands still: unstuck.js)
-    FS.updateWorldFx(gdt);
-    G.ItemPhys.update(gdt); // (the things on the ground: after what moves under them)
-    if (G.HealMark) G.HealMark.update(gdt); // (low on health: the places that still heal shown, healmark.js - before the lights are given out)
-    G.LightPool.update(gdt, G.world, camera.position, GM.time);
-    if (G.MythicStage) G.MythicStage.tick(gdt, dt); // (the mythic weapons' presentation: mythic_stage.js)
-    G.fx.update(gdt, camera, renderer);
-    if (G.Sky) G.Sky.update(gdt, camera);
-    G.ui.update(gdt);
+    for (const [k, f] of PARTS) try { f(gdt, dt); } catch (e) { G.fault(k, e); }
     if (I.wheel === 0 && I.hit('status')) {}
   }
   function titleUpdate(dt) {

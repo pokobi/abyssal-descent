@@ -759,7 +759,7 @@
       if (!a.lane) {
         a.dir = flat(this.lead(0.2).sub(this.pos)); a.len = this.room(this.pos, a.dir, 30); a.from = this.pos.clone();
         a.lane = G.fx.teleLine(a.from, a.from.clone().addScaledVector(a.dir, a.len + this.S.radius), 2.2, wind, 0xff6020);
-        G.sfx.mech('boltBack', 0, 1.4); G.sfx.chain && G.sfx.chain(this.pos);
+        G.sfx.mech('boltBack', 0, 1.4); G.sfx.chain(wind, 0.4);
       }
       this.yaw += U.wrapAngle(Math.atan2(a.dir.x, a.dir.z) - this.yaw) * Math.min(1, dt * 16);
       this.J.wr.rotation.x += dt * 40;

@@ -2423,8 +2423,8 @@
     const drop = (i) => { const e = E.list[i]; if (e.bar) { e.bar.el.style.display = 'none'; if (e.bar.el._s) e.bar.el._s.display = 'none'; e.bar.used = false; e.bar = null; } E.list.splice(i, 1); };
     for (let i = E.list.length - 1; i >= 0; i--) {
       const e = G.fx.foeWho = E.list[i];
-      if (e.custom) { e.update(dt); if (e.removed) drop(i); continue; }
-      e.update(dt);
+      // (one that throws stands where it is and can still be shot: the others go on)
+      try { e.update(dt); } catch (er) { G.fault('敵 ' + ((e.def && e.def.id) || ''), er); }
       if (e.removed) drop(i);
     }
     G.fx.foeWho = null;

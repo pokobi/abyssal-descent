@@ -703,7 +703,7 @@
     } else if (w && ws) {
       sText(e.ammoMag, st.infAmmo > 0 ? '∞' : w.mag);
       sText(e.ammoMax, ws.mag);
-      sClass(e.ammo, 'low', !(st.infAmmo > 0) && w.mag <= Math.max(1, ws.mag * 0.25)); // (∞: never low)
+      sClass(e.ammo, 'low', !(st.infAmmo > 0) && w.mag <= (ws.mag > 1 ? Math.max(1, ws.mag * 0.25) : 0)); // (∞: never low; a gun of one round: only once it is out)
       sStyle(e.reloadBar, 'opacity', w.reloading ? 1 : 0);
       if (w.reloading) sStyle(e.reloadBar.firstChild, 'width', ((1 - w.reloadT / w.reloadDur) * 100).toFixed(1) + '%');
       // crosshair spread

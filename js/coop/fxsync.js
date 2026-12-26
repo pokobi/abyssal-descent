@@ -204,13 +204,13 @@
     A.summonSkeleton = withOwn(A.summonSkeleton);
 
     // ---------------- projectiles ----------------
-    const PJ = ['kind', 'look', 'grav', 'life', 'radius', 'fuse', 'bounce', 'sticky', 'explode', 'pierce', 'homing', 'lookS', 'swell']; // (lookS: a grenade launcher's little ones, クラスター弾, drawn as small: combat.js; swell: one held to gather is larger, skillcast.js)
+    const PJ = ['kind', 'look', 'grav', 'life', 'radius', 'fuse', 'bounce', 'sticky', 'explode', 'pierce', 'homing', 'seek', 'lookS', 'swell']; // (lookS: a grenade launcher's little ones, クラスター弾, drawn as small: combat.js; swell: one held to gather is larger, skillcast.js)
     const sp = C.spawnProjectile;
     C.spawnProjectile = function (o) {
       const p = sp.call(C, o);
       if (here() && !K._pjNet && o.owner === 'player' && !o.mine && o.pos && o.vel) {
         const m = { pos: enc(o.pos), vel: enc(o.vel), who: K.id };
-        if (o.homing && o.target && o.target._nid) m.tg = o.target._nid; // (the foe a homing one is aimed at: the same foe on every screen)
+        if ((o.homing || o.seek) && o.target && o.target._nid) m.tg = o.target._nid; // (the foe a homing one is aimed at: the same foe on every screen)
         for (const k of PJ) if (o[k] !== undefined && typeof o[k] !== 'function' && typeof o[k] !== 'object') m[k] = o[k];
         if (p && p.curve) m.curve = p.curve; // (誘導弾 of the 擲弾兵: set as the shot was made, combat.js)
         push(['p', m]);
@@ -255,14 +255,15 @@
       // (the foe it ends at: the first if it sticks or bursts, else the one past as many as it pierces)
       const n = o.sticky || o.explode ? 1 : Math.floor(Math.max(0, o.pierce || 0)) + 1;
       // (a homing one turns: no flight to foresee. It is steered and ended as it flies: homeNow)
-      if (o.homing && m.tg) o.target = G.enemies.list.find((e) => e._nid === m.tg && e.alive) || null;
-      const f = n <= 20 && !o.homing && !o.curve ? nthFoe(o, n, m.who) : null;
+      if ((o.homing || o.seek) && m.tg) o.target = G.enemies.list.find((e) => e._nid === m.tg && e.alive) || null;
+      if (o.seek && K.boutOn()) o.target = K.boutFoe(m.who);
+      const f = n <= 20 && !o.homing && !o.seek && !o.curve ? nthFoe(o, n, m.who) : null;
       if (f && !o.sticky) o.life = Math.min(o.life, f.t);
       let p;
       K._pjNet = true;
       try { p = sp.call(C, o); } finally { K._pjNet = false; }
       if (f && o.sticky && p) sticks.push({ p, e: f.e, t: f.t, off: f.p.clone().sub(f.e.centerPos()) });
-      if ((o.homing || o.curve) && p) homers.push({ p, n, who: m.who, seen: new Set(), prev: p.pos.clone() });
+      if ((o.homing || o.seek || o.curve) && p) homers.push({ p, n, who: m.who, seen: new Set(), prev: p.pos.clone() });
     };
     // (a sticky picture reaching its foe: stuck to it, as combat.js sticks a real one)
     const stickNow = () => {
@@ -275,15 +276,16 @@
         p.stuck = true; p.stuckTo = s.e; p.stuckOff = s.off; p.pos.copy(s.e.centerPos()).add(s.off); p.mesh.position.copy(p.pos);
       }
     };
-    // A homing picture (a homing gun's round, a soul bolt): combat.js turns any shot with homing towards its target while that lives; the
-    // shooter's own screen picks the nearest foe within 30 m (enemies.js nearest) when it has none or it falls, and so is it done here.
+    // A homing picture (a soul bolt): combat.js turns any shot with homing towards its target while that lives; the shooter's own screen
+    // picks the nearest foe within 30 m (enemies.js nearest) when it has none or it falls, and so is it done here. (A following gun's round,
+    // seek: combat.js seekTurn turns it, and picks its next, by itself.)
     // It ends where its shooter's would: at the foe it meets, the first if it sticks or bursts, else the one past as many as it pierces,
     // each foe counted once - looked for along the way it moved since it was last looked at.
     const homeNow = () => {
       for (let i = homers.length - 1; i >= 0; i--) {
         const h = homers[i], p = h.p;
         if (!C.projectiles.includes(p) || p.stuck || p.life <= 0) { homers.splice(i, 1); continue; }
-        if (!p.target || !p.target.alive) p.target = K.boutOn() ? K.boutFoe(h.who) : G.enemies.nearest(p.pos, 30);
+        if (p.homing && (!p.target || !p.target.alive)) p.target = K.boutOn() ? K.boutFoe(h.who) : G.enemies.nearest(p.pos, 30);
         _d.subVectors(p.pos, h.prev); const L = _d.length();
         if (L > 1e-6) {
           _d.divideScalar(L);

@@ -79,7 +79,7 @@
     const o = { cat: 'gun', el: G.Elem.wEl(w), c: 0, cyc: null };
     try {
       const s = G.weapons.stats(w); o.c = s.critChance || 0; if (s.proj && s.proj.explode) o.cat = 'blast';
-      if (!s.noReload && s.mag > 0 && s.rpm > 0 && s.reload > 0) o.cyc = [s.mag * 60 / s.rpm, s.reload * Math.max(0.3, 1 + (st.reloadSpeed || 0))];
+      if (!s.noReload && s.mag > 0 && s.rpm > 0 && s.reload > 0) o.cyc = [w.def.one ? 0.05 : s.mag * 60 / s.rpm, s.reload * Math.max(0.3, 1 + (st.reloadSpeed || 0))];
     } catch (e) { /* (a weapon not made yet: its kind alone) */ }
     return o;
   };

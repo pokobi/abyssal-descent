@@ -55,7 +55,7 @@
     if (s.explodeR && s.proj && s.proj.explode) s.proj = Object.assign({}, s.proj, { explode: s.proj.explode + s.explodeR });
     // player stats
     s.rpm *= Math.max(0.2, 1 + st.fireRate + dyn);
-    s.mag = Math.max(1, Math.round(s.mag * Math.max(0.2, 1 + st.magSize)));
+    s.mag = d.one ? 1 : Math.max(1, Math.round(s.mag * Math.max(0.2, 1 + st.magSize))); // (a rocket launcher: one round, whatever you carry)
     s.reload = s.reload / Math.max(0.3, 1 + st.reloadSpeed + rld);
     s.spread *= Math.max(0.15, 1 + st.spread); s.adsSpread *= Math.max(0.15, 1 + st.spread);
     s.recoil *= Math.max(0.1, 1 + st.recoil);
@@ -1376,7 +1376,7 @@
     const d = w.def, pr = W.RECOIL[d.arch] || W.RECOIL.rifle, t = G.game.time;
     const since = t - (w.rcT === undefined ? -99 : w.rcT);
     // how far into a string of fire this shot is (a string: one shot after the other at the gun's own rate, however slow that is)
-    const h = (w.rcH || 0) * Math.exp(-Math.max(0, since - Math.max(pr.delay, 72 / s.rpm)) * 6);
+    const h = (w.rcH || 0) * Math.exp(-Math.max(0, since - (d.one ? 0.5 : Math.max(pr.delay, 72 / s.rpm))) * 6);
     w.rcH = h + 1; w.rcT = t;
     const gen = s.recoil / ((G.WEAPON_ARCH[d.arch] || d).recoil || s.recoil || 1), st = W.recoilStance(s);
     const stack = 1 - (1 - (s.recStack || 1)) * Math.min(1, h / 6), firstAtt = 1 - (1 - (s.recFirst || 1)) * Math.max(0, 1 - h / 3);
@@ -1582,6 +1582,7 @@
       W.reloadSounds(w, s);
       if (w.reloadT <= 0) {
         w.reloading = false; w.mag = s.mag;
+        if (w.def.one) W.cool = 0; // (a round in it: ready, however soon that is)
         G.buffs.emit('onReloadEnd', { weapon: w });
       }
     }
@@ -1771,6 +1772,7 @@
     // ammo (無尽: no magazine - the round heats it instead, W.heatShot)
     const save = st.infAmmo > 0 || Math.random() < s.ammoSave;
     if (s.heat) W.heatShot(w, s, save); else if (!save) w.mag--;
+    if (w.def.one && save && !(st.infAmmo > 0)) W.cool = Math.min(W.cool, 1.1); // (a rocket that was not spent is ready at once, 弾薬庫)
     w._dry = false; // (W.startReload)
     // a grenade launcher's round is one of your throwables, the one chosen with T: one is used a shot (W.glLoad), none by a shot that costs no round
     if (w.def.arch === 'gl') {
@@ -2050,7 +2052,9 @@
     // (or sticking) on to its fuse; one that meets nothing still bursts when the fuse runs out (classes.js CL.glImpact). The picture of
     // it on a friend's screen goes the same way: bounce and sticky are sent with it (coop/fxsync.js)
     if (w.def.arch === 'gl' && base.explode && G.Classes && G.Classes.glImpact && G.Classes.glImpact()) { base.bounce = false; base.sticky = false; }
-    if (w.def.trait === 'homing') { base.homing = 5; }
+    // 追尾: after the foe nearest the crosshair - within 15 degrees of it, in plain sight - turning by up to half a turn a second, at its own
+    // speed and without falling (combat.js seekTurn). None there: it flies as any other. (One that has bounced goes straight at its foe)
+    if (w.def.trait === 'homing' && !rc) { const e = G.combat.seekFoe(o, dir, 15, 90); if (e) { base.seek = Math.PI; base.target = e; base.grav = 0; } }
     // 終末 (ruin): the blast leaves a black hole for 3 s, which goes off again at the end
     if (w.def.trait === 'ruin' && base.explode) {
       const inf = base.info;

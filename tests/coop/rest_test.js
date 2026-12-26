@@ -246,7 +246,7 @@ const openAt = async (ch, url) => { if (!PIN) return ch.page(url); const pg = aw
       await sleep(250);
     }
     const bursts = [
-      { name: 'a rocket', pj: { kind: 'rocket', grav: 0, explode: 4.5, life: 6 }, speed: 46 },
+      { name: 'a rocket', pj: { kind: 'rocket', grav: 0, explode: 6, life: 6 }, speed: 46 },
       { name: 'a grenade launcher\'s round', pj: { kind: 'grenade', grav: 18, explode: 4, fuse: 1.6, bounce: true, life: 6 }, t: 6 / 32, grav: 18 },
       { name: 'a fireball', pj: { kind: 'fireball', grav: 0, explode: 3, life: 4 }, speed: 40 },
     ];
@@ -312,9 +312,9 @@ const openAt = async (ch, url) => { if (!PIN) return ch.page(url); const pg = aw
     };
     // a soul bolt (C.soulBolt: aimed at a foe, homing 9), let go upward and to the side as the game lets it go
     await homing('a soul bolt aimed at the first foe', `G.combat.spawnProjectile({ kind: 'soul', pos: from, vel: s.v, owner: 'player', dmg: 1, homing: 9, target: e, radius: 0.3, life: 3, info: { src: 'buff', proc: true, noMarker: true } });`, { turn: true, tgt: id, aim: { up: 0.4, speed: 22, clear: 3 } });
-    // a homing gun's round (no target of its own: the nearest foe), fired slow and 60 degrees off the foe: its straight line passes 5 m wide of it
-    await homing('a homing crossbow bolt (森王の長弓)', `G.combat.spawnProjectile({ kind: 'bolt', pos: from, vel: s.v, grav: 0, owner: 'player', dmg: 1, radius: 0.12, life: 6, pierce: 0, homing: 5, info: { src: 'bullet' } });`, { turn: true, aim: { side: 1.05, speed: 20, clear: 4 } });
-    await homing('a homing rocket (流星)', `G.combat.spawnProjectile({ kind: 'rocket', pos: from, vel: s.v, grav: 0, owner: 'player', dmg: 1, radius: 0.25, life: 6, explode: 2, homing: 5, info: { src: 'explosion' } });`, { turn: true, aim: { side: 1.05, speed: 20, clear: 4 } });
+    // a following gun's round (seek: at the foe it was fired at, combat.js seekTurn), fired slow and 26 degrees off the foe: its straight line passes well wide of it
+    await homing('a following crossbow bolt (森王の長弓)', `G.combat.spawnProjectile({ kind: 'bolt', pos: from, vel: s.v, grav: 0, owner: 'player', dmg: 1, radius: 0.12, life: 6, pierce: 0, seek: Math.PI, target: e, info: { src: 'bullet' } });`, { tgt: id, aim: { side: 0.45, speed: 20, clear: 4 } });
+    await homing('a following rocket (流星)', `G.combat.spawnProjectile({ kind: 'rocket', pos: from, vel: s.v, grav: 0, owner: 'player', dmg: 1, radius: 0.25, life: 6, explode: 2, seek: Math.PI, target: e, info: { src: 'explosion' } });`, { tgt: id, aim: { side: 0.45, speed: 20, clear: 4 } });
     // the same, on pages whose world is run in a run of steps at once (core.js, a tab that gets no animation frames): it still finds the
     // nearest foe, turns and ends at it on every step
     await homing('a homing crossbow bolt, its world run 30 steps at once', `G.combat.spawnProjectile({ kind: 'bolt', pos: from, vel: s.v, grav: 0, owner: 'player', dmg: 1, radius: 0.12, life: 6, pierce: 0, homing: 5, info: { src: 'bullet' } });`, { turn: true, batch: true, aim: { side: 1.05, speed: 20, clear: 4 } });

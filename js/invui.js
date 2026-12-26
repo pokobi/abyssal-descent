@@ -438,7 +438,7 @@
     const want = !a && wantsOne(w, sl);
     return `<div class="iv-as${a ? ' on' : ''}${want ? ' iv-fitslot' : ''}" data-as="${i}:${sl}"${a ? '' : ` data-why="${want ? '装着できるアタッチメントあり' : '空き'}"`} style="--rc:${a ? R(a.rarity) : '#3a332a'}">${a ? `<div class="iv-it t-att" data-uid="0" data-where="as:${i}:${sl}" style="--rc:${R(a.rarity)};position:relative;width:100%;height:100%"><span class="iv-ic">${a.icon}</span>${attTxt(S, U.esc(a.name), '', a.name.length)}</div>` : `<span class="iv-asl">${S.icon}</span>${attTxt(S, want ? 'インベントリにあり' : '空き', want ? 'fit' : 'emp')}`}</div>`;
   }
-  const sockets = (w, i) => Object.keys(G.ATT_SLOTS).map((sl) => socket(w, i, sl)).join('');
+  const sockets = (w, i) => G.attSlots(w).map((sl) => socket(w, i, sl)).join('');
   function weaponBoxes() {
     const W = G.weapons, guns = W.gunSlots();
     const out = [0, 1].map((i) => {
@@ -869,11 +869,11 @@
       if (!w) return `<div class="iv-wbox empty" ${attr}><div class="iv-wh">${kb}<span class="wnm"><b>空き</b></span></div>${LAMP}<i class="ib-line"></i>${none}</div>`;
       const d = w.def, bare = melee && d.id === (G.BARE_MELEE || 'fists'), where = melee ? 'w:m' : 'w:' + i, wd = melee ? 100 : Math.min(200, LY.ww - 56);
       const pic = bare ? '' : (b && b.gunHTML(box({ kind: melee ? 'melee' : 'gun', id: d.id, atts: w.atts, rar: d.rarity, w: wd * SC, h: (melee ? Math.min(110, 70 + D) : ph) * SC }))) || `<i class="ib-ic">${BC.icon(d.icon)}</i>`;
-      const sl = bare ? [] : melee ? ['core'] : Object.keys(G.ATT_SLOTS);
+      const sl = G.attSlots(w);
       // (a melee weapon has one place only: its numbers stand beside it)
       const nums = bare ? '' : melee ? pcWNums(SU.meleeFacts(w).list, ['dmg', 'heavy', 'swing', 'reach']) : D < 56 ? '' : pcWNums(SU.gunFacts(w).list, D >= 84 ? ['dmg', 'rpm', 'mag', 'hot', 'reload', 'lock', 'range', 'speed', 'crit'] : ['dmg', 'rpm', 'mag', 'hot', 'reload', 'lock']);
       return `<div class="iv-wbox ${BC.rar(d.rarity)}${melee ? ' mel' : ''}${now ? ' ib-now' : ''}" ${attr}>${LAMP}<i class="ib-line"></i><div class="iv-wh">${kb}<span class="wnm"><b>${U.esc(d.name)}</b>${elIcon(w)}</span></div>${nums}<div class="ib-wart">${pic}</div>`
-        + (isPawn() ? (bare ? '' : `<span class="wdps ib-pr">${coinI()}<b>${U.fmt(sellW(w))}</b></span>`) : `<span class="wdps"><b>${Math.round(melee ? W.meleeDps(w) : W.gunDps(w))}</b><small>DPS</small></span>`) + `${pcDur(w, 'ib-wdur')}${pcWear(w)}${brokenOf(w) ? '<b class="iv-brk">破損</b>' : ''}${bare ? '' : `<div class="iv-ats">${sl.map((s) => pcSocket(w, melee ? 'm' : i, s)).join('')}</div>`}</div>`;
+        + (isPawn() ? (bare ? '' : `<span class="wdps ib-pr">${coinI()}<b>${U.fmt(sellW(w))}</b></span>`) : `<span class="wdps"><b>${Math.round(melee ? W.meleeDps(w) : W.gunDps(w))}</b><small>DPS</small></span>`) + `${pcDur(w, 'ib-wdur')}${pcWear(w)}${brokenOf(w) ? '<b class="iv-brk">破損</b>' : ''}${bare ? '' : sl.length ? `<div class="iv-ats">${sl.map((s) => pcSocket(w, melee ? 'm' : i, s)).join('')}</div>` : '<span class="ib-noat">アタッチメント装着不可</span>'}</div>`;
     };
     return slot(0, 'w1', guns[0]) + slot(1, 'w2', guns[1]) + slot(2, 'w3', P.melee, true);
   }

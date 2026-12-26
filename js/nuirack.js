@@ -28,7 +28,7 @@
   const sock = (i, sl) => { const x = wOf(i), id = i === 'm' ? x && x.core : x && x.atts[sl], a = id && G.ATT_BY_ID[id], on = ui.tab === 'att' && ui.as === i && ui.sock === sl; return `<button class="nk-s${on ? ' on' : ''}" data-s="att:${i}:${sl}" tabindex="-1"${x ? '' : ' disabled'} ${N.tip(a ? a.name : G.ATT_SLOTS[sl].name, a ? G.ATT_SLOTS[sl].name : '', a ? G.U.descHTML(a.desc) : '', a && a.rarity)}><span class="nu-cell s40 ${N.r(a ? a.rarity : 'common')}${on ? ' on' : ''}${a ? '' : ' nk-no'}">${N.LAMP}<i class="nu-cell-i">${N.icon(a ? a.icon : G.ATT_SLOTS[sl].icon, a ? '' : 'l')}</i></span></button>`; };
   function arm(i, n) {
     const o = defOf(i), t = i === 'm' ? 'melee' : 'weapon', on = ui.tab === 'weapon' && ui.ws === i;
-    return `<div class="nk-w ${N.r(o ? o.rarity : 'common')}${on ? ' on' : ''}" data-s="weapon:${i}">${N.LAMP}<span class="nk-pic">${o ? X.pic(o, t, 216, 78) : ''}</span><span class="nk-wn">${N.key(WK(n))}<b>${o ? esc(o.name) : 'なし'}</b>${o ? `<small>${esc(Q.rname(o.rarity))}</small>` : ''}</span><span class="nk-socks">${(i === 'm' ? ['core'] : Object.keys(G.ATT_SLOTS)).map((s) => sock(i, s)).join('')}</span></div>`;
+    return `<div class="nk-w ${N.r(o ? o.rarity : 'common')}${on ? ' on' : ''}" data-s="weapon:${i}">${N.LAMP}<span class="nk-pic">${o ? X.pic(o, t, 216, 78) : ''}</span><span class="nk-wn">${N.key(WK(n))}<b>${o ? esc(o.name) : 'なし'}</b>${o ? `<small>${esc(Q.rname(o.rarity))}</small>` : ''}</span><span class="nk-socks">${(i === 'm' ? ['core'] : o ? G.attSlots(o) : Object.keys(G.ATT_SLOTS)).map((s) => sock(i, s)).join('')}</span></div>`;
   }
   function setHTML() {
     const K = d.s.map((_, i) => TG('skill' + (i + 1))), c = C().of(P().cls);

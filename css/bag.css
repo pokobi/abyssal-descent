@@ -290,6 +290,7 @@ html:not(.m) #inv-ui .iv-stp .sg .gx { margin: 0 calc(4*var(--u)) 0 calc(2*var(-
 #inv-ui .iv-ats { position: absolute; left: 0; bottom: 0; width: max-content; height: calc(2*var(--as)); display: grid; grid-template: var(--as) var(--as) / repeat(5, var(--as)); box-shadow: 0 -1px 0 var(--cell), -1px 0 0 var(--cell); }
 #inv-ui .mel > .iv-ats { bottom: var(--as); height: var(--as); grid-template: var(--as) / var(--as); }
 #inv-ui .iv-as { position: relative; border: solid var(--cell); border-width: 0 1px 1px 0; background: var(--well); }
+#inv-ui .ib-noat { position: absolute; left: 0; bottom: 0; height: calc(2*var(--as)); display: flex; align-items: center; font: 500 var(--f15)/1.2 var(--nu); color: var(--ash); white-space: nowrap; }
 #inv-ui .iv-ats.ib-nil { opacity: .45; } #inv-ui .ib-nil > i { border: solid var(--cell); border-width: 0 1px 1px 0; }
 #inv-ui .iv-as > .iv-it { inset: 0; }
 #inv-ui .iv-as > .iv-it > .ib-ic { inset: calc(5*var(--u)) calc(7*var(--u)) calc(4*var(--u)); }
@@ -569,7 +570,7 @@ html:not(.m) #inv-ui .iv-stp .sg .gx { margin: 0 calc(4*var(--u)) 0 calc(2*var(-
 #inv-ui .iv-ghost .iv-binl { display: none; position: absolute; left: 50%; top: 50%; padding: calc(2*var(--u)) calc(12*var(--u)); transform: translate(-50%, -50%); background: rgba(60,8,14,.92); color: #FFC6CB; font: 700 var(--f16)/calc(24*var(--u)) var(--nu); white-space: nowrap; }
 #inv-ui .iv-ghost.iv-out .iv-binl { display: block; }
 #inv-ui .iv-wbox.iv-ghost { height: calc((118 + var(--up)) * var(--u)) !important; }
-#inv-ui .iv-wbox.iv-ghost :is(.ib-line, .ib-lamp, .iv-ats, .ib-wn, .wdps, .iv-dur, .ib-key) { display: none; }
+#inv-ui .iv-wbox.iv-ghost :is(.ib-line, .ib-lamp, .iv-ats, .ib-noat, .ib-wn, .wdps, .iv-dur, .ib-key) { display: none; }
 #inv-ui .iv-wbox.iv-ghost .ib-wart { bottom: calc(2*var(--u)); filter: drop-shadow(0 calc(12*var(--u)) calc(10*var(--u)) rgba(0,0,0,.8)); }
 #inv-ui .iv-wbox.iv-ghost .wnm { left: 0; }
 #inv-ui .iv-sk.iv-ghost { width: calc(var(--pcs) - 3px) !important; height: calc(var(--pcs) - 3px) !important; }

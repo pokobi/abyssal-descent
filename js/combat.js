@@ -1192,6 +1192,39 @@
   // whether nothing stands between a and the body of e: its middle, or near its top (a waist-high ledge hides nobody). For your blows that take
   // in what is beside their line (the flamethrower, the waves of a melee weapon)
   C.openTo = function (a, e) { const w = G.world, c = e.centerPos(); return w.los(a, c) || w.los(a, V(c.x, Math.max(c.y, e.pos.y + (e.height || 1.6) * 0.9), c.z)); };
+  // A gun's round that follows (追尾: weapons.js fireProjectile, 流星 and 森王の長弓). seekFoe: the foe nearest the line from from along dir,
+  // within deg degrees of it, no farther than r, nothing in between
+  C.seekFoe = function (from, dir, deg, r) {
+    const l = [], least = Math.cos(deg * Math.PI / 180);
+    for (const e of G.enemies.list) {
+      if (!e.alive || e.ally || e.burrowed || e.untargetable || e.unseen) continue;
+      const c = e.centerPos(), d = c.distanceTo(from), k = d > 0.01 ? ((c.x - from.x) * dir.x + (c.y - from.y) * dir.y + (c.z - from.z) * dir.z) / d : 1;
+      if (d <= r && k >= least) l.push([k, e, c]);
+    }
+    l.sort((a, b) => b[0] - a[0]);
+    const f = l.find((x) => G.world.los(from, x[2])); return f ? f[1] : null;
+  };
+  // Its heading turned towards its foe by at most p.seek radians a second; its speed stays. Not while a wall is between the two. Past its
+  // foe it flies straight on; if the foe falls first it goes over to another ahead of it, once
+  const _sk = V();
+  function seekTurn(p, dt) {
+    const sp = p.vel.length(); if (!(sp > 0)) return;
+    if (!p.target || !p.target.alive) {
+      p.target = p.sought ? null : C.seekFoe(p.pos, _sk.copy(p.vel).divideScalar(sp), 45, 30); p.sought = true; p.seeT = 0;
+      if (!p.target) { p.seek = 0; return; }
+    }
+    const c = p.target.centerPos(), to = _sk.subVectors(c, p.pos), d = to.length(); if (d < 0.05) return;
+    to.divideScalar(d);
+    const v = p.vel.divideScalar(sp), cs = Math.max(-1, Math.min(1, v.dot(to)));
+    if (cs < 0) { p.seek = 0; v.multiplyScalar(sp); return; }
+    if ((p.seeT = (p.seeT || 0) - dt) <= 0) { p.seeT = 0.1; p.seen = G.world.los(p.pos, c); }
+    if (p.seen) {
+      const an = Math.acos(cs), st = p.seek * dt;
+      if (an <= st || an < 1e-4) v.copy(to); else { const s = Math.sin(an); v.multiplyScalar(Math.sin(an - st) / s).addScaledVector(to, Math.sin(st) / s).normalize(); }
+    }
+    v.multiplyScalar(sp);
+  }
+  C.seekTurn = seekTurn;
   C.spawnProjectile = function (o) {
     if (o.owner === 'enemy' && G.game.time < (C.muteHostileUntil || 0)) return Object.assign({}, o, { dead: true });
     if (o.owner === 'enemy') G.Blame.mark(o, o.attacker || G.Blame.actor);
@@ -1343,6 +1376,7 @@
         else if (p.life <= 0) return remove(p);
         return false;
       }
+      if (p.seek) seekTurn(p, sdt);
       // homing
       if (p.homing) {
         let tgt = p.target && p.target.alive ? p.target : null;

@@ -19,7 +19,9 @@
     lmg: { cat: 'ライトマシンガン', icon: '🔫', dmg: 15.8, rpm: 680, mag: 100, reload: 4.0, auto: true, spread: 4.2, adsSpread: 0.6, recoil: 1.2, zoom: 1.45, range: 75, headMul: 1.8, adsTime: 0.32, moveMul: MOVE.big, sound: 'lmg', reloadSeq: 'box', price: 700 },
     minigun: { cat: 'ガトリング', icon: '🌀', dmg: 7.6, rpm: 1500, mag: 250, reload: 5.0, auto: true, spinup: 0.7, spread: 3.6, adsSpread: 2.4, recoil: 0.35, zoom: 1.1, range: 50, headMul: 1.5, adsTime: 0.4, moveMul: MOVE.huge, sound: 'minigun', reloadSeq: 'box', price: 1200 },
     crossbow: { cat: 'クロスボウ', icon: '🏹', dmg: 108.7, rpm: 80, mag: 5, reload: 2.2, auto: false, spread: 4.5, adsSpread: 0.0, recoil: 1.8, zoom: 1.6, range: 150, headMul: 2.5, adsTime: 0.2, moveMul: MOVE.long, proj: { kind: 'bolt', speed: 95, grav: 5 }, pierce: 2, sound: 'crossbow', reloadSeq: 'bolt', price: 600 },
-    rocket: { cat: 'ロケットランチャー', icon: '🚀', dmg: 131.1, rpm: 55, mag: 3, reload: 3.0, auto: false, spread: 1, adsSpread: 0.2, recoil: 5, zoom: 1.6, range: 200, headMul: 1.0, adsTime: 0.35, moveMul: MOVE.big, proj: { kind: 'rocket', speed: 46, grav: 0, explode: 4.5 }, sound: 'rocket', reloadSeq: 'tube', price: 1400 },
+    // (one: a single round, whatever adds to a magazine, and no attachments - pokobi 2026-12-27. rpm: how often it fires while no round is
+    // spent, 全弾発射; loaded again it fires at once: weapons.js)
+    rocket: { cat: 'ロケットランチャー', icon: '🚀', one: true, dmg: 301.5, rpm: 24, mag: 1, reload: 2.8, auto: false, spread: 1, adsSpread: 0.2, recoil: 5, zoom: 1.6, range: 200, headMul: 1.0, adsTime: 0.35, moveMul: MOVE.big, proj: { kind: 'rocket', speed: 46, grav: 0, explode: 6 }, sound: 'rocket', reloadSeq: 'tube', price: 1400 },
     gl: { cat: 'グレネードランチャー', icon: '💣', dmg: 95.8, rpm: 110, mag: 6, reload: 2.8, auto: false, spread: 1, adsSpread: 0.3, recoil: 3, zoom: 1.3, range: 80, headMul: 1.0, adsTime: 0.25, moveMul: MOVE.heavyLong, proj: { kind: 'grenade', speed: 32, grav: 18, explode: 4, fuse: 1.6, bounce: true }, sound: 'gl', reloadSeq: 'cyl', price: 1100 },
     flame: { cat: '火炎放射器', icon: '🔥', dmg: 9, rpm: 960, mag: 150, reload: 3.0, auto: true, spread: 8, adsSpread: 6, recoil: 0.1, zoom: 1.05, range: 10, headMul: 1.0, adsTime: 0.2, moveMul: MOVE.heavyLong, flame: true, sound: 'flame', reloadSeq: 'tank', price: 900 },
     rail: { cat: 'レールガン', icon: '⚡', dmg: 186.5, rpm: 60, mag: 4, reload: 2.8, auto: false, charge: 0.7, spread: 4.5, adsSpread: 0, recoil: 7, zoom: 1.6, range: 250, headMul: 2.0, adsTime: 0.3, moveMul: MOVE.big, pierce: 99, shieldMul: 2.0, sound: 'rail', reloadSeq: 'cell', price: 1600 },
@@ -64,13 +66,13 @@
     ['n_longbow', 'sniper', 'ロングボウ SR', 'rare', { dmg: 0.87 }, null, 'tan', 'ボルトアクション式の大口径狙撃銃。'],
     ['n_widow', 'sniper', 'ウィドウメイカー', 'epic', { dmg: 0.91, headMul: 1.2 }, 'execute', 'black', '弱った獲物を確実に仕留める。'],
     ['n_dragon', 'sniper', '竜殺し', 'legendary', { dmg: 0.85, rpm: 1.3, mag: 1.4 }, 'explosiveRounds', 'gold', '竜の鱗をも砕く炎属性の炸裂弾。'],
-    ['g_breacher', 'shotgun', 'ブリーチャー 12G', 'common', { dmg: 1.25 }, null, 'black', '近距離制圧用ポンプショットガン。'],
-    ['g_brute', 'shotgun', 'ブルート', 'uncommon', { dmg: 0.76, pellets: 1.1 }, null, 'rust', '散弾を増量した重量級。'],
-    ['g_dragon', 'shotgun', 'ドラゴンブレス', 'rare', { dmg: 0.68 }, 'incendiary', 'steel', '焼夷散弾で敵を炎に包む。'],
-    ['g_reaver', 'shotgun', 'リーヴァー', 'epic', { dmg: 0.71, rpm: 1.3 }, 'knockback', 'bone', '骨の銃床の重い散弾銃。'],
-    ['g_doom', 'shotgun', '金獅子', 'legendary', { dmg: 0.62, pellets: 1.3, rpm: 1.25 }, 'lifesteal', 'gold', '黄金の重い散弾銃。'],
-    ['x_striker', 'autoshotgun', 'ストライカー AS', 'rare', { dmg: 1.08 }, null, 'black', 'フルオートで散弾をばら撒く。'],
-    ['x_maelstrom', 'autoshotgun', 'メイルストロム', 'legendary', { dmg: 0.92, mag: 1.6 }, 'shock', 'gold', '電撃散弾の嵐。'],
+    ['g_breacher', 'shotgun', 'ブリーチャー 12G', 'common', { dmg: 1.375 }, null, 'black', '近距離制圧用ポンプショットガン。'],
+    ['g_brute', 'shotgun', 'ブルート', 'uncommon', { dmg: 1.026, pellets: 1.1 }, null, 'rust', '散弾を増量した重量級。'],
+    ['g_dragon', 'shotgun', 'ドラゴンブレス', 'rare', { dmg: 1.02 }, 'incendiary', 'steel', '焼夷散弾で敵を炎に包む。'],
+    ['g_reaver', 'shotgun', 'リーヴァー', 'epic', { dmg: 0.96, rpm: 1.3 }, 'knockback', 'bone', '骨の銃床の重い散弾銃。'],
+    ['g_doom', 'shotgun', '金獅子', 'legendary', { dmg: 0.744, pellets: 1.3, rpm: 1.25 }, 'lifesteal', 'gold', '黄金の重い散弾銃。'],
+    ['x_striker', 'autoshotgun', 'ストライカー AS', 'rare', { dmg: 1.188 }, null, 'black', 'フルオートで散弾をばら撒く。'],
+    ['x_maelstrom', 'autoshotgun', 'メイルストロム', 'legendary', { dmg: 1.012, mag: 1.6 }, 'shock', 'gold', '電撃散弾の嵐。'],
     ['l_bulwark', 'lmg', 'ブルワーク LMG', 'rare', { dmg: 1.07 }, null, 'tan', '100発の大容量で弾幕を張る。'],
     ['l_siege', 'lmg', '攻城砲', 'epic', { dmg: 1.12 }, 'pierce', 'steel', '貫通する重機関銃。'],
     ['l_wrath', 'lmg', 'マキシム', 'legendary', { dmg: 0.87, rpm: 1.15 }, 'rampUp', 'gold', '黄金の重機関銃。'],
@@ -80,9 +82,9 @@
     ['c_venom', 'crossbow', '毒蛇の弩', 'rare', { dmg: 0.97 }, 'toxic', 'wood', '毒矢を放つ。'],
     ['c_storm', 'crossbow', '雷霆弩', 'epic', { dmg: 0.92, mag: 1.4 }, 'chainHit', 'steel', '雷を帯びた連射式クロスボウ。'],
     ['c_sylv', 'crossbow', '森王の長弓', 'legendary', { dmg: 0.86, rpm: 1.3 }, 'homing', 'gold', '黄金の長弓型クロスボウ。'],
-    ['k_bastion', 'rocket', 'バスティオン RL', 'rare', { dmg: 1.03 }, null, 'tan', '対大型用のロケットランチャー。'],
-    ['k_cluster', 'rocket', 'クラスター RL', 'epic', { dmg: 0.89, mag: 1.34 }, 'cluster', 'steel', 'クラスター弾頭のロケットランチャー。'],
-    ['k_meteor', 'rocket', '流星', 'legendary', { dmg: 0.94, rpm: 1.4, mag: 1.67 }, 'homing', 'gold', '黄金のロケットランチャー。'],
+    ['k_bastion', 'rocket', 'バスティオン RL', 'rare', { dmg: 1.03 }, null, 'tan', '対大型用のロケットランチャー。装弾数は1発で固定。アタッチメントは装着不可。'],
+    ['k_cluster', 'rocket', 'クラスター RL', 'epic', { dmg: 0.89 }, 'cluster', 'steel', 'クラスター弾頭のロケットランチャー。装弾数は1発で固定。アタッチメントは装着不可。'],
+    ['k_meteor', 'rocket', '流星', 'legendary', { dmg: 0.94 }, 'homing', 'gold', '黄金のロケットランチャー。装弾数は1発で固定。アタッチメントは装着不可。'],
     // (a grenade launcher fires the throwable picked with T, one of them a round: weapons.js W.shoot; the first time it is in your hands it brings some: W.glGift)
     ['q_thumper', 'gl', 'サンパー GL', 'uncommon', { dmg: 0.9 }, null, 'tan', '選択中の投擲物を弾として撃ち出す。弾は跳ねて敵に当たると炸裂する。初回入手時に手榴弾12個付き。'],
     ['q_frost', 'gl', '霜嵐の擲弾筒', 'rare', { dmg: 0.92 }, 'cryo', 'steel', '選択中の投擲物を弾として撃ち出す。爆発に冷気を乗せる。初回入手時に冷凍弾18個付き。'],
@@ -101,18 +103,18 @@
     ['s_ghost', 'smg', 'ゴースト SD', 'rare', { dmg: 1.02 }, 'silent', 'black', '一体型サプレッサー。銃声とマズルフラッシュが小さい。'],
     ['d_sentinel', 'dmr', 'センチネル', 'rare', { dmg: 0.92, mag: 1.4, rpm: 1.15 }, null, 'tan', '大容量マガジンの選抜射手銃。'],
     ['n_phantom', 'sniper', 'ファントム', 'epic', { rpm: 1.6, dmg: 0.65, mag: 1.6 }, 'pierce', 'black', 'セミオート狙撃銃。'],
-    ['g_widow', 'shotgun', 'ダブルバレル', 'uncommon', { dmg: 0.89, rpm: 2.2, mag: 0.34 }, null, 'wood', '2連発の水平二連銃。'],
+    ['g_widow', 'shotgun', 'ダブルバレル', 'uncommon', { dmg: 0.98, rpm: 2.2, mag: 0.34 }, null, 'wood', '2連発の水平二連銃。'],
     ['p_cinder', 'pistol', 'シンダー', 'uncommon', { dmg: 0.84 }, null, 'rust', '煤けた小型の拳銃。軽くて扱いやすい。'],
     // 神器 (mythic, deep shops / auctions only)
     ['y_midas', 'revolver', '神器「黄金律」', 'mythic', { dmg: 0.91, rpm: 1.2 }, 'goldrush', 'gold', '撃つたびにコインを3枚弾丸に込める。コインがある限り威力+120%。'],
     ['y_echo', 'rifle', '神器「残響のアリア」', 'mythic', { dmg: 0.85, rpm: 1.1, mag: 1.3 }, 'echo', 'gold', '4発ごとに周囲の敵3体へ亡霊の弾が追撃する。'],
-    ['y_maw', 'shotgun', '神器「虚喰らい」', 'mythic', { dmg: 0.65, pellets: 1.2 }, 'voidmaw', 'black', '命中した敵を手元へ引き寄せて被ダメージ+60%の刻印を刻む。ボスには無効。'],
+    ['y_maw', 'shotgun', '神器「虚喰らい」', 'mythic', { dmg: 0.715, pellets: 1.2 }, 'voidmaw', 'black', '命中した敵を手元へ引き寄せて被ダメージ+60%の刻印を刻む。ボスには無効。'],
     ['y_hive', 'smg', '神器「女王蜂の羽音」', 'mythic', { dmg: 0.83, rpm: 1.1, mag: 1.5 }, 'hive', 'gold', '撃ち込んだ弾が敵に「蜂」を残す。蜂は3秒ごとに近くの別の敵へ飛び移って刺す（同時に最大12匹）。'],
-    ['y_ruin', 'rocket', '神器「終末の砲声」', 'mythic', { dmg: 1.11 }, 'ruin', 'black', '着弾点に3秒間ブラックホールを残す。敵を吸い寄せて最後に再び爆発する。'],
+    ['y_ruin', 'rocket', '神器「終末の砲声」', 'mythic', { dmg: 1.11 }, 'ruin', 'black', '着弾点に3秒間ブラックホールを残す。敵を吸い寄せて最後に再び爆発する。装弾数は1発で固定。アタッチメントは装着不可。'],
     ['y_eternal', 'lmg', '神器「無尽蔵」', 'mythic', { dmg: 1, rpm: 1.1 }, 'eternal', 'gold', 'マガジンもリロードもない。10秒撃ち続けると過熱して3秒撃てなくなる。指を離せば4秒で冷める。'],
     ['y_moon', 'pistol', '神器「六文銭」', 'mythic', { dmg: 0.89, rpm: 1.1, mag: 1.5 }, 'moon', 'steel', '6発目ごとに必ず会心・2体貫通・氷を付ける弾になる。会心で倒すと6発目までのカウントが2進む。'],
     ['y_crown', 'dmr', '神器「王の印章」', 'mythic', { dmg: 0.96, rpm: 1.15 }, 'crown', 'gold', 'ヘッドショットした敵に被ダメージが増える「王印」を刻む。王印の敵が倒れると、周囲10mの敵全員に王印が移る。'],
-    ['y_tide', 'shotgun', '神器「蒼海の咆哮」', 'mythic', { dmg: 0.65, pellets: 1.2 }, 'tide', 'steel', '水属性の散弾。水が付いた敵を狙うと、散弾が全弾中心に収束する。'],
+    ['y_tide', 'shotgun', '神器「蒼海の咆哮」', 'mythic', { dmg: 0.8125, pellets: 1.2 }, 'tide', 'steel', '水属性の散弾。水が付いた敵を狙うと、散弾が全弾中心に収束する。'],
     ['y_storm', 'sniper', '神器「稲妻」', 'mythic', { dmg: 0.94, rpm: 1.25, mag: 1.4 }, 'stormcall', 'steel', 'ヘッドショットで天から雷が落ちて周囲5体へ連鎖する。'],
   ];
   const WEAPONS = [];
@@ -141,7 +143,7 @@
     chainHit: { icon: '⛓️', name: '連鎖雷', txt: (t) => `命中時${t.p >= 1 ? 'に必ず' : pc(t.p) + 'で'}雷撃が近くの敵${t.n}体へ連鎖（弾のダメージの${pc(t.k)}）` },
     knockback: { icon: '💨', name: '衝撃', txt: () => '敵を大きくノックバックする' },
     rampUp: { icon: '📈', name: '加熱', txt: (t) => `連射し続けると連射速度上昇（最大+${pc(t.max)}）` },
-    homing: { icon: '🧲', name: '追尾', txt: () => '弾が敵を追尾する' },
+    homing: { icon: '🧲', name: '追尾', txt: () => '照準に近い敵を1体追尾する' },
     cluster: { icon: '🎆', name: '分裂', txt: (t) => `爆発時に子爆弾を${t.n}個撒く（1個につき爆発のダメージの${pc(t.k)}）` },
     silent: { icon: '🤫', name: '消音', desc: '銃声とマズルフラッシュが小さい。銃声で敵が寄ってくる範囲が狭い' },
     goldrush: { icon: '🪙', name: '黄金律', desc: '1発ごとにコイン3枚を消費して威力+120%' },
@@ -336,9 +338,12 @@
   G.ownEl = (w) => !!w && !!(w.el || (w.def && w.def.el));
   // a gun with no magazine, kept in check by its heat (無尽: weapons.js W.HEAT); takes a weapon or a definition
   G.heatGun = (w) => { const d = w && (w.def || w); return !!d && d.trait === 'eternal'; };
+  // the sockets a weapon has: none on a rocket launcher and on bare hands, the 属性コア's on a melee weapon, all nine on any other gun
+  G.attSlots = (w) => { const d = w && (w.def || w); return !d || d.one || d.id === (G.BARE_MELEE || 'fists') ? [] : d.kind === 'melee' ? ['core'] : Object.keys(SLOT); };
   G.attOk = function (a, w) {
     if (!a || !w) return false;
     const d = w.def || w;
+    if (d.one) return false; // (a rocket launcher takes none)
     if (d.kind === 'melee' && (a.slot !== 'core' || d.id === (G.BARE_MELEE || 'fists'))) return false; // (a melee weapon has the 属性コア socket only; bare hands have none)
     if (!a.compat(d)) return false;
     if (a.slot === 'core' && (w.el || d.el)) return false;

@@ -235,7 +235,7 @@
   // the last warning circle a foe put on the floor (fx.js FX.telegraph, seen through below)
   let tele = null;
   const teleNow = () => (tele && Math.abs(GM().time - tele.t) < 0.6 && Math.hypot(tele.x - P().pos.x, tele.z - P().pos.z) < tele.r + 0.6 ? tele : null);
-  const lowMag = () => { const p = P(), w = p.weapon; if (!w || p.meleeMode || w.reloading) return false; let cap = 0; try { cap = G.weapons.stats(w).mag; } catch (e) { cap = 0; } return w.mag <= Math.max(1, Math.floor(cap * 0.25)); };
+  const lowMag = () => { const p = P(), w = p.weapon; if (!w || p.meleeMode || w.reloading) return false; let cap = 0; try { cap = G.weapons.stats(w).mag; } catch (e) { cap = 0; } return w.mag <= (cap > 1 ? Math.max(1, Math.floor(cap * 0.25)) : 0); };
   const skillReady = () => skillSlots().some((x) => !(x.cd > 0) || x.charges > 0);
   // the arm of key n, as the HUD has it beside the one in the hand
   const armAt = (n) => () => pc(document.querySelector(`#weapon-slots .wslot[data-w="${n}"]`), null);

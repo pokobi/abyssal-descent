@@ -132,7 +132,7 @@
       if (gr) { const it = G.ITEM_BY_ID[P.grenadeSel]; pic(b.pc, it ? it.icon : ''); } else if (rd) pic(b.pc, rd.def.icon);
       if (count) {
         if (heat) { const over = w.overheat > 0; txt(b.n, over ? '過熱' : Math.round(U.clamp(w.heat || 0, 0, 1) * 100)); txt(b.sm, over ? '' : '%'); cls(b.el, 'low', over || w.heat > 0.8); cls(b.el, 'jp', over); }
-        else { txt(b.n, inf ? '∞' : w.mag); txt(b.sm, ws.mag); cls(b.el, 'low', !inf && w.mag <= Math.max(1, ws.mag * 0.25)); cls(b.el, 'jp', false); }
+        else { txt(b.n, inf ? '∞' : w.mag); txt(b.sm, ws.mag); cls(b.el, 'low', !inf && w.mag <= (ws.mag > 1 ? Math.max(1, ws.mag * 0.25) : 0)); cls(b.el, 'jp', false); }
       } else cls(b.el, 'low', false);
       if (rl) att(b.pr, 'stroke-dasharray', (U.clamp(1 - w.reloadT / w.reloadDur, 0, 1) * 100).toFixed(0) + ' 200'); }
     // the sights: with a blade the heavy blow, with a throwable the low throw, with a skill that can be turned or set at several spots what it does there

@@ -188,10 +188,20 @@
   // The lock comes some time after it is asked for. One asked for and then given up before it came (the bag shut and opened again at once,
   // a second boon right after the first) is let go as it arrives: taken, it left the screen that is up without a pointer, or shut it
   let unwanted = false;
+  // A lock let go is gone some frames later, too: until then I.locked still says it is held (a chest opened and emptied by E pressed
+  // twice quickly), and one asked for meanwhile is lost along with it. So one asked for on the way out (I.leaving) is asked for once the
+  // old one is gone (again; I.relocks). outT: when it was let go; one the browser never took back is not waited for longer than OUT ms
+  const OUT = 1500;
+  let outT = 0, again = false, real = false;
+  I.leaving = () => outT > 0 && performance.now() - outT < OUT;
+  I.relocks = () => again;
   document.addEventListener('pointerlockchange', () => {
-    if (unwanted && document.pointerLockElement === I.el) { lockT0 = 0; document.exitPointerLock(); return; }
+    real = document.pointerLockElement === I.el;
+    if (real && I.leaving()) return;
+    if (unwanted && real) { lockT0 = 0; outT = performance.now(); document.exitPointerLock(); return; }
+    outT = 0;
     const was = I.locked;
-    I.locked = document.pointerLockElement === I.el;
+    I.locked = real;
     if (I.locked && lockT0) {
       const dt = performance.now() - lockT0; lockT0 = 0;
       const S = I.lockStats; S.last = Math.round(dt); S.max = Math.max(S.max, S.last); S.n++;
@@ -202,11 +212,14 @@
     // (the pointer let out by a held Alt, freeptr.js: every key held stays held)
     if (!I.locked) { if (!(G.game && G.game.state === 'buff') && !document.hasFocus()) I.keys = {}; else if (!(G.game && G.game.state === 'buff') && !I.free) { const keep = {}; for (const a of KEEP_ACTS) for (const k of B[a] || []) if (I.keys[k]) keep[k] = true; I.keys = keep; } I.mouse = [false, false, false, false, false]; I.lastLockExit = performance.now(); }
     if (was !== I.locked) G.emit('lockchange', I.locked);
+    if (again && !I.locked) I.requestLock();
   });
   document.addEventListener('pointerlockerror', () => { G.emit('lockerror'); });
 
   I.requestLock = function () {
     if (!I.el) return;
+    if (I.leaving()) { unwanted = false; again = true; return; }
+    again = false;
     // Esc drops out of fullscreen along with the pointer lock: going back into the game goes back into fullscreen too
     if (G.save && G.save.data && G.save.data.settings.fullscreen) I.fullscreen();
     lockT0 = performance.now(); unwanted = false;
@@ -216,7 +229,11 @@
       if (p && p.catch) p.catch(() => { try { const p2 = I.el.requestPointerLock(); if (p2 && p2.catch) p2.catch(() => G.emit('lockerror')); } catch (e) { G.emit('lockerror'); } });
     } catch (e) { try { I.el.requestPointerLock(); } catch (e2) { G.emit('lockerror'); } }
   };
-  I.exitLock = function () { unwanted = true; if (document.pointerLockElement) document.exitPointerLock(); };
+  I.exitLock = function () {
+    unwanted = true; again = false;
+    if (document.pointerLockElement || (real && I.locked)) outT = performance.now();
+    if (document.pointerLockElement) document.exitPointerLock();
+  };
   I.fullscreen = function () {
     const de = document.documentElement;
     if (!document.fullscreenElement && de.requestFullscreen) {

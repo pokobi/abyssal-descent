@@ -2,6 +2,7 @@
 // Keys, the pointer's hold and the screens over the play, where one thing comes in the middle of another (input.js, freeptr.js, game.js,
 // ui.js, invui.js, hudextra.js, player.js):
 //  - the pointer lock comes late: the bag shut and opened again at once, a screen right after another: the late lock is let go, the screen stays
+//  - and it goes late: a chest emptied by E before the pointer is out, over and over: back in play, no pause menu
 //  - a tap of Alt too short for the browser: the game goes on, no pause menu
 //  - closing the page is asked about with the bag open and while the view comes back, too
 //  - the key settings taken away while a key is waited for: I pauses again; the status sheet of the pause menu taken away: Esc is not its own any more
@@ -61,6 +62,23 @@ const PORT = +process.env.COOP_PORT || 9911;
     await p.eval("G.game.resume(); G.game.modal('B', 'b', [{ icon: 'B', label: 'two', onPick: () => {} }]); 1"); await sleep(900);
     s = await J('return st();');
     check(s.state === 'modal' && s.scr && !s.locked && !s.held, 'a screen right after another stays up, the pointer free ' + JSON.stringify(s));
+
+    // ---- the lock that goes late: a chest opened and emptied by E pressed again and again ----
+    // (as a browser has it: a lock asked for while the old one is on its way out is given at once, and lost with it)
+    await p.eval(`(() => {
+      window.PL2 = { req: G.input.el.requestPointerLock }; const say = () => document.dispatchEvent(new Event('pointerlockchange'));
+      G.input.el.requestPointerLock = function () { if (PL.el) { PL.asks++; setTimeout(say, 0); return Promise.resolve(); } return PL2.req.apply(this, arguments); };
+      window.PSEEN = 0; PL2.iv = setInterval(() => { if (document.querySelector('#screens #p-resume')) PSEEN++; }, 10); return 1; })()`);
+    for (const [n, gap] of [[1, 0], [1, 15], [1, 60], [3, 20], [4, 90]]) {
+      await play(); await sleep(150);
+      await p.eval(`(async () => { const w = (ms) => new Promise((f) => setTimeout(f, ms)); PSEEN = 0;
+        for (let i = 0; i < ${n}; i++) { const P = G.player, box = G.Inv.container(6, 4, '宝箱', 'chest'); if (G.game.state === 'playing' || G.game.state === 'resuming') { G.game.state = 'playing'; G.InvUI.open(box, { type: 'chest', pos: P.pos.clone(), cont: box }); }
+          await w(${gap}); kd('KeyE'); kd('KeyE', 1); await w(${gap}); } return 1; })()`);
+      await sleep(1300);
+      const q = await J('return Object.assign(st(), { seen: PSEEN });');
+      check(!q.bag && q.state === 'playing' && q.locked && !q.pause && !q.seen, `a chest emptied at once by E, ${n} time(s), ${gap} ms apart: back in play, no pause menu ` + JSON.stringify(q));
+    }
+    await p.eval('clearInterval(PL2.iv); G.input.el.requestPointerLock = PL2.req; 1');
 
     // ---- a short tap of Alt ----
     await play(); await sleep(200);

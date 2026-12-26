@@ -3239,6 +3239,8 @@
   function onLock(locked) {
     // the pointer let out by a held Alt (freeptr.js): the game goes on, unpaused
     if (!locked && I.free) return;
+    // (the lock let go for a screen that is shut again already: it is asked for anew - input.js I.leaving)
+    if (!locked && I.relocks()) return;
     if (locked) {
       if (GM.state === 'paused' || GM.state === 'resuming' || GM.state === 'buff' || GM.state === 'modal') { GM.state = 'playing'; G.ui.clearScreen(); G.sfx.resume(); }
     } else if ((GM.state === 'playing' || GM.state === 'resuming') && performance.now() - (GM.escCloseT || -1e9) < 900) {
@@ -3262,13 +3264,14 @@
     // Put back to play, its prompt never came up, and you lay there for good)
     if (GM.state === 'dead' && P.dead) return;
     G.GrenHold.ease(); G.abilities.flareEase(); // (one drawn back when the game was stopped is not thrown by the button's being forgotten)
-    if (I.locked) { GM.state = 'playing'; G.ui.clearScreen(); I.softClear(); return; }
+    const out = I.leaving(); // (still on its way out: held only in name)
+    if (I.locked && !out) { GM.state = 'playing'; G.ui.clearScreen(); I.softClear(); return; }
     GM.state = 'resuming';
     G.ui.clearScreen();
     I.softClear();
     I.requestLock();
     // fall back to an explicit click prompt if the browser refuses the lock
-    setTimeout(() => { if (GM.state === 'resuming' && !I.locked) G.ui.clickToResume(); }, 400);
+    setTimeout(() => { if (GM.state === 'resuming' && (!I.locked || I.leaving())) G.ui.clickToResume(); }, out ? 800 : 400);
   };
   // giving the run up (the pause menu): its end written as a fall's is - the saved place gone, the record, its 功績 paid (meta.js) - then the
   // result screen, the world standing still behind it as behind the clear's (ui.js UI.retreat; its buttons go back to the hall or again)

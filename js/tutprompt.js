@@ -310,7 +310,7 @@
     G.GuideCard.spotlight(null); if (s.o.on === 'screen') return;
     const g = GM(); g._guideHold = false;
     // (back to play: with the pointer held, at once; without it, as the pause's way back asks for it again)
-    if (g.state === 'modal') { if (I.locked || phone() || g.debug || !back) { g.state = 'playing'; I.softClear(); } else g.resume(); }
+    if (g.state === 'modal') { if ((I.locked && !I.leaving()) || phone() || g.debug || !back) { g.state = 'playing'; I.softClear(); } else g.resume(); }
   }
   const goOn = () => { const s = stopped; if (!s || s.soft || s.t < CFG.guard) return false; sfx('click'); stopEnd(true); if (s.o.next) { try { s.o.next(); } catch (e) { console.warn('prompt', e); } } return true; };
   T.next = goOn;

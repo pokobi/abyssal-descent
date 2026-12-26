@@ -176,7 +176,7 @@
     if (held()) FP().end(false);
     (it.open || station(it.id))();
     // (nothing came up over the game: the view back)
-    if (gm.state === 'playing' && !I.locked && !phone()) I.requestLock();
+    if (gm.state === 'playing' && (!I.locked || I.leaving()) && !phone()) I.requestLock();
     refresh();
     return true;
   }

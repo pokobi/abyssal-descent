@@ -280,40 +280,29 @@
       sp.vx += dx * m * 2.6; sp.vy += dy * m * 2.2; sp.vz += dz * m * 2.6;
       sp.vp += (dz * 0.8 - dy * 0.5 + (Math.random() - 0.5) * 0.4) * m * 1.9; sp.vr += (dx * 1.4 + (Math.random() - 0.5) * 0.5) * m * 1.9;
     }
-    // A shot's kick on the view (radians: p up, y sideways; see W.recoilShot). It is kept apart from the aim itself, in three parts:
-    //   the jolt: up in a frame and back down before the next shot (o.j up, o.jy sideways, o.jr the view tipped; a critically damped
-    //     spring at o.jw) - the beat of the gun, which a mouse moving the view never has
-    //   the climb: p and y, laid on within a frame or two (o.tau) and held for as long as the gun goes on firing
+    // A shot's kick on the view (radians: p up, y sideways; see W.recoilShot). It is kept apart from the aim itself, in two parts:
+    //   the climb: the view goes after where the shots have thrown it at o.w (1/s, critically damped), its speed never jumping: a string
+    //     of fire is one smooth pull, not a jerk for each round (a throw in a frame or two, and back down between the rounds, made the
+    //     view skip - tried on 2026-12-27; the beat of the rounds is the gun's own kick in the hands). It is held while the firing goes on
     //   the return: the firing over (o.delay s after the last shot) all of the climb comes back, eased in and out at o.k (critically
     //     damped), so the view ends where it was aimed. What the shooter pulled down by hand meanwhile does not (updateLook)
     addRecoil(p, y, o) {
       o = o || {};
-      const rc = this.rc || (this.rc = { pp: 0, py: 0, tau: 0.01, x: 0, y: 0, vx: 0, vy: 0, k: 9, delay: 0.08, jw: 60, j: 0, jv: 0, s: 0, sv: 0, r: 0, rv: 0 });
-      rc.pp += p; rc.py += y; rc.tau = o.tau || 0.01; rc.k = o.k || 9; rc.delay = o.delay || 0.08;
+      const rc = this.rc || (this.rc = { pp: 0, py: 0, up: 0, uy: 0, w: 30, x: 0, y: 0, vx: 0, vy: 0, k: 9, delay: 0.08 });
+      rc.pp += p; rc.py += y; rc.w = o.w || 30; rc.k = o.k || 9; rc.delay = o.delay || 0.08;
       rc.x += p; rc.y += y; rc.vx = 0; rc.vy = 0;
-      // (a push of a * w * e on the spring is a throw of a, reached 1 / w s later)
-      const w = rc.jw = o.jw || 60, e = w * Math.E;
-      rc.jv += (o.j || 0) * e; rc.sv += (o.jy || 0) * e; rc.rv += (o.jr || 0) * e;
     }
     resetRecoil() { this.rc = null; }
-    // the view's recoil, each frame (postMove): the climb still to be laid on, the jolt, then (the firing over) what comes back
+    // the view's recoil, each frame (postMove): the climb still to be laid on, then (the firing over) what comes back
     updateRecoil(dt) {
       const rc = this.rc; if (!rc) return;
-      if (rc.pp || rc.py) {
-        const k = 1 - Math.exp(-dt / rc.tau), a = rc.pp * k, b = rc.py * k;
-        this.pitch += a; this.yaw += b; rc.pp -= a; rc.py -= b;
-        if (Math.abs(rc.pp) < 1e-6 && Math.abs(rc.py) < 1e-6) { this.pitch += rc.pp; this.yaw += rc.py; rc.pp = 0; rc.py = 0; }
-      }
-      // (the spring solved exactly over the frame: the same throw at every frame rate)
-      let still = true;
-      if (rc.j || rc.jv || rc.s || rc.sv || rc.r || rc.rv) {
-        const w = rc.jw, q = Math.exp(-w * dt), j0 = rc.j, s0 = rc.s;
-        let c = rc.jv + w * rc.j; rc.j = (rc.j + c * dt) * q; rc.jv = (rc.jv - w * c * dt) * q;
-        c = rc.sv + w * rc.s; rc.s = (rc.s + c * dt) * q; rc.sv = (rc.sv - w * c * dt) * q;
-        c = rc.rv + w * rc.r; rc.r = (rc.r + c * dt) * q; rc.rv = (rc.rv - w * c * dt) * q;
-        still = Math.abs(rc.j) + Math.abs(rc.s) + Math.abs(rc.r) + (Math.abs(rc.jv) + Math.abs(rc.sv) + Math.abs(rc.rv)) / w < 3e-6;
-        if (still) rc.j = rc.jv = rc.s = rc.sv = rc.r = rc.rv = 0;
-        this.pitch += rc.j - j0; this.yaw += rc.s - s0;
+      if (rc.pp || rc.py || rc.up || rc.uy) {
+        // (pp, py: what is still to go; up, uy: how fast it goes. Solved exactly over the frame: the same path at every frame rate)
+        const w = rc.w, q = Math.exp(-w * dt), a0 = rc.pp, b0 = rc.py;
+        let c = w * rc.pp - rc.up; rc.pp = (rc.pp + c * dt) * q; rc.up = (rc.up + w * c * dt) * q;
+        c = w * rc.py - rc.uy; rc.py = (rc.py + c * dt) * q; rc.uy = (rc.uy + w * c * dt) * q;
+        if (Math.abs(rc.pp) + Math.abs(rc.py) + (Math.abs(rc.up) + Math.abs(rc.uy)) / w < 2e-6) rc.pp = rc.py = rc.up = rc.uy = 0;
+        this.pitch += a0 - rc.pp; this.yaw += b0 - rc.py;
       }
       // (the return comes back only for the part of the frame past the delay - LEAD: as at 144 Hz - not for the whole of the frame it starts in)
       const since = G.game.time - this.lastShotT - rc.delay + LEAD;
@@ -325,8 +314,8 @@
         }
       }
       // (looking straight up already: what the view could not climb is not owed back)
-      if (this.pitch > 1.55) { const c = this.pitch - 1.55, a = Math.min(c, Math.max(0, rc.x)); rc.x -= a; rc.j -= c - a; this.pitch = 1.55; }
-      if (still && !rc.pp && !rc.py && rc.x <= 1e-6 && Math.abs(rc.y) <= 1e-6) this.rc = null;
+      if (this.pitch > 1.55) { rc.x = Math.max(0, rc.x - (this.pitch - 1.55)); this.pitch = 1.55; }
+      if (!rc.pp && !rc.py && rc.x <= 1e-6 && Math.abs(rc.y) <= 1e-6) this.rc = null;
     }
     // ---- inventory: items are grouped by category slot (4 heal / 5 guard / 6 boost / 7 tool) ----
     itemCount(id) { return this.bag ? G.Inv.countAll(this, 'item', id) : 0; }
@@ -1018,7 +1007,7 @@
       this.roll = U.damp(this.roll, targetRoll, 8, dt);
       let lkP = this.pitch + (bend > 0.001 ? (-0.75 - this.pitch) * 0.7 * bend : 0), lkY = this.yaw;
       if (TT) { const dx = TT.at.x - cam.position.x, dy = TT.at.y - cam.position.y, dz = TT.at.z - cam.position.z; lkY = this.yaw + U.wrapAngle(Math.atan2(-dx, -dz) - this.yaw) * bend; lkP = this.pitch + (Math.atan2(dy, Math.hypot(dx, dz)) - this.pitch) * bend; }
-      cam.rotation.set(lkP + shp + bobP + this.hurtKick * 0.03 * hold, lkY + shy, this.roll + shr + bobR + (this.rc ? this.rc.r * hold * S.shake : 0), 'YXZ');
+      cam.rotation.set(lkP + shp + bobP + this.hurtKick * 0.03 * hold, lkY + shy, this.roll + shr + bobR, 'YXZ');
       // third-person camera for grapple swings and the pile driver
       const gs = this.grapple.state;
       const wantTP = gs === 'firing' || gs === 'attached' || gs === 'reelEnemy' || !!this.pileState || (this.pileLandT || 0) > 0 || !!this.duelLock; // (a duel, duel.js: third person all through)

@@ -1,7 +1,7 @@
 'use strict';
 // The recoil of the guns (player.js addRecoil / updateRecoil, weapons.js W.RECOIL / recoilShot), checked without a browser (some seconds):
 // the page's own scripts in a bare node vm, each kind of gun fired for real.
-//   1 a shot throws the view up and it comes down again before the next one (the beat of the gun)
+//   1 a string of fire is one smooth pull: no frame jumps, and the view does not drop back between the rounds
 //   2 a long string climbs, then levels off and goes side to side: not one straight line to the end of the magazine
 //   3 the firing over, the view is back where it was aimed; what was pulled down by hand meanwhile does not come back
 //   4 the same at 30, 60, 144 and 240 frames a second
@@ -45,14 +45,14 @@ const step = (dt) => { GM.time += dt; Pl.prototype.updateRecoil.call(P, dt); };
 function fire(id, n, o) {
   o = o || {}; const w = W.make(id); w.atts = Object.assign({}, o.atts); w.ver = (w.ver || 0) + 1; P.stats = Object.assign({}, st0); const s = W.stats(w), iv = 60 / s.rpm, dt = 1 / (o.fps || 240), burst = s.burst || 1;
   P.pitch = o.from || 0; P.yaw = 0; P.rc = null; P.lastShotT = -99; GM.time = 100; w.rcSide = 1;
-  const at = [], low = [], side = []; let t = 0, next = 0, k = 0, peak = -9, lo = 9, hand = 0;
+  const at = [], low = [], side = [], all = []; let t = 0, next = 0, k = 0, peak = -9, lo = 9, hand = 0;
   while (k < n || t < next - 1e-9) {
     if (t >= next - 1e-9 && k < n) { if (k) { low.push(P.pitch * DEG); side.push(P.yaw * DEG); } W.recoilShot(w, s); P.lastShotT = GM.time; k++; next += burst > 1 && k % burst === 0 ? s.burstDelay || 0.3 : iv; at.push(-9); }
-    step(dt); t += dt; at[k - 1] = Math.max(at[k - 1], P.pitch * DEG); peak = Math.max(peak, P.pitch * DEG);
+    step(dt); t += dt; at[k - 1] = Math.max(at[k - 1], P.pitch * DEG); peak = Math.max(peak, P.pitch * DEG); all.push(P.pitch * DEG);
     if (o.pull) { const dp = -o.pull / DEG * dt; hand += dp; P.pitch += dp; if (P.rc && P.rc.x > 0) P.rc.x = Math.max(0, P.rc.x + dp); }
   }
   low.push(P.pitch * DEG); side.push(P.yaw * DEG); const path = []; for (let i = 0; i < 1.5 / dt; i++) { step(dt); path.push(P.pitch * DEG); }
-  return { at, low, side, peak, path, rest: P.pitch * DEG, restY: P.yaw * DEG, s, iv, hand: hand * DEG, tilt: P.rc };
+  return { at, low, side, all, peak, path, rest: P.pitch * DEG, restY: P.yaw * DEG, s, iv, hand: hand * DEG };
 }
 const mean = (n, f) => { let a = 0; for (let i = 0; i < n; i++) a += f(); return a / n; };
 const first = (arch) => G.WEAPONS.find((x) => x.arch === arch && !x.legacy), f1 = (x) => x.toFixed(1).padStart(6);
@@ -65,7 +65,8 @@ if (process.argv.includes('-t')) {
   }
 }
 const AUTO = ['smg', 'rifle', 'lmg', 'minigun', 'nail'], ALL = Object.keys(W.RECOIL).filter(first);
-{ const bad = []; for (const a of ALL) { const r = fire(first(a).id, 6), d = r.at.map((x, i) => x - r.low[i]); if (a !== 'flame' && !(Math.min(...d.slice(0, Math.min(6, r.s.mag))) > 0.02)) bad.push(a + ' ' + Math.min(...d).toFixed(2)); } check(!bad.length, 'each shot throws the view up and it is lower again as the next one goes' + (bad.length ? ': ' + bad.join(', ') : '')); }
+{ const bad = []; for (const a of AUTO.concat('tesla')) { const id = first(a).id, r = fire(id, 10, { fps: 120 }), d = r.all.map((x, i) => x - (i ? r.all[i - 1] : 0)), m = d.reduce((q, x) => q + x, 0) / d.length, top = Math.max(...d) / m, back = d.filter((x) => x < -0.01).length; if (top > 2.2 || back) bad.push(`${a} ${top.toFixed(1)}x, ${back} back`); } check(!bad.length, 'a string of fire is one smooth pull: no frame of it over twice as fast as the rest, none back down' + (bad.length ? ': ' + bad.join(', ') : '')); }
+{ const r = fire('g_breacher', 1, { fps: 120 }), d = r.all.map((x, i) => x - (i ? r.all[i - 1] : 0)); check(Math.max(...d) < r.peak * 0.3, `a single heavy shot heaves, it does not skip (${Math.max(...d).toFixed(2)} deg in its fastest frame, ${r.peak.toFixed(1)} in all)`); }
 { const bad = []; for (const a of AUTO) { const n = fire(first(a).id, 1).s.mag, q = Math.min(n, a === 'minigun' ? 60 : 30), h = Math.floor(q / 2), up = mean(12, () => { const l = fire(first(a).id, q).low; return (l[q - 1] - l[h]) / Math.max(0.01, l[h]); }); if (!(up < 0.45)) bad.push(a + ' ' + up.toFixed(2)); } check(!bad.length, 'the second half of a long string climbs far less than the first' + (bad.length ? ': ' + bad.join(', ') : '')); }
 { const sd = mean(12, () => { const x = fire('a_ranger', 30).side, a = x.slice(0, 8), b = x.slice(10); return (Math.max(...b) - Math.min(...b)) / Math.max(0.3, Math.max(...a) - Math.min(...a)); }); check(sd > 1.4, `and goes side to side instead (${sd.toFixed(1)}x as wide as over the first shots)`); }
 { const c = []; for (let i = 0; i < 8; i++) c.push(fire('a_ranger', 30).side); const m = c[0].map((x, i) => c.reduce((a, q) => a + q[i], 0) / 8), own = Math.max(...m) - Math.min(...m), off = Math.sqrt(c.reduce((a, q) => a + q.reduce((e, x, i) => e + (x - m[i]) ** 2, 0) / 30, 0) / 8); check(own > off * 1.5, `the gun's own path shows through the wander (${own.toFixed(1)} deg of it, ${off.toFixed(1)} of wander)`); }

@@ -168,6 +168,7 @@
     if (o.offer) h = ware(o.offer, o); else if (o.it) h = lying(o.it); else if (o.sk && G.SKILL_BY_ID[o.sk]) { const d = G.SKILL_BY_ID[o.sk], rest = String(o.desc || '').split(LINE).slice(1), m = /^(.+?) — [^）]*）(?:・(.*))?$/.exec(o.cat || ''), from = (m ? [m[1], m[2]] : [o.cat]).filter(Boolean).map(esc); h = skill(d, !!d.ult, (k) => head({ name: o.name, r: d.rarity, kind: k.concat(from), el: G.Elem.tagOf(d) }), rest.map((t) => ln(t.replace(/<\/?small>/g, ''), 'ash')).join('')); }
     else { h = plain(o) + (o.ws && SHOPS[o.ws] ? SHOPS[o.ws]() : ''); big = false; }
     if (o.offer || o.it || o.ware) for (const t of String((o.ware ? '' : o.own) || '').split(LINE)) if (t) h += ln(t, 'ash');
+    if (o.it && o.note) h += ln(esc(N.bare(o.note)), 'red'); // (why it cannot be taken up)
     return { big, html: `<div class="nt-in">${h}${foot(o)}</div>` };
   };
   // the weapons on the shelves drawn before they are come up to: one after another, a little each frame, none while one is looked at (its

@@ -257,7 +257,9 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     // ---- 10. a friend's run alone: joined from its next area on ----
     const d = await open(D);
     await d.eval(`G.Lobby.open('bell'); 1`); await sleep(300);
-    check(/一緒に 3 回 最深 エリア 7/.test(await d.eval(`card('${Y}')`)), 'a record of the first form: its line as before (no difficulty) ' + await d.eval(`card('${Y}')`));
+    // (the line in one is a phone's, friendrec.js FR.text; here it stands at the right of the one pressed, js/coop/nuifriends.js)
+    const y1 = await J(d, `const e = document.querySelector('.nf-row[data-c="${Y}"]'); if (e) e.querySelector('b').click(); return { t: G.Coop.FriendRec.text('${Y}').replace(/\\s+/g, ' '), nm: (document.querySelector('#nf-one .nf-head b') || {}).textContent, n: [...document.querySelectorAll('#nf-one .fp-num')].map((x) => ['small', 'b', 'em'].map((q) => (x.querySelector(q) || {}).textContent || '').join(' ')) };`);
+    check(y1.t === '一緒に 3 回 最深 エリア 7' && y1.nm === 'ユウ' && y1.n.includes('一緒に潜った回数 3 ') && y1.n.includes('最深のエリア 7 '), 'a record of the first form: its line and its numbers as before (no difficulty) ' + JSON.stringify(y1));
     await d.eval(`G.Coop.Friends.plate('${Y}'); 1`); await sleep(300);
     const py = await J(d, `const v = document.getElementById('nf-one'); return { old: (v.querySelector('.fp-tab tr.old') || { textContent: '' }).textContent.replace(/\\s+/g, ''), me: /ユウ の記録/.test(v.textContent), st: v.querySelector('.nf-head span').textContent, n: v.querySelector('.fp-num b').textContent };`);
     check(py.old === '以前の記録3回エリア7' && py.n === '3', 'its page: the runs under 以前の記録 (3回 エリア 7), counted in the whole ' + JSON.stringify(py));

@@ -924,12 +924,19 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   // ---- ahead of its being looked at ----
   // The stage itself, once at the start before any shader is asked for there (warmup.js: a draw waits for all the drivers were told before
   // it): what the metal mirrors, the lamps' shadows, the sum, the film and the way back to the page, gone through with a plain block
+  // (the shadows a second time: three.js has one material for all of them, and its shader is asked for anew where what is drawn goes from
+  // one of many in one draw to one alone, for the lamps as they were a draw ago and with a picture on it or not - a body looked at for the
+  // first time stopped the game on that. Both are made here)
   BV.stageUp = () => {
     try {
       if (ST || !BV.ok()) return;
       const S = stage(), o = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), new THREE.MeshStandardMaterial()), w = 64, h = 64; o.position.y = 1.25; o.updateMatrixWorld(true); seen(o); S.turn.add(o);
-      const vw = { T: targets('body', w, h), L: LIT.body, cam: S.cam, full: [w, h], off: [0, 0] }; pass(vw, 1); develop(vw, 1); read(vw, () => {});
-      S.turn.remove(o); o.geometry.dispose(); o.material.dispose(); wake();
+      const vw = { T: targets('body', w, h), L: LIT.body, cam: S.cam, full: [w, h], off: [0, 0] }; pass(vw, 1);
+      const g = new THREE.Group(), one = (m, many) => { const q = many ? new THREE.InstancedMesh(o.geometry, m, 1) : new THREE.Mesh(o.geometry, m); if (many) q.setMatrixAt(0, new THREE.Matrix4()); g.add(q); };
+      const px = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1), bare = new THREE.MeshBasicMaterial(), pic = new THREE.MeshBasicMaterial({ map: px }); px.needsUpdate = true;
+      one(bare, true); one(pic); one(bare, true); one(bare); g.position.y = 1.25; g.updateMatrixWorld(true); g.children.forEach((q) => { if (q.isInstancedMesh) q.computeBoundingSphere(); }); seen(g); S.turn.add(g);
+      pass(vw, 1); develop(vw, 1); read(vw, () => {});
+      g.children.forEach((q) => { if (q.isInstancedMesh) q.dispose(); }); S.turn.remove(o, g); o.geometry.dispose(); for (const m of [o.material, bare, pic, px]) m.dispose(); wake();
     } catch (e) { fail('the stage', e); }
   };
   // Then, while the loading screen waits for the drivers' shaders and a little a frame on the title (warmup.js): the body of the class you

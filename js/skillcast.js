@@ -314,30 +314,23 @@
     try { return pu0.apply(this, arguments); } finally { this.holdsStill = h0; for (const [k, a, b] of was) { if (a && I.keys === K) K[k] = a; if (b && I.pressed === D) D[k] = b; } }
   };
 
-  // ---------------- the keys shown (the grenade's own box: style.css #gren-hint) ----------------
-  let hintEl = null;
+  // ---------------- the keys shown (grenhold.js GH.keys) ----------------
   function hint(on) {
-    if (!hintEl) hintEl = document.getElementById('gren-hint');
-    if (!hintEl) { hintEl = document.createElement('div'); hintEl.id = 'gren-hint'; ((G.ui.el && G.ui.el.hud) || document.body).appendChild(hintEl); }
-    const want = !!(on && S && S.kind === 'place');
-    if (want) {
-      const k = (s) => `<kbd>${s}</kbd>`, key = I.skillKey(S.slot), d = S.sk.def;
-      if (S.pts) { hintEl.innerHTML = ptsHint(S, k, key, '右クリック'); hintEl.classList.toggle('on', true); return; }
-      const go = S.rel ? `<span>${k(key)}離すと発動</span>` : `<span>${k('左クリック')}発動</span>`;
-      const alt = S.T.turn ? `<span>${k('右クリック')}向きを変える</span>` : S.rel ? `<span>${k('右クリック')}解除</span>` : '';
-      hintEl.innerHTML = `<b>${d.icon} ${d.name}</b>${go}${alt}${S.rel ? '' : `<span>${k(key)}解除</span>`}`;
-    }
-    hintEl.classList.toggle('on', want);
+    if (!(on && S && S.kind === 'place')) return G.GrenHold.keys(null);
+    const key = I.skillKey(S.slot), d = S.sk.def;
+    const L = S.pts ? ptsHint(S, key, '右クリック') : [S.rel ? [key, '離すと発動'] : ['左クリック', '発動']];
+    if (!S.pts) { if (S.T.turn) L.push(['右クリック', '向きを変える']); else if (S.rel) L.push(['右クリック', '解除']); if (!S.rel) L.push([key, '解除']); }
+    G.GrenHold.keys({ icon: d.icon, name: d.name, keys: L });
   }
 
   // (several spots: which one is next, the one before taken back, and how to go off with fewer)
-  function ptsHint(s, k, key, alt) {
-    const Q = s.T.pts, i = s.pts.length, d = s.sk.def, w = Q.words && Q.words[i] ? Q.words[i] : i === Q.max - 1 ? '発動' : `${i + 1}か所目`, L = [];
-    L.push(`${k(s.rel ? key : '左クリック')}${s.rel ? '離すと' : ''}${w}`);
-    if (ptsReady(s)) L.push(s.rel ? `${k(Q.idle + '秒')}発動` : `${k(key)}発動`);
-    L.push(`${k(alt)}${i ? '1つ戻す' : '解除'}`);
-    if (!s.rel && !ptsReady(s)) L.push(`${k(key)}解除`);
-    return `<b>${d.icon} ${d.name}</b>` + L.map((q) => `<span>${q}</span>`).join('');
+  function ptsHint(s, key, alt) {
+    const Q = s.T.pts, i = s.pts.length, w = Q.words && Q.words[i] ? Q.words[i] : i === Q.max - 1 ? '発動' : `${i + 1}か所目`, L = [];
+    L.push([s.rel ? key : '左クリック', (s.rel ? '離すと' : '') + w]);
+    if (ptsReady(s)) L.push([s.rel ? Q.idle + '秒' : key, '発動']);
+    L.push([alt, i ? '1つ戻す' : '解除']);
+    if (!s.rel && !ptsReady(s)) L.push([key, '解除']);
+    return L;
   }
 
   // ---------------- the steps, round the crosshair ----------------

@@ -636,14 +636,14 @@
       call(() => G.Prompt.warm(true));
       // (the box of the keys over a throwable or a flare in the hand: grenhold.js, ultimates.js - its first showing, with the flare of
       // 支援砲撃 lit in the hand, stopped the frames for as long again)
-      { const h = document.createElement('div'); h.id = 'gren-hint'; h.className = 'on'; h.innerHTML = '<b>🎆 —</b><span><kbd>—</kbd>—</span><span><kbd>Q</kbd>—</span>'; hud.appendChild(h); made.push(h); }
+      { const h = document.createElement('div'); h.id = 'gren-hint'; h.className = 'on'; h.innerHTML = '<div class="gh-n"><span class="gh-ic">🎆</span><b>—</b><em>×1</em></div><div class="gh-k"><span><kbd>—</kbd>—</span><span><kbd>Q</kbd>—</span></div>'; hud.appendChild(h); made.push(h); }
       // (an icon as a bitmap, as icons.js puts them in once made in idle time - at the start they are still drawings, and the bitmap's
       // shadow is made by programs of its own: one in each kind of place the HUD shows them)
       try {
         const cv = document.createElement('canvas'); cv.width = cv.height = 64;
         const g = cv.getContext('2d'); g.fillStyle = '#d8c090'; g.beginPath(); g.arc(32, 32, 22, 0, Math.PI * 2); g.fill();
         const src = cv.toDataURL('image/png'), im = new Image(); im.src = src; await im.decode();
-        for (const host of [hud.querySelector('#ability-row .ab .ic'), hud.querySelector('#item-row .ab .ic'), hud.querySelector('#gren-hint b'), document.getElementById('hud-tl'), document.getElementById('hud-tr')]) {
+        for (const host of [hud.querySelector('#ability-row .ab .ic'), hud.querySelector('#item-row .ab .ic'), hud.querySelector('#gren-hint .gh-ic'), document.getElementById('hud-tl'), document.getElementById('hud-tr')]) {
           if (!host) continue;
           const i = document.createElement('i'); i.className = 'gx'; i.innerHTML = `<img src="${src}" alt="" draggable="false">`; host.appendChild(i); made.push(i);
         }

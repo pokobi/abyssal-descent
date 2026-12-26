@@ -112,16 +112,11 @@
     try { return wu0.apply(G.weapons, arguments); } finally { I.mouse[0] = m0; I.mouse[2] = m2; I.mpressed[0] = p0; I.mpressed[2] = p2; }
   };
 
-  // ---------------- the keys shown (the grenade's own box: style.css #gren-hint) ----------------
-  let hintEl = null;
+  // ---------------- the keys shown (grenhold.js GH.keys) ----------------
   function hint(on) {
-    if (!hintEl) hintEl = document.getElementById('gren-hint');
-    if (!hintEl) { hintEl = document.createElement('div'); hintEl.id = 'gren-hint'; ((G.ui.el && G.ui.el.hud) || document.body).appendChild(hintEl); }
-    if (on && S) {
-      const M = mobile(), k = (s) => `<kbd>${s}</kbd>`, i = P().skills.indexOf(S.sk);
-      hintEl.innerHTML = `<b>${S.sk.def.icon || '🧱'} ${S.sk.def.name}</b><span>${k(M ? '射撃' : '左クリック')}置く</span><span>${k(M ? '構え' : '右クリック')}向きを変える</span><span>${k(M ? 'スキル' : G.input.skillKey(i >= 0 ? i : 1))}やめる</span>`;
-    }
-    hintEl.classList.toggle('on', !!(on && S));
+    if (!on || !S) return G.GrenHold.keys(null);
+    const M = mobile(), i = P().skills.indexOf(S.sk);
+    G.GrenHold.keys({ icon: S.sk.def.icon || '🧱', name: S.sk.def.name, keys: [[M ? '射撃' : '左クリック', '置く'], [M ? '構え' : '右クリック', '向きを変える'], [M ? 'スキル' : G.input.skillKey(i >= 0 ? i : 1), '解除']] });
   }
 
   // ---------------- the preview ----------------

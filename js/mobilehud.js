@@ -71,7 +71,7 @@
     const p = doc.createElement('div'); p.className = 'pet ' + w; p.innerHTML = '<i class="pc"></i><b></b><span class="ult">ULT</span><span class="way"></span><em></em>'; layer.appendChild(p);
     pets[w] = { el: p, ic: p.children[0], t: p.children[1], ult: p.children[2], way: p.children[3], nm: p.children[4] };
   }
-  const nextGren = () => { const L = G.abilities.grenOwned(), i = L.indexOf(G.player.grenadeSel); return L.length > 1 ? L[(i + 1) % L.length] : null; };
+  const nextGren = () => { const L = G.abilities.grenOwned(), i = L.indexOf(G.player.grenadeSel); return L.length ? L[(i + 1) % L.length] : null; };
   let petOn = null;
   // id: the button (null: none), sel: the way the finger means
   MH.petals = function (id, sel) {

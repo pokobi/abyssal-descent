@@ -1479,18 +1479,18 @@
   A.wheelOpen = () => !!(A.press && A.press.wheel);
   A.updateItemKeys = function (dt) {
     if (I.hit('cycleGrenade') && (A.grenAny() || !A.itemNo())) A.cycleGrenade();
-    // (the flask's key, js/flask.js: a tap uses the one chosen of the flask and the kit; held, the wheel of the two - only while a kit is
-    // carried: with none, the tap drinks at once, as the key always did)
-    if (I.hit('flask') && !A.press && G.Flask && !A.itemNo()) { if (G.Brew.list().length > 1) A.press = { act: 'flask', slot: 'heal', t: 0 }; else G.Flask.use(); }
+    // (the flask's key, js/flask.js: a tap uses the one chosen of the flask, the kit and the draughts, as it is let go; held, the wheel of
+    // what there is, one kind or more. With nothing left in any of them: the flask's own word that it is empty, at once)
+    if (I.hit('flask') && !A.press && G.Flask && !A.itemNo()) { if (G.Brew.list().some((id) => G.Brew.have(id))) A.press = { act: 'flask', slot: 'heal', t: 0 }; else G.Flask.use(); }
     if (!A.press) for (const [act, slot] of SLOTKEYS) if (I.hit(act)) { if (!(slot === 'g' && A.grenAny()) && A.itemNo()) break; A.press = { act, slot, t: 0 }; break; }
     const pr = A.press; if (!pr) return;
     if (I.down(pr.act)) {
       pr.t += dt;
       if (pr.slot === 'heal') {
-        if (pr.t > 0.22 && !pr.wheel && G.Brew.list().length > 1) { pr.wheel = true; G.ui.itemWheel('heal', G.Brew.list(), G.Brew.selId(), { head: '回復', entry: G.Brew.entry }); G.sfx.ui('open'); }
+        if (pr.t > 0.22 && !pr.wheel) { pr.wheel = true; G.ui.itemWheel('heal', G.Brew.list(), G.Brew.selId(), { head: '回復', entry: G.Brew.entry }); G.sfx.ui('open'); }
       } else if (pr.t > 0.22 && !pr.wheel) {
         const list = P.slotCells(pr.slot).map((id) => (id && (pr.slot !== 'g' || A.grenHave(id) > 0) ? id : null)); // a fixed ring: every cell keeps its place, empty ones stay empty
-        if (list.filter(Boolean).length > 1) { pr.wheel = true; G.ui.itemWheel(pr.slot, list, pr.slot === 'g' ? P.grenadeSel : P.selItem(pr.slot)); G.sfx.ui('open'); }
+        if (list.some(Boolean)) { pr.wheel = true; G.ui.itemWheel(pr.slot, list, pr.slot === 'g' ? P.grenadeSel : P.selItem(pr.slot)); G.sfx.ui('open'); }
       }
       if (pr.wheel) { G.ui.itemWheelMove(I.mx, I.my); }
       return;

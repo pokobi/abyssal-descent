@@ -418,6 +418,13 @@
       return out;
     };
     const step = Math.PI * 2 / n, paths = [], centers = [];
+    // (one thing alone: the whole ring, parted by the same gap at its foot, the picture at its top)
+    if (n === 1) {
+      const rim = (r, k) => { const g = WH.gap / r, a = Math.PI / 2 + g + (Math.PI * 2 - 2 * g) * k; return (Math.cos(a) * r).toFixed(1) + ' ' + (Math.sin(a) * r).toFixed(1); }, L = [];
+      for (let k = 0; k <= 100; k++) L.push(rim(WH.out, k / 100));
+      for (let k = 100; k >= 0; k--) L.push(rim(WH.in, k / 100));
+      return { paths: ['M' + L.join('L') + 'Z'], centers: [[0, -(WH.in + WH.out) / 2, 0, 0]] };
+    }
     for (let i = 0; i < n; i++) {
       const a0 = -Math.PI / 2 + (i - 0.5) * step, a1 = a0 + step; // the shard of slot i lies between two boundary angles
       const pts = [];
@@ -471,7 +478,7 @@
       return { sel: id === cur, rc: R(it.rarity), icon: it.icon, sub: '×' + (slot === 'g' ? (G.abilities.grenHave(id) === Infinity ? '∞' : P.grenades[id]) : P.itemCount(id)) };
     }));
     UI.el.hud.appendChild(d);
-    UI._iw = { list, sel: Math.max(0, list.indexOf(cur)), vx: 0, vy: 0, el: d, ent: o ? o.entry : null };
+    UI._iw = { list, sel: list.includes(cur) ? list.indexOf(cur) : Math.max(0, list.findIndex(Boolean)), vx: 0, vy: 0, el: d, ent: o ? o.entry : null };
     UI.itemWheelMove(0, 0);
   };
   UI.itemWheelMove = function (dx, dy) {

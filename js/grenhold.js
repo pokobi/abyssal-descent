@@ -185,15 +185,23 @@
     if (instant || !grp) { dropModel(); h = null; return; }
     h.ph = 'lower'; h.t = 0; h.from = h.pose.slice();
   };
-  function showHint(on) {
-    if (document.documentElement.classList.contains('m')) return; // (a phone says it beside the trigger: mobilehud.js)
-    if (!hint) { hint = document.createElement('div'); hint.id = 'gren-hint'; (G.ui.el && G.ui.el.hud || document.body).appendChild(hint); }
-    if (on && h) {
-      const it = G.ITEM_BY_ID[h.id];
-      const n = have(h.id);
-      hint.innerHTML = `<b>${it.icon} ${it.name} ×${n === Infinity ? '∞' : n || 0}</b><span><kbd>左クリック</kbd>投げる</span><span><kbd>右クリック</kbd>下投げ</span><span><kbd>長押し</kbd>軌道表示</span><span><kbd>${G.K('grenade')}</kbd>しまう</span>`;
+  // What is in the hand to be thrown, placed or aimed, and its keys, over the skills' row (css/nui_hud.css #gren-hint): the throwables here,
+  // the skills held (skillcast.js), the slab (wallaim.js) and the flare (ultimates.js) all say it by this. o: null hides it, else
+  // { icon, name, n: how many there are left (none: not said), keys: [[key, what it does], ..] }. A phone says it beside the trigger (mobilehud.js)
+  GH.keys = function (o) {
+    if (!hint || !hint.isConnected) hint = document.getElementById('gren-hint');
+    if (!hint) { if (!o) return; hint = document.createElement('div'); hint.id = 'gren-hint'; (G.ui.el && G.ui.el.hud || document.body).appendChild(hint); }
+    if (o) {
+      const k = o.keys.map(([a, b]) => `<span><kbd>${a}</kbd>${b}</span>`).join(''), t = `<div class="gh-n"><span class="gh-ic">${o.icon}</span><b>${o.name}</b>${o.n === undefined ? '' : `<em>×${o.n}</em>`}</div><div class="gh-k">${k}</div>`;
+      if (hint._t !== t) { hint._t = t; hint.innerHTML = t; }
     }
-    hint.classList.toggle('on', !!on);
+    hint.classList.toggle('on', !!o);
+  };
+  function showHint(on) {
+    if (document.documentElement.classList.contains('m')) return;
+    if (!on || !h) return GH.keys(null);
+    const it = G.ITEM_BY_ID[h.id], n = have(h.id);
+    GH.keys({ icon: it.icon, name: it.name, n: n === Infinity ? '∞' : n || 0, keys: [['左クリック', '投げる'], ['右クリック', '下投げ'], ['長押し', '軌道表示'], [G.K('grenade'), 'しまう']] });
   }
 
   GH.update = function (dt) {

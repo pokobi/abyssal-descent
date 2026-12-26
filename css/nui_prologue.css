@@ -8,7 +8,7 @@
 html.m #pr-skip { --pu: clamp(.6px, 100vh / 545, .9px); right: calc(20*var(--pu) + env(safe-area-inset-right)); top: calc(96*var(--pu)); bottom: auto; padding: calc(8*var(--pu)) calc(4*var(--pu)) calc(10*var(--pu)); }
 html.m #pr-skip.on { pointer-events: auto; touch-action: none; }
 /* (one thing at a time: the throw's own line of buttons is not said here) */
-html.pr-on #gren-hint { display: none; }
+html.pr-on #gren-hint { display: none !important; }
 /* (nor what is not met here: the lanterns that hold off a death, the empty place of a thing to use) */
 html.pr-on #hud .nh-under.l > :not(.flask), html.pr-on #hud .nh-under.r > :not(:first-child) { display: none !important; }
 /* (no run is on: no road of areas, no difficulty, no weather, no count of chests) */

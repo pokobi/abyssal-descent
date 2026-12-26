@@ -124,7 +124,7 @@
   T.ok = function (id) { if (next && next.id === id) { next = null; return; } if (cur && (id === undefined || cur.o.id === id)) leave(true); };
   T.hide = function (id) { if (next && (id === undefined || next.id === id)) next = null; if (cur && (id === undefined || cur.o.id === id)) leave(false); };
   function gone() {
-    const c = cur; cur = null; for (const k of ['on', 'ok', 'gone', 'beat']) cls(E.b, k, false); cls(root, 'tu-int', false); cls(root, 'tu-lone', false);
+    const c = cur; cur = null; for (const k of ['on', 'ok', 'gone', 'beat']) cls(E.b, k, false); cls(root, 'tu-see', false); cls(root, 'tu-int', false); cls(root, 'tu-lone', false);
     if (c.good && c.o.then) { try { c.o.then(); } catch (e) { console.warn('prompt', e); } }
     if (!cur && next) { const n = next; next = null; put(n); }
   }
@@ -145,7 +145,7 @@
         if (cur.out) { if (now - cur.out > (cur.good ? CFG.out + (next ? CFG.gap : 0) : CFG.off)) gone(); }
         else {
           const g = GM(), see = inPlay() && !stopped && !T.waits() && (o.on === 'screen' ? g.state !== 'title' : g.state === 'playing' && !screenUp());
-          cls(E.b, 'on', see);
+          cls(E.b, 'on', see); cls(root, 'tu-see', see);
           if (inPlay() && o.done && val(o.done)) leave(true);
           else if (see) {
             cur.t += dt; const idle = o.idle || CFG.idle, h = cur.t < idle ? 0 : cur.t < idle * CFG.more ? 1 : 2;
@@ -379,7 +379,7 @@
   T.clear = function () {
     next = null; pend = null; notes.length = 0; note = null;
     if (stopped) { const s = stopped; stopped = null; if (!s.soft) { G.GuideCard.spotlight(null); if (GM() && s.o.on !== 'screen') GM()._guideHold = false; } }
-    if (cur) { cur = null; } touch(null); if (E) { for (const k of ['on', 'ok', 'gone', 'beat']) cls(E.b, k, false); for (const x of ['st', 'nt', 'ring', 'lamp']) cls(E[x], 'on', false); } cls(root, 'tu-int', false); cls(root, 'tu-lone', false); cls(root, 'tu-up', false); T.hudAll();
+    if (cur) { cur = null; } touch(null); if (E) { for (const k of ['on', 'ok', 'gone', 'beat']) cls(E.b, k, false); for (const x of ['st', 'nt', 'ring', 'lamp']) cls(E[x], 'on', false); } cls(root, 'tu-int', false); cls(root, 'tu-lone', false); cls(root, 'tu-up', false); cls(root, 'tu-see', false); T.hudAll();
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', els); else els();
 })();

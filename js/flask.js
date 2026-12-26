@@ -105,7 +105,7 @@
 // from the moment it takes effect), on the flask's rules (not with the HP full, not with the hands taken; put down before it takes effect,
 // none is spent). Its look, its motion (the kit hung from the other fist, its flap undone, the syrette out and into the arm) and its sounds
 // are the medkit's of before the flask (itemanim.js plan 'kit', audio.js); its time is the flask's multiplier on that motion's length.
-// Used with the flask's key: a hold of it (only while one is carried) brings up the wheel of the two, to choose which a tap uses.
+// Used with the flask's key: a hold of it brings up the wheel of what there is, to choose which a tap uses.
 // Passed on by hand: one at a time laid at your feet from the bag's screen (invui.js, the kit's cell in key 4's slot: dragged out,
 // or its menu), where anyone takes it up with the interact key (inventory.js IV.pickUp: a thing on the ground of its own type 'kit', which
 // never goes into a bag; co-op shares it as any thing on the ground). No more than K.MAX are carried (the 功績's most): one carrying that many

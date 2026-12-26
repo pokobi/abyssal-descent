@@ -162,7 +162,7 @@ const PORT = +process.env.COOP_PORT || 9930;
     await p.until('G.player.kits === 0 && !G.ItemAnim.busy()', 10000).catch(() => {});
     r = await J(`const P = G.player, el = document.querySelector('#hud .ab.flask'); return { kits: P.kits, sel: P.healSel, kit: el.classList.contains('kit') };`);
     check(r.kits === 0 && r.sel === 'flask' && !r.kit, `the last kit used: none left, the flask chosen again, the corner gone (${r.kit})`);
-    // the wheel: held, while a kit is carried; with none the key drinks at once and no wheel comes
+    // the wheel: held, with one kind as with two; a tap with the flask alone drinks as the key is let go; with nothing left no wheel comes
     await p.eval('play(); var P = G.player; P.kits = 2; P.flask = ' + MX + '; P.healSel = "flask"; P.hp = 20; key("Digit4", true); 1');
     await sleep(500); await p.frames(4);
     r = await J(`const w = G.ui._iw; return { open: !!w, list: w ? w.list : null, wheel: G.abilities.wheelOpen() };`);
@@ -170,12 +170,18 @@ const PORT = +process.env.COOP_PORT || 9930;
     const r2 = await J(`return { sel: G.player.healSel, busy: G.ItemAnim.busy(), open: !!G.ui._iw };`);
     check(r.open && r.wheel && JSON.stringify(r.list) === '["flask","h_medkit"]' && r2.sel === 'kit' && !r2.busy && !r2.open, `held: the wheel of the two (${JSON.stringify(r.list)}); let go on the kit: the kit chosen (${r2.sel}), nothing used`);
     await p.eval('play(); var P = G.player; P.kits = 0; P.healSel = "flask"; P.hp = 20; key("Digit4", true); 1');
-    await p.frames(2);
-    r = await J(`return { using: G.abilities.usingId };`);
     await sleep(400); await p.frames(3);
-    const r3 = await J(`return { open: !!G.ui._iw };`);
-    await p.eval('key("Digit4", false); 1'); await p.frames(2);
-    check(r.using === 'flask' && !r3.open, `no kit: the key drinks as it is pressed (${r.using}), no wheel when held (${r3.open})`);
+    const r3 = await J(`const w = G.ui._iw, s = document.querySelector('#iwheel .iw-seg'), b = s && s.getBBox(); return { open: !!w, list: w ? w.list : null, ring: b ? [Math.round(b.width), Math.round(b.height)] : null };`);
+    await p.eval('key("Digit4", false); 1'); await p.frames(3);
+    const r4 = await J(`return { busy: G.ItemAnim.busy(), open: !!G.ui._iw, sel: G.player.healSel };`);
+    check(r3.open && JSON.stringify(r3.list) === '["flask"]' && r3.ring && r3.ring[0] > 370 && r3.ring[1] > 370 && !r4.busy && !r4.open && r4.sel === 'flask', `no kit: held, the wheel of the flask alone (${JSON.stringify(r3)}); let go: nothing drunk`);
+    await tap('Digit4');
+    r = await J(`return { using: G.abilities.usingId };`);
+    check(r.using === 'flask', `no kit: a tap drinks (${r.using})`);
+    await p.until('!G.ItemAnim.busy()', 10000).catch(() => {});
+    await p.eval('play(); var P = G.player; P.flask = 0; P.kits = 0; P.hp = 20; key("Digit4", true); 1'); await sleep(400); await p.frames(3);
+    r = await J(`return { open: !!G.ui._iw, busy: G.ItemAnim.busy() };`); await p.eval('key("Digit4", false); G.player.flask = ' + MX + '; 1'); await p.frames(2);
+    check(!r.open && !r.busy, `nothing left to drink: no wheel, nothing used (${JSON.stringify(r)})`);
     await p.until('!G.ItemAnim.busy()', 10000).catch(() => {});
     // a guardian's fall: the flask full, the kits as they were; kept by a save midway and by the area's record
     r = await J(`const P = G.player, GM = G.game; P.flask = 0; P.kits = 1; P.hp = 30; GM.areaCleared = false; GM.clearArea({ boss: true }); return { fl: P.flask, kits: P.kits };`);

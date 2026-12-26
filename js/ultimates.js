@@ -985,16 +985,10 @@
     G.vfx.flareFire(wp, _d, dt, { k: 0.5, smoke: 0.22, s: 0.3 });
     flT -= dt; if (flT <= 0) { flT = U.rand(0.22, 0.32); G.fx.flash(wp, 0xff4a1c, U.rand(2.5, 4), flT + 0.05, 7); }
   }
-  // ---- what is shown while it is in the hand: the buttons (the grenade's own box: style.css #gren-hint), and its flight
-  let hintEl = null;
+  // ---- what is shown while it is in the hand: the buttons (grenhold.js GH.keys), and its flight
   function hint(on) {
-    if (!hintEl) hintEl = document.getElementById('gren-hint');
-    if (!hintEl) { hintEl = document.createElement('div'); hintEl.id = 'gren-hint'; ((G.ui.el && G.ui.el.hud) || document.body).appendChild(hintEl); }
-    if (on) {
-      const M = document.documentElement.classList.contains('m'), k = (s) => `<kbd>${s}</kbd>`;
-      hintEl.innerHTML = `<b>🎆 支援砲撃</b><span>${k(M ? '射撃' : '左クリック')}投げる</span><span>${k(M ? '構え' : '右クリック')}下投げ</span><span>${k('長押し')}軌道表示</span><span>${k(M ? 'ULT' : G.input.skillKey(0))}しまう</span>`;
-    }
-    hintEl.classList.toggle('on', !!on);
+    const M = document.documentElement.classList.contains('m');
+    G.GrenHold.keys(on ? { icon: '🎆', name: '支援砲撃', keys: [[M ? '射撃' : '左クリック', '投げる'], [M ? '構え' : '右クリック', '下投げ'], ['長押し', '軌道表示'], [M ? 'ULT' : G.input.skillKey(0), 'しまう']] } : null);
   }
   const NDOT = 44;
   let guide = null;

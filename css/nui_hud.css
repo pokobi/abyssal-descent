@@ -300,6 +300,14 @@ html.nh:not(#_):not(#_):not(#_) {
   .ip-line { display: flex; align-items: center; justify-content: center; gap: calc(12*var(--u)); margin-bottom: calc(8*var(--u)); font: 900 var(--h20)/calc(34*var(--u)) var(--jp); white-space: nowrap; } .ip-line .ip-icon { position: relative; flex: none; width: calc(34*var(--u)); height: calc(34*var(--u)); padding: calc(3*var(--u)) calc(3*var(--u)) calc(5*var(--u)); font-size: calc(26*var(--u)); line-height: calc(26*var(--u)); border-bottom: max(2px, calc(3*var(--u))) solid var(--rc); } .ip-line .ip-cat { font: 700 var(--h16)/calc(34*var(--u)) var(--jp); color: var(--ash); } .ip-line .elb { display: none; }
   #interact-panel:not(.nt).shake { animation: nhHit .18s linear 2; }
 
+  /* ---- what is in the hand to be thrown, placed or aimed: its picture and name, its keys, just over the skills' row (js/grenhold.js GH.keys). Away while a control is taught in the same place (tutprompt.js) ---- */
+  #gren-hint { all: revert; position: absolute; z-index: 6; left: 50%; bottom: calc(196*var(--u)); width: max-content; transform: translateX(-50%); isolation: isolate; pointer-events: none; opacity: 0; transition: opacity .12s linear; color: var(--bone); text-align: center; text-shadow: 0 0 2px rgba(0,0,0,.95), 0 1px 3px rgba(0,0,0,.9), 0 0 12px rgba(0,0,0,.55); }
+  #gren-hint.on { opacity: 1; } &.tu-see #gren-hint { opacity: 0; }
+  #gren-hint::before { content: ""; position: absolute; z-index: -1; left: calc(-90*var(--u)); right: calc(-90*var(--u)); top: calc(-26*var(--u)); bottom: calc(-22*var(--u)); background: radial-gradient(50% 50% at 50% 50%, rgba(7,6,6,.66), rgba(7,6,6,.42) 52%, transparent); }
+  .gh-n { display: flex; align-items: center; justify-content: center; gap: calc(10*var(--u)); font: 900 var(--h20)/calc(32*var(--u)) var(--jp); white-space: nowrap; b { margin: 0; font: inherit; color: var(--bone); } em { font: 700 var(--h22)/calc(32*var(--u)) var(--nu); font-style: normal; color: var(--lamp); } }
+  .gh-ic { display: block; flex: none; width: calc(30*var(--u)); height: calc(30*var(--u)); font-size: calc(30*var(--u)); line-height: calc(30*var(--u)); .gx { display: block; width: 100%; height: 100%; margin: 0; } }
+  .gh-k { display: flex; align-items: center; justify-content: center; gap: calc(24*var(--u)); margin-top: calc(5*var(--u)); font: 700 var(--h16)/calc(26*var(--u)) var(--jp); color: var(--ash); white-space: nowrap; kbd { display: inline-block; min-width: max(18px, calc(24*var(--u))); height: max(18px, calc(24*var(--u))); margin: 0 calc(8*var(--u)) 0 0; padding: 0 calc(6*var(--u)); box-sizing: border-box; border: 1px solid rgba(244,239,228,.42); border-radius: 0; background: rgba(8,7,6,.55); color: var(--bone); font: 600 var(--h15)/calc(max(18px, calc(24*var(--u))) - 2px) var(--nu); text-align: center; text-shadow: none; } }
+
   /* ---- a key held down, a thing being done: its word, the line that fills ---- */
   #hold-ring { position: absolute; left: calc(50% - calc(200*var(--u))); width: calc(400*var(--u)); top: calc(612*var(--u)); height: calc(60*var(--u)); z-index: 7; text-align: center; opacity: 0; transition: opacity .12s linear; } #hold-ring.on { opacity: 1; }
   .hr-lab { position: absolute; left: 0; right: 0; top: 0; font: 900 var(--h18)/calc(28*var(--u)) var(--jp); white-space: nowrap; } .hr-key { position: absolute; left: calc(50% + calc(122*var(--u))); top: calc(24*var(--u)); font: 700 var(--h20)/calc(28*var(--u)) var(--nu); white-space: nowrap; } .hr-key .gx { display: none; }
@@ -548,7 +556,7 @@ html.nh.altp #hud #hud-bl #pallies { .pa-name { overflow: visible; } .pa-name sm
 
 /* ---- while a screen is up: what the rules of hud.css, style.css and arena2.js hide stays hidden (the plain look above is stronger than they are) ---- */
 html.nh:not(#_):not(#_):not(#_):not(#_) {
-  &.scr-dim :is(#hud-L, #hud-R, #hud-bc, #compass, #banner, .nh-g, #surv-clock, #a2-hud, #a2-marks), body.inv-open :is(#hud-L, #hud-R, #hud-bc, #compass, .nh-g, #surv-clock, #a2-hud, #a2-marks, #banner, #item-cards, #gain-host, #toasts > .iv-hush) { visibility: hidden !important; }
+  &.scr-dim :is(#hud-L, #hud-R, #hud-bc, #gren-hint, #compass, #banner, .nh-g, #surv-clock, #a2-hud, #a2-marks), body.inv-open :is(#hud-L, #hud-R, #hud-bc, #gren-hint, #compass, .nh-g, #surv-clock, #a2-hud, #a2-marks, #banner, #item-cards, #gain-host, #toasts > .iv-hush) { visibility: hidden !important; }
   &.scr-tome #hud-bc { opacity: 0; } &.vs-on .revives { display: none; } #vs-bar { padding-bottom: calc(18*var(--u)); }
 }
 

@@ -64,6 +64,8 @@
     for (const s of [B.tag, B.badge, B.glow, B.hpBg, B.hpFg]) if (s) s.material.dispose();
   };
 
+  // (the parts of the gun in a hand, by what holdModel hangs there: not on the group itself, which 影分身 copies)
+  const GUN = new WeakMap();
   // what is in the hand: the same display model the shop uses, turned so the barrel (or the blade) points where the figure looks
   function holdModel(B, rp) {
     const key = (rp.mm ? 'm:' : 'g:') + rp.w;
@@ -90,7 +92,7 @@
     if (!g) return;
     const w = new THREE.Group();
     g.rotation.set(0, 0, 0); g.position.set(0, 0, 0);
-    w.add(g);
+    w.add(g); GUN.set(w, W.modelOf ? W.modelOf(g) : null);
     // the hand's -y runs along the forearm and its +z is the back of the hand: the barrel (the model's -z) lies along the forearm, the top of the gun upwards
     w.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(-1, 0, 0), V(0, 0, 1), V(0, 1, 0)));
     B.hold = w; B.J.hold.add(w);
@@ -267,7 +269,7 @@
   }
   K.animBody = function (B, rp, dt) {
     if (G.BodyIdle) { G.BodyIdle.undo(B.J); if (rp.dead || rp.rvg || rp.pl) G.BodyIdle.off(B.J); }
-    swapUndo(B, B.J);
+    swapUndo(B, B.J); workUndo(B, B.J);
     warmXr();
     xrayLook(B, !!rp.dead);
     if (B.xr) xrUA.value = 0.8 + 0.2 * Math.sin(G.game.time * 5);
@@ -367,7 +369,7 @@
       rot(L.sh, up + 0.12, 0, 0.42 + (rp.ads || 0) * 0.08, k); rot(L.el, -0.75, 0, 0, k);
       rot(J.chest, (rp.ads || 0) * 0.08, (rp.ads || 0) * -0.18, 0, k);
     }
-    swapArm(B, dt, J, R, L);
+    swapArm(B, dt, J, R, L); workArm(B, rp, dt, J, R, L);
     castArms(B, rp, dt, J, R, L); bandolierArms(B, rp, dt, J, R, L);
     rot(J.head, rp.sp ? -0.2 : -pitch * 0.5, 0, 0, k);
     standing(B, rp, dt, sp, air);
@@ -405,6 +407,18 @@
     R.sh.rotation.x -= o[0]; R.sh.rotation.z -= o[1]; R.el.rotation.x -= o[2]; L.sh.rotation.x -= o[3]; L.sh.rotation.z -= o[4]; J.chest.rotation.y -= o[5];
     if (o[7] && o[7].parent) o[7].rotation.z -= o[6];
     B.swOff = null;
+  }
+  // a gun worked by hand after its shot (gunwork.js): the fore-end drawn back and run home by the left arm, the bolt with a tip of the
+  // gun, a side by side broken open while it is loaded. Laid over the pose and taken off as the change of weapon is
+  function workUndo(B, J) { const o = B.wkOff; if (!o) return; J.arms[0].sh.rotation.x -= o[0]; J.arms[0].sh.rotation.z -= o[1]; J.arms[0].el.rotation.x -= o[2]; J.arms[1].sh.rotation.x -= o[3]; J.chest.rotation.y -= o[4]; B.wkOff = null; }
+  function workArm(B, rp, dt, J, R, L) {
+    const GW = G.GunWork, M = !rp.mm && B.hold && GUN.get(B.hold); if (!GW || !M) return;
+    const d = G.WEAPON_BY_ID[rp.w], kind = GW.of(d); if (!kind) return;
+    B.wkOpen = U.damp(B.wkOpen || 0, rp.rl ? 1 : 0, rp.rl ? 9 : 20, dt); if (B.wkOpen < 0.002) B.wkOpen = 0;
+    const t = G.game.time - (rp.shT === undefined ? -9 : rp.shT), q = GW.shown(M, d, t < 0 || rp.rl ? 9 : t, B.wkOpen), k = q.k, e = q.e; if (!(e > 0.001)) return;
+    // (the left hand out along the barrel to the fore-end, and with it as it is drawn back and run home; for a bolt the gun tipped a little)
+    const o = (B.wkOff = kind === 'pump' ? [e * (-0.2 + 0.4 * k), e * (0.03 + 0.17 * k), e * (0.45 - 0.65 * k), 0.04 * k, 0.05 * k] : [0, 0, 0, 0.03 * e + 0.05 * k, -0.04 * e]);
+    L.sh.rotation.x += o[0]; L.sh.rotation.z += o[1]; L.el.rotation.x += o[2]; R.sh.rotation.x += o[3]; J.chest.rotation.y += o[4];
   }
   function swapArm(B, dt, J, R, L) {
     if (B.swapT === undefined || B.swapT >= SWAP) return;

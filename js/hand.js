@@ -384,9 +384,13 @@ vec3 hPerturb(vec3 sp, vec3 sn, vec2 dh, float fd) {
     fist: { f: [[1.02, 0.85, 0.638, 0], [1.06, 0.8, 0.6, 0], [0.78, 1, 0.75, 0], [0.34, 1.05, 0.473, 0]], t: [0.13, 0.45, 0.05, 0.58], w: [-0.2, 0.45], from: { basis: 'grip', r: [0, 0.15, 0], at: [0.0629, 0.0078, 0.0674] } },
     bare: { f: [[1.57, 1.83, 0.9, 0], [1.57, 1.83, 0.9, 0], [1.57, 1.83, 0.9, 0], [1.57, 1.83, 0.9, 0]], t: [0.8, 0.5, 0.45, 0.8], w: [-0.2, 0.45], from: { basis: 'grip', r: [0, 0.15, 0], at: [0.0629, 0.0078, 0.0674] } },
     fore: { f: [[0.06, 1.65, 0.743, 0], [0.26, 1.7, 0.765, 0], [0.26, 1.7, 0.765, 0], [0.26, 1.4, 0.63, 0]], t: [-0.2, 0.1, 0.2, -0.3], w: [-0.1, 0.3], from: { basis: 'bar', r: [0, -0.5, -0.4], at: [0.0255, -0.0294, 0.0225] } },
+    // (at work on a gun, gunwork.js, in the hand's own space: the knob of a bolt between the thumb and two fingers; a shell held to be pushed in)
+    knob: { f: [[0.81, 0.88, 0.29, 0.08], [0.8, 0.95, 0.4, 0], [0.98, 1.1, 0.5, 0.05], [1.06, 1.15, 0.55, 0.1]], t: [0.55, 0.28, 0.19, 0.43], w: [0, 0], from: { basis: 'none', r: [0, 0, 0], at: [0, 0, 0] } },
+    shell: { f: [[0.74, 0.8, 0.27, 0.06], [0.78, 0.9, 0.38, 0], [0.96, 1.08, 0.5, 0.05], [1.04, 1.12, 0.55, 0.1]], t: [0.5, 0.26, 0.17, 0.43], w: [0, 0], from: { basis: 'none', r: [0, 0, 0], at: [0, 0, 0] } },
   };
   H.GRIP = GRIP;
   const BASIS = {
+    none: new QT(),
     grip: new QT().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3(0, -1, 0), new V3(1, 0, 0), new V3(0, 0, 1))),
     bar: new QT().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3(0, 0, 1), new V3(0, -1, 0), new V3(1, 0, 0))),
   };
@@ -437,8 +441,8 @@ vec3 hPerturb(vec3 sp, vec3 sn, vec2 dh, float fd) {
     const twist = Math.atan2(new V3().crossVectors(up, back).dot(dir), up.dot(back));
     return { at: at.toArray(), dir: dir.toArray(), back: back.toArray(), twist };
   }
-  function wrists() { X.HAND_WRIST = GRIP.trig.forearm = wristOf(GRIP.trig); X.HAND_WRIST_FORE = GRIP.fore.forearm = wristOf(GRIP.fore); }
+  function wrists() { X.HAND_WRIST = GRIP.trig.forearm = wristOf(GRIP.trig); X.HAND_WRIST_FORE = GRIP.fore.forearm = wristOf(GRIP.fore); for (const k of ['knob', 'shell']) GRIP[k].forearm = wristOf(GRIP[k]); }
   wrists();
   // (made behind the loading screen, not with the first use: warmup.js)
-  X.warmHands = () => { mesh(); X.hand(true); X.hand(false); X.hand(true, true); X.hand(false, true); };
+  X.warmHands = () => { mesh(); X.hand(true); X.hand(false); X.hand(true, true); X.hand(false, true); get('knob', true); get('shell', false); };
 })();

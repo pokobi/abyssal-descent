@@ -102,8 +102,8 @@
     ['a_vanguard', 'rifle', 'ヴァンガード', 'uncommon', { rpm: 1.15, dmg: 0.84, mag: 1.2 }, null, 'black', '高速連射型の突撃銃。'],
     ['s_ghost', 'smg', 'ゴースト SD', 'rare', { dmg: 1.02 }, 'silent', 'black', '一体型サプレッサー。銃声とマズルフラッシュが小さい。'],
     ['d_sentinel', 'dmr', 'センチネル', 'rare', { dmg: 0.92, mag: 1.4, rpm: 1.15 }, null, 'tan', '大容量マガジンの選抜射手銃。'],
-    ['n_phantom', 'sniper', 'ファントム', 'epic', { rpm: 1.6, dmg: 0.65, mag: 1.6 }, 'pierce', 'black', 'セミオート狙撃銃。'],
-    ['g_widow', 'shotgun', 'ダブルバレル', 'uncommon', { dmg: 0.98, rpm: 2.2, mag: 0.34 }, null, 'wood', '2連発の水平二連銃。'],
+    ['n_phantom', 'sniper', 'ファントム', 'epic', { rpm: 1.6, dmg: 0.65, mag: 1.6, semi: true }, 'pierce', 'black', 'セミオート狙撃銃。'],
+    ['g_widow', 'shotgun', 'ダブルバレル', 'uncommon', { dmg: 0.98, rpm: 2.2, mag: 0.34, sxs: true }, null, 'wood', '2連発の水平二連銃。'],
     ['p_cinder', 'pistol', 'シンダー', 'uncommon', { dmg: 0.84 }, null, 'rust', '煤けた小型の拳銃。軽くて扱いやすい。'],
     // 神器 (mythic, deep shops / auctions only)
     ['y_midas', 'revolver', '神器「黄金律」', 'mythic', { dmg: 0.91, rpm: 1.2 }, 'goldrush', 'gold', '撃つたびにコインを3枚弾丸に込める。コインがある限り威力+120%。'],
@@ -181,7 +181,7 @@
     const A = ARCH[arch];
     const w = Object.assign({}, A, { id, arch, name, rarity, trait, finish, desc, kind: 'weapon' });
     for (const k in mods) {
-      if (k === 'auto' || k === 'burst' || k === 'chain') w[k] = k === 'chain' ? (A.chain || 0) + mods[k] : mods[k];
+      if (k === 'auto' || k === 'burst' || k === 'chain' || k === 'sxs' || k === 'semi') w[k] = k === 'chain' ? (A.chain || 0) + mods[k] : mods[k];
       else if (k === 'pellets') w.pellets = Math.round((A.pellets || 1) * mods[k]);
       else if (k === 'mag') w.mag = Math.max(1, Math.round(A.mag * mods[k]));
       else if (k === 'charge') w.charge = A.charge * mods[k];

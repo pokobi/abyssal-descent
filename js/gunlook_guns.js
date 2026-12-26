@@ -96,6 +96,12 @@
       parts: { slide: [[2.35, 0], [2.58, 0.05, 'q'], [2.92, 0.052], [3.05, 0, 'i']] },
       hits: [[1.06, 'dn', 0.5], [2.58, 'bk', 0.9], [3.05, 'fw', 1.2]], snd: [[0.14, 'sw', 0.18, 0.2], [1.04, 'rl_g_shell', 0.32], [1.95, 'sw', 0.14, 0.18], [2.4, 'boltBack', 0.4], [3.02, 'boltFwd', 0.42]] };
   };
+  // a side by side: broken open under the eyes, the two heads of brass looked at; snapped shut with the barrels
+  L.sxs = (A) => ({ dur: 3.6, pv: [0, 0.02, -0.08],
+    gun: [[0], [0.55, [0.06, -0.09, -0.44], [0.26, 0.3, 0.1]], [1.05, [0.05, -0.085, -0.42], [0.24, 0.52, 0.14]], [2.1, [0.045, -0.08, -0.41], [0.2, 0.56, 0.02]], [2.5, [0.06, -0.09, -0.44], [0.28, 0.2, 0.06]], [2.85, [0.065, -0.095, -0.445], [0.3, 0.16, 0.05]], [3.6, null, null, 's']],
+    L: [gr(0), gr(3.4)], R: [gr(0), gr(0.35, along()), gr(3.0, along()), gr(3.4)],
+    parts: { brk: [[0.62, 0], [0.95, 0.5, 'o'], [2.25, 0.5], [2.4, 0, 'i']] },
+    hits: [[0.9, 'dn', 0.6], [2.4, 'up', 1.1]], snd: [[0.12, 'sw', 0.18, 0.2], [0.6, 'rl_c_open', 0.42, 0.84], [2.32, 'rl_c_close', 0.46, 0.8]] });
   // the drum taken in the hand and shaken: the shells knock in it; a slap to seat it
   L.autoshotgun = (A) => {
     const c = A.mag && A.mag.hi[0] > A.mag.lo[0] && A.mag.hi[1] < 0.2 ? A.mag : { lo: [-0.05, -0.135, -0.14], hi: [0.05, -0.01, -0.02], c: [0, -0.072, -0.08] }, x = c.lo[0];

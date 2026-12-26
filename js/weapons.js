@@ -462,6 +462,15 @@
       }
       case 'shotgun': case 'autoshotgun': {
         const auto = def.arch === 'autoshotgun';
+        // (the side by side: its barrels hang on a pin and break open, gunwork.js; heads: the brass of the shell in each chamber)
+        if (def.sxs && G.GFX && G.GFX.doubleParts) {
+          const SD = G.GFX.doubleParts(), pin = G.GFX.SXS_PIN, bk = (M.brk = new THREE.Group()), on = (geo, m, par) => { const o = new THREE.Mesh(geo, m); (par || g).add(o); return o; };
+          on(SD.metal, metal); on(SD.steel, mats.steel); on(SD.wood, woodOr);
+          bk.position.set(0, pin[0], pin[1]); g.add(bk); on(SD.brkMetal, metal, bk); on(SD.brkSteel, mats.steel, bk); on(SD.brkWood, woodOr, bk);
+          M.irons = [on(SD.brass, mats.brass, bk)]; M.heads = SD.heads.map((q) => on(q, mats.brass, bk));
+          M.muzzle.set(0, 0.04, -0.625); M.sightY = 0.065; M.ironY = 0.065; M.railY = 0.058; M.fore.set(0, -0.03, -0.27); M.grip.set(0, -0.06, 0.1);
+          break;
+        }
         // (the shotgun with a shaped receiver, a ribbed barrel over its tube, a sliding fore-end, a one-piece stock: gfx.js)
         const SG = G.GFX && G.GFX.shotgunParts ? G.GFX.shotgunParts(auto) : null;
         if (SG) {
@@ -828,7 +837,8 @@
       harpoon: { rear: [0.0, 0.37], stock: true, rw: 0.015, br: 0.03, under: [0.0, -0.3] },
       tesla: { rear: [0.0, 0.4], stock: true, rw: 0.03, br: 0.012, under: [-0.02, -0.1] },
     };
-    MNT.dmr = MNT.rifle; MNT.autoshotgun = MNT.shotgun; MNT.burst = Object.assign({}, MNT.rifle, { under: [-0.011, -0.365] });
+    // (a pump gun's goes on the fore-end that slides, a side by side's under the one that tips with the barrels)
+    MNT.dmr = MNT.rifle; MNT.autoshotgun = MNT.shotgun; MNT.shotgun = Object.assign({}, MNT.shotgun, { under: [-0.024, -0.28] }); MNT.sxs = Object.assign({}, MNT.shotgun, { br: 0.0285, under: [-0.014, -0.26] }); MNT.burst = Object.assign({}, MNT.rifle, { under: [-0.011, -0.365] });
     // where the trigger of each gun is: [its width, y0, y1, z0, z1] (those not here have none to be seen)
     const TRG = { pistol: [0.006, -0.034, -0.012, -0.036, -0.021], revolver: [0.006, -0.032, -0.012, -0.004, 0.009], smg: [0.0072, -0.0583, -0.0312, -0.0183, -0.0064], rifle: [0.0083, -0.0678, -0.0368, -0.0008, 0.0128], sniper: [0.006, -0.06, -0.04, 0.04, 0.05], shotgun: [0.006, -0.042, -0.022, -0.006, 0.007], lmg: [0.006, -0.05, -0.03, 0.055, 0.064], crossbow: [0.006, -0.056, -0.03, 0.014, 0.03], rocket: [0.006, -0.058, -0.034, -0.036, -0.021], gl: [0.006, -0.062, -0.04, 0.075, 0.085], harpoon: [0.006, -0.06, -0.034, 0.014, 0.03] };
     TRG.burst = TRG.dmr = TRG.rifle; TRG.autoshotgun = TRG.shotgun;   // (it has a grip of its own under the fore-end: a part goes before that)
@@ -841,7 +851,7 @@
     if (M.irons && M.irons.length) alignIrons(g, M);
     // (the gun as it is without its parts, for reading where they go: own() is what of it is to be seen, the magazine left out; more: other
     // things to count in)
-    const nOwn = g.children.length, SK = isLeg ? def.id : def.arch, mag0 = M.mag;
+    const nOwn = g.children.length, SK = isLeg ? def.id : def.sxs ? 'sxs' : def.arch, mag0 = M.mag;
     const own = (more, but) => {
       g.updateMatrixWorld(true); const l = [], walk = (o) => { if (!o.visible || o === mag0 || o === but) return; if (o.isMesh) l.push(o); for (const c of o.children) walk(c); };
       for (let i = 0; i < nOwn; i++) walk(g.children[i]);
@@ -858,7 +868,7 @@
     }
     // barrel, muzzle, magazine, under-barrel, stock, trigger and ammo: each sits on the mount point of the gun it is fitted to (MNT), is built from its own
     // little parts and stays a few shades off the gun's finish so it reads as a separate piece
-    const MP = MNT[def.arch] || MNT.rifle, bR = MP.br;
+    const MP = MNT[def.sxs ? 'sxs' : def.arch] || MNT.rifle, bR = MP.br;
     const AM = W._attMats || (W._attMats = {
       steel2: new THREE.MeshStandardMaterial({ color: 0x7c8088, metalness: 0.75, roughness: 0.32 }),
       dark: new THREE.MeshStandardMaterial({ color: 0x17181b, metalness: 0.5, roughness: 0.5 }),
@@ -1049,6 +1059,7 @@
     const sideAt = (y, z, h, d) => seatOf(SK + '|s|' + y.toFixed(3) + '|' + z.toFixed(3) + '|' + h, () => { const x = reach(own(), [0, y - h, z - d], [0.15, y + h, z + d], 0, 1); return x === null ? MP.rw : x; });
     if (ammoCol) { const ej = M.ejector; box(0.007, 0.012, 0.022, sideAt(ej.y, ej.z, 0.004, 0.008) + 0.0015, ej.y, ej.z, glowM(ammoCol)); }
     // ---- under-barrel ----
+    const nUnder = g.children.length;
     if (atts.under) {
       // (the clamp's upper face goes 2 mm into the underside of the gun there: the lowest of it, or of the barrel's part, over the middle of
       // the clamp's length)
@@ -1088,6 +1099,8 @@
         }
       }
     }
+    // (on a pump gun it is fixed to the fore-end and slides with it, and the hand on it: gunwork.js)
+    if (M.bolt && def.arch === 'shotgun') { g.updateMatrixWorld(true); for (const o of g.children.slice(nUnder)) M.bolt.attach(o); }
     // ---- stock: where the gun's own stock ends (or, on a pistol, behind the slide) ----
     const stockFrom = g.children.length;
     if (atts.stock) {
@@ -1164,6 +1177,8 @@
       else if (id === 't_charge') { cyl(0.011, 0.07, tx + 0.008, ty + 0.034, tz + 0.03, AM.dark); for (const s of [-0.02, 0.02]) cyl(0.0125, 0.007, tx + 0.008, ty + 0.034, tz + 0.03 + s, glowM(0x60c8ff)); }
       else if (id === 't_spin') { const mo = vc(0.018, 0.04, tx + 0.016, ty + 0.034, tz + 0.03, AM.dark); mo.rotation.z = Math.PI / 2; for (let i = 0; i < 4; i++) box(0.04, 0.003, 0.012, tx + 0.016, ty + 0.034, tz + 0.03, AM.steel2, i * Math.PI / 4); }
     }
+    // (a side by side: whatever sits on its barrels or its fore-end tips with them)
+    if (M.brk) { g.updateMatrixWorld(true); const bx = new THREE.Box3(), c = new THREE.Vector3(); for (const o of g.children.slice(nOwn)) { bx.setFromObject(o); if (!bx.isEmpty() && bx.getCenter(c).z < M.brk.position.z) M.brk.attach(o); } }
     // ---- hands ----
     if (showHands !== false) {
       const hand = (p, right, cup) => {
@@ -1243,7 +1258,9 @@
   };
   // display model for shop / codex (no hands)
   W.dbgModel = () => model;   // (the gun in hand, for the tools that measure it: docs/tools)
-  W.displayModel = function (def, atts) { if (!mats) return new THREE.Group(); const m = buildGun(def, atts || {}, false); m.group.rotation.order = 'ZXY'; m.group.rotation.set(0.18, Math.PI * 0.56, 0.38); return m.group; };
+  // (W.modelOf: the parts of a gun shown so, for one who works it - coop's body.js)
+  const shownM = new WeakMap(); W.modelOf = (g) => shownM.get(g) || null;
+  W.displayModel = function (def, atts) { if (!mats) return new THREE.Group(); const m = buildGun(def, atts || {}, false); shownM.set(m.group, m); m.group.rotation.order = 'ZXY'; m.group.rotation.set(0.18, Math.PI * 0.56, 0.38); return m.group; };
 
   // The flame's roar and the barrels' whir go on only while the gun is being run (W.update): you fall, or the game stops for a screen, and
   // nothing runs it any more - then they stop within a moment of themselves. Still held as play goes on, they start again
@@ -1255,6 +1272,7 @@
   W.flashOff = function () { if (!flashSprite || !(anim.flash > 0 || flashSprite.visible)) return; anim.flash = 0; flashSprite.visible = flashSprite2.visible = flashJet.visible = false; vmLight.intensity = 0; };
   W.equip = function (immediate) {
     const w = P.weapon;
+    if (G.GunWork) G.GunWork.drop();
     if (!w && !P.meleeMode) P.meleeMode = true; // no gun at all: the melee weapon (or bare fists) it is
     if (P.meleeMode) { if (model) model.group.visible = false; W.melee.equip(immediate); return; }
     // (早替え of the 兵士: the gun in the hands is swept away as the next comes up - W.flingTick - and the next comes up its own way: W.animate)
@@ -1263,6 +1281,7 @@
     if (model) { if (quick && model.group.visible && vmRoot.visible) W.flingOut(model.group); else vmRoot.remove(model.group); }
     W.qsDraw = quick;
     model = buildGun(w.def, w.atts, true);
+    if (G.GunWork) G.GunWork.fit(model, w.def);   // (one worked by hand: gunwork.js)
     vmRoot.add(model.group);
     W.wearShow(w, model.group);
     if (G.sfx.gunPrep) G.sfx.gunPrep(); // (the shots of the guns now in hand made ahead, in spare time: audio.js)
@@ -1682,6 +1701,7 @@
     if (s.reloadSeq === 'shells' && s.mag > 0) { w.reloadPer = dur * SHELL_PART / s.mag; dur = w.reloadPer * miss + dur * (1 - SHELL_PART); }
     w.reloading = true; w.reloadT = dur; w.reloadDur = dur; w.reloadEvents = 0;
     w.reloadBase = w.mag; w.reloadMiss = miss; w.reloadIn = 0; // (shell by shell: see shellsIn)
+    w.pumpT = undefined; w.reloadOut = undefined; w.breaks = !!G.GunWork && G.GunWork.of(w.def) === 'break'; if (w.breaks) G.sfx.reloadPart ? G.sfx.reloadPart('rl_c_open', 'cylinder', 0.84) : G.sfx.mech('cylinder'); // (broken open: gunwork.js)
     // (its sounds: the recorded steps of its kind, from empty (a round to chamber) or not - audio.js reloadPlan; null: the synthesized ones)
     w.reloadEmpty = w.mag === 0; w.reloadPlan = G.sfx.reloadPlan ? G.sfx.reloadPlan(w.def.arch, s.reloadSeq, w.reloadEmpty, dur) : null;
     w.burstQ = 0; w.charge = 0;
@@ -1698,9 +1718,18 @@
     const el = w.reloadDur - Math.max(0, w.reloadT), miss = w.reloadMiss || 0, per = w.reloadPer > 0 ? w.reloadPer : w.reloadDur * SHELL_PART / Math.max(1, miss);
     const n = Math.min(miss, Math.floor(el / per + 1e-9));
     while ((w.reloadIn || 0) < n) { w.reloadIn = (w.reloadIn || 0) + 1; w.mag = Math.min(s.mag, w.mag + 1); if (!quiet) G.sfx.reloadPart ? G.sfx.reloadPart('rl_g_shell', 'shell') : G.sfx.mech('shell'); }
-    // the pump: worked as the last shell is in (its sound is some 0.3 s to the slide home, in the closing part) - only from empty: with
-    // a round left in, one is in the chamber already (the sound alone: the reload is as long as before)
-    if (!quiet && !w.reloadPump && n >= miss && (w.reloadBase === 0 || w.reloadT <= (w.reloadDur - miss * per) * (2 / 3))) { w.reloadPump = true; if (w.reloadBase === 0) G.sfx.reloadPart ? G.sfx.reloadPart('rl_g_pump', 'pump') : G.sfx.mech('pump'); }
+    // the pump: worked when the hand is back from the last shell (its sound is 0.3 s to the slide home, in the closing part: faster in a
+    // short one) - only from empty, or with the last shot's shell still in it: else one is in the chamber already (the reload is as long as before). pumpT, pumpK: when and how much
+    // faster, for the hands (gunwork.js). A side by side is snapped shut then, whatever was in it
+    const close = w.reloadDur - miss * per;
+    if (!quiet && !w.reloadPump && n >= miss && w.reloadT <= close * 0.72) {
+      w.reloadPump = true;
+      if (w.breaks || w.reloadBase === 0 || w.spent) {
+        w.spent = false;
+        w.pumpT = G.game.time; w.pumpK = Math.max(1, (w.breaks ? 0.1 : 0.3) / (close * 0.72 + 0.04)); w.pumpOut = !w.breaks;
+        const sn = w.breaks ? ['rl_c_close', 'boltFwd', 0.8] : ['rl_g_pump', 'pump', w.pumpK]; G.sfx.reloadPart ? G.sfx.reloadPart(sn[0], sn[1], sn[2]) : G.sfx.mech(sn[1]);
+      }
+    }
   };
   // A reload cut short (another action began, the gun was put away): it starts over the next time. A gun loaded shell by shell keeps
   // the shells already in.
@@ -1820,7 +1849,9 @@
     }
     // feedback
     const silent = model && model.suppressed || w.def.trait === 'silent' || !!s.hush;
-    const bang = () => { if (s.proj && s.sound !== 'nail') G.sfx.launcher(s.sound); else if (s.sound === 'tesla') { G.sfx.zap(null); G.sfx.gun('nail', { vol: 0.5, suppressed: silent }); } else if (s.sound === 'rail') { if (silent) G.sfx.gun('rail', { suppressed: true, id: w.def.id, trait: w.def.trait, rar: (w.def.base || w.def).rarity }); else G.sfx.launcher('rail'); } else G.sfx.gun(s.sound, { suppressed: silent, auto: s.auto || s.autoShot, id: w.def.id, trait: w.def.trait, rar: (w.def.base || w.def).rarity }); }, low = W.lowK(w, s);
+    // (a pump, a bolt: worked by hand after it, in the time there is - gunwork.js; heard then too)
+    const byHand = G.GunWork ? G.GunWork.of(w.def) : null, work = byHand ? G.GunWork.shot(w, model, W.cool > 0.05 ? W.cool : 60 / s.rpm) : null;
+    const bang = () => { if (s.proj && s.sound !== 'nail') G.sfx.launcher(s.sound); else if (s.sound === 'tesla') { G.sfx.zap(null); G.sfx.gun('nail', { vol: 0.5, suppressed: silent }); } else if (s.sound === 'rail') { if (silent) G.sfx.gun('rail', { suppressed: true, id: w.def.id, trait: w.def.trait, rar: (w.def.base || w.def).rarity }); else G.sfx.launcher('rail'); } else G.sfx.gun(s.sound, { suppressed: silent, auto: s.auto || s.autoShot, id: w.def.id, trait: w.def.trait, rar: (w.def.base || w.def).rarity, work }); }, low = W.lowK(w, s);
     if (low && G.sfx.thin) G.sfx.thin(low, bang); else bang();
     // the foes round about hear it (enemies.js E.heardShot): how far goes by the kind of gun, a quarter of it suppressed
     if (G.enemies.heardShot) G.enemies.heardShot(muzzle, w.def.arch, silent);
@@ -1835,12 +1866,8 @@
     w.bloom = Math.min(6, w.bloom + rec * 0.12);
     P.addShake(Math.min(0.2, rec * 0.06));   // (through a scope the whole shake is less by its power: player.js postMove)
     // shell ejection
-    if (!s.proj && !s.flame && s.sound !== 'tesla' && s.sound !== 'rail' && s.sound !== 'revolver' && Math.random() < 0.8) {
-      // (a spent case: out to the right and up, a little back, with the speed the shooter has)
-      const ej = G.camera.localToWorld(V(0.17, -0.11, -0.36)), q = G.camera.quaternion, ev = V(1, 0, 0).applyQuaternion(q).multiplyScalar(1.7 + Math.random() * 0.9);
-      ev.addScaledVector(V(0, 1, 0), 1.4 + Math.random() * 0.8).addScaledVector(V(0, 0, 1).applyQuaternion(q), 0.2 + Math.random() * 0.5); if (P.vel) ev.add(P.vel);
-      G.fx.casing(ej, ev, s.sound === 'shotgun' ? 'shell' : s.sound === 'pistol' || s.sound === 'smg' ? 'small' : 'rifle');
-    }
+    // (one worked by hand: as it is worked)
+    if (!byHand && Math.random() < 0.8) W.ejectCase(s);
     G.buffs.emit('onShoot', { weapon: w });
     if (G.abilities.shadows) G.abilities.shadowCopy(s.dmg * (s.pellets || 1), false, s.proj || s.noFall ? null : (d) => W.fallAt(w, s, d)); // (影分身: the shadows fire with you)
     // 残響: every 4th shot, phantom rounds chase nearby foes
@@ -2165,6 +2192,15 @@
     return [id, id ? A.grenHave(id) : 0];
   };
 
+  // a spent case: out to the right and up, a little back, with the speed the shooter has. i: out of an open breech (gunwork.js: the
+  // side by side's, 0 the left chamber, 1 the right), back over the hand
+  W.ejectCase = function (s, i) {
+    if (s.proj || s.flame || s.sound === 'tesla' || s.sound === 'rail' || s.sound === 'revolver') return;
+    const br = i !== undefined, ej = G.camera.localToWorld(br ? V(0.09 + 0.03 * i, -0.13, -0.42) : V(0.17, -0.11, -0.36)), q = G.camera.quaternion, ev = V(1, 0, 0).applyQuaternion(q).multiplyScalar(br ? 0.25 + 0.5 * i + Math.random() * 0.3 : 1.7 + Math.random() * 0.9);
+    ev.addScaledVector(V(0, 1, 0), (br ? 1.5 : 1.4) + Math.random() * 0.8).addScaledVector(V(0, 0, 1).applyQuaternion(q), (br ? 0.9 : 0.2) + Math.random() * 0.5); if (P.vel) ev.add(P.vel);
+    G.fx.casing(ej, ev, s.sound === 'shotgun' ? 'shell' : s.sound === 'pistol' || s.sound === 'smg' ? 'small' : 'rifle');
+  };
+
   // flamethrower: cone damage tick
   W.fireFlame = function (w, s) {
     if (G.CastAnim) G.CastAnim.cut('fire');   // (a shot cuts a skill's motion short at once)
@@ -2204,6 +2240,7 @@
   // melee weapon logic lives in melee.js (slot 3)
 
   // ---------------- viewmodel animation ----------------
+  const _held = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0 };
   const hipPos = V(0.15, -0.15, -0.46), _adsPos = V(), _vmPos = V(); // (the two kept and set afresh each frame: W.animate makes none)
   W.animate = function (dt, s) {
     if (!model) return;
@@ -2257,7 +2294,10 @@
     let rl = 0;
     if (w.reloading) { const k = 1 - w.reloadT / w.reloadDur; rl = Math.sin(Math.min(1, k) * Math.PI); }
     W._rl = U.damp(W._rl || 0, rl, 12, dt);
-    p.y -= 0.06 * W._rl; rx += 0.35 * W._rl; rz += 0.5 * W._rl;
+    const GWk = G.GunWork && model.gw ? G.GunWork : null, held = _held;
+    if (!(GWk && GWk.held(model, w, dt, held))) { held.x = held.z = held.ry = 0; held.y = -0.06 * W._rl; held.rx = 0.35 * W._rl; held.rz = 0.5 * W._rl; }
+    p.x += held.x; p.y += held.y; p.z += held.z; rx += held.rx; ry += held.ry; rz += held.rz;
+    if (GWk) { const o = GWk.body(model, w, ads, lens); p.x += o.x; p.y += o.y; p.z += o.z; rx += o.rx; ry += o.ry; rz += o.rz; }
     // 無尽 overheated (W.HEAT.LOCK s): the gun let down and turned a little on its side, its action thrown open to let the heat out, the
     // left hand off the fore-end fanning the barrel; at the end the action shut and the gun brought up again. Cut short with the gun put
     // away (the heat's clock runs on: W.heatTick)
@@ -2292,8 +2332,9 @@
     }
     if (model.bolt) {
       if (model.bolt.userData.spin) model.bolt.rotation.y += anim.kick * dt * 20;
-      else { if (!model.boltBase) model.boltBase = model.bolt.position.clone(); model.bolt.position.z = model.boltBase.z + anim.kick * 0.025 + bOpen * 0.045; }
+      else { if (!model.boltBase) model.boltBase = model.bolt.position.clone(); model.bolt.position.z = model.boltBase.z + (GWk ? 0 : anim.kick * 0.025) + bOpen * 0.045; }
     }
+    if (GWk) GWk.parts(model, w, dt);
     if (model.barrels) model.barrels.rotation.z = anim.spinA;
     // switch
     if (W.switchT > 0) {

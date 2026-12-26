@@ -152,9 +152,10 @@
     tipTurn: (M, v) => { M.bolt.rotation.z = M.lookB.bolt.r.z + v; if (M.lookA.arch === 'harpoon' && M.extra[0]) M.extra[0].rotation.z = v; },   // (the harpoon's head is a part of its own)
     crane: (M, v) => { const b = M.lookB.bolt, c = Math.cos(v), s = Math.sin(v), x = b.p.x - CRANE[0], y = b.p.y - CRANE[1]; M.bolt.position.x = CRANE[0] + x * c - y * s; M.bolt.position.y = CRANE[1] + x * s + y * c; M.bolt.rotation.y += v; M.lookB.turn += v; yoke(M, v); },
     barrels: (M, v) => { M.barrels.rotation.z += v; },
+    brk: (M, v) => { if (G.GunWork) G.GunWork.tip(M, v); },   // (a side by side broken open: gunwork.js puts it shut afresh each frame)
     string: (M, v) => { const b = M.lookB.string, e = b.p.z - M.lookA.string.c[2] + M.lookA.string.lo[2], k = 1 + v / Math.max(0.05, M.lookA.string.hi[2] - M.lookA.string.lo[2]); M.string.scale.z = b.s.z * k; M.string.position.z = e + (b.p.z - e) * k; },
   };
-  const NEED = { slide: 'bolt', lift: 'bolt', turn: 'bolt', tipTurn: 'bolt', crane: 'bolt', mag: 'mag', magTip: 'mag', magRoll: 'mag', barrels: 'barrels', string: 'string' };
+  const NEED = { slide: 'bolt', lift: 'bolt', turn: 'bolt', tipTurn: 'bolt', crane: 'bolt', mag: 'mag', magTip: 'mag', magRoll: 'mag', barrels: 'barrels', brk: 'brk', string: 'string' };
   function unwork(M) {
     const b = M.lookB; if (!b) return;
     if (b.bolt) { M.bolt.position.x = b.bolt.p.x; M.bolt.position.y = b.bolt.p.y; if (M.bolt.userData.spin) { M.bolt.rotation.y -= b.turn; b.turn = 0; } else M.bolt.rotation.copy(b.bolt.r); }
@@ -267,7 +268,7 @@
     if (G.MythicStage && G.MythicStage.inspect && G.MythicStage.heldMyth && G.MythicStage.heldMyth()) { if (G.MythicStage.poseNow()) return false; if (st) stop(); return G.MythicStage.inspect(); }
     if (melee) return GL.startArm ? GL.startArm('look') : false;
     const M = W.dbgModel(), def = P.weapon.def; if (!M || !G.CastAnim || !G.CastAnim.kit || !G.CastAnim.kit.rig()) return false;
-    const A = anchors(M, def), fn = GL.guns[A.arch] || GL.guns.rifle; if (!fn) return false;
+    const A = anchors(M, def), fn = GL.guns[M.brk ? 'sxs' : A.arch] || GL.guns.rifle; if (!fn) return false;
     begin('look', A.arch, fn(A), M, false, M.group.scale.x); st.wt = GL.wtOf(def);
     return true;
   };

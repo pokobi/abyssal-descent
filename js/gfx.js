@@ -1399,6 +1399,42 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     return (sgc[key] = out);
   };
 
+  // ---- the side by side: two barrels with their ribs over a slim fore-end, hung on a pin low at the front of the action and broken
+  // open about it (brk: they and what rides on them, set down about that pin); the action from one outline with the guard cut through
+  // it, its fences round behind the breeches, side plates, a lever on top, two triggers; a stock in one piece. head: the brass of a
+  // shell in the chamber on the left (x < 0) / the right ----
+  X.SXS_PIN = [-0.003, -0.106];
+  let sxs = null;
+  X.doubleParts = function () {
+    if (sxs) return sxs;
+    const BX = 0.0142, BY = 0.04, ME = [], ST = [], WO = [], BM = [], BS = [], BW = [], fit = (list) => boxUV(Geo.merge(list), 5), pin = X.SXS_PIN, hung = (g) => { g.translate(0, -pin[0], -pin[1]); return g; };
+    // the action: high behind the breeches, the flats under them forward to the pin
+    ME.push(side([[0.052, 0.054], [0.052, 0.019], [0.112, 0.017], [0.119, 0.008], [0.119, -0.01], [0.11, -0.019], [0.036, -0.022], [0.037, -0.046], [0.029, -0.055], [-0.03, -0.055], [-0.04, -0.047], [-0.05, -0.022], [-0.12, -0.022], [-0.12, 0.03], [-0.095, 0.038], [-0.045, 0.05], [0.0, 0.0555], [0.04, 0.0565]], 0.044, 0.004,
+      [[[0.028, -0.022], [0.028, -0.043], [0.023, -0.0475], [-0.026, -0.0475], [-0.034, -0.026]]], 0, 2));
+    for (const sx of [-1, 1]) {
+      ME.push(Geo.xf(new THREE.SphereGeometry(0.0172, 14, 10), [sx * BX, BY - 0.001, -0.042]));   // (the fences)
+      ST.push(side([[0.045, 0.026], [0.045, -0.012], [-0.07, -0.014], [-0.098, 0.0], [-0.098, 0.018], [-0.05, 0.03], [0.02, 0.032]], 0.0014, 0.0005, null, sx * 0.0223));
+      ST.push(Geo.rod([sx * 0.021, pin[0], pin[1]], [sx * 0.0238, pin[0], pin[1]], 0.0052, 12), Geo.rod([sx * 0.022, 0.008, 0.07], [sx * 0.0236, 0.008, 0.07], 0.003, 8), Geo.rod([sx * 0.022, 0.012, -0.03], [sx * 0.0236, 0.012, -0.03], 0.003, 8));
+    }
+    // the lever that opens it, its thumb piece turned a little to the right; the tang down the wrist
+    ST.push(rb(0.0075, 0.0045, 0.05, 0.0015, 0.0008, 0.0585, -0.018, [0, -0.05, 0]), rb(0.013, 0.006, 0.014, 0.002, 0.002, 0.0588, -0.044, [0, -0.1, 0.12]), rb(0.012, 0.004, 0.075, 0.0012, 0, 0.0365, -0.115, [0.13, 0, 0]));
+    for (const f of [0, -0.02]) ST.push(side([[f, -0.021], [f + 0.006, -0.021], [f + 0.0025, -0.033], [f - 0.003, -0.0405], [f - 0.006, -0.0395], [f - 0.0015, -0.031]], 0.0055, 0.0012, null, f ? -0.004 : 0.004));
+    WO.push(side([[-0.072, -0.022], [-0.098, -0.108], [-0.132, -0.112], [-0.128, -0.06], [-0.16, -0.045], [-0.3, -0.052], [-0.41, -0.074], [-0.412, 0.026], [-0.27, 0.034], [-0.17, 0.031], [-0.12, 0.031], [-0.12, -0.022]], 0.04, 0.008, null, 0, 2));
+    ME.push(rb(0.042, 0.106, 0.008, 0.003, 0, -0.024, -0.416));
+    // the barrels: thick at the breech, drawn in to the muzzle, open at both ends
+    for (const sx of [-1, 1]) {
+      const b = lathe([[0.0004, 0.13], [0.0103, 0.13], [0.0103, 0.056], [0.0155, 0.056], [0.0155, 0.13], [0.0138, 0.21], [0.0124, 0.6], [0.0129, 0.603], [0.0129, 0.622], [0.0095, 0.622], [0.0092, 0.52], [0.0004, 0.52]], 20); b.translate(sx * BX, BY, 0); BM.push(b);
+    }
+    BM.push(rb(0.0085, 0.0045, 0.555, 0.001, 0, BY + 0.0142, 0.34), rb(0.0095, 0.006, 0.22, 0.0015, 0, BY - 0.0105, 0.5), rb(0.03, 0.02, 0.05, 0.002, 0, BY - 0.012, 0.083), rb(0.012, 0.022, 0.034, 0.002, 0, 0.016, 0.085));
+    for (let i = 0; i < 26; i++) BM.push(rb(0.0075, 0.0008, 0.0022, 0.0002, 0, BY + 0.0166, 0.09 + i * 0.02));   // (the rib's top cut across, against the glare)
+    // the fore-end: under the barrels and up their sides, narrowing to its tip; its iron at the joint, the catch let into its underside
+    BW.push(side([[0.127, 0.036], [0.127, -0.006], [0.16, -0.0135], [0.3, -0.0135], [0.345, -0.005], [0.37, 0.014], [0.372, 0.03], [0.3, 0.037]], 0.05, 0.011, null, 0, 3));
+    BS.push(rb(0.046, 0.036, 0.009, 0.003, 0, 0.012, 0.1235), rb(0.012, 0.003, 0.05, 0.001, 0, -0.0135, 0.215));
+    const bead = Geo.xf(new THREE.SphereGeometry(0.0036, 8, 6), [0, BY + 0.0195, -0.612]);
+    const head = lathe([[0.0004, 0.0545], [0.0022, 0.0545], [0.0024, 0.0551], [0.0116, 0.0551], [0.0116, 0.0572], [0.0101, 0.0576], [0.0101, 0.075], [0.0004, 0.075]], 16);
+    return (sxs = { metal: fit(ME), steel: fit(ST), wood: fit(WO), brkMetal: hung(fit(BM)), brkSteel: hung(fit(BS)), brkWood: hung(fit(BW)), brass: hung(boxUV(bead, 5)), heads: [-1, 1].map((sx) => { const h = head.clone(); h.translate(sx * BX, BY, 0); return hung(h); }) });
+  };
+
   // ---- the bolt-action rifle: a stock cut in one piece from fore-end to butt, a round action let into it, a tapered barrel with a
   // ringed brake, a rail of teeth, the bolt's handle with its knob (its own piece: it is worked at each shot), a box magazine ----
   let snip = null;
@@ -1414,9 +1450,11 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     ME.push(rb(0.048, 0.106, 0.012, 0.004, 0, -0.022, -0.456));
     ST.push(side([[-0.016, -0.036], [-0.02, -0.06], [-0.03, -0.068], [-0.066, -0.068], [-0.08, -0.036]], 0.012, 0.002, [[[-0.024, -0.042], [-0.027, -0.058], [-0.033, -0.062], [-0.064, -0.062], [-0.072, -0.042]]]));
     ST.push(side([[-0.04, -0.04], [-0.046, -0.04], [-0.05, -0.052], [-0.046, -0.06], [-0.043, -0.059], [-0.045, -0.05]], 0.006, 0.0012));
-    // the bolt, about where weapons.js sets it (0.035, 0.04, 0.08): the handle bent down to its knob, the shroud at the action's end
+    // the bolt, about where weapons.js sets it (0.035, 0.04, 0.08): the handle bent down to its knob, the shroud at the action's end, its
+    // body ahead of that (in the action, until it is drawn back)
     const shr = lathe([[0.0005, -0.105], [0.012, -0.105], [0.0135, -0.1], [0.0135, -0.07], [0.0005, -0.07]], 12); shr.translate(-0.035, -0.015, 0);
-    const BO = [Geo.rod([-0.03, -0.012, 0], [0.014, -0.02, 0], 0.0048, 10), Geo.xf(new THREE.SphereGeometry(0.0095, 12, 9), [0.02, -0.022, 0]), shr];
+    const rodB = lathe([[0.0005, -0.075], [0.0096, -0.075], [0.0096, 0.055], [0.0005, 0.055]], 12); rodB.translate(-0.035, -0.015, 0);
+    const BO = [Geo.rod([-0.03, -0.012, 0], [0.014, -0.02, 0], 0.0048, 10), Geo.xf(new THREE.SphereGeometry(0.0095, 12, 9), [0.02, -0.022, 0]), shr, rodB];
     return (snip = { metal: fit(ME), steel: fit(ST), wood: fit(WO), bolt: fit(BO), mag: boxUV(X.makeRbox(0.03, 0.06, 0.07, 0.004, 1), 5) });
   };
 

@@ -1847,6 +1847,15 @@
   let lastOwnT = -9, ownRun = 0;
   const HITD = 0.035;
   const hitT = () => { const t = ctx.currentTime; if (rec) rec.hit = true; return baking ? t :  t - lastOwnT < 0.1 ? Math.max(t, lastOwnT + HITD) : t; };
+  // How a gun is worked by hand after its shot, and when (gunwork.js GW.plan: told by whoever fires it, opts.work; another's by its id; one
+  // that is asked for by its kind alone, as that kind is). workStop: put away or loaded before it was - what has not begun is not heard
+  const workQ = [];
+  function worked(kind, opts) {
+    if (opts.work !== undefined) return opts.work;
+    const GW = G.GunWork, id = opts.id || opts.rid, d = id && G.WEAPON_BY_ID && G.WEAPON_BY_ID[id]; if (GW && d) return GW.plan(d, 60 / (d.rpm || 60));
+    return kind === 'shotgun' && !opts.auto ? { kind: 'pump', at: 0.35, k: 1 } : kind === 'sniper' ? { kind: 'bolt', at: 0.4, fwd: 0.6, k: 1 } : null;
+  }
+  A.workStop = function () { for (const q of workQ.splice(0)) if (q && ctx && q.t > ctx.currentTime) try { q.src.stop(); } catch (e) { /* already over */ } };
   function newShot(kind, opts) {
     const supp = !!opts.suppressed, room = !outdoor(), auto = kind === 'shotgun' && !!opts.auto, v = Math.pow(opts.vol || 1, 0.4), t = ctx.currentTime, fl = A.gunFlavor;
     const pl = shotPlan(kind, supp, auto, room, fl, false, rId(opts)), p = pl.p, buf = takeOf(pl, [kind, supp, auto, room, fl, false, rId(opts)]);
@@ -1899,8 +1908,10 @@
     }
     if (at && !(from && from.hands)) return;   // (another's gun: its working is not in your hands - a friend's beside you is heard, from there)
     const mv = p.mv || 1, th = thinK; thinK = 0;   // (its working is as it always is, the last rounds' too)
-    if (kind === 'shotgun' && !opts.auto) A.mech('pump', 0.35, 0.7 * mv, own);
-    if (kind === 'sniper') { A.mech('boltBack', 0.4, 0.7 * mv, own); A.mech('boltFwd', 0.6, 0.7 * mv, own); }
+    const wk = worked(kind, opts), wq = [];
+    if (wk && wk.kind === 'pump') wq.push(A.mech('pump', wk.at, 0.7 * mv, own, wk.k));
+    if (wk && wk.kind === 'bolt') wq.push(A.mech('boltBack', wk.at, 0.7 * mv, own, Math.min(1.5, wk.k)), A.mech('boltFwd', wk.fwd, 0.7 * mv, own, Math.min(1.5, wk.k)));
+    if (own) { workQ.length = 0; workQ.push(...wq); }
     if (kind === 'revolver') A.mech('click', 0.2, 0.75 * mv, own);
     thinK = th;
   }
@@ -1948,8 +1959,9 @@
       else if (tr === 'toxic') nz({ t: t + 0.01, f: [['bandpass', 1800, 1.2, 700, 0.18]], g: 0.2, d: 0.2, to: out });
       else if (tr === 'double' || tr === 'echo') { nz({ t: t + 0.05, f: [['highpass', 3000]], g: p.crack * 0.5, d: 0.012, to: out }); tn({ t: t + 0.05, f0: p.thump[0] * 0.8, f1: p.thump[1], d: 0.08, g: p.tg * 0.4, to: out, type: 'triangle', lp: 400 }); }
     }
-    if (kind === 'shotgun' && !opts.auto) A.mech('pump', 0.35);
-    if (kind === 'sniper') A.mech('bolt', 0.4);
+    const wk = worked(kind, opts);
+    if (wk && wk.kind === 'pump') A.mech('pump', wk.at);
+    if (wk && wk.kind === 'bolt') A.mech('bolt', wk.at);
     if (kind === 'revolver') A.mech('click', 0.2);
   };
   // projectile launchers / special
@@ -2066,7 +2078,7 @@
   const rlSrc = [];
   // (a part's loudest moment, s from its start: found once)
   const rlPeak = (b) => { if (b.pkT === undefined) { const d = b.getChannelData(0); let m = 0, at = 0; for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > m) { m = v; at = i; } } b.pkT = at / b.sampleRate; } return b.pkT; };
-  const rlParts = (c) => (RLPLAN[c] || []).map((e) => e[1]).filter((n) => n.startsWith('rl_')).concat(c === 'g' ? ['rl_g_shell', 'rl_g_pump'] : []);
+  const rlParts = (c) => (RLPLAN[c] || []).map((e) => e[1]).filter((n) => n.startsWith('rl_')).concat(c === 'g' ? ['rl_g_shell', 'rl_g_pump', 'rl_c_open', 'rl_c_close'] : []);
   // (the parts of the guns in the hands asked for when the guns are: shotWarm)
   const rlFetch = (arch) => { const c = RLC[arch]; if (c) for (const n of rlParts(c)) RLOAD(n); };
   const rlLevel = (part, arch) => (MECHV[RLK[part]] || 0.25) * Math.sqrt(WT[arch] || 1) * (RLV[part] || 1);
@@ -2154,7 +2166,7 @@
     set.push(buf); return buf;
   }
   // (own: the working of your own gun after a shot - it goes the guns' way, and is not pulled down with the rest round the shot)
-  A.mech = function (kind, delay, vol, own) {
+  A.mech = function (kind, delay, vol, own, rate) {
     if (!ctx || !voice(0.4)) return;
     if (!delay && smp('mech_' + kind, null, vol)) return;
     if (delay && SB.bank['mech_' + kind] && usable('mech_' + kind)) { setTimeout(kept(() => A.mech(kind, 0, vol, own)), delay * 1000); return; }
@@ -2164,9 +2176,9 @@
       if (kind === 'switch') shotWarm(!outdoor());   // (a gun taken up: its shots made ready before it is fired)
       const arch = handArch(), b = mechTake(kind, arch); if (!b) return;
       const out = dest(null, 0.08, own ? gunDry : undefined), src = ctx.createBufferSource();
-      out.gain.value = (vol || 1) * (MECHV[kind] || 0.4) * Math.sqrt(WT[arch] || 1) * vr(1, 0.08); src.buffer = b; src.playbackRate.value = vr(1, 0.025);
+      out.gain.value = (vol || 1) * (MECHV[kind] || 0.4) * Math.sqrt(WT[arch] || 1) * vr(1, 0.08); src.buffer = b; src.playbackRate.value = (rate || 1) * vr(1, 0.025);
       src.connect(out); src.start(t);
-      return;
+      return { src, t };
     }
     const out = dest(null, 0.25); out.gain.value = vol || 1;
     const clack = (tt, f, g, q) => {

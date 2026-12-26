@@ -1,7 +1,7 @@
 'use strict';
 // The last foe of an area falls (js/lastblow.js): the world slows for a moment and is itself again, the words of the clear come after it, the
 // boon after them. Not with a foe that is not the last, nor in an area held to the end of its time, nor when it is turned off; with a guardian
-// it comes with the blow, not with the clear seconds later; with others about, the sight and the sound only.
+// it comes with the blow, not with the clear seconds later; never in a fight between players. With others about: tests/coop/lastblow_sync_test.js.
 //   node tests/lastblow_test.js         (SHOTS=<folder>: what is seen, at six moments of it)
 const path = require('path'), fs = require('fs');
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -55,10 +55,9 @@ const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 999
     r = sum(await p.eval("(async () => { G.ui.el.banner.classList.remove('show'); __L.kill(0); __L.kill(1); return __L.rec(900); })()"));
     check(r.clear >= 0 && r.min > 0.9 && r.words >= 0 && r.words < 400, `turned off: nothing of it, the words at once (${Math.round(r.words)} ms)`);
     await p.eval("G.ui.clearScreen && G.ui.clearScreen(); G.game.rewardPending = null; G.game.state = 'playing'; G.save.data.settings.lastBlow = true; 1");
-    // (with others about)
-    await p.eval("__L.area(8, 'exterminate')");
-    r = sum(await p.eval("(async () => { const n = G.LastBlow.n, d = Object.getOwnPropertyDescriptor(G.LastBlow.hooks, 'slow'); Object.defineProperty(G.LastBlow.hooks, 'slow', { get: () => false, configurable: true, enumerable: true }); __L.kill(0); __L.kill(1); const q = await __L.rec(900); Object.defineProperty(G.LastBlow.hooks, 'slow', d); q[0][1] = G.LastBlow.n === n + 1 ? q[0][1] : -1; return q; })()"));
-    check(r.min > 0.9, `with others about: seen and heard, the pace as it was (${r.min.toFixed(2)})`);
+    // (a fight between players: never)
+    const bout = JSON.parse(await p.eval("(() => { const GM = G.game, was = GM.bout, n = G.LastBlow.n; GM.bout = true; G.LastBlow.fell({ centerPos: () => G.player.pos.clone() }); const w = G.LastBlow.clear({}); GM.bout = was; return JSON.stringify([w, G.LastBlow.n - n]); })()"));
+    check(bout[0] === 0 && bout[1] === 0, `in a fight between players: nothing of it (${bout})`);
     if (SHOTS) {
       await p.eval("G.ui.clearScreen && G.ui.clearScreen(); G.game.rewardPending = null; G.game.state = 'playing'; __L.area(9, 'exterminate')");
       await p.eval("(async () => { __L.kill(0); const e = __L.foes[1]; G.player.pitch = -0.04; await new Promise((r) => setTimeout(r, 500)); window.__ri = G.game.rewardIn; G.game.rewardIn = () => {}; G.LastBlow.hooks.at = 0; __L.kill(1); return 1; })()");

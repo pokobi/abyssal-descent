@@ -99,7 +99,7 @@
     elDmg_fire: ['🔥', '炎属性ダメージ', 'p'], elDmg_water: ['💧', '水属性ダメージ', 'p'], elDmg_ice: ['❄️', '氷属性ダメージ', 'p'], elDmg_volt: ['⚡', '雷属性ダメージ', 'p'], elDmg_wind: ['🌪️', '風属性ダメージ', 'p'], elDmg_earth: ['🪨', '地属性ダメージ', 'p'],
     maxHp: ['❤️', '最大HP', 'n'], armor: ['🛡️', '被ダメージ軽減', 'p'], dmg: ['💪', '与ダメージ', 'p'], fireRate: ['🔁', '連射', 'p'], reloadSpeed: ['♻️', 'リロード', 'p'],
     critChance: ['💢', '会心率', 'p'], critMul: ['💥', '会心ダメージ', 'cd'], headMul: ['🎯', 'ヘッドショット倍率', 'p'], moveSpeed: ['👟', '移動', 'p'], hpRegen: ['💚', '再生/秒', 'n'], flaskTime: ['🧪', '薬瓶を飲む時間', 'p'],
-    cdr: ['⏳', 'クールタイム短縮', 'p'], coinMul: ['🪙', 'コイン獲得', 'p'], skillDmg: ['🔮', 'スキル', 'p'],
+    cdr: ['⏳', 'スキルクールタイム短縮', 'p'], coinMul: ['🪙', 'コイン獲得', 'p'], skillDmg: ['🔮', 'スキル', 'p'],
     explosionDmg: ['💣', '爆発', 'p'], defense: ['🛡️', '防御力', 'n'], weight: ['⚖️', '重さ', 'n'], shieldDmg: ['🔨', '対シールド', 'p'], defIgnore: ['⛏️', '防御無視', 'p'], defIgnoreGun: ['🎯', '防御無視（銃）', 'p'], maxJumps: ['🪽', 'ジャンプ回数', 'n'], grappleRange: ['⚓', 'グラップル射程', 'n'], luck: ['🍀', '幸運', 'p'],
   };
 

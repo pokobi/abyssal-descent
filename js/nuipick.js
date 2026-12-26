@@ -48,14 +48,26 @@
     const nm = split(b.name)[0].replace(/\s*[IVⅠⅡⅢⅣⅤ]+$/, ''), a = !b.skill && ART[nm], k = a && G.Icons.use(a);
     return k || b.icon;
   };
-  // the skill a boon is for is said once, beside its kind: not in its name, nor again at the head of its text
+  // the skill a boon is for is said beside its kind, not in its name. Its text begins without it where it tells what happens; where it is a
+  // figure of the skill (a cooldown, its damage, a radius) the text says whose: "クールタイム-12%" by itself could be anyone's
   NP.nameOf = (b) => split(b.name)[0];
   const ownOf = (b) => { const s = skillOf(b); return s ? s.name : b.cat === 'pile' ? 'パイルドライバー' : ''; };
-  NP.descOf = (b) => { const o = ownOf(b), d = String(b.desc || ''); if (!o) return d; const i = d.indexOf(o + '：'); return i >= 0 && i <= 6 ? d.slice(i + o.length + 1) : d; };
+  const FIG = /^[^。、（）+\-＋−\d]{1,14}[+\-＋−]\d/, TOLD = /[にはがへをで]|敵/;
+  const whose = (o, d) => {
+    if (d.includes(o)) return d;
+    if (d.startsWith('付ける')) return o + 'が' + d;
+    if (d.includes('この技')) return d.replace('この技', o);
+    // ("刃の数+3" of 回転刃, "壁の幅+60%" of 石壁: its first word is out of the skill's own name, that is enough)
+    const m = FIG.exec(d), w = m && /^(?:[一-龠々]+|[ァ-ヴー]+)/.exec(d);
+    if (w && o.includes(w[0])) return d;
+    if (m && !TOLD.test(m[0])) return o + 'の' + d;
+    return d.replace(/(^|[^の])クールタイム/, (x, a) => `${a}${o}のクールタイム`);
+  };
+  NP.descOf = (b) => { const o = ownOf(b), d = String(b.desc || ''); if (!o) return d; const i = d.indexOf(o + '：'); return whose(o, i >= 0 && i <= 6 ? d.slice(i + o.length + 1) : d); };
   const bad = (b) => b.cat === 'trade' || b.cat === 'curse';
   const elOf = (b) => { const L = G.Elem && G.Elem.BY[G.Elem.tagOf(b)]; return L ? `<span class="nu-el"><i class="nu-ei">${N.icon(L.icon)}</i>${L.name}</span>` : ''; };
   const catOf = (b) => { const c = G.BUFF_CAT[b.cat]; return c ? `<span${bad(b) ? ' class="nu-red"' : ''}>${esc(c.name)}</span>` : ''; };
-  NP.kindOf = (b) => { const o = ownOf(b), curse = b.cat === 'curse'; return `<b>${N.rarName(b.rarity)}</b>${curse ? '' : o ? `<span>${esc(o)}専用</span>` : catOf(b)}${elOf(b)}`; };
+  NP.kindOf = (b) => { const o = ownOf(b), curse = b.cat === 'curse'; return `<b>${N.rarName(b.rarity)}</b>${curse ? '' : o ? `<span class="nu-own">${esc(o)}専用</span>` : catOf(b)}${elOf(b)}`; };
   // how many are held, and with this one
   const stackOf = (b, n) => {
     if (!(b.max > 1)) return '重ねられない';

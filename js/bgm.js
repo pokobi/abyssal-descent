@@ -234,11 +234,11 @@
   // ---------------- ducking under the guns ----------------
   let duckEnd = 0;
   // (the fall of an area's last foe, audio.js lastBlow: the music under the same hood for a moment)
-  B.hood = function () {
+  B.hood = function (long) {
     if (!ctx || !lp) return;
     const now = ctx.currentTime, to = mood === 'menu' ? 1500 : 20000, p = lp.frequency;
     p.cancelScheduledValues(now); p.setValueAtTime(Math.min(to, Math.max(60, p.value)), now);
-    p.exponentialRampToValueAtTime(320, now + 0.06); p.setValueAtTime(320, now + 0.45); p.exponentialRampToValueAtTime(to, now + 1.2);
+    p.exponentialRampToValueAtTime(320, now + 0.06); p.setValueAtTime(320, now + (long ? 1.6 : 0.45)); p.exponentialRampToValueAtTime(to, now + (long ? 2.35 : 1.2));
   };
   B.duck = function (depth, hold) {
     if (!ctx || !duck || !depth) return;

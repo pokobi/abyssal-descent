@@ -46,10 +46,10 @@
   // ---------------- its ways of painting, made ahead ----------------
   // A browser makes a program for each way of painting - letters filled with a run of colour, a slanted button, a line that fades out - when it
   // first paints so, and the whole page stands still for it, for seconds on a busy machine: at the very end of a run. So one of each is painted
-  // over the loading screen, all but unseen (a hundredth of its strength), and taken away a second or two later
+  // over the loading screen, unseen (at 0.2 %, under half a step of 255: at 1 % the words showed on the black), and taken away a second or two later
   { const t = setInterval(() => {
     const l = document.getElementById('loading'); if (!l || l.classList.contains('done')) { clearInterval(t); return; } if (!G.renderer) return; clearInterval(t);
-    const d = document.createElement('div'); d.setAttribute('aria-hidden', 'true'); d.style.cssText = 'position:fixed;inset:0;z-index:60;overflow:hidden;pointer-events:none;opacity:.01';
+    const d = document.createElement('div'); d.setAttribute('aria-hidden', 'true'); d.style.cssText = 'position:fixed;inset:0;z-index:60;overflow:hidden;pointer-events:none;opacity:.002';
     const w = (cls, word) => `<div class="nu ne-${cls}" style="position:absolute;inset:0">${cls === 'death' ? '<div class="ne-light"></div><div class="ne-place"><canvas class="new" width="64" height="36"></canvas></div>' : ''}<div class="ne-word">${word}</div><p class="ne-jp"><b class="nu-m30">${word}</b><span class="ne-tag">${word}</span></p><div class="ne-flow"><div class="ne-row"><b>0</b><s style="width:40%"></s></div><div class="ne-took"><div class="ne-row"><b>0</b><s style="width:40%"></s></div></div>${N.cell({ r: 'rare', icon: '⚔️' })}<button class="nu-go" tabindex="-1">0</button></div></div>`;
     d.innerHTML = w('death', 'YOU DIED') + w('clear', 'CLEAR') + w('retreat', 'RETREAT') + w('death ne-fallen', 'FALLEN')
       + `<div class="nu"><div class="ne-lamp on"><div class="ne-emb on">${N.emblem('🪔', { size: 190 })}</div></div></div><i style="position:absolute;left:9px;top:9px;width:40px;height:20px;border-radius:4px;box-shadow:0 0 14px 3px #000"></i><i style="position:absolute;inset:0;background:#123;mix-blend-mode:screen;will-change:opacity"></i>`;   // (the lantern's picture; a soft shadow and a light laid over, which the fight's own display has)

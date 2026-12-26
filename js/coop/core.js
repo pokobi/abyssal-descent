@@ -632,7 +632,11 @@
     K.early.delete(id);
     // (one on its way back in, before it was in: gone home, its place is not kept on; cut off once more, it is - back.js)
     if (K.pend.has(id)) { const rp = K.pend.get(id); K.pend.delete(id); if (why === 'bye') K.notBack(rp); else if (rp.wasUp) K.goAway(rp); sendLr(); return; }
-    const rp = K.players.get(id); if (!rp) return;
+    const rp = K.players.get(id);
+    // (a guest whose line to the host goes after its 'hi', before the host's 'room' has come: there is no entry of the host's yet. Nothing was
+    // done, and the screen of getting in stood there until the wait for an answer ran out, 45 s)
+    if (!rp && !id && K.role === 'guest' && K.net && !K._inRoom && !K._cut && !K.live) { const n = K.net; K.net = null; K.lobbyErr(why || 'ホストとの接続が切れた'); try { n.close(); } catch (e) { /* gone */ } }
+    if (!rp) return;
     keepRow(rp);
     K.players.delete(id);
     if (rp.body) { G.scene.remove(rp.body.root); K.freeBody(rp.body); rp.body = null; }
@@ -821,8 +825,9 @@
   };
   // the guide (guide.js) runs alone only: told when others are in the game with this page (it hides itself then)
   if (G.Guide) G.Guide.together = () => !!(K.live || (K.inRoom && K.inRoom() && K.players.size > 1));
-  // the host's run alone: is one under way (not the hall, not the training)
-  K.soloRun = function () { const g = GM(); return !!(g.run && !g.run.lobby && !g.run.dev && !(G.Tutorial && G.Tutorial.active) && g.state !== 'title' && !(G.Lobby && G.Lobby.active)); };
+  // the host's run alone: is one under way (not the hall, not the training; nor a shared run that is over, its result still up on the host's
+  // page, K._post: the guests were put outside it as if it went on - gone from each other's hall, told to wait for its next area)
+  K.soloRun = function () { const g = GM(); return !(K.role === 'host' && K._post) && !!(g.run && !g.run.lobby && !g.run.dev && !(G.Tutorial && G.Tutorial.active) && g.state !== 'title' && !(G.Lobby && G.Lobby.active)); };
   // the next area of the host's solo run is being entered: those waiting for it come in now (the run is a shared one from here). host.js asks
   K.takeWaiting = function () {
     if (K.role !== 'host' || K.live) return null;

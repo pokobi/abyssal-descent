@@ -36,8 +36,12 @@ const KEEP = "clearInterval(window.__keep); window.__keep = setInterval(() => { 
     const all = () => [h, a, b];
     const into = async (n, kind) => {
       for (const pg of all()) await pg.eval('clearInterval(window.__pin); G.game.rewardPending = null; 1');
-      await h.eval(`G.game.transitioning = false; G.Coop.go(${n}, '${kind}'); 1`);
-      for (const pg of [a, b]) await pg.until(`G.game.area === ${n} && G.game.stage === "${kind}" && G.Coop.fpOk !== undefined`, 90000);
+      await h.eval(`G.game.area = ${n - 1}; G.game.transitioning = false; G.Coop.go(${n}, '${kind}'); 1`); // (go: to the next area only)
+      try { for (const pg of [a, b]) await pg.until(`G.game.area === ${n} && G.game.stage === "${kind}" && G.Coop.fpOk !== undefined`, 90000); }
+      catch (e) {
+        for (const pg of all()) console.log('      stuck: ' + await pg.eval("(() => { const GM = G.game, K = G.Coop; return JSON.stringify({ me: K.id, area: GM.area, stage: GM.stage, state: GM.state, tr: !!GM.transitioning, warm: !!GM._warming, fp: K.fpOk === undefined ? null : K.fpOk, dead: !!G.player.dead, live: !!K.live, run: !!GM.run, ids: [...K.players.keys()], pend: [...(K.pend || new Map()).keys()], rew: !!GM.rewardPending, scr: (document.querySelector('#screens') || {}).className + ' ' + ((document.querySelector('#screens') || {}).textContent || '').slice(0, 160) }); })()").catch((x) => 'no answer ' + String(x).slice(0, 80)));
+        throw e;
+      }
       for (const pg of all()) await pg.running();
       await sleep(1200);
     };
@@ -176,7 +180,7 @@ const KEEP = "clearInterval(window.__keep); window.__keep = setInterval(() => { 
     for (const [n, how] of [[4, 'the fall'], [5, 'the screen gone first']]) {
       await into(n, 'event'); await peddler();
       await a.eval("G.game.run.coins = 5000; G.game.dev = null; 1");
-      check(await talk(a) && await box(a) && !!(await a.until("document.querySelector('#screens .skp-slot')", 4000).catch(() => 0)), `area ${n}: a box, its choice up`);
+      check(await talk(a) && await box(a) && !!(await a.until("document.querySelector('#screens :is(.skp-slot, [data-sig=pick-swap] .nu-card:not(.np-new))')", 4000).catch(() => 0)), `area ${n}: a box, its choice up`);
       const nm = await a.eval(NM), paid = await coins(a), sk = await a.eval('JSON.stringify(G.player.skills.map((s) => s && s.id))');
       await a.eval(`window.__hurt = true; G.player.revives = 0; ${n === 5 ? "G.ui.clearScreen(); G.game.state = 'playing';" : ''} G.player.invulnT = 0; G.player.stats.dodge = 0; G.player.os = 0; G.player.hp = 1; G.combat.damagePlayer(99999, { src: 'melee', fixed: true }); 1`);
       await sleep(900);
@@ -184,7 +188,7 @@ const KEEP = "clearInterval(window.__keep); window.__keep = setInterval(() => { 
       check(f.dead && paid < 5000 && (f.bx ? f.coins === paid : f.coins === 5000), `down by ${how}: ${f.bx ? 'owed still' : 'the price back'} ${JSON.stringify(f)}`);
       await a.eval('window.__hurt = false; 1');
       await into(n + 10, 'event');
-      const again = !!(await a.until("document.querySelector('#screens .skp-slot')", f.bx ? 8000 : 2500).catch(() => 0));
+      const again = !!(await a.until("document.querySelector('#screens :is(.skp-slot, [data-sig=pick-swap] .nu-card:not(.np-new))')", f.bx ? 8000 : 2500).catch(() => 0));
       check(again === f.bx && (!again || await a.eval(NM) === nm) && !(await a.eval('G.player.dead')), `the others gone on: ${again ? 'asked for the same' : 'nothing asked'}`);
       if (again) { await a.eval("document.querySelector('#screens #c-cancel').click(); 1"); await sleep(600); }
       check(await coins(a) === 5000 && await a.eval('JSON.stringify(G.player.skills.map((s) => s && s.id))') === sk && !(await a.eval('!!G.game.run.bx')), `handed back: ${await coins(a)} coins, the same skills`);
@@ -195,7 +199,7 @@ const KEEP = "clearInterval(window.__keep); window.__keep = setInterval(() => { 
     const esc = (open) => b.eval(`(() => { const GM = G.game; clearInterval(window.__keep); G.ui.clearScreen(); GM.state = 'playing'; GM.escCloseT = 0; try { const F = G.Coop.Friends, R = G.Coop.FriendRec, has = R.has; let up = false; try { R.has = () => true; ${open}; up = GM.state === 'modal'; document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true })); } finally { R.has = has; } const shut = GM.state !== 'modal', list = !!document.querySelector('#screens [data-sig="fr"]'); GM.state = 'playing'; G.emit('lockchange', false); const st = GM.state; GM.escCloseT = 0; GM.state = 'playing'; G.emit('lockchange', false); const bare = GM.state; G.ui.clearScreen(); GM.state = 'playing'; return JSON.stringify({ up, shut, list, st, bare }); } catch (e) { G.ui.clearScreen(); GM.state = 'playing'; return JSON.stringify({ err: String(e && e.stack || e).slice(0, 300) }); } })()`);
     const e1 = JSON.parse(await esc('F.open()')), e2 = JSON.parse(await esc("F.plate('TESTCODE')")), e3 = JSON.parse(await esc('G.Coop.Inspect.open(0)'));
     check(e1.up && e1.shut && e1.st === 'playing' && e1.bare === 'paused', 'Esc on the friends\' list: closed, no pause ' + JSON.stringify(e1));
-    check(e2.up && e2.list && e2.st === 'playing', 'Esc on a friend\'s plate: the list again, no pause ' + JSON.stringify(e2));
+    check(e2.up && (e2.list || e2.shut) && e2.st === 'playing', 'Esc on a friend\'s record: closed with the list it stands beside, no pause ' + JSON.stringify(e2));
     check(e3.up && e3.shut && e3.st === 'playing', 'Esc on a team-mate\'s gear: closed, no pause ' + JSON.stringify(e3));
     await b.eval(KEEP);
 

@@ -130,7 +130,7 @@ const T = {
   coop_dmgstat: ['tests/coop/dmgstat_test.js'], coop_downback: ['tests/coop/downback_test.js'], coop_drop: ['tests/coop/drop_test.js'], coop_marks: ['tests/coop/marks_test.js'],
   coop_mobile_down: ['tests/coop/mobile_down_test.js'], coop_rejoin: ['tests/coop/rejoin_test.js'], coop_joinlast: ['tests/coop/joinlast_test.js'], coop_chestback: ['tests/coop/chestback_test.js'], coop_robust: ['tests/coop/robust_test.js'], coop_scale: ['tests/coop/scale_test.js'],
   coop_solojoin: ['tests/coop/solojoin_test.js'], coop_sync_def: ['tests/coop/sync_def_test.js'], coop_trio: ['tests/coop/trio_test.js'], coop_duel_trio: ['tests/coop/duel_trio_test.js'],
-  coopread2: ['tests/coop/coopread2_test.js'], coop_matesnd: ['tests/coop/matesnd_test.js'], groundhold: ['tests/coop/groundhold_test.js'],
+  coopread2: ['tests/coop/coopread2_test.js'], coopread3c: ['tests/coop/coopread3_check.js'], coopread3: ['tests/coop/coopread3_test.js'], coop_matesnd: ['tests/coop/matesnd_test.js'], groundhold: ['tests/coop/groundhold_test.js'],
   run_solo: ['tests/run_solo_test.js', 'easy,extra1@20'], unstuck: ['tests/unstuck_check.js'], carry: ['tests/carry_check.js'], bossbars: ['tests/bossbars_check.js'], runbot: ['tests/coop/runbot_check.js'], coop_unstuck: ['tests/coop/unstuck_test.js'], noway: ['tests/coop/noway_test.js'], liftlink: ['tests/coop/liftlink_test.js'],
   // (long ones, of a whole run: only with --all or when they are changed themselves)
   runcut: ['tests/coop/runcut_test.js'],
@@ -461,6 +461,8 @@ const MAP = [
   [/^js\/(duel|coop\/duel)\.js$|^tests\/coop\/duel_trio_test\.js$/, ['coop_duel_trio']],
   [/^js\/(mobile(hud)?|coop\/(team|core))\.js$|^tests\/coop\/mobile_down_test\.js$/, ['coop_mobile_down']],
   [/^js\/coop\/(client|host|core|sync|friends|inspect)\.js$|^js\/(areas|forge|midsave)\.js$|^tests\/coop\/coopread2_test\.js$/, ['coopread2']], // (a guest's line cut on a choice paid for, at a drop, down, at a lantern)
+  [/^js\/coop\/(core|hall|back|friends|friendrec)\.js$|^tests\/coop\/coopread3_check\.js$/, ['coopread3c']], // (three in a room: the host's line gone at the door, everyone down with the host at the result; runs counted with a friend, two tabs; no browser)
+  [/^js\/coop\/(core|hall|friendrec)\.js$|^tests\/coop\/coopread3_test\.js$/, ['coopread3']], // (the same in three real pages)
   [/^tests\/coop\/extra_test\.js$/, ['coop_extra']], [/^tests\/coop\/long_test\.js$/, ['coop_long']],
 ];
 const want = new Set(), why = {};

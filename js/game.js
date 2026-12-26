@@ -1401,6 +1401,8 @@
   function firstFrameAhead() {
     try { if (G.sfx && G.sfx.applySet) G.sfx.applySet(); } catch (e) { /* readied at the first sound */ }
     try { if (GM.run && P.weapons && G.ui.update) { G.ui.update(0); if (G.ui.layoutCenter) G.ui.layoutCenter(); void document.body.offsetHeight; } } catch (e) { /* laid out in the first frame */ }
+    // (stopped before its first frame, the pointer let go in the black: the eye and the gun are put in their places, or the stopped picture is the last place's eye with the gun in its face)
+    try { if (GM.run && P.weapons && (GM.state === 'paused' || GM.state === 'resuming')) { P.update(1 / 240); G.weapons.update(1 / 240); } } catch (e) { /* put there in the first frame */ }
   }
   function layoutName(l) { return { courtyard: '中庭', halls: '大回廊', chasm: '大裂谷', terrace: '段丘', crypt: '納骨堂' }[l] || '遺構'; }
 

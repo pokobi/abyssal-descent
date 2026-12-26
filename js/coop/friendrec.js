@@ -307,8 +307,10 @@
         const s = make(c);
         const x = s.b[dk] || (s.b[dk] = [0, 0, 0, 0]);
         let hx = s.h.find((q) => q.id === run.id);
-        if (s.r !== run.id) {
-          s.n = (s.n | 0) + 1; s.r = run.id; x[0]++;
+        // (counted already: the last one, or one put aside that others came after - gone on with, it was counted a second time)
+        const again = s.r === run.id || !!hx; s.r = run.id;
+        if (!again) {
+          s.n = (s.n | 0) + 1; x[0]++;
           if (m.y) s.yc[m.y] = (s.yc[m.y] || 0) + 1;
           if (okCls(me)) s.mc[me] = (s.mc[me] || 0) + 1;
           if (!s.f0) s.f0 = now;
@@ -422,6 +424,9 @@
     g.clearArea = function (o) { const r = ca.apply(this, arguments); if (o === true || (o && o.boss)) felled(); return r; };
     const rm = K.Friends.remove;
     K.Friends.remove = function (c) { try { delete book()[c]; } catch (e) { /* nothing kept */ } return rm.apply(this, arguments); };
+    // (the ways out of a run that pay nothing, and so counted nothing: the host's own run kept to go on with, left; the page closed or loaded
+    // again in the middle of one. Come back to, it is the same run: not counted again, how it ended put right. (One over and counted, or none: count does nothing new)
+    window.addEventListener('pagehide', (ev) => { if (!(ev && ev.persisted)) count('quit', null); });
     setInterval(look, 1000);
   };
   // (before core.js starts the room - its wraps of the game's victory, sync.js, come after this one and so call it)

@@ -393,8 +393,9 @@
   // back from a run: everyone into the same hall, the room as it was
   function backToHall(alone) {
     const g = GM(), P = G.player;
-    // (the run's 功績, as this player leaves it. Not twice: K.payRun)
-    K.payRun('quit');
+    // (the run's 功績, as this player leaves it. Not twice: K.payRun. Nor for the host's own run put aside with a friend waiting for its next
+    // area: it is gone on with later, and was written down as given up, and paid, at each time)
+    if (!K.keptRun()) K.payRun('quit');
     K.live = false; K._post = false; goWait = 0; if (K.Watch) K.Watch.at(null);
     for (const e of [K.backEl, K.waitEl, K.msgEl, document.getElementById('coop-gate'), document.getElementById('coop-spec'), document.getElementById('coop-rv')]) if (e) e.style.display = 'none';
     if (K.hudEl) K.hudEl.style.display = 'none';
@@ -403,7 +404,7 @@
     hideDepart();
     // (one that came in late is a member like the others from now on)
     K.rdy = false; K.lateInfo = null; clearInterval(K._ljT); for (const rp of K.players.values()) rp.rdy = false;
-    if (alone) goAlone(alone);
+    if (alone || shut) goAlone(alone || shut);
     else absorbPend();
     enterHall();
   }
@@ -627,13 +628,17 @@
 
   // ---------------- once a room is opened: the messages and the run's own seams ----------------
   // (the room gone while you stand in the hall: alone in it. Wired as the room is asked for, the rest once the game is wrapped for it)
-  let erred = false;
+  let erred = false, shut = '';
+  const why = (t) => (/閉じ|切れ|応答/.test(t) && K.role === 'guest' ? '部屋が閉じた' : t);
   function wireErr() {
     if (erred) return;
     erred = true;
     const err0 = K.lobbyErr;
     K.lobbyErr = function (t, keep) {
-      if (!keep && t && K._inRoom && !K.live && !K._post && LB().active) { goAlone(/閉じ|切れ|応答/.test(t) && K.role === 'guest' ? '部屋が閉じた' : t); return; }
+      if (!keep && t && K._inRoom && !K.live && !K._post && LB().active) { goAlone(why(t)); return; }
+      // (a guest still at the result of the run as the host goes: the steps of getting in came up over the whole of it, "接続できなかった", and the
+      // result was not seen again. Left up; the way back from it is to a hall of one's own, told why)
+      if (!keep && t && K.role === 'guest' && K._inRoom && !K.live && K._post && !K._cut && !K._gather) { shut = why(t); return; }
       if (!keep && t) { showShell(); connUp = false; }
       return err0(t, keep);
     };

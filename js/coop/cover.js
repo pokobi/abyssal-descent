@@ -973,10 +973,10 @@
     if (ours(m.cw)) ahead(w, m.cw);
   };
   // the fights are over, or left
-  CV.clear = function () { word = word2 = null; drop(nxt); nxt = null; away(); };
+  CV.clear = function () { word = word2 = null; drop(nxt); nxt = null; away(); room = null; }; // (room holds the world it was read from: that whole area stayed in memory after it)
   // each frame: the next one is settled on while nobody fights, and made a little at a time
   CV.tick = function (ph) {
-    const w = G.world; if ((cur && cur.w !== w) || (nxt && nxt.w !== w)) { CV.clear(); room = null; return; }
+    const w = G.world; if ((cur && cur.w !== w) || (nxt && nxt.w !== w)) { CV.clear(); return; }
     if (host() && !word2 && w && w.nf && w.mats && (ph === 'rest' || ph === 'wait') && !(K.Venue && K.Venue.busy())) { word2 = CV.pick(w, word); ahead(w, word2); return; }
     if (nxt) { const t = now(); while (step(nxt) && now() - t < 2.5) { /* a few ms a frame */ } }
   };

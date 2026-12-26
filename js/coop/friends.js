@@ -49,6 +49,9 @@
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(rec)); } catch (e) { /* no storage: this page's life only */ } };
   const R = () => rec || (rec = load(), save(), rec);
   const entry = (c) => R().list.find((e) => e.c === c);
+  // (written by another tab of this browser: read again. This page put its own copy over it at its next save, and what the other had added -
+  // a friend asked for from an invite's link opened beside the game, a run counted - was gone)
+  window.addEventListener('storage', (e) => { if (e.key === KEY && e.newValue && rec) { rec = null; repaint(); } });
   F.code = () => R().code;
   F.link = () => location.origin + location.pathname + '?f=' + F.code();
   F.isFriend = (c) => { const e = entry(c); return !!(e && e.st === 'ok'); };
@@ -80,7 +83,7 @@
   // (on a run only once its first area is in: until then the hall, so the difficulty and the area said with it are the run's own, at once)
   const myState = () => {
     // (K.cpu: a fight against the machine, vsbot.js - alone, whatever the page's state)
-    const g = G.game, run = !K.cpu && (K.live || K.soloRun()) && !!g.run && !g.run.lobby && (g.area | 0) > 0;
+    const g = G.game, run = !K.cpu && (K.live || K._post || K.soloRun()) && !!g.run && !g.run.lobby && (g.area | 0) > 0;
     const d = run && g.run.diff && G.Run.DIFFS[g.run.diff.id] ? g.run.diff : G.Run.cur;
     const n = K.inRoom && K.inRoom() ? K.players.size : 1;
     const s = { w: run ? 'run' : (K.live && !K.cpu) || (LB() && LB().active) ? 'hall' : 'menu', d: d.id, lv: d.lv | 0, a: run ? g.area | 0 : 0, n, full: n >= K.MAX ? 1 : 0, pol: R().pol };
@@ -357,7 +360,7 @@
   function met() {
     if (!K.inRoom || !K.inRoom()) return;
     for (const rp of K.players.values()) {
-      const c = rp.addr; if (rp.id === K.id || !c || c.length !== 8 || c === F.code()) continue;
+      const c = rp.addr; if (rp.id === K.id || !c || c.length !== 8 || c === F.code() || rp.name === '…') continue; // (…: a line just open, its page yet to say who it is)
       const r = R().recent.find((x) => x.c === c);
       if (r && r.n === rp.name && Date.now() - r.t < 60000) continue;
       R().recent = [{ c, n: rp.name, t: Date.now() }].concat(R().recent.filter((x) => x.c !== c)).slice(0, 8);
@@ -417,7 +420,8 @@
     notesEl.appendChild(d);
     const tm = setTimeout(() => unnote(o.key), o.t || 8000);
     notes.set(o.key, { d, tm, onEnd: o.onEnd });
-    while (notesEl.children.length > 3) { const k = [...notes.keys()][0]; unnote(k); }
+    // (one at the door goes last: pushed off the screen, it was turned away as if nobody had answered)
+    while (notesEl.children.length > 3) { const L = [...notes.keys()]; unnote(L.find((k) => !/^adm/.test(k)) || L[0]); }
   }
   function unnote(key, picked) { const n = notes.get(key); if (!n) return; notes.delete(key); clearTimeout(n.tm); n.d.remove(); if (!picked && n.onEnd) n.onEnd(); }
   const say = (t, cls) => { try { G.ui.toast(t, cls || ''); } catch (e) { /* no screen yet */ } };

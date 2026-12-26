@@ -275,13 +275,13 @@
   function stun(b, sec) {
     const d = K.VS.brief(sec); if (!d || b.inv > 0 || b.stun > 0 || b.fz > 0) return true;
     if (b.clock < b.grace) return false;
-    b.stun = d; b.cast = null; b.rl = 0; return true;
+    b.stun = d; b.cast = null; b.rl = b.sw = b.burst = 0; return true; // (a swing or a burst begun is over: it went on where it had stopped as the stun ran out, a blow with no warning)
   }
   function suffer(b, c, by) {
     const k = c[0], x = +c[1] || 0, y = +c[2] || 0, z = +c[3] || 0, cut = lvOf().cut, F = EL.PFZ || { T: 2.8, MIN: 0.5, GRACE: 2 };
     if (k === 'st') return stun(b, x);
     if (b.inv > 0) return true;
-    if (k === 'fz') { const d = K.VS.brief(x); if (!d || b.fz > 0 || b.stun > 0) return true; if (b.clock < b.grace) return false; b.fz = d; b.cast = null; b.rl = 0; }
+    if (k === 'fz') { const d = K.VS.brief(x); if (!d || b.fz > 0 || b.stun > 0) return true; if (b.clock < b.grace) return false; b.fz = d; b.cast = null; b.rl = b.sw = b.burst = 0; }
     else if (k === 'rt') b.root = Math.max(b.root, Math.min(8, x) * cut);
     else if (k === 'tm') { if (x >= 0.85) return stun(b, y); const q = b.slow.find((s) => s.s === x); if (q) q.t = Math.max(q.t, y * cut); else b.slow.push({ s: x, t: y * cut }); }
     else if (k === 'kn') { b.vel.x += x; b.vel.z += z; if (y > 0) { b.vel.y = Math.max(b.vel.y, y); if (y > 1) b.gnd = false; } }
@@ -360,10 +360,11 @@
       if (went > 0.35) { b.stN = 0; return; }
       b.stN++;
       if (b.stN === 1 && b.gnd) { b.vel.y = 7.6; b.gnd = false; }
-      else { b.path = null; b.goT = 0; if (b.stN > 5) { b.stN = 0; const g = w.nearestGround && w.nearestGround(b.pos.x, b.pos.y, b.pos.z, 12); if (g) { b.pos.copy(g); b.pos.y += 0.03; b.vel.set(0, 0, 0); } } }
+      // (one with a blade would be sent straight at you again, into the same thing - a slab of 石壁 is not on the grid its ways are found by: to the side first)
+      else { b.path = null; b.goT = 0; const f = b.mm && foeOf(b); if (f && sideStep(b, f)) b.goT = 0.9; if (b.stN > 5) { b.stN = 0; const g = w.nearestGround && w.nearestGround(b.pos.x, b.pos.y, b.pos.z, 12); if (g) { b.pos.copy(g); b.pos.y += 0.03; b.vel.set(0, 0, 0); } } }
     }
   }
-  function goTo(b, q) { const L = straight(G.world, b.pos, q, 9) ? [q] : route(G.world, b.pos, q); if (!L || !L.length) return false; b.path = L; b.pi = 0; b.cutT = 0; b.stT = 0; b.stAt.copy(b.pos); return true; }
+  function goTo(b, q) { const L = straight(G.world, b.pos, q, 9) ? [q] : route(G.world, b.pos, q); if (!L || !L.length) return false; if (!b.path) { b.stT = 0; b.stAt.copy(b.pos); } b.path = L; b.pi = 0; b.cutT = 0; return true; } // (sent on before it is there, as one with a blade is every 0.3 s: whether it gets anywhere is counted on. Begun again each time, that was never found out)
 
   // ================================================================ where to go
   const clearTo = (w, a, b) => w.los(a, b);
@@ -736,6 +737,7 @@
   // ================================================================ and the end: everything as it was before it
   function stop(stay) {
     const b0 = B; seq++; if (!b0) return; B = null; env();
+    Object.assign(NV, { w: null, g: null, from: null, mark: null, shut: null, hn: null, hk: null }); // (the room's ways, and the room with them: not kept once it is over)
     const step = (f) => { try { f(); } catch (e) { console.error(e); } }, k = b0.keep, MS = G.MythicStage && G.MythicStage.hooks, N = window.CoopNet;
     step(() => K.VS.reset());
     for (const q of b0.shots) { q.done = true; q.p.onDetonate = null; step(() => C.dropProjectile(q.p)); }

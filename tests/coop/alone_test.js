@@ -104,12 +104,13 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     const m = await open('mobile=1');
     await m.eval('play(); 1'); await sleep(600);
     check(await m.eval("(() => { const b = document.getElementById('coop-qbtn'), q = document.querySelector('[data-id=ping]'); return !!b && getComputedStyle(b).display !== 'none' && (!!q && getComputedStyle(q).display !== 'none') === !!G.save.data.settings.mPing; })()"), 'a phone alone: the calls\' button is there, the ping\'s when asked for');
-    // (two quick taps on the empty view ping)
+    // (two quick taps on the empty view ping: where no button lies - a small window has the hall's bar and the round buttons over much of
+    // it - and a moment between, for the hands to be free again after a screen)
     const tap2 = async (x, y) => { for (let k = 0; k < 2; k++) { await m.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ id: 31, x, y }] }); await sleep(40); await m.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(90); } };
     await m.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
-    const mn0 = await m.eval('marks().length'), at = await m.eval('JSON.stringify([innerWidth * 0.55, innerHeight * 0.42])').then(JSON.parse); let tp = false;
-    for (let i = 0; i < 4 && !tp; i++) { await m.eval('play(); 1'); await tap2(at[0], at[1]); await sleep(500); tp = await m.eval(`marks().length > ${mn0}`); }
-    check(tp, 'two quick taps ping');
+    const mn0 = await m.eval('marks().length'), spots = await m.eval("(() => { const L = [], ok = (x, y) => (document.elementFromPoint(x, y) || {}).id === 'm-look'; for (let v = 0.24; v < 0.8; v += 0.06) for (let u = 0.4; u < 0.8; u += 0.04) { const x = innerWidth * u, y = innerHeight * v; if ([[0, 0], [9, 0], [-9, 0], [0, 9], [0, -9]].every((d) => ok(x + d[0], y + d[1]))) L.push([x, y]); } return JSON.stringify(L); })()").then(JSON.parse); let tp = false;
+    for (let i = 0; i < 4 && !tp && spots.length; i++) { const at = spots[Math.floor(spots.length * (i + 0.5) / 4)]; await m.eval('play(); 1'); await sleep(400); await tap2(at[0], at[1]); await sleep(500); tp = await m.eval(`marks().length > ${mn0}`); }
+    check(tp, 'two quick taps ping (' + spots.length + ' free spots)');
     await m.eval("document.getElementById('coop-qbtn').dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); 1");
     check(await m.eval("getComputedStyle(document.getElementById('coop-qmenu')).display !== 'none'"), 'its calls open');
     await m.eval("document.querySelector('#coop-qmenu [data-q=\"3\"]').dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); 1");

@@ -2311,12 +2311,15 @@
     // (behind the title and behind a screen of the new parts - ui.js nu-up, js/coop/nuiroom.js nr-up - the hall is a backdrop: no names over
     // its stations)
     const ttl = !!(G.game && G.game.state === 'title') || /\bn[ur]-up\b/.test(document.documentElement.className), box = LL.keepOff && !ttl ? LL.keepOff() : null;
+    // (a phone's middle is small: while the place's own name is written there, the signs and the lift's plate go faint behind it)
+    let nk = 1;
+    if (G.SP) { nk = w._nameK = clamp((w._nameK === undefined ? 1 : w._nameK) + (G.ui.bannerOn() ? -1 : 1) * d * 4, 0.1, 1); const sg = w.lobbyRefs && w.lobbyRefs.sign; if (sg && sg.m) sg.m.material.opacity = nk; }
     for (const sp of L) {
       const u = sp.userData, dd = sp.position.distanceTo(cp);
       u.t -= d; if (u.t <= 0) { u.t = 0.2 + Math.random() * 0.05; u.see = w.los ? w.los(eye, sp.position) : true; }
       const h = Math.max(LABEL.min, dd * K);
       u.vis = ttl ? 0 : clamp(u.vis + (u.see && !(box && under(sp, h, box)) ? 1 : -1) * d * 4, 0, 1);
-      const k = clamp((dd - LABEL.near) / LABEL.fade, 0, 1) * u.vis;
+      const k = clamp((dd - LABEL.near) / LABEL.fade, 0, 1) * u.vis * nk;
       sp.material.opacity = k; sp.visible = k > 0.01; sp.scale.set(h * 1024 / 192, h, 1);
     }
   }

@@ -177,7 +177,7 @@
   // (at the figure's feet: nothing is written there. A phone's pane is narrow: no wider than it)
   const feet = () => { const m = q('.nc-model', '.cls-model')[0], r = m && m.getBoundingClientRect(); return r && r.width ? { x: (r.left + r.right) / 2, b: r.top + r.height * pc(0.89, 0.97), w: pc(r.width * 0.5, r.width - 8) } : null; };
   const TOUR = [
-    { id: 'c_all', title: 'クラス', text: '姿も武器もスキルも違う', el: () => q(G.SP ? '.nc-list, .nc-list small' : '.nc-list', '.cls-list'), spot: () => feet() },
+    { id: 'c_all', title: 'クラス', text: '姿も武器もスキルも違う', el: () => q(G.SP ? '.nc-list, .nc-list .nu-row-w > span' : '.nc-list', '.cls-list'), spot: () => feet() },
     { id: 'c_arms', title: '最初の武器', text: '銃と近接武器を1つずつ持つ', side: 'l', el: () => q('.nc-arms', '.cls-kit') },
     { id: 'c_sks', title: 'スキル', get text() { return G.SP ? '「固有」はそのクラスだけの効果' : '一番下はそのクラスだけの効果'; }, side: 'l', el: () => q(G.SP ? '.nc-detail .sp-pg' : '.nc-sks', '.cls-merit, .cls-skill') },
   ];

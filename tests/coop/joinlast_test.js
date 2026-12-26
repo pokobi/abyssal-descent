@@ -92,7 +92,9 @@ const PORT = +process.env.COOP_PORT || 10049;
     const TILES = ROWS('G.bosses.terrain.tiles()'), SEGS = ROWS('(G.bosses.active && G.bosses.active.stg || { segs: [] }).segs');
     // (the clocks of the floor stand still on the guest's page while it is made ready: on a busy machine it is some seconds behind, of the 200 given here)
     const same = (a, b) => a.length === b.length && a.every((r, i) => r[0] === b[i][0] && r[1] === b[i][1] && (r[1] === 'down' || b[i][2] - r[2] > -1 && b[i][2] - r[2] < 12));
-    const CONS = '((G.bosses.active || {}).constructs || []).map((c) => [G.bosses.active.parts.indexOf(c.p), Math.round(c.pos.x), Math.round(c.pos.z)])';
+    const CONS = '((G.bosses.active || {}).constructs || []).map((c) => [G.bosses.active.parts.indexOf(c.p), +c.pos.x.toFixed(2), +c.pos.z.toFixed(2)])';
+    // (the same ones in the same places: not to the last digit, a place at the half of a metre rounds to either side)
+    const alike = (a, b) => a.length === b.length && a.every((c, i) => c[0] === b[i][0] && Math.hypot(c[1] - b[i][1], c[2] - b[i][2]) < 0.6);
 
     if (want('graves')) {
       say('graves');
@@ -182,14 +184,14 @@ const PORT = +process.env.COOP_PORT || 10049;
       await g.until('!!G.bosses.active && G.bosses.active.constructs.length === 2', 8000).catch(() => {});
       await sleep(300);
       const a = await J(h, CONS), b = await J(g, CONS), gv = await J(g, '[window.__gv === undefined ? null : +window.__gv.toFixed(2)]');
-      check(a.length === 2 && JSON.stringify(a) === JSON.stringify(b), `come back, the constructs stand under the host's numbers: host ${JSON.stringify(a)} guest ${JSON.stringify(b)}`);
+      check(a.length === 2 && alike(a, b), `come back, the constructs stand under the host's numbers: host ${JSON.stringify(a)} guest ${JSON.stringify(b)}`);
       { const x = await J(h, TILES), y = await J(g, TILES); check(x.length === 1 && same(x, y), `and the tile gone is gone: host ${JSON.stringify(x)} guest ${JSON.stringify(y)}`); }
       check(gv[0] !== null && gv[0] >= 0.4, `and the reversal is under way, as far on as the host's (${gv[0]} s)`);
       if (b.length === 2) {
         await g.eval("(() => { const c = G.bosses.active.constructs[1]; G.combat.damageEnemy(c.p, 1e7, { src: 'bullet', pos: c.pos.clone() }); return 1; })()");
         await h.until('G.bosses.active.constructs.length === 1', 5000).catch(() => {}); await sleep(400);
         const c = await J(h, CONS), d = await J(g, CONS);
-        check(c.length === 1 && c[0][0] === a[0][0] && JSON.stringify(c) === JSON.stringify(d), `the guest's blow breaks that one: left on the host ${JSON.stringify(c)}, on the guest ${JSON.stringify(d)}`);
+        check(c.length === 1 && c[0][0] === a[0][0] && alike(c, d), `the guest's blow breaks that one: left on the host ${JSON.stringify(c)}, on the guest ${JSON.stringify(d)}`);
       }
       await h.until('!G.bosses.active.act && !G.bosses.active.lift', 15000).catch(() => {});
     }
@@ -224,7 +226,7 @@ const PORT = +process.env.COOP_PORT || 10049;
       const o0 = await J(h, HO), o1 = await J(g, HO), hv = await J(g, '[window.__hv === undefined ? null : +window.__hv.toFixed(2)]');
       check(o0.length === 1 && JSON.stringify(o0) === JSON.stringify(o1) && hv[0] >= 0.4, `come back, the vortex is where the host has it: host ${JSON.stringify(o0)} guest ${JSON.stringify(o1)}, ${hv[0]} s old at first sight`);
       const a = await J(h, CONS), b = await J(g, CONS);
-      check(a.length === 2 && JSON.stringify(a) === JSON.stringify(b), `the constructs under the host's numbers: host ${JSON.stringify(a)} guest ${JSON.stringify(b)}`);
+      check(a.length === 2 && alike(a, b), `the constructs under the host's numbers: host ${JSON.stringify(a)} guest ${JSON.stringify(b)}`);
       const x = await J(h, SEGS), y = await J(g, SEGS);
       check(x.length === 3 && same(x, y), `the sky floor as it stands: host ${JSON.stringify(x)} guest ${JSON.stringify(y)}`);
       await g.eval('(() => { const b = G.bosses.active; if (b && b.holes) for (const o of b.holes.slice()) b.dropHole(o); return 1; })()'); await g.gameFor(1.5);

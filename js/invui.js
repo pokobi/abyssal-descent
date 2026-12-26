@@ -426,7 +426,7 @@
     return socket(m, 'm', 'core');
   }
   // one gun's sockets, in the card of the chosen gun. The part fitted, or why there is none (data-why): an empty one that a part in the bag
-  // would go into is marked, one no part of this kind is made for is dimmed and hatched, so the empty ones that matter stand out
+  // would go into is marked, one no part of this kind is made for is dimmed, so the empty ones that matter stand out
   const attTxt = (S, b, cls, n) => `<span class="iv-ast"><small>${S.name}</small><b class="${cls || ''}${n > 8 ? ' n3' : n > 7 ? ' n2' : n > 6 ? ' n1' : ''}">${b}</b></span>`;
   const canTake = (w, sl) => (G.ATTACHMENTS || []).some((a) => a.slot === sl && G.attOk(a, w));
   function socket(w, i, sl) {

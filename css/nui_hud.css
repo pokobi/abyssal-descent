@@ -12,7 +12,7 @@ html.nh {
   --r-common: #A9A297; --r-uncommon: #70B563; --r-rare: #5B9CDB; --r-epic: #AC74DC; --r-legendary: #EE9A2E; --r-mythic: #FF6B35;
   /* (one colour, one meaning. bone: as it should be. amber: under way, ready, here now, coins. green: health coming back. blue: what is taken before the health.
      red: danger. an ailment: its own, on the health's line, on its picture and on its time) */
-  --heal: #4FE0A2; --heal-t: #7FF0BF; --shd: #7FC4F2; --shd-t: #A6D8FA;
+  --heal: #4FE0A2; --heal-t: #7FF0BF; --comes: #4B7A67; --comes2: #34544A; --shd: #7FC4F2; --shd-t: #A6D8FA;
   --ai-burn: #FF8A2B; --ai-poison: #A9D62B; --ai-shock: #FFE04A; --ai-slow: #6E97FF; --ai-shellSlow: #C99A62; --ai-elfz: #7BE4F7; --ai-ellk: #B88CFF; --ai-elbr: #E29CF2;
   --lw: calc(372*var(--u)); --rw: calc(340*var(--u)); --hud-pad: calc(56*var(--u)); --hz: 1;
 }
@@ -115,13 +115,14 @@ html.nh #hud #hud-bl {
   .hp-n { display: contents; } .hp-cur { order: 1; font: 700 calc(calc(72*var(--u)) * var(--hz, 1))/calc(48*var(--u)) var(--nu); transform-origin: 30% 80%; } .hp-max { order: 3; font: 600 calc(var(--h24) * var(--hz, 1))/calc(20*var(--u)) var(--nu); color: var(--ash); }
   .hp-os { order: 4; display: none; align-items: center; gap: calc(5*var(--u)); height: calc(22*var(--u)); margin-left: auto; font: 700 calc(var(--h28) * var(--hz, 1))/calc(22*var(--u)) var(--nu); color: var(--shd-t); } .hp-os.on { display: flex; } .hp-os .gx { display: block; width: calc(24*var(--u)); height: calc(24*var(--u)); margin: 0; color: var(--shd); } .hp-os b { font: inherit; }
 }
-/* what is coming back: green, on the move toward where it will end, and the figure it will come to beside the one that is now */
-html.nh #hud #hud-bl :is(#hp-ghost, .hpg-band.hot) { overflow: hidden; background: #1C7A53; }
-html.nh #hud #hud-bl .hpg-band:not(.hot) { background: rgba(79,224,162,.5); }
-html.nh #hud #hp-wrap.nh-heal :is(#hp-ghost, .hpg-band.hot)::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(-24*var(--u)); right: 0; background: repeating-linear-gradient(90deg, var(--heal) 0 calc(9*var(--u)), transparent calc(9*var(--u)) calc(24*var(--u))); transform: skewX(-24deg); animation: nhFlow .7s linear infinite; }
+/* what is coming back: a pale still band past the health's end, a thin line where it will end, and the figure it will come to beside the one
+   that is now. Never stripes, here or on any other bar */
+html.nh #hud #hud-bl :is(#hp-ghost, .hpg-band.hot) { border: 0; box-shadow: none; animation: none; background: var(--comes); }
+html.nh #hud #hud-bl :is(#hp-ghost, .hpg-band.hot)::after { content: ""; position: absolute; z-index: 1; right: 0; top: 0; bottom: 0; width: max(1px, calc(2*var(--u))); background: var(--heal-t); }
+html.nh #hud #hud-bl .hpg-band:not(.hot) { box-shadow: none; background: var(--comes2); }
 html.nh #hud #hud-bl .nh-fc { order: 2; display: none; align-items: center; gap: calc(9*var(--u)); height: calc(32*var(--u)); margin: 0 calc(4*var(--u)) 0 calc(5*var(--u)); font: 700 calc(var(--h44) * var(--hz, 1))/calc(32*var(--u)) var(--nu); color: var(--heal-t); }
 html.nh #hud #hp-wrap.nh-heal .nh-fc { display: flex; } html.nh #hud #hud-bl .nh-fc > i:where(:not(.gx)) { width: calc(17*var(--u)); height: calc(20*var(--u)); background: var(--heal); clip-path: polygon(0 0, 38% 0, 100% 50%, 38% 100%, 0 100%, 60% 50%); animation: nhGo .7s ease-in-out infinite alternate; }
-@keyframes nhFlow { from { transform: skewX(-24deg) translateX(0); } to { transform: skewX(-24deg) translateX(24px); } } @keyframes nhGo { from { transform: translateX(-2px); } to { transform: translateX(3px); } }
+@keyframes nhGo { from { transform: translateX(-2px); } to { transform: translateX(3px); } }
 /* an ailment: the health's line in its colour (the gravest; a second one under it), white at any other time */
 html.nh #hud #hp-wrap.nh-ail #hp-fill { background: linear-gradient(180deg, color-mix(in srgb, var(--ail) 72%, #FFF) 0 calc(2*var(--u)), var(--ail) calc(2*var(--u))); } html.nh #hud #hp-wrap.nh-ail #hp-bar { box-shadow: 0 0 0 1px color-mix(in srgb, var(--ail) 70%, transparent), 0 0 0 2px rgba(0,0,0,.35), 0 0 calc(14*var(--u)) calc(1*var(--u)) color-mix(in srgb, var(--ail) 55%, transparent); }
 html.nh #hud #hp-wrap.nh-ail2 #hp-fill { background: linear-gradient(180deg, color-mix(in srgb, var(--ail) 72%, #FFF) 0 calc(2*var(--u)), var(--ail) calc(2*var(--u)) calc(7*var(--u)), rgba(8,7,6,.8) calc(7*var(--u)) calc(8*var(--u)), var(--ail2) calc(8*var(--u))); }
@@ -501,7 +502,7 @@ html.nh:not(#_):not(#_):not(#_) #duel-ov {
   .dg-more { display: none; margin: calc(16*var(--u)) auto 0; text-align: left; width: max-content; max-width: calc(680*var(--u)); font: 700 var(--h15)/calc(26*var(--u)) var(--jp); color: var(--ash); b { color: var(--bone); } } .dv-guide.more .dg-more { display: block; }
   .dv-arrow, .dv-ring { display: none; }
 }
-html.nh #hud #hud-bl #pallies { .pa-hp, .pa-t { position: absolute; left: 0; right: 0; bottom: 0; height: calc(8*var(--u)); background: rgba(12,11,10,.6); box-shadow: 0 0 0 1px rgba(244,239,228,.26); > div { height: 100%; background: var(--bone); } span { position: absolute; right: 0; bottom: calc(12*var(--u)); font: 700 var(--h20)/calc(26*var(--u)) var(--nu); } } .pa-t { bottom: calc(-4*var(--u)); height: calc(3*var(--u)); > div { background: var(--lamp); } span { display: none; } } .pa-hp ~ .pa-t { display: block; } .pa-xp { display: none; } .pa-lock { position: absolute; right: 0; top: 0; bottom: 0; background: repeating-linear-gradient(120deg, #17140F 0 calc(4*var(--u)), #5C564D calc(4*var(--u)) calc(6*var(--u))); border-left: max(1px, calc(2*var(--u))) solid #0A0908; } .pa-name { padding-right: calc(110*var(--u)); } .pa-ail { position: absolute; left: calc(100% + calc(10*var(--u))); top: 0; display: flex; gap: calc(6*var(--u)); font: 700 var(--h15)/calc(24*var(--u)) var(--nu); } }
+html.nh #hud #hud-bl #pallies { .pa-hp, .pa-t { position: absolute; left: 0; right: 0; bottom: 0; height: calc(8*var(--u)); background: rgba(12,11,10,.6); box-shadow: 0 0 0 1px rgba(244,239,228,.26); > div { height: 100%; background: var(--bone); } span { position: absolute; right: 0; bottom: calc(12*var(--u)); font: 700 var(--h20)/calc(26*var(--u)) var(--nu); } } .pa-t { bottom: calc(-4*var(--u)); height: calc(3*var(--u)); > div { background: var(--lamp); } span { display: none; } } .pa-hp ~ .pa-t { display: block; } .pa-xp { display: none; } .pa-lock { position: absolute; right: 0; top: 0; bottom: 0; background: #37322C; border-left: max(1px, calc(2*var(--u))) solid #0A0908; } .pa-name { padding-right: calc(110*var(--u)); } .pa-ail { position: absolute; left: calc(100% + calc(10*var(--u))); top: 0; display: flex; gap: calc(6*var(--u)); font: 700 var(--h15)/calc(24*var(--u)) var(--nu); } }
 
 /* ==== the marks that stand in the world: their picture and how far, no glow and no plate ==== */
 html.nh:not(#_):not(#_):not(#_) {

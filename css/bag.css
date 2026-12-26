@@ -101,7 +101,7 @@ body.inv-open #canvas-wrap { z-index: 59; }
 #inv-ui .iv-merc > i:not(.gx) { width: calc(20*var(--u)); height: calc(20*var(--u)); }
 #inv-ui .iv-merc > s { position: absolute; left: 0; right: 0; bottom: calc(4*var(--u)); height: max(2px, calc(2*var(--u))); background: rgba(244,239,228,.22); }
 #inv-ui .iv-merc > s.on { right: auto; background: var(--bone); }
-#inv-ui .iv-merc > s.lk { left: auto; background: repeating-linear-gradient(102deg, rgba(244,239,228,.62) 0 calc(3*var(--u)), #100d0b calc(3*var(--u)) calc(7*var(--u))); }
+#inv-ui .iv-merc > s.lk { left: auto; background: #100d0b; }
 #inv-ui .iv-merc.down > b { color: var(--blood-t); }
 
 /* ---- a thing ---- */
@@ -295,7 +295,7 @@ html:not(.m) #inv-ui .iv-stp .sg .gx { margin: 0 calc(4*var(--u)) 0 calc(2*var(-
 #inv-ui .iv-as > .iv-it > .ib-ic { inset: calc(5*var(--u)) calc(7*var(--u)) calc(4*var(--u)); }
 #inv-ui .iv-as > .ib-ic.e { inset: 25%; color: var(--ash); opacity: .56; }
 #inv-ui .iv-as.iv-fitslot > .ib-ic.e { opacity: .8; }
-#inv-ui .iv-as:is(.iv-none, .iv-lock) { background: repeating-linear-gradient(135deg, rgba(244,239,228,.09) 0 1px, transparent 1px 5px), var(--well); }
+#inv-ui .iv-as:is(.iv-none, .iv-lock) { background: linear-gradient(rgba(0,0,0,.36), rgba(0,0,0,.36)), var(--well); }
 #inv-ui .iv-as:is(.iv-none, .iv-lock) > .ib-ic.e { opacity: .26; }
 #inv-ui .iv-as > .ib-pl { position: absolute; right: calc(3*var(--u)); bottom: calc(3*var(--u)); width: max(10px, calc(14*var(--u))); height: max(10px, calc(14*var(--u))); color: var(--bone); }
 #inv-ui .iv-as > .ib-lamp { left: calc(-10*var(--u)); right: calc(-10*var(--u)); height: var(--as); z-index: 2; }
@@ -432,7 +432,7 @@ html:not(.m) #inv-ui .iv-stp .sg .gx { margin: 0 calc(4*var(--u)) 0 calc(2*var(-
 #inv-ui .ib-bar s { position: absolute; left: 0; top: 0; bottom: 0; background: var(--bone); }
 #inv-ui .ib-bar s.a { background: var(--lamp); }
 #inv-ui .ib-bar s.r { background: var(--blood); }
-#inv-ui .ib-bar s.m { background: repeating-linear-gradient(102deg, rgba(244,239,228,.62) 0 calc(3*var(--u)), transparent calc(3*var(--u)) calc(7*var(--u))); }
+#inv-ui .ib-bar s.m { background: rgba(244,239,228,.46); }
 #inv-ui .ib-flow { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; }
 #inv-ui .ib-flow > * { flex: none; }
 #inv-ui .ib-kv { position: relative; height: calc(24*var(--u)); margin-bottom: calc(12*var(--u)); }

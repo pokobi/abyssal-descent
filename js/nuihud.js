@@ -224,11 +224,12 @@
   // ---------------- the way and the task ----------------
   const KIND = { combat: '⚔️', elite: '💀', cursed: '☠️', vault: '🗝️', trial: '🎯', shop: '🛒', boss: '👑', event: '❓', shrine: '⛩️', forge: '⚒️', alchemy: '⚗️', casino: '🎰', bank: '🏦', auction: '🔨', merc: '🗡️', offering: '🕯️', dojo: '🤺', arsenal: '🗃️' };
   const kindIcon = (k) => (G.Areas.TYPES[k] && G.Areas.TYPES[k].icon) || KIND[k] || '';
-  // the seven of one stretch (R.CYCLE): gone, here, to come, the guardian. pics: with what each one was
+  // the seven of one stretch (R.CYCLE): gone, here, to come, the merchant's hall there always is before the guardian, the guardian.
+  // pics: with what each one was
   H.road = function (from, pics) {
     const R = G.Run, n = GM().area || 1, r = GM().route || []; let s = '';
     for (let a = from; a < from + R.CYCLE && a <= R.areas(); a++) {
-      const gd = R.isBoss(a), c = (a < n ? 'dn' : a === n ? 'on' : '') + (gd ? ' gd' : ''), k = gd ? 'boss' : a <= n ? r[a - 1] : R.isPrep(a) ? 'shop' : '';
+      const gd = R.isBoss(a), c = (a < n ? 'dn' : a === n ? 'on' : '') + (gd ? ' gd' : R.isPrep(a) ? ' shp' : ''), k = gd ? 'boss' : a <= n ? r[a - 1] : R.isPrep(a) ? 'shop' : '';
       s += `<i class="${c}" data-n="${a}">${pics && k ? N.icon(kindIcon(k), 'm') : ''}</i>`;
     }
     return s;

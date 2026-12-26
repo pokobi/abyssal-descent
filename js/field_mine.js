@@ -237,6 +237,7 @@
     return FB.finish(w, rng, occ, W, D, area, kind, extraChests);
   }
   F.gen.mine = genMine;
+  F._mine = { props, cart, crystal, vein }; // (the pieces: the prologue's diggings, prologue_map.js)
   // the guardian's approach: the main gallery, timbered, rails down it, a cart or two, lanterns
   F.SHELL.mine = Object.assign({}, F.SHELL.hall, {
     road(w, rng, W, AD, D) {

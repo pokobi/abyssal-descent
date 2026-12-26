@@ -609,10 +609,8 @@
     const bossW = (window.innerWidth - 2 * (Math.max(sa.l, sa.r) + 162 * pu())) / q(1);
     // (the task: clear of the way ahead, which stands under the area's name for the first seconds)
     const obW = Math.max(0.38 * window.innerWidth, Math.min(0.44 * window.innerWidth, window.innerWidth - 2 * (sa.l + 243 * pu()))) / q(1, 'i_top');
-    // (the guide's card: right of the stick and the left trigger, over health, clear of the crosshair)
-    const gz = z((G.GuideCard && G.GuideCard.CFG.phoneZoom) || 0.9), gl = sa.l + 152 * pu(), gw = Math.max(168 * pu(), Math.min(240 * pu(), window.innerWidth / 2 - 40 * pu() - gl));
-    hudCss.textContent = `html.m #hud-tl > * { zoom: ${q(1, 'i_tl')}; } html.m #guide { zoom: ${gz}; left: ${(gl / gz).toFixed(1)}px; bottom: ${((sa.b + 62 * pu()) / gz).toFixed(1)}px; width: ${(gw / gz).toFixed(1)}px; } html.m #m-top > * { zoom: ${q(1, 'i_top')}; } html.m #m-top #objective { max-width: ${obW.toFixed(0)}px; } html.m #hud-tr > * { zoom: ${q(1, 'i_tr')}; }
-      html.m #hud-bl > * { zoom: ${q(1, 'i_bl')}; } html.m #hud-bl > #pstatus, html.m #hud-bl > #pguard, html.m #hud-bl > #pallies, html.m #hud-bl > #tempfx { zoom: ${q(0.62, 'i_bl')}; transform: translateX(calc(var(--gdp, 0px) / ${q(0.62, 'i_bl')})); }
+    hudCss.textContent = `html.m #hud-tl > * { zoom: ${q(1, 'i_tl')}; } html.m #m-top > * { zoom: ${q(1, 'i_top')}; } html.m #m-top #objective { max-width: ${obW.toFixed(0)}px; } html.m #hud-tr > * { zoom: ${q(1, 'i_tr')}; }
+      html.m #hud-bl > * { zoom: ${q(1, 'i_bl')}; } html.m #hud-bl > #pstatus, html.m #hud-bl > #pguard, html.m #hud-bl > #pallies, html.m #hud-bl > #tempfx { zoom: ${q(0.62, 'i_bl')}; }
       html.m #bossbar { zoom: ${q(1)}; width: ${Math.min(330, bossW).toFixed(0)}px; } html.m #bossbar.multi { width: ${Math.min(560, bossW).toFixed(0)}px; } html.m #interact-panel { zoom: ${z(0.62)}; } html.m #toasts { zoom: ${z(0.72)}; } html.m #banner { zoom: ${z(0.7)}; }
       html.m #item-cards, html.m #gain-host, html.m #anom-alert { zoom: ${z(0.66)}; } html.m #pile-ind, html.m #airjump-hint { zoom: ${z(0.7)}; }`;
     // how strong the buttons are drawn: 1 is the pale glass they are made of; under it they fade as a whole, over it the glass and the rims fill in
@@ -895,23 +893,8 @@
     mi.onchange = () => { S.mMenu = +mi.value; G.save.write(); root.style.setProperty('--mz', menuZoom().toFixed(3)); };
     page.querySelector('#m-vib').onchange = (e) => { S.mNoVib = e.target.checked ? undefined : 1; G.save.write(); };
   };
-  // the controls screen names the phone's controls (the PC's list names keys and mouse buttons)
-  const help0 = G.ui.help;
-  G.ui.help = function (back) {
-    help0.call(G.ui, back);
-    const keys = doc.querySelector('#screens .keys'); if (!keys) return;
-    const k = (a, b) => `<kbd>${a}</kbd><span>${b}</span>`;
-    keys.innerHTML = k('左側をドラッグ', '移動／いっぱいに倒すと' + (G.save.data.settings.autoSprint ? '歩く' : 'スプリント')) + k('右側をドラッグ', '視点移動')
-      + k('射撃', '射撃／近接武器では連撃') + k('構え', '構える・解除／近接武器では重撃／投擲物は下投げ') + k('リロード', 'リロード／近接武器では押し続けて防御')
-      + k('ジャンプ', 'ジャンプ／段差の前で押し続けてよじ登る／水中で浮上') + k('しゃがみ', 'しゃがみ／スプリント中はスライディング／空中でパイルドライバー')
-      + k('グラップル', '押し続けて巻き取り／離すと解除／ジャンプで大ジャンプ')
-      + k('スキルをはじく', '上：アルティメット／左・下・右：スキル1〜3') + k('スキルをタップ', 'スキル4／持っていなければ最初のスキル')
-      + k('はじいて押し続ける', '力をためる・場所を狙う／指を動かして視点移動／離すと発動') + k('「解除」の上で離す', '発動せずにしまう') + k('締め', '発動中のスキルの締め')
-      + k('投擲', '構える → 射撃で投げる／押し続けて狙い、離すと投げる') + k('投擲を上へはじく', '次の種類／はじいて押し続けると種類を選択')
-      + k('HP・薬瓶', `飲む（${G.Flask ? G.Flask.max() : 0}回）／守護者を倒すと補充／押し続けて薬瓶・救急キット・酒を選択`) + k('薬瓶の隣', '消耗品を使用／押し続けて種類を選択') + k('武器の名前', 'タップか左右へはじいて持ち替え')
-      + k('対象をタップ', '調べる・宝箱・商人・扉') + (bind('ping') ? k('景色を2回タップ', 'ピンを立てる') : '')
-      + k('バッグ', 'インベントリ・装備・ステータス') + k('インベントリ内', 'ドラッグで移動／長押しでメニュー／ダブルタップで使用・移動／ドラッグ中に2本目の指でタップして回転') + k('右上の線', 'ポーズ・図鑑・設定・操作方法');
-  };
+  // the controls screen: the phone's own (guide.js), each with what the finger does
+  G.ui.help = (back) => G.Guide.controls(back);
   // ---- iPhone / iPad: the browser's bars cannot be hidden from the page; an app added to the home screen has none. Until the game is opened
   // that way, a full-screen card says how, every time the page is opened ("このまま遊ぶ" hides it for this time only). In an app's own browser
   // (LINE, X, ...) nothing can be added to the home screen: the card says to open the page in Safari instead. Never on Android or a computer.

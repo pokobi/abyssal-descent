@@ -1,72 +1,67 @@
 'use strict';
-// The guide (手引き): no area of its own. One card (guidecard.js draws it) for all of it:
-//  - In the hall of descent (lobby.js), the first time in, goals come one at a time, each done by doing it (look, move, the screen's
-//    class bench and its screen, the screen's parts, the firing range, shooting, the melee weapon, the skills, the throwables, the rope, the
-//    bag, the lift). A goal has a line for
-//    each thing to do, with its key drawn, and a mark lands on each one done; all done, the card lights and the next comes. Where a goal
-//    is a place, a ring and a pillar of light stand there and a mark on the screen gives the distance (an arrow at the edge when it is out
-//    of view). The stations and the row at the top right get a short note the first time they are come near. A goal can be skipped
-//    (Backspace held; the card's buttons with Alt's pointer or on a phone), the whole guide stopped; leaving on the lift ends it.
-//  - The first run's first area: hints for the fight, one at a time, as things happen (the foe, shooting, reloading, the red circles, the
-//    skills, the flask, the foes left, the clear, the gates). Each goes once done or after a few seconds. That goes on straight from the
-//    hall's guide (down the lift), and comes in a first run without it too.
-//  - Some of it stops time (CFG.pauseKinds: what is about where to look - the HP, the flask, the skills, the ammo, the task, a foe and
-//    its bar, a red circle, the gates): the world stands, all is dimmed but that one thing (the spotlight), and a key or a tap goes on.
-//    The practice of a control never stops time. In the first area at most CFG.holdsArea1 stops; past that they come as hints.
-//  - A phone's own practice of its buttons (TOUCH), once, for a save whose hall guide is long over: a skill flicked, held to gather it or to
-//    aim it, put away. A new player gets the same in the hall's goals; the station has it again.
-//  - Later, a short note the first time something is met (a chest, a merchant, a guardian...): it fades by itself, nothing stops.
-//  - Alone only (CFG.soloOnly): with others in the game nothing of it shows, and while it runs the door is shut to those who would
-//    join (the shared game asks GD.closed; it tells this page it is shared through GD.together - nothing here knows that game).
-//  - The setting askTutorial ("show the guide"): off, nothing shows. A save with runs in it starts none of it by itself; the hall's
-//    手引き station starts all of it again (GD.restart).
+// The guide (手引き): what is taught when, after the prologue (js/prologue.js). How it looks is js/tutprompt.js's (one big key at the lower
+// middle, one thing lit while the world stands, a thing met for the first time) and js/guidecard.js's (the light on the floor to a place).
+//  - The hall of descent (lobby.js), the first time in: two goals only. The class bench - a line of light on the floor leads there, and its
+//    screen is gone through once, the seven classes passing by while their arms and skills are lit - then the lift. Riding it ends them.
+//    The other stations say what they are the first time one comes near.
+//  - The first run. One who left the prologue out gets its controls here, each at the moment it is of use (FIGHT). Everyone gets a few
+//    words for each thing met for the first time (NOTES), CFG.perArea of them in an area at most, none over a fight but the ones about it.
+//    Time stands once only: before the first gate, since there is no way back through it. Elements are led through to the first reaction
+//    (elemTick): shoot the foe whose element answers yours, and the reaction that comes is named.
+//  - A control not used for a while is recalled where it would help: once, for a few seconds (NUDGE).
+//  - A phone's own practice of its buttons (TOUCH), once, for a save whose first steps are long over; the hall's 手引き station has it again.
+//  - Alone only (CFG.soloOnly): with others in the game nothing of it shows, and while the first steps run the door is shut to those who
+//    would join (the shared game asks GD.closed; it tells this page it is shared through GD.together - nothing here knows that game).
+//  - The setting askTutorial ("show the guide"): off, nothing shows. A save with runs in it starts none of it by itself.
 (function () {
   const GD = (G.Guide = {});
-  // the objective's hand-off kept from the old training: an objective marked `tutorial` is run by G.Tutorial.update in place of the
-  // game's own (game.js updateObjective; a page that takes its objective from elsewhere puts its own update here)
+  // the objective's hand-off: an objective marked `tutorial` is run by G.Tutorial.update in place of the game's own (game.js
+  // updateObjective; a page that takes its objective from elsewhere puts its own update here)
   G.Tutorial = { active: false, update() {} };
   // ---------------- what can be set: in one place ----------------
   const CFG = (GD.CFG = {
     soloOnly: true,             // the guide only alone (a shared game: hidden, and the door shut while it runs)
-    // what stops time while it is shown (false: shown as a hint while the game goes on)
-    pauseKinds: { hud: true, objective: true, foe: true, tele: true, lowhp: true, gate: true },
-    holdsArea1: 4,              // stops at most in the first run's first area
-    hint: { min: 4, perChar: 0.09, max: 10 },  // seconds a hint stays when not done
-    pageSoft: 3.5,              // seconds a page stays when time cannot stand (a shared game, a test page)
-    note: { min: 4, perChar: 0.07 },
-    skipHold: 0.8,              // seconds Backspace is held to skip a goal
-    // the stop on a foe: only once one is clearly on the screen - this near (m), its middle this far in (0..1 from the middle to the
-    // edge), drawn this tall (a share of the screen's height: not too far, not so near it fills the view), its bar shown
-    foe: { range: 24, view: 0.6, minH: 0.09, maxH: 0.4 },
+    perArea: 2,                 // things met for the first time: so many in one area at most
+    fightAreas: 3,              // the controls of the prologue, for one who left it out: up to this area of the first run
+    say: 4.2,                   // seconds a line with nothing to press stays
+    max: 14,                    // seconds a control stays up when it is not used
+    nudge: { areas: 2, sec: 6 },   // a control unused for so many areas is recalled, for so long
+    turn: 1500,                 // ms each class is shown while the class screen is explained
+    // a foe to point at: this near (m), its middle this far in (0..1 from the middle of the screen to its edge)
+    foe: { range: 26, view: 0.7 },
   });
-  const U = G.U, I = G.input;
-  const GM = () => G.game, P = () => G.player, C = () => G.GuideCard;
+  const U = G.U;
+  const GM = () => G.game, P = () => G.player, T = G.Prompt, C = G.GuideCard;
   const $ = (id) => document.getElementById(id);
   const phone = () => document.documentElement.classList.contains('m');
   const pc = (a, b) => (phone() ? b : a);
-  const k = (s) => C().k(s);
+  const k = (s) => C.k(s);
   // (a phone: the button itself as it is drawn on the screen, not its name - guidecard.js GC.btn)
-  const K = (a) => (phone() ? C().btn(a) : k(G.K(a)));
-  const CLICK = () => pc(C().mouse('l'), C().btn('fire'));
-  const RCLICK = () => pc(C().mouse('r'), C().btn('ads'));
-  // (what a thing taught is on the screen: a phone has its own - mobile.js G.mEl)
-  const at = (a, el) => (phone() && G.mEl ? G.mEl(a) : el);
+  const K = (a) => (phone() ? C.btn(a) : k(G.K(a)));
+  const CLICK = () => pc(C.mouse('l'), C.btn('fire'));
+  const RCLICK = () => pc(C.mouse('r'), C.btn('ads'));
   // (a page that is a test's - tests/coop/cdp.js marks it: time never stands and the door stays open, as the other tests expect)
   const soft = () => !!window.ABYSS_GUIDE_SOFT;
   // the shared game says when others are in it (js/coop/core.js puts its own here)
   GD.together = () => false;
   const alone = () => !(CFG.soloOnly && GD.together());
+  const PRO = () => G.Prologue || null;
+  const inPrologue = () => { const p = PRO(); return !!(p && p.active && p.active()); };
+  // the controls have been taught (the prologue played to its end)
+  const taught = () => { const p = PRO(); return !!(p && p.done && p.done() && !(p.skipped && p.skipped())); };
 
   // ---------------- what is kept ----------------
-  // save.data.guide = { hall: { done: [step ids], end: bool }, seen: { id: 1 }, quiet: bool (a save from before: notes not shown),
-  //   fight: bool (the first area's hints over), touch: { done: [step ids], end: bool, told: bool } (the phone's practice) }
+  // save.data.guide = { hall: { done: [goal ids], end: bool }, seen: { id: 1 }, quiet: bool (a save from before: nothing by itself),
+  //   fight: bool (the controls in the first run over), again: bool (asked for from the station: the controls too, prologue or not),
+  //   touch: { done: [ids], end: bool, told: bool } (the phone's practice) }. The prologue keeps its own beside these.
   const SAVE = () => {
     const d = G.save.data;
-    if (!d.guide || typeof d.guide !== 'object') {
-      // a save that has been played (runs, a run kept, the old question asked): nothing starts by itself
+    if (!d.guide || typeof d.guide !== 'object' || !d.guide.hall) {
+      // a save that has been played (runs, a run kept, the old question asked): nothing starts by itself. (The prologue may have put its
+      // own there before: kept)
       const r = d.records || {}, S = d.settings || {};
       const old = (r.runs | 0) > 0 || !!S.lobbyAsked || (r.bestArea | 0) > 0;
-      d.guide = { hall: { done: [], end: old }, seen: {}, quiet: old, fight: old };
+      d.guide = Object.assign({}, d.guide, { hall: { done: [], end: old }, seen: {}, quiet: old, fight: old });
     }
     const g = d.guide;
     if (!g.hall || typeof g.hall !== 'object') g.hall = { done: [], end: false };
@@ -79,695 +74,407 @@
   };
   GD.on = () => !!(G.save && G.save.data && G.save.data.settings && G.save.data.settings.askTutorial !== false);
   const write = () => { try { G.save.write(); } catch (e) { /* ignore */ } };
+  const shownScreen = () => { const s = $('screens'); return !!(s && s.childElementCount); };
+  const near = (p, r) => Math.hypot(P().pos.x - p.x, P().pos.z - p.z) < r;
+  const v3 = new THREE.Vector3();
+  // on the screen, well inside it (0..1 of the way from the middle to the edge)
+  const inView = (p, m) => { const cam = G.camera; if (!cam) return false; v3.copy(p).project(cam); return v3.z < 1 && Math.abs(v3.x) < (m || 0.8) && Math.abs(v3.y) < (m || 0.8); };
 
-  // ---------------- the hall's goals ----------------
-  // each: id, title, at (a station's id: lift, range...), parts [{ k: the keys drawn, a: what to do, ok(s), need() }], sub: one more
-  // line, pages: shown with time standing (instead of parts). s: the goal's own trackers (begin)
-  const WASD = () => ['forward', 'left', 'back', 'right'].map((b) => G.K(b)).join('');
+  // ---------------- a control put up by the guide, for so long at most ----------------
+  // (say: G.Prompt.show's own, with sec: gone after so many seconds seen, done or not)
+  let mine = null;
+  function say(o) { mine = { id: o.id, t: 0, sec: o.sec || (o.keys && o.keys.length ? CFG.max : CFG.say) }; T.show(o); }
+  const mineUp = () => !!(mine && T.now() === mine.id);
+  function mineTick(dt) { if (!mine) return; if (T.now() !== mine.id) { mine = null; return; } mine.t += dt; if (mine.t > mine.sec) { T.hide(mine.id); mine = null; } }
+  const unsay = () => { if (mine) { T.hide(mine.id); mine = null; } };
+
+  // ---------------- the hall's two goals ----------------
+  const HALL = [
+    { id: 'class', at: 'armory', goal: 'クラス選びの台へ' },
+    { id: 'lift', at: 'lift', goal: '昇降機で降下' },
+  ];
+  GD.HALL = HALL;
   const skillSlots = () => (P().skills || []).slice(1).filter(Boolean);
   const ultSlot = () => (P().skills || [])[0] || null;
-  const multiSlot = () => ['g', 'c1'].find((sl) => { try { return P().slotCells(sl).filter((id) => id && (sl !== 'g' || G.abilities.grenHave(id) > 0)).length > 1; } catch (e) { return false; } }) || null;
-  const SLOTKEY = { g: 'grenade', c1: 'item1' };
-  const gunNow = () => (P().meleeMode ? 'm' : P().weapon);
-  // the skill slots in use (not the ultimate's), drawn as their keys (a phone: their buttons)
-  const skillKs = () => { const out = []; (P().skills || []).forEach((s, i) => { if (i > 0 && s) out.push(K('skill' + (i + 1))); }); return (out.length ? out : [K('skill2')]).join(''); };
-  const flaskPct = () => Math.round(((G.Flask && G.Flask.FRAC) || 0.4) * 100);
-  // the screen's parts, one page each (the hall's goal 画面の見方): what is not on the screen is passed over
-  const abShown = () => (G.ui.abEls || []).filter((e) => e && e.isConnected && !e.classList.contains('empty') && e.getClientRects().length);
-  const HUD_PAGES = () => [
-    { title: 'HP', lines: [{ a: '0になると倒れる' }], at: () => ({ el: $('hp-wrap') || $('hud-bl') }) },
-    { title: '薬瓶', lines: [{ k: K('flask'), a: `HPを${flaskPct()}%回復` }], sub: `${G.Flask ? G.Flask.max() : 3}回まで　守護者を倒すと補充`, at: () => ({ el: G.ui.flEl }) },
-    { title: 'スキル', lines: [{ k: skillKs(), a: pc('スキル', 'はじいてスキル') }, { k: K('skill1'), a: pc('アルティメット', '上へはじいてアルティメット') }], sub: '暗い間はクールタイム', at: () => ({ el: at('skill1', abShown()) }) },
-    { title: pc('残弾と弾薬', '残弾'), lines: [{ k: K('reload'), a: 'リロード' }], sub: '空になると自動でリロード', at: () => ({ el: phone() ? [at('fire'), at('reload')].filter(Boolean) : $('weapon-info') }) },
-    ...(phone() ? [{ title: '武器', lines: [{ k: K('gun'), a: 'タップで持ち替え' }], at: () => ({ el: at('gun') }) }] : []),
-    { title: '目標', lines: [{ a: 'ランではここに達成条件' }, { a: '達成すると奥の門が開く' }], at: () => ({ el: $('objective') }) },
-  ];
+  const firstI = () => Math.max(1, (P().skills || []).findIndex((s, i) => i > 0 && s)), firstK = () => K('skill' + (firstI() + 1));
+  const firstS = () => 'skill' + (firstI() + 1);
   // a skill gathered, one set down on a spot: the first there is of each (skillcast.js); held - on a phone the finger stays down - and put away
   const ofKind = (kd) => (P().skills || []).findIndex((s) => s && G.SkillCast && G.SkillCast.kind(s.id) === kd);
   const hasGren = () => (P().slotCells ? P().slotCells('g') : []).some((id) => id && G.abilities.grenHave(id) > 0);
-  // (a phone: the first skill there is, and which way its button is flicked for it)
-  const firstI = () => Math.max(1, (P().skills || []).findIndex((s, i) => i > 0 && s)), firstK = () => K('skill' + (firstI() + 1));
-  const firstA = () => ['上へはじいて', '左へはじいて', '下へはじいて', '右へはじいて', 'タップで'][firstI()] + 'スキル';
-  const HOLD = [
-    { k: () => K('skill' + (ofKind('charge') + 1)), a: () => '押し続けてためる　離すと発動', ok: (s) => s.gath, need: () => ofKind('charge') >= 0 },
-    { k: () => pc(`${K('skill' + (ofKind('place') + 1))}${CLICK()}`, K('skill' + (ofKind('place') + 1))), a: () => pc('場所を狙って発動', '押し続けて場所を狙う　離すと発動'), ok: (s) => s.spot, need: () => ofKind('place') >= 0 },
-  ];
-  const HOLDG = { k: () => K('grenade'), a: () => '押し続けて狙う　離すと投げる', ok: (s) => s.thrown, need: hasGren };
-  const OFF = [{ k: () => pc(RCLICK(), C().btn('off')), a: () => pc('ためる・狙う間に押して解除', '押し続けたまま運んで離すと解除'), ok: (s) => s.off, need: () => ofKind('charge') >= 0 || ofKind('place') >= 0 || (phone() && hasGren()) }];
-  const HALL = [
-    { id: 'look', title: '見回す・移動',
-      parts: [
-        { k: () => pc(C().mouse(''), k('右側をドラッグ')), a: () => '見回す', ok: (s) => s.turn > 1.4 },
-        { k: () => pc(k(WASD()), k('左のスティック')), a: () => '移動', ok: (s) => s.dist > 5 },
-      ] },
-    { id: 'move', title: 'スプリント・ジャンプ・しゃがみ',
-      parts: [
-        { k: () => (G.save.data.settings.autoSprint ? '' : K('sprint')), a: () => (G.save.data.settings.autoSprint ? '前進し続けるとスプリント' : 'スプリント'), ok: (s) => s.runT > 0.5 },
-        { k: () => K('jump'), a: () => 'ジャンプ', ok: (s) => s.jumps > 0 },
-        { k: () => K('crouch'), a: () => 'しゃがみ', ok: (s) => s.crouch },
-      ],
-      sub: () => 'スプリント中にしゃがみでスライディング' },
-    // (the bench: walked to and its screen opened; the screen's parts then taught on the card lent into it - the tour below. Done once
-    // the screen is closed, the class changed or not)
-    { id: 'class', title: 'クラスの変更', at: 'armory',
-      parts: [
-        { k: () => '', a: () => 'クラス選びの台へ行く', ok: (s) => !!s.bench || !!s.used.armory },
-        { k: () => pc(K('interact'), ''), a: () => pc('クラス画面を開く', 'タップでクラス画面を開く'), ok: (s) => !!s.used.armory },
-      ] },
-    { id: 'hud', title: '画面の見方', pages: HUD_PAGES, kind: 'hud' },
-    { id: 'range', title: '試し撃ちの場へ', at: 'range',
-      parts: [{ k: () => '', a: () => '東の試し撃ちの場へ行く', ok: () => inRange() }] },
-    { id: 'shoot', title: '撃つ・構える・リロード', at: 'range',
-      parts: [
-        { k: () => CLICK(), a: () => '的を撃つ', ok: (s) => s.hit },
-        { k: () => RCLICK(), a: () => pc('押し続けて構える', '構える'), ok: (s) => s.ads },
-        { k: () => K('reload'), a: () => 'リロード', ok: (s) => s.rl },
-      ],
-      sub: () => '頭に当てると大ダメージ' },
-    { id: 'melee', title: '武器の切り替え・近接武器',
-      parts: [
-        { k: () => pc(`${K('w1')}${K('w2')}`, K('gun')), a: () => pc('銃の切り替え', 'タップで銃を持ち替え'), ok: (s) => s.swap, need: () => (G.weapons.gunSlots ? G.weapons.gunSlots().filter(Boolean).length : 2) > 1 },
-        { k: () => `${pc(K('w3'), K('gun'))}${CLICK()}`, a: () => pc('近接武器で攻撃', '近接武器に持ち替えて攻撃'), ok: (s) => s.mhit },
-        { k: () => K('reload'), a: () => '近接武器で押し続けて防御', ok: (s) => s.guard },
-      ],
-      sub: () => pc(`${C().mouse('r')} 重撃　${C().mouse('w')} 切り替え`, `${K('ads')} 重撃`) },
-    { id: 'skill', title: 'スキルとアルティメット',
-      parts: [
-        { k: () => pc(skillKs(), firstK()), a: () => pc('スキル', firstA()), ok: (s) => s.sk, need: () => skillSlots().length > 0 },
-        { k: () => K('skill1'), a: () => pc('アルティメット', '上へはじいてアルティメット'), ok: (s) => s.ult, need: () => !!ultSlot() },
-      ],
-      sub: () => pc('手に持つ型のアルティメットは再入力で解除', '指を置くと向きが出る') },
-    { id: 'hold', title: 'ためる・狙う・解除', parts: HOLD.concat(OFF), need: () => HOLD.concat(OFF).some((q) => q.need()) },
-    { id: 'items', title: '投擲物と消耗品',
-      parts: [
-        { k: () => pc(`${K('grenade')}${CLICK()}`, K('grenade')), a: () => pc('投擲物を構えて投げる', '押し続けて狙う　離すと投げる'), ok: (s) => s.thrown },
-        { k: () => K(SLOTKEY[multiSlot()] || 'grenade'), a: () => pc('長押しで種類を選択', multiSlot() === 'g' ? '上へはじいて種類を変更' : '長押しで種類を選択'), ok: (s) => s.wheel || s.kindSw, need: () => !!multiSlot() },
-      ],
-      sub: () => `${K('flask')} 薬瓶` + (phone() && !(G.mEl && G.mEl('item1')) ? '' : `　${K('item1')} 消耗品`) },
-    { id: 'rope', title: 'グラップルとパイルドライバー',
-      parts: [
-        { k: () => K('grapple'), a: () => '長押しで壁や天井へグラップル', ok: (s) => s.grap },
-        { k: () => K('crouch'), a: () => '高い空中でパイルドライバー', ok: (s) => s.pile },
-      ],
-      sub: () => `グラップル中に ${K('jump')} 大ジャンプ` },
-    { id: 'bag', title: 'インベントリ',
-      parts: [
-        { k: () => K('status'), a: () => 'インベントリを開く', ok: (s) => s.open },
-        { k: () => '', a: () => 'アイテムを動かす・⇅ 整理で並べ替える', ok: (s) => s.arranged },
-      ],
-      sub: () => pc(`${k('R')} 回転　${C().mouse('r')} メニュー　開いている間も時間は進む`, '長押しでメニュー　開いている間も時間は進む') },
-    { id: 'lift', title: '出発', at: 'lift',
-      parts: [{ k: () => '', a: () => '昇降機に乗って降下', ok: () => false }],
-      sub: () => '難易度は難易度の碑で変更' },
-  ];
-  GD.HALL = HALL;
-  // the phone's practice of its own buttons, for one who knows the game
+  // the phone's practice of its own buttons, for one who knows the game: each done by doing it
   const TOUCH = [
-    { id: 't_flick', title: 'スキルははじいて発動',
-      parts: [
-        { k: () => firstK(), a: () => firstA(), ok: (s) => s.sk, need: () => skillSlots().length > 0 },
-        { k: () => K('skill1'), a: () => '上へはじいてアルティメット', ok: (s) => s.ult, need: () => !!ultSlot() },
-      ],
-      sub: () => '指を置くと向きが出る' },
-    { id: 't_hold', title: 'ためる・狙う', parts: HOLD.concat(HOLDG), need: () => HOLD.concat(HOLDG).some((q) => q.need()) },
-    { id: 't_off', title: '解除', parts: OFF, need: () => OFF[0].need(),
-      sub: () => `${K('gun')} タップで持ち替え　${K('flask')} HPの表示をタップで薬瓶` },
+    { id: 't_flick', keys: () => [firstS()], text: 'はじいてスキル', ok: (s) => s.sk, need: () => skillSlots().length > 0 },
+    { id: 't_ult', keys: () => ['skill1'], text: '上へはじいてアルティメット', ok: (s) => s.ult, need: () => !!ultSlot() },
+    { id: 't_hold', keys: () => ['skill' + (ofKind('charge') + 1)], text: '押し続けてためる', hold: true, ok: (s) => s.gath, need: () => ofKind('charge') >= 0 },
+    { id: 't_place', keys: () => ['skill' + (ofKind('place') + 1)], text: '押し続けて場所を狙う', hold: true, ok: (s) => s.spot, need: () => ofKind('place') >= 0 },
+    { id: 't_gren', keys: () => ['grenade'], text: '押し続けて狙う', hold: true, ok: (s) => s.thrown, need: hasGren },
+    { id: 't_off', keys: () => ['off'], gest: 'carry', from: () => (ofKind('charge') >= 0 ? 'skill' + (ofKind('charge') + 1) : ofKind('place') >= 0 ? 'skill' + (ofKind('place') + 1) : 'grenade'), text: 'ここまで運んで離すと解除', ok: (s) => s.off, need: () => ofKind('charge') >= 0 || ofKind('place') >= 0 || hasGren() },
   ];
   GD.TOUCH = TOUCH;
-  // a station used (lobby.js L.prompt / L.open tell it): kept on the step that is up
-  GD.used = function (id) { if (st) (st.used || (st.used = {}))[id] = true; if (id === 'armory') tourStart(); };
-  const inRange = () => { const L = G.Lobby; if (!L || !L.LAYOUT) return false; return P().pos.x - L.LAYOUT.origin.x > L.LAYOUT.hall.x1 + 0.3; };
-
-  // ---------------- the hall's run of goals ----------------
-  let st = null, cur = -1, doneT = 0, holdT = 0;
-  // (which goals: the hall's, or, those long over, the phone's practice once)
-  let Q = HALL;
+  let st = null, cur = -1, Q = HALL, hallT = 0;
   const touchDue = () => phone() && SAVE().hall.end && !SAVE().touch.end;
   const book = () => (Q === TOUCH ? SAVE().touch : SAVE().hall);
   const closeBook = () => { const g = SAVE(); g.hall.end = true; if (phone()) g.touch.end = true; write(); };
-  const hallOn = () => GD.on() && (!SAVE().hall.end || touchDue()) && !!G.Lobby && G.Lobby.active;
-  const wanted = (s) => !s.need || s.need();
-  const nextIdx = () => { const d = book().done; return Q.findIndex((s) => !d.includes(s.id) && wanted(s)); };
-  const stepN = () => `${Q.filter((s, i) => i <= cur && (i === cur || wanted(s))).length} / ${Q.filter((s, i) => i === cur || wanted(s)).length}`;
+  const hallOn = () => GD.on() && !inPrologue() && (!SAVE().hall.end || touchDue()) && !!G.Lobby && G.Lobby.active;
+  const nextIdx = () => { const d = book().done; return Q.findIndex((s) => !d.includes(s.id) && (!s.need || s.need())); };
   GD.hallActive = () => cur >= 0 && hallOn();
-  GD.state = () => ({ step: cur >= 0 ? Q[cur].id : null, idx: cur, n: Q.length, s: st, done: book().done.slice(), end: !!book().end,
-    hold: hold ? { id: hold.id, i: hold.i, n: hold.pages.length, stop: !!hold.stop } : null, hint: hintNow ? hintNow.id : null, fight: !SAVE().fight,
-    tour: tour ? { i: tour.i, n: CLS_PAGES.length } : null });
-  function begin(i) {
-    cur = i; doneT = 0; holdT = 0;
-    const p = P();
-    st = { turn: 0, dist: 0, runT: 0, jumps: 0, yaw: p.yaw, pitch: p.pitch, pos: p.pos.clone(), gr: p.grounded, w0: gunNow(), g0: p.grenadeSel, off0: offs(), acts0: G.Inv ? G.Inv.acts || 0 : 0, used: {}, t0: GM().time };
-    if (i >= 0) { const sk = skillSlots(); st.sk0 = sk.map((s) => [s.cd || 0, s.charges]); }
-    render(true);
-  }
-  function finish(id, skipped) {
-    if (tour) endTour();
-    const b = book();
-    if (!b.done.includes(id)) b.done.push(id);
-    write();
-    if (!skipped) { G.sfx.ui('level'); } else G.sfx.ui('click');
-    if (hold && hold.step) endHold();
-    const n = nextIdx();
-    if (n < 0) { closeBook(); stopHall(); return; }
-    begin(n);
-  }
-  function stopHall() { endTour(); if (hold && hold.step) endHold(); cur = -1; st = null; render(); C().mark(null); }
-  GD.skip = function () { if (cur < 0) return; finish(Q[cur].id, true); };
-  GD.quit = function () { closeBook(); G.sfx.ui('click'); stopHall(); };
-  // from the start again: the hall's goals, the first area's hints and the first run's notes
-  GD.restart = function () {
-    const g = SAVE(); g.hall = { done: [], end: false }; g.seen = {}; g.quiet = false; g.fight = false; left = null;
-    G.save.data.settings.askTutorial = true; write();
-    notes.length = 0; noteNow = null; hintNow = null; holdsN = 0;
-    if (hold) endHold();
-    cur = -1; st = null; Q = HALL;
-    if (G.Lobby && G.Lobby.active && alone()) begin(Math.max(0, nextIdx()));
-  };
-  // the phone's practice again
-  GD.practice = function () {
-    if (cur >= 0) GD.quit();
-    const g = SAVE(); g.hall.end = true; g.touch = { done: [], end: false }; G.save.data.settings.askTutorial = true; write();
-  };
-  // how often something in the hand has been put away unused (skillcast.js, grenhold.js)
   const offs = () => ((G.SkillCast && G.SkillCast.offN) || 0) + ((G.GrenHold && G.GrenHold.offN) || 0);
-  // the trackers of the step that is up
-  function track(dt) {
-    const p = P(), s = st;
-    let dy = p.yaw - s.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
-    s.turn += Math.abs(dy) + Math.abs(p.pitch - s.pitch); s.yaw = p.yaw; s.pitch = p.pitch;
-    const d = Math.hypot(p.pos.x - s.pos.x, p.pos.z - s.pos.z); if (d < 2) s.dist += d; s.pos.copy(p.pos);
-    if (p.sprinting) s.runT += dt;
-    if (s.gr && !p.grounded && p.vel.y > 2) s.jumps++;
-    s.gr = p.grounded;
-    if (p.crouching || p.sliding) s.crouch = true;
-    const L = G.Lobby;
-    if (L && L.dummies && L.dummies().some((t) => t.log && t.log.length)) s.hit = true;
-    if (G.weapons.adsT > 0.9 && !p.meleeMode) s.ads = true;
-    if (!p.meleeMode && (I.hit('reload') || (p.weapon && p.weapon.reloading))) s.rl = true;
-    const g = gunNow(); if (g !== 'm' && s.w0 !== 'm' && g !== s.w0) s.swap = true; if (g !== 'm') s.w0 = g;
-    const ms = G.weapons.ms;
-    if (p.meleeMode && ms && (ms.ph === 'light' || ms.ph === 'hwind' || ms.ph === 'hrec')) s.mhit = true;
-    if (G.weapons.guarding && G.weapons.guarding()) s.guard = true;
-    const sk = skillSlots(); sk.forEach((x, i) => { const o = s.sk0[i]; if ((x.cd || 0) > ((o && o[0]) || 0) + 0.01 || (o && x.charges < o[1])) s.sk = true; });
+  function begin(i) { cur = i; st = { used: {}, t: 0, off0: offs(), sk0: skillSlots().map((s) => [s.cd || 0, s.charges]) }; unsay(); }
+  function finish(id) {
+    const b = book(); if (!b.done.includes(id)) b.done.push(id); write(); unsay();
+    const n = nextIdx(); if (n < 0) { closeBook(); stopHall(); return; } begin(n);
+  }
+  function stopHall() { endTour(); unsay(); cur = -1; st = null; C.mark(null); goalText(); }
+  GD.skip = function () { if (cur >= 0) finish(Q[cur].id); };
+  GD.quit = function () { closeBook(); G.sfx.ui('click'); stopHall(); };
+  // a station used (lobby.js L.prompt / L.open tell it)
+  GD.used = function (id) { if (st) st.used[id] = true; if (id === 'armory') tourStart(); };
+  // the hall's own objective line (lobby.js) says the goal while there is one
+  function goalText() { const o = GM() && GM().objective; if (o && !o._gd && cur >= 0 && G.Lobby && G.Lobby.active) { const t0 = (o._gd = o.text); o.text = () => (cur >= 0 && Q === HALL && Q[cur].id === 'class' ? Q[cur].goal : t0()); } }
+  // the trackers of the practice
+  function track() {
+    const p = P(), s = st, sk = skillSlots(); sk.forEach((x, i) => { const o = s.sk0[i]; if ((x.cd || 0) > ((o && o[0]) || 0) + 0.01 || (o && x.charges < o[1])) s.sk = true; });
     s.sk0 = sk.map((x) => [x.cd || 0, x.charges]);
-    const u = ultSlot(); if (u && (u.cd || 0) > 0.05) s.ult = true;
-    if (G.abilities.flareHeld && G.abilities.flareHeld()) s.ult = true;
+    const u = ultSlot(); if ((u && (u.cd || 0) > 0.05) || (G.abilities.flareHeld && G.abilities.flareHeld())) s.ult = true;
     // (one in the hand: gathered a step, or its place looked for a moment, and set off)
     const now = G.SkillCast && G.SkillCast.active() ? G.SkillCast.now() : null;
     if (now) s.held = { k: now.kind, up: now.kind === 'charge' ? now.lv > 1 || now.t > 0.6 : now.t > 0.4, n: offs() };
     else if (s.held) { if (s.held.up && offs() === s.held.n) s[s.held.k === 'charge' ? 'gath' : 'spot'] = true; s.held = null; }
     if (offs() > s.off0) s.off = true;
-    if (p.grenadeSel !== s.g0) s.kindSw = true;
-    if (G.abilities.wheelOpen && G.abilities.wheelOpen()) s.wheel = true;
-    if (p.grapple && p.grapple.state === 'attached') s.grap = true;
-    if (p.pileState) s.pile = true;
-    const id = Q[cur] ? Q[cur].id : '';
-    if (id === 'class' && stationNear('armory', 3.5)) s.bench = true;
-    if ((G.InvUI && G.InvUI.isOpen && G.InvUI.isOpen()) || (G.ui.statusOpen && G.ui.statusOpen())) s.open = true;
-    if (s.open && G.Inv && (G.Inv.acts || 0) > s.acts0) s.arranged = true;
-    // (the rope's goal: the rope and the drive come back at once, to be tried again)
-    if (id === 'rope') { p.pileCd = Math.min(p.pileCd || 0, 0.5); p.grappleCd = Math.min(p.grappleCd || 0, 0.5); }
-    // (the skills' goals: likewise, but for a moment that shows the wait there is)
-    if (['skill', 'hold', 't_flick', 't_hold', 't_off'].includes(id)) for (const x of p.skills || []) if (x && (x.cd || 0) > 1.5) x.cd = 1.5;
+    for (const x of p.skills || []) if (x && (x.cd || 0) > 1.5) x.cd = 1.5; // (back soon, to be tried again)
   }
-  const parts = (step) => (step.parts || []).filter((q) => !q.need || q.need());
+  // (a phone: a place's name comes where the words do)
+  const named = () => pc(false, G.ui.bannerOn());
   function hallTick(dt) {
     if (!hallOn()) { if (cur >= 0) stopHall(); return; }
     const L = G.Lobby;
-    // the lift leaves: the hall's guide is over (what is left of it is in the station's list)
+    // the lift leaves: the first steps are over
     if (L.liftState && L.liftState().going) { closeBook(); stopHall(); return; }
     if (cur < 0) { Q = SAVE().hall.end ? TOUCH : HALL; const n = nextIdx(); if (n < 0) { closeBook(); return; } begin(n); }
-    const step = Q[cur];
-    // Backspace held: this goal skipped
-    const typing = document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
-    if (!typing && I.keys.Backspace) { holdT += dt; if (holdT >= CFG.skipHold) { holdT = 0; delete I.keys.Backspace; GD.skip(); return; } } else holdT = 0;
-    // a goal of pages: shown (time standing where it can), done when the last is closed
-    if (step.pages) {
-      if (!hold) { if (canStop() || !CFG.pauseKinds[step.kind] || soft()) startHold(step.kind, step.pages(), () => { if (Q[cur] === step) finish(step.id, false); }, step); }
-      C().mark(null);
-      return;
+    const g = Q[cur]; st.t += dt; goalText();
+    if (Q === TOUCH) { track(); if (st.t > 0.6 && !mineUp()) say({ id: g.id, keys: g.keys(), text: g.text, hold: g.hold, gest: g.gest, from: g.from && g.from(), sec: 600, done: () => !!st && !!g.ok(st) }); if (g.ok(st)) finish(g.id); return; }
+    const at = placeOf(g.at); C.mark(GM().state === 'playing' ? at : null, GM().time);
+    if (g.id === 'class') {
+      // (its screen opened and closed again, the class changed or not)
+      if (st.used.armory && !shownScreen() && GM().state === 'playing') { finish('class'); return; }
+      const by = near({ x: at.sx, z: at.sz }, 4.6);
+      if (by && !st.near && !named()) { st.near = 1; say({ id: 'h_open', keys: ['interact'], text: 'クラスを選ぶ', lone: true, sec: 600, done: () => !st || !!st.used.armory }); }
+      if (!by && st.near) { st.near = 0; unsay(); }
     }
-    track(dt);
-    const ps = parts(step);
-    const all = ps.length === 0 || ps.every((q) => q.ok(st));
-    if (all && !doneT) doneT = GM().time;
-    if (doneT && GM().time - doneT > 0.9) { finish(step.id, false); return; }
-    render();
-    marker(step.at || null);
+    if (st.t > 1 && !st.said && !named()) { st.said = 1; if (!mineUp()) say({ id: 'h_' + g.id, text: g.goal, sec: 3.6 }); }
   }
-  GD.SKIP_HOLD = CFG.skipHold;
-
-  // ---------------- the card ----------------
-  // (the buttons on it: Alt's pointer on a PC, a finger on a phone)
-  const skipFoot = () => `<span class="gd-sk">${k('Backspace')} 長押しで飛ばす<i></i></span><button data-a="skip">飛ばす</button><button data-a="quit">${Q === TOUCH ? '練習' : '案内'}をやめる</button>`;
-  let skipBar = null, skipP = -1;
-  function render(fresh) {
-    if (hold) return; // (the pages hold the card)
-    if (cur < 0 || !st) { if (!hintNow) C().show(null); return; }
-    const step = Q[cur], ps = parts(step);
-    C().show({ kind: 'step', tag: Q === TOUCH ? '新しい操作' : '手引き', n: stepN(), title: step.title,
-      lines: ps.map((q) => ({ k: q.k(), a: q.a(), ok: !!q.ok(st) })), sub: step.sub ? step.sub() : '', foot: skipFoot(), fresh, done: !!doneT });
-    // (the skip's bar: its width alone, not the card written again)
-    const p = Math.round(Math.min(1, holdT / CFG.skipHold) * 100);
-    if (!skipBar || !skipBar.isConnected) { skipBar = C().card().querySelector('.gd-sk i'); skipP = -1; }
-    if (skipBar && p !== skipP) { skipP = p; skipBar.style.width = p + '%'; }
+  // where a station is used from, and what stands on the way there
+  function placeOf(id) {
+    const L = G.Lobby, s = L.stations.find((x) => x.id === id), LA = L.LAYOUT, S = LA.stations[id], O = LA.origin;
+    const off = { pz: [0, 1.7], nz: [0, -1.7], px: [1.7, 0], nx: [-1.7, 0] }[S && S.face] || [0, 0];
+    return { x: s.pos.x + off[0], z: s.pos.z + off[1], y: 0, sx: s.pos.x, sz: s.pos.z, h: id === 'lift' ? 2.6 : 2.7, name: s.name, keep: LA.pillars.map((p) => ({ x: p[0] + O.x, z: p[1] + O.z, r: LA.pillarS * 0.5 + 0.75 })) };
   }
-  C().onButton = (a) => {
-    if (a === 'next') tourNext();
-    else if (a === 'skip') {
-      // (skipped from the class screen's tour: the screen stays up, the next goal's card waits for the game to go on)
-      if (tour) { endTour(); GD.skip(); if (shownScreen()) C().show(null); } else if (hold && !hold.step) nextPage(); else GD.skip();
-    } else if (a === 'quit') GD.quit();
-  };
 
-  // ---------------- the class screen's tour (the hall's goal クラスの変更) ----------------
-  // The class screen covers the HUD: the card is lent into the screen's figure pane (guidecard.js GC.host), clear of the list, the
-  // details and the buttons, and goes through the screen's parts a page at a time, the part taught lit; 次へ goes on, the last closes it.
-  // Time stands already (a screen is up). Another tab of the bench: the card back to the HUD, the tour kept until the bench is shown again
-  const CLS_PAGES = [
-    { title: 'クラスの選択', lines: ['左の一覧でクラスを選択', window.G_MOBILE ? '右上のボタンで決定' : '右下のボタンで決定'], lit: ['.cls-list, .nc-list', '#cls-go'] },
-    { title: 'クラスごとに違う', lines: ['武器・スキル・固有効果・秘伝'], lit: ['.cls-detail, .nc-detail'] },
-    { title: 'いつでも変更', lines: ['降下口のクラス選びの台で変更'], sub: '閉じると今のクラスのまま', lit: ['#cls-back'] },
+  // ---------------- the class screen, gone through once ----------------
+  // Its parts are lit one after another, and all the while the seven classes pass by: the figure, the arms and the skills change before
+  // your eyes. Then the class it was on is back, and it is yours to look through and take. (q: the PC's page, or a phone's own)
+  const q = (a, b) => { const s = $('screens'); return [...s.querySelectorAll(pc(a, b))]; };
+  // (at the figure's feet: nothing is written there. A phone's pane is narrow: no wider than it)
+  const feet = () => { const m = q('.nc-model', '.cls-model')[0], r = m && m.getBoundingClientRect(); return r && r.width ? { x: (r.left + r.right) / 2, b: r.top + r.height * pc(0.89, 0.97), w: pc(r.width * 0.5, r.width - 8) } : null; };
+  const TOUR = [
+    { id: 'c_all', title: 'クラス', text: '姿も武器もスキルも違う', el: () => q('.nc-list', '.cls-list'), spot: () => feet() },
+    { id: 'c_arms', title: '最初の武器', text: '銃と近接武器を1つずつ持つ', side: 'l', el: () => q('.nc-arms', '.cls-kit') },
+    { id: 'c_sks', title: 'スキル', text: '一番下はそのクラスだけの効果', side: 'l', el: () => q('.nc-sks', '.cls-merit, .cls-skill') },
   ];
-  let tour = null, tourRaf = 0, lit = [];
-  const tourOn = () => cur >= 0 && !!Q[cur] && Q[cur].id === 'class' && !!st && hallOn();
-  const unlit = () => { for (const e of lit) e.classList.remove('gd-lit'); lit = []; };
+  GD.TOUR = TOUR;
+  let tour = null;
+  const rows = () => q('.nc-list .nu-row', '.cls-list .cls-item');
+  const rowOn = () => rows().find((r) => r.classList.contains('on')) || null;
+  const idOf = (r) => (r ? r.dataset.i || r.dataset.c : null);
   function tourStart() {
-    if (!tourOn() || st.toured) return;
-    if (!tour) tour = { i: 0, shown: -1 };
-    if (!tourRaf) tourRaf = requestAnimationFrame(tourTick);
+    if (tour || soft() || !alone() || cur < 0 || Q[cur].id !== 'class' || (st && st.toured)) return;
+    tour = { i: -1, from: null, seen: {}, at: performance.now(), raf: 0 }; tour.raf = requestAnimationFrame(tourTick);
+  }
+  function tourPage(i) {
+    tour.i = i; const pg = TOUR[i];
+    if (!pg) { tourPick(tour.from); tour.seen = {}; tour.free = 1; tourTry(); return; }
+    T.stop({ id: pg.id, on: 'screen', side: pg.side, spot: pg.spot, title: pg.title, text: pg.text, el: pg.el, next: () => { if (tour) tourPage(i + 1); } });
+  }
+  const tourPick = (id) => { const r = rows().find((x) => idOf(x) === id); if (r && !r.classList.contains('on')) r.click(); };
+  function tourTry() {
+    T.show({ id: 'c_try', on: 'screen', keys: pc(['W', 'S'], []), text: pc('見比べる', 'タップで見比べる'), spot: pc(null, feet), idle: 6, el: () => q('.nc-list', '.cls-list'), done: () => !!tour && Object.keys(tour.seen).length > 2,
+      then: () => { if (tour) T.show({ id: 'c_go', on: 'screen', keys: pc(['mouse:l'], []), text: pc('決定で変更', '右上で変更'), spot: pc(null, feet), idle: 6, el: () => [$('cls-go')] }); } });
   }
   function tourTick() {
-    tourRaf = 0;
-    if (!tour) return;
-    if (!tourOn()) { endTour(); return; }
-    const scr = document.querySelector('#screens :is(.cls-wrap, .nc-page)'), box = scr && scr.querySelector('.cls-model, .nc-model');
-    if (!box) {
-      if (C().lent()) { unlit(); C().host(null); C().show(null); tour.shown = -1; }
-      if (GM().state === 'playing') { endTour(); return; } // (the screen closed: the goal's own card again)
-    } else if (tour.shown !== tour.i || C().card().parentNode !== box) tourPage(scr, box);
-    tourRaf = requestAnimationFrame(tourTick);
+    if (!tour) return; const t = tour; t.raf = 0;
+    if (cur < 0 || !st || GM().state === 'playing' || (t.i >= 0 && !q('.nc-detail', '.cls-detail').length)) { endTour(); return; } // (the screen closed, or another tab of the bench)
+    const now = performance.now(), r = rowOn();
+    if (t.i < 0) { if (r && now - t.at > 450) { t.from = idOf(r); t.at = now; tourPage(0); } }
+    else if (!t.free) {
+      if (!T.stopped()) { endTour(); return; }
+      // (the next class; what is lit stands a little otherwise with it)
+      if (now - t.at > CFG.turn) { t.at = now; const l = rows(), i = l.indexOf(r); l[(i + 1) % l.length].click(); requestAnimationFrame(() => { if (tour && !tour.free) T.aim(); }); }
+    } else if (r) t.seen[idOf(r)] = 1;
+    t.raf = requestAnimationFrame(tourTick);
   }
-  function tourPage(scr, box) {
-    const pg = CLS_PAGES[tour.i], n = CLS_PAGES.length, last = tour.i === n - 1;
-    C().host(box);
-    C().show({ kind: 'hold', tag: '手引き', n: `${stepN()}　${tour.i + 1}/${n}`, title: pg.title, lines: pg.lines.map((a) => ({ k: '', a })), sub: pg.sub || '',
-      foot: `<button data-a="skip">飛ばす</button><button data-a="next" class="gd-go">${last ? '閉じる' : '次へ'}</button>`, fresh: tour.shown !== tour.i });
-    unlit();
-    for (const sel of pg.lit) { const e = scr.querySelector(sel); if (e) { e.classList.add('gd-lit'); lit.push(e); } }
-    tour.shown = tour.i;
-  }
-  function tourNext() {
-    if (!tour) return;
-    G.sfx.ui('click');
-    if (tour.i < CLS_PAGES.length - 1) { tour.i++; const scr = document.querySelector('#screens :is(.cls-wrap, .nc-page)'), box = scr && scr.querySelector('.cls-model, .nc-model'); if (box) tourPage(scr, box); return; }
-    if (st) st.toured = true;
-    endTour();
-  }
-  function endTour() {
-    if (tourRaf) cancelAnimationFrame(tourRaf);
-    tourRaf = 0; tour = null; unlit();
-    if (C().lent()) { C().host(null); C().show(null); }
-  }
-  GD.tourNext = tourNext;
-  GD.CLS_PAGES = CLS_PAGES;
+  function endTour() { const t = tour; tour = null; if (!t) return; if (t.raf) cancelAnimationFrame(t.raf); if (st) st.toured = 1; if (T.stopped()) T.stopOff(); for (const id of ['c_try', 'c_go']) T.hide(id); }
 
-  // ---------------- where to go ----------------
-  function placeOf(id) {
-    const L = G.Lobby; if (!L) return null;
-    const s = L.stations.find((x) => x.id === id); if (!s) return null;
-    const LA = L.LAYOUT, S = LA.stations[id];
-    // (before a station, on the side it is used from: the floor ring there, the mark over it)
-    const off = { pz: [0, 1.3], nz: [0, -1.3], px: [1.3, 0], nx: [-1.3, 0] }[S && S.face] || [0, 0];
-    const y = id === 'lift' ? 0.05 : id === 'range' ? 0.05 : 0.04;
-    return { x: s.pos.x + off[0], z: s.pos.z + off[1], y, name: s.name, h: id === 'bell' ? 3.6 : id === 'lift' ? 2.4 : 2.6, sx: s.pos.x, sz: s.pos.z, stay: id === 'range' };
-  }
-  function marker(id) {
-    const w = G.world, at = id && w && w.lobby ? placeOf(id) : null;
-    C().mark(at, GM().time);
-  }
-
-  // ---------------- time standing: pages shown one by one, the thing taught lit ----------------
-  // hold = { id (its kind), pages: [{ title, lines, sub, at() }], i, stop (time stands), t, onEnd, step (a hall goal's) }
-  // left: a hall goal's pages that another screen took over ({ id, title }): the goal comes back on the page it was at
-  let hold = null, holdsN = 0, left = null;
-  const shownScreen = () => !!(G.ui.el && G.ui.el.screens && G.ui.el.screens.childElementCount);
-  function canStop() {
-    const g = GM(), p = P();
-    return alone() && !soft() && g.state === 'playing' && !g.transitioning && !g._warming && !!p && !p.dead && !(G.InvUI && G.InvUI.isOpen && G.InvUI.isOpen())
-      && !shownScreen() && !I.free && !(G.Lobby && G.Lobby.active && G.Lobby.liftState && G.Lobby.liftState().going);
-  }
-  function startHold(kind, pages, onEnd, step) {
-    // (a page whose thing is not on the screen now - a part of the HUD not shown - is passed over)
-    pages = pages.filter((pg) => { try { const t = pg.at && pg.at(); return !t || !t.el || (Array.isArray(t.el) ? t.el.length > 0 : !!(t.el && t.el.isConnected && t.el.getClientRects().length)); } catch (e) { return false; } });
-    if (!pages.length) { if (onEnd) onEnd(); return; }
-    const stop = !!CFG.pauseKinds[kind] && canStop();
-    hold = { id: kind, pages, i: step && left && left.id === step.id ? Math.max(0, pages.findIndex((pg) => pg.title === left.title)) : 0, stop, t: 0, onEnd, step };
-    left = null;
-    if (stop) {
-      const g = GM();
-      g.state = 'modal'; g._guideHold = true;
-      // (nothing held down goes on through it: the trigger let go - the keys that move stay as they are held)
-      I.mouse = [false, false, false, false, false]; I.mpressed = [false, false, false, false, false];
-      if (G.ui.statusOverlay) G.ui.statusOverlay(false);
-      G.sfx.ui('open');
-    } else G.sfx.ui('click');
-    showPage(true);
-  }
-  function showPage(fresh) {
-    const h = hold; if (!h) return;
-    const pg = h.pages[h.i], n = h.pages.length, lastP = h.i === n - 1;
-    const foot = h.stop ? `<span class="gd-nx">${pc(`${k('Enter')} ${lastP ? '閉じる' : '次へ'}`, `タップで${lastP ? '閉じる' : '次へ'}`)}</span>` : '';
-    C().show({ kind: h.stop ? 'hold' : 'hint', tag: h.step ? '手引き' : 'ヒント', n: h.step ? stepN() + (n > 1 ? `　${h.i + 1}/${n}` : '') : n > 1 ? `${h.i + 1} / ${n}` : '',
-      title: pg.title, lines: (pg.lines || []).map((q) => ({ k: q.k || '', a: q.a || '' })), sub: pg.sub || '', foot: h.step && !h.stop ? skipFoot() : foot, fresh: true });
-    h.t = 0;
-    // (the spotlight only while time stands: the game going on, nothing is dimmed)
-    if (h.stop) { let t = null; try { t = pg.at ? pg.at() : null; } catch (e) { t = null; } h.target = t; C().spotlight(t || { rect: null }); }
-    C().timer(h.stop ? null : 1);
-    if (!fresh) G.sfx.ui('click');
-  }
-  function nextPage() {
-    const h = hold; if (!h) return;
-    if (h.i < h.pages.length - 1) { h.i++; showPage(false); return; }
-    const f = h.onEnd; endHold(); if (f) f();
-  }
-  GD.next = nextPage;
-  function endHold() {
-    const h = hold; if (!h) return;
-    hold = null;
-    C().spotlight(null); C().timer(null);
-    if (h.stop) {
-      const g = GM(); g._guideHold = false;
-      if (g.state === 'modal') {
-        // (back to play: with the pointer held, at once; without it, as the pause's way back asks for it again)
-        if (I.locked || phone() || g.debug) { g.state = 'playing'; I.softClear(); } else g.resume();
-      }
-    }
-    C().show(null); render(true);
-  }
-  // each frame while time stands (game.js: the paused / modal branch)
-  GD.heldTick = function () {
-    const h = hold; if (!h || !h.stop) return;
-    const g = GM();
-    // (something else took the game over - a screen, the title: the pages go, the game is not put back)
-    if (g.state !== 'modal' || !g._guideHold || shownScreen()) { g._guideHold = false; if (h.step) left = { id: h.step.id, title: h.pages[h.i].title }; hold = null; C().spotlight(null); C().show(null); return; }
-    // (a world thing out of view, or the window resized: placed again)
-    if (h.target && h.target.world && (innerWidth !== h.W || innerHeight !== h.H)) { h.W = innerWidth; h.H = innerHeight; C().spotlight(h.target); }
-  };
-  // the keys that go on while time stands: Enter, Space and the key that uses things; the mouse's main button (held pointer).
-  // (not Esc: the browser lets the pointer go with it, and a game gone on would then fall straight into the pause menu)
-  const NEXT = new Set(['Enter', 'NumpadEnter', 'Space']);
-  const holding = () => !!(hold && hold.stop && GM() && GM()._guideHold);
-  window.addEventListener('keydown', (e) => {
-    if (!holding() || e.repeat) return;
-    if (NEXT.has(e.code) || ((G.BIND && G.BIND.interact) || []).includes(e.code)) {
-      e.preventDefault(); e.stopImmediatePropagation();
-      // (the key itself does nothing in the game after: neither a jump nor a use - nor, time going on again at once, Enter opening the chat:
-      // a listener after this one would find the game playing)
-      delete I.pressed[e.code]; I.keys[e.code] = false;
-      nextPage();
-    }
-  });
-  window.addEventListener('mousedown', (e) => { if (holding() && e.button === 0 && I.locked) { I.mouse[0] = false; I.mpressed[0] = false; nextPage(); } });
-  C().onNext = () => { if (holding()) nextPage(); };
-  // a hold's pages while time goes on: each a few seconds
-  function softTick(dt) {
-    const h = hold; if (!h || h.stop) return;
-    h.t += dt;
-    const len = CFG.pageSoft;
-    C().timer(1 - h.t / len);
-    if (h.t >= len) nextPage();
-  }
-
-  // ---------------- the first area: hints for the fight ----------------
-  const AT = (id) => (G.Areas && G.Areas.TYPES && G.Areas.TYPES[id]) || null;
+  // ---------------- the first run: what is on the field ----------------
   const ARENA = ['combat', 'elite', 'cursed', 'vault', 'trial', 'defense', 'feast'];
-  const near = (p, r) => Math.hypot(P().pos.x - p.x, P().pos.z - p.z) < r;
   const foesNear = (r) => G.enemies.list.filter((e) => e.alive && !e.isTarget && !e.lobbyDummy && e.pos && near(e.pos, r));
   const areaT = () => GM().time - (GM().areaStartT || 0);
   const arena = () => ARENA.includes(GM().stage) && GM().area > 0 && !GM().areaCleared;
-  const v3 = new THREE.Vector3();
-  // on the screen, well inside it (0..1 of the way from the middle to the edge)
-  const inView = (p, k) => { const cam = G.camera; if (!cam) return false; v3.copy(p).project(cam); return v3.z < 1 && Math.abs(v3.x) < (k || 0.8) && Math.abs(v3.y) < (k || 0.8); };
-  const foeMid = (e) => new THREE.Vector3(e.pos.x, e.pos.y + (e.height || 1.7) * 0.55, e.pos.z);
-  const v3c = new THREE.Vector3();
-  // how tall a foe is drawn on the screen, as a share of its height (its feet to its head, put on the screen)
-  const drawnH = (e) => { const cam = G.camera; if (!cam) return 0; v3.set(e.pos.x, e.pos.y, e.pos.z).project(cam); v3c.set(e.pos.x, e.pos.y + (e.height || 1.7), e.pos.z).project(cam); return v3.z < 1 && v3c.z < 1 ? Math.abs(v3c.y - v3.y) / 2 : 0; };
-  const barOn = (e) => { const b = e.bar && e.bar.el; if (!b || !b.isConnected || b.style.display === 'none') return false; const r = b.getBoundingClientRect(); return r.width > 4 && r.top > 0 && r.bottom < innerHeight && r.left > 0 && r.right < innerWidth; };
-  // the foe to stop on: in sight, near, well inside the screen, drawn big enough to be seen at once, its bar up
-  const seenFoe = () => {
-    const F = CFG.foe;
-    let best = null, bd = F.range;
+  const mid = (e, h) => new THREE.Vector3(e.pos.x, e.pos.y + (e.height || 1.7) * (h || 0.55), e.pos.z);
+  const bodyOf = (e) => ({ p: mid(e, 0.5), r: Math.max(0.6, (e.height || 1.7) * 0.56) });
+  // the nearest foe in plain sight, well inside the screen
+  const seenFoe = (ok) => {
+    const F = CFG.foe; let best = null, bd = F.range;
     for (const e of foesNear(F.range)) {
-      if (e.burrowed || e.cloakOn || e.state === 'spawn' || e.untargetable) continue;
+      if (e.burrowed || e.cloakOn || e.state === 'spawn' || e.untargetable || (ok && !ok(e))) continue;
       const seen = e.barLOS === undefined ? e.hasLOS : e.barLOS; if (!seen) continue;
-      const d = e.pos.distanceTo(P().pos); if (d >= bd || !inView(foeMid(e), F.view) || drawnH(e) < F.minH || drawnH(e) > F.maxH || !barOn(e)) continue;
-      bd = d; best = e;
+      const d = e.pos.distanceTo(P().pos); if (d < bd && inView(mid(e), F.view)) { bd = d; best = e; }
     }
     return best;
   };
+  const aimFoe = (f) => () => { const e = f && f.alive ? f : seenFoe(); return e ? bodyOf(e) : null; };
   // the last warning circle a foe put on the floor (fx.js FX.telegraph, seen through below)
   let tele = null;
-  const teleNow = () => tele && Math.abs(GM().time - tele.t) < 0.7 && near(tele, 22) && inView(v3.set(tele.x, tele.y, tele.z).clone(), 0.85) ? tele : null;
+  const teleNow = () => (tele && Math.abs(GM().time - tele.t) < 0.6 && Math.hypot(tele.x - P().pos.x, tele.z - P().pos.z) < tele.r + 0.6 ? tele : null);
   const lowMag = () => { const p = P(), w = p.weapon; if (!w || p.meleeMode || w.reloading) return false; let cap = 0; try { cap = G.weapons.stats(w).mag; } catch (e) { cap = 0; } return w.mag <= Math.max(1, Math.floor(cap * 0.25)); };
   const skillReady = () => skillSlots().some((x) => !(x.cd > 0) || x.charges > 0);
-  // the fight's trackers, from the area's start
-  let fs = null;
-  const fsNew = () => ({ t0: GM().time, foeT: 0, hitT: 0, mag0: 0, fl0: P().flask, sk0: skillSlots().map((x) => [x.cd || 0, x.charges]) });
-  function fightTrack(dt) {
-    const p = P();
-    if (foesNear(30).length) fs.foeT += dt;
-    if (G.enemies.list.some((e) => !e.lobbyDummy && !e.isTarget && (e.lastHitT || -1) > fs.t0)) fs.hit = true;
-    if (p.weapon && p.weapon.reloading) fs.rl = true;
-    if (p.flask < fs.fl0) fs.drank = true; fs.fl0 = Math.min(fs.fl0, p.flask);
-    const sk = skillSlots(); sk.forEach((x, i) => { const o = fs.sk0[i]; if ((x.cd || 0) > ((o && o[0]) || 0) + 0.01 || (o && x.charges < o[1])) fs.sk = true; });
-    fs.sk0 = sk.map((x) => [x.cd || 0, x.charges]);
-  }
-  // each: id, when(), and either pages() with kind (time stands, by CFG.pauseKinds) or a hint: title, lines(), done()
-  const FIGHT = [
-    { id: 'f_obj', kind: 'objective', when: () => arena() && areaT() > 1.5 && !foesNear(14).length,
-      pages: () => [{ title: '目標', lines: [{ a: '達成すると奥の門が開く' }], at: () => ({ el: $('objective') }) }] },
-    { id: 'f_foe', kind: 'foe', when: () => arena() && !!seenFoe(),
-      // (the foe and its bar lit together)
-      pages: () => { const e = seenFoe(); const p = e ? foeMid(e) : P().pos.clone(); return [{ title: '敵', lines: [{ k: CLICK(), a: '撃って倒す' }, { a: '頭は大ダメージ' }], sub: '上のバーが敵のHP', at: () => ({ world: { p, r: Math.max(0.8, ((e && e.height) || 1.7) * 0.6) }, also: e && e.bar ? e.bar.el : null }) }]; } },
-    { id: 'f_shoot', when: () => arena() && fs.foeT > 2 && !fs.hit, title: '敵を倒す', done: () => fs.hit,
-      lines: () => [{ k: CLICK(), a: '撃つ' }, { k: RCLICK(), a: pc('押し続けて構える', '構える') }] },
-    { id: 'f_tele', kind: 'tele', when: () => !!teleNow(),
-      pages: () => { const t = teleNow() || tele; return [{ title: '攻撃の予告', lines: [{ a: '赤い円の外へ出る' }], sub: '円が埋まると攻撃が来る', at: () => ({ world: { p: new THREE.Vector3(t.x, t.y, t.z), r: Math.max(1, t.r) } }) }]; } },
-    { id: 'f_lowhp', kind: 'lowhp', when: () => !P().dead && P().hp < P().stats.maxHp * 0.45 && P().flask > 0,
-      pages: () => [{ title: '薬瓶', lines: [{ k: K('flask'), a: `HPを${flaskPct()}%回復` }], sub: `残り${G.Flask ? G.Flask.count() : 0}回`, at: () => ({ el: G.ui.flEl }) }] },
-    { id: 'f_drink', when: () => !!SAVE().seen.f_lowhp && !P().dead && P().hp < P().stats.maxHp * 0.6 && P().flask > 0 && !fs.drank, title: '薬瓶', done: () => fs.drank,
-      lines: () => [{ k: K('flask'), a: '薬瓶を飲む' }] },
-    { id: 'f_reload', when: () => arena() && lowMag(), title: 'リロード', done: () => fs.rl,
-      lines: () => [{ k: K('reload'), a: 'リロード' }] },
-    { id: 'f_skill', when: () => arena() && fs.foeT > 10 && foesNear(20).length > 0 && skillReady() && !fs.sk, title: 'スキル', done: () => fs.sk,
-      lines: () => [{ k: pc(skillKs(), firstK()), a: pc('スキル', firstA()) }] },
-    { id: 'f_rest', when: () => arena() && !!(G.enemies.restSet && G.enemies.restSet() && G.enemies.restSet().size), title: '残りの敵', done: () => false,
-      lines: () => [{ a: '画面の端の印の方向' }] },
-    { id: 'f_clear', when: () => GM().areaCleared && ARENA.includes(GM().stage) && GM().area > 0, title: '目標達成', done: () => false,
-      lines: () => [{ a: '加護を1つ選択' }], sub: () => '加護はラン中ずっと有効' },
-    { id: 'f_gate', kind: 'gate', when: () => GM().areaCleared && !GM().rewardPending && GM().state === 'playing' && !!gateNear(),
-      pages: () => { const x = gateNear(); return [{ title: '門', lines: [{ a: '上の札が行き先' }, { a: 'くぐると戻れない' }], at: () => (x ? { world: { p: x, r: 2.2 } } : null) }]; } },
-  ];
-  GD.FIGHT = FIGHT;
-  // the open gate nearest you (where its sign hangs), when it is in view
-  const gateNear = () => {
-    const w = G.world; if (!w || !w.exits) return null;
-    let best = null, bd = 60;
+  // the arm of key n, as the HUD has it beside the one in the hand
+  const armAt = (n) => () => pc(document.querySelector(`#weapon-slots .wslot[data-w="${n}"]`), null);
+  const chestBy = () => (G.world && G.world.interactables.find((i) => i.type === 'chest' && !i.opened && i.pos && near(i.pos, 5))) || null;
+  // the open gate nearest you (where its sign hangs), when it is in plain sight
+  const gateNear = (r) => {
+    const w = G.world; if (!w || !w.exits) return null; let best = null, bd = r;
     for (const x of w.exits) {
-      if (!x || !x.open) continue;
-      const px = x.x !== undefined ? x.x : x.pos && x.pos.x, pz = x.z !== undefined ? x.z : x.pos && x.pos.z; if (px === undefined || pz === undefined) continue;
-      const p = new THREE.Vector3(px, (x.y || 0) + 3.4, pz), d = Math.hypot(P().pos.x - px, P().pos.z - pz);
-      if (d < bd && inView(p, 0.85)) { bd = d; best = p; }
+      if (!x || !x.open) continue; const px = x.x !== undefined ? x.x : x.pos && x.pos.x, pz = x.z !== undefined ? x.z : x.pos && x.pos.z; if (px === undefined || pz === undefined) continue;
+      // (its sign: over the gate, or at the door that leads to it where the gate is out of sight)
+      for (const l of [x.doorLabel, x.label]) { if (!l || !l.visible) continue; const p = l.position.clone(), d = Math.hypot(P().pos.x - p.x, P().pos.z - p.z); if (d < bd && inView(p, 0.75) && w.los(G.camera.position, v3.copy(G.camera.position).sub(p).setLength(1.2).add(p).clone())) { bd = d; best = { p, r: l.scale.x * 0.5 }; } }
     }
     return best;
   };
-  const fightOn = () => GD.on() && !SAVE().quiet && !SAVE().fight && !!GM().run && !GM().run.lobby && GM().area === 1;
-  let hintNow = null, fightRun = null;
-  function fightTick(dt) {
-    const g = SAVE(), gm = GM();
-    // (out of the first area: the fight's hints are over for this save)
-    if (!g.fight && GD.on() && gm.run && !gm.run.lobby && gm.area >= 2) { g.fight = true; write(); }
-    const on = fightOn();
-    if (!on && !(hintNow && hintNow.preview)) { if (hintNow) { hintNow = null; C().timer(null); C().show(null); } return; }
-    if (on && gm.run !== fightRun) { fightRun = gm.run; fs = fsNew(); holdsN = 0; }
-    if (!fs) fs = fsNew();
-    if (on) fightTrack(dt);
-    // the hint up: gone once done, or after its time
-    if (hintNow) {
-      hintNow.t += dt;
-      const it = hintNow.it, done = !!(it.done && it.done());
-      if (done && !hintNow.doneT) { hintNow.doneT = hintNow.t; G.sfx.ui('level'); }
-      const lines = it.lines().map((q) => ({ k: q.k || '', a: q.a || '', ok: done }));
-      C().show({ kind: 'hint', tag: 'ヒント', title: it.title, lines, sub: it.sub ? it.sub() : '', done });
-      C().timer(1 - hintNow.t / hintNow.max);
-      if ((hintNow.doneT && hintNow.t - hintNow.doneT > 0.9) || hintNow.t >= hintNow.max) { hintNow = null; C().timer(null); C().show(null); }
-    }
-    if (!on || hold) return;
+
+  // the run's trackers: what has been done, and in which area each control was used last
+  let fs = null;
+  const USE = ['skill', 'flask', 'melee', 'rope'];
+  const fsNew = () => { const a = GM().area || 1; return { run: GM().run, area: a, foeT: 0, calmT: 0, met: 0, nudged: false, fl0: P().flask, sk0: skillSlots().map((x) => [x.cd || 0, x.charges]), att0: (P().attStash || []).length, rx0: rxN(), last: Object.fromEntries(USE.map((u) => [u, a])), told: {} }; };
+  const rxN = () => { const r = GM().run && GM().run.rx; let n = 0; for (const id in r || {}) n += r[id]; return n; };
+  const usedNow = (u) => { fs[u] = true; fs.last[u] = GM().area; fs.told[u] = false; };
+  function fightTrack(dt) {
+    const p = P(), g = GM();
+    if (g.area !== fs.area) { fs.area = g.area; fs.met = 0; fs.nudged = false; fs.calmT = 0; }
+    const f = foesNear(30).length; if (f) fs.foeT += dt; fs.calmT = f && !g.areaCleared ? 0 : fs.calmT + dt;
+    if (!fs.hit && G.enemies.list.some((e) => !e.lobbyDummy && !e.isTarget && (e.lastHitT || -1) > (g.areaStartT || 0))) fs.hit = true;
+    if (p.weapon && p.weapon.reloading) fs.rl = true;
+    if (G.weapons.adsT > 0.9 && !p.meleeMode) fs.ads = true;
+    if (p.flask < fs.fl0) usedNow('flask'); fs.fl0 = p.flask;
+    const sk = skillSlots(); if (sk.some((x, i) => { const o = fs.sk0[i]; return (x.cd || 0) > ((o && o[0]) || 0) + 0.01 || (o && x.charges < o[1]); })) usedNow('skill'); fs.sk0 = sk.map((x) => [x.cd || 0, x.charges]);
+    if (p.meleeMode && G.weapons.ms && /^(light|hwind|hrec)$/.test(G.weapons.ms.ph)) usedNow('melee');
+    if (p.grapple && p.grapple.state === 'attached') usedNow('rope');
+  }
+
+  // ---------------- the controls, for one who left the prologue out: each when it is of use ----------------
+  // id, when(), show(): what G.Prompt.show takes; now: comes in place of another that is up; stop: the world stands (G.Prompt.stop)
+  const FIGHT = [
+    { id: 'f_tele', now: true, when: () => !!teleNow(), show: () => { const t = teleNow() || { x: P().pos.x, y: P().pos.y, z: P().pos.z, r: 2 }, c = { x: t.x, z: t.z, r: t.r }; return { text: '赤い円の外へ', sec: 2.6, done: () => Math.hypot(P().pos.x - c.x, P().pos.z - c.z) > c.r + 0.3 }; } },
+    { id: 'f_drink', now: true, when: () => P().hp < P().stats.maxHp * 0.45 && P().flask > 0 && !fs.flask, show: () => ({ keys: ['flask'], text: '薬瓶を飲む', el: () => G.ui.flEl, done: () => fs.flask }) },
+    { id: 'f_shoot', when: () => arena() && !fs.hit && !!seenFoe(), show: () => ({ keys: ['mouse:l'], text: '撃つ', more: '頭は大ダメージ', world: aimFoe(), done: () => fs.hit }) },
+    { id: 'f_ads', when: () => arena() && fs.hit && !fs.ads && !P().meleeMode && !!seenFoe((e) => e.pos.distanceTo(P().pos) > 11), show: () => ({ keys: ['mouse:r'], text: '構える', hold: pc(0.3, false), world: aimFoe(), done: () => fs.ads }) },
+    { id: 'f_reload', when: () => arena() && lowMag() && !fs.rl, show: () => ({ keys: ['reload'], text: 'リロード', el: () => pc($('weapon-info'), null), done: () => fs.rl }) },
+    { id: 'f_skill', when: () => arena() && fs.foeT > 8 && foesNear(20).length > 0 && skillReady() && !fs.skill, show: () => ({ keys: [firstS()], text: 'スキル', el: () => G.ui.abEls[firstI()], done: () => fs.skill }) },
+    { id: 'f_melee', when: () => arena() && !fs.melee && foesNear(3).length > 0, show: () => ({ keys: ['w3', '>', 'mouse:l'], text: '近接武器', el: armAt(3), sec: 8, done: () => fs.melee }) },
+    { id: 'f_loot', when: () => fs.calmT > 1 && !!chestBy(), show: () => { const c = chestBy(); return { keys: ['interact'], text: '開ける', more: 'もう一度押すと全部取る', world: () => (c ? { p: v3b.set(c.pos.x, c.pos.y + 0.5, c.pos.z), r: 0.8 } : null), done: () => !c || c.opened }; } },
+    { id: 'f_goal', when: () => arena() && areaT() > 2.5 && !foesNear(14).length, show: () => ({ text: '達成すると門が開く', el: () => $('objective'), spot: pc(null, () => { const r = $('objective').getBoundingClientRect(); return r.width ? { x: innerWidth / 2, b: Math.max(r.bottom + 48, innerHeight * 0.3), w: innerWidth * 0.5 } : null; }) }) },
+    { id: 'f_rest', when: () => arena() && !!(G.enemies.restSet && G.enemies.restSet() && G.enemies.restSet().size) && !seenFoe(), show: () => ({ text: '敵は赤い印の先' }) },
+    { id: 'f_rope', when: () => GM().areaCleared && !fs.rope && fs.calmT > 3 && !GM().rewardPending && !(P().grappleCd > 0) && P().sprinting, show: () => ({ keys: ['grapple'], text: 'グラップル', hold: true, sec: 8, done: () => fs.rope }) },
+    { id: 'f_gate', stop: true, when: () => GM().areaCleared && !GM().rewardPending && (!G.ui.bannerOn() || !!gateNear(9)) && !!gateNear(34), show: () => ({ title: '門', text: '札が行き先　くぐると戻れない', world: gateNear(80) }) },
+  ];
+  GD.FIGHT = FIGHT;
+  const v3b = new THREE.Vector3();
+  const inRun = () => !!GM().run && !GM().run.lobby && GM().area > 0;
+  const fightOn = () => { const g = SAVE(); return GD.on() && !g.quiet && !g.fight && inRun() && !inPrologue() && (!taught() || !!g.again) && GM().area <= CFG.fightAreas; };
+  function fightTick() {
+    const g = SAVE();
+    // (past the first areas: the controls are over for this save)
+    if (!g.fight && GD.on() && inRun() && !inPrologue() && GM().area > CFG.fightAreas && FIGHT.some((x) => g.seen[x.id])) { g.fight = true; write(); }
+    if (!fightOn() || GM().state !== 'playing' || P().dead || T.stopped()) return;
+    const up = T.now();
     for (const it of FIGHT) {
-      if (g.seen[it.id]) continue;
-      // (one at a time: a hint waits for the one up to go; a stop - a red circle, the flask - comes at once and ends it)
-      if (hintNow && !it.pages) continue;
+      if (g.seen[it.id] || (up && !it.now) || up === it.id || (!it.now && named())) continue;
       let hit = false; try { hit = it.when(); } catch (e) { hit = false; }
       if (!hit) continue;
-      g.seen[it.id] = 1; write();
-      if (it.pages) {
-        if (hintNow) { hintNow = null; C().timer(null); }
-        // (a stop past the first area's few: shown as the game goes on)
-        const may = holdsN < CFG.holdsArea1;
-        if (may && CFG.pauseKinds[it.kind] && canStop()) holdsN++;
-        const kind = may ? it.kind : 'none';
-        startHold(kind, it.pages(), null, null);
-      } else {
-        const txt = it.lines().map((q) => q.a).join('') + it.title;
-        hintNow = { id: it.id, it, t: 0, max: U.clamp(CFG.hint.min + txt.length * CFG.hint.perChar, CFG.hint.min, CFG.hint.max) };
-        G.sfx.ui('click');
-      }
+      const o = Object.assign({ id: it.id }, it.show()); g.seen[it.id] = 1; write();
+      if (it.stop) { unsay(); T.stop(o); } else say(o);
       return;
     }
   }
-  GD.hint = () => (hintNow ? hintNow.id : null);
 
-  // ---------------- the first run's notes (later than the first area's hints) ----------------
-  // each: id, when() -> true the first time it is met, text(). One at a time on the card's foot, each for a few seconds; kept in save.guide.seen
-  const room = (kind, text) => ({ id: 'room_' + kind, when: () => GM().stage === kind && GM().area > 0 && areaT() > 1.2, text });
-  const NOTES = [
-    { id: 'lift', when: () => !!(G.Arrival && G.Arrival.mine()),
-      text: () => '<b>昇降機の間</b>　出口の帳を抜けると戻れない' },
-    { id: 'shield', when: () => foesNear(28).some((e) => e.shield > 0), text: () => '<b>シールド</b>　青いバー　爆発・雷が有効' },
-    { id: 'loot', when: () => G.world && G.world.interactables.some((i) => i.type === 'chest' && !i.opened && i.pos && near(i.pos, 4.5)),
-      text: () => `<b>宝箱</b>　${pc(`${K('interact')} 開ける　もう一度で全部取る`, 'タップで開ける　もう一度で全部取る')}` },
-    { id: 'haul_in', when: () => G.Haul && G.Haul.gotN > 0,
-      text: () => '<b>ドロップ</b>　自動で入手' },
-    { id: 'haul', when: () => GM().areaCleared && G.Haul && G.Haul.boxes.some((b) => b.mine && b.cont.items.length),
-      text: () => '<b>門の箱</b>　あふれたアイテムが入る　進むと消える' },
-    { id: 'att', when: () => { const n = (P().attStash || []).length; const r = n > attN; attN = n; return r; }, text: () => `<b>アタッチメント</b>　${K('status')} インベントリで銃の枠へドラッグ` },
-    { id: 'armwear', when: () => { const w = G.Dur.held(); return GM().area > 0 && !!w && G.weapons.durOf(w) < 0.5; },
-      text: () => '<b>武器の耐久</b>　敵を倒すと減る　0%で破損して威力-50%　ショップの修理台で直す' },
-    { id: 'elem', when: () => G.Elem && G.Elem.auraOf && foesNear(28).some((e) => { try { return !!G.Elem.auraOf(e); } catch (er) { return false; } }),
-      text: () => '<b>属性反応</b>　残った属性に別の属性を当てる' },
-    { id: 'lowhp', when: () => GM().area >= 2 && !P().dead && P().hp < P().stats.maxHp * 0.4,
-      text: () => `${K('flask')} <b>薬瓶</b>　残り${G.Flask ? G.Flask.count() : 0}回` + (P() && P().revives > 0 ? '　倒れると<b>魂の灯火</b>でエリアの入口から再開' : '') },
-    { id: 'save', when: () => GM().area >= 2 && GM().slot && areaT() > 2, text: () => `<b>自動保存</b>　${pc(k('Esc'), C().btn('pause'))} から中断して後で再開` },
-    { id: 'enrage', when: () => { const E = GM().enrage; return !!(E && E.on && E.grace > 0 && E.t > 2); }, text: () => '<b>激化</b>　時間をかけると敵が強くなる' },
-    room('shop', () => '<b>ショップ</b>　コインで武器・スキル・アイテムを購入　入口の<b>癒しの泉</b>はコインでHPを回復（1回）　<b>修理台</b>で武器の修理と強化'),
-    room('forge', () => '<b>防具工房</b>　メインとエンチャントのリロール・防具の修理　最初のリロールは無料'),
-    room('alchemy', () => '<b>練成所</b>　防具やアイテムを掛け合わせて別のアイテムにする'),
-    room('shrine', () => '<b>祈りの祠</b>　HP全回復・武器と防具の修理・呪いの解除＋強化を1つ選択　または回復アイテム'),
-    room('event', () => '<b>遭遇</b>　話しかけて行動を選択　' + (G.world.folk && G.world.folk.length > 2 ? '取引は1人2回まで' : '危険もある')),
-    room('defense', () => `<b>防衛</b>　灯火を時間まで守る　${K('interact')} 長押しで修理　残った灯火の数だけ加護`),
-    room('feast', () => '<b>狂宴</b>　倒すと時間が延びる　目標の撃破数で加護　その160%で加護がもう1つ'),
-    room('elite', () => '<b>精鋭狩り</b>　強敵を倒すとコイン　報酬の加護が良い'),
-    room('cursed', () => '<b>呪いの闘技場</b>　敵が強い　加護を2つ選択'),
-    { id: 'room_other', when: () => { const s = GM().stage, T = AT(s); return GM().area > 0 && areaT() > 1.2 && !!T && !ARENA.includes(s) && !['shop', 'forge', 'alchemy', 'shrine', 'event', 'boss'].includes(s) && !SAVE().seen['k_' + s] && (SAVE().seen['k_' + s] = 1); },
-      text: () => { const T = AT(GM().stage); return T ? `<b>${T.name}</b>　${U.esc(T.hint || '')}` : ''; }, again: true },
-    { id: 'boss', when: () => GM().stage === 'boss' && GM().area > 0, text: () => '<b>守護者の間</b>　道の脇の<b>癒しの水盆</b>はコインでHPを回復（1回）' },
-    { id: 'tome', when: () => GM().stage === 'boss' && GM().areaCleared, text: () => '<b>秘伝の書</b>　拾うと秘伝を1つ選択' },
-  ];
-  GD.NOTES = NOTES;
-  // the hall's notes: a station the first time it is come near, the row at the top right once it is the time for it
-  const stationNear = (id, r) => { const L = G.Lobby, x = L && L.stations && L.stations.find((q) => q.id === id); return !!(x && x.pos && near(x.pos, r)); };
-  const barUp = () => { const b = G.Lobby && G.Lobby.bar && G.Lobby.bar.el; return !!(b && b.classList.contains('on')); };
-  const HALL_NOTES = [
-    { id: 'h_armory', when: () => stationNear('armory', 4), text: () => '<b>クラス選びの台</b>　クラスと初期装備を変更' },
-    { id: 'h_stele', when: () => stationNear('stele', 4.5), text: () => '<b>難易度の碑</b>　難易度の選択・中断したランの再開' },
-    { id: 'h_merit', when: () => stationNear('merit', 4), text: () => '<b>功績の台</b>　ランで得た功績で次の出発を強化' },
-    { id: 'h_bell', when: () => stationNear('bell', 4), text: () => '<b>フレンドの鐘</b>　フレンドを招待・フレンドのランに参加' },
-    // (the row: not over the first goals, which are about the body; once the goals are past the bag, or there are none)
-    { id: 'h_bar', when: () => barUp() && hallT > 3 && (cur < 0 || (Q === HALL && HALL.findIndex((q) => q.id === 'bag') < cur)),
-      text: () => pc(`${k('Alt')}＋右上のボタンで台の画面を開く`, '右上のボタンで台の画面を開く') },
-  ];
-  GD.HALL_NOTES = HALL_NOTES;
-  let hallT = 0;
-  let attN = 0, runWas = null;
-  const notes = []; let noteNow = null, noteT = 0;
-  const notesOn = () => GD.on() && !SAVE().quiet;
-  function noteTick(dt, hall) {
-    const g = SAVE(), gm = GM();
-    if (!hall && (!gm.run || gm.run.lobby)) { attN = (P().attStash || []).length; return; }
-    // (a run begun: what is carried from its kit is not something picked up)
-    if (!hall && gm.run !== runWas) { runWas = gm.run; attN = (P().attStash || []).length; }
-    if (notesOn()) {
-      for (const n of (hall ? HALL_NOTES : NOTES)) {
-        if (g.seen[n.id] && !n.again) continue;
-        if (notes.some((q) => q.id === n.id) || (noteNow && noteNow.id === n.id && !n.again)) continue;
-        let hit = false; try { hit = n.when(); } catch (e) { hit = false; }
-        if (!hit) continue;
-        const t = n.text(); if (!t) continue;
-        if (!n.again) g.seen[n.id] = 1;
-        notes.push({ id: n.id, t, at: gm.time }); write();
-      }
-    } else attN = (P().attStash || []).length;
-    // one at a time: a few seconds each, longer for more words
-    if (noteNow) {
-      noteT -= dt;
-      C().note(noteNow.t, noteT < 0.6);
-      if (noteT <= 0) { noteNow = null; C().note(''); }
-    }
-    // (a note that waited too long behind the others is about what was then: dropped)
-    while (notes.length && gm.time - notes[0].at > 25) notes.shift();
-    if (!noteNow && notes.length) {
-      noteNow = notes.shift(); noteT = CFG.note.min + noteNow.t.replace(/<[^>]+>/g, '').length * CFG.note.perChar;
-      C().note(noteNow.t, false);
-      G.sfx.ui('click');
+  // ---------------- a control not used for a while ----------------
+  const NUDGE = {
+    flask: { when: () => P().hp < P().stats.maxHp * 0.4 && P().flask > 0, show: () => ({ keys: ['flask'], text: '薬瓶を飲む', el: () => G.ui.flEl }) },
+    skill: { when: () => arena() && foesNear(18).length > 1 && skillReady(), show: () => ({ keys: [firstS()], text: 'スキル', el: () => G.ui.abEls[firstI()] }) },
+    melee: { when: () => arena() && !P().meleeMode && foesNear(2.8).length > 0 && lowMag(), show: () => ({ keys: ['w3', '>', 'mouse:l'], text: '近接武器', el: armAt(3) }) },
+    rope: { when: () => GM().areaCleared && fs.calmT > 3 && !GM().rewardPending && !(P().grappleCd > 0) && P().sprinting && !gateNear(24), show: () => ({ keys: ['grapple'], text: 'グラップル', hold: true }) },
+  };
+  function nudgeTick() {
+    if (!notesOn() || !inRun() || fs.nudged || T.now() || T.stopped() || GM().state !== 'playing' || P().dead) return;
+    for (const u of USE) {
+      if (fs.told[u] || GM().area - fs.last[u] < CFG.nudge.areas) continue;
+      let hit = false; try { hit = NUDGE[u].when(); } catch (e) { hit = false; }
+      if (!hit) continue;
+      const n0 = fs; fs.nudged = fs.told[u] = true; fs[u] = false; say(Object.assign({ id: 'n_' + u, sec: CFG.nudge.sec, done: () => fs !== n0 || !!fs[u] }, NUDGE[u].show())); return;
     }
   }
-  GD.notes = () => ({ now: noteNow ? noteNow.id : null, queue: notes.map((q) => q.id), seen: Object.keys(SAVE().seen) });
 
-  // ---------------- the door: shut to those who would join while the guide runs alone (the shared game asks) ----------------
+  // ---------------- elements: led through to the first reaction ----------------
+  // what each reaction does, in a line (element.js has the whole of it)
+  const RX = { boil: '炎と水　ダメージが上がる', thaw: '炎と氷　ダメージが上がる', freeze: '水と氷　敵が凍る', shatter: '凍った敵を割って大ダメージ', blast: '炎と雷　周りも巻き込む爆発', leak: '水と雷　近くの敵にも流れる', brittle: '氷と雷　被ダメージが増える', swirl: '残った属性を周りへ広げる', crystal: '拾うとシールドになる結晶' };
+  // what you can lay an element with now: [the element, the keys, the part of the HUD that is it]
+  const sources = () => {
+    const E = G.Elem, p = P(), out = []; const add = (el, keys, at) => { if (el) out.push([el, keys, at]); };
+    (p.weapons || []).forEach((w, i) => { if (!w) return; const now = !p.meleeMode && w === p.weapon; add(E.wEl(w), now ? ['mouse:l'] : ['w' + (i + 1), '>', 'mouse:l'], now ? () => pc($('weapon-info'), null) : armAt(i + 1)); });
+    if (p.melee) add(E.wEl(p.melee), p.meleeMode ? ['mouse:l'] : ['w3', '>', 'mouse:l'], p.meleeMode ? () => pc($('weapon-info'), null) : armAt(3));
+    (p.skills || []).forEach((s, i) => { if (s && !(s.cd > 0)) add(E.skEl(s.id), ['skill' + (i + 1)], () => G.ui.abEls[i]); });
+    const gr = p.grenadeSel; if (gr && G.abilities.grenHave(gr) > 0) add(E.GREN[gr], ['grenade', '>', 'mouse:l'], () => G.ui.gnEl);
+    return out;
+  };
+  let elemAt = 0, rxAt = 0;
+  // a foe in sight carrying an element, and what of yours answers it: [foe, its element, the source]
+  const rxNow = () => {
+    const E = G.Elem, src = sources(), ans = (e) => { const a = E.auraOf(e); return a ? src.find((x) => E.pair(a, x[0])) : null; };
+    const foe = src.length ? seenFoe((e) => !!ans(e)) : null; return foe ? [foe, E.auraOf(foe), ans(foe)] : null;
+  };
+  function elemTick() {
+    const g = SAVE(), E = G.Elem; if (!notesOn() || !inRun() || g.seen.elem || !E || GM().time < elemAt) return; elemAt = GM().time + 0.25;
+    if (rxN() > fs.rx0) {
+      // the first one: named, with what it did
+      const run = GM().run.rx, id = Object.keys(RX).find((i) => run[i] > 0); g.seen.elem = 1; write(); if (T.now() === 'e_rx') T.ok('e_rx');
+      if (id) { const c = E.CODEX.find((x) => x.id === 'rx_' + id); T.note({ id: 'elem', icon: c ? c.icon : '🌈', title: '反応　' + E.RX[id].name, text: RX[id] }); }
+      return;
+    }
+    if (T.now() || T.stopped() || GM().state !== 'playing' || P().dead) return;
+    const x = rxNow();
+    if (x) {
+      if (GM().time < rxAt || (g.seen.e_rx && !(g.seen.e_rx < 3))) return; // (shown twice and let go: not again)
+      g.seen.e_rx = (g.seen.e_rx | 0) + 1; rxAt = GM().time + 30; const e = x[0], n0 = rxN();
+      say({ id: 'e_rx', keys: x[2][1], el: x[2][2], text: `${E.BY[x[2][0]].name}属性を当てる`, more: `${E.BY[x[1]].name}と${E.BY[x[2][0]].name}で反応`, idle: 0.5, sec: 12, world: () => (e.alive ? bodyOf(e) : null), done: () => rxN() > n0 });
+      return;
+    }
+    // (one of your own arms leaves an element, nothing yet to answer it with)
+    if (!g.seen.e_own && fs.calmT > 1.5) { const s = sources()[0]; if (s && s[0] && room()) { g.seen.e_own = 1; met(); write(); const b = E.BY[s[0]]; T.note({ id: 'e_own', icon: b.icon, title: b.name + '属性', text: '違う属性が重なると反応が起きる' }); } }
+  }
+
+  // ---------------- things met for the first time ----------------
+  // id, when(), icon, title, text (one line; each may be a function); keys: the key beside the words; fight: may come while foes are about
+  const stage = (kind, icon, title, text) => ({ id: 'room_' + kind, when: () => GM().stage === kind && areaT() > 3, icon, title, text });
+  const NOTES = [
+    { id: 'shield', fight: true, when: () => !!seenFoe((e) => e.shield > 0), icon: '🛡️', title: 'シールド', text: '爆発と雷がよく効く' },
+    { id: 'enrage', fight: true, when: () => { const E = GM().enrage; return !!(E && E.on && E.grace > 0 && E.t > 2); }, icon: '😡', title: '激化', text: '時間をかけると敵が強くなる' },
+    stage('shop', '🛒', 'ショップ', '泉でHPを回復　修理台で武器を修理'),
+    stage('forge', '⚒️', '防具工房', '最初のリロールは無料'),
+    stage('alchemy', '⚗️', '練成所', '防具とアイテムを掛け合わせる'),
+    stage('shrine', '⛩️', '祈りの祠', '全回復して強化を1つ選ぶ'),
+    stage('event', '❓', '遭遇', '話しかけて選ぶ　危険もある'),
+    stage('defense', '🔥', '防衛', '守り切った灯火の数だけ加護'),
+    stage('feast', '⏳', '狂宴', '倒すほど時間が延びる'),
+    stage('elite', '👑', '精鋭狩り', '強敵を倒すと上位の加護'),
+    stage('cursed', '☠️', '呪いの闘技場', '敵が強い　加護を2つ選べる'),
+    { id: 'boss', when: () => GM().stage === 'boss' && !GM().areaCleared && areaT() > 3, icon: '👿', title: '守護者の間', text: '道の脇の水盆でHPを回復' },
+    { id: 'tome', when: () => GM().stage === 'boss' && GM().areaCleared, icon: '📜', title: '秘伝の書', text: '拾うと秘伝を1つ選べる' },
+    { id: 'lift', when: () => !!(G.Arrival && G.Arrival.mine()) && areaT() > 2, icon: '⬇️', title: '昇降機の間', text: '出口の帳を抜けると戻れない' },
+    { id: 'boon', when: () => P().buffs && P().buffs.size > 0 && !taught(), icon: '✨', title: '加護', text: 'ランが終わるまで続く強化' },
+    { id: 'haul', when: () => GM().areaCleared && G.Haul && G.Haul.boxes.some((b) => b.mine && b.cont.items.length), icon: '📦', title: '門の箱', text: '持ちきれない分が入る　進むと消える' },
+    { id: 'att', when: () => { const n = (P().attStash || []).length, r = n > fs.att0; fs.att0 = n; return r; }, icon: '🔩', title: 'アタッチメント', text: '銃の枠へドラッグ', keys: ['status'] },
+    { id: 'armwear', when: () => { const w = G.Dur && G.Dur.held(); return !!w && G.weapons.durOf(w) < 0.5; }, icon: '🔧', title: '武器の耐久', text: '0%で威力-50%　ショップで修理' },
+    { id: 'lamp', when: () => GM().area >= 2 && P().hp < P().stats.maxHp * 0.4 && P().revives > 0, icon: '🪔', title: '魂の灯火', text: '倒れてもエリアの入口から再開' },
+    { id: 'save', when: () => GM().area >= 2 && GM().slot && areaT() > 5, icon: '💾', title: '自動保存', text: 'ポーズから中断して後で再開' },
+  ];
+  GD.NOTES = NOTES;
+  const notesOn = () => GD.on() && !SAVE().quiet && !inPrologue();
+  const room = () => fs.met < CFG.perArea && !T.noteNow();
+  const met = () => { fs.met++; };
+  const put = (n) => T.note({ id: n.id, icon: n.icon, title: n.title, text: n.text, keys: n.keys });
+  function noteTick() {
+    if (!notesOn() || !inRun() || GM().state !== 'playing' || P().dead || T.now() || T.stopped()) return;
+    const g = SAVE();
+    for (const n of NOTES) {
+      if (g.seen[n.id]) continue;
+      let hit = false; try { hit = n.when(); } catch (e) { hit = false; }
+      if (!hit || !room() || (!n.fight && fs.calmT < 1.2)) continue;
+      g.seen[n.id] = 1; met(); write(); put(n); return;
+    }
+  }
+  // the hall's: a station the first time it is come near (before its own panel is up), the row at the top right once the goals are done
+  const barUp = () => { const b = G.Lobby && G.Lobby.bar && G.Lobby.bar.el; return !!(b && b.classList.contains('on')); };
+  const by = (id, icon, title, text) => ({ id: 'h_' + id, at: id, icon, title, text });
+  const HALL_NOTES = [
+    by('stele', '🗿', '難易度の碑', '難易度の変更　中断したランの再開'), by('merit', '🏅', '功績の台', 'ランの功績で次の出発を強化'), by('codex', '📖', '図鑑の書見台', '見つけた装備と敵の記録'),
+    by('bell', '🔔', 'フレンドの鐘', 'フレンドを招待　ランに参加'), by('range', '🎯', '試し撃ちの場', '的の種類と強さはレバーで変更'), by('rack', '🗄️', '武器棚', '図鑑の装備を試せる'),
+    { id: 'h_bar', when: () => barUp() && hallT > 6 && SAVE().hall.done.includes('class'), icon: '', title: '台の画面', text: () => pc(`${k('Alt')} 右上のボタンでどこからでも開く`, '右上のボタンでどこからでも開く') },
+  ];
+  GD.HALL_NOTES = HALL_NOTES;
+  function hallNotes() {
+    if (!notesOn() || GM().state !== 'playing' || T.now() || T.stopped() || T.noteNow()) return; const g = SAVE();
+    for (const n of HALL_NOTES) {
+      if (g.seen[n.id]) continue;
+      let hit = false;
+      if (n.at) { const s = G.Lobby.stations.find((x) => x.id === n.at); hit = !!s && near(s.pos, n.at === 'range' ? 5 : 7) && inView(v3b.set(s.pos.x, 1.4, s.pos.z), 0.6); } else hit = n.when();
+      if (hit) { g.seen[n.id] = 1; write(); put(n); return; }
+    }
+  }
+
+  // ---------------- again from the start, and what is on now ----------------
+  // the first run's: everything met is new again, the controls shown too
+  GD.hints = function () { const g = SAVE(); g.seen = {}; g.quiet = false; g.fight = false; g.again = true; G.save.data.settings.askTutorial = true; write(); fs = null; };
+  GD.restart = function () { GD.hints(); const g = SAVE(); g.hall = { done: [], end: false }; write(); cur = -1; st = null; endTour(); unsay(); };
+  // the phone's practice again
+  GD.practice = function () { if (cur >= 0) stopHall(); const g = SAVE(); g.hall.end = true; g.touch = { done: [], end: false }; G.save.data.settings.askTutorial = true; write(); };
+  GD.state = () => ({ step: cur >= 0 ? Q[cur].id : null, idx: cur, n: Q.length, s: st, done: book().done.slice(), end: !!book().end, up: T.now(), stop: T.stopped() ? T.stopId() : null, note: T.noteNow(), fight: !SAVE().fight, tour: tour ? { i: tour.i, n: TOUR.length, free: !!tour.free } : null, met: fs ? fs.met : 0 });
+  GD.notes = () => ({ now: T.noteNow(), seen: Object.keys(SAVE().seen) });
+
+  // ---------------- the door: shut to those who would join while the first steps are taken alone (the shared game asks) ----------------
   GD.busy = function () {
     if (!G.save || !P() || !GM() || !GD.on()) return false;
+    if (inPrologue()) return true;
     if (G.Lobby && G.Lobby.active) return !SAVE().hall.end;
-    return fightOn();
+    return fightOn() && GM().area === 1;
   };
-  // (with others in the game already the guide is hidden and waits: the door stays open to more)
-  GD.closed = () => CFG.soloOnly && !soft() && alone() && GD.busy();
+  GD.closed = () => CFG.soloOnly && alone() && (inPrologue() || (!soft() && GD.busy()));
 
   // ---------------- each frame of play (game.js update) ----------------
   let wasHall = null, hidden = false;
   GD.tick = function (dt) {
     try {
-      if (!G.save || !P() || !GM()) return;
+      if (!G.save || !P() || !GM() || inPrologue()) return;
       // (others in the game: nothing of the guide shows - what is done stays kept, and goes on alone)
-      // (also a card put up while shared - the 手引き station's restart in a shared hall: taken down again)
-      if (!alone()) { if (!hidden || C().showing()) { hidden = true; GD.clear(); } return; }
-      hidden = false;
+      if (!alone()) { if (!hidden || T.up()) { hidden = true; GD.clear(); } return; }
+      hidden = false; mineTick(dt);
       const inHall = !!(G.Lobby && G.Lobby.active);
-      // (from the hall to a run and back: what was waiting is about the other place)
-      if (inHall !== wasHall) { wasHall = inHall; notes.length = 0; noteNow = null; C().note(''); hallT = 0; hintNow = null; if (hold) endHold(); }
-      if (hold && !hold.stop) softTick(dt);
-      // (the guide switched off: that the phone's buttons are new is said once, and where to try them)
-      if (inHall && !GD.on() && touchDue() && !SAVE().touch.told && hallT > 2 && GM().state === 'playing') { SAVE().touch.told = true; write(); G.ui.toast('スマホの操作を変更　手引きの台で練習できる', 'good'); }
-      if (inHall) { hallT += dt; hallTick(dt); noteTick(dt, true); return; }
-      if (cur >= 0) stopHall();
-      fightTick(dt);
-      noteTick(dt, false);
-      if (!hintNow && !hold && cur < 0 && !noteNow && C().showing() && C().kind() !== 'note') C().show(null);
+      // (from the hall to a run and back: what was up is about the other place)
+      if (inHall !== wasHall) { wasHall = inHall; hallT = 0; if (cur >= 0) stopHall(); unsay(); T.noteHide(); fs = null; }
+      if (inHall) {
+        hallT += dt;
+        // (the guide switched off: that the phone's buttons are new is said once, and where to try them)
+        if (!GD.on() && touchDue() && !SAVE().touch.told && hallT > 2 && GM().state === 'playing') { SAVE().touch.told = true; write(); G.ui.toast('スマホの操作を変更　手引きの台で練習できる', 'good'); }
+        hallTick(dt); hallNotes(); return;
+      }
+      if (!inRun()) return;
+      if (!fs || fs.run !== GM().run) fs = fsNew();
+      fightTrack(dt); fightTick(); elemTick(); noteTick(); nudgeTick();
     } catch (e) { console.warn('guide', e); }
   };
-  // what to hide when the game is not being played (title, a run's end): the card follows the hall, the notes the run
-  GD.clear = function () {
-    notes.length = 0; noteNow = null; hintNow = null;
-    if (hold) { const h = hold; hold = null; C().spotlight(null); if (h.stop && GM()) GM()._guideHold = false; }
-    endTour();
-    if (cur >= 0) stopHall();
-    C().note(''); C().timer(null); C().show(null); C().mark(null);
-  };
-  // a card shown as it would be, for a test or a picture: a hint, a stop's pages (time not stopped unless stop), a note, a hall goal
-  GD.preview = function (id, stop) {
-    const f = FIGHT.find((q) => q.id === id);
-    if (f && f.pages) {
-      if (stop && f.id === 'f_foe' && !seenFoe()) return false; // (no foe clearly in view: no stop on one)
-      if (hold) endHold(); startHold(stop ? f.kind : 'none', f.pages(), null, null); return true;
-    }
-    if (f) { if (!fs) fs = fsNew(); hintNow = { id, it: Object.assign({}, f, { done: () => false }), t: 0, max: 60, preview: true }; return true; }
-    if (id === 'hud') { if (hold) endHold(); startHold(stop ? 'hud' : 'none', HUD_PAGES(), null, null); return true; }
-    const n = NOTES.concat(HALL_NOTES).find((q) => q.id === id);
-    if (n) { noteNow = { id, t: n.text(), at: GM().time }; noteT = 60; C().note(noteNow.t, false); return true; }
+  // (game.js calls it where the world stands: G.Prompt keeps its own time there)
+  GD.heldTick = function () {};
+  // what to hide when the game is not being played (title, a run's end)
+  GD.clear = function () { endTour(); if (cur >= 0) stopHall(); mine = null; T.clear(); C.mark(null); };
+  // one of them shown as it would be, for a test or a picture
+  GD.preview = function (id) {
+    if (!fs) fs = fsNew();
+    const f = FIGHT.find((x) => x.id === id), n = NOTES.concat(HALL_NOTES).find((x) => x.id === id);
+    if (f) { const o = Object.assign({ id }, f.show()); if (f.stop) T.stop(o); else say(Object.assign(o, { sec: 600, done: null })); return true; }
+    if (NUDGE[id]) { say(Object.assign({ id: 'n_' + id, sec: 600 }, NUDGE[id].show())); return true; }
+    if (n) { T.noteHide(); put(Object.assign({}, n)); return true; }
     return false;
   };
 
-  // a throw counted for the goal (abilities.js A.releaseGrenade); a foe's warning circle on the floor (fx.js FX.telegraph)
+  // a throw counted for the practice (abilities.js A.releaseGrenade), one put away (grenhold.js); a foe's warning circle on the floor (fx.js)
   const wrap = () => {
     const A = G.abilities;
     if (A && A.releaseGrenade && !A.releaseGrenade._gd) { const r0 = A.releaseGrenade; A.releaseGrenade = function () { if (st) st.thrown = true; return r0.apply(this, arguments); }; A.releaseGrenade._gd = 1; }
@@ -779,62 +486,71 @@
   window.addEventListener('load', wrap);
   setTimeout(wrap, 0);
 
-  // ---------------- the 手引き station (lobby.js): again from the start, or a page of what each thing does ----------------
+  // ---------------- the 手引き station (lobby.js) and the pause's 操作: what each control does ----------------
+  const WASD = () => ['forward', 'left', 'back', 'right'].map((b) => G.K(b)).join('');
+  // rows: a control each - id: the move that shows it (js/moves.js), t its name, k its keys (G.Prompt.keys), hold: held down, gest: what the
+  // finger does (a phone), n a word more; h: a heading between them. lines: what is good to know, in words
   const LIST = [
-    { name: '動く', lines: () => [pc(`${k('マウス')} 見回す　${k(WASD())} 移動`, '画面の右側をドラッグで見回す　左のスティックで移動'), G.save.data.settings.autoSprint ? `${K('sprint')} 押している間は歩く` : `${K('sprint')} スプリント　止まる・撃つ・構えると解除`, `${K('jump')} ジャンプ　段差の前で押し続けてよじ登る`, `${K('crouch')} しゃがみ　スプリント中でスライディング`, `${K('grapple')} グラップル　長押しで壁や天井に掛けて巻き取る`, `グラップル中に ${K('jump')} 大ジャンプ`, `高い空中で ${K('crouch')} パイルドライバー　高所からほど強い`, ...(phone() ? ['景色を2回タップでピン'] : [])] },
-    { name: '撃つ', lines: () => [`${CLICK()} 撃つ`, `${RCLICK()} ${pc('押し続けて構える', '構える・解除')}`, `${K('reload')} リロード　空になると自動`, '頭に当てると大ダメージ', pc(`${K('w1')} ${K('w2')} ${C().mouse('w')} 銃の切り替え`, `${K('gun')} タップで持ち替え　横へはじいて前後の武器`)] },
-    { name: '近接武器', lines: () => [`${pc(K('w3'), K('gun'))} 近接武器に切り替え`, `${CLICK()} 連撃　${RCLICK()} 重撃`, `${K('reload')} 押し続けて防御　正面からの被ダメージを軽減`, '軽い近接武器ほど移動が速い'] },
-    { name: '武器の耐久', lines: () => ['武器の名前の下の線が残りの耐久　数値はインベントリに表示', '敵を倒すと減る　強敵と守護者は大きく減る', '0%で破損して威力-50%', 'ショップの修理台で修理・レアリティを1段上げる', 'リペアキット・ガンオイル・祈りの祠でも回復'] },
-    { name: 'スキルとアルティメット', lines: () => [...(phone() ? [`${firstK()} スキルのボタンを左・下・右へはじく　真ん中はタップ`, `${K('skill1')} 上へはじいてアルティメット`, '押し続けるとためる・場所を狙う　離すと発動', `${C().btn('off')} 運んで離すと解除`]
-      : [`${G.input.skillKeys().map(k).join(' ')} スキル`, `${K('skill1')} アルティメット`, 'ためるスキルは押し続けて離す', G.save.data.settings.castRelease ? '場所を狙うスキルは押し続けて狙い、離すと発動' : `場所を狙うスキルは ${CLICK()} で発動`, `${RCLICK()} ためる・狙う間に押して解除`]), 'スキルは商人・遭遇・試練の祠・敵が落とす刻石で入手'] },
-    { name: '投擲物と消耗品', lines: () => [...(phone() ? [`${K('grenade')} 押し続けて狙う　離すと投げる`, `${K('grenade')} タップで構える → ${CLICK()} 投げる・${RCLICK()} 下投げ`, `${K('grenade')} 上へはじいて次の種類　そのまま止めると一覧`] : [`${K('grenade')} 投擲物を構える → ${CLICK()} 投げる・${RCLICK()} 下投げ`]), `${K('flask')} 薬瓶を飲む（${G.Flask ? G.Flask.max() : 0}回）　守護者を倒すと補充`, `${K('flask')} 長押しで薬瓶・救急キット・酒を選択`, `救急キットの所持は${G.Medkit ? G.Medkit.MAX : 3}個まで`, pc(`救急キット：インベントリで ${k('外へドラッグ')}・${k('右クリック長押し')} 足元に1個落とす。誰でも拾える`, '救急キット：インベントリで外へドラッグ・長押し→「1個落とす」 足元に1個落とす。誰でも拾える'), `${K('item1')} 消耗品を使う`, `${pc(K('grenade') + ' ', '')}${K('item1')} 長押しで種類を選択`, '自分の爆発でも吹き飛ばされる'] },
+    { name: '移動', rows: () => { const S = G.save.data.settings, auto = S.autoSprint; return [
+      { id: 'look', t: '見回す', k: ['mouse:move'], n: pc('', '右側をドラッグ') }, { id: 'walk', t: '移動', k: ['wasd'], n: pc('', '左側をドラッグ') },
+      auto ? { id: 'walk', t: '歩く', k: [pc('sprint', 'wasd')], n: pc('押している間', 'いっぱいに倒す') } : { id: 'run', t: 'スプリント', k: [pc('sprint', 'wasd')], n: pc(S.sprintTap === false ? '押している間' : '止まる・撃つ・構えると解除', 'いっぱいに倒す') },
+      { id: 'jump', t: 'ジャンプ', k: ['jump'] }, { id: 'climb', t: 'よじ登る', k: ['jump'], hold: true, n: '段差の前で' },
+      { id: 'crouch', t: 'しゃがみ', k: ['crouch'] }, { id: 'slide', t: 'スライディング', k: phone() || auto ? ['crouch'] : ['sprint', '+', 'crouch'], n: 'スプリント中に' },
+      { id: 'grapple', t: 'グラップル', k: ['grapple'], hold: true, n: '壁や天井に掛けて巻き取る' }, { id: 'grapple', t: '大ジャンプ', k: ['jump'], n: 'グラップル中に' }, { id: 'pile', t: 'パイルドライバー', k: ['crouch'], n: '高い空中で　高所からほど強い' }]; }, lines: () => [] },
+    { name: '戦闘', rows: () => [
+      { id: 'shoot', t: '撃つ', k: ['mouse:l'], n: '頭は大ダメージ' }, { id: 'ads', t: pc('構える', '構える・解除'), k: ['mouse:r'], hold: pc(true, false) }, { id: 'reload', t: 'リロード', k: ['reload'], n: '空になると自動' },
+      phone() ? { id: 'swap', t: '武器の切り替え', k: ['gun'], n: 'タップか左右へはじく' } : { id: 'swap', t: '銃の切り替え', k: ['w1', 'w2', '/', 'mouse:w'] },
+      { h: '近接武器' }, ...(phone() ? [] : [{ id: 'swap', t: '近接武器に切り替え', k: ['w3'] }]), { id: 'melee', t: '連撃', k: ['mouse:l'] }, { id: 'heavy', t: '重撃', k: ['mouse:r'] }, { id: 'guard', t: '防御', k: ['reload'], hold: true, n: '正面からの被ダメージを軽減' }], lines: () => ['軽い近接武器ほど移動が速い'] },
+    { name: 'スキル', rows: () => (phone() ? [
+      { id: 'skill', t: 'スキル', k: [firstS()], n: '左・下・右へはじく' }, { id: 'skill', t: 'スキル4', k: ['skill5'], n: '持っていなければ最初のスキル' }, { id: 'ult', t: 'アルティメット', k: ['skill1'], n: '上へはじく' },
+      { id: 'skill', t: 'ためる・場所を狙う', k: [firstS()], hold: true, n: '指を動かして狙い、離すと発動' }, { id: 'rest', t: '解除', k: ['off'], n: '運んで離す' }]
+      : [{ id: 'skill', t: 'スキル', k: G.input.skillKeys().map((x, i) => 'skill' + (i + 2)).filter((x) => G.BIND[x]) }, { id: 'ult', t: 'アルティメット', k: ['skill1'] }, { id: 'skill', t: 'ためるスキル', k: [firstS()], hold: true, n: '離すと発動' },
+        G.save.data.settings.castRelease ? { id: 'skill', t: '場所を狙うスキル', k: [firstS()], hold: true, n: '離すと発動' } : { id: 'skill', t: '場所を狙うスキル', k: [firstS(), '>', 'mouse:l'] }, { id: 'rest', t: '解除', k: ['mouse:r'], n: 'ためる・狙う間に' }]), lines: () => ['スキルは商人・遭遇・試練の祠・敵が落とす刻石で入手'] },
+    { name: '道具', rows: () => [...(phone() ? [{ id: 'grenade', t: '投げる', k: ['grenade'], hold: true, n: '狙って離す' }, { id: 'grenade', t: '構えて投げる', k: ['grenade', '>', 'mouse:l'], n: '構えのボタンで下投げ' }, { id: 'rest', t: '次の種類', k: ['grenade'], gest: 'up', n: '上へはじく　止めると一覧' }]
+      : [{ id: 'grenade', t: '投げる', k: ['grenade', '>', 'mouse:l'] }, { id: 'grenade', t: '下投げ', k: ['grenade', '>', 'mouse:r'] }, { id: 'rest', t: '投擲物の一覧', k: ['grenade'], hold: true }, ...((G.BIND.cycleGrenade || []).some(Boolean) ? [{ id: 'rest', t: '次の投擲物', k: ['cycleGrenade'] }] : [])]),
+      { id: 'flask', t: '薬瓶を飲む', k: ['flask'], n: '守護者を倒すと補充' }, { id: 'rest', t: '薬瓶・救急キット・酒の一覧', k: ['flask'], hold: true }, { id: 'flask', t: '消耗品', k: ['item1'] }, { id: 'rest', t: '消耗品の一覧', k: ['item1'], hold: true }],
+      lines: () => [`救急キットの所持は${G.Medkit ? G.Medkit.MAX : 3}個まで`, pc(`救急キット：インベントリで ${k('外へドラッグ')}・${k('右クリック長押し')} 足元に1個落とす。誰でも拾える`, '救急キット：インベントリで外へドラッグ・長押し→「1個落とす」 足元に1個落とす。誰でも拾える'), '自分の爆発でも吹き飛ばされる'] },
+    { name: '探索と合図', rows: () => [{ id: 'use', t: '開ける・拾う', k: ['interact'], n: pc('もう一度押すと全部取る', '対象をタップ') }, { id: 'rest', t: 'インベントリ', k: ['status'] }, ...(phone() ? [{ id: 'ping', t: 'ピン', k: [], n: '景色を2回タップ' }] : [{ id: 'ping', t: 'ピン', k: ['ping'], n: '見ている場所に' }, { id: 'inspect', t: '武器を眺める', k: ['inspect'] }, { id: 'rest', t: 'チャット', k: ['Enter'] }, { id: 'rest', t: 'カーソルを出す', k: ['Alt'], hold: true }]), { id: 'rest', t: 'ポーズ', k: pc(['Esc', '/', 'I'], ['pause']) }], lines: () => [] },
     { name: 'インベントリ', lines: () => [`${K('status')} インベントリを開く・閉じる`, pc(`ドラッグで移動　${k('R')} 回転　${k('右クリック')} メニュー　${k('ダブルクリック')} 使用・装備`, 'ドラッグで移動　長押しでメニュー　ダブルタップで使用・装備'), '枠の外へドラッグで捨てる　⇅ 整理で並べ替える', 'ドロップは自動で入手。あふれた分は門の箱へ', 'アタッチメントは銃の枠へドラッグして装着', '開いている間も時間は進む', '防具は同じ素材を2部位・4部位そろえるとセット効果'] },
+    { name: '武器の耐久', lines: () => ['武器の名前の下の線が残りの耐久　数値はインベントリに表示', '敵を倒すと減る　強敵と守護者は大きく減る', '0%で破損して威力-50%', 'ショップの修理台で修理・レアリティを1段上げる', 'リペアキット・ガンオイル・祈りの祠でも回復'] },
     { name: '属性', lines: () => ['炎・水・氷・雷は当たった敵に8秒残る', '残った属性に別の属性を当てると反応が起きて両方消える', '風と地は残らない', '風は残った属性を周りへ広げる', '地は残った属性を結晶にする', '種類と効き目は図鑑の「属性反応」'] },
-    { name: 'エリアの流れ', lines: () => ['昇降機の間では敵に見つからず攻撃もできない', '出口の帳を抜けると戻れない', `${pc('左上', '上')}の目標を達成すると加護を1つ選択して奥の門が開く`, '門の上の札が行き先。くぐると戻れない', '守護者は形態が変わる間ダメージ無効　HPは形態の境目で止まる', '加護はラン中ずっと続く強化', '数エリアごとに守護者。その手前は必ずショップ', 'ハード以上は時間をかけると敵が激化する', '倒れると魂の灯火を1つ使ってエリアの入口から再開', `進行は自動保存。${pc(k('Esc'), C().btn('pause'))} から中断できる`] },
+    { name: 'エリアの流れ', lines: () => ['昇降機の間では敵に見つからず攻撃もできない', '出口の帳を抜けると戻れない', `${pc('左上', '上')}の目標を達成すると加護を1つ選択して奥の門が開く`, '門の上の札が行き先。くぐると戻れない', '守護者は形態が変わる間ダメージ無効　HPは形態の境目で止まる', '加護はラン中ずっと続く強化', '数エリアごとに守護者。その手前は必ずショップ', 'ハード以上は時間をかけると敵が激化する', '倒れると魂の灯火を1つ使ってエリアの入口から再開', `進行は自動保存。${pc(k('Esc'), C.btn('pause'))} から中断できる`] },
     { name: '降下口', lines: () => ['難易度の碑：難易度の選択・中断したランの再開', 'クラス選びの台：クラスと初期装備を変更', '降下時に弾薬・耐久・所持数を全回復', '防具のエンチャントはランから戻るたびに変わる', '功績の台：ランで得た功績で次の出発を強化', 'フレンドの鐘：フレンドを招待・フレンドのランに参加', pc(`${k('Alt')}＋右上のボタン・${k('Alt')}＋数字 台の画面を開く`, '右上のボタンで台の画面を開く'), '昇降機に2秒乗ると降下'] },
   ];
   GD.LIST = LIST;
-  // the station's screens, in the hall's manner (js/hallui.js): the heading with its drawing, plain cards, one button that leaves at the
-  // foot (閉じる back to play, 戻る back to the screen before; Esc presses it)
+  // the prologue again, where there is one
+  GD.canReplay = () => { const p = PRO(); return !!(p && p.start) && alone(); };
+  GD.replay = () => { G.sfx.ui('select'); PRO().start({ again: true }); };
+  // a phone's station, in the hall's manner (js/hallui.js): the heading with its drawing, plain cards, one button that leaves at the foot
+  // (閉じる back to play, 戻る back to the screen before; Esc presses it)
   const HU = () => G.HallUI;
-  const sheet = (title, lead, body, back) => {
+  const sheet = (title, body, back) => {
     const H = HU();
-    const s = G.ui.screen(`<div class="panel mt-wrap hs-wrap gd-scr">${H.title('guide', title)}${lead ? `<div class="hs-lead">${lead}</div>` : ''}${body}
+    const s = G.ui.screen(`<div class="panel mt-wrap hs-wrap gd-scr">${H.title('guide', title)}${body}
       <div class="mt-foot"><span class="hs-sp"></span><button class="btn" id="hs-back" data-esc>↩ ${H.leaveWord(back)}</button></div></div>`, 'dim mt-screen');
     s.querySelector('#hs-back').onclick = () => { G.sfx.ui('back'); back(); };
     return s;
   };
-  const opt = (a, b, sm) => `<button class="hs-opt${sm ? '' : ' one'}" data-a="${a}"><b>${b}</b>${sm ? `<small>${sm}</small>` : ''}</button>`;
+  const opt = (a, b) => `<button class="hs-opt one" data-a="${a}"><b>${b}</b></button>`;
   GD.menu = function (close) {
     if (G.NuSys) return void G.NuSys.open('help', close, true); // (the PC's own: js/nuisys.js)
-    const going = GD.hallActive();
-    const body = `<div class="hs-opts${going ? '' : ' gd-two'}">${opt('restart', '案内を最初から受ける', '')}${phone() ? opt('touch', '指の操作の練習', '') : ''}${opt('list', '操作の一覧', '')}${going ? opt('quit', '案内をやめる', 'この台で受け直せる') : ''}</div>`;
-    const s = sheet('手引き', '', body, close);
-    s.querySelector('[data-a=restart]').onclick = () => { G.sfx.ui('select'); GD.restart(); close(); G.ui.toast(alone() ? '案内を最初から始めた' : '案内は1人の時に始まる', 'good'); };
-    s.querySelector('[data-a=list]').onclick = () => { G.sfx.ui('click'); listMenu(close); };
-    const t = s.querySelector('[data-a=touch]'); if (t) t.onclick = () => { G.sfx.ui('select'); GD.practice(); close(); if (!alone()) G.ui.toast('練習は1人の時に始まる', 'good'); };
-    const q = s.querySelector('[data-a=quit]'); if (q) q.onclick = () => { G.sfx.ui('click'); GD.quit(); close(); };
+    const s = sheet('手引き', `<div class="hs-opts gd-two">${GD.canReplay() ? opt('pro', '序章をもう一度') : ''}${opt('list', '操作の一覧')}${opt('touch', '指の操作の練習')}${opt('hints', '最初のランのヒントを最初から')}</div>`, close);
+    const on = (a, f) => { const b = s.querySelector(`[data-a=${a}]`); if (b) b.onclick = f; };
+    on('pro', () => { G.ui.clearScreen(); GD.replay(); });
+    on('list', () => { G.sfx.ui('click'); listMenu(() => GD.menu(close)); });
+    on('touch', () => { G.sfx.ui('select'); GD.practice(); close(); if (!alone()) G.ui.toast('練習は1人の時に始まる', 'good'); });
+    on('hints', () => { G.sfx.ui('select'); GD.hints(); close(); G.ui.toast('次のランからヒントを出す', 'good'); });
   };
-  function listMenu(close) {
-    const body = `<div class="hs-opts">${LIST.map((it, i) => opt('i' + i, it.name, '')).join('')}</div>`;
-    const s = sheet('操作の一覧', '', body, () => GD.menu(close));
-    LIST.forEach((it, i) => { s.querySelector(`[data-a=i${i}]`).onclick = () => { G.sfx.ui('click'); page(it, close); }; });
+  // the phone's 操作: the kinds along the top, the controls at the left, and at the right the finger does the one that is chosen
+  let opTab = 0, opRow = 0;
+  function listMenu(back) {
+    const rowsOf = () => (LIST[opTab].rows ? LIST[opTab].rows() : []), first = () => Math.max(0, rowsOf().findIndex((r) => !r.h)); opTab = 0; opRow = first();
+    const rowsHTML = () => { const l = rowsOf(), w = LIST[opTab].lines(); return `${l.map((r, i) => (r.h ? `<div class="mt-sec">${r.h}</div>` : `<button class="gd-op${i === opRow ? ' on' : ''}" data-op="${i}"><b>${r.t}</b>${r.n ? `<small>${r.n}</small>` : ''}<span class="gd-ok">${r.hold ? '<em>長押し</em>' : ''}${G.Prompt.keys(r.k)}</span></button>`)).join('')}${w.length ? `<ul class="gd-list">${w.map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}`; };
+    const s = sheet('操作', `<div class="gd-tabs">${LIST.map((it, i) => `<button data-tab="${i}" class="${i === opTab ? 'on' : ''}">${it.name}</button>`).join('')}</div><div class="gd-ops"><div class="gd-rows">${rowsHTML()}</div><div class="gd-demo"></div></div>`, back);
+    const rs = s.querySelector('.gd-rows'), dm = s.querySelector('.gd-demo'), put = () => { const r = rowsOf()[opRow]; dm.classList.toggle('none', !r); G.ui.put(dm, r ? G.Prompt.demo(r) : ''); };
+    s.querySelector('.gd-tabs').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (!b || +b.dataset.tab === opTab) return; opTab = +b.dataset.tab; opRow = first(); G.sfx.ui('click'); for (const x of s.querySelectorAll('[data-tab]')) x.classList.toggle('on', x === b); G.ui.put(rs, rowsHTML()); put(); };
+    rs.onclick = (e) => { const b = e.target.closest('[data-op]'); if (!b || +b.dataset.op === opRow) return; opRow = +b.dataset.op; G.sfx.ui('click'); for (const x of rs.querySelectorAll('.gd-op')) x.classList.toggle('on', x === b); put(); };
+    put();
   }
-  function page(it, close) {
-    const body = `<div class="mt-sec">${it.name}</div><ul class="gd-list">${it.lines().map((x) => `<li>${x}</li>`).join('')}</ul>`;
-    sheet('操作の一覧', '', body, () => listMenu(close));
-  }
-  // the station's list in its own style (the old card's style went with it)
-  { const s = document.createElement('style'); s.textContent = `
-  .gd-scr .hs-opts.gd-two{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .gd-scr .gd-list{margin:4px 0 0;padding-left:20px;line-height:1.85;font-size:14px;color:#e6dac0}
-  .gd-scr .gd-list kbd{font:600 12px/1 var(--display,sans-serif);padding:2px 6px 1px;border-radius:2px;color:#f0dcae;background:rgba(30,25,19,.95);box-shadow:inset 0 0 0 1px rgba(201,164,92,.55)}
-  .gd-scr .gd-list .gd-ms{display:inline-block;width:12px;height:19px;vertical-align:middle}
-  .gd-scr .gd-list .gd-ms svg{width:100%;height:100%;fill:none;stroke:#e6cf9c;stroke-width:1.4}
-  .gd-scr .gd-list .gd-ms svg .on{fill:#e6b860;stroke:none}
-  .gd-scr .gd-list .gd-bt{width:24px;height:24px;font-size:13px}
-  #interact-panel .ip-icon > .gd-ic{display:grid;place-items:center;width:100%;height:100%;color:#dcc690}
-  #interact-panel .ip-icon > .gd-ic svg{width:58%;height:58%;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;overflow:visible;filter:drop-shadow(0 1px 1px rgba(0,0,0,.9))}
-  #interact-panel .ip-icon > .gd-ic svg .f{fill:currentColor;stroke:none}
-  `; document.head.appendChild(s); }
+  GD.controls = listMenu;   // (the pause's: mobile.js)
 })();

@@ -33,7 +33,7 @@ const PORT = +process.env.COOP_PORT || 9995;
     await p.eval("document.getElementById('t-enter').click(); 1"); await sleep(500);
     const e1 = await J("return { act: G.Lobby.active, same: G.world === window.__w0, stage: G.game.stage, area: G.game.area, slot: G.game.slot, hud: document.body.classList.contains('in-lobby'), ask: document.querySelectorAll('#screens > *').length > 0, guide: G.Guide && G.Guide.state().step, runs: G.save.data.records.runs || 0, used: G.game.slotsUsed() };");
     check(e1.act && e1.same && e1.stage === 'lobby' && e1.area === 0 && e1.slot === null && e1.hud, 'in at once: the same world (nothing loaded), area 0, no record slot, coins and clock off the HUD ' + JSON.stringify(e1));
-    check(!e1.ask && e1.guide === 'look', 'the first time in, nothing is asked: the guide\'s first goal is up ' + JSON.stringify([e1.ask, e1.guide]));
+    check(!e1.ask && e1.guide === 'class', 'the first time in, nothing is asked: the guide\'s first goal is up ' + JSON.stringify([e1.ask, e1.guide]));
     await p.eval('play()'); await sleep(200);
     await p.eval("G.ui.clearScreen(); G.game.toTitle(); G.Lobby.enter(); 1"); await sleep(400);
     const e2 = await J("return { act: G.Lobby.active, ask: document.querySelectorAll('#screens > *').length > 0, runs: G.save.data.records.runs || 0, used: G.game.slotsUsed(), saved: !!G.game.loadRun(1) };");
@@ -88,7 +88,7 @@ const PORT = +process.env.COOP_PORT || 9995;
       ['stele', '#screens .nd [data-d]', /難易度の碑[\s\S]*ノーマル[\s\S]*続きから[\s\S]*スロット1/],
       ['armory', '.nc-list .nu-row', /クラスの選択[\s\S]*クラスの強化[\s\S]*決定/],
       ['codex', '.nx-tab[data-t="rec"].on', /図鑑[\s\S]*挑戦回数/, "document.querySelector('.nx-tab[data-t=\"rec\"]').click(); 1"],
-      ['training', '#screens .nz-tp', /手引き[\s\S]*動く[\s\S]*最初から/],
+      ['training', '#screens .nz-tp', /手引き[\s\S]*移動[\s\S]*最初から/],
       ['bell', '#screens #fr-body', /フレンド[\s\S]*コード[\s\S]*参加の受け付け/],
     ];
     for (const [id, sel, re, then] of os) { const r = await open(id, sel, re, then); check(r.ok, `${S[id].name}: its screen opens, and goes back to the hall ` + (r.ok ? '' : JSON.stringify(r).slice(0, 500))); }

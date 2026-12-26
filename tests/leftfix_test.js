@@ -106,19 +106,18 @@ const WAYS = [
 
     async guide() {
       const p = await open('?pc=1', 'window.ABYSS_GUIDE_SOFT = 0;');
-      await p.eval(`window.ABYSS_GUIDE_SOFT = 0; G.save.data.settings.askTutorial = true; G.save.data.settings.lobbyAsked = true; for (let i = 1; i <= G.game.SLOTS; i++) G.game.clearRun(i);
-        G.save.data.guide = { hall: { done: ['look', 'move', 'class'], end: false }, seen: {}, quiet: true, fight: true }; G.save.write(); G.Lobby.enter({ noAsk: true }); play(); 1`);
-      await inHall(p); await p.eval('G.game._guideHold || play(); 1'); // (its first page may be up already: time stands then)
-      check(await holds(p, "(() => { const h = G.Guide.state().hold; return !!h && h.id === 'hud' && h.stop; })()", 20000), 'the screen\'s parts: time stands, its first page up');
-      await p.eval('G.Guide.next(); G.Guide.next(); 1'); await p.frames(2);
-      const g1 = await J(p, "return { h: G.Guide.state().hold, t: document.getElementById('guide').textContent };");
+      await p.eval(`window.ABYSS_GUIDE_SOFT = 0; for (let i = 1; i <= G.game.SLOTS; i++) G.game.clearRun(i); G.save.data.guide = { hall: { done: [], end: true }, seen: {}, quiet: true, fight: true }; G.save.write(); G.Lobby.enter({ noAsk: true }); play(); 1`);
+      await inHall(p); await p.eval('play(); 1'); await p.frames(4);
+      await p.eval("G.Prompt.stop({ id: 'x1', title: '薬瓶', text: 'HPを回復', el: () => G.ui.flEl }); 1");
+      check(await holds(p, "G.Prompt.stopId() === 'x1' && G.game.state === 'modal'", 20000), 'one thing lit: time stands');
+      const g1 = await J(p, "return { t: document.getElementById('tu-stop').textContent };");
       await p.eval("G.ui.settings(() => { G.ui.clearScreen(); G.game.state = 'playing'; }); 1"); await p.frames(6);
-      const g2 = await J(p, "const c = document.getElementById('guide'); return { h: G.Guide.state().hold, on: c.classList.contains('on') };");
-      check(!g2.h && !g2.on, 'another screen over it: the guide steps back ' + JSON.stringify(g2));
+      const g2 = await J(p, "return { h: G.Prompt.stopId(), on: document.getElementById('tu-stop').classList.contains('on'), iris: document.getElementById('guide-iris').classList.contains('on') };");
+      check(!g2.h && !g2.on && !g2.iris, 'another screen over it: it steps back ' + JSON.stringify(g2));
       await p.eval('play(); 1');
-      check(await holds(p, '!!G.Guide.state().hold', 20000), 'that screen closed: the goal is up again');
-      const g3 = await J(p, "return { h: G.Guide.state().hold, t: document.getElementById('guide').textContent };");
-      check(!!g1.h && !!g3.h && g1.h.i === 2 && g3.h.i === 2 && g1.t === g3.t, 'on the page it was at ' + JSON.stringify([g1.h, g3.h]));
+      check(await holds(p, "G.Prompt.stopId() === 'x1'", 20000), 'that screen closed: it is up again');
+      const g3 = await J(p, "return { t: document.getElementById('tu-stop').textContent, st: G.game.state };");
+      check(g1.t === g3.t && g3.st === 'modal', 'the same as it was ' + JSON.stringify([g1, g3]));
       check(!p.errs.length, 'no page error ' + p.errs.slice(0, 3).join(' | ')); await p.close();
     },
 

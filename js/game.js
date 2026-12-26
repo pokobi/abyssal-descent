@@ -2834,6 +2834,7 @@
     if (G.Rooms2.considerBasin) G.Rooms2.considerBasin(consider); // (the healing basin by a guardian's road: rooms2.js)
     if (G.Haul) G.Haul.consider(consider); // (the box of what did not fit in the bag, by the gates: haul.js)
     if (G.SkillStone) G.SkillStone.consider(consider); // (a skill stone on the floor, the stones of a shrine of trial: skillstone.js, shrine.js)
+    if (G.Prologue) G.Prologue.consider(consider); // (the box of the prologue, prologue.js)
     if (G.Lobby) G.Lobby.consider(consider); // (the stations of the hall of descent, lobby.js)
     if (G.Arsenal) G.Arsenal.consider(consider); // (the three plinths of the armoury, arsenal.js)
     if (G.Casino) G.Casino.consider(consider); // (the casino's machines, casino.js)
@@ -3479,7 +3480,7 @@
     // on the floor: they were made and drawn every frame at no opacity - a see-through two-sided material, drawn twice - and are not made now)
     for (const it of w.interactables) {
       if (it.type !== 'chest' || !it.mesh) continue;
-      const want = GM.areaCleared && !it.opened;
+      const want = GM.areaCleared && !it.opened && !w.quiet; // (quiet: the prologue's own chest is come to in its turn)
       if (want && !it.hl) {
         const col = it.tier >= 3 ? 0xd06a40 : it.tier >= 2 ? 0xe0a848 : it.tier ? 0xa8b4c0 : 0xd8c098;   // (old gold leaking from it; its worth in the tint: pale, steel, gold, copper-red)
         const g = new THREE.Group(); g.position.copy(it.pos).setY(it.pos.y - 0.5);
@@ -3698,6 +3699,7 @@
     ['裂け目', (gdt) => { G.Rift.update(gdt); }],
     ['スキルの石', (gdt) => { if (G.SkillStone) G.SkillStone.tick(gdt); }], // (skill stones, foes' skills, the shrine of trial: skillstone.js, foeskill.js, shrine.js)
     ['カジノ', (gdt) => { if (G.Casino) G.Casino.tick(gdt); }], // (the casino's machines and what they owe, casino.js)
+    ['序章', (gdt) => { if (G.Prologue) G.Prologue.tick(gdt); }], // (the first minutes of the game, prologue.js)
     ['拠点', (gdt) => { if (G.Lobby) G.Lobby.tick(gdt); }], // (the hall of descent: its lift and its rules, lobby.js)
     ['案内', (gdt) => { if (G.Guide) G.Guide.tick(gdt); }], // (the guide: the hall's goals, the first run's notes - guide.js)
     ['守護者の登場', (gdt) => { if (GM.stage === 'boss' && GM.bossStartT > 0) { GM.bossStartT -= gdt; if (GM.bossStartT <= 0) G.bosses.startArea(GM.area, G.world); } }],

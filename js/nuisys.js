@@ -1,5 +1,5 @@
 'use strict';
-// The PC's settings, key settings, guide and data reset: one screen with its index at the left (nui.js, css/nui.css; what is only its own:
+// The PC's settings, key settings, controls and data reset: one screen with its index at the left (nui.js, css/nui.css; what is only its own:
 // css/nui_sys.css). What each setting may be and does is as it stands in js/ui.js (UI.settings, UI.keyConfig, UI.resetData) and the
 // guide's lines are js/guide.js's (G.Guide.LIST); a phone draws those files' own screens. The names of the parts (#s-..., #n-..., .kc-btn,
 // #kc-back ...) are the old screens', so whatever asks for them (Esc in game.js, the key wait in input.js, autoq.js, the tests) finds them.
@@ -9,7 +9,7 @@
   const U = G.U, I = G.input, esc = N.esc;
   const SV = () => G.save.data.settings, UI = () => G.ui, click = () => G.sfx.ui('click');
   let scr = null, gen = 0, back = null, page = 'set', wait = null, topic = 0, kind = 'settings', slim = false;
-  const PAGES = [['set', '全般'], ['keys', 'キー'], ['help', '手引き'], ['reset', 'データのリセット']];
+  const PAGES = [['set', '全般'], ['keys', 'キー'], ['help', '操作'], ['reset', 'データのリセット']];
   const EXIT = { set: 's-back', keys: 'kc-back', help: 'h-back', reset: 'rs-back' };
 
   // ---------------- 全般 ----------------
@@ -81,23 +81,30 @@
     }
     const f = document.activeElement; if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || (f && f.type === 'number')) return;
     const d = { KeyQ: -1, KeyE: 1 }[e.code]; if (d && !slim) { e.preventDefault(); e.stopImmediatePropagation(); const l = PAGES.map((p) => p[0]); go(l[(l.indexOf(page) + d + l.length) % l.length]); return; }
-    const v = { ArrowUp: -1, ArrowDown: 1 }[e.code]; if (v && page === 'help') { e.preventDefault(); e.stopImmediatePropagation(); const n = topics().length; pickTopic((topic + v + n) % n); }
+    const v = { ArrowUp: -1, ArrowDown: 1, KeyW: -1, KeyS: 1 }[e.code], w = { ArrowLeft: -1, ArrowRight: 1, KeyA: -1, KeyD: 1 }[e.code]; if (page === 'help' && (v || w)) { e.preventDefault(); e.stopImmediatePropagation(); const n = topics().length; if (w) pickTopic((topic + w + n) % n); else if (rowsOf().length) stepRow(v); }
   }
 
-  // ---------------- 手引き ----------------
-  const topics = () => { const k = (s) => N.key(s); return ((G.Guide && G.Guide.LIST) || []).concat([{ name: '合図とカーソル', lines: () => [`${I.slots('ping').filter(Boolean).map((c) => k(I.codeName(c))).join(' ')} 見ている場所にピン`, `${k('Enter')} チャット`, `${k('Alt')} 押している間はカーソルを出す`, `${k('Esc')} ${k('I')} ポーズ`] }]); };
+  // ---------------- 操作 ----------------
+  // the kinds at the left, a kind's controls with their keys (js/guide.js G.Guide.LIST), and the soldier doing the one under the pointer
+  // (js/moves.js on js/nuiclass.js' stage). What has no key to press is said in lines
+  let row = 0;
+  const topics = () => (G.Guide && G.Guide.LIST) || [], rowsOf = () => { const t = topics()[topic] || topics()[0]; return t.rows ? t.rows() : []; }, first = () => Math.max(0, rowsOf().findIndex((r) => !r.h));
   // (the lines of guide.js: a key first, then what it does, and a second after a wide space)
   const line = (t) => `<li>${t.split('　').map((x) => `<span>${x}</span>`).join('')}</li>`;
-  const topicHTML = () => { const t = topics()[topic] || topics()[0]; return `<h3>${esc(t.name)}</h3><ul>${t.lines().map(line).join('')}</ul>`; };
-  function helpHTML() {
-    const GD = G.Guide, going = GD && GD.hallActive && GD.hallActive();
-    return `<div class="nz-topics">${topics().map((t, i) => `<button class="nz-tp${i === topic ? ' on' : ''}" data-tp="${i}" tabindex="-1">${N.LAMP}${esc(t.name)}</button>`).join('')}</div><div class="nz-lines" id="nz-lines">${topicHTML()}</div><div class="nz-act">${going ? N.btn({ id: 'nz-quit', label: '案内をやめる' }) : ''}${GD && GD.restart ? N.btn({ id: 'nz-again', label: '案内を最初から受ける' }) : ''}</div>`;
+  const opHTML = (r, i) => (r.h ? `<h4>${esc(r.h)}</h4>` : `<button class="nz-op${i === row ? ' on' : ''}" data-op="${i}" tabindex="-1">${N.LAMP}<span class="nz-on">${esc(r.t)}${r.n ? `<small>${esc(r.n)}</small>` : ''}</span><span class="tu nz-ky">${r.hold ? '<em>長押し</em>' : ''}${G.Prompt.keys(r.k)}</span></button>`);
+  const topicHTML = () => { const t = topics()[topic] || topics()[0], l = rowsOf(), w = t.lines(); return l.length ? `<div class="nz-ops">${l.map(opHTML).join('')}${w.length ? `<ul class="nz-also">${w.map(line).join('')}</ul>` : ''}</div>` : `<h3>${esc(t.name)}</h3><ul>${w.map(line).join('')}</ul>`; };
+  const helpHTML = () => `<div class="nz-topics">${topics().map((t, i) => `<button class="nz-tp${i === topic ? ' on' : ''}" data-tp="${i}" tabindex="-1">${N.LAMP}${esc(t.name)}</button>`).join('')}</div><div class="nz-lines${rowsOf().length ? ' ops' : ''}" id="nz-lines">${topicHTML()}</div>`;
+  function figure() {
+    const f = scr.querySelector('#nz-fig'), r = page === 'help' && rowsOf()[row], NC = G.NuClass; if (!f || !NC || !NC.show || !G.Moves) return;
+    f.classList.toggle('on', !!r); if (!r) { f.textContent = ''; return; }
+    if (f.querySelector('canvas')) NC.move(r.id); else NC.show('soldier', f, { move: r.id });
   }
-  function pickTopic(i) { if (i === topic) return; topic = i; click(); for (const b of scr.querySelectorAll('.nz-tp')) b.classList.toggle('on', +b.dataset.tp === i); UI().put(scr.querySelector('#nz-lines'), topicHTML()); }
-  function again() {
-    const GD = G.Guide, hall = !!(G.Lobby && G.Lobby.active); G.sfx.ui('select'); GD.restart(); const now = GD.hallActive();
-    UI().toast(now ? '案内を最初から始めた' : hall ? '案内は1人の時に始まる' : '案内は降下口に戻ると始まる', 'good'); if (slim) leave(); else draw();
-  }
+  function pickTopic(i) { if (i === topic) return; topic = i; row = first(); click(); for (const b of scr.querySelectorAll('.nz-tp')) b.classList.toggle('on', +b.dataset.tp === i); const l = scr.querySelector('#nz-lines'); l.classList.toggle('ops', !!rowsOf().length); UI().put(l, topicHTML()); figure(); }
+  function pickRow(i) { const l = rowsOf(); if (i === row || !l[i] || l[i].h) return; const same = l[i].id === (l[row] || {}).id; row = i; for (const b of scr.querySelectorAll('.nz-op')) b.classList.toggle('on', +b.dataset.op === i); if (!same) figure(); }
+  const stepRow = (v) => { const l = rowsOf(); if (!l.length) return; let i = row; do i = (i + v + l.length) % l.length; while (l[i].h); click(); pickRow(i); };
+  // the prologue again (in the hall, alone); the first run's words from the beginning
+  function again() { G.sfx.ui('select'); G.Guide.hints(); UI().toast('次のランからヒントを出す', 'good'); if (slim) leave(); }
+  function replay() { const b = back; wait = null; window.removeEventListener('keydown', onKey, true); if (b) b(); G.Guide.replay(); }
 
   // ---------------- データのリセット ----------------
   // What goes and what stays is what G.save.reset (js/util.js, js/meta.js) does. OWN: kept beside the progress in the save (guide, armStars,
@@ -117,14 +124,14 @@
   // ---------------- the screen ----------------
   const HTML = { set: setHTML, keys: keysHTML, help: helpHTML, reset: resetHTML };
   function foot() {
-    const q = slim ? [] : [['Q・E', '切り替え']], l = page === 'keys' ? (wait ? [['Esc', '取り消し']] : q.concat([['クリック', '入力'], ['右クリック', '空にする']])) : page === 'help' ? q.concat([['↑・↓', '項目']]) : q;
+    const q = slim ? [] : [['Q・E', '切り替え']], l = page === 'keys' ? (wait ? [['Esc', '取り消し']] : q.concat([['クリック', '入力'], ['右クリック', '空にする']])) : page === 'help' ? q.concat([['A・D', '分類'], ['W・S', '操作']]) : q;
     UI().put(scr.querySelector('#nz-foot'), l.map(([k, w]) => `<span><b>${k}</b>${w}</span>`).join(''));
   }
   // the row under a page: the way out, and the keys' own - asked for once more in its place (the list stays as it is): what stops it stands
   // where the first press was
-  let ask = false;
+  let ask = false; const inHall = () => !!(G.Lobby && G.Lobby.active);
   function outs() {
-    const b = page !== 'keys' ? '' : ask ? `<span class="nz-ask">全てのキーが対象</span>${N.btn({ id: 'kc-yes', label: '初期設定に戻す', cls: 'red' })}${N.btn({ id: 'kc-no', label: 'やめる' })}` : N.btn({ id: 'kc-reset', label: '初期設定に戻す' });
+    const GD = G.Guide, b = page === 'help' ? (GD.hallActive && GD.hallActive() ? N.btn({ id: 'nz-quit', label: '案内をやめる' }) : '') + (GD.canReplay && GD.canReplay() && inHall() ? N.btn({ id: 'nz-pro', label: '序章をもう一度' }) : '') + N.btn({ id: 'nz-again', label: '最初のランのヒントを最初から' }) : page !== 'keys' ? '' : ask ? `<span class="nz-ask">全てのキーが対象</span>${N.btn({ id: 'kc-yes', label: '初期設定に戻す', cls: 'red' })}${N.btn({ id: 'kc-no', label: 'やめる' })}` : N.btn({ id: 'kc-reset', label: '初期設定に戻す' });
     UI().put(scr.querySelector('#nz-out'), b + N.btn({ id: EXIT[page], label: G.HallUI ? G.HallUI.leaveWord(back) : '戻る', key: 'Esc' })); scr.querySelector('#' + EXIT[page]).onclick = () => { click(); leave(); };
   }
   function draw() {
@@ -132,15 +139,15 @@
     for (const b of s.querySelectorAll('.nz-m')) b.classList.toggle('on', b.dataset.p === page);
     const box = s.querySelector('#nz-body'); if (box.dataset.p !== page) { box.dataset.p = page; box.classList.remove('nu-in'); void box.offsetWidth; box.classList.add('nu-in'); box.textContent = ''; } UI().put(box, HTML[page]());
     outs();
-    if (page === 'set') offRows(); foot();
+    if (page === 'set') offRows(); foot(); figure();
   }
   function go(p) { if (p === page) return; page = p; click(); draw(); }
   function leave() { wait = null; I.capturing = false; window.removeEventListener('keydown', onKey, true); const b = back; if (b) b(); }
   // p: which page; only: that page alone, without the index (the guide's own station in the hall)
   Y.open = function (p, b, only) {
-    page = p; back = b; slim = !!only; wait = null; if (p === 'help' && only !== undefined) topic = 0;
-    const s = (scr = UI().screen(N.page({ id: only ? 'sys-one' : 'sys', cls: 'nz' + (only ? ' one' : ''), title: only ? (PAGES.find((x) => x[0] === p) || [])[1] : '設定', veil: 'still',
-      body: `<i class="nz-side"></i>${only ? '' : `<nav class="nz-menu">${PAGES.map(([k, t]) => `<button class="nz-m" data-p="${k}" tabindex="-1">${N.LAMP}${t}</button>`).join('')}</nav>`}<div class="nz-in"><div id="nz-body"></div></div><div class="nu-foot" id="nz-foot"></div><div class="nz-ver">${esc(UI().version ? UI().version() : '')}</div><div class="nz-out" id="nz-out"></div>` }), 'nu-scr dim'));
+    page = p; back = b; slim = !!only; wait = null; if (p === 'help' && only !== undefined) topic = 0; row = first();
+    const s = (scr = UI().screen(N.page({ id: only ? 'sys-one' : 'sys', cls: 'nz' + (only ? ' one' : ''), title: only ? (p === 'help' ? '手引き' : (PAGES.find((x) => x[0] === p) || [])[1]) : '設定', veil: 'still',
+      body: `<i class="nz-side"></i>${only ? '' : `<nav class="nz-menu">${PAGES.map(([k, t]) => `<button class="nz-m" data-p="${k}" tabindex="-1">${N.LAMP}${t}</button>`).join('')}</nav>`}<div class="nz-fig" id="nz-fig"></div><div class="nz-in"><div id="nz-body"></div></div><div class="nu-foot" id="nz-foot"></div><div class="nz-ver">${esc(UI().version ? UI().version() : '')}</div><div class="nz-out" id="nz-out"></div>` }), 'nu-scr dim'));
     gen = s._gen;
     s.onmousedown = (e) => { if (e.target.closest('button')) e.preventDefault(); };
     s.onclick = (e) => {
@@ -151,10 +158,11 @@
       else if (q('#kc-reset')) { click(); ask = true; outs(); }
       else if (q('#kc-no')) { click(); ask = false; outs(); }
       else if (q('#kc-yes')) { G.sfx.ui('select'); SV().keys = {}; wait = null; ask = false; done(); keys(); outs(); }
-      else if ((b1 = q('[data-tp]'))) pickTopic(+b1.dataset.tp); else if (q('#nz-again')) again(); else if (q('#nz-quit')) { click(); G.Guide.quit(); if (slim) leave(); else draw(); }
+      else if ((b1 = q('[data-tp]'))) pickTopic(+b1.dataset.tp); else if ((b1 = q('[data-op]'))) pickRow(+b1.dataset.op); else if (q('#nz-again')) again(); else if (q('#nz-pro')) replay(); else if (q('#nz-quit')) { click(); G.Guide.quit(); if (slim) leave(); else draw(); }
       else if ((b1 = q('[data-k].nz-tp'))) { if (kind !== b1.dataset.k) { kind = b1.dataset.k; click(); for (const x of s.querySelectorAll('.nz-tp')) x.classList.toggle('on', x === b1); UI().put(s.querySelector('#nz-erase'), eraseHTML()); } }
       else if (q('#rs-go')) { click(); askReset(); }
     };
+    s.onmouseover = (e) => { const b1 = page === 'help' && e.target.closest('[data-op]'); if (b1) pickRow(+b1.dataset.op); };
     s.oncontextmenu = (e) => { const b1 = e.target.closest('.kc-btn'); if (!b1) return; e.preventDefault(); snap(); SV().keys[b1.dataset.a][+b1.dataset.i] = null; wait = null; done(); click(); keys(); };
     s.oninput = (e) => { if (e.target.type === 'range') setNum(e.target.id.slice(2), +e.target.value); };
     s.onchange = onChange;

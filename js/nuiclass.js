@@ -2,7 +2,8 @@
 // The PC's class screens (a phone keeps classes.js' and meta.js' own): the choice of a class, and - the switch at the top - what its
 // branch gives it at the start of a run. Made of G.NUI's parts; the looks: css/nui_class.css (every name there starts with nc-).
 //   NC.select(onPick, back, opts)   in the place of CL.select
-//   NC.show(cls, host, o)           a class standing in host, lit as here (the end of a run and others may have it too)
+//   NC.show(cls, host, o)           a class standing in host, lit as here (the end of a run and others may have it too). o.move: doing
+//                                   that move of js/moves.js on a floor of its own; NC.move(id): another one
 (function () {
   const N = G.NUI; if (!N || !N.on) return;
   const NC = (G.NuClass = {}), U = G.U, CL = G.Classes, esc = N.esc, UI = G.ui;
@@ -71,7 +72,7 @@
   function stopRead() { const d = S.rd; S.rd = null; if (!d) return; try { const gl = G.renderer.getContext(); if (d.fence) gl.deleteSync(d.fence); gl.deleteBuffer(d.pbo); } catch (e) { /* gone with the context */ } }
   // the screen gone: everything of a size let go; the scene and its reflections stay for the next time
   function drop() {
-    if (S.fig) S.sc.remove(S.fig.root);
+    if (S.fig) S.sc.remove(S.fig.root); if (S.move) { G.Moves.off(S); S.move = null; }
     stopRead(); if (S.rt) S.rt.dispose(); if (S.key && S.key.shadow.map) { S.key.shadow.map.dispose(); S.key.shadow.map = null; }
     S.rt = S.cv = S.ctx = S.img = S.bytes = S.fig = S.cls = S.drag = null; S.w = S.h = 0;
   }
@@ -101,7 +102,8 @@
   // (and how strong the lamp in front is: dark cloth takes more of it)
   const LOOK = { soldier: [-0.3, 0, 1], assault: [-0.36, 0, 1.1], sniper: [-0.26, 0, 1.1], blade: [-0.3, 0, 1], heavy: [-0.16, 0.16, 1], mage: [-0.12, 0.05, 1.2], grenadier: [-0.26, 0, 1.1] };
   function pose(t, dt) {
-    const F = S.fig, l = LOOK[S.cls.id] || [0, 0, 1]; S.key.intensity = 6.4 * l[2];
+    const F = S.fig, l = LOOK[S.cls.id] || [0, 0, 1]; S.key.intensity = 6.4 * l[2]; S.back.material.uniforms.k.value = S.move ? 0.4 : 1; S.key.angle = S.move ? 0.42 : 0.3; S.key.target.position.y = S.move ? 0.95 : 1.3;
+    if (S.move) { G.Moves.step(S, dt); return; }
     F.root.rotation.y = l[0] + S.yaw + (S.drag ? 0 : Math.sin(S.at * 0.22) * 0.07);
     S.cam.position.set(0, 1.27 + l[1] * 0.25, 3.72 + l[1]);
     if (G.BodyIdle) { G.BodyIdle.undo(F.J); G.BodyIdle.apply(F.J, F.st, dt); }
@@ -117,13 +119,14 @@
     const dt = Math.min(0.1, Math.max(0, (t - (S.last || t)) / 1000)); S.last = t; S.at += dt;
     pose(t, dt); draw(false);
   }
-  NC.show = function (cls, host) {
+  NC.move = (id) => { if (S.fig && S.move) { S.move = id; S.yaw = 0; G.Moves.on(S, id); } };
+  NC.show = function (cls, host, o) {
     const c = CL.of(cls); if (!open()) { host.innerHTML = `<div class="nc-noview">${N.icon(c.icon, 'l')}</div>`; return false; }
     if (S.cv.parentNode !== host) { host.innerHTML = ''; host.appendChild(S.cv); }
     if (S.fig) S.sc.remove(S.fig.root);
     S.fig = CL.figure(Object.assign({}, c, NC.kit ? NC.kit(c) : null)); S.cls = c; S.yaw = 0; S.at = 0; S.sc.add(S.fig.root);
     S.fig.root.traverse((o) => { if (o.isMesh) { o.castShadow = !(o.material && o.material.transparent); o.receiveShadow = true; } });
-    if (G.BodyIdle) G.BodyIdle.settle(S.fig.J, c.id);
+    if (S.move) G.Moves.off(S); S.move = (G.Moves && o && o.move) || null; if (S.move) G.Moves.on(S, S.move); else if (G.BodyIdle) G.BodyIdle.settle(S.fig.J, c.id);
     // (not waited for: the page stood still until the drivers had made its shaders - 0.7 s, opened before the warm-up came to it - and the GPU
     // had drawn it. The class before it stays in the picture for the frame or two it takes)
     pose(0, 1 / 60); S.last = 0; S.hold = performance.now();

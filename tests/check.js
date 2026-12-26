@@ -123,6 +123,7 @@ const T = {
   // (long: the audit runs a whole shared run, some 4-8 minutes - put with the long ones, last)
   sync_audit: ['tests/coop/sync_audit_test.js'], coop_hall_inv: ['tests/coop/hall_inv_audit_test.js'],
   // (these were run by hand only: 2026-12-24 put in the table)
+  prologue: ['tests/prologue_test.js'],
   hud_layout: ['tests/hud_layout_test.js'], fboss: ['tests/fboss_test.js'], titleflow: ['tests/titleflow_test.js'], quit: ['tests/quit_test.js'], ui_hit: ['tests/ui_hit_test.js'],
   hunt_boss: ['tests/hunt_boss_test.js'], feast_end: ['tests/feast_end_test.js'], slope: ['tests/slope_test.js'], workshop: ['tests/workshop_test.js'],
   thunderfist: ['tests/thunderfist_test.js'], corebuff: ['tests/corebuff_test.js'], ctxloss: ['tests/ctxloss_test.js'], glctx: ['tests/glctx_test.js'],
@@ -447,6 +448,7 @@ const MAP = [
   [/^js\/(hudlay|hudextra|mobile(hud)?)\.js$|^css\/hud\.css$|^tests\/hud_layout_test\.js$/, ['hud_layout']],
   [/^js\/(fboss_\w+|multiboss|bosses|runplan)\.js$|^tests\/fboss_test\.js$/, ['fboss']],
   [/^js\/(lobby|hallui|game|input|ui)\.js$|^tests\/(titleflow|quit)_test\.js$/, ['titleflow', 'quit']],
+  [/^js\/(prologue|prologue_map|tutprompt)\.js$|^css\/nui_(prologue|prompt)\.css$|^tests\/prologue_(test|bot)\.js$/, ['prologue']], // (the first minutes of a new save, from the lift to the hall)
   [/^js\/(ui|invui|input|freeptr)\.js$|^tests\/ui_hit_test\.js$/, ['ui_hit']],
   [/^js\/(hunt|huntup)\.js$|^tests\/(hunt_boss|coop\/hunt_sync)_test\.js$/, ['hunt_boss', 'coop_hunt']],
   [/^js\/(coop\/)?arena2\.js$|^tests\/(feast_end|coop\/arena_(sync|more))_test\.js$/, ['feast_end', 'coop_arena', 'coop_arena_more']],

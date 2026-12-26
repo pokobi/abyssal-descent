@@ -41,7 +41,7 @@
         ${NM.stats([['時間', NM.time()], ['撃破', U.fmt(r.kills || 0)], ['与ダメージ', U.fmt(Math.round(r.dmgDealt || 0))], ['コイン', U.fmt(r.coins || 0)]])}<div class="nm-team"></div>${NM.boons('加護', 36)}`;
     const s = UI.screen(N.page({ id: 'nm-pause', cls: 'nm-page nm-pause', veil: 'live', title: 'ポーズ',
       body: `<div class="nm-board"></div><div class="panel nm-pz"><div class="col nm-menu">
-        ${b('p-resume', '再開', { p: 1 })}${b('p-status', 'ステータス')}${b('p-codex', '図鑑')}${b('p-settings', '設定')}${b('p-help', '操作方法')}${G.Dev && G.Dev.on() ? b('p-dev', 'デバッグ<kbd class="nu-key">F9</kbd>') : ''}<hr class="nu-hr">
+        ${b('p-resume', '再開', { p: 1 })}${b('p-status', 'ステータス')}${b('p-codex', '図鑑')}${b('p-settings', '設定')}${b('p-help', '操作')}${G.Dev && G.Dev.on() ? b('p-dev', 'デバッグ<kbd class="nu-key">F9</kbd>') : ''}<hr class="nu-hr">
         ${GM.canSuspend() ? b('p-susp', '中断して降下口へ', { sub: 'ランを保存' }) : ''}${b('p-quit', '諦めて降下口へ')}</div></div>
         <div class="nm-now">${now}</div><div class="nm-ver">${esc(UI.version())}</div>`,
       foot: [['Esc', '再開']] }), 'nu-scr live');

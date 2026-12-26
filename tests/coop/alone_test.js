@@ -83,9 +83,9 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     check(await p.eval('!G.Coop.chatting'), 'Escape shuts the box');
     // ---- the guide's card up in the hall: the chat and the ping are as ever ----
     await p.eval("G.game.dev = null; G.Lobby.enter(); play(); G.Guide.restart(); 1");
-    await p.until("G.game.stage === 'lobby' && !!document.querySelector('#guide.on')", 30000).catch(() => {});
+    await p.until("G.game.stage === 'lobby' && G.Guide.state().step === 'class'", 30000).catch(() => {});
     await p.eval('play(); 1'); await p.frames(3);
-    check(await p.eval("!!document.querySelector('#guide.on')"), 'the guide: its card is up in the hall');
+    check(await p.eval("G.Guide.state().step === 'class'"), 'the guide: its goal is up in the hall');
     await p.eval("play(); key('Enter'); 1");
     check(await p.eval("G.Coop.chatting === true && G.game.state === 'playing'"), 'the guide up: Enter opens the chat');
     await p.eval("typed('Escape'); 1");

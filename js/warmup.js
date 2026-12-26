@@ -606,7 +606,7 @@
 
 // the HUD of play, drawn once at 0.2 % over the loading screen (as ui.js warmChoice draws the choosing screens): its rings of the
 // cooldowns, its gradients, shadows and glows are each painted by a program of the browser's own, made on the GPU the first time it is
-// drawn - and the first frame in the hall (the HUD shown, the guide's card under the objective) stopped for 0.3 - 1 s making them.
+// drawn - and the first frame in the hall (the HUD shown, the guide's first words) stopped for 0.3 - 1 s making them.
 // Filled as for play (the area's name, the weapon, the abilities' tiles mid-cooldown), shown for a few frames, then hidden again
 (function () {
   const W = G.Warm, ba = W && W.bootAsync; if (!ba) return;
@@ -632,19 +632,18 @@
       const ult = hud.querySelector('#ability-row .ab.ult'); let ultWas = null;
       if (ult) { ultWas = ult.className; ult.classList.add('ready'); }
       if (!document.getElementById('pguard')) { const hb = document.getElementById('hp-wrap'); if (hb && hb.parentNode) { const g = document.createElement('div'); g.id = 'pguard'; g.innerHTML = '<div class="pg revive ready"><span class="pg-tag">復活</span><span class="pg-ic">🪔</span><b class="pg-n">1</b><div class="pg-bar"><div style="width:100%"></div></div></div><div class="pg endure wait"><span class="pg-tag">耐える</span><span class="pg-ic">💢</span><i class="pg-cd">9</i><div class="pg-bar"><div style="width:40%"></div></div></div>'; hb.parentNode.insertBefore(g, hb); made.push(g); } }
-      // (the guide's card and its mark: guide.js, the first thing shown in the hall on a new save - made here and taken away after)
-      if (tl) { const c = document.createElement('div'); c.id = 'guide'; c.className = 'on pop'; c.innerHTML = '<div class="gd-h"><span>手引き</span><b>1 / 9</b></div><div class="gd-t">—</div><div class="gd-p ok">—</div><div class="gd-p">— <kbd>W</kbd></div><div class="gd-s">—</div><div class="gd-f"><span class="gd-k"><kbd>⌫</kbd> —<i style="--p:40%"></i></span></div>'; tl.appendChild(c); made.push(c); }
+      // (the guide's key, its mark over a place and the rest of what tutprompt.js shows: the first things in the hall on a new save)
+      call(() => G.Prompt.warm(true));
       // (the box of the keys over a throwable or a flare in the hand: grenhold.js, ultimates.js - its first showing, with the flare of
       // 支援砲撃 lit in the hand, stopped the frames for as long again)
       { const h = document.createElement('div'); h.id = 'gren-hint'; h.className = 'on'; h.innerHTML = '<b>🎆 —</b><span><kbd>—</kbd>—</span><span><kbd>Q</kbd>—</span>'; hud.appendChild(h); made.push(h); }
-      { const m = document.createElement('div'); m.id = 'guide-mk'; m.className = 'on'; m.style.left = '50%'; m.style.top = '50%'; m.innerHTML = '<i></i><b>—</b>'; hud.appendChild(m); made.push(m); }
       // (an icon as a bitmap, as icons.js puts them in once made in idle time - at the start they are still drawings, and the bitmap's
       // shadow is made by programs of its own: one in each kind of place the HUD shows them)
       try {
         const cv = document.createElement('canvas'); cv.width = cv.height = 64;
         const g = cv.getContext('2d'); g.fillStyle = '#d8c090'; g.beginPath(); g.arc(32, 32, 22, 0, Math.PI * 2); g.fill();
         const src = cv.toDataURL('image/png'), im = new Image(); im.src = src; await im.decode();
-        for (const host of [hud.querySelector('#ability-row .ab .ic'), hud.querySelector('#item-row .ab .ic'), hud.querySelector('#gren-hint b'), hud.querySelector('#guide .gd-t'), document.getElementById('hud-tl'), document.getElementById('hud-tr')]) {
+        for (const host of [hud.querySelector('#ability-row .ab .ic'), hud.querySelector('#item-row .ab .ic'), hud.querySelector('#gren-hint b'), document.getElementById('hud-tl'), document.getElementById('hud-tr')]) {
           if (!host) continue;
           const i = document.createElement('i'); i.className = 'gx'; i.innerHTML = `<img src="${src}" alt="" draggable="false">`; host.appendChild(i); made.push(i);
         }
@@ -661,6 +660,7 @@
     hud.classList.add('hidden');
     try { const b = UI.el.banner; b.classList.remove('show'); b.innerHTML = ''; UI.bannerUntil = 0; } catch (e) { /* ignore */ }
     for (const el of made) el.remove();
+    G.Prompt.warm(false);
     for (const el of prop) el.style.removeProperty('--p');
     hud.style.cssText = keep;
     W.hudMs = Math.round(now() - t0);

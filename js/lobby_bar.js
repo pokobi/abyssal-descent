@@ -234,7 +234,7 @@
   // layout editor (mobile.js), the block as one; not set, the row goes along the top, from the phone's buttons at the top right leftwards
   // as far as the HUD's top left (the area's name and the task) lets it; what does not fit there goes on a second line under the phone's
   // buttons, left of the weapon panel - away from the middle of the view either way.
-  const LEFTS = '#area-title, #area-sub, #hall-cls, #objective, #guide, #guide-note';
+  const LEFTS = '#area-title, #area-sub, #hall-cls, #objective';
   let lastAuto = null;
   const rects = (sel) => [...doc.querySelectorAll(sel)].map((el) => { if (!el.getClientRects().length) return null; const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 ? r : null; }).filter(Boolean);
   const mine = () => { const S = G.save && G.save.data && G.save.data.settings, o = S && S.mLayout && S.mLayout.i_lb; return o || {}; };

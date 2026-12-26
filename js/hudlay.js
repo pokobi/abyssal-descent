@@ -63,9 +63,6 @@
     }
     const lf = $('loot-feed'); if (lf && lf.parentNode !== lmid) lmid.insertBefore(lf, lmid.firstChild);
     const ic = $('item-cards'); if (ic && ic.parentNode !== lmid) lmid.appendChild(ic);
-    // the guide's card (guidecard.js) stands free over the HUD (its place: guidecard.js; on a phone mobile.js hudScale)
-    const hud = $('hud');
-    if (hud && !(G.ui && G.ui.pressing && G.ui.pressing())) { const g = $('guide'); if (g && !g.classList.contains('gd-lent') && g.parentNode !== hud) hud.appendChild(g); }
   };
 
   // the free room between the columns and above the band (read after the page's layout: the observer above, a resize)

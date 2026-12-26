@@ -1297,7 +1297,7 @@
     { const b = s.querySelector('#t-cont'); if (b) b.onclick = () => { G.sfx.init(); G.sfx.ui('select'); if (G.game.resumeFromTitle(rs)) b.disabled = true; else UI.title(); }; }
     // in: standing in the hall of descent behind this screen, at once (lobby.js). The difficulty, the records to go on with, the class,
     // the codex, the training and the friends (the bell) are its stations now
-    s.querySelector('#t-enter').onclick = () => { G.sfx.init(); G.sfx.ui('select'); if (G.Lobby) G.Lobby.enter(); else G.game.startRun(); };
+    s.querySelector('#t-enter').onclick = () => { G.sfx.init(); G.sfx.ui('select'); if (G.Prologue && G.Prologue.due()) G.Prologue.open(); else if (G.Lobby) G.Lobby.enter(); else G.game.startRun(); }; // (a save never played: the prologue first, prologue.js)
     s.querySelector('#t-settings').onclick = () => { G.sfx.init(); G.sfx.ui('open'); UI.settings(() => UI.title()); };
     s.querySelector('#t-quit').onclick = () => { G.sfx.init(); G.sfx.ui('click'); G.game.quitGame(() => UI.title()); };
   };
@@ -2215,7 +2215,7 @@
   // its edge past them, to the nearer side that has room. (The middle's boxes are read at most 5 times a second; a frame is told by the
   // game's clock or a pause between calls)
   let mkObs = [], mkObsAt = -1e9, mkPlaced = [], mkFrameT = -1, mkLast = 0;
-  const MK_OBS = ['#gain-host > *', '#anom-alert', '#wait-gauge.on', '#toasts > .toast', '#bossbar:not(.hidden)', '#interact-panel:not(.hidden)', '#guide.on'];
+  const MK_OBS = ['#gain-host > *', '#anom-alert', '#wait-gauge.on', '#toasts > .toast', '#bossbar:not(.hidden)', '#interact-panel:not(.hidden)', '#tu.on', '#tu-note.on'];
   UI.markObs = MK_OBS; // (the PC's own screen adds its compass: nuihud.js)
   // (read where the page's layout is still clean - the head of the game's frame, UI.markPre, before the frame writes anything - not in
   // the middle of the frame's writes, where each read laid the page out on the spot. Only a first read after a while is taken at once)

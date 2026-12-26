@@ -233,11 +233,12 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
     await run({ name: 'rack a gun worn', open: "play(); G.Lobby.setRange({ nocd: false }); for (const o of G.WEAPONS.slice(0, 8)) G.save.data.codex.items[o.id] = 1; G.Lobby.open('rack'); 1", press: '#nk-grid .nx-it', pick: "!e.classList.contains('on') && !e.classList.contains('unmet')", look: T('.nk-w.on .nk-wn b') });
     await run({ name: 'rack tab', open: '', press: '#nk-set .nk-k', pick: "!e.classList.contains('on')", look: T('.nk-at b') });
     await run({ name: 'rack back to the kit', open: '', press: '[data-a="reset"]', look: "String(G.Lobby.loaned)", scroll: 'none' });
-    await run({ name: 'guide: another subject', open: "play(); G.Lobby.open('training'); 1", press: '.nz-tp', pick: "!e.classList.contains('on')", look: T('#nz-lines h3') });
-    await run({ name: 'guide: a third one, its lines', open: '', press: '.nz-tp[data-tp="3"]', look: T('#nz-lines li') });
-    // the guide's card (guidecard.js): a goal's line done, the next goal - the card, its lines and its buttons the same nodes, written in place
-    await redraw({ name: 'the guide card: a line done', open: "G.ui.clearScreen(); play(); G.Guide.restart(); 1", root: '#guide', act: 'G.Guide.state().s.turn = 9; 1', keep: '.gd-p', look: "document.querySelectorAll('#guide .gd-p.ok').length" });
-    await redraw({ name: 'the guide card: the next goal', open: '', root: '#guide', act: 'G.Guide.skip(); 1', keep: 'button[data-a="skip"]', look: T('#guide .gd-t') });
+    await run({ name: 'controls: another kind', open: "play(); G.Lobby.open('training'); 1", press: '.nz-tp', pick: "!e.classList.contains('on')", look: T('#nz-lines .nz-on') });
+    await run({ name: 'controls: another one, the figure with it', open: '', press: '.nz-op', pick: "!e.classList.contains('on')", look: T('.nz-op.on .nz-on'), scroll: 'none' });
+    await run({ name: 'controls: words alone', open: '', press: '.nz-tp[data-tp="7"]', look: T('#nz-lines li') });
+    // the guide's word and its key (tutprompt.js): another one in place of it - the same nodes, written in place
+    await redraw({ name: 'the guide: another control', open: "G.ui.clearScreen(); play(); G.Guide.quit(); G.Prompt.show({ id: 'n1', keys: ['jump'], text: 'ジャンプ' }); 1", root: '#tu', act: "G.Prompt.show({ id: 'n1', keys: ['crouch'], text: 'しゃがむ' }); 1", keep: '.tu-w', look: T('#tu .tu-w') });
+    await p.eval('G.Prompt.clear(); 1');
     await p.eval('G.Guide.quit(); G.save.data.settings.askTutorial = false; 1');
     // the class worn, on the hall's HUD (lobby_bar.js): another class put on - the same plate, its name changed in place
     await redraw({ name: 'the hall HUD: the class worn changed', open: "G.ui.clearScreen(); play(); G.Lobby.setClass('soldier'); 1", root: '#hall-cls', act: "G.Lobby.setClass('mage'); 1", keep: '.hc-n', look: T('#hall-cls .hc-n') });

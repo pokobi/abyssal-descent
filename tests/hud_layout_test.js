@@ -30,8 +30,8 @@ const PIECES = String.raw`(() => {
   if (document.documentElement.classList.contains('m')) { one('#hp-wrap'); for (const e of document.querySelectorAll('#pstatus .pst, #pguard > *, #pallies > *, #tempfx .tfx')) add('#hud-bl ring', e); } else one('#hud-bl');
   for (const id of ['hud-lmid', 'hud-rmid']) { const m = document.getElementById(id); if (m && getComputedStyle(m).display !== 'contents') { const mr = m.getBoundingClientRect(); for (const c of m.children) { if (!seen(c)) continue; const r = c.getBoundingClientRect(); if (r.height < 2) continue; add('#' + (c.id || id), c, { left: r.left, right: r.right, top: Math.max(r.top, mr.top), bottom: Math.min(r.bottom, mr.bottom) }); } } }
   one('#coop-chat'); one('#compass'); one('#bossbar');
-  // the guide's card (guidecard.js): it stands free on a PC (on a phone too: over health)
-  { const g = document.getElementById('guide'); if (g && g.classList.contains('on') && g.parentElement && g.parentElement.id === 'hud') add('#guide', g); }
+  // the guide's word and its key (tutprompt.js), and a thing met
+  for (const q of ['#tu.on .tu-row', '#tu-note.on']) one(q);
   // the middle
   const aa = document.getElementById('anom-alert'); if (aa) add('#anom-alert', aa);
   const bn = document.getElementById('banner'); if (bn && bn.classList.contains('show') && !bn.classList.contains('lc-off')) { let u = null; for (const c of bn.children) { if (!c.textContent.trim()) continue; const rg = document.createRange(); rg.selectNodeContents(c); const r = rg.getBoundingClientRect(); if (r.height < 2) continue; const rr = r; u = u ? { left: Math.min(u.left, rr.left), right: Math.max(u.right, rr.right), top: Math.min(u.top, rr.top), bottom: Math.max(u.bottom, rr.bottom) } : rr; } if (u && +getComputedStyle(bn).opacity > 0.05) add('#banner', bn, u); }

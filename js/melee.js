@@ -92,6 +92,7 @@
     if ((dx * f.x + dz * f.z) / (d * fl) < Math.cos(g[2] * Math.PI / 180)) return dmg;
     const pool = g[1] * (1 + (P.stats.guardHp || 0)), cut = Math.min(dmg * (G.Classes && G.Classes.guardFull() ? 1 : g[0]), gd.g * pool); // (剣士: +30% guard; 完全防御 of the 重装兵: all of it)
     gd.g = Math.max(0, gd.g - cut / pool); gd.rest = 0; gd.flash = 1; gd.kick = 1;
+    if (G.Dur) G.Dur.guard(cut / pool); // (it wears by it)
     G.buffs.emit('onGuard', { cut, amount: dmg }); // (受け流し, 金剛)
     const fw = P.forward();
     const at = P.eyePos().addScaledVector(fw, 0.9).add(V(0, -0.15, 0));

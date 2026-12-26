@@ -2668,6 +2668,8 @@
       const WG = G.GFX && G.GFX.wareGeo, WM2 = G.weapons.mats, mk = (c, o2) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.7 }, o2 || {}));
       const MM = { rc: m, iron: WM2.gun, steel: WM2.steel, wood: w.mats.woodDark, page: w.mats.candle, leather: mk(0x3a2216), gold: mk(0x9c7a36, { metalness: 0.9, roughness: 0.4 }), glass: mk(0xa8c0c8, { transparent: true, opacity: 0.28, roughness: 0.05 }), stone: mk(0x4a4844, { roughness: 0.95 }), wax: mk(0x6e1414, { roughness: 0.45 }) };
       const ware = (name) => { const d = WG ? WG(name) : null; if (!d) return false; for (const q of d) disp.add(new THREE.Mesh(q.g, MM[q.m] || WM2.gun)); return true; };
+      // (an attachment, or a piece of armour off a dummy: the very thing it is, as it lies on the floor - groundlook.js)
+      const itself = (type, name) => { const GL = G.GroundLook, id = o.obj.id; if (GL && GL.has(type, id)) disp.add(GL.stand({ type, id, n: 1 }, !!o.free, () => ware(name))); else ware(name); };
       const glow = (c, sz, op) => { const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.Tex.spr.soft, color: c, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false })); gl.scale.setScalar(sz); disp.add(gl); };
       if (o.kind === 'forge') { ware('forge'); glow(0xc9a0ff, 0.5, 0.3); }   // (the anvil of the armour re-roll, a violet light over it as the enchantments')
       else if (o.kind === 'tome') { ware('tome'); glow(0x80a0ff, 0.5, 0.3); }
@@ -2680,7 +2682,7 @@
         const wr = onStand && ['chest', 'legs', 'hands', 'feet'].includes(o.obj.slot) ? wearParts(w, o.obj.mat, o.obj.slot) : null;
         if (hm) for (const q of hm) { const m2 = new THREE.Mesh(q.g, q.m === 'trim' ? MM.gold : q.m === 'steel' ? MM.plate : MM.iron); if (q.at) m2.position.set(q.at[0], q.at[1], q.at[2]); disp.add(m2); }
         else if (wr) { for (const q of wr) disp.add(new THREE.Mesh(q.g, q.mat)); disp.userData.worn = true; }
-        else ware('armor');
+        else if (onStand) ware('armor'); else itself('armor', 'armor');
       }
       else if (o.kind === 'relic') { ware('relic'); glow(0xffb040, 0.6, 0.35); }
       else if (o.kind === 'revive') {   // (the soul lantern: an iron lantern about a pale flame)
@@ -2689,7 +2691,7 @@
         glow(0x80c8ff, 0.45, 0.7);
       }
       else if (o.kind === 'skill') ware('skill');
-      else if (o.kind === 'attachment') ware('attachment');
+      else if (o.kind === 'attachment') itself('att', 'attachment');
       else if (o.kind === 'item') {   // (a consumable as the thing it is - a roll of gauze, a kit, a flask - itemanim.js display; a flask where it has no shape)
         if (o.obj.cat === 'grenade' && G.GrenFX) disp.add(G.GrenFX.build(o.obj.id, 1.25));
         else { const sh = G.ItemAnim && G.ItemAnim.display ? G.ItemAnim.display(o.obj.id, { fit: 0.3 }) : null; if (sh) disp.add(sh); else ware('potion'); }

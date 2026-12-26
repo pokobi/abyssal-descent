@@ -837,7 +837,7 @@
     if (M.mag && M.mag.isMesh && !M.mag.userData.box && { pistol: 1, smg: 1, rifle: 1, burst: 1, dmr: 1, sniper: 1, lmg: 1, minigun: 1, rail: 1 }[def.arch]) {
       const gm = M.mag.geometry; if (!gm.boundingBox) gm.computeBoundingBox(); const sz = gm.boundingBox.getSize(new THREE.Vector3()); M.mag.userData.box = [sz.x, sz.y, sz.z]; M.mag.userData.shaped = true;
     }
-    const AMMO_COL = { a_hollow: 0xd8b070, a_ap: 0x4a90e0, a_reduced: 0xc8b48a, a_match: 0xd8a040, a_toxic: 0x70e040, a_sabot: 0x9aa4b0, a_explo: 0xff3030, a_rico: 0xc0c0c8, a_silver: 0xeef2ff, a_slug: 0x9a6a3a, a_pierce: 0xa060e8, a_bleed: 0xc02030, a_tracer: 0xff8040, a_hunter: 0x88a850 };
+    const AMMO_COL = { a_hollow: 0xd8b070, a_ap: 0x4a90e0, a_reduced: 0xc8b48a, a_match: 0xd8a040, a_toxic: 0x70e040, a_sabot: 0x9aa4b0, a_explo: 0xff3030, a_rico: 0xc0c0c8, a_silver: 0xeef2ff, a_slug: 0x9a6a3a, a_pierce: 0xa060e8, a_bleed: 0xc02030, a_tracer: 0xff8040, a_hunter: 0x88a850, a_hardcore: 0x4a4e56, a_drill: 0x7a7c80, a_chain: 0x9a5e34, a_soul: 0xc9bc9c };
     if (M.irons && M.irons.length) alignIrons(g, M);
     // (the gun as it is without its parts, for reading where they go: own() is what of it is to be seen, the magazine left out; more: other
     // things to count in)
@@ -912,6 +912,7 @@
       else if (id === 'b_master') { used = sleeve(0.008, 0.24, AM.gold); for (let i = 0; i < 3; i++) ringAt(0.0105, 0.04 + i * 0.07, glowM(0xb070ff), 0.009); ringAt(0.012, 0.0, AM.dark, 0.012); }
       else if (id === 'b_ceramic') { used = sleeve(0.009, 0.22, AM.ceramic); ringAt(0.011, 0.0, AM.dark, 0.01); ringAt(0.011, 0.22, AM.dark, 0.01); }
       else if (id === 'b_blast') { used = sleeve(0.012, 0.15, AM.dark); ringAt(0.015, 0.006, glowM(0xff8a2a), 0.012); ringAt(0.015, 0.145, AM.steel2, 0.012); }
+      else if (id === 'b_star') { used = sleeve(0.0085, 0.25, AM.steel2); for (let i = 0; i < 5; i++) ringAt(0.0095, 0.045 + i * 0.04, AM.dark, 0.004); ringAt(0.012, 0.0, AM.dark, 0.012); ringAt(0.012, 0.25, AM.dark, 0.012); }
       if (fwd && used) M.muzzle = V(mz.x, mz.y, mz.z - used);
     }
     const barParts = g.children.slice(nBar);
@@ -1140,7 +1141,7 @@
     M.stockParts = g.children.slice(stockFrom); // the add-on stock reaches back past the eye on some guns: it is hidden while aiming down the sights
     // ---- trigger group ----
     if (atts.trigger) {
-      const id = atts.trigger, ty = M.grip.y + 0.032, tz0 = M.grip.z - 0.052, SP = { t_match: [0.02, 0.02], t_auto: [0.03, 0.04], t_bolt: [0.05, 0.04], t_crit: [0.03, 0.03], t_charge: [0.034, 0.03], t_spin: [0.034, 0.03] }[id] || [0.03, 0.03];
+      const id = atts.trigger, ty = M.grip.y + 0.032, tz0 = M.grip.z - 0.052, SP = { t_match: [0.02, 0.02], t_auto: [0.03, 0.04], t_bolt: [0.05, 0.04], t_crit: [0.03, 0.03], t_magic: [0.03, 0.03], t_time: [0.031, 0.03], t_charge: [0.034, 0.03], t_spin: [0.034, 0.03] }[id] || [0.03, 0.03];
       // (tz: that far forward that the gun has a side there. tx: where a part 8 mm thick goes on it. T: the trigger itself; a gun with none
       // to be seen gets one under its body)
       const tz = seatOf(SK + '|z|' + id, () => { const l = own(), y = ty + SP[0]; for (let z = tz0; z > tz0 - 0.08; z -= 0.01) if (reach(l, [MP.rw * 0.5, y - 0.003, z + SP[1] - 0.003], [0.15, y + 0.003, z + SP[1] + 0.003], 0, 1) !== null) return z; return tz0; });
@@ -1158,6 +1159,8 @@
       }
       else if (id === 't_bolt') { rod(V(tx - 0.006, ty + 0.05, tz + 0.04), V(tx + 0.038, ty + 0.056, tz + 0.04), 0.004, AM.steel2); const kn = new THREE.Mesh(PG.sph, AM.dark); kn.scale.setScalar(0.011); kn.position.set(tx + 0.042, ty + 0.057, tz + 0.04); g.add(kn); }
       else if (id === 't_crit') { box(0.008, 0.03, 0.04, tx, ty + 0.03, tz + 0.03, AM.dark); const gm = new THREE.Mesh(PG.sph, glowM(0xff3040)); gm.scale.set(0.006, 0.011, 0.009); gm.position.set(tx + 0.006, ty + 0.03, tz + 0.03); g.add(gm); box(0.0035, 0.004, 0.05, tx + 0.001, ty + 0.0135, tz + 0.03, AM.gold); }
+      else if (id === 't_magic') { box(0.008, 0.03, 0.04, tx, ty + 0.03, tz + 0.03, AM.dark); const gm = new THREE.Mesh(PG.sph, glowM(0x7a8cff)); gm.scale.set(0.006, 0.0095, 0.0095); gm.position.set(tx + 0.006, ty + 0.03, tz + 0.03); g.add(gm); for (const s of [-1, 1]) box(0.0035, 0.024, 0.003, tx + 0.0035, ty + 0.03, tz + 0.03 + s * 0.015, AM.gold); }
+      else if (id === 't_time') { const di = (r, h, m) => { const o = vc(r, h, tx + 0.002, ty + 0.031, tz + 0.03, m); o.rotation.z = Math.PI / 2; }; di(0.0165, 0.009, AM.gold); di(0.013, 0.0104, AM.ceramic); box(0.001, 0.0095, 0.0016, tx + 0.0077, ty + 0.0352, tz + 0.03, AM.dark); box(0.001, 0.0016, 0.0065, tx + 0.0077, ty + 0.031, tz + 0.0327, AM.dark); }
       else if (id === 't_charge') { cyl(0.011, 0.07, tx + 0.008, ty + 0.034, tz + 0.03, AM.dark); for (const s of [-0.02, 0.02]) cyl(0.0125, 0.007, tx + 0.008, ty + 0.034, tz + 0.03 + s, glowM(0x60c8ff)); }
       else if (id === 't_spin') { const mo = vc(0.018, 0.04, tx + 0.016, ty + 0.034, tz + 0.03, AM.dark); mo.rotation.z = Math.PI / 2; for (let i = 0; i < 4; i++) box(0.04, 0.003, 0.012, tx + 0.016, ty + 0.034, tz + 0.03, AM.steel2, i * Math.PI / 4); }
     }

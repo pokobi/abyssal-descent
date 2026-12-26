@@ -63,6 +63,15 @@ try {
     P.stats.armWear = 0.4; const k = cost(gun, foe, 200, shot); P.stats.armWear = 0; check(near(k, 0.009), `... twice: ${k}`); }
   { let n = 0; DU.set(gun, 1); while (W.durOf(gun) > 0 && n < 500) { DU.wear(foe, 200, shot, 'w:a_ranger'); n++; } check(n === 67, `a new gun is broken after ${n} foes`); DU.set(gun, 1); }
 
+  // ---- taken on the guard: a whole gauge of it 3% of the hand weapon, none of the gun (the real melee.js guardAbsorb) ----
+  { const m = P.melee, g = m.def.guard, k = (f) => { DU.set(m, 1); f(); const v = 1 - W.durOf(m); DU.set(m, 1); return v; };
+    check(DU.GUARD === 0.03 && near(k(() => DU.guard(1)), 0.03) && near(k(() => DU.guard(0.5)), 0.015) && near(k(() => DU.guard(9)), 0.03) && k(() => DU.guard(0)) === 0 && W.durOf(gun) === 1, 'a whole gauge of the guard: 3% of the blade, half of it half');
+    P.stats.armWear = 0.4; check(near(k(() => DU.guard(1)), 0.018), 'less with the boon'); P.stats.armWear = 0;
+    GM.bout = true; check(k(() => DU.guard(1)) === 0, 'nothing in a match between players'); GM.bout = false; GM.run.lobby = true; check(k(() => DU.guard(1)) === 0, 'nor in the hall'); GM.run.lobby = false;
+    const was = P.melee; P.melee = W.makeMelee(G.BARE_MELEE || 'fists'); let e = ''; try { DU.guard(1); } catch (x) { e = String(x); } check(!e && P.melee.dur === undefined, 'bare hands do not wear'); P.melee = was;
+    said.length = 0; DU.set(m, 0.01); DU.guard(1); check(W.durOf(m) === 0 && said.length === 1 && /破損/.test(said[0]), `broken on the guard, it is said (${said.join()})`); DU.guard(1); check(said.length === 1, '... once'); DU.set(m, 1); said.length = 0;
+    check(/G\.Dur\.guard\(cut \/ pool\)/.test(read('js/melee.js')) && Array.isArray(g), 'the guard says how much of its gauge a blow took'); }
+
   // ---- nothing in between ----
   { const v = (k) => { DU.set(gun, k); return W.gunView(gun).hit; }, full = v(1), one = v(0.01), none = v(0); GM.bout = true; const bout = v(0); GM.bout = false;
     check(one === full && near(none, full / 2, 1e-6) && bout === full, `a gun: ${full} whole, ${one} at 1%, ${none} broken`);

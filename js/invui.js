@@ -952,7 +952,7 @@
       if (it) return show([['ダブルクリック', w === 'cont' ? '戻す' : '置く'], ['Shift+なぞる', w === 'cont' ? 'まとめて戻す' : 'まとめて置く'], ['つかむ', '移動'], menuL, end]);
       return show([G.Pawn.laid().length ? ['Enter', '売る'] : null, end]);
     }
-    if (hold) return show((hold.sk !== undefined ? [['離す', '入れ替え']] : hold.it ? [['R', '回転'], hold.as ? null : drop] : hold.kit ? [drop] : [hold.wslot !== undefined ? ['離す', '入れ替え'] : null, drop]).concat([shut]));
+    if (hold) return show((hold.sk !== undefined ? [['離す', '入れ替え']] : hold.it ? [['R', '回転'], drop] : hold.kit ? [drop] : [hold.wslot !== undefined ? ['離す', '入れ替え'] : null, drop]).concat([shut]));
     const s = hov || sel, w = s ? s.where : '', pin = !!sel && (!hov || (hov.where === sel.where && hov.uid === sel.uid)), pick = pin ? null : ['クリック', '選択'];
     if (w.startsWith('w:')) return show([pick, w === 'w:m' ? ['つかむ', '移動'] : ['つかむ', '入れ替え'], menuL, shut]);
     if (w.startsWith('as:')) return show(selItem(s) ? [hand2, menuL, shut] : [shut]);
@@ -1052,7 +1052,7 @@
       const f = { it, from: contOf(where), eq: worn ? where.slice(3) : null, as: where.startsWith('as:') ? {} : null };
       let a = f.as ? '外す' : actWord(f); if (it.type === 'gun' && !low) { const g = cmpGun(); if (g) a = `${g.def.name} と入れ替え`; }
       o.acts = mine ? (a ? [['do', a]] : []) : [['take', '取る']].concat(it.type === 'armor' || IV.isArm(it) ? [['do', '装備']] : []);
-      if (mine && !noDrop() && !f.as) o.acts.push(['drop', '捨てる']);
+      if (mine && !noDrop()) o.acts.push(['drop', '捨てる']);
       o.more = true;
     }
     if (it.type === 'gun') { const vs = cmpGun(), i = G.weapons.gunSlots().findIndex((x) => !x); return BC.gun(gunOf(it), Object.assign(o, { vs, vsKey: vs ? slotKey(vs) : '', free: vs || i < 0 ? '' : keyTag('w' + (i + 1)) })); }
@@ -1280,7 +1280,7 @@
     const a = actWord(f), off = f.eq || f.as;
     // (looting: the card is low, one button beside its words)
     if (loot) return add(a ? btn('do', isMine(f.from) || off ? a : '取る', !off) : '');
-    return add((a ? btn('do', a, !off) : '') + (noDrop() || f.as ? '' : btn('drop', '捨てる')) + btn('more', 'メニュー'));
+    return add((a ? btn('do', a, !off) : '') + (noDrop() ? '' : btn('drop', '捨てる')) + btn('more', 'メニュー'));
   }
   function cardAct(b) {
     const k = b.dataset.act, r = b.getBoundingClientRect(), at = { clientX: r.left, clientY: r.top - 4 };
@@ -1393,7 +1393,7 @@
       if (e.button === 2) {
         e.preventDefault();
         const w = findIt(el);
-        if (w.it && w.from && IV.isArm(w.it) && !noDrop()) { closeMenu(); hideTip(); holdDrop(e, () => openMenu(el, e), () => { if (w.from.items.includes(w.it)) { const nm = IV.def(w.it).name; discard(w); G.ui.toastSmall(`🗑️ ${nm} を捨てた`); } }); return; }
+        if (w.it && (w.as || (w.from && IV.isArm(w.it))) && !noDrop()) { closeMenu(); hideTip(); holdDrop(e, () => openMenu(el, e), () => { if (stillThere(w)) { const nm = IV.def(w.it).name; discard(w); G.ui.toastSmall(`🗑️ ${nm} を捨てた`); } }); return; }
         openMenu(el, e); return;
       }
       if (e.button !== 0 || drag || sweep) return;
@@ -1647,7 +1647,8 @@
   function discard(f) {
     if (noDrop()) { render(); return; }
     const it = f.it;
-    if (f.eq) IV.unworn(P, f.eq); else IV.remove(f.from, it);
+    if (f.as) { if (!stillThere(f)) { G.sfx.ui('deny'); render(); return; } GM.setPart(f.as.w, f.as.sl, null); G.sfx.mech('magOut'); }   // (straight off the weapon it is on)
+    else if (f.eq) IV.unworn(P, f.eq); else IV.remove(f.from, it);
     IV.handOff(it); it.rot = 0;   // (armour thrown away does not go on again by itself when it is picked up)
     IV.toss(it);
     G.sfx.ui('click');
@@ -1787,7 +1788,7 @@
     drag.ghost.style.left = x - Math.min(drag.gx, w - 10) + 'px'; drag.ghost.style.top = y - Math.min(drag.gy, h - 10) + 'px';
     root.querySelectorAll('.iv-hl').forEach((n) => n.remove());
     const t = target(x, y);
-    drag.ghost.classList.toggle('iv-out', !!(t && t.ground && (drag.f.it || drag.f.wslot !== undefined || drag.f.melee || drag.f.kit) && !drag.f.as));
+    drag.ghost.classList.toggle('iv-out', !!(t && t.ground && (drag.f.it || drag.f.wslot !== undefined || drag.f.melee || drag.f.kit)));
     root.querySelectorAll('.iv-kitnote').forEach((n) => n.remove());
     root.querySelectorAll('.iv-dur.iv-mend').forEach((n) => { n.classList.remove('iv-mend'); n.style.removeProperty('--pf'); });
     const kp = isRepair(drag.f.it) ? kitPiece(t, drag.f.it, drag.rot) : null; // a repair kit over an armour piece: preview what it would restore instead of the cell highlight
@@ -1928,7 +1929,7 @@
     if (f.kit) { if (t && t.ground && G.Medkit) G.Medkit.drop(); render(); return; }
     if (!t) { render(); return; }
     hand(it);
-    if (t.ground) { if (f.as) { render(); return; } { const nm = IV.def(it) ? IV.def(it).name : ''; discard(f); if (nm && !noDrop()) G.ui.toastSmall(`🗑️ ${nm} を捨てた`); } return; }
+    if (t.ground) { const nm = IV.def(it) ? IV.def(it).name : ''; discard(f); if (nm && !noDrop()) G.ui.toastSmall(`🗑️ ${nm} を捨てた`); return; }
     // the chisel dropped on a weapon (its box, a socket of it, or a weapon in the bag) raises it instead of moving
     if (IV.isChisel(it) && isMine(f.from)) { const a = chiselArm(t, it, rot); if (a !== undefined) { chiselOn(f, it, a); return; } }
     // a repair kit or a gun oil dropped on one mends it
@@ -2033,7 +2034,7 @@
     const it = f.it, opts = [];
     if (isPawn()) { const lay = (n) => () => (onTable(f) ? takeOff(f, n) : layOn(f, null, n)), w = onTable(f) ? '戻す' : '置く'; opts.push([`⚖️ ${w}`, lay(0)]); if (it.n > 1) opts.push([`⚖️ 1個だけ${w}`, lay(1)]); }
     if (onTable(f)) { popMenu(opts.map(([l, fn]) => [l, () => { if (stillThere(f)) fn(); else { G.sfx.ui('deny'); render(); } }]), e); return; }
-    if (f.as) opts.push(['📥 外してインベントリへ', () => unequipAtt(f.as)]);
+    if (f.as) { opts.push(['📥 外してインベントリへ', () => unequipAtt(f.as)]); if (!noDrop()) opts.push(['🗑️ 捨てる', () => discard(f)]); }
     else if (it.type === 'att' && isMine(f.from)) for (const w of armsAll()) if (G.attOk(G.ATT_BY_ID[it.id], w)) opts.push([`🔩 装着：${w === P.melee ? '' : G.weapons.keyLabel(w)}${w.def.name}`, () => equipAtt(it, w)]);
     if (f.as) { popMenu(opts.map(([l, fn]) => [l, () => { if (stillThere(f)) fn(); else { G.sfx.ui('deny'); render(); } }]), e); return; }
     if (isMine(f.from) && usable(it)) opts.push(['🍶 使う', () => { UIV.close(); G.abilities.useItemId(it.id); }]);

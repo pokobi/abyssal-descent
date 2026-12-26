@@ -4,13 +4,14 @@
 //   the value: dur 0..1 on the weapon in hand (w.dur) and on the thing in a bag, a chest or on the ground (it.gun.dur); none = whole, so
 //   that a save from before reads as new. It goes wherever the weapon goes (game.js gunItem / takeGun / playerSnap).
 //   W.durOf(o), W.durInfo(o): what is left, and how it is shown (o: a weapon or an item) - every screen reads these.
-//   DU.wear: called where a blow is counted (combat.js); DU.mend: put back; DU.fixCost / DU.upCost / DU.bench: the merchant's workbench.
+//   DU.wear: called where a blow is counted (combat.js), DU.guard: where one is taken on the guard (melee.js); DU.mend: put back; DU.fixCost / DU.upCost / DU.bench: the merchant's workbench.
 // How it looks as it wears: wearlook.js.
 (function () {
   const W = G.weapons, U = G.U, DU = (G.Dur = {});
   const P = () => G.player, GM = () => G.game;
   // the share that goes with one foe's whole health: a common foe, a great foe of the elite hunt, a guardian
   DU.LOSS = { foe: 0.015, strong: 0.05, boss: 0.15 };
+  DU.GUARD = 0.03;      // a whole gauge of the guard taken up by blows (melee.js): that share of the hand weapon
   DU.BROKEN = 0.5;      // the damage a broken weapon still does
   DU.LOW = 0.2;         // the warning; the line under the weapon's name is red from here down (yellow from half)
   DU.FIX = 0.4;         // mending from nothing to whole: this share of the weapon's price
@@ -61,7 +62,16 @@
     const k0 = W.durOf(w); if (k0 <= 0) { if (w === P().melee) G.WearLook.shot(w); return; }
     const b = (e.multiPart && G.bosses && G.bosses.ownerOf(e)) || null, max = b ? b.maxHp : e.maxHp; if (!(max > 0)) return;
     // (an area of many more foes: each of them wears less by as much as it pays less - arena2.js yieldK)
-    DU.set(w, k0 - DU.lossOf(b) * Math.min(1, dealt / max) * Math.max(0, 1 - (P().stats.armWear || 0)) * (GM().yieldK ?? 1));
+    lose(w, DU.lossOf(b) * Math.min(1, dealt / max) * (GM().yieldK ?? 1));
+  };
+  // blows taken on the guard: share, how much of a full gauge they took
+  DU.guard = function (share) {
+    const run = GM().run, w = P().melee;
+    if (!(share > 0) || !run || run.lobby || GM().bout || !DU.wears(w) || W.durOf(w) <= 0) return;
+    lose(w, DU.GUARD * Math.min(1, share));
+  };
+  function lose(w, v) {
+    const k0 = W.durOf(w); DU.set(w, k0 - v * Math.max(0, 1 - (P().stats.armWear || 0)));
     const k = W.durOf(w), name = w.def.name;
     if (k <= 0) {
       G.ui.toast(`💥 ${name} 破損　威力-${Math.round((1 - DU.BROKEN) * 100)}%`, 'warn');
@@ -69,7 +79,7 @@
       DU.changed(w);
     } else if (k0 > DU.LOW && k <= DU.LOW) { G.ui.toast(`⚠ ${name} 耐久${W.durInfo(w).pct}%`, 'warn'); if (G.sfx.armWarn) G.sfx.armWarn(); G.WearLook.ahead(w); }
     DU.hud();
-  };
+  }
 
   // ---------------- mending ----------------
   DU.arms = () => G.Chisel.arms();

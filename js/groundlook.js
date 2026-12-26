@@ -240,11 +240,12 @@
     const ex = V().setComponent(x, (o.fwd && o.fwd[x]) || 1), ey = V().setComponent(y, (o.up && o.up[y]) || 1), ez = V().crossVectors(ex, ey), k = o.k || (o.true ? 1 : grow(sz[x]) / (sz[x] || 1));
     const m = new THREE.Matrix4().set(ex.x * k, ex.y * k, ex.z * k, -ex.dot(c) * k, ey.x * k, ey.y * k, ey.z * k, -ey.dot(c) * k, ez.x * k, ez.y * k, ez.z * k, -ez.dot(c) * k, 0, 0, 0, 1);
     for (const p of o.also ? parts.concat(o.also) : parts) p.g.applyMatrix4(m);
+    parts.top = V(ex.y, ey.y, ez.y);   // (which way what was its top looks now: GL.stand)
     return parts;
   }
   // a finished shape: its parts, its box, what is known of it
   function tpl(key, parts, o) {
-    const T = { key, t: 0, parts: parts.filter((p) => p.g.index ? p.g.index.count : p.g.attributes.position.count), half: V(), mass: o.mass || 1, mat: o.mat || 'metal', float: !!o.float, live: [], tris: 0 };
+    const T = { key, t: 0, parts: parts.filter((p) => p.g.index ? p.g.index.count : p.g.attributes.position.count), half: V(), mass: o.mass || 1, mat: o.mat || 'metal', float: !!o.float, live: [], tris: 0, top: parts.top || V(0, 1, 0) };
     const b = boxOf(T.parts); b.getSize(T.half).multiplyScalar(0.5);
     for (const p of T.parts) { p.g.computeBoundingSphere(); p.g.userData.shared = true; T.tris += (p.g.index ? p.g.index.count : p.g.attributes.position.count) / 3; }
     return T;
@@ -1199,6 +1200,20 @@
     const fill = (T) => { for (const o of meshes(T, d.rarity, it)) g.add(o); live(T, g); };
     if (j.T) { fill(j.T); const T = j.T; return { group: g, half: T.half.clone(), mass: T.mass, mat: T.mat, float: T.float }; }
     j.wait.push(fill); line(j, { hot: 1 }); return Object.assign({ group: g }, F);
+  };
+  // The same thing set up to be looked at, on a stand of a shop (game.js buildPedestal): the right way up - what goes on the end of a barrel
+  // aslant, as the guns there are - and a small one larger than life. Not ready yet, it comes into the group when it is (whole: made now);
+  // none: called where it has no shape after all
+  GL.stand = function (it, whole, none) {
+    const g = new THREE.Group(), o = GL.of(it, whole).group, key = o.userData.gl, a = it.type === 'att' && G.ATT_BY_ID[it.id], aslant = !!a && (a.slot === 'muzzle' || a.slot === 'barrel'); g.add(o);
+    const set = (T) => {
+      if (!T || !T.parts.length) { if (none) none(); return; }
+      const L = Math.max(T.half.x, T.half.y, T.half.z) * 2;
+      if (aslant) o.rotation.z = 0.32; else o.quaternion.setFromUnitVectors(T.top, V(0, 1, 0));
+      o.scale.setScalar((0.22 + 0.34 * L) / L);
+    };
+    const j = JOBS.get(key); if (j) j.wait.push(set); else set(DONE.get(key));
+    return g;
   };
 
   // ---- what flies from the fallen ----

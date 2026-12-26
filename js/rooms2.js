@@ -220,7 +220,7 @@
     bow: { name: '傭兵弓兵', icon: '🏹', base: 1700, role: '後衛', hp: 95, dmg: 14, cd: 1.1, range: 16, ranged: true, desc: '後方から矢を射る。' },
     shield: { name: '傭兵盾兵', icon: '🛡️', base: 1600, role: '壁役', hp: 190, dmg: 9, cd: 1.0, range: 1.4, ranged: false, reduce: 0.3, taunt: 14, desc: '被ダメージ-30%。14m以内の敵を引きつける。' },
     mage: { name: '傭兵術士', icon: '🔮', base: 2000, role: '後衛', hp: 90, dmg: 16, cd: 1.6, range: 18, ranged: true, splash: 3.5, desc: '着弾点の半径3.5mに範囲ダメージ（外側は半分）。HPが低い。' },
-    medic: { name: '傭兵衛生兵', icon: '➕', base: 1800, role: '支援', hp: 110, dmg: 9, cd: 1.4, range: 10, ranged: true, heal: 0.025, healCd: 4, desc: '自分のHPが90%以下の時、4秒ごとに最大HPの2.5%を回復してくれる。攻撃は弱い。' },
+    medic: { name: '傭兵衛生兵', icon: '➕', base: 1800, role: '支援', hp: 110, dmg: 9, cd: 1.4, range: 10, ranged: true, heal: 0.025, healCd: 4, desc: '自分のHPが90%以下の時、4秒ごとに最大HPの2.5%を回復してくれる。協力プレイでは仲間も回復する。攻撃は弱い。' },
   };
   R2.MERCS = MERCS;
   // contract / growth / down rules (see mercStats and spawnMerc)
@@ -234,6 +234,7 @@
   // (one that has none of these yet - come along from the hall, meta.js; or in a run saved while its Lv went from 1 to 10 and each was worth a
   // quarter, two of these for each it had gained)
   R2.mercFit = function (r) { if (r && !r.v) { r.lv = R2.mercLv0() + 2 * Math.max(0, (r.lv || 1) - 1); r.xp = 0; r.v = 1; } return r; };
+  R2.MEND_R = 25; R2.mendHook = null; // (how far the medic tends; { any(at), give(at) } for the others in the room: team.js)
   // everything a mercenary is worth right now: full HP, the HP cap after this area's downs, damage, dps
   R2.mercStats = function (m) {
     const d = MERCS[m.type], n = GM.area || 1, downs = Math.min(MERC.downMax, m.downs || 0);
@@ -703,14 +704,16 @@
         if (this.down > 0) return; // (that was the end of it)
         if (this.hp > maxHp()) this.hp = maxHp();
         if (G.game.time - this.lastHurt > 5) this.hp = Math.min(maxHp(), this.hp + maxHp() * 0.04 * dt);
-        // the medic: a slice of your max HP every few seconds while you are hurt (the bandage is taken out a moment before)
+        // the medic: a slice of your max HP every few seconds while you are hurt (the bandage is taken out a moment before). Your teammates'
+        // likewise, those as near and as hurt (R2.mendHook, filled where there are any)
         if (d.heal) {
           healT -= dt;
-          const need = healT <= 0.55 && !P.dead && P.hp < P.stats.maxHp * 0.9 && Math.hypot(P.pos.x - ent.pos.x, P.pos.z - ent.pos.z) < 25;
+          const H = R2.mendHook, mine = healT <= 0.55 && !P.dead && P.hp < P.stats.maxHp * 0.9 && Math.hypot(P.pos.x - ent.pos.x, P.pos.z - ent.pos.z) < R2.MEND_R, need = mine || (healT <= 0.55 && !!H && H.any(ent.pos));
           if (need && !mending && !blow) { mending = true; ent.tends++; fig.tend(); }
           if (healT <= 0) {
             healT = d.healCd; mending = false;
-            if (need) { C.heal(P.stats.maxHp * R2.mercStats(m).healPct, true); MF.mend(P.chestPos()); G.ui.feed(`➕ ${d.name}の回復を受けた`); }
+            if (mine) { C.heal(P.stats.maxHp * R2.mercStats(m).healPct, true); MF.mend(P.chestPos()); G.ui.feed(`➕ ${d.name}の回復を受けた`); }
+            if (need && H) H.give(ent.pos);
           }
         }
         ent.cd -= dt;

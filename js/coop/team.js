@@ -599,6 +599,17 @@
       if (m.h !== undefined) s.hp = m.h; if (m.dn !== undefined) s.dn = m.dn;
     };
     K.mercs = mercs;
+    // the medic of one tends the others as well, each a slice of their own HP (rooms2.js): its owner says whom, by what is known of them
+    // there, and each heals on their own screen
+    const hurtBy = (at) => (K.live && !K.boutOn() ? [...K.players.values()].filter((rp) => !rp.dead && rp.hp > 0 && rp.hp < rp.maxHp * 0.9 && (!K.samePlace || K.samePlace(rp)) && Math.hypot(rp.pos.x - at.x, rp.pos.z - at.z) < R2.MEND_R).map((rp) => rp.id) : []);
+    R2.mendHook = { any: (at) => hurtBy(at).length > 0, give: (at) => { const to = hurtBy(at); if (to.length) K.send({ t: 'mdh', i: K.id, to }); } };
+    K.handlers.mdh = function (m, from) {
+      if (!K.live || K.boutOn()) return;
+      if (K.role === 'host') { if (m.i !== from) return; K.relay(m, from); }
+      if (m.i === K.id || !m.to.includes(K.id) || P.dead || !(P.hp < P.stats.maxHp)) return;
+      const s = mercs.get(m.i), d = s && R2.MERCS[s.ty], now = performance.now(); if (!d || !d.heal || now - (s.mdT || -1e9) < d.healCd * 700) return;
+      s.mdT = now; G.combat.heal(P.stats.maxHp * d.heal, true); G.MercFigs.mend(P.chestPos()); G.ui.feed(`➕ ${d.name}の回復を受けた`);
+    };
     function mercIn(dt) {
       const now = performance.now();
       for (const [id, s] of mercs) {

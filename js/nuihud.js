@@ -371,7 +371,8 @@
   const wordsC = new Map(); const words = (s) => { if (!s) return ''; let v = wordsC.get(s); if (v === undefined) { if (wordsC.size > 200) wordsC.clear(); wordsC.set(s, v = bare(String(s).replace(/[\s　]*[|—][\s　]*/g, '　').replace(/[\p{Extended_Pictographic}\uFE0F]+\s*/gu, '')).trim()); } return v; };
   const bars0 = UI.bossBars;
   UI.bossBars = function (list) {
-    bars0.apply(this, arguments); const m = UI._bm; if (!m || !list || !list.length || !m._els) return;
+    // (a hunt's great foes have none here, hunt.js: the rows are still those of the group before them, and may be fewer)
+    bars0.apply(this, arguments); const m = UI._bm; if (!m || !list || !list.length || !m._els || m._els.length !== list.length || list.some((b) => b && b.hu)) return;
     list.forEach((b, i) => { const r = m._els[i], o = b._barO || { hp: b.hp, max: b.maxHp }; cut(r.fill.parentNode, b, Math.max(0, o.hp) / Math.max(1, o.max)); const t = words(r.ph.textContent); if (r.ph.textContent !== t) r.ph.textContent = t; });
   };
 

@@ -58,7 +58,7 @@ const PORT = +process.env.COOP_PORT || 9897;
     const rows = await J(p, `return [...document.querySelectorAll('#screens .ns-lift')].map((e) => { if (!e.classList.contains('on')) e.click(); return { t: e.innerText.replace(/\\n/g, ' / '), d: e.classList.contains('no'), n: document.querySelectorAll('#screens .ns-step').length }; });`);
     // (no row for leaving: the stele is left by its cancel button)
     check(rows.length === up.n + 1 && /パイルドライバー/.test(rows[rows.length - 1].t) && !rows.some((r) => /立ち去る/.test(r.t)), `a row for each skill and the pile driver (${rows.length})`);
-    check(rows.every((r) => /Lv\d+\s*Lv\d+/.test(r.t) && /無料/.test(r.t) && r.n > 0), 'each row shows the next level, 無料 for the hall\'s first, and what changes (' + (rows[0] && rows[0].t) + ')');
+    check(rows.every((r) => /Lv\d+[\s\/]*Lv\d+/.test(r.t) && /無料/.test(r.t) && r.n > 0), 'each row shows the next level, 無料 for the hall\'s first, and what changes (' + (rows[0] && rows[0].t) + ')');
     const buy = await J(p, `const P = G.player, GM = G.game, AR = G.Areas, s = P.skills.find(Boolean), i = P.skills.indexOf(s), c = AR.skillUpCost(s), c0 = GM.run.coins, lv0 = s.lv || 0;
       const up = (e) => { if (!e.classList.contains('on')) e.click(); document.querySelector('#screens [data-act="go"]').click(); }; up(document.querySelectorAll('#screens .ns-lift')[0]);
       const run = JSON.parse(JSON.stringify(GM.run)), r0 = GM.run; GM.run = run; const freeRead = G.Meta.free('dojo'); GM.run = r0;
@@ -71,7 +71,7 @@ const PORT = +process.env.COOP_PORT || 9897;
     check(flash, 'the menu comes back with the raised one still chosen and its new level shown');
     const rows2 = await J(p, `return [...document.querySelectorAll('#screens .ns-lift')].map((e) => e.innerText.replace(/\\n/g, ' / '));`);
     await sleep(450); // (a different row picked within 350 ms of the last is let pass: ui.js UI.quickGuard)
-    check(rows2.length && rows2.every((t) => /Lv\d+\s*Lv\d+[\s\/]*[\d,]+/.test(t) && !/無料/.test(t)), 'then every row shows its price again (' + rows2[0] + ')');
+    check(rows2.length && rows2.every((t) => /Lv\d+[\s\/]*Lv\d+[\s\/]*[\d,]+/.test(t) && !/無料/.test(t)), 'then every row shows its price again (' + rows2[0] + ')');
     const pile = await J(p, `const P = G.player, GM = G.game, AR = G.Areas, c = AR.skillUpCost('pile'), c0 = GM.run.coins, l0 = P.pileLevel();
       const up = (e) => { if (!e.classList.contains('on')) e.click(); document.querySelector('#screens [data-act="go"]').click(); }; up([...document.querySelectorAll('#screens .ns-lift')].find((e) => /パイルドライバー/.test(e.innerText)));
       return { c, c0, c1: GM.run.coins, l0, l1: P.pileLevel() };`);

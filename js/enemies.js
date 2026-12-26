@@ -2162,7 +2162,7 @@
       const m = this.model;
       m.group.updateMatrixWorld(true);
       let main = null;
-      for (const h of this.hitW) { h.w.copy(h.o).applyMatrix4(h.n.matrixWorld); if (h.part === 'body' && (!main || h.r > main.r)) main = h; }
+      for (const h of this.hitW) { h.w.copy(h.o).applyMatrix4(h.n.matrixWorld); if (h.mid || (h.part === 'body' && !(main && (main.mid || h.r <= main.r)))) main = h; }
       this.centerRef.copy(main ? main.w : this.hitW[0].w);
       this._hitInit = true;
     }

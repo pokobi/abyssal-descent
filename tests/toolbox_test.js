@@ -87,7 +87,7 @@ const OUT = process.env.TOOLBOX_OUT || '';
     r = await J("return Object.assign(__is(A), { sel: !!document.querySelector('.iv-eq[data-eq=\"chest\"].iv-sel, .iv-eq[data-eq=\"chest\"] .iv-sel'), card: (document.querySelector('#inv-ui .iv-card') || {}).textContent || '', name: G.ARMOR_BY_ID[A.id].name, said: [...document.querySelectorAll('#toasts > .toast:not(.iv-hush)')].map((n) => n.textContent).join(' | ') });");
     check(r.ench !== a0.ench && r.rr === 1 && r.coins === a0.coins && !r.forge, '3. ... taken: the enchantment is another, the screen gone after the one re-roll');
     check(r.inv && r.state === 'inv' && r.card.includes(r.name), `3. ... back in the bag, the piece's card shown (${r.state})`);
-    check(/✦/.test(r.said), `3. ... what came of it is still said (${r.said.slice(0, 60)})`);
+    check(r.said.includes(r.name) && /[+＋]\d/.test(r.said), `3. ... what came of it is still said (${r.said.slice(0, 60)})`);
     await p.eval('G.InvUI.close(); G.ui.clearScreen(); 1');
 
     // ---- 4. left without the re-roll; a broken piece

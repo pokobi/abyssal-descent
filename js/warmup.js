@@ -712,6 +712,7 @@
       if (seen.has(d.plan)) continue; seen.add(d.plan);
       list.push({ k: 'body ' + d.plan, ms: 60, run: () => E.buildModel(d, { scale: 1 }) });
     }
+    if (G.FoeBodyB) list.push(...G.FoeBodyB.jobs());   // (what the common variants wear and grow: foebody_b.js)
     list.push(...worn.filter((j) => !j.k.startsWith('armour ')));
     // (carved statues, chests, shelves: a field's world makes those it is built with itself)
     const GP = G.GFX && G.GFX.propGeo;

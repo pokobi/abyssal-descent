@@ -511,8 +511,9 @@
       const old = new Map(balls.map((b) => [b.h, b])); balls = []; groups = [];
       for (const e of E.list) {
         if (!e.alive || !e.hitW || !e.model || (e.model.group && !e.model.group.visible) || Math.hypot(e.pos.x - end.x, e.pos.z - end.z) > r + 3 + (e.radius || 0)) continue;
-        let top = null; const L = [];
-        for (const h of e.hitW) { if (balls.length + L.length > 70) break; const b = old.get(h) || { e, h, x: h.w.x, y: h.w.y, z: h.w.z, dx: 0, dy: 0, dz: 0, pin: -1, jt: rnd(0.1, 0.8) }; L.push(b); if (!top || h.w.y + h.r > top.h.w.y + top.h.r) top = b; }
+        // (of a body with a ball to every joint of its legs, the greater ones)
+        let top = null; const L = [], H = e.multiPart || e.hitW.length < 15 ? e.hitW : e.hitW.slice().sort((a, b) => b.r - a.r).slice(0, 14);
+        for (const h of H) { if (balls.length + L.length > 70) break; const b = old.get(h) || { e, h, x: h.w.x, y: h.w.y, z: h.w.z, dx: 0, dy: 0, dz: 0, pin: -1, jt: rnd(0.1, 0.8) }; L.push(b); if (!top || h.w.y + h.r > top.h.w.y + top.h.r) top = b; }
         // (the topmost of each carries the net: the knot that comes down nearest to it stays on it. A head is narrower than the meshes, and
         // went through them)
         if (top && !L.some((b) => b.top)) top.top = true;

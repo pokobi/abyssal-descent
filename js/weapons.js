@@ -1316,6 +1316,9 @@
   // how much of the gun's visible kick and the view's shake is left while looking through a scope (a lens or the 8x): 1/power at full
   // aim (2x a half, 8x an eighth), eased in with the aim. Irons, dot sights and the hip: 1. The view's climb is not touched (W.recoilShot)
   W.scopeHold = function () { const s = W.curStats; if (!s || !model || !model.scopeOptic || !(s.zoom > 1)) return 1; return 1 - easeInOut(W.adsT) * (1 - 1 / s.zoom); };
+  // how much of what the body's own moves do to the gun and the view (a jump, a landing, a slide, a sidestep) is left while aiming:
+  // k of it taken away with irons and dot sights, kl of it (all, if not given) with a scope
+  W.aimStill = function (k, kl) { return 1 - easeInOut(W.adsT) * (model && model.scopeOptic ? (kl === undefined ? 1 : kl) : k); };
   W.reloadBlocksSprint = function () { const w = P.weapon; return !!(w && w.reloading && !P.has('m_sprintreload')); };
 
   // ---------------- update / firing ----------------
@@ -1816,7 +1819,7 @@
     const rec = s.recoil * (s.bloomRec || 1) * crouchRec * (1 - W.adsT * 0.35);
     W.recoilShot(w, s);
     w.bloom = Math.min(6, w.bloom + rec * 0.12);
-    P.addShake(Math.min(0.12, rec * 0.012) * W.scopeHold());
+    P.addShake(Math.min(0.12, rec * 0.012));   // (through a scope the whole shake is less by its power: player.js postMove)
     // shell ejection
     if (!s.proj && !s.flame && s.sound !== 'tesla' && s.sound !== 'rail' && s.sound !== 'revolver' && Math.random() < 0.8) {
       // (a spent case: out to the right and up, a little back, with the speed the shooter has)
@@ -2204,7 +2207,7 @@
     // how much of the gun's own play (the bob, the breathing, the sway after the mouse) is left while aiming: a share of it with irons
     // and dot sights; none through a lens scope. Its reticle is drawn on the lens and the shot goes to the middle of the screen, so a
     // lens that trails the view carries the reticle off the point of aim and swings it back late - the more it magnifies, the more it shows
-    const lens = !!model.pip, loose = (k) => 1 - ads * (lens ? 1 : k);
+    const lens = !!model.scopeOptic, loose = (k) => 1 - ads * (lens ? 1 : k);
     // bob
     const bobK = P.bobAmt * loose(0.85);
     p.x += Math.cos(P.bobPhase) * 0.012 * bobK;
@@ -2217,12 +2220,14 @@
     // sprint pose
     const spr = W._spr = U.damp(W._spr || 0, P.sprinting || (G.Arrival && G.Arrival.noFight()) ? 1 : 0, 10, dt); // (held low as in a sprint in the lift chamber too: arrival.js)
     p.x += 0.04 * spr; p.y -= 0.05 * spr; rx -= 0.25 * spr; ry += 0.6 * spr; rz += 0.15 * spr;
-    // slide / air
+    // slide / air (aiming: far less of them, and none through a scope - see loose above. A jump moved the lens by its own radius
+    // and a slide laid it over, while the shot went to the middle of the screen as ever)
+    const still = W.aimStill(0.7);
     const sl = W._sl = U.damp(W._sl || 0, P.sliding ? 1 : 0, 10, dt);
-    rz += 0.35 * sl; p.y -= 0.02 * sl;
-    p.y += P.landDip * 0.15 + P.eyeOff * 0.1;
+    rz += 0.35 * sl * still; p.y -= 0.02 * sl * still;
+    p.y += (P.landDip * 0.15 + P.eyeOff * 0.1) * still;
     const air = W._air = U.damp(W._air || 0, P.grounded ? 0 : U.clamp(P.vel.y * 0.01, -0.03, 0.03), 8, dt);
-    p.y -= air;
+    p.y -= air * still;
     // recoil
     const hold = W.scopeHold();
     p.z += anim.kick * 0.045 * (1 - ads * 0.4) * hold;
@@ -2295,7 +2300,7 @@
     // 全力疾走 (突撃兵): leaning into it as the gauge fills (the gun pushed on and a little down), a jolt in the hands the moment it is full;
     // 滑り込み: the gun tipped and snapped back as the slide reloads it (classes.js)
     if (G.Classes && G.Classes.dashFull) {
-      const CLs = G.Classes, ln = (W._dl = U.damp(W._dl || 0, CLs.dash() * (1 - spr * 0.5), 5, dt)) * (1 - ads * 0.8), pop = (CLs.state().dashPop || 0) * (1 - ads * 0.6);
+      const CLs = G.Classes, ln = (W._dl = U.damp(W._dl || 0, CLs.dash() * (1 - spr * 0.5), 5, dt)) * W.aimStill(0.8), pop = (CLs.state().dashPop || 0) * W.aimStill(0.6);
       const jl = Math.sin(pop * Math.PI); p.z -= 0.025 * ln + 0.04 * jl; p.y -= 0.008 * ln - 0.012 * jl; rx -= 0.04 * ln - 0.09 * jl; rz -= 0.05 * jl;
       const sl2 = CLs.state().slideLd || 0;
       if (sl2 > 0) { CLs.state().slideLd = Math.max(0, sl2 - dt * 2.8); const k = Math.sin(sl2 * Math.PI); p.y -= 0.05 * k; rx += 0.3 * k; rz += 0.45 * k; }

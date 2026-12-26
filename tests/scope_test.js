@@ -121,6 +121,17 @@ const PORT = +process.env.COOP_PORT || 9995;
     const aBare = await aim(null), aX2 = await aim('o_x2'), a8 = await aim('o_8x');
     console.log(`      aim (ads:cam): bare ${aBare}, 2x ${aX2}, 8x ${a8}`);
     check(aBare === '1.6:1.6' && aX2 === '2:2' && a8 === '8:8', 'fully aimed: 1.6x bare; the 2x and the 8x zoom the whole screen by their power (the lens is a window onto it)');
+    // ---- a jump, a landing and a slide while aiming: the lens stays where it is, a dot sight all but does; from the hip the gun moves
+    {
+      const stir = async (optic, a) => { await vm(optic); return +(await p.eval(`(() => { const W = G.weapons, P = G.player, w = P.weapons[0], s = W.stats(w), g = W.getModel().group;
+        W.adsT = ${a}; W.curStats = s; const k0 = { gr: P.grounded, sl: P.sliding, ld: P.landDip, eo: P.eyeOff, vy: P.vel.y };
+        const at = (o) => { Object.assign(P, { grounded: o.gr, sliding: o.sl, landDip: o.ld, eyeOff: 0 }); P.vel.y = o.vy; for (let i = 0; i < 40; i++) W.animate(1 / 60, s); return [g.position.y, g.rotation.z]; };
+        const r = at({ gr: true, sl: false, ld: 0, vy: 0 }), q = at({ gr: false, sl: true, ld: -0.3, vy: 7 });
+        Object.assign(P, { grounded: k0.gr, sliding: k0.sl, landDip: k0.ld, eyeOff: k0.eo }); P.vel.y = k0.vy; W.adsT = 0;
+        return (Math.abs(q[0] - r[0]) + Math.abs(q[1] - r[1]) * 0.1).toFixed(4); })()`)); };
+      const hip = await stir('o_4x', 0), l4 = await stir('o_4x', 1), l8 = await stir('o_8x', 1), dot = await stir('o_reddot', 1);
+      check(hip > 0.05 && l4 < 0.004 && l8 < 0.004 && dot < hip * 0.4, `a jump and a slide while aiming: the lens keeps its place, a dot sight nearly (hip ${hip}, 4x ${l4}, 8x ${l8}, dot ${dot})`);
+    }
     // ---- 羽根の銃床: a heavy gun is carried as lightly as the plain knife, aiming does not slow it, moving and the air add no spread
     {
       const g = JSON.parse(await p.eval(`(() => { const W = G.weapons, P = G.player; const mk = (att) => { const w = W.make('l_bulwark'); w.atts = att ? { stock: 'k_gale' } : {}; w.ver = (w.ver || 0) + 1; return w; };

@@ -959,7 +959,9 @@
       this.updateRecoil(dt);
       this.pitch = U.clamp(this.pitch, -1.55, 1.55);
       const cam = G.camera;
-      const bobK = S.bob * this.bobAmt * (G.weapons.adsT > 0.5 ? 0.25 : 1) * G.weapons.scopeHold();   // (through a scope a share of it by the power)
+      // (through a scope a share of it all by the power: the walk, the shake, a blow taken, the dip of a landing. A scope shows each turn
+      // of the view as many times larger as it magnifies)
+      const hold = G.weapons.scopeHold(), bobK = S.bob * this.bobAmt * (G.weapons.adsT > 0.5 ? 0.25 : 1) * hold;
       // (a walk: the head rises and falls on each step - coming down a little sharply, as a heel does - sways with the weight from foot
       // to foot, and tips with it)
       const bobY = Math.pow(Math.abs(Math.sin(this.bobPhase)), 1.35) * 0.055 * bobK;
@@ -980,24 +982,25 @@
         shy = (n3(2.9, 0.4, 5.3) * hi + Math.sin(t * 27 + 0.7) * lo * 0.6) * sh * 0.017;
         shr = sp.r + (n3(4.7, 3.1, 1.2) * hi + Math.sin(t * 23 + 5.0) * lo * 0.7) * sh * 0.019;
         shX = sp.x + n3(1.1, 5.9, 2.4) * sh * 0.005; shY = sp.y + n3(3.6, 2.2, 0.9) * sh * 0.005; shZ = sp.z;
+        shp *= hold; shy *= hold; shr *= hold; shX *= hold; shY *= hold; shZ *= hold;
       }
       const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
       // (bent down over something both hands are at, itemanim.js IA.tend: the eye down to a kneeling height and turned down towards it,
       // eased in and out; your own aim is left as it was)
       const IAm = G.ItemAnim, bend = IAm ? IAm.bend || 0 : 0, bendY = bend > 0.001 ? -Math.max(0, this.eyeH - 1.18) * bend + (IAm.dip || 0) : 0;
-      cam.position.set(this.pos.x + rx * (bobX + shX) - rz * shZ, this.pos.y + this.eyeH + this.eyeOff + this.landDip + bobY + shY + bendY, this.pos.z + rz * (bobX + shX) + rx * shZ);
+      cam.position.set(this.pos.x + rx * (bobX + shX) - rz * shZ, this.pos.y + this.eyeH + this.eyeOff + this.landDip * G.weapons.aimStill(2 / 3, 2 / 3) * hold + bobY + shY + bendY, this.pos.z + rz * (bobX + shX) + rx * shZ);
       // (what is bent over may say where the eye goes and what it looks at - IA.tend.eye / .at, world points: the eye taken there and
       // turned to it as far as the body is bent, kept as last said while it straightens up)
       if (IAm && IAm.tend && IAm.tend.at && IAm.tend.eye) this._tendTo = IAm.tend; else if (bend <= 0.001) this._tendTo = null;
       const TT = bend > 0.001 && this._tendTo && this._tendTo.at && this._tendTo.eye ? this._tendTo : null;
       if (TT) cam.position.lerp(TT.eye, bend).y += IAm.dip || 0;
-      // tilt (strafe & slide)
+      // tilt (strafe & slide; aiming: far less of it, and none through a scope)
       const strafe = (I.down('right') ? 1 : 0) - (I.down('left') ? 1 : 0);
-      const targetRoll = (this.sliding ? 0.07 : 0) - strafe * 0.018 * (this.grounded ? 1 : 0.5) + (this.grapple.state === 'attached' ? -strafe * 0.05 : 0) + (this.breachRoll || 0);   // (突破: leaning into its turns)
+      const targetRoll = ((this.sliding ? 0.07 : 0) - strafe * 0.018 * (this.grounded ? 1 : 0.5)) * G.weapons.aimStill(0.7) + (this.grapple.state === 'attached' ? -strafe * 0.05 : 0) + (this.breachRoll || 0);   // (突破: leaning into its turns)
       this.roll = U.damp(this.roll, targetRoll, 8, dt);
       let lkP = this.pitch + (bend > 0.001 ? (-0.75 - this.pitch) * 0.7 * bend : 0), lkY = this.yaw;
       if (TT) { const dx = TT.at.x - cam.position.x, dy = TT.at.y - cam.position.y, dz = TT.at.z - cam.position.z; lkY = this.yaw + U.wrapAngle(Math.atan2(-dx, -dz) - this.yaw) * bend; lkP = this.pitch + (Math.atan2(dy, Math.hypot(dx, dz)) - this.pitch) * bend; }
-      cam.rotation.set(lkP + shp + bobP + this.hurtKick * 0.03, lkY + shy, this.roll + shr + bobR, 'YXZ');
+      cam.rotation.set(lkP + shp + bobP + this.hurtKick * 0.03 * hold, lkY + shy, this.roll + shr + bobR, 'YXZ');
       // third-person camera for grapple swings and the pile driver
       const gs = this.grapple.state;
       const wantTP = gs === 'firing' || gs === 'attached' || gs === 'reelEnemy' || !!this.pileState || (this.pileLandT || 0) > 0 || !!this.duelLock; // (a duel, duel.js: third person all through)

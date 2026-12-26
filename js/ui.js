@@ -707,7 +707,8 @@
       sStyle(e.reloadBar, 'opacity', w.reloading ? 1 : 0);
       if (w.reloading) sStyle(e.reloadBar.firstChild, 'width', ((1 - w.reloadT / w.reloadDur) * 100).toFixed(1) + '%');
       // crosshair spread
-      const sp = G.weapons.currentSpread(ws);
+      // (二重発射: the second round of a pair goes 0.6 deg wider - weapons.js shoot)
+      const sp = G.weapons.currentSpread(ws) + (ws.doubleShot > 0 ? 0.6 : 0);
       const vf = THREE.MathUtils.degToRad(G.camera.fov);
       const gap = 6 + Math.tan(THREE.MathUtils.degToRad(sp) / 2) / Math.tan(vf / 2) * window.innerHeight / 2;
       const ch = e.crosshair.children;
@@ -715,12 +716,12 @@
       sStyle(ch[0], 'top', (-gq - 9) + 'px'); sStyle(ch[1], 'top', gq + 'px'); sStyle(ch[2], 'left', (-gq - 9) + 'px'); sStyle(ch[3], 'left', gq + 'px');
       const ads = G.weapons.adsT > 0.6;
       const scoped = !!G.weapons.isScoped;
-      sStyle(e.crosshair, 'opacity', P.sprinting ? 0.25 : scoped || G.weapons.dotAds ? 0 : 1);
-      sClass(e.crosshair, 'ads', ads);
-      // a gun of many pellets (a shotgun; not one loaded with a slug): a ring as wide as the pellets go - gap is the spread's edge and 6 px
-      const ring = (ws.pellets || 1) > 1;
-      sClass(e.crosshair, 'ring', ring);
-      if (ring) { const d = Math.max(16, Math.round((gq - 6) * 2)) + 'px'; sStyle(ch[5], 'width', d); sStyle(ch[5], 'height', d); }
+      // a gun of many pellets (a shotgun; not one loaded with a slug): a ring as wide as the pellets go - gap is the spread's edge and 6 px.
+      // Aimed as well: over a dot sight the ring alone, the sight has its own dot
+      const ring = (ws.pellets || 1) > 1, dot = !!G.weapons.dotAds;
+      sStyle(e.crosshair, 'opacity', P.sprinting ? 0.25 : scoped || (dot && !ring) ? 0 : 1);
+      sClass(e.crosshair, 'ads', ads); sClass(e.crosshair, 'ring', ring); sClass(e.crosshair, 'nodot', dot && ring);
+      if (ring) { const d = Math.max(8, Math.round((gq - 6) * 2)) + 'px'; sStyle(ch[5], 'width', d); sStyle(ch[5], 'height', d); }
     }
     UI.glRound();
     // 反射: the hold-fire mark while the crosshair lies on a foe in the stance (depth.js)

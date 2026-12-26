@@ -335,13 +335,13 @@
 
   // ---------------- the steps, round the crosshair ----------------
   // a thin arc that fills as it gathers, a notch at each step; the arc's colour goes up with the step
-  let arcEl = null, arcFg = null, arcN = null, arcLv = 0, arcOn = false;
+  let arcEl = null, arcFg = null, arcN = null, arcT = null, arcS = '', arcLv = 0, arcOn = false;
   const ARC_R = 27, ARC_L = 2 * Math.PI * ARC_R;
   function arcMake() {
     const host = document.getElementById('crosshair'); if (!host) return;
     arcEl = document.createElement('div'); arcEl.id = 'cast-arc';
-    arcEl.innerHTML = `<svg viewBox="-32 -32 64 64"><circle class="ca-bg" r="${ARC_R}"/><circle class="ca-fg" r="${ARC_R}" transform="rotate(-90)"/><path class="ca-nt"/></svg>`;
-    host.appendChild(arcEl); arcFg = arcEl.querySelector('.ca-fg'); arcN = arcEl.querySelector('.ca-nt');
+    arcEl.innerHTML = `<svg viewBox="-32 -32 64 64"><circle class="ca-bg" r="${ARC_R}"/><circle class="ca-fg" r="${ARC_R}" transform="rotate(-90)"/><path class="ca-nt"/></svg><b class="ca-t"></b>`;
+    host.appendChild(arcEl); arcFg = arcEl.querySelector('.ca-fg'); arcN = arcEl.querySelector('.ca-nt'); arcT = arcEl.querySelector('.ca-t');
     arcFg.setAttribute('stroke-dasharray', ARC_L.toFixed(1));
   }
   // (at: where its steps are on it, 0..1; none for one that has no steps)
@@ -350,6 +350,8 @@
     if (!arcEl) { if (!on) return; arcMake(); if (!arcEl) return; }
     if (on !== arcOn) { arcOn = on; arcEl.classList.toggle('on', on); }
     if (!on) { if (arcLv) { arcLv = 0; arcEl.className = ''; } return; }
+    // (how many it has gathered of how many, where it gathers a number: count in its table)
+    { const t = S && S.T.count ? S.T.count(S) : ''; if (t !== arcS) { arcS = t; arcT.textContent = t; } }
     const lv = of || (S ? S.lv : 1);
     if (lv !== arcLv) {
       arcLv = lv; arcEl.classList.toggle('l2', lv === 2); arcEl.classList.toggle('l3', lv === 3); arcEl.classList.toggle('l4', lv > 3);

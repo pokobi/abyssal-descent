@@ -2083,10 +2083,10 @@
   };
 
   // ---------------- 標的指定: the mark on a target ----------------
-  // A thin diamond of pale brass that closes on the foe from three times its size in a fifth of a second, turning a quarter as it closes,
-  // and stays on it at one size on the screen, seen through walls; a short line under it runs down with the time left. In its last
+  // A bold vermilion diamond with a dark edge that closes on the foe from three times its size in a fifth of a second, turning a quarter as
+  // it closes, and stays on it at one size on the screen, seen through walls; a line under it runs down with the time left. In its last
   // second it flickers; at the end it opens a little and is gone; on a foe that falls it snaps shut. The foe itself: where it is hidden,
-  // a faint fill of the same brass (its shape seen through walls); where it is in sight, a thin edge of it round its outline.
+  // filled with the same vermilion (its shape seen through walls); where it is in sight, an edge of it round its outline.
   // ref: the foe, or its number in co-op (e._nid, the same foe on every screen). delay: s before it closes on it. dur: s it lasts.
   // The foe is marked (e._tmarkUntil) while it lasts: every hit on it a crit, at the usual crit multiplier (combat.js damageEnemy). Set
   // here, as the mark closes, so that the foe is marked on every screen it is drawn on (a teammate's shots crit on it too)
@@ -2102,25 +2102,29 @@
   }
   function markLook() {
     if (MK) return MK;
-    const tex = G.Tex.canvasTex(128, (g, s) => {
-      const c = s / 2, R = s * 0.34;
-      g.strokeStyle = 'rgba(236,224,196,1)'; g.lineWidth = 2.2; g.lineJoin = 'miter';
-      // the diamond, its corners left open
-      const gap = 0.16;
-      for (let i = 0; i < 4; i++) {
-        const a0 = i * Math.PI / 2, a1 = a0 + Math.PI / 2, p0 = [c + Math.cos(a0) * R, c + Math.sin(a0) * R], p1 = [c + Math.cos(a1) * R, c + Math.sin(a1) * R];
-        g.beginPath(); g.moveTo(p0[0] + (p1[0] - p0[0]) * gap, p0[1] + (p1[1] - p0[1]) * gap); g.lineTo(p0[0] + (p1[0] - p0[0]) * (1 - gap), p0[1] + (p1[1] - p0[1]) * (1 - gap)); g.stroke();
+    // the diamond, its corners left open, short ticks out from them, a dot in the middle: once wide and dark for its edge, once in white
+    // over it (the material's colour is laid on: vermilion). n: the number it will be marked in, in place of the dot
+    const draw = (n) => (g, s) => {
+      const c = s / 2, R = s * 0.34, gap = 0.14;
+      g.lineJoin = 'miter'; g.lineCap = 'butt';
+      for (const [w, col, o] of [[11, 'rgba(12,5,3,0.85)', 2.5], [5.5, 'rgba(255,255,255,1)', 0]]) {
+        g.strokeStyle = g.fillStyle = col; g.lineWidth = w;
+        for (let i = 0; i < 4; i++) {
+          const a0 = i * Math.PI / 2, a1 = a0 + Math.PI / 2, p0 = [c + Math.cos(a0) * R, c + Math.sin(a0) * R], p1 = [c + Math.cos(a1) * R, c + Math.sin(a1) * R], k = gap - o / 100;
+          g.beginPath(); g.moveTo(p0[0] + (p1[0] - p0[0]) * k, p0[1] + (p1[1] - p0[1]) * k); g.lineTo(p0[0] + (p1[0] - p0[0]) * (1 - k), p0[1] + (p1[1] - p0[1]) * (1 - k)); g.stroke();
+          if (!n) { g.beginPath(); g.moveTo(c + Math.cos(a0) * (R + 5 - o), c + Math.sin(a0) * (R + 5 - o)); g.lineTo(c + Math.cos(a0) * (R + 16 + o), c + Math.sin(a0) * (R + 16 + o)); g.stroke(); }
+        }
+        if (n) { g.font = "700 42px 'Saira Condensed', 'Arial Narrow', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; if (o) { g.lineWidth = 9; g.lineJoin = 'round'; g.strokeText(n, c, c + 3); g.lineJoin = 'miter'; } else g.fillText(n, c, c + 3); }
+        else { g.beginPath(); g.arc(c, c, 3.4 + o, 0, 6.283); g.fill(); }
       }
-      // short ticks out from the corners
-      g.lineWidth = 1.6;
-      for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; g.beginPath(); g.moveTo(c + Math.cos(a) * (R + 5), c + Math.sin(a) * (R + 5)); g.lineTo(c + Math.cos(a) * (R + 15), c + Math.sin(a) * (R + 15)); g.stroke(); }
-      g.fillStyle = 'rgba(200,80,48,1)'; g.beginPath(); g.arc(c, c, 2.2, 0, 6.283); g.fill();
-    });
-    const bar = G.Tex.canvasTex(64, (g, s) => { g.fillStyle = 'rgba(236,224,196,1)'; g.fillRect(0, s * 0.3, s, s * 0.4); });
+    };
+    const tex = G.Tex.canvasTex(128, draw(''));
+    const bar = G.Tex.canvasTex(64, (g, s) => { g.fillStyle = 'rgba(12,5,3,0.85)'; g.fillRect(0, s * 0.12, s, s * 0.76); g.fillStyle = 'rgba(255,255,255,1)'; g.fillRect(0, s * 0.28, s, s * 0.44); });
+    const nums = [];
     MK = {
-      tex, bar, col: tone(0xe8d8b0), S: 0.075,
-      sil: silFix(new THREE.MeshBasicMaterial({ color: tone(0xc8a060), transparent: true, opacity: 0, depthWrite: false, depthFunc: THREE.GreaterDepth, fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 })),
-      rim: new THREE.MeshBasicMaterial({ color: tone(0xe0c890), side: THREE.BackSide, transparent: true, opacity: 0, depthWrite: false, fog: false }),
+      tex, bar, col: tone(0xff5a30), S: 0.0975, num: (n) => nums[n] || (nums[n] = G.Tex.canvasTex(128, draw(String(n)))),
+      sil: silFix(new THREE.MeshBasicMaterial({ color: tone(0xff5a30), transparent: true, opacity: 0, depthWrite: false, depthFunc: THREE.GreaterDepth, fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 })),
+      rim: new THREE.MeshBasicMaterial({ color: tone(0xff7a4a), side: THREE.BackSide, transparent: true, opacity: 0, depthWrite: false, fog: false }),
     };
     return MK;
   }
@@ -2129,6 +2133,28 @@
   const MKL = [];   // the marks drawn now: { e, add(s) }
   // a mark on the foe made s longer (狩りの時間: ultimates.js); the line under it grows back with it
   VX.foeMarkMore = function (ref, s) { const e = findFoe(ref); if (!e) return; for (const m of MKL) if (m.e === e) m.add(s); };
+  // The number each foe looked at will be marked in, on it, seen through walls (skillcast_t.js markTrack: asked for again every frame the
+  // key is held; not asked for any more, they are gone)
+  let NM = null;
+  VX.markNums = function (list) {
+    if (!NM) {
+      if (!list.length) return;
+      const L = markLook(), S = [], me = NM = { list, left: 2 };
+      live.push({
+        update() {
+          if (--me.left < 0) return false;
+          for (let i = 0; i < Math.max(S.length, me.list.length); i++) {
+            const e = me.list[i];
+            if (e && !S[i]) { const s = S[i] = put(new THREE.Sprite(new THREE.SpriteMaterial({ map: L.num(i + 1), color: L.col, transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false, fog: false }))); s.renderOrder = 999; s.raycast = () => {}; s.scale.set(L.S * 1.15, L.S * 1.15, 1); }
+            if (S[i]) { S[i].visible = !!e && e.alive; if (e) S[i].position.copy(e.centerPos(_mc)); }
+          }
+          return true;
+        },
+        dispose() { for (const s of S) { drop(s); s.material.dispose(); } if (NM === me) NM = null; },
+      });
+    }
+    NM.list = list; NM.left = 2;
+  };
   VX.foeMark = function (ref, delay, dur) {
     const e = findFoe(ref); if (!e || !e.alive || !e.model || !e.model.group) return;
     const L = markLook();
@@ -2167,9 +2193,9 @@
         ds.scale.set(s, s, 1); ds.material.rotation = (1 - eL) * Math.PI / 2; ds.material.opacity = a;
         // (just closed: a moment brighter)
         ds.material.color.copy(L.col).multiplyScalar(1 + 0.8 * Math.max(0, 1 - Math.abs(t - 0.2) / 0.1));
-        const fr = Math.max(0, Math.min(1, left / dur)), W0 = L.S * 0.8, bw = Math.max(1e-4, W0 * fr), bh = L.S * 0.07;
-        bs.scale.set(bw, bh, 1); bs.center.set(W0 / (2 * bw), (L.S * 0.62) / bh + 0.5); bs.material.opacity = a * eL * 0.85;
-        sil.opacity = 0.3 * eL * fk; rim.opacity = 0.75 * eL * fk;
+        const fr = Math.max(0, Math.min(1, left / dur)), W0 = L.S * 0.8, bw = Math.max(1e-4, W0 * fr), bh = L.S * 0.13;
+        bs.scale.set(bw, bh, 1); bs.center.set(W0 / (2 * bw), (L.S * 0.62) / bh + 0.5); bs.material.opacity = a * eL;
+        sil.opacity = 0.55 * eL * fk; rim.opacity = 0.9 * eL * fk;
         return !(dead > 0.2 || left < -0.25);
       },
       dispose() { const i = MKL.indexOf(ent); if (i >= 0) MKL.splice(i, 1); drop(ds); drop(bs); ds.material.dispose(); bs.material.dispose(); for (const p of parts) drop(p); sil.dispose(); rim.dispose(); },

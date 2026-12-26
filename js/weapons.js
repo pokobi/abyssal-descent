@@ -1779,7 +1779,7 @@
     }
     P.lastShotT = t;
     const o = G.camera.position.clone();
-    const fwd = P.forward();
+    const fwd = P.look();
     const spreadDeg = W.currentSpread(s);
     if (G.Classes) s = G.Classes.shot(s); // 一点集中 (狙撃手): the gauge makes this shot hit harder; it pierces one
     const pellets = s.pellets || 1;
@@ -2168,7 +2168,7 @@
     if (!(P.stats.infAmmo > 0) && Math.random() >= s.ammoSave) w.mag--;
     w._dry = false;
     P.lastShotT = G.game.time;
-    const o = G.camera.position.clone(), f = P.forward();
+    const o = G.camera.position.clone(), f = P.look();
     const mz = W.muzzleWorld();
     for (let i = 0; i < 3; i++) {
       const d = coneDir(f, THREE.MathUtils.degToRad(s.spread * 1.2));

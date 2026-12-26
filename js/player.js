@@ -263,6 +263,14 @@
     eyePos() { return (this._fpEye || G.camera.position).clone(); } // (the eye: where the view would be in first person, also while it is out behind you)
     chestPos() { return V(this.pos.x, this.pos.y + this.height * 0.65, this.pos.z); }
     forward() { return V(-Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.yaw) * Math.cos(this.pitch)); }
+    // The way a gun fires: through the middle of the screen as it is drawn - the aim with what the shake, a blow taken and the walk put on
+    // the view this frame (postMove). By the aim alone the rounds went where the crosshair was not while any of them moved it. With the
+    // camera out behind you, the aim
+    look() {
+      if (G.avatar && G.avatar.tpK > 0.01) return this.forward();
+      const p = this.pitch + (this._lkP || 0), y = this.yaw + (this._lkY || 0);
+      return V(-Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p));
+    }
     // The view shaken. a: how hard (about 0..1). from (optional): where the blow came from, a point in the world - the view is thrown
     // away from it. Two things make the shake: a kick on a spring (the head thrown, swinging back and settling in two or three swings)
     // and a rumble laid over it (smooth, never the same twice, the low part of it stronger the harder the blow). Both scale with the
@@ -1008,7 +1016,8 @@
       this.roll = U.damp(this.roll, targetRoll, 8, dt);
       let lkP = this.pitch + (bend > 0.001 ? (-0.75 - this.pitch) * 0.7 * bend : 0), lkY = this.yaw;
       if (TT) { const dx = TT.at.x - cam.position.x, dy = TT.at.y - cam.position.y, dz = TT.at.z - cam.position.z; lkY = this.yaw + U.wrapAngle(Math.atan2(-dx, -dz) - this.yaw) * bend; lkP = this.pitch + (Math.atan2(dy, Math.hypot(dx, dz)) - this.pitch) * bend; }
-      cam.rotation.set(lkP + shp + bobP + this.hurtKick * 0.03 * hold, lkY + shy, this.roll + shr + bobR, 'YXZ');
+      this._lkP = shp + bobP + this.hurtKick * 0.03 * hold; this._lkY = shy;   // (P.look)
+      cam.rotation.set(lkP + this._lkP, lkY + shy, this.roll + shr + bobR, 'YXZ');
       // third-person camera for grapple swings and the pile driver
       const gs = this.grapple.state;
       const wantTP = gs === 'firing' || gs === 'attached' || gs === 'reelEnemy' || !!this.pileState || (this.pileLandT || 0) > 0 || !!this.duelLock; // (a duel, duel.js: third person all through)

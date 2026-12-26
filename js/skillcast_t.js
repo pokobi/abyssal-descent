@@ -19,8 +19,8 @@
   const rush = (len, w) => (sk, s) => { s.len = s.len === undefined ? len(sk, s.lv - 1) : s.len + (len(sk, s.lv - 1) - s.len) * 0.2; return SC.bandAt(foot(), level(), s.len, w(sk)); };
 
   // ---------------- 標的指定: the foes looked at while its key is held, one after another ----------------
-  // (the one nearest the sights within PICK of them is taken once it has been looked at for PICK_T s; a ring at its feet and a small one over
-  // its head from then on. Let go before any was taken, it marks those in sight as it always did. 手早い仕込み: looked at for less)
+  // (the one nearest the sights within PICK of them is taken once it has been looked at for PICK_T s; a ring at its feet and its number on
+  // it, seen through walls (vfx.js markNums), from then on, and how many of how many by the crosshair. Let go before any was taken, it marks those in sight as it always did. 手早い仕込み: looked at for less)
   const PICK = Math.cos(0.075), PICK_T = 0.1;
   const seen = (e) => { const eye = G.camera.getWorldPosition(V()); return G.world.los(eye, e.centerPos()) || G.world.los(eye, V(e.pos.x, e.pos.y + (e.height || 1.6) * 0.9, e.pos.z)); };
   function markTrack(s, dt) {
@@ -36,6 +36,7 @@
       }
       if (best !== s.look) { s.look = best; s.lookT = 0; } else if (best && (s.lookT += dt) >= PICK_T * SC.quick()) { L.push(best); s.look = null; if (G.sfx.markLock) G.sfx.markLock(L.length - 1); P().addShake(0.02); }
     }
+    s.max = max; if (G.vfx.markNums) G.vfx.markNums(L);
     return L.length / Math.max(1, max);
   }
   const markSpot = (sk, s) => ({ ok: true, loops: [], marks: (s.picks || []).map((e) => [e.pos.x, e.pos.z, Math.max(0.7, (e.radius || 0.5) * 1.5), e.pos.y]) });
@@ -85,7 +86,7 @@
     fireball: { k: 'charge', loop: 'fire', up: { r: R } },
     magnet: { k: 'charge', loop: 'dark', up: { r: R } },
     sk_shieldrush: { k: 'charge', loop: 'air', spot: rush((sk, i) => A.shieldDist(sk, false, i), (sk) => pOf(sk).w * 2) },
-    ult_mark: { k: 'charge', dmg: false, track: markTrack, spot: markSpot, say: '照準を合わせた敵を順に指定' },
+    ult_mark: { k: 'charge', dmg: false, track: markTrack, count: (s) => `${(s.picks || []).length}/${s.max || 0}`, spot: markSpot, say: '照準を合わせた敵を順に指定' },
     ult_bandolier: { k: 'charge', dmg: false, loop: 'steel', begin: (s) => { A.bandolierPlan(s.sk); }, go: 'ult_bandolier_go', say: '1か所に集中' },
     // ---- set where it is shown
     gravity: { k: 'place', spot: well(40, (sk) => (A.skm(sk.id).x_crush ? 0.84 : 0.6)) },

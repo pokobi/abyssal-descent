@@ -315,7 +315,8 @@
     }
     if (on('shock') && Math.random() < dt * 8) G.fx.sparks(_tv.set(p.x, p.y + 1.1, p.z).clone(), null, 2, 0xfff0a0, 3);
   }
-  // (o: an optional { txt, col } for the tag's line and its colour; left out, it reads "ally <name> Lv")
+  // (o: an optional { txt, col } for the tag's line and its colour; left out, it reads "<name> Lv")
+  const TAGF = (px) => `700 ${px}px 'Saira Condensed','Zen Kaku Gothic New','Noto Sans JP',sans-serif`;
   function allyFx(mdl, d, m, o) {
     const outline = new THREE.MeshBasicMaterial({ color: ALLY_COL, side: THREE.BackSide, transparent: true, opacity: 0.95, depthWrite: false });
     // silhouette through walls: only switched on while a wall blocks your line of sight to the mercenary
@@ -333,7 +334,7 @@
       const h = new THREE.Mesh(o.geometry, outline); h.scale.setScalar(1.14); h.userData.allyFx = true; h.castShadow = false; o.add(h);
       const x = new THREE.Mesh(o.geometry, xray); x.userData.allyFx = true; x.renderOrder = 4; x.castShadow = false; o.add(x);
     }
-    const tagC = document.createElement('canvas'); tagC.width = 320; tagC.height = 132; // (36 over the name: what is on it)
+    const tagC = document.createElement('canvas'); tagC.width = 640; tagC.height = 264; // (drawn at twice its 320 x 132; 36 of them over the name: what is on it)
     const tagT = new THREE.CanvasTexture(tagC); tagT.colorSpace = THREE.SRGBColorSpace; tagT.userData.sign = 2;
     const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagT, transparent: true, depthTest: false, depthWrite: false })); tag.scale.set(2.0, 0.825, 1); tag.center.set(0.5, 48 / 132); tag.renderOrder = 8; G.scene.add(tag);
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.75, 0.9, 32), new THREE.MeshBasicMaterial({ color: ALLY_COL, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
@@ -342,30 +343,30 @@
     const draw = (hpK, down, downT, downs, ail) => {
       const key = `${m.lv}|${Math.round(hpK * 40)}|${down ? (downT === Infinity ? 'x' : Math.ceil(downT)) : -1}|${downs}|${ail}`;
       if (key === last) return; last = key;
-      const g = tagC.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 320, 132);
+      const g = tagC.getContext('2d'); g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, 320, 132); g.lineJoin = 'round'; g.textBaseline = 'middle';
       const L = G.PStatus.marks(ail); if (L.length) {
-        g.font = '900 24px "Noto Sans JP","Segoe UI Emoji",sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,0.9)';
+        g.font = TAGF(24); g.textAlign = 'left'; g.lineWidth = 4; g.strokeStyle = 'rgba(8,7,6,.85)';
         L.forEach((q, i) => { const x = 160 + (i - L.length / 2) * 62; g.fillStyle = q.col; G.Icons.fillText(g, q.icon, x, 18); g.strokeText(q.rm, x + 31, 19); g.fillText(q.rm, x + 31, 19); });
       }
       g.translate(0, 36);
-      const txt = o && o.txt ? o.txt : `${d.icon} 味方 ${d.name} Lv${m.lv}`, face = (px) => { g.font = `900 ${px}px "Noto Sans JP","Segoe UI Emoji",sans-serif`; };
-      face(30); { const w = g.measureText(txt).width; if (w > 308) face(Math.floor(30 * 308 / w)); } // (a long name: drawn smaller, not cut off at the edge)
-      g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,0.9)';
-      g.fillStyle = o && o.col ? o.col : '#9fe8ff'; (G.Icons ? G.Icons.fillText : (g2, t2, x2, y2, o2) => { if (o2 && o2.stroke) g2.strokeText(t2, x2, y2); g2.fillText(t2, x2, y2); })(g, txt, 160, 28, { stroke: true });
-      g.fillStyle = 'rgba(0,0,0,0.75)'; g.fillRect(40, 58, 240, 20);
-      g.fillStyle = down ? '#666' : hpK > 0.5 ? '#5fe07a' : hpK > 0.25 ? '#ffd050' : '#ff5050'; g.fillRect(43, 61, 234 * Math.max(0, hpK), 14);
-      if (downs) { // the part of the bar that this area's downs have locked away
-        const lw = 234 * MERC.lock * downs; g.fillStyle = '#3a3a40'; g.fillRect(43 + 234 - lw, 61, lw, 14);
-        g.strokeStyle = '#7a7a84'; g.lineWidth = 2; g.beginPath(); for (let x = 43 + 234 - lw; x < 277; x += 8) { g.moveTo(x, 75); g.lineTo(Math.min(277, x + 14), 61); } g.stroke();
+      // (as over a friend's head: the name after a stroke of its side's colour, a thin line under it)
+      const txt = (o && o.txt ? o.txt : `${d.name} Lv${m.lv}`).replace(/^\p{Extended_Pictographic}[\p{M}\p{Cf}]*\s*/u, ''); g.font = TAGF(30); { const w = g.measureText(txt).width; if (w > 290) g.font = TAGF(Math.floor(30 * 290 / w)); } // (a long name: drawn smaller, not cut off at the edge)
+      const w = g.measureText(txt).width, l = (320 - w - 13) / 2; g.textAlign = 'left'; g.shadowColor = 'rgba(0,0,0,.9)'; g.shadowBlur = 5;
+      g.fillStyle = o && o.col ? o.col : '#8fe0f5'; g.fillRect(l, 14, 5, 28); g.lineWidth = 4; g.strokeStyle = 'rgba(8,7,6,.8)'; g.strokeText(txt, l + 13, 29); g.shadowBlur = 0; g.fillStyle = '#f4efe4'; g.fillText(txt, l + 13, 29);
+      if (down) { g.font = TAGF(23); g.textAlign = 'center'; const dt2 = downT === Infinity ? '戦闘不能' : `戦闘不能 ${Math.ceil(downT)}秒`; g.strokeText(dt2, 160, 64); g.fillStyle = '#ff7f88'; g.fillText(dt2, 160, 64); }
+      else {
+        g.fillStyle = 'rgba(12,11,10,.72)'; g.fillRect(64, 54, 192, 10);
+        if (downs) { const lw = 188 * MERC.lock * downs; g.fillStyle = '#4a443c'; g.fillRect(254 - lw, 56, lw, 6); } // the part of the bar that this area's downs have locked away
+        g.fillStyle = hpK < 0.3 ? '#f0505a' : '#f4efe4'; g.fillRect(66, 56, 188 * Math.max(0, hpK), 6);
       }
-      g.strokeStyle = '#9fe8ff'; g.lineWidth = 2; g.strokeRect(40, 58, 240, 20);
-      if (down) { g.font = '900 18px "Noto Sans JP",sans-serif'; g.fillStyle = '#ffd0d0'; g.lineWidth = 4; g.strokeStyle = '#000'; const dt2 = downT === Infinity ? '戦闘不能' : `戦闘不能 ${Math.ceil(downT)}秒`; g.strokeText(dt2, 160, 69); g.fillText(dt2, 160, 69); }
       tagT.needsUpdate = true;
     };
     return {
       update(dt, a) {
         const p = a.ent.pos, t = G.game.time;
         tag.position.set(p.x, p.y + (a.down > 0 ? mdl.tagD || 1.4 : mdl.tagY || 2.9), p.z);
+        // (one standing before you: no larger on the screen than from 6 m off)
+        { const k = U.clamp(tag.position.distanceTo(G.camera.position) / 6, 0.15, 1); tag.scale.set(2.0 * k, 0.825 * k, 1); }
         ring.position.set(p.x, p.y + 0.05, p.z); ring.rotation.z += dt * 1.2; ring.scale.setScalar(1 + 0.08 * Math.sin(t * 3));
         outline.opacity = 0.75 + 0.2 * Math.sin(t * 3);
         losT -= dt; if (losT <= 0) { losT = 0.2; hidden = !G.world.los(G.camera.position, p.clone().setY(p.y + 1.2)); }

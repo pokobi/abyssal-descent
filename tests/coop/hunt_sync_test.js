@@ -13,10 +13,10 @@ const path = require('path');
 const { serve, launch, sleep } = require('./cdp');
 const ROOT = path.resolve(__dirname, '..', '..');
 const PORT = +process.env.COOP_PORT || 9590;
-// (what each page tells, counted)
+// (what each page tells, counted. The bell: the hunt's own - some of the guardians ring one in their moves)
 const SPY = `(() => { if (window.__rc) return 1; const U = G.ui, R = window.__rc = { banner: [], toast: [], feed: [] };
   for (const k of ['banner', 'toast', 'feed']) { const f = U[k]; U[k] = function (a, b) { R[k].push(String(a) + '|' + String(b || '')); return f.apply(U, arguments); }; }
-  const iv = setInterval(() => { if (!G.Hunt || !G.combat || !G.combat.damagePlayer) return; clearInterval(iv); const r0 = G.Hunt.rise; window.__rise = 0; window.__h = 0; window.__bell = 0; G.Hunt.rise = function () { window.__rise++; return r0.apply(this, arguments); }; const b0 = G.sfx.bell; if (b0) G.sfx.bell = function () { window.__bell++; return b0.apply(this, arguments); }; const d0 = G.combat.damagePlayer; G.combat.damagePlayer = function () { if (!(G.Coop && G.Coop.swap)) window.__h++; return d0.apply(this, arguments); }; }, 5);
+  const iv = setInterval(() => { if (!G.Hunt || !G.combat || !G.combat.damagePlayer) return; clearInterval(iv); const r0 = G.Hunt.rise; window.__rise = 0; window.__h = 0; window.__bell = 0; G.Hunt.rise = function () { window.__rise++; return r0.apply(this, arguments); }; const b0 = G.sfx.bell; if (b0) G.sfx.bell = function () { if (/cueTick/.test(new Error().stack)) window.__bell++; return b0.apply(this, arguments); }; const d0 = G.combat.damagePlayer; G.combat.damagePlayer = function () { if (!(G.Coop && G.Coop.swap)) window.__h++; return d0.apply(this, arguments); }; }, 5);
   return 1; })()`;
 const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.game, P = G.player, top = document.getElementById('boss');
   res(JSON.stringify({ at: Date.now(), time: GM.time, cleared: !!GM.areaCleared, rp: GM.rewardPending ? [GM.rewardPending.reward, GM.rewardPending.k] : null, exits: G.world.exits.map((x) => !!x.open),
@@ -31,7 +31,7 @@ const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.ga
     const q = '&local=1&lat=60&jit=30', room = 'H' + Math.random().toString(36).slice(2, 6).toUpperCase();
     const guest = async (name) => {
       const pg = await ch.page('about:blank');
-      await pg.send('Page.addScriptToEvaluateOnNewDocument', { source: `(function () { const iv = setInterval(function () { if (window.G && G.ui && G.ui.feed && G.ui.banner && G.ui.toast) { clearInterval(iv); ${SPY}; } }, 2); })();` });
+      await pg.send('Page.addScriptToEvaluateOnNewDocument', { source: `(function () { const iv = setInterval(function () { if (document.readyState === 'complete' && window.G && G.ui && G.ui.feed && G.ui.banner && G.ui.toast) { clearInterval(iv); ${SPY}; } }, 2); })();` });
       await pg.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/index.html?room=${room}&name=${name}${q}` });
       return pg;
     };

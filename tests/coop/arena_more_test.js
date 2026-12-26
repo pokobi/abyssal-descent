@@ -30,7 +30,7 @@ const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.ga
     const q = '&local=1&lat=200&jit=90', room = 'M' + Math.random().toString(36).slice(2, 6).toUpperCase();
     const guest = async (name) => {
       const pg = await ch.page('about:blank');
-      await pg.send('Page.addScriptToEvaluateOnNewDocument', { source: `(function () { const iv = setInterval(function () { if (window.G && G.ui && G.ui.feed && G.ui.banner && G.ui.toast) { clearInterval(iv); ${SPY}; } }, 2); })();` });
+      await pg.send('Page.addScriptToEvaluateOnNewDocument', { source: `(function () { const iv = setInterval(function () { if (document.readyState === 'complete' && window.G && G.ui && G.ui.feed && G.ui.banner && G.ui.toast) { clearInterval(iv); ${SPY}; } }, 2); })();` });
       await pg.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/index.html?room=${room}&name=${name}${q}` });
       return pg;
     };

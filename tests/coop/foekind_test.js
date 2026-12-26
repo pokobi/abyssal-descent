@@ -95,7 +95,7 @@ const PORT = +process.env.COOP_PORT || 9927;
     const fh = await iNow(h);
     check(f1[0] > 2 && fh[0] > f1[0] - 0.7 && fh[0] <= f1[0] + 0.01 && fh[2] > fh[0] + 3.5 && fh[3], `a guest's freeze holds as long on the host, and is counted there (guest ${f1}, host ${fh})`);
     check(await b.until('S.freezeImmuneUntil > G.game.time + 3', 2000).then(() => true, () => false), `the other guest's page has the count too (${await iNow(b)})`);
-    await h.until('!(S.st.frozen > 0)', 9000); await sleep(300);
+    await h.until('!(S.st.frozen > 0)', 9000); await b.until('!(S.st.frozen > 0)', 3000).catch(() => {}); await sleep(300);
     const f2 = JSON.parse(await b.eval(ICE())); await sleep(500);
     const f2h = await iNow(h);
     check(f2[0] === 0 && f2[1] > 1.5 && f2h[0] === 0 && f2h[1] > 0, `a second by the other guest only slows it (guest ${f2}, host ${f2h})`);

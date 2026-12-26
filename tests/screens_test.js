@@ -91,7 +91,7 @@ const WATCH = `(() => {
         W.ghost.push({ rootOp: root ? +getComputedStyle(root).opacity : -1, soOp: so ? +getComputedStyle(so).opacity : -1,
           rootVis: vis(root), soVis: vis(so) && !so.classList.contains('hidden'), rootW: Math.round(rr.width), soW: Math.round(sr.width),
           parts: root ? root.querySelectorAll('*').length : 0, soParts: so ? so.querySelectorAll('*').length : 0,
-          rootPE: root ? getComputedStyle(root).pointerEvents : '', soPE: so ? getComputedStyle(so).pointerEvents : '',
+          rootPE: root ? (root.inert ? 'none' : getComputedStyle(root).pointerEvents) : '', cut: root ? getComputedStyle(root).clipPath : '', soPE: so ? getComputedStyle(so).pointerEvents : '',
           st: G.game.state, open: G.InvUI.isOpen(), sOpen: G.ui.statusOpen(), invOpen: b.classList.contains('inv-open') });
         if (W.hold) { const t0 = performance.now(); while (performance.now() - t0 < 40); }
       }
@@ -168,21 +168,21 @@ const SCREENS = [
     const gh = JSON.parse(await p.eval(`JSON.stringify({ ms: G.InvUI.ghostMs || 0, f: SCW.ghost, sc: { sfx: SC.sfx, lock: SC.lock, interact: SC.interact, ring: SC.ring, sfxBack: G.sfx.ui === SC.sfxFn },
       focus: document.activeElement && (document.activeElement.id || document.activeElement.tagName), focus0: SC.focus, sel: String(getSelection()), scroll: [scrollX, scrollY, document.getElementById('inv-ui').scrollTop],
       after: { open: G.InvUI.isOpen(), sOpen: G.ui.statusOpen(), st: G.game.state, invOpen: document.body.classList.contains('inv-open'), ghostCls: document.body.classList.contains('inv-ghost'),
-        rootOp: document.getElementById('inv-ui').style.opacity, rootPE: document.getElementById('inv-ui').style.pointerEvents, so: document.getElementById('status-overlay').getAttribute('style') || '',
+        rootOp: document.getElementById('inv-ui').style.opacity, rootPE: document.getElementById('inv-ui').classList.contains('parked') && !document.getElementById('inv-ui').inert ? 'none' : '', so: document.getElementById('status-overlay').getAttribute('style') || '',
         soHidden: document.getElementById('status-overlay').classList.contains('hidden'), soParked: !!document.getElementById('status-overlay')._parked, flags: [!!G.ui._ghost, !!G.InvUI._ghost] }, err: SCW.err || '' })`));
     // (the inventory has the status in a tab of its own since the three-column screen: the old status column is not drawn with it)
-    const gd = gh.f.filter((f) => f.rootOp > 0 && f.rootOp <= 0.0021 && f.rootVis && f.rootW >= 800 && f.parts >= 50);
+    const gd = gh.f.filter((f) => f.cut === 'none' && f.rootOp > 0 && f.rootOp <= 0.0021 && f.rootVis && f.rootW >= 800 && f.parts >= 50);
     check(gh.ms > 0 && gh.f.length > 0, `fade: the Tab screen's warm-up ran (${gh.ms} ms, ${gh.f.length} frames)`);
     check(gd.length >= 5, `fade: drawn on ${gd.length} frames (5 at least): the inventory on the page, laid out (${gh.f[0] ? gh.f[0].parts + ' parts' : '-'}), at opacity ${[...new Set(gh.f.map((f) => f.rootOp))].join(' ')}`);
     const st = [...new Set(gh.f.map((f) => f.st))];
-    check(gh.f.every((f) => !f.open && !f.sOpen && !f.invOpen && f.st !== 'inv' && f.rootPE === 'none'), `fade: not open while it was drawn (isOpen, statusOpen, inv-open never; the game's state ${st.join('/')}; the clicks pass through it)`);
+    check(gh.f.every((f) => !f.open && !f.sOpen && !f.invOpen && f.st !== 'inv' && f.rootPE === 'none'), `fade: not open while it was drawn (isOpen, statusOpen, inv-open never; the game's state ${st.join('/')}; the clicks pass through it) ${JSON.stringify([...new Set(gh.f.map((f) => [f.open, f.sOpen, f.invOpen, f.st, f.rootPE].join('/')))])}`);
     check(!gh.sc.sfx.length && gh.sc.sfxBack && !gh.sc.lock && !gh.sc.interact && !gh.sc.ring, `fade: no UI sound (${JSON.stringify(gh.sc.sfx)}), the pointer lock, the interact card and the hold ring not touched (${gh.sc.lock}/${gh.sc.interact}/${gh.sc.ring})`);
     const a = gh.after;
     // (as after the Tab screen opened and closed again: the status column put away - parked, or hidden - and not open. The game's state
     // is its own: here, with no pointer lock to be had, the game pauses itself as the run begins)
     const soAway = a.soHidden || (a.soParked && /visibility: hidden/.test(a.so) && /content-visibility: hidden/.test(a.so));
     check(!a.open && !a.sOpen && (a.st === 'playing' || a.st === 'paused') && !a.invOpen && !a.ghostCls && a.rootOp === '0' && a.rootPE === 'none' && !/opacity|pointer-events/.test(a.so) && soAway && !a.flags[0] && a.flags[1],
-      `fade: after it, all as it was - closed (${a.st}), parked (opacity ${a.rootOp}), the status column put away (${a.soHidden ? 'hidden' : a.soParked ? 'parked' : 'shown'}) and its own style back ("${a.so}")`);
+      `fade: after it, all as it was - closed (${a.st}), parked (opacity ${a.rootOp}), the status column put away (${a.soHidden ? 'hidden' : a.soParked ? 'parked' : 'shown'}) and its own style back ("${a.so}") ${JSON.stringify(a)}`);
     check(gh.focus === gh.focus0 && gh.sel === '' && gh.scroll.every((v) => v === 0), `fade: the focus (${gh.focus}), the selection and the scroll (${gh.scroll.join(',')}) as they were`);
     // ---- the same drawing on the screen: in the area, the game standing still and the black of an area's fade over it (as behind the
     // first area's), drawn again (its frames held at 40 ms, so that it stays up its full 3 s) and pictured - with it, at an opacity of
@@ -240,7 +240,7 @@ const SCREENS = [
     // (its class 'on warm' while it is drawn so: the warm one takes no press)
     const base = dw.f.filter((f) => f.op > 0 && f.op <= 0.0021 && f.vis && /(^| )on( |$)/.test(f.on) && f.z > 1e9 && f.hud && f.fade);
     const dd = base.filter((f) => f.ban && f.guide), db = base.filter((f) => f.band && f.key);
-    check(dw.ms > 0 && dd.length >= 3 && db.length >= 2, `duel: its screen drawn behind the guardian's area's black - the banner and the guide with the rules on ${dd.length} frames (3 at least), the band of the fight come up with its keycap on ${db.length} (2 at least; ${dw.ms} ms) - with the white gauge, a locked ability and the greyed bottom right, at opacity ${[...new Set(dw.f.map((f) => f.op))].join('/')}, above the black`);
+    check(dw.ms > 0 && dd.length >= 3 && db.length >= 2, `duel: its screen drawn behind the guardian's area's black - the banner and the guide with the rules on ${dd.length} frames (3 at least), the band of the fight come up with its keycap on ${db.length} (2 at least; ${dw.ms} ms) - with the white gauge, a locked ability and the greyed bottom right, at opacity ${[...new Set(dw.f.map((f) => f.op))].join('/')}, above the black ${JSON.stringify([...new Set(dw.f.map((f) => [f.op, f.vis, f.on, f.z > 1e9, f.hud, f.fade, f.ban, f.guide, f.band, f.key].join('/')))])}`);
     const po = dw.ov.parts;
     check(dw.ov.cls === '' && !dw.ov.st && po[0] === 'dv-banner' && !po[1] && po[2] === 'dv-guide' && !po[3] && !po[4] && po[5] === 'dv-low' && !po[6] && po[7] === 'dv-flash' && po[8] === 'dv-pop' && !dw.lock && !dw.cur && !dw.html
       && dw.copies === 0 && dw.gauge && dw.hudBr === 1,

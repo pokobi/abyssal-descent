@@ -329,9 +329,11 @@
     K.mirrorStatus = function (e, n, dt) {
       // (spent: its poison went at one blow here a moment ago, which the host's word does not know of yet; broke: the ice on it was shattered here)
       const s = e.st, mine = e._ssT > performance.now() - 600, spent = e._psT > performance.now() - 700, broke = e._brT > performance.now() - 700;
+      // (thawed: the host had it frozen and has it no longer - another's blow shattered the ice you put on it: gone at once here as well)
+      const thawed = (e._sbWas & ~n.sb & (1 << SB.indexOf('frozen'))) !== 0; e._sbWas = n.sb;
       SB.forEach((k, i) => {
         if (n.sb & (1 << i) && !(spent && k === 'poison') && !(broke && k === 'frozen')) s[k] = Math.max(s[k] || 0, 0.5);
-        else if (!mine && s[k] > 0) s[k] = 0;
+        else if ((!mine || (thawed && k === 'frozen')) && s[k] > 0) s[k] = 0;
         else if (s[k] > 0) s[k] -= dt;
       });
       if (n.sx) { if (!spent) s.poisonStacks = n.sx[0]; s.frostStacks = n.sx[1]; s.burnLv = n.sx[2]; s.markMul = n.sx[3] || s.markMul; s.shockLv = 1; s.swirlEl = n.sx[4] || 0; }

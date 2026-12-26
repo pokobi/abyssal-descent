@@ -498,9 +498,11 @@
       yield 0;
     }
     can.bag = true; yield 0.3; const cell = () => { const it = p.bag.items.find((q) => q.type === 'armor'); return it ? document.querySelector(`#inv-ui .iv-it[data-uid="${it.uid}"]`) : null; };
+    // (on a phone the words would lie over the vest itself: they go at its right, their foot at its foot)
+    const beside = () => { const c = cell(), r = c && c.getBoundingClientRect(), W = innerWidth; if (!r || r.width < 2) return null; const wd = Math.min(300, W - r.right - 36); return wd < 220 ? null : { x: r.right + 18 + wd / 2, b: r.bottom, w: wd }; };
     for (let n = 0; !worn(); n++) {
       yield* when({ id: 'bag', keys: ['status'], text: 'インベントリ' }, () => !UIV.isOpen(), () => UIV.isOpen() || worn());
-      yield* when({ id: 'wear', keys: key(['mouse:l'], []), text: key('ダブルクリックで装備', 'ダブルタップで装備'), on: 'screen', el: cell }, () => UIV.isOpen(), () => !UIV.isOpen() || worn());
+      yield* when({ id: 'wear', keys: key(['mouse:l'], []), text: key('ダブルクリックで装備', 'ダブルタップで装備'), on: 'screen', el: cell, spot: key(null, beside) }, () => UIV.isOpen(), () => !UIV.isOpen() || worn());
       // (gone from the bag, or the bag shut twice with it still in there: it is put on for you)
       if (!worn() && (n > 0 || !p.bag.items.some((q) => q.type === 'armor'))) { const it = p.bag.items.find((q) => q.type === 'armor'); IV.equip(p, it || IV.make('armor', VEST, 1), it ? p.bag : null, true); }
       yield 0;
@@ -593,13 +595,22 @@
     gm.state = 'playing'; I.softClear && I.softClear(); t0 = gm.time; sc = n; job(begin(n), true); last = performance.now(); requestAnimationFrame(frame);
     black(n === 0 ? 1.6 : 0.5);
   }
+  // (the bodies of the foes met here, and the vest in the chest, made to the last behind the black: the title may not have come to them yet -
+  // warmup.js W.later. Left, the first ogre held the picture as it came, the vest as it was taken: 0.2 s each)
+  async function bodies(world) {
+    const LT = G.Warm && G.Warm.later; if (!LT || !LT.left || !LT.now) return;
+    const plans = new Set(['skeleton_normal', 'brute_normal', 'hound_normal'].map((id) => G.ENEMY_BY_ID[id].plan)), t1 = performance.now();
+    for (const k of LT.left().filter((q) => { const [a, b] = q.split(' '); return (a === 'cut' || a === 'body') && plans.has(b) || q === 'armour chest leather'; })) {
+      await new Promise((ok) => setTimeout(ok, 0)); if (G.world !== world || performance.now() - t1 > 6000) return; LT.now(k);
+    }
+  }
   // the surfaces of the place made ready behind the black; then it lifts (slowly, the first time)
   function black(lift) {
     const gm = GM(), Wm = G.Warm, f = el('fade'), say = el('fade-pct'), world = w; gm._warming = true; f.classList.add('on', 'ld');
     const pct = (k) => { if (say) { say.textContent = Math.floor(k * 100) + '%'; say.parentNode.style.setProperty('--k', k.toFixed(3)); } }; pct(0);
     let k0 = null, ready = null;
-    try { if (Wm && Wm.worldAsync) { Wm.tell = pct; k0 = Wm.kit ? Wm.kit() : null; if (k0) G.scene.add(k0); ready = Wm.worldAsync(9000); } } catch (e) { console.error(e); } finally { if (k0) G.scene.remove(k0); }
-    gm._warmP = Promise.resolve(ready).catch((e) => console.error(e)).then(() => {
+    try { if (Wm && Wm.worldAsync) { Wm.tell = pct; k0 = Wm.kit ? Wm.kit() : null; if (k0) G.scene.add(k0); ready = Wm.worldAsync(15000); } } catch (e) { console.error(e); } finally { if (k0) G.scene.remove(k0); }
+    gm._warmP = Promise.all([ready, bodies(world)]).catch((e) => console.error(e)).then(() => {
       if (k0 && Wm.kitGone) Wm.kitGone(k0); if (G.world !== world) return; gm._warming = false;
       f.style.transition = `opacity ${lift}s`; f.classList.remove('ld', 'on'); setTimeout(() => { f.style.transition = ''; }, lift * 1000 + 100);
     });

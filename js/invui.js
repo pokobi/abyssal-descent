@@ -141,7 +141,8 @@
     try {
       ensureRoot(); IV.openCont = null; IV.openSrc = null;
       render();
-      root.style.opacity = '0.002';
+      // (put away it is cut off whole - css .parked - and what is cut off is not drawn: not so while this lasts, nor under the pointer)
+      root.classList.remove('parked'); root.inert = true; root.style.opacity = '0.002';
       // (and what is only drawn once it is open: the pictures of the body and the weapons laid down. Once a page)
       if (!laid && isPC()) { laid = true; const b = BV(); if (b) unseen = b.rehearse(root, LY && LY.u); }
     } catch (e) { console.warn('inventory ghost failed', e); }
@@ -151,7 +152,7 @@
     const end = (ghostEnd = () => {
       if (done) return;
       done = true; ghostEnd = null; if (unseen) unseen();
-      if (!shown) { G.StatusUI.unmount(); parkRoot(true); }
+      root.inert = false; if (!shown) { G.StatusUI.unmount(); parkRoot(true); }
       document.body.classList.remove('inv-ghost');
       ghosting = false; G.ui._ghost = false;
       UIV.ghostMs = Math.round(performance.now() - t0);

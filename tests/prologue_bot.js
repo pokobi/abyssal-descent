@@ -87,7 +87,7 @@ const src = () => {
       const e = it && document.querySelector(`#inv-ui .iv-it[data-uid="${it.uid}"]`); if (e) { say('wear'); const r = e.getBoundingClientRect(), q = { bubbles: true, cancelable: true, button: 0, buttons: 1, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, pointerId: 1, pointerType: 'mouse', isPrimary: true }; for (let k = 0; k < 2; k++) for (const t of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) (document.querySelector(`#inv-ui .iv-it[data-uid="${it.uid}"]`) || e).dispatchEvent(new (/^pointer/.test(t) ? PointerEvent : MouseEvent)(t, q)); return; }
       say('close the bag'); G.InvUI.close(); return;
     }
-    if (s === 'buff') { say('boon'); const g = document.querySelector('#screens .pick-go'); if (g && !g.disabled) g.click(); else press('#screens .np-card, #screens .card, #screens .choice, #screens [data-i]'); }
+    if (s === 'buff') { say('boon'); const g = document.querySelector('#screens .pick-go, #screens .nu-pickgo:not(.none)'); if (g && !g.disabled) g.click(); else press('#screens .np-card, #screens .card, #screens .choice, #screens [data-i]'); }
   }, 100); B.end = () => { B.on = false; clearInterval(ui); };
   const m0 = G.Arrival.mask; G.Arrival.mask = function () {
     try {

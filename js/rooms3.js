@@ -418,7 +418,7 @@
         label: `[${key}] ${s.def.name} Lv${A.dispLv(lv)}${mx ? '（最大）' : ` → Lv${A.dispLv(lv + 1)}（${price(c)}）`}`,
         // (the ultimate's row: a gold edge and a small plate saying so - the plate left out where its key already reads ULT)
         sub: (ult ? `<span class="r3-ult">${/ULT/.test(key) ? '' : 'アルティメット'}</span>` : '') + (mx ? '<span class="r3-max">最大レベル</span>' : rowsHTML(skillRows(s))) + mark(i),
-        disabled: mx || (!free && coins < c),
+        disabled: mx || (!free && coins < c), once: 1,
         run: () => { if (up(i)) { s.maxCd = A.cdOf(s); R3.gained(i, s.def.icon, s.def.name, s.lv, s.lv >= MAX); } return { reopen: true }; },
       });
     });
@@ -427,7 +427,7 @@
       icon: '🔨',
       label: `[${G.input.keyName('crouch')}] パイルドライバー Lv${A.dispLv(pl)}${pmx ? '（最大）' : ` → Lv${A.dispLv(pl + 1)}（${price(pc)}）`}`,
       sub: (pmx ? '<span class="r3-max">最大レベル</span>' : rowsHTML(pileRows())) + mark('pile'),
-      disabled: pmx || (!free && coins < pc),
+      disabled: pmx || (!free && coins < pc), once: 1,
       run: () => { if (up('pile')) R3.gained('pile', '🔨', 'パイルドライバー', P.pileLevel(), P.pileLevel() >= MAX); return { reopen: true }; },
     });
     return out;

@@ -147,8 +147,8 @@
       <div class="pw-head"><h2>🔧 修理台</h2><span>上げた武器は耐久も全回復する</span>${G.ui.coinBox()}</div>
       <div class="pw-list">${L.length ? L.map(rowHTML).join('') : '<div class="pw-none">武器がない</div>'}</div>
       <div style="text-align:right;margin-top:10px"><button class="btn" id="pw-close">↩ 閉じる</button></div></div>`, 'dim');
-    s.querySelectorAll('[data-fix]').forEach((b) => (b.onclick = () => { const t = L[+b.dataset.fix]; if (t && G.ui.quickGuard('fix' + t.key) && DU.fix(t)) DU.bench(); }));
-    s.querySelectorAll('[data-up]').forEach((b) => (b.onclick = () => { const t = L[+b.dataset.up]; if (t && G.ui.quickGuard('up' + t.key) && DU.up(t)) DU.bench(); }));
+    s.querySelectorAll('[data-fix]').forEach((b) => (b.onclick = () => { const t = L[+b.dataset.fix]; if (t && G.ui.quickGuard('fix' + t.key, 1) && DU.fix(t)) DU.bench(); }));
+    s.querySelectorAll('[data-up]').forEach((b) => (b.onclick = () => { const t = L[+b.dataset.up]; if (t && G.ui.quickGuard('up' + t.key, 1) && DU.up(t)) DU.bench(); }));
     s.querySelector('#pw-close').onclick = () => { G.sfx.ui('click'); GM()._keepModal = false; GM().resume(); };
   };
 

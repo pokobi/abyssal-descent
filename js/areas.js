@@ -1259,7 +1259,7 @@
     const ev = it.ev, shared = AR.isFolk(it) && AR.shared();
     if (ev.raise && G.NuShop) return ev.raise(() => { if (it.model && it.model.act) it.model.act('deal'); });
     const opts = ev.opts();
-    const choices = opts.map((o) => ({ icon: o.icon, label: o.label, sub: o.sub || '', pay: o.pay, get: o.get, disabled: o.disabled, nums: o.nums, brief: o.brief, terms: o.terms, onPick: () => {
+    const choices = opts.map((o) => ({ icon: o.icon, label: o.label, sub: o.sub || '', pay: o.pay, get: o.get, disabled: o.disabled, nums: o.nums, brief: o.brief, terms: o.terms, once: o.once, onPick: () => {
       if (o.disabled) { G.sfx.ui('error'); return; }
       if (!ev.repeat) it.used = true;
       if (ev.repeat && it.model && it.model.act) it.model.act('deal');
@@ -1270,7 +1270,7 @@
       // keep the dialog open for repeat purchases (no mouse-lock round trip)
       if (res.reopen) { GM._keepModal = true; setTimeout(() => AR.runEvent(it), 0); }
       if (res.sub) { GM._keepModal = true; setTimeout(() => res.sub(() => AR.runEvent(it), done), 0); } // a sub-menu of this dialog; its back button reopens the dialog
-      if (res.offer) setTimeout(() => GM.offerPaid(res.offer, () => setTimeout(() => { if (G.world && G.world.interactables.includes(it)) AR.runEvent(it); }, 120)), 60);
+      if (res.offer) setTimeout(() => GM.offerPaid(res.offer, () => setTimeout(() => { if (!G.player.dead && G.world && G.world.interactables.includes(it)) AR.runEvent(it); }, 120)), 60);
       if (res.boon) setTimeout(() => GM.offerPaid(res.boon), 50);
     } }));
     // (a one-off meeting offers leaving as one of its choices; a counter you come back to - a shop, the bank, the stele - is left by

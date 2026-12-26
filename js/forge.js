@@ -243,13 +243,14 @@
     const on = (sel, f) => { const b = work.querySelector(sel); if (b) b.onclick = f; };
     work.querySelectorAll('[data-slot]').forEach((b) => { b.onclick = () => { if (S.cands) return; G.sfx.ui('click'); S.slot = b.dataset.slot === 'm' ? 'm' : +b.dataset.slot; render(); }; });
     on('#fg-lk', lockIt);
-    on('#fg-roll', roll);
+    const once = (k, f) => () => { if (G.ui.quickGuard(k, 1)) f(); };
+    on('#fg-roll', once('roll', roll));
     // (a phone: the one pressed lights up, the button under them takes it - ui.js UI.wireCards)
     const cands = [...work.querySelectorAll('[data-cand]')], go = work.querySelector('.pick-go');
     const take = (n) => takeCand(+cands[n].dataset.cand);
     if (go) G.ui.wireCards(cands, go, take, () => !S.cands); else cands.forEach((b, n) => { b.onclick = () => take(n); });
-    on('#fg-fix1', fixOne);
-    on('#fg-fixall', fixAll);
+    on('#fg-fix1', once('fix', fixOne));
+    on('#fg-fixall', once('fixall', fixAll));
     // leaving with candidates up keeps the piece as it was (the re-roll is paid)
     on('#c-cancel', () => { G.sfx.ui('click'); close(); });
   }

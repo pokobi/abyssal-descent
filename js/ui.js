@@ -1547,11 +1547,12 @@
   UI.coinBox = (cls) => `<div class="coinbox ${cls || ''}"><span>🪙</span><b>${U.fmt((G.game.run && G.game.run.coins) || 0)}</b><small>所持金</small></div>`;
   // A list that changes under the pointer when one of its rows is pressed (a row sold or sold out goes, the next comes up in its place):
   // the second click of a double click would press that next row. A press of another row within a moment of the last is not taken.
-  // k: what the row is (the same row pressed again quickly still counts - buying two of a thing)
+  // k: what the row is (the same row pressed again quickly still counts - buying two of a thing). once: not here - what stands there
+  // after the press is dearer, or another thing (a level, a rarity, a re-roll, the next piece to mend), and a double click means one
   let lastPick = null;
-  UI.quickGuard = function (k) {
+  UI.quickGuard = function (k, once) {
     const t = performance.now();
-    if (lastPick && lastPick.k !== k && t - lastPick.t < 350) return false;
+    if (lastPick && (once || lastPick.k !== k) && t - lastPick.t < 350) return false;
     lastPick = { k, t };
     return true;
   };
@@ -1594,7 +1595,7 @@
     const take = (k) => {
       const o = options[k]; if (!ok(k)) return;
       // (a choice is known by its key, else by its icon and its words without the numbers in them: "残り2" and "残り1" are the same row)
-      if (!UI.quickGuard(o.key || o.icon + '|' + String(o.label).replace(/[\d,]+/g, ''))) return;
+      if (!UI.quickGuard(o.key || o.icon + '|' + String(o.label).replace(/[\d,]+/g, ''), o.once)) return;
       G.sfx.ui('click'); o.onPick();
     };
     if (two) UI.wireCards(rows, s.querySelector('.pick-go'), take, () => false, ok); else rows.forEach((el, k) => { el.onclick = () => take(k); });

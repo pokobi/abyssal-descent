@@ -3256,6 +3256,9 @@
   }
   GM.resume = function () {
     GM._swapOpen = false; // (its screen goes with this, whoever asks for it)
+    // (fallen in the third of a second between a boon's being taken and here, the pointer caught again and the foes awake: the fall goes on.
+    // Put back to play, its prompt never came up, and you lay there for good)
+    if (GM.state === 'dead' && P.dead) return;
     G.GrenHold.ease(); G.abilities.flareEase(); // (one drawn back when the game was stopped is not thrown by the button's being forgotten)
     if (I.locked) { GM.state = 'playing'; G.ui.clearScreen(); I.softClear(); return; }
     GM.state = 'resuming';

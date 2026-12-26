@@ -62,7 +62,7 @@
       body: `<div class="ns-card nt nu-in">${card}</div><div class="ns-side ns-bench"><div class="ns-bs own"><span class="nu-l16">装備中</span><div>${own.map((x) => one(x, A.indexOf(x), 336, 92)).join('')}</div></div>${bag.length ? `<div class="ns-bs bag"><span class="nu-l16">インベントリ</span><div class="nu-scroll">${bag.map((x) => one(x, A.indexOf(x), 336, 80)).join('')}</div></div>` : ''}</div>`,
       click(e) {
         const a = e.target.closest('[data-act]'), i = e.target.closest('[data-i]');
-        if (a) { if (!a.disabled && t && G.ui.quickGuard(a.dataset.act + t.key) && (a.dataset.act === 'fix' ? DU.fix(t) : DU.up(t))) NS.bench(); return; }
+        if (a) { if (!a.disabled && t && G.ui.quickGuard(a.dataset.act + t.key, 1) && (a.dataset.act === 'fix' ? DU.fix(t) : DU.up(t))) NS.bench(); return; }
         const x = i && A[+i.dataset.i]; if (!x || x === t) return; bench.sel = x.key; G.sfx.ui('click'); NS.bench();
       },
     });
@@ -121,7 +121,7 @@
       body: `<div class="ns-card nt nu-in">${card}</div><div class="ns-right${tabs ? ' tabbed' : ''}">${tabs}${S.cands ? `<div class="ns-cands"><div class="nu-hd ns-aim"><b>${N.phr(N.bare(G.enchantText(cur)))}</b>をリロール<small>候補を選択</small></div>${S.cands.map((e, k) => cand(e, k)).join('')}${cand(cur, -1, 1)}</div>` : `<div class="ns-lists nu-scroll${fix ? '' : ' mains'}">${part('装備中', own)}${part('インベントリ', bag)}</div>`}</div>`,
       click(e) {
         const q = (l) => e.target.closest(l), a = q('[data-act]'), t = q('[data-tab]'), z = q('[data-slot]'), i = q('[data-i]');
-        if (a) { if (a.disabled) return; const w = a.dataset.act; if (w === 'lock') A.lockIt(); else if (w === 'fix') A.fixOne(); else if (w === 'fixall') A.fixAll(); else if (w === 'roll') { if (G.ui.quickGuard('roll')) A.roll(); } else if (w === 'take' && forgeOn) { const k = forgeOn.sel()[0]; if (k !== undefined) forgeOn.press(k); } return; }
+        if (a) { if (a.disabled) return; const w = a.dataset.act; if (w === 'lock') A.lockIt(); else if (w === 'fix' || w === 'fixall' || w === 'roll') { if (G.ui.quickGuard(w, 1)) A[w === 'fix' ? 'fixOne' : w === 'fixall' ? 'fixAll' : 'roll'](); } else if (w === 'take' && forgeOn) { const k = forgeOn.sel()[0]; if (k !== undefined) forgeOn.press(k); } return; }
         if (S.cands) { if (z || i) A.deny('候補を選択'); return; }
         if (t) { if (S.tab === t.dataset.tab) return; S.tab = t.dataset.tab; S.sel = null; S.slot = -1; G.sfx.ui('click'); NS.forge(S, A); return; }
         if (z) { S.slot = z.dataset.slot === 'm' ? 'm' : +z.dataset.slot; G.sfx.ui('click'); NS.forge(S, A); return; }
@@ -161,7 +161,7 @@
       click(e) {
         const a = e.target.closest('[data-act]'), i = e.target.closest('[data-i]'), k = i ? +i.dataset.i : -1;
         if (a ? a.disabled : k < 0) return;
-        if (a || k === at) { if (!x || !can(x)) { G.sfx.ui('deny'); return; } if (!G.ui.quickGuard('raise' + lift)) return; run(at); return; }
+        if (a || k === at) { if (!x || !can(x)) { G.sfx.ui('deny'); return; } if (!G.ui.quickGuard('raise' + lift, 1)) return; run(at); return; }
         lift = id(l[k]); G.sfx.ui('click'); NS.raise(l, run, o);
       },
     });
@@ -254,11 +254,13 @@
     const rows = [...s.querySelectorAll('.choice')], go = s.querySelector('[data-act="take"]'); let pk = null;
     s.querySelectorAll('.choice-aside').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); G.sfx.ui('click'); const a = l[+el.dataset.i].aside; if (a && a.onPick) a.onPick(); }; });
     const ok = (k) => { if (!l[k].disabled) return true; const el = rows[k]; el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); return false; };
-    const take = (k) => { const x = l[k]; if (!G.ui.quickGuard(x.key || x.icon + '|' + String(x.label).replace(/[\d,]+/g, ''))) { pk = wire(); return; } said = { id, at: k }; x.onPick(); };
-    const wire = () => N.picks(s, { cards: rows, ok, take: (q) => { G.sfx.ui('click'); take(q[0]); }, onSel: (q) => { if (!go) return; go.disabled = !q.length; const c = go.querySelector('kbd'); if (c) c.textContent = q.length ? q[0] + 1 : ' '; } });
-    pk = wire();
+    const take = (k) => { const x = l[k]; if (!G.ui.quickGuard(x.key || x.icon + '|' + String(x.label).replace(/[\d,]+/g, ''), x.once)) { wire(); return; } said = { id, at: k }; x.onPick(); };
+    const wire = () => {
+      pk = N.picks(s, { cards: rows, ok, take: (q) => { G.sfx.ui('click'); take(q[0]); }, onSel: (q) => { if (!go) return; go.disabled = !q.length; const c = go.querySelector('kbd'); if (c) c.textContent = q.length ? q[0] + 1 : ' '; } });
+      if (!many) rows.forEach((el, k) => { el.onclick = () => { if (ok(k)) pk.take(k); else G.sfx.ui('deny'); }; });
+    };
+    wire();
     if (go) go.onclick = () => { const k = pk.sel()[0]; if (k !== undefined) pk.press(k); };
-    if (!many) rows.forEach((el, k) => { el.onclick = () => { if (ok(k)) pk.take(k); else G.sfx.ui('deny'); }; });
     // (a counter that comes back after each deal: what was just taken is still the one chosen)
     if (!fresh && many && said.id === id && l[said.at] && !l[said.at].disabled) pk.press(said.at); said = { id: '', at: -1 };
     if (cancel) s.querySelector('#c-cancel').onclick = () => { if (pk.done()) return; G.sfx.ui('click'); cancel(); };

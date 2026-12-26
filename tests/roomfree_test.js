@@ -112,16 +112,18 @@ const OUT = process.env.ROOMFREE_OUT || 'E:/dev-work/abyssal-descent/out/roomfre
     check(e0.rows.length > 1 && e0.rows.every((r) => /無料/.test(r)), `the training hall: every row 無料 at first (${e0.rows[0]})`);
     check(/初回は無料/.test(e0.text), 'the stele says the first one is free');
     await shot('dojo_free.png');
-    const e1 = await J(`const GM = G.game, P = G.player, s = P.skills.find(Boolean), c0 = GM.run.coins, lv0 = s.lv | 0, up = () => { const e = document.querySelectorAll('#screens .ns-lift')[0]; if (!e.classList.contains('on')) e.click(); document.querySelector('#screens [data-act="go"]').click(); }; up();
-      const c1 = GM.run.coins, lv1 = s.lv | 0, want = G.Areas.skillUpCost(s); up();
-      return { free: c0 - c1, lv0, lv1, paid: c1 - GM.run.coins, want, lv2: s.lv | 0 };`);
+    const UP = "const GM = G.game, P = G.player, s = P.skills.find(Boolean), up = () => { const e = document.querySelectorAll('#screens .ns-lift')[0]; if (!e.classList.contains('on')) e.click(); document.querySelector('#screens [data-act=\"go\"]').click(); };";
+    const e1 = await J(`${UP} const c0 = GM.run.coins, lv0 = s.lv | 0; up(); return { free: c0 - GM.run.coins, lv0, lv1: s.lv | 0, want: G.Areas.skillUpCost(s) };`);
+    await sleep(450); // (a second press within 350 ms of the first is not a second level: ui.js UI.quickGuard, once)
+    Object.assign(e1, await J(`${UP} const c1 = GM.run.coins; up(); return { paid: c1 - GM.run.coins, lv2: s.lv | 0 };`));
     check(e1.free === 0 && e1.lv1 === e1.lv0 + 1 && e1.paid === e1.want && e1.paid > 0 && e1.lv2 === e1.lv1 + 1, `the first level free, the second paid (${JSON.stringify(e1)})`);
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
 
     // ---- 5. the meta table's row
     await p.eval("G.ui.clearScreen(); G.Meta.openTable(); 1"); await sleep(400);
-    const mt = await J("const el = [...document.querySelectorAll('#screens *')].filter((e) => /防具工房のリロール/.test(e.textContent) && /1／2／3回無料/.test(e.textContent)).sort((a, b) => a.textContent.length - b.textContent.length)[0]; if (el) el.scrollIntoView({ block: 'center' }); return { found: !!el, text: el ? el.textContent.trim() : '' };");
-    check(mt.found, `the meta table's row: 1 / 2 / 3 free an area (${mt.text})`);
+    await p.eval("{ const b = document.querySelector('#screens [data-at=\"freeForge\"]'); if (b && !b.classList.contains('on')) b.click(); } 1"); await sleep(400); // (the new table tells of the one chosen: nuitable.js)
+    const mt = await J("const el = document.querySelector('#screens .nb-one[data-id=\"freeForge\"]'); return { found: !!el, text: el ? el.textContent.replace(/\\s+/g, ' ').trim() : '' };");
+    check(mt.found && /防具工房のリロール/.test(mt.text) && /無料/.test(mt.text) && /1回.*2回.*3回/.test(mt.text), `the meta table's row: 1 / 2 / 3 free an area (${mt.text})`);
     await shot('meta_row.png');
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
 

@@ -1332,27 +1332,29 @@
   // over a string at hw (radians a shot: cos(shots * hw)); hr: the wander either way per shot; g0 -> g1 over hk shots: the climb of each
   // shot through a long string (an LMG bucks at first and then settles); ret: the share of the climb that comes back when the firing
   // stops, at retK (1/s, critically damped), after delay s; tau: how fast the kick is laid on (s); vk: the gun's own visible kick.
+  // (2026-12-27, on request: the climb and the sway of the guns that fire on and on twice what they were, a pistol's, a revolver's and a
+  // marksman's rifle's 1.6 times, the heavy single shots' 1.4 - there was too little of it for the parts against it to be worth a socket)
   const RP = (o) => Object.assign({ v: 1, first: 1, hb: 0.1, hw: 0.3, hr: 0.2, g0: 1, g1: 1, hk: 8, ret: 0.6, retK: 9, delay: 0.08, tau: 0.025, vk: 0.5 }, o);
   W.RECOIL = {
-    pistol: RP({ v: 1.6, first: 1.15, hb: 0.06, hw: 0.5, hr: 0.28, ret: 0.8, retK: 22, delay: 0.03, tau: 0.018, vk: 0.6 }),   // sharp, and straight back down
-    revolver: RP({ v: 4.2, hb: 0.25, hw: 0.4, hr: 0.55, ret: 0.75, retK: 9, delay: 0.07, tau: 0.03, vk: 1.15 }),   // one big heave
-    smg: RP({ v: 0.45, hb: 0.05, hw: 0.5, hr: 0.32, g0: 0.6, g1: 0.9, hk: 4, ret: 0.55, retK: 12, delay: 0.06, tau: 0.015, vk: 0.38 }),   // small, quick, all over the place
-    rifle: RP({ v: 0.78, hb: 0.1, hw: 0.24, hr: 0.16, g0: 0.55, g1: 0.8, hk: 4, ret: 0.5, retK: 9, delay: 0.08, tau: 0.022, vk: 0.48 }),   // a climb that builds over the first shots, then holds its pace
-    burst: RP({ v: 0.85, hb: 0.08, hw: 0.3, hr: 0.14, g0: 0.55, g1: 0.9, hk: 3, ret: 0.6, retK: 10, delay: 0.07, tau: 0.02, vk: 0.48 }),
-    dmr: RP({ v: 1.7, hb: 0.15, hw: 0.3, hr: 0.3, g1: 0.85, hk: 8, ret: 0.75, retK: 14, delay: 0.05, tau: 0.03, vk: 0.8 }),
-    sniper: RP({ v: 6.0, hb: 0.4, hr: 0.8, ret: 0.7, retK: 5.5, delay: 0.1, tau: 0.05, vk: 1.4 }),   // one big kick, slow to come back
-    shotgun: RP({ v: 6.0, hb: 0.35, hr: 1.0, ret: 0.72, retK: 6, delay: 0.09, tau: 0.045, vk: 1.4 }),
-    autoshotgun: RP({ v: 2.2, first: 1.15, hb: 0.2, hw: 0.4, hr: 0.7, g1: 0.8, hk: 6, ret: 0.6, retK: 8, delay: 0.08, tau: 0.035, vk: 0.9 }),
-    lmg: RP({ v: 0.7, hb: 0.12, hw: 0.15, hr: 0.26, g0: 1.25, g1: 0.5, hk: 5, ret: 0.5, retK: 7, delay: 0.1, tau: 0.03, vk: 0.55 }),   // heavy: bucks at first, settles
-    minigun: RP({ v: 0.26, hb: 0.05, hw: 0.12, hr: 0.14, g0: 1.9, g1: 0.5, hk: 6, ret: 0.55, retK: 6, delay: 0.12, tau: 0.035, vk: 0.2 }),
-    crossbow: RP({ v: 2.2, hb: 0.1, hr: 0.3, ret: 0.7, retK: 7, delay: 0.08, tau: 0.04, vk: 0.7 }),
-    rocket: RP({ v: 6.5, hb: 0.3, hr: 0.8, ret: 0.8, retK: 4.5, delay: 0.12, tau: 0.06, vk: 1.4 }),
-    gl: RP({ v: 3.8, hb: 0.2, hr: 0.6, ret: 0.75, retK: 6, delay: 0.1, tau: 0.045, vk: 1.0 }),
-    flame: RP({ v: 0.035, hb: 0, hw: 1, hr: 0.05, ret: 0.6, retK: 6, delay: 0.15, tau: 0.04, vk: 0.05 }),   // the push of the jet
-    rail: RP({ v: 8.0, hb: 0.3, hr: 0.9, ret: 0.75, retK: 4.5, delay: 0.12, tau: 0.055, vk: 1.5 }),
-    nail: RP({ v: 0.34, hb: 0.04, hw: 0.35, hr: 0.12, g0: 0.7, g1: 0.9, hk: 4, ret: 0.6, retK: 11, delay: 0.06, tau: 0.018, vk: 0.32 }),
-    harpoon: RP({ v: 3.2, hb: 0.1, hr: 0.4, ret: 0.75, retK: 7, delay: 0.08, tau: 0.04, vk: 0.9 }),
-    tesla: RP({ v: 0.45, hb: 0.02, hw: 0.8, hr: 0.22, g0: 0.7, g1: 0.9, hk: 4, ret: 0.65, retK: 12, delay: 0.06, tau: 0.015, vk: 0.28 }),
+    pistol: RP({ v: 2.56, first: 1.15, hb: 0.096, hw: 0.5, hr: 0.448, ret: 0.8, retK: 22, delay: 0.03, tau: 0.018, vk: 0.6 }),   // sharp, and straight back down
+    revolver: RP({ v: 6.72, hb: 0.4, hw: 0.4, hr: 0.88, ret: 0.75, retK: 9, delay: 0.07, tau: 0.03, vk: 1.15 }),   // one big heave
+    smg: RP({ v: 0.9, hb: 0.1, hw: 0.5, hr: 0.64, g0: 0.6, g1: 0.9, hk: 4, ret: 0.55, retK: 12, delay: 0.06, tau: 0.015, vk: 0.38 }),   // small, quick, all over the place
+    rifle: RP({ v: 1.56, hb: 0.2, hw: 0.24, hr: 0.32, g0: 0.55, g1: 0.8, hk: 4, ret: 0.5, retK: 9, delay: 0.08, tau: 0.022, vk: 0.48 }),   // a climb that builds over the first shots, then holds its pace
+    burst: RP({ v: 1.7, hb: 0.16, hw: 0.3, hr: 0.28, g0: 0.55, g1: 0.9, hk: 3, ret: 0.6, retK: 10, delay: 0.07, tau: 0.02, vk: 0.48 }),
+    dmr: RP({ v: 2.72, hb: 0.24, hw: 0.3, hr: 0.48, g1: 0.85, hk: 8, ret: 0.75, retK: 14, delay: 0.05, tau: 0.03, vk: 0.8 }),
+    sniper: RP({ v: 8.4, hb: 0.56, hr: 1.12, ret: 0.7, retK: 5.5, delay: 0.1, tau: 0.05, vk: 1.4 }),   // one big kick, slow to come back
+    shotgun: RP({ v: 8.4, hb: 0.49, hr: 1.4, ret: 0.72, retK: 6, delay: 0.09, tau: 0.045, vk: 1.4 }),
+    autoshotgun: RP({ v: 4.4, first: 1.15, hb: 0.4, hw: 0.4, hr: 1.4, g1: 0.8, hk: 6, ret: 0.6, retK: 8, delay: 0.08, tau: 0.035, vk: 0.9 }),
+    lmg: RP({ v: 1.4, hb: 0.24, hw: 0.15, hr: 0.52, g0: 1.25, g1: 0.5, hk: 5, ret: 0.5, retK: 7, delay: 0.1, tau: 0.03, vk: 0.55 }),   // heavy: bucks at first, settles
+    minigun: RP({ v: 0.52, hb: 0.1, hw: 0.12, hr: 0.28, g0: 1.9, g1: 0.5, hk: 6, ret: 0.55, retK: 6, delay: 0.12, tau: 0.035, vk: 0.2 }),
+    crossbow: RP({ v: 3.08, hb: 0.14, hr: 0.42, ret: 0.7, retK: 7, delay: 0.08, tau: 0.04, vk: 0.7 }),
+    rocket: RP({ v: 9.1, hb: 0.42, hr: 1.12, ret: 0.8, retK: 4.5, delay: 0.12, tau: 0.06, vk: 1.4 }),
+    gl: RP({ v: 5.32, hb: 0.28, hr: 0.84, ret: 0.75, retK: 6, delay: 0.1, tau: 0.045, vk: 1.0 }),
+    flame: RP({ v: 0.07, hb: 0, hw: 1, hr: 0.1, ret: 0.6, retK: 6, delay: 0.15, tau: 0.04, vk: 0.05 }),   // the push of the jet
+    rail: RP({ v: 11.2, hb: 0.42, hr: 1.26, ret: 0.75, retK: 4.5, delay: 0.12, tau: 0.055, vk: 1.5 }),
+    nail: RP({ v: 0.68, hb: 0.08, hw: 0.35, hr: 0.24, g0: 0.7, g1: 0.9, hk: 4, ret: 0.6, retK: 11, delay: 0.06, tau: 0.018, vk: 0.32 }),
+    harpoon: RP({ v: 4.48, hb: 0.14, hr: 0.56, ret: 0.75, retK: 7, delay: 0.08, tau: 0.04, vk: 0.9 }),
+    tesla: RP({ v: 0.9, hb: 0.04, hw: 0.8, hr: 0.44, g0: 0.7, g1: 0.9, hk: 4, ret: 0.65, retK: 12, delay: 0.06, tau: 0.015, vk: 0.28 }),
   };
   W.RECOIL_FLOOR = { v: 0.4, h: 0.35 };   // however many parts reduce it, the climb and the sway never go under this share of the gun's own
   W.TOUCH_RECOIL = 0.6;   // a phone: a finger pulls the aim back down less well than a mouse

@@ -3,7 +3,7 @@
 //  Slide: crouch slides only out of a sprint - however slow the run still is (its first step) - and never otherwise, however fast you are
 //  going (a blast, a slope, a skill): then it is a crouch. A slide out of a full run is as it was (12.8 m/s); out of the first step it is a
 //  slide at about 60% of that speed (no faster than the run would have got there); slowed, it is held down with the run. The slide-jump keeps the run; the phone's stick and crouch button follow the same rule.
-//  Recoil: aimed down the sights the view climbs a rifle 3-5 degrees over 10 shots, part of it comes back (eased, not snapped), the
+//  Recoil: aimed down the sights the view climbs a rifle 6-10 degrees over 10 shots, part of it comes back (eased, not snapped), the
 //  grip takes off a clear share of the climb and all the parts together never take it all; hip fire, the air and moving kick harder,
 //  crouching less; a phone's touch aim gets less of it.
 //   node tests/feel_test.js        (COOP_PORT: the port; the browser is muted)
@@ -145,7 +145,7 @@ const SETUP = `(() => {
       return JSON.stringify(out);
     })()`));
     console.log('     ' + JSON.stringify(rc));
-    ok(rc.ads.climb >= 2.7 && rc.ads.climb <= 5, `rifle, 10 shots aimed: the view climbs ${rc.ads.climb} deg (about 3-5)`);
+    ok(rc.ads.climb >= 5.4 && rc.ads.climb <= 10, `rifle, 10 shots aimed: the view climbs ${rc.ads.climb} deg (about 6-10)`);
     ok(rc.ads.after > rc.ads.climb * 0.3 && rc.ads.after < rc.ads.climb * 0.8, `part of it comes back, not all (${rc.ads.after} deg left)`);
     ok(rc.ads.at01 > rc.ads.at03 && rc.ads.climb - rc.ads.at01 < (rc.ads.climb - rc.ads.after) * 0.6, `the way back is eased, not snapped (0.1 s: ${rc.ads.at01}, 0.3 s: ${rc.ads.at03})`);
     ok(rc.hip.climb > rc.ads.climb * 1.25, `from the hip it climbs more (${rc.hip.climb})`);

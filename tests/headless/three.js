@@ -1,0 +1,36 @@
+'use strict';
+// as much of three.js as the worlds and the CPU ask for; nothing drawn
+class Vector2 { constructor(x, y) { this.x = x || 0; this.y = y || 0; } set(x, y) { this.x = x; this.y = y; return this; } copy(v) { return this.set(v.x, v.y); } clone() { return new Vector2(this.x, this.y); } length() { return Math.hypot(this.x, this.y); } }
+class Vector3 { get isVector3() { return true; }
+  constructor(x, y, z) { this.x = x || 0; this.y = y || 0; this.z = z || 0; }
+  set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } setScalar(k) { return this.set(k, k, k); } setY(y) { this.y = y; return this; } setX(x) { this.x = x; return this; } setZ(z) { this.z = z; return this; }
+  copy(v) { return this.set(v.x, v.y, v.z); } clone() { return new Vector3(this.x, this.y, this.z); }
+  add(v) { return this.set(this.x + v.x, this.y + v.y, this.z + v.z); } sub(v) { return this.set(this.x - v.x, this.y - v.y, this.z - v.z); }
+  addVectors(a, b) { return this.copy(a).add(b); } subVectors(a, b) { return this.copy(a).sub(b); } multiply(v) { return this.set(this.x * v.x, this.y * v.y, this.z * v.z); }
+  multiplyScalar(k) { return this.set(this.x * k, this.y * k, this.z * k); } divideScalar(k) { return this.multiplyScalar(1 / k); } negate() { return this.multiplyScalar(-1); }
+  addScaledVector(v, k) { return this.set(this.x + v.x * k, this.y + v.y * k, this.z + v.z * k); }
+  dot(v) { return this.x * v.x + this.y * v.y + this.z * v.z; } cross(v) { return this.crossVectors(this, v); }
+  crossVectors(a, b) { return this.set(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
+  lengthSq() { return this.dot(this); } length() { return Math.sqrt(this.lengthSq()); } normalize() { return this.divideScalar(this.length() || 1); } setComponent(i, v) { if (i === 0) this.x = v; else if (i === 1) this.y = v; else this.z = v; return this; } setLength(l) { return this.normalize().multiplyScalar(l); }
+  distanceTo(v) { return Math.hypot(this.x - v.x, this.y - v.y, this.z - v.z); } distanceToSquared(v) { return this.distanceTo(v) ** 2; }
+  lerp(v, k) { return this.set(this.x + (v.x - this.x) * k, this.y + (v.y - this.y) * k, this.z + (v.z - this.z) * k); } lerpVectors(a, b, k) { return this.copy(a).lerp(b, k); }
+  equals(v) { return v.x === this.x && v.y === this.y && v.z === this.z; } toArray(a, o) { a = a || []; o = o || 0; a[o] = this.x; a[o + 1] = this.y; a[o + 2] = this.z; return a; } fromArray(a, o) { o = o || 0; return this.set(a[o], a[o + 1], a[o + 2]); }
+  min(v) { return this.set(Math.min(this.x, v.x), Math.min(this.y, v.y), Math.min(this.z, v.z)); } max(v) { return this.set(Math.max(this.x, v.x), Math.max(this.y, v.y), Math.max(this.z, v.z)); }
+  applyMatrix4() { return this; } applyQuaternion() { return this; } applyEuler() { return this; }
+  applyAxisAngle(a, t) { const c = Math.cos(t), s = Math.sin(t), d = this.dot(a) * (1 - c), k = new Vector3().crossVectors(a, this); return this.multiplyScalar(c).addScaledVector(k, s).addScaledVector(a, d); }
+  project() { return this; } unproject() { return this; } setFromMatrixPosition() { return this; }
+}
+class Color { constructor() { this.r = this.g = this.b = 1; } set() { return this; } setHex() { return this; } setRGB(r, g, b) { this.r = r; this.g = g; this.b = b; return this; } setHSL() { return this; } copy(c) { return this.setRGB(c.r, c.g, c.b); } clone() { return new Color().copy(this); } lerp() { return this; } lerpColors() { return this; } multiplyScalar() { return this; } multiply() { return this; } getHex() { return 0; } getHexString() { return '000000'; } getHSL(o) { o = o || {}; o.h = o.s = o.l = 0.5; return o; } offsetHSL() { return this; } getStyle() { return '#000'; } convertSRGBToLinear() { return this; } add() { return this; } }
+const dummy = () => { const f = function () {}; return new Proxy(f, {
+  get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () {} : k === 'prototype' ? {} : k === 'length' ? 0 : k in t && k !== 'name' ? t[k] : dummy()),
+  set: (t, k, v) => { try { t[k] = v; } catch (e) { /* its own */ } return true; }, apply: () => dummy(), construct: () => dummy() }); };
+class Obj { constructor() { this.children = []; this.position = new Vector3(); this.scale = new Vector3(1, 1, 1); this.rotation = { x: 0, y: 0, z: 0, set() { return this; }, copy() { return this; } }; this.quaternion = dummy(); this.matrix = dummy(); this.matrixWorld = dummy(); this.userData = {}; this.visible = true; this.layers = dummy(); }
+  add(...o) { for (const x of o) { this.children.push(x); try { x.parent = this; } catch (e) { /* a stub */ } } return this; } remove(o) { const i = this.children.indexOf(o); if (i >= 0) this.children.splice(i, 1); return this; } traverse(f) { f(this); for (const c of this.children) if (c instanceof Obj) c.traverse(f); }
+  getWorldPosition(v) { return v.copy(this.position); } updateMatrixWorld() {} updateWorldMatrix() {} updateMatrix() {} lookAt() {} clear() { this.children.length = 0; return this; } translateX() { return this; } translateY() { return this; } translateZ() { return this; } rotateX() { return this; } rotateY() { return this; } rotateZ() { return this; } removeFromParent() { return this; } clone() { return new this.constructor(); } }
+class Mesh extends Obj { constructor(g, m) { super(); this.geometry = g || dummy(); this.material = m || dummy(); } }
+class ShaderMaterial { dispose() {} constructor(o) { Object.assign(this, o); this.uniforms = this.uniforms || {}; return new Proxy(this, { get: (t, k) => (k in t ? t[k] : typeof k === 'symbol' ? undefined : (t[k] = dummy())) }); } }
+class InstancedMesh extends Mesh { constructor(g, m, n) { super(g, m); this.count = n; this.instanceMatrix = { array: new Float32Array(n * 16), setUsage() {} }; } setColorAt() {} setMatrixAt() {} getMatrixAt() {} dispose() {} }
+class BufferAttribute { constructor(a, n) { this.array = Array.isArray(a) ? new Float32Array(a) : a; this.itemSize = n; this.count = a.length / n; } setUsage() { return this; } getX(i) { return this.array[i * this.itemSize]; } getY(i) { return this.array[i * this.itemSize + 1]; } getZ(i) { return this.array[i * this.itemSize + 2]; } setXYZ() { return this; } setY() { return this; } setX() { return this; } setZ() { return this; } }
+class BufferGeometry { constructor() { this.attributes = new Proxy({}, { get: (t, k) => (k in t ? t[k] : typeof k === 'symbol' ? undefined : new BufferAttribute([0, 0, 0], 3)) }); this.userData = {}; this.index = new BufferAttribute([], 1); this.groups = []; return new Proxy(this, { get: (t, k) => (k in t ? t[k] : typeof k === 'symbol' ? undefined : (t[k] = dummy())) }); } setAttribute(n, a) { this.attributes[n] = a; return this; } getAttribute(n) { return this.attributes[n]; } setIndex(i) { this.index = Array.isArray(i) ? new BufferAttribute(i, 1) : i; return this; } dispose() {} }
+module.exports = new Proxy({ BufferGeometry, ShaderMaterial, Vector2, Vector3, Color, ...require('./math3.js')({ Vector3 }, dummy), BufferAttribute, Float32BufferAttribute: BufferAttribute, MathUtils: { lerp: (a, b, t) => a + (b - a) * t, clamp: (v, a, b) => Math.min(b, Math.max(a, v)), degToRad: (d) => d * Math.PI / 180, radToDeg: (d) => d * 180 / Math.PI } }, { get: (t, k) => (k in t ? t[k] : dummy()) });
+module.exports.dummy = dummy;

@@ -91,8 +91,10 @@
   // rng (the area's own draw): each middle is drawn from every ground about as wide as the widest there is (H.A_ANY of it), wherever
   // on the field it lies - not the widest and furthest alone, which was the same far end of a field every time. Without rng: the widest
   H.A_ANY = 0.5; H.MAIN = 0.5;
-  H.spots = function (w, k, start, rng) {
-    const out = [];
+  // (less: how far from anything else its middle is and how much ground it has at the least, where the usual H.C_MIN and H.A_MIN find none)
+  H.LESS = [[2.5, 45], [2, 35], [1.5, 20]];
+  H.spots = function (w, k, start, rng, less) {
+    const out = [], [cMin, aMin] = less || [H.C_MIN, H.A_MIN];
     if (!w || !w.nf) return out;
     const Wn = w.Wn, Dn = w.Dn, N = w.N, L = w.L || 1, M = Wn * Dn;
     const ok = (i) => !w.nb[i] && w.nf[i] > -50 && (!w.reachMask || w.reachMask[i]) && !(w.npen && w.npen[i] > 0.4);
@@ -152,7 +154,7 @@
       return Q.slice(0, t);
     };
     const cand = [];
-    for (let z = 0; z < Dn; z += 2) for (let x = 0; x < Wn; x += 2) { const c = z * Wn + x; if (d[c] >= H.C_MIN && !near0(c)) cand.push(c); }
+    for (let z = 0; z < Dn; z += 2) for (let x = 0; x < Wn; x += 2) { const c = z * Wn + x; if (d[c] >= cMin && !near0(c)) cand.push(c); }
     const mids = [[start.x, start.z]];
     for (let s = 0; s < k; s++) {
       let best = null, bs = -1, bc = null;
@@ -161,7 +163,7 @@
         if (taken[c]) continue;
         let sep = Infinity; for (const p of mids) sep = Math.min(sep, Math.hypot(X(c) - p[0], Z(c) - p[1]));
         const cells = grow(c), A = cells.length;
-        if (A < H.A_MIN) continue;
+        if (A < aMin) continue;
         if (rng) { any.push(c); anyA.push(Math.min(A, H.A_WANT)); continue; }
         const sc = Math.min(A, H.A_WANT) + Math.min(d[c], 8) * 12 + Math.min(sep, 80) * 0.6;
         if (sc > bs) { bs = sc; best = c; bc = cells; }
@@ -202,7 +204,10 @@
     const O = GM.objective = { kind: 'elite', title: '精鋭狩り', icon: '👑', waves: [], wave: 1, total: k, spawned: 0, killed: 0, targets: k, placed: 0, down: 0, missed: 0 };
     const ids = H.pick(n, k);
     const start = w.spawn ? { x: w.spawn.x, z: w.spawn.z } : { x: G.player.pos.x, z: G.player.pos.z };
-    const spots = H.spots(w, ids.length, start, new G.RNG(((GM.seed || 1) ^ U.hashStr('huntspot' + n)) >>> 0));
+    const draw = (less) => H.spots(w, ids.length, start, new G.RNG(((GM.seed || 1) ^ U.hashStr('huntspot' + n)) >>> 0), less);
+    let spots = draw();
+    // (no ground broad enough for even one - a mine all galleries and pits: narrower will do. The area was clear as you came in, its foe never seen)
+    for (const q of H.LESS) { if (spots.length) break; spots = draw(q); }
     O.missed = ids.length - spots.length;
     const share = H.SHARE / Math.max(1, spots.length);
     const plan = (H.plan = { w, n, done: false, list: spots.map((s, i) => ({ id: ids[i], s, i, hpK: share, frac: 1, down: false, awake: false, b: null })) });

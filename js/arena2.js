@@ -105,6 +105,7 @@
       }
       if ((w.waterZones || []).some((q) => x > q.x0 - 1 && x < q.x1 + 1 && z > q.z0 - 1 && z < q.z1 + 1 && y < (q.y || 0) + 0.55 && y > (q.y || 0) - 0.45 - (q.deep || 0))) return false; // (as water.js Wt.at, a metre round it)
       if ((w.exits || []).some((ex) => Math.hypot(ex.x - x, ex.z - z) < 6)) return false;
+      if ((w.interactables || []).some((q) => q.pos && Math.abs(q.pos.y - y) < 2.5 && Math.hypot(q.pos.x - x, q.pos.z - z) < 2.4)) return false; // (not on a chest, nor against one)
       if (G.Arrival && G.Arrival.near && G.Arrival.near(x, z, 8)) return false;
       return true;
     };

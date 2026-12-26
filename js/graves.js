@@ -29,6 +29,21 @@
   // thin back-face shells: a faint outline (hidden by anything in front of it, like any other mesh)
   const outlineMat = (col) => outMats[col] || (outMats[col] = new THREE.MeshBasicMaterial({ color: col, side: THREE.BackSide, transparent: true, opacity: 0.34, depthWrite: false }));
 
+  // A grave laid out on a deck before the chest that came to stand there: it goes to the nearest place about it that is level, clear and away
+  // from what is opened or worked (its headstone stood in the chest). No dice: the same on every screen
+  const byIt = (w, x, y, z, m) => (w.interactables || []).some((q) => q.pos && Math.abs(q.pos.y - y) < 2.5 && Math.hypot(q.pos.x - x, q.pos.z - z) < m);
+  function settle(w, d) {
+    const hx = d.x - 0.715 * Math.sin(d.ry), hz = d.z - 0.715 * Math.cos(d.ry); // (the headstone, at its head)
+    if (!byIt(w, hx, d.y, hz, 1.25) && !byIt(w, d.x, d.y, d.z, 1.4)) return;
+    const flat = (x, z) => { for (const [a, b] of [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2], [0.9, 0.9], [-0.9, 0.9], [0.9, -0.9], [-0.9, -0.9]]) if (Math.abs(w.floorBelow(x + a, d.y + 0.4, z + b) - d.y) > 0.12) return false; return true; };
+    for (let r = 1; r <= 6; r += 0.5) for (let k = 0; k < 16; k++) {
+      const x = d.x + Math.cos(k * Math.PI / 8) * r, z = d.z + Math.sin(k * Math.PI / 8) * r;
+      if (byIt(w, x, d.y, z, 2.5) || w.graves.some((q) => q !== d && Math.abs(q.y - d.y) < 2 && Math.hypot(q.x - x, q.z - z) < 2.5)) continue;
+      if (!w.boxFree(x - 1.1, d.y + 0.13, z - 1.1, x + 1.1, d.y + 1.7, z + 1.1) || !flat(x, z)) continue;
+      d.x = x; d.z = z; return;
+    }
+  }
+
   // ---- the world is up: build the little grave meshes ----
   Gr.build = function (w) {
     for (const g of Gr.list) Gr.drop(g);
@@ -40,6 +55,7 @@
     const dirtM = new THREE.MeshStandardMaterial({ color: 0x060505, roughness: 1, emissive: ruin ? 0x081028 : 0x140824, emissiveIntensity: 0.7 });
     let gi = 0;
     for (const d of w.graves) {
+      settle(w, d);
       const g = new THREE.Group(); g.position.set(d.x, d.y, d.z); g.rotation.y = d.ry; g.scale.setScalar(1.3);
       const parts = [];
       const mound = new THREE.Mesh(sph, dirtM); mound.scale.set(0.8, 0.26, 1.35); mound.position.set(0, 0.02, 0.5); g.add(mound); parts.push(mound);

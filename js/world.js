@@ -1683,20 +1683,8 @@
       const tmp = [];
       let L = 1;
       for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
-        const cx = x - xo + 0.5, cz = z - zo + 0.5;
-        tmp.length = 0;
-        this.query(cx - 0.01, -60, cz - 0.01, cx + 0.01, 60, cz + 0.01, tmp);
-        tmp.sort((a, b) => a.y0 - b.y0);
-        let floor = -Infinity;
         const ts = [], cs = [];
-        for (const c of tmp) {
-          if (c.dest || c.navIgnore || c.temp) continue;
-          if (floor === -Infinity) { floor = c.y1; continue; }
-          if (c.y0 <= floor + 0.8) floor = Math.max(floor, c.y1);
-          else if (LM > 1) { ts.push(floor); cs.push(c.y0); floor = c.y1; }
-        }
-        if (floor > -Infinity || !ts.length) ts.push(floor);
-        if (ts.length > LM) ts.length = LM;
+        this.storeysAt(x - xo + 0.5, z - zo + 0.5, LM, ts, cs);
         per.push(ts); perc.push(cs); if (ts.length > L) L = ts.length;
       }
       this.N = N; this.L = L;
@@ -1732,60 +1720,78 @@
         }
       }
       // clearance penalty
-      for (let n = 0; n < N * L; n++) {
-        if (this.nf[n] === -Infinity) continue;
-        const i = n % N, x = i % W, z = (i / W) | 0;
-        let p = 0;
-        for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
-          const xx = x + dx, zz = z + dz;
-          if (xx < 0 || zz < 0 || xx >= W || zz >= D) { p += 0.35; continue; }
-          const b = this.land(n, zz * W + xx);
-          if (b < 0) p += 0.35;
-          else if (this.nb[b]) p += this.nhz && (this.nhz[b] || this.nf[b] < this.nf[n] - 2.6) ? 0.1 : 0.35;
-          else if (this.L > 1 && this.nf[b] < this.nf[n] - 2.6) p += 0.1;
-        }
-        this.npen[n] = p;
-      }
+      for (let n = 0; n < N * L; n++) if (this.nf[n] !== -Infinity) this.npen[n] = this.penAt(n);
       this.ndist = new Float32Array(N * L).fill(Infinity);
       this.heap = new Int32Array(N * L * 8 + 16);
       this.hkey = new Float32Array(N * L * 8 + 16);
       // strata: the geometry of every step (which node you land on, if the height change is walkable) never changes,
       // so it is worked out once here, with the reverse edges the flow field walks (only blocking can change later)
-      this.nadj = null;
+      this.nadj = null; this._adjOld = false;
       if (L > 1) {
-        const NL = N * L, adj = new Int32Array(NL * 8).fill(-1), cnt = new Int32Array(NL + 1);
-        for (let a = 0; a < NL; a++) {
-          if (this.nf[a] === -Infinity) continue;
-          const i = a % N, x = i % W, z = (i / W) | 0;
-          for (let d = 0; d < 8; d++) {
-            const xx = x + DIRS[d][0], zz = z + DIRS[d][1];
-            if (xx < 0 || zz < 0 || xx >= W || zz >= D) continue;
-            const b = this.land(a, zz * W + xx);
-            if (b < 0) continue;
-            const dh = this.nf[b] - this.nf[a];
-            if (dh > 0.8 || dh < -2.6) continue;
-            if (dh < -0.8 && this.dropBarred(a, b, DIAG[d] ? this.land(a, z * W + xx) : -1, DIAG[d] ? this.land(a, zz * W + x) : -1)) continue;
-            adj[a * 8 + d] = b; cnt[b + 1]++;
-          }
-        }
-        for (let b = 0; b < NL; b++) cnt[b + 1] += cnt[b];
-        const ra = new Int32Array(cnt[NL]), rd = new Uint8Array(cnt[NL]), fill = cnt.slice(0, NL);
-        for (let a = 0; a < NL; a++) for (let d = 0; d < 8; d++) { const b = adj[a * 8 + d]; if (b >= 0) { const e = fill[b]++; ra[e] = a; rd[e] = d; } }
-        this.nadj = adj; this.rs = cnt; this.ra = ra; this.rd = rd;
+        const NL = N * L; this.nadj = new Int32Array(NL * 8).fill(-1);
+        for (let a = 0; a < NL; a++) if (this.nf[a] !== -Infinity) this.stepsOut(a);
+        this.stepsIn();
       }
+    }
+    // the surfaces one can stand on over (cx, cz), from the bottom up, into ts (at most LM of them); into cs the underside of what is over
+    // each. (noVeil: a wall of light is only something in the way, never a floor. It stands twelve metres up, through every storey there is)
+    storeysAt(cx, cz, LM, ts, cs, noVeil) {
+      const tmp = this._stQ || (this._stQ = []); tmp.length = 0; ts.length = cs.length = 0;
+      this.query(cx - 0.01, -60, cz - 0.01, cx + 0.01, 60, cz + 0.01, tmp);
+      tmp.sort((a, b) => a.y0 - b.y0);
+      let floor = -Infinity;
+      for (const c of tmp) {
+        if (c.dest || c.navIgnore || c.temp || (noVeil && c.veil)) continue;
+        if (floor === -Infinity) { floor = c.y1; continue; }
+        if (c.y0 <= floor + 0.8) floor = Math.max(floor, c.y1);
+        else if (LM > 1) { ts.push(floor); cs.push(c.y0); floor = c.y1; }
+      }
+      if (floor > -Infinity || !ts.length) ts.push(floor);
+      if (ts.length > LM) ts.length = LM;
+    }
+    // what it costs to pass by node n: more for every cell round it that is no way
+    penAt(n) {
+      const W = this.Wn, D = this.Dn, i = n % this.N, x = i % W, z = (i / W) | 0;
+      let p = 0;
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, zz = z + dz;
+        if (xx < 0 || zz < 0 || xx >= W || zz >= D) { p += 0.35; continue; }
+        const b = this.land(n, zz * W + xx);
+        if (b < 0) p += 0.35;
+        else if (this.nb[b]) p += this.nhz && (this.nhz[b] || this.nf[b] < this.nf[n] - 2.6) ? 0.1 : 0.35;
+        else if (this.L > 1 && this.nf[b] < this.nf[n] - 2.6) p += 0.1;
+      }
+      return p;
+    }
+    // (storeys) the steps out of node a, by their eight ways; and, from all of those, the steps into each node
+    stepsOut(a) {
+      const W = this.Wn, D = this.Dn, adj = this.nadj, i = a % this.N, x = i % W, z = (i / W) | 0;
+      for (let d = 0; d < 8; d++) {
+        const xx = x + DIRS[d][0], zz = z + DIRS[d][1]; adj[a * 8 + d] = -1;
+        if (this.nf[a] === -Infinity || xx < 0 || zz < 0 || xx >= W || zz >= D) continue;
+        const b = this.land(a, zz * W + xx);
+        if (b < 0) continue;
+        const dh = this.nf[b] - this.nf[a];
+        if (dh > 0.8 || dh < -2.6) continue;
+        if (dh < -0.8 && this.dropBarred(a, b, DIAG[d] ? this.land(a, z * W + xx) : -1, DIAG[d] ? this.land(a, zz * W + x) : -1)) continue;
+        adj[a * 8 + d] = b;
+      }
+    }
+    stepsIn() {
+      const NL = this.N * this.L, adj = this.nadj, cnt = new Int32Array(NL + 1);
+      for (let e = 0; e < NL * 8; e++) if (adj[e] >= 0) cnt[adj[e] + 1]++;
+      for (let b = 0; b < NL; b++) cnt[b + 1] += cnt[b];
+      const ra = new Int32Array(cnt[NL]), rd = new Uint8Array(cnt[NL]), fill = cnt.slice(0, NL);
+      for (let a = 0; a < NL; a++) for (let d = 0; d < 8; d++) { const b = adj[a * 8 + d]; if (b >= 0) { const e = fill[b]++; ra[e] = a; rd[e] = d; } }
+      this.rs = cnt; this.ra = ra; this.rd = rd; this._adjOld = false;
     }
     // (a wall put up for a while, c.temp, abilities.js, is in neither: worked out while it stood, its top stayed the floor there after it had gone)
     // the ground changed after the area was built (a pillar fell): the floor and the blocked cells in x0..x1, z0..z1 are worked out again
-    // exactly as buildNav does it, and the clearance penalty around them (single-storey areas only)
+    // exactly as buildNav does it, and the clearance penalty around them
     navPatch(x0, z0, x1, z1) {
+      if (!this.nf) return;
       // (a field of two layers that has things changing the ground, w.navRebuild: the whole grid is worked out again)
-      if (this.nf && this.L !== 1 && this.navRebuild) {
-        const nb = this.nb, nf = this.nf; this.buildNav(); this._vn = null; if (nb.length !== this.nb.length) return;
-        for (let i = 0; i < nf.length; i++) this.floorMoved(i, nf[i]);
-        const open = []; for (let i = 0; i < nb.length; i++) if (!this.nb[i] && (nb[i] || nf[i] !== this.nf[i])) open.push(i);
-        if (open.length) this.reachOpen(open); return;
-      }
-      if (!this.nf || this.L !== 1) return;
+      if (this.L !== 1) { if (this.navRebuild) this.navAnew(); else this.navPatchL(x0, z0, x1, z1); return; }
       const W = this.Wn, D = this.Dn, xo = this.xo, zo = this.zo, tmp = [];
       const ax = Math.max(0, Math.floor(x0) + xo), bx = Math.min(W - 1, Math.floor(x1) + xo), az = Math.max(0, Math.floor(z0) + zo), bz = Math.min(D - 1, Math.floor(z1) + zo);
       let open = null;
@@ -1822,6 +1828,53 @@
       }
       if (this.nfe) this.navEdges(ax - 1, az - 1, bx + 1, bz + 1);
       if (open) this.reachOpen(open);
+    }
+    // the whole grid of an area of storeys worked out again as it stands now, and what can be got to kept in step with it
+    navAnew() {
+      const nb = this.nb, nf = this.nf, M = this.reachMask; this.buildNav(); this._vn = null;
+      const n = Math.min(nb.length, this.nb.length);
+      // (a storey more than there was, or one less: the word on the others stays theirs)
+      if (nb.length !== this.nb.length && M && M.length === nb.length) { this.reachMask = new Uint8Array(this.nb.length); this.reachMask.set(M.subarray(0, n)); }
+      for (let i = 0; i < n; i++) this.floorMoved(i, nf[i]);
+      const open = []; for (let i = 0; i < this.nb.length; i++) if (!this.nb[i] && (i >= n || nb[i] || nf[i] !== this.nf[i])) open.push(i);
+      if (open.length) this.reachOpen(open);
+    }
+    // navPatch where storeys lie over storeys. Nothing was done there: a shrine, a headstone, a keeper, all that is stood in a field once it
+    // is laid out was not in its grid, foes were brought in inside of it and their ways led through it
+    navPatchL(x0, z0, x1, z1) {
+      const W = this.Wn, D = this.Dn, N = this.N, L = this.L, xo = this.xo, zo = this.zo, M = this.reachMask, tmp = [], ts = [], cs = [], open = [];
+      const ax = Math.max(0, Math.floor(x0) + xo), bx = Math.min(W - 1, Math.floor(x1) + xo), az = Math.max(0, Math.floor(z0) + zo), bz = Math.min(D - 1, Math.floor(z1) + zo);
+      if (bx < ax || bz < az) return;
+      // (iron bars, which shut the cells on both sides of them: buildNav)
+      const bars = this.query(ax - xo - 0.1, -60, az - zo - 0.1, bx - xo + 1.1, 60, bz - zo + 1.1, []).filter((c) => c.navBlock);
+      let other = false;
+      for (let z = az; z <= bz; z++) for (let x = ax; x <= bx; x++) {
+        const i = z * W + x, cx = x - xo + 0.5, cz = z - zo + 0.5;
+        this.storeysAt(cx, cz, this.navLayers || 1, ts, cs, true);
+        if (ts.length > L) { this.navAnew(); return; }
+        for (let k = 0; k < L; k++) {
+          const n = k * N + i, was = this.nf[n], floor = k < ts.length ? ts[k] : -Infinity;
+          if ((was === -Infinity) !== (floor === -Infinity)) other = true;
+          this.nf[n] = floor; this.nc[n] = k < ts.length && k < cs.length ? cs[k] : 1e9; this.nhz[n] = 0; if (this.nbk) this.nbk[n] = 0;
+          if (floor === -Infinity) { this.nb[n] = 1; this.npen[n] = 0; if (M && M.length === this.nf.length) M[n] = 0; continue; }
+          this.floorMoved(n, was);
+          tmp.length = 0;
+          this.query(cx - 0.32, floor + 0.85, cz - 0.32, cx + 0.32, floor + 1.9, cz + 0.32, tmp);
+          this.nb[n] = tmp.some((c) => !c.navIgnore && !c.temp) ? 1 : 0;
+          if (this.navHazard && this.navHazard(cx, floor, cz)) { this.nb[n] = 1; this.nhz[n] = 1; }
+          for (const c of bars) if (z >= Math.floor(c.z0 + zo - 0.001) && z <= Math.floor(c.z1 + zo - 0.001) && x >= Math.floor(c.x0 + xo + 0.001) && x <= Math.floor(c.x1 + xo - 0.001) && this.nf[n] > c.y0 - 0.3 && this.nf[n] < c.y1 - 1) { this.nb[n] = 1; this.nbk = this.nbk || new Uint8Array(N * L); this.nbk[n] = 1; }
+          if (!this.nb[n]) open.push(n);
+        }
+      }
+      for (let z = Math.max(0, az - 1); z <= Math.min(D - 1, bz + 1); z++) for (let x = Math.max(0, ax - 1); x <= Math.min(W - 1, bx + 1); x++) for (let k = 0; k < L; k++) {
+        const n = k * N + z * W + x; if (this.nf[n] !== -Infinity) this.npen[n] = this.penAt(n);
+        this.stepsOut(n);
+      }
+      this._adjOld = true;
+      if (this.nfe) this.navEdges(ax - 1, az - 1, bx + 1, bz + 1);
+      // (the flyers' ways go by the same nodes: with a storey come or gone in a cell they are worked out again when next asked for)
+      if (other) { this.aadj = null; this.ndistA = null; }
+      if (open.length) this.reachOpen(open);
     }
     // a cell whose floor is another one now, further up or down than a step (was: where it lay). That the old one could be got to says nothing
     // of it: it is asked anew (reachOpen). A wall of light that stands up to the vault makes the vault's top the floor of its cells; still
@@ -2198,6 +2251,7 @@
       let pops = 0;
       const blk = (n) => n < 0 || this.nb[n];
       if (this.nadj) {
+        if (this._adjOld) this.stepsIn();
         const nb = this.nb, adj = this.nadj, rs = this.rs, ra = this.ra, rd = this.rd, pen = this.npen;
         while (hn > 0 && pops++ < N * L * 3) {
           const kTop = hk[0];
@@ -2264,6 +2318,7 @@
       const push = (i, k) => { let n = hn++; heap[n] = i; hk[n] = k; while (n > 0) { const p = (n - 1) >> 1; if (hk[p] <= hk[n]) break; const ti = heap[p], tk = hk[p]; heap[p] = heap[n]; hk[p] = hk[n]; heap[n] = ti; hk[n] = tk; n = p; } };
       const pop = () => { const r = heap[0]; hn--; heap[0] = heap[hn]; hk[0] = hk[hn]; let n = 0; for (;;) { const l = n * 2 + 1, rr = l + 1; let m = n; if (l < hn && hk[l] < hk[m]) m = l; if (rr < hn && hk[rr] < hk[m]) m = rr; if (m === n) break; const ti = heap[m], tk = hk[m]; heap[m] = heap[n]; hk[m] = hk[n]; heap[n] = ti; hk[n] = tk; n = m; } return r; };
       if (!this.nfe) this.navEdges(0, 0, W - 1, this.Dn - 1);
+      if (this._adjOld) this.stepsIn();
       const nb = this.nb, adj = this.nadj, rs = this.rs, ra = this.ra, rd = this.rd, pen = this.npen, fe = this.nfe;
       dist[t] = 0; push(t, 0);
       let pops = 0, stopAt = Infinity;

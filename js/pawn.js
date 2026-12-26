@@ -94,8 +94,8 @@
     ]);
   }
   // ---------------- confirmations ----------------
-  // (on a PC they are asked in the counter's own card: nuishop.js. more: a word of warning by itself)
-  function ask(t, d, o, more) { if (G.NuShop) G.NuShop.ask(t, d, o, more); else GM().modal(t, d, o); }
+  // (a phone's: a PC asks in the card of its own screen, invui.js)
+  const ask = (t, d, o) => GM().modal(t, d, o);
   function confirmGun(w) {
     const atts = Object.values(w.atts || {}).filter((a) => G.ATT_BY_ID[a]);
     const base = PW.weaponValue(w), extra = atts.reduce((s, a) => s + PW.attValue(a), 0);
@@ -180,7 +180,7 @@
     setTimeout(() => ask(title, `${what} <b>（+${fmt(sum)}🪙）</b> を売却します。${warn ? `<br><span style="color:#e080ff">⚠ ${warn} が含まれています。</span>` : ''}`, [
       { icon: '💰', label: `全て売る（+${fmt(sum)}🪙）`, onPick: () => { doSell(); again(); } },
       { icon: '↩', label: 'やめる', onPick: again },
-    ], { what, warn }), 0);
+    ]), 0);
   }
   function getBulk(tab) {
     const p = P(), IV = G.Inv;
@@ -306,7 +306,7 @@
   }
   function wireBulk(s, bulk) { const b = s.querySelector('#pw-bulk-btn'); if (b && bulk) b.onclick = bulk.act; }
   PW.open = function () {
-    if (G.NuShop) return G.NuShop.pawn(rows(), CATS, getBulk);
+    if (!window.G_MOBILE) return PW.openTable();
     const all = rows();
     const list = all.filter((r) => PW.tab === 'all' || r.cat === PW.tab);
     const bulk = getBulk(PW.tab);
@@ -326,7 +326,6 @@
   // one row's thing sold (one, or all of it): that row drawn again - or gone, sold out - and the tabs' counts, the coins and the bulk
   // button; the rest of the screen is left as it is. The counter drawn since by another hand (a confirmation over it): drawn whole
   function sold(key) {
-    if (G.NuShop) return PW.open();
     const c = cur, s = c && c.s;
     if (!s || G.ui.gone(s, c.gen) || GM().state !== 'modal') return PW.open();
     const i = c.list.findIndex((r) => r && r.key === key), el = i >= 0 ? s.querySelector(`.pw-row[data-r="${i}"]`) : null;
@@ -344,6 +343,134 @@
     const bulk = getBulk(PW.tab), bk = s.querySelector('.pw-bulk'); if (bk) { G.ui.put(bk, bulkHTML(bulk)); wireBulk(s, bulk); }
     const cb = s.querySelector('.pw-head .coinbox b'); if (cb) cb.textContent = fmt((GM().run && GM().run.coins) || 0);
   }
+
+  // ================ the table (a PC's counter) ================
+  // On a PC the counter is the bag's own screen with a table at its right (invui.js, kind 'pawn'): what is laid on it is sold together, and
+  // until then it is only set down. from: where each thing was - its grid and cell, the hand, the part of the body or the place on a weapon -
+  // to put it back there. Closed, an area left or a save made meanwhile: all of it is still yours (PW.back, PW.saved)
+  const COLS = 8, ROWS = 5;
+  // blade: the melee weapon was in the hand when the first weapon was laid down (with each one laid the hand goes on to the next)
+  let T = null, blade = false; const from = new Map();
+  PW.table = () => T || (T = G.Inv.container(COLS, ROWS, '買取屋', 'pawn'));
+  PW.laid = () => (T ? T.items : []);
+  // (as many rows as its things need and one more, five at the least; what has left it is forgotten)
+  PW.trim = function () {
+    const c = PW.table(), n = c.items.reduce((m, o) => Math.max(m, o.y + G.Inv.size(o)[1]), 0);
+    c.rows = n >= ROWS ? n + 1 : ROWS;
+    for (const o of [...from.keys()]) if (!c.items.includes(o)) from.delete(o);
+  };
+  // where a thing let go over x, y comes to lie: there, else the first free place, the table made longer for it
+  PW.spot = function (it, x, y, rot) {
+    const IV = G.Inv, c = PW.table();
+    if (x !== undefined && IV.fitsAt(c, it, x, y, !!rot)) return { x, y, rot: !!rot };
+    for (let k = 0; k < 40; k++) { const s = IV.findSpot(c, it); if (s) return s; c.rows++; }
+    return null;
+  };
+  // what may be laid there: '' or why not
+  PW.why = function (o) {
+    const p = P();
+    if (o.eq && G.Inv.locked(p, o.eq)) return '鍵をかけた防具は売れない';
+    if (o.melee && (!p.melee || p.melee.id === (G.BARE_MELEE || 'fists'))) return '素手は売れない';
+    return '';
+  };
+  // o: { it, from } in a grid · { eq } worn · { as: { w, sl } } on a weapon in hand · { w } a gun in hand · { melee: true }.
+  // at: { x, y, rot } where it was let go; n: only so many of it
+  PW.lay = function (o, at, n) {
+    const IV = G.Inv, p = P(), c = PW.table(), was = IV.noAuto; at = at || {};
+    if (PW.why(o)) return false;
+    let it = o.it, note = null;
+    IV.noAuto = true;
+    try {
+      if (o.w || o.melee) {
+        const w = o.w || p.melee, probe = o.w ? GM().gunItem(w) : GM().meleeItem(w), s = PW.spot(probe, at.x, at.y, at.rot), k = o.w ? G.weapons.order().indexOf(w) : -1, mode = !!p.meleeMode, cur = o.w ? w === p.weapon && !mode : mode;
+        if (!s || !(o.w ? GM().stowGun(w, c, s.x, s.y, s.rot) : GM().stowMelee(c, s.x, s.y, s.rot))) return false;
+        const L = [...from.values()]; if (!L.some((x) => x.arm)) blade = mode;
+        from.set(c.items[c.items.length - 1], { hand: k, melee: !o.w, cur: cur && !L.some((x) => x.cur), arm: w });
+        return true;
+      }
+      if (o.eq) { it = p.equip[o.eq]; if (!it) return false; note = { eq: o.eq }; IV.unworn(p, o.eq); }
+      else if (o.as) { const id = o.as.w.atts[o.as.sl]; if (!id) return false; it = IV.make('att', id, 1); note = { as: { w: o.as.w, sl: o.as.sl } }; GM().setPart(o.as.w, o.as.sl, null); }
+      else {
+        if (!it || !o.from || !o.from.items.includes(it)) return false;
+        const d = IV.def(it), k = Math.min(n || it.n, it.n); note = { c: o.from, x: it.x, y: it.y, rot: !!it.rot };
+        if (k < it.n) { it.n -= k; IV.changed(o.from); it = IV.make(it.type, it.id, k); } else IV.remove(o.from, it);
+        if (it.type === 'item' && d.cat === 'grenade' && G.GrenHold && G.GrenHold.active()) G.GrenHold.putAway(true);
+        if (IV.stacks(it)) for (const q of c.items) if (it.n > 0 && q.type === it.type && q.id === it.id && q.n < IV.maxStack(q)) { const m = Math.min(IV.maxStack(q) - q.n, it.n); q.n += m; it.n -= m; }
+        if (it.n <= 0) { IV.changed(c); return true; }
+      }
+      Object.assign(it, PW.spot(it, at.x, at.y, at.rot)); c.items.push(it); from.set(it, note); IV.changed(c);
+      return true;
+    } finally { IV.noAuto = was; }
+  };
+  // off the table: back where it was when that is still free, else wherever there is room, the bag packed again for it if need be (no room
+  // at all: it goes on to the box by the gates, never lost - IV.overflow)
+  PW.home = function (it, n) {
+    const IV = G.Inv, p = P(), c = PW.table(), q = from.get(it) || {}, was = IV.noAuto;
+    if (!c.items.includes(it)) return;
+    if (n && n < it.n) { it.n -= n; it = IV.make(it.type, it.id, n); } else { IV.remove(c, it); from.delete(it); }
+    // (a weapon taken up again is a new one in the hand: a part laid down off it before goes back on that one)
+    const again = (w) => { for (const x of from.values()) if (x.as && x.as.w === q.arm) x.as.w = w; };
+    IV.noAuto = true;
+    try {
+      if (q.eq && !p.equip[q.eq]) { IV.equip(p, it, null); return; }
+      if (q.as) { const w = q.as.w; if ((w === p.melee || p.weapons.includes(w)) && !w.atts[q.as.sl] && G.attOk(G.ATT_BY_ID[it.id], w)) { GM().setPart(w, q.as.sl, it.id); return; } }
+      if (q.melee && p.melee.id === (G.BARE_MELEE || 'fists')) { GM().takeMelee(it, true); again(p.melee); if (q.cur && !p.meleeMode) G.weapons.setMelee(); return; }
+      if (q.hand >= 0 && p.weapons.length < p.stats.weaponSlots) {
+        const keys = G.weapons.order().slice(), mode = p.meleeMode; if (!GM().takeGun(it, true, !q.cur && p.weapons.length > 0)) return IV.overflow(p, it);
+        again(p.weapons[p.weapons.length - 1]);
+        if (!keys[q.hand]) { keys[q.hand] = p.weapons[p.weapons.length - 1]; p.wOrder = keys.map((x) => x || null); G.weapons.order(); G.ui.refreshWeapon(); }
+        if (mode && !q.cur && !p.meleeMode && (p.weapons.length > 1 || blade)) G.weapons.setMelee();
+        return;
+      }
+      if (q.c && IV.pcs(p).includes(q.c) && IV.fitsAt(q.c, it, q.x, q.y, q.rot)) { Object.assign(it, { x: q.x, y: q.y, rot: q.rot }); q.c.items.push(it); IV.changed(q.c); return; }
+      it.rot = false; const left = IV.stow(p, it);
+      if (left > 0) { it.n = left; IV.overflow(p, it); }
+    } finally { IV.noAuto = was; }
+  };
+  // all of it (what has a place of its own in the bag first, so that nothing else is put there; the weapons before what was fitted to them)
+  PW.back = function () {
+    if (!T || !T.items.length) return 0;
+    const rank = (it) => { const q = from.get(it) || {}; return q.c ? 0 : q.arm ? 1 : 2; }, L = T.items.slice().sort((a, b) => rank(a) - rank(b));
+    for (const it of L) PW.home(it);
+    PW.wipe();
+    return L.length;
+  };
+  // forgotten, not given back: whose they were is dealt or read anew, all of what they have (a new run, a save taken up - IV.setupPlayer)
+  PW.wipe = function () { if (T) { T.items = []; T.rows = ROWS; } from.clear(); };
+  // (for the save: in the bag, at the cell it came from; what came from elsewhere is given a place as the save is read, IV.load)
+  PW.saved = () => PW.laid().map((it) => { const q = from.get(it) || {}, s = G.Inv.ser(it), b = q.c && q.c === P().bag; return Object.assign(s, b ? { x: q.x, y: q.y, r: q.rot ? 1 : 0 } : { x: -1, y: -1, r: 0 }); });
+  // the kinds that are laid down all at once. A press more, with none left in the bag, takes them back
+  PW.KINDS = [['valuable', '金品'], ['armor', '防具'], ['att', 'アタッチメント'], ['item', '消耗品'], ['grenade', '投擲物']];
+  const kindOf = (it) => (it.type === 'item' ? ((G.ITEM_BY_ID[it.id] || {}).cat === 'grenade' ? 'grenade' : 'item') : it.type);
+  // of a kind: what is with you, what lies on the table (each a list of { it, from }), what the first is worth
+  PW.kind = function (k) {
+    const IV = G.Inv, mine = []; for (const c of IV.pcs(P())) for (const it of c.items) if (kindOf(it) === k) mine.push({ it, from: c });
+    return { mine, laid: PW.laid().filter((it) => kindOf(it) === k), v: mine.reduce((s, o) => s + IV.value(o.it), 0) };
+  };
+  PW.layKind = function (k) {
+    const K = PW.kind(k); if (!K.mine.length) { K.laid.forEach((it) => PW.home(it)); return K.laid.length; }
+    K.mine.sort((a, b) => G.Inv.value(b.it) - G.Inv.value(a.it)).forEach((o) => PW.lay(o)); return K.mine.length;
+  };
+  // what lies there: how many, for how much, the weapons among it, what is fitted to them and is worth
+  PW.sum = function () {
+    const IV = G.Inv, L = PW.laid(), arms = L.filter(IV.isArm), atts = arms.flatMap((it) => Object.values((it.gun && it.gun.atts) || {}).filter((a) => G.ATT_BY_ID[a]));
+    return { n: L.length, v: L.reduce((s, it) => s + IV.value(it), 0), arms, atts, attV: atts.reduce((s, a) => s + PW.attValue(a), 0) };
+  };
+  // sold, all of it. bare: what is fitted to the weapons is kept, and goes into the bag
+  PW.sell = function (bare) {
+    const S = PW.sum(), L = PW.laid().slice(), IV = G.Inv; if (!L.length || !GM().run) return false;
+    T.items = []; from.clear(); T.rows = ROWS; IV.changed(T);
+    pay(S.v - (bare ? S.attV : 0), L.length === 1 ? IV.def(L[0]).name + (L[0].n > 1 ? ` ×${L[0].n}` : '') : `${L.length}点`);
+    if (bare) { const kept = S.atts.filter((a) => GM().attOff(a)).length; if (kept) G.ui.toastSmall(`🗃️ アタッチメント${kept}個をインベントリへ移した`); }
+    return true;
+  };
+  // a skill is not laid down: it is asked about and sold by itself (the class's own ultimate never is)
+  PW.skillOk = (i) => { const sk = P().skills[i]; return !!sk && !(sk.def.ult && sk.kit); };
+  PW.sellSkill = sellSkill;
+  PW.openTable = function () {
+    const s = G.world && G.world.sellPos, me = P().pos, at = s && s.distanceTo(me) < 4.5 ? s : me.clone(); // (walked away from, it closes: invui.js tick)
+    G.InvUI.open(PW.table(), { type: 'pawn', pos: at, onClose: PW.back });
+  };
 
   // ---------------- trade-in: a weapon that gets replaced is sold automatically ----------------
   // same rate as the pawn counter (starter pistol / fists are worth nothing); 鉄屑回収 adds +30% of the price on top - of what is

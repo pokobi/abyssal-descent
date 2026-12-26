@@ -84,35 +84,33 @@ const PORT = +process.env.COOP_PORT || 9995;
     check(shown && asked && kept && swapped, `buying an ultimate over your own asks first: shown ${shown}, nothing done yet ${asked}, やめる keeps it ${kept}, 入れ替える swaps and pays ${swapped}`);
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
 
-    // 5. the counter is not made anew: after a sale the kind looked at stays and everything else lies where it lay, the same nodes; a heap
-    // asked about and turned down is the heap again, nothing sold
-    // (common pieces: every other rarity is given its enchantments (inventory.js fillEnch), and enchanted armour asks before it is sold)
+    // 5. the counter: pressed twice a thing lies on the table and nothing is paid yet, the rest lie where they lay; pressed twice there it is
+    // back in its own place; a whole kind is laid down at once and taken back at once; sold, all of it is paid for together, unasked
     await p.eval(`(() => { const P = G.player, all = G.ARMOR || G.ARMORS || [], plain = all.filter((d) => !(G.ENCH_SLOTS[d.rarity] || 0)), ar = plain.length ? plain : all; for (let i = 0; i < 30; i++) { const d = ar[i % ar.length]; if (d) G.Inv.give(P, 'armor', d.id, 1, { ench: [] }); }
-      G.ui.clearScreen(); G.game.state = 'playing'; G.Pawn.tab = 'all'; G.Pawn._top = {}; G.Pawn.open(); return 1; })()`);
+      G.ui.clearScreen(); G.game.state = 'playing'; G.Pawn.open(); return 1; })()`);
     await sleep(400);
-    const kind = (t) => p.eval(`(() => { const x = document.querySelector('.ns-kinds [data-tab="${t}"]'); if (x) x.click(); return !!x; })()`);
-    const at = () => p.eval("(document.querySelector('.ns-kinds .on') || { dataset: {} }).dataset.tab");
-    await kind('armor'); await sleep(200); const k0 = await at();
-    const sale = await p.eval(`(() => { const l = [...document.querySelectorAll('.ns-it:not(.far)')], n0 = l.length, e = l.find((x) => !x.querySelector('.ns-m u')) || l[0], c0 = G.game.run.coins; window.__rest = [...document.querySelectorAll('.ns-it')].filter((x) => x !== e); window.__pos = window.__rest.map((x) => x.style.left + x.style.top);
-      e.click(); const on = e.classList.contains('on'), held = G.game.run.coins === c0; e.click(); return { n0, on, held, paid: G.game.run.coins - c0 }; })()`); await sleep(400);
-    const left = await p.eval("({ n: document.querySelectorAll('.ns-it:not(.far)').length, same: window.__rest.every((x, i) => x.isConnected && x.style.left + x.style.top === window.__pos[i]) })"), k1 = await at();
-    await kind('valuable'); await sleep(200); await kind('armor'); await sleep(200);
-    const n1 = await p.eval('G.player.bag.items.length'); await p.eval("(() => { const b = document.querySelector('#pw-bulk-btn'); if (b) b.click(); return !!b; })()"); await sleep(400);
-    const askd = await p.eval("!!document.querySelector('.ns-card .ns-q')"); await p.eval("(() => { const c = document.querySelector('#screens #c-cancel'); if (c) c.click(); return !!c; })()"); await sleep(400);
-    const back = await p.eval("({ q: !!document.querySelector('.ns-card .ns-q'), heap: !!document.querySelector('#pw-bulk-btn'), n: G.player.bag.items.length })"), k2 = await at();
-    check(k0 === 'armor' && sale.on && sale.held && sale.paid > 0 && left.n === sale.n0 - 1 && left.same && k1 === 'armor' && askd && !back.q && back.heap && back.n === n1 && k2 === 'armor', `the counter: the first press chooses, the second sells, the rest lie where they lay; a heap turned down is not sold ${JSON.stringify([k0, sale, left, k1, askd, back, k2])}`);
-    await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
+    const twice = (grid, uid) => p.eval(`(() => { const e = document.querySelector('#inv-ui .iv-grid[data-grid="${grid}"] .iv-it[data-uid="${uid}"]'); if (!e) return false; const r = e.getBoundingClientRect(), o = { button: 0, buttons: 1, bubbles: true, cancelable: true, clientX: r.left + 8, clientY: r.top + 8, pointerId: 1, pointerType: 'mouse' }; for (let k = 0; k < 2; k++) { e.dispatchEvent(new PointerEvent('pointerdown', o)); window.dispatchEvent(new PointerEvent('pointerup', Object.assign({}, o, { buttons: 0 }))); } return true; })()`);
+    const lies = () => p.eval("(() => { const I = G.player.bag.items; return { uids: I.map((o) => o.uid), at: I.map((o) => [o.uid, o.x, o.y].join()).sort().join(' '), laid: G.Pawn.laid().map((o) => o.uid), sum: G.Pawn.sum().v, coins: G.game.run.coins }; })()");
+    const uid = await p.eval("G.player.bag.items.find((o) => o.type === 'armor').uid"), a0 = await lies();
+    const d1 = await twice('bag', uid); await sleep(500); const a1 = await lies(), t1 = await p.eval("document.querySelector('#inv-ui .ib-tot b').textContent");
+    const d2 = await twice('cont', uid); await sleep(500); const a2 = await lies();
+    check(d1 && d2 && a1.laid.length === 1 && a1.laid[0] === uid && a1.coins === a0.coins && a1.sum > 0 && t1 === a1.sum.toLocaleString('en-US') && a1.uids.every((u) => a0.uids.includes(u)) && a2.at === a0.at && !a2.laid.length, `the counter: pressed twice it is laid down for ${t1}, unpaid; pressed twice there it is back in its place (${a0.uids.length}, ${a1.uids.length}, ${a2.uids.length})`);
+    const btn = (k) => p.eval(`(() => { const b = document.querySelector('#inv-ui [data-pw="${k}"]'); if (!b || b.disabled) return false; b.click(); return true; })()`);
+    const b1 = await btn('k:armor'); await sleep(300); const a3 = await lies(); const b2 = await btn('back'); await sleep(300); const a4 = await lies();
+    check(b1 && b2 && a3.laid.length > 5 && a4.at === a0.at && !a4.laid.length, `the counter: a kind laid down at once (${a3.laid.length}) and all of it back where it was`);
+    await btn('k:armor'); await sleep(300); const a5 = await lies(), b3 = await btn('sell'); await sleep(400); const a6 = await lies(), q = await p.eval("!!document.querySelector('#inv-ui .ib-ask')");
+    check(b3 && !q && a5.sum > 0 && a6.coins === a5.coins + a5.sum && !a6.laid.length, `the counter: sold together, unasked, for what it said (${a5.sum}, paid ${a6.coins - a5.coins})`);
+    await p.eval("G.InvUI.close(); G.ui.clearScreen(); G.game.state = 'playing'; 1");
 
-    // 3. the last gun can be sold, after a warning; then you fight with the melee weapon
-    await p.eval("(() => { const P = G.player; P.weapons.length = 1; P.wIdx = 0; P.wOrder = null; G.weapons.order(); G.weapons.equip(false); G.ui.clearScreen(); G.game.state = 'playing'; G.Pawn.tab = 'all'; G.Pawn.open(); })(); 1");
+    // 3. a weapon is asked about, once; the last gun can be sold, after a warning; then you fight with the melee weapon
+    await p.eval("(() => { const P = G.player; P.weapons.length = 1; P.wIdx = 0; P.wOrder = null; G.weapons.order(); G.weapons.equip(false); G.ui.clearScreen(); G.game.state = 'playing'; G.Pawn.open(); G.Pawn.lay({ w: P.weapons[0] }); G.Inv.changed(P.bag); })(); 1");
     await sleep(300);
-    const row = await p.eval("(() => { const e = document.querySelector('.ns-hw'); if (!e) return 'no row'; if (!e.classList.contains('on')) e.click(); if (!/最後の銃/.test(document.querySelector('.ns-card').textContent)) return 'not said'; const b = document.querySelector('.ns-card [data-act=sell]'); if (b) b.click(); return b ? 'clicked' : 'no button'; })()");
-    await sleep(500); // (longer than the guard against a double click on two different buttons: UI.quickGuard)
-    const warn = await p.eval("(document.querySelector('#screens') || document.body).textContent.includes('最後の銃です。')");
-    await p.eval("(() => { const c = document.querySelector('.ns-card [data-act=yes]'); if (c) c.click(); })(); 1");
-    await sleep(400);
-    const after = await p.eval("JSON.stringify({ guns: G.player.weapons.length, melee: !!G.player.meleeMode })");
-    check(row === 'clicked' && warn && after === JSON.stringify({ guns: 0, melee: true }), `the last gun sells after a warning and you switch to melee (${row}, warning ${warn}, ${after})`);
+    const laid = await btn('sell'); await sleep(500); // (longer than the guard against the press that asked)
+    const warn = await p.eval("(() => { const q = document.querySelector('#inv-ui .iv-card .ib-ask'); return !!q && q.textContent.includes('銃がなくなり') && G.Pawn.laid().length === 1; })()");
+    const yes = await btn('a:0'); await sleep(400);
+    const after = await p.eval("JSON.stringify({ guns: G.player.weapons.length, melee: !!G.player.meleeMode, laid: G.Pawn.laid().length, held: G.player.bag.items.some((o) => o.type === 'gun') })");
+    check(laid && warn && yes && after === JSON.stringify({ guns: 0, melee: true, laid: 0, held: false }), `the last gun sells after a warning and you switch to melee (warning ${warn}, ${after})`);
+    await p.eval("G.InvUI.close(); 1");
 
     check(!p.errs.length, 'no errors' + (p.errs.length ? ': ' + p.errs.slice(-2).join(' | ').slice(0, 300) : ''));
   } catch (e) { check(false, 'crashed: ' + (e && e.message || e)); }

@@ -168,7 +168,7 @@ const CARDS = `(async () => { const P = G.player, IV = G.Inv, W = G.weapons, bad
       await t('armour put on: dragged', '', async () => drag(await bag('ar_chest_scale_epic'), await mid('#inv-ui .iv-eq:nth-child(3) .ib-f1')), (a, b) => Object.values(b.eq).includes('ar_chest_scale_epic'));
       await t('armour put on: the button at the left', '', async () => { await p.click(await bag('ar_chest_scale_epic')); await p.click(await act('do')); }, (a, b) => Object.values(b.eq).includes('ar_chest_scale_epic'));
       await t('armour taken off: double click', '', async () => dbl(await mid('#inv-ui .iv-eq:nth-child(2) .iv-it')), (a, b) => JSON.stringify(a.eq) !== JSON.stringify(b.eq) && b.n === a.n + 1);
-      await t('armour taken off: dragged into the bag', '', async () => drag(await mid('#inv-ui .iv-eq:nth-child(2) .iv-it'), await spot('bag', 6.5, 4.5)), (a, b) => JSON.stringify(a.eq) !== JSON.stringify(b.eq) && b.n === a.n + 1);
+      await t('armour taken off: dragged into the bag', '', async () => drag(await mid('#inv-ui .iv-eq:nth-child(2) .iv-it'), await spot('bag', 7.5, 4.5)), (a, b) => JSON.stringify(a.eq) !== JSON.stringify(b.eq) && b.n === a.n + 1);
       await t('a gun taken up: double click', '', async () => dbl(await bag('a_venom')), (a, b) => b.w.some((w) => w.startsWith('a_venom')));
       await t('a gun taken up: dragged to its place', '', async () => drag(await bag('a_venom'), await mid('#inv-ui [data-wslot="1"]', .4, .4)), (a, b) => b.w[1].startsWith('a_venom'));
       await t('a gun taken up: the button at the left', '', async () => { await p.click(await bag('a_venom')); await p.click(await act('do')); }, (a, b) => b.w.some((w) => w.startsWith('a_venom')));

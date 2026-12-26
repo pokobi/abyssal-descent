@@ -1,5 +1,5 @@
-/* The PC's looks of what is met on the way: the tag of the thing looked at (js/nuitag.js, nt-), the buying counter, the benches and the
-   deals (js/nuishop.js, ns-). Made of the shared parts (css/nui.css); calc(12*var(--u)) there is calc(12*var(--u)). */
+/* The PC's looks of what is met on the way: the tag of the thing looked at (js/nuitag.js, nt-), the benches and the deals
+   (js/nuishop.js, ns-). Made of the shared parts (css/nui.css); calc(12*var(--u)) there is calc(12*var(--u)). */
 
 /* ==== the tag at the right of the sight. No board: the dark it is read against, gone at its edges ==== */
 #interact-panel.nu { --u: clamp(.5px, min(calc(100vw / 1920), calc(100vh / 1080)), 2px); }
@@ -73,8 +73,7 @@ html:not(.m) #interact-panel.nu.nt { zoom: 1; }
 #interact-panel.nu.nt .ls-cfs { font-size: var(--f16); line-height: calc(28*var(--u)); column-gap: calc(14*var(--u)); margin: 0; } #interact-panel.nu.nt .ls-cf span { color: var(--ash); letter-spacing: 0; } #interact-panel.nu.nt .ls-cf b { color: var(--bone); font-weight: 700; } #interact-panel.nu.nt .ls-cf:nth-child(2n):not(.wide) span { border-color: var(--hair); padding-left: calc(14*var(--u)); }
 #interact-panel.nu.nt .ls-cn { font-size: var(--f16); line-height: calc(24*var(--u)); color: var(--ash); } #interact-panel.nu.nt .ls-cn svg { width: calc(16*var(--u)); height: calc(16*var(--u)); } #interact-panel.nu.nt .ls-cn.why { color: var(--blood-t); }
 
-/* ================ the counter, the benches (js/nuishop.js): the thing chosen at the left, all there is at the right ================ */
-.nu .ns-abs { position: absolute; white-space: nowrap; }
+/* ================ the benches (js/nuishop.js): the thing chosen at the left, all there is at the right ================ */
 .nu .ns-card { position: absolute; left: calc(96*var(--u)); top: calc(126*var(--u)); width: calc(456*var(--u)); height: calc(846*var(--u)); display: flex; flex-direction: column; }
 .nu .ns-card > * { flex: none; }
 .ns-card .nt-band { height: calc(236*var(--u)); margin: calc(10*var(--u)) 0 calc(14*var(--u)) calc(-96*var(--u)); padding-left: calc(96*var(--u)); } .ns-card .nt-line { left: calc(-400*var(--u)); }
@@ -88,52 +87,27 @@ html:not(.m) #interact-panel.nu.nt { zoom: 1; }
 .nu.asks .ns-act { gap: calc(16*var(--u)); } .nu.asks .ns-act > .nu-go { min-width: calc(150*var(--u)); }
 .ns-mid > .nt-big:first-child { min-height: calc(36*var(--u)); } .ns-mid > .nt-desc:first-child { margin-top: calc(2*var(--u)); }
 .ns-mid .nt-cut { max-width: calc(200*var(--u)); }
-.nu .ns-pay { display: flex; align-items: center; gap: calc(10*var(--u)); height: calc(64*var(--u)); margin-bottom: calc(8*var(--u)); } .nu .ns-pay > .nu-coin { width: calc(36*var(--u)); height: calc(36*var(--u)); } .nu .ns-pay > b { font: 700 var(--f60)/calc(64*var(--u)) var(--nu); } .nu .ns-pay > span { margin-left: calc(8*var(--u)); font: 500 var(--f16)/calc(24*var(--u)) var(--nu); color: var(--ash); align-self: flex-end; margin-bottom: calc(8*var(--u)); }
 .nu .ns-act { position: relative; display: flex; align-items: center; gap: calc(20*var(--u)); min-height: calc(44*var(--u)); margin-top: auto; padding-top: calc(16*var(--u)); }
 .nu .ns-act > .nu-go { min-width: calc(190*var(--u)); padding: 0 calc(20*var(--u)); }
 /* (the button that takes what is chosen: its words stand still in the middle; the key's cap beside them only once something is) */
 .nu .ns-act > .nu-go[data-act="take"] > kbd { margin-right: calc(calc(-12*var(--u)) - max(18px, calc(22*var(--u)))); } .nu .ns-act > .nu-go[data-act="take"][disabled] > kbd { visibility: hidden; }
  .nu .ns-act > .nu-btn { height: calc(36*var(--u)); } .nu .ns-act > .nu-btn .nu-coin { display: inline-block; width: calc(17*var(--u)); height: calc(17*var(--u)); margin: 0 calc(4*var(--u)) calc(-3*var(--u)) 0; }
 .nu .ns-purse { display: flex; align-items: center; margin-left: auto; font: 500 var(--f16)/calc(24*var(--u)) var(--nu); color: var(--ash); white-space: nowrap; } .nu .ns-purse > .nu-coin { width: calc(18*var(--u)); height: calc(18*var(--u)); margin-right: calc(5*var(--u)); } .nu .ns-purse > b { font: 700 var(--f20)/calc(24*var(--u)) var(--nu); color: var(--bone); } .nu .ns-purse.no { color: var(--blood-t); font-weight: 700; gap: 0 calc(5*var(--u)); } .nu .ns-purse.no > b { color: var(--blood-t); } .nu .ns-purse.no > .nu-coin { margin: 0; }
-.nu .ns-ats { display: flex; flex-wrap: wrap; gap: calc(8*var(--u)); margin-top: calc(12*var(--u)); } .nu .ns-ats.named { align-items: center; margin: calc(2*var(--u)) 0 calc(12*var(--u)); } .nu .ns-ats.named > span:last-child { margin-left: calc(6*var(--u)); font: 700 var(--f16)/calc(24*var(--u)) var(--nu); }
 .nu .ns-none { margin-top: calc(40*var(--u)); font: 500 var(--f20)/calc(32*var(--u)) var(--nu); color: var(--ash); }
 .nu .ns-out { position: absolute; right: calc(96*var(--u)); top: calc(1000*var(--u)); z-index: 3; }
-
-/* the heap of a kind, on its line */
-.ns-heap { position: absolute; left: calc(96*var(--u)); right: calc(44*var(--u)); bottom: calc(10*var(--u)); height: calc(200*var(--u)); } .ns-heap > i:not(.gx) { position: absolute; bottom: 0; filter: drop-shadow(0 calc(6*var(--u)) calc(5*var(--u)) rgba(0,0,0,.65)); }
-.ns-heap > i:not(.gx):nth-child(1) { left: 50%; width: calc(156*var(--u)); height: calc(156*var(--u)); margin-left: calc(-78*var(--u)); z-index: 3; } .ns-heap > i:not(.gx):nth-child(2) { left: 13%; width: calc(116*var(--u)); height: calc(116*var(--u)); z-index: 2; } .ns-heap > i:not(.gx):nth-child(3) { right: 12%; width: calc(108*var(--u)); height: calc(108*var(--u)); z-index: 2; } .ns-heap > i:not(.gx):nth-child(4) { left: 0; width: calc(82*var(--u)); height: calc(82*var(--u)); } .ns-heap > i:not(.gx):nth-child(5) { right: -1%; width: calc(78*var(--u)); height: calc(78*var(--u)); }
-.nu .ns-list > div { display: flex; align-items: center; gap: calc(12*var(--u)); height: calc(38*var(--u)); border-bottom: 1px solid var(--hair); cursor: pointer; } .nu .ns-list > div:hover { background: linear-gradient(0deg, rgba(244,239,228,.13), transparent 80%); } .nu .ns-list i:not(.gx) { width: calc(28*var(--u)); height: calc(28*var(--u)); } .nu .ns-list b { font: 700 var(--f16)/calc(24*var(--u)) var(--nu); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .nu .ns-list em { margin-left: auto; font: 700 var(--f20)/calc(24*var(--u)) var(--nu); }
 
 /* asked: the rest steps back */
 .nu .ns-side { transition: opacity .12s linear; } .asks .ns-side { opacity: .3; pointer-events: none; } .nu.asks .nu-foot { visibility: hidden; }
 .nu .ns-q { margin: calc(6*var(--u)) 0 calc(4*var(--u)); font: 800 var(--f22)/calc(36*var(--u)) var(--mi); letter-spacing: .04em; }
-.nu .ns-opts { margin-bottom: calc(8*var(--u)); } .nu .ns-opts > .nu-row { padding-left: 0; padding-right: 0; } .nu .ns-opts .nu-coin { width: calc(18*var(--u)); height: calc(18*var(--u)); }
 
 /* the kinds */
 .nu .ns-kinds { position: absolute; left: calc(578*var(--u)); top: calc(184*var(--u)); width: calc(160*var(--u)); letter-spacing: -.02em; } .nu .ns-kinds > button { position: relative; display: flex; align-items: center; justify-content: space-between; width: 100%; height: calc(42.6*var(--u)); font: 500 var(--f16)/calc(24*var(--u)) var(--nu); color: var(--ash); white-space: nowrap; } .nu .ns-kinds > button > b { font: 700 var(--f16)/calc(24*var(--u)) var(--nu); color: var(--bone); }
 .nu .ns-kinds > button:hover { color: var(--bone); } .nu .ns-kinds > button.on { font-weight: 700; color: var(--bone); } .nu .ns-kinds > button.on > b { font-size: var(--f20); } .nu .ns-kinds > button.none { pointer-events: none; color: var(--dim2); opacity: .55; } .nu .ns-kinds .nu-lamp { height: calc(34*var(--u)); bottom: 1px; }
-
-/* the bag as it is packed: each thing where it lies, with what is paid for it */
-.nu .ns-grid { position: absolute; background: linear-gradient(90deg, var(--cell) 1px, transparent 1px) 0 0 / var(--c) var(--c), linear-gradient(var(--cell) 1px, transparent 1px) 0 0 / var(--c) var(--c), var(--well); }
-.nu .ns-it { position: absolute; background: linear-gradient(180deg, #1b1917, var(--ra) 46%, var(--rb)); border-bottom: max(2px, calc(3*var(--u))) solid var(--rc); cursor: pointer; transition: opacity .12s linear; }
-.nu .ns-it > i:not(.gx) { position: absolute; pointer-events: none; } .nu .ns-it > .ns-g { inset: 0; } .nu .ns-it > .ns-g > canvas { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); filter: brightness(1.12) drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
-.nu .ns-it > .ns-p { inset: 13% 13% 17%; display: grid; place-items: center; filter: drop-shadow(0 2px 2px rgba(0,0,0,.55)); } .nu .ns-it > .ns-p.one { inset: calc(5*var(--u)) calc(10*var(--u)) calc(17*var(--u)); }
-.nu .ns-v { position: absolute; right: calc(4*var(--u)); bottom: calc(3*var(--u)); display: flex; align-items: center; gap: calc(3*var(--u)); font: 700 var(--fn)/1 var(--nu); color: #fff; text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 6px rgba(0,0,0,.8); white-space: nowrap; pointer-events: none; } .nu .ns-v > .nu-coin { width: calc(13*var(--u)); height: calc(13*var(--u)); }
-.nu .ns-m { position: absolute; left: calc(5*var(--u)); top: calc(5*var(--u)); display: flex; align-items: center; gap: calc(4*var(--u)); pointer-events: none; } .nu .ns-m > u { width: calc(6*var(--u)); height: calc(6*var(--u)); transform: rotate(45deg); background: #D9C2F2; } .nu .ns-m > b { font: 700 var(--fn)/1 var(--nu); color: #fff; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
-.nu .ns-ft { position: absolute; height: 3px; background: var(--rc); pointer-events: none; } .nu .ns-star { right: calc(3*var(--u)); top: calc(3*var(--u)); width: calc(18*var(--u)); height: calc(18*var(--u)); color: #FFD84A; filter: drop-shadow(0 0 2px #000); }
-.nu .ns-wear { position: absolute; left: 0; bottom: 0; width: calc(100% * var(--k)); height: 2px; background: var(--bone); pointer-events: none; } .nu .ns-wear.low { background: var(--blood); }
-.nu .ns-it > .nu-lamp { left: calc(-10*var(--u)); right: calc(-10*var(--u)); bottom: calc(-1 * max(2px, calc(3*var(--u)))); height: min(calc(64*var(--u)), 100% + calc(3*var(--u))); } .nu .ns-it.on { z-index: 3; border-bottom-color: transparent; } .nu .ns-it:hover { filter: brightness(1.16); }
 .nu .far { opacity: .2; }
 
-/* what is in hand, and the skills */
-.nu .ns-hands { position: absolute; left: calc(752*var(--u)); top: calc(772*var(--u)); width: calc(880*var(--u)); display: flex; gap: calc(32*var(--u)); } .nu .ns-hand { flex: 1; min-width: 0; }
+/* a weapon's name and its drawing */
 .nu .ns-hh { display: flex; align-items: center; gap: calc(10*var(--u)); height: calc(32*var(--u)); } .nu .ns-hh > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 800 var(--f20)/calc(32*var(--u)) var(--mi); letter-spacing: .03em; white-space: nowrap; } .nu .ns-hh > b.dim { color: var(--dim2); }
-.nu .ns-hw { position: relative; height: calc(122*var(--u)); border-bottom: max(2px, calc(3*var(--u))) solid var(--rc); background: linear-gradient(0deg, rgba(var(--rl),.5), transparent 62%); cursor: pointer; transition: opacity .12s linear; } .nu .ns-hw.on { border-bottom-color: transparent; } .nu .ns-hw > .nu-lamp { bottom: calc(-1 * max(2px, calc(3*var(--u)))); } .nu .ns-hw:hover > .ns-hg { filter: brightness(1.16); }
 .nu .ns-hg { position: absolute; left: 0; bottom: calc(6*var(--u)); height: calc(74*var(--u)); } .nu .ns-hg > canvas { display: block; filter: brightness(1.12) drop-shadow(0 calc(3*var(--u)) calc(3*var(--u)) rgba(0,0,0,.6)); }
-.nu .ns-hw > em { position: absolute; right: calc(2*var(--u)); bottom: calc(5*var(--u)); display: flex; align-items: center; gap: calc(5*var(--u)); font: 700 var(--f22)/calc(28*var(--u)) var(--nu); text-shadow: 0 0 4px #000, 0 1px 3px #000; } .nu .ns-hw > em > .nu-coin { width: calc(18*var(--u)); height: calc(18*var(--u)); }
-.nu .ns-ha { display: flex; gap: calc(6*var(--u)); margin-top: calc(10*var(--u)); } .nu .ns-ha .nu-cell { cursor: pointer; transition: opacity .12s linear; }
-.nu .ns-sks { position: absolute; left: calc(1696*var(--u)); top: calc(140*var(--u)); } .nu .ns-hd2 { display: block; height: calc(44*var(--u)); font: 800 var(--f22)/calc(32*var(--u)) var(--mi); letter-spacing: .04em; }
-.nu .ns-sk { position: relative; height: calc(var(--gap) * var(--u)); width: calc(150*var(--u)); transition: opacity .12s linear; } .nu .ns-sk .nu-cell { cursor: pointer; } .nu .ns-sk > span:not(.nu-cell) { position: absolute; left: calc(76*var(--u)); top: 0; display: grid; gap: calc(12*var(--u)); justify-items: start; } .nu .ns-sk > span > b { display: flex; align-items: center; gap: calc(5*var(--u)); font: 700 var(--f20)/calc(24*var(--u)) var(--nu); } .nu .ns-sk > span .nu-coin { width: calc(15*var(--u)); height: calc(15*var(--u)); } .nu .ns-sk > small { display: block; margin-top: calc(4*var(--u)); font: 700 var(--f16)/calc(24*var(--u)) var(--nu); white-space: nowrap; } .nu .ns-sk.no > .nu-cell { opacity: .6; } .nu .ns-sk.no > small { color: var(--ash); font-weight: 500; }
 
 /* the workbench */
 .nu .ns-bs { position: absolute; left: calc(640*var(--u)); width: calc(1184*var(--u)); } .nu .ns-bs.own { top: calc(140*var(--u)); } .nu .ns-bs.bag { top: calc(412*var(--u)); } .nu .ns-bs > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(30*var(--u)) calc(48*var(--u)); margin-top: calc(8*var(--u)); } .nu .ns-bs.bag > div { max-height: calc(540*var(--u)); margin-right: calc(-20*var(--u)); padding: 0 calc(20*var(--u)) calc(24*var(--u)) 0; }

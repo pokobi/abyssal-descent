@@ -73,11 +73,11 @@ const PORT = +process.env.COOP_PORT || 9894;
     const park = await J("const r = document.getElementById('inv-ui'); const kids = r ? [...r.querySelectorAll('button, .btn')].filter((b) => { const q = b.getBoundingClientRect(); return q.width > 0 && r.contains(document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2)); }).length : -1; return { parked: !!r && r.classList.contains('parked'), kids };");
     check(park.parked && park.kids === 0, 'the bag put away: parked, and none of its buttons takes the pointer ' + JSON.stringify(park));
 
-    const screen = async (name, open) => {
+    const screen = async (name, open, sel) => {
       await p.eval('play()'); await p.eval(open); await p.frames(3); await sleep(380);
       // (cards turning in, a panel popping up: looked at once they stand still - a card half turned is not where it will be pressed)
       await p.until("[...document.querySelectorAll('#screens, #screens *')].every((e) => e.getAnimations().every((a) => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity))", 5000).catch(() => {});
-      const h = await J('return HIT();');
+      const h = await J(`return HIT(${sel ? JSON.stringify(sel) : ''});`);
       check(h.n > 0 && !h.bad.length, `${name}: every button is hit where it is drawn (${h.n}) ${JSON.stringify(h.bad)}`);
     };
     await screen('the pause menu', "G.game.state = 'paused'; G.ui.pause(); 1");
@@ -87,10 +87,10 @@ const PORT = +process.env.COOP_PORT || 9894;
     await screen('the boon pick', "G.game.offerBuffs(false); 1");
     await screen('the armour workshop', "G.game.run.coins = 99999; G.Forge.open('ench'); 1");
     await screen('a stand’s enchant re-roll', "G.game.run.coins = 99999; const o = { price: 0, free: false }; G.Forge.rerollTargets().length ? G.Forge.standReroll(o, () => {}) : G.Forge.open('ench'); 1");
-    await screen('the pawn counter', "G.Pawn && G.Pawn.open ? G.Pawn.open() : G.ui.pause(); 1");
-    // (a sale pressed as a player does - a real press where it is drawn - and taken: one of three sold)
-    await J("const P = G.player, IV = G.Inv; G.ui.clearScreen(); P.bag.items = []; IV.put(P.bag, IV.make('item', G.ITEMS.find((i) => i.cat !== 'grenade' && IV.maxStack(IV.make('item', i.id, 1)) === 3).id, 3)); G.Pawn.tab = 'item'; G.Pawn.open(); if (!document.querySelector('#screens .ns-it.on')) document.querySelector('#screens .ns-it:not(.far)').click(); return 1;"); await p.frames(3); await sleep(300);
-    const sHit = await J("const b = document.querySelector('#screens .ns-card [data-act=sell]'); if (!b || b.disabled) return null; const r = b.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };");
+    await screen('the pawn counter', "G.Pawn.open(); 1", '#inv-ui :is([data-pw], .iv-tabs button, .iv-it, .iv-sk[data-sk])');
+    // (a sale pressed as a player does - a real press where it is drawn - and taken: one of three laid down, and sold)
+    await J("const P = G.player, IV = G.Inv; play(); P.bag.items = []; IV.put(P.bag, IV.make('item', G.ITEMS.find((i) => i.cat !== 'grenade' && IV.maxStack(IV.make('item', i.id, 1)) === 3).id, 3)); G.Pawn.open(); G.Pawn.lay({ it: P.bag.items[0], from: P.bag }, null, 1); IV.changed(P.bag); return 1;"); await p.frames(3); await sleep(300);
+    const sHit = await J("const b = document.querySelector('#inv-ui [data-pw=sell]'); if (!b || b.disabled) return null; const r = b.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };");
     if (sHit) {
       const c0 = await J("return [G.player.bag.items.reduce((n, o) => n + o.n, 0), G.game.run.coins];");
       await p.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: sHit.x, y: sHit.y, button: 'none' });

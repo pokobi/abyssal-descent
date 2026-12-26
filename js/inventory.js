@@ -527,6 +527,7 @@
     return true;
   };
   IV.setupPlayer = function (P) {
+    if (P === G.player && G.Pawn) G.Pawn.wipe(); // (what the last run, or the state before this save was read, had on the buyer's table: not carried into this one)
     const B = IV.bagShape(P.cls);
     P.bag = IV.makeBag(P.cls);
     P.spec = {};
@@ -643,7 +644,8 @@
   // (a weapon's forge levels from an old save, gun.lv / gun.forge, are left behind: there is no forging any more)
   const unforged = (g) => { const c = Object.assign({}, g); delete c.lv; delete c.forge; return c; };
   IV.de = (o) => IV.make(o.t, o.id, o.n, Object.assign({ x: o.x, y: o.y, rot: !!o.r, ench: o.e, main: o.m }, (o.d !== undefined && o.d !== null ? { dur: o.d } : {}), o.g ? { gun: unforged(o.g) } : {}, o.b ? { broken: true } : {}, o.rr ? { rr: o.rr } : {}, o.a ? { auto: true } : {}, o.o ? { off: o.o } : {}));
-  IV.snap = (P) => ({ bag: P.bag.items.map(IV.ser), spec: Object.fromEntries(Object.entries(P.spec || {}).map(([k, c]) => [k, c.items.map(IV.ser)])), equip: Object.fromEntries(Object.entries(P.equip).map(([k, v]) => [k, v ? IV.ser(v) : null])), over: (P.over || []).map(IV.ser), lock: Object.keys(P.armLock || {}).filter((k) => IV.locked(P, k)) });
+  // (what lies on the buyer's table is still yours: saved as in the bag, where it was - pawn.js PW.saved)
+  IV.snap = (P) => ({ bag: P.bag.items.map(IV.ser).concat(P === G.player && G.Pawn ? G.Pawn.saved() : []), spec: Object.fromEntries(Object.entries(P.spec || {}).map(([k, c]) => [k, c.items.map(IV.ser)])), equip: Object.fromEntries(Object.entries(P.equip).map(([k, v]) => [k, v ? IV.ser(v) : null])), over: (P.over || []).map(IV.ser), lock: Object.keys(P.armLock || {}).filter((k) => IV.locked(P, k)) });
   // the weapon parts a run saved before 2026-12 still holds (three of a rarity raised a weapon at a bench: there are none any more): sold as
   // the run loads, each at what the pawnbroker gave for one (P.partCoins, game.js applyPlayerSnap pays it). They were a count by rarity,
   // in older saves things in the bag, 'pt_rare' or, older yet, 'pt_sg_rare'
@@ -884,7 +886,8 @@
     G.ui.toastSmall(`${d.icon} ${d.name} を拾った`);
     return true;
   };
-  IV.reset = function () { IV.corpses = []; IV.ground = []; IV.openCont = null; LOOKS.clear(); };
+  // (the world changes: what still lies on the buyer's table goes back to its owner first. A new run's has been wiped by then, setupPlayer)
+  IV.reset = function () { if (G.Pawn) G.Pawn.back(); IV.corpses = []; IV.ground = []; IV.openCont = null; LOOKS.clear(); };
   IV.tick = function (dt) {
     if (G.player.dead && G.InvUI && G.InvUI.isOpen()) G.InvUI.close(); for (const g of IV.ground) { g.tag.position.y = (g.top || 0.55) + Math.sin(G.game.time * 3 + g.pos.x) * 0.05; }
     tickLooks(dt);

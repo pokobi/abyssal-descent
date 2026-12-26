@@ -170,9 +170,10 @@
   BC.thing = function (it, o) {
     const IV = G.Inv, d = IV.def(it), val0 = it.type === 'valuable', tg = G.Elem.itemTag(it), E = tg && G.Elem.BY[tg], n = it.n > 1 ? `　×${it.n}` : '';
     const y = o.low ? 40 : val0 ? 416 : 328;
+    const el = E && !(BC.less && it.type === 'att'); // (short of room: a core's own words name its element already)
     return title(d.name, kind(d.rarity, o.kind + n, o), o, o.kind + n) + (o.low ? '' : band(d.rarity, big(d.icon)))
       + (val0 && !o.low ? main(o, U.fmt(IV.value(it)), '売値', `<i class="ib-coin">${coin()}</i>`, '') : '')
-      + flow(o, (d.desc ? `<div class="ib-desc">${esc(U.hpText(d.desc))}</div>` : '') + (E ? line(BC.icon(E.icon), `${E.name}属性`) : '') + (it.type === 'att' && o.arms ? fits(d, o.arms) : '') + (val0 && !o.low ? '' : price(it)), y, L(o).btn - 10 - y) + btns(o);
+      + flow(o, (d.desc ? `<div class="ib-desc">${esc(U.hpText(d.desc))}</div>` : '') + (el ? line(BC.icon(E.icon), `${E.name}属性`) : '') + (it.type === 'att' && o.arms ? fits(d, o.arms) : '') + (val0 && !o.low ? '' : price(it)), y, L(o).btn - 10 - y) + btns(o);
   };
   BC.kit = function (o) {
     const K = G.Medkit, n = K.count(), y = o.low ? 40 : 328;
@@ -195,7 +196,7 @@
     const F = G.StatusUI.skillFacts(sk), d = sk.def, E = G.Elem.BY[G.Elem.tagOf(d)], y = o.low ? 40 : 332;
     const right = `${F.left ? `<b>${F.left}</b>　` : ''}${d.ult ? 'アルティメット　' : ''}<span class="ib-lv">${F.lv}</span>`;
     return title(d.name, (o.low ? `<span class="ib-rt ${BC.rar(d.rarity)}">${rarName(d.rarity)}</span>　` : '') + right, o, (d.ult ? 'アルティメット　' : '') + (F.left ? F.left + '　' : '') + 'Lv10') + (o.low ? '' : band(d.rarity, `<i class="ib-big sk">${skIcon(sk)}</i>`))
-      + flow(o, `<div class="ib-desc">${F.desc}</div>${E ? line(BC.icon(E.icon), `${E.name}属性`) : ''}${wayT(F.way)}<div class="ib-rows">${cdRow(F.cd)}${skRows(F.rows)}</div>${F.augs.length ? `<div class="ib-strip lo l">${F.augs.map(({ id, n }) => { const b = G.BUFF_BY_ID[id]; return `<div class="ib-at ib-it ${BC.rar(b.rarity)}" ${G.ui.tipAttr(b)}>${BC.icon(b.icon)}${n > 1 ? `<b class="iv-n">${n}</b>` : ''}</div>`; }).join('')}</div>` : ''}`, y, (o.low ? 404 : 820) - y);
+      + flow(o, `<div class="ib-desc">${F.desc}</div>${o.no ? line('', o.no, 'no') : ''}${E ? line(BC.icon(E.icon), `${E.name}属性`) : ''}${wayT(F.way)}<div class="ib-rows">${cdRow(F.cd)}${skRows(F.rows)}</div>${F.augs.length ? `<div class="ib-strip lo l">${F.augs.map(({ id, n }) => { const b = G.BUFF_BY_ID[id]; return `<div class="ib-at ib-it ${BC.rar(b.rarity)}" ${G.ui.tipAttr(b)}>${BC.icon(b.icon)}${n > 1 ? `<b class="iv-n">${n}</b>` : ''}</div>`; }).join('')}</div>` : ''}`, y, (o.acts ? L(o).btn - 8 : o.low ? 404 : 820) - y) + btns(o);
   };
   BC.pile = function (o) {
     const F = G.StatusUI.pileFacts(), y = o.low ? 40 : 332;
@@ -208,6 +209,9 @@
     return `<div class="ib-half" style="top:${q(y)}"><div class="ib-ttl"><b class="ivc-nm ${h ? 'ib-m22' : 'ib-m30'}">${sk ? esc(sk.def.name) : '空き'}</b><span class="ib-ft">${key(a, 'off')}${b ? `<i>${SV.to}</i>${key(b, 'on')}` : ''}</span></div>${sk && !h ? band(sk.def.rarity, `<i class="ib-big sk">${skIcon(sk)}</i>`, 'half') : ''}${sk ? `<div class="ib-two" style="top:${q(h ? 40 : 244)}">${cdRow(F.cd)}${skRows(F.rows)}</div>` : ''}</div>`;
   }
   BC.pair = (P, i, j, o) => { const K = (n) => G.input.tagName ? G.input.tagName('skill' + (n + 1)) : G.input.skillKey(n); return half(0, P.skills[i], K(i), j == null ? '' : K(j), o) + (j == null ? '' : half(o.low ? 206 : 488, P.skills[j], K(j), K(i), o)); };
+
+  // a question before something is sold (invui.js askOf): its words, then each answer with what it brings, then no
+  BC.ask = (A) => `<div class="ib-ttl"><b class="ivc-nm ib-m22">${A.t}</b></div><div class="ib-ask">${A.h}<div class="ib-ans">${A.go.map(([w, v, , sub], i) => `<button data-pw="a:${i}" class="${i ? '' : 'main'}"><span>${w}${sub ? `<small>${sub}</small>` : ''}</span><b><i class="ib-coin">${coin()}</i>${U.fmt(v)}</b></button>`).join('')}<button data-pw="no" class="no">やめる</button></div></div>`;
 
   // ---------------- lists and the rest ----------------
   BC.html = (h) => `<div class="ib-html">${h}</div>`;

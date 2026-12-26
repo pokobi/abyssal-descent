@@ -145,10 +145,11 @@ const PORT = +process.env.COOP_PORT || 9867;
       const on = () => { w.atts.mag = big.id; w.ver++; w.mag = W.stats(w).mag; return w.mag; };
       out.full = on(); G.Areas.alchItems().find((o) => o.uid === 'att:w:0:mag').consume(); out.alch = w.mag; out.cap = W.stats(w).mag; on();
       const d = G.ARMOR.find((x) => x.slot === G.ARMOR_SLOTS[0].id); IV.equip(P, IV.make('armor', d.id, 1), null); IV.setLock(P, d.slot, true); const L0 = IV.locked(P, d.slot); G.Areas.alchItems().find((o) => o.uid === 'eq:' + d.slot).consume(); P.equip[d.slot] = IV.make('armor', d.id, 1); out.lock = [L0, IV.locked(P, d.slot)];
-      G.Pawn.tab = 'att'; G.Pawn.open(); const row = [...document.querySelectorAll('.ns-ha .nu-cell')].find((e) => (e.dataset.tip || '').includes(big.name)); if (row && !row.classList.contains('on')) row.click(); out.row = !!row && document.querySelector('.ns-card').textContent.includes('装着中'); if (row) document.querySelector('.ns-card [data-act="sell"]').click(); return out;`);
-    await sleep(400);
-    const l1 = await J(p, "const q = document.querySelector('.ns-card .ns-q'), b = document.querySelector('.ns-card [data-act=yes]'), off = document.querySelector('.ns-card').textContent.includes('外して売却'); if (b) b.click(); return !!q && !!b && off;"); await sleep(300);
-    const l2 = await J(p, "const w = G.player.weapons[0]; return { mag: w.mag, cap: G.weapons.stats(w).mag, on: w.atts.mag || null };");
+      G.Pawn.open(); const row = document.querySelector('#inv-ui.ib-pawn .iv-as[data-as="0:mag"] .iv-it'); if (row) row.dispatchEvent(new MouseEvent('mouseenter')); out.row = !!row && document.querySelector('#inv-ui .iv-card').textContent.includes(big.name); return out;`);
+    // (taken off onto the table it is out of the gun already, and the gun holds what it can; the rounds do not come back with the coins)
+    await p.eval(`(() => { const w = G.player.weapons[0]; G.Pawn.lay({ as: { w, sl: 'mag' } }); G.Inv.changed(G.player.bag); })(); 1`); await sleep(300);
+    const l1 = await J(p, "const b = document.querySelector('#inv-ui [data-pw=sell]'), c0 = G.game.run.coins, v = G.Pawn.sum().v; if (b) b.click(); return !!b && v > 0 && G.game.run.coins === c0 + v && !G.Pawn.laid().length;"); await sleep(300);
+    const l2 = await J(p, "const w = G.player.weapons[0], r = { mag: w.mag, cap: G.weapons.stats(w).mag, on: w.atts.mag || null }; G.InvUI.close(); return r;");
     check(l0.full > l0.cap && l0.alch === l0.cap && l0.row && l1 && !l2.on && l2.mag === l2.cap && l0.lock[0] && !l0.lock[1], `(l) a gun's magazine sold or melted holds no more than it can, a melted piece's lock is gone (${JSON.stringify([l0, l1, l2])})`);
     // ---- (m) an item in the hands as the run is written down
     await go(2);

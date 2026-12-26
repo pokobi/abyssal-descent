@@ -140,7 +140,7 @@ body.inv-open #canvas-wrap { z-index: 59; }
 #inv-ui .ib-it:is(.iv-sel, .ib-lit) { z-index: 3; border-bottom-color: transparent; }
 #inv-ui .ib-it:is(.iv-sel, .ib-lit)::after { opacity: 0; }
 #inv-ui .ib-it:is(.iv-sel, .ib-lit) > .ib-ic { filter: brightness(1.18); }
-#inv-ui .iv-contbody .iv-np { opacity: .4; }
+#inv-ui:not(.ib-pawn) .iv-contbody .iv-np { opacity: .4; }
 #inv-ui .iv-screen[data-kf="gear"] .iv-grid .iv-it:not(.k-gear), #inv-ui .iv-screen[data-kf="use"] .iv-grid .iv-it:not(.k-use), #inv-ui .iv-screen[data-kf="val"] .iv-grid .iv-it:not(.k-val) { opacity: .2; }
 /* the armour to put on: a gold star in the corner none of its other marks takes, a gold line round it */
 #inv-ui .iv-it > .iv-recb { position: absolute; left: auto; right: calc(3*var(--u)); top: calc(3*var(--u)); z-index: 2; width: max(15px, calc(22*var(--u))); height: max(15px, calc(22*var(--u))); min-width: 0; min-height: 0; color: var(--rec); filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 3px rgba(0,0,0,.8)); pointer-events: none; }
@@ -328,7 +328,7 @@ html:not(.m) #inv-ui .iv-stp .sg .gx { margin: 0 calc(4*var(--u)) 0 calc(2*var(-
 #inv-ui .ib-under { left: calc(96*var(--u)); top: calc(1004*var(--u)); height: calc(32*var(--u)); display: flex; align-items: center; gap: calc(22*var(--u)); white-space: nowrap; }
 #inv-ui .ib-stv { display: flex; align-items: center; gap: calc(8*var(--u)); }
 #inv-ui .ib-stv i:not(.gx) { width: calc(16*var(--u)); height: calc(16*var(--u)); }
-#inv-ui.ib-loot .iv-sks { display: none; }
+#inv-ui.ib-loot:not(.ib-pawn) .iv-sks { display: none; }
 #inv-ui .iv-footbar { position: absolute; left: calc(var(--ox) + calc(var(--bx)*var(--u))); top: calc(var(--oy) + calc(1008*var(--u))); width: calc(var(--bw)*var(--u)); height: calc(24*var(--u)); display: flex; justify-content: center; align-items: center; gap: calc(34*var(--u)); font: 600 var(--f15)/calc(24*var(--u)) var(--nu); color: var(--ash); white-space: nowrap; }
 #inv-ui .iv-footbar > span { display: flex; gap: calc(8*var(--u)); }
 #inv-ui .iv-footbar b { color: var(--bone); font: inherit; }
@@ -356,6 +356,45 @@ html:not(.m) #inv-ui .iv-stp .sg .gx { margin: 0 calc(4*var(--u)) 0 calc(2*var(-
 #inv-ui .iv-contbody.iv-scroll::-webkit-scrollbar { width: 11px; }
 #inv-ui .iv-contbody.iv-scroll::-webkit-scrollbar-track { background: rgba(9,8,7,.5); border: 0; }
 #inv-ui .iv-contbody.iv-scroll::-webkit-scrollbar-thumb { background: rgba(244,239,228,.42); border: 3px solid transparent; background-clip: padding-box; border-radius: 0; }
+
+/* ---- the buyer's counter (js/pawn.js): the skills where the body stands, for they are sold too; at the right the table: the kinds laid down at
+   once, its cells, what all of it brings ---- */
+#inv-ui .ib-r-pawn { --ra: #24201a; --rb: #4a3c1c; --rc: #E2BC5C; --rl: 98,80,36; --rg: 206,172,92; }
+#inv-ui.ib-pawn .bv-fig { opacity: 0; } #inv-ui.ib-pawn :is(.bv-dim, .ib-dusk) { opacity: 1; } #inv-ui.ib-pawn .ib-floor { opacity: 0; }
+#inv-ui.ib-pawn .iv-sks { left: calc(96*var(--u)); } #inv-ui.ib-pawn .iv-sk.fixed { display: none; }
+#inv-ui .iv-sk .sst > em, #inv-ui .iv-wbox .wdps.ib-pr b { font-style: normal; color: #fff; }
+#inv-ui .iv-sk .sst .iv-val .ib-sv { display: inline-block; width: max(10px, calc(13*var(--u))); height: max(10px, calc(13*var(--u))); margin-right: calc(3*var(--u)); vertical-align: -1px; }
+#inv-ui .iv-wbox .wdps.ib-pr { display: flex; align-items: center; gap: calc(6*var(--u)); } #inv-ui .iv-wbox .wdps.ib-pr b { font-size: var(--f22); }
+#inv-ui .ib-coin { display: inline-block; width: max(11px, calc(16*var(--u))); height: max(11px, calc(16*var(--u))); } #inv-ui .ib-cap .iv-def > .ib-coin { width: max(11px, calc(15*var(--u))); height: max(11px, calc(15*var(--u))); margin-right: calc(4*var(--u)); vertical-align: calc(-2*var(--u)); }
+#inv-ui .ib-x { position: absolute; left: calc(5*var(--u)); top: calc(3*var(--u)); font: 700 var(--fn)/1 var(--nu); color: #fff; text-shadow: 0 0 3px #000, 0 1px 2px #000; pointer-events: none; }
+#inv-ui.ib-pawn .iv-contp { height: calc((60 + var(--ch) + 130) * var(--u)); }
+#inv-ui.ib-pawn .ib-cap .ib-pips { display: none; } /* (what a piece brings stands where its set is told of) */
+#inv-ui.ib-pawn .iv-contp.iv-glow { border-color: rgba(233,180,92,.9); }
+#inv-ui.ib-pawn .iv-contp.hover { background: linear-gradient(180deg, rgba(var(--rl),.7), rgba(var(--rl),.7) calc(48*var(--u)), rgba(var(--rl),.44) calc(48*var(--u)), rgba(var(--rl),.6)), rgba(9,8,7,.5); }
+#inv-ui .ib-undo:disabled { visibility: hidden; }
+#inv-ui .ib-kinds { display: none; } #inv-ui.ib-pawn .ib-kinds { display: flex; align-items: stretch; gap: calc(4*var(--u)); height: calc(32*var(--u)); margin: calc(9*var(--u)) calc(19*var(--u)) 0; pointer-events: auto; }
+#inv-ui .ib-kinds button { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: calc(5*var(--u)); min-width: 0; padding: 0 calc(5*var(--u)); letter-spacing: -.02em; border: 1px solid rgba(var(--rg),.34); background: rgba(9,8,7,.42); font: 700 var(--f15)/1 var(--nu); color: var(--bone); white-space: nowrap; }
+#inv-ui .ib-kinds button.go { border-color: rgba(var(--rg),.9); background: linear-gradient(180deg, rgba(var(--rg),.42), rgba(var(--rg),.2)); }
+#inv-ui .ib-kinds button.on { border-color: var(--rc); color: var(--lamp2); box-shadow: inset 0 calc(-3*var(--u)) 0 var(--rc); }
+#inv-ui .ib-kinds button:hover:not(:disabled) { border-color: var(--lamp2); background: linear-gradient(180deg, rgba(var(--rg),.56), rgba(var(--rg),.3)); }
+#inv-ui .ib-kinds button:disabled { opacity: .36; cursor: default; }
+#inv-ui .ib-void { position: absolute; inset: 0; display: flex; flex-direction: column; gap: calc(12*var(--u)); align-items: center; justify-content: center; font: 700 var(--f20)/1 var(--jp); color: rgba(244,239,228,.62); text-shadow: 0 0 6px #000, 0 0 12px #000; pointer-events: none; }
+#inv-ui .ib-void small { font: 500 var(--f16)/1 var(--nu); color: var(--ash); }
+#inv-ui .ib-sum { display: none; } #inv-ui.ib-pawn .ib-sum { position: absolute; left: calc(20*var(--u)); right: calc(14*var(--u)); bottom: calc(10*var(--u)); height: calc(62*var(--u)); display: flex; align-items: center; pointer-events: auto; }
+#inv-ui .ib-tot > div { display: flex; align-items: center; height: calc(22*var(--u)); } #inv-ui .ib-tot p { display: flex; align-items: center; gap: calc(8*var(--u)); margin: 0; } #inv-ui .ib-tot p .ib-coin { width: calc(26*var(--u)); height: calc(26*var(--u)); } #inv-ui .ib-tot p > b { font: 700 max(24px, calc(38*var(--u)))/calc(40*var(--u)) var(--nu); color: var(--lamp2); }
+#inv-ui .ib-purse { display: flex; align-items: center; gap: calc(6*var(--u)); margin-left: calc(28*var(--u)); font: 500 var(--f15)/1 var(--nu); color: var(--ash); white-space: nowrap; } #inv-ui .ib-purse b { color: var(--bone); } #inv-ui .ib-purse b.to { color: var(--lamp2); } #inv-ui .ib-purse > i:not(.gx) { width: calc(16*var(--u)); height: calc(16*var(--u)); }
+#inv-ui .ib-sum .iv-all { height: calc(46*var(--u)); margin-left: auto; padding: 0 calc(28*var(--u)); font-size: max(15px, calc(21*var(--u))); }
+/* a question before it is sold */
+#inv-ui .ib-ask { position: absolute; left: 0; right: 0; top: calc(34*var(--u)); display: flex; flex-direction: column; gap: calc(6*var(--u)); }
+#inv-ui .ib-al { max-height: calc(152*var(--u)); overflow-y: auto; pointer-events: auto; } #inv-ui .ib-al > div { display: flex; align-items: center; gap: calc(12*var(--u)); height: calc(36*var(--u)); border-bottom: 1px solid var(--rule); }
+#inv-ui .ib-ap { flex: none; position: relative; width: calc(96*var(--u)); height: calc(30*var(--u)); display: flex; align-items: center; justify-content: center; } #inv-ui .ib-ap > .ib-sv { width: calc(30*var(--u)); height: calc(30*var(--u)); }
+#inv-ui .ib-al b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 var(--f16)/calc(24*var(--u)) var(--nu); } #inv-ui .ib-al em, #inv-ui .ib-ans b { display: flex; align-items: center; gap: calc(5*var(--u)); font: 700 var(--f20)/1 var(--nu); color: #fff; }
+#inv-ui .ib-ans { display: flex; flex-direction: column; gap: calc(6*var(--u)); margin-top: calc(6*var(--u)); }
+#inv-ui .ib-ans button { display: flex; align-items: center; justify-content: space-between; min-height: calc(40*var(--u)); padding: calc(3*var(--u)) calc(16*var(--u)); border: 1px solid rgba(233,180,92,.4); background: rgba(233,180,92,.08); font: 700 var(--f16)/calc(22*var(--u)) var(--nu); color: var(--bone); text-align: left; }
+#inv-ui .ib-ans button small { display: block; font: 500 var(--f15)/calc(18*var(--u)) var(--nu); color: var(--ash); }
+#inv-ui .ib-ans button.main { border-color: var(--lamp); background: linear-gradient(180deg, rgba(233,180,92,.36), rgba(233,180,92,.18)); }
+#inv-ui .ib-ans button.no { justify-content: center; border-color: var(--rule); background: rgba(244,239,228,.05); }
+#inv-ui .ib-ans button:hover { border-color: var(--lamp2); background: linear-gradient(180deg, rgba(233,180,92,.5), rgba(233,180,92,.28)); }
 
 /* ---- the left: what is pointed at, chosen or held (js/bagcard.js) ---- */
 #inv-ui .iv-card { left: calc(96*var(--u)); top: calc(140*var(--u)); width: calc(456*var(--u)); height: calc(828*var(--u)); pointer-events: none; }

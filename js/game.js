@@ -1072,6 +1072,14 @@
     const was = G.Inv.noAuto; G.Inv.noAuto = true;
     try { return moveAtt0(id, from, to); } finally { G.Inv.noAuto = was; }
   };
+  // one place of a weapon in hand filled with a part, or emptied (id null): nothing goes into the bag or comes out of it (pawn.js: the table)
+  GM.setPart = function (w, slot, id) {
+    if (id) w.atts[slot] = id; else delete w.atts[slot];
+    w.ver++; G.weapons.dirty = true; GM.capMag(w);
+    if (!P.meleeMode && w === P.weapon) G.weapons.equip(true);
+    if (w === P.melee) G.weapons.melee.rebuild();
+    G.ui.refreshWeapon();
+  };
   // a gun bought comes into the hands wherever it stands by then (another may have been sold while the hand was on its way to the rack)
   GM._toHand = function (w) { const i = P.weapons.indexOf(w); if (i >= 0) G.weapons.switchTo(i); };
   // a gun that holds fewer rounds than are in it now holds no more than it can (its part taken off, sold, or gone into the cauldron)
@@ -1271,6 +1279,7 @@
   };
   GM.enterArea = function (n, kind) {
     if (G.Haul) G.Haul.settle(); // (what is still on its way to you is yours before the area's checkpoint is written: haul.js)
+    if (G.Pawn) G.Pawn.back(); // (and what lies on the buyer's table, not sold, is back with you)
     if (G.AutoQ) G.AutoQ.onArea(); // (a graphics step picked for the machine is made here, behind the fade, before the world is built: autoq.js)
     if (G.RunClock) G.RunClock.enter(n, kind); // (the time of the area left behind; the new one's begins: runclock.js)
     if (G.Chest) G.Chest.enter(n); // (what has been used the most so far: its chests go by it, chest.js)

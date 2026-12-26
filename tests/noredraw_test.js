@@ -184,23 +184,16 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
     await run({ name: 'workshop re-roll', open: "document.querySelector('#screens [data-slot=\"0\"]').click(); 1", press: '#fg-roll', look: "document.querySelectorAll('[data-cand]').length", gone: true });
     await run({ name: 'workshop candidate chosen', open: '', press: '[data-cand="-1"]', look: T('.ns-cand.on') }); await run({ name: 'workshop keep as it was', open: '', press: '[data-cand="-1"]', look: "document.querySelectorAll('[data-cand]').length", gone: true });
     await run({ name: 'workshop repair tab', open: '', press: '.ns-top [data-tab]', pick: "!e.classList.contains('on')", look: T('.ns-top .on') });
-    await run({ name: 'pawn counter tab', open: "play(); G.Pawn.tab = 'all'; G.Pawn.open(); 1", press: '.ns-kinds [data-tab]', pick: "!e.classList.contains('on') && !e.classList.contains('none')", look: T('.ns-kinds .on') });
-    // (four kinds of consumable, three of each in one cell: a row each)
-    const PWI = "play(); { const IV = G.Inv, P = G.player; P.bag.items = []; for (const c of Object.values(P.spec)) c.items = []; for (const d of G.ITEMS.filter((i) => i.cat !== 'grenade' && IV.maxStack(IV.make('item', i.id, 1)) === 3).slice(0, 4)) IV.put(P.bag, IV.make('item', d.id, 3)); } G.Pawn.tab = 'item'; G.Pawn.open(); ", PWO = "document.querySelector('.ns-it:not(.far)').click(); ";
-    await run({ name: 'pawn counter: a thing chosen', open: PWI + "1", press: '.ns-it:not(.far)', look: T('.ns-card .nt-nm') });
-    await run({ name: 'pawn counter sell', open: PWI + PWO + "1", press: '[data-act="sell"]', look: "G.game.run.coins" });
-    // (a sale changes only the thing sold, the counts, the coins and the card: everything else is the same nodes with the same words; all of
-    // one sold, it goes and the kind's count with it)
-    const PWM = "{ const TX = (e) => e.textContent.replace(/\\p{Extended_Pictographic}|\\uFE0F|[\\uE000-\\uF8FF]/gu, ''), s = document.querySelector('#screens > .screen'); window.__pwr = { rows: [...s.querySelectorAll('.ns-it, .ns-hw, .ns-sk')].map((e) => [e, TX(e), e.classList.contains('on')]) }; window.TX = TX; } 1";
-    const PWC = async (name, gone) => {
-      const r = await J(`const s = document.querySelector('#screens > .screen'), R = __pwr.rows, b = R.find((r) => r[2]); return { gen: s === __nr.root, others: R.filter((r) => r !== b).every(([e, h]) => e.isConnected && TX(e) === h), n: R.length, row: !!b && (${gone ? '!b[0].isConnected' : 'b[0].isConnected && TX(b[0]) !== b[1]'}), tab: document.querySelector('.ns-kinds .on b').textContent };`);
-      check(r.gen && r.others && r.row, `${name}: the same screen (${r.gen}), the other ${r.n - 1} untouched (${r.others}), the one sold ${gone ? 'gone' : 'brought up to date'} (${r.row}), the tab's count ${r.tab}`);
-      rows.push([name + ' (its row alone)', r.gen && r.others && r.row ? 'ok' : 'NG', '']);
-    };
-    await run({ name: 'pawn counter sell one', open: PWI + PWO + PWM, press: '[data-act="sell"]', look: "G.game.run.coins + '|' + document.querySelector('.ns-act').textContent" });
-    await PWC('pawn counter sell one');
-    await run({ name: 'pawn counter sell all of one', open: PWM, press: '[data-act="all"]', look: "G.game.run.coins + '|' + document.querySelector('.ns-kinds .on b').textContent", gone: true });
-    await PWC('pawn counter sell all of one', true);
+    // (the counter: the bag's screen with a table at its right. Four kinds of consumable, three of each in one cell)
+    const PWR = '#inv-ui .iv-screen', PWI = "play(); { const IV = G.Inv, P = G.player; P.bag.items = []; for (const c of Object.values(P.spec)) c.items = []; for (const d of G.ITEMS.filter((i) => i.cat !== 'grenade' && IV.maxStack(IV.make('item', i.id, 1)) === 3).slice(0, 4)) IV.put(P.bag, IV.make('item', d.id, 3)); IV.put(P.bag, IV.make('valuable', 'v_ring', 1)); } G.Pawn.open(); 1";
+    await run({ name: 'pawn counter: a thing chosen', open: PWI, root: PWR, press: '#inv-ui .iv-grid[data-grid="bag"] .iv-it', pick: "!e.classList.contains('iv-sel')", look: T('#inv-ui .ivc-nm'), scroll: 'none', after: 500 });
+    // (what is laid down goes, the total and the kind's button change; everything else is the same nodes with the same words)
+    const PWM = "{ window.__pwr = [...document.querySelectorAll('#inv-ui .iv-grid[data-grid=\"bag\"] .iv-it, #inv-ui .iv-wbox, #inv-ui .iv-sk, #inv-ui .iv-eq, #inv-ui .iv-as')].map((e) => [e, e.textContent]); } 1";
+    const PWC = async (name, n) => { const r = await J('const l = __pwr.filter(([e, h]) => !e.isConnected || e.textContent !== h); return { n: __pwr.length, gone: l.length };'); check(r.gone === n, `${name}: of ${r.n} parts ${r.gone} went (${n}), the rest untouched`); rows.push([name + ' (the rest alone)', r.gone === n ? 'ok' : 'NG', '']); };
+    await run({ name: 'pawn counter: a kind laid down', open: PWM, root: PWR, press: '#inv-ui [data-pw="k:item"]', look: T('#inv-ui .ib-tot b'), scroll: 'none' }); await PWC('pawn counter: a kind laid down', 4);
+    await run({ name: 'pawn counter: all taken back', open: '', root: PWR, press: '#inv-ui [data-pw="back"]', look: T('#inv-ui .ib-tot b'), scroll: 'none' });
+    await run({ name: 'pawn counter: laid down again', open: PWM, root: PWR, press: '#inv-ui [data-pw="k:valuable"]', look: T('#inv-ui .ib-tot b'), scroll: 'none' }); await PWC('pawn counter: laid down again', 1);
+    await run({ name: 'pawn counter: sold', open: PWM, root: PWR, press: '#inv-ui [data-pw="sell"]', look: 'G.game.run.coins', scroll: 'none' }); await PWC('pawn counter: sold', 0);
     await p.eval("play(); window.__T = { of: (list, rar, n) => list.filter((d) => d.rarity === rar && !d.mythic).slice(0, n) }; for (const d of __T.of(G.ARMOR, 'common', 2)) { G.Inv.give(G.player, 'armor', d.id, 1); G.Inv.give(G.player, 'armor', d.id, 1); } 1");
     await run({ name: 'transmutation pick', open: "play(); G.Areas.useAlchemy(); 1", press: '.ns-tile', pick: "!/off/.test(e.className)", look: "document.querySelectorAll('.ns-mat:not(.none)').length" });
     await run({ name: 'transmutation tab', open: '', press: '.ns-kinds [data-tab]', pick: "!e.classList.contains('on') && !e.classList.contains('none')", look: T('.ns-kinds .on'), top0: true });

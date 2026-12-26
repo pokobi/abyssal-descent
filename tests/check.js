@@ -78,7 +78,7 @@ const T = {
   keys_ui: ['tests/keys_ui_test.js'],
   sway: ['tests/sway_test.js'],
   autoq: ['tests/autoq_test.js'],
-  coop_minishop: ['tests/coop/minishop_test.js'],
+  coop_minishop: ['tests/coop/minishop_test.js'], pawn_table: ['tests/pawn_table_test.js'], coop_pawn: ['tests/coop/pawn_coop_test.js'],
   coop_stall: ['tests/coop/stall_check.js'],
   coop_revive3c: ['tests/coop/revive_trio_check.js'],
   coop_cutwait: ['tests/coop/cutwait_check.js'], coop_cutwait2: ['tests/coop/cutwait_test.js'],
@@ -184,6 +184,7 @@ const MAP = [
   [/^js\/guide(card)?\.js$|^tests\/guide_test\.js$/, ['guide', 'mobile', 'hall', 'alone', 'hud_layout', 'noredraw']], // (the guide: the hall's goals one by one, done by doing them, skipped and quit, the run's first-time notes, its board, a phone)
   [/^js\/(lobby|lobby_look|lobby_bar|game|ui|input|mobile(hud)?|hudlay)\.js$|^js\/coop\/friends\.js$|^tests\/coop\/cdp\.js$/, ['guide']],
   [/^js\/pawn\.js$/, ['shop_free']],
+  [/^js\/(pawn|invui|inventory|bagcard)\.js$|^tests\/pawn_table_test\.js$/, ['pawn_table']], [/^js\/(pawn|inventory)\.js$|^tests\/coop\/pawn_coop_test\.js$/, ['coop_pawn']], // (the buyer's counter on a PC: laid down, taken back, saved meanwhile, sold together, by the mouse)
   [/^js\/(inventory|invui)\.js$/, ['chisel', 'shop_free', 'loot']],
   [/^js\/(durability|chest|hunt|levelgen|data_weapons|data_items|pawn)\.js$|^tests\/durability_check\.js$/, ['durability_check']], // (the wear of weapons and the chests: every number; node only)
   [/^js\/(durability|wearlook|chest|weapons|melee|groundlook|combat|data_weapons)\.js$|^css\/style\.css$|^tests\/durability_test\.js$/, ['durability']], // (the same in a run: the line, the warning, broken, mended, saved, on the ground, the workbench, a chest)

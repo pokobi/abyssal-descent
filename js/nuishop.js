@@ -1,6 +1,6 @@
 'use strict';
-// The places where things change hands or are bettered, on a PC: the buying counter (pawn.js), the workbench (durability.js). What can be
-// done there, for how much, and the doing of it stay in those files; here is only the screen of each. One shape for all of them: the thing
+// The places where things are bettered on a PC: the workbench (durability.js), the armour forge (forge.js) and the like (the buying counter is
+// the bag's own screen: pawn.js, invui.js). What can be done there, for how much, and the doing of it stay in those files; here is only the screen of each. One shape for all of them: the thing
 // chosen at the left, large, with its numbers and what is to be done with it; everything there is to choose from at the right.
 // The parts: nui.js (N), nuitag.js (T); the looks: css/nui_shop.css (ns-, and nt- for a card's own lines). A phone draws its own.
 (function () {
@@ -9,7 +9,6 @@
   const U = G.U, T = NT.parts, esc = N.esc, fmt = (n) => U.fmt(n), P = () => G.player, GM = () => G.game, W = () => G.weapons;
   const R0 = (v) => String(Math.round(v)), dim = (icon) => `<i class="nt-wait">${N.icon(icon, 'm')}</i>`; // (dim: a weapon's drawing while its picture is made)
   const dif = (a, b, f, low) => { const n = (v) => +String(f(v)).replace(/,/g, ''); return N.diff(n(a), n(b), f, low); }; // (by the two figures shown, not by what they were rounded from)
-  const px = (n) => +n.toFixed(1) + 'px';
 
   // ---------------- what they share ----------------
   // one key for each screen: hears(e) says whether it was its own
@@ -36,161 +35,6 @@
   const enter = (e) => e.code === 'Enter' || e.code === 'NumpadEnter';
   // the money before and after
   const purse = (v) => { const c = GM().run ? GM().run.coins : 0; return c + v < 0 ? `<span class="ns-purse no">あと ${N.coin()}<b>${fmt(-(c + v))}</b></span>` : `<span class="ns-purse">所持金 ${fmt(c)}<i class="nu-to">${G.BagCard.SV.to}</i>${N.coin()}<b>${fmt(c + v)}</b></span>`; };
-  // a number at the foot of a square: as long as there is room for it, then in thousands
-  const short = (v, w) => { const u = N.u(), fs = Math.max(11, 16 * u) * 0.47, c = 15 * u, t = fmt(v), k = v >= 1000 ? (v / 1000).toFixed(v >= 9950 ? 0 : 1).replace(/\.0$/, '') + 'k' : t; return t.length * fs + c + 7 <= w ? N.coin() + t : t.length * fs + 5 <= w ? t : k.length * fs + c + 7 <= w ? N.coin() + k : k; };
-  // a weapon in the bag as one in hand, for its numbers (invui.js gunOf)
-  const armOf = (it) => {
-    const x = it.gun || {}, gun = it.type === 'gun', w = gun ? W().make(it.id, x.rar) : W().makeMelee(it.id, x.rar);
-    w.atts = Object.fromEntries(Object.entries(x.atts || {}).filter(([, a]) => G.ATT_BY_ID[a])); w.kills = x.kills || 0; if (x.el) w.el = x.el; if (x.kit) w.kit = true;
-    return w;
-  };
-  const attCells = (atts, more) => Object.values(atts || {}).map((a) => G.ATT_BY_ID[a]).filter(Boolean).map((a) => N.cell(Object.assign({ r: a.rarity, icon: a.icon, how: '', size: 40, tip: N.tip(a.name, N.rarName(a.rarity), NT.words(a.desc || ''), a.rarity) }, more ? more(a) : {})));
-  const worn = (o) => { if (!W().durInfo || !G.Dur.wears(o)) return ''; const n = W().durInfo(o); return n.k >= 0.995 ? '' : T.kvs([N.kv('耐久', n.broken ? '<span class="nu-red">破損</span>' : `<span class="${n.k <= 0.2 ? 'nu-red' : ''}">${n.pct}<small>%</small></span>`)]); };
-
-  // ================ the buying counter ================
-  // rows: pawn.js rows(), each { cat, icon, rc, name, sub, v (for one), n, no, act, actAll } and what it is: ref (a weapon, a skill), sl, key
-  // (a thing in the bag). st: what is chosen, what is being asked about it (NS.ask), when the last of a thing was sold
-  let L = [], CATS = [], bulkOf = null, st = { sel: null, ask: null, pick: 0, gone: 0 };
-  const PW = () => G.Pawn;
-  const NAME = { valuable: '金品', armor: '未装備の防具', att: '未装着のアタッチメント', item: '消耗品', grenade: '投擲物' };
-  const idOf = (r) => ({ cat: r.cat, ref: r.key || r.ref, sl: r.sl });
-  const same = (r, q) => !!q && r.cat === q.cat && (r.key || r.ref) === q.ref && r.sl === q.sl;
-  const ofKind = (r) => PW().tab === 'all' || r.cat === PW().tab;
-  const bulkList = () => { const t = PW().tab === 'all' ? 'valuable' : PW().tab; return NAME[t] ? L.filter((r) => r.key && r.cat === t).sort((a, b) => G.Inv.value(b.key) - G.Inv.value(a.key)) : []; };
-
-  const tipOf = (r) => N.tip(r.name, esc(r.sub.replace(/🪙/g, 'コイン')), r.no ? '' : `${N.coin()} ${fmt(r.v)}${r.n > 1 ? '<small>（1個）</small>' : ''}`, r.rc);
-  // (a thing in the bag is known by itself, not by its place: when one is sold only its node goes, ui.js nkey)
-  const at = (r, i, cls) => ` data-i="${i}"${r.key ? ` data-uid="${r.key.uid}" data-where="pw"` : ''} ${tipOf(r)} class="${cls}${same(r, st.sel) ? ' on' : ''}${ofKind(r) ? '' : ' far'}"`;
-  // a thing where it lies in the bag
-  function lies(r, i, c) {
-    const IV = G.Inv, it = r.key, d = IV.def(it), [w, h] = IV.size(it), wd = w * c - 3, hg = h * c - 3, k = c / 64, arm = IV.isArm(it), blade = it.type === 'melee', long = Math.max(w, h) * c - 22 * k, b = NT.BV();
-    const pic = arm && b ? b.gunHTML({ kind: blade ? 'melee' : 'gun', id: it.id, atts: it.gun && it.gun.atts, view: 'side', w: blade ? long : w * c - 16 * k, h: blade ? long : h * c - 10 * k, ax: 0.5, ay: blade ? 0.5 : 0.4, turn: blade ? (h > w ? 56 : -34) : h > w ? 90 : 0 }) : '';
-    const n = arm && W().durInfo(it), low = n ? n.k : it.type === 'armor' ? IV.durFrac(it) : 1;
-    // (an odd shape is cut to its cells, a little in from each side with none of its own beyond it, so that the grid's line shows round it as it does round a box)
-    const form = IV.shaped(it) ? IV.cellsOf(it) : null, own = (x, y) => form.some((q) => q[0] === x && q[1] === y), cut = form ? `;clip-path:path('${form.map(([x, y]) => { const a = x && !own(x - 1, y) ? 1 : 0, t = y && !own(x, y - 1) ? 1 : 0, r1 = c - (own(x + 1, y) ? 0 : 3), b1 = c - (own(x, y + 1) ? 0 : 3); return `M${x * c + a} ${y * c + t}h${r1 - a}v${b1 - t}h-${r1 - a}z`; }).join('')}')` : '';
-    // (an odd shape: the foot's line under each cell with none beneath it, the price in the last cell of its lowest row)
-    const feet = form ? form.filter(([x, y]) => y < h - 1 && !form.some((q) => q[0] === x && q[1] === y + 1)).map(([x, y]) => `<s class="ns-ft" style="left:${px(x * c)};top:${px((y + 1) * c - 6)};width:${px(c)}"></s>`).join('') : '', last = form ? Math.max(...form.filter((q) => q[1] === h - 1).map((q) => q[0])) : w - 1;
-    return `<div${at(r, i, 'ns-it ' + N.r(d.rarity))} style="left:${px(it.x * c + 2)};top:${px(it.y * c + 2)};width:${px(wd)};height:${px(hg)}${cut}">${N.LAMP}${pic ? `<i class="ns-g">${dim(d.icon)}${pic}</i>` : `<i class="ns-p${w === 1 && h === 1 ? ' one' : ''}">${N.thing(d)}</i>`}`
-      + `<span class="ns-m">${it.ench && it.ench.length ? '<u></u>'.repeat(it.ench.length) : ''}${it.n > 1 ? `<b>×${it.n}</b>` : ''}</span>${it.type === 'armor' && IV.recs(IV.bagArmor(P()), P()).has(it) ? `<i class="ns-star">${G.BagCard.SV.star}</i>` : ''}${low < 0.995 ? `<s class="ns-wear${low <= 0.2 ? ' low' : ''}" style="--k:${low.toFixed(3)}"></s>` : ''}${feet}<em class="ns-v"${last < w - 1 ? ` style="right:${px((w - 1 - last) * c + 2)}"` : ''}>${short(r.v, form ? c * (last + 1) : wd)}</em></div>`;
-  }
-  function grid(cont, c, left, top, name) {
-    const of = new Map(); L.forEach((r, i) => { if (r.key) of.set(r.key, i); });
-    return `${name ? `<span class="nu-l16 ns-abs" style="left:calc(${left}*var(--u));top:calc(${top - 28}*var(--u))">${name}</span>` : ''}<div class="ns-grid" style="left:calc(${left}*var(--u));top:calc(${top}*var(--u));width:${cont.cols * c + 1}px;height:${cont.rows * c + 1}px;--c:${c}px">${cont.items.map((it) => (of.has(it) ? lies(L[of.get(it)], of.get(it), c) : '')).join('')}</div>`;
-  }
-  // a weapon in hand on its line, its parts under it
-  function hand(w, n) {
-    const m = w === P().melee, i = L.findIndex((r) => r.ref === w && r.cat === (m ? 'melee' : 'weapon')), r = L[i], b = NT.BV(), u = N.u(), wide = (880 - 32 * (n - 1)) / n;
-    if (!r) return `<div class="ns-hand"><div class="ns-hh">${T.slotOf(w)}<b class="dim">${esc(w.def.name)}</b></div></div>`;
-    const pic = b ? b.gunHTML({ kind: m ? 'melee' : 'gun', id: w.id, atts: w.atts, of: w, view: 'side', w: (wide - 74) * u, h: 74 * u, ax: 0, ay: 1 }) : '';
-    return `<div class="ns-hand"><div${at(r, i, 'ns-hw ' + N.r(w.def.rarity))}>${N.LAMP}<div class="ns-hh">${T.slotOf(w)}<b>${esc(w.def.name)}</b></div><i class="ns-hg">${pic ? dim(w.def.icon) + pic : N.icon(w.def.icon)}</i><em>${N.coin()}${fmt(r.v)}</em></div>`
-      + `<div class="ns-ha">${Object.keys(w.atts || {}).map((sl) => { const j = L.findIndex((x) => x.cat === 'att' && x.ref === w && x.sl === sl), a = L[j]; return a ? N.cell({ r: a.rc, icon: a.icon, how: '', size: 40, i: j, on: same(a, st.sel), cls: ofKind(a) ? '' : 'far', tip: tipOf(a) }) : ''; }).join('')}</div></div>`;
-  }
-  function skills() {
-    const p = P(), n = p.skills.length, gap = Math.min(136, Math.floor(700 / n));
-    return `<div class="ns-sks" style="--gap:${gap}"><span class="ns-hd2">スキル</span>${p.skills.map((sk, k) => {
-      const i = L.findIndex((r) => r.cat === 'skill' && r.sl === k), r = L[i], key = N.key(G.input.tagName('skill' + (k + 1))); if (!r) return `<div class="ns-sk">${N.cell({ empty: 1 })}<span>${key}</span></div>`;
-      return `<div class="ns-sk${r.no ? ' no' : ''}${ofKind(r) ? '' : ' far'}">${N.cell({ r: r.rc, icon: r.icon, how: 'l', i, on: same(r, st.sel), tip: tipOf(r) })}<span>${key}<b>${r.no ? '' : N.coin() + fmt(r.v)}</b></span><small>${esc(sk.def.name)}</small></div>`;
-    }).join('')}</div>`;
-  }
-
-  // ---- the card ----
-  const band = (r, h, cls) => T.band(r, h, cls);
-  const pay = (v, side) => `<div class="ns-pay">${N.coin()}<b>${fmt(v)}</b>${side ? `<span>${side}</span>` : ''}</div>`;
-  function face(r) {
-    const p = P(), it = r.key, IV = G.Inv, d = it ? IV.def(it) : r.cat === 'att' ? G.ATT_BY_ID[r.ref.atts[r.sl]] : r.ref.def, H = (kind, more) => T.head(Object.assign({ name: d.name + (r.n > 1 ? ` ×${r.n}` : ''), r: d.rarity, kind, el: r.el }, more));
-    if (r.cat === 'weapon' || r.cat === 'melee') { const w = it ? armOf(it) : r.ref, k = r.cat === 'melee' ? 'melee' : 'gun'; return { d, w, head: H([esc(k === 'melee' ? d.cat || '近接武器' : d.cat), it ? 'インベントリ' : '']), art: band(d.rarity, T.arm(k, d.id, w.atts, d.icon, 440, k === 'melee' ? 214 : 206), 'gun') }; }
-    if (r.cat === 'skill') return { d, head: H([d.ult ? 'アルティメット' : 'スキル', G.abilities.lvText(r.ref) || '']), art: band(d.rarity, T.emb(d.icon, d.rarity)) };
-    const kind = r.cat === 'armor' ? `${G.ARMOR_SLOT_BY_ID[d.slot].name}・${G.ARMOR_MAT_BY_ID[d.mat].name}` : r.cat === 'att' ? `アタッチメント（${G.ATT_SLOTS[d.slot].name}）` : r.cat === 'valuable' ? '金品' : (G.ITEM_CAT[d.cat] || {}).name || '';
-    return { d, head: H([esc(kind)], { star: r.cat === 'armor' && IV.recs(IV.bagArmor(p), p).has(it) }), art: band(d.rarity, T.pic(d.icon)) };
-  }
-  const given = (r) => /初期(装備|近接武器)/.test(r.sub);
-  function told(r, f) {
-    const it = r.key, d = f.d, w = f.w;
-    if (r.cat === 'weapon' || r.cat === 'melee') {
-      const m = r.cat === 'melee', mine = !it, c = attCells(w.atts);
-      return (m ? T.blade(w, { mine }) : T.gun(w, { mine })) + worn(it || w) + (c.length ? `<div class="ns-ats">${c.join('')}</div>` : '') + (given(r) ? T.ln('初期装備', 'ash') : '') + (m && mine ? T.ln('売ると素手になる', 'ash') : '') + (r.last ? T.ln('最後の銃', 'red') : '');
-    }
-    if (r.cat === 'armor') return T.armor(d, it) + (G.Inv.durFrac(it) < 0.995 ? T.kvs([N.kv('耐久', `${Math.round(G.Inv.durFrac(it) * 100)}<small>%</small>`)]) : '');
-    if (r.cat === 'att') return T.desc(NT.words(d.desc || '')) + (it ? T.att(d) : T.ln(`${T.slotOf(r.ref)}${T.cut(r.ref.def.name)}に装着中`, 'ash')) + (given(r) ? T.ln('初期装備', 'ash') : '');
-    if (r.cat === 'skill') { const s = r.ref, cd = (d.ult ? d.cd : Math.round(d.cd * G.abilities.SKILL_CD_MUL)); return T.desc(G.StatusUI.skillFacts(s).desc) + T.kvs([N.kv('クールタイム', cd + '<small>秒</small>')]) + (r.no ? T.ln('初期のアルティメットは売れない', 'red') : s.kit && !s.lv ? T.ln('初期装備', 'ash') : ''); }
-    return T.desc(NT.words(U.hpText ? U.hpText(d.desc || '') : d.desc || ''), r.cat === 'valuable') + (r.n > 1 ? T.kvs([N.kv('1個', N.coin() + ' ' + fmt(r.v))]) : '');
-  }
-  // the thing chosen: what it is, what is paid for it, its numbers, and the button
-  function chosen(r) {
-    const f = face(r), all = r.actAll ? r.v * r.n : 0;
-    return f.head + f.art + (r.no ? '' : pay(all || r.v, r.cat === 'valuable' ? '満額' : r.n > 1 ? `${r.n}個` : '')) + `<div class="ns-mid nu-scroll">${told(r, f)}</div>`
-      + `<div class="ns-act">${N.go({ label: r.actAll ? '1個売る' : '売る', key: 'Enter', act: 'sell', off: r.no })}${all ? N.btn({ label: '全て売る', act: 'all', val: '+' + fmt(all) }) : ''}${r.no || all ? '' : purse(r.v)}</div>`;
-  }
-  // nothing chosen: everything of the kind, sold at once
-  function heap(l) {
-    const t = PW().tab === 'all' ? 'valuable' : PW().tab, n = l.reduce((a, r) => a + (t === 'valuable' ? 1 : r.n || 1), 0), sum = l.reduce((a, r) => a + G.Inv.value(r.key), 0), top = l.slice(0, 5), best = top.reduce((a, r) => (G.RARITY[r.rc].tier > G.RARITY[a].tier ? r.rc : a), 'common');
-    return `<div class="nt-hd"><b class="nt-nm">${NAME[t]}</b><div class="nt-kd"><span>${n}点</span></div></div>` + band(best, `<div class="ns-heap n${top.length}">${top.map((r) => `<i>${N.thing(G.Inv.def(r.key))}</i>`).join('')}</div>`)
-      + pay(sum, t === 'valuable' ? '満額' : '') + `<div class="ns-mid nu-scroll"><div class="ns-list">${l.map((r) => `<div data-i="${L.indexOf(r)}"><i>${N.thing(G.Inv.def(r.key))}</i><b>${esc(r.name)}</b><em>${fmt(G.Inv.value(r.key))}</em></div>`).join('')}</div></div>`
-      + `<div class="ns-act">${N.go({ label: 'まとめて売る', id: 'pw-bulk-btn', key: 'Enter', act: 'bulk' })}${purse(sum)}</div>`;
-  }
-  // the question before a weapon, a skill, a part on a weapon or a whole kind is let go
-  function asking(r, a) {
-    const f = r && face(r), o = a.opts[st.pick], one = a.opts.length < 2, say = [];
-    if (r && r.last) say.push(T.ln(`最後の銃です。売ると${P().melee && P().melee.id !== (G.BARE_MELEE || 'fists') ? '近接武器' : '素手'}だけで戦うことになります。`, 'red'));
-    if (r && r.cat === 'melee' && !r.key) say.push(T.ln('売ると近接武器は素手になります。', 'ash'));
-    if (r && r.cat === 'att') say.push(T.ln(`${T.slotOf(r.ref)}${T.cut(r.ref.def.name)}から外して売却します。`, 'ash') + T.desc(NT.words(f.d.desc || ''), 1));
-    if (r && r.cat === 'skill') {
-      const k = N.key(G.input.tagName('skill' + (r.sl + 1))), augs = [...P().buffs.keys()].filter((id) => G.BUFF_BY_ID[id] && G.BUFF_BY_ID[id].skill === r.ref.id).length;
-      say.push(T.ln(r.ref.def.ult ? `${k}初期のアルティメット（${esc(G.SKILL_BY_ID[G.Classes ? G.Classes.of(P().cls).ult : G.DEFAULT_ULT].name)}）に戻ります。` : `${k}枠は空になります。`, 'ash'));
-      if (augs) say.push(T.ln(`このスキル専用の強化（${augs}種）は同じスキルを再び入手するまで効果がありません。`, 'red'));
-    }
-    if (a.warn) say.push(T.ln(a.warn.replace(/<\/?b>/g, '') + 'が含まれています。', 'red'));
-    if (r && (r.cat === 'weapon' || r.cat === 'melee')) say.push(T.ln('売却した武器は戻りません。', 'ash'));
-    const c = f && f.w ? attCells(f.w.atts) : [], names = f && f.w ? Object.values(f.w.atts || {}).map((x) => G.ATT_BY_ID[x]).filter(Boolean).map((x) => esc(x.name)).join('・') : '';
-    return (f ? f.head + f.art : heap(bulkList()).split('<div class="ns-pay">')[0]) + (one ? pay(o.v) : `<div class="ns-ats named">${c.join('')}<span>${names}</span></div>`)
-      + `<div class="ns-q">売却しますか？</div>` + (one ? '' : `<div class="nu-list ns-opts">${a.opts.map((x, i) => N.row({ i: 'o' + i, name: esc(x.name), big: 1, sub: esc(x.sub || ''), val: N.coin() + ' ' + fmt(x.v), on: i === st.pick })).join('')}</div>`)
-      + `<div class="ns-mid nu-scroll">${say.join('')}</div><div class="ns-act">${N.go({ label: '売る', key: 'Enter', act: 'yes' })}${N.btn({ id: 'c-cancel', label: 'やめる', key: 'Esc' })}${purse(o.v)}</div>`;
-  }
-  // (pawn.js asks here instead of a window of its own. opts: each { label, sub, onPick }, the last one: no)
-  NS.ask = function (title, html, opts, more) {
-    GM()._keepModal = false;
-    st.ask = { warn: more && more.warn, opts: opts.slice(0, -1).map((o) => { const m = /^(.*?)（\+([\d,]+)🪙）$/.exec(o.label) || [0, o.label, '0']; return { name: m[1], sub: N.bare(o.sub || ''), v: +m[2].replace(/,/g, ''), run: o.onPick }; }) };
-    st.pick = 0; st.t = performance.now(); PW().open();
-  };
-
-  NS.pawn = function (rows, cats, bulk) {
-    const p = P(), c = Math.max(34, Math.floor(64 * N.u())), tab = PW().tab, fresh = !isUp('pawn');
-    L = rows; CATS = cats; bulkOf = bulk; if (fresh) st = { sel: null, ask: null, pick: 0, gone: 0 };
-    let r = L.find((x) => same(x, st.sel)) || null; const heapL = bulkList();
-    if (st.sel && !r) { st.sel = null; st.gone = performance.now(); }
-    // (a kind that is never sold as a heap, or of which there is none: the first of it)
-    if (!r && !heapL.length && !(st.ask && !st.sel)) { r = L.find((x) => ofKind(x) && x.key) || L.find((x) => ofKind(x) && !x.no) || L.find(ofKind) || null; st.sel = r ? idOf(r) : null; }
-    const card = st.ask ? asking(r, st.ask) : r ? chosen(r) : heapL.length ? heap(heapL) : `<div class="ns-none">売却できるアイテムがない</div>`;
-    const guns = W().gunsInOrder().concat(p.melee || []), X = 752, xs = [0, 320, 640];
-    NS.page('pawn', {
-      title: '買取屋', cls: st.ask ? 'asks' : '', close: st.ask ? null : '取引を終える',
-      foot: [['クリック', '選択'], ['もう一度クリック', '売る']],
-      body: `<div class="ns-card nt nu-in">${card}</div><div class="ns-side">`
-        + `<div class="ns-kinds">${CATS.map(([k, n]) => { const q = k === 'all' ? L.length : L.filter((x) => x.cat === k).length; return `<button class="${tab === k ? 'on' : ''}${q ? '' : ' none'}" data-tab="${k}" tabindex="-1">${N.LAMP}${N.bare(n)}<b>${q}</b></button>`; }).join('')}</div>`
-        + `<span class="nu-l16 ns-abs" style="left:calc(${X}*var(--u));top:calc(144*var(--u))">買値の<b class="nu-gold">${Math.round(PW().RATE * 100)}%</b>で買い取る　金品は満額</span>` + grid(p.bag, c, X, 184)
-        + G.Inv.SPEC.map((S, i) => (p.spec && p.spec[S.id] ? grid(p.spec[S.id], c, X + xs[i], 642, S.name) : '')).join('') + `<div class="ns-hands">${guns.map((w) => hand(w, guns.length)).join('')}</div>` + skills() + '</div>',
-      click(e, s) {
-        const q = (l) => e.target.closest(l), t = q('[data-tab]'), a = q('[data-act]'), i = q('[data-i]');
-        if (q('#c-cancel')) { st.ask = null; G.sfx.ui('click'); PW().open(); return; }
-        if (a) { if (!a.disabled) go(a.dataset.act); return; }
-        if (t) { if (st.ask) return; PW().tab = t.dataset.tab; st.sel = null; G.sfx.ui('click'); PW().open(); const m = s.querySelector('.ns-mid'); if (m) m.scrollTop = 0; return; }
-        if (!i) return;
-        if (i.dataset.i[0] === 'o') { const k = +i.dataset.i.slice(1); if (k === st.pick) go('yes'); else { st.pick = k; G.sfx.ui('click'); PW().open(); } return; }
-        const x = L[+i.dataset.i]; if (!x || st.ask) return;
-        if (same(x, st.sel)) { go('sell'); return; }
-        st.sel = idOf(x); G.sfx.ui('click'); PW().open(); const m = s.querySelector('.ns-mid'); if (m) m.scrollTop = 0;
-      },
-      key: (e) => { if (!enter(e)) return false; go(st.ask ? 'yes' : st.sel ? 'sell' : 'bulk'); return true; },
-    });
-  };
-  function go(what) {
-    const r = L.find((x) => same(x, st.sel)), now = performance.now();
-    if (what === 'yes') { if (!st.ask || now - st.t < 300) return; const o = st.ask.opts[st.pick]; st.ask = null; o.run(); return; }
-    // (the last of a thing has just gone from under the pointer: the click after it is not for all the rest)
-    if (what === 'bulk') { if (now - st.gone < 700) return; const b = bulkOf(PW().tab); if (b && b.count) b.act(); else G.sfx.ui('deny'); return; }
-    if (!r || r.no) { G.sfx.ui('deny'); return; }
-    (what === 'all' && r.actAll ? r.actAll : r.act)();
-  }
 
   // ================ the workbench ================
   // DU.arms(): each { key, kind, where, def, w, it }. Mended whole, or raised to the next rarity (and whole with it)

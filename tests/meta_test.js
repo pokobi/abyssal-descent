@@ -58,7 +58,7 @@ const KEY = 'abyssal_descent_save_v1';
     check(tm2.back === 380 && tm2.pts === tm.pts && tm2.got === tm.got, `...read again: nothing more (${tm2.pts}, still ${tm2.back} to be said)`);
     // the table opened: the gift said once
     await p.eval("window.__toasts = []; { const t0 = G.ui.toast; G.ui.toast = function (t) { window.__toasts.push(String(t)); return t0.apply(this, arguments); }; } G.Meta.openTable(); 1"); await sleep(200);
-    check(await p.eval("!G.save.data.meta.gift && document.querySelectorAll('.nb-row').length === G.Meta.COMMON.length && document.querySelectorAll('.nb-cls').length === 7"), 'the table: the gift said and cleared, a card per common item, a button per class');
+    check(await p.eval("!G.save.data.meta.gift && document.querySelectorAll('.nb-it').length === G.Meta.COMMON.length && !!document.querySelector('.nb-tabs .nu-tab[data-tab=\"cls\"]')"), 'the table: the gift said and cleared, a square per common item, the classes\' page behind its tab');
     const said = await J(p, "return { back: G.save.data.meta.back, t: window.__toasts.filter((x) => /秘伝の書の選択肢/.test(x)) };");
     check(!said.back && said.t.length === 1 && /380/.test(said.t[0]) && /最初の回復薬/.test(said.t[0]), `...and the refund said once (${said.t.join(' | ')})`);
 
@@ -281,12 +281,13 @@ const KEY = 'abyssal_descent_save_v1';
     await p.eval("clearInterval(window._keep); G.ui.clearScreen(); G.game.state = 'paused'; 1");
     // an older save without the new rows: nothing of them
     check(await p.eval("(() => { const m = G.save.data.meta, b = m.buy; const keep = Object.assign({}, b); delete b.lantern; delete b.perk1; const r = G.Meta.lanterns() === 0 && G.Meta.has('perk1') === 0 && G.Meta.nextCommon('lantern').price === 2000; Object.assign(b, keep); return r; })()"), 'a save without the new rows: no lanterns added, nothing owned, the first step on offer');
-    // the table: the dear rows marked, their prices kept inside the card
+    // the table: each chosen in turn - its name, steps and prices kept inside its place, the 4-figure ones too
     await p.eval("G.ui.clearScreen(); G.Meta.openTable(); 1"); await sleep(250);
-    const tb = await J(p, `const card = (id) => document.querySelector('.nb-row[data-id="' + id + '"]');
-      const fit = (id) => { const c = card(id), r = c.getBoundingClientRect(); return [...c.querySelectorAll('button, .nb-w b, .nb-w p, .nb-steps span')].filter((e) => { const q = e.getBoundingClientRect(); return !(q.right <= r.right + 0.5 && e.scrollWidth <= e.clientWidth + 1); }).map((e) => id + ' ' + e.textContent + ' ' + [e.scrollWidth, e.clientWidth]); };
-      return { hi: ['lantern', 'perk1'].every((id) => card(id).classList.contains('hi')), lowHi: card('hp').classList.contains('hi'), out: ['lantern', 'boon', 'perk1', 'coins'].flatMap(fit), pips: card('lantern').querySelectorAll('.nb-steps > div').length, coinPips: card('coins').querySelectorAll('.nb-steps > div').length, step: ([...card('coins').querySelectorAll('.nb-steps > .on > span')].pop() || {}).textContent };`);
-    check(tb.hi && !tb.lowHi && !tb.out.length && tb.pips === 2 && tb.coinPips === 3 && tb.step === '+1,000', `the table: the dear rows marked, the 4-figure prices inside their cards, steps 2 / 3 (${JSON.stringify(tb)})`);
+    const tb = await J(p, `const card = (id) => { document.querySelector('.nb-it[data-at="' + id + '"]').click(); return document.querySelector('.nb-one[data-id="' + id + '"]'); };
+      const fit = (id) => { const c = card(id); if (!c) return [id + ' not shown']; const r = c.getBoundingClientRect(); return [...c.querySelectorAll('button, .nb-nm, .nb-say, .nb-lad b, .nb-lad span, .nb-left')].filter((e) => { const q = e.getBoundingClientRect(); return !(q.right <= r.right + 0.5 && e.scrollWidth <= e.clientWidth + 1); }).map((e) => id + ' ' + e.textContent + ' ' + [e.scrollWidth, e.clientWidth]); };
+      const lad = (id) => card(id).querySelectorAll('.nb-lad > div').length, tk = (id) => document.querySelectorAll('.nb-it[data-at="' + id + '"] .nb-tk > s').length;
+      return { out: G.Meta.COMMON.flatMap((c) => fit(c.id)), pips: [lad('lantern'), tk('lantern')], coinPips: [lad('coins'), tk('coins')], step: (card('coins').querySelector('.nb-lad > .now > b') || {}).textContent, own: ['lantern', 'perk1', 'coins'].every((id) => document.querySelector('.nb-it[data-at="' + id + '"]').classList.contains('own')) };`);
+    check(!tb.out.length && tb.pips.join() === '2,2' && tb.coinPips.join() === '3,3' && tb.step === '+1,000' && tb.own, `the table: each one chosen, its words and prices inside its place, steps 2 / 3, those bought lit (${JSON.stringify(tb)})`);
     // refunds: step by step, every point back
     const rr = await J(p, `const M = G.Meta, o = {}; const back = (c) => { const a = M.pts(), ok = M.refund({ common: c }); return ok ? M.pts() - a : 0; };
       o.lan = [back('lantern'), back('lantern'), back('lantern')]; o.perk1 = [back('perk1'), back('perk1')]; o.boon = back('boon'); o.coins = back('coins');
@@ -316,30 +317,33 @@ const KEY = 'abyssal_descent_save_v1';
     const hh = await J(p, "const M = G.Meta, P = G.player, z = P.stats.maxHp; M.buy({ common: 'hp' }); const a = P.stats.maxHp; if (a - z !== 5) return { z, a }; M.refund({ common: 'hp' }); const b = P.stats.maxHp; M.buy({ common: 'hp' }); return { a, b, c: P.stats.maxHp, hp: P.hp };");
     check(hh.a - hh.b === 5 && hh.c === hh.a && hh.hp === hh.c, `the hall: max hp ${hh.a}, a step refunded ${hh.b}, bought again ${hh.c}`);
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.Lobby.open('merit'); 1"); await sleep(300);
-    await p.eval("document.querySelector('.nb-cls[data-c=\"heavy\"]').click(); 1"); await sleep(200);
-    const sc = await J(p, "return { h: (document.querySelector('.nc-tree .nc-list .on b') || {}).textContent || '', tabs: document.querySelectorAll('.nc-list .nu-row').length, lad: document.querySelectorAll('.nc-tree .nc-steps').length, chips: document.querySelectorAll('.nc-gun, .nc-kind, .nc-sq').length, sum: !!document.querySelector('.nc-sum') };");
-    check(/重装兵/.test(sc.h) && sc.tabs === 7 && sc.lad === 4 && sc.chips >= 6 && sc.sum, `a class's branch: ${sc.h}, ${sc.lad} ladders, ${sc.chips} kinds, the kit`);
-    await p.eval("document.querySelector('#mc-back').click(); 1"); await sleep(200);
+    await p.eval("document.querySelector('.nb-tabs [data-tab=\"cls\"]').click(); 1"); await sleep(200);
+    await p.eval("document.querySelector('.nc-list .nu-row[data-i=\"heavy\"]').click(); 1"); await sleep(200);
+    // (its slots pressed one after another: the steps, the kinds and the name of each)
+    const sc = await J(p, "const o = { h: (document.querySelector('.nc-tree .nc-list .on b') || {}).textContent || '', tabs: document.querySelectorAll('.nc-list .nu-row').length, sum: [...document.querySelectorAll('.nb-sl .nb-slw > b')].map((e) => e.textContent), lad: 0, chips: 0, nm: [] }; for (const t of [...document.querySelectorAll('.nb-sl')].map((e) => e.dataset.sl)) { document.querySelector('.nb-sl[data-sl=\"' + t + '\"]').click(); const one = document.querySelector('.nb-one[data-id=\"' + t + '\"]'); if (!one) continue; o.lad += one.querySelectorAll('.nb-lad').length; o.chips += one.querySelectorAll('.nb-kd:not(.k-armor)').length; o.nm.push(one.querySelector('.nb-nm').textContent); } return o;");
+    check(/重装兵/.test(sc.h) && sc.tabs === 7 && sc.lad === 4 && sc.chips >= 6 && sc.sum.length >= 6 && sc.nm.every((n, i) => n.endsWith(sc.sum[i])), `a class's branch: ${sc.h}, ${sc.lad} ladders, ${sc.chips} kinds, the kit (${sc.nm.join(' / ')})`);
+    await p.eval("document.querySelector('.nb-tabs [data-tab=\"common\"]').click(); 1"); await sleep(200);
     check(await p.eval("!!document.querySelector('.nb-page')"), '...and back to the table');
     // the sight row on a class's branch: the blade's pistol takes no scope - those chips say so
-    await p.eval("document.querySelector('.nb-cls[data-c=\"blade\"]').click(); 1"); await sleep(200);
-    const orow = await J(p, "const k = () => document.querySelector('.nc-small[data-t=optic]'); if (!k()) return null; const n = k().children.length, on = k().parentElement.querySelector('.nc-small[data-t=optic] + .nc-at b').textContent, no = []; for (let i = 0; i < n; i++) { k().children[i].click(); const a = k().parentElement.querySelector('.nc-small[data-t=optic] + .nc-at'); if (/今の銃には装着不可/.test(a.textContent)) no.push(a.querySelector('b').textContent); } return { n, no, on };");
+    await p.eval("document.querySelector('.nb-tabs [data-tab=\"cls\"]').click(); document.querySelector('.nc-list .nu-row[data-i=\"blade\"]').click(); document.querySelector('.nb-sl[data-sl=\"optic\"]').click(); 1"); await sleep(200);
+    const orow = await J(p, "const k = [...document.querySelectorAll('.nb-kg[data-t=optic] .nb-kd')]; if (!k.length) return null; const nm = (e) => e.querySelector('.nb-kw b').textContent; return { n: k.length, no: k.filter((e) => /今の銃には装着不可/.test(e.textContent)).map(nm), on: k.filter((e) => e.classList.contains('on')).map(nm).join() };");
     check(orow && orow.n === 6 && orow.no.length === 2 && orow.no.every((t) => /スコープ/.test(t)), `blade's sight row: ${orow && orow.n} chips, the scopes marked as not fitting (${orow && orow.no.join(', ')}), chosen: ${orow && orow.on}`);
     await p.eval("document.querySelector('#mc-back').click(); 1"); await sleep(200);
-    // ---- 戻る (and Esc) from a class's branch: one step to the station's first screen, however it was reached - never into another
+    // ---- 戻る (and Esc): the table's two pages are one screen - out of either in one step to where it was opened from, never into another
     // class's branch (the branch's 功績の台 button used to open the table over the branch, and 戻る from it walked back into that class)
     const at = "(() => { const s = document.querySelector('#screens'); if (s.querySelector('.nc-tree')) { const t = s.querySelector('.nc-list .nu-row.on'); return 'class:' + (t ? t.dataset.i : '?'); } return s.querySelector('.nb-page') ? 'table' : s.querySelector('.nc-page') ? 'select' : 'closed'; })()";
     const tap = async (sel) => { const ok = await p.eval(`(() => { const b = document.querySelector(${JSON.stringify(sel)}); if (!b) return false; b.click(); return true; })()`); await sleep(220); return ok ? await p.eval(at) : 'no ' + sel; };
     const escK = async () => { await p.eval("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); 1"); await sleep(220); return p.eval(at); };
     const openSt = async (id) => { await p.eval(`G.ui.clearScreen(); G.game.state = 'playing'; G.Lobby.open('${id}'); 1`); await sleep(300); return p.eval(at); };
-    const w1 = [await openSt('merit'), await tap('.nb-cls[data-c="heavy"]'), await tap('.nc-list .nu-row[data-i="sniper"]'), await tap('.nc-list .nu-row[data-i="mage"]'), await tap('#mc-back'), await tap('#mt-back')];
-    check(w1.join() === 'table,class:heavy,class:sniper,class:mage,table,closed', `the table: a branch, its class changed twice, 戻る - the table; 閉じる - closed (${w1.join(' > ')})`);
-    const w2 = [await openSt('merit'), await tap('.nb-cls[data-c="heavy"]'), await tap('#mc-table'), await tap('.nb-cls[data-c="blade"]'), await escK(), await escK()];
-    check(w2.join() === 'table,class:heavy,table,class:blade,table,closed', `the table, a branch, its 功績の台 button, another branch, Esc twice: the table, then closed - not the first branch (${w2.join(' > ')})`);
+    const CT = '.nb-tabs [data-tab="cls"]', TT = '.nb-tabs [data-tab="common"]', row = (c) => `.nc-list .nu-row[data-i="${c}"]`;
+    const w1 = [await openSt('merit'), await tap(CT), await tap(row('heavy')), await tap(row('sniper')), await tap(row('mage')), await tap('#mc-back')];
+    check(/^table,class:\w+,class:heavy,class:sniper,class:mage,closed$/.test(w1.join()), `the table: its classes' page, the class changed three times, 閉じる - closed (${w1.join(' > ')})`);
+    const w2 = [await openSt('merit'), await tap(CT), await tap(row('heavy')), await tap(TT), await tap(CT), await tap(row('blade')), await escK(), await openSt('merit'), await escK()];
+    check(/^table,class:\w+,class:heavy,table,class:heavy,class:blade,closed,table,closed$/.test(w2.join()), `the table, a branch, the first page again, the branch it was at, another, Esc: closed; the table, Esc: closed (${w2.join(' > ')})`);
     const w3 = [await openSt('armory'), await tap('[data-tab="hs-tree"]'), await tap('.nc-list .nu-row[data-i="heavy"]'), await tap('.nc-list .nu-row[data-i="mage"]'), await tap('#mc-back')];
     check(w3[0] === 'select' && w3[3] === 'class:mage' && w3[4] === 'closed', `the bench: its branches' tab, the class changed twice, 閉じる - closed (${w3.join(' > ')})`);
-    const w4 = [await openSt('armory'), await tap('[data-tab="hs-tree"]'), await tap('#mc-table'), await p.eval("(document.querySelector('#mt-back') || {}).textContent || ''"), await tap('.nb-cls[data-c="blade"]'), await tap('#mc-back'), await escK()];
-    check(w4[2] === 'table' && /閉じる/.test(w4[3]) && w4[4] === 'class:blade' && w4[5] === 'table' && w4[6] === 'closed', `the bench's branch, its 功績の台 button: the table (its button ${w4[3].trim()}), a branch, 戻る - the table, Esc - closed (${w4.join(' > ')})`);
+    const w4 = [await openSt('armory'), await tap('[data-tab="hs-tree"]'), await tap('#mc-table'), await p.eval("(document.querySelector('#mt-back') || {}).textContent || ''"), await tap(CT), await tap(row('blade')), await tap('#mc-back'), await openSt('armory'), await tap('[data-tab="hs-tree"]'), await tap('#mc-table'), await escK()];
+    check(w4[2] === 'table' && /閉じる/.test(w4[3]) && w4[4] === w4[1] && w4[5] === 'class:blade' && w4[6] === 'closed' && w4[9] === 'table' && w4[10] === 'closed', `the bench's branch, its 功績の台 button: the table (its button ${w4[3].trim()}), the same class behind its tab, another, 閉じる - closed; the table again, Esc - closed (${w4.join(' > ')})`);
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
     await sleep(200);
     check(!p.errs.length, 'no page errors ' + p.errs.slice(0, 3).join(' | ').slice(0, 500));

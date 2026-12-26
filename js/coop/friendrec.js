@@ -109,18 +109,12 @@
 
   // the record's part of a friend's own page (friends.js draws its head and foot): the numbers, each difficulty, the two of you, the
   // latest runs, and what it says of itself (only once something has come)
-  FR.plate = function (c, name) {
+  // (in its parts: the PC's screen shows one of them at a time, js/coop/nuifriends.js. clear: the hardest difficulty cleared together)
+  FR.parts = function (c, name) {
     const s = entry(c) || blank();
     const dp = deepest(s), last = s.h.length ? s.h[0].at : s.t;
-    const card = (v, label, sub, dim) => `<div class="fp-num${dim ? ' dim' : ''}"><b>${v}</b><small>${label}</small>${sub ? `<em>${sub}</em>` : ''}</div>`;
-    let h = '<div class="fp-nums">';
-    h += card(s.n, '一緒に潜った回数', '', !s.n);
-    h += card(s.c, '一緒にクリア', '', !s.c);
-    h += card(dp.a ? dp.a : '—', '最深のエリア', dp.k ? dkName(dp.k) : '', !dp.a);
-    h += card(last ? md(last) : '—', '最後に一緒に', '', !last);
-    h += card(s.p ? span(s.p) : '—', '一緒に遊んだ時間', '', !s.p);
-    h += card(s.k, '倒した守護者', '', !s.k);
-    h += '</div>';
+    const nums = [[s.n, '一緒に潜った回数', '', !s.n], [s.c, '一緒にクリア', '', !s.c], [dp.a ? dp.a : '—', '最深のエリア', dp.k ? dkName(dp.k) : '', !dp.a],
+      [last ? md(last) : '—', '最後に一緒に', '', !last], [s.p ? span(s.p) : '—', '一緒に遊んだ時間', '', !s.p], [s.k, '倒した守護者', '', !s.k]];
     // each difficulty: easy, normal, hard always; the extra levels that have a record; the old record, its difficulty not known
     const row = (lab, x, cls) => `<tr${cls ? ` class="${cls}"` : ''}><th>${lab}</th>${x ? `<td>${x[0]}回</td><td>${x[1] ? 'エリア ' + x[1] : '—'}</td><td>${x[2] !== undefined ? (x[2] ? x[2] + '回' : '—') : ''}</td><td>${x[3] ? U.time(x[3]) : x[2] !== undefined ? '—' : ''}</td>` : '<td>—</td><td>—</td><td>—</td><td>—</td>'}</tr>`;
     let t = '<table class="fp-tab"><thead><tr><th>難易度</th><th>一緒に</th><th>最深</th><th>クリア</th><th>最速</th></tr></thead><tbody>';
@@ -163,8 +157,18 @@
       me += line('よく使う', i.c.length ? i.c.map(clsName).join('・') : '—');
       me += `</div>${i.at ? `<div class="fp-foot">${day(i.at)} ${hm(i.at)} の時点</div>` : ''}`;
     }
-    return `${h}<div class="fp-cols"><div><div class="mt-sec">難易度ごと</div>${t}<div class="mt-sec">二人の記録</div><div class="fp-rows">${two}</div></div>
-      <div><div class="mt-sec">最近一緒に潜ったラン</div><div class="fp-log">${log}</div>${me}</div></div>`;
+    return { nums, clear: clearWord(s), tab: t, two, log, me };
+  };
+  FR.num = ([v, label, sub, dim]) => `<div class="fp-num${dim ? ' dim' : ''}"><b>${v}</b><small>${label}</small>${sub ? `<em>${sub}</em>` : ''}</div>`;
+  FR.plate = function (c, name) {
+    const o = FR.parts(c, name);
+    return `<div class="fp-nums">${o.nums.map(FR.num).join('')}</div><div class="fp-cols"><div><div class="mt-sec">難易度ごと</div>${o.tab}<div class="mt-sec">二人の記録</div><div class="fp-rows">${o.two}</div></div>
+      <div><div class="mt-sec">最近一緒に潜ったラン</div><div class="fp-log">${o.log}</div>${o.me}</div></div>`;
+  };
+  // when it was last seen open, in a word (nothing known: '')
+  FR.ago = function (c) {
+    const s = entry(c), m = s && s.so ? Math.max(0, (Date.now() - s.so) / 60000) : -1;
+    return m < 0 ? '' : m < 60 ? `${Math.max(1, Math.floor(m))}分前` : m < 1440 ? `${Math.floor(m / 60)}時間前` : `${Math.floor(m / 1440)}日前`;
   };
 
   // ---------------- what you say of yourself to a friend ----------------

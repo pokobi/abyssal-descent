@@ -183,7 +183,7 @@ const PORT = +process.env.COOP_PORT || 9995;
     // what the merit table and the bench's second tab are called, and the line that says what they are for
     const mw = await J(`play(); const o = {}; G.Lobby.open('merit'); const t = document.getElementById('screens').textContent; o.table = /共通の強化[^]*クラスの強化/.test(t); o.lead = !t.includes('次の出発を強くする');
       o.how = t.includes('守護者撃破・クリアで功績を入手') === !(G.Meta.got() > 0);
-      document.querySelector('#screens [data-c="soldier"]').click(); o.head = (document.querySelector('#screens .nc-tree .nc-list .on b') || {}).textContent; o.lead2 = !document.getElementById('screens').textContent.includes('次の出発を強くする');
+      document.querySelector('#screens .nb-tabs [data-tab="cls"]').click(); document.querySelector('#screens .nc-list .nu-row[data-i="soldier"]').click(); o.head = (document.querySelector('#screens .nc-tree .nc-list .on b') || {}).textContent; o.lead2 = !document.getElementById('screens').textContent.includes('次の出発を強くする');
       G.ui.clearScreen(); play(); G.Lobby.open('armory'); document.querySelector('#screens [data-tab="hs-tree"]').click(); o.tab = (document.querySelector('#screens .nc-tabs .nu-tab.on') || {}).textContent; o.lead3 = !document.getElementById('screens').textContent.includes('次の出発を強くする');
       const all = document.getElementById('screens').textContent; o.old = /育成|枝/.test(all + t); G.ui.clearScreen(); play();
       const card = G.Lobby.STATIONS.merit.info(); o.desc = card.desc; return o;`);

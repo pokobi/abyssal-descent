@@ -211,9 +211,11 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
     await run({ name: 'codex page', open: '', press: '.nx-pg', pick: '!e.disabled', look: T('.nx-pn'), scroll: 'none' });
     await run({ name: 'codex tab', open: '', press: '.nx-tab', pick: "!e.classList.contains('on') && !e.classList.contains('none')", look: T('.nx-tab.on'), top0: true });
     await run({ name: 'codex: the records', open: '', press: '.nx-tab[data-t="rec"]', look: T('.nx-tab.on'), top0: true });
-    await run({ name: 'merit table buy', open: "play(); G.save.data.meta.got = (G.save.data.meta.got || 0) + 50000; G.Meta.openTable(() => play()); 1", press: '[data-buy]', pick: "!!e.closest('.nb-row')", look: T('.nb-page .nu-chip b') });
+    await run({ name: 'merit table buy', open: "play(); G.save.data.meta.got = (G.save.data.meta.got || 0) + 50000; G.Meta.openTable(() => play()); 1", press: '[data-buy]', pick: "!!e.closest('.nb-one')", look: T('.nb-page .nu-chip b') });
+    await run({ name: 'merit table: another one', open: '', press: '.nb-it', pick: "!e.classList.contains('on')", look: T('.nb-one .nb-nm') });
     await run({ name: 'class branch tab', open: "play(); G.Meta.openClass('assault', () => play()); 1", press: '.nc-list .nu-row', pick: "!e.classList.contains('on')", look: T('.nc-list .nu-row.on b') });
     await run({ name: 'class branch buy', open: '', press: '[data-g]', look: T('.nc-tree .nu-chip b') });
+    await run({ name: 'class branch: another slot', open: '', press: '.nb-sl', pick: "!e.classList.contains('on')", look: T('.nb-one .nb-nm') });
 
     // ---- the big clock of a survival fight (survclock.js): made once, its number written in place as the seconds go
     const SURV = "play(); G.enemies.clear(); { const GM = G.game; window.__sv0 = [GM.stage, GM.areaCleared]; GM.stage = 'combat'; GM.areaCleared = false; } { const GM = G.game, r = GM.arng, w = r.weighted; r.weighted = function (a) { if (!(Array.isArray(a) && a.includes('survive'))) return w.apply(r, arguments); r.weighted = w; w.apply(r, arguments); return 'survive'; }; try { GM.setupObjective(6); } finally { r.weighted = w; } GM.objective.t = 5; } 1";
@@ -249,6 +251,7 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
     // a friend's own page (friends.js plate): opened from its card and left by 戻る in the same frame; its record drawn again in place
     const FRIEND = "play(); { const r = G.Coop.Friends.store(); r.list = r.list.filter((e) => e.c !== 'BM6T2CWH').concat([{ c: 'BM6T2CWH', n: 'kaji', st: 'ok', at: 1 }]); r.fr = { BM6T2CWH: { v: 2, n: 2, a: 5, b: { normal: [2, 5, 1, 900] }, c: 1 } }; } G.Coop.Friends.open(); 1";
     await run({ name: 'friends: a line opens its record at the right', open: FRIEND + "; G.Coop.Friends.store().list.push({ c: 'CN7V3DXJ', n: 'mio', st: 'ok', at: 1 }); G.Coop.Friends.repaint(); 1", press: '.nf-row[data-open]', pick: "!e.classList.contains('on')", look: T('#nf-one .nf-head b') });
+    await run({ name: 'friends: the record\'s next page', open: '', press: '.nf-pt', pick: "!e.classList.contains('on')", look: T('.nf-pt.on') });
     await redraw({ name: 'a friend\'s page from the net', open: '', act: "G.Coop.NuFriends.show('BM6T2CWH'); G.Coop.FriendRec.raw('BM6T2CWH').c = 3; G.Coop.Friends.repaint(); 1", keep: '#fr-back', look: T('.fp-num b') });
     await p.eval("G.Coop.Friends.remove('BM6T2CWH'); G.Coop.Friends.remove('CN7V3DXJ'); 1");
     await redraw({ name: 'a dialog of the shared game asked again', open: "play(); G.Coop.lobbyEl.style.display = ''; G.Coop.UI.confirm('一', '最初', 'はい', () => {}); 1", root: '#coop-lobby .lb-modal', act: "G.Coop.UI.confirm('二', '次', 'はい', () => {}); 1", keep: '[data-y]', look: T('#coop-lobby .lb-dlg-h') });

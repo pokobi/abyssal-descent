@@ -175,8 +175,6 @@
     if (wide(t) > 21) { let k = -1; for (let i = 0; i < t.length; i++) if (/[・、]/.test(t[i]) && wide(t.slice(0, i)) <= 21) k = i; if (k > 0 && wide(t.slice(0, k)) >= 8) t = t.slice(0, k); }
     return U.descHTML(t);
   };
-  // a blade in a square: itself, not a drawing of its kind
-  const blade = (d, o) => { const B = G.BodyView, k = 50 * N.u(), h = B && B.gunHTML && B.gunHTML({ kind: 'melee', id: d.from || d.id, rar: d.rarity, view: 'side', w: k, h: k, ax: 0.5, ay: 0.5 }); return N.cell(Object.assign({ r: d.rarity, size: 52, cls: h ? 'nc-bl' : '' }, h ? { html: h } : { icon: d.icon }, o)); };
   function skillRow(id, st, lv, key) {
     const f = facts(id, st), d = f.d;
     return `<div class="nc-sk" ${skillTip(id, st)}>${N.cell({ r: d.rarity, icon: d.icon, size: 52 })}<div><p class="nc-sk-h"><b class="nu-m22">${esc(d.name)}</b>${lv ? `<span>Lv${lv + 1}</span>` : ''}<span>${f.cd}</span>${N.key(key)}</p><p class="nc-say">${f.desc}</p></div></div>`;
@@ -279,55 +277,76 @@
   NC.price = (n, at) => `<button class="nu-btn nc-buy${M().data().pts >= n ? '' : ' poor'}" ${at} data-price="${n}" tabindex="-1">${NC.pts(n)}</button>`;
   NC.undo = (at, t) => `<button class="nu-btn nc-undo" ${at} tabindex="-1">${t || '払い戻す'}</button>`;
   NC.purse = () => { const m = M().data(); return N.chip('功績', NC.pts(m.pts)) + N.chip('累計', U.fmt(m.got)); };
-  // the steps of a grade: names over a line each, the reached ones lit; the price stands under the next one
-  // o: { names, rar (their rarities), reach, next: { price } | null, buy: attributes of the button }
-  // (reached or next comes first in the class: by it the redraw takes the next step along with its button - ui.js syncKids)
-  NC.steps = (o) => `<div class="nc-steps">${o.names.map((n, i) => `<div class="${i <= o.reach ? 'on ' : i === o.reach + 1 ? 'nx ' : ''}${o.rar && o.rar[i] ? N.r(o.rar[i]) : ''}"><span>${esc(n)}</span><s></s>${o.next && i === o.reach + 1 ? NC.price(o.next.price, o.buy) : ''}</div>`).join('')}</div>`;
 
+  // Three things stand side by side: the seven, what the one chosen starts with (its slots), and of the slot chosen its steps, the price of
+  // the next and the kinds to take it in. The words and the numbers are the chosen slot's only. The parts are the 功績の台's (nuitable.js
+  // NT.ladder / NT.deal, css/nui_table.css nb-).
+  // o.tabs: the second tab of the hall's bench; o.table: the second page of the 功績の台, back out of it as from the first
+  let slotAt = 'gun', had = null; // (the slot chosen, kept from class to class; the steps as last drawn, so that one just bought is seen to light up)
+  const SLOT = { gun: ['銃', 'g', '使う銃'], melee: ['近接', 'm', '使う近接武器'], skill: ['スキル', 'lv', '使うスキル'], ult: ['アルティメット', '', '使うアルティメット'], armor: ['防具', 'a', ''], optic: ['照準器', '', '付ける照準器'], core: ['属性コア', '', '付ける属性コア'], gren: ['投擲物', '', '持って行く投擲物'] };
+  const GP = { g: 'gun', m: 'melee', lv: 'lv', a: 'armor' };
   NC.tree = function (cls, onBack, o) {
     if (!onBack) { onBack = () => M().openTable(); onBack.mtTable = null; }
-    o = o || {}; let peek = o.peek || null; const MT = M(), HU = G.HallUI, T = HU && G.Lobby && G.Lobby.active && o.tabs, c = CL.of(cls), pass = Object.assign({}, o, { peek: null });
-    const again = (x) => NC.tree(c.id, onBack, x ? Object.assign({}, pass, x) : pass);
+    o = o || {}; const MT = M(), HU = G.HallUI, T = HU && G.Lobby && G.Lobby.active && o.tabs, NT = G.NuTable, P2 = !!o.table, c = CL.of(cls);
+    const again = () => NC.tree(c.id, onBack, o);
     const m = MT.data(), s0 = m.cls[c.id] || {}, own = s0.k || {}, kit = MT.kitOf(c.id), list = MT.kindList(c.id), TR = MT.TREE[c.id] || MT.TREE.soldier;
-    const gun = (id) => G.WEAPON_BY_ID[id], mel = (id) => G.MELEE_BY_ID[id], used = MT.spent({ buy: {}, cls: { [c.id]: s0 } });
+    const gun = (id) => G.WEAPON_BY_ID[id], mel = (id) => G.MELEE_BY_ID[id], used = MT.spent({ buy: {}, cls: { [c.id]: s0 } }), st = CL.stats(c);
     const g = MT.baseGrade(c.id, 'gun') + (s0.g | 0), mg = MT.baseGrade(c.id, 'melee') + (s0.m | 0), RN = MT.RAR.map(RNAME);
-    const steps = (k, title, names, rar, reach) => `<div class="nc-hd"><b>${title}</b>${MT.gradeOf(c.id, k) ? NC.undo(`data-gr="${k}"`) : ''}</div>${NC.steps({ names, rar, reach, next: MT.nextGrade(c.id, k), buy: `data-g="${k}"` })}`;
-    // one kind of a sort: is it mine, the one carried, can it be carried at this grade; and what stands at its right
+    const kinds = (t) => list.filter((x) => x.t === t), slots = Object.keys(SLOT).filter((t) => t === 'armor' || kinds(t).length > (/^(optic|core|gren)$/.test(t) ? 1 : 0));
+    if (!slots.includes(slotAt)) slotAt = slots[0];
+
+    // the grades: k (as meta.js keeps them): names, their rarities, how many are reached, how many of those come with the class, their prices
+    const grade = (k) => { const b = k === 'g' ? MT.baseGrade(c.id, 'gun') : k === 'm' ? MT.baseGrade(c.id, 'melee') : 0, p = MT.PRICE[GP[k]];
+      return { k, names: k === 'lv' ? ['Lv1', 'Lv2', 'Lv3'] : k === 'a' ? ['なし', RNAME('common'), RNAME('uncommon')] : RN, cls: k === 'lv' ? [] : (k === 'a' ? ['common', 'common', 'uncommon'] : MT.RAR).map(N.r), free: b + 1, n: b + 1 + Math.min(MT.gradeMax(c.id, k), s0[k] | 0), price: (i) => p[Math.min(p.length - 1, i - 1)], next: MT.nextGrade(c.id, k) }; };
+    const can = (q) => !!(q && q.next && m.pts >= q.next.price);
+    const now = { id: c.id }; for (const k of Object.keys(GP)) now[k] = s0[k] | 0;
+    const up = had && had.id === c.id && document.querySelector('#screens .nc-tree') ? Object.keys(GP).find((k) => now[k] > had[k]) : ''; had = now;
+
+    // one kind of a sort: is it mine, the one carried, can it be carried at this grade
     const isOn = (x) => (x.t === 'gun' ? (x.base ? !kit.gunKind || kit.gunKind === x.key : kit.gunKind === x.key) : x.t === 'melee' ? (x.base ? !kit.meleeKind || kit.meleeKind === x.key : kit.meleeKind === x.key) : x.t === 'skill' ? kit.skill === x.id : x.t === 'ult' ? kit.ult === x.id : x.t === 'core' ? kit.atts.core === x.id : x.t === 'gren' ? (x.id ? !!kit.gren && kit.gren.id === x.id : !kit.gren) : (kit.atts.optic || null) === (x.id || null));
     const isMine = (x) => !!(x.base || x.free || own[x.key]);
-    const right = (x, on, need) => `<span class="nc-act">${on ? '<b class="nu-gold">使用中</b>' : need ? `<span class="nc-need">${need}</span>` : ''}${isMine(x) ? '' : NC.price(MT.kindPrice(c.id, x.key), `data-buyk="${x.key}"`)}${!x.base && own[x.key] ? NC.undo(`data-refk="${x.key}"`) : ''}</span>`;
-    const pickAt = (x, able) => (isMine(x) && able && !isOn(x) ? ` data-pick="${x.t}" data-k="${x.key || ''}"` : '');
-    const cl = (x, able, extra) => `${extra}${isOn(x) ? ' on' : isMine(x) && able ? ' can' : able ? ' shut' : ' off'}`;
-    const kinds = (t) => list.filter((x) => x.t === t);
-    const nRow = kinds('melee').length + kinds('skill').length + kinds('ult').length;
-    // the guns: each lying on its line
-    const guns = () => { const l = kinds('gun'); return `<div class="nc-guns n${l.length}">${l.map((x) => { const id = MT.pieceAt(x, g), d0 = gun(id || x.r.find(Boolean)), d = id ? G.armAt(d0, MT.raised(d0, g)) : d0, need = id ? '' : `${RNAME(MT.RAR[x.r.findIndex(Boolean)])}以上`;
-      return `<div class="${cl(x, !!id, 'nc-gun ' + N.r(d.rarity))}"${pickAt(x, !!id)}>${N.LAMP}<p><b class="nu-m22">${esc(d.name)}</b>${right(x, isOn(x), need)}</p><span class="nu-l16">${esc(x.name)}</span>${NC.arm(d, 300, 62, {}, 0.5)}</div>`; }).join('')}</div>`; };
-    const row = (x, d, sub, able, need, tip) => `<div class="nu-row nc-kind${cl(x, able, '')}"${pickAt(x, able)} ${tip || ''}>${N.LAMP}${x.t === 'melee' ? blade(d) : N.cell({ r: d.rarity, icon: d.icon, size: 52 })}<span class="nu-row-w"><b class="m">${esc(d.name)}</b><span>${sub}</span></span>${right(x, isOn(x), need)}</div>`;
-    const blades = () => { const l = kinds('melee'); return `<div class="nc-rows">${l.map((x) => { const id = MT.pieceAt(x, mg), d0 = mel(id || x.r.find(Boolean)), d = id ? G.armAt(d0, MT.raised(d0, mg)) : d0; return row(x, d, esc(x.name), !!id, id ? '' : `${RNAME(MT.RAR[x.r.findIndex(Boolean)])}以上`, UI.tipAttr ? UI.tipAttr(d) : ''); }).join('')}</div>`; };
-    const st = CL.stats(c), skills = (t) => `<div class="nc-rows">${kinds(t).map((x) => { const d = skDef(x.id); return d ? row(x, d, firstOf(d), true, '', skillTip(x.id, st)) : ''; }).join('')}</div>`;
-    // small squares: the sights, the cores, the throwables. A press takes one that is mine; one that is not is shown under the row with its price
-    const small = (t, title, what, none) => {
-      const l = kinds(t); if (l.length < 2) return ''; const at = l.find((x) => peek === t + ':' + x.key) || l.find(isOn) || l[0], d = what(at.id), fit = t !== 'optic' || !at.id || G.attOk(G.ATT_BY_ID[at.id], gun(kit.gun));
-      return `<div class="nc-hd"><b>${title}</b></div><div class="nc-small" data-t="${t}">${l.map((x) => { const e = what(x.id), ok = t !== 'optic' || !x.id || G.attOk(G.ATT_BY_ID[x.id], gun(kit.gun)), mine = isMine(x);
-        return `<button class="nc-sq${isOn(x) ? ' on' : ''}${x === at ? ' at' : ''}${mine ? '' : ' shut'}${ok ? '' : ' no'}" data-sq="${x.key || ''}" ${e ? (UI.tipAttr ? UI.tipAttr(e) : '') : ''} tabindex="-1">${N.LAMP}${N.cell({ r: e ? e.rarity : 'common', html: e ? null : '<u class="nc-none"></u>', icon: e && e.icon, size: 52, n: mine ? '' : MT.kindPrice(c.id, x.key) })}</button>`; }).join('')}</div>
-        <p class="nc-at"><b>${d ? esc(d.name) : none}</b>${fit ? '' : '<span class="nc-need">今の銃には装着不可</span>'}${isMine(at) ? (isOn(at) ? '<span class="nc-act"><b class="nu-gold">使用中</b></span>' : '') : `<span class="nc-act">${NC.price(MT.kindPrice(c.id, at.key), `data-buyk="${at.key}"`)}</span>`}${!at.base && own[at.key] ? NC.undo(`data-refk="${at.key}"`) : ''}</p>`;
+    // what a kind is now: d (null: none), name, sub, tip; able: it can be carried, need: what it waits for
+    const NONE = { optic: '照準器なし', core: 'なし', gren: '追加なし' };
+    const what = (x) => {
+      if (x.t === 'gun' || x.t === 'melee') { const gg = x.t === 'gun' ? g : mg, by = x.t === 'gun' ? gun : mel, id = MT.pieceAt(x, gg), d0 = by(id || x.r.find(Boolean)), d = id ? G.armAt(d0, MT.raised(d0, gg)) : d0; return { d, name: d.name, sub: esc(x.name), able: !!id, need: id ? '' : `${RNAME(MT.RAR[x.r.findIndex(Boolean)])}以上`, tip: UI.tipAttr ? UI.tipAttr(d) : '' }; }
+      if (x.t === 'skill' || x.t === 'ult') { const d = skDef(x.id); return { d, name: d.name, sub: firstOf(d), able: true, need: '', tip: skillTip(x.id, st) }; }
+      const d = x.id ? (x.t === 'gren' ? G.ITEM_BY_ID : G.ATT_BY_ID)[x.id] : null, fit = x.t !== 'optic' || !x.id || G.attOk(d, gun(kit.gun));
+      return { d, name: d ? d.name : NONE[x.t], sub: '', able: true, no: !fit, need: fit ? '' : '今の銃には装着不可', tip: d && UI.tipAttr ? UI.tipAttr(d) : '' };
     };
-    const kg = G.armAt(gun(kit.gun), kit.gunRar), km = G.armAt(mel(kit.melee), kit.meleeRar), ks = skDef(kit.skill), ku = skDef(kit.ult), on = Object.values(kit.atts).map((a) => G.ATT_BY_ID[a]).filter((a) => a && G.attOk(a, kg)), ar = MT.ARMOR_R[s0.a | 0], gr = kit.gren && G.ITEM_BY_ID[kit.gren.id];
-    const line = (r, icon, name, kind, none, cell) => `<div class="nc-sum${none ? ' none' : ''}">${cell || N.cell({ r, icon, size: 52 })}<b class="nu-m22">${name}</b><span class="nu-l16">${kind}</span></div>`;
-    const sum = `<div class="nc-hd"><b>初期装備</b></div><div class="nc-lay ${N.r(kg.rarity)}">${NC.arm(kg, 380, 116, kit.atts, 0.5)}</div><p class="nc-lay-t"><b class="nu-m22">${esc(kg.name)}</b><span class="nu-l16">${on.length ? on.map((a) => esc(a.name)).join('　') : esc(kg.cat || '')}</span></p>
-      ${line(km.rarity, km.icon, esc(km.name), '近接', false, blade(km))}${line(ks.rarity, ks.icon, `${esc(ks.name)}<small>Lv${(kit.lv | 0) + 1}</small>`, 'スキル')}${line(ku.rarity, ku.icon, esc(ku.name), 'アルティメット')}
-      ${line(ar || 'common', kit.armor.length && (G.ARMOR_BY_ID[kit.armor[1] || kit.armor[0]] || {}).icon, kit.armor.length ? `${esc(G.ARMOR_MAT_BY_ID[TR.armor].name)}の防具一式` : 'なし', '防具', !kit.armor.length, kit.armor.length ? '' : N.cell({ r: 'common', html: '<u class="nc-none"></u>', size: 52 }))}${gr ? line(gr.rarity, gr.icon, `${esc(gr.name)}<small>×${kit.gren.n}</small>`, '投擲物') : ''}
-      <p class="nc-cap nu-l16">上限　レア・Lv3・防具はアンコモン</p>`;
+    const pic = (t, d, w, h, atts) => (d && (t === 'gun' || t === 'melee') ? NC.arm(d, w, h, atts || {}, 0.5) : N.cell({ r: d ? d.rarity : 'common', html: d ? null : '<u class="nc-none"></u>', icon: d && d.icon, size: Math.min(h, 96) >= 96 ? 96 : 52 }));
+
+    // ---- the slots: what is carried in each, its steps ----
+    const kg = G.armAt(gun(kit.gun), kit.gunRar), km = G.armAt(mel(kit.melee), kit.meleeRar), ar = MT.ARMOR_R[s0.a | 0], mat = G.ARMOR_MAT_BY_ID[TR.armor].name;
+    const at = (t) => kinds(t).find(isOn) || kinds(t)[0];
+    const carried = (t) => {
+      if (t === 'gun') return { d: kg, name: kg.name, sub: kg.cat || '' }; if (t === 'melee') return { d: km, name: km.name, sub: catOf(km) };
+      if (t === 'armor') { const d = G.ARMOR_BY_ID[kit.armor[1] || kit.armor[0]]; return { d: d || null, name: ar ? `${mat}の防具一式` : 'なし', sub: '' }; }
+      const x = at(t), w = what(x); return { x, d: w.d, name: w.name, n: t === 'gren' && x.id ? kit.gren.n : 0, sub: '' };
+    };
+    const slot = (t) => { const w = carried(t), k = SLOT[t][1], q = k && grade(k);
+      return `<button class="nb-sl${t === slotAt ? ' on' : ''}${can(q) ? ' can' : ''}${w.d ? '' : ' none'}" data-sl="${t}" tabindex="-1">${N.LAMP}<span class="nb-slp">${pic(t, w.d, 104, 56)}</span><span class="nb-slw"><small>${SLOT[t][0]}</small><b>${esc(w.name)}</b>${q ? `<span class="nb-tk">${q.names.map((x, i) => `<s class="${i < q.n ? 'on' : i === q.n ? 'nx' : ''}${i === q.n - 1 && up === k ? ' lit' : ''}"></s>`).join('')}</span>` : ''}</span></button>`; };
+
+    // ---- the slot chosen ----
+    const t = slotAt, w = carried(t), q = SLOT[t][1] && grade(SLOT[t][1]), f = (t === 'skill' || t === 'ult') && facts(w.d.id, st);
+    const say = f ? `<p class="nb-say">${f.desc}</p><p class="nb-cd"><span>クールタイム</span><b>${f.cd}</b></p>` : t === 'armor' || !w.d ? '' : w.sub ? `<p class="nb-say">${esc(w.sub)}</p>` : `<p class="nb-say">${U.descHTML(w.d.desc || '')}</p>`;
+    // the kinds to take: a press on one that is mine takes it
+    const kind = (x) => { const y = what(x), mine = isMine(x), on = isOn(x), arm = x.t === 'gun' || x.t === 'melee', big = arm || (!f && kinds(x.t).length <= 4);
+      return `<div class="nb-kd k-${x.t}${big ? ' arm' : ''}${on ? ' on' : mine && y.able ? ' can' : ''}${mine ? '' : ' shut'}${y.able && !y.no ? '' : ' off'} ${N.r(y.d ? y.d.rarity : 'common')}"${mine && y.able && !on ? ` data-pick="${x.t}" data-k="${x.key || ''}"` : ''} ${y.tip}>${N.LAMP}<div class="nb-kp">${arm ? pic(x.t, y.d, 290, 92) : pic(x.t, y.d, 0, big ? 96 : 52)}</div><div class="nb-kw"><b>${esc(y.name)}</b>${y.sub ? `<p>${y.sub}</p>` : ''}</div>
+        <div class="nb-ka">${on ? '<b class="nu-gold">使用中</b>' : mine && y.able && !y.no ? '<b class="nb-use">使う</b>' : ''}${mine ? '' : NC.price(MT.kindPrice(c.id, x.key), `data-buyk="${x.key}"`)}${y.need ? `<span class="nc-need">${y.need}</span>` : ''}${!x.base && own[x.key] ? NC.undo(`data-refk="${x.key}"`) : ''}</div></div>`; };
+    const l = t === 'armor' ? [] : kinds(t), pieces = t === 'armor' ? G.ARMOR_SLOTS.map((z) => G.ARMOR_BY_ID[`ar_${z.id}_${TR.armor}_${ar || 'common'}`]).filter(Boolean) : [];
+    const under = l.length > 1 || /^(gun|melee)$/.test(t) ? `<div class="nb-ks"><div class="nu-hd">${SLOT[t][2]}</div><div class="nb-kg n${l.length > 4 ? 4 : l.length === 1 ? 3 : l.length}${l.length > 4 ? ' two' : ''}" data-t="${t}">${l.map(kind).join('')}</div></div>`
+      : pieces.length ? `<div class="nb-ks"><div class="nu-hd">${mat}の防具一式</div><div class="nb-kg n5">${pieces.map((d) => `<div class="nb-kd k-armor${ar ? '' : ' shut'} ${N.r(d.rarity)}" ${UI.tipAttr ? UI.tipAttr(d) : ''}><div class="nb-kp">${N.cell({ r: d.rarity, icon: d.icon, size: 96 })}</div><div class="nb-kw"><b>${esc(d.name)}</b><p>${esc(G.ARMOR_SLOT_BY_ID[d.slot].name)}</p></div></div>`).join('')}</div></div>` : '';
+    const one = `<div class="nb-one cls${q ? '' : ' flat'}" data-id="${t}"><div class="nb-nm">${t === 'armor' && !ar ? '防具なし' : esc(w.name)}${w.n ? `<small>×${w.n}</small>` : ''}</div>${say}
+        ${q ? NT.ladder(Object.assign({ lit: up === q.k, undo: `data-gr="${q.k}"` }, q, { names: q.names.map((x) => `<u>${esc(x)}</u>`) })) + NT.deal({ price: q.next && q.next.price, buy: `data-g="${q.k}"` }) : ''}${under}</div>`;
+    const icon = t === 'armor' ? (w.d || pieces[0] || {}).icon : w.d && w.d.icon;
+    const art = `<div class="nb-art cls${w.d ? ' own on' : ''}${icon ? '' : ' bare'} ${N.r(w.d ? w.d.rarity : 'common')}" style="--hc:var(--rc);--k:${w.d ? 0.6 : 0}"><u class="nb-glow"></u>${t === 'gun' || t === 'melee' ? `<div class="nb-big">${NC.arm(w.d, 400, 190, t === 'gun' ? kit.atts : {}, 0.5)}</div>` : !icon ? '' : f ? N.emblem(icon, { size: 224, tone: 'gold' }) : `<i class="nb-th">${N.icon(icon, '')}</i>`}<u class="nb-floor"></u></div>`;
     const word = (x) => { const n = MT.spent({ buy: {}, cls: { [x.id]: m.cls[x.id] || {} } }); return n ? NC.pts(n) : ''; };
-    const s = UI.screen(N.page({ id: T ? 'nc-bench' : 'nc-tree', cls: 'nc-page nc-tree', title: T ? '' : 'クラスの強化', chips: NC.purse(),
-      body: `${T ? `<div class="nc-tabs">${NC.tabs('tree')}</div>` : ''}${NC.list(c.id, word)}
-        <div class="nc-c1">${steps('g', '銃', RN, MT.RAR, g)}${guns()}${TR.optic ? small('optic', '照準器', (id) => id && G.ATT_BY_ID[id], '照準器なし') : ''}${TR.core ? small('core', '属性コア', (id) => id && G.ATT_BY_ID[id], 'なし') : ''}${TR.gren ? small('gren', `投擲物<small>${TR.gren_n || 3}個</small>`, (id) => id && G.ITEM_BY_ID[id], '追加なし') : ''}</div>
-        <div class="nc-c2${nRow < 6 ? ' wide' : nRow > 6 ? ' tight' : ''}">${steps('m', '近接', RN, MT.RAR, mg)}${blades()}${steps('lv', 'スキル', ['Lv1', 'Lv2', 'Lv3'], null, s0.lv | 0)}${skills('skill')}<div class="nc-hd"><b>アルティメット</b></div>${skills('ult')}</div>
-        <div class="nc-c3">${sum}<div class="nc-arl">${steps('a', '防具', ['なし', RNAME('common') + '一式', RNAME('uncommon') + '一式'], [null, 'common', 'uncommon'], s0.a | 0)}</div></div>
+    const s = UI.screen(N.page({ id: T ? 'nc-bench' : 'nc-tree', cls: 'nc-page nc-tree nb-top', title: T ? '' : P2 ? '功績の台' : 'クラスの強化', chips: NC.purse(),
+      body: `${T ? `<div class="nc-tabs">${NC.tabs('tree')}</div>` : P2 ? NT.tabs('cls') : ''}${NC.list(c.id, word)}<div class="nb-slots">${slots.map(slot).join('')}</div>${art}${one}
         <div class="nc-back">${N.btn({ label: HU ? HU.leaveWord(onBack) : '戻る', key: 'Esc', id: 'mc-back', tip: 'data-esc' })}</div>
-        <div class="nu-ops nc-ops">${N.btn({ label: 'このクラスの強化を払い戻す', id: 'mc-all', off: !used })}${N.btn({ label: '功績の台', id: 'mc-table' })}</div>`,
-      foot: [['W・S', 'クラス'], ['クリック', '選ぶ・買う'], ['カーソルを合わせる', '詳細']] }), 'nu-scr dim');
+        <div class="nu-ops nc-ops">${N.btn({ label: `${c.name}の強化を払い戻す`, id: 'mc-all', off: !used })}${P2 ? '' : N.btn({ label: '功績の台', id: 'mc-table' })}</div>`,
+      foot: [['W・S', 'クラス'], ['A・D', '項目'], ['カーソルを合わせる', '詳細']] }), 'nu-scr dim');
+    N.bake(s);
     const gen = s._gen, sfx = (k) => G.sfx.ui(k), done = () => window.removeEventListener('keydown', onKey, true);
     const on1 = (q, f) => s.querySelectorAll(q).forEach((b) => { b.onclick = (e) => { e.stopPropagation(); f(b); }; });
     const buy = (b, w) => { if (MT.buy(w)) { sfx('buy'); again(); } else { sfx('deny'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); } };
@@ -336,8 +355,9 @@
     on1('[data-buyk]', (b) => buy(b, { cls: c.id, kind: b.dataset.buyk }));
     on1('[data-gr]', (b) => { if (MT.refund({ cls: c.id, grade: b.dataset.gr })) sfx('click'); again(); });
     on1('[data-refk]', (b) => { if (MT.refund({ cls: c.id, kind: b.dataset.refk })) sfx('click'); again(); });
-    on1('[data-sq]', (b) => { const t = b.parentNode.dataset.t, x = kinds(t).find((q) => (q.key || '') === b.dataset.sq); if (!x) return; if (isMine(x)) { if (isOn(x)) { sfx('click'); again(); return; } MT.choose(c.id, t, x.key || null); sfx('select'); again(); } else { sfx('click'); again({ peek: t + ':' + x.key }); } });
-    const go = (id) => { if (id === c.id) return; done(); sfx('click'); NC.tree(id, onBack, pass); }, ids = CL.LIST.map((x) => x.id);
+    const slotTo = (k) => { if (!k || k === slotAt) return; slotAt = k; sfx('select'); again(); };
+    on1('[data-sl]', (b) => slotTo(b.dataset.sl));
+    const go = (id) => { if (id === c.id) return; done(); sfx('click'); NC.tree(id, onBack, o); }, ids = CL.LIST.map((x) => x.id);
     s.querySelectorAll('.nc-list .nu-row').forEach((b) => { b.onclick = () => go(b.dataset.i); });
     const tab = () => { if (T) { done(); sfx('click'); T.go('select', c.id); } };
     s.querySelectorAll('.nc-tabs .nu-tab').forEach((b) => { b.onclick = () => { if (!b.classList.contains('on')) tab(); }; });
@@ -345,14 +365,17 @@
       if (UI.gone(s, gen)) { done(); return; }
       if (e.ctrlKey || e.altKey || e.metaKey) return; const i = ids.indexOf(c.id), n = ids.length;
       if (e.code === 'ArrowDown' || e.code === 'KeyS') go(ids[(i + 1) % n]); else if (e.code === 'ArrowUp' || e.code === 'KeyW') go(ids[(i + n - 1) % n]);
+      else if (e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'ArrowLeft' || e.code === 'KeyA') { const z = slots.length, d = /Right|D$/.test(e.code) ? 1 : z - 1; slotTo(slots[(slots.indexOf(slotAt) + d) % z]); }
       else if (T && !e.repeat && (e.code === 'KeyQ' || e.code === 'KeyE')) tab(); else return;
       e.preventDefault(); e.stopImmediatePropagation();
     }
     window.addEventListener('keydown', onKey, true);
     s.onmousedown = (e) => { if (e.target.closest('button')) e.preventDefault(); };
     s.querySelector('#mc-all').onclick = () => { sfx('click'); done(); UI.choice(`${c.name}の強化を払い戻しますか？`, '功績は全額戻ります。', [{ icon: '↺', label: '払い戻す', onPick: () => { MT.refundAll(c.id); sfx('click'); again(); } }, { icon: '↩', label: 'やめる', onPick: () => again() }], () => again()); };
-    s.querySelector('#mc-table').onclick = () => { sfx('click'); done(); if ('mtTable' in onBack) onBack(); else MT.openTable(onBack); };
+    NT.cls = c.id;
+    if (P2) { NT.wireTabs(s, () => { sfx('click'); done(); MT.openTable(onBack); }); } else s.querySelector('#mc-table').onclick = () => { sfx('click'); done(); if ('mtTable' in onBack) onBack(); else MT.openTable(onBack); };
     s.querySelector('#mc-back').onclick = () => { sfx('back'); done(); onBack(); };
+    if (up) { const a = s.querySelector('.nb-art'); a.classList.remove('pop'); void a.offsetWidth; a.classList.add('pop'); }
     NC.pics(s);
     if (MT.onChange) try { MT.onChange(c.id); } catch (e) { console.error(e); }
     return s;

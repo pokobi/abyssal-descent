@@ -371,6 +371,10 @@
   // (a mythic handgun turned flat by its own motion: the hand under it lets go meanwhile)
   let LETGO = null;
   const letGo = () => ({ L: handKeys([{ t: 0, grip: true }, { t: 1.62, grip: true }, { t: 1.92, on: 'view', at: [-0.07, -0.25, -0.4], d: [0.55, 0.35, -0.75], n: [0.35, 0.9, 0.2], f: 'relax' }, { t: 2.62 }, { t: 2.95, grip: true }], -1, 1.3), R: null });
+  // what is turned round and round (a cylinder, a drum, the barrels: all of six alike) goes back from the nearest sixth of a turn once the
+  // motion is let go of (k < 1): from the whole of it, it was seen to whirl back a turn and a half in the last 0.2 s
+  const SIXTH = Math.PI / 3, ROUND = { turn: 1, barrels: 1 };
+  const homeward = (n, v, k) => (k < 1 && ROUND[n] ? v - SIXTH * Math.round(v / SIXTH) : v);
   GL.vmPose = function (g, model, dt) {
     const MS = G.MythicStage, mp = MS && MS.poseNow && MS.poseNow();
     // (a mythic looked at by its own motion: these arms hold it)
@@ -397,7 +401,7 @@
       g.position.x += q[0] * e; g.position.y += q[1] * e; g.position.z += q[2] * e; g.rotateX(q[3] * e); g.rotateY(q[4] * e); g.rotateZ(q[5] * e);
     }
     baseOf(model);
-    for (let i = 0; i < s.K.parts.length; i++) { const n = s.K.parts[i][0]; if (!model[NEED[n]]) continue; const v = valAt(s.K.parts[i][1], s.t) * k; if (v) PART[n](model, v); }
+    for (let i = 0; i < s.K.parts.length; i++) { const n = s.K.parts[i][0]; if (!model[NEED[n]]) continue; const v = homeward(n, valAt(s.K.parts[i][1], s.t), k) * k; if (v) PART[n](model, v); }
     g.updateMatrixWorld(true);
     if (!s.lent) hands(s, model, dt, smooth(0, 0.22, s.t) * smooth(0, 0.25, s.K.dur - s.t) * clamp(s.ck, 0, 1));
     sounds(s);

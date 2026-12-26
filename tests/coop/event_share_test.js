@@ -50,7 +50,7 @@ const KEEP = "clearInterval(window.__keep); window.__keep = setInterval(() => { 
     const talking = (pg) => pg.eval("G.game.state === 'modal'");
     // (a page with no hold of the pointer stands paused for a moment now and then: asked again)
     const talk = async (pg, i) => { await stand(pg, i); for (let k = 0; k < 5; k++) { if (await pg.eval("G.game.state === 'playing'")) await press(pg, i); if (await pg.until("G.game.state === 'modal'", 1200).catch(() => 0)) return true; } return false; };
-    const pick = (pg, label) => pg.eval(`(() => { const c = [...document.querySelectorAll('#screens .choice')].find((x) => x.textContent.includes('${label}')); if (!c) return false; c.click(); if (c.classList.contains('on')) c.click(); return true; })()`);
+    const pick = (pg, label) => pg.eval(`(() => { const c = [...document.querySelectorAll('#screens :is(.choice, #c-cancel)')].find((x) => x.textContent.includes('${label}')); if (!c) return false; c.click(); if (c.classList.contains('on')) c.click(); return true; })()`);
     const leave = (pg) => pick(pg, '立ち去る');
     const note = (pg, i) => pg.eval(`G.Areas.folkNote(G.world.folk[${i}])`);
     const gone = async (i) => (await h.eval(`!!G.world.folk[${i}].used`)) && (await g.eval(`!!G.world.folk[${i}].used`));

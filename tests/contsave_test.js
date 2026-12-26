@@ -254,29 +254,29 @@ window.T = {
       const FULL = "for (const s of G.SKILLS) { const i = P.freeSkill(); if (i === undefined || i > 4) break; if (!s.ult && !P.skills.some((x) => x && x.id === s.id)) P.skills[i] = G.abilities.makeSlot(s.id); } GM.run.coins = 5000; G.world.folk[0].ev = G.Areas.EVENTS.find((e) => e.id === 'peddler'); G.world.folk[0].used = false;";
       // (the draw held to a skill)
       const BUY = "const r0 = Math.random, b0 = G.Areas.boxRnd; Math.random = () => 0.3; G.Areas.boxRnd = () => () => 0.3; try { G.Areas.runEvent(G.world.folk[0]); { const c = document.querySelector('#screens .choice'); c.click(); if (c.isConnected && c.classList.contains('on')) c.click(); } const go = document.querySelector('#screens .pick-go'); if (go) go.click(); } finally { Math.random = r0; G.Areas.boxRnd = b0; }";
-      const BOX = "return { up: !!document.querySelector('#screens .skp'), nm: (document.querySelector('#screens .skp-new .nm') || {}).textContent || '', coins: GM.run.coins, ids: P.skills.map((s) => s && s.id), owed: GM.run.bx || null };";
-      const TAKE = "document.querySelector('#screens .skp-slot').click(); { const go = document.querySelector('#screens .pick-go'); if (go) go.click(); } await T.wait(500);";
+      const BOX = "return { up: !!document.querySelector('#screens :is(.skp, [data-sig=pick-swap])'), nm: (document.querySelector('#screens :is(.skp-new .nm, [data-sig=pick-swap] .np-new .nu-name)') || {}).textContent || '', coins: GM.run.coins, ids: P.skills.map((s) => s && s.id), owed: GM.run.bx || null };";
+      const TAKE = "{ const c = document.querySelector('#screens :is(.skp-slot, [data-sig=pick-swap] .nu-card:not(.np-new))'); c.click(); if (c.classList.contains('nu-card')) c.click(); const go = document.querySelector('#screens .pick-go'); if (go) go.click(); } await T.wait(900);";
       await J(p, `${FULL} GM.saveRun(8, 'event'); return 1;`);
-      const x0 = await J(p, `${BUY} await T.see('#screens .skp', 3000); ${BOX}`), xs = await J(p, 'const m = (G.MidSave.tick(), T.stored()); return m ? { coins: m.run.coins, bx: m.run.bx || null } : null;');
+      const x0 = await J(p, `${BUY} await T.see('#screens :is(.skp, [data-sig=pick-swap])', 3000); ${BOX}`), xs = await J(p, 'const m = (G.MidSave.tick(), T.stored()); return m ? { coins: m.run.coins, bx: m.run.bx || null } : null;');
       check(x0.up && x0.coins < 5000 && x0.owed && xs && xs.coins === x0.coins && xs.bx && xs.bx.id === x0.owed.id, `every slot full: which to give up is asked, the box paid for and stored so (${S([x0.nm, x0.coins, xs])})`);
       await p.eval('setTimeout(() => location.reload(), 30); 1'); await sleep(2500); await ready();
       await p.eval('G.game.continueRun(1); 1'); await run();
-      const x1 = await J(p, `await T.see('#screens .skp', 9000); ${BOX}`);
+      const x1 = await J(p, `await T.see('#screens :is(.skp, [data-sig=pick-swap])', 9000); ${BOX}`);
       check(x1.up && x1.nm === x0.nm && x1.coins === x0.coins && same(x1.ids, x0.ids), `the page loaded again: the same skill asked for again, the price paid once (${S([x1.nm, x1.coins])})`);
       const x2 = await J(p, `${TAKE} ${BOX}`);
       check(!x2.up && !x2.owed && x2.ids[1] === x0.owed.id && x2.ids.slice(2).join() === x0.ids.slice(2).join(), `a slot given up for it: that one, once (${S(x2)})`);
-      await again(); const x3 = await J(p, `await T.see('#screens .skp', 4000); ${BOX}`);
+      await again(); const x3 = await J(p, `await T.see('#screens :is(.skp, [data-sig=pick-swap])', 4000); ${BOX}`);
       check(!x3.up && !x3.owed && same(x3.ids, x2.ids), `taken up again after that: not a second time (${S(x3)})`);
       // handed back after a reload: the price back, once
-      await into(9, 'event'); const y0 = await J(p, `${FULL} ${BUY} await T.see('#screens .skp', 3000); ${BOX}`); await again();
-      const y1 = await J(p, `await T.see('#screens .skp', 9000); document.querySelector('#screens #c-cancel').click(); await T.wait(400); ${BOX}`);
+      await into(9, 'event'); const y0 = await J(p, `${FULL} ${BUY} await T.see('#screens :is(.skp, [data-sig=pick-swap])', 3000); ${BOX}`); await again();
+      const y1 = await J(p, `await T.see('#screens :is(.skp, [data-sig=pick-swap])', 9000); document.querySelector('#screens #c-cancel').click(); await T.wait(400); ${BOX}`);
       check(y0.up && y0.coins < 5000 && !y1.up && !y1.owed && y1.coins === 5000 && same(y1.ids, y0.ids), `handed back after it: the price back, the skills as they were (${S([y0.coins, y1.coins])})`);
-      await again(); const y2 = await J(p, `await T.see('#screens .skp', 4000); ${BOX}`); check(!y2.up && y2.coins === 5000, `and once only (${y2.coins})`);
+      await again(); const y2 = await J(p, `await T.see('#screens :is(.skp, [data-sig=pick-swap])', 4000); ${BOX}`); check(!y2.up && y2.coins === 5000, `and once only (${y2.coins})`);
       // left unsettled as the run goes on: a fight first, then asked
-      await into(10, 'event'); const z0 = await J(p, `${FULL} ${BUY} await T.see('#screens .skp', 3000); ${BOX}`); await into(11, 'combat');
-      const z1 = await J(p, `P.hp = P.stats.maxHp; await T.see('#screens .skp', 3500); ${BOX}`);
+      await into(10, 'event'); const z0 = await J(p, `${FULL} ${BUY} await T.see('#screens :is(.skp, [data-sig=pick-swap])', 3000); ${BOX}`); await into(11, 'combat');
+      const z1 = await J(p, `P.hp = P.stats.maxHp; await T.see('#screens :is(.skp, [data-sig=pick-swap])', 3500); ${BOX}`);
       await J(p, 'for (const e of G.enemies.list.slice()) { e.noReward = true; e.alive = false; e.remove && e.remove(); } GM.areaCleared = true; return 1;');
-      const z2 = await J(p, `await T.see('#screens .skp', 5000); ${BOX}`);
+      const z2 = await J(p, `await T.see('#screens :is(.skp, [data-sig=pick-swap])', 5000); ${BOX}`);
       check(z0.up && !z1.up && z1.owed && z2.up && z2.nm === z0.nm, `gone on through the gate with it up: not in the fight, asked for once it is over (${S([z0.nm, z1.up, z2.nm])})`);
       await J(p, `${TAKE} return 1;`);
       // the box of an area is one and the same, however often the area is begun again

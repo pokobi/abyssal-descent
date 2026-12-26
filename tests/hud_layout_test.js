@@ -240,6 +240,12 @@ const CLEAR = String.raw`(() => { document.querySelectorAll('#loot-feed > *, #it
       for (const n of [1, 2, 3]) {
         await p.eval(TEAM(n)); await p.eval(LOOT); await p.eval(FEED); await p.eval(CHAT); if (n === 1) await p.eval(MARKS); await sleep(300);
         await verify(p, `${tag}_coop${n + 1}`);
+        // (a mark that found no room along its edge is put away: ui.js markAvoid. Here there is room for each of them)
+        if (!ONLY || `${tag}_coop${n + 1}`.includes(ONLY)) {
+          const away = "[...document.querySelectorAll('#coop-marks .cm.mk-under')].filter((e) => e.style.display !== 'none').map((e) => e.textContent.replace(/\\s+/g, ' ').trim())";
+          await p.until(`!${away}.length`, 2500).catch(() => 0); const hid = JSON.parse(await p.eval(`JSON.stringify(${away})`));
+          check(!hid.length, `${tag}_coop${n + 1}: every mark of the friends is shown (${hid.join(' | ') || 'all'})`);
+        }
         if (n === 3) await withWait(p, `${tag}_wait_coop4`);
       }
       await p.eval(LONG_OBJ); await p.eval("G.ui._obOpenUntil = 0; G.ui.update(0.3); 1"); await sleep(400); await p.eval("G.ui._obOpenUntil = 0; G.ui.update(0.3); 1"); await sleep(300);

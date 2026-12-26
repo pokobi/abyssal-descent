@@ -27,5 +27,8 @@ for (const f of js(path.join(R, 'js')).concat(js(path.join(R, 'js/coop')))) { co
 const M = /\.(inv-open|inv-up|inv-loot|inv-ghost|scr-up|scr-dim|scr-tome|scr-sheet|nu-up|nm-with|nr-up|altp|parked|coop-down|insp-on|boss-on|in-lobby|inv-[\w-]+|ads|playing|paused|in-[\w-]+)\b/;
 const seen = {}; let k = 0;
 for (const [f, l, s] of found) { const c = last(s); if (feat(c) || !M.test(s.slice(0, s.length - c.length))) continue; k++; const key = f + ':' + l; if (!seen[key]) { seen[key] = 1; console.log(key, s.slice(0, 230)); } }
+// And no stripes, on any bar or field of the interface: a plain colour, a line or a lighter shade tells two things apart
+const all = fs.readdirSync(path.join(R, 'css')).filter((x) => x.endsWith('.css')).map((x) => path.join(R, 'css', x)).concat(js(path.join(R, 'js')), js(path.join(R, 'js/coop')));
+for (const f of all) fs.readFileSync(f, 'utf8').replace(/\r/g, '').split('\n').forEach((t, i) => { const m = /repeating-(linear|conic)-gradient|linear-gradient\([^;]{0,80}?(\d+)%, ?transparent \2%[^;]{0,80}?(\d+)%, ?transparent \3%/.exec(t); if (m) { k++; console.log(`${path.basename(f)}:${i + 1} stripes: ${t.slice(m.index, m.index + 120)}`); } });
 if (found.length < 5000) { console.log(`only ${found.length} rules read`); k++; }
 console.log(k ? `STYLEMARK CHECK FAILED (${k} of ${found.length})` : `STYLEMARK CHECK OK (${found.length} rules)`); process.exit(k ? 1 : 0);

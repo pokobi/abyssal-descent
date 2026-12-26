@@ -116,7 +116,7 @@ const PORT = +process.env.COOP_PORT || 9871, OUT = process.env.OUT || '';
       await shot('mend_' + id + (to === 'bag' ? '_bag' : '')); await mouse('mouseReleased', b.x, b.y, 'left', 0); await p.frames(4);
       const k = id === 'u_repair' ? 0.8 : 0.7;
       r = await J(`const P = G.player, g = P.bag.items.find((x) => x.type === 'gun'), o = ${to === 'bag' ? 'g' : to.includes('melee') ? 'P.melee' : 'P.weapons[0]'}; return { k: G.weapons.durOf(o), left: G.Inv.count(P.bag, 'item', '${id}'), pocket: P.spec.c1.items.length, marks: document.querySelectorAll('.iv-kitnote, .iv-dur.iv-mend').length };`);
-      check(v.note === `50%→${k * 100}%` && +v.pf === k && v.lit, `${id} held over ${to}: its line and tag say what it would be (${JSON.stringify(v)})`);
+      check((v.note || '').replace(/\s+/g, '') === `50%→${k * 100}%` && +v.pf === k && v.lit, `${id} held over ${to}: its line and tag say what it would be (${JSON.stringify(v)})`);
       check(near(r.k, k) && r.left === 1 && !r.pocket && !r.marks, `... dropped: mended so far, one spent, nothing left on the line (${JSON.stringify(r)})`);
     }
     await p.eval('DT.play(); 1');

@@ -25,7 +25,7 @@
   function build() {
     const hud = $('hud'), L = $('hud-L'), R = $('hud-R'), bl = $('hud-bl'), br = $('hud-br'), tl = $('hud-tl'); if (!hud || !L || !R) return;
     E = H.el = { hud };
-    if (UI.markObs) UI.markObs.push('#compass', '#coop-chat', 'html.altp #hud-tl', '#hud-bl', '#hud-br');
+    if (UI.markObs) UI.markObs.push('#compass', '#coop-chat', 'html.altp #hud-tl', '#hud-bl', '#hud-br', '#item-cards'); // (the cards as one piece: past each by itself a mark went to and fro between two, and was put away)
     // (a mark at the edge is drawn in the design's pixels: as much room kept for it. The columns are as wide as what stands at their foot;
     // the marks go on running down beside what is over it, and keep clear of the two feet)
     const mc0 = UI.markClamp; if (mc0) UI.markClamp = function (x, y, hw, hh) {
@@ -187,7 +187,7 @@
   const dig = (v) => { const n = UI.hpN(v); return n < 1000 ? 3 : n < 10000 ? 4 : n < 100000 ? 5 : String(n).length; };
   function room(p, to, mx) {
     const os = p.os || 0, c = dig(p.hp), f = to ? dig(to) : 0, m = dig(mx), o = os > 0.5 ? dig(os) + 1 : 0, k = c * 1000 + f * 100 + m * 10 + o; if (k === rmK) return; rmK = k;
-    const rest = 22 + (f ? 43 : 0) + (o ? 37 : 0); sty(UI.el.hpText, '--hz', Math.min(1, (372 - rest) / (30.6 * c + 18.6 * f + 10.8 * m + 12.8 * o)).toFixed(3));
+    const rest = 22 + (f ? 43 : 0) + (o ? 37 : 0); sty(UI.el.hpText, '--hpz', Math.min(1, (372 - rest) / (30.6 * c + 18.6 * f + 10.8 * m + 12.8 * o)).toFixed(3));
   }
   function coming(p) {
     const mx = p.stats.maxHp, hp = Math.max(0, p.hp); let to = (G.PStatus && G.PStatus.healTo) || 0;

@@ -104,7 +104,9 @@ const KEEP = "clearInterval(window.__keep); window.__keep = setInterval(() => { 
     check(await talk(g, 1), 'the guest is in a talk'); const tg = await g.eval('window.__toast.length');
     check(await talk(h, 0) && await pick(h, '近づく'), 'the host springs the ambush');
     await g.until("G.game.state !== 'modal'", 4000).catch(() => {});
-    check(!(await talking(g)) && await note(h, 1) === '' && await g.eval(`window.__toast.slice(${tg}).some((x) => x.includes('罠だ'))`), 'the guest\'s talk is broken off, it is told why, and the soldier is free');
+    // (that it let go has to reach the host too)
+    { let r; for (let i = 0; i < 20; i++) { r = [await talking(g), await note(h, 1), await g.eval(`window.__toast.slice(${tg}).some((x) => x.includes('罠だ'))`)]; if (!r[0] && r[1] === '' && r[2]) break; await sleep(150); }
+      check(!r[0] && r[1] === '' && r[2], 'the guest\'s talk is broken off, it is told why, and the soldier is free ' + JSON.stringify(r)); }
     await sleep(1500);
     await h.eval("for (const e of G.enemies.list) if (e.alive && !e.custom && !e.ally) G.combat.damageEnemy(e, 1e7, { src: 'bullet', pos: e.centerPos() }); 1");
     await g.until("G.world.interactables.some((x) => x.type === 'chest')", 8000).catch(() => {}); await sleep(500);

@@ -1,6 +1,6 @@
 'use strict';
 // The last foe of an area falls (js/lastblow.js): the world slows for a moment and is itself again, the words of the clear come after it, the
-// boon after them. Not with a foe that is not the last, nor in an area held to the end of its time, nor when it is turned off; with a guardian
+// boon after them. Not with a foe that is not the last, nor in an area held to the end of its time, nor when it is turned off; the last of an elite hunt too; with a guardian
 // it comes with the blow, not with the clear seconds later; never in a fight between players. With others about: tests/coop/lastblow_sync_test.js.
 //   node tests/lastblow_test.js         (SHOTS=<folder>: what is seen, at six moments of it)
 const path = require('path'), fs = require('fs');
@@ -40,10 +40,10 @@ const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 999
     const n0 = await p.eval("__L.area(3, 'exterminate')"); check(n0 === 2, `two foes stand before you (${n0})`);
     let r = sum(await p.eval("(async () => { G.ui.el.banner.classList.remove('show'); __L.kill(0); return __L.rec(900); })()"));
     check(r.min > 0.9 && r.clear < 0, `one of two falls: nothing of it (pace ${r.min.toFixed(2)})`);
-    r = sum(await p.eval("(async () => { G.ui.el.banner.classList.remove('show'); __L.kill(1); return __L.rec(4600); })()"));
+    r = sum(await p.eval("(async () => { G.ui.el.banner.classList.remove('show'); __L.kill(1); return __L.rec(3200); })()"));
     check(r.min < 0.2 && r.from < 250, `the last one falls: the world all but stops (pace ${r.min.toFixed(2)}, from ${Math.round(r.from)} ms)`);
-    check(r.to > 1500 && r.to < 2300 && r.end > 0.99, `and is itself again after about two seconds (slow until ${Math.round(r.to)} ms, then ${r.end})`);
-    check(r.words > 1500 && r.words < 2600, `the words of the clear come after it (${Math.round(r.words)} ms)`);
+    check(r.to < 1100 && r.end > 0.99, `and is itself again soon (slow until ${Math.round(r.to)} ms, then ${r.end})`);
+    check(r.words > 450 && r.words < 1300, `the words of the clear come after it (${Math.round(r.words)} ms)`);
     check(r.boon < 0 || r.boon - r.words > 500, `and the boon after the words (${Math.round(r.boon)} ms)`);
     check(await p.eval('G.LastBlow.n') === 1, 'once');
     await p.eval("G.ui.clearScreen && G.ui.clearScreen(); G.game.rewardPending = null; G.game.state = 'playing'; 1");
@@ -61,16 +61,21 @@ const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 999
     if (SHOTS) {
       await p.eval("G.ui.clearScreen && G.ui.clearScreen(); G.game.rewardPending = null; G.game.state = 'playing'; __L.area(9, 'exterminate')");
       await p.eval("(async () => { __L.kill(0); const e = __L.foes[1]; G.player.pitch = -0.04; await new Promise((r) => setTimeout(r, 500)); window.__ri = G.game.rewardIn; G.game.rewardIn = () => {}; G.LastBlow.hooks.at = 0; __L.kill(1); return 1; })()");
-      for (const t of [0.04, 0.12, 0.22, 0.5, 1.0, 1.6]) { await p.eval(`(async () => { G.LastBlow.hooks.at = ${t}; await new Promise((r) => setTimeout(r, 250)); return 1; })()`); await p.shot(path.join(SHOTS, `t${t}.png`)); }
+      for (const t of [0.04, 0.12, 0.22, 0.36, 0.55, 0.8]) { await p.eval(`(async () => { G.LastBlow.hooks.at = ${t}; await new Promise((r) => setTimeout(r, 250)); return 1; })()`); await p.shot(path.join(SHOTS, `t${t}.png`)); }
       await p.eval('G.LastBlow.hooks.at = null; 1'); await sleep(700); await p.shot(path.join(SHOTS, 'words.png')); await p.eval('G.game.rewardIn = window.__ri; 1');
     }
+    // the elite hunt: killed within a frame, as a shot does it (the area is cleared in that same frame)
+    await p.eval("G.ui.clearScreen && G.ui.clearScreen(); G.game.rewardPending = null; G.game.state = 'playing'; G.Run.field = () => 'hamlet'; G.game.enterArea(9, 'elite'); 1");
+    await p.until("G.game.stage === 'elite' && G.game.area === 9 && !G.game.transitioning && !!G.bosses.active", 90000); await sleep(1500);
+    r = sum(await p.eval("(async () => { G.ui.el.banner.classList.remove('show'); const C = G.combat, u = C.update; C.update = function () { C.update = u; for (const b of G.bosses.all().slice()) if (b && b.hu && !b.dead) { b.hp = 0; b.kill(); } return u.apply(this, arguments); }; return __L.rec(3200); })()"));
+    check(r.clear >= 0 && r.min < 0.2 && r.to < 1300 && r.end > 0.99, `the last of an elite hunt falls: the same (pace ${r.min.toFixed(2)}, until ${Math.round(r.to)} ms; cleared at ${Math.round(r.clear)} ms)`);
     // a guardian: with the blow
     await p.eval("G.ui.clearScreen && G.ui.clearScreen(); G.game.rewardPending = null; G.game.state = 'playing'; G.Run.field = __L.field; G.bosses.clear(); G.game.enterArea(7, 'boss'); 1");
     await p.until("!G.game.transitioning && G.game.stage === 'boss' && !!G.world.arenaCenter", 60000); await sleep(1500);
     await p.eval("(() => { const w = G.world, P = G.player; G.ui.clearScreen(); G.game.state = 'playing'; P.pos.set(w.arenaCenter.x, (w.roadFloorY ? 0 : P.pos.y) + 0.1, w.ledgeZ ? w.ledgeZ - 4 : w.arenaD - 6); P.vel.set(0, 0, 0); return 1; })()"); // (into the hall)
     await p.until('!!G.bosses.active', 60000); await sleep(1500);
     r = sum(await p.eval("(async () => { const n = G.LastBlow.n, b = G.bosses.active; if (b.engage) try { b.engage(); } catch (e) {} b.hp = 0; for (const q of G.bosses.list || []) q.hp = 0; for (const q of G.bosses.list && G.bosses.list.length ? G.bosses.list : [b]) if (!q.dead) q.kill(); const r = await __L.rec(9000); r[0][1] = G.LastBlow.n === n + 1 ? r[0][1] : -1; return r; })()"));
-    check(r.min >= 0 && r.min < 0.2 && r.from < 250 && r.to > 1500 && r.to < 2300, `a guardian falls: with the blow, once (pace ${r.min.toFixed(2)}, ${Math.round(r.from)} - ${Math.round(r.to)} ms; cleared at ${Math.round(r.clear)} ms)`);
+    check(r.min >= 0 && r.min < 0.2 && r.from < 250 && r.to < 1100, `a guardian falls: with the blow, once (pace ${r.min.toFixed(2)}, ${Math.round(r.from)} - ${Math.round(r.to)} ms; cleared at ${Math.round(r.clear)} ms)`);
     check(!p.errs.length, 'no errors ' + p.errs.slice(0, 3).join(' | ').slice(0, 300));
   } catch (e) { check(false, 'the test ran: ' + (e.stack || e)); }
   if (ch.close) await ch.close(); else if (ch.kill) await ch.kill(); srv.close();

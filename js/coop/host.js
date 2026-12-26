@@ -960,7 +960,9 @@
       // host's count not going on, nobody in it as the host has it - and a word of an altar done or of the end that it lost is said again)
       { const O = GM.objective, now = performance.now(); if (O && O.altars && now - (K._alSaid || 0) >= 1200) { K._alSaid = now; K._objKey = ''; sendObjective(); } }
       sendEnrage(dt);
-      if (GM.areaCleared && !K._cleared) { K._cleared = true; K.send({ t: 'clear', boss: GM.stage === 'boss' ? 1 : 0 }); }
+      // (the foes' word first: the fall that cleared it waits for its beat of 0.066 s, and a clear that overtook it swept the last foe away on the
+      // guests' pages - no body to search, no kill for the one who felled it, nothing of its fall)
+      if (GM.areaCleared && !K._cleared) { snapT = 0.066; K.sendEnemies(); K.sendBoss(); K._cleared = true; K.send({ t: 'clear', boss: GM.stage === 'boss' ? 1 : 0 }); }
       if (GM.bossEngaged && !K._engaged) { K._engaged = true; K.send({ t: 'engage' }); }
       owT -= dt; if (owT <= 0) { owT = 0.5; K.flushOwed(); }
     };

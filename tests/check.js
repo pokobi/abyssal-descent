@@ -277,7 +277,7 @@ const MAP = [
   [/^js\/(tome|classes|castanim|hand|midsave|areas)\.js$|^js\/game\.js$|^tests\/tome_test\.js$/, ['tome']], // (秘伝の書: falls on floor you can stand on, holds the gates until read, put back after a resume; the hands open it) // (秘伝: offered after the guardians, every perk does what it says)
   [/^js\/(weapons|combat|classes|player|rooms2|areas|data_weapons|data_buffs|midsave|inventory)\.js$|^js\/game\.js$|^tests\/trait_test\.js$/, ['trait']], // (an arm's own effect and a part's promise where the shot lands, bolts too; what a save keeps of them; a bank's and a bet's coins as shown)
   [/^js\/(game|util|enemies|combat|multiboss)\.js$|^tests\/fault_test\.js$/, ['fault']], // (a fault in one part of a frame stops that part only)
-  [/^js\/(lastblow|game|post|audio|bgm|bosses|enemies)\.js$|^tests\/lastblow_test\.js$/, ['lastblow']], // (the fall of an area's last foe: the pace, the words after it, a guardian's)
+  [/^js\/(lastblow|game|post|audio|bgm|bosses|enemies|hunt)\.js$|^tests\/lastblow_test\.js$/, ['lastblow']], // (the fall of an area's last foe: the pace, the words after it, a guardian's)
   [/^js\/(lastblow|game|enemies)\.js$|^js\/coop\/(host|client|fxsync)\.js$|^tests\/coop\/lastblow_sync_test\.js$/, ['coop_lastblow']], // (the same on every screen, whoever felled it)
   [/^js\/(mythic_stage|weapons|melee|game|codex|inventory|invui|warmup)\.js$|^tests\/mythic_stage_test\.js$/, ['mythic_stage']], // (the mythic arms' presentation: their light where they lie, the pickup, the hand, the shot, the death, the draw)
   [/^js\/(weapons|audio|ui|data_weapons)\.js$|^tests\/lowammo_test\.js$/, ['lowammo']], // (the magazine running out, heard in the shot: W.lowK, A.thin, from the counter's red on)

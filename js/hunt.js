@@ -839,6 +839,8 @@
   // (its coins on every screen: each falls on all of them, coop/client.js)
   BS.Boss.prototype.kill = function () {
     const r = kl0.apply(this, arguments);
+    // (where it fell, told at once: with the last of them the area is cleared in this same frame, lastblow.js)
+    if (this.hu && this.dead && G.LastBlow) G.LastBlow.fell({ pos: this.pos.clone().setY(this.hu.fy || 0) });
     if (this.hu && !this._paid) { this._paid = true; if (G.game.stage === 'elite') G.combat.coins(Math.round(H.payOf(G.game.area)), this.pos.clone().setY((this.hu.fy || 0) + 1.2)); }
     if (this.hu && auth()) H.felled(this);
     return r;

@@ -15,10 +15,10 @@
   A.lastBlow = function () {
     if (!ctx || !muffle) return;
     const t = ctx.currentTime, f = Math.min(ctx.sampleRate / 2, uw ? 620 : frost ? 900 : 22000);
-    blowEnd = performance.now() + 2700;
+    blowEnd = performance.now() + 1500;
     for (const m of [muffle, gunMuf]) if (m) {
       const p = m.frequency; p.cancelScheduledValues(t); p.setValueAtTime(Math.min(f, Math.max(60, p.value)), t);
-      p.exponentialRampToValueAtTime(Math.min(f, 380), t + 0.06); p.setValueAtTime(Math.min(f, 380), t + 1.6); p.exponentialRampToValueAtTime(f, t + 2.3);
+      p.exponentialRampToValueAtTime(Math.min(f, 380), t + 0.06); p.setValueAtTime(Math.min(f, 380), t + 0.45); p.exponentialRampToValueAtTime(f, t + 1.15);
     }
     if (G.bgm && G.bgm.hood) G.bgm.hood();
     A.blowSwell();
@@ -2760,11 +2760,10 @@
       if (k >= 0.8) A.bell();
     },
     // the last foe's fall: a blow far down that sinks and hums, then air drawn in as the world comes back
-    // (the hum holds on under the standing world)
     lastBlow() {
-      fxPlay('lastBlow', 1, 2.7, (L, R, sr, at) => {
-        lowIn(L, R, 0, 96, 31, 0.32, 1, sr); ringIn(L, R, at(0.01), [[61, 0.6, 1.7], [92, 0.3, 1.3], [138, 0.12, 0.7]], 0.7, 0, 0, sr);
-        slideIn(L, R, 0, 700, 110, 0.5, 0.5, 0, sr); slideIn(L, R, at(1.55), 180, 2400, 0.7, 0.3, 0, sr);
+      fxPlay('lastBlow', 1, 1.5, (L, R, sr, at) => {
+        lowIn(L, R, 0, 96, 31, 0.2, 1, sr); ringIn(L, R, at(0.01), [[61, 0.6, 0.55], [92, 0.32, 0.45], [138, 0.14, 0.3]], 0.7, 0, 0, sr);
+        slideIn(L, R, 0, 700, 110, 0.5, 0.5, 0, sr); slideIn(L, R, at(0.42), 180, 2400, 0.55, 0.3, 0, sr);
       }, BV.lastBlow, null, 0.6, undefined, 6000);
     },
     timeOut(k) { fxPlay('timeOut2', 2, 0.7, (L, R, sr, at) => { lowIn(L, R, 0, 50, 75, 0.15, 0.7, sr); slideIn(L, R, 0, 300, 1100, 0.5, 0.35, 0, sr); lowIn(L, R, at(0.45), 85, 48, 0.07, 1, sr); knockIn(L, R, at(0.45), vr(260, 0.05), 0.7, 0, sr); ringIn(L, R, at(0.45), [[600, 0.3, 0.12], [1380, 0.2, 0.08]], 0.4, 0.1, 0, sr); }, BV.timeOut * (0.5 + 0.4 * k), null, 0.6, undefined, 4000); },
@@ -3601,12 +3600,12 @@
     if (k >= 0.8) { A.bell(); tn({ t: t + 0.05, f0: 90, f1: 28, d: 1.0, g: 0.5, to: out, type: 'triangle' }); }
   };
   A.blowSwell = function () {
-    if (!ctx || !voice(2.6)) return;
+    if (!ctx || !voice(1.4)) return;
     if (NEW()) { SN.lastBlow(); return; }
     const t = ctx.currentTime, out = dest(null, 0.6); out.gain.value = 0.85;
-    tn({ t, f0: 110, f1: 32, d: 1.9, g: 0.6, to: out, type: 'sine' });
+    tn({ t, f0: 110, f1: 32, d: 0.9, g: 0.6, to: out, type: 'sine' });
     nz({ t, buf: 'pink', f: [['lowpass', 900, 0.8, 120, 0.5]], g: 0.4, a: 0.01, d: 0.5, to: out });
-    nz({ t: t + 1.6, buf: 'pink', f: [['bandpass', 200, 1.6, 2600, 0.5]], g: 0.2, a: 0.25, d: 0.55, to: out });
+    nz({ t: t + 0.42, buf: 'pink', f: [['bandpass', 200, 1.6, 2600, 0.5]], g: 0.2, a: 0.25, d: 0.55, to: out });
   };
   A.timeOut = function (k) {
     if (!ctx || !voice(0.9)) return;

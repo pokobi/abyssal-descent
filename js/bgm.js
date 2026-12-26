@@ -238,7 +238,7 @@
     if (!ctx || !lp) return;
     const now = ctx.currentTime, to = mood === 'menu' ? 1500 : 20000, p = lp.frequency;
     p.cancelScheduledValues(now); p.setValueAtTime(Math.min(to, Math.max(60, p.value)), now);
-    p.exponentialRampToValueAtTime(320, now + 0.06); p.setValueAtTime(320, now + 1.6); p.exponentialRampToValueAtTime(to, now + 2.35);
+    p.exponentialRampToValueAtTime(320, now + 0.06); p.setValueAtTime(320, now + 0.45); p.exponentialRampToValueAtTime(to, now + 1.2);
   };
   B.duck = function (depth, hold) {
     if (!ctx || !duck || !depth) return;

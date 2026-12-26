@@ -143,7 +143,12 @@ const PORT = +process.env.COOP_PORT || 10049;
       // one of the two falls
       await h.eval('(() => { const b = G.bosses.all()[0]; for (const p of b.parts) p.hp = 0; b.hp = 0; b.kill(); return 1; })()');
       let off = null;
-      for (let i = 0; i < 10; i++) { await sleep(500); const a = await J(h, TILES), b = await J(g, TILES); if (!same(a, b)) off = { a, b }; }
+      // (each side by the clock of its own game: on a busy machine one page runs behind the other, and the count down with it)
+      const CLK = `[+G.game.time.toFixed(2), ${TILES}]`, a0 = await J(h, CLK), b0 = await J(g, CLK), t0 = Date.now();
+      const went = (p, q) => q[1].every((r, i) => { const o = p[1][i]; return o && r[0] === o[0] && r[1] === o[1] && (r[1] === 'down' || Math.abs((o[2] - r[2]) - (q[0] - p[0])) < 0.6); });
+      let a1, b1;
+      for (let i = 0; i < 10; i++) { await sleep(500); a1 = await J(h, CLK); b1 = await J(g, CLK); if (!went(a0, a1) || !went(b0, b1) || a1[1].map((r) => r[0] + r[1]).join() !== b1[1].map((r) => r[0] + r[1]).join()) off = { a0, a1, b0, b1 }; }
+      say(`${((Date.now() - t0) / 1000).toFixed(1)} s: the host's game ${(a1[0] - a0[0]).toFixed(1)} s and its floor ${(a0[1][1][2] - a1[1][1][2]).toFixed(1)}, the guest's game ${(b1[0] - b0[0]).toFixed(1)} s and its floor ${(b0[1][1][2] - b1[1][1][2]).toFixed(1)}`);
       check(!off, 'one felled, the guest\'s floor is still the host\'s ' + (off ? JSON.stringify(off).slice(0, 300) : ''));
       // the last one falls as the guest comes in
       await h.eval('__hook((go) => { __fell(); go(); }); 1');

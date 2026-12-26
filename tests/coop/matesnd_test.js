@@ -129,7 +129,7 @@ const PORT = +process.env.COOP_PORT || 10037;
     // ---------------- a take, played in place of the parts, is placed too
     const tk = await J(h, `await (async () => { const A = G.sfx, L = A.listener, y0 = G.player.yaw, P = (x) => new THREE.Vector3(L.x + x, L.y, L.z); if (!A.from) return null; A._crowd = true;
       const one = (x) => { __R.length = 0; A.from(P(x), {}, () => A.chain(0.5, 0.8)); return __R[__R.length - 1]; };
-      const live = one(5); for (let i = 0; i < 60 && !A.takeStat.made; i++) { await new Promise((r) => setTimeout(r, 100)); if (i % 10 === 9) one(5); }
+      const live = one(5), p0 = A.takeStat.played; for (let i = 0; i < 100 && A.takeStat.played === p0; i++) { await new Promise((r) => setTimeout(r, 100)); if (i % 5 === 4) one(5); }
       const n0 = A.takeStat.played, r = one(5), l = one(-5), f = one(30), n1 = A.takeStat.played; A._crowd = false; return { live, r, l, f, n: n1 - n0 }; })()`);
     check(!!tk && tk.n === 3 && tk.r.pan > 0.3 && tk.l.pan < -0.3 && Math.abs(tk.r.lv - falloff(5)) < 0.05 && Math.abs(tk.f.lv - falloff(30)) < 0.05, `a sound with a take of it: played from the take, from its place (${tk && JSON.stringify({ n: tk.n, pan: [tk.r.pan, tk.l.pan], lv: [tk.r.lv, tk.f.lv] })})`);
 

@@ -84,7 +84,7 @@
     return true;
   }
   const paint = (R) => { S.rt.viewport.set(0, 0, S.w, S.h); R.setRenderTarget(S.rt); R.clear(); R.render(S.sc, S.cam); };
-  // now: drawn and waited for (the first picture of a class)
+  // now: drawn and waited for (where a picture cannot be fetched later: WebGL 1)
   function draw(now) {
     const R = live(); if (!R || !S.rt || !S.fig) return;
     if (now || !R.capabilities.isWebGL2) { stopRead(); lend((r) => { paint(r); r.readRenderTargetPixels(S.rt, 0, 0, S.w, S.h, S.bytes); }); S.ctx.putImageData(S.img, 0, 0); S.cv.classList.add('on'); return; }
@@ -107,9 +107,11 @@
     if (G.BodyIdle) { G.BodyIdle.undo(F.J); G.BodyIdle.apply(F.J, F.st, dt); }
     if (F.J.orbs) { const a = S.cls.atts; G.avatar.orbTick(F.J, dt, a && a.core ? G.ATT_BY_ID[a.core].mods.el : null); }
   }
+  const making = () => { const R = live(); return !!R && performance.now() - S.hold < 10000 && (R.info.programs || []).some((p) => p && p.isReady && !p.isReady()); };
   function loop(t) {
     if (!S.cv || !S.cv.isConnected) { S.raf = 0; drop(); return; }
     S.raf = requestAnimationFrame(loop);
+    if (S.hold) { if (making()) { S.cv.classList.remove('on'); return; } S.hold = 0; }
     // (some thirty pictures a second standing; every frame while it is turned)
     if (!S.drag && t - S.last < 26) { if (S.rd && S.rd.fence && live()) take(); return; }
     const dt = Math.min(0.1, Math.max(0, (t - (S.last || t)) / 1000)); S.last = t; S.at += dt;
@@ -122,7 +124,10 @@
     S.fig = CL.figure(Object.assign({}, c, NC.kit ? NC.kit(c) : null)); S.cls = c; S.yaw = 0; S.at = 0; S.sc.add(S.fig.root);
     S.fig.root.traverse((o) => { if (o.isMesh) { o.castShadow = !(o.material && o.material.transparent); o.receiveShadow = true; } });
     if (G.BodyIdle) G.BodyIdle.settle(S.fig.J, c.id);
-    pose(0, 1 / 60); draw(true); S.last = performance.now();
+    // (not waited for: the page stood still until the drivers had made its shaders - 0.7 s, opened before the warm-up came to it - and the GPU
+    // had drawn it. The class before it stays in the picture for the frame or two it takes)
+    pose(0, 1 / 60); S.last = 0; S.hold = performance.now();
+    lend((r) => { r.setRenderTarget(S.rt); r.compile(S.sc, S.cam); });
     if (!S.raf) S.raf = requestAnimationFrame(loop);
     return true;
   };

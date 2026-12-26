@@ -130,7 +130,7 @@ const T = {
   coop_dmgstat: ['tests/coop/dmgstat_test.js'], coop_downback: ['tests/coop/downback_test.js'], coop_drop: ['tests/coop/drop_test.js'], coop_marks: ['tests/coop/marks_test.js'],
   coop_mobile_down: ['tests/coop/mobile_down_test.js'], coop_rejoin: ['tests/coop/rejoin_test.js'], coop_joinlast: ['tests/coop/joinlast_test.js'], coop_chestback: ['tests/coop/chestback_test.js'], coop_robust: ['tests/coop/robust_test.js'], coop_scale: ['tests/coop/scale_test.js'],
   coop_solojoin: ['tests/coop/solojoin_test.js'], coop_sync_def: ['tests/coop/sync_def_test.js'], coop_trio: ['tests/coop/trio_test.js'], coop_duel_trio: ['tests/coop/duel_trio_test.js'],
-  coopread2: ['tests/coop/coopread2_test.js'], coop_matesnd: ['tests/coop/matesnd_test.js'],
+  coopread2: ['tests/coop/coopread2_test.js'], coop_matesnd: ['tests/coop/matesnd_test.js'], groundhold: ['tests/coop/groundhold_test.js'],
   run_solo: ['tests/run_solo_test.js', 'easy,extra1@20'], unstuck: ['tests/unstuck_check.js'], carry: ['tests/carry_check.js'], bossbars: ['tests/bossbars_check.js'], runbot: ['tests/coop/runbot_check.js'], coop_unstuck: ['tests/coop/unstuck_test.js'], noway: ['tests/coop/noway_test.js'], liftlink: ['tests/coop/liftlink_test.js'],
   // (long ones, of a whole run: only with --all or when they are changed themselves)
   runcut: ['tests/coop/runcut_test.js'],
@@ -319,6 +319,7 @@ const MAP = [
   [/^js\/(levelgen|fieldgen|fieldgen_t\d|field_\w+|terrain|strata|props|world|fields|gimmick\w*|graves|rooms2|rooms3)\.js$|^tests\/door_test\.js$/, ['door']], // (nothing of an area's dressing stands in a gate, a door or a way you must go: every exit, the guardian's door, the chests and wares reached from the way in)
   [/^js\/gimmick\w*\.js$/, ['solo_smoke', 'field']],
   [/^js\/weather\.js$/, ['solo_smoke']],
+  [/^js\/(inventory|itemphys)\.js$|^js\/coop\/sync\.js$|^tests\/coop\/groundhold_test\.js$/, ['groundhold']], // (a thing two reach for, the host's word late: one has it)
   [/^js\/(audio|melee|weapons)\.js$|^js\/coop\/(core|fxsync|vsbot)\.js$|^tests\/coop\/matesnd_test\.js$/, ['coop_matesnd']], // (a friend's gun, blade and flamethrower heard from where they stand, as many as were made; one's own as ever)
   [/^js\/(audio|bgm)\.js$|^tests\/soundlive_test\.js$/, ['soundlive']], // (the sound that must not stay gone: what mends itself, and a short hold-up of the PC that turns nothing away)
   [/^js\/(water|textures|audio|fieldgen_t1|fieldgen_t3|gimmick_b)\.js$/, ['water']], // (the water: ripples, splashes, falls, the stream, their sounds)

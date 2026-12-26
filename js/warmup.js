@@ -700,8 +700,10 @@
     const own = CL && CL.last ? CL.last() : '', cls = A && A.buildFigure && CL && CL.LIST ? CL.LIST.slice().sort((a, b) => (b.id === own) - (a.id === own)) : [];
     for (const c of cls) { list.push({ k: 'head ' + c.id, ms: 110, run: () => A.faceAhead(c.id) }); list.push({ k: 'clothes ' + c.id, ms: 110, run: () => A.dress(A.buildFigure().J, c.id) }); }
     const worn = G.ArmorLook && G.ArmorLook.pieces ? G.ArmorLook.pieces() : [];
+    // (the class screen before the armour: it is opened in the hall, the armour is met in the areas. All of them told alike, and not counted in
+    // how fast the machine is: the last, let through before the figures, made what was left of them in one go, 1.4 s)
+    if (CL && CL.warmView) { for (const c of cls) list.push({ k: 'figure ' + c.id, ms: 60, of: [], own: true, run: () => CL.warmFigure(c) }); list.push({ k: 'class screen', ms: 60, of: [], own: true, run: () => { CL.warmView(); } }); }
     list.push(...worn.filter((j) => j.k.startsWith('armour ')));
-    if (CL && CL.warmView) { for (const c of cls) list.push({ k: 'figure ' + c.id, ms: 50, of: [], run: () => CL.warmFigure(c) }); list.push({ k: 'class screen', ms: 40, of: [], run: () => { CL.warmView(); } }); }
     for (const d of G.ENEMIES || []) {
       // (a foe of its own kind is asked for by id: its samples join those every area's late kit parks, for the shaders only it has)
       // (its variants wear stuffs of the same kinds and the marks every common variant has: no shader more, so nothing more to make)
@@ -720,7 +722,7 @@
   function run(j) {
     const i = list.indexOf(j); if (i < 0) return; list.splice(i, 1);
     const t = now(); try { j.run(); } catch (e) { console.warn('warm later: ' + j.k, e); }
-    const ms = now() - t; LT.log.push([j.k, Math.round(ms), Math.round(t)]); if (j.ms >= 20) speed += (Math.max(0.2, Math.min(5, ms / j.ms)) - speed) * 0.3;
+    const ms = now() - t; LT.log.push([j.k, Math.round(ms), Math.round(t)]); if (j.ms >= 20 && !j.own) speed += (Math.max(0.2, Math.min(5, ms / j.ms)) - speed) * 0.3;
   }
   LT.log = []; // (what was made, how long each took and when: the tests)
   LT.left = () => all().map((j) => j.k);
@@ -770,13 +772,16 @@
       if (at.some((v, i) => Math.abs(v - was[i]) > 0.002) || I.mouse.some(Boolean) || Object.values(I.keys).some(Boolean)) still = t;
       was = at; free = t - still > 1500;
     }
-    const most = !hall ? 100 : free ? 60 : 9, j = soonest().find((x) => x.ms * speed < most); // (a longer one waits for the black)
+    // (a screen open in the hall is looked at and gone through: only what takes next to nothing meanwhile)
+    const busy = hall && GM.state !== 'playing', most = !hall ? 100 : free && !busy ? 60 : 9, j = soonest().find((x) => x.ms * speed < most); // (a longer one waits for the black)
     if (j) { run(j); next = now() + Math.max(90, (now() - t) * (hall ? 3 : 2)); return; }
     next = t + 250;
-    // (and their own shaders, asked for as the hall's fields' are: not drawn, the drivers at it on threads of their own)
-    if (free && fresh.length && !asking && W._enemies) {
-      asking = true; const g = new THREE.Group(); g.position.set(0, -800, 0); for (const o of fresh) g.add(o); G.scene.add(g);
-      let p = null; try { p = W.worldAsync(4000, { noDraw: true, every: 60 }); } catch (e) { if (W.log) console.warn('warm later', e); } finally { G.scene.remove(g); for (const o of fresh) W._enemies.add(o); fresh = []; }
+    // (and their own shaders, asked for as the hall's fields' are: not drawn, the drivers at it on threads of their own. One body at a time
+    // and never under a screen: asked for all at once they held the picture 2.6 s, right as the screen came up. In the hall one of them is
+    // 1.7 s: only with nothing done there for a good while. What is not made here comes behind the black, with the area's kit)
+    if (free && !busy && (!hall || t - still > 6000) && fresh.length && !asking && W._enemies) {
+      asking = true; const g = new THREE.Group(), one = fresh.shift(); g.position.set(0, -800, 0); g.add(one); G.scene.add(g);
+      let p = null; try { p = W.worldAsync(4000, { noDraw: true, every: 60 }); } catch (e) { if (W.log) console.warn('warm later', e); } finally { G.scene.remove(g); W._enemies.add(one); }
       Promise.resolve(p).catch(() => {}).then(() => { W.keep(); asking = false; });
     }
   };

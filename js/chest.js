@@ -1,7 +1,7 @@
 'use strict';
 // What a chest holds beside what it always did, and the taking of it.
-//  - a weapon, worn (20 to 50% of its wear left: durability.js): in one plain chest of ten, in three fine ones of ten, in every ornate one.
-//    One a stretch of seven areas out of the plain and the fine; an ornate one's own does not count. Never a mythic one, and none in a
+//  - a weapon, all but worn out (three in ten broken, the others with 1 to 30% of its wear left: durability.js): in twelve plain chests of
+//    a hundred, in thirty-five fine ones, in every ornate one. Two a stretch of seven areas out of the plain and the fine; an ornate one's own does not count. Never a mythic one, and none in a
 //    guardian's reliquary. It lies on top of the chest's other things, drawn by a seed of its own: those are what they would be without it.
 //  - which kind: the one that has done the more damage in the run so far, a gun or a blade, three times in four (as things stood when the
 //    area was entered: a lantern's second go finds the same chest again). Nothing done yet: even.
@@ -11,9 +11,11 @@
   const IV = G.Inv, U = G.U;
   const CH = (G.Chest = {
     COIN: [1.4, 3, 8, 7],   // the coins of one, by its kind: old, fine, ornate, a guardian's
-    ARM: [0.1, 0.3, 1],     // a weapon in it
+    ARM: [0.12, 0.35, 1],   // a weapon in it
+    ARM_MAX: 2,             // of them a stretch, out of the plain and the fine
     ARM_FLOOR: [0, 1, 2],   // its rarity at least
-    ARM_DUR: [0.2, 0.5],    // what is left of its wear
+    ARM_DUR: [0.01, 0.3],   // what is left of its wear
+    ARM_DEAD: 0.3,          // the share of them that are broken: nothing left of it
     SAME: 0.75,             // of the kind most used
   });
   const run = () => (G.game && G.game.run) || {};
@@ -28,7 +30,7 @@
   CH.enter = function (n) { const r = run(); if (!r.armK || r.armK[0] !== n) r.armK = [n, kindNow()]; };
   CH.kind = () => { const k = run().armK; return k && k[0] === G.game.area ? k[1] : ''; };
   // how many a stretch out of plain and fine chests (a shared game: one for each player, as the chests are - coop/sync.js)
-  CH.cap = () => 1;
+  CH.cap = () => CH.ARM_MAX;
   const stretch = () => { const r = run(), s = Math.floor((Math.max(1, G.game.area) - 1) / G.Run.CYCLE); if (!r.arms || r.arms[0] !== s) r.arms = [s, 0]; return r.arms; };
   CH.arm = function (c, tier, kind) {
     const p = CH.ARM[tier]; if (!p || !(G.game.area > 0)) return null;
@@ -37,7 +39,7 @@
     if (!own) st[1]++;
     const P = G.player, other = kind === 'gun' ? 'melee' : 'gun', k = kind ? (y < CH.SAME ? kind : other) : y < 0.5 ? 'gun' : 'melee';
     const it = IV.rollArm(k, (P.stats.luck || 0) + (P.stats.chestBonus || 0), CH.ARM_FLOOR[tier]);
-    G.Dur.set(it, CH.ARM_DUR[0] + (CH.ARM_DUR[1] - CH.ARM_DUR[0]) * z);
+    G.Dur.set(it, z < CH.ARM_DEAD ? 0 : CH.ARM_DUR[0] + (CH.ARM_DUR[1] - CH.ARM_DUR[0]) * (z - CH.ARM_DEAD) / (1 - CH.ARM_DEAD));
     // (a chest as big as it takes: a row more where the others leave no room for it)
     for (let i = 0; i < 6 && IV.put(c, it) > 0; i++) c.rows++;
     return it;

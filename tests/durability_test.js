@@ -145,7 +145,7 @@ const PORT = +process.env.COOP_PORT || 9871, OUT = process.env.OUT || '';
       const it = window.__it = { type: 'chest', tier: 2, icon: '💎', pos: P.pos.clone(), opened: true, openAnim: 1 }; it.pos.z -= 2; G.Chest.enter(G.game.area); it.cont = G.Chest.fill(it); const arm = it.cont.items.find((o) => IV.isArm(o)); window.__arm = arm; G.game.spillChest(it);
       return { inv: G.InvUI.isOpen(), mine: G.Chest.open() === it, n: it.cont.items.length, k: arm ? G.weapons.durOf(arm) : -1, first: G.RARITY[IV.def(it.cont.items[0]).rarity].tier };`);
     await p.frames(3); await shot('chest');
-    check(r.inv && r.mine && r.k >= 0.2 && r.k <= 0.5 && r.first >= 3, `an ornate chest: its screen, a worn weapon in it, an epic or better on top (${JSON.stringify(r)})`);
+    check(r.inv && r.mine && r.k >= 0 && r.k <= 0.3 && r.first >= 3, `an ornate chest: its screen, a worn weapon in it, an epic or better on top (${JSON.stringify(r)})`);
     await p.eval("window.dispatchEvent(new KeyboardEvent('keydown', { code: G.BIND.interact[0], bubbles: true, cancelable: true })); 1"); await p.frames(3);
     const c = await J('const P = G.player, all = P.bag.items.concat(P.weapons, P.melee); return { inv: G.InvUI.isOpen(), left: __it.cont.items.length, bag: P.bag.items.length, dur: P.bag.items.filter((o) => G.Inv.isArm(o)).map((o) => +G.weapons.durOf(o).toFixed(3)) };');
     check(!c.inv && c.left === 0 && c.bag > 0, `the same key again: all of it taken, the screen shut (${JSON.stringify(c)})`);

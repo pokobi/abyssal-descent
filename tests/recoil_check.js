@@ -1,7 +1,7 @@
 'use strict';
 // The recoil of the guns (player.js addRecoil / updateRecoil, weapons.js W.RECOIL / recoilShot), checked without a browser (some seconds):
 // the page's own scripts in a bare node vm, each kind of gun fired for real.
-//   1 a string of fire is one smooth pull: no frame jumps, and the view does not drop back between the rounds
+//   1 each round of a string is felt as a push on the view (never one even pull), and none of them makes the view skip
 //   2 a long string climbs, then levels off and goes side to side: not one straight line to the end of the magazine
 //   3 the firing over, the view is back where it was aimed; what was pulled down by hand meanwhile does not come back
 //   4 the same at 30, 60, 144 and 240 frames a second
@@ -65,7 +65,7 @@ if (process.argv.includes('-t')) {
   }
 }
 const AUTO = ['smg', 'rifle', 'lmg', 'minigun', 'nail'], ALL = Object.keys(W.RECOIL).filter(first);
-{ const bad = []; for (const a of AUTO.concat('tesla')) { const id = first(a).id, r = fire(id, 10, { fps: 120 }), d = r.all.map((x, i) => x - (i ? r.all[i - 1] : 0)), m = d.reduce((q, x) => q + x, 0) / d.length, top = Math.max(...d) / m, back = d.filter((x) => x < -0.01).length; if (top > 2.2 || back) bad.push(`${a} ${top.toFixed(1)}x, ${back} back`); } check(!bad.length, 'a string of fire is one smooth pull: no frame of it over twice as fast as the rest, none back down' + (bad.length ? ': ' + bad.join(', ') : '')); }
+{ const bad = []; for (const a of ['smg', 'rifle', 'lmg']) { const id = first(a).id, q = [0, 0, 0]; for (let k = 0; k < 8; k++) { const r = fire(id, 10, { fps: 120 }), d = r.all.map((x, i) => x - (i ? r.all[i - 1] : 0)), m = r.low[8] / 9; q[0] += Math.max(...d) / 8; q[1] += Math.max(...d) / (d.reduce((t, x) => t + x, 0) / d.length) / 8; q[2] += r.at.slice(1, 8).reduce((t, x, i) => t + x - r.low[i + 1], 0) / 7 / m / 8; } if (q[0] > 0.5 || q[1] < 1.9 || q[1] > 4 || q[2] < 0.02 || q[2] > 0.3) bad.push(`${a} ${q[0].toFixed(2)} deg, ${q[1].toFixed(1)}x, back ${Math.round(q[2] * 100)}%`); } check(!bad.length, 'each round of a string is felt as a push, and none makes the view skip' + (bad.length ? ': ' + bad.join('; ') : '')); }
 { const r = fire('g_breacher', 1, { fps: 120 }), d = r.all.map((x, i) => x - (i ? r.all[i - 1] : 0)); check(Math.max(...d) < r.peak * 0.3, `a single heavy shot heaves, it does not skip (${Math.max(...d).toFixed(2)} deg in its fastest frame, ${r.peak.toFixed(1)} in all)`); }
 { const bad = []; for (const a of AUTO) { const n = fire(first(a).id, 1).s.mag, q = Math.min(n, a === 'minigun' ? 60 : 30), h = Math.floor(q / 2), up = mean(12, () => { const l = fire(first(a).id, q).low; return (l[q - 1] - l[h]) / Math.max(0.01, l[h]); }); if (!(up < 0.45)) bad.push(a + ' ' + up.toFixed(2)); } check(!bad.length, 'the second half of a long string climbs far less than the first' + (bad.length ? ': ' + bad.join(', ') : '')); }
 { const sd = mean(12, () => { const x = fire('a_ranger', 30).side, a = x.slice(0, 8), b = x.slice(10); return (Math.max(...b) - Math.min(...b)) / Math.max(0.3, Math.max(...a) - Math.min(...a)); }); check(sd > 1.4, `and goes side to side instead (${sd.toFixed(1)}x as wide as over the first shots)`); }

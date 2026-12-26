@@ -1331,31 +1331,31 @@
   // (built anew 2026-12-27, on request: the view used to be moved up shot by shot, in one straight line to the end of the magazine, and
   // half of it stayed. Now it is a pull on top of the aim: player.js addRecoil)
   // The climb: v per shot, first: the first shot of a string (x). Around shot `top` it levels off (over tw shots) to lo of that. The view
-  // goes there smoothly, at w (1/s); w: 0, by the gun's rate of fire, so that one shot runs into the next.
+  // is pushed there at w (1/s: there at 2.4 / w s, settled by twice that); w: 0, by the gun's rate of fire, settled as the next shot goes.
   // The side: hb per shot, turning over a string at hw (radians a shot), sg times as much more once the climb has levelled off: the gun's
   // own path, the same each time (which side it starts to is the gun's own); hr: the wander either way on top of it.
   // The return, all of it: at retK (1/s, critically damped), delay s after the last shot.
   // The gun in the hands: vk its visible kick, vt the pace of it (s)
   const RP = (o) => Object.assign({ v: 1, first: 1, top: 99, tw: 1.6, lo: 1, hb: 0.1, hw: 0.3, sg: 0, hr: 0.2, w: 0, retK: 9, delay: 0.05, vk: 0.5, vt: 0.025 }, o);
   W.RECOIL = {
-    pistol: RP({ v: 3.8, first: 1.1, top: 7, lo: 0.5, hb: 0.08, hw: 0.5, sg: 1, hr: 0.26, w: 45, retK: 17, delay: 0.03, vk: 0.6, vt: 0.018 }),   // sharp, and straight back down
-    revolver: RP({ v: 8.4, hb: 0.3, hw: 0.4, hr: 0.55, w: 36, retK: 10, delay: 0.04, vk: 1.15, vt: 0.03 }),   // one big heave
+    pistol: RP({ v: 2.54, first: 1.1, top: 7, lo: 0.5, hb: 0.08, hw: 0.5, sg: 1, hr: 0.26, w: 62, retK: 17, delay: 0.03, vk: 0.6, vt: 0.018 }),   // sharp, and straight back down
+    revolver: RP({ v: 5.7, hb: 0.3, hw: 0.4, hr: 0.55, w: 48, retK: 10, delay: 0.04, vk: 1.15, vt: 0.03 }),   // one big heave
     smg: RP({ v: 1.36, top: 11, tw: 2, lo: 0.14, hb: 0.17, hw: 0.42, sg: 2.2, hr: 0.3, retK: 11, delay: 0.08, vk: 0.38, vt: 0.015 }),   // small, quick, side to side
     rifle: RP({ v: 1.92, top: 8.5, lo: 0.13, hb: 0.26, hw: 0.3, sg: 2.4, hr: 0.24, retK: 9.5, delay: 0.1, vk: 0.48, vt: 0.022 }),   // straight up over the first shots, then side to side
     burst: RP({ v: 2.2, top: 8, lo: 0.3, hb: 0.2, hw: 0.4, sg: 1.5, hr: 0.22, retK: 10, delay: 0.07, vk: 0.48, vt: 0.02 }),
-    dmr: RP({ v: 3.6, top: 7, lo: 0.5, hb: 0.15, hw: 0.4, sg: 1, hr: 0.3, w: 42, retK: 13, delay: 0.04, vk: 0.8, vt: 0.03 }),
-    sniper: RP({ v: 9.1, hb: 0.36, hr: 0.7, w: 30, retK: 6.5, delay: 0.05, vk: 1.4, vt: 0.05 }),   // one big kick, slow to come back
-    shotgun: RP({ v: 9.4, hb: 0.32, hr: 0.8, w: 32, retK: 7.5, delay: 0.04, vk: 1.4, vt: 0.045 }),
-    autoshotgun: RP({ v: 6.4, first: 1.1, top: 4, tw: 1, lo: 0.3, hb: 0.5, hw: 0.5, sg: 1, hr: 0.8, w: 26, retK: 7, delay: 0.17, vk: 0.9, vt: 0.035 }),
-    lmg: RP({ v: 2.2, first: 1.3, top: 9, tw: 2, lo: 0.05, hb: 0.24, hw: 0.18, sg: 1.8, hr: 0.26, retK: 7.5, delay: 0.12, vk: 0.55, vt: 0.03 }),   // heavy: bucks at first, settles
+    dmr: RP({ v: 2.4, top: 7, lo: 0.5, hb: 0.15, hw: 0.4, sg: 1, hr: 0.3, w: 56, retK: 13, delay: 0.04, vk: 0.8, vt: 0.03 }),
+    sniper: RP({ v: 6.5, hb: 0.36, hr: 0.7, w: 40, retK: 6.5, delay: 0.05, vk: 1.4, vt: 0.05 }),   // one big kick, slow to come back
+    shotgun: RP({ v: 6.59, hb: 0.32, hr: 0.8, w: 42, retK: 7.5, delay: 0.04, vk: 1.4, vt: 0.045 }),
+    autoshotgun: RP({ v: 6.4, first: 1.1, top: 4, tw: 1, lo: 0.3, hb: 0.5, hw: 0.5, sg: 1, hr: 0.8, w: 40, retK: 7, delay: 0.17, vk: 0.9, vt: 0.035 }),
+    lmg: RP({ v: 2.25, first: 1.1, top: 9, tw: 2, lo: 0.05, hb: 0.24, hw: 0.18, sg: 1.8, hr: 0.26, retK: 7.5, delay: 0.12, vk: 0.55, vt: 0.03 }),   // heavy: bucks at first, settles
     minigun: RP({ v: 0.86, first: 1.5, top: 18, tw: 4, lo: 0.05, hb: 0.1, hw: 0.09, sg: 1.8, hr: 0.12, retK: 6.5, delay: 0.12, vk: 0.2, vt: 0.035 }),
-    crossbow: RP({ v: 3.5, hb: 0.1, hr: 0.26, w: 34, retK: 8, delay: 0.04, vk: 0.7, vt: 0.04 }),
-    rocket: RP({ v: 9.6, hb: 0.28, hr: 0.7, w: 26, retK: 5.5, delay: 0.06, vk: 1.4, vt: 0.06 }),
-    gl: RP({ v: 5.8, hb: 0.18, hr: 0.5, w: 32, retK: 7, delay: 0.05, vk: 1.0, vt: 0.045 }),
+    crossbow: RP({ v: 2.45, hb: 0.1, hr: 0.26, w: 44, retK: 8, delay: 0.04, vk: 0.7, vt: 0.04 }),
+    rocket: RP({ v: 6.85, hb: 0.28, hr: 0.7, w: 34, retK: 5.5, delay: 0.06, vk: 1.4, vt: 0.06 }),
+    gl: RP({ v: 4.09, hb: 0.18, hr: 0.5, w: 42, retK: 7, delay: 0.05, vk: 1.0, vt: 0.045 }),
     flame: RP({ v: 0.105, top: 22, tw: 4, lo: 0.1, hb: 0, hw: 1, hr: 0.07, retK: 6, delay: 0.15, vk: 0.05, vt: 0.04 }),   // the push of the jet
-    rail: RP({ v: 12, hb: 0.28, hr: 0.8, w: 28, retK: 5.5, delay: 0.06, vk: 1.5, vt: 0.055 }),
+    rail: RP({ v: 8.63, hb: 0.28, hr: 0.8, w: 36, retK: 5.5, delay: 0.06, vk: 1.5, vt: 0.055 }),
     nail: RP({ v: 0.9, top: 11, tw: 2, lo: 0.16, hb: 0.12, hw: 0.36, sg: 2, hr: 0.16, retK: 11, delay: 0.09, vk: 0.32, vt: 0.018 }),
-    harpoon: RP({ v: 5, hb: 0.1, hr: 0.34, w: 34, retK: 8, delay: 0.04, vk: 0.9, vt: 0.04 }),
+    harpoon: RP({ v: 3.47, hb: 0.1, hr: 0.34, w: 44, retK: 8, delay: 0.04, vk: 0.9, vt: 0.04 }),
     tesla: RP({ v: 0.88, top: 8, tw: 2, lo: 0.2, hb: 0.08, hw: 0.7, sg: 2, hr: 0.26, retK: 11, delay: 0.13, vk: 0.28, vt: 0.015 }),
   };
   W.RECOIL_FLOOR = { v: 0.4, h: 0.35 };   // however many parts reduce it, the climb and the sway never go under this share of the gun's own
@@ -1388,13 +1388,16 @@
     w.rcN = (w.rcN || 0) * 0.5 + (Math.random() * 2 - 1) * 0.87;
     if (w.rcSide === undefined) { let hs = 0; for (const c of d.id) hs = (hs * 31 + c.charCodeAt(0)) | 0; w.rcSide = hs & 1 ? 1 : -1; }
     const hz = (pr.hb * w.rcSide * Math.cos(h * pr.hw) * (1 + pr.sg * late) + pr.hr * w.rcN) * mH;
-    const w0 = pr.w || THREE.MathUtils.clamp(s.rpm / 60 * 2.2, 16, 60);
+    const w0 = pr.w || THREE.MathUtils.clamp(s.rpm / 60 * 4.7, 34, 90);
     P.addRecoil(v * rad, -hz * rad, { w: w0, k: pr.retK * (s.recRet || 1), delay: pr.delay });
     // the gun itself: thrown back and up at its own pace, home a little slower than it went
     const J = pr.vk * st * (s.recKick || 1) * Math.sqrt(Math.max(0.3, gen * (s.recV || 1))) * (h < 0.5 ? 1.1 : 1);
     anim.kw = 0.75 / pr.vt; anim.kv += J * anim.kw / 0.46;
     if (anim.kick > 1.6) anim.kick = 1.6;
-    anim.kickR = THREE.MathUtils.clamp(hz * st * touch * 0.05 + (Math.random() - 0.5) * 0.02 * pr.vk, -0.08, 0.08);
+    // (twisted in the hands to one side or the other, most often to the side the view goes. light: 1 for the guns that fire on and on, whose
+    // each round moves them little - W.animate shows more of it - down to 0 for the heavy single shots, which throw the gun far already)
+    anim.kickR = THREE.MathUtils.clamp(-hz * 0.5 + (Math.random() * 2 - 1), -1, 1) * 0.075 * Math.min(1, 0.5 / pr.vk);
+    anim.light = THREE.MathUtils.clamp((1.1 - pr.vk) / 0.6, 0, 1);
   };
   // ---- 無尽 (eternal): no magazine and no reload; it heats as it fires instead ----
   // FILL: seconds of unbroken fire from cold to overheated (about 125 rounds at its rate); COOL: seconds from full heat to cold once it
@@ -1828,7 +1831,7 @@
     const rec = s.recoil * (s.bloomRec || 1) * crouchRec * (1 - W.adsT * 0.35);
     W.recoilShot(w, s);
     w.bloom = Math.min(6, w.bloom + rec * 0.12);
-    P.addShake(Math.min(0.12, rec * 0.012));   // (through a scope the whole shake is less by its power: player.js postMove)
+    P.addShake(Math.min(0.2, rec * 0.06));   // (through a scope the whole shake is less by its power: player.js postMove)
     // shell ejection
     if (!s.proj && !s.flame && s.sound !== 'tesla' && s.sound !== 'rail' && s.sound !== 'revolver' && Math.random() < 0.8) {
       // (a spent case: out to the right and up, a little back, with the speed the shooter has)
@@ -2239,9 +2242,10 @@
     p.y -= air * still;
     // recoil
     const hold = W.scopeHold();
-    p.z += anim.kick * 0.045 * (1 - ads * 0.4) * hold;
-    rx += anim.kick * 0.09 * (1 - ads * 0.5) * hold;
-    rz += anim.kickR * anim.kick * hold;
+    // (aimed as well: the gun driven back at the shoulder, the muzzle up, twisted a little; through a lens scope as little as before)
+    { const k = anim.kick * hold, li = lens ? 0 : anim.light || 0; anim.tw = U.damp(anim.tw || 0, anim.kickR, 70, dt);
+      p.z += k * (0.045 + 0.02 * li) * (1 - ads * (0.4 - 0.4 * li)); p.y += k * 0.007 * li; p.x += anim.tw * k * 0.05;
+      rx += k * (0.09 + 0.03 * li) * (1 - ads * (0.5 - 0.2 * li)); ry += anim.tw * k * 0.35; rz += anim.tw * k; }
     // reload
     const w = P.weapon;
     let rl = 0;

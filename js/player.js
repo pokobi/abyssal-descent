@@ -29,6 +29,7 @@
   // SWIM_UP − g·(1−7/144)/7 ≈ 0.2 m/s - a sixteenth of the documented speed, 8 s and more to the surface - because the step it
   // reproduced spent nearly all of SWIM_UP cancelling the fall.
   const SWIM_K = -Math.log(1 - 7 / 144) * 144;
+  const RCZ = 0.52; // the spring a shot pushes the view on (addRecoil): its damping, 1 = critical. It goes about 15% past, then settles
   // The shake's spring (see addShake), solved exactly over each frame. It was stepped once a frame, which swung it harder the shorter the
   // frame; its numbers are now those of the spring as it ran at 144 Hz (7 Hz, damped to settle in two or three swings, stepped once a
   // 1/144 s frame): s, the damping (1/s); w, the swing (rad/s); w2 = s² + w²; kick, what a kick of the old step is in this one
@@ -281,9 +282,9 @@
       sp.vp += (dz * 0.8 - dy * 0.5 + (Math.random() - 0.5) * 0.4) * m * 1.9; sp.vr += (dx * 1.4 + (Math.random() - 0.5) * 0.5) * m * 1.9;
     }
     // A shot's kick on the view (radians: p up, y sideways; see W.recoilShot). It is kept apart from the aim itself, in two parts:
-    //   the climb: the view goes after where the shots have thrown it at o.w (1/s, critically damped), its speed never jumping: a string
-    //     of fire is one smooth pull, not a jerk for each round (a throw in a frame or two, and back down between the rounds, made the
-    //     view skip - tried on 2026-12-27; the beat of the rounds is the gun's own kick in the hands). It is held while the firing goes on
+    //   the climb: the view is pushed to where the shot throws it on a spring (o.w, 1/s; RCZ of critical): up over some hundredths of a
+    //     second, a little past it, and settling - each round of a string felt as a push. (Both ends were tried on 2026-12-27: there in
+    //     a frame or two the view skipped; one even pull all through the string felt of no recoil at all.) Held while the firing goes on
     //   the return: the firing over (o.delay s after the last shot) all of the climb comes back, eased in and out at o.k (critically
     //     damped), so the view ends where it was aimed. What the shooter pulled down by hand meanwhile does not (updateLook)
     addRecoil(p, y, o) {
@@ -298,9 +299,9 @@
       const rc = this.rc; if (!rc) return;
       if (rc.pp || rc.py || rc.up || rc.uy) {
         // (pp, py: what is still to go; up, uy: how fast it goes. Solved exactly over the frame: the same path at every frame rate)
-        const w = rc.w, q = Math.exp(-w * dt), a0 = rc.pp, b0 = rc.py;
-        let c = w * rc.pp - rc.up; rc.pp = (rc.pp + c * dt) * q; rc.up = (rc.up + w * c * dt) * q;
-        c = w * rc.py - rc.uy; rc.py = (rc.py + c * dt) * q; rc.uy = (rc.uy + w * c * dt) * q;
+        const w = rc.w, z = RCZ * w, d = w * Math.sqrt(1 - RCZ * RCZ), q = Math.exp(-z * dt), cs = q * Math.cos(d * dt), sn = q * Math.sin(d * dt) / d, a0 = rc.pp, b0 = rc.py;
+        rc.pp = a0 * cs + (z * a0 - rc.up) * sn; rc.up = rc.up * cs + (w * w * a0 - z * rc.up) * sn;
+        rc.py = b0 * cs + (z * b0 - rc.uy) * sn; rc.uy = rc.uy * cs + (w * w * b0 - z * rc.uy) * sn;
         if (Math.abs(rc.pp) + Math.abs(rc.py) + (Math.abs(rc.up) + Math.abs(rc.uy)) / w < 2e-6) rc.pp = rc.py = rc.up = rc.uy = 0;
         this.pitch += a0 - rc.pp; this.yaw += b0 - rc.py;
       }

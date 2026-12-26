@@ -171,6 +171,10 @@
       T.boulder(w, x + 0.5, fl + rng.range(-0.6, 3.5), z + 0.5, rng.range(0.6, 1.1), rng.range(0.7, 1.4), rng.range(0.6, 1.1), rng, {}); // (solid: it stands out of the wall into the cave)
     }
     H.perimeter(w, rng, W, D, { gates, h: CEIL, walls: false, beams: 0, stub: 2 });
+    { // (the gap between a gate's pier and the cave wall, shut by a lump of the wall before it: filled)
+      const fl = (x, z) => { const i = Math.floor(z) * W + Math.floor(x); return x >= 0 && z >= 0 && x < W && z < D && open[i] ? floor.h[i] : Infinity; };
+      T.fillPockets(w, fl, [...LG.gateXs(W, gates).flatMap((g) => [[g - 7.8, 0, g - 3.8, 3, 0.2], [g + 3.8, 0, g + 7.8, 3, 0.2]]), [cx - 6.8, D - 3, cx - 3.8, D, 0.2], [cx + 3.8, D - 3, cx + 6.8, D, 0.2]]);
+    }
     // ---- the workings
     const fy = (x, z) => floor.h[U.clamp(Math.floor(z), 0, D - 1) * W + U.clamp(Math.floor(x), 0, W - 1)];
     for (const p of paths) {

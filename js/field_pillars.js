@@ -11,12 +11,13 @@
 
   G.Tex.BIOMES.pillars = { name: '石柱の海', stone: '#868a92', stone2: '#72767e', floor: '#767a82', trim: '#a0a4ac', rock: '#44484e', wood: '#54504c', fog: '#0a0e14', fogD: 0.014, hemiS: '#6a7890', hemiG: '#12141a', amb: 0.5, moon: '#b8c8e0', moonI: 1.0, torch: '#a8c8e8', cloth: '#2a3040', accent: 'bones', outdoor: 'sky', sky: ['#010204', '#060a12', '#141c2a'], sunDir: [0.2, 0.8, -0.4], sunCol: [0.62, 0.7, 0.9], cloudCol: 0x1a2230, isletGrass: 0x30363c, stars: true };
   const C = 4;           // a pillar's width (the grid it stands on)
+  const LAND_N0 = 11;    // where the pillars begin, past the landing before the gates
   const SINK = 13;       // how far a pillar goes down
   const DOWN_Y = -SINK;
 
   function genPillars(area, seed, extraChests, gates, kind) {
     const rng = new G.RNG(seed);
-    const NX = 19 + rng.int(0, 2), NZ = 17 + rng.int(0, 2), LAND_S = 8, LAND_N = 11;
+    const NX = 19 + rng.int(0, 2), NZ = 17 + rng.int(0, 2), LAND_S = 8, LAND_N = LAND_N0;
     const W = NX * C, D = LAND_N + NZ * C + LAND_S;
     const w = new G.World(W, D, 'pillars');
     w._fmask = new Uint8Array(W * D); w._floorDone = {}; w.platTops = [];
@@ -113,6 +114,7 @@
         const a = id(i, k), bi = i + di, bk = k + dk; if (bi >= NX || bk >= NZ) continue;
         const b = id(bi, bk), m = id(i + di / 2, k + dk / 2);
         if (cell[a] !== 1 || cell[b] !== 1 || cell[m] !== 0 || Math.abs(ht[a] - ht[b]) > 0.5 || !rng.chance(0.55)) continue;
+        (w.pillarBeams || (w.pillarBeams = [])).push([a, b]);
         const y = Math.min(ht[a], ht[b]), mx = ccx(i + di / 2), mz = ccz(k + dk / 2);
         if (di) w.solid('trim', mx - C / 2 - 0.3, y - 0.45, mz - 0.9, mx + C / 2 + 0.3, y, mz + 0.9, { uv: 1.5 });
         else w.solid('trim', mx - 0.9, y - 0.45, mz - C / 2 - 0.3, mx + 0.9, y, mz + C / 2 + 0.3, { uv: 1.5 });
@@ -134,9 +136,52 @@
       const i = Math.floor(x / C), k = Math.floor((z - cz0) / C); if (i < 0 || k < 0 || i >= NX || k >= NZ) return null;
       return cell[id(i, k)] === 1 ? ht[id(i, k)] : null;
     };
-    return FB.finish(w, rng, occ, W, D, area, kind, extraChests);
+    FB.finish(w, rng, occ, W, D, area, kind, extraChests);
+    lowSteps(w, cell, ht, NX, NZ, cx);
+    return w;
   }
   F.gen.pillars = genPillars;
+
+  // A cluster sunk a metre or more under everything round it: who walks could come down into it and not up again (the way that never sinks
+  // is raised after the heights were evened out, and leaves such clusters beside it). From each, a flight of steps of the pillars' own stone
+  // up to a standing pillar next to it: where the rise is least, on ground left free by all that was laid down before. Laid last, with no
+  // draw of the area's dice, so that nothing else of the area moves.
+  function lowSteps(w, cell, ht, NX, NZ, cx) {
+    const N = NX * NZ, SOUTH = N, UP = 0.8, up = (a, b) => ht[b] - ht[a] <= UP; // (UP: as high as a walker steps, world.js canStep)
+    const near = (a) => { const i = a % NX, k = (a / NX) | 0, L = []; if (i > 0) L.push(a - 1); if (i < NX - 1) L.push(a + 1); if (k > 0) L.push(a - NX); if (k < NZ - 1) L.push(a + NX); return L.filter((b) => cell[b]); };
+    const landing = (a) => a >= NX * (NZ - 1) && cell[a] && Math.abs((a % NX) * C + C / 2 - cx) < 9;
+    const beams = (w.pillarBeams || []).slice(), across = (a) => beams.flatMap(([p, q]) => (p === a ? [q] : q === a ? [p] : []));
+    const flood = (L, ok) => { const m = new Uint8Array(N + 1), q = []; const add = (n) => { if (!m[n]) { m[n] = 1; q.push(n); } }; L.forEach(add);
+      while (q.length) { const a = q.pop(); if (a === SOUTH) { for (let b = NX * (NZ - 1); b < N; b++) if (landing(b)) add(b); continue; } if (landing(a) && ht[a] <= UP) add(SOUTH); for (const b of near(a)) if (ok(a, b)) add(b); across(a).forEach(add); } return m; };
+    const north = []; for (let i = 0; i < NX; i++) if (cell[i]) north.push(i);
+    const made = [], linked = [];
+    for (let t = 0; t < 12; t++) {
+      const link = (a, b) => linked.some(([p, q]) => (p === a && q === b) || (p === b && q === a));
+      const out = flood(north, (b, a) => up(a, b) || link(a, b)), into = flood([SOUTH], (a, b) => up(a, b) || link(a, b));
+      const L = []; for (let a = 0; a < N; a++) if (cell[a] === 1 && into[a] && !out[a]) for (const b of near(a)) if (cell[b] === 1 && out[b]) L.push([a, b, ht[b] - ht[a]]);
+      L.sort((p, q) => p[2] - q[2] || p[0] - q[0] || p[1] - q[1]);
+      let done = false;
+      for (const [a, b, rise] of L) {
+        if (rise > 2) break; // (longer than the pillar it would stand on)
+        const i = a % NX, k = (a / NX) | 0, d = b - a, side = d === 1 ? 'W' : d === -1 ? 'E' : d === NX ? 'N' : 'S', len = LG.stairsLen(rise), hw = 1.2;
+        const mx = i * C + C / 2, mz = LAND_N0 + k * C + C / 2, e = d === 1 ? (i + 1) * C + 0.09 : d === -1 ? i * C - 0.09 : d === NX ? LAND_N0 + (k + 1) * C + 0.09 : LAND_N0 + k * C - 0.09, sg = side === 'E' || side === 'S' ? 1 : -1;
+        const box = (s0, s1, hh) => { const p = e + sg * s0, q = e + sg * s1, lo = Math.min(p, q), hi = Math.max(p, q); return side === 'E' || side === 'W' ? [lo, mz - hh, hi, mz + hh] : [mx - hh, lo, mx + hh, hi]; };
+        const free = (r, y0, y1) => w.boxFree(r[0], y0, r[1], r[2], y1, r[3]) && !(w.interactables || []).some((it) => it.pos && it.pos.x > r[0] - 0.6 && it.pos.x < r[2] + 0.6 && it.pos.z > r[1] - 0.6 && it.pos.z < r[3] + 0.6);
+        if (!free(box(0, Math.min(len + 0.3, 3.8), hw + 0.1), ht[b] + 0.05, ht[b] + 2) || !free(box(0.3, Math.min(len + 0.3, 3.8), hw + 0.1), ht[a] + 0.05, ht[b] + 0.05) || !free(box(-1, 0, hw), ht[b] + 0.05, ht[b] + 2)) continue;
+        H.stairs(w, side, e, side === 'E' || side === 'W' ? mz : mx, hw * 2, ht[a], ht[b], 'block');
+        linked.push([a, b]); made.push([a, b, rise]); done = true; break;
+      }
+      // (none to be had: a beam as the others, over one pillar's width of the dark, to ground a step off at most)
+      for (let a = 0; a < N && !done; a++) if (cell[a] === 1 && into[a] && !out[a]) for (const [di, dk] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const i = a % NX, k = (a / NX) | 0, i2 = i + di * 2, k2 = k + dk * 2; if (i2 < 0 || i2 >= NX || k2 < 0 || k2 >= NZ) continue;
+        const b = k2 * NX + i2, y = Math.min(ht[a], ht[b]), mx = (i + di) * C + C / 2, mz = LAND_N0 + (k + dk) * C + C / 2, hx = di ? C / 2 + 0.3 : 0.9, hz = dk ? C / 2 + 0.3 : 0.9;
+        if (cell[b] !== 1 || !out[b] || cell[(k + dk) * NX + i + di] || Math.abs(ht[a] - ht[b]) > 0.5 || !w.boxFree(mx - hx, y + 0.52, mz - hz, mx + hx, y + 2, mz + hz)) continue;
+        w.solid('trim', mx - hx, y - 0.45, mz - hz, mx + hx, y, mz + hz, { uv: 1.5 }); (w.pillarBeams || (w.pillarBeams = [])).push([a, b]); beams.push([a, b]); linked.push([a, b]); made.push([a, b, 0]); done = true; break;
+      }
+      if (!done) break;
+    }
+    w.lowSteps = made;
+  }
 
   // ---------------------------------------------------------------- a pillar's head
   // The cap (its box: s + 0.08 wide, 0.3 deep under the top) a stone with its edges taken off; under it a hollow moulding flaring out to

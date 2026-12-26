@@ -593,4 +593,52 @@
     }
     return out;
   };
+  // ---------------------------------------------------------------- pockets
+  // T.fillPockets(w, gy, rects): ground shut in behind lumps, crags and gate piers - no way to it on foot, but a body off a lump's top may
+  // drop into it, and find nothing there it can climb - is filled with rock up to about the lowest top beside it, so that whoever comes
+  // down there stands on a stone they can step off. gy(x, z): the ground's height (Infinity: solid rock). rects: [x0, z0, x1, z1, step],
+  // each looked at on a grid of that step; what joins the rect's edge that is not the map's own is open ground. No dice of the area's: its draws fall as before.
+  T.fillPockets = function (w, gy, rects) {
+    const out = [];
+    for (const [rx0, rz0, rx1, rz1, s] of rects) {
+      const hw = 0.35, near = w.query(rx0 - 1, -20, rz0 - 1, rx1 + 1, 40, rz1 + 1).filter((c) => !c.tg).sort((a, b) => (b.x1 - b.x0) * (b.z1 - b.z0) - (a.x1 - a.x0) * (a.z1 - a.z0));
+      const nx = Math.floor((rx1 - rx0) / s), nz = Math.floor((rz1 - rz0) / s), st = new Uint8Array(nx * nz), Y = new Float32Array(nx * nz), q = [];
+      const X = (i) => rx0 + (i % nx + 0.5) * s, Z = (i) => rz0 + (((i / nx) | 0) + 0.5) * s, inn = (x, z) => x > 0.36 && x < w.W - 0.36 && z > 0.36 && z < w.D - 0.36;
+      // (a point of the grid stands for the ground within half a step of it: a body in the way there is moved off the face it is in by
+      // up to that much, so that no gap a body just fits into falls between two points)
+      const hit = (x, z, y, h) => { for (const c of near) if (c.x1 > x - hw + 1e-4 && c.x0 < x + hw - 1e-4 && c.z1 > z - hw + 1e-4 && c.z0 < z + hw - 1e-4 && c.y1 > y && c.y0 < y + h) return c; return null; };
+      const fits = (x0, z0, y, h) => { let x = x0, z = z0; for (let k = 0; k < 4; k++) { const c = hit(x, z, y, h); if (!c) return true; const m = [[c.x0 - hw, z], [c.x1 + hw, z], [x, c.z0 - hw], [x, c.z1 + hw]].filter((e) => Math.abs(e[0] - x0) <= s / 2 && Math.abs(e[1] - z0) <= s / 2)[0]; if (!m) return false; x = m[0]; z = m[1]; } return false; };
+      const nbs = (i) => { const c = i % nx, L = []; if (c > 0) L.push(i - 1); if (c < nx - 1) L.push(i + 1); if (i >= nx) L.push(i - nx); if (i < nx * (nz - 1)) L.push(i + nx); return L; };
+      for (let i = 0; i < st.length; i++) {
+        const x = X(i), z = Z(i); if (!inn(x, z)) continue;
+        const y = (Y[i] = Math.max(gy(x - hw, z - hw), gy(x + hw, z - hw), gy(x - hw, z + hw), gy(x + hw, z + hw)));
+        if (y === Infinity) continue;
+        if (fits(x, z, y + 0.5, 1.2)) st[i] = 1; else if (fits(x, z, y + 1, 1.2) || fits(x, z, y + 1.5, 1.2)) st[i] = 4; else continue; // (4: over something low enough for anyone to climb)
+        const c = i % nx, r = (i / nx) | 0;
+        if ((c === 0 && rx0 > 0.5) || (c === nx - 1 && rx1 < w.W - 0.5) || (r === 0 && rz0 > 0.5) || (r === nz - 1 && rz1 < w.D - 0.5)) { st[i] = 2; q.push(i); }
+      }
+      const flood = (low) => { while (q.length) for (const j of nbs(q.pop())) if (st[j] === 1 || (low && st[j] === 4)) { st[j] = low && st[j] === 1 ? 5 : 2; q.push(j); } };
+      flood(false); for (let i = 0; i < st.length; i++) if (st[i] === 2) q.push(i);
+      flood(true); // (5: a way out, but over something)
+      for (let i0 = 0; i0 < st.length; i0++) {
+        const k0 = st[i0]; if (k0 !== 1 && k0 !== 5) continue;
+        const part = [i0], g = [i0]; st[i0] = 3;
+        while (g.length) for (const j of nbs(g.pop())) if (st[j] === k0) { st[j] = 3; part.push(j); g.push(j); }
+        // (a way out over something low: only a slit no wider than the body, where there is no turning to climb it, is filled)
+        if (k0 === 5) { const C = part.map((i) => i % nx), R = part.map((i) => (i / nx) | 0); if (Math.min(Math.max(...C) - Math.min(...C), Math.max(...R) - Math.min(...R)) > 0) continue; }
+        let y = -Infinity, top = 0; for (const i of part) y = Math.max(y, Y[i]);
+        for (let h = k0 === 5 ? 0.75 : 1; h < 7 && !top; h += 0.25) for (const i of part) if (nbs(i).some((j) => (!st[j] || st[j] === 4 || st[j] === 2) && inn(X(j), Z(j)) && Y[j] < y + h && fits(X(j), Z(j), y + h, 1.2))) { top = y + h - 0.2; break; }
+        if (!top) continue; // (shut in higher than anyone climbs: nobody comes down into it)
+        // (its cells in rows, rows alike joined: a stone for each)
+        const rows = new Map(); for (const i of part.sort((a, b) => a - b)) { const r = (i / nx) | 0, c = i % nx, L = rows.get(r) || rows.set(r, []).get(r), e = L[L.length - 1]; if (e && e[1] === c - 1) e[1] = c; else L.push([c, c]); }
+        const bx = []; for (const [r, L] of [...rows].sort((a, b) => a[0] - b[0])) for (const [a, b] of L) { const m = bx.find((e) => e.r1 === r - 1 && Math.abs(e.a - a) <= 1 && Math.abs(e.b - b) <= 1); if (m) { m.r1 = r; m.a = Math.min(m.a, a); m.b = Math.max(m.b, b); } else bx.push({ a, b, r0: r, r1: r }); }
+        for (const e of bx) {
+          const x0 = rx0 + (e.a + 0.5) * s - hw, x1 = rx0 + (e.b + 0.5) * s + hw, z0 = rz0 + (e.r0 + 0.5) * s - hw, z1 = rz0 + (e.r1 + 0.5) * s + hw, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, sy = (top - y + 0.6) / 1.5;
+          { const c = w.addCollider(x0, y - 0.5, z0, x1, top, z1, { surf: 'stone' }); out.push(c); near.push(c); }
+          T.boulder(w, cx, top - sy * 1.45, cz, (x1 - x0) * 0.62, sy, (z1 - z0) * 0.62, new G.RNG(((cx * 97) | 0) * 7919 + ((cz * 89) | 0)), { collide: false });
+        }
+      }
+    }
+    return out;
+  };
 })();

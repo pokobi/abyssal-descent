@@ -459,6 +459,7 @@
       const hpNow = Math.max(0, P.hp);
       const tgt = pending > 0 && !P.dead ? Math.min(mx, hpNow + pending) : 0;
       const gw = (tgt > 0 ? U.clamp(tgt / mx, 0, 1) * 100 : 0).toFixed(1) + '%', go = tgt > hpNow + 0.5 ? 1 : 0;
+      PS.healTo = go ? tgt : 0; // (the PC's HUD writes it as a figure too: nuihud.js)
       if (ghost._w !== gw) { ghost._w = gw; ghost.style.width = gw; }
       if (ghost._o !== go) { ghost._o = go; ghost.style.opacity = go; }
     }
@@ -473,9 +474,9 @@
       // the element on you and what a reaction left on you (element.js)
       { const EL = G.Elem, au = EL && EL.playerAura();
         if (au) { const left = Math.max(0, P.au.t - G.game.time), D = EL.BY[au]; want.push({ key: 'el', cls: 'bad st-el', icon: D.icon, name: D.name + '属性', col: D.col, frac: Math.min(1, left / EL.SELF_T), t: left, badge: '' }); }
-        if (P.elFrozen > 0) want.push({ key: 'elfz', cls: 'bad st-el', icon: '🧊', name: '凍結', col: '#c8d4dc', frac: Math.min(1, P.elFrozen / (P.frzT0 || 1)), t: P.elFrozen, badge: '' });
-        if (P.elLeak > 0) want.push({ key: 'ellk', cls: 'bad st-el', icon: '🔌', name: '漏電', col: '#7aa8ff', frac: Math.min(1, P.elLeak / 3), t: P.elLeak, badge: '' });
-        if (P.elBrittle > 0) want.push({ key: 'elbr', cls: 'bad st-el', icon: '💔', name: '脆化', col: '#d0b8ff', frac: Math.min(1, P.elBrittle / 5), t: P.elBrittle, badge: '' }); }
+        if (P.elFrozen > 0) want.push({ key: 'elfz', cls: 'bad st-el st-elfz', icon: '🧊', name: '凍結', col: '#c8d4dc', frac: Math.min(1, P.elFrozen / (P.frzT0 || 1)), t: P.elFrozen, badge: '' });
+        if (P.elLeak > 0) want.push({ key: 'ellk', cls: 'bad st-el st-ellk', icon: '🔌', name: '漏電', col: '#7aa8ff', frac: Math.min(1, P.elLeak / 3), t: P.elLeak, badge: '' });
+        if (P.elBrittle > 0) want.push({ key: 'elbr', cls: 'bad st-el st-elbr', icon: '💔', name: '脆化', col: '#d0b8ff', frac: Math.min(1, P.elBrittle / 5), t: P.elBrittle, badge: '' }); }
       // a slow draught healing (js/flask.js G.Brew): its time left
       { const bt = G.Brew && G.Brew.cur(P); if (bt && !P.dead) want.push({ key: 'brew', cls: 'st-brew', icon: bt.icon, name: bt.label || '', col: '#8ac46a', frac: Math.min(1, bt.t / (bt.max || bt.t)), t: bt.t, badge: '' }); }
       const keep = new Set(want.map((w) => w.key));

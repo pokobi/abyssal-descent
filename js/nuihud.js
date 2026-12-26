@@ -3,7 +3,7 @@
 // runs there, and none of the rules is marked for it (they all hang on html.nh, set below).
 // The page's own nodes stay the one place each thing is written: the names (#hp-text, #ammo-mag, .ab ...) are what ui.js, the other
 // parts, a watched friend's HUD and the tests write and read. This file puts those nodes where the new look has them (UI.init below),
-// draws what the look has of its own (the way's line, the ammo's bar, the compass, the marks of how often a skill can be used), and takes
+// draws what the look has of its own (the way's line, a reload's bar, the compass, the marks of how often a skill can be used), and takes
 // the place of the UI functions whose markup is another. Written each frame: only what has changed.
 (function () {
   const N = G.NUI, UI = G.ui; if (!N || !N.on || !UI) return;
@@ -25,9 +25,14 @@
   function build() {
     const hud = $('hud'), L = $('hud-L'), R = $('hud-R'), bl = $('hud-bl'), br = $('hud-br'), tl = $('hud-tl'); if (!hud || !L || !R) return;
     E = H.el = { hud };
-    if (UI.markObs) UI.markObs.push('#compass', '#coop-chat', 'html.altp #hud-tl');
-    // (a mark at the edge is drawn in the design's pixels: as much room kept for it)
-    const mc0 = UI.markClamp; if (mc0) UI.markClamp = function (x, y, hw, hh) { const k = Math.max(1, N.u()), a = [...arguments]; a[2] = hw * k; a[3] = Math.max(28, hh || 0) * k; return mc0.apply(this, a); };
+    if (UI.markObs) UI.markObs.push('#compass', '#coop-chat', 'html.altp #hud-tl', '#hud-bl', '#hud-br');
+    // (a mark at the edge is drawn in the design's pixels: as much room kept for it. The columns are as wide as what stands at their foot;
+    // the marks go on running down beside what is over it, and keep clear of the two feet)
+    const mc0 = UI.markClamp; if (mc0) UI.markClamp = function (x, y, hw, hh) {
+      const u = N.u(), k = Math.max(1, u), a = [...arguments]; a[2] = hw * k; a[3] = Math.max(28, hh || 0) * k;
+      const B = G.HudLay && G.HudLay.box; if (!B) return mc0.apply(this, a);
+      const l = B.l, r = B.r; B.l = Math.min(l, 368 * u); B.r = Math.max(r, innerWidth - 368 * u); const q = mc0.apply(this, a); B.l = l; B.r = r; return q;
+    };
     // (where the clocks of a trial begin, css/nui_hud.css: UI.layoutCenter puts the great card under them)
     UI.clockTop = () => (document.body.classList.contains('boss-on') ? 200 : 98) * N.u();
     doc.classList.add('nh');
@@ -46,10 +51,12 @@
     UI.el.tempfx = document.createElement('div');
     // the way: which area it is, the seven of this stretch, the guardian at their end
     E.ar = document.createElement('div'); E.ar.className = 'nh-ar'; tl.insertBefore(E.ar, tl.firstChild);
-    // the weapon: its shape and the line of its rounds
+    // the weapon: its shape, and the line of a reload under way
     const wi = $('weapon-info');
     E.sil = document.createElement('div'); E.sil.className = 'nh-sil'; wi.insertBefore(E.sil, $('ammo'));
-    E.mag = mk('nh-mag', wi); E.magS = mk('', E.mag, 's');
+    E.rl = mk('nh-load', wi); E.rlS = mk('', E.rl, 's'); mk('', E.rl, 'u');
+    // the health: what beats over it when little is left, and the figure it is going to
+    E.hpw = $('hp-wrap'); E.beat = mk('nh-beat', $('hp-bar')); E.fc = document.createElement('span'); E.fc.className = 'nh-fc'; E.fc.innerHTML = '<i></i><b></b>'; E.fcN = E.fc.lastChild;
     // the compass's scale: one drawing, moved
     const cs = $('compass-strip'); cs.textContent = '';
     E.scale = mk('nh-scale', cs); E.scale.innerHTML = scaleSvg();
@@ -74,7 +81,7 @@
     row0.apply(this, arguments); if (!E) return;
     for (const el of UI.abEls.concat(UI.pileEl)) { el._cg = mk('nh-cg', el); el._cgk = ''; }
     // under the lines: the flask and the lanterns at the left, the throwables and the things to use at the right
-    const kc = UI.flEl.querySelector('.ic'); kc.innerHTML = N.icon('item:flask', 'm'); kc._v = 'flask';
+    E.fl = document.createElement('span'); E.fl.className = 'nh-fl'; UI.flEl.querySelector('.key').after(E.fl);
     E.ul.querySelectorAll('.flask').forEach((x) => x !== UI.flEl && x.remove()); E.ul.prepend(UI.flEl); E.ur.replaceChildren(UI.gnEl, ...UI.itEls);
   };
   // how often a skill can be used: the line at its foot cut in as many, the one coming back filling (written in steps of a fiftieth)
@@ -87,6 +94,7 @@
       if (el._cgk !== key) { el._cgk = key; cls(el, 'nh-ch', !!of); el._cg.innerHTML = of ? Array.from({ length: of }, (_, j) => `<s${j < n ? ' class="on"' : ''}>${j === n ? '<u></u>' : ''}</s>`).join('') : ''; el._cgu = el._cg.querySelector('u'); }
       if (el._cgu) fill(el._cgu, k / 50);
       cls(el, 'nh-again', !!again);
+      if (el._nhe !== el._elT) { el._nhe = el._elT; cls(el, 'nh-el', !!el._elT); if (el._elT) sty(el, '--ec', G.Elem.BY[el._elT].col); } // (one that leaves an element: its picture in that colour)
     }
   }
 
@@ -111,10 +119,16 @@
     if (have) return `<img class="nh-si${melee ? ' ml' : ''}" src="${have}" alt="">`;
     if (have === undefined && G.BodyView && G.BodyView.gunHTML && d.id !== (G.BARE_MELEE || 'fists')) {
       SIL.set(key, null); const s = Math.min(2, window.devicePixelRatio || 1);
-      const h = G.BodyView.gunHTML(melee ? { kind: 'melee', id: d.id, rar: d.rarity, view: 'side', w: 150 / s, h: 150 / s, ax: 0.5, ay: 0.5, turn: -34 } : { kind: 'gun', id: d.id, atts: w.atts, rar: d.rarity, view: 'side', w: 300 / s, h: 110 / s, ax: 0, ay: 0.5 });
-      if (h) { const b = document.createElement('div'); b.innerHTML = h; silQ.push({ key, b, cv: b.firstChild, t: performance.now() }); }
+      const h = G.BodyView.gunHTML(melee ? { kind: 'melee', id: d.id, rar: d.rarity, view: 'side', w: 260 / s, h: 260 / s, ax: 0.5, ay: 0.5, turn: -34 } : { kind: 'gun', id: d.id, atts: w.atts, rar: d.rarity, view: 'side', w: 300 / s, h: 110 / s, ax: 0, ay: 0.5 });
+      if (h) { const b = document.createElement('div'); b.innerHTML = h; silQ.push({ key, b, cv: b.firstChild, ml: melee, t: performance.now() }); }
     }
     return `<i class="nh-si ic">${N.icon(d.icon, 'b')}</i>`;
+  }
+  // (a blade's picture without the empty room round it: it is as long as its place, whichever way it lies)
+  function trim(c) {
+    const W = c.width, H = c.height, d = c.getContext('2d').getImageData(0, 0, W, H).data; let l = W, r = -1, t = H, b = -1;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 24) { if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y; }
+    if (r < l) return c; const o = document.createElement('canvas'); o.width = r - l + 1; o.height = b - t + 1; o.getContext('2d').drawImage(c, -l, -t); return o;
   }
   // (asked again until each is drawn: looked at five times a second, and only while one is waited for)
   function silTick(now) {
@@ -123,7 +137,7 @@
       G.BodyView.fill(q.b); if (!q.cv._bv || q.cv._bv !== q.cv.dataset.bv) { if (now - q.t > 30000) q.off = true; continue; }
       q.off = true; const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = q.cv.width; c.height = q.cv.height;
       g.drawImage(q.cv, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#F4EFE4'; g.fillRect(0, 0, c.width, c.height);
-      SIL.set(q.key, c.toDataURL()); got = true;
+      SIL.set(q.key, (q.ml ? trim(c) : c).toDataURL()); got = true;
     }
     silQ = silQ.filter((q) => !q.off); if (got) UI.refreshWeapon();
   }
@@ -145,12 +159,48 @@
     for (; free > 0; free--) slot(0, none, false);
     UI.put(e.wSlots, s); G.Dur.hud();
   };
-  // the line of the rounds left, from the right
+  // while the gun in hand is being reloaded, and only then: how far it is. One loaded round by round has a cut at each (weapons.js shellsIn).
+  // Cut short, the line is gone at once; done, the figure is lit a moment
+  let rlW = null, rlM = 0, rlD = 0;
   function rounds() {
-    const p = P(), w = p.weapon, ws = G.weapons.curStats, ml = !!p.meleeMode || !w;
-    cls(E.hud, 'nh-melee', ml);
-    const k = ml || !ws ? 1 : p.stats.infAmmo > 0 ? 1 : w.mag / Math.max(1, ws.mag);
-    fill(E.magS, k); cls(E.mag, 'load', !ml && !!w.reloading);
+    const p = P(), w = p.weapon, ml = !!p.meleeMode || !w, on = !ml && !!w.reloading && w.reloadDur > 0;
+    cls(E.hud, 'nh-melee', ml); cls(E.rl, 'on', on);
+    if (on) {
+      if (rlW !== w || rlD !== w.reloadDur) { rlW = w; rlD = w.reloadDur; const n = w.reloadPer > 0 && w.reloadMiss > 1 ? w.reloadMiss : 0; sty(E.rl, '--sw', n ? (w.reloadPer * n / w.reloadDur * 100).toFixed(2) + '%' : '0'); if (n) sty(E.rl, '--st', (100 / n).toFixed(3) + '%'); }
+      fill(E.rlS, 1 - w.reloadT / w.reloadDur); rlM = 1 - w.reloadT / w.reloadDur;
+    } else if (rlW) { const done = rlW === w && !ml && rlM > 0.9; rlW = null; if (done) UI.el.ammoMag.animate([{ transform: 'scale(1.16)', color: '#FFDA98' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' }); }
+  }
+
+  // ---------------- the health's line ----------------
+  // An ailment colours it: the gravest of those on you, a second one as a strip under it. First what holds you fast, then what eats the
+  // health, then what hinders (pstatus.js PS.DEFS, and what a reaction leaves: element.js). With none it is white; little left, red
+  const AILS = [['elfz', (p) => p.elFrozen], ['burn', (p) => p.st.burn], ['poison', (p) => p.st.poison], ['ellk', (p) => p.elLeak], ['shock', (p) => p.st.shock], ['slow', (p) => p.st.slow], ['elbr', (p) => p.elBrittle], ['shellSlow', (p) => p.st.shellSlow]];
+  function ailment(p) {
+    let a = '', b = ''; if (p.st && !p.dead) for (const [id, f] of AILS) if (f(p) > 0) { if (!a) a = id; else { b = id; break; } }
+    const k = a + b; if (E._ail === k) return; E._ail = k;
+    if (a) sty(E.hpw, '--ail', 'var(--ai-' + a + ')'); if (b) sty(E.hpw, '--ail2', 'var(--ai-' + b + ')'); cls(E.hpw, 'nh-ail', !!a); cls(E.hpw, 'nh-ail2', !!b);
+  }
+  // Health on its way back, from whatever gives it over a time (pstatus.js: the flask, the kit, the draughts, one in the hands not yet
+  // taken; the skills and ultimates that heal while they last): the figure it is going to, beside the one that is now
+  let fcV = 0, rmK = 0;
+  // (the figures of the health's row together: with many digits all of them are drawn smaller, so that the row stays as wide as its line)
+  const dig = (v) => { const n = UI.hpN(v); return n < 1000 ? 3 : n < 10000 ? 4 : n < 100000 ? 5 : String(n).length; };
+  function room(p, to, mx) {
+    const os = p.os || 0, c = dig(p.hp), f = to ? dig(to) : 0, m = dig(mx), o = os > 0.5 ? dig(os) + 1 : 0, k = c * 1000 + f * 100 + m * 10 + o; if (k === rmK) return; rmK = k;
+    const rest = 22 + (f ? 43 : 0) + (o ? 37 : 0); sty(UI.el.hpText, '--hz', Math.min(1, (372 - rest) / (30.6 * c + 18.6 * f + 10.8 * m + 12.8 * o)).toFixed(3));
+  }
+  function coming(p) {
+    const mx = p.stats.maxHp, hp = Math.max(0, p.hp); let to = (G.PStatus && G.PStatus.healTo) || 0;
+    if (!p.dead) { let t = 0; for (const [id, x] of p.temps) if (x.t > 0 && x.mods && x.mods.hpRegen > 0 && !id.startsWith('regen_')) t += x.t * x.mods.hpRegen; if (t > 0) to = Math.min(mx, Math.max(hp, to) + t * Math.max(0, 1 + (p.stats.healMul || 0))); }
+    const on = !p.dead && to > hp + 0.5; cls(E.hpw, 'nh-heal', on); room(p, on ? to : 0, mx); if (!on) { fcV = 0; return; }
+    if (Math.abs(to - fcV) >= 1 || to >= mx) fcV = to;
+    txt(E.fcN, UI.hpN(fcV));
+  }
+  // little left: the line and the figure beat with the heart that is heard (UI.beatAt)
+  let beatAt = 0;
+  function beat(p, hk) {
+    if (UI.beatAt === beatAt) return; beatAt = UI.beatAt; if (hk > 0.3 || p.dead || !E.beat.animate) return;
+    E.beat.animate([{ opacity: 0.95 }, { opacity: 0 }], { duration: 520, easing: 'ease-out' }); const n = UI.el.hpText._n; if (n) n.cur.animate([{ transform: 'scale(1.09)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
   }
 
   // ---------------- what lasts a while ----------------
@@ -264,7 +314,7 @@
     pn = 0;
     if (w) {
       if (w.exits) for (const ex of w.exits) if (ex.open && ex.type) mark(at(ex.x, ex.z), 'mark gate', kindIcon(ex.type));
-      for (const it of w.interactables) if (it.type === 'chest' && !it.opened) mark(at(it.pos.x, it.pos.z), 'mark', '📦');
+      for (const it of w.interactables) if (it.type === 'chest' && !it.opened) mark(at(it.pos.x, it.pos.z), 'mark chest', '📦');
       if (G.Shrine && G.Shrine.compass) for (const [x, z, ic] of G.Shrine.compass()) mark(at(x, z), 'mark', ic);
       if (G.Arena2) for (const [x, z, ic] of G.Arena2.compass()) mark(at(x, z), 'mark', ic);
     }
@@ -294,6 +344,18 @@
   // the kit's corner of the flask: its picture in the letters' colour. A worn piece near its end or broken: the piece's own picture
   const VIG = ['st-vig', 'buff-vig', 'invis-vig', 'mood-vig'];
   function kit() { const k = UI.flEl._kc, i = k && k.firstChild; if (!i || !k._ic || (k._nh === k._ic && i.firstChild === k._sv)) return; i.innerHTML = N.icon('item:' + k._ic, 'm'); k._nh = k._ic; k._sv = i.firstChild; }
+  // the flask: as many parts of what is in the glass as it can be drunk, those left green, and the figure. (Drawn again only for another
+  // number of parts: a draught gone changes the parts' marks and the figure)
+  function flask() {
+    const F = G.Flask, f = E.fl; if (!F || !f) return; const n = F.count(), mx = Math.max(1, F.max());
+    if (f._mx !== mx) {
+      f._mx = mx; f._n = -1; const h = 29 / mx, g = mx > 4 ? 1.2 : 2, y = (i) => (i < mx - 1 ? g : 0);
+      f.innerHTML = '<svg viewBox="0 0 40 52"><defs><clipPath id="nh-flc"><path d="M7 29Q7 24 12 21.500L28 21.500Q33 24 33 29V45Q33 47.500 30.500 47.500H9.500Q7 47.500 7 45Z"/></clipPath></defs><path class="fl-b" d="M15 8V15Q15 17.500 11 19.500Q3.500 23 3.500 30V45.500Q3.500 50.500 8.500 50.500H31.500Q36.500 50.500 36.500 45.500V30Q36.500 23 29 19.500Q25 17.500 25 15V8Z"/><g clip-path="url(#nh-flc)">'
+        + Array.from({ length: mx }, (_, i) => `<rect class="fl-s" x="3" y="${(48.5 - h * (i + 1) + y(i)).toFixed(2)}" width="34" height="${(h - y(i)).toFixed(2)}"/>`).join('') + `</g><rect class="fl-c" x="12.500" y="2" width="15" height="6" rx="1.500"/></svg><b></b><small>/${mx}</small>`;
+      f._s = [...f.querySelectorAll('.fl-s')]; f._b = f.querySelector('b');
+    }
+    if (f._n !== n) { f._n = n; f._s.forEach((r, i) => { r.classList.toggle('on', i < n); r.classList.toggle('last', i === n - 1); }); f._b.textContent = n; }
+  }
   function armour() {
     const a = $('arm-hud'); if (!a) return;
     for (const c of a.children) if (!c._nh) { c._nh = true; const s = G.ARMOR_SLOTS.find((x) => x.name === c.firstChild.textContent); if (s) c.insertAdjacentHTML('afterbegin', `<span class="nh-ai">${N.icon(s.icon, 'm')}</span>`); }
@@ -466,7 +528,7 @@
   let nmOn = false;
   function names() {
     const on = !!G.input.free; if (!on && !nmOn) return; nmOn = on; const p = P(), nm = (el, t) => { if (el && el._nm2 !== t) { el._nm2 = t; if (t) el.dataset.nm = t; else el.removeAttribute('data-nm'); } }, it = (id) => (id && G.ITEM_BY_ID[id] ? G.ITEM_BY_ID[id].name : '');
-    nm(UI.flEl, on ? '薬瓶' : ''); nm(UI.el.hpText._n && UI.el.hpText._n.rev, on ? '灯火' : ''); nm(UI.gnEl, on ? it(p.grenadeSel) : ''); G.ITEM_SLOTS.forEach((S, i) => nm(UI.itEls[i], on ? it(p.selItem(S.id)) : ''));
+    nm(E.fl, on ? '薬瓶' : ''); { const kc = UI.flEl._kc; nm(kc, !on || !kc ? '' : G.Medkit && kc._ic === G.Medkit.ID ? G.Medkit.NAME : it(kc._ic)); } nm(UI.el.hpText._n && UI.el.hpText._n.rev, on ? '灯火' : ''); nm(UI.gnEl, on ? it(p.grenadeSel) : ''); G.ITEM_SLOTS.forEach((S, i) => nm(UI.itEls[i], on ? it(p.selItem(S.id)) : ''));
     if (on) for (const [id, a] of [['bag', 'status'], ['pause', 'pause']]) { const x = document.querySelector('#lbar .lb-i[data-id=' + id + ']'); if (x && !x.dataset.k) x.dataset.k = id === 'pause' ? 'Esc' : G.K(a); }
   }
   // (the wear's line in the new screens' colours: bone, amber under half, red near its end)
@@ -511,13 +573,14 @@
     up0.apply(this, arguments); const p = P(); if (!E || !p || !p.weapons) return;
     const now = performance.now(), slow = now > slowAt; if (slow) slowAt = now + 200;
     rounds(); charges(); stir(now, slow);
-    const hk = Math.max(0, p.hp) / p.stats.maxHp; cls(E.hud, 'nh-low', hk <= 0.3);
+    const hk = Math.max(0, p.hp) / p.stats.maxHp; cls(E.hud, 'nh-low', hk <= 0.3); ailment(p); coming(p); beat(p, hk);
     if (!slow) return;
     effects(); silTick(now); names(); lit(); aside();
     // (the lanterns and what holds off a death, once they have been made: into the row under the health)
     const n = UI.el.hpText._n; if (n && n.rev.parentNode !== E.ul) { n.rev.insertAdjacentHTML('afterbegin', `<i>${N.icon('🪔', 'm')}</i>`); for (const x of [...n.rev.childNodes]) if (x.nodeType === 3) x.remove(); UI.flEl.after(n.rev); }
+    if (n && E.fc.parentNode !== UI.el.hpText) n.max.before(E.fc);
     for (const v of VIG) { const x = $(v); if (x && x.parentNode === document.body) $('app').insertBefore(x, E.hud); }
-    kit(); armour(); wear();
+    kit(); flask(); armour(); wear();
     const pg = $('pguard'); if (pg && pg.parentNode !== E.ul) E.ul.appendChild(pg);
   };
 })();

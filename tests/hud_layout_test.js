@@ -121,17 +121,18 @@ const WAIT_ON = "(() => { const GM = G.game, now = performance.now(); GM.rewardP
 const WAIT_OFF = "(() => { const GM = G.game; GM.rewardPending = null; GM._rwDue = null; return 1; })()";
 // the health block (ui.js, css/hud.css): in states that grow its figures, every figure on one line, inside the block, the block inside its
 // column and the screen, the figures right of the bars and level with their own bar (the HP figure with the HP bar, the overshield's with its bar)
-const HP_STATES = [[100, 37, 0, 1, ['burn', 'poison']], [85, 85, 0, 0, []], [100, 100, 250, 3, []], [250, 250, 40, 2, ['shock']], [1200, 1187, 2400, 2, []], [12000, 9876, 15000, 3, ['burn']]];
+const HP_STATES = [[100, 37, 0, 1, ['burn', 'poison']], [85, 85, 0, 0, []], [100, 100, 250, 3, []], [250, 250, 40, 2, ['shock']], [1200, 1187, 2400, 2, []], [12000, 9876, 15000, 3, ['burn']], [12000, 5888, 14888, 9, ['poison', 'heal']], [100, 37, 25, 1, ['heal']]];
 const HP_SET = (s) => `(() => { const P = G.player, [mx, hp, os, rv, st] = ${JSON.stringify(s)};
   P.permMaxHp = 0; P.recalc(); for (let i = 0; i < 3; i++) { P.permMaxHp += mx - P.stats.maxHp; P.recalc(); }
-  P.hp = hp; P.os = os; P.tShields = []; P.revives = rv; for (const k of ['burn', 'poison', 'shock', 'slow']) P.st[k] = st.includes(k) ? 8 : 0; return P.stats.maxHp; })()`;
-const HP_RESET = "(() => { const P = G.player; P.permMaxHp = 0; P.recalc(); P.hp = P.stats.maxHp; P.os = 0; P.revives = 3; for (const k of ['burn', 'poison', 'shock', 'slow']) P.st[k] = 0; return 1; })()";
+  P.hp = hp; P.os = os; P.tShields = []; P.revives = rv; for (const k of ['burn', 'poison', 'shock', 'slow']) P.st[k] = st.includes(k) ? 8 : 0;
+  if (st.includes('heal')) P.temps.set('regen_test', { t: 9, max: 9, mods: { hpRegen: mx * 0.05 } }); else P.temps.delete('regen_test'); return P.stats.maxHp; })()`; // (heal: health on its way back, its figure beside the HP's)
+const HP_RESET = "(() => { const P = G.player; P.permMaxHp = 0; P.recalc(); P.hp = P.stats.maxHp; P.os = 0; P.revives = 3; P.temps.delete('regen_test'); for (const k of ['burn', 'poison', 'shock', 'slow']) P.st[k] = 0; return 1; })()";
 const HP_READ = String.raw`(() => {
   const R = (e) => e.getBoundingClientRect(), $ = (id) => document.getElementById(id), bad = [];
   const wrap = R($('hp-wrap')), bars = R($('hp-bars')), hpb = R($('hp-bar')), osb = R($('os-bar')), ht = $('hp-text'), M = document.documentElement.classList.contains('m'), L = M ? R($('hud-bl')) : $('hud-L') ? R($('hud-L')) : null; // (a phone: health stands by itself along the bottom, its own width set by mobile.js hpBox)
   // (the PC's new look, html.nh: the figures stand in one line over the bars, not beside them; the lanterns in the row under them. The HP's two figures
   // are parts of that line, each looked at by itself; the overshield's is not there without one. The big figure begins 2 px of the design out, by its own side bearing)
-  const nh = document.documentElement.classList.contains('nh'), sb = nh ? 2 * G.NUI.u() + 0.5 : 1, figs = nh ? [...ht.querySelectorAll('.hp-cur, .hp-max, .hp-os.on')] : [...ht.children];
+  const nh = document.documentElement.classList.contains('nh'), sb = nh ? 2 * G.NUI.u() + 0.5 : 1, figs = nh ? [...ht.querySelectorAll('.hp-cur, .hp-max, .hp-os.on, .nh-heal .nh-fc')] : [...ht.children];
   if (nh && !figs.length) bad.push('no figures');
   for (const c of figs) { const rs = c.getClientRects(); if (rs.length > 1) bad.push(c.className + ' on ' + rs.length + ' lines'); const r = R(c); if (getComputedStyle(c).visibility !== 'hidden' && (r.left < wrap.left - sb || r.right > wrap.right + 1 || r.top < wrap.top - 1 || r.bottom > wrap.bottom + 1)) bad.push(c.className + ' out of the block'); }
   const t = R(ht); if (nh ? t.bottom > hpb.top + 1 : t.left < bars.right - 1) bad.push('the figures over the bars (' + Math.round(bars.right - t.left) + ' px)');

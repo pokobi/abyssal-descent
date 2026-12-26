@@ -60,6 +60,8 @@
     for (const [lx, lz] of [[-1.35, -1.7], [1.35, -1.7], [-1.35, 1.7]]) r.col(lx, lz, 0.1, 0.55, -0.3, 1.1);
     for (const sx of [-1, 1]) r.col(sx * 1.0, -0.4, 0.22, 0.18, -0.3, 2.9);
     r.col(0, -0.4, 1.15, 0.15, 2.7, 3.0);
+    // (its bed boarded over between the beams: open ground there, under the arm, was a hole one could drop into and not climb out of)
+    for (const lz of [-1.05, 1.05]) { for (let k = 0; k < 4; k++) r.part('wood', -0.72 + k * 0.48, 0.59 + (k % 2) * 0.012, lz, 0.45, 0.1, 1.84); r.col(0, lz, 0.95, 0.91, -0.3, 0.65); }
     return 2.8;
   }
   // the burnt frame of a siege tower, its posts broken off at different heights, its ramp fallen in front
@@ -232,6 +234,7 @@
     for (const g of [...gxs, W + 2]) { const e = g - 6.2; if (e > a + 0.5) T.crags(w, rng, 'N', a, e, 2, 4.5, 9, 13.5, gy); a = g + 6.2; }
     T.crags(w, rng, 'S', 0, cx - 8.2, 2, 4.5, 7, 11, gy); T.crags(w, rng, 'S', cx + 8.2, W, 2, 4.5, 7, 11, gy);
     for (const g of gxs) for (const s of [-1, 1]) T.boulder(w, g + s * 7.4, 8.5, -1.2, 2.6, 2.4, 2.4, rng, { collide: false }); // (the cliff closes over the gate stubs)
+    T.fillPockets(w, gy, [[0, 0, 9.6, 9.6, 0.3], [W - 9.6, 0, W, 9.6, 0.3], [0, D - 9.6, 9.6, D, 0.3], [W - 9.6, D - 9.6, W, D, 0.3], ...gxs.flatMap((g) => [[g - 8.6, 0, g - 3.8, 2.8, 0.2], [g + 3.8, 0, g + 8.6, 2.8, 0.2]]), [cx - 10, D - 2.8, cx - 3.8, D, 0.2], [cx + 3.8, D - 2.8, cx + 10, D, 0.2]]); // (no hole between the crags' lumps and the gates to be shut in)
     occ.mark(0, 0, 7, D, 2); occ.mark(W - 7, 0, W, D, 2); occ.mark(0, 0, W, 6, 2); occ.mark(0, D - 6, W, D, 2);
     // ---- the barrows' tops
     for (const m of mounds) {

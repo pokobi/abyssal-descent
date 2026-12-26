@@ -132,7 +132,9 @@
     for (let k = 0; k < 8; k++) { const a = k / 8 * 6.28; T.boulder(w, x + Math.cos(a) * 0.95, y - 0.1, z + Math.sin(a) * 0.95, 0.24, 0.18, 0.24, rng, { collide: false }); }
     for (let k = 0; k < 3; k++) w.batch.geo('woodDark', PG().cyl8, Mx(x, y + 0.14, z, 0.1, 1.3, 0.1, Math.PI / 2, k * 1.05, 0));
     if (lit) {
-      w.visual('glow', x - 0.35, y + 0.05, z - 0.35, x + 0.35, y + 0.12, z + 0.35, { uv: 1, grad: false, tint: [1, 0.45, 0.12] });
+      // (its bed: ash in a low round, black lumps of burnt wood on it, the flames over them; no dice)
+      w.batch.geo('dark', PG().cyl8, Mx(x, y + 0.06, z, 0.4, 0.08, 0.4), { tint: [1.5, 1.4, 1.3] });
+      for (let k = 0; k < 11; k++) { const h = P().hsh(x, z, k), a = k * 2.4, r = 0.1 + 0.3 * Math.sqrt(k / 10), q = 0.055 + h * 0.05; w.batch.geo('dark', PG().dode, Mx(x + Math.cos(a) * r, y + 0.1, z + Math.sin(a) * r, q * 1.3, q * 0.7, q, h * 3, a, h * 2), { tint: [0.55, 0.5, 0.46] }); }
       (w.fireRects = w.fireRects || []).push({ x0: x - 0.4, x1: x + 0.4, z0: z - 0.4, z1: z + 0.4, y: y + 0.12, acc: 0, low: true, blue: false });
       w.addLight(x, y + 1.0, z, { flame: 1, intensity: 9, range: 12, color: '#ff9a50', prio: 1.1 });
     } else w.visual('dark', x - 0.5, y + 0.02, z - 0.5, x + 0.5, y + 0.05, z + 0.5, { uv: 1, grad: false });

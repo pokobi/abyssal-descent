@@ -11,6 +11,17 @@
   const P = () => G.Props, PG = () => G.Props.PG;
   const FO = () => F._foundry;
   const HT = 18, UP = 3.5, MELT = -5;
+  // where a belt ends: the roller it runs over, two arrows of brass before it that say which way it goes (dir: 1 or -1 along it)
+  function beltEnd(w, k, dir) {
+    const dx = k.ax ? dir : 0, dz = k.ax ? 0 : dir, wd = (k.ax ? k.z1 - k.z0 : k.x1 - k.x0) - 0.3;
+    const ex = k.ax ? (dir > 0 ? k.x1 : k.x0) : (k.x0 + k.x1) / 2, ez = k.ax ? (k.z0 + k.z1) / 2 : (dir > 0 ? k.z1 : k.z0);
+    const at = (x, y, z, q, sx, sy, sz) => new THREE.Matrix4().compose(V(x, y, z), q, V(sx, sy, sz)), eu = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z));
+    w.batch.geo('iron', PG().cyl8, at(ex - dx * 0.08, k.y, ez - dz * 0.08, k.ax ? eu(Math.PI / 2, 0, 0) : eu(0, 0, Math.PI / 2), 0.05, wd, 0.05), { tint: [0.75, 0.72, 0.68] });
+    for (const u of [0.45, 0.75]) for (const s of [-1, 1]) {
+      const vx = -dx * 0.2 - dz * s * 0.28, vz = -dz * 0.2 + dx * s * 0.28;
+      w.batch.geo('brass', PG().box, at(ex - dx * u + vx / 2, k.y + 0.026, ez - dz * u + vz / 2, eu(0, Math.atan2(-vz, vx), 0), 0.37, 0.012, 0.07));
+    }
+  }
 
   function genFoundry(area, seed, extraChests, gates, kind) {
     const rng = new G.RNG(seed);
@@ -158,7 +169,7 @@
       const s = rng.chance(0.5) ? 1 : -1, b = { x0: k.x0, z0: k.z0, x1: k.x1, z1: k.z1, y: k.y, dx: k.ax ? s : 0, dz: k.ax ? 0 : s, sp: 3.2 };
       w.belts.push(b);
       for (let u = 0; u < (k.ax ? k.x1 - k.x0 : k.z1 - k.z0); u += 0.8) { if (k.ax) w.visual('dark', k.x0 + u, k.y, k.z0 + 0.15, k.x0 + u + 0.4, k.y + 0.02, k.z1 - 0.15, { uv: 1, grad: false }); else w.visual('dark', k.x0 + 0.15, k.y, k.z0 + u, k.x1 - 0.15, k.y + 0.02, k.z0 + u + 0.4, { uv: 1, grad: false }); }
-      w.visual('glow', k.ax ? (s > 0 ? k.x1 - 0.3 : k.x0) : k.x0 + 0.6, k.y + 0.02, k.ax ? k.z0 + 0.6 : (s > 0 ? k.z1 - 0.3 : k.z0), k.ax ? (s > 0 ? k.x1 : k.x0 + 0.3) : k.x1 - 0.6, k.y + 0.04, k.ax ? k.z1 - 0.6 : (s > 0 ? k.z1 : k.z0 + 0.3), { uv: 1, grad: false, tint: [1, 0.6, 0.2] });
+      beltEnd(w, k, s);
     }
     // ---- on the bays: furnaces, molds, anvils, coal; the crucibles over the low bays
     let live = 0;

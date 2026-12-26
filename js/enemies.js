@@ -54,6 +54,22 @@
     }
     return orn;
   }
+  // born with an element (def.auFix): its colour runs along the edges of the body, down in the cracks and folds of its surface, and burns in
+  // the small things on it (crystals, claws, bubbles); over the broad parts only faintly, by their own pattern and by which way they face.
+  // The hollow of a hood, bone and moss stay as they are. (Laid alike over everything, it made one flat colour of the whole body in the dark.)
+  // By body: over the broad parts, at the edges, in the cracks, how dark of its surface is a crack
+  const EL_K = E.elK = { wraith: new THREE.Vector4(0.10, 0.75, 0.35, 0.5), slime: new THREE.Vector4(0.06, 0.7, 0, 0), golem: new THREE.Vector4(0.05, 0.4, 0.8, 0.45) };
+  const EL_GLSL = '#include <aomap_fragment>\n  { vec3 elA = diffuseColor.rgb / max(diffuse, vec3(0.02)); float elL = clamp(dot(elA, vec3(0.3333)), 0.0, 1.2);\n'
+    + '    float elN = clamp(abs(dot(geometryNormal, geometryViewDir)), 0.0, 1.0), elC = uElK.w > 0.0 ? 1.0 - smoothstep(uElK.w * 0.55, uElK.w, elL) : 0.0;\n'
+    + '    totalEmissiveRadiance += uEl * (uElK.x * elL * (0.25 + 0.75 * elN) * (0.7 + 0.5 * geometryNormal.y) + uElK.y * pow(1.0 - elN, 3.0) + uElK.z * elC); }';
+  function elLook(M, def) {
+    const L = G.Elem && G.Elem.BY[def.auFix]; if (!L) return;
+    const col = { value: new THREE.Color(L.hex) }, k = { value: EL_K[def.plan] || EL_K.wraith };
+    M.skin.onBeforeCompile = (sh) => { sh.uniforms.uEl = col; sh.uniforms.uElK = k; sh.fragmentShader = 'uniform vec3 uEl; uniform vec4 uElK;\n' + sh.fragmentShader.replace('#include <aomap_fragment>', EL_GLSL); };
+    M.skin.customProgramCacheKey = () => 'foeEl';
+    M.sec.emissive.copy(col.value).multiplyScalar(0.3);
+    if (M.orn) { M.orn.color.copy(col.value).multiplyScalar(0.55); M.orn.emissive.copy(col.value); }
+  }
   function mkMats(def, opts) {
     const pc = PLANCOL[def.plan];
     const t = G.Tex.tex;
@@ -74,7 +90,9 @@
     const dark = new THREE.MeshStandardMaterial({ color: 0x120c0a, roughness: 0.8 });
     const tooth = new THREE.MeshStandardMaterial({ color: 0xe8e0c8, roughness: 0.4 });
     const orn = ornMat(def.orn);
-    return { skin, sec, eye, dark, tooth, orn, all: [skin, sec, eye, dark, tooth].concat(orn ? [orn] : []) };
+    const M = { skin, sec, eye, dark, tooth, orn, all: [skin, sec, eye, dark, tooth].concat(orn ? [orn] : []) };
+    if (def.auFix && !(opts && opts.ally)) elLook(M, def);
+    return M;
   }
 
   // ---------------- model builders ----------------
@@ -1093,8 +1111,6 @@
       this.lastHitT = -10;
       this.hitW = this.model.hits;
       if (def.cloak) for (const m of this.model.M.all) m.transparent = true;
-      // born with an element: the body glows with it
-      if (def.auFix && G.Elem) { const c = new THREE.Color(G.Elem.BY[def.auFix].hex).multiplyScalar(0.35); for (const m of this.model.M.all) if (m.emissive) m.emissive.add(c); }
       if (this.elite) {
         const ring = new THREE.Mesh(markGeo('elite', () => new THREE.RingGeometry(1.12, 1.3, 48)), eliteRingMat()); ring.scale.set(this.radius, this.radius, 1);
         ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; this.model.group.add(ring); this.ring = ring;

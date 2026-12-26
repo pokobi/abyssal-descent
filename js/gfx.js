@@ -2885,6 +2885,14 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     for (let i = 0; i < 6; i++) ir.push(cbx(0.05, 0.022, 0.86, 0.008, -0.34 + i * 0.136, 0.014, 0));
     return [ppart('iron', ir, 1, [0.45, 0.45, 0.45]), ppart('dark', cbx(0.86, 0.004, 0.86, 0.001, 0, 0.004, 0), 1)];
   };
+  // the stone at the middle of a guardian's sanctum, 1.6 m across, lying on its slab (levelgen.js ARENA.sanctum): a low round with two
+  // rings cut into it, a star of eight points and a ring let into it in brass
+  PROP.sigil = () => {
+    const flat = (g, y) => { g.rotateX(-HX); g.translate(0, y, 0); return g; }, ring = (r, w, y) => flat(ext(arcPts(0, 0, r, 0, Math.PI * 2, 48).slice(1), 0.008, 0, [arcPts(0, 0, r - w, 0, Math.PI * 2, 48).slice(1)]), y);
+    const st = []; for (let i = 0; i < 8; i++) { const l = i % 2 ? 0.27 : 0.43, w = i % 2 ? 0.045 : 0.06, a = i * Math.PI / 4, c = Math.cos(a), s = Math.sin(a); st.push(flat(ext([[0.1, 0], [0.17, -w], [l, 0], [0.17, w]].map(([x, y]) => [x * c - y * s, x * s + y * c]), 0.008, 0), 0.052)); }
+    const top = new THREE.CylinderGeometry(0.77, 0.8, 0.05, 48).toNonIndexed(); top.computeVertexNormals(); top.translate(0, 0.025, 0);
+    return [ppart('trim', top, 0.5, [1.12, 1.1, 1.06]), ppart('dark', [ring(0.72, 0.035, 0.05), ring(0.5, 0.02, 0.05)], 1), ppart('brass', [ring(0.6, 0.035, 0.052), flat(ext(arcPts(0, 0, 0.06, 0, Math.PI * 2, 20).slice(1), 0.008, 0), 0.052), ...st], 2)];
+  };
   // ---- (3) cloth, bones, crystal ----
   // a banner one long hanging from the origin, 1.1 wide: in folds, its foot cut to two tails and frayed (uv across and down it, as
   // the plain sheet it replaces had); the device on it - a ring and a cross - a hair before the cloth

@@ -3690,7 +3690,9 @@
       }
       // the sigil: flat rings of trim on the floor (no step, nothing to snag on)
       for (const r of [5, 8.5]) for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; w.visual('trim', x - 0.9, 0.005, z - 0.9, x + 0.9, 0.04, z + 0.9, { uv: 1, grad: false }); }
-      w.visual('glow', cx - 0.8, 0.01, cz - 0.8, cx + 0.8, 0.05, cz + 0.8, { uv: 1, grad: false });
+      // (at its middle a slab of the same, a carved round on it: there lay a bare sheet of lamplight, a plain yellow square)
+      w.visual('trim', cx - 0.9, 0.005, cz - 0.9, cx + 0.9, 0.04, cz + 0.9, { uv: 1, grad: false });
+      P().put(w, 'sigil', cx, 0.036, cz, 0);
       for (const [x, z] of [[8, 8], [W - 8, 8]]) P().brazier(w, x, 0, z, 1.0);
     },
     crossroads(w, rng, W, AD, cx, cz) {

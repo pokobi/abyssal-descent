@@ -1328,33 +1328,35 @@
   const anim = { kick: 0, kv: 0, kw: 30, kickR: 0, swayX: 0, swayY: 0, reload: 0, melee: 0, throwT: 0, inspect: 0, flash: 0, spinA: 0 };
   W.anim = anim;
   // ---- recoil: each kind of gun's own (degrees, from the hip, standing; aimed down the sights it is 0.7 of this) ----
-  // v: up per shot; first: the first shot of a string (x); hb: the gun's lean to one side per shot (which side is the gun's own), turning
-  // over a string at hw (radians a shot: cos(shots * hw)); hr: the wander either way per shot; g0 -> g1 over hk shots: the climb of each
-  // shot through a long string (an LMG bucks at first and then settles); ret: the share of the climb that comes back when the firing
-  // stops, at retK (1/s, critically damped), after delay s; tau: how fast the kick is laid on (s); vk: the gun's own visible kick.
-  // (2026-12-27, on request: the climb and the sway of the guns that fire on and on three times what they were, a pistol's, a revolver's and
-  // a marksman's rifle's 2.2 times, the heavy single shots' 1.8 - there was too little of it for the parts against it to be worth a socket)
-  const RP = (o) => Object.assign({ v: 1, first: 1, hb: 0.1, hw: 0.3, hr: 0.2, g0: 1, g1: 1, hk: 8, ret: 0.6, retK: 9, delay: 0.08, tau: 0.025, vk: 0.5 }, o);
+  // (built anew 2026-12-27, on request: the view used to be moved up shot by shot, in one straight line to the end of the magazine, and
+  // half of it stayed - as a mouse moves it. Now it is a kick on top of the aim: player.js addRecoil)
+  // The jolt of each shot, back down before the next: j up, jr the view tipped, at jw (1/s).
+  // The climb: v per shot, first: the first shot of a string (x). Around shot `top` it levels off (over tw shots) to lo of that.
+  // The side: hb per shot, turning over a string at hw (radians a shot), sg times as much more once the climb has levelled off: the gun's
+  // own path, the same each time (which side it starts to is the gun's own); hr: the wander either way on top of it.
+  // The return, all of it: at retK (1/s, critically damped), delay s after the last shot. tau: how fast the climb is laid on (s).
+  // The gun in the hands: vk its visible kick, vt the pace of it (s)
+  const RP = (o) => Object.assign({ v: 1, first: 1, top: 99, tw: 1.6, lo: 1, hb: 0.1, hw: 0.3, sg: 0, hr: 0.2, j: 0.5, jr: 0.3, jw: 60, retK: 9, delay: 0.05, tau: 0.01, vk: 0.5, vt: 0.025 }, o);
   W.RECOIL = {
-    pistol: RP({ v: 3.52, first: 1.15, hb: 0.132, hw: 0.5, hr: 0.616, ret: 0.8, retK: 22, delay: 0.03, tau: 0.018, vk: 0.6 }),   // sharp, and straight back down
-    revolver: RP({ v: 9.24, hb: 0.55, hw: 0.4, hr: 1.21, ret: 0.75, retK: 9, delay: 0.07, tau: 0.03, vk: 1.15 }),   // one big heave
-    smg: RP({ v: 1.35, hb: 0.15, hw: 0.5, hr: 0.96, g0: 0.6, g1: 0.9, hk: 4, ret: 0.55, retK: 12, delay: 0.06, tau: 0.015, vk: 0.38 }),   // small, quick, all over the place
-    rifle: RP({ v: 2.34, hb: 0.3, hw: 0.24, hr: 0.48, g0: 0.55, g1: 0.8, hk: 4, ret: 0.5, retK: 9, delay: 0.08, tau: 0.022, vk: 0.48 }),   // a climb that builds over the first shots, then holds its pace
-    burst: RP({ v: 2.55, hb: 0.24, hw: 0.3, hr: 0.42, g0: 0.55, g1: 0.9, hk: 3, ret: 0.6, retK: 10, delay: 0.07, tau: 0.02, vk: 0.48 }),
-    dmr: RP({ v: 3.74, hb: 0.33, hw: 0.3, hr: 0.66, g1: 0.85, hk: 8, ret: 0.75, retK: 14, delay: 0.05, tau: 0.03, vk: 0.8 }),
-    sniper: RP({ v: 10.8, hb: 0.72, hr: 1.44, ret: 0.7, retK: 5.5, delay: 0.1, tau: 0.05, vk: 1.4 }),   // one big kick, slow to come back
-    shotgun: RP({ v: 10.8, hb: 0.63, hr: 1.8, ret: 0.72, retK: 6, delay: 0.09, tau: 0.045, vk: 1.4 }),
-    autoshotgun: RP({ v: 6.6, first: 1.15, hb: 0.6, hw: 0.4, hr: 2.1, g1: 0.8, hk: 6, ret: 0.6, retK: 8, delay: 0.08, tau: 0.035, vk: 0.9 }),
-    lmg: RP({ v: 2.1, hb: 0.36, hw: 0.15, hr: 0.78, g0: 1.25, g1: 0.5, hk: 5, ret: 0.5, retK: 7, delay: 0.1, tau: 0.03, vk: 0.55 }),   // heavy: bucks at first, settles
-    minigun: RP({ v: 0.78, hb: 0.15, hw: 0.12, hr: 0.42, g0: 1.9, g1: 0.5, hk: 6, ret: 0.55, retK: 6, delay: 0.12, tau: 0.035, vk: 0.2 }),
-    crossbow: RP({ v: 3.96, hb: 0.18, hr: 0.54, ret: 0.7, retK: 7, delay: 0.08, tau: 0.04, vk: 0.7 }),
-    rocket: RP({ v: 11.7, hb: 0.54, hr: 1.44, ret: 0.8, retK: 4.5, delay: 0.12, tau: 0.06, vk: 1.4 }),
-    gl: RP({ v: 6.84, hb: 0.36, hr: 1.08, ret: 0.75, retK: 6, delay: 0.1, tau: 0.045, vk: 1.0 }),
-    flame: RP({ v: 0.105, hb: 0, hw: 1, hr: 0.15, ret: 0.6, retK: 6, delay: 0.15, tau: 0.04, vk: 0.05 }),   // the push of the jet
-    rail: RP({ v: 14.4, hb: 0.54, hr: 1.62, ret: 0.75, retK: 4.5, delay: 0.12, tau: 0.055, vk: 1.5 }),
-    nail: RP({ v: 1.02, hb: 0.12, hw: 0.35, hr: 0.36, g0: 0.7, g1: 0.9, hk: 4, ret: 0.6, retK: 11, delay: 0.06, tau: 0.018, vk: 0.32 }),
-    harpoon: RP({ v: 5.76, hb: 0.18, hr: 0.72, ret: 0.75, retK: 7, delay: 0.08, tau: 0.04, vk: 0.9 }),
-    tesla: RP({ v: 1.35, hb: 0.06, hw: 0.8, hr: 0.66, g0: 0.7, g1: 0.9, hk: 4, ret: 0.65, retK: 12, delay: 0.06, tau: 0.015, vk: 0.28 }),
+    pistol: RP({ v: 1.95, first: 1.1, top: 7, lo: 0.5, hb: 0.08, hw: 0.5, sg: 1, hr: 0.26, j: 1.1, jr: 0.4, jw: 55, retK: 17, delay: 0.03, vk: 0.6, vt: 0.018 }),   // sharp, and straight back down
+    revolver: RP({ v: 5.0, hb: 0.3, hw: 0.4, hr: 0.55, j: 2.2, jr: 0.9, jw: 38, retK: 10, delay: 0.04, tau: 0.012, vk: 1.15, vt: 0.03 }),   // one big heave
+    smg: RP({ v: 1.28, top: 11, tw: 2, lo: 0.14, hb: 0.17, hw: 0.42, sg: 2.2, hr: 0.3, j: 0.6, jr: 0.28, jw: 80, retK: 11, delay: 0.08, tau: 0.007, vk: 0.38, vt: 0.015 }),   // small, quick, side to side
+    rifle: RP({ v: 1.82, top: 8.5, lo: 0.13, hb: 0.26, hw: 0.3, sg: 2.4, hr: 0.24, j: 1.0, jr: 0.4, jw: 62, retK: 9.5, delay: 0.1, tau: 0.009, vk: 0.48, vt: 0.022 }),   // straight up over the first shots, then side to side
+    burst: RP({ v: 1.85, top: 8, lo: 0.3, hb: 0.2, hw: 0.4, sg: 1.5, hr: 0.22, j: 1.0, jr: 0.4, jw: 70, retK: 10, delay: 0.07, tau: 0.008, vk: 0.48, vt: 0.02 }),
+    dmr: RP({ v: 2.0, top: 7, lo: 0.5, hb: 0.15, hw: 0.4, sg: 1, hr: 0.3, j: 1.1, jr: 0.5, jw: 48, retK: 13, delay: 0.04, vk: 0.8, vt: 0.03 }),
+    sniper: RP({ v: 6.0, hb: 0.36, hr: 0.7, j: 2.4, jr: 1.1, jw: 32, retK: 6.5, delay: 0.05, tau: 0.014, vk: 1.4, vt: 0.05 }),   // one big kick, slow to come back
+    shotgun: RP({ v: 6.0, hb: 0.32, hr: 0.8, j: 2.6, jr: 1.2, jw: 34, retK: 7.5, delay: 0.04, tau: 0.013, vk: 1.4, vt: 0.045 }),
+    autoshotgun: RP({ v: 5.6, first: 1.1, top: 4, tw: 1, lo: 0.3, hb: 0.5, hw: 0.5, sg: 1, hr: 0.8, j: 2.0, jr: 0.8, jw: 42, retK: 7, delay: 0.17, tau: 0.012, vk: 0.9, vt: 0.035 }),
+    lmg: RP({ v: 2.1, first: 1.3, top: 9, tw: 2, lo: 0.05, hb: 0.24, hw: 0.18, sg: 1.8, hr: 0.26, j: 1.2, jr: 0.45, jw: 55, retK: 7.5, delay: 0.12, tau: 0.011, vk: 0.55, vt: 0.03 }),   // heavy: bucks at first, settles
+    minigun: RP({ v: 0.86, first: 1.5, top: 18, tw: 4, lo: 0.05, hb: 0.1, hw: 0.09, sg: 1.8, hr: 0.12, j: 0.6, jr: 0.2, jw: 110, retK: 6.5, delay: 0.12, tau: 0.006, vk: 0.2, vt: 0.035 }),
+    crossbow: RP({ v: 2.1, hb: 0.1, hr: 0.26, j: 0.9, jr: 0.4, jw: 40, retK: 8, delay: 0.04, tau: 0.013, vk: 0.7, vt: 0.04 }),
+    rocket: RP({ v: 6.4, hb: 0.28, hr: 0.7, j: 2.6, jr: 1.2, jw: 28, retK: 5.5, delay: 0.06, tau: 0.017, vk: 1.4, vt: 0.06 }),
+    gl: RP({ v: 3.7, hb: 0.18, hr: 0.5, j: 1.6, jr: 0.7, jw: 34, retK: 7, delay: 0.05, tau: 0.014, vk: 1.0, vt: 0.045 }),
+    flame: RP({ v: 0.105, top: 22, tw: 4, lo: 0.1, hb: 0, hw: 1, hr: 0.07, j: 0.06, jr: 0.04, jw: 40, retK: 6, delay: 0.15, tau: 0.03, vk: 0.05, vt: 0.04 }),   // the push of the jet
+    rail: RP({ v: 7.9, hb: 0.28, hr: 0.8, j: 3.2, jr: 1.5, jw: 30, retK: 5.5, delay: 0.06, tau: 0.015, vk: 1.5, vt: 0.055 }),
+    nail: RP({ v: 0.84, top: 11, tw: 2, lo: 0.16, hb: 0.12, hw: 0.36, sg: 2, hr: 0.16, j: 0.5, jr: 0.22, jw: 75, retK: 11, delay: 0.09, tau: 0.008, vk: 0.32, vt: 0.018 }),
+    harpoon: RP({ v: 3.1, hb: 0.1, hr: 0.34, j: 1.3, jr: 0.5, jw: 38, retK: 8, delay: 0.04, tau: 0.013, vk: 0.9, vt: 0.04 }),
+    tesla: RP({ v: 0.84, top: 8, tw: 2, lo: 0.2, hb: 0.08, hw: 0.7, sg: 2, hr: 0.26, j: 0.45, jr: 0.2, jw: 70, retK: 11, delay: 0.13, tau: 0.008, vk: 0.28, vt: 0.015 }),
   };
   W.RECOIL_FLOOR = { v: 0.4, h: 0.35 };   // however many parts reduce it, the climb and the sway never go under this share of the gun's own
   W.TOUCH_RECOIL = 0.6;   // a phone: a finger pulls the aim back down less well than a mouse
@@ -1368,29 +1370,32 @@
     return k;
   };
   // the view's kick of one shot (and the gun's visible kick with it). The attachments each work on their own part of it: s.recV the climb,
-  // s.recH the sway, s.recFirst the first shots of a string, s.recStack how it builds over a long string, s.recRet how much comes back and how
-  // fast, s.recKick the gun's visible kick; s.recoil (the gun's make, 安定, gear) on all of it
+  // s.recH the sway, s.recFirst the first shots of a string, s.recStack how it builds over a long string, s.recRet how fast it comes back,
+  // s.recKick the gun's visible kick; s.recoil (the gun's make, 安定, gear) on all of it
   W.recoilShot = function (w, s) {
     const d = w.def, pr = W.RECOIL[d.arch] || W.RECOIL.rifle, t = G.game.time;
     const since = t - (w.rcT === undefined ? -99 : w.rcT);
-    const h = (w.rcH || 0) * Math.exp(-Math.max(0, since - pr.delay) * 6);   // how far into a string of fire this shot is
+    // how far into a string of fire this shot is (a string: one shot after the other at the gun's own rate, however slow that is)
+    const h = (w.rcH || 0) * Math.exp(-Math.max(0, since - Math.max(pr.delay, 72 / s.rpm)) * 6);
     w.rcH = h + 1; w.rcT = t;
     const gen = s.recoil / ((G.WEAPON_ARCH[d.arch] || d).recoil || s.recoil || 1), st = W.recoilStance(s);
     const stack = 1 - (1 - (s.recStack || 1)) * Math.min(1, h / 6), firstAtt = 1 - (1 - (s.recFirst || 1)) * Math.max(0, 1 - h / 3);
-    const g = pr.g1 + (pr.g0 - pr.g1) * Math.exp(-h / pr.hk), first = h < 0.5 ? pr.first : 1;
-    const touch = window.G_MOBILE ? W.TOUCH_RECOIL : 1;
+    // (late: 0 while the climb goes on, 1 once it has levelled off)
+    const late = 1 / (1 + Math.exp((pr.top - h) / pr.tw)), first = h < 0.5 ? pr.first : 1;
+    const touch = window.G_MOBILE ? W.TOUCH_RECOIL : 1, rad = THREE.MathUtils.degToRad(st * touch);
     const mV = Math.max(W.RECOIL_FLOOR.v, gen * (s.recV || 1) * stack * firstAtt), mH = Math.max(W.RECOIL_FLOOR.h, gen * (s.recH || 1) * stack);
-    const v = pr.v * g * first * mV * st * touch * (0.88 + Math.random() * 0.24);
+    const v = pr.v * (1 - late * (1 - pr.lo)) * first * mV * (0.92 + Math.random() * 0.16);
     w.rcN = (w.rcN || 0) * 0.5 + (Math.random() * 2 - 1) * 0.87;
     if (w.rcSide === undefined) { let hs = 0; for (const c of d.id) hs = (hs * 31 + c.charCodeAt(0)) | 0; w.rcSide = hs & 1 ? 1 : -1; }
-    const hz = (pr.hb * w.rcSide * Math.cos(h * pr.hw) + pr.hr * w.rcN) * g * mH * st * touch;
-    const rr = s.recRet || 1, ret = Math.min(0.92, pr.ret * rr);
-    P.addRecoil(THREE.MathUtils.degToRad(v), -THREE.MathUtils.degToRad(hz), { tau: pr.tau, ret, retH: ret * 0.5, k: pr.retK * Math.pow(rr, 0.7), delay: pr.delay });
-    // the gun itself: thrown back and up at the same pace, home a little slower than it went
+    const hz = (pr.hb * w.rcSide * Math.cos(h * pr.hw) * (1 + pr.sg * late) + pr.hr * w.rcN) * mH;
+    // (the jolt: always as hard, however long the string; tipped to the side it goes to)
+    const j = pr.j * mV * (0.85 + Math.random() * 0.3), tip = pr.jr * mH * (w.rcN >= 0 ? 1 : -1) * (0.6 + Math.random() * 0.4);
+    P.addRecoil(v * rad, -hz * rad, { tau: pr.tau, k: pr.retK * (s.recRet || 1), delay: pr.delay, j: j * rad, jy: -pr.hr * w.rcN * 0.5 * mH * rad, jr: -tip * rad, jw: pr.jw });
+    // the gun itself: thrown back and up at its own pace, home a little slower than it went
     const J = pr.vk * st * (s.recKick || 1) * Math.sqrt(Math.max(0.3, gen * (s.recV || 1))) * (h < 0.5 ? 1.1 : 1);
-    anim.kw = 0.75 / pr.tau; anim.kv += J * anim.kw / 0.46;
+    anim.kw = 0.75 / pr.vt; anim.kv += J * anim.kw / 0.46;
     if (anim.kick > 1.6) anim.kick = 1.6;
-    anim.kickR = THREE.MathUtils.clamp(hz * 0.05 + (Math.random() - 0.5) * 0.02 * pr.vk, -0.08, 0.08);
+    anim.kickR = THREE.MathUtils.clamp(hz * st * touch * 0.05 + (Math.random() - 0.5) * 0.02 * pr.vk, -0.08, 0.08);
   };
   // ---- 無尽 (eternal): no magazine and no reload; it heats as it fires instead ----
   // FILL: seconds of unbroken fire from cold to overheated (about 125 rounds at its rate); COOL: seconds from full heat to cold once it

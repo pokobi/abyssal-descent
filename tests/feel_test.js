@@ -146,12 +146,12 @@ const SETUP = `(() => {
     })()`));
     console.log('     ' + JSON.stringify(rc));
     ok(rc.ads.climb >= 8 && rc.ads.climb <= 15, `rifle, 10 shots aimed: the view climbs ${rc.ads.climb} deg (about 8-15)`);
-    ok(rc.ads.after > rc.ads.climb * 0.3 && rc.ads.after < rc.ads.climb * 0.8, `part of it comes back, not all (${rc.ads.after} deg left)`);
+    ok(Math.abs(rc.ads.after) < 0.3, `the firing over, all of it comes back to where it was aimed (${rc.ads.after} deg left)`);
     ok(rc.ads.at01 > rc.ads.at03 && rc.ads.climb - rc.ads.at01 < (rc.ads.climb - rc.ads.after) * 0.6, `the way back is eased, not snapped (0.1 s: ${rc.ads.at01}, 0.3 s: ${rc.ads.at03})`);
     ok(rc.hip.climb > rc.ads.climb * 1.25, `from the hip it climbs more (${rc.hip.climb})`);
     ok(rc.crouch.climb < rc.ads.climb * 0.9, `crouched it climbs less (${rc.crouch.climb})`);
     ok(rc.grip.climb < rc.ads.climb * 0.8, `a vertical grip takes off a clear share (${rc.grip.climb})`);
-    ok(rc.stock.after < rc.ads.after * 0.75, `a heavy stock brings more of it back (${rc.stock.after} left)`);
+    ok(rc.stock.at03 < rc.ads.at03 * 0.75, `a heavy stock brings it back sooner (0.3 s: ${rc.stock.at03} left, ${rc.ads.at03} without)`);
     ok(rc.all.climb > rc.ads.climb * 0.3 && rc.all.climb < rc.ads.climb * 0.6, `every recoil part on: much less, never none (${rc.all.climb})`);
 
     // ---------------- the phone: same slide rule, softer recoil ----------------

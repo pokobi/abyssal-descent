@@ -1132,6 +1132,7 @@
       if (this.mut && !cleared && !G.Depth.onDie(this, info)) return false;
       this.alive = false; this.dying = true; this.deathT = 0; this.getUp = null;
       this.state = 'dead';
+      if (!cleared && !this.ally && G.LastBlow) G.LastBlow.fell(this);
       if (this.tele) { G.fx.endTelegraph(this.tele); this.tele = null; } // (the blow it was gathering will not come: its ring goes with it)
       // the body stays and can be searched (not for wiped-out leftovers, guardians or bodies that leave nothing)
       if (!cleared && !this.noReward && !this.custom && !this.boss && !this.noLoot && G.Inv) G.Inv.addCorpse(this);

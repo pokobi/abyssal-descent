@@ -1373,6 +1373,7 @@
     const S = G.save.data.settings;
     if (S.askTutorial === undefined) S.askTutorial = true;
     if (S.motionBlur === undefined) S.motionBlur = true; // (a save from before the setting: on)
+    if (S.lastBlow === undefined) S.lastBlow = true;
     if (S.bright === undefined) S.bright = 1;
     // number settings: [min, max, step, shown as (x100 = percent), unit]; each has a slider and a box to type the value in
     const NUM = { sens: [0.1, 3, 0.01, 1, ''], adsSens: [0.2, 1.5, 0.01, 1, ''], fov: [80, 120, 1, 1, '°'], bright: [0.5, 2, 0.01, 100, '%'], volume: [0, 1, 0.01, 100, '%'], bgm: [0, 1, 0.01, 100, '%'], shake: [0, 1.5, 0.01, 100, '%'], bob: [0, 1.5, 0.01, 100, '%'] };
@@ -1391,7 +1392,7 @@
         + head('画質') + `<div class="set-row"><span>画質</span><select id="s-quality"><option value="low">低</option><option value="med">中</option><option value="high">高</option></select><span></span></div>` + rowC('motionBlur', '💨 モーションブラー') + rowC('fullscreen', '⛶ 開始時フルスクリーン')
         + head('揺れ') + rowR('shake', '📳 画面揺れ') + rowR('bob', '🚶 視点の揺れ')],
       ['misc', '🔊 音・その他', head('音') + rowR('volume', '🔊 音量') + rowR('bgm', '🎵 BGM の音量')
-        + head('表示') + rowC('dmgNums', '🔢 ダメージ表記') + rowC('showFps', '📈 FPS表示') + rowC('showSpeed', '🏃 移動速度表示')
+        + head('表示') + rowC('dmgNums', '🔢 ダメージ表記') + rowC('lastBlow', '💥 エリア最後の撃破演出') + rowC('showFps', '📈 FPS表示') + rowC('showSpeed', '🏃 移動速度表示')
         + head('ゲーム') + rowC('askTutorial', '案内を出す') + `<div class="set-row"><span>データのリセット</span><button class="btn small" id="s-reset">リセットする…</button><span></span></div>`],
     ];
     const tab0 = TABS.some((t) => t[0] === UI._setTab) ? UI._setTab : 'ctrl';
@@ -1425,7 +1426,7 @@
     }
     // (a row that does nothing under another setting is shown off: the toggle sprint while always running, the blur on low quality)
     const offRows = () => { for (const [id, off] of [['sprintTap', !!S.autoSprint], ['motionBlur', S.quality === 'low']]) { const inp = s.querySelector('#s-' + id); if (!inp) continue; inp.disabled = off; const r = inp.closest('.set-row'); if (r) r.style.opacity = off ? '0.45' : ''; } };
-    for (const id of ['dmgNums', 'crouchToggle', 'autoSprint', 'sprintTap', 'invertY', 'castRelease', 'fullscreen', 'showFps', 'showSpeed', 'askTutorial', 'motionBlur']) { const inp = s.querySelector('#s-' + id); inp.onchange = () => { S[id] = inp.checked; G.save.write(); offRows(); }; }
+    for (const id of ['dmgNums', 'lastBlow', 'crouchToggle', 'autoSprint', 'sprintTap', 'invertY', 'castRelease', 'fullscreen', 'showFps', 'showSpeed', 'askTutorial', 'motionBlur']) { const inp = s.querySelector('#s-' + id); inp.onchange = () => { S[id] = inp.checked; G.save.write(); offRows(); }; }
     s.querySelector('#s-quality').onchange = (e) => { S.quality = e.target.value; G.save.write(); G.game.applyQuality(); offRows(); };
     offRows();
     s.querySelector('#s-back').onclick = () => { G.sfx.ui('click'); back(); };

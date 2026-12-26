@@ -221,7 +221,7 @@
     if (cur && cur.started && !cur.bad) turn(cur);
     // menus, the pause, the inventory, a choice: the music steps back (lower, duller)
     const m = st === 'paused' || st === 'modal' || st === 'buff' || st === 'inv' || st === 'resuming' ? 'menu' : 'play';
-    if (m !== mood) { mood = m; moodGain = m === 'menu' ? 0.55 : 1; lp.frequency.setTargetAtTime(m === 'menu' ? 1500 : 20000, now, 0.25); }
+    if (m !== mood) { mood = m; moodGain = m === 'menu' ? 0.55 : 1; lp.frequency.cancelScheduledValues(now); lp.frequency.setTargetAtTime(m === 'menu' ? 1500 : 20000, now, 0.25); }
     if (now >= duckEnd) duck.gain.setTargetAtTime(moodGain, now, 0.2);
     // the fading tracks go when silent
     for (let i = dying.length - 1; i >= 0; i--) if (now > dying[i].until) { drop(dying[i]); dying.splice(i, 1); }
@@ -233,6 +233,13 @@
 
   // ---------------- ducking under the guns ----------------
   let duckEnd = 0;
+  // (the fall of an area's last foe, audio.js lastBlow: the music under the same hood for a moment)
+  B.hood = function () {
+    if (!ctx || !lp) return;
+    const now = ctx.currentTime, to = mood === 'menu' ? 1500 : 20000, p = lp.frequency;
+    p.cancelScheduledValues(now); p.setValueAtTime(Math.min(to, Math.max(60, p.value)), now);
+    p.exponentialRampToValueAtTime(320, now + 0.06); p.setValueAtTime(320, now + 0.45); p.exponentialRampToValueAtTime(to, now + 1.2);
+  };
   B.duck = function (depth, hold) {
     if (!ctx || !duck || !depth) return;
     const now = ctx.currentTime, low = moodGain * (1 - depth);

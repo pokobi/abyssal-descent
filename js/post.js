@@ -84,6 +84,8 @@ uniform float cavAmt; uniform vec4 aL[12]; uniform vec4 aC[12]; uniform float ai
 // a scope's lens on the screen (weapons.js render: Post.lens): its middle (uv), its radius (in screen heights), on; and from a point of it
 // (-1..1 across the glass) to the place in the world's picture it shows: src = .5 + p * uLensK
 uniform vec4 uLens; uniform vec2 uLensK;
+// the last foe of an area falls (lastblow.js): where on the screen (uv), how long since (s, < 0: not now), how strong
+uniform vec4 uBlow;
 ${MIX}
 vec3 RRT(vec3 v){ vec3 a = v * (v + .0245786) - .000090537; vec3 b = v * (.983729 * v + .4329510) + .238081; return a / b; }
 vec3 aces(vec3 c){
@@ -404,8 +406,22 @@ float smokeCover(vec2 uv){
   }
   return cov;
 }
+// the sight swings: it swells out from the place and back, twice, dying away, a ring running out over it; nothing is bent at the very
+// edge of the screen, so nothing from outside it is asked for. blowE: how far the colours come apart there (uv)
+vec2 blowE = vec2(0.);
+vec2 blowBend(vec2 uv){
+  vec2 a = vec2(res.x / res.y, 1.), d = (uv - uBlow.xy) * a; float t = uBlow.z, r = length(d); vec2 n = d / max(r, 1e-4);
+  vec2 q = min(uv, 1. - uv); float e = smoothstep(0., .16, min(q.x, q.y));
+  float s = sin(t * 7.6) * exp(-t * 2.5) * smoothstep(0., .05, t);
+  float w = r - t * 1.9, ring = exp(-w * w * 90.) * exp(-t * 3.);
+  float o = (s * .3 * r * exp(-r * r * 1.5) + ring * .045) * uBlow.w * e;
+  blowE = n / a * (abs(s) * .010 * smoothstep(0., .5, r) + ring * .010) * uBlow.w * e;
+  return uv - n / a * o;
+}
 void main(){
   vec2 uv = vUv, cc = uv - .5;
+  bool blw = uBlow.z >= 0.;
+  if (blw) uv = blowBend(uv);
   bool wat =uWat.x > .5 || uWatT.y > .001 || uWatT.w > .001;
   if (wat) uv = wBend(uv);
   // frozen solid: the shell of ice the view is seen through
@@ -416,11 +432,12 @@ void main(){
   // the lights in the air were laid on - without them the view through it was darker and greyer than the world round it. They are laid
   // on it here, taken from the part of the world it shows; the world hidden behind the glass is not worked out at all
   vec2 ld = (vUv - uLens.xy) * vec2(res.x / res.y, 1.) / max(uLens.z, 1e-4);
-  bool lensIn = uLens.w > .5 && !wat && !frz && g.a > .999 && dot(ld, ld) < .9025;
+  bool lensIn = uLens.w > .5 && !wat && !frz && !blw && g.a > .999 && dot(ld, ld) < .9025;
   vec3 c = vec3(0.);
   if (lensIn) g.rgb = lensShade(.5 + ld * uLensK, g.rgb);
   else {
     c = world(uv);
+    if (blw) { vec3 c0 = texture2D(tScene, uv).rgb; c.r = max(0., c.r + texture2D(tScene, uv + blowE).r - c0.r); c.b = max(0., c.b + texture2D(tScene, uv - blowE).b - c0.b); }
     if (frz && fTh > .03) c = fzBlur(uv, c);
     float lum = dot(c, vec3(.2126, .7152, .0722));
     vec3 aoS = texture2D(tAO, uv).rgb;
@@ -448,13 +465,15 @@ void main(){
   // grade: a little more contrast, cool shadows, warm lights; the corners fall off; a fine grain
   float l = dot(c, vec3(.2126, .7152, .0722));
   c = mix(c, c * c * (3. - 2. * c), .16 * grade);
-  c = mix(vec3(l), c, (1. + .05 * grade) * sat);
+  float bk = blw ? smoothstep(0., .06, uBlow.z) * (1. - smoothstep(.4, 1., uBlow.z)) * uBlow.w : 0.;   // (its colour drawn out while the world stands)
+  c = mix(vec3(l), c, (1. + .05 * grade) * sat * (1. - .45 * bk));
   c += vec3(-.004, .001, .008) * (1. - smoothstep(0., .35, l)) * grade * cool;
   c *= mix(vec3(1.), vec3(1.025, 1.0, .965), smoothstep(.35, .95, l) * grade);
   // (the corners fall off along a curve with no bend in it anywhere - a smoothstep's start drew an ellipse on a bright even sky - and
   // less where the picture is bright)
   float vr = length(cc * vec2(1., res.y / res.x * 1.25)), v = exp(-vr * vr * 1.1);
   c *= mix(1., mix(.82, 1., v), grade * mix(1., .45, smoothstep(.5, .95, l)));
+  c *= 1. - bk * .4 * smoothstep(.25, .85, length(cc) * 1.35);
   c += (hash(gl_FragCoord.xy + fract(time) * 917.) - .5) * .009 * (1. - l * .6) * grade;
   if (frz) c = fzLook(c);
   c = max(c, 0.);
@@ -553,7 +572,7 @@ void main(){
       uWat: { value: new THREE.Vector4() }, uWatT: { value: new THREE.Vector4() }, uWatD: { value: new THREE.Vector4(0.3, 0, 0, 0) }, uWatC: { value: new THREE.Color() }, uWatL: { value: new THREE.Color() }, uWatA: { value: new THREE.Color() }, uWatS: { value: new THREE.Vector3(0, -1, 0) }, uWatO: { value: new THREE.Vector4() },
       uCamW: M4(), uCamP: { value: new THREE.Vector3() }, uVP: M4(), tCaus: T(), uSmk: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uSmkH: { value: Array.from({ length: 4 }, () => new THREE.Vector2()) }, uSmkN: { value: 0 },
       uFrz: { value: new THREE.Vector4(0, -1, 0, 1) }, uFrzW: { value: new THREE.Vector4() }, uFrzC: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, tFrz: T(),
-      uLens: { value: new THREE.Vector4() }, uLensK: V2() });
+      uLens: { value: new THREE.Vector4() }, uLensK: V2(), uBlow: { value: new THREE.Vector4(0.5, 0.5, -1, 1) } });
     mSoft = mk(SOFT_FS, { tSrc: T(), size: V2() });
     mCaus = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: CAUS_FS, depthTest: false, depthWrite: false });
     mFrostB = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FROST_FS, depthTest: false, depthWrite: false });
@@ -733,6 +752,8 @@ void main(){
     if (warming) u.airK.value = 0; else airLights(camera, time);
     // (a scope's lens this frame, as weapons.js render put it: see uLens)
     const L = Post.lens; u.uLens.value.set(L.x, L.y, L.r, L.on && !warming ? 1 : 0); u.uLensK.value.set(L.kx, L.ky);
+    // (the last foe of the area, lastblow.js)
+    { const b = G.LastBlow && camera && !warming ? G.LastBlow.view(camera) : null; if (b) u.uBlow.value.set(b.x, b.y, b.t, 1); else u.uBlow.value.z = -1; }
     if (soft && !warming && mips.length > 2) { draw(mFin, mips[0][0]); soften(mips.map((m) => m[0])); } else draw(mFin, warming ? rtAO2 : null);
   }
   // ---- the frame as the ground of a screen that lies over the game (the inventory on a PC: game.js render, invui.js UIV.soft) ----

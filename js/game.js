@@ -1881,6 +1881,7 @@
     // offered: for one coming into an area already cleared, who had its pay with the clear or was not there for it)
     const pay = !opts.noPay;
     GM.areaCleared = true; GM.clearSweep = true;
+    const words = G.LastBlow && stage !== 'trial' ? G.LastBlow.clear(opts) : 0, w0 = G.world; // (the last foe's fall plays: the words come after it)
     G.Depth.liftDarkness();
     GM.clearMarkers();
     if (pay) {
@@ -1917,8 +1918,11 @@
     const flawless = GM.areaDamage <= 0;
     if (pay && flawless && stage !== 'trial') { const b = Math.round(G.Run.income((80 + n * 10) * (P.has('e_flawless') ? 2 : 1))); setTimeout(() => { G.combat.coins(b, null, '無傷'); G.ui.feed(`🏅 無傷ボーナス +${G.combat.coinsOf(b)}`, 'big'); }, 900); }
     if (pay) G.buffs.emit('onAreaClear', { flawless, time: t });
-    if (stage !== 'trial') G.ui.banner(bossKill && G.Run.isLast(GM.area) ? 'FALLEN' : 'AREA CLEAR', bossKill ? (G.Run.isLast(GM.area) ? '— 最後の守護者は倒れた —' : '— 守護者は倒れた —') : '— 次の道を選べ —');
-    if (G.Areas.later) G.Areas.later(2, () => G.sfx.ui('clear')); else G.sfx.ui('clear'); // (a frame of its own: its first making took 20 ms of the clear's frame)
+    const say = () => {
+      if (stage !== 'trial') G.ui.banner(bossKill && G.Run.isLast(GM.area) ? 'FALLEN' : 'AREA CLEAR', bossKill ? (G.Run.isLast(GM.area) ? '— 最後の守護者は倒れた —' : '— 守護者は倒れた —') : '— 次の道を選べ —');
+      if (G.Areas.later) G.Areas.later(2, () => G.sfx.ui('clear')); else G.sfx.ui('clear'); // (a frame of its own: its first making took 20 ms of the clear's frame)
+    };
+    if (words) setTimeout(() => { if (G.world === w0 && !GM.transitioning) say(); }, words); else say();
     if (!(bossKill && G.Run.isLast(GM.area))) G.Areas.openGates(); // the last guardian ends the run: no road onward
     // (no mid-area save in the stall's 600 ms: one taken there came back to a cleared area with no stall - see GM.boonSoon)
     if (stage !== 'boss') { GM._shopDue = performance.now() + 2000; setTimeout(() => { G.Areas.spawnMiniShop(); GM._shopDue = 0; }, 600); }
@@ -1933,7 +1937,7 @@
     // a guardian's fall drops the 秘伝の書 where it fell (tome.js): its 秘伝 is chosen when it is picked up, apart from the boon below
     if (bossKill && G.Tome) { G.Tome.drop(GM._bossAt); GM._bossAt = null; }
     GM.rewardPending = { reward, boss: bossKill, n, k: sp ? sp.k : undefined };
-    GM.rewardIn(1000); // (a second: long enough to see the gauge run down - ui.js UI.waits)
+    GM.rewardIn(1000 + words); // (a second: long enough to see the gauge run down - ui.js UI.waits)
   }
   // the boon screen comes up of itself ms from now (rp: the reward it is for; none - the one pending then). The wait is shown under the
   // middle's card (ui.js UI.waits): the soonest it can come up - giveReward waits on a held banner too
@@ -3652,7 +3656,7 @@
   }
   function update0(dt) {
     const S = G.save.data.settings;
-    GM.timeScale = (GM.bout ? GM.boutTime || 1 : P.has('x_slowtime') && G.weapons.adsT > 0.5 ? 0.75 : 1) * (G.Duel ? G.Duel.timeK() : 1) * (G.MythicStage ? G.MythicStage.timeK() : 1); // a parry slows the world for a moment (duel.js); so does a mythic taken (mythic_stage.js)
+    GM.timeScale = (GM.bout ? GM.boutTime || 1 : P.has('x_slowtime') && G.weapons.adsT > 0.5 ? 0.75 : 1) * (G.Duel ? G.Duel.timeK() : 1) * (G.MythicStage ? G.MythicStage.timeK() : 1); const lbK = G.LastBlow ? G.LastBlow.timeK() : 1; GM.timeScale *= lbK; // a parry slows the world for a moment (duel.js); so does a mythic taken (mythic_stage.js)
     const gdt = dt * GM.timeScale * (GM.dev ? GM.dev.speed : 1);
     GM.time += gdt;
     if (G.RunClock) G.RunClock.tick(dt * (GM.dev ? GM.dev.speed : 1)); // the run's time, GM.run.playT: the frame's own length, not slowed with the world (runclock.js)
@@ -3665,7 +3669,9 @@
     // the item wheel slows the foes while it is open (no effects: it is a selection aid, not a time skill, and it never touches chronoT / chronoSlow)
     GM.enemyTimeScale = 1 - Math.max(timeSlow, G.abilities.wheelOpen && G.abilities.wheelOpen() ? 0.65 : 0);
     // how strongly time is being bent (skill, ultimate, item, relic, perk) drives the screen / sound effects
-    G.ui.timeFx(Math.max(timeSlow, 1 - GM.timeScale), dt);
+    // (not the fall of an area's last foe: that has a look and a sound of its own, lastblow.js)
+    G.ui.timeFx(Math.max(timeSlow, 1 - GM.timeScale / lbK), dt);
+    if (G.LastBlow) G.LastBlow.watch();
     GM.enemyTimeScale *= GM.enrage.tm;
     if (GM.dev) { if (GM.dev.freeze) GM.enemyTimeScale = 0; if (GM.dev.noCd) { for (const s of P.skills) if (s) { s.cd = 0; if (s.maxCharges) s.charges = s.maxCharges; } P.pileCd = 0; P.grappleCd = 0; } }
     if (GM.state === 'dead') { if (GM.deathFrozen) return; P.update(gdt); G.enemies.update(gdt); G.bosses.tick(gdt); G.combat.update(gdt); G.ItemPhys.update(gdt); G.fx.update(gdt, camera, renderer); G.LightPool.update(gdt, G.world, camera.position, GM.time); return; }

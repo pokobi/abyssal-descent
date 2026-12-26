@@ -23,11 +23,11 @@
   const seg = (id, label, l, v, wide) => `<div class="nz-r seg${wide ? ' wide' : ''}"><span class="nz-w">${label}</span><select id="s-${id}" tabindex="-1" aria-hidden="true">${l.map(([a, b]) => `<option value="${a}"${String(a) === String(v) ? ' selected' : ''}>${b}</option>`).join('')}</select><span class="nz-sg">${l.map(([a, b]) => `<button data-set="${id}" data-v="${a}" class="${String(a) === String(v) ? 'on' : ''}" tabindex="-1">${b}</button>`).join('')}</span></div>`;
   const caps = () => { const GM = G.game, hz = GM.screenHz ? GM.screenHz() : 0, cur = GM.fpsCap ? GM.fpsCap() : 0; return [[0, '画面']].concat((GM.FPS_CAPS || []).filter((c) => !hz || c <= hz * 1.03 || c === cur).map((c) => [c, c])); };
   function setHTML() {
-    const S = SV(); if (S.askTutorial === undefined) S.askTutorial = true; if (S.motionBlur === undefined) S.motionBlur = true; if (S.bright === undefined) S.bright = 1;
+    const S = SV(); if (S.askTutorial === undefined) S.askTutorial = true; if (S.motionBlur === undefined) S.motionBlur = true; if (S.lastBlow === undefined) S.lastBlow = true; if (S.bright === undefined) S.bright = 1;
     const col = (t, h) => `<section><h3>${t}</h3>${h}</section>`;
     return `<div class="nz-cols">${col('操作', num('sens', 'マウス感度') + num('adsSens', 'ADS感度倍率') + flag('invertY', '上下反転') + flag('crouchToggle', 'しゃがみ切替式') + flag('autoSprint', '常に走る', `${esc(G.K('sprint'))} で歩く`) + flag('sprintTap', 'スプリント切替式') + flag('castRelease', '狙うスキルは離して発動'))}${
       col('映像', num('bright', '明るさ') + num('fov', '水平視野角') + seg('quality', '画質', [['low', '低'], ['med', '中'], ['high', '高']], S.quality) + seg('fpsCap', 'フレームレートの上限', caps(), G.game.fpsCap ? G.game.fpsCap() : 0, caps().length > 4) + flag('motionBlur', 'モーションブラー') + flag('fullscreen', '開始時フルスクリーン') + num('shake', '画面揺れ') + num('bob', '視点の揺れ'))}${
-      col('音・表示', num('volume', '音量') + num('bgm', 'BGM の音量') + flag('dmgNums', 'ダメージ表記') + flag('showFps', 'FPS表示') + flag('showSpeed', '移動速度表示') + flag('askTutorial', '案内を出す'))}</div>`;
+      col('音・表示', num('volume', '音量') + num('bgm', 'BGM の音量') + flag('dmgNums', 'ダメージ表記') + flag('lastBlow', 'エリア最後の撃破演出') + flag('showFps', 'FPS表示') + flag('showSpeed', '移動速度表示') + flag('askTutorial', '案内を出す'))}</div>`;
   }
   // a row that does nothing under another setting is shown off
   const offRows = () => { const S = SV(); for (const [id, off] of [['sprintTap', !!S.autoSprint], ['motionBlur', S.quality === 'low']]) { const i = scr.querySelector('#s-' + id); if (!i) continue; i.disabled = off; i.closest('.nz-r').classList.toggle('off', off); } };

@@ -3,14 +3,26 @@
 // short transients and a dark convolution reverb so it reads as physical rather than "beepy".
 (function () {
   const A = (G.sfx = {});
-  let muffle = null, gunMuf = null, uw = false, frost = false;
+  let muffle = null, gunMuf = null, uw = false, frost = false, blowEnd = 0;
   // every sound dulled, as through water or ice (the shots' own way too, lifted as the compressor lifts what is left of the rest)
   function applyMuffle(tc) {
     const f = uw ? 620 : frost ? 900 : 22000;
-    for (const m of [muffle, gunMuf]) if (m) m.frequency.setTargetAtTime(f, ctx.currentTime, tc);
+    for (const m of [muffle, gunMuf]) if (m) { if (performance.now() < blowEnd) m.frequency.cancelScheduledValues(ctx.currentTime); m.frequency.setTargetAtTime(f, ctx.currentTime, tc); }
     if (gunDry) gunDry.gain.setTargetAtTime(uw ? 1 : frost ? 1.1 : 1, ctx.currentTime, 0.05);
     A.applySet();
   }
+  // the last foe of an area falls (lastblow.js): everything heard as from under a hood for a moment, a low swell under it, and it opens again
+  A.lastBlow = function () {
+    if (!ctx || !muffle) return;
+    const t = ctx.currentTime, f = Math.min(ctx.sampleRate / 2, uw ? 620 : frost ? 900 : 22000);
+    blowEnd = performance.now() + 1500;
+    for (const m of [muffle, gunMuf]) if (m) {
+      const p = m.frequency; p.cancelScheduledValues(t); p.setValueAtTime(Math.min(f, Math.max(60, p.value)), t);
+      p.exponentialRampToValueAtTime(Math.min(f, 380), t + 0.06); p.setValueAtTime(Math.min(f, 380), t + 0.45); p.exponentialRampToValueAtTime(f, t + 1.15);
+    }
+    if (G.bgm && G.bgm.hood) G.bgm.hood();
+    A.blowSwell();
+  };
   // your head under the water (water.js): every sound dull and far, as through the water (in the new set the water round you answers a
   // little too: more of the room, and never the far echo of open ground)
   A.underwater = function (on) { if (!muffle || !ctx) return; uw = !!on; applyMuffle(on ? 0.05 : 0.12); };
@@ -529,8 +541,8 @@
   // (a level that was pulled down and has not come back - by your shot, for a jam, under ice - for four looks on end: put where it belongs)
   function level() {
     // (the guns' way only while they are heard: a stage with nothing going through it does not tell its level anew)
-    const t = ctx.currentTime, f = Math.min(ctx.sampleRate / 2, uw ? 620 : frost ? 900 : 22000), on = performance.now() - ownAt < 700;
-    const q = [[master.gain, A.volume], [gunOut.gain, on ? A.volume : NaN], [muffle.frequency, f], [gunMuf.frequency, on ? f : NaN], [revOut.gain, revShut ? NaN : 1], [gunDry.gain, on ? (frost && !uw ? 1.1 : 1) : NaN], [dry.gain, t - duckT > 3 ? 1 : NaN]];
+    const t = ctx.currentTime, f = Math.min(ctx.sampleRate / 2, uw ? 620 : frost ? 900 : 22000), on = performance.now() - ownAt < 700, hood = performance.now() < blowEnd;
+    const q = [[master.gain, A.volume], [gunOut.gain, on ? A.volume : NaN], [muffle.frequency, hood ? NaN : f], [gunMuf.frequency, on && !hood ? f : NaN], [revOut.gain, revShut ? NaN : 1], [gunDry.gain, on ? (frost && !uw ? 1.1 : 1) : NaN], [dry.gain, t - duckT > 3 ? 1 : NaN]];
     for (let i = 0; i < q.length; i++) {
       const [p, to] = q[i], v = p.value; off[i] = Number.isFinite(to) && !(Math.abs(v - to) <= Math.max(0.02, to * 0.15)) ? (off[i] || 0) + 1 : 0;
       if (off[i] < 4) continue;
@@ -2626,7 +2638,7 @@
     for (let j = 0; j < n; j++) { L[i0 + j] += x[j] * k; R[i0 + j] += x[j] * k; }
   }
   // each sound's level (so that it stands as loud against the rest as the old one did)
-  const BV = { hurt: 0.48, heal: 0.038, rush: 0.14, drink: 0.021, jump: 0.026, land: 0.62, ok: 0.165, level: 0.31, clear: 0.47, focus: 0.053, focusFull: 0.125, dashUp: 0.05, dashFull: 0.2, dashOff: 0.06, beacon: 0.2, invOn: 0.17, invHum: 0.037, invTick: 0.19, invOff: 0.114,
+  const BV = { lastBlow: 0.75, hurt: 0.48, heal: 0.038, rush: 0.14, drink: 0.021, jump: 0.026, land: 0.62, ok: 0.165, level: 0.31, clear: 0.47, focus: 0.053, focusFull: 0.125, dashUp: 0.05, dashFull: 0.2, dashOff: 0.06, beacon: 0.2, invOn: 0.17, invHum: 0.037, invTick: 0.19, invOff: 0.114,
     timeIn: 0.7, timeOut: 0.335, timeTick: 0.16, tick: 0.215, liftTk: 0.1, liftFull: 0.22, liftBack: 0.12 };
   // (a landing's level by what is underfoot and how far it fell: light, middling, heavy)
   const LANDG = { stone: [0.75, 0.85, 0.85], wood: [0.98, 0.93, 0.78], grass: [0.74, 0.76, 0.74], ice: [0.8, 0.9, 0.85], metal: [1, 1.3, 1.15] };
@@ -2746,6 +2758,13 @@
       const g = 0.55 + 0.45 * k;
       fxPlay('timeIn2', 2, 1.3, (L, R, sr, at) => { slideIn(L, R, 0, 900, 280, 0.7, 0.5, 0, sr); for (const [tt, f, v] of [[0, 260, 1], [0.12, 210, 0.8], [0.3, 160, 0.9], [0.62, 120, 0.7]]) { knockIn(L, R, at(tt), f, v, 0, sr); ringIn(L, R, at(tt), [[f * 2.3, 0.3, 0.12], [f * 4.1, 0.15, 0.08]], v * 0.5, 0.1, 0, sr); } }, BV.timeIn * g, null, 0.7, undefined, 4000);
       if (k >= 0.8) A.bell();
+    },
+    // the last foe's fall: a blow far down that sinks and hums, then air drawn in as the world comes back
+    lastBlow() {
+      fxPlay('lastBlow', 1, 1.5, (L, R, sr, at) => {
+        lowIn(L, R, 0, 96, 31, 0.2, 1, sr); ringIn(L, R, at(0.01), [[61, 0.6, 0.55], [92, 0.32, 0.45], [138, 0.14, 0.3]], 0.7, 0, 0, sr);
+        slideIn(L, R, 0, 700, 110, 0.5, 0.5, 0, sr); slideIn(L, R, at(0.42), 180, 2400, 0.55, 0.3, 0, sr);
+      }, BV.lastBlow, null, 0.6, undefined, 6000);
     },
     timeOut(k) { fxPlay('timeOut2', 2, 0.7, (L, R, sr, at) => { lowIn(L, R, 0, 50, 75, 0.15, 0.7, sr); slideIn(L, R, 0, 300, 1100, 0.5, 0.35, 0, sr); lowIn(L, R, at(0.45), 85, 48, 0.07, 1, sr); knockIn(L, R, at(0.45), vr(260, 0.05), 0.7, 0, sr); ringIn(L, R, at(0.45), [[600, 0.3, 0.12], [1380, 0.2, 0.08]], 0.4, 0.1, 0, sr); }, BV.timeOut * (0.5 + 0.4 * k), null, 0.6, undefined, 4000); },
     timeTick(k) { fxPlay('timeTick2', 3, 0.2, (L, R, sr, at) => { knockIn(L, R, 0, vr(1100, 0.05), 0.5, 0, sr); ringIn(L, R, 0, [[vr(2300, 0.05), 0.3, 0.05], [vr(3700, 0.05), 0.15, 0.03]], 0.4, 0.3, 0, sr); lowIn(L, R, at(0.01), 150, 95, 0.03, 0.9, sr); knockIn(L, R, at(0.01), vr(140, 0.05), 0.6, 0, sr); }, BV.timeTick * (0.5 + 0.4 * k), null, 0.35); },
@@ -3579,6 +3598,14 @@
     nz({ t, buf: 'pink', f: [['lowpass', 5200, 0.8, 160, 1.05]], g: 0.45 * g, a: 0.01, d: 1.05, to: out });
     nz({ t, f: [['bandpass', 3200, 2.2, 420, 0.8]], g: 0.16 * g, d: 0.8, to: out });
     if (k >= 0.8) { A.bell(); tn({ t: t + 0.05, f0: 90, f1: 28, d: 1.0, g: 0.5, to: out, type: 'triangle' }); }
+  };
+  A.blowSwell = function () {
+    if (!ctx || !voice(1.4)) return;
+    if (NEW()) { SN.lastBlow(); return; }
+    const t = ctx.currentTime, out = dest(null, 0.6); out.gain.value = 0.85;
+    tn({ t, f0: 110, f1: 32, d: 0.9, g: 0.6, to: out, type: 'sine' });
+    nz({ t, buf: 'pink', f: [['lowpass', 900, 0.8, 120, 0.5]], g: 0.4, a: 0.01, d: 0.5, to: out });
+    nz({ t: t + 0.42, buf: 'pink', f: [['bandpass', 200, 1.6, 2600, 0.5]], g: 0.2, a: 0.25, d: 0.55, to: out });
   };
   A.timeOut = function (k) {
     if (!ctx || !voice(0.9)) return;
@@ -4856,7 +4883,7 @@
     sndPrepped = true;
     const asks = [() => SN.hurt(10), () => SN.jump()];
     for (const s of ['stone', 'wood', 'grass', 'ice', 'metal', 'cloth']) for (const k of [0.2, 0.5, 0.9]) asks.push(() => SN.land(k, s));
-    asks.push(() => SN.heal(), () => SN.rush(), () => SN.ok(), () => SN.clear(), () => SN.level(), () => SN.timeIn(0), () => SN.timeOut(0), () => SN.timeTick(0),
+    asks.push(() => SN.heal(), () => SN.rush(), () => SN.ok(), () => SN.clear(), () => SN.level(), () => SN.timeIn(0), () => SN.timeOut(0), () => SN.timeTick(0), () => SN.lastBlow(),
       () => SN.invulnOn(), () => SN.invulnHum(), () => SN.invulnOff());
     for (const k of [0, 1 / 3, 2 / 3, 1]) asks.push(() => SN.invulnTick(k));
     for (const k of [0, 1, 2, 3, 4]) asks.push(() => SN.focus(k));

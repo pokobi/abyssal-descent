@@ -31,7 +31,8 @@ window.__rb = window.__rb || (function () {
   // Off the area's nav altogether (a ruin whose only door gives on a ledge the foes do not walk): the way out felt for by the body's own width,
   // half a metre at a time, to the nearest ground the nav knows. None at all: a place one cannot leave on foot, and that is told
   // (to: the ways to where it is going. On ground the nav knows with no way on from it - foes drop to it and do not come back, the great
-  // pillars' low blocks -, felt for to the nearest from which there is one: a step up of a metre is one no foe takes)
+  // pillars' low blocks -, felt for to the nearest from which there is one: a step up of a metre is one no foe takes. Off all ways too, that
+  // first, and any ground the nav knows only where there is none such: hanging over the low block's edge, half a metre back was the way out)
   let lost = 0, out = null;
   function feel(to) {
     const w = G.world, P = G.player, S = 0.5, R = 64, n = R * 2 + 1, from = new Int32Array(n * n).fill(-1), ys = new Float32Array(n * n), Q = [R * n + R], X = (c) => P.pos.x + ((c % n) - R) * S, Z = (c) => P.pos.z + (((c / n) | 0) - R) * S;
@@ -42,7 +43,8 @@ window.__rb = window.__rb || (function () {
       for (const d of [1, -1, n, -n]) {
         const k = c + d; if (k < 0 || k >= n * n || from[k] >= 0 || Math.abs((k % n) - (c % n)) > 1) continue;
         const nx = X(k), nz = Z(k), f = w.floorBelow(nx, y + 1.2, nz); if (!(f > -50) || f > y + 1.1 || f < y - 6) continue;
-        if (!w.boxFree(nx - 0.36, f + 0.5, nz - 0.36, nx + 0.36, f + 1.75, nz + 0.36)) continue;
+        // (no room to stand right by a step of a metre, but to jump: half a metre at a time the place before it was passed over, and the step with it)
+        if (!w.boxFree(nx - 0.36, f + 0.5, nz - 0.36, nx + 0.36, f + 1.75, nz + 0.36) && !w.boxFree(nx - 0.36, f + 1.12, nz - 0.36, nx + 0.36, f + 2.9, nz + 0.36)) continue;
         from[k] = c; ys[k] = f; Q.push(k);
       }
     }
@@ -66,7 +68,7 @@ window.__rb = window.__rb || (function () {
   }
   function wayOut(dt, on) {
     const P = G.player; if (!on && ladder(dt)) return true;
-    if (!out || out.w !== G.world || G.game.time - out.t > 12 || (!out.L && out.on && !on)) { if (!P.grounded && !P.swimming) return false; const L = feel(on ? nav.d : null); out = { w: G.world, t: G.game.time, L, i: 0, on }; if (on && !L) return false; say((L ? `off the ways, out by ${L.length * 0.5} m` : 'SEALED IN: no way out on foot') + ' from ' + [P.pos.x, P.pos.y, P.pos.z].map((v) => v.toFixed(1))); if (!L) RB.sealed = (RB.sealed || 0) + 1; }
+    if (!out || out.w !== G.world || G.game.time - out.t > 12 || (!out.L && out.on && !on)) { if (!P.grounded && !P.swimming) return false; const L = feel(nav.d) || (on ? null : feel(null)); out = { w: G.world, t: G.game.time, L, i: 0, on }; if (on && !L) return false; say((L ? `off the ways, out by ${L.length * 0.5} m` : 'SEALED IN: no way out on foot') + ' from ' + [P.pos.x, P.pos.y, P.pos.z].map((v) => v.toFixed(1))); if (!L) RB.sealed = (RB.sealed || 0) + 1; }
     if (!out.L) return false;
     while (out.i < out.L.length - 1 && Math.hypot(out.L[out.i][0] - P.pos.x, out.L[out.i][1] - P.pos.z) < 0.45) out.i++;
     const q = out.L[out.i], dx = q[0] - P.pos.x, dz = q[1] - P.pos.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = 0; press('KeyW', true); press('ShiftLeft', false);

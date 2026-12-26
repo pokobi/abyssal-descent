@@ -1347,6 +1347,159 @@
     for (let i = 0; i < 24; i++) { const a = mid + (Math.random() * 2 - 1) * half, k = W ? Math.min(1, W.at(a) / r) : 1, s = rnd(0.6, 1) * r / dur * 0.85 * k, d0 = 1.6 * k; G.fx.norm.spawn(c.x + Math.cos(a) * d0, c.y + 0.15, c.z + Math.sin(a) * d0, Math.cos(a) * s, rnd(0.2, 1.2), Math.sin(a) * s, dur * 1.1, 0.25, 1.0, 0.72, 0.68, 0.62, 0.4, 0, 1.5); } // (low, and starting clear of the caster's eyes)
   };
 
+  // ================================================================ a breath of fire: a stream of it blown over a fan (the fire blower's, fieldfoes.js K.flame)
+  // A stream, not things thrown: it goes with the pipe as that turns, so every puff of it is kept as a place in the fan (how far along its way, how far to a
+  // side) and set in the world anew each frame. Narrow and white at the mouth, wide, red and ragged at the end of its reach; where a wall stands in its way it
+  // spreads over it. All the breaths there are at once are one mesh. Under it the floor is scorched, as far as it burns and no farther.
+  const BR_MAX = 260, BR_T = 0.5, BR_N = 96, brJets = [], brPuffs = [], brSpare = [];
+  let brGeo = null, brMat = null, brNoiseT = null, brRun = null;
+  // (its noise: one small sheet that repeats, two kinds of it - made here, not worked out for every pixel)
+  function brNoise() {
+    if (brNoiseT) return brNoiseT;
+    const S = 128, d = new Uint8Array(S * S * 4), h = (x, y, s) => { const n = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return n - Math.floor(n); };
+    const lat = [8, 16, 32, 64].map((p, k) => { const L = new Float32Array(p * p * 2); for (let i = 0; i < p * p; i++) { L[i * 2] = h(i % p, (i / p) | 0, k * 3 + 1); L[i * 2 + 1] = h(i % p, (i / p) | 0, k * 3 + 2); } return [p, L]; });
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const v = [0, 0]; let a = 0.52, sum = 0;
+      for (const [p, L] of lat) {
+        const u = x / S * p, w = y / S * p, xi = u | 0, yi = w | 0, fx = u - xi, fy = w - yi, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), x1 = (xi + 1) % p, y1 = (yi + 1) % p;
+        for (let c = 0; c < 2; c++) { const q = (X, Y) => L[(Y * p + X) * 2 + c], t = q(xi, yi) + (q(x1, yi) - q(xi, yi)) * sx, b = q(xi, y1) + (q(x1, y1) - q(xi, y1)) * sx; v[c] += a * (t + (b - t) * sy); }
+        sum += a; a *= 0.5;
+      }
+      const o = (y * S + x) * 4; for (let c = 0; c < 2; c++) d[o + c] = Math.max(0, Math.min(255, Math.round(((v[c] / sum - 0.5) * 1.7 + 0.5) * 255))); d[o + 2] = 0; d[o + 3] = 255;
+    }
+    const t = brNoiseT = new THREE.DataTexture(d, S, S, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
+    return t;
+  }
+  // iP: where, how big; iD: how hot, how thick, its own number, how far gone; iV: the way it goes (as long as it is drawn out along it), the floor under it
+  const BR_VS = `attribute vec4 iP; attribute vec4 iD; attribute vec4 iV; varying vec2 vQ; varying vec4 vD; varying float vY; varying float vDepth; varying float vNear;
+    void main() {
+      vec4 c = modelViewMatrix * vec4(iP.xyz, 1.0);
+      vec2 w = (viewMatrix * vec4(iV.xyz, 0.0)).xy + vec2(0.0, 0.42); float l = max(length(w), 0.3); vec2 u = w / l;
+      vec2 o = (vec2(u.y, -u.x) * position.x + u * position.y * (1.0 + l)) * iP.w;
+      c.xy += o; vQ = position.xy * 2.0; vD = iD; vDepth = -c.z; vNear = smoothstep(0.2, 0.3 + 1.1 * iP.w, vDepth); vY = iP.y + dot(viewMatrix[1].xy, o) - iV.w;
+      gl_Position = projectionMatrix * c;
+    }`;
+  const BR_FIRE = `
+    vec3 fireCol(float h) {
+      vec3 c = mix(vec3(0.09, 0.012, 0.004), vec3(1.15, 0.17, 0.016), smoothstep(0.04, 0.36, h));
+      c = mix(c, vec3(1.85, 0.56, 0.06), smoothstep(0.32, 0.72, h)); return mix(c, vec3(2.8, 1.5, 0.42), smoothstep(0.78, 1.25, h));
+    }`;
+  const BR_FS = `uniform sampler2D map; uniform float uT; uniform float uFogD; varying vec2 vQ; varying vec4 vD; varying float vY; varying float vDepth; varying float vNear; ${BR_FIRE}
+    void main() {
+      float r2 = dot(vQ, vQ); if (r2 > 1.0) discard;
+      vec2 p = vQ * vec2(0.27, 0.11) + vD.z * vec2(7.31, 3.17);
+      float n1 = texture2D(map, p + vec2(0.0, -uT * 0.42)).r, n2 = texture2D(map, p * 2.7 + vec2(n1 * 0.2, -uT * 1.3)).g, n3 = texture2D(map, p * 6.3 + vec2(n2 * 0.22, -uT * 2.3)).r, th = 1.0 - abs(n2 * 2.0 - 1.0);
+      float f = (1.0 - r2) * 1.05 + (n1 - 0.5) * 1.7 + (n2 - 0.5) * 1.2 + (n3 - 0.5) * 0.55 - 0.18 - vD.w * 1.15 - 1.9 * smoothstep(0.45, 1.0, r2) - 0.95 * (1.0 - vNear);
+      float a = smoothstep(0.0, 0.24, f) * vD.y * smoothstep(-0.03, 0.22, vY) * smoothstep(0.0, 0.35, vNear) * (0.36 + 0.64 * smoothstep(1.6, 6.0, vDepth));
+      if (a < 0.008) discard;
+      float h = vD.x + (min(f, 1.0) - 0.7) * 0.42 + (th - 0.72) * 0.62 + (n3 - 0.5) * 0.4 + (n1 - 0.5) * 0.3, fv = exp(-uFogD * uFogD * vDepth * vDepth * 0.6);
+      gl_FragColor = vec4(fireCol(h) * a * fv, a * (0.5 + 0.4 * smoothstep(0.0, 0.5, h)));
+    }`;
+  // the floor under it: black, embers in its cracks, licked by the light of what burns over it
+  const BRF_VS = `uniform float uS; varying vec2 vP; varying float vDepth; void main() { vP = position.xz * uS; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDepth = -mv.z; gl_Position = projectionMatrix * mv; }`;
+  const brFloorFS = () => `uniform sampler2D map; uniform float uT; uniform float uR; uniform float uA; uniform float uHalf; uniform float uDir; uniform float uFogD; uniform float uSeed; varying vec2 vP; varying float vDepth; ${G.fx.WALLS_GL} ${BR_FIRE}
+    void main() {
+      float d = length(vP); if (d > uR || behindWall(vP)) discard;
+      vec2 q = vP * 0.11 + uSeed; float n = texture2D(map, q).r, n2 = texture2D(map, q * 3.1).g, sa = mod(atan(vP.y, vP.x) - uDir + 3.14159265, 6.2831853) - 3.14159265, lick = texture2D(map, vec2(sa * 0.55 + uSeed, d * 0.1 - uT * 0.85)).g;
+      float da = abs(sa), rag = (n2 - 0.5) * 0.3;
+      float in1 = (1.0 - smoothstep(-0.3, 0.0, (da - uHalf) * max(d, 0.8) + rag)) * (1.0 - smoothstep(uR - 0.7, uR, d + rag)) * smoothstep(0.3, 1.4, d);
+      float crack = 1.0 - smoothstep(0.0, 0.07, abs(n - 0.5)), heat = clamp(crack * 0.12 + (lick - 0.4) * 1.5, 0.0, 1.0) * uA;
+      float a = in1 * (0.5 + 0.35 * n2) * uA, fv = exp(-uFogD * uFogD * vDepth * vDepth);
+      if (a < 0.01) discard;
+      gl_FragColor = vec4(fireCol(heat * 0.62) * in1 * heat * 0.8 * fv, a * 0.72);
+    }`;
+  const brFloorMat = () => premul(mk(BRF_VS, brFloorFS(), { ...G.fx.wallsU(), map: { value: brNoise() }, uS: { value: 1 }, uR: { value: 0 }, uA: { value: 0 }, uHalf: { value: 0.4 }, uDir: { value: 0 }, uSeed: { value: Math.random() } }, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  function brMesh() {
+    if (!brGeo) {
+      const pl = new THREE.PlaneGeometry(1, 1), ia = () => new THREE.InstancedBufferAttribute(new Float32Array(BR_MAX * 4), 4).setUsage(THREE.DynamicDrawUsage);
+      brGeo = new THREE.InstancedBufferGeometry(); brGeo.index = pl.index; brGeo.setAttribute('position', pl.attributes.position);
+      for (const k of ['iP', 'iD', 'iV']) brGeo.setAttribute(k, ia()); brGeo.instanceCount = 1; brGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
+      brMat = premul(mk(BR_VS, BR_FS, { map: { value: brNoise() } }, {}));
+    }
+    const m = new THREE.Mesh(brGeo, brMat); m.frustumCulled = false; m.renderOrder = 10; return m;
+  }
+  function brJet() {
+    const j = { gone: false, on: false, seen: 9, rd: 9, k: 0, lv: 0, t: 0, acc: 0, q: Math.random(), p: Math.random(), sm: 0, sp: 0, ch: 0, m: V(), o: V(), yaw: 0, yl: 0, half: 0.4, R: 1, W: null, n: 0, w: G.world, fl: null,
+      light: { pos: V(), color: '#ff8a38', intensity: 0, range: 12, flame: 0, emit: false, ph: 0, prio: 4, steady: true, breath: true } };
+    if (j.w && j.w.lightSources) j.w.lightSources.push(j.light);
+    brJets.push(j);
+    if (!brRun) { const m = brMesh(); scene.add(m); brRun = { m, update: (dt) => brStep(dt), dispose() { for (const q of brJets) brDrop(q); brJets.length = 0; for (const p of brPuffs) brSpare.push(p); brPuffs.length = 0; brGeo.instanceCount = 0; scene.remove(m); brRun = null; } }; live.push(brRun); }
+    return j;
+  }
+  function brDrop(j) {
+    j.gone = true; const L = j.w && j.w.lightSources, i = L ? L.indexOf(j.light) : -1; j.light.intensity = 0; if (i >= 0) L.splice(i, 1);
+    if (j.fl) { scene.remove(j.fl); j.fl.material.dispose(); j.fl = null; }
+  }
+  const brDir = (yaw) => Math.atan2(Math.cos(yaw), Math.sin(yaw));
+  // a frame of it (h: what it gave the time before, or nothing): m the mouth, o the point of the fan on the floor, yaw the way it goes (a foe's), half the
+  // fan's half angle, R how far it burns, W where walls stop it (FX.wallsAt from o). It dies down by itself once it is no longer blown
+  VX.breath = function (h, m, o, yaw, half, R, W) {
+    const j = h && !h.gone ? h : brJet();
+    if (!j.on || j.seen > 0.3) { j.yl = yaw; j.t = 0; j.acc = 1; }
+    j.m.copy(m); j.o.copy(o); j.yaw = yaw; j.half = half; j.R = R; j.W = W; j.on = true; j.seen = 0; return j;
+  };
+  // before it, while it is drawn (k 0..1): a pilot flame at the mouth that grows, the air drawn in to it
+  VX.breathReady = function (h, m, yaw, k, dt) {
+    const j = h && !h.gone ? h : brJet(), fx = Math.sin(yaw), fz = Math.cos(yaw), FX = G.fx; j.m.copy(m); j.yaw = yaw; j.k = k; j.rd = 0;
+    for (let n = Math.floor(dt * (46 + 40 * k) + Math.random()); n > 0; n--) { const s = 0.09 + 0.15 * k * k; FX.flame.spawn(m.x + fx * 0.02 + rnd(-0.012, 0.012), m.y + s * 0.42, m.z + fz * 0.02 + rnd(-0.012, 0.012), fx * 0.35, 0.3, fz * 0.35, rnd(0.09, 0.16), s, s * 0.6, 3.2, 1.5, 0.5, 0.95, 0, 0, 1.3, 0.35, 0.08); }
+    if (Math.random() < dt * 40) FX.add.spawn(m.x + fx * 0.03, m.y + 0.03, m.z + fz * 0.03, 0, 0, 0, 0.09, 0.2 + 0.4 * k, 0.12 + 0.25 * k, 0.9, 0.36, 0.1, 0.7, 0, 0);
+    if (Math.random() < dt * 60 * k) { const a = rnd(-1.2, 1.2) + yaw, u = rnd(-0.5, 0.6), l = rnd(0.5, 1.0), T = rnd(0.16, 0.28), x = Math.sin(a) * l, z = Math.cos(a) * l, y = u * l; FX.norm.spawn(m.x + x, m.y + y, m.z + z, -x / T, -y / T, -z / T, T, 0.2, 0.05, 0.42, 0.38, 0.34, 0.16, 0, 0); if (Math.random() < 0.6) FX.streak.spawn(m.x + x, m.y + y, m.z + z, -x / T, -y / T, -z / T, T, 0.007, 1.5, 0.55, 0.14, 0, 0, 0.05); }
+    return j;
+  };
+  VX.breathCount = () => brPuffs.length;
+  function brStep(dt) {
+    const ft = foeDt(dt), FX = G.fx, cam = G.camera, cx = cam.matrixWorld.elements[12], cy = cam.matrixWorld.elements[13], cz = cam.matrixWorld.elements[14], keep = Math.max(0.5, FX.keep === undefined ? 1 : FX.keep);
+    for (let i = brJets.length - 1; i >= 0; i--) {
+      const j = brJets[i], lit = j.on && j.seen < 0.06, m = j.m;
+      j.seen += ft; j.rd += ft; j.t += ft; j.lv = lit ? Math.min(1, j.lv + ft / 0.06) : Math.max(0, j.lv - ft / 0.3); j.yl += (j.yaw - j.yl) * Math.min(1, ft * 14);
+      const s = Math.sin(j.yaw), c = Math.cos(j.yaw), y0 = j.o.y, far = Math.hypot(m.x - cx, m.y - cy, m.z - cz), lod = keep * (far > 45 ? 0.45 : far > 26 ? 0.7 : 1);
+      // the light of it: over the middle of what burns, unsteady
+      const fk = 0.82 + 0.12 * Math.sin(j.t * 31 + i * 2) + 0.1 * Math.sin(j.t * 53 + i) + rnd(-0.06, 0.06);
+      if (j.lv > 0) { const L = Math.min(j.R * 0.45, j.W ? Math.max(0.6, j.W.at(brDir(j.yaw)) - 0.7) : 99); j.light.pos.set(j.o.x + s * L, y0 + 1.15, j.o.z + c * L); j.light.intensity = 30 * j.lv * fk; j.light.range = 12; }
+      else if (j.rd < 0.06) { j.light.pos.set(m.x + s * 0.25, m.y - 0.1, m.z + c * 0.25); j.light.intensity = (1.5 + 4 * j.k * j.k) * fk; j.light.range = 6; }
+      else j.light.intensity = 0;
+      if (lit && ft > 0) {
+        // (set off evenly in time, whatever the frame's length: the stream has no gaps in it)
+        const step = 1 / (BR_N * lod); j.acc += ft; let q = Math.floor(j.acc / step); j.acc -= q * step;
+        for (; q > 0 && brPuffs.length < BR_MAX; q--) {
+          const p = brSpare.pop() || {}; brPuffs.push(p); p.j = j; p.T = BR_T * rnd(0.85, 1.1); p.t = j.acc + (q - 1) * step; j.q = (j.q + 0.61803) % 1; p.a = (j.q * 2 - 1) * rnd(0.9, 1); p.f = rnd(0.8, 1); j.p = (j.p + 0.7549) % 1; p.h = j.p * 1.65 + 0.4; p.s = rnd(0.85, 1.2) * (lod < 0.8 ? 1.25 : 1); p.n = Math.random(); p.side = Math.random() < 0.5 ? -1 : 1; j.n++;
+        }
+        // its sparks, its smoke, the scorched floor
+        const inFan = (r0, r1) => { const r = rnd(r0, r1) * j.R, a = brDir(j.yaw + rnd(-0.94, 0.94) * j.half * Math.min(1, 0.25 + r / 3)), w = j.W ? j.W.at(a) : 99; return [Math.cos(a), Math.sin(a), Math.min(r, w - 0.25), w]; };
+        for (j.sp += ft * 34 * lod; j.sp >= 1; j.sp--) { const [x, z, r] = inFan(0.02, 0.7), v = rnd(4, 10); FX.streak.spawn(j.o.x + x * r, m.y + rnd(-0.35, 0.4), j.o.z + z * r, x * v + rnd(-1, 1), rnd(0.3, 2.6), z * v + rnd(-1, 1), rnd(0.25, 0.6), rnd(0.006, 0.012), 2.8, 1.2, 0.3, 3, 1.6, 0.045); }
+        for (j.sm += ft * 18 * lod; j.sm >= 1; j.sm--) { const [x, z, r] = inFan(0.6, 1); FX.norm.spawn(j.o.x + x * r, y0 + rnd(1.1, 1.9), j.o.z + z * r, x * 1.2, rnd(0.8, 1.5), z * 1.2, rnd(0.9, 1.5), 0.5, rnd(1.4, 2.1), 0.085, 0.074, 0.066, 0.45, -0.4, 0.8); }
+        if ((j.ch -= ft) <= 0) { j.ch = 0.45; const [x, z, r] = inFan(0.25, 0.85), X = j.o.x + x * r, Z = j.o.z + z * r, f = G.world.floorBelow(X, y0 + 0.6, Z); if (Math.abs(f - y0) < 1.2) FX.decal(V(X, f + 0.01, Z), V(0, 1, 0), 'scorch', rnd(1.3, 2.1), true); }
+        FX.add.spawn(m.x + s * 0.1, m.y, m.z + c * 0.1, s * 2, 0, c * 2, 0.06, rnd(0.24, 0.36), 0.2, 1.4, 0.62, 0.18, 0.6, 0, 0);
+      }
+      // (it is let off: a last cough of smoke at the mouth)
+      if (j.on && !lit) { j.on = false; for (let k = 0; k < 5; k++) FX.norm.spawn(m.x + s * 0.1, m.y, m.z + c * 0.1, s * rnd(0.3, 1.4), rnd(0.4, 1), c * rnd(0.3, 1.4), rnd(0.6, 1.1), 0.12, rnd(0.5, 0.8), 0.08, 0.07, 0.065, 0.45, -0.3, 1.4); }
+      // the floor
+      if (j.lv > 0 && !j.fl && j.W) { j.fl = new THREE.Mesh(areaGeo, brFloorMat()); j.fl.frustumCulled = false; j.fl.renderOrder = 4; scene.add(j.fl); }
+      if (j.fl) { const u = j.fl.material.uniforms, S = j.R + 0.2; j.fl.scale.set(S, 1, S); j.fl.position.set(j.o.x, y0 + 0.05, j.o.z); u.uS.value = S; u.uR.value = j.R * Math.min(1, j.t / 0.2); u.uA.value = j.lv; u.uHalf.value = j.half; u.uDir.value = brDir(j.yaw); if (j.W) { u.uW.value = j.W.d; u.uWs.value.set(j.W.hf, j.W.m); } }
+      if (!lit && j.lv <= 0 && j.n <= 0 && j.rd > 0.12) { brDrop(j); brJets.splice(i, 1); }
+    }
+    // the puffs: each where it is by now
+    for (let i = brPuffs.length - 1; i >= 0; i--) {
+      const p = brPuffs[i], j = p.j; p.t += ft * (j.on ? 1 : 1.5);
+      if (p.t >= p.T) { j.n--; brPuffs[i] = brPuffs[brPuffs.length - 1]; brPuffs.pop(); p.j = null; brSpare.push(p); continue; }
+      const k = p.t / p.T, e = 1 - Math.pow(1 - k, 1.75), S = (0.13 + 1.6 * Math.pow(e, 0.72)) * p.s, rr = e * (j.R - 0.42 * S) * p.f;
+      const ang = p.a * Math.max(0, j.half - 0.3 * S / Math.max(rr, 0.9)) * Math.min(1, 0.35 + e * 1.3), dir = brDir(j.yaw - (j.yaw - j.yl) * e * 0.6 + ang), x = Math.cos(dir), z = Math.sin(dir), w = j.W ? j.W.at(dir) - 0.3 * S : 99, b = (1 - e) * (1 - e);
+      let r = rr, up = 0, sd = 0; if (r > w) { const ov = r - w; r = Math.max(0, w); up = Math.min(1.1, ov * 0.42); sd = p.side * Math.min(0.55, ov * 0.3); }
+      p.x = j.o.x + x * r - z * sd + (j.m.x - j.o.x) * b; p.z = j.o.z + z * r + x * sd + (j.m.z - j.o.z) * b; p.y = j.m.y + (j.o.y + p.h - j.m.y) * Math.pow(e, 0.55) * Math.min(1, 0.12 + e * 4.2) + 0.9 * e * b + 0.3 * k * k + up;
+      p.S = S; const st = (1.9 - 1.5 * e) * (up > 0 ? 0.3 : 1); p.vx = x * st; p.vz = z * st; p.vy = (j.o.y + p.h - j.m.y) / j.R * st + 0.25 * k; p.k = k; p.e = e;
+      const dx = p.x - cx, dy = p.y - cy, dz = p.z - cz; p.d = dx * dx + dy * dy + dz * dz;
+    }
+    brPuffs.sort((a, b) => b.d - a.d);
+    const P = brGeo.attributes.iP, D = brGeo.attributes.iD, W = brGeo.attributes.iV, n = brPuffs.length;
+    for (let i = 0; i < n; i++) {
+      const p = brPuffs[i], o = i * 4, k = p.k;
+      P.array[o] = p.x; P.array[o + 1] = p.y; P.array[o + 2] = p.z; P.array[o + 3] = p.S; D.array[o] = 1.12 - 0.95 * p.e; D.array[o + 1] = Math.min(1, k / 0.05) * 0.95; D.array[o + 2] = p.n; D.array[o + 3] = Math.pow(k, 2.2) * 0.85 - 0.25 * (1 - p.e);
+      W.array[o] = p.vx; W.array[o + 1] = p.vy; W.array[o + 2] = p.vz; W.array[o + 3] = p.j.o.y;
+    }
+    brGeo.instanceCount = n; for (const a of [P, D, W]) { a.updateRange.offset = 0; a.updateRange.count = Math.max(4, n * 4); a.needsUpdate = true; }
+    return brJets.length > 0 || n > 0;
+  }
+
   // ================================================================ something that rises out of the floor (a stone wall): its mesh grows to full height
   VX.rise = function (mesh, h, y0, dur) {
     let t = 0; const sx = mesh.scale.x, sz = mesh.scale.z;
@@ -1429,6 +1582,7 @@
     VX.rimeMat = new THREE.MeshStandardMaterial({ color: 0xd0dae2, emissive: 0x0c1216, roughness: 0.45, metalness: 0, transparent: true, opacity: 0.55, depthWrite: false });
     VX.crystalMat = new THREE.MeshStandardMaterial({ color: 0xb0a890, emissive: 0x2a2620, roughness: 0.35, metalness: 0, flatShading: true, vertexColors: true });
     add(new THREE.Mesh(sphGeo, VX.rimeMat)); add(new THREE.Mesh(sphGeo, VX.crystalMat));
+    add(brMesh()); add(new THREE.Mesh(areaGeo, brFloorMat()));   // (a breath of fire: its puffs, and the floor under it)
     // (the fan of a cone attack, the wall of light round a holy ground, the band under orbiting blades: made at their first use before)
     add(new THREE.Mesh(areaGeo, premul(mk(FAN_VS, FAN_FS, { ...G.fx.wallsU(), uS: { value: 1 }, uR: { value: 0 }, uRmax: { value: 1 }, uHalf: { value: 1 }, uDir: { value: 0 }, uNear: { value: 0 }, uA: { value: 0 }, uC: { value: col3(0xffffff) }, uLit: LIT }, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))));
     add(new THREE.Mesh(cylGeo, mk(WALL_VS, WALL_FS, { uA: { value: 0 }, uC: { value: col3(0xffffff) } }, { blending: THREE.AdditiveBlending, side: THREE.DoubleSide })));

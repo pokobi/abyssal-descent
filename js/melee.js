@@ -835,7 +835,7 @@
     ms.ph = 'light'; ms.t = 0; ms.dur = s.swing; ms.hitDone = false; ms.combo++;
     const tok = ms.tok = {}; // (this swing's mark, info.tok: every blow that comes of it carries it - doHit, the dagger, the crescent of 飛燕 - for the boons that count a swing once)
     ms.side = ms.combo % 2 ? 1 : -1;
-    if (P.has('k_throw') && ms.combo % 3 === 0) setTimeout(() => throwDagger(s, tok), 60);
+    if (P.has('k_throw') && ms.combo % 3 === 0) setTimeout(() => W.throwDagger(s, tok), 60);
     ms.hitAt = s.swing * (kind === 'jab' ? 0.3 : kind === 'thrust' ? 0.34 : 0.36);
     G.sfx.swing(false, P.melee.def.mcat);
     if (P.weapon) P.weapon.reloading = false;
@@ -1053,6 +1053,7 @@
     G.sfx.swing(false, 'knife');
     return p;
   }
+  W.throwDagger = throwDagger;
 
   // ---------------- animation ----------------
   const L = (a, b, k) => a + (b - a) * k;

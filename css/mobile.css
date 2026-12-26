@@ -987,6 +987,9 @@ html.m-play #m-lantern.on { display: flex; }
 #m-lantern .mi svg .f { fill: #b0401c; stroke: none; }
 #m-lantern b { font-size: calc(var(--u) * 17); font-weight: 700; letter-spacing: 0.08em; }
 #m-lantern small { font-size: calc(var(--u) * 12); font-weight: 700; opacity: 0.75; }
+/* giving up a wait instead: dark, filling from the left while it is held */
+#m-lantern.give { padding-left: calc(var(--u) * 22); color: #ecd9b0; background: linear-gradient(90deg, rgba(201, 164, 92, .62) calc(var(--k, 0) * 100%), rgba(20, 16, 11, .9) 0); box-shadow: inset 0 0 0 1px rgba(201, 164, 92, .6); }
+#m-lantern.give .mi, #m-lantern.give small { display: none; }
 #m-lantern.press { transform: translateX(-50%) scale(0.95); filter: brightness(1.15); }
 /* ---------- a thing under the crosshair to take or buy: the same plate (drawn at about .5: 22 px here is 11 there) ---------- */
 /* (a little left of the middle: clear of the reload button) */

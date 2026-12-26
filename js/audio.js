@@ -262,7 +262,7 @@
   // for everything else. Before this, 37 shots a second with their strikes filled all MAXV seats and for a second at a time nothing
   // more was heard, your own shots and the cues among it. pri: a cue that must be heard (it still holds a seat, it is never turned
   // away). Your own shots hold no seat at all: they keep their own count, see ownBody)
-  const VCAP = { gun: 10, impact: 6, flesh: 6, ric: 3, boom: 40, boomTail: 3, foe: 12, bounce: 4 };
+  const VCAP = { gun: 10, mate: 14, impact: 6, flesh: 6, ric: 3, boom: 40, boomTail: 3, foe: 12, bounce: 4 };
   function voice(dur, k, pri) {
     if (baking) return true;
     if (rec && !rec.seat) rec.seat = [dur, k, pri];
@@ -326,6 +326,11 @@
     rec = null; if (!r.src.length) return null;
     let ws = 0; for (const s of r.src) { if (s.end === Infinity) return null; ws += s.w * Math.max(0, s.end - s.t0); r.end = Math.max(r.end, s.end); }
     r.w = r.base + ws / Math.max(0.02, r.end - r.t0); live.push(r); return r;
+  }
+  // (part of it cut short: what is left of it, and till when)
+  function lighter(r, t) {
+    let end = t, ws = 0; for (const s of r.src) if (s.end > t) { ws += s.w * (s.end - t); end = Math.max(end, s.end); }
+    r.end = end; r.w = r.base + ws / Math.max(0.02, end - t);
   }
   function load() {
     const t = ctx.currentTime; let w = 0, j = 0;
@@ -1807,18 +1812,20 @@
   // before. At 37 shots a second each shot used to start three more recordings of 1-2 s, and the hundreds sounding at once took the
   // audio thread past what it can do in time - the sound broke up, and fell seconds behind)
   const TAILGAP = 0.085;
-  const tailFold = (k, t, share) => { tailAcc[k] = (tailAcc[k] || 0) + share * share; if (t - (tailPlay[k] === undefined ? -9 : tailPlay[k]) < TAILGAP) return 0; tailPlay[k] = t; const g = Math.sqrt(tailAcc[k]); tailAcc[k] = 0; return g; };
+  const tailFold = (k, t, share, gap) => { tailAcc[k] = (tailAcc[k] || 0) + share * share; if (t - (tailPlay[k] === undefined ? -9 : tailPlay[k]) < (gap || TAILGAP)) return 0; tailPlay[k] = t; const g = Math.sqrt(tailAcc[k]); tailAcc[k] = 0; return g; };
   // (your own shots: no more than OWNK sounding at once - the oldest one's body let go in a short fade as a new one comes in (its tail,
   // the place answering, is left to ring). The front and the body of a shot are its first few tens of ms; what is cut is the end of
   // its recording, under the shots after it. At 10 shots a second OWNK reaches back 0.8 s: only the fastest fire is touched - at 37.5 a
   // second some 37 recordings of a second each were sounding at once, now 8)
-  const OWNK = 8, ownBody = [];
-  function ownKeep(t, list) {
-    for (let i = ownBody.length - 1; i >= 0; i--) if (t - ownBody[i].t > 2.5) ownBody.splice(i, 1);
-    ownBody.push({ t, list });
-    while (ownBody.length > (A.ownK || OWNK)) {   // (A.ownK: another count, for the measurements)
-      const o = ownBody.shift(), now = ctx.currentTime;
+  // (another player's gun: MATEK of each one's, what is cut weighed no more)
+  const OWNK = 8, ownBody = [], MATEK = 5, mateBody = {};
+  function ownKeep(t, list, held = ownBody, most = A.ownK || OWNK) {   // (A.ownK: another count, for the measurements)
+    for (let i = held.length - 1; i >= 0; i--) if (t - held[i].t > 2.5) held.splice(i, 1);
+    held.push({ t, list, r: held === ownBody ? null : rec });
+    while (held.length > most) {
+      const o = held.shift(), now = ctx.currentTime;
       for (const [s, g] of o.list) { try { g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(g.gain.value, now); g.gain.linearRampToValueAtTime(0, now + 0.03); s.stop(now + 0.035); } catch (e) { /* over already */ } }
+      if (o.r) lighter(o.r, now);
     }
   }
   // (the sounds of a hit - the body struck, the head, the kill - are heard over your own shot, which goes off in the same frame: they
@@ -1840,7 +1847,7 @@
     // 20 at once had come to the limiter 20 dB over its ceiling and held the whole sound down for a second)
     if (!at && opts.id) { ownRun = t - lastOwnT < 0.012 ? ownRun + 1 : 0; if (ownRun) out.gain.value /= Math.sqrt(1 + ownRun); }
     if (pl.R) A.shotStats.play = [pl.key, pl.recs[0] && pl.recs[0].nm, rate, out.gain.value];
-    const mine = !at && !!opts.id, bodies = mine ? [] : null;
+    const mine = !at && !!opts.id, mate = from && from.who !== undefined ? 'f' + from.who : '', bodies = mine || mate ? [] : null;   // (mate: another player's, A.from)
     if (!pl.R) { src.connect(out); src.start(t); if (bodies) bodies.push([src, out]); }
     else {
       // A recorded shot. How far off it is: a foe's from its place; a friend's (no place and no gun's id: coop/core.js plays it at 0.8 -
@@ -1851,7 +1858,7 @@
       if (dist === undefined && !at && !opts.id && opts.vol !== undefined) dist = Math.max(0, (0.8 - opts.vol) * 80);
       const m0 = supp ? 0 : Math.min(1, Math.max(0, ((dist || 0) - RFAR[0]) / (RFAR[1] - RFAR[0]))), m = m0 * m0 * (3 - 2 * m0), gn = Math.cos((m * Math.PI) / 2), gf = Math.sin((m * Math.PI) / 2);
       // (the place's tail: in fast fire each shot's share of it smaller, so that the fire's tail is as one shot's - a foe's fire and your own apart)
-      const tk = at || !opts.id ? 'o' : 'm', share = tailFold(tk, t, Math.max(0.25, Math.min(1, (t - (tailLast[tk] || -9)) / 0.35))); tailLast[tk] = t;
+      const tk = mate || (at || !opts.id ? 'o' : 'm'), share = tailFold(tk, t, Math.max(0.25, Math.min(1, (t - (tailLast[tk] || -9)) / 0.35)), mate && TAILGAP * 2); tailLast[tk] = t;
       const play = (b, g) => {
         const s1 = ctx.createBufferSource(), g1 = ctx.createGain(); g1.gain.value = g; s1.buffer = b; s1.playbackRate.value = rate; s1.connect(g1); g1.connect(out); s1.start(t);
         if (bodies) bodies.push([s1, g1]);
@@ -1863,11 +1870,12 @@
     // (the rest pulled down round your own shot only: one asked for from a place - a foe's, a guardian's - or with no gun's id - a friend's -
     // is another's, and leaves the rest as it is)
     const own = mine;
-    if (own) { lastOwnT = t; ownKeep(t, bodies); }
+    if (own) { lastOwnT = t; ownKeep(t, bodies); } else if (mate) ownKeep(t, bodies, mateBody[mate] || (mateBody[mate] = []), MATEK);
     if (own && pl.duck) duckOthers(t, pl.duck);
     // (on open ground the roll after it; in fast fire each shot's share of it is smaller, so that the fire rolls as one shot would)
-    const rshare = !room && p.tail ? tailFold('roll', t, Math.max(0.2, Math.min(1, (t - lastTail) / 0.4))) : 0;
-    if (!room && p.tail) lastTail = t;
+    // (the other players' rolls are counted apart: your own fire rolls as it does alone)
+    const rk = mate ? 'rollf' : 'roll', rshare = !room && p.tail ? tailFold(rk, t, Math.max(0.2, Math.min(1, (t - (mate ? tailLast[rk] || -9 : lastTail)) / 0.4)), mate && TAILGAP * 2) : 0;
+    if (!room && p.tail) { if (mate) tailLast[rk] = t; else lastTail = t; }
     if (rshare) {
       const share = rshare, e = dest(at, 0, gunDry), s2 = ctx.createBufferSource();
       e.gain.value = v * p.lv * p.tl * share * 0.8 * pl.gv * ebb; s2.buffer = tailTake(); s2.playbackRate.value = Math.min(2, 1.5 / p.tail) * vr(1, 0.04); s2.connect(e); s2.start(t);
@@ -1888,8 +1896,9 @@
     if (!ctx) return;
     opts = opts || {};
     // (your own shot - no place, a gun's id - is never turned away and holds no seat: it keeps its own count (ownBody). Another's - a
-    // foe's, a guardian's, a friend's - holds one of the guns' seats)
-    if (!opts.pos && opts.id) { ownN++; ownAt = performance.now(); } else if (!voice(1, 'gun')) return;
+    // foe's, a guardian's, a friend's - holds one of the guns' seats. The other players' have seats of their own, each for a moment: three
+    // of them at full fire are heard, and leave the foes' guns theirs)
+    if (!opts.pos && opts.id) { ownN++; ownAt = performance.now(); } else if (!(from && from.who !== undefined ? voice(0.12, 'mate') : voice(1, 'gun'))) return;
     // (the arc thrower's shot is the nail gun's at half, as weapons.js plays your own: a friend's comes here as 'tesla', which has no
     // shot of its own and was the assault rifle's layers)
     if (kind === 'tesla') { kind = 'nail'; opts = Object.assign({}, opts, { vol: (opts.vol || 1) * 0.5 }); }
@@ -1987,16 +1996,16 @@
       stop(fade) { g.gain.setTargetAtTime(0.0001, ctx.currentTime, fade || 0.06); setTimeout(() => { try { src.stop(); } catch (e) {} }, (fade || 0.06) * 7000); },
     };
   }
-  A.loop = function (kind) {
+  A.loop = function (kind, to) {   // (to: where it goes out by, for one heard from a place: A.loopFrom)
     if (!ctx) return { stop() {}, set() {} };
-    const th = kind === 'flame' ? thinner(0) : null; if (th) th.out.connect(dest(null, 0.4));   // (thin(k): its tank running out)
+    const th = kind === 'flame' ? thinner(0) : null; if (th) th.out.connect(to || dest(null, 0.4));   // (thin(k): its tank running out)
     if (th) { const l = smpLoop('loop_flame', 0.45, 0.4, th.in); if (l) { l.thin = th.set; return l; } }
     const src = ctx.createBufferSource();
     src.buffer = kind === 'flame' ? pink : kind === 'slide' ? white : brown;
     src.loop = true;
     const f = ctx.createBiquadFilter();
     const g = ctx.createGain(); g.gain.value = 0.0001;
-    const out = th ? th.in : dest(null, 0.15);
+    const out = th ? th.in : to || dest(null, 0.15);
     let lfo = null;
     if (kind === 'flame') { f.type = 'lowpass'; f.frequency.value = NEW() ? 2600 : 1400; f.Q.value = 0.5; }
     else if (kind === 'slide') { f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 0.7; }
@@ -5665,13 +5674,37 @@
   // Someone else's sound (another player's, or a foe's as it was heard on the host's screen): what f asks for with no place of its own goes
   // out from pos, with the fall-off, the air and the side every placed sound has. o.near: as loud as beside you up to so many m (2).
   // o.reach: a small one - a blade through the air, a blow landing - gone at so many m, and not asked for past it. o.hands: a gun's own
-  // working is heard with its shot
+  // working is heard with its shot. o.who: another player's gun, by the player: its seats, its tail and its count are kept apart
   A.from = function (pos, o, f) {
     const was = from, L = A.listener;
     if (o && o.reach && pos && Math.hypot(pos.x - L.x, pos.y - L.y, pos.z - L.z) >= o.reach) return undefined;
-    from = pos ? { pos, near: (o && o.near) || 0, reach: (o && o.reach) || 0, hands: !!(o && o.hands) } : null;
+    from = pos ? { pos, near: (o && o.near) || 0, reach: (o && o.reach) || 0, hands: !!(o && o.hands), who: o ? o.who : undefined } : null;
     try { return f(); } finally { from = was; }
   };
+  // Another player's running sound (a flamethrower's roar), k times as loud as one's own beside you, from pos: asked for again and again
+  // while it lasts, and moved as it is. Not asked for again within 0.35 s it falls silent by itself, and is put away a little later
+  const runs = new Map(); let runTm = 0;
+  const runEnd = (key, h) => { runs.delete(key); try { h.l.stop(); } catch (e) { /* stopped */ } setTimeout(() => { for (const x of [h.g, h.lp, h.p, h.s]) try { x.disconnect(); } catch (e) { /* gone */ } }, 700); };
+  A.loopFrom = function (key, kind, pos, k) {
+    if (!ctx || ctx.state !== 'running' || !pos) return;
+    const L = A.listener, dx = pos.x - L.x, dy = pos.y - L.y, dz = pos.z - L.z, dist = Math.hypot(dx, dy, dz), now = ctx.currentTime;
+    if (!Number.isFinite(dist)) return;
+    let h = runs.get(key); const first = !h;
+    if (!h) {
+      const g = ctx.createGain(), lp = ctx.createBiquadFilter(), p = ctx.createStereoPanner(), s = ctx.createGain(); g.gain.value = 0.0001; lp.type = 'lowpass';
+      g.connect(lp); lp.connect(p); p.connect(dry); p.connect(s); s.connect(revSend);
+      h = { g, lp, p, s, l: A.loop(kind, g) }; runs.set(key, h);
+      if (!runTm) runTm = setInterval(() => { const t = performance.now(); for (const [q, x] of [...runs]) if (t - x.seen > 900) runEnd(q, x); if (!runs.size) { clearInterval(runTm); runTm = 0; } }, 300);
+    }
+    h.seen = performance.now();
+    const ang = Math.atan2(dx, -dz) - (A.listenerYawNeg || 0), c = Math.cos(ang), tc = first ? 0.01 : 0.06;
+    h.lv = (k || 1) / (1 + Math.max(0, dist - 2) * 0.09); h.pan = Math.max(-0.85, Math.min(0.85, Math.sin(ang) * Math.min(1, dist / 4)));
+    h.g.gain.cancelScheduledValues(now); h.g.gain.setTargetAtTime(h.lv, now, tc); h.g.gain.setTargetAtTime(0.0001, now + 0.35, 0.05);
+    h.lp.frequency.setTargetAtTime(Math.max(900, 16000 / (1 + dist * 0.08)) * (c < 0 ? 0.62 + 0.38 * (1 + c) : 1), now, tc);
+    h.p.pan.setTargetAtTime(h.pan, now, tc); h.s.gain.setTargetAtTime(0.4 * (1 + Math.min(1.5, dist * 0.03)), now, tc);
+  };
+  // (tests: what runs, how loud and on which side)
+  A.runsNow = () => [...runs].map(([key, h]) => ({ key, lv: h.lv, pan: h.pan, age: performance.now() - h.seen }));
   // (a sound put together elsewhere, by name: foemoves.js - f(pos, ...a) as one sound, with takes of its own)
   const own = {};
   A.named = function (name, pos, a, f) {

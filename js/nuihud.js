@@ -451,6 +451,9 @@
     d.querySelector('.ic-k').innerHTML = UI.hintHTML(hint); d.querySelector('.ic-d').innerHTML = said(o).split(/(?<=。)(?![）」]|$)|\n/).map((t) => `<p>${esc(t)}</p>`).join('');
     if (o.kind === 'buff') d.querySelector('.ic-i').innerHTML = pic(o) + G.Elem.badge(o);
   };
+  // (the rarer, the more light behind its picture)
+  const card1 = UI.itemCard;
+  UI.itemCard = function (o) { card1.apply(this, arguments); const h = $('item-cards'), d = h && h.lastChild, i = d && d.querySelector('.ic-i'); if (o && i && o.cat !== 'curse' && !i.querySelector('.nu-fx')) i.insertAdjacentHTML('afterbegin', N.fx(o.rarity, 'icon')); };
 
   // (the wheel's: what the one looked at does stands under it, whole)
   const move0 = UI.itemWheelMove;

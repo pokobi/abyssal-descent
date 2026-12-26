@@ -42,7 +42,7 @@ const PORT = +process.env.COOP_PORT || 10005, N = 5, SHOTS = process.env.SHOTS |
     await h.eval(`(() => { const b = G.bosses.active; b.update = () => {}; b.pos.set(G.world.arenaCenter.x, b.pos.y, 6); return 1; })()`);
     // what the guest's page draws and sounds, told apart by name (a flame by its colour as well: the hall's own torches are not the foe's); and what of the host's blows is sent to it
     await g.eval(`(() => { window.__saw = {}; const see = (o, nm, ks) => { for (const k of ks) { const f = o[k]; if (typeof f !== 'function') throw new Error('no ' + nm + k); o[k] = function () { if (k !== 'flameLick' || arguments[4] === 0xff7020) __saw[nm + k] = (__saw[nm + k] || 0) + 1; return f.apply(this, arguments); }; } };
-      see(G.fx, 'fx.', ['flameLick', 'debris', 'dust', 'decal', 'sparks']); see(G.vfx, 'vfx.', ['fan', 'nova', 'hold']); see(G.sfx, 'sfx.', ['explosion', 'whoosh', 'fire']); return 1; })()`);
+      see(G.fx, 'fx.', ['flameLick', 'debris', 'dust', 'decal', 'sparks']); see(G.vfx, 'vfx.', ['fan', 'nova', 'hold', 'breath']); see(G.sfx, 'sfx.', ['explosion', 'whoosh', 'fire']); return 1; })()`);
     await h.eval(`(() => { window.__sent = []; const n = G.Coop.net, s = n.send; n.send = function (to, m) { if (m && m.t === 'dmg') __sent.push([to, m.a, m.j]); return s.apply(this, arguments); }; return 1; })()`);
 
     // the foe `id` alone in the hall, letting go its move `mv` at the one asked for (0: the host, 1: the guest); each time it begins one, __n goes up
@@ -84,15 +84,15 @@ const PORT = +process.env.COOP_PORT || 10005, N = 5, SHOTS = process.env.SHOTS |
 
     await stand(7, 3, 1.1);
     await foe('ff_smith', 'flame', 0, 6); await over(1); s = await saw();
-    check(s['vfx.fan'] >= 2 && s['fx.flameLick'] >= 12 && s['sfx.fire'] >= 1, `a breath of fire: the flames of it as long as it lasts (${say(s)})`);
-    await sleep(500); const s2 = await saw(); check(s2['fx.flameLick'] === s['fx.flameLick'], `  and none once it is over (${s2['fx.flameLick']})`);
-    if (SHOTS) { await h.eval('__stop = false; 1'); await g.eval('__saw = {}; 1'); await picture('flame_guest.png', "__saw['vfx.fan'] >= 3", 60); }
+    check(s['vfx.breath'] >= 12 && s['sfx.fire'] >= 1, `a breath of fire: the stream of it as long as it lasts (${say(s)})`);
+    await sleep(700); const s2 = await saw(), fire = '[G.vfx.breathCount(), G.world.lightSources.filter((l) => l.breath).length].join()', left = await g.eval(fire); check(s2['vfx.breath'] === s['vfx.breath'] && left === '0,0', `  and none once it is over (${s2['vfx.breath']}; puffs and lights left: ${left})`);
+    if (SHOTS) { await h.eval('__stop = false; 1'); await g.eval('__saw = {}; 1'); await picture('flame_guest.png', "__saw['vfx.breath'] >= 1", 650); }
 
     // ---- 2. cut short in the middle of it: nothing of it goes on
     for (const [what, how] of [['frozen', 'T.st.frozen = 5'], ['put down', "G.combat.killEnemy(T, { src: 'bullet' }, 0)"]]) {
-      await foe('ff_smith', 'flame', 0, 6); await h.until(struck, 15000); await g.until("__saw['fx.flameLick'] > 0", 8000);
-      await h.eval(how + '; 1'); await sleep(700); const a = (await saw())['fx.flameLick']; await sleep(900); const b = (await saw())['fx.flameLick'];
-      check(a > 0 && a === b, `one ${what} while it breathes: its fire is out on the guest's page (${a}, ${b})`);
+      await foe('ff_smith', 'flame', 0, 6); await h.until(struck, 15000); await g.until("__saw['vfx.breath'] > 0", 8000);
+      await h.eval(how + '; 1'); await sleep(700); const a = (await saw())['vfx.breath']; await sleep(900); const b = (await saw())['vfx.breath'], l2 = await g.eval(fire);
+      check(a > 0 && a === b && l2 === '0,0', `one ${what} while it breathes: its fire is out on the guest's page (${a}, ${b}; left: ${l2})`);
     }
     await foe('ff_hookwraith', 'hook', 0, 9); await over(1); s = await saw();
     check(s['vfx.hold'] >= 6, `a hook on its chain: the chain as long as it is out (${say(s)})`);

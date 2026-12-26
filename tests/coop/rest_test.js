@@ -178,8 +178,8 @@ const openAt = async (ch, url) => { if (!PIN) return ch.page(url); const pg = aw
       const [a, b] = gs;
       check(a[1].suppressed === true && b[1].suppressed === false, `suppressed or not, as the guest's gun was (${a[1].suppressed} / ${b[1].suppressed})`);
       check(a[1].rid === gunId && b[1].rid === gunId && !a[1].id, `with the guest's own gun (rid ${b[1].rid}, want ${gunId}; no id, which would mark it the host's own)`);
-      const hd2 = (0.8 - b[1].vol) * 80;
-      check(Math.abs(hd2 - dist) < 2.5, `from how far off it was (the level says ${hd2.toFixed(1)} m, the guest stands ${dist.toFixed(1)} m off)`);
+      const hd2 = b[1].pos ? await h.eval(`(() => { const p = G.player.pos; return Math.hypot(${b[1].pos.x} - p.x, ${b[1].pos.y} - p.y, ${b[1].pos.z} - p.z); })()`) : -1;
+      check(Math.abs(hd2 - dist) < 2.5, `from where it was fired (its place is ${hd2.toFixed(1)} m off, the guest stands ${dist.toFixed(1)} m off)`);
     }
     // ---------------- 4. a guest's pointed shots drawn on the other screens (the host's, and a second guest's) ----------------
     // a second guest comes in (a run under way)

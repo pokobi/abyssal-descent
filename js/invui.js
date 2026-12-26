@@ -72,7 +72,7 @@
     ensureRoot();
     const was = shown; shown = true;
     if (!was) TAB = 'inv'; // (every opening shows the things first)
-    if (!was && isPC()) { sel = hov = null; backRun(true); const b = BV(); if (b) b.run(true); }
+    if (!was && isPC()) { sel = hov = null; const b = BV(); if (b) b.run(true); }
     G.sfx.ui('open'); G.ui.showInteract(null); G.ui.holdRing(-1);
     if (!was) document.querySelectorAll('#toasts > .toast').forEach((n) => n.classList.add('iv-hush')); // (what was said before: not over the screen)
     hushHints();
@@ -134,8 +134,8 @@
       ensureRoot(); IV.openCont = null; IV.openSrc = null;
       render();
       root.style.opacity = '0.002';
-      // (and what is only drawn once it is open: the game's picture behind it, the pictures of the body and the weapons laid down. Once a page)
-      if (!laid && root.querySelector('.ib-shot')) { laid = true; backShot(); const b = BV(); if (b) unseen = b.rehearse(root, LY && LY.u); }
+      // (and what is only drawn once it is open: the pictures of the body and the weapons laid down. Once a page)
+      if (!laid && isPC()) { laid = true; const b = BV(); if (b) unseen = b.rehearse(root, LY && LY.u); }
     } catch (e) { console.warn('inventory ghost failed', e); }
     G.sfx.ui = sfxUi; IV.openCont = keepCont; IV.openSrc = keepSrc;
     // (put away when the frames come quickly again, or at once when the inventory is to be shown for real)
@@ -170,7 +170,7 @@
     if (sweep) sweepEnd();
     closeMenu(); hideTip();
     shown = false; due = false;
-    if (isPC()) { sel = hov = null; clearTimeout(hovT); hovT = 0; backRun(false); const b = BV(); if (b) b.run(false); }
+    if (isPC()) { sel = hov = null; clearTimeout(hovT); hovT = 0; const b = BV(); if (b) b.run(false); }
     parkRoot(true);
     G.StatusUI.unmount();
     document.body.classList.remove('inv-open', 'inv-loot'); // (the scale --s stays set: only the inventory's own parts read it)
@@ -689,20 +689,9 @@
   }
 
   // ---------------- the ground: the game behind, small and blurred ----------------
-  // The frame just drawn is copied to 96 x 54, to half of that and up again: no css filter. Ten times a second while the screen is open, on
-  // the frame's own turn (its picture is still there then); a machine that takes long over it keeps the last one
-  const bk = { on: false, raf: 0, tm: 0, slow: 0, c: null };
-  function backShot() {
-    const src = G.renderer && G.renderer.domElement; if (!src || !root) return;
-    const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; return { c, g }; };
-    const t0 = performance.now();
-    if (!bk.c) { const c = root.querySelector('.ib-shot'), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; bk.c = [mk(96, 54), mk(48, 27), { c, g }]; }
-    const [a, b, c] = bk.c;
-    try { a.g.drawImage(src, 0, 0, 96, 54); b.g.drawImage(a.c, 0, 0, 48, 27); c.g.drawImage(b.c, 0, 0, c.c.width, c.c.height); } catch (e) { bk.slow = 3; return; }
-    bk.slow = performance.now() - t0 > 1.5 ? bk.slow + 1 : 0;
-  }
-  const backTick = () => { bk.raf = requestAnimationFrame(() => { backShot(); if (bk.on && bk.slow < 3) bk.tm = setTimeout(backTick, 100); }); };
-  function backRun(on) { bk.on = on; clearTimeout(bk.tm); cancelAnimationFrame(bk.raf); bk.slow = 0; if (on) backTick(); }
+  // The game's own last pass draws it so while this says it is wanted (game.js render, post.js Post.frame soft), and its canvas stands right
+  // under this screen then, over the HUD (bag.css): nothing is copied. (Also while the screen is drawn unseen behind the black, UIV.ghost: made ready)
+  UIV.soft = () => (shown || ghosting) && isPC();
   // a fine grain over it, made once
   function grain() {
     const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), d = g.createImageData(128, 128); let s = 7;
@@ -713,7 +702,7 @@
   let whoEl = null;
   function pcRoot() {
     const mk = (cls, h) => { const e = document.createElement('div'); e.className = cls; if (h) e.innerHTML = h; root.appendChild(e); return e; };
-    mk('ib-back', '<canvas class="ib-shot" width="192" height="108"></canvas><div class="ib-veil"></div>').lastChild.style.setProperty('--grain', grain());
+    mk('ib-back', '<div class="ib-veil"></div>').lastChild.style.setProperty('--grain', grain());
     whoEl = mk('ib-who'); mk('ib-dusk'); mk('ib-floor', LAMP);
     // (pressed where nothing is: what was chosen is let go, the body comes back)
     root.addEventListener('pointerdown', (e) => {
@@ -781,7 +770,7 @@
     const pic = arm && b ? b.gunHTML({ kind: it.type, id: it.id, atts: it.gun && it.gun.atts, rar: d.rarity, view: 'side', w: blade ? long : w * cell - 16 * k, h: blade ? long : h * cell - 10 * k, ax: 0.5, ay: blade ? 0.5 : 0.4, turn: blade ? (h > w ? 56 : -34) : h > w ? 90 : 0 }) : '';
     const ic = pic ? `<i class="ib-ic g">${pic}</i>` : `<i class="ib-ic" style="inset:${inset(k, w > 1 && h > 1 ? [14, 14, 18] : one && n ? [4, 10, 17] : [6, 7, 5])}">${BC.icon(d.icon)}</i>`;
     const tag = G.Elem.itemTag(it), E = tag && G.Elem.BY[tag], own = it.type === 'item' || it.type === 'att' || arm;
-    return `<div class="${cls}" ${at}">${LAMP}${ic}${it.ench && it.ench.length ? `<span class="iv-tl"><i class="iv-ench">${'<u></u>'.repeat(it.ench.length)}</i></span>` : ''}${fit ? `<b class="iv-fitb">${SV.plus}</b>` : ''}${recOf(it) ? `<b class="iv-recb">${SV.star}</b>` : ''}${E && own && !np ? `<i class="ib-el">${BC.icon(E.icon)}</i>` : ''}${npm}${n ? `<span class="iv-tr">${n}</span>` : ''}${it.type === 'armor' ? matTag(d.mat) : ''}<span class="iv-nm">${U.esc(d.name)}</span>${pcDur(it)}${brokenOf(it) ? '<b class="iv-brk">破損</b>' : ''}</div>`;
+    return `<div class="${cls}" ${at}">${LAMP}${G.NUI.fx(d.rarity, 'cell')}${ic}${it.ench && it.ench.length ? `<span class="iv-tl"><i class="iv-ench">${'<u></u>'.repeat(it.ench.length)}</i></span>` : ''}${fit ? `<b class="iv-fitb">${SV.plus}</b>` : ''}${recOf(it) ? `<b class="iv-recb">${SV.star}</b>` : ''}${E && own && !np ? `<i class="ib-el">${BC.icon(E.icon)}</i>` : ''}${npm}${n ? `<span class="iv-tr">${n}</span>` : ''}${it.type === 'armor' ? matTag(d.mat) : ''}<span class="iv-nm">${U.esc(d.name)}</span>${pcDur(it)}${brokenOf(it) ? '<b class="iv-brk">破損</b>' : ''}</div>`;
   }
   // a thing of an odd shape: cut to its cells, a ground and a foot under each of them, its drawing over all
   function pcShaped(it, d, cls, at, npm, cell, W, H) {
@@ -1097,7 +1086,7 @@
     }
     const V = { '--u': ly.u.toFixed(4) + 'px', '--ox': ly.ox + 'px', '--oy': ly.oy + 'px', '--cs': CS + 'px', '--pcs': PCS + 'px', '--ccs': CCS + 'px', '--up': String(ly.up) };
     for (const k in V) if (root.style.getPropertyValue(k) !== V[k]) root.style.setProperty(k, V[k]);
-    setAttr(root, 'data-tab', TAB); root.classList.toggle('ib-loot', loot); root.classList.toggle('ib-view', UIV.viewOnly);
+    setAttr(root, 'data-tab', TAB); root.classList.toggle('ib-flat', !(G.Post && G.Post.softOk)); root.classList.toggle('ib-loot', loot); root.classList.toggle('ib-view', UIV.viewOnly);
     AC = attCtx(); recNow = pcRecs();
     let s;
     try {

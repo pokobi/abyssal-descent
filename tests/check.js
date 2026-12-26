@@ -81,6 +81,7 @@ const T = {
   coop_minishop: ['tests/coop/minishop_test.js'],
   coop_stall: ['tests/coop/stall_check.js'],
   coop_revive3c: ['tests/coop/revive_trio_check.js'],
+  coop_cutwait: ['tests/coop/cutwait_check.js'], coop_cutwait2: ['tests/coop/cutwait_test.js'],
   eventcap: ['tests/eventcap_check.js'], reset_check: ['tests/reset_check.js'],
   coop_gate_choose: ['tests/coop/gate_choose_check.js'],
   slot5: ['tests/slot5_test.js'], nupick: ['tests/nupick_test.js'], endplace: ['tests/endplace_test.js'],
@@ -116,7 +117,7 @@ const T = {
   groundlook: ['tests/groundlook_test.js'],
   leftover: ['tests/leftover_test.js'], leftfix: ['tests/leftfix_test.js'],
   saysdoes: ['tests/saysdoes_test.js'],
-  bufffix: ['tests/bufffix_test.js'],
+  bufffix: ['tests/bufffix_test.js'], projboon: ['tests/projboon_test.js'],
   inspect: ['tests/coop/inspect_test.js'], coop_watch: ['tests/coop/watch_test.js'], coop_watch_m: ['tests/coop/watch_test.js', 'm'],
   cost: ['tests/coop/cost_test.js'],
   // (long: the audit runs a whole shared run, some 4-8 minutes - put with the long ones, last)
@@ -127,10 +128,10 @@ const T = {
   thunderfist: ['tests/thunderfist_test.js'], corebuff: ['tests/corebuff_test.js'], ctxloss: ['tests/ctxloss_test.js'], glctx: ['tests/glctx_test.js'],
   coop_wave: ['tests/coop/wave_test.js'], coop_arena: ['tests/coop/arena_sync_test.js'], coop_arena_more: ['tests/coop/arena_more_test.js'], coop_hunt: ['tests/coop/hunt_sync_test.js'],
   coop_dmgstat: ['tests/coop/dmgstat_test.js'], coop_downback: ['tests/coop/downback_test.js'], coop_drop: ['tests/coop/drop_test.js'], coop_marks: ['tests/coop/marks_test.js'],
-  coop_mobile_down: ['tests/coop/mobile_down_test.js'], coop_rejoin: ['tests/coop/rejoin_test.js'], coop_chestback: ['tests/coop/chestback_test.js'], coop_robust: ['tests/coop/robust_test.js'], coop_scale: ['tests/coop/scale_test.js'],
+  coop_mobile_down: ['tests/coop/mobile_down_test.js'], coop_rejoin: ['tests/coop/rejoin_test.js'], coop_joinlast: ['tests/coop/joinlast_test.js'], coop_chestback: ['tests/coop/chestback_test.js'], coop_robust: ['tests/coop/robust_test.js'], coop_scale: ['tests/coop/scale_test.js'],
   coop_solojoin: ['tests/coop/solojoin_test.js'], coop_sync_def: ['tests/coop/sync_def_test.js'], coop_trio: ['tests/coop/trio_test.js'], coop_duel_trio: ['tests/coop/duel_trio_test.js'],
-  coopread2: ['tests/coop/coopread2_test.js'],
-  run_solo: ['tests/run_solo_test.js', 'easy,extra1@20'], unstuck: ['tests/unstuck_check.js'], carry: ['tests/carry_check.js'], bossbars: ['tests/bossbars_check.js'], coop_unstuck: ['tests/coop/unstuck_test.js'], noway: ['tests/coop/noway_test.js'], liftlink: ['tests/coop/liftlink_test.js'],
+  coopread2: ['tests/coop/coopread2_test.js'], coop_matesnd: ['tests/coop/matesnd_test.js'],
+  run_solo: ['tests/run_solo_test.js', 'easy,extra1@20'], unstuck: ['tests/unstuck_check.js'], carry: ['tests/carry_check.js'], bossbars: ['tests/bossbars_check.js'], runbot: ['tests/coop/runbot_check.js'], coop_unstuck: ['tests/coop/unstuck_test.js'], noway: ['tests/coop/noway_test.js'], liftlink: ['tests/coop/liftlink_test.js'],
   // (long ones, of a whole run: only with --all or when they are changed themselves)
   runcut: ['tests/coop/runcut_test.js'],
   coop_extra: ['tests/coop/extra_test.js'], coop_long: ['tests/coop/long_test.js'],
@@ -141,6 +142,8 @@ const MAP = [
   [/^js\/(game|areas|bosses\w*|fboss\w*|rift|tome|runplan|hunt|midsave|unstuck)\.js$|^tests\/(run_solo_test|coop\/(fullrun|runbot))\.js$/, ['run_solo']],
   // (the net under a run that stands still: each of its clocks, what it must let be; at work in the game itself, once, told in the report)
   [/^js\/(unstuck|bosses6|fieldgen)\.js$|^tests\/unstuck_check\.js$/, ['unstuck']], // (and where a fall from the last field ends)
+  // (the bot of the whole-run tests off a block its ways do not lead on from)
+  [/^tests\/coop\/runbot(_check)?\.js$/, ['runbot']],
   // (one put along by a guardian's body or hand never comes out on the far side of a wall: the last field's wall of light)
   [/^js\/(player|world|fboss_(foundry|flooded|halls)|coop\/client)\.js$|^tests\/carry_check\.js$/, ['carry']],
   [/^js\/(nuihud|hunt|multiboss|ui)\.js$|^tests\/bossbars_check\.js$/, ['bossbars']],
@@ -257,6 +260,7 @@ const MAP = [
   [/^js\/(skillcast\w*|castanim_hold|abilities|ultimates)\.js$|^js\/coop\/(core|body|client|host|fxsync)\.js$|^tests\/coop\/skillcast_test\.js$/, ['coop_skillcast']],
   [/^js\/(healmark|rooms2|areas|ui|enemies|gimmick|mobile(hud)?)\.js$|^js\/game\.js$|^css\/style\.css$|^tests\/lowhp_test\.js$/, ['lowhp']], // (low on health: the fountain, the basin, the shrine shown while they would heal you; nothing of one area left in the next; the edge mark, off a phone's buttons)
   [/^js\/(rooms2|midsave|fieldgen|levelgen|guide)\.js$|^js\/game\.js$|^tests\/basin_test\.js$/, ['basin']], // (the healing basin by a guardian's road: where it stands, its draught and price, once a road, kept by a save; no healing on the stone machine's menu)
+  [/^js\/(bosses6|bossabyss|graves)\.js$|^js\/coop\/(host|client)\.js$|^tests\/coop\/joinlast_test\.js$/, ['coop_joinlast']], // (one who comes into the last guardian's fight: the floor, the sky stage and what is out as the host has them, and the rift)
   [/^js\/(bossabyss|bosses\d?c?|fieldgen|devmode|rift|runplan|multiboss|midsave)\.js$|^tests\/bossabyss_test\.js$/, ['bossabyss']], // (the deep form of the last guardian of extra: size, reach, falling floor, kill; the draw, a group of them; the other difficulties as they were)
   [/^js\/(survclock|game|ui|audio|midsave)\.js$|^css\/hud\.css$|^tests\/survive_test\.js$/, ['survive']], // (the big clock of a survival fight: shown, counting, the beat and the ticks, held with time, back from a save, the end)
   [/^js\/(survclock|game)\.js$|^js\/coop\/(host|client)\.js$|^tests\/coop\/survive_coop_test\.js$/, ['coop_survive']], // (the same on a guest's screen, by the host's clock)
@@ -299,6 +303,7 @@ const MAP = [
   [/^js\/(game|ultimates|data_buffs|groundlook|haul|combat|midsave|areas|rift|pawn|depth|rooms2)\.js$|^tests\/leftover_test\.js$/, ['leftover']], // (what one area, one run or one sitting leaves behind for the next)
   [/^js\/(tabs|util|autoq|guide|lobby|lobby_look|lobby_stele|warmup|mobile|field_dusk|field_shaft|field_plant)\.js$|^css\/mobile\.css$|^tests\/leftfix_test\.js$/, ['leftfix']], // (one run in one tab; a settings reset; the hall let go of; out of the pits; the phone's menus)
   [/^js\/(data_buffs|data_weapons|data_items|combat|player|abilities|element|weapons|melee|midsave|game|classes|meta|pawn|inventory|fieldfoes)\.js$|^tests\/saysdoes_test\.js$/, ['saysdoes']], // (boons and gear do what their words say)
+  [/^js\/(weapons|data_buffs|combat)\.js$|^tests\/projboon_test\.js$/, ['projboon']], // (the boons on a bullet, on a round that flies)
   [/^js\/(data_buffs|combat|element|player|fields|weapons|melee|classes|elec|gimmick_b)\.js$|^tests\/bufffix_test\.js$/, ['bufffix']], // (boons and statuses that meet do not undo one another)
   [/^js\/(groundlook|armorlook|itemanim|grenfx|optics|weapons|melee|data_\w+|parts|inventory|haul|combat|warmup)\.js$|^tests\/groundlook_test\.js$/, ['groundlook']], // (what lies on the ground and flies from the fallen: every item its own shape, its box true, nothing left behind)
   [/^js\/(armorlook|avatar|warmup|classes|data_armor|weapons)\.js$|^js\/coop\/(core|body|lobby)\.js$|^tests\/armorlook_test\.js$/, ['armorlook']], // (the armour worn shows: each piece on its bones, the rarity's coat, broken, the eyes clear, the others' copy, the arms in first person)
@@ -310,6 +315,7 @@ const MAP = [
   [/^js\/(levelgen|fieldgen|fieldgen_t\d|field_\w+|terrain|strata|props|world|fields|gimmick\w*|graves|rooms2|rooms3)\.js$|^tests\/door_test\.js$/, ['door']], // (nothing of an area's dressing stands in a gate, a door or a way you must go: every exit, the guardian's door, the chests and wares reached from the way in)
   [/^js\/gimmick\w*\.js$/, ['solo_smoke', 'field']],
   [/^js\/weather\.js$/, ['solo_smoke']],
+  [/^js\/(audio|melee|weapons)\.js$|^js\/coop\/(core|fxsync|vsbot)\.js$|^tests\/coop\/matesnd_test\.js$/, ['coop_matesnd']], // (a friend's gun, blade and flamethrower heard from where they stand, as many as were made; one's own as ever)
   [/^js\/(audio|bgm)\.js$|^tests\/soundlive_test\.js$/, ['soundlive']], // (the sound that must not stay gone: what mends itself, and a short hold-up of the PC that turns nothing away)
   [/^js\/(water|textures|audio|fieldgen_t1|fieldgen_t3|gimmick_b)\.js$/, ['water']], // (the water: ripples, splashes, falls, the stream, their sounds)
   [/^js\/water\.js$/, ['solo_smoke']],
@@ -372,6 +378,8 @@ const MAP = [
   [/^js\/coop\/team\.js$|^tests\/coop\/revive_check_test\.js$/, ['coop_revive']],
   [/^js\/(util|ui|meta|runclock|game|preload|devmode|hallkit)\.js$|^js\/coop\/|^tests\/reset_check\.js$/, ['reset_check']], // (what each data reset takes and leaves, against its words; a new key in the browser's storage; no browser)
   [/^js\/(areas|data_buffs)\.js$|^tests\/eventcap_check\.js$/, ['eventcap']], // (a meeting's choice lays no curse, boon or familiar past what it stacks to; no browser)
+  [/^js\/coop\/(back|core|host|client|team)\.js$|^tests\/coop\/cutwait_check\.js$/, ['coop_cutwait']], // (the last one up cut off: the run held for it, given up, taken up again; no browser)
+  [/^js\/coop\/back\.js$|^tests\/coop\/cutwait_test\.js$/, ['coop_cutwait2']], // (the same in a real shared run of two pages)
   [/^js\/coop\/team\.js$|^tests\/coop\/revive_trio_check\.js$/, ['coop_revive3c']], // (two at the same fallen one, two fallen side by side: the bar; no browser)
   [/^js\/coop\/(team|body)\.js$|^tests\/coop\/revive_trio_test\.js$/, ['coop_revive3']], // (three in the run: the third hears a revive from where the one down lies; the one kneeling drawn with its hands on the chest)
   [/^(index|coop)\.html$|^css\//, ['mobile']],

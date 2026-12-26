@@ -244,6 +244,8 @@
     // (its main is ready to be drawn again: nothing to be pressed only to see its price)
     if (it && !fix && S.slot === -1 && !S.cands) S.slot = 'm';
     { const now = it && !fix ? G.mainText(it) : ''; if (!now || was.it !== it || !isUp('forge')) was = { it, now, old: '' }; else if (was.now !== now) was = { it, now, old: was.now }; }
+    // (an enchantment's name without its number: what the button draws again)
+    const aim = (e) => (e ? N.bare(G.enchantText(e)).replace(/\+[\d.]+%?$/, '') : '');
     const line = (e) => { const q = U.clamp(G.enchantQ(e), 0, 1); return `<b>${esc(G.enchantText(e))}</b><em>${A.range(e, d)}</em><span class="ns-q2"><s style="width:${Math.round(q * 100)}%"></s></span>`; };
     let card = `<div class="ns-none">${fix ? '傷んでいる防具はない' : '防具がない'}</div>`;
     if (it) {
@@ -256,13 +258,13 @@
           + `<div class="ns-act">${N.go({ label: '修理する', id: 'fg-fix1', act: 'fix', off: c > coins, cls: 'pay' }).replace('</button>', `${N.coin()}<b>${fmt(c)}</b></button>`)}${purse(-c)}</div>${list.length > 1 ? `<div class="ns-act more">${N.btn({ label: `全て修理（${list.length}点）`, id: 'fg-fixall', act: 'fixall', val: N.coin() + fmt(all), off: all > coins })}</div>` : ''}`;
       } else {
         const m = S.slot === 'm', c = A.cost(it), free = S.once && S.once.o.free ? 0 : G.Meta ? G.Meta.freeLeft('forge') : 0;
-        const slot = (k, h, tip) => `<button class="ns-slot${k === 'm' ? ' ns-main' : ''}${S.slot === k ? ' on' : ''}${S.cands && S.slot !== k && k !== 'm' ? ' dim' : ''}" data-slot="${k}"${tip || ''} tabindex="-1">${N.LAMP}${h}</button>`;
+        const slot = (k, h, tip) => `<button class="ns-slot${k === 'm' ? ' ns-main' : ''}${S.slot === k ? ' on' : S.slot !== -1 ? S.cands ? ' dim far' : ' dim' : ''}" data-slot="${k}"${tip || ''} tabindex="-1">${N.LAMP}${h}</button>`;
         const big = N.mainCut(it, 'ns-mv');
         card += `${slot('m', `<span class="ns-mh"><u class="nt-dia"></u>メイン<em>${G.mainPool(d.slot).length - 1}種から</em></span><b class="nu-gold">${big}</b>${was.old ? `<span class="ns-mw">リロール前<b>${esc(was.old)}</b></span>` : ''}`, ` data-nu="1" data-tip="${A.mainTip(it, d).replace(/"/g, '&quot;')}"`)}`
           + duo + `<div class="ns-mid nu-scroll"><div class="ns-sh">エンチャント<em>${it.rr ? `リロール ${it.rr}回` : ''}</em></div>${en.map((e, i) => slot(i, '<u class="nt-dot"></u>' + line(e))).join('')}</div>`
           + (S.cands ? `<div class="ns-act">${N.go({ label: '選ぶ', act: 'take', key: ' ', off: true })}</div>`
-            : T.ln(m ? '今の種類以外から1つ' : '候補3つから選択　元のままも可', 'ash') + T.ln(`リロールのたびにこの防具の代金+50%${S.once ? '　リロールは1回のみ' : ''}`, 'ash') + (free ? T.ln(`あと${free}回リロール無料`, 'gold') : '')
-              + `<div class="ns-act">${N.go({ label: 'リロール', id: 'fg-roll', act: 'roll', off: c > coins, cls: 'pay' }).replace('</button>', c ? `${N.coin()}<b>${fmt(c)}</b></button>` : '<b>無料</b></button>')}${c ? purse(-c) : ''}</div>`);
+            : T.ln(m ? '今の種類以外から1つ　すぐに変わり元に戻せない' : '候補3つから選択　元のままも可', 'ash') + T.ln(`リロールのたびにこの防具の代金+50%${S.once ? '　リロールは1回のみ' : ''}`, 'ash') + (free ? T.ln(`あと${free}回リロール無料`, 'gold') : '')
+              + `<div class="ns-act col">${N.go({ label: (m ? 'メイン' : aim(en[S.slot])) + 'をリロール', id: 'fg-roll', act: 'roll', off: c > coins, cls: 'pay' }).replace('</button>', c ? `${N.coin()}<b>${fmt(c)}</b></button>` : '<b>無料</b></button>')}${c ? purse(-c) : ''}</div>`);
       }
     }
     const row = (x, i) => { const q = G.ARMOR_BY_ID[x.id], f = IV.durFrac(x), n = (x.ench || []).length; return tile({ i, r: q.rarity, icon: q.icon, name: q.name, on: x === it, a: fix ? (x.broken ? '<b class="nu-red">破損</b>' : `耐久 <b class="${f <= 0.2 ? 'nu-red' : ''}">${Math.round(f * 100)}%</b>`) : mainB(x), b: fix ? `${N.coin()} <b>${fmt(FG.repairPrice(x))}</b>` : dots(n) + (x.rr ? `リロール ${x.rr}回` : '') }); };
@@ -272,7 +274,7 @@
     const s = NS.page('forge', {
       title: S.once || S.ws ? 'エンチャントのリロール' : '防具工房', sub: S.once && !S.cands ? 'リロール1回' : '', close: back ? 'インベントリに戻る' : S.cands ? '元のまま閉じる' : '閉じる', leave: A.close, closeId: 'c-cancel',
       foot: S.cands ? [['1 – ' + (S.cands.length + 1), '選択'], ['もう一度', '決定']] : [['クリック', '選択']],
-      body: `<div class="ns-card nt nu-in">${card}</div><div class="ns-right${tabs ? ' tabbed' : ''}">${tabs}${S.cands ? `<div class="ns-cands"><div class="nu-hd">候補を選択</div>${S.cands.map((e, k) => cand(e, k)).join('')}${cand(cur, -1, 1)}</div>` : `<div class="ns-lists nu-scroll${fix ? '' : ' mains'}">${part('装備中', own)}${part('インベントリ', bag)}</div>`}</div>`,
+      body: `<div class="ns-card nt nu-in">${card}</div><div class="ns-right${tabs ? ' tabbed' : ''}">${tabs}${S.cands ? `<div class="ns-cands"><div class="nu-hd ns-aim"><b>${N.phr(N.bare(G.enchantText(cur)))}</b>をリロール<small>候補を選択</small></div>${S.cands.map((e, k) => cand(e, k)).join('')}${cand(cur, -1, 1)}</div>` : `<div class="ns-lists nu-scroll${fix ? '' : ' mains'}">${part('装備中', own)}${part('インベントリ', bag)}</div>`}</div>`,
       click(e) {
         const q = (l) => e.target.closest(l), a = q('[data-act]'), t = q('[data-tab]'), z = q('[data-slot]'), i = q('[data-i]');
         if (a) { if (a.disabled) return; const w = a.dataset.act; if (w === 'lock') A.lockIt(); else if (w === 'fix') A.fixOne(); else if (w === 'fixall') A.fixAll(); else if (w === 'roll') { if (G.ui.quickGuard('roll')) A.roll(); } else if (w === 'take' && forgeOn) { const k = forgeOn.sel()[0]; if (k !== undefined) forgeOn.press(k); } return; }
@@ -363,14 +365,24 @@
   };
 
   // ================ a few lines to choose from: a person met, a shrine, which weapon goes, are you sure (ui.js UI.choice) ================
-  // Met on the way (o.opt.play: game.js's own windows), it stands at the left and leaves the one spoken to in sight; over a menu, in the
-  // middle. A press chooses a line, the same one again (or its number, twice) takes it. A question with one answer to it (not one
+  // A plate in the middle, the game dark behind it, wherever it is asked (o.opt.play: game.js's own windows, met on the way).
+  // A press chooses a line, the same one again (or its number, twice) takes it. A question with one answer to it (not one
   // for good: opt.pick) is two buttons.
-  // l: each { icon, label, sub (brief: a shorter one for here), terms (what holds for several: said once, above), disabled, tip, aside, key, arm (a weapon: drawn, with its numbers), onPick }; o: { opt, off (the words of leaving), coins }
+  // l: each { icon, label, sub (brief: a shorter one for here), pay and get (what it costs and what it brings, one or several: said in red and
+  // green in place of sub), terms (what holds for several: said once, above), disabled, tip, aside, key, arm (a weapon: drawn, with its
+  // numbers), onPick }; o: { opt, off (the words of leaving), coins }
   let said = { id: '', at: -1 };
   const coined = (t) => String(t || '').replace(/(?<![\d,.])\d{4,}(?=\s*🪙)|(?<=🪙\s*)\d{4,}(?![\d,])/g, (n) => fmt(+n)).replace(/([+\-]?\d[\d,]*)\s*🪙/g, (m, n) => `<span class="ns-c">${N.coin()}${n}</span>`).replace(/🪙\s*(\d[\d,]*)/g, (m, n) => `<span class="ns-c">${N.coin()}${n}</span>`).replace(/🪙/g, N.coin());
   // (a name and its number stay on one line)
   const kept = (t) => String(t || '').replace(/[^（）・／、。\s<>"=;]{2,14}[+-][\d.]+%?/g, (m) => `<span class="ns-nw">${m}</span>`);
+  // what is paid and what is got
+  const deal = (x) => { const l = (v, c) => [].concat(v || []).filter(Boolean).map((t) => `<em class="${c}"><u class="nu-tri${c === 'pay' ? ' d' : ''}"></u><span>${coined(kept(t))}</span></em>`).join(''); return x.pay || x.get ? `<span class="ns-deal">${l(x.pay, 'pay')}${l(x.get, 'get')}</span>` : ''; };
+  // the one spoken to, or what is asked about: the picture its title starts with, in its own colour, which tints the plate (a grey one: not)
+  const facing = (title) => {
+    const m = /^\s*(\p{Extended_Pictographic}[\p{M}\p{Cf}]*)/u.exec(title), k = m && G.Icons.keyOf(m[1].replace(/\uFE0F/g, '')); if (!k) return { h: '', t: '' };
+    const c = [...String(G.Icons.svg(k)).matchAll(/gxg([0-9a-fA-F]{6})/g)].map((x) => { const n = parseInt(x[1], 16); return [n >> 16, n >> 8 & 255, n & 255]; }).find((x) => Math.max(...x) > 110 && Math.max(...x) - Math.min(...x) > 48);
+    return { h: `<i class="ns-who">${N.icon(m[1], '')}</i>`, t: c ? c.map((v) => Math.round(v + (255 - v) * .12)).join() : '' };
+  };
   NS.choice = function (title, desc, l, cancel, o) {
     const g = GM(), opt = o.opt || {}, play = !!opt.play, last = l[l.length - 1]; let off = o.off || 'キャンセル';
     if (cancel && l.length > 1 && last.out) { cancel = last.onPick; off = last.label; l = l.slice(0, -1); }
@@ -378,21 +390,22 @@
     l = l.map((x) => (x.brief ? Object.assign({}, x, { sub: x.brief }) : x)); const terms = [...new Set(l.map((x) => x.terms).filter(Boolean))];
     const id = 'ask-' + String(title).replace(/<[^>]*>|[\d,.\s]+|[\p{Extended_Pictographic}\p{M}\p{Cf}]/gu, ''), many = l.length > 1 || !!opt.pick, lone = !many && l[0], fresh = !isUp(id), w = W(); hears = null;
     const tell = (x, i) => {
+      const cost = (n) => `<span class="${+String(n).replace(/\D/g, '') > (g.run ? g.run.coins : 0) ? 'nu-red' : ''}">${N.coin()} ${n}</span>`;
       let t = String(x.label).replace(/(?<![\d,.])\d{4,}(?=🪙)/g, (n) => fmt(+n)), v = '', k = '', m;
       if ((m = /^\[([^\]]+)\]\s*/.exec(t))) { k = x.arm && m[1] === String(i + 1) ? '' : N.key(({ 'サイド1': 'M4', 'サイド2': 'M5', 'ホイールクリック': 'M3' })[m[1]] || m[1], 'off'); t = t.slice(m[0].length); }
-      if ((m = /（(無料|[\d,]+🪙〜?)）$/.exec(t))) { v = m[1] === '無料' ? '<b class="nu-gold">無料</b>' : coined(m[1]); t = t.slice(0, -m[0].length); } else if ((m = /　入札 ([\d,]+)🪙$/.exec(t))) { v = `<small>入札</small>${N.coin()} ${m[1]}`; t = t.slice(0, -m[0].length); } else if ((m = /^([\d,]+)🪙 (施す|賭ける)$/.exec(t))) { v = `${N.coin()} ${m[1]}`; t = m[2]; } else if ((m = /　→ 下取り (\+[\d,]+)🪙$/.exec(t))) { v = `<small>下取り</small>${N.coin()} ${m[1]}`; t = t.slice(0, -m[0].length); }
+      if ((m = /（(無料|[\d,]+🪙〜?)）$/.exec(t))) { v = m[1] === '無料' ? '<b class="nu-gold">無料</b>' : cost(m[1].replace('🪙', '')); t = t.slice(0, -m[0].length); } else if ((m = /　入札 ([\d,]+)🪙$/.exec(t))) { v = `<small>入札</small>${cost(m[1])}`; t = t.slice(0, -m[0].length); } else if ((m = /^([\d,]+)🪙 (施す|賭ける)$/.exec(t))) { v = cost(m[1]); t = m[2]; } else if ((m = /　→ 下取り (\+[\d,]+)🪙$/.exec(t))) { v = `<small>下取り</small>${N.coin()} ${m[1]}`; t = t.slice(0, -m[0].length); }
       return { t, v, k };
     };
     const row = (x, i) => {
       const { t, v, k } = tell(x, i);
       const a = x.arm, pic = a ? armPic(a === P().melee ? 'melee' : 'gun', a.id, a.atts, 150, 60) : '', dps = a ? Math.round(a === P().melee ? w.meleeDps(a) : w.gunDps(a)) : 0;
-      return `<div class="nu-row can choice${x.disabled ? ' off disabled' : ''}${a ? ' arm' : ''}" data-i="${i}" ${x.tip || ''}>${N.LAMP}${many ? N.key(i + 1) : ''}${pic ? `<i class="ns-ca">${dim(x.icon)}${pic}</i>` : `<i class="ci">${/</.test(x.icon || '') ? x.icon : N.icon(x.icon, 'l')}</i>`}<span class="nu-row-w"><b>${k}<span>${coined(esc(t))}</span>${x.nums ? `<span class="ns-nums">${x.nums.map(([a1, b1]) => `<i>${a1} <b>${b1}</b></i>`).join('')}</span>` : ''}</b>${x.sub || a ? `<span>${a ? `DPS <b>${dps}</b>　` : ''}${coined(kept(x.sub))}</span>` : ''}</span>${v ? `<span class="nu-row-v">${v}</span>` : ''}${x.aside ? `<button class="nu-btn choice-aside" data-i="${i}" title="${esc(x.aside.tip || '')}"${x.aside.hidden ? ' style="visibility:hidden"' : ''} tabindex="-1">${x.aside.icon}</button>` : ''}</div>`;
+      return `<div class="nu-row can choice${x.disabled ? ' off disabled' : ''}${a ? ' arm' : ''}" data-i="${i}" ${x.tip || ''}>${N.LAMP}${many ? N.key(i + 1) : ''}${pic ? `<i class="ns-ca">${dim(x.icon)}${pic}</i>` : `<i class="ci">${/</.test(x.icon || '') ? x.icon : N.icon(x.icon, '')}</i>`}<span class="nu-row-w"><b>${k}<span>${coined(esc(t))}</span>${x.nums ? `<span class="ns-nums">${x.nums.map(([a1, b1]) => `<i>${a1} <b>${b1}</b></i>`).join('')}</span>` : ''}</b>${deal(x) || (x.sub || a ? `<span>${a ? `DPS <b>${dps}</b>　` : ''}${coined(kept(x.sub))}</span>` : '')}</span>${v ? `<span class="nu-row-v">${v}</span>` : ''}${x.aside ? `<button class="nu-btn choice-aside" data-i="${i}" title="${esc(x.aside.tip || '')}"${x.aside.hidden ? ' style="visibility:hidden"' : ''} tabindex="-1">${x.aside.icon}</button>` : ''}</div>`;
     };
-    const sum = lone && (/（[\d,]+🪙）$/.exec(lone.label) || [])[0], lines = String((sum ? String(desc || '').replace(sum, '') : desc) || '').split(/<br\s*\/?>|\n/).filter((t) => t.trim()), quote = (t) => /^「/.test(t.trim());
+    const sum = lone && (/（[\d,]+🪙）$/.exec(lone.label) || [])[0], lines = String((sum ? String(desc || '').replace(sum, '') : desc) || '').split(/<br\s*\/?>|\n/).filter((t) => t.trim()), quote = (t) => /^「/.test(t.trim()), who = facing(title);
     const s = G.ui.screen(N.page({
       id, cls: `ns-page ns-ask${play ? ' play' : ''}`, veil: 'still', chips: play ? N.chips() : o.coins ? `<span class="nu-chip">${N.coin()}<b data-coins>${fmt(g.run ? g.run.coins : 0)}</b></span>` : '',
-      body: `<div class="ns-talk"><div class="nu-ttl">${N.bare(title)}</div>${lines.length ? `<div class="ns-says">${lines.concat(terms).map((t) => `<p${quote(t) ? ' class="q"' : ''}>${coined(t)}</p>`).join('')}</div>` : ''}${lone ? (lone.sub ? `<div class="ns-says"><p>${coined(lone.sub)}</p></div>` : '') : l.length ? `<div class="nu-list nu-scroll choice-list${l.length > 6 ? ' many' : ''}">${l.map(row).join('')}</div>` : ''}`
-        + `<div class="ns-act">${many ? N.go({ label: opt.go || '選ぶ', act: 'take', key: ' ', off: true }) : lone ? (sum ? N.go({ label: lone.label.slice(0, -sum.length), cls: 'choice pay', off: lone.disabled }).replace('</button>', `${N.coin()}<b>${sum.slice(1, -3).replace(/^\d{4,}$/, (n) => fmt(+n))}</b></button>`) : N.go({ label: lone.label, cls: 'choice', off: lone.disabled })) : ''}${cancel ? N.btn({ id: 'c-cancel', label: off, key: 'Esc' }) : ''}${opt.note ? `<span class="nu-l16">${opt.note}</span>` : ''}</div></div>`,
+      body: `<div class="ns-talk"><div class="ns-plate nu-in"${who.t ? ` style="--tk:${who.t}"` : ''}><div class="ns-hd">${who.h}<div><div class="nu-ttl">${N.bare(title)}</div>${lines.length || terms.length ? `<div class="ns-says">${lines.concat(terms).map((t) => `<p${quote(t) ? ' class="q"' : ''}>${coined(t)}</p>`).join('')}</div>` : ''}${lone ? deal(lone) || (lone.sub ? `<div class="ns-says"><p>${coined(lone.sub)}</p></div>` : '') : ''}</div></div>${lone ? '' : l.length ? `<div class="nu-list nu-scroll choice-list${l.length > 6 ? ' many' : ''}">${l.map(row).join('')}</div>` : ''}`
+        + `<div class="ns-act">${many ? N.go({ label: opt.go || '選ぶ', act: 'take', key: ' ', off: true }) : lone ? (sum ? N.go({ label: lone.label.slice(0, -sum.length), cls: 'choice pay', off: lone.disabled }).replace('</button>', `${N.coin()}<b>${sum.slice(1, -3).replace(/^\d{4,}$/, (n) => fmt(+n))}</b></button>`) : N.go({ label: lone.label, cls: 'choice', off: lone.disabled })) : ''}${cancel ? N.btn({ id: 'c-cancel', label: off, key: 'Esc' }) : ''}</div>${opt.note ? `<div class="ns-note">${opt.note}</div>` : ''}</div></div>`,
     }), 'nu-scr dim');
     const rows = [...s.querySelectorAll('.choice')], go = s.querySelector('[data-act="take"]'); let pk = null;
     s.querySelectorAll('.choice-aside').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); G.sfx.ui('click'); const a = l[+el.dataset.i].aside; if (a && a.onPick) a.onPick(); }; });

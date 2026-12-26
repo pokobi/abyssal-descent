@@ -349,7 +349,7 @@
       animate(a) {
         walkAnim(Hm, a, { lean: 0.12, swing: 0.45 });
         Hm.arms[1].sh.rotation.x = -1.3 - a.wind * 0.2; Hm.arms[0].sh.rotation.x = -0.9;
-        tip.scale.setScalar(0.035 * (1 + a.atk * 1.5 + a.wind * 0.6)); // (the pipe's mouth glows more as it breathes)
+        tip.scale.setScalar(0.035 * (1 + a.atk * 0.15 + a.wind * 0.15)); // (the pipe's mouth glows; the flame before it is vfx.js VX.breath)
       },
     };
   };
@@ -1296,28 +1296,40 @@
     },
   };
   // 火吹き職人: a stream of fire swept slowly toward you for a second and a half (step out of the fan, or behind a wall: neither it nor its picture goes through)
-  // (jet: where it comes from just now, and which way - from its lips, or as near before it as a wall lets it. puff: a quarter of a second of it)
-  const FL = { half: 0.36, every: 0.25 };
+  // (jet: where it comes from just now, and which way - from its lips, or as near before it as a wall lets it: what it burns is told from there. mouth: the end
+  // of its pipe, or as far out of its hands as a wall lets that. kindle: the pilot flame there while it draws. blow: a frame of the breath, on every screen
+  // that shows it (S: kept while it lasts). It leaves the pipe `lead` before the first of it hurts: it is there when it does)
+  const FL = { half: 0.36, every: 0.25, lead: 0.12 };
   const jet = (e) => { const f = V(Math.sin(e.yaw), 0, Math.cos(e.yaw)), b = E.bodyAt(e); return { f, b, o: e.pos.clone().addScaledVector(f, Math.max(0, Math.min(0.8, toWall(b, f, 0.85) - 0.05))), R: e.def.range - 0.5 }; };
-  const puff = (e, { f, b, o, R }) => {
-    G.vfx.fan(o.clone().setY(e.pos.y + 0.05), f, R, FL.half, 0.3, { col: 0xff6a20, walls: b.y - e.pos.y });
-    for (let i = 0; i < 6; i++) { const v = yawed(f, (Math.random() - 0.5) * FL.half * 2), q = o.clone().addScaledVector(v, Math.random() * toWall(V(o.x, b.y, o.z), v, R)); G.fx.flameLick(q.x, e.pos.y + 0.3 + Math.random() * 0.8, q.z, 0.8, 0xff7020); }
+  const JETS = new WeakMap();
+  const mouth = (e, b) => {
+    const J = e.model && e.model.J, n = J && J.nozzle; if (!n) return b.clone();
+    n.updateWorldMatrix(true, false); const m = n.localToWorld(V(0, 0, 0.665)), v = m.clone().sub(b), l = v.length(); if (l < 0.05) return m;
+    const t = toWall(b, v.divideScalar(l), l); return t < l ? b.clone().addScaledVector(v, Math.max(0, t - 0.05)) : m;
+  };
+  const kindle = (e, k, dt) => JETS.set(e, G.vfx.breathReady(JETS.get(e), mouth(e, E.bodyAt(e)), e.yaw, k, dt));
+  const blow = (e, dt, S) => {
+    const { f, b, o, R } = jet(e);
+    if ((S.wl = (S.wl || 0) - dt) <= 0) { S.wl = 0.2; S.W = G.fx.wallsAt(o, b.y - o.y, R, Math.atan2(f.z, f.x), FL.half + 0.2); }
+    JETS.set(e, G.vfx.breath(JETS.get(e), mouth(e, b), o, e.yaw, FL.half, R, S.W));
+    // (its roar: a piece of it at a time, each running into the next, so that it stops when the breath does)
+    if ((S.roar = (S.roar || 0) - dt) <= 0) { S.roar = 0.24; G.sfx.named('foe:blaze', o, [!S.lit], MV().S.blaze); S.lit = true; }
   };
   K.flame = {
     can: (e, tgt, toT, d) => (d < e.def.range && Math.abs(toT.y) < 2.5 ? 0.55 : null),
     update(e, A, dt, tgt, toT, d, inWind) {
       const HALF = FL.half;
-      if (inWind) return { x: 0, z: 0 };
+      if (inWind) { if (A.t > A.wind - FL.lead) blow(e, dt, A); return { x: 0, z: 0 }; }
       const t = A.t - A.wind;
       // it turns toward you, but slowly
       const dy = angDiff(Math.atan2(toT.x, toT.z), e.yaw);
       e.yaw += Math.max(-1.3 * dt, Math.min(1.3 * dt, dy));
       e.atk = 1;
-      const F = jet(e), { b, o, R } = F;
+      const { b, o, R } = jet(e);
+      blow(e, dt, A);
       A.tick = (A.tick || 0) - dt;
       if (A.tick <= 0) {
         A.tick = FL.every;
-        puff(e, F);
         E.all(e, tgt, (q) => {
           const rel = V(q.pos.x - o.x, 0, q.pos.z - o.z), dist = rel.length();
           if (dist < R && Math.abs(angDiff(Math.atan2(rel.x, rel.z), e.yaw)) < HALF && Math.abs(q.pos.y - e.pos.y) < 2.2 && open(b, q)) hitP(e, q, e.dmg, 'ranged');
@@ -1740,5 +1752,5 @@
     A.t += dt; const inWind = A.t < A.wind; this.wind = inWind ? A.t / A.wind : 0;
     return k.update(this, A, dt, tgt, toT, distH, inWind);
   };
-  G.FieldFoes = { K, hitP, endA, mergeParts, wear, toWall, open, jet, puff };   // (mergeParts, wear: for the bodies built elsewhere, fieldfoes_beasts.js)
+  G.FieldFoes = { K, hitP, endA, mergeParts, wear, toWall, open, jet, FL, kindle, blow };   // (mergeParts, wear: for the bodies built elsewhere, fieldfoes_beasts.js)
 })();

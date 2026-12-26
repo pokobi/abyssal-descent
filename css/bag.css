@@ -54,8 +54,11 @@
 #inv-ui :is(.on, .ib-lit, .iv-sel) > .ib-lamp, #inv-ui .ib-floor > .ib-lamp, #inv-ui.ib-hold :is(.iv-glow, .ib-open) > .ib-lamp { display: block; }
 
 /* ---- behind it all ---- */
-#inv-ui .ib-back { position: absolute; inset: 0; overflow: hidden; background: #0b0a09; }
-#inv-ui .ib-shot { position: absolute; left: -2%; top: -2%; width: 104%; height: 104%; }
+/* (the game's own picture, drawn small and blurred while this is open (js/post.js Post.frame soft): its canvas right under this screen, over
+   the HUD and over a choice this was opened from. .ib-flat: a machine that cannot draw it so) */
+body.inv-open #canvas-wrap { z-index: 59; }
+#inv-ui .ib-back { position: absolute; inset: 0; overflow: hidden; }
+#inv-ui.ib-flat .ib-back { background: #0b0a09; }
 #inv-ui .ib-veil { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(6,5,5,.34), rgba(6,5,5,.5) 24%, rgba(6,5,5,.76) 39%, rgba(6,5,5,.76)), linear-gradient(180deg, rgba(6,5,5,.72), rgba(6,5,5,.12) 20%, transparent 60%, rgba(6,5,5,.72) 92%); }
 #inv-ui .ib-veil::after { content: ""; position: absolute; inset: 0; background: var(--grain); opacity: .05; }
 #inv-ui:not([data-tab="inv"]) .ib-veil { background: rgba(6,5,5,.8); }

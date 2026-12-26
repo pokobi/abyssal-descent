@@ -171,6 +171,25 @@ const KEEP = "clearInterval(window.__keep); window.__keep = setInterval(() => { 
     await back();
     check(await plates(a) === n2, `cut with it in the hands, and back: it is in the bag (${await plates(a)} of ${n2})`);
 
+    // ---------------- down with the box's choice up, the others gone on ----------------
+    // (as the talk ends by itself with a fall, and with the screen gone before anything could answer it: never the price and nothing for it)
+    for (const [n, how] of [[4, 'the fall'], [5, 'the screen gone first']]) {
+      await into(n, 'event'); await peddler();
+      await a.eval("G.game.run.coins = 5000; G.game.dev = null; 1");
+      check(await talk(a) && await box(a) && !!(await a.until("document.querySelector('#screens .skp-slot')", 4000).catch(() => 0)), `area ${n}: a box, its choice up`);
+      const nm = await a.eval(NM), paid = await coins(a), sk = await a.eval('JSON.stringify(G.player.skills.map((s) => s && s.id))');
+      await a.eval(`window.__hurt = true; G.player.revives = 0; ${n === 5 ? "G.ui.clearScreen(); G.game.state = 'playing';" : ''} G.player.invulnT = 0; G.player.stats.dodge = 0; G.player.os = 0; G.player.hp = 1; G.combat.damagePlayer(99999, { src: 'melee', fixed: true }); 1`);
+      await sleep(900);
+      const f = JSON.parse(await a.eval('JSON.stringify({ dead: G.player.dead, coins: G.game.run.coins, bx: !!G.game.run.bx })'));
+      check(f.dead && paid < 5000 && (f.bx ? f.coins === paid : f.coins === 5000), `down by ${how}: ${f.bx ? 'owed still' : 'the price back'} ${JSON.stringify(f)}`);
+      await a.eval('window.__hurt = false; 1');
+      await into(n + 10, 'event');
+      const again = !!(await a.until("document.querySelector('#screens .skp-slot')", f.bx ? 8000 : 2500).catch(() => 0));
+      check(again === f.bx && (!again || await a.eval(NM) === nm) && !(await a.eval('G.player.dead')), `the others gone on: ${again ? 'asked for the same' : 'nothing asked'}`);
+      if (again) { await a.eval("document.querySelector('#screens #c-cancel').click(); 1"); await sleep(600); }
+      check(await coins(a) === 5000 && await a.eval('JSON.stringify(G.player.skills.map((s) => s && s.id))') === sk && !(await a.eval('!!G.game.run.bx')), `handed back: ${await coins(a)} coins, the same skills`);
+    }
+
     // ---------------- Esc on the friends' screens: no pause menu ----------------
     // (the pointer let go by the browser at that same Esc, a moment after: G 'lockchange')
     const esc = (open) => b.eval(`(() => { const GM = G.game; clearInterval(window.__keep); G.ui.clearScreen(); GM.state = 'playing'; GM.escCloseT = 0; try { const F = G.Coop.Friends, R = G.Coop.FriendRec, has = R.has; let up = false; try { R.has = () => true; ${open}; up = GM.state === 'modal'; document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true })); } finally { R.has = has; } const shut = GM.state !== 'modal', list = !!document.querySelector('#screens [data-sig="fr"]'); GM.state = 'playing'; G.emit('lockchange', false); const st = GM.state; GM.escCloseT = 0; GM.state = 'playing'; G.emit('lockchange', false); const bare = GM.state; G.ui.clearScreen(); GM.state = 'playing'; return JSON.stringify({ up, shut, list, st, bare }); } catch (e) { G.ui.clearScreen(); GM.state = 'playing'; return JSON.stringify({ err: String(e && e.stack || e).slice(0, 300) }); } })()`);

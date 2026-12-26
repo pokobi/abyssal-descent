@@ -16,6 +16,12 @@
   N.r = (r) => 'nu-r-' + (RAR.includes(r) ? r : 'common');
   N.rarName = (r) => (G.RARITY[r] || {}).name || '';
   N.LAMP = '<i class="nu-lamp"></i>';
+  // The rarer, the more light about it: epic - its rim glows; legendary - shafts of light stand on its foot and motes rise in them; mythic -
+  // the same, stronger, on a burning foot. where: 'card' (one of a few to choose from), 'band' (a ware looked at), 'gain', 'icon' (what was
+  // just got: in the middle, in the column), 'cell' (a thing among many: its rim, and from legendary on a glint over it now and then).
+  // Nothing for what is lower, or for a curse. Put it right after the ground it lies on; its looks: css/nui.css
+  const LIGHT = { epic: 1, legendary: 2, mythic: 3 };
+  N.fx = (r, where) => { const k = LIGHT[r]; return k ? `<i class="nu-fx nu-fx${k} fx-${where}">${k < 2 ? '' : where === 'cell' ? '<u><s></s></u>' : `<s class="ray"></s><s class="ray two"></s><s class="dust"></s><s class="dust two"></s>${k > 2 ? '<s class="dust three"></s>' : ''}`}</i>` : ''; };
   // a drawing by its emoji, its character or its key. how: '' its own colours, 'm' the text's colour, 'l' bone lit from below, 'b' brighter
   N.icon = (v, how) => BC().icon(v, how);
   // a thing that is carried - armour, an attachment, what is used, thrown or sold - looks on every page as it does in the bag: in its own
@@ -215,9 +221,9 @@
   };
 
   // ---------------- cards: one (or o.want) of a few, for good ----------------
-  // A card: { r, art (N.emblem...), kind, name, desc, foot, cls, long: 0|1|2 (how much smaller its words are) }
-  N.card = (o, i) => `<button class="nu-card ${N.r(o.r)}${o.long ? (o.long > 1 ? ' long xlong' : ' long') : ''}${o.hi ? ' hi' : ''}${o.cls ? ' ' + o.cls : ''}" data-i="${i}" style="--i:${i}" tabindex="-1"><span class="nu-card-bg"></span>${N.LAMP}${N.key(i + 1)}${o.art || ''}<span class="nu-card-in"><span class="nu-kind">${o.kind || ''}</span><b class="nu-name">${o.name}</b><span class="nu-desc">${o.desc || ''}</span></span>${o.foot ? `<span class="nu-card-ft">${o.foot}</span>` : ''}</button>`;
-  N.cards = (l, o) => { o = o || {}; return `<div class="nu-cards deal${l.length > 4 ? ' many' : ''}${o.cls ? ' ' + o.cls : ''}" data-n="${l.length}"${l.length === 3 ? ' style="--cg:44"' : ''}>${l.map(N.card).join('')}</div><button class="nu-go nu-pickgo none" tabindex="-1">${esc(o.go || '選ぶ')}${N.key('')}</button>`; };
+  // A card: { r, art (N.emblem...), kind, name, desc, foot, cls, long: 0|1|2 (how much smaller its words are), dull: no light of its rarity }
+  N.card = (o, i) => `<button class="nu-card ${N.r(o.r)}${o.long ? (o.long > 1 ? ' long xlong' : ' long') : ''}${o.hi ? ' hi' : ''}${o.cls ? ' ' + o.cls : ''}" data-i="${i}" style="--i:${i}" tabindex="-1"><span class="nu-card-bg"></span>${o.dull ? '' : N.fx(o.r, 'card')}${N.LAMP}${N.key(i + 1)}${o.art || ''}<span class="nu-card-in"><span class="nu-kind">${o.kind || ''}</span><b class="nu-name">${o.name}</b><span class="nu-desc">${o.desc || ''}</span></span>${o.foot ? `<span class="nu-card-ft">${o.foot}</span>` : ''}</button>`;
+  N.cards = (l, o) => { o = o || {}; return `<div class="nu-cards deal${l.length > 5 ? ' many' : ''}${o.cls ? ' ' + o.cls : ''}" data-n="${l.length}"${l.length === 3 ? ' style="--cg:44"' : ''}>${l.map(N.card).join('')}</div><button class="nu-go nu-pickgo none" tabindex="-1">${esc(o.go || '選ぶ')}${N.key('')}</button>`; };
   // How they are taken: a press chooses one, the same one pressed again (or the button under it) takes it; so do the number keys, 1 to 9.
   // Nothing is chosen as they come up. The wheel, the arrows and Enter do nothing.
   // o: { want: 1, cards: those that can be (all of them), ok(i): may it be chosen, take(list), busy(): hears nothing now, onSel(list) } -> { press(i), take(i): at once, sel(), done() }

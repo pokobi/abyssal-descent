@@ -91,9 +91,9 @@ const PORT = +process.env.COOP_PORT || 9993;
     // every slot full: a stone asks which slot to give up, the fourth skill's among them
     await p.eval(`G.SkillStone.learn('${SK[4]}', () => {}, { src: 'shrine' }); 1`); await sleep(300);
     const opts = await J("[...document.querySelectorAll('#screens :is(.skp-slot, [data-sig=pick-swap] .nu-card:not(.np-new))')].map((e) => e.textContent)");
-    check(opts.length === 4 && opts.some((t) => t.includes('サイド1')), `full: the stone offers the four skill slots, the fourth's key among them (${opts.length})`);
+    check(opts.length === 4 && opts.some((t) => /サイド1|M4/.test(t)), `full: the stone offers the four skill slots, the fourth's key among them (${opts.length})`);
     const before4 = (await st()).ids[4];
-    await p.eval("(() => { const c = [...document.querySelectorAll('#screens :is(.skp-slot, [data-sig=pick-swap] .nu-card:not(.np-new))')].find((e) => e.textContent.includes('サイド1')); if (!c) return; c.click(); if (c.classList.contains('nu-card')) c.click(); })(); 1"); await sleep(700);
+    await p.eval("(() => { const c = [...document.querySelectorAll('#screens :is(.skp-slot, [data-sig=pick-swap] .nu-card:not(.np-new))')].find((e) => /サイド1|M4/.test(e.textContent)); if (!c) return; c.click(); if (c.classList.contains('nu-card')) c.click(); })(); 1"); await sleep(700);
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
     s = await st();
     check(s.ids[4] === SK[4] && !s.ids.includes(before4), `full: the slot given up takes the new skill (${s.ids.join(', ')})`);

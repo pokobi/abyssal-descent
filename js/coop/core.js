@@ -54,14 +54,14 @@
   // players are against each other just now (versus.js, which sets it): what one gives a team-mate is not given
   K.boutOn = () => false;
   // (lr: the room's classes and who is ready, before the run - K.lobbyTick)
-  const gone = {}, FROM_HOST = { no: 1, room: 1, roster: 1, left: 1, diff: 1, gone: 1, lr: 1, ar: 1, sg: 1, aw: 1, ga: 1, gx: 1, sl: 1, vsg: 1, hm: 1, tv: 1, csa: 1, evk: 1, evt: 1, evl: 1, crs: 1, bch: 1, bleft: 1, chpay: 1, bfl: 1, grs: 1 }; // (bch: the guardian's chests and whose each is, bleft: what a fallen one left in its hall, chpay: a chest's coins still owed to you, grs: the graves still shut, sync.js; bfl: how the last field stands, client.js; evk / evt / evl: the people of an encounter, event.js; csa: whose boons lie on the foes and the areas, toll.js; ar: the lift chamber's state, coop/arrival.js; sg: a fight against the clock, coop/arena2.js; aw / ga / gx: the way back after a cut line, coop/back.js; sl: the host picks a record, hall.js; vsg: the bouts between players, versus.js; tv: the warnings on the floor as they move, fxsync.js)
+  const gone = {}, FROM_HOST = { no: 1, room: 1, roster: 1, left: 1, diff: 1, gone: 1, lr: 1, ar: 1, sg: 1, aw: 1, dw: 1, ga: 1, gx: 1, sl: 1, vsg: 1, hm: 1, tv: 1, csa: 1, evk: 1, evt: 1, evl: 1, crs: 1, bch: 1, bleft: 1, chpay: 1, bfl: 1, grs: 1 }; // (bch: the guardian's chests and whose each is, bleft: what a fallen one left in its hall, chpay: a chest's coins still owed to you, grs: the graves still shut, sync.js; bfl: how the last field stands, client.js; evk / evt / evl: the people of an encounter, event.js; csa: whose boons lie on the foes and the areas, toll.js; ar: the lift chamber's state, coop/arrival.js; sg: a fight against the clock, coop/arena2.js; aw / ga / gx: the way back after a cut line, dw: whom everyone down waits for, coop/back.js; sl: the host picks a record, hall.js; vsg: the bouts between players, versus.js; tv: the warnings on the floor as they move, fxsync.js)
   // what one waiting to come into a run under way may say: its class, that it comes in, that it goes (K.pend)
   const PEND_SAYS = { ls: 1, lj: 1, bye: 1, ch: 1 }; // (ch: the chat goes both ways while it waits - team.js)
   // What some kinds cannot do without, and what it must be (a: a list, o: an object, s: a word, n: a number): a message without it is let be
   // quietly - a page of another make, or a message cut short, is no reason for an error
   const SHAPE = { hit: { h: 'a' }, tsu: { a: 'a' }, rel: { n: 'n' }, cr: { s: 'n', d: 'n' }, crs: { s: 'n', d: 'n' }, dd: { a: 'a' }, mvx: { g: 'a' }, ss: { a: 'a' }, ps: { a: 'a' }, sn: { a: 'a' }, xs: { a: 'a' }, ax: { a: 'a' }, gtq: { gid: 'n' }, gy: { gid: 'n' }, gf: { gid: 'n', n: 'n' }, es: { a: 'a' }, s: { e: 'a' }, kick: { v: 'a' }, pfx: { o: 'o' },
     zn: { a: 'a' }, bm: { a: 'a' }, tg: { a: 'a' }, tl: { a: 'a' }, tv: { m: 'a', e: 'a' }, bleft: { a: 'a' }, chpay: { l: 'a' }, mc: { i: 'n' }, bstart: { id: 's' }, bo: { d: 'o' }, bn: { r: 'a' }, copen: { id: 's' }, ctake: { id: 's' }, cgive: { id: 's', it: 'a' }, cs: { id: 's', d: 'o' },
-    cset: { id: 's', d: 'o' }, ar: { o: 'a' }, sh: { a: 'a', b: 'a' }, fx: { e: 'a' }, dmg: { a: 'n' }, gd: { p: 'a' }, gw: { gid: 'n' }, mk: { p: 'a' }, wv: { w: 'n', n: 'n' }, dcr: { a: 'n' }, aw: { a: 'a' }, ga: { n: 'n', m: 'n' }, czp: { d: 'o' },
+    cset: { id: 's', d: 'o' }, ar: { o: 'a' }, sh: { a: 'a', b: 'a' }, fx: { e: 'a' }, dmg: { a: 'n' }, gd: { p: 'a' }, gw: { gid: 'n' }, mk: { p: 'a' }, wv: { w: 'n', n: 'n' }, dcr: { a: 'n' }, aw: { a: 'a' }, dw: { a: 'a', g: 'a' }, ga: { n: 'n', m: 'n' }, czp: { d: 'o' },
     vsg: { ph: 's', n: 'n', w: 'a' }, vsh: { n: 'n', to: 'n', h: 'a', c: 'a' }, vsr: { n: 'n', to: 'n', h: 'a' }, vsd: { n: 'n', i: 'n' }, vst: { i: 'n', d: 'n' }, spv: { i: 'n', n: 'n', d: 'o', e: 'o' }, spq: { i: 'n', w: 'n' }, hm: { r: 'a' }, hmq: { w: 'n' }, vsq: { w: 'n' }, vsy: { n: 'n' }, vsw: { n: 'n', v: 'n' }, vsc: { n: 'n', to: 'n', c: 'a', l: 'n' }, vsp: { i: 'n', n: 'n', h: 'n', m: 'n' }, skb: { k: 'n', a: 'a', v: 'n' }, skw: { n: 'n', d: 'a', l: 'n' }, lnk: { a: 'a' }, udt: { n: 'a', o: 'a', d: 'a' }, cst: { b: 'o' }, csa: { a: 'a' }, evq: { i: 'n' }, evk: { i: 'n' }, evd: { i: 'n', r: 'n' }, evl: { i: 'n', l: 's' }, evt: { h: 'a', u: 'a', c: 'a' }, bch: { l: 'a' }, bfl: { a: 'n', tl: 'a', sg: 'a', sk: 'n' }, grs: { l: 'a' } };
   const IS = { a: Array.isArray, o: (v) => !!v && typeof v === 'object' && !Array.isArray(v), s: (v) => typeof v === 'string' && v.length > 0, n: (v) => Number.isFinite(v) };
   const fits = (m) => { const sh = SHAPE[m.t]; if (!sh) return true; for (const k in sh) if (!IS[sh[k]](m[k])) return false; return true; };
@@ -231,6 +231,23 @@
 
   // A point in a message ([x, y, z]), or null when it is not one: a message of the wrong shape is let be, not thrown over
   K.v3 = (a) => (Array.isArray(a) && a.length >= 3 && Number.isFinite(a[0] + a[1] + a[2]) ? V(+a[0], +a[1], +a[2]) : null);
+  // Someone else's gun, heard from where they stand (a), as a foe's gun is: the side, the fall-off and the far recording go by the place,
+  // audio.js newShot. A little under one's own beside you, 0.8; the pump or the bolt worked after it only near by. The gun's id goes as rid,
+  // not id: an id marks your own gun there, its empties and the rest pulled down. Suppressed or not: m.q, as the foes hear it.
+  // Word of a gun comes at most every 110 ms, and a fast one has fired more than once in that time: n shots since the last word, g ms
+  // apart. They are played g ms apart from here on (the next word comes as they are over): as many as were fired, at the gun's own pace,
+  // and none once it stops. Words held up on the line are caught up with; what would be over 0.26 s behind is let go
+  const gunNext = new Map();
+  K.hearGun = function (m, a) {
+    if (!m.snd) return;
+    const one = () => {
+      try { G.sfx.from(a, { hands: G.player.pos.distanceTo(a) < 25, who: m.i }, () => { if (m.pj && m.snd !== 'nail') G.sfx.launcher(m.snd, a); else G.sfx.gun(m.snd, { pos: a, vol: 0.8, suppressed: !!m.q, auto: !!m.au, rid: m.gi, rar: m.gr }); }); } catch (e) { /* a sound that cannot be played is not worth an error */ }
+    };
+    const n = Math.max(1, Math.min(12, m.n | 0)), g = Math.max(20, Math.min(300, +m.g || 100)), now = performance.now();
+    let at = Math.min(now + 120, Math.max(now, gunNext.get(m.i) || 0));
+    for (let k = 0; k < n && at - now < 260; k++, at += g) { const t = at; if (t - now < 8) one(); else setTimeout(() => { if (performance.now() - t < 90) one(); }, t - now); }
+    gunNext.set(m.i, m.n ? at - g * 0.1 : now);
+  };
   K.handlers.sh = function (m, from) {
     const a = K.v3(m.a), b = K.v3(m.b); if (!a || !b) return;
     // the host's foes hear a guest's shot (host.js)
@@ -242,12 +259,8 @@
         const d = b.clone().sub(a), L = Math.max(1, d.length()); d.divideScalar(L);
         for (let i = 0; i < 5; i++) { const sp = 10 + Math.random() * 5, j = () => (Math.random() - 0.5) * 0.3; G.fx.flame.spawn(a.x, a.y, a.z, (d.x + j()) * sp, (d.y + j()) * sp + 0.5, (d.z + j()) * sp, L / sp * (0.7 + Math.random() * 0.4), 0.12, 1.4, 1.5, 1.0, 0.5, 0.9, -1.5, 1.2, 1.2, 0.35, 0.1); }
       } else if (!(G.MythicStage && G.MythicStage.remoteShot(m.gi, a.clone(), b.clone()))) G.fx.tracer(a.clone(), b.clone(), 0xffd080, 0.03, 0.09); // (a mythic's shot: its own trail, mythic_stage.js)
-      try {
-        // (heard from where they stand, as a foe's gun is: the side, the fall-off and the far recording go by the place, audio.js newShot. A little
-        // under one's own beside you, 0.8; the pump or the bolt worked after it only near by. The gun's id goes as rid, not id: an id marks your own gun
-        // there, its empties and the rest pulled down. Suppressed or not: m.q, as the foes hear it)
-        if (m.snd) G.sfx.from(a, { hands: G.player.pos.distanceTo(a) < 25 }, () => { if (m.pj && m.snd !== 'nail') G.sfx.launcher(m.snd, a); else G.sfx.gun(m.snd, { pos: a, vol: 0.8, suppressed: !!m.q, auto: !!m.au, rid: m.gi, rar: m.gr }); });
-      } catch (e) { /* a sound that cannot be played is not worth an error */ }
+      K.hearGun(m, a);
+      if (m.fl) { try { G.sfx.loopFrom('flame' + m.i, 'flame', a, 0.8); } catch (e) { /* nor this one */ } }   // (its roar, for as long as such words come)
     }
     if (K.role === 'host') for (const o of K.players.keys()) if (o && o !== m.i) K.net.send(o, m);
   };
@@ -617,7 +630,8 @@
   const keepRow = (rp) => { const g = GM(); if (!g.run || g.run.lobby || rp.id === K.id) return; g.run._gone = (g.run._gone || []).filter((o) => o.n !== rp.name).concat({ i: rp.id, n: rp.name, s: rp.stats || null }); };
   K.drop = function (id, why) {
     K.early.delete(id);
-    if (K.pend.has(id)) { K.pend.delete(id); sendLr(); return; }
+    // (one on its way back in, before it was in: gone home, its place is not kept on; cut off once more, it is - back.js)
+    if (K.pend.has(id)) { const rp = K.pend.get(id); K.pend.delete(id); if (why === 'bye') K.notBack(rp); else if (rp.wasUp) K.goAway(rp); sendLr(); return; }
     const rp = K.players.get(id); if (!rp) return;
     keepRow(rp);
     K.players.delete(id);
@@ -982,8 +996,10 @@
   const olderOf = (bt) => { const mine = K.bt(); if (!bt || !mine || Math.abs(bt - mine) < 60000) return ''; return bt < mine ? 'you' : 'me'; };
   const admit = function (k, l) {
     if (String(k.v || '') !== K.ver()) return { no: 'ver', w: olderOf(+k.bt || 0) };
-    // (one cut off only asks whether this page is there to come back to: back.js)
+    // (one cut off only asks whether this page is there to come back to, or says that it is not coming: back.js)
     const who = { pid: typeof k.pid === 'string' ? k.pid.slice(0, 16) : '', addr: l.id, fc: typeof k.fc === 'string' ? k.fc.slice(0, 16) : '' };
+    if (k.gv) { K.notBack(who); return { no: 'end' }; }
+    if (k.pr) K.askedBack(who);
     if (k.pr) return { no: K._gaWait ? 'busy' : (K.role === 'host' && K.net) || (!K.role && K.soloRun() && K.mateOf(who)) ? 'here' : 'end' };
     if (K.role === 'guest') {
       // (both asked for each other's hall at the same moment: the one of the smaller code is the host, the other's line waits for it. Each
@@ -1140,7 +1156,7 @@
   // both sides, when the run begins (quiet: the host's own run, going on - no dark between)
   K.started = function (quiet) { K._fxq = 0;
     if (K._cut) K.cutEnd();
-    K.away.clear(); K.awList = []; K._post = false; K._resShown = 0; K._hostLeft = 0;
+    K.away.clear(); K.awList = []; K.downWait = null; K._post = false; K._resShown = 0; K._hostLeft = 0;
     if (!quiet) K.UI.depart();
     K.live = true;
     for (const rp of K.players.values()) rp.seen = performance.now();
@@ -1219,6 +1235,10 @@
     // your shots are drawn on the others' screens (a line from you along your aim, a few per second at most)
     const sh = G.weapons.shoot;
     let shotT = 0, heard = null, loud = null, breath = false;
+    // (the shots not said yet - a fast gun fires more than once in 110 ms: they go with the next word, n and g, or, if it has stopped, by
+    // themselves a moment later as a sound alone: K.hearGun. The lines drawn and what the foes hear stay one to a word)
+    let unsaid = 0, firedT = 0, lateTm = 0;
+    const gunWord = (w, st) => { const m = { snd: st && st.sound || '', pj: st && st.proj ? 1 : 0 }; if (w && w.def) { m.gi = w.def.id; m.gr = w.def.rarity; } if (st && (st.auto || st.autoShot)) m.au = 1; return m; };
     // what solo's W.shoot tells the foes of your shot (enemies.js E.heardShot: the muzzle, the kind of gun, suppressed or not) goes out with it, so the
     // host's foes hear a guest's shots too (host.js K.remoteShot). Of the shots between two messages the loudest is sent.
     const hs = G.enemies.heardShot;
@@ -1227,14 +1247,17 @@
       K.own++; heard = null;
       let r; try { r = sh.call(G.weapons, w, st); } finally { K.own--; }
       if (heard && (!loud || (loud.quiet && !heard.quiet))) loud = heard;
-      const now = performance.now();
-      if ((K.live || K.hall) && K.net && now - shotT > 110) {
-        shotT = now;
+      const now = performance.now(), on = (K.live || K.hall) && K.net, gap = now - firedT; firedT = now;
+      clearTimeout(lateTm); unsaid = on ? unsaid + 1 : 0;
+      if (on && now - shotT <= 110) {
+        const q = heard && heard.quiet ? 1 : 0;
+        lateTm = setTimeout(() => { const n = unsaid; unsaid = 0; if (n && K.fxSay && (K.live || K.hall)) K.fxSay(['sg', Object.assign(gunWord(w, st), { i: K.id, n, g: Math.round(gap), q, p: K.vec(G.player.chestPos()) })]); }, Math.max(50, gap * 1.25));
+      } else if (on) {
+        const n = unsaid, g = Math.round((now - shotT) / n); unsaid = 0; shotT = now;
         const P = G.player, c = G.camera, d = V(0, 0, -1).applyQuaternion(c.quaternion), a = P.chestPos().add(d.clone().multiplyScalar(0.6)), b = a.clone().addScaledVector(d, st && st.proj ? 12 : 45);
-        const m = { t: 'sh', i: K.id, a: K.vec(a), b: K.vec(b), snd: st && st.sound || '', pj: st && st.proj ? 1 : 0 };
         // (the gun, for its own recording on the others' screens: a named one has one of its own; and fast fire)
-        if (w && w.def) { m.gi = w.def.id; m.gr = w.def.rarity; }
-        if (st && (st.auto || st.autoShot)) m.au = 1;
+        const m = Object.assign({ t: 'sh', i: K.id, a: K.vec(a), b: K.vec(b) }, gunWord(w, st));
+        if (n > 1) { m.n = Math.min(12, n); m.g = g; }
         if (loud) { m.ar = loud.arch || ''; m.q = loud.quiet ? 1 : 0; m.m = K.vec(loud.p); m.o = K.vec(P.pos); loud = null; }
         K.send(m);
       }
@@ -1278,9 +1301,9 @@
     const pu = G.player.update;
     // (down, your keys are taken away every frame. The key that burns a soul lantern - and the one that folds the last blows, team.js -
     // is read before that: read anywhere later - as it was, in team.js after the update - it was always gone already and the lantern
-    // never burned by the key)
+    // never burned by the key; the hold that gives up waiting for one cut off likewise, back.js)
     G.player.update = function (dt) {
-      if (this.dead && K.live) { const burn = !K.chatting && G.input.hit('interact'), flip = !K.chatting && G.input.hit('reload'); clearKeys(); if (flip) K.tookFlip(); if (burn) K.lantern(); }
+      if (this.dead && K.live) { const burn = !K.chatting && G.input.hit('interact'), flip = !K.chatting && G.input.hit('reload'); K.giveHold(G.input.hit('interact'), G.input.up('interact')); clearKeys(); if (flip) K.tookFlip(); if (burn) K.lantern(); }
       return pu.call(this, dt);
     };
     // the item wheel slows the foes in solo; here the foes are everyone's, so it does not

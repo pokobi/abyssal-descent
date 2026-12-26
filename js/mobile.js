@@ -342,6 +342,7 @@
   app.insertBefore(closeBtn, $('screens'));
   // Down in a shared run with a soul lantern left: the PC burns it with the interact key, a phone with this button (G.mLantern, set by
   // whoever has lanterns to burn: the count left once it may be burned, else 0). The key is held while the finger is down, as the PC's is.
+  // The same button gives up a wait by a hold of that key (G.mGive: { say, k: how far, 0-1 }, null when there is none), filling as it is held.
   const lanBtn = doc.createElement('div'); lanBtn.id = 'm-lantern';
   lanBtn.innerHTML = `<span class="mi">${svg('<path d="M9 4.2h6M10 4.2V2.6h4v1.6"/><path d="M7.4 7.4h9.2l-1 11.2H8.4z"/><path d="M6.6 21.2h10.8"/><path d="M12 10.6c1.5 1.6 1.9 2.9 1.2 4.2-.5.9-1.9.9-2.4 0-.7-1.3-.3-2.6 1.2-4.2z" class="f"/>')}</span><b>灯火で復活</b><small></small>`;
   btnLayer.appendChild(lanBtn);
@@ -355,10 +356,13 @@
   const lanEnd = (e) => { if (lanPid === null || (e && e.pointerId !== lanPid)) return; lanPid = null; lanBtn.classList.remove('press'); ku(bind('interact')); };
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) lanBtn.addEventListener(t, lanEnd);
   function lanTick() {
-    const n = (G.mLantern && G.mLantern()) | 0;
+    const lan = (G.mLantern && G.mLantern()) | 0, give = !lan && G.mGive ? G.mGive() : null, n = give ? -1 : lan;
+    if (give) lanBtn.style.setProperty('--k', give.k.toFixed(3));
     if (n === lanN) return;
-    lanN = n; lanBtn.classList.toggle('on', n > 0);
-    if (n > 0) lanBtn.querySelector('small').textContent = `残り ${n}灯`; else lanEnd();
+    lanN = n; lanBtn.classList.toggle('on', n !== 0); lanBtn.classList.toggle('give', n < 0);
+    if (!n) { lanEnd(); return; }
+    lanBtn.querySelector('b').textContent = give ? give.say : '灯火で復活';
+    lanBtn.querySelector('small').textContent = give ? '' : `残り ${n}灯`;
   }
 
 

@@ -461,6 +461,16 @@ void main(){
   gl_FragColor = vec4(mix(c * 12.92, pow(c, vec3(1. / 2.4)) * 1.055 - .055, step(.0031308, c)), 1.);
 }`;
 
+  // the frame laid over the screen small and blurred (Post.frame soft): between its few pixels along smooth curves, no pixel's edge to be seen
+  const SOFT_FS = `precision highp float; varying vec2 vUv; uniform sampler2D tSrc; uniform vec2 size;
+void main(){
+  vec2 p = vUv * size - .5, f = fract(p), i = p - f, q = 1. - f, w0 = q * q * q / 6., w1 = (4. - 6. * f * f + 3. * f * f * f) / 6., w3 = f * f * f / 6., g0 = w0 + w1, g1 = 1. - g0;
+  vec2 a = (i - .5 + w1 / g0) / size, b = (i + 1.5 + w3 / g1) / size;
+  vec3 c = (texture2D(tSrc, a).rgb * g0.x + texture2D(tSrc, vec2(b.x, a.y)).rgb * g1.x) * g0.y + (texture2D(tSrc, vec2(a.x, b.y)).rgb * g0.x + texture2D(tSrc, b).rgb * g1.x) * g1.y;
+  c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.;
+  gl_FragColor = vec4(c, 1.);
+}`;
+
   const CAUS_FS = `precision highp float; varying vec2 vUv;
 float hs(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 uv, float P, float s){ vec2 x = uv * P, i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
@@ -524,7 +534,7 @@ void main(){
   Post.stats = { n: 0, ms: 0 }; // (warm draws: how many, how long)
   let R = null, quad, cam, scn, rtScene, rtGun, rtAO, rtAO2, rtPip, pipSize = 0, mips = [], W = 0, H = 0, curMsaa = -1;
   const mk = (fs, u) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false });
-  let mAO, mBlur, mPre, mDown, mUp, mFin, mPip, mCaus, mFrostB;
+  let mAO, mBlur, mPre, mDown, mUp, mFin, mPip, mCaus, mFrostB, mSoft;
   const draw = (mat, target) => { quad.material = mat; R.setRenderTarget(target); R.render(scn, cam); };
   const col = new THREE.Color(), v2 = new THREE.Vector2();
 
@@ -544,6 +554,7 @@ void main(){
       uCamW: M4(), uCamP: { value: new THREE.Vector3() }, uVP: M4(), tCaus: T(), uSmk: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uSmkH: { value: Array.from({ length: 4 }, () => new THREE.Vector2()) }, uSmkN: { value: 0 },
       uFrz: { value: new THREE.Vector4(0, -1, 0, 1) }, uFrzW: { value: new THREE.Vector4() }, uFrzC: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, tFrz: T(),
       uLens: { value: new THREE.Vector4() }, uLensK: V2() });
+    mSoft = mk(SOFT_FS, { tSrc: T(), size: V2() });
     mCaus = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: CAUS_FS, depthTest: false, depthWrite: false });
     mFrostB = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FROST_FS, depthTest: false, depthWrite: false });
   };
@@ -553,7 +564,7 @@ void main(){
   Post.ask = function () {
     const all = new THREE.Scene(), last = new THREE.Scene(), add = (g, m) => { const q = new THREE.Mesh(quad.geometry, m); q.frustumCulled = false; g.add(q); };
     for (const m of [mFin, mAO, mBlur, mPre, mDown, mUp, mPip, mCaus, mFrostB]) add(all, m);
-    add(last, mFin);
+    add(last, mFin); add(last, mSoft);
     const prev = R.getRenderTarget(), rt0 = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
     try { R.setRenderTarget(rt0); R.compile(all, cam); R.setRenderTarget(null); R.compile(last, cam); } catch (e) { /* (each is then made when first drawn) */ } finally { R.setRenderTarget(prev); rt0.dispose(); }
   };
@@ -661,7 +672,7 @@ void main(){
   const curVP = new THREE.Matrix4(), prevVP = new THREE.Matrix4(), invVP = new THREE.Matrix4(), mbP = new THREE.Vector3(), mbLast = new THREE.Vector3(); let mbHas = false, mbT = 0;
   const pipSz = () => (G.weapons && G.weapons.pipSize ? G.weapons.pipSize(W, H) : Math.max(64, Math.min(512, W, H))); // (as many pixels as the lens covers: weapons.js)
   Post.pipTexture = function () { return pipTex; };
-  function post(camera, gunOn, time, warming) {
+  function post(camera, gunOn, time, warming, soft) {
     const s = Post.set, depth = rtScene.depthTexture;
     if (camera && Post.ao) {
       const u = mAO.uniforms; u.tDepth.value = depth; u.projInv.value.copy(camera.projectionMatrixInverse); u.proj.value.copy(camera.projectionMatrix); u.res.value.set(rtAO.width, rtAO.height); u.radius.value = s.aoRadius; u.strength.value = s.aoStrength;
@@ -722,11 +733,36 @@ void main(){
     if (warming) u.airK.value = 0; else airLights(camera, time);
     // (a scope's lens this frame, as weapons.js render put it: see uLens)
     const L = Post.lens; u.uLens.value.set(L.x, L.y, L.r, L.on && !warming ? 1 : 0); u.uLensK.value.set(L.kx, L.ky);
-    draw(mFin, warming ? rtAO2 : null);
+    if (soft && !warming && mips.length > 2) { draw(mFin, mips[0][0]); soften(mips.map((m) => m[0])); } else draw(mFin, warming ? rtAO2 : null);
   }
+  // ---- the frame as the ground of a screen that lies over the game (the inventory on a PC: game.js render, invui.js UIV.soft) ----
+  // Small and blurred, every frame, and never out of the GPU: the last pass drawn at half the size (a quarter of its work, so the whole is
+  // cheaper than the sharp frame), brought down to 27 lines and laid over the screen from there. The targets are the glow's own, done with by then
+  const SOFTH = 27; let rtSoft = null, plain = null;
+  Post.softOk = true;   // (false: this machine will not - the screen over it then keeps a plain dark ground)
+  function shrink(tex, to) { mDown.uniforms.tSrc.value = tex; mDown.uniforms.texel.value.set(0.5 / to.width, 0.5 / to.height); draw(mDown, to); }
+  function soften(l) {
+    let s = l[0]; for (let i = 1; i < l.length && s.height > SOFTH * 4; i++) { shrink(s.texture, l[i]); s = l[i]; }
+    const w = Math.max(2, Math.round(SOFTH * l[0].width / l[0].height));
+    if (!rtSoft || rtSoft.width !== w || rtSoft.texture.type !== s.texture.type) { if (rtSoft) rtSoft.dispose(); rtSoft = hdr(w, SOFTH, { type: s.texture.type }); }
+    shrink(s.texture, rtSoft); mSoft.uniforms.tSrc.value = rtSoft.texture; mSoft.uniforms.size.value.set(w, SOFTH); draw(mSoft, null);
+  }
+  // the same where none of the passes run (low quality, or a GPU that will not): the frame just drawn to the screen, copied within the GPU
+  Post.softPlain = function () {
+    try {
+      R.getDrawingBufferSize(v2); const w = v2.x | 0, h = v2.y | 0;
+      if (!plain || plain.w !== w || plain.h !== h) {
+        if (plain) { plain.tex.dispose(); plain.l.forEach((t) => t.dispose()); }
+        plain = { w, h, tex: new THREE.FramebufferTexture(w, h), l: [] }; plain.tex.minFilter = plain.tex.magFilter = THREE.LinearFilter;
+        for (let k = w >> 1, m = h >> 1; k > 8 && m > 8 && plain.l.length < 6; k >>= 1, m >>= 1) plain.l.push(hdr(k, m, { type: THREE.UnsignedByteType }));
+      }
+      if (!plain.l.length) return;
+      R.copyFramebufferToTexture(v2.set(0, 0), plain.tex); shrink(plain.tex, plain.l[0]); soften(plain.l);
+    } catch (e) { Post.softOk = false; console.warn('post: no soft ground', e); } finally { R.setRenderTarget(null); }
+  };
   // one frame: the world, then (drawGun) what is held, then everything laid together on the screen.
-  // wantPip: a scope is up, and its lens needs the middle of the world's picture (given to Post.pipTexture())
-  Post.frame = function (scene, camera, drawGun, time, wantPip) {
+  // wantPip: a scope is up, and its lens needs the middle of the world's picture (given to Post.pipTexture()); soft: as a ground, small and blurred
+  Post.frame = function (scene, camera, drawGun, time, wantPip, soft) {
     Post.resize();
     R.setRenderTarget(rtScene); R.clear(); R.render(scene, camera);
     pipTex = null;
@@ -742,7 +778,7 @@ void main(){
       R.setClearColor(0x000000, 0); R.clear(); R.setClearColor(col, a);
       drawGun(R); gunOn = true;
     }
-    post(camera, gunOn, time || 0, false);
+    post(camera, gunOn, time || 0, false, soft);
     R.setRenderTarget(null);
   };
 })();

@@ -1021,7 +1021,7 @@
   const MGEO = {}, markGeo = (k, f) => MGEO[k] || (MGEO[k] = f()); // (their shapes: one each for every foe, a ring's scaled to its size)
   const eliteRingMat = () => new THREE.MeshBasicMaterial({ color: G.fx.tone ? G.fx.tone(0xc89a40).multiplyScalar(0.55) : 0x8a6a2a, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }); // (a dull band of old gold, not a lit hoop)
   const hullMat = (col) => new THREE.MeshBasicMaterial({ color: col, side: THREE.BackSide, fog: false });
-  const beamMat = (col) => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide, fog: false });
+  const beamMat = (col) => G.fx.shaftMat(col, true);
   // (the shape of one of the elite hunt, seen through walls: hunt.js)
   E.huntMat = () => new THREE.MeshBasicMaterial({ color: 0xd8a840, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false });
   const curseRingMat = () => new THREE.MeshBasicMaterial({ color: 0x140c10, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide }); // (a scorched ring on the floor, not a lit hexagon)

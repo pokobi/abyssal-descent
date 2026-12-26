@@ -344,8 +344,10 @@
         G.camera.position.x = P.pos.x; G.camera.position.z = P.pos.z;
         // (everyone down: a lantern burns by itself after a moment, host.js checkWipe - yours by the key before that, or a teammate's)
         const theirs = [...K.players.values()].some((p) => p.id !== K.id && p.rev > 0);
-        if (bout || (!lan && !theirs)) { if (spec.style.display !== 'none') spec.style.display = 'none'; return; }
-        h = `全員がダウン<small>${burn ? burn + '<br>' : ''}${lan ? 'まもなく灯火の多い人の灯火で自動復活' : 'まもなく仲間の魂の灯火で復活'}</small>`;
+        // (none left anywhere, and one who was up is cut off: whom everyone waits for, and the hold that gives it up - back.js)
+        const wait = bout || lan || theirs ? '' : K.downWaitHTML();
+        if (bout || (!lan && !theirs && !wait)) { if (spec.style.display !== 'none') spec.style.display = 'none'; return; }
+        h = wait || `全員がダウン<small>${burn ? burn + '<br>' : ''}${lan ? 'まもなく灯火の多い人の灯火で自動復活' : 'まもなく仲間の魂の灯火で復活'}</small>`;
       } else {
         const at = Math.max(0, list.findIndex((p) => p.id === specId)), rp = list[(at + specI) % list.length];
         K.Watch.at(rp); K.Watch.cam(rp); // (your own HUD with what they have in it, and the view from behind them: watch.js)
@@ -355,6 +357,7 @@
       }
       specI = 0;
       if (spec._h !== h) { spec._h = h; G.ui.put(spec, h); }
+      if (!list.length) K.downWaitBar(spec);
       { const v = K.screenUp() ? 'none' : 'block'; if (spec.style.display !== v) spec.style.display = v; } // (it lay over a boon screen's heading)
     };
     const pu = P.update;

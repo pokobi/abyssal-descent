@@ -56,7 +56,8 @@
     w.solid('rock', -3, 9, -3, W + 3, 11, D + 3, { uv: 6, grad: false });
     caveBand(w, W, D, o, 9, 2.5);
     for (let k = 0; k < 18; k++) { const L = rng.range(0.8, 2.4); w.batch.geo('rock', PG().cone, new THREE.Matrix4().compose(V(rng.range(4, W - 4), 9 - L / 2, rng.range(4, D - 4)), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI, 0, 0)), V(rng.range(0.5, 1), L, rng.range(0.5, 1)))); }
-    for (let x = 6; x < W - 4; x += 7) for (const z of [1.2, D - 1.2]) { if ((z < 5 && gateGap(W, o.gates, x, 5)) || (z > D - 5 && Math.abs(x - cx) < 6)) continue; w.solid('woodDark', x - 0.15, 0, z - 0.15, x + 0.15, 8.6, z + 0.15, { uv: 1 }); }
+    // (no post so near a gate's pier that a body, come down behind it, could not get out again between the two)
+    for (let x = 6; x < W - 4; x += 7) for (const z of [1.2, D - 1.2]) { if ((z < 5 && gateGap(W, o.gates, x, 5.6)) || (z > D - 5 && Math.abs(x - cx) < 6)) continue; w.solid('woodDark', x - 0.15, 0, z - 0.15, x + 0.15, 8.6, z + 0.15, { uv: 1 }); }
     for (const [x, z] of [[5, D / 2], [W - 5, D / 2], [W / 2 - 9, 6], [W / 2 + 9, D - 6]]) if (clear(o, x, z, 0.5)) F.lantern(w, x, z, '#ffb060');
   };
   // ---- a platform over the dark at the bottom of the abyss: its edge a broken parapet, the void beyond, pillars standing in it

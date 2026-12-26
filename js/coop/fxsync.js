@@ -131,7 +131,7 @@
       if (!Array.prototype.some.call(a, hasAt)) { const c = srcAt(); if (c) { e.push(K.vec(c)); if (K.src && K.src === G.bosses.active) e.push(GNEAR); } }
       push(e);
     };
-    const playS = (fn, a, at, near) => { const f = () => G.sfx[fn](...a.map(dec)); const p = K.v3(at); if (p) G.sfx.from(p, { reach: MINOR[fn] || 0, near: near > 0 ? Math.min(GNEAR, near) : 0 }, f); else f(); };
+    const playS = (fn, a, at, near) => { const f = () => G.sfx[fn](...a.map(dec)); const p = K.v3(at); if (p) G.sfx.from(p, near > 0 ? { near: Math.min(GNEAR, near) } : { reach: MINOR[fn] || 0 }, f); else f(); };
     for (const fn of ['monster', 'magic', 'whoosh', 'attackWind', 'rumble', 'mech', 'shieldBreak', 'thunder', 'bell', 'chain', 'zap', 'fire', 'stoneGrind', 'swing', 'impact', 'spit', 'ice', 'plantFoeNet', 'foeMove', 'artyBoom', 'shellWhistle', 'flareHiss', 'breach', 'mythic']) {
       const f = G.sfx[fn]; if (!f) continue;
       G.sfx[fn] = function () {
@@ -139,6 +139,21 @@
         return f.apply(G.sfx, arguments);
       };
     }
+    // Your blows. The swing is made as the button goes down, before the hands are busy with it: the scope above, which looks at whether they
+    // were as the frame began, let the first of a string go unheard. And the blow landing on a body, the lunge of a skill's too
+    K.mel = 0;
+    const inBlow = (o, k) => { const f = o[k]; if (f) o[k] = function () { K.mel++; try { return f.apply(this, arguments); } finally { K.mel--; } }; };
+    inBlow(G.weapons, 'updateMeleeMode'); inBlow(G.weapons, 'throwDagger');
+    const mine = () => here() && !K._fxNet && !K._noMirror && !(K.ownS > 0) && !K.src;
+    for (const [fn, when] of [['swing', () => K.mel > 0], ['meleeHit', (a) => !!a[0]], ['melee', (a) => a[0] && !!P.lunge && !(K._vxDepth > 0)]]) {
+      const f = G.sfx[fn], sent = fn === 'swing'; if (!f) continue;   // (sent: by the list above already where a skill or a busy hand makes it)
+      G.sfx[fn] = function () {
+        if (when(arguments) && mine() && !(sent && own())) pushS(fn, arguments);
+        return f.apply(G.sfx, arguments);
+      };
+    }
+    // (a gun's last shots, said after its last word: core.js)
+    K.fxSay = push;
     // 居合斬り・盾突進 (abilities.js): the wake and the cuts, and their sounds (each given where it is, so that it is heard from there)
     for (const fn of ['rushTrail', 'rushMark', 'railShot', 'netCast']) {
       const f = VX[fn]; if (!f) continue;
@@ -542,7 +557,9 @@
         const [kind, a, b] = ent;
         try {
           if (kind === 'f') { K._fxNet = true; try { FX[a](...b.map(dec)); } finally { K._fxNet = false; } if (a === 'explosion' && b[0] && b[0].$v) G.sfx.explosion(V(...b[0].$v), (b[1] || 4) / 4); }
-          else if (kind === 'v') { K._fxNet = true; try { if (G.vfx[a]) G.vfx[a](...b.map(dec)); } finally { K._fxNet = false; } }
+          // (a picture that makes its own sounds: those with no place of their own come from where it is shown)
+          else if (kind === 'v') { K._fxNet = true; try { if (G.vfx[a]) { const c = b.find((v) => v && v.$v); G.sfx.from(c ? K.v3(c.$v) : null, null, () => G.vfx[a](...b.map(dec))); } } finally { K._fxNet = false; } }
+          else if (kind === 'sg') { const p = K.v3(a && a.p); if (p && a.i !== K.id) K.hearGun(a, p); }
           else if (kind === 'vr') putRay(a);
           else if (kind === 'vk') putCurtain(a);
           else if (kind === 'sr') putRing(a);

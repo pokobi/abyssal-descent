@@ -380,11 +380,12 @@
       if (m.a !== GM.area) return;
       const d = (S.doors || [])[m.i]; if (!d || d.state === m.s) return;
       K._net = true;
-      try {
+      // (its chain is heard from the gate, not beside you)
+      try { G.sfx.from(V(d.plane, d.y + 1.4, (d.lo + d.hi) / 2), null, () => {
         if (m.s === 'open') dOpen.call(S, d);
         else if (m.s === 'broken') dBreak.call(S, d);
         else { d.state = 'closed'; d.col.alive = true; d.it.opened = false; if (S.leafCols) S.leafCols(d, false); if (G.sfx.chain) G.sfx.chain(0.35, 0.3); }
-      } finally { K._net = false; }
+      }); } finally { K._net = false; }
     };
     // how battered a gate is follows the host (only foes batter them)
     K.handlers.dh = function (m) { const d = (S.doors || [])[m.i]; if (d && m.a === GM.area) { d.hp = m.hp; d.shake = 1; if (d.g) S.paintDoor(d); } };

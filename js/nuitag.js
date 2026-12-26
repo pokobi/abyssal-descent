@@ -34,7 +34,7 @@
 
   // ---------------- the parts ----------------
   // the light behind a thing and the line it stands on
-  const band = (r, h, cls) => `<div class="nt-band ${N.r(r)}${cls ? ' ' + cls : ''}"><i class="nt-glow"></i><i class="nt-line"></i>${h}</div>`;
+  const band = (r, h, cls) => `<div class="nt-band ${N.r(r)}${cls ? ' ' + cls : ''}"><i class="nt-glow"></i><i class="nt-line"></i>${N.fx(r, 'band')}${h}</div>`;
   // a weapon seen from the side (made in a moment, then kept: bodyview.js); none to be had: its drawing
   const arm = (kind, id, atts, icon, w, h0) => { const b = BV(), u = N.u(), h = b ? b.gunHTML({ kind, id, atts, view: 'side', w: (w || 392) * u, h: (h0 || (kind === 'melee' ? 134 : 122)) * u, ax: 0.5, ay: 1 }) : ''; return h ? `<div class="nt-arm"><i class="nt-wait">${N.icon(icon, 'm')}</i>${h}</div>` : `<div class="nt-pic">${N.icon(icon, '')}</div>`; };
   const pic = (icon, how) => `<div class="nt-pic">${how ? N.icon(icon, how) : N.thing(icon)}</div>`;

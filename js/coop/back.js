@@ -10,7 +10,8 @@
 //   on another day: everyone meets in the hall and the host picks the record at the stele (hall.js): the same way in (host.js K.begin).
 //   on the wire: 'bye' says how one goes - back: 1 its page comes back in a moment, end: 1 the host has left the run (k: 1 its record
 //     stays); 'aw' the places kept; 'ga' how many are back while the host gathers them, 'gx' that it does not after all; 'go' rs: 1 a
-//     record is taken up together. A knock with pr: 1 only asks whether the host is there: 'here', 'busy' (ask again) or 'end'
+//     record is taken up together. A knock with pr: 1 only asks whether the host is there: 'here', 'busy' (ask again) or 'end'; with gv: 1
+//     it says that this one is not coming back. 'dw' whom the run is held for while everyone left is down, 'dg' one gives that up
 (function () {
   const K = G.Coop, U = G.U, esc = U.esc;
   const GM = () => G.game, N = () => window.CoopNet, LB = () => G.Lobby;
@@ -34,30 +35,47 @@
   const row = (o) => ({ name: o.name, pid: o.pid || '', addr: o.addr || '', fc: o.fc || '', cls: o.cls || '', col: o.col !== undefined ? o.col : K.cols[o.id] });
 
   // ---------------- the host: the places kept ----------------
-  K.away = new Map(); // key (host.js saveKey) -> { name, pid, addr, fc, cls, col, until }
+  K.away = new Map(); // key (host.js saveKey) -> { name, pid, addr, fc, cls, col, until, led, up, ask }
   K.awList = [];      // a guest's: the same as the host last told it
   K.goAway = function (rp) {
     const g = GM();
     if (K.role !== 'host' || !K.live || g.won || !g.run || !rp.hi) return false;
-    // (the same one is in already, by a new line: nothing to wait for)
-    const o = row(rp);
-    if (find([...K.players.values(), ...K.pend.values()].filter((p) => p.id && p !== rp && p.hi), { pid: o.pid, addr: o.addr })) return false;
-    K.away.set(K.saveKey(rp), Object.assign(o, { until: Date.now() + WAIT, led: rp.led }));
+    // (up: was it on its feet - of one cut off again on its way in, not heard of since, as it was the first time)
+    const o = row(rp), up = rp.first === undefined && rp.wasUp !== undefined ? rp.wasUp : !rp.dead;
+    // (the same one is in already, by a new line: no place to keep. It has yet to come into the run, though, and is waited for as one up -
+    // K.holdWipe)
+    const same = find([...K.players.values(), ...K.pend.values()].filter((p) => p.id && p !== rp && p.hi), { pid: o.pid, addr: o.addr });
+    if (same) { same.wasUp = up; same.until = Date.now() + WAIT; return false; }
+    K.away.set(K.saveKey(rp), Object.assign(o, { until: Date.now() + WAIT, led: rp.led, up }));
     sayAway();
     return true;
   };
   K.backIn = function (rp) {
     const a = find([...K.away.values()], rp); if (!a) return false;
     for (const [k, v] of K.away) if (v === a) K.away.delete(k);
+    rp.wasUp = a.up;
     sayAway();
     return true;
   };
+  // One cut off that has found the host again (its knock) is loading its page, or already waits to come in: its place is not let go in the
+  // midst of that, LOAD ms past its time at the most - what its own page gives itself for it (toRoom)
+  const LOAD = 30000;
+  K.askedBack = function (who) { const a = find([...K.away.values()], who); if (a) a.ask = Date.now(); };
+  const coming = (a) => Date.now() - (a.ask || 0) < LOAD || !!find([...K.pend.values()], a);
+  // one cut off that went back to its own hall instead: nothing to wait for
+  K.notBack = function (who) {
+    const a = find([...K.away.values()], who); if (!a) return;
+    for (const [k, v] of K.away) if (v === a) K.away.delete(k);
+    if (K.feed) K.feed(`<b>${esc(a.name)}</b> が抜けた`, true);
+    sayAway();
+  };
   // (the seats kept, but for the one asking: its own is not in its way)
   K.awaySeats = function (who) { const L = [...K.away.values()], a = find(L, who); return L.filter((x) => x !== a).length; };
-  const awRows = () => [...K.away.values()].map((a) => [a.name, a.col, Math.max(0, Math.round((a.until - Date.now()) / 1000)), a.cls]);
+  const awRows = (L) => (L || [...K.away.values()]).map((a) => [a.name, a.col, Math.max(0, Math.round((a.until - Date.now()) / 1000)), a.cls]);
   function sayAway(to) { if (K.role === 'host' && K.live) K.send({ t: 'aw', a: awRows() }, to); }
   K.sayAway = sayAway;
-  K.handlers.aw = function (m) { if (K.role !== 'guest') return; K.awList = m.a.filter(Array.isArray).slice(0, 4).map((r) => ({ name: K.cleanName(r[0]), col: r[1], until: Date.now() + (+r[2] || 0) * 1000, cls: r[3] })); };
+  const readRows = (l) => l.filter(Array.isArray).slice(0, 4).map((r) => ({ name: K.cleanName(r[0]), col: r[1], until: Date.now() + (+r[2] || 0) * 1000, cls: r[3] }));
+  K.handlers.aw = function (m) { if (K.role !== 'guest') return; K.awList = readRows(m.a); };
   // their cards, under the others' (core.js hud)
   const colHex = (c) => ['#ffd27a', '#7ad0ff', '#ff9ab0', '#9aef8a'][c] || '#c9b88f';
   K.awayCards = function () {
@@ -65,6 +83,67 @@
     for (const a of L) h += `<div class="ch-p away" style="--pc:${colHex(a.col)}"><div class="ch-top"><div class="ch-ic">${esc((a.name || '?').slice(0, 1))}</div><div class="ch-nm">${esc(a.name)}</div><div class="ch-ping">${mmss(a.until - Date.now())}</div></div><div class="ch-row ch-t"><span class="ch-tag">🔌 切断中</span></div></div>`;
     return h;
   };
+  // ---------------- everyone left is down, and one who was up is cut off ----------------
+  // With no lantern left that was the end of the run (host.js checkWipe), while the one who could have got the others up was on its way back.
+  // The run is held as long as a place is kept for one who was up as its line went (or it is there by a new line, about to come in): until it
+  // is back, until its time is out, or until everyone still here has given it up - the interact key held, each for itself: one giving up does
+  // not end it for another. One who left by its own will has no place kept; one who was down as its line went could get nobody up. Neither
+  // is waited for.
+  //   K.downWait, the same on every page: null, or a: whom (as awRows), g: the ids of those who have given up
+  const GIVE_MS = 1500;
+  K.downWait = null;
+  // (the host, everyone down and no lantern: is the run to be held)
+  K.holdWipe = function () {
+    const outside = [...K.pend.values()].filter((p) => p.wasUp && Date.now() < p.until).map((p) => Object.assign(row(p), { until: p.until }));
+    const L = [...K.away.values()].filter((a) => a.up).concat(outside), ids = [...K.players.keys()], w = K.downWait || { g: [], at: 0 };
+    w.a = L; w.g = w.g.filter((id) => ids.includes(id));
+    if (!L.length || ids.every((id) => w.g.includes(id))) { K.holdOff(); return false; }
+    K.downWait = w;
+    const sig = JSON.stringify([L.map((a) => a.name), w.g]), now = Date.now();
+    if (w.sig !== sig || now - w.at > 3000) { w.sig = sig; w.at = now; K.send({ t: 'dw', a: awRows(L), g: w.g }); }
+    return true;
+  };
+  K.holdOff = function () { if (!K.downWait) return; K.downWait = null; K.send({ t: 'dw', a: [], g: [] }); };
+  // (a guest's is as old as the host's last word of it, which comes every 3 s)
+  const held = () => { const w = K.downWait; return w && (K.role === 'host' || Date.now() - w.at < 8000) ? w : null; };
+  K.handlers.dw = function (m) {
+    if (K.role !== 'guest') return;
+    const was = held(), a = readRows(m.a), g = m.g.filter(Number.isInteger);
+    if (!a.length) { K.downWait = null; return; }
+    // (the time is told in whole seconds: one that is off by no more than that is the one already running)
+    for (const r of a) { const o = was && was.a.find((q) => q.name === r.name); if (o && Math.abs(o.until - r.until) < 1600) r.until = o.until; }
+    // (the word that this one has given up, lost on its way: said again)
+    if (was && was.g.includes(K.id) && !g.includes(K.id)) { g.push(K.id); K.send({ t: 'dg' }); }
+    K.downWait = { a, g, at: Date.now() };
+  };
+  K.handlers.dg = function (m, from) { const w = K.downWait; if (K.role === 'host' && w && K.players.has(from) && !w.g.includes(from)) w.g.push(from); };
+  // The hold: from a press made while the wait is on the screen (a key held since the fight is not one) until it is let go (core.js hands
+  // over both, read before the keys of one down are taken away). How far it is, 0-1: giveK
+  let giveT = 0, giveAt = 0;
+  const giveK = () => (giveT ? Math.min(1, (performance.now() - giveT) / GIVE_MS) : 0);
+  K.giveHold = function (hit, up) {
+    // (not looked at for half a second - a menu over the game, the page put away: whether the key was let go meanwhile is not known)
+    const w = held(), now = performance.now(), gap = now - giveAt > 500; giveAt = now;
+    if (!w || up || gap || K._cut || K.chatting || document.hidden || K.screenUp() || w.g.includes(K.id)) { giveT = 0; return; }
+    if (hit) giveT = now;
+    if (giveK() < 1) return;
+    giveT = 0; w.g.push(K.id); G.sfx.ui('click');
+    if (K.role === 'guest') K.send({ t: 'dg' });
+  };
+  // What one down reads of it: whom, how long still, the key, who has given up. All its words and parts are made here (#coop-dw, put into
+  // #coop-spec by team.js K.specCam); a phone's button for it says the same and fills as it is held (mobile.js, G.mGive)
+  const GIVE = '長押しで諦める', phone = () => document.documentElement.classList.contains('m');
+  K.downWaitHTML = function () {
+    const w = held(); if (!w) return '';
+    const who = w.a.map((a) => `<b style="--pc:${colHex(a.col)}">${esc(a.name)}</b>`).join('・'), left = Math.max(...w.a.map((a) => a.until)) - Date.now();
+    const key = phone() || w.g.includes(K.id) ? '' : `<span class="dw-k"><kbd>${G.K('interact')}</kbd>${GIVE}<i class="dw-b"><i class="dw-f"></i></i></span>`;
+    const gave = w.g.map((id) => K.players.get(id)).filter(Boolean).map((p) => esc(p.name));
+    const sm = key + (gave.length ? `<span class="dw-g">諦めた ${gave.length}/${K.players.size}　${gave.join('・')}</span>` : '');
+    return `<div id="coop-dw">${who} の接続を待っている<em class="dw-t">${mmss(left)}</em>${sm ? `<small>${sm}</small>` : ''}</div>`;
+  };
+  // (the bar goes on every frame, the words once a second)
+  K.downWaitBar = function (box) { const f = box.querySelector('.dw-f'); if (f) f.style.transform = `scaleX(${giveK().toFixed(3)})`; };
+
   // one of the run the host has: missing just now, waited for, or with things kept in this run
   K.mateOf = function (who) {
     if (find([...K.away.values()], who)) return true;
@@ -208,9 +287,17 @@
     // (a page not wrapped for a room yet goes in by this very line; one that was, only asks - and is loaded afresh once the host answers)
     if (K._inst) probe(c); else if (!K._opens) K.open(c.code, false, K.myName()); else K.dial(c.code);
   }
+  const knock = (c, o) => N().guest(c.code, Object.assign({ v: K.ver(), bt: K.bt(), n: K.name, pid: K.pid(), fc: K.Friends ? K.Friends.code() : '', pr: 1 }, o));
   function probe(c) {
-    const t = (K.net = N().guest(c.code, { v: K.ver(), bt: K.bt(), n: K.name, pid: K.pid(), fc: K.Friends ? K.Friends.code() : '', pr: 1 }));
+    const t = (K.net = knock(c));
     t.onerror = (why, w) => { if (K.net === t) K.cutMiss(why, w); };
+  }
+  // (going back to the hall instead: the host, where it can still be reached, is told so and waits no longer. then: once it has answered,
+  // or after a moment)
+  function tellGone(c, then) {
+    let done = false; const end = () => { if (done) return; done = true; if (then) then(); };
+    setTimeout(end, 1200);
+    try { knock(c, { gv: 1 }).onerror = end; } catch (e) { console.error(e); end(); }
   }
   // a try that did not go through (why: net.js N.guest, core.js admit): asked again, or the end of it
   K.cutMiss = function (why, w) {
@@ -239,7 +326,7 @@
     toRoom(c.code, c.until, rl);
   }
   function toRoom(code, until, rl) {
-    put(sessionStorage, BACK_KEY, { c: code, u: Math.max(until || 0, Date.now() + 30000), r: 1 });
+    put(sessionStorage, BACK_KEY, { c: code, u: Math.max(until || 0, Date.now() + LOAD), r: 1 });
     K._backSet = 1; GM().debug = true;
     const cur = new URLSearchParams(location.search);
     if (rl && !['room', 'go', 'join', 'hall', 'coop', 'f'].some((k) => cur.has(k))) { location.reload(); return; }
@@ -271,8 +358,8 @@
     const run = GM().run && !GM().run.lobby;
     if (K.net) { try { K.net.send(0, { t: 'bye' }); } catch (e) { /* going anyway */ } }
     K.cutEnd(); closeNet(); K._leaving = true; K._byeSaid = 1;
-    if (run) { K.payRun('quit', true); K.outScreen(); return; }
-    GM().debug = true; location.href = K.pageUrl();
+    if (run) { tellGone(c); K.payRun('quit', true); K.outScreen(); return; }
+    GM().debug = true; tellGone(c, () => { location.href = K.pageUrl(); });
   }
   K.cutEnd = function () { const c = K._cut; if (!c) return; clearInterval(c.iv); clearTimeout(c.tm); K._cut = null; K._post = false; hide(); };
   // in the host's room again ('room', core.js): the run under way is gone into by itself; the host gathering everyone is waited for; else
@@ -312,16 +399,24 @@
   #coop-back .bk-w > .bk-g{width:9px;height:9px;transform:rotate(45deg);background:var(--gold2);animation:lbPulse 1.2s ease-in-out infinite}
   #coop-back .bk-w > .bk-g:nth-child(2){animation-delay:.2s}
   #coop-back .bk-w > .bk-g:nth-child(3){animation-delay:.4s}
+  #coop-dw .dw-t{margin:0 0 0 14px;font-size:17px;font-weight:700;letter-spacing:.04em;color:#ffe2a0;font-variant-numeric:tabular-nums}
+  #coop-dw small{margin-top:3px}
+  #coop-dw .dw-b{display:inline-block;position:relative;vertical-align:middle;width:110px;height:7px;margin-left:10px;overflow:hidden;box-sizing:border-box;background:rgba(0,0,0,.7);border:1px solid rgba(201,164,92,.5);border-radius:2px}
+  #coop-dw .dw-f{position:absolute;inset:0;transform:scaleX(0);transform-origin:0 50%;background:linear-gradient(#ecd49a,#b8893c)}
+  #coop-dw .dw-g{color:#ff9a86}
   `;
     document.head.appendChild(st);
     // (a page whose drawing was lost comes up again by the game's own way, game.js ctxReload: with others in the run it is this one)
     GM().ctxSkip = () => K.writeMark();
+    // (a phone's button, where the lantern's is: what it says and how far it is held, null while there is nothing to give up)
+    G.mGive = () => { if (!K.live || !G.player.dead || G.player.revives > 0 || K.chatting) return null; const w = held(); return w && !w.g.includes(K.id) ? { say: GIVE, k: giveK() } : null; };
+    window.addEventListener('blur', () => { giveT = 0; });
     let t = 0;
     setInterval(() => {
       try {
         if (K.role !== 'host' || !K.live) { if (K._marked && !K._gather && K.role === 'host') K.dropMark(); return; }
         let any = false;
-        for (const [k, a] of K.away) if (Date.now() > a.until) { K.away.delete(k); any = true; if (K.feed) K.feed(`<b>${esc(a.name)}</b> は戻らなかった`, true); }
+        for (const [k, a] of K.away) if (Date.now() > a.until + (coming(a) ? LOAD : 0)) { K.away.delete(k); any = true; if (K.feed) K.feed(`<b>${esc(a.name)}</b> は戻らなかった`, true); }
         if (any) sayAway();
         led();
         t = (t + 1) % 10; if (t === 1) K.writeMark();

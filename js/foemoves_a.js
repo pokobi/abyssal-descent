@@ -108,7 +108,7 @@
     ambush: wake(25, 1, 0x8ab0a8, (A) => struck(A) && A.ph === 'swim', true),
     shadowpass: { row: (e, A) => (struck(A) ? [] : null), fx(e, a, dt) { if (R() < dt * 20) G.fx.smoke(e.pos.clone(), 1, 0.4, 0x1a1428, 0.5, 0.8); } },
     // (its fire: from wherever it stands and turns to by now)
-    flame: { far: true, row: (e, A) => (struck(A) ? [] : null), fx(e, a, dt, o) { if ((o.n = (o.n || 0) - dt) <= 0) { o.n = 0.25; G.FieldFoes.puff(e, G.FieldFoes.jet(e)); } } },
+    flame: { far: true, row: (e, A) => (A.t >= A.wind - G.FieldFoes.FL.lead ? [] : null), fx(e, a, dt, o) { G.FieldFoes.blow(e, dt, o); } },
     // (the ray: its far end, and whether that is a wall; and the far ends of those on either side of it, foemoves_f.js)
     sunray: {
       far: true, row: (e, A) => (struck(A) && A.at ? [A.at.x, A.at.y, A.at.z, A.wall ? 1 : 0].concat(...(A.more || []).map((q) => [q.x, q.y, q.z])) : null),

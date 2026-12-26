@@ -614,28 +614,28 @@
   AR.EVENTS = [
     { id: 'armorer', npc: '旅の鎧職人', icon: '🛡️', text: '「傷んだ鎧は命取りだ。腕のいい職人が直してやろう」',
       opts: () => { const eq = G.Inv.damaged(P, 'equip').length, all = G.Inv.damaged(P, 'all').length, c1 = repairPrice('equip', 1), c2 = repairPrice('all', 1), ch = repairPrice('equip', 0.5);
-        return [{ icon: '🛡️', label: `装備中の防具を全て修理（${c1}🪙）`, sub: eq ? `傷んでいる防具 ${eq}点 → 耐久を全回復` : '傷んでいる防具はない', disabled: !eq || GM.run.coins < c1, run: () => { GM.run.coins -= c1; G.Inv.repair(P, 'equip', 1); G.ui.toast('🛡️ 装備中の防具を修理した', 'good'); } },
-          { icon: '🎒', label: `持っている防具を全て修理（${c2}🪙）`, sub: all ? `インベントリ内も含む ${all}点 → 耐久を全回復` : '傷んでいる防具はない', disabled: !all || GM.run.coins < c2, run: () => { GM.run.coins -= c2; G.Inv.repair(P, 'all', 1); G.ui.toast('🎒 持っている防具を修理した', 'good'); } },
-          { icon: '🔧', label: `応急処置（${ch}🪙）`, sub: eq ? '装備中の防具の減った耐久を半分回復' : '傷んでいる防具はない', disabled: !eq || GM.run.coins < ch, run: () => { GM.run.coins -= ch; G.Inv.repair(P, 'equip', 0.5); G.ui.toast('🔧 応急処置をした', 'good'); } }]; } },
+        return [{ icon: '🛡️', label: `装備中の防具を全て修理（${c1}🪙）`, sub: eq ? `傷んでいる防具 ${eq}点 → 耐久を全回復` : '傷んでいる防具はない', get: eq && `傷んでいる防具 ${eq}点 → 耐久を全回復`, disabled: !eq || GM.run.coins < c1, run: () => { GM.run.coins -= c1; G.Inv.repair(P, 'equip', 1); G.ui.toast('🛡️ 装備中の防具を修理した', 'good'); } },
+          { icon: '🎒', label: `持っている防具を全て修理（${c2}🪙）`, sub: all ? `インベントリ内も含む ${all}点 → 耐久を全回復` : '傷んでいる防具はない', get: all && `インベントリ内も含む ${all}点 → 耐久を全回復`, disabled: !all || GM.run.coins < c2, run: () => { GM.run.coins -= c2; G.Inv.repair(P, 'all', 1); G.ui.toast('🎒 持っている防具を修理した', 'good'); } },
+          { icon: '🔧', label: `応急処置（${ch}🪙）`, sub: eq ? '装備中の防具の減った耐久を半分回復' : '傷んでいる防具はない', get: eq && '装備中の防具の減った耐久を半分回復', disabled: !eq || GM.run.coins < ch, run: () => { GM.run.coins -= ch; G.Inv.repair(P, 'equip', 0.5); G.ui.toast('🔧 応急処置をした', 'good'); } }]; } },
     { id: 'blood_altar', npc: '血の司祭', icon: '🩸', text: '「血を捧げよ。さすれば力を授けよう」',
-      opts: () => [{ icon: '🩸', label: '血を捧げる', sub: '最大HP -10%（永続） → 上位の加護を選択', run: () => { P.permMaxHp -= Math.round(P.stats.maxHp * 0.1 / G.Classes.hpK(P)); P.recalc(); return { boon: 'boost' }; } }] },
+      opts: () => [{ icon: '🩸', label: '血を捧げる', sub: '最大HP -10%（永続） → 上位の加護を選択', pay: '最大HP -10%（永続）', get: '上位の加護を選択', run: () => { P.permMaxHp -= Math.round(P.stats.maxHp * 0.1 / G.Classes.hpK(P)); P.recalc(); return { boon: 'boost' }; } }] },
     { id: 'gambler', npc: '骸骨の賭博師', icon: '🎲', text: '「賭けをしないか？ 所持金の3割を賭けて、勝てば倍だ」',
-      opts: () => { const bet = Math.floor(GM.run.coins * 0.3); return [{ icon: '🎲', label: `${bet}🪙 賭ける`, sub: '勝率50%：勝てば賭け金×2', disabled: bet < 20, run: () => { if (Math.random() < 0.5) { G.combat.payout(bet, '賭けに勝利', bet); G.ui.toast('🎲 勝った！', 'good'); return { word: '賭けに勝った' }; } GM.run.coins -= bet; G.ui.toast(`🎲 負けた… -${bet}🪙`, 'warn'); return { word: '賭けに負けた' }; } }]; } },
+      opts: () => { const bet = Math.floor(GM.run.coins * 0.3); return [{ icon: '🎲', label: `${bet}🪙 賭ける`, sub: '勝率50%：勝てば賭け金×2', get: '勝率50%：勝てば賭け金×2', disabled: bet < 20, run: () => { if (Math.random() < 0.5) { G.combat.payout(bet, '賭けに勝利', bet); G.ui.toast('🎲 勝った！', 'good'); return { word: '賭けに勝った' }; } GM.run.coins -= bet; G.ui.toast(`🎲 負けた… -${bet}🪙`, 'warn'); return { word: '賭けに負けた' }; } }]; } },
     { id: 'cursed_spring', npc: '泉の番人', icon: '⛲', text: '「この泉の水は力を授ける。だが、時に呪いも運ぶ」',
-      opts: () => [{ icon: '🥤', label: '泉の水を飲む', sub: '50%で加護 / 50%で呪い', run: () => { G.sfx.drink(); return { got: Math.random() < 0.5 ? AR.randomGoodBuff(1) : AR.addCurse() }; } }] },
+      opts: () => [{ icon: '🥤', label: '泉の水を飲む', sub: '50%で加護 / 50%で呪い', pay: '50%で呪い', get: '50%で加護', run: () => { G.sfx.drink(); return { got: Math.random() < 0.5 ? AR.randomGoodBuff(1) : AR.addCurse() }; } }] },
     { id: 'lost_soul', npc: '迷える魂', icon: '👻', text: '「…さむい…なにか…わけて…」\n施せば何かを返してくれそうだ。',
-      opts: () => [{ icon: '🪙', label: `${cost(80)}🪙 施す`, sub: 'レア以上の加護を1つ入手', disabled: GM.run.coins < cost(80) || !AR.goodBuffs(2).length, run: () => { GM.run.coins -= cost(80); return { got: AR.randomGoodBuff(2) }; } },
-        { icon: '🗡️', label: '魂を斬り払う', sub: '+' + G.combat.coinsOf(cost(150)) + '🪙 ／ 呪い「狩られる者」' + (AR.stackFull('c_hunted') ? '（最大）' : ''), run: () => { G.combat.coins(cost(150), null, '魂の残り香'); AR.addCurse('c_hunted'); } }] },
+      opts: () => [{ icon: '🪙', label: `${cost(80)}🪙 施す`, sub: 'レア以上の加護を1つ入手', get: 'レア以上の加護を1つ入手', disabled: GM.run.coins < cost(80) || !AR.goodBuffs(2).length, run: () => { GM.run.coins -= cost(80); return { got: AR.randomGoodBuff(2) }; } },
+        { icon: '🗡️', label: '魂を斬り払う', sub: '+' + G.combat.coinsOf(cost(150)) + '🪙 ／ 呪い「狩られる者」' + (AR.stackFull('c_hunted') ? '（最大）' : ''), pay: '呪い「狩られる者」' + (AR.stackFull('c_hunted') ? '（最大）' : ''), get: '+' + G.combat.coinsOf(cost(150)) + '🪙', run: () => { G.combat.coins(cost(150), null, '魂の残り香'); AR.addCurse('c_hunted'); } }] },
     // a worn piece of armour forged anew: every enchantment on it at the top of what its rarity draws (G.enchantBand), for a curse
     { id: 'ghost_smith', npc: '亡霊の鍛冶師', icon: '⚒️', text: '「その鎧、鍛え直してやろう。代価は…お前の運だ」',
       opts: () => { const hi = (it, E) => G.enchantBand(E, G.ARMOR_BY_ID[it.id].rarity)[1]; // (the top of what the piece's rarity draws)
         const top = (it) => (it.ench || []).some((e) => { const E = G.ENCHANT_BY_ID[e.id]; return E && e.v < hi(it, E); });
         const worn = G.ARMOR_SLOTS.map((S) => P.equip && P.equip[S.id]).filter((it) => it && G.ARMOR_BY_ID[it.id] && !it.broken && top(it));
         if (!worn.length) return [{ icon: '⚒️', label: '鍛えてもらう', sub: '鍛え直せる防具を装備していない', disabled: true, run: () => {} }];
-        return worn.map((it) => { const d = G.ARMOR_BY_ID[it.id]; return { icon: G.NuShop ? d.icon : G.armorIcon(d), label: `${d.name} を鍛えてもらう`, sub: `エンチャントの値が全て最大になる（${it.ench.map((e) => U.esc(G.enchantText(e))).join('・')}） ／ ランダムな呪い`,
+        return worn.map((it) => { const d = G.ARMOR_BY_ID[it.id]; return { icon: G.NuShop ? d.icon : G.armorIcon(d), label: `${d.name} を鍛えてもらう`, sub: `エンチャントの値が全て最大になる（${it.ench.map((e) => U.esc(G.enchantText(e))).join('・')}） ／ ランダムな呪い`, pay: 'ランダムな呪い', get: `エンチャントの値が全て最大になる（${it.ench.map((e) => U.esc(G.enchantText(e))).join('・')}）`,
           run: () => { for (const e of it.ench) { const E = G.ENCHANT_BY_ID[e.id]; if (E && e.v < hi(it, E)) e.v = hi(it, E); } P.recalc(); G.ui.toast(`⚒️ ${d.name} を鍛え直した`, 'good'); return { got: AR.addCurse() }; } }; }); } },
     { id: 'peddler', npc: '怪しい行商人', icon: '🎁', text: '「中身は開けてのお楽しみさ。損はさせない…たぶんね」',
-      opts: () => [{ icon: '🎁', label: `謎の箱を買う（${cost(160)}🪙）`, sub: GM.run.bx ? '前の箱のスキルが未選択' : '武器／スキル／アイテム／呪い のどれか', disabled: GM.run.coins < cost(160) || !!GM.run.bx, run: () => {
+      opts: () => [{ icon: '🎁', label: `謎の箱を買う（${cost(160)}🪙）`, sub: GM.run.bx ? '前の箱のスキルが未選択' : '武器／スキル／アイテム／呪い のどれか', get: !GM.run.bx && '武器／スキル／アイテム／<span class="nu-red">呪い</span> のどれか', disabled: GM.run.coins < cost(160) || !!GM.run.bx, run: () => {
         const run = GM.run, c = cost(160), rnd = AR.boxRnd(), pick = (l) => l[Math.floor(rnd() * l.length)];
         run.coins -= c;
         // (a box handed back with others about, its seller still there: bought again it is the same box, not another draw)
@@ -664,15 +664,15 @@
     { id: 'spirit', npc: '囚われた精霊', icon: '🧚', text: '「封印を解いて…あなたの力を少しだけ分けて…」',
       // (the owl, then the wolf, then the owl's second: with all of them held there is none left to give)
       opts: () => { const left = () => (P.has('z_owl') ? ['z_wolf', 'z_owl'] : ['z_owl']).find((id) => !AR.stackFull(id));
-        return [{ icon: '💔', label: 'HPを分け与える', sub: left() ? '現在HPの40%を失う → 使い魔を入手' : '使い魔は最大', disabled: !left(), run: () => { const b = left(); if (!b) return; P.hp = Math.max(1, P.hp * 0.6); P.addBuff(b); G.ui.itemCard(G.BUFF_BY_ID[b], '[使い魔]'); } }]; } },
+        return [{ icon: '💔', label: 'HPを分け与える', sub: left() ? '現在HPの40%を失う → 使い魔を入手' : '使い魔は最大', pay: left() && '現在HPの40%を失う', get: left() && '使い魔を入手', disabled: !left(), run: () => { const b = left(); if (!b) return; P.hp = Math.max(1, P.hp * 0.6); P.addBuff(b); G.ui.itemCard(G.BUFF_BY_ID[b], '[使い魔]'); } }]; } },
     { id: 'purifier', npc: '浄化の僧', icon: '📿', text: '「呪いに蝕まれておるな。祓ってしんぜよう」',
       opts: () => { const cs = AR.curses(); return [{ icon: '✨', label: `全ての呪いを祓う（${cost(140)}🪙）`, sub: cs.length ? `呪い ${cs.length}種` : '呪いはない', disabled: !cs.length || GM.run.coins < cost(140), run: () => { GM.run.coins -= cost(140); for (const id of cs) { P.buffs.delete(id); } P.recalc(); G.ui.toast('✨ 全ての呪いが祓われた', 'good'); } }]; } },
     { id: 'veteran', npc: '老兵', icon: '🪖', text: '「その技…まだ甘い。稽古をつけてやる」',
-      opts: () => [{ icon: '🔨', label: '稽古を受ける', sub: 'HP30を失う → スキル・アルティメットの強化を1つ選ぶ', run: () => { P.hp = Math.max(1, P.hp - 30); return { boon: 'pile' }; } }] },
+      opts: () => [{ icon: '🔨', label: '稽古を受ける', sub: 'HP30を失う → スキル・アルティメットの強化を1つ選ぶ', pay: 'HP30を失う', get: 'スキル・アルティメットの強化を1つ選ぶ', run: () => { P.hp = Math.max(1, P.hp - 30); return { boon: 'pile' }; } }] },
     { id: 'bard', npc: '吟遊詩人', icon: '🪕', text: '「一曲いかが？ 次の戦いで力が湧くよ」',
-      opts: () => [{ icon: '🎵', label: `歌を聴く（${cost(60)}🪙）`, sub: '120秒間 与ダメージ+25%・移動速度+10%', disabled: GM.run.coins < cost(60), run: () => { GM.run.coins -= cost(60); G.combat.temp('bard', 120, { dmg: 0.25, moveSpeed: 0.1 }, '🪕', undefined, 'event'); } }] }, // (its time stands still in here: it is for the fight to come)
+      opts: () => [{ icon: '🎵', label: `歌を聴く（${cost(60)}🪙）`, sub: '120秒間 与ダメージ+25%・移動速度+10%', get: '120秒間 与ダメージ+25%・移動速度+10%', disabled: GM.run.coins < cost(60), run: () => { GM.run.coins -= cost(60); G.combat.temp('bard', 120, { dmg: 0.25, moveSpeed: 0.1 }, '🪕', undefined, 'event'); } }] }, // (its time stands still in here: it is for the fight to come)
     { id: 'cartographer', npc: '地図描き', icon: '🗺️', text: '「この先に隠し宝がある。地図、要るかい？」',
-      opts: () => [{ icon: '🗺️', label: `地図を買う（${cost(70)}🪙）`, sub: 'この場に宝箱が出現する', disabled: GM.run.coins < cost(70), run: () => { GM.run.coins -= cost(70); GM.spawnChestNear(1, undefined, true); } }] },
+      opts: () => [{ icon: '🗺️', label: `地図を買う（${cost(70)}🪙）`, sub: 'この場に宝箱が出現する', get: 'この場に宝箱が出現する', disabled: GM.run.coins < cost(70), run: () => { GM.run.coins -= cost(70); GM.spawnChestNear(1, undefined, true); } }] },
   ];
   // What is in the peddler's box is drawn from the run's seed and the area (and, with others about, whose box it is): an area begun again
   // brings the same box. Its skill, with every slot full, stands in the book of the run from the moment it is paid for - GM.run.bx: { n: the
@@ -1259,7 +1259,7 @@
     const ev = it.ev, shared = AR.isFolk(it) && AR.shared();
     if (ev.raise && G.NuShop) return ev.raise(() => { if (it.model && it.model.act) it.model.act('deal'); });
     const opts = ev.opts();
-    const choices = opts.map((o) => ({ icon: o.icon, label: o.label, sub: o.sub || '', disabled: o.disabled, nums: o.nums, brief: o.brief, terms: o.terms, onPick: () => {
+    const choices = opts.map((o) => ({ icon: o.icon, label: o.label, sub: o.sub || '', pay: o.pay, get: o.get, disabled: o.disabled, nums: o.nums, brief: o.brief, terms: o.terms, onPick: () => {
       if (o.disabled) { G.sfx.ui('error'); return; }
       if (!ev.repeat) it.used = true;
       if (ev.repeat && it.model && it.model.act) it.model.act('deal');
@@ -1299,10 +1299,10 @@
   }
   AR.useShrine = function (it) {
     const cs = AR.curses();
-    const opts = [{ icon: '🙏', label: '祈る', sub: 'HPを全回復 ＋ 装備中の武器と防具の耐久を全回復 ＋ ' + (cs.length ? `呪いを全て解く（${cs.map((id) => G.BUFF_BY_ID[id].name).join('・')}） ＋ ` : '') + 'スキル・アルティメット／グラップル／防御の強化を1つ選ぶ', onPick: () => { it.used = true; AR.clearCurses(); /* (first: a curse may hold the max HP down) */ P.hp = P.stats.maxHp; G.ui.healFlash(); G.Inv.repair(P, 'equip', 1); G.Dur.mendHeld(); G.sfx.bell(); GM.boonSoon(); setTimeout(() => { AR.shrineOffer = true; GM.offerBuffs(false, { filter: (b) => G.isTech(b) || b.cat === 'defense' || b.shrine || (b.cat === 'mobility' && /グラップル|鉤/.test(b.desc + b.name)), title: 'BLESSING', sub: '祠の加護 — 1つを選べ', after: () => { AR.shrineOffer = false; } }); }, 50); } }];
+    const opts = [{ icon: '🙏', label: '祈る', sub: 'HPを全回復 ＋ 装備中の武器と防具の耐久を全回復 ＋ ' + (cs.length ? `呪いを全て解く（${cs.map((id) => G.BUFF_BY_ID[id].name).join('・')}） ＋ ` : '') + 'スキル・アルティメット／グラップル／防御の強化を1つ選ぶ', get: ['HPを全回復', '装備中の武器と防具の耐久を全回復', cs.length ? `呪いを全て解く（${cs.map((id) => G.BUFF_BY_ID[id].name).join('・')}）` : '', 'スキル・アルティメット／グラップル／防御の強化を1つ選ぶ'], onPick: () => { it.used = true; AR.clearCurses(); /* (first: a curse may hold the max HP down) */ P.hp = P.stats.maxHp; G.ui.healFlash(); G.Inv.repair(P, 'equip', 1); G.Dur.mendHeld(); G.sfx.bell(); GM.boonSoon(); setTimeout(() => { AR.shrineOffer = true; GM.offerBuffs(false, { filter: (b) => G.isTech(b) || b.cat === 'defense' || b.shrine || (b.cat === 'mobility' && /グラップル|鉤/.test(b.desc + b.name)), title: 'BLESSING', sub: '祠の加護 — 1つを選べ', after: () => { AR.shrineOffer = false; } }); }, 50); } }];
     // (the offerings, in place of the prayer: one thing that mends, carried away - AR.SHRINE_GIFT, the kit left out of the draw when as
     // many as may be are carried - and one time in four a second, drawn anew)
-    opts.push({ icon: '🍷', label: '供え物を持ち帰る', sub: '回復アイテム1個（25%で2個）', onPick: () => { it.used = true; G.sfx.bell(); const n = Math.random() < AR.SHRINE_GIFT.two ? 2 : 1; for (let i = 0; i < n; i++) shrineGift(); G.ui.refreshItems(); } });
+    opts.push({ icon: '🍷', label: '供え物を持ち帰る', sub: '回復アイテム1個（25%で2個）', get: '回復アイテム1個（25%で2個）', onPick: () => { it.used = true; G.sfx.bell(); const n = Math.random() < AR.SHRINE_GIFT.two ? 2 : 1; for (let i = 0; i < n; i++) shrineGift(); G.ui.refreshItems(); } });
     opts.push({ icon: '🚶', label: '立ち去る', out: true, onPick: () => {} });
     GM.modal('⛩️ 祈りの祠', '静かな祠だ。選べるのは1つだけ。', opts, { pick: true });
   };

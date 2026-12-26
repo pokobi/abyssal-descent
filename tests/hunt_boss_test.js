@@ -116,7 +116,11 @@ const PORT = +process.env.COOP_PORT || 9571;
               if (b.pos.x < 0 || b.pos.z < 0 || b.pos.x > w.W || b.pos.z > w.D) res.field++;
               // (at the height it is at: a leap goes over a low block, its place on the ground under it is in the block for a frame; a roof or a beam
               // overhead, its foot 2.5 m up or more, is counted apart and only printed: a leap is not cut short for one, BS.leapTo)
-              const r = 0.3, up = Math.max(0, b.hYbase || 0); const hit = w.query(b.pos.x - r, up + 0.9, b.pos.z - r, b.pos.x + r, up + 1.6, b.pos.z + r); if (hit.length && !hit.some((c) => c.y0 < 2.5)) res.roof = (res.roof || 0) + 1; else if (hit.length) { res.wall++; if ((res.at = res.at || []).length < 4) res.at.push([at.k, +t.toFixed(2), +up.toFixed(1), +b.pos.x.toFixed(1), +b.pos.z.toFixed(1)]); }
+              // (its floor may be a high one, or it is between two: over that, or what the floor is made of was taken for a wall it stood in. high: how often
+              // it was on one, and of those how often there was something at the height of the ground's own)
+              const r = 0.3, fl = b.hu.airY != null ? b.hu.airY : b.hu.fy || 0, up = fl + Math.max(0, b.hYbase || 0), box = (y) => w.query(b.pos.x - r, y + 0.9, b.pos.z - r, b.pos.x + r, y + 1.6, b.pos.z + r), hit = box(up);
+              if (fl > 0.3) { res.high = res.high || [0, 0]; res.high[0]++; if (box(up - fl).some((c) => c.y0 < 2.5)) res.high[1]++; }
+              if (hit.length && !hit.some((c) => c.y0 < fl + 2.5)) res.roof = (res.roof || 0) + 1; else if (hit.length) { res.wall++; if ((res.at = res.at || []).length < 4) res.at.push([at.k, +t.toFixed(2), +up.toFixed(1), +b.pos.x.toFixed(1), +b.pos.z.toFixed(1), b.hu.airY != null ? 'air' : 'floor ' + fl.toFixed(1), hit.slice(0, 2).map((q) => q.surf + ' ' + [q.x0, q.y0, q.z0, q.x1, q.y1, q.z1].map((v) => v.toFixed(1)).join(',')).join(' ; ')]); }
             }
             res.moves++; if (b.act) { res.stuck++; G.Hunt.stop(b, 1); }
           }
@@ -132,7 +136,7 @@ const PORT = +process.env.COOP_PORT || 9571;
             BS.active = b; b.act = Object.assign({ t: 0, step: 0 }, list[a]); step(0.45);
             if (!b.act) continue;
             const kind = cc.n % 3; cc.n++; // (by those tried, not by its place in the list: a move already over is passed by)
-            if (kind === 2) { const x0 = b.pos.x, z0 = b.pos.z; b.main.knockback(new THREE.Vector3(1, 0, 0), 12); step(0.4); if (Math.hypot(b.pos.x - x0, b.pos.z - z0) > 0.05 || b.act) cc.knock++; if (!G.Hunt.inside(b, b.pos.x, b.pos.z)) offIt('knock'); continue; }
+            if (kind === 2) { const x0 = b.pos.x, z0 = b.pos.z; b.main.knockback(new THREE.Vector3(1, 0, 0), 12); step(0.4); if (Math.hypot(b.pos.x - x0, b.pos.z - z0) > 0.05 || b.act) cc.knock++; for (let k = 0; k < 60 && (b.hu.airY != null || (b.hu.run && b.hu.run.nav)); k++) step(0.05); /* (between two floors, as in (e): looked at once it is down) */ if (!G.Hunt.inside(b, b.pos.x, b.pos.z)) offIt('knock'); continue; }
             if (kind === 0) C.stun(b.main, 1.6); else { G.Elem.give(b.main, 'water'); G.Elem.give(b.main, 'ice'); }
             const mv = b.act.id || b.act.k || a, hid = (b.root && !b.root.visible) || !!(b.main && b.main.invuln);
             step(0.1);
@@ -149,6 +153,16 @@ const PORT = +process.env.COOP_PORT || 9571;
             cc.on += went; if (!went) (cc.why = cc.why || []).push([mv, b.state || '', b.hu.aim, 'cc' + b.hu.cc, 'cd' + (b.cd || 0).toFixed(1), b.dead ? 'dead' : '', P.dead ? 'you dead' : '', 'from ' + d0.toFixed(1) + ' to ' + away().toFixed(1), 'at ' + b.pos.x.toFixed(1) + ',' + (b.hu.fy || 0).toFixed(1) + ',' + b.pos.z.toFixed(1), b.hu.airY != null ? 'air' : '', b.hu.run ? 'run' : '', 'give' + (b.hu.giveT || 0).toFixed(1), 'pen' + (b.hu.penT || 0).toFixed(1)].join(' '));
           }
           res.cc = cc;
+          // set down in the middle of what stands on its floor, or against it (as a leap or a blink may leave it): out of it at once
+          {
+            const wd = (res.wedge = { n: 0, left: 0, at: [] }), hit = () => { const y = b.hu.fy || 0, x = b.pos.x, z = b.pos.z; return w.query(x - 0.29, y + 0.9, z - 0.29, x + 0.29, y + 1.6, z + 0.29).filter((c) => c.y0 < y + 2.5); };
+            for (let k = 0; k < 600 && wd.n < 12; k++) {
+              free(); G.Hunt.stop(b, 0); b.cd = 9; if (b.hu.airY != null || (b.hu.run && b.hu.run.nav) || (b.root && !b.root.visible)) { step(0.1); continue; }
+              const x = hu.c.x + (Math.random() - 0.5) * 24, z = hu.c.z + (Math.random() - 0.5) * 24; if (!G.Hunt.inside(b, x, z)) continue;
+              const px = b.pos.x, pz = b.pos.z; b.pos.x = x; b.pos.z = z; const c = hit(); if (!c.length) { b.pos.x = px; b.pos.z = pz; continue; }
+              wd.n++; step(0.1); if (hit().length) { wd.left++; if (wd.at.length < 3) wd.at.push([x, z, b.pos.x, b.pos.z].map((v) => +v.toFixed(1)).concat(c.slice(0, 2).map((q) => q.surf + ' ' + [q.x0, q.y0, q.z0, q.x1, q.y1, q.z1].map((v) => v.toFixed(1)).join(',')))); }
+            }
+          }
           b.hp = b.maxHp * 0.2;
           for (let k = 0; k < 60; k++) { P.hp = P.stats.maxHp; if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } GM.step(0.05, 1); if (G.Duel && G.Duel.cur) res.duel = 1; if ((b.totems && b.totems.length) || b.main.invuln && !(b.act)) res.ward = 1; }
           out.push(res);
@@ -160,6 +174,8 @@ const PORT = +process.env.COOP_PORT || 9571;
     await J('G.Hunt.pick = __pick0; return 1;');
     const all = E.flatMap((r) => r.res);
     check(all.length >= OK.length && E.every((r) => !r.errs.length), `(e) every guardian of H.OK went through its moves with no error (${all.length})`);
+    check(all.every((x) => !x.wedge.left) && all.some((x) => x.wedge.n), `(e) set down in or against what stands on its floor it is out of it at once (${all.reduce((s, x) => s + x.wedge.n, 0)} tried; ${all.filter((x) => x.wedge.left).map((x) => x.id + ' ' + JSON.stringify(x.wedge))})`);
+    { const h = all.filter((x) => x.high); console.log('      on a high floor or between two: ' + h.map((x) => x.id + ' ' + x.high.join('/')).join(', ')); }
     check(all.every((x) => !x.stuck), `(e) no move hung (${all.filter((x) => x.stuck).map((x) => x.id)})`);
     if (all.some((x) => x.roof)) console.log('      up into a roof overhead (frames): ' + all.filter((x) => x.roof).map((x) => x.id + ' ' + x.roof).join('  '));
     check(all.every((x) => !x.out && !x.field && !x.wall), `(e) none left its ground, the field or stood in a wall (${all.filter((x) => x.out || x.field || x.wall).map((x) => x.id + ':' + x.out + '/' + x.field + '/' + x.wall + (x.at ? ' ' + JSON.stringify(x.at) : ''))})`);

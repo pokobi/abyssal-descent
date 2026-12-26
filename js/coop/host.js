@@ -357,6 +357,7 @@
     // the foes' frenzy keeps its clock while the host has a menu up: in co-op time stops for nobody's menu (game.js counts it only while playing)
     const ue = GM.updateEnrage;
     GM.updateEnrage = function (dt) {
+      if (K.downWait) return; // (everyone left is down and the run is held for the one cut off: nobody there could fight on, back.js K.holdWipe)
       if (!K.live || GM.state === 'playing') return ue.call(GM, dt);
       const s = GM.state; GM.state = 'playing';
       try { return ue.call(GM, dt); } finally { GM.state = s; }
@@ -920,18 +921,20 @@
     // ---------------- what is sent, and how often ----------------
     // everyone down: with no lantern left anywhere the run ends. With one left, nobody can get anybody up and waiting is no choice:
     // after ALL_DOWN seconds the one with the most lanterns burns one (the first of equals; anyone may burn its own before that by the
-    // key) and can then get the others up by hand
+    // key) and can then get the others up by hand. None left, but one who was up is only cut off: the run is held for it (back.js K.holdWipe)
     const ALL_DOWN = 4;
     let allDownT = 0;
     function checkWipe(dt) {
-      if (!K.live || !P.dead || K.boutOn()) { allDownT = 0; return; }
+      if (!K.live || !P.dead || K.boutOn()) { allDownT = 0; K.holdOff(); return; }
       let who = -1, most = 0;
       if (P.revives > 0) { who = 0; most = P.revives; }
       for (const rp of K.players.values()) {
         if (rp.id === 0) continue;
-        if (!rp.dead) { allDownT = 0; return; }
+        if (!rp.dead) { allDownT = 0; K.holdOff(); return; }
         if (rp.rev > most) { most = rp.rev; who = rp.id; }
       }
+      if (who < 0 && K.holdWipe()) { allDownT = 0; return; }
+      K.holdOff();
       if (who < 0) { allDownT = 0; K.send({ t: 'wipe' }); K.ended('全滅', `エリア ${GM.area} で倒れた`); return; }
       allDownT += dt || 0;
       if (allDownT < ALL_DOWN) return;

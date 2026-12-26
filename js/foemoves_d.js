@@ -155,7 +155,27 @@
       const g = MV.on(e, 'cask', e.model.J.arms[0].hand, (o) => { o.add(cask()); o.children[0].position.set(0, -0.06, 0.13); o.children[0].rotation.set(0.25, 0, 0.2); }); g.scale.setScalar(q.ph ? 1 : 0.5 + 0.5 * ease((q.w - 0.16) * 9)); if (q.w > 0.4) wick(g.children[0], q.dt);
     },
   };
-  MV.set('ff_smith', [MV.old('flame'), oil]);
+  // (its breath, an older attack: fieldfoes.js K.flame. Here the body's part of it - the pipe brought down off the shoulder to the hip and levelled as it
+  // draws, leaning back from it; then its weight behind it, the pipe shaking in its hands - and the pilot flame at the pipe's mouth)
+  const breath = {
+    own: false,
+    pose(e, J, q) {
+      const g = q.ph ? 1 : ease(q.w * 2.3), d = q.ph ? 1 - ease(q.k / 0.12) : ease((q.w - 0.12) * 1.5), o = q.ph ? ease(q.k / 0.1) : 0, sh = o * sin(q.gt * 51) * 0.012, a = J.arms[1], c = J.arms[0], l = J.L;
+      q.to(J.spine.rotation, 'x', 0.1 - 0.24 * d + 0.2 * o + sh, g); q.add(J.spine.rotation, 'y', (0.1 + 0.1 * d) * g); q.to(J.head.rotation, 'y', -0.1, g); q.add(J.head.rotation, 'x', 0.16 * d - 0.12 * o);
+      q.to(a.sh.rotation, 'x', -0.42 + 0.3 * d - 0.14 * o, g); q.to(a.sh.rotation, 'z', -0.12, g); q.to(a.el.rotation, 'x', -1.12 - 0.2 * d + 0.08 * o, g);
+      q.to(c.sh.rotation, 'x', -0.95 + 0.12 * d, g); q.to(c.sh.rotation, 'z', 0.62, g); q.to(c.el.rotation, 'x', -0.62, g);
+      q.to(J.nozzle.rotation, 'x', 0.03 + 0.1 * d + sh - J.spine.rotation.x - a.sh.rotation.x - a.el.rotation.x, g); q.to(J.nozzle.rotation, 'y', -0.1 - 0.1 * d + 0.7 * sh, g);
+      q.add(l[0].hip.rotation, 'x', (-0.3 - 0.12 * o) * g); q.add(l[0].kn.rotation, 'x', (0.26 + 0.16 * o) * g); q.add(l[1].hip.rotation, 'x', (0.22 + 0.1 * o) * g); q.add(l[1].kn.rotation, 'x', 0.16 * g); q.add(J.hips.position, 'y', (-0.045 - 0.02 * o) * g);
+    },
+    fx(e, q) { if (!q.ph) G.FieldFoes.kindle(e, q.w, q.dt); },
+  };
+  // (its roar, a quarter of a second of it: first, with the thump of its catching)
+  MV.S.blaze = (pos, first) => G.sfx.make(pos, 0.5, 0.85, (k) => {
+    k.nz({ buf: 'pink', f: [['lowpass', k.vr(1500, 0.15), 0.6, 760, 0.45]], g: 0.5, a: 0.09, d: 0.4 }); k.nz({ buf: 'brown', f: [['bandpass', k.vr(150, 0.12), 0.9]], g: 0.7, a: 0.1, d: 0.4 });
+    for (let i = 0; i < 3; i++) k.nz({ t: k.t + Math.random() * 0.3, f: [['bandpass', k.vr(2600, 0.4), 3]], g: 0.07, a: 0.001, d: 0.018 });
+    if (first) { k.nz({ buf: 'brown', f: [['lowpass', 300, 0.8, 90, 0.2]], g: 1, a: 0.012, d: 0.24 }); k.nz({ buf: 'pink', f: [['bandpass', 420, 0.8, 1500, 0.16]], g: 0.5, a: 0.03, d: 0.2 }); }
+  });
+  MV.set('ff_smith', [MV.old('flame', 'n', breath), oil]);
 
   // ------------------------------------------------ the angel's statue: its gust, and itself: over you, wings shut, stone again, and down
   const SF = { r: 2.2, W: 0.9, up: 3.3, low: 0.79, G: 95, stay: 1.0 };

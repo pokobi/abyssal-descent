@@ -163,9 +163,10 @@
     const ix = (x0 + x1) / 2, iz = (z0 + z1) / 2;
     const r = rng.next();
     if (r < 0.35) P().table(w, ix, iz, 0.06, (x1 - x0) > (z1 - z0), rng);
-    else if (r < 0.6) { P().bookshelf(w, x0 + T + 0.3, iz, 0.06, false, rng); P().crate(w, x1 - T - 0.7, z1 - T - 0.7, 0.06, rng); }
+    // (against the wall beside the doorway's, never in it: a house so shut could be dropped into, and not walked out of)
+    else if (r < 0.6) { if (doorSide === 'W') P().bookshelf(w, ix, z0 + T + 0.3, 0.06, true, rng); else P().bookshelf(w, x0 + T + 0.3, iz, 0.06, false, rng); P().crate(w, x1 - T - 0.7, z1 - T - 0.7, 0.06, rng); }
     else if (r < 0.8) { P().cage(w, ix, iz, 0.06, 1.3, rng); }
-    else { P().weaponRack(w, ix, z0 + T + 0.35, 0.06, true); P().barrel(w, x1 - T - 0.6, z1 - T - 0.6, 0.06, rng); }
+    else { if (doorSide === 'N') P().weaponRack(w, x0 + T + 0.35, iz, 0.06, false); else P().weaponRack(w, ix, z0 + T + 0.35, 0.06, true); P().barrel(w, x1 - T - 0.6, z1 - T - 0.6, 0.06, rng); }
     if (rng.chance(0.5)) P().candles(w, x0 + T + 0.4, 0.06, z1 - T - 0.4, rng);
     if (rng.chance(0.4)) P().rubble(w, x0 + T + 1, 0.06, z0 + T + 1, rng, 0.7);
     if (w.biome === 'catacombs' && rng.chance(0.6)) P().web(w, x0 + T + 0.6, 3.0, z0 + T + 0.6, Math.PI / 4, 1.4);
@@ -3449,7 +3450,7 @@
       for (const [x, z, r] of [[1.8, 38.9, 0.2], [2.7, 38.1, 1.1]]) { Pr.put(w, 'ar_barrel', x, 0, z, r); w.roundCollider(x, z, 0.34, 0, 0.9, { surf: 'wood' }); }
       Pr.put(w, 'ar_table', 8.4, 0, 41.9, 0.08); turnedCol(w, 8.4, 41.9, 0.08, -0.86, 0.86, -0.37, 0.37, 0.7, 0.88, { surf: 'wood', step: 0.1 });
     }
-    Pr.bookshelf(w, W - 4.2, 1.0, 0, true, rng); Pr.bookshelf(w, W - 2.1, 1.0, 0, true, rng);
+    Pr.bookshelf(w, W - 4.075, 1.0, 0, true, rng); Pr.bookshelf(w, W - 2.075, 1.0, 0, true, rng); // (clear of the gate's pier and of the wall's bones: a body gets out again at either end from behind them)
     for (const [x, z] of [[W - 1.5, 8.6], [W - 1.6, 10.1]]) Pr.barrel(w, x, z, 0, rng);
     Pr.crate(w, W - 1.5, 12.2, 0, rng);
     for (const [x, z] of [[W - 1.7, 36.2], [W - 1.6, 37.5]]) Pr.crate(w, x, z, 0, rng);

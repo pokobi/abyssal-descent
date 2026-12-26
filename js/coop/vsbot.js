@@ -532,13 +532,22 @@
         }
       }
     }
-    // (its sound and its line, no more than one in 110 ms: as a player's own page says it, sync.js)
-    if (b.clock - b.shT > 0.11 || !(s.auto || s.burst > 1)) { b.shT = b.clock; const far = end || a.clone().addScaledVector(fwd, 12); K.hear(b.id, { t: 'sh', i: b.id, a: arr(a), b: arr(far), snd: s.sound, pj: s.proj ? 1 : 0, gi: b.w.id, gr: b.w.rarity, au: s.auto ? 1 : 0 }); }
+    // (its sound and its line, no more than one in 110 ms: as a player's own page says it, with the shots since, core.js)
+    b.unsaid = (b.unsaid || 0) + 1; b.firedT = b.clock;
+    if (b.clock - b.shT > 0.11 || !(s.auto || s.burst > 1)) {
+      const far = end || a.clone().addScaledVector(fwd, 12), m = Object.assign({ t: 'sh', a: arr(a), b: arr(far) }, gunWord(b));
+      if (b.unsaid > 1) { m.n = Math.min(12, b.unsaid); m.g = Math.round((b.clock - b.shT) * 1000 / b.unsaid); }
+      b.unsaid = 0; b.shT = b.clock; K.hear(b.id, m);
+    }
   }
+  const gunWord = (b) => ({ i: b.id, snd: b.s.sound, pj: b.s.proj ? 1 : 0, gi: b.w.id, gr: b.w.rarity, au: b.s.auto ? 1 : 0 });
+  // (stopped with shots not said yet: those too, their sound alone)
+  const lastShots = (b) => { const t = b.clock - b.firedT; if (!b.unsaid || t < 0.1) return; if (b.mm || t > 0.4) { b.unsaid = 0; return; } const m = Object.assign(gunWord(b), { n: Math.min(12, b.unsaid), g: Math.round(60000 / b.s.rpm), p: arr(muzzle(b)) }); b.unsaid = 0; look(b, [['sg', m]]); };
   const crit = () => (Math.random() < 0.05 ? 1.5 : 1);
   // (cool: below 0 by as much as a frame overshot it, so a fast gun keeps its own rate whatever the frames are)
   function fire(b, f, off, dt) {
     const lv = lvOf(), s = b.s; b.cool = Math.max(-dt, b.cool - dt); b.sw = Math.max(0, b.sw - dt);
+    lastShots(b);
     if (b.mm) { blade(b, f, off); return; }
     if (b.rl > 0) { b.rl -= dt; if (b.rl <= 0) { b.rl = 0; b.mag = s.mag; b.burst = 0; } return; }
     if (b.mag <= 0 || (b.mag < s.mag * 0.35 && b.lost > 1.2)) { b.rl = Math.max(0.3, s.reload); b.burst = 0; if (lv.run && b.vis && s.reload > 1.6 && Math.random() < 0.6) { b.hide = s.reload; b.goT = 0; b.path = null; } return; }
@@ -560,6 +569,7 @@
         b.swHit = true; const x = f.pos.x - b.pos.x, z = f.pos.z - b.pos.z, l = Math.hypot(x, z) || 1, fw = ahead(b.yaw, 0);
         if (l < s.range + 0.45 && Math.abs(f.pos.y - b.pos.y) < 2 && (fw.x * x + fw.z * z) / l > Math.min(s.arc, 0.7) && clearTo(G.world, eyeOf(b), f.chest) && !f.dead) {
           strike(b, s.dmg * crit(), 'melee', 'w:' + b.w.id, EL.wEl({ id: b.w.id, def: b.w, atts: {} })); b.kx += x / l * (s.knock || 3); b.kz += z / l * (s.knock || 3);
+          look(b, [['s', 'meleeHit', [true, s.mcat === 'knife' ? 'knife' : 'blade', (s.knock || 0) > 8]]]);
         }
       }
       return;

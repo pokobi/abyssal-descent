@@ -1974,7 +1974,7 @@
     const d = document.createElement('div'); d.className = 'gain ' + kind; d.style.setProperty('--rc', R(o.rarity));
     const hold = gainQ.length >= 2 ? 1700 : 3000;
     d.style.setProperty('--hold', hold + 'ms');
-    d.innerHTML = `${fam ? `<div class="g-fam">${fam}</div>` : ''}<div class="g-tag">${tag}</div><div class="g-main"><div class="g-ic">${o.icon || ''}</div><div class="g-t"><div class="g-name">${U.esc(o.name)}</div><div class="g-rar">${rar ? rar.name : ''}${o.cat && G.BUFF_CAT && G.BUFF_CAT[o.cat] ? '・' + G.BUFF_CAT[o.cat].name : ''}</div></div></div><div class="g-desc">${U.esc(o.desc || '')}</div>${q.hint && String(q.hint).length > 6 ? `<div class="g-hint">${(UI.hintHTML ? (x) => UI.hintHTML(q.hint) : U.esc)(String(q.hint).replace(/^\[|\]$/g, ''))}</div>` : ''}`;
+    d.innerHTML = `${G.NUI && G.NUI.fx && kind !== 'curse' ? G.NUI.fx(o.rarity, 'gain') : ''}${fam ? `<div class="g-fam">${fam}</div>` : ''}<div class="g-tag">${tag}</div><div class="g-main"><div class="g-ic">${o.icon || ''}</div><div class="g-t"><div class="g-name">${U.esc(o.name)}</div><div class="g-rar">${rar ? rar.name : ''}${o.cat && G.BUFF_CAT && G.BUFF_CAT[o.cat] ? '・' + G.BUFF_CAT[o.cat].name : ''}</div></div></div><div class="g-desc">${U.esc(o.desc || '')}</div>${q.hint && String(q.hint).length > 6 ? `<div class="g-hint">${(UI.hintHTML ? (x) => UI.hintHTML(q.hint) : U.esc)(String(q.hint).replace(/^\[|\]$/g, ''))}</div>` : ''}`;
     host.appendChild(d);
     const tier = rar ? rar.tier : 0;
     G.sfx.ui(kind === 'curse' ? 'deny' : tier >= 3 ? 'rare' : kind.startsWith('gear') ? 'select' : 'level');

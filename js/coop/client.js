@@ -132,6 +132,7 @@
       const E0 = GM.enrage;
       if (!enH || !enH.on || enH.ar !== GM.area || GM.areaCleared) return ue.call(GM, dt);
       E0.on = true; E0.grace = enH.g; E0.step = enH.st;
+      if (K.downWait) enH.at = performance.now() - Math.max(0, E0.t - enH.t) * 1000; // (held for the one cut off: it stands still, as the host's does)
       E0.t = enH.t + (performance.now() - enH.at) / 1000;
       GM.enrageWarn();
     };
@@ -187,7 +188,7 @@
         }
         // (its things are of an area before this one - the others went on meanwhile, or the run is begun again at this one's entrance: come
         // into now, with what its boons do at an area's start; what counts by the area - 修羅, 砕きの祈り - is not carried over from the last)
-        if (Array.isArray(m.snap.ad) && m.snap.ad[0] !== GM.area) G.buffs.emit('onAreaStart', {});
+        if (!P.dead && Array.isArray(m.snap.ad) && m.snap.ad[0] !== GM.area) G.buffs.emit('onAreaStart', {});
       }
       if (!m.rs && G.Bounty) G.Bounty.lateIn(); // (a fight come into under way: its time and its hits are not counted, js/bounty.js)
       const fp = K.fingerprint();
@@ -875,7 +876,7 @@
       let at = null;
       if (T.stage && T.stage.w === w) at = T.stageSpot(P.pos);
       else { const t = T.at(P.pos.x, P.pos.z), q = t && t.state === 'up' ? null : T.nearestSafe(P.pos); if (q) at = V(q.cx, 0.1, q.cz); }
-      if (at) { P.pos.copy(at); P.vel.set(0, 0, 0); P.grounded = true; }
+      if (at) { P.pos.copy(at); P.lastSafe.copy(at); P.vel.set(0, 0, 0); P.grounded = true; }
       GM.engage();
     };
     function applyFloor(t, s, tm, y0) {

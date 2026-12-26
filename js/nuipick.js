@@ -64,7 +64,7 @@
   };
   // the skill's own drawing stands large for a boon of a skill, the boon's own small in its corner
   const artOf = (b) => { const s = skillOf(b), v = s ? s.icon : NP.art(b); return N.emblem(v, { cls: 'nu-card-art', tone: toneOf(b.rarity, bad(b)), in: s && b.icon !== s.icon && G.Icons.keyOf(String(b.icon).replace(/\uFE0F/g, '')) ? `<i class="nu-sub">${N.icon(b.icon, 'l')}</i>` : '' }); };
-  NP.boonCard = (b, n) => { const d = words(NP.descOf(b)); return { r: b.rarity, cls: b.cat === 'curse' ? 'np-curse' : '', art: artOf(b), kind: NP.kindOf(b), name: esc(NP.nameOf(b)), desc: d, foot: stackOf(b, n), long: longOf(d), hi: tierOf(b.rarity) >= 4 }; };
+  NP.boonCard = (b, n) => { const d = words(NP.descOf(b)); return { r: b.rarity, cls: b.cat === 'curse' ? 'np-curse' : '', dull: b.cat === 'curse', art: artOf(b), kind: NP.kindOf(b), name: esc(NP.nameOf(b)), desc: d, foot: stackOf(b, n), long: longOf(d), hi: tierOf(b.rarity) >= 4 }; };
   const boonTip = (b, n) => N.tip(NP.nameOf(b), `${N.rarName(b.rarity)}　${ownOf(b) ? esc(ownOf(b)) + '専用' : esc((G.BUFF_CAT[b.cat] || {}).name || '')}${n > 1 ? `　×${n}` : ''}`, words(NP.descOf(b)), b.rarity);
   NP.boonTip = boonTip;
   const boonCells = () => [...G.player.buffs].map(([id, n]) => { const b = G.BUFF_BY_ID[id]; return b && { r: b.rarity, icon: NP.art(b), n: n > 1 ? '×' + n : '', tip: boonTip(b, n) }; }).filter(Boolean);
@@ -73,14 +73,16 @@
   const HEAD = { 'CHOOSE A BOON': '加護を選ぶ', 'ROYAL BOON': '強大な加護', 'CURSED SPOILS': '呪いの地の報酬', 'OFFERING': '献納の加護' };
   const opsRow = (l) => `<div class="nu-ops">${l.filter(Boolean).join('')}</div>`;
   const peekBtn = () => N.btn({ id: 'bs-inv', label: 'インベントリ', key: K('status') });
+  // the reroll: in the middle under the cards, and next to the button that takes one the loudest thing there
+  const rollBtn = (r) => `<button class="np-roll${r.free > 0 ? ' free' : ''}" id="bs-reroll"${r.afford ? '' : ' disabled'} tabindex="-1"><i>${N.icon('🎲', 'm')}</i>リロール${r.free > 0 ? `<b>無料</b><em>残り${r.free}回</em>` : `<b>${N.coin()}${U.fmt(r.cost)}</b>`}${N.key(K('reload'))}</button>`;
   // (o: what UI.buffSelect was given. head, step: the title here, and which of how many)
   NP.boonPage = function (choices, o) {
     const P = G.player, n = choices.length, r = o.reroll;
     return N.page({
-      id: 'pick-boon', title: o.head || HEAD[o.title] || (o.title ? o.title : '加護を選ぶ'), sub: o.step && o.step[1] > 1 ? `<b>${o.step[0]}</b> / ${o.step[1]}` : '', chips: N.chips(), veil: 'live',
+      id: 'pick-boon', cls: r ? 'np-rolls' : '', title: o.head || HEAD[o.title] || (o.title ? o.title : '加護を選ぶ'), sub: o.step && o.step[1] > 1 ? `<b>${o.step[0]}</b> / ${o.step[1]}` : '', chips: N.chips(), veil: 'live',
       body: N.cards(choices.map((b) => NP.boonCard(b, P.buffs.get(b.id) || 0)))
         + N.held('持っている加護', boonCells())
-        + opsRow([r && N.btn({ id: 'bs-reroll', label: 'リロール', val: r.free > 0 ? `無料 ${r.free}` : `${N.coin()} ${U.fmt(r.cost)}`, key: K('reload'), off: !r.afford }), peekBtn()]),
+        + (r ? rollBtn(r) : '') + opsRow([peekBtn()]),
       foot: foot(n, true),
     });
   };

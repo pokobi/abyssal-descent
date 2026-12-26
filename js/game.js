@@ -1464,7 +1464,7 @@
         w.lightSources.push(light);
         // a pillar of light that can be seen from anywhere in the area while the altar is unfinished
         const beam = new THREE.Group(); beam.position.set(c.x, c.y, c.z);
-        const bm = (r0, r1, op) => new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, 36, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xffb050, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+        const bm = (r0, r1, op) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, 36, 24, 1, true), G.fx.shaftMat(0xffb050)); m.material.opacity = op; return m; };
         const b1 = bm(0.5, 1.6, 0.1), b2 = bm(0.18, 0.5, 0.22); b1.position.y = b2.position.y = 18; beam.add(b1); beam.add(b2); w.group.add(beam);
         O.altars.push({ x: c.x, y: c.y, z: c.z, p: 0, done: false, ring, fill, beam, light });
       }
@@ -2713,7 +2713,7 @@
     g.add(hull);
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.Tex.spr.soft, color: COL, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
     glow.scale.set(2.2, 2.2, 1); glow.position.y = 0.6; glow.renderOrder = 6; g.add(glow);
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.55, 9, 14, 1, true), new THREE.MeshBasicMaterial({ color: COL, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.55, 9, 20, 1, true), G.fx.shaftMat(COL));
     beam.position.y = 4.5; g.add(beam);
     const rings = [0.62, 0.82].map((r) => { const m = new THREE.Mesh(new THREE.RingGeometry(r, r + 0.07, 40), new THREE.MeshBasicMaterial({ color: COL, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.y = 0.02; g.add(m); return m; });
     const big = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.Tex.textTex('🎁 無料！', { color: '#9f9', size: 40 }), transparent: true, depthWrite: false, depthTest: false }));
@@ -3465,7 +3465,7 @@
         const g = new THREE.Group(); g.position.copy(it.pos).setY(it.pos.y - 0.5);
         const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.Tex.spr.soft, color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
         glow.scale.set(3.6, 2.4, 1); glow.position.y = 0.5; glow.renderOrder = 5; g.add(glow);
-        const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.35, 9, 12, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide, fog: false }));
+        const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.35, 9, 20, 1, true), G.fx.shaftMat(col, true));
         beam.position.y = 5.5; beam.renderOrder = 5; g.add(beam);
         w.group.add(g); it.hl = { g, glow, beam, k: 0 };
       }
@@ -3742,15 +3742,17 @@
   const drawHeld = (r) => G.weapons.render(r);
   function render() {
     if (G.NuPlace && G.NuPlace.held()) return; // (the end of a run on a PC: a still picture stands over all of it, nuiplace.js)
+    const soft = !!(G.Post && G.Post.softOk && G.InvUI && G.InvUI.soft()); // (the inventory of a PC is open: the frame small and blurred, the ground it lies on)
     if (G.Post && G.Post.active && !GM.camHook) {
       const held = GM.state !== 'title' && GM.state !== 'dead';
-      try { G.Post.frame(scene, camera, held ? drawHeld : null, GM.time, held && G.weapons.pipOn()); return; }
+      try { G.Post.frame(scene, camera, held ? drawHeld : null, GM.time, held && G.weapons.pipOn(), soft); return; }
       catch (e) { G.Post.active = false; G.Post.failed = true; renderer.setRenderTarget(null); console.warn('post: off', e); } // (a GPU that will not: the plain frame from here on)
     }
     renderer.clear();
-    if (GM.camHook) { GM.camHook(camera); renderer.render(scene, camera); return; } // (development: a camera placed by hand, to look at effects from any side)
+    if (GM.camHook) { GM.camHook(camera); renderer.render(scene, camera); if (soft) G.Post.softPlain(); return; } // (development: a camera placed by hand, to look at effects from any side)
     renderer.render(scene, camera);
     if (GM.state !== 'title' && GM.state !== 'dead') G.weapons.render(renderer);
+    if (soft) G.Post.softPlain();
   }
   G.LIGHT_K = LIGHT_K;
   // (a start that breaks off - no WebGL, a fault on the way: said on the loading screen, which would stand there for ever without a word)

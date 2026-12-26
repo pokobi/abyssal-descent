@@ -1028,6 +1028,17 @@
       return Math.abs(p - q) < 0.35 * Math.min(p, q) + 0.15 ? p + (q - p) * k : k < 0.5 ? p : q;
     } };
   };
+  // A shaft of light standing over a thing to be found (an open cylinder, the foot of it at its lower end): soft toward its sides, out of nothing at the
+  // foot and into nothing above. How bright: its opacity, as of any material. through: seen through what stands before it. One program for all
+  // of them (arena2.js's beacon the same)
+  FX.shaftMat = (hex, through) => {
+    const m = new THREE.ShaderMaterial({ name: 'light-shaft', transparent: true, depthTest: !through, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      uniforms: { col: { value: new THREE.Color(hex) }, k: { value: 0 } },
+      vertexShader: 'varying vec3 vN; varying vec3 vV; varying float vH; void main(){ vH = uv.y; vec4 p = modelViewMatrix * vec4(position, 1.); vN = normalize(normalMatrix * normal); vV = normalize(-p.xyz); gl_Position = projectionMatrix * p; }',
+      fragmentShader: 'uniform vec3 col; uniform float k; varying vec3 vN; varying vec3 vV; varying float vH; void main(){ float c = abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(col * k * c * c * c * smoothstep(0., 0.12, vH) * (1. - smoothstep(0.35, 1., vH)), 1.); }' });
+    Object.defineProperty(m, 'opacity', { get: () => m.uniforms.k.value, set: (v) => { m.uniforms.k.value = v; } });
+    return m;
+  };
   FX.wallsU = (W) => ({ uW: { value: W ? W.d : NO_WALL }, uWs: { value: new THREE.Vector2(W ? W.hf : 0, W ? W.m : 0) } });
   FX.WALLS_GL = `uniform float uW[${WALL_N}]; uniform vec2 uWs;
     bool behindWall(vec2 p) {

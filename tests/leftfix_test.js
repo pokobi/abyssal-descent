@@ -179,9 +179,10 @@ const WAYS = [
           const nm = (e) => (e.id || e.className || e.tagName) + ':' + (e.textContent || '').trim().slice(0, 12);
           const scr = (e) => { for (let q = e.parentElement; q && q.id !== 'app'; q = q.parentElement) { const o = getComputedStyle(q); if ((/auto|scroll/.test(o.overflowY) && q.scrollHeight > q.clientHeight + 1) || (/auto|scroll/.test(o.overflowX) && q.scrollWidth > q.clientWidth + 1)) return q; } return null; };
           for (const e of L) { const s = scr(e); if (s) e.scrollIntoView({ block: 'center', inline: 'center' }); const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+            const pg = e.closest('.sp-pg'), g = pg && pg.getBoundingClientRect(); if (g && (x < g.left || x > g.right || y < g.top || y > g.bottom)) continue; // (on another page of a phone's list: a flick away)
             if (r.left < -1 || r.right > W + 1 || r.top < -1 && !s || r.bottom > H + 1 && !s) { bad.push('off ' + nm(e) + ' ' + [r.left, r.top, r.right, r.bottom].map(Math.round)); continue; }
             if (e.disabled || getComputedStyle(e).pointerEvents === 'none') continue; const h = document.elementFromPoint(x, y); if (!h || !(h === e || e.contains(h) || h.contains(e) && !h.matches('button') || h.closest('label') && h.closest('label').contains(e))) bad.push('under ' + nm(e) + ' < ' + (h ? nm(h) : 'nothing')); }
-          for (const e of document.querySelectorAll('#screens .panel, #screens .title-wrap, #screens .codex, #screens .cls-wrap, #screens .nu-stage, #screens .nu-scr')) if (e.scrollWidth > e.clientWidth + 2) bad.push('wide ' + nm(e) + ' ' + e.scrollWidth + '>' + e.clientWidth);
+          for (const e of document.querySelectorAll('#screens .panel, #screens .title-wrap, #screens .codex, #screens .cls-wrap, #screens .nu-stage, #screens .nu-scr')) if ((!e.closest('.nu') || /auto|scroll/.test(getComputedStyle(e).overflowX)) && e.scrollWidth > e.clientWidth + 2) bad.push('wide ' + nm(e) + ' ' + e.scrollWidth + '>' + e.clientWidth);
           return { n: L.length, bad: [...new Set(bad)].slice(0, 12) }; }; 1`);
       await begin(p, 1); await p.eval('G.game.saveRun(G.game.area, G.game.stage); G.game.dev = { god: true, speed: 1 }; 1');
       const MENUS = [

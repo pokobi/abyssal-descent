@@ -11,8 +11,8 @@ const ROOT = path.resolve(__dirname, '..');
 const PORT = +process.env.COOP_PORT || 9988;
 const MOBILE = process.env.MOBILE !== '0';
 const CYCLES = +process.env.CYCLES || 20;
-// (a phone has the screens of its own: the class screen, the codex; its bag draws no weapon)
-const V = MOBILE ? { cls: '.cls-cv', gun: 'canvas.pv', tab: '.cx-tab[data-t="weapon"]', item: '.cx-item' } : { cls: '.nc-host canvas', gun: '#inv-ui canvas.bv-gun', tab: '.nx-tab[data-t="weapon"]', item: '#nx-grid .nx-it' };
+// (a phone has the same screens, set out for it: js/nuisp.js. Its bag draws the body and the guns too)
+const V = { cls: '.nc-host canvas', gun: '#inv-ui canvas.bv-gun', tab: '.nx-tab[data-t="weapon"]', item: '#nx-grid .nx-it' };
 // every WebGL context the page makes (before its scripts run), and every loss seen on a canvas
 const HOOK = `(function () {
   const L = (window.__glx = { list: [], lost: [] });
@@ -56,10 +56,10 @@ const HOOK = `(function () {
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1"); await p.frames(3);
     const before = await p.eval(rstate);
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.InvUI.open(null); 1");
-    if (!MOBILE) await p.until("(() => { const i = G.BodyView.info(); return i.key && i.pass >= i.of; })()", 20000).catch(() => {});
-    const card = await drawn(V.gun), body = MOBILE ? 0 : await drawn('#inv-ui .bv-fig');
-    if (!MOBILE) check(card > 500, `bag: a weapon's still is drawn (${card} pixels)`);
-    if (!MOBILE) check(body > 20000, `bag: the body is drawn (${body} pixels)`);
+    await p.until("(() => { const i = G.BodyView.info(); return i.key && i.pass >= i.of; })()", 20000).catch(() => {});
+    const card = await drawn(V.gun), body = await drawn('#inv-ui .bv-fig');
+    check(card > 500, `bag: a weapon's still is drawn (${card} pixels)`);
+    check(body > 20000, `bag: the body is drawn (${body} pixels)`);
     // (read between the game's frames: a view draws in a frame callback of its own, after the game's)
     const during = await p.eval(rstate);
     check(during === before, `bag: the game renderer's state is as it was after the body drew (${during === before ? 'same' : before + ' -> ' + during})`);

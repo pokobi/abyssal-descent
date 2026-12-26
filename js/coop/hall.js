@@ -336,7 +336,7 @@
     else {
       const m = members(), D = G.Run.look(K.diff), h0 = K.players.get(0);
       const placeOf = (rp, on, away) => (rp.id === K.id ? (on ? '昇降機' : '降下口') : rp.first === undefined ? '接続中…' : away ? (rp.inHall ? '降下口' : 'ラン中') : on ? '昇降機' : '降下口');
-      if (K.NuRoom) { // (the PC's own: js/coop/nuiroom.js)
+      if (K.NuRoom && !G.SP) { // (the PC's own: js/coop/nuiroom.js. Over the game a phone keeps its own)
         const L = K.lateInfo;
         h = K.NuRoom.hall({ host: h0 ? h0.name : '', of: K.MAX, diff: diffName(K.diff), col: D.col, n: m.filter(aboard).length, mine: K.role === 'host', late: L ? { a: L.a | 0, w: L.w } : null,
           who: m.map((rp) => { const me = rp.id === K.id, on = aboard(rp), away = !me && !K.samePlace(rp); return { name: rp.name, host: rp.id === 0, me, on, away, col: pcol(rp.id), cls: clsOf(me ? G.Classes.last() : rp.cls), at: placeOf(rp, on, away) }; }) });
@@ -412,7 +412,7 @@
   // ---------------- installed once the rest of js/coop is in (core.js start) ----------------
   K.installHall = function () {
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-    hallEl = document.createElement('div'); hallEl.id = 'coop-hall'; if (K.NuRoom) K.NuRoom.dress(hallEl); document.body.appendChild(hallEl);
+    hallEl = document.createElement('div'); hallEl.id = 'coop-hall'; if (K.NuRoom && !G.SP) K.NuRoom.dress(hallEl); document.body.appendChild(hallEl);
     const UI = K.UI;
     const r = shell(); r.classList.add('hall'); r.style.display = 'none';
     // what was said in the room's record goes to the chat lines

@@ -6,7 +6,7 @@
 //  b  the others: a transmutation, a relic for a relic, a skill for a skill (Esc keeps what is held), the posters (two of three), the list
 //  c  every boon there is, every 秘伝, every poster and skill on a card, none chosen and chosen, 1920x1080 and 1280x720: no word cut or over
 //     another, no card higher than its room
-//  d  a phone keeps its own screens
+//  d  a phone: the same parts set out for a hand (js/nuisp.js), a press lights a card and the button takes it; ?sp=0 keeps the older screens
 // Lines: "ok   what" / "FAIL what". Run alone, muted: node tests/nupick_test.js [parts, as ab]     (all of it: about three minutes)
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -35,7 +35,7 @@ const OVER = `(() => { const see = (q) => { const o = document.querySelector(q);
 (async () => {
   const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1000);
   const boot = async (o) => {
-    const p = await ch.page(`http://127.0.0.1:${PORT}/index.html?${o.phone ? 'mobile=1' : 'pc=1'}`);
+    const p = await ch.page(`http://127.0.0.1:${PORT}/index.html?${o.phone ? 'mobile=1' + (o.old ? '&sp=0' : '') : 'pc=1'}`);
     await p.send('Emulation.setDeviceMetricsOverride', { width: o.w || 1920, height: o.h || 1080, deviceScaleFactor: 1, mobile: false });
     await p.until("window.G && G.game && G.game.state === 'title'", 120000); await p.booted();
     await p.eval("G.save.data.settings.askTutorial = false; G.save.data.settings.volume = 0; G.save.data.settings.bgm = 0; G.sfx.setVolume && G.sfx.setVolume(0); G.game.startRun({ id: 'normal', lv: 0 }, 0); 1");
@@ -125,8 +125,17 @@ const OVER = `(() => { const see = (q) => { const o = document.querySelector(q);
     if (p) { const er = (p.errs || []).filter((e) => !/net::|favicon|404/.test(String(e))); check(!er.length, 'no errors on the page ' + j(er.slice(0, 3))); await p.close(); p = null; }
     if (/d/.test(PART)) {
       p = await boot({ phone: true, w: 844, h: 390 });
-      const r = JSON.parse(await p.eval("(() => { const GM = G.game; GM.state = 'buff'; G.ui.buffSelect(G.BUFFS.slice(0, 3), { onPick() {} }); const a = { old: document.querySelectorAll('#screens .bs-cards .card').length, go: !!document.querySelector('#screens .pick-go'), nu: document.querySelectorAll('.nu').length, on: G.NUI.on, css: !!document.querySelector('link[href*=\"nui\"]') }; G.ui.clearScreen(); GM.state = 'playing'; return JSON.stringify(a); })()"));
-      check(r.old === 3 && r.go && !r.nu && !r.on && !r.css, 'a phone: its own cards and button, none of the new parts ' + j(r));
+      const three = "GM.state = 'buff'; window.__got = null; G.ui.buffSelect(G.BUFFS.slice(0, 3), { onPick(b) { window.__got = b && b.id; } });";
+      // (measured when they have come in: they rise into their place, and a phone's sheets are read just before)
+      await p.eval("(() => { const GM = G.game; " + three + " return 1; })()"); await sleep(900);
+      const n = JSON.parse(await p.eval("(() => { const c = [...document.querySelectorAll('#screens .nu-card')], w = [...document.querySelectorAll('#screens .nu-card')].map((e) => e.getBoundingClientRect()); c[1].click(); const lit = c.map((e) => e.classList.contains('on')), before = window.__got; c[1].click(); const twice = window.__got; const go = document.querySelector('#screens .nu-pickgo'), off = !go || go.classList.contains('none'); if (go) go.click(); return JSON.stringify({ n: c.length, box: w.map((r) => [r.left, r.top, r.right, r.bottom].map(Math.round)), inW: w.every((r) => r.left >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1), lit, before, twice, off, got: window.__got, want: G.BUFFS[1].id, on: G.NUI.on, old: document.querySelectorAll('#screens .bs-cards').length }); })()"));
+      check(n.on && n.n === 3 && n.inW && !n.old, 'a phone: the three cards in the new parts, all on the screen ' + j(n));
+      check(n.lit[1] && !n.lit[0] && !n.lit[2] && !n.before && !n.twice && !n.off, 'a press lights a card, a second press on it takes nothing ' + j(n)); await sleep(700);
+      check(await p.eval('window.__got === G.BUFFS[1].id'), 'the button takes the card lit');
+      const er = (p.errs || []).filter((e) => !/net::|favicon|404/.test(String(e))); check(!er.length, 'no errors on the phone\'s page ' + j(er.slice(0, 3))); await p.close();
+      p = await boot({ phone: true, old: true, w: 844, h: 390 });
+      const r = JSON.parse(await p.eval("(() => { const GM = G.game; GM.state = 'buff'; G.ui.buffSelect(G.BUFFS.slice(0, 3), { onPick() {} }); const a = { old: document.querySelectorAll('#screens .bs-cards .card').length, go: !!document.querySelector('#screens .pick-go'), nu: document.querySelectorAll('#screens .nu').length, on: G.NUI.on }; G.ui.clearScreen(); GM.state = 'playing'; return JSON.stringify(a); })()"));
+      check(r.old === 3 && r.go && !r.nu && !r.on, '?sp=0: the older cards and button, none of the new parts ' + j(r));
     }
   } catch (e) { check(false, 'the test stopped: ' + (e && e.stack || e)); }
   if (p) await p.close().catch(() => 0);

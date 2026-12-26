@@ -2092,6 +2092,7 @@
       top0 = Math.max(top0, mTop + 8);
       if (vis(bb)) { setTop(bb, bTop / zz(bb)); mTop = Math.max(mTop, bTop + lcH.get(bb) * zz(bb)); }
     }
+    if (m) { const lb = document.getElementById('lbar'); if (lb && lb._foot < H * 0.4 && lb.classList.contains('on')) top0 = Math.max(top0, lb._foot + 6); } // (the hall's round buttons, where they are not moved down)
     const lc0 = top0;
     if (vis(bb)) top0 = Math.max(top0, bTop + lcH.get(bb) * zz(bb) + (m ? 10 : 20));
     if (!m && UI.clockTop) top0 = Math.max(top0, UI.clockTop());

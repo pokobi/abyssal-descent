@@ -661,7 +661,7 @@
   // Laid out on a stage of 1920 x 1080 design pixels in the middle of the window, one of them --u: at the left the body (js/bodyview.js) -
   // or, while something is pointed at, chosen or held, what it is - then the armour, the bag with its pockets and the weapons under it, the
   // skills. Looting, what is searched stands where the body does. Only the markup is another than a phone's: what is done with it is above.
-  const BC = G.BagCard, SV = BC.SV, isPC = () => !window.G_MOBILE;
+  const BC = G.BagCard, SV = BC.SV, isPC = () => !window.G_MOBILE || !!G.SP;
   const BV = () => (G.BodyView && G.BodyView.ok() ? G.BodyView : null);
   const LAMP = '<i class="ib-lamp"></i>';
   // how worn a thing is, 0 - 1, or null where it does not wear. A weapon's (in hand, or as a thing of a grid) is the wear of the weapons'
@@ -707,7 +707,7 @@
   // ---------------- the ground: the game behind, small and blurred ----------------
   // The game's own last pass draws it so while this says it is wanted (game.js render, post.js Post.frame soft), and its canvas stands right
   // under this screen then, over the HUD (bag.css): nothing is copied. (Also while the screen is drawn unseen behind the black, UIV.ghost: made ready)
-  UIV.soft = () => (shown || ghosting) && isPC();
+  UIV.soft = () => (shown || ghosting) && isPC() && !G.SP; // (a phone: a still ground, css/nui_sp.css)
   // a fine grain over it, made once
   function grain() {
     const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), d = g.createImageData(128, 128); let s = 7;
@@ -758,8 +758,8 @@
   // the number at a cell's foot: whole, else shortened, else (a valuable) without its coin; none where even that would be cut
   function footNum(cls, icon, n, room) {
     const fs = Math.max(11, 16 * SC), ic = icon ? 16 * Math.max(0.7, SC) : 0, w = (t) => t.length * 0.47 * fs, k = (v) => (v >= 1000 ? (v / 1000).toFixed(v >= 9950 ? 0 : 1).replace(/\.0$/, '') + 'k' : U.fmt(v));
-    for (const [t, i] of [[U.fmt(n), ic], [k(n), ic], [k(n), 0]]) if (w(t) + i + 7 <= room) return `<em class="${cls}">${i ? icon : ''}${t}</em>`;
-    return '';
+    for (const [t, i] of [[U.fmt(n), ic], [k(n), ic], [k(n), 0]]) if (w(t) + i + (G.SP ? 3 : 7) <= room) return `<em class="${cls}">${i ? icon : ''}${t}</em>`;
+    return G.SP && isPawn() ? `<em class="${cls}" style="letter-spacing:-.05em">${k(n)}</em>` : '';
   }
   // at the buyer's counter every number at a foot is what it would bring, a weapon's with what is fitted to it
   const coinI = () => `<i class="ib-coin">${BC.icon('🪙')}</i>`, sellW = (w) => Object.values(w.atts || {}).reduce((s, a) => s + (G.ATT_BY_ID[a] ? G.Pawn.attValue(a) : 0), w === P.melee ? G.Pawn.meleeValue(w) : G.Pawn.weaponValue(w));
@@ -994,7 +994,7 @@
     const i = +w.slice(4), sk = P.skills[i]; if (!sk || !PW.skillOk(i)) return null;
     const d = sk.def, k = keyTag('skill' + (i + 1)), augs = [...P.buffs.keys()].filter((id) => G.BUFF_BY_ID[id] && G.BUFF_BY_ID[id].skill === sk.id).length;
     return { t: `${d.ult ? 'アルティメット' : 'スキル'}を売却しますか？`, h: `<div class="ib-al"><div class="${BC.rar(d.rarity)}"><i class="ib-ap">${BC.icon(d.icon, 'l')}</i><b class="ib-rt">${U.esc(d.name)}</b><em>${coinI()}${U.fmt(PW.skillValue(sk))}</em></div></div>`
-      + ash(d.ult ? `初期のアルティメット（${U.esc(G.SKILL_BY_ID[G.Classes ? G.Classes.of(P.cls).ult : G.DEFAULT_ULT].name)}）に戻る` : `${k} のスキルが空きになる`) + (augs ? no(`専用の強化${augs}種は同じスキルを入手するまで効果なし`) : ''), go: [['売る', PW.skillValue(sk), () => { PW.sellSkill(i); return true; }]] };
+      + ash(d.ult ? `初期のアルティメット（${U.esc(G.SKILL_BY_ID[G.Classes ? G.Classes.of(P.cls).ult : G.DEFAULT_ULT].name)}）に戻る` : `${G.SP ? '' : k + ' の'}スキルが空きになる`) + (augs ? no(`専用の強化${augs}種は同じスキルを入手するまで効果なし`) : ''), go: [['売る', PW.skillValue(sk), () => { PW.sellSkill(i); return true; }]] };
   }
   let askT = 0;
   const NOT_SOLD = '初期のアルティメットは売れない';
@@ -1033,7 +1033,7 @@
   // hov: under the pointer now. It goes a moment after the pointer has left, so that going from one cell to the next does not blink
   let hov = null, hovT = 0;
   function look(where, uid) {
-    if (drag || sweep) return;
+    if (drag || sweep || G.SP) return;
     clearTimeout(hovT); hovT = 0; uid = String(uid);
     if ((hov && hov.where === where && hov.uid === uid) || (sel && sel.where.startsWith('ask'))) return; // (nothing comes in front of a question)
     hov = { where, uid }; drawLeft();
@@ -1111,6 +1111,7 @@
     for (const c of BOONS) { stp.className = 'iv-stp' + (c && TAB !== 'stat' ? ' ' + c : ''); if (TAB === 'stat' || stp.scrollHeight <= stp.clientHeight + 1) break; }
   }
   function drawLeft() {
+    if (G.SP) { G.SP.card(); return; }
     if (!scr || !isPC() || !scr._sec.card) return;
     const words = () => { const had = AC; if (!had) AC = attCtx(); try { return TAB === 'inv' ? pcLeft() : ''; } finally { if (!had) AC = null; } };
     const h = words(), el = scr._sec.card, ch = el._h !== h, b = BV();
@@ -1171,6 +1172,7 @@
   // ---------------- drawn ----------------
   function pcRender() {
     due = false; if (isPawn()) G.Pawn.trim();
+    if (G.SP) { G.SP.bag(); return; }
     const C = IV.openCont, loot = !!C, ly = (LY = pcLayout(loot, C)), b = BV();
     CS = ly.cs; PCS = ly.pcs; CCS = ly.ccs; SC = BC.u = ly.u;
     // (what was chosen is gone - sold, used, taken by another: the body comes back)
@@ -1668,7 +1670,7 @@
   // ---------------- drag & drop ----------------
   // a kit's press: not taken up at once as a cell of the bag is, so that a plain press (a click, a tap) still opens its
   // menu - moved with the press held past a few pixels (a finger: as far as the phone's long press allows, mobile.js), it is held
-  const PRESS_MOVE = 4, PRESS_MOVE_TOUCH = 10;
+  const PRESS_MOVE = G.SP ? 10 : 4, PRESS_MOVE_TOUCH = 10;
   let pend = null;
   function pressDrag(el, e, mk) {
     if (pend) pend();
@@ -2115,6 +2117,7 @@
     G.ui.put(menu, opts.map(([l], i) => `<div data-i="${i}">${l}</div>`).join(''));
     menu.style.left = e.clientX + 'px'; menu.style.top = e.clientY + 'px';
     root.appendChild(menu);
+    if (G.SP) G.SP.menu(menu, e);
     { const r = menu.getBoundingClientRect(); if (r.bottom > innerHeight - 4) menu.style.top = Math.max(4, e.clientY - r.height) + 'px'; if (r.right > innerWidth - 4) menu.style.left = Math.max(4, innerWidth - r.width - 4) + 'px'; } // (kept on screen)
     menu.querySelectorAll('[data-i]').forEach((n) => n.onclick = () => { const o = opts[+n.dataset.i]; const keep = due; due = false; closeMenu(); o[1](); if (keep && shown) render(); });
   }
@@ -2168,4 +2171,8 @@
   }
   function placeTip(e) { if (!tip) return; const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.max(4, Math.min(innerWidth - w - 8, e.clientX + 16)) + 'px'; tip.style.top = Math.max(4, Math.min(innerHeight - h - 8, e.clientY + 12)) + 'px'; }
   function hideTip() { if (tip) tip.style.display = 'none'; }
+  // (a phone in the PC's looks sets the same parts out itself: js/nuisp.js)
+  if (G.SP) G.SP.kit({ pcKinds, pcSum, askOf, sellNum, sellW, BC, SV, BV, LAMP, TABS, KINDS, SLOT_ORDER, patch, setAttr, makeScreen, contFrame, wireAll, wireBar, wireNp, markSel, lamps, choose, selItem, slotW, noDrop, keyTag, isChest, wearOf, brokenOf, pcDur, elIcon, pcGrid, pcKit, pcSkills, pcSocket, pcMerc, pcLeft, pcWear, matTag, contRar, insets: inset, screens,
+    get P() { return P; }, get GM() { return GM; }, get root() { return root; }, get top() { return top; }, get stp() { return stp; }, get foot() { return foot; }, get who() { return whoEl; }, get drag() { return drag; }, get tab() { return TAB; }, get kf() { return KF; }, get bg() { return bgRender; }, get ghosting() { return ghosting && !shown; },
+    get sel() { return sel; }, set sel(v) { sel = v; }, get scr() { return scr; }, set scr(v) { scr = v; }, cells(a, b, c, u, as) { CS = a; PCS = b; CCS = c; SC = BC.u = u; LY = { u, as }; }, marks(on) { AC = on ? attCtx() : null; if (on) recNow = pcRecs(); } });
 })();

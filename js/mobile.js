@@ -893,8 +893,8 @@
     mi.onchange = () => { S.mMenu = +mi.value; G.save.write(); root.style.setProperty('--mz', menuZoom().toFixed(3)); };
     page.querySelector('#m-vib').onchange = (e) => { S.mNoVib = e.target.checked ? undefined : 1; G.save.write(); };
   };
-  // the controls screen: the phone's own (guide.js), each with what the finger does
-  G.ui.help = (back) => G.Guide.controls(back);
+  // the controls: the phone's own sheet (guide.js); with the new screens a page of the settings, as on a PC (js/nuisys.js, js/nuisp2.js)
+  if (!G.SP) G.ui.help = (back) => G.Guide.controls(back);
   // ---- iPhone / iPad: the browser's bars cannot be hidden from the page; an app added to the home screen has none. Until the game is opened
   // that way, a full-screen card says how, every time the page is opened ("このまま遊ぶ" hides it for this time only). In an app's own browser
   // (LINE, X, ...) nothing can be added to the home screen: the card says to open the page in Safari instead. Never on Android or a computer.

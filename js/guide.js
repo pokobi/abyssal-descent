@@ -85,7 +85,7 @@
   let mine = null;
   function say(o) { mine = { id: o.id, t: 0, sec: o.sec || (o.keys && o.keys.length ? CFG.max : CFG.say) }; T.show(o); }
   const mineUp = () => !!(mine && T.now() === mine.id);
-  function mineTick(dt) { if (!mine) return; if (T.now() !== mine.id) { mine = null; return; } mine.t += dt; if (mine.t > mine.sec) { T.hide(mine.id); mine = null; } }
+  function mineTick(dt) { if (!mine) return; if (T.now() !== mine.id) { mine = null; return; } if (!T.waits()) mine.t += dt; if (mine.t > mine.sec) { T.hide(mine.id); mine = null; } }
   const unsay = () => { if (mine) { T.hide(mine.id); mine = null; } };
 
   // ---------------- the hall's two goals ----------------
@@ -173,13 +173,13 @@
   // ---------------- the class screen, gone through once ----------------
   // Its parts are lit one after another, and all the while the seven classes pass by: the figure, the arms and the skills change before
   // your eyes. Then the class it was on is back, and it is yours to look through and take. (q: the PC's page, or a phone's own)
-  const q = (a, b) => { const s = $('screens'); return [...s.querySelectorAll(pc(a, b))]; };
+  const q = (a, b) => { const s = $('screens'); return [...s.querySelectorAll(G.SP ? a : pc(a, b))]; }; // (G.SP: a phone with the PC's page set out for a hand)
   // (at the figure's feet: nothing is written there. A phone's pane is narrow: no wider than it)
   const feet = () => { const m = q('.nc-model', '.cls-model')[0], r = m && m.getBoundingClientRect(); return r && r.width ? { x: (r.left + r.right) / 2, b: r.top + r.height * pc(0.89, 0.97), w: pc(r.width * 0.5, r.width - 8) } : null; };
   const TOUR = [
-    { id: 'c_all', title: 'クラス', text: '姿も武器もスキルも違う', el: () => q('.nc-list', '.cls-list'), spot: () => feet() },
+    { id: 'c_all', title: 'クラス', text: '姿も武器もスキルも違う', el: () => q(G.SP ? '.nc-list, .nc-list small' : '.nc-list', '.cls-list'), spot: () => feet() },
     { id: 'c_arms', title: '最初の武器', text: '銃と近接武器を1つずつ持つ', side: 'l', el: () => q('.nc-arms', '.cls-kit') },
-    { id: 'c_sks', title: 'スキル', text: '一番下はそのクラスだけの効果', side: 'l', el: () => q('.nc-sks', '.cls-merit, .cls-skill') },
+    { id: 'c_sks', title: 'スキル', get text() { return G.SP ? '「固有」はそのクラスだけの効果' : '一番下はそのクラスだけの効果'; }, side: 'l', el: () => q(G.SP ? '.nc-detail .sp-pg' : '.nc-sks', '.cls-merit, .cls-skill') },
   ];
   GD.TOUR = TOUR;
   let tour = null;
@@ -198,7 +198,7 @@
   const tourPick = (id) => { const r = rows().find((x) => idOf(x) === id); if (r && !r.classList.contains('on')) r.click(); };
   function tourTry() {
     T.show({ id: 'c_try', on: 'screen', keys: pc(['W', 'S'], []), text: pc('見比べる', 'タップで見比べる'), spot: pc(null, feet), idle: 6, el: () => q('.nc-list', '.cls-list'), done: () => !!tour && Object.keys(tour.seen).length > 2,
-      then: () => { if (tour) T.show({ id: 'c_go', on: 'screen', keys: pc(['mouse:l'], []), text: pc('決定で変更', '右上で変更'), spot: pc(null, feet), idle: 6, el: () => [$('cls-go')] }); } });
+      then: () => { if (tour) T.show({ id: 'c_go', on: 'screen', keys: pc(['mouse:l'], []), text: G.SP ? '決定で変更' : pc('決定で変更', '右上で変更'), spot: pc(null, feet), idle: 6, el: () => [$('cls-go')] }); } });
   }
   function tourTick() {
     if (!tour) return; const t = tour; t.raf = 0;
@@ -300,7 +300,7 @@
       if (g.seen[it.id] || (up && !it.now) || up === it.id || (!it.now && named())) continue;
       let hit = false; try { hit = it.when(); } catch (e) { hit = false; }
       if (!hit) continue;
-      const o = Object.assign({ id: it.id }, it.show()); g.seen[it.id] = 1; write();
+      const o = Object.assign({ id: it.id, over: !!it.now }, it.show()); g.seen[it.id] = 1; write();
       if (it.stop) { unsay(); T.stop(o); } else say(o);
       return;
     }
@@ -511,7 +511,7 @@
       { id: 'flask', t: '薬瓶を飲む', k: ['flask'], n: '守護者を倒すと補充' }, { id: 'rest', t: '薬瓶・救急キット・酒の一覧', k: ['flask'], hold: true }, { id: 'flask', t: '消耗品', k: ['item1'] }, { id: 'rest', t: '消耗品の一覧', k: ['item1'], hold: true }],
       lines: () => [`救急キットの所持は${G.Medkit ? G.Medkit.MAX : 3}個まで`, pc(`救急キット：インベントリで ${k('外へドラッグ')}・${k('右クリック長押し')} 足元に1個落とす。誰でも拾える`, '救急キット：インベントリで外へドラッグ・長押し→「1個落とす」 足元に1個落とす。誰でも拾える'), '自分の爆発でも吹き飛ばされる'] },
     { name: '探索と合図', rows: () => [{ id: 'use', t: '開ける・拾う', k: ['interact'], n: pc('もう一度押すと全部取る', '対象をタップ') }, { id: 'rest', t: 'インベントリ', k: ['status'] }, ...(phone() ? [{ id: 'ping', t: 'ピン', k: [], n: '景色を2回タップ' }] : [{ id: 'ping', t: 'ピン', k: ['ping'], n: '見ている場所に' }, { id: 'inspect', t: '武器を眺める', k: ['inspect'] }, { id: 'rest', t: 'チャット', k: ['Enter'] }, { id: 'rest', t: 'カーソルを出す', k: ['Alt'], hold: true }]), { id: 'rest', t: 'ポーズ', k: pc(['Esc', '/', 'I'], ['pause']) }], lines: () => [] },
-    { name: 'インベントリ', lines: () => [`${K('status')} インベントリを開く・閉じる`, pc(`ドラッグで移動　${k('R')} 回転　${k('右クリック')} メニュー　${k('ダブルクリック')} 使用・装備`, 'ドラッグで移動　長押しでメニュー　ダブルタップで使用・装備'), '枠の外へドラッグで捨てる　⇅ 整理で並べ替える', 'ドロップは自動で入手。あふれた分は門の箱へ', 'アタッチメントは銃の枠へドラッグして装着', '開いている間も時間は進む', '防具は同じ素材を2部位・4部位そろえるとセット効果'] },
+    { name: 'インベントリ', lines: () => [`${K('status')} インベントリを開く・閉じる`, pc(`ドラッグで移動　${k('R')} 回転　${k('右クリック')} メニュー　${k('ダブルクリック')} 使用・装備`, 'ドラッグで移動　長押しでメニュー　ダブルタップで使用・装備　ドラッグ中に2本目の指でタップすると回転'), '枠の外へドラッグで捨てる　⇅ 整理で並べ替える', 'ドロップは自動で入手。あふれた分は門の箱へ', 'アタッチメントは銃の枠へドラッグして装着', '開いている間も時間は進む', '防具は同じ素材を2部位・4部位そろえるとセット効果'] },
     { name: '武器の耐久', lines: () => ['武器の名前の下の線が残りの耐久　数値はインベントリに表示', '敵を倒すと減る　強敵と守護者は大きく減る', '0%で破損して威力-50%', 'ショップの修理台で修理・レアリティを1段上げる', 'リペアキット・ガンオイル・祈りの祠でも回復'] },
     { name: '属性', lines: () => ['炎・水・氷・雷は当たった敵に8秒残る', '残った属性に別の属性を当てると反応が起きて両方消える', '風と地は残らない', '風は残った属性を周りへ広げる', '地は残った属性を結晶にする', '種類と効き目は図鑑の「属性反応」'] },
     { name: 'エリアの流れ', lines: () => ['昇降機の間では敵に見つからず攻撃もできない', '出口の帳を抜けると戻れない', `${pc('左上', '上')}の目標を達成すると加護を1つ選択して奥の門が開く`, '門の上の札が行き先。くぐると戻れない', '守護者は形態が変わる間ダメージ無効　HPは形態の境目で止まる', '加護はラン中ずっと続く強化', '数エリアごとに守護者。その手前は必ずショップ', 'ハード以上は時間をかけると敵が激化する', '倒れると魂の灯火を1つ使ってエリアの入口から再開', `進行は自動保存。${pc(k('Esc'), C.btn('pause'))} から中断できる`] },

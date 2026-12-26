@@ -3,7 +3,7 @@
 // nu-). G.NUI.on: is this the PC - a phone keeps its own screens, and none of the rest is there. Use: each function gives a string for
 // UI.screen / UI.put (ui.js), so a screen drawn again keeps its nodes. A screen: UI.screen(N.page({...}), 'nu-scr live' or 'nu-scr dim').
 (function () {
-  const N = (G.NUI = { on: !window.G_MOBILE });
+  const N = (G.NUI = { on: !window.G_MOBILE || !!G.SP }); // (G.SP: a phone with these screens, js/nuisp.js)
   if (!N.on) return;
   const U = G.U, esc = (s) => U.esc(String(s == null ? '' : s)), BC = () => G.BagCard;
   const attr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');

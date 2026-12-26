@@ -257,19 +257,22 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
     // ---- a room's counter (the bank, the casino, the mercenaries...): a purchase asks the same dialog again (game.js modal, _keepModal)
     await run({ name: 'a room counter asked again', open: "play(); window.__bn = 0; window.__bk = () => G.game.modal('🏦 深淵銀行', '預金 ' + __bn, [{ icon: '📥', label: '預ける ' + __bn, onPick: () => { __bn++; G.game._keepModal = true; setTimeout(__bk, 0); } }, { icon: '↩', label: '去る', onPick: () => {} }]); __bk(); document.querySelector('.choice').click(); 1", press: '.choice', look: T('.choice b'), after: 300 });
 
-    // ---- a phone: the same screens, drawn smaller (#screens zoomed), pressed where they are drawn
+    // ---- a phone: the same screens set out for a hand (js/nuisp.js), pressed where they are drawn
     await p.close?.();
     tag = 'm_';
     await boot(true);
-    await run({ name: 'phone: a choice asked again', open: "play(); G.game.state = 'modal'; window.__ch = (n) => G.ui.choice('テスト', '回 ' + n, [{ icon: '1', label: '押す ' + n, onPick: () => __ch(n + 1) }, { icon: '2', label: '別', onPick: () => {} }], () => {}); __ch(0); 1", press: '.choice', look: T('.choice b') });
-    await run({ name: 'phone: pawn counter tab', open: "play(); G.Pawn.tab = 'all'; G.Pawn.open(); 1", press: '.pw-tab', pick: "!e.classList.contains('on') && !e.classList.contains('none')", look: T('.pw-tab.on'), top0: true });
-    await run({ name: 'phone: codex item', open: "play(); G.game.state = 'paused'; G.codex.open(() => G.ui.pause()); 1", press: '.cx-item', pick: "!e.classList.contains('sel')", look: T('#cx-detail .cd-name') });
+    await run({ name: 'phone: a choice asked again', open: "play(); G.game.state = 'modal'; window.__ch = (n) => G.ui.choice('テスト', '回 ' + n, [{ icon: '1', label: '押す ' + n, onPick: () => __ch(n + 1) }, { icon: '2', label: '別', onPick: () => {} }], () => {}); __ch(0); document.querySelector('.choice').click(); 1", press: '#screens [data-act="take"]', look: T('.choice b') });
+    await run({ name: 'phone: codex item', open: "play(); G.game.state = 'paused'; G.codex.open(() => G.ui.pause()); 1", press: '.nx-it', pick: "!e.classList.contains('on')", look: T('#nx-detail .nx-name') });
+    await run({ name: 'phone: codex page', open: '', press: '.nx-pg', pick: '!e.disabled', look: T('.nx-pn'), scroll: 'none' });
+    await run({ name: 'phone: workshop, another piece', open: "play(); for (const d of G.ARMOR.filter((x) => x.rarity === 'rare' && !x.mythic).slice(0, 2)) G.Inv.give(G.player, 'armor', d.id, 1); G.game.run.coins = 99999; G.Forge.open('ench'); 1", press: '.ns-tile', pick: "!e.classList.contains('on')", look: T('.ns-card .nt-nm') });
+    await run({ name: 'phone: workshop re-roll', open: "document.querySelector('#screens [data-slot=\"0\"]').click(); 1", press: '#fg-roll', look: "document.querySelectorAll('[data-cand]').length", gone: true });
+    await run({ name: 'phone: boon chosen', open: "play(); G.game.offerBuffs(false); 1", press: '.nu-card', pick: "!e.classList.contains('on')", look: "[...document.querySelectorAll('.nu-card')].findIndex((e) => e.classList.contains('on'))" });
     await run({ name: 'phone: bag, a weapon chosen', open: BAG, root: '#inv-ui .iv-screen', press: '#inv-ui .iv-wbox[data-wslot], #inv-ui .iv-wbox[data-melee]', pick: "!e.classList.contains('iv-sel') && !e.classList.contains('empty')", look: T('#inv-ui .ivc-nm'), after: 400 });
     await run({ name: 'phone: bag, a thing chosen', open: '', root: '#inv-ui .iv-screen', press: '#inv-ui .iv-grid[data-grid="bag"] .iv-it', pick: "!e.classList.contains('iv-sel')", look: T('#inv-ui .ivc-nm'), scroll: 'none', after: 500 });
     await p.eval('G.InvUI.close(); play(); 1');
-    await run({ name: 'phone: key settings slot', open: "play(); G.game.state = 'paused'; G.ui.keyConfig(() => G.ui.pause()); 1", press: '.kc-btn', look: T('.kc-btn.wait') });
+    await run({ name: 'phone: settings tab', open: "play(); G.game.state = 'paused'; G.ui.settings(() => G.ui.pause()); 1", press: '.nz-m', pick: "!e.classList.contains('on')", look: T('.nz-m.on') });
     // the layout editor: the hall's row of menus as one frame (lobby_bar.js G.mGroups), picked: the editor stays as it is, its name shown
-    await run({ name: 'phone: layout editor, the hall menu picked', open: "play(); G.game.state = 'paused'; G.ui.settings(() => G.ui.pause()); document.getElementById('m-layout').click(); 1", root: '#m-edit', press: '.me-b.grp', look: "document.getElementById('me-name').textContent", scroll: 'none' });
+    await run({ name: 'phone: layout editor, the hall menu picked', open: "play(); G.game.state = 'paused'; G.ui.settings(() => G.ui.pause()); document.querySelector('[data-sp=\"mlay\"]').click(); 1", root: '#m-edit', press: '.me-b.grp', look: "document.getElementById('me-name').textContent", scroll: 'none' });
     await p.eval("document.getElementById('me-done') && document.getElementById('me-done').click(); 1");
   } catch (e) { console.error(e); fails.push(String(e.message || e)); }
   finally { ch.close(); srv.close(); }

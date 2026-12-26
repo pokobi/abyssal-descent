@@ -295,7 +295,7 @@
   function place() {
     const els = bar.querySelectorAll('.lb-i'), n = els.length; if (!n) return;
     const r = lay(n), key = JSON.stringify(r);
-    if (key === placed) return; placed = key;
+    if (key === placed) return; placed = key; bar._foot = Math.max(...r.cells.map((c) => c[1])) + r.h; // (what comes in the middle of the screen stands under them: UI.layoutCenter)
     const st2 = bar.style;
     st2.setProperty('--lbs', r.s + 'px'); st2.setProperty('--lbc', r.cw + 'px'); st2.setProperty('--lbf', r.fz + 'px');
     els.forEach((el, i) => { el.style.left = r.cells[i][0] + 'px'; el.style.top = r.cells[i][1] + 'px'; });

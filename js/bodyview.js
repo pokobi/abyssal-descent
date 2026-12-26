@@ -27,7 +27,7 @@
     }
     return lost || R.getContext().isContextLost() ? null : R;
   }
-  BV.ok = () => { try { return !window.G_MOBILE && fails < 3 && !!live() && !!(G.avatar && G.avatar.buildFigure && G.weapons && G.weapons.mats && G.renderer.capabilities.isWebGL2); } catch (e) { return false; } };
+  BV.ok = () => { try { return (!window.G_MOBILE || !!G.SP) && fails < 3 && !!live() && !!(G.avatar && G.avatar.buildFigure && G.weapons && G.weapons.mats && G.renderer.capabilities.isWebGL2); } catch (e) { return false; } };
 
   // ---- what is worn and held ----
   // (a part of the class's own kit, '~k', looks as the one it is made after: data_weapons.js)

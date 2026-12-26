@@ -8,7 +8,7 @@
   const Z = (G.NuRack = {});
   const esc = N.esc, UI = G.ui, ui = Q.ui, L = G.Lobby, C = () => G.Classes, P = () => G.player, sfx = (k) => G.sfx.ui(k), $ = (q) => scr.querySelector(q);
   let scr = null, gen = 0, page = 0, items = [], over = null, d = null, kit = null;
-  const PER = { gun: 16, tile: 24 };
+  const PER = Z.PER = { gun: 16, tile: 24 };
   // (the keys as the HUD's small tiles name them: a mouse's side button M4)
   const TG = (a) => G.input.tagName(a), WK = (n) => TG('w' + n);
 

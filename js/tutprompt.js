@@ -8,6 +8,7 @@
 //     world: a point (a Vector3, { p, r }, or a function that gives one)   idle: seconds until it helps (the keys beat, the thing glows)
 //     more: a short line that comes after about twice that   on: 'screen' - shown over a screen (the bag, a choice), not in play alone
 //     spot: { x, b, w } (or a function) - the words stand there, their middle at x and their foot at b, no wider than w
+//     over: does not wait for the card of a thing gained (a phone's stands in the same place)
 //     lone: the tag of the thing looked at waits meanwhile (what it says is what is said here)
 //     done(): true once it has been done   then(): called after it has gone that way
 //     gest: what the finger does, on a phone: tap, hold, up / down / left / right (flicked that way; with hold, kept there), stick (pushed
@@ -131,6 +132,9 @@
   // ---------------- each frame while something is up ----------------
   const screenUp = () => { const s = document.getElementById('screens'); return !!(s && s.childElementCount) || !!(G.InvUI && G.InvUI.isOpen && G.InvUI.isOpen()); };
   const inPlay = () => { const g = GM(), p = P(); return !!(g && p && g.run && !g.transitioning && !g._warming && !p.dead); };
+  // (a phone: the card of what was just gained stands where the words do - they wait for it)
+  const carded = () => { if (!phone()) return false; const h = document.getElementById('gain-host'); return !!(h && h.firstChild); };
+  T.waits = () => !!cur && !cur.o.over && cur.o.on !== 'screen' && carded(); // (over a screen the card is out of sight: nothing to wait for)
   let readAt = 0;
   function frame(now) {
     raf = 0; const dt = Math.min(0.1, (now - last) / 1000); last = now;
@@ -140,13 +144,13 @@
         const o = cur.o;
         if (cur.out) { if (now - cur.out > (cur.good ? CFG.out + (next ? CFG.gap : 0) : CFG.off)) gone(); }
         else {
-          const g = GM(), see = inPlay() && !stopped && (o.on === 'screen' ? g.state !== 'title' : g.state === 'playing' && !screenUp());
+          const g = GM(), see = inPlay() && !stopped && !T.waits() && (o.on === 'screen' ? g.state !== 'title' : g.state === 'playing' && !screenUp());
           cls(E.b, 'on', see);
           if (inPlay() && o.done && val(o.done)) leave(true);
           else if (see) {
             cur.t += dt; const idle = o.idle || CFG.idle, h = cur.t < idle ? 0 : cur.t < idle * CFG.more ? 1 : 2;
             if (h !== cur.help) { cur.help = h; cls(E.b, 'beat', h > 0); draw(); }
-            press(dt); aim(val(o.world), h); if (now - readAt > CFG.read) { readAt = now; if (o.spot) place(); lampOn(o.el, h); if (phone()) touch(o); }
+            press(dt); aim(val(o.world), h); if (now - readAt > CFG.read) { readAt = now; if (o.spot || inHall()) place(); lampOn(o.el, h); if (phone()) touch(o); }
           } else { aim(null); lampOn(null); touch(null); }
         }
       }
@@ -162,9 +166,17 @@
     cur.held = any ? cur.held + dt : Math.max(0, cur.held - dt * 4);
     sty(E.u, 'transform', `scaleX(${Math.min(1, cur.held / (typeof o.hold === 'number' ? o.hold : CFG.holdS)).toFixed(3)})`);
   }
+  const inHall = () => phone() && document.body.classList.contains('in-lobby');
+  // a phone's hall: the round buttons (lobby_bar.js) at the height of the words - they stand left of those. The middle they go to, 0: as they are
+  function byBar() {
+    const lb = document.getElementById('lbar'); if (!lb || !lb.classList.contains('on')) return 0;
+    const t = E.b.offsetTop, b = t + E.b.offsetHeight, w = E.b.offsetWidth / 2, pad = 28 * unit(); let l = Infinity;
+    for (const c of lb.querySelectorAll('.lb-i')) { const r = c.getBoundingClientRect(); if (r.width && r.top < b && r.bottom > t + 4) l = Math.min(l, r.left); }
+    return innerWidth * 0.44 + w - pad > l - 6 ? Math.max(w - pad + 8, l - 6 - w + pad) : 0;
+  }
   // the place is the style's (css/nui_prompt.css), unless said
   function place() {
-    const s = val(cur.o.spot); cls(E.b, 'sp', !!s); sty(E.b, 'left', s ? s.x.toFixed(0) + 'px' : ''); sty(E.b, 'width', s ? s.w.toFixed(0) + 'px' : ''); sty(E.b, 'top', s ? (s.b - E.b.offsetHeight).toFixed(0) + 'px' : '');
+    const s = val(cur.o.spot), x = s ? s.x : inHall() ? byBar() : 0; cls(E.b, 'sp', !!s); sty(E.b, 'left', x ? x.toFixed(0) + 'px' : ''); sty(E.b, 'width', s ? s.w.toFixed(0) + 'px' : ''); sty(E.b, 'top', s ? (s.b - E.b.offsetHeight).toFixed(0) + 'px' : '');
   }
 
   // ---------------- the thing in the world: a ring round it, an arrow at the edge when it is out of view ----------------
@@ -330,7 +342,7 @@
   }
   function noteTick(now, dt) {
     if (!note) { if (notes.length) nextNote(); return; }
-    const g = GM(), see = inPlay() && g.state === 'playing' && !screenUp() && !stopped && !cur;
+    const g = GM(), see = inPlay() && g.state === 'playing' && !screenUp() && !stopped && !cur && !carded();
     cls(E.nt, 'on', see);
     if (!GM() || !GM().run) { note = null; notes.length = 0; cls(E.nt, 'on', false); return; }
     if (see) { note.t += dt; if (!note.rung) { note.rung = 1; sfx('click'); } }

@@ -85,15 +85,16 @@ const PORT = +process.env.COOP_PORT || 9981;
     await p.send('Emulation.clearDeviceMetricsOverride'); await sleep(400); await p.eval('window.__mobile.layout(); 1'); await sleep(300);
     // the controls screen names the phone's controls; the settings hold the phone's options and none of the keyboard's
     await p.eval('G.game.state = "modal"; G.ui.help(() => {}); 1'); await sleep(200);
-    const helpTxt = await p.eval('(document.querySelector("#screens :is(.gd-ops, .keys)") || {}).textContent || ""');
+    // (its subjects are read one after another: js/nuisys.js, js/nuisp2.js)
+    const helpTxt = await p.eval('(() => { const n = document.querySelectorAll("#screens .nz-tp").length, t = []; for (let i = 0; i < n; i++) { document.querySelectorAll("#screens .nz-tp")[i].click(); t.push(document.querySelector("#nz-lines").textContent); } return t.join(" "); })()');
     check(helpTxt.includes('右側をドラッグ') && !/クリック|マウス|Ctrl|Shift|Esc/.test(helpTxt), 'the controls screen lists the touch controls');
     await p.eval('G.ui.settings(() => {}); 1'); await sleep(200);
     check(await p.eval('!document.getElementById("s-keys") && !!document.getElementById("m-menu") && !!document.getElementById("m-vib")'), 'the settings offer the touch options, not the key binding');
-    const mz0 = await p.eval('getComputedStyle(document.documentElement).getPropertyValue("--mz")');
-    await p.eval('(() => { const m = document.getElementById("m-menu"); m.value = 1.2; m.onchange(); })(); 1');
-    const mz1 = await p.eval('getComputedStyle(document.documentElement).getPropertyValue("--mz")');
+    const mz0 = await p.eval('getComputedStyle(document.documentElement).getPropertyValue("--tx") || "1"');
+    await p.eval('window.__mz = (v) => { const m = document.getElementById("m-menu"); m.value = v; for (const t of ["input", "change"]) m.dispatchEvent(new Event(t, { bubbles: true })); }; __mz(1.2); 1');
+    const mz1 = await p.eval('getComputedStyle(document.documentElement).getPropertyValue("--tx")');
     check(+mz1 > +mz0, `the menus can be made bigger (${mz0} -> ${mz1})`);
-    await p.eval('(() => { const m = document.getElementById("m-menu"); m.value = 1; m.onchange(); })(); G.ui.clearScreen(); G.game.state = "playing"; 1'); await sleep(200);
+    await p.eval('__mz(1); G.ui.clearScreen(); G.game.state = "playing"; 1'); await sleep(200);
     // the bag: a second finger's tap turns the item being carried (the R key), and it is the first finger that drops it
     // (a stock or a barrel: two cells by one, so that a turn shows)
     await p.eval('(() => { const a = G.ATTACHMENTS.find((d) => d.slot === "barrel" || d.slot === "stock"); if (a) G.Inv.stow(G.player, G.Inv.make("att", a.id, 1)); })(); G.game.state = "inv"; G.InvUI.open(null); 1'); await sleep(400);
@@ -134,9 +135,9 @@ const PORT = +process.env.COOP_PORT || 9981;
       check(shut === 4, `a finger's tap on the bag's close button closes it (${shut} of 4: at once, after a wait, after a tab)`);
       await openInv();
       const xb = await p.eval(`(() => { const x = document.getElementById('iv-x'), r = x.getBoundingClientRect(), on = (a, b) => document.elementFromPoint(a, b) === x;
-        return JSON.stringify({ w: Math.round(r.width), mid: on(r.left + r.width / 2, r.top + r.height / 2), left: on(r.left - 6, r.top + r.height / 2), below: on(r.left + r.width / 2, r.bottom + 12) }); })()`);
+        return JSON.stringify({ w: Math.round(r.width), mid: on(r.left + r.width / 2, r.top + r.height / 2), left: on(r.left - 6, r.top + r.height / 2), above: on(r.left + r.width / 2, Math.max(1, r.top - 3)), right: on(Math.min(innerWidth - 1, r.right + 8), r.top + r.height / 2) }); })()`);
       const xo = JSON.parse(xb);
-      check(xo.w >= 44 && xo.mid && xo.left && xo.below, 'the close button is at least 44 px wide, nothing lies on it, and it takes a press a little round it ' + xb);
+      check(xo.w >= 44 && xo.mid && xo.left && xo.above && xo.right, 'the close button is at least 44 px wide, nothing lies on it, and it takes a press a little round it ' + xb);
       // (a thing to carry: a valuable put in the bag)
       await p.eval('G.InvUI.close(); G.Inv.stow(G.player, G.Inv.make("valuable", G.VALUABLES.find((v) => !v.shape).id, 1)); 1'); await openInv();
       const it = await at('#inv-ui .iv-bagwrap .iv-it');

@@ -306,7 +306,7 @@
   }
   function wireBulk(s, bulk) { const b = s.querySelector('#pw-bulk-btn'); if (b && bulk) b.onclick = bulk.act; }
   PW.open = function () {
-    if (!window.G_MOBILE) return PW.openTable();
+    if (!window.G_MOBILE || G.SP) return PW.openTable();
     const all = rows();
     const list = all.filter((r) => PW.tab === 'all' || r.cat === PW.tab);
     const bulk = getBulk(PW.tab);

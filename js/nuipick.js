@@ -142,7 +142,7 @@
     });
   };
   NP.results = function (options, o) {
-    const UI = G.ui, s = UI.screen(NP.resultPage(options, o), 'nu-scr dim'); up(s); G.NuTag.fill(s);
+    const UI = G.ui, s = UI.screen(NP.resultPage(options, o), 'nu-scr dim'); up(s); (G.NuTag || G.SP.NT).fill(s);
     const pk = N.picks(s, { take: ([i]) => {
       G.sfx.ui(tierOf(options[i].rar) >= 3 ? 'rare' : 'select');
       setTimeout(() => { options[i].onPick(); if (o.onPick) o.onPick(options[i]); }, 420);

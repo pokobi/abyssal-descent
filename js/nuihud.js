@@ -6,7 +6,7 @@
 // draws what the look has of its own (the way's line, a reload's bar, the compass, the marks of how often a skill can be used), and takes
 // the place of the UI functions whose markup is another. Written each frame: only what has changed.
 (function () {
-  const N = G.NUI, UI = G.ui; if (!N || !N.on || !UI) return;
+  const N = G.NUI, UI = G.ui; if (!N || !N.on || !UI || G.SP) return; // (a phone's HUD is its own: js/mobilehud.js)
   const U = G.U, H = (N.hud = {}), doc = document.documentElement, $ = (id) => document.getElementById(id);
   const esc = U.esc, bare = N.bare, RAR = (r) => 'var(--r-' + (G.RARITY[r] ? r : 'common') + ')';
   const mk = (cls, parent, tag) => { const d = document.createElement(tag || 'div'); if (cls) d.className = cls; if (parent) parent.appendChild(d); return d; };

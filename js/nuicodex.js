@@ -10,7 +10,7 @@
   const TAB = (id) => P0.TABS.find((t) => t[0] === id), bossy = (t) => t === 'boss' || t === 'hunt', body = (t) => t === 'enemy' || bossy(t), arm = (t) => (t === 'weapon' ? 'gun' : t === 'melee' ? 'melee' : '');
   const tierOf = (r) => (G.RARITY[r] ? G.RARITY[r].tier : 0);
   // how a page of each kind is laid: [columns, rows, the class of its squares]
-  const LAY = { tile: [6, 4, 'tile'], gun: [4, 5, 'gun'], face: [5, 4, 'face'], place: [3, 4, 'place'] };
+  const LAY = X.LAY = { tile: [6, 4, 'tile'], gun: [4, 5, 'gun'], face: [5, 4, 'face'], place: [3, 4, 'place'] };
   const layOf = (t) => (arm(t) ? LAY.gun : body(t) ? LAY.face : t === 'stage' ? LAY.place : LAY.tile);
   let scr = null, gen = 0, back = null, page = 0, items = [], sel = null, found = null;
   const at = {}; // (each tab: what was chosen in it)

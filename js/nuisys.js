@@ -95,7 +95,9 @@
   const topicHTML = () => { const t = topics()[topic] || topics()[0], l = rowsOf(), w = t.lines(); return l.length ? `<div class="nz-ops">${l.map(opHTML).join('')}${w.length ? `<ul class="nz-also">${w.map(line).join('')}</ul>` : ''}</div>` : `<h3>${esc(t.name)}</h3><ul>${w.map(line).join('')}</ul>`; };
   const helpHTML = () => `<div class="nz-topics">${topics().map((t, i) => `<button class="nz-tp${i === topic ? ' on' : ''}" data-tp="${i}" tabindex="-1">${N.LAMP}${esc(t.name)}</button>`).join('')}</div><div class="nz-lines${rowsOf().length ? ' ops' : ''}" id="nz-lines">${topicHTML()}</div>`;
   function figure() {
-    const f = scr.querySelector('#nz-fig'), r = page === 'help' && rowsOf()[row], NC = G.NuClass; if (!f || !NC || !NC.show || !G.Moves) return;
+    const f = scr.querySelector('#nz-fig'), r = page === 'help' && rowsOf()[row], NC = G.NuClass;
+    if (G.SP && f) { f.classList.toggle('on', !!r); UI().put(f, r ? G.Prompt.demo(r) : ''); return; } // (a phone: the finger that does it)
+    if (!f || !NC || !NC.show || !G.Moves) return;
     f.classList.toggle('on', !!r); if (!r) { f.textContent = ''; return; }
     if (f.querySelector('canvas')) NC.move(r.id); else NC.show('soldier', f, { move: r.id });
   }

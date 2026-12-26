@@ -3258,6 +3258,7 @@
     G.ui.statusOverlay(false);
     G.ui.pause();
   }
+  let resumeN = 0;
   GM.resume = function () {
     GM._swapOpen = false; // (its screen goes with this, whoever asks for it)
     // (fallen in the third of a second between a boon's being taken and here, the pointer caught again and the foes awake: the fall goes on.
@@ -3271,7 +3272,9 @@
     I.softClear();
     I.requestLock();
     // fall back to an explicit click prompt if the browser refuses the lock
-    setTimeout(() => { if (GM.state === 'resuming' && (!I.locked || I.leaving())) G.ui.clickToResume(); }, out ? 800 : 400);
+    // (of the last time asked alone: the bag shut, opened and shut again quickly has the wait of the first still running)
+    const my = (resumeN += 1);
+    setTimeout(() => { if (my === resumeN && GM.state === 'resuming' && (!I.locked || I.leaving())) G.ui.clickToResume(); }, out ? 800 : 400);
   };
   // giving the run up (the pause menu): its end written as a fall's is - the saved place gone, the record, its 功績 paid (meta.js) - then the
   // result screen, the world standing still behind it as behind the clear's (ui.js UI.retreat; its buttons go back to the hall or again)

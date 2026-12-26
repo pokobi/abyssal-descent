@@ -254,8 +254,8 @@ const SHOTS = process.env.SHOTS || '';
       const z = await J(m, `const h = document.getElementById('tu-hand'); return { on: !!h && !!h.querySelector('.at.on'), c: !!h && h.classList.contains('${c}') };`); const f1 = await J(m, free);
       check(z.on && z.c && !f1.hit.length, `a phone: ${k} - the finger drawn doing it ` + JSON.stringify([z, f1.hit]));
     }
-    await m.eval("G.Prompt.clear(); G.game.state = 'paused'; G.ui.help(() => G.ui.pause()); 1"); await holds(m, "document.querySelectorAll('.gd-op').length > 5");
-    const mo = await J(m, "return { tabs: document.querySelectorAll('.gd-tabs button').length, rows: document.querySelectorAll('.gd-op').length, demo: !!document.querySelector('.gd-demo .tu-hd'), t: document.getElementById('screens').textContent };");
+    await m.eval("G.Prompt.clear(); G.game.state = 'paused'; G.ui.help(() => G.ui.pause()); 1"); await holds(m, "document.querySelectorAll('.gd-op, .nz-op').length > 5");
+    const mo = await J(m, "return { tabs: document.querySelectorAll('.gd-tabs button, .nz-tp').length, rows: document.querySelectorAll('.gd-op, .nz-op').length, demo: !!document.querySelector('.gd-demo .tu-hd, #nz-fig .tu-hd'), t: document.getElementById('screens').textContent };");
     check(mo.tabs === 10 && mo.rows > 7 && mo.demo && !/WASD|マウス|Shift/.test(mo.t), 'a phone: its own page of the controls, the finger at the one chosen ' + JSON.stringify([mo.tabs, mo.rows, mo.demo])); if (SHOTS) await shot(m, 'guide_13_phone_controls');
     check(!m.errs.length, 'no errors on the phone ' + m.errs.slice(0, 3).join(' | ').slice(0, 600));
 

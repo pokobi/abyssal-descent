@@ -155,7 +155,7 @@
         }
       }
     } catch (e) { console.warn('prompt', e); }
-    cls(root, 'tu-up', !!(cur || note)); // (after the last of it too)
+    cls(root, 'tu-up', !!(cur || note) && !carded()); // (after the last of it too; not while they wait for a card)
     if (cur || next || stopped || note || pend) { if (!raf) raf = requestAnimationFrame(frame); }
   }
   // the caps sink with the keys; a held one fills the line at its foot

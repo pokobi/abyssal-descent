@@ -217,7 +217,7 @@ html.nh:not(#_):not(#_):not(#_) {
   :where(#bossbar, #banner, #toasts, #interact-panel:not(.nt), #hold-ring, #gain-host, #item-cards, #anom-alert, #tome-nag) svg.ib-sv { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 0 1px rgba(0,0,0,.95)) drop-shadow(0 1px 2px rgba(0,0,0,.8)); }
   :where(#interact-panel:not(.nt), #gain-host, #item-cards, #anom-alert, #toasts) .gx { display: block; width: 100%; height: 100%; margin: 0; }
   /* (a picture in the middle of the words: as tall as they are) */
-  #toasts .toast > .gx, :is(.ip-desc, .ip-note, .ip-cat, .bn-sub, .aa-row > div) .gx { display: inline-block; width: 1.3em; height: 1.3em; margin: 0 .12em; vertical-align: -.28em; }
+  #toasts .toast > .gx, :is(.ip-desc, .ip-note, .ip-cat, .bn-sub, .aa-row > div, .ic-n, .ic-k, .ic-d, .g-name, .g-desc, .g-hint) .gx { display: inline-block; width: 1.3em; height: 1.3em; margin: 0 .12em; vertical-align: -.28em; }
 
   /* ---- a guardian: its name over its line, the line cut where its fight changes ---- */
   #bossbar { position: absolute; left: calc(50% - calc(460*var(--u))); top: calc(30*var(--u)); width: calc(920*var(--u)); z-index: 3; animation: nhIn0 .5s linear; }

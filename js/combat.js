@@ -1764,8 +1764,9 @@
       m.position.set(pl.pos.x + Math.cos(a) * r, pl.pos.y + 1.0, pl.pos.z + Math.sin(a) * r);
       m.rotation.set(0, -a, 0);
       for (const e of G.enemies.inRadius(m.position, 0.9 + 0.3)) {
-        if ((e._bladeT || 0) > t) continue;
-        e._bladeT = t + (own ? 0.35 : 0.35 * 6 / skillBlades); // (刃の追加: more blades in the ring cut that much oftener, and not only look it)
+        const k = own ? '_bladeT' : '_bladeS';
+        if ((e[k] || 0) > t) continue; // (a clock for each ring: 浮かぶ剣 took the turns of 回転刃 and 剣舞 when both ran)
+        e[k] = t + (own ? 0.35 : 0.35 * 6 / skillBlades); // (刃の追加: more blades in the ring cut that much oftener, and not only look it)
         C.damageEnemy(e, i < nb * 2 ? C.scale(14) : pl.bladesDps * 0.35, { src: 'skill', sk: i < nb * 2 ? null : pl.bladesSk, rk: i < nb * 2 ? 'b:z_blades' : undefined, ult: i >= nb * 2 && pl.bladesUlt, proc: true, noMarker: true });
         G.fx.sparks(m.position, null, 4, 0xe0e8ff, 4);
       }

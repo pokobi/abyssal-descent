@@ -1897,7 +1897,7 @@
     const limit = wh ? wh.t : maxD;
     const hits = G.enemies.raycastAll(o, dir, limit, exclude, s.beam || 0); // (一閃 of the 狙撃手: a shaft of light 0.8 m across)
     // 追尾弾: a round that hits no foe turns, 0.4 s later, towards the nearest one within 20 m (70%)
-    if (!hits.length && depth === 0 && !s.guided && P.has('h_myth')) { const end0 = wh ? wh.point.clone() : o.clone().addScaledVector(dir, 40), area = G.game.area, dd = s.dmg * 0.7; setTimeout(() => { if (G.game.area !== area || P.dead) return; let best = null, bd = 20; for (const e of G.enemies.inRadius(end0, 20)) { if (!e.alive || e.ally) continue; const d = e.centerPos().distanceTo(end0); if (d < bd) { bd = d; best = e; } } if (!best) return; G.fx.tracer(end0, best.centerPos(), 0xa0e0ff, 0.025, 0.2); G.combat.damageEnemy(best, dd, { src: 'bullet', weapon: w, proc: true, noMarker: true }); }, 400); }
+    if (!hits.length && depth === 0 && !s.guided && P.has('h_myth')) seekLate(w, s, wh ? wh.point.clone() : o.clone().addScaledVector(dir, 40));
     let pierce = s.pierce || 0;
     let end = wh ? wh.point : o.clone().addScaledVector(dir, maxD);
     let stopped = false;
@@ -1992,8 +1992,19 @@
     }
   };
 
+  // 追尾弾, 0.4 s after a round has met no foe: from where it ended to the nearest one within 20 m
+  function seekLate(w, s, end0) {
+    const area = G.game.area, dd = s.dmg * 0.7;
+    setTimeout(() => {
+      if (G.game.area !== area || P.dead) return;
+      let best = null, bd = 20; for (const e of G.enemies.inRadius(end0, 20)) { if (!e.alive || e.ally) continue; const d = e.centerPos().distanceTo(end0); if (d < bd) { bd = d; best = e; } }
+      if (!best) return;
+      G.fx.tracer(end0, best.centerPos(), 0xa0e0ff, 0.025, 0.2); G.combat.damageEnemy(best, dd, { src: 'bullet', weapon: w, proc: true, noMarker: true });
+    }, 400);
+  }
+
   W.projSpeed = (w, s) => s.proj.speed * (w.def.range > 0 ? s.range / w.def.range : 1);
-  // (rc: one that has bounced off a foe, 乱反射 below: how many times, whom it has been through, what it was fired with)
+  // (rc: one that has bounced off a foe or a wall, below: how many times, whom it has been through, what it was fired with)
   W.fireProjectile = function (w, s, muzzle, o, dir, rc) {
     const pj = s.proj;
     // what it was fired with, for the boons that ask when it lands (it may be a second and a half later): aimed or not, the rounds left, 撃ち始め
@@ -2047,19 +2058,29 @@
       if (s.critChain) hits.push((e, hp, info) => critRun(w, s, info)); // 魔弾の引き金
       if (s.focusShot && G.Classes) hits.push((e, hp, info) => G.Classes.focusHit(e, info, s)); // 狙撃手: the gauge back on a head
       if (s.hitBlast) hits.push((e, hp) => burstAt(hp, s, 1)); // (全弾発射's 爆ぜる弾)
-      // 乱反射: off the foe it struck to the next one within 16 m, as often and as hard as a round of any other gun (W.traceShot)
+      // 跳弾, 乱反射: off the foe it struck to the next one within 16 m, 壁跳ね: off a wall to one within 18 m, 追尾弾: one that met no
+      // foe at all, 重弾: how hard it pushes - as often and as hard as a round of any other gun (W.traceShot)
+      base.info.knock = (s.trait === 'knockback' || w.def.trait === 'knockback' ? 8 : 0) + (P.stats.knock ? 3 : 0) + 0.3;
       const n = rc ? rc.n : 0;
       if (rc) { base.hit = new Set(rc.ex); base.grav = 0; base.life = 1; base.pierce = 0; }
       hits.push((e, hp) => {
-        if (n >= (s.ricoN || 2) || !P.temps.has('ricostorm')) return;
+        const storm = P.temps.has('ricostorm'); if (n >= (s.ricoN || 2) || !(storm || Math.random() < s.ricochet)) return;
         const ex = new Set(rc ? rc.ex : []); ex.add(e); const t2 = G.enemies.nearest(hp, 16, ex); if (!t2) return;
         const d2 = t2.centerPos().sub(hp).normalize(), from = hp.clone().addScaledVector(d2, 0.2);
         G.fx.sparks(hp, d2, 5, 0xffe0a0, 6); G.sfx.ricochet(hp);
-        W.fireProjectile(w, Object.assign({}, s, { pierce: 0, dmg: s.dmg * (W._ricoMul || 1) }), from, from, d2, { n: n + 1, ex, fired });
+        W.fireProjectile(w, Object.assign({}, s, { pierce: 0, dmg: s.dmg * (storm ? W._ricoMul || 1 : 1) }), from, from, d2, { n: n + 1, ex, fired });
       });
+      base.onHitWorld = (wh2) => {
+        const p = base.self, met = p && p.hit ? p.hit.size - (rc ? rc.ex.size : 0) : 0;
+        if (n === 0 && !met && !s.guided && P.has('h_myth')) seekLate(w, s, wh2.point.clone());
+        if (n > 0 || !P.has('o_ricochetwall') || Math.random() >= 0.3) return;
+        const from = wh2.point.clone().addScaledVector(wh2.normal, 0.1), t2 = G.enemies.nearest(wh2.point, 18); if (!t2 || !G.world.los(from, t2.centerPos())) return;
+        G.fx.sparks(from, wh2.normal, 5, 0xffe0a0, 6); G.sfx.ricochet(wh2.point);
+        W.fireProjectile(w, Object.assign({}, s, { pierce: 0 }), from, from, t2.centerPos().sub(from).normalize(), { n: 1, ex: new Set(), fired });
+      };
     }
     if (hits.length) base.onHitEnemy = (e, hp, info) => { for (const f of hits) f(e, hp, info); };
-    const p = G.combat.spawnProjectile(base);
+    const p = base.self = G.combat.spawnProjectile(base);
     // GL rounds explode on enemy contact
     if (pj.kind === 'grenade') { p.onHitEnemy = null; }
   };

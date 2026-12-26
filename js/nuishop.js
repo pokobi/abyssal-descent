@@ -241,8 +241,8 @@
     const FG = G.Forge, IV = G.Inv, fix = S.tab === 'fix', list = fix ? FG.damagedList() : S.once && S.once.it ? [S.once.it] : FG.rerollTargets(), coins = GM().run.coins, back = S.once && S.once.back;
     if (!list.includes(S.sel)) { S.sel = list[0] || null; S.cands = null; S.slot = -1; }
     const it = S.sel, d = it && G.ARMOR_BY_ID[it.id], en = (it && it.ench) || [], cur = S.cands && en[S.slot];
-    // (the first thing that can be drawn again is ready to be: nothing to be pressed only to see its price)
-    if (it && !fix && S.slot === -1 && !S.cands) S.slot = en.length ? 0 : 'm';
+    // (its main is ready to be drawn again: nothing to be pressed only to see its price)
+    if (it && !fix && S.slot === -1 && !S.cands) S.slot = 'm';
     { const now = it && !fix ? G.mainText(it) : ''; if (!now || was.it !== it || !isUp('forge')) was = { it, now, old: '' }; else if (was.now !== now) was = { it, now, old: was.now }; }
     const line = (e) => { const q = U.clamp(G.enchantQ(e), 0, 1); return `<b>${esc(G.enchantText(e))}</b><em>${A.range(e, d)}</em><span class="ns-q2"><s style="width:${Math.round(q * 100)}%"></s></span>`; };
     let card = `<div class="ns-none">${fix ? '傷んでいる防具はない' : '防具がない'}</div>`;

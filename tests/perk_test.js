@@ -137,11 +137,11 @@ window.T = {
       const ids = ['h_synergy', 'x_master', 'rx_echo'], curse = Object.values(G.BUFF_BY_ID).find((b) => b.cat === 'curse');
       P = T.as('soldier'); for (const id of ids) P.buffs.set(id, 2); if (curse) P.buffs.set(curse.id, 1); P.recalc(); const d0 = P.stats.dmg;
       P.perks = ['soldier_1b']; P.recalc(); const d1 = P.stats.dmg;
-      const R = { common: 0.0125, uncommon: 0.0125, rare: 0.025, epic: 0.05, legendary: 0.1, mythic: 0.2 }, want = ids.map((id) => R[G.BUFF_BY_ID[id].rarity] * 2).reduce((a, b) => a + b, 0);
+      const R = { common: 0.01, uncommon: 0.01, rare: 0.015, epic: 0.03, legendary: 0.05, mythic: 0.1 }, want = ids.map((id) => R[G.BUFF_BY_ID[id].rarity] * 2).reduce((a, b) => a + b, 0);
       const r = (x) => Math.round(x * 10000) / 10000;
       return { ch: [ch0, ch1], rr: [rr0, rr1], dd: r(d1 - d0), want: r(want), curse: !!curse, rar: ids.map((id) => G.BUFF_BY_ID[id].rarity), rw: typeof C.rarW };`);
     check(so.ch[1] === so.ch[0] + 1 && so.rr[0] === 1 && so.rr[1] === 1 && so.rw === 'undefined', `兵士 選り取り: one more card (${so.ch}); one free reroll (目利き) whatever is held (${so.rr}); nothing makes rare boons likelier now`);
-    check(so.dd === so.want && so.dd > 0 && so.curse, `兵士 歴戦: +${so.dd} damage for the boons held (two each of ${so.rar}: ${so.want}, half of the old table; the curse not counted)`);
+    check(so.dd === so.want && so.dd > 0 && so.curse, `兵士 歴戦: +${so.dd} damage for the boons held (two each of ${so.rar}: ${so.want}; the curse not counted)`);
     // 追加砲撃: a kill brings a shell down on the foe nearest the fallen one (10 m at most), 25% of a 支援砲撃 shell, 3 m; a kill by a shell
     // brings the next; nothing near: nothing. Its damage from the ultimate's own sum (its level while it is the ultimate held)
     const mo = await J(p, `const C = G.Classes, A = G.abilities; let P = T.as('soldier', ['soldier_2a']); P.pitch = 0; G.game.step(0.02, 2);

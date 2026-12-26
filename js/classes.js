@@ -52,7 +52,7 @@
   // (a new way to fight). Easy has two guardians, the last ending the run: both at the first. The pairs are fixed (seen on the class screen).
   const PK = (id, name, icon, desc) => ({ id, name, icon, desc });
   const PERKS = {
-    soldier: [[PK('soldier_1a', '選り取り', '🗂️', '加護の選択肢+1枚。'), PK('soldier_1b', '歴戦', '🎖️', '持っている加護1つにつき与ダメージ上昇（コモン・アンコモン+1.25%・レア+2.5%・エピック+5%・レジェンダリー+10%・ミシック+20%）。')],
+    soldier: [[PK('soldier_1a', '選り取り', '🗂️', '加護の選択肢+1枚。'), PK('soldier_1b', '歴戦', '🎖️', '持っている加護1つにつき与ダメージ上昇（コモン・アンコモン+1%・レア+1.5%・エピック+3%・レジェンダリー+5%・ミシック+10%）。')],
       [PK('soldier_2a', '追加砲撃', '🧨', '撃破時、近くの敵に砲弾が落ちる（支援砲撃の砲弾の25%のダメージ・半径3m）。'), PK('soldier_2b', '早替え', '🔀', '武器の持ち替えから3秒間、与ダメージ+20%・連射速度+15%。持ち替え前の銃は1.5秒後にリロード完了。')]],
     assault: [[PK('assault_1a', '全速', '👟', '全力疾走の効果+50%。'), PK('assault_1b', '血の昂り', '🩸', '撃破時、HP5回復。5秒間移動速度+25%。')],
       [PK('assault_2a', '滑り込み', '🛷', 'スライディングを始めると銃のリロードが終わる（4秒に1回）。スライディングの距離+30%。スライディング中は拡散なし。'), PK('assault_2b', '畳みかけ', '🤜', '撃破時、全力疾走のゲージが満タンになる。満タンの間、与ダメージ+35%。')]],
@@ -97,7 +97,7 @@
   CL.perksOf = (P) => ((P && P.perks) || []).filter((id) => CL.PERK[id] && CL.PERK[id].cls === P.cls);
   CL.has = (id) => { const P = G.player; return !!P && !!P.perks && P.perks.indexOf(id) >= 0 && !!CL.PERK[id] && CL.PERK[id].cls === P.cls; };
   // 歴戦 (兵士): damage for every boon held, by its rarity (each stack counts; a curse does not)
-  const VETERAN = (CL.VETERAN = { common: 0.0125, uncommon: 0.0125, rare: 0.025, epic: 0.05, legendary: 0.1, mythic: 0.2 });
+  const VETERAN = (CL.VETERAN = { common: 0.01, uncommon: 0.01, rare: 0.015, epic: 0.03, legendary: 0.05, mythic: 0.1 });
   // the class's strength / weakness as stats (folded in by Player.recalc), the grapple's own cooldown, and what its perks add to them
   CL.mods = function (P) {
     const c = CL.of(P.cls), m = Object.assign({ grappleBase: c.grapple }, c.mods), pk = CL.perksOf(P), on = (id) => pk.indexOf(id) >= 0;

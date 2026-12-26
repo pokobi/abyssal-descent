@@ -442,11 +442,13 @@
     if (o.kind !== 'buff') return o.icon; const s = o.skill && G.SKILL_BY_ID[o.skill], X = G.NuPick;
     return N.icon(s ? s.icon : X && X.art ? X.art(o) : o.icon) + (s && s.icon !== o.icon ? `<span class="nh-own">${N.icon(o.icon, 'm')}</span>` : '');
   };
+  // (a boon's own skill is in its name: not said again at the head of its text, with its picture)
+  const said = (o) => { const X = G.NuPick; return tidy(o.kind === 'buff' && X && X.descOf ? X.descOf(o) : o.desc); };
   const gain0 = UI.gain, card0 = UI.itemCard;
-  UI.gain = function (o, hint, opts) { return gain0.call(this, o && Object.assign({}, o, { icon: pic(o), desc: tidy(o.desc) }), hint, opts); };
+  UI.gain = function (o, hint, opts) { return gain0.call(this, o && Object.assign({}, o, { icon: pic(o), desc: said(o) }), hint, opts); };
   UI.itemCard = function (o, hint) {
     card0.apply(this, arguments); const h = $('item-cards'), d = h && h.lastChild; if (!o || !d || d._nh) return; d._nh = true;
-    d.querySelector('.ic-k').innerHTML = UI.hintHTML(hint); d.querySelector('.ic-d').innerHTML = tidy(o.desc).split(/(?<=。)(?![）」]|$)|\n/).map((t) => `<p>${esc(t)}</p>`).join('');
+    d.querySelector('.ic-k').innerHTML = UI.hintHTML(hint); d.querySelector('.ic-d').innerHTML = said(o).split(/(?<=。)(?![）」]|$)|\n/).map((t) => `<p>${esc(t)}</p>`).join('');
     if (o.kind === 'buff') d.querySelector('.ic-i').innerHTML = pic(o) + G.Elem.badge(o);
   };
 

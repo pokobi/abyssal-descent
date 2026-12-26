@@ -223,7 +223,7 @@
       const was = this.stats ? this.stats.maxHp : 0;
       this.recalc();
       const b = G.BUFF_BY_ID[id];
-      if (b && b.mods && b.mods.maxHp > 0) this.hp += Math.max(0, this.stats.maxHp - was);
+      if (b && b.mods && (b.mods.maxHp > 0 || b.mods.maxHpPct > 0)) this.hp += Math.max(0, this.stats.maxHp - was);
       if (b && b.mods && b.mods.maxHpPct) this.hp = Math.min(this.hp, this.stats.maxHp);
       if (b && b.mastery) { const s = this.skills.find((x) => x && x.id === b.skill); if (s) s.maxCd = G.abilities.cdOf(s); } // 習熟 counts as a separate level layer (G.abilities.totalLv)
       G.save.mark('buffs', id);

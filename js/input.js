@@ -153,7 +153,8 @@
     if (!c || !((I.locked && bound.has(c)) || waits())) return;
     e.preventDefault(); synth('keydown', c); setTimeout(() => synth('keyup', c), 80);
   }, { passive: false, capture: true });
-  window.addEventListener('contextmenu', (e) => { if (I.locked || (G.game && G.game.state === 'playing')) e.preventDefault(); });
+  // (the browser's own menu: on no screen of the game's. Only a field to type in keeps it, to paste, and what went wrong, to copy)
+  window.addEventListener('contextmenu', (e) => { const t = e.target; if (I.locked || (G.game && G.game.state === 'playing') || !(t && t.closest && t.closest('input, textarea, #fatal'))) e.preventDefault(); });
   window.addEventListener('mousemove', (e) => {
     if (!I.locked) return;
     const dx = e.movementX || 0, dy = e.movementY || 0;

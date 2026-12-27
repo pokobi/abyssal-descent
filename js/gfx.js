@@ -1388,8 +1388,12 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     // the stock, wrist to butt, in one piece
     WO.push(side([[-0.072, -0.022], [-0.098, -0.108], [-0.132, -0.112], [-0.128, -0.06], [-0.16, -0.045], [-0.3, -0.05], [-0.41, -0.07], [-0.412, 0.03], [-0.27, 0.036], [-0.17, 0.03], [-0.12, 0.03], [-0.12, -0.022]], 0.04, 0.008, null, 0, 2));
     ME.push(rb(0.042, 0.11, 0.01, 0.004, 0, -0.022, -0.418));
-    BR.push(Geo.xf(new THREE.SphereGeometry(0.004, 8, 6), [0, 0.0625, -0.6]));
-    const out = { metal: fit(ME), steel: fit(ST), wood: fit(WO), brass: fit(BR) };
+    // a bead on a ramp at the muzzle, high enough to stand clear of the rib; behind, on the receiver, a notch - on the one that loads itself
+    // a ring to look through (aim: the line along them, weapons.js)
+    ME.push(side([[0.548, 0.058], [0.59, 0.07], [0.612, 0.07], [0.612, 0.05], [0.548, 0.05]], 0.0075, 0.0012), rb(0.026, 0.01, 0.024, 0.003, 0, 0.055, 0.0));
+    BR.push(Geo.xf(new THREE.SphereGeometry(0.0036, 12, 9), [0, 0.0764, -0.6]), rb(0.0024, 0.008, 0.005, 0.0005, 0, 0.0722, 0.6));
+    const IR = auto ? [(() => { const g = new THREE.TorusGeometry(0.0088, 0.0017, 7, 26); g.translate(0, 0.0785, 0); return g; })(), rb(0.02, 0.0125, 0.007, 0.0016, 0, 0.0637, 0)] : [Geo.xf(ext([[-0.013, 0.058], [0.013, 0.058], [0.013, 0.08], [0.0044, 0.08], [0.0044, 0.072], [-0.0044, 0.072], [-0.0044, 0.08], [-0.013, 0.08]], 0.005, 0.0005), [0, 0, 0])];
+    const out = { metal: fit(ME), steel: fit(ST), wood: fit(WO), brass: fit(BR), irons: fit(IR), aim: 0.08 };
     if (!auto) {
       // the fore-end, about its own middle (weapons.js sets it at 0, 0, -0.28): a sleeve round the tube with gripping ribs
       const hole = () => circle(0, 0.006, 0.0125, 14), PU = [sec(rrect(0, 0.001, 0.05, 0.046, 0.012, 3), -0.07, 0.07, 0.003, [hole()])];
@@ -1430,9 +1434,12 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     // the fore-end: under the barrels and up their sides, narrowing to its tip; its iron at the joint, the catch let into its underside
     BW.push(side([[0.127, 0.036], [0.127, -0.006], [0.16, -0.0135], [0.3, -0.0135], [0.345, -0.005], [0.37, 0.014], [0.372, 0.03], [0.3, 0.037]], 0.05, 0.011, null, 0, 3));
     BS.push(rb(0.046, 0.036, 0.009, 0.003, 0, 0.012, 0.1235), rb(0.012, 0.003, 0.05, 0.001, 0, -0.0135, 0.215));
-    const bead = Geo.xf(new THREE.SphereGeometry(0.0036, 8, 6), [0, BY + 0.0195, -0.612]);
+    // the bead on a little ramp, a leaf with a wide V standing on the rib by the breech
+    BM.push(side([[0.565, 0.055], [0.6, 0.0645], [0.62, 0.0645], [0.62, 0.052], [0.565, 0.052]], 0.007, 0.001), rb(0.018, 0.006, 0.014, 0.0015, 0, 0.0575, 0.105));
+    const bead = Geo.merge([Geo.xf(new THREE.SphereGeometry(0.0034, 12, 9), [0, 0.0704, -0.612]), rb(0.0022, 0.006, 0.005, 0.0005, 0, 0.0665, 0.612)]);
+    const leaf = Geo.xf(ext([[-0.0125, 0.059], [0.0125, 0.059], [0.0125, 0.0738], [0.0085, 0.0738], [0.0004, 0.0665], [-0.0004, 0.0665], [-0.0085, 0.0738], [-0.0125, 0.0738]], 0.003, 0.0004), [0, 0, -0.105]);
     const head = lathe([[0.0004, 0.0545], [0.0022, 0.0545], [0.0024, 0.0551], [0.0116, 0.0551], [0.0116, 0.0572], [0.0101, 0.0576], [0.0101, 0.075], [0.0004, 0.075]], 16);
-    return (sxs = { metal: fit(ME), steel: fit(ST), wood: fit(WO), brkMetal: hung(fit(BM)), brkSteel: hung(fit(BS)), brkWood: hung(fit(BW)), brass: hung(boxUV(bead, 5)), heads: [-1, 1].map((sx) => { const h = head.clone(); h.translate(sx * BX, BY, 0); return hung(h); }) });
+    return (sxs = { metal: fit(ME), steel: fit(ST), wood: fit(WO), brkMetal: hung(fit(BM)), brkSteel: hung(fit(BS)), brkWood: hung(fit(BW)), brass: hung(boxUV(bead, 5)), irons: hung(boxUV(leaf, 5)), aim: 0.0738, heads: [-1, 1].map((sx) => { const h = head.clone(); h.translate(sx * BX, BY, 0); return hung(h); }) });
   };
 
   // ---- the bolt-action rifle: a stock cut in one piece from fore-end to butt, a round action let into it, a tapered barrel with a
@@ -1455,7 +1462,12 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     const shr = lathe([[0.0005, -0.105], [0.012, -0.105], [0.0135, -0.1], [0.0135, -0.07], [0.0005, -0.07]], 12); shr.translate(-0.035, -0.015, 0);
     const rodB = lathe([[0.0005, -0.075], [0.0096, -0.075], [0.0096, 0.055], [0.0005, 0.055]], 12); rodB.translate(-0.035, -0.015, 0);
     const BO = [Geo.rod([-0.03, -0.012, 0], [0.014, -0.02, 0], 0.0048, 10), Geo.xf(new THREE.SphereGeometry(0.0095, 12, 9), [0.02, -0.022, 0]), shr, rodB];
-    return (snip = { metal: fit(ME), steel: fit(ST), wood: fit(WO), bolt: fit(BO), mag: boxUV(X.makeRbox(0.03, 0.06, 0.07, 0.004, 1), 5) });
+    // the sights: a post under a hoop near the muzzle, a notch cut in a leaf at the back of the rail
+    ME.push(rb(0.024, 0.008, 0.03, 0.002, 0, 0.0445, 0.7));
+    const hoop = new THREE.TorusGeometry(0.0145, 0.0014, 7, 28); hoop.translate(0, 0.088, -0.7);
+    const IR = [hoop, rb(0.0034, 0.018, 0.005, 0.0007, 0, 0.079, 0.7), rb(0.006, 0.028, 0.008, 0.001, 0, 0.06, 0.7), rb(0.03, 0.007, 0.02, 0.0015, 0, 0.0685, -0.06),
+      Geo.xf(ext([[-0.014, 0.07], [0.014, 0.07], [0.014, 0.0884], [0.0042, 0.0884], [0.0042, 0.0795], [-0.0042, 0.0795], [-0.0042, 0.0884], [-0.014, 0.0884]], 0.006, 0.0005), [0, 0, 0.06])];
+    return (snip = { irons: fit(IR), aim: 0.088, metal: fit(ME), steel: fit(ST), wood: fit(WO), bolt: fit(BO), mag: boxUV(X.makeRbox(0.03, 0.06, 0.07, 0.004, 1), 5) });
   };
 
   // ---- the revolver: a frame from one outline with the cylinder's window and the guard cut through it, a fluted cylinder (its own
@@ -1966,6 +1978,14 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   const gripG = (gz, top, bot, w) => side([[-gz + 0.028, top], [-gz + 0.008, bot + 0.004], [-gz - 0.028, bot], [-gz - 0.034, (top + bot) / 2 + 0.01], [-gz - 0.022, top]], w || 0.034, 0.009, null, 0, 2);
   const stockG = (s0, s1, yt, yb) => side([[-s0, yt], [-s0, yb + 0.012], [-(s0 + s1) / 2, yb + 0.004], [-s1 + 0.012, yb - 0.006], [-s1, yb], [-s1, yt - 0.008], [-(s0 + s1) / 2, yt + 0.002]], 0.04, 0.006,
     [[[-s0 - 0.045, yt - 0.024], [-s0 - 0.045, yb + 0.032], [-s1 + 0.045, yb + 0.024], [-s1 + 0.045, yt - 0.028]]], 0, 2);
+  // ---- iron sights, the pieces they are put together from; f forward of the origin, y the height on the gun. Those of a gun are a part of
+  // their own ('irons': weapons.js folds them away under an optic), what they are clamped to is not; aim (given back beside the parts) is
+  // the height of the line they are looked along: the front post's top, the middle of a ring ----
+  const sPost = (y0, y1, f, w, ear, eh) => [rb(w || 0.003, y1 - y0, 0.004, 0.0006, 0, (y0 + y1) / 2, f)].concat(ear ? [-1, 1].map((s) => rb(0.003, y1 - y0 + (eh || 0.004), 0.012, 0.001, s * ear, (y0 + y1 + (eh || 0.004)) / 2, f)) : []);
+  const sRing = (r, t, y, f, seg) => { const g = new THREE.TorusGeometry(r, t, 7, seg || 26); g.translate(0, y, -f); return g; };
+  // a plate stood up across the gun: with a hole to look through (and windows under or over it for farther off), or with a notch in its top
+  const sPeep = (y0, y1, w, y, r, f, more) => Geo.xf(ext(rrect(0, (y0 + y1) / 2, w, y1 - y0, 0.0035, 2), 0.004, 0.0006, [circle(0, y, r, 18)].concat(more || [])), [0, 0, -f]);
+  const sNotch = (y0, y1, w, gap, deep, f, vee) => { const h = w / 2, b = vee ? 0.0004 : gap; return Geo.xf(ext([[-h, y0], [h, y0], [h, y1], [gap, y1], [b, y1 - deep], [-b, y1 - deep], [-gap, y1], [-h, y1]], 0.004, 0.0004), [0, 0, -f]); };
   const GN = {};
 
   // the rotary gun: six barrels in three clamps on a shaft (they turn), a ribbed housing, a carrying bar on two posts, a grip under
@@ -1981,7 +2001,11 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         rodG([0, 0.06, -0.015], [0, 0.172, -0.015], 0.008), rodG([0, 0.06, 0.115], [0, 0.172, 0.115], 0.008), rb(0.03, 0.075, 0.05, 0.008, 0.07, -0.035, -0.21, [0, 0, -0.5])]),
       gpart('poly', [rb(0.13, 0.1, 0.17, 0.02, 0, 0.03, -0.28), gripG(0.3, -0.02, -0.118, 0.036), rodG([0, 0.17, -0.03], [0, 0.17, 0.13], 0.0125, 10)]),
       gpart('metal', [Geo.xf(X.makeRbox(0.12, 0.14, 0.12, 0.012, 1), [0.1, -0.12, 0.25]), Geo.xf(X.makeRbox(0.124, 0.014, 0.124, 0.005, 1), [0.1, -0.054, 0.25])], 'mag'),
-    ] };
+      // a ring sight, as on a gun for things that fly: two rings on four spokes at the front of the carrying bar, a small one to look through behind
+      gpart('metal', [rb(0.03, 0.022, 0.02, 0.004, 0, 0.178, 0.018), rb(0.03, 0.022, 0.02, 0.004, 0, 0.178, -0.118)]),
+      gpart('metal', [sRing(0.024, 0.0017, 0.231, 0.018, 32), sRing(0.009, 0.0011, 0.231, 0.018), rb(0.0045, 0.022, 0.006, 0.001, 0, 0.197, 0.018)].concat([0, 1, 2, 3].map((i) => { const a = i * HX, c = Math.cos(a), s = Math.sin(a); return rodG([c * 0.009, 0.231 + s * 0.009, -0.018], [c * 0.0235, 0.231 + s * 0.0235, -0.018], 0.0009, 5); }),
+        [sRing(0.0085, 0.0017, 0.231, -0.118), rb(0.0045, 0.036, 0.006, 0.001, 0, 0.205, -0.118)]), 'irons'),
+    ], aim: 0.2298 };
   };
   // the crossbow: a stock in one piece, a steel prod bent back to its nocks, the string drawn to the nut, a stirrup, the bolt with its
   // head and three vanes (the bolt is what goes at a shot)
@@ -1998,7 +2022,13 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       gpart('poly', [rodG([-0.298, 0.03, -0.295], [0, 0.03, 0.03], 0.0022, 5), rodG([0.298, 0.03, -0.295], [0, 0.03, 0.03], 0.0022, 5)], 'string'),
       gpart('wood', rodG([0, 0.045, 0.05], [0, 0.045, -0.45], 0.0052, 8), 'bolt'),
       gpart('steel', spike(0.011, 0.05, [0, 0.045, -0.47], [-HX, 0, 0], 4), 'onbolt'), gpart('poly', fl, 'onbolt'),
-    ] };
+      // a bow's sight: three pins one over another in a frame over the prod (the top one is what the gun is held on, the others for farther
+      // off), a ring to look through at the back of the stock
+      gpart('metal', [rb(0.05, 0.01, 0.02, 0.003, 0, 0.03, 0.385), rb(0.024, 0.014, 0.024, 0.003, 0, 0.03, -0.11)]),
+      gpart('metal', [rb(0.0034, 0.082, 0.009, 0.001, 0.017, 0.072, 0.385), rb(0.0034, 0.082, 0.009, 0.001, -0.017, 0.072, 0.385), rb(0.0374, 0.0034, 0.009, 0.001, 0, 0.113, 0.385), sRing(0.0095, 0.0016, 0.09, -0.11), rb(0.0046, 0.048, 0.006, 0.0012, 0, 0.0575, -0.11), rb(0.0115, 0.02, 0.006, 0.002, 0, 0.042, -0.11)]
+        .concat([0.09, 0.081, 0.072].map((y) => rodG([0.017, y, -0.385], [0.001, y, -0.385], 0.0008, 5))), 'irons'),
+      gpart('brass', [0.09, 0.081, 0.072].map((y) => ball(0.0019, [0, y, -0.385])), 'irons'),
+    ], aim: 0.0888 };
   };
   // the launcher: a tube with a flared mouth and a venturi behind, two grips, a sight box on its left, a rest for the shoulder; the
   // rocket's nose shows at the mouth (it is the 'bolt')
@@ -2009,7 +2039,11 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       rb(0.03, 0.05, 0.06, 0.006, -0.075, 0.08, 0.1), rb(0.012, 0.03, 0.022, 0.003, -0.068, 0.05, 0.1)]),
     gpart('steel', [tubeZ([[0.0005, 0.128], [0.011, 0.128], [0.011, 0.133], [0.0005, 0.133]], 0.08, -0.075), side([[0.03, -0.034], [0.036, -0.034], [0.032, -0.048], [0.024, -0.058], [0.021, -0.057], [0.026, -0.047]], 0.006, 0.0012)]),
     gpart('metal', tubeZ([[0.0005, 0.6], [0.045, 0.6], [0.05, 0.615], [0.05, 0.65], [0.04, 0.685], [0.022, 0.71], [0.0005, 0.722]], 0.03, 0, 20), 'bolt'),
-  ] });
+    // the sights stood up on the tube: a post in an open frame at the mouth, marks to either side of it, a plate with a hole behind
+    gpart('metal', [rb(0.034, 0.012, 0.03, 0.003, 0, 0.105, 0.6), rb(0.036, 0.014, 0.034, 0.003, 0, 0.093, 0.0)]),
+    gpart('metal', sPost(0.108, 0.14, 0.6, 0.0036).concat([rb(0.0036, 0.056, 0.007, 0.001, 0.022, 0.136, 0.6), rb(0.0036, 0.056, 0.007, 0.001, -0.022, 0.136, 0.6), rb(0.0476, 0.0036, 0.007, 0.001, 0, 0.164, 0.6),
+      rb(0.009, 0.0016, 0.003, 0.0004, 0.0165, 0.14, 0.6), rb(0.009, 0.0016, 0.003, 0.0004, -0.0165, 0.14, 0.6), sPeep(0.096, 0.158, 0.034, 0.14, 0.0112, 0.0)]), 'irons'),
+  ], aim: 0.14 });
   // the grenade launcher: a short wide barrel, a cylinder of six chambers (it turns), a frame strapped over and under it, a fore grip
   GN.gl = () => {
     const ch = []; for (let i = 0; i < 6; i++) { const a = (i + 0.5) / 6 * TAU; for (const y of [-0.0605, 0.0605]) ch.push(Geo.xf(new THREE.CylinderGeometry(0.019, 0.019, 0.004, 14), [Math.cos(a) * 0.042, y, Math.sin(a) * 0.042])); }
@@ -2018,9 +2052,11 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       gpart('metal', [tubeZ([[0.0005, 0.1], [0.03, 0.1], [0.03, 0.36], [0.034, 0.365], [0.034, 0.388], [0.027, 0.39], [0.025, 0.3], [0.0005, 0.3]], 0.03, 0, 20),
         side([[0.13, 0.0755], [0.13, -0.005], [0.094, -0.005], [0.094, 0.0712], [-0.034, 0.0712], [-0.034, -0.03], [-0.06, -0.04], [-0.15, -0.03], [-0.15, 0.062], [-0.13, 0.0755]], 0.05, 0.002, null, 0, 1),
         rb(0.03, 0.012, 0.14, 0.004, 0, -0.08, 0.03), rb(0.04, 0.085, 0.036, 0.006, 0, -0.045, 0.112), rb(0.04, 0.06, 0.03, 0.006, 0, -0.055, -0.045)]),
-      gpart('steel', [rb(0.004, 0.034, 0.006, 0.001, 0, 0.08, 0.372), rb(0.022, 0.03, 0.004, 0.001, 0, 0.104, -0.1)], 'irons'), gpart('steel', [side([[-0.075, -0.04], [-0.081, -0.04], [-0.085, -0.052], [-0.081, -0.062], [-0.078, -0.061], [-0.08, -0.05]], 0.006, 0.0012)]),
+      gpart('metal', [rb(0.024, 0.008, 0.02, 0.002, 0, 0.065, 0.374), rb(0.03, 0.01, 0.02, 0.002, 0, 0.078, -0.1)]),
+      // (a post between ears on the barrel; a leaf behind with a hole to look through, cut out under it to be light)
+      gpart('steel', sPost(0.066, 0.102, 0.374, 0.0034, 0.0095).concat([sPeep(0.08, 0.1155, 0.026, 0.102, 0.0072, -0.1, [rrect(0, 0.0885, 0.0145, 0.0056, 0.001, 1)])]), 'irons'), gpart('steel', [side([[-0.075, -0.04], [-0.081, -0.04], [-0.085, -0.052], [-0.081, -0.062], [-0.078, -0.061], [-0.08, -0.05]], 0.006, 0.0012)]),
       gpart('poly', [gripG(0.12, -0.035, -0.135), stockG(0.15, 0.4, 0.062, -0.04), side([[0.216, 0.003], [0.213, -0.11], [0.185, -0.11], [0.185, 0.003]], 0.03, 0.008, null, 0, 2)]),
-    ] };
+    ], aim: 0.102 };
   };
   // the flamethrower: a pipe under a pierced shroud to a flared mouth of brass, the tank slung under it with its valve and bands, a
   // feed line, the pilot's thin pipe
@@ -2032,7 +2068,11 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     gpart('tank', tubeZ([[0.0005, -0.03], [0.03, -0.028], [0.046, -0.015], [0.05, 0.005], [0.05, 0.235], [0.046, 0.255], [0.03, 0.268], [0.012, 0.272], [0.012, 0.288], [0.0005, 0.288]], -0.07, 0, 22), 'mag', { tank: { r: 0.05, len: 0.3, axis: 'z' } }),
     gpart('metal', [bandZ(0.0495, 0.04, 0.062, -0.07, 0.004), bandZ(0.0495, 0.18, 0.202, -0.07, 0.004), tubeZ([[0.0005, 0.286], [0.017, 0.286], [0.017, 0.296], [0.0005, 0.296]], -0.07)], 'onmag'),
     gpart('poly', [gripG(0.12, -0.03, -0.135), stockG(0.15, 0.4, 0.05, -0.035)]),
-  ] });
+    // a bead in a hoop over the shroud, a wide notch behind
+    gpart('metal', [rb(0.02, 0.012, 0.022, 0.003, 0, 0.059, 0.45), rb(0.03, 0.01, 0.022, 0.003, 0, 0.06, -0.08)]),
+    gpart('metal', [sRing(0.0125, 0.0015, 0.094, 0.45), rb(0.0042, 0.02, 0.006, 0.001, 0, 0.0725, 0.45), rb(0.0026, 0.014, 0.004, 0.0006, 0, 0.087, 0.45), sNotch(0.062, 0.0945, 0.03, 0.0046, 0.0085, -0.08)], 'irons'),
+    gpart('brass', ball(0.0026, [0, 0.0925, -0.45]), 'irons'),
+  ], aim: 0.0945 });
   // the rail gun: two glowing rails under coils between an upper and a lower spar, a body with a toothed rail on top, the cell
   GN.rail = () => {
     const teeth = []; for (let i = 0; i < 9; i++) teeth.push(rb(0.024, 0.004, 0.011, 0.0008, 0, 0.063, -0.06 + i * 0.021));
@@ -2045,7 +2085,11 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       gpart('glow', Geo.xf(X.makeRbox(0.04, 0.06, 0.08, 0.008, 1), [0, -0.06, -0.05]), 'mag'),
       gpart('metal', [rb(0.044, 0.008, 0.084, 0.003, 0, -0.092, 0.05), rb(0.044, 0.008, 0.084, 0.003, 0, -0.03, 0.05)], 'onmag'),
       gpart('poly', [gripG(0.1, -0.03, -0.135), stockG(0.15, 0.41, 0.05, -0.045)]),
-    ] };
+      // a post with a tip that glows as the rails do, between two ears on the last frame; a plate with a hole behind
+      gpart('metal', [rb(0.028, 0.01, 0.02, 0.002, 0, 0.058, 0.755), rb(0.03, 0.008, 0.022, 0.002, 0, 0.0645, -0.088)]),
+      gpart('metal', [rb(0.004, 0.032, 0.005, 0.0008, 0, 0.077, 0.755), rb(0.0036, 0.05, 0.014, 0.0012, 0.0135, 0.086, 0.755), rb(0.0036, 0.05, 0.014, 0.0012, -0.0135, 0.086, 0.755), sPeep(0.066, 0.12, 0.024, 0.102, 0.0064, -0.088)], 'irons'),
+      gpart('glow', rb(0.004, 0.009, 0.005, 0.0008, 0, 0.0975, 0.755), 'irons'),
+    ], aim: 0.102 };
   };
   // the nailer: a tool's body with a bar to carry it by, a nose with a safety foot, the coil of nails in its drum, an air fitting
   GN.nail = () => {
@@ -2058,7 +2102,10 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       gpart('steel', [tubeZ([[0.0005, 0.14], [0.016, 0.14], [0.016, 0.16], [0.012, 0.165], [0.012, 0.325], [0.0005, 0.325]], 0.03), rb(0.01, 0.03, 0.02, 0.003, 0, 0.012, 0.325), rb(0.022, 0.006, 0.03, 0.002, 0, -0.002, 0.33)]),
       gpart('brass', Geo.xf(new THREE.CylinderGeometry(0.008, 0.01, 0.022, 8), [0, -0.146, 0.132])),
       gpart('metal', drum, 'mag', { tank: { r: 0.05, len: 0.03, axis: 'x' } }), gpart('steel', hub, 'onmag'),
-    ] };
+      // (a post and a notch clamped on the two ends of the bar)
+      gpart('metal', [rb(0.032, 0.02, 0.016, 0.004, 0, 0.078, 0.166), rb(0.032, 0.02, 0.016, 0.004, 0, 0.078, -0.056)]),
+      gpart('steel', sPost(0.086, 0.118, 0.166, 0.0034, 0.0095, 0.003).concat([sNotch(0.086, 0.1185, 0.028, 0.0038, 0.0085, -0.056)]), 'irons'),
+    ], aim: 0.118 };
   };
   // the harpoon gun: a banded tube, the shaft of the spear out of its mouth (the 'bolt') with a barbed head, a reel of line, a wooden stock
   GN.harpoon = () => {
@@ -2072,7 +2119,11 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       gpart('steel', head, 'extra'),
       gpart('wood', side([[0.06, 0.004], [0.04, -0.03], [-0.04, -0.035], [-0.062, -0.112], [-0.098, -0.116], [-0.105, -0.05], [-0.16, -0.045], [-0.35, -0.06], [-0.37, -0.055], [-0.37, 0.036], [-0.2, 0.036], [-0.13, 0.02], [-0.05, 0.004]], 0.04, 0.008, null, 0, 2)),
       gpart('steel', side([[-0.02, -0.034], [-0.014, -0.034], [-0.018, -0.049], [-0.026, -0.06], [-0.03, -0.059], [-0.024, -0.048]], 0.006, 0.0012)),
-    ] };
+      // a bead in a hoop near the mouth, a wide V behind with a line of brass up to its foot
+      gpart('metal', [rb(0.018, 0.01, 0.022, 0.003, 0, 0.062, 0.405), rb(0.028, 0.01, 0.024, 0.003, 0, 0.062, -0.02)]),
+      gpart('metal', [sRing(0.0125, 0.0015, 0.096, 0.405), rb(0.0042, 0.02, 0.006, 0.001, 0, 0.0745, 0.405), rb(0.0026, 0.014, 0.004, 0.0006, 0, 0.089, 0.405), sNotch(0.064, 0.0965, 0.032, 0.0115, 0.0095, -0.02, true)], 'irons'),
+      gpart('brass', [ball(0.0026, [0, 0.0945, -0.405]), rb(0.0014, 0.014, 0.0046, 0.0004, 0, 0.0775, -0.02)], 'irons'),
+    ], aim: 0.0965 };
   };
   // the lightning gun: a ribbed insulator, a brass electrode to a glowing ball between its coils, a brass vessel at its side
   GN.tesla = () => {

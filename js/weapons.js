@@ -337,6 +337,7 @@
         else if (q.role === 'extra') { g.add(o); M.extra.push(o); } else if (q.role === 'onbolt' || q.role === 'onmag') kids.push([q.role, o]); else { if (q.role === 'string') M.string = o; g.add(o); }
       }
       for (const [r, o] of kids) { const par = r === 'onbolt' ? M.bolt : M.mag; if (par) { o.position.sub(par.position); par.add(o); } else g.add(o); }
+      if (GP.aim) M.aimY = GP.aim;
       if (GP.drum) { const d = new THREE.Group(); d.position.set(GP.drum.at[0], GP.drum.at[1], GP.drum.at[2]); d.rotation.x = Math.PI / 2; for (const q of GP.drum.parts) d.add(new THREE.Mesh(q.g, MM[q.m] || metal)); d.userData.spin = true; g.add(d); M.bolt = d; }
     };
     switch (def.arch) {
@@ -442,8 +443,7 @@
           M.bolt = part(SN.bolt, mats.steel); M.bolt.position.set(0.035, 0.04, 0.08);
           M.mag = part(SN.mag, metal); M.mag.position.set(0, -0.06, -0.02);
           cyl(0.017, 0.022, 0, 0.025, -0.7, metal);
-          M.irons = [box(0.006, 0.05, 0.008, 0, 0.062, -0.7), box(0.026, 0.006, 0.03, 0, 0.09, -0.7, metal),
-            box(0.007, 0.026, 0.016, -0.01, 0.079, 0.06), box(0.007, 0.026, 0.016, 0.01, 0.079, 0.06), box(0.03, 0.008, 0.02, 0, 0.068, 0.06, metal)];
+          M.irons = [part(SN.irons, metal)]; M.aimY = SN.aim;
           M.muzzle.set(0, 0.025, -0.81); M.sightY = 0.088; M.ironY = 0.088; M.railY = 0.066; M.fore.set(0, -0.04, -0.28); M.grip.set(0, -0.06, 0.12);
           break;
         }
@@ -467,7 +467,7 @@
           const SD = G.GFX.doubleParts(), pin = G.GFX.SXS_PIN, bk = (M.brk = new THREE.Group()), on = (geo, m, par) => { const o = new THREE.Mesh(geo, m); (par || g).add(o); return o; };
           on(SD.metal, metal); on(SD.steel, mats.steel); on(SD.wood, woodOr);
           bk.position.set(0, pin[0], pin[1]); g.add(bk); on(SD.brkMetal, metal, bk); on(SD.brkSteel, mats.steel, bk); on(SD.brkWood, woodOr, bk);
-          M.irons = [on(SD.brass, mats.brass, bk)]; M.heads = SD.heads.map((q) => on(q, mats.brass, bk));
+          M.irons = [on(SD.brass, mats.brass, bk), on(SD.irons, metal, bk)]; M.aimY = SD.aim; M.heads = SD.heads.map((q) => on(q, mats.brass, bk));
           M.muzzle.set(0, 0.04, -0.625); M.sightY = 0.065; M.ironY = 0.065; M.railY = 0.058; M.fore.set(0, -0.03, -0.27); M.grip.set(0, -0.06, 0.1);
           break;
         }
@@ -475,7 +475,7 @@
         const SG = G.GFX && G.GFX.shotgunParts ? G.GFX.shotgunParts(auto) : null;
         if (SG) {
           const part = (geo, m) => { const o = new THREE.Mesh(geo, m); g.add(o); return o; };
-          part(SG.metal, metal); part(SG.steel, mats.steel); part(SG.wood, woodOr); M.irons = [part(SG.brass, mats.brass)];   // (the bead)
+          part(SG.metal, metal); part(SG.steel, mats.steel); part(SG.wood, woodOr); M.irons = [part(SG.brass, mats.brass), part(SG.irons, metal)]; M.aimY = SG.aim;   // (the bead, the notch)
           if (!auto) { M.bolt = part(SG.pump, woodOr); M.bolt.position.set(0, 0.0, -0.28); }
           else { box(0.056, 0.06, 0.24, 0, 0.02, -0.25, poly); M.mag = cyl(0.06, 0.07, 0, -0.07, -0.08, metal); M.mag.rotation.set(0, 0, Math.PI / 2); }
           M.muzzle.set(0, 0.04, -0.63); M.sightY = 0.065; M.ironY = 0.065; M.railY = 0.058; M.fore.set(0, -0.03, -0.28); M.grip.set(0, -0.06, 0.1);
@@ -848,7 +848,8 @@
       const gm = M.mag.geometry; if (!gm.boundingBox) gm.computeBoundingBox(); const sz = gm.boundingBox.getSize(new THREE.Vector3()); M.mag.userData.box = [sz.x, sz.y, sz.z]; M.mag.userData.shaped = true;
     }
     const AMMO_COL = { a_hollow: 0xd8b070, a_ap: 0x4a90e0, a_reduced: 0xc8b48a, a_match: 0xd8a040, a_toxic: 0x70e040, a_sabot: 0x9aa4b0, a_explo: 0xff3030, a_rico: 0xc0c0c8, a_silver: 0xeef2ff, a_slug: 0x9a6a3a, a_pierce: 0xa060e8, a_bleed: 0xc02030, a_tracer: 0xff8040, a_hunter: 0x88a850, a_hardcore: 0x4a4e56, a_drill: 0x7a7c80, a_chain: 0x9a5e34, a_soul: 0xc9bc9c };
-    if (M.irons && M.irons.length) alignIrons(g, M);
+    // (where the shapes say themselves how high the line along their sights is, that is it; else it is read off them)
+    if (M.irons && M.aimY) { M.sightY = M.ironY = M.aimY; M.ironsAligned = true; } else if (M.irons && M.irons.length) alignIrons(g, M);
     // (the gun as it is without its parts, for reading where they go: own() is what of it is to be seen, the magazine left out; more: other
     // things to count in)
     const nOwn = g.children.length, SK = isLeg ? def.id : def.sxs ? 'sxs' : def.arch, mag0 = M.mag;

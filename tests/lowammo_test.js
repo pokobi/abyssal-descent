@@ -65,8 +65,9 @@ window.T = {
     // ---------------- thinner with each round gone, and nothing laid on it
     const g = await J(p, `T.give('a_ranger'); await T.wait(900); const o = []; for (let m = T.low() + 1; m >= 1; m--) o.push((await T.shot(m, 90)).thin); return o;`);
     check(g.length > 3 && g.every((x, i) => !i || x > g[i - 1]) && g[g.length - 1] === 1, `a rifle's last rounds: thinner one by one (${g.join(' ')})`);
-    const same = await J(p, `const s = G.weapons.stats(T.w), rnd = Math.random, o = []; Math.random = () => 0.99; try { for (const m of [s.mag, 20, 4, 2, 1]) o.push((await T.shot(m, 900)).src); } finally { Math.random = rnd; } return o;`);
-    check(same[0] > 0 && same.every((x) => x === same[0]), `as many sounds in a last round as in any other (${same.join(' ')})`);
+    // (each a while after the one before it, the first too: in fast fire a shot's roll over open ground is folded into the one before it, js/audio.js tailFold)
+    const same = await J(p, `const s = G.weapons.stats(T.w), rnd = Math.random, o = []; Math.random = () => 0.99; try { await T.wait(900); for (const m of [s.mag, 20, 4, 2, 1]) o.push((await T.shot(m, 900)).src); T.fast = [(await T.shot(s.mag, 30)).src, (await T.shot(s.mag, 30)).src, (await T.shot(s.mag, 900)).src]; } finally { Math.random = rnd; } return o;`);
+    check(same[0] > 0 && same.every((x) => x === same[0]), `as many sounds in a last round as in any other (${same.join(' ')}; three in fast fire: ${(await J(p, 'return T.fast')).join(' ')})`);
 
     // ---------------- what thinning is: the low end and the body gone, the top left
     const q = await J(p, `const L = T.A.thinLab, f = [120, 900, 5000], at = (k) => { const t = L.make(k), m = f.map(() => 20 * Math.log10(t.parts[2].gain.value)); for (const b of t.parts.slice(0, 2)) { const a = new Float32Array(3), h = new Float32Array(3); b.getFrequencyResponse(new Float32Array(f), a, h); a.forEach((x, i) => { m[i] += 20 * Math.log10(x); }); } return m.map((x) => +x.toFixed(1)); };

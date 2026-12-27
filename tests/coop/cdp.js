@@ -61,6 +61,10 @@ exports.launch = async function (port) {
       if (process.env.COOP_W) await send('Emulation.setDeviceMetricsOverride', { width: +process.env.COOP_W, height: +process.env.COOP_H, deviceScaleFactor: 1, mobile: false });
       // (the shared game's line runs between this browser's own tabs - net.js 'local' - on every page: no test reaches the public broker)
       await send('Page.addScriptToEvaluateOnNewDocument', { source: "window.ABYSS_NET='local';" });
+      // (a page behind another one, on which nothing changes, is given a frame a second by the browser. The tests of a shared game stop the
+      // drawing on their pages, and their host is behind: what it had to tell came up to a second late. A dot that changes with every frame,
+      // outside the page's body, keeps the frames coming)
+      if (/coop\.html|[?&]room=/.test(url || '')) await send('Page.addScriptToEvaluateOnNewDocument', { source: "addEventListener('DOMContentLoaded',()=>{const d=document.createElement('div');d.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;z-index:2147483647;pointer-events:none';document.documentElement.appendChild(d);let k=0;const f=()=>{d.style.background=(k^=1)?'#000':'#010101';requestAnimationFrame(f);};requestAnimationFrame(f);});" });
       // (the lift chamber of the first area, js/arrival.js, is left out of every test but its own: their first area is as it was before it.
       // ARRIVAL=1 keeps it in for every page; the room's own tests take it away themselves - window.ABYSS_NOARR = 0 - before the run starts)
       if (!process.env.ARRIVAL) await send('Page.addScriptToEvaluateOnNewDocument', { source: "window.ABYSS_NOARR=1;" });

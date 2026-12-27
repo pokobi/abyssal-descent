@@ -101,8 +101,12 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     const t = await open(`room=${code}&name=サード`);
     await t.until('G.Coop._inRoom && G.Coop.hall', 60000);
     await h.until('G.Coop.players.size === 3', 8000).catch(() => {});
-    await h.eval(`play(); goTo(${lift.x - 1}, ${lift.z}, 0)`); await h.gameFor(1.0);
-    check(await h.eval('G.Coop.players.size === 3') && /1 \/ 3/.test(await h.eval('ring()')), 'a third in: the host on the lift waits for all three ' + await h.eval('ring()'));
+    // (the board on the shaft's wall says how many are aboard; the words in the hand say it only while the board is out of sight, js/coop/hall.js boardSeen)
+    await h.eval(`window.__said = []; { const C = CanvasRenderingContext2D.prototype, f = C.fillText; C.fillText = function (x) { if (/^\\d+ \\/ \\d+$/.test(x)) __said.push(x); return f.apply(this, arguments); }; } play(); goTo(${lift.x - 1}, ${lift.z}, 0)`); await h.gameFor(1.0);
+    const facing = await h.eval('ring()'), board = await h.eval('__said[__said.length - 1] || ""');
+    await h.eval(`play(); goTo(${lift.x - 1}, ${lift.z}, Math.PI)`); await h.gameFor(0.5);
+    const away = await h.eval('ring()');
+    check(await h.eval('G.Coop.players.size === 3') && board === '1 / 3' && !/1 \/ 3/.test(facing) && /1 \/ 3/.test(away), `a third in: the host on the lift waits for all three (the board: ${board}; in the hand, facing it: ${facing}, turned away: ${away})`);
     await t.close();
     await h.until('G.Coop.players.size === 2', 20000).catch(() => {});
     check(await h.eval('G.Coop.players.size === 2'), 'one who closes the page is let go (said as it went, or by its silence)');

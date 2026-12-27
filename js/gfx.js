@@ -1519,10 +1519,12 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     if (lmgc) return lmgc;
     const ME = [], ST = [], PO = [], fit = (list) => boxUV(Geo.merge(list), 5);
     ME.push(side([[0.18, 0.062], [0.18, -0.02], [0.05, -0.028], [-0.06, -0.028], [-0.18, -0.022], [-0.18, 0.05], [-0.15, 0.066], [0.1, 0.068]], 0.064, 0.005, null, 0, 2));
-    ME.push(rb(0.058, 0.014, 0.2, 0.004, 0, 0.071, 0.02));
-    for (const f of [0.15, 0.05]) ME.push(rb(0.012, 0.05, 0.02, 0.003, 0, 0.1, f));
-    ME.push(rb(0.024, 0.006, 0.14, 0.001, 0, 0.1235, 0.1));
-    for (let i = 0; i < 7; i++) ME.push(rb(0.024, 0.0035, 0.011, 0.0008, 0, 0.1282, 0.04 + i * 0.02));
+    // the feed cover: a pressed lid with a rib down either side, its hinge in front and its catch behind, and the rail right on top of it
+    ME.push(rb(0.058, 0.014, 0.25, 0.004, 0, 0.071, 0.045), rb(0.04, 0.007, 0.21, 0.0025, 0, 0.0795, 0.075));
+    for (const sx of [-1, 1]) { ME.push(rb(0.004, 0.004, 0.19, 0.0012, sx * 0.0245, 0.0795, 0.05)); ST.push(rb(0.007, 0.01, 0.018, 0.0015, sx * 0.031, 0.069, -0.068)); }
+    ST.push(Geo.rod([-0.031, 0.069, -0.172], [0.031, 0.069, -0.172], 0.0042, 10));
+    ME.push(rb(0.024, 0.006, 0.15, 0.001, 0, 0.0855, 0.1));
+    for (let i = 0; i < 7; i++) ME.push(rb(0.024, 0.0035, 0.011, 0.0008, 0, 0.0902, 0.04 + i * 0.02));
     PO.push(sec(rrect(0, 0.02, 0.06, 0.07, 0.012, 3), 0.17, 0.47, 0.004));
     ME.push(rb(0.04, 0.008, 0.26, 0.003, 0, 0.058, 0.32));
     for (let i = 0; i < 6; i++) for (const sx of [-1, 1]) ME.push(rb(0.002, 0.012, 0.024, 0.0008, sx * 0.0302, 0.03, 0.21 + i * 0.042));
@@ -1540,7 +1542,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     const BL = []; for (let i = 0; i < 6; i++) BL.push(Geo.rod([0.012, 0.056 + i * 0.011, -0.016], [0.012, 0.056 + i * 0.011, 0.016], 0.0048, 8));
     // flip-up sights on the ends of the rail: a post between two ears in front, a plate with a ring to look through behind. They are a
     // piece of their own (weapons.js lines the gun up on them and folds them away under an optic); their feet stay with the rail
-    const RY = 0.13, SL = 0.145, ff = 0.162, fr = 0.038, IR = [rb(0.003, SL - RY, 0.004, 0.0006, 0, (SL + RY) / 2, ff)];
+    const RY = 0.092, SL = 0.107, ff = 0.162, fr = 0.038, IR = [rb(0.003, SL - RY, 0.004, 0.0006, 0, (SL + RY) / 2, ff)];
     ME.push(rb(0.02, 0.006, 0.026, 0.0012, 0, RY + 0.003, ff), rb(0.022, 0.006, 0.026, 0.0012, 0, RY + 0.003, fr));
     for (const sx of [-1, 1]) IR.push(rb(0.003, SL - RY + 0.006, 0.014, 0.001, sx * 0.008, (SL + RY) / 2 + 0.003, ff));
     IR.push(Geo.xf(ext(rrect(0, SL - 0.002, 0.019, (SL - RY) * 2 - 0.002, 0.003, 2), 0.004, 0.0006, [circle(0, SL, 0.0056, 16)]), [0, 0, -fr]));

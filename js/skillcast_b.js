@@ -379,7 +379,7 @@
     const p = P(), w = G.world, st = p.stats, g = 22 * (st.lowGrav > 0 ? 0.55 : 1), lf = 0.5 - LEAD / SIM, still = !!(p.holdsStill && p.holdsStill());
     const fw = still ? 0 : downNow('forward') - downNow('back'), rt = still ? 0 : downNow('right') - downNow('left'), sn = Math.sin(p.yaw), cs = Math.cos(p.yaw);
     let wx = -sn * fw + cs * rt, wz = -cs * fw - sn * rt; const wl = Math.hypot(wx, wz); if (wl > 0) { wx /= wl; wz /= wl; }
-    const ac = 22 * (1 + st.airControl), top = p.walkSpeed(), free = wl === 0 && !p.has('m_bunny'), drag = Math.exp(-0.6 * SIM), pos = _pp.copy(p.pos), v = _v.copy(A.leapVel(sk)), pp0 = w.pp;
+    const ac = G.MOVE_BASE.air, top = p.walkSpeed(), free = wl === 0 && !p.has('m_bunny'), drag = Math.exp(-0.6 * SIM), pos = _pp.copy(p.pos), v = _v.copy(A.leapVel(sk)), pp0 = w.pp;
     let coy = p.coyote, out = null, on = false;
     w.pp = true;
     try {

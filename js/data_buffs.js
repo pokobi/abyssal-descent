@@ -184,11 +184,11 @@
   // ---------- mobility ----------
   add('m_dj', '二段ジャンプ', '🪽', 'rare', 'mobility', '空中でもう1回ジャンプできる。重ねると三段ジャンプ。', { mods: { maxJumps: 1 }, max: 2 });
 
-  add('m_bunny', '受け身', '🐇', 'uncommon', 'mobility', '着地時の減速なし・空中制御+60%。', { mods: { airControl: 0.6 }, flag: true });
+  add('m_bunny', '受け身', '🐇', 'uncommon', 'mobility', '着地時の減速なし・着地から2秒間、移動速度+15%。', { flag: true, hooks: { onLand() { C.temp('m_bunny', 2, { moveSpeed: 0.15 }, '🐇'); } } });
   add('m_slidereload', '滑りながら装填', '♻️', 'uncommon', 'mobility', 'スライディング開始時、リロード中なら即座に完了する。', { hooks: { onSlide() { C.finishReload(); } } });
   add('m_slideshield', '低姿勢', '🛡️', 'uncommon', 'defense', 'スライディング中の被ダメージ-30%。', { hooks: { preDamaged(c) { if (P.sliding) c.red += 0.3; } } });
   add('m_landshock', '着地衝撃', '💥', 'uncommon', 'mobility', '高所から着地すると、周囲4.5mに衝撃波（ダメージ＋ノックバック）。', { hooks: { onLand(c) { if (c.speed > 13) C.explode(P.pos.clone().setY(P.pos.y + 0.3), 4.5, sc(25) + c.speed * 2, { src: 'buff', proc: true, color: 0xd0b080, small: true, knock: 8 }); } } });
-  add('m_feather', '羽毛', '🪶', 'common', 'mobility', '奈落への落下ダメージ-50%・空中制御+30%。', { mods: { airControl: 0.3 }, flag: true });
+  add('m_feather', '羽毛', '🪶', 'common', 'mobility', '奈落への落下ダメージ-50%。', { flag: true });
   add('m_grapdmg', 'グラップルの一撃', '⚓', 'rare', 'mobility', 'グラップル中と解除後2秒間、与ダメージ+30%。', { hooks: { preHit(c) { if (P.grapple.state === 'attached' || G.game.time - P.grapple.endT < 2) c.bonus += 0.3; } } });
   add('m_grapenemy', '鷹の爪', '🪝', 'epic', 'mobility', 'ボス以外の敵にグラップル可能。命中した敵を引き寄せてダメージ＋スタン。', { flag: true });
   add('m_graprange', '長い鎖', '⛓️', 'common', 'mobility', 'グラップル射程+15m。', { mods: { grappleRange: 15 }, max: 2 });

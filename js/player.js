@@ -6,8 +6,9 @@
   G.FALL_FRAC = 0.3; // a fall into the void costs this share of max HP (fellInPit)
   G.TUNNEL_TOP = 4.5; // m: the feet below this in an exit's opening (6 m high) to be let into its tunnel past the map's bounds
   // m/s with the plain knife in hand (moveMul 1.00, the top of the weight tiers in data_weapons.js MOVE); anything heavier is x its own moveMul.
-  // (6.2 / 9.7 / 3.3 x 1.12: the old base was the pistol, the knife then 1.12 - the knife's speed stayed the same)
-  G.MOVE_BASE = { walk: 6.944, sprint: 10.864, crouch: 3.696 };
+  // (6.2 / 9.7 / 3.3 x 1.12: the old base was the pistol, the knife then 1.12 - the knife's speed stayed the same). air: how fast the
+  // keys change the way you fly (m/s²)
+  G.MOVE_BASE = { walk: 6.944, sprint: 10.864, crouch: 3.696, air: 35 };
   G.SWIM_FLOAT = 0.75; G.SWIM_UP = 3.2; G.SWIM_SINK = 2.4; G.SWIM_HOP = 6.2; // deep water: the feet this far under the surface at the top (chest out); m/s up while jump is held; the fastest you sink; the hop out at the top (m/s)
   G.grappleCdOf = (st) => (st.grappleBase || G.GRAPPLE_CD) * (1 - Math.min(0.85, Math.max(-1, st.grappleCd || 0))); // (the class sets the base: 15-28 s, see classes.js)
   const U = G.U, I = G.input;
@@ -30,8 +31,9 @@
   // reproduced spent nearly all of SWIM_UP cancelling the fall.
   const SWIM_K = -Math.log(1 - 7 / 144) * 144;
   // In the air: how near a wall must be to push off it (m from the body), how long after leaving it one still may (s), how long the body
-  // leans off it (s); and how fast the flight turns with the view at most (rad/s: 360 degrees)
-  const WALL_REACH = 0.22, WALL_KEEP = 0.15, WALL_LEAN = 0.5, AIR_TURN = 2 * Math.PI, _wq = [];
+  // leans off it (s), how long the keys are held off drawing it back there (s); how fast the flight turns with the view at most (rad/s: 720
+  // degrees), what speed it gains by that (m/s for a rad) and up to which speed (m/s)
+  const WALL_REACH = 0.22, WALL_KEEP = 0.15, WALL_LEAN = 0.5, WALL_HOLD = 0.35, AIR_TURN = 4 * Math.PI, AIR_GAIN = 3 / Math.PI, AIR_TOP = 15, _wq = [];
   const RCZ = 0.52; // the spring a shot pushes the view on (addRecoil): its damping, 1 = critical. It goes about 15% past, then settles
   // The shake's spring (see addShake), solved exactly over each frame. It was stepped once a frame, which swung it harder the shorter the
   // frame; its numbers are now those of the spring as it ran at 144 Hz (7 Hz, damped to settle in two or three swings, stepped once a
@@ -42,7 +44,7 @@
     return { s, w, w2: s * s + w * w, kick: th * a / (m * Math.sin(th)), xs: ['x', 'y', 'z', 'p', 'r'], vs: ['vx', 'vy', 'vz', 'vp', 'vr'] };
   })();
   const BASE = {
-    maxHp: 100, maxHpPct: 0, hpRegen: 0, armor: 0, moveSpeed: 0, jumpPower: 0, maxJumps: 1, airControl: 0,
+    maxHp: 100, maxHpPct: 0, hpRegen: 0, armor: 0, moveSpeed: 0, jumpPower: 0, maxJumps: 1,
     dmg: 0, headMul: 0, critChance: 0.05, critMul: 1.5, fireRate: 0, reloadSpeed: 0, magSize: 0, spread: 0, recoil: 0, adsSpeed: 0, range: 0,
     shieldDmg: 0, explosionDmg: 0, explosionRadius: 0, grenadeDmg: 0, skillDmg: 0, cdr: 0, burnDmg: 0, poisonDmg: 0, poisonStacks: 0, dotDmg: 0, dotTime: 0, crouchRecoil: 0,
     lifesteal: 0, coinMul: 0, luck: 0, pickupRange: 4, dodge: 0, grappleRange: 42, grappleCd: 0, grappleSpeed: 0, slideBoost: 0, meleeDmg: 0, meleeCd: 0, meleeRange: 0, meleeMove: 0, meleeRecover: 0,
@@ -549,7 +551,8 @@
         corr.set((this.vel.x - vx0) * lf, (this.vel.y - vy0) * lf, (this.vel.z - vz0) * lf);
       } else if (this.pileState === 'fall' || this.dragT > 0) {
         // locked (pile fall / dragged by a chain)
-      } else if (this.grounded && !this.sliding) {
+      // (a jump off the ground in this very frame: the feet are not set down for it, so a jump pressed as you land keeps the speed you came with)
+      } else if (this.grounded && !this.sliding && !(this.jumpBuf > 0 && !this._jbUsed && !this.pileState && this.liftVy == null)) {
         const tx = wx * targetSpeed, tz = wz * targetSpeed;
         const accel = (wl > 0 ? 70 : 45) * (this.fieldSlip || 1);
         const dx = tx - this.vel.x, dz = tz - this.vel.z;
@@ -570,24 +573,28 @@
         corr.x = (this.vel.x - vx0) * lf; corr.z = (this.vel.z - vz0) * lf;
       } else {
         // air control: accelerate toward wish but don't exceed max(current, target)
-        const ac = 22 * (1 + st.airControl);
+        const ac = G.MOVE_BASE.air;
         const cur = hv.length();
         // タップストレイフ: forward pressed in mid-air, each press of it, swings the speed you have round to where you steer, a quarter turn
         // at most (a turn set outright: no part of the frame's steady push)
         let ax0 = vx0, az0 = vz0;
         if (fwdIn > 0 && cur > 1 && I.hit('forward')) { this.airTurn(U.clamp(this.airOff(wx, wz), -Math.PI / 2, Math.PI / 2)); ax0 = this.vel.x; az0 = this.vel.z; }
         this.vel.x += wx * ac * dt; this.vel.z += wz * ac * dt;
+        // (just off a wall: the keys draw you back to it only little by little, or the push would come to nothing with forward held)
+        const wu = this.wj ? (G.game.time - this.wj.t) / WALL_HOLD : 1;
+        if (wu >= 0 && wu < 1) { const q = this.wj.n, to = -(wx * q.x + wz * q.z) * ac * dt * (1 - wu); if (to > 0) { this.vel.x += q.x * to; this.vel.z += q.z * to; } }
         const nl = Math.hypot(this.vel.x, this.vel.z);
         const cap = Math.max(cur, targetSpeed);
         if (nl > cap) { this.vel.x *= cap / nl; this.vel.z *= cap / nl; }
         if (wl === 0 && !this.has('m_bunny')) { this.vel.x *= Math.exp(-0.6 * dt); this.vel.z *= Math.exp(-0.6 * dt); }
         // エアストレイフ: steering to a side while the view turns to that same side, the flight turns with the view, up to AIR_TURN a second,
-        // and none of the speed is lost (nor gained). Not while the keys brake (steered against the way you fly)
+        // and gains speed by it: AIR_GAIN for each rad turned (1.5 m/s for a quarter turn), up to AIR_TOP, less where something holds your
+        // run down; none is lost. Not while the keys brake (steered against the way you fly)
         const tn = -rightIn * (this._turn || 0);
         if (tn > 0 && fwdIn >= 0 && cur > 1 && ax0 * wx + az0 * wz > -0.5 * cur) {
-          const done = Math.max(0, rightIn * this.airOff(ax0, az0));
-          if (done < Math.min(tn, AIR_TURN * dt)) this.airTurn(-rightIn * (Math.min(tn, AIR_TURN * dt) - done));
-          const l = Math.hypot(this.vel.x, this.vel.z); if (l > 0 && l < cur) { this.vel.x *= cur / l; this.vel.z *= cur / l; }
+          const tq = Math.min(tn, AIR_TURN * dt), done = Math.max(0, rightIn * this.airOff(ax0, az0));
+          if (done < tq) this.airTurn(-rightIn * (tq - done));
+          const l = Math.hypot(this.vel.x, this.vel.z), v0 = Math.max(l, cur), v1 = Math.max(v0, Math.min(AIR_TOP * this.runDrag(), v0 + AIR_GAIN * tq)); if (l > 0 && l < v1) { this.vel.x *= v1 / l; this.vel.z *= v1 / l; }
         }
         corr.x = (this.vel.x - ax0) * lf; corr.z = (this.vel.z - az0) * lf;
       }
@@ -603,6 +610,9 @@
       else {
         const n = this.wallJumped || this.swimming || this.grapple.state === 'attached' || (G.Strata.ladders.length && G.Strata.atLadder(this)) ? null : this.wallBeside();
         if (n) { this._wallN = n; this._wallT = WALL_KEEP; } else this._wallT = Math.max(0, (this._wallT || 0) - dt);
+        // how hard you came at it (m/s, straight into it: the speed the last frame went into its move with, before the wall stopped it, less
+        // what the legs push in a frame); it wears off as you stay at the wall
+        const b = this._vIn; this._wallIn = this._wallT > 0 ? Math.max(n && b ? -(b.x * n.x + b.z * n.z) - G.MOVE_BASE.air * dt : 0, (this._wallIn || 0) - 18 * dt, 0) : 0;
       }
       // jump
       if (this.jumpBuf > 0 && !this._jbUsed && !this.pileState && !(this.dragT > 0) && this.liftVy == null) {
@@ -634,6 +644,7 @@
       // speed cap safety
       const vmax = 60, vl = this.vel.length(); if (vl > vmax) { this.vel.multiplyScalar(vmax / vl); corr.multiplyScalar(vmax / vl); }
 
+      (this._vIn || (this._vIn = V())).copy(this.vel);
       this.physics(dt);
       this.updateGrapple(dt);
       this.postMove(dt, wl, false);
@@ -671,25 +682,27 @@
       const tx = p.x + fx * 0.75 * s, tz = p.z + fz * 0.75 * s;
       return top - p.y <= up && w.boxFree(tx - hw, top + 0.02, tz - hw, tx + hw, top + this.crouchH, tz + hw);
     }
-    // 壁ジャンプ: a boot planted on the wall and pushed off, up and away from it; what speed you had along it is kept (15 m/s in all at most)
+    // 壁ジャンプ: a boot planted on the wall and pushed off, up and away from it; what speed you had along it is kept (15 m/s in all at most).
+    // How far off it throws you goes by how hard you came at it (_wallIn): a step away from a standstill (1.8 m/s), out of a run into it
+    // 4.2 m/s, and a little higher
     wallJump(dt) {
-      const n = this._wallN, v = this.vel, st = this.stats, off = v.x * n.x + v.z * n.z, out = Math.max(5.5, off);
+      const n = this._wallN, v = this.vel, st = this.stats, hard = Math.min(1, (this._wallIn || 0) / 10), off = v.x * n.x + v.z * n.z, out = Math.max(1.8 + 2.4 * hard, off);
       v.x += n.x * (out - off); v.z += n.z * (out - off);
       const h = Math.hypot(v.x, v.z); if (h > 15) { v.x *= 15 / h; v.z *= 15 / h; }
       if (this._corr) this._corr.x = this._corr.z = 0; // (a speed set outright: see LEAD)
       if (this.sliding) this.endSlide();
-      this.launchY(7 * (1 + st.jumpPower), dt);
+      this.launchY((7 + 0.6 * hard) * (1 + st.jumpPower), dt);
       this.wallJumped = true; this._wallT = 0; this.jumpBuf = 0; this.coyote = 0; this.jumps = Math.max(1, this.jumps);
       // the body: leaning off the wall with the push (the view here, the gun in weapons.js W.animate, the others' view of the legs in body.js)
       const c = Math.cos(this.yaw), s = Math.sin(this.yaw);
-      this.wj = { t: G.game.time, r: n.x * c - n.z * s, f: -n.x * s - n.z * c };
+      this.wj = { t: G.game.time, r: n.x * c - n.z * s, f: -n.x * s - n.z * c, n, k: 0.55 + 0.45 * hard };
       this.landDip = Math.min(this.landDip, -0.07);
       G.sfx.wallJump(n.s);
       G.fx.dust(V(this.pos.x - n.x * this.hw, this.pos.y + 0.4, this.pos.z - n.z * this.hw), V(n.x * 0.7, 0.2, n.z * 0.7), n.s === 'wood' ? 0x7a6448 : n.s === 'ice' ? 0xc8dce4 : 0x8a8070, 7);
       G.buffs.emit('onJump', { air: true, wall: true });
     }
-    // how far into that push the body is: up fast, eased out over WALL_LEAN s (0: none)
-    wallLean() { const u = this.wj ? (G.game.time - this.wj.t) / WALL_LEAN : 1; return u < 0 || u >= 1 ? 0 : u < 0.2 ? u / 0.2 : (1 - (u - 0.2) / 0.8) ** 2; }
+    // how far into that push the body is: up fast, eased out over WALL_LEAN s (0: none), less for a light one
+    wallLean() { const u = this.wj ? (G.game.time - this.wj.t) / WALL_LEAN : 1; return u < 0 || u >= 1 ? 0 : this.wj.k * (u < 0.2 ? u / 0.2 : (1 - (u - 0.2) / 0.8) ** 2); }
     walkSpeed() { return G.MOVE_BASE.walk * (1 +this.stats.moveSpeed + this.clsMove()) * this.moveMul(); }
     // what is holding your run down right now (the same factors as the speed target above: slowed, frozen, wading, mud / thorns / deep
     // ground), as one share of it; your gear and class are not in it. A slide out of the run is held down with it (see startSlide)

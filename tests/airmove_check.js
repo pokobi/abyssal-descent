@@ -80,7 +80,7 @@ let P;
 for (const fps of F) {
   P = body(room([WALL]), X, 3, 60, { v: [0, -2, -8] }); let top = -9, y0 = 0; play(P, 0.02, fps); y0 = P.pos.y; const v0 = -P.vel.z; let first = null;
   play(P, 0.5, fps, (t, q, i) => { if (first === null && i > 0) first = [q.vel.x, q.vel.y, q.vel.z]; top = Math.max(top, q.pos.y); return i ? {} : { press: ['jump'] }; });
-  check(first && first[0] < -5 && first[0] > -5.6 && first[1] > 6 && near(-first[2], v0, 0.4) && near(top - y0, 1.11, 0.06), `${fps} fps: off the wall at ${(-first[0]).toFixed(1)} m/s, up ${(top - y0).toFixed(2)} m, along it ${(-first[2]).toFixed(1)} of ${v0.toFixed(1)} m/s`);
+  check(first && near(-first[0], 1.8, 0.1) && first[1] > 6 && near(-first[2], v0, 0.4) && near(top - y0, 1.14, 0.06), `${fps} fps: off the wall at ${(-first[0]).toFixed(1)} m/s, up ${(top - y0).toFixed(2)} m, along it ${(-first[2]).toFixed(1)} of ${v0.toFixed(1)} m/s`);
 }
 check(heard.join() === 'stone' && jumps.length === 1 && jumps[0].air && jumps[0].wall, 'heard on what the wall is made of; a jump in the air to the boons');
 P = body(room([WALL]), X, 3, 60, { v: [0, 0, -20] }); play(P, 0.02, 60, () => ({ press: ['jump'] })); check(near(hs(P), 15, 0.2), `faster than 15 m/s: ${hs(P).toFixed(1)}`);
@@ -93,7 +93,17 @@ P = body(room([WALL]), X, 1.2, 60); play(P, 3, 60, (t, p, i) => (i === 1 || i ==
 check(heard.length === 1 && jumps.length === 2, `the feet down again, then a jump off the ground (${jumps.length} jumps)`);
 play(P, 0.3, 60, (t, p, i) => (i === 1 ? { press: ['jump'] } : {})); check(heard.length + jumps.length >= 3, 'and off a wall once more in the new flight, or the ground');
 P = body(room([WALL]), X, 5, 60, { st: { maxJumps: 2 } }); play(P, 0.6, 60, (t, p, i) => (i === 1 || i === 15 ? { press: ['jump'] } : {})); check(jumps.length === 2 && jumps[0].wall && !jumps[1].wall, '二段ジャンプ is still there after it');
-P = body(room([WALL, [40, 0, 58, 62, 12, 59.6]]), X, 4, 59.96); play(P, 0.05, 60, () => ({ press: ['jump'] })); check(P.vel.x < -3 && P.vel.z > 3 && near(hs(P), 5.5, 0.3), 'in a corner: out of it, between the two walls');
+P = body(room([WALL, [40, 0, 58, 62, 12, 59.6]]), X, 4, 59.96); play(P, 0.05, 60, () => ({ press: ['jump'] })); check(P.vel.x < -1 && P.vel.z > 1 && near(hs(P), 1.8, 0.2), 'in a corner: out of it, between the two walls');
+// how far off it throws you goes by how hard you came at it: [the speed into it, the keys to it, off the wall (m/s), as far as (m) with the keys let go of]
+for (const [v0, name, out, far] of [[0, 'standing at it', 1.8, 0.93], [6, 'walked into', 3, 1.6], [10.9, 'run into', 4.2, 2.3]]) for (const fps of F) {
+  P = body(room([WALL]), X - (v0 ? 1.2 : 0), 3, 60, { yaw: -Math.PI / 2, v: [v0, 2, 0] }); let o = null, x0 = 0, y0 = 0, mx = 0;
+  play(P, 1.6, fps, (t, q) => { if (o === null && heard.length) { o = -q.vel.x; x0 = q.pos.x; y0 = q.pos.y; } if (o !== null) { if (q.pos.y < y0) return { stop: true }; mx = Math.max(mx, x0 - q.pos.x); } return { press: o === null && X - q.pos.x < 0.02 ? ['jump'] : [], down: v0 > 7 && o === null ? ['forward'] : [] }; });
+  check(o !== null && near(o, out, 0.35) && near(mx, far, 0.3), `${fps} fps: ${name}: off it at ${(o || 0).toFixed(1)} m/s, ${mx.toFixed(1)} m away before you are back at that height`);
+}
+for (const fps of F) { // (forward held all the while: off the wall all the same, then back to it)
+  P = body(room([WALL]), X - 1.2, 3, 60, { yaw: -Math.PI / 2, v: [10.9, 2, 0] }); let mx = 0; play(P, 0.8, fps, (t, q) => { if (heard.length) mx = Math.max(mx, X - q.pos.x); return { press: !heard.length && X - q.pos.x < 0.02 ? ['jump'] : [], down: ['forward'] }; });
+  check(mx > 0.5 && mx < 1.1, `${fps} fps: forward held: ${mx.toFixed(2)} m off it`);
+}
 
 console.log('-- not a wall');
 check(hop(room([Object.assign(WALL.slice(), { 6: { ghost: true } })]), X, 3) === 0, 'the walls of the sky over a rim');
@@ -113,10 +123,17 @@ console.log('-- エアストレイフ');
 for (const fps of F) {
   P = body(room([]), 60, 40, 60, { v: [0, 0, -10] }); const h0 = head(P); let lo = 99, hi = 0;
   play(P, 0.5, fps, (t, p, i) => { if (i) { lo = Math.min(lo, hs(p)); hi = Math.max(hi, hs(p)); } return { down: ['right'], turn: 180 / fps }; });
-  const d = turnOf(h0, head(P)); check(d < -88 && d > -135 && lo > 9.98 && hi < 10.9, `${fps} fps: D and 90 degrees to the right in 0.5 s: the flight turned ${(-d).toFixed(0)}, at ${lo.toFixed(2)} - ${hi.toFixed(2)} m/s`);
+  const d = turnOf(h0, head(P)); check(d < -88 && d > -135 && lo > 9.98 && near(hi, 11.5, 0.15), `${fps} fps: D and 90 degrees to the right in 0.5 s: the flight turned ${(-d).toFixed(0)}, at ${lo.toFixed(2)} - ${hi.toFixed(2)} m/s`);
 }
-P = body(room([]), 60, 40, 60, { v: [0, 0, -14] }); { const h0 = head(P); play(P, 0.5, 60, () => ({ down: ['left'], turn: -3 })); const d = turnOf(h0, head(P)); check(d > 88 && d < 135 && near(hs(P), 14, 0.05), `A to the left at 14 m/s: turned ${d.toFixed(0)}, still ${hs(P).toFixed(2)}`); }
-P = body(room([]), 60, 40, 60, { v: [0, 0, -14] }); { const h0 = head(P); play(P, 0.1, 60, () => ({ down: ['right'], turn: 12 })); const d = -turnOf(h0, head(P)); check(d < 47, `the view at 720 degrees a second: the flight turned ${d.toFixed(0)} in 0.1 s`); }
+P = body(room([]), 60, 40, 60, { v: [0, 0, -14] }); { const h0 = head(P); play(P, 0.5, 60, () => ({ down: ['left'], turn: -3 })); const d = turnOf(h0, head(P)); check(d > 88 && d < 135 && near(hs(P), 15, 0.05), `A to the left at 14 m/s: turned ${d.toFixed(0)}, ${hs(P).toFixed(2)} m/s: no faster than 15`); }
+P = body(room([]), 60, 40, 60, { v: [0, 0, -18] }); play(P, 0.5, 60, () => ({ down: ['left'], turn: -3 })); check(near(hs(P), 18, 0.05), `faster than that already: still ${hs(P).toFixed(2)} m/s`);
+P = body(room([]), 60, 40, 60, { v: [0, 0, -10.9] }); play(P, 0.5, 60, () => ({ down: ['forward'] })); check(near(hs(P), 10.9, 0.05), `straight on: ${hs(P).toFixed(2)} m/s, no gain`);
+for (const fps of F) { // (from side to side, hop after hop, a jump pressed as the feet come down: what was gained is kept; let go of, it is gone)
+  P = body(room([]), 60, 0.01, 60, { v: [0, 0, -10.9] }); P.grounded = true; const at_ = []; play(P, 2.2, fps, (t, q, i) => { if (q.grounded) at_.push(hs(q)); const s = Math.floor(t / 0.25) % 2; return { press: q.grounded || i % 4 === 0 ? ['jump'] : [], down: [s ? 'left' : 'right'], turn: (s ? -1 : 1) * 180 / fps }; });
+  check(at_.length >= 3 && at_[1] > 12.3 && at_[2] > 14.3 && at_[at_.length - 1] < 15.05, `${fps} fps: side to side, hop after hop: ${at_.map((v) => v.toFixed(1)).join(', ')} m/s`);
+  play(P, 1.4, fps, () => ({ down: ['forward'] })); check(P.grounded && hs(P) < 11, `${fps} fps: the feet down and running: ${hs(P).toFixed(1)} m/s`);
+}
+P = body(room([]), 60, 40, 60, { v: [0, 0, -14] }); { const h0 = head(P); play(P, 0.1, 60, () => ({ down: ['right'], turn: 12 })); const d = -turnOf(h0, head(P)); check(d > 60 && d < 90, `the view at 720 degrees a second: the flight turned ${d.toFixed(0)} in 0.1 s`); }
 P = body(room([]), 60, 40, 60, { v: [0, 0, -14] }); { const h0 = head(P); play(P, 0.5, 60, () => ({ turn: 3 })); check(near(turnOf(h0, head(P)), 0, 0.5), 'the view alone turns nothing'); }
 P = body(room([]), 60, 40, 60, { v: [0, 0, -14] }); { const h0 = head(P), P2 = 0; play(P, 0.2, 60, () => ({ down: ['left'], turn: 3 })); const a = turnOf(h0, head(P)); check(a > 0, `A with the view to the right: only the legs' own push (${a.toFixed(0)} to the left)`); }
 P = body(room([]), 60, 40, 60, { v: [8, 0, 0] }); play(P, 0.2, 60, () => ({ down: ['left'], turn: -0.5 })); check(P.vel.x < 5, `A against a flight to the right: it brakes (${P.vel.x.toFixed(1)} of 8 m/s)`);

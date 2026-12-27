@@ -2054,7 +2054,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         rb(0.03, 0.012, 0.14, 0.004, 0, -0.08, 0.03), rb(0.04, 0.085, 0.036, 0.006, 0, -0.045, 0.112), rb(0.04, 0.06, 0.03, 0.006, 0, -0.055, -0.045)]),
       gpart('metal', [rb(0.024, 0.008, 0.02, 0.002, 0, 0.065, 0.374), rb(0.03, 0.01, 0.02, 0.002, 0, 0.078, -0.1)]),
       // (a post between ears on the barrel; a leaf behind with a hole to look through, cut out under it to be light)
-      gpart('steel', sPost(0.066, 0.102, 0.374, 0.0034, 0.0095).concat([sPeep(0.08, 0.1155, 0.026, 0.102, 0.0072, -0.1, [rrect(0, 0.0885, 0.0145, 0.0056, 0.001, 1)])]), 'irons'), gpart('steel', [side([[-0.075, -0.04], [-0.081, -0.04], [-0.085, -0.052], [-0.081, -0.062], [-0.078, -0.061], [-0.08, -0.05]], 0.006, 0.0012)]),
+      gpart('steel', sPost(0.066, 0.102, 0.374, 0.0034, 0.0095), 'irons'), gpart('metal', sPeep(0.08, 0.1155, 0.026, 0.102, 0.0072, -0.1, [rrect(0, 0.0885, 0.0145, 0.0056, 0.001, 1)]), 'irons'), gpart('steel', [side([[-0.075, -0.04], [-0.081, -0.04], [-0.085, -0.052], [-0.081, -0.062], [-0.078, -0.061], [-0.08, -0.05]], 0.006, 0.0012)]),
       gpart('poly', [gripG(0.12, -0.035, -0.135), stockG(0.15, 0.4, 0.062, -0.04), side([[0.216, 0.003], [0.213, -0.11], [0.185, -0.11], [0.185, 0.003]], 0.03, 0.008, null, 0, 2)]),
     ], aim: 0.102 };
   };
@@ -2104,7 +2104,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       gpart('metal', drum, 'mag', { tank: { r: 0.05, len: 0.03, axis: 'x' } }), gpart('steel', hub, 'onmag'),
       // (a post and a notch clamped on the two ends of the bar)
       gpart('metal', [rb(0.032, 0.02, 0.016, 0.004, 0, 0.078, 0.166), rb(0.032, 0.02, 0.016, 0.004, 0, 0.078, -0.056)]),
-      gpart('steel', sPost(0.086, 0.118, 0.166, 0.0034, 0.0095, 0.003).concat([sNotch(0.086, 0.1185, 0.028, 0.0038, 0.0085, -0.056)]), 'irons'),
+      gpart('steel', sPost(0.086, 0.118, 0.166, 0.0034, 0.0095, 0.003), 'irons'), gpart('metal', sNotch(0.086, 0.1185, 0.028, 0.0038, 0.0085, -0.056), 'irons'),
     ], aim: 0.118 };
   };
   // the harpoon gun: a banded tube, the shaft of the spear out of its mouth (the 'bolt') with a barbed head, a reel of line, a wooden stock

@@ -920,7 +920,7 @@
     return l.length ? `<div class="ib-hd">セット効果</div>${l.map((s) => G.NUI.set(s.mat, s.n, { tiers: s.n < 2 ? [2] : [2, 4] })).join('')}` : '';
   }
   function pcUnder() {
-    const C = G.Classes && G.Classes.of(P.cls), L = IV.starKinds().filter((k) => IV.starred(k.id)), names = L.length ? L.map((k) => k.name).join('・') : '優先する能力';
+    const C = G.Classes && G.Classes.of(P.cls), L = IV.stars(), names = L.length ? starNames(L, 26) : '優先する能力';
     return `<b class="ib-m22">${C ? U.esc(C.name) : ''}</b>${UIV.viewOnly ? (L.length ? `<span class="ib-stv"><i>${SV.star}</i>${names}</span>` : '') : `<button class="iv-starb ib-btn${L.length ? ' on' : ''}" title="自動装備で優先する能力"><i>${SV.star}</i><span>${names}</span></button>`}`;
   }
   const canUse = (it) => usable(it) || (it.type === 'item' && !IV.isKit(it) && IV.def(it) && IV.def(it).cat !== 'grenade' && !IV.def(it).passive);
@@ -2101,8 +2101,15 @@
     drag.ghost.remove(); drag.el.classList.remove('iv-dragging'); if (drag.guide) drag.guide.remove();
     clearMarks(); pcLetGo(); drag = null; render();
   }
-  // the kinds of stat starred for the armour that goes on by itself (two at most): the button at the end of a phone's
-  // armour row (a PC: under the floor, pcUnder) and its list, which stays open while kinds are being chosen
+  // the names of the kinds starred, as many as stand in so many full letters, and how many more there are
+  function starNames(L, room) {
+    const N = L.map((id) => IV.starKinds().find((k) => k.id === id).name), wide = (n) => G.NUI.wide(N.slice(0, n).join('・')) + (n < N.length ? 4 : 0);
+    let n = N.length; while (n > 1 && wide(n) > room) n--;
+    return N.slice(0, n).join('・') + (n < N.length ? `・ほか${N.length - n}種` : '');
+  }
+  // the kinds of stat starred for the armour that goes on by itself: the button at the end of a phone's armour row (a PC: under the
+  // floor, pcUnder) and its list, which stays open while kinds are being chosen. Its last line gives the class its own back (always
+  // there, so that the list keeps its place)
   function starBtn() {
     if (UIV.viewOnly) return '';
     const L = IV.starKinds().filter((k) => IV.starred(k.id));
@@ -2111,10 +2118,10 @@
   function starMenu(at) {
     if (UIV.viewOnly) return;
     closeMenu(); hideTip();
-    popMenu([[`${G.Classes.of(G.player.cls).name}の優先する能力（${IV.STAR_MAX}つまで）`, () => starMenu(at)]].concat(IV.starKinds().map((k) => [`<span class="iv-str${IV.starred(k.id) ? ' on' : ''}">${STAR_SVG}${k.name}</span>`, () => {
-      if (IV.setStar(k.id, !IV.starred(k.id))) G.sfx.ui('click'); else { G.sfx.ui('deny'); G.ui.toastSmall(`優先できるのは${IV.STAR_MAX}つまで`); }
-      render(); starMenu(at);
-    }])), at, 'stars');
+    const then = (fn) => () => { fn(); G.sfx.ui('click'); render(); starMenu(at); };
+    popMenu([[`${G.Classes.of(G.player.cls).name}の優先する能力`, () => starMenu(at)]]
+      .concat(IV.starKinds().map((k) => [`<span class="iv-str${IV.starred(k.id) ? ' on' : ''}">${STAR_SVG}${k.name}</span>`, then(() => IV.setStar(k.id, !IV.starred(k.id)))]))
+      .concat([[`<span class="iv-sdf${IV.starOwn() ? '' : ' off'}">クラスのおすすめに戻す</span>`, IV.starOwn() ? then(IV.starReset) : () => starMenu(at)]]), at, 'stars');
     const head = menu && menu.firstChild; if (head) head.classList.add('iv-mh');
   }
   function popMenu(opts, e, cls) {
@@ -2146,7 +2153,7 @@
       if (body) {
         const f = IV.durFrac(it);
         // (a phone's card is small: the durability stands with the other two, what it is made of beside its kind)
-        out += `<div class="ivc-st ar"><div><label>防御力</label><b>${d.def}</b></div><div><label>重さ</label><b>${d.weight || '—'}</b></div><div><label>耐久</label><b style="color:${durCol(f)}">${Math.ceil(IV.durOf(it))}<small> / ${IV.durMax(it)}</small></b></div></div>`;
+        out += `<div class="ivc-st ar"><div><label>防御力${IV.starred('def') ? STAR_SVG : ''}</label><b>${d.def}</b></div><div><label>重さ</label><b>${d.weight || '—'}</b></div><div><label>耐久</label><b style="color:${durCol(f)}">${Math.ceil(IV.durOf(it))}<small> / ${IV.durMax(it)}</small></b></div></div>`;
         if (it.rr) out += `<div class="ivt-r">リロール ${it.rr}回</div>`;
       } else {
         out += `<div class="ivt-r">部位 <b>${S.name}</b>　素材 <b>${M.name}</b></div><div class="ivt-r">🛡️ 防御力 <b>${d.def}</b>　⚖️ 重さ <b>${d.weight || 'なし'}</b></div>`;

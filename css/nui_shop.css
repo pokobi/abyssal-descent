@@ -44,6 +44,7 @@ html:not(.m) #interact-panel.nu.nt { zoom: 1; }
 .nt .nt-ln.red { color: var(--blood-t); } .nt .nt-ln.gold { color: var(--lamp); }
 .nt .nu-main { --mv: max(18px, calc(26*var(--u))); height: calc(34*var(--u)); margin-top: calc(2*var(--u)); } .nt .nu-main > b { font-size: var(--f20); line-height: calc(34*var(--u)); } .nt .nu-mv { line-height: calc(34*var(--u)); } .nt .nt-ln.ench { margin-top: calc(2*var(--u)); }
 .nt .nt-ln.tr { margin-top: calc(10*var(--u)); } .nt .nt-ln .nt-cut { max-width: calc(220*var(--u)); }
+.nt .ib-star { flex: none; display: inline-block; width: max(11px, calc(14*var(--u))); height: max(11px, calc(14*var(--u))); margin-left: calc(6*var(--u)); color: var(--lamp); vertical-align: -1px; } .nt .ib-star > svg { display: block; width: 100%; height: 100%; }
 .nt .nt-dot { width: calc(6*var(--u)); height: calc(6*var(--u)); transform: rotate(45deg); background: #D9C2F2; } .nt .nt-dia { width: calc(9*var(--u)); height: calc(9*var(--u)); transform: rotate(45deg); background: var(--lamp2); }
 .nt .nt-desc { margin-top: calc(10*var(--u)); font: 700 var(--f16)/calc(26*var(--u)) var(--nu); color: var(--bone); word-break: auto-phrase; text-wrap: pretty; text-autospace: normal; }
 .nt .nt-band + .nt-desc { margin-top: 0; }

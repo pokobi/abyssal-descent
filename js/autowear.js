@@ -8,9 +8,10 @@
 //    has dealt so far (runlog.js), at first by your kit and what your boons raise. So crit damage is worth much to a gun, nothing to a
 //    grenade; melee damage nothing to one who never strikes.
 //  - Which of the two counts for more: by the boons taken, how many of them are for staying alive (AW.lean).
-//  - What cannot be told in either - move speed, luck, coins, the grapple - counts for little by itself. A kind you care about can be
-//    starred, two at most, each class its own (IV.setStar, in the inventory screen; kept in the save): a piece with less of it never goes on by itself, one
-//    with more does, up to a loss of LOSS of firepower and toughness for a whole main's worth of it, less for less of it.
+//  - What cannot be told in either - move speed, luck, coins, the grapple - counts for little by itself. The kinds starred (優先する能力)
+//    count for more, any number of them: STAR points for a whole main's worth of one, on top of what it does. Nothing is ever refused for
+//    a star; a part to be left alone is locked. A class starts with its own (classes.js, stars); changed in the inventory screen
+//    (IV.setStar), the list is that class's in the save, an empty one too, until it is given back (IV.starReset).
 //  - A set (armorset.js) counts: two of a material through the stats, four by what it comes to in a fight (AW.SET). Four of one material are
 //    never broken up by a piece that goes on by itself.
 //  - The wear of a piece settles only what is otherwise even; one about to break never goes on in place of a sound one.
@@ -21,7 +22,7 @@
   const G = window.G, IV = G.Inv;
   const AW = (IV.AW = {
     GAIN: 1.1,      // a piece must be worth this much of the worn one to take its place
-    LOSS: 0.15,     // the firepower and toughness a starred kind may cost
+    STAR: 4,        // points a rare main's worth of a starred kind counts for besides what it does (a point: a percent of firepower or toughness)
     LOW: 0.2,       // about to break: this much of its durability or less (the same as the warning's, IV.wear)
     PRIOR: 25,      // the kit's guess counts as this many seconds of fire from the gun in hand, against what the run's log says
     USE: 0.7,       // a faster reload and shorter cooldowns come to this much of what they would if never waited out
@@ -45,9 +46,9 @@
     const O = ['dmg', 'crit', 'critd', 'defign', 'skill', 'cdr', 'melee', 'blast', 'eldmg', 'elm', 'reload', 'hp', 'def', 'red', 'heal', 'move', 'grapple', 'luck', 'coin'];
     return STAR.sort((a, b) => O.indexOf(a.id) - O.indexOf(b.id));
   };
-  IV.STAR_MAX = 2;
   IV.starKinds = () => starDefs().map((s) => ({ id: s.id, name: s.name }));
-  // (kept by class: { class: [kinds] }. One list for all, from before, becomes the list of the class in play and of no other)
+  // (kept by class: { class: [kinds] }; a class with none written down has its own from classes.js, never written: changed there, it is
+  // changed for all who have not chosen. One list for all, from before, becomes the list of the class in play and of no other)
   const starCls = () => { const C = G.Classes, P = G.player; return C ? C.of((P && P.cls) || C.last()).id : 'soldier'; };
   const starBook = () => {
     const D = G.save && G.save.data; if (!D) return {};
@@ -55,16 +56,15 @@
     D.armStars = {}; if (Array.isArray(B) && B.length) { D.armStars[starCls()] = B; G.save.write(); }
     return D.armStars;
   };
-  IV.stars = () => { const L = starBook()[starCls()]; return Array.isArray(L) ? L.filter((id) => starDefs().some((s) => s.id === id)).slice(0, IV.STAR_MAX) : []; };
+  IV.starOwn = () => Array.isArray(starBook()[starCls()]);   // (changed by hand)
+  IV.stars = () => { const L = starBook()[starCls()] || (G.Classes ? G.Classes.of(starCls()).stars : null); return Array.isArray(L) ? L.filter((id) => starDefs().some((s) => s.id === id)) : []; };
   IV.starred = (id) => IV.stars().includes((G.ENCHANT_BY_ID[id] || { id }).id);
-  // false: two are starred already
   IV.setStar = function (id, on) {
-    if (!G.save || !G.save.data) return false;
-    const L = IV.stars().filter((x) => x !== id);
-    if (on) { if (L.length >= IV.STAR_MAX) return false; L.push(id); }
+    if (!G.save || !G.save.data) return;
+    const L = IV.stars().filter((x) => x !== id); if (on) L.push(id);
     starBook()[starCls()] = L; G.save.write();
-    return true;
   };
+  IV.starReset = () => { if (IV.starOwn()) { delete starBook()[starCls()]; G.save.write(); } };
 
   // ---- taken off by hand ----
   // (the mark is this player's own number: a piece handed to another player is only a piece to them)
@@ -164,11 +164,11 @@
   // the player as they are now, asked for once a choice
   AW.look = function (P) {
     const ref = P.statsWith(P.equip, true), src = AW.sources(P, ref), t = AW.lean(P), T0 = AW.tough(ref);
-    const X = { P, ref, src, lean: t };
+    const X = { P, ref, src, lean: t }, ids = IV.stars(), SD = starDefs().filter((D) => ids.includes(D.id));
     X.stats = (slot, it) => P.statsWith(Object.assign({}, P.equip, { [slot]: it }), true);
     // [firepower, toughness] as logs against now
     X.ft = (s) => [Math.log(AW.fire(src, s, ref)), Math.log(AW.tough(s) / T0)];
-    X.val = (s) => { const [f, h] = X.ft(s); let v = 100 * 2 * ((1 - t) * f + t * h) + (four(s, 'cloth') ? AW.PLAIN.moveSpeed * AW.SET.run : 0); for (const k in AW.PLAIN) v += AW.PLAIN[k] * ((s[k] || 0) - (ref[k] || 0)); return v; };
+    X.val = (s) => { const [f, h] = X.ft(s); let v = 100 * 2 * ((1 - t) * f + t * h) + (four(s, 'cloth') ? AW.PLAIN.moveSpeed * AW.SET.run : 0); for (const k in AW.PLAIN) v += AW.PLAIN[k] * ((s[k] || 0) - (ref[k] || 0)); for (const D of SD) v += AW.STAR * (starVal(D, s) - starVal(D, ref)) / D.u; return v; };
     return X;
   };
   const slotOf = (it) => { const d = it && G.ARMOR_BY_ID[it.id]; return d ? d.slot : null; };
@@ -192,16 +192,7 @@
     const fa = IV.durFrac(a), fb = IV.durFrac(b);
     if (fa <= AW.LOW && fb > AW.LOW) return false;
     X = X || AW.look(P);
-    const sa = X.stats(slot, a), sb = X.stats(slot, b), ids = IV.stars();
-    if (ids.length) {
-      let up = 0;
-      for (const D of starDefs()) {
-        if (!ids.includes(D.id)) continue;
-        const dv = (starVal(D, sa) - starVal(D, sb)) / D.u; if (dv < -1e-6) return false;
-        up += dv;
-      }
-      if (up > 1e-6) { const A = X.ft(sa), B = X.ft(sb); return A[0] + A[1] - B[0] - B[1] >= Math.log(1 - AW.LOSS * Math.min(1, up)); }
-    }
+    const sa = X.stats(slot, a), sb = X.stats(slot, b);
     const v0 = X.val(X.stats(slot, null)), va = X.val(sa) - v0, vb = X.val(sb) - v0;
     if (Math.abs(va - vb) < 0.02) return fa > fb + 0.05;
     if (fa >= fb && IV.twin(a, b)) gain = 1;   // (the same armour, no more worn than this one: anything more in its enchantments is enough)
@@ -241,9 +232,8 @@
   };
   IV.bagArmor = (P) => ((P || G.player).bag ? (P || G.player).bag.items.filter((it) => it.type === 'armor') : []);
 
-  // how much a unit of a stat is worth just now (for the notice: the differences that count come first, a starred kind's before all)
+  // how much a unit of a stat is worth just now (for the notice: the differences that count come first)
   IV.worthOf = function (k, X) {
-    if (IV.stars().some((id) => { const D = starDefs().find((s) => s.id === id); return D.el ? k.startsWith(D.k) : D.k === k; })) return 1e4;
     X = X || AW.look(G.player);
     const h = k === 'elMastery' || k === 'defense' ? 1 : 0.01, s = Object.assign({}, X.ref); s[k] = (s[k] || 0) + h;
     if (k === 'maxHpPct') s.maxHp *= (1 + s.maxHpPct) / Math.max(0.2, 1 + (X.ref.maxHpPct || 0));

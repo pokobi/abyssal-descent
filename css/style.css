@@ -1487,6 +1487,8 @@ body.inv-open :is(#banner, #item-cards, #gain-host, #toasts > .iv-hush) { visibi
 :where(html.m) .iv-menu.stars .iv-mh { grid-column: 1 / -1; }
 :where(html.m) .iv-str { display: inline-flex; align-items: center; gap: 0.5em; color: #b8ac94; }
 :where(html.m) .iv-str.on { color: #f3d58e; }
+:where(html.m) .iv-sdf.off { opacity: .4; }
+:where(html.m) .ivc-st label .iv-stv { margin-left: 0.35em; vertical-align: -0.12em; color: #ffd890; fill: currentColor; }
 /* defence and weight */
 :where(html.m) .iv-sums { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin-top: calc(var(--u) * 16); background: rgba(201,164,92,0.22); box-shadow: 0 0 0 1px rgba(201,164,92,0.22); }
 :where(html.m) .iv-sums div { display: flex; align-items: center; gap: 0.5em; padding: calc(var(--u) * 9) calc(var(--u) * 12); background: #110e0b; font-size: calc(var(--u) * 15); color: #8a7e68; }

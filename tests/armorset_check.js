@@ -31,7 +31,7 @@ const player = (cls, boons, worn, log) => {
   G.player = P; Object.assign(P.equip, worn || {}); P.recalc();
   const w = G.weapons.make(c.gun); P.weapons = [w]; P.melee = { id: c.melee, def: G.MELEE_BY_ID[c.melee], atts: {}, ver: 0 };
   P.skills = [{ id: c.ult, lv: 1 }, { id: c.skill, lv: 1 }];
-  G.game.run = { log: log || {} }; G.save.data.armStars = [];
+  G.game.run = { log: log || {} }; G.save.data.armStars = { [cls]: [] };
   P.recalc(); return P;
 };
 const mk = (slot, mat, rar, main, ench, dur) => { const it = { type: 'armor', id: `ar_${slot}_${mat}_${rar}`, n: 1, uid: Math.random(), main: typeof main === 'string' ? { id: main } : main, ench: (ench || []).map(([id, v]) => ({ id, v })) }; if (!G.ARMOR_BY_ID[it.id]) throw new Error('no ' + it.id); if (dur !== undefined) it.dur = dur * G.armorMaxDur(G.ARMOR_BY_ID[it.id]); return it; };

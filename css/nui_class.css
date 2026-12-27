@@ -58,7 +58,10 @@
 .nu .nc-bag > svg { width: auto; height: calc(40*var(--u)); max-width: calc(150*var(--u)); margin-right: calc(8*var(--u)); fill: var(--dim2); }
 .nu .nc-bag > b { font: 700 var(--f22)/calc(28*var(--u)) var(--nu); }
 .nu .nc-bag > .nu-l16 { margin-left: calc(2*var(--u)); white-space: nowrap; } .nu .nc-bag:has(> .nu-l16) > svg { max-width: calc(136*var(--u)); }
+/* (under the list of classes: the column at the right has no room left) */
+.nu .nc-kv.nc-fit { position: absolute; left: calc((96 - 1396)*var(--u)); top: calc((790 - 104)*var(--u)); width: calc(380*var(--u)); display: block; }
 /* (more words than stand over the buttons) */
+.nu .nc-detail.tight.low .nc-bag { height: calc(34*var(--u)); } .nu .nc-detail.tight.low .nc-bag > svg { height: calc(32*var(--u)); } .nu .nc-detail.tight.low .nc-pk { padding: calc(1*var(--u)) 0 calc(2*var(--u)); }
 .nu .nc-detail.tight :is(.nc-nums, .nc-kvs) { margin-top: calc(4*var(--u)); } .nu .nc-detail.tight :is(.nc-arms, .nc-sks) { margin-top: calc(9*var(--u)); } .nu .nc-detail.tight .nc-sk { padding: calc(2*var(--u)) 0; } .nu .nc-detail.tight .nc-bag { height: calc(42*var(--u)); }
 /* the branch: the points, a price to press, the way back (its page: css/nui_table.css) */
 .nu .nc-pt { display: inline-block; width: calc(18*var(--u)); height: calc(18*var(--u)); margin-right: calc(1*var(--u)); vertical-align: calc(-3*var(--u)); }

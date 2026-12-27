@@ -209,6 +209,7 @@
     const M = m.mask, k = 9; let r = '', n = 0; M.forEach((l, y) => [...l].forEach((q, x) => { if (q === 'X') { n++; r += `<rect x="${x * k + 1}" y="${y * k + 1}" width="${k - 2}" height="${k - 2}"/>`; } }));
     return `<div class="nc-kv"><span class="nu-l16">インベントリ</span><div class="nc-bag"><svg viewBox="0 0 ${M[0].length * k} ${M.length * k}" preserveAspectRatio="xMinYMid meet">${r}</svg><b>${n}</b>マス${m.g ? `<span class="nu-l16">投擲物の枠 ${m.g}</span>` : ''}</div></div>`;
   }
+  // 合う能力 (classes.js stars) stands under the list of classes on a PC, where there is room for it, and on a page with the rest on a phone
   NC.detailHTML = function (c) {
     const k = kitOf(c), n = CL.numbers(c), st = CL.stats(c), g = G.armAt(wDef(k.gun), k.gunRar), m = G.armAt(wDef(k.melee), k.meleeRar), atts = Object.values(k.atts || {}).map((id) => G.ATT_BY_ID[id]).filter(Boolean), P = CL.PERKS[c.id] || [], key = (a) => (G.input && G.input.keyName ? G.input.keyName(a) : '');
     const p = c.pas, pasTip = N.tip(p.name, '固有効果', `${esc(p.short)}<div class="nc-trs">${p.rows.map((r) => `<div class="nc-tr"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('')}</div>${p.notes.map((t) => `<div class="nc-tn">${N.esc(t)}</div>`).join('')}`);
@@ -219,7 +220,8 @@
       <div class="nc-sks">${skillRow(k.skill, st, k.lv | 0, key('skill2'))}${skillRow(k.ult, st, 0, key('skill1'))}
         <div class="nc-sk" ${pasTip}>${N.cell({ r: 'common', icon: p.icon, size: 52 })}<div><p class="nc-sk-h"><b class="nu-m22">${esc(p.name)}</b><span>固有</span></p><p class="nc-say">${U.descHTML(p.short)}</p></div></div></div>
       <div class="nc-kvs"><div class="nc-kv"><span class="nu-l16">秘伝</span><div class="nc-pk">${P.map((pair, t) => `<span>${pair.map((pk) => N.cell({ r: 'common', icon: pk.icon, size: 40, tip: N.tip(pk.name, `秘伝 ${CL.TIER[t]}`, G.NuPick ? G.NuPick.words(pk.desc) : esc(pk.desc)) })).join('')}</span>`).join('')}</div></div>${bagRow(c)}
-        <div class="nc-kv"><span class="nu-l16">短所</span><p>${esc(c.minus).split('・').map((t) => `<span>${t}</span>`).join('')}</p></div><div class="nc-kv"><span class="nu-l16">出やすい</span><p class="nc-fav">${esc(c.favName).split('、').map((t) => `<span>${t.replace(/・/g, '$&<wbr>')}</span>`).join('')}</p></div></div>`;
+        <div class="nc-kv"><span class="nu-l16">短所</span><p>${esc(c.minus).split('・').map((t) => `<span>${t}</span>`).join('')}</p></div><div class="nc-kv"><span class="nu-l16">出やすい</span><p class="nc-fav">${esc(c.favName).split('、').map((t) => `<span>${t.replace(/・/g, '$&<wbr>')}</span>`).join('')}</p></div>
+        <div class="nc-kv nc-fit"><span class="nu-l16">合う能力</span><p>${c.stars.map((id) => `<span>${esc((G.Inv.starKinds().find((k) => k.id === id) || {}).name || '')}</span>`).join('')}</p></div></div>`;
   };
   // how far this class has been, and what it has cleared
   function record(c) {
@@ -246,7 +248,7 @@
     const show = () => {
       const c = CL.of(cur);
       list.querySelectorAll('.nu-row').forEach((b) => b.classList.toggle('on', b.dataset.i === cur));
-      UI.put(det, NC.detailHTML(c)); det.classList.remove('tight'); if (det.offsetHeight > 822 * N.u()) det.classList.add('tight'); // (more than stands over the buttons: set closer)
+      UI.put(det, NC.detailHTML(c)); det.classList.remove('tight'); det.classList.remove('low'); if (det.offsetHeight > 822 * N.u()) det.classList.add('tight'); if (det.offsetHeight > 822 * N.u()) det.classList.add('low'); // (more than stands over the buttons: set closer, then closer still)
       UI.put(rec, record(c)); NC.pics(det); NC.ahead();
       NC.show(cur, host);
     };

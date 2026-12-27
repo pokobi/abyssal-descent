@@ -34,7 +34,7 @@ const player = (cls, boons, worn, log) => {
   G.player = P; Object.assign(P.equip, worn || {}); P.recalc();
   const w = G.weapons.make(c.gun); P.weapons = [w]; P.melee = { id: c.melee, def: G.MELEE_BY_ID[c.melee], atts: {}, ver: 0 };
   P.skills = [{ id: c.ult, lv: 1 }, { id: c.skill, lv: 1 }];
-  G.game.run = { log: log || {} }; G.save.data.armStars = [];
+  G.game.run = { log: log || {} }; G.save.data.armStars = { [cls]: [] };   // (no stars, unless a check gives some)
   P.recalc(); return P;
 };
 const mk = (slot, mat, rar, main, ench, dur) => { const it = { type: 'armor', id: `ar_${slot}_${mat}_${rar}`, n: 1, uid: Math.random(), main: typeof main === 'string' ? { id: main } : main, ench: (ench || []).map(([id, v]) => ({ id, v })) }; if (!G.ARMOR_BY_ID[it.id]) throw new Error('no ' + it.id); if (dur !== undefined) it.dur = dur * G.armorMaxDur(G.ARMOR_BY_ID[it.id]); return it; };
@@ -89,25 +89,27 @@ try {
     const less = mk('chest', 'chain', 'legendary', 'hp', [['dmg', 1]], 1); check(!IV.better(less, old, P), '... but not one whose enchantments do less for you');
     const bad = mk('chest', 'plate', 'mythic', 'hp', [['crit', 8], ['dmg', 3.5]], 0.1); check(!IV.better(bad, nw, P), 'one about to break (10%) does not go on'); }
 
-  // ---- stars ----
-  P = BUILDS.crit(); { const lucky = mk('feet', 'cloth', 'rare', 'luck', [['dmg', 2]]), iron = mk('feet', 'plate', 'epic', 'hp', [['dmg', 3], ['crit', 5], ['red', 2]]); P.equip.feet = lucky; P.recalc();
-    check(IV.better(iron, lucky, P), 'no star: the strong iron boots go on in place of the lucky ones');
-    check(IV.setStar('luck', true) && !IV.better(iron, lucky, P), 'luck starred: the lucky boots stay on');
-    const plain = mk('feet', 'plate', 'rare', 'hp', [['reload', 3], ['grapple', 3]]); P.equip.feet = plain; P.recalc(); check(IV.better(lucky, plain, P), '... and go on in place of plain iron ones');
-    P.equip.feet = iron; P.recalc(); { const X = IV.AW.look(P), A = X.ft(X.stats('feet', lucky)), B = X.ft(X.stats('feet', iron)), loss = 1 - Math.exp(A[0] + A[1] - B[0] - B[1]); check(IV.better(lucky, iron, P) === (loss <= 0.15), `... but not where that costs more than 15% (here ${Math.round(loss * 100)}%)`); }
-    check(IV.setStar('coin', true) && !IV.setStar('move', true) && IV.stars().length === 2, 'two stars at most');
-    G.save.data.armStars = ['luck']; const weak = mk('feet', 'cloth', 'common', 'hp', []), tiny = mk('feet', 'cloth', 'uncommon', 'hp', [['luck', 2.5]]); const strong = mk('feet', 'plate', 'mythic', 'dmg', [['dmg', 3.5], ['crit', 8.4], ['critd', 16], ['red', 2.1]]);
-    P.equip.feet = strong; P.recalc(); const X = IV.AW.look(P), A = X.ft(X.stats('feet', tiny)), B = X.ft(X.stats('feet', strong));
-    check(!IV.better(tiny, strong, P), `a crumb of a starred kind does not cost a strong piece (it would cost ${Math.round(100 * (1 - Math.exp(A[0] + A[1] - B[0] - B[1])))}%)`);
-    check(!IV.better(weak, strong, P), '... nor a piece without it'); }
-  // ---- the kinds starred are each class's own ----
-  { const D = G.save.data, as = (c) => { G.player.cls = c; return IV.stars().join(); }; P = player('soldier', []); IV.setStar('luck', true); IV.setStar('hp', true);
-    const a = as('soldier'), b = as('blade'); IV.setStar('melee', true); const c = as('blade'), d = as('soldier'), e = as('heavy');
-    check(a === 'luck,hp' && !b && c === 'melee' && d === 'luck,hp' && !e, `starred kinds stay with their class (${[a, b, c, d, e].join(' | ')})`);
-    D.armStars = ['luck']; const f = as('blade'), g = as('soldier'), h = as('blade'); check(f === 'luck' && !g && h === 'luck', `a list from before goes to the class in play alone (${[f, g, h].join(' | ')})`); }
-  P = BUILDS.crit(); { const q = mk('legs', 'leather', 'rare', 'move', []), pl = mk('legs', 'plate', 'epic', 'move', []); P.equip.legs = q; P.recalc(); G.save.data.armStars = ['move']; const X = IV.AW.look(P);
-    check(X.stats('legs', pl).moveSpeed < X.stats('legs', q).moveSpeed ? !IV.better(pl, q, P) : true, 'move speed starred: the weight of a piece counts against it'); }
-
+  // ---- stars: they add to a piece's worth, and refuse nothing ----
+  const D = G.save.data, star = (...L) => { D.armStars = { [G.player.cls]: L }; }, C = G.Classes;
+  P = BUILDS.crit(); { const lucky = mk('feet', 'cloth', 'rare', 'luck', []), plain = mk('feet', 'cloth', 'rare', 'coin', []), iron = mk('feet', 'plate', 'epic', 'dmg', [['dmg', 3], ['crit', 5], ['red', 2]]); P.equip.feet = plain; P.recalc();
+    const v = (it) => IV.score(it, P); star(); const a = v(lucky), b = v(plain); star('luck'); const c = v(lucky), d = v(plain);
+    check(Math.abs(c - a - 4) < 0.01 && Math.abs(d - b) < 0.01, `luck starred: a rare main of it counts for four points more (${(c - a).toFixed(2)}), a piece without it for no more (${(d - b).toFixed(2)})`);
+    P.equip.feet = lucky; P.recalc(); star(); const n0 = IV.better(plain, lucky, P); star('coin'); check(!n0 && IV.better(plain, lucky, P), 'coins starred: the boots of coins go on in place of the lucky ones (not without the star)'); star('luck');
+    P.equip.feet = lucky; P.recalc(); check(IV.better(iron, lucky, P), '... and a much stronger pair still goes on in place of the lucky ones');
+    P.equip.feet = iron; P.recalc(); check(!IV.better(lucky, iron, P), '... which do not come back'); }
+  { P = BUILDS.crit(); const all = IV.starKinds().map((k) => k.id); star(); for (const id of all) IV.setStar(id, true); check(IV.stars().length === all.length, `any number of stars (${all.length})`);
+    // (every kind there is can be told: starred, a piece of it is worth more)
+    const flat = []; for (const m of G.ARMOR_MAINS) { const it = mk(m.slots[0], 'leather', 'rare', m.perEl ? { id: m.id, el: 'fire' } : m.id, []), no = mk(m.slots[0], 'leather', 'rare', m.id === 'hp' ? 'dmg' : 'hp', []), v = () => IV.score(it, P) - IV.score(no, P); star(); const x = v(); star(m.id); if (Math.abs(v() - x - 4) > 0.05) flat.push(m.id); } check(!flat.length, 'every main starred: four points for a rare one' + (flat.length ? ' - not ' + flat : '')); }
+  // ---- the kinds starred are each class's own, and each has some to begin with ----
+  { const kinds = new Set(IV.starKinds().map((k) => k.id)), bad = C.LIST.filter((c) => !Array.isArray(c.stars) || c.stars.length !== 4 || new Set(c.stars).size !== 4 || c.stars.some((id) => !kinds.has(id))).map((c) => c.id); check(!bad.length, 'every class begins with four kinds, all of them known' + (bad.length ? ' - not ' + bad : ''));
+    P = player('mage', []); delete D.armStars; const own = C.BY.mage.stars.join(), as = (c) => { G.player.cls = c; return IV.stars().join(); };
+    check(as('mage') === own && as('blade') === C.BY.blade.stars.join() && !IV.starOwn() && !Object.keys(D.armStars || {}).length, 'nothing chosen: the class\'s own, and nothing is written down'); as('mage');
+    IV.setStar('luck', true); check(IV.stars().join() === own + ',luck' && IV.starOwn() && C.BY.mage.stars.join() === own, 'one more chosen: added to the class\'s own, which are left as they were');
+    IV.setStar('skill', false); check(!IV.starred('skill') && IV.starred('elm') && as('blade') === C.BY.blade.stars.join(), '... one taken away; the other classes keep theirs'); as('mage');
+    for (const id of IV.stars()) IV.setStar(id, false); check(IV.stars().length === 0 && IV.starOwn(), 'all taken away: none, and it stays so'); IV.starReset(); check(IV.stars().join() === own && !IV.starOwn(), '... till the class\'s own are given back');
+    D.armStars = { mage: ['luck', 'gone'] }; check(as('mage') === 'luck', 'a list from before keeps what it had (a kind no longer known is left out)');
+    as('blade'); D.armStars = ['luck']; const f = as('blade'), g = as('soldier'); check(f === 'luck' && g === C.BY.soldier.stars.join(), `one list for all from before goes to the class in play alone (${[f, g].join(' | ')})`);
+    as('blade'); D.armStars = []; check(as('blade') === C.BY.blade.stars.join(), '... an empty one is no choice'); }
   // ---- picking up, by hand, spares ----
   P = player('soldier', [], {}); IV.changed = () => {}; IV.put = (c, it) => { c.items.push(it); return 0; }; IV.remove = (c, it) => { const i = c.items.indexOf(it); if (i >= 0) c.items.splice(i, 1); };
   const a = mk('head', 'leather', 'common', 'hp'), b = mk('head', 'plate', 'rare', 'hp'); IV.autoWear(P, a); check(P.equip.head === a, 'a bare part: it goes on'); IV.autoWear(P, b); check(P.equip.head === b && P.bag.items.includes(a) && !IV.isOff(a), 'a better one takes its place (the one taken off by itself carries no mark)');

@@ -90,6 +90,7 @@ html.sp #screens .nu .nc-arms { flex: none; margin: 4px 0 6px; } html.sp #screen
 html.sp #screens .nu .nc-detail > .sp-pg { flex: 1; min-height: 0; } html.sp #screens .nu .nc-detail > .sp-dots { position: absolute; left: 0; bottom: -34px; height: 16px; }
 html.sp #screens .nu .nc-sk { gap: 9px; padding: 2px 0 4px; } html.sp #screens .nu .nc-sk > .nu-cell { margin-top: 2px; } html.sp #screens .nu .nc-sk-h { gap: 8px; } html.sp #screens .nu .nc-sk-h > .nu-m22 { font-size: 14px; line-height: 18px; } html.sp #screens .nu .nc-sk-h > span { font: 700 12px/18px var(--nu); } html.sp #screens .nu .nc-say { font: 500 12px/16.5px var(--nu); }
 html.sp #screens .nu .nc-kv { min-height: 23px; } html.sp #screens .nu .nc-kv > .nu-l16 { width: 76px; } html.sp #screens .nu .nc-kv > p { font: 700 13px/18px var(--nu); } html.sp #screens .nu .nc-kv > .nc-fav { line-height: 17px; } html.sp #screens .nu .nc-kv > p > span { margin-right: 10px; }
+html.sp #screens .nu .nc-kv.nc-fit { position: static; width: auto; display: flex; }
 html.sp #screens .nu .nc-pk { gap: 18px; padding: 2px 0 3px; } html.sp #screens .nu .nc-pk > span { gap: 6px; } html.sp #screens .nu .nc-bag { gap: 5px; height: 32px; font: 700 13px/18px var(--nu); } html.sp #screens .nu .nc-bag > svg { height: 28px; max-width: 110px; margin-right: 6px; } html.sp #screens .nu .nc-bag > b { font: 700 17px/20px var(--nu); } html.sp #screens .nu .nc-bag > .nu-l16 { margin-left: 8px; }
 html.sp #screens .nu .nu-ops.nc-ops { right: var(--x1); top: auto; bottom: var(--y1); gap: 18px; }
 /* the branch */

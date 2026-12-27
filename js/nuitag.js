@@ -75,10 +75,11 @@
   // ---------------- a piece of armour: what is on that part now beside it, and what its material comes to with it on ----------------
   function armor(d, inst, o) {
     const p = P(), eq = p.equip, cur = eq[d.slot], cd = cur && G.ARMOR_BY_ID[cur.id], A = G.ArmorSet, broke = cur && cur.broken, was = cd && !broke ? cd.def : cd ? 0 : null;
-    const h = big(d.def, '防御', cd ? N.diff(d.def, was, R0) : '', cd ? `${cut(cd.name)}との差` : `${G.ARMOR_SLOT_BY_ID[d.slot].name}は空き`);
+    const h = big(d.def, '防御' + (G.Inv.starred('def') ? `<i class="ib-star">${G.BagCard.SV.star}</i>` : ''), cd ? N.diff(d.def, was, R0) : '', cd ? `${cut(cd.name)}との差` : `${G.ARMOR_SLOT_BY_ID[d.slot].name}は空き`);
     const set = (how) => (A ? `<div class="nt-set">${N.setOf(eq, inst || { id: d.id }, how)}</div>` : '');
-    if (o && o.lite) return h + N.main(inst) + set('short');
-    return h + N.main(inst) + (inst && inst.ench ? inst.ench.map((e) => ln(esc(G.enchantText(e)), 'ench', '<u class="nt-dot"></u>')).join('') : '')
+    const star = (id) => (G.Inv.starred(id) ? `<i class="ib-star">${G.BagCard.SV.star}</i>` : ''), mn = N.main(inst, inst && inst.main ? star(inst.main.id) : '');
+    if (o && o.lite) return h + mn + set('short');
+    return h + mn + (inst && inst.ench ? inst.ench.map((e) => ln(esc(G.enchantText(e)) + star(e.id), 'ench', '<u class="nt-dot"></u>')).join('') : '')
       + set() + kvs([kv('重さ', d.weight || 'なし', cd ? N.diff(d.weight || 0, cd.weight || 0, s1, true) : '')]);
   }
 

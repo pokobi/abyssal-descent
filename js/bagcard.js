@@ -149,7 +149,7 @@
     const star = (id) => (IV.starred(id) ? `<i class="ib-star">${SV.star}</i>` : '');
     const y = L(o).main + (o.low ? 50 : 70), low = f <= 0.2 ? ' lo' : '', rec = o.rec ? `<span class="iv-recl"><i class="ib-star">${SV.star}</i> おすすめ</span>　` : '';
     return title(d.name, (o.low ? rec : '') + kind(d.rarity, k, o), o, k) + (o.low ? '' : band(d.rarity, big(d.icon), '', rec))
-      + main(o, d.def, '防御', df ? em(df.t, df.up, df.good) : '', worn === it ? '装備中' : cmp ? `<span class="ib-cut">${esc(wd.name)}</span> との差` : `${S.name}は空き`)
+      + main(o, d.def, '防御' + star('def'), df ? em(df.t, df.up, df.good) : '', worn === it ? '装備中' : cmp ? `<span class="ib-cut">${esc(wd.name)}</span> との差` : `${S.name}は空き`)
       + flow(o, (it.broken ? grp(line('', '破損：修理するまで防御力・メイン・エンチャントなし', 'no')) : '')
         + grp(G.NUI.main(it, it.main ? star(it.main.id) : '') + (it.ench || []).map((e) => line('<u></u>', G.enchantText(e) + star(e.id), G.NUI.wide(G.enchantText(e)) > 11 ? 'en ln' : 'en')).join('') + (it.rr ? line('', `リロール ${it.rr}回`, 'ash') : ''), 'en')
         + (G.ArmorSet ? grp(G.NUI.setOf(G.player.equip, it, BC.less ? 'less' : ''), 'set') : '') + '<div class="g-end">' + grp((more ? `<div class="ib-kv w"><span class="ib-l16">差</span><b class="ib-t16">${esc(more).split('、').map((x, i, l) => `<span class="nu-nb">${x.replace(/([+-][\d.]+%?)/g, (m) => `<em class="${m[0] === '+' ? '' : 'dn'}">${m}</em>`)}${i < l.length - 1 ? '、' : ''}</span>`).join('')}</b></div>` : ''), 'df')

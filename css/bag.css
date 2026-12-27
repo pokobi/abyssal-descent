@@ -608,6 +608,7 @@ html:not(.m) #inv-ui .iv-stp .sg .gx { margin: 0 calc(4*var(--u)) 0 calc(2*var(-
 #inv-ui .iv-menu .iv-str .iv-stv { width: calc(16*var(--u)); height: calc(16*var(--u)); fill: none; stroke: currentColor; stroke-width: 2; }
 #inv-ui .iv-menu .iv-str.on { color: var(--bone); }
 #inv-ui .iv-menu .iv-str.on .iv-stv { fill: var(--lamp); stroke: var(--lamp); }
+#inv-ui .iv-menu .iv-sdf { padding-left: calc(26*var(--u)); } #inv-ui .iv-menu .iv-sdf.off { opacity: .4; }
 
 /* ---- the stats, the boons ---- */
 #inv-ui .iv-stp { position: absolute; left: calc(var(--ox) + calc(96*var(--u))); top: calc(var(--oy) + calc(116*var(--u))); width: calc(1754*var(--u)); height: calc(876*var(--u)); -webkit-mask-image: linear-gradient(#000 calc(100% - calc(30*var(--u))), transparent); mask-image: linear-gradient(#000 calc(100% - calc(30*var(--u))), transparent); padding-right: calc(12*var(--u)); overflow-x: hidden; overflow-y: auto; scrollbar-gutter: stable; }

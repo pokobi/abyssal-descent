@@ -204,7 +204,7 @@
       const hot = G.heatGun(s), ht = hot && G.weapons.heatText(), n = s.pellets || 1, tr = G.traitInfo(s), dps = s.dmg * n * s.rpm / 60;
       return `<div class="nx-sts">${st('ダメージ', s.dmg * n / 320, Math.round(s.dmg) + (n > 1 ? '×' + n : ''))}${st('連射', s.rpm / 1500, Math.round(s.rpm) + '<small>/分</small>')}${st('DPS', dps / 450, Math.round(dps))}`
         + (hot ? st('過熱まで', G.weapons.HEAT.FILL / 15, ht.fill) + st('過熱で停止', (6 - G.weapons.HEAT.LOCK) / 6, ht.lock) : st('装弾数', s.mag / 250, Math.round(s.mag)) + st('リロード', (6 - s.reload) / 6, s.reload.toFixed(1) + '<small>秒</small>'))
-        + st('精度', (8 - s.spread) / 8, s.spread.toFixed(1) + '°') + (s.proj ? st('弾速', s.proj.speed / 150, Math.round(s.proj.speed) + '<small>m/秒</small>') : st('射程', s.range / 250, U.n1(s.range) + '<small>m</small>')) + st('倍率', s.zoom / 4.5, '×' + s.zoom.toFixed(2)) + '</div>'
+        + st('精度', (8 - s.spread) / 8, s.spread.toFixed(1) + '°') + (s.proj ? st('弾速', s.proj.speed / 150, Math.round(s.proj.speed) + '<small>m/秒</small>') : st('射程', s.range / 250, U.n1(s.range) + '<small>m</small>')) + st('ズーム', s.zoom / 4.5, '×' + s.zoom.toFixed(2)) + '</div>'
         + (tr ? say(`<b>${esc(tr.name)}</b>${words(tr.desc)}`, 'trait') : '')
         + ln('撃ち方', some([s.auto ? 'フルオート' : s.burst ? `${s.burst}点バースト` : 'セミオート', s.proj && '投射物', s.pierce && `貫通${s.pierce}`, s.element && G.ELEM[s.element] && `${G.ELEM[s.element].name}付与`])) + ln('値段', s.price ? N.money(s.price) : '初期装備');
     },

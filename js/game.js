@@ -2623,24 +2623,15 @@
     const lab = GM.priceLabel(o); if (lab === o._lab) return;
     o._lab = lab; o.tag.material.map = lab === '無料！' ? priceTex(lab, '#8f8') : priceTex('🪙' + lab, '#f1d79b'); o.tag.material.needsUpdate = true;
   }
-  // the armour a dummy of the merchant's hall wears for a body piece, by its material: the armoury's dummies' own (forgeroom.js
-  // fg_wear_*), its colours in its points and the place's vertex-coloured materials on it (no material of its own). Kept on the world.
-  const WEAR_OF = { plate: 'plate', chain: 'mail', scale: 'brig', leather: 'jack', cloth: 'jack' };
-  // (slot: a body piece is the harness the armoury's dummies wear; legs, hands and feet the pair hung on the dummy as worn - forgeroom.js limbs)
-  function wearParts(w, mat, slot) {
-    const k = WEAR_OF[mat] || 'jack', C = w._wear || (w._wear = {}), sl = slot && slot !== 'chest' ? slot + '_' : '', key = sl + mat;
-    if (C[key] !== undefined) return C[key];
-    const parts = G.GFX && G.GFX.propGeo ? G.GFX.propGeo('fg_wear_' + sl + k) : null, vc = w.mats.vc || {};
-    if (!parts) return (C[key] = null);
-    // (leather: the quilted jack in hide's browns)
-    const mul = mat === 'leather' ? [0.62, 0.42, 0.28] : [1, 1, 1];
-    C[key] = parts.map((q) => {
-      const g = q.g.clone(), n = g.attributes.position.count, t = q.tint || [1, 1, 1], a = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) { a[i * 3] = t[0] * mul[0]; a[i * 3 + 1] = t[1] * mul[1]; a[i * 3 + 2] = t[2] * mul[2]; }
-      g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-      return { g, mat: vc[q.m] || w.mats[q.m] || vc.wall };
-    });
-    return C[key];
+  // what a dummy of the merchant's hall holds a pair of gauntlets or boots with (forgeroom.js fg_rest_*), on the place's vertex-coloured
+  // materials (none of its own). Kept on the world
+  function restParts(w, slot) {
+    const C = w._rest || (w._rest = {}); if (C[slot]) return C[slot];
+    const parts = (slot === 'hands' || slot === 'feet') && G.GFX && G.GFX.propGeo ? G.GFX.propGeo('fg_rest_' + slot) : null, vc = w.mats.vc || {};
+    return (C[slot] = (parts || []).map((q) => {
+      const g = q.g.clone(), n = g.attributes.position.count, t = q.tint || [1, 1, 1], a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set(t, i * 3);
+      g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return { g, mat: vc[q.m] || w.mats[q.m] || vc.wall };
+    }));
   }
   function buildPedestal(o, w) {
     const g = new THREE.Group();
@@ -2676,13 +2667,13 @@
       else if (o.kind === 'tome') { ware('tome'); glow(0x80a0ff, 0.5, 0.3); }
       else if (o.kind === 'armor') {
         const A = G.ARMOR_MAT_BY_ID[o.obj.mat]; MM.plate = new THREE.MeshStandardMaterial({ color: new THREE.Color(A.col).multiplyScalar(onStand ? 0.7 : 1), metalness: o.obj.mat === 'plate' || o.obj.mat === 'chain' ? 0.8 : 0.1, roughness: 0.5 });
-        // (on a dummy: a helmet is worn on its head - a great helm in the piece's metal; a body piece is worn as the armoury's own
-        // dummies wear theirs, by its material (forgeroom.js fg_wear_*); legs from its waist, gauntlets from a bar through its shoulders,
-        // feet on a board on its cross foot, a pair each)
-        const hm = onStand && o.obj.slot === 'head' && G.GFX && G.GFX.foeGear ? G.GFX.foeGear('helm') : null;
-        const wr = onStand && ['chest', 'legs', 'hands', 'feet'].includes(o.obj.slot) ? wearParts(w, o.obj.mat, o.obj.slot) : null;
-        if (hm) for (const q of hm) { const m2 = new THREE.Mesh(q.g, q.m === 'trim' ? MM.gold : q.m === 'steel' ? MM.plate : MM.iron); if (q.at) m2.position.set(q.at[0], q.at[1], q.at[2]); disp.add(m2); }
-        else if (wr) { for (const q of wr) disp.add(new THREE.Mesh(q.g, q.mat)); disp.userData.worn = true; }
+        // (on a dummy it is worn, the very piece it is on a fighter; gauntlets hang from a bar through its shoulders, boots stand on a
+        // board on its cross foot)
+        const GL = G.GroundLook;
+        if (onStand && GL && GL.has('armor', o.obj.id)) {
+          for (const q of restParts(w, o.obj.slot)) disp.add(new THREE.Mesh(q.g, q.mat));
+          disp.add(GL.wear({ type: 'armor', id: o.obj.id, n: 1 }, !!o.free)); disp.userData.worn = true;
+        }
         else if (onStand) ware('armor'); else itself('armor', 'armor');
       }
       else if (o.kind === 'relic') { ware('relic'); glow(0xffb040, 0.6, 0.35); }
@@ -2699,7 +2690,7 @@
       }
       else ware('buff');
       disp.position.y = 0.45; disp.scale.setScalar(1.5);
-      if (onStand) { const sl = o.obj.slot, head = sl === 'head', body = !!disp.userData.worn; disp.position.set(0, head ? 1.62 : body ? 0 : 0.62, head || body ? 0 : 0.07); disp.scale.setScalar(head || body ? 1 : 1.05); disp.userData.still = true; }
+      if (onStand) { const body = !!disp.userData.worn; disp.position.set(0, body ? 0 : 0.62, body ? 0 : 0.07); disp.scale.setScalar(body ? 1 : 1.05); disp.userData.still = true; }
     }
     g.add(disp);
     // (the icon and the price over the ware: over a rack's bay under its cornice, over a dummy's head)

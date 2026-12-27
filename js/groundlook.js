@@ -970,9 +970,13 @@
   };
   const swing = (v, cx, cy, a) => { const x = v.x - cx, y = v.y - cy, c = Math.cos(a), s = Math.sin(a); v.x = cx + x * c - y * s; v.y = cy + x * s + y * c; };
   // where each bone's pieces go: [{ g, role, f }] about one another, z the way that will look up
-  function* laid(slot, mat, broken) {
-    const L = [], A = G.ArmorLook.built(slot, mat, broken).list, soft = mat === 'cloth' || mat === 'chain', put1 = (q, side, f) => { const o = AOFF[q.bone]; L.push({ solid: q.solid, flat: q.flat, g: q.role === 'pad' ? dim(q.g, 0.42) : q.g, role: q.role === 'pad' ? 'lin' : q.role, f: (v) => { v.x += o[0]; v.y += o[1]; v.z += o[2]; if (side < 0) v.x = -v.x; f(v, side); } }); };
-    if (slot === 'chest') {
+  // (up: not laid out at all, but as it is worn by one who stands, his feet on the ground at 0 - for a dummy, GL.wear)
+  const PAIRED = { S: 1, E: 1, N: 1, T: 1, K: 1 };
+  // (a hood's or a helm's mantle falls over the dummy's shoulders, narrower than a fighter's)
+  const drape = (v) => { const t = sm(1.69, 1.6, v.y), x = Math.abs(v.x), q = Math.hypot(v.x, v.z), k = q > 0.11 ? 1 + ((0.11 + (q - 0.11) * 0.44) / q - 1) * t : 1; v.x *= k; v.z *= k; v.y -= t * (0.07 * sm(0.06, 0.14, q) + 0.8 * Math.max(0, x - 0.14)); };
+  function* laid(slot, mat, broken, up) {
+    const L = [], A = G.ArmorLook.built(slot, mat, broken).list, soft = mat === 'cloth' || mat === 'chain', put1 = (q, side, f) => { const o = AOFF[q.bone]; L.push({ bone: q.bone, side, solid: q.solid, flat: q.flat, g: q.role === 'pad' ? dim(q.g, 0.42) : q.g, role: q.role === 'pad' ? 'lin' : q.role, f: (v) => { v.x += o[0]; v.y += o[1]; v.z += o[2]; if (side < 0) v.x = -v.x; f(v, side); } }); };
+    if (up && slot !== 'hands' && slot !== 'feet') { for (const q of A) for (const s of PAIRED[q.bone] ? [1, -1] : [1]) put1(q, s, slot === 'head' ? drape : () => {}); } else if (slot === 'chest') {
       const k = { cloth: 0.26, leather: 0.52, scale: 0.4, chain: 0.24, plate: 0.86 }[mat], sq = zq(k, 0.09), am = soft ? 0.012 : mat === 'leather' ? 0.004 : 0;
       const last = (v) => { sq(v); if (k < 0.8) { v.x *= 1 + (1 - k) * 0.14; v.z += am * (nz(v.x * 13, v.y * 10, 1) + 0.7 * nz(v.x * 5, v.y * 21, 4)); } v.y += 0.05 * v.x * (mat === 'plate' ? 0 : 1); };
       for (const q of A) { if (q.bone === 'S') for (const s of [-1, 1]) put1(q, s, (v) => { swing(v, s * 0.24, 1.53, s * (s > 0 ? 0.62 : 0.34) * (mat === 'plate' ? 0.35 : 1)); if (soft) v.z -= 0.02 * sm(0.3, 0.45, Math.abs(v.x)); last(v); }); else if (q.bone === 'T') for (const s of [-1, 1]) put1(q, s, last); else put1(q, 1, last); }
@@ -993,12 +997,12 @@
       for (const q of A) put1(mat === 'plate' && q.bone === 'C' ? { bone: 'C', role: q.role, flat: 1, g: finer(outer(q.g), 0.014, 3) } : q, 1, soft ? heap : mat === 'plate' ? (v) => { spill.C = q.bone === 'C' ? 1 : 0; spill.E = q.role === 'lea' ? 0.004 : 0; spill(v); } : stiff);
     } else if (slot === 'hands') {
       const g0 = yield* gloveOf(), W = GLOVE[mat], g = yield* own(g0, W[0], W[1], { grime: 0.35, n: 0.2 }), k = mat === 'plate' ? 0.95 : mat === 'leather' || mat === 'scale' ? 0.62 : 0.46;
-      const pair = (s) => (v) => { v.x -= s * 0.25; v.y -= 0.95; v.z *= k; if (s < 0) { v.z = -v.z; v.x = -v.x; } swing(v, 0, 0.05, s > 0 ? 0.2 : -0.34); v.x += s > 0 ? 0.075 : -0.085; v.y += s > 0 ? 0 : 0.045; };
+      const pair = up ? (s) => (v) => { v.x += s * 0.05; } : (s) => (v) => { v.x -= s * 0.25; v.y -= 0.95; v.z *= k; if (s < 0) { v.z = -v.z; v.x = -v.x; } swing(v, 0, 0.05, s > 0 ? 0.2 : -0.34); v.x += s > 0 ? 0.075 : -0.085; v.y += s > 0 ? 0 : 0.045; };
       for (const s of [-1, 1]) { for (const q of A) put1(q, s, pair(s)); put1({ g, role: W[0], bone: 'N', solid: 1 }, s, pair(s)); }
     } else {
       const B = yield* bootOf(mat === 'cloth'), W = SHOE[mat], K = KT(), g = yield* own(B.body, W[0], W[1], { grime: 0.45, n: 0.22, fn: (x, y, z, n, c) => { const m = sm(-0.385, -0.44, y) * (0.55 + 0.35 * nz2(x * 17, y * 24, z * 17)); mixTo(c, 0x2b2118, m); if (y > -0.438 && shoeD(x, y, z, TOPY(mat === 'cloth')) < -0.005) { c[0] *= 0.35; c[1] *= 0.35; c[2] *= 0.35; } } }), so = yield* own(B.sole, 'lea', 0x1c1611, { grime: 0.4, n: 0.3 }), ex = [[so, 'lea']];
       if (mat === 'leather') { const lc = []; for (let i = 0; i < 5; i++) { const t = i / 4, y = -0.375 + 0.115 * t, z = 0.066 - 0.018 * t; for (const s of [-1, 1]) lc.push(K.tubeR([[-s * 0.019, y, z - 0.008], [0, y + 0.012, z + 0.0025], [s * 0.019, y + 0.024, z - 0.011]], 0.0018, 5, 8)); } ex.push([yield* own(G.GFX.Geo.merge(lc), 'lea', 0x1a130d), 'lea']); }
-      const pair = (s) => (v) => { v.x -= s * 0.1; v.y -= 0.46; v.y += 0.33; const x = v.x; v.x = v.z; v.z = s > 0 ? x : -x; if (s < 0) { v.x = -v.x; } swing(v, 0, 0, s > 0 ? 0.12 : -0.42); v.x += s > 0 ? -0.045 : 0.06; v.y += s > 0 ? -0.075 : 0.085; if (s < 0) v.z += 0.004; };
+      const pair = up ? () => (v) => { v.y += 0.106; } : (s) => (v) => { v.x -= s * 0.1; v.y -= 0.46; v.y += 0.33; const x = v.x; v.x = v.z; v.z = s > 0 ? x : -x; if (s < 0) { v.x = -v.x; } swing(v, 0, 0, s > 0 ? 0.12 : -0.42); v.x += s > 0 ? -0.045 : 0.06; v.y += s > 0 ? -0.075 : 0.085; if (s < 0) v.z += 0.004; };
       for (const s of [-1, 1]) { for (const q of A) put1(mat === 'chain' && q.role === 'lea' ? { bone: 'K', role: 'lea', g: soleOff(q.g, -0.44) } : q, s, (v) => { v.x = s * v.x - 0.1; v.y -= 0.46; shod(v, TOPY(mat === 'cloth')); v.x = s * (v.x + 0.1); v.y += 0.46; pair(s)(v); }); put1({ g, role: W[0], bone: 'K' }, s, pair(s)); for (const [h, r] of ex) put1({ g: h, role: r, bone: 'K' }, s, pair(s)); }
     }
     return L;
@@ -1050,6 +1054,23 @@
       const b = boxOf(parts), c = boxOf(cp), m = c.getCenter(V()), R = new THREE.Matrix4().makeRotationY(0.8), w = c.max.z - c.min.z, T = new THREE.Matrix4().makeTranslation(m.x * 0.6 + 0.02, 0, b.max.z + w * 0.2).multiply(R).multiply(new THREE.Matrix4().makeTranslation(-m.x, 0, -m.z)); for (const p of cp) p.g.applyMatrix4(T); const c2 = boxOf(cp); for (const p of cp) p.g.translate(0, b.min.y - c2.min.y, 0);
       for (const p of cp) { const q = parts.find((r) => r.role === p.role); if (q) q.g = fuse([{ g: q.g }, { g: p.g }]); else parts.push(p); } lay(parts, { up: [1, 1, 1], fwd: [1, 1, 1] });
     }
+    return parts;
+  }
+  // The same, worn: on a dummy of a shop. Gauntlets hang from the bar through its shoulders (forgeroom.js fg_rest_hands)
+  function* wornShape(slot, mat) {
+    const L = yield* laid(slot, mat, false, true), by = new Map(); yield;
+    const into = (role, g) => { if (!by.has(role)) by.set(role, []); by.get(role).push({ g, m4: null }); }, B = [], thigh = [];
+    for (const p of L) { const g = warp(p.g, p.f); yield; into(p.role, g); if (p.bone === 'B') B.push({ g }); else if (p.bone === 'T' && p.side > 0) thigh.push({ g }); }
+    // (nobody's hips between the belt and what covers the thighs: straps hold it)
+    if (slot === 'legs' && B.length && thigh.length) {
+      const b = boxOf(B), t = boxOf(thigh), y1 = b.min.y + 0.012, y0 = t.max.y - 0.03, a = b.max.x - 0.004, c = b.max.z - 0.004, x = (t.min.x + t.max.x) / 2, zz = (q) => c * Math.sqrt(Math.max(0.05, 1 - (q / a) ** 2)), l = [];
+      if (y1 > y0 + 0.035) {
+        for (const s of [1, -1]) for (const [w, x1, z1, x0, z0] of [[0, x * 0.9, zz(x * 0.9), x, t.max.z], [0, x * 0.9, -zz(x * 0.9), x, t.min.z], [1, a, 0, t.max.x, 0]]) l.push(warp(new THREE.BoxGeometry(w ? 0.004 : 0.024, 1, w ? 0.024 : 0.004, 1, 6, 1), (v) => { const k = v.y + 0.5; v.set(s * (v.x + x0 + (x1 - x0) * k), y0 + (y1 - y0) * k, v.z + z0 + (z1 - z0) * k); }));
+        into('lea', yield* own(G.GFX.Geo.merge(l), 'lea', 0x3a2a1c, { grime: 0.35, n: 0.25 }));
+      }
+    }
+    const parts = []; for (const [role, l] of by) { parts.push({ g: fuse(l), role }); yield; }
+    if (slot === 'hands') { const d = 1.35 - boxOf(parts).max.y; for (const p of parts) p.g.translate(0, d, 0); }
     return parts;
   }
   const AKG = { chest: [2, 4, 10, 9, 12], head: [0.3, 0.6, 2, 1.6, 2.6], legs: [1, 2.4, 5, 6, 7], hands: [0.2, 0.4, 0.9, 0.8, 1.4], feet: [0.8, 1.4, 2, 1.9, 2.8] }, AMATS = ['cloth', 'leather', 'scale', 'chain', 'plate'], AMAT = { cloth: 'cloth', leather: 'leather', scale: 'metal', chain: 'metal', plate: 'metal' };
@@ -1129,6 +1150,7 @@
     return (d.of || d.id || it.id) + (n > 1 ? '*' + n : ''); // (d.of: a part of the starting kit is the part it is, data_weapons.js G.kitAtt)
   }
   function* make(it, key) {
+    if (key.startsWith('wr:')) { const d = G.Inv.def(it); return tpl(key, yield* wornShape(d.slot, d.mat), {}); }
     if (it.type === 'armor') { const d = G.Inv.def(it), i = AMATS.indexOf(d.mat), ps = yield* armorShape(d.slot, d.mat, !!it.broken); return tpl(key, ps, { mass: AKG[d.slot][i] * (it.broken ? 0.85 : 1), mat: AMAT[d.mat], float: i < 2 }); }
     if (it.type === 'gun') return yield* gunM(it, key);
     if (it.type === 'melee') return yield* meleeM(it, key);
@@ -1213,6 +1235,14 @@
       o.scale.setScalar((0.22 + 0.34 * L) / L);
     };
     const j = JOBS.get(key); if (j) j.wait.push(set); else set(DONE.get(key));
+    return g;
+  };
+
+  // A piece of armour as it is worn, on a dummy that stands at the group's origin, its front +z
+  GL.wear = function (it, whole, none) {
+    const g = new THREE.Group(), d = G.Inv.def(it) || {}, j = job(`wr:${d.slot}:${d.mat}`, it), fill = (T) => { if (!T.parts.length) { if (none) none(); return; } for (const o of meshes(T, d.rarity, it)) g.add(o); live(T, g); };
+    if (whole) while (!j.T) step(j); else now12(j);
+    if (j.T) fill(j.T); else { j.wait.push(fill); line(j, { hot: 1 }); }
     return g;
   };
 

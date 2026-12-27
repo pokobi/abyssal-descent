@@ -193,12 +193,36 @@
     const mk = (o) => { const m = new THREE.MeshStandardMaterial(o); m.envMapIntensity = 2.2; return m; };
     // (the finer surfaces of gfx.js where there is a GPU to make them: colour, normal, and occlusion / roughness in one)
     const sx = (name) => { const s = G.GFX && G.GFX.tex ? G.GFX.tex(name) : null; return s ? { map: s.map, normalMap: s.normalMap, roughnessMap: s.orm, aoMap: s.orm } : null; };
+    // (the colours of those: drawn once, small)
+    const etched = (kind) => {
+      const pn = G.Tex.pn, mix = (a, b, k) => a + (b - a) * k, HEAT = [[0, 0.33, 0.34, 0.36], [0.18, 0.29, 0.33, 0.41], [0.36, 0.33, 0.31, 0.36], [0.5, 0.41, 0.33, 0.28], [0.68, 0.51, 0.44, 0.34], [0.86, 0.48, 0.47, 0.44], [1, 0.46, 0.46, 0.47]];
+      const t = G.Tex.pixTex(kind === 'burn' ? 64 : 192, kind === 'burn' ? (u, v, o) => {
+        const k = Math.max(0, Math.min(1, v + (pn.fb(Math.cos(u * 6.283) * 1.5 + 4, Math.sin(u * 6.283) * 1.5 + v * 2, 31, 3) - 0.5) * 0.16)); let i = 0; while (i < HEAT.length - 2 && k > HEAT[i + 1][0]) i++;
+        const a = HEAT[i], b = HEAT[i + 1], q = pn.ss(a[0], b[0], k); for (let c = 0; c < 3; c++) o[c] = mix(a[c + 1], b[c + 1], q); o[3] = 1;
+      } : kind === 'dam' ? (u, v, o) => {
+        const w0 = (a, b, h) => Math.sin((u * a + v * b) * 6.2832 + h), f = v * 9 + w0(2, 1, 0) * 0.55 + w0(3, -2, 1) * 0.42 + w0(5, 3, 2) * 0.2 + w0(1, -4, 4) * 0.3 + w0(8, -5, 3) * 0.08, w = Math.abs(f - Math.floor(f) - 0.5) * 2, c = mix(0.25, 0.37, pn.ss(0.2, 0.8, w)) * (0.92 + 0.16 * pn.vn(u * 40, v * 40, 44)); o[0] = c; o[1] = c * 0.99; o[2] = c * 0.98; o[3] = 1;
+      } : (u, v, o) => {
+        // (plates grown through one another in three directions, each with a bright edge)
+        let best = -1, c = 0.3; for (let d = 0; d < 3; d++) { const a = 0.35 + d * 1.047, p = (u * Math.cos(a) + v * Math.sin(a)) * 15 + 40, s = (v * Math.cos(a) - u * Math.sin(a)) * 3.1 + 40, i = Math.floor(p), h0 = pn.h2(i, d, 51), j = Math.floor(s + h0 * 7), h = pn.h2(i, j, 52 + d), e = Math.min(p - i, 1 - p + i), n = Math.min(s + h0 * 7 - j, 1 - s - h0 * 7 + j); if (h > best && h > 0.25 && n > 0.03) { best = h; c = e < 0.07 ? 0.42 : mix(0.27, 0.36, pn.h2(i, j, 57)); } }
+        c *= 0.92 + 0.16 * pn.vn(u * 50, v * 50, 58); o[0] = c * 0.99; o[1] = c; o[2] = c * 1.03; o[3] = 1;
+      });
+      t.wrapS = THREE.RepeatWrapping; t.wrapT = kind === 'burn' ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.anisotropy = 4; return t;
+    };
     mats = {
       gun: mk(Object.assign({ color: 0x4a4d54, metalness: 0.5, roughness: 0.6 }, sx('gunmetal') || { roughness: 0.42, metalness: 0.45, normalMap: t.metal.normalMap, map: t.metal.map })),
       steel: mk(Object.assign({ color: 0x9a9da3, metalness: 0.7, roughness: 0.4 }, sx('steel') || { roughness: 0.3, normalMap: t.metal.normalMap })),
       poly: mk(Object.assign({ color: 0x2a2b2e, metalness: 0.05, roughness: 0.8 }, sx('polymer') || { roughness: 0.72, normalMap: t.skin.normalMap })),
       wood: mk(Object.assign({ color: 0x6e4428, metalness: 0, roughness: 1 }, sx('walnut') || { color: 0x8a5a34, roughness: 0.55, map: t.planks.map, normalMap: t.planks.normalMap })),
       brass: mk({ color: 0xc89a50, metalness: 1, roughness: 0.3 }),
+      // (what barrels, silencers and stocks are made of besides: steel blacked in salts; steel the heat has coloured, the hottest end of
+      // it first; hammered steel, its folds etched out; meteor iron, etched too; ceramic; steel left bare and blasted dull; rubber)
+      blk: mk(Object.assign({ color: 0x34363a, metalness: 0.45, roughness: 0.72 }, sx('gunmetal') || {})),
+      burn: mk(Object.assign({ color: 0xffffff, metalness: 0.75, roughness: 0.42 }, sx('steel') || {}, { map: etched('burn') })),
+      dam: mk(Object.assign({ color: 0xffffff, metalness: 0.65, roughness: 0.5 }, sx('steel') || {}, { map: etched('dam') })),
+      star: mk(Object.assign({ color: 0xffffff, metalness: 0.75, roughness: 0.42 }, sx('steel') || {}, { map: etched('star') })),
+      cera: mk(Object.assign({ color: 0x42454b, metalness: 0, roughness: 0.75 }, sx('polymer') || {})),
+      sat: mk(Object.assign({ color: 0x6c6b69, metalness: 0.7, roughness: 0.55 }, sx('steel') || {})),
+      rub: mk(Object.assign({ color: 0x17181a, metalness: 0, roughness: 1 }, sx('polymer') || {})),
       // (the gloves' leather: light tanned hide, ochre, a little sheen on it - its grain, seams, stitches, creases and wear drawn on the
       // hand by hand.js (H.dress); the straps at their wrists a darker, oiled leather; the sleeves' wool; the bracers' old leather and
       // the iron of their buckles)
@@ -608,8 +632,8 @@
         break;
       }
     }
-    if (isLeg) {
-      const legN0 = g.children.length;
+    let legN0 = 1e9; if (isLeg) {
+      legN0 = g.children.length;
       const gBright = new THREE.MeshStandardMaterial({ color: 0x8e7238, metalness: 0.95, roughness: 0.46, emissive: 0x140c02, emissiveIntensity: 0.15 });
       const gRoyal = new THREE.MeshStandardMaterial({ color: 0x64502a, metalness: 0.95, roughness: 0.52, emissive: 0x0e0802, emissiveIntensity: 0.12 });
       const cHex = def.id === 'y_maw' ? 0xe830ff : def.id === 'y_echo' ? 0x58f8ff : (def.id === 'y_storm' || def.trait === 'shock' || def.trait === 'chainHit') ? 0x50e4ff : (def.trait === 'incendiary' || def.trait === 'explosiveRounds' || def.trait === 'cluster') ? 0xff4014 : def.trait === 'lifesteal' ? 0xff1840 : def.id === 'c_sylv' ? 0x40ff88 : 0xff2818;
@@ -906,89 +930,36 @@
     };
     // (shaped in gfx.js attGeo: turned muzzle pieces with their ports, grips with swells, clamps. The boxes and rods they were stay as the fallback)
     const AGf = G.GFX && G.GFX.attGeo, attPut = (name, at, MM, r, parent) => { const d = AGf ? AGf(name, r) : null; if (!d) return false; for (const q of d) { const o = new THREE.Mesh(q.g, MM[q.m] || AM.dark); o.position.set(at.x, at.y, at.z); (parent || g).add(o); } return true; };
-    const nBar = g.children.length;
-    // (the gun's shape may end short of the muzzle's place, or in a bundle of barrels or a frame. A neck joins the two: as thick as the
-    // barrel is at its end, at most rp; or, MP.nk, a plate that thick over the bundle; MP.nl: a tube round the arrow, that far back along
-    // the gun, on a post)
-    const neck = (rp, more, always) => {
-      const mz = M.muzzle, w = MP.nk || 0.012, N = seatOf(SK + '|n|' + (more ? atts.barrel : ''), () => {
-        const l = own(more), z = reach(l, [mz.x - w, mz.y - w, mz.z - 0.1], [mz.x + w, mz.y + w, mz.z + 0.06], 2, -1); if (z === null) return [0.02, 0.01];
-        return [z - mz.z, (reach(l, [mz.x, mz.y - 0.002, z + 0.0005], [mz.x + 0.06, mz.y + 0.002, z + 0.004], 0, 1) || 0.01) - mz.x];
-      });
-      if (N[0] < 0.0003 && !always && !MP.nk) return;
-      const z0 = MP.nk ? -0.001 : -0.005, z1 = Math.max(N[0] + (MP.nk ? 0.01 : 0.003), MP.nl || 0); cyl(MP.nk || (MP.nl ? 0.0115 : Math.max(0.006, Math.min(rp, N[1]))), z1 - z0, mz.x, mz.y, mz.z + (z0 + z1) / 2, AM.steel2);
-      if (MP.nl) box(0.012, 0.022, 0.014, mz.x, mz.y - 0.012, mz.z + z1 - 0.01, AM.dark);
-    };
-    if (atts.barrel) {
-      if (MP.fwd || MP.nk) neck(bR);
-      // the barrel parts sit behind the muzzle (over the barrel's exposed length); on a pistol the barrel ends inside the slide, so they go in front of it
-      const id = atts.barrel, mz = M.muzzle, fwd = !!MP.fwd, kL = fwd ? 0.55 : 1, zz = (z) => (fwd ? -z : z);
-      const sleeve = (rAdd, len, m, z0) => { len *= kL; cyl(bR + rAdd, len, mz.x, mz.y, mz.z + zz((z0 || 0) * kL + len / 2), m); return len; };
-      const ringAt = (rAdd, z, m, len) => cyl(bR + rAdd, len || 0.008, mz.x, mz.y, mz.z + zz(z * kL), m);
-      let used = 0;
-      if (id === 'b_long') { cyl(bR + 0.001, 0.14, mz.x, mz.y, mz.z - 0.07, AM.steel2); cyl(bR + 0.006, 0.016, mz.x, mz.y, mz.z, AM.dark); M.muzzle = V(mz.x, mz.y, mz.z - 0.14); }
-      else if (id === 'b_short') { used = sleeve(0.012, 0.05, AM.dark, 0.01); ringAt(0.014, 0.012, AM.steel2, 0.006); }
-      else if (id === 'b_heavy') { used = sleeve(0.011, 0.24, AM.dark); ringAt(0.013, 0.0, AM.steel2, 0.012); ringAt(0.013, 0.24, AM.steel2, 0.012); }
-      else if (id === 'b_fluted') { const L = sleeve(0.009, 0.25, AM.steel2); used = L; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; box(0.0035, 0.0035, L * 0.8, mz.x + Math.cos(a) * (bR + 0.009), mz.y + Math.sin(a) * (bR + 0.009), mz.z + zz(L / 2), AM.dark, 0, 0, a); } }
-      else if (id === 'b_match') { used = sleeve(0.006, 0.17, AM.dark); ringAt(0.009, 0.006, AM.gold, 0.014); ringAt(0.009, 0.17, AM.gold, 0.014); }
-      else if (id === 'b_rifled') { used = sleeve(0.005, 0.2, AM.steel2); for (let i = 0; i < 6; i++) ringAt(0.007, 0.02 + i * 0.032, AM.dark, 0.007); }
-      else if (id === 'b_master') { used = sleeve(0.008, 0.24, AM.gold); for (let i = 0; i < 3; i++) ringAt(0.0105, 0.04 + i * 0.07, glowM(0xb070ff), 0.009); ringAt(0.012, 0.0, AM.dark, 0.012); }
-      else if (id === 'b_ceramic') { used = sleeve(0.009, 0.22, AM.ceramic); ringAt(0.011, 0.0, AM.dark, 0.01); ringAt(0.011, 0.22, AM.dark, 0.01); }
-      else if (id === 'b_blast') { used = sleeve(0.012, 0.15, AM.dark); ringAt(0.015, 0.006, glowM(0xff8a2a), 0.012); ringAt(0.015, 0.145, AM.steel2, 0.012); }
-      else if (id === 'b_star') { used = sleeve(0.0085, 0.25, AM.steel2); for (let i = 0; i < 5; i++) ringAt(0.0095, 0.045 + i * 0.04, AM.dark, 0.004); ringAt(0.012, 0.0, AM.dark, 0.012); ringAt(0.012, 0.25, AM.dark, 0.012); }
-      if (fwd && used) M.muzzle = V(mz.x, mz.y, mz.z - used);
+    // ---- barrel and muzzle: the gun's own barrel, and what is on the end of it, come off, and others made to its measure take their
+    // place (gfx.js outfit). What stands near the end - a front sight, a flash hider when nothing else is put on - goes with it ----
+    const nBar = g.children.length, OF = G.GFX && G.GFX.outfit ? G.GFX.outfit(def.sxs ? 'sxs' : def.arch, atts.barrel, atts.muzzle) : null;
+    if (OF) {
+      const GX = G.GFX, own1 = [], swap = [], rp = def.arch === 'smg' || def.arch === 'rifle' || def.arch === 'burst' || def.arch === 'dmr'; for (const c of g.children.slice(0, nOwn)) c.traverse((o) => { if (o.isMesh) own1.push(o); });
+      if (OF.short && rp && GX.rifleParts) swap.push([GX.rifleParts(def.arch).metal, GX.rifleParts(def.arch, true).metal]);
+      if (OF.short && def.arch === 'pistol' && GX.pistolParts) { const a = GX.pistolParts(), b = GX.pistolParts(true); for (const k of ['frame', 'steel', 'slide']) swap.push([a[k], b[k]]); }
+      const go = Object.keys(OF.go).filter((k) => !OF.cut.includes(k)), marks = OF.cut.concat(go);
+      for (const o of own1) {
+        for (const q of swap) if (o.geometry === q[0]) o.geometry = q[1];
+        const src = o.geometry, rest = GX.cut(src, marks); if (rest === src) continue;
+        const l = go.map((k) => [k, GX.cut(src, [k], true)]).filter((q) => q[1]);
+        if (!rest && l.length === 1 && l[0][1].attributes.position.count === src.attributes.position.count) { o.position.z -= OF.go[l[0][0]]; continue; }
+        for (const [k, q] of l) { const n = new THREE.Mesh(q, o.material); n.position.copy(o.position); n.position.z -= OF.go[k]; n.visible = o.visible; o.parent.add(n); if (M.irons && M.irons.includes(o)) M.irons.push(n); }
+        if (rest) o.geometry = rest; else o.visible = false;
+      }
+      // (what a gun of legend wears along a barrel that is a short one now is no longer than that)
+      if (atts.barrel === 'b_short' && (def.arch === 'pistol' || def.arch === 'revolver' || def.arch === 'gl')) for (let i = legN0; i < nOwn; i++) {
+        const o = g.children[i], q = o.userData.box, e = -OF.f1 + 0.006; if (!q) { if (o.position.z < e) o.visible = false; continue; } const f = o.position.z - q[2] / 2, b = o.position.z + q[2] / 2; if (f >= e) continue;
+        if (b - e < 0.012) o.visible = false; else { o.scale.z *= (b - e) / q[2]; o.position.z = (b + e) / 2; }
+      }
+      if (def.arch === 'sniper' && atts.barrel) for (const o of g.children.slice(0, nOwn)) if (o.geometry === PG.cyl && o.position.z === -0.7) o.position.z -= OF.go.fs;   // (the band its front sight stands on)
+      const MMb = { metal, poly: mats.poly, steel: mats.sat, brass: mats.brass, blk: mats.blk, burn: mats.burn, star: mats.star, dam: mats.dam, cera: mats.cera, glow: mats.railGlow, dark: AM.dark }, par = OF.ring && barrels ? barrels : g;
+      for (const q of OF.list) { const o = new THREE.Mesh(q.g, MMb[q.m] || AM.dark); o.position.y = OF.y; par.add(o); }
+      M.muzzle = V(M.muzzle.x, M.muzzle.y, -OF.mz);
+      if (atts.muzzle) { const v = atop(atts.muzzle); if (v === 'supp' || v === 'supp2') M.suppressed = true; else if (v === 'flash') M.flashHider = true; }
+      if (def.arch === 'flame' && M.extra[0] && M.extra[0].isSprite) M.extra[0].position.set(0, -0.0182, -0.6);   // (its pilot light goes under the nozzle, to the lip)
+      if (atts.barrel === 'b_short') { if (def.arch === 'revolver') MP.under = [0.02, -0.092]; else if (def.arch === 'pistol') MP.under = [0, -0.066]; }
     }
     const barParts = g.children.slice(nBar);
-    if (atts.muzzle) {
-      const id = atts.muzzle, v = atop(id), mz = M.muzzle, r0 = Math.max(0.017, bR + 0.006);
-      const MMz = { dark: AM.dark, steel: AM.steel2, blade: mats.steel, glow: glowM(v === 'supp2' ? 0xb070ff : v === 'amp' ? 0xff9a2a : 0xff7a20) };
-      if (v !== 'bayonet') neck(v === 'supp' || v === 'supp2' ? Math.max(0.021, bR + 0.01) * 0.85 : v === 'nozzle' ? 0.03 : r0 * 0.86, barParts, v === 'supp' || v === 'supp2');
-      if (v === 'supp' || v === 'supp2') {
-        const r = Math.max(0.021, bR + 0.01), pur = v === 'supp2';
-        if (!attPut(v, mz, MMz, r)) {
-        cyl(r, 0.16, mz.x, mz.y, mz.z - 0.08, AM.dark); cyl(r * 1.08, 0.014, mz.x, mz.y, mz.z - 0.006, AM.steel2); cyl(r * 0.86, 0.012, mz.x, mz.y, mz.z - 0.16, AM.steel2);
-        for (let i = 0; i < 3; i++) cyl(r * 1.04, 0.006, mz.x, mz.y, mz.z - 0.04 - i * 0.04, pur ? glowM(0xb070ff) : AM.steel2);
-        }
-        M.muzzle = V(mz.x, mz.y, mz.z - 0.165); M.suppressed = true;
-      } else if (v === 'comp') {
-        if (!attPut('comp', mz, MMz, r0)) {
-        cyl(r0, 0.055, mz.x, mz.y, mz.z - 0.027, AM.steel2); box(0.04, 0.007, 0.022, mz.x, mz.y + r0, mz.z - 0.03, AM.dark);
-        for (const sx of [-1, 1]) for (let i = 0; i < 2; i++) box(0.004, 0.012, 0.01, mz.x + sx * r0, mz.y + 0.004, mz.z - 0.02 - i * 0.02, AM.dark);
-        }
-        M.muzzle = V(mz.x, mz.y, mz.z - 0.055);
-      } else if (v === 'brake') {
-        if (!attPut('brake', mz, MMz, r0)) {
-        box(r0 * 2.3, r0 * 1.7, 0.07, mz.x, mz.y, mz.z - 0.035, AM.steel2);
-        for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) box(0.004, r0 * 1.3, 0.008, mz.x + sx * r0 * 1.15, mz.y, mz.z - 0.015 - i * 0.017, AM.dark);
-        for (let i = 0; i < 2; i++) box(r0 * 1.3, 0.004, 0.008, mz.x, mz.y + r0 * 0.85, mz.z - 0.02 - i * 0.03, AM.dark);
-        }
-        M.muzzle = V(mz.x, mz.y, mz.z - 0.07);
-      } else if (v === 'flash') {
-        if (!attPut('flash', mz, MMz, r0)) {
-        cyl(r0 * 0.95, 0.025, mz.x, mz.y, mz.z - 0.012, AM.steel2);
-        for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + Math.PI / 4; box(0.006, 0.006, 0.05, mz.x + Math.cos(a) * r0 * 0.9, mz.y + Math.sin(a) * r0 * 0.9, mz.z - 0.048, AM.dark, 0, 0, a); }
-        cyl(r0 * 1.1, 0.006, mz.x, mz.y, mz.z - 0.075, AM.steel2);
-        }
-        M.muzzle = V(mz.x, mz.y, mz.z - 0.075); M.flashHider = true;
-      } else if (v === 'amp') {
-        if (!attPut('amp', mz, MMz, r0)) {
-        cyl(r0, 0.03, mz.x, mz.y, mz.z - 0.015, AM.dark);
-        const bell = new THREE.Mesh(PG.cone, AM.steel2); bell.scale.set(r0 * 2.1, 0.07, r0 * 2.1); bell.rotation.x = Math.PI / 2; bell.position.set(mz.x, mz.y, mz.z - 0.065); g.add(bell);
-        cyl(r0 * 1.8, 0.008, mz.x, mz.y, mz.z - 0.034, glowM(0xff9a2a));
-        }
-        M.muzzle = V(mz.x, mz.y, mz.z - 0.1);
-      } else if (v === 'nozzle') {
-        if (!attPut('nozzle', mz, MMz, r0)) {
-        cyl(0.034, 0.05, mz.x, mz.y, mz.z - 0.025, AM.dark); cyl(0.044, 0.012, mz.x, mz.y, mz.z - 0.056, AM.steel2); cyl(0.04, 0.006, mz.x, mz.y, mz.z - 0.064, glowM(0xff7a20));
-        }
-        M.muzzle = V(mz.x, mz.y, mz.z - 0.065);
-      } else if (v === 'choke') {
-        if (!attPut('choke', mz, MMz, bR)) {
-        cyl(bR + 0.005, 0.05, mz.x, mz.y, mz.z - 0.025, AM.steel2); cyl(bR + 0.008, 0.008, mz.x, mz.y, mz.z - 0.046, AM.dark); cyl(bR + 0.008, 0.008, mz.x, mz.y, mz.z - 0.004, AM.dark);
-        }
-        M.muzzle = V(mz.x, mz.y, mz.z - 0.05);
-      } else if (v === 'bayonet') { if (!attPut('bayonet', mz, MMz, bR)) box(0.004, 0.02, 0.2, mz.x, mz.y - 0.03, mz.z - 0.05, mats.steel); }
-    }
     // ---- magazine: rebuilt as one group so every part travels with it in the reload animation ----
     const ammoCol = atts.ammo ? AMMO_COL[atts.ammo] : null;
     if ((atts.mag || ammoCol) && M.mag && M.mag.userData.box) {
@@ -1114,57 +1085,21 @@
     }
     // (on a pump gun it is fixed to the fore-end and slides with it, and the hand on it: gunwork.js)
     if (M.bolt && def.arch === 'shotgun') { g.updateMatrixWorld(true); for (const o of g.children.slice(nUnder)) M.bolt.attach(o); }
-    // ---- stock: where the gun's own stock ends (or, on a pistol, behind the slide) ----
-    const stockFrom = g.children.length;
-    if (atts.stock) {
-      const v = atop(atts.stock), ry = MP.rear[0], has = MP.stock, rub = mats.poly;
-      // (the end of the gun's own stock: [z, y0, y1, half its width] of the face there. A gun without one: the z at which what is set
-      // against its back is in it all the way down)
-      const RB = seatOf(SK + '|r', () => {
-        const l = own(), z0 = MP.rear[1];
-        if (!has) { let z = 9; for (let y = -0.028; y < 0.018; y += 0.01) { const b = reach(l, [-0.008, ry + y - 0.002, 0], [0.008, ry + y + 0.002, 1], 2, 1); if (b !== null) z = Math.min(z, b); } return [z < 9 ? z : z0]; }
-        const z = reach(l, [-0.03, ry - 0.12, z0 - 0.15], [0.03, ry + 0.08, z0 + 0.15], 2, 1); if (z === null) return [z0, -0.054, 0.046, 0.022];
-        const lo = [-0.1, ry - 0.15, z - 0.01], hi = [0.1, ry + 0.12, z]; return [z, reach(l, lo, hi, 1, -1), reach(l, lo, hi, 1, 1), reach(l, lo, hi, 0, 1)];
-      }), rz = RB[0];
-      if (AGf && AGf('pad')) {
-        // (shaped in gfx.js: a pad bowed to the shoulder, a comb for the cheek, a fixed stock or one of bent wire where the gun has none.
-        // On a gun that has a stock they sit close on it instead of standing out behind it)
-        const MMs = { poly, rub, dark: AM.dark, steel: AM.steel2 };
-        // (as high and as wide as the end of the stock it goes on)
-        const sy = has ? Math.max(0.8, Math.min(1.5, (RB[2] - RB[1]) / 0.104)) : 1, sx = has ? Math.max(0.8, Math.min(1.1, (RB[3] + 0.001) / 0.025)) : 1, yc = has ? (RB[1] + RB[2]) / 2 : ry - 0.037;
-        const put = (name, y, z, L) => { const n = g.children.length; attPut(name, V(0, y, z), MMs, L); for (let i = n; i < g.children.length; i++) g.children[i].scale.set(sx, sy, 1); };
-        if (v === 'heavy' || v === 'tac' || v === 'cheek') {
-          const L = has ? 0.03 : 0.2;
-          if (has) put('spacer', yc + 0.001 * sy, rz - 0.001, L); else attPut('fixed', V(0, ry, rz - 0.004), MMs);
-          put('pad', yc + 0.002 * sy, rz + L - 0.001);
-          if (v === 'cheek' && has) {
-            // (on the top of the stock, and leaning as that does)
-            const T = seatOf(SK + '|k', () => { const l = own(), at = (z) => reach(l, [-0.012, RB[1], z - 0.005], [0.012, 0.25, z + 0.005], 1, 1), b = at(rz - 0.012), a = at(rz - 0.122); return [a === null ? b : a, b]; });
-            const n = g.children.length, k = (T[1] - T[0]) / 0.11; attPut('cheek', V(0, T[0] - k * 0.01 - 0.002, rz - 0.132), MMs); for (let i = n; i < g.children.length; i++) g.children[i].rotation.x = -Math.atan(k);
-          } else if (v === 'cheek') attPut('cheek', V(0, ry + 0.018, rz + 0.03), MMs);
-          if (v === 'tac') { box(0.008, 0.034, 0.024, (has ? 0.022 * sx : 0.02) + 0.003, has ? yc - 0.012 : ry - 0.016, rz + (has ? 0.0135 : 0.025), AM.dark); for (let i = 0; i < 4; i++) box(has ? 0.034 * sx : 0.026, 0.003, has ? 0.0035 : 0.006, 0, has ? yc + 0.045 * sy + 0.0005 : ry + 0.0195, rz + 0.004 + i * (has ? 0.006 : 0.012), AM.steel2); }
-        } else if (has) put('skelpad', yc + 0.003 * sy, rz - 0.001);
-        else attPut('wire', V(0, ry, rz), MMs, 0.24);
-      } else {
-        if (v === 'heavy' || v === 'tac' || v === 'cheek') {
-          const L = has ? 0.07 : 0.22;
-          box(0.044, has ? 0.092 : 0.055, L, 0, ry - 0.008, rz + L / 2 - 0.004, poly);
-          if (!has) box(0.04, 0.09, 0.05, 0, ry - 0.045, rz + L - 0.02, poly, -0.25);
-          box(0.05, 0.098, 0.024, 0, ry - 0.012, rz + L + 0.008, rub); box(0.052, 0.004, 0.026, 0, ry - 0.012 + 0.047, rz + L + 0.008, AM.dark);
-          if (v === 'cheek') box(0.036, 0.022, has ? 0.12 : 0.15, 0, ry + 0.042, rz + (has ? 0.02 : 0.08), rub);
-          if (v === 'tac') { box(0.008, 0.034, 0.024, 0.027, ry - 0.016, rz + 0.025, AM.dark); for (let i = 0; i < 4; i++) box(0.046, 0.003, 0.006, 0, ry + 0.034, rz + 0.012 + i * 0.012, AM.steel2); }
-        } else {
-          const L = has ? 0.14 : 0.24, rk = v === 'skel';
-          rod(V(0, ry + 0.012, rz - 0.01), V(0, ry + 0.004, rz + L), 0.0055, AM.steel2);
-          rod(V(0, ry - 0.028, rz - 0.01), V(0, ry - 0.046, rz + L), 0.0055, AM.steel2);
-          if (rk) rod(V(0, ry + 0.012, rz + 0.01), V(0, ry - 0.046, rz + L * 0.78), 0.0035, AM.dark);
-          box(0.04, 0.082, 0.012, 0, ry - 0.021, rz + L + 0.006, AM.steel2); box(0.042, 0.07, 0.006, 0, ry - 0.021, rz + L + 0.015, rub);
-          box(0.014, 0.012, 0.04, 0, ry - 0.007, rz + 0.01, AM.dark);
-        }
-    
+    // ---- stock: the gun's own comes off and another goes on in its place, on its own tube or on a plate at its back (gfx.js butt) ----
+    let stockUp = g.children.length; const kd = def.sxs ? 'sxs' : def.arch, BU = atts.stock && G.GFX && G.GFX.butt ? G.GFX.butt(kd, atts.stock) : null;
+    if (BU) {
+      const GX = G.GFX, l = []; let mOwn = poly, most = 0; for (const c of g.children.slice(0, nOwn)) c.traverse((o) => { if (o.isMesh) l.push(o); });
+      for (const o of l) {
+        const src = o.geometry, b = GX.cut(src, ['butt'], true), rest = GX.cut(src, BU.cut); if (b && b.attributes.position.count > most) { most = b.attributes.position.count; mOwn = o.material; }
+        if (rest === src) continue; if (rest) o.geometry = rest; else o.visible = false;
       }
+      // (what a gun of legend wears on its stock goes with that)
+      if (MP.stock) for (let i = legN0; i < nOwn; i++) { const o = g.children[i]; if (o.position.z > 0.15) o.visible = false; }
+      const MMk = { metal, poly: poly === mats.wood || mOwn !== poly ? mats.poly : poly, own: mOwn, rub: mats.rub, steel: mats.sat, brass: mats.brass, blk: mats.blk, burn: mats.burn, dam: mats.dam, star: mats.star, cera: mats.cera, glow: mats.railGlow, dark: AM.dark };
+      const put = (L) => { for (const q of L) { const o = new THREE.Mesh(q.g, MMk[q.m] || AM.dark); o.position.set(0, BU.y, BU.z); g.add(o); if (L === BU.up && BU.sink) o.userData.sink = BU.sink; } };
+      if (BU.all) stockUp = g.children.length; put(BU.list); if (!BU.all) stockUp = g.children.length; put(BU.up);
     }
-    M.stockParts = g.children.slice(stockFrom); // the add-on stock reaches back past the eye on some guns: it is hidden while aiming down the sights
+    M.stockParts = g.children.slice(stockUp); // what of it stands above the gun's own, or behind a gun that has none, reaches back past the eye: it is hidden while aiming down the sights (a comb of the stock's own is let down into it)
     // ---- trigger group ----
     if (atts.trigger) {
       const id = atts.trigger, ty = M.grip.y + 0.032, tz0 = M.grip.z - 0.052, SP = { t_match: [0.02, 0.02], t_auto: [0.03, 0.04], t_bolt: [0.05, 0.04], t_crit: [0.03, 0.03], t_magic: [0.03, 0.03], t_time: [0.031, 0.03], t_charge: [0.034, 0.03], t_spin: [0.034, 0.03] }[id] || [0.03, 0.03];
@@ -2399,7 +2334,7 @@
       // (its light under the bore while aiming: level with the top of the gun, it caught the grain of the stock before the eye)
       vmLight.position.copy(mp); vmLight.position.y -= 0.16 * W.adsT; vmLight.intensity = 6;
     } else { flashSprite.visible = flashSprite2.visible = flashJet.visible = false; vmLight.intensity = 0; }
-    if (model.stockParts && model.stockParts.length) { const sv = W.adsT < 0.35; for (const o of model.stockParts) o.visible = sv; }
+    if (model.stockParts && model.stockParts.length) { const sv = W.adsT < 0.35; for (const o of model.stockParts) { if (o.userData.sink) o.position.y = sv ? 0 : -o.userData.sink; else o.visible = sv; } }
     // scope overlay
     const scoped = !!model.scopeOptic && !model.pip && W.adsT > 0.9;
     const lensOn = !!model.pip && W.adsT > 0.5;

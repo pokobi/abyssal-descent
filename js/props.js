@@ -2103,7 +2103,9 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     const t = rng ? rng.int(0, 2) : 0;
     const lx = t === 0 ? rr(rng, -0.1, 0.1) : (hsh(x, z, 1) - 0.5) * 0.14, lz = t === 0 ? rr(rng, -0.1, 0.1) : (hsh(x, z, 2) - 0.5) * 0.14;   // (they lean, each its own way)
     put(w, 'grave' + t, x, y - 0.03, z, ry, 0.9 + hsh(x, z, 3) * 0.25, { rx: lx, rz: lz });
-    const s = 0.9 + hsh(x, z, 3) * 0.25; P.slab(w, x, z, y, y + 1.0, 0.36 * s, [0.13, 0.14, 0.17][t] * s, ry);
+    const s = 0.9 + hsh(x, z, 3) * 0.25; if (t !== 1) { P.slab(w, x, z, y, y + 1.0, 0.36 * s, (t ? 0.17 : 0.13) * s, ry); return; }
+    // (the cross: its foot, its post, its arms - open under them)
+    P.slab(w, x, z, y, y + 0.2 * s, 0.25 * s, 0.17 * s, ry); P.slab(w, x, z, y, y + 1.2 * s, 0.1 * s, 0.1 * s, ry); P.slab(w, x, z, y + 0.72 * s, y + 0.96 * s, 0.34 * s, 0.1 * s, ry);
   };
   // the body of a thin upright thing turned by ry (a headstone), hx and hz its half width and half depth: as it is drawn. A box round the
   // whole of a turned one stops shots a good way beside it, so it is made of a few along it -> the colliders

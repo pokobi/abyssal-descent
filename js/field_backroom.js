@@ -943,8 +943,8 @@ uniform highp sampler2D pitR;`).replace('#include <clipping_planes_fragment>', `
     Gr.build = function (w) {
       const r = b0.apply(this, arguments); if (!w || w.biome !== 'backroom') return r;
       for (const o of Gr.list || []) {
-        for (const m of o.g.children) if (m.isMesh && m !== o.ring) m.visible = false;
-        if (o.col) { const c = o.col; c.alive = false; o.col = null; if (w.navPatch) { w.navPatch(c.x0, c.z0, c.x1, c.z1); w._vn = null; } }
+        for (const m of o.g.children) if (m !== o.ring && m !== o.glow) m.visible = false;
+        Gr.bare(o);
         const hg = thing(w, 0, 0.012, 0, 0, (B, m) => tear(B, m, lightAt(w, o.x, o.z), hsh(o.x, o.z, 90))); hg.position.set(0, 0.009, 0.15); hg.rotation.y = hsh(o.x, o.z, 90) * 6.283; hg.scale.setScalar(1 / 1.3); o.g.add(hg);
         o.wisp = [0.62, 0.5, 0.2]; o.glow.visible = false; o.ring.material.color.set(0xd0a840); o.ring.position.z = 0.15;
         o.say = '🕳️ 床の穴で何かがうごめいている… 範囲にとどまると敵が湧く';

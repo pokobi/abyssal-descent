@@ -65,9 +65,10 @@ const PORT = +process.env.COOP_PORT || 9932;
       P.addItem('u_spirit', 1); const n0 = P.itemCount('u_spirit'); A.useItemId('u_spirit'); return { n0, n1: P.itemCount('u_spirit'), busy: G.ItemAnim.busy(), skills: P.skills.filter(Boolean).length };`);
     check(r.n0 === 1 && r.n1 === 1 && !r.busy, `nothing cooling down: the spirit is not drunk and kept (${r.n1})`);
     await p.eval(`(() => { const P = G.player; for (const s of P.skills) if (s) { s.cd = 30; if (s.maxCharges) s.charges = 0; } play(); G.abilities.useItemId('u_spirit'); return 1; })()`);
-    await p.until('!G.ItemAnim.busy()', 8000).catch(() => {});
+    // (it takes effect 1.3 s of the game's own time in; so soon after an area is entered the picture can stand still for seconds)
+    await p.until('!G.ItemAnim.busy()', 60000).catch(() => {});
     r = await J(`const P = G.player; return { n: P.itemCount('u_spirit'), cds: P.skills.filter(Boolean).map((s) => [s.id, s.cd, s.maxCharges ? s.charges === s.maxCharges : true]), ult: !!(P.skills[0] && P.skills[0].def && P.skills[0].def.ult) };`);
-    check(r.n === 0 && r.cds.length > 0 && r.cds.every((c) => c[1] === 0 && c[2]), `drunk: every skill${r.ult ? ' and the ultimate' : ''} ready (${JSON.stringify(r.cds)})`);
+    check(r.n === 0 && r.cds.length > 0 && r.cds.every((c) => c[1] === 0 && c[2]), `drunk: every skill${r.ult ? ' and the ultimate' : ''} ready (${JSON.stringify(r.cds)}, ${r.n} left)`);
 
     // ---- 強酸瓶
     r = await J(`const P = G.player, C = G.combat, A = G.abilities, f = P.forward(); f.y = 0; f.normalize();

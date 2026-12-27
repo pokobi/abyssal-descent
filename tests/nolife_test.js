@@ -104,13 +104,13 @@ const GONE_BUFFS = ['s_lifesteal_1', 's_lifesteal_2', 's_lifesteal_3', 't_blood'
     check(r.has > 200 && !r.undef && !r.q && !r.ls.length && r.heal, `the status tab: no 吸血 row, no undefined, the old enchantment under 回復力 (${r.has} chars; ${r.ls.join(' | ').slice(0, 200)})`);
     if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.shot(path.join(SHOTS, 'status.png')); }
     await p.eval("(() => { G.InvUI.setTab('inv'); return 1; })()"); await p.frames(6); await sleep(300);
-    // the hover cards of a kept arm and of 生命吸収
+    // what the words at the left say of a kept arm and of 生命吸収, the pointer over them
     for (const [sel, name] of [['[data-wslot="0"]', 'card_viper'], ['[data-sk="1"]', 'card_drain']]) {
       r = await J(p, `const el = document.querySelector('${sel}'); if (!el) return { none: 1 }; const b = el.getBoundingClientRect();
-        el.dispatchEvent(new MouseEvent('mouseenter', { clientX: b.left + b.width / 2, clientY: b.top + b.height / 2, bubbles: false }));
+        el.dispatchEvent(new MouseEvent('mouseover', { clientX: b.left + b.width / 2, clientY: b.top + b.height / 2, bubbles: false }));
         el.dispatchEvent(new MouseEvent('mousemove', { clientX: b.left + b.width / 2, clientY: b.top + b.height / 2, bubbles: true })); return { ok: 1 };`);
       await p.frames(4); await sleep(300);
-      const t = await J(p, `const tips = [...document.querySelectorAll('.iv-tip')]; return tips.map((e) => e.style.display + ':' + e.textContent).join(' ') || ('no card; boxes ' + document.querySelectorAll('[data-wslot]').length);`);
+      const t = await J(p, `const c = document.querySelector('#inv-ui .iv-card'), t = c ? c.textContent : ''; return t || ('no card; boxes ' + document.querySelectorAll('[data-wslot]').length);`);
       check(!r.none && t.length > 20 && !/undefined|NaN/.test(t) && (name === 'card_viper' ? /0\.5%を回復/.test(t) : /7\.5%/.test(t)), `${name}: its card tells the new number, no undefined (${t.replace(/\s+/g, ' ').slice(0, 160)})`);
       if (SHOTS) await p.shot(path.join(SHOTS, name + '.png'));
       await p.eval(`(() => { const el = document.querySelector('${sel}'); if (el) el.dispatchEvent(new MouseEvent('mouseleave')); return 1; })()`); await p.frames(2);

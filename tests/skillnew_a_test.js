@@ -22,7 +22,7 @@ function page() {
   const ex = C.explode; T.boom = []; C.explode = function (p, r, d, i) { if (i && ['sk_mortar', 'ult_train'].includes(i.sk)) T.boom.push({ t: +T.t.toFixed(3), x: p.x, z: p.z, r, d: +d.toFixed(1) }); return ex.apply(this, arguments); };
   const key = (c, on) => { if (on) { if (!I.keys[c]) I.pressed[c] = true; I.keys[c] = true; } else { if (I.keys[c]) I.released[c] = true; I.keys[c] = false; } };
   const btn = (b, on) => { if (on) { if (!I.mouse[b]) I.mpressed[b] = true; I.mouse[b] = true; } else { if (I.mouse[b]) I.mreleased[b] = true; I.mouse[b] = false; } };
-  // an open flat way, 30 m long and 9 wide, in the area
+  // an open flat way, 30 m long and 9 wide, in the area (looked at every half metre: a thin stone in it stops the wire short)
   T.find = () => {
     const w = G.world; let best = null, bs = -1;
     for (let i = 0; i < 2500; i++) {
@@ -30,7 +30,7 @@ function page() {
       const y = w.floorBelow(c.x, w.spawn.y + 1.5, c.z); if (y < -50 || Math.abs(y - w.spawn.y) > 3) continue;
       for (let k = 0; k < 8; k++) {
         const a = k * Math.PI / 4, d = V(-Math.sin(a), 0, -Math.cos(a)), s = V(-d.z, 0, d.x); let L = 0;
-        for (let l = 0; l <= 30; l += 1) { let ok = true; for (const o of [-4, -2, 0, 2, 4]) { const x = c.x + d.x * l + s.x * o, z = c.z + d.z * l + s.z * o, f = w.floorBelow(x, y + 1, z); if (Math.abs(f - y) > 0.35 || !w.boxFree(x - 0.4, y + 0.4, z - 0.4, x + 0.4, y + 2, z + 0.4)) { ok = false; break; } } if (!ok) break; L = l; }
+        for (let l = 0; l <= 30; l += 0.5) { let ok = true; for (let o = -4; o <= 4; o += 0.5) { const x = c.x + d.x * l + s.x * o, z = c.z + d.z * l + s.z * o, f = w.floorBelow(x, y + 1, z); if (Math.abs(f - y) > 0.35 || !w.boxFree(x - 0.4, y + 0.3, z - 0.4, x + 0.4, y + 2, z + 0.4)) { ok = false; break; } } if (!ok) break; L = l; }
         if (L > bs) { bs = L; best = { p: V(c.x, y, c.z), a, d, s }; }
       }
       if (bs >= 26) break;

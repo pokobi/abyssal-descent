@@ -180,8 +180,13 @@ const PORT = +process.env.COOP_PORT || 9975;
     const hh = await hold('.iv-wh', 1300);
     check(hh && hh.gone && hh.ground, `6b. held on its header: thrown away too (${JSON.stringify(hh)})`);
     await guns();
-    const hp = await hold('.iv-as.on', 1300); await shut();
-    check(hp && !hp.gone && !hp.ground && hp.menu, `6b. held on a fitted part: the part's menu, the gun kept (${JSON.stringify(hp)})`);
+    // (a part on the gun is thrown away by itself, the gun kept: a short click its menu, held its ring)
+    const parts = "JSON.stringify([Object.values(G.weapons.gunSlots()[1].atts || {}).filter(Boolean).length, G.Inv.ground.filter((g) => g.it.type === 'att').length])";
+    const ht = await hold('.iv-as.on', 0); await shut();
+    check(ht && !ht.gone && !ht.ground && ht.menu, `6b. a short right click on a fitted part: its menu, the gun kept (${JSON.stringify(ht)})`);
+    await guns(); const at0 = JSON.parse(await p.eval(parts));
+    const hp = await hold('.iv-as.on', 1300), at1 = JSON.parse(await p.eval(parts));
+    check(hp && hp.ring && !hp.gone && !hp.ground && !hp.menu && !hp.left && at1[0] === at0[0] - 1 && at1[1] === at0[1] + 1, `6b. held on a fitted part: the part thrown away onto the ground, the gun kept (${JSON.stringify(hp)}, on it / on the ground ${at0} → ${at1})`);
     await p.eval('__clean(); 1');
 
     // ---- 6c. a box taller than the screen (the one by the gates grows without a top): it scrolls, and every hand on it meets the cell under it ----

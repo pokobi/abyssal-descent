@@ -8,7 +8,7 @@
 (function () {
   const Gr = (G.Graves = { list: [], TRIGGER: 7.5, DWELL: 3 });
   const V = G.U.V;
-  let sph = null, box = null, cyl = null, ringTex = null, outMats = {};
+  let heap = null, rift = null, ringTex = null, hazeTex = null, earthM = null, outMats = {};
 
   // ---- generation: only a record on the world; the meshes are made when the world is set up ----
   Gr.add = function (w, x, y, z, ry) { (w.graves = w.graves || []).push({ x, y, z, ry: ry || 0 }); };
@@ -24,6 +24,14 @@
     const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
     const gr = g.createRadialGradient(64, 64, 18, 64, 64, 62); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.75, 'rgba(255,255,255,0.25)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
+  // the haze over it: it stands on the ground and is gone before it touches it (one cut by the ground showed a straight edge there)
+  function makeHaze() {
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+    const gr = g.createRadialGradient(64, 78, 4, 64, 78, 62); gr.addColorStop(0, 'rgba(255,255,255,0.8)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.42)'); gr.addColorStop(0.7, 'rgba(255,255,255,0.1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    g.globalCompositeOperation = 'destination-in'; const f = g.createLinearGradient(0, 128, 0, 76); f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(0.1, 'rgba(0,0,0,0)'); f.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = f; g.fillRect(0, 0, 128, 128);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   }
   // thin back-face shells: a faint outline (hidden by anything in front of it, like any other mesh)
@@ -44,39 +52,63 @@
     }
   }
 
+  // The heap of earth over it, in metres about its middle: trodden down unevenly, its foot under the ground; and the split that runs down it.
+  const HX = 0.8, HY = 0.3, HZ = 1.35;
+  const lump = (x, z) => 0.5 * Math.sin(5.1 * x + 1.3 * z + 0.7) * Math.sin(4.3 * z - 2.1 * x + 2) + 0.3 * Math.sin(11 * x + 3) * Math.sin(9 * z + 1) + 0.2 * Math.sin(19 * x - 7 * z) * Math.sin(17 * z + 5 * x);
+  const high = (x, z) => HY * Math.pow(Math.max(0, 1 - x * x - z * z), 0.55) * (1 + 0.3 * lump(x, z)) - 0.02;   // (x, z: -1..1 across it)
+  function heapGeo() {
+    const R = 14, N = 36, p = [], uv = [], ix = [];
+    for (let i = 0; i <= R; i++) for (let j = 0; j < N; j++) {
+      const a = j / N * Math.PI * 2, r = i / R, x = Math.cos(a) * r, z = Math.sin(a) * r, k = 1 + 0.07 * r * Math.sin(3 * a + 1) + 0.05 * r * Math.sin(7 * a);
+      p.push(x * HX * k, i === R ? -0.08 : high(x, z), z * HZ * k); uv.push(x * HX * k * 0.8, z * HZ * k * 0.8);
+      if (i < R) { const q = i * N + j, e = i * N + (j + 1) % N; ix.push(q, e, q + N, e, e + N, q + N); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); return g;
+  }
+  function riftGeo() {
+    const p = [], ix = [], LN = [[[0.02, -0.72], [0.1, -0.5], [-0.06, -0.3], [0.07, -0.08], [-0.05, 0.14], [0.09, 0.36], [-0.02, 0.56], [0.03, 0.74]], [[-0.06, -0.3], [-0.24, -0.2], [-0.36, -0.24]], [[0.07, -0.08], [0.26, 0.02], [0.4, -0.02]], [[-0.05, 0.14], [-0.22, 0.26], [-0.31, 0.4]], [[0.09, 0.36], [0.25, 0.42]]];
+    LN.forEach((L, l) => {
+      const P = []; for (let i = 0; i < L.length - 1; i++) for (let k = 0; k < 4; k++) P.push([L[i][0] + (L[i + 1][0] - L[i][0]) * k / 4, L[i][1] + (L[i + 1][1] - L[i][1]) * k / 4]); P.push(L[L.length - 1]);
+      P.forEach(([x, z], i) => {
+        const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = (b[0] - a[0]) * HX, dz = (b[1] - a[1]) * HZ, d = Math.hypot(dx, dz) || 1, u = i / (P.length - 1), w = (l ? 0.016 * (1 - u) : 0.026 * Math.sin(Math.PI * (0.06 + 0.88 * u))) + 0.002;
+        for (const s of [-1, 1]) { const X = x + s * -dz / d * w / HX, Z = z + s * dx / d * w / HZ; p.push(X * HX, high(X, Z) + 0.012, Z * HZ); }
+        if (i) { const q = p.length / 3 - 4; ix.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
+      });
+    });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); return g;
+  }
+
   // ---- the world is up: build the little grave meshes ----
   Gr.build = function (w) {
     for (const g of Gr.list) Gr.drop(g);
     Gr.list = [];
     if (!w || !w.graves || !w.graves.length) return;
-    sph = sph || new THREE.SphereGeometry(1, 10, 6); box = box || new THREE.BoxGeometry(1, 1, 1); cyl = cyl || new THREE.CylinderGeometry(0.5, 0.5, 1, 10); ringTex = ringTex || makeRing();
+    heap = heap || heapGeo(); rift = rift || riftGeo(); ringTex = ringTex || makeRing(); hazeTex = hazeTex || makeHaze();
+    // (turned earth: the field's mud gone dry)
+    if (earthM) earthM.dispose(); earthM = (w.mats.mud || w.mats.rock).clone(); earthM.roughnessMap = null; earthM.roughness = 1; earthM.metalness = 0; earthM.color.set(0x665a4a);
     const ruin = w.biome === 'ruin', tint = ruin ? 0x4a78ff : 0x9a50ff, wisp = ruin ? [0.35, 0.6, 1] : [0.62, 0.4, 1];
-    const stoneM = new THREE.MeshStandardMaterial({ color: 0x0c0b10, roughness: 0.7, emissive: ruin ? 0x060a1c : 0x120620, emissiveIntensity: 0.9 });
-    const dirtM = new THREE.MeshStandardMaterial({ color: 0x060505, roughness: 1, emissive: ruin ? 0x081028 : 0x140824, emissiveIntensity: 0.7 });
     let gi = 0;
     for (const d of w.graves) {
       settle(w, d);
       const g = new THREE.Group(); g.position.set(d.x, d.y, d.z); g.rotation.y = d.ry; g.scale.setScalar(1.3);
-      const parts = [];
-      const mound = new THREE.Mesh(sph, dirtM); mound.scale.set(0.8, 0.26, 1.35); mound.position.set(0, 0.02, 0.5); g.add(mound); parts.push(mound);
-      const stone = new THREE.Mesh(box, stoneM); stone.scale.set(0.74, 0.95, 0.18); stone.position.set(0, 0.5, -0.55); stone.rotation.z = 0.05; g.add(stone); parts.push(stone);
-      const arch = new THREE.Mesh(cyl, stoneM); arch.scale.set(0.74, 0.18, 0.74); arch.rotation.x = Math.PI / 2; arch.position.set(0, 0.97, -0.55); g.add(arch); parts.push(arch);
-      for (const m of parts) {
-        m.castShadow = true; m.receiveShadow = true;
-        const o = new THREE.Mesh(m.geometry, outlineMat(tint)); o.scale.setScalar(1.09); m.add(o); // a shell around each part (in its own space)
+      // (the stone: one of the field's own, gfx.js; it leans and shakes about its foot. A shell round what is outermost, in its own space)
+      const shell = (m, x, y, z) => { const o = new THREE.Mesh(m.geometry, outlineMat(tint)); o.scale.set(x, y, z); o.position.y = -0.02; m.add(o); };
+      const mound = new THREE.Mesh(heap, earthM); mound.castShadow = mound.receiveShadow = true; mound.position.set(0, 0.02, 0.5); g.add(mound); shell(mound, 1.05, 1.07, 1.03);
+      const crack = new THREE.Mesh(rift, new THREE.MeshBasicMaterial({ color: tint, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); mound.add(crack);
+      const stone = new THREE.Group(); stone.position.set(0, 0, -0.55); stone.rotation.z = 0.05; g.add(stone);
+      for (const q of G.GFX.propGeo(G.Props.hsh(d.x, d.z, 7) < 0.5 ? 'grave0' : 'grave2') || []) {
+        const m = new THREE.Mesh(q.g, w.mats[q.m] || w.mats.rock); m.castShadow = m.receiveShadow = true; stone.add(m); if (q.m === 'block' || q.m === 'trim') shell(m, 1.05, 1.035, 1.25);
       }
       // a pale glow on the stone, a ring breathing on the ground
-      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.Tex.spr.soft, color: tint, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false }));
-      glow.scale.set(2.3, 2.3, 1); glow.position.set(0, 0.8, -0.2); g.add(glow);
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: hazeTex, color: tint, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false }));
+      glow.center.set(0.5, 0); glow.scale.set(2.3, 2.3, 1); glow.position.set(0, 0, -0.2); g.add(glow);
       const ring = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: ringTex, color: tint, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false }));
       ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.04, 0.2); ring.scale.set(3.2, 3.2, 1); g.add(ring);
       w.group.add(g);
-      // the headstone is solid (the box round it turned; gone with the grave)
-      const lz = -0.55 * 1.3, ca = Math.cos(d.ry), sa = Math.sin(d.ry), sx = d.x + lz * sa, sz = d.z + lz * ca, hx = 0.48, hz = 0.13;
-      const ex = Math.abs(hx * ca) + Math.abs(hz * sa), ez = Math.abs(hx * sa) + Math.abs(hz * ca);
-      const col = w.addCollider(sx - ex, d.y, sz - ez, sx + ex, d.y + 1.5, sz + ez, { surf: 'stone' });
-      if (w.navPatch) { w.navPatch(col.x0, col.z0, col.x1, col.z1); w._vn = null; }
-      Gr.list.push({ i: gi++, x: d.x, y: d.y, z: d.z, g, glow, ring, stone, col, wisp, tint, ph: Math.random() * 6, used: false, dwell: 0, wT: 0, sT: 0, dT: 0, base: g.position.clone() });
+      // the headstone is solid (gone with the grave)
+      const lz = -0.55 * 1.3, cols = G.Props.slab(w, d.x + lz * Math.sin(d.ry), d.z + lz * Math.cos(d.ry), d.y, d.y + 1.38, 0.46, 0.15, d.ry, { surf: 'stone' });
+      patch(w, cols);
+      Gr.list.push({ i: gi++, x: d.x, y: d.y, z: d.z, g, glow, ring, crack, stone, cols, wisp, tint, ph: Math.random() * 6, used: false, dwell: 0, wT: 0, sT: 0, dT: 0, base: g.position.clone() });
     }
   };
   // mid-area save: which graves are still there (the rest have already raised their foe) and which have given their warning
@@ -86,7 +118,10 @@
     for (const o of Gr.list) { if (!S.left.includes(o.i)) { o.used = true; Gr.drop(o); } else if ((S.warned || []).includes(o.i)) o.warned = true; }
     Gr.list = Gr.list.filter((o) => !o.used);
   };
-  Gr.drop = function (o) { if (o.col) { const c = o.col, w = G.world; c.alive = false; o.col = null; if (w && w.navPatch && w.colliders.includes(c)) { w.navPatch(c.x0, c.z0, c.x1, c.z1); w._vn = null; } } if (o.g && o.g.parent) o.g.parent.remove(o.g); if (o.glow) o.glow.material.dispose(); if (o.ring) { o.ring.geometry.dispose(); o.ring.material.dispose(); } };
+  const patch = (w, L) => { if (!w || !w.navPatch || !L.length) return; const m = (k, f) => f(...L.map((c) => c[k])); w.navPatch(m('x0', Math.min), m('z0', Math.min), m('x1', Math.max), m('z1', Math.max)); w._vn = null; };
+  // its stone no longer in the way
+  Gr.bare = function (o) { const L = o.cols; if (!L) return; o.cols = null; const w = G.world; for (const c of L) c.alive = false; if (w && w.colliders.includes(L[0])) patch(w, L); };
+  Gr.drop = function (o) { Gr.bare(o); if (o.g && o.g.parent) o.g.parent.remove(o.g); if (o.glow) o.glow.material.dispose(); if (o.crack) o.crack.material.dispose(); if (o.ring) { o.ring.geometry.dispose(); o.ring.material.dispose(); } };
 
   // ---- the grave opens and something climbs out ----
   Gr.trigger = function (o) {
@@ -133,9 +168,12 @@
       // idle shimmer, stronger as it stirs
       o.glow.material.opacity = 0.3 + 0.12 * Math.sin(t * 2.4 + o.ph) + k * 0.55;
       o.glow.scale.setScalar(2.3 + k * 1.6 + 0.2 * Math.sin(t * 5 + o.ph));
+      // (it faces you: kept half a metre past the stone, or the stone would be cut across by it)
+      { const wx = o.x - cam.x, wz = o.z - cam.z, h = 0.4 / (Math.hypot(wx, wz) || 1), c = Math.cos(o.g.rotation.y), s = Math.sin(o.g.rotation.y); o.glow.position.set((c * wx - s * wz) * h, 0, (s * wx + c * wz) * h - 0.55); }
       o.ring.material.opacity = 0.32 + 0.1 * Math.sin(t * 1.7 + o.ph) + k * 0.55;
       o.ring.scale.setScalar(3.2 + k * 1.8 + 0.3 * Math.sin(t * 3 + o.ph));
       o.ring.rotation.z += dt * (0.4 + k * 3);
+      o.crack.material.opacity = 0.45 + 0.15 * Math.sin(t * 2.4 + o.ph) + k * 0.4;
       // it shakes as it wakes
       if (k > 0) { o.g.position.set(o.base.x + (Math.random() - 0.5) * 0.05 * k, o.base.y, o.base.z + (Math.random() - 0.5) * 0.05 * k); o.stone.rotation.z = 0.05 + (Math.random() - 0.5) * 0.18 * k; } else if (o.stone.rotation.z !== 0.05) { o.g.position.copy(o.base); o.stone.rotation.z = 0.05; }
       // wisps (only while it can be seen at all)

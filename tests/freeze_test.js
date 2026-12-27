@@ -78,8 +78,9 @@ const PORT = +process.env.COOP_PORT || 9877;
       P.pos.set(H.c.x, d.y - 0.5, H.c.z); P.vel.set(0, 0, 0); GM.step(0.05, 30); const dip = P.pos.y; H.press('jump');
       for (let i = 0; i < 50; i++) GM.step(0.05, 1);
       H.clear(); out.dip = { y: +dip.toFixed(2), noVoid: falls === 0 && P.pos.y < 0 };
-      // under the ice that holds: the head stays under its underside, you can swim back to the hole
-      P.pos.set(H.c.x, d.y - 1.4, H.c.z - 3); P.vel.set(0, 0, 0); H.press('jump'); let hiLid = -99; for (let i = 0; i < 30; i++) { GM.step(0.05, 1); hiLid = Math.max(hiLid, P.pos.y); }
+      // under the ice that holds: the head stays under its underside, you can swim back to the hole (set down clear of the ice: one put
+      // with the head in it ducks, and is a duck's height from then on)
+      P.pos.set(H.c.x, d.y - 1.9, H.c.z - 3); P.vel.set(0, 0, 0); H.press('jump'); let hiLid = -99; for (let i = 0; i < 30; i++) { GM.step(0.05, 1); hiLid = Math.max(hiLid, P.pos.y); }
       const PW = G.Post && G.Post.water;
       out.lid = { top: +hiLid.toFixed(2), head: +(hiLid + P.height).toFixed(2), sw: P.swimming, under: G.Water.underOn(), eye: +(G.camera.position.y - d.y).toFixed(2), lidK: PW ? PW.lid : null, hole: PW && PW.lid ? [PW.open.x, PW.open.y] : null, tile: [t.x0, t.z0] };
       P.yaw = Math.PI; H.press('forward'); H.press('jump'); let back = -1; for (let i = 0; i < 120; i++) { GM.step(0.05, 1); if (P.grounded && P.pos.y > -0.05) { back = i; break; } }

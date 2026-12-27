@@ -95,7 +95,7 @@ const PORT = +process.env.COOP_PORT || 9841;
       const B = G.save.data.runlog, L = B.recent['normal|' + GM.run.cls] || [], box = document.querySelector('#screens .ne-merit');
       const res = M.last, wr = M.calc({ diff: { id: 'normal', lv: 0 }, bosses: Math.floor(R.areas() / R.CYCLE), clear: true, first: res && res.rows.some((r) => r.label === '初めてのクリア'), lanterns: 0, lanternsOn: R.revivesAllowed() });
       M.timeBonus(wr, { playT: 1234.5 }, R.areas()); const want = wr.total;
-      return { n: L.length, e: L[0] && L[0].e, best: G.RunClock.best('normal'), mine: G.RunClock.best('normal', GM.run.cls), box: box ? box.textContent.replace(/\\s+/g, ' ') : '', total: res && res.total, want, stat: [...document.querySelectorAll('#screens .stat-box')].map((b) => b.textContent).join('|') };`);
+      return { n: L.length, e: L[0] && L[0].e, best: G.RunClock.best('normal'), mine: G.RunClock.best('normal', GM.run.cls), box: box ? box.textContent.replace(/\\s+/g, ' ') : '', total: res && res.total, want, stat: [...document.querySelectorAll('#screens .ne-stats > p')].map((b) => b.textContent).join('|') };`);
     check(cl.n === 2 && cl.e === 'c', `a clear: one more entry (${cl.n} in all, the newest ${cl.e})`);
     check(cl.best && cl.best.t === 1234.5 && cl.mine && cl.mine.t === 1234.5, `the fastest clear kept: ${cl.best && cl.best.t} s`);
     check(/クリアタイム\s*20:34/.test(cl.box) && /20:34/.test(cl.stat), `the clear screen: クリアタイム 20:34 (${cl.box.slice(0, 160)})`);
@@ -111,7 +111,7 @@ const PORT = +process.env.COOP_PORT || 9841;
       GM.area = R.CYCLE; GM.stage = 'boss'; GM.areaCleared = true; // (past the first guardian)
       const toasts = [], t0 = G.ui.toast; G.ui.toast = function (t) { toasts.push(String(t)); return t0.apply(this, arguments); };
       const g0 = M.got(); GM.state = 'paused'; G.ui.pause(); document.querySelector('#screens #p-quit').click();
-      const ask = (document.querySelector('#screens .panel') || {}).textContent || '';
+      const ask = document.querySelector('#screens').textContent;
       { const c = document.querySelector('#screens .choice'); c.click(); if (c.classList.contains('on')) c.click(); } G.ui.toast = t0;
       const L = G.save.data.runlog.recent['normal|' + cls], pan = document.querySelector('#screens .retreat-panel');
       const w = M.calc({ diff: { id: 'normal', lv: 0 }, bosses: 1 }); M.timeBonus(w, { playT: 77 }, R.CYCLE);

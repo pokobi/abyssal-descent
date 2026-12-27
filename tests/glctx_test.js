@@ -45,9 +45,11 @@ const HOOK = `(function () {
 
     check(await alive() === 1, `at the title: one context, the game's (${await alive()})`);
     // the class screen: its figure drawn, no context of its own
-    await p.eval('G.Classes.select(() => {}, () => {}); 1');
+    // (the screen does not wait for it: opened this early its shaders are still being made, and it comes up when they are, nuiclass.js)
+    await p.eval('window.__t0 = performance.now(); G.Classes.select(() => {}, () => {}); 1');
+    await p.until(`!!document.querySelector('${V.cls}.on')`, 15000).catch(() => {}); const figT = await p.eval('Math.round(performance.now() - __t0)');
     const fig = await drawn(V.cls);
-    check(fig > 2000, `class screen: the figure is drawn (${fig} pixels)`);
+    check(fig > 2000, `class screen: the figure is drawn (${fig} pixels, ${figT} ms after it opened)`);
     check(await alive() === 1, `class screen: still one context (${await alive()})`);
     await p.eval('G.ui.title(); 1'); await p.frames(3);
     // a run: the bag's weapon cards

@@ -309,13 +309,14 @@ const T = [
       ok(!q.on && q.up && Math.abs(q.sat - 1) < 1e-6, `a screen opened on the way back: ended at once, settled, the colour back ${JSON.stringify(q)}`);
     }
     // real frames (not stepped): the look of it on screen, the sound asked for at the start and the end
+    // (asked for, not played: on a machine whose audio falls behind what is asked is turned away, audio.js tooMuch)
     if (!want || want.includes('live')) {
-      await p.eval("__r.reset(); __r.play(3.6, [[2.0, () => __r.hit(40)]]); window.__s0 = Object.assign({}, G.sfx.rewindStat || {}); __r.s1 = __r.slot(); __r.s1.cd = 0; G.abilities.cast(__r.s1); 1");
+      await p.eval("__r.reset(); __r.play(3.6, [[2.0, () => __r.hit(40)]]); window.__asked = { run: 0, end: 0 }; { const f = G.sfx.rewind; G.sfx.rewind = function (k) { __asked[k]++; return f.apply(this, arguments); }; } __r.s1 = __r.slot(); __r.s1.cd = 0; G.abilities.cast(__r.s1); 1");
       await sleep(250);
-      const a = JSON.parse(await p.eval("JSON.stringify({ on: !!G.player.rewinding, fx: +(document.getElementById('rwfx') || { style: { opacity: 0 } }).style.opacity, ghosts: G.Rewind.ghostCount(), sat: G.Post && G.Post.set ? G.Post.set.sat : 1, run: (G.sfx.rewindStat || {}).run - (__s0.run || 0) })"));
+      const a = JSON.parse(await p.eval("JSON.stringify({ on: !!G.player.rewinding, fx: +(document.getElementById('rwfx') || { style: { opacity: 0 } }).style.opacity, ghosts: G.Rewind.ghostCount(), sat: G.Post && G.Post.set ? G.Post.set.sat : 1, run: __asked.run })"));
       await sleep(900);
-      const b = JSON.parse(await p.eval("JSON.stringify({ on: !!G.player.rewinding, end: (G.sfx.rewindStat || {}).end - (__s0.end || 0), sat: G.Post && G.Post.set ? G.Post.set.sat : 1 })"));
-      ok(a.on && a.fx > 0.2 && a.sat < 0.9 && a.run === 1 && !b.on && b.end === 1 && Math.abs(b.sat - 1) < 1e-6, `live: cold frame and drained colour while it goes, the sound at start and end once each ${JSON.stringify({ a, b })}`);
+      const b = JSON.parse(await p.eval("JSON.stringify({ on: !!G.player.rewinding, end: __asked.end, runs: __asked.run, played: G.sfx.rewindStat, refused: (G.sfx.vstat || {}).refused, sat: G.Post && G.Post.set ? G.Post.set.sat : 1 })"));
+      ok(a.on && a.fx > 0.2 && a.sat < 0.9 && a.run === 1 && !b.on && b.end === 1 && b.runs === 1 && Math.abs(b.sat - 1) < 1e-6, `live: cold frame and drained colour while it goes, the sound at start and end once each ${JSON.stringify({ a, b })}`);
     }
     await p.eval("__r.reset(); G.game.dev = { god: true, speed: 1 }; 1");
     const errs = p.errs || [];

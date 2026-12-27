@@ -21,7 +21,7 @@ const HELP = `
   // s seconds of the game's own time (a pause that comes meanwhile - no hold of the pointer headless - put back to play)
   window.wait = async (s) => { const t = G.game.time; for (let n = 0; G.game.time - t < s && n < 6000; n++) { if (G.game.state !== 'playing') play(); await raf(); } };
   window.free = async () => { const I = G.input; I.keys = {}; I.mouse[0] = I.mouse[2] = false; G.GunLook.stop(); for (let n = 0; n < 900 && G.GunLook.why(!!G.player.meleeMode); n++) { if (G.game.state !== 'playing') play(); await raf(); } return G.GunLook.why(!!G.player.meleeMode); };
-  window.gun = async (id, two) => { const P = G.player, W = G.weapons, mk = (i) => W.make((G.WEAPON_BY_ID[i] || G.WEAPONS.find((w) => w.arch === i)).id); P.weapons = two ? [mk(id), mk(two)] : [mk(id)]; P.wIdx = 0; P.meleeMode = false; W.equip(true); return free(); };
+  window.gun = async (id, two) => { const P = G.player, W = G.weapons, mk = (i) => W.make((G.WEAPON_BY_ID[i] || G.WEAPONS.find((w) => (w.sxs ? 'sxs' : w.arch) === i)).id); P.weapons = two ? [mk(id), mk(two)] : [mk(id)]; P.wIdx = 0; P.meleeMode = false; W.equip(true); return free(); };
   window.arm = async (id) => { const P = G.player, W = G.weapons; P.melee = W.makeMelee(id); P.meleeMode = true; W.melee.equip(true); W.melee.show(true); await wait(0.6); return free(); };
   // Y pressed, and t seconds of it gone by
   window.look = async (t) => { key('KeyY', true); await raf(); await raf(); key('KeyY', false); await wait(t || 0.8); const n = G.GunLook.now(); return n && n.kind === 'look' && !n.cut; };

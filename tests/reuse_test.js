@@ -82,14 +82,15 @@ const PORT = +process.env.COOP_PORT || 9995;
     await ctx('tsunami');
     await p.eval("(() => { const P = G.player; P.cls = 'mage'; P.resetRun(); P.meleeMode = false; G.weapons.equip(true); G.ui.clearScreen(); G.game.state = 'playing'; const sk = P.skills[0]; sk.cd = 0; G.abilities.cast(sk); return sk.id; })()");
     await sleep(3000);
-    polling = false; await poll;
-    // (the CPU used between the last reading before the stretch and the first after it, less the stretch's share of the page's usual use)
-    const usual = cpu.length > 1 ? (cpu[cpu.length - 1][1] - cpu[0][1]) / Math.max(1, cpu[cpu.length - 1][0] - cpu[0][0]) : 0;
-    const cpuIn = (t0, t1) => { let a = null, b = null; for (const x of cpu) { if (x[0] <= t0) a = x; if (x[0] >= t1 && !b) b = x; } return a && b ? { own: Math.max(0, b[1] - a[1] - usual * ((b[0] - a[0]) - (t1 - t0))), slack: (b[0] - a[0]) - (t1 - t0) } : null; };
     const newp = JSON.parse(await p.eval('JSON.stringify(window.__newp)'));
     const long = JSON.parse(await p.eval('JSON.stringify(window.__long)'));
     await sleep(300);
     const mine = JSON.parse(await p.eval('JSON.stringify(window.__hb)')).filter((x) => /^(ring|shadow|tsunami)/.test(x.ctx));
+    // (read on until the held stretches are in: one at the very end has a reading after it too)
+    await sleep(100); polling = false; await poll;
+    // (the CPU used between the last reading before the stretch and the first after it, less the stretch's share of the page's usual use)
+    const usual = cpu.length > 1 ? (cpu[cpu.length - 1][1] - cpu[0][1]) / Math.max(1, cpu[cpu.length - 1][0] - cpu[0][0]) : 0;
+    const cpuIn = (t0, t1) => { let a = null, b = null; for (const x of cpu) { if (x[0] <= t0) a = x; if (x[0] >= t1 && !b) b = x; } return a && b ? { own: Math.max(0, b[1] - a[1] - usual * ((b[0] - a[0]) - (t1 - t0))), slack: (b[0] - a[0]) - (t1 - t0) } : null; };
     for (const x of mine) { const c = cpuIn(x.t, x.t + x.d); x.cpu = c ? Math.round(c.own) : null; }
     console.log('      new programs: ' + (newp.length ? newp.join('\n                    ') : 'none'));
     console.log('      long frames: ' + (long.join(', ') || 'none'));

@@ -897,6 +897,8 @@
       for (const o of g.children) { const b = o.isMesh && o.userData.box; if (b && b[0] <= 0.012 && b[1] >= 0.015 && Math.abs(o.position.x) <= 0.015 && o.position.y + b[1] / 2 > M.railY + 0.004) o.visible = false; }
       G.Optics.build({ g, M, metal, y: M.railY, z: M.opticZ, pipMat: W.pipMaterial() }, atop(atts.optic));
       if (M.irons) for (const o of M.irons) o.visible = false; // (the iron sights fold away under a sight)
+      // (and what the front one stands on - a ramp, a foot - comes off: it would stand in the sight's window)
+      if (G.GFX && G.GFX.cut) g.traverse((o) => { if (o.isMesh && !(M.irons && M.irons.includes(o))) { const c = G.GFX.cut(o.geometry, ['fs']); if (c) o.geometry = c; else o.visible = false; } });
     }
     // barrel, muzzle, magazine, under-barrel, stock, trigger and ammo: each sits on the mount point of the gun it is fitted to (MNT), is built from its own
     // little parts and stays a few shades off the gun's finish so it reads as a separate piece

@@ -970,8 +970,6 @@
       const meleePool = G.MELEE.filter((x) => !G.isDefaultMelee(x.id) && x.id !== a.d.id && x.id !== b.d.id && (allowMythic ? !!(x.mythic || x.rarity === 'mythic') : (!x.mythic && G.RARITY[x.rarity].tier === targetTier)));
       const pool = (!a.gun || !b.gun) && meleePool.length ? gunPool.concat(meleePool) : gunPool;
       q.o = mix(pool).slice(0, 3).map((d) => ({ k: d.kind === 'melee' ? 'melee' : 'gun', id: d.id }));
-      // (as worn as the two it is made of were between them)
-      q.w = (G.weapons.durOf(a.it || a.w) + G.weapons.durOf(b.it || b.w)) / 2;
     } else if (a.cat === 'att') {
       let pool = G.ATTACHMENTS.filter((x) => G.RARITY[x.rarity].tier === targetTier && (tA < 5 || (x.id !== a.d.id && x.id !== b.d.id)));
       // (what is made is of the rarity the heading says, never of another: where there are fewer than three of it the row is short.
@@ -1015,23 +1013,22 @@
   function alchShow(q) {
     const run = GM.run, any = q.cat === 'valuable', [ic, word] = ALCH_WORD[q.cat] || ALCH_WORD.valuable;
     const mat = (s) => { const d = alchDef(s) || { icon: '⚗️', name: '—', rarity: RAR_BY_TIER[q.t] }; return { d, tier: G.RARITY[d.rarity].tier }; };
-    const A = mat(q.a), B = mat(q.b), dur = q.w === undefined ? 1 : q.w;
-    const worn = dur < 1 ? `<div class="si-stat"><span>耐久</span><b style="color:${G.weapons.durInfo({ dur }).col}">${G.weapons.durInfo({ dur }).pct}%</b></div>` : '';
+    const A = mat(q.a), B = mat(q.b);
     const KIND = {
       armor: { name: '【防具】', icon: (d) => G.armorIcon(d), sub: (d, c) => armorCard(d, { id: d.id, ench: c.e, main: c.m }), give: (d, c) => {
         const own = { ench: c.e, main: c.m };
         if (!any && P.equip && !P.equip[d.slot]) { P.equip[d.slot] = G.Inv.make('armor', d.id, 1, own); P.recalc(); }
         else { P.recalc(); G.Inv.give(P, 'armor', d.id, 1, own); }
       } },
-      gun: { sub: (d) => gunCmpCard(d) + worn, give: (d) => {
-        const nw = G.weapons.make(d.id); G.Dur.set(nw, dur); nw.ver++; nw.mag = G.weapons.stats(nw).mag;
+      gun: { sub: (d) => gunCmpCard(d), give: (d) => {
+        const nw = G.weapons.make(d.id); nw.ver++; nw.mag = G.weapons.stats(nw).mag;
         if (P.weapons.length < P.stats.weaponSlots) { P.weapons.push(nw); G.weapons.switchTo(P.weapons.length - 1); }
         else alchStash(GM.gunItem(nw));
         G.weapons.order(); G.ui.refreshWeapon(); P.recalc();
       } },
-      melee: { sub: (d) => meleeCmpCard(d) + worn, give: (d) => {
+      melee: { sub: (d) => meleeCmpCard(d), give: (d) => {
         if (P.melee && P.melee.id !== (G.BARE_MELEE || 'fists')) alchStash(GM.meleeItem(P.melee)); // the one in hand was not a material: it goes into the bag
-        P.melee = G.weapons.makeMelee(d.id); G.Dur.set(P.melee, dur);
+        P.melee = G.weapons.makeMelee(d.id);
         if (P.meleeMode) G.weapons.melee.equip(false);
         G.weapons.order(); G.ui.refreshWeapon(); P.recalc();
       } },
@@ -1041,7 +1038,7 @@
     const opts = [];
     for (const c of q.o || []) {
       const K = KIND[c.k], d = K && alchDef(c); if (!d) continue;
-      opts.push({ icon: K.icon ? K.icon(d) : d.icon, label: `${any ? K.name : ''}${d.name}（${G.RARITY[d.rarity].name}）`, sub: K.sub(d, c), d, inst: c.k === 'armor' ? { id: d.id, ench: c.e, main: c.m } : undefined, dur: K === KIND.gun || K === KIND.melee ? dur : undefined, onPick: () => {
+      opts.push({ icon: K.icon ? K.icon(d) : d.icon, label: `${any ? K.name : ''}${d.name}（${G.RARITY[d.rarity].name}）`, sub: K.sub(d, c), d, inst: c.k === 'armor' ? { id: d.id, ench: c.e, main: c.m } : undefined, onPick: () => {
         if (GM.run !== run || run.alch !== q) return; // (picked from already)
         run.alch = null;
         K.give(d, c); G.ui.refreshItems();
@@ -1143,14 +1140,12 @@
         const tTier = s1.tier >= 5 ? s1.tier : s1.tier + 1;
         const tRar = G.RARITY[RAR_BY_TIER[tTier]];
         const catLabel = s1.cat === 'valuable' ? '防具・アタッチメント・消耗品' : ALCH_CATS[s1.cat].short;
-        // (a weapon comes out as worn as the two were between them; armour always whole, which goes without saying)
-        const worn = s1.cat === 'weapon' ? `（耐久${G.weapons.durInfo({ dur: (G.weapons.durOf(s1.it || s1.w) + G.weapons.durOf(s2.it || s2.w)) / 2 }).pct}%）` : '';
         prevHtml = `<div class="alch-prev ready ${isReroll ? 'reroll' : ''}" style="--rc:${G.ui.R(RAR_BY_TIER[tTier])}">
           <div class="ap-ic">？</div>
           <div class="ap-info">
             <div class="ap-tag">${isReroll ? '⚠ 同レアリティ再練成' : '✦ レアリティ +1 確定'}</div>
             <div class="ap-main" style="color:${G.ui.R(RAR_BY_TIER[tTier])}">【${tRar.name}】の${catLabel}</div>
-            <div class="ap-sub">${isReroll ? `${G.RARITY[RAR_BY_TIER[s1.tier]].name}同士ではレアリティは上がらず別の候補へ作り変える` : '候補から1つを選択'}${worn}</div>
+            <div class="ap-sub">${isReroll ? `${G.RARITY[RAR_BY_TIER[s1.tier]].name}同士ではレアリティは上がらず別の候補へ作り変える` : '候補から1つを選択'}</div>
           </div>
         </div>`;
       }

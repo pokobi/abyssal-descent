@@ -182,7 +182,7 @@
     const dead = a && b && d.dead(a, b), re = a && a.tier >= 5, to = a ? RO[re ? a.tier : a.tier + 1] : 'common', what = a ? (a.cat === 'valuable' ? '防具・アタッチメント・消耗品' : d.cats[a.cat].short) : '';
     const card = `<div class="ns-bh">素材</div><div class="nt-band ns-mats ${N.r(a ? a.rarity : 'common')}${a ? '' : ' none'}"><i class="nt-glow"></i><i class="nt-line"></i>${slot(a, 0)}${slot(b, 1)}</div><div class="ns-down">${G.BagCard.SV.to}</div>`
       + `<div class="ns-bh">練成</div><div class="nt-band ns-made ${N.r(to)}${a ? '' : ' none'}"><i class="nt-glow"></i><i class="nt-line"></i>${a ? T.emb({ armor: '🛡️', weapon: '🔫', att: '🔩', item: '🧪', valuable: '💎' }[a.cat], to) : ''}</div>`
-      + (a ? `<div class="ns-res ${N.r(to)}"><b>${N.rarName(to)}</b>の${what}</div>${re ? T.ln(`${N.rarName(to)}同士ではレアリティは上がらない`, 'red') : ''}${T.ln('候補から1つを選択' + (a.cat === 'weapon' ? (b ? `　耐久${G.weapons.durInfo({ dur: (G.weapons.durOf(a.it || a.w) + G.weapons.durOf(b.it || b.w)) / 2 }).pct}%` : '　耐久は素材の平均') : ''), 'ash')}` : T.ln('同じ種類・同じレアリティの素材を2つ選択', 'ash') + T.ln('1段階上のレアリティの候補から選択', 'ash'))
+      + (a ? `<div class="ns-res ${N.r(to)}"><b>${N.rarName(to)}</b>の${what}</div>${re ? T.ln(`${N.rarName(to)}同士ではレアリティは上がらない`, 'red') : ''}${T.ln('候補から1つを選択', 'ash')}` : T.ln('同じ種類・同じレアリティの素材を2つ選択', 'ash') + T.ln('1段階上のレアリティの候補から選択', 'ash'))
       + (brew.ask ? `<div class="ns-q">作り変えますか？</div>${T.ln(`素材2つを消費して別の${N.rarName(to)}に作り変えます。`, 'ash')}` : '')
       + `<div class="ns-act">${N.go({ label: brew.ask ? '作り変える' : '練成する', id: 'alch-go', act: 'go', key: 'Enter', off: !(a && b) || dead })}${brew.ask ? N.btn({ id: 'c-cancel', label: 'やめる', key: 'Esc' }) : ''}</div>`;
     const no = (t) => { G.sfx.ui('deny'); if (t) G.ui.toastSmall(t); };

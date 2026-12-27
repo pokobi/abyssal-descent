@@ -121,7 +121,7 @@ window.T = {
       const g2 = await J(p, "return { owed: GM.run.alch || null, w: P.weapons.length, c: await T.brew('weapon', 'wep:') };");
       check(!g2.owed && g2.w === 2 && same(g1, g2.c), `from the entrance the two are back, and the same two bring the same three (${S((g2.c || []).map((x) => x.split(' | ')[0]))} / ${S((g1 || []).map((x) => x.split(' | ')[0]))})`);
       const g3 = await J(p, 'const cd = T.cards(); await T.pick(0); const a = P.weapons[0] || P.melee; return { n: P.weapons.length, dur: G.weapons.durOf(a), nm: a.def.name, c: cd[0], owed: GM.run.alch || null };');
-      check(!g3.owed && Math.abs(g3.dur - 0.6) < 0.011 && g3.c.indexOf(g3.nm) === 0, `the first taken, as worn as the two between them (${S([g3.nm, g3.n, g3.dur])})`);
+      check(!g3.owed && g3.dur === 1 && g3.c.indexOf(g3.nm) === 0, `the first taken, whole though the two were worn (${S([g3.nm, g3.n, g3.dur])})`);
 
       // ---------------- gone through the gate with the cards up: a fight first, the cards when it is over; the checkpoint has them too ----------------
       await into(6, 'alchemy');

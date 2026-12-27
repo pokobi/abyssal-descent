@@ -121,15 +121,14 @@
   function facts(o) {
     const d = o.d, W = G.weapons, P = G.player; if (!d) return null;
     if (o.inst) return { kind: `${G.ARMOR_SLOT_BY_ID[d.slot].name}（${G.ARMOR_MAT_BY_ID[d.mat].name}）`, desc: kv('防御力', d.def) + N.main(o.inst) + (o.inst.ench || []).map((e) => say(N.phr(G.enchantText(e)), 'ench')).join('') };
-    const worn = o.dur != null && o.dur < 1 ? kv('耐久', G.weapons.durInfo({ dur: o.dur }).pct + '%') : '';
     if (d.kind === 'melee') {
       const s = W.meleeView({ id: d.id, def: d, atts: {} }), c = P.melee ? W.meleeView(P.melee) : {}, f2 = (v) => v.toFixed(2), f1 = (v) => String(+v.toFixed(1));
-      return { kind: esc(d.cat || '近接武器'), desc: kv('ダメージ', R0(s.dmg), N.diff(s.dmg, c.dmg, R0)) + kv('間隔', f2(s.swing) + '<small>秒</small>', N.diff(s.swing, c.swing, f2, true)) + kv('DPS', R0(s.dps), N.diff(s.dps, c.dps, R0)) + kv('リーチ', f1(s.range) + '<small>m</small>', N.diff(s.range, c.range, f1)) + worn + (d.traitDesc ? say(esc(d.traitDesc)) : '') + (d.desc ? say(esc(d.desc), 'dim') : '') };
+      return { kind: esc(d.cat || '近接武器'), desc: kv('ダメージ', R0(s.dmg), N.diff(s.dmg, c.dmg, R0)) + kv('間隔', f2(s.swing) + '<small>秒</small>', N.diff(s.swing, c.swing, f2, true)) + kv('DPS', R0(s.dps), N.diff(s.dps, c.dps, R0)) + kv('リーチ', f1(s.range) + '<small>m</small>', N.diff(s.range, c.range, f1)) + (d.traitDesc ? say(esc(d.traitDesc)) : '') + (d.desc ? say(esc(d.desc), 'dim') : '') };
     }
     if (d.kind === 'weapon' || d.rpm) {
       const s = W.gunView({ id: d.id, def: d, atts: {}, ver: 0 }), c = P.weapon ? W.gunView(P.weapon) : {}, hot = G.heatGun(d), ch = P.weapon && !G.heatGun(P.weapon) ? c : {}, tr = G.traitInfo(d), f1 = (v) => v.toFixed(1);
       return { kind: esc(d.cat || ''), desc: kv('ダメージ', R0(s.shot), N.diff(s.shot, c.shot, R0)) + kv('連射', R0(s.rpm), N.diff(s.rpm, c.rpm, R0)) + kv('DPS', R0(s.dps), N.diff(s.dps, c.dps, R0))
-        + (hot ? kv('過熱まで', W.heatText().fill) + kv('過熱で停止', W.heatText().lock) : kv('装弾', R0(s.mag), N.diff(s.mag, ch.mag, R0)) + kv('リロード', f1(s.reload) + '<small>秒</small>', N.diff(s.reload, ch.reload, f1, true))) + worn
+        + (hot ? kv('過熱まで', W.heatText().fill) + kv('過熱で停止', W.heatText().lock) : kv('装弾', R0(s.mag), N.diff(s.mag, ch.mag, R0)) + kv('リロード', f1(s.reload) + '<small>秒</small>', N.diff(s.reload, ch.reload, f1, true)))
         + (tr ? say(`<b>${esc(tr.name)}</b>${esc(tr.desc)}`) : '') + (d.desc ? say(esc(d.desc), 'dim') : '') };
     }
     if (G.ATT_SLOTS[d.slot]) return { kind: esc(G.ATT_SLOTS[d.slot].name), desc: String(d.desc || '').split('。').map((t) => t.trim()).filter(Boolean).map((t) => say(words(t))).join('') };

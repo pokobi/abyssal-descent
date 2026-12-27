@@ -36,8 +36,8 @@
       notes: [] },
     assault: { name: '全力疾走', icon: '💨', short: '速く動き続けるほど撃つ手が速くなる', rows: [['連射速度', '+25%'], ['リロード速度', '+30%'], ['拡散', '-40%']],
       notes: ['表は満タン時の値。効果はゲージの量に比例する。', '走るより速く動くとたまる。止まると約2秒で空になる。', 'スライディング・ダッシュ・グラップルでたまる。移動速度が高いほどたまりやすい。', '敵を倒すとゲージ+25%。倒した後と満タンの後は3秒減らない。'] },
-    sniper: { name: '一点集中', icon: '🎯', short: 'ためるほど強い1発。ヘッドショットでゲージ回復', rows: [['与ダメージ', '+40%'], ['弾の貫通', '1体']],
-      notes: ['与ダメージは満タン時の値。ゲージの量に比例する。', 'ADS中にゲージがたまる（1.5秒で満タン）。撃つと0。ADSを解除すると1秒で半分減る。', 'ヘッドショットでゲージ50%回復。ヘッドショットで倒すと全回復。', '腰だめ射撃には乗らない。火炎放射器には無効。'] },
+    sniper: { name: '一点集中', icon: '🎯', short: 'スナイパー系の構えが速い。ためるほど強い1発', rows: [['与ダメージ', '+40%'], ['弾の貫通', '1体'], ['スナイパー系のADS速度', '+150%']],
+      notes: ['与ダメージは満タン時の値。ゲージの量に比例する。', 'ADS中にゲージがたまる（1.5秒で満タン）。撃つと0。ADSを解除すると1秒で半分減る。', 'ヘッドショットでゲージ50%回復。ヘッドショットで倒すと全回復。', '腰だめ射撃には乗らない。火炎放射器には無効。', 'スナイパー系はスナイパーライフルとマークスマンライフル。'] },
     blade: { name: '連斬', icon: '⚔️', short: '近接を当て続けるほど攻撃も移動も速くなる', rows: [['近接の攻撃速度', '+30%'], ['移動速度', '+20%']],
       notes: ['表は10層の値。近接を当てると層がたまる（上限10層）。', '1層につき近接の攻撃速度+3%・移動速度+2%。', '当てるたびに7.5秒続く。切れると全てなくなる。'] },
     heavy: { name: '鉄壁', icon: '🛡️', short: '被弾するとしばらく硬くなる', rows: [['被弾後3秒間の被ダメージ', '-10%'], ['常に被ダメージ', '-10%']],
@@ -236,6 +236,8 @@
   // 狙撃手: the focus gauge (filled while aiming down the sights): a shot is stronger by as much as the gauge holds (full +40%, half +20%) and
   // every shot goes through one foe. Only a full shot is 急所撃ち's sure crit and 一閃's beam (through all, 0.8 m across)
   CL.focus = () => (is('sniper') ? S().focus : 0);
+  // (and a sniper's or a marksman's rifle comes up 2.5 times as fast in the same hands, a scope of many powers on it too: added to ADS速度, weapons.js W.stats)
+  CL.adsAdd = (d) => (is('sniper') && d && (d.arch === 'sniper' || d.arch === 'dmr') ? 1.5 : 0);
   CL.spreadMul = (ads) => (is('sniper') ? 1 + 0.4 * (1 - ads) : is('assault') ? (CL.has('assault_2a') && G.player.sliding ? 0 : Math.max(0, 1 - dashK() * DASH.spr)) : 1); // (突撃兵: 全力疾走, 滑り込み)
   CL.shot = function (s) {
     if (!is('sniper')) return s;

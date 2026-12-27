@@ -2130,6 +2130,8 @@
   }
   const findFoe = (ref) => (ref && typeof ref === 'object' ? ref : G.enemies && G.enemies.list.find((e) => e._nid === ref)) || null;
   const _mc = V();
+  // (a sprite of one size on the screen is drawn larger by as much as the view is drawn in: held to its size through a scope too)
+  const zoomK = () => { const c = G.camera, b = G.player && G.player.baseV; return b > c.fov ? Math.tan(c.fov * Math.PI / 360) / Math.tan(b * Math.PI / 360) : 1; };
   const MKL = [];   // the marks drawn now: { e, add(s) }
   // a mark on the foe made s longer (狩りの時間: ultimates.js); the line under it grows back with it
   VX.foeMarkMore = function (ref, s) { const e = findFoe(ref); if (!e) return; for (const m of MKL) if (m.e === e) m.add(s); };
@@ -2146,7 +2148,7 @@
           for (let i = 0; i < Math.max(S.length, me.list.length); i++) {
             const e = me.list[i];
             if (e && !S[i]) { const s = S[i] = put(new THREE.Sprite(new THREE.SpriteMaterial({ map: L.num(i + 1), color: L.col, transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false, fog: false }))); s.renderOrder = 999; s.raycast = () => {}; s.scale.set(L.S * 1.15, L.S * 1.15, 1); }
-            if (S[i]) { S[i].visible = !!e && e.alive; if (e) S[i].position.copy(e.centerPos(_mc)); }
+            if (S[i]) { S[i].visible = !!e && e.alive; if (e) { S[i].position.copy(e.centerPos(_mc)); const z = L.S * 1.15 * zoomK(); S[i].scale.set(z, z, 1); } }
           }
           return true;
         },
@@ -2186,15 +2188,15 @@
         const c = dead > 0 && !e.model.group.parent ? ds.position : e.centerPos(_mc);
         if (c !== ds.position) { ds.position.copy(c); bs.position.copy(c); }
         const kL = Math.min(1, t / 0.18), eL = 1 - Math.pow(1 - kL, 3), left = dur - t;
-        let s = L.S * (3 - 2 * eL), a = Math.min(1, t / 0.08), fk = 1;
+        const S0 = L.S * zoomK(); let s = S0 * (3 - 2 * eL), a = Math.min(1, t / 0.08), fk = 1;
         if (dead > 0) { const u = Math.min(1, dead / 0.2); s *= 1 - 0.6 * u; a *= 1 - u; fk = 1 - u; }
         else if (left < 0) { const u = Math.min(1, -left / 0.25); s *= 1 + 0.4 * u; a *= 1 - u; fk = 1 - u; }
         else if (left < 1.2 && Math.sin(t * 38) < -0.2) a *= 0.3;
         ds.scale.set(s, s, 1); ds.material.rotation = (1 - eL) * Math.PI / 2; ds.material.opacity = a;
         // (just closed: a moment brighter)
         ds.material.color.copy(L.col).multiplyScalar(1 + 0.8 * Math.max(0, 1 - Math.abs(t - 0.2) / 0.1));
-        const fr = Math.max(0, Math.min(1, left / dur)), W0 = L.S * 0.8, bw = Math.max(1e-4, W0 * fr), bh = L.S * 0.13;
-        bs.scale.set(bw, bh, 1); bs.center.set(W0 / (2 * bw), (L.S * 0.62) / bh + 0.5); bs.material.opacity = a * eL;
+        const fr = Math.max(0, Math.min(1, left / dur)), W0 = S0 * 0.8, bw = Math.max(1e-4, W0 * fr), bh = S0 * 0.13;
+        bs.scale.set(bw, bh, 1); bs.center.set(W0 / (2 * bw), (S0 * 0.62) / bh + 0.5); bs.material.opacity = a * eL;
         sil.opacity = 0.55 * eL * fk; rim.opacity = 0.9 * eL * fk;
         return !(dead > 0.2 || left < -0.25);
       },

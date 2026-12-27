@@ -1259,7 +1259,9 @@
   function mark(sk, o) {
     const { p } = o, cam = G.camera; cam.updateMatrixWorld();
     const eye = cam.getWorldPosition(V()), fw = P.forward();
-    const fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    // (through a scope: all that would be on the screen without it)
+    const pm = cam.projectionMatrix.clone(), zk = P.baseV > cam.fov ? Math.tan(cam.fov * Math.PI / 360) / Math.tan(P.baseV * Math.PI / 360) : 1; pm.elements[0] *= zk; pm.elements[5] *= zk;
+    const fr = new THREE.Frustum().setFromProjectionMatrix(pm.multiply(cam.matrixWorldInverse));
     const cand = [];
     for (const e of G.enemies.inRadius(eye, 80)) {
       if (!e.alive || e.ally || e.dying || e.unseen) continue;
@@ -1268,11 +1270,12 @@
       if (!G.world.los(eye, c) && !G.world.los(eye, V(c.x, e.pos.y + (e.height || 1.6) * 0.9, c.z))) continue;
       cand.push({ e, k: c.sub(eye).normalize().dot(fw) });
     }
-    // (o.place: the foes looked at while its key was held, in that order - skillcast_t.js. They are marked wherever they are by now)
+    // (o.place: the foes looked at while its key was held, in that order - skillcast_t.js. They come first, wherever they are by now; the
+    // marks left over go to the others in sight, so that a key held a moment too long over one foe does not leave the rest unmarked)
     const picks = Array.isArray(o.place) ? o.place.filter((e) => e.alive && !e.dying) : [];
     if (!cand.length && !picks.length) { G.ui.toastSmall('💯 見えている敵がいない'); G.sfx.ui('deny'); G.ui.abilityDeny(sk); return false; }
     cand.sort((a, b) => b.k - a.k);
-    const m = A.skm(sk.id), list = picks.length ? picks : cand.slice(0, A.markMax(sk)).map((x) => x.e), dur = p.dur;
+    const m = A.skm(sk.id), list = picks.concat(cand.map((x) => x.e).filter((e) => !picks.includes(e))).slice(0, A.markMax(sk)), dur = p.dur;
     MK.list = list.slice();
     list.forEach((e, i) => {
       const d = 0.14 + i * 0.08;

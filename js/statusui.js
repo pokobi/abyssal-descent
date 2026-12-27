@@ -472,7 +472,7 @@
     const key = it.kind + '|' + (it.def.id || it.def.name) + '|' + (it.atts ? JSON.stringify(it.atts) : '');
     let m = pvModels.get(key);
     if (m) { pvModels.delete(key); pvModels.set(key, m); return m; }
-    let model; try { model = it.kind === 'melee' ? G.weapons.meleeDisplayModel(it.def) : G.weapons.displayModel(it.def, it.atts); } catch (e) { return null; }
+    let model; try { model = it.kind === 'melee' ? G.weapons.meleeDisplayModel(it.def, it.atts) : G.weapons.displayModel(it.def, it.atts); } catch (e) { return null; }
     const box = visBox(model), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
     model.position.sub(c);
     const g = new THREE.Group(); g.add(model);

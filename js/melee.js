@@ -632,9 +632,23 @@
     }
     return sg;
   }
-  W.meleeDisplayModel = function (def) {
+  // the core of an element on a blade: at its root over the guard, on both flats; on a haft, near the head. [up the weapon, across it, how
+  // far out that face is, its size]
+  const CORE_AT = {
+    sknife: [0.0895, 0, 0.003, 0.56], knife: [0.0885, 0.002, 0.0025, 0.56], kukri: [0.1, 0.004, 0.0025, 0.56], machete: [0.0965, 0, 0.0012, 0.6], katana: [0.147, 0, 0.0022, 0.56], rapier: [0.142, 0, 0.0028, 0.44], twin: [0.108, 0.002, 0.0025, 0.52],
+    buckler: [0.1, 0, 0.0028, 0.6], holy: [0.14, 0, 0.003, 0.62], tower: [0.152, 0, 0.0212, 0.7], axe: [0.3, 0, 0.0135, 0.8], hammer: [0.29, 0, 0.0145, 0.85], spear: [0.72, 0, 0.0145, 0.8], scythe: [0.77, 0, 0.0155, 0.85],
+  };
+  function coreOn(m, def, id) {
+    const at = CORE_AT[def.model], X = G.GFX; if (!at || !id || !X || !X.coreParts || !W.coreMats) return;
+    const el = G.attBase(id).slice(2), L = X.coreParts(el, 0.0045, 1), cm = W.coreMats(el), of = (n) => cm[n] || W.partMat(n);
+    for (const w of [m.wg, def.model === 'twin' && m.l.userData.knife]) if (w) {
+      const h = new THREE.Group(); h.position.set(0, at[0], at[1]); h.rotation.x = Math.PI / 2; w.add(h);
+      for (const s of [-1, 1]) for (const q of s > 0 ? L : X.flipX(L)) { const o = new THREE.Mesh(q.g, of(q.m)); o.position.x = s * at[2]; o.scale.setScalar(at[3]); if (q.m === 'glass') o.renderOrder = 2; h.add(o); }
+    }
+  }
+  W.meleeDisplayModel = function (def, atts) {
     if (!W.mats) return new THREE.Group();
-    const m = buildMelee(def);
+    const m = buildMelee(def); if (atts && atts.core) coreOn(m, def, atts.core);
     if (SHIELDS[def.model]) {
       m.r.children.filter((o) => o !== m.wg).forEach((o) => m.r.remove(o));
       m.l.children.filter((o) => o !== m.l.userData.shield).forEach((o) => m.l.remove(o));
@@ -716,6 +730,7 @@
       if (mm) { W.vmRoot.remove(mm.group); if (G.ItemAnim && G.ItemAnim.release) G.ItemAnim.release(mm.group); }
       mm = buildMelee(P.melee.def, true);
       elFilm(mm, G.Elem.wEl(P.melee));
+      if (P.melee.atts && P.melee.atts.core) coreOn(mm, P.melee.def, P.melee.atts.core);
       mm.trail = W.trailStyle(P.melee.def, mm.el || null);
       W.wearShow(P.melee, mm.group, mm.wg);
       W.vmRoot.add(mm.group); mm.group.visible = !!P.meleeMode;   // (made again with a gun in hand - a new blade's skin, a trade - it stays out of sight)

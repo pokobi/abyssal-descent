@@ -4338,26 +4338,527 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   for (const id in FLOOR) ATT[id] = () => { const P = noP(), q = {}; MZ[id](FLOOR[id][0], { b: FLOOR[id][1] }, P); for (const m in P) (q[AS[m] || m] = q[AS[m] || m] || []).push(...P[m]); return pack(q); };
   // a bayonet under the muzzle: a blade with a ridge, a ring about the barrel
   ATT.bayonet = (r) => { const b = straight([[0.0, 0.011, 0.011, 0.0046], [0.12, 0.0105, 0.0105, 0.0042], [0.17, 0.007, 0.007, 0.003]], [0.2, 0]); b.rotateX(-HX); b.translate(0, -0.03, 0.05); return [aq('blade', b), aq('dark', [rb(0.012, 0.02, 0.05, 0.003, 0, -0.03, -0.075), new THREE.TorusGeometry(r + 0.005, 0.004, 5, 14).translate(0, 0, 0.04)])]; };
-  // the clamp a thing hangs from under the barrel: len long
-  const mountG = (len) => [sec([[-0.016, 0.002], [0.016, 0.002], [0.018, -0.004], [0.016, -0.012], [-0.016, -0.012], [-0.018, -0.004]], -len / 2, len / 2, 0.002), prism(0.0035, 0.04, [0, -0.005, -len * 0.28], [0, 0, HX], 6), prism(0.0035, 0.04, [0, -0.005, len * 0.28], [0, 0, HX], 6)];
-  const vgripG = () => hl([[0.0005, -0.103], [0.016, -0.103], [0.019, -0.098], [0.019, -0.09], [0.0165, -0.086], [0.0175, -0.075], [0.0155, -0.066], [0.0175, -0.055], [0.0155, -0.046], [0.0175, -0.035], [0.0155, -0.026], [0.017, -0.014], [0.012, -0.01], [0.0005, -0.01]], 0.9, 1.1, 14);
-  // a vertical grip with swells for the fingers; the same with a gyro wheel before it; a hand stop; an angled grip; a laser; a bipod
-  ATT.vgrip = () => [aq('dark', mountG(0.06).concat([hl([[0.0005, -0.106], [0.017, -0.106], [0.02, -0.1], [0.0195, -0.094], [0.0005, -0.094]], 0.9, 1.1, 14)])), aq('poly', vgripG())];
-  ATT.gyro = () => ATT.vgrip().concat([aq('steel', prism(0.026, 0.014, [0, -0.027, -0.045], [0, 0, HX], 16)), aq('glow', new THREE.TorusGeometry(0.0265, 0.002, 4, 20).rotateY(HX).translate(0, -0.027, -0.045)), aq('dark', prism(0.008, 0.02, [0, -0.027, -0.045], [0, 0, HX], 8))]);
-  ATT.handstop = () => [aq('dark', mountG(0.07)), aq('poly', side([[0.034, -0.01], [0.036, -0.02], [0.012, -0.05], [-0.008, -0.053], [-0.03, -0.03], [-0.036, -0.01]], 0.028, 0.005))];
-  ATT.agrip = () => [aq('dark', mountG(0.08)), aq('poly', side([[0.046, -0.01], [0.05, -0.02], [0.012, -0.062], [-0.028, -0.072], [-0.04, -0.062], [-0.022, -0.032], [-0.046, -0.01]], 0.03, 0.006))];
-  ATT.laser = () => [aq('dark', mountG(0.07).concat([rbx(0.026, 0.03, 0.075, 0.005, 0, -0.02, -0.004), rbx(0.006, 0.008, 0.016, 0.002, 0.016, -0.02, 0.015)])), aq('steel', [lathe([[0.0005, 0.04], [0.011, 0.04], [0.012, 0.043], [0.012, 0.054], [0.009, 0.056], [0.0005, 0.05]], 12).translate(0, -0.02, 0), tubeR([[0.012, -0.03, 0.03], [0.02, -0.02, 0.05], [0.014, 0.0, 0.07]], 0.002, 4, 8)])];
+  // ---- magazines, and what is in them. X.magParts(kind of gun, kind of magazine, kind of round) gives lists of parts { g, m } about the
+  // place the gun's own magazine sits at (forward is -z). m: a name of weapons.js's table, or '#colour,metalness,roughness' ----
+  (() => {
+  const COP = '#7e5440,.85,.4', LEAD = '#5f6166,.55,.62', BRS = '#94713c,.95,.38', TUNG = '#4b4f56,.92,.34', NICK = '#a9a89f,.92,.3', SILV = '#c9c8c0,1,.24', INK = '#141519,.35,.5', STLP = '#83868c,.92,.24';
+  const bag = () => {
+    const o = {}; let put = (g) => g;
+    const b = { add: (m, ...gs) => { for (const l of gs) for (const g of Array.isArray(l) ? l : [l]) if (g) (o[m] = o[m] || []).push(put(g)); return b; },
+      in: (p, r, fn) => { const was = put; put = (g) => was(Geo.xf(g, p, r)); fn(); put = was; return b; },
+      done: (k) => Object.keys(o).map((m) => ({ g: boxUV(Geo.merge(o[m]), k || 5), m })) };
+    return b;
+  };
+  // a shape without those of its faces that are never seen: hid(the three corners' places, the way it faces), true: it goes
+  const seen = (g0, hid) => {
+    const g = g0.index ? g0.toNonIndexed() : g0, p = g.attributes.position.array, keep = [], o = new THREE.BufferGeometry();
+    for (let i = 0; i < p.length; i += 9) { const q = p.slice(i, i + 9), u = [q[3] - q[0], q[4] - q[1], q[5] - q[2]], v = [q[6] - q[0], q[7] - q[1], q[8] - q[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1; if (!hid(q, n.map((k) => k / l))) keep.push(i / 9); }
+    for (const k of Object.keys(g.attributes)) { const a = g.attributes[k], w = a.itemSize * 3, r = new Float32Array(keep.length * w); keep.forEach((t, i) => r.set(a.array.subarray(t * w, t * w + w), i * w)); o.setAttribute(k, new THREE.BufferAttribute(r, a.itemSize)); }
+    return o;
+  };
+  // turned about the bore: [radius, forward]; an edge sharper than some forty degrees stays an edge. a0 to a1: only that much of the way
+  // round (0 is up, a quarter turn is the right)
+  const turn = (pts, seg, a0, a1) => {
+    if (a0 === undefined) { a0 = 0; a1 = TAU; } const P = [], N = [], U = [], ns = [];
+    for (let i = 0; i + 1 < pts.length; i++) { const dr = pts[i + 1][0] - pts[i][0], df = pts[i + 1][1] - pts[i][1], l = Math.hypot(dr, df) || 1; ns.push([df / l, -dr / l]); }
+    const nAt = (i, j) => { const a = ns[i], b = ns[j]; if (!b || a[0] * b[0] + a[1] * b[1] < 0.76) return a; const x = a[0] + b[0], y = a[1] + b[1], l = Math.hypot(x, y); return [x / l, y / l]; };
+    const v = (p, n, a) => { const s = Math.sin(a), c = Math.cos(a); P.push(p[0] * s, p[0] * c, -p[1]); N.push(n[0] * s, n[0] * c, -n[1]); U.push(0, 0); };
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const A = pts[i], B = pts[i + 1], na = nAt(i, i - 1), nb = nAt(i, i + 1);
+      for (let k = 0; k < seg; k++) { const t = a0 + (a1 - a0) * k / seg, u = a0 + (a1 - a0) * (k + 1) / seg; if (A[0] > 1e-6) { v(A, na, t); v(A, na, u); v(B, nb, t); } if (B[0] > 1e-6) { v(A, na, u); v(B, nb, u); v(B, nb, t); } }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); return g;
+  };
+  // a small raised bar: w along, h across, t high (its foot at the origin, its top drawn in), standing up +y
+  const bar = (w, h, t, p, q) => { const k = 0.62, x = w / 2, z = h / 2, X1 = x - z * (1 - k), Z1 = z * k, v = [[-x, 0, z], [x, 0, z], [x, 0, -z], [-x, 0, -z], [-X1, t, Z1], [X1, t, Z1], [X1, t, -Z1], [-X1, t, -Z1]], P = []; for (const f of [[4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]]) for (const i of [0, 1, 2, 0, 2, 3]) P.push(...v[f[i]]); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.computeVertexNormals(); return Geo.xf(g, p, q); };
+  // a round's nose by its kind: pieces, each of a stuff of its own; radii in the neck's, lengths in the plain nose's
+  const NOSE = {
+    ball: [[COP, [[1, 0], [1, 0.22], [0.9, 0.5], [0.66, 0.76], [0.36, 0.93], [0, 1]]]],
+    a_hollow: [[COP, [[1, 0], [1, 0.32], [0.94, 0.54], [0.8, 0.76], [0.7, 0.8]]], [INK, [[0.7, 0.8], [0.52, 0.74], [0.34, 0.5], [0, 0.46]]]],
+    a_ap: [[COP, [[1, 0], [1, 0.3], [0.95, 0.42]]], [INK, [[0.96, 0.42], [0.8, 0.64], [0.5, 0.86], [0.18, 1.02], [0, 1.04]]]],
+    a_reduced: [[LEAD, [[1, 0], [1, 0.3], [0.9, 0.38], [0.6, 0.38], [0.5, 0.32], [0, 0.32]]]],
+    a_match: [['#a8763c,.95,.22', [[1, 0], [1, 0.2], [0.92, 0.46], [0.72, 0.74], [0.42, 0.98], [0.2, 1.12]]], ['#2c4436,.1,.4', [[0.2, 1.12], [0.08, 1.26], [0, 1.27]]]],
+    a_toxic: [[COP, [[1, 0], [1, 0.34]]], ['#3f4f26,.15,.5', [[1.02, 0.34], [0.92, 0.54], [0.66, 0.79], [0.32, 0.97], [0, 1.02]]]],
+    a_sabot: [['#b0ab9a,.05,.6', [[1, 0], [1.03, 0.5], [0.9, 0.57], [0.4, 0.55]]], [TUNG, [[0.36, 0.55], [0.34, 0.8], [0.16, 1.16], [0, 1.22]]]],
+    a_explo: [['#3b3d42,.7,.45', [[1, 0], [1, 0.4]]], ['#7a1d18,.2,.5', [[1.03, 0.4], [1.03, 0.58], [0.86, 0.74], [0.6, 0.75]]], [BRS, [[0.6, 0.75], [0.56, 0.92], [0.3, 1], [0, 1]]]],
+    a_rico: [[STLP, [[0.8, 0], [0.8, 0.12], [0.96, 0.3], [1, 0.5], [0.9, 0.74], [0.62, 0.93], [0, 1.03]]]],
+    a_silver: [[SILV, [[1, 0], [1, 0.26], [0.95, 0.5], [0.8, 0.74], [0.52, 0.93], [0, 1.02]]]],
+    a_slug: [[LEAD, [[1, 0], [1, 0.4], [0.8, 0.8], [0.4, 1], [0, 1.02]]]],
+    a_pierce: [[TUNG, [[0.66, 0], [0.66, 0.3], [0.52, 0.75], [0.26, 1.2], [0, 1.55]]]],
+    a_bleed: [[COP, [[1, 0], [1, 0.3], [0.92, 0.48]]], ['#5e1f1a,.2,.5', [[0.92, 0.48], [0.72, 0.52], [0.72, 0.6], [0.86, 0.62]]], [COP, [[0.86, 0.62], [0.6, 0.86], [0.34, 0.88], [0, 0.72]]]],
+    a_hardcore: [['#2a2d34,.92,.28', [[1, 0], [1, 0.3], [0.9, 0.33], [0.9, 0.4], [1, 0.43], [0.92, 0.66], [0.66, 0.9], [0.4, 1], [0, 1]]]],
+    a_drill: [['#6d7076,.92,.34', [[1, 0], [1, 0.3], [0.7, 0.42], [0.88, 0.45], [0.56, 0.62], [0.7, 0.65], [0.38, 0.84], [0.48, 0.87], [0.1, 1.16], [0, 1.18]]]],
+    a_tracer: [[COP, [[1, 0], [1, 0.36], [0.95, 0.46]]], ['#9c3d14,.1,.48', [[0.97, 0.46], [0.68, 0.76], [0.37, 0.94], [0, 1.02]]]],
+    a_hunter: [[COP, [[1, 0], [1, 0.34], [0.97, 0.42]]], [LEAD, [[0.94, 0.42], [0.88, 0.62], [0.68, 0.81], [0.36, 0.92], [0, 0.94]]]],
+    a_chain: [[STLP, [[1, 0], [1, 0.42], [0.8, 0.68], [0.42, 0.82], [0, 0.84]]]],
+    a_soul: [['#b3a582,.02,.62', [[1, 0], [1, 0.2], [0.9, 0.5], [0.62, 0.82], [0.25, 1.04], [0, 1.06]]]],
+  };
+  const CASE = { a_hardcore: '#25262a,.6,.42', a_soul: '#1c1b20,.4,.4', a_silver: NICK, a_rico: NICK, a_ap: '#8f6c34,.9,.4', a_match: '#b88a42,.95,.26', a_chain: '#54585f,.85,.36' };
+  // (a shotgun's: the colour of the hull, and whether a slug's nose stands out of its mouth)
+  const HULL = { ball: ['#561a15'], a_hollow: ['#6e4a22'], a_ap: ['#23272d', 1], a_reduced: ['#6f6b58'], a_match: ['#22364a'], a_toxic: ['#39482a'], a_sabot: ['#77766c', 1], a_explo: ['#5c1a15', 1], a_rico: ['#2f3f4a', 1], a_silver: ['#8b8a83', 1], a_slug: ['#5e2a1e', 1], a_pierce: ['#2b2b33', 1], a_bleed: ['#431719'], a_hardcore: ['#17181b', 1], a_drill: ['#4a4640', 1], a_tracer: ['#7e3414'], a_hunter: ['#36442e', 1], a_chain: ['#2a2f36', 1], a_soul: ['#1d1c20', 1] };
+  // the rounds: r the case's radius, cl its length, nr the neck's radius (or none: a straight case), bl the plain nose's length
+  const RND = { rifle: { r: 0.0056, cl: 0.0415, nr: 0.0033, bl: 0.02 }, bolt: { r: 0.0064, cl: 0.0455, nr: 0.0042, bl: 0.0195 }, pistol: { r: 0.0045, cl: 0.0185, bl: 0.0105 }, revo: { r: 0.0055, cl: 0.03, bl: 0.013 }, shell: { r: 0.0104, cl: 0.06, bl: 0.009, hull: 1 }, nade: { r: 0.0185, cl: 0.04, bl: 0.044, nade: 1 } };
+  const oal = (K) => K.cl + K.bl;
+  // one round, its base at the origin, its nose forward. seg: how many faces about it; a0, a1 as in turn; from: how much of its foot is out of sight
+  const roundIn = (b, K, am, seg, a0, a1, from) => {
+    const id = am && NOSE[am] ? am : 'ball', T = NOSE[id], r = K.r, cl = K.cl, C = K === RND.slug ? '#6b6f76,.92,.3' : CASE[id] || BRS, tz = (p) => turn(p, seg, a0, a1), hd = [[0, 0.0004], [r * 0.36, 0.0004], [r * 0.42, 0], [r * 0.98, 0], [r * 0.98, r * 0.2], [r * 0.82, r * 0.3], [r * 0.82, r * 0.44], [r, r * 0.6]];
+    if (K.hull) {
+      const H = HULL[id], bh = 0.0135, m = H[0] + ',.02,.5'; b.add(id === 'a_hardcore' || id === 'a_soul' ? '#3a3a3e,.8,.4' : BRS, tz((from ? [] : [[0, 0.0005], [r * 0.3, 0.0005], [r * 0.34, 0], [r * 1.06, 0], [r * 1.06, 0.0016]]).concat([[r * 1.01, 0.0018], [r * 1.01, bh]])));
+      b.add(m, tz([[r * 0.985, bh], [r * 0.985, cl - 0.0012], [r * 0.9, cl], [r * 0.74, cl], [r * 0.7, cl - 0.0016]].concat(H[1] ? [] : [[0, cl - 0.003]])));
+      if (H[1]) for (const q of T) b.add(q[0], tz(q[1].map((p) => [p[0] * r * 0.72, cl - 0.002 + p[1] * K.bl])));
+      return;
+    }
+    if (K.nade) {
+      b.add('alu', tz([[0, 0.0006], [r * 0.3, 0.0006], [r * 0.32, 0], [r * 1.03, 0], [r * 1.03, 0.0026], [r * 0.93, 0.003], [r * 0.93, 0.0046], [r, 0.0052], [r, cl]])); const w = id === 'ball' ? '#86703a,.5,.5' : T[T.length - 1][0], q = T.length > 1 ? T[0][0] : null, o = [[1, 0.02], [0.985, 0.35], [0.9, 0.62], [0.72, 0.84], [0.44, 0.97]];
+      b.add('#3f4436,.35,.55', tz([[r * 0.98, cl], [r * 0.98, cl + K.bl * 0.2]])); b.add(BRS, tz([[r * 1.015, cl + 0.002], [r * 1.015, cl + 0.005]].concat([[r * 0.98, cl + 0.0052]])));
+      b.add(w, tz([[r * 0.98, cl + K.bl * 0.2]].concat(o.slice(1).map((p) => [p[0] * r, cl + p[1] * K.bl])))); b.add(q || 'alu', tz([[r * 0.44, cl + K.bl * 0.97], [r * 0.4, cl + K.bl * 1.05], [r * 0.2, cl + K.bl * 1.08], [0, cl + K.bl * 1.08]]));
+      return;
+    }
+    if (K.nail) { const h = T[T.length - 1][0], q = r * 0.42; b.add('steel', tz((from ? [[q, from]] : [[0, 0], [r * 0.94, 0], [r * 0.94, 0.0012], [q, 0.0018]]).concat([[q, cl]]))); b.add(id === 'ball' ? 'steel' : h, tz([[q, cl], [q, cl + 0.001], [0, cl + K.bl]])); return; }
+    const nr = K.nr || r * 0.94; b.add(C, tz((from ? [[r, Math.max(from, r * 0.6)]] : hd).concat(K.nr ? [[r * 0.94, cl * 0.72], [nr * 1.06, cl * 0.84], [nr * 1.06, cl]] : [[r * 0.99, cl]], [[nr * 0.98, cl]])));
+    for (const q of T) b.add(q[0], tz(q[1].map((p) => [p[0] * nr, cl + p[1] * K.bl])));
+    if (id === 'a_chain') b.add(STLP, new THREE.TorusGeometry(nr * 0.6, nr * 0.2, 4, 8).rotateY(HX).translate(0, 0, -(cl + K.bl * 1.0)));
+  };
+  // ---- a box magazine: its middle line starts at [f, h], runs down L at the slant th, bent by k to the metre; d deep, w wide; out: how far
+  // down that line it leaves the gun ----
+  const lineAt = (S, s) => { const k = S.k || 1e-6, a = S.th + k * s; return { f: S.f + (Math.cos(S.th) - Math.cos(a)) / k, h: S.h - (Math.sin(a) - Math.sin(S.th)) / k, th: a }; };
+  // (a piece of its side, from s0 to s1 along it, from a to b across it in shares of its depth)
+  const strip = (S, s0, s1, a, b) => { const p = [], q = [], n = S.k ? Math.max(1, Math.ceil((s1 - s0) / 0.02)) : 1; for (let i = 0; i <= n; i++) { const c = lineAt(S, s0 + (s1 - s0) * i / n), x = Math.cos(c.th), y = Math.sin(c.th); p.push([c.f + x * a * S.d, c.h + y * a * S.d]); q.unshift([c.f + x * b * S.d, c.h + y * b * S.d]); } return p.concat(q); };
+  const inLine = (b, S, s, fn, da) => { const c = lineAt(S, s), a = (da || 0) * S.d; return b.in([0, c.h + Math.sin(c.th) * a, -(c.f + Math.cos(c.th) * a)], [c.th, 0, 0], fn); };
+  const rowIn = (b, S, s0, s1, am, face) => {
+    const K = RND[S.rnd], two = S.w > K.r * 3.1, p = K.r * 2.04, x = two ? S.w / 2 - 0.0017 - K.r : 0, n = Math.max(1, Math.floor((s1 - s0) / p)), e = (s1 - s0 - n * p) / 2;
+    for (const sd of two ? face ? [face] : [1, -1] : [0]) for (let i = 0; i < n; i++) inLine(b, S, s0 + e + (i + (sd < 0 ? 0.5 : 0.25) + (two ? 0 : 0.25)) * p, () => b.in([sd * x, 0, oal(K) / 2 + 0.001], null, () => (two ? roundIn(b, K, am, 5, sd > 0 ? -0.2 : Math.PI - 0.2, sd > 0 ? Math.PI + 0.2 : TAU + 0.2, S.d * 0.16) : roundIn(b, K, am, 10, undefined, undefined, S.d * 0.12))));
+  };
+  // its body from s0 to s1: a core, over it a skin with grooves pressed in; with rounds: windows cut through both, bars between
+  const stickIn = (b, S, s0, s1, am, o) => {
+    o = o || {}; if (S.lit && s1 - S.out > 0.045) am = am || 'ball'; const m = o.m || 'metal', a = Math.max(s0 + 0.004, S.out + 0.005), z = s1 - 0.007, L = z - a, wins = [];
+    if (am && L > 0.02) { const n = L > 0.15 ? 3 : L > 0.055 ? 2 : 1, bar = 0.006, w = (L - bar * (n - 1)) / n; for (let i = 0; i < n; i++) wins.push([a + i * (w + bar), a + i * (w + bar) + w]); }
+    const hole = wins.map((q) => strip(S, q[0], q[1], -0.24, 0.41)), gr = [];
+    if (!wins.length && L > 0.012) { if (o.ribs) for (let s = a; s < z - 0.003; s += 0.0092) gr.push(strip(S, s, s + 0.0034, -0.34, 0.36)); else { gr.push(strip(S, a, z, -0.3, -0.21), strip(S, a, z, -0.06, 0.03), strip(S, a, z, 0.2, 0.29)); } } else if (L > 0.012) gr.push(strip(S, a, z, -0.4, -0.33));
+    b.add(m, side(strip(S, s0, s1, -0.488, 0.488), S.w - 0.0022, 0.0012, hole), side(strip(S, s0, s1, -0.5, 0.5), S.w, 0.0016, hole.concat(gr)));
+    if (wins.length) { if (S.w > RND[S.rnd].r * 3.1) b.add(S.lit ? 'lit' : 'void', side(strip(S, wins[0][0] - 0.002, wins[wins.length - 1][1] + 0.002, -0.27, 0.44), S.lit ? 0.009 : 0.0016, 0)); rowIn(b, S, wins[0][0], wins[wins.length - 1][1], am, o.face); }
+    return wins;
+  };
+  // the plate it stands on: a lip before, a catch in its middle
+  const footIn = (b, S, s1, o) => { o = o || {}; const t = o.t || 0.0085, e = o.e || 0.0018; b.add(o.m || 'blk', side(strip(S, s1 - 0.003, s1 + t - 0.003, -0.5 - 0.02, 0.5 + 0.045), S.w + e * 2, 0.0018)); if (!o.bare) inLine(b, S, s1 + t - 0.0032, () => b.add('stl', rb(S.w * 0.34, 0.0012, S.w * 0.34, 0.0004, 0, -0.0002, 0))); };
+  // what is seen of it from above, out of the gun: the lips and the round between them
+  const lipsIn = (b, S, s0, am) => { const K = RND[S.rnd]; inLine(b, S, s0, () => { for (const sx of [-1, 1]) b.add('metal', rb(S.w * 0.2, 0.004, S.d * 0.5, 0.0012, sx * S.w * 0.4, 0.001, -S.d * 0.2)); b.in([0, 0.0015, oal(K) / 2], null, () => roundIn(b, K, am, 8)); }); };
+  // ---- a drum, its axis along the bore: R its radius, W its length. Rounds stand in a ring within: their feet show through the slots of
+  // its back plate, their sides through the ports left and right. clock: a train of wheels behind glass in place of the back plate's web ----
+  const gearG = (r, n, t, f, hole, ph) => { const p = [], h = Math.min(0.0022, r * 0.18); for (let i = 0; i < n; i++) for (const [q, d] of [[-0.3, 0], [-0.16, h], [0.16, h], [0.3, 0]]) { const a = (i + q) / n * TAU + (ph || 0); p.push([Math.cos(a) * (r - h / 2 + d), Math.sin(a) * (r - h / 2 + d)]); } const hs = hole ? [circle(0, 0, hole, 10)] : []; if (r > 0.012) for (let i = 0; i < 5; i++) hs.push(circle(Math.cos(i * TAU / 5) * r * 0.55, Math.sin(i * TAU / 5) * r * 0.55, r * 0.2, 8)); return ext(p, t, 0, hs).translate(0, 0, -f); };
+  const drumIn = (b, S, R, W, am, o) => {
+    o = o || {}; const K = RND[S.rnd], rr = R - 0.0032 - K.r * 1.05, n = Math.floor(TAU * rr / (K.r * 2.06)), clock = o.clock, m = o.m || 'metal', rim = o.rim || 'blk', B = -W / 2, F = W / 2, ro = R - K.r * 2.3, ports = o.ports || [[-0.62, 0.3], [Math.PI - 0.3, Math.PI + 0.62]];
+    // the wall between its ports, ribbed along; bands at both ends
+    const cuts = ports.slice().sort((p, q) => p[0] - q[0]); for (let i = 0; i < cuts.length; i++) { const a0 = cuts[i][1], a1 = i + 1 < cuts.length ? cuts[i + 1][0] : cuts[0][0] + TAU, N = Math.max(3, Math.ceil((a1 - a0) / 0.26)); b.add(m, sec(arcRing(R - 0.0026, R, a0, a1, N), B + 0.004, F - 0.004, 0.0006)); for (let a = a0 + 0.24; a < a1 - 0.16; a += 0.3) if (!o.top || Math.sin(a) < 0.6) b.add(m, bar(W - 0.019, 0.0042, 0.0022, null, [0, HX, 0]).applyMatrix4(new THREE.Matrix4().makeRotationZ(a - HX).multiply(new THREE.Matrix4().makeTranslation(0, R - 0.0006, 0)))); }
+    for (const [f0, f1] of [[B, B + 0.0075], [F - 0.0075, F]]) b.add(rim, turn([[R - 0.004, f0], [R + 0.0008, f0], [R + 0.002, f0 + 0.0012], [R + 0.002, f1 - 0.0012], [R + 0.0008, f1], [R - 0.003, f1]], 26));
+    b.add(S.lit ? 'lit' : 'void', turn([[ro, B + 0.003], [ro, F - 0.003]], 18));
+    // the front plate: dished, ribs out from the hub, four screws
+    b.add(m, turn([[R - 0.003, F - 0.0025], [R * 0.86, F - 0.0012], [R * 0.8, F - 0.0042], [R * 0.36, F - 0.0042], [R * 0.32, F + 0.0004], [R * 0.2, F + 0.0012], [0, F + 0.0012]], 22)); for (let i = 0; i < 8; i++) { const a = (i + 0.5) * TAU / 8; b.add(m, Geo.xf(bar(R * 0.48, 0.0046, 0.0036, null, [-HX, 0, 0]), [Math.cos(a) * R * 0.58, Math.sin(a) * R * 0.58, -(F - 0.0048)], [0, 0, a])); }
+    for (let i = 0; i < 4; i++) { const a = (i + 0.5) * HX; b.add('stl', Geo.xf(turn([[0.0022, 0], [0.0022, 0.0011], [0.0009, 0.0011], [0.0009, 0.0004], [0, 0.0004]], 8), [Math.cos(a) * R * 0.83, Math.sin(a) * R * 0.83, -(F - 0.0012)])); }
+    // the back plate, with slots over the feet of the rounds
+    const sl = clock ? [] : [0, 1, 2, 3].map((i) => { const q = i * HX + 0.16, z = (i + 1) * HX - 0.16, p = []; for (let k = 0; k <= 6; k++) { const a = q + (z - q) * k / 6; p.push([Math.cos(a) * (rr + K.r * 0.74), Math.sin(a) * (rr + K.r * 0.74)]); } for (let k = 6; k >= 0; k--) { const a = q + (z - q) * k / 6; p.push([Math.cos(a) * (rr - K.r * 0.74), Math.sin(a) * (rr - K.r * 0.74)]); } return p; });
+    if (!clock) {
+      b.add(m, sec(circle(0, 0, R - 0.0025, 28), B + 0.0012, B + 0.0036, 0.0005, sl)); const rb0 = rr - K.r * 0.95; b.add(m, turn([[0, B - 0.0024], [rb0 * 0.36, B - 0.0024], [rb0 * 0.42, B - 0.001], [rb0 * 0.42, B + 0.0014]], 18)); for (let i = 0; i < 8; i++) { const a = i * TAU / 8; b.add(m, Geo.xf(bar(rb0 * 0.54, 0.004, 0.003, null, [HX, 0, 0]), [Math.cos(a) * rb0 * 0.68, Math.sin(a) * rb0 * 0.68, -(B + 0.0014)], [0, 0, a])); }
+      b.add('stl', rb(rb0 * 0.62, 0.0042, 0.0034, 0.0012, 0, 0, B - 0.0036, [0, 0, 0.5]), turn([[0, B - 0.0058], [0.0032, B - 0.0056], [0.0036, B - 0.002]], 10));
+    } else {
+      b.in([0, 0, -(B + 0.0042)], null, () => clockIn(b, R * 0.78)); b.add('brass', turn([[R + 0.0022, B + 0.0088], [R + 0.0028, B + 0.0094], [R + 0.0028, B + 0.0108], [R + 0.0022, B + 0.0114]], 30), turn([[R + 0.0022, F - 0.0114], [R + 0.0028, F - 0.0108], [R + 0.0028, F - 0.0094], [R + 0.0022, F - 0.0088]], 30));
+    }
+    const sideOf = (a) => ports.some((p) => { for (const k of [-TAU, 0, TAU]) if (a + k > p[0] - 0.12 && a + k < p[1] + 0.12) return true; return false; });
+    for (let i = 0; i < n; i++) { const a = i / n * TAU, sd = sideOf(a), p = [Math.cos(a) * rr, Math.sin(a) * rr, -(B + 0.0048)]; if (!sd && clock) continue; b.in(p, null, () => { if (sd) roundIn(b, K, am, 5, Math.cos(a) > 0 ? -0.2 : Math.PI - 0.2, Math.cos(a) > 0 ? Math.PI + 0.2 : TAU + 0.2, 0.0075); if (!clock) b.add(K.hull ? BRS : S.lit ? TUNG : CASE[am] || BRS, turn([[0, 0.0006], [K.r * 0.34, 0.0006], [K.r * 0.4, 0], [K.r * 0.97, 0]], 7)); }); }
+  };
+  // ---- a can for a belt, about the middle of its lid: w wide, h high, d deep; its side pressed with a panel, a lid with a hinge behind and
+  // a catch before, a handle folded down on it ----
+  const canIn = (b, w, h, d, o) => {
+    o = o || {}; const m = o.m || 'od'; b.add(m, rbx(w, h, d, 0.004, 0, -h / 2 - 0.004, 0), rbx(w + 0.004, 0.01, d + 0.004, 0.0024, 0, -0.004, 0));
+    for (const sx of [-1, 1]) { const f = [rrect(0, -h * 0.55 - 0.004, d * 0.62, h * 0.52, 0.004, 2)]; b.add(m, side(rrect(0, -h * 0.55 - 0.004, d * 0.76, h * 0.7, 0.006, 2), 0.003, 0.0011, f, sx * (w / 2 + 0.0004))); b.add('blk', rb(0.002, 0.0026, d * 0.46, 0.0006, sx * (w / 2 + 0.0012), -h * 0.55 - 0.004, 0)); }
+    for (const f of [-1, 1]) b.add(m, Geo.xf(rb(w * 0.7, 0.0036, 0.0026, 0.001, 0, 0, 0), [0, -h * 0.3, f * (d / 2 + 0.0006)]), Geo.xf(rb(w * 0.7, 0.0036, 0.0026, 0.001, 0, 0, 0), [0, -h * 0.8, f * (d / 2 + 0.0006)]));
+    b.add('stl', prism(0.003, w * 0.8, [0, -0.004, d / 2 + 0.003], [0, 0, HX], 8), rbx(w * 0.36, 0.02, 0.0034, 0.0012, 0, -0.014, -d / 2 - 0.0036), prism(0.0022, w * 0.42, [0, -0.0055, -d / 2 - 0.0052], [0, 0, HX], 8));
+    if (!o.bare) b.add('stl', tubeR([[w * 0.16, 0.001, d * 0.3], [w * 0.16, 0.0042, d * 0.24], [w * 0.16, 0.0042, -d * 0.24], [w * 0.16, 0.001, -d * 0.3]], 0.0019, 6, false));
+  };
+  // a belt along a line of points [x, y]: a round every pitch, its links over it; f: where the middle of a round lies along the bore
+  const beltIn = (b, K, am, pts, f, o) => {
+    o = o || {}; const C = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[1], 0))), L = C.getLength(), p = K.r * 2.35, n = Math.max(1, Math.round(L / p)), O = oal(K);
+    for (let i = 0; i <= n; i++) { const c = C.getPointAt(i / n), t = C.getTangentAt(i / n), a = Math.atan2(t.y, t.x); b.in([c.x, c.y, -(f - O / 2)], null, () => { roundIn(b, K, am, 7); b.in(null, [0, 0, a], () => { for (const q of [0.22, 0.52]) b.add('blk', turn([[K.r * 1.03, K.cl * q], [K.r * 1.15, K.cl * q + 0.0008], [K.r * 1.15, K.cl * q + 0.0054], [K.r * 1.03, K.cl * q + 0.0062]], 7), bar(p * 0.62, 0.005, 0.0016, [p * 0.5, K.r * 0.78, -(K.cl * q + 0.003)])); }); }); }
+  };
+  // a loop to pull it out by, under its foot: a strap of rubber, ribbed at the sides
+  const loopIn = (b, S, s1) => inLine(b, S, s1, () => { const w = S.d * 0.6, h = Math.max(0.018, S.d * 0.42), o = [], i = [], n = 10; for (let k = 0; k <= n; k++) { const a = Math.PI + Math.PI * k / n; o.push([Math.cos(a) * w / 2, -h * 0.35 + Math.sin(a) * h * 0.65]); i.unshift([Math.cos(a) * (w / 2 - 0.005), -h * 0.35 + Math.sin(a) * (h * 0.65 - 0.005)]); }
+    o.push([w / 2, 0.002], [-w / 2, 0.002]); i.push([-w / 2 + 0.005, -0.001], [w / 2 - 0.005, -0.001]); b.add('rub', side(o, S.w * 0.62, 0.0018, [i])); });
+  const sleeveIn = (b, S, s0, s1) => { const g = []; for (let s = s0 + 0.004; s < s1 - 0.004; s += 0.0058) g.push(strip(S, s, s + 0.0024, -0.42, 0.42)); b.add('rub', side(strip(S, s0, s1, -0.53, 0.53), S.w + 0.0016, 0.001), side(strip(S, s0, s1, -0.535, 0.535), S.w + 0.0044, 0.0018, g)); };
+  const boltedIn = (b, x, y, z, r, sx) => b.in([x, y, z], [0, sx > 0 ? -HX : HX, 0], () => b.add('stl', turn([[r, -0.001], [r, 0.0014], [r * 0.82, 0.002], [r * 0.45, 0.002], [r * 0.45, 0.0008], [0, 0.0008]].slice(1), 10)));
+  // the box magazines of the guns, in their own measure, by the kind of gun. R: a drum's radius; nk: the neck it hangs from; can: a belt's can
+  const STK = {
+    rifle: { w: 0.0273, d: 0.0705, f: 0.0745, h: -0.0065, th: 0.05, k: 1.05, L: 0.2165, out: 0.0745, rnd: 'rifle', x: 0.29, R: 0.05, nk: 0.016, can: [0.07, 0.084, 0.084] },
+    smg: { w: 0.0205, d: 0.0345, f: 0.0809, h: -0.0047, th: 0, L: 0.1805, out: 0.0645, rnd: 'pistol', x: 0.3, R: 0.05, nk: 0.016, can: [0.056, 0.07, 0.06] },
+    pistol: { w: 0.022, d: 0.032, f: 0, h: 0.038, th: 0, L: 0.0775, out: 0.077, rnd: 'pistol', x: 0.65, R: 0.033, nk: 0.01, can: [0.044, 0.044, 0.044] },
+    sniper: { w: 0.0305, d: 0.0715, f: 0.02, h: -0.028, th: 0, L: 0.062, out: 0.013, rnd: 'bolt', x: 0.85, R: 0.05, nk: 0.014, can: [0.072, 0.076, 0.088] },
+    autoshotgun: { w: 0.0275, d: 0.078, f: 0.08, h: -0.008, th: 0.03, k: 1.1, L: 0.1, out: 0.016, rnd: 'shell', x: 0.75, R: 0.062, nk: 0.006, can: [0.08, 0.084, 0.092] },
+  };
+  STK.burst = STK.dmr = STK.rifle;
+  const MGZ = {
+    none: (b, S, am) => { stickIn(b, S, 0, S.L, am); footIn(b, S, S.L); },
+    ext: (b, S, am) => { const L = S.L * (1 + S.x); stickIn(b, S, 0, L, am); footIn(b, S, L, { t: 0.013, e: 0.0024 }); if (!am && S.L - S.out > 0.05) sleeveIn(b, S, S.L + 0.004, S.L + 0.012); },
+    quick: (b, S, am) => { const L = S.L, a = Math.max(S.out + 0.002, L - 0.034); stickIn(b, S, 0, am ? L : a + 0.004, am && L - S.out > 0.05 ? am : null, { ribs: 1, m: 'poly' }); if (L - S.out > 0.02) sleeveIn(b, S, am ? Math.max(a, L - 0.014) : a, L); footIn(b, S, L, { m: 'rub', bare: 1 }); loopIn(b, S, L + 0.004); },
+  };
+  // ---- the guns that have no box magazine: what holds their rounds, each of a make of its own. All in the gun's own measure ----
+  // shells or cartridges stood in clips along the gun's side sd (1 right, -1 left), nose up: x its side there, f the hindmost, y their middle
+  const saddleIn = (b, sd, x, f, y, n, rnd, am, o) => {
+    o = o || {}; const K = RND[rnd], p = K.r * (o.p || 2.2), O = oal(K), L = n * p, e = sd > 0 ? HX : -HX, m = o.m || 'blk';
+    b.in([sd * x, y, -(f + L / 2)], null, () => {
+      b.add(m, side(rrect(0, -O * 0.04, L + 0.007, O * 0.66, 0.004, 2), 0.0044, 0.0012, null, sd * 0.0016)); for (const s of [-1, 1]) b.in([sd * 0.0036, -O * 0.04 + O * 0.27, -s * (L / 2 + 0.0004)], [0, sd > 0 ? -HX : HX, 0], () => b.add('stl', turn([[0.0021, -0.001], [0.0021, 0.0008], [0.0008, 0.0008], [0.0008, 0], [0, 0]], 8)));
+      for (let i = 0; i < n; i++) b.in([sd * (K.r + 0.0044 + (o.row || 0)), 0, -(-L / 2 + (i + 0.5) * p)], [HX, 0, 0], () => b.in([0, 0, O / 2], null, () => {
+        roundIn(b, K, am, 9); const c = (q, w) => turn([[K.r * 1.01, q], [K.r * 1.14, q + 0.0008], [K.r * 1.14, q + w - 0.0008], [K.r * 1.01, q + w]], 8, e + 1.0, e + TAU - 1.0); b.add(o.clip || m, c(O * 0.2, O * 0.1), c(O * 0.5, O * 0.1));
+      }));
+    });
+  };
+  // the head of an arrow, a bolt or a harpoon by the kind of round: R the shaft's radius, from the shaft's end forward
+  const headIn = (b, am, R) => {
+    const cone = (m, p) => b.add(m, turn(p.map((q) => [q[0] * R, q[1] * R]), 10)), blade = (m, n, w, l, f, t) => { for (let i = 0; i < n; i++) b.in(null, [0, 0, i * TAU / n + (n === 2 ? 0 : HX)], () => b.add(m, Geo.xf(ext([[0, 0], [w * R, 0.06 * l * R], [w * R * 0.82, 0.22 * l * R], [0, l * R]], (t || 0.24) * R, 0.09 * R), [0, 0, -(f || 0) * R], [-HX, 0, 0]))); }, sock = (m) => cone(m || 'stl', [[1.12, -1.6], [1.22, -1.4], [1.22, 0], [0.9, 0.8]]);
+    if (am === 'a_ap') { sock('blk'); b.add(INK, spike(1.35 * R, 9 * R, [0, 0, -5 * R], [-HX, 0, 0], 4)); }
+    else if (am === 'a_reduced') { sock(); cone(LEAD, [[1.0, 0.6], [1.7, 1.2], [1.7, 3.0], [1.4, 3.5], [0, 3.6]]); }
+    else if (am === 'a_match') cone('#a8763c,.95,.24', [[1.12, -1.6], [1.18, 0.6], [1.0, 3.0], [0.5, 6.0], [0, 7.6]]);
+    else if (am === 'a_toxic') { sock(); cone('#3f4f26,.15,.3', [[0.9, 0.4], [1.35, 1], [1.4, 3.4], [0.8, 4.4]]); cone('stl', [[1.42, 1.9], [1.5, 2.0], [1.5, 2.4], [1.42, 2.5]]); cone('stl', [[0.8, 4.3], [0.5, 5], [0, 8.4]]); }
+    else if (am === 'a_sabot') { sock('blk'); cone('#b0ab9a,.05,.6', [[1.0, 0.4], [1.3, 0.9], [1.3, 2.6], [0.7, 3.2]]); cone(TUNG, [[0.55, 3], [0.5, 6], [0, 11]]); }
+    else if (am === 'a_silver') { sock(NICK); blade(SILV, 2, 2.6, 8.4, 0.2, 0.3); cone(SILV, [[0.95, 0], [0.5, 4.5], [0, 8.2]]); }
+    else if (am === 'a_pierce') { sock('blk'); cone(TUNG, [[0.95, 0.4], [0.72, 2], [0.4, 9], [0, 13]]); }
+    else if (am === 'a_bleed') { sock('blk'); blade('stl', 3, 3.3, 7.4, 0.4, 0.2); cone('#5e1f1a,.2,.5', [[1.24, -1.2], [1.34, -1.1], [1.34, -0.3], [1.24, -0.2]]); cone('stl', [[0.9, 0], [0.4, 5], [0, 7.8]]); }
+    else if (am === 'a_hardcore') { cone('#2a2d34,.92,.28', [[1.15, -2.4], [1.55, -2], [1.55, 1.4], [1.35, 1.6], [1.35, 2.2], [1.55, 2.4], [1.2, 5], [0.5, 7.4], [0, 7.6]]); }
+    else if (am === 'a_drill') { sock(); cone('#6d7076,.92,.34', [[1.0, 0.4], [1.5, 0.8], [1.0, 2.0], [1.3, 2.3], [0.8, 3.7], [1.05, 4], [0.5, 5.4], [0.7, 5.7], [0, 8]]); }
+    else if (am === 'a_tracer') { sock(); cone('#9c3d14,.1,.45', [[1.0, 0.4], [1.3, 0.8], [1.3, 2.8], [0.8, 3.4]]); cone('stl', [[0.8, 3.3], [0, 7.4]]); }
+    else if (am === 'a_hunter') { sock(); blade(LEAD, 4, 2.5, 6.6, 0.2, 0.3); cone(LEAD, [[0.95, 0], [0.7, 4], [0, 7]]); }
+    else if (am === 'a_soul') { sock('blk'); blade('#b3a582,.02,.62', 2, 2.4, 8.6, 0, 0.6); cone('#b3a582,.02,.62', [[1.1, 0], [0.7, 4.6], [0, 8.8]]); }
+    else { sock(); b.add('steel', spike(2.0 * R, 9 * R, [0, 0, -4.4 * R], [-HX, 0, 0], 4)); }
+  };
+  const arrowIn = (b, am, L, R, vane) => { b.add(vane || '#4a3524,.0,.7', turn([[0, 0], [R, 0], [R, L]], 8)); b.add('blk', turn([[0, -0.0012], [R * 1.16, -0.0012], [R * 1.16, 0.008], [R, 0.0084]], 8)); for (let i = 0; i < 3; i++) b.in(null, [0, 0, i * TAU / 3], () => b.add(i ? '#57523f,.0,.8' : '#5a2219,.0,.8', side([[0.014, R * 0.8], [0.022, R * 3.2], [0.046, R * 2.6], [0.058, R * 0.8]], 0.0007, 0))); b.in([0, 0, -L], null, () => headIn(b, am, R)); };
+  // shafts held in two combs against a side: the fore one a shoe their heads look out of
+  const quiverIn = (b, sd, x, f0, L, y, n, am, o) => {
+    o = o || {}; const R = o.R || 0.0032, p = o.p || R * 5.2, m = o.m || 'blk', H = (n - 1) * p, xc = sd * (x + R * 2.8 + (o.row || 0));
+    b.in([0, y, 0], null, () => { for (const [q, w] of [[0.24, 0.014], [0.8, 0.022]]) { const f = f0 + L * q, hs = []; for (let i = 0; i < n; i++) hs.push(circle(0, H / 2 - i * p, R * 1.06, 8)); b.in([xc, 0, 0], null, () => b.add(m, sec(rrect(0, 0, R * 4.4, H + R * 5, R * 1.4, 2), f - w / 2, f + w / 2, 0.0012, hs))); b.add(m, rb(R * 2.4, H * 0.5 + R * 3, w * 0.8, 0.0012, sd * (x + R * 0.6), 0, f)); b.add('stl', rb(0.0012, H * 0.4 + 0.004, w * 0.36, 0.0004, xc + sd * R * 2.24, 0, f)); }
+      for (let i = 0; i < n; i++) b.in([xc, H / 2 - i * p, -(f0 + (i % 2) * R * 2)], [0, 0, i * 0.7], () => (o.spear ? (b.add('steel', turn([[0, 0], [R, 0], [R, L]], 8)), b.in([0, 0, -L], null, () => { headIn(b, am, R); for (const s of am ? [] : [-1, 1]) b.add('steel', spike(R * 0.8, R * 6, [s * R * 1.7, 0, -R * 0.4], [HX, 0, s * 0.42], 4)); })) : arrowIn(b, am, L, R))); });
+  };
+  // the same in a ring about a middle rod: two spoked plates; clock: a train of wheels in the hind one's place
+  const clusterIn = (b, x, y, f0, L, n, am, o) => {
+    o = o || {}; const R = o.R || 0.0032, rr = o.rr || Math.max(R * 2.6, R * 1.35 / Math.sin(Math.PI / n)), Ro = rr + R * 2.1, m = o.m || 'blk';
+    b.in([x, y, 0], null, () => { for (const q of [0.2, 0.78]) { const f = f0 + L * q, hs = [circle(0, 0, R * 0.8, 8)]; for (let i = 0; i < n; i++) hs.push(circle(Math.cos(i / n * TAU + 0.3) * rr, Math.sin(i / n * TAU + 0.3) * rr, R * 1.06, 8)); b.add(m, sec(circle(0, 0, Ro, 22), f - 0.006, f + 0.006, 0.0012, hs)); b.add(o.rim || 'stl', turn([[Ro - 0.0006, f - 0.0032], [Ro + 0.0011, f - 0.0024], [Ro + 0.0011, f + 0.0024], [Ro - 0.0006, f + 0.0032]], 22)); }
+      b.add('stl', turn([[0, f0 + L * 0.17], [R * 0.8, f0 + L * 0.17], [R * 0.8, f0 + L * 0.81], [0, f0 + L * 0.81]], 8));
+      if (o.clock) b.in([0, 0, -(f0 + L * 0.2 - 0.0066)], null, () => clockIn(b, Ro * 0.8));
+      for (let i = 0; i < n; i++) b.in([Math.cos(i / n * TAU + 0.3) * rr, Math.sin(i / n * TAU + 0.3) * rr, -(f0 + (i % 2) * R * 2)], [0, 0, i], () => (o.spear ? (b.add('steel', turn([[0, 0], [R, 0], [R, L]], 8)), b.in([0, 0, -L], null, () => headIn(b, am, R))) : arrowIn(b, am, L, R))); });
+    return Ro;
+  };
+  // the works of a watch, looked at from behind: a plate, three wheels, a bridge, a bezel and its pane; g its radius, the plate at the origin
+  const clockIn = (b0, g) => {
+    // (seen from behind alone)
+    const b = { add: (m, ...gs) => b0.add(m, ...gs.map((q) => seen(q, (p, n) => n[2] < -0.2))) };
+    b.add('blk', turn([[0, 0], [g, 0]], 22)); b.add('brass', gearG(g * 0.5, 20, 0.0018, -0.0022, g * 0.09), Geo.xf(gearG(g * 0.28, 12, 0.0016, -0.0016, g * 0.07, 0.1), [g * 0.58, g * 0.5, 0]), turn([[g, -0.0052], [g * 1.03, -0.006], [g * 1.14, -0.006], [g * 1.2, -0.0048], [g * 1.2, 0.001]], 26));
+    b.add('stl', Geo.xf(gearG(g * 0.24, 12, 0.0016, -0.0024, g * 0.06), [-g * 0.62, -g * 0.36, 0]), turn([[0, -0.0046], [g * 0.2, -0.0044], [g * 0.24, -0.003]], 12), rb(g * 1.7, g * 0.1, 0.0016, 0.0005, 0, -g * 0.3, -0.0042, [0, 0, -0.42])); b.add('glass', turn([[0, -0.0056], [g, -0.0053]], 22));
+  };
+  // a cylinder of n chambers about the bore, its middle at the origin: R, L its size, c the ring its chambers stand in
+  const cylIn = (b, n, R, L, c, K, am, o) => {
+    o = o || {}; const m = o.m || 'steel', P = [], N = n * 8, d = o.dip === undefined ? 0.0036 : o.dip, at = (i) => { const a = HX + i / n * TAU; return [Math.cos(a) * c, Math.sin(a) * c]; };
+    for (let i = 0; i < N; i++) { const a = i / N * TAU + HX + Math.PI / n, q = Math.cos(i / 8 * TAU) * 0.5 + 0.5, r = R - d * q * q * q; P.push([Math.cos(a) * r, Math.sin(a) * r]); }
+    const ho = []; if (o.open) for (let i = 0; i < n; i++) { const p = at(i); ho.push(circle(p[0], p[1], K.r * 1.04, 12)); }
+    // (its fore part fluted and, where the mouths are seen, bored; the hind part a plain ring with a notch for every chamber)
+    b.add(m, sec(P, -L * 0.24, L / 2, 0.0014, ho), turn([[c - K.r * 1.3, -L / 2], [R - 0.0012, -L / 2], [R, -L / 2 + 0.0012], [R, -L * 0.25], [R - 0.0016, -L * 0.235]], 36), turn([[0, -L / 2 + 0.0004], [c + K.r, -L / 2 + 0.0004]], 24)); if (o.open) b.add('void', turn([[R * 0.9, L / 2 - 0.02], [0, L / 2 - 0.02]], 20));
+    for (let i = 0; i < n; i++) { const a = HX + (i + 0.5) / n * TAU; b.add('blk', Geo.xf(rb(R * 0.16, 0.0012, L * 0.1, 0.0003, 0, 0, 0), [Math.cos(a) * R, Math.sin(a) * R, L * 0.36], [0, 0, a + HX])); }
+    for (let i = 0; i < n; i++) { const p = at(i); b.in([p[0], p[1], L / 2 + K.r * 0.26], null, () => { if (o.open) roundIn(b, Object.assign({}, K, { cl: L - K.bl - 0.004 }), am, 12); else b.add(CASE[am] || BRS, turn([[0, 0.0005], [K.r * 0.36, 0.0005], [K.r * 0.42, 0], [K.r * 1.04, 0], [K.r * 1.1, 0.0005], [K.r * 1.1, K.r * 0.3]], 12)); }); if (!o.open && am) b.in([p[0], p[1], -(L / 2 - K.bl * 0.7)], null, () => { for (const q of NOSE[am]) b.add(q[0], turn(q[1].map((t) => [t[0] * K.r * 0.9, t[1] * K.bl]), 8)); }); }
+  };
+  // a cell for a gun that takes charge: caps, posts, a lit core, and the slugs lying before it (the pipeline of the box magazines, lit)
+  RND.slug = { r: 0.0068, cl: 0.036, bl: 0.02 }; RND.nail = { r: 0.0042, cl: 0.04, bl: 0.01, nail: 1 };
+  STK.rail = { w: 0.043, d: 0.082, f: 0.05, h: -0.024, th: 0, L: 0.071, out: 0.006, rnd: 'slug', x: 0.75, R: 0.05, nk: 0.012, can: [0.074, 0.074, 0.09], lit: 1 };
+  STK.nail = { w: 0.03, d: 0.064, f: 0.05, h: -0.016, th: 0, L: 0.064, out: 0.016, rnd: 'nail', x: 0.8, R: 0.048, nk: 0.01, can: [0.064, 0.064, 0.074] };
+  STK.lmg = { w: 0.05, d: 0.074, f: 0.04, h: -0.02, th: 0, L: 0.09, out: 0.012, rnd: 'rifle', R: 0.056, nk: 0.01 }; STK.minigun = { w: 0.05, d: 0.074, f: -0.25, h: -0.05, th: 0, L: 0.09, out: 0.012, rnd: 'bolt', R: 0.07, nk: 0.01 };
+  // the belt guns' boxes. C: the middle of the lid [x, y, f], its size, the way of the belt from there up into the gun
+  const BOX = { lmg: { at: [0.03, -0.024, 0.04], s: [0.09, 0.092, 0.1], way: [[0.0445, -0.03], [0.0475, -0.006], [0.0465, 0.018], [0.038, 0.036]], far: [[0.066, -0.03], [0.088, -0.018], [0.096, 0.012], [0.082, 0.04], [0.056, 0.05], [0.036, 0.046]] },
+    minigun: { at: [0.1, -0.052, -0.25], s: [0.12, 0.13, 0.12], way: [[0.112, -0.058], [0.108, -0.034], [0.096, -0.016], [0.07, -0.004]], far: [[0.14, -0.058], [0.156, -0.04], [0.156, -0.004], [0.134, 0.022], [0.1, 0.024], [0.066, 0.008]] } };
+  const boxGun = (b, arch, v, am) => {
+    const B = BOX[arch], S = STK[arch], K = RND[S.rnd], [x, y, f] = B.at, [w, h, d] = B.s, O = oal(K), feed = () => { b.in(null, null, () => beltIn(b, K, am, B.way, f)); b.in([B.way[0][0], y + 0.0012, -f], null, () => b.add('blk', rb(K.r * 4, 0.003, O + 0.008, 0.001, 0, 0, 0))); };
+    if (v === 'drum' || v === 'eternal' || v === 'infdrum') {
+      const cl = v === 'eternal', W = O + 0.013, n = v === 'infdrum' ? 2 : 1, R = n === 2 ? S.R * 0.86 : S.R, x0 = n === 2 ? x * 0.6 : x * 0.85, yc = y - 0.006 - R; feed(); b.in([x0, yc, -f], null, () => { b.add(cl || n === 2 ? 'blk' : 'metal', sec([[-R * 0.42, R + 0.007], [R * 0.6, R + 0.007], [R * 0.78, R * 0.5], [-R * 0.78, R * 0.5]], -O * 0.52, O * 0.52, 0.0024)); if (n === 2) for (const s of [-1, 1]) b.in([s * (R + 0.003), 0, 0], null, () => drumIn(b, S, R, W, am, { m: 'blk', rim: 'brass', ports: s > 0 ? [[-0.72, 0.5]] : [[Math.PI - 0.5, Math.PI + 0.72]] })); else drumIn(b, S, R, W, am, cl ? { clock: 1, m: 'blk', rim: 'blk', top: 1 } : { top: 1 }); });
+      return;
+    }
+    if (v === 'belt') { b.in([x, y, -f], null, () => canIn(b, w * 1.04, h * 1.12, d, {})); beltIn(b, K, am, B.far, f); b.in([B.far[0][0], y + 0.0012, -f], null, () => b.add('blk', rb(K.r * 4, 0.003, O + 0.008, 0.001, 0, 0, 0))); return; }
+    feed();
+    if (v === 'dual') { const ww = w * 0.62; for (const s of [-1, 1]) b.in([x + s * (ww / 2 + 0.003), y, -f], null, () => canIn(b, ww, h, d, { m: 'metal', bare: 1 })); b.in([x, y - h * 0.36, -f], null, () => { b.add('blk', sec(rrect(0, 0, ww * 2 + 0.013, 0.012, 0.003, 2), -d / 2 - 0.006, d / 2 + 0.006, 0.0014)); for (const s of [-1, 1]) b.in([0, 0, -s * (d / 2 + 0.006)], [0, s > 0 ? 0 : Math.PI, 0], () => b.add('stl', turn([[0.0042, 0], [0.0042, 0.0026], [0.003, 0.0034], [0.0016, 0.0034], [0.0016, 0.0016], [0, 0.0016]], 6))); }); return; }
+    const hh = v === 'ext' ? h * 1.42 : h; b.in([x, y, -f], null, () => { canIn(b, w, hh, d, { m: 'metal', bare: v === 'quick' });
+      if (v === 'ext') b.add('blk', rbx(w + 0.0036, 0.007, d + 0.0036, 0.0018, 0, -h * 0.98, 0));
+      if (v === 'quick') { b.add('rub', rbx(w + 0.005, 0.022, d + 0.005, 0.003, 0, -hh + 0.006, 0)); for (let i = 0; i < 3; i++) b.add('rub', rbx(w + 0.0076, 0.0034, d + 0.0076, 0.0012, 0, -hh + 0.0 + i * 0.006, 0)); b.in([0, -hh * 0.36, d / 2 + 0.001], [0, 0, 0], () => b.add('rub', tubeR([[-w * 0.26, 0.016, 0], [-w * 0.27, 0.008, 0.016], [-w * 0.16, -0.004, 0.026], [w * 0.16, -0.004, 0.026], [w * 0.27, 0.008, 0.016], [w * 0.26, 0.016, 0]], 0.0042, 6, 18))); } });
+  };
+  // the lightning gun's vessel: a jar of brass between its caps, its side cut open on a lit coil; with rounds, on them. f0 to f1 along the gun
+  const jarIn = (b, r, f0, f1, am, o) => {
+    o = o || {}; const m = o.m || 'brass', L = f1 - f0, a = f0 + 0.022, z = f1 - 0.02, K = { r: r * 0.24, cl: (z - a) * 0.6, bl: Math.min(0.014, (z - a) * 0.24) };
+    b.add(m, turn([[0, f0], [r * 0.5, f0], [r * 0.86, f0 + 0.006], [r, f0 + 0.014], [r, a + 0.002], [r * 0.93, a + 0.004]], 22), turn([[r * 0.93, z - 0.004], [r, z - 0.002], [r, f1 - 0.012], [r * 0.8, f1 - 0.003], [r * 0.4, f1], [r * 0.28, f1 + 0.002], [r * 0.28, f1 + 0.013], [0, f1 + 0.013]], 22));
+    for (let i = 0; i < 6; i++) { const t = i * TAU / 6 + 0.26; b.add(m, sec(arcRing(r * 0.9, r * 0.985, t - 0.2, t + 0.2, 2), a, z, 0)); } if (L > 0.15) b.add(m, turn([[r * 0.95, (a + z) / 2 - 0.004], [r * 1.02, (a + z) / 2 - 0.003], [r * 1.02, (a + z) / 2 + 0.003], [r * 0.95, (a + z) / 2 + 0.004]], 22));
+    if (am) { b.add('void', turn([[r * 0.34, a], [r * 0.34, z]], 10)); for (let i = 0; i < 6; i++) { const t = i * TAU / 6 + 0.26 + TAU / 12; b.in([Math.cos(t) * r * 0.62, Math.sin(t) * r * 0.62, -(a + 0.002)], null, () => roundIn(b, K, am, 7)); } }
+    else { b.add('lit', turn([[r * 0.4, a], [r * 0.4, z]], 10)); const c = [], n = Math.round((z - a) / 0.0044); for (let i = 0; i <= n * 8; i++) { const t = i / 8 * TAU; c.push([Math.cos(t) * r * 0.66, Math.sin(t) * r * 0.66, -(a + 0.002 + (z - a - 0.004) * i / (n * 8))]); } b.add('brass', tubeR(c, 0.0011, 4, false)); }
+    b.add('stl', turn([[r * 0.99, f0 + 0.0156], [r * 1.05, f0 + 0.0162], [r * 1.05, f0 + 0.0192], [r * 0.99, f0 + 0.0198]], 22), turn([[r * 0.99, f1 - 0.0166], [r * 1.05, f1 - 0.016], [r * 1.05, f1 - 0.013], [r * 0.99, f1 - 0.0124]], 22));
+    if (o.clock) b.in([0, 0, -f0 + 0.0004], null, () => clockIn(b, r * 0.72));
+  };
+  // a tank for a gun that throws fire: welded of three drums, straps with a buckle, a gauge, a valve with its wheel, a guard hoop over it
+  const tankIn = (b, r, f0, f1) => {
+    const P = [[0, f0], [r * 0.5, f0 + 0.001], [r * 0.84, f0 + 0.01], [r * 0.98, f0 + 0.024], [r, f0 + 0.036]], w = (f) => P.push([r, f - 0.004], [r * 1.018, f - 0.002], [r * 1.018, f + 0.002], [r, f + 0.004]); w(f0 + (f1 - f0) * 0.36); w(f0 + (f1 - f0) * 0.68); P.push([r, f1 - 0.034], [r * 0.97, f1 - 0.022], [r * 0.8, f1 - 0.008], [r * 0.42, f1], [r * 0.36, f1 + 0.001]); b.add('tank', turn(P, 30));
+    for (const q of [0.2, 0.52, 0.84]) { const f = f0 + (f1 - f0) * q; b.add('blk', turn([[r * 0.995, f - 0.009], [r * 1.03, f - 0.008], [r * 1.03, f + 0.008], [r * 0.995, f + 0.009]], 30)); for (const s of [-1, 1]) b.in([s * r * 1.03, 0, -f], null, () => b.add('stl', rb(0.006, 0.016, 0.012, 0.0014, 0, 0, 0), prism(0.0024, 0.02, [s * 0.002, 0, 0], null, 6))); }
+    b.add('brass', turn([[r * 0.3, f1 - 0.004], [r * 0.3, f1 + 0.008], [r * 0.2, f1 + 0.01], [r * 0.2, f1 + 0.024], [r * 0.12, f1 + 0.026], [r * 0.12, f1 + 0.036], [0, f1 + 0.036]], 12)); b.in([0, r * 0.2, -(f1 + 0.017)], [HX, 0, 0], () => b.add('brass', turn([[0.004, 0], [0.004, 0.012]], 8)));
+    b.in([-r * 0.24, 0, -(f1 + 0.017)], [0, HX, 0], () => { b.add('blk', new THREE.TorusGeometry(0.0125, 0.0022, 6, 18)); for (let i = 0; i < 3; i++) b.add('blk', prism(0.0014, 0.024, [0, 0, 0], [0, 0, i * Math.PI / 3], 5)); b.add('stl', prism(0.003, 0.008, [0, 0, 0], [HX, 0, 0], 8)); });
+    b.in([-r * 0.72, r * 0.56, -(f0 + (f1 - f0) * 0.3)], [-0.5, -0.72, 0], () => { b.add('brass', turn([[0.0117, -0.0046], [0.0125, -0.0062], [0.0145, -0.0052], [0.0145, 0.002], [0.006, 0.004]], 18)); b.add('#b9b4a4,.0,.6', turn([[0, -0.0036], [0.012, -0.0036]], 18)); b.add(INK, rb(0.0012, 0.009, 0.0006, 0.0002, 0.0026, 0.002, -0.0044, [0, 0, -0.7])); b.add('glass', turn([[0, -0.0054], [0.0122, -0.005]], 18)); });
+    b.add('stl', tubeR([[-r * 0.5, 0, -(f1 - 0.006)], [-r * 0.52, 0, -(f1 + 0.03)], [-r * 0.3, 0, -(f1 + 0.046)], [r * 0.3, 0, -(f1 + 0.046)], [r * 0.52, 0, -(f1 + 0.03)], [r * 0.5, 0, -(f1 - 0.006)]], 0.0028, 6, 16));
+  };
+  // a drum on a gun that has none of its own to hang one from: held off its side by an arm
+  const sideDrum = (b, sd, x, y, f, R, W, S, am, o) => { b.add('blk', rb(x * 0 + 0.012, 0.018, 0.03, 0.002, sd * (x + 0.004), y, f)); b.in([sd * (x + 0.005 + R), y, -f], null, () => drumIn(b, S, R, W, am, Object.assign({ ports: sd > 0 ? [[-0.5, 0.75]] : [[Math.PI - 0.75, Math.PI + 0.5]] }, o))); };
+  const twinO = { m: 'blk', rim: 'brass' }, clockO = { m: 'blk', rim: 'blk', clock: 1 };
+  const starIn = (b, n, c, r, f) => { const p = []; for (let i = 0; i < n * 6; i++) { const a = HX + (i + 0.5) / (n * 6) * TAU, q = Math.cos(a * n - HX * n) * 0.5 + 0.5; p.push([Math.cos(a) * (c * 1.12 - q * r * 0.9), Math.sin(a) * (c * 1.12 - q * r * 0.9)]); } b.add('stl', ext(p, 0.0014, 0.0003, [circle(0, 0, c * 0.4, 12)]).translate(0, 0, -f)); };
+  const bandIn = (b, m, R, f, w) => b.add(m, turn([[R - 0.003, f - w / 2], [R + 0.0006, f - w / 2], [R + 0.0012, f - w / 2 + 0.0006], [R + 0.0012, f + w / 2 - 0.0006], [R + 0.0006, f + w / 2], [R - 0.003, f + w / 2]], 32));
+  const toothIn = (b, m, R, f, w, n) => { bandIn(b, m, R - 0.0008, f, w); for (let i = 0; i < n; i++) b.in(null, [0, 0, i * TAU / n], () => b.add(m, Geo.xf(bar(w, TAU * R / n * 0.6, 0.0018, null, [0, HX, 0]), [0, R, -f]))); };
+  // each: (into what: M the magazine's group, D the turning cylinder, about its middle, A the gun itself; v, am)
+  const NOMAG = {
+    revolver: (M, D, A, v, am) => {
+      const K = RND.revo, L = 0.05; if (v === 'ext') cylIn(D, 8, 0.0322, L, 0.0212, K, am); else if (v === 'drum') cylIn(D, 10, 0.0345, L, 0.0245, K, am, { dip: 0.003 });
+      else if (v === 'infdrum') { cylIn(D, 12, 0.0342, L, 0.0262, K, am, { m: 'blk', dip: 0.0022 }); bandIn(D, 'brass', 0.0342, 0.022, 0.004); bandIn(D, 'brass', 0.0342, -0.022, 0.004); }
+      else if (v === 'eternal') { cylIn(D, 10, 0.0335, L, 0.0242, K, am, { m: 'blk', dip: 0.0024 }); toothIn(D, 'brass', 0.034, 0.02, 0.005, 30); for (const s of [-1, 1]) A.in([s * 0.0132, 0.024, 0.0475], [0, s * HX, 0], () => clockIn(A, 0.0125)); }
+      else cylIn(D, 6, 0.029, L, 0.018, K, am, { dip: 0.004 });
+      if (v === 'quick') { starIn(D, 6, 0.018, 0.0055, -0.0252); for (const f of [0.017, 0.0215]) bandIn(D, 'rub', 0.029, f, 0.0034); }
+      if (v === 'dual') { const y = -0.0158, f = 0.081; A.in([0, y, -f], null, () => { cylIn(A, 6, 0.0262, 0.044, 0.0165, K, am, { dip: 0.0038 }); bandIn(A, 'blk', 0.0264, -0.0085, 0.01); }); A.add('blk', sec([[-0.0142, y + 0.017], [0.0142, y + 0.017], [0.0132, 0.0235], [0.0105, 0.0268], [-0.0105, 0.0268], [-0.0132, 0.0235]], f - 0.0145, f - 0.0025, 0.0012)); for (const s of [-1, 1]) boltedIn(A, s * 0.0138, 0.0145, -f + 0.0085, 0.0032, s); }
+      if (v === 'belt') for (const s of [-1, 1]) saddleIn(A, s, 0.0128, 0.052, 0.034, 6, 'revo', am, { m: 'strap', clip: 'strap', p: 2.3 }); else if (am) for (const s of [-1, 1]) saddleIn(A, s, 0.0128, 0.06, 0.034, 3, 'revo', am);
+    },
+    gl: (M, D, A, v, am) => {
+      const L = 0.12, N = RND.nade, k = (q) => Object.assign({}, N, { r: N.r * q });
+      if (v === 'ext') cylIn(D, 7, 0.0705, L, 0.0478, k(0.93), am, { open: 1, m: 'metal', dip: 0.007 }); else if (v === 'drum') cylIn(D, 8, 0.0708, L, 0.0512, k(0.83), am, { open: 1, m: 'metal', dip: 0.0055 });
+      else if (v === 'infdrum') { cylIn(D, 8, 0.0702, L, 0.0512, k(0.83), am, { open: 1, m: 'blk', dip: 0.0055 }); bandIn(D, 'brass', 0.0702, 0.056, 0.006); bandIn(D, 'brass', 0.0702, -0.05, 0.006); }
+      else if (v === 'eternal') { cylIn(D, 6, 0.0695, L, 0.0435, N, am, { open: 1, m: 'blk', dip: 0.007 }); toothIn(D, 'brass', 0.07, -0.044, 0.008, 40); for (const s of [-1, 1]) A.in([s * 0.0252, 0.024, 0.078], [0, s * HX, 0], () => clockIn(A, 0.023)); }
+      else cylIn(D, 6, 0.0698, L, 0.0435, N, am, { open: 1, m: 'metal', dip: 0.0085 });
+      if (v === 'quick') { bandIn(D, 'rub', 0.0698, 0.05, 0.007); bandIn(D, 'rub', 0.0698, 0.039, 0.007); starIn(D, 6, 0.043, 0.0185, -0.0632); }
+      if (v === 'dual') for (const s of [-1, 1]) saddleIn(A, s, 0.025, -0.124, 0.02, 2, 'nade', am, { p: 2.3 });
+      if (am && !/dual|belt|eternal/.test(v)) for (const s of [-1, 1]) saddleIn(A, s, 0.025, -0.124, 0.02, 2, 'nade', am, { p: 2.3 });
+      if (v === 'belt') for (const s of [-1, 1]) saddleIn(A, s, 0.028, 0.226, 0.014, 3, 'nade', am, { m: 'strap', clip: 'strap', p: 2.3 });
+    },
+    shotgun: (M, D, A, v, am, plated) => {
+      if (plated) {
+        // (one with thick plates along the fore of its sides: all of it behind them, three abreast and the rest in a second row)
+        const x = 0.0218, y = 0.008, f = -0.1145, P = 2.12, m = { ext: 'poly', quick: 'rub', belt: 'strap' }[v] || 'blk', q = (s, n, row) => saddleIn(A, s, x + (row ? 0.0236 : 0), f, y - (row ? 0.003 : 0), n, 'shell', am, { m, clip: m, p: P });
+        if (v === 'drum' || v === 'infdrum' || v === 'eternal') { for (const s of [-1, 1]) sideDrum(A, s, x, 0.0, -0.084, 0.034, 0.074, STK.autoshotgun, am, v === 'drum' ? {} : v === 'infdrum' ? twinO : clockO); return; }
+        q(-1, 3); q(1, v && v !== 'quick' ? 3 : 2); if (v === 'ext' || v === 'dual' || v === 'belt') q(-1, 3, 1); if (v === 'dual') q(1, 3, 1);
+        if (v === 'quick') for (const s of [-1, 1]) A.in([s * (x + 0.004), y - 0.012, -f + 0.002], null, () => A.add('rub', tubeR([[0, 0.012, 0.001], [0, 0.008, 0.016], [0, -0.004, 0.022], [0, -0.016, 0.016], [0, -0.02, 0.001]], 0.0032, 6, 14)));
+        return;
+      }
+      const S = STK.autoshotgun, x = 0.0218, y = 0.012, L = (n, o) => saddleIn(A, -1, x, -0.088, y, n, 'shell', am, o), R = (n, o) => saddleIn(A, 1, x, -0.09, y, n, 'shell', am, o);
+      if (!v) { L(4); R(2); } else if (v === 'ext') { L(6, { m: 'poly' }); R(3, { m: 'poly' }); }
+      else if (v === 'quick') { L(4, { m: 'rub', clip: 'rub' }); R(2, { m: 'rub', clip: 'rub' }); for (const [s, f] of [[-1, -0.09], [1, -0.092]]) A.in([s * (x + 0.004), y - 0.012, -f], null, () => A.add('rub', tubeR([[0, 0.012, 0.001], [0, 0.008, 0.016], [0, -0.004, 0.022], [0, -0.016, 0.016], [0, -0.02, 0.001]], 0.0032, 6, 14))); }
+      else if (v === 'dual') { L(5); saddleIn(A, -1, x + 0.0236, -0.077, y - 0.003, 4, 'shell', am); R(3); }
+      else if (v === 'belt') { L(6, { m: 'strap', clip: 'strap', p: 2.3 }); R(3, { m: 'strap', clip: 'strap', p: 2.3 }); }
+      else for (const s of [-1, 1]) sideDrum(A, s, x, 0.003, s > 0 ? -0.062 : -0.03, 0.035, 0.08, S, am, v === 'drum' ? {} : v === 'infdrum' ? twinO : clockO);
+    },
+    crossbow: (M, D, A, v, am) => {
+      const x = 0.0198, y = -0.005, q = (s, n, o) => quiverIn(A, s, x, -0.07, 0.3, y, n, am, o), c = (s, o) => { const Ro = clusterIn(A, s * 0.046, -0.012, -0.07, 0.3, 6, am, Object.assign({ rr: 0.0155 }, o)); A.add('blk', rb(0.026, 0.012, 0.014, 0.002, s * 0.027, -0.012, -0.004), rb(0.026, 0.012, 0.014, 0.002, s * 0.027, -0.012, 0.16)); return Ro; };
+      if (!v) { q(-1, 2); q(1, 2); } else if (v === 'ext') { q(-1, 4); q(1, 4); } else if (v === 'quick') { q(-1, 3, { m: 'rub' }); q(1, 2, { m: 'rub' }); } else if (v === 'dual') { q(-1, 3); q(-1, 2, { row: 0.0145 }); q(1, 3); }
+      else if (v === 'belt') for (const s of [-1, 1]) { q(s, 3, { m: 'strap' }); q(s, 2, { m: 'strap', row: 0.0145 }); } else for (const s of [-1, 1]) c(s, v === 'drum' ? {} : v === 'infdrum' ? { rim: 'brass' } : { rim: 'brass', clock: 1 });
+    },
+    harpoon: (M, D, A, v, am) => {
+      const o0 = { R: 0.0046, spear: 1, p: 0.0175 }, x = 0.0296, y = 0.026, q = (s, n, o) => quiverIn(A, s, x, 0.0, 0.33, y, n, am, Object.assign({}, o0, o)), c = (s, o) => { clusterIn(A, s * 0.061, 0.02, 0.0, 0.33, 5, am, Object.assign({ rr: 0.0165 }, o0, o)); for (const f of [0.066, 0.257]) A.add('blk', rb(0.03, 0.014, 0.014, 0.002, s * 0.038, 0.022, f)); };
+      if (!v) { q(-1, 1); q(1, 1); } else if (v === 'ext') { q(-1, 2); q(1, 2); } else if (v === 'quick') { q(-1, 2, { m: 'rub' }); q(1, 1, { m: 'rub' }); } else if (v === 'dual') { q(-1, 2); q(-1, 1, { row: 0.018 }); q(1, 2); }
+      else if (v === 'belt') for (const s of [-1, 1]) { q(s, 2, { m: 'strap' }); q(s, 1, { m: 'strap', row: 0.018 }); } else for (const s of [-1, 1]) c(s, v === 'drum' ? {} : v === 'infdrum' ? { rim: 'brass' } : { rim: 'brass', clock: 1 });
+    },
+    tesla: (M, D, A, v, am) => {
+      const X0 = 0.05, j = (x, y, r, a, z, o) => M.in([x, y, 0], null, () => jarIn(M, r, a, z, am, o));
+      if (!v) j(X0, 0, 0.03, -0.082, 0.044); else if (v === 'ext') j(X0, 0, 0.03, -0.108, 0.104);
+      else if (v === 'quick') { j(X0, 0, 0.03, -0.082, 0.044); for (const f of [-0.052, -0.046]) M.in([X0, 0, 0], null, () => bandIn(M, 'rub', 0.0304, f, 0.0036)); M.in([X0, 0, 0.081], null, () => M.add('rub', tubeR([[0, 0.02, -0.004], [0, 0.016, 0.014], [0, 0, 0.022], [0, -0.016, 0.014], [0, -0.02, -0.004]], 0.0036, 6, 14))); }
+      else if (v === 'dual') { j(X0 + 0.001, 0.0275, 0.0255, -0.082, 0.044); j(X0 + 0.001, -0.0275, 0.0255, -0.082, 0.044); for (const f of [-0.056, 0.018]) M.add('blk', Geo.xf(rb(0.012, 0.03, 0.01, 0.002, 0, 0, f), [X0 + 0.022, 0, 0])); }
+      else if (v === 'drum') j(X0 + 0.012, -0.004, 0.042, -0.09, 0.052); else if (v === 'eternal') j(X0 + 0.009, 0, 0.038, -0.088, 0.05, { clock: 1, m: 'blk' });
+      else if (v === 'infdrum') { j(X0 + 0.004, -0.002, 0.034, -0.088, 0.05, { m: 'blk' }); j(-X0 - 0.004, -0.002, 0.034, -0.088, 0.05, { m: 'blk' }); for (const s of [-1, 1]) for (const f of [-0.074, 0.036]) M.in([s * (X0 + 0.004), -0.002, 0], null, () => bandIn(M, 'brass', 0.035, f, 0.005)); }
+      else { M.in([X0 + 0.018, 0.0, 0.02], null, () => canIn(M, 0.07, 0.078, 0.088, {})); beltIn(M, RND.pistol, am, [[X0 + 0.004, -0.002], [X0 + 0.006, 0.02], [X0 - 0.002, 0.038], [0.024, 0.044]], -0.02); }
+    },
+    lmg: (M, D, A, v, am) => boxGun(M, 'lmg', v, am), minigun: (M, D, A, v, am) => boxGun(M, 'minigun', v, am),
+    flame: (M) => { M.in([0, -0.083, 0], null, () => tankIn(M, 0.062, -0.05, 0.28)); for (const f of [0.02, 0.13]) M.add('blk', sec([[-0.02, -0.014], [0.02, -0.014], [0.03, -0.034], [-0.03, -0.034]], f - 0.01, f + 0.01, 0.0016)); },
+  };
+  NOMAG.sxs = NOMAG.shotgun;
+  // a drum in the place of the gun's own, for the two that come with one
+  const OWN = { autoshotgun: [0.0545, -0.071], nail: [0.041, -0.05] };
+  // what shows in the port over the chamber: a round lying in it. at: the port's middle, w: how long it is; on: 'bolt' if it moves with that
+  const PORT = { pistol: [0.0122, 0.0085, 0.02, 0.031], shotgun: [0.0146, 0.03, 0.03, 0.06], autoshotgun: [0.0146, 0.03, 0.03, 0.06] };
+  const magCache = {};
+  // v: ext, drum, quick, dual, infdrum, eternal, belt, or none (its own, with a window for the rounds)
+  // the guns with a box magazine: what each kind of magazine is
+  const stickMag = (b, arch, S, v, am) => {
+    const K = RND[S.rnd];
+    if (OWN[arch] && v === 'none') { inLine(b, S, 0, () => b.add('metal', rb(S.w + 0.004, 0.03, S.d * 0.8, 0.003, 0, -0.012, 0))); b.in([0, OWN[arch][1], -S.f], null, () => drumIn(b, S, OWN[arch][0], Math.max(S.d + 0.002, oal(K) + 0.0115), am, { top: 1 })); }
+    else if (MGZ[v]) MGZ[v](b, S, am);
+    else if (v === 'dual' && arch === 'pistol') {
+      // (end to end: the second hangs head down from the foot of the first)
+      stickIn(b, S, 0, S.L, null); inLine(b, S, S.L + 0.007, () => { b.add('blk', rb(S.w + 0.007, 0.018, S.d + 0.007, 0.003, 0, 0, 0)); for (const sx of [-1, 1]) boltedIn(b, sx * (S.w / 2 + 0.0036), 0, 0.006, 0.0028, sx); });
+      b.in([0, S.h - S.L - 0.0845, 0], [0, 0, Math.PI], () => { const T = Object.assign({}, S, { h: 0, f: 0, out: 0.002 }); b.in([0, 0, 0], null, () => { stickIn(b, T, 0, 0.077, am); lipsIn(b, T, -0.001, am); }); });
+    } else if (v === 'dual') {
+      const dx = S.w + 0.0072, s2 = S.out + 0.012, L = S.L; stickIn(b, S, 0, L, am, { face: -1 }); footIn(b, S, L); const T = Object.assign({}, S, { out: s2 - 0.003 }); b.in([dx, 0, 0], null, () => { stickIn(b, T, s2, L + 0.012, am, { face: 1 }); footIn(b, T, L + 0.012); lipsIn(b, T, s2 - 0.001, am); });
+      // two clamps about the pair, drawn together by screws
+      const c0 = Math.min(s2 + 0.012, L - 0.03), hs = L - S.out > 0.07 ? [c0 + 0.008, L - 0.03] : [(s2 + L) / 2 + 0.002]; for (const s of hs) inLine(b, S, s, () => { b.add('blk', sec(rrect(dx / 2, 0, dx + S.w + 0.0066, 0.017, 0.003, 2), -S.d / 2 - 0.004, S.d / 2 + 0.004, 0.0014)); for (const f of [-1, 1]) b.add('stl', Geo.xf(turn([[0.0034, 0], [0.0034, 0.0022], [0.0026, 0.003], [0.0014, 0.003], [0.0014, 0.0014], [0, 0.0014]], 6), [dx / 2, 0, -f * (S.d / 2 + 0.0036)], [0, f > 0 ? 0 : Math.PI, 0])); for (const sx of [0, 1]) b.add('stl', rb(0.0012, 0.0036, S.d * 0.56, 0.0004, sx ? dx + S.w / 2 + 0.0034 : -S.w / 2 - 0.0034, 0, 0)); });
+    } else if (v === 'drum' || v === 'eternal') {
+      const e = S.out + S.nk, W = Math.max(S.d + 0.002, oal(K) + 0.0115), R = S.R; stickIn(b, S, 0, e + 0.01, null); inLine(b, S, e, () => b.add(v === 'eternal' ? 'brass' : 'blk', rb(S.w + 0.0074, 0.0052, S.d + 0.006, 0.0016, 0, 0, 0)));
+      inLine(b, S, e + 0.002, () => { b.add(v === 'eternal' ? 'blk' : 'metal', sec([[-S.w / 2 - 0.0026, 0], [S.w / 2 + 0.0026, 0], [R * 0.62, -R * 0.5], [-R * 0.62, -R * 0.5]], -S.d * 0.42, S.d * 0.42, 0.0022)); b.in([0, -R * 0.96, 0], null, () => drumIn(b, S, R, W, am, v === 'eternal' ? { clock: 1, m: 'blk', rim: 'blk', top: 1 } : { top: 1 })); });
+    } else if (v === 'infdrum') {
+      // (two drums hung to either side of a saddle, blacked, their rims of brass)
+      const e = S.out + S.nk * 0.8, W = Math.max(S.d + 0.002, oal(K) + 0.0115), R = S.R * 0.84, X0 = R + 0.0035; stickIn(b, S, 0, e + 0.02, null, { m: 'blk' });
+      inLine(b, S, e, () => { b.add('brass', rb(S.w + 0.0074, 0.0046, S.d + 0.006, 0.0014, 0, 0, 0)); b.add('blk', sec([[-S.w / 2 - 0.003, 0], [S.w / 2 + 0.003, 0], [X0 * 0.92, -R * 0.42], [X0 * 0.5, -R * 1.0], [S.w * 0.36, -R * 1.34], [-S.w * 0.36, -R * 1.34], [-X0 * 0.5, -R * 1.0], [-X0 * 0.92, -R * 0.42]], -S.d * 0.44, S.d * 0.44, 0.0026));
+        for (const sx of [-1, 1]) b.in([sx * X0, -R * 0.98, 0], null, () => drumIn(b, S, R, W, am, { m: 'blk', rim: 'brass', ports: sx > 0 ? [[-0.72, 0.5]] : [[Math.PI - 0.5, Math.PI + 0.72]] })); });
+    } else if (v === 'belt') {
+      // (the can hangs under a short feeder; the belt comes out of its lid on the left and turns up into the feeder's side)
+      const e = S.out + S.nk + 0.012, c = S.can, KB = K, x0 = -S.w / 2 - KB.r * 1.6; stickIn(b, S, 0, e, null); const Q = lineAt(S, e), xb = -Math.max(0, c[0] * 0.16);
+      inLine(b, S, S.out + 0.009, () => b.add('blk', rb(S.w + 0.0066, 0.014, S.d + 0.005, 0.0026, 0, 0, 0)));
+      b.in([xb, Q.h - KB.r * 5.2, -Q.f - Math.sin(Q.th) * 0.02], [Q.th, 0, 0], () => { b.add('metal', rb(S.w * 0.8, KB.r * 5.6, S.d * 0.5, 0.002, -xb, KB.r * 2.6, 0)); canIn(b, c[0], c[1], c[2], { bare: 1 }); const yq = KB.r * 5.2 + e - S.out - 0.004;
+        beltIn(b, KB, am, [[x0 - xb - KB.r * 0.6, -0.004], [x0 - xb - KB.r * 1.4, yq * 0.34], [x0 - xb - KB.r * 0.9, yq * 0.72], [-S.w * 0.3 - xb, yq * 0.98]], 0); b.add('blk', rb(KB.r * 3.2, 0.0024, oal(KB) + 0.007, 0.0008, x0 - xb - KB.r * 0.6, 0.0018, 0)); });
+    }
+  };
+  // gives { mag, drum, gun, head, port }: what goes in the magazine's group (about gp, its place), in the cylinder that turns (about its
+  // middle), on the gun, on the end of its bolt (about that end), and in the port ('bolt' it rides on, or the gun)
+  X.magParts = function (arch, v, am, gp, plated) {
+    v = v || 'none'; am = am && NOSE[am] ? am : null; const key = arch + '|' + v + '|' + am + (plated ? '|p' : ''); if (magCache[key] !== undefined) return magCache[key]; let r = null;
+    try {
+      const S = STK[arch], N = NOMAG[arch], b = bag(), D = bag(), A = bag(), H = bag(), P = bag(), loc = arch === 'pistol' ? [0, 0, 0] : [0, -gp[1], -gp[2]]; if (arch === 'lmg' || arch === 'minigun' || arch === 'tesla') loc[0] = -gp[0];
+      if (N) b.in(loc, null, () => N(b, D, A, v === 'none' ? null : v, am, plated)); else if (S) b.in(loc, null, () => stickMag(b, arch, S, v, am));
+      if (am && (arch === 'crossbow' || arch === 'harpoon')) headIn(H, am, arch === 'harpoon' ? 0.0062 : 0.0053);
+      const q = am && PORT[arch]; if (q) { const K = Object.assign({}, S ? RND[S.rnd] : RND.shell), O = q[3]; if (K.hull) { K.cl = O * 0.86; K.bl = 0.006; P.add('void', rb(0.0008, 0.0212, O + 0.002, 0.0002, 0.0225, 0.03, q[2])); } else P.add('void', rb(0.0011, 0.0126, O, 0.0002, 0.0153, 0.004, 0.02), rb(0.0122, 0.0011, O, 0.0002, 0.0063, 0.0174, 0.02)); P.in([q[0], q[1], -(q[2] - O / 2 + 0.0008)], null, () => roundIn(P, K, am, 10)); }
+      r = { mag: b.done(), drum: D.done(), gun: A.done(), head: H.done(), port: P.done() }; for (const k in r) for (const o of r[k]) o.g.computeBoundingSphere();
+    } catch (e) { console.warn('gfx: no magazine', key, e); (X.propErr = X.propErr || {})[key] = String(e && e.stack).slice(0, 300); r = null; }
+    return (magCache[key] = r);
+  };
+  // ---- what hangs under the barrel, from the origin down. dark: blacked steel, steel, poly, rub, glow (a wheel of brass, a lens) ----
+  const lst = (b) => b.done(7);
+  // the foot they share: a block with a jaw drawn up against the rail by two bolts, len long
+  const clampIn = (b, len) => {
+    b.add('dark', sec([[-0.0142, 0.002], [0.0142, 0.002], [0.016, -0.0015], [0.016, -0.0075], [0.0132, -0.011], [-0.0132, -0.011], [-0.016, -0.0075], [-0.016, -0.0015]], -len / 2, len / 2, 0.0013), sec([[0.0136, 0.0032], [0.0176, 0.001], [0.0186, -0.003], [0.0186, -0.0072], [0.0164, -0.0092], [0.0152, -0.0076], [0.0152, -0.0004]], -len / 2 + 0.003, len / 2 - 0.003, 0.0009));
+    for (const f of [-len * 0.3, len * 0.3]) { b.in([0.0182, -0.004, -f], [0, -HX, 0], () => b.add('steel', turn([[0.0038, 0], [0.0038, 0.0024], [0.0032, 0.0031], [0.0018, 0.0031], [0.0018, 0.0012], [0, 0.0012]], 6))); b.in([-0.0156, -0.004, -f], [0, HX, 0], () => b.add('steel', turn([[0.0034, 0], [0.0034, 0.0014], [0.0028, 0.002], [0, 0.002]], 10), rb(0.0052, 0.0009, 0.0006, 0.0002, 0, 0, 0.0021))); }
+  };
+  const vgripIn = (b) => {
+    clampIn(b, 0.058); b.add('poly', side([[0.024, -0.0095], [0.024, -0.0165], [0.017, -0.0235], [0.0178, -0.036], [0.0158, -0.045], [0.0178, -0.055], [0.0158, -0.064], [0.0178, -0.0745], [0.0168, -0.088], [0.0186, -0.0955], [-0.0186, -0.0955], [-0.0172, -0.088], [-0.0182, -0.03], [-0.0225, -0.0165], [-0.0225, -0.0095]], 0.0315, 0.0082, null, 0, 3));
+    b.add('dark', side([[0.0192, -0.0945], [0.0192, -0.1015], [0.0165, -0.105], [-0.0165, -0.105], [-0.0192, -0.1015], [-0.0192, -0.0945]], 0.0335, 0.0045, null, 0, 2)); b.in([0, -0.105, 0], [-HX, 0, 0], () => b.add('steel', turn([[0.0062, -0.001], [0.0062, 0.0012], [0.0052, 0.0018], [0, 0.0018]], 14), rb(0.009, 0.0012, 0.0008, 0.0002, 0, 0, 0.002)));
+    for (const s of [-1, 1]) { b.add('rub', side(rrect(-0.0008, -0.059, 0.0205, 0.058, 0.004, 2), 0.002, 0.0008, null, s * 0.0154)); for (let i = 0; i < 9; i++) b.add('rub', bar(0.018, 0.0034, 0.0014, [s * 0.0163, -0.0345 - i * 0.0061, 0.0008], [HX, 0, -s * HX])); }
+  };
+  ATT.vgrip = () => { const b = bag(); vgripIn(b); return lst(b); };
+  // the gyro before the grip: a case with a round window either side and bearings on its middle line; gyrow: the wheel, about its own axle (x)
+  const GY = [0, -0.036, -0.05];
+  ATT.gyrow = () => { const b = bag(), r = 0.0186; b.in(null, [0, HX, 0], () => { b.add('glow', turn([[r - 0.0052, -0.0062], [r - 0.0006, -0.0066], [r, -0.006], [r, 0.006], [r - 0.0006, 0.0066], [r - 0.0052, 0.0062], [r - 0.0052, -0.0062]], 26)); b.add('steel', turn([[0, -0.0098], [0.0022, -0.0098], [0.0022, -0.006], [0.0048, -0.0052], [0.0048, 0.0052], [0.0022, 0.006], [0.0022, 0.0098], [0, 0.0098]], 12)); for (let i = 0; i < 3; i++) b.add('steel', rb((r - 0.004) * 2, 0.0034, 0.0044, 0.0009, 0, 0, 0, [0, 0, i * Math.PI / 3])); b.add('dark', Geo.xf(rb(0.004, 0.0024, 0.0137, 0.0004, 0, 0, 0), [0, r - 0.0028, 0]), Geo.xf(rb(0.004, 0.0024, 0.0137, 0.0004, 0, 0, 0), [0, -r + 0.0028, 0])); }); return lst(b); };
+  ATT.gyrob = () => {
+    const b = bag(); vgripIn(b); const [, y, z] = GY, f = -z, o = [[f - 0.029, y + 0.02], [f - 0.024, y + 0.027], [f + 0.018, y + 0.027], [f + 0.028, y + 0.016], [f + 0.028, y - 0.014], [f + 0.018, y - 0.025], [f - 0.02, y - 0.025], [f - 0.029, y - 0.016]];
+    b.add('dark', side(o, 0.034, 0.0026, [circle(f, y, 0.0212, 24)]), sec([[-0.0132, 0.001], [0.0132, 0.001], [0.0132, -0.0112], [-0.0132, -0.0112]], 0.026, 0.074, 0.0012));
+    for (const s of [-1, 1]) { b.in([s * 0.0168, y, z], [0, -s * HX, 0], () => { b.add('steel', turn([[0.0206, 0.0002], [0.021, 0.0022], [0.0244, 0.0022], [0.025, 0.0014], [0.025, -0.0006]].reverse(), 28)); b.add('dark', rb(0.044, 0.0068, 0.0026, 0.001, 0, 0, 0.0016), turn([[0.0062, 0.0012], [0.0062, 0.0042], [0.005, 0.0052], [0, 0.0052]], 14)); b.add('steel', turn([[0.0026, 0.005], [0.0026, 0.0062], [0, 0.0062]], 6)); for (let i = 0; i < 4; i++) { const a = i * HX + 0.785; b.add('steel', Geo.xf(turn([[0.0017, 0.0018], [0.0017, 0.003], [0, 0.003]], 6), [Math.cos(a) * 0.0229, Math.sin(a) * 0.0229, 0])); } }); }
+    b.add('steel', tubeR([[-0.012, y - 0.022, z + 0.02], [-0.0165, y - 0.032, z + 0.034], [-0.017, -0.066, 0.004], [-0.0165, -0.078, 0.012]], 0.0016, 5, 12)); return lst(b);
+  };
+  ATT.gyro = () => ATT.gyrob().concat(ATT.gyrow().map((q) => ({ m: q.m, g: q.g.clone().translate(GY[0], GY[1], GY[2]) })));
+  ATT.handstop = () => {
+    const b = bag(); clampIn(b, 0.062); b.add('poly', side([[0.032, -0.0095], [0.031, -0.0145], [0.019, -0.0185], [0.0085, -0.029], [0.002, -0.0435], [-0.0045, -0.048], [-0.012, -0.0455], [-0.0145, -0.037], [-0.0125, -0.0255], [-0.0175, -0.0165], [-0.03, -0.0135], [-0.031, -0.0095]], 0.024, 0.0032, null, 0, 2)); for (let i = 0; i < 6; i++) { const t = i / 5; b.add('rub', bar(0.017, 0.0032, 0.0016, [0, -0.0205 - 0.0215 * t, -(0.0168 - 0.0142 * t)], [-HX - 0.72 + 0.5 * t, 0, 0])); }
+    for (const s of [-1, 1]) b.add('dark', side([[0.013, -0.0165], [0.001, -0.031], [-0.0062, -0.042], [-0.0105, -0.0395], [-0.0098, -0.0245], [-0.012, -0.0165]], 0.0014, 0.0005, null, s * 0.0121)); return lst(b);
+  };
+  // the angled one: a wedge run forward and down, a swell behind for the palm, ribs up its face
+  ATT.agrip = () => {
+    const b = bag(); clampIn(b, 0.092); b.add('poly', side([[0.058, -0.0095], [0.058, -0.0155], [0.045, -0.0215], [0.012, -0.038], [-0.014, -0.057], [-0.027, -0.0625], [-0.0375, -0.0585], [-0.0415, -0.048], [-0.0405, -0.034], [-0.045, -0.0215], [-0.052, -0.0155], [-0.052, -0.0095]], 0.0285, 0.0068, null, 0, 3)); for (let i = 0; i < 9; i++) { const f = 0.038 - i * 0.0056, k = f > 0.012 ? 0.5 : 0.73; b.add('rub', bar(0.0175, 0.0036, 0.0022, [0, -0.0374 + (f - 0.012) * k, -f], [HX - Math.atan(k), 0, 0])); }
+    for (const s of [-1, 1]) { b.add('rub', side([[0.028, -0.0185], [-0.006, -0.0405], [-0.0245, -0.0525], [-0.0335, -0.0455], [-0.0325, -0.031], [-0.037, -0.0185]], 0.0018, 0.0007, null, s * 0.0138)); for (let i = 0; i < 5; i++) b.add('rub', bar(0.03 - i * 0.0035, 0.0026, 0.0012, [s * 0.0146, -0.0225 - i * 0.0058, 0.0085 + i * 0.0032], [HX, 0, -s * HX])); } return lst(b);
+  };
+  // a pointer: a sealed box, its lens and a lamp's side by side in its face, a cap over its cell, a switch with a lead to it, screws at the seam
+  ATT.laser = () => {
+    const b = bag(); clampIn(b, 0.066); b.add('dark', sec([[-0.0175, -0.0095], [0.0175, -0.0095], [0.0205, -0.0135], [0.0205, -0.0295], [0.0165, -0.0345], [-0.0165, -0.0345], [-0.0205, -0.0295], [-0.0205, -0.0135]], -0.036, 0.04, 0.0022), sec([[-0.0212, -0.0205], [0.0212, -0.0205], [0.0212, -0.0225], [-0.0212, -0.0225]], -0.034, 0.038, 0.0004)); b.in([0, -0.02, 0], null, () => { b.add('steel', turn([[0.0088, 0.038], [0.0092, 0.0425], [0.0092, 0.0528], [0.0084, 0.054], [0.0072, 0.054], [0.0068, 0.047], [0, 0.047]], 20)); for (let i = 0; i < 10; i++) b.in(null, [0, 0, i * TAU / 10], () => b.add('steel', bar(0.008, 0.0018, 0.0009, [0, 0.009, -0.0472], [0, HX, 0]))); });
+    b.in([0.0148, -0.0262, 0], null, () => b.add('dark', turn([[0.0046, 0.038], [0.0046, 0.0435], [0.0036, 0.0438], [0.0032, 0.0405], [0, 0.0405]], 12))); b.in([-0.0136, -0.0265, 0.036], [0, Math.PI, 0], () => b.add('steel', turn([[0.0066, -0.001], [0.0066, 0.004], [0.0056, 0.005], [0, 0.005]], 14), rb(0.0095, 0.0014, 0.001, 0.0003, 0, 0, 0.0052)));
+    b.add('rub', rbx(0.013, 0.0022, 0.017, 0.0009, 0, -0.0352, 0.012), rbx(0.0024, 0.01, 0.018, 0.0009, -0.021, -0.0215, 0.012)); b.add('steel', rbx(0.0012, 0.0076, 0.022, 0.0003, 0.0206, -0.0265, -0.012)); for (const s of [-1, 1]) for (const z of [-0.03, 0.027]) b.in([s * 0.0203, -0.0262, z], [0, -s * HX, 0], () => b.add('steel', turn([[0.0018, 0], [0.0018, 0.0008], [0.0008, 0.0008], [0.0008, 0.0002], [0, 0.0002]], 6))); b.add('rub', tubeR([[-0.018, -0.03, 0.034], [-0.0235, -0.025, 0.05], [-0.022, -0.008, 0.066], [-0.0165, -0.001, 0.082]], 0.0017, 5, 12)); return lst(b);
+  };
+  // two legs folded forward: a yoke, a knuckle with its pin and spring to each, a leg that slides in its sleeve, a foot of rubber
   ATT.bipod = () => {
-    const st = [], dk = mountG(0.05).concat([rbx(0.042, 0.016, 0.026, 0.004, 0, -0.016, 0)]);
-    for (const sx of [-1, 1]) { st.push(tubeR([[sx * 0.016, -0.016, -0.004], [sx * 0.03, -0.042, -0.065]], 0.0048, 6, false), tubeR([[sx * 0.03, -0.042, -0.065], [sx * 0.04, -0.062, -0.115]], 0.0034, 6, false)); dk.push(Geo.rod([sx * 0.029, -0.04, -0.06], [sx * 0.031, -0.044, -0.07], 0.0062, 6), rbx(0.012, 0.007, 0.02, 0.003, sx * 0.04, -0.065, -0.119)); }
-    return [aq('steel', st), aq('dark', dk)];
+    const b = bag(); clampIn(b, 0.052); b.add('dark', rbx(0.03, 0.012, 0.03, 0.0024, 0, -0.0165, 0.002), rbx(0.05, 0.0095, 0.0135, 0.0024, 0, -0.0205, 0)); b.add('steel', prism(0.0036, 0.058, [0, -0.0205, 0], [0, 0, HX], 10));
+    for (const s of [-1, 1]) b.in([s * 0.0245, -0.0212, 0], [-0.36, -s * 0.12, 0], () => {
+      b.add('dark', side([[-0.0075, 0.0055], [-0.0088, -0.003], [-0.003, -0.0082], [0.012, -0.007], [0.012, 0.007], [-0.0025, 0.0082]], 0.0116, 0.0018), turn([[0.0054, 0.01], [0.0064, 0.012], [0.0064, 0.017], [0.0058, 0.0185], [0.0058, 0.06], [0.0068, 0.062], [0.0068, 0.072], [0.0052, 0.074]], 12)); b.add('steel', turn([[0.0042, 0.07], [0.0042, 0.124], [0, 0.124]], 10)); for (let i = 0; i < 5; i++) b.add('dark', turn([[0.0043, 0.081 + i * 0.0075], [0.0046, 0.0815 + i * 0.0075], [0.0046, 0.0835 + i * 0.0075], [0.0043, 0.084 + i * 0.0075]], 8));
+      b.add('rub', turn([[0.0046, 0.119], [0.007, 0.121], [0.0076, 0.127], [0.0066, 0.135], [0, 0.1365]], 12)); b.in([s * 0.0064, 0, 0], [0, -s * HX, 0], () => b.add('steel', turn([[0.0046, -0.001], [0.0046, 0.0014], [0.0036, 0.0022], [0, 0.0022]], 6))); b.add('steel', rb(0.0034, 0.0044, 0.011, 0.001, s * 0.0072, 0, 0.066)); const c = []; for (let i = 0; i <= 60; i++) { const a = i / 6 * TAU; c.push([Math.cos(a) * 0.0021 - s * 0.0078, Math.sin(a) * 0.0021 + 0.001, -(0.004 + i * 0.00072)]); } b.add('steel', tubeR(c, 0.0006, 3, false)); });
+    return lst(b);
   };
-  // a drum under the magazine, its axis along the bore: a turned case, a rim at each face, a winding key and ribs on its front
-  ATT.drum = (r) => {
-    const dk = [lathe([[0.0005, 0.028], [r * 0.2, 0.028], [r * 0.22, 0.034], [r * 0.1, 0.038], [0.0005, 0.038]], 10)];
-    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; dk.push(rb(0.004, r * 0.3, 0.003, 0.001, Math.cos(a) * r * 0.75, Math.sin(a) * r * 0.75, 0.0255, [0, 0, a + HX])); }
-    return [aq('metal', lathe([[0.0005, -0.028], [r * 0.55, -0.028], [r * 0.6, -0.024], [r * 0.92, -0.024], [r, -0.018], [r, 0.018], [r * 0.92, 0.024], [r * 0.6, 0.024], [r * 0.55, 0.028], [0.0005, 0.028]], 24)), aq('rim', [ringF(r * 1.025, -0.019, 0.004), ringF(r * 1.025, 0.019, 0.004)]), aq('dark', dk)];
+  // a second gun: a short launcher held to the barrel by two straps - its tube with the ribbed sleeve the hand closes on, the bomb in its
+  // mouth, a receiver behind with a trigger in a guard of its own
+  ATT.twin = () => {
+    const b = bag(), y = -0.0345, R = 0.0228; clampIn(b, 0.06); b.add('dark', rbx(0.017, 0.012, 0.1, 0.002, 0, -0.014, -0.022));
+    b.in([0, y, 0], null, () => { b.add('dark', turn([[0, -0.02], [0.0214, -0.02], [0.0214, 0.104], [R, 0.106], [R, 0.112], [0.0218, 0.114], [0.0198, 0.114], [0.0192, 0.07], [0, 0.07]], 28)); for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + 0.39; b.in([Math.sin(a) * 0.0199, Math.cos(a) * 0.0199, -0.098], [0, 0, Math.PI - a], () => b.add('steel', bar(0.0018, 0.03, 0.0016, [0, 0, 0], null))); } const rb1 = [[0.0214, -0.012], [0.0238, -0.01]]; for (let i = 0; i < 9; i++) { const q = -0.004 + i * 0.0082; rb1.push([0.0236, q], [0.0251, q + 0.001], [0.0251, q + 0.0046], [0.0236, q + 0.0056]); } rb1.push([0.0238, 0.07], [0.0214, 0.072]); b.add('poly', turn(rb1, 18));
+      b.add('glow', turn([[0.0182, 0.07], [0.0182, 0.082], [0.0166, 0.093], [0.0118, 0.103], [0.005, 0.108], [0, 0.1085]], 20)); b.add('steel', turn([[0.0212, 0.0755], [0.0238, 0.076], [0.0238, 0.0835], [0.0212, 0.084]], 28)); });
+    // (the receiver: a block with its corners off, a latch across the back, the bolt heads of its lock)
+    b.add('dark', sec([[-0.0135, y + 0.0225], [0.0135, y + 0.0225], [0.0215, y + 0.0145], [0.0225, y - 0.008], [0.0155, y - 0.0225], [-0.0155, y - 0.0225], [-0.0225, y - 0.008], [-0.0215, y + 0.0145]], -0.055, -0.012, 0.0026)); b.add('poly', rbx(0.03, 0.026, 0.004, 0.0014, 0, y + 0.001, 0.0555)); b.in([0, y + 0.001, 0.0565], [0, Math.PI, 0], () => { b.add('steel', turn([[0.0076, -0.001], [0.0076, 0.0018], [0.0062, 0.003], [0, 0.003]], 16), rb(0.011, 0.0018, 0.0012, 0.0003, 0, 0, 0.0032)); for (const s of [-1, 1]) for (const q of [-1, 1]) b.add('steel', Geo.xf(turn([[0.0014, -0.001], [0.0014, 0.0012], [0, 0.0012]], 6), [s * 0.0118, q * 0.0095, 0])); });
+    // (its own sight, a leaf laid along its left side: a rung for each range)
+    b.add('dark', rb(0.003, 0.006, 0.05, 0.0008, -0.0262, y + 0.0175, 0.032)); b.in([-0.0272, y + 0.0175, -0.032], null, () => { for (let i = 0; i < 5; i++) b.add('steel', bar(0.0012, 0.0042, 0.0008, [-0.0008, 0, 0.018 - i * 0.009], [0, -HX, 0])); b.add('steel', prism(0.0026, 0.0062, [0.002, 0, 0.0235], [0, 0, HX], 10)); });
+    for (const s of [-1, 1]) b.add('dark', rb(0.0052, 0.024, 0.0086, 0.0012, s * 0.0158, -0.0145, 0.0797)); b.add('dark', side([[-0.013, y - 0.0205], [-0.013, y - 0.038], [-0.018, y - 0.0435], [-0.046, y - 0.0435], [-0.052, y - 0.037], [-0.052, y - 0.0205], [-0.0485, y - 0.0205], [-0.0485, y - 0.0355], [-0.0445, y - 0.04], [-0.0195, y - 0.04], [-0.0165, y - 0.037], [-0.0165, y - 0.0205]], 0.0105, 0.0009)); b.add('steel', side([[-0.031, y - 0.02], [-0.025, y - 0.02], [-0.0275, y - 0.028], [-0.0265, y - 0.0345], [-0.029, y - 0.035], [-0.033, y - 0.029]], 0.005, 0.0011), rb(0.004, 0.009, 0.02, 0.0012, 0.0225, y + 0.002, -0.034), rb(0.003, 0.011, 0.007, 0.001, -0.0228, y - 0.001, -0.02));
+    for (const s of [-1, 1]) boltedIn({ in: b.in, add: (m, g) => b.add('steel', g) }, s * 0.0186, -0.0145, -0.079, 0.0027, s); return lst(b);
   };
+  // ---- the trigger group. T: the box the gun's own trigger stands in [its width, y0, y1, z0, z1]. X.trigParts(kind, T): the blade, in the
+  // gun's measure; X.trigSide(kind): what goes on the gun's side over it, laid on that face (out of it is +x), from the plate's middle ----
+  const BLUE = '#27324e,.9,.32', STRAW = '#7a5c34,.95,.34', PLUM = '#54405e,.95,.32', GOLDW = '#a8823c,1,.28', DKS = '#2b2a2c,.8,.42';
+  X.trigParts = function (kind, T) {
+    const b = bag(), H = T[2] - T[1] + 0.002, w = T[0], q = (l) => l.map((p) => [p[0] * H, p[1] * H]), at = [0, T[2] + 0.002, (T[3] + T[4]) / 2]; let s = q([[-0.15, 0], [0.15, 0], [0.09, -0.3], [0.0, -0.6], [0.02, -0.84], [0.12, -0.99], [0.02, -1.03], [-0.12, -0.84], [-0.15, -0.45]]);
+    b.in(at, null, () => {
+      if (kind === 't_match') { s = q([[-0.15, 0], [0.13, 0], [0.13, -0.98], [0.07, -1.05], [-0.05, -1.05], [-0.11, -0.98], [-0.13, -0.3]]); b.add(STRAW, side(s, w * 1.08, 0.001, [circle(0, -0.42 * H, 0.055 * H, 10), circle(0, -0.62 * H, 0.055 * H, 10), circle(0, -0.82 * H, 0.05 * H, 10)])); b.add(PLUM, side(q([[-0.13, -0.02], [0.14, -0.02], [0.14, -0.2], [-0.125, -0.2]]), w * 1.16, 0.0008)); b.add('stl', prism(0.0013, 0.007, [0, -0.9 * H, 0.004], [HX, 0, 0], 8), prism(0.0022, 0.002, [0, -0.9 * H, 0.0085], [HX, 0, 0], 6)); }
+      else if (kind === 't_hair') { b.add('stl', side(q([[-0.02, 0], [0.12, 0], [0.08, -0.35], [0.05, -0.62], [0.1, -0.88], [0.17, -1.0], [0.1, -1.04], [0.0, -0.82], [-0.03, -0.5]]), w * 0.5, 0.0006)); b.add(BLUE, side(q([[-0.36, 0], [-0.2, 0], [-0.24, -0.35], [-0.31, -0.62], [-0.28, -0.8], [-0.35, -0.84], [-0.42, -0.6], [-0.4, -0.3]]), w * 0.86, 0.0009)); b.add('brass', prism(0.0018, w * 1.5, [0, -0.1 * H, -0.05 * H], [0, 0, HX], 10)); }
+      else if (kind === 't_crit') { b.add(DKS, side(q([[-0.18, 0], [0.13, 0], [0.05, -0.28], [-0.05, -0.52], [0.0, -0.74], [0.22, -0.96], [0.36, -0.99], [0.2, -1.14], [-0.02, -1.0], [-0.17, -0.72], [-0.19, -0.4]]), w * 0.94, 0.0014, null, 0, 2)); for (let i = 0; i < 5; i++) b.add('#4e1715,.0,.8', new THREE.TorusGeometry(1, 0.2, 5, 12).rotateX(HX).scale(w * 0.62, 0.0052, 0.17 * H).translate(0, -(0.16 + i * 0.052) * H, 0.035 * H)); }
+      else if (kind === 't_magic') { b.add(BLUE, side(s, w * 1.02, 0.0015, null, 0, 2)); for (const x of [-1, 1]) b.add(GOLDW, tubeR([[0.02, -0.12], [-0.05, -0.32], [-0.07, -0.56], [-0.05, -0.76], [0.03, -0.93]].map((p) => [x * w * 0.5, p[1] * H, -p[0] * H]), 0.0004, 4, 14)); }
+      else if (kind === 't_time') { b.add('brass', side(s, w * 0.96, 0.0012)); const g = gearG(0.2 * H + 0.002, 14, w * 0.6, 0, 0.0016); g.rotateY(HX); g.translate(0, -0.2 * H, 0.2 * H); b.add('stl', g); }
+      else if (kind === 't_auto') { b.add(DKS, side(s, w * 1.06, 0.0014, null, 0, 2)); for (let i = 0; i < 4; i++) b.add('stl', rb(w * 0.86, 0.0008, 0.0012, 0.0002, 0, -(0.36 + i * 0.11) * H, (i < 2 ? 0.045 - i * 0.035 : 0.006) * H + 0.0006)); }
+      else b.add('stl', side(s, w * 1.02, 0.0014, null, 0, 2));
+    });
+    return b.done(9);
+  };
+  // the lever of a switch: a boss, an arm off it to the angle a, serrated at its end
+  const leverIn = (b, m, L, a, r) => { b.in(null, [0, HX, 0], () => { b.add(m, Geo.xf(turn([[r, -0.001], [r, 0.0026], [r * 0.84, 0.0034], [0, 0.0034]], 18), null, [0, Math.PI, 0])); }); b.in([0.0026, 0, 0], [a, 0, 0], () => { b.add(m, side([[-r * 0.7, -r * 0.55], [L * 0.6, -0.0024], [L, -0.0032], [L + 0.0016, 0], [L, 0.0034], [L * 0.6, 0.003], [-r * 0.7, r * 0.55]], 0.0034, 0.0009)); for (let i = 0; i < 4; i++) b.add(m, bar(0.0056, 0.0013, 0.0009, [0.0016, 0, -(L - 0.0012 - i * 0.0022)], [0, 0, -HX])); }); };
+  const plateIn = (b, m, L, h, t) => { b.add(m, side(rrect(0, 0, L, h, h * 0.28, 3), t * 2, 0.0008)); for (const s of [-1, 1]) b.in([t, 0, s * (L / 2 - h * 0.26)], [0, -HX, 0], () => b.add('stl', turn([[0.0016, -0.0004], [0.0016, 0.0006], [0.0006, 0.0006], [0.0006, 0], [0, 0]], 6))); };
+  X.trigSide = function (kind) {
+    const b = bag();
+    if (kind === 't_match') { plateIn(b, 'blk', 0.034, 0.014, 0.0014); b.in([0.001, 0, 0.004], null, () => leverIn(b, STRAW, 0.0175, 0.35, 0.0056)); }
+    else if (kind === 't_hair') { b.in(null, null, () => { b.in(null, [0, -HX, 0], () => b.add('brass', turn([[0.0062, -0.001], [0.0062, 0.0022], [0.005, 0.0032], [0, 0.0032]], 16))); for (let i = 0; i < 12; i++) b.in(null, [i * TAU / 12, 0, 0], () => b.add('brass', bar(0.003, 0.0014, 0.0008, [0.0006, 0.006, 0], null))); b.add('blk', rb(0.0008, 0.0014, 0.0092, 0.0002, 0.0034, 0, 0)); }); }
+    else if (kind === 't_auto') { plateIn(b, 'blk', 0.044, 0.021, 0.0016); b.in([0.0012, -0.001, 0.009], null, () => leverIn(b, 'stl', 0.0225, 0.62, 0.0068)); for (let i = 0; i < 3; i++) { const a = 0.62 - i * 0.62; b.in([0.0016, -0.001 + Math.sin(a) * 0.0135, 0.009 - Math.cos(a) * 0.0135], [0, -HX, 0], () => b.add(i ? '#8f8c84,.1,.7' : '#7a2015,.1,.6', turn([[0.0011, 0], [0.0011, 0.0004], [0, 0.0004]], 8))); } }
+    else if (kind === 't_crit') { plateIn(b, DKS, 0.034, 0.018, 0.0012); for (let i = 0; i < 6; i++) b.add('#8f8a80,.6,.5', i === 5 ? Geo.xf(rb(0.0005, 0.0126, 0.0007, 0.0001, 0, 0, 0), [0.0022, 0, 0.0002], [1.05, 0, 0]) : rb(0.0005, 0.0088 - (i % 2) * 0.0008, 0.0007, 0.0001, 0.0022, (i % 3 - 1) * 0.0004, -0.0052 + i * 0.0026, [0.06 * (i % 2 ? 1 : -1), 0, 0])); }
+    else if (kind === 't_magic') { plateIn(b, BLUE, 0.038, 0.021, 0.0012); const sp = (cx, d) => { const p = []; for (let i = 0; i <= 26; i++) { const t = i / 26, a = d * (0.4 + t * 9.2), r = 0.0066 * (1 - t * 0.86); p.push([0.0022, Math.sin(a) * r * 0.95, cx + Math.cos(a) * r]); } return p; }; b.add(GOLDW, tubeR(sp(-0.0062, 1), 0.00042, 4, 40), tubeR(sp(0.0062, -1), 0.00042, 4, 40), side(rrect(0, 0, 0.0325, 0.0165, 0.0042, 3), 0.0005, 0, [rrect(0, 0, 0.0315, 0.0155, 0.0038, 3)], 0.0024)); }
+    else if (kind === 't_time') { b.in([0.0006, 0, 0], [0, HX, 0], () => { b.add('brass', turn([[0.0165, 0.004], [0.0165, -0.002], [0.015, -0.003]].reverse(), 26)); clockIn(b, 0.0136); }); b.add('brass', prism(0.0022, 0.006, [0.002, 0.0185, 0], null, 10)); }
+    else if (kind === 't_charge') {
+      plateIn(b, 'blk', 0.076, 0.03, 0.0016); b.in([0.0145, 0, 0], null, () => { for (const f of [-0.031, 0.031]) b.add('blk', rb(0.022, 0.024, 0.006, 0.002, -0.002, 0, f)); b.add('lit', turn([[0, -0.028], [0.0042, -0.028], [0.0042, 0.028], [0, 0.028]], 10)); const c = []; for (let i = 0; i <= 11 * 10; i++) { const a = i / 10 * TAU; c.push([Math.cos(a) * 0.0088, Math.sin(a) * 0.0088, 0.026 - i * 0.052 / 110]); } b.add('#96552c,1,.3', tubeR(c, 0.0017, 5, false)); for (const s of [-1, 1]) b.add('stl', prism(0.0015, 0.06, [0.006, s * 0.0098, 0], [HX, 0, 0], 6)); });
+      b.add('rub', tubeR([[0.012, 0.004, 0.034], [0.012, 0.003, 0.046], [0.006, -0.004, 0.05], [0.0, -0.01, 0.046]], 0.0022, 6, 12)); }
+    else if (kind === 't_spin') {
+      plateIn(b, 'blk', 0.056, 0.036, 0.0018); b.in([0.002, 0, 0], [0, -HX, 0], () => { b.add('blk', turn([[0.0185, 0], [0.0185, 0.004], [0.0166, 0.0052], [0.0166, 0.034], [0.0185, 0.0352], [0.0185, 0.0395], [0.0165, 0.0415], [0.008, 0.0415], [0.0074, 0.044], [0, 0.044]], 26)); for (let i = 0; i < 18; i++) b.in(null, [0, 0, i * TAU / 18], () => b.add('stl', bar(0.027, 0.0022, 0.0022, [0, 0.0164, -0.0196], [0, HX, 0]))); b.add('brass', turn([[0.0036, 0.0435], [0.0036, 0.0478], [0.0028, 0.0486], [0, 0.0486]], 10)); for (let i = 0; i < 4; i++) { const a = i * HX + 0.785; b.add('stl', Geo.xf(turn([[0.0016, 0.041], [0.0016, 0.0424], [0, 0.0424]], 6), [Math.cos(a) * 0.0135, Math.sin(a) * 0.0135, 0])); } });
+      b.add('blk', rbx(0.022, 0.011, 0.016, 0.0018, 0.021, 0.021, 0.0)); b.add('rub', tubeR([[0.018, 0.021, 0.007], [0.018, 0.02, 0.022], [0.01, 0.014, 0.034], [0.0, 0.004, 0.036]], 0.0026, 6, 12)); }
+    else return null;
+    return b.done(9);
+  };
+  // the grip of a bolt: from its root at the origin out to the side (+x) and a little down; a turned arm, a knob cut in rings
+  X.boltGrip = function (k) { const b = bag(); b.in(null, [0, -HX, 0], () => b.add('stl', turn([[0.0072 * k, -0.004], [0.0072 * k, 0.003], [0.0046 * k, 0.006], [0.0038 * k, 0.026 * k], [0.0052 * k, 0.029 * k]], 14), turn([[0.0052 * k, 0.0285 * k], [0.0092 * k, 0.0315 * k], [0.0102 * k, 0.036 * k], [0.0102 * k, 0.049 * k], [0.0086 * k, 0.0535 * k], [0, 0.0545 * k]], 18))); for (let i = 0; i < 4; i++) b.in(null, [0, -HX, 0], () => b.add('blk', turn([[0.0101 * k, (0.0368 + i * 0.0032) * k], [0.0108 * k, (0.0374 + i * 0.0032) * k], [0.0108 * k, (0.0386 + i * 0.0032) * k], [0.0101 * k, (0.0392 + i * 0.0032) * k]], 18))); return b.done(9); };
+  // the same parts for the other side of the gun
+  X.flipX = (l) => l && (l.flip || (l.flip = l.map((q) => {
+    const g = q.g.clone(), n = g.index ? g.index.count : g.attributes.position.count;
+    for (const a of ['position', 'normal']) { const A = g.attributes[a]; for (let i = 0; i < A.count; i++) A.setX(i, -A.getX(i)); }
+    if (g.index) { for (let i = 0; i < n; i += 3) { const t = g.index.getX(i); g.index.setX(i, g.index.getX(i + 1)); g.index.setX(i + 1, t); } }
+    else for (const k in g.attributes) { const A = g.attributes[k], s = A.itemSize, v = A.array; for (let i = 0; i < n; i += 3) for (let j = 0; j < s; j++) { const a = i * s + j, t = v[a]; v[a] = v[a + s]; v[a + s] = t; } }
+    return { g, m: q.m };
+  })));
+  // a gun's own trigger taken out of the shape it is cast in, for another in its place: what lies whole inside the box (lo, hi in the
+  // measure of m, the place of the shape). null: nothing of it is there
+  X.cutBox = function (geo, m, lo, hi) {
+    const P = geo.attributes.position, I = geo.index; if (!P) return null; const n = I ? I.count : P.count, v = new THREE.Vector3(), inside = new Uint8Array(P.count), keep = []; let cut = 0;
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m); inside[i] = v.x > lo[0] && v.x < hi[0] && v.y > lo[1] && v.y < hi[1] && v.z > lo[2] && v.z < hi[2] ? 1 : 0; }
+    for (let i = 0; i < n; i += 3) { const a = I ? I.getX(i) : i, b = I ? I.getX(i + 1) : i + 1, c = I ? I.getX(i + 2) : i + 2; if (inside[a] && inside[b] && inside[c]) cut++; else keep.push(a, b, c); }
+    if (!cut) return null; const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(keep); return g;
+  };
+  // ---- the cores of the elements, set in a gun's side or at a blade's root: as they lie on the ground, half sunk in a cradle. X.coreParts(
+  // element, reach): along the bore about its middle, out of the side is +x, the face it is set on at x = 0 (its foot goes in by reach) ----
+  const CORE = {
+    fire: { cap: '#4a4038,.8,.5', fill: (b, R, L) => { b.add('core', turn([[0, -L], [R * 0.62, -L], [R * 0.7, 0], [R * 0.62, L], [0, L]], 9)); for (let i = 0; i < 22; i++) { const a = i * 2.399, f = (i / 21 - 0.5) * L * 1.86, q = R * (0.27 + 0.09 * ((i * 7) % 5) / 4), g = new THREE.IcosahedronGeometry(q, 0); g.rotateX(i * 1.3); g.rotateY(i * 0.7); g.translate(Math.cos(a) * R * 0.64, Math.sin(a) * R * 0.64, -f); b.add('#17110f,.0,.95', g); } } },
+    water: { cap: '#59636a,.9,.34', fill: (b, R, L) => {
+      // (dark water, the light in it: along its face, in what drifts below and in the beads that rise)
+      b.add('#0f2c40,.1,.14', side([[-L, -R * 0.8], [L, -R * 0.8], [L, R * 0.16], [L * 0.5, R * 0.22], [0, R * 0.14], [-L * 0.5, R * 0.2], [-L, R * 0.16]], R * 1.3, R * 0.3, null, 0, 2));
+      for (const [y, a, r] of [[0.15, 0.05, 0.05], [-0.22, 0.09, 0.034], [-0.5, 0.07, 0.03]]) { const p = []; for (let k = 0; k <= 10; k++) p.push([R * (y > 0 ? 0.665 : 0.675), R * (y + a * Math.sin(k * 1.15 + y * 9)), L * 0.94 * (1 - k / 5)]); b.add('core', tubeR(p, R * r, 4, false)); }
+      for (const [f, h, q] of [[0.3, -0.12, 0.1], [0.46, 0.0, 0.07], [-0.36, -0.52, 0.09], [-0.12, -0.2, 0.06], [0.08, -0.62, 0.08], [-0.62, 0.02, 0.06], [0.66, -0.34, 0.07]]) b.add('#a9c4cf,.1,.1', new THREE.IcosahedronGeometry(R * q, 1).translate(R * 0.68, h * R, -f * L)); } },
+    ice: { cap: '#8b939b,.92,.28', fill: (b, R, L) => { [[0, 0, 0.36, 0.96, 0.02], [0.3, 0.34, 0.24, 0.66, 0.22], [0.36, -0.36, 0.26, 0.7, -0.2], [0.1, 0.42, 0.2, 0.5, -0.32], [0.44, 0.02, 0.2, 0.56, 0.12]].forEach(([x, y, r, l, a], i) => { b.in([x * R, y * R, 0], [a, i * 0.1 - 0.2, i], () => b.add(i === 0 ? 'core' : '#b3cad4,.05,.16', turn([[0, -l * L], [r * R * 0.8, -l * L * 0.82], [r * R, l * L * 0.6], [0, l * L]], 6))); }); } },
+    volt: { cap: '#5b564d,.85,.4', fill: (b, R, L) => { b.add('core', turn([[0, -L], [R * 0.4, -L], [R * 0.4, L], [0, L]], 12)); const c = [], n = 7; for (let i = 0; i <= n * 9; i++) { const a = i / 9 * TAU; c.push([Math.cos(a) * R * 0.66, Math.sin(a) * R * 0.66, L * 0.86 - i * L * 1.72 / (n * 9)]); } b.add('#96552c,1,.3', tubeR(c, R * 0.11, 4, false)); for (const s of [-1, 1]) b.add('#b3aa94,.0,.4', turn([[R * 0.4, s * L * 0.9 - R * 0.12], [R * 0.8, s * L * 0.9 - R * 0.08], [R * 0.8, s * L * 0.9 + R * 0.08], [R * 0.4, s * L * 0.9 + R * 0.12]], 14)); } },
+    wind: { cap: '#5f665d,.88,.36', fill: (b, R, L) => { for (let i = 0; i < 5; i++) { const P = [], n = 10, at = (t, r, e) => { const a = i / 5 * TAU + t * 2.1 + e; return [Math.cos(a) * r, Math.sin(a) * r, L * (1 - 2 * t)]; }; for (let j = 0; j < n; j++) { const t = j / n, u = (j + 1) / n; for (const e of [0, 0.06]) { const a = at(t, R * 0.16, e * 3), c = at(t, R * 0.8, e), d = at(u, R * 0.16, e * 3), f = at(u, R * 0.8, e); if (e) P.push(...a, ...d, ...c, ...c, ...d, ...f); else P.push(...a, ...c, ...d, ...c, ...f, ...d); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.computeVertexNormals(); b.add('#5f6a60,.9,.38', g); } b.add('core', turn([[0, -L], [R * 0.26, -L], [R * 0.26, L], [0, L]], 10)); } },
+    earth: { cap: '#544f3e,.8,.5', fill: (b, R, L) => { b.add('core', turn([[0, -L], [R * 0.5, -L], [R * 0.5, L], [0, L]], 8)); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU, l = L * (0.62 + 0.3 * ((i * 5) % 4) / 3), e = (i % 2 ? 1 : -1) * (L - l); b.in([Math.cos(a) * R * 0.58, Math.sin(a) * R * 0.58, e], null, () => b.add('#4a453d,.0,.9', turn([[0, -l], [R * 0.225, -l], [R * 0.225, l * 0.96], [R * 0.15, l], [0, l]], 6))); } } },
+    chaos: { cap: '#242429,.85,.4', fill: (b, R, L) => {
+      b.add('core', turn([[0, -L], [R * 0.44, -L], [R * 0.44, L], [0, L]], 9)); ['#7a2a14', '#1f5a78', '#93aeb9', '#6b4a94', '#5f7a60', '#7d6226'].forEach((h, i) => {
+        const a = i / 6 * TAU, l = L * (0.52 + 0.13 * ((i * 5) % 4)), e = (i % 2 ? 1 : -1) * (L - l); b.in([Math.sin(a) * R * 0.58, Math.cos(a) * R * 0.58, e], [0, 0, -a], () => { b.add('#101014,.4,.26', sec([[-R * 0.19, -R * 0.1], [-R * 0.13, R * 0.2], [R * 0.13, R * 0.2], [R * 0.19, -R * 0.1]], -l, l, R * 0.05)); });
+        for (const q of [-1, 1]) { const c = a + 0.52, g = new THREE.OctahedronGeometry(R * 0.23, 0); g.scale(0.75, 1, 2.3); g.rotateY(0.35 * q); g.rotateZ(-c); g.translate(Math.sin(c) * R * 0.66, Math.cos(c) * R * 0.66, q * L * (0.25 + 0.1 * ((i * 7) % 5))); b.add((q > 0 ? h : ['#93aeb9', '#7d6226', '#7a2a14', '#5f7a60', '#1f5a78', '#6b4a94'][i]) + ',.1,.3', g); } }); } },
+  };
+  const coreC = {};
+  X.coreParts = function (el, foot, k) {
+    const C = CORE[el] || CORE.fire, key = el + '|' + (foot || 0).toFixed(3) + '|' + (k || 1); if (coreC[key]) return coreC[key]; k = k || 1; const b = bag(), R = 0.0098 * k, L = 0.0135 * k, x = 0.0072 * k, m = C.cap, rc = R * 1.26;
+    // the cradle: a plate with its corners bolted down, a cheek at each end, a trough behind the glass
+    b.add('blk', side(rrect(0, 0, 0.05 * k, 0.026 * k, 0.005 * k, 3), 0.0032 * k + foot * 2, 0.0009 * k)); b.add('void', side(rrect(0, 0, L * 2, R * 2.04, 0.002 * k, 2), 0.0008, 0, null, 0.0018 * k)); for (const f of [-1, 1]) for (const h of [-1, 1]) b.in([0.0016 * k, h * 0.0099 * k, f * 0.0215 * k], [0, -HX, 0], () => b.add('stl', turn([[0.0019 * k, -0.0005], [0.0019 * k, 0.0009 * k], [0.0009 * k, 0.0009 * k], [0.0009 * k, 0.0002], [0, 0.0002]], 6)));
+    b.in([x, 0, 0], null, () => {
+      for (const s of [-1, 1]) { b.in(null, [0, s > 0 ? 0 : Math.PI, 0], () => { b.add(m, turn([[R * 0.7, L * 0.94], [R * 1.12, L * 0.95], [rc, L * 1.05], [rc, L * 1.5], [R * 1.06, L * 1.62], [R * 0.52, L * 1.62], [R * 0.46, L * 1.74], [0, L * 1.74]], 22)); for (let i = 0; i < 16; i++) b.in(null, [0, 0, i / 16 * TAU], () => b.add(m, bar(L * 0.4, 0.0018 * k, 0.0009 * k, [0, rc - 0.0001, -L * 1.28], [0, HX, 0]))); b.add('brass', turn([[R * 0.3, L * 1.72], [R * 0.3, L * 1.82], [0, L * 1.82]], 8)); }); }
+      for (const a of [0.86, -0.86]) b.add(m, prism(0.0015 * k, L * 2.1, [Math.cos(a) * R * 1.08, Math.sin(a) * R * 1.08, 0], [HX, 0, 0], 8)); C.fill(b, R, L * 0.96); b.add('glass', turn([[R * 0.95, -L], [R * 0.95, L]], 20)); });
+    // (what is sunk in the cradle is left out)
+    const sunk = 0.0018 * k, own = foot * 2; return (coreC[key] = b.done(9).map((q) => (q.m === 'blk' && own ? q : { g: seen(q.g, (p) => p[0] < sunk && p[3] < sunk && p[6] < sunk), m: q.m })));
+  };
+  })();
   X.attGeo = function (name, r) { const k = name + (r ? '|' + r.toFixed(4) : ''); if (attC[k] !== undefined) return attC[k]; let o = null; try { o = ATT[name] ? ATT[name](r) : null; } catch (e) { console.warn('gfx: no attachment', name, e); (X.propErr = X.propErr || {})[name] = String(e && e.stack).slice(0, 300); o = null; } return (attC[k] = o); };
 
   // ---- a body built of blocks, given one skin: the boxes, balls, rods and cones hung on a joint (they move as one anyway) are melted

@@ -303,9 +303,9 @@ function setup(OPT) {
       ok(way.every((v, i) => Math.abs(v - q[i]) < 1.3) && way[1] > way[0] + 0.8 && way[2] > way[1] + 1.2, `how far it goes: ${way.map(F)} m (${q})`);
     }
     if (id === 'ult_mark') {
-      // looked at one after another while it is held: these are marked, in that order, and no other
+      // looked at one after another while it is held: these are marked first, in that order, then the others in sight
       const a = [1, 0], yaw = (i) => { const q = STD[i]; return Math.atan2(-q[0], q[1]); }, r = go(id, { hold: 0.8, each: (t) => { P.yaw = yaw(a[t < 0.4 ? 0 : 1]); P.pitch = -0.08; } }, { foes: STD.slice(0, 5) });
-      once(r, id, ok, 'held over two foes'); ok(r.mk.join() === a.join(), `the foes looked at are marked, in that order, and no other (${r.mk}; ${a})`);
+      once(r, id, ok, 'held over two foes'); ok(r.mk.slice(0, 2).join() === a.join() && r.mk.length > 2 && new Set(r.mk).size === r.mk.length, `the foes looked at are marked first, in that order, then the others in sight (${r.mk}; ${a})`);
       ok(r1.mk.length >= 3, `a short press marks all in sight (${r1.mk.length})`);
     }
     if (id === 'ult_bandolier') { const w1 = [r1, r2, r3].map((r) => Math.max(...r.p.map((x) => x.w)) - Math.min(...r.p.map((x) => x.w))); ok(r1.p.length === 8 && r3.p.length === 8 && w1[1] < w1[0] * 0.75 && w1[2] < 10 && w1[2] < w1[1], `eight thrown at each step, closer together (${w1.map(F)} degrees)`); }

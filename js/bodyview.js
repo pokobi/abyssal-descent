@@ -773,7 +773,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   const dpr = () => Math.min(2, window.devicePixelRatio || 1);
   function* makeStill(o) {
     const W = G.weapons, gun = o.kind === 'gun', def = gun ? G.WEAPON_BY_ID[o.id] : G.MELEE_BY_ID[o.id], vw = VIEW[o.view], at = gun ? vw : VIEW.melee, S = stage();
-    const g = gun ? W.displayModel(def, o.atts) : W.meleeDisplayModel(def); if (gun) { magIn(g); g.rotation.set(0, 0, 0); g.position.set(0, 0, 0); } const small = gun && /pistol|revolver/.test(def.arch);
+    const g = gun ? W.displayModel(def, o.atts) : W.meleeDisplayModel(def, o.atts); if (gun) { magIn(g); g.rotation.set(0, 0, 0); g.position.set(0, 0, 0); } const small = gun && /pistol|revolver/.test(def.arch);
     g.traverse((m) => { if (m.isMesh) m.material = own(m.material, (small ? 'stills' : 'still') + o.wear, small ? (c) => { if (c.normalScale) c.normalScale.multiplyScalar(0.35); worn(o.wear)(c); } : worn(o.wear)); }); seen(g); yield;
     const H = new THREE.Group(), inn = new THREE.Group(); inn.add(g); H.add(inn); H.rotation.set(at.tilt, at.ry, 0); H.updateMatrixWorld(true);
     // (its size and middle by its own corners, so that every weapon stands in the light alike)
@@ -810,7 +810,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   BV.gunHTML = (o) => {
     try {
       const gun = o && o.kind !== 'melee', def = o && (gun ? G.WEAPON_BY_ID[o.id] : G.MELEE_BY_ID[o.id]); if (!def || !(o.w > 0) || !(o.h > 0) || !BV.ok()) return '';
-      const atts = gun ? clean(o.atts) : {}, view = o.view === 'big' ? 'big' : 'side', wear = o.of ? wearOf(o.of) : 0, key = [gun ? 'gun' : 'melee', def.id, tag(atts), view, wear].join('|'), s = dpr();
+      const atts = clean(gun ? o.atts : o.atts && o.atts.core ? { core: o.atts.core } : {}), view = o.view === 'big' ? 'big' : 'side', wear = o.of ? wearOf(o.of) : 0, key = [gun ? 'gun' : 'melee', def.id, tag(atts), view, wear].join('|'), s = dpr();
       if (!WANTS.has(key)) { if (WANTS.size > 200) WANTS.clear(); WANTS.set(key, { kind: gun ? 'gun' : 'melee', id: def.id, atts, view, wear, key }); }
       const n = (v, d) => (typeof v === 'number' && isFinite(v) ? +v.toFixed(3) : d);
       return `<canvas class="bv-gun" data-bv="${key}@${n(o.ax, 0.5)},${n(o.ay, 0.5)},${n(o.turn, 0)}" width="${Math.max(1, Math.round(o.w * s))}" height="${Math.max(1, Math.round(o.h * s))}" style="width:${+o.w.toFixed(2)}px;height:${+o.h.toFixed(2)}px"></canvas>`;

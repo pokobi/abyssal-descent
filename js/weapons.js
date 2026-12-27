@@ -1363,7 +1363,7 @@
     revolver: RP({ v: 5.7, hb: 0.3, hw: 0.4, hr: 0.55, w: 48, retK: 10, delay: 0.04, vk: 1.15, vt: 0.03 }),   // one big heave
     smg: RP({ v: 1.36, top: 11, tw: 2, lo: 0.14, hb: 0.17, hw: 0.42, sg: 2.2, hr: 0.3, retK: 11, delay: 0.08, vk: 0.38, vt: 0.015 }),   // small, quick, side to side
     rifle: RP({ v: 1.92, top: 8.5, lo: 0.13, hb: 0.26, hw: 0.3, sg: 2.4, hr: 0.24, retK: 9.5, delay: 0.1, vk: 0.48, vt: 0.022 }),   // straight up over the first shots, then side to side
-    burst: RP({ v: 2.2, top: 8, lo: 0.3, hb: 0.2, hw: 0.4, sg: 1.5, hr: 0.22, retK: 10, delay: 0.07, vk: 0.48, vt: 0.02 }),
+    burst: RP({ v: 1.05, top: 8, lo: 0.3, hb: 0.12, hw: 0.4, sg: 1.5, hr: 0.13, retK: 10, delay: 0.07, vk: 0.48, vt: 0.02 }),   // (of three rounds; one pull of the trigger is felt as one shot: a little over a DMR's)
     dmr: RP({ v: 2.4, top: 7, lo: 0.5, hb: 0.15, hw: 0.4, sg: 1, hr: 0.3, w: 56, retK: 13, delay: 0.04, vk: 0.8, vt: 0.03 }),
     sniper: RP({ v: 6.5, hb: 0.36, hr: 0.7, w: 40, retK: 6.5, delay: 0.05, vk: 1.4, vt: 0.05 }),   // one big kick, slow to come back
     shotgun: RP({ v: 6.59, hb: 0.32, hr: 0.8, w: 42, retK: 7.5, delay: 0.04, vk: 1.4, vt: 0.045 }),
@@ -1409,8 +1409,8 @@
     w.rcN = (w.rcN || 0) * 0.5 + (Math.random() * 2 - 1) * 0.87;
     if (w.rcSide === undefined) { let hs = 0; for (const c of d.id) hs = (hs * 31 + c.charCodeAt(0)) | 0; w.rcSide = hs & 1 ? 1 : -1; }
     const hz = (pr.hb * w.rcSide * Math.cos(h * pr.hw) * (1 + pr.sg * late) + pr.hr * w.rcN) * mH;
-    const w0 = pr.w || THREE.MathUtils.clamp(s.rpm / 60 * 4.7, 34, 90);
-    P.addRecoil(v * rad, -hz * rad, { w: w0, k: pr.retK * (s.recRet || 1), delay: pr.delay });
+    const w0 = pr.w || THREE.MathUtils.clamp(s.rpm / 60 * 4.7, 34, 90), bl = s.burst > 3 ? Math.sqrt(3 / s.burst) : 1; // (bl: of a longer burst each round a little less)
+    P.addRecoil(v * bl * rad, -hz * bl * rad, { w: w0, k: pr.retK * (s.recRet || 1), delay: pr.delay });
     // the gun itself: thrown back and up at its own pace, home a little slower than it went
     const J = pr.vk * st * (s.recKick || 1) * Math.sqrt(Math.max(0.3, gen * (s.recV || 1))) * (h < 0.5 ? 1.1 : 1);
     anim.kw = 0.75 / pr.vt; anim.kv += J * anim.kw / 0.46;

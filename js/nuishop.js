@@ -98,7 +98,7 @@
       const duo = fix ? T.kvs([N.kv('防御', d.def)]) : `<div class="ns-duo sm">${N.kv('防御', d.def)}${N.kv('耐久', it.broken ? '<span class="nu-red">破損</span>' : `<span class="${f <= 0.2 ? 'nu-red' : ''}">${Math.round(f * 100)}<small>%</small></span>`)}</div>`;
       if (fix) {
         const c = FG.repairPrice(it), all = FG.repairTotal(list);
-        card += duo + `<div class="ns-job"><div class="ns-jh">修理</div><div class="ns-step"><span>耐久</span><i class="${f <= 0.2 ? 'nu-red' : ''}">${Math.ceil(IV.durOf(it))}%</i><i class="nu-to">${G.BagCard.SV.to}</i><b>${IV.durMax(it)}%</b></div><div class="ns-two"><s style="width:100%"></s><s class="${f <= 0.2 ? 'low' : 'was'}" style="width:${(f * 100).toFixed(1)}%"></s></div>${it.broken ? T.ln('修理するまで防御・メイン・エンチャントなし', 'red') : ''}</div>`
+        card += duo + `<div class="ns-job"><div class="ns-jh">修理</div><div class="ns-step"><span>耐久</span><i class="${f <= 0.2 ? 'nu-red' : ''}">${Math.round(f * 100)}%</i><i class="nu-to">${G.BagCard.SV.to}</i><b>100%</b></div><div class="ns-two"><s style="width:100%"></s><s class="${f <= 0.2 ? 'low' : 'was'}" style="width:${(f * 100).toFixed(1)}%"></s></div>${it.broken ? T.ln('修理するまで防御・メイン・エンチャントなし', 'red') : ''}</div>`
           + `<div class="ns-act">${N.go({ label: '修理する', id: 'fg-fix1', act: 'fix', off: c > coins, cls: 'pay' }).replace('</button>', `${N.coin()}<b>${fmt(c)}</b></button>`)}${purse(-c)}</div>${list.length > 1 ? `<div class="ns-act more">${N.btn({ label: `全て修理（${list.length}点）`, id: 'fg-fixall', act: 'fixall', val: N.coin() + fmt(all), off: all > coins })}</div>` : ''}`;
       } else {
         const m = S.slot === 'm', c = A.cost(it), free = S.once && S.once.o.free ? 0 : G.Meta ? G.Meta.freeLeft('forge') : 0;

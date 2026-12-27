@@ -104,7 +104,7 @@
       return H([esc(ob.cat)]) + band(r, arm('melee', ob.id, {}, ob.icon), 'gun') + blade({ id: ob.id, def: ob, atts: {} }) + (!o.bare && p.melee ? ln(`${cut(p.melee.def.name)}と入れ替え${tv > 0 ? `　下取り ${N.coin()} +${U.fmt(tv)}` : ''}`, 'ash') : '') + free;
     }
     if (o.kind === 'armor') return H([`${G.ARMOR_SLOT_BY_ID[ob.slot].name}・${esc(G.ARMOR_MAT_BY_ID[ob.mat].name)}`], { star: o.rec }) + band(r, pic(ob.icon)) + armor(ob, o.inst) + (ob.mythic ? desc(d) : '') + ln('購入後はインベントリへ', 'ash') + free;
-    if (o.kind === 'attachment') return H([`アタッチメント（${esc(G.ATT_SLOTS[ob.slot].name)}）`]) + band(r, pic(ob.icon)) + desc(d) + att(ob) + free;
+    if (o.kind === 'attachment') return H([`アタッチメント（${esc(G.ATT_SLOTS[ob.slot].name)}）`]) + band(r, pic(ob.icon)) + N.onlyLine(ob) + desc(d) + att(ob) + free;
     if (o.kind === 'item') {
       const have = ob.cat === 'grenade' ? p.grenades[ob.id] || 0 : p.itemCount(ob.id), how = ob.cat === 'grenade' ? `${key('grenade')}投げる` : ob.slot === 'c' ? `${key('item1')}使う` : ob.slot === 'heal' ? `${key('flask')}回復` : ob.passive ? '常時発動' : ob.kit ? esc(G.Inv.kitHint(ob)) : '';
       return H([esc(G.ITEM_CAT[ob.cat].name)]) + band(r, pic(ob.icon)) + desc(d) + kvs([kv('所持', have || 0)]) + ln(how, 'ash') + (p.canAddItem(ob.id) ? '' : ln('インベントリが満杯で持てない', 'red')) + free;
@@ -131,7 +131,7 @@
   function lying(it) {
     const IV = G.Inv, d = IV.def(it), w = W(), f = IV.durFrac ? IV.durFrac(it) : 1, wear = (it.type === 'gun' || it.type === 'melee' || it.type === 'armor') && f < 0.995 ? `<span>耐久 <b class="${f <= 0.2 ? 'nu-red' : ''}">${Math.round(f * 100)}%</b></span>` : '';
     const kind = it.type === 'armor' ? `${G.ARMOR_SLOT_BY_ID[d.slot].name}・${G.ARMOR_MAT_BY_ID[d.mat].name}` : it.type === 'gun' || it.type === 'melee' ? d.cat : it.type === 'att' ? `アタッチメント（${G.ATT_SLOTS[d.slot].name}）` : it.type === 'item' && G.ITEM_CAT[d.cat] ? G.ITEM_CAT[d.cat].name : it.type === 'valuable' ? '金品' : '';
-    const say = it.type === 'gun' ? gun({ id: d.id, def: d, atts: it.atts || {}, ver: 0, dur: it.dur }, { lite: 1 }) : it.type === 'melee' ? blade({ id: d.id, def: d, atts: it.atts || {}, dur: it.dur }, { lite: 1 }) : it.type === 'armor' ? armor(d, it, { lite: 1 }) : it.type === 'valuable' ? `<div class="nt-big"><b>${U.fmt(IV.value(it))}</b><span>売値</span></div>` : '';
+    const say = it.type === 'gun' ? gun({ id: d.id, def: d, atts: it.atts || {}, ver: 0, dur: it.dur }, { lite: 1 }) : it.type === 'melee' ? blade({ id: d.id, def: d, atts: it.atts || {}, dur: it.dur }, { lite: 1 }) : it.type === 'armor' ? armor(d, it, { lite: 1 }) : it.type === 'valuable' ? `<div class="nt-big"><b>${U.fmt(IV.value(it))}</b><span>売値</span></div>` : it.type === 'att' ? N.onlyLine(d) : '';
     const art = it.type === 'gun' || it.type === 'melee' ? arm(it.type, d.id, it.atts || {}, d.icon) : pic(d.icon);
     return head({ name: d.name + (it.n > 1 ? ` ×${it.n}` : ''), r: d.rarity, kind: [esc(kind), wear].filter(Boolean), el: G.Elem.itemTag(it) }) + band(d.rarity, art, it.type === 'gun' || it.type === 'melee' ? 'gun' : 'low') + say;
   }

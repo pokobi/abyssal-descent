@@ -83,8 +83,16 @@
 
   // ---------------- a square: { r, icon, how, html (in place of the drawing), n, on, size: 52|40|96, tip, marks, empty, cls, i } ----------------
   const thingIcon = (v) => /^(att|armor|item):/.test((v && G.Icons && G.Icons.keyOf(String(v))) || ''); // (a thing: N.thing)
+  // ---- a part that goes on a few guns only (data_weapons.js ATTACHMENTS[].only): those guns' shapes on a plate at the foot of its square,
+  // and with the words in its card. Brass while a weapon carried takes it, grey while none does ----
+  const ARCH_OF = { スナイパーライフル: 'sniper', ショットガン: 'shotgun', 火炎放射器: 'flame', SMG: 'smg', LMG: 'lmg', ガトリング: 'minigun', ネイルガン: 'nail', グレネードランチャー: 'gl', レールガン: 'rail', リボルバー: 'revolver', '1発ずつ撃つ武器': 'single', 連射する武器: 'auto', 連射の遅い武器: 'slow' };
+  const LV = {}, shapes = (a) => LV[a.only] || (LV[a.only] = a.only.split('・').map((w) => (ARCH_OF[w] && G.Icons && G.Icons.level(ARCH_OF[w])) || '').join(''));
+  N.fitsHand = (a) => { const p = G.player; return !p || !p.weapons || !!p.weapons.some((w) => w && G.attOk(a, w)); };
+  N.only = (a, plain) => (a && a.only ? `<span class="nu-only${plain || N.fitsHand(a) ? '' : ' no'}">${shapes(a)}</span>` : '');
+  N.onlyLine = (a, plain) => (a && a.only ? `<div class="nu-lim${plain || N.fitsHand(a) ? '' : ' no'}"><span>${shapes(a)}</span><b>${esc(a.only).replace(/・/g, '・<wbr>')}専用</b></div>` : '');
+  const attOf = (v) => { const k = v && G.Icons && G.Icons.keyOf(String(v)); return k && k.startsWith('att:') ? G.ATT_BY_ID[k.slice(4)] : null; };
   N.cell = (o) => (o.empty ? `<span class="nu-cell empty${o.size ? ' s' + o.size : ''}"></span>`
-    : `<span class="nu-cell ${N.r(o.r)}${o.size ? ' s' + o.size : ''}${o.on ? ' on' : ''}${o.cls ? ' ' + o.cls : ''}"${o.i == null ? '' : ` data-i="${o.i}"`}${o.tip ? ' ' + o.tip : ''}>${N.LAMP}<i class="nu-cell-i">${o.html || N.icon(o.icon, o.how === undefined ? (thingIcon(o.icon) ? '' : 'l') : o.how)}</i>${o.marks ? `<span class="nu-cell-t">${o.marks}</span>` : ''}${o.n ? `<span class="nu-cell-n">${o.n}</span>` : ''}</span>`);
+    : `<span class="nu-cell ${N.r(o.r)}${o.size ? ' s' + o.size : ''}${o.on ? ' on' : ''}${o.cls ? ' ' + o.cls : ''}"${o.i == null ? '' : ` data-i="${o.i}"`}${o.tip ? ' ' + o.tip : ''}>${N.LAMP}<i class="nu-cell-i">${o.html || N.icon(o.icon, o.how === undefined ? (thingIcon(o.icon) ? '' : 'l') : o.how)}</i>${N.only(attOf(o.icon))}${o.marks ? `<span class="nu-cell-t">${o.marks}</span>` : ''}${o.n ? `<span class="nu-cell-n">${o.n}</span>` : ''}</span>`);
 
   // ---------------- the words at the pointer (ui.js shows what stands in data-tip; .nu on it: the new looks) ----------------
   N.tipHTML = (name, kind, desc) => `<div class="tt-name">${esc(name)}</div>${kind ? `<div class="tt-cat">${kind}</div>` : ''}${desc ? `<div style="margin-top:6px">${desc}</div>` : ''}`;

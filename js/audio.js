@@ -3527,6 +3527,19 @@
     const t = ctx.currentTime, out = dest(pos, 0.5); out.gain.value = 0.45;
     nz({ t, buf: 'pink', f: [['highpass', 2200], ['lowpass', 7000]], g: 0.5, a: 0.04, d: dur || 1, to: out });
   };
+  // a round loaded hotter than the rest: under the gun's own shot a short push in the chest and a slap of the air
+  A.hotRound = function () {
+    if (!ctx || !voice(0.12)) return;
+    const t = ctx.currentTime, out = dest(null, 0.2); out.gain.value = 0.5;
+    tn({ t, f0: vr(118, 0.05), f1: 46, d: 0.13, g: 0.9, to: out, type: 'sine' });
+    nz({ t, f: [['bandpass', vr(900, 0.1), 0.8]], g: 0.4, d: 0.05, to: out });
+  };
+  // a fuse that has felt something near: two dry ticks, close together
+  A.fuseTick = function (pos) {
+    if (!ctx || !voice(0.1)) return;
+    const t = ctx.currentTime, out = dest(pos, 0.2); out.gain.value = 0.4;
+    for (const [d, f] of [[0, 2600], [0.028, 3300]]) nz({ t: t + d, f: [['bandpass', f, 9]], g: 0.7, d: 0.018, to: out });
+  };
   // ---------- pickups / ui ----------
   // (o: pri - sounded even when much else sounds; vol - its level; k - its pitch: A.haulIn)
   A.coin = function (n, o) {

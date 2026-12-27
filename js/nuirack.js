@@ -51,7 +51,7 @@
   function cell(o, i) {
     const k = kind(), gun = k === 'weapon' || k === 'melee', met = Q.known(k, o, kit), on = worn() === o.id, no = met && why(o), m = met ? mark(o) : '';
     const art = !met ? '<span class="nx-q">?</span>' : gun ? X.pic(o, k, 158, 74) : N.icon(o.icon, k === 'attachment' ? '' : 'l');
-    return `<button class="nx-it ${gun ? 'gun' : 'tile'}${on ? ' on' : ''}${met ? '' : ' unmet secret'}${no ? ' nk-cant' : ''}" data-i="${i}"${met ? ` data-id="${esc(o.id)}"` : ''} tabindex="-1"><span class="nu-cell ${N.r(met ? o.rarity : 'common')}${on ? ' on' : ''}">${N.LAMP}<i class="nu-cell-i">${art}</i>${m ? `<em class="nk-m">${esc(m)}</em>` : ''}</span><span class="nx-nm">${met ? X.fold(N.bare(o.name)) : '？？？'}</span></button>`;
+    return `<button class="nx-it ${gun ? 'gun' : 'tile'}${on ? ' on' : ''}${met ? '' : ' unmet secret'}${no ? ' nk-cant' : ''}" data-i="${i}"${met ? ` data-id="${esc(o.id)}"` : ''} tabindex="-1"><span class="nu-cell ${N.r(met ? o.rarity : 'common')}${on ? ' on' : ''}">${N.LAMP}<i class="nu-cell-i">${art}</i>${met && k === 'attachment' ? N.only(o, true) : ''}${m ? `<em class="nk-m">${esc(m)}</em>` : ''}</span><span class="nx-nm">${met ? X.fold(N.bare(o.name)) : '？？？'}</span></button>`;
   }
   function perksHTML() {
     const c = C().of(P().cls);

@@ -1399,7 +1399,7 @@
         else if (p.life <= 0) return remove(p);
         return false;
       }
-      if (p.prox && proxFuse(p)) { detonate(p); return remove(p); }
+      if (p.prox && proxFuse(p)) { G.sfx.fuseTick(p.pos); detonate(p); return remove(p); }
       if (p.seek) seekTurn(p, sdt);
       // homing
       if (p.homing) {

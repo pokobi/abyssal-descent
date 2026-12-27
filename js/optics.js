@@ -13,10 +13,10 @@
   const DOT_Q = { reddot: 0.27, reflex: 0.26, holo: 0.29, hunter: 0.31, seer: 0.33, god: 0.35 };
   const tq = (q) => Math.tan((q * 50) / 2 * Math.PI / 180); // (the view model's camera is 50° tall while aiming, weapons.js render)
   O.DOT_Q = DOT_Q; O.DOT_T = tq(0.26); // (DOT_T: for a sight that names none, weapons.js)
-  O.PIPK = { x2: 0, x25: 1, x3: 2, x4: 3 }; // the reticle each scope's lens draws (weapons.js PIP_FRAG)
+  O.PIPK = { x2: 0, x25: 1, x3: 2, x4: 3, vario: 4 }; // the reticle each scope's lens draws (weapons.js PIP_FRAG)
   // how much of the screen's height each scope's lens takes while aiming: more the stronger the scope, the world still seen around it
   // (the 8x alone blacks the screen out, at 0.88: css #scope-overlay)
-  O.LENS_Q = { x2: 0.64, x25: 0.68, x3: 0.72, x4: 0.78 };
+  O.LENS_Q = { x2: 0.64, x25: 0.68, x3: 0.72, x4: 0.78, vario: 0.76 };
   const DOTK = { reddot: 0, reflex: 1, holo: 2, hunter: 3, seer: 4, god: 5 };
   O.isDot = (v) => DOTK[v] !== undefined;
   const TAU = Math.PI * 2, HX = Math.PI / 2;
@@ -82,11 +82,14 @@
   const knurl = (n, r, h, len, x, y, z, ax) => { const l = [], w = TAU * r / n * 0.52; for (let i = 0; i < n; i++) { const a = i / n * TAU, g = new THREE.BoxGeometry(h * 2, w, len); g.rotateZ(a); g.translate(Math.cos(a) * r, Math.sin(a) * r, 0); if (ax === 'x') g.rotateY(HX); else if (ax === 'y') g.rotateX(HX); l.push(at(g, x, y, z)); } return l; };
 
   // what a sight is made of, kept once made: { parts: [{ g, m }], and whatever it says of its window or its lens }, its foot at y = 0, its middle at z = 0
+  // (turn: the parts of the ring that sets its power, about the middle of the tube: a finish written 'T:...' in put)
   const made = {};
   const make = (v) => {
     if (made[v]) return made[v];
     const L = {}, put = (m, g) => { (L[m] = L[m] || []).push(...(Array.isArray(g) ? g : [g])); }, info = (BUILD[v] || BUILD.reddot)(put, v), K = MATS();
-    const parts = Object.keys(L).map((m) => { const g = G.GFX.Geo.merge(L[m]); if (G.GFX._kit) G.GFX._kit.boxUV(g, 9); const w = G.GFX.Geo.weld(g); w.userData.shared = true; return { g: w, m: K[m] || K.alu }; });
+    const parts = [], turn = [];
+    for (const k of Object.keys(L)) { const t = k.startsWith('T:'), m = t ? k.slice(2) : k, g = G.GFX.Geo.merge(L[k]); if (G.GFX._kit) G.GFX._kit.boxUV(g, 9); if (t) g.translate(0, -info.cy, 0); const w = G.GFX.Geo.weld(g); w.userData.shared = true; (t ? turn : parts).push({ g: w, m: K[m] || K.alu }); }
+    if (turn.length) info.turn = turn;
     if (info.ol) { info.glassG = glassGeo(info); info.glassG.userData.shared = true; }
     return (made[v] = Object.assign(info, { parts }));
   };
@@ -184,7 +187,7 @@
       put('titan', block(S, [[-0.0092, 0.0086], [0.0092, 0.0086], [0.0092, by - 0.0014], [-0.0092, by - 0.0014]], 0.0164, 0.008, 0.0006)); put('inn', bx(0.0148, (by - 0.0014 - 0.0086) * 0.62, 0.0006, 0, (0.0086 + by - 0.0014) / 2, 0.0165, 0.0002)); put('warm', slab(0.0058, 0.0004, 0.0002, 0, (0.0086 + by - 0.0014) / 2, 0.0169));
       return S;
     },
-    x2: (put) => prism(put), x25: (put) => tube(put, 'x25'), x3: (put) => tube(put, 'x3'), x4: (put) => tube(put, 'x4'), x8: (put) => tube(put, 'x8'),
+    x2: (put) => prism(put), x25: (put) => tube(put, 'x25'), x3: (put) => tube(put, 'x3'), x4: (put) => tube(put, 'x4'), vario: (put) => lpvo(put), x8: (put) => tube(put, 'x8'),
   };
 
   // ---- scopes with a lens
@@ -245,6 +248,42 @@
     if (T.lever) { put('alu', at(bx(0.0062, 0.021, 0.0072, 0, 0, 0, 0.0018).rotateZ(-1.05), r * 1.24 + 0.0068, cy + r * 0.62, h - 0.026)); }
     return { lens: v !== 'x8', x8: v === 'x8', cy, R, zl };
   }
+
+  // the one of two powers (epic): a straight tube, the same width to its end, in one cast mount reaching forward; its ring of power behind the
+  // turrets with a throw lever on it, turned by O.turnRing: the marks 2 to 6 on the ring pass a white line on the collar before it
+  const RING_A = 1.08; // (how far to either side of the top the lever goes)
+  function lpvo(put) {
+    const r = 0.0178, R = 0.0282, cy = 0.0408, zl = 0.186, F = (z) => zl - z, K = G.GFX._kit, tz = 0.012;
+    eyecup(put, R, cy, zl, 0.014);
+    // the eyepiece, stepped down to the ring; the collar and the tube before it; its end a little stouter
+    put('slate', at(turned([[R * 1.03, 0.0135], [R * 1.05, 0.0145], [R * 1.05, F(0.1475)], [R * 1.025, F(0.1468)], [R * 1.025, F(0.1446)], [R * 1.05, F(0.1439)], [R * 1.05, F(0.1295)], [R * 0.99, F(0.1272)], [0.0258, F(0.1185)], [0.021, F(0.1182)]], 60), 0, cy, zl));
+    put('slate', at(turned([[0.0215, F(0.0872)], [0.0246, F(0.0868)], [0.0251, F(0.0861)], [0.0251, F(0.0802)], [0.0244, F(0.0792)], [r * 1.09, F(0.0745)], [r * 1.09, F(0.0702)], [r, F(0.069)], [r, F(-0.1)], [0.0197, F(-0.1068)], [0.0197, F(-0.1105)]], 56), 0, cy, zl));
+    put('slate', at(turned([[0.0197, F(-0.1155)], [0.0197, F(-0.138)], [0.0189, F(-0.1392)], [0.0179, F(-0.1392)], [0.0175, F(-0.1335)]], 56), 0, cy, zl)); lensFace(put, 'coat', 0.0177, cy, -0.1335);
+    put('bronzeE', at(turned([[0.0193, F(-0.1105)], [0.0201, F(-0.1108)], [0.0201, F(-0.1152)], [0.0193, F(-0.1155)]], 56), 0, cy, zl)); for (const z of [-0.1215, -0.1265]) put('inn', at(turned([[0.01985, F(z)], [0.01985, F(z - 0.0012)]], 48), 0, cy, zl));
+    put('white', slab(0.0011, 0.0004, 0.0048, 0, cy + 0.0252, 0.0832));
+    // the ring of power: a smooth band with the marks behind, ribs before it, the lever standing up out of these
+    put('T:alu2', at(turned([[0.021, F(0.1178)], [0.0258, F(0.1176)], [0.0265, F(0.1168)], [0.0265, F(0.1072)], [0.0256, F(0.1066)], [0.0256, F(0.0888)], [0.0262, F(0.0882)], [0.0256, F(0.0876)], [0.021, F(0.0874)]], 56), 0, cy, zl));
+    put('T:rub', knurl(44, 0.0258, 0.0008, 0.0164, 0, cy, 0.0977));
+    const on = (g, a) => put('T:white', at(g.rotateZ(a), 0, cy, 0)), W = 0.0026, H = 0.0044, s = 0.00062, y = 0.02655, z0 = 0.1121;
+    const SEG = { a: [W, s, 0, -H / 2], g: [W, s, 0, 0], d: [W, s, 0, H / 2], b: [s, H / 2, W / 2 - s / 2, -H / 4], c: [s, H / 2, W / 2 - s / 2, H / 4], f: [s, H / 2, -W / 2 + s / 2, -H / 4], e: [s, H / 2, -W / 2 + s / 2, H / 4] };
+    for (let p = 2; p <= 6; p++) {
+      const a = -RING_A + 2 * RING_A * Math.log(p / 2) / Math.log(3), n = { 2: 'abged', 4: 'fgbc', 6: 'afgecd' }[p];
+      if (n) for (const k of n) { const q = SEG[k]; on(slab(q[0], 0.0003, q[1], q[2], y, z0 + q[3]), a); } else on(slab(0.0007, 0.0003, 0.0036, 0, y, z0), a);
+    }
+    put('T:bronze', at(K.ext([[-0.0056, 0], [0.0056, 0], [0.0036, 0.0125], [0.0031, 0.0152], [-0.0031, 0.0152], [-0.0036, 0.0125]], 0.0096, 0.0013, null, 2), 0, cy + 0.0252, 0.0977)); for (let i = 0; i < 4; i++) put('T:rub', bx(0.0082 - i * 0.0008, 0.0011, 0.0104, 0, cy + 0.0292 + i * 0.0025, 0.0977, 0.0004)); put('T:white', slab(0.0011, 0.0036, 0.0003, 0, cy + 0.0372, 0.1026));
+    // the block of the turrets: two low caps, on the left a dial for the light in the reticle with its battery behind a cap
+    const cap = (a, h, w) => { const p = (q) => (a ? across(q, a, 0, cy, tz, 28) : upright(q, 0, cy, tz, 28)), b = r * 1.05; put('slate', p([[w * 1.1, b - 0.002], [w * 1.1, b + 0.003], [w * 1.02, b + 0.004], [0, b + 0.004]])); put('alu2', p([[w, b + 0.0042], [w, b + 0.004 + h], [w * 0.9, b + 0.0052 + h], [w * 0.34, b + 0.0052 + h], [w * 0.32, b + 0.0042 + h], [0, b + 0.0042 + h]])); return b; };
+    put('slate', bx(r * 2.14, r * 2.14, 0.036, 0, cy, tz, r * 0.4)); { const b = cap(0, 0.0085, r * 0.62); put('rub', knurl(26, r * 0.625, 0.0005, 0.0048, 0, cy + b + 0.0088, tz, 'y')); cap(1, 0.0085, r * 0.62); put('rub', knurl(26, r * 0.625, 0.0005, 0.0048, b + 0.0088, cy, tz, 'x')); }
+    { const w = r * 0.8, b = r * 1.05, L = (q, m, n) => put(m, across(q, -1, 0, cy, tz, n || 32)); L([[w * 1.04, b - 0.002], [w * 1.04, b + 0.002], [w * 0.96, b + 0.003]], 'slate'); L([[w * 0.96, b + 0.003], [w, b + 0.0036], [w, b + 0.0128], [w * 0.94, b + 0.0138], [w * 0.62, b + 0.0138]], 'alu2'); put('rub', knurl(30, w * 1.005, 0.0006, 0.0062, -(b + 0.0092), cy, tz, 'x')); L([[w * 0.62, b + 0.0132], [w * 0.62, b + 0.0152], [w * 0.56, b + 0.0158], [w * 0.2, b + 0.0158]], 'brass'); L([[w * 0.2, b + 0.0152], [0, b + 0.0152]], 'inn', 12); put('inn', slab(0.0005, 0.0016, w * 0.9, -(b + 0.0158), cy, tz)); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; put('white', slab(0.0003, 0.0016, 0.0016, -(b + 0.0139), cy + Math.sin(a) * w * 0.79, tz + Math.cos(a) * w * 0.79)); } }
+    // its mount: a foot along the rail, two rings, webs between with windows cut through
+    put('alu', bx(0.0292, 0.0086, 0.128, 0, 0.0043, -0.006, 0.0014)); put('alu2', bx(0.0034, 0.0066, 0.034, -0.0162, 0.0046, 0.004, 0.0013)); put('rub', bx(0.0014, 0.0044, 0.012, -0.0182, 0.0046, 0.013, 0.0005));
+    const at2 = (h, u, v) => h.map((p) => [p[0] + u, p[1] + v]), web = outline([[-0.047, 0.006, 0.001], [0.066, 0.006, 0.001], [0.066, 0.0125, 0.002], [0.0605, 0.0238, 0.002], [0.0425, 0.0238, 0.002], [0.035, 0.0192, 0.004], [-0.019, 0.0192, 0.004], [-0.0265, 0.0238, 0.002], [-0.044, 0.0238, 0.002], [-0.047, 0.013, 0.002]], 3);
+    for (const e of [-1, 1]) put('alu', at(K.ext(web, 0.0046, 0.0009, [at2(rrect(0.0085, 0.0029, 0.0022, 3), -0.0075, 0.0139), at2(rrect(0.0085, 0.0029, 0.0022, 3), 0.0205, 0.0139)], 1).rotateY(HX), e * 0.0106, 0, 0));
+    for (const zz of [0.035, -0.0515]) holdRing(put, r, cy, zz, 'alu', 0.018);
+    return { lens: true, cy, R, zl };
+  }
+  // the ring at e, 0 the nearer power to 1 the farther (weapons.js W.varioTick)
+  O.turnRing = (model, e) => { if (model.varioRing) model.varioRing.rotation.z = RING_A * (1 - 2 * e); };
 
   // ---- the glass of a dot sight: nearly nothing, a touch more at its edge, and the reticle. The glass is sized to the lines of sight at its depth,
   // so the marks are drawn in units of 20% of the screen's height (180 px of 900) on any sight: uK is the window's half height in them.
@@ -321,6 +360,7 @@
     const { g, M } = ctx, S = make(v), y = ctx.y, z = ctx.z, add = (q, m) => { const o = new THREE.Mesh(q, m); o.position.set(0, y, z); g.add(o); return o; };
     M.spin = []; M.pulse = []; M.optic = v;
     for (const p of S.parts) add(p.g, p.m);
+    if (S.turn) { const q = new THREE.Group(); q.position.set(0, y + S.cy, z); g.add(q); for (const p of S.turn) q.add(new THREE.Mesh(p.g, p.m)); M.varioRing = q; O.turnRing(M, 0); }
     M.sightY = y + S.cy;
     if (S.dot) { add(S.glassG, O.glassMat(v, S.hw / S.hh, v !== 'seer' && v !== 'reddot' && v !== 'reflex')); M.dotSight = true; M.winH = S.hh; M.winZ = z + S.zr; M.dotQ = S.q; M.dotT = S.T; return; }
     M.scopeKind = v; M.scopeOptic = true; M.lensZ = z + S.zl; M.lensR = S.R;

@@ -51,7 +51,7 @@
         s[k] = (s[k] === undefined ? 1 : s[k]) * v;
       }
     }
-    if (s.vario) s.zoom = w.farSight ? s.vario : s.zoom; // (可変スコープ: the nearer of its two powers until it is switched, W.varioFlip)
+    if (s.vario) { s.near = s.zoom; if (w.farSight) s.zoom = s.vario; } // (可変スコープ: the nearer of its two powers until it is switched, W.varioFlip)
     if (s.slug && (s.pellets || 1) > 1) { s.dmg *= s.pellets * 0.75; s.pellets = 1; s.spread *= 0.15; s.adsSpread = 0.08; s.range *= 2.5; }
     if (s.auto) s.auto = true;
     if (s.explodeR && s.proj && s.proj.explode) s.proj = Object.assign({}, s.proj, { explode: s.proj.explode + s.explodeR });
@@ -101,18 +101,18 @@
   // No second render of the world: the screen is rendered once (zoomed a little), and the central square of that finished frame is copied
   // into a texture which the scope's rear lens shows magnified further (plus vignette, a touch of colour fringing and the reticle).
   let pip = null;
-  // the lens covers this much of the screen height while aiming (0.92 once: it took most of the view - pokobi, 2026-12-01): each scope
+  // the lens covers this much of the screen height while aiming (0.92 once: it took most of the view): each scope
   // has its own, more the stronger it is (optics.js O.LENS_Q; 0.6 for one that names none). The reticle keeps its size on the screen as it
   // was drawn for 0.92 (q = g * uRK), so its marks keep their meaning in the magnified picture
   const LENS_Q = 0.6, LENS_QMAX = 0.8, lensQ = () => Math.min(LENS_QMAX, (model && model.lensQ) || LENS_Q);
   const VM_T = Math.tan(25 * Math.PI / 180); // (the view model's camera is 50° tall while aiming)
   const PIP_FRAG = `
-    uniform sampler2D tMap; uniform float uLive; uniform float uCrop; uniform float uKind; uniform float uRK; varying vec2 vUv;
+    uniform sampler2D tMap; uniform float uLive; uniform float uCrop; uniform float uKind; uniform float uRK; uniform float uVk; varying vec2 vUv;
     float seg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h); }
     float ln(float d, float w, float aa) { return smoothstep(w + aa, w, d); }
     void main() {
       vec2 p = vUv * 2.0 - 1.0; float r = length(p);
-      // the glass ends here; outside it, a thin lip of the eyepiece's metal (pokobi: thin frames). The magnification does not depend on it (p, not g, reads the picture)
+      // the glass ends here; outside it, a thin lip of the eyepiece's metal. The magnification does not depend on it (p, not g, reads the picture)
       const float RIM = 0.966;
       vec2 g = p / RIM; float rg = r / RIM;
       vec2 q = g * uRK; float rq = rg * uRK; // (the reticle's own units: its size on the screen as with the lens at 0.92)
@@ -140,6 +140,14 @@
           for (int i = 0; i < 4; i++) { float yy = -0.1 - float(i) * 0.09, w2 = 0.03 + float(i) * 0.012; blk = max(blk, ln(seg(vec2(v, q.y), vec2(0.0, yy), vec2(w2, yy)), 0.0014, aa)); }
           blk = max(blk, ln(h, 0.004, aa) * step(R0 * 0.76, v));
           li = ln(rq, 0.0062, aa); lit = vec3(0.3, 1.0, 0.4);
+        } else if (k == 4) { // 2x to 6x (uVk 0..1): the marks grow with the power - near, a small bright ring and its dot; far, the ring stands wide round a fine cross with its marks and a ladder for the drop
+          float e = exp(1.0986 * uVk), f = smoothstep(0.35, 1.0, uVk), Rr = 0.1 * e, gp = min(h, v) / e;
+          li = max(ln(abs(rq - Rr), mix(0.0044, 0.0024, uVk), aa) * smoothstep(0.009, 0.014, gp) * 0.95, ln(rq, 0.0062, aa)); lit = vec3(1.0, 0.16, 0.05);
+          float mk = abs(mod(v + 0.0375, 0.075) - 0.0375), in1 = step(v, Rr * 0.88);
+          blk = max(ln(h, 0.0015, aa) * step(0.045, v), ln(mk, 0.0014, aa) * step(h, 0.011) * step(0.06, v)) * in1;
+          blk = max(blk, ln(v, 0.0015, aa) * step(0.045, -q.y) * step(-q.y, 0.47));
+          for (int i = 0; i < 5; i++) { float yy = -0.11 - float(i) * 0.085, w2 = 0.028 + float(i) * 0.011; blk = max(blk, ln(seg(vec2(v, q.y), vec2(0.0, yy), vec2(w2, yy)), 0.0015, aa)); }
+          blk = max(blk * f, max(ln(h, 0.0046, aa) * step(R0 * 0.76, v), ln(v, 0.0046, aa) * step(R0 * 0.76, -q.y)));
         } else { // 4x: a fine cross, a mark every tenth, thickening to posts near the rim on three sides; its heart lit red
           float mv = abs(mod(v + 0.05, 0.1) - 0.05), mh = abs(mod(h + 0.05, 0.1) - 0.05), up = step(q.y, 0.42);
           blk = max(ln(h, 0.0014, aa) * step(0.03, v), ln(v, 0.0014, aa) * step(0.03, h) * up);
@@ -167,13 +175,13 @@
   W.pipMaterial = function () {
     if (!pip) {
       pip = { tex: null, size: 0, on: false, crop: 0.2, v2: new THREE.Vector2(), v2b: new THREE.Vector2(),
-        mat: new THREE.ShaderMaterial({ uniforms: { tMap: { value: new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1) }, uLive: { value: 0 }, uCrop: { value: 0.2 }, uKind: { value: 3 }, uRK: { value: LENS_Q / 0.92 } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: PIP_FRAG, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }) };
+        mat: new THREE.ShaderMaterial({ uniforms: { tMap: { value: new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1) }, uLive: { value: 0 }, uCrop: { value: 0.2 }, uKind: { value: 3 }, uRK: { value: LENS_Q / 0.92 }, uVk: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: PIP_FRAG, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }) };
       pip.mat.uniforms.tMap.value.needsUpdate = true;
     }
     return pip.mat;
   };
   // how much the whole screen zooms while aiming: all of the sight's power, with a scope as with any other sight - the lens is a window
-  // onto the same picture (it magnified further than the world round it once, and the two did not fit together: pokobi, 2026-12-11)
+  // onto the same picture (it magnified further than the world round it once, and the two did not fit together)
   W.camZoom = function () { return W.adsZoom(); };
   // the middle of the frame kept for the lens: as many pixels as the largest lens covers, so that it shows them one to one (post.js too)
   W.pipSize = (w, h) => Math.max(64, Math.min(w | 0, h | 0, Math.ceil(LENS_QMAX * h) + 2));
@@ -1251,13 +1259,23 @@
   // 可変スコープ: from the one power to the other (the gun in hand; its own key, or the sprint's while aiming: W.varioTick; a phone's button)
   W.varioFlip = function () {
     const w = P.weapon, s = w && W.stats(w); if (!s || !s.vario || P.meleeMode || P.dead) return false;
-    w.farSight = !w.farSight; w.ver++; W.varioT = G.game.time; G.sfx.mech('grab');
+    w.farSight = !w.farSight; w.ver++; W.varioT = G.game.time; G.sfx.mech('click', 0, 0.55, true, 1.25); G.sfx.mech('grab', 0, 0.7); G.sfx.mech('click', 0.15, 0.8, true, 0.9);
     return true;
   };
-  W.adsZoom = function () { const s = W.curStats; if (!s) return 1; return 1 + (s.zoom - 1) * W.adsT; };
+  // The power goes over in VARIO_S s, the same share of it each moment; varioK 0..1: the near one..the far one. The sprint's key turns the ring
+  // as well while aiming (nobody runs then) - not on a phone, where that key is the stick pushed right up
+  const VARIO_S = 0.18; let varioK = 0, varioOf = null;
+  W.varioTick = function (w, s, dt) {
+    if (!s.vario) { varioOf = null; return; }
+    if (I.hit('zoom') || (W._wantAds && W.adsT > 0.3 && I.hit('sprint') && !document.documentElement.classList.contains('m'))) W.varioFlip();
+    if (varioOf !== w) { varioOf = w; varioK = w.farSight ? 1 : 0; } else varioK = U.clamp(varioK + (w.farSight ? dt : -dt) / VARIO_S, 0, 1);
+    const e = easeInOut(varioK); if (model && model.varioRing) G.Optics.turnRing(model, e); W.pipMaterial().uniforms.uVk.value = e;
+  };
+  const powerOf = (s) => (s.vario && s.near ? s.near * Math.pow(s.vario / s.near, easeInOut(varioK)) : s.zoom);
+  W.adsZoom = function () { const s = W.curStats; if (!s) return 1; return 1 + (powerOf(s) - 1) * W.adsT; };
   // how much of the gun's visible kick and the view's shake is left while looking through a scope (a lens or the 8x): 1/power at full
   // aim (2x a half, 8x an eighth), eased in with the aim. Irons, dot sights and the hip: 1. The view's climb is not touched (W.recoilShot)
-  W.scopeHold = function () { const s = W.curStats; if (!s || !model || !model.scopeOptic || !(s.zoom > 1)) return 1; return 1 - easeInOut(W.adsT) * (1 - 1 / s.zoom); };
+  W.scopeHold = function () { const s = W.curStats; if (!s || !model || !model.scopeOptic || !(s.zoom > 1)) return 1; return 1 - easeInOut(W.adsT) * (1 - 1 / powerOf(s)); };
   // how much of what the body's own moves do to the gun and the view (a jump, a landing, a slide, a sidestep) is left while aiming:
   // k of it taken away with irons and dot sights, kl of it (all, if not given) with a scope
   W.aimStill = function (k, kl) { return 1 - easeInOut(W.adsT) * (model && model.scopeOptic ? (kl === undefined ? 1 : kl) : k); };
@@ -1497,6 +1515,11 @@
     const t = G.game.time, fired = t - (w.rcT ?? -99), on = fired >= 0 && fired < Math.max(0.15, 90 / s.rpm);
     if (Math.abs(t - (w.warmT ?? -99)) > 0.5) w.warm = 0; // (it was put away)
     w.warmT = t; w.warm = U.clamp((w.warm || 0) + (on ? dt / WARM_UP : -dt / WARM_DOWN), 0, 1);
+    // (the water in the jacket: a thread of steam while it is hot, a breath of it let out as the firing stops)
+    const let0 = w.warmOn && !on; w.warmOn = on; if (w.warm < 0.5) return;
+    w.steamT = (w.steamT || 0) - dt; if (!let0 && w.steamT > 0) return; w.steamT = 0.22;
+    const m = W.muzzleWorld(), f = G.camera.getWorldDirection(new THREE.Vector3()); m.addScaledVector(f, -0.12);
+    for (let i = 0; i < (let0 ? 7 : 1); i++) G.fx.norm.spawn(m.x + U.rand(-0.03, 0.03), m.y + 0.02, m.z + U.rand(-0.03, 0.03), U.rand(-0.12, 0.12), U.rand(0.25, 0.6), U.rand(-0.12, 0.12), U.rand(0.4, 0.8), 0.025, U.rand(0.1, 0.18), 0.62, 0.64, 0.66, let0 ? 0.3 : 0.2, -0.2, 1.4); if (let0) G.sfx.hiss(null, 0.35 + 0.5 * w.warm);
   };
   // 破砕弾, 削岩弾: how many steps one shot of a gun counts for - one of a slow gun as many as a fast one fires in that time, up to 5
   W.slowStep = (s) => U.clamp(630 / s.rpm, 1, 5);
@@ -1567,7 +1590,7 @@
     P.adsActive = W.adsT > 0.6;
     // bloom recovery
     w.bloom = Math.max(0, w.bloom - dt * 3.5);
-    W.warmTick(w, s, dt);
+    W.warmTick(w, s, dt); W.varioTick(w, s, dt);
     // reload
     if (I.hit('reload') && !w.reloading && w.mag < s.mag && !s.flame || I.hit('reload') && s.flame && !w.reloading && w.mag < s.mag) W.startReload(w, s);
     if (w.reloading) {
@@ -1830,8 +1853,9 @@
     const silent = model && model.suppressed || w.def.trait === 'silent' || !!s.hush;
     // (a pump, a bolt: worked by hand after it, in the time there is - gunwork.js; heard then too)
     const byHand = G.GunWork ? G.GunWork.of(w.def) : null, work = byHand ? G.GunWork.shot(w, model, W.cool > 0.05 ? W.cool : 60 / s.rpm) : null;
-    const bang = () => { if (s.proj && s.sound !== 'nail') G.sfx.launcher(s.sound); else if (s.sound === 'tesla') { G.sfx.zap(null); G.sfx.gun('nail', { vol: 0.5, suppressed: silent }); } else if (s.sound === 'rail') { if (silent) G.sfx.gun('rail', { suppressed: true, id: w.def.id, trait: w.def.trait, rar: (w.def.base || w.def).rarity }); else G.sfx.launcher('rail'); } else G.sfx.gun(s.sound, { suppressed: silent, auto: s.auto || s.autoShot, id: w.def.id, trait: w.def.trait, rar: (w.def.base || w.def).rarity, work }); }, low = W.lowK(w, s);
+    const bang = () => { if (s.proj && s.sound !== 'nail') G.sfx.launcher(s.sound); else if (s.sound === 'tesla') { G.sfx.zap(null); G.sfx.gun('nail', { vol: 0.5, suppressed: silent }); } else if (s.sound === 'rail') { if (silent) G.sfx.gun('rail', { suppressed: true, id: w.def.id, trait: w.def.trait, rar: (w.def.base || w.def).rarity }); else G.sfx.launcher('rail'); } else G.sfx.gun(s.sound, { suppressed: silent, auto: s.auto || s.autoShot, id: w.def.id, trait: w.def.trait, rar: (w.def.base || w.def).rarity, work }); }, low = s.hot ? 0 : W.lowK(w, s);
     if (low && G.sfx.thin) G.sfx.thin(low, bang); else bang();
+    if (s.hot && !silent) G.sfx.hotRound();
     // the foes round about hear it (enemies.js E.heardShot): how far goes by the kind of gun, a quarter of it suppressed
     if (G.enemies.heardShot) G.enemies.heardShot(muzzle, w.def.arch, s.mute ? 2 : silent);
     const hider = model && model.flashHider ? 0.4 : 1; // (フラッシュハイダー: a smaller muzzle flash)

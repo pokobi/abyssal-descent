@@ -52,9 +52,9 @@
   // (the four ways of the stick are one control: texts that list all four, "WASD", say "スティック" once - back / left / right name nothing)
   const TOUCH_NAME = { forward: 'スティック', back: '', left: '', right: '', jump: 'ジャンプボタン', sprint: 'スティック全押し', crouch: 'しゃがみ', reload: 'リロード',
     interact: '対象をタップ', grapple: 'グラップル', grenade: '投擲', cycleGrenade: '投擲を上へはじく', skill1: 'ULT', skill2: 'スキル1', skill3: 'スキル2', skill4: 'スキル3', skill5: 'スキル4', flask: '薬瓶', item1: '消耗品',
-    w1: '武器1', w2: '武器2', w3: '近接', status: 'バッグ', inventory: 'バッグ', ping: 'ピン' };
-  // (looking the weapon over is the keyboard's only: gunlook.js)
-  I.BIND_LIST = I.BIND_LIST.filter(([a]) => a !== 'inspect');
+    w1: '武器1', w2: '武器2', w3: '近接', status: 'バッグ', inventory: 'バッグ', ping: 'ピン', zoom: '倍率' };
+  // (looking the weapon over is the keyboard's only: gunlook.js; a scope's power has its own button)
+  I.BIND_LIST = I.BIND_LIST.filter(([a]) => a !== 'inspect' && a !== 'zoom');
   const keyName0 = I.keyName;
   // (down, no target can be tapped: the line that offers a soul lantern names no control - its own button says it, below)
   I.keyName = (a) => (a === 'interact' && G.player && G.player.dead ? '' : a in TOUCH_NAME ? TOUCH_NAME[a] : keyName0(a));
@@ -160,6 +160,8 @@
     { id: 'fire', ic: 'fire', t: '射撃', s: 80, side: 'r', x: 108, by: 98, cls: 'fire', w: 1.8, d: fireDown, u: fingerUp, look: true, in: `<svg class="md" viewBox="0 0 80 80" fill="none"><circle class="pr" cx="40" cy="40" r="39.2" pathLength="100" transform="rotate(-90 40 40)"/></svg>${ICON.reload.replace('<svg ', '<svg class="rl" ')}<i class="pc"></i><b class="n"></b><small></small>` },
     { id: 'fireL', ic: 'fire', t: '左の射撃', s: 56, side: 'l', x: 64, by: 200, cls: 'fire', d: fireDown, u: fingerUp, look: true, only: () => opts().mFireL !== false },
     { id: 'ads', ic: 'ads', t: '構え', s: 46, side: 'r', x: 192, by: 58, d: adsDown, u: adsUp },
+    // (only with a scope of two powers on the gun in hand: 可変スコープ)
+    { id: 'zoom', t: '倍率', s: 38, side: 'r', x: 138, by: 28, sh: () => { const P = G.player, W = G.weapons; return !!(P && !P.meleeMode && P.weapon && W.curStats && W.curStats.vario && !grenOn() && !castOn()); }, d: () => G.weapons.varioFlip(), in: '<span class="t"></span>' },
     { id: 'tech', t: 'スキル', s: 68, side: 'r', x: 194, by: 144, cls: 'art', flick: true, bare: true },
     { id: 'jump', ic: 'jump', t: 'ジャンプ', s: 50, side: 'r', x: 40, by: 160, cls: 'mv', d: () => kd(bind('jump')), u: () => ku(bind('jump')) },
     { id: 'crouch', ic: 'crouch', t: 'しゃがみ', s: 48, side: 'r', x: 38, by: 48, cls: 'mv', d: () => kd(bind('crouch')), u: () => ku(bind('crouch')), in: '<span class="t"></span>' },
@@ -671,7 +673,7 @@
   };
   // a control as it is on the screen, by its action's name - its element, or null while it is not there (the lessons point at it: guide.js, guidecard.js)
   G.mEl = function (a) {
-    const id = { fire: 'fire', ads: 'ads', jump: 'jump', crouch: 'crouch', pile: 'crouch', grapple: 'hook', grenade: 'nade', cycleGrenade: 'nade', reload: 'reload', interact: 'use', status: 'bag', inventory: 'bag', ping: 'ping', off: 'off', end: 'end', w1: 'gun', w2: 'gun', w3: 'gun', gun: 'gun' }[a] || (/^skill\d$/.test(a) ? 'tech' : null);
+    const id = { fire: 'fire', ads: 'ads', zoom: 'zoom', jump: 'jump', crouch: 'crouch', pile: 'crouch', grapple: 'hook', grenade: 'nade', cycleGrenade: 'nade', reload: 'reload', interact: 'use', status: 'bag', inventory: 'bag', ping: 'ping', off: 'off', end: 'end', w1: 'gun', w2: 'gun', w3: 'gun', gun: 'gun' }[a] || (/^skill\d$/.test(a) ? 'tech' : null);
     const el = a === 'flask' ? G.ui.flEl : a === 'item1' ? G.ui.itEls && G.ui.itEls[0] : a === 'hp' ? $('hp-wrap') : a === 'stick' ? stickEl : a === 'objective' ? $('objective') : id === 'gun' ? gunEl : id ? btnOf(id).el : null;
     return el && el.getClientRects().length ? el : null;
   };

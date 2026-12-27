@@ -131,7 +131,7 @@
         + (hot ? kv('過熱まで', W.heatText().fill) + kv('過熱で停止', W.heatText().lock) : kv('装弾', R0(s.mag), N.diff(s.mag, ch.mag, R0)) + kv('リロード', f1(s.reload) + '<small>秒</small>', N.diff(s.reload, ch.reload, f1, true)))
         + (tr ? say(`<b>${esc(tr.name)}</b>${esc(tr.desc)}`) : '') + (d.desc ? say(esc(d.desc), 'dim') : '') };
     }
-    if (G.ATT_SLOTS[d.slot]) return { kind: esc(G.ATT_SLOTS[d.slot].name), desc: String(d.desc || '').split('。').map((t) => t.trim()).filter(Boolean).map((t) => say(words(t))).join('') };
+    if (G.ATT_SLOTS[d.slot]) return { kind: esc(G.ATT_SLOTS[d.slot].name), desc: N.onlyLine(d) + String(d.desc || '').split('。').map((t) => t.trim()).filter(Boolean).map((t) => say(words(t))).join('') };
     return { kind: '', desc: words(d.desc || '') };
   }
   // a thing as the bag shows it: a weapon's own picture, the coloured drawing of all else (what is no thing: its sign in metal)

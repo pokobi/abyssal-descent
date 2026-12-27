@@ -162,7 +162,7 @@
     else if (t === 'stage') art = placeArt(o);
     else { how = sign(t) ? 'l' : ''; art = o.mat ? armArt(o) : N.icon(iconOf(t, o), how); }
     const own = t === 'buff' && o.skill && G.SKILL_BY_ID[o.skill], el = !secret && met ? G.Elem.BY[G.Elem.tagOf(o)] : null;
-    return `<button class="nx-it ${L}${on ? ' on' : ''}${met ? '' : ' unmet'}${secret ? ' secret' : ''}" data-i="${i}" data-id="${esc(o.id)}" tabindex="-1"><span class="nu-cell ${N.r(secret ? 'common' : r)}${on ? ' on' : ''}">${N.LAMP}<i class="nu-cell-i">${art}</i>${el ? `<span class="nu-cell-t"><i class="nu-ei">${N.icon(el.icon)}</i></span>` : ''}</span><span class="nx-nm">${secret ? '？？？' : fold(nameOf(t, o))}${own ? `<small>${fold(own.name)}</small>` : ''}</span></button>`;
+    return `<button class="nx-it ${L}${on ? ' on' : ''}${met ? '' : ' unmet'}${secret ? ' secret' : ''}" data-i="${i}" data-id="${esc(o.id)}" tabindex="-1"><span class="nu-cell ${N.r(secret ? 'common' : r)}${on ? ' on' : ''}">${N.LAMP}<i class="nu-cell-i">${art}</i>${!secret && t === 'attachment' ? N.only(o, true) : ''}${el ? `<span class="nu-cell-t"><i class="nu-ei">${N.icon(el.icon)}</i></span>` : ''}</span><span class="nx-nm">${secret ? '？？？' : fold(nameOf(t, o))}${own ? `<small>${fold(own.name)}</small>` : ''}</span></button>`;
   }
   // (a field: a picture of the place itself, asked for as its page is looked at. Its colours stand there until it is in, its sign where there is none)
   const placeArt = (o) => `<span class="nx-place" style="--p1:${tint(o.key)[0]};--p2:${tint(o.key)[1]}">${N.icon(o.icon)}<img src="icons/field/${esc(o.key)}.webp?v=1" alt="" decoding="async" draggable="false" onerror="this.parentNode.classList.add('nopic')"></span>`;
@@ -241,7 +241,7 @@
         + `<div class="nx-hd">守護者</div><div class="nx-foes">${pool.map((b) => `<span class="nx-who">${go('boss', b, small('boss', b))}<b>${P0.secret('boss', b) ? '？？？' : esc(b.name)}</b></span>`).join('')}</div>`
         + `<div class="nx-hd">よく現れる敵</div><div class="nx-foes">${foes.map((e) => go('enemy', e, small('enemy', e))).join('')}</div>`;
     },
-    attachment: (o) => ln('スロット', G.ATT_SLOTS[o.slot].name) + ln('値段', N.money(o.price)),
+    attachment: (o) => N.onlyLine(o, true) + ln('スロット', G.ATT_SLOTS[o.slot].name) + ln('値段', N.money(o.price)),
     armor(o) {
       const S = G.ARMOR_SLOT_BY_ID[o.slot], M = G.ARMOR_MAT_BY_ID[o.mat], n = G.ENCH_SLOTS[o.rarity] || 0;
       return `<div class="nx-sts">${st('防御力', o.def / 42, o.def)}${st('重さ', o.weight / 2.1, o.weight || 'なし')}</div>` + ln('部位', S.name) + ln('素材', M.name) + ln('総耐久', G.armorMaxDur(o)) + ln('エンチャント枠', n || 'なし') + ln('値段', N.money(o.price))

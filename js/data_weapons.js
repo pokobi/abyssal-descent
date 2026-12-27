@@ -19,7 +19,7 @@
     lmg: { cat: 'ライトマシンガン', icon: '🔫', dmg: 15.8, rpm: 680, mag: 100, reload: 4.0, auto: true, spread: 4.2, adsSpread: 0.6, recoil: 1.2, zoom: 1.45, range: 75, headMul: 1.8, adsTime: 0.32, moveMul: MOVE.big, sound: 'lmg', reloadSeq: 'box', price: 700 },
     minigun: { cat: 'ガトリング', icon: '🌀', dmg: 7.6, rpm: 1500, mag: 250, reload: 5.0, auto: true, spinup: 0.7, spread: 3.6, adsSpread: 2.4, recoil: 0.35, zoom: 1.1, range: 50, headMul: 1.5, adsTime: 0.4, moveMul: MOVE.huge, sound: 'minigun', reloadSeq: 'box', price: 1200 },
     crossbow: { cat: 'クロスボウ', icon: '🏹', dmg: 108.7, rpm: 80, mag: 5, reload: 2.2, auto: false, spread: 4.5, adsSpread: 0.0, recoil: 1.8, zoom: 1.6, range: 150, headMul: 2.5, adsTime: 0.2, moveMul: MOVE.long, proj: { kind: 'bolt', speed: 95, grav: 5 }, pierce: 2, sound: 'crossbow', reloadSeq: 'bolt', price: 600 },
-    // (one: a single round, whatever adds to a magazine, and no attachments - pokobi 2026-12-27. rpm: how often it fires while no round is
+    // (one: a single round, whatever adds to a magazine, and no attachments. rpm: how often it fires while no round is
     // spent, 全弾発射; loaded again it fires at once: weapons.js)
     rocket: { cat: 'ロケットランチャー', icon: '🚀', one: true, dmg: 301.5, rpm: 24, mag: 1, reload: 2.8, auto: false, spread: 1, adsSpread: 0.2, recoil: 5, zoom: 1.6, range: 200, headMul: 1.0, adsTime: 0.35, moveMul: MOVE.big, proj: { kind: 'rocket', speed: 46, grav: 0, explode: 6 }, sound: 'rocket', reloadSeq: 'tube', price: 1400 },
     gl: { cat: 'グレネードランチャー', icon: '💣', dmg: 95.8, rpm: 110, mag: 6, reload: 2.8, auto: false, spread: 1, adsSpread: 0.3, recoil: 3, zoom: 1.3, range: 80, headMul: 1.0, adsTime: 0.25, moveMul: MOVE.heavyLong, proj: { kind: 'grenade', speed: 32, grav: 18, explode: 4, fuse: 1.6, bounce: true }, sound: 'gl', reloadSeq: 'cyl', price: 1100 },
@@ -316,6 +316,14 @@
     ['c_earth', 'core', '地の属性コア', '🪨', 'epic', 520, { el: 'earth', 'elDmg+': 0.15 }, null, '銃・近接武器の攻撃が地属性になる。地属性ダメージ+15%。地は敵に付いた属性で結晶を作る。', NOEL],
     ['b_blast', 'barrel', '高圧発射筒', '🎇', 'legendary', 650, { 'explodeR+': 2, dmg: 1.25 }, null, '爆発半径+2m・ダメージ+25%。', (w) => !!(w.proj && w.proj.explode), 'グレネードランチャー'],
     // レジェンダリー: each slot gets one (2026-11)
+    // one sight of two powers (weapons.js W.varioFlip; magnify: the nearer, vario+: the farther)
+    ['o_vario', 'optic', '可変スコープ', '🔭', 'epic', 520, { magnify: 2, 'vario+': 6, headMul: 1.25, adsTime: 1.15 }, 'vario', '2倍と6倍を切り替えられる。ヘッドショット倍率+25%・ADS速度-15%。ハンドガン・SMG・ショットガン・矢や擲弾などを撃ち出す武器には装着不可。', SCOPE_LONG],
+    ['m_duck', 'muzzle', 'ダックビルチョーク', '💨', 'uncommon', 300, { 'duck+': 1 }, 'duck', '散弾の広がりが横2倍・縦半分になる。スラッグ弾を装着している間は効果なし。', SHOTGUN, 'ショットガン'],
+    ['b_water', 'barrel', '水冷ジャケット', '💧', 'rare', 380, { 'warm+': 0.3 }, null, '撃ち続けると3秒かけて連射速度が上がる（最大+30%）。', KIND('lmg', 'minigun'), 'LMG・ガトリング'],
+    ['g_hot', 'mag', '強装マガジン', '💥', 'epic', 520, { 'lastK+': 1 }, 'hot', '残り4分の1の弾のダメージが2倍。装弾数3以下の武器には装着不可。', (w) => GUNLIKE(w) && (w.mag || 0) >= 4],
+    ['g_loader', 'mag', 'スピードローダー', '⏩', 'rare', 380, { 'emptyLoad+': 0.45 }, 'loader', '撃ち切ってからのリロード時間-45%。', KIND('revolver'), 'リボルバー'],
+    ['k_buffer', 'stock', '油圧バッファー', '🔩', 'epic', 520, { recV: 0.85, 'recSettle+': 0.1 }, 'buffer', '縦の反動-15%。撃ち続けるほど反動が弱くなる（1発につき-10%・最大-65%）。', AUTO, '連射する武器'],
+    ['a_prox', 'ammo', '近接信管', '📡', 'rare', 380, { 'prox+': 2 }, null, '擲弾が敵の2m以内を通ると爆発する。', KIND('gl'), 'グレネードランチャー'],
     ['o_seer', 'optic', '千里眼', '👁️', 'legendary', 680, { 'adsCrit+': 0.3, 'xray+': 1 }, 'seer', 'ADS中、壁越しに敵の姿が光って見える。ADS中、会心率+30%。', GUNLIKE],
     ['m_hush', 'muzzle', '暗殺者の消音器', '🤐', 'legendary', 650, { recV: 0.85, recH: 0.85, bloomRec: 0.85, 'hush+': 0.5, 'mute+': 1 }, 'supp2', '敵に銃声がまったく聞こえない。敵を倒すと2秒間透明になる（6秒に1回）。透明の間と敵に見られていない間、ダメージ+50%。縦の反動-15%・横の振れ-15%。', NOT_PROJ],
     ['b_star', 'barrel', '隕鉄の銃身', '🌠', 'legendary', 680, { dmg: 1.25, 'noFall+': 1 }, null, 'ダメージ+25%。距離によるダメージの減衰がなくなる。', NOT_PROJ],

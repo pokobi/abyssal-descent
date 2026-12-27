@@ -147,6 +147,16 @@
 .nu .nu-cell.s96 { width: calc(96*var(--u)); height: calc(96*var(--u)); }
 .nu .nu-cell.empty { background: var(--well); border: 1px solid var(--cell); }
 .nu .nu-cell-i { position: absolute; inset: 15% 15% 13%; pointer-events: none; }
+/* ---- a part for a few guns only: their shapes on a plate at the foot of its square (.nu-only), and beside the words in its card (.nu-lim). Grey (.no): none carried takes it ---- */
+.nu-only { position: absolute; left: 0; right: 0; bottom: 0; height: max(14px, 29%); display: flex; align-items: center; justify-content: center; gap: 4%; padding: 0 3%; background: rgba(10,8,6,.84); box-shadow: inset 0 1px 0 rgba(240,204,130,.5); color: #F2CD84; pointer-events: none; overflow: hidden; }
+.nu-only > svg { display: block; flex: 0 1 auto; min-width: 0; height: 78%; }
+.nu-only.no { color: #9A9184; box-shadow: inset 0 1px 0 rgba(154,145,132,.38); }
+.nu .nu-cell:has(> .nu-only) > .nu-cell-i { top: 9%; bottom: 30%; }
+.nu-lim { display: flex; align-items: center; gap: calc(12*var(--u)); margin: 0 0 calc(10*var(--u)); padding: calc(5*var(--u)) calc(12*var(--u)); background: rgba(10,8,6,.6); box-shadow: inset max(2px, calc(3*var(--u))) 0 0 #D8AE5E; color: #F2CD84; }
+.nu-lim > span { flex: none; display: flex; flex-wrap: wrap; gap: calc(3*var(--u)) calc(8*var(--u)); max-width: 46%; }
+.nu-lim > span > svg { display: block; height: max(14px, calc(21*var(--u))); }
+.nu-lim > b { min-width: 0; font: 700 var(--f16)/1.4 var(--nu); word-break: keep-all; }
+.nu-lim.no { color: #A89F92; box-shadow: inset max(2px, calc(3*var(--u))) 0 0 #7C7468; }
 .nu .nu-cell-i svg { filter: drop-shadow(0 2px 2px rgba(0,0,0,.55)); }
 .nu .nu-cell-n { position: absolute; right: calc(4*var(--u)); bottom: calc(2*var(--u)); font: 700 var(--fn)/1 var(--nu); color: #fff; text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 6px rgba(0,0,0,.8); white-space: nowrap; pointer-events: none; }
 .nu .nu-cell-t { position: absolute; left: calc(6*var(--u)); top: calc(6*var(--u)); display: flex; gap: calc(4*var(--u)); pointer-events: none; }

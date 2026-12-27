@@ -173,7 +173,7 @@
     const el = E && !(BC.less && it.type === 'att'); // (short of room: a core's own words name its element already)
     return title(d.name, kind(d.rarity, o.kind + n, o), o, o.kind + n) + (o.low ? '' : band(d.rarity, big(d.icon)))
       + (val0 && !o.low ? main(o, U.fmt(IV.value(it)), '売値', `<i class="ib-coin">${coin()}</i>`, '') : '')
-      + flow(o, (d.desc ? `<div class="ib-desc">${esc(U.hpText(d.desc))}</div>` : '') + (el ? line(BC.icon(E.icon), `${E.name}属性`) : '') + (it.type === 'att' && o.arms ? fits(d, o.arms) : '') + (val0 && !o.low ? '' : price(it)), y, L(o).btn - 10 - y) + btns(o);
+      + flow(o, (it.type === 'att' ? G.NUI.onlyLine(d) : '') + (d.desc ? `<div class="ib-desc">${esc(U.hpText(d.desc))}</div>` : '') + (el ? line(BC.icon(E.icon), `${E.name}属性`) : '') + (it.type === 'att' && o.arms ? fits(d, o.arms) : '') + (val0 && !o.low ? '' : price(it)), y, L(o).btn - 10 - y) + btns(o);
   };
   BC.kit = function (o) {
     const K = G.Medkit, n = K.count(), y = o.low ? 40 : 328;

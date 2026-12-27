@@ -30,7 +30,7 @@ html.m-play #m-ui, html.m-play #m-btns { display: block; }
 .mb .mi svg { width: 46%; height: 46%; filter: drop-shadow(0 0 1.5px rgba(0,0,0,.45)); }
 .mb .mi svg .f { fill: currentColor; stroke: none; }
 #m-btns .pc { display: block; background: center / contain no-repeat; font-style: normal; font-size: 24px; line-height: 1; text-align: center; }
-.mb .t, .mb .mid > b { position: absolute; font: 600 17px/1 var(--num); color: #fff; }
+.mb .t, .mb .mid > b { position: absolute; font: 600 17px/1 var(--num); color: #fff; } .mb[data-id="zoom"] .t { font-size: 14px; }
 .mb.press > .mx { background: rgba(236,214,164,.3); }
 .mb.lit > .mx { color: #2a1f0c; background: rgba(240,220,172,.82); text-shadow: none; }
 .mb.lit .mi svg { filter: none; }

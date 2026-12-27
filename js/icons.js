@@ -745,6 +745,7 @@
     o_8x: [...P.scope(452, 40), L(O(300, 238, 20), C.dark)],
     o_marksman: [...P.scope(400, 30), L(R(340, 178, 32, 30, 8), C.dark)],
     o_hunter: [...P.scope(380, 26, '#8a7aa8'), badge('eyeball', C.purple)],
+    o_vario: [...P.scope(408, 6, '#5d6b78'), L(R(130, 198, 46, 84, 10), C.brass), L(R(143, 204, 6, 72), C.black, { o: 0.5 }), L(R(157, 204, 6, 72), C.black, { o: 0.5 }), L(PG(140, 200, 166, 200, 172, 136, 134, 136), C.brass), L(R(330, 208, 14, 64, 4), C.brass)],
     // muzzles
     m_supp: [stub, L(R(150, 194, 330, 124, 44), C.dark), L(R(214, 194, 14, 124), C.black), L(R(410, 194, 14, 124), C.black)],
     m_supp2: [stub, L(R(150, 194, 330, 124, 44), '#5a4a7a'), L(R(200, 246, 240, 20, 10), C.purple, { o: 0.9 }), badge('sparkles', C.purple)],
@@ -752,6 +753,7 @@
     m_brake: [stub, EV(R(156, 186, 270, 140, 22) + R(196, 208, 200, 26, 12) + R(196, 278, 200, 26, 12), C.metal), L(R(420, 220, 40, 72, 10), C.dark)],
     m_flash: [stub, L(R(150, 208, 96, 96, 14), C.metal), L(R(240, 208, 200, 20, 8), C.dark), L(R(240, 244, 210, 22, 8), C.dark), L(R(240, 282, 200, 22, 8), C.dark)],
     m_choke: [stub, L(R(150, 220, 230, 72, 20), C.metal), L(PG(372, 220, 470, 186, 470, 326, 372, 292), C.dark)],
+    m_duck: [L(R(24, 234, 120, 44, 10), C.black), L(R(128, 214, 62, 84, 12), C.dark), L(PG(186, 222, 300, 196, 452, 116, 452, 396, 300, 316, 186, 290), C.metal), L(PG(214, 250, 436, 250, 436, 262, 214, 262), C.dark), L(PG(214, 238, 432, 160, 436, 172, 216, 246), C.dark), L(PG(214, 274, 432, 352, 436, 340, 216, 266), C.dark), L(R(440, 104, 34, 304, 10), C.copper)],
     m_amp: [stub, L(PG(150, 222, 290, 222, 466, 150, 466, 362, 290, 290, 150, 290), C.copper), L(R(288, 206, 22, 100, 8), C.dark)],
     m_nozzle: [stub, L(R(150, 214, 150, 84, 18), C.dark), L(PG(296, 226, 420, 190, 420, 322, 296, 286), C.copper), badge('flame', C.orange)],
     // barrels
@@ -763,10 +765,13 @@
     b_rifled: [...P.barrel(214, 84, 40, 474), ...[0, 1, 2, 3, 4].map((i) => L(PG(130 + i * 66, 300, 160 + i * 66, 300, 190 + i * 66, 212, 160 + i * 66, 212), C.black, { o: 0.75 }))],
     b_master: [...P.barrel(214, 84, 40, 474, C.gold), L(R(150, 244, 260, 24, 12), '#b8862a'), badge('fleur-de-lys', C.gold)],
     b_ceramic: [...P.barrel(214, 84, 40, 474, '#e8e4dc'), L(R(160, 214, 16, 84), C.dark), L(R(300, 214, 16, 84), C.dark)],
+    b_water: [...P.barrel(238, 36, 20, 494), L(R(96, 180, 324, 152, 30), C.metal), ...[0, 1, 2, 3].map((i) => L(R(126, 200 + i * 31, 264, 12, 6), C.dark)), L(R(78, 170, 40, 172, 10), C.brass), L(R(398, 170, 40, 172, 10), C.brass), L(R(330, 128, 50, 48, 8), C.brass)],
     b_blast: [L(R(70, 168, 360, 176, 40), C.dark), L(R(400, 150, 70, 212, 20), C.metal), badge('bright-explosion', C.orange)],
     // magazines
     g_ext: [...P.mag(), L(R(236, 120, 14, 250, 6), C.brass, { o: 0.65 })],
     g_drum: [EV(O(256, 300, 160) + O(256, 300, 58), C.dark), L(O(256, 300, 40), C.metal), L(R(212, 58, 92, 120, 12), C.black)],
+    g_hot: [...P.mag('#33343a'), L(PG(219, 290, 320, 278, 334, 398, 231, 418), '#101012'), ...[0, 1, 2].map((i) => L(R(232 + i * 5, 298 + i * 35, 50, 24, 5), C.brass)), ...[0, 1, 2].map((i) => L(PG(282 + i * 5, 298 + i * 35, 302 + i * 5, 303 + i * 35, 310 + i * 5, 310 + i * 35, 302 + i * 5, 317 + i * 35, 282 + i * 5, 322 + i * 35), '#e0402c')), L(R(206, 270, 116, 14, 5), C.metal), L(R(206, 406, 160, 46, 12), '#b8302a')],
+    g_loader: [L(O(256, 256, 186), C.dark), ...[0, 1, 2, 3, 4, 5].flatMap((i) => { const a = i * Math.PI / 3 + Math.PI / 6, x = 256 + Math.cos(a) * 118, y = 256 + Math.sin(a) * 118; return [L(O(x, y, 50), C.brass), L(O(x, y, 32), C.copper)]; }), L(O(256, 256, 52), C.metal), L(R(214, 246, 84, 20, 8), C.black)],
     g_quick: [...P.mag(), badge('power-lightning', '#ffe14a')],
     g_dual: [...P.mag(C.dark, -70), ...P.mag(C.dark, 70).slice(0, 1), L(R(110, 250, 300, 46, 10), '#c08a40')],
     g_bottom: [...P.mag('#5a4a7a'), badge('infinity', C.purple)],
@@ -784,6 +789,7 @@
     k_heavy: P.stock,
     k_tac: [EV(R(220, 220, 266, 66, 24) + R(250, 240, 24, 26, 8) + R(296, 240, 24, 26, 8) + R(342, 240, 24, 26, 8), C.dark), L(PG(36, 150, 240, 182, 240, 322, 36, 362), C.metal), L(R(14, 142, 44, 228, 12), C.rubber)],
     k_skel: [EV(PG(36, 150, 140, 150, 476, 214, 476, 298, 140, 330, 36, 362) + PG(96, 196, 300, 222, 96, 252) + PG(96, 272, 300, 282, 96, 312), C.metal), L(R(14, 142, 44, 228, 12), C.rubber)],
+    k_buffer: [L(R(14, 142, 50, 232, 14), C.rubber), L(PG(60, 150, 160, 168, 160, 300, 118, 350, 60, 360), C.dark), L(R(150, 220, 330, 26, 8), '#c9ced4'), ...[0, 1, 2, 3, 4, 5, 6].map((i) => L(PG(176 + i * 36, 194, 190 + i * 36, 194, 208 + i * 36, 272, 194 + i * 36, 272), C.brass)), L(R(436, 184, 54, 98, 10), C.dark), L(R(180, 304, 170, 40, 14), C.metal), L(R(346, 316, 116, 16, 6), '#c9ced4')],
     k_cheek: [...P.stock, L(R(110, 120, 220, 54, 22), '#9a4a3a')],
     // ammunition
     a_hollow: [...P.round('#c87a4a'), L(O(256, 76, 22), C.black)],
@@ -796,6 +802,7 @@
     a_rico: [...P.round('#c8a070'), badge('ricochet', '#8fd0ff')],
     a_silver: P.round('#eef2f6', '#c8d0d8'),
     a_slug: [L(R(176, 64, 160, 318, 18), '#c83a30'), L(R(170, 362, 172, 102, 12), C.brass), L(R(176, 64, 160, 26, 10), '#e05a48'), L(R(166, 450, 180, 22, 6), '#a07a30')],
+    a_prox: [L(R(172, 258, 168, 190, 14), '#a6a9ad'), L(R(162, 430, 188, 30, 6), '#7b7e83'), L(PG(172, 236, 340, 236, 336, 190, 304, 134, 208, 134, 176, 190), '#4b5a68'), L(R(172, 234, 168, 26, 5), C.brass), L(PG(210, 136, 302, 136, 298, 104, 280, 74, 232, 74, 214, 104), '#ddd6c2'), EV(PG(116, 128, 132, 132, 152, 76, 196, 40, 188, 26, 138, 66) + PG(396, 128, 380, 132, 360, 76, 316, 40, 324, 26, 374, 66), '#8fd0ff')],
     a_pierce: [...P.round('#c8d0d8'), badge('arrowhead', '#c9d2dc')],
     a_bleed: [...P.round('#8a8f98'), L(PG(222, 116, 206, 134, 222, 150), '#8a8f98'), L(PG(290, 116, 306, 134, 290, 150), '#8a8f98'), badge('gears', '#c8ccd2')], // 破砕弾 (it was 鋸歯弾, the bleeding round)
     a_tracer: [L(PG(150, 470, 200, 470, 236, 300, 216, 300), '#ff7a30', { o: 0.75 }), ...P.round('#ff5030').map((l) => Object.assign({}, l, { s: 0.86, x: 60, y: 10 }))],
@@ -811,11 +818,11 @@
   };
   // long parts lie diagonally across the tile (like most game icons), short ones are just zoomed a little
   const TILT = { o_: [1.28, -28], m_: [1.26, -30], b_: [1.16, -35], g_: [1.12, 10], u_: [1.14, 0], k_: [1.08, -28], a_: [1.06, 22], t_: [1.0, 0] };
-  const ZOOM = { o_x2: 1.4, o_2x: 1.55, o_8x: 1.18, b_short: 1.8, b_heavy: 1.08, b_blast: 1.08, m_amp: 1.22, m_nozzle: 1.28, u_handstop: 1.4, u_agrip: 1.25 };
+  const ZOOM = { o_x2: 1.4, o_2x: 1.55, o_8x: 1.18, b_short: 1.8, b_heavy: 1.08, b_blast: 1.08, m_amp: 1.22, m_nozzle: 1.28, m_duck: 1.08, k_buffer: 1, u_handstop: 1.4, u_agrip: 1.25 };
   for (const id in ATT) {
     const t = TILT[id.slice(0, 2)]; if (!t) continue;
     if (id === 'o_reddot' || id === 'o_reflex' || id === 'o_holo') { ATT[id] = Z(ATT[id], 1.06, 0); continue; }
-    if (id === 'g_belt' || id === 'g_drum' || id === 'g_fuel' || id === 'a_slug' || id === 'a_tracer') { ATT[id] = Z(ATT[id], 1.04, id === 'a_slug' ? 18 : 0); continue; }
+    if (id === 'g_belt' || id === 'g_drum' || id === 'g_fuel' || id === 'g_loader' || id === 'a_slug' || id === 'a_tracer') { ATT[id] = Z(ATT[id], 1.04, id === 'a_slug' ? 18 : 0); continue; }
     ATT[id] = Z(ATT[id], ZOOM[id] || t[0], t[1]);
   }
   const SLOT_ICON = { optic: 'o_4x', muzzle: 'm_supp', barrel: 'b_long', mag: 'g_ext', under: 'u_vgrip', stock: 'k_heavy', ammo: 'a_hollow', trigger: 'P_trigger' };
@@ -877,6 +884,24 @@
       L(PG(16, 246, 128, 232, 128, 294, 26, 320), C.wood), L(R(118, 238, 160, 50, 14), f), L(R(270, 248, 140, 30, 12), C.dark), L(R(240, 256, 214, 14, 6), C.metal),
       L(PG(446, 236, 506, 263, 446, 290, 458, 263), C.metal), L(PG(150, 286, 190, 286, 178, 346, 144, 346), C.wood),
     ],
+  };
+  // The kinds of gun flat and level, in one colour (the text's), as wide as they are long: what a part that goes on a few guns only is
+  // marked with (nui.js N.only). The last three are no kind but a way to shoot: one round, a run of them, a bolt worked by hand
+  const RND = (y) => R(96, y, 210, 58, 8) + `M322 ${y}C392 ${y} 430 ${y + 16} 448 ${y + 29}C430 ${y + 42} 392 ${y + 58} 322 ${y + 58}Z`;
+  const LEVEL = {
+    revolver: (f) => [L(R(236, 206, 256, 34, 8), f), L(R(236, 236, 190, 16, 6), f), L(R(472, 192, 12, 18, 3), f), L(R(150, 200, 96, 80, 14), f), L(PG(150, 206, 96, 184, 84, 200, 116, 236, 60, 352, 78, 372, 134, 380, 166, 290), f), EV(PG(166, 274, 254, 274, 246, 334, 180, 334) + PG(180, 286, 240, 286, 236, 322, 188, 322), f)],
+    smg: (f) => [L(PG(16, 212, 140, 222, 140, 250, 62, 262, 52, 316, 20, 316), f), L(R(132, 206, 206, 60, 10), f), L(R(330, 216, 112, 40, 12), f), L(R(436, 228, 60, 16, 5), f), L(PG(166, 260, 212, 260, 200, 344, 156, 344), f), L('M256 262L306 262C308 306 318 344 336 376L288 384C268 344 258 306 256 262Z', f), L(R(412, 192, 12, 28, 3), f), L(R(158, 190, 26, 20, 4), f)],
+    minigun: (f) => [L(R(70, 200, 180, 112, 24), f), ...[0, 1, 2, 3].map((i) => L(R(240, 204 + i * 28, 262, 18, 5), f)), L(R(262, 194, 22, 122, 6), f), L(R(452, 194, 22, 122, 6), f), L(PG(28, 236, 76, 236, 76, 372, 20, 372), f), EV(R(112, 160, 112, 46, 10) + R(128, 176, 80, 30, 6), f)],
+    flame: (f) => [L(R(24, 188, 212, 76, 36), f), L(R(24, 274, 212, 76, 36), f), L(R(228, 222, 150, 38, 10), f), L(R(366, 212, 44, 58, 8), f), L(PG(268, 254, 314, 254, 300, 344, 256, 344), f), L('M418 240C436 206 452 222 470 184C478 208 506 216 504 246C502 280 470 296 446 284C428 276 418 262 418 240Z', f)],
+    single: (f) => [L(RND(252), f)],
+    auto: (f) => [0, 1, 2].map((i) => L(RND(178 + i * 74), f)),
+    slow: (f) => [L(R(24, 236, 330, 58, 20), f), L(R(338, 248, 140, 34, 8), f), L(PG(196, 272, 232, 272, 268, 352, 236, 366), f), L(O(262, 362, 26), f)],
+  };
+  const BOX = { sniper: [14, 184, 484, 164], shotgun: [14, 224, 484, 124], gl: [14, 192, 478, 188], rail: [14, 200, 494, 164], nail: [126, 194, 330, 194], lmg: [14, 200, 488, 150], revolver: [56, 180, 440, 196], smg: [14, 186, 486, 202], minigun: [18, 156, 488, 220], flame: [22, 180, 484, 168], single: [90, 210, 364, 142], auto: [90, 172, 364, 218], slow: [22, 228, 460, 164] };
+  IC.level = function (arch) {
+    const ly = LEVEL[arch] ? LEVEL[arch]('#ffffff') : GUNX[arch] && GUNX[arch]('#ffffff'); if (!ly) return '';
+    const lum = (c) => { const g = hexRgb(c); return (g[0] * 0.3 + g[1] * 0.59 + g[2] * 0.11) / 255; };
+    const b = BOX[arch]; return `<svg viewBox="${b.join(' ')}" style="aspect-ratio:${b[2]}/${b[3]}" aria-hidden="true">${ly.map((l) => `<path${l.ev ? ' fill-rule="evenodd"' : ''} d="${l.d}" fill="currentColor" fill-opacity="${Math.min(1, 0.72 + 0.5 * lum(l.c)).toFixed(2)}"/>`).join('')}</svg>`;
   };
   // guns: silhouette per type, in the colour of the gun's finish
   const GUN = { pistol: 'colt-m1911', revolver: 'revolver', smg: 'mp5', rifle: 'ak47', burst: 'famas', autoshotgun: 'sawed-off-shotgun', minigun: 'minigun', crossbow: 'crossbow', flame: 'flamethrower' };

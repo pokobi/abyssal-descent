@@ -779,8 +779,8 @@
   const inset = (k, l) => l.map((n) => (n * k).toFixed(1) + 'px').join(' ');
   function pcItem(it, where, cell) {
     const d = IV.def(it); if (!d) return '';
-    const [w, h] = IV.size(it), W = w * cell - 3, H = h * cell - 3, k = cell / 64, one = w === 1 && h === 1, np = IV.noPick(it), fit = it.type === 'att' && attFits(it), arm = it.type === 'gun' || it.type === 'melee', b = BV();
-    const cls = `iv-it ib-it ${BC.rar(d.rarity)} t-${it.type} ${UIV.kindCls(it)}${one ? ' one' : ''}${fit ? ' iv-fit' : ''}${brokenOf(it) ? ' iv-broken' : ''}${np ? ' iv-np' : ''}${recOf(it) ? ' iv-rec' : ''}`;
+    const [w, h] = IV.size(it), W = w * cell - 3, H = h * cell - 3, k = cell / 64, one = w === 1 && h === 1, np = IV.noPick(it), fit = it.type === 'att' && attFits(it), arm = it.type === 'gun' || it.type === 'melee', b = BV(), lim = it.type === 'att' && !!d.only && !(isPawn() && cell < 34); // (what it sells for takes the foot of so small a square: its picture first)
+    const cls = `iv-it ib-it ${BC.rar(d.rarity)} t-${it.type} ${UIV.kindCls(it)}${one ? ' one' : ''}${fit ? ' iv-fit' : ''}${brokenOf(it) ? ' iv-broken' : ''}${np ? ' iv-np' : ''}${recOf(it) ? ' iv-rec' : ''}${lim ? ' iv-lim' : ''}`;
     const at = `${it.type === 'armor' && !brokenOf(it) ? `data-mat="${d.mat}" ` : ''}data-uid="${it.uid}" data-where="${where}" style="--cs:${cell}px;left:${it.x * cell}px;top:${it.y * cell}px;width:${W}px;height:${H}px`;
     const npm = np ? `<b class="iv-npm" title="今後は拾わない">${SV.no}</b>` : '';
     if (IV.shaped(it)) return pcShaped(it, d, cls, at, npm, cell, W, H);
@@ -794,9 +794,9 @@
     // (a blade is drawn slantwise, 34 degrees up: turned to stand or to lie, in a square as long as its cells. Every picture turns with its thing)
     const blade = it.type === 'melee', long = Math.max(w, h) * cell - 22 * k, rot = (it.rot & 3) * 90, bs = IV.baseSize(it);
     const pic = arm && b ? b.gunHTML({ kind: it.type, id: it.id, atts: it.gun && it.gun.atts, rar: d.rarity, view: 'side', w: blade ? long : w * cell - 16 * k, h: blade ? long : h * cell - 10 * k, ax: 0.5, ay: blade ? 0.5 : 0.4, turn: (blade ? (bs[1] > bs[0] ? 56 : -34) : 0) + rot }) : '';
-    const ic = pic ? `<i class="ib-ic g">${pic}</i>` : `<i class="ib-ic" style="inset:${inset(k, w > 1 && h > 1 ? [14, 14, 18] : one && n ? [4, 10, 17] : [6, 7, 5])}${rot ? `;transform:rotate(${rot}deg)` : ''}">${BC.icon(d.icon)}</i>`;
+    const ic = pic ? `<i class="ib-ic g">${pic}</i>` : `<i class="ib-ic" style="inset:${inset(k, w > 1 && h > 1 ? [14, 14, 18] : lim ? (isPawn() ? [18, 7, 6] : [4, 7, 20]) : one && n ? [4, 10, 17] : [6, 7, 5])}${rot ? `;transform:rotate(${rot}deg)` : ''}">${BC.icon(d.icon)}</i>`;
     const tag = G.Elem.itemTag(it), E = tag && G.Elem.BY[tag], own = it.type === 'item' || it.type === 'att' || arm;
-    return `<div class="${cls}" ${at}">${LAMP}${G.NUI.fx(d.rarity, 'cell')}${ic}${it.ench && it.ench.length ? `<span class="iv-tl"><i class="iv-ench">${'<u></u>'.repeat(it.ench.length)}</i></span>` : ''}${fit ? `<b class="iv-fitb">${SV.plus}</b>` : ''}${recOf(it) ? `<b class="iv-recb">${SV.star}</b>` : ''}${E && own && !np ? `<i class="ib-el">${BC.icon(E.icon)}</i>` : ''}${npm}${pawn && it.n > 1 ? `<b class="ib-x">×${it.n}</b>` : ''}${n ? `<span class="iv-tr">${n}</span>` : ''}${it.type === 'armor' ? matTag(d.mat) : ''}<span class="iv-nm">${U.esc(d.name)}</span>${pcDur(it)}${brokenOf(it) ? '<b class="iv-brk">破損</b>' : ''}</div>`;
+    return `<div class="${cls}" ${at}">${LAMP}${G.NUI.fx(d.rarity, 'cell')}${ic}${lim ? G.NUI.only(d) : ''}${it.ench && it.ench.length ? `<span class="iv-tl"><i class="iv-ench">${'<u></u>'.repeat(it.ench.length)}</i></span>` : ''}${fit ? `<b class="iv-fitb">${SV.plus}</b>` : ''}${recOf(it) ? `<b class="iv-recb">${SV.star}</b>` : ''}${E && own && !np ? `<i class="ib-el">${BC.icon(E.icon)}</i>` : ''}${npm}${pawn && it.n > 1 ? `<b class="ib-x">×${it.n}</b>` : ''}${n ? `<span class="iv-tr">${n}</span>` : ''}${it.type === 'armor' ? matTag(d.mat) : ''}<span class="iv-nm">${U.esc(d.name)}</span>${pcDur(it)}${brokenOf(it) ? '<b class="iv-brk">破損</b>' : ''}</div>`;
   }
   // a thing of an odd shape: cut to its cells, a ground and a foot under each of them, its drawing over all
   function pcShaped(it, d, cls, at, npm, cell, W, H) {

@@ -319,6 +319,20 @@
   UI.setEl = (el, o) => { const e = (o && G.Elem && G.Elem.tagOf(o)) || null; if (el._elT === e) return; el._elT = e; const b = el.querySelector(':scope > .elb'); if (b) b.remove(); if (e) el.insertAdjacentHTML('beforeend', G.Elem.badge(e)); };
   // ---- the grenade launcher's round, under the ammo while one is in hand: the throwable chosen with T (it is what it fires), and how
   // many are left (∞ the 擲弾兵's fragmentation grenades; none: red). weapons.js W.glNext ----
+  // 可変スコープ: its two powers beside the lens for a moment, as the eye comes to it and whenever it is switched - the one in use lit, by the
+  // other the key that goes over to it (a phone has a button for that)
+  let vrEl = null, vrT = 0, vrAim = false;
+  UI.varioHud = function (w, ws, P) {
+    const aim = !!(w && ws && ws.vario && !P.meleeMode && G.weapons.adsT > 0.6 && G.weapons.isScoped);
+    if (!vrEl && !aim) return;
+    if (!vrEl) { vrEl = document.createElement('div'); vrEl.id = 'vario'; vrEl.innerHTML = '<div><b></b><kbd></kbd></div><div><b></b><kbd></kbd></div>'; document.getElementById('crosshair').after(vrEl); }
+    if (aim && (!vrAim || (G.weapons.varioT || 0) > vrT)) {
+      vrT = G.game.time; const far = !!w.farSight, key = document.documentElement.classList.contains('m') ? '' : G.K('sprint'), r = vrEl.children;
+      [[ws.vario, far], [ws.near, !far]].forEach(([n, on], i) => { r[i].className = on ? 'on' : ''; r[i].children[0].textContent = n + '倍'; r[i].children[1].textContent = on ? '' : key; });
+      vrEl.style.left = `calc(50% + ${(G.Optics.LENS_Q.vario * 50 + 3.4).toFixed(1)}vh + 14px)`;
+    }
+    vrAim = aim; const t = G.game.time - vrT; vrEl.style.opacity = aim ? Math.max(0, Math.min(1, (1.7 - t) / 0.35)).toFixed(2) : '0';
+  };
   UI.glRound = function () {
     const wi = UI._glWi || (UI._glWi = document.getElementById('weapon-info')); if (!wi) return;
     let el = UI._glEl;
@@ -721,8 +735,10 @@
       const ring = (ws.pellets || 1) > 1, dot = !!G.weapons.dotAds;
       sStyle(e.crosshair, 'opacity', P.sprinting ? 0.25 : scoped || (dot && !ring) ? 0 : 1);
       sClass(e.crosshair, 'ads', ads); sClass(e.crosshair, 'ring', ring); sClass(e.crosshair, 'nodot', dot && ring);
-      if (ring) { const d = Math.max(8, Math.round((gq - 6) * 2)) + 'px'; sStyle(ch[5], 'width', d); sStyle(ch[5], 'height', d); }
+      // (ダックビルチョーク: the pellets fly in a cone laid flat, and so does the ring)
+      if (ring) { const d = (gq - 6) * 2, k = ws.duck ? G.weapons.DUCK : null; sStyle(ch[5], 'width', Math.max(8, Math.round(d * (k ? k[0] : 1))) + 'px'); sStyle(ch[5], 'height', Math.max(8, Math.round(d * (k ? k[1] : 1))) + 'px'); }
     }
+    UI.varioHud(w, ws, P);
     UI.glRound();
     // 反射: the hold-fire mark while the crosshair lies on a foe in the stance (depth.js)
     if (e.mirX) { const mx = G.Depth && G.Depth.mirAim ? G.Depth.mirAim() : 0; sClass(e.mirX, 'warn', mx === 1); sClass(e.mirX, 'on', mx === 2); }

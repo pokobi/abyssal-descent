@@ -188,7 +188,7 @@ const PORT = +process.env.COOP_PORT || 9867;
     check([...S.one, ...S.flame, ...S.through].every((v) => v === 1.2) && S.turn.every((v) => v === 1), `(S) 弱点看破 on each foe of an attack, none on two in turn (${JSON.stringify(S)})`);
 
     // ---- (z) range is speed
-    const z = await J(p, "T.clear(); const v = (id, atts) => T.round(id, atts).vel.length(); const r = G.WEAPONS.filter((g) => g.proj).map((g) => [+(v(g.id) / g.proj.speed).toFixed(3), +(v(g.id, { barrel: 'b_long' }) / g.proj.speed).toFixed(3)]); return { n: r.length, plain: r.every((q) => q[0] === 1), long: r.every((q) => q[1] === 1.4) };");
+    const z = await J(p, "T.clear(); const v = (id, atts) => T.round(id, atts).vel.length(); const r = G.WEAPONS.filter((g) => g.proj).map((g) => [+(v(g.id) / g.proj.speed).toFixed(3), +(v(g.id, { barrel: 'b_long' }) / g.proj.speed).toFixed(3)]); return { n: r.length, plain: r.every((q) => q[0] === 1), long: r.every((q) => q[1] === 1.25) };");
     check(z.n === 15 && z.plain && z.long, `(z) a longer barrel, a faster round on all fifteen (${JSON.stringify(z)})`);
 
     // ---- (A) the pile driver's reach

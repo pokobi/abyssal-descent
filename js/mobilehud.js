@@ -119,7 +119,7 @@
 
   // ---------------- the other buttons ----------------
   const B = {};
-  for (const id of ['fire', 'fireL', 'ads', 'reload', 'crouch', 'hook', 'nade', 'end']) { const e = els[id]; B[id] = { el: e, mi: e.querySelector('.mi'), pc: e.querySelector('.pc'), t: e.querySelector('.t'), c: e.querySelector('.c'), n: e.querySelector('.n'), sm: e.querySelector('small'), pr: e.querySelector('.pr') }; }
+  for (const id of ['fire', 'fireL', 'ads', 'zoom', 'reload', 'crouch', 'hook', 'nade', 'end']) { const e = els[id]; B[id] = { el: e, mi: e.querySelector('.mi'), pc: e.querySelector('.pc'), t: e.querySelector('.t'), c: e.querySelector('.c'), n: e.querySelector('.n'), sm: e.querySelector('small'), pr: e.querySelector('.pr') }; }
   const sign = (b, k) => { if (b.k !== k) { b.k = k; b.mi.innerHTML = ICON[k]; } };
   sign(B.fire, 'fire');
   pic(B.hook.pc, '⚓');
@@ -138,6 +138,7 @@
     // the sights: with a blade the heavy blow, with a throwable the low throw, with a skill that can be turned or set at several spots what it does there
     { const T0 = hand ? now.T : null, k = T0 && T0.turn ? 'turn' : T0 && now.pts && now.pts.length ? 'back' : gr ? 'lob' : melee ? 'heavy' : 'ads';
       sign(B.ads, k); cls(B.ads.el, 'keep', k === 'turn' || k === 'back'); cls(B.ads.el, 'lit', MH.adsOn() && k === 'ads'); }
+    if (ws && ws.vario) txt(B.zoom.t, ws.zoom + '倍');
     { const idle = !!(W && W.reloadIdle && !melee && W.reloadIdle(w, ws)); sign(B.reload, melee ? 'guard' : 'reload'); cls(B.reload.el, 'idle', idle); }
     // to crouch; in a run, to slide; in the air, the pile driver (its wait on it)
     { const air = !P.grounded && !P.climbing && !P.swimming, lock = !!(G.ui.pileEl && G.ui.pileEl.classList.contains('locked')), t = air && !P.pileFree ? P.pileCd || 0 : 0;

@@ -399,7 +399,13 @@
       const room = (x, z) => H.really(() => roomAt(this, a.y1, x, z));
       a.l = a.c.clone(); a.stand = a.edge && room(a.l.x, a.l.z);
       if (!a.edge) for (const t of [0, 0.8, -0.8, 1.6, -1.6, 2.6, -2.6]) { const cs = Math.cos(t), sn = Math.sin(t); a.l.set(a.c.x + (dx * cs - dz * sn) / l * o, 0, a.c.z + (dx * sn + dz * cs) / l * o); if ((a.stand = room(a.l.x, a.l.z))) break; }
-      if (!a.stand && !a.edge) a.l.set(a.c.x + dx / l * o * 0.6, 0, a.c.z + dz / l * o * 0.6);
+      // (it strikes from close by in the air then: from the side it came from, or whichever is not in a bank or a step beside you)
+      if (!a.stand && !a.edge) {
+        const clear = (x, z) => H.really(() => G.world.boxFree(x - 0.4, a.y1 + 0.35, z - 0.4, x + 0.4, a.y1 + 1.6, z + 0.4));
+        let ok = false;
+        for (const k of [0.6, 0.3]) for (const t of [0, 0.8, -0.8, 1.6, -1.6, 2.6, -2.6]) { if (ok) break; const cs = Math.cos(t), sn = Math.sin(t), x = a.c.x + (dx * cs - dz * sn) / l * o * k, z = a.c.z + (dx * sn + dz * cs) / l * o * k; if (clear(x, z)) { ok = true; a.l.set(x, 0, z); } }
+        if (!ok) a.l.copy(a.c);
+      }
     }
     if (a.t < W) { this.face(a.c, dt, 9); if (big) this.hY = -0.4 * (this.pose.k || 0); return false; }
     const f = Math.min(1, (a.t - W) / a.air);

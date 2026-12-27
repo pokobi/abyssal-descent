@@ -27,10 +27,12 @@ const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 999
     const errs0 = p.errs.length;
     check(errs0 === 0, 'nothing wrong before ' + p.errs.join(' | ').slice(0, 200));
     const whole = (f) => f.n > 5 && f.drawn >= f.n && f.ui >= f.n - 1 && f.t > 0.1;
-    let r = await p.eval('__F(1200)'); check(whole(r), 'as it is: ' + JSON.stringify(r));
+    // (an area just entered is still being readied for a while, and the picture may stand for a second or two after: counted once it goes)
+    let r = null; for (let i = 0; i < 40 && !(r && whole(r)); i++) r = await p.eval('__F(1200)');
+    check(whole(r), 'as it is: ' + JSON.stringify(r));
     // a part in the middle of the frame, the player's own, the foes' as a whole
     for (const [o, k] of [['G.Fields', 'update'], ['G.player', 'update'], ['G.enemies', 'update'], ['G.fx', 'update'], ['G.abilities', 'update']]) {
-      r = await p.eval(`(async () => { const o = ${o}, own = Object.prototype.hasOwnProperty.call(o, '${k}'), f = o.${k}, n0 = G.faults; o.${k} = () => { throw new Error('test ${o}'); }; const r = await __F(900); if (own) o.${k} = f; else delete o.${k}; r.faults = G.faults - n0; r.said = __said().filter((t) => t.includes('test ${o}')).length; return r; })()`);
+      r = await p.eval(`(async () => { const o = ${o}, own = Object.prototype.hasOwnProperty.call(o, '${k}'), f = o.${k}, n0 = G.faults; o.${k} = () => { throw new Error('test ${o}'); }; let r = null; for (let i = 0; i < 12; i++) { r = await __F(900); if (r.n > 5) break; } if (own) o.${k} = f; else delete o.${k}; r.faults = G.faults - n0; r.said = __said().filter((t) => t.includes('test ${o}')).length; return r; })()`);
       check(whole(r) && r.faults >= r.n - 2 && r.said === 1, `${o}.${k} throws at every frame: the rest goes on, said once ` + JSON.stringify(r));
     }
     // one foe of two

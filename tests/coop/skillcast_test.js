@@ -132,10 +132,10 @@ function dealt() {
         return a0;
       };
       await set('spear', [], 0); const a0 = await watch(g, h, 1, 1);
-      // a spot aimed at, put away by the sights; the two fists
+      // a spot aimed at, put away by the sights (and looking level again: the gun is held where its player looks); the two fists
       await g.eval("__s.ready('gravity', 0, 0, 0, -0.2); 1"); await key(g, true); await g.frames(2); await key(g, false); await g.gameFor(0.4); await sleep(300); const p4 = await arms(h, 1);
       check(p4.ch === 4 && Math.abs(p4.L[0] + 1.3) < 0.2 && p4.L[2] > -0.45, `a spot aimed at: the left hand put out over it (${say(p4)})`);
-      await g.eval('__s.btn(2, true); 1'); await g.frames(2); await g.eval('__s.btn(2, false); 1'); await g.gameFor(0.9); await sleep(500); const p5 = await arms(h, 1); check(p5.ch === 0 && p5.k === 0 && D(a0, p5) < 0.2 && (await g.eval('__s.sk.cd')) === 0, `   put away by the sights: the arms go back (${say(p5)})`);
+      await g.eval('__s.btn(2, true); 1'); await g.frames(2); await g.eval('__s.btn(2, false); G.player.pitch = 0; 1'); await g.gameFor(0.9); await sleep(500); const p5 = await arms(h, 1); check(p5.ch === 0 && p5.k === 0 && D(a0, p5) < 0.2 && (await g.eval('__s.sk.cd')) === 0, `   put away by the sights: the arms go back (${say(p5)})`);
       await g.eval("__s.ready('ult_bandolier', 0, 0, 0, 0); 1"); await key(g, true); await g.gameFor(0.8); await sleep(300); const p6 = await arms(h, 1);
       check(p6.ch === 5 && Math.abs(p6.R[0] + 1.35) < 0.2 && Math.abs(p6.R[1] + 0.95) < 0.25 && Math.abs(p6.L[1] - 0.95) < 0.25, `絨毯爆撃 held: both fists crossed (${say(p6)})`); await g.eval('__s.btn(2, true); 1'); await g.frames(2); await g.eval('__s.btn(2, false); 1'); await key(g, false); await g.gameFor(0.5);
       await watch(h, g, 0, 0);

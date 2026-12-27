@@ -407,7 +407,8 @@
   // The butt in the shoulder and the chest turned a little side on, the right hand at the grip, the left on the fore-end as far along as
   // the arm goes (with it, as a pump is worked), a pistol in both hands before the face, a launcher on the shoulder, a minigun low by its
   // handle. The barrel points where its player looks. Laid over the pose the arms have (gunUp) and taken off before the next frame's
-  // (gunUndo); let go of for anything else the arms do - a change of weapon, a skill - and while the gun is let down. At a run it is
+  // (gunUndo); let go of for anything else the arms do - a change of weapon, both fists crossed, the left hand's part of a skill (the right keeps the gun
+  // where it was) - and while the gun is let down. At a run it is
   // carried across the chest in both hands; loaded, it is tipped up close and the left hand goes between its magazine and the belt.
   //   g: the grip from the middle of the shoulders, at the hip and down the sights; tn: the chest's turn; off: the left hand's way of
   //   holding (0 from below, 1 from the side, 2 from above)
@@ -431,18 +432,19 @@
   function gunUp(B, rp, dt, J, up, pitch) {
     const AV = G.avatar, QM = AV.QM, M = !rp.mm && B.hold && GUN.get(B.hold), g = M && B.hold.children[0], d = Math.max(0, dt), bi = J.bi;
     const s = B.gu || (B.gu = { L: aimJoints(J), was: aimJoints(J).map(() => new THREE.Quaternion()), now: aimJoints(J).map(() => new THREE.Quaternion()), w: 0, p: pitch, a: 0, r: 0, l: 0, lt: 0, fw: 0, on: false });
-    const on = up && M && !(B.swapT < SWAP) && !(B.chK > 0) && !(B.ubT !== undefined && B.ubT < 1.5);
+    const on = up && M && !(B.swapT < SWAP) && !(B.chK > 0 && B.chN === 5) && !(B.ubT !== undefined && B.ubT < 1.5);
     s.w = Math.max(0, Math.min(1, s.w + (on ? d / 0.2 : -d / 0.12))); s.p = U.damp(s.p, pitch, 20, d); s.a = U.damp(s.a, rp.sp || rp.rl ? 0 : rp.ads || 0, 16, d);
     s.r = U.damp(s.r, rp.sp && !rp.rl ? 1 : 0, 11, d); s.l = U.damp(s.l, rp.rl ? 1 : 0, 12, d); s.lt = rp.rl ? s.lt + d : s.l > 0.02 ? s.lt : 0;
     if (!M) s.w = 0;
     const sm = (x) => x * x * (3 - 2 * x), w = sm(s.w) * (1 - (bi ? sm(Math.max(bi.r || 0, bi.lk || 0)) : 0)); if (!(w > 0.001)) return;
     const arch = (G.WEAPON_BY_ID[rp.w] || {}).arch, A = AIM[arch] || (arch === 'pistol' || arch === 'revolver' ? AIM.short : AIM.long), k = g.scale.x, a = s.a, off = M.fore.y > 0.05 ? 2 : A.off;   // (a handle on top: from above)
     s.on = true; for (let i = 0; i < s.L.length; i++) s.was[i].copy(s.L[i].quaternion);
-    const arr = (q) => [q.x, q.y, q.z, q.w], put = (o, q) => { _gq.set(q[0], q[1], q[2], q[3]); o.quaternion.slerp(_gq, w); };
+    const lw = w * (1 - sm(Math.min(1, B.chK || 0))), arr = (q) => [q.x, q.y, q.z, q.w], put = (o, q, n) => { _gq.set(q[0], q[1], q[2], q[3]); o.quaternion.slerp(_gq, n === undefined ? w : n); };
     const S = AV.skel(J), qb = arr(J.body.quaternion), PB = J.body.position.toArray(), qc0 = arr(J.chest.quaternion), sp = A.low ? s.p * 0.6 : s.p;
     // (the blow of a shot: back into the shoulder, the muzzle up)
     const t = G.game.time - (rp.shT === undefined ? -9 : rp.shT), kick = t >= 0 && t < 0.4 ? Math.exp(-t * 16) : 0;
-    const qc = QM.eul(0.03 + 0.05 * a - sp * 0.25 * (1 - s.r) + 0.07 * s.r, A.tn * (1 - 0.6 * s.r), 0), qbc = QM.mul(qb, qc), qbcI = QM.inv(qbc);
+    // (a hand put out over a spot: the chest square behind it)
+    const qc = QM.eul(0.03 + 0.05 * a - sp * 0.25 * (1 - s.r) + 0.07 * s.r, A.tn * (1 - 0.6 * s.r) * (1 - (B.chN === 4 ? 1.15 * sm(Math.min(1, B.chK || 0)) : 0)), 0), qbc = QM.mul(qb, qc), qbcI = QM.inv(qbc);
     const root = (p) => QM.add(PB, QM.rot(qb, QM.add(S.chest, QM.rot(qc, QM.sc(p, S.cs))))), toC = (p) => QM.sc(QM.sub(QM.rot(QM.inv(qc), QM.rot(QM.inv(qb), QM.sub(p, PB))), S.chest), 1 / S.cs);
     const mid = QM.sc(QM.add(root(S.sh[0]), root(S.sh[1])), 0.5), tip = A.low ? 0.1 : A.butt ? 0.32 : 0.5, C = CARRY[A.low ? 'low' : A === AIM.short ? 'short' : 'long'], mix = (p, q, m) => QM.add(QM.sc(p, 1 - m), QM.sc(q, m));
     const aim = QM.eul(-sp * (1 - 0.5 * s.l) - kick * 0.04 - tip * s.l, 0, 0), along = QM.nrm(mix(QM.rot(aim, [0, 0, 1]), C[1], s.r)), up0 = QM.rot(QM.eul(0, 0, 0.3 * s.l), [0, 1, 0]), side0 = QM.nrm(QM.cross(up0, along)), over = QM.cross(along, side0);
@@ -458,13 +460,13 @@
     put(J.chest, qc);
     const qh = QM.mul(QM.inv(qc), QM.mul(qc0, arr(J.head.quaternion))); put(J.head, QM.mul(qh, QM.eul(0.16 * a, 0, -0.2 * a * (A.butt ? 1 : 0.2))));
     const arm = (i, p, pole, Q) => {
-      const c = S.sh[i].slice(); if (!i) c[2] += s.fw / w;
-      const R = AV.reach2(c, toC(p), S.L1, S.L2, QM.rot(qbcI, pole), -1), ex = QM.eul(R.x, 0, 0); put(J.arms[i].sh, R.q); put(J.arms[i].el, ex); put(J.arms[i].hand, QM.mul(QM.inv(QM.mul(qbc, QM.mul(R.q, ex))), Q));
+      const c = S.sh[i].slice(), n = i ? w : lw; if (!i) c[2] += s.fw;
+      const R = AV.reach2(c, toC(p), S.L1, S.L2, QM.rot(qbcI, pole), -1), ex = QM.eul(R.x, 0, 0); put(J.arms[i].sh, R.q, n); put(J.arms[i].el, ex, n); put(J.arms[i].hand, QM.mul(QM.inv(QM.mul(qbc, QM.mul(R.q, ex))), Q), n);
     };
     arm(1, wrist, [0.6, -1, -0.3], QH);
     // the left: the fore-end, or as far towards it as the arm goes, the shoulder brought along a little
     if (M.gw0 && M.bolt && G.GunWork.of(G.WEAPON_BY_ID[rp.w]) === 'pump') fore[2] += (M.bolt.position.z - M.gw0.z) * k;
-    s.fw = 0.05 * w; J.arms[0].sh.position.z += s.fw;
+    s.fw = 0.05 * lw; J.arms[0].sh.position.z += s.fw;
     const side = QM.sc(side0, -1), hold = off === 1 ? QM.add(QM.sc(along, -0.045), QM.sc(side, 0.05)) : QM.add(QM.sc(along, -0.04), QM.sc(over, off ? 0.02 : -0.018));
     let F = QM.add(QM.add(P0, QM.rot(QG, fore)), hold);
     // (loading: from the magazine down to the belt and back with the next, for as long as it takes)

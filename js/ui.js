@@ -944,7 +944,8 @@
     // (it holds the middle until its fading has really ended - a heavy frame puts that a little after bannerUntil: UI.layoutCenter)
     b.onanimationend = (ev) => { if (ev.target === b) b.classList.remove('show'); };
   };
-  UI.bannerOn = () => UI.el.banner.classList.contains('show') && performance.now() < (UI.bannerUntil || 0) + 1500;
+  // (late by more than that - the page stood still as it came up, and its fading begins only with the next frame: up as long as it still runs)
+  UI.bannerOn = () => { const b = UI.el.banner; return b.classList.contains('show') && (performance.now() < (UI.bannerUntil || 0) + 1500 || !!(b.getAnimations && b.getAnimations().length)); };
   // guardians' displayed level (the boss bar and the codex use the same number)
   UI.bossLv = (lv) => Math.round(lv * 1.6 + 8) + (G.Run ? G.Run.lvOff() : 0); // + the difficulty's level offset, like every other enemy
   // the line of a guardian's name: its level, the element it uses, its name and title, the element on it, 防御ダウン, 災い (b: the guardian)

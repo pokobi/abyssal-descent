@@ -150,6 +150,8 @@ function setup(OPT) {
     P.temps.clear(); P.buffs.clear(); for (const [k, n] of buffs0) P.buffs.set(k, n); for (const k of o.buffs || []) P.buffs.set(k, 1); P._skm = null; P.recalc(); P._skm = null;
     P.hp = P.stats.maxHp * 0.3; P._lsB = undefined;
     G.save.data.settings.castRelease = !!o.rel; document.documentElement.classList.toggle('m', !!o.m);
+    // (a PC's page with a phone's name on it: its columns stand as a PC has them, and are not to be put in a phone's order - a real phone's page is below)
+    { const HL = G.HudLay; window.__ad = window.__ad || HL.adopt; HL.adopt = o.m ? () => {} : window.__ad; }
     if (P.meleeMode || P.wIdx !== 0) { P.meleeMode = false; P.wIdx = 0; W.equip(true); } W.switchT = 0; W.cool = 0; W.anim.throwT = 0; W.anim.melee = 0;
     for (const x of P.weapons) { x.reloading = false; x.mag = W.stats(x).mag; }
     P.pos.copy(home); P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = o.pitch || 0; P.grounded = true; P.crouching = P.sliding = false;

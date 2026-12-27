@@ -28,7 +28,7 @@ const PORT = +process.env.COOP_PORT || 9930;
     await p.eval(`window.play = () => { G.ui.clearScreen(); if (G.InvUI.isOpen()) G.InvUI.close(); G.game.state = 'playing'; G.input.locked = true; G.enemies.clear && G.enemies.clear(); return 1; };
       window.key = (code, down) => { const I = G.input; if (down) { I.keys[code] = true; I.pressed[code] = true; } else { I.keys[code] = false; I.released[code] = true; } };
       play(); G.game.dev = { god: true, speed: 1 }; 1`); // (no harm taken: what is looked at here is the HP given back)
-    const tap = async (code) => { await p.eval(`key('${code}', true); 1`); await p.frames(2); await p.eval(`key('${code}', false); 1`); await p.frames(2); };
+    const tap = async (code) => { await p.eval(`new Promise((ok) => { key('${code}', true); requestAnimationFrame(() => requestAnimationFrame(() => { key('${code}', false); ok(1); })); })`); await p.frames(2); };   // (two frames down by the page's own count: let go from here, a busy computer made a hold of it)
 
     // ---- the start: full, no healing things carried, no second pocket
     let r = await J(`const P = G.player; return { fl: P.flask, inv: P.inv, spec: Object.keys(P.spec), max: G.Flask.max(), base: G.Flask.base(), frac: G.Flask.FRAC, items: ['h_bandage','h_medkit','h_elixir','h_regen','h_apple','h_ambrosia'].filter((id) => G.ITEM_BY_ID[id]),

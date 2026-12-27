@@ -38,6 +38,8 @@ const PORT = +process.env.COOP_PORT || 9991;
     const name = await g.eval("G.ITEM_BY_ID.u_plate.name");
     await h.until(`${marks}.includes(${JSON.stringify('アーマープレート')})`, 5000).catch(() => {});
     const itemHid = await g.eval('(() => { const c = G.Inv.ground[0].pos, o = G.camera.position.clone(), d = c.clone().sub(o), l = d.length(); d.normalize(); const w = G.world.raycast(o, d, l); return !!(w && w.t < l - 1.5); })()');
+    // (missed: what was marked instead, and what stood about)
+    if (!itemHid && !(await h.eval(marks)).includes(name)) for (const p of [g, h]) console.log('     ' + await p.eval(`JSON.stringify({ marks: ${marks}, ground: G.Inv.ground.slice(0, 4).map((q) => [q.it.id, +q.pos.distanceTo(G.player.pos).toFixed(1), +(q.pos.y - G.player.pos.y).toFixed(1)]), foes: G.enemies.list.filter((e) => e.alive).map((e) => +e.pos.distanceTo(G.player.pos).toFixed(1)).sort((a, b) => a - b).slice(0, 4), at: G.player.pos.toArray().map((v) => +v.toFixed(1)), look: [G.player.yaw, G.player.pitch].map((v) => +v.toFixed(2)), field: G.game.run.fields && G.game.run.fields[0], state: G.game.state, frames: G.renderer.info.render.frame })`));
     check(itemHid || (await h.eval(marks)).includes(name), `a ping on an item names it for the other player (${name}${itemHid ? ', behind a wall this time' : ''})`);
     const gm = JSON.parse(await g.eval(marks)).find((m) => m[0] === name), hm = JSON.parse(await h.eval(marks)).find((m) => m[0] === name);
     check(itemHid || (gm && hm && gm[1] === hm[1]), 'in the colour of the one who pinged');

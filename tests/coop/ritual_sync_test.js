@@ -44,7 +44,7 @@ const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.ga
   const mk = [...document.querySelectorAll('#obj-markers .om')].map((e) => e.style.display !== 'none');
   res(JSON.stringify({ at: Date.now(), kind: O && O.kind, al: O && O.altars ? O.altars.map((a) => [+a.p.toFixed(4), a.done ? 1 : 0, +a.fill.scale.x.toFixed(3), a.beam ? 1 : 0, a.ring.material.color.getHex(), +(a.lock || 0).toFixed(3)]) : [],
     occ: O && O.altars ? O.altars.map((a) => (a._in ? 1 : 0)) : [], ring: hr ? /\\bon\\b/.test(hr.className) && /ritual/.test(hr.className) : false, hrc: hr ? hr.className : '',
-    head: ob && ob._p ? ob._p.head.textContent : '', sub: ob && ob._p ? ob._p.sub.textContent : '', segs: ob ? [...ob.querySelectorAll('.ob-seg > div')].map((d) => parseFloat(d.style.width)) : [],
+    head: ob && ob._nh ? ob._nh.head.textContent : '', sub: ob && ob._nh ? ob._nh.sub.textContent : '', segs: ob ? [...ob.querySelectorAll('.ob-seg > u')].map((d) => parseFloat(d.style.width)) : [],
     marks: mk, cleared: !!GM.areaCleared, exits: G.world.exits.map((x) => !!x.open), dead: !!G.player.dead, time: GM.time, wave: O && O.wave,
     foes: G.enemies.list.filter((e) => e.alive && !e.custom && e._nid).map((e) => e._nid).sort((a, b) => a - b), cl: GM.run ? GM.run.areasCleared : -1, rc: window.__rc || null })); }))`;
 const SOLO = `
@@ -172,7 +172,7 @@ window.T = {
       // the panel: its line and its gauge, the host's (read together: the gauges by the same tolerance)
       const a = await rd(h), b = await rd(pg2);
       const sOk = a.segs.length === b.segs.length && a.segs.every((x, i) => Math.abs(x - b.segs[i]) <= 6);
-      check(a.head === b.head && sOk, `${what}: the panel's line and gauge the host's ("${b.head}" ${JSON.stringify(b.segs)} / "${a.head}" ${JSON.stringify(a.segs)})`);
+      check(!!a.head && a.segs.length > 0 && a.head === b.head && sOk, `${what}: the panel's line and gauge the host's ("${b.head}" ${JSON.stringify(b.segs)} / "${a.head}" ${JSON.stringify(a.segs)})`);
     };
     const maxD = {};
     // the guest's gauge of circle i, every 0.1 s while it fills: it goes on smoothly - it does not stand still, go back or leap
@@ -366,7 +366,7 @@ window.T = {
       check(!b.marks.some(Boolean) && !c.marks.some(Boolean), 'the marks gone');
       check(!a.foes.length && !b.foes.length && !c.foes.length, `the foes gone (${a.foes.length} / ${b.foes.length} / ${c.foes.length})`);
       check(b.cl === cl0 + 1, `the clear paid on the guest (${cl0} -> ${b.cl})`);
-      check(/目標達成/.test(a.sub) && /目標達成/.test(b.sub) && /目標達成/.test(c.sub) && b.head === a.head, `the panel done on every page ("${b.head}" ${b.sub} / "${a.head}" ${a.sub})`); }
+      check(/目標達成/.test(a.sub) && /目標達成/.test(b.sub) && /目標達成/.test(c.sub) && !!a.head && b.head === a.head, `the panel done on every page ("${b.head}" ${b.sub} / "${a.head}" ${a.sub})`); }
     console.log(`      gauges, largest gap: ${Object.entries(maxD).map(([k, v]) => k + ' ' + v.toFixed(3)).join(', ')}`);
     console.log(`      delays (guest - host): altar done ${delays.done} ms (each ${JSON.stringify(delays.dones)}), reinforcements ${delays.wave} ms, clear ${delays.clear} ms`);
     errs.push(...h.errs.map((e) => 'host: ' + e), ...g.errs.map((e) => 'guest: ' + e), ...t4.errs.map((e) => 'newcomer again: ' + e));

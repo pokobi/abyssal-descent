@@ -147,6 +147,8 @@ exports.run = async function (o) {
         // (the net under a run, js/unstuck.js: never at work in a run that goes as it should; how near each of its clocks came is told)
         s.forEach((q, i) => { for (const k in q.ut || {}) R.near[k] = Math.max(R.near[k] || 0, Math.round(q.ut[k] * 10) / 10); if (q.us > (R.us[i] || 0) && !L.net) { R.us[i] = q.us; ctx.usT = i; } });
         if (ctx.usT !== undefined) { const i = ctx.usT; ctx.usT = undefined; fail(R, `the net was at work (player ${i}): ${await pages.filter(Boolean)[i].eval('G.Unstuck.done.join(" / ")')}`); }
+        // (where each has been of late, told when it comes to a stop: walked to and fro, or not at all)
+        s.forEach((q, i) => { const T = ((ctx.trail = ctx.trail || {})[i] = ctx.trail[i] || []), t = T[T.length - 1]; if (t && q.gt < t[0]) T.length = 0; if (!T.length || q.gt - T[T.length - 1][0] > 3) { T.push([Math.round(q.gt), ...(q.pos || []), q.goal, q.st, q.dist]); if (T.length > 24) T.shift(); } });
         // coming on: any of these, or nearer / weaker than ever since the last of them
         const k = s.map((q) => [q.area, q.stage, q.cl, q.eng, q.won, q.lobby, q.wave, q.rp, q.tomes, q.rift, q.dead, q.cards, q.kills, q.st, q.goal, q.wm, q.tr, (q.boss || []).map((b) => b[2]).join(''), J(q.at)].join('|')).join('#');
         const now = { d: sum((q) => q.dist), hp: sum((q) => q.hp), b: sum((q) => (q.boss || []).reduce((x, b) => x + b[1], 0)), p: sum((q) => q.prog) };
@@ -158,7 +160,7 @@ exports.run = async function (o) {
         if ((stuck || slow) && !ctx.quiet) {
           said.add('slow' + a.area);
           fail(R, `${stuck ? 'STUCK' : 'SLOW'} at area ${a.area} ${a.stage} ${a.kind} (goal ${s.map((q) => q.goal).join(',')})`);
-          const d = await all((p) => p.eval('JSON.stringify(__rb.dump())')); fs.mkdirSync(out, { recursive: true }); const f = `${tag}_${li}_a${a.area}_${bad}`; fs.writeFileSync(path.join(out, f + '.json'), d.map((x) => J(JSON.parse(x), null, 1)).join('\n')); log('     ' + d.map((x) => x.slice(0, 900)).join('\n     '));
+          const d = await all((p) => p.eval('JSON.stringify(__rb.dump())')); fs.mkdirSync(out, { recursive: true }); const f = `${tag}_${li}_a${a.area}_${bad}`; fs.writeFileSync(path.join(out, f + '.json'), d.map((x) => J(JSON.parse(x), null, 1)).join('\n')); log('     ' + d.map((x) => x.slice(0, 900)).join('\n     ')); for (const i in ctx.trail) log(`     p${i} of late: ` + ctx.trail[i].map((t) => t.join(' ')).join(' | '));
           for (const p of pages) if (p) await shot(p, f + '_p' + p.i);
           if (assist++ > 1) { fail(R, 'given up'); break; }
           await all((p) => p.eval('__rb.assist = 1; 1')); key = ''; ctx.wall = wall;

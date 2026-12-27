@@ -930,23 +930,45 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   const bonesOf = (J) => ({ H: [J.head], C: [J.chest], B: [J.body], S: J.arms.map((a) => a.sh), E: J.arms.map((a) => a.el), N: J.arms.map((a) => a.hand), T: J.legs.map((l) => l.hip), K: J.legs.map((l) => l.kn) });
   const EMPTY = (() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 3)); g.setIndex([]); return g; })();
   const CUT = new WeakMap();
-  // a shape with only the triangles whose middle (in the bone's frame, m4) keep() keeps; the shape itself when none goes
-  function cutGeo(g0, m4, keep, key) {
+  // a shape cut along keep()'s edge (in the bone's frame, m4): a triangle across it is cut in two there, so that the edge is a clean line;
+  // one all on a side goes by its middle. lift(p): what is left moved a little there. The shape itself when nothing goes and none is moved
+  function cutGeo(g0, m4, keep, key, lift) {
     let M = CUT.get(g0); if (!M) CUT.set(g0, (M = new Map()));
     const kk = key + '|' + m4.elements.map((e) => e.toFixed(4)).join(',');
     if (M.has(kk)) return M.get(kk);
     // (none of it kept: nothing to go through)
     if (keep === NONE && (g0.index || g0.attributes.position).count > 2) { M.set(kk, EMPTY); return EMPTY; }
-    const P0 = g0.attributes.position, I = g0.index, n = I ? I.count : P0.count, v = V3(), w = V3(), q = V3(), out = [];
+    const P0 = g0.attributes.position, I = g0.index, n = I ? I.count : P0.count, N = P0.count, v = V3(), w = V3(), q = V3(), out = [], K = new Int8Array(N), more = [], seen = new Map();
+    const whole = Object.values(g0.attributes).some((a) => a.isInterleavedBufferAttribute);
+    const kept = (i) => { if (!K[i]) { v.fromBufferAttribute(P0, i).applyMatrix4(m4); K[i] = keep(v.x, v.y, v.z) ? 1 : -1; } return K[i] > 0; };
+    // the point of the side a - b (a kept, b not) where the edge crosses it: a corner of its own, one for both the triangles of that side
+    const cross = (a, b) => {
+      const k = a * N + b; let i = seen.get(k); if (i !== undefined) return i;
+      let lo = 0, hi = 1; w.fromBufferAttribute(P0, a).applyMatrix4(m4); q.fromBufferAttribute(P0, b).applyMatrix4(m4);
+      for (let s = 0; s < 10; s++) { const t = (lo + hi) / 2; v.lerpVectors(w, q, t); if (keep(v.x, v.y, v.z)) lo = t; else hi = t; }
+      i = N + more.length; more.push([a, b, lo]); seen.set(k, i); return i;
+    };
     let cut = 0;
     for (let i = 0; i + 2 < n; i += 3) {
       const a = I ? I.getX(i) : i, b = I ? I.getX(i + 1) : i + 1, c = I ? I.getX(i + 2) : i + 2;
+      const s = whole ? 0 : kept(a) + kept(b) + kept(c);
+      if (s === 1) { const [p, r, t] = kept(a) ? [a, b, c] : kept(b) ? [b, c, a] : [c, a, b]; out.push(p, cross(p, r), cross(p, t)); cut++; continue; }
+      if (s === 2) { const [d, p, r] = !kept(a) ? [a, b, c] : !kept(b) ? [b, c, a] : [c, a, b], e = cross(r, d); out.push(p, r, e, p, e, cross(p, d)); cut++; continue; }
       v.fromBufferAttribute(P0, a).add(w.fromBufferAttribute(P0, b)).add(q.fromBufferAttribute(P0, c)).multiplyScalar(1 / 3).applyMatrix4(m4);
       if (keep(v.x, v.y, v.z)) out.push(a, b, c); else cut++;
     }
     let g = g0;
     if (cut && !out.length) g = EMPTY;
-    else if (cut) { g = new THREE.BufferGeometry(); for (const k in g0.attributes) g.setAttribute(k, g0.attributes[k]); g.setIndex(out); if (!g0.boundingSphere) g0.computeBoundingSphere(); g.boundingSphere = g0.boundingSphere.clone(); }
+    else if (cut || (lift && !whole)) {
+      g = new THREE.BufferGeometry();
+      for (const k in g0.attributes) {
+        const a0 = g0.attributes[k], z = a0.itemSize; if (whole || !(more.length || (lift && k === 'position'))) { g.setAttribute(k, a0); continue; }
+        const A = a0.array, B = new A.constructor((N + more.length) * z); B.set(A.length > N * z ? A.subarray(0, N * z) : A);
+        more.forEach(([a, b, t], i) => { for (let j = 0; j < z; j++) B[(N + i) * z + j] = A[a * z + j] + (A[b * z + j] - A[a * z + j]) * t; });
+        g.setAttribute(k, new THREE.BufferAttribute(B, z, a0.normalized));
+      }
+      if (lift && !whole) { const p = g.attributes.position, back = new THREE.Matrix4().copy(m4).invert(); for (let i = 0; i < p.count; i++) { lift(v.fromBufferAttribute(p, i).applyMatrix4(m4)); v.applyMatrix4(back); p.setXYZ(i, v.x, v.y, v.z); } }
+      g.setIndex(out); if (!g0.boundingSphere) g0.computeBoundingSphere(); g.boundingSphere = g0.boundingSphere.clone(); }
     M.set(kk, g);
     return g;
   }
@@ -964,11 +986,15 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     go(bone, null, false);
   }
   const NONE = () => false;
-  // the class's clothes under the armour: what each worn slot cuts away (by the triangle's middle, in the bone's frame)
+  // the class's clothes under the armour: what each worn slot cuts away (in the bone's frame)
+  // The helms with a mantle over the shoulders: what a class wears over its shirt lies as high as it, one through the other. A cape or a
+  // haori is raised off it, a jacket is drawn in under it (by so much)
+  const MANTLE = { cloth: 1, chain: 1, plate: 1 }, LIFT = { sniper: 0.02, blade: 0.02, mage: 0.02, grenadier: -0.016 };
+  const overMantle = (up) => (p) => { const k = up * ksm(0.12, 0.26, p.y), y = p.y - 0.18, l = Math.hypot(p.x, y, p.z) || 1; p.x += p.x / l * k; p.y += y / l * k; p.z += p.z / l * k; };
   function cutRules(spec) {
     const on = (sl) => !!spec[SLOTS.indexOf(sl)], R = {};
     const and = (k, part, fn) => { const r = R[k] || (R[k] = {}); const prev = r[part]; r[part] = prev === NONE || fn === NONE ? NONE : prev ? ((x, y, z) => prev(x, y, z) && fn(x, y, z)) : fn; };
-    if (on('head')) { and('H', 'dress', NONE); and('H', 'base', NONE); and('C', 'dress', (x, y, z) => !(y > 0.46 && Math.hypot(x, z) < 0.17)); }
+    if (on('head')) { and('H', 'dress', NONE); and('H', 'base', NONE); and('C', 'dress', (x, y, z) => { const r = Math.hypot(x, z); return !(r < 0.17 && y > 0.46 + 0.05 * ksm(0.11, 0.17, r)); }); }
     if (on('chest')) { and('C', 'dress', NONE); and('S', 'dress', NONE); and('B', 'dress', (x, y) => y < -0.26); }
     if (on('legs')) { and('T', 'dress', NONE); and('B', 'dress', (x, y) => y > -0.06); and('K', 'dress', (x, y) => y < -0.36); }
     if (on('hands')) { and('E', 'dress', NONE); and('N', 'dress', NONE); }
@@ -976,7 +1002,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     return R;
   }
   function cutClothes(J, spec, S) {
-    const R = cutRules(spec), BN = bonesOf(J), all = new Set(), dressed = new Set(J.dressed || []), base = new Set(J.M ? Object.values(J.M) : []);
+    const R = cutRules(spec), BN = bonesOf(J), up = spec[0] && MANTLE[spec[0].mat] && !spec[SLOTS.indexOf('chest')] ? LIFT[J.dressCls] || 0 : 0, all = new Set(), dressed = new Set(J.dressed || []), base = new Set(J.M ? Object.values(J.M) : []);
     for (const k in BN) for (const b of BN[k]) all.add(b);
     for (const k in R) for (const bone of BN[k]) {
       const stop = new Set(all); stop.delete(bone);
@@ -985,7 +1011,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         // (what the class hid under its own pieces is back where ours cover the bone, the head aside)
         if (!d && k !== 'H' && !o.visible && base.has(o.material)) { S.vis.push([o, o.visible]); o.visible = true; }
         if (!keep || !o.geometry || !o.geometry.attributes.position) return;
-        const g = cutGeo(o.geometry, m4, keep, k + (d ? 'd' : 'b') + ':' + spec.map((p) => (p ? 1 : 0)).join(''));
+        const g = cutGeo(o.geometry, m4, keep, k + (d ? 'd' : 'b') + ':' + spec.map((p) => (p ? 1 : 0)).join('') + (up ? 'm' + up : ''), up && d && k === 'C' ? overMantle(up) : null);
         if (g !== o.geometry) { S.trim.push([o, o.geometry]); o.geometry = g; }
       });
     }

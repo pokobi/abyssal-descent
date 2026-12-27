@@ -14,6 +14,7 @@ const PORT = +process.env.COOP_PORT || 9962;
     const q = '&local=1&lat=30&jit=10&pc=1', room = 'W' + Math.random().toString(36).slice(2, 6).toUpperCase();
     const url = (n, host) => `http://127.0.0.1:${PORT}/coop.html?room=${room}${host ? '&host=1' : ''}&name=${n}${q}`;
     const HELP = `G.renderer.render = () => {}; G.renderer.compile = () => {}; G.Warm = null; G.save.data.settings.volume = 0; G.save.write(); G.sfx.setVolume && G.sfx.setVolume(0);
+      G.Inv.onLoot = () => {}; // (what a foe that falls carried flies into the bag by itself: haul.js. None of it here, where all one has is counted)
       window.OWN = () => { const P = G.player, IV = G.Inv, n = {}, add = (k, c) => { n[k] = (n[k] || 0) + c; }, one = (o) => { add(o.type + ':' + o.id, o.n || 1); for (const a of Object.values((o.gun && o.gun.atts) || {})) if (a) add('att:' + a, 1); }, arm = (k, w) => { add(k + ':' + w.id, 1); for (const a of Object.values(w.atts || {})) if (a) add('att:' + a, 1); };
         for (const c of IV.pcs(P)) c.items.forEach(one); (P.over || []).forEach(one); G.Pawn.laid().forEach(one); Object.values(P.equip).forEach((o) => o && one(o)); P.weapons.forEach((w) => arm('gun', w)); if (P.melee && P.melee.id !== (G.BARE_MELEE || 'fists')) arm('melee', P.melee); return JSON.stringify(Object.entries(n).sort()); };
       window.PLAY = () => { G.game.rewardPending = null; if (G.game.state !== 'playing' && !G.InvUI.isOpen()) { G.ui.clearScreen(); G.game.state = 'playing'; } for (const e of G.enemies.list) if (e.alive) { e.alive = false; e.remove && e.remove(); e.removed = true; } G.player.invulnT = 0; G.game.dev = { god: true, speed: 1 }; return 1; };
@@ -22,7 +23,7 @@ const PORT = +process.env.COOP_PORT || 9962;
       window.GIVE = () => { const P = G.player, IV = G.Inv; for (const id of ['v_ring', 'v_chalice', 'v_scepter']) IV.put(P.bag, IV.make('valuable', id, 1)); IV.put(P.bag, IV.make('att', G.ATTACHMENTS.find((a) => a.slot === 'mag').id, 1)); for (const s of G.ARMOR_SLOTS.slice(0, 2)) if (!P.equip[s.id]) IV.equip(P, IV.make('armor', G.ARMOR.find((x) => x.slot === s.id).id, 1), null); IV.changed(P.bag); return 1; };
       window.LAY = () => { const P = G.player, IV = G.Inv, PW = G.Pawn; PLAY(); PW.open(); for (const c of IV.pcs(P)) for (const it of c.items.slice()) PW.lay({ it, from: c }); for (const w of G.weapons.gunSlots()) if (w) PW.lay({ w }); PW.lay({ melee: true }); for (const s of Object.keys(P.equip)) if (P.equip[s]) PW.lay({ eq: s }); IV.changed(P.bag); return G.InvUI.isOpen() ? PW.laid().length : 'screen not up' + (P.dead ? ', down' : ''); };
       1`;
-    const ready = async (pg) => { await pg.until('window.G && G.Coop && G.game.run && G.Coop.fpOk !== undefined && !G.game._warming && !G.game.transitioning', 90000); await pg.eval(HELP); };
+    const ready = async (pg) => { await pg.until('window.G && G.Coop && G.game.run && G.Coop.fpOk !== undefined && !G.game._warming && !G.game.transitioning', 90000); await pg.eval(HELP); await pg.eval('G.game.dev = { god: true, speed: 1 }; 1'); }; // (come back into an area with its foes about: they must not get the guest before the next step)
     const h = await ch.page(url('Host', true));
     await h.until('window.G && G.Coop && G.Coop.role === "host" && G.game.state === "title"', 90000);
     await h.booted(); await sleep(300);
@@ -67,12 +68,13 @@ const PORT = +process.env.COOP_PORT || 9962;
     const gB = await own(g);
     check(ln > 4 && kept >= ln && !(await laid(g)) && gB === gA && await g.eval('G.game.run.coins') === gc, `cut off with ${ln} things on the table (the host kept ${kept}) and reloaded: each thing once, nothing paid${same(gA, gB)}`);
     await g.eval('PLAY(); 1'); const ln2 = await g.eval('LAY()'); await sleep(2500);
-    await g.close(); await sleep(9500);
+    await h.eval('PLAY()'); await g.close(); await sleep(9500);
     check(await h.eval('G.Coop.players.size') === 1, 'the guest dropped out');
     g = await ch.page(url('Guest')); await ready(g); await sleep(1500);
     const gC = await own(g);
     check(ln2 > 4 && gC === gA, `closed with ${ln2} on the table, opened again: each thing once${same(gA, gC)}`);
 
+    if (await g.eval('G.player.dead')) console.log('     the guest is down as it comes back: ' + await g.eval("JSON.stringify([G.player.hp, G.player.revives, G.RunLog.hits.slice(-4), G.game.lastCause])"));
     // 5. a third comes into the run while the host and the guest have their tables full: nothing on either moves; shut, all is back
     for (const pg of [h, g]) await pg.eval('PLAY()');
     const h2 = await own(h), hl = await h.eval('LAY()'), gl = await g.eval('LAY()');

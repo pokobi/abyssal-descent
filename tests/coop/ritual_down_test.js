@@ -17,7 +17,7 @@ const AREA = 4;
 const FORCE = `(() => { const GM = G.game; if (GM._so0) return 1; const so = GM._so0 = GM.setupObjective;
   GM.setupObjective = function (n, v) { const r = GM.arng, w = r.weighted; r.weighted = function (a) { if (!(Array.isArray(a) && a.includes('ritual'))) return w.apply(r, arguments); r.weighted = w; w.apply(r, arguments); return 'ritual'; }; try { return so.call(GM, n, v); } finally { r.weighted = w; } }; return 1; })()`;
 const READ = `JSON.stringify((() => { const GM = G.game, O = GM.objective, hr = document.getElementById('hold-ring'), ob = G.ui.el.objective;
-  return { al: O && O.altars ? O.altars.map((a) => [+a.p.toFixed(3), a.done ? 1 : 0, a.beam ? 1 : 0]) : [], head: ob && ob._p ? ob._p.head.textContent : '', sub: ob && ob._p ? ob._p.sub.textContent : '',
+  return { al: O && O.altars ? O.altars.map((a) => [+a.p.toFixed(3), a.done ? 1 : 0, a.beam ? 1 : 0]) : [], head: ob && ob._nh ? ob._nh.head.textContent.split(' ').join('') : '', sub: ob && ob._nh ? ob._nh.sub.textContent : '',
     ring: hr ? /\\bon\\b/.test(hr.className) : false, ringTxt: hr ? hr.textContent : '', cleared: !!GM.areaCleared, exits: G.world.exits.map((x) => !!x.open), dead: !!G.player.dead, wave: O && O.wave, time: GM.time }; })())`;
 
 (async () => {

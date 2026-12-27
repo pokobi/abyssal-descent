@@ -136,8 +136,8 @@ function armory() {
   const boom = (key) => {
     u.cast(ULT, key, (sp) => [u.foe('skeleton_normal', 6, 0, sp)]); u.frames(2); P.pitch = -0.04;
     u.ex.length = 0;
-    const w = P.weapon;
-    for (let i = 0; i < 10; i++) { P.pitch = -0.04; w.bloom = 0; W.shoot(w, Object.assign({}, W.stats(w), { pellets: 1, spread: 0, adsSpread: 0 })); u.frames(3); }
+    const w = P.weapon, yaw = P.yaw; // (each shot from the same aim: the kick of those before turned the gun off the foe, into the open sky)
+    for (let i = 0; i < 10; i++) { if (P.resetRecoil) P.resetRecoil(); P.yaw = yaw; P.pitch = -0.04; u.frames(1); P.yaw = yaw; P.pitch = -0.04; w.bloom = 0; W.shoot(w, Object.assign({}, W.stats(w), { pellets: 1, spread: 0, adsSpread: 0 })); u.frames(3); }
     const b = u.ex.filter((x) => x.color === 0xff9a40);
     return { n: b.length, r: b[0] ? b[0].r : null, k: b[0] ? +(b[0].dmg / W.stats(w).dmg).toFixed(3) : null };
   };

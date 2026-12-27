@@ -44,6 +44,7 @@ const FIELDS = { hamlet: 'bell', dusk: 'pillar', castle: 'oil', flooded: 'sluice
         // a point d metres (level) from (x, z) that lies inside the area, a few metres in from its walls
         ring(x, z, d, a0) { const w = G.world; for (let a = a0 || 0; a < (a0 || 0) + 6.3; a += 0.2) { const px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; if (px > 3 && px < w.W - 3 && pz > 3 && pz < w.D - 3) return [px, 0, pz]; } return null; },
         // colliders (not the device's own) in a box
+        round(g, x, z, r, y0, y1) { return G.world.query(x - r, y0, z - r, x + r, y1, z + r).filter((c) => c.gim !== g && !c.navIgnore && Math.hypot(Math.max(c.x0 - x, 0, x - c.x1), Math.max(c.z0 - z, 0, z - c.z1)) < r - 0.02).length; },
         others(g, x0, y0, z0, x1, y1, z1) { return G.world.query(x0, y0, z0, x1, y1, z1).filter((c) => c.gim !== g && !c.navIgnore).length; },
       };
       window.__errs = []; window.addEventListener('error', (e) => window.__errs.push(String(e.message)));
@@ -75,7 +76,7 @@ const FIELDS = { hamlet: 'bell', dusk: 'pillar', castle: 'oil', flooded: 'sluice
               const a0 = 1.0; const bx0 = g.dx > 0 ? g.x + a0 : x0, bx1 = g.dx < 0 ? g.x - a0 : x1, bz0 = g.dz > 0 ? g.z + a0 : z0, bz1 = g.dz < 0 ? g.z - a0 : z1;
               clear += T.others(g, bx0, 0.3, bz0, bx1, 1.8, bz1) === 0 ? 1 : 0; }
             else if (g.kind === 'oil') clear += T.others(g, g.zone.x0 + 0.05, 0.2, g.zone.z0, g.zone.x1 - 0.05, 1.8, g.zone.z1) === 0 ? 1 : 0;
-            else if (g.kind === 'crucible') clear += T.others(g, g.imp.x - 2.5, 0.3, g.imp.z - 2.5, g.imp.x + 2.5, 1.8, g.imp.z + 2.5) === 0 ? 1 : 0;
+            else if (g.kind === 'crucible') clear += T.round(g, g.imp.x, g.imp.z, 2.4, 0.3, 1.8) === 0 ? 1 : 0; // (the iron lands in a round: the least of it the field clears, field_foundry.js spareCrucible)
             else if (g.kind === 'gale') { let ok = 0; for (let s = 2; s < g.len - 6; s += 1) { const i = T.cell(g.x + g.dx * s, g.z + g.dz * s); if (i >= 0 && w.nf[i] > -1) ok++; } clear += ok >= Math.max(3, (g.len - 8) * 0.7) ? 1 : 0; }
             else if (g.kind === 'sluice') clear += (w.waterZones || []).some((q) => g.z - 4 > q.z0 && g.z + 4 < q.z1) ? 1 : 0;
             else clear++;

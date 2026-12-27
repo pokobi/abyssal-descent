@@ -25,7 +25,7 @@ window.__bf = async function (id, field, secs) {
   GM.step(0.05, 40);
   let b = BS.active; if (!b) { GM.bossStartT = 0.01; GM.step(0.05, 40); b = BS.active; }
   out.started = !!b; if (!b) { G.Run.bossFor = keep; return out; }
-  let t = 0, a = 0, oob = 0, fell = 0, minions = 0; const bad = [];
+  let t = 0, a = 0, oob = 0, fell = 0, minions = 0, acts = 0, was = null, still = 0, most = 0, duel = 0; const bad = [], hits = { n: 0 }, dp = G.combat.damagePlayer; G.combat.damagePlayer = function () { hits.n++; return dp.apply(this, arguments); };
   const inside = (p) => p && p.x > -1 && p.z > -1 && p.x < w.W + 1 && p.z < w.D + 1;
   while (t < secs && BS.active) {
     P.hp = P.stats.maxHp; P.invulnT = 0;
@@ -35,11 +35,13 @@ window.__bf = async function (id, field, secs) {
     if (t > secs * 0.65 && !b._h2) { b._h2 = true; b.hp = b.maxHp * 0.2; }
     if (b.hp < b.maxHp * 0.1) b.hp = b.maxHp * 0.15;
     GM.step(0.05, 1); t += 0.05;
+    // (its moves counted as they begin: a blade swung lays no warning on the floor, and the madman has one move in all that does)
+    if (G.Duel && G.Duel.cur) { duel += 0.05; still = 0; } else if (b.act && b.act !== was) { acts++; still = 0; } else if (!b.act) { still += 0.05; most = Math.max(most, still); } was = b.act;
     if (!inside(b.pos) || b.pos.y < w.killY) { oob++; if (bad.length < 3) bad.push(['boss', +b.pos.x.toFixed(1), +b.pos.y.toFixed(1), +b.pos.z.toFixed(1)]); }
     for (const e of G.enemies.list) { if (!e.alive || e.boss) continue; minions = Math.max(minions, G.enemies.list.length); if (!inside(e.pos) || e.pos.y < w.killY) { fell++; if (bad.length < 3) bad.push([e.def.name, +e.pos.x.toFixed(1), +e.pos.y.toFixed(1), +e.pos.z.toFixed(1)]); } }
     for (const g of [...(b.totems || []).map((q) => q.p || q), ...(b.wards || []), ...((b.eggs || []).filter((q) => q.alive))]) { const q = g && (g.pos || g.position); if (q && (!inside(q) || q.y < w.killY)) { fell++; if (bad.length < 3) bad.push(['gimmick', +q.x.toFixed(1), +q.y.toFixed(1), +q.z.toFixed(1)]); } }
   }
-  G.Run.bossFor = keep;
+  G.Run.bossFor = keep; G.combat.damagePlayer = dp; out.acts = acts; out.hits = hits.n; out.duel = Math.round(duel); out.most = +most.toFixed(1);
   out.tele = window.__tc; out.oob = oob; out.fell = fell; out.minions = minions; out.bad = bad; out.errs = (window.__errs || []).slice(e0, e0 + 3);
   return out;
 };
@@ -65,9 +67,9 @@ if (!window.__errHooked) { window.__errHooked = true; const oe = console.error; 
       const fields = process.argv[3] && process.argv[3] !== 'all' ? process.argv[3].split(',') : id === 'madman' ? MID.concat(LOW) : MID;
       for (const f of fields) {
         const r = await p.eval(`__bf('${id}', '${f}', ${secs})`);
-        const good = ok(r.started, `${id} in ${f}: the fight starts`) & ok(r.biome === f, `${id} in ${f}: in the field's own room (${r.biome})`) & ok(r.tele > 0, `${id} in ${f}: it attacks (${r.tele} warnings)`)
+        const good = ok(r.started, `${id} in ${f}: the fight starts`) & ok(r.biome === f, `${id} in ${f}: in the field's own room (${r.biome})`) & ok(r.acts >= (secs - r.duel) / 10 && (!r.duel || r.hits > 0) && r.most < 8, `${id} in ${f}: it attacks (${r.acts} moves in ${secs} s, ${r.duel} s of them a duel, ${r.hits} blows at you, ${r.most} s at most without a move)`)
           & ok(r.oob === 0, `${id} in ${f}: it stays in the room ${JSON.stringify(r.bad)}`) & ok(r.fell === 0, `${id} in ${f}: its summons and gimmicks stay in the room ${JSON.stringify(r.bad)}`) & ok(!r.errs || !r.errs.length, `${id} in ${f}: no errors ${JSON.stringify(r.errs)}`);
-        console.log(`${good ? 'ok  ' : 'FAIL'} ${id} in ${f}: ${r.tele} warnings, ${r.minions} foes at most`);
+        console.log(`${good ? 'ok  ' : 'FAIL'} ${id} in ${f}: ${r.acts} moves, ${r.duel} s of duel, ${r.tele} warnings, ${r.hits} blows at you, ${r.most} s at most between two, ${r.minions} foes at most`);
       }
     }
     const errs = p.errs || [];

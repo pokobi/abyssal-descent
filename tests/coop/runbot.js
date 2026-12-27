@@ -191,15 +191,16 @@ window.__rb = window.__rb || (function () {
     if (it._bt === undefined) {
       it._bt = GM.time; let b = null, bd = 1e9, near = 0;
       for (let dx = -3; dx <= 3; dx += 0.5) for (let dz = -3; dz <= 3; dz += 0.5) {
-        const x = it.pos.x + dx, z = it.pos.z + dz, i = w.navIdx(x, z, it.pos.y + 0.1); if (i < 0 || w.nb[i] || (w.reachMask && !w.reachMask[i]) || Math.abs(w.nf[i] - it.pos.y + 0.5) > 1.2) continue;
+        // (the middle of the square of ground, where it will stand, not the corner it was looked for from: 3.2 m is as far as a hand reaches)
+        const x = Math.floor(it.pos.x + dx) + 0.5, z = Math.floor(it.pos.z + dz) + 0.5, i = w.navIdx(x, z, it.pos.y + 0.1); if (i < 0 || w.nb[i] || (w.reachMask && !w.reachMask[i]) || Math.abs(w.nf[i] - it.pos.y + 0.5) > 1.2) continue;
         const e = V(x, w.nf[i] + 1.62, z); if (e.distanceTo(it.pos) > 2.9) continue; near++; if (!GM.chestSeen(it, e)) continue;
-        const d = Math.hypot(dx, dz); if (d < bd) { bd = d; b = { x: Math.floor(x) + 0.5, z: Math.floor(z) + 0.5, y: w.nf[i] }; }
+        const d = e.distanceTo(it.pos); if (d < bd) { bd = d; b = { x, z, y: w.nf[i], r: Math.min(0.7, Math.max(0.35, 3.05 - d)) }; }
       }
       if (!b) { if (near) { RB.shut = (RB.shut || 0) + 1; say('CHEST SHUT, seen from none of ' + near + ' places by it: ' + where()); } cx.list.shift(); return true; } // (none by it: one has to climb to it)
       it._ba = b; it._bn = 0;
     }
-    const q = it._ba; if (GM.time - it._bt > 40) { say('did not get to the chest at ' + where() + ' from ' + [P.pos.x, P.pos.y, P.pos.z].map((v) => v.toFixed(1))); cx.list.shift(); return true; }
-    if (Math.hypot(q.x - P.pos.x, q.z - P.pos.z) > 0.7 || off(q.y)) { walk(q.x, q.z, q.y, dt, { slow: true }); return true; }
+    const q = it._ba, r = q.r; if (GM.time - it._bt > 40) { say('did not get to the chest at ' + where() + ' from ' + [P.pos.x, P.pos.y, P.pos.z].map((v) => v.toFixed(1))); cx.list.shift(); return true; }
+    if (Math.hypot(q.x - P.pos.x, q.z - P.pos.z) > r || off(q.y)) { walk(q.x, q.z, q.y, dt, { slow: true }); return true; }
     letGo(); lookAt(it.pos); if (tap('KeyE', 900) && ++it._bn > 5) { RB.shut = (RB.shut || 0) + 1; say('CHEST SHUT, five times tried from ' + [P.pos.x, P.pos.y, P.pos.z].map((v) => v.toFixed(1)) + ': ' + where()); cx.list.shift(); }
     return true;
   }
@@ -269,7 +270,7 @@ window.__rb = window.__rb || (function () {
   const tick = () => { const n = performance.now(); if (n - last < 9) return; last = n; try { step(n); } catch (e) { if (RB.err !== e.message) { RB.err = e.message; say('BOT ERROR ' + (e.stack || e).toString().split('\n').slice(0, 3).join(' | ')); } } };
   const loop = () => { requestAnimationFrame(loop); tick(); }; requestAnimationFrame(loop); setInterval(tick, 50);
   // struck down as anything would (the bot itself cannot die: the leave of it taken away for the blow)
-  RB.fall = () => { const P = G.player, g = G.game; g.dev.god = false; P.invulnT = 0; P.os = 0; for (let i = 0; i < 4 && !P.dead; i++) G.combat.damagePlayer(1e7, { src: 'test', fixed: true }); g.dev.god = true; say(P.dead ? 'struck down' : 'would not fall'); return P.dead; };
+  RB.fall = () => { const P = G.player, g = G.game; g.dev.god = false; let i = 0; const st = g.state, iv = +(P.invulnT || 0).toFixed(1); for (; i < 8 && !P.dead; i++) { P.invulnT = 0; P.os = 0; G.combat.damagePlayer(1e7, { src: 'test', fixed: true }); } g.dev.god = true; say((P.dead ? 'struck down' : 'would not fall') + (i > 1 || !P.dead ? ` (${i} blows; ${st}, unhurt for ${iv} s before)` : '')); return P.dead; };
   RB.start = (o) => { Object.assign(RB.opt, o || {}); RB.on = true; lastG = G.game.time || 0; return 1; };
   RB.stop = () => { RB.on = false; letGo(); return 1; };
   return RB;

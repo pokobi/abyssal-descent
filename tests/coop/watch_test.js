@@ -5,7 +5,7 @@
 //    own page, and go on doing so as they change; your own player underneath is as it was
 //  - a click goes to the next one: at no moment is the one's figure shown under the other's name; the one watched falls: on to the other
 //  - got up: the frame is gone and your own HUD is back at once; nobody watching, nothing is sent
-//   COOP_PORT=9947 node tests/coop/watch_test.js [m]     (m: the guest on a phone; WT_OUT=folder: pictures)
+//   COOP_PORT=9947 node tests/coop/watch_test.js [m]     (m: all on phones; WT_OUT=folder: pictures)
 const path = require('path'), fs = require('fs');
 const { serve, launch, sleep } = require('./cdp');
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -24,7 +24,8 @@ const PORT = +process.env.COOP_PORT || 9947, OUT = process.env.WT_OUT || '', PHO
       else if (OUT) await pg.send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
       await pg.until(/host/.test(o) ? 'window.G && G.Coop && G.Coop.role === "host" && G.game.state === "title"' : `window.G && G.Coop && G.Coop.id === ${P.length - 1}`, 180000); await pg.booted(); return pg;
     };
-    const a = await open('Ann', '&host=1'), b = await open('Ben', PHONE ? '&mobile=1' : ''), c = await open('Cid', '');
+    // (all three on phones then: the HUD of a phone and that of a PC say the same in other words, the waits in tenths on one of them)
+    const m = PHONE ? '&mobile=1' : '', a = await open('Ann', '&host=1' + m), b = await open('Ben', m), c = await open('Cid', m);
     const all = (e) => Promise.all(P.map((pg) => pg.eval(e)));
     await a.eval('G.Coop.begin(); 1'); for (const pg of [b, c]) await pg.until('G.game.run && !G.game.run.lobby && G.Coop.fpOk !== undefined', 120000);
     for (const pg of P) await pg.running();
@@ -66,7 +67,9 @@ const PORT = +process.env.COOP_PORT || 9947, OUT = process.env.WT_OUT || '', PHO
     await b.eval("window.__see = []; { const f = () => { const h = document.documentElement.classList, s = document.querySelector('#coop-spec b'); if (!h.contains('wt-hush') && h.contains('watching')) window.__see.push((s ? s.textContent : '') + ' ' + document.querySelector('#hp-text .hp-cur').textContent); if (window.__see) requestAnimationFrame(f); }; requestAnimationFrame(f); } 1");
     if (PHONE) { await b.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ id: 3, x: 420, y: 150 }] }); await sleep(60); await b.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
     else await b.eval("G.ui.clearScreen(); window.dispatchEvent(new MouseEvent('mousedown', { button: 0 })); 1");
-    await sleep(1300); f = await frame(); check(f.on && !f.hush && f.name === 'Cid', 'on to the next one ' + JSON.stringify(f)); await like(b, c, 'with what that one has', LAPS); await shot(b, '3_next');
+    // (what the next one has is asked for and comes over the wire: waited for, and how long it took told)
+    const t1 = Date.now(); do { await sleep(50); f = await frame(); } while (!(f.on && !f.hush && f.name === 'Cid') && Date.now() - t1 < 5000); const took = Date.now() - t1; await sleep(400); f = await frame();
+    check(f.on && !f.hush && f.name === 'Cid', `on to the next one, up after ${took} ms ` + JSON.stringify(f)); await like(b, c, 'with what that one has', LAPS); await shot(b, '3_next');
     // (Ann has 48 or, mended by a boon, more; Cid 33)
     const his = (s) => { const [n, v] = s.split(' '); return n === 'Ann' ? +v > 40 : n === 'Cid' && +v > 0 && +v <= 36; };
     { const L = [...new Set(await J(b, 'window.__see'))]; check(L.length && L.every(his), 'and nothing of the one before under the new name ' + L.join(' | ')); }

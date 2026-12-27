@@ -30,7 +30,7 @@ async function probe(G, step, field, rest) {
   const stage = (p, you) => { for (let n = 0; n < 60 * 40 && (b.phase < p || b.state !== 'fight'); n++) { if (b.phase < p && b.state === 'fight') { b.hp = Math.min(b.hp, b.maxHp * (p === 2 ? (n < 600 ? 0.55 : 0.4) : 0.2)); drop(); } step(DT, you); } b.hp = b.maxHp * [1, 1, 0.5, 0.2][p]; return b.phase >= p; };
   // where to stand
   const open = (x, z, r) => x > 5 && z > 5 && x < w.W - 5 && z < AD - 5 && w.floorBelow(x, 0.3, z) < 0.05 && w.floorBelow(x, 0.3, z) > -1 && w.boxFree(x - r, 0.35, z - r, x + r, 3.5, z + r);
-  const from = (t) => { const r = []; for (const d of [3, 4.5, 6, 8, 10, 13]) for (let i = 0; i < 16; i++) { const an = i * Math.PI / 8 + 0.1, x = t.x + Math.sin(an) * d, z = t.z + Math.cos(an) * d; if (open(x, z, 2.4)) { r.push({ d, x, z, yaw: Math.atan2(t.x - x, t.z - z) }); break; } } return r; };
+  const from = (t, D) => { const r = []; for (const d of D || [3, 4.5, 6, 8, 10, 13]) for (let i = 0; i < 16; i++) { const an = i * Math.PI / 8 + 0.1, x = t.x + Math.sin(an) * d, z = t.z + Math.cos(an) * d; if (open(x, z, 2.4)) { r.push({ d, x, z, yaw: Math.atan2(t.x - x, t.z - z) }); break; } } return r; };
   // (a brazier's basket is no cover, and its fire no blow of the guardian's)
   const fires = w.fireSpots || [], hot = (x, z) => fires.some((q) => Math.hypot(q.x - x, q.z - z) < 1.2); w.fireSpots = [];
   // (nor is a height the hall keeps on fire a place to stand: game.js updateHighFire)
@@ -48,27 +48,31 @@ async function probe(G, step, field, rest) {
   const run = (id, t, s, ring, jump, upto, v0 = V0) => {
     drop(); for (let i = 0; i < 24 || (i < 240 && (b._ringL || []).some((q) => q.r > 0)); i++) { b.pos.x = s.x; b.pos.z = s.z; b.yaw = s.yaw; b.cd = 1e9; b.act = null; step(DT, [t.x, t.y, t.z]); } hits = 0; novas.length = 0; now = 0; b._low = null; sd = 1; Math.random = roll;
     if (field === 'foundry') b.forceAttack(b.attackList().indexOf(id)); else { const q = b.S.attacks.find((a) => (a.id || a.k) === id); if (b.startAct) b.startAct(q); else { const a = Object.assign({ t: 0, step: 0 }, q); if (q.winds) a.wind = q.winds[Math.min(b.phase, q.winds.length) - 1]; b.act = BS.fair(a, b); if (b.last !== undefined && !Array.isArray(b.last)) b.last = id; } }
-    const a = b.act, out = { hit: null, warn: null, mark: false }; let end = null, moved = !ring, on = -9;
+    const top = t.y > 0.2 ? BS.topBox(t.x, t.y, t.z) : null, a = b.act, out = { hit: null, warn: null, mark: false }; let end = null, moved = !ring, on = -9;
     for (; now < (upto || 9); now += DT) {
       if (!moved) { const c = field === 'mine' ? a.mark : a.c; if (c) { moved = true; c.x -= Math.sin(s.yaw) * 6; c.z -= Math.cos(s.yaw) * 6; if (field === 'mine') { b.pos.x = c.x; b.pos.z = c.z; } } }
       const j = jump === undefined ? -1 : now - jump, h = j > 0 ? Math.max(0, v0 * j - GR / 2 * j * j) : 0; b.cd = 1e9; const n0 = hits; step(DT, [t.x, t.y + h, t.z], h > 0 ? v0 - GR * j : 0);
       const L = FX.teleAll().filter((o) => o.active); if (out.warn === null && L.length) out.warn = now;
       if (L.some((o) => { const m = o.m, u = m.material.uniforms, dx = t.x - m.position.x, dz = t.z - m.position.z, sy = Math.sin(m.rotation.y), cy = Math.cos(m.rotation.y); return Math.abs(m.position.y - 0.065 - t.y) < 0.12 && (u.uLane.value > 0.5 ? Math.abs(dx * cy - dz * sy) < u.uHW.value + 0.6 && Math.abs(dx * sy + dz * cy) < u.uHL.value + 0.6 : Math.hypot(dx, dz) < o.r + 0.6); })) on = now;
-      if (hits > n0 && out.hit === null) { out.hit = now; out.by = by; out.mark = shot || now - on < 1.4 || FX.shocks.some((q) => !q.dead && Math.abs(q.m.position.y - t.y) < 0.2 && Math.hypot(q.m.position.x - t.x, q.m.position.z - t.z) > q.m.material.uniforms.uR.value - 1.5) || novas.some((q) => Math.abs(q.y - t.y) < 0.12 && now - q.t < q.d + 0.1 && Math.hypot(q.x - t.x, q.z - t.z) < q.r + 1); if (jump !== undefined) break; }
+      // (a round on the hall's floor that ends right at the foot of what they stand on, none of it over its top: there is nothing to draw up there)
+      if (top && L.some((o) => { const m = o.m, u = m.material.uniforms; return u.uLane.value < 0.5 && m.position.y < 0.2 && Math.hypot(t.x - m.position.x, t.z - m.position.z) < o.r + 0.6 && Math.hypot(Math.max(0, Math.abs(top[0] - m.position.x) - top[2]), Math.max(0, Math.abs(top[1] - m.position.z) - top[3])) > o.r - 0.05; })) on = now;
+      if (hits > n0 && out.hit === null) { out.hit = now; out.by = by; out.mark = shot || now - on < 1.4 || FX.shocks.some((q) => !q.dead && Math.abs(q.m.position.y - t.y) < 0.2 && Math.hypot(q.m.position.x - t.x, q.m.position.z - t.z) > q.m.material.uniforms.uR.value - 1.5) || novas.some((q) => Math.abs(q.y - t.y) < 0.12 && now - q.t < q.d + 0.1 && Math.hypot(q.x - t.x, q.z - t.z) < q.r + 1); if (!out.mark) out.why = 'marks ' + L.map((o) => (o.m.material.uniforms.uLane.value > 0.5 ? 'line' : 'round') + ' y' + (o.m.position.y - 0.065).toFixed(2) + ' ' + Math.hypot(t.x - o.m.position.x, t.z - o.m.position.z).toFixed(1) + '/' + (o.r || 0).toFixed(1)).join(',') + '; kept ' + (b._low || []).map((n) => [n.y.toFixed(2), n.hi.toFixed(2), n.tops.length].join('/')).join(',') + '; top ' + JSON.stringify((BS.topBox(t.x, t.y, t.z) || []).map((v) => +v.toFixed(2))) + ' stood on ' + b.floorOf().toFixed(2) + ' of ' + t.y.toFixed(3) + ', swing over ' + (a.fy === undefined ? '-' : a.fy.toFixed(2)); if (jump !== undefined) break; }
       if (b.act !== a && end === null) end = now; if (end !== null && now > end + 0.6) break;
     }
     Math.random = dice; return out;
   };
   // the same one jumped `lead` s before it lands (as measured standing: a move that went another way round this time is measured again)
   const leap = (id, t, s, ring, hit, first, lead, after, v0) => { for (let n = 0; n < 6; n++) { const at = Math.max(first, hit - lead), k = run(id, t, s, ring, at, hit + after, v0).hit; if (k === null || k > at) return k === null ? null : k - hit; hit = run(id, t, s, ring).hit ?? hit; } return 0; };
+  // (the backroom's comes down no farther than 6.6 m off and is 3.3 m round: from 10 m one stood right on its edge, and was struck by the
+  // hands themselves in one of two goes)
   const list = field === 'foundry' ? Object.keys(HEAP).map((id) => [id, HEAP[id]]) : b.S.attacks.map((a) => [a.id || a.k, a.phase || (a.m === 2 ? 2 : 1), a.m === 1 || a.p1]);
   const rows = []; let late = null;
   for (const p of [1, 2, 3]) {
     const L = list.filter((q) => q[1] === p && !(q[2] && p > 1)); if (!L.length) continue; if (p > 1 && !stage(p, [ground.x, 0, ground.z])) { late = p; break; }
     for (const [id] of L) for (const [name, t] of floors) {
       if (rest) await rest();
-      const jumps = JUMP.includes(id), ring = RING.includes(id), S = from(t).filter((s) => (ring || (jumps && FAR.includes(id)) ? s.d >= (id === 'slam' ? (field === 'backroom' ? 10 : 8) : 6) : true)), r = { id, p, name, y: t.y, n: 0, hit: 0, marked: 0, jumps, over: 0, heavy: 0, tried: 0, lead: null, bad: [] };
-      for (const s of S) { const q = run(id, t, s, ring); r.n++; if (q.hit === null) continue; r.hit++; if (q.mark) r.marked++; const w0 = q.warn ?? 0; r.lead = Math.min(r.lead ?? 99, q.hit - w0); if (jumps) { r.tried++; const g = leap(id, t, s, ring, q.hit, w0 + 0.3, 0.35, 0.1), h = leap(id, t, s, ring, q.hit, 0, 0.24, 0.16, VH); if (g === null) r.over++; else r.bad.push('jump ' + s.d + ' m, ' + g.toFixed(2)); if (h === null) r.heavy++; else r.bad.push('low jump ' + s.d + ' m, ' + h.toFixed(2)); } if (!q.mark) r.bad.push('no mark ' + s.d + ' m by ' + q.by); }
+      const jumps = JUMP.includes(id), ring = RING.includes(id), S = (field === 'backroom' && id === 'slam' ? from(t, [10.8, 11.6, 12.4]) : from(t)).filter((s) => (ring || (jumps && FAR.includes(id)) ? s.d >= (id === 'slam' ? 8 : 6) : true)), r = { id, p, name, y: t.y, n: 0, hit: 0, marked: 0, jumps, over: 0, heavy: 0, tried: 0, lead: null, bad: [] };
+      for (const s of S) { const q = run(id, t, s, ring); r.n++; if (q.hit === null) continue; r.hit++; if (q.mark) r.marked++; const w0 = q.warn ?? 0; r.lead = Math.min(r.lead ?? 99, q.hit - w0); if (jumps) { r.tried++; const g = leap(id, t, s, ring, q.hit, w0 + 0.3, 0.35, 0.1), h = leap(id, t, s, ring, q.hit, 0, 0.24, 0.16, VH); if (g === null) r.over++; else r.bad.push('jump ' + s.d + ' m, ' + g.toFixed(2)); if (h === null) r.heavy++; else r.bad.push('low jump ' + s.d + ' m, ' + h.toFixed(2)); } if (!q.mark) r.bad.push('no mark ' + s.d + ' m by ' + q.by + ' {' + q.why + '}'); }
       rows.push(r);
     }
   }

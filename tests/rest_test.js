@@ -25,12 +25,16 @@ const PORT = +process.env.COOP_PORT || 9987;
     const enter = async (field, n) => {
       await p.eval(`G.Run.field = () => '${field}'; G.game.area = ${n - 1}; G.game.transitioning = false; G.ui.clearScreen(); G.game.state = 'playing'; G.game.enterArea(${n}, 'combat'); 1`);
       await p.until(`G.world && G.world.biome === '${field}' && !!G.game.objective`, 40000);
+      // (the area's aim is drawn by lot: one to be outlived, or with marks to hunt, is won with foes still up, and its clear takes away those
+      // set down here. This is about an area to be emptied)
+      await p.eval("(() => { const O = G.game.objective; if (O.kind !== 'exterminate') { O.kind = 'exterminate'; O.dur = 0; O.tick = null; } })(); 1");
       // (a new area's shaders are made behind the black screen, and nothing runs until they are (game.js GM._warming): the game's
       // clock stands still, and with it the foes' marks (E.restSet is worked out once per moment of game time). Wait for its frames)
       await p.running();
       await sleep(600);
-      // the area's own waves are stopped: only the foes set down here
-      await p.eval("(() => { G.enemies.clear(); const O = G.game.objective; O.wave = O.waves.length; G.ui.clearScreen(); G.game.state = 'playing'; G.game.dev = { god: true, speed: 1 }; })(); 1");
+      // the area's own waves are stopped: only the foes set down here. (One more is held back for good, so that the area is never won while
+      // none of them is up: what a won area sweeps away took one set down within the moment before it was called back below)
+      await p.eval("(() => { G.enemies.clear(); const O = G.game.objective; O.waves.push(O.waves[O.waves.length - 1]); O.wave = O.waves.length - 1; O.waveT = 1e9; G.ui.clearScreen(); G.game.state = 'playing'; G.game.dev = { god: true, speed: 1 }; })(); 1");
       // (an area emptied like this counts as cleared whenever no foe is left, and its reward screen (state 'buff') stops the weather and
       // the foes' marks, which are only worked out while playing: kept off for the whole of the test)
       await p.eval("clearInterval(window.__kg); window.__kg = setInterval(() => { const GM = G.game; if (GM.areaCleared || GM.rewardPending || GM.state === 'buff') { GM.areaCleared = false; GM.rewardPending = null; G.ui.clearScreen(); GM.state = 'playing'; } }, 50); 1");
@@ -41,8 +45,10 @@ const PORT = +process.env.COOP_PORT || 9987;
     // a slow frame of a busy machine would leave the last answer standing)
     const DEF = "G.ENEMIES.filter((d) => !d.flyer && !d.boss && G.ENEMY_BY_ID[d.id] && !d.revive && !d.ranged)[2]";
     // a foe set down at a reachable spot picked by pred(x, y, z), standing still
-    const foeAt = (pred) => p.eval(`(() => { const w = G.world, P = G.player; const c = w.randomOpenCell({ next: Math.random }, (x, z, idx) => (!w.reachMask || w.reachMask[idx]) && (${pred})(x, w.nf[idx], z));
-      if (!c) return -1; const e = G.enemies.spawn(${DEF}, 3, new THREE.Vector3(c.x, c.y, c.z), { noLoot: true, noReward: true }); e.speed = 0; e.atkCd = 99; e.lastHitT = -99; (window.__F = window.__F || []).push(e); return window.__F.length - 1; })()`);
+    // (what a foe set down here died of, should it: a blow, by whom, and from where in the code)
+    await p.eval("window.__watch = (e, tag) => { const die = e.die; Error.stackTraceLimit = 40; e.die = function (i) { (window.__died = window.__died || []).push([tag, e.def.id, i ? i.src : null, i && (i.el || i.elem), +G.game.time.toFixed(1), [...new Set(String(new Error().stack).split('\\n').slice(2).map((l) => (l.match(/([\\w.]+js:\\d+)/) || [])[1]).filter(Boolean))].slice(-9).join('<')]); return die.apply(this, arguments); }; }; 1");
+    const foeAt = (pred) => p.eval(`(() => { const w = G.world, P = G.player; let c = null; for (let k = 0; k < 20 && !c; k++) c = w.randomOpenCell({ next: Math.random }, (x, z, idx) => (!w.reachMask || w.reachMask[idx]) && (${pred})(x, w.nf[idx], z));
+      if (!c) return -1; const e = G.enemies.spawn(${DEF}, 3, new THREE.Vector3(c.x, c.y, c.z), { noLoot: true, noReward: true }); e.speed = 0; e.atkCd = 99; e.lastHitT = -99; window.__watch(e, 'F' + (window.__F || []).length); (window.__F = window.__F || []).push(e); return window.__F.length - 1; })()`);
     const farHidden = "(x, y, z) => { const P = G.player; return Math.hypot(x - P.pos.x, z - P.pos.z) > 30 && !G.world.los(new THREE.Vector3(x, y + 1.2, z), G.player.eye ? G.player.eye() : new THREE.Vector3(P.pos.x, P.pos.y + 1.6, P.pos.z)); }";
 
     // ================= the last foes
@@ -76,7 +82,9 @@ const PORT = +process.env.COOP_PORT || 9987;
     await waitT(14);
     const d1 = await p.eval('(() => { const e = window.__F[2], P = G.player; return Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z); })()');
     const jump = await p.eval('window.__jump');
+    const said = await p.eval('(() => { const e = window.__F[2], O = G.game.objective, r = G.enemies.restSet(); return JSON.stringify({ kind: e.def.id, alive: !!e.alive, removed: !!e.removed, hp: Math.round(e.hp), rest: r && r.size, his: !!(r && r.has(e)), left: G.enemies.restLeft().map((q) => q.def.id), state: G.game.state, stage: G.game.stage, aim: O && [O.kind, O.targets, O.markKilled, O.dur, O.t && +O.t.toFixed(1)], cleared: G.game.areaCleared, wave: O && [O.wave, O.waves.length], y: +e.pos.y.toFixed(1), on: G.enemies.list.filter((q) => q.alive).length, died: window.__died, sky: G.world.sky && G.world.sky.id }); })()');
     check(jump < 3 && (await p.eval('!!window.__F[2].alive && (G.enemies.restSet() || new Set()).has(window.__F[2])')), `the last one, far off and out of sight, is pointed at and never warped to you (${d0.toFixed(0)} m -> ${d1.toFixed(0)} m, largest step in 0.1 s ${jump.toFixed(1)} m)`);
+    if (!JSON.parse(said).his) console.log('  said', said);
     await p.eval('clearInterval(window.__keep); 1');
 
     // ================= the sky under a roof
@@ -97,11 +105,13 @@ const PORT = +process.env.COOP_PORT || 9987;
       check(a1 === '-' && a2 === 'water', `in the rain: under a roof you stay dry (${a1}), in the open you get wet (${a2})`);
       // two foes, one under the roof and one in the open (you stand elsewhere, under the roof)
       await stand(under);
-      const fu = await p.eval(`(() => { const e = G.enemies.spawn(${DEF}, 3, new THREE.Vector3(${under.x}, ${under.y}, ${under.z}), { noLoot: true, noReward: true }); e.speed = 0; e.atkCd = 99; window.__U = e; return 1; })()`);
-      const fo = await p.eval(`(() => { const e = G.enemies.spawn(${DEF}, 3, new THREE.Vector3(${open.x}, ${open.y}, ${open.z}), { noLoot: true, noReward: true }); e.speed = 0; e.atkCd = 99; window.__O = e; return 1; })()`);
+      const fu = await p.eval(`(() => { const e = G.enemies.spawn(${DEF}, 3, new THREE.Vector3(${under.x}, ${under.y}, ${under.z}), { noLoot: true, noReward: true }); e.speed = 0; e.atkCd = 99; window.__watch(e, 'U'); window.__U = e; return 1; })()`);
+      const fo = await p.eval(`(() => { const e = G.enemies.spawn(${DEF}, 3, new THREE.Vector3(${open.x}, ${open.y}, ${open.z}), { noLoot: true, noReward: true }); e.speed = 0; e.atkCd = 99; window.__watch(e, 'O'); window.__O = e; return 1; })()`);
       await waitT(4.5);
       const eu = await p.eval('(window.__U.alive && G.Weather.roofed(window.__U.pos.x, window.__U.pos.y, window.__U.pos.z, window.__U.height)) ? (G.Elem.auraOf(window.__U) || "-") : "moved"');
       const eo = await p.eval('G.Elem.auraOf(window.__O) || "-"');
+      if (eu !== '-') console.log('  died', await p.eval('JSON.stringify((window.__died || []).filter((d) => d[0] === "U" || d[0] === "O"))'));
+      if (eu !== '-') console.log('  diag3', await p.eval(`JSON.stringify([window.__U, window.__O].map((e) => ({ kind: e.def.id, alive: !!e.alive, at: [e.pos.x, e.pos.y, e.pos.z].map((v) => +v.toFixed(1)), from: ${JSON.stringify([under.x, under.y, under.z])}, tall: e.height, state: e.state, sp: e.speed, roof: [0.5, 1.2, 1.8, e.height].map((h) => G.Weather.roofed(e.pos.x, e.pos.y, e.pos.z, h)) })))`));
       check(fu && fo && eu === '-' && eo === 'water', `in the rain: a foe under a roof stays dry (${eu}), one in the open gets wet (${eo})`);
     }
     check(p.errs.length === 0, `no page errors${p.errs.length ? ' — ' + p.errs.slice(0, 2).join(' | ').slice(0, 300) : ''}`);

@@ -43,7 +43,7 @@ const SEES = 'JSON.stringify({ seams: !!G.Lobby.hooks.canDescend, on: G.Lobby.li
     if (PART !== 'link') {
     const h2 = await open('LR' + Math.random().toString(36).slice(2, 5).toUpperCase(), 0);
     await step(h2, true); await h2.until(DOWN, 60000); await step(h2, false); check(true, 'the host gone down alone');
-    const g2 = await open(await code(h2), 1); await g2.until('G.Coop.live && !G.game.run.lobby', 90000);
+    const g2 = await open(await code(h2), 1); await g2.until('G.Coop.live && !G.game.run.lobby && !G.game._warming && !G.game.transitioning && G.game.state === "playing" && G.game.time > 1', 90000); // (nothing hurts one whose area is still being made ready behind the black)
     check(await h2.eval('G.Coop.live && G.Coop.players.size === 2'), 'a friend come into its run'); await sleep(2000);
     // (nobody left up: the guest first, then the host. Each gets up by nothing)
     for (const p of [g2, h2]) await p.eval('G.player.revives = 0; 1'); for (const p of [g2, h2]) check(await p.eval('__rb.fall()'), (p === h2 ? 'the host' : 'the guest') + ' struck down');

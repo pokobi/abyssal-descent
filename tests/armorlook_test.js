@@ -31,13 +31,13 @@ const PORT = +process.env.COOP_PORT || 9947;
       const bonesAll = new Set(Object.values(BONES).flat());
       const boneOf = (o) => { for (let q = o.parent; q; q = q.parent) if (bonesAll.has(q) || q === Jf.body) return q; return null; };
       const sig = () => { let tri = 0, vis = 0; F.root.traverse((o) => { if (o.isMesh && !(o.userData && o.userData.al) && !(o.parent && o.parent.userData && o.parent.userData.al)) { tri += o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count; if (o.visible) vis++; } }); return tri + '/' + vis; };
-      const s0 = sig();
+      const s0 = sig(), had = new Set(); F.root.traverse((o) => { if (o.userData && o.userData.al) had.add(o); });
       for (const sl of AL.SLOTS) for (const m of AL.MATS) {
         AL.sync(Jf, AL.make([[sl, m]]));
         let n = 0; F.root.traverse((o) => { if (!o.isMesh || !o.userData.alSlot) return; if (o.userData.alSlot !== sl) out.bad.push(sl + ':' + m + ' has ' + o.userData.alSlot); else { n++; if (!o.geometry.index || !o.geometry.index.count) out.bad.push(sl + ':' + m + ' empty ' + o.userData.alRole); if (!BONES[sl].includes(boneOf(o))) out.bad.push(sl + ':' + m + ' ' + o.userData.alRole + ' on another bone'); } });
         if (!n) out.none.push(sl + ':' + m);
         AL.sync(Jf, '-----');
-        let left = 0; F.root.traverse((o) => { if (o.userData && o.userData.al) left++; }); if (left) out.left.push(sl + ':' + m);
+        let left = 0; F.root.traverse((o) => { if (o.userData && o.userData.al && !had.has(o)) left++; }); if (left) out.left.push(sl + ':' + m);
         if (sig() !== s0) out.clothes.push(sl + ':' + m + ' ' + sig() + ' (was ' + s0 + ')');
       }
       // (a whole set on, then off; the letters read back as they were put)
@@ -79,26 +79,28 @@ const PORT = +process.env.COOP_PORT || 9947;
     check(rr.dark && rr.torn, `broken: the pieces darker, cloth, leather and mail torn (${rr.dark}, ${rr.torn})`);
     check(rr.brokenOn > 0, 'a broken piece stays on the figure');
 
-    // ---- a helm never covers the eyes: rays from each eye (20 degrees in to 45 out, 20 down to 15 up) meet nothing of the head's armour
-    const ey = await J(p, `const AL = G.ArmorLook, AV = G.avatar, E = AV.B.EYB, out = { hits: [], rays: 0 };
+    // ---- a helm never covers the eyes: rays from each eye (10 degrees in to 10 out, 20 down to level: one who stands before the man sees both) meet
+    // nothing of the head's armour. A true face lies deeper in a hood than the common one did: its rim stands at the side of the eye from some 15
+    // degrees out, and over it from some 5 up (looked at from before him, both eyes are whole: 27 Dec), as a hood's does; how far round each is clear is told
+    const ey = await J(p, `const AL = G.ArmorLook, AV = G.avatar, out = { hits: [], rays: 0, eyes: {}, side: {} };
       const ray = new THREE.Raycaster(), dbl = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
       for (const cls of ['soldier', 'assault', 'sniper', 'blade', 'heavy', 'mage', 'grenadier']) for (const m of AL.MATS) {
         const F = AV.buildFigure(); AV.dress(F.J, cls); AL.sync(F.J, AL.make([['head', m]]));
         F.J.head.rotation.x = 0.25; F.root.updateMatrixWorld(true);
         const list = []; F.root.traverse((o) => { if (o.isMesh && o.userData.alSlot === 'head') { const q = new THREE.Mesh(o.geometry, dbl); q.matrixWorld.copy(o.matrixWorld); q.matrixAutoUpdate = false; list.push(q); } });
-        let hit = 0;
+        const E = AV.Men.eyeAt(cls); out.eyes[cls] = [E.x, E.y, E.z].map((v) => +v.toFixed(4)); let hit = 0, low = 99;
         for (const s of [-1, 1]) {
-          const o = new THREE.Vector3(s * E.x, E.y, E.z + E.r + 0.001).applyMatrix4(F.J.head.matrixWorld);
-          for (let h = -20; h <= 45; h += 5) for (let v = -20; v <= 15; v += 5) {
+          const o = new THREE.Vector3(s * E.x, E.y, E.z + 0.001).applyMatrix4(F.J.head.matrixWorld);
+          for (let h = -20; h <= 45; h += 5) for (let v = -20; v <= 15; v += 5) { const seen = Math.abs(h) <= 10 && v <= 0;
             const H = h * Math.PI / 180, Vv = v * Math.PI / 180, d = new THREE.Vector3(s * Math.sin(H) * Math.cos(Vv), Math.sin(Vv), Math.cos(H) * Math.cos(Vv)).transformDirection(F.J.head.matrixWorld);
-            ray.set(o, d); ray.far = 0.6; out.rays++;
-            if (ray.intersectObjects(list, false).length) hit++;
+            ray.set(o, d); ray.far = 0.6; if (seen) out.rays++;
+            if (ray.intersectObjects(list, false).length) { if (seen) { hit++; low = Math.min(low, v); } else if (h > 0 && v <= 0) out.side[m] = Math.min(out.side[m] || 99, h); }
           }
         }
-        if (hit) out.hits.push(cls + ':' + m + ' ' + hit);
+        if (hit) out.hits.push(cls + ':' + m + ' ' + hit + ' (from ' + low + ' deg up)');
       }
       return out;`);
-    check(!ey.hits.length && ey.rays > 0, `no helm covers the eyes, every class, looking down too (${ey.rays} rays${ey.hits.length ? '; hit: ' + ey.hits.join(', ') : ''})`);
+    check(!ey.hits.length && ey.rays > 0, `no helm covers the eyes, every class, looking down too (${ey.rays} rays; a rim at the side from ${JSON.stringify(ey.side)} degrees out${ey.hits.length ? '; hit: ' + ey.hits.join(', ') : ''})`);
 
     // ---- your own body: what you wear; the arms in first person in the pieces' colours, back as they were when taken off
     const me = await J(p, `const AL = G.ArmorLook, AV = G.avatar, P = G.player, W = G.weapons.mats, out = {};

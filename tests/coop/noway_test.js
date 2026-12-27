@@ -5,7 +5,7 @@
 //   with two: a trial of the shrine won where the guest has every stone that is left at its highest level - its stones stay on the stand, and
 //   the area ends and is left all the same
 //   with a scroll not picked up, a boon to choose or the bag open in a gate, or a boon to choose before a guardian's door: held as ever, the net at rest
-//   COOP_PORT=n node tests/coop/noway_test.js [1|2]       (some six minutes)
+//   COOP_PORT=n node tests/coop/noway_test.js [1|2] [part of a leg's name: that one, after the first]       (some six minutes)
 const { run } = require('./fullrun');
 const past = (n) => (a, s) => s.every((q) => q.area > n && !q.tr && !q.wm);
 const HUNT = (js) => `window.__sp = window.__sp || G.Hunt.spots; window.__st = window.__st || G.bosses.start; window.__fe = window.__fe || G.Hunt.felled; G.Hunt.spots = window.__sp; G.bosses.start = window.__st; G.Hunt.felled = window.__fe; ${js}`;
@@ -18,7 +18,17 @@ const L = (n) => {
     { name: 'an elite hunt gone on with, its first foe down before', pre: HUNT("window.__hs = window.__hs || G.Hunt.setup; G.Hunt.setup = function (n) { window.__hs.call(this, n); if (n !== 17 || (G.Coop && G.Coop.role === 'guest')) return; const O = G.game.objective, x = O.save(); x[0][1] = 0; O.load(x); }"), from: 17, kind: 'elite', until: past(17), on: [
       { name: 'the rest of them there', when: (a, s) => a.area === 17 && !a.cl && a.foes > 0, do: async (c) => {
         await c.sleep(1500); const q = await hot(c, 0, "[!!G.bosses.list[0], G.bosses.list.filter(Boolean).length, G.Hunt.plan.list.length].join()"); c.log('     the list: ' + q); if (!/^false,/.test(q)) c.fail('no empty place in the list: ' + q);
-        if (n > 1) { const at = 'JSON.stringify(G.bosses.list.filter(Boolean).map((b) => [b.mbI, Math.round(b.pos.x), Math.round(b.pos.z)]))', a = JSON.parse(await hot(c, 0, at)), g = JSON.parse(await hot(c, 1, at)); c.log('     on the two pages: ' + JSON.stringify([a, g])); if (a.length !== g.length || a.some((x, i) => x[0] !== g[i][0] || Math.hypot(x[1] - g[i][1], x[2] - g[i][2]) > 6)) c.fail('not the same on the guest: ' + JSON.stringify([a, g])); }
+        // (they run, at three times the speed here, and a page may be kept waiting for some seconds as an area begins: both are asked at once, again
+        // and again for some seconds. The same ones on both from the first; in their places on both once at the least)
+        if (n > 1) {
+          const at = 'JSON.stringify([Math.round(performance.now()), G.bosses.list.filter(Boolean).map((b) => [b.mbI, Math.round(b.pos.x), Math.round(b.pos.z), b.alive !== false ? 1 : 0])])', far = []; let ok = false, last = null;
+          for (let k = 0; k < 30 && !ok; k++) {
+            const t = Date.now(), [a, g] = (await Promise.all([hot(c, 0, at), hot(c, 1, at)])).map((x) => JSON.parse(x)[1]); last = [a, g];
+            if (a.length !== g.length || a.some((x, i) => x[0] !== g[i][0])) { far.push('others'); await c.sleep(200); continue; }
+            const d = Math.max(0, ...a.map((x, i) => Math.hypot(x[1] - g[i][1], x[2] - g[i][2]))); far.push(Math.round(d) + ' in ' + (Date.now() - t) + ' ms'); ok = d <= 6; if (!ok) await c.sleep(200);
+          }
+          c.log('     on the two pages: ' + JSON.stringify(last) + ', apart by ' + far.join(', ')); if (!ok) c.fail('not the same on the guest: ' + JSON.stringify(last) + ', apart by ' + far.join(', '));
+        }
       } }] },
     { name: 'an elite hunt, one of its foes gone uncounted', net: true, pre: HUNT(""), from: 18, kind: 'elite', until: past(18), on: [
       { name: 'one gone', when: (a, s) => a.area === 18 && !a.cl && a.foes > 0, do: async (c) => { await hot(c, 0, "(() => { const e = G.Hunt.plan.list.find((x) => x.b && !x.b.dead), b = e.b; b._fell = true; b.kill(); e.down = false; return 1; })()"); } },
@@ -74,7 +84,10 @@ const L = (n) => {
   if (n === 1) legs.push({ name: 'in the gate with a choice open', from: 13, kind: 'shop', until: past(13), on: [
     { name: 'in it', when: (a) => a.area === 13 && a.cl && a.st === 'playing', do: async (c) => {
       const IN = '(() => { const t = G.world.triggers.find((q) => q.kind === "exit" && q.exit.open), P = G.player; P.pos.set((t.x0 + t.x1) / 2, 0.05, (t.z0 + t.z1) / 2); P.vel.set(0, 0, 0); return 1; })()';
-      await c.opt(0, { hold: true, freeze: 'inv' }); await c.sleep(300); await hot(c, 0, 'G.InvUI.open(); ' + IN); await quarter(c, 'the bag open', 'G.game.area === 13 && G.game.state === "inv"');
+      await c.opt(0, { hold: true, freeze: 'inv' }); await c.sleep(300);
+      // (nothing else up as it is opened: over another screen the bag does not hold the game by itself)
+      for (let i = 0; i < 40 && await hot(c, 0, 'G.game.state') !== 'playing'; i++) await c.sleep(250);
+      c.log('     as the bag is opened: ' + await hot(c, 0, "JSON.stringify([G.game.area, G.game.state, G.InvUI.isOpen()])")); await hot(c, 0, 'G.InvUI.open(); ' + IN); c.log('     and after: ' + await hot(c, 0, "JSON.stringify([G.game.area, G.game.state, G.InvUI.isOpen(), !!G.game.transitioning])")); await quarter(c, 'the bag open', 'G.game.area === 13 && G.game.state === "inv"');
       await c.opt(0, { freeze: 'buff' }); await hot(c, 0, 'G.InvUI.close(); G.game.state = "playing"; G.game.offerBuffs(false, { own: true }); ' + IN); await quarter(c, 'a boon to choose', 'G.game.area === 13 && G.game.state === "buff"');
       await c.opt(0, { hold: false, freeze: null });
     } }] });
@@ -89,6 +102,6 @@ const L = (n) => {
   return legs.map((l, i) => Object.assign({ diff: 'normal', lv: 0, seq: true, max: 8, cont: i > 0 }, l));
 };
 (async () => {
-  let bad = 0; for (const n of process.argv[2] ? [+process.argv[2]] : [1, 2]) { const r = await run({ n, legs: L(n), tag: 'noway' + n, still: 90, noNext: true }); bad += r.bad; }
+  let bad = 0; for (const n of process.argv[2] ? [+process.argv[2]] : [1, 2]) { const r = await run({ n, legs: L(n).filter((l, i) => !process.argv[3] || !i || l.name.includes(process.argv[3])), tag: 'noway' + n, still: 90, noNext: true }); bad += r.bad; }
   console.log(bad ? `\nNOWAY TEST: ${bad} problems` : '\nNOWAY TEST PASSED'); process.exit(bad ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

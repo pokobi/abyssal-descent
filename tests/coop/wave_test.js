@@ -87,7 +87,7 @@ const AREA0 = 6;
     let r = await waitSame(8000, normS);
     check(r.ok, `wave 1: the guest's line and sub-line are the host's (host ${r.a} / guest ${r.b})`);
     check(!r.ok || /第1波\//.test(r.b) || kind === 'survive' && /第\d+波/.test(r.b), 'and the guest\'s sub-line shows 第1波/n');
-    check(await g.eval('/ob-sub/.test(G.ui.el.objective.innerHTML) && G.ui.el.objective.style.display !== "none"'), 'the guest\'s panel is on the screen with its sub-line');
+    check(await g.eval('!!G.ui.el.objective._nh && !!G.ui.el.objective._nh.sub.textContent.trim() && G.ui.el.objective.style.display !== "none"'), 'the guest\'s panel is on the screen with its sub-line');
 
     // ---------------- 3. the last foes (before wave 2: the host's foes of wave 1 down to one) ----------------
     const restIds = (pg) => pg.eval('(() => { const s = G.enemies.restSet(); return JSON.stringify(s ? [...s].map((e) => e._nid).sort((a, b) => a - b) : null); })()');

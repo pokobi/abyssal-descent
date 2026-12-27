@@ -531,7 +531,8 @@
       if (G.abilities.slowUse && G.abilities.slowUse()) targetSpeed *= G.abilities.USE_MOVE;   // (an item in use: abilities.js)
       else if (G.SkillCast && G.SkillCast.slows()) targetSpeed *= G.SkillCast.move();
       // (羽根の銃床 on the gun in your hands: aiming does not slow you)
-      if (G.weapons.adsT > 0.5 && !(!this.meleeMode && G.weapons.curStats && G.weapons.curStats.galeFire)) targetSpeed *= 0.62;
+      // (レッドドット and the like: less)
+      if (G.weapons.adsT > 0.5) { const ws = !this.meleeMode && G.weapons.curStats; if (!(ws && ws.galeFire)) targetSpeed *= Math.min(1, 0.62 * (1 + (ws && ws.adsMove || 0))); }
       if (this.st.slow > 0) targetSpeed *= G.combat.slowK(this.st);
       if (this.st.shellSlow > 0) targetSpeed *= 0.6; // 足止め: in a shell's blast of 支援砲撃 a moment ago (combat.js C.selfSlow)
       if (this.elFrozen > 0) targetSpeed = 0; // 凍結 on you (element.js)

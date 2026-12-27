@@ -2390,9 +2390,11 @@
   E.noise = function (pos, r) {
     for (const e of E.list) if (e.alive && !e.custom && !e.boss && !e.ally && e.pos.distanceTo(pos) < r) E.probe(e, P.pos, false);
   };
+  // how much of its reach a shot keeps: a suppressor's (true), one that no foe hears (2)
+  E.quietK = (q) => (q === 2 ? 0 : q ? E.QUIET : 1);
   // your shot (weapons.js W.fire): from the muzzle at pos, by a gun of the kind arch, quiet with a suppressor / a silent gun
   E.heardShot = function (pos, arch, quiet) {
-    const now = G.game.time, r = (E.HEAR[arch] || 40) * (quiet ? E.QUIET : 1), S = E.SPOT, h = P.pos;
+    const now = G.game.time, r = (E.HEAR[arch] || 40) * E.quietK(quiet), S = E.SPOT, h = P.pos;
     E.lastShot = { p: h.clone(), t: now };
     while (shotLog.length && (now - shotLog[0].t > S.t || shotLog[0].t > now)) shotLog.shift(); // (the clock starts again with a new run)
     const last = shotLog[shotLog.length - 1];

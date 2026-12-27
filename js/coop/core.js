@@ -1254,11 +1254,11 @@
     // what solo's W.shoot tells the foes of your shot (enemies.js E.heardShot: the muzzle, the kind of gun, suppressed or not) goes out with it, so the
     // host's foes hear a guest's shots too (host.js K.remoteShot). Of the shots between two messages the loudest is sent.
     const hs = G.enemies.heardShot;
-    if (hs) G.enemies.heardShot = function (pos, arch, quiet) { if (K.own > 0 || breath) heard = { p: pos.clone(), arch, quiet: !!quiet }; return hs.call(this, pos, arch, quiet); };
+    if (hs) G.enemies.heardShot = function (pos, arch, quiet) { if (K.own > 0 || breath) heard = { p: pos.clone(), arch, quiet: quiet === 2 ? 2 : quiet ? 1 : 0 }; return hs.call(this, pos, arch, quiet); };
     G.weapons.shoot = function (w, st) {
       K.own++; heard = null;
       let r; try { r = sh.call(G.weapons, w, st); } finally { K.own--; }
-      if (heard && (!loud || (loud.quiet && !heard.quiet))) loud = heard;
+      if (heard && (!loud || loud.quiet > heard.quiet)) loud = heard;
       const now = performance.now(), on = (K.live || K.hall) && K.net, gap = now - firedT; firedT = now;
       clearTimeout(lateTm); unsaid = on ? unsaid + 1 : 0;
       if (on && now - shotT <= 110) {
@@ -1270,7 +1270,7 @@
         // (the gun, for its own recording on the others' screens: a named one has one of its own; and fast fire)
         const m = Object.assign({ t: 'sh', i: K.id, a: K.vec(a), b: K.vec(b) }, gunWord(w, st));
         if (n > 1) { m.n = Math.min(12, n); m.g = g; }
-        if (loud) { m.ar = loud.arch || ''; m.q = loud.quiet ? 1 : 0; m.m = K.vec(loud.p); m.o = K.vec(P.pos); loud = null; }
+        if (loud) { m.ar = loud.arch || ''; m.q = loud.quiet; m.m = K.vec(loud.p); m.o = K.vec(P.pos); loud = null; }
         K.send(m);
       }
       return r;
@@ -1280,12 +1280,12 @@
     G.weapons.fireFlame = function (w, st) {
       breath = true; heard = null;
       let r; try { r = ff.apply(this, arguments); } finally { breath = false; }
-      if (heard && (!loud || (loud.quiet && !heard.quiet))) loud = heard;
+      if (heard && (!loud || loud.quiet > heard.quiet)) loud = heard;
       const now = performance.now();
       if ((K.live || K.hall) && K.net && loud && now - shotT > 110) {
         shotT = now;
         const P = G.player, d = V(0, 0, -1).applyQuaternion(G.camera.quaternion), a = P.chestPos().add(d.clone().multiplyScalar(0.6));
-        K.send({ t: 'sh', i: K.id, a: K.vec(a), b: K.vec(a.clone().addScaledVector(d, (st && st.range) || 10)), snd: '', fl: 1, ar: loud.arch || '', q: loud.quiet ? 1 : 0, m: K.vec(loud.p), o: K.vec(P.pos) });
+        K.send({ t: 'sh', i: K.id, a: K.vec(a), b: K.vec(a.clone().addScaledVector(d, (st && st.range) || 10)), snd: '', fl: 1, ar: loud.arch || '', q: loud.quiet, m: K.vec(loud.p), o: K.vec(P.pos) });
         loud = null;
       }
       return r;

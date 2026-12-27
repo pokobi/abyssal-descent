@@ -735,12 +735,15 @@
     const r = pickR(Object.keys(has).length ? has : w);
     return pickOf(r === 'mythic' && has.mythic ? G.mythPool(arr.filter((o) => o.rarity === r), Math.random()) : arr, r); // (the two mythic ones: data_items.js)
   };
+  // the weapons you carry, the melee one too
+  const armsOf = () => { const P = G.player; return P && P.weapons ? P.weapons.concat(P.melee || []).filter(Boolean) : []; };
   // one random thing of a kind
   IV.rollThing = function (kind, luck, floor) {
     const r = pickR(rarityW(luck, floor, 0, kind === 'valuable' ? IV.VAL_MYTH : null));
     if (kind === 'valuable') { const odd = Math.random() < IV.ODD_SHARE, L = G.VALUABLES.filter((v) => !!v.shape === odd && v.rarity === r); return IV.make('valuable', pickOf(L.length ? L : G.VALUABLES.filter((v) => !v.shape), r).id, 1); }
     if (kind === 'armor') return IV.makeArmor(pickOf(G.ARMOR, r).id, null, true); // loot is secondhand
-    if (kind === 'att') return IV.make('att', pickOf(G.ATTACHMENTS, r).id, 1);
+    // (a part made for a few kinds of gun only comes to one who carries a gun that takes it)
+    if (kind === 'att') return IV.make('att', pickOf(G.ATTACHMENTS.filter((a) => !a.only || armsOf().some((w) => G.attOk(a, w))), r).id, 1);
     if (kind === 'grenade') return IV.make('item', rollOf(G.ITEMS.filter((i) => i.cat === 'grenade'), luck, floor).id, 1 + (Math.random() < 0.3 ? 1 : 0));
     const cons = G.ITEMS.filter((i) => i.cat !== 'grenade' && !i.noLoot && !(i.data && i.data.chest));
     let it = rollOf(cons, luck, floor);

@@ -307,13 +307,18 @@
     const k = ddBoost(), m = h.defDown || (h.defDown = {}), c = m[id];
     m[id] = { v: Math.min(max * k, (c && c.t > 0 ? c.v : 0) + step * k), t };
   };
+  // 曳光弾: a foe it has struck takes so much more from everyone for a while. Kept in the same map as the 防御ダウン (id 'tracer'), so that it lies on
+  // the whole of a guardian and goes to the other players as that does; it takes nothing off the defence
+  C.tracedK = (e) => { const h = defHolder(e), c = h && h.defDown && h.defDown.tracer; return c && c.t > 0 ? 1 + c.v : 1; };
   // the 防御ダウン on a foe now, as it counts (a guardian's halved, the break added), 0..1
   C.defDownOf = function (e) {
     const h = defHolder(e); if (!h) return 0;
     let s = 0;
-    if (h.defDown) for (const id in h.defDown) { const c = h.defDown[id]; if (c.t > 0) s += c.v; }
+    let full = 0; // (削岩弾's bites into a guardian as deep as into any other)
+    if (h.defDown) for (const id in h.defDown) { const c = h.defDown[id]; if (id === 'tracer' || !(c.t > 0)) continue; if (id === 'gnaw') full += c.v; else s += c.v; }
     if (e.st && e.st.burn > 0 && P && P.has('el_heatarmor')) s += 0.15 * ddBoost(); // 熱で緩む鎧: while it burns
     if (e.boss || h.boss) s *= 0.5;
+    s += full;
     if (h.duelSt && h.duelSt.stunT > 0) s += (G.Duel && G.Duel.STUN_DOWN) || C.DEF_BREAK; // (the duel's break: duel.js)
     return Math.min(1, s);
   };
@@ -332,13 +337,16 @@
     let down = C.defDownOf(e), ig = C.defIgnoreOf(e, info, src, crit);
     if (C.mutHas(e, 'ironface')) { down *= 0.5; ig *= 0.5; }
     const t = Math.min(1, down + ig);
-    return t > 0 ? 2 / (2 - t) : 1;
+    return (t > 0 ? 2 / (2 - t) : 1) * C.tracedK(e);
   };
   // what strips the defence as a blow lands: 削岩弾 (each round), 穿岩の長銃 (each headshot), 破城鎚 (a heavy blow)
   C.defOnHit = function (e, info, src) {
     const w = info.weapon;
-    if (src === 'bullet' && w && w.def && w.def.kind === 'weapon') {
-      if (G.weapons.stats(w).gnaw) C.defStack(e, 'gnaw', 0.03, 0.3, 4);
+    if ((src === 'bullet' || info.shot) && w && w.def && w.def.kind === 'weapon') {
+      const ws = G.weapons.stats(w), h = defHolder(e);
+      // (削岩弾: a step a shot, however many of its pellets land; more of a gun that fires slowly: weapons.js W.slowStep)
+      if (ws.gnaw) { const same = info.tok && h._gnTok === info.tok; h._gnTok = info.tok || null; C.defStack(e, 'gnaw', same ? 0 : 0.05 * (info.tok ? G.weapons.slowStep(ws) : 1), 0.5, 4); }
+      if (ws.tracer) C.defDown(e, 'tracer', ws.tracer, 3, { raw: true });
       if (w.def.trait === 'borer' && info.head) C.defStack(e, 'borer', 0.1, 0.3, 5);
     }
     if (src === 'melee' && info.heavy && P.melee && P.melee.def && P.melee.def.trait === 'breach') C.defDown(e, 'breach', 0.6, 8);
@@ -414,11 +422,16 @@
     if (e.st.bane > 0) dmg *= 1 + C.BANE.mul; // (強酸瓶: C.bane)
     // nails left in the foe (nail guns): +3% damage taken each, up to 5, for 8 s
     if (e.st.nails > 0) dmg *= 1 + 0.03 * e.st.nails;
-    // 破砕弾: the same gun on the same foe without a break of 1.5 s grows +3% a round (up to +30%)
-    if (src === 'bullet' && info.weapon && info.weapon.def && G.weapons.stats(info.weapon).shred) {
-      const sh = e._shred, now = G.game.time;
-      if (sh && sh.w === info.weapon && now - sh.t < 1.5) { sh.n = Math.min(10, sh.n + 1); sh.t = now; } else e._shred = { w: info.weapon, n: 0, t: now };
-      dmg *= 1 + 0.03 * e._shred.n;
+    if (src === 'bullet' || src === 'explosion' || src === 'melee' || src === 'skill') {
+      const ws = (src === 'bullet' || info.shot) && info.weapon && info.weapon.def && info.weapon.def.kind === 'weapon' ? G.weapons.stats(info.weapon) : null;
+      // 破砕弾: the same gun on the same foe without a break of 1.5 s grows +3% a step (up to +30%): a step a shot, more of a gun that fires slowly
+      if (ws && ws.shred && src === 'bullet') {
+        const sh = e._shred, now = G.game.time;
+        if (sh && sh.w === info.weapon && now - sh.t < 1.5) { if (!info.tok || sh.tok !== info.tok) sh.n = Math.min(10, sh.n + (info.tok ? G.weapons.slowStep(ws) : 1)); sh.t = now; sh.tok = info.tok; } else e._shred = { w: info.weapon, n: 0, t: now, tok: info.tok };
+        dmg *= 1 + 0.03 * e._shred.n;
+      }
+      // 狩猟弾: the first blow of yours a foe takes, if it is a shot of this gun - the whole of that shot, every pellet
+      if (!info.proc) { const h = defHolder(e); if (!h._hit1) h._hit1 = info.tok || true; if (ws && ws.firstHit && info.tok && h._hit1 === info.tok) dmg *= 1 + ws.firstHit; }
     }
     // (a guardian's part: struck - what the blow sets going there, a count of hits, a chill ... - is told of each blow that lands, once;
     // dmgMul only says how hard one lands there now, and can be asked at any time)
@@ -1364,6 +1377,16 @@
       } else stepProjectile(p, sdt);
     }
   }
+  // 近接信管: a round that passes a foe goes off where it is nearest to it - within p.prox m of its body, in plain sight -, one lying still as
+  // soon as a foe comes that near. (One that meets a foe goes off on it as ever)
+  function proxFuse(p) {
+    if (p.t < 0.1) return false;
+    let best = null, bd = p.prox;
+    for (const e of G.enemies.inRadius(p.pos, p.prox + 3)) { if (!e.alive || e.ally || e.untargetable) continue; const d = e.centerPos().distanceTo(p.pos) - (e.radius || 0.5); if (d < bd) { bd = d; best = e; } }
+    if (!best) { p.nearE = null; return false; }
+    if (!p.rest && (p.nearE !== best || bd < p.nearD - 1e-4)) { p.nearE = best; p.nearD = bd; return false; }
+    return G.world.los(p.pos, best.centerPos());
+  }
   // one step of dt for a round: true when it is gone (blown, spent, stuck as a mine)
   function stepProjectile(p, sdt) {
       p.t += sdt; p.life -= sdt;
@@ -1376,6 +1399,7 @@
         else if (p.life <= 0) return remove(p);
         return false;
       }
+      if (p.prox && proxFuse(p)) { detonate(p); return remove(p); }
       if (p.seek) seekTurn(p, sdt);
       // homing
       if (p.homing) {

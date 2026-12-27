@@ -767,7 +767,7 @@
       const rp = K.players.get(from);
       { const a = K.v3(m.a), b = K.v3(m.b); if (rp && a && b) rp.fired = { t: GM.time, a, d: b.sub(a).normalize() }; }
       if (m.ar === undefined || !rp || !rp.id || rp.dead || !E.HEAR) return;
-      const now = GM.time, S = E.SPOT, r = (E.HEAR[m.ar] || 40) * (m.q ? E.QUIET : 1);
+      const now = GM.time, S = E.SPOT, r = (E.HEAR[m.ar] || 40) * E.quietK(m.q);
       const h = K.v3(m.o) || rp.to.clone(), pos = K.v3(m.m) || h;
       rp.lastShot = { p: h, t: now };
       const log = rp.shotLog || (rp.shotLog = []);

@@ -94,11 +94,11 @@ window.T = {
     check(kr.r_reaper.dead && kr.r_reaper.mag === kr.r_reaper.full && kr.noKill === 1 && kr.r_judge.dead && kr.r_judge.mag === 1,
       `撃破で即装填: ピースメーカー is full after a kill (${kr.r_reaper.mag}/${kr.r_reaper.full}), not after a hit that does not kill (${kr.noKill}); another revolver is not (${kr.r_judge.mag})`);
 
-    // ---------------- 暗殺者の消音器: a foe that has not seen you takes 40% more (the bonus was worked out after the damage and never used)
+    // ---------------- 暗殺者の消音器: a foe that has not seen you takes 50% more, and any foe while you are invisible (the bonus was worked out after the damage and never used)
     const hu = await J(p, `const P = T.as('assault'); const W = G.weapons; T.clean(); const w = T.gun('s_wasp', { muzzle: 'm_hush' });
-      const a = T.mk(5); a.hasLOS = false; T.fire(w); const da = T.lost(a); T.clean(); const b = T.mk(5); b.hasLOS = true; T.fire(w); const db = T.lost(b); T.clean();
-      return { hush: W.stats(w).hush, da, db, fits: G.attOk(G.ATT_BY_ID.m_hush, w) };`);
-    check(hu.fits && hu.hush === 0.4 && hu.db > 0 && near(hu.da / hu.db, 1.4), `暗殺者の消音器: +40% on a foe that has not seen you (x${r2(hu.da / hu.db)}), nothing on one that has`);
+      const a = T.mk(5); a.hasLOS = false; T.fire(w); const da = T.lost(a); T.clean(); const b = T.mk(5); b.hasLOS = true; T.fire(w); const db = T.lost(b); T.clean(); P.stats.invis = 1; const c = T.mk(5); c.hasLOS = true; T.fire(w); const dc = T.lost(c); P.stats.invis = 0; T.clean();
+      return { hush: W.stats(w).hush, da, db, dc, fits: G.attOk(G.ATT_BY_ID.m_hush, w) };`);
+    check(hu.fits && hu.hush === 0.5 && hu.db > 0 && near(hu.da / hu.db, 1.5) && near(hu.dc / hu.db, 1.5), `暗殺者の消音器: +50% on a foe that has not seen you (x${r2(hu.da / hu.db)}) and while invisible (x${r2(hu.dc / hu.db)}), nothing on one that has`);
 
     // ---------------- 連鎖雷 on a bolt: 雷霆弩's lightning (half the hits), none from a plain crossbow
     const cl = await J(p, `const P = T.as('assault'); const C = G.combat; let n = 0; const c0 = C.chain; C.chain = function () { n++; return c0.apply(this, arguments); };
@@ -133,7 +133,7 @@ window.T = {
         return { n, f1, f2, part, lost: T.lost(e), full: !!(s.focusShot && s.focusShot.full) }; } finally { C.focusHit = f0; G.combat.damageEnemy = d0; W.adsT = 0; T.clean(); }`);
     check(sn.full && sn.lost > 0 && sn.n === 1 && sn.f1 === 0 && sn.f2 === 0.5 && /^head/.test(sn.part || ''), `狙撃手: a bolt in the head gives the gauge back (${sn.n} head hit told to the class; the gauge ${r2(sn.f1 || 0)} -> ${r2(sn.f2 || 0)}; it struck: ${sn.part || ''}) ${sn.parts ? 'no head on the dummy: ' + sn.parts : ''}`);
 
-    // ---------------- 魂喰らいの弾: on a hit, on a bolt, +1% a kill, halved in the next area, kept by a checkpoint and by the bag
+    // ---------------- 魂喰らいの弾: on a hit, on a bolt, +1.5% a kill, halved in the next area, kept by a checkpoint and by the bag
     const so = await J(p, `const P = T.as('assault'); const W = G.weapons, GM = G.game, C = G.combat; T.clean();
       const w = T.gun('c_hunter', { ammo: 'a_soul' }); w.soul = 0.2; w.soulArea = GM.area; T.mk(6); T.fire(w); const pj = C.projectiles[C.projectiles.length - 1]; const bolt = pj ? pj.dmg / W.stats(w).dmg : 0; T.step(0.3); T.clean();
       const g = T.gun('s_wasp', { ammo: 'a_soul' }); g.soul = 0; g.soulArea = GM.area; const a = T.mk(5); T.fire(g); const d0 = T.lost(a); T.clean(); g.soul = 0.2; const b = T.mk(5); T.fire(g); const d1 = T.lost(b); T.clean();
@@ -142,7 +142,7 @@ window.T = {
       g.soul = 0.2; g.soulArea = GM.area; const snap = JSON.parse(JSON.stringify(GM.playerSnap())); g.soul = 0; GM.applyPlayerSnap(snap); const w1 = P.weapons[0], cp = w1.soul, cpArea = w1.soulArea === GM.area;
       const it = JSON.parse(JSON.stringify(G.Inv.ser(GM.gunItem(w1)))); P.weapons = []; const took = GM.takeGun({ id: it.id, gun: it.g }, true); const w2 = P.weapons[P.weapons.length - 1];
       return { bolt, gun: d1 / d0, kill, next: d2 / d0, half, here, cp, cpArea, took, bag: w2 && w2.soul, bagArea: !!w2 && w2.soulArea === GM.area, id: w2 && w2.id };`);
-    check(near(so.bolt, 1.2) && near(so.gun, 1.2) && near(so.kill, 0.21, 0.0001), `魂喰らいの弾: what the arm has taken rides on a round (x${r2(so.gun)}) and on a bolt (x${r2(so.bolt)}); a kill adds 1% (${r2(so.kill)})`);
+    check(near(so.bolt, 1.2) && near(so.gun, 1.2) && near(so.kill, 0.215, 0.0001), `魂喰らいの弾: what the arm has taken rides on a round (x${r2(so.gun)}) and on a bolt (x${r2(so.bolt)}); a kill adds 1.5% (${so.kill})`);
     check(near(so.half, 0.1, 0.0001) && so.here && near(so.next, 1.1), `魂喰らいの弾: half of it is left in the next area (${r2(so.half)}, x${r2(so.next)})`);
     check(so.cp === 0.2 && so.cpArea && so.took && so.id === 's_wasp' && so.bag === 0.2 && so.bagArea, `魂喰らいの弾: the count comes back from a checkpoint (${so.cp}) and from the bag (${so.bag})`);
 

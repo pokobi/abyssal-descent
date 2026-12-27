@@ -60,7 +60,7 @@ const PORT = +process.env.COOP_PORT || 9995;
     const dots = {};
     for (const o of ['o_reddot', 'o_reflex', 'o_holo', 'o_hunter', 'o_seer', 'o_god']) dots[o] = await vm(o);
     check(Object.values(dots).every((d) => d.dot && !d.so && d.winH > 0.01), 'the dot sights: a window of their own, no scope');
-    check(dots.o_seer.spin === 1 && dots.o_god.spin === 0 && dots.o_hunter.spin === 0, 'the epic and better sights kept plain: 千里眼 one thin turning ring of runes, the others none');
+    check(dots.o_seer.spin === 0 && dots.o_god.spin === 0 && dots.o_hunter.spin === 0, 'the epic and better sights kept plain: nothing on them turns or floats');
     {
       // a dot sight's window covers about 26% of the screen's height while aiming, a scope's lens (2x to 4x) about 60% (0.4 and 0.92 once: too much of the view)
       // (fully aimed: counted by the game's own aiming, not the clock - a busy machine's slow frames take their time)

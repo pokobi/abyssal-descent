@@ -111,7 +111,7 @@
     void main() {
       vec2 p = vUv * 2.0 - 1.0; float r = length(p);
       // the glass ends here; outside it, a thin lip of the eyepiece's metal (pokobi: thin frames). The magnification does not depend on it (p, not g, reads the picture)
-      const float RIM = 0.955;
+      const float RIM = 0.966;
       vec2 g = p / RIM; float rg = r / RIM;
       vec2 q = g * uRK; float rq = rg * uRK; // (the reticle's own units: its size on the screen as with the lens at 0.92)
       float aa = fwidth(q.x) * 1.2;
@@ -123,32 +123,43 @@
         col = texture2D(tMap, p * 0.5 * uCrop + 0.5).rgb;
         float blk = 0.0, li = 0.0; vec3 lit = vec3(0.0);
         float h = abs(q.y), v = abs(q.x);
-        if (k == 0) { // 2x: a small amber chevron over a fine post
-          li = ln(min(seg(q, vec2(0.0), vec2(-0.034, -0.03)), seg(q, vec2(0.0), vec2(0.034, -0.03))), 0.0026, aa); lit = vec3(1.0, 0.6, 0.1);
-          blk = ln(seg(q, vec2(0.0, -0.075), vec2(0.0, -1.0)), 0.0017, aa);
-        } else if (k == 1) { // 2.5x: a red circle and dot
-          li = max(ln(abs(rq - 0.17), 0.0022, aa) * 0.85, ln(rq, 0.0056, aa)); lit = vec3(1.0, 0.12, 0.06);
-        } else if (k == 2) { // marksman 3x: a fine cross open at the centre, three drop marks under it, a green dot
-          blk = max(ln(h, 0.0014, aa) * step(0.045, v), ln(v, 0.0014, aa) * step(0.045, h) * step(0.0, q.y));
-          for (int i = 0; i < 3; i++) { float yy = -0.126 - float(i) * 0.09, w2 = 0.05 - float(i) * 0.01; blk = max(blk, ln(seg(q, vec2(-w2, yy), vec2(w2, yy)), 0.0014, aa)); }
-          li = ln(rq, 0.0056, aa); lit = vec3(0.3, 1.0, 0.4);
-        } else { // 4x: the duplex: a fine cross that thickens towards the rim (from half way out to it)
-          blk = max(max(ln(h, 0.0014, aa), ln(v, 0.0014, aa)), max(ln(h, 0.0055, aa) * step(0.5 * uRK, v), ln(v, 0.0055, aa) * step(0.5 * uRK, h)));
+        float R0 = uRK; // (the edge of the glass in the reticle's units)
+        if (k == 0) { // 2x: an amber chevron, a short stem under it with three marks for the drop
+          li = ln(seg(vec2(v, q.y), vec2(0.0), vec2(0.036, -0.034)), 0.0032, aa); lit = vec3(1.0, 0.6, 0.1);
+          blk = ln(seg(q, vec2(0.0, -0.075), vec2(0.0, -0.33)), 0.0015, aa);
+          for (int i = 0; i < 3; i++) { float yy = -0.13 - float(i) * 0.08; blk = max(blk, ln(seg(vec2(v, q.y), vec2(0.0, yy), vec2(0.036 - float(i) * 0.008, yy)), 0.0015, aa)); }
+        } else if (k == 1) { // 2.5x: a red circle, open at its four sides, and its dot; short posts at the edge of the glass on three sides
+          li = max(ln(abs(rq - 0.17), 0.0026, aa) * smoothstep(0.022, 0.03, min(h, v)) * 0.95, ln(rq, 0.0062, aa)); lit = vec3(1.0, 0.12, 0.06);
+          blk = max(ln(h, 0.004, aa) * step(R0 * 0.74, v), ln(v, 0.004, aa) * step(R0 * 0.74, -q.y));
+        } else if (k == 2) { // marksman 3x: a level line with its marks, a ladder for the drop under a green dot; nothing over it
+          float mk = abs(mod(v + 0.045, 0.09) - 0.045);
+          blk = max(ln(h, 0.0015, aa) * step(0.045, v) * step(v, 0.46), ln(mk, 0.0014, aa) * step(h, 0.011) * step(0.06, v) * step(v, 0.46));
+          blk = max(blk, ln(v, 0.0014, aa) * step(0.045, -q.y) * step(-q.y, 0.4));
+          for (int i = 0; i < 4; i++) { float yy = -0.1 - float(i) * 0.09, w2 = 0.03 + float(i) * 0.012; blk = max(blk, ln(seg(vec2(v, q.y), vec2(0.0, yy), vec2(w2, yy)), 0.0014, aa)); }
+          blk = max(blk, ln(h, 0.004, aa) * step(R0 * 0.76, v));
+          li = ln(rq, 0.0062, aa); lit = vec3(0.3, 1.0, 0.4);
+        } else { // 4x: a fine cross, a mark every tenth, thickening to posts near the rim on three sides; its heart lit red
+          float mv = abs(mod(v + 0.05, 0.1) - 0.05), mh = abs(mod(h + 0.05, 0.1) - 0.05), up = step(q.y, 0.42);
+          blk = max(ln(h, 0.0014, aa) * step(0.03, v), ln(v, 0.0014, aa) * step(0.03, h) * up);
+          blk = max(blk, max(ln(mv, 0.0014, aa) * step(h, 0.012) * step(0.05, v) * step(v, R0 * 0.7), ln(mh, 0.0014, aa) * step(v, 0.012) * step(0.05, h) * step(h, R0 * 0.7) * up));
+          blk = max(blk, max(ln(h, 0.0048, aa) * step(R0 * 0.7, v), ln(v, 0.0048, aa) * step(R0 * 0.7, -q.y)));
+          li = max(ln(rq, 0.0052, aa), ln(min(seg(vec2(v, h), vec2(0.014, 0.0), vec2(0.03, 0.0)), seg(vec2(v, q.y), vec2(0.0, -0.014), vec2(0.0, -0.03))), 0.0017, aa)); lit = vec3(1.0, 0.13, 0.07);
         }
-        // a fine black line cannot be read on a dark ground: there the lines light a dim red, as an illuminated reticle does (the ground
+        // a fine black line cannot be read on a dark ground: there the lines turn a quiet pale grey (the ground
         // judged from four points round the centre of the picture)
         vec2 o1 = vec2(0.15 * uCrop, 0.0), o2 = vec2(0.0, 0.15 * uCrop);
         vec3 bgS = texture2D(tMap, vec2(0.5) + o1).rgb + texture2D(tMap, vec2(0.5) - o1).rgb + texture2D(tMap, vec2(0.5) + o2).rgb + texture2D(tMap, vec2(0.5) - o2).rgb;
         float ill = smoothstep(0.2, 0.08, dot(bgS * 0.25, vec3(0.3, 0.59, 0.11)));
-        col = mix(col, vec3(0.42, 0.05, 0.03) * ill, blk * step(rg, 1.0) * 0.9);
+        col = mix(col, vec3(0.23, 0.255, 0.265) * ill, blk * step(rg, 1.0) * 0.9);
         col = mix(col, lit * 1.5, li);
       } else {
         col = vec3(0.1, 0.12, 0.16) * 0.2 + vec3(0.2, 0.26, 0.34) * smoothstep(1.0, 0.0, length(g - vec2(-0.45, 0.5))) * 0.5;
       }
-      // the rim: plain dark metal, a faint bevel where the glass meets it
-      vec3 rimc = vec3(0.025, 0.026, 0.03) + vec3(0.06) * exp(-abs(r - RIM - 0.006) * 160.0);
+      // the edge of the glass sinks into the tube's own shade; the rim: dark turned metal, a lip that catches the light from above
+      col *= 1.0 - 0.55 * smoothstep(RIM - 0.045, RIM, r);
+      float up2 = 0.5 + 0.5 * dot(p / max(r, 1e-4), vec2(-0.37, 0.93));
+      vec3 rimc = vec3(0.012, 0.013, 0.015) + vec3(0.2, 0.21, 0.225) * exp(-abs(r - RIM - 0.008) * 260.0) * (0.12 + 0.88 * up2 * up2);
       col = mix(col, rimc, smoothstep(RIM - 0.003, RIM + 0.003, r));
-      col *= smoothstep(1.0, 0.985, r);
       gl_FragColor = vec4(col, 1.0);
     }`;
   W.pipMaterial = function () {
@@ -2255,7 +2266,7 @@
     // and home with a hint of a settle
     { const k = anim.kw || 30, T = Math.min(dt, 0.05), n = Math.max(1, Math.ceil(k * T / 0.12)), h = T / n; for (let i = 0; i < n; i++) { anim.kv += (-k * k * anim.kick - 2 * 0.68 * k * anim.kv) * h; anim.kick += anim.kv * h; } if (anim.kick < -0.25) { anim.kick = -0.25; anim.kv = Math.max(0, anim.kv); } if (anim.kick > 1.6) { anim.kick = 1.6; anim.kv = Math.min(0, anim.kv); } }
     const sightY = model.sightY;
-    const adsZ = model.lensZ !== undefined ? -(model.lensR || 0.028) / (VM_T * (model.lensQ || LENS_Q)) - model.lensZ : model.winZ !== undefined ? -model.winH / G.Optics.DOT_T - model.winZ : -0.44;
+    const adsZ = model.lensZ !== undefined ? -(model.lensR || 0.028) / (VM_T * (model.lensQ || LENS_Q)) - model.lensZ : model.winZ !== undefined ? -model.winH / (model.dotT || G.Optics.DOT_T) - model.winZ : -0.44;
     const adsPos = _adsPos.set(0, -sightY - (model.dotSight || model.scopeOptic ? 0 : model.ironsAligned ? 0.0012 : 0.012), adsZ);   // (the post's top a hair under the point of aim)
     const p = _vmPos.copy(hipPos).lerp(adsPos, ads);
     let rx = 0, ry = 0, rz = 0;

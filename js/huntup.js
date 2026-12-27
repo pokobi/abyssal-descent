@@ -334,6 +334,9 @@
     // (a breath's own number is one lick of it: the weight of its bite or its swing)
     const sw = a.k === 'breath' && b.S.attacks.find((q) => q.k === 'swipe');
     const o = { k: 'huup', t: 0, step: 0, r: roundOf(a), dmg: (sw || a).dmg || DMG[a.id] || 20, wind: Math.max(0.5, a.fn ? 0.5 : a.wind || 0.5), h, to: (to || aimAt(b)).clone(), edge: !!to, elem: a.elem, zone: a.zone, cry: a.cry, more: hops > 0 ? { src: a, n: hops } : null };
+    // (your floor as it is this moment: hu.ty comes to a new one 0.12 s late, H.sight, and a leap laid by it came down inside the bank you
+    // had just run up)
+    if (!to) { const y = floorOf(G.player.pos); if (y !== null && y - o.to.y > H.KERB) { o.h += (y - o.to.y) * 0.5; o.to.y = y; } }
     o.air = H.LEAP_AIR + Math.min(0.5, Math.abs(o.to.y - H.feet(b)) * 0.05) + Math.max(0, Math.hypot(o.to.x - b.pos.x, o.to.z - b.pos.z) - 8) * 0.03;
     // (seen, and 0.3 s later left at a walk: from the middle of the round to its edge)
     const rate = b.atkRate ? b.atkRate() : b.rate ? b.rate() : 1; o.wind = Math.max(o.wind, (0.35 + (o.r + 0.4) / 6.94) * rate - o.air);

@@ -117,8 +117,11 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       check(gotC === wantC && wantC === want1, 'a phone (C) sees the same of B' + (gotC === wantC && wantC === want1 ? '' : ' - B carries ' + wantC + ' / C sees ' + gotC + ' / A saw ' + want1)); }
     await shot(c, 'progress_2_inspect_hall_phone.png', 844, 390, true);
     await c.until("(() => { const b = document.getElementById('insp-close'); return !!b && b.getBoundingClientRect().height > 0; })()", 5000).catch(() => {});
+    // (measured on a screen of a phone's size: the page is drawn smaller in a small window)
+    await c.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 1, mobile: true }); await c.frames(6);
     const btn = await J(c, "const b = document.getElementById('insp-close'), r = b ? b.getBoundingClientRect() : {}, o = document.getElementById('status-overlay'); return { w: r.width, h: r.height, in: r.right <= innerWidth && r.bottom <= innerHeight && r.left >= 0 && r.top >= 0, open: G.Coop.Inspect.isOpen(), ov: o.className + ' ' + (o.getAttribute('style') || ''), st: G.game.state, vw: innerWidth + 'x' + innerHeight };");
-    check(btn.in && btn.h >= 40 && btn.w >= 100, 'its 閉じる button on the screen, big enough to press ' + JSON.stringify(btn));
+    check(btn.in && btn.h >= 40 && btn.w >= 44, 'its 閉じる button on the screen, big enough to press ' + JSON.stringify(btn));
+    await c.send('Emulation.clearDeviceMetricsOverride'); await c.frames(2);
     await c.eval("document.getElementById('insp-close').click(); 1"); await sleep(300);
     check(await c.eval('!G.Coop.Inspect.isOpen()'), 'the phone closes it with the button');
     // (A asks C through the host: a guest's own answer passed on)

@@ -63,9 +63,9 @@ const ID = process.argv[2] || 'madman', OUT = process.env.VS_OUT || '';
     };
     const phase = (pg, ph, n, ms) => pg.until(`G.Coop.VS.S.ph === '${ph}'${n ? ` && G.Coop.VS.S.n === ${n}` : ''}`, ms || 20000);
     // the guest d metres before the host, both looking at each other, the way between them free
-    const face = async (d, back) => { // (back: as many metres open behind the guest too - the hall's cover stands elsewhere each bout)
+    const face = async (d, back) => { // (back: as many metres open behind the guest too - the hall's cover stands elsewhere each bout. Looked at every half metre: a low block between them is seen over, and stops one who is hauled)
       const at = await J(h, `(() => { const w = G.world, c = w.arenaCenter; for (let r = 0; r < 20; r += 2) for (let a = 0; a < 16; a++) { const x = c.x + Math.cos(a / 16 * 6.283) * r, z = c.z + Math.sin(a / 16 * 6.283) * r, y = w.floorBelow(x, c.y + 3, z); if (y < -40) continue;
-        const ok = [${[0, d / 2, d].concat(back ? Array.from({ length: back }, (_, i) => d + i + 1) : []).join()}].every((k) => { const f = w.floorBelow(x + k, y + 1, z); return Math.abs(f - y) < 0.1 && w.boxFree(x + k - 0.6, f + 0.1, z - 0.6, x + k + 0.6, f + 1.9, z + 0.6); }); if (ok && w.los(new THREE.Vector3(x, y + 1.4, z), new THREE.Vector3(x + ${d}, y + 1.4, z))) return [x, y, z]; } return null; })()`);
+        const ok = [${Array.from({ length: 2 * (d + (back || 0)) + 1 }, (_, i) => i / 2).join()}].every((k) => { const f = w.floorBelow(x + k, y + 1, z); return Math.abs(f - y) < 0.1 && w.boxFree(x + k - 0.6, f + 0.1, z - 0.6, x + k + 0.6, f + 1.9, z + 0.6); }); if (ok && w.los(new THREE.Vector3(x, y + 1.4, z), new THREE.Vector3(x + ${d}, y + 1.4, z))) return [x, y, z]; } return null; })()`);
       if (!at) throw new Error('no free ground to face each other on');
       await h.eval(`(() => { const P = G.player; P.pos.set(${at[0]}, ${at[1] + 0.02}, ${at[2]}); P.vel.set(0, 0, 0); P.yaw = -Math.PI / 2; P.pitch = 0; return 1; })()`);
       await g.eval(`(() => { const P = G.player; P.pos.set(${at[0] + d}, ${at[1] + 0.02}, ${at[2]}); P.vel.set(0, 0, 0); P.yaw = Math.PI / 2; P.pitch = 0; return 1; })()`);
@@ -124,7 +124,8 @@ const ID = process.argv[2] || 'madman', OUT = process.env.VS_OUT || '';
     check(sent === 200 && Math.abs((v0.hp - v1.hp) - 20 * v0.mul) < 0.15, `a blow of 200 takes 20 x the defence (${v0.mul.toFixed(3)})`);
     await h.until(`Math.abs(G.Coop.VS.rival().hp - ${v1.hp * 10}) < 3`, 4000).catch(() => {});
     check(await h.eval(`Math.abs(G.Coop.VS.rival().hp - ${v1.hp * 10}) < 3`), 'the host reads its health, ten times as large');
-    check(await h.eval(`(document.getElementById('vs-bar').textContent || '').includes(G.ui.hpN(${v1.hp}) + ' / ')`), 'and shows it over the fight');
+    const shown = (hp) => `(document.getElementById('vs-bar').textContent || '').includes(G.ui.hpN(${hp}) + ' / ')`;   // (written a few times a second: waited for)
+    check(await h.until(shown(v1.hp), 4000).then(() => true, () => false), 'and shows it over the fight (' + await h.eval("(document.getElementById('vs-bar') || {}).textContent") + ')');
     // the gun
     await h.eval('G.player.meleeMode = false; G.player.hp = G.player.stats.maxHp; { const w = G.player.weapon; w.mag = G.weapons.stats(w).mag; } __vs.met = []; __vs.fire = true; __vs.semi = true; 1');
     await g.until(`G.player.hp < ${v1.hp - 3} || G.player.dead`, 15000).catch(() => {});

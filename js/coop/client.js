@@ -325,12 +325,13 @@
     }
     // The host's statuses are what a foe really has: they are shown from its snapshots (and tick there). A status you put on it yourself shows at once and is
     // sent to the host (C.status / C.stun below); nothing ticks damage here, so one burn is never counted twice.
-    const SB = ['burn', 'poison', 'bleed', 'frozen', 'frost', 'shock', 'stun', 'slow', 'root', 'fear', 'mark', 'brittle', 'elSlow', 'leak', 'vuln', 'shellSlow', 'bane', 'swirlDn', 'net', 'bslow'];
+    const SB = ['burn', 'poison', 'bleed', 'frozen', 'frost', 'shock', 'stun', 'slow', 'root', 'fear', 'mark', 'brittle', 'elSlow', 'leak', 'vuln', 'shellSlow', 'bane', 'swirlDn', 'net', 'bslow'], ICE_BIT = 1 << SB.indexOf('frozen');
     K.mirrorStatus = function (e, n, dt) {
       // (spent: its poison went at one blow here a moment ago, which the host's word does not know of yet; broke: the ice on it was shattered here)
       const s = e.st, mine = e._ssT > performance.now() - 600, spent = e._psT > performance.now() - 700, broke = e._brT > performance.now() - 700;
-      // (thawed: the host had it frozen and has it no longer - another's blow shattered the ice you put on it: gone at once here as well)
-      const thawed = (e._sbWas & ~n.sb & (1 << SB.indexOf('frozen'))) !== 0; e._sbWas = n.sb;
+      // (thawed: the host had it frozen and has it no longer - another's blow shattered the ice you put on it: gone at once here as well. Noted
+      // as the word comes in: two of them in one slow frame, and the ice in between would never have been seen)
+      const thawed = !!n.thaw; n.thaw = false;
       SB.forEach((k, i) => {
         if (n.sb & (1 << i) && !(spent && k === 'poison') && !(broke && k === 'frozen')) s[k] = Math.max(s[k] || 0, 0.5);
         else if ((!mine || (thawed && k === 'frozen')) && s[k] > 0) s[k] = 0;
@@ -396,7 +397,7 @@
         const e = reps.get(a[0]);
         // a foe the host still has and this side lost: ask for it again
         if (!e || !e.alive) { (K._miss = K._miss || {})[a[0]] = (K._miss[a[0]] || 0) + 1; if (K._miss[a[0]] === 30) K.send({ t: 'need', id: a[0] }); if (e && !e.alive) reps.delete(a[0]); continue; }
-        const n = e._n; n.pos.set(a[1], a[2], a[3]); n.yaw = a[4]; n.fl = a[7]; n.atk = a[8]; n.wind = a[9]; n.mv = a[10]; n.sb = a[11] | 0; n.sx = a[12];
+        const n = e._n; n.pos.set(a[1], a[2], a[3]); n.yaw = a[4]; n.fl = a[7]; n.atk = a[8]; n.wind = a[9]; n.mv = a[10]; { const b = a[11] | 0; if (n.sb & ~b & ICE_BIT) n.thaw = true; n.sb = b; } n.sx = a[12];
         // the element on it (yours shows at once and is sent up; the host's word wins otherwise)
         if (!e.auFix && !(e._auT > now - 500)) e.au = a[13] ? { el: G.Elem.of(a[13]), t: GM.time + (a[14] || 0) } : null;
         e._elFrozen = !!(a[7] & 128) && !(e._brT > now - 700); if (a[15]) e.st.brittleK = a[15];

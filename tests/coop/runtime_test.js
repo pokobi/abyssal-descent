@@ -12,6 +12,9 @@ const PORT = +process.env.COOP_PORT || 9842;
   const fails = [];
   const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
   const T = (pg) => pg.eval('JSON.stringify({ t: G.game.run.playT, s: G.game.run.selfT, a: G.game.area, log: G.game.run.areaLog || [], cur: G.game.run.areaCur }) ').then(JSON.parse);
+  // the pages read at the same moment, for up to 5 s: the reading where they are nearest. The host tells its clock every 2 s and each page's own runs
+  // between; a page that draws a few frames a second (a frame counts for 0.05 s at most) falls behind till the next word, so one reading alone proves nothing
+  const near = async (...pgs) => { let best = null, far = 0; const spread = (l) => Math.max(...l.map((x) => x.t)) - Math.min(...l.map((x) => x.t)); for (let i = 0; i < 20; i++) { const l = await Promise.all(pgs.map(T)), d = spread(l); far = Math.max(far, d); if (!best || d < spread(best)) best = l; await sleep(250); } console.log(`     (apart: ${spread(best).toFixed(2)} s at the nearest, ${far.toFixed(2)} s at the farthest)`); return best; };
   let h, g, t;
   try {
     const q = '&local=1&lat=30&jit=10', room = 'T' + Math.random().toString(36).slice(2, 6).toUpperCase();
@@ -31,8 +34,8 @@ const PORT = +process.env.COOP_PORT || 9842;
     await g.eval('G.game.dev = { god: true, speed: 1 }; 1');
     await sleep(5000);
     // ---- the same time on both
-    let a = await T(h), b = await T(g);
-    check(a.t > 3 && Math.abs(a.t - b.t) < 1.5, `host ${a.t.toFixed(1)} s, guest ${b.t.toFixed(1)} s: the same run time`);
+    let [a, b] = await near(h, g);
+    check(a.t > 3 && Math.abs(a.t - b.t) < 0.8, `host ${a.t.toFixed(1)} s, guest ${b.t.toFixed(1)} s: the same run time`);
     // ---- a menu of the host's: the world goes on, and so does the clock
     await h.eval("G.game.state = 'paused'; 1");
     const p0 = (await T(h)).t; await sleep(3000); const p1 = (await T(h)).t;
@@ -41,21 +44,24 @@ const PORT = +process.env.COOP_PORT || 9842;
     // ---- one who comes in late
     t = await ch.page(url('Late'));
     await t.until('window.G && G.Coop && G.Coop.id >= 2 && G.game.run && !G.game.run.lobby && G.Coop.fpOk !== undefined', 90000);
-    await t.eval(off); await t.eval('G.game.dev = { god: true, speed: 1 }; 1');
+    // (its area is still being made for some seconds, and no clock of its own runs till then; what draws is put away only after it: the making waits on G.Warm)
+    await t.eval('window.__god = setInterval(() => { if (G.game.run) G.game.dev = { god: true, speed: 1 }; }, 50); 1');
+    await t.until('!G.game._warming && !G.game.transitioning && G.game.run.selfT > 0.5', 60000).catch(async (e) => { console.log('     the late one: ' + await t.eval('JSON.stringify([G.game.state, !!G.game._warming, !!G.game.transitioning, !!G.game.deathFrozen, G.game.run.selfT, G.game.area, !!G.world, document.hidden])')); throw e; });
+    await t.eval(off);
     await sleep(3000);
-    a = await T(h); const c = await T(t);
-    check(Math.abs(a.t - c.t) < 1.5, `the late one shows the run's time: host ${a.t.toFixed(1)} s, late ${c.t.toFixed(1)} s`);
+    let c; [a, c] = await near(h, t);
+    check(Math.abs(a.t - c.t) < 0.8, `the late one shows the run's time: host ${a.t.toFixed(1)} s, late ${c.t.toFixed(1)} s`);
     check(c.s < a.t - 5 && c.s > 0.5, `...and keeps its own time in it apart (${c.s.toFixed(1)} s)`);
     check(c.cur && a.cur && c.cur[0] === a.cur[0] && Math.abs(c.cur[2] - a.cur[2]) < 0.5, `...and the area's start as the host's (${JSON.stringify(c.cur)} / ${JSON.stringify(a.cur)})`);
     // ---- the next area: everyone closes the first at the same time
     await h.eval("G.game.transitioning = false; G.game.enterArea(G.game.area + 1, 'shop'); 1");
     for (const pg of [g, t]) await pg.until('G.game.area === 2 && !G.game._warming', 30000);
     await sleep(2500);
-    a = await T(h); b = await T(g); const d = await T(t);
+    let d; [a, b, d] = await near(h, g, t);
     const l = (x) => x.log.map((e) => e[0] + ':' + e[1]).join(',');
     check(l(a) === '1:combat' && l(b) === l(a) && l(d) === l(a), `the areas left behind: ${l(a)} / ${l(b)} / ${l(d)}`);
     check(Math.abs(a.log[0][2] - b.log[0][2]) < 2 && Math.abs(a.log[0][2] - d.log[0][2]) < 2, `...each with the same time (${a.log[0][2]} / ${b.log[0][2]} / ${d.log[0][2]} s)`);
-    check(Math.abs(a.t - b.t) < 1.5 && Math.abs(a.t - d.t) < 1.5, `and the run's time still one (${a.t.toFixed(1)} / ${b.t.toFixed(1)} / ${d.t.toFixed(1)})`);
+    check(Math.abs(a.t - b.t) < 0.8 && Math.abs(a.t - d.t) < 0.8, `and the run's time still one (${a.t.toFixed(1)} / ${b.t.toFixed(1)} / ${d.t.toFixed(1)})`);
     // ---- leaving (G.Coop.quit, as the pause menu's 抜ける): written down once, with both times; its result shown before the page goes -
     // the team's numbers and the 功績 breakdown, the others told at once, the world standing still behind it; its button to the hall
     const n0 = await h.eval('G.Coop.players.size');

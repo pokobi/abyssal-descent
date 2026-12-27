@@ -16,6 +16,11 @@ const PORT = +process.env.COOP_PORT || 9955;
   const fails = [];
   const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
   const SHOTS = process.env.SHOTS || '';
+  // (what became of every foe of the area, and what the area waited for: told when it was won under the test)
+  const LOG = `(() => { if (window._log) return 1; window._log = []; const say = (k, e, c) => window._log.push([k, +G.game.time.toFixed(1), e.def && e.def.id, Math.round(e.hp), e.maxHp > 1e8 ? 'kept' : e.maxHp, e.state, c && (c.src + '/' + (c.sk || '') + (c.ally ? '/ally' : ''))].join(' '));
+    const C = G.combat, k0 = C.killEnemy; C.killEnemy = function (e, c) { if (e && e.alive && !e.boss) say('killed', e, c); return k0.apply(this, arguments); };
+    const c0 = G.game.clearArea; G.game.clearArea = function () { window._log.push('cleared by a call'); return c0.apply(this, arguments); };
+    let had = new Set(), was = false; setInterval(() => { const now = new Set(G.enemies.list.filter((e) => e.alive && e.isEnemy && !e.ally)); for (const e of had) if (!now.has(e)) say('gone', e); for (const e of now) if (!had.has(e)) say('came', e); had = now; const O = G.game.objective; if (G.game.areaCleared && !was) window._log.push('the area is won: wave ' + (O && O.wave) + ' of ' + (O && O.waves && O.waves.length) + ' at ' + G.game.time.toFixed(1)); was = G.game.areaCleared; }, 20); return 1; })()`;
   const open = async (mobile) => {
     const p = await ch.page(`http://127.0.0.1:${PORT}/index.html?${mobile ? 'mobile=1' : 'pc=1'}`);
     await p.until("window.G && G.game && G.game.state === 'title'", 90000);
@@ -23,11 +28,12 @@ const PORT = +process.env.COOP_PORT || 9955;
     await p.eval('G.save.data.settings.volume = 0; G.save.write(); G.sfx.setVolume(0); 1');
     const ev = async (js) => JSON.parse(await p.eval(`JSON.stringify((() => { ${js} })())`));
     const ready = async () => {
-      await p.until('!!G.game.run && !!G.world && G.game.area === 1 && !G.game.transitioning && !G.game._warming', 30000);
+      const t0 = Date.now(), READY = '!!G.game.run && !!G.world && G.game.area === 1 && !G.game.transitioning && !G.game._warming';
+      await p.until(READY, 30000).catch(async () => { console.log('     30 s and the area not ready: ' + await p.eval('JSON.stringify([G.game.state, !!G.game.run, !!(G.game.run && G.game.run.lobby), G.game.area, G.game.stage, !!G.game.transitioning, !!G.game._warming, document.hidden, Math.round(performance.now()), G.game.frameN])')); await p.until(READY, 60000); console.log('     ready after ' + Math.round((Date.now() - t0) / 1000) + ' s'); });
       await p.running();
-      await p.eval("if (G.game.state === 'title') { G.ui.clearScreen(); G.game.state = 'playing'; } clearInterval(window._keep); window._keep = setInterval(() => { if (G.game.state === 'paused' || G.game.state === 'resuming') { G.ui.clearScreen(); G.game.state = 'playing'; } }, 30); 1");
-      // (the area's own foes cannot be brought down: the mercenary of the test, left to it, now and then cleared the area under it)
-      await p.eval("for (const e of G.enemies.list) if (e.isEnemy && !e.ally) { e.maxHp = 1e9; e.hp = 1e9; } 1");
+      await p.eval("if (G.game.state === 'title') { G.ui.clearScreen(); G.game.state = 'playing'; } clearInterval(window._keep); window._keep = setInterval(() => { if (G.game.state === 'paused' || G.game.state === 'resuming') { G.ui.clearScreen(); G.game.state = 'playing'; } for (const e of G.enemies.list) if (e.isEnemy && !e.ally && e.maxHp !== 1e9) { e.maxHp = 1e9; e.hp = 1e9; } }, 30); 1");
+      // (the area's own foes cannot be brought down: the mercenary of the test, left to it, now and then cleared the area under it - those that come later too: the keeper above)
+      await p.eval(LOG);
       await sleep(400);
     };
     // a run with these rows of the table; ids: the posters it shows, not drawn
@@ -83,6 +89,8 @@ const PORT = +process.env.COOP_PORT || 9955;
     const mul = await p.eval('1 + G.player.stats.coinMul');
     check(String(K.d) === '9' && K.e === '10!', `ten chests (${K.d}, ${K.e})`);
     check(K2.c >= Math.round(800 * mul) && K2.c < Math.round(800 * mul) * 2 && !K2.o.length, `paid 800 once (${K2.c})`);
+    // (a guardian that falls takes every foe about it along: with an area of one wave the area itself was won by it. One more is held back for good)
+    await p.eval('{ const O = G.game.objective; O.waves.push(O.waves[O.waves.length - 1]); O.wave = O.waves.length - 1; O.waveT = 1e9; } 1');
     const E = await ev(`${TAKE(['clean', 'rush', 'fast', 'hits', 'nokit'])} ${N} const GM = G.game, P = G.player, em = (k, c) => G.buffs.emit(k, c), o = {}, keep = { stage: GM.stage, ob: GM.objective, all: G.bosses.all, en: GM.bossEngaged, t: GM.time };
       const fell = () => { const b = Object.create(G.bosses.Boss.prototype); b.parts = []; b.dead = false; b.extraDispose = null; b.pos = P.pos.clone(); G.bosses.all = () => [b]; try { b.kill(); } finally { G.bosses.all = keep.all; } };
       const go = (s) => { GM.time += s; em('tick', s); };
@@ -97,7 +105,9 @@ const PORT = +process.env.COOP_PORT || 9955;
     await p.eval(`(() => { ${TAKE(['clean'])} const b2 = G.game.run.bounty; b2.t[0].n = 2; b2.o = ['b', 'r']; return 1; })()`);
     await p.gameFor(3);
     const st = await p.eval("G.game.state + ' ' + document.getElementById('screens').textContent.replace(/\\s+/g, ' ').slice(0, 90)");
+    if (!/^playing/.test(st)) console.log('     ' + JSON.parse(await p.eval('JSON.stringify(window._log.slice(-40))')).join('\n     '));
     check(/^playing/.test(st), `nothing comes up in the fight (${st}${await p.eval("G.game.areaCleared ? ' - the area is cleared' : ''")})`);
+    if (process.env.BTY_FIGHT) { await p.close(); await ch.close(); srv.close(); process.exit(fails.length ? 1 : 0); } // (BTY_FIGHT=1: to here only)
     await again();
     const R0 = await ev(`${N} return { o: G.game.run.bounty.o, n: n('clean'), due: G.Bounty.due(), plain: (G.U.plainBad || []).length, allies: [G.Rooms2.mercAlly].filter((a) => a && !a.dead).length };`);
     check(R0.o.join() === 'b,r' && String(R0.n) === '2', `taken up again: counted and owed as before (${JSON.stringify(R0)})`);
@@ -125,7 +135,7 @@ const PORT = +process.env.COOP_PORT || 9955;
     // ---- not bought: nothing of either
     await start({}, null);
     await p.gameFor(2.5);
-    const Z = await ev("return { b: G.game.run.bounty, m: G.game.run.merc, held: !!G.Arrival.held(), scr: !!document.querySelector('#screens .bty-card'), ally: !!G.Rooms2.mercAlly };");
+    const Z = await ev("return { b: G.game.run.bounty, m: G.game.run.merc, held: !!G.Arrival.held(), scr: !!document.querySelector('#screens :is(.bty-card, .np-bty)'), ally: !!G.Rooms2.mercAlly };");
     check(Z.b === null && Z.m === null && !Z.held && !Z.scr && !Z.ally, `not bought: nothing (${JSON.stringify(Z)})`);
     await p.eval('clearInterval(window._keep); G.game.clearRun(3); 1');
     const er = p.errs || [];
@@ -137,13 +147,13 @@ const PORT = +process.env.COOP_PORT || 9955;
     await m.p.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 1, mobile: true });
     await m.start({ bounty: 1 }, null);
     const mu = await m.up(); await sleep(900);
-    const Q = await m.ev("return { w: innerWidth, h: innerHeight, r: [...document.querySelectorAll('#screens .bty-card')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }) };");
+    const Q = await m.ev("return { w: innerWidth, h: innerHeight, r: [...document.querySelectorAll('#screens :is(.bty-card, .np-bty)')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }) };");
     check(mu && Q.r.length >= 2 && Q.r.every((r) => r[0] >= 0 && r[1] >= 0 && r[2] <= Q.w && r[3] <= Q.h), `a phone: all of them in view (${JSON.stringify(Q)})`);
     if (SHOTS) await m.p.shot(path.join(SHOTS, 'bounty_phone.png'));
     // (a phone: the poster tapped is sealed, the button under them takes it)
-    await m.p.eval("document.querySelector('#screens .bty-card').click(); 1"); await sleep(700);
-    check(await m.p.eval("G.Bounty.due() && !!document.querySelector('#screens .bty-card.got') && !document.querySelector('#screens .pick-go').disabled"), 'a phone: a tap seals it and takes nothing yet');
-    await m.p.eval("document.querySelector('#screens .pick-go').click(); 1");
+    await m.p.eval("document.querySelector('#screens :is(.bty-card, .np-bty)').click(); 1"); await sleep(700);
+    check(await m.p.eval("G.Bounty.due() && !!document.querySelector('#screens :is(.bty-card.got, .np-bty.on)') && !document.querySelector('#screens :is(.pick-go, .nu-pickgo)').disabled"), 'a phone: a tap seals it and takes nothing yet');
+    await m.p.eval("document.querySelector('#screens :is(.pick-go, .nu-pickgo)').click(); 1");
     check(await m.p.until('!G.Bounty.due()', 4000).then(() => true).catch(() => false), 'a phone: the button takes it');
     check(!(m.p.errs || []).length, `a phone: no errors (${(m.p.errs || []).slice(0, 2).join(' | ')})`);
   } catch (e) { check(false, 'the test stopped: ' + ((e && e.stack) || e)); }

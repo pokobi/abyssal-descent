@@ -84,11 +84,11 @@ const PORT = +process.env.COOP_PORT || 9973;
       await h.eval(`G.bosses.forArea = () => '${id}'; G.bosses.clear(); 1`);
       await g.eval(`G.bosses.forArea = () => '${id}'; G.bosses.clear(); 1`);
       await go(n, 'boss');
-      const info = await h.eval(`(() => { const w = G.world, P = G.player, z = (w.ledgeZ ? w.ledgeZ - 1 : w.arenaD - 2) + 8, x = w.bossGate ? w.bossGate.x : w.W / 2, s = w.spawn; let y = s.y; for (let q = s.z; q > z; q -= 0.5) y = w.floorBelow(x, y + 1.3, q); P.pos.set(x, y, z); P.vel.set(0, 0, 0); return JSON.stringify({ y, z, ledge: w.ledgeZ || 0, arena: w.bossStyle && w.bossStyle.arena, ad: w.arenaD }); })()`);
+      const info = await h.eval(`(() => { const w = G.world, P = G.player, z = (w.ledgeZ && !w.slideDoor ? w.ledgeZ - 1 : w.arenaD - 2) + 8, x = w.bossGate ? w.bossGate.x : w.W / 2, s = w.spawn; let y = s.y; for (let q = s.z; q > z; q -= 0.5) y = w.floorBelow(x, y + 1.3, q); P.pos.set(x, y, z); P.vel.set(0, 0, 0); return JSON.stringify({ y, z, ledge: w.ledgeZ || 0, arena: w.bossStyle && w.bossStyle.arena, ad: w.arenaD }); })()`);
       console.log('    ', id, info);
-      // the door opens once for good when both stand in front of it
-      const door = (w) => `(() => { const w = G.world, z = (w.ledgeZ ? w.ledgeZ - 1 : w.arenaD - 2) + 2, P = G.player; P.pos.set(w.bossGate ? w.bossGate.x : w.W / 2, P.pos.y, z); P.vel.set(0, 0, 0); })(); 1`;
-      await h.eval(door()); await g.eval(`(() => { const w = G.world, P = G.player, s = w.spawn, x = w.bossGate ? w.bossGate.x : w.W / 2, z = (w.ledgeZ ? w.ledgeZ - 1 : w.arenaD - 2) + 2; let y = s.y; for (let q = s.z; q > z; q -= 0.5) y = w.floorBelow(x, y + 1.3, q); P.pos.set(x, y, z); P.vel.set(0, 0, 0); })(); 1`);
+      // the door opens once for good when both stand in front of it (sync.js hallZ: the last field's ledge lies behind its sliding door - all gather before the door)
+      const door = (w) => `(() => { const w = G.world, z = (w.ledgeZ && !w.slideDoor ? w.ledgeZ - 1 : w.arenaD - 2) + 2, P = G.player; P.pos.set(w.bossGate ? w.bossGate.x : w.W / 2, P.pos.y, z); P.vel.set(0, 0, 0); })(); 1`;
+      await h.eval(door()); await g.eval(`(() => { const w = G.world, P = G.player, s = w.spawn, x = w.bossGate ? w.bossGate.x : w.W / 2, z = (w.ledgeZ && !w.slideDoor ? w.ledgeZ - 1 : w.arenaD - 2) + 2; let y = s.y; for (let q = s.z; q > z; q -= 0.5) y = w.floorBelow(x, y + 1.3, q); P.pos.set(x, y, z); P.vel.set(0, 0, 0); })(); 1`);
       await h.until('G.world._hallOpen === true || !G.world._hall', 4000).catch(() => {});
       const walls = [];
       for (let i = 0; i < 12; i++) { await sleep(60); walls.push(await h.eval('G.world._hall ? 1 : 0') + await g.eval('G.world._hall ? 1 : 0')); }
@@ -97,7 +97,7 @@ const PORT = +process.env.COOP_PORT || 9973;
       const cols2 = await h.eval('G.world.colliders ? G.world.colliders.length : -1');
       check(walls.every((v) => v === 0), `${id}: the unseen wall stays gone once the door opens (${walls.join('')})`);
       check(cols === cols2, `${id}: and no walls pile up (${cols} / ${cols2})`);
-      await h.eval(info.includes('"x"') ? '1' : `(() => { const w = G.world, P = G.player, s = w.spawn, x = w.bossGate ? w.bossGate.x : w.W / 2, z = (w.ledgeZ ? w.ledgeZ - 1 : w.arenaD - 2) + 8; let y = s.y; for (let q = s.z; q > z; q -= 0.5) y = w.floorBelow(x, y + 1.3, q); P.pos.set(x, y, z); P.vel.set(0, 0, 0); })(); 1`);
+      await h.eval(info.includes('"x"') ? '1' : `(() => { const w = G.world, P = G.player, s = w.spawn, x = w.bossGate ? w.bossGate.x : w.W / 2, z = (w.ledgeZ && !w.slideDoor ? w.ledgeZ - 1 : w.arenaD - 2) + 8; let y = s.y; for (let q = s.z; q > z; q -= 0.5) y = w.floorBelow(x, y + 1.3, q); P.pos.set(x, y, z); P.vel.set(0, 0, 0); })(); 1`);
       await sleep(300);
       await g.eval("G.Coop.send({ t: 'engage' }); 1");
       await sleep(2500);

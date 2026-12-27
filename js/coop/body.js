@@ -51,7 +51,7 @@
     if (cls && G.avatar.dress) G.avatar.dress(J, cls);
     if (cls && G.Warm && G.Warm.later) G.Warm.later.want('face ' + cls); // (its face under a helm: ready by the next area)
     root.traverse((o) => { o.frustumCulled = false; });
-    return { root, J, cls, ph: 0, sw: 0, swT: 9, holdKey: '', hold: null, tag, badge, bc, glow, tbKey: null, hpFg, hpBg };
+    return { root, J, cls, ph: 0, sw: 0, swT: 9, holdKey: '', holdFit: '', hold: null, tag, badge, bc, glow, tbKey: null, hpFg, hpBg };
   };
 
   // a body taken away for good: what was made for it alone - its name's and its badge's canvases and its five sprites' materials - let
@@ -68,11 +68,11 @@
   const GUN = new WeakMap();
   // what is in the hand: the same display model the shop uses, turned so the barrel (or the blade) points where the figure looks
   function holdModel(B, rp) {
-    const key = (rp.mm ? 'm:' : 'g:') + rp.w;
-    if (B.holdKey === key) return;
+    const key = (rp.mm ? 'm:' : 'g:') + rp.w, fit = rp.mm ? '' : rp.gx || '';
+    if (B.holdKey === key && B.holdFit === fit) return;
     edgeOff(B); // (the model taken out of the hand may be shown elsewhere: nothing of the edge stays on it)
-    if (B.holdKey) B.swapT = 0; // (a change of weapon: the arm drops and brings the next up, swapArm)
-    B.holdKey = key;
+    if (B.holdKey && B.holdKey !== key) B.swapT = 0; // (a change of weapon: the arm drops and brings the next up, swapArm. Something fitted to it or taken off: it stays up)
+    B.holdKey = key; B.holdFit = fit;
     if (B.shieldG) { if (B.shieldG.parent) B.shieldG.parent.remove(B.shieldG); B.shieldG = null; }
     if (B.hold) { B.J.hold.remove(B.hold); B.hold.traverse((o) => { if (o.geometry && !o.geometry.userData.shared) { /* shared geometry stays */ } }); B.hold = null; }
     B.gH = null;
@@ -87,7 +87,7 @@
     const W = G.weapons;
     let g = null;
     try {
-      const d = G.WEAPON_BY_ID[rp.w]; if (d) g = W.displayModel(d, {});
+      const d = G.WEAPON_BY_ID[rp.w]; if (d) g = W.displayModel(d, K.attsOf(fit)); // (with what is fitted to it)
     } catch (e) { g = null; }
     if (!g) return;
     const w = new THREE.Group();
@@ -95,6 +95,8 @@
     w.add(g); GUN.set(w, W.modelOf ? W.modelOf(g) : null);
     // the hand's -y runs along the forearm and its +z is the back of the hand: the barrel (the model's -z) lies along the forearm, the top of the gun upwards
     w.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(-1, 0, 0), V(0, 0, 1), V(0, 1, 0)));
+    // (its grip in the palm: the model's own middle is ahead of it)
+    const M = GUN.get(w); if (M && M.grip) w.position.set(0, -0.045, 0.005).sub(B.J.hold.position).sub(M.grip.clone().multiplyScalar(g.scale.x).applyQuaternion(w.quaternion));
     B.hold = w; B.J.hold.add(w);
     if (G.MythicStage) G.MythicStage.dressHeld(w, G.WEAPON_BY_ID[rp.w]); // (a mythic in a friend's hand carries its motes)
   }
@@ -110,10 +112,10 @@
   function shades(B, rp, dt) {
     const A = G.abilities, n = rp.dead ? 0 : Math.min(3, rp.sd || 0);
     if (!n) { if (B.shades) K.shadesOff(B, true); return; }
-    if (B.inv || B.frz) { /* (its figure is not all there to be copied: those that stand go on) */ } else if (!B.shades || B.shades.list.length !== n || B.shades.key !== B.holdKey) {
+    if (B.inv || B.frz) { /* (its figure is not all there to be copied: those that stand go on) */ } else if (!B.shades || B.shades.list.length !== n || B.shades.key !== B.holdKey + B.holdFit) {
       const was = B.shades ? B.shades.list : [];
       const list = []; for (let i = 0; i < n; i++) { const g = G.avatar.shadeOf(B.root, B.J, A.shadowMat()); if (was[i]) { g.position.copy(was[i].position); g._at = true; } G.scene.add(g); list.push(g); }
-      K.shadesOff(B); B.shades = { list, key: B.holdKey };
+      K.shadesOff(B); B.shades = { list, key: B.holdKey + B.holdFit };
     }
     if (B.shades) B.shades.list.forEach((g, i) => { if (g.parent !== G.scene) G.scene.add(g); A.shadowGo(g, rp.pos, rp.yaw, i, n, dt, !!rp.mm); });
   }
@@ -269,7 +271,8 @@
   }
   K.animBody = function (B, rp, dt) {
     if (G.BodyIdle) { G.BodyIdle.undo(B.J); if (rp.dead || rp.rvg || rp.pl) G.BodyIdle.off(B.J); }
-    swapUndo(B, B.J); workUndo(B, B.J);
+    if (B.gu && (rp.dead || rp.rvg || rp.pl)) B.gu.w = 0;
+    gunUndo(B); swapUndo(B, B.J); workUndo(B, B.J);
     warmXr();
     xrayLook(B, !!rp.dead);
     if (B.xr) xrUA.value = 0.8 + 0.2 * Math.sin(G.game.time * 5);
@@ -287,7 +290,7 @@
     // (the armour they wear: put on again only when it changed, armorlook.js - frozen or not)
     if (B.edge && B.edgeA !== rp.ar) edgeOff(B); B.edgeA = rp.ar; // (its parts are about to be made anew)
     if (G.ArmorLook) G.ArmorLook.sync(J, rp.ar || '');
-    if (B.frz) return; // (frozen: held in the pose it had)
+    if (B.frz) { gunKeep(B); return; } // (frozen: held in the pose it had)
     if (rp.sw && B.sw === 0) {
       B.sw = 1; B.swT = 0;
       // the swing itself: the trail one's own swing leaves (melee.js), along a short arc in front of them
@@ -342,7 +345,7 @@
       rot(J.legs[1].hip, base + s1 * 0.75 * a, 0, 0, k); rot(J.legs[1].kn, flex + Math.max(0, -Math.sin(B.ph + Math.PI - 0.9)) * 1.1 * a, 0, 0, k);
     }
     // arms
-    const R = J.arms[1], L = J.arms[0];
+    const R = J.arms[1], L = J.arms[0]; let up = false;
     if (wallArms(B, rp, dt, J, R, L, k, t)) { /* (石壁 in the hands, or hauled up) */ } else if (rp.mb) {
       G.avatar.mendArms(J, t, k);   // (mending a beacon of the defence: core.js rp.mb)
     } else if (rp.gr) {
@@ -357,21 +360,24 @@
       else if (B.gH && B.gH.kind === 'tower') { rot(L.sh, s1 * 0.08 * a - 0.28, 0, -0.1, k); rot(L.el, -0.8, 0, 0, k); }
       else { rot(L.sh, s1 * 0.5 * a - 0.15, 0, 0.05, k); rot(L.el, -0.25, 0, 0, k); }
     } else if (rp.rl) {
+      up = true;
       rot(R.sh, -0.95, 0, -0.1, k); rot(R.el, -0.9, 0, 0, k);
       rot(L.sh, -1.05 + Math.sin(t * 9) * 0.12, 0, 0.5, k); rot(L.el, -1.5, 0, 0, k);
     } else if (rp.sp) {
+      up = true;
       rot(R.sh, -0.85, 0, -0.1, k); rot(R.el, -1.1, 0, 0, k);
       rot(L.sh, -0.9, 0, 0.45, k); rot(L.el, -1.2, 0, 0, k);
     } else {
       // gun up: the aim follows the pitch, a steadier and higher hold while aiming down the sights
-      const up = -1.5 - pitch * 0.85 - (rp.ads || 0) * 0.07;
-      rot(R.sh, up, 0, -0.08 - (rp.ads || 0) * 0.06, k); rot(R.el, -0.18 - (rp.ads || 0) * 0.15, 0, 0, k);
-      rot(L.sh, up + 0.12, 0, 0.42 + (rp.ads || 0) * 0.08, k); rot(L.el, -0.75, 0, 0, k);
+      const x = -1.5 - pitch * 0.85 - (rp.ads || 0) * 0.07; up = true;
+      rot(R.sh, x, 0, -0.08 - (rp.ads || 0) * 0.06, k); rot(R.el, -0.18 - (rp.ads || 0) * 0.15, 0, 0, k);
+      rot(L.sh, x + 0.12, 0, 0.42 + (rp.ads || 0) * 0.08, k); rot(L.el, -0.75, 0, 0, k);
       rot(J.chest, (rp.ads || 0) * 0.08, (rp.ads || 0) * -0.18, 0, k);
     }
     swapArm(B, dt, J, R, L); workArm(B, rp, dt, J, R, L);
     castArms(B, rp, dt, J, R, L); bandolierArms(B, rp, dt, J, R, L);
     rot(J.head, rp.sp ? -0.2 : -pitch * 0.5, 0, 0, k);
+    gunUp(B, rp, dt, J, up, pitch);
     standing(B, rp, dt, sp, air);
     // the guard: the stance your own body takes in third person (avatar.js), laid over the pose
     if (rp.mm) G.avatar.carryShield(J, B.gH);
@@ -396,6 +402,81 @@
     o.cls = rp.cls || B.cls; o.w = B.hold; o.H = rp.mm ? B.gH : null; o.kind = rp.mm ? G.avatar.guardKind(G.MELEE_BY_ID[rp.w]) : null; o.size = rp.mm ? 'long' : I.gunSize(G.WEAPON_BY_ID[rp.w]);
     const r = B.root; o.yaw = r.rotation.y; o.x = r.position.x; o.z = r.position.z; o.sc = r.scale.x || 1;
     I.apply(B.J, o, dt);
+  }
+  // ---------------- a gun up, held in both hands ----------------
+  // The butt in the shoulder and the chest turned a little side on, the right hand at the grip, the left on the fore-end as far along as
+  // the arm goes (with it, as a pump is worked), a pistol in both hands before the face, a launcher on the shoulder, a minigun low by its
+  // handle. The barrel points where its player looks. Laid over the pose the arms have (gunUp) and taken off before the next frame's
+  // (gunUndo); let go of for anything else the arms do - a change of weapon, a skill - and while the gun is let down. At a run it is
+  // carried across the chest in both hands; loaded, it is tipped up close and the left hand goes between its magazine and the belt.
+  //   g: the grip from the middle of the shoulders, at the hip and down the sights; tn: the chest's turn; off: the left hand's way of
+  //   holding (0 from below, 1 from the side, 2 from above)
+  const AIM = {
+    long: { g: [0.11, -0.12, -0.05], a: [0.06, 0.01, -0.03], tn: 0.62, off: 0, butt: 1 },
+    short: { g: [0.05, -0.08, 0.43], a: [0.01, 0.03, 0.44], tn: 0.12, off: 1 },
+    rocket: { g: [0.24, 0.05, 0.27], a: [0.235, 0.06, 0.27], tn: 0.4, off: 0 },
+    minigun: { g: [0.2, -0.5, 0.12], a: [0.2, -0.46, 0.14], tn: 0.4, off: 2, low: 1 },
+  };
+  // (at a run: where the grip is, the way the barrel points)
+  const CARRY = { long: [[0.17, -0.3, 0.2], [-0.62, -0.3, 0.72]], short: [[0.08, -0.24, 0.3], [-0.25, -0.35, 0.9]], low: [[0.2, -0.5, 0.12], [-0.3, -0.12, 0.95]] };
+  const _gq = new THREE.Quaternion(), _gm = new THREE.Matrix4();
+  const aimJoints = (J) => [J.chest, J.head, J.arms[0].sh, J.arms[0].el, J.arms[0].hand, J.arms[1].sh, J.arms[1].el, J.arms[1].hand];
+  function gunUndo(B) {
+    const s = B.gu; if (!s || !s.on) return; s.on = false;
+    for (let i = 0; i < s.L.length; i++) { s.now[i].copy(s.L[i].quaternion); s.L[i].quaternion.copy(s.was[i]); }
+    s.L[2].position.z -= s.fw; s.fw = 0;
+  }
+  // (held in ice: the pose it had)
+  function gunKeep(B) { const s = B.gu; if (!s || !(s.w > 0)) return; for (let i = 0; i < s.L.length; i++) { s.was[i].copy(s.L[i].quaternion); s.L[i].quaternion.copy(s.now[i]); } s.on = true; }
+  function gunUp(B, rp, dt, J, up, pitch) {
+    const AV = G.avatar, QM = AV.QM, M = !rp.mm && B.hold && GUN.get(B.hold), g = M && B.hold.children[0], d = Math.max(0, dt), bi = J.bi;
+    const s = B.gu || (B.gu = { L: aimJoints(J), was: aimJoints(J).map(() => new THREE.Quaternion()), now: aimJoints(J).map(() => new THREE.Quaternion()), w: 0, p: pitch, a: 0, r: 0, l: 0, lt: 0, fw: 0, on: false });
+    const on = up && M && !(B.swapT < SWAP) && !(B.chK > 0) && !(B.ubT !== undefined && B.ubT < 1.5);
+    s.w = Math.max(0, Math.min(1, s.w + (on ? d / 0.2 : -d / 0.12))); s.p = U.damp(s.p, pitch, 20, d); s.a = U.damp(s.a, rp.sp || rp.rl ? 0 : rp.ads || 0, 16, d);
+    s.r = U.damp(s.r, rp.sp && !rp.rl ? 1 : 0, 11, d); s.l = U.damp(s.l, rp.rl ? 1 : 0, 12, d); s.lt = rp.rl ? s.lt + d : s.l > 0.02 ? s.lt : 0;
+    if (!M) s.w = 0;
+    const sm = (x) => x * x * (3 - 2 * x), w = sm(s.w) * (1 - (bi ? sm(Math.max(bi.r || 0, bi.lk || 0)) : 0)); if (!(w > 0.001)) return;
+    const arch = (G.WEAPON_BY_ID[rp.w] || {}).arch, A = AIM[arch] || (arch === 'pistol' || arch === 'revolver' ? AIM.short : AIM.long), k = g.scale.x, a = s.a, off = M.fore.y > 0.05 ? 2 : A.off;   // (a handle on top: from above)
+    s.on = true; for (let i = 0; i < s.L.length; i++) s.was[i].copy(s.L[i].quaternion);
+    const arr = (q) => [q.x, q.y, q.z, q.w], put = (o, q) => { _gq.set(q[0], q[1], q[2], q[3]); o.quaternion.slerp(_gq, w); };
+    const S = AV.skel(J), qb = arr(J.body.quaternion), PB = J.body.position.toArray(), qc0 = arr(J.chest.quaternion), sp = A.low ? s.p * 0.6 : s.p;
+    // (the blow of a shot: back into the shoulder, the muzzle up)
+    const t = G.game.time - (rp.shT === undefined ? -9 : rp.shT), kick = t >= 0 && t < 0.4 ? Math.exp(-t * 16) : 0;
+    const qc = QM.eul(0.03 + 0.05 * a - sp * 0.25 * (1 - s.r) + 0.07 * s.r, A.tn * (1 - 0.6 * s.r), 0), qbc = QM.mul(qb, qc), qbcI = QM.inv(qbc);
+    const root = (p) => QM.add(PB, QM.rot(qb, QM.add(S.chest, QM.rot(qc, QM.sc(p, S.cs))))), toC = (p) => QM.sc(QM.sub(QM.rot(QM.inv(qc), QM.rot(QM.inv(qb), QM.sub(p, PB))), S.chest), 1 / S.cs);
+    const mid = QM.sc(QM.add(root(S.sh[0]), root(S.sh[1])), 0.5), tip = A.low ? 0.1 : A.butt ? 0.32 : 0.5, C = CARRY[A.low ? 'low' : A === AIM.short ? 'short' : 'long'], mix = (p, q, m) => QM.add(QM.sc(p, 1 - m), QM.sc(q, m));
+    const aim = QM.eul(-sp * (1 - 0.5 * s.l) - kick * 0.04 - tip * s.l, 0, 0), along = QM.nrm(mix(QM.rot(aim, [0, 0, 1]), C[1], s.r)), up0 = QM.rot(QM.eul(0, 0, 0.3 * s.l), [0, 1, 0]), side0 = QM.nrm(QM.cross(up0, along)), over = QM.cross(along, side0);
+    // the grip: from the shoulders, a long gun's as far ahead as its stock is long (one without: clear of the chest)
+    const at = (v) => [v.x * k, v.y * k, v.z * k], grip = at(M.grip), fore = at(M.fore);
+    if (s.g !== g) { s.g = g; const box = new THREE.Box3(); g.updateWorldMatrix(true, true); _gm.copy(g.matrixWorld).invert(); g.traverse((o) => { if (o.isMesh && o.geometry && o.visible) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld.clone().premultiply(_gm))); } }); s.back = box.isEmpty() ? 0.27 : U.clamp(box.max.z * k - grip[2], 0.24, 0.34); }
+    const v = [0, 1, 2].map((i) => A.g[i] + (A.a[i] - A.g[i]) * a); if (A.butt) v[2] += s.back; v[2] -= kick * 0.022;
+    v[1] -= 0.05 * s.l; v[2] -= (A.butt ? 0.02 : A.low ? 0 : 0.12) * s.l;
+    const gp = QM.add(mid, mix(QM.rot(aim, v), C[0], s.r));
+    // (the model looks along its -z: how it lies in the figure's space, and the hand that holds it so)
+    const QG = QM.basis(QM.sc(side0, -1), over, QM.sc(along, -1)), QH = QM.mul(QG, QM.inv(arr(B.hold.quaternion))), P0 = QM.sub(gp, QM.rot(QG, grip));
+    const wrist = QM.sub(P0, QM.rot(QH, QM.sc(QM.add(S.hold, B.hold.position.toArray()), S.cs)));
+    put(J.chest, qc);
+    const qh = QM.mul(QM.inv(qc), QM.mul(qc0, arr(J.head.quaternion))); put(J.head, QM.mul(qh, QM.eul(0.16 * a, 0, -0.2 * a * (A.butt ? 1 : 0.2))));
+    const arm = (i, p, pole, Q) => {
+      const c = S.sh[i].slice(); if (!i) c[2] += s.fw / w;
+      const R = AV.reach2(c, toC(p), S.L1, S.L2, QM.rot(qbcI, pole), -1), ex = QM.eul(R.x, 0, 0); put(J.arms[i].sh, R.q); put(J.arms[i].el, ex); put(J.arms[i].hand, QM.mul(QM.inv(QM.mul(qbc, QM.mul(R.q, ex))), Q));
+    };
+    arm(1, wrist, [0.6, -1, -0.3], QH);
+    // the left: the fore-end, or as far towards it as the arm goes, the shoulder brought along a little
+    if (M.gw0 && M.bolt && G.GunWork.of(G.WEAPON_BY_ID[rp.w]) === 'pump') fore[2] += (M.bolt.position.z - M.gw0.z) * k;
+    s.fw = 0.05 * w; J.arms[0].sh.position.z += s.fw;
+    const side = QM.sc(side0, -1), hold = off === 1 ? QM.add(QM.sc(along, -0.045), QM.sc(side, 0.05)) : QM.add(QM.sc(along, -0.04), QM.sc(over, off ? 0.02 : -0.018));
+    let F = QM.add(QM.add(P0, QM.rot(QG, fore)), hold);
+    // (loading: from the magazine down to the belt and back with the next, for as long as it takes)
+    if (s.l > 0.01) {
+      const m = M.mag ? at(M.mag.position) : [0, -0.05, -0.02], c = (s.lt % 1.15) / 1.15, b = c < 0.18 ? 0 : c < 0.45 ? sm((c - 0.18) / 0.27) : c < 0.8 ? 1 - sm((c - 0.45) / 0.35) : 0;
+      const T = mix(QM.add(QM.add(P0, QM.rot(QG, m)), QM.add(QM.sc(over, A.butt ? -0.06 : -0.03), QM.sc(along, -0.03))), QM.add(mid, [-0.2, -0.44, 0.17]), b); F = mix(F, T, s.l);
+    }
+    const N = off || s.l > 0.01 ? F : QM.add(QM.add(P0, QM.rot(QG, [fore[0], fore[1], grip[2] - 0.15])), hold);
+    const c = S.sh[0].slice(); c[2] += 0.05; const from = root(c), D = QM.sub(F, N), O = QM.sub(N, from), L = (S.L1 + S.L2) * S.cs - 0.012, aa = QM.dot(D, D), bb = QM.dot(D, O), cc = QM.dot(O, O) - L * L, q = bb * bb - aa * cc;
+    const u = aa < 1e-8 || QM.len(QM.sub(F, from)) <= L ? 1 : q > 0 ? U.clamp((-bb + Math.sqrt(q)) / aa, 0, 1) : 0;
+    const Z = off === 1 ? side : off ? over : QM.sc(over, -1), Y = QM.sc(along, -1);
+    arm(0, QM.add(N, QM.sc(D, u)), [-0.45, -1, -0.2], QM.basis(QM.cross(Y, Z), Y, Z));
   }
   // a change of weapon (holdModel): the right arm dropped to the hip with what it held and swung up again with the next, the left off
   // the gun meanwhile, a turn of the chest with it, over SWAP s. Laid over the pose as it is drawn and taken off again before the next

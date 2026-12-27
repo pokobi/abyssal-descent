@@ -100,7 +100,7 @@ const CARDS = `(async () => { const P = G.player, IV = G.Inv, W = G.weapons, bad
     p.drop = async (b) => { await p.mouse('mouseReleased', b.x, b.y, 'left', 0); await p.frames(3); };
     p.click = async (a, btn) => { await p.mouse('mouseMoved', a.x, a.y); await p.mouse('mousePressed', a.x, a.y, btn || 'left', btn === 'right' ? 2 : 1); await p.mouse('mouseReleased', a.x, a.y, btn || 'left', 0); await p.frames(2); };
     if (FIT) {
-      const say = async (n) => found.push(...(await p.eval(LOOK)).map((o) => n + ': ' + o));
+      const say = async (n) => { const l = await p.eval(LOOK); found.push(...l.map((o) => n + ': ' + o)); if (l.length && process.env.BAG_SHOTS) require('fs').writeFileSync(require('path').join(process.env.BAG_SHOTS, n.replace(/\W+/g, '_') + '.png'), Buffer.from((await p.send('Page.captureScreenshot', { format: 'png' })).data, 'base64')); }; // (BAG_SHOTS=<folder>: a picture of what is found)
       const at = async (js) => { const a = await p.eval(js); if (!a) { found.push('nothing at ' + js.slice(0, 60)); return; } await p.mouse('mouseMoved', a.x, a.y); await p.frames(2); await sleep(320); };
       const off = async (W, H) => { await p.mouse('mouseMoved', W - 4, H - 4); await p.frames(2); };
       const states = async (n, W, H, full) => {

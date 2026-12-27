@@ -215,15 +215,20 @@
       lk: G.GunLook && G.GunLook.looking() ? 1 : 0,
       // (the armour worn, a letter a slot: the others' view of the body, armorlook.js)
       ar: G.ArmorLook ? G.ArmorLook.code(P.equip) : '',
+      // (what is fitted to the gun in the hand, K.attCode: the others' view of it, body.js)
+      gx: P.weapon && !P.meleeMode ? K.attCode(P.weapon.atts) : undefined,
       // (the last push or pull of the host's foes that is in this place and speed already: host.js countFx)
       fq: K._fxq || undefined });
   };
+  // the attachments of a gun as a word, two letters each - its place in G.ATTACHMENTS -, and back: { slot: id }. One that is not known is left out
+  K.attCode = (atts) => { let s = ''; for (const k in atts || {}) { const i = atts[k] ? G.ATTACHMENTS.findIndex((a) => a.id === atts[k]) : -1; if (i >= 0) s += i.toString(36).padStart(2, '0'); } return s || undefined; };
+  K.attsOf = (s) => { const o = {}; for (let i = 0; i + 1 < (s || '').length; i += 2) { const a = G.ATTACHMENTS[parseInt(s.slice(i, i + 2), 36)]; if (a && a.slot) o[a.slot] = a.id; } return o; };
   K.handlers.p = function (m) {
     const rp = K.players.get(m.i); if (!rp || m.i === K.id) return;
     rp.to.set(m.x, m.y, m.z); rp.vel.set(m.vx, m.vy, m.vz); rp.yaw = m.yaw; rp.pitch = m.pt; rp.hp = m.hp; rp.maxHp = m.mx; rp.dead = !!m.d; rp.rev = m.r; rp.dc = typeof m.dc === 'string' ? m.dc.slice(0, 40) : '';
     rp.gnd = m.g; rp.cr = m.c; rp.sp = m.s; rp.ads = m.a / 10; rp.w = m.w; rp.mm = m.m; rp.rl = m.rl; rp.sw = m.sw; rp.gd = m.gd; rp.pl = m.pl; rp.gr = m.gr; rp.ps = m.ps | 0; rp.tb = m.tb || ''; rp.hk = m.hk; rp.ha = m.ha || 0; rp.bl = m.bl | 0; rp.cls = m.k || rp.cls; rp.bz = m.bz | 0; rp.sf = m.sf | 0; rp.sz = m.sz || 1;
     if (m.fq && rp.fx && rp.fx.length) rp.fx = rp.fx.filter((f) => f.q > m.fq);
-    rp.ub = m.ub | 0; rp.wj = m.wj | 0; rp.wa = m.wa | 0; rp.ch = m.ch | 0; rp.ar = typeof m.ar === 'string' ? m.ar : ''; rp.rvg = m.rv | 0; rp.mb = m.mb | 0; rp.sd = m.sd | 0; rp.lk = m.lk | 0;   // (rv: kneeling at a teammate who is down, getting them up; mb: mending a beacon - body.js)
+    rp.ub = m.ub | 0; rp.wj = m.wj | 0; rp.wa = m.wa | 0; rp.ch = m.ch | 0; rp.ar = typeof m.ar === 'string' ? m.ar : ''; rp.rvg = m.rv | 0; rp.mb = m.mb | 0; rp.sd = m.sd | 0; rp.lk = m.lk | 0; rp.gx = typeof m.gx === 'string' ? m.gx.slice(0, 16) : '';   // (rv: kneeling at a teammate who is down, getting them up; mb: mending a beacon - body.js)
     if (rp.first === undefined) { rp.first = 1; rp.pos.copy(rp.to); }
     if (K.role === 'host') for (const o of K.players.keys()) if (o && o !== m.i) K.net.send(o, m);
   };

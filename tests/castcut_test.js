@@ -72,7 +72,7 @@ function setup(OPT) {
   // ---------------- what is done, written down while R is there (a blow that would have felled him counts as one, however often it falls: he does
   // not die here). late: what is done after the cut
   let R = null, cur = '', cut = false, wall = false;
-  const newR = () => ({ went: 0, n: { blow: 0, blast: 0, zone: 0, shot: 0, set: 0, mark: 0 }, took: {}, late: [], wall: [], errs: [], shots: 0 });
+  const newR = () => ({ went: 0, free: 0, n: { blow: 0, blast: 0, zone: 0, shot: 0, set: 0, mark: 0 }, took: {}, late: [], wall: [], errs: [], shots: 0 });
   const note = (k, what) => { if (!R) return; if (wall) R.wall.push(what); if (cut) R.late.push(what); else R.n[k]++; };
   const mine = (i) => ((i && i.sk) || C.curSk) === cur;
   const wrap = (o, k, f) => { const g = o && o[k]; if (typeof g !== 'function') return; o[k] = Object.assign(function () { return f.call(this, g, arguments); }, g); };
@@ -85,6 +85,7 @@ function setup(OPT) {
   const IDLE = /^(update|clear|init|warm|liveCount|auraTick|auraEnd|motesEnd|zoneEnd|zoneTick|ownersHere|novaTime|waveFront|ringPts|foeRef|foeOf|dbg|debug|heldNet|after$)/;
   for (const k of Object.keys(G.vfx)) if (typeof G.vfx[k] === 'function' && !IDLE.test(k) && !/Time$|Way$|Pts$|At$/.test(k)) wrap(G.vfx, k, function (g, a) { if (R && cut && cur && C.curSk === cur) R.late.push('vfx.' + k); return g.apply(this, a); });
   wrap(G.fx, 'telegraph', function (g, a) { if (R && cut && cur && C.curSk === cur) R.late.push('a warning on the floor'); return g.apply(this, a); });
+  wrap(C, 'skOnCast', function (g, a) { const r = g.apply(this, a); if (r && R && a[0] === cur) R.free++; return r; }); // (now and then an upgrade of a skill gives it for no cooldown: 連撃の雷 and its like)
   wrap(G.buffs, 'emit', function (g, a) { if (a[0] === 'onSkill' && R && a[1] && a[1].skill && a[1].skill.id === cur) R.went++; return g.apply(this, a); });
   wrap(W, 'shoot', function (g, a) { if (R) R.shots++; return g.apply(this, a); });
   const cerr = console.error; console.error = function (...a) { if (R) R.errs.push(a.map((x) => (x && x.stack) || String(x)).join(' ').slice(0, 260)); else cerr.apply(console, a); };
@@ -175,7 +176,7 @@ function setup(OPT) {
       const s = stands(); if (s.length) say.push(`${when}: there in the next area: ${s.join(', ')}`);
       const cd = sk.cd; run(0.05); run(2.6, 1 / 30);
       if (R.late.length) (about(id) ? notes : say).push(`${when}: done in the next area: ${uniq(R.late)}`);
-      if (!w && (R.went || sk.cd > 0)) say.push(`${when}: it had not gone off, and its cooldown is begun in the next area`); if (w && !(sk.cd > 0 || sk.maxCharges)) say.push(`${when}: no cooldown (${cd})`);
+      if (!w && (R.went || sk.cd > 0)) say.push(`${when}: it had not gone off, and its cooldown is begun in the next area`); if (w && !R.free && !(sk.cd > 0 || sk.maxCharges)) say.push(`${when}: no cooldown (${cd})`);
       if (Math.hypot(P.pos.x - home.x, P.pos.z - home.z) > 1.2 && !about(id)) say.push(`${when}: moved ${Math.hypot(P.pos.x - home.x, P.pos.z - home.z).toFixed(1)} m in the next area`);
       tail(id, say, notes, when); hand(say, when);
     }
@@ -206,7 +207,7 @@ function setup(OPT) {
     for (const c in CUTS) for (const [when, go] of WHEN) {
       const what = `${c}, ${when}`; clean(id); const n0 = sk.charges; go(false); const w = R.went; CUTS[c](); run(1.4, 1 / 30);
       const spent = sk.cd > 0 || (sk.maxCharges && sk.charges < n0);
-      if (R.went && !spent) say.push(`${what}: went off and no cooldown`); if (!R.went && spent) say.push(`${what}: spent and did not go off`); if (w && R.went > w) say.push(`${what}: twice`);
+      if (R.went && !R.free && !spent) say.push(`${what}: went off and no cooldown`); if (!R.went && spent) say.push(`${what}: spent and did not go off`); if (w && R.went > w) say.push(`${what}: twice`);
       tail(id, say, notes, what); hand(say, what);
     }
   };

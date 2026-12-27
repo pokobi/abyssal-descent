@@ -85,6 +85,8 @@ button { font-family: inherit; }
 #cast-arc.l4 .ca-fg { stroke: #fff0d2; stroke-width: 4; }
 #cast-arc.l4 svg { filter: drop-shadow(0 0 1.5px rgba(0,0,0,0.85)) drop-shadow(0 0 2.5px #e8702a); }
 #cast-arc .ca-t { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 4px; font: 700 20px/22px 'Saira Condensed', 'Noto Sans JP', sans-serif; color: #FF8A5C; white-space: nowrap; text-shadow: 0 0 2px #000, 0 1px 3px #000; }
+#cast-arc.txt svg { visibility: hidden; }
+#cast-arc.txt .ca-t { margin-top: -6px; font-size: 17px; color: #F4EFE4; }
 #cast-arc.hit svg { animation: cast-hit .22s ease-out; }
 #cast-arc.end .ca-fg { animation: cast-end .1s infinite alternate; }
 @keyframes cast-end { from { opacity: 1; } to { opacity: 0.25; } }

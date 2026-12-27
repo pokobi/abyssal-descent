@@ -479,6 +479,22 @@
   A.leapVel = function (sk) { const f = P.forward(), k = A.skm(sk.id).x_far ? 1.4 : 1; f.y = 0; f.normalize(); return V(f.x * 16 * k, 11, f.z * 16 * k); };
   // 地雷散布: how many, and how far off the way you face each is thrown (rad)
   A.mineFan = function (sk, p) { const n = p.n + (A.skm(sk.id).x_more ? 3 : 0), o = []; for (let i = 0; i < n; i++) o.push((i - (n - 1) / 2) * 0.25 * 5 / n * 1.2); return o; };
+  // デコイ: where it stands, and with 双子の幻 where the second does: C.DECOY.twin to the right of it (to the left, where there is more room
+  // there), short of a wall and on a floor
+  A.decoyAt = function (at, twin) {
+    if (!twin) return [at];
+    const f = P.forward(), far = C.DECOY.twin; f.y = 0; if (f.lengthSq() < 1e-6) f.set(0, 0, -1); f.normalize();
+    let best = null, bl = 0;
+    for (const s of [1, -1]) {
+      const d = V(-f.z * s, 0, f.x * s), wh = G.world.raycast(at.clone().add(V(0, 1, 0)), d, far + 0.6, { ghost: true, bars: true });
+      for (let l = wh ? Math.min(far, wh.t - 0.6) : far; l > bl + 0.5; l -= 1) {
+        const x = at.x + d.x * l, z = at.z + d.z * l, y = G.world.floorBelow(x, at.y + 1.2, z);
+        if (y > at.y - 3) { best = V(x, y, z); bl = l; break; }
+      }
+      if (bl > far * 0.75) break;
+    }
+    return [at, best || at.clone()];
+  };
   // (thrown up at 4 m/s and falling at 18: the speed that brings it from a down onto b)
   A.lobOnto = function (a, b) { const T = (4 + Math.sqrt(Math.max(0, 16 + 36 * (a.y - b.y)))) / 18; return V((b.x - a.x) / T, 4, (b.z - a.z) / T); };
   function castSkill(sk, place) {
@@ -825,9 +841,10 @@
       }
       case 'decoy': {
         const a = place && place.at ? { floorPt: place.at.clone() } : aim(8);
-        const mk = (pt) => { const d = C.addDecoy(pt, p.dur, sc(p.dmg) * (m.x_nova ? 1.5 : 1)); if (d && m.x_nova) d.explodeR = 8; };
-        mk(a.floorPt); G.vfx.burst(a.floorPt.clone().add(V(0, 1, 0)), 1.2, 0x90a8c0);
-        if (m.x_twin) { const f = P.forward(); f.y = 0; f.normalize(); mk(a.floorPt.clone().add(V(-f.z * 3, 0, f.x * 3))); }
+        for (const pt of A.decoyAt(a.floorPt, m.x_twin)) {
+          const d = C.addDecoy(pt, p.dur, sc(p.dmg) * (m.x_nova ? 1.5 : 1), p.r); if (d && m.x_nova) d.explodeR = 8;
+          G.vfx.burst(pt.clone().add(V(0, 1, 0)), 1.2, 0x90a8c0);
+        }
         if (m.x_cloak) { tmp('decoy_cloak', 2.5, { invis: 1 }, '👻'); }
         break;
       }

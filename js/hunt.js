@@ -377,8 +377,8 @@
   // an elite hunt's guardian: a foe like any other for whom it goes for and what holds it (C.ccBoss)
   H.plain = (e) => !!(e && (e.hu || (e.huCC && e.boss)));
   H.swapT = null;
-  // whom b goes for this frame, by a foe's own rule (enemies.js Enemy.target: the arrival room, shots that give you away, a decoy within
-  // 40 m, 不屈の城塞, an ally that draws foes, the mercenary when nearer or you unseen). Returns { pos, swap (not you), lost (unseen) }
+  // whom b goes for this frame, by a foe's own rule (enemies.js Enemy.target: the arrival room, shots that give you away, a decoy that
+  // draws it, 不屈の城塞, an ally that draws foes, the mercenary when nearer or you unseen). Returns { pos, swap (not you), lost (unseen) }
   H.aim = function (b, dt) {
     const hu = b.hu, E = G.enemies, P = G.player;
     const ai = hu.ai || (hu.ai = { pos: b.pos, spotT: 0, aggroM: false, attackState: null, tele: null, atk: 0, wind: 0, huB: b });
@@ -386,6 +386,7 @@
     let sp = 0; for (const p of b.parts) if (p.spotT > 0) { p.spotT -= dt; sp = Math.max(sp, p.spotT); }
     ai.spotT = sp;
     const t = E.Enemy.prototype.target.call(ai);
+    ai.lured = t.decoy || null; for (const p of b.parts) p.lured = ai.lured;
     hu.aim = t.decoy ? 'decoy' : t.ally ? 'ally' : t.isPlayer ? (t.invisible ? 'lost' : 'player') : 'other';
     if (t.isPlayer && !t.invisible) { (hu.seen || (hu.seen = V())).set(P.pos.x, 0, P.pos.z); hu.hp0 = b.hp; hu.shot = E.lastShot ? E.lastShot.t : -1; return { pos: P.pos, swap: false, lost: false }; }
     if (t.isPlayer) {
@@ -446,6 +447,8 @@
     H.sight(b, t.pos, t.swap, dt);
     const back = t.swap ? G.combat.standIn(t.pos, t.ally) : null;
     if (back) H.swapT = t;
+    // (a decoy's own ways lead to it: enemies.js wayTo)
+    const w0 = G.world, fd = t.decoy && t.decoy.field, nd0 = fd && w0 && w0.ndist && w0.ndist.length === fd.length ? w0.ndist : null; if (nd0) w0.ndist = fd;
     // (never the mercenary by the hall's own one-in-ten draw, bosses.js BS.update: whom it goes for is chosen above)
     b.onMerc = false; b._hadAct = true;
     // far off, or out of its sight: it runs to them (its own walk, sent another way: groundMove and face below) and begins no move
@@ -456,7 +459,7 @@
     // slowed: its time runs slower
     let r;
     try { r = H.turn(b, dt, () => (cc.slow > 0 ? up0.apply(this, [dt * (1 - cc.slow)].concat([].slice.call(arguments, 1))) : up0.apply(this, arguments))); }
-    finally { if (go) { hu.going = 0; if (b.S) b.S.range = rg; } if (stay) b.S.range = rg; if (back) { H.swapT = null; back(); } }
+    finally { if (nd0) w0.ndist = nd0; if (go) { hu.going = 0; if (b.S) b.S.range = rg; } if (stay) b.S.range = rg; if (back) { H.swapT = null; back(); } }
     if (!b.dead && hu.airY == null && !(hu.run && hu.run.nav)) { if (!hu.fy || H.hop(b) < 0.3) rim(b, true, dt); unwedge(b); }
     if (b.act && b.act.t > H.ACT_MAX) H.stop(b, 0.8);
     return r;

@@ -91,10 +91,13 @@
     // ---- set where it is shown
     gravity: { k: 'place', spot: well(40, (sk) => (A.skm(sk.id).x_crush ? 0.84 : 0.6)) },
     decoy: { k: 'place', spot: (sk) => {
-      const q = SC.aimAt(8), o = SC.ringAt(q.p, 0.55); o.ok = q.ok; o.noCross = true;
-      if (A.skm(sk.id).x_twin) { const f = level(); o.marks = [[q.p.x - f.z * 3, q.p.z + f.x * 3, 0.55]]; }
+      const q = SC.aimAt(8), o = SC.ringAt(q.p, 0.55), L = A.decoyAt(q.p, A.skm(sk.id).x_twin), r = pOf(sk).r; o.ok = q.ok; o.noCross = true;
+      if (L[1]) o.marks = [[L[1].x, L[1].z, 0.55, L[1].y]];
+      // (how far each draws, and how many foes stand in it)
+      for (const c of L) o.loops.push({ pts: SC.ringPts(c.x, c.z, r, Math.max(48, Math.min(96, Math.round(r * 4)))), y: c.y, closed: true, fade: 0.6, w: 0.08, k: 0.8 });
+      o.n = q.ok ? C.decoyCount(L, r) : 0;
       o.yaw = P().yaw + Math.PI; return o;
-    }, fresh: true, ghost: () => (G.avatar && G.avatar.shade ? G.avatar.shade(SC.ghostMat(false)) : null) || new THREE.Group() },
+    }, tally: (n) => `引きつける敵 ${n}体`, fresh: true, ghost: () => (G.avatar && G.avatar.shade ? G.avatar.shade(SC.ghostMat(false)) : null) || new THREE.Group() },
     ult_tsunami: { k: 'place', spot: (sk) => { const p = pOf(sk); return SC.bandAt(P().pos, level(), p.len + G.vfx.waveLead(), p.w); }, say: '向きを指定' },   // (as far as its front strikes: the crest leans on ahead of its foot)
     // ---- shown while the key is down
     // ---- its last blow

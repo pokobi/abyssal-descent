@@ -442,8 +442,10 @@
       isEnemy: true, custom: true, rival: true, boss: true, huCC: true, lure: d, get alive() { return d.t > 0 && C.decoys.includes(d); }, def: { id: 'rival', name: '', plan: 'human', frontArmor: 0 }, st: {}, level: 1, hp: 1, maxHp: 1, shield: 0, maxShield: 0,
       radius: 0.45, height: 1.8, pos: d.pos, vel: V(), yaw: 0, hitW: [], centerRef: V(d.pos.x, d.pos.y + 1.1, d.pos.z), centerPos() { return this.centerRef.clone(); }, lead: (c) => c, knockback() {}, bloodColor: 0x8090a0,
     });
-    const theirs = (pos, r) => C.decoys.find((d) => d.t > 0 && d.who === rv.rid && d.pos.distanceTo(pos) < r) || null;
-    { const p0 = C.prey, g0 = C.getDecoy;
+    const theirs = (pos, r) => C.decoys.find((d) => d.t > 0 && d.who === rv.rid && d.pos.distanceTo(pos) < r && C.inDecoy(d.pos, d.r, pos)) || null;
+    // (how far the other's draws is not shown in a bout)
+    { const p0 = C.prey, g0 = C.getDecoy, w0 = C.decoyShow;
+      C.decoyShow = (d) => (K.boutOn() && d.who !== undefined ? 0 : w0(d));
       C.prey = function (pos, r, e) { if (!rv || !K.boutOn()) return p0.apply(this, arguments); const d = theirs(pos, r); if (d) return lureOf(d); const q = p0.apply(this, arguments); return q === rv && rv.unseen ? null : q; };
       C.getDecoy = function () { return K.boutOn() ? C.decoys.find((d) => d.t > 0 && d.who === undefined) || null : g0.apply(this, arguments); }; }
     // (a bolt that seeks it ends there)

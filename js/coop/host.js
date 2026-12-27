@@ -775,17 +775,18 @@
       const last = log[log.length - 1];
       if (!last || now - last.t >= S.gap) log.push({ x: h.x, y: h.y, z: h.z, t: now });
       let n = 0; for (const s of log) if (Math.hypot(s.x - h.x, s.y - h.y, s.z - h.z) < S.r) n++;
-      const given = n >= S.n, d = C.getDecoy();
+      const given = n >= S.n;
       for (const e of E.list) {
         if (!e.alive || e.custom || e.boss || e.ally || e.pos.distanceTo(pos) > r) continue;
-        const held = d && e.inv && e.inv.hit && now < e.inv.end;
+        const d = C.decoyFor(e), held = d && e.inv && e.inv.hit && now < e.inv.end;
         E.probe(e, h, held);
-        if (given && (!d || held || d.pos.distanceTo(e.pos) >= 40)) { e.spotT = S.dur; e._spotBy = rp.id; }
+        if (given && (!d || held)) { e.spotT = S.dur; e._spotBy = rp.id; }
       }
     };
     // what the guests are told of a foe's statuses (shown there), and what a guest puts on a foe (merged in here, where it ticks)
     const SB = ['burn', 'poison', 'bleed', 'frozen', 'frost', 'shock', 'stun', 'slow', 'root', 'fear', 'mark', 'brittle', 'elSlow', 'leak', 'vuln', 'shellSlow', 'bane', 'swirlDn', 'net', 'bslow'];
-    K.statusBits = (e) => { let b = 0; SB.forEach((k, i) => { if (e.st[k] > 0) b |= 1 << i; }); return b; };
+    // (the bit after them: a decoy has it, combat.js C.luredBy)
+    K.statusBits = (e) => { let b = C.luredBy(e) ? 1 << SB.length : 0; SB.forEach((k, i) => { if (e.st[k] > 0) b |= 1 << i; }); return b; };
     // how used to stuns a foe is (combat.js C.stunIn), how long none holds it yet, and how long no freeze does (element.js EL.freezeIn): one count for
     // all the players, kept here. 0: not at all
     const holdRow = (e) => {
@@ -1120,7 +1121,7 @@
       if (b.constructs) for (const c of b.constructs) if (!c._sent) { c._sent = true; K.send(conOf(b, c)); }
       if (b.holes) for (const h of b.holes) if (!h._sent) { h._sent = true; K.send(holeOf(h)); }
       K.send({ t: 'b', bi, pa: b.phase, gt: b.gates && b.gated() ? 1 : undefined, cs: b.constructs ? b.constructs.map((c) => [b.parts.indexOf(c.p), r2(c.pos.x), r2(c.pos.y), r2(c.pos.z)]) : undefined, hp: Math.round(b.hp), sh: Math.round(b.shield || 0), mxs: Math.round(b.maxShield || 0), pos: K.vec(b.pos), yaw: r2(b.yaw), ph: b.phaseText ? b.phaseText() : '', nodes, parts,
-        mu: mulRow(b), dd: K.ddRow(b), ds: b.duelSt && b.duelSt.stunT > 0 ? r2(b.duelSt.stunT) : 0, nl: b.parts.some((p) => p.st && p.st.nails > 0) ? b.parts.map((p) => (p.st && p.st.nails) | 0) : 0, sr: b.hu && b.parts.some(holdRow) ? b.parts.map(holdRow) : 0,
+        mu: mulRow(b), dd: K.ddRow(b), ds: b.duelSt && b.duelSt.stunT > 0 ? r2(b.duelSt.stunT) : 0, nl: b.parts.some((p) => p.st && p.st.nails > 0) ? b.parts.map((p) => (p.st && p.st.nails) | 0) : 0, sr: b.hu && b.parts.some(holdRow) ? b.parts.map(holdRow) : 0, lu: b.hu && b.parts.some(C.luredBy) ? 1 : undefined,
         lk: b.K ? (b.linked ? 1 : 0) : undefined, kn: b.K ? b.K.map((q) => [q.down ? 1 : 0, r2(q.reviveT || 0), q.enraged ? 1 : 0]) : undefined,
         st: typeof b.state === 'string' ? b.state : '', tl:BS.terrain && G.world.final ? scan(BS.terrain.tiles()) : undefined, sg: b.stg ? scan(b.stg.segs) : undefined });
     }

@@ -328,6 +328,7 @@
     const SB = ['burn', 'poison', 'bleed', 'frozen', 'frost', 'shock', 'stun', 'slow', 'root', 'fear', 'mark', 'brittle', 'elSlow', 'leak', 'vuln', 'shellSlow', 'bane', 'swirlDn', 'net', 'bslow'], ICE_BIT = 1 << SB.indexOf('frozen');
     K.mirrorStatus = function (e, n, dt) {
       // (spent: its poison went at one blow here a moment ago, which the host's word does not know of yet; broke: the ice on it was shattered here)
+      e.luredT = n.sb & (1 << SB.length) ? GM.time + 0.5 : 0; // (a decoy has it: combat.js C.luredBy)
       const s = e.st, mine = e._ssT > performance.now() - 600, spent = e._psT > performance.now() - 700, broke = e._brT > performance.now() - 700;
       // (thawed: the host had it frozen and has it no longer - another's blow shattered the ice you put on it: gone at once here as well. Noted
       // as the word comes in: two of them in one slow frame, and the ice in between would never have been seen)
@@ -813,6 +814,7 @@
       if (m.mu) b._mu = m.mu[K.id];
       b.parts.forEach((p, i) => K.applyNails(p, m.nl ? m.nl[i] : 0));
       if (b.hu) b.parts.forEach((p, i) => K.applyHold(p, m.sr ? m.sr[i] : 0));
+      if (b.hu) for (const p of b.parts) p.luredT = m.lu ? GM.time + 0.5 : 0;
       if (b.duelSt) b.duelSt.stunT = m.ds || 0;
       if (m.pa) b.phase = m.pa;
       b._gt = !!m.gt; // (it is changing its phase: nothing harms it, bosses.js gated)

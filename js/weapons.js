@@ -1967,8 +1967,8 @@
         lowHit: hp.y < h.e.pos.y + h.e.height * 0.35, tok: s.tok,
       };
       if (w.def.trait === 'execute' && !h.e.boss && !h.e.elite && h.e.hp < h.e.maxHp * w.def.tp.hp) info.forceExecute = true; // (処刑: not on guardians nor elites)
-      // 暗殺者の消音器: while you are not to be seen (invisible, in smoke), and a foe that is not on to you (cannot see you, or is after a decoy), takes more
-      if (s.hush && (P.stats.invis > 0 || P.smokeT > 0 || h.e.hasLOS === false || (G.combat.getDecoy && G.combat.getDecoy()))) info.hushMul = 1 + s.hush;
+      // 暗殺者の消音器: while you are not to be seen (invisible, in smoke), and a foe that is not on to you (cannot see you, or a decoy has it), takes more
+      if (s.hush && (P.stats.invis > 0 || P.smokeT > 0 || h.e.hasLOS === false || G.combat.luredBy(h.e))) info.hushMul = 1 + s.hush;
       let dmg = s.dmg * fall * pmul * (info.hushMul || 1) * (1 + (s.soulAmmo ? soulOf(w) : 0)); // (魂喰らい: what the arm has taken so far)
       if (info.forceExecute) dmg = h.e.hp + h.e.shield + 1;
       if (s.ck) info.ck = s.ck;

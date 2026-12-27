@@ -1687,9 +1687,44 @@
   }
   C.addAlly = function (a) { C.allies.push(a); return a; };
   C.getDecoy = function () { for (const d of C.decoys) if (d.t > 0) return d; return null; };
+  // How far a decoy draws: a foe that comes within r of it on the level and h above or below, walls or not (shown as a ring on the floor).
+  // One it has drawn (d.got) goes for it until it is gone, however far it backs off; one that two would draw goes for the nearer.
+  // twin: how far apart the two of 双子の幻 stand
+  C.DECOY = { r: 15, h: 10, twin: 8 };
+  C.inDecoy = (at, r, p) => Math.abs(p.y - at.y) <= C.DECOY.h && Math.hypot(p.x - at.x, p.z - at.z) <= r;
+  // the decoy that draws e, or null (take: it is drawn from now on)
+  C.decoyFor = function (e, take) {
+    let best = null, bd = Infinity;
+    for (const d of C.decoys) {
+      if (!(d.t > 0) || !(d.got && d.got.has(e)) && !C.inDecoy(d.pos, d.r || C.DECOY.r, e.pos)) continue;
+      const l = Math.hypot(e.pos.x - d.pos.x, e.pos.z - d.pos.z) * (e.lured === d ? 0.8 : 1);
+      if (l < bd) { bd = l; best = d; }
+    }
+    if (best && take && best.got) best.got.add(e);
+    return best;
+  };
+  C.decoyDrop = (e) => { for (const d of C.decoys) if (d.got) d.got.delete(e); };
+  // whether a decoy has e now: it goes for that one, not for you (e.lured: enemies.js, hunt.js; on a guest's page the host's word of it, luredT)
+  C.luredBy = (e) => !!e && (!!(e.lured && e.lured.t > 0) || e.luredT > G.game.time);
+  // how many foes would be drawn from the places L
+  C.decoyCount = function (L, r) {
+    let n = 0;
+    for (const e of G.enemies.list) if (e.alive && !e.dying && !e.ally && !e.isTarget && (!(e.custom || e.boss) || e.hunt) && !(e.def && e.def.ai === 'flee') && L.some((c) => C.inDecoy(c, r, e.pos))) n++;
+    return n;
+  };
+  // how plainly its ring is drawn (another player's: fainter)
+  C.decoyShow = (d) => (d.who === undefined ? 1 : 0.45);
+  function decoyRing(d) {
+    const SC = G.SkillCast;
+    if (d.ring === undefined) d.ring = SC && SC.laidRing ? SC.laidRing(d.pos, d.r) : null;
+    if (!d.ring) return;
+    const k = Math.min(1, (d.t0 - d.t) / 0.25, Math.max(0, d.t) / 0.2) * (d.t < 2 ? 0.35 + 0.65 * (0.5 + 0.5 * Math.cos(d.t * Math.PI * 4)) : 1);
+    d.ring.set(0.7 * Math.max(0, k) * C.decoyShow(d));
+  }
   // A decoy: a likeness of you the foes go for (enemies.js: their target while it stands). Drawn as your own figure, gun up (avatar.js
   // AV.shade), in one material of its own that its maker may colour (囮 grey-blue, 時の影 and 闇討ち dark); it fades in and out
-  C.addDecoy = function (pos, dur, explodeDmg) {
+  // (r: how far it draws, if not DECOY.r)
+  C.addDecoy = function (pos, dur, explodeDmg, r) {
     const mat = new THREE.MeshStandardMaterial({ color: 0x8090a0, emissive: 0x203040, roughness: 0.5, transparent: true, opacity: 0.75 });
     let g = null; try { g = G.avatar && G.avatar.shade ? G.avatar.shade(mat) : null; } catch (e) { g = null; }
     const fig = !!g;
@@ -1700,7 +1735,7 @@
       const head = new THREE.Mesh(G.Props.PG.sph, mat); head.scale.setScalar(0.2); head.position.y = 1.7; g.add(head);
     }
     g.position.copy(pos); G.scene.add(g);
-    const d = { pos: pos.clone(), t: dur, t0: dur, mesh: g, mat, fig, explodeDmg, hp: 9999, sk: C.curSk, mc: [0.5, 0.7, 1.0] };
+    const d = { pos: pos.clone(), t: dur, t0: dur, mesh: g, mat, fig, explodeDmg, r: r > 0 ? r : C.DECOY.r, got: new Set(), sk: C.curSk, mc: [0.5, 0.7, 1.0] };
     C.decoys.push(d);
     G.sfx.magic(pos);
     return d;
@@ -1715,10 +1750,12 @@
         d.mat.opacity = d.op * Math.min(1, (d.t0 - d.t) / 0.15, Math.max(0, d.t) / 0.5);
         d.mesh.position.y = d.pos.y + Math.sin((d.t0 - d.t) * 2.2) * 0.012;
       } else d.mesh.rotation.y += dt * 2;
+      decoyRing(d);
       const mc = d.mc || [0.5, 0.7, 1.0];
       if (Math.random() < dt * 6) G.fx.add.spawn(d.pos.x + U.rand(-0.3, 0.3), d.pos.y + U.rand(0.3, 1.8), d.pos.z + U.rand(-0.3, 0.3), 0, 0.5, 0, 0.6, 0.1, 0.02, mc[0], mc[1], mc[2], 0.6, 0, 0);
       if (d.t <= 0) {
         if (d.explodeDmg) C.explode(d.pos.clone().add(V(0, 1, 0)), d.explodeR || 5, d.explodeDmg, { src: 'skill', sk: d.sk });
+        if (d.ring) d.ring.free();
         G.scene.remove(d.mesh); C.decoys.splice(i, 1);
       }
     }
@@ -1917,7 +1954,7 @@
     C.allies.length = 0;
     // (the hired one too: kept from a run that is over, foes went on aiming at where it last stood. Each area gives it anew: rooms2.js)
     if (G.Rooms2 && G.Rooms2.mercAlly) { G.Rooms2.mercAlly.dead = true; G.Rooms2.mercAlly = null; }
-    for (const d of C.decoys) G.scene.remove(d.mesh);
+    for (const d of C.decoys) { d.t = 0; if (d.ring) d.ring.free(); G.scene.remove(d.mesh); }
     C.decoys.length = 0;
     for (const w of C.walls) w.remove(true);
     C.walls.length = 0;

@@ -337,10 +337,10 @@
     };
     // a decoy draws the foes, whoever set it down (the foes are the host's)
     const ad = C.addDecoy;
-    C.addDecoy = function (pos, dur, x) {
-      const r = ad.call(C, pos, dur, x);
-      if (K.live && !K._net) push(['d', { p: K.vec(pos), dur: r2(dur), who: K.id }]);
-      return r;
+    C.addDecoy = function (pos, dur, x, r) {
+      const d = ad.call(C, pos, dur, x, r);
+      if (K.live && !K._net) push(['d', { p: K.vec(pos), dur: r2(dur), who: K.id, r: r2(d.r) }]);
+      return d;
     };
     // ---------------- things a skill sets down: walls (they stop everyone), the bolt turret ----------------
     const Wp = G.world.constructor.prototype, ac = Wp.addCollider;
@@ -581,7 +581,7 @@
           else if (kind === 'ax') dropAlly(a);
           else if (kind === 'mn') { const m = mineMesh(); m.position.set(...a.p); m.position.y += 0.05; G.scene.add(m); theirMines.set(a.id, m); }
           else if (kind === 'mx') { const m = theirMines.get(a); if (m) { G.scene.remove(m); theirMines.delete(a); } }
-          else if (kind === 'd') { K._net = true; try { const q = ad.call(C, V(...a.p), a.dur, 0); if (q) q.who = a.who; } finally { K._net = false; } }
+          else if (kind === 'd') { K._net = true; try { const q = ad.call(C, V(...a.p), a.dur, 0, a.r > 0 && a.r < 100 ? a.r : 0); if (q) q.who = a.who; } finally { K._net = false; } }
           else if (kind === 'z') {
             const cz = { pos: V(...a.p), r: a.r, dur: a.dur, t: 0, kind: a.k, who: a.who, fol: a.fol, hps: a.hps, bw: a.bw | 0, can: a.can | 0, sid: a.sid | 0, drift: Array.isArray(a.dr) && Math.abs(a.dr[0]) <= 1 && Math.abs(a.dr[1]) <= 1 ? [+a.dr[0], +a.dr[1]] : null }; vz.push(cz);   // (bw: a 石壁's field, gone with the wall: putWall; can: a smoke can lies there, vfx.js VX.smokeCloud)
             // what blinds has to work on the real foes (what draws them in or holds them: C.zoneHold, tickViz)

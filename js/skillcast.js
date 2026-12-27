@@ -25,7 +25,8 @@
 //     stand while it is held: the move keys, the jump and the grapple do nothing (a blow still pushes you, and you fall)
 //   place, peek: spot(sk, S) => { ok, loops: [loop], marks: [[x, z, r]], ... } (SC.ringAt, SC.bandAt build it), handed on to the cast as its
 //     place. turn: true, the sights' button turns it (S.rot). ghost: () => Object3D, set at sp.at with sp.yaw (made once; fresh: true, anew
-//     each time it is taken in hand). pose, fx, go: as above (go may be a function of S)
+//     each time it is taken in hand). pose, fx, go: as above (go may be a function of S). tally: (n) => a line of words under the crosshair, of
+//     the n its spot counted (sp.n)
 //   place, pts: { min, max, idle, words }: set at several spots, one after another. Each press of fire puts the one shown (sp.pt, else sp.at) into
 //     S.pts; it goes off with the last of them, or, once there are min, by its key again; the sights' button takes the last one back (none
 //     there: puts it away). Held and let go instead (castRelease, a phone), each hold puts one, and idle s after the last (where it has an
@@ -241,7 +242,7 @@
       s.a = Math.min(1, s.t / end); arc(s.a, s.nt); if (arcEl) arcEl.classList.toggle('end', s.left < 0.6);   // (about to go off by itself: the arc flickers)
       if (s.T.ring) { const r = s.T.ring(s.sk, SC.worth(s.sk, s.lv)); s.shownR = s.shownR === undefined ? r : s.shownR + (r - s.shownR) * Math.min(1, dt * 12); show(SC.ringAt(p.pos, s.shownR), s); }
       else if (s.T.spot) { s.spot = s.T.spot(s.sk, s); show(s.spot, s); }
-    } else { s.spot = s.T.spot(s.sk, s); show(s.spot, s); }
+    } else { s.spot = s.T.spot(s.sk, s); show(s.spot, s); if (s.T.tally && s.on) under(s.T.tally(s.spot.n)); }
     if (!playing(s.pose) && CA && CA.play) { if (s.pts) s.pose = poseOf(s.T, s.sk.id); CA.play(s.pose); }
     if (s.T.fx) s.T.fx(s, dt * (1 + 0.5 * s.q));   // (on its way to a fourth step: half as much again of it)
     SND.tick(s, dt);
@@ -348,7 +349,7 @@
   function arc(p, first, of) {
     const on = p > 0;
     if (!arcEl) { if (!on) return; arcMake(); if (!arcEl) return; }
-    if (on !== arcOn) { arcOn = on; arcEl.classList.toggle('on', on); }
+    if (on !== arcOn) { arcOn = on; arcEl.classList.toggle('on', on); if (on) arcEl.classList.remove('txt'); }
     if (!on) { if (arcLv) { arcLv = 0; arcEl.className = ''; } return; }
     // (how many it has gathered of how many, where it gathers a number: count in its table)
     { const t = S && S.T.count ? S.T.count(S) : ''; if (t !== arcS) { arcS = t; arcT.textContent = t; } }
@@ -358,6 +359,12 @@
       arcN.setAttribute('d', (first || []).map((q) => { const a = q * Math.PI * 2 - Math.PI / 2, c = Math.cos(a), n = Math.sin(a); return `M${(c * 24).toFixed(1)} ${(n * 24).toFixed(1)}L${(c * 30).toFixed(1)} ${(n * 30).toFixed(1)}`; }).join(''));
     }
     arcFg.setAttribute('stroke-dashoffset', (ARC_L * (1 - p)).toFixed(1));
+  }
+  // (no arc, only a line of words where its count stands: tally(n) in the table of one that is placed. arc(0) takes it away)
+  function under(t) {
+    if (!arcEl) { arcMake(); if (!arcEl) return; }
+    if (!arcOn) { arcOn = true; arcEl.classList.add('on', 'txt'); }
+    if (t !== arcS) { arcS = t; arcT.textContent = t; }
   }
   SC.arc = arc;   // (of: the step of the one watched - js/coop/watch.js)
   function flashArc() { if (!arcEl) return; arcEl.classList.remove('hit'); void arcEl.offsetWidth; arcEl.classList.add('hit'); }
@@ -450,6 +457,24 @@
   SC.ringPts = (x, z, r, n) => { n = n || Math.max(20, Math.min(72, Math.round(r * 9))); const o = []; for (let i = 0; i < n; i++) { const a = -i / n * Math.PI * 2; o.push([x + Math.cos(a) * r, z + Math.sin(a) * r]); } return o; };
   // a circle of r round c (c on the floor)
   SC.ringAt = (c, r) => ({ ok: true, at: c, r, loops: [{ pts: SC.ringPts(c.x, c.z, r), y: c.y, closed: true, fade: Math.min(FADE, r * 0.4) }] });
+  // A ring of r round c that is left on the floor (how far a decoy draws: combat.js), laid once. set(k): how plainly it is seen, 0..1. free: it
+  // is gone (its materials are kept for the next one: nothing is compiled again)
+  const LAID = [0.7, 0.95, 1.35], spare = [];
+  SC.laidRing = function (c, r) {
+    const n = Math.max(48, Math.min(120, Math.round(r * 5))), keep = shown, b = shown = { p: new Float32Array(n * 36), c: new Float32Array(n * 48), n: 0 };
+    try { drawLoop({ pts: SC.ringPts(c.x, c.z, r, n), y: c.y, closed: true, w: 0.08, fade: 0.45 }, LAID, 1); } finally { shown = keep; }
+    const g = new THREE.BufferGeometry(), M = spare.pop() || [mat().clone(), matB().clone()];
+    g.setAttribute('position', new THREE.BufferAttribute(b.p, 3)); g.setAttribute('color', new THREE.BufferAttribute(b.c, 4));
+    const m = new THREE.Mesh(g, M[0]), mb = new THREE.Mesh(g, M[1]); m.name = 'laidRing'; m.add(mb); m.visible = false;
+    for (const o of [m, mb]) { o.renderOrder = 5; o.castShadow = o.receiveShadow = false; o.raycast = () => {}; }
+    G.scene.add(m);
+    let gone = false;
+    return {
+      m,
+      set(k) { m.visible = k > 0.01; M[0].opacity = k; M[1].opacity = k * 0.25; },
+      free() { if (gone) return; gone = true; if (m.parent) m.parent.remove(m); g.dispose(); spare.push(M); },
+    };
+  };
   // a band from c along f (level), len long, w wide
   SC.bandAt = function (c, f, len, w) {
     const s = { x: -f.z, z: f.x }, pt = (l, k) => [c.x + f.x * l + s.x * k, c.z + f.z * l + s.z * k], o = [], n = Math.max(2, Math.ceil(len / 0.8)), m = Math.max(2, Math.ceil(w / 0.8)), h = w / 2;

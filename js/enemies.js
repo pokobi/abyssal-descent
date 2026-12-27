@@ -1217,6 +1217,7 @@
       // instead. It does not know where you are: the place is only where the shot was. (While it sees you this is never used.)
       const iv = this.inv && G.game.time < this.inv.end ? this.inv : null;
       const probe = iv && ((tgt.isPlayer && tgt.invisible) || (tgt.decoy && iv.hit)) ? iv : null;
+      this.lured = tgt.decoy && !probe ? tgt.decoy : null; // (the decoy that has it: C.luredBy, and the ways it takes, below)
       if (probe) {
         if (this.attackState) { this.attackState = null; this.atk = 0; this.wind = 0; if (this.tele) { G.fx.endTelegraph(this.tele); this.tele = null; } } // (a blow at the decoy is let go: it turns to the shot)
         const g = probe.goal; tgt = { pos: g, eye: V(g.x, g.y + 1.4, g.z), vel: V(), invisible: false, isPlayer: false, probe: true };
@@ -1288,11 +1289,11 @@
       // a beacon of a defense it goes for (arena2.js A2.aim: the nearest standing, unless you shot it a moment ago or stand at its side)
       { const ab = E.aimAt ? E.aimAt(this) : null; if (ab) return ab; }
       // given away (E.heardShot: shots from one place, again and again): it goes for you for a few seconds, invisible or not, decoy or not
-      if (this.spotT > 0 && !P.dead) return { pos: P.pos, eye: P.chestPos(), vel: P.vel, invisible: false, isPlayer: true, spotted: true };
-      const d = C.getDecoy();
+      if (this.spotT > 0 && !P.dead) { if (C.decoys.length) C.decoyDrop(this); return { pos: P.pos, eye: P.chestPos(), vel: P.vel, invisible: false, isPlayer: true, spotted: true }; }
       // 不屈の城塞 draws every foe within 15 m to you (over a decoy or the mercenary)
       const taunted = P.temps && P.temps.has('ult_bastion') && !P.dead && this.pos.distanceTo(P.pos) < 15;
-      if (d && !taunted && d.pos.distanceTo(this.pos) < 40) return { pos: d.pos, eye: V(d.pos.x, d.pos.y + 1.4, d.pos.z), vel: V(), invisible: false, isPlayer: false, decoy: d };
+      const d = taunted ? null : C.decoyFor(this, true);
+      if (d) return { pos: d.pos, eye: V(d.pos.x, d.pos.y + 1.4, d.pos.z), vel: V(), invisible: false, isPlayer: false, decoy: d };
       // a summoned ally that draws the foes round it (亡者の軍勢's 盾持ち: ultimates.js C.tauntOf)
       { const tn = !taunted && C.tauntOf ? C.tauntOf(this) : null; if (tn) return tn; }
       // the mercenary draws aggro like you do: every foe goes for whichever of you is nearer
@@ -1316,9 +1317,9 @@
         if (iv.gT <= 0 || distH < 0.7) { iv.gT = 1.2 + Math.random(); const a = Math.random() * 6.283, r = 1 + Math.random() * 2.5; iv.goal.set(sp.x + Math.cos(a) * r, sp.y, sp.z + Math.sin(a) * r); }
       }
       if (distH < 0.6) return o;
-      // the way there: the ground routes lead to you (or to the decoy), so they are only taken while that is by the place it goes to
+      // the way there: the ground routes lead to you, so they are only taken while you are by the place it goes to
       // (else they would lead it to where you have gone); otherwise straight, as a foe that cannot see you wanders
-      const w = G.world, dc = C.getDecoy(), ft = dc ? dc.pos : P.pos;
+      const w = G.world, ft = P.pos;
       let f = null;
       if (!this.flyer && !this.hasLOS && Math.hypot(ft.x - iv.goal.x, ft.z - iv.goal.z) < 6) f = w.flowDir(this.pos.x, this.pos.z, o, this.pos.y) || w.blockedDir(this.pos.x, this.pos.z, this.pos.y, o);
       if (!f) { const l = distH || 1; o.x = toT.x / l; o.z = toT.z / l; }
@@ -2400,12 +2401,12 @@
     const last = shotLog[shotLog.length - 1];
     if (!last || now - last.t >= S.gap) shotLog.push({ x: h.x, y: h.y, z: h.z, t: now });
     let n = 0; for (const s of shotLog) if (Math.hypot(s.x - h.x, s.y - h.y, s.z - h.z) < S.r) n++;
-    const given = n >= S.n, d = C.getDecoy();
+    const given = n >= S.n;
     for (const e of E.list) {
       if (!e.alive || e.custom || e.boss || e.ally || e.pos.distanceTo(pos) > r) continue;
-      const held = d && e.inv && e.inv.hit && now < e.inv.end; // (one a decoy holds that is already looking for you)
+      const d = C.decoyFor(e), held = d && e.inv && e.inv.hit && now < e.inv.end; // (one a decoy holds that is already looking for you)
       E.probe(e, h, held);
-      if (given && (!d || held || d.pos.distanceTo(e.pos) >= 40)) e.spotT = S.dur;
+      if (given && (!d || held)) e.spotT = S.dur;
     }
   };
   E.groundMove = function (ent, dx, dz, speed, dt) {
@@ -2415,6 +2416,49 @@
     for (const c of a) { const cx = U.clamp(ent.pos.x, c.x0, c.x1), cz = U.clamp(ent.pos.z, c.z0, c.z1); const ox = ent.pos.x - cx, oz = ent.pos.z - cz; const d = Math.hypot(ox, oz); if (d < r && d > 1e-4) { ent.pos.x += ox / d * (r - d); ent.pos.z += oz / d * (r - d); } }
     const f = w.groundAt(V(ent.pos.x, ent.pos.y + 0.8, ent.pos.z), 0.2, 3);
     if (f > -Infinity) ent.pos.y = f;
+  };
+
+  // the ways to a decoy, for those it has drawn (the player's own lead to the player): its own field, as a beacon's (arena2.js). air: where
+  // the flyers it has drawn are. Returns whether it worked one out (one a frame)
+  function wayTo(d, air) {
+    const w = G.world, now = G.game.time, nd = w && w.ndist; if (!nd || !w.updateFlow) return false;
+    if (!(d.wayAt > now)) {
+      d.wayAt = now + 1.2;
+      if (!d.field || d.field.length !== nd.length) d.field = new nd.constructor(nd.length).fill(Infinity);
+      const to = w.flowTarget; w.ndist = d.field;
+      try { w.updateFlow(d.pos.x, d.pos.z, d.pos.y); } finally { w.ndist = nd; w.flowTarget = to; }
+      return true;
+    }
+    if (air.length && !(d.airAt > now)) {
+      d.airAt = now + 0.3;
+      if (!w.aadj) w.warmAir();
+      const na = w.ndistA; if (!na) return false;
+      if (!d.air || d.air.length !== na.length) d.air = new na.constructor(na.length).fill(Infinity);
+      w.ndistA = d.air;
+      try { w.updateAirFlow(d.pos.x, d.pos.z, d.pos.y, air); } finally { w.ndistA = na; }
+      return true;
+    }
+    return false;
+  }
+  function decoyWays() {
+    const w = G.world; if (!w) return;
+    for (const d of C.decoys) {
+      if (!(d.t > 0)) continue;
+      let any = false; const air = [];
+      for (const e of E.list) {
+        if (!e.alive || e.lured !== d) continue;
+        any = true;
+        if (e.flyer && !e.custom && w.navLayers > 1) { const n = w.navIdx(e.pos.x, e.pos.z, e.pos.y); if (n >= 0) air.push(n); }
+      }
+      if (any && wayTo(d, air)) break;
+    }
+  }
+  const upd0 = Enemy.prototype.update;
+  Enemy.prototype.update = function (dt) {
+    const d = this.lured, w = G.world;
+    if (!d || !(d.t > 0) || !d.field || !w || !w.ndist || d.field.length !== w.ndist.length) return upd0.call(this, dt);
+    const nd = w.ndist, na = w.ndistA; w.ndist = d.field; if (d.air) w.ndistA = d.air;
+    try { return upd0.call(this, dt); } finally { w.ndist = nd; if (d.air) w.ndistA = na; }
   };
 
   let flowT = 0;
@@ -2429,14 +2473,13 @@
     if (flowT <= 0 && !flowUse && G.Hunt && G.Hunt.byField && G.Hunt.byField()) flowUse = true;
     if (flowUse) {
       flowT = 0.3;
-      const d = C.getDecoy();
-      const tp = d ? d.pos : P.pos;
+      const tp = P.pos;
       G.world.updateFlow(tp.x, tp.z, tp.y);
       if (G.world.navLayers > 1) {
         const wanted = []; for (const e of E.list) if (e.alive && e.flyer && !e.custom) { const n = G.world.navIdx(e.pos.x, e.pos.z, e.pos.y); if (n >= 0) wanted.push(n); }
         if (wanted.length) G.world.updateAirFlow(tp.x, tp.z, tp.y, wanted);
       }
-    }
+    } else if (C.decoys.length) decoyWays(); // (never in the same frame as the player's)
     // (a foe leaving the list gives its health bar back here: updateBars only walks the list, so a bar left behind would stay on screen)
     const drop = (i) => { const e = E.list[i]; if (e.bar) { e.bar.el.style.display = 'none'; if (e.bar.el._s) e.bar.el._s.display = 'none'; e.bar.used = false; e.bar = null; } E.list.splice(i, 1); };
     for (let i = E.list.length - 1; i >= 0; i--) {
@@ -2666,7 +2709,7 @@
       sty(b.dd, 'display', C.defDownOf && C.defDownOf(e) > 0 ? '' : 'none'); // 防御ダウン: the cracked shield while it lasts
       { const mk = e.mirOn > 0 ? 2 : e.mirWarn > 0 ? 1 : 0; if (b.mk !== mk) { b.mk = mk; b.el.classList.toggle('mirw', mk === 1); b.el.classList.toggle('miron', mk === 2); } } // 反射: its mark
       if (e.maxShield > 0) sty(b.sfl, 'width', (e.shield / e.maxShield * 100).toFixed(1) + '%');
-      const s = e.st, R = (n) => ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ', 'Ⅺ', 'Ⅻ', 'XIII'][Math.min(13, Math.max(1, n || 1))] || 'Ⅰ'; let icons = '';
+      const s = e.st, R = (n) => ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ', 'Ⅺ', 'Ⅻ', 'XIII'][Math.min(13, Math.max(1, n || 1))] || 'Ⅰ'; let icons = C.luredBy(e) ? '🎭' : ''; // (a decoy has it)
       if (s.burn > 0) icons += '🔥' + (s.burnLv || 1) + ' '; if (s.frozen > 0) icons += '🧊 '; if (s.poison > 0) icons += '☠️' + R(s.poisonStacks || 1) + ' '; if (s.stun > 0) icons += '💫'; if (!e.boss && G.game.time < (e.stunImmuneUntil || 0)) icons += '🛡️'; if (s.slow > 0 || s.shellSlow > 0 || (G.Elem && G.Elem.slowOf(e) > 0)) icons += '🐌'; if (s.mark > 0) icons += '🎯'; if (s.bane > 0) icons += '🥀'; if (s.fear > 0) icons += '😱'; if (s.swirlDn > 0 && s.swirlEl && G.Elem) { const d = G.Elem.BY[G.Elem.IDS[s.swirlEl - 1]]; if (d) icons += '🌀' + d.icon + '↓'; }
       if (b.icons !== icons) { b.icons = icons; b.st.textContent = icons; }
       // the element on it (element.js): an icon with a ring for the time left; one it was born with gets a double ring and colours the bar's frame

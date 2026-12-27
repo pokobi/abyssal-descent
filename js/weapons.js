@@ -203,6 +203,7 @@
       tank: mk({ color: 0x6a2a1a, metalness: 0.6, roughness: 0.5 }),
     };
     if (G.GFX && G.GFX.Hand && G.GFX.Hand.dress) { G.GFX.Hand.dress(mats.glove, 'glove'); G.GFX.Hand.dress(mats.gloveDk, 'strap'); }
+    mats.poly.normalScale.setScalar(0.45); // (its stipple, seen along a stock in the flash of a shot, glinted all over)
     W.mats = mats;
     // The flash at the muzzle. Seen from behind the gun it is a burst of flame thrown out to all sides, never twice the same: four
     // pictures of it, of which each frame of a shot is one, turned any way. Before the muzzle a jet of flame stands out along the
@@ -2384,7 +2385,8 @@
       g.getWorldQuaternion(flashJet.quaternion); flashJet.userData.inner.rotation.z = Math.random() * 6.28; flashJet.userData.cell(Math.floor(Math.random() * 4));
       flashJet.scale.set(sz * 0.75, sz * 0.75, sz * (heavy ? 3.2 : 2.3) * (0.75 + Math.random() * 0.5));
       flashSprite.visible = flashSprite2.visible = true; flashJet.visible = (anim.flashS || 1) > 0.5;
-      vmLight.position.copy(mp); vmLight.intensity = 6;
+      // (its light under the bore while aiming: level with the top of the gun, it caught the grain of the stock before the eye)
+      vmLight.position.copy(mp); vmLight.position.y -= 0.16 * W.adsT; vmLight.intensity = 6;
     } else { flashSprite.visible = flashSprite2.visible = flashJet.visible = false; vmLight.intensity = 0; }
     if (model.stockParts && model.stockParts.length) { const sv = W.adsT < 0.35; for (const o of model.stockParts) o.visible = sv; }
     // scope overlay

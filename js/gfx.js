@@ -1262,6 +1262,12 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     for (let i = 0; i < p.count; i++) { const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i)), x = p.getX(i) * k, y = p.getY(i) * k, z = p.getZ(i) * k; if (ax >= ay && ax >= az) uv.setXY(i, z, y); else if (ay >= az) uv.setXY(i, x, z); else uv.setXY(i, x, y); }
     return g;
   }
+  // (wood is laid on by boxUV with its grain across the piece on top and beneath: turned there, to run along it as on the sides; drawn out, as it is looked along)
+  function grained(g, k) {
+    const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) { const ay = Math.abs(n.getY(i)); if (ay > Math.abs(n.getX(i)) && ay >= Math.abs(n.getZ(i))) uv.setXY(i, p.getZ(i) * k * 0.4, p.getX(i) * k); }
+    return g;
+  }
   const cache = {};
   // kind: 'rifle' | 'burst' | 'dmr' | 'smg' (the same make, short: a plain barrel, a straight magazine). Returns { metal, poly, steel, mag (geometry about its own middle), magAt [x, y, z], muzzleY }
   X.rifleParts = function (kind) {
@@ -1335,7 +1341,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       : [side([[0.021, -0.03], [0.024, -0.09], [0.031, -0.15], [0.043, -0.205], [0.046, -0.214], [0.107, -0.197], [0.106, -0.187], [0.093, -0.14], [0.082, -0.09], [0.076, -0.03]], 0.0225, 0.002),
         side([[0.028, -0.096], [0.036, -0.152], [0.047, -0.196], [0.098, -0.184], [0.088, -0.14], [0.078, -0.096]], 0.0242, 0.0012), side([[0.039, -0.203], [0.043, -0.2205], [0.111, -0.2015], [0.109, -0.185]], 0.027, 0.0022)];
     const fit = (list) => { const g = Geo.merge(list); g.scale(SCL, SCL, SCL); g.translate(0, Y0, Z0); return boxUV(g, 5); };
-    const out = { metal: fit(ME), poly: fit(PO), steel: fit(ST), irons: fit(IR), muzzleY: Y0, muzzleZ: -MZ * SCL + Z0 };
+    const out = { metal: fit(ME), poly: grained(fit(PO), 5), steel: fit(ST), irons: fit(IR), muzzleY: Y0, muzzleZ: -MZ * SCL + Z0 };
     const mag = fit(MG); mag.computeBoundingBox(); const c = mag.boundingBox.getCenter(new THREE.Vector3()); mag.translate(-c.x, -c.y, -c.z); out.mag = mag; out.magAt = [c.x, c.y, c.z];
     let tris = 0; for (const k of ['metal', 'poly', 'steel', 'mag']) { out[k].computeBoundingSphere(); tris += out[k].attributes.position.count / 3; }
     X.stats.rifleTris = Math.round(tris);
@@ -1393,7 +1399,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     ME.push(side([[0.548, 0.058], [0.59, 0.07], [0.612, 0.07], [0.612, 0.05], [0.548, 0.05]], 0.0075, 0.0012), rb(0.026, 0.01, 0.024, 0.003, 0, 0.055, 0.0));
     BR.push(Geo.xf(new THREE.SphereGeometry(0.0036, 12, 9), [0, 0.0764, -0.6]), rb(0.0024, 0.008, 0.005, 0.0005, 0, 0.0722, 0.6));
     const IR = auto ? [(() => { const g = new THREE.TorusGeometry(0.0088, 0.0017, 7, 26); g.translate(0, 0.0785, 0); return g; })(), rb(0.02, 0.0125, 0.007, 0.0016, 0, 0.0637, 0)] : [Geo.xf(ext([[-0.013, 0.058], [0.013, 0.058], [0.013, 0.08], [0.0044, 0.08], [0.0044, 0.072], [-0.0044, 0.072], [-0.0044, 0.08], [-0.013, 0.08]], 0.005, 0.0005), [0, 0, 0])];
-    const out = { metal: fit(ME), steel: fit(ST), wood: fit(WO), brass: fit(BR), irons: fit(IR), aim: 0.08 };
+    const out = { metal: fit(ME), steel: fit(ST), wood: grained(fit(WO), 5), brass: fit(BR), irons: fit(IR), aim: 0.08 };
     if (!auto) {
       // the fore-end, about its own middle (weapons.js sets it at 0, 0, -0.28): a sleeve round the tube with gripping ribs
       const hole = () => circle(0, 0.006, 0.0125, 14), PU = [sec(rrect(0, 0.001, 0.05, 0.046, 0.012, 3), -0.07, 0.07, 0.003, [hole()])];
@@ -1439,7 +1445,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     const bead = Geo.merge([Geo.xf(new THREE.SphereGeometry(0.0034, 12, 9), [0, 0.0704, -0.612]), rb(0.0022, 0.006, 0.005, 0.0005, 0, 0.0665, 0.612)]);
     const leaf = Geo.xf(ext([[-0.0125, 0.059], [0.0125, 0.059], [0.0125, 0.0738], [0.0085, 0.0738], [0.0004, 0.0665], [-0.0004, 0.0665], [-0.0085, 0.0738], [-0.0125, 0.0738]], 0.003, 0.0004), [0, 0, -0.105]);
     const head = lathe([[0.0004, 0.0545], [0.0022, 0.0545], [0.0024, 0.0551], [0.0116, 0.0551], [0.0116, 0.0572], [0.0101, 0.0576], [0.0101, 0.075], [0.0004, 0.075]], 16);
-    return (sxs = { metal: fit(ME), steel: fit(ST), wood: fit(WO), brkMetal: hung(fit(BM)), brkSteel: hung(fit(BS)), brkWood: hung(fit(BW)), brass: hung(boxUV(bead, 5)), irons: hung(boxUV(leaf, 5)), aim: 0.0738, heads: [-1, 1].map((sx) => { const h = head.clone(); h.translate(sx * BX, BY, 0); return hung(h); }) });
+    return (sxs = { metal: fit(ME), steel: fit(ST), wood: grained(fit(WO), 5), brkMetal: hung(fit(BM)), brkSteel: hung(fit(BS)), brkWood: hung(grained(fit(BW), 5)), brass: hung(boxUV(bead, 5)), irons: hung(boxUV(leaf, 5)), aim: 0.0738, heads: [-1, 1].map((sx) => { const h = head.clone(); h.translate(sx * BX, BY, 0); return hung(h); }) });
   };
 
   // ---- the bolt-action rifle: a stock cut in one piece from fore-end to butt, a round action let into it, a tapered barrel with a
@@ -1467,7 +1473,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     const hoop = new THREE.TorusGeometry(0.0145, 0.0014, 7, 28); hoop.translate(0, 0.088, -0.7);
     const IR = [hoop, rb(0.0034, 0.018, 0.005, 0.0007, 0, 0.079, 0.7), rb(0.006, 0.028, 0.008, 0.001, 0, 0.06, 0.7), rb(0.03, 0.007, 0.02, 0.0015, 0, 0.0685, -0.06),
       Geo.xf(ext([[-0.014, 0.07], [0.014, 0.07], [0.014, 0.0884], [0.0042, 0.0884], [0.0042, 0.0795], [-0.0042, 0.0795], [-0.0042, 0.0884], [-0.014, 0.0884]], 0.006, 0.0005), [0, 0, 0.06])];
-    return (snip = { irons: fit(IR), aim: 0.088, metal: fit(ME), steel: fit(ST), wood: fit(WO), bolt: fit(BO), mag: boxUV(X.makeRbox(0.03, 0.06, 0.07, 0.004, 1), 5) });
+    return (snip = { irons: fit(IR), aim: 0.088, metal: fit(ME), steel: fit(ST), wood: grained(fit(WO), 5), bolt: fit(BO), mag: boxUV(X.makeRbox(0.03, 0.06, 0.07, 0.004, 1), 5) });
   };
 
   // ---- the revolver: a frame from one outline with the cylinder's window and the guard cut through it, a fluted cylinder (its own

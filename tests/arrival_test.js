@@ -312,7 +312,7 @@ const PORT = +process.env.COOP_PORT || 9930;
     const Mi = await ev(`return { mine: G.Arrival.mine(), st: G.game.state, meta: !!(G.Meta && G.Meta.on && G.Meta.on()) };`);
     check(!Mi.meta || (M && Mi.mine), `the first boon is offered inside the room (${JSON.stringify(Mi)})`);
     // (the card taken - the boon is given a moment after the click - before the save: the first boon holds the player in until then)
-    await p.eval("const b = document.querySelector('.buffCard, .card'); if (b) b.click(); 1");
+    await p.eval("{ const b = document.querySelector('#screens :is(.card, .nu-card)'); if (b) { b.click(); if (b.classList.contains('nu-card')) b.click(); } } 1");
     await p.until('G.player.buffs.size > 0', 5000).catch(() => {});
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
     // not out yet: a restart comes back inside

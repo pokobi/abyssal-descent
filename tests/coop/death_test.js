@@ -64,6 +64,9 @@ const PORT = +process.env.COOP_PORT || 8831;
     // revive, as it should - and it is the hold that is looked at here)
     await h.eval('G.player.hp = G.player.stats.maxHp; setInterval(() => { if (!G.player.dead) G.player.hp = G.player.stats.maxHp; for (const e of G.enemies.list) if (!e._still) { e._still = 1; e.update = () => {}; } }, 50); 1');
     const helper = async () => console.log('  the helper: ' + await h.eval("(() => { const P = G.player, rp = G.Coop.players.get(1); return JSON.stringify({ st: G.game.state, d: +rp.pos.distanceTo(P.pos).toFixed(2), gdead: rp.dead, dead: P.dead, down: G.input.down('interact'), blocked: P.handsBlocked(), keep: Object.keys(P.st || {}).join('+'), hp: P.hp, t: +G.game.time.toFixed(1), bar: document.getElementById('coop-rv').textContent, cls: document.getElementById('coop-rv').className }); })()"));
+    // (looked at on a screen of a player's size: the tests' own window is some 200 px high, and the HUD is laid out for 540 and more)
+    for (const p of [h, g]) await p.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+    await sleep(400);
     await h.eval('window.RVHOLD = 1; 1');
     try { await h.until(`${rvBar} >= 40`, 20000); } catch (e) { await helper(); throw e; }
     check(await h.eval('!!G.ItemAnim.tend && G.ItemAnim.lower > 0.5 && G.ItemAnim.bend > 0.5'), 'getting a teammate up: both hands at it, bent over it, the gun let down');

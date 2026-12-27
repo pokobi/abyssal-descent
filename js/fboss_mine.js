@@ -290,17 +290,45 @@
   }
   // the ore's crystals, as they are lit before her colours are set (setVariant)
   const xtalMat = () => new THREE.MeshStandardMaterial({ color: 0x1a4a5e, emissive: 0x4ad8ff, emissiveIntensity: 0.9, roughness: 0.18, metalness: 0.05, flatShading: true, vertexColors: true });
-  // the mine's hall dressed as hers: ore crystals grown at the foot of its walls and pillars (drawn only: nothing to stand on). Laid with the
-  // hall itself, so they are there whether she is still to come or beaten already (a run taken up again, someone come in later)
-  function dress(w) {
-    if (w.field !== 'mine' || (w.tiles && w.tiles.length) || w._fbMine || !w.group) return;
+  // the mine's hall dressed as hers: the ore of the diggings (field_mine.js, ore0) broken up through the masonry, rock and all, in the
+  // corners its pilasters make with the walls - shafts a man's height standing close against the stone, smaller ones over them higher up.
+  // Drawn only, and never further out of the stone than a body is wide, so none is walked through. Laid with the hall itself, so they
+  // are there whether she is still to come or beaten already (a run taken up again, someone come in later)
+  function dress(w, seed) {
+    const M = G.FieldGen && G.FieldGen._mine, PG = G.Props && G.Props.PG;
+    if (w.field !== 'mine' || (w.tiles && w.tiles.length) || w._fbMine || !w.batch || !M || !PG || !(w.mats && w.mats.ore0)) return;
     w._fbMine = true;
-    const X = geo().X, AD = w.arenaD || w.D, list = [];
-    const add = (x, z, nx, nz, n, h) => { for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * 0.55, dx = nx * 0.9 + -nz * a * 0.6, dz = nz * 0.9 + nx * a * 0.6; list.push([x + -nz * a, -0.1, z + nx * a, dx, 0.8 + Math.random() * 0.5, dz, h * (0.5 + 0.6 * Math.random()), 0.22 + 0.2 * Math.random()]); } };
-    for (let i = 0; i < 7; i++) add(6 + i * ((w.W - 12) / 6) + U.rand(-2, 2), 1.0, 0, 1, 4, 1.6);
-    for (let i = 0; i < 5; i++) { add(1.0, 8 + i * (AD - 20) / 4 + U.rand(-2, 2), 1, 0, 3, 1.3); add(w.W - 1.0, 8 + i * (AD - 20) / 4 + U.rand(-2, 2), -1, 0, 3, 1.3); }
-    for (const p of (w.bossPillars || []).slice(0, 8)) { const a = Math.random() * PI * 2; add(p.x + Math.cos(a) * 1.6, p.z + Math.sin(a) * 1.6, Math.cos(a), Math.sin(a), 3, 1.1); }
-    const m = new THREE.Mesh(cluster(X, list), xtalMat()); m.name = 'fbMineOre'; m.castShadow = false; m.receiveShadow = false; w.group.add(m);
+    const AD = w.arenaD || w.D, r = new G.RNG(((seed || 1) ^ 0x6f7265) >>> 0), X = M.crystal(), Y = V(0, 1, 0), ex = w.exits || [];
+    // (each wall: a point of it at t along it and v out of it, and how far out the stone stands there at a height)
+    const walls = [[(t, v) => [v, t], 1, 0, AD - 6], [(t, v) => [w.W - v, t], -1, 0, AD - 6], [(t, v) => [t, v], 0, 1, w.W - 6]];
+    for (const [at, nx, nz, len] of walls) {
+      const out = (t, y) => { const [x, z] = at(t, 4), h = w.raycast(V(x, y, z), V(-nx, 0, -nz), 5); return h ? 4 - h.t : -1; };
+      const st = 0.1, dep = []; for (let t = 5; t <= len; t += st) dep.push(out(t, 1.3));
+      const flat = (k, s) => { for (let q = 0; q < 14; q++) { const d = dep[k + q * s]; if (!(d > -0.05 && d < 0.3)) return false; } return true; };
+      let last = -99;
+      for (let k = 1; k < dep.length; k++) {
+        const a = dep[k - 1], b = dep[k], s = b < a ? 1 : -1, deep = Math.max(a, b);
+        if (Math.abs(a - b) < 0.45 || deep > 1.7 || !flat(s > 0 ? k : k - 1, s)) continue;
+        const t0 = 5 + (k - 0.5) * st; // (the corner; the open wall runs from it the way of s)
+        if (nz && ex.some((e) => Math.abs(e.x - t0) < 4.5)) continue;
+        if (t0 - last < 3 || r.next() < 0.2) continue; last = t0;
+        const big = r.range(0.8, 1.15);
+        const put = (mk, g, u, y, v, du, dy, dv, wd, ln) => { const [x, z] = at(t0 + s * u, v), dt = s * du, D = V(nx * dv + (nz ? dt : 0), dy, nz * dv + (nz ? 0 : dt)).normalize();
+          w.batch.geo(mk, g, new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromUnitVectors(Y, D).multiply(new THREE.Quaternion().setFromAxisAngle(Y, r.range(0, 6.3))), V(wd, ln, wd))); };
+        const ore = (u, y, v, du, dy, dv, ln) => { const wd = ln * r.range(0.17, 0.25); put('ore0', X, u, y, v, du, dy, dv, wd, ln); };
+        // the rock it broke up with: lumps sunk in the corner and along the wall's foot
+        for (let i = 0; i < 10; i++) { const q = r.range(0.2, 0.36), u = i < 4 ? r.range(-0.08, 0.06) : r.range(0.12, 1.3); put('rock', PG.dode, u, i < 4 ? r.range(0, 1.1) : r.range(0.3, 0.72), i < 4 ? r.range(0.05, Math.max(0.1, deep - 0.3)) : r.range(0.02, 0.2), r.range(-1, 1), 1, r.range(-1, 1), q, q * 0.8); }
+        // up the pilaster's side, the tallest of them
+        for (let i = 0; i < 5; i++) ore(r.range(0, 0.1), r.range(-0.1, 0.35), 0.1 + (deep - 0.3) * (i + r.range(0.1, 0.9)) / 5, r.range(0, 0.09), 1, r.range(-0.15, 0.12), r.range(1.1, 1.9) * big);
+        // along the wall, out of the course of stones at its foot (0.35 proud of it, 0.6 high), lower as they run out
+        for (let i = 0; i < 7; i++) { const u = 0.2 + i * 0.17 + r.range(-0.06, 0.06); ore(u, r.range(0.35, 0.55), r.range(0.03, 0.2), r.range(0.1, 0.6), 1, r.range(0, 0.12), (1.2 - 0.13 * i) * r.range(0.7, 1.15) * big); }
+        // higher up in the corner, over a head: out into the hall
+        const up = r.range(2.7, 3.6);
+        for (let i = 0; i < 3; i++) put('rock', PG.dode, r.range(0, 0.1), up + r.range(-0.35, 0.35), r.range(0.05, 0.4), r.range(-1, 1), 1, r.range(-1, 1), r.range(0.25, 0.42), r.range(0.2, 0.36));
+        for (let i = 0; i < 6; i++) ore(r.range(-0.05, 0.12), up + r.range(-0.35, 0.4), r.range(0.02, 0.4), r.range(0.3, 1), r.range(-0.1, 1.1), r.range(0.3, 1), r.range(0.45, 1) * big);
+        const [lx, lz] = at(t0 + s * 0.9, 0.9); w.addLight(lx, 1.3, lz, { flame: 0, intensity: 3, range: 6.5, color: '#4ad8ff', emit: false, prio: 0.45 });
+      }
+    }
   }
   function build(b) {
     const H = HB(), Gm = geo(), r = b.root, put = H.put, joint = H.joint;
@@ -1167,7 +1195,7 @@
     { const LG = G.LevelGen, lb = LG && LG.boss;
       if (lb) LG.boss = function (area, seed, bossId) {
         const w = lb.apply(this, arguments);
-        try { if (w && (Array.isArray(bossId) ? bossId : [bossId]).includes(ID)) dress(w); } catch (e) { console.error(e); }
+        try { if (w && (Array.isArray(bossId) ? bossId : [bossId]).includes(ID)) dress(w, seed); } catch (e) { console.error(e); }
         return w;
       };
     }

@@ -276,6 +276,12 @@
         p.stuck = true; p.stuckTo = s.e; p.stuckOff = s.off; p.pos.copy(s.e.centerPos()).add(s.off); p.mesh.position.copy(p.pos);
       }
     };
+    // A foe's shot that bends after one of you (hw: who it was loosed at, host.js) bends after that one on every screen. Each has its own copy of
+    // it, and each bent after whoever looked at it: one shot at one of you came round on all
+    C.homeTo = (p) => {
+      if (!K.live || p.hw === undefined || p.hw === K.id) return P.chestPos();
+      const rp = K.players.get(p.hw); return rp && !rp.dead && rp.pos ? V(rp.pos.x, rp.pos.y + 1.17, rp.pos.z) : null;
+    };
     // A homing picture (a soul bolt): combat.js turns any shot with homing towards its target while that lives; the shooter's own screen
     // picks the nearest foe within 30 m (enemies.js nearest) when it has none or it falls, and so is it done here. (A following gun's round,
     // seek: combat.js seekTurn turns it, and picks its next, by itself.)

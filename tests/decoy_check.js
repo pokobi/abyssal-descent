@@ -84,4 +84,11 @@ if (pick) {
   check(!er && got && got.freed === 1 && !C.decoys.includes(D), '7 its ring is laid once and taken away with it' + (er ? ': ' + String(er.stack).slice(0, 300) : ''));
   if (got) { const mid = got.k.slice(30, 110), end = got.k.slice(125, 225); check(mid.every((k) => near(k, 0.7)) && Math.min(...end) < 0.3 && Math.max(...end) > 0.65 && got.k.every(Number.isFinite), '7 steady, then it blinks over its last two seconds'); }
 }
+// ---------------- a shot that bends goes after the one it was loosed at only ----------------
+{
+  const e = E.list.find((x) => x.alive), sp0 = C.spawnProjectile, D = C.addDecoy(e.pos.clone().add(new V3(3, 0, 0)), 8, 0); let got = null; C.spawnProjectile = (o) => { got = o; return o; };
+  const at = { you: { pos: P.pos, eye: P.chestPos(), vel: new V3(), isPlayer: true }, decoy: { pos: D.pos, eye: D.pos.clone().setY(D.pos.y + 1.4), vel: new V3(), isPlayer: false, decoy: D } }, r = {};
+  for (const k in at) { e.spit('orb', at[k], 10, 0, { homing: 1.6, life: 5 }); r[k] = got.homing; } C.spawnProjectile = sp0; D.t = 0;
+  check(r.you === 1.6 && r.decoy === undefined, '8 an orb loosed at you bends after you, one loosed at a decoy goes straight at it: ' + JSON.stringify(r));
+}
 console.log(fails.length ? `\nDECOY CHECK FAILED (${fails.length})` : '\nDECOY CHECK PASSED'); process.exit(fails.length ? 1 : 0);

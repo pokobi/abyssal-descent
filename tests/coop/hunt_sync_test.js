@@ -57,7 +57,9 @@ const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.ga
     await sleep(1500);
     const key = (r) => JSON.stringify(r.f.map((e) => [e.i, e.k, e.max, e.s, e.r, e.bar]));
     let A = await rd(h), B = await rd(g);
-    check(await g.eval('G.Coop.fpOk') === true && A.f.length === 3 && new Set(A.f.map((e) => e.k)).size === 3, `the hunt: the same area, three different guardians (${A.f.map((e) => e.k)})`);
+    // (three to an area this deep, fewer where its ground is broad enough for fewer only: hunt.js O.placed)
+    const N3 = await h.eval('G.game.objective.placed');
+    check(await g.eval('G.Coop.fpOk') === true && N3 >= 2 && A.f.length === N3 && new Set(A.f.map((e) => e.k)).size === N3, `the hunt: the same area, ${N3} different guardians (${A.f.map((e) => e.k)})`);
     check(key(A) === key(B), `the same guardians on both pages, as tough and as big, their bars over them (${key(B)} / ${key(A)})`);
     check(A.top && B.top, 'no guardian bar across the top on either page');
     check(A.f.every((e, i) => B.f[i] && Math.hypot(e.x - B.f[i].x, e.z - B.f[i].z) < 4), `in the same places (on the move, read a moment apart) (${JSON.stringify(B.f.map((e) => [e.x, e.z]))} / ${JSON.stringify(A.f.map((e) => [e.x, e.z]))})`);
@@ -71,7 +73,7 @@ const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.ga
     await sleep(9500);
     A = await rd(h); B = await rd(g);
     const cue = (r) => r.rc.banner.filter((b) => b.startsWith('精鋭狩り|') && b.includes('来る')).length;
-    check(A.rises === 3 && B.rises === 3, `each rose once on each page (${B.rises} / ${A.rises})`);
+    check(A.rises === N3 && B.rises === N3, `each rose once on each page (${B.rises} / ${A.rises})`);
     check(cue(A) === 1 && cue(B) === 1 && A.bell === 1 && B.bell === 1, `the hunt's heading and bell once on each page (heading ${cue(B)} / ${cue(A)}, bell ${B.bell} / ${A.bell})`);
     const dg = Math.hypot(A.f[0].x - spot[0], A.f[0].z - spot[1]);
     check(dg < 12, `awake it goes for the guest (${dg.toFixed(1)} m)`);
@@ -118,7 +120,7 @@ const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.ga
     const fell = async (i) => { for (let k = 0; k < 16; k++) { await g.eval(`(() => { const b = G.bosses.list.find((q) => q && q.hu && (q.mbI | 0) === ${i} && !q.dead); if (b) G.combat.damageEnemy(b.main, 1e7, { src: 'bullet', pos: b.main.centerPos() }); return 1; })()`); await sleep(500); if (!(await rd(h)).f.some((e) => e.i === i)) break; } await sleep(4200); };
     await fell(A.f[0].i);
     { const r = []; for (const pg of pgs) r.push(await rd(pg));
-      check(r.every((x) => !x.f.some((e) => e.i === A.f[0].i) && x.f.length === 2), `the one felled by the guest is gone on every page (${r.map((x) => x.f.length)})`);
+      check(r.every((x) => !x.f.some((e) => e.i === A.f[0].i) && x.f.length === N3 - 1), `the one felled by the guest is gone on every page (${r.map((x) => x.f.length)})`);
       check(r.every((x, i) => x.ch.length === ch0[i]) && r.every((x) => !x.cleared), `no chest, not cleared (${r.map((x, i) => x.ch.length - ch0[i])})`);
       check(r.every((x, i) => x.coins - co0[i] >= x.pay * 0.95), `every player is paid for it (${r.map((x, i) => Math.round(x.coins - co0[i]))}, a share ${Math.round(r[0].pay)})`); }
     for (const e of (await rd(h)).f) await fell(e.i);

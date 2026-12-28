@@ -1589,7 +1589,7 @@
       const vel = to.clone().sub(from).divideScalar(t); vel.y += 0.5 * grav * t;
       const pr = { kind, pos: from, vel, grav, owner: 'enemy', dmg: this.dmg * (o.dmgMul || 1), radius: kind === 'boulder' ? 0.6 : kind === 'rock' ? 0.26 : 0.25, life: o.life || 6, attacker: this, elem: this.def.elem || (kind === 'web' ? 'web' : kind === 'spore' ? 'poison' : null) };
       if (o.explode) { pr.explode = o.explode; pr.info = { elem: pr.elem }; }
-      if (o.homing && !tgt.beacon) pr.homing = o.homing; // (it bends after you: one loosed at a beacon goes straight at it)
+      if (o.homing && tgt.isPlayer) pr.homing = o.homing; // (it bends after you: one loosed at a beacon, a decoy or an ally goes straight at it)
       if (kind === 'web') pr.slow = 3;
       if (kind === 'rock' || kind === 'web') { pr.lands = kind; E.landing(pr); }
       if (o.zone) pr.onEnd = (p) => { if (p.life > 0 || true) C.zone(V(p.pos.x, G.world.floorBelow(p.pos.x, p.pos.y + 0.5, p.pos.z), p.pos.z), 3, 5, 'acid', this.dmg * 0.6, { enemy: true, elem: 'poison' }); };

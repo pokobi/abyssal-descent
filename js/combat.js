@@ -1405,7 +1405,7 @@
       if (p.homing) {
         let tgt = p.target && p.target.alive ? p.target : null;
         if (!tgt && p.owner === 'player') { tgt = G.enemies.nearest(p.pos, 30); p.target = tgt; }
-        const tp = p.owner === 'enemy' ? G.player.chestPos() : tgt ? tgt.centerPos() : null;
+        const tp = p.owner === 'enemy' ? (C.homeTo ? C.homeTo(p) : G.player.chestPos()) : tgt ? tgt.centerPos() : null; // (homeTo: with others, the one it was loosed at - js/coop/host.js, client.js)
         if (tp) {
           const desired = tp.sub(p.pos).normalize().multiplyScalar(p.vel.length());
           p.vel.lerp(desired, sdt === H144 ? Math.min(1, p.homing * sdt) : 1 - Math.pow(Math.max(0, 1 - p.homing * H144), sdt / H144)); // (as far round a frame of a 144 Hz screen turned it, at any rate)

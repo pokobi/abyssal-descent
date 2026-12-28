@@ -342,6 +342,16 @@ const openAt = async (ch, url) => { if (!PIN) return ch.page(url); const pg = aw
       const gw = await g.eval(`(() => { const p = window.__own; ${way} })()`);
       check(hw[0] > 0.95 && gw[0] > 0.95 && hw[1] && gw[1], `a spear is drawn point first on the guest's screen (${gw[0]}) and on the host's (${hw[0]})`);
     }
+    // a decoy, whoever set it down: a blow at it (worked out on the host's page) wears it on every screen, and it goes at the same moment on them all
+    for (const pg of [g, h]) {
+      const left = async () => { const r = []; for (const x of [h, g, g2]) r.push(await x.eval('G.combat.decoys.length ? +G.combat.decoys[0].t.toFixed(2) : -1')); return r; };
+      for (const x of [h, g, g2]) await x.eval('for (const d of G.combat.decoys) d.t = 0; 1'); await sleep(500);
+      await pg.eval('G.combat.addDecoy(G.player.pos.clone(), 9, 0); 1'); await sleep(500); const a = await left();
+      await h.eval('G.combat.decoys[0].t -= 1; setTimeout(() => { G.combat.decoys[0].t -= 3; }, 200); 1'); await sleep(700); const b = await left();
+      await h.eval('G.combat.decoys[0].t -= 20; 1'); await sleep(500); const c = await left();
+      const even = (r) => r.every((x) => x > 0) && Math.max(...r) - Math.min(...r) < 0.7;
+      check(even(a) && even(b) && a.every((x, i) => x - b[i] > 3.9) && c.every((x) => x === -1), `the ${pg === g ? 'guest' : 'host'}'s decoy wears by the blows on all three screens (${a} -> ${b} -> ${c})`);
+    }
     // a foe's orb loosed at one of them bends after that one on all three screens, and not after whoever looks at it
     {
       const say = `(() => { const C = G.combat, sp = C.spawnProjectile; window.__OR = null; C.spawnProjectile = function (o) { const p = sp.apply(this, arguments); if (o.owner === 'enemy' && o.homing && !window.__OR) { const v = p.vel.clone(); const r = window.__OR = { hw: o.hw, to: C.homeTo(p), p, best: -1, g0: G.game.time, fr: G.game.frameN | 0 }; const iv = setInterval(() => { const w = C.homeTo(p); if (w) r.best = Math.max(r.best, w.sub(p.pos).normalize().dot(p.vel.clone().normalize())); if (p.t > 2.5 || !C.projectiles.includes(p)) clearInterval(iv); }, 40); } return p; }; return 1; })()`;

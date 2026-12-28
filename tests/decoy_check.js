@@ -7,6 +7,8 @@
 //   5 the boons' numbers: 15, 18.75, 22.5, 28.5; the second decoy of 双子の幻 stands clear of walls
 //   6 the bonus of the assassin's silencer asks for one a decoy has (C.luredBy), and nothing is left once the decoy is gone
 //   7 the ring and the count shown as it is aimed; the ring left on the floor while it stands
+//   8 a shot that bends goes after the one it was loosed at only
+//   9 what a blow took off its time, or a skill gave it, is told once (C.decoyTold: co-op), its own running out never
 //   node tests/decoy_check.js            (exit code 0 = all fine)
 const S = require('./headless/game.js'), { G, THREE } = S, V3 = THREE.Vector3, P = G.player, C = G.combat, E = G.enemies, A = G.abilities;
 const fails = [], check = (ok, what) => { if (!ok) fails.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what); };
@@ -90,5 +92,10 @@ if (pick) {
   const at = { you: { pos: P.pos, eye: P.chestPos(), vel: new V3(), isPlayer: true }, decoy: { pos: D.pos, eye: D.pos.clone().setY(D.pos.y + 1.4), vel: new V3(), isPlayer: false, decoy: D } }, r = {};
   for (const k in at) { e.spit('orb', at[k], 10, 0, { homing: 1.6, life: 5 }); r[k] = got.homing; } C.spawnProjectile = sp0; D.t = 0;
   check(r.you === 1.6 && r.decoy === undefined, '8 an orb loosed at you bends after you, one loosed at a decoy goes straight at it: ' + JSON.stringify(r));
+}
+{
+  C.decoys.length = 0; const told = [], t0 = C.decoyTold, D = C.addDecoy(P.pos.clone(), 6, 0); C.decoyTold = (d, s) => told.push(+s.toFixed(3));
+  for (let i = 0; i < 300 && C.decoys.length; i++) { if (i === 30 || i === 60) D.t -= 1; if (i === 90) D.t += 2; if (i === 120) D.t -= 9; C.update(1 / 60); }
+  C.decoyTold = t0; check(JSON.stringify(told) === '[-1,-1,2,-9]' && !C.decoys.includes(D), '9 each change of its time is told once, and as it was: ' + JSON.stringify(told));
 }
 console.log(fails.length ? `\nDECOY CHECK FAILED (${fails.length})` : '\nDECOY CHECK PASSED'); process.exit(fails.length ? 1 : 0);

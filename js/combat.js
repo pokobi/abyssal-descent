@@ -1735,7 +1735,7 @@
       const head = new THREE.Mesh(G.Props.PG.sph, mat); head.scale.setScalar(0.2); head.position.y = 1.7; g.add(head);
     }
     g.position.copy(pos); G.scene.add(g);
-    const d = { pos: pos.clone(), t: dur, t0: dur, mesh: g, mat, fig, explodeDmg, r: r > 0 ? r : C.DECOY.r, got: new Set(), sk: C.curSk, mc: [0.5, 0.7, 1.0] };
+    const d = { pos: pos.clone(), t: dur, t0: dur, sy: dur, mesh: g, mat, fig, explodeDmg, r: r > 0 ? r : C.DECOY.r, got: new Set(), sk: C.curSk, mc: [0.5, 0.7, 1.0] };
     C.decoys.push(d);
     G.sfx.magic(pos);
     return d;
@@ -1743,7 +1743,9 @@
   function updateAllies(dt) {
     for (let i = C.decoys.length - 1; i >= 0; i--) {
       const d = C.decoys[i];
-      d.t -= dt;
+      // (what a blow took off its time, or a skill gave it, since the last frame: the other players' pages are told, coop/fxsync.js)
+      if (C.decoyTold && Math.abs(d.t - d.sy) > 0.05) C.decoyTold(d, d.t - d.sy);
+      d.t -= dt; d.sy = d.t;
       if (d.fig) {
         // (a figure stands: it breathes, and it fades in over a moment and out over its last half second, from the opacity its maker set)
         if (d.op === undefined) d.op = d.mat.opacity;

@@ -119,6 +119,8 @@ const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.ga
     const pgs = [h, g, t3], ch0 = [], co0 = []; for (const pg of pgs) { const x = await rd(pg); ch0.push(x.ch.length); co0.push(x.coins); }
     const fell = async (i) => { for (let k = 0; k < 16; k++) { await g.eval(`(() => { const b = G.bosses.list.find((q) => q && q.hu && (q.mbI | 0) === ${i} && !q.dead); if (b) G.combat.damageEnemy(b.main, 1e7, { src: 'bullet', pos: b.main.centerPos() }); return 1; })()`); await sleep(500); if (!(await rd(h)).f.some((e) => e.i === i)) break; } await sleep(4200); };
     await fell(A.f[0].i);
+    // (its coins fly to you one by one, slower where the pages get few frames: counted once none is on its way)
+    for (const pg of pgs) await pg.until("!G.combat.pickups.some((p) => p.kind === 'coin')", 8000).catch(() => {});
     { const r = []; for (const pg of pgs) r.push(await rd(pg));
       check(r.every((x) => !x.f.some((e) => e.i === A.f[0].i) && x.f.length === N3 - 1), `the one felled by the guest is gone on every page (${r.map((x) => x.f.length)})`);
       check(r.every((x, i) => x.ch.length === ch0[i]) && r.every((x) => !x.cleared), `no chest, not cleared (${r.map((x, i) => x.ch.length - ch0[i])})`);

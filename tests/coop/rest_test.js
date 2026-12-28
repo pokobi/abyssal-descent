@@ -320,18 +320,6 @@ const openAt = async (ch, url) => { if (!PIN) return ch.page(url); const pg = aw
     await homing('a homing crossbow bolt, its world run 30 steps at once', `G.combat.spawnProjectile({ kind: 'bolt', pos: from, vel: s.v, grav: 0, owner: 'player', dmg: 1, radius: 0.12, life: 6, pierce: 0, homing: 5, info: { src: 'bullet' } });`, { turn: true, batch: true, aim: { side: 1.05, speed: 20, clear: 4 } });
     // a soul bolt whose foe falls before it gets there: it turns to the nearest one left, as on its shooter's screen
     await homing('a soul bolt whose foe falls on the way', `const t = G.enemies.list.find((x) => x._nid === ${ids3[1]}); G.combat.spawnProjectile({ kind: 'soul', pos: from, vel: s.v, owner: 'player', dmg: 1, homing: 9, target: t, radius: 0.3, life: 4, info: { src: 'buff', proc: true, noMarker: true } });`, { aim: { up: 0.4, speed: 9, clear: 3 }, kill: `(() => { const e = window.__L3[1]; e.hp = 1; G.combat.damageEnemy(e, 1e7, { src: 'bullet', fixed: true }); return 1; })()` });
-    // a foe's orb loosed at one of them bends after that one on all three screens, and not after whoever looks at it
-    {
-      const say = `(() => { const C = G.combat, sp = C.spawnProjectile; window.__OR = null; C.spawnProjectile = function (o) { const p = sp.apply(this, arguments); if (o.owner === 'enemy' && o.homing) { const v = p.vel.clone(); window.__OR = { hw: o.hw, to: C.homeTo(p), v0: v.clone().normalize(), p }; } return p; }; return 1; })()`;
-      for (const pg of [h, g, g2]) await pg.eval(say);
-      const who = await g.eval('G.coop.id');
-      await h.eval(`(() => { const K = G.coop, rp = K.players.get(${who}), f = rp.pos.clone(); f.y += 6; f.x += 4; const s0 = K.swap; K.swap = rp; try { G.combat.spawnProjectile({ kind: 'orb', pos: f, vel: new THREE.Vector3(0, 3, 0), grav: 0, owner: 'enemy', dmg: 0, radius: 0.25, life: 3, homing: 1.6 }); } finally { K.swap = s0; } return 1; })()`);
-      for (const pg of [h, g, g2]) await pg.until('!!window.__OR', 4000).catch(() => {}); await sleep(700);
-      const at = async (pg) => JSON.parse(await pg.eval(`(() => { const r = window.__OR, K = G.coop; if (!r) return 'null'; const me = K.id === ${who}, w = me ? G.player.chestPos() : K.players.get(${who}).pos.clone().setY(K.players.get(${who}).pos.y + 1.17), d = (v) => Math.hypot(v.x - w.x, v.y - w.y, v.z - w.z), c = w.clone().sub(r.p.pos).normalize().dot(r.p.vel.clone().normalize()); return JSON.stringify({ hw: r.hw, off: r.to ? +d(r.to).toFixed(2) : null, cos: +c.toFixed(2) }); })()`));
-      const L = [await at(h), await at(g), await at(g2)];
-      check(L.every((x) => x && x.hw === who && x.off !== null && x.off < 1 && x.cos > 0.2), `a foe's orb loosed at one guest bends after that one on all three screens (${JSON.stringify(L)})`);
-      await sleep(300);
-    }
     // a sticky shot sticks to the foe on the other screens too, and goes with it
     {
       const n0 = await h.eval('window.__PJ.length'), m0 = await g2.eval('window.__PJ.length');
@@ -353,6 +341,21 @@ const openAt = async (ch, url) => { if (!PIN) return ch.page(url); const pg = aw
       const hw = await h.eval(`(() => { const p = window.__PJ[window.__PJ.length - 1].p; ${way} })()`);
       const gw = await g.eval(`(() => { const p = window.__own; ${way} })()`);
       check(hw[0] > 0.95 && gw[0] > 0.95 && hw[1] && gw[1], `a spear is drawn point first on the guest's screen (${gw[0]}) and on the host's (${hw[0]})`);
+    }
+    // a foe's orb loosed at one of them bends after that one on all three screens, and not after whoever looks at it
+    {
+      const say = `(() => { const C = G.combat, sp = C.spawnProjectile; window.__OR = null; C.spawnProjectile = function (o) { const p = sp.apply(this, arguments); if (o.owner === 'enemy' && o.homing && !window.__OR) { const v = p.vel.clone(); const r = window.__OR = { hw: o.hw, to: C.homeTo(p), p, best: -1, g0: G.game.time, fr: G.game.frameN | 0 }; const iv = setInterval(() => { const w = C.homeTo(p); if (w) r.best = Math.max(r.best, w.sub(p.pos).normalize().dot(p.vel.clone().normalize())); if (p.t > 2.5 || !C.projectiles.includes(p)) clearInterval(iv); }, 40); } return p; }; return 1; })()`;
+      for (const pg of [h, g, g2]) await pg.eval(say);
+      const who = await g.eval('G.Coop.id'); await h.eval('G.game.dev.freeze = false; 1'); // (the foes' time stands still on the host's page in this test, and their shots with it)
+      // (from 5 m off in the clear, let go across: there it has room to come round)
+      const room = await h.eval(`(() => { const K = G.Coop, w = G.world, rp = K.players.get(${who}), c = rp.pos.clone(); c.y += 1.4; let f = null, v = null;
+        for (let i = 0; i < 64 && !f; i++) { const a = i * 0.7854, r = 5 - (i >> 4), q = c.clone(); q.x += Math.cos(a) * r; q.z += Math.sin(a) * r; for (const s of [1, -1]) { const e = q.clone(); e.x -= Math.sin(a) * 3 * s; e.z += Math.cos(a) * 3 * s; if (w.los(q, c) && w.los(q, e) && w.los(e, c)) { f = q; v = e.sub(q).normalize().multiplyScalar(4); break; } } }
+        if (!f) return 0; const s0 = K.swap; K.swap = rp; try { G.combat.spawnProjectile({ kind: 'orb', pos: f, vel: v, grav: 0, owner: 'enemy', dmg: 0, radius: 0.25, life: 3, homing: 1.6 }); } finally { K.swap = s0; } return 1; })()`); check(room === 1, 'a clear place to loose the orb from');
+      for (const pg of [h, g, g2]) await pg.until('!!window.__OR', 4000).catch(() => {}); await sleep(1800);
+      const at = async (pg) => JSON.parse(await pg.eval(`(() => { const r = window.__OR, K = G.Coop; if (!r) return 'null'; const me = K.id === ${who}, w = me ? G.player.chestPos() : K.players.get(${who}).pos.clone().setY(K.players.get(${who}).pos.y + 1.17), d = (v) => Math.hypot(v.x - w.x, v.y - w.y, v.z - w.z); return JSON.stringify({ hw: r.hw, off: r.to ? +d(r.to).toFixed(2) : null, best: +r.best.toFixed(2), t: +(r.p.t || 0).toFixed(2), dead: !!r.p.dead, in: G.combat.projectiles.includes(r.p), ran: +(G.game.time - r.g0).toFixed(2), frames: (G.game.frameN | 0) - r.fr, state: G.game.state }); })()`));
+      const L = [await at(h), await at(g), await at(g2)];
+      check(L.every((x) => x && x.hw === who && x.off !== null && x.off < 1 && x.best > 0.6), `a foe's orb loosed at one guest bends after that one on all three screens (${JSON.stringify(L)})`);
+      await sleep(300);
     }
     for (const pg of [g2]) if (pg.errs.length) h.errs.push(...pg.errs.map((x) => 'g2: ' + x));
     check(!h.errs.length && !g.errs.length, 'no errors ' + h.errs.concat(g.errs).slice(0, 3).join(' | ').slice(0, 600));

@@ -1223,7 +1223,9 @@
     if (!w || L < 0.5) return on(to);
     for (let k = 1; k > 0.15; k -= 0.1) {
       const x1 = fr.x + dx * k, z1 = fr.z + dz * k;
-      if (k < 1) { const fl = w.floorBelow(x1, 1.2, z1); if (fl < -0.3 || (b.hu && G.Hunt && !G.Hunt.inside(b, x1, z1))) continue; }
+      // (a strong foe comes down on its own ground only, on you too: off it, it was held back all the way and came down where it had stood)
+      if (b.hu && G.Hunt && !G.Hunt.inside(b, x1, z1)) continue;
+      if (k < 1 && w.floorBelow(x1, 1.2, z1) < -0.3) continue;
       let ok = true; const p = on(k === 1 ? to : V(x1, to.y, z1)), h1 = p.arc;
       for (let i = 1, n = Math.max(6, Math.ceil(L * k / 0.35)); i <= n && ok; i++) {
         const f = i / n, x = fr.x + (x1 - fr.x) * f, z = fr.z + (z1 - fr.z) * f, y = Math.sin(f * Math.PI) * h1;

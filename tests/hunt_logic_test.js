@@ -39,7 +39,7 @@ const LIMIT = { hit: 0.6, blind: 0.1, air: 0.1, idle: 4, comeK: 1 / 7, come0: 7 
         if (at) { b.pos.x = at.x; b.pos.z = at.z; b.hu.lx = at.x; b.hu.lz = at.z; b.hu.run = b.hu.way2 = null; b.hu.giveT = 0; b.hu.blind = 0; b.hu.eyeT = 0;
           Object.assign(b.hu, { fy: 0, airY: null, arc: null, as: null, nav: false, perch: null, none: false, gap: false, vw: null, goT: 0, penT: 0, byWay: 0, holdT: 0, navT: 0 }); b.pos.y = 0; b.hY = 0; if (b.J.anim) b.hYbase = 0; }
         if (b.act) H.stop(b, 0.5); b.hp = b.maxHp * (low ? 0.4 : 0.95);
-        const L = (window.__log = { moves: [], first: null, idle: 0, way0: Math.hypot(you.x - b.pos.x, you.z - b.pos.z), way: 0, jump: 0 });
+        const L = (window.__log = { moves: [], tr: [], first: null, idle: 0, way0: Math.hypot(you.x - b.pos.x, you.z - b.pos.z), way: 0, jump: 0 });
         let act = null, idle = 0, blind = 0, x0 = b.pos.x, z0 = b.pos.z;
         for (let t = 0; t < secs && !b.dead; t += 0.05) {
           if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; }
@@ -51,12 +51,14 @@ const LIMIT = { hit: 0.6, blind: 0.1, air: 0.1, idle: 4, comeK: 1 / 7, come0: 7 
           if (t > 0.1 && !b.act && !act && H.feet(b) === b.pos.y && b.hu.airY == null) L.jump = Math.max(L.jump, v * 0.05);
           if (b.act && b.act !== act && b.act.t < 0.3 && !b.act.edge) { /* (edge: a leap up onto the floor you are on, no blow) */ const k = b.act.k || b.act.id || 'move'; if (L.first === null) L.first = t; L.moves.push({ k, id: b.act.id || '', d: dh, dy: P.pos.y - H.feet(b) - (b.y || 0), blind: blind > 1 && k !== 'huup', hit: 0, go: !NO.has(k) && b.act.cd === undefined || (!NO.has(k) && !!b.act.id) }); }
           act = b.act;
+          // (what it was at, every two seconds: said when it struck too seldom)
+          if (Math.round(t * 20) % 40 === 0) L.tr.push([Math.round(t), dh.toFixed(1), b.act ? (b.act.k || b.act.id) + '@' + b.act.t.toFixed(1) : '-', 'cd' + (+b.cd || 0).toFixed(1), b.stun > 0 || b.stunT > 0 ? 'stun' : '', b.hu.run ? 'run' : '', sees ? '' : 'blind'].filter(Boolean).join(' '));
           idle = !b.act && v < 0.3 && dh > ((b.S && b.S.range) || 4) + 1 ? idle + 0.05 : 0; L.idle = Math.max(L.idle, idle);
         }
         const M = L.moves.filter((m) => m.go), by = {};
         for (const m of M) { const r = (by[m.k + (m.id && m.id !== m.k ? ':' + m.id : '')] = by[m.k + (m.id && m.id !== m.k ? ':' + m.id : '')] || [0, 0]); r[0]++; if (m.hit) r[1]++; }
         window.__log = null;
-        return { way0: +L.way0.toFixed(0), first: L.first === null ? null : +L.first.toFixed(1), d1: L.moves.length ? +L.moves[0].d.toFixed(0) : null, n: M.length, all: L.moves.length, hit: M.filter((m) => m.hit).length, blind: M.filter((m) => m.blind).length, idle: +L.idle.toFixed(1), jump: +L.jump.toFixed(2), end: +Math.hypot(you.x - b.pos.x, you.z - b.pos.z).toFixed(0), by };
+        return { tr: L.tr, way0: +L.way0.toFixed(0), first: L.first === null ? null : +L.first.toFixed(1), d1: L.moves.length ? +L.moves[0].d.toFixed(0) : null, n: M.length, all: L.moves.length, hit: M.filter((m) => m.hit).length, blind: M.filter((m) => m.blind).length, idle: +L.idle.toFixed(1), jump: +L.jump.toFixed(2), end: +Math.hypot(you.x - b.pos.x, you.z - b.pos.z).toFixed(0), by };
       };
       // places to stand: 'flat' about 10 m off in its sight, 'wall' 5 - 16 m off and out of it, 'high' over its floor near its edge
       window.__places = (b) => {
@@ -94,7 +96,7 @@ const LIMIT = { hit: 0.6, blind: 0.1, air: 0.1, idle: 4, comeK: 1 / 7, come0: 7 
       check(far.d1 === null || far.d1 <= 31, `${id} far: its first move is begun near you (${far.d1} m)`);
       for (const [what, low] of [['flat', false], ['flat', true], ['wall', false], ['high', true]]) {
         const r = await J(`return __pl.${what} ? __watch(__b, __pl.${what}, __home, ${what === 'flat' ? 40 : 30}, ${low}) : null;`); say(what + (what === 'flat' ? (low ? ' 2' : ' 1') : ''), r); if (!r) continue;
-        if (what === 'flat') check(r.n > 3 && r.hit >= r.n * LIMIT.hit, `${id} ${what}${low ? ' 2' : ' 1'}: its moves come to one standing still (${r.hit}/${r.n})`);
+        if (what === 'flat' && r.n < 4) console.log('    ' + r.tr.join(' | ')); if (what === 'flat') check(r.n > 3 && r.hit >= r.n * LIMIT.hit, `${id} ${what}${low ? ' 2' : ' 1'}: its moves come to one standing still (${r.hit}/${r.n})`);
         if (what === 'high') check(r.n - r.hit <= Math.max(2, r.n * (1 - LIMIT.hit)), `${id} high: no blows from below that cannot reach (${r.n - r.hit}/${r.n} missed)`);
         if (what === 'wall' || what === 'high') check(r.first !== null && (30 - r.first) / r.all <= 8, `${id} ${what}: strikes again and again, does not only run about (${r.all} moves in 30 s, the first after ${r.first} s)`);
         check(r.blind <= Math.max(1, r.n * LIMIT.blind), `${id} ${what}: begins no move out of sight (${r.blind}/${r.n})`);

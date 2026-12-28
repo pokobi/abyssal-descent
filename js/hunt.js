@@ -460,7 +460,9 @@
     let r;
     try { r = H.turn(b, dt, () => (cc.slow > 0 ? up0.apply(this, [dt * (1 - cc.slow)].concat([].slice.call(arguments, 1))) : up0.apply(this, arguments))); }
     finally { if (nd0) w0.ndist = nd0; if (go) { hu.going = 0; if (b.S) b.S.range = rg; } if (stay) b.S.range = rg; if (back) { H.swapT = null; back(); } }
-    if (!b.dead && hu.airY == null && !(hu.run && hu.run.nav)) { if (!hu.fy || H.hop(b) < 0.3) rim(b, true, dt); unwedge(b); }
+    // (in the air in a leap it goes over what is not its ground - a fence, a row of crates: it comes down on it again, BS.leapTo. Others that
+    // are up there hover, and are kept in as if they stood)
+    if (!b.dead && hu.airY == null && !(hu.run && hu.run.nav)) { if (H.hop(b) < 0.3 || (!hu.fy && !(b.act && H.kind(b.act) === 'leap'))) rim(b, true, dt); unwedge(b); }
     if (b.act && b.act.t > H.ACT_MAX) H.stop(b, 0.8);
     return r;
   };

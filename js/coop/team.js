@@ -325,12 +325,14 @@
     // (with a screen up it is out of the way, and the key is the screen's: a boon's cards stood under it and R rolled them again as well)
     K.tookFlip = function () { if (K.screenUp()) return; const S = G.save.data.settings; S.downLog = S.downLog === false; G.save.write(); G.sfx.ui('click'); };
     took.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); e.stopPropagation(); if (P.dead) K.tookFlip(); }, { passive: false });
+    // (the cards of what came in stand at the same side of the view: out of sight while this is up, css/nui_hud.css)
+    const tookOn = (on) => { const v = on ? 'block' : 'none'; if (took.style.display !== v) { took.style.display = v; document.documentElement.classList.toggle('co-took', on); } };
     function tookShow() {
-      const T = K.screenUp() ? null : G.RunLog.took(); if (!T) { if (took.style.display !== 'none') took.style.display = 'none'; return; }
+      const T = K.screenUp() ? null : G.RunLog.took(); if (!T) { tookOn(false); return; }
       const open = G.save.data.settings.downLog !== false, key = isM() ? '' : `<kbd>${G.K('reload')}</kbd>`;
       const h = `<div class="tk-h"><span>直前に受けた攻撃</span>${open ? `<b>-${U.fmt(T.sum)}</b>` : ''}<small>${key}${open ? '隠す' : '表示'}</small></div>${open ? T.html : ''}`;
       if (took._h !== h) { took._h = h; took.classList.toggle('shut', !open); G.ui.put(took, h); }
-      if (took.style.display !== 'block') took.style.display = 'block';
+      tookOn(true);
     }
     K.specCam = function () {
       tookShow();
@@ -368,7 +370,7 @@
       const big = this.pileState || this.pileLandT > 0;
       if (big) K.own++;
       let r; try { r = pu.call(this, dt); } finally { if (big) K.own--; }
-      if (this.dead && K.live) K.specCam(); else { K.Watch.at(null); if (spec.style.display !== 'none') spec.style.display = 'none'; if (took.style.display !== 'none') took.style.display = 'none'; }
+      if (this.dead && K.live) K.specCam(); else { K.Watch.at(null); if (spec.style.display !== 'none') spec.style.display = 'none'; tookOn(false); }
       // (down with nobody to watch: no crosshair)
       const dn = !!(this.dead && K.live); if (downCls !== dn) { downCls = dn; document.documentElement.classList.toggle('coop-down', dn); }
       pingTick(dt);

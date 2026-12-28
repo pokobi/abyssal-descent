@@ -45,7 +45,12 @@ const PORT = +process.env.COOP_PORT || 9967, SHOTS = process.env.SHOTS || '';
     await h.until("G.Coop.players.size === 1 && !!document.getElementById('coop-dw')", 6000).catch(() => {});
     await h.eval(play); await sleep(600);
     const s1 = await sees(); check(await live() && s1.own && s1.in && /^Guest の接続を待っている ?(?:2:00|1:[45]\d) ?\S+ ?長押しで諦める$/.test(s1.t), `the guest's line cut: held, on the screen ${JSON.stringify(s1)}`);
-    await shot('1_time'); await h.eval(key('keydown')); await sleep(SHOTS ? 800 : 600); await shot('2_hold'); await h.eval(key('keyup')); await drawn(false);
+    await shot('1_time');
+    // (the picture of the hold is of a bar held at three fifths: taking one can last longer than the whole hold)
+    if (SHOTS) { await h.eval("window.__dwb = G.Coop.downWaitBar; G.Coop.downWaitBar = (b) => { const f = b.querySelector('.dw-f'); if (f) f.style.transform = 'scaleX(0.6)'; }; 1"); await h.frames(4); await shot('2_hold'); await h.eval('G.Coop.downWaitBar = __dwb; 1'); }
+    await h.eval(key('keydown')); await sleep(600);
+    const bar = JSON.parse(await h.eval("(() => { const b = document.querySelector('#coop-dw .dw-b'), f = b && b.firstElementChild, B = b && b.getBoundingClientRect(), F = f && f.getBoundingClientRect(); return JSON.stringify(b ? [B.width, B.height, F.width, F.height].map((v) => +v.toFixed(1)) : null); })()"));
+    await h.eval(key('keyup')); check(bar && bar[0] > 40 && bar[1] >= 3 && bar[2] > bar[0] * 0.1 && bar[2] < bar[0] && bar[3] >= 3, `how far the hold is shows as a bar (${bar})`); await drawn(false);
     await sleep(1500); check(await live() && (await sees()).own, 'a short press gives up nothing');
 
     await g.until("!window.__old && window.G && G.Coop && G.Coop.live && G.game.run && G.Coop.fpOk !== undefined && !G.game._warming && !G.game.transitioning", 100000);

@@ -487,7 +487,7 @@
     const tip = { get style() { return UI.tt.style; } }, TIP = '.nu-held .nu-cell, .ns-ats .nu-cell'; let shown = 0;
     window.addEventListener('mousemove', (e) => { if (!document.querySelector('#screens .nu-page')) return; if (!(e.target.closest && e.target.closest(TIP))) tip.style.display = 'none'; else if (shown) place(e.target.closest(TIP)); });
     const place = (c) => { const tip = UI.tt; tip.classList.add('nu'); tip.innerHTML = c.getAttribute('data-tip') || ''; tip.style.setProperty('--rc', c.getAttribute('data-rc') || ''); tip.style.display = 'block'; const r = c.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = clamp(r.left + r.width / 2 - w / 2, 8, innerWidth - w - 8) + 'px'; tip.style.top = (r.top - h - 10 < 4 ? r.bottom + 10 : r.top - h - 10) + 'px'; };
-    document.addEventListener('pointerdown', (e) => { const c = e.target.closest && e.target.closest('#screens .nu-page') && e.target.closest(TIP); shown = c ? 1 : 0; if (c && c.hasAttribute('data-tip')) place(c); else if (UI.tt.classList.contains('nu')) tip.style.display = 'none'; }, true);
+    document.addEventListener('pointerdown', (e) => { const c = e.target.closest && e.target.closest('#screens .nu-page') && e.target.closest(TIP); shown = c ? 1 : 0; if (c && c.hasAttribute('data-tip')) place(c); else if (UI.tt && UI.tt.classList.contains('nu')) tip.style.display = 'none'; }, true);   // (none yet: a touch while the game is still loading)
   }
   document.addEventListener('DOMContentLoaded', parts);
 })();

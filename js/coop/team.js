@@ -587,7 +587,9 @@
       const fig = s.mdl.fig, up = !m.d;
       // (down: its whole seconds come, and are counted on here - it is up on its feet as they run out)
       if (m.d === -1) s.dnT = 99; else if (m.d) { if (!s.down || Math.abs(s.dnT - m.d) > 1.3) s.dnT = m.d; } else s.dnT = 0;
-      s.to.set(m.p[0], m.p[1], m.p[2]); s.yaw = +m.y || 0; s.down = !!m.d; s.downT = m.d === -1 ? Infinity : m.d || 0; s.t = performance.now();
+      s.to.set(m.p[0], m.p[1], m.p[2]); s.yaw = +m.y || 0;
+      if (s.down === false && m.d) { G.sfx.mercDown(s.at); K.feed(`${U.esc(s.who || '仲間')}の${d.name}が戦闘不能`, true); } else if (s.down && !m.d) G.sfx.mercUp(s.at);
+      s.down = !!m.d; s.downT = m.d === -1 ? Infinity : m.d || 0; s.t = performance.now();
       s.aim = Array.isArray(m.a) && m.a.every(Number.isFinite) ? (s.aim || V()).set(m.a[0], m.a[1], m.a[2]) : null;
       if (up && m.f > s.f) fig.flinch(); s.f = m.f;
       s.ail = m.st | 0; s.tg = !!m.tg; s.tn = +m.tn || 0;
@@ -610,7 +612,7 @@
       if (K.role === 'host') { if (m.i !== from) return; K.relay(m, from); }
       if (m.i === K.id || !m.to.includes(K.id) || P.dead || !(P.hp < P.stats.maxHp)) return;
       const s = mercs.get(m.i), d = s && R2.MERCS[s.ty], now = performance.now(); if (!d || !d.heal || now - (s.mdT || -1e9) < d.healCd * 700) return;
-      s.mdT = now; G.combat.heal(P.stats.maxHp * d.heal, true); G.MercFigs.mend(P.chestPos()); G.ui.feed(`➕ ${d.name}の回復を受けた`);
+      s.mdT = now; G.combat.heal(P.stats.maxHp * R2.mercMend(d, s.ml ? s.ml.lv : 1), true); G.MercFigs.mend(P.chestPos()); G.ui.feed(`➕ ${d.name}の回復を受けた`);
     };
     function mercIn(dt) {
       const now = performance.now();

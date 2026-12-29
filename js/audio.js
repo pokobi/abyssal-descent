@@ -2652,7 +2652,7 @@
     for (let j = 0; j < n; j++) { L[i0 + j] += x[j] * k; R[i0 + j] += x[j] * k; }
   }
   // each sound's level (so that it stands as loud against the rest as the old one did)
-  const BV = { lastBlow: 0.75, hurt: 0.48, heal: 0.038, rush: 0.14, drink: 0.021, jump: 0.026, wallJump: 0.2, land: 0.62, ok: 0.165, level: 0.31, clear: 0.47, focus: 0.053, focusFull: 0.125, dashUp: 0.05, dashFull: 0.2, dashOff: 0.06, beacon: 0.2, invOn: 0.17, invHum: 0.037, invTick: 0.19, invOff: 0.114,
+  const BV = { lastBlow: 0.75, hurt: 0.48, heal: 0.038, rush: 0.14, drink: 0.021, jump: 0.026, wallJump: 0.2, land: 0.62, ok: 0.165, level: 0.31, clear: 0.47, focus: 0.053, focusFull: 0.125, dashUp: 0.05, dashFull: 0.2, dashOff: 0.06, beacon: 0.2, mercDown: 0.5, mercUp: 0.2, invOn: 0.17, invHum: 0.037, invTick: 0.19, invOff: 0.114,
     timeIn: 0.7, timeOut: 0.335, timeTick: 0.16, tick: 0.215, liftTk: 0.1, liftFull: 0.22, liftBack: 0.12 };
   // (a landing's level by what is underfoot and how far it fell: light, middling, heavy)
   const LANDG = { stone: [0.75, 0.85, 0.85], wood: [0.98, 0.93, 0.78], grass: [0.74, 0.76, 0.74], ice: [0.8, 0.9, 0.85], metal: [1, 1.3, 1.15] };
@@ -2763,6 +2763,21 @@
         for (const [tt, g] of [[0, 1], [0.2, 0.75]]) { lowIn(L, R, at(tt), vr(120, 0.05), 70, 0.07, g * 0.45, sr); knockIn(L, R, at(tt), vr(300, 0.05), g, 0, sr); ringIn(L, R, at(tt), [[vr(310, 0.03), 0.8, 1], [vr(620, 0.03), 0.45, 0.7], [vr(1430, 0.03), 0.25, 0.5], [vr(2410, 0.03), 0.1, 0.35]], g * 0.7, 0.2, 0, sr); }
       }, BV.level, null, 0.25, undefined, 4000);
     },
+    // a mercenary falls: the weight of it and its gear on the ground, then a low horn's two notes, the second lower
+    mercDown(pos) {
+      fxPlay('mercDown', 2, 1.5, (L, R, sr, at) => {
+        lowIn(L, R, 0, 105, 44, 0.12, 1, sr); knockIn(L, R, 0, vr(190, 0.05), 0.9, 0, sr);
+        for (const [tt, f, g] of [[0.03, 820, 0.32], [0.1, 1240, 0.22], [0.19, 690, 0.2]]) { knockIn(L, R, at(tt), vr(f * 0.6, 0.06), g, 0, sr); ringIn(L, R, at(tt), [[f, 0.5, 0.22], [f * 1.73, 0.3, 0.14], [f * 2.9, 0.14, 0.08]], g, 0.3, 0, sr); }
+        for (const [tt, f, d] of [[0.26, 294, 0.7], [0.52, 208, 1.3]]) ringIn(L, R, at(tt), [[f, 0.5, d], [f * 2, 0.3, d * 0.8], [f * 3, 0.16, d * 0.6], [f * 4, 0.07, d * 0.4]], 1.5, 0, 0, sr);
+      }, BV.mercDown, pos, 0.3, undefined, 5000);
+    },
+    // and is up again: the gear taken up, the two notes the other way
+    mercUp(pos) {
+      fxPlay('mercUp', 2, 0.9, (L, R, sr, at) => {
+        slideIn(L, R, 0, 500, 1100, 0.2, 0.3, 0, sr); knockIn(L, R, at(0.1), vr(380, 0.05), 0.5, 0, sr);
+        for (const [tt, f, d] of [[0.12, 294, 0.3], [0.28, 440, 0.6]]) ringIn(L, R, at(tt), [[f, 0.5, d], [f * 2, 0.28, d * 0.8], [f * 3, 0.12, d * 0.6]], 0.7, 0, 0, sr);
+      }, BV.mercUp, pos, 0.25, undefined, 5000);
+    },
     // a place cleared: a great stone settling into its bed, and deep iron ringing a long while under it
     clear() {
       fxPlay('ui:clear2', 1, 2.2, (L, R, sr, at) => {
@@ -2857,6 +2872,19 @@
     if (NEW()) { SN.rush(); return; }
     const t = ctx.currentTime, out = dest(null, 0.2); out.gain.value = 0.4;
     tn({ t, f0: 520, f1: 780, d: 0.12, g: 0.06, to: out }); tn({ t: t + 0.1, f0: 780, f1: 1170, d: 0.2, g: 0.07, to: out });
+  };
+  // a mercenary falls / is up again (rooms2.js; pos: another player's, heard from where it is)
+  A.mercDown = function (pos) {
+    if (!ctx || !voice(1.4)) return;
+    if (NEW()) { SN.mercDown(pos); return; }
+    const t = ctx.currentTime, out = dest(pos || null, 0.3); out.gain.value = 0.5;
+    tn({ t, f0: 105, f1: 44, d: 0.3, g: 0.6, to: out }); tn({ t: t + 0.26, f0: 294, f1: 290, d: 0.3, g: 0.2, to: out }); tn({ t: t + 0.52, f0: 208, f1: 204, d: 0.7, g: 0.22, to: out });
+  };
+  A.mercUp = function (pos) {
+    if (!ctx || !voice(0.9)) return;
+    if (NEW()) { SN.mercUp(pos); return; }
+    const t = ctx.currentTime, out = dest(pos || null, 0.25); out.gain.value = 0.35;
+    tn({ t, f0: 294, f1: 296, d: 0.2, g: 0.2, to: out }); tn({ t: t + 0.16, f0: 440, f1: 443, d: 0.4, g: 0.22, to: out });
   };
   // the hall's lift counting down (lobby.js): kind 'tick' (i: the notch, 1..7), 'full' (the count done), 'back' (stepped off part-way)
   A.lift = function (kind, i) {
@@ -4924,7 +4952,7 @@
     const asks = [() => SN.hurt(10), () => SN.jump()];
     for (const s of ['stone', 'wood', 'grass', 'ice', 'metal', 'cloth']) for (const k of [0.2, 0.5, 0.9]) asks.push(() => SN.land(k, s));
     for (const s of ['stone', 'wood', 'metal', 'ice', 'cloth']) asks.push(() => SN.wallJump(s));
-    asks.push(() => SN.heal(), () => SN.rush(), () => SN.ok(), () => SN.clear(), () => SN.level(), () => SN.timeIn(0), () => SN.timeOut(0), () => SN.timeTick(0), () => SN.lastBlow(),
+    asks.push(() => SN.heal(), () => SN.rush(), () => SN.ok(), () => SN.clear(), () => SN.level(), () => SN.mercDown(), () => SN.mercUp(), () => SN.timeIn(0), () => SN.timeOut(0), () => SN.timeTick(0), () => SN.lastBlow(),
       () => SN.invulnOn(), () => SN.invulnHum(), () => SN.invulnOff());
     for (const k of [0, 1 / 3, 2 / 3, 1]) asks.push(() => SN.invulnTick(k));
     for (const k of [0, 1, 2, 3, 4]) asks.push(() => SN.focus(k));

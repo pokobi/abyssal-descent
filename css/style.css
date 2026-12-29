@@ -754,7 +754,7 @@ html.m #trial-hud { left: calc(50% + 34px); top: 6px; width: 260px; transform: s
 #pallies { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
 #pallies .pa { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px; background: rgba(14,11,8,0.8); border: 1px solid rgba(160,170,230,0.35); width: 230px; box-sizing: border-box; }
 #pallies .pa.merc { border-color: rgba(170,180,255,0.75); box-shadow: 0 0 10px rgba(140,150,255,0.35); }
-#pallies .pa.down { opacity: 0.6; }
+#pallies .pa.down { border-color: #ff4a55; } #pallies .pa.down .pa-name { color: #ff8088; }
 /* what the foes have left on it: beside its box, two to a column, so that the box stays as it is */
 #pallies .pa { position: relative; }
 #pallies .pa-ail { position: absolute; left: 100%; top: 0; bottom: 0; margin-left: 6px; display: grid; grid-auto-flow: column; grid-template-rows: auto auto; align-content: center; gap: 1px 6px; font-size: 16px; line-height: 20px; white-space: nowrap; text-shadow: 0 0 3px #000, 0 0 3px #000; }
@@ -768,7 +768,7 @@ html.m #trial-hud { left: calc(50% + 34px); top: 6px; width: 260px; transform: s
 #pallies .pa-name small { color: #9aa0c8; font-size: 10px; }
 #pallies .pa-hp, #pallies .pa-t { position: relative; height: 9px; margin-top: 2px; border-radius: 4px; background: rgba(255,255,255,0.12); overflow: hidden; }
 #pallies .pa-hp div { height: 100%; background: linear-gradient(90deg, #3aa050, #80e070); }
-#pallies .pa.down .pa-hp div { background: #666; }
+#pallies .pa.down .pa-hp div { background: #db2a40; }
 #pallies .pa-t div { height: 100%; background: linear-gradient(90deg, #6070c0, #a0b0ff); }
 /* the part of the HP bar locked away by this area's downs: grey, hatched, cannot be healed */
 #pallies .pa-lock, :where(html.m) .iv-merc .pa-lock { position: absolute; right: 0; top: 0; bottom: 0; background: #2c2c31; border-left: 1px solid #8a8a94; }
@@ -921,6 +921,7 @@ html.m #trial-hud { left: calc(50% + 34px); top: 6px; width: 260px; transform: s
 #ally-markers { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
 #ally-markers .am { position: absolute; left: 0; top: 0; margin: -20px 0 0 -30px; width: 60px; display: flex; flex-direction: column; align-items: center; }
 #ally-markers .am span { font-size: 22px; filter: drop-shadow(0 0 6px #50d8ff) drop-shadow(0 0 2px #000); }
+#ally-markers .am.down b { white-space: nowrap; }
 #ally-markers .am b { font-size: 11px; color: #bff0ff; background: rgba(8,30,44,0.85); border: 1px solid #50d8ff; border-radius: 4px; padding: 0 5px; }
 
 /* the Tab screen fills the window: the panel shrinks into the lower part of the status column so the step can still be read */

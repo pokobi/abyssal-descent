@@ -54,7 +54,8 @@
   // ---------------- allies ----------------
   function allyHTML(a) {
     const inf = a.info ? a.info() : null; if (!inf) return '';
-    const hpK = inf.maxHp ? U.clamp(inf.hp / inf.maxHp, 0, 1) : null, tK = inf.tMax ? U.clamp(inf.t / inf.tMax, 0, 1) : null;
+    const back = inf.merc && inf.down > 0 && inf.down !== Infinity ? U.clamp(1 - inf.down / G.Rooms2.MERC.downT, 0, 1) : 0; // (down: the bar fills as its rising nears)
+    const hpK = inf.maxHp ? back || U.clamp(inf.hp / inf.maxHp, 0, 1) : null, tK = inf.tMax ? U.clamp(inf.t / inf.tMax, 0, 1) : null;
     const down = inf.down > 0, lockK = inf.downs ? Math.min(1, inf.downs * 0.25) : 0;
     const xpBar = inf.merc && inf.lv ? `<div class="pa-xp"><div style="width:${U.clamp(inf.xp / inf.need, 0, 1) * 100}%"></div><span>XP ${inf.xp}/${inf.need}</span></div>` : '';
     return `<div class="pa ${inf.merc ? 'merc' : ''} ${down ? 'down' : ''}"><span class="pa-ic">${inf.icon}</span><div class="pa-body"><div class="pa-name">${inf.merc ? '<em>契約</em>' : ''}${U.esc(inf.name)}${inf.lv ? ` <b>Lv${inf.lv}</b>` : ''}${inf.left ? ` <small>残${inf.left}エリア</small>` : ''}</div>`

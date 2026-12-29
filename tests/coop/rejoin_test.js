@@ -167,7 +167,7 @@ const PORT = +process.env.COOP_PORT || 9951;
     const ARM = "G.Inv.pcs(P).flatMap((c) => c.items).concat(Object.values(P.equip)).filter((o) => o && o.type === 'armor').map((o) => o.id).sort()", CARDS = "[...document.querySelectorAll('#screens :is(.card .c-name, .nu-card .nu-name)')].map((c) => c.textContent)";
     const st0 = await tj(`G.ui.clearScreen(); GM.state = 'playing'; P.cls = 'heavy'; GM.run.cls = 'heavy'; P.perks = ['heavy_2a', 'heavy_2b']; P._cs = null; P.recalc(); P.hp = P.stats.maxHp;
       for (const c of G.Inv.pcs(P)) c.items.length = 0; for (const k in P.equip) P.equip[k] = null; for (const d of G.ARMOR.filter((x) => x.rarity === 'epic').slice(0, 2)) G.Inv.give(P, 'armor', d.id, 1);
-      GM.run.merc = { type: Object.keys(R2.MERCS)[0], lv: R2.mercLv0(), xp: 0, v: 1, left: 8, downs: 0, dArea: 0 }; R2.spawnMerc(); await wait(300);
+      GM.run.merc = { type: Object.keys(R2.MERCS)[0], lv: 1, xp: 0, v: 2, left: 8, downs: 0, dArea: 0 }; R2.spawnMerc(); await wait(300);
       G.Areas.useAlchemy(); await wait(300); for (let k = 0; k < 2; k++) { const b = [...document.querySelectorAll('.ns-tile')].find((x) => !x.classList.contains('on') && !x.classList.contains('off') && /^(eq|bag):/.test(x.dataset.i)); if (b) b.click(); await wait(150); }
       document.getElementById('alch-go').click(); await wait(300); const CL = G.Classes, s = CL.state(); s.gritT = GM.time + 80; s.shHp = CL.shMax() * 0.3; s.shUpT = GM.time; const m = R2.mercAlly; m.hp = R2.mercStats(GM.run.merc).full * 0.3; m.lastHurt = GM.time;
       await wait(900); return { cards: ${CARDS}, arm: ${ARM}, grit: Math.round(CL.gritLeft()) };`);

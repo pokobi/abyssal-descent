@@ -200,7 +200,7 @@ window.T = {
       await into(3, 'event');
       const M = "const a = R2.mercAlly, s = GM.run.merc && R2.mercStats(GM.run.merc); return a && s ? { h: +(a.hp / s.full).toFixed(3), cap: +(s.cap / s.full).toFixed(3), down: a.down === Infinity ? -1 : +a.down.toFixed(1), downs: s.downs } : null;";
       const kind = await J(p, 'return Object.keys(R2.MERCS)[0];');
-      const HIRE = `GM.run.merc = { type: '${kind}', lv: R2.mercLv0(), xp: 0, v: 1, left: 8, downs: 0, dArea: 0 }; R2.spawnMerc();`;
+      const HIRE = `GM.run.merc = { type: '${kind}', lv: 1, xp: 0, v: 2, left: 8, downs: 0, dArea: 0 }; R2.spawnMerc();`;
       const m0 = await J(p, `${HIRE} ${M}`); check(m0 && m0.h === 1 && m0.down === 0, `one just hired is whole (${S(m0)})`);
       const m1 = await J(p, `const al = R2.mercAlly; al.hp = R2.mercStats(GM.run.merc).full * 0.3; al.lastHurt = GM.time; GM.state = 'modal'; ${M}`);
       await again(); await p.until('!!G.Rooms2.mercAlly', 5000); const m2 = await J(p, M);

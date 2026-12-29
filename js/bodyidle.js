@@ -43,6 +43,8 @@
     pat: [2.0, (u, o) => { const e = bell(u, 0.25, 0.28), s = Math.max(0, Math.sin((u - 0.25) * TAU * 3)) * (u > 0.25 && u < 0.75 ? 1 : 0); o.l = [mix(LB[0], LB2[0], s), mix(LB[1], LB2[1], s), mix(LB[2], LB2[2], s)]; o.lw = e; o.hx = 0.3 * e; o.hy = -0.2 * e; }],
   };
   BI.DO = DO;
+  // (what the left hand does by itself: not with a shield on it)
+  const LEFT = { adjust: 1, palm: 1, pat: 1 };
   // How it is held at ease, and brought up to be looked at: the weapon hand (g), the way the weapon points (d: a barrel, a blade) and its
   // top or its edge (u); the left hand: how far along it (o), or where (l)
   const N = QM.nrm;
@@ -113,7 +115,7 @@
     if (!easy) { s.act = null; s.aN = Math.max(s.aN, 1.5); s.gT = 0.6; s.gyTo = s.gxTo = 0; }
     else {
       s.gT -= dt; if (s.gT <= 0) { s.gT = rnd(C.lt); const back = Math.random() < 0.3; s.gyTo = back ? 0 : (Math.random() * 2 - 1) * C.lk; s.gxTo = back ? 0 : (Math.random() - 0.4) * 0.2; }
-      if (!s.act) { s.aN -= dt; if (s.aN <= 0) { let n, i = 0; do n = C.g[Math.floor(Math.random() * C.g.length)]; while (n === s.last && ++i < 6); s.act = s.last = n; s.aT = 0; } }
+      if (!s.act) { s.aN -= dt; if (s.aN <= 0) { const L = o.kind === 'shield' || o.kind === 'tower' ? C.g.filter((q) => !LEFT[q]) : C.g; let n, i = 0; do n = L[Math.floor(Math.random() * L.length)] || 'tilt'; while (n === s.last && ++i < 6); s.act = s.last = n; s.aT = 0; } }
       if (s.act) { const D = DO[s.act]; s.aT += dt; const u = s.aT / D[0]; if (u >= 1) { s.act = null; s.aN = rnd(C.gt); } else D[1](u, A); }
     }
     s.gy = damp(s.gy, s.gyTo * (1 - A.still) * (1 - (A.look || 0)), C.ls, dt); s.gx = damp(s.gx, s.gxTo * (1 - A.still), C.ls, dt);

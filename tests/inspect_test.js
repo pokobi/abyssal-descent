@@ -91,7 +91,8 @@ const HELP = `
     check(r.i === 1 && !r.on && !r.again, 'a change of weapon: the next one in hand, nothing of the look on it');
     r = await J("await gun('rifle'); await look(1.0); const w = G.BIND.forward[0], s = G.BIND.sprint[0]; key(w, true); key(s, true); let n = 0; while (!G.player.sprinting && n < 60) { await raf(); n++; } await raf(); const c = G.GunLook.now(); await wait(0.3); const on = G.GunLook.on(); key(w, false); key(s, false); return { sp: n < 60, cut: c && c.cut, on };");
     check(r.sp && !r.on, `a run ends it (${r.cut})`);
-    r = await J("await gun('rifle'); await look(0.6); const w = G.BIND.forward[0]; key(w, true); await wait(0.6); const on = !!G.GunLook.now() && !G.GunLook.now().cut, v = G.player.speedH; key(w, false); return { on, v };");
+    // (which way there is room to walk: the wall the run before may have come to is not it)
+    r = await J("await gun('rifle'); { const P = G.player, p = P.pos; let b = -1, y = P.yaw; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; let d = 0; while (d < 8 && G.world.boxFree(p.x - Math.sin(a) * d - 0.4, p.y + 0.4, p.z - Math.cos(a) * d - 0.4, p.x - Math.sin(a) * d + 0.4, p.y + 1.7, p.z - Math.cos(a) * d + 0.4)) d += 0.5; if (d > b) { b = d; y = a; } } window.__room = [b, P.yaw]; P.yaw = y; } await look(0.6); const w = G.BIND.forward[0]; key(w, true); await wait(0.6); const on = !!G.GunLook.now() && !G.GunLook.now().cut, v = G.player.speedH; key(w, false); return { on, v };");
     check(r.on && r.v > 0.5, `walked with, it goes on (${r.v.toFixed(1)} m/s)`);
     r = await J("await arm('m_machete'); await look(1.0); const I = G.input; I.mouse[0] = true; I.mpressed[0] = true; let n = 0; while (G.weapons.meleePhase() === 'idle' && n < 30) { await raf(); n++; } I.mouse[0] = false; await wait(0.15); const on = G.GunLook.on(); return { n, on };");
     check(r.n <= 3 && !r.on, `a blow: begun within ${r.n} frames, the look over`);

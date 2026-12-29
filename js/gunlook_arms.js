@@ -147,7 +147,7 @@
   // over forwards); FA: round in the plane its flats look out of (a wheel before you); LG: about its own length. open: how far the hand
   // lets go while it goes round
   const FL = [1, 0, 0], FA = [0, 0, 1], LG = [0, 1, 0], S = (GL.turns = {});
-  const once = (ax, at, a, b, n) => [ax, at, [[a, 0], [b, n, 'q']]];
+  const once = (ax, at, a, b, n) => [ax, at, [[a, 0], [b, n, 'w']]];
   const letgo = (a, b, v) => [[0, 0], [a, 0], [a + 0.08, v], [b - 0.07, v], [b, 0]];
   // (a long haft let slip through the hand by d m before it is swung, so that it turns about a point nearer its head, and run out again
   // after: v, the way it points meanwhile)
@@ -242,7 +242,17 @@
   // the gauntlets of thunder: the same, wider, and the two brought together on it
   S.m_midas = (T, REST, SR) => { const a = wind(1, 0.075, -0.44)(T, REST, SR), hit = [0.06, -0.12, -0.46, 0.5, 0.95, 0.35], m = (o) => [-o[0], o[1], o[2], o[3], -o[4], -o[5]], out = [0.13, -0.12, -0.42, 0.5, 0.7, 0.35];
     a.R.splice(-1, 1, [0.88, out], [0.97, hit, 'i'], [1.05, hit], [1.45]); a.Lp.splice(-1, 1, [0.88, m(out)], [0.97, m(hit), 'i'], [1.05, m(hit)], [1.45]); a.dur = 1.45; a.hits = [[0.98, 'fw', 1.2]]; a.snd.push([0.97, 'rl_t_lock', 0.3, 0.8]); return a; };
-  GL.turnFor = (def) => S[def.id] || S[def.model] || S.machete;
+  // The turns above are written at an easy pace, to be read; they are played at this one: what comes before the weapon goes round (from a
+  // to b) is nearly gone, so that the key is answered at once, and it goes round and is set back quicker
+  const IN = 0.25, ROUND = 0.58, OUT = 0.6;
+  const quick = (s) => {
+    const by = [].concat(s.turn ? s.turn.by : [], s.face ? s.face.by : []).map((b) => b[2]), a = by.length ? Math.min(...by.map((k) => k[0][0])) : 0.2, b = by.length ? Math.max(...by.map((k) => k[k.length - 1][0])) : 0.78;
+    const f = (t) => (t < a ? t * IN : a * IN + (Math.min(t, b) - a) * ROUND + Math.max(0, t - b) * OUT), at = (L) => L && L.map((k) => [f(k[0])].concat(k.slice(1)));
+    const th = (o) => o && Object.assign({}, o, { by: o.by.map(([ax, y, k]) => [ax, y, at(k)]) }, o.off ? { off: at(o.off) } : null);
+    const q = Object.assign({}, s, { dur: f(s.dur) }); for (const n of ['R', 'Lp', 'open', 'hits', 'snd']) if (s[n]) q[n] = at(s[n]); if (s.turn) q.turn = th(s.turn); if (s.face) q.face = th(s.face);
+    return q;
+  };
+  GL.turnFor = (def) => { const f = S[def.id] || S[def.model] || S.machete; return (...o) => quick(f(...o)); };
   // (what a figure's weapon needs of it: made once a weapon)
   const TS = new Map();
   GL.turnSpec = (def) => { if (!def || def.model === 'fists') return null; let s = TS.get(def.id); if (!s) { const C = W.meleeRest(def); TS.set(def.id, (s = GL.turnFor(def)(0.4, C.R, C.L, def))); } return s; };

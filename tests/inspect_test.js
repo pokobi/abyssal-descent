@@ -74,10 +74,10 @@ const HELP = `
     // ---- on the move: one turn of the hand weapon instead, its own for each, at a run too; cut short by a blow
     await J("const P = G.player; window.moving = (v) => { if (v) Object.defineProperty(P, 'speedH', { get: () => v, set() {}, configurable: true }); else { delete P.speedH; P.speedH = 0; } }; return 1;");
     for (const a of await J("return G.MELEE.map((d) => d.id).concat('fists').filter((v, i, L) => L.indexOf(v) === i);")) {
-      r = await J(`const why = await arm('${a}'); moving(6); await look(0.4); const n = G.GunLook.now(), lk = +G.GunLook.looking(); await wait(((n && n.dur) || 0) + 0.2); moving(0); return { why, kind: n && n.kind, lk, dur: n && n.dur, end: !G.GunLook.on(), wg: G.weapons.meleeVM().wg.position.length() };`);
-      check(r.kind === 'turn' && r.lk === 2 && r.dur >= 0.9 && r.dur <= 1.7 && r.end && r.wg < 1e-6, `${a}: turned once in the hand on the move, ${r.dur && r.dur.toFixed(2)} s, back in its place${r.why ? ' why ' + r.why : ''}`);
+      r = await J(`const why = await arm('${a}'); moving(6); await look(0.2); const n = G.GunLook.now(), lk = +G.GunLook.looking(); await wait(((n && n.dur) || 0) + 0.2); moving(0); return { why, kind: n && n.kind, lk, dur: n && n.dur, end: !G.GunLook.on(), wg: G.weapons.meleeVM().wg.position.length() };`);
+      check(r.kind === 'turn' && r.lk === 2 && r.dur >= 0.45 && r.dur <= 1.05 && r.end && r.wg < 1e-6, `${a}: turned once in the hand on the move, ${r.dur && r.dur.toFixed(2)} s, back in its place${r.why ? ' why ' + r.why : ''}`);
     }
-    r = await J("await arm('m_katana'); moving(6); await look(0.35); const k = (G.GunLook.now() || {}).kind, I = G.input; I.mouse[0] = true; I.mpressed[0] = true; let n = 0; while (G.weapons.meleePhase() === 'idle' && n < 30) { await raf(); n++; } I.mouse[0] = false; await wait(0.15); const on = G.GunLook.on(); moving(0); await wait(0.8); return { k, n, on };");
+    r = await J("await arm('m_katana'); moving(6); await look(0.2); const k = (G.GunLook.now() || {}).kind, I = G.input; I.mouse[0] = true; I.mpressed[0] = true; let n = 0; while (G.weapons.meleePhase() === 'idle' && n < 30) { await raf(); n++; } I.mouse[0] = false; await wait(0.15); const on = G.GunLook.on(); moving(0); await wait(0.8); return { k, n, on };");
     check(r.k === 'turn' && r.n <= 3 && !r.on, `a blow in the middle of a turn: struck within ${r.n} frames, the turn over`);
 
     // ---- cut short: what is pressed is done as ever, at once

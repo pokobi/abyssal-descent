@@ -414,7 +414,7 @@
     if (B.tnT === undefined) { if (rp.lk !== 2) { B.tnX = 0; return; } if (B.tnX > 0) { B.tnX -= dt; return; } B.tnT = 0; }   // (tnX: the last word of one just over does not begin another)
     const S = GL.turnSpec(d), dur = S ? S.dur : 0;
     B.tnT += Math.max(0, dt); back(wg, H.tn[0]); back(k2, H.tn[1]);
-    if (rp.gd || (rp.lk !== 2 && B.tnT < dur - 0.35) || B.tnT >= dur) { B.tnT = undefined; B.tnX = 0.25; return; }
+    if (rp.gd || (rp.lk !== 2 && B.tnT < dur - 0.2) || B.tnT >= dur) { B.tnT = undefined; B.tnX = 0.25; return; }
     GL.turnHeld(d, B.tnT, wg, 1); if (k2) GL.turnHeld(d, B.tnT, k2, -1);
   }
   // ---------------- a gun up, held in both hands ----------------

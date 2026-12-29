@@ -182,6 +182,8 @@
 
   // ------------------------------------------------ keys made whole
   const EASE = { q: (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2), o: (t) => 1 - Math.pow(1 - t, 3), i: (t) => t * t * t, s: (t) => t * t * t * (t * (t * 6 - 15) + 10), l: (t) => t,
+    // (under way from its first frame: a turn asked for on the move)
+    w: (t) => 0.5 * t + 0.5 * (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2),
     b: (t) => { const u = t - 1; return 1 + 2.3 * u * u * u + 1.3 * u * u; } };
   // points of the hand's own space (hand.js: the wrist at the origin, the palm to -y, the fingers to -z, the thumb to -x): the middle
   // of the palm, the tip of the first finger held out, where the thumb and the first finger meet (FING.pinch)
@@ -269,7 +271,7 @@
   function turn() {
     if (GL.why(true, true)) return false;
     const MS = G.MythicStage; if (MS && MS.poseNow && MS.poseNow()) { if (MS.poseCut) MS.poseCut(); next = true; return true; }
-    if (st && st.kind === 'turn' && !st.cut) { if (st.t > st.K.dur * 0.45) next = true; return true; }
+    if (st && st.kind === 'turn' && !st.cut) { if (st.t > st.K.dur * 0.35) next = true; return true; }
     if (st) { if (!st.cut) GL.cut('move'); next = true; return true; }
     return GL.startArm ? GL.startArm('turn') : false;
   }

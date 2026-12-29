@@ -448,7 +448,7 @@
         fl += `<circle cx="${cx}" cy="${cy}" r="${r * 1.04}" fill="#17110c" stroke="${mix(l.c, '#000000', 0.25)}" stroke-width="10"/>`;
       }
       if (!l.back && !l.ring && !l.i) ol += `<path${tf}${fr} d="${l.d}" stroke-width="${(36 / s).toFixed(1)}"/>`;
-      fl += `<path${tf}${fr} d="${l.d}" fill="${l.f ? l.c : `url(#${grad(l.c)})`}"${l.ring ? ` stroke="${l.ring}" stroke-width="${(22 / s).toFixed(1)}" stroke-linejoin="round"` : ''}${l.o != null ? ` opacity="${l.o}"` : ''}/>`;
+      fl += `<path${tf}${fr} d="${l.d}" fill="url(#${grad(l.c)})"${l.ring ? ` stroke="${l.ring}" stroke-width="${(22 / s).toFixed(1)}" stroke-linejoin="round"` : ''}${l.o != null ? ` opacity="${l.o}"` : ''}/>`;
     }
     SVG[key] = `<svg viewBox="-20 -20 552 552" aria-hidden="true"><g fill="#0b0806" stroke="#0b0806" stroke-linejoin="round" opacity="0.9">${ol}</g>${fl}</svg>`;
     return SVG[key];
@@ -592,7 +592,7 @@
       if (l.back) { g.beginPath(); g.arc(256, 256, 266, 0, Math.PI * 2); g.fillStyle = '#17110c'; g.fill(); g.lineWidth = 10 / (l.s || 1); g.strokeStyle = mix(l.c, '#000000', 0.25); g.stroke(); }
       const gr = g.createLinearGradient(0, 0, 128, 512);
       gr.addColorStop(0, mix(l.c, '#ffffff', 0.5)); gr.addColorStop(0.45, l.c); gr.addColorStop(1, mix(l.c, '#000000', 0.42));
-      g.fillStyle = l.f ? l.c : gr; g.globalAlpha = l.o != null ? l.o : 1;
+      g.fillStyle = gr; g.globalAlpha = l.o != null ? l.o : 1;
       g.fill(path2d(l.d), l.ev ? 'evenodd' : 'nonzero'); g.globalAlpha = 1;
     });
     g.restore();
@@ -708,6 +708,22 @@
       L(R(236, 178, 40, 40, 8), C.dark), L(R(228, 168, 56, 16, 6), C.black),                   // turret
     ];
   };
+  // a sight with a window, from the front: what stands beside it, its foot, the hood, the glass, the marks of its own reticle
+  P.front = (outer, inner, col, foot, marks, side) => [
+    ...(side || []), ...foot, EV(outer + inner, col), L(inner, C.glass, { o: 0.45 }), ...marks,
+  ];
+  P.foot = (w) => [L(R(256 - w / 2, 358, w, 44, 10), C.dark), L(R(256 - w / 2 - 26, 394, w + 52, 34, 10), C.black)];
+  // a scope from the side. o: x0, x1 its ends, h the tube's height, eye [length, height], bell [length, height, straight part], col, lens
+  P.tube = (o, more) => {
+    const y = 240, [el, eh] = o.eye, [bl, bh, bs] = o.bell, xb = o.x1 - bl;
+    return [
+      L(R(o.x0 + el - 20, y - o.h / 2, xb - o.x0 - el + 40, o.h, 8), o.col),
+      L(PG(o.x0 + 14, y - eh / 2, o.x0 + el - 22, y - eh / 2, o.x0 + el, y - o.h / 2, o.x0 + el, y + o.h / 2, o.x0 + el - 22, y + eh / 2, o.x0 + 14, y + eh / 2), o.col),
+      L(R(o.x0, y - eh / 2 - 3, 26, eh + 6, 7), C.black),
+      L(PG(xb, y - o.h / 2, o.x1 - bs, y - bh / 2, o.x1, y - bh / 2, o.x1, y + bh / 2, o.x1 - bs, y + bh / 2, xb, y + o.h / 2), o.col),
+      ...(o.lens ? [L(R(o.x1 - 6, y - bh / 2 + 3, 13, bh - 6, 5), o.lens)] : []), ...more,
+    ];
+  };
   // muzzle devices (a stub of barrel on the left)
   const stub = L(R(24, 230, 140, 52, 12), C.black);
   // barrels
@@ -731,6 +747,24 @@
     L(PG(206, 170, 256, 170, 270, 248, 244, 318, 214, 304, 228, 244), col || '#d8dee6'),       // the trigger itself
   ];
   const ATT = {
+    // optics: each in the outline and the colours of the sight itself (optics.js)
+    o_reddot: P.front(R(134, 98, 244, 270, 38), R(164, 128, 184, 208, 20), C.metal, P.foot(180), [L(O(256, 226, 25), C.red)], [L(R(366, 262, 50, 72, 12), C.dark)]),
+    o_reflex: P.front(R(76, 112, 360, 228, 46), R(102, 138, 308, 176, 28), C.metal, [L(PG(104, 330, 408, 330, 446, 376, 66, 376), C.dark), L(R(130, 372, 252, 46, 10), C.black)],
+      [L(O(256, 226, 19), C.orange), L(R(249, 158, 14, 32, 5) + R(249, 262, 14, 32, 5) + R(188, 219, 32, 14, 5) + R(292, 219, 32, 14, 5), C.orange)]),
+    o_holo: P.front(O(256, 222, 144), O(256, 222, 112), C.metal, P.foot(150), [EV(O(256, 222, 66) + O(256, 222, 52), C.red), L(O(256, 222, 18), C.red), L(R(249, 138, 14, 24, 4) + R(249, 282, 14, 24, 4) + R(172, 215, 24, 14, 4) + R(316, 215, 24, 14, 4), C.red)], [L(R(388, 182, 46, 80, 10), C.dark)]),
+    o_hunter: P.front(R(72, 100, 368, 258, 70), R(102, 130, 308, 198, 46), C.copper, [L(R(136, 346, 240, 52, 10), C.copper), L(R(172, 356, 168, 30, 6), C.black), L(R(120, 394, 272, 32, 10), C.black)],
+      [L(O(256, 229, 19), C.orange), L('M302.7 182.3A66 66 0 0 1 302.7 275.7L292.8 265.8A52 52 0 0 0 292.8 192.2ZM209.3 182.3A66 66 0 0 0 209.3 275.7L219.2 265.8A52 52 0 0 1 219.2 192.2Z', C.orange), L(O(256, 371, 9), C.orange)]),
+    o_seer: P.front(PG(136, 96, 376, 96, 440, 160, 440, 292, 376, 356, 136, 356, 72, 292, 72, 160), PG(148, 126, 364, 126, 410, 172, 410, 280, 364, 326, 148, 326, 102, 280, 102, 172), '#6f8ba0', [L(R(136, 346, 240, 52, 10), '#546a7a'), L(R(120, 394, 272, 32, 10), C.black)],
+      [L(O(256, 226, 18), '#5ae8ff'), L(PG(170, 154, 214, 154, 214, 168, 184, 168, 184, 194, 170, 194) + PG(342, 154, 342, 194, 328, 194, 328, 168, 298, 168, 298, 154) + PG(170, 298, 170, 258, 184, 258, 184, 284, 214, 284, 214, 298) + PG(342, 298, 298, 298, 298, 284, 328, 284, 328, 258, 342, 258), '#5ae8ff'), L(R(224, 364, 64, 14, 5), '#5ae8ff')],
+      [L(R(66, 348, 84, 60, 16), C.dark), L(R(362, 348, 84, 60, 16), C.dark)]),
+    o_god: P.front(R(70, 92, 372, 266, 108), R(104, 126, 304, 198, 78), '#d8c69a', [L(PG(128, 340, 384, 340, 354, 400, 158, 400), '#d8c69a'), L(R(196, 362, 120, 26, 6), C.black), L(R(120, 394, 272, 32, 10), C.black)],
+      [L('M302.3 169.8A72 72 0 1 1 209.7 169.8L218.7 180.6A58 58 0 1 0 293.3 180.6Z', '#ffe9a8'), L(O(256, 225, 18), '#ffe9a8'), L(R(214, 370, 84, 10, 4), C.gold)]),
+    o_x2: [L(R(150, 300, 214, 34, 8), C.black), L(PG(186, 270, 330, 270, 346, 306, 170, 306), C.dark), L(R(128, 180, 60, 112, 10), C.metal), L(R(108, 174, 36, 124, 10), C.black), L(PG(176, 180, 204, 158, 314, 158, 338, 180, 338, 290, 314, 306, 204, 306, 176, 290), C.metal), L(R(206, 146, 108, 16, 6), C.orange), L(O(258, 234, 20), C.dark), L(PG(330, 188, 356, 172, 392, 172, 392, 300, 356, 300, 330, 284), C.metal), L(R(384, 170, 16, 132, 5), C.white), L(R(398, 178, 12, 116, 5), '#a58cff')],
+    o_2x: P.tube({ x0: 92, x1: 416, h: 58, eye: [100, 86], bell: [92, 98, 34], col: C.dark, lens: C.glass }, [L(R(186, 196, 32, 88, 7), C.metal), L(R(238, 162, 46, 46, 8), C.metal), L(O(261, 240, 19), C.metal), L(PG(212, 266, 240, 266, 250, 326, 202, 326), C.black), L(PG(296, 266, 324, 266, 334, 326, 286, 326), C.black)]),
+    o_marksman: P.tube({ x0: 62, x1: 424, h: 54, eye: [104, 84], bell: [104, 100, 40], col: '#d0ae74', lens: '#a58cff' }, [L(R(158, 198, 30, 84, 7), C.black), L(R(232, 134, 44, 76, 8), '#d0ae74'), L(R(228, 128, 52, 18, 6), C.black), L(O(254, 240, 18), C.metal), L(PG(196, 206, 224, 206, 224, 274, 236, 326, 184, 326, 196, 274), C.black), L(PG(290, 206, 318, 206, 318, 274, 330, 326, 278, 326, 290, 274), C.black), L(R(420, 116, 18, 74, 8), C.black)]),
+    o_4x: P.tube({ x0: 42, x1: 470, h: 46, eye: [104, 74], bell: [136, 88, 84], col: C.dark, lens: C.glass }, [L(R(136, 203, 26, 74, 6), C.metal), L(R(238, 172, 38, 44, 7), C.dark), L(O(257, 240, 16), C.metal), L(R(392, 194, 12, 92, 4), C.metal), L(PG(188, 212, 214, 212, 214, 268, 224, 318, 178, 318, 188, 268), C.metal), L(PG(296, 212, 322, 212, 322, 268, 332, 318, 286, 318, 296, 268), C.metal)]),
+    o_vario: P.tube({ x0: 58, x1: 454, h: 62, eye: [128, 108], bell: [84, 72, 70], col: '#5f7b90', lens: '#a58cff' }, [L(R(162, 184, 46, 112, 8), C.metal), L(R(174, 162, 20, 32, 5), C.brass), L(R(256, 162, 46, 54, 8), '#5f7b90'), L(O(279, 240, 19), C.metal), L(R(418, 200, 16, 80, 4), C.brass), L(R(222, 204, 24, 78, 5), C.black), L(R(322, 204, 24, 78, 5), C.black), EV(PG(206, 280, 362, 280, 380, 330, 188, 330) + R(232, 294, 40, 18, 8) + R(296, 294, 40, 18, 8), C.black)]),
+    o_8x: P.tube({ x0: 20, x1: 492, h: 50, eye: [112, 84], bell: [176, 104, 122], col: C.black }, [L(R(116, 194, 34, 92, 6), C.copper), L(R(226, 156, 44, 62, 7), C.dark), L(R(222, 148, 52, 16, 5), C.copper), L(O(248, 240, 24), C.dark), L(R(368, 184, 14, 112, 4), C.copper), L(R(484, 184, 14, 112, 5), C.dark), L(R(184, 210, 24, 72, 5), C.dark), L(R(290, 210, 24, 72, 5), C.dark), L(R(160, 278, 180, 40, 8), C.dark)]),
     // muzzles
     m_supp: [stub, L(R(150, 194, 330, 124, 44), C.dark), L(R(214, 194, 14, 124), C.black), L(R(410, 194, 14, 124), C.black)],
     m_supp2: [stub, L(R(150, 194, 330, 124, 44), '#5a4a7a'), L(R(200, 246, 240, 20, 10), C.purple, { o: 0.9 }), badge('sparkles', C.purple)],
@@ -802,17 +836,16 @@
     t_spin: [...P.trigger(), badge('vortex', '#8fb0ff')],
   };
   // long parts lie diagonally across the tile (like most game icons), short ones are just zoomed a little
-  const TILT = { m_: [1.26, -30], b_: [1.16, -35], g_: [1.12, 10], u_: [1.14, 0], k_: [1.08, -28], a_: [1.06, 22], t_: [1.0, 0] };
-  const ZOOM = { b_short: 1.8, b_heavy: 1.08, b_blast: 1.08, m_amp: 1.22, m_nozzle: 1.28, m_duck: 1.08, k_buffer: 1, u_handstop: 1.4, u_agrip: 1.25 };
+  const TILT = { o_: [1.14, -28], m_: [1.26, -30], b_: [1.16, -35], g_: [1.12, 10], u_: [1.14, 0], k_: [1.08, -28], a_: [1.06, 22], t_: [1.0, 0] };
+  const ZOOM = { o_x2: 1.34, o_2x: 1.32, o_marksman: 1.14, o_8x: 1.1, b_short: 1.8, b_heavy: 1.08, b_blast: 1.08, m_amp: 1.22, m_nozzle: 1.28, m_duck: 1.08, k_buffer: 1, u_handstop: 1.4, u_agrip: 1.25 };
   for (const id in ATT) {
     const t = TILT[id.slice(0, 2)]; if (!t) continue;
+    if (['o_reddot', 'o_reflex', 'o_holo', 'o_hunter', 'o_seer', 'o_god'].includes(id)) { ATT[id] = Z(ATT[id], 1.06, 0); continue; }
     if (id === 'g_belt' || id === 'g_drum' || id === 'g_fuel' || id === 'g_loader' || id === 'a_slug' || id === 'a_tracer') { ATT[id] = Z(ATT[id], 1.04, id === 'a_slug' ? 18 : 0); continue; }
     ATT[id] = Z(ATT[id], ZOOM[id] || t[0], t[1]);
   }
-  // (the sights: drawn from their own shapes, opticicons.js)
-  for (const id in G.OpticIcons) ATT[id] = G.OpticIcons[id].map(([c, d, f], i) => ({ d, c, ev: 1, i: i ? 1 : 0, f }));
-  const SLOT_ICON = { optic: 'P_optic', muzzle: 'm_supp', barrel: 'b_long', mag: 'g_ext', under: 'u_vgrip', stock: 'k_heavy', ammo: 'a_hollow', trigger: 'P_trigger' };
-  ATT.P_optic = Z(P.scope(360, 22), 1.28, -28); ATT.P_trigger = P.trigger();
+  const SLOT_ICON = { optic: 'o_4x', muzzle: 'm_supp', barrel: 'b_long', mag: 'g_ext', under: 'u_vgrip', stock: 'k_heavy', ammo: 'a_hollow', trigger: 'P_trigger' };
+  ATT.P_trigger = P.trigger();
   ATT.a_round = Z(P.round('#c87a4a'), 1.02, 22);
   SLOT_ICON.ammo = 'a_round';
 

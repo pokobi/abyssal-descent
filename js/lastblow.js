@@ -11,11 +11,10 @@
 //  LB.view(cam)    for post.js: where on the screen, how long since, or null
 // All of it runs on the wall clock: the frames of the clear are heavy, and a menu opened in the middle of it leaves nothing standing.
 (function () {
-  const G = window.G, LB = (G.LastBlow = { hooks: { at: null, within: 0.6 }, n: 0 }); // (at: held at this moment of it, for pictures; within: how long after the fall the clear may come, s)
+  const G = window.G, LB = (G.LastBlow = { hooks: { at: null, within: 0.6, off: false }, n: 0 }); // (at: held at this moment of it, for pictures; off: left out, for tests; within: how long after the fall the clear may come, s)
   const DUR = 1.25, WORDS = 640, sm = (x) => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
   let t0 = -1e9, spot = null, last = null, seen = new WeakSet();
   const sec = () => performance.now() / 1000;
-  LB.on = () => !(G.save && G.save.data && G.save.data.settings.lastBlow === false);
   LB.t = () => { if (LB.hooks.at != null) return LB.hooks.at; const t = sec() - t0; return t >= 0 && t < DUR ? t : -1; };
   LB.timeK = () => {
     const t = LB.t();
@@ -24,7 +23,7 @@
   const mid = (e) => (e.centerPos ? e.centerPos() : e.pos.clone().setY(e.pos.y + 1.5));
   LB.fell = (e) => { last = { t: sec(), at: mid(e), w: G.world }; };
   function play(at) {
-    if (!LB.on() || G.game.bout || (LB.hooks.at == null && LB.t() >= 0)) return false;
+    if (LB.hooks.off || G.game.bout || (LB.hooks.at == null && LB.t() >= 0)) return false;
     t0 = sec(); spot = at; LB.n++;
     G.sfx.lastBlow();
     // (no last pass over the picture on the plainest settings: the picture itself, drawn a little larger and back)

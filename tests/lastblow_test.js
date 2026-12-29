@@ -50,11 +50,11 @@ const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 999
     await p.eval("__L.area(4, 'survive')");
     r = sum(await p.eval("(async () => { __L.kill(0); __L.kill(1); G.game.objective.t = 1e10; return __L.rec(900); })()"));
     check(r.clear >= 0 && r.min > 0.9, `an area held to the end of its time: not then (cleared ${r.clear >= 0}, pace ${r.min.toFixed(2)})`);
-    await p.eval("G.ui.clearScreen && G.ui.clearScreen(); G.game.rewardPending = null; G.game.state = 'playing'; G.save.data.settings.lastBlow = false; 1");
+    await p.eval("G.ui.clearScreen && G.ui.clearScreen(); G.game.rewardPending = null; G.game.state = 'playing'; G.LastBlow.hooks.off = true; 1");
     await p.eval("__L.area(5, 'exterminate')");
     r = sum(await p.eval("(async () => { G.ui.el.banner.classList.remove('show'); __L.kill(0); __L.kill(1); return __L.rec(900); })()"));
     check(r.clear >= 0 && r.min > 0.9 && r.words >= 0 && r.words < 400, `turned off: nothing of it, the words at once (${Math.round(r.words)} ms)`);
-    await p.eval("G.ui.clearScreen && G.ui.clearScreen(); G.game.rewardPending = null; G.game.state = 'playing'; G.save.data.settings.lastBlow = true; 1");
+    await p.eval("G.ui.clearScreen && G.ui.clearScreen(); G.game.rewardPending = null; G.game.state = 'playing'; G.LastBlow.hooks.off = false; 1");
     // (a fight between players: never)
     const bout = JSON.parse(await p.eval("(() => { const GM = G.game, was = GM.bout, n = G.LastBlow.n; GM.bout = true; G.LastBlow.fell({ centerPos: () => G.player.pos.clone() }); const w = G.LastBlow.clear({}); GM.bout = was; return JSON.stringify([w, G.LastBlow.n - n]); })()"));
     check(bout[0] === 0 && bout[1] === 0, `in a fight between players: nothing of it (${bout})`);

@@ -3,6 +3,7 @@
 //   - the look (G.BIND inspect, Y): the weapon in hand is turned over and tried, each kind of gun and of hand weapon in its own way
 //     (gunlook_guns.js, gunlook_arms.js: the tables of the motions). A mythic's look is its own (mythic_stage.js POSE); the arms here
 //     hold it through it;
+//   - on the move the same key gives a hand weapon one turn in the hand (GL.turns, gunlook_arms.js), each in its own way; at a run too;
 //   - the small doings of idle hands (rests): after a while of nothing - no shot, no step, no look round, no blow taken, no foe near -
 //     one short motion, never the same twice running;
 //   - the breath (GL.breath): the weapon rises as you breathe in and sinks as you breathe out, its muzzle a little behind the hands,
@@ -63,13 +64,14 @@
   // ------------------------------------------------ when the hands are free
   // what the hands are wanted for now (null: nothing). melee: with a hand weapon. A look is not begun, and does not go on, while there
   // is anything
-  GL.why = function (melee) {
+  // (run: a turn on the move goes on at a run)
+  GL.why = function (melee, run) {
     const P = G.player, W = G.weapons, I = G.input, A = G.abilities, GM = G.game;
     if (!P || P.dead || !GM || GM.state !== 'playing') return 'state';
     if (I.mouse[0] || I.mpressed[0]) return 'fire';
     if (I.mouse[2] || I.mpressed[2] || (W.adsT || 0) > 0.03) return 'ads';
     if (W.switchT > 0) return 'switch';
-    if (P.sprinting) return 'sprint';
+    if (P.sprinting && !run) return 'sprint';
     if (P.sliding || P.mantle || P.pileState || P.swimming || P.liftLock || P.duelLock || P.handsLow || (P.grapple && P.grapple.state !== 'none')) return 'body';
     if ((G.ItemAnim && (G.ItemAnim.busy() || G.ItemAnim.lower > 0.02 || G.ItemAnim.tend)) || (G.GrenHold && G.GrenHold.active && G.GrenHold.active())) return 'item';
     if (W.anim && W.anim.throwT > 0 || GM.search) return 'item';
@@ -249,11 +251,11 @@
   GL.valAt = valAt;
 
   // ------------------------------------------------ a motion in play
-  let st = null, lastIn = 0;
+  let st = null, lastIn = 0, turning = false;
   GL.now = () => (st ? { kind: st.kind, name: st.name, t: st.t, dur: st.K ? st.K.dur : 0, cut: st.cut, melee: st.melee } : null);
   GL.on = () => !!st;
   // (for those who see you from outside: coop's 'p' message)
-  GL.looking = () => { if (st) return st.kind !== 'rest' && !st.cut; const MS = G.MythicStage, p = MS && MS.poseNow && MS.poseNow(); return !!(p && p.kind === 'insp'); };
+  GL.looking = () => { if (st) return st.kind === 'turn' ? (st.cut ? 0 : 2) : st.kind !== 'rest' && !st.cut; const MS = G.MythicStage, p = MS && MS.poseNow && MS.poseNow(); return !!(p && p.kind === 'insp'); };
   // the gun in hand looked over / one small doing of idle hands (name: which; for the tools, too)
   function begin(kind, name, spec, model, melee, sc) {
     if (st) stop();
@@ -261,8 +263,20 @@
     st = { kind, name, K, model, melee, sc, t: 0, cut: null, ck: 1, si: 0, arms: false, lent: false, P: new V3(), R: new V3(), vP: new V3(), vR: new V3(), wt: 1, shot: G.player.lastShotT };
     return true;
   }
+  // (on the move with a hand weapon: one turn of it. Asked for again late in one, or during a look, the next follows)
+  const MOVING = 1.2;
+  let next = false;
+  function turn() {
+    if (GL.why(true, true)) return false;
+    const MS = G.MythicStage; if (MS && MS.poseNow && MS.poseNow()) { if (MS.poseCut) MS.poseCut(); next = true; return true; }
+    if (st && st.kind === 'turn' && !st.cut) { if (st.t > st.K.dur * 0.45) next = true; return true; }
+    if (st) { if (!st.cut) GL.cut('move'); next = true; return true; }
+    return GL.startArm ? GL.startArm('turn') : false;
+  }
   GL.start = function () {
-    const P = G.player; if (!P || (st && st.kind === 'look' && !st.cut)) return false;
+    const P = G.player; if (!P) return false;
+    if (P.meleeMode && (P.speedH || 0) > MOVING) return turn();
+    if (st && (st.kind === 'look' || st.kind === 'turn') && !st.cut) return false;
     const melee = !!P.meleeMode, W = G.weapons;
     if (GL.why(melee)) return false;
     if (G.MythicStage && G.MythicStage.inspect && G.MythicStage.heldMyth && G.MythicStage.heldMyth()) { if (G.MythicStage.poseNow()) return false; if (st) stop(); return G.MythicStage.inspect(); }
@@ -290,8 +304,9 @@
     if (st.model && !st.melee) { if (st.model.lHand) st.model.lHand.visible = true; if (st.model.rHand) st.model.rHand.visible = true; }
   }
   function stop() {
-    if (!st) return; armsOff();
-    if (st.melee) { for (const h of st.grips) h.slow = 0; } else if (st.model) unwork(st.model);
+    if (!st) return; armsOff(); turning = false;
+    if (st.faced) { st.faced.position.copy(st.faced.userData.rest.p); st.faced.quaternion.copy(st.faced.userData.rest.q); }
+    if (st.melee) { for (const h of st.grips) { h.slow = 0; if (h.f0) { h.f = h.f0; h.t = h.t0; h.f0 = null; } } } else if (st.model) unwork(st.model);
     st = null;
   }
   GL.stop = stop;
@@ -342,10 +357,12 @@
     const MS = G.MythicStage, mp = MS && MS.poseNow && MS.poseNow();
     if (mp && mp.kind === 'insp' && MS.poseCut && GL.why(!!P.meleeMode)) MS.poseCut();
     if (st && st.kind !== 'myth') {
-      const w = GL.why(st.melee) || (P.lastShotT !== st.shot ? 'fire' : null) || (st.kind === 'rest' && ((P.speedH || 0) > 0.5 || P.lastHurtT > st.hurt) ? 'move' : null);
+      const w = GL.why(st.melee, st.kind === 'turn') || (P.lastShotT !== st.shot ? 'fire' : null) || (st.kind === 'rest' && ((P.speedH || 0) > 0.5 || P.lastHurtT > st.hurt) ? 'move' : null);
       if (w) GL.cut(w);
     }
     if (st) st.hurt = st.hurt === undefined ? P.lastHurtT : st.hurt;
+    if (next && !st && !(MS && MS.poseNow && MS.poseNow())) { next = false; if (P.meleeMode) turn(); }
+    if (next && GL.why(!!P.meleeMode, true)) next = false;
     idle(dt);
   };
   // (drawn though nothing runs it any more - you fell, the arm was put away: weapons.js render)
@@ -499,7 +516,7 @@
   const gripsOf = (mm) => [mm.rh, mm.lh].map((g) => g && g.userData.hold).filter((h) => h && h.roll);
   GL.beginArm = function (kind, name, spec, mm, wt) {
     if (st) stop();
-    const K = { dur: spec.dur, Rk: spec.R || null, Lk: spec.Lp || null, raw: mm.def.model === 'fists', L: spec.L ? handKeys(spec.L, -1, 1) : null, R: spec.R2 ? handKeys(spec.R2, 1, 1) : null, low: spec.low || null, hits: spec.hits || [], snd: (spec.snd || []).slice().sort((a, b) => a[0] - b[0]) };
+    const K = { dur: spec.dur, Rk: spec.R || null, Lk: spec.Lp || null, raw: mm.def.model === 'fists', L: spec.L ? handKeys(spec.L, -1, 1) : null, R: spec.R2 ? handKeys(spec.R2, 1, 1) : null, low: spec.low || null, turn: spec.turn || null, face: spec.face || null, open: spec.open || null, hits: spec.hits || [], snd: (spec.snd || []).slice().sort((a, b) => a[0] - b[0]) };
     st = { kind, name, K, model: null, mm, melee: true, sc: 1, t: 0, cut: null, ck: 1, si: 0, arms: false, lent: false, wt, shot: G.player.lastShotT, cR: null, cL: null, grips: gripsOf(mm) };
     for (const h of st.grips) h.slow = 0.1;
     return true;
@@ -521,6 +538,49 @@
     if (K.low) { const d = valAt(K.low, s.t) * k * 0.36; R[1] -= d; Lp[1] -= d; }
     sounds(s);
   };
+  // ---- a weapon turned in the hand (kind 'turn'). turn: { by: [[axis, how far up the blade it turns about, [[t, turns, ease]]]], off: [[t, [x, y,
+  // z]]] } - turns laid over how the hand holds it, in the weapon's own space (its blade up +y, its edge along -z), a whole number of them by
+  // the end; off: where it is let go to, in the view's space. face: the same for a shield. k (0-1): how much of it; cut short, it goes the
+  // near way home
+  const _ta = new V3(), _tb = new V3(), _tq = new QT(), _ts = new QT();
+  function offAt(ks, t, out) { let i = 0; while (i < ks.length - 2 && t >= ks[i + 1][0]) i++; const a = ks[i], b = ks[Math.min(i + 1, ks.length - 1)], k = b === a ? 1 : (EASE[b[2]] || EASE.q)(clamp((t - a[0]) / Math.max(1e-4, b[0] - a[0]), 0, 1)); return out.set(a[1][0] + (b[1][0] - a[1][0]) * k, a[1][1] + (b[1][1] - a[1][1]) * k, a[1][2] + (b[1][2] - a[1][2]) * k); }
+  // o: the thing turned, set for this frame as it is held; side -1: the left hand's, in a mirror. True while it is out of its place
+  function turnThing(T, t, k, o, side) {
+    let on = false; const s = side || 1; _ts.identity(); _tb.set(0, 0, 0);
+    for (const [ax, at, ks] of T.by) {
+      let v = valAt(ks, t); v -= Math.round(v) * (k < 1 ? 1 : 0); v *= k; if (Math.abs(v - Math.round(v)) < 1e-4) continue; on = true;
+      _tq.setFromAxisAngle(_ta.set(ax[0], ax[1] * s, ax[2] * s).normalize(), v * Math.PI * 2);
+      // (about the point `at` of it: that point stays where it was)
+      _ta.set(0, at, 0).applyQuaternion(_tq).negate(); _ta.y += at; _tb.add(_ta.applyQuaternion(_ts)); _ts.multiply(_tq);
+    }
+    if (on) { o.position.add(_tb.multiplyScalar(1).applyQuaternion(o.quaternion)); o.quaternion.multiply(_ts); }
+    if (T.off) { offAt(T.off, t, _ta).multiplyScalar(k); if (_ta.lengthSq() > 1e-8) { on = true; _ta.x *= s; o.position.add(_ta); } }
+    return on;
+  }
+  // (0-1: from every joint as the hand closes on the hilt to half let go; the grip itself is shared by every hand: a copy is opened)
+  function openHands(s) {
+    const v = valAt(s.K.open, s.t) * clamp(s.ck, 0, 1);
+    for (const h of s.grips) {
+      if (!h.f0) { h.f0 = h.f; h.t0 = h.t; h.f = h.f0.map((q) => q.slice()); h.t = h.t0.slice(); }
+      for (let i = 0; i < h.f.length; i++) for (let j = 0; j < 3; j++) h.f[i][j] = h.f0[i][j] * (1 - v * (i === 0 ? 0.2 : 0.42));
+      for (let j = 0; j < 3; j++) h.t[j] = h.t0[j] * (1 - v * 0.35);
+    }
+  }
+  // (melee.js: is it being swung round now - it leaves a faint trail, and is not fitted to the wrist)
+  GL.turning = () => turning;
+  // called once the hands and what they hold are set for the frame (melee.js animateMelee)
+  GL.meleeTurn = function (mm) {
+    turning = false; const s = st; if (!s || s.kind !== 'turn' || s.mm !== mm) return;
+    const k = clamp(s.ck, 0, 1); if (s.K.open) openHands(s);
+    if (s.K.turn) {
+      turning = turnThing(s.K.turn, s.t, k, mm.wg, 1);
+      const l = mm.def.model === 'twin' && mm.l.userData.knife; if (l) turnThing(s.K.turn, s.t, k, l, -1);
+    }
+    const sg = mm.l.userData.shield;
+    if (s.K.face && sg) { const r = sg.userData.rest || (sg.userData.rest = { p: sg.position.clone(), q: sg.quaternion.clone() }); sg.position.copy(r.p); sg.quaternion.copy(r.q); turnThing(s.K.face, s.t, k, sg, 1); s.faced = sg; }
+  };
+  // (for a figure that is not yours - coop/body.js: the weapon in its hand, set as it is held, turned as its player turns it. How long it takes)
+  GL.turnHeld = function (def, t, o, side) { const S = GL.turnSpec && GL.turnSpec(def); if (!S || !S.turn) return 0; if (t < S.dur) turnThing({ by: S.turn.by }, t, 1, o, side); return S.dur; };
   // the free hand (of the fists, both) on it, once the weapon is where it will be drawn
   const AWAY = {};
   const awayOf = (n) => AWAY[n] || (AWAY[n] = handKeys([{ t: 0, on: 'view', at: [-0.22, -0.55, -0.28], d: [0.3, 0.6, -0.74], n: [0.75, 0.1, 0.3], f: 'relax' }], n === 'L' ? -1 : 1, 1)[0]);

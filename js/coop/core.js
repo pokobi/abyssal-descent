@@ -212,7 +212,7 @@
       // (1 while a beacon of the defence is being mended: the others' view of the arms, body.js)
       mb: G.Arena2 && G.Arena2.mending && G.Arena2.mending() ? 1 : 0,
       // (1 while the weapon in hand is looked over: gunlook.js, bodyidle.js)
-      lk: G.GunLook && G.GunLook.looking() ? 1 : 0,
+      lk: G.GunLook ? +G.GunLook.looking() : 0,   // (1: looked over, 2: turned in the hand)
       // (the armour worn, a letter a slot: the others' view of the body, armorlook.js)
       ar: G.ArmorLook ? G.ArmorLook.code(P.equip) : '',
       // (what is fitted to the gun in the hand, K.attCode: the others' view of it, body.js)

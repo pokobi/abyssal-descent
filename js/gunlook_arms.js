@@ -1,5 +1,6 @@
 'use strict';
-// How each kind of hand weapon is looked over (GL.arms) and what idle hands do with it (GL.restM); gunlook.js tells the rest.
+// How each kind of hand weapon is looked over (GL.arms), what idle hands do with it (GL.restM), and how it is turned once in the hand on the
+// move (GL.turns: by a weapon's id, or by its model); gunlook.js tells the rest.
 //   R: [[t, pose, ease]] - the weapon hand: melee.js key([the grip's place x, y, z, the way the blade points, the way its edge looks]) in
 //     the view's space (x right, y up, z back); [t]: as it is carried. Lp: the left hand's own weapon (a shield, the other fang, a fist),
 //     the same way. The two go through a drag as heavy as the weapon.
@@ -141,15 +142,120 @@
   R.rapier = [dip, roll, sink]; R.axe = [lean, heft, turn, sink]; R.hammer = R.thunder = [lean, heft, sink]; R.spear = [plant, dip, sink]; R.scythe = [lean, turn, sink];
   R.buckler = [hitch, knock, both]; R.tower = [hitch, both, heft]; R.fists = [wrists, bump, loose];
 
+  // ------------------------------------------------ one turn of it, on the move
+  // turn.by: [axis in the weapon's space, how far up the blade it turns about, [[t, turns, ease]]]. FL: end over end, the edge leading (-1:
+  // over forwards); FA: round in the plane its flats look out of (a wheel before you); LG: about its own length. open: how far the hand
+  // lets go while it goes round
+  const FL = [1, 0, 0], FA = [0, 0, 1], LG = [0, 1, 0], S = (GL.turns = {});
+  const once = (ax, at, a, b, n) => [ax, at, [[a, 0], [b, n, 'q']]];
+  const letgo = (a, b, v) => [[0, 0], [a, 0], [a + 0.08, v], [b - 0.07, v], [b, 0]];
+  // (a long haft let slip through the hand by d m before it is swung, so that it turns about a point nearer its head, and run out again
+  // after: v, the way it points meanwhile)
+  const slip = (v, d, a, b, e) => { const l = d / Math.hypot(v[0], v[1], v[2]), o = [-v[0] * l, -v[1] * l, -v[2] * l]; return [[0, [0, 0, 0]], [a, [0, 0, 0]], [b, o], [e, o], [e + 0.24, [0, 0, 0]]]; };
+  // the plain knife: over forwards round the first finger
+  S.sknife = () => ({ dur: 0.95, R: [[0], [0.18, key([0.15, -0.13, -0.42, -0.15, 0.96, -0.2, -0.75, 0, -0.66])], [0.62, key([0.14, -0.115, -0.43, -0.2, 0.96, -0.2, -0.75, 0, -0.66])], [0.95]],
+    turn: { by: [once(FL, 0.0, 0.14, 0.58, -1)] }, open: letgo(0.12, 0.6, 1), snd: [[0.16, 'sw', 0.2, 0.16], [0.57, 'grab', 0.14]] });
+  // the soldier's: thrown up a little, once end over end, caught by the hilt
+  S.knife = (T) => ({ dur: 1.05, R: [[0], [0.16, key([0.14, -0.19, -0.43, -0.2, 0.96, -0.2, -0.8, 0, -0.6])], [0.26, key([0.14, -0.13, -0.44, -0.2, 0.96, -0.2, -0.8, 0, -0.6]), 'o'], [0.5, key([0.14, -0.15, -0.44, -0.2, 0.96, -0.2, -0.8, 0, -0.6])], [0.72, key([0.14, -0.14, -0.44, -0.2, 0.96, -0.2, -0.8, 0, -0.6])], [1.05]],
+    turn: { by: [once(FL, T * 0.4, 0.22, 0.7, -1)], off: [[0, [0, 0, 0]], [0.2, [0, 0, 0]], [0.45, [-0.01, 0.13, -0.03], 'o'], [0.7, [0, 0, 0], 'i']] }, open: letgo(0.2, 0.72, 1), hits: [[0.7, 'dn', 0.7]], snd: [[0.2, 'sw', 0.18, 0.18], [0.69, 'grab', 0.22]] });
+  // the blade of ice: a small wheel before you, away from the thumb
+  S.frostknife = () => ({ dur: 0.95, R: [[0], [0.18, key([0.13, -0.13, -0.44, 0.1, 0.98, -0.1, -0.1, 0, -1])], [0.62, key([0.12, -0.12, -0.44, 0.05, 0.98, -0.1, -0.1, 0, -1])], [0.95]],
+    turn: { by: [once(FA, 0.0, 0.14, 0.58, -1)] }, open: letgo(0.12, 0.6, 1), snd: [[0.15, 'sw', 0.18, 0.14], [0.57, 'grab', 0.12]] });
+  // heavy at the point: let fall back over the hand and carried up again by its weight
+  S.kukri = () => ({ dur: 1.0, R: [[0], [0.18, key([0.16, -0.16, -0.42, -0.2, 0.94, -0.25, -0.7, 0, -0.7])], [0.4, key([0.155, -0.12, -0.44, -0.2, 0.94, -0.25, -0.7, 0, -0.7])], [0.66, key([0.16, -0.15, -0.43, -0.2, 0.94, -0.25, -0.7, 0, -0.7])], [1.0]],
+    turn: { by: [once(FL, 0.0, 0.14, 0.62, 1)] }, open: letgo(0.12, 0.64, 0.9), hits: [[0.62, 'dn', 0.5]], snd: [[0.18, 'sw', 0.22, 0.2], [0.62, 'grab', 0.18]] });
+  // the big one: a wide wheel from the wrist, as brush is cleared
+  S.machete = () => ({ dur: 1.1, R: [[0], [0.2, key([0.17, -0.12, -0.46, 0.35, 0.92, -0.15, -0.15, 0, -1])], [0.45, key([0.12, -0.15, -0.48, 0.0, 0.98, -0.15, -0.1, 0, -1])], [0.72, key([0.17, -0.14, -0.46, 0.1, 0.98, -0.15, -0.15, 0, -1])], [1.1]],
+    turn: { by: [once(FA, 0.0, 0.16, 0.68, 1)] }, open: letgo(0.14, 0.7, 0.6), snd: [[0.2, 'sw', 0.26, 0.24], [0.68, 'grab', 0.14]] });
+  // the long curved one: round beside you, the edge leading, and its end flicked down and out as it stops
+  S.katana = () => ({ dur: 1.35, R: [[0], [0.2, key([0.22, -0.13, -0.5, -0.1, 0.94, -0.3, -0.3, 0, -0.95])], [0.66, key([0.21, -0.12, -0.5, -0.12, 0.94, -0.3, -0.3, 0, -0.95])], [0.84, key([0.17, -0.16, -0.48, -0.86, 0.0, -0.5, 0, -0.45, -0.9]), 'i'], [1.0, key([0.17, -0.16, -0.48, -0.86, 0.02, -0.5, 0, -0.45, -0.9]), 'o'], [1.35]],
+    turn: { by: [once(FL, 0.0, 0.16, 0.66, -1)] }, open: letgo(0.14, 0.68, 0.7), snd: [[0.2, 'sw', 0.26, 0.26], [0.74, 'sw', 0.24, 0.16]] });
+  // the burning one: a ring drawn with it before you
+  S.emberblade = () => ({ dur: 1.15, R: [[0], [0.2, key([0.16, -0.13, -0.54, 0.25, 0.95, -0.12, -0.05, 0, -1])], [0.72, key([0.13, -0.12, -0.55, 0.1, 0.98, -0.12, -0.05, 0, -1])], [1.15]],
+    turn: { by: [once(FA, 0.0, 0.16, 0.7, -1)] }, open: letgo(0.14, 0.72, 0.7), snd: [[0.2, 'sw', 0.28, 0.28], [0.7, 'grab', 0.12]] });
+  // the straight sword: raised upright before you and turned about its own length, the cross of its guard going round
+  S.holy = () => ({ dur: 1.2, R: [[0], [0.28, key([0.1, -0.16, -0.48, -0.04, 0.99, -0.06, -0.98, 0, -0.15])], [0.8, key([0.1, -0.13, -0.48, -0.04, 0.99, -0.06, -0.98, 0, -0.15])], [1.2]],
+    turn: { by: [once(LG, 0.0, 0.24, 0.78, 1)] }, open: letgo(0.22, 0.8, 1), hits: [[0.78, 'tw', 0.4]], snd: [[0.16, 'sw', 0.2, 0.26], [0.42, 'sw', 0.14, 0.16], [0.78, 'grab', 0.16]] });
+  // the thin one: a quick round of the wrist across you, back onto its line
+  S.rapier = () => ({ dur: 0.95, R: [[0], [0.18, key([0.13, -0.13, -0.5, -0.25, 0.75, -0.6, 0.95, 0.2, 0])], [0.58, key([0.13, -0.12, -0.52, -0.2, 0.6, -0.78, 0.95, 0.2, 0])], [0.95]],
+    turn: { by: [once(FL, 0.0, 0.12, 0.54, -1)] }, open: letgo(0.1, 0.56, 0.6), snd: [[0.14, 'sw', 0.22, 0.13], [0.42, 'sw', 0.12, 0.1]] });
+  // tossed so that it goes over its head's weight, and its haft smacks back into the palm
+  S.axe = (T) => ({ dur: 1.25, R: [[0], [0.2, key([0.17, -0.27, -0.5, -0.1, 0.96, -0.25, -0.5, 0, -0.87])], [0.32, key([0.16, -0.21, -0.54, -0.1, 0.96, -0.25, -0.5, 0, -0.87]), 'o'], [0.62, key([0.16, -0.25, -0.54, -0.1, 0.96, -0.25, -0.5, 0, -0.87])], [0.84, key([0.16, -0.23, -0.54, -0.1, 0.96, -0.25, -0.5, 0, -0.87])], [1.25]],
+    turn: { by: [once(FL, T * 0.6, 0.28, 0.82, -1)], off: [[0, [0, 0, 0]], [0.26, [0, 0, 0]], [0.55, [-0.03, 0.06, -0.2], 'o'], [0.82, [0, 0, 0], 'i']] }, open: letgo(0.25, 0.84, 1), hits: [[0.82, 'dn', 1.3]], snd: [[0.26, 'sw', 0.26, 0.26], [0.81, 'grab', 0.34]] });
+  // the haft rolled round in the palm, the heavy head going about
+  S.hammer = () => ({ dur: 1.2, R: [[0], [0.24, key([0.18, -0.19, -0.46, -0.15, 0.93, -0.35, -0.6, 0, -0.8])], [0.78, key([0.175, -0.16, -0.47, -0.15, 0.93, -0.35, -0.6, 0, -0.8])], [1.2]],
+    turn: { by: [once(LG, 0.0, 0.2, 0.78, 1)] }, open: letgo(0.18, 0.8, 1), hits: [[0.78, 'tw', 0.9]], snd: [[0.24, 'sw', 0.24, 0.26], [0.78, 'grab', 0.28]] });
+  // the hammer of thunder: whirled round before you by the end of its haft
+  S.thunder = () => ({ dur: 1.2, R: [[0], [0.22, key([0.17, -0.12, -0.54, 0.3, 0.94, -0.1, -0.05, 0, -1])], [0.5, key([0.13, -0.15, -0.55, 0.0, 0.98, -0.1, -0.05, 0, -1])], [0.78, key([0.16, -0.14, -0.54, 0.1, 0.98, -0.1, -0.05, 0, -1])], [1.2]],
+    turn: { by: [once(FA, 0.0, 0.18, 0.74, 1)] }, open: letgo(0.16, 0.76, 0.5), hits: [[0.74, 'dn', 1.0]], snd: [[0.2, 'sw', 0.34, 0.3], [0.74, 'grab', 0.26]] });
+  // the ram: slow and heavy, swung round beside you and stopped dead
+  S.m_ram = () => ({ dur: 1.5, R: [[0], [0.28, key([0.24, -0.11, -0.48, -0.05, 0.95, -0.3, -0.25, 0, -0.97])], [0.6, key([0.23, -0.17, -0.5, -0.05, 0.95, -0.3, -0.25, 0, -0.97])], [0.98, key([0.23, -0.14, -0.48, -0.05, 0.95, -0.3, -0.25, 0, -0.97])], [1.5]],
+    turn: { by: [once(FL, 0.0, 0.22, 0.96, -1)] }, open: letgo(0.2, 0.98, 0.4), hits: [[0.96, 'dn', 1.7]], snd: [[0.28, 'sw', 0.34, 0.4], [0.96, 'grab', 0.36]] });
+  // the shaft wheeled round across you
+  S.spear = () => ({ dur: 1.25, R: [[0], [0.24, key([0.12, -0.14, -0.58, -0.45, 0.88, -0.12, -0.05, 0, -1])], [0.82, key([0.11, -0.13, -0.58, -0.45, 0.88, -0.12, -0.05, 0, -1])], [1.25]],
+    turn: { by: [once(FA, 0.0, 0.2, 0.8, -1)] }, open: letgo(0.18, 0.82, 1), snd: [[0.24, 'sw', 0.3, 0.3], [0.8, 'grab', 0.2]] });
+  // the one that is thrown: wheeled beside you, ready to be let fly
+  S.m_abyss = () => ({ dur: 1.2, R: [[0], [0.22, key([0.27, -0.12, -0.5, -0.1, 0.55, -0.83, -0.4, 0, -0.9])], [0.76, key([0.26, -0.11, -0.52, -0.1, 0.35, -0.93, -0.4, 0, -0.9])], [1.2]],
+    turn: { by: [once(FL, 0.0, 0.18, 0.74, 1)] }, open: letgo(0.16, 0.76, 1), snd: [[0.2, 'sw', 0.3, 0.26], [0.74, 'grab', 0.22]] });
+  // the great crescent swept all the way round before you
+  S.scythe = (T) => {
+    const v = [0.1, 0.96, -0.26], p = key([0.16, -0.12, -0.62, v[0], v[1], v[2], -0.1, 0, -1]);
+    return { dur: 1.5, R: [[0], [0.28, p], [1.0, p], [1.5]],
+      turn: { by: [once(FA, T * 0.5, 0.28, 0.98, 1)], off: slip(v, T * 0.5, 0.06, 0.3, 0.98) }, open: letgo(0.2, 1.0, 0.7), snd: [[0.1, 'sw', 0.1, 0.2], [0.34, 'sw', 0.32, 0.36], [0.98, 'grab', 0.2], [1.1, 'sw', 0.1, 0.2]] };
+  };
+  // the devourer: the other way about, its crescent turning over on the haft as it goes
+  S.m_devour = (T) => {
+    const v = [-0.05, 0.96, -0.26], p = key([0.14, -0.12, -0.63, v[0], v[1], v[2], -0.1, 0, -1]);
+    return { dur: 1.55, R: [[0], [0.28, p], [1.06, p], [1.55]],
+      turn: { by: [once(FA, T * 0.5, 0.28, 1.04, -1), once(LG, 0.0, 0.38, 0.94, 1)], off: slip(v, T * 0.5, 0.06, 0.3, 1.04) }, open: letgo(0.2, 1.06, 0.8), snd: [[0.1, 'sw', 0.1, 0.2], [0.34, 'sw', 0.34, 0.4], [1.04, 'grab', 0.22], [1.16, 'sw', 0.1, 0.2]] };
+  };
+  // the sword that parted the clouds: back over the wrist and up again in one long round
+  S.m_kusanagi = () => ({ dur: 1.2, R: [[0], [0.2, key([0.23, -0.12, -0.52, -0.1, 0.94, -0.3, -0.3, 0, -0.95])], [0.5, key([0.21, -0.12, -0.54, -0.1, 0.94, -0.3, -0.3, 0, -0.95])], [0.76, key([0.2, -0.13, -0.52, -0.12, 0.94, -0.3, -0.3, 0, -0.95])], [1.2]],
+    turn: { by: [once(FL, 0.0, 0.16, 0.74, 1)] }, open: letgo(0.14, 0.76, 0.8), snd: [[0.18, 'sw', 0.28, 0.3], [0.74, 'grab', 0.12]] });
+  // the pair: both at once, over forwards, the one the other's mirror
+  S.twin = () => {
+    const a = key([0.17, -0.14, -0.43, -0.1, 0.96, -0.2, -0.5, 0, -0.85]), b = key([0.165, -0.125, -0.44, -0.1, 0.96, -0.2, -0.5, 0, -0.85]);
+    return { dur: 1.0, R: [[0], [0.18, a], [0.62, b], [1.0]], Lp: [[0], [0.18, mirror(a)], [0.62, mirror(b)], [1.0]], turn: { by: [once(FL, 0.0, 0.14, 0.6, -1)] }, open: letgo(0.12, 0.62, 1), snd: [[0.15, 'sw', 0.2, 0.15], [0.22, 'sw', 0.16, 0.14], [0.59, 'grab', 0.14]] };
+  };
+  // the round shield let go to ahead, once over top over foot, the sword going round with it
+  S.buckler = (T, REST, SR) => ({ dur: 1.35, R: [[0], [0.24, key([0.24, -0.15, -0.46, 0.05, 0.96, -0.25, -0.3, 0, -0.95])], [0.8, key([0.24, -0.14, -0.46, 0.0, 0.96, -0.25, -0.3, 0, -0.95])], [1.35]],
+    Lp: [[0], [0.26, [SR[0] + 0.2, SR[1] + 0.22, SR[2] - 0.16, 0, -0.1, 0]], [0.84, [SR[0] + 0.2, SR[1] + 0.23, SR[2] - 0.16, 0, -0.1, 0]], [1.35]],
+    turn: { by: [once(FL, 0.0, 0.3, 0.78, -1)] }, face: { by: [once(FL, 0.0, 0.3, 0.84, -1)], off: [[0, [0, 0, 0]], [0.24, [0, 0, 0]], [0.56, [0.02, 0.05, -0.52], 'o'], [0.84, [0, 0, 0], 'i']] }, open: letgo(0.28, 0.8, 0.8), hits: [[0.84, 'tw', 0.6]], snd: [[0.22, 'sw', 0.26, 0.28], [0.34, 'sw', 0.16, 0.2], [0.84, 'grab', 0.24]] });
+  // the one of planks: let go to ahead, once about like a door, and caught by its grip
+  S.m_woodshield = (T, REST, SR) => ({ dur: 1.35, R: [[0], [0.4, [REST[0] + 0.03, REST[1] - 0.05, REST[2] + 0.02, REST[3], REST[4], REST[5]]], [0.85, [REST[0] + 0.03, REST[1] - 0.05, REST[2] + 0.02, REST[3], REST[4], REST[5]]], [1.35]],
+    Lp: [[0], [0.22, [SR[0] + 0.16, SR[1] + 0.14, SR[2] - 0.04, 0, 0, 0]], [0.34, [SR[0] + 0.18, SR[1] + 0.2, SR[2] - 0.14, 0, -0.1, 0], 'o'], [0.88, [SR[0] + 0.18, SR[1] + 0.19, SR[2] - 0.14, 0, -0.1, 0]], [1.35]],
+    face: { by: [once(LG, 0.0, 0.3, 0.86, 1)], off: [[0, [0, 0, 0]], [0.26, [0, 0, 0]], [0.56, [0.02, 0.05, -0.5], 'o'], [0.86, [0, 0, 0], 'i']] }, hits: [[0.86, 'dn', 1.0]], snd: [[0.28, 'sw', 0.26, 0.28], [0.86, 'grab', 0.32]] });
+  // the wall: set on its foot ahead, sent once round, and taken up again
+  S.tower = (T, REST, SR) => ({ dur: 1.7, R: [[0], [0.4, [REST[0] + 0.03, REST[1] - 0.05, REST[2] + 0.02, REST[3], REST[4], REST[5]]], [1.0, [REST[0] + 0.03, REST[1] - 0.05, REST[2] + 0.02, REST[3], REST[4], REST[5]]], [1.7]],
+    Lp: [[0], [0.3, [SR[0] + 0.2, SR[1] + 0.27, SR[2] - 0.14, 0, 0, 0]], [1.08, [SR[0] + 0.2, SR[1] + 0.27, SR[2] - 0.14, 0, 0, 0]], [1.7]],
+    face: { by: [once(LG, 0.0, 0.34, 1.02, 1)], off: [[0, [0, 0, 0]], [0.26, [0, 0, 0]], [0.44, [0.02, -0.03, -0.5], 'o'], [0.88, [0.02, -0.03, -0.5]], [1.06, [0, 0, 0], 'i']] }, hits: [[0.42, 'dn', 0.8], [1.06, 'dn', 1.5]], snd: [[0.28, 'sw', 0.26, 0.3], [0.42, 'grab', 0.24], [0.6, 'sw', 0.3, 0.4], [1.06, 'grab', 0.38]] });
+  // bare fists: wound once round each other, and set again
+  const wind = (n, r, z) => (T, REST, SR) => {
+    const R = [[0]], Lp = [[0]], a0 = 0.2, a1 = 0.78, N = 8, c = [0.045, -0.13, z];
+    for (let i = 0; i <= N; i++) {
+      const w = (i / N) * Math.PI * 2 * n, t = a0 + (a1 - a0) * (i / N), e = i ? 'l' : 'q';
+      R.push([t, [c[0], c[1] + r * Math.cos(w), c[2] - r * Math.sin(w), 0.7, 0.75, 0.55], e]); Lp.push([t, [-c[0], c[1] - r * Math.cos(w), c[2] + r * Math.sin(w), 0.7, -0.75, -0.55], e]);
+    }
+    return { dur: 1.2, R: R.concat([[1.2]]), Lp: Lp.concat([[1.2]]), snd: [[0.2, 'sw', 0.18, 0.2], [0.48, 'sw', 0.16, 0.18]] };
+  };
+  S.fists = wind(1, 0.06, -0.42);
+  // the gauntlets of thunder: the same, wider, and the two brought together on it
+  S.m_midas = (T, REST, SR) => { const a = wind(1, 0.075, -0.44)(T, REST, SR), hit = [0.06, -0.12, -0.46, 0.5, 0.95, 0.35], m = (o) => [-o[0], o[1], o[2], o[3], -o[4], -o[5]], out = [0.13, -0.12, -0.42, 0.5, 0.7, 0.35];
+    a.R.splice(-1, 1, [0.88, out], [0.97, hit, 'i'], [1.05, hit], [1.45]); a.Lp.splice(-1, 1, [0.88, m(out)], [0.97, m(hit), 'i'], [1.05, m(hit)], [1.45]); a.dur = 1.45; a.hits = [[0.98, 'fw', 1.2]]; a.snd.push([0.97, 'rl_t_lock', 0.3, 0.8]); return a; };
+  GL.turnFor = (def) => S[def.id] || S[def.model] || S.machete;
+  // (what a figure's weapon needs of it: made once a weapon)
+  const TS = new Map();
+  GL.turnSpec = (def) => { if (!def || def.model === 'fists') return null; let s = TS.get(def.id); if (!s) { const C = W.meleeRest(def); TS.set(def.id, (s = GL.turnFor(def)(0.4, C.R, C.L, def))); } return s; };
+
   // ------------------------------------------------ in play
   const wtOf = (m) => { const t = GL.WTM; return m === 'fists' ? t.fists : m === 'twin' ? t.twin : /knife/.test(m) || m === 'kukri' ? t.knife : m === 'rapier' ? t.rapier : m === 'axe' ? t.axe : m === 'hammer' || m === 'thunder' ? t.hammer : m === 'spear' ? t.spear : m === 'scythe' ? t.scythe : m === 'buckler' || m === 'tower' ? t.shield : t.blade; };
   GL.wtArm = (def) => wtOf(def.model);
   let lastRest = -1;
   GL.startArm = function (kind, i) {
-    const mm = W.meleeVM(), kit = G.CastAnim && G.CastAnim.kit; if (!mm || !kit || !kit.rig()) return false;
+    const mm = W.meleeVM(), kit = G.CastAnim && G.CastAnim.kit; if (!mm || (kind !== 'turn' && (!kit || !kit.rig()))) return false;
     const m = mm.def.model, C = W.meleeRest(mm.def), T = mm.tipY || 0.4;
     let f, name = m;
-    if (kind === 'look') f = D[m] || D.machete;
+    if (kind === 'look') f = D[m] || D.machete; else if (kind === 'turn') f = GL.turnFor(mm.def);
     else { const L = R[m] || R.machete; if (i === undefined) { do i = Math.floor(Math.random() * L.length); while (L.length > 1 && i === lastRest); } lastRest = i; f = L[i % L.length]; name = m + i; }
     return GL.beginArm(kind, name, f(T, C.R, C.L), mm, wtOf(m));
   };

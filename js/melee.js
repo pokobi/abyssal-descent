@@ -1360,26 +1360,29 @@
     // (the left fang: turned as the right one is, in a mirror; spun and tossed with it while it is drawn)
     if (twin && mm.l.userData.knife) {
       const k2 = mm.l.userData.knife, sp = ms.ph === 'idle';
-      k2.rotation.set(Lp[3] - 0.2 * spr - 0.6 * sw + (sp ? spinX : 0), Lp[4], Lp[5] - 0.3 * spr); k2.position.y = sp ? tossY : 0;
+      k2.rotation.set(Lp[3] - 0.2 * spr - 0.6 * sw + (sp ? spinX : 0), Lp[4], Lp[5] - 0.3 * spr); k2.position.set(0, sp ? tossY : 0, 0);
       if (mm.hl) mm.hl.rotation.set(Lp[3] - 0.2 * spr - 0.6 * sw, Lp[4], Lp[5] - 0.3 * spr);
     }
+    if (!fist) mm.wg.position.x = 0;
+    if (G.GunLook) G.GunLook.meleeTurn(mm);   // (turned round in the hand on the move: gunlook.js)
+    const turned = !!(G.GunLook && G.GunLook.turning());
     if (G.MythicStage) G.MythicStage.meleePose(mm, ms, dt, striking); // (a mythic's motions, trail and effects: mythic_stage.js)
     // (each hand's wrist bent towards its elbow, now that it is where it will be drawn)
     // (a hilt held where no arm could hold it so is turned, with the weapon, into the hand's reach - not while it is in the air)
     if (G.ItemAnim.aim) {
       if (mm.rh) G.ItemAnim.aim(mm.rh, mm.hf && !tossY && !tossZ ? [mm.wg] : null);
-      if (mm.lh) G.ItemAnim.aim(mm.lh, mm.l.userData.knife && !mm.l.userData.knife.position.y ? [mm.l.userData.knife] : null);
+      if (mm.lh) G.ItemAnim.aim(mm.lh, mm.l.userData.knife && (turned || !mm.l.userData.knife.position.y) ? [mm.l.userData.knife] : null);
     }
     if (G.GunLook) G.GunLook.meleeHands(mm, dt);   // (the free hand on it: gunlook.js)
     // the trail of the swing (trailStyle): from the point of the blade, and from the left one of the twin fangs; the heavy blow's a little
     // wider, the draw flourish's faint and short (no long chords across a spin)
-    if (striking && !fist) {
+    if ((striking || turned) && !fist) {
       if (!wasStriking) { G.fx.bladeCut('own'); G.fx.bladeCut('ownL'); }
-      const st = mm.trail || W.trailStyle(def, null), fl = !!(spinX || spinZ || tossY), w = st.w * (fl ? 0.45 : ms.ph === 'hrec' ? 1.3 : 1), life = fl ? 0.05 : st.life, a = st.a * (fl ? 0.5 : 1);
+      const st = mm.trail || W.trailStyle(def, null), fl = !!(spinX || spinZ || tossY || turned), w = st.w * (fl ? 0.45 : ms.ph === 'hrec' ? 1.3 : 1), life = fl ? 0.05 : st.life, a = st.a * (fl ? 0.5 : 1);
       G.fx.bladeTrail('own', tipWorld(), st.col, w, life, a, fl ? 0.3 : 0);
       if (twin && mm.l.userData.knife) G.fx.bladeTrail('ownL', tipWorld(true), st.col, w, life, a, fl ? 0.3 : 0);
     }
-    wasStriking = striking && !fist;
+    wasStriking = (striking || turned) && !fist;
     if (mm.glow && Math.random() < dt * (mm.el ? 14 : 6)) spawnGlow(mm.glow, mm.el ? 0.55 : 0.4);
     if (mm.film) mm.film.opacity = 0.12 + Math.sin(G.game.time * 5) * 0.05 + (striking ? 0.12 : 0);
     W.isScoped = false;

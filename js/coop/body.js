@@ -379,6 +379,7 @@
     rot(J.head, rp.sp ? -0.2 : -pitch * 0.5, 0, 0, k);
     gunUp(B, rp, dt, J, up, pitch);
     standing(B, rp, dt, sp, air);
+    turnRound(B, rp, dt);
     // the guard: the stance your own body takes in third person (avatar.js), laid over the pose
     if (rp.mm) G.avatar.carryShield(J, B.gH);
     if (rp.mm || J.gk) G.avatar.guardLayer(J, B.gH, { on: !!(rp.mm && rp.gd), kind: rp.mm ? G.avatar.guardKind(G.MELEE_BY_ID[rp.w]) : 'fist', sp: amp, pitch, low: rp.cr, slide: rp.cr && !air && sp > 6.5, air }, dt);
@@ -398,10 +399,23 @@
     B.idHp = rp.hp;
     if (!(B.idN > T) || B.idN > T + 1) { B.idN = T + 0.5; B.idSafe = !!(GL && GL.safe()); B.idQ = !(GL && !GL.quiet(rp.pos)) && !K.boutOn(); }
     o.calm = !!B.idQ && B.idT > (B.idSafe ? 0.8 : 3) && !(B.swapT < SWAP);
-    o.look = !!rp.lk && !busy && !rp.rl && !rp.sw && rp.ads < 0.05;
+    o.look = rp.lk === 1 && !busy && !rp.rl && !rp.sw && rp.ads < 0.05;
     o.cls = rp.cls || B.cls; o.w = B.hold; o.H = rp.mm ? B.gH : null; o.kind = rp.mm ? G.avatar.guardKind(G.MELEE_BY_ID[rp.w]) : null; o.size = rp.mm ? 'long' : I.gunSize(G.WEAPON_BY_ID[rp.w]);
     const r = B.root; o.yaw = r.rotation.y; o.x = r.position.x; o.z = r.position.z; o.sc = r.scale.x || 1;
     I.apply(B.J, o, dt);
+  }
+  // the hand weapon turned once in the hand while its player turns it (rp.lk 2; gunlook.js): the turn goes on to its end by this clock, so
+  // that it is whole however the messages come
+  function turnRound(B, rp, dt) {
+    const GL = G.GunLook, H = rp.mm ? B.gH : null, d = H && G.MELEE_BY_ID[rp.w]; if (!GL || !GL.turnHeld || !H) { B.tnT = undefined; return; }
+    const m = H.w.children[0] && H.w.children[0].children[0], wg = m && m.children[0], l = d.model === 'twin' && H.w.children[0].children[1], k2 = l && l.userData.knife; if (!wg) return;
+    if (!H.tn) H.tn = [wg, k2].map((o) => o && { p: o.position.clone(), q: o.quaternion.clone() });
+    const back = (o, r) => { if (o && r) { o.position.copy(r.p); o.quaternion.copy(r.q); } };
+    if (B.tnT === undefined) { if (rp.lk !== 2) { B.tnX = 0; return; } if (B.tnX > 0) { B.tnX -= dt; return; } B.tnT = 0; }   // (tnX: the last word of one just over does not begin another)
+    const S = GL.turnSpec(d), dur = S ? S.dur : 0;
+    B.tnT += Math.max(0, dt); back(wg, H.tn[0]); back(k2, H.tn[1]);
+    if (rp.gd || (rp.lk !== 2 && B.tnT < dur - 0.35) || B.tnT >= dur) { B.tnT = undefined; B.tnX = 0.25; return; }
+    GL.turnHeld(d, B.tnT, wg, 1); if (k2) GL.turnHeld(d, B.tnT, k2, -1);
   }
   // ---------------- a gun up, held in both hands ----------------
   // The butt in the shoulder and the chest turned a little side on, the right hand at the grip, the left on the fore-end as far along as

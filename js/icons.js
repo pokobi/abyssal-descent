@@ -448,7 +448,7 @@
         fl += `<circle cx="${cx}" cy="${cy}" r="${r * 1.04}" fill="#17110c" stroke="${mix(l.c, '#000000', 0.25)}" stroke-width="10"/>`;
       }
       if (!l.back && !l.ring && !l.i) ol += `<path${tf}${fr} d="${l.d}" stroke-width="${(36 / s).toFixed(1)}"/>`;
-      fl += `<path${tf}${fr} d="${l.d}" fill="url(#${grad(l.c)})"${l.ring ? ` stroke="${l.ring}" stroke-width="${(22 / s).toFixed(1)}" stroke-linejoin="round"` : ''}${l.o != null ? ` opacity="${l.o}"` : ''}/>`;
+      fl += `<path${tf}${fr} d="${l.d}" fill="${l.f ? l.c : `url(#${grad(l.c)})`}"${l.ring ? ` stroke="${l.ring}" stroke-width="${(22 / s).toFixed(1)}" stroke-linejoin="round"` : ''}${l.o != null ? ` opacity="${l.o}"` : ''}/>`;
     }
     SVG[key] = `<svg viewBox="-20 -20 552 552" aria-hidden="true"><g fill="#0b0806" stroke="#0b0806" stroke-linejoin="round" opacity="0.9">${ol}</g>${fl}</svg>`;
     return SVG[key];
@@ -592,7 +592,7 @@
       if (l.back) { g.beginPath(); g.arc(256, 256, 266, 0, Math.PI * 2); g.fillStyle = '#17110c'; g.fill(); g.lineWidth = 10 / (l.s || 1); g.strokeStyle = mix(l.c, '#000000', 0.25); g.stroke(); }
       const gr = g.createLinearGradient(0, 0, 128, 512);
       gr.addColorStop(0, mix(l.c, '#ffffff', 0.5)); gr.addColorStop(0.45, l.c); gr.addColorStop(1, mix(l.c, '#000000', 0.42));
-      g.fillStyle = gr; g.globalAlpha = l.o != null ? l.o : 1;
+      g.fillStyle = l.f ? l.c : gr; g.globalAlpha = l.o != null ? l.o : 1;
       g.fill(path2d(l.d), l.ev ? 'evenodd' : 'nonzero'); g.globalAlpha = 1;
     });
     g.restore();
@@ -708,10 +708,6 @@
       L(R(236, 178, 40, 40, 8), C.dark), L(R(228, 168, 56, 16, 6), C.black),                   // turret
     ];
   };
-  P.front = (outer, inner, dot, dotCol) => [
-    L(R(176, 360, 160, 40, 10), C.dark), L(R(120, 394, 272, 32, 10), C.black),
-    EV(outer + inner, C.metal), L(inner, C.glass, { o: 0.45 }), L(O(256, dot, 20), dotCol),
-  ];
   // muzzle devices (a stub of barrel on the left)
   const stub = L(R(24, 230, 140, 52, 12), C.black);
   // barrels
@@ -735,17 +731,6 @@
     L(PG(206, 170, 256, 170, 270, 248, 244, 318, 214, 304, 228, 244), col || '#d8dee6'),       // the trigger itself
   ];
   const ATT = {
-    // optics
-    o_reddot: P.front(O(256, 236, 124), O(256, 236, 88), 236, C.red),
-    o_reflex: P.front(R(130, 110, 252, 236, 46), R(162, 142, 188, 180, 30), 232, C.orange),
-    o_holo: [...P.front(R(84, 128, 344, 222, 28), R(118, 160, 276, 160, 16), 240, C.red), EV(O(256, 240, 56) + O(256, 240, 44), C.red)],
-    o_2x: [L(R(140, 304, 232, 30, 10), C.black), L(PG(112, 214, 380, 196, 418, 214, 418, 304, 112, 304, 96, 260), C.dark), L(R(410, 214, 12, 84, 5), C.glass), L(R(186, 170, 70, 36, 10), C.black), L(O(220, 186, 10), C.red)],
-    o_x2: P.scope(280, 19),
-    o_4x: P.scope(360, 22),
-    o_8x: [...P.scope(452, 40), L(O(300, 238, 20), C.dark)],
-    o_marksman: [...P.scope(400, 30), L(R(340, 178, 32, 30, 8), C.dark)],
-    o_hunter: [...P.scope(380, 26, '#8a7aa8'), badge('eyeball', C.purple)],
-    o_vario: [...P.scope(408, 6, '#5d6b78'), L(R(130, 198, 46, 84, 10), C.brass), L(R(143, 204, 6, 72), C.black, { o: 0.5 }), L(R(157, 204, 6, 72), C.black, { o: 0.5 }), L(PG(140, 200, 166, 200, 172, 136, 134, 136), C.brass), L(R(330, 208, 14, 64, 4), C.brass)],
     // muzzles
     m_supp: [stub, L(R(150, 194, 330, 124, 44), C.dark), L(R(214, 194, 14, 124), C.black), L(R(410, 194, 14, 124), C.black)],
     m_supp2: [stub, L(R(150, 194, 330, 124, 44), '#5a4a7a'), L(R(200, 246, 240, 20, 10), C.purple, { o: 0.9 }), badge('sparkles', C.purple)],
@@ -817,16 +802,17 @@
     t_spin: [...P.trigger(), badge('vortex', '#8fb0ff')],
   };
   // long parts lie diagonally across the tile (like most game icons), short ones are just zoomed a little
-  const TILT = { o_: [1.28, -28], m_: [1.26, -30], b_: [1.16, -35], g_: [1.12, 10], u_: [1.14, 0], k_: [1.08, -28], a_: [1.06, 22], t_: [1.0, 0] };
-  const ZOOM = { o_x2: 1.4, o_2x: 1.55, o_8x: 1.18, b_short: 1.8, b_heavy: 1.08, b_blast: 1.08, m_amp: 1.22, m_nozzle: 1.28, m_duck: 1.08, k_buffer: 1, u_handstop: 1.4, u_agrip: 1.25 };
+  const TILT = { m_: [1.26, -30], b_: [1.16, -35], g_: [1.12, 10], u_: [1.14, 0], k_: [1.08, -28], a_: [1.06, 22], t_: [1.0, 0] };
+  const ZOOM = { b_short: 1.8, b_heavy: 1.08, b_blast: 1.08, m_amp: 1.22, m_nozzle: 1.28, m_duck: 1.08, k_buffer: 1, u_handstop: 1.4, u_agrip: 1.25 };
   for (const id in ATT) {
     const t = TILT[id.slice(0, 2)]; if (!t) continue;
-    if (id === 'o_reddot' || id === 'o_reflex' || id === 'o_holo') { ATT[id] = Z(ATT[id], 1.06, 0); continue; }
     if (id === 'g_belt' || id === 'g_drum' || id === 'g_fuel' || id === 'g_loader' || id === 'a_slug' || id === 'a_tracer') { ATT[id] = Z(ATT[id], 1.04, id === 'a_slug' ? 18 : 0); continue; }
     ATT[id] = Z(ATT[id], ZOOM[id] || t[0], t[1]);
   }
-  const SLOT_ICON = { optic: 'o_4x', muzzle: 'm_supp', barrel: 'b_long', mag: 'g_ext', under: 'u_vgrip', stock: 'k_heavy', ammo: 'a_hollow', trigger: 'P_trigger' };
-  ATT.P_trigger = P.trigger();
+  // (the sights: drawn from their own shapes, opticicons.js)
+  for (const id in G.OpticIcons) ATT[id] = G.OpticIcons[id].map(([c, d, f], i) => ({ d, c, ev: 1, i: i ? 1 : 0, f }));
+  const SLOT_ICON = { optic: 'P_optic', muzzle: 'm_supp', barrel: 'b_long', mag: 'g_ext', under: 'u_vgrip', stock: 'k_heavy', ammo: 'a_hollow', trigger: 'P_trigger' };
+  ATT.P_optic = Z(P.scope(360, 22), 1.28, -28); ATT.P_trigger = P.trigger();
   ATT.a_round = Z(P.round('#c87a4a'), 1.02, 22);
   SLOT_ICON.ammo = 'a_round';
 

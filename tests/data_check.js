@@ -40,6 +40,12 @@ const fails = [];
 const fail = (what) => fails.push(what);
 const BAD_TEXT = /undefined|NaN|\[object |null(?![a-z])/;
 const RAR = new Set(Object.keys(G.RARITY || {}));
+// every sight has a drawing made from its own shape (js/opticicons.js), and no drawing is left of one that is gone
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/opticicons.js'), 'utf8'), ctx, { filename: 'js/opticicons.js' });
+{ const have = new Set(Object.keys(G.OpticIcons)), want = new Set((G.ATTACHMENTS || []).filter((a) => a.slot === 'optic').map((a) => a.id));
+  for (const id of want) if (!have.has(id)) fail(`sight ${id} has no drawing in js/opticicons.js`);
+  for (const id of have) if (!want.has(id)) fail(`js/opticicons.js draws ${id}, which is no sight`);
+  for (const [id, l] of Object.entries(G.OpticIcons)) if (l.length < 3 || l.some(([c, d]) => !/^#[0-9a-f]{6}$/.test(c) || !/^M\d/.test(d))) fail(`js/opticicons.js ${id}: a broken layer`); }
 const tables = [
   ['WEAPONS', 'WEAPON_BY_ID', true, true], ['MELEE', 'MELEE_BY_ID', true, true], ['ATTACHMENTS', 'ATT_BY_ID', true, true],
   ['ITEMS', 'ITEM_BY_ID', true, true], ['SKILLS', 'SKILL_BY_ID', true, true], ['ULTS', null, true, true],

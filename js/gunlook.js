@@ -518,7 +518,7 @@
   const gripsOf = (mm) => [mm.rh, mm.lh].map((g) => g && g.userData.hold).filter((h) => h && h.roll);
   GL.beginArm = function (kind, name, spec, mm, wt) {
     if (st) stop();
-    const K = { dur: spec.dur, Rk: spec.R || null, Lk: spec.Lp || null, raw: mm.def.model === 'fists', L: spec.L ? handKeys(spec.L, -1, 1) : null, R: spec.R2 ? handKeys(spec.R2, 1, 1) : null, low: spec.low || null, turn: spec.turn || null, face: spec.face || null, open: spec.open || null, hits: spec.hits || [], snd: (spec.snd || []).slice().sort((a, b) => a[0] - b[0]) };
+    const K = { dur: spec.dur, Rk: spec.R || null, Lk: spec.Lp || null, raw: mm.def.model === 'fists', L: spec.L ? handKeys(spec.L, -1, 1) : null, R: spec.R2 ? handKeys(spec.R2, 1, 1) : null, low: spec.low || null, turn: spec.turn || null, face: spec.face || null, open: spec.open || null, feel: spec.feel || null, feelL: spec.feelL || null, hits: spec.hits || [], snd: (spec.snd || []).slice().sort((a, b) => a[0] - b[0]) };
     st = { kind, name, K, model: null, mm, melee: true, sc: 1, t: 0, cut: null, ck: 1, si: 0, arms: false, lent: false, wt, shot: G.player.lastShotT, cR: null, cL: null, grips: gripsOf(mm) };
     for (const h of st.grips) h.slow = 0.1;
     return true;
@@ -556,6 +556,7 @@
       _ta.set(0, at, 0).applyQuaternion(_tq).negate(); _ta.y += at; _tb.add(_ta.applyQuaternion(_ts)); _ts.multiply(_tq);
     }
     if (on) { o.position.add(_tb.multiplyScalar(1).applyQuaternion(o.quaternion)); o.quaternion.multiply(_ts); }
+    if (T.drift) { offAt(T.drift, t, _ta).multiplyScalar(k); _ta.x *= s; o.position.add(_ta); }
     if (T.off) { offAt(T.off, t, _ta).multiplyScalar(k); if (_ta.lengthSq() > 1e-8) { on = true; _ta.x *= s; o.position.add(_ta); } }
     return on;
   }
@@ -568,12 +569,33 @@
       for (let j = 0; j < 3; j++) h.t[j] = h.t0[j] * (1 - v * 0.35);
     }
   }
+  // The hand's own part in a turn, laid over where it is (h: the group of the hand and what it holds, o: the weapon in it): the wrist goes
+  // first and the weapon after it, the point draws the hand out as it flies round, and the hand gives under it as it comes down. F: gunlook_arms.js
+  const WRIST = [[0, 0], [0.13, 1], [0.5, -0.3], [0.88, -0.42], [1, -0.3]];
+  function handOf(F, s, k, h, o, side) {
+    const t = s.t, u = (t - F.a) / (F.b - F.a), late = Math.max(0, t - F.b), fade = 1 - smooth(s.K.dur - 0.09, s.K.dur - 0.01, t);
+    let y = 0, w = 0;
+    if (u > 0 && u < 1) { y = F.up * (smooth(0, 0.16, u) - smooth(0.2, 0.62, u)); w = valAt(WRIST, u); }
+    else if (u >= 1) { const q = late / F.sk; y = -F.sink * q * Math.exp(1 - q) * fade; w = (-0.3 * Math.exp(-late * 26) + 0.55 * q * Math.exp(1 - q)) * fade; }
+    h.position.y += y * k; if (F.sink) h.position.z -= y * 0.3 * k;
+    if (!o || !F.ax) return;
+    // (its axis, as it lies in the view)
+    _ta.set(F.ax[0], F.ax[1] * side, F.ax[2] * side).applyQuaternion(o.quaternion).normalize();
+    if (F.pull && u > 0 && u < 1) {
+      const v = valAt(s.K.turn.by[2][2], t) + 0.1 * F.n, e = Math.sin(Math.PI * u) * F.pull * k;
+      _tb.set(0, 1, 0).applyQuaternion(o.quaternion); const x = _tb.x, y0 = _tb.y, z = _tb.z; _tb.applyQuaternion(_tq.setFromAxisAngle(_ta, v * Math.PI * 2));
+      h.position.x += (_tb.x - x) * e; h.position.y += (_tb.y - y0) * e * 0.8; h.position.z += (_tb.z - z) * e * 0.7;
+    }
+    h.quaternion.premultiply(_tq.setFromAxisAngle(_ta, F.n * F.wr * w * k));
+  }
   // (melee.js: is it being swung round now - it leaves a faint trail, and is not fitted to the wrist)
   GL.turning = () => turning;
   // called once the hands and what they hold are set for the frame (melee.js animateMelee)
   GL.meleeTurn = function (mm) {
     turning = false; const s = st; if (!s || s.kind !== 'turn' || s.mm !== mm) return;
     const k = clamp(s.ck, 0, 1); if (s.K.open) openHands(s);
+    if (s.K.feel) handOf(s.K.feel, s, k, mm.r, s.K.turn ? mm.wg : null, 1);
+    if (s.K.feelL) handOf(s.K.feelL, s, k, mm.l, null, 1); else if (s.K.raw) handOf(s.K.feel, s, k, mm.l, null, -1); else if (mm.def.model === 'twin') handOf(s.K.feel, s, k, mm.l, mm.l.userData.knife, -1);
     if (s.K.turn) {
       turning = turnThing(s.K.turn, s.t, k, mm.wg, 1);
       const l = mm.def.model === 'twin' && mm.l.userData.knife; if (l) turnThing(s.K.turn, s.t, k, l, -1);

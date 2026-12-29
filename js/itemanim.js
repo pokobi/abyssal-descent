@@ -476,7 +476,10 @@
         _hy.setFromAxisAngle(_uy, phi); _fq.premultiply(_hy).multiply(_hq2.copy(_hy).invert());
       } else _fq.identity();
       if (!h.fq) h.fq = new THREE.Quaternion();
-      if (h.fq.angleTo(_fq) > 0.5) h.fq.slerp(_fq, 0.5); else h.fq.copy(_fq);   // (a lag here would swing the blade against the blow)
+      // (a lag here would swing the blade against the blow; in a motion that is none (slow: gunlook.js) it is what keeps it from a jerk
+      // where the best pose goes over to another)
+      const sd = h.slow && h.ps && G.game ? G.game.time - h.lt : 0;
+      if (sd > 0 && sd < 0.25) h.fq.slerp(_fq, 1 - Math.exp(-sd / 0.07)); else if (h.fq.angleTo(_fq) > 0.5) h.fq.slerp(_fq, 0.5); else h.fq.copy(_fq);
       h.fx = 2 * Math.acos(Math.min(1, Math.abs(h.fq.w)));
       if (h.fx < 0.005) break;
       const p = g.parent;

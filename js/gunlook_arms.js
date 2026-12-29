@@ -229,12 +229,14 @@
   S.tower = (T, REST, SR) => ({ dur: 1.7, R: [[0], [0.4, [REST[0] + 0.03, REST[1] - 0.05, REST[2] + 0.02, REST[3], REST[4], REST[5]]], [1.0, [REST[0] + 0.03, REST[1] - 0.05, REST[2] + 0.02, REST[3], REST[4], REST[5]]], [1.7]],
     Lp: [[0], [0.3, [SR[0] + 0.2, SR[1] + 0.27, SR[2] - 0.14, 0, 0, 0]], [1.08, [SR[0] + 0.2, SR[1] + 0.27, SR[2] - 0.14, 0, 0, 0]], [1.7]],
     face: { by: [once(LG, 0.0, 0.34, 1.02, 1)], off: [[0, [0, 0, 0]], [0.26, [0, 0, 0]], [0.44, [0.02, -0.03, -0.5], 'o'], [0.88, [0.02, -0.03, -0.5]], [1.06, [0, 0, 0], 'i']] }, hits: [[0.42, 'dn', 0.8], [1.06, 'dn', 1.5]], snd: [[0.28, 'sw', 0.26, 0.3], [0.42, 'grab', 0.24], [0.6, 'sw', 0.3, 0.4], [1.06, 'grab', 0.38]] });
+  // (when, 0-1, that much of the way round is gone)
+  const whenAt = (v) => { const C = curve(FEEL.fists); let i = 1; while (i < NC && C[i] < v) i++; return (i - 1 + (v - C[i - 1]) / (C[i] - C[i - 1])) / NC; };
   // bare fists: wound once round each other, and set again
   const wind = (n, r, z) => (T, REST, SR) => {
-    const R = [[0]], Lp = [[0]], a0 = 0.2, a1 = 0.78, N = 8, c = [0.045, -0.13, z];
+    const R = [[0]], Lp = [[0]], a0 = 0.2, a1 = 0.78, N = 20, c = [0.045, -0.13, z];
     for (let i = 0; i <= N; i++) {
-      const w = (i / N) * Math.PI * 2 * n, t = a0 + (a1 - a0) * (i / N), e = i ? 'l' : 'q';
-      R.push([t, [c[0], c[1] + r * Math.cos(w), c[2] - r * Math.sin(w), 0.7, 0.75, 0.55], e]); Lp.push([t, [-c[0], c[1] - r * Math.cos(w), c[2] + r * Math.sin(w), 0.7, -0.75, -0.55], e]);
+      const w = (i / N) * Math.PI * 2 * n, t = a0 + (a1 - a0) * whenAt(i / N), e = i ? 'l' : 'q';
+      R.push([t, [c[0] + 0.012 * Math.sin(w), c[1] + r * Math.cos(w), c[2] - r * 1.25 * Math.sin(w), 0.7 + 0.22 * Math.sin(w + 0.5), 0.75, 0.55 + 0.1 * Math.cos(w)], e]); Lp.push([t, [-c[0] + 0.012 * Math.sin(w), c[1] - r * Math.cos(w), c[2] + r * 1.25 * Math.sin(w), 0.7 - 0.22 * Math.sin(w + 0.5), -0.75, -0.55 + 0.1 * Math.cos(w)], e]);
     }
     return { dur: 1.2, R: R.concat([[1.2]]), Lp: Lp.concat([[1.2]]), snd: [[0.2, 'sw', 0.18, 0.2], [0.48, 'sw', 0.16, 0.18]] };
   };
@@ -249,10 +251,44 @@
     const by = [].concat(s.turn ? s.turn.by : [], s.face ? s.face.by : []).map((b) => b[2]), a = by.length ? Math.min(...by.map((k) => k[0][0])) : 0.2, b = by.length ? Math.max(...by.map((k) => k[k.length - 1][0])) : 0.78;
     const f = (t) => (t < a ? t * IN : a * IN + (Math.min(t, b) - a) * ROUND + Math.max(0, t - b) * OUT), at = (L) => L && L.map((k) => [f(k[0])].concat(k.slice(1)));
     const th = (o) => o && Object.assign({}, o, { by: o.by.map(([ax, y, k]) => [ax, y, at(k)]) }, o.off ? { off: at(o.off) } : null);
-    const q = Object.assign({}, s, { dur: f(s.dur) }); for (const n of ['R', 'Lp', 'open', 'hits', 'snd']) if (s[n]) q[n] = at(s[n]); if (s.turn) q.turn = th(s.turn); if (s.face) q.face = th(s.face);
+    const q = Object.assign({}, s, { dur: f(s.dur), a: a * IN, b: a * IN + (b - a) * ROUND }); for (const n of ['R', 'Lp', 'open', 'hits', 'snd']) if (s[n]) q[n] = at(s[n]); if (s.turn) q.turn = th(s.turn); if (s.face) q.face = th(s.face);
     return q;
   };
-  GL.turnFor = (def) => { const f = S[def.id] || S[def.model] || S.machete; return (...o) => quick(f(...o)); };
+  GL.turnFor = (def) => { const f = S[def.id] || S[def.model] || S.machete; return (...o) => alive(quick(f(...o)), def); };
+  // How it goes round, by what it weighs. Not at one speed on a drawn circle: flicked off by the wrist (p: how hard, c0: when the most), carried up at
+  // its slowest (f), its own weight bringing it down into the hand (g), a little past its place and back (ov, in turns; om, la: how quick
+  // that is and how soon still). lean: how far out of its plane it leans on the way (in turns), dr: how far it wanders in the fingers (m)
+  // The hand (gunlook.js handOf): wr, how far the wrist goes ahead of it (rad); up, the lift that sends it off (m); pull, how far it draws the
+  // hand out after its point (m); sink, how far the hand gives as it comes down in it (m), sk: how long till the lowest of that (s)
+  const FEEL = {
+    light: { p: 2.2, c0: 0.12, f: 0.55, g: 1.3, ov: 0.03, om: 36, la: 15, lean: 0.035, dr: 0.006, wr: 0.38, up: 0.014, pull: 0.012, sink: 0.012, sk: 0.035 },
+    blade: { p: 1.9, c0: 0.18, f: 0.5, g: 1.5, ov: 0.035, om: 26, la: 13, lean: 0.04, dr: 0.008, wr: 0.42, up: 0.018, pull: 0.026, sink: 0.018, sk: 0.045 },
+    long: { p: 1.6, c0: 0.25, f: 0.6, g: 1.3, ov: 0.035, om: 20, la: 11, lean: 0.04, dr: 0.012, wr: 0.3, up: 0.02, pull: 0.045, sink: 0.022, sk: 0.06 },
+    heavy: { p: 1.7, c0: 0.28, f: 0.45, g: 2.4, ov: 0.045, om: 18, la: 10, lean: 0.03, dr: 0.01, wr: 0.3, up: 0.03, pull: 0.04, sink: 0.045, sk: 0.075 },
+    fists: { p: 1.7, c0: 0.2, f: 0.6, g: 1.2, wr: 0, up: 0, pull: 0, sink: 0.022, sk: 0.045 },
+  };
+  const FEEL_OF = { sknife: 'light', knife: 'light', frostknife: 'light', twin: 'light', kukri: 'light', rapier: 'light', axe: 'heavy', hammer: 'heavy', thunder: 'heavy', spear: 'long', scythe: 'long', fists: 'fists' };
+  // (how far round at u of the way, 0-1)
+  const NC = 32, curve = (F) => { if (F.c) return F.c; const c = [0]; for (let i = 1; i <= NC; i++) { const u = (i - 0.5) / NC; c.push(c[i - 1] + Math.min(1, 0.4 + u / 0.08) * (F.f + (F.p - F.f) * Math.exp(-Math.pow((u - F.c0) / 0.3, 2)) + F.g * Math.pow(u, 9))); } return (F.c = c.map((v) => v / c[NC])); };
+  // one plain turn (from a to b, n of them) made such a one
+  const swung = (F, ks, dur, ov) => {
+    const a = ks[0][0], b = ks[ks.length - 1][0], n = ks[ks.length - 1][1], C = curve(F), out = C.map((v, i) => [a + (b - a) * (i / NC), v * n, 'l']);
+    const end = dur - 0.015, N = 12; for (let i = 1; i < N && ov; i++) { const h = ((end - b) * i) / N; out.push([b + h, n * (1 + ov * Math.sin(F.om * h) * Math.exp(-F.la * h) * (1 - (i / N) * (i / N))), 'l']); }
+    if (ov) out.push([end, n, 'l']); return out;
+  };
+  const hump = (a, b, v, two) => { const out = [[0, 0]]; for (let i = 0; i <= 12; i++) { const u = i / 12; out.push([a + (b - a) * u, v * Math.sin(Math.PI * u) * (two ? Math.cos(Math.PI * u) * 2 : 1), 'l']); } return out; };
+  const alive = (s, def) => {
+    const m = def.model, F = FEEL[def.id === 'm_ram' ? 'heavy' : FEEL_OF[m] || 'blade'];
+    const go = (o, big) => {
+      if (!o) return null; const M = o.by[0], a = M[2][0][0], b = M[2][M[2].length - 1][0], n = Math.sign(M[2][M[2].length - 1][1]), oth = M[0] === FL ? [FA, LG] : M[0] === FA ? [FL, LG] : [FL, FA];
+      return { a, b, ax: M[0], n, T: Object.assign({}, o, { by: [[oth[0], 0, hump(a, b, F.lean * n * big)], [oth[1], 0, hump(a, b, F.lean * 0.7 * big, true)]].concat(o.by.map(([ax, y, k], i) => [ax, y, swung(F, k, s.dur, F.ov * (i ? 0.4 : 1) * big)])), drift: hump(a, b, 1, true).map(([t, v]) => [t, [F.dr * v, F.dr * 0.6 * Math.abs(v), 0], 'l']) }) };
+    };
+    const t = go(s.turn, 1), f = go(s.face, m === 'tower' ? 0.5 : 0.8);
+    if (t) s.turn = t.T; if (f) s.face = f.T;
+    s.feel = Object.assign({ a: s.a, b: s.b, ax: null, n: 0 }, F, t ? { a: t.a, b: t.b, ax: t.ax, n: t.n } : {}, s.turn || m === 'fists' ? {} : { sink: 0, wr: 0, up: 0 });
+    if (f) s.feelL = { a: f.a, b: f.b, ax: null, n: 0, wr: 0, up: 0.02, pull: 0, sink: m === 'tower' ? 0.045 : 0.03, sk: 0.06 };
+    return s;
+  };
   // (what a figure's weapon needs of it: made once a weapon)
   const TS = new Map();
   GL.turnSpec = (def) => { if (!def || def.model === 'fists') return null; let s = TS.get(def.id); if (!s) { const C = W.meleeRest(def); TS.set(def.id, (s = GL.turnFor(def)(0.4, C.R, C.L, def))); } return s; };

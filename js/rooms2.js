@@ -224,9 +224,9 @@
   };
   R2.MERCS = MERCS;
   // contract / growth / down rules (see mercStats and spawnMerc)
-  const MERC = { term: 8, ext: 4, grow: 1.25, downMax: 4, downT: 10, lock: 0.25 };
+  const MERC = { term: 8, ext: 4, grow: 0.5, train: 1.15, downMax: 4, downT: 10, lock: 0.25 };
   R2.MERC = MERC;
-  // A level is a quarter more HP and damage than the one before, and there is no end to them; each asks for four more kills' worth than the last
+  // A level adds half of what it has at Lv1 to its HP and damage, the same each time, and there is no end to them; each asks for four more kills' worth than the last
   const mercNeed = (lv) => 6 + 4 * (lv - 1);
   R2.mercNeed = mercNeed;
   // (one kept in a run from when its Lv was the foes' own scale, ten kills' worth to each and begun at the foes' Lv there: what it had
@@ -241,7 +241,7 @@
   R2.MEND_R = 25; R2.mendHook = null; // (how far the medic tends; { any(at), give(at) } for the others in the room: team.js)
   // everything a mercenary is worth right now: full HP, the HP cap after this area's downs, damage, dps
   R2.mercStats = function (m) {
-    const d = MERCS[m.type], gr = Math.pow(MERC.grow, m.lv - 1), downs = Math.min(MERC.downMax, m.downs || 0);
+    const d = MERCS[m.type], gr = 1 + MERC.grow * (m.lv - 1), downs = Math.min(MERC.downMax, m.downs || 0);
     const full = Math.round(d.hp * gr * (1 + (GM.area || 1) * 0.04));
     const cap = downs >= MERC.downMax ? 0 : Math.round(full * (1 - MERC.lock * downs));
     const dmg = d.dmg * gr;
@@ -299,8 +299,8 @@
           return { icon: d.icon, label: `${d.name}を雇う（${fmt(pr)}🪙）`, sub: `${d.desc} ${kept ? `名簿 Lv${kept.lv} から再開` : 'Lv1'}・${MERC.term}エリア契約${m && !same ? '・今の契約は解除' : ''}`, disabled: coins() < pr || same, brief: d.desc + (kept ? '　名簿から再開' : ''), terms: `${MERC.term}エリア契約${m ? '・新しく雇うと今の契約は解除' : ''}`, nums: [['Lv', lv], ['HP', fmt(q.full)], ['DPS', fmt(Math.round(q.dps))], ['射程', d.range <= 2 ? '近接' : d.range + 'm']], run: () => { pay(pr); if (m) rosterSave(m); GM.run.merc = { type: k, lv, xp: kept ? kept.xp : 0, v: 2, left: MERC.term, downs: 0, dArea: 0 }; R2.spawnMerc(); G.ui.toast(`${d.icon} ${d.name}と契約した`, 'good'); return { reopen: true }; } };
         });
         if (m) {
-          const up = GM.price(900 * Math.pow(1.35, m.lv)), ext = GM.price(MERCS[m.type].base * 0.6);
-          out.push({ icon: '⬆️', label: `鍛える Lv${m.lv}→${m.lv + 1}（${fmt(up)}🪙）`, sub: `HP・攻撃力+${Math.round((MERC.grow - 1) * 100)}%　経験値 ${m.xp || 0}/${mercNeed(m.lv)}`, disabled: coins() < up, run: () => { pay(up); mercSetLv(m, m.lv + 1); rosterSave(m); return { reopen: true }; } });
+          const up = GM.price(1215 * Math.pow(MERC.train, m.lv - 1)), ext = GM.price(MERCS[m.type].base * 0.6);
+          out.push({ icon: '⬆️', label: `鍛える Lv${m.lv}→${m.lv + 1}（${fmt(up)}🪙）`, sub: `HP・攻撃力+${Math.round(MERC.grow / (1 + MERC.grow * (m.lv - 1)) * 100)}%　経験値 ${m.xp || 0}/${mercNeed(m.lv)}`, disabled: coins() < up, run: () => { pay(up); mercSetLv(m, m.lv + 1); rosterSave(m); return { reopen: true }; } });
           out.push({ icon: '📜', label: `契約延長 +${MERC.ext}エリア（${fmt(ext)}🪙）`, sub: `残り${m.left} → ${m.left + MERC.ext}`, disabled: coins() < ext, run: () => { pay(ext); m.left += MERC.ext; return { reopen: true }; } });
         }
         return out;

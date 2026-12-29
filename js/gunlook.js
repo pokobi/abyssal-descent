@@ -257,7 +257,7 @@
   GL.now = () => (st ? { kind: st.kind, name: st.name, t: st.t, dur: st.K ? st.K.dur : 0, cut: st.cut, melee: st.melee } : null);
   GL.on = () => !!st;
   // (for those who see you from outside: coop's 'p' message)
-  GL.looking = () => { if (st) return st.kind === 'turn' ? (st.cut ? 0 : 2) : st.kind !== 'rest' && !st.cut; const MS = G.MythicStage, p = MS && MS.poseNow && MS.poseNow(); return !!(p && p.kind === 'insp'); };
+  GL.looking = () => { if (st) return st.kind === 'turn' ? (st.cut ? 0 : 2 + (st.n & 1)) : st.kind !== 'rest' && !st.cut; const MS = G.MythicStage, p = MS && MS.poseNow && MS.poseNow(); return !!(p && p.kind === 'insp'); };
   // the gun in hand looked over / one small doing of idle hands (name: which; for the tools, too)
   function begin(kind, name, spec, model, melee, sc) {
     if (st) stop();
@@ -265,13 +265,13 @@
     st = { kind, name, K, model, melee, sc, t: 0, cut: null, ck: 1, si: 0, arms: false, lent: false, P: new V3(), R: new V3(), vP: new V3(), vR: new V3(), wt: 1, shot: G.player.lastShotT };
     return true;
   }
-  // (on the move with a hand weapon: one turn of it. Asked for again late in one, or during a look, the next follows)
+  // (on the move with a hand weapon: one turn of it. Asked for again in one, it goes round once more (again); during a look, it follows)
   const MOVING = 1.2;
   let next = false;
   function turn() {
     if (GL.why(true, true)) return false;
     const MS = G.MythicStage; if (MS && MS.poseNow && MS.poseNow()) { if (MS.poseCut) MS.poseCut(); next = true; return true; }
-    if (st && st.kind === 'turn' && !st.cut) { if (st.t > st.K.dur * 0.35) next = true; return true; }
+    if (st && st.kind === 'turn' && !st.cut) { st.more = 1; return true; }
     if (st) { if (!st.cut) GL.cut('move'); next = true; return true; }
     return GL.startArm ? GL.startArm('turn') : false;
   }
@@ -518,24 +518,38 @@
   const gripsOf = (mm) => [mm.rh, mm.lh].map((g) => g && g.userData.hold).filter((h) => h && h.roll);
   GL.beginArm = function (kind, name, spec, mm, wt) {
     if (st) stop();
-    const K = { dur: spec.dur, Rk: spec.R || null, Lk: spec.Lp || null, raw: mm.def.model === 'fists', L: spec.L ? handKeys(spec.L, -1, 1) : null, R: spec.R2 ? handKeys(spec.R2, 1, 1) : null, low: spec.low || null, turn: spec.turn || null, face: spec.face || null, open: spec.open || null, feel: spec.feel || null, feelL: spec.feelL || null, hits: spec.hits || [], snd: (spec.snd || []).slice().sort((a, b) => a[0] - b[0]) };
-    st = { kind, name, K, model: null, mm, melee: true, sc: 1, t: 0, cut: null, ck: 1, si: 0, arms: false, lent: false, wt, shot: G.player.lastShotT, cR: null, cL: null, grips: gripsOf(mm) };
+    const K = { dur: spec.dur, Rk: spec.R || null, Lk: spec.Lp || null, raw: mm.def.model === 'fists', L: spec.L ? handKeys(spec.L, -1, 1) : null, R: spec.R2 ? handKeys(spec.R2, 1, 1) : null, low: spec.low || null, turn: spec.turn || null, face: spec.face || null, open: spec.open || null, a: spec.a, b: spec.b, feel: spec.feel || null, feelL: spec.feelL || null, hits: spec.hits || [], snd: (spec.snd || []).slice().sort((a, b) => a[0] - b[0]) };
+    st = { kind, name, K, model: null, mm, melee: true, sc: 1, t: 0, cut: null, ck: 1, si: 0, arms: false, lent: false, wt, shot: G.player.lastShotT, cR: null, cL: null, grips: gripsOf(mm), n: 0, more: 0, rate: 1, a: spec.a, wf: undefined, wr: 0 };
     for (const h of st.grips) h.slow = 0.1;
     return true;
   };
+  // Pressed again and again: from where the weapon comes round into the hand - or from where it is being set back - straight into the next round,
+  // each a little quicker than the one before, and set back once, after the last. n: the rounds gone before this one; wf, wr: where the
+  // round before was left and how long ago, what is left of its pose dying away over the first moments of this (carry)
+  const QUICK = 0.14, QUICK_MAX = 0.42, FADE = 0.045;
+  function again(s, dt) {
+    const K = s.K, on = s.more || s.t < K.b; s.rate += ((on ? 1 + Math.min(QUICK_MAX, QUICK * s.n) : 1) - s.rate) * (1 - Math.exp(-dt / 0.05));
+    const t0 = s.t; s.t += dt * s.rate; if (s.n) s.wr += dt;
+    if (!s.more || s.t < K.b) return;
+    s.more = 0; s.n++; s.wr = 0; s.wf = Math.max(t0, K.b); s.t = t0 < K.b ? K.a + (s.t - K.b) : K.a;
+    for (s.si = 0; s.si < K.snd.length && K.snd[s.si][0] < K.a - 0.02; s.si++);
+  }
+  const carry = (s, f) => (s && s.wf !== undefined && s.wr < 0.4 ? (f(s.wf) - f(s.a)) * Math.exp(-s.wr / FADE) : 0);
   // the hands' places for this frame, given as they are carried (R, Lp: changed in place). A swing sets off from where the hand is
   // (melee.js fromR), so from its first frame on nothing of the motion is laid over it
   GL.meleePose = function (dt, R, Lp, mm) {
     const s = st; if (!s || !s.melee) return;
     if (s.mm !== mm) { stop(); return; }
-    if (s.cut) { s.ck -= dt / s.cutT; if (s.ck <= 0) { stop(); return; } } else { s.t += dt; if (s.t >= s.K.dur) { stop(); return; } }
+    if (s.cut) { s.ck -= dt / s.cutT; if (s.ck <= 0) { stop(); return; } } else { if (s.kind === 'turn') again(s, dt); else s.t += dt; if (s.t >= s.K.dur) { stop(); return; } }
     if (G.weapons.meleePhase() !== 'idle') { if (!s.cut) GL.cut('fire'); s.swung = true; }
     if (s.swung) return;
-    const K = s.K, k = share(s), f = 1 - Math.exp(-dt / (0.03 + 0.03 * s.wt)), raw = K.raw, shield = !raw && mm.def.model !== 'twin';
+    const K = s.K, k = share(s) + carry(s, (t) => 1 - smooth(K.dur - 0.2, K.dur, t)) * EASE.q(clamp(s.ck, 0, 1)), f = 1 - Math.exp(-dt / (0.03 + 0.03 * s.wt)), raw = K.raw, shield = !raw && mm.def.model !== 'twin';
     let kx = 0, ky = 0, kz = 0, ka = 0;
     for (const [t0, how, a] of K.hits) { const tt = s.t - t0; if (tt < 0 || tt > 0.6) continue; const q = KNOCK[how] || KNOCK.dn, e = Math.exp(-tt * 11) * Math.sin(tt * 34) * (a || 1) * 1.6 * k; kx += q[0] * e; ky += q[1] * e; kz += q[2] * e; ka += (q[3] + q[5]) * e; }
-    if (K.Rk) { const q = poseAt(K.Rk, s.t, R, raw); s.cR = s.cR ? mix6(s.cR, q, s.cut ? 0 : f, raw) : mix6(R, q, f, raw); const o = mix6(R, s.cR, k, raw); for (let i = 0; i < 6; i++) R[i] = o[i]; }
-    if (K.Lk) { const q = poseAt(K.Lk, s.t, Lp, raw || shield); s.cL = s.cL ? mix6(s.cL, q, s.cut ? 0 : f, raw || shield) : mix6(Lp, q, f, raw || shield); const o = mix6(Lp, s.cL, k, raw || shield); for (let i = 0; i < 6; i++) Lp[i] = o[i]; }
+    // (in a round that follows another the hand stays out where the weapon goes round, and does not come from its rest)
+    const hold = (ks) => (s.n ? Math.max(s.t, ks[1][0]) : s.t);
+    if (K.Rk) { const q = poseAt(K.Rk, hold(K.Rk), R, raw); s.cR = s.cR ? mix6(s.cR, q, s.cut ? 0 : f, raw) : mix6(R, q, f, raw); const o = mix6(R, s.cR, k, raw); for (let i = 0; i < 6; i++) R[i] = o[i]; }
+    if (K.Lk) { const q = poseAt(K.Lk, hold(K.Lk), Lp, raw || shield); s.cL = s.cL ? mix6(s.cL, q, s.cut ? 0 : f, raw || shield) : mix6(Lp, q, f, raw || shield); const o = mix6(Lp, s.cL, k, raw || shield); for (let i = 0; i < 6; i++) Lp[i] = o[i]; }
     R[0] += kx; R[1] += ky; R[2] += kz; R[3] += ka; if (K.Lk) { Lp[1] += ky; Lp[2] += kz; }
     if (K.low) { const d = valAt(K.low, s.t) * k * 0.36; R[1] -= d; Lp[1] -= d; }
     sounds(s);
@@ -547,10 +561,10 @@
   const _ta = new V3(), _tb = new V3(), _tq = new QT(), _ts = new QT();
   function offAt(ks, t, out) { let i = 0; while (i < ks.length - 2 && t >= ks[i + 1][0]) i++; const a = ks[i], b = ks[Math.min(i + 1, ks.length - 1)], k = b === a ? 1 : (EASE[b[2]] || EASE.q)(clamp((t - a[0]) / Math.max(1e-4, b[0] - a[0]), 0, 1)); return out.set(a[1][0] + (b[1][0] - a[1][0]) * k, a[1][1] + (b[1][1] - a[1][1]) * k, a[1][2] + (b[1][2] - a[1][2]) * k); }
   // o: the thing turned, set for this frame as it is held; side -1: the left hand's, in a mirror. True while it is out of its place
-  function turnThing(T, t, k, o, side) {
+  function turnThing(T, t, k, o, side, W) {
     let on = false; const s = side || 1; _ts.identity(); _tb.set(0, 0, 0);
     for (const [ax, at, ks] of T.by) {
-      let v = valAt(ks, t); v -= Math.round(v) * (k < 1 ? 1 : 0); v *= k; if (Math.abs(v - Math.round(v)) < 1e-4) continue; on = true;
+      let v = valAt(ks, t); if (W && W.wf !== undefined) { const d = valAt(ks, W.wf) - valAt(ks, W.a); if (W.wr < 0.4) v += (d - Math.round(d)) * Math.exp(-W.wr / FADE); } v -= Math.round(v) * (k < 1 ? 1 : 0); v *= k; if (Math.abs(v - Math.round(v)) < 1e-4) continue; on = true;
       _tq.setFromAxisAngle(_ta.set(ax[0], ax[1] * s, ax[2] * s).normalize(), v * Math.PI * 2);
       // (about the point `at` of it: that point stays where it was)
       _ta.set(0, at, 0).applyQuaternion(_tq).negate(); _ta.y += at; _tb.add(_ta.applyQuaternion(_ts)); _ts.multiply(_tq);
@@ -562,7 +576,7 @@
   }
   // (0-1: from every joint as the hand closes on the hilt to half let go; the grip itself is shared by every hand: a copy is opened)
   function openHands(s) {
-    const v = valAt(s.K.open, s.t) * clamp(s.ck, 0, 1);
+    const v = (valAt(s.K.open, s.t) + carry(s, (t) => valAt(s.K.open, t))) * clamp(s.ck, 0, 1);
     for (const h of s.grips) {
       if (!h.f0) { h.f0 = h.f; h.t0 = h.t; h.f = h.f0.map((q) => q.slice()); h.t = h.t0.slice(); }
       for (let i = 0; i < h.f.length; i++) for (let j = 0; j < 3; j++) h.f[i][j] = h.f0[i][j] * (1 - v * (i === 0 ? 0.2 : 0.42));
@@ -572,11 +586,14 @@
   // The hand's own part in a turn, laid over where it is (h: the group of the hand and what it holds, o: the weapon in it): the wrist goes
   // first and the weapon after it, the point draws the hand out as it flies round, and the hand gives under it as it comes down. F: gunlook_arms.js
   const WRIST = [[0, 0], [0.13, 1], [0.5, -0.3], [0.88, -0.42], [1, -0.3]];
+  const giveAt = (F, dur, t, w) => {
+    const u = (t - F.a) / (F.b - F.a); if (u <= 0) return 0;
+    if (u < 1) return w ? valAt(WRIST, u) : F.up * (smooth(0, 0.16, u) - smooth(0.2, 0.62, u));
+    const l = t - F.b, q = l / F.sk, e = q * Math.exp(1 - q), fade = 1 - smooth(dur - 0.09, dur - 0.01, t);
+    return (w ? -0.3 * Math.exp(-l * 26) + 0.55 * e : -F.sink * e) * fade;
+  };
   function handOf(F, s, k, h, o, side) {
-    const t = s.t, u = (t - F.a) / (F.b - F.a), late = Math.max(0, t - F.b), fade = 1 - smooth(s.K.dur - 0.09, s.K.dur - 0.01, t);
-    let y = 0, w = 0;
-    if (u > 0 && u < 1) { y = F.up * (smooth(0, 0.16, u) - smooth(0.2, 0.62, u)); w = valAt(WRIST, u); }
-    else if (u >= 1) { const q = late / F.sk; y = -F.sink * q * Math.exp(1 - q) * fade; w = (-0.3 * Math.exp(-late * 26) + 0.55 * q * Math.exp(1 - q)) * fade; }
+    const t = s.t, D = s.K.dur, u = (t - F.a) / (F.b - F.a), y = giveAt(F, D, t) + carry(s, (q) => giveAt(F, D, q)), w = giveAt(F, D, t, 1) + carry(s, (q) => giveAt(F, D, q, 1));
     h.position.y += y * k; if (F.sink) h.position.z -= y * 0.3 * k;
     if (!o || !F.ax) return;
     // (its axis, as it lies in the view)
@@ -597,14 +614,14 @@
     if (s.K.feel) handOf(s.K.feel, s, k, mm.r, s.K.turn ? mm.wg : null, 1);
     if (s.K.feelL) handOf(s.K.feelL, s, k, mm.l, null, 1); else if (s.K.raw) handOf(s.K.feel, s, k, mm.l, null, -1); else if (mm.def.model === 'twin') handOf(s.K.feel, s, k, mm.l, mm.l.userData.knife, -1);
     if (s.K.turn) {
-      turning = turnThing(s.K.turn, s.t, k, mm.wg, 1);
-      const l = mm.def.model === 'twin' && mm.l.userData.knife; if (l) turnThing(s.K.turn, s.t, k, l, -1);
+      turning = turnThing(s.K.turn, s.t, k, mm.wg, 1, s);
+      const l = mm.def.model === 'twin' && mm.l.userData.knife; if (l) turnThing(s.K.turn, s.t, k, l, -1, s);
     }
     const sg = mm.l.userData.shield;
-    if (s.K.face && sg) { const r = sg.userData.rest || (sg.userData.rest = { p: sg.position.clone(), q: sg.quaternion.clone() }); sg.position.copy(r.p); sg.quaternion.copy(r.q); turnThing(s.K.face, s.t, k, sg, 1); s.faced = sg; }
+    if (s.K.face && sg) { const r = sg.userData.rest || (sg.userData.rest = { p: sg.position.clone(), q: sg.quaternion.clone() }); sg.position.copy(r.p); sg.quaternion.copy(r.q); turnThing(s.K.face, s.t, k, sg, 1, s); s.faced = sg; }
   };
-  // (for a figure that is not yours - coop/body.js: the weapon in its hand, set as it is held, turned as its player turns it. How long it takes)
-  GL.turnHeld = function (def, t, o, side) { const S = GL.turnSpec && GL.turnSpec(def); if (!S || !S.turn) return 0; if (t < S.dur) turnThing({ by: S.turn.by }, t, 1, o, side); return S.dur; };
+  // (for a figure that is not yours - coop/body.js: the weapon in its hand, set as it is held, turned as its player turns it. How long it takes; W: as in again)
+  GL.turnHeld = function (def, t, o, side, W) { const S = GL.turnSpec && GL.turnSpec(def); if (!S || !S.turn) return 0; if (t < S.dur) turnThing({ by: S.turn.by }, t, 1, o, side, W); return S.dur; };
   // the free hand (of the fists, both) on it, once the weapon is where it will be drawn
   const AWAY = {};
   const awayOf = (n) => AWAY[n] || (AWAY[n] = handKeys([{ t: 0, on: 'view', at: [-0.22, -0.55, -0.28], d: [0.3, 0.6, -0.74], n: [0.75, 0.1, 0.3], f: 'relax' }], n === 'L' ? -1 : 1, 1)[0]);

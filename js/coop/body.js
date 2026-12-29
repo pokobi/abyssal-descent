@@ -411,11 +411,15 @@
     const m = H.w.children[0] && H.w.children[0].children[0], wg = m && m.children[0], l = d.model === 'twin' && H.w.children[0].children[1], k2 = l && l.userData.knife; if (!wg) return;
     if (!H.tn) H.tn = [wg, k2].map((o) => o && { p: o.position.clone(), q: o.quaternion.clone() });
     const back = (o, r) => { if (o && r) { o.position.copy(r.p); o.quaternion.copy(r.q); } };
-    if (B.tnT === undefined) { if (rp.lk !== 2) { B.tnX = 0; return; } if (B.tnX > 0) { B.tnX -= dt; return; } B.tnT = 0; }   // (tnX: the last word of one just over does not begin another)
+    if (B.tnT === undefined) { if (!(rp.lk >= 2)) { B.tnX = 0; return; } if (B.tnX > 0 && rp.lk === B.tnL) { B.tnX -= dt; return; } B.tnT = 0; B.tnL = rp.lk; B.tnM = 0; B.tnW = null; }   // (tnX: the last word of one just over does not begin another)
     const S = GL.turnSpec(d), dur = S ? S.dur : 0;
-    B.tnT += Math.max(0, dt); back(wg, H.tn[0]); back(k2, H.tn[1]);
-    if (rp.gd || (rp.lk !== 2 && B.tnT < dur - 0.2) || B.tnT >= dur) { B.tnT = undefined; B.tnX = 0.25; return; }
-    GL.turnHeld(d, B.tnT, wg, 1); if (k2) GL.turnHeld(d, B.tnT, k2, -1);
+    // (another round follows: from where this one comes round, or at once if it is past that)
+    if (rp.lk >= 2 && rp.lk !== B.tnL) { B.tnL = rp.lk; B.tnM = 1; }
+    const t0 = B.tnT; B.tnT += Math.max(0, dt) * (B.tnM ? 1.4 : B.tnW ? 1.2 : 1); if (B.tnW) B.tnW.wr += dt;
+    if (S && B.tnM && B.tnT >= S.b) { B.tnM = 0; B.tnW = { a: S.a, wf: Math.max(t0, S.b), wr: 0 }; B.tnT = S.a; }
+    back(wg, H.tn[0]); back(k2, H.tn[1]);
+    if (rp.gd || (!(rp.lk >= 2) && B.tnT < dur - 0.2) || B.tnT >= dur) { B.tnT = undefined; B.tnX = 0.25; return; }
+    GL.turnHeld(d, B.tnT, wg, 1, B.tnW); if (k2) GL.turnHeld(d, B.tnT, k2, -1, B.tnW);
   }
   // ---------------- a gun up, held in both hands ----------------
   // The butt in the shoulder and the chest turned a little side on, the right hand at the grip, the left on the fore-end as far along as

@@ -85,10 +85,11 @@ const KEY = 'abyssal_descent_save_v1';
       o.dmr = M.buy({ cls: 'soldier', kind: 'gun:dmr' }); o.dmrGun = M.kitOf('soldier').gun;
       o.m = [M.buy({ cls: 'soldier', grade: 'm' }), M.buy({ cls: 'soldier', grade: 'm' }), M.buy({ cls: 'soldier', grade: 'm' })];
       o.lv = [M.buy({ cls: 'soldier', grade: 'lv' }), M.buy({ cls: 'soldier', grade: 'lv' }), M.buy({ cls: 'soldier', grade: 'lv' })];
+      { const q = M.pts(); o.u = [M.buy({ cls: 'soldier', grade: 'u' }), M.buy({ cls: 'soldier', grade: 'u' }), M.buy({ cls: 'soldier', grade: 'u' })]; o.uc = q - M.pts(); }
       o.a = [M.buy({ cls: 'soldier', grade: 'a' }), M.buy({ cls: 'soldier', grade: 'a' }), M.buy({ cls: 'soldier', grade: 'a' })];
       o.sk = M.buy({ cls: 'soldier', kind: 'skill:barrier' }); o.ult = M.buy({ cls: 'soldier', kind: 'skill:ult_armory' }); o.twice = M.buy({ cls: 'soldier', kind: 'skill:barrier' });
       P.cls = 'soldier'; P.resetRun();
-      o.kit = { w: P.weapons[0].id, wr: P.weapons[0].def.rarity, m: P.melee.id, s: P.skills[1].id, lv: P.skills[1].lv, u: P.skills[0].id, e: Object.values(P.equip).filter(Boolean).map((x) => G.ARMOR_BY_ID[x.id] && G.ARMOR_BY_ID[x.id].rarity), ench: Object.values(P.equip).filter(Boolean).every((x) => (x.ench || []).length === (G.ENCH_SLOTS[G.ARMOR_BY_ID[x.id].rarity] || 0)) };
+      o.kit = { w: P.weapons[0].id, wr: P.weapons[0].def.rarity, m: P.melee.id, s: P.skills[1].id, lv: P.skills[1].lv, u: P.skills[0].id, ulv: P.skills[0].lv, e: Object.values(P.equip).filter(Boolean).map((x) => G.ARMOR_BY_ID[x.id] && G.ARMOR_BY_ID[x.id].rarity), ench: Object.values(P.equip).filter(Boolean).every((x) => (x.ench || []).length === (G.ENCH_SLOTS[G.ARMOR_BY_ID[x.id].rarity] || 0)) };
       o.left = M.pts(); o.math = M.pts() === M.got() - M.spent();
       // a kind with no piece at the grade (the burst rifle: uncommon only) is given raised to it, as the chisel raises one; given, it sells for nothing
       { const w0 = P.weapons[0].id, c0 = G.save.data.meta.cls.soldier, pk = Object.assign({}, c0.pick);
@@ -100,6 +101,7 @@ const KEY = 'abyssal_descent_save_v1';
     check(b.g1 && b.g2 && !b.g3 && b.cost === 700 && b.gun === 'a_crusader', `soldier's gun: two grades (200 + 500 = ${b.cost}), a third refused (rare is the top), a_crusader`);
     check(b.dmr && b.dmrGun === 'd_hawk', `a kind bought is chosen at once: marksman rifle at rare (${b.dmrGun})`);
     check(b.m[0] && b.m[1] && !b.m[2] && b.lv[0] && b.lv[1] && !b.lv[2] && b.a[0] && b.a[1] && !b.a[2], 'melee to rare, the skill to Lv3, armour to uncommon: each refused past its top');
+    check(b.u[0] && b.u[1] && !b.u[2] && b.uc === 280 && b.kit.ulv === 2, `the ultimate to Lv3 at the skill's prices (${b.uc}), refused past it, and at it in the run`);
     check(b.sk && b.ult && !b.twice, 'another skill and ultimate bought, one already owned refused');
     check(b.kit.w === 'd_hawk' && b.kit.wr === 'rare' && b.kit.m === 'm_frost' && b.kit.s === 'barrier' && b.kit.lv === 2 && b.kit.u === 'ult_armory', `in the run: ${JSON.stringify(b.kit).slice(0, 160)}`);
     check(b.kit.e.length >= 4 && b.kit.e.every((r) => r === 'uncommon') && b.kit.ench, `the armour: ${b.kit.e.length} uncommon pieces, each with its rarity's enchantments`);

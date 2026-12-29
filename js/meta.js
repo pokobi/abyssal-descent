@@ -67,9 +67,9 @@
   // the class branch: the prices
   // (2026-12-11: the grade of the gun and of the melee weapon doubled - a rare gun is about twice the fire of the common one, and what
   // a shop sells for 2,000 coins and more; the armour up, 頑健 / 練達 and the sights down)
-  M.PRICE = { gun: [200, 500], melee: [120, 300], lv: [80, 200], armor: [100, 200], gunKind: 80, meleeKind: 80, skill: 100, core: 80, gren: 80, optic: 30 };
+  M.PRICE = { gun: [200, 500], melee: [120, 300], lv: [80, 200], ult: [80, 200], armor: [100, 200], gunKind: 80, meleeKind: 80, skill: 100, core: 80, gren: 80, optic: 30 };
   M.RAR = ['common', 'uncommon', 'rare']; // (the grades of the kit: never past rare - 11.5)
-  M.LV_MAX = 2; // (the starting skill: stored 0..2, shown as Lv1..Lv3)
+  M.LV_MAX = 2; // (the starting skill and ultimate, each by itself: stored 0..2, shown as Lv1..Lv3)
   M.ARMOR_R = [null, 'common', 'uncommon'];
   // Per class: the kinds of gun and melee weapon (r: the piece at each grade, common / uncommon / rare; a kind with none at the grade
   // chosen takes the best one below it, and one with none at all below it waits for the grade), the other skills / ultimates it can start
@@ -125,6 +125,7 @@
       for (let i = 0; i < (s.g | 0); i++) n += P.gun[Math.min(P.gun.length - 1, bg + i)];
       for (let i = 0; i < (s.m | 0); i++) n += P.melee[Math.min(P.melee.length - 1, bm + i)];
       for (let i = 0; i < (s.lv | 0); i++) n += P.lv[i] || 0;
+      for (let i = 0; i < (s.u | 0); i++) n += P.ult[i] || 0;
       for (let i = 0; i < (s.a | 0); i++) n += P.armor[i] || 0;
       for (const k in s.k || {}) if (s.k[k]) n += M.kindPrice(id, k);
     }
@@ -195,13 +196,13 @@
   M.kindPrice = (cls, key) => { const [t] = key.split(':'); return t === 'gun' ? M.PRICE.gunKind : t === 'melee' ? M.PRICE.meleeKind : t === 'skill' ? M.PRICE.skill : t === 'core' ? M.PRICE.core : t === 'gren' ? M.PRICE.gren : t === 'optic' ? (key === 'optic:none' ? 0 : M.PRICE.optic) : 0; };
   // the step a common item / a class grade would buy next: { price } or null at the top
   M.nextCommon = (id) => { const c = M.COMMON_BY[id], n = M.has(id); return c && n < c.price.length ? { price: c.price[n] } : null; };
-  const GRADE = { g: 'gun', m: 'melee', lv: 'lv', a: 'armor' };
+  const GRADE = { g: 'gun', m: 'melee', lv: 'lv', u: 'ult', a: 'armor' };
   M.gradeOf = (cls, k) => { const s = norm(data()).cls[cls]; return (s && s[k]) | 0; };
-  M.gradeMax = (cls, k) => (k === 'g' ? 2 - M.baseGrade(cls, 'gun') : k === 'm' ? 2 - M.baseGrade(cls, 'melee') : k === 'lv' ? M.LV_MAX : 2);
+  M.gradeMax = (cls, k) => (k === 'g' ? 2 - M.baseGrade(cls, 'gun') : k === 'm' ? 2 - M.baseGrade(cls, 'melee') : k === 'lv' || k === 'u' ? M.LV_MAX : 2);
   M.nextGrade = (cls, k) => { const n = M.gradeOf(cls, k); if (n >= M.gradeMax(cls, k)) return null; const p = M.PRICE[GRADE[k]], b = k === 'g' ? M.baseGrade(cls, 'gun') : k === 'm' ? M.baseGrade(cls, 'melee') : 0; return { price: p[Math.min(p.length - 1, b + n)] }; };
   M.owns = (cls, key) => !!((norm(data()).cls[cls] || {}).k || {})[key];
   const say = (t, ok) => { if (G.ui && G.ui.toastSmall) G.ui.toastSmall(t); if (G.sfx && G.sfx.ui) G.sfx.ui(ok ? 'buy' : 'deny'); };
-  // what: { common: id } | { cls, grade: 'g'|'m'|'lv'|'a' } | { cls, kind: key }. Returns true when bought.
+  // what: { common: id } | { cls, grade: 'g'|'m'|'lv'|'u'|'a' } | { cls, kind: key }. Returns true when bought.
   M.buy = function (what) {
     const ok = buy0(what);
     if (ok && what.common) hallStats();
@@ -264,11 +265,11 @@
     return out;
   };
   M.kindOf = (cls, key) => M.kindList(cls).find((k) => k.key === key) || null;
-  // the starting kit of a class as its branch makes it: { gun, atts, melee, skill, ult, lv, armor: [ids], gren: { id, n } }
+  // the starting kit of a class as its branch makes it: { gun, atts, melee, skill, ult, lv (the skill's), ulv (the ultimate's), armor: [ids], gren: { id, n } }
   // (raw: what is bought and chosen, even where it is switched off - the class screen shows it)
   M.kitOf = function (cls) {
     const c = CLS().of(cls), m = norm(data()), s = m.cls[c.id] || {}, pick = s.pick || {}, own = s.k || {};
-    const out = { cls: c.id, gun: c.gun, atts: Object.assign({}, c.atts || {}), melee: c.melee, skill: c.skill, ult: c.ult, lv: Math.min(M.LV_MAX, s.lv | 0), armor: [], gren: null };
+    const out = { cls: c.id, gun: c.gun, atts: Object.assign({}, c.atts || {}), melee: c.melee, skill: c.skill, ult: c.ult, lv: Math.min(M.LV_MAX, s.lv | 0), ulv: Math.min(M.LV_MAX, s.u | 0), armor: [], gren: null };
     const list = M.kindList(c.id), chosen = (t) => { const k = pick[t] ? list.find((x) => x.key === pick[t] && (own[x.key] || x.free)) : null; return k || list.find((x) => x.t === t && x.base); };
     const g = M.baseGrade(c.id, 'gun') + (s.g | 0), mg = M.baseGrade(c.id, 'melee') + (s.m | 0);
     { const k = chosen('gun'), id = k && M.pieceAt(k, g); out.gun = id || M.pieceAt(list.find((x) => x.t === 'gun' && x.base), g) || c.gun; out.gunKind = id ? k.key : null; }
@@ -317,6 +318,7 @@
     if (!P.skills[1] || P.skills[1].id !== k.skill) { P.skills[1] = A.makeSlot(k.skill); P.skills[1].kit = true; changed = true; }
     if (!P.skills[0] || P.skills[0].id !== k.ult) { P.skills[0] = A.makeSlot(k.ult); P.skills[0].kit = true; changed = true; }
     if (k.lv > 0) { P.skills[1].lv = k.lv; changed = true; }
+    if (k.ulv > 0) { P.skills[0].lv = k.ulv; changed = true; }
     // the armour: a fresh set, straight on (enchanted as any piece of its rarity is: Inv.make)
     if (k.armor.length && P.equip) {
       for (const id of k.armor) { const d = G.ARMOR_BY_ID[id]; if (!d || P.equip[d.slot]) continue; P.equip[d.slot] = G.Inv.make('armor', id, 1); G.save.mark('items', id); }
@@ -541,7 +543,7 @@
     const kitLines = (c) => {
       let k = null; try { k = M.kitOf(c.id); } catch (e) { return ''; }
       const nm = (d) => (d ? esc(d.name) : '—'), sk = G.SKILL_BY_ID;
-      return `<span class="mt-kit"><span>${nm(G.WEAPON_BY_ID[k.gun])}・${nm(G.MELEE_BY_ID[k.melee])}</span><span>${nm(sk[k.skill])} Lv${(k.lv | 0) + 1}・${nm(sk[k.ult])}</span></span>`;
+      return `<span class="mt-kit"><span>${nm(G.WEAPON_BY_ID[k.gun])}・${nm(G.MELEE_BY_ID[k.melee])}</span><span>${nm(sk[k.skill])} Lv${(k.lv | 0) + 1}・${nm(sk[k.ult])} Lv${(k.ulv | 0) + 1}</span></span>`;
     };
     const clsRow = (c) => { const sp = M.spent({ buy: {}, cls: { [c.id]: m.cls[c.id] || {} } }); return `<button class="mt-clsb" data-c="${c.id}" style="--cc:${c.col}"><span class="mt-clsi">${c.icon}</span><b>${esc(c.name)}</b>${kitLines(c)}<small>${sp ? `${W.icon}${U.fmt(sp)}` : '—'}</small></button>`; };
     const HU = G.HallUI, s = G.NuTable ? G.NuTable.draw(back) : UI.screen(`<div class="panel mt-wrap">${HU ? HU.title('merit', W.table) : `<h2>${W.icon} ${W.table}</h2>`}${purse()}${lead()}
@@ -614,7 +616,7 @@
       <div class="mc-row"><span class="cls-tag">銃</span>${piece(kg, Object.values(kit.atts).map((a) => G.ATT_BY_ID[a]).filter((a) => a && G.attOk(a, kg)).map((a) => `${a.icon}${esc(a.name)}付き`).join('・'))}</div>
       <div class="mc-row"><span class="cls-tag">近接</span>${piece(km, '')}</div>
       <div class="mc-row"><span class="cls-tag">スキル</span>${piece(ks, `Lv${(kit.lv | 0) + 1}`)}</div>
-      <div class="mc-row"><span class="cls-tag">アルティメット</span>${piece(ku, '')}</div>
+      <div class="mc-row"><span class="cls-tag">アルティメット</span>${piece(ku, `Lv${(kit.ulv | 0) + 1}`)}</div>
       <div class="mc-row"><span class="cls-tag">防具</span><span class="mc-pc${kit.armor.length ? '' : ' none'}"><b>${esc(armorTxt)}</b></span></div>
       ${kit.gren ? `<div class="mc-row"><span class="cls-tag">投擲</span>${piece(G.ITEM_BY_ID[kit.gren.id], `×${kit.gren.n}`)}</div>` : ''}
       <div class="mc-note">上限：レア・Lv3・防具はアンコモン</div></div>`;
@@ -627,6 +629,7 @@
       ${chips('melee', '近接の種類', melBody)}
       ${ladder('lv', ['Lv1', 'Lv2', 'Lv3'], ['#c8bca4', '#e8d8a8', '#ffd27a'], s0.lv | 0, 0, 'スキルのLv')}
       ${chips('skill', 'スキルの種類', skBody)}
+      ${ladder('u', ['Lv1', 'Lv2', 'Lv3'], ['#c8bca4', '#e8d8a8', '#ffd27a'], s0.u | 0, 0, 'アルティメットのLv')}
       ${chips('ult', 'アルティメットの種類', skBody)}
       ${T.core ? chips('core', '属性コア', coreBody) : ''}
       ${T.gren ? chips('gren', '投擲物', grenBody) : ''}

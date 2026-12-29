@@ -217,7 +217,7 @@
     return `<h2 class="nc-name nu-m60">${esc(c.name)}</h2>
       <div class="nc-nums"><p><span class="nu-l16">HP</span><b class="nu-n30">${n.hp}</b>${tri(n.hp, PLAIN.hp)}</p><p><span class="nu-l16">移動速度</span><b class="nu-n30">${n.move}<small>%</small></b>${tri(n.move, PLAIN.move)}</p><p><span class="nu-l16">グラップル</span><b class="nu-n30">${n.grapple}<small>秒</small></b>${tri(n.grapple, PLAIN.grapple, true)}</p></div>
       <div class="nc-arms">${arm(g, 230, esc(g.cat || ''), G.ui.tipAttr ? G.ui.tipAttr(g) : '', k.atts)}${arm(m, 182, esc(catOf(m)), G.ui.tipAttr ? G.ui.tipAttr(m) : '')}</div>
-      <div class="nc-sks">${skillRow(k.skill, st, k.lv | 0, key('skill2'))}${skillRow(k.ult, st, 0, key('skill1'))}
+      <div class="nc-sks">${skillRow(k.skill, st, k.lv | 0, key('skill2'))}${skillRow(k.ult, st, k.ulv | 0, key('skill1'))}
         <div class="nc-sk" ${pasTip}>${N.cell({ r: 'common', icon: p.icon, size: 52 })}<div><p class="nc-sk-h"><b class="nu-m22">${esc(p.name)}</b><span>固有</span></p><p class="nc-say">${U.descHTML(p.short)}</p></div></div></div>
       <div class="nc-kvs"><div class="nc-kv"><span class="nu-l16">秘伝</span><div class="nc-pk">${P.map((pair, t) => `<span>${pair.map((pk) => N.cell({ r: 'common', icon: pk.icon, size: 40, tip: N.tip(pk.name, `秘伝 ${CL.TIER[t]}`, G.NuPick ? G.NuPick.words(pk.desc) : esc(pk.desc)) })).join('')}</span>`).join('')}</div></div>${bagRow(c)}
         <div class="nc-kv"><span class="nu-l16">短所</span><p>${esc(c.minus).split('・').map((t) => `<span>${t}</span>`).join('')}</p></div><div class="nc-kv"><span class="nu-l16">出やすい</span><p class="nc-fav">${esc(c.favName).split('、').map((t) => `<span>${t.replace(/・/g, '$&<wbr>')}</span>`).join('')}</p></div>
@@ -293,8 +293,8 @@
   // NT.ladder / NT.deal, css/nui_table.css nb-).
   // o.tabs: the second tab of the hall's bench; o.table: the second page of the 功績の台, back out of it as from the first
   let slotAt = 'gun', had = null; // (the slot chosen, kept from class to class; the steps as last drawn, so that one just bought is seen to light up)
-  const SLOT = { gun: ['銃', 'g', '使う銃'], melee: ['近接', 'm', '使う近接武器'], skill: ['スキル', 'lv', '使うスキル'], ult: ['アルティメット', '', '使うアルティメット'], armor: ['防具', 'a', ''], optic: ['照準器', '', '付ける照準器'], core: ['属性コア', '', '付ける属性コア'], gren: ['投擲物', '', '持って行く投擲物'] };
-  const GP = { g: 'gun', m: 'melee', lv: 'lv', a: 'armor' };
+  const SLOT = { gun: ['銃', 'g', '使う銃'], melee: ['近接', 'm', '使う近接武器'], skill: ['スキル', 'lv', '使うスキル'], ult: ['アルティメット', 'u', '使うアルティメット'], armor: ['防具', 'a', ''], optic: ['照準器', '', '付ける照準器'], core: ['属性コア', '', '付ける属性コア'], gren: ['投擲物', '', '持って行く投擲物'] };
+  const GP = { g: 'gun', m: 'melee', lv: 'lv', u: 'ult', a: 'armor' };
   NC.tree = function (cls, onBack, o) {
     if (!onBack) { onBack = () => M().openTable(); onBack.mtTable = null; }
     o = o || {}; const MT = M(), HU = G.HallUI, T = HU && G.Lobby && G.Lobby.active && o.tabs, NT = G.NuTable, P2 = !!o.table, c = CL.of(cls);
@@ -307,7 +307,7 @@
 
     // the grades: k (as meta.js keeps them): names, their rarities, how many are reached, how many of those come with the class, their prices
     const grade = (k) => { const b = k === 'g' ? MT.baseGrade(c.id, 'gun') : k === 'm' ? MT.baseGrade(c.id, 'melee') : 0, p = MT.PRICE[GP[k]];
-      return { k, names: k === 'lv' ? ['Lv1', 'Lv2', 'Lv3'] : k === 'a' ? ['なし', RNAME('common'), RNAME('uncommon')] : RN, cls: k === 'lv' ? [] : (k === 'a' ? ['common', 'common', 'uncommon'] : MT.RAR).map(N.r), free: b + 1, n: b + 1 + Math.min(MT.gradeMax(c.id, k), s0[k] | 0), price: (i) => p[Math.min(p.length - 1, i - 1)], next: MT.nextGrade(c.id, k) }; };
+      return { k, names: k === 'lv' || k === 'u' ? ['Lv1', 'Lv2', 'Lv3'] : k === 'a' ? ['なし', RNAME('common'), RNAME('uncommon')] : RN, cls: k === 'lv' || k === 'u' ? [] : (k === 'a' ? ['common', 'common', 'uncommon'] : MT.RAR).map(N.r), free: b + 1, n: b + 1 + Math.min(MT.gradeMax(c.id, k), s0[k] | 0), price: (i) => p[Math.min(p.length - 1, i - 1)], next: MT.nextGrade(c.id, k) }; };
     const can = (q) => !!(q && q.next && m.pts >= q.next.price);
     const now = { id: c.id }; for (const k of Object.keys(GP)) now[k] = s0[k] | 0;
     const up = had && had.id === c.id && document.querySelector('#screens .nc-tree') ? Object.keys(GP).find((k) => now[k] > had[k]) : ''; had = now;

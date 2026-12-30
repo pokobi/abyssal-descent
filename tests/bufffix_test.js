@@ -68,11 +68,11 @@ const PORT = +process.env.COOP_PORT || 9941;
     check(b[0] === 40 && b[1] === 80 && b[2] === 150, `(b) a crystal on 0, 70 and 150 of overshield (${b.join(' / ')})`);
 
     // ---- (c) what stops a blow
-    for (const ids of [['d_aegis', 'e_coinshield', 'p_myth'], ['p_myth', 'e_coinshield', 'd_aegis'], ['e_coinshield', 'd_aegis', 'p_myth']]) {
+    for (const ids of [['d_aegis', 'e_coinshield'], ['e_coinshield', 'd_aegis']]) {
       const c = await J(p, `const GM = G.game, C = G.combat, P = T.clear(${JSON.stringify(ids.map((i) => [i, 1]))}), dev = GM.dev; GM.dev = null; const s = (P.buffState.d_aegis = { ready: true, t: 0 }); GM.run.coins = 5000;
-        const take = (pile) => { P.invulnT = 0; P.hp = P.stats.maxHp; P.pileState = pile; try { C.damagePlayer(10, { src: 'melee' }); } finally { P.pileState = null; } return [s.ready, 5000 - GM.run.coins, P.hp < P.stats.maxHp]; };
-        const out = { drop: take('fall'), aegis: take(null), coins: take(null) }; GM.dev = dev; T.clear(); return out;`);
-      check(c.drop[0] && c.drop[1] === 0 && !c.drop[2] && !c.aegis[0] && c.aegis[1] === 0 && !c.aegis[2] && c.coins[1] > 0 && c.coins[2], `(c) ${ids.join(', ')}: the drop, then the Aegis, then the coins (${JSON.stringify(c)})`);
+        const take = () => { P.invulnT = 0; P.hp = P.stats.maxHp; C.damagePlayer(10, { src: 'melee' }); return [s.ready, 5000 - GM.run.coins, P.hp < P.stats.maxHp]; };
+        const out = { aegis: take(), coins: take() }; GM.dev = dev; T.clear(); return out;`);
+      check(!c.aegis[0] && c.aegis[1] === 0 && !c.aegis[2] && c.coins[1] > 0 && c.coins[2], `(c) ${ids.join(', ')}: the Aegis, then the coins (${JSON.stringify(c)})`);
     }
 
     // ---- (d) the longer one stays

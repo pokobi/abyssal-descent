@@ -192,10 +192,10 @@ const PORT = +process.env.COOP_PORT || 9867;
     check(z.n === 15 && z.plain && z.long, `(z) a longer barrel, a faster round on all fifteen (${JSON.stringify(z)})`);
 
     // ---- (A) the pile driver's reach
-    const A1 = await J(p, `const P = T.clear([['p_myth', 1], ['p_rad3', 4]]), r = { r: +P.pileRadius().toFixed(2), shown: +P.pileInfo().radius.toFixed(2) }; const plain = T.clear([]).pileRadius(); r.base = +plain.toFixed(2);
-      T.clear([['p_myth', 1], ['p_rad3', 4]]); const near = T.foe(13), far = T.foe(16), rs = [], ring = G.fx.ring; G.fx.ring = function (a, b) { rs.push(+b.toFixed(1)); return ring.apply(this, arguments); }; try { P.pileStartY = P.pos.y + 5; P.pileImpact(); } finally { G.fx.ring = ring; }
+    const A1 = await J(p, `const P = T.clear([['p_myth', 1], ['p_rad3', 4]]), r = { r: +P.pileRadius().toFixed(2), shown: +P.pileInfo().radius.toFixed(2) }; const plain = T.clear([]).pileRadius(); r.base = +plain.toFixed(2); r.wide = +T.clear([['p_rad3', 4]]).pileRadius().toFixed(2);
+      T.clear([['p_myth', 1], ['p_rad3', 4]]); const near = T.foe(17), far = T.foe(20), rs = [], ring = G.fx.ring; G.fx.ring = function (a, b) { rs.push(+b.toFixed(1)); return ring.apply(this, arguments); }; try { P.pileStartY = P.pos.y + 5; P.pileImpact(); } finally { G.fx.ring = ring; }
       r.ring = Math.max(...rs); r.near = near.maxHp - near.hp > 0; r.far = far.maxHp - far.hp > 0; r.los = G.combat.pileLos(P.pos.clone().add(new THREE.Vector3(0, 0.3, 0)), near); G.enemies.clear(); P.pileLandT = 0; return r;`);
-    check(A1.r === 14 && A1.shown === 14 && A1.base === 5.5 && A1.ring === 14 && (A1.near || !A1.los) && !A1.far, `(A) 14 m at most (${JSON.stringify(A1)})`);
+    check(A1.r === 18 && A1.shown === 18 && A1.wide === 14 && A1.base === 5.5 && A1.ring === 18 && (A1.near || !A1.los) && !A1.far, `(A) 14 m at most, 18 with 垂直落下 (${JSON.stringify(A1)})`);
 
     // ---- (B) 毒爆
     const B1 = await J(p, `const C = G.combat, run = (ids) => { T.clear(ids); const e = T.foe(5), gas = G.fx.gas; let n = 0, at = 0; G.fx.gas = () => { n++; }; try { for (let i = 1; i <= 25 && !n; i++) { C.status(e, 'poison', 1); at = i; } } finally { G.fx.gas = gas; } const r = [n, at, e.st.poisonStacks]; G.enemies.clear(); return r; };

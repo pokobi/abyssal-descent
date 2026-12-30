@@ -971,7 +971,7 @@
   };
 
   // ================================================================ zones and ultimate auras: one look, on every screen
-  const ZONE_AREA = { fire: 'fire', poison: 'poison', heal: 'heal', holy: 'holy', frost: 'frost', gravity: 'gravity', whirl: 'whirl', grasp: 'grasp', arrowrain: 'arrowrain', acid: 'acid', web: 'web' };
+  const ZONE_AREA = { fire: 'fire', poison: 'poison', heal: 'heal', holy: 'holy', frost: 'frost', gravity: 'gravity', drag: 'gravity', whirl: 'whirl', grasp: 'grasp', arrowrain: 'arrowrain', acid: 'acid', web: 'web' };
   VX.zoneTick = function (z, dt) {
     if (z.noLook) return;   // (one drawn already by another: a teammate's smoke on the host's screen, coop/fxsync.js)
     const p = z.pos, r = z.kind === 'gravity' ? z.r * G.combat.WELL : z.r, left = z.dur - z.t, k = Math.min(1, left * 2), R = Math.random;
@@ -982,7 +982,7 @@
       if (!z.cloud || z.cloud.dead) z.cloud = VX.smokeCloud(p, r, z.dur, { can: !!z.can, t: z.t, lease: 0.3 });
       z.cloud.touch(z.t, z.dur);
     }
-    if (z.kind === 'gravity' && r >= 3 && !z.noCore && (!z.vxCore || z.vxCore.dead)) z.vxCore = VX.vortex(p, r, Infinity, { lease: 0.3 });
+    if ((z.kind === 'gravity' || z.kind === 'drag') && r >= 3 && !z.noCore && (!z.vxCore || z.vxCore.dead)) z.vxCore = VX.vortex(p, r, Infinity, { lease: 0.3 });
     if (z.vxCore) { z.vxCore.touch(); z.vxCore.pos.copy(p); if (left < 0.35) z.vxCore.end(Math.max(0.05, left)); }
     const rp = () => { const a = R() * 6.28, d = Math.sqrt(R()) * r; return [p.x + Math.cos(a) * d, p.z + Math.sin(a) * d]; };
     switch (z.kind) {

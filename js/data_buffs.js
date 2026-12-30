@@ -380,7 +380,7 @@
   relic('r_mirror', '鏡の盾', '🪞', 4000, '被ダメージ-6%。本来受けるダメージの60%をボス以外の攻撃者へ返す。', { mods: { armor: 0.06 }, hooks: { onDamaged(c) { if (c.attacker && c.attacker.alive && !c.attacker.boss) C.damageEnemy(c.attacker, c.raw * 0.6, { src: 'buff', proc: true }); } } });
   relic('r_chalice', '血の杯', '🍷', 4500, 'HP50%以下の間、与ダメージ+40%。', { hpGuide: () => [{ kind: 'mark', at: 0.5, side: 'below' }], hooks: { preHit(c) { if (P.hp < P.stats.maxHp * 0.5) c.bonus += 0.4; } } });
   relic('r_compass', '狂った羅針盤', '🧭', 3500, '異変の起きているエリアでは与ダメージ+20%。異変エリアのクリア時にコイン+（300＋エリア×25）。', { hooks: { preHit(c) { if (G.Depth.cur && G.Depth.cur.list.length) c.bonus += 0.2; }, onAreaClear() { if (G.Depth.cur && G.Depth.cur.list.length) C.coins(300 + G.game.area * 25, null, '羅針盤'); } } });
-  relic('r_gravity', '鉛の玉', '🕳️', 5500, 'パイルドライバーが落下中に周囲の敵を吸い寄せる。ダメージ+50%。', { mods: { pileVacuum: 1, pileDmg: 0.5 } });
+  relic('r_gravity', '鉛の玉', '🕳️', 5500, 'パイルドライバーの着弾後3秒間、半径14mの敵を着弾点へ吸い寄せ続ける。ダメージ+50%。', { mods: { pileVacuum: 2, pileDmg: 0.5 } });
   relic('r_engine', '永久機関', '⚙️', 6500, 'スキルのクールタイム-20%・グラップルのクールタイム-25%。', { rarity: 'mythic', mods: { cdr: 0.2, grappleCd: 0.25 } });
 
   // ---------- hoarding: boons that reward keeping coins ----------
@@ -399,16 +399,16 @@
   [0.3, 0.5, 0.8].forEach((v, i) => add('p_dmg' + (i + 1), '大杭 ' + PT[i][0], '🔨', PT[i][1], 'pile', `パイルドライバーのダメージ+${Math.round(v * 100)}%。`, { mods: { pileDmg: v }, max: 4 }));
   [0.2, 0.3, 0.45].forEach((v, i) => add('p_rad' + (i + 1), '衝撃波拡大 ' + PT[i][0], '🌊', PT[i][1], 'pile', `パイルドライバーの範囲+${Math.round(v * 100)}%。`, { mods: { pileRadius: v }, max: 4 }));
   [0.15, 0.25].forEach((v, i) => add('p_cd' + (i + 1), '連打 ' + PT[i][0], '⏳', PT[i + 1][1], 'pile', `パイルドライバーのクールタイム-${Math.round(v * 100)}%。`, { mods: { pileCd: v }, max: 3 }));
-  add('p_fast', '早打ち', '⚡', 'uncommon', 'pile', 'パイルドライバーの詠唱時間-50%・落下速度+30%。', { mods: { pileFast: 1 } });
+  add('p_fast', '早打ち', '⚡', 'uncommon', 'pile', 'パイルドライバーの撃破1体につきクールタイム-1秒（最大-4秒）。', { mods: { pileQuick: 1 }, hooks: { onKill(c) { if (!(c.info && c.info.pile) || P.pileQuickN >= 4) return; P.pileQuickN = (P.pileQuickN || 0) + 1; P.pileCd = Math.max(0, (P.pileCd || 0) - 1); } } });
   add('p_fire', '焼けた杭', '🔥', 'rare', 'pile', '着弾点に5秒間燃える炎の亀裂を残す。', { mods: { pileFire: 1 } });
   add('p_shock', '帯電した杭', '⚡', 'rare', 'pile', '着弾時、範囲外の敵4体へ雷撃が連鎖する。', { mods: { pileShock: 1 } });
   add('p_frost', '凍った杭', '❄️', 'rare', 'pile', '着弾範囲に氷を付ける。', { mods: { pileFrost: 1 } });
   add('p_stun', '大地割り', '💫', 'uncommon', 'pile', '着弾範囲の敵を1.5秒スタンさせる。', { mods: { pileStun: 1 } });
-  add('p_vacuum', '吸い込み', '🌀', 'epic', 'pile', '落下中、周囲の敵を着弾点へ吸い寄せる。', { mods: { pileVacuum: 1 } });
+  add('p_vacuum', '吸い込み', '🌀', 'epic', 'pile', '着弾後2秒間、半径10mの敵を着弾点へ吸い寄せ続ける。', { mods: { pileVacuum: 1 } });
   add('p_bounce', '跳ね返り', '🦘', 'epic', 'pile', '着弾後に大きく跳ね上がり、クールタイムなしでもう一度パイルドライバーを放てる。', { mods: { pileBounce: 1 } });
   add('p_shield', '着地の盾', '🛡️', 'uncommon', 'pile', '着弾時にオーバーシールド+30（最大90）。', { mods: { pileShield: 1 }, max: 2 });
   add('p_heal', '血の杭', '💚', 'uncommon', 'pile', '着弾で命中した敵1体につきHPを1回復。', { mods: { pileHeal: 1 }, max: 2 });
-  add('p_height', '高飛び込み', '🏔️', 'rare', 'pile', '落下の高さによるダメージボーナス+100%。', { mods: { pileHeight: 1 } });
+  add('p_height', '高飛び込み', '🏔️', 'rare', 'pile', '落下の高さによるダメージボーナス+100%。低い所からでもボーナス+80%を保証。', { mods: { pileHeight: 1 } });
   add('p_shatter', '盾割りの杭', '💠', 'rare', 'pile', 'パイルドライバーのシールドへのダメージ+200%（通常+100%）。', { mods: { pileShieldMul: 1 } });
   add('p_meteor', '隕石衝突', '☄️', 'legendary', 'pile', '着弾時に追加で大爆発（範囲+50%）。パイルドライバーのダメージ+50%。', { mods: { pileMeteor: 1, pileDmg: 0.5 } });
 
@@ -527,7 +527,7 @@
       for (let i = 0; i < 8; i++) { const p = m.position.clone().lerp(c, i / 8); G.fx.flame.spawn(p.x, p.y, p.z, 0, 0.3, 0, 0.25, 0.12, 0.4, 1.5, 0.7, 0.25, 0.9, -0.5, 1); }
       C.damageEnemy(best, sc(16) * n, { src: 'buff', proc: true, noMarker: true, burn: true, el: 'fire' });
     } } });
-  add('p_myth', '垂直落下', '☄️', 'mythic', 'pile', 'パイルドライバーの落下中は無敵。着地の範囲+100%。', { mods: { pileRadius: 1 }, hooks: { preDamaged(c) { if (P.pileState) c.block = true; } } });
+  add('p_myth', '垂直落下', '☄️', 'mythic', 'pile', 'パイルドライバーの範囲+100%。着弾後に余震が3回起きる（各60%ダメージ）。着弾から1秒間無敵。', { mods: { pileRadius: 1, pileQuake: 1 } });
   add('k_myth', '千刃', '🌸', 'mythic', 'melee', '近接攻撃の命中時、その敵に刃の印（最大5）。5つたまると印が弾けてその一撃の近接ダメージの300%を与える。', { hooks: {
     onHit(c) { if (c.src !== 'melee' || !c.e || !c.e.alive) return; const e = c.e; e._blades = (e._blades || 0) + 1; G.fx.sparks(c.pos || e.centerPos(), null, 3, 0xffb0d0, 2);
       if (e._blades >= 5) { e._blades = 0; const p = e.centerPos(); G.fx.ring(p, 1.4, 0xffb0d0, 0.4); G.fx.sparks(p, null, 24, 0xffd0e8, 7); G.sfx.impact && G.sfx.impact(p, 'metal'); C.damageEnemy(e, (c.dmg || 0) * 3, { src: 'melee', proc: true, pos: p }); } } } });

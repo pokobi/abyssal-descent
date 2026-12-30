@@ -1598,6 +1598,8 @@
     if (z.kind === 'gravity') {
       for (const e of G.enemies.inRadius(p, r * C.WELL)) { if (C.unmoved(e)) continue; const d = p.clone().sub(e.pos); d.y = 0; const l = d.length(); if (e.haul) { if (l > 0.7) e.haul(0.5, 9, p); } else if (l > 0.5) G.enemies.pullTo(e, d.normalize(), Math.min(l, 9 * dt)); e.st.stun = Math.max(e.st.stun || 0, 0.1); }   // (e.haul: a rival, whose own page moves it: coop/versus.js)
     }
+    // (drag: what the pile driver leaves where it lands - drawn in, not held)
+    if (z.kind === 'drag') for (const e of G.enemies.inRadius(p, r)) { if (C.unmoved(e) || Math.abs(e.pos.y - p.y) > 4 || (G.Shrine && G.Shrine.cut(p, e.pos))) continue; const d = p.clone().sub(e.pos); d.y = 0; const l = d.length(); if (e.haul) { if (l > 1.2) e.haul(1, 5, p); } else if (l > 1) G.enemies.pullTo(e, d.normalize(), Math.min(l - 1, 7 * dt)); }
     if (far && z.kind === 'grasp') for (const e of G.enemies.inRadius(p, r)) { if ((Math.abs(e.pos.y - p.y) > 3 && !e.def.flyer) || (G.Shrine && G.Shrine.cut(p, e.pos))) continue; e.st.root = Math.max(e.st.root || 0, 0.35); }
   };
   function updateZones(dt) {
@@ -1654,7 +1656,7 @@
             else if (z.kind === 'poison') { C.status(e, 'poison', z.stacks || 1); if (dmg) C.damageEnemy(e, dmg, { src: 'skill', sk: z.sk, proc: true, noMarker: true }); }
             else if (z.kind === 'frost') { if (G.Elem) G.Elem.give(e, z.el || G.Elem.skEl(z.sk) || 'ice'); }
             else if (z.kind === 'smoke') e.blindT = 1;
-            else if (z.kind === 'gravity') { /* pull handled continuously below */ }
+            else if (z.kind === 'gravity') { /* pull handled continuously below, as drag's */ }
             else if (z.kind === 'whirl') C.damageEnemy(e, dmg, { src: 'skill', sk: z.sk, proc: true, noMarker: true });
             else if (z.kind === 'acid') { if (z.down) C.defDown(e, 'acidrain', z.down, iv + 0.15); if (dmg) C.damageEnemy(e, dmg, { src: 'skill', sk: z.sk, proc: true, noMarker: true }); } // 腐食の雨: 防御ダウン while inside
             else if (z.kind === 'arrowrain' || z.kind === 'grasp' || z.kind === 'holy') { C.damageEnemy(e, dmg * (z.kind === 'holy' && e.def.undead ? 3 : 1), { src: 'skill', sk: z.sk, proc: true, noMarker: true, armorPierce: !!z.armorPierce }); if (z.kind === 'grasp') e.st.root = Math.max(e.st.root || 0, 0.6); }

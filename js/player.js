@@ -57,7 +57,7 @@
     skillCd: 0, skillRad: 0, skillDur: 0, skillCharges: 0, techShock: 0, techStun: 0, techShield: 0,
     ultDmg: 0, ultCd: 0, ultDur: 0, ultCharge: 0, ultHeal: 0, ultShield: 0, ultOver: 0, ultEcho: 0, ultTech: 0,
     defIgnore: 0, defIgnoreGun: 0, // the enemy's defence ignored (combat.js C.defK): every attack / the gun's only (貫徹)
-    pileDmg: 0, pileRadius: 0, pileCd: 0, pileFast: 0, pileFire: 0, pileShock: 0, pileFrost: 0, pileStun: 0, pileVacuum: 0, pileBounce: 0, pileShield: 0, pileHeal: 0, pileHeight: 0, pileShieldMul: 0, pileMeteor: 0,
+    pileDmg: 0, pileRadius: 0, pileCd: 0, pileQuick: 0, pileFire: 0, pileShock: 0, pileFrost: 0, pileStun: 0, pileVacuum: 0, pileBounce: 0, pileShield: 0, pileHeal: 0, pileHeight: 0, pileShieldMul: 0, pileMeteor: 0, pileQuake: 0,
   };
   G.PLAYER_BASE = BASE;
   // what each stat does (the tooltip on its name in the status / inventory screens)
@@ -516,11 +516,7 @@
         const fwdSpd = 3.4 / Math.max(0.12, this.pileTMax || 0.32); // ~3.4m forward during the wind-up
         this.vel.x = U.damp(this.vel.x, this.pileDir.x * fwdSpd, 18, dt); this.vel.z = U.damp(this.vel.z, this.pileDir.z * fwdSpd, 18, dt); this.vel.y = 1.2;
         if (Math.random() < 0.8) { const a = Math.random() * 6.28; G.fx.add.spawn(this.pos.x + Math.cos(a) * 1.2, this.pos.y + 0.2, this.pos.z + Math.sin(a) * 1.2, -Math.cos(a) * 2, 0.5, -Math.sin(a) * 2, 0.4, 0.15, 0.02, 1.2, 0.8, 0.4, 0.9, 0, 1); }
-        if (this.pileT <= 0) { this.pileState = 'fall'; this.vel.set(this.pileDir.x * 3, this.stats.pileFast ? -60 : -46, this.pileDir.z * 3); G.sfx.whoosh(0.5, 1.0); }
-      }
-      if (this.pileState === 'fall' && this.stats.pileVacuum) {
-        const g0 = w.groundAt(this.pos, this.hw, 60); const c = V(this.pos.x, g0 > -Infinity ? g0 : this.pos.y, this.pos.z);
-        for (const e of G.enemies.inRadius(c, 10)) { if (G.combat.unmoved(e)) continue; const d = c.clone().sub(e.pos); d.y = 0; const l = d.length(); if (l > 1) e.pos.addScaledVector(d.normalize(), Math.min(l, 16 * dt)); }
+        if (this.pileT <= 0) { this.pileState = 'fall'; this.vel.set(this.pileDir.x * 3, -46, this.pileDir.z * 3); G.sfx.whoosh(0.5, 1.0); }
       }
       if (this._knockSnap) { const k = this._knockSnap, kk = this._knockK || 0; this._knockSnap = null; if (Math.hypot(this.vel.x, this.vel.z) > Math.hypot(k.x, k.z) + 0.5) { this.vel.x = k.x + (this.vel.x - k.x) * kk; this.vel.z = k.z + (this.vel.z - k.z) * kk; } const ky = Math.max(k.y, 0); if (this.vel.y > ky + 0.5) this.vel.y = ky + (this.vel.y - ky) * kk; } // 根を張る (重装兵): the knock taken cut to kk of itself
       // ---- speed target ----
@@ -1458,8 +1454,12 @@
     pileReady() { return (this.pileCd || 0) <= 0 || this.pileFree; }
     // diminishing: every pile boon used to add a flat +60% with no end, which outran enemy HP by far deep in a run
     pileLvMul() { return 1 + 0.5 * Math.pow(this.pileLevel(), 0.8); }
-    // shockwave radius (m), 14 at most
-    pileRadius() { const st = this.stats, up = 1 + 0.4 * (this.buffs.get('m_pileup') || 0); return Math.min(14, 5.5 * (1 + st.pileRadius) * up * (1 + this.pileLevel() * 0.02)); }
+    // shockwave radius (m), 14 at most (18 with 垂直落下)
+    pileRadius() { const st = this.stats, up = 1 + 0.4 * (this.buffs.get('m_pileup') || 0); return Math.min(st.pileQuake ? 18 : 14, 5.5 * (1 + st.pileRadius) * up * (1 + this.pileLevel() * 0.02)); }
+    // how much harder it lands from h m up: +100% every 10 m, +150% at most (高飛び込み: twice that, and never less than +80%)
+    pileHigh(h) { return this.stats.pileHeight ? Math.max(0.8, Math.min(3, h / 5)) : Math.min(1.5, h / 10); }
+    // what draws the foes in where it landed (吸い込み, 鉛の玉; both: the longer and wider): { r, t }, or null
+    pilePull() { const n = this.stats.pileVacuum; return n >= 2 ? { r: 14, t: 3 } : n ? { r: 10, t: 2 } : null; }
     // final pile driver numbers (same formulas as pileImpact) for the status screen
     pileInfo() {
       const st = this.stats, lvl = this.pileLevel();
@@ -1468,16 +1468,15 @@
       const base = 120 * this.pileLvMul() * (1 + st.pileDmg) * up;
       return {
         lvl, dmg: base, dmgMax: base * (1 + 1.5 * hk), heightPer10: 100 * hk, heightCap: 150 * hk,
-        radius: this.pileRadius(), cd: this.pileCdMax(), charge: st.pileFast ? 0.16 : 0.32,
-        fall: st.pileFast ? 60 : 46, shieldMul: st.pileShieldMul ? 3 : 2,
-        fx: [st.pileFire && '🔥 炎の亀裂', st.pileShock && '⚡ 雷撃連鎖×4', st.pileFrost && '❄️ 氷を付ける', st.pileStun && '💫 スタン1.5秒', st.pileVacuum && '🌀 吸引', st.pileBounce && '🦘 跳ね返り（追加1回）', st.pileShield && `🛡️ オーバーシールド+${30 * st.pileShield}`, st.pileHeal && `💚 命中1体につきHPを${st.pileHeal}回復`, st.pileMeteor && '☄️ 隕石の追加爆発'].filter(Boolean),
+        radius: this.pileRadius(), cd: this.pileCdMax(), shieldMul: st.pileShieldMul ? 3 : 2,
+        fx: [st.pileFire && '🔥 炎の亀裂', st.pileShock && '⚡ 雷撃連鎖×4', st.pileFrost && '❄️ 氷を付ける', st.pileStun && '💫 スタン1.5秒', st.pileVacuum && `🌀 着弾後${this.pilePull().t}秒間、半径${this.pilePull().r}mを吸引`, st.pileQuake && '☄️ 余震×3・着弾から1秒間無敵', st.pileQuick && '⚡ 撃破1体につきクールタイム-1秒', st.pileBounce && '🦘 跳ね返り（追加1回）', st.pileShield && `🛡️ オーバーシールド+${30 * st.pileShield}`, st.pileHeal && `💚 命中1体につきHPを${st.pileHeal}回復`, st.pileMeteor && '☄️ 隕石の追加爆発'].filter(Boolean),
       };
     }
     startPile() {
       this.beginHands('pile'); // (the slam takes the whole body: a reload, an item, a throwable, a search ... are put down)
       this.pileState = 'charge';
       this.pileStartY = this.pos.y;
-      this.pileT = this.pileTMax = this.stats.pileFast ? 0.16 : 0.32;
+      this.pileT = this.pileTMax = 0.32; this.pileQuickN = 0;
       this.pileDir = V(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
       if (this.grapple.state === 'attached' || this.grapple.state === 'firing') this.detachGrapple(false);
       if (this.pileFree) this.pileFree = false; else this.pileCd = this.pileCdMax();
@@ -1492,13 +1491,15 @@
       const lvl = this.pileLevel();
       const up = 1 + 0.4 * (this.buffs.get('m_pileup') || 0);
       const r = this.pileRadius();
-      const hk = st.pileHeight ? 2 : 1;
-      const dmg = 120 * this.pileLvMul() * (1 + st.pileDmg) * up * (1 + Math.min(1.5 * hk, fallH / 10 * hk));
+      const dmg = 120 * this.pileLvMul() * (1 + st.pileDmg) * up * (1 + this.pileHigh(fallH));
       const pos = this.pos.clone(); pos.y += 0.3;
+      if (st.pileQuake) this.invulnT = Math.max(this.invulnT || 0, 1);
       // the shockwave does not pass through walls
       const hitList = G.enemies.inRadius(pos, r).filter((e) => G.combat.pileLos(pos, e));
       G.combat.explode(pos, r, dmg, { src: 'skill', pile: true, los: true, shieldMul: st.pileShieldMul ? 3 : 2, knock: 12, color: 0xd8b070, noFx: true });
       if (st.pileMeteor) setTimeout(() => G.combat.explode(pos.clone(), r * 1.5, dmg * 0.6, { src: 'skill', pile: true, los: true, color: 0xff7030 }), 120);
+      const pull = this.pilePull(); if (pull) G.combat.zone(this.pos.clone(), pull.r, pull.t, 'drag');
+      if (st.pileQuake) for (let i = 1; i <= 3; i++) G.abilities.task(() => this.pileAfter(pos, r, dmg * 0.6), 0.6 * i);
       G.buffs.emit('onPile', { pos: pos.clone(), dmg, r });
       for (const e of hitList) {
         if (st.pileStun) G.combat.stun(e, 1.5);
@@ -1523,6 +1524,18 @@
       G.buffs.emit('onSkill', { skill: { id: 'pile' } });
       if (st.pileBounce && !this._pileBounced) { this._pileBounced = true; this.vel.y = 12; this.grounded = false; this.pileFree = true; }
       else this._pileBounced = false;
+    }
+
+    // an aftershock where it landed (垂直落下)
+    pileAfter(pos, r, dmg) {
+      G.combat.explode(pos.clone(), r, dmg, { src: 'skill', pile: true, los: true, shieldMul: this.stats.pileShieldMul ? 3 : 2, knock: 2, color: 0xd8b070, noFx: true });
+      const g = pos.clone(); g.y -= 0.3;
+      G.fx.ring(g, r, 0xe0c090, 0.5);
+      for (let i = 0; i < 26; i++) { const a = i / 26 * 6.28 + Math.random() * 0.2, d = r * (0.25 + Math.random() * 0.7); G.fx.norm.spawn(g.x + Math.cos(a) * d, g.y + 0.1, g.z + Math.sin(a) * d, Math.cos(a) * 1.5, 1.6, Math.sin(a) * 1.5, 0.8, 0.5, 1.4, 0.55, 0.5, 0.42, 0.55, 0, 2); }
+      G.fx.debris(pos, G.world.mats.block, 8, 0.2, 6);
+      G.fx.decal(g, V(0, 1, 0), 'crack', r, true);
+      G.sfx.explosion(pos, 0.8); G.sfx.rumble(0.4, 0.6);
+      this.addShake(0.4);
     }
 
     onLethal() {

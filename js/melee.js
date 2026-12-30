@@ -859,8 +859,8 @@
   function startHeavy(s) {
     P.beginHands('melee');
     ms.fromR = lastR; ms.fromL = lastL;
-    ms.ph = 'hwind'; ms.t = 0; ms.dur = s.heavy[1]; ms.hitDone = false; ms.parried = false; ms.tok = {};
-    if (G.game.time < (W.fastHeavyUntil || 0)) { ms.dur *= 0.5; W.fastHeavyUntil = 0; } // (溜め返し)
+    ms.ph = 'hwind'; ms.t = 0; ms.dur = s.heavy[1]; ms.hitDone = false; ms.parried = false; ms.tok = {}; ms.quick = false;
+    if (G.game.time < (W.fastHeavyUntil || 0)) { ms.dur *= 0.5; ms.quick = P.has('k_chainheavy'); W.fastHeavyUntil = 0; } // (溜め返し)
     G.sfx.mech('boltBack', 0, 0.35);
   }
   function spawnGlow(col, k) {

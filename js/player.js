@@ -1440,11 +1440,12 @@
       if (this.vel.length() > cap) this.vel.setLength(cap);
     }
     detachGrapple(jumpBoost) {
-      const gr = this.grapple;
+      const gr = this.grapple, held = gr.state === 'attached';
       if (gr.state === 'attached' && jumpBoost) { this.vel.y = Math.max(this.vel.y, 0) + 6.5; G.sfx.jump(); }
       gr.state = 'retract'; gr.anchor = null;
       gr.endT = G.game.time;
       this.grappleCd = this.grappleFree ? 0 : G.grappleCdOf(this.stats); this.grappleFree = false;
+      if (held && !this.dead) G.buffs.emit('onGrappleEnd', {});
     }
     // its cooldown ended at once: on the line, the one it would begin when let go
     freeGrapple() { const s = this.grapple.state; if (s === 'attached' || s === 'firing' || s === 'reelEnemy') this.grappleFree = true; this.grappleCd = 0; }

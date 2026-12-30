@@ -1138,7 +1138,7 @@
     for (let i = 0; i < 12; i++) G.fx.norm.spawn(c.x - d.x * U.rand(0.5, 2.5), c.y + U.rand(-0.6, 0.4), c.z - d.z * U.rand(0.5, 2.5), d.x * U.rand(3, 7) + U.rand(-0.6, 0.6), U.rand(-0.2, 0.4), d.z * U.rand(3, 7) + U.rand(-0.6, 0.6), 0.45, 0.25, 0.9, 0.74, 0.74, 0.76, 0.3, 0, 2);
     if (P.grounded) G.fx.dust(P.pos.clone().setY(P.pos.y + 0.05), V(0, 1, 0), 0x8a8070, 5);
     const m = R.m;
-    if (m.x_zan) C.temp('rush_zan', 1.5, A.effStats(R.sk, { armor: 0.24 }), '🧘', '残心');
+    if (m.x_zan) C.temp('rush_zan', 3, A.effStats(R.sk, { armor: 0.24 }), '🧘', '残心');
     if (m.x_wake && R.pts.length > 1) A.task(() => rushWake(R), 0.6);
     if (R.reset) rushReset(R.sk);
   }

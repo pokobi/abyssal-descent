@@ -34,7 +34,7 @@
     if (P.has('e_miser') && P.miserArea !== G.game.area) { const ok = run && run.coins >= 5000; out.push({ kind: 'revive', icon: '🧳', name: '命の値段', ready: ok, frac: ok ? 1 : Math.min(0.99, (run ? run.coins : 0) / 5000), note: ok ? 'コイン半分で復活' : '5,000🪙以上で有効' }); }
     const und = P.has('d_undying'), grit = P.has('d_grit');
     if (und || grit) {
-      const cd = und ? 30 : 45, th = und ? 0.5 : 0.8, el = t - (P.lastGuardT ?? -99);
+      const cd = und ? 30 : 45, th = und ? 0.5 : 0.6, el = t - (P.lastGuardT ?? -99);
       const cdOk = el > cd, hpOk = P.hp >= mx * th;
       out.push({ kind: 'endure', icon: und ? '♾️' : '💢', name: und ? '不死身' : '踏みとどまり', ready: cdOk && hpOk, frac: cdOk ? 1 : el / cd, cd: cdOk ? 0 : cd - el, note: !cdOk ? 'クールタイム中' : hpOk ? '致死の一撃を耐える' : `HP${th * 100}%以上で有効` });
     }

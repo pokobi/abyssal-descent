@@ -81,15 +81,15 @@ window.T = {
     check(r.marks.length === 1 && /wait/.test(r.marks[0].cls), `命綱 used: the notch dims (${JSON.stringify(r.marks)})`);
     await J(p, "T.reset(); T.give(['d_grit']); return 1;"); await p.frames(3);
     r = await J(p, 'return T.read();');
-    check(r.marks.length === 1 && near(r.marks[0].at, 80, 0.01) && /\bon\b/.test(r.marks[0].cls), `踏みとどまり: a notch at 80%, lit at full HP (${JSON.stringify(r.marks)})`);
+    check(r.marks.length === 1 && near(r.marks[0].at, 60, 0.01) && /\bon\b/.test(r.marks[0].cls), `踏みとどまり: a notch at 60%, lit at full HP (${JSON.stringify(r.marks)})`);
     await J(p, "T.give(['d_undying']); G.player.hp = G.player.stats.maxHp * 0.4; return 1;"); await p.frames(3);
     r = await J(p, 'return T.read();');
     check(r.marks.length === 1 && near(r.marks[0].at, 50, 0.01) && !/\bon\b/.test(r.marks[0].cls), `不死身 with 踏みとどまり: only its notch at 50%, not lit below it (${JSON.stringify(r.marks)})`);
-    // 最後の抵抗 (25%) lights below it; 出血 is a curse's notch at 40%; 畳みかけ (突撃兵: it took the place of 背水) has none
+    // 最後の抵抗 (50%) lights below it; 出血 is a curse's notch at 40%; 畳みかけ (突撃兵: it took the place of 背水) has none
     await J(p, "T.reset(); T.give(['d_laststand', 'c_debt']); G.player.hp = G.player.stats.maxHp * 0.2; return 1;"); await p.frames(3);
     r = await J(p, 'return T.read();');
-    const ls = r.marks.find((m) => near(m.at, 25, 0.01)), debt = r.marks.find((m) => near(m.at, 40, 0.01));
-    check(!!ls && /\bon\b/.test(ls.cls) && !!debt && /curse/.test(debt.cls) && !/\bon\b/.test(debt.cls), `最後の抵抗 lit below 25%, 出血 a curse's notch at 40%, not draining below it (${JSON.stringify(r.marks)})`);
+    const ls = r.marks.find((m) => near(m.at, 50, 0.01)), debt = r.marks.find((m) => near(m.at, 40, 0.01));
+    check(!!ls && /\bon\b/.test(ls.cls) && !!debt && /curse/.test(debt.cls) && !/\bon\b/.test(debt.cls), `最後の抵抗 lit below 50%, 出血 a curse's notch at 40%, not draining below it (${JSON.stringify(r.marks)})`);
     await J(p, "T.reset(); G.player.cls = 'assault'; G.player.perks = ['assault_2b']; G.player.recalc(); G.player.hp = G.player.stats.maxHp * 0.3; return 1;"); await p.frames(3);
     r = await J(p, 'return T.read();');
     check(r.marks.length === 0, `畳みかけ: no notch on the HP bar (${JSON.stringify(r.marks)})`);

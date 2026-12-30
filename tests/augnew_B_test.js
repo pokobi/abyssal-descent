@@ -3,7 +3,7 @@
 // and what it adds is looked for - there with it, not there without it:
 //   絨毯爆撃  狙い撒き (a narrower fan thrown harder), 補充 (one of what is carried back), 粘着 (every kind sticks), 誘爆 (a foe its blast
 //                 kills bursts again), 二投目 (as many thrown again)
-//   闇討ち        忍び足 (a shot heard by nobody), 影打ち (the first hit +100%, the next not), 残像 (a decoy left), 影縫い (struck from behind:
+//   闇討ち        忍び足 (a shot heard by nobody), 影打ち (the first hit on a foe +100%, the next not), 残像 (a decoy left), 影縫い (struck from behind:
 //                 stunned; from the front: not), 影渡り (a kill +1 s)
 //   弔いの鐘      余韻 (a 3 s stun), 早鐘 (the tolls half as far apart), 響き渡る (through a wall), 割れ鐘 (防御ダウン), 弔鐘 (a foe it kills bursts)
 //   鬼神化        止まらぬ手 (reload +50%), 踏み荒らし (a foe run into thrown), 鬼の咆哮 (thrown and stunned at the cast), 血気 (a kill +0.5 s),
@@ -234,7 +234,7 @@ const T = [
   ['x_chain', (w, o) => w.killed && o.killed && w.near > 0 && o.near === 0, '誘爆: the foe killed bursts again'],
   ['x_twice', (w, o) => w.thrown === 16 && o.thrown === 8, '二投目: as many thrown again'],
   ['x_hush', (w, o) => !w.heard && o.heard, '忍び足: the shot not heard'],
-  ['x_first', (w, o) => w.r12 > 1.8 && w.r23 > 0.95 && w.r23 < 1.05 && o.r12 > 0.95 && o.r12 < 1.05, '影打ち: the first hit +100%, the next not'],
+  ['x_first', (w, o) => w.r12 > 1.8 && w.r23 > 0.95 && w.r23 < 1.05 && o.r12 > 0.95 && o.r12 < 1.05, '影打ち: the first hit on a foe +100%, the next not'],
   ['x_after', (w, o) => w.decoy && w.at < 0.5 && w.t > 5 && !o.decoy, '残像: a decoy where you stood'],
   ['x_pin', (w, o) => w.back > 0.5 && w.front === 0 && o.back === 0, '影縫い: from behind stunned, from the front not'],
   ['x_walk', (w, o) => w.killed && o.killed && Math.abs(w.add - 1) < 0.01 && Math.abs(o.add) < 0.01, '影渡り: a kill +1 s'],

@@ -469,7 +469,7 @@
         if (e.onShieldBreak) e.onShieldBreak();
       } else {
         e.shield -= sd; shieldDealt = sd;
-        dmg = P.has('o_shieldpierce') ? dmg * 0.25 : 0;
+        dmg = P.has('o_shieldpierce') ? dmg * 0.6 : 0;
         if (src !== 'dot' && !info.silent) {
           if (!e._bubT || G.game.time - e._bubT > 0.08) { e._bubT = G.game.time; G.fx.bubble(e.centerPos(), e.radius * G.enemies.shieldK, 0xbfe2ff, e.centerRef, pos); }
           if (src === 'bullet') { G.fx.sparks(pos, null, 7, 0xcfe8ff, 6); G.sfx.hitShield(pos); }
@@ -1067,7 +1067,7 @@
     if (P.os > 0 && !fall) { osHit = Math.min(P.os, dmg); P.os -= osHit; dmg -= osHit; C.spendOs(osHit); }
     // lethal-blow protection (buffs: 踏みとどまり / 不死身): from high HP a single hit can't kill you outright
     const und = P.has('d_undying');
-    if ((und || P.has('d_grit')) && dmg >= P.hp && P.hp >= P.stats.maxHp * (und ? 0.5 : 0.8) && G.game.time - (P.lastGuardT ?? -99) > (und ? 30 : 45)) {
+    if ((und || P.has('d_grit')) && dmg >= P.hp && P.hp >= P.stats.maxHp * (und ? 0.5 : 0.6) && G.game.time - (P.lastGuardT ?? -99) > (und ? 30 : 45)) {
       dmg = Math.max(0, P.hp - 1); P.lastGuardT = G.game.time; P.invulnT = Math.max(P.invulnT || 0, 0.8);
       G.ui.toast('💢 致命の一撃を耐えた！', 'warn'); G.sfx.heartbeat(1);
     }

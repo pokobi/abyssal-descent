@@ -304,7 +304,7 @@
     if (st.ultEcho && Math.random() < 0.2) { sk.cd *= 0.5; G.ui.toastSmall('🔁 アンコール：アルティメットのクールタイム半減'); }
     if (st.ultHeal) C.heal(st.maxHp * st.ultHeal);
     if (st.ultShield) C.timedShield(80 * st.ultShield, 10, 200);
-    if (st.ultOver) C.temp('ua_over', 8, { dmg: 0.15, fireRate: 0.1 }, '⚡', '覚醒');
+    if (st.ultOver) C.temp('ua_over', 20, { dmg: 0.3, fireRate: 0.2 }, '⚡', '覚醒');
     if (st.ultTech) { for (let i = 1; i < P.skills.length; i++) { const s = P.skills[i]; if (s) { s.cd = 0; if (s.maxCharges) s.charges = s.maxCharges; } } P.pileCd = 0; }
     G.buffs.emit('onSkill', { skill: sk, ult: true });
     G.ui.abilityFlash(sk);
@@ -1548,12 +1548,12 @@
     hush();
     if (hooked) return; hooked = true;
     const hk = (skill, key, hooks) => { const b = G.BUFF_BY_ID[`sk_${skill}_${key}`]; if (b) b.hooks = Object.assign({}, b.hooks || {}, hooks); };
-    // 影打ち: the first shot (or blow) that lands while it lasts, +100% (every pellet of that one shot: the same moment)
+    // 影打ち: the first shot (or blow) that lands on each foe while it lasts, +100% (every pellet of that one shot: the same moment)
     hk('ult_shadow', 'x_first', { preHit(c) {
       const f = B.first; if (!f || !on('ult_shadow') || c.proc || (c.src !== 'bullet' && c.src !== 'melee')) return;
-      const now = G.game.time; if (f.t === null) f.t = now; else if (f.t !== now) { B.first = null; return; }
+      const now = G.game.time, t0 = f.seen.get(c.e); if (t0 === undefined) f.seen.set(c.e, now); else if (t0 !== now) return;
       c.bonus += 1;
-      if (!f.fx) { f.fx = true; const p = c.e.centerPos(); G.fx.sparks(p, null, 16, 0x9a6cff, 8); G.fx.flash(p, 0x8a60ff, 40, 0.18, 8); G.fx.dmgNum(p.clone().add(V(0, 0.7, 0)), '影打ち', 'crit'); }
+      if (t0 === undefined) { const p = c.e.centerPos(); G.fx.sparks(p, null, 16, 0x9a6cff, 8); G.fx.flash(p, 0x8a60ff, 40, 0.18, 8); G.fx.dmgNum(p.clone().add(V(0, 0.7, 0)), '影打ち', 'crit'); }
     } });
     // 影縫い: a foe struck from behind is pinned to his shadow a moment (not a guardian; a foe once in PIN_GAP s)
     hk('ult_shadow', 'x_pin', { onHit(c) {
@@ -1631,7 +1631,7 @@
   // ---- 闇討ち ----
   B.shadow = function (sk, m, dur) {
     install();
-    B.first = m.x_first ? { t: null } : null;
+    B.first = m.x_first ? { seen: new WeakMap() } : null;
     B.decoy = null;
     if (m.x_after) {
       // 残像: a dark likeness of you left where you stood, drawing the foes' eyes (combat.js decoy) for as long as it lasts

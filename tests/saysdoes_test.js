@@ -294,7 +294,7 @@ const PORT = +process.env.COOP_PORT || 9867;
         W.meleeDrawT = G.game.time; W.quickUsed = false; if (id === 'k_parryhit') G.buffs.emit('onGuard', { cut: 1, amount: 1 });
         const go = () => { const h = es.map((e) => e.hp); P.stats.critChance = -9; G.input.mouse[0] = true; for (let i = 0; i < 90; i++) { W.updateMeleeMode(1 / 60); G.input.mouse[0] = false; } return es.map((e, i) => h[i] - e.hp); }; return [go(), go()]; } finally { G.input.mouse[0] = false; T.down(); } };
       try { const z = one(null), k = (id) => one(id).map((s, i) => s.map((v, j) => +(v / z[i][j]).toFixed(2))); return { base: z.flat().every((v) => v > 0), draw: k('k_quickdraw'), guard: k('k_parryhit') }; } finally { P.meleeMode = was; W.melee.equip(!!P.meleeMode); W.dirty = true; P.recalc(); }`);
-    check(O1.base && [O1.draw, O1.guard].every((q) => q[0][0] > 1.2 && q[0][0] === q[0][1] && q[1].every((v) => v === 1)) && O1.draw[0][0] > 1.7, `(O) a swing at two: both struck the harder, by the next neither [the first swing, the second] (${JSON.stringify(O1)})`);
+    check(O1.base && [O1.draw, O1.guard].every((q) => q[0][0] > 1.2 && q[0][0] === q[0][1]) && O1.draw[1].every((v) => v === 1) && O1.guard[1].every((v) => v > 1.2) && O1.draw[0][0] > 1.7, `(O) a swing at two: both struck the harder, by the next only 受け流し, for its 3 s [the first swing, the second] (${JSON.stringify(O1)})`);
 
     // ---- (P) 手応え and 冴え
     const P1 = await J(p, `const C = G.combat, W = G.weapons, P = G.player, t0 = G.game.time, was = [P.weapons, P.wIdx, P.meleeMode], h0 = C.heal, c0 = C.cdReduce, r = {}; let h = 0, c = 0; const got = (n) => { const a = [n, h, c]; h = c = 0; return a; };

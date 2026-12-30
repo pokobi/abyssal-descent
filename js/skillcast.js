@@ -71,6 +71,7 @@
   let S = null;        // { kind, sk, T, slot, t, lv, on, rel, rot, area, weapon, melee, free, frame, spot, pose }
   let hold0 = false;   // set off by the fire button: the button is not the gun's until it is let go
   SC.offN = 0;
+  SC.atTop = () => !!(S && S.on && S.kind === 'charge' && S.st && S.lv > S.st.length);   // (長い息: held at its last step)
   SC.active = () => !!(S && S.on);
   SC.now = () => S;
   SC.kind = (id) => (SC.T[id] ? SC.T[id].k : 'tap');
@@ -193,7 +194,7 @@
   // 早上がり: an ultimate ended by its key with `left` s of it still to go (弔いの鐘 says so itself, at its last toll: skillcast_d.js)
   SC.early = function (sk, left) {
     if (!(left > 0) || !boon('sc_early') || !(sk.cd > 0)) return;
-    const c = sk.cd; sk.cd = Math.max(0, c - 2 * left); G.ui.toastSmall(`🚪 早上がり：クールタイム-${Math.max(1, Math.round(c - sk.cd))}秒`);
+    const c = sk.cd; sk.cd = Math.max(0, c - 5 * left); G.ui.toastSmall(`🚪 早上がり：クールタイム-${Math.max(1, Math.round(c - sk.cd))}秒`);
   };
   // 抜き打ち: a skill that can be held, let go before its second step: the cooldown it has just started is a quarter shorter (one with
   // charges whose cooldown was running already: a quarter of one off it)

@@ -2,7 +2,7 @@
 // The eight boons for the skills held to gather (js/data_buffs.js sc_*, asked for in js/skillcast.js), alone, on a floor of the test's own:
 //   - offered only with a skill or an ultimate in the slots that they do something for; none of the eight with neither
 //   - 手早い仕込み: the steps 20% sooner, 40% with two of it; an ultimate's and 電磁砲's as well
-//   - 身構え: a fifth less taken while one is held or its place looked for, as much as ever before and after
+//   - 身構え: half less taken while one is held or its place looked for, as much as ever before and after
 //   - 長い息: it goes off by itself 3.5 s after its last step, not 1.5
 //   - 抜き打ち: let go before the second step the cooldown starts a quarter shorter; not at the second, not an ultimate's
 //   - 早上がり: every ultimate its key ends: 2 s off its cooldown for each second there was left; nothing without the boon
@@ -99,7 +99,7 @@ function setup(ALL) {
     for (const id of ['spear', 'firestorm']) {
       r = await J(`const f = (b) => { T.clean(b); T.slot('${id}'); const a = T.hurt(); T.key(T.kc, true); T.run(0.05); ${id === 'spear' ? '' : 'T.key(T.kc, false);'} T.run(0.4); const on = SC.active(), h = T.hurt(); SC.putAway(); T.key(T.kc, false); T.run(0.1); return { a, on, h, z: T.hurt() }; };
         return JSON.stringify([f({}), f({ sc_brace: 1 })]);`);
-      const [n, y] = r; ok(n.on && y.on && n.a > 0 && near(n.h / n.a, 1, 0.01) && near(y.h / n.h, 0.8, 0.01) && near(y.a / n.a, 1, 0.01) && near(y.z / n.z, 1, 0.01), `身構え, ${id === 'spear' ? 'held' : 'its place looked for'}: a fifth less taken, only then (${y.a.toFixed(2)} ${y.h.toFixed(2)} ${y.z.toFixed(2)})`);
+      const [n, y] = r; ok(n.on && y.on && n.a > 0 && near(n.h / n.a, 1, 0.01) && near(y.h / n.h, 0.5, 0.01) && near(y.a / n.a, 1, 0.01) && near(y.z / n.z, 1, 0.01), `身構え, ${id === 'spear' ? 'held' : 'its place looked for'}: half less taken, only then (${y.a.toFixed(2)} ${y.h.toFixed(2)} ${y.z.toFixed(2)})`);
     }
 
     // ---------------- 抜き打ち
@@ -115,7 +115,7 @@ function setup(ALL) {
         while (n++ < 12 && W.on(sk) && !gone) { const cd = sk.cd; left = rest(); T.key(T.kc, true); T.run(0.05); T.key(T.kc, false); gone = !W.on(sk); off = cd - sk.cd; if (!gone) T.run(1.1); }
         return JSON.stringify({ on, left, off, gone, n });`);
       const a = await f({ sc_early: 1 }), z = await f({});
-      ok(a.on && a.gone && a.left > 0.5 && near(a.off, 2 * a.left, 0.12) && z.gone && z.off < 0.12, `早上がり, ${id}: ended with ${a.left.toFixed(1)} s left, ${a.off.toFixed(1)} s off its cooldown (without the boon ${z.off.toFixed(2)})`);
+      ok(a.on && a.gone && a.left > 0.5 && near(a.off, 5 * a.left, 0.3) && z.gone && z.off < 0.12, `早上がり, ${id}: ended with ${a.left.toFixed(1)} s left, ${a.off.toFixed(1)} s off its cooldown (without the boon ${z.off.toFixed(2)})`);
     }
 
     // ---------------- すり足

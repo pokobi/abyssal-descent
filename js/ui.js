@@ -1402,8 +1402,8 @@
     if (S.motionBlur === undefined) S.motionBlur = true; // (a save from before the setting: on)
     if (S.bright === undefined) S.bright = 1;
     // number settings: [min, max, step, shown as (x100 = percent), unit]; each has a slider and a box to type the value in
-    const NUM = { sens: [0.1, 3, 0.01, 1, ''], adsSens: [0.2, 1.5, 0.01, 1, ''], fov: [80, 120, 1, 1, '°'], bright: [0.5, 2, 0.01, 100, '%'], volume: [0, 1, 0.01, 100, '%'], bgm: [0, 1, 0.01, 100, '%'], shake: [0, 1.5, 0.01, 100, '%'], bob: [0, 1.5, 0.01, 100, '%'] };
-    const shown = (id, v) => { const [, , st, k] = NUM[id]; return k === 100 ? String(Math.round(v * 100)) : st >= 1 ? String(Math.round(v)) : (+v).toFixed(2); };
+    const NUM = { sens: [0.1, 3, 0.001, 1, ''], adsSens: [0.2, 1.5, 0.001, 1, ''], fov: [80, 120, 1, 1, '°'], bright: [0.5, 2, 0.01, 100, '%'], volume: [0, 1, 0.01, 100, '%'], bgm: [0, 1, 0.01, 100, '%'], shake: [0, 1.5, 0.01, 100, '%'], bob: [0, 1.5, 0.01, 100, '%'] };
+    const shown = (id, v) => { const [, , st, k] = NUM[id]; return k === 100 ? String(Math.round(v * 100)) : st >= 1 ? String(Math.round(v)) : (+v).toFixed(st < 0.01 ? 3 : 2); };
     // (the rows' words without their old pictures: the screen's heading carries the one drawing)
     const rowR = (id, label) => { label = noPic(label); const [min, max, step, k, unit] = NUM[id]; return `<div class="set-row"><span>${label}</span><input type="range" id="s-${id}" min="${min}" max="${max}" step="${step}" value="${S[id]}"><span class="v" id="v-${id}"><input type="number" class="set-num" id="n-${id}" min="${min * k}" max="${max * k}" step="${step * k}" value="${shown(id, S[id])}"><span class="set-unit">${unit}</span></span></div>`; };
     const rowC = (id, label) => `<div class="set-row"><span>${noPic(label)}</span><input type="checkbox" id="s-${id}" ${S[id] ? 'checked' : ''}><span></span></div>`;
@@ -1439,7 +1439,7 @@
       const [min, max, step, k] = NUM[id], inp = s.querySelector('#s-' + id), num = s.querySelector('#n-' + id);
       // clamp to the range and snap to the step, then show it in both the slider and the box
       const set = (x) => {
-        x = +(Math.round(Math.min(max, Math.max(min, x)) / step) * step).toFixed(2);
+        x = +(Math.round(Math.min(max, Math.max(min, x)) / step) * step).toFixed(3);
         S[id] = x; inp.value = x; num.value = shown(id, x);
         if (id === 'volume') G.sfx.setVolume(x);
         if (id === 'bgm' && G.bgm) G.bgm.setVolume(x);

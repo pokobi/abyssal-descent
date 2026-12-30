@@ -14,8 +14,8 @@
 
   // ---------------- 全般 ----------------
   // the numbers: least, most, step, shown as (x100 = percent), unit
-  const NUM = { sens: [0.1, 3, 0.01, 1, ''], adsSens: [0.2, 1.5, 0.01, 1, ''], fov: [80, 120, 1, 1, '°'], bright: [0.5, 2, 0.01, 100, '%'], volume: [0, 1, 0.01, 100, '%'], bgm: [0, 1, 0.01, 100, '%'], shake: [0, 1.5, 0.01, 100, '%'], bob: [0, 1.5, 0.01, 100, '%'] };
-  const shown = (id, v) => { const [, , st, k] = NUM[id]; return k === 100 ? String(Math.round(v * 100)) : st >= 1 ? String(Math.round(v)) : (+v).toFixed(2); };
+  const NUM = { sens: [0.1, 3, 0.001, 1, ''], adsSens: [0.2, 1.5, 0.001, 1, ''], fov: [80, 120, 1, 1, '°'], bright: [0.5, 2, 0.01, 100, '%'], volume: [0, 1, 0.01, 100, '%'], bgm: [0, 1, 0.01, 100, '%'], shake: [0, 1.5, 0.01, 100, '%'], bob: [0, 1.5, 0.01, 100, '%'] };
+  const shown = (id, v) => { const [, , st, k] = NUM[id]; return k === 100 ? String(Math.round(v * 100)) : st >= 1 ? String(Math.round(v)) : (+v).toFixed(st < 0.01 ? 3 : 2); };
   const part = (id, v) => { const [a, b] = NUM[id]; return ((v - a) / (b - a) * 100).toFixed(2); };
   const num = (id, label) => { const [a, b, st, k, u] = NUM[id], v = SV()[id]; return `<div class="nz-r num"><span class="nz-w">${label}</span><span class="nz-v"><input type="number" class="set-num" id="n-${id}" min="${a * k}" max="${b * k}" step="${st * k}" value="${shown(id, v)}"><small>${u}</small></span><input type="range" id="s-${id}" min="${a}" max="${b}" step="${st}" value="${v}" style="--k:${part(id, v)}%"></div>`; };
   const flag = (id, label, sub) => `<label class="nz-r flag"><span class="nz-w">${label}${sub ? `<small>${sub}</small>` : ''}</span><input type="checkbox" id="s-${id}"${SV()[id] ? ' checked' : ''}><span class="nz-sw"><b>入</b><b>切</b></span></label>`;
@@ -33,7 +33,7 @@
   const offRows = () => { const S = SV(); for (const [id, off] of [['sprintTap', !!S.autoSprint], ['motionBlur', S.quality === 'low']]) { const i = scr.querySelector('#s-' + id); if (!i) continue; i.disabled = off; i.closest('.nz-r').classList.toggle('off', off); } };
   function setNum(id, x) {
     const [a, b, st] = NUM[id]; if (!isFinite(x)) { scr.querySelector('#n-' + id).value = shown(id, SV()[id]); return; }
-    x = +(Math.round(Math.min(b, Math.max(a, x)) / st) * st).toFixed(2); SV()[id] = x;
+    x = +(Math.round(Math.min(b, Math.max(a, x)) / st) * st).toFixed(3); SV()[id] = x;
     const r = scr.querySelector('#s-' + id); r.value = x; r.style.setProperty('--k', part(id, x) + '%'); scr.querySelector('#n-' + id).value = shown(id, x);
     if (id === 'volume') G.sfx.setVolume(x); if (id === 'bgm' && G.bgm) G.bgm.setVolume(x); if (id === 'bright' && G.game.applyBright) G.game.applyBright();
     G.save.write();

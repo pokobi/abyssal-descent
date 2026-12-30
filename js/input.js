@@ -160,10 +160,21 @@
   window.addEventListener('mousemove', (e) => {
     if (!I.locked) return;
     const dx = e.movementX || 0, dy = e.movementY || 0;
-    // Chromium occasionally emits a single huge spike on lock/unlock or when crossing monitors; drop it.
-    if (Math.abs(dx) > 350 || Math.abs(dy) > 350) return;
-    I.mx += dx; I.my += dy;
+    I.takeMove(dx, dy, performance.now());
   });
+  // Chromium now and then emits a single huge spike, at the lock or when crossing monitors. A hand's fast swing is as big, but it goes on: a
+  // big move counts when the one before it or after it goes its way at a like size (held back until that one comes); alone, it is dropped
+  const BIG = 350, NEAR = 120, SETTLE = 200;
+  let lastMv = null, heldMv = null, lockedAt = -1e9;
+  const goesOn = (a, b) => { if (!a || b.t - a.t > NEAR) return false; const p = Math.hypot(a.x, a.y), q = Math.hypot(b.x, b.y); return a.x * b.x + a.y * b.y > 0.5 * p * q && Math.min(p, q) >= 0.25 * Math.max(p, q); };
+  I.moveReset = (t) => { lastMv = heldMv = null; lockedAt = t; };
+  I.takeMove = function (x, y, t) {
+    const m = { x, y, t }, big = Math.abs(x) > BIG || Math.abs(y) > BIG, h = heldMv; heldMv = null;
+    if (big && t - lockedAt < SETTLE) { lastMv = null; return; }
+    if (h && goesOn(h, m)) { I.mx += h.x; I.my += h.y; }
+    if (big && !goesOn(lastMv, m)) heldMv = m; else { I.mx += x; I.my += y; }
+    lastMv = m;
+  };
   window.addEventListener('wheel', (e) => {
     // while the Tab status sheet is open the wheel scrolls it instead of switching weapons
     // (over the sheet itself the browser scrolls it: the sheet takes the mouse now, for its tooltips)
@@ -203,7 +214,7 @@
     if (unwanted && real) { lockT0 = 0; outT = performance.now(); document.exitPointerLock(); return; }
     outT = 0;
     const was = I.locked;
-    I.locked = real;
+    I.locked = real; if (real && !was) I.moveReset(performance.now());
     if (I.locked && lockT0) {
       const dt = performance.now() - lockT0; lockT0 = 0;
       const S = I.lockStats; S.last = Math.round(dt); S.max = Math.max(S.max, S.last); S.n++;

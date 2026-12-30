@@ -328,6 +328,7 @@
     if (gun) { v += P.stats.defIgnoreGun || 0; v += G.weapons.stats(w).defIgnore || 0; if (w.def.trait === 'borer') v += 0.25; }
     if (crit && P.has('o_vital')) v += 0.3;
     if (src === 'melee' && info.backstab && P.has('k_rearstrike')) v += 0.4;
+    if (src === 'melee' && P.has('k_steel')) v += 0.15;
     const sk = info.sk || ((src === 'skill' || src === 'explosion') && C.curSk);
     if (sk && G.abilities && G.abilities.skm) v += 0.4 * (G.abilities.skm(sk).x_dpierce || 0); // 貫く穂先 (投槍)
     return Math.max(0, v);
@@ -463,7 +464,7 @@
         G.fx.sparks(e.centerPos(), null, 26, 0xcfe8ff, 9);
         G.sfx.shieldBreak(e.pos);
         G.fx.dmgNum(pos, 'BREAK', 'shield');
-        G.buffs.emit('onShieldBreak', { e });
+        G.buffs.emit('onShieldBreak', { e, info });
         if (info.emp && !C.ccBoss(e)) C.stun(e, 2.5 * (info.stunK || 1));
         if (e.onShieldBreak) e.onShieldBreak();
       } else {
@@ -567,7 +568,7 @@
       if (info.head) base += 3;
       C.coins(Math.round(G.Run.income(base)), e.centerPos());
       if (run.multi >= 2) {
-        const bonus = Math.round(run.multi * 6 * (P.has('k_multi') ? 2 : 1));
+        const bonus = Math.round(run.multi * 6 * (P.has('k_multi') ? 4 : 1));
         G.ui.feed(`マルチキル ×${run.multi}  +${bonus}`, 'big');
         C.coins(Math.round(G.Run.income(bonus)), null);
       }

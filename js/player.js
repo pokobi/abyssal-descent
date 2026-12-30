@@ -1191,6 +1191,7 @@
       if (this.yaw > Math.PI * 8 || this.yaw < -Math.PI * 8) this.yaw = U.wrapAngle(this.yaw);
     }
     updateStatuses(dt) {
+      if (this.has('d_myth')) G.shedStatus();
       const sdt = dt / Math.max(0.3, 1 - (this.stats.statusRes || 0)); // armour: statuses wear off sooner
       const dr = Math.max(0.1, 1 - (this.stats.dotRes || 0));
       G.combat.wearStatus(this.st, dt, sdt, G.combat.cleanseK(), dr, tickYou); // (the rule of it, the mercenaries' too: combat.js)

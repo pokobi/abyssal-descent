@@ -1918,8 +1918,21 @@
   VX.flareKit = () => new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 8), ringMat());
   // the flare lying where it came to rest, burning for dur s and then going out; wind: the way its smoke is blown (rad); room: how high
   // the smoke can rise before a ceiling (m); ring: the ground the guns will cover round it (m), shown as long as it burns.
-  // creep (移動弾幕): { x, z: the way it goes, v: m/s, t0: s before it starts, max: m it goes at most } - the ring goes that way over the
-  // floor (the shells follow it: ultimates.js), the flare stays where it lies
+  // creep (移動弾幕): { v: m/s, t0: s before it starts, live: the spot itself, where the shells are called } - the ring goes after the foes over
+  // the floor (the shells follow it: ultimates.js), the flare stays where it lies
+  // VX.chase: the spot q of a ring r wide, on its way to the nearest foe within 12 m of the ring's edge - not into a wall, nor over a drop or
+  // onto a floor more than 2.5 m off y0, the height it began at
+  VX.chase = function (q, r, v, dt, y0) {
+    if (!(dt > 0) || !G.world) return;
+    let best = null, bd = 1e9;
+    for (const e of G.enemies.inRadius(q, r + 12)) { if (!e.alive || e.ally) continue; const d = Math.hypot(e.pos.x - q.x, e.pos.z - q.z); if (d < bd) { bd = d; best = e; } }
+    if (!best || bd < 0.3) return;
+    const to = V((best.pos.x - q.x) / bd, 0, (best.pos.z - q.z) / bd), step = Math.min(bd, v * dt);
+    if (G.world.raycast(V(q.x, q.y + 1, q.z), to, step + 1)) return;
+    const f = G.world.floorBelow(q.x + to.x * step, q.y + 2.5, q.z + to.z * step);
+    if (f < -50 || Math.abs(f - y0) > 2.5) return;
+    q.set(q.x + to.x * step, f, q.z + to.z * step);
+  };
   VX.flareSmoke = function (pos, dur, wind, room, ring, creep) {
     const g = put(VX.flareModel({ lit: true, glow: 0.24 }));
     g.position.set(pos.x, pos.y + 0.021, pos.z); g.rotation.set(0, Math.random() * 6.283, Math.PI / 2 - 0.08);
@@ -1928,7 +1941,7 @@
     const C = G.combat; if (C && C.projectiles) for (const p of C.projectiles) if (p.kind === 'flare' && p.owner !== 'player' && p.pos.distanceTo(pos) < 2.5) p.fuse = 0;
     let t = 0, fl = 0;
     const hp = V(), hd = V(), rg = ring > 0 ? areaRing(pos, ring, !!creep) : null;
-    let ry = 0;
+    let ry = 0; const at = creep ? creep.live || pos.clone() : null;
     live.push({
       update(dt) {
         t += dt;
@@ -1936,10 +1949,9 @@
         g.userData.burn(dt, k);
         if (rg) rg.material.opacity = 0.42 * Math.min(1, t / 0.35) * k * (0.78 + 0.22 * Math.sin(t * 2.6));
         if (rg && creep) {
-          const d = Math.min(creep.max, creep.v * Math.max(0, t - creep.t0)), x = creep.x * d, z = creep.z * d;
-          const f = G.world ? G.world.floorBelow(pos.x + x, pos.y + 2.5, pos.z + z) : pos.y;
-          if (f > -50 && Math.abs(f - pos.y) < 4) ry += (f - pos.y - ry) * Math.min(1, dt * 8);
-          rg.position.set(x, ry, z);
+          if (!creep.live && t > creep.t0) VX.chase(at, ring, creep.v, dt, pos.y);
+          ry += (at.y - pos.y - ry) * Math.min(1, dt * 8);
+          rg.position.set(at.x - pos.x, ry, at.z - pos.z);
         }
         g.updateMatrixWorld(); g.localToWorld(hp.copy(g.userData.head)); hd.set(0, 1, 0).transformDirection(g.matrixWorld);
         if (k > 0) VX.flareFire(hp, hd, dt, { k, smoke: (t < 0.6 ? 3 : 1.6) * k, wind: wv, room, s: 1, plume: true });

@@ -1205,8 +1205,8 @@
     P.cls = d.cls || (GM.run && GM.run.cls) || 'soldier';
     P.resetRun();
     P.buffs = new Map((d.buffs || []).filter(([id]) => G.BUFF_BY_ID[id]));
-    // boons taken out of the game (鋸刃 with bleeding, 回避; 再生 I-III, 漁り屋, 生命の泉 with the healing that came of itself): a run saved with them is paid back in coins
-    { const RET = { h_bleed: 150, s_dodge_1: 150, s_dodge_2: 250, s_dodge_3: 400, s_hpRegen_1: 150, s_hpRegen_2: 250, s_hpRegen_3: 400, o_scavenger: 150, d_spring: 250 }; const gone = (d.buffs || []).reduce((n, [id, c]) => n + (RET[id] ? RET[id] * (c || 1) : 0), 0); if (gone && GM.run) { GM.run.coins += gone; payNote(`🪙 失われた加護を ${gone} コインに換金`, 1500); } }
+    // boons taken out of the game (鋸刃 with bleeding, 回避; 再生 I-III, 漁り屋, 生命の泉 with the healing that came of itself; 磁力 I): a run saved with them is paid back in coins
+    { const RET = { h_bleed: 150, s_dodge_1: 150, s_dodge_2: 250, s_dodge_3: 400, s_hpRegen_1: 150, s_hpRegen_2: 250, s_hpRegen_3: 400, o_scavenger: 150, d_spring: 250, s_pickupRange_1: 150 }; const gone = (d.buffs || []).reduce((n, [id, c]) => n + (RET[id] ? RET[id] * (c || 1) : 0), 0); if (gone && GM.run) { GM.run.coins += gone; payNote(`🪙 失われた加護を ${gone} コインに換金`, 1500); } }
     P.buffState = d.buffState || {};
     // (the clock begins again with the page: the moment a boon with a wait last went off - 命綱, 緊急障壁 - is moved to the clock of now, as
     // long ago as it was when this was written; so is 踏みとどまり's. Written by this very clock - a soul lantern's restart - they stand as

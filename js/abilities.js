@@ -766,7 +766,7 @@
         // it stops; 縫い付け x_nail: a foe the stake itself strikes is thrown back along it - A.augD.nail)
         const o = P.handPos(); const a = aim(80, true); const tgt = a.e ? a.e.centerPos() : a.wh ? a.wh.point : a.o.clone().addScaledVector(a.d, 80);
         const d = tgt.sub(o).normalize(), dir = d.clone();
-        const down = p.down + 0.1 * (m.x_deep || 0), dt0 = p.t + 4 * (m.x_linger || 0), r = p.r, dmg = sc(p.dmg), wedge = m.x_wedge && A.full(id);
+        const down = p.down + 0.25 * (m.x_deep || 0), dt0 = p.t + 4 * (m.x_linger || 0), r = p.r, dmg = sc(p.dmg), wedge = m.x_wedge && A.full(id);
         const struck = (e) => { if (m.x_nail && A.augD && e.alive) A.augD.nail(e, dir); };
         const blow = (pt, skip) => {
           { const f = G.world.floorBelow(pt.x, pt.y + 0.2, pt.z); G.vfx.nova(f > pt.y - 3 ? V(pt.x, f, pt.z) : pt.clone(), r, 0.22, { style: 'shock', dome: false }); }   // (over the floor under it, not in the air at the height it struck)
@@ -799,7 +799,7 @@
         // 腐食の雨: acid rain over the spot you aim at for dur s: 防御ダウン while inside and a little damage every second
         // (the pool's look: the acid zone, vfx.js; the rain: combat.js updateZones)
         const a = place && place.at ? { floorPt: place.at.clone() } : aim(45); const r = p.r + 2 * (m.x_wide || 0);
-        C.zone(a.floorPt, r, p.dur, 'acid', sc(p.dps), { rain: true, down: p.down + 0.1 * (m.x_thick || 0), interval: 0.5 });
+        C.zone(a.floorPt, r, p.dur, 'acid', sc(p.dps), { rain: true, down: p.down + 0.25 * (m.x_thick || 0), interval: 0.5 });
         G.sfx.whoosh(0.8, 0.45); G.sfx.spit(a.floorPt);
         break;
       }

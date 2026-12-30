@@ -835,7 +835,7 @@
     const { o, vel } = G.GrenHold.launch(under);
     const p = A.scaleP(sk), pw = A.ultPower(sk), from = P.pos.clone();
     let done = false;
-    const settle = (pj) => { if (done) return; done = true; landed(pj.pos.clone(), p, pw, sk.def.p.r, from); };
+    const settle = (pj) => { if (done) return; done = true; landed(pj.pos.clone(), p, pw, sk.def.p.r); };
     const pj = C.spawnProjectile({ kind: 'flare', pos: o, vel, grav: 18, bounce: true, fuse: 6, life: 8, explode: 0.01, dmg: 0, radius: 0.06, owner: 'player', info: { src: 'skill', ult: true }, onDetonate: settle, onEnd: settle });
     // (come to rest: down where it lies)
     A.flow(() => { if (done || C.projectiles.indexOf(pj) < 0) return false; if (pj.rest) pj.fuse = 0; return true; });
@@ -890,11 +890,11 @@
     return c.clone();
   }
   // its upgrades (skillaug.js UQ2): 即応射撃 (the shells from 1 s after it lands, not 2), 大型榴弾 (a shell's blast half as wide again),
-  // 制圧 (a foe in a blast slowed PIN.k for PIN.t s), 焼夷砲弾 (a fire of FIRE.t s left where each lands), 移動弾幕 (the ring goes on the
-  // way it was thrown, CREEP.v m a second from when the shells start, its ring with it - not into a wall or over a drop), 止めの一発 (after
+  // 制圧 (a foe in a blast slowed PIN.k for PIN.t s), 焼夷砲弾 (a fire of FIRE.t s left where each lands), 移動弾幕 (the ring goes
+  // after the nearest foe, CREEP.v m a second from when the shells start - not into a wall or over a drop: vfx.js VX.chase), 止めの一発 (after
   // the last one a shell over the whole ring, FINAL.k shells' damage), 無線手 (each foe they kill: the cooldown -2 s, the kill hook below)
-  const PIN = { k: 0.6, t: 2 }, FIRE = { t: 3, dps: 25 }, CREEP = { v: 1 }, FINAL = { k: 3, lead: 1.2 };
-  function landed(pos, p, pw, r0, from) {
+  const PIN = { k: 0.6, t: 2 }, FIRE = { t: 3, dps: 25 }, CREEP = { v: 3 }, FINAL = { k: 3, lead: 1.2 };
+  function landed(pos, p, pw, r0) {
     env();
     const m = A.skm('ult_barrage');
     // (its floor within the round's size of it: it may lie in a crack on the edge of a stone, combat.js crackLand)
@@ -903,28 +903,17 @@
     if (fl < -50 || c.y < G.world.killY + 1) { G.ui.toastSmall('🎆 発煙筒は奈落へ落ちた'); return; }
     c.y = fl;
     const start = m.x_quick ? 1 : 2, fin = m.x_final ? start + p.dur + 0.6 : 0;
-    // 移動弾幕: the way from where it was thrown to where it lies, and how far the ring may go that way
-    let creep = null;
-    if (m.x_creep) {
-      const d = from ? V(c.x - from.x, 0, c.z - from.z) : V(); if (d.lengthSq() < 0.25) { const f = P.forward(); d.set(f.x, 0, f.z); } d.normalize();
-      const want = CREEP.v * Math.max(p.dur, fin ? fin - start : 0), wh = G.world.raycast(V(c.x, c.y + 1, c.z), d, want + 1.5), lim = wh ? Math.max(0, wh.t - 1.5) : want;
-      let max = 0;
-      for (let s = 0.5; s <= lim + 1e-6; s += 0.5) { const f2 = G.world.floorBelow(c.x + d.x * s, c.y + 2.5, c.z + d.z * s); if (f2 < -50 || Math.abs(f2 - c.y) > 2.5) break; max = s; }
-      creep = { x: +d.x.toFixed(4), z: +d.z.toFixed(4), v: CREEP.v, t0: start, max };
-    }
-    // the middle of the ring t s after it lands
-    const mid = (t) => {
-      if (!creep) return c;
-      const d = Math.min(creep.max, creep.v * Math.max(0, t - start)), q = V(c.x + creep.x * d, c.y, c.z + creep.z * d), f2 = G.world.floorBelow(q.x, c.y + 2.5, q.z);
-      if (f2 > -50 && Math.abs(f2 - c.y) < 4) q.y = f2;
-      return q;
-    };
+    // 移動弾幕: where the middle of the ring is now (live: the picture of it here follows this very spot, one on another screen goes by the same rule)
+    let creep = null; const now = c.clone();
+    if (m.x_creep) { creep = { v: CREEP.v, t0: start }; Object.defineProperty(creep, 'live', { value: now, enumerable: false }); }
+    const mid = () => (creep ? now.clone() : c);
     const ceil = ceilAbove(c, 40), room = ceil === null ? 40 : ceil - c.y, burn = fin ? fin + 0.4 : start + p.dur + 0.6;
     G.vfx.flareSmoke(c, burn, Math.random() * Math.PI * 2, room, p.r, creep);
     if (G.sfx.flareHiss) G.sfx.flareHiss(c.clone(), burn);
     const er = 1 + (P.stats.explosionRadius || 0), br = p.br * (1 + 0.5 * m.x_frag), brV = br * er, dens = Math.pow(p.r / (r0 || p.r), 2), n = Math.max(3, Math.round(p.dur * 2 * dens)), dmg = p.dmg * pw;
     const slowT = m.x_pin ? PIN.t : AIM.slow, slowK = m.x_pin ? PIN.k : 0.4;
-    const area = G.game.area, vel = watchFoes(c, p.r + (creep ? creep.max : 0), G.game.time + burn, area);
+    const area = G.game.area, vel = watchFoes(c, p.r + (creep ? CREEP.v * burn : 0), G.game.time + burn, area);
+    if (creep) { let t = 0; A.flow((dt) => { if (G.game.area !== area || t > burn) return false; t += dt; if (t > start) G.vfx.chase(now, p.r, CREEP.v, dt, c.y); return true; }); }
     // a blast: its damage, its earth thrown up, the foes in it slowed, its fire left
     // (none in the next area: what is still in the air stays behind with this one)
     const w0 = G.world, task = (fn, sec) => A.task(() => { if (G.world === w0) fn(); }, sec);
@@ -941,7 +930,7 @@
       // fired far off (under a roof the dust it shakes down), then coming in for 1 s, then the blast
       task(() => { if (G.sfx.artyBoom) G.sfx.artyBoom(c.clone()); if (ceil !== null) G.vfx.ceilSand(V(c.x + U.rand(-3, 3), ceil, c.z + U.rand(-3, 3)), 2.5, 1.2); }, Math.max(0.05, ti - 1.8));
       task(() => {
-        const pt = shellPoint(mid(ti), p.r, vel), cy = ceilAbove(pt, 60);
+        const pt = shellPoint(mid(), p.r, vel), cy = ceilAbove(pt, 60);
         G.vfx.shellIn(pt, brV, 1.0, cy);
         if (G.sfx.shellWhistle) G.sfx.shellWhistle(pt.clone(), 1.0);
         if (cy !== null && cy > pt.y + 1) A.task(() => G.sfx.breakObj && G.sfx.breakObj(V(pt.x, cy, pt.z), 'stone'), 0.72);
@@ -952,7 +941,7 @@
     if (fin) {
       task(() => { if (G.sfx.artyBoom) G.sfx.artyBoom(c.clone()); }, Math.max(0.05, fin - FINAL.lead - 0.8));
       task(() => {
-        const pt = mid(fin).clone(), cy = ceilAbove(pt, 60);
+        const pt = mid().clone(), cy = ceilAbove(pt, 60);
         G.vfx.shellIn(pt, p.r * er, FINAL.lead, cy);
         if (G.sfx.shellWhistle) G.sfx.shellWhistle(pt.clone(), FINAL.lead);
         task(() => {

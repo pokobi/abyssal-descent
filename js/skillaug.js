@@ -53,9 +53,9 @@
     oh_burn: '命中した敵を炎上させる。', oh_frost: '命中した敵に氷を付ける。', oh_poison: '命中した敵に毒を付与する。',
     oh_shock: '命中時35%で近くの敵2体へ雷撃が連鎖する（与ダメージの30%）。', oh_stun: '命中した敵を0.8秒スタン。同じ敵には2秒に1回・ボスには無効。',
     oh_mark: '命中した敵に被ダメージ+60%の刻印（3秒）。',
-    oh_blast: '命中時30%で小爆発（与ダメージの40%）が起きる。', oh_exec: 'HP12%以下になった敵を即死させる。ボスと強敵には無効。',
-    oc_heal: '使用時、HP3.5＋最大HPの1.2%を回復。', oc_shield: '使用時、6秒間持続するシールド+25。', oc_dmg: '使用後4秒間、与ダメージ+15%。',
-    oc_haste: '使用後3秒間、移動速度+25%。', oc_ammo: '使用時、構えている武器のマガジンが全回復する。', oc_echo: '使用時20%でクールタイムが発生しない。',
+    oh_blast: '命中時60%で小爆発（与ダメージの60%）が起きる。', oh_exec: 'HP12%以下になった敵を即死させる。ボスと強敵には無効。',
+    oc_heal: '使用時、HP3.5＋最大HPの1.2%を回復。', oc_shield: '使用時、6秒間持続するシールド+25。', oc_dmg: '使用後6秒間、与ダメージ+25%。',
+    oc_haste: '使用後5秒間、移動速度+30%。', oc_ammo: '使用時、構えている武器のマガジンが全回復する。', oc_echo: '使用時20%でクールタイムが発生しない。',
     oc_nova: '使用時、自分の周囲5mに衝撃波（80ダメージ）を放つ。',
   };
   C = G.combat;
@@ -70,7 +70,7 @@
     if (m.oh_mark && e.alive) { if (!(e.st.mark > 0)) { e.st.markMul = 1.6; e.st.markKillReset = false; } C.status(e, 'mark', 3); } // (a mark of its own: not 死刑宣告's kill reset)
     if (m.oh_stun && e.alive && !C.ccBoss(e) && G.game.time - (e._skStunT || -9) > 2) { e._skStunT = G.game.time; C.stun(e, 0.8 * m.oh_stun); }
     if (m.oh_shock && e.alive && Math.random() < 0.35 * m.oh_shock) C.chain(e, 2, dealt * 0.3, 8, base);
-    if (m.oh_blast && G.game.time - (e._skBlastT || -9) > 0.6 && Math.random() < 0.3 * m.oh_blast) { e._skBlastT = G.game.time; C.explode(e.centerPos(), 3, dealt * 0.4, Object.assign({ small: true, color: 0xffa050 }, base)); }
+    if (m.oh_blast && G.game.time - (e._skBlastT || -9) > 0.6 && Math.random() < 0.6 * m.oh_blast) { e._skBlastT = G.game.time; C.explode(e.centerPos(), 3, dealt * 0.6, Object.assign({ small: true, color: 0xffa050 }, base)); }
     if (m.oh_exec && e.alive && !e.boss && e.hp < e.maxHp * 0.12 * m.oh_exec) { G.fx.dmgNum(e.centerPos(), '処刑', 'crit'); C.damageEnemy(e, e.hp + e.shield + 1, Object.assign({ fixed: true, forceExecute: true }, base)); }
     // the enemy's defence (combat.js C.defDown): 足元崩し (衝撃波) / 砕ける大地 (針の山), 削り刃 (回転刃: a little each hit)
     if (m.x_crumble && e.alive) C.defDown(e, 'aug_' + id, 0.2 * m.x_crumble, 6);
@@ -84,8 +84,8 @@
     const self = () => {
       if (m.oc_heal) C.heal((3.5 + st.maxHp * 0.012) * m.oc_heal);
       if (m.oc_shield) C.timedShield(25 * m.oc_shield, 6, 150);
-      if (m.oc_dmg) C.temp('skd_' + id, 4, { dmg: 0.15 * m.oc_dmg }, '⚔️');
-      if (m.oc_haste) C.temp('skh_' + id, 3, { moveSpeed: 0.25 * m.oc_haste }, '👟');
+      if (m.oc_dmg) C.temp('skd_' + id, 6, { dmg: 0.25 * m.oc_dmg }, '⚔️');
+      if (m.oc_haste) C.temp('skh_' + id, 5, { moveSpeed: 0.3 * m.oc_haste }, '👟');
     };
     if (!(id === 'rewind' && G.Rewind && G.Rewind.later(self))) self();
     if (m.oc_ammo) { const w = P.weapons[P.wIdx]; if (w && w.mag !== undefined) { w.mag = G.weapons.stats(w).mag; G.sfx.mech('magIn'); } }
@@ -108,9 +108,9 @@
     chrono: [['x_deep', '深い停滞', '🕸️', 'rare', { x_deep: 1 }, '減速量+20%。'], ['x_self', '時の加護', '🏃', 'rare', { x_self: 1 }, '効果中、自分の移動速度+20%・連射速度+20%。'], ['x_vuln', '時の刃', '🗡️', 'epic', { x_vuln: 1 }, '効果中、与ダメージ+25%。'], ['oc_heal', '時の癒し', '💚', 'uncommon', { oc_heal: 1 }]],
     shockwave: [['oh_stun', '衝撃の痺れ', '💫', 'rare', { oh_stun: 1 }], ['x_double', '二重衝撃', '🌊', 'legendary', { x_double: 1 }, '0.4秒後にもう一度衝撃波を放つ。'], ['oh_mark', '鎧砕き', '🎯', 'epic', { oh_mark: 1 }], ['x_full', '全周衝撃', '⭕', 'rare', { x_full: 1 }, '衝撃波を全方位に放つ。'], ['oc_shield', '反動の盾', '🛡️', 'uncommon', { oc_shield: 1 }], ['x_crumble', '足元崩し', '🪨', 'epic', { x_crumble: 1 }, '当たった敵に防御ダウン20%（6秒）。'], ['x_vacuum', '真空', '🧲', 'epic', { x_vacuum: 1 }, '最大までためて放つと、0.5秒後に当たった敵を手前へ引き戻して50%のダメージ。']],
     emp: [['x_stunall', '高電圧', '💫', 'epic', { x_stunall: 1 }, 'シールドのない敵も1.2秒スタン。ボスには無効。'], ['x_absorb', '吸電', '🔋', 'rare', { x_absorb: 1 }, '命中した敵1体につき、8秒間持続するシールド+6（最大60）。'], ['oh_shock', '放電', '⚡', 'rare', { oh_shock: 1 }], ['oh_mark', '回路焼損', '🎯', 'epic', { oh_mark: 1 }], ['x_fuse', '焼き切り', '🔌', 'epic', { x_fuse: 1 }, '最大までためて放つと、壊したシールドの30%がHPへのダメージになる。']],
-    chain: [['x_jumps', '分岐雷', '⚡', 'rare', { x_jumps: 1 }, '連鎖数+3。'], ['oh_stun', '電撃麻痺', '💫', 'rare', { oh_stun: 1 }], ['oh_mark', '雷の刻印', '🎯', 'epic', { oh_mark: 1 }], ['oh_blast', '雷爆', '💥', 'epic', { oh_blast: 1 }], ['oc_echo', '連撃の雷', '🔁', 'epic', { oc_echo: 1 }], ['x_back', '折り返し', '🪃', 'epic', { x_back: 1 }, '最大までためて放つと、雷が来た道を戻ってもう一度50%のダメージを与える。']],
-    chain2: [['x_jumps', '万雷', '⚡', 'rare', { x_jumps: 1 }, '連鎖数+3。'], ['oh_stun', '神罰の痺れ', '💫', 'rare', { oh_stun: 1 }], ['oh_blast', '雷爆', '💥', 'epic', { oh_blast: 1 }], ['oc_dmg', '雷神の昂り', '⚔️', 'uncommon', { oc_dmg: 1 }], ['x_rod', '避雷針', '📌', 'legendary', { x_rod: 1 }, '最大までためて放つと、最初に当てた敵に6秒間雷が落ち続ける。毎秒20%のダメージ。']],
-    firestorm: [['x_pull', '炎の竜巻', '🌪️', 'epic', { x_pull: 1 }, '効果時間の最初の60%の間、炎の渦が敵を中心へ吸い寄せる。ボスと強敵には無効。'], ['x_twin', '双炎', '🔥', 'epic', { x_twin: 1 }, '自分の足元にも小さな炎の渦を生む（ダメージ60%・半径60%）。'], ['oh_blast', '延焼爆発', '💥', 'epic', { oh_blast: 1 }]],
+    chain: [['x_jumps', '分岐雷', '⚡', 'rare', { x_jumps: 1 }, '連鎖数+3。'], ['oh_stun', '電撃麻痺', '💫', 'rare', { oh_stun: 1 }], ['oh_mark', '雷の刻印', '🎯', 'epic', { oh_mark: 1 }], ['oh_blast', '雷爆', '💥', 'rare', { oh_blast: 1 }], ['oc_echo', '連撃の雷', '🔁', 'epic', { oc_echo: 1 }], ['x_back', '折り返し', '🪃', 'epic', { x_back: 1 }, '最大までためて放つと、雷が来た道を戻ってもう一度50%のダメージを与える。']],
+    chain2: [['x_jumps', '万雷', '⚡', 'rare', { x_jumps: 1 }, '連鎖数+3。'], ['oh_stun', '神罰の痺れ', '💫', 'rare', { oh_stun: 1 }], ['oh_blast', '雷爆', '💥', 'rare', { oh_blast: 1 }], ['oc_dmg', '雷神の昂り', '⚔️', 'uncommon', { oc_dmg: 1 }], ['x_rod', '避雷針', '📌', 'legendary', { x_rod: 1 }, '最大までためて放つと、最初に当てた敵に6秒間雷が落ち続ける。毎秒20%のダメージ。']],
+    firestorm: [['x_pull', '炎の竜巻', '🌪️', 'epic', { x_pull: 1 }, '効果時間の最初の60%の間、炎の渦が敵を中心へ吸い寄せる。ボスと強敵には無効。'], ['x_twin', '双炎', '🔥', 'epic', { x_twin: 1 }, '自分の足元にも小さな炎の渦を生む（ダメージ60%・半径60%）。'], ['oh_blast', '延焼爆発', '💥', 'rare', { oh_blast: 1 }]],
     frostnova: [['x_shatter', '砕氷', '💠', 'legendary', { x_shatter: 1 }, '1.2秒後、氷が付いた敵と凍った敵が砕けて同じダメージをもう一度受ける。'], ['x_armor', '氷鎧', '🛡️', 'uncommon', { x_armor: 1 }, '使用後5秒間、被ダメージ-20%。'], ['oh_mark', '凍傷', '🎯', 'epic', { oh_mark: 1 }], ['x_zone', '永久凍土', '❄️', 'rare', { x_zone: 1 }, '残る冷気の場の半径+43%。持続時間が3秒から8秒になる。'], ['x_hoar', '霜柱', '🧊', 'epic', { x_hoar: 1 }, '最大までためて放つと、凍った敵を倒した時に周囲3mの敵も凍る。']],
     gravity: [['x_crush', '超圧壊', '🕳️', 'epic', { x_crush: 1 }, '最後の圧壊のダメージ+60%・範囲+40%。'], ['x_tear', '引き裂く重力', '🌀', 'rare', { x_tear: 1 }, '吸い込んでいる間も毎秒34ダメージ。'], ['oh_stun', '余震', '💫', 'rare', { oh_stun: 1 }], ['oh_mark', '歪む装甲', '🎯', 'epic', { oh_mark: 1 }]],
     healaura: [['x_potent', '癒しの奔流', '💚', 'rare', { x_potent: 1 }, '回復量+60%。'], ['x_armor', '守護の泉', '🛡️', 'rare', { x_armor: 1 }, '被ダメージ軽減+12%。'], ['x_follow', '巡る泉', '🚶', 'legendary', { x_follow: 1 }, '泉が自分についてくる。'], ['x_purge', '浄化', '✨', 'uncommon', { x_purge: 1 }, '使用時、自分の状態異常を全て解除。'], ['oc_shield', '泉の守り', '🛡️', 'uncommon', { oc_shield: 1 }]],
@@ -153,10 +153,10 @@
     thornarmor: [['x_harden', '堅殻', '🛡️', 'rare', { x_harden: 1 }, '被ダメージ軽減+12%。'], ['x_reflect', '鋭棘', '🌵', 'epic', { x_reflect: 1 }, '反射ダメージ+100%。'], ['x_heal', '樹液', '💚', 'uncommon', { x_heal: 1 }, '効果中、毎秒HP0.9回復。'], ['oc_shield', '樹皮', '🛡️', 'uncommon', { oc_shield: 1 }]],
     groundpound: [['x_pile', '大地の共鳴', '🔨', 'rare', { x_pile: 1 }, 'パイルドライバーのクールタイム短縮+3秒。'], ['x_full', '全周', '⭕', 'rare', { x_full: 1 }, '亀裂を全方位に走らせる。'], ['x_stun', '地割れ', '💫', 'uncommon', { x_stun: 1 }, 'スタン時間+1.2秒。'], ['oh_burn', '溶岩割り', '🔥', 'uncommon', { oh_burn: 1 }], ['x_heave', 'せり上がり', '⛰️', 'rare', { x_heave: 1 }, '最大までためて放つと、当たった敵を打ち上げて落ちた時に50%のダメージ。飛行中の敵・ボス・強敵には無効。']],
     anchorstorm: [['x_more', '鎖の嵐', '⛓️', 'rare', { x_more: 1 }, '鎖の本数+4。'], ['x_slam', '引き寄せ爆', '💥', 'epic', { x_slam: 1 }, '引き寄せた後、自分の周囲で爆発（半径4m・85ダメージ）。'], ['oh_mark', '縛鎖の刻印', '🎯', 'epic', { oh_mark: 1 }], ['x_tie', '数珠つなぎ', '📿', 'epic', { x_tie: 1 }, '最大までためて放つと、引き寄せた敵を5秒間つなぐ。1体へのダメージの25%がほかの全員にも入る。']],
-    sk_pile: [['x_deep', '深く穿つ', '🔩', 'epic', { x_deep: 1 }, '防御ダウン+10%。'], ['x_linger', '残る杭', '⏳', 'epic', { x_linger: 1 }, '防御ダウンの時間+4秒。']],
+    sk_pile: [['x_deep', '深く穿つ', '🔩', 'epic', { x_deep: 1 }, '防御ダウン+25%。'], ['x_linger', '残る杭', '⏳', 'epic', { x_linger: 1 }, '防御ダウンの時間+4秒。']],
     sk_wire: [['charges', '予備の鋼線', '🧵', 'epic', { charges: 1 }, 'チャージ数+1。'], ['oh_poison', '毒塗りの鋼線', '☠️', 'uncommon', { oh_poison: 1 }], ['oh_mark', '食い込む鋼線', '🎯', 'epic', { oh_mark: 1 }]],
     sk_mortar: [['charges', '予備の砲弾', '➕', 'epic', { charges: 1 }, 'チャージ数+1。'], ['oh_burn', '焼夷弾', '🔥', 'uncommon', { oh_burn: 1 }], ['oh_stun', '衝撃弾', '💫', 'rare', { oh_stun: 1 }]],
-    sk_acid: [['x_wide', '広がる雨', '⭕', 'uncommon', { x_wide: 1 }, '半径+2m。'], ['x_thick', '濃い酸', '🧪', 'epic', { x_thick: 1 }, '防御ダウン+10%。']],
+    sk_acid: [['x_wide', '広がる雨', '⭕', 'uncommon', { x_wide: 1 }, '半径+2m。'], ['x_thick', '濃い酸', '🧪', 'epic', { x_thick: 1 }, '防御ダウン+25%。']],
     sk_rushcut: [['x_far', '疾風', '💨', 'uncommon', { x_far: 1 }, '駆け抜ける距離+3m。'], ['x_wake', '鎌鼬', '🌪️', 'epic', { x_wake: 1 }, '0.6秒後、通った跡をもう一度斬る（ダメージ40%）。'], ['x_zan', '残心', '🧘', 'uncommon', { x_zan: 1 }, '駆け抜けた後1.5秒間、被ダメージ-24%。']],
     sk_shieldrush: [['x_far', '猛進', '🐗', 'uncommon', { x_far: 1 }, '突進する距離+3m。'], ['x_slam', '壁打ち', '🧱', 'epic', { x_slam: 1 }, 'ノックバックした敵が壁にぶつかると、もう一度ダメージを与えてスタン+1秒。'], ['x_guard', '鉄壁の構え', '🛡️', 'rare', { x_guard: 1 }, '正面からの被ダメージ軽減+12%。突進の後2秒間も続く。'], ['oc_shield', '鉄の覚悟', '🔰', 'uncommon', { oc_shield: 1 }], ['x_ram', '破城槌', '🔨', 'epic', { x_ram: 1 }, '最大までためると、突進中は全方向の被ダメージ-48%。ぶつかった敵のシールドも全て壊す。']],
     flight: [['x_dive', '急降下爆撃', '☄️', 'epic', { x_dive: 1 }, '着地時に衝撃波（半径6m・119ダメージ）。'], ['x_sky', '天空の射手', '🎯', 'rare', { x_sky: 1 }, '効果中、与ダメージ+25%。'], ['oc_shield', '風の守り', '🛡️', 'uncommon', { oc_shield: 1 }], ['oc_haste', '追い風', '👟', 'uncommon', { oc_haste: 1 }]],
@@ -188,7 +188,7 @@
   };
   // more uniques (2026-12): one line a skill, the same form with the most it stacks to as a 7th item (1 when left out)
   const UQ2 = {
-    ult_barrage: [['x_quick', '即応射撃', '⏱️', 'uncommon', { x_quick: 1 }, '着弾までの時間が2秒から1秒になる。'], ['x_frag', '大型榴弾', '💥', 'uncommon', { x_frag: 1 }, '砲弾1発の爆発の半径+50%。'], ['x_pin', '制圧', '🐌', 'uncommon', { x_pin: 1 }, '砲弾の鈍化が移動速度-60%・2秒になる。'], ['x_fire', '焼夷砲弾', '🔥', 'rare', { x_fire: 1 }, '砲弾の落下地点に3秒間燃える炎を残す。'], ['oh_mark', '弾着観測', '🎯', 'epic', { oh_mark: 1 }], ['x_creep', '移動弾幕', '➡️', 'epic', { x_creep: 1 }, '砲撃の範囲が投げた向きへ毎秒1mずつ進む。'], ['x_final', '止めの一発', '☄️', 'legendary', { x_final: 1 }, '砲撃の最後に範囲全体へ砲弾3発分の大きな1発が落ちる。'], ['x_radio', '無線手', '📻', 'epic', { x_radio: 1 }, '砲撃で倒した敵1体につき、クールタイム-2秒。']],
+    ult_barrage: [['x_quick', '即応射撃', '⏱️', 'uncommon', { x_quick: 1 }, '着弾までの時間が2秒から1秒になる。'], ['x_frag', '大型榴弾', '💥', 'uncommon', { x_frag: 1 }, '砲弾1発の爆発の半径+50%。'], ['x_pin', '制圧', '🐌', 'uncommon', { x_pin: 1 }, '砲弾の鈍化が移動速度-60%・2秒になる。'], ['x_fire', '焼夷砲弾', '🔥', 'rare', { x_fire: 1 }, '砲弾の落下地点に3秒間燃える炎を残す。'], ['oh_mark', '弾着観測', '🎯', 'epic', { oh_mark: 1 }], ['x_creep', '移動弾幕', '➡️', 'epic', { x_creep: 1 }, '砲撃の範囲が近くの敵を追って毎秒3mで動く。'], ['x_final', '止めの一発', '☄️', 'legendary', { x_final: 1 }, '砲撃の最後に範囲全体へ砲弾3発分の大きな1発が落ちる。'], ['x_radio', '無線手', '📻', 'epic', { x_radio: 1 }, '砲撃で倒した敵1体につき、クールタイム-2秒。']],
     ult_breach: [['x_run', '轢き潰し', '🦏', 'rare', { x_run: 1 }, '突進でぶつかった敵を1.5秒スタン。ボスには無効。'], ['oc_ammo', '駆け込み装填', '♻️', 'uncommon', { oc_ammo: 1 }], ['x_after', '余勢', '👟', 'uncommon', { x_after: 1 }, '叩きつけの後3秒間、移動速度+25%。'], ['x_trail', '火の跡', '🔥', 'rare', { x_trail: 1 }, '走った跡に3秒間燃える炎を残す。'], ['x_mom', '勢いのまま', '💪', 'rare', { x_mom: 1 }, '突進でぶつかった敵1体につき、叩きつけのダメージ+15%。'], ['x_launch', '突き上げ', '⤴️', 'epic', { x_launch: 1 }, '叩きつけが敵を打ち上げ、被ダメージ+60%の刻印（3秒）を付与。ボスと強敵には無効。'], ['x_twice', '二段叩き', '👊', 'legendary', { x_twice: 1 }, '叩きつけた後もう一度叩きつけ、同じダメージの衝撃波を範囲+50%で出す。'], ['x_more', '止まらない', '⏩', 'epic', { x_more: 1 }, '突進中に敵を倒すと、突進の時間+1秒。']],
     ult_mark: [['x_more', '追加の標的', '➕', 'rare', { x_more: 1 }, '指定できる数+4体。', 2], ['x_slow', '足封じ', '🐌', 'uncommon', { x_slow: 1 }, '指定した敵は1.5秒間、移動速度-50%。ボスには無効。'], ['x_ammo', '弾の回収', '♻️', 'uncommon', { x_ammo: 1 }, '指定した敵を倒すと、構えている武器のマガジンを10%補充。'], ['x_weak', '弱点露出', '🩸', 'rare', { x_weak: 1 }, '指定した敵への会心ダメージ+40%。'], ['x_hunt', '狩りの時間', '⏳', 'epic', { x_hunt: 1 }, '指定した敵を倒すたび、効果時間+1秒。'], ['x_pierce', '徹甲指定', '🔩', 'rare', { x_pierce: 1 }, '指定した敵への攻撃が正面装甲を無視する。'], ['x_first', '一射一殺', '🎯', 'legendary', { x_first: 1 }, '指定した敵への最初の1発のダメージ+150%（敵ごとに1回）。'], ['x_chain', '連鎖指定', '🔗', 'legendary', { x_chain: 1 }, '指定した敵を倒すと、20m以内の未指定の敵1体に残り時間ごと指定が移る。']],
     ult_bandolier: [['x_aim', '狙い撒き', '🎯', 'uncommon', { x_aim: 1 }, '扇が狭くなって遠くまで届く。'], ['x_refill', '補充', '📦', 'uncommon', { x_refill: 1 }, '使用時、投擲物を1個補充。'], ['x_glue', '粘着', '🧲', 'rare', { x_glue: 1 }, 'グレネードが敵や床に貼り付いて転がらない。'], ['x_chain', '誘爆', '💥', 'rare', { x_chain: 1 }, '爆発で倒した敵がもう一度小さく爆発する（半径3m・グレネードの半分のダメージ）。'], ['x_twice', '二投目', '🔁', 'legendary', { x_twice: 1 }, '1.5秒後に同じ数をもう一度投げる。']],

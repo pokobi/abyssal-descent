@@ -143,12 +143,11 @@ function barrage() {
   v = volley('x_fire', dummy); R.fire = { fires: v.fires };
   // 弾着観測
   v = volley('oh_mark', dummy); R.mark = { mark: v.foes[0].st.mark > 0 || v.foes[0].st.markMul === 1.6 };
-  // 移動弾幕: the ring's way and reach handed to the picture; the late shells further on than the early ones (no foe there: a foe in the
-  // ring draws the shells to him wherever the ring is)
+  // 移動弾幕: the ring goes after a foe who stands 8 m off: the late shells nearer to him than the early ones
   // (the ring made 1 m wide for this one volley: where in a ring of 8 m a shell lands is chance, and the few early and the few late ones
   // told the way the ring goes only four runs in five)
-  { const bd = A.makeSlot('ult_barrage').def, r8 = bd.p.r; bd.p.r = 1; v = volley('x_creep', null, 10); bd.p.r = r8; }
-  { const cr = v.sm.creep, pr = (b) => cr ? b.x * cr.x + b.z * cr.z : 0, early = v.bl.filter((b) => b.t < 3.5), late = v.bl.filter((b) => b.t > 6.5);
+  { const bd = A.makeSlot('ult_barrage').def, r8 = bd.p.r; bd.p.r = 1; v = volley('x_creep', (c) => { const g = G.world.floorBelow; for (let a = 0; a < 16; a++) { const x = c.x + Math.cos(a * 0.3927) * 8, z = c.z + Math.sin(a * 0.3927) * 8, f = g.call(G.world, x, c.y + 2, z); if (Math.abs(f - c.y) < 1) return [u.foe('skeleton_normal', 0, 0, { x, y: c.y, z, yaw: 0 })]; } return dummy(c); }, 10); bd.p.r = r8; }
+  { const cr = v.sm.creep, far = v.foes[0].pos, pr = (b) => -Math.hypot(v.sm.p.x + b.x - far.x, v.sm.p.z + b.z - far.z), early = v.bl.filter((b) => b.t < 3.5), late = v.bl.filter((b) => b.t > 6.5);
     const avg = (a) => a.length ? a.reduce((s, b) => s + pr(b), 0) / a.length : null;
     R.creep = { creep: cr, early: avg(early) === null ? null : +avg(early).toFixed(2), late: avg(late) === null ? null : +avg(late).toFixed(2), n: v.bl.length }; }
   // 止めの一発
@@ -329,7 +328,7 @@ function mark() {
     ok(near(B.pin.k, 0.4, 0.02) && B.pin.t > 1.5 && B.pin.t <= 2.01, `制圧: -60% for 2 s (x${B.pin.k}, ${B.pin.t} s)`);
     ok(B.fire.fires >= 3, `焼夷砲弾: fires left where they land (${B.fire.fires} at once)`);
     ok(B.mark.mark, '弾着観測: a foe hit is marked');
-    ok(B.creep.creep && B.creep.creep.max > 3 && B.creep.late - B.creep.early > 2, `移動弾幕: the ring goes on (${JSON.stringify(B.creep)})`);
+    ok(B.creep.creep && B.creep.creep.v === 3 && B.creep.late - B.creep.early > 2, `移動弾幕: the ring goes on (${JSON.stringify(B.creep)})`);
     ok(B.final.big === 1 && near(B.final.dmg, B.final.shell * 3, 2) && B.final.r >= 7.9 && B.final.t > B.final.last, `止めの一発: one shell over the whole ring after the last (${JSON.stringify(B.final)})`);
     ok(B.radio.dead >= 2 && B.radio.red.length === B.radio.dead && B.radio.red.every((s) => s === 2), `無線手: -2 s for each of ${B.radio.dead} killed (${B.radio.red.join(',')})`);
     ok(B.radioBase.dead >= 1 && B.radioBase.red.length === 0, `bare: kills take nothing off (${B.radioBase.dead} killed)`);

@@ -93,3 +93,9 @@
 .nu .nu-cards.many ~ .np-roll { top: calc(806*var(--u)); } .nu.np-rolls .nu-cards.many ~ .nu-held { top: calc(876*var(--u)); }
 /* (many boons held: two rows, three at the most, over the line at the foot) */
 .nu.np-rolls .nu-held:is(.n2, .n3) { width: calc(1540*var(--u)); } .nu.np-rolls .nu-held.n2 > .nu-cells { gap: calc(6*var(--u)); } .nu.np-rolls .nu-held.n2 .nu-cell { width: calc(36*var(--u)); height: calc(36*var(--u)); } .nu.np-rolls .nu-held.n3 .nu-cell { width: calc(28*var(--u)); height: calc(28*var(--u)); }
+/* what a made piece's set comes to: the effect that comes on is lit in its own line, so only what goes off has a line more */
+.nu .nu-card .np-set { display: block; margin-top: calc(8*var(--u)); padding-top: calc(6*var(--u)); border-top: 1px solid var(--rule); }
+.nu .nu-card .np-set > small { display: block; font: 500 var(--f16)/calc(24*var(--u)) var(--nu); color: var(--ash); }
+.nu .np-set .nu-set-w, .nu .np-set .nu-set-v:not(.no), .nu .nu-card:not(.on) .nu-set-v > span { display: none; }
+.nu .np-set .nu-set-v.no { margin: calc(3*var(--u)) 0; padding: 0 calc(8*var(--u)); font: 700 var(--f16)/calc(24*var(--u)) var(--nu); }
+.nu .np-set .nu-pip { width: calc(17*var(--u)); }

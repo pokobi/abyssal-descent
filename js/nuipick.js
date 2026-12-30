@@ -118,9 +118,11 @@
   // (options: { icon, label, sub, rar, rarName, d, inst (a piece of armour as made), dur, onPick }; o: { title, sub, side, mats: [a, b] })
   const kv = (l, v, d) => N.kv(l, v, d === undefined ? '' : d), R0 = (v) => String(Math.round(v));
   const say = (t, cls) => `<span class="np-say${cls ? ' ' + cls : ''}">${t}</span>`;
+  // a piece of armour: what its material's set comes to with it on (a phone's narrow card: the effect that comes on, or the next)
+  const setLine = (it) => { const h = N.setOf(G.player.equip, it, G.SP ? 'less' : ''); return h && `<span class="np-set"><small>セット効果</small>${h}</span>`; };
   function facts(o) {
     const d = o.d, W = G.weapons, P = G.player; if (!d) return null;
-    if (o.inst) return { kind: `${G.ARMOR_SLOT_BY_ID[d.slot].name}（${G.ARMOR_MAT_BY_ID[d.mat].name}）`, desc: kv('防御力', d.def) + N.main(o.inst) + (o.inst.ench || []).map((e) => say(N.phr(G.enchantText(e)), 'ench')).join('') };
+    if (o.inst) return { kind: `${G.ARMOR_SLOT_BY_ID[d.slot].name}（${G.ARMOR_MAT_BY_ID[d.mat].name}）`, desc: kv('防御力', d.def) + N.main(o.inst) + (o.inst.ench || []).map((e) => say(N.phr(G.enchantText(e)), 'ench')).join('') + setLine(o.inst) };
     if (d.kind === 'melee') {
       const s = W.meleeView({ id: d.id, def: d, atts: {} }), c = P.melee ? W.meleeView(P.melee) : {}, f2 = (v) => v.toFixed(2), f1 = (v) => String(+v.toFixed(1));
       return { kind: esc(d.cat || '近接武器'), desc: kv('ダメージ', R0(s.dmg), N.diff(s.dmg, c.dmg, R0)) + kv('間隔', f2(s.swing) + '<small>秒</small>', N.diff(s.swing, c.swing, f2, true)) + kv('DPS', R0(s.dps), N.diff(s.dps, c.dps, R0)) + kv('リーチ', f1(s.range) + '<small>m</small>', N.diff(s.range, c.range, f1)) + (d.traitDesc ? say(esc(d.traitDesc)) : '') + (d.desc ? say(esc(d.desc), 'dim') : '') };

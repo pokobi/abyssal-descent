@@ -222,3 +222,4 @@ html.nu-up #coop-marks > .cm:not(.down) { visibility: hidden; }
 #tooltip.nu .mt-r { padding: calc(2*var(--u)) 0; border-left: 0; color: var(--bone); background: none; } #tooltip.nu .mt-v { font-weight: 700; color: var(--bone); } #tooltip.nu .mt-p { color: var(--ash); } #tooltip.nu .mt-r.cur { color: var(--lamp2); } #tooltip.nu .mt-r.cur .mt-v { color: var(--lamp2); }
 #tooltip.nu .mt-els { font-size: var(--f16); }
 .nu .np-shot { position: relative; } .nu :is(.np-shot, .np-wide > .nu-cell-i) > .nt-wait { position: absolute; inset: 0; margin: auto; width: calc(84*var(--u)); height: calc(84*var(--u)); color: rgba(244,239,228,.2); } .nu .np-wide > .nu-cell-i > .nt-wait { width: calc(36*var(--u)); height: calc(36*var(--u)); } .nu :is(.np-shot, .np-wide > .nu-cell-i).ok > .nt-wait { display: none; }
+#tooltip.nu .ns-te { color: #D9C2F2; } #tooltip.nu .ns-ts { margin-top: calc(8*var(--u)); padding-top: calc(6*var(--u)); border-top: 1px solid var(--rule); }

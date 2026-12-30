@@ -5,7 +5,7 @@
 //  - and it goes late: a chest emptied by E before the pointer is out, over and over: back in play, no pause menu
 //  - a tap of Alt too short for the browser: the game goes on, no pause menu
 //  - closing the page is asked about with the bag open and while the view comes back, too
-//  - the key settings taken away while a key is waited for: I pauses again; the status sheet of the pause menu taken away: Esc is not its own any more
+//  - the key settings taken away while a key is waited for: I pauses again; another screen up: Esc brings no pause menu over it
 //  - Q / E turn the bag's tabs, but not the one that is bound to moving; the keys shown are the ones that work
 //  - crouch as a toggle: a pile driver does not leave you crouched
 //  - what a run left to show (its gains, the anomaly's card) is gone with it; a bag open as you fall is shut
@@ -90,19 +90,18 @@ const PORT = +process.env.COOP_PORT || 9911;
     const ask = await J(`const was = G.game.state, r = {}; for (const k of ['playing', 'paused', 'buff', 'inv', 'resuming', 'title', 'dead']) { G.game.state = k; const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); r[k] = e.defaultPrevented; } G.game.state = was; return r;`);
     check(ask.playing && ask.paused && ask.buff && ask.inv && ask.resuming && !ask.title && !ask.dead, 'closing the page is asked about in play, with the bag open and as the view comes back ' + JSON.stringify(ask));
 
-    // ---- the key settings and the status sheet taken away ----
+    // ---- the key settings taken away ----
     await play();
     const cap = await J("G.game.state = 'paused'; G.ui.keyConfig(() => {}); document.querySelector('#screens .kc-btn').click(); return G.input.capturing;");
     await play();
     await p.eval("kd('KeyI'); kd('KeyI', 1); 1"); await sleep(300);
     s = await J('return Object.assign(st(), { cap: G.input.capturing });');
     check(cap === true && s.cap === false && s.pause && s.state === 'paused', 'the key settings taken away while a key was waited for: I pauses ' + JSON.stringify(s));
-    await p.eval("document.querySelector('#screens #p-status').click(); 1"); await sleep(300);
-    const sheet = await J("return !!document.querySelector('#status-overlay:not(.hidden) #st-back');");
+    check(await p.eval("!document.querySelector('#screens #p-status')"), 'no status sheet in the pause menu (the Tab screen has it all)');
     await p.eval("G.game.state = 'modal'; G.ui.clearScreen(); G.ui.statusOverlay(false); G.ui.screen('<div class=\"panel\" id=\"zz\">over</div>'); 1"); await sleep(100);
     await p.eval("kd('Escape'); kd('Escape', 1); 1"); await sleep(300);
     const over = await J("return { zz: !!document.querySelector('#screens #zz'), pause: !!document.querySelector('#screens #p-resume') };");
-    check(sheet && over.zz && !over.pause, 'the status sheet taken away: Esc brings no pause menu over the screen that is up ' + JSON.stringify(over));
+    check(over.zz && !over.pause, 'another screen up: Esc brings no pause menu over the screen that is up ' + JSON.stringify(over));
 
     // ---- the bag's tabs ----
     const tab = "(document.querySelector('.iv-tabs .on') || { dataset: {} }).dataset.tab", keys = "[...document.querySelectorAll('.iv-tabk kbd')].map((x) => x.textContent).join('')";

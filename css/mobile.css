@@ -936,7 +936,7 @@ html.m :is(#status-overlay, #iv-st) :is(.sg, .bf) { border-color: rgba(var(--ln)
 html.m :is(#status-overlay, #iv-st) .sgh { font-size: max(11px, .85em); letter-spacing: .1em; color: var(--gold); border-bottom: 1px solid var(--gl-r); }
 html.m :is(#status-overlay, #iv-st) :is(.sd, .key, .cat, .tr, .sx, .sub, .jp, .ds, .st, .lv, .tag, label, .att em, .wc-attd, .sc-w label, .sc-a sub, .sgh, .cnt) { font-size: max(11px, .8em); }
 html.m :is(#status-overlay, #iv-st) :is(.sc-d, .sc-l, .sc-x, .sc-w, .bf .bt > div, .it .nm, .sg) { font-size: max(11.5px, .9em); }
-html.m :is(#st-back, #insp-close) { right: calc(20px + env(safe-area-inset-right, 0px)) !important; top: 13px !important; bottom: auto !important; min-width: 84px; padding: 0 16px; font-size: 14px; background: #48413a !important; }
+html.m #insp-close { right: calc(20px + env(safe-area-inset-right, 0px)) !important; top: 13px !important; bottom: auto !important; min-width: 84px; padding: 0 16px; font-size: 14px; background: #48413a !important; }
 html.m #status-overlay .sh { box-sizing: border-box; min-height: 54px; padding-right: 118px; }
 /* the sheet of numbers in a tip: its own plate is the tip's */
 html.m .iv-tip .wc { padding: 6px 8px; border: 0; background: none; box-shadow: none; } html.m .iv-tip.wide { padding: 6px 8px; }

@@ -128,7 +128,7 @@
   // ---------------- the pause menu: its buttons in the same line drawings as the row at the top right (its heading: ui.js UI.pause) ----------------
   // (in the hall and in a run). The buttons are put in by more than one hand (ui.js UI.pause, the friends', a shared game's), so the
   // drawings go in once all of them are done: the emoji at the head of each button's words is taken off and the drawing set before them.
-  const PZ = { 'p-resume': 'play', 'p-status': 'status', 'p-codex': 'codex', 'p-friends': 'bell', 'p-settings': 'settings', 'p-help': 'keys', 'p-dev': 'wrench', 'p-susp': 'bookmark', 'p-exit': 'power' };
+  const PZ = { 'p-resume': 'play', 'p-codex': 'codex', 'p-friends': 'bell', 'p-settings': 'settings', 'p-help': 'keys', 'p-dev': 'wrench', 'p-susp': 'bookmark', 'p-exit': 'power' };
   const EMO = /^[\s\p{Extended_Pictographic}️‍]+/u;
   function pzDraw() {
     const p = document.querySelector('#screens .panel'), h = p && p.querySelector(':scope > h2');

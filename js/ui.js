@@ -1534,7 +1534,6 @@
     const s = G.NuMenu ? G.NuMenu.pause() : UI.screen(`<div class="panel" style="min-width:340px;text-align:center">${G.HallUI ? G.HallUI.title('pause', 'PAUSED') : '<h2>⏸ PAUSED</h2>'}
       <div class="col">
         <button class="btn primary" id="p-resume">▶ 再開</button>
-        <button class="btn" id="p-status">📊 ステータス</button>
         <button class="btn" id="p-codex">📖 図鑑</button>
         <button class="btn" id="p-settings">⚙️ 設定</button>
         <button class="btn" id="p-help">🎮 操作方法</button>
@@ -1543,20 +1542,6 @@
         <button class="btn" id="p-quit">🏳 諦めて降下口へ</button>
       </div><div style="margin-top:12px;font-size:12px;color:var(--dim)">エリア ${G.game.area}</div><div style="margin-top:4px;font-size:11px;color:var(--dim);opacity:0.7;letter-spacing:0.04em">${UI.version()}</div></div>`, 'dim');
     s.querySelector('#p-resume').onclick = () => G.game.resume();
-    s.querySelector('#p-status').onclick = () => {
-      // the real status sheet (its styles belong to the overlay); Esc or the button goes back to the pause menu
-      G.sfx.ui('open'); UI.clearScreen(); UI.statusOverlay(true, true);
-      const o = UI.el.statusOv; o.insertAdjacentHTML('beforeend', '<button class="btn" id="st-back" style="position:fixed;right:4vw;bottom:4vh;z-index:30">↩ 戻る</button>');
-      const back = () => { window.removeEventListener('keydown', onEsc, true); UI.statusOverlay(false); UI.pause(); };
-      const sb = o.querySelector('#st-back');
-      const onEsc = (e) => {
-        // (the sheet put away by another way than its button - a shared game's own screen: this key goes with it)
-        if (!sb.isConnected || o.classList.contains('hidden')) { window.removeEventListener('keydown', onEsc, true); return; }
-        if (e.code === 'Escape' || e.code === 'KeyI') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) back(); }
-      };
-      window.addEventListener('keydown', onEsc, true);
-      sb.onclick = () => { G.sfx.ui('click'); back(); };
-    };
     s.querySelector('#p-codex').onclick = () => { G.sfx.ui('open'); G.codex.open(() => UI.pause()); };
     s.querySelector('#p-settings').onclick = () => { G.sfx.ui('open'); UI.settings(() => UI.pause()); };
     s.querySelector('#p-help').onclick = () => { G.sfx.ui('open'); UI.help(() => UI.pause()); };

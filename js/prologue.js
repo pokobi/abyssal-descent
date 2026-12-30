@@ -202,7 +202,7 @@
     const q = document.querySelector('#p-quit'); if (!q) return;
     q.textContent = 'タイトルへ'; q.onclick = () => { G.sfx.ui('click'); toTitle(); };
     if (!el('p-skip')) { q.insertAdjacentHTML('beforebegin', '<button class="btn" id="p-skip" tabindex="-1">序章を飛ばす</button>'); el('p-skip').onclick = () => { G.sfx.ui('click'); G.ui.clearScreen(); G.input.requestLock(); PR.skip(); }; }
-    for (const id of ['p-status', 'p-codex']) { const b = el(id); if (b) b.style.display = 'none'; }
+    { const b = el('p-codex'); if (b) b.style.display = 'none'; }
     const now = document.querySelector('#screens .nm-now'); if (now) now.innerHTML = '<div class="nm-hall nu-m60">古い坑道</div><p class="nm-sub"><span>序章</span></p>';
     const pl = document.querySelector('#screens .m-pinfo'); if (pl) pl.style.display = 'none';
   }

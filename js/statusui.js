@@ -189,21 +189,21 @@
   // ---------------- stats, items, perks ----------------
   const GROUPS = [
     ['攻撃', ['dmg', 'fireRate', 'reloadSpeed', 'critChance', 'critMul', 'headMul', 'skillDmg', 'explosionDmg', 'shieldDmg', 'defIgnore', 'defIgnoreGun']],
-    ['生存', ['maxHp', 'defense', 'armor', 'hpRegen', 'flaskTime']],
+    ['生存', ['maxHp', 'defense', 'armor', 'healMul', 'hpRegen', 'flaskTime']],
     ['属性', ['elMastery', 'elDmg_fire', 'elDmg_water', 'elDmg_ice', 'elDmg_volt', 'elDmg_wind', 'elDmg_earth', 'elRes_fire', 'elRes_water', 'elRes_ice', 'elRes_volt', 'elRes_wind', 'elRes_earth']],
     ['機動・その他', ['moveSpeed', 'weight', 'maxJumps', 'grappleRange', 'cdr', 'coinMul', 'luck']],
   ];
-  const LOWER_STATS = new Set(['weight', 'flaskTime']); // (the flask's time: less is quicker)
+  const LOWER_STATS = new Set(['flaskTime']); // (the flask's time: less is quicker)
   function statRow(k) {
-    const st = P.stats, B = G.PLAYER_BASE, def = G.STAT_NAMES[k]; if (!def) return '';
+    const st = P.stats, B = G.PLAYER_BASE, def = G.STAT_NAMES[k]; if (!def || (k === 'hpRegen' && !(st.hpRegen > 0))) return ''; // (nothing lasting mends by itself: told only while a draught or a skill does)
     const [ic, nm, t] = def, v = st[k] ?? 0, b = B[k] ?? 0;
     let txt;
     if (t === 'cd') txt = Math.round((v - 1) * 100) + '%';
     else if (t === 'p') { const isAbs = ['critChance', 'armor', 'cdr', 'luck'].includes(k) || k.startsWith('elRes_'); const pc = Math.round(v * 1000) / 10; txt = (isAbs ? pc : (v >= 0 ? '+' : '') + pc) + '%'; } // (to the 0.1%: 鎧 I is 2.5%)
     else if (t === 'x') txt = '×' + v.toFixed(2);
     else txt = String(Math.round(v * 10) / 10);
-    const diff = Math.abs(v - b) > 1e-6;
-    // more of a stat is a gain, except the ones where less is better (the weight of the armour, the flask's time)
+    const diff = Math.abs(v - b) > 1e-6 && k !== 'weight'; // (the weight of what is worn is no gain and no loss: what it takes stands at 移動)
+    // more of a stat is a gain, except the ones where less is better (the flask's time)
     const gain = LOWER_STATS.has(k) ? v < b : v > b;
     return `<div class="sg" ${G.statTip(k)}><span>${ic} ${nm}</span><b class="sv ${diff ? (gain ? 'up' : 'dn') : ''}">${txt}</b></div>`;
   }
@@ -270,13 +270,14 @@
     const run = G.game.run || {}, hall = !!(G.Lobby && G.Lobby.active);
     if (which === 'boon') return `<div class="sw iv-stw boon">${panel(`PERKS・${P.buffs.size}`, '加護', perksBody(), 'perks')}</div>`;
     const CLS = G.Classes, cl = CLS && CLS.of(P.cls);
-    const clsP = cl && cl.pas ? panel('CLASS', `${cl.icon} ${cl.name}`, `<div style="--cc:${cl.col}">${CLS.pasHTML(cl)}${CLS.perksHTML(cl, CLS.perksOf(P), SU.pic)}<div class="cls-pas-n">▼ 短所：${esc(cl.minus)}</div></div>`) : '';
+    const clsP = cl && cl.pas ? panel('CLASS', `${cl.icon} ${cl.name}`, `<div style="--cc:${cl.col}">${CLS.pasHTML(cl)}${CLS.perksHTML(cl, CLS.perksOf(P), SU.pic)}<div class="cls-pas-n${cl.minus === 'なし' ? '' : ' low'}">▼ 短所：${esc(cl.minus)}</div></div>`) : '';
     const facts = `<div class="iv-stfacts"><span>🪔 <b>${P.revives || 0}</b></span>${hall ? '' : `<span>撃破 <b>${run.kills || 0}</b></span>`}</div>`;
     return `<div class="sw iv-stw stat"><div class="scols"><div class="col">${facts}${hall ? '' : panel('ROUTE', '道のり', UI.routeHTML()) + bountyP()}${clsP}</div><div class="col">${panel('STATS', '能力値', statsBody())}</div><div class="col">${armorP()}</div></div></div>`;
   }
 
   // hover cards (the weapon / skill boxes on the inventory screen)
   const tipOf = (fn) => { P = G.player; noPv = true; try { return fn(); } finally { noPv = false; } };
+  SU.numbersHTML = () => { P = G.player; return statsBody(); };
   SU.boonsHTML = () => { P = G.player; return perksBody(); };
   SU.gunTip = (w) => tipOf(() => gunCard(w));
   SU.meleeTip = () => tipOf(() => meleeCard());

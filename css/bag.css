@@ -637,6 +637,7 @@ html:not(.m) #inv-ui .iv-stp .sg .gx { margin: 0 calc(4*var(--u)) 0 calc(2*var(-
 #inv-ui .iv-stp .sg { position: relative; display: flex; align-items: center; justify-content: space-between; height: calc(36*var(--u)); border-bottom: 1px solid var(--hair); font: 500 var(--f16)/calc(24*var(--u)) var(--nu); color: var(--ash); cursor: default; }
 #inv-ui .iv-stp .sg b { font: 700 var(--f20)/calc(24*var(--u)) var(--nu); color: var(--bone); }
 #inv-ui .iv-stp .sg b.up { color: var(--good); }
+#inv-ui .iv-stp .sg b.dn, #inv-ui .iv-stp .cls-pas-n.low { color: var(--blood-t); }
 #inv-ui .iv-stp .sg:hover { color: var(--bone); border-bottom-color: transparent; }
 #inv-ui .iv-stp .sg:hover::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: calc(26*var(--u)); pointer-events: none; background: linear-gradient(90deg, transparent, var(--lamp) 28%, var(--lamp2) 50%, var(--lamp) 72%, transparent) 0 100%/100% 2px no-repeat, radial-gradient(50% 100% at 50% 100%, rgba(240,182,92,.34), transparent); }
 #inv-ui .iv-stw.boon .sp > header { display: none; }

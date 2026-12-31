@@ -197,7 +197,7 @@
       const run = GM.run, k = { run: {}, log: run.log ? JSON.parse(JSON.stringify(run.log)) : undefined, bs: '{}' };
       for (const f in run) if (typeof run[f] !== 'object') k.run[f] = run[f];
       try { k.bs = JSON.stringify(P.buffState || {}); } catch (e) { console.error(e); }
-      k.phoenix = P.phoenixUsed; k.miser = P.miserArea; k.kits = P.kits; k.areaDamage = GM.areaDamage;
+      k.phoenix = P.phoenixUsed; k.miser = P.miserArea; k.kits = P.kits; k.areaDamage = GM.areaDamage; k.os = P.os || 0; k.ts = (P.tShields || []).map((s) => ({ left: s.left, t: s.t }));
       keep = k; GM.bout = true; GM.boutTime = 1; G.ui.hpK = SCALE; stock = null;
       if (GM.clearMarkers) GM.clearMarkers(); GM.objective = null;
     }
@@ -208,6 +208,7 @@
         sweep(); RL.hits = [];
         const run = GM.run;
         if (keep && run) { const T = { playT: 1, selfT: 1 }; for (const f in run) if (typeof run[f] !== 'object' && !(f in keep.run) && !T[f]) delete run[f]; for (const f in keep.run) if (!T[f]) run[f] = keep.run[f]; run.log = keep.log; GM.areaDamage = keep.areaDamage; P.phoenixUsed = keep.phoenix; P.miserArea = keep.miser; }
+        if (keep) { P.os = keep.os; P.tShields = keep.ts; P._cs = null; if (W.guardRefill) W.guardRefill(); } // (the shields: as they were before it)
         if (P.dead) up(); W.hidden(false);
       }
       try { if (stock) ungift(tallyOf(stock)); } catch (e) { console.error(e); }
@@ -330,7 +331,7 @@
       G.sfx.ui(S.wn === K.id ? 'rare' : 'open');
     }
     function rest() {
-      sweep(); if (P.dead) up(); P.hp = P.stats.maxHp; P.st = {}; W.hidden(false);
+      sweep(); if (P.dead) up(); P.hp = P.stats.maxHp; P.os = 0; P.tShields = []; P.st = {}; W.hidden(false);
       if (S.sp && !G.world.bodyFree(P.pos, P.hw, 1.8)) P.pos.set(S.sp[0][0], S.sp[0][1] + 0.02, S.sp[0][2]); // (who only watched was set down in the middle, where something may stand now)
       if (K.boutIn(K.id)) restock();
       shut(); GM.state = 'modal'; I.exitLock(); restShow(true);

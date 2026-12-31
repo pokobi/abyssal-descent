@@ -855,7 +855,7 @@
   function pcSocket(w, i, sl) {
     const S = G.ATT_SLOTS[sl], id = w.atts && w.atts[sl], a = id && G.ATT_BY_ID[id], where = `as:${i}:${sl}`, pad = `<i class="ib-ic e">${BC.icon(S.icon, 'm')}</i>`;
     if (a) return `<div class="iv-as on" data-as="${i}:${sl}"><div class="iv-it ib-it ${BC.rar(a.rarity)} t-att" data-uid="0" data-where="${where}">${LAMP}<i class="ib-ic">${BC.icon(a.icon)}</i>${isPawn() ? `<span class="iv-tr">${sellNum(G.Pawn.attValue(id), LY.as - 3)}</span>` : ''}<span class="iv-nm">${U.esc(a.name)}</span></div></div>`;
-    if (sl === 'core' && G.ownEl(w)) return `<div class="iv-as iv-lock" data-as="${i}:${sl}" data-why="${G.Elem.BY[w.el || w.def.el].name}属性の武器には属性コアを装着できない">${pad}</div>`;
+    if (sl === 'core' && G.ownEl(w)) return `<div class="iv-as iv-lock" data-as="${i}:${sl}" style="--ec:${G.Elem.BY[w.el || w.def.el].col}" data-why="武器自体が${G.Elem.BY[w.el || w.def.el].name}属性のため属性コアを装着できない"><i class="ib-ic">${BC.icon(G.Elem.BY[w.el || w.def.el].icon)}</i><i class="ib-shut">${LOCK_SVG(true)}</i></div>`; // (its own element, locked in)
     if (!canTake(w, sl)) return `<div class="iv-as iv-none" data-as="${i}:${sl}" data-why="装着できるアタッチメントなし">${pad}</div>`;
     const want = wantsOne(w, sl);
     return `<div class="iv-as${want ? ' iv-fitslot' : ''}" data-as="${i}:${sl}" data-why="空き">${LAMP}${pad}${want ? `<i class="ib-pl">${SV.plus}</i>` : ''}</div>`;

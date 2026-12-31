@@ -283,9 +283,9 @@ html.sp #inv-ui .sp-as .iv-as > .iv-it { left: 0; top: 0; right: 0; bottom: 0; w
 html.sp #inv-ui .sp-as .iv-as > .ib-ic, html.sp #inv-ui .sp-as .iv-as > .iv-it > .ib-ic { inset: 6px 9px 6px; }
 html.sp #inv-ui .sp-as .iv-as > .ib-ic.e { opacity: .34; }
 /* (what cannot be used is plain and sunk in the dark, nowhere striped or hatched: said by the owner, 2026-12-26) */
-html.sp #inv-ui .iv-as:is(.iv-none, .iv-lock), html.sp #inv-ui .sp-as .iv-as:is(.iv-none, .iv-lock) { background: rgba(0,0,0,.5); }
+html.sp #inv-ui .iv-as.iv-none, html.sp #inv-ui .sp-as .iv-as.iv-none { background: rgba(0,0,0,.5); }
 html.sp #inv-ui .iv-merc > s.lk { background: #100d0b; } html.sp #inv-ui .ib-bar s.m { background: rgba(244,239,228,.34); }
-html.sp #inv-ui .sp-as .iv-as:is(.iv-none, .iv-lock) > .ib-ic.e { opacity: .14; }
+html.sp #inv-ui .sp-as .iv-as.iv-none > .ib-ic.e { opacity: .14; }
 /* its buttons */
 html.sp #inv-ui .sp-cd .ib-acts { position: static; flex: none; display: flex; gap: 8px; margin-top: 4px; }
 html.sp #inv-ui .sp-cd .ib-acts button { min-width: 44px; height: 44px; padding: 0 10px; font: 700 14px/42px var(--nu); white-space: nowrap; }
@@ -575,3 +575,4 @@ html.sp #inv-ui.ib-pawn .iv-eq > .iv-mt { left: auto; right: 0; top: 4px; bottom
 /* (a narrow counter: the coins now and after, without the word) */
 html.sp #inv-ui.ib-pawn .ib-sum { container: ib-sum / inline-size; } @container ib-sum (max-width: 330px) { html.sp #inv-ui .ib-purse { font-size: 0; gap: 3px; } html.sp #inv-ui .ib-purse b { font: 700 12px/17px var(--nu); } html.sp #inv-ui .ib-tot > div { gap: 7px; } html.sp #inv-ui.ib-pawn .ib-sum .iv-all { min-width: 84px; padding: 0 12px; } }
 @container ib-sum (max-width: 216px) { html.sp #inv-ui .ib-purse > b:not(.to) { display: none; } }
+html.sp #inv-ui .iv-as.iv-as.iv-lock { opacity: 1; box-shadow: none; background: color-mix(in srgb, var(--ec) 30%, #14110f); } html.sp #inv-ui .sp-pips .iv-as.iv-lock > * { display: none; } html.sp #inv-ui .iv-weaprow .iv-wbox .sp-pips .iv-as.iv-as.iv-lock { background: var(--ec); }

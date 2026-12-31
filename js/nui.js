@@ -91,6 +91,8 @@
   N.only = (a, plain) => (a && a.only ? `<span class="nu-only${plain || N.fitsHand(a) ? '' : ' no'}">${shapes(a)}</span>` : '');
   N.onlyLine = (a, plain) => (a && a.only ? `<div class="nu-lim${plain || N.fitsHand(a) ? '' : ' no'}"><span>${shapes(a)}</span><b>${esc(a.only).replace(/・/g, '・<wbr>')}専用</b></div>` : '');
   const attOf = (v) => { const k = v && G.Icons && G.Icons.keyOf(String(v)); return k && k.startsWith('att:') ? G.ATT_BY_ID[k.slice(4)] : null; };
+  // the core's square of a weapon that has an element of its own: that element, locked in (null: any other square). w: a weapon or its definition
+  N.ownCore = (w, sl) => { const E = sl === 'core' && w && G.ownEl(w) ? G.Elem.BY[w.el || (w.def && w.def.el)] : null; return E && { col: E.col, name: `${E.name}属性`, html: N.icon(E.icon, '') + `<u class="nu-shut">${G.InvUI.lockSvg(true)}</u>`, desc: `武器自体が${E.name}属性のため属性コアを装着できない` }; };
   N.cell = (o) => (o.empty ? `<span class="nu-cell empty${o.size ? ' s' + o.size : ''}"></span>`
     : `<span class="nu-cell ${N.r(o.r)}${o.size ? ' s' + o.size : ''}${o.on ? ' on' : ''}${o.cls ? ' ' + o.cls : ''}"${o.i == null ? '' : ` data-i="${o.i}"`}${o.tip ? ' ' + o.tip : ''}>${N.LAMP}<i class="nu-cell-i">${o.html || N.icon(o.icon, o.how === undefined ? (thingIcon(o.icon) ? '' : 'l') : o.how)}</i>${N.only(attOf(o.icon))}${o.marks ? `<span class="nu-cell-t">${o.marks}</span>` : ''}${o.n ? `<span class="nu-cell-n">${o.n}</span>` : ''}</span>`);
 

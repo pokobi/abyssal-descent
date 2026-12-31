@@ -297,8 +297,13 @@ html:not(.m) #inv-ui .iv-stp .sg .gx { margin: 0 calc(4*var(--u)) 0 calc(2*var(-
 #inv-ui .iv-as > .iv-it > .ib-ic { inset: calc(5*var(--u)) calc(7*var(--u)) calc(4*var(--u)); }
 #inv-ui .iv-as > .ib-ic.e { inset: 25%; color: var(--ash); opacity: .56; }
 #inv-ui .iv-as.iv-fitslot > .ib-ic.e { opacity: .8; }
-#inv-ui .iv-as:is(.iv-none, .iv-lock) { background: linear-gradient(rgba(0,0,0,.36), rgba(0,0,0,.36)), var(--well); }
-#inv-ui .iv-as:is(.iv-none, .iv-lock) > .ib-ic.e { opacity: .26; }
+#inv-ui .iv-as.iv-none { background: linear-gradient(rgba(0,0,0,.36), rgba(0,0,0,.36)), var(--well); }
+#inv-ui .iv-as.iv-none > .ib-ic.e { opacity: .26; }
+/* the core's square of a weapon with an element of its own: that element on its colour, a lock at the corner */
+#inv-ui .iv-as.iv-lock { background: color-mix(in srgb, var(--ec) 30%, #14110f); }
+#inv-ui .iv-as.iv-lock > .ib-ic { inset: 14% 24% 26% 14%; }
+#inv-ui .iv-as > .ib-shut { position: absolute; right: calc(3*var(--u)); bottom: calc(3*var(--u)); width: max(12px, calc(19*var(--u))); height: max(12px, calc(19*var(--u))); color: var(--bone); filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 2px #000); pointer-events: none; }
+#inv-ui .iv-as > .ib-shut svg { display: block; width: 100%; height: 100%; }
 #inv-ui .iv-as > .ib-pl { position: absolute; right: calc(3*var(--u)); bottom: calc(3*var(--u)); width: max(10px, calc(14*var(--u))); height: max(10px, calc(14*var(--u))); color: var(--bone); }
 #inv-ui .iv-as > .ib-lamp { left: calc(-10*var(--u)); right: calc(-10*var(--u)); height: var(--as); z-index: 2; }
 #inv-ui.ib-hold .iv-as.iv-glow { z-index: 3; }

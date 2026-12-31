@@ -14,12 +14,13 @@ try {
   a.lastHurt = 1e9; fresh(); a.st = { burn: 3 }; rite('heal', { v: 0.1 }); check(near(a.hp, top * 0.3, 1) && !a.st.burn, '治癒: a tenth of its HP, and rid of what burns it');
   check(names() === '', 'nothing done for it: no mark');
   rite('bless'); check(names() === 'bless' && a.info().ups[0].s === 10, '祝福: its mark, ten seconds'); check(PR.allyK() === 1, 'its own, not counted twice');
-  rite('cheer', { v: 0.15 }); check(names() === 'bless,cheer', '激励 beside it'); step(10.2); check(names() === '', 'both over in ten seconds');
+  step(10.2); check(names() === '', 'over in ten seconds');
+  fresh(); rite('heal', { v: 0.1, os: 0.15 }); check(names() === 'guard', '守護: its mark'); { const h = a.hp; a.hurt(top * 0.1); check(near(a.hp, h, 0.01) && names() === 'guard', 'the overshield takes it'); a.hurt(top * 0.1); check(a.hp < h && names() === '', 'and is gone with what it can'); } fresh();
   const blow = (k, o) => { let n = null; const d0 = C.damageEnemy; if (k) rite(k, o); const e = G.enemies.spawn(G.ENEMY_BY_ID.skeleton_normal, 1, a.ent.pos.clone().add(new H.THREE.Vector3(1, 0, 0)), {}); e.centerRef = e.pos; e.radius = 0.5; e.alive = true; e.spawnT = 0; if (!G.enemies.list.includes(e)) G.enemies.list.push(e); a.ent.cd = 0; G.Arrival.mine = () => false;
     C.damageEnemy = (x, v) => { if (n === null) n = [v, 0]; return 0; }; try { for (let i = 0; i < 60 && !n; i++) { G.game.time += 0.05; e.pos.copy(a.ent.pos).x += 1; a.update(0.05); } if (n) n[1] = a.ent.cd; } finally { C.damageEnemy = d0; G.enemies.list.length = 0; } return n; };
   const b0 = blow(); if (!b0) check(false, 'it strikes'); else {
     check(near(b0[0], dps.dmg, 0.1), 'its blow as it is'); const b1 = blow('bless'); check(near(b1[0], dps.dmg * 1.2, 0.1), '祝福: +20%'); step(10.2);
-    const b2 = blow('cheer', { v: 0.15 }); check(near(b2[0], dps.dmg, 0.1) && b2[1] < b0[1] - 0.02, `激励: the next comes sooner (${b0[1].toFixed(2)} -> ${b2[1].toFixed(2)} s)`); step(10.2);
+    const b2 = blow('bless', { v: 0.15, s: 0.1 }); check(near(b2[0], dps.dmg * 1.15, 0.1) && b2[1] < b0[1] - 0.02, `祝福's speed: the next comes sooner (${b0[1].toFixed(2)} -> ${b2[1].toFixed(2)} s)`); step(10.2);
   }
   fresh(); rite('miracle', { v: 0.4, dm: 0.35, sp: 0.2, t: 12, r: 25 }); check(near(a.hp, top * 0.6, 1) && names() === 'miracle', '奇跡: healed and marked'); step(12.2);
   a.hurt(1e6); check(a.down > 0 && names() === '', 'down: no mark'); rite('miracle', { v: 0.4, dm: 0.35, sp: 0.2, t: 12, r: 25 }); a.update(0.1); check(!(a.down > 0), '奇跡 gets it up'); step(12.2);
@@ -32,7 +33,7 @@ try {
   P.pos.copy(a.ent.pos); P.temps.set('ult_bastion', { t: 5, mods: {} }); check(near(took(), plain * 0.75, 0.05) && names() === 'bast', '不屈の城塞: a quarter off'); P.pos.x += 30; check(near(took(), plain, 0.05) && names() === '', 'not from 30 m off'); P.pos.x -= 30; P.temps.delete('ult_bastion');
   a.cover(30, 8); check(took() === 0 && names() === 'dawn', '朝日: its shield takes the blow'); a.hurt(100); check(names() === '', 'and is gone with it');
   fresh(); PR.land({ k: 'heal', p: [at[0] + 60, at[1], at[2]], r: 15, v: 0.1, t: 0 }); check(near(a.hp, top * 0.2, 0.1), 'out of reach: nothing');
-  check(R2.upList(R2.upBits([{ k: 'cheer' }, { k: 'dawn' }])).map((q) => q.k).join() === 'cheer,dawn' && R2.upList(255).every((q) => q.icon && q.icon !== '✨'), 'the marks go to the others, each with its picture');
+  check(R2.upList(R2.upBits([{ k: 'guard' }, { k: 'dawn' }])).map((q) => q.k).join() === 'guard,dawn' && R2.upList(255).every((q) => q.icon && q.icon !== '✨'), 'the marks go to the others, each with its picture');
   // ---- the faith a foe felled brings ----
   const set = (v) => { PR.add(-1000); PR.add(v); };
   set(50); PR.onKill(); check(PR.faith() === 55, 'a foe felled: 5 more'); set(98); PR.onKill(); check(PR.faith() === 100, 'and no more than full');

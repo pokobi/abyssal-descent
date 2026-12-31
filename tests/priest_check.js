@@ -16,12 +16,12 @@ try {
   check(sk.id === 'sk_sacrament' && P.skills[0].id === 'ult_miracle' && P.melee.id === 'm_mace' && P.weapon.id === 'p_viper' && P.stats.maxHp === 100, 'the kit');
   check(G.Flask.max() === 1 && P.flask === 1, 'one draught in the flask'); P.cls = 'soldier'; check(G.Flask.max() === 3, 'three for the others'); P.cls = 'priest';
   const tick = (s) => { for (let i = 0; i < s * 60; i++) { G.game.time += 1 / 60; PR.tick(1 / 60); } };
-  const set = (f, r) => { S().faith = f; S().lastRite = null; if (r) PR.choose(r); P.temps.clear(); P.recalc(); };
+  const set = (f, r) => { S().faith = f; if (r) PR.choose(r); P.temps.clear(); P.recalc(); };
   check(PR.faith() === 100, 'full as a run begins');
   set(100, 'heal'); P.hp = 50; P.st = { burn: 3 }; A.key(sk, 1); A.update(0); tick(0.5);
   check(near(P.hp, 60) && !P.st.burn && PR.faith() === 75 && sk.cd === 0, `治癒: ${P.hp} HP, 信仰 ${PR.faith()}, no cooldown`);
-  set(100, 'bless'); PR.perform(sk); tick(0.5); check(near(P.stats.dmg, 0.2) && PR.faith() === 70, `祝福: +${P.stats.dmg}`);
-  set(100, 'cheer'); PR.perform(sk); tick(0.5); check(near(P.stats.moveSpeed, 0.15) && near(P.stats.fireRate, 0.15) && near(P.stats.reloadSpeed, 0.15), '激励: 15% each');
+  set(100, 'bless'); PR.perform(sk); tick(0.5); check(near(P.stats.dmg, 0.15) && near(P.stats.moveSpeed, 0.1) && near(P.stats.fireRate, 0.1) && near(P.stats.reloadSpeed, 0.1) && PR.faith() === 65, `祝福: +${P.stats.dmg}, 10% faster each`);
+  S().rite = 'cheer'; check(PR.cur().id === 'heal' && PR.RITES.map((r) => r.id).join() === 'heal,bless,ban,sun', 'four rites; one kept from before that is no more: the first');
   set(20, 'heal'); check(!A.ready(sk) && PR.perform(sk) === false && PR.faith() === 20, 'not enough 信仰: nothing spent');
   set(50); CL.onKill({}, {}); check(PR.faith() === 55, 'a kill gives 5'); set(98); CL.onKill({}, {}); check(PR.faith() === 100, 'never past the most');
   // ---- its three boons ----
@@ -46,10 +46,11 @@ try {
   P.perks = ['priest_1b']; set(100, 'ban'); PR.perform(sk); tick(0.5); check(near(hit() / d0, 1.35, 0.02) && PR.nums(sk).banR === 9, '異端審問: +35%, 9 m'); tick(9);
   P.perks = ['priest_1a']; set(100, 'heal'); P.hp = 50; PR.perform(sk); tick(0.5); check(near(P.hp, 65), '慈悲: 15%');
   P.perks = ['priest_2a']; set(140); check(PR.max() === 150 && PR.faith() === 140, '深い信仰: up to 150');
-  P.perks = ['priest_2b']; set(100, 'heal'); PR.perform(sk); tick(0.5); check(PR.cost('heal') === 25 && PR.cost('bless') === 15, '連祷: another rite at half, the same at full'); tick(5); check(PR.cost('bless') === 30, 'and no longer after 5 s');
+  P.perks = ['priest_2b']; P.os = 0; P.tShields = []; set(100, 'heal'); PR.perform(sk); tick(0.5); check(near(P.os, 15) && P.tShields.length === 1 && P.tShields[0].t === 8, `守護: an overshield of ${P.os} for 8 s`);
+  P.os -= 5; P.tShields[0].left -= 5; P.tShields[0].t = 2; PR.perform(sk); tick(0.5); check(near(P.os, 15) && P.tShields.length === 1 && P.tShields[0].t === 8, 'again: whole again, not twice as much'); P.os = 40; P.tShields = []; PR.perform(sk); tick(0.5); check(near(P.os, 55), 'over what there is'); P.os = 0; P.tShields = [];
   P.perks = [];
   const mod = (o) => { P._skm = { sk_sacrament: new Proxy(o, { get: (t, k) => t[k] || 0 }) }; };
-  mod({ x_devote: 1 }); check(PR.cost('heal') === 20 && PR.cost('bless') === 24, '献身: 20% less'); mod({ x_bell: 1 }); check(near(PR.nums(sk).r, 21), '鐘楼: 21 m'); mod({ x_sermon: 1 }); check(PR.nums(sk).t === 14, '説教: 14 s'); P._skm = null;
+  mod({ x_devote: 1 }); check(PR.cost('heal') === 20 && PR.cost('bless') === 28 && PR.cost('sun') === 48, '献身: 20% less'); mod({ x_bell: 1 }); check(near(PR.nums(sk).r, 21), '鐘楼: 21 m'); mod({ x_sermon: 1 }); check(PR.nums(sk).t === 14, '説教: 14 s'); P._skm = null;
   for (const k of ['x_bell', 'x_devote', 'x_baptism', 'x_sermon', 'x_charge']) check(!!G.BUFF_BY_ID['sk_sk_sacrament_' + k], 'boon ' + k);
   check(!G.BUFF_BY_ID.sk_sk_sacrament_cd && !G.BUFF_BY_ID.sk_sk_sacrament_area, 'none for a cooldown it has not');
   { const hm = () => { const h = e.hp; C.damageEnemy(e, 100, { src: 'melee', armorPierce: true, noCrit: true }); return h - e.hp; }, m0 = P.melee, fill = () => { e.hp = e.maxHp = 1e6; };
@@ -72,7 +73,7 @@ try {
     held = true; A.key(sk, 1); A.update(0.05); G.game.frameN = (G.game.frameN | 0) + 9; held = false; A.update(0.02); tick(0.3); check(PR.faith() === 100, 'a pause between the press and its letting go: nothing cast');
     held = true; A.key(sk, 1); A.update(0.05); held = false; A.update(0.02); check(PR.faith() === 75, 'a tap casts'); tick(0.3);
     P.weapon.reloading = true; set(100, 'heal'); PR.perform(sk); check(!P.weapon.reloading, 'a rite puts down a reload'); tick(0.3); I.down = down0; G.ui.itemWheelClose = w0; G.ui.itemWheel = wo; G.ui.itemWheelMove = wm; }
-  { set(60, 'cheer'); CL.fresh(); check(PR.faith() === 100 && PR.cur().id === 'cheer', 'a restart: 信仰 full, the rite chosen stays');
+  { set(60, 'bless'); CL.fresh(); check(PR.faith() === 100 && PR.cur().id === 'bless', 'a restart: 信仰 full, the rite chosen stays');
     PR.choose('heal'); mod({ x_baptism: 1 }); PR.perform(sk); tick(0.3); const im = P._immT > G.game.time; P._skm = null;
     e.alive = true; e.pos.set(P.pos.x, P.pos.y, P.pos.z + 5); set(100, 'ban'); PR.perform(sk); tick(0.3); const bn = PR.banned(e); G.game.time = 0; P.resetRun(); P.st = { burn: 3 }; tick(0.05); check(im && bn && P.st.burn === 3 && !PR.banned(e) && PR.allyK() === 1, 'a new run, its clock begun again: no 洗礼 and no 破門 left of the last'); P.st = {}; }
   {
@@ -84,7 +85,7 @@ try {
   { const t0 = G.game.time, last = G.Classes.last; G.game.time = Math.max(100, t0); G.Classes.last = () => 'priest'; P.temps.clear(); G.Lobby.enter({ quiet: true }); G.game.state = 'playing'; const s2 = P.skills[1], T = G.Lobby.dummies()[0];
     const fell = (o) => { S().faith = 50; T.update(1 / 60); T.hp = 1; C.damageEnemy(T, 1e4, o); return PR.faith(); };
     check([{ src: 'bullet', weapon: P.weapon }, { src: 'melee', weapon: P.melee }, { src: 'explosion' }, { src: 'melee', proc: true }].every((o) => fell(o) === 55), 'a target felled gives 5'); G.game.time += 20; check(fell({ src: 'dot' }) === 55, 'and one that a fire fells long after');
-    tick(0.5); S().faith = 10; PR.choose('heal'); check(!A.ready(s2), 'too little 信仰 in the hall as in a run'); G.Lobby.setRange({ nocd: true }); const r = PR.perform(s2); tick(0.5); check(r && PR.faith() === 10 && PR.cost('bless') === 0, 'クールタイムなし: performed, nothing spent'); G.Lobby.setRange({ nocd: false }); check(PR.cost('bless') === 30, 'and spent again without it'); G.Classes.last = last; }
+    tick(0.5); S().faith = 10; PR.choose('heal'); check(!A.ready(s2), 'too little 信仰 in the hall as in a run'); G.Lobby.setRange({ nocd: true }); const r = PR.perform(s2); tick(0.5); check(r && PR.faith() === 10 && PR.cost('bless') === 0, 'クールタイムなし: performed, nothing spent'); G.Lobby.setRange({ nocd: false }); check(PR.cost('bless') === 35, 'and spent again without it'); G.Classes.last = last; }
   P.cls = 'soldier'; P._cs = null; check(!A.ready(sk), "nobody else's"); check(!G.SKILLS.filter((s) => !s.own).some((s) => s.id === 'sk_sacrament'), 'not on any stand');
   A.aim = aim0;
 } catch (e) { console.log('FAIL ' + e.stack); bad++; } finally { console.log(bad ? `${bad} failed` : 'all ok'); process.exit(bad ? 1 : 0); }

@@ -9,7 +9,7 @@
 //  - What it moves - 信仰, the rite chosen, what the rites gave - is put back as it was when it ends, however it ends.
 (function () {
   const PD = (G.PriestDrill = {}), CFG = (PD.CFG = { wait: 1.4, from: 47, full: 50, least: 30, pray: 3, last: 12, skip: 0.8 });
-  const I = G.input, T = G.Prompt, SK = 'sk_sacrament', GIFTS = ['pr_bless', 'pr_cheer', 'pr_immune'];
+  const I = G.input, T = G.Prompt, SK = 'sk_sacrament', GIFTS = ['pr_bless', 'pr_immune'];
   const GM = () => G.game, P = () => G.player, PR = () => G.Priest, phone = () => document.documentElement.classList.contains('m');
   const slot = () => (P().skills || []).findIndex((s) => s && s.id === SK), key = () => 'skill' + (slot() + 1), tile = () => (G.ui.abEls || [])[slot()];
   const kept = () => G.Guide.saved(), inHall = () => !!(G.Lobby && G.Lobby.active && !G.Lobby.liftState().going);
@@ -36,14 +36,14 @@
   // ---------------- what it moves, and back ----------------
   function keep() {
     const s = G.Classes.state(), p = P();
-    was = { cs: s, faith: s.faith, rite: s.rite, lastRite: s.lastRite, lastRiteT: s.lastRiteT, told: s.faithTold, gifts: GIFTS.filter((id) => p.temps.has(id)) };
+    was = { cs: s, faith: s.faith, rite: s.rite, lastRiteT: s.lastRiteT, told: s.faithTold, gifts: GIFTS.filter((id) => p.temps.has(id)) };
   }
   function back() {
     const w = was, p = P(); was = null; if (!w) return;
     // (a rite on its way, the wheel, the prayer: over with it. The kit dealt anew meanwhile: nothing of the old is left)
     PR().reset(); if (p._cs !== w.cs) return;
     const s = w.cs, put = (k, v) => { if (v === undefined) delete s[k]; else s[k] = v; };
-    put('faith', w.faith); put('rite', w.rite); put('lastRite', w.lastRite); put('lastRiteT', w.lastRiteT); put('faithTold', w.told);
+    put('faith', w.faith); put('rite', w.rite); put('lastRiteT', w.lastRiteT); put('faithTold', w.told);
     for (const id of GIFTS) if (!w.gifts.includes(id)) G.combat.untemp(id);
   }
 
@@ -100,7 +100,7 @@
     skT = touch || I.keys[skipKey()] ? skT + dt : Math.max(0, skT - dt * 3); bar(!(phone() && d.wheel)); // (a phone's wheel has its words there)
     if (skT >= CFG.skip) { PD.skip(); return false; }
     // (never without enough for a rite once the prayer is known)
-    if (i > 0 && was.cs.faith < CFG.least) was.cs.faith = CFG.full;
+    if (i > 0) { const c = PR().cost(PR().cur().id); if (was.cs.faith < Math.max(CFG.least, c)) was.cs.faith = Math.max(CFG.full, c); }
     const s = list()[i]; if (!s) { end(true); return false; }
     if (s.ok(dt)) { T.ok(s.id); if (i + 1 >= list().length) { end(true); return false; } step(i + 1); return true; }
     const sig = s.sig ? s.sig() : 0; if (T.now() !== s.id || sig !== d.sig) { d.sig = sig; T.show(Object.assign({ id: s.id, idle: 0.7, lone: true }, s.show())); }

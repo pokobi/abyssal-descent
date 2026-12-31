@@ -241,8 +241,8 @@
   R2.MEND_R = 25; R2.mendHook = null; // (how far the medic tends; { any(at), give(at) } for the others in the room: team.js)
   // ---- what is done for those round you reaches it as well: a healing ground, a rite, the bastion's guard ----
   // Each by its name, in this order (js/coop/team.js sends them as bits), with the picture of the skill it is from
-  const UPS = ['bless', 'cheer', 'miracle', 'bast', 'spring', 'wall', 'sanct', 'dawn'], UP_OF = { miracle: 'ult_miracle', bast: 'ult_bastion', spring: 'healaura', wall: 'barrier', sanct: 'ult_sanctuary', dawn: 'holynova' };
-  R2.upIcon = (k) => { const r = G.Priest && G.Priest.BY[k], s = r || (G.SKILL_BY_ID && G.SKILL_BY_ID[UP_OF[k]]); return s ? s.icon : '✨'; };
+  const UPS = ['bless', 'guard', 'miracle', 'bast', 'spring', 'wall', 'sanct', 'dawn'], UP_OF = { miracle: 'ult_miracle', bast: 'ult_bastion', spring: 'healaura', wall: 'barrier', sanct: 'ult_sanctuary', dawn: 'holynova' };
+  R2.upIcon = (k) => { if (k === 'guard') return G.Icons && G.Icons.ch ? G.Icons.ch('ui:os', '🛡️') : '🛡️'; const r = G.Priest && G.Priest.BY[k], s = r || (G.SKILL_BY_ID && G.SKILL_BY_ID[UP_OF[k]]); return s ? s.icon : '✨'; };
   R2.upBits = (L) => L.reduce((n, q) => n | 1 << UPS.indexOf(q.k), 0);
   R2.upList = (n) => UPS.filter((k, i) => n >> i & 1).map((k) => ({ k, icon: R2.upIcon(k), s: 0 }));
   // yours, if it is up and within r of pos (h: and no further above or below it)
@@ -703,7 +703,7 @@
       up(k, t, mods, on) { if (this.down > 0) return; const u = ups.get(k); if (!u) ups.set(k, { t, m: mods || null, on: !!on }); else { u.t = Math.max(u.t, t); if (mods) for (const q in mods) u.m[q] = Math.max(u.m[q] || 0, mods[q]); } },
       mend(hp, k) { if (this.down <= 0) this.hp = Math.min(maxHp(), this.hp + (hp || 0) + (k || 0) * R2.mercStats(m).full); },
       cleanse() { this.st = {}; jolt = null; },
-      cover(v, t) { if (this.down <= 0) { osh = Math.max(osh, v); this.up('dawn', t, null); } },
+      cover(v, t, k) { if (this.down <= 0) { osh = Math.max(osh, v); this.up(k || 'dawn', t, null); } }, // (k: whose it is, 朝日's or 守護's)
       // (those that are only down for a while; one out for this area stays out)
       raise() { if (this.down > 0 && this.down !== Infinity) this.down = 1e-4; },
       targetable() { return this.down <= 0 && !(G.Arrival && G.Arrival.mine()); }, // (waits with you in the lift chamber: arrival.js)
@@ -712,7 +712,7 @@
         if (this.down > 0) return;
         if (d.reduce) v *= 1 - d.reduce;
         if (guarded()) v *= 0.75;
-        if (osh > 0) { const q = Math.min(osh, v); osh -= q; v -= q; if (osh <= 0) ups.delete('dawn'); if (v <= 0) { G.fx.sparks(ent.pos.clone().add(V(0, 1.2, 0)), null, 3, 0xffe0a0, 2); return; } }
+        if (osh > 0) { const q = Math.min(osh, v); osh -= q; v -= q; if (osh <= 0) { ups.delete('dawn'); ups.delete('guard'); } if (v <= 0) { G.fx.sparks(ent.pos.clone().add(V(0, 1.2, 0)), null, 3, 0xffe0a0, 2); return; } }
         if (!soft && v > this.hp * 0.02) { ent.flinches++; fig.flinch(); }
         this.hp -= v; this.lastHurt = G.game.time; if (!soft) G.fx.sparks(ent.pos.clone().add(V(0, 1.2, 0)), null, 4, 0xff3030, 2);
         if (this.hp > 0) { if (elem && v > 0) C.layStatus(this.st, elem, 1, ''); } else {

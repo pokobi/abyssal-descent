@@ -90,9 +90,8 @@
     berserk: { rgb: [1, 0.25, 0.15], col: '255,70,40', glow: 0.18, mote: [1, 0.3, 0.15] },
     overdrive: { rgb: [1, 0.75, 0.25], col: '255,190,70', glow: 0.16, mote: [1, 0.8, 0.35] },
     sk_rapid: { rgb: [0.5, 0.75, 1], col: '130,185,240', glow: 0.1, mote: [0.6, 0.8, 1], body: 0.06 },
-    // 神官's rites: old gold on what is held / a breath of white air
+    // 神官's rites: old gold on what is held
     pr_bless: { rgb: [1, 0.74, 0.32], col: '236,186,96', glow: 0.18, mote: [1, 0.66, 0.24] },
-    pr_cheer: { rgb: [0.8, 0.92, 1], col: '206,226,244', glow: 0.13, mote: [0.74, 0.86, 1] },
     haste: { rgb: [0.4, 1, 0.75], col: '110,255,190', glow: 0.16, mote: [0.5, 1, 0.8] },
     thornarmor: { rgb: [0.55, 0.85, 0.3], col: '140,215,80', glow: 0.16, mote: [0.6, 0.85, 0.35] },
     ricostorm: { rgb: [1, 0.95, 0.4], col: '255,240,110', glow: 0.15, mote: [1, 0.95, 0.5] },

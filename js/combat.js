@@ -820,7 +820,7 @@
     if (info && info.enemy) G.Blame.mark(info, info.attacker || G.Blame.actor); // (on what was given: it goes to the others with it)
     info = Object.assign({ src: 'explosion' }, info || {});
     if (!info.enemy && !info.sk && C.curSk) info.sk = C.curSk;
-    if (!info.enemy) r *= 1 + P.stats.explosionRadius;
+    if (!info.enemy && !info.flat) r *= 1 + P.stats.explosionRadius; // (info.flat: just as wide as it says, and as strong at its rim as in its middle)
     // a gun's own round going off (info.shot: a rocket, a launcher's round and what they scatter; weapons.js W.fireProjectile): it crits as a
     // shot does, by the gun's chance and yours, and takes the gun's boons. Drawn once a blast (r): a crit on every foe in it or on none
     info.blast = info.shot && !info.proc && !info.enemy ? { r: Math.random(), crit: false, n: 0 } : null;
@@ -850,7 +850,7 @@
       if (info.los && !C.pileLos(pos, e)) continue;
       if (G.Shrine && G.Shrine.cut(pos, e.pos)) continue; // (a blast does not spread through the shrine's veil)
       const dd = Math.max(0, e.pos.distanceTo(pos) - e.radius);
-      const k = 1 - 0.5 * Math.min(1, dd / r);
+      const k = info.flat ? 1 : 1 - 0.5 * Math.min(1, dd / r);
       const dir = e.pos.clone().sub(pos).setY(0); dir.y = 0.5; dir.normalize();
       C.damageEnemy(e, dmg * k, Object.assign({}, info, { pos: e.centerPos(), dir, knock: kb, slam: slam ? dmg * k * 0.5 : 0, noMarker: true }));
     }

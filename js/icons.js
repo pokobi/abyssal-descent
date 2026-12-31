@@ -1265,13 +1265,16 @@
     L(PG(256, 18, 292, 78, 286, 346, 226, 346, 220, 78), '#b4bcc6'), L(PG(256, 18, 256, 346, 226, 346, 220, 78), '#e2e8ee'), L(PG(252, 84, 260, 84, 262, 320, 250, 320), '#7a828c'),
     L('M150 344C186 334 326 334 362 344L370 376C330 368 182 368 142 376Z', '#c08a36'), L(R(236, 372, 40, 78, 6), '#5a3420'), L(R(236, 386, 40, 8) + R(236, 406, 40, 8) + R(236, 426, 40, 8), '#8a5a38'), L(O(256, 466, 28), '#c99a48'), L(O(248, 457, 9), '#f4d890'),
   ];
-  // 激励: a white pennon streaming in the wind of it
-  II['pr:cheer'] = [
-    L('M20 330C70 300 110 344 162 322L166 342C112 366 70 330 26 352ZM8 404C60 380 96 414 150 394L154 414C100 436 58 404 14 426ZM40 256C70 240 100 262 138 250L142 268C104 284 72 262 46 276Z', '#c4dcea'),
-    L('M180 78C250 46 306 118 372 88C410 72 446 76 482 96C462 132 466 158 488 196C440 184 412 226 360 236C300 248 252 208 194 246Z', '#e8e4da'), L('M186 170C250 142 304 206 368 180C414 160 440 160 474 172L488 196C440 184 412 226 360 236C300 248 252 208 194 246Z', '#b8b4aa', { o: 0.75 }),
-    L('M300 104L324 110L320 136L350 138L348 160L318 158L312 208L288 202L294 154L264 146L268 124L296 130Z', '#c08a36'),
-    L(PG(148, 52, 176, 48, 222, 478, 194, 482), '#6a4428'), L(PG(152, 60, 162, 58, 206, 470, 199, 472), '#a87848'), L(PG(158, 6, 178, 40, 166, 62, 146, 44), '#d8a850'),
-  ];
+  // 日輪: a small sun, its fire standing off it in long and short tongues
+  II['pr:sun'] = (() => {
+    const q = (a, r) => [Math.round(256 + Math.cos(a) * r), Math.round(256 + Math.sin(a) * r)].join(' '), tongue = (i, n, r0, r1, w, b) => { const a = i / n * Math.PI * 2 - Math.PI / 2; return `M${q(a - w, r0)}Q${q(a - w * 0.3, (r0 + r1) / 2)} ${q(a + b, r1)}Q${q(a + w * 1.1, (r0 + r1) / 2)} ${q(a + w, r0)}Z`; };
+    const ringOf = (n, r0, r1, r2, w, b) => Array.from({ length: n }, (_, i) => tongue(i, n, r0, i % 2 ? r2 : r1, w, b)).join('');
+    return [
+      L(ringOf(12, 140, 244, 206, 0.24, 0.16), '#d8601c'), L(ringOf(12, 136, 206, 178, 0.17, 0.12), '#ffb03a', { i: 1 }),
+      L(O(256, 256, 152), '#e88a24'), L(O(250, 250, 134), '#ffc04a'), L(O(238, 236, 98), '#ffe08a', { i: 1 }), L(O(226, 222, 56), '#fff8dc', { i: 1 }),
+      L('M154 322C188 366 250 384 306 368C286 392 214 392 178 362C164 350 156 336 154 322Z', '#c8641c', { o: 0.7 }),
+    ];
+  })();
   // 破門: a shield split down through its cross, the chain across it broken
   II['pr:ban'] = [
     L('M236 62L84 92C78 240 104 372 226 458L208 372L240 308L204 232L246 166Z', '#5e5460'), L('M212 88L106 110C102 224 118 316 176 384C146 296 138 206 144 134L216 118Z', '#867a86', { o: 0.7 }),
@@ -1380,7 +1383,7 @@
       else if (x && PATHS[x[0]]) { IC.def('item:' + it.id, [big(x[0], x[1])]); it.icon = IC.ch('item:' + it.id, it.icon); }
     }
     for (const k in CHEST) IC.def('chest:' + k, CHEST[k], '📦');
-    for (const [k, fb] of Object.entries({ heal: '💚', bless: '🗡', cheer: '🚩', ban: '⛓', belfry: '🔔', devote: '🕯', baptism: '💧', sermon: '📖', charge: '📜', candle: '🕯', beads: '📿', oil: '🧴' })) IC.def('pr:' + k, II['pr:' + k], fb);
+    for (const [k, fb] of Object.entries({ heal: '💚', bless: '🗡', ban: '⛓', sun: '☀️', belfry: '🔔', devote: '🕯', baptism: '💧', sermon: '📖', charge: '📜', candle: '🕯', beads: '📿', oil: '🧴' })) IC.def('pr:' + k, II['pr:' + k], fb);
     // (the ultimates are read later than this file: 奇跡 takes its icon in priestfx.js)
     IC.def('item:sk_sacrament', II.sk_sacrament, '📿'); IC.def('item:ult_miracle', II.ult_miracle, '👼');
     { const it = (G.SKILLS || []).find((x) => x.id === 'sk_sacrament'); if (it) it.icon = IC.ch('item:sk_sacrament', it.icon); }

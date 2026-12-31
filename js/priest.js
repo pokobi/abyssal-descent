@@ -11,17 +11,19 @@
   const PR = (G.Priest = {}), A = G.abilities, U = G.U, V = U.V;
   const CL = () => G.Classes, C = () => G.combat, P = () => G.player, now = () => G.game.time;
   const SK = (PR.SK = 'sk_sacrament');
-  PR.KILL = 5; PR.GRACE = 60; PR.RATE = 1; PR.WAIT = 1.5; PR.R = 15; PR.BAN_R = 6; PR.BAN_T = 8; PR.REACH = 45; PR.CHAIN = 5; PR.IMMUNE = 5; PR.LOW = 25;
+  PR.KILL = 5; PR.GRACE = 60; PR.RATE = 1; PR.WAIT = 1.5; PR.R = 15; PR.BAN_R = 6; PR.BAN_T = 8; PR.REACH = 45; PR.IMMUNE = 5; PR.LOW = 25;
+  // 日輪: how far it goes and for how long, how far about it burns, how far it bursts, what each does; 守護: the overshield a 治癒 leaves, and for how long
+  PR.SUN = { len: 25, t: 4, r: 5, r2: 8, dps: 120, end: 300, iv: 0.25 }; PR.OS = 0.15; PR.OS_T = 8;
   const IC = (k, e) => (G.Icons && G.Icons.ch ? G.Icons.ch(k, e) : e);
   PR.RITES = [
     { id: 'heal', name: '治癒', icon: IC('pr:heal', '💗'), cost: 25, col: '#9be3a8' },
-    { id: 'bless', name: '祝福', icon: IC('pr:bless', '🌅'), cost: 30, col: '#ffd77a' },
-    { id: 'cheer', name: '激励', icon: IC('pr:cheer', '📣'), cost: 25, col: '#cfe6f2' },
+    { id: 'bless', name: '祝福', icon: IC('pr:bless', '🗡'), cost: 35, col: '#ffd77a' },
     { id: 'ban', name: '破門', icon: IC('pr:ban', '🚫'), cost: 25, col: '#e0708a' },
+    { id: 'sun', name: '日輪', icon: IC('pr:sun', '☀️'), cost: 60, col: '#ffb45a' },
   ];
   PR.BY = Object.fromEntries(PR.RITES.map((r) => [r.id, r]));
   // when each one's hand comes to it (s after the key)
-  PR.BEAT = { heal: 0.12, bless: 0.12, cheer: 0.12, ban: 0.12 }; // (the motions' own: priestfx.js)
+  PR.BEAT = { heal: 0.12, bless: 0.12, ban: 0.12, sun: 0.34 }; // (the motions' own: priestfx.js)
   const S = () => CL().state(), has = (id) => CL().has(id), m = () => A.skm(SK), slotOf = () => (P().skills || []).find((s) => s && s.id === SK);
   PR.is = () => !!P() && P().cls === 'priest';
   PR.max = () => (has('priest_2a') ? 150 : 100);
@@ -36,25 +38,23 @@
   PR.gain = function (v) { const f = PR.faith(); PR.add(v); const g = PR.faith() - f; if (!(g > 0.01)) return; if (upAge > 0.9) { upN = 0; upFrom = f; } upN += g; upAge = 0; upSeq++; };
   PR.cur = () => PR.BY[S().rite] || PR.RITES[0];
   PR.choose = (id) => { if (PR.BY[id]) S().rite = id; };
-  // 連祷: a rite other than the last, within CHAIN s of it, at half
-  PR.chained = (id) => has('priest_2b') && !!S().lastRite && S().lastRite !== id && now() - (S().lastRiteT || -99) < PR.CHAIN;
   // (nothing is spent where nothing waits: the hall's クールタイムなし, the developer's)
   PR.free = () => !!((G.Lobby && G.Lobby.active && G.Lobby.range().nocd) || (G.game.dev && G.game.dev.noCd));
   PR.cost = (id) => (PR.free() ? 0 : PR.price(id));
-  PR.price = (id) => Math.round((PR.BY[id] || PR.cur()).cost * (m().x_devote ? 0.8 : 1) * (PR.chained(id) ? 0.5 : 1));
+  PR.price = (id) => Math.round((PR.BY[id] || PR.cur()).cost * (m().x_devote ? 0.8 : 1));
 
   // ---- the numbers of each (sk: its level) ----
   const ek = (sk) => (sk ? A.effK(sk) : 1);
   PR.nums = function (sk) {
     const k = ek(sk), a = m(), r = PR.R * (a.x_bell ? 1.4 : 1), t = a.x_sermon ? 14 : 10;
-    return { r, t, heal: (has('priest_1a') ? 0.15 : 0.1) * k, dmg: 0.2 * k, spd: 0.15 * k, ban: (has('priest_1b') ? 0.35 : 0.2) * k, banR: has('priest_1b') ? 9 : PR.BAN_R, banT: PR.BAN_T };
+    return { r, t, heal: (has('priest_1a') ? 0.15 : 0.1) * k, dmg: 0.15 * k, spd: 0.1 * k, os: has('priest_2b') ? PR.OS : 0, dps: PR.SUN.dps * k, end: PR.SUN.end * k, ban: (has('priest_1b') ? 0.35 : 0.2) * k, banR: has('priest_1b') ? 9 : PR.BAN_R, banT: PR.BAN_T };
   };
   const pc = (v) => Math.round(v * 1000) / 10 + '%', md = (v) => Math.round(v * 10) / 10 + 'm';
   PR.desc = function (id) {
     const n = PR.nums(slotOf());
-    if (id === 'heal') return `自分と周囲${md(n.r)}の味方を最大HPの${pc(n.heal)}回復。状態異常も解除。`;
-    if (id === 'bless') return `自分と周囲${md(n.r)}の味方が${n.t}秒間、与ダメージ+${pc(n.dmg)}。`;
-    if (id === 'cheer') return `自分と周囲${md(n.r)}の味方が${n.t}秒間、移動・攻撃・リロードの速度+${pc(n.spd)}。`;
+    if (id === 'heal') return `自分と周囲${md(n.r)}の味方を最大HPの${pc(n.heal)}回復。状態異常も解除。${n.os ? `${PR.OS_T}秒間、最大HPの${pc(n.os)}のオーバーシールド。` : ''}`;
+    if (id === 'bless') return `自分と周囲${md(n.r)}の味方が${n.t}秒間、与ダメージ+${pc(n.dmg)}。移動・攻撃・リロードの速度+${pc(n.spd)}。`;
+    if (id === 'sun') return `前へ${PR.SUN.len}m進む光球が周囲${PR.SUN.r}mの敵に毎秒${Math.round(n.dps)}ダメージ。最後は半径${PR.SUN.r2}mに${Math.round(n.end)}ダメージの爆発。`;
     return `照準先の半径${md(n.banR)}の敵が${n.banT}秒間、正面装甲とシールドを失い被ダメージ+${pc(n.ban)}。ボスには被ダメージだけ。`;
   };
 
@@ -64,17 +64,23 @@
   const beside = (pos, r) => (C().allies || []).filter((a) => a.hurt && a.hp > 0 && a.ent && a.ent.pos && a.ent.pos.distanceTo(pos) <= r);
   const mends = (a, k) => { const top = a.info ? a.info().maxHp : a.maxHp || 0; if (top > 0) a.hp = Math.min(top, a.hp + top * k); if (a.st) a.st = {}; };
   const quick = (v) => ({ moveSpeed: v, fireRate: v, reloadSpeed: v, meleeCd: v / 2 });
-  // d: { k the rite, p where, r how far, v how much, t how long, im: 洗礼 }
+  // (守護: put on over what there is; another while it lasts makes it whole again, not twice as much)
+  function guard(p, k) {
+    const c = C(), v = p.stats.maxHp * k, q = (p.tShields || []).find((s) => s.pr);
+    if (q) { const add = Math.min(Math.max(0, v - q.left), Math.max(0, c.osMax() - p.os)); p.os += add; q.left += add; q.t = PR.OS_T; return; }
+    const n = (p.tShields || []).length; c.timedShield(v, PR.OS_T, p.os + v); if (p.tShields && p.tShields.length > n) p.tShields[p.tShields.length - 1].pr = 1;
+  }
+  // d: { k the rite, p where, r how far, v how much, t how long, im: 洗礼, s: 祝福's speed, os: 守護; 日輪's: q which way, l how far it gets }
   PR.land = function (d) {
     const p = P(), c = C(); if (!p) return;
     const at = V(d.p[0], d.p[1], d.p[2]);
     if (d.k === 'ban') return banAt(at, d);
+    if (d.k === 'sun') return; // (its harm is done as it goes: sunTick)
     const near = !p.dead && p.pos.distanceTo(at) <= d.r + 0.6, L = beside(at, d.r);
     if (d.k === 'heal') {
-      if (near) { c.heal(p.stats.maxHp * d.v); cleanse(p); if (d.im) { p._immT = now() + PR.IMMUNE; c.temp('pr_immune', PR.IMMUNE, {}, '💧', '洗礼'); } }
-      for (const a of L) { mends(a, d.v); if (a.up) { a.cleanse(); G.MercFigs.mend(a.ent.pos.clone().setY(a.ent.pos.y + 1.2)); } }
-    } else if (d.k === 'bless') { if (near) c.temp('pr_bless', d.t, { dmg: d.v }, PR.BY.bless.icon, '祝福'); for (const a of mercs(L)) a.up('bless', d.t, { dmg: d.v }); if (others(L).length) allyUp(d.v, d.t); }
-    else if (d.k === 'cheer') { if (near) c.temp('pr_cheer', d.t, quick(d.v), PR.BY.cheer.icon, '激励'); for (const a of mercs(L)) a.up('cheer', d.t, quick(d.v)); }
+      if (near) { c.heal(p.stats.maxHp * d.v); cleanse(p); if (d.im) { p._immT = now() + PR.IMMUNE; c.temp('pr_immune', PR.IMMUNE, {}, '💧', '洗礼'); } if (d.os > 0) guard(p, Math.min(0.5, d.os)); }
+      for (const a of L) { mends(a, d.v); if (a.up) { a.cleanse(); if (d.os > 0) a.cover(a.info().maxHp * d.os, PR.OS_T, 'guard'); G.MercFigs.mend(a.ent.pos.clone().setY(a.ent.pos.y + 1.2)); } }
+    } else if (d.k === 'bless') { if (near) c.temp('pr_bless', d.t, Object.assign({ dmg: d.v }, quick(d.s || 0)), PR.BY.bless.icon, '祝福'); for (const a of mercs(L)) a.up('bless', d.t, Object.assign({ dmg: d.v }, quick(d.s || 0))); if (others(L).length) allyUp(d.v, d.t); }
     else if (d.k === 'miracle') {
       if (near) { c.heal(p.stats.maxHp * d.v); cleanse(p); c.temp('ult_miracle', d.t, Object.assign({ dmg: d.dm }, quick(d.sp)), '👼', '奇跡'); }
       for (const a of (c.allies || [])) if (a.raise && a.down > 0 && a.ent.pos.distanceTo(at) <= d.r) a.raise();
@@ -117,6 +123,58 @@
     return n;
   }
 
+  // ---- 日輪: a small sun let go from the hand, on through the foes at a walk, white and burst at the end of its way ----
+  // Every page has it going (the way is the same on each: it is worked out from the same place, over the same ground); only the page of the
+  // one who let it go does the harm. It goes over the floor at a man's height, up and down with it, and no further than the first wall.
+  const suns = [], SS = 0.5, UP = V(0, 1, 0);
+  function sunWay(at, dir, max) {
+    const w = G.world, d = dir.clone(); d.y = U.clamp(d.y, -0.2, 0.3); d.normalize();
+    const c = at.clone(), pts = [], rise = d.y > 0.06, room = () => {
+      const y0 = c.y, f = w.floorBelow(c.x, c.y + 0.3, c.z), on = f > -50 && c.y - f < 9, up = w.raycast(V(c.x, on ? Math.max(f + 0.4, c.y - 0.6) : c.y, c.z), UP, 6, {}), top = up ? up.point.y : c.y + 6;
+      if (on) {
+        // (not down into a ditch only to meet its far bank: it keeps to the highest of the ground just ahead)
+        let lo = f + 1.35; for (let i = 1; i < 7; i++) { const q = w.floorBelow(c.x + d.x * i, c.y + 0.3, c.z + d.z * i); if (q > -50) lo = Math.max(lo, q + 1.35); }
+        if (c.y < lo) c.y = Math.min(lo, y0 + 0.4); else if (!rise) c.y = Math.max(lo, c.y - 0.3);
+      }
+      const low = on ? f + (top - f) * 0.5 : top - 1.2; if (c.y > top - 1.2) c.y = Math.max(low, top - 1.2);
+      pts.push({ x: c.x, y: c.y, z: c.z, f: on ? f : null, top });
+    };
+    room();
+    for (let s = 0; s < max - 1e-6; s += SS) { const h = w.raycast(c, d, SS + 1.0, { bars: true }); if (h && h.normal.y < 0.5) break; c.addScaledVector(d, SS); room(); }
+    return pts;
+  }
+  function launch(d, who) {
+    const s = PR.SUN, at = V(d.p[0], d.p[1], d.p[2]), dir = V(d.q[0], d.q[1], d.q[2]); if (!(dir.lengthSq() > 0.01)) return null;
+    const pts = sunWay(at, dir, d.l >= 0 ? Math.min(s.len, d.l) : s.len), L = (pts.length - 1) * SS;
+    const o = { pts, L, T: Math.max(0.35, L / s.len * s.t), t: 0, nx: s.iv, hum: 0, own: who === P(), d, area: G.game.area, pos: at.clone(), f: null, top: at.y + 3, off: false, done: false };
+    sunAt(o); suns.push(o); const f = FXS(); if (f && f.sun) f.sun(o, who); return o;
+  }
+  function sunAt(o) {
+    const u = Math.min(o.pts.length - 1, Math.max(0, o.t / o.T * (o.pts.length - 1))), i = Math.floor(u), a = o.pts[i], b = o.pts[Math.min(o.pts.length - 1, i + 1)], k = u - i, m1 = (p, q) => p + (q - p) * k;
+    o.pos.set(m1(a.x, b.x), m1(a.y, b.y), m1(a.z, b.z)); o.top = Math.min(a.top, b.top); o.f = a.f === null || b.f === null ? a.f : m1(a.f, b.f);
+  }
+  function sunBurn(o) {
+    const w = G.world, dmg = o.d.n * PR.SUN.iv;
+    for (const e of G.enemies.inRadius(o.pos, PR.SUN.r)) {
+      if (!e.alive || e.ally || (G.Shrine && G.Shrine.cut(o.pos, e.pos)) || !w.los(o.pos, e.centerPos())) continue;
+      C().damageEnemy(e, dmg, { src: 'skill', sk: SK, proc: true, noMarker: true });
+    }
+  }
+  function sunTick(dt) {
+    const f = FXS();
+    for (let i = suns.length - 1; i >= 0; i--) {
+      const o = suns[i]; if (o.area !== G.game.area) { o.off = true; suns.splice(i, 1); continue; }
+      o.t += dt; sunAt(o); o.hum -= dt; if (o.hum <= 0 && o.T - o.t > 0.3) { o.hum = 0.42; snd('sunHum', o.pos.clone()); }
+      while (o.own && !o.off && o.nx <= Math.min(o.t, o.T) + 1e-6) { o.nx += PR.SUN.iv; sunBurn(o); }
+      if (o.off) { suns.splice(i, 1); continue; } // (its own blow ended the fight)
+      if (o.t < o.T) continue;
+      o.done = true; suns.splice(i, 1); if (f && f.sunBurst) f.sunBurst(o.pos.clone(), PR.SUN.r2, o.f); snd('sunEnd', o.pos.clone());
+      if (o.own) C().explode(o.pos.clone(), PR.SUN.r2, o.d.e, { src: 'skill', sk: SK, noFx: true, flat: true, los: true, knock: 8 });
+    }
+  }
+  const sunsOff = () => { for (const o of suns) o.off = true; suns.length = 0; };
+  PR.suns = suns;
+
   // ---- performing one ----
   const pend = []; // (c: the faith it took, given back if it is cut short before the hand opens)
   const arr = (v) => [v.x, v.y, v.z].map((x) => Math.round(x * 100) / 100);
@@ -132,7 +190,8 @@
     stopPray();
     let at = p.pos.clone();
     if (r.id === 'ban') { const q = to || A.aim(PR.REACH).floorPt; if (q) at = q.clone(); }
-    const d = { k: r.id, p: arr(at), r: r.id === 'ban' ? n.banR : n.r, v: r.id === 'heal' ? n.heal : r.id === 'bless' ? n.dmg : r.id === 'cheer' ? n.spd : n.ban, t: r.id === 'ban' ? n.banT : n.t, im: r.id === 'heal' && m().x_baptism ? 1 : 0 };
+    const d = { k: r.id, p: arr(at), r: r.id === 'ban' ? n.banR : n.r, v: r.id === 'heal' ? n.heal : r.id === 'bless' ? n.dmg : r.id === 'sun' ? 0 : n.ban, t: r.id === 'ban' ? n.banT : n.t, im: r.id === 'heal' && m().x_baptism ? 1 : 0 };
+    if (r.id === 'heal' && n.os) d.os = n.os; if (r.id === 'bless') d.s = n.spd; if (r.id === 'sun') { d.r = PR.SUN.r; d.t = PR.SUN.t; d.n = n.dps; d.e = n.end; }
     const f0 = PR.faith(); A.consume(sk); const c = Math.max(0, f0 - PR.faith());
     if (p.cutReload) p.cutReload(); // (as any skill that goes off: a reload going on would take the arms' motion down at once - castanim.js)
     const CA = G.CastAnim, mv = 'pr_' + r.id;
@@ -145,10 +204,17 @@
     const p = P();
     // (what goes round you goes from where you stand as the hand opens)
     if (d.k !== 'ban') d.p = arr(p.pos);
+    // (日輪: from before the breast, the way one looks; short of a wall one stands against)
+    if (d.k === 'sun') {
+      const q = p.forward(), h = V(q.x, 0, q.z); if (h.lengthSq() < 1e-4) h.set(-Math.sin(p.yaw), 0, -Math.cos(p.yaw)); h.normalize();
+      const o = p.pos.clone().setY(p.pos.y + (p.eyeH || 1.62) - 0.3), w = G.world.raycast(o, h, 2.1, { bars: true }); o.addScaledVector(h, w ? Math.max(0, w.t - 0.6) : 1.5);
+      d.p = arr(o); d.q = [q.x, q.y, q.z].map((x) => Math.round(x * 1000) / 1000); d.l = (sunWay(o, V(q.x, q.y, q.z), PR.SUN.len).length - 1) * SS;
+    }
     PR.land(d); PR.show(d, p); if (PR.tell) PR.tell(d); PR.struck = [];
   }
   // the picture and the sound of one, here or done by a team-mate (who: its figure)
   PR.show = function (d, who) {
+    if (d.k === 'sun') { launch(d, who); snd('sun', who === P() ? null : V(d.p[0], d.p[1], d.p[2])); return; }
     const f = FXS(), at = V(d.p[0], d.p[1], d.p[2]); if (!f) return;
     if (d.k === 'miracle') f.miracle(at, d.r, who); else f.cast(d.k, at, d.r, who);
     snd(d.k, who === P() && d.k !== 'ban' ? null : at);
@@ -174,7 +240,7 @@
     if (p.stats.techShield) C().timedShield(20 * p.stats.techShield, 6, 120);
     const free = C().skOnCast(SK) || (p.has('s_echo') && Math.random() < 0.25 && (G.ui.toastSmall('🔁 残響詠唱！'), true));
     if (!free) PR.add(-c);
-    S().lastRite = r.id; S().lastRiteT = now(); sk.cd = 0;
+    S().lastRiteT = now(); sk.cd = 0;
     G.ui.abilityFlash(sk);
   };
   const cast0 = A.cast; A.cast = function (sk, o) { return sk && sk.id === SK ? PR.perform(sk, o && o.place && o.place.at) : cast0.apply(A, arguments); };
@@ -197,7 +263,7 @@
   PR.letGo = function () { if (press && press.wheel) G.ui.itemWheelClose(); press = null; };
   G.on('lockchange', (on) => { if (!on) PR.letGo(); });
   const wheel0 = A.wheelOpen; A.wheelOpen = () => !!(press && press.wheel) || wheel0();
-  const SHORT = { heal: '味方と自分を回復', bless: '与ダメージ上昇', cheer: '速度上昇', ban: '敵の守りを奪う' };
+  const SHORT = { heal: '味方と自分を回復', bless: '与ダメージと速度上昇', ban: '敵の守りを奪う', sun: '前方の敵を焼く' };
   // (what one takes, as the cards say it: with 献身 less)
   const costs = () => { const k = P() && P().buffs && A.skm ? (m().x_devote ? 0.8 : 1) : 1, L = PR.RITES.map((r) => Math.round(r.cost * k)); return `信仰${Math.min(...L)}〜${Math.max(...L)}`; };
   Object.defineProperty(PR, 'COST', { get: costs });
@@ -308,7 +374,7 @@
   // ---- each frame (classes.js CL.tick) ----
   PR.tick = function (dt) {
     const p = P(); if (!p) return;
-    prayTick(dt);
+    prayTick(dt); sunTick(dt);
     for (let i = pend.length - 1; i >= 0; i--) { const q = pend[i]; q.t -= dt; if (p.dead || q.area !== G.game.area) { pend.splice(i, 1); PR.add(q.c); } else if (q.t <= 0) { pend.splice(i, 1); go(q.d); } }
     if (p._immT > now()) { p.st = {}; p.elLeak = 0; p.elBrittle = 0; }
     const f = FXS();
@@ -319,7 +385,7 @@
   // a kit dealt anew (classes.js CL.kit), a bout begun: the clock may have begun again, so nothing timed by the one before stays
   PR.reset = function () {
     const p = P(), f = FXS();
-    PR.letGo(); pend.length = 0; still = 0; noteT = 0; upK = 0; upT = -1; upAge = 9; PR.struck = [];
+    PR.letGo(); sunsOff(); pend.length = 0; still = 0; noteT = 0; upK = 0; upT = -1; upAge = 9; PR.struck = [];
     for (const e of banned) { e._ban = null; if (f && f.ban) f.ban(e, false); } banned.clear();
     if (p) { p._immT = 0; p.praying = false; }
   };

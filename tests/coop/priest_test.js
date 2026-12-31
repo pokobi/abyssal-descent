@@ -25,7 +25,7 @@ const PORT = +process.env.COOP_PORT || 9712;
     const god = (v) => `G.game.dev = { god: ${v}, speed: 1 }; 1`; await h.eval(god(true)); await g.eval(god(true));
     const as = (cls) => `(() => { const P = G.player; P.cls = '${cls}'; G.game.run.cls = '${cls}'; P._cs = null; P.perks = []; G.Classes.kit(P); P.recalc(); P.hp = P.stats.maxHp; return 1; })()`;
     const waitJs = async (pg, js, ms) => { const t0 = Date.now(); while (Date.now() - t0 < (ms || 6000)) { if (await pg.eval(js)) return true; await sleep(100); } return false; };
-    const rite = (id) => `(() => { const s = G.Classes.state(); s.faith = 100; s.lastRite = null; G.Priest.choose('${id}'); return G.Priest.perform(G.player.skills[1]); })()`;
+    const rite = (id) => `(() => { const s = G.Classes.state(); s.faith = 100; G.Priest.choose('${id}'); return G.Priest.perform(G.player.skills[1]); })()`;
     const spot = JSON.parse(await h.eval('JSON.stringify(G.player.pos.toArray())'));
     for (const [A, B, who] of [[g, h, 'guest to host'], [h, g, 'host to guest']]) {
       await A.eval(as('priest')); await B.eval(as('soldier'));
@@ -33,7 +33,7 @@ const PORT = +process.env.COOP_PORT || 9712;
       await A.eval(at(0)); await B.eval(at(1)); await sleep(700);
       await B.eval('G.player.hp = 40; G.player.st = { poison: 9, poisonStacks: 1 }; 1'); const cast = await A.eval(rite('heal'));
       check(cast && await waitJs(B, 'G.player.hp > 48 && !(G.player.st.poison > 0)'), `${who}: 治癒 heals and cleanses the other`);
-      await A.eval(rite('bless')); check(await waitJs(B, 'G.player.temps.has("pr_bless") && G.player.stats.dmg >= 0.2'), `${who}: 祝福`);
+      await A.eval(rite('bless')); check(await waitJs(B, 'G.player.temps.has("pr_bless") && G.player.stats.dmg >= 0.15'), `${who}: 祝福`);
       await sleep(400);
       const nid = await A.eval(`(() => { const L = G.enemies.list.filter((e) => e.alive && e._nid && !e.boss); if (!L.length) return -1; const e = L[0]; G.abilities.aim0 = G.abilities.aim0 || G.abilities.aim; G.abilities.aim = () => ({ floorPt: e.pos.clone() }); return e._nid; })()`);
       if (nid > 0) { await A.eval(rite('ban')); const k = `(() => { const e = G.enemies.list.find((x) => x._nid === ${nid}); return !!e && G.Priest.banned(e) && Math.abs(G.Priest.banK(e) - 1.2) < 0.01; })()`; check(await waitJs(A, k, 3000) && await waitJs(B, k, 3000), `${who}: 破門 on both pages`); } else check(false, 'no foe to mark');

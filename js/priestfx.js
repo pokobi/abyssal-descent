@@ -1,11 +1,13 @@
 'use strict';
 // 神官: what its prayer, its four rites and 奇跡 look and sound like. Nothing here decides anything (js/priest.js does): every call takes
 // positions, numbers and whose it is, so that each screen of a shared game draws them alike.
-//   PF.cast(id, pos, r, caster)   heal / bless / cheer / ban, at the feet of the caster (ban: at the spot aimed at), as wide as it reaches
+//   PF.cast(id, pos, r, caster)   heal / bless / ban, at the feet of the caster (ban: at the spot aimed at), as wide as it reaches
+//   PF.sun(o, caster)            日輪 on its way: o is its own record (priest.js: pos, t, T, f the floor under it, top the roof over it)
+//   PF.sunBurst(p, r, floor)     and the end of it
 //   PF.ban(e, on)                 the brand on a foe while 破門 is on it (its chain bursts as it is put on)
 //   PF.miracle(pos, r, caster)    奇跡: the light stands for MIR_T s over the one who prays, then falls and goes out to r
 //   PF.pray(pos, k, on, caster)   asked every frame of a prayer: the light at the knees (k: how full 信仰 is, 0..1)
-//   PF.snd(name, pos)             heal bless cheer ban miracle prayStart prayTick prayFull low deny
+//   PF.snd(name, pos)             heal bless ban sun sunHum sunEnd miracle prayStart prayTick prayFull low deny
 //   PF.motion(id, fn)             the arms' motion of a rite; fn run as the hand is in place (PF.HIT s), or at once where no motion can be played
 //   PF.act(who, id)               the same motion on a body seen from outside (cast and miracle ask it themselves)
 //   PF.pose(J, who, dt)           lays the prayer / the rite on a figure (avatar.js, coop/body.js)
@@ -19,8 +21,8 @@
   PF.HIT = 0.12;
   const MIR_T = (PF.MIR_T = 0.32);
   const live = [];
-  // (linear light: beeswax and old gold, a white breath of air, a dried-blood crimson)
-  const WARM = [1.0, 0.72, 0.38], GOLD = [1.0, 0.62, 0.2], AIR = [0.78, 0.9, 1.0], BANE = [0.4, 0.014, 0.022];
+  // (linear light: beeswax and old gold, a dried-blood crimson)
+  const WARM = [1.0, 0.72, 0.38], GOLD = [1.0, 0.62, 0.2], BANE = [0.4, 0.014, 0.022];
   const me = () => G.player, seenFp = (w) => w === G.player && !(G.avatar && G.avatar.tpK > 0.5);
   // (what is asked of the shared kit is this screen's own: the other screens are told of the rite, not of each of its parts)
   const quiet = (fn) => (PF.quiet ? PF.quiet(fn) : fn()); // (js/coop/priestsync.js)
@@ -38,11 +40,11 @@
   const FOGF = 'exp(-uFogD * uFogD * vD * vD)';
   const mk = (vs, fs, u, o) => new THREE.ShaderMaterial(Object.assign({ uniforms: Object.assign({ uT: TIME, uFogD: FOG.d, uFogC: FOG.c }, u), vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false }, o || {}));
   const PRE = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
-  // what lies on the floor. uK: 0 the mending light going out, 1 the breath of wind, 2 the sentence, 3 the light a prayer kneels in,
+  // what lies on the floor. uK: 0 the mending light going out, 1 the ground a small sun goes over, 2 the sentence, 3 the light a prayer kneels in,
   // 4 the light of the wonder. uF: where its front is (m), uR: how far it reaches; light is added, matter (the sentence's burnt ground)
   // hides what is under it
   const GR_VS = `uniform float uS; varying vec2 vP; varying float vD; void main() { vP = position.xz * uS; vec4 mv = modelViewMatrix * vec4(position, 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }`;
-  const GR_FS = `uniform float uT; uniform float uK; uniform float uF; uniform float uR; uniform float uA; uniform float uW; uniform float uSeed; uniform vec3 uC; uniform float uFogD; uniform vec3 uFogC;
+  const GR_FS = `uniform float uT; uniform float uK; uniform float uF; uniform float uR; uniform float uA; uniform float uW; uniform float uSeed; uniform vec2 uO; uniform vec3 uC; uniform float uFogD; uniform vec3 uFogC;
     varying vec2 vP; varying float vD;
     ${NOISE}
     float line(float x, float w) { return exp(-x * x / (w * w)); }
@@ -57,10 +59,12 @@
         light += line(d - uR + 0.06, 0.055) * smoothstep(0.86, 1.0, uF / uR) * 0.6;
         col = mix(uC, vec3(1.0, 0.93, 0.78), veins * 0.5);
       } else if (k == 1) {
-        float s = d * 0.42 - uT * 2.6; vec2 q = turn(n, s);
-        float a = pow(vn(q * 9.0 + d * 0.22 + uSeed * 9.0), 3.2), b = pow(vn(turn(n, d * 0.27 - uT * 1.7) * 21.0 + d * 0.3), 4.0);
-        light = line(behind - 0.1, 0.12) * 0.75 * (0.5 + a) + ins * exp(-behind * 0.42) * (a * 1.5 + b * 0.9);
-        light += line(d - uR + 0.05, 0.045) * smoothstep(0.86, 1.0, uF / uR) * 0.5;
+        // (uO: where it is, so that what is burnt stays with the ground; brightest under it, its rim licking in and out where its heat ends)
+        vec2 g = vP + uO; float f = fbm(g * 1.25 + vec2(0.0, -uT * 0.55)), v = pow(1.0 - abs(2.0 * vn(g * 2.6 + f * 1.8 - vec2(uT * 0.35, 0.0)) - 1.0), 5.0);
+        float lk = fbm(n * 4.0 + uSeed * 6.0 - vec2(uT * 0.9, uT * 0.6)), x = sat(1.0 - d / uR);
+        light = exp(-d * d * 0.2) * (0.75 + 0.6 * f) + x * (0.12 + 0.55 * f * f + 0.5 * v * x);
+        light += line(d - uR + 0.1 + lk * 0.42, 0.07 + 0.09 * lk) * (0.35 + 0.8 * lk);
+        col = mix(uC, vec3(1.0, 0.9, 0.7), sat(exp(-d * d * 0.35) + uW));
       } else if (k == 2) {
         float g = fbm(vP * 2.1 + uSeed * 7.0), e = vn(vP * 9.0 + uSeed * 3.0);
         float q = uR * 0.62, burn = smoothstep(uR, uR * 0.7, d + (g - 0.5) * 0.9);
@@ -91,7 +95,7 @@
       vec3 soil = vec3(0.012, 0.004, 0.007);
       gl_FragColor = vec4((col * light + mix(uFogC, soil, f) * mat) * mix(1.0, f, step(mat, 0.001) * 1.0), mat);
     }`.replace(/c01x/g, 'sat').replace('float line(', 'float sat(float x) { return clamp(x, 0.0, 1.0); }\n    float line(');
-  // what stands up: the wave's own low wall of light (uK 0), wind drawn out along it (1), a shaft of light from above (2: uDrop, how far
+  // what stands up: the wave's own low wall of light (uK 0), a shaft of light from above (2: uDrop, how far
   // down it has come), all fading to nothing at the top
   const WL_VS = `varying vec3 vO; varying vec3 vN; varying vec3 vV; varying float vD; void main() { vO = position; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vD = -mv.z; gl_Position = projectionMatrix * mv; }`;
   const WL_FS = `uniform float uT; uniform float uK; uniform float uA; uniform float uDrop; uniform float uSeed; uniform vec3 uC; uniform float uFogD; uniform vec3 uFogC;
@@ -101,7 +105,6 @@
       vec2 n = normalize(vO.xz); float h = clamp(vO.y + 0.5, 0.0, 1.0), up = max(1.0 - h, 0.0001), a; int k = int(uK + 0.5); vec3 col = uC;
       float face = clamp(abs(dot(normalize(vN), normalize(vV))), 0.0001, 1.0);
       if (k == 0) { float w = fbm(n * 6.0 + vec2(uSeed * 7.0, h * 1.2 - uT * 0.9)); a = pow(up, 2.6) * (0.25 + 1.1 * w * w); }
-      else if (k == 1) { float s = vn(vec2(h * 11.0 + n.x * 1.5, 3.0) + turn(n, -uT * 3.0) * 2.2 + uSeed * 5.0); a = pow(up, 1.6) * pow(max(s, 0.0001), 3.0) * 1.7; }
       else {
         float st = fbm(turn(n, uT * 0.05) * 4.2 + uSeed * 6.0), fine = vn(turn(n, -uT * 0.08) * 15.0 + uSeed);
         a = pow(face, 2.4) * (0.2 + 0.95 * st * st + 0.22 * fine) * smoothstep(1.0, 0.55, h) * smoothstep(1.0 - uDrop, 1.0 - uDrop + 0.12, h);
@@ -123,7 +126,7 @@
     GEO.quad = new THREE.PlaneGeometry(1, 1);
     return GEO;
   }
-  const grMat = (k, c) => mk(GR_VS, GR_FS, { uS: { value: 1 }, uK: { value: k }, uF: { value: 0 }, uR: { value: 1 }, uA: { value: 0 }, uW: { value: 0 }, uSeed: { value: Math.random() }, uC: { value: V(...c) } }, PRE);
+  const grMat = (k, c) => mk(GR_VS, GR_FS, { uS: { value: 1 }, uK: { value: k }, uF: { value: 0 }, uR: { value: 1 }, uA: { value: 0 }, uW: { value: 0 }, uSeed: { value: Math.random() }, uO: { value: new THREE.Vector2() }, uC: { value: V(...c) } }, PRE);
   const wlMat = (k, c) => mk(WL_VS, WL_FS, { uK: { value: k }, uA: { value: 0 }, uDrop: { value: 1 }, uSeed: { value: Math.random() }, uC: { value: V(...c) } }, LIGHT);
   const put = (geo, mat, ro) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = ro; G.scene.add(m); return m; };
   const drop = (m) => { if (!m) return; if (m.parent) m.parent.remove(m); m.material.dispose(); };
@@ -229,7 +232,7 @@
     }
   }
 
-  // ================================================================ the four rites
+  // ================================================================ the rites that are done where one stands, and 破門
   const RITE = {};
   // 治癒: a warm light opens at the feet and goes out over the floor to its reach, a low glow standing on its front; motes rise out of the
   // ground it has crossed, thicker about each one it mends
@@ -262,23 +265,6 @@
       });
     }
   };
-  // 激励: a breath of white wind let go from the raised fist: a fast ring with its streaks wound after it, drawn past each of them
-  RITE.cheer = function (p, r, who) {
-    const T = 0.36, D = 0.95, g = ground(p, r, 1, AIR), w = wall(p, 1, AIR), w2 = wall(p, 1, AIR), F = folk(p, r);
-    const S = G.fx.streak;
-    for (let i = 0; i < 46; i++) { const a = i / 46 * 6.283 + rnd(-0.06, 0.06), v = rnd(0.8, 1.15) * r / T * 0.55, h = rnd(0.15, 1.5), c = Math.cos(a), s = Math.sin(a); S.spawn(p.x + c * 0.9, p.y + h, p.z + s * 0.9, c * v - s * v * 0.35, rnd(-0.2, 0.5), s * v + c * v * 0.35, rnd(0.22, 0.42), rnd(0.006, 0.014), 0.5, 0.58, 0.66, 0, 1.6, 0.05); }
-    for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, c = Math.cos(a), s = Math.sin(a); G.fx.norm.spawn(p.x + c, p.y + 0.12, p.z + s, c * r * 1.5, 0.25, s * r * 1.5, 0.8, 0.5, 1.8, 0.5, 0.49, 0.46, 0.13, -0.1, 3); }
-    run((t, dt) => {
-      const u = 1 - Math.pow(1 - c01(t / T), 2.2), f = r * u, G0 = g.material.uniforms;
-      G0.uF.value = f; G0.uA.value = 0.6 * Math.min(1, t / 0.04) * (1 - sm(0.32, D, t));
-      const a = (1 - sm(0.5, 1, u)) * Math.min(1, t / 0.03);
-      setWall(w, p, f, 1.5, a * 0.75); setWall(w2, p, f * 0.8, 2.1, a * 0.4);
-      if (t < 0.7) for (const b of F) if (Math.random() < dt * 34 && Math.hypot(b.pos.x - p.x, b.pos.z - p.z) <= f + 0.1) {
-        const an = t * 9 + rnd(0, 6.283), fp = seenFp(b), d = fp ? 1.05 : 0.6, c = Math.cos(an), s = Math.sin(an); S.spawn(b.pos.x + c * d, b.pos.y + rnd(0.1, 1.7), b.pos.z + s * d, -s * 5, rnd(0.6, 1.8), c * 5, rnd(0.16, 0.3), 0.008, 0.6, 0.7, 0.8, 0, 1.5, 0.05);
-      }
-      return t < D;
-    }, () => { drop(g); drop(w); drop(w2); });
-  };
   // 破門: the sentence falls on the spot (a brand of dried blood, its cross broken through), strikes, and burns there; a ring of chain round
   // it flies apart. What it does to each foe it takes is PF.ban
   RITE.ban = function (p, r) {
@@ -302,6 +288,96 @@
   PF.cast = function (id, pos, r, caster) {
     const f = RITE[id]; if (!f || !pos || !G.scene) return;
     PF.act(caster, id); f(V(pos.x, pos.y, pos.z), Math.max(0.5, r || 1), caster || null);
+  };
+
+  // ================================================================ 日輪
+  // a small sun: its face boiling gold and white, darker and redder to its limb; tongues of fire standing off it all round, and the
+  // glow of them; the ground lit and licked by it as far as it burns; embers drawn up, the grit of its way scorched. Then it draws in,
+  // whitens and is let go: a shell of white fire out to where it reaches, the wave of it over the ground
+  const N3 = `
+    float h31(vec3 p) { p = fract(p * vec3(0.1031, 0.1137, 0.0997)); p += dot(p, p.yzx + 19.19); return fract((p.x + p.y) * p.z); }
+    float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(mix(h31(i), h31(i + vec3(1, 0, 0)), f.x), mix(h31(i + vec3(0, 1, 0)), h31(i + vec3(1, 1, 0)), f.x), f.y),
+        mix(mix(h31(i + vec3(0, 0, 1)), h31(i + vec3(1, 0, 1)), f.x), mix(h31(i + vec3(0, 1, 1)), h31(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`;
+  const SN_VS = `varying vec3 vO; varying vec3 vN; varying vec3 vV; varying float vD; void main() { vO = normalize(position); vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vD = -mv.z; gl_Position = projectionMatrix * mv; }`;
+  // (uK 0: the ball itself; 1: the shell of its burst, bright at its rim and torn as it thins)
+  const SN_FS = `uniform float uT; uniform float uK; uniform float uA; uniform float uW; uniform float uSeed; uniform float uFogD;
+    varying vec3 vO; varying vec3 vN; varying vec3 vV; varying float vD;
+    ${N3}
+    void main() {
+      float mu = clamp(abs(dot(normalize(vN), normalize(vV))), 0.0001, 1.0), F = ${FOGF};
+      if (uK < 0.5) {
+        vec3 q = vO * 3.2 + uSeed * 9.0 + vec3(0.0, uT * 0.45, uT * 0.2); float g = 0.6 * n3(q) + 0.4 * n3(q * 2.3 + 3.1);
+        float cell = 1.0 - abs(2.0 * n3(vO * 7.5 + g * 2.2 - vec3(uT * 0.5, 0.0, uT * 0.3)) - 1.0), h = clamp(g * 0.75 + pow(cell, 3.0) * 0.5, 0.0, 1.0);
+        vec3 c = mix(vec3(0.95, 0.24, 0.03), vec3(1.25, 0.72, 0.24), smoothstep(0.22, 0.55, h)); c = mix(c, vec3(1.7, 1.4, 0.92), smoothstep(0.5, 0.92, h));
+        c = mix(c * vec3(0.95, 0.6, 0.38), c, pow(mu, 0.6)) * (0.7 + 0.7 * mu); c = mix(c, vec3(2.0, 1.85, 1.55), uW);
+        float a = uA * smoothstep(0.02, 0.22, mu); gl_FragColor = vec4(c * a * mix(0.75, 1.0, F), a); return;
+      }
+      float n = 0.6 * n3(vO * 4.0 + uSeed * 9.0) + 0.4 * n3(vO * 9.0 - uT), rim = pow(1.0 - mu, 2.2);
+      float a = uA * (rim * 1.1 + 0.1) * smoothstep(uW - 0.2, uW + 0.12, n) * smoothstep(0.4, 1.6, vD) * F; if (!(a > 0.005)) discard;
+      gl_FragColor = vec4(mix(vec3(1.0, 0.55, 0.18), vec3(1.0, 0.95, 0.82), rim) * a, 0.0);
+    }`;
+  // (its fire and its glow, on a square turned to the eye; put out softly at the floor and the roof, so that no line is cut where it meets them)
+  const CO_VS = `varying vec2 vP; varying float vY; varying float vD; void main() { vP = position.xy * 2.0; vec4 w = modelMatrix * vec4(position, 1.0); vY = w.y; vec4 mv = viewMatrix * w; vD = -mv.z; gl_Position = projectionMatrix * mv; }`;
+  const CO_FS = `uniform float uT; uniform float uA; uniform float uW; uniform float uB; uniform float uSeed; uniform float uLo; uniform float uHi; uniform float uFogD;
+    varying vec2 vP; varying float vY; varying float vD;
+    ${NOISE}
+    void main() {
+      float d = length(vP); if (d > 1.0) discard; vec2 n = vP / max(d, 0.001);
+      float e = max(0.0, d - uB) / (1.0 - uB), w = fbm(n * 2.6 + vec2(uSeed * 7.0, uT * 0.5)), s = fbm(turn(n, e * 0.9 + uT * 0.12) * 5.5 + vec2(uSeed * 3.0 - e * 2.2 + uT * 1.5, uT * 0.4));
+      float len = 0.1 + 0.55 * w * w + 0.3 * uW, fl = smoothstep(len, 0.0, e) * pow(s, 1.5) * 1.9;
+      float gl = exp(-e * 7.0) * 0.55 + exp(-e * 2.6) * 0.17, a = (fl + gl) * smoothstep(1.0, 0.55, d) * smoothstep(uB * 0.72, uB * 0.98, d);
+      a *= uA * smoothstep(uLo, uLo + 0.7, vY) * smoothstep(uHi, uHi - 0.7, vY) * smoothstep(0.35, 1.5, vD) * ${FOGF};
+      if (!(a > 0.004)) discard;
+      gl_FragColor = vec4(mix(vec3(1.0, 0.36, 0.07), vec3(1.0, 0.84, 0.52), clamp(exp(-e * 5.0) + uW, 0.0, 1.0)) * a, 0.0);
+    }`;
+  const snMat = (k) => mk(SN_VS, SN_FS, { uK: { value: k }, uA: { value: 0 }, uW: { value: 0 }, uSeed: { value: Math.random() } }, k ? LIGHT : { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation });
+  const coMat = () => mk(CO_VS, CO_FS, { uA: { value: 0 }, uW: { value: 0 }, uB: { value: 0.3 }, uSeed: { value: Math.random() }, uLo: { value: -1e3 }, uHi: { value: 1e3 } }, LIGHT);
+  const ball = () => GEO.ball || (GEO.ball = new THREE.IcosahedronGeometry(1, 12));
+  const scorch = (x, y, z, s) => quiet(() => G.fx.decal(V(x, y + 0.02, z), V(0, 1, 0), 'scorch', s, true));
+  PF.sun = function (o, who) {
+    if (!G.scene || !o) return; PF.act(who, 'sun');
+    const R0 = 5, K = 3.6, w = G.world, b = put(ball(), snMat(0), 6), co = put(geos().quad, coMat(), 8), g = ground(o.pos, R0, 1, GOLD), B = b.material.uniforms, Q = co.material.uniforms, G0 = g.material.uniforms;
+    const lamp = w && w.lightSources ? { pos: o.pos.clone(), color: '#ffc27a', intensity: 0, range: 17, flame: 0, emit: false, ph: 0, prio: 6, steady: true } : null; if (lamp) w.lightSources.push(lamp);
+    let acc = 0, acw = 0, last = null; const F = [];
+    run((t, dt) => {
+      if (o.off || o.done) return false;
+      const p = o.pos, born = sm(0, 0.5, o.t), left = o.T - o.t, end = c01((0.34 - left) / 0.34), draw = left > 0.1 ? 1 - 0.3 * sm(0.34, 0.1, left) : 0.7 + 1.0 * c01((0.1 - left) / 0.1);
+      // (no larger than the room it goes through lets it be)
+      const room = Math.min(1.2, Math.max(0.35, (o.top - (o.f === null ? p.y - 3 : o.f)) * 0.3)), R = room * (0.1 + 0.9 * born) * draw * (1 + 0.025 * Math.sin(o.t * 17) + 0.02 * Math.sin(o.t * 29));
+      b.position.copy(p); b.scale.setScalar(R); b.rotation.y = o.t * 0.5; B.uA.value = 1; B.uW.value = Math.max(1 - sm(0, 0.35, o.t), end * end);
+      const S = R * K * 2; co.position.copy(p); co.quaternion.copy(G.camera.quaternion); co.scale.setScalar(S); Q.uB.value = 1 / K; Q.uA.value = (0.85 + 0.08 * Math.sin(o.t * 23)) * born * (1 + end); Q.uW.value = end; Q.uLo.value = o.f === null ? -1e3 : o.f; Q.uHi.value = o.top;
+      g.visible = o.f !== null; if (g.visible) { g.position.set(p.x, o.f + 0.06, p.z); G0.uO.value.set(p.x, p.z); G0.uF.value = R0; G0.uA.value = 0.62 * born * (0.94 + 0.06 * Math.sin(o.t * 19)) * (1 + 0.8 * end); G0.uW.value = end * 0.6; }
+      if (lamp) { lamp.pos.copy(p); lamp.intensity = 26 * born * (0.93 + 0.07 * Math.sin(o.t * 21)) * (1 + end); }
+      // embers up from the ground it burns, drawn in a little under it; sparks and rags of fire thrown off its face, left behind it
+      acc += dt * 75 * born; for (; acc > 1; acc--) { if (o.f === null) continue; const a = rnd(0, 6.283), d = Math.sqrt(Math.random()) * R0, c = Math.cos(a), s = Math.sin(a); mote(p.x + c * d, o.f + 0.05, p.z + s * d, -c * d * 0.25, rnd(0.8, 2.4), -s * d * 0.25, rnd(0.5, 1.1), rnd(0.018, 0.045), GOLD, 1.5, -0.2, 0.6); }
+      acw += dt * 34 * born; for (; acw > 1; acw--) {
+        const z = rnd(-1, 1), a = rnd(0, 6.283), q = Math.sqrt(1 - z * z), x = q * Math.cos(a), y = q * Math.sin(a), v = rnd(0.8, 2.6);
+        if (Math.random() < 0.55) G.fx.streak.spawn(p.x + x * R, p.y + y * R, p.z + z * R, x * v * 1.6, y * v * 1.6 + 0.8, z * v * 1.6, rnd(0.25, 0.55), rnd(0.008, 0.016), 1.4, 0.72, 0.24, 1.5, 1.2, 0.06);
+        else G.fx.flameLick(p.x + x * R * 0.9, p.y + y * R * 0.8, p.z + z * R * 0.9, rnd(0.7, 1.3));
+      }
+      // those in its heat are alight while they are in it
+      if (G.enemies && born > 0.5) for (const e of G.enemies.inRadius(p, R0)) if (e.alive && !e.ally && Math.random() < dt * 11) { const r = (e.radius || 0.5) * 0.8, h = e.height || 1.8; G.fx.flameLick(e.pos.x + rnd(-r, r), e.pos.y + rnd(0.15, 0.85) * h, e.pos.z + rnd(-r, r), rnd(0.7, 1.1)); }
+      if (o.f !== null && born > 0.6 && (!last || last.distanceTo(p) > 1.8)) { last = p.clone(); scorch(p.x, o.f, p.z, 2.6); }
+      return true;
+    }, () => { drop(b); drop(co); drop(g); if (lamp) { const i = w.lightSources.indexOf(lamp); if (i >= 0) w.lightSources.splice(i, 1); } });
+  };
+  PF.sunBurst = function (p, r, floor) {
+    if (!G.scene || !p) return;
+    const T = 0.42, D = 1.5, sh = put(ball(), snMat(1), 9), core = put(ball(), snMat(0), 8), on = floor !== null && floor !== undefined, y0 = on ? floor : p.y - 1.4, q = V(p.x, y0, p.z);
+    const g = on ? ground(q, r, 4, GOLD) : null, w = on ? wall(q, 0, GOLD) : null, U1 = sh.material.uniforms, U2 = core.material.uniforms, S = G.fx.streak;
+    flash(p, 0xffe2b0, 75, 0.5, r * 3); if (on) scorch(p.x, floor, p.z, r * 1.25);
+    for (let i = 0; i < 64; i++) { const z = rnd(-0.35, 1), a = rnd(0, 6.283), k = Math.sqrt(1 - z * z), v = rnd(7, 21); S.spawn(p.x, p.y, p.z, Math.cos(a) * k * v, z * v * 0.8, Math.sin(a) * k * v, rnd(0.3, 0.75), rnd(0.012, 0.026), 1.7, 1.05, 0.42, 7, 1.8, 0.05); }
+    for (let i = 0; i < 90; i++) { const a = rnd(0, 6.283), v = rnd(1, 9); mote(p.x + Math.cos(a) * 0.6, p.y + rnd(-0.8, 0.8), p.z + Math.sin(a) * 0.6, Math.cos(a) * v, rnd(0.5, 6), Math.sin(a) * v, rnd(0.8, 2.0), rnd(0.025, 0.06), GOLD, 1.7, 2.2, 1.3); }
+    if (on) for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283, c = Math.cos(a), s = Math.sin(a); G.fx.norm.spawn(p.x + c * 1.4, floor + 0.15, p.z + s * 1.4, c * rnd(8, 14), rnd(0.3, 1.3), s * rnd(8, 14), rnd(0.9, 1.6), 0.6, rnd(1.6, 2.8), 0.36, 0.3, 0.23, 0.2, -0.15, 2.8); }
+    for (let i = 0; i < 12; i++) { const a = rnd(0, 6.283), v = rnd(0.5, 2.6); G.fx.norm.spawn(p.x, p.y + rnd(-0.4, 0.6), p.z, Math.cos(a) * v, rnd(0.8, 2.4), Math.sin(a) * v, rnd(1.2, 2.2), 0.8, rnd(2.2, 3.4), 0.13, 0.11, 0.1, 0.26, -0.3, 1.6); }
+    run((t) => {
+      const u = out3(t / T), f = r * u;
+      sh.visible = t < T + 0.12; sh.position.copy(p); sh.scale.setScalar(Math.max(0.3, f)); U1.uA.value = 1.25 * (1 - sm(T * 0.35, T + 0.12, t)); U1.uW.value = -0.25 + 0.95 * sm(0, T + 0.12, t);
+      core.visible = t < 0.2; core.position.copy(p); core.scale.setScalar(1.7 + 1.5 * out3(t / 0.2)); U2.uW.value = 1; U2.uA.value = 1 - sm(0.03, 0.2, t);
+      if (g) { const G0 = g.material.uniforms; G0.uF.value = f; G0.uA.value = 1.05 * Math.min(1, t / 0.03) * (1 - sm(0.45, D, t)); G0.uW.value = Math.exp(-t * 4); setWall(w, q, f, 1.9 - 1.0 * u, (1 - sm(0.55, 1, u)) * 0.9); }
+      return t < D;
+    }, () => { drop(sh); drop(core); drop(g); drop(w); });
   };
 
   // ================================================================ the brand on one shut out
@@ -420,7 +496,7 @@
       if (!warmG && G.scene) {
         const B = bitMesh(), q = geos(), one = (g, m) => { const i = new THREE.InstancedMesh(g, m, 1); i.setMatrixAt(0, new THREE.Matrix4()); return i; };
         const th = one(q.quad, threadMat()); th.setColorAt(0, new THREE.Color(1, 1, 1));
-        warmG = new THREE.Group(); warmG.add(new THREE.Mesh(q.plane, grMat(0, WARM)), new THREE.Mesh(q.wall, wlMat(0, WARM)), th, one(B.link.geometry, B.mat), one(B.plate.geometry, B.pmat), new THREE.Sprite(brandMat()));
+        warmG = new THREE.Group(); warmG.add(new THREE.Mesh(q.plane, grMat(0, WARM)), new THREE.Mesh(q.wall, wlMat(0, WARM)), th, new THREE.Mesh(ball(), snMat(0)), new THREE.Mesh(ball(), snMat(1)), new THREE.Mesh(q.quad, coMat()), one(B.link.geometry, B.mat), one(B.plate.geometry, B.pmat), new THREE.Sprite(brandMat()));
         warmG.traverse((o) => { o.frustumCulled = false; });
       }
       if (warmG && G.scene) { warmG.position.set(0, -500, 0); warmG.visible = true; G.scene.add(warmG); }
@@ -481,17 +557,19 @@
     { t: 0.78, p: [0.096, -0.142, -0.555], e: 's' },
     GE(1.02)],
     body: [{ t: 0 }, { t: 0.13, p: 0.006 }, { t: 0.32, p: -0.012, d: 0.006 }, { t: 0.57, p: -0.004 }, { t: 0.7, f: 0.022 }, { t: 1.02 }], snd: [[0, 'cl', 0.7], [0.2, 'sw', 0.07, 0.1], [0.44, 'sw', 0.07, 0.12], [0.8, 'cl', 0.5]] }; });
-  // 激励: the fist driven up high at the side of the view, shaken once at the top, pulled down
-  CA.move('pr_cheer', () => ({ dur: 0.82, hit: 0.12, release: true, main: [
-    ...OFF(0.035, [0.2, -0.38, -0.34]),
-    { t: 0.12, p: [0.185, -0.03, -0.44], q: [1.32, 0.22, -0.3], f: 'fist', e: 'o', on: true, el: [0.34, -0.2, -0.22] },
-    { t: 0.19, p: [0.185, -0.005, -0.445], e: 'b', s: 0.002 },
-    { t: 0.28, p: [0.183, -0.045, -0.44], e: 'q' },
-    { t: 0.37, p: [0.186, -0.0, -0.445], e: 'o', s: 0.002 },
-    { t: 0.48, p: [0.185, -0.008, -0.445], e: 'l', s: 0.001 },
-    { t: 0.62, p: [0.24, -0.27, -0.34], q: [0.6, 0.15, -1.1], f: 'relax', e: 's' },
-    GE(0.82)],
-    body: [{ t: 0 }, { t: 0.06, d: 0.01, p: -0.008 }, { t: 0.14, p: 0.022, d: -0.012, f: 0.014 }, { t: 0.48, p: 0.016, d: -0.008 }, { t: 0.82 }], jolt: [[0.12, 0.05]], snd: [[0, 'cl', 1.1], [0.05, 'sw', 0.24, 0.12], [0.3, 'sw', 0.1, 0.08], [0.6, 'cl', 0.7]] }));
+  // 日輪: a light kindled in the palm, held low and drawn back with the whole of the shoulder behind it, then driven out before the breast, the
+  // hand open to what is ahead; it stays out against the heat a while, sinking, before it is let down
+  CA.move('pr_sun', () => ({ dur: 1.18, hit: 0.34, release: true, prop: glow('sun', [1, 0.66, 0.26], [0.0, -0.07, -0.06], 0.13), main: [
+    ...OFF(0.04, [0.14, -0.38, -0.38]),
+    { t: 0.13, p: [0.15, -0.255, -0.4], q: [0.42, -0.05, 2.7], f: GIVE, e: 'o' },
+    { t: 0.24, p: [0.185, -0.285, -0.27], q: [0.75, 0.05, 1.35], f: GIVE, e: 's', el: [0.3, -0.5, 0.02] },
+    { t: 0.34, p: [0.1, -0.165, -0.585], q: [0.85, -0.1, -0.12], f: 'splay', e: 'i', on: true },
+    { t: 0.42, p: [0.103, -0.16, -0.562], q: [0.8, -0.08, -0.15], e: 'b', s: 0.003 },
+    { t: 0.76, p: [0.108, -0.175, -0.555], q: [0.78, -0.06, -0.18], e: 's', s: 0.0016 },
+    { t: 0.92, p: [0.15, -0.28, -0.45], q: [0.6, 0, -0.6], f: 'relax', e: 's' },
+    GE(1.18)],
+    body: [{ t: 0 }, { t: 0.14, d: 0.01, p: -0.008 }, { t: 0.25, d: 0.022, f: -0.025, y: 0.014, p: 0.006 }, { t: 0.37, f: 0.062, y: -0.01, p: -0.012, d: 0.01 }, { t: 0.76, f: 0.034, y: -0.004 }, { t: 1.18 }],
+    jolt: [[0.34, 0.1]], snd: [[0, 'cl', 1], [0.1, 'sw', 0.08, 0.16], [0.26, 'sw', 0.34, 0.18], [0.86, 'cl', 0.7]] }));
   // 破門: the finger thrust out at the one named, held on him, then the whole arm flung out to the side, the hand open: put out
   CA.move('pr_ban', () => ({ dur: 0.92, hit: 0.12, release: true, prop: glow('ban', [1, 0.09, 0.2], [-0.018, -0.006, -0.175], 0.03), main: [
     ...OFF(0.035),
@@ -577,7 +655,7 @@
   CA.table({
     pr_heal: { m: 'pr_heal', release: true, tick: lit(0.12, 0.62) },
     pr_bless: { m: 'pr_bless', release: true, tick: lit(0.12, 0.84) },
-    pr_cheer: { m: 'pr_cheer', release: true },
+    pr_sun: { m: 'pr_sun', release: true, tick: lit(0.1, 0.42) },
     pr_ban: { m: 'pr_ban', release: true, tick: lit(0.1, 0.5) },
     ult_miracle: { m: 'pr_miracle' },
     pr_pray: { m: 'pr_pray', tick: own }, pr_pray_on: { m: 'pr_pray_on', tick: own },
@@ -607,7 +685,7 @@
   const ACT = {
     heal: [[0, -0.6, 0.1, -1.2, null, 0, 0, 0.05, 0], [0.12, -1.25, 0.12, -0.75, null, 0, 0, 0.08, 0.05], [0.3, -1.5, 0.05, -0.16, null, 0, 0, 0.12, 0.02], [0.6, -1.55, 0.05, -0.2, null, 0, 0, 0.1, 0], [0.92, -1.2, 0.3, -0.7, null, 0, 0, 0, 0]],
     bless: [[0, -0.8, 0.2, -1.3, null, 0, 0, 0, 0], [0.12, -2.05, 0.35, -1.15, null, 0, 0, 0, 0], [0.32, -1.25, 0.3, -1.1, null, 0, 0, 0.08, 0.12], [0.42, -1.6, -0.12, -0.95, null, 0, 0, 0.05, 0.05], [0.57, -1.6, 0.62, -0.95, null, 0, 0, 0.05, 0.05], [0.7, -1.6, 0.12, -0.25, null, 0, 0, 0.1, 0], [1.02, -1.2, 0.3, -0.7, null, 0, 0, 0, 0]],
-    cheer: [[0, -0.8, 0, -1.6, null, 0, 0, 0.05, 0], [0.12, -2.85, -0.12, -0.35, null, 0, 0, -0.1, -0.15], [0.27, -2.55, -0.12, -0.75, null, 0, 0, -0.06, -0.12], [0.37, -2.9, -0.12, -0.25, null, 0, 0, -0.1, -0.16], [0.52, -2.88, -0.12, -0.28, null, 0, 0, -0.08, -0.12], [0.82, -1.2, 0.3, -0.7, null, 0, 0, 0, 0]],
+sun: [[0, -0.6, 0.1, -1.2, null, 0, 0, 0.05, 0.05], [0.13, -1.0, 0.2, -1.3, null, 0, 0, 0.08, 0.15], [0.24, -0.35, 0.05, -1.75, null, 0, 0, -0.06, 0.05], [0.36, -1.62, 0.1, -0.06, null, 0, 0, 0.2, -0.05], [0.76, -1.56, 0.1, -0.14, null, 0, 0, 0.14, 0], [1.18, -1.2, 0.3, -0.7, null, 0, 0, 0, 0]],
     ban: [[0, -0.7, 0, -1.4, null, 0, 0, 0, 0], [0.12, -1.62, 0.08, -0.05, null, 0, 0, 0.12, 0.05], [0.34, -1.6, 0.08, -0.06, null, 0, 0, 0.12, 0.05], [0.41, -1.45, 0.6, -0.7, null, 0, 0, 0.1, 0], [0.54, -1.35, -1.15, -0.1, null, 0, 0, 0.02, 0], [0.66, -0.9, -1.0, -0.2, null, 0, 0, 0, 0], [0.92, -1.2, 0.3, -0.7, null, 0, 0, 0, 0]],
     miracle: [[0, -0.7, 0.1, -1.4, -0.7, 0.1, -1.4, 0.15, 0.2], [0.14, -1.1, 0.05, -1.2, -1.1, 0.05, -1.2, 0.12, 0.15], [MIR_T, -2.55, -0.5, -0.3, -2.55, -0.5, -0.3, -0.2, -0.45], [0.92, -2.65, -0.55, -0.25, -2.65, -0.55, -0.25, -0.22, -0.5], [1.3, -0.95, 0.5, -1.65, -0.95, 0.5, -1.65, 0.12, 0.4], [1.62, -0.95, 0.5, -1.68, -0.95, 0.5, -1.68, 0.14, 0.42], [2.0, -1.2, 0.2, -0.7, -1.2, 0.1, -0.7, 0, 0]],
   };

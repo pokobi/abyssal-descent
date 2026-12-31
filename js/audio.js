@@ -5297,7 +5297,7 @@
 
   // ---------- 神官 (priestfx.js) ----------
   // No voice and no choir in any of it: small bronze and glass, cloth, air, iron. heal: a warm low swell and three soft glass notes going
-  // up; bless: a small bell struck and light drawn in to it; cheer: a gust let go, a drum's skin under it; ban: iron struck, a chain torn,
+  // up; bless: a small bell struck and light drawn in to it; ban: iron struck, a chain torn,
   // a low stroke; miracle: a great bell far up, the air drawn in and the weight of the light coming down; prayStart: cloth settling, beads
   // taken up; prayTick: one bead told; prayFull: two quiet strokes, a fifth apart; low: a dull bead, twice; deny: wood knocked, dead
   A.priest = function (kind, pos) {
@@ -5320,13 +5320,30 @@
       strike(t + 0.62, out, [[1760, 0.26, 1.0], [2637, 0.14, 0.7], [4160, 0.07, 0.4]], { g: 0.06, hp: 3000 });
       return;
     }
-    if (kind === 'cheer') {
-      if (!voice(1.1)) return;
-      const out = dest(at, 0.4); out.gain.value *= 0.7;
-      nz({ t, buf: 'pink', f: [['bandpass', 500, 0.8, 2300, 0.28]], g: 0.65, a: 0.05, d: 0.34, to: out });
-      nz({ t: t + 0.1, f: [['bandpass', 2600, 1.1, 900, 0.5]], g: 0.16, a: 0.08, d: 0.5, to: out });
-      tn({ t, f0: 128, f1: 74, d: 0.3, g: 0.5, to: out, type: 'triangle', lp: 420 }); tn({ t: t + 0.14, f0: 146, f1: 88, d: 0.34, g: 0.42, to: out, type: 'triangle', lp: 420 });
-      nz({ t, buf: 'brown', f: [['lowpass', 320]], g: 0.4, a: 0.002, d: 0.09, to: out });
+    // (sun: breath drawn in to the hand, lit with a soft heavy whoomp, a bronze note under it; sunHum: a piece of its burning, laid end to end
+    // as it goes; sunEnd: the air sucked in, one deep stroke, fire rolling away, a far bell of it left)
+    if (kind === 'sun') {
+      if (!voice(1.6)) return;
+      const out = dest(at, 0.55), h = t + 0.05; out.gain.value *= 0.75;
+      nz({ t: h, buf: 'brown', f: [['lowpass', 220, 0.8, 520, 0.4]], g: 0.75, a: 0.06, d: 0.6, to: out }); nz({ t: h, buf: 'pink', f: [['bandpass', 380, 0.7, 1500, 0.5]], g: 0.42, a: 0.1, d: 0.7, to: out });
+      tn({ t: h, f0: 58, f1: 92, fd: 0.4, d: 0.8, a: 0.05, g: 0.42, to: out, type: 'sine' }); ping(h + 0.04, out, 220, BRONZE, 1.6, 0.4, 0.1, 1500);
+      return;
+    }
+    if (kind === 'sunHum') {
+      if (!voice(0.75)) return;
+      const out = dest(at, 0.35); out.gain.value *= 0.6;
+      nz({ t, buf: 'brown', f: [['lowpass', vr(320, 0.12)]], g: 0.5, a: 0.18, d: 0.5, to: out }); nz({ t, buf: 'pink', f: [['bandpass', vr(760, 0.15), 0.7]], g: 0.17, a: 0.16, d: 0.46, to: out });
+      tn({ t, f0: vr(74, 0.03), d: 0.5, a: 0.18, g: 0.2, to: out, type: 'triangle', lp: 260 });
+      for (let i = 0; i < 4; i++) nz({ t: t + Math.random() * 0.45, f: [['bandpass', vr(2600, 0.4), 2.5]], g: 0.05 + Math.random() * 0.06, a: 0.001, d: 0.018, to: out });
+      return;
+    }
+    if (kind === 'sunEnd') {
+      if (!voice(3, '', true)) return;
+      const out = dest(at, 0.9); out.gain.value *= 0.95;
+      tn({ t, f0: 96, f1: 30, d: 0.9, g: 0.85, to: out, type: 'sine' }); nz({ t, buf: 'brown', f: [['lowpass', 900, 0.7, 120, 0.6]], g: 1.0, a: 0.002, d: 0.8, to: out });
+      nz({ t, buf: 'pink', f: [['bandpass', 2600, 0.6, 420, 0.5]], g: 0.6, a: 0.002, d: 0.6, to: out }); nz({ t: t + 0.08, buf: 'pink', f: [['lowpass', 1200, 0.6, 240, 1.4]], g: 0.36, a: 0.12, d: 1.5, to: out });
+      strike(t, out, [[147, 0.2, 2.4], [221, 0.12, 1.8], [349, 0.07, 1.1]], { g: 0.05, hp: 900 });
+      for (let i = 0; i < 12; i++) nz({ t: t + 0.2 + Math.random() * 1.1, f: [['bandpass', vr(2300, 0.4), 2.5]], g: 0.03 + Math.random() * 0.05, a: 0.001, d: 0.02, to: out });
       return;
     }
     if (kind === 'ban') {

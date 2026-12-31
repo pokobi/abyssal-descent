@@ -2,7 +2,7 @@
 // Those met in an encounter (areas.js AR.EVENTS), each under the event's own id: made as the keepers of the rooms are (keepfigs.js).
 (function () {
   const U = G.U, KF = G.KeepFigs; if (!KF || !KF.T) return;
-  const { PI, hyp, S, V3, carveG, ss, mix, lin, nz, nz2, dye, tone, put, along, box, cyl, ball, lathe, tube, onto, strap, plate, cat, mirror, tint, handG, GRIP, add, sub, sc, nrm, pose, steelDye, woodDye, ring, hug, BODY, trunk, front, rad, onFront, fold, flesh, hands, PINCH, sleeves, bareArms, legs, seat, drape, panel, neck, cape, onChest, staff, belt, buttons, collar, cuff, turned, ribbon, bottle, coin, face, strands, hair, scalp, beard, upright, mv, to, bow } = KF.T, MAKE = KF.MAKE;
+  const { PI, hyp, S, V3, carveG, ss, mix, lin, nz, nz2, dye, tone, put, along, box, cyl, ball, lathe, tube, onto, strap, plate, cat, mirror, tint, handG, GRIP, add, sub, sc, nrm, pose, steelDye, woodDye, ring, hug, BODY, trunk, front, rad, onFront, fold, flesh, hands, PINCH, sleeves, bareArms, legs, seat, drape, panel, neck, cape, onChest, staff, belt, buttons, collar, cuff, turned, ribbon, bottle, coin, face, strands, hair, scalp, beard, upright, mv, to, bow, slim } = KF.T, MAKE = KF.MAKE;
   const q4 = (x, y, z) => G.avatar.QM.eul(x, y, z), setQ = (o, q) => o.quaternion.set(q[0], q[1], q[2], q[3]);
   // where two solids' skins meet, on the side a of the neck
   const rim = (f, h, a) => { let p = V3(Math.sin(a) * 0.085, 0.48, 0.03 + Math.cos(a) * 0.1); for (let i = 0; i < 14; i++) { p = onto(h, p).p; p = onto(f, p).p; } return [p.x, p.y, p.z]; };
@@ -13,6 +13,7 @@
   // hung from her left hand, the small hammer in her right
   MAKE.armorer = (K) => {
     const s = S(), T = trunk({ cw: 0.17, cd: 0.114, ww: 0.152, wd: 0.112, hw: 0.176, hd: 0.132, sx: 0.21, sl: 0.008, bust: 0.024, belly: 0.025, nk: 0.055 }), SK = 0xa87a5c, SH = dye(0x6e6a58, { wear: 0.18, s: 2 }), LE = dye(0x4a3424, { wear: 0.3 }), AP = dye(0x7c5a3a, { wear: 0.35, s: 6, dirt: 0.4, low: -0.4 }), ST = steelDye(0x8c9094, 0.45);
+    K.build = slim(0.21, 0.182, 0.446, { arm: 0.86, waist: 0.93, gear: (v) => { if (v.z > -0.14) return false; v.z += 0.006; return true; } });
     K.B = Object.assign({}, BODY, { shx: 0.21, shy: 0.46 }); K.size = 0.93; const TR = dye(0x4c4236, { wear: 0.15, dirt: 0.6, low: -0.3 }), skin = flesh(SK, { hand: true, dirt: 0.25 });
     legs(K, { col: TR, shoe: 'boot', sc: dye(0x4a3424, { wear: 0.35, dirt: 0.5, low: -0.07 }) }); seat(K, T, dye(0x4c4236, { wear: 0.15 }));
     const f1 = (x, y, z) => T(x, y, z, 0.013) + fold(x, y, z, 0.003, 2); K.cut('chest', 'cloth', (x, y, z) => s.smax(neck(f1, 0.505)(x, y, z), -0.17 - y, 0.006), [-0.27, -0.2, -0.18], [0.27, 0.58, 0.22], 0.0152, SH, { ao: 0.6 });
@@ -45,6 +46,7 @@
   // his left hand, the short curved knife in his right
   MAKE.blood_altar = (K) => {
     const s = S(), T = trunk({ cw: 0.156, cd: 0.1, ww: 0.13, wd: 0.095, hw: 0.15, hd: 0.112, sx: 0.184, sl: 0.028, k: 0.78, nk: 0.05 }), SK = 0xb8a494, RO = 0x5c2420, ro = dye(RO, { wear: 0.22, s: 3 }), BA = dye(0xb0a288, { wear: 0.18, s: 8 }), IR = steelDye(0x4a4a4a, 0.6), BLD = lin(0x3a0a08);
+    K.build = slim(0.184, 0.17, 0.434);
     K.B = Object.assign({}, BODY, { shx: 0.184, shy: 0.443 }); K.arm = 0.78; K.elb = 0.75; K.size = 0.97; legs(K, { col: dye(0x2e2622), shoe: 'sandal', skin: flesh(SK), sc: dye(0x3a2a1e, { wear: 0.3 }), hid: true }); bareLegs(K, flesh(SK));
     const f1 = (x, y, z) => T(x, y, z, 0.016) + fold(x, y, z, 0.0032, 6); K.cut('chest', 'cloth', neck(f1, 0.51), [-0.27, -0.12, -0.16], [0.27, 0.58, 0.19], 0.0152, ro, { drop: (x, y, z) => y < -0.09, ao: 0.6 }); drape(K, { fn: (x, y, z) => T(x, y, z, 0.018), y: -0.025, len: 0.9, flare: 0.12, folds: 8, deep: 0.019, n: 48, m: 9, stiff: 0.22, col: dye(RO, { wear: 0.22, s: 3, dirt: 0.8, low: -0.78 }) });
     cowl(K, dye(0x3c1a18, { wear: 0.2, s: 5 })); // (a dark stole cut square, hung before and behind)
@@ -94,6 +96,7 @@
   // hand raised before his breast, the other telling his beads
   MAKE.purifier = (K) => {
     const s = S(), T = trunk({ cw: 0.166, cd: 0.114, ww: 0.156, wd: 0.116, hw: 0.166, hd: 0.126, sx: 0.182, sl: 0.03, k: 0.82, belly: 0.05, nk: 0.056 }), SK = 0xac8468, GR = 0x6c6a62, gr = dye(GR, { wear: 0.12, s: 3 }), OC = 0x9c6a2c, oc = dye(OC, { wear: 0.18, s: 5 }), WH = dye(0xbcb49e), WD = woodDye(0x5c3a22);
+    K.build = slim(0.182, 0.172, 0.434);
     K.B = Object.assign({}, BODY, { shx: 0.182, shy: 0.441 }); K.arm = 0.82; K.elb = 0.65; K.size = 0.92; legs(K, { col: WH, shoe: 'sandal', skin: flesh(SK), sc: dye(0x8a744c, { wear: 0.2 }), hid: true }); bareLegs(K, WH);
     // (the robe folded across the breast, a white one under it)
     const f0 = (x, y, z) => T(x, y, z, 0.01), f1 = (x, y, z) => T(x, y, z, 0.017) + fold(x, y, z, 0.0028, 2); K.cut('chest', 'cloth', neck(f1, 0.515, 0.35), [-0.27, -0.12, -0.18], [0.27, 0.58, 0.24], 0.0152, gr, { drop: (x, y, z) => y < -0.09, ao: 0.6 });
@@ -120,6 +123,7 @@
   // ground into the left palm
   MAKE.veteran = (K) => {
     const s = S(), T = trunk({ cw: 0.172, cd: 0.11, ww: 0.156, wd: 0.116, hw: 0.168, hd: 0.126, sx: 0.188, sl: 0.024, k: 0.82, belly: 0.03, nk: 0.056 }), SK = 0xa87a60, CO = 0x4c5648, co = dye(CO, { wear: 0.3, s: 4, dirt: 0.5, low: -0.5 }), RD = dye(0x74382c, { wear: 0.25 }), LE = dye(0x54381f, { wear: 0.35 }), BR = 0xa88c54, WD = woodDye(0x8a6440), ST = steelDye(0x5c5f58, 0.7);
+    K.build = slim(0.188, 0.176, 0.44);
     K.B = Object.assign({}, BODY, { shx: 0.188, shy: 0.448 }); K.arm = 0.82; K.elb = 0.75; K.size = 0.97; const TR = dye(0x5a5140, { wear: 0.2, dirt: 0.6, low: -0.25 });
     legs(K, { col: TR, shoe: 'boot', sc: dye(0x3c2c20, { wear: 0.4, dirt: 0.5, low: -0.07 }), side: [1] }); K.cut('hip0', 'cloth', (x, y, z) => KF.T.thigh(s, x, y, z, 0.007) + 0.0026 * Math.sin(y * 66 + x * 30 + 2 * Math.sin(z * 30)) * ss(-0.08, -0.4, y), [-0.13, -0.5, -0.13], [0.13, 0.13, 0.13], 0.0165, TR, { drop: (x, y, z) => y > 0.085 }); seat(K, T, TR);
     // the wooden leg: a cup of leather laced below the knee, the turned post, its iron shoe
@@ -155,6 +159,7 @@
     const s = S(), T = trunk({ cw: 0.15, cd: 0.102, ww: 0.138, wd: 0.102, hw: 0.156, hd: 0.118, sx: 0.178, sl: 0.034, k: 0.84, belly: 0.012, nk: 0.05 }), SK = 0x9c7456, CO = 0x5c4a34, co0 = dye(CO, { wear: 0.25, s: 2, dirt: 0.5, low: -0.5 }), LE = dye(0x4a3424, { wear: 0.35 }), SC = 0x6a3c4a, sc0 = dye(SC, { wear: 0.25, s: 7 }), PA = [0x6a5c40, 0x4a5248, 0x74503a, 0x565064, 0x7c7050].map(lin);
     // (a patch sewn on: w by h at the side a, its edge turned in and stitched)
     const sewn = (fn, a, y, w, h, c, r) => { const cr = Math.cos(r), sr = Math.sin(r), R0 = hyp(...((q) => [q[0], q[2]])(rad(fn, a, y))) || 0.1; return plate((u, v) => { const x = (u - 0.5) * w, k = (v - 0.5) * h, q = rad((X, Y, Z) => fn(X, Y, Z) - (Math.min(u, 1 - u, v, 1 - v) < 0.01 ? 0.0005 : 0.0035), a + (x * cr - k * sr) / R0, y + x * sr + k * cr); return q; }, { us: [0, 0.08, 0.3, 0.5, 0.7, 0.92, 1], vs: [0, 0.08, 0.35, 0.65, 0.92, 1], th: 0, rim: 0, tile: [0.12, 0.12], col: (u, v) => sc(c, Math.min(u, 1 - u, v, 1 - v) < 0.1 ? 0.66 : 1) }, V3(0, y, 0)); };
+    K.build = slim(0.178, 0.168, 0.43, { gear: (v) => { if (v.z > -0.14) return false; v.z += 0.005; return true; } });
     K.B = Object.assign({}, BODY, { shx: 0.178, shy: 0.438 }); K.arm = 0.84; K.elb = 0.7; K.size = 0.93; legs(K, { col: dye(0x4a4238, { wear: 0.2, dirt: 0.5, low: -0.3 }), shoe: 'rag', sc: dye(0x6a5a42, { wear: 0.3, dirt: 0.6, low: -0.05 }) }); seat(K, T, dye(0x4a4238, { wear: 0.2 }));
     const f1 = (x, y, z) => T(x, y, z, 0.019) + fold(x, y, z, 0.0036, 4); K.cut('chest', 'cloth', f1, [-0.27, -0.12, -0.18], [0.27, 0.5, 0.21], 0.0152, co0, { drop: (x, y, z) => y < -0.09 || y > 0.475, ao: 0.6 }); drape(K, { fn: (x, y, z) => T(x, y, z, 0.021), y: -0.035, a0: 0.2, a1: PI * 2 - 0.13, len: 0.68, flare: 0.16, folds: 7, deep: 0.018, n: 44, m: 9, stiff: 0.28, col: co0 });
     { const c0 = K.cloths.length - 1, W = PI * 2 / 44; for (const [c, r0, n, m, q] of [[3, 4, 5, 3, 1], [15, 5, 5, 2, 3], [27, 2, 4, 3, 0], [37, 5, 4, 3, 2]]) panel(K, c * W, (c + n) * W, m, (u, v) => sc(PA[q], (Math.min(u, 1 - u, v, 1 - v) < 0.02 ? 0.72 : 1) * (0.94 + 0.1 * Math.sin(u * 9 + v * 5))), { of: c0, r0, out: 0.004 }); }
@@ -231,6 +236,7 @@
   // ---- the minstrel: a young man with fair hair to his shoulders, a soft cap and a long feather, a short wine-red cape, hose of two colours; a lute
   MAKE.bard = (K) => {
     const s = S(), T = trunk({ cw: 0.148, cd: 0.097, ww: 0.122, wd: 0.091, hw: 0.142, hd: 0.106, sx: 0.18, sl: 0.018, k: 0.83, nk: 0.05 }), SK = 0xc29a80, DB = 0x2e5650, db = dye(DB, { wear: 0.12, s: 4 }), WI = 0x742c34, wi = dye(WI, { wear: 0.14, s: 2 }), MU = 0xa8843c, mu = dye(MU, { wear: 0.12, s: 8 }), LE = dye(0x5a3c26, { wear: 0.25 }), WH = dye(0xc8c0ac);
+    K.build = slim(0.18, 0.168, 0.444);
     K.B = Object.assign({}, BODY, { shx: 0.18, shy: 0.452 }); K.arm = 0.83; K.elb = 0.75; K.size = 0.97; legs(K, { col: mu, shoe: 'shoe', sc: LE, side: [0] }); legs(K, { col: wi, shoe: 'shoe', sc: LE, side: [1] });
     const f1 = (x, y, z) => T(x, y, z, 0.014) + fold(x, y, z, 0.0018, 5); K.cut('chest', 'cloth', neck(f1, 0.508), [-0.25, -0.12, -0.16], [0.25, 0.58, 0.18], 0.0148, (x, y, z, a, b) => sc(db(x, y, z, a, b), 1 - 0.16 * ss(0.7, 0.95, Math.cos(Math.abs(x) * 160)) * ss(0.42, 0.36, y)), { drop: (x, y, z) => y < -0.09, ao: 0.6 }); K.cut('body', 'cloth', (x, y, z) => { const k = [T, 0.012]; return s.smax(k[0](x, y - 0.12, z, k[1]), y - 0.03, 0.01); }, [-0.2, -0.13, -0.16], [0.2, 0.05, 0.16], 0.0162, mu, { ao: 0.5 });
     drape(K, { fn: (x, y, z) => T(x, y, z, 0.018), y: -0.02, len: 0.15, flare: 0.5, folds: 11, deep: 0.01, n: 44, m: 3, stiff: 0.7, paint: (u, v) => sc(lin(Math.floor(u * 22) % 2 ? DB : MU), (v > 0.8 ? 0.75 : 1) * (1 - 0.12 * Math.cos(u * PI * 22 + PI) * v)) }); belt(K, (x, y, z) => T(x, y, z, 0.02), -0.012, 0.028, LE, { metal: 0xb8a06a, bx: 0 });
@@ -279,6 +285,7 @@
   // ---- the dead smith: great shoulders, a beard to the breast, an apron; one sees through him, but not through his hammer, nor the anvil he is at
   MAKE.ghost_smith = (K) => {
     const s = S(), T = trunk({ cw: 0.184, cd: 0.126, ww: 0.17, wd: 0.13, hw: 0.178, hd: 0.136, sx: 0.228, sl: 0.006, belly: 0.05, nk: 0.064 }), SK = 0x86929a, SH = dye(0x74828a, { wear: 0.2, s: 2 }), AP = dye(0x4c5658, { wear: 0.2, s: 3 }), LE = dye(0x3a4244, { wear: 0.3 }), skin = flesh(SK, { hand: true, dirt: 0.2 });
+    K.build = slim(0.228, 0.204, 0.45, { arm: 0.9 });
     K.B = Object.assign({}, BODY, { shx: 0.228, shy: 0.46 }); K.size = 1.0; K.turn = 0; K.twist = 0.35; K.ghost = { y0: 0.02, y1: 0.62, solid: ['wep', 'off'] }; K.lamp = 0.62; const TR = dye(0x58646a, { wear: 0.2 }); legs(K, { col: TR, shoe: 'boot', sc: dye(0x3a4244, { wear: 0.3 }) }); seat(K, T, TR);
     const f1 = (x, y, z) => T(x, y, z, 0.013) + fold(x, y, z, 0.003, 2); K.cut('chest', 'cloth', (x, y, z) => s.smax(neck(f1, 0.505)(x, y, z), -0.17 - y, 0.006), [-0.29, -0.2, -0.2], [0.29, 0.58, 0.25], 0.0158, SH, { ao: 0.6 });
     const f2 = (x, y, z) => T(x, y, z, 0.02); { const bib = (u, v) => { const y = -0.06 + v * 0.42, w = 0.15 - 0.05 * ss(0.4, 1, v), q = front(f2, (u - 0.5) * 2 * w, y); return [q[0], q[1], q[2] + 0.002]; }; K.on('chest', 'hide', plate(bib, { nu: 14, nv: 14, th: 0.006, rim: 0.005, inner: 'full', inCol: 0.5, col: (u, v, p) => sc(AP(p.x, p.y, p.z, 0, 0), Math.abs(u - 0.5) > 0.46 || v > 0.96 ? 0.65 : 1) }, V3(0, 0.1, -0.2)));
@@ -385,6 +392,7 @@
   // cup in his right, dice and coins on the barrel's head
   MAKE.gambler = (K) => {
     const s = S(), T = trunk({ cw: 0.146, cd: 0.082, ww: 0.108, wd: 0.074, hw: 0.14, hd: 0.1, sx: 0.176, sl: 0.018, k: 0.85, nk: 0.03 }), BN = 0xb4a688, bn = (x, y, z) => sc(lin(BN), (0.82 + 0.2 * nz2(x * 40, y * 40, z * 40)) * (nz(x * 90, y * 30, z * 90) > 0.5 ? 0.8 : 1)), CO = 0x40304a, co = dye(CO, { wear: 0.28, s: 5 }), WC = dye(0x7c2c30, { wear: 0.18, s: 2 }), GD = 0xa88a4c, LC = dye(0xb8ac8c, { wear: 0.2 }), WD = woodDye(0x7a5a38), LE = dye(0x3a2c24, { wear: 0.35 });
+    K.build = slim(0.176, 0.162, 0.442, { arm: 1 });
     K.B = Object.assign({}, BODY, { shx: 0.176, shy: 0.45 }); K.arm = 0.85; K.elb = 0.8; K.size = 0.98; K.turn = 0; K.twist = 0.3; K.tagY = 2.0; const TR = dye(0x4a4438, { wear: 0.25, dirt: 0.4, low: -0.3 }); legs(K, { col: TR, shoe: 'boot', sc: LE }); seat(K, T, TR);
     // the shirt and its fall of lace, the waistcoat, the coat open over it
     const f0 = (x, y, z) => T(x, y, z, 0.006), f1 = (x, y, z) => T(x, y, z, 0.011), f2 = (x, y, z) => T(x, y, z, 0.022) + fold(x, y, z, 0.0032, 6), V = (y) => 0.02 + 0.085 * ss(0.22, 0.46, y), W = (y) => 0.055 + 0.06 * ss(0.05, 0.42, y) + 0.05 * ss(0.02, -0.12, y);

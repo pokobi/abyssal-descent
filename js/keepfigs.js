@@ -9,7 +9,7 @@
 // The shapes of one person are made once and kept while his room stands (KF.sweep); nothing here gives off light.
 (function () {
   const U = G.U, MF = G.MercFigs, KF = (G.KeepFigs = {}); if (!MF || !MF.T) return;
-  const T0 = MF.T, { V3, ss, mix, lin, nz, nz2, MATS, carveG, dye, WHITE, thigh, shin, bootD, GRIP, add, sub, sc, nrm, cross, pose, Figure, KIT, steelDye, woodDye, ring, hug, BODY } = T0;
+  const T0 = MF.T, { V3, ss, mix, lin, nz, nz2, MATS, carveG, dye, WHITE, thigh, shin, bootD, GRIP, add, sub, sc, nrm, cross, pose, Figure, KIT, steelDye, woodDye, ring, hug, BODY, build, drawn, settle } = T0;
   // (dry: a kit gone through for what is not a shape - how it stands, moves, what cloth hangs on it - its shapes having come from keepwork.js)
   let DRY = false; const NIL = { attributes: {}, clone: () => NIL, applyMatrix4: () => NIL, translate: () => NIL, rotateX: () => NIL, rotateY: () => NIL, rotateZ: () => NIL, dispose() {} }, wet = (f) => function () { return DRY ? NIL : f.apply(this, arguments); };
   const [tone, put, along, box, cyl, ball, lathe, tube, strap, plate, buckle, rivet, tint, cat, mirror, handG, loft] = ['tone', 'put', 'along', 'box', 'cyl', 'ball', 'lathe', 'tube', 'strap', 'plate', 'buckle', 'rivet', 'tint', 'cat', 'mirror', 'handG', 'loft'].map((n) => wet(T0[n]));
@@ -31,9 +31,9 @@
       let g; if (o.same) { let w = SAME[o.same]; if (!w) w = SAME[o.same] = yield* carveG(fn, lo, hi, cell, WHITE, o); g = tint(w, col); } else g = yield* carveG(fn, lo, hi, cell, col, o);
       if (o.put) o.put(g); if (o.both) { K.on(bone + '1', surf, g); K.on(bone + '0', surf, mirror(g)); } else K.on(bone, surf, o.right ? mirror(g) : g);
     }); };
-    MAKE[type](K); yield;
+    MAKE[type](K); if (K.build) K.build.id = 'keep_' + type; yield;
     for (const j of jobs) { yield* j(); yield; }
-    for (const b in parts) { const o = (K.bones[b] = {}); for (const q in parts[b]) { o[q] = cat(parts[b][q]); finish(K, b, q, o[q]); } yield; }
+    for (const b in parts) { const o = (K.bones[b] = {}); for (const q in parts[b]) { o[q] = drawn(K, b, cat(parts[b][q])); finish(K, b, q, o[q]); } yield; }
     return ready(type, K);
   }
   // The lamp of a room hangs over its keeper, a metre from his head, and falls on it some three times as strong as on his boots: what is
@@ -47,10 +47,10 @@
     if (q !== 'cloth') return; const N = g.attributes.normal.array, U2 = g.attributes.uv.array; for (let i = 0, j = 0; i < P.length; i += 3, j += 2) { const ax = Math.abs(N[i]), ay = Math.abs(N[i + 1]), az = Math.abs(N[i + 2]), v = ay > ax && ay > az; U2[j] = (v || az >= ax ? P[i] : P[i + 2]) * GRAIN; U2[j + 1] = (v ? P[i + 2] : P[i + 1]) * GRAIN; }
   }
   function ready(type, K) {
-    delete K.on; delete K.both; delete K.cut; delete K.later;
+    delete K.on; delete K.both; delete K.cut; delete K.later; if (K.build) K.build.id = 'keep_' + type; settle(type, K);
     if (!K.P.blow) K.P.blow = [[[0, null], [1, null]]]; for (const n of ['ready', 'run']) if (!K.P[n]) K.P[n] = K.P.idle; if (K.P.rest === undefined) K.P.rest = null;
     if (!K.mind) K.mind = mind;
-    if (K.elb) for (const p of new Set([K.P.idle, K.P.ready, K.P.run])) for (const e of ['re', 'le']) p[e] = [p[e][0] * K.elb, p[e][1], p[e][2]]; // (K.elb: how far out he carries his elbows)
+    const eb = (K.elb || 1) * (K.build ? 0.72 : 1); if (eb !== 1) for (const p of new Set([K.P.idle, K.P.ready, K.P.run])) for (const e of ['re', 'le']) p[e] = [p[e][0] * eb, p[e][1], p[e][2]]; // (K.elb: how far out he carries his elbows)
     if (K.skull) { const W = bent(K.skull); for (const d of K.cloths) if (d.bone === 'head') { const t = d.top; d.top = (u) => W(...t(u)); } } // (what hangs from the head hangs from where it is now)
     for (const d of K.cloths) { const c0 = d.col, o = d.over ? K.cloths[d.over.of] : d; if (d.mat === 'cloth') d.grain = GRAIN; d.col = (u, v) => { const c = c0(u, v), f = lamp(K, high(K, o.bone, o.top(0.5)[1] - (d.over ? (d.over.r0 || 0) / o.m * o.len(0.5) : 0) - v * d.len(0.5))); return [c[0] * f, c[1] * f, c[2] * f]; }; }
     late(type); return (KIT[type] = K);
@@ -148,6 +148,8 @@
     return p;
   }
   KF.act = (f, n) => { const A = f.K.acts && f.K.acts[n]; if (A) f.doing = { t: 0, d: A[0], fn: A[1] }; };
+  // the build of one laid out x0 broad at the shoulders' joints and x1 when drawn in (at the height y); waist: how much of its breadth there stays, arm: of the arms'
+  const slim = (x0, x1, y, o) => { o = o || {}; const k = x1 / x0, w = o.waist || 0.97, a = o.arm || 0.93, h = (k + 1) / 2; return build(Object.assign({ at: [x1, y], C: [[-0.6, 1, 1], [-0.2, 1, 1], [0.05, w, 0.98], [0.2, (w + h) / 2, 0.97], [0.4, h, 0.95], [0.5, (h + k) / 2, 0.95], [0.62, k - 0.02, 0.95], [0.72, 0.97, 1]], S: [[0.1, a - 0.03, a - 0.03], [-0.1, a, a], [-0.3, a + 0.02, a + 0.02]], E: [[0.06, a + 0.02, a + 0.02], [-0.12, (a + 1) / 2, (a + 1) / 2], [-0.27, 1, 1]], T: null, fall: 0.02, round: 0.01 }, o)); };
   // points moved about in a pose
   const mv = (p, n, x, y, z) => { const a = p[n]; p[n] = [a[0] + x, a[1] + y, a[2] + z]; };
   const to = (p, n, v, k) => { const a = p[n]; p[n] = [a[0] + (v[0] - a[0]) * k, a[1] + (v[1] - a[1]) * k, a[2] + (v[2] - a[2]) * k]; };
@@ -417,13 +419,14 @@
   // what is hung or held upright whatever the hand does: `bone` (off or wep) put at a point of the figure's own space, turned by yaw about up
   const upright = (f, at, a) => { const o = f.N.off; o.position.set(at[0], at[1], at[2]); o.quaternion.set(0, Math.sin((a || 0) / 2), 0, Math.cos((a || 0) / 2)); };
 
-  KF.T = Object.assign({ PI, hyp, S, trunk, front, rad, onFront, fold, flesh, hands, handFn, PINCH, sleeves, bareArms, legs, seat, drape, panel, neck, cape, onChest, staff, belt, buttons, stand, collar, cuff, turned, ribbon, bottle, coin, face, strands, hair, scalp, beard, upright, mv, to, bow, mind }, T0, { tone, put, along, box, cyl, ball, lathe, tube, strap, plate, buckle, rivet, tint, cat, mirror, handG, loft, onto, lids });
+  KF.T = Object.assign({ PI, hyp, S, trunk, front, rad, onFront, fold, flesh, hands, handFn, PINCH, sleeves, bareArms, legs, seat, drape, panel, neck, cape, onChest, staff, belt, buttons, stand, collar, cuff, turned, ribbon, bottle, coin, face, strands, hair, scalp, beard, upright, mv, to, bow, mind, slim }, T0, { tone, put, along, box, cyl, ball, lathe, tube, strap, plate, buckle, rivet, tint, cat, mirror, handG, loft, onto, lids });
 
   // ==== those who keep a room =======================================================================================================
   // ---- the abyss bank's guard: a big man in a long dark coat with two rows of brass buttons and a peaked cap, a ring of keys at his
   // belt, the cash box in his left hand
   MAKE.bank = (K) => {
     const s = S(), T = trunk({ cw: 0.188, cd: 0.124, ww: 0.166, wd: 0.124, hw: 0.176, hd: 0.13, sx: 0.222, sl: 0.01, k: 0.9, belly: 0.03 }), CO = 0x55665e, co = dye(CO, { wear: 0.14, s: 3 }), LE = 0x33261c, BR = 0xc09a50, TR = 0x8a7644, SK = 0xb48a70;
+    K.build = slim(0.222, 0.198, 0.45);
     K.B = Object.assign({}, BODY, { shx: 0.222, shy: 0.462 }); K.arm = 0.9; K.elb = 0.75; K.size = 0.99;
     legs(K, { col: dye(0x4a4a4c, { wear: 0.1, dirt: 0.5, low: -0.3 }), shoe: 'boot', sc: dye(0x3a2e26, { wear: 0.24, dirt: 0.4, low: -0.07 }), hid: true });
     const wd = (y) => 0.075 + 0.045 * ss(0.08, 0.42, y), dk = (x, y, z, a, b) => sc(co(x, y, z, a, b), 0.6), gold = dye(TR, { wear: 0.2 });
@@ -459,13 +462,14 @@
     K.P = { idle: pose(Object.assign({}, ST, { hp: 0.05 })), ready: pose(ST) };
     // (now and then he feels for the keys at his belt)
     K.work = (p, f, w, t) => { const k = ss(0.55, 0.75, Math.sin(t * 0.55)) * w; mv(p, 'R', 0.006 * Math.sin(t * 9) * k, 0.02 * k + 0.01 * Math.sin(t * 7) * k, 0.01 * k); p.hp += 0.3 * k; p.hy -= 0.25 * k; p.cr += 0.02 * Math.sin(t * 0.4); };
-    K.acts = { greet: [1.5, (p, k, e, f) => { to(p, 'R', [-0.13, 0.2, 0.2], ss(0, 0.35, k) * ss(1, 0.62, k)); to(p, 'RD', [0.5, 0.6, -0.3], ss(0, 0.3, k) * ss(1, 0.7, k)); f.nod = 0.2 * e; }], deal: [1.4, (p, k, e, f) => { mv(p, 'L', -0.04 * e, 0.17 * e, 0.17 * e); to(p, 'R', [0.12, -0.32, 0.3], e); bow(p, e, 0.5, f); }] };
+    K.acts = { greet: [1.5, (p, k, e, f) => { to(p, 'R', [-0.13, 0.2, 0.2], ss(0, 0.35, k) * ss(1, 0.62, k)); to(p, 'RD', [0.5, 0.6, -0.3], ss(0, 0.3, k) * ss(1, 0.7, k)); f.nod = 0.2 * e; }], deal: [1.4, (p, k, e, f) => { mv(p, 'L', -0.04 * e, 0.17 * e, 0.17 * e); to(p, 'R', [0.08, -0.3, 0.38], e); to(p, 're', [-0.9, -0.4, 0.3], e); bow(p, e, 0.5, f); }] };
   };
 
   // ---- the pawnbroker in the round counter of the merchant hall: a small stout man with a bald crown, a waistcoat, black oversleeves; a
   // loupe pushed up on his brow; he turns a coin before his eye
   MAKE.pawn = (K) => {
     const s = S(), T = trunk({ cw: 0.172, cd: 0.118, ww: 0.166, wd: 0.124, hw: 0.168, hd: 0.128, sx: 0.19, sl: 0.018, k: 0.84, belly: 0.085 }), SH = 0xcbbf9f, VE = 0x86683a, sh = dye(SH, { wear: 0.1, s: 4 }), ve = dye(VE, { wear: 0.16, s: 2 }), BK = 0x3a3632, SK = 0xb88c70, BR = 0xc09a50;
+    K.build = slim(0.19, 0.177, 0.446);
     K.B = Object.assign({}, BODY, { shx: 0.19, shy: 0.454, hipx: 0.098 }); K.arm = 0.84; K.elb = 0.7; K.size = 0.92;
     legs(K, { col: dye(0x4e463c, { wear: 0.12, dirt: 0.4, low: -0.3 }), shoe: 'shoe', sc: dye(0x33261c, { wear: 0.2 }) });
     const vee = (x, y, z) => Math.max(Math.abs(x) - 0.014 - 0.36 * (y - 0.27), 0.25 - y, 0.02 - z), fs = (x, y, z) => T(x, y, z, 0.009) + fold(x, y, z, 0.0022, 3), pip = dye(0x4a3820), WC = { y1: 0.0, side: 0.128, hang: 0.5, deep: 0.036, run: 0.1, nv: 9, bt: [[0.235, 0.17, 0.105, 0.04, -0.025, -0.088], 0.0095, BR], pip: [0.017, pip, 0.25] }, fw = waistcoat(K, (x, y, z) => T(x, y, z, 0.018) + fold(x, y, z, 0.0016, 1), WC, ve), fv = (x, y, z) => { const ax = Math.abs(x); return s.smax(fw(x, y, z), -Math.min(s.ell(ax, y, z, 0.256, 0.43, 0, 0.088, 0.155, 0.2), s.ell(ax, y, z, 0, 0.61, 0, 0.088, 0.1, 0.16), vee(x, y, z)), 0.005); };
@@ -547,6 +551,7 @@
   // white hair; the stirring paddle of the cauldron in his left hand, a flask in his right, which he swirls and looks through
   MAKE.alch = (K) => {
     const s = S(), T = trunk({ cw: 0.156, cd: 0.1, ww: 0.13, wd: 0.098, hw: 0.152, hd: 0.112, sx: 0.178, sl: 0.036, k: 0.8, belly: 0.012, nk: 0.052 }), SK = 0xb8967e, PL = 0x564858, pl = dye(PL, { wear: 0.18, s: 7 }), AP = lin(0x6a4a30), LE = dye(0x3c2c20, { wear: 0.3 }), BR = 0xb08a48;
+    K.build = slim(0.178, 0.167, 0.428);
     K.B = Object.assign({}, BODY, { shx: 0.178, shy: 0.434 }); K.arm = 0.8; K.elb = 0.7; K.size = 0.95;
     // (burns and splashes on the leather)
     const ap = (x, y, z) => { let c = sc(AP, 0.92 + 0.16 * nz2(x * 9, y * 9, z * 9)); const b = nz2(x * 13 + 5, y * 13 + 2, 0.3), q = nz2(x * 21 + 9, y * 17, 1.7); c = mix(c, lin(0x18120d), 0.85 * ss(0.38, 0.6, b)); c = mix(c, lin(0x8a8a50), 0.45 * ss(0.5, 0.62, q)); c = mix(c, lin(0x4a6a60), 0.4 * ss(-0.5, -0.62, q)); return c; };
@@ -586,6 +591,7 @@
   // white mask; a sounding block on his left palm, the gavel in his right hand
   MAKE.auction = (K) => {
     const s = S(), T = trunk({ cw: 0.158, cd: 0.106, ww: 0.13, wd: 0.098, hw: 0.152, hd: 0.114, sx: 0.2, sl: 0.014, k: 0.86, nk: 0.052 }), CO = 0x2f3346, co = dye(CO, { wear: 0.12, s: 3 }), SAT = dye(0x23253a), VE = 0x8a6c3a, SK = 0xc09a82, BR = 0xc09a50, WHT = 0xc4beb0;
+    K.build = slim(0.2, 0.177, 0.446);
     K.B = Object.assign({}, BODY, { shx: 0.2, shy: 0.458 }); K.arm = 0.86; K.elb = 0.8; K.size = 1.02;
     const TR = dye(0x3c3c44, { wear: 0.08 }); const stripe = (x, z) => 1 + 0.75 * ss(0.3, 0.95, Math.sin(Math.atan2(x, z) * 14)); legs(K, { col: (x, y, z, a, b) => sc(TR(x, y, z, a, b), stripe(x, z)), shoe: 'shoe', sc: dye(0x1e1a18, { wear: 0.06 }) }); trousers(K, T, (x, y, z, a, b) => { const k = Math.max(0, -0.05 - y) / 0.2; return sc(TR(x, y, z, a, b), stripe(Math.abs(x) - 0.1 - 0.019 * k, z - 0.055 * k)); });
     // the shirt's front and the waistcoat, seen where the coat stands open
@@ -662,6 +668,7 @@
   // brow; he draws a card off the pack, turns it over and puts it back
   MAKE.dealer = (K) => {
     const s = S(), T = trunk({ cw: 0.166, cd: 0.11, ww: 0.138, wd: 0.102, hw: 0.154, hd: 0.116, sx: 0.202, sl: 0.012, k: 0.86, nk: 0.054 }), SH = 0xccc6b8, sh = dye(SH, { wear: 0.05, s: 4 }), VE = 0x2f5240, ve = dye(VE, { wear: 0.08, s: 2 }), SK = 0xbe967a, BR = 0xc09a50, RED = dye(0x7a2226, { wear: 0.1 });
+    K.build = slim(0.202, 0.177, 0.448, { arm: 0.9 });
     K.B = Object.assign({}, BODY, { shx: 0.202, shy: 0.46 }); K.arm = 0.86; K.elb = 0.8; K.size = 0.96;
     legs(K, { col: dye(0x3a3836, { wear: 0.08 }), shoe: 'shoe', sc: dye(0x1e1a18, { wear: 0.06 }) }); trousers(K, T, dye(0x3a3836, { wear: 0.08 }));
     const vee = (x, y, z) => Math.max(Math.abs(x) - 0.012 - 0.36 * (y - 0.25), 0.23 - y, 0.02 - z), fs = (x, y, z) => T(x, y, z, 0.008) + fold(x, y, z, 0.002, 3), pip = dye(0x1c3428), WC = { y1: 0.012, side: 0.118, nv: 11, bt: [[0.215, 0.155, 0.095, 0.035, -0.025, -0.085], 0.0088, BR], pip: [0.0155, pip, 0.23] }, f2 = (x, y, z) => T(x, y, z, 0.0155), fw = waistcoat(K, (x, y, z) => T(x, y, z, 0.0155) + fold(x, y, z, 0.0012, 1), WC, ve), fv = (x, y, z) => { const ax = Math.abs(x); return s.smax(fw(x, y, z), -Math.min(s.ell(ax, y, z, 0.266, 0.43, 0, 0.084, 0.16, 0.2), s.ell(ax, y, z, 0, 0.61, 0, 0.08, 0.095, 0.15), vee(x, y, z)), 0.005); };
@@ -690,6 +697,7 @@
   MAKE.forge = (K) => {
     const s = S(), T = trunk({ cw: 0.19, cd: 0.13, ww: 0.176, wd: 0.136, hw: 0.178, hd: 0.136, sx: 0.234, sl: 0.004, belly: 0.05, nk: 0.068 }), SK = 0x7a5240, SHC = 0x3c4a58, SH = dye(SHC, { wear: 0.3, s: 2, dirt: 0.25, low: 0.0 }), AP = dye(0x3e2f26, { wear: 0.4, s: 5, dirt: 0.3, low: -0.4 }), LE = dye(0x2a1f18, { wear: 0.35 }), BR = 0xb0925a, ST = steelDye(0x8e9296, 0.4), DK = 0x2c2622;
     const burn = (c, x, y, z) => mix(c, lin(0x9a6650), 0.75 * ss(0.52, 0.66, nz(x * 46, y * 34 + 5, z * 46))), skin = flesh(SK, { hand: true, dirt: 0.3 }), arm = (x, y, z) => burn(skin(x, y, z), x, y, z);
+    K.build = slim(0.234, 0.208, 0.452, { arm: 0.9 });
     K.B = Object.assign({}, BODY, { shx: 0.234, shy: 0.462 }); K.size = 1.04; K.twist = 0.3; K.even = true; const TR = dye(0x4a443c, { wear: 0.25, dirt: 0.5, low: -0.3 }); legs(K, { col: TR, shoe: 'boot', sc: dye(0x2e231b, { wear: 0.35, dirt: 0.4, low: -0.07 }) }); seat(K, T, TR);
     const f1 = (x, y, z) => T(x, y, z, 0.013) + fold(x, y, z, 0.003, 4); K.cut('chest', 'cloth', (x, y, z) => s.smax(neck(f1, 0.505)(x, y, z), -0.17 - y, 0.006), [-0.3, -0.2, -0.2], [0.3, 0.58, 0.24], 0.0166, SH, { ao: 0.6 });
     // the apron: the bib with two brass-studded straps, a pocket of punches; the skirt split for the knees

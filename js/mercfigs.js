@@ -132,6 +132,24 @@
   // ==== the body common to all: distances of its parts in their bones' frames (g: the thickness of what is worn) ===================
   const B0 = { body: 0.95, chest: 0.12, head: 0.58, shx: 0.235, shy: 0.47, L1: 0.3, L2: 0.29, hipx: 0.1, hipy: -0.06, T1: 0.43, T2: 0.385, sole: 0.075 };
   const BODY = B0; // (a kit may bring bones of its own lengths: K.B, keepfigs.js)
+  // Clothes, belts and plates are all laid out on one broad frame; what each bone carries is then drawn in to the build of whose it is
+  // (avatar.js drawnIn, shapeFn: rows of [height, breadth, depth]). K.build: C the trunk (height over the pelvis), S E the arms, T the
+  // thighs, at: the shoulders' joint [x, y] once drawn in, fall and round: how the shoulders slope, gear(v): what keeps its own shape on his back
+  const BUILD = {
+    C: [[-0.6, 1, 1], [-0.2, 0.96, 0.97], [0.03, 0.89, 0.93], [0.16, 0.87, 0.91], [0.4, 0.86, 0.91], [0.5, 0.83, 0.9], [0.62, 0.8, 0.9], [0.72, 0.94, 1]],
+    S: [[0.1, 0.78, 0.8], [-0.05, 0.79, 0.81], [-0.17, 0.83, 0.85], [-0.3, 0.9, 0.9]], E: [[0.06, 0.88, 0.88], [-0.02, 0.89, 0.89], [-0.12, 0.92, 0.93], [-0.27, 1, 1]],
+    T: [[0.08, 0.93, 0.93], [-0.15, 0.93, 0.94], [-0.32, 0.98, 0.98], [-0.45, 1, 1]], at: [0.192, 0.456], fall: 0.03, round: 0.012 };
+  const build = (o) => Object.assign({}, BUILD, o);
+  // the letter of a bone's part, and a shape on it drawn in
+  const PART = { chest: 'C', body: 'B', sh: 'S', el: 'E', hip: 'T' }, HERE = new THREE.Matrix4(), partOf = (K, b) => { const p = PART[b.replace(/[01]$/, '')]; return p && K.build[p === 'B' ? 'C' : p] ? p : null; };
+  const drawn = (K, b, g) => { const p = K.build && partOf(K, b); return p ? G.avatar.drawnIn(g, HERE, K.build, p) : g; };
+  // the rest of him to match: his shoulders' joints, where his cloth is sewn on
+  // (scy: the height his hands are reckoned from stays as it was; arms: how he stands about was laid out for the broad frame - his hands hang nearer his sides, his elbows not so far out)
+  function settle(type, K, arms) {
+    const q = K.build; if (!q) return; const b = K.B || BODY; K.B = Object.assign({}, b, { scy: b.shy, shx: q.at[0], shy: q.at[1] });
+    if (arms) for (const n of ['idle', 'rest', 'run']) { const p = K.P[n]; if (!p) continue; for (const [h, e, s] of [['R', 're', -1], ['L', 'le', 1]]) { if (p[h][0] * s > 0.24) p[h] = [s * Math.max(0.24, p[h][0] * s - 0.03), p[h][1], p[h][2]]; p[e] = [p[e][0] * 0.65, p[e][1], p[e][2]]; } }
+    for (const d of K.cloths) { const p = partOf(K, d.bone); if (!p || d.over) continue; const f = G.avatar.shapeFn(q, p), t = d.top, v = V3(); d.top = (u) => { v.set(...t(u)); f(v); return [v.x, v.y, v.z]; }; }
+  }
   const TEAL = 0x3f9c92;
   const S = () => G.GFX.S;
   const torso = (s, x, y, z, g) => {
@@ -283,15 +301,15 @@
     const parts = {}, K = { bones: {}, cloths: [], shares: [] };
     const on = (bone, surf, ...gs) => { const b = parts[bone] || (parts[bone] = {}); (b[surf] || (b[surf] = [])).push(...gs.filter(Boolean)); };
     K.on = on; K.both = (bone, surf, ...gs) => { for (const g of gs) { on(bone + '1', surf, g); on(bone + '0', surf, mirror(g)); } };
-    TYPE[type](K);
+    TYPE[type](K); if (K.build) K.build.id = 'merc_' + type;
     for (const b in parts) {
       const o = (K.bones[b] = {}), all = [];
-      for (const s in parts[b]) { o[s] = cat(parts[b][s]); o[s].userData.shared = true; all.push(o[s]); }
+      for (const s in parts[b]) { o[s] = drawn(K, b, cat(parts[b][s])); o[s].userData.shared = true; all.push(o[s]); }
       // (its outline for an ally's mark: the same shape a finger's breadth fatter all round, thin things as well as thick)
       const h = cat(all), p = h.attributes.position.array, n = h.attributes.normal.array; for (let i = 0; i < p.length; i++) p[i] += n[i] * 0.014;
       const hg = new THREE.BufferGeometry(); hg.setAttribute('position', h.attributes.position); hg.setIndex(h.index); hg.computeBoundingSphere(); hg.userData.shared = true; o.hull = hg;
     }
-    delete K.on; delete K.both; return (KIT[type] = K);
+    settle(type, K, type !== 'captain'); delete K.on; delete K.both; return (KIT[type] = K);
   }
   const WQ = [0.5, 0.5, 0.5, 0.5]; // (set below: a weapon's own axes in the hand)
   function Figure(type) {
@@ -403,7 +421,7 @@
       a.th = a.q.pitch = U.damp(a.q.pitch || 0, th, 30, dt); a.k = ankle(a, a.th);
     }
     this.sink = U.damp(this.sink || 0, Math.min(0.3, need), need > (this.sink || 0) ? 40 : 10, dt); y -= this.sink;
-    const O = [p.px, y, p.pz], Oc = add(O, QM.rot(qb, [0, B0.chest, 0])), SC = add(Oc, QM.rot(qc, [0, B0.shy, 0]));
+    const O = [p.px, y, p.pz], Oc = add(O, QM.rot(qb, [0, B0.chest, 0])), SC = add(Oc, QM.rot(qc, [0, B0.scy || B0.shy, 0]));
     N.body.position.set(O[0], O[1], O[2]); setQ(N.body, qb); setQ(N.chest, QM.mul(QM.inv(qb), qc));
     this.O = O; this.qb = qb; this.Oc = Oc; this.qc = qc;
     const caps = [];
@@ -549,6 +567,7 @@
   // ---- the swordsman: a jacket of thick hide laced up one side, a steel pauldron on the left shoulder alone, a long sword that has
   // been ground many times
   TYPE.sword = (K) => {
+    K.build = build({});
     const s = S(), JK = 0x8a6242, jk = dye(JK, { wear: 0.24, s: 1 }), g = 0.017;
     limbs(K, { legs: 0x827a6c, boots: 0x6e5038, sleeve: JK, slS: 'hide', sleeveG: 0.011, glove: 0x5a4330, over: [JK, -0.15] });
     // the jacket: a standing collar open at the throat, the right front lapped over the left, seams over the shoulders
@@ -577,7 +596,7 @@
     K.on('body', 'hide', put(tone(box(0.075, 0.085, 0.045, 0.014), dye(0x6a4a30, { wear: 0.2 })), -0.15, -0.005, 0.105, 0, -0.75, 0), put(tone(box(0.08, 0.04, 0.05, 0.012), dye(0x5a3e28, { wear: 0.2 })), -0.152, 0.024, 0.108, 0, -0.75, 0));
     { const sg = loft([0, 0.1, 0.5, 0.78, 0.84].map((v, i) => { const w = [0.029, 0.029, 0.025, 0.019, 0.006][i], t = [0.012, 0.012, 0.011, 0.009, 0.004][i]; return [[0, -v, w], [t, -v, w * 0.5], [t, -v, -w * 0.5], [0, -v, -w], [-t, -v, -w * 0.5], [-t, -v, w * 0.5]]; }).reverse(), dye(0x4e3826, { wear: 0.3 }));
       const tp = loft([0.76, 0.8, 0.86].map((v, i) => { const w = [0.023, 0.02, 0.005][i], t = [0.012, 0.011, 0.004][i]; return [[0, -v, w], [t, -v, w * 0.5], [t, -v, -w * 0.5], [0, -v, -w], [-t, -v, -w * 0.5], [-t, -v, w * 0.5]]; }).reverse(), 0x8e8878), mo = loft([-0.004, 0.05].map((v) => { const w = 0.031, t = 0.0145; return [[0, -v, w], [t, -v, w * 0.5], [t, -v, -w * 0.5], [0, -v, -w], [-t, -v, -w * 0.5], [-t, -v, w * 0.5]]; }).reverse(), 0x8e8878);
-      K.on('off', 'hide', sg); K.on('off', 'steel', tp, mo); K.after = (f) => hung(f, [0.222, 0.02, 0.04], [0.1, -0.8, -0.58], 0.86); }
+      K.on('off', 'hide', sg); K.on('off', 'steel', tp, mo); K.after = (f) => hung(f, [0.208, 0.02, 0.04], [0.1, -0.8, -0.58], 0.86); }
     // leather on the forearms, laced
     { const c = dye(0x5a3e2a, { wear: 0.25 }); K.both('el', 'hide', tint(same('bracer', () => carve((x, y, z) => s.smax(foreArm(s, x, y, z, 0.0215), Math.max(y + 0.055, -0.235 - y), 0.006), [-0.09, -0.25, -0.09], [0.09, -0.04, 0.09], 0.0125, WHITE, {})), c)); const f2 = (x, y, z) => foreArm(s, x, y, z, 0.024); for (const y of [-0.09, -0.145, -0.2]) K.both('el', 'hide', strap(f2, ring(0.08, y, 8), 0.014, 0.0035, 0x3a281c, { shut: true, n: 18 })); }
     armCloth(K, 0.011);
@@ -599,7 +618,7 @@
     const R1 = pose({ y: 0.875, b: 0.07, bt: -0.3, c: 0.06, t: 0.1, R: [-0.05, -0.36, 0.33], RD: [0.12, 0.66, 0.74], rf: 0, lf: 0, on: 1, o: -0.115, f0: [-0.17, -0.27, -0.55], f1: [0.12, 0.2, 0.08], re: [-0.8, -0.7, -0.2], le: [0.9, -0.6, 0] });
     K.P = {
       idle: pose({ R: [-0.29, -0.565, 0.1], RD: [-0.16, -0.42, 0.9], rf: 0, re: [-0.5, -0.2, -0.9], cr: 0.02, f0: [-0.15, -0.05, -0.35], f1: [0.12, 0.07, 0.15] }),
-      rest: pose({ R: [-0.23, -0.3, 0.2], RD: [-0.05, 0.62, -0.78], rf: 0, re: [-0.7, -0.7, 0.2], L: [0.2, -0.47, 0.08], cr: -0.03, br: 0.03, f0: [-0.15, -0.05, -0.35], f1: [0.13, 0.09, 0.2] }),
+      rest: pose({ R: [-0.175, -0.22, 0.24], RD: [-0.03, 0.8, -0.6], rf: 0, re: [-0.7, -0.7, 0.2], L: [0.2, -0.47, 0.08], cr: -0.03, br: 0.03, f0: [-0.15, -0.05, -0.35], f1: [0.13, 0.09, 0.2] }),
       ready: R1, run: pose({ y: 0.87, b: 0.2, c: 0.05, R: [-0.31, -0.4, 0.14], RD: [-0.2, 0.86, -0.45], rf: 0, L: [0.3, -0.36, 0.16], lf: 1, re: [-0.5, -0.5, -0.8] }),
       blow: [
         [[0, null], [0.13, pose({ y: 0.89, b: -0.02, bt: -0.4, c: -0.05, t: -0.35, R: [-0.24, 0.05, 0.02], RD: [-0.35, 0.72, -0.6], rf: 0, L: [0.14, -0.2, 0.34], lf: 1, re: [-0.9, 0.1, -0.3], f0: [-0.17, -0.27, -0.6], f1: [0.12, 0.3, 0.05] })], [0.24, pose({ y: 0.83, pz: 0.12, b: 0.2, bt: 0.0, c: 0.12, t: 0.28, R: [-0.03, -0.27, 0.5], RD: [0.28, -0.02, 0.96], rf: 0, L: [0.3, -0.36, 0.02], lf: 1, f0: [-0.17, -0.27, -0.6], f1: [0.12, 0.42, 0.05] }), 1], [0.33, pose({ y: 0.82, pz: 0.12, b: 0.24, bt: 0.12, c: 0.16, t: 0.45, R: [0.2, -0.47, 0.3], RD: [0.82, -0.5, 0.3], rf: 0, L: [0.33, -0.34, -0.1], lf: 1, f0: [-0.17, -0.27, -0.6], f1: [0.12, 0.42, 0.05] }), 2], [0.64, null]],
@@ -641,6 +660,7 @@
     return cat([...L, hd]);
   }
   TYPE.bow = (K) => {
+    K.build = build({ gear: (v) => { if (v.z > -0.163) return false; v.x += v.y > 0.3 ? 0.014 : 0; v.z += 0.012; return true; } });
     const s = S(), MOSS = 0x84805a, TUN = 0x9a8e70, cl = dye(MOSS, { wear: 0.2, s: 2 }), tu = dye(TUN, { wear: 0.16, s: 6 }), BR = 0x5e452e;
     limbs(K, { legs: 0x6e5e4c, boots: 0x7a5c40, sleeve: TUN, sleeveG: 0.006, glove: 0x6a4e36, over: [TUN, -0.17], open: [false, false] });
     // the coat, laced at the throat; the hood's skirt over the shoulders, its edge cut in points
@@ -696,6 +716,7 @@
   // ---- the shield bearer: a broad-brimmed iron hat over mail, a breastplate on a quilted coat, a shield of boards that covers him from
   // chin to knee, a short hammer
   TYPE.shield = (K) => {
+    K.build = build({ at: [0.202, 0.458], C: BUILD.C.map(([y, a, b]) => [y, a < 1 ? a + 0.03 : a, b]) });
     const s = S(), KC = G.avatar.KC, QU = 0xa8946a, st = steelDye(0x84878c, 0.55), sd = steelDye(0x6c6e72, 0.45), BR = 0x54402c;
     const quilt = (hex, k) => { const d = dye(hex, { wear: 0.16, s: 4 }); return (x, y, z, a, b) => { const an = Math.atan2(x, z) * 0.1 * (k || 1), u = Math.abs(((an + y) * 16 + 40) % 1 - 0.5) * 2, v = Math.abs(((an - y) * 16 + 40) % 1 - 0.5) * 2; return sc(d(x, y, z, a, b), Math.min(u, v) < 0.14 ? 0.62 : 1.03); }; };
     limbs(K, { legs: 0x6a6258, boots: 0x5c4632, sleeve: QU, sleeveG: 0.015, glove: 0x5a4432, over: [QU, -0.24] });
@@ -761,6 +782,7 @@
   // ---- the one with the staff: a long double-breasted overcoat with its collar up, spectacles, phials and a book at the belt; the
   // staff's head is wound with copper round a glass core
   TYPE.mage = (K) => {
+    K.build = build({ at: [0.182, 0.448], fall: 0.045, C: BUILD.C.map(([y, a, b]) => [y, y > 0.3 && a < 0.9 ? a - 0.03 : a, b]) });
     const s = S(), COAT = 0x7a8290, ct = dye(COAT, { wear: 0.13, s: 3 }), BR = 0x58422e;
     limbs(K, { legs: 0x5c564e, boots: 0x4e3c2e, sleeve: COAT, sleeveG: 0.016, glove: 0x54402e, over: [COAT, -0.6], open: [false, true] });
     const lap = 0.075, fc = (x, y, z) => {
@@ -811,6 +833,7 @@
   // ---- the medic: a canvas field jacket and cap, a white band with a green cross on the left arm, a big bag of dressings slung at the
   // side, a pistol; a roll of bandage in the hands when there is a wound to see to
   TYPE.medic = (K) => {
+    K.build = build({ at: [0.186, 0.452], fall: 0.035 });
     const s = S(), JK = 0xb8aa82, jk = dye(JK, { wear: 0.14, s: 5 }), BR = 0x6a4c32, BAG = 0x94865e;
     limbs(K, { legs: 0x756c58, boots: 0x6a4c34, sleeve: JK, sleeveG: 0.01, glove: 0xa07a5a, over: [JK, -0.13], noCuff: true, open: [false, false] });
     const fc = (x, y, z) => { const ax = Math.abs(x); let d = torso(s, x, y, z, 0.018) + 0.0024 * Math.sin(y * 55 + 9 * x + Math.sin(z * 25)) * ss(0.25, 0.02, y); if (z > 0) { d -= 0.004 * ss(0.022, 0.016, ax) * ss(0, 0.05, z); d -= 0.007 * ss(0.044, 0.048, ax) * ss(0.146, 0.142, ax) * ss(0.262, 0.268, y) * ss(0.382, 0.378, y) + 0.004 * ss(0.04, 0.044, ax) * ss(0.15, 0.146, ax) * ss(0.352, 0.356, y) * ss(0.392, 0.388, y); }
@@ -866,6 +889,7 @@
   // ---- the captain of the hall (rooms2.js R2.setup_merc): an old mercenary at a desk's work - a waistcoat over a shirt with its sleeves
   // turned up, a ledger on his arm and a pen
   TYPE.captain = (K) => {
+    K.build = build({ at: [0.187, 0.453], S: BUILD.S.map(([y, a, b]) => [y, a - 0.06, b - 0.06]) });
     const s = S(), SH = 0xc4b99c, VE = 0x6e4a34, sh = dye(SH, { wear: 0.1, s: 5 }), ve = dye(VE, { wear: 0.2, s: 9 }), SKN = 0xa87c62, BR = 0x4a3524;
     limbs(K, { legs: 0x5a5148, boots: 0x54402e, sleeve: SH, sleeveG: 0.018, foldK: 0.0045, bare: true, glove: SKN, gS: 'skin', noCuff: true, over: [0x5a5148, 0.0], open: [false, false] });
     const vee = (x, y, z) => Math.max(Math.abs(x) - 0.012 - 0.36 * (y - 0.28), 0.26 - y, 0.02 - z), fv = (x, y, z) => { const ax = Math.abs(x), hole = Math.min(s.ell(ax, y, z, 0.275, 0.45, 0, 0.1, 0.17, 0.2), s.ell(ax, y, z, 0, 0.62, 0.0, 0.1, 0.12, 0.16), vee(x, y, z)); let d = torso(s, x, y, z, 0.019 + 0.02 * ss(0.2, 0.02, y) * ss(0, 0.1, z)); if (z > 0) d -= 0.004 * ss(0.026, 0.02, x) * ss(-0.2, -0.1, x) * ss(0, 0.05, z); return s.smax(d, -hole, 0.005); };
@@ -888,12 +912,12 @@
     const FR = [0, 0.86, -0.51]; let BQ = null; const at = (a1) => add(a1.W, [-0.05, 0.062, 0.035]);
     K.follow = (f, p, a1, G0, D0) => { if (!BQ) BQ = QM.basis([1, 0, 0], nrm(FR), cross([1, 0, 0], nrm(FR))); const t = (f.wt = (f.wt || 0) + (f.dw || 0)), row = Math.floor(t / 2.6), k = (t / 2.6) % 1, e = ss(0, 0.86, k) - ss(0.88, 1, k), up = 0.012 * ss(0.86, 0.9, k) * ss(1, 0.96, k) + 0.03 * f.rd; return add(add(at(a1), QM.rot(BQ, [-0.165 + 0.13 * e + 0.002 * Math.sin(t * 19), 0.021 + up + 0.0015 * Math.sin(t * 27), 0.085 - 0.021 * (row % 8) + 0.0035 * Math.sin(t * 23)])), sc(D0, 0.088)); };
     K.hold = (f, p, o, dt, a0, a1) => { f.dw = dt * (1 - ss(0.1, 0.5, f.rd)); const q = at(a1); f.N.off.position.set(q[0], q[1], q[2]); setQ(f.N.off, BQ); };
-    const WR = (h) => pose({ y: 0.935, b: 0.02, c: 0.07, L: [0.06, -0.34, 0.27], lf: 0, LD: [-0.75, 0.25, 0.6], LK: [-0.9, 0.1, 0.4], lk: 0.3, le: [0.9, -0.4, -0.1], R: [-0.1, -0.2, 0.3], RD: [-0.3, 0.8, -0.5], RK: [0.6, -0.3, 0.7], rf: 0, rk: 0.5, re: [-0.9, -0.5, -0.1], hp: h, f0: [-0.13, -0.03, -0.3], f1: [0.13, 0.05, 0.2] });
+    const WR = (h) => pose({ y: 0.935, b: 0.02, c: 0.07, L: [0.06, -0.34, 0.27], lf: 0, LD: [-0.75, 0.25, 0.6], LK: [-0.9, 0.1, 0.4], lk: 0.3, le: [0.6, -0.5, -0.2], R: [-0.1, -0.2, 0.3], RD: [-0.3, 0.8, -0.5], RK: [0.6, -0.3, 0.7], rf: 0, rk: 0.5, re: [-0.6, -0.6, -0.2], hp: h, f0: [-0.13, -0.03, -0.3], f1: [0.13, 0.05, 0.2] });
     K.P = { idle: WR(0.5), ready: WR(0), run: WR(0.3), rest: null, blow: [[[0, null], [1, null]]] };
   };
 
   // (the tools of all this, for the people of the rooms: keepfigs.js)
-  MF.T = { V3, ss, mix, lin, nz, nz2, mat, MATS, carve, carveG, dye, tone, put, along, box, cyl, ball, lathe, tube, onto, strap, plate, buckle, rivet, same, WHITE, tint, cat, mirror, upperArm, foreArm, thigh, shin, bootD, handG, GRIP, add, sub, sc, dot, cross, nrm, reach, setQ, slerp, pose, blend, along2, Figure, KIT, KEYS, lids, loft, steelDye, woodDye, ring, oval, hug, hung, BODY };
+  MF.T = { V3, ss, mix, lin, nz, nz2, mat, MATS, carve, carveG, dye, tone, put, along, box, cyl, ball, lathe, tube, onto, strap, plate, buckle, rivet, same, WHITE, tint, cat, mirror, upperArm, foreArm, thigh, shin, bootD, handG, GRIP, add, sub, sc, dot, cross, nrm, reach, setQ, slerp, pose, blend, along2, Figure, KIT, KEYS, lids, loft, steelDye, woodDye, ring, oval, hug, hung, BODY, build, drawn, settle };
 
   // ==== what the game asks of it =====================================================================================================
   // a body to put beside a foe's own (enemies.js buildModel): { group, hulls (its outline for an ally's mark: rooms2.js allyFx), fig, tagY

@@ -3116,6 +3116,8 @@
   AV.unshape = (J) => { const L = J.shaped; if (!L) return; J.shaped = null; for (let i = L.length; i--;) { const [o, g, s] = L[i]; if (o.geometry === s) o.geometry = g; } };
   // (a class's head as it is under a helm)
   AV.hairDown = (cls, g) => { const q = SHAPE[cls]; if (!q) return g; q.id = cls; return drawnIn(g, new THREE.Matrix4(), q, 'P'); };
+  // (and for the people of mercfigs.js, keepfigs.js: q a build of their own)
+  AV.shapeFn = shapeFn; AV.drawnIn = drawnIn;
   AV.shape = function (J) {
     AV.unshape(J); const q = SHAPE[J.dressCls]; if (!q || !J.chest) return; q.id = J.dressCls;
     const L = (J.shaped = []), put = new Set(J.dressed || []), cut = J.near && J.near.cut(q.id), legs = !!J.alCode && J.alCode[2] !== '-';

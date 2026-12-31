@@ -32,12 +32,16 @@ const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 999
           for (const s of [-1.2, 1.2]) { const q = new THREE.Vector3(f.x - Math.sin(a) * 7 + Math.cos(a) * s, 0, f.z - Math.cos(a) * 7 - Math.sin(a) * s); q.y = Math.max(f.y - 2, G.world.floorBelow(q.x, f.y + 1.5, q.z)); const e = G.enemies.spawn(DEF, 1, q); if (e) { e.stunT = 99; if (e.state === 'spawn') e.state = 'chase'; L.push(e); } }
           return (this.foes = L).length;
         },
+        // the pictures coming steadily for three seconds (what an area just entered still builds is no part of what is measured), 40 s at the most
+        async calm() { const t0 = performance.now(); let n = 0, was = t0, big = 0; while (n < 180 && performance.now() - t0 < 40000) { await new Promise((q) => requestAnimationFrame(q)); const t = performance.now(), d = t - was; was = t; big = Math.max(big, d); n = d < 60 ? n + 1 : 0; } return [Math.round(performance.now() - t0), Math.round(big)]; },
         kill(i) { const e = this.foes[i]; e.shield = 0; e.hp = 0; G.combat.killEnemy(e, { src: 'bullet' }, 0); },
         // every frame for so long: the world's pace, whether the area is cleared, whether the words are up
         async rec(ms) { const r = [], t0 = performance.now(); while (performance.now() - t0 < ms) { await new Promise((q) => requestAnimationFrame(q)); r.push([performance.now() - t0, GM.timeScale, GM.areaCleared ? 1 : 0, G.ui.el.banner.classList.contains('show') && /AREA|CLEAR|FALLEN/.test(G.ui.el.banner.textContent) ? 1 : 0, GM.state === 'buff' ? 1 : 0]); } return r; } };
       return 1; })()`);
-    const sum = (r) => { const slow = r.filter((q) => q[1] < 0.5), clear = r.find((q) => q[2]), words = r.find((q) => q[3]), boon = r.find((q) => q[4]); return { min: Math.min(...r.map((q) => q[1])), from: slow.length ? slow[0][0] : -1, to: slow.length ? slow[slow.length - 1][0] : -1, end: r[r.length - 1][1], clear: clear ? clear[0] : -1, words: words ? words[0] : -1, boon: boon ? boon[0] : -1 }; };
+    const sum = (r) => { const slow = r.filter((q) => q[1] < 0.5), clear = r.find((q) => q[2]), words = r.find((q) => q[3]), boon = r.find((q) => q[4]); return { min: Math.min(...r.map((q) => q[1])), from: slow.length ? slow[0][0] : -1, to: slow.length ? slow[slow.length - 1][0] : -1, end: r[r.length - 1][1], gap: Math.max(...r.map((q, i) => q[0] - (i ? r[i - 1][0] : 0))), clear: clear ? clear[0] : -1, words: words ? words[0] : -1, boon: boon ? boon[0] : -1 }; };
     const n0 = await p.eval("__L.area(3, 'exterminate')"); check(n0 === 2, `two foes stand before you (${n0})`);
+    const calm = async () => console.log('     steady after, longest picture (ms): ' + (await p.eval('__L.calm()')).join(', '));
+    await calm();
     let r = sum(await p.eval("(async () => { G.ui.el.banner.classList.remove('show'); __L.kill(0); return __L.rec(900); })()"));
     check(r.min > 0.9 && r.clear < 0, `one of two falls: nothing of it (pace ${r.min.toFixed(2)})`);
     r = sum(await p.eval("(async () => { G.ui.el.banner.classList.remove('show'); __L.kill(1); return __L.rec(3200); })()"));
@@ -47,13 +51,13 @@ const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 999
     check(r.boon < 0 || r.boon - r.words > 500, `and the boon after the words (${Math.round(r.boon)} ms)`);
     check(await p.eval('G.LastBlow.n') === 1, 'once');
     await p.eval("G.ui.clearScreen && G.ui.clearScreen(); G.game.rewardPending = null; G.game.state = 'playing'; 1");
-    await p.eval("__L.area(4, 'survive')");
+    await p.eval("__L.area(4, 'survive')"); await calm();
     r = sum(await p.eval("(async () => { __L.kill(0); __L.kill(1); G.game.objective.t = 1e10; return __L.rec(900); })()"));
-    check(r.clear >= 0 && r.min > 0.9, `an area held to the end of its time: not then (cleared ${r.clear >= 0}, pace ${r.min.toFixed(2)})`);
+    check(r.clear >= 0 && r.min > 0.9, `an area held to the end of its time: not then (cleared ${r.clear >= 0}, pace ${r.min.toFixed(2)}, longest picture ${Math.round(r.gap)} ms)`);
     await p.eval("G.ui.clearScreen && G.ui.clearScreen(); G.game.rewardPending = null; G.game.state = 'playing'; G.LastBlow.hooks.off = true; 1");
-    await p.eval("__L.area(5, 'exterminate')");
+    await p.eval("__L.area(5, 'exterminate')"); await calm();
     r = sum(await p.eval("(async () => { G.ui.el.banner.classList.remove('show'); __L.kill(0); __L.kill(1); return __L.rec(900); })()"));
-    check(r.clear >= 0 && r.min > 0.9 && r.words >= 0 && r.words < 400, `turned off: nothing of it, the words at once (${Math.round(r.words)} ms)`);
+    check(r.clear >= 0 && r.min > 0.9 && r.words >= 0 && r.words < 400, `turned off: nothing of it, the words at once (${Math.round(r.words)} ms, longest picture ${Math.round(r.gap)} ms)`);
     await p.eval("G.ui.clearScreen && G.ui.clearScreen(); G.game.rewardPending = null; G.game.state = 'playing'; G.LastBlow.hooks.off = false; 1");
     // (a fight between players: never)
     const bout = JSON.parse(await p.eval("(() => { const GM = G.game, was = GM.bout, n = G.LastBlow.n; GM.bout = true; G.LastBlow.fell({ centerPos: () => G.player.pos.clone() }); const w = G.LastBlow.clear({}); GM.bout = was; return JSON.stringify([w, G.LastBlow.n - n]); })()"));
@@ -66,14 +70,14 @@ const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 999
     }
     // the elite hunt: killed within a frame, as a shot does it (the area is cleared in that same frame)
     await p.eval("G.ui.clearScreen && G.ui.clearScreen(); G.game.rewardPending = null; G.game.state = 'playing'; G.Run.field = () => 'hamlet'; G.game.enterArea(9, 'elite'); 1");
-    await p.until("G.game.stage === 'elite' && G.game.area === 9 && !G.game.transitioning && !!G.bosses.active", 90000); await sleep(1500);
+    await p.until("G.game.stage === 'elite' && G.game.area === 9 && !G.game.transitioning && !!G.bosses.active", 90000); await sleep(1500); await calm();
     r = sum(await p.eval("(async () => { G.ui.el.banner.classList.remove('show'); const C = G.combat, u = C.update; C.update = function () { C.update = u; for (const b of G.bosses.all().slice()) if (b && b.hu && !b.dead) { b.hp = 0; b.kill(); } return u.apply(this, arguments); }; return __L.rec(3200); })()"));
-    check(r.clear >= 0 && r.min < 0.2 && r.to < 1300 && r.end > 0.99, `the last of an elite hunt falls: the same (pace ${r.min.toFixed(2)}, until ${Math.round(r.to)} ms; cleared at ${Math.round(r.clear)} ms)`);
+    check(r.clear >= 0 && r.min < 0.2 && r.to < 1300 && r.end > 0.99, `the last of an elite hunt falls: the same (pace ${r.min.toFixed(2)}, until ${Math.round(r.to)} ms; cleared at ${Math.round(r.clear)} ms, longest picture ${Math.round(r.gap)} ms)`);
     // a guardian: with the blow
     await p.eval("G.ui.clearScreen && G.ui.clearScreen(); G.game.rewardPending = null; G.game.state = 'playing'; G.Run.field = __L.field; G.bosses.clear(); G.game.enterArea(7, 'boss'); 1");
     await p.until("!G.game.transitioning && G.game.stage === 'boss' && !!G.world.arenaCenter", 60000); await sleep(1500);
     await p.eval("(() => { const w = G.world, P = G.player; G.ui.clearScreen(); G.game.state = 'playing'; P.pos.set(w.arenaCenter.x, (w.roadFloorY ? 0 : P.pos.y) + 0.1, w.ledgeZ ? w.ledgeZ - 4 : w.arenaD - 6); P.vel.set(0, 0, 0); return 1; })()"); // (into the hall)
-    await p.until('!!G.bosses.active', 60000); await sleep(1500);
+    await p.until('!!G.bosses.active', 60000); await sleep(1500); await calm();
     r = sum(await p.eval("(async () => { const n = G.LastBlow.n, b = G.bosses.active; if (b.engage) try { b.engage(); } catch (e) {} b.hp = 0; for (const q of G.bosses.list || []) q.hp = 0; for (const q of G.bosses.list && G.bosses.list.length ? G.bosses.list : [b]) if (!q.dead) q.kill(); const r = await __L.rec(9000); r[0][1] = G.LastBlow.n === n + 1 ? r[0][1] : -1; return r; })()"));
     check(r.min >= 0 && r.min < 0.2 && r.from < 250 && r.to < 1100, `a guardian falls: with the blow, once (pace ${r.min.toFixed(2)}, ${Math.round(r.from)} - ${Math.round(r.to)} ms; cleared at ${Math.round(r.clear)} ms)`);
     check(!p.errs.length, 'no errors ' + p.errs.slice(0, 3).join(' | ').slice(0, 300));

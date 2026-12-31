@@ -104,7 +104,7 @@ window.T = {
       await p.eval('setTimeout(() => location.reload(), 30); 1'); await sleep(2500); await ready();
       await p.eval('G.game.continueRun(1); 1'); await run();
       const up = await J(p, "return await T.see('#screens :is(.card, .nu-card)', 9000);"), c2 = await J(p, 'return { c: T.cards(), all: T.all() };');
-      check(up && same(c1, c2.c), `the page loaded again: the same three come up by themselves (${S(c2.c.map((x) => x.split(' | ')[0]))})`);
+      check(up && same(c1, c2.c), `the page loaded again: the same three come up by themselves (${S(c2.c.map((x) => x.split(' | ')[0]))})${up && same(c1, c2.c) ? '' : ' ' + S(c1) + ' / ' + S(c2.c)}`);
       check(c2.all.join() === 'u_plate', `and the materials are not back (${c2.all.join(' ')})`);
       const t1 = await J(p, 'await T.pick(1); const it = Object.values(P.equip).find(Boolean) || G.Inv.pcs(P).flatMap((c) => c.items).find((o) => o.type === "armor"); return { all: T.all(), owed: GM.run.alch || null, nm: it && G.ARMOR_BY_ID[it.id].name, main: it && G.mainText(it), en: it && it.ench.map(G.enchantText), used: G.world.interactables.find((i) => i.type === "cauldron").used, panel: !!document.getElementById("alch-close") };');
       check(t1.all.length === 2 && !t1.owed && c2.c[1] && c2.c[1].indexOf(t1.nm) === 0 && t1.en.every((e) => c2.c[1].includes(e)), `the second taken: that one, as its card said, and nothing more (${S(t1)})`);

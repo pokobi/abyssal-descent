@@ -998,7 +998,8 @@
       const itD = pick(targetTier >= 5 ? G.mythPool(cons, rnd()) : cons) || pick(G.ITEMS.filter((x) => x.cat !== 'grenade' && !x.noLoot && G.RARITY[x.rarity].tier >= Math.max(2, targetTier - 1)));
       q.o = [ar, { k: 'att', id: attD.id }, { k: 'item', id: itD.id }];
     }
-    if (!alchShow(q)) return;
+    // (the two are paid only once the cards are up: a worn one of them is no part of the sets the cards count)
+    if (!alchShow(q, Object.fromEntries(Object.entries(P.equip || {}).filter(([, it]) => it && it !== a.it && it !== b.it)))) return;
     // paid, written down and saved at once
     const bare = P.melee && P.melee.id;
     a.consume(); b.consume();
@@ -1010,7 +1011,7 @@
   const ALCH_WORD = { armor: ['🛡️', '[防具練成]'], weapon: ['🔫', '[武器練成]'], att: ['🔩', '[アタッチメント練成]'], item: ['🧪', '[消耗品練成]'], valuable: ['💎', '[練成した]'] };
   const alchStash = (it) => { if (G.Inv.stow(P, it) > 0) { G.Inv.dropToGround(it, P.pos.clone().add(V(0, 0.4, 0))); G.ui.toastSmall('🎒 インベントリが満杯 — 足元に置いた'); } };
   // the cards of a brew: as it is drawn, and again for one taken up from the book of the run. false: none of its results is in the game any more
-  function alchShow(q) {
+  function alchShow(q, worn) {
     const run = GM.run, any = q.cat === 'valuable', [ic, word] = ALCH_WORD[q.cat] || ALCH_WORD.valuable;
     const mat = (s) => { const d = alchDef(s) || { icon: '⚗️', name: '—', rarity: RAR_BY_TIER[q.t] }; return { d, tier: G.RARITY[d.rarity].tier }; };
     const A = mat(q.a), B = mat(q.b);
@@ -1038,7 +1039,7 @@
     const opts = [];
     for (const c of q.o || []) {
       const K = KIND[c.k], d = K && alchDef(c); if (!d) continue;
-      opts.push({ icon: K.icon ? K.icon(d) : d.icon, label: `${any ? K.name : ''}${d.name}（${G.RARITY[d.rarity].name}）`, sub: K.sub(d, c), d, inst: c.k === 'armor' ? { id: d.id, ench: c.e, main: c.m } : undefined, onPick: () => {
+      opts.push({ icon: K.icon ? K.icon(d) : d.icon, label: `${any ? K.name : ''}${d.name}（${G.RARITY[d.rarity].name}）`, sub: K.sub(d, c), d, inst: c.k === 'armor' ? { id: d.id, ench: c.e, main: c.m } : undefined, worn, onPick: () => {
         if (GM.run !== run || run.alch !== q) return; // (picked from already)
         run.alch = null;
         K.give(d, c); G.ui.refreshItems();

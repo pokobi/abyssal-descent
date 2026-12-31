@@ -131,7 +131,7 @@ const skills = (ids) => [
 ];
 // (a boon at work: a gun, a blade, blows taken, a skill; and time for what goes off by itself)
 const boons = (ids) => ids.b.map((id) => ['b:' + id, `T.boon('${id}'); T.gun('${W0}'); T.boon('${id}'); T.begin(); T.shoot(1.2); T.head = true; T.shoot(0.4); T.head = false; T.blade('m_katana'); T.shoot(0.9); T.hurt(6); T.step(20); T.hurt(6); T.step(20); T.gun('${W0}'); T.cast('fireball', 1); T.step(150);`, 2.1, ['rival', 'boss']]);
-const upgrades = (ids) => ids.a.map((id) => { const all = [...ids.s, ...ids.u], k = all.filter(([s]) => id.startsWith('sk_' + s + '_')).sort((a, b) => b[0].length - a[0].length)[0]; return k ? ['a:' + id, `T.boon('${id}'); T.gun('${W0}'); T.boon('${id}'); T.begin(); T.cast('${k[0]}', ${LONG(k[1])});`, k[0] === 'ult_bandolier' ? 16 : 4.5, ['rival', 'boss']] : null; }).filter(Boolean);
+const upgrades = (ids) => ids.a.map((id) => { const all = [...ids.s, ...ids.u], k = all.filter(([s]) => id.startsWith('sk_' + s + '_')).sort((a, b) => b[0].length - a[0].length)[0]; return k ? ['a:' + id, `T.boon('${id}'); T.gun('${W0}'); T.boon('${id}'); T.begin(); T.cast('${k[0]}', ${LONG(k[1])});`, FARS[k[0]] || 4.5, ['rival', 'boss']] : null; }).filter(Boolean);
 // what is set down, called up, or finds its own way: at one who runs from side to side, and round in a ring
 const FINDS = ['turret', 'summon', 'sk_shadow', 'ult_legion', 'blades', 'ult_meteor', 'ult_orbital', 'ult_bladestorm', 'chain'], BFINDS = ['z_wolf', 'z_owl', 'z_storm', 'z_blades', 'z_myth'];
 const ROUND = /blades/; // (they turn about you: it has to come by)

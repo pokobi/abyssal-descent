@@ -839,7 +839,7 @@
     else BS.active = BS.list.find((q) => q && !q._gone) || null;
     if (auth()) H.felled(b);
   };
-  // (counted as it is killed, as any foe is: the area does not wait for its body to sink - pokobi, 2026-12-21)
+  // (counted as it is killed, as any foe is: the area does not wait for its body to sink)
   const kl0 = BS.Boss.prototype.kill;
   // (its coins on every screen: each falls on all of them, coop/client.js)
   BS.Boss.prototype.kill = function () {

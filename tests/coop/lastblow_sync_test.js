@@ -1,7 +1,7 @@
 'use strict';
 // The last foe of an area falls while two play (js/lastblow.js): the world stands for a moment on both screens, from nearly the same moment,
 // whoever felled it - the host, or the guest, who hears of the clear only after the way to the host and back - and both are themselves again.
-// The clear goes on as ever after it on both: the way on opens, the boon is offered. The same with a guardian's fall.
+// The clear goes on as ever after it on both: the way on opens, the boon is offered. The same with the last of an elite hunt, and with a guardian's fall.
 //   node tests/coop/lastblow_sync_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./cdp');
@@ -50,6 +50,14 @@ const ROOT = path.resolve(__dirname, '..', '..'), PORT = +process.env.COOP_PORT 
       const [a, b] = await Promise.all(rec);
       judge(who, n0, a, b, 700); check((own ? a : b).kills === 1, `${who}: the kill counts for the one who felled it (the host ${a.kills}, the guest ${b.kills})`); await onward(who);
     }
+    // the last of an elite hunt
+    for (const p of [h, g]) await p.eval("G.Run.field = () => 'hamlet'; G.Coop.fpOk = undefined; G.game.rewardPending = null; G.ui.clearScreen(); G.game.state = 'playing'; 1");
+    await h.eval("G.game.area = 8; G.game.transitioning = false; G.Coop.go(9, 'elite'); 1");
+    for (const p of [h, g]) { await p.until("G.game.area === 9 && G.game.stage === 'elite' && !G.game.transitioning && G.bosses.all().some((b) => b && b.hu)", 120000); await p.running(undefined, 120000); }
+    await sleep(2500);
+    { const ne = [await h.eval('G.LastBlow.n'), await g.eval('G.LastBlow.n')], re = [h, g].map((p) => p.eval(REC(5000)).then(JSON.parse)); await sleep(300);
+      await h.eval("(() => { for (const b of G.bosses.all().slice()) if (b && b.hu && !b.dead) { b.hp = 0; b.kill(); } return 1; })()");
+      const [a, b] = await Promise.all(re); judge('the last of an elite hunt falls', ne, a, b, 700); await onward('the last of an elite hunt falls'); }
     // a guardian
     for (const p of [h, g]) await p.eval("G.Run.field = () => 'castle'; G.bosses.forArea = () => G.Run.fixedBoss('castle'); G.Coop.fpOk = undefined; G.game.rewardPending = null; G.ui.clearScreen(); G.game.state = 'playing'; 1");
     await h.eval("G.game.area = 9; G.game.transitioning = false; G.Coop.go(10, 'boss'); 1");

@@ -323,7 +323,7 @@ const KEY = 'abyssal_descent_save_v1';
     await p.eval("document.querySelector('.nc-list .nu-row[data-i=\"heavy\"]').click(); 1"); await sleep(200);
     // (its slots pressed one after another: the steps, the kinds and the name of each)
     const sc = await J(p, "const o = { h: (document.querySelector('.nc-tree .nc-list .on b') || {}).textContent || '', tabs: document.querySelectorAll('.nc-list .nu-row').length, sum: [...document.querySelectorAll('.nb-sl .nb-slw > b')].map((e) => e.textContent), lad: 0, chips: 0, nm: [] }; for (const t of [...document.querySelectorAll('.nb-sl')].map((e) => e.dataset.sl)) { document.querySelector('.nb-sl[data-sl=\"' + t + '\"]').click(); const one = document.querySelector('.nb-one[data-id=\"' + t + '\"]'); if (!one) continue; o.lad += one.querySelectorAll('.nb-lad').length; o.chips += one.querySelectorAll('.nb-kd:not(.k-armor)').length; o.nm.push(one.querySelector('.nb-nm').textContent); } return o;");
-    check(/重装兵/.test(sc.h) && sc.tabs === 7 && sc.lad === 4 && sc.chips >= 6 && sc.sum.length >= 6 && sc.nm.every((n, i) => n.endsWith(sc.sum[i])), `a class's branch: ${sc.h}, ${sc.lad} ladders, ${sc.chips} kinds, the kit (${sc.nm.join(' / ')})`);
+    check(/重装兵/.test(sc.h) && sc.tabs === 7 && sc.lad === 5 && sc.chips >= 6 && sc.sum.length >= 6 && sc.nm.every((n, i) => n.endsWith(sc.sum[i])), `a class's branch: ${sc.h}, ${sc.lad} ladders, ${sc.chips} kinds, the kit (${sc.nm.join(' / ')})`);
     await p.eval("document.querySelector('.nb-tabs [data-tab=\"common\"]').click(); 1"); await sleep(200);
     check(await p.eval("!!document.querySelector('.nb-page')"), '...and back to the table');
     // the sight row on a class's branch: the blade's pistol takes no scope - those chips say so

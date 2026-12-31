@@ -119,10 +119,10 @@
   const kv = (l, v, d) => N.kv(l, v, d === undefined ? '' : d), R0 = (v) => String(Math.round(v));
   const say = (t, cls) => `<span class="np-say${cls ? ' ' + cls : ''}">${t}</span>`;
   // a piece of armour: what its material's set comes to with it on (a phone's narrow card: the effect that comes on, or the next)
-  const setLine = (it) => { const h = N.setOf(G.player.equip, it, G.SP ? 'less' : ''); return h && `<span class="np-set"><small>セット効果</small>${h}</span>`; };
+  const setLine = (it, worn) => { const h = N.setOf(worn || G.player.equip, it, G.SP ? 'less' : ''); return h && `<span class="np-set"><small>セット効果</small>${h}</span>`; };
   function facts(o) {
     const d = o.d, W = G.weapons, P = G.player; if (!d) return null;
-    if (o.inst) return { kind: `${G.ARMOR_SLOT_BY_ID[d.slot].name}（${G.ARMOR_MAT_BY_ID[d.mat].name}）`, desc: kv('防御力', d.def) + N.main(o.inst) + (o.inst.ench || []).map((e) => say(N.phr(G.enchantText(e)), 'ench')).join('') + setLine(o.inst) };
+    if (o.inst) return { kind: `${G.ARMOR_SLOT_BY_ID[d.slot].name}（${G.ARMOR_MAT_BY_ID[d.mat].name}）`, desc: kv('防御力', d.def) + N.main(o.inst) + (o.inst.ench || []).map((e) => say(N.phr(G.enchantText(e)), 'ench')).join('') + setLine(o.inst, o.worn) };
     if (d.kind === 'melee') {
       const s = W.meleeView({ id: d.id, def: d, atts: {} }), c = P.melee ? W.meleeView(P.melee) : {}, f2 = (v) => v.toFixed(2), f1 = (v) => String(+v.toFixed(1));
       return { kind: esc(d.cat || '近接武器'), desc: kv('ダメージ', R0(s.dmg), N.diff(s.dmg, c.dmg, R0)) + kv('間隔', f2(s.swing) + '<small>秒</small>', N.diff(s.swing, c.swing, f2, true)) + kv('DPS', R0(s.dps), N.diff(s.dps, c.dps, R0)) + kv('リーチ', f1(s.range) + '<small>m</small>', N.diff(s.range, c.range, f1)) + (d.traitDesc ? say(esc(d.traitDesc)) : '') + (d.desc ? say(esc(d.desc), 'dim') : '') };
@@ -145,7 +145,7 @@
   NP.resultPage = function (options, o) {
     const n = options.length, cs = options.map((x) => {
       const f = facts(x) || { kind: '', desc: x.sub || '' }, big = /nu-kv/.test(f.desc), nm = x.label.replace(/^【[^】]*】/, ''), k = /^【([^】]*)】/.exec(x.label);
-      return { r: x.rar, art: thingArt(x), kind: `<b>${esc(x.rarName || N.rarName(x.rar))}</b>${k ? `<span>${k[1]}</span>` : ''}${f.kind ? `<span>${f.kind}</span>` : ''}${x.d && !x.inst ? elOf(x.d) : ''}`, name: esc(nm), desc: f.desc, long: big ? 2 : longOf(f.desc), cls: big ? 'np-num' : '', hi: tierOf(x.rar) >= 4 };
+      return { r: x.rar, art: thingArt(x), kind: `<b>${esc(x.rarName || N.rarName(x.rar))}</b>${k ? `<span>${k[1]}</span>` : ''}${f.kind ? `<span>${f.kind}</span>` : ''}${x.d && !x.inst ? elOf(x.d) : ''}`, name: esc(nm), desc: f.desc, long: big ? 2 : longOf(f.desc), cls: (big ? 'np-num' : '') + (x.inst ? ' np-arm' : ''), hi: tierOf(x.rar) >= 4 };
     });
     const m = o.mats, against = cs.some((c) => /nu-tri/.test(c.desc)); // (said only where an arrow is shown: nothing in hand, or the same numbers, none)
     return N.page({

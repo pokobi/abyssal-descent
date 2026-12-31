@@ -907,7 +907,7 @@
     };
     // (this one has a choice open that is gone with the area: a boon's screen or the next of several still to come, the re-roll of an
     // armourer's box - the box is spent by then, forge.js -, a brew's results, or which skill to give up for a new one)
-    const picking = () => GM.state === 'buff' || !!(GM.rewardPending && GM.rewardPending.got) || (GM.state === 'modal' && !!(GM._swapOpen || (G.Forge && G.Forge.isOpen()) || (GM.run && GM.run.alch)));
+    const picking = () => GM.state === 'buff' || !!(GM.rewardPending && GM.rewardPending.got && !GM.boonAside(GM.rewardPending)) || (GM.state === 'modal' && !!(GM._swapOpen || (G.Forge && G.Forge.isOpen()) || (GM.run && GM.run.alch)));
     const kindName = (k) => { if (k === 'hall') return '👑 守護者の間'; const T = G.Areas.TYPES[k]; return T ? `${T.icon} ${T.name}` : k; };
     // those the gate waits for: everyone who is not down. (One's own entry in K.players is never told that one is down - core.js handlers.p
     // leaves it be - so for oneself it is the player that is asked. Counted as standing while down, the host could never be 'at the gate',
@@ -997,6 +997,8 @@
       let want = !P.dead && !GM.transitioning ? gateAt(P.pos) : null;
       // (a 秘伝の書 of yours still lying here: held back at the gate, shown where it is - you are not counted as at the gate)
       if (want && want !== 'hall' && G.Tome && G.Tome.gate()) want = null;
+      // (a boon's cards put aside: they come up before the gate, and one is chosen first)
+      if (want && want !== 'hall' && GM.boonAway().length) { if (GM.state === 'playing') GM.boonGate(); want = null; }
       // (picking: not at the gate until it is chosen - gone through, the others would take this one along with its screen open)
       const busy = picking();
       if (busy) want = null;

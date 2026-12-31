@@ -95,6 +95,8 @@
       // Tab and B open the same screen: gear, bag, weapons + attachments and the full status sheet side by side
       // (also right after closing it: the "click to resume" wait must not swallow the key)
       const invReady = () => !(G.player && G.player.duelLock) && GM.state === 'playing' || GM.state === 'resuming' || (GM.state === 'paused' && !!document.querySelector('#screens .clicklock'));
+      // (a boon's cards put aside: the bag's second key brings them back)
+      if (!e.repeat && G.BIND[GM.boonKey()].includes(e.code) && invReady() && !(G.InvUI && G.InvUI.isOpen()) && GM.boonBack()) { e.preventDefault(); return; }
       if ((G.BIND.status.includes(e.code) || G.BIND.inventory.includes(e.code)) && invReady()) { e.preventDefault(); if (!e.repeat && G.InvUI && !G.InvUI.isOpen()) { if (GM.state !== 'playing') { GM.state = 'playing'; G.ui.clearScreen(); } G.InvUI.open(null); } return; }
       if (e.code === 'Escape' && (GM.state === 'buff')) e.preventDefault();
       // Esc in play: the pause menu. With Esc held by the keyboard lock (fullscreen, input.js I.fullscreen) the browser no longer lets the
@@ -1949,7 +1951,7 @@
     if (bossKill && G.Run.isLast(n)) return; // the run is over: the rift of light leads to the clear screen
     // a guardian's fall drops the 秘伝の書 where it fell (tome.js): its 秘伝 is chosen when it is picked up, apart from the boon below
     if (bossKill && G.Tome) { G.Tome.drop(GM._bossAt); GM._bossAt = null; }
-    GM.rewardPending = { reward, boss: bossKill, n, k: sp ? sp.k : undefined };
+    GM.rewardPending = { reward, boss: bossKill, n, k: sp ? sp.k : undefined, a: n }; // (a: the area it was won in - only there can its cards be put aside, GM.boonAway)
     GM.rewardIn(1000 + words); // (a second: long enough to see the gauge run down - ui.js UI.waits)
   }
   // the boon screen comes up of itself ms from now (rp: the reward it is for; none - the one pending then). The wait is shown under the
@@ -1961,7 +1963,7 @@
   };
   G.ui.waits.push(() => {
     const d = GM._rwDue, rp = GM.rewardPending;
-    if (!rp || !d || d.rp !== rp || GM.transitioning) return null;
+    if (!rp || !d || d.rp !== rp || GM.transitioning || GM.boonAside(rp)) return null;
     const at = Math.max(d.at, G.ui.bannerHold || 0);
     return { key: 'boon', label: '加護の選択まで', at, total: at - d.t0 };
   });
@@ -1971,13 +1973,13 @@
     if (up.run !== GM.run) { GM._boonUp = null; return; }
     const go = () => {
       if (GM._boonUp !== up || up.run !== GM.run) return;
-      if (GM.state !== 'playing' || GM.transitioning || GM.rewardPending || P.dead || performance.now() < (G.ui.bannerHold || 0)) { setTimeout(go, 300); return; }
+      if (GM.state !== 'playing' || GM.transitioning || (GM.rewardPending && !GM.boonAside(GM.rewardPending)) || P.dead || performance.now() < (G.ui.bannerHold || 0)) { setTimeout(go, 300); return; }
       up.show();
     };
     setTimeout(go, 1400);
   }
   GM.giveReward = function (rp) {
-    if (!rp || GM.rewardPending !== rp && !GM._forceReward) return;
+    if (!rp || GM.rewardPending !== rp && !GM._forceReward || GM.boonAside(rp)) return;
     // (the next of several comes up as the first one's screen closes, the pointer not caught again yet)
     if (!(GM.state === 'playing' || (rp.got && GM.state === 'resuming')) || GM.transitioning || performance.now() < (G.ui.bannerHold || 0)) { setTimeout(() => GM.giveReward(rp), 300); return; }
     // (a guardian's 秘伝 is no longer offered here: it is in the scroll it dropped, chosen when that is picked up - tome.js)
@@ -1986,7 +1988,7 @@
     const { reward } = rp, nB = reward === 'double' ? 2 : reward === 'many' ? Math.max(1, rp.k | 0) : 1, i = (rp.got | 0) + 1;
     GM.offerBuffs(reward === 'boost' || (reward === 'double' && i === 2), {
       title: reward === 'double' ? `CURSED SPOILS (${i}/2)` : nB > 1 ? `SPOILS (${i}/${nB})` : undefined, head: reward === 'double' ? '呪いの地の報酬' : undefined, step: [i, nB],
-      rp, rest: i < nB ? Object.assign({}, rp, { got: i }) : null,
+      rp, rest: i < nB ? Object.assign({}, rp, { got: i, ar: undefined, sq: undefined, rolls: undefined }) : null,
     });
   };
   GM.clearArea = clearArea;
@@ -2285,6 +2287,30 @@
   GM._boonDue = 0;
   GM.boonSoon = function () { GM._boonDue = performance.now() + 2000; };
   GM._shopDue = 0; // (the same for the stall that comes up after a clear)
+  // ---- a boon's cards put aside and brought back (the stall and the chests looked over before one is chosen) ----
+  // Only once the area is quiet, and only in the area they came up in: the button under the cards, or the key of the second bag key, puts
+  // them away; the same key anywhere (a phone: its button) brings the same cards back. The gates open them of themselves: none goes on
+  // without having chosen. One of the area's own and one paid for can lie aside at once, the last one put away coming back first.
+  const aside = [];
+  let gateT = -1e9;
+  GM.boonAway = () => aside.filter((q) => q.run === GM.run && q.w === G.world && (q.rp ? GM.rewardPending === q.rp : GM._boonUp === q.up));
+  GM.boonAside = (rp) => aside.length > 0 && GM.boonAway().some((q) => q.rp === rp);
+  // (the key it is on: the bag's second one - with none there, the bag's own)
+  GM.boonKey = () => (G.BIND.inventory.some(Boolean) ? 'inventory' : 'status');
+  GM.boonBack = function () {
+    const q = GM.bout || P.dead || GM.transitioning ? null : GM.boonAway().pop();
+    if (!q) return false;
+    aside.splice(aside.indexOf(q), 1); G.sfx.ui('open'); q.show();
+    return true;
+  };
+  // stepped into a gate with one put aside: kept back before it, the cards up
+  GM.boonGate = function () {
+    if (!aside.length || !GM.boonAway().length) return false;
+    const now = performance.now();
+    if (G.Tome && G.Tome.back) G.Tome.back();
+    if (now - gateT > 1000 && GM.state === 'playing') { gateT = now; GM.boonBack(); }
+    return true;
+  };
   // rerolls: 1 free reroll per screen (2 with Fate Redeal), then doubling coin price: 200, 400, 800...
   // The cards are drawn from the run's seed and how many boon screens it has had (GM.run.boonN, counted when one is picked), each reroll
   // from that and its number: a page closed on the screen comes back to the same cards, not a free draw again
@@ -2293,17 +2319,44 @@
   GM.offerBuffs = function (boost, o) {
     o = o || {};
     GM.state = 'buff'; GM._boonDue = 0;
-    const seq = (GM.run && GM.run.boonN) | 0, ar = GM.area;
+    // (a reward's own draw is kept with it, o.rp: put aside, saved or gone through a gate with it, the cards are the same ones)
+    const rp = o.rp, seq = (rp && rp.sq != null ? rp.sq : o.seq != null ? o.seq : GM.run && GM.run.boonN) | 0, ar = rp && rp.ar || GM.area, had = GM.boonAway().find((q) => q.up);
+    if (rp) { rp.sq = seq; rp.ar = ar; }
     const rndOf = (k) => { const g = new G.RNG((GM.seed ^ U.hashStr('boon' + ar + ':' + seq + ':' + k)) >>> 0); return () => g.next(); };
     let last = null;
-    const up = o.rp || o.own ? null : (GM._boonUp = { run: GM.run, paid: o.paid, rolls: 0, show: () => { GM.state = 'buff'; GM._boonDue = 0; I.exitLock(); render(last); } });
+    const show = () => { GM.state = 'buff'; GM._boonDue = 0; I.exitLock(); render(still()); };
+    const up = o.rp || o.own ? null : (GM._boonUp = { run: GM.run, paid: o.paid, rolls: 0, seq, show });
+    // (one bought at the stall meanwhile, or of a skill given up, is not among the cards any more: another in its place)
+    let swaps = 0;
+    const still = () => {
+      const ok = new Set(GM.buffPool(null, null)); let out = last;
+      last.forEach((b, i) => {
+        if (ok.has(b)) return;
+        const n = GM.rollBuffs(1, boost, o.filter, seen, rndOf('s' + rolls + ':' + swaps++))[0];
+        if (n) seen.add(n.id);
+        out = out.map((x, k) => (k === i ? n || null : x));
+      });
+      out = out.filter(Boolean);
+      return out.length ? out : GM.rollBuffs(3, boost, null, null, rndOf('any' + swaps++));
+    };
+    // put aside: not with foes about, not one carried in from another area, not a second one paid for
+    const canAside = () => (rp ? rp.a === GM.area : !!(up && up.paid && !had && ar === GM.area)) && GM.areaCleared && !GM.bout && G.enemies.aliveCount() === 0;
+    const putAside = () => {
+      if (!canAside()) { G.sfx.ui('deny'); return; }
+      // (its draw is spoken for: another boon's screen meanwhile draws the next)
+      if (GM.run) GM.run.boonN = Math.max(GM.run.boonN | 0, seq + 1);
+      for (let i = aside.length; i--;) if (aside[i].w !== G.world || aside[i].run !== GM.run) aside.splice(i, 1);
+      aside.push({ run: GM.run, w: G.world, rp, up, show });
+      GM._rwDue = null; gateT = performance.now();
+      GM.resume();
+    };
     // free the cursor so the cards can be clicked; held movement keys survive the unlock (see input.js)
     I.exitLock();
     const seen = new Set(); // what this screen has already shown: a reroll never brings it back
     // (a boon of an event's leaves a reward still owed as it is)
     const done = () => {
-      if (GM.run) GM.run.boonN = seq + 1;
-      if (up && GM._boonUp === up) GM._boonUp = null;
+      if (GM.run) GM.run.boonN = Math.max(GM.run.boonN | 0, seq + 1);
+      if (up && GM._boonUp === up) GM._boonUp = had ? had.up : null;
       if (o.rp) GM.rewardPending = o.rest || null;
       GM.resume();
       if (o.rest) { GM.boonSoon(); setTimeout(() => GM.giveReward(o.rest), 300); }
@@ -2321,7 +2374,7 @@
       const ri = getReroll();
       G.ui.buffSelect(choices, {
         title: o.title || (boost ? 'ROYAL BOON' : 'CHOOSE A BOON'), head: o.head, step: o.step, sub: o.sub || (boost ? '強大な加護 — 1つを選べ' : undefined),
-        reroll: { free: ri.free, cost: ri.cost, afford: ri.afford },
+        reroll: { free: ri.free, cost: ri.cost, afford: ri.afford }, onAway: canAside() ? putAside : null,
         onPick: (b) => { P.addBuff(b.id); if (o.onPicked) o.onPicked(b); G.ui.toast(`${b.icon} ${b.name} を入手`, 'good'); done(); },
         onReroll: () => {
           const state = getReroll();
@@ -2332,7 +2385,7 @@
             GM.run.coins -= state.cost;
             G.sfx.coins(3);
           }
-          rolls++; if (up) up.rolls = rolls;
+          rolls++; if (up) up.rolls = rolls; if (rp) rp.rolls = rolls;
           render(next);
         },
       });
@@ -2340,7 +2393,7 @@
     let first = GM.rollBuffs(Math.max(2, P.stats.buffChoices), boost, o.filter, null, rndOf(0));
     if (!first.length) first = GM.rollBuffs(3, boost, null, null, rndOf('any'));
     // (brought up again as it stood: the cards already passed over, passed over again)
-    for (let i = o.rolls | 0; i > 0; i--) {
+    for (let i = (rp ? rp.rolls : o.rolls) | 0; i > 0; i--) {
       for (const b of first) seen.add(b.id);
       const next = GM.rollBuffs(Math.max(2, P.stats.buffChoices), boost, o.filter, seen, rndOf(rolls + 1)); if (!next.length) break;
       rolls++; if (up) up.rolls = rolls; first = next;
@@ -2356,12 +2409,12 @@
     leg: offering((b) => b.rarity === 'legendary' && b.cat !== 'relic'),
     myth: offering((b) => b.rarity === 'mythic' && b.cat !== 'relic' && !b.skill),
   };
-  GM.offerPaid = function (k, after, rolls) { const q = PAID[k]; if (q) GM.offerBuffs(q[0], Object.assign({ paid: k, after, rolls }, q[1])); };
+  GM.offerPaid = function (k, after, rolls, seq) { const q = PAID[k]; if (q) GM.offerBuffs(q[0], Object.assign({ paid: k, after, rolls, seq }, q[1])); };
   // one paid for and not chosen yet, in plain words, for whoever keeps what you carry; and brought up again from them
-  GM.paidDue = () => { const u = GM._boonUp; return u && u.run === GM.run && u.paid ? { k: u.paid, n: u.rolls } : null; };
+  GM.paidDue = () => { const u = GM._boonUp; return u && u.run === GM.run && u.paid ? { k: u.paid, n: u.rolls, s: u.seq } : null; };
   GM.paidBack = function (d) {
     if (!d || !PAID[d.k]) return;
-    GM._boonUp = { run: GM.run, paid: d.k, rolls: d.n | 0, show: () => GM.offerPaid(d.k, null, d.n) };
+    GM._boonUp = { run: GM.run, paid: d.k, rolls: d.n | 0, seq: d.s, show: () => GM.offerPaid(d.k, null, d.n, d.s) };
     boonAgain();
   };
 
@@ -3207,6 +3260,7 @@
     if (GM.transitioning || !w.exits || GM.state !== 'playing') return;
     for (const t of w.triggers) {
       if (t.kind === 'exit' && t.exit && t.exit.open && P.pos.x > t.x0 && P.pos.x < t.x1 && P.pos.z > t.z0 && P.pos.z < t.z1) {
+        if (GM.boonGate()) return;
         if (G.Tome && G.Tome.gate(t)) return; // (your 秘伝の書 still lies here: held at the gate and told where it is, tome.js)
         GM.transitioning = true;
         if (G.Haul) G.Haul.settle(); // (what is still on its way to you comes in now: haul.js)

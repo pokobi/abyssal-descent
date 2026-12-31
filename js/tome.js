@@ -500,10 +500,14 @@
     TM.hold();
     return true;
   };
-  TM.hold = function () {
+  // set back to where you last stood before the gate (GM.boonGate too)
+  TM.back = function () {
     const P = G.player;
     if (outOk) { P.pos.x = _out.x; P.pos.z = _out.z; if (Math.abs(P.pos.y - _out.y) < 1.2) P.pos.y = Math.max(P.pos.y, _out.y); }
     P.vel.x *= -0.2; P.vel.z *= -0.2;
+  };
+  TM.hold = function () {
+    TM.back();
     // (a safety valve: held back a third time (times 1.5 s or more apart: one push back after another is one) with your scroll still far
     // off - it may lie where it cannot be reached after all (a floor that moved, water that rose, a device, co-op out of step) - it is
     // brought to your feet before the gate, so a run is never stuck at its gates)
@@ -600,7 +604,7 @@
   let markEl = null;
   function markers(off) {
     const GM = G.game, P = G.player;
-    const show = !off && !TM.reading && GM.state === 'playing' && ((GM.areaCleared && !GM.rewardPending) || own().some((t) => t.start)) && own().some((t) => t.landed);
+    const show = !off && !TM.reading && GM.state === 'playing' && ((GM.areaCleared && (!GM.rewardPending || GM.boonAside(GM.rewardPending))) || own().some((t) => t.start)) && own().some((t) => t.landed);
     if (!show) { if (markEl) markEl.style.display = 'none'; return; }
     if (!markEl) { markEl = document.createElement('div'); markEl.id = 'tome-marks'; (G.ui.el.hud || document.body).appendChild(markEl); }
     markEl.style.display = '';

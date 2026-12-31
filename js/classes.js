@@ -526,7 +526,7 @@
     // brought back once the area is quiet (tome.js TM.owed: where it lay, or before you)
     const GM = G.game;
     if (CL._offering && GM.state === 'playing' && !document.querySelector('#screens :is(.pk-card, .nu-pk)')) CL._offering = false; // (its screen was taken down without a choice)
-    if (!CL._offering && GM.state === 'playing' && GM.areaCleared && !GM.rewardPending && !GM.transitioning && !P.dead && now() > (CL._dueT || 0)) {
+    if (!CL._offering && GM.state === 'playing' && GM.areaCleared && (!GM.rewardPending || GM.boonAside(GM.rewardPending)) && !GM.transitioning && !P.dead && now() > (CL._dueT || 0)) {
       CL._dueT = now() + 2;
       if (G.Tome) G.Tome.owed(); else if (CL.perkDue() > 0) CL.offerPerks(null);
     }

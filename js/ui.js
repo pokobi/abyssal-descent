@@ -654,6 +654,7 @@
     if (!P || !P.weapons) return;
     const st = P.stats;
     UI.clsHud();
+    UI.asideTick();
     UI.waitTick(); // (a choosing screen about to come up of itself: its wait, under the middle's card)
     // HP
     const hpk = Math.max(0, P.hp) / st.maxHp;
@@ -1385,7 +1386,7 @@
         ${k(G.input.skillKey(0), 'アルティメット（クールタイム約2分）')}${k(G.input.skillKeys().join(' / '), 'スキル')}
         ${k(G.K('grenade'), '投擲物を構える・左クリックで投げる・長押しで選択ホイール')}${k(G.K('cycleGrenade'), '投擲物の切り替え')}
         ${k(G.K('flask'), `薬瓶を飲む（${G.Flask ? G.Flask.max() : 0}回）・守護者撃破で補充・長押しで薬瓶・救急キット・酒を選択`)}${k(G.K('item1'), '消耗品の使用・長押しで選択ホイール')}${k(['w1', 'w2', 'w3'].map(G.K).join('・') + ' / ホイール', '武器の切り替え')}
-        ${k(G.K('status') + ' / ' + G.K('inventory'), 'インベントリ・装備・ステータス')}${k('Esc / I', 'ポーズ')}
+        ${k(G.K('status') + ' / ' + G.K('inventory'), 'インベントリ・装備・ステータス')}${k(G.K(G.game.boonKey()), '加護の選択をあとにする・開き直す')}${k('Esc / I', 'ポーズ')}
       </div>
       <h3>流れ</h3>
       <div style="font-size:13.5px;line-height:1.7;color:#ddd3c0">目標を達成すると門が開く・門の上の札が行き先<br>7エリアごとに守護者・その手前はショップ<br>シールドにはEMP・雷・爆発が有効</div>
@@ -1817,6 +1818,9 @@
   window.addEventListener('keydown', (e) => {
     if (e.repeat || !G.game || !['buff', 'modal'].includes(G.game.state) || G.InvUI.isOpen()) return;
     if (!(G.BIND.status.includes(e.code) || (G.BIND.inventory && G.BIND.inventory.includes(e.code)))) return;
+    // (a boon's cards that can be put aside: the bag's second key does that, the first still looks into the bag)
+    const aw = G.BIND.status.includes(e.code) || G.ui.over ? null : document.querySelector('#screens #bs-away');
+    if (aw) { e.preventDefault(); e.stopImmediatePropagation(); aw.click(); return; }
     const b = document.querySelector('#screens #bs-inv'); if (!b) return;
     e.preventDefault(); e.stopImmediatePropagation(); b.click();
   }, true);
@@ -2218,6 +2222,16 @@
     wgRaf = requestAnimationFrame(wgFrame);
   };
   UI.waitTick = function () { if (!wgRaf && (wgOn || wgPick())) wgRaf = requestAnimationFrame(wgFrame); };
+  // a boon's cards put aside (game.js GM.boonAway): a line under the purse as long as they wait, with the key that brings them back. A
+  // phone has a button for it instead (mobile.js)
+  let asEl = null, asKey = '';
+  UI.asideTick = function () {
+    const GM = G.game, n = GM.bout ? 0 : GM.boonAway().length, k = n ? n + '|' + G.K(GM.boonKey()) : '';
+    if (k === asKey) return; asKey = k;
+    if (!asEl) { asEl = document.createElement('div'); asEl.id = 'boon-aside'; (document.getElementById('hud-tr') || UI.el.hud).appendChild(asEl); }
+    asEl.classList.toggle('on', n > 0);
+    if (n) asEl.innerHTML = `<b>加護を選ぶ</b>${n > 1 ? `<s>×${n}</s>` : ''}<kbd>${U.esc(G.K(GM.boonKey()))}</kbd>`;
+  };
   // a mark pinned to the screen's edge (a friend, a ping, an altar): kept in the room between the columns and over the band
   // (hudlay.js HL.box). Returns [x, y, off]
   // el (the mark): its layer drawn smaller with zoom on a phone - the place returned is in the layer's own pixels

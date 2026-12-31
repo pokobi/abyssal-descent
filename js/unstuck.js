@@ -25,7 +25,7 @@
   US.done = []; // (what was done here since the page was opened, for the tests and the report)
   const GM = () => G.game, P = () => G.player;
   US.auth = () => true;
-  US.held = () => !!(G.Tome && G.Tome.mustPick && G.Tome.mustPick());
+  US.held = () => !!(G.Tome && G.Tome.mustPick && G.Tome.mustPick()) || GM().boonAway().length > 0; // (nor with a boon's cards put aside)
   // (alone the gates take nobody through but in play itself: not with a boon to choose or the bag open, walking about as one may)
   US.standing = () => (P().dead ? [] : [{ pos: P().pos, busy: GM().state !== 'playing' || US.held() }]);
   // (the shrine's trial under way: its veil may stand between those inside it and every foe of the area, for as long as it lasts)
@@ -160,7 +160,7 @@
   // ---------------- a boon owed ----------------
   function boon(dt) {
     const g = GM(), rp = g.rewardPending;
-    if (long('boon', !!rp && !P().dead, dt, US.FELL)) { told('a boon owed had not come up: brought up'); g.giveReward(rp); }
+    if (long('boon', !!rp && !P().dead && !g.boonAside(rp), dt, US.FELL)) { told('a boon owed had not come up: brought up'); g.giveReward(rp); }
   }
 
   US.tick = function (dt) {

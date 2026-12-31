@@ -30,7 +30,7 @@
     ['grenade', '💣 投擲物'], ['cycleGrenade', '🔁 投擲物の切替'],
     ['flask', '🧪 薬瓶'], ['item1', '🧪 消耗品'],
     ['jump', '⤴️ ジャンプ'], ['sprint', '🏃 スプリント／歩き'], ['forward', '⬆ 前進'], ['back', '⬇ 後退'], ['left', '⬅ 左'], ['right', '➡ 右'],
-    ['inventory', '🎒 インベントリ・ステータス画面 2'], ['w1', '🔫 武器1'], ['w2', '🔫 武器2'], ['w3', '🗡️ 近接武器'], ['status', '🎒 インベントリ・ステータス画面'],
+    ['inventory', '🎒 インベントリ・加護の選択'], ['w1', '🔫 武器1'], ['w2', '🔫 武器2'], ['w3', '🗡️ 近接武器'], ['status', '🎒 インベントリ・ステータス画面'],
   ];
   // (an action's name without its signs)
   I.bareName = (label) => String(label).replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]\s*/gu, '');

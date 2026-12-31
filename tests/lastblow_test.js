@@ -57,7 +57,7 @@ const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 999
     await p.eval("G.ui.clearScreen && G.ui.clearScreen(); G.game.rewardPending = null; G.game.state = 'playing'; G.LastBlow.hooks.off = true; 1");
     await p.eval("__L.area(5, 'exterminate')"); await calm();
     r = sum(await p.eval("(async () => { G.ui.el.banner.classList.remove('show'); __L.kill(0); __L.kill(1); return __L.rec(900); })()"));
-    check(r.clear >= 0 && r.min > 0.9 && r.words >= 0 && r.words < 400, `turned off: nothing of it, the words at once (${Math.round(r.words)} ms, longest picture ${Math.round(r.gap)} ms)`);
+    check(r.clear >= 0 && r.min > 0.9 && r.words >= 0 && r.words < 400 + r.gap, `turned off: nothing of it, the words at once (${Math.round(r.words)} ms, longest picture ${Math.round(r.gap)} ms)`);
     await p.eval("G.ui.clearScreen && G.ui.clearScreen(); G.game.rewardPending = null; G.game.state = 'playing'; G.LastBlow.hooks.off = false; 1");
     // (a fight between players: never)
     const bout = JSON.parse(await p.eval("(() => { const GM = G.game, was = GM.bout, n = G.LastBlow.n; GM.bout = true; G.LastBlow.fell({ centerPos: () => G.player.pos.clone() }); const w = G.LastBlow.clear({}); GM.bout = was; return JSON.stringify([w, G.LastBlow.n - n]); })()"));

@@ -84,6 +84,7 @@
   // ---------------- the boons ----------------
   const HEAD = { 'CHOOSE A BOON': '加護を選ぶ', 'ROYAL BOON': '強大な加護', 'CURSED SPOILS': '呪いの地の報酬', 'OFFERING': '献納の加護' };
   const opsRow = (l) => `<div class="nu-ops">${l.filter(Boolean).join('')}</div>`;
+  const awayBtn = () => N.btn({ id: 'bs-away', label: 'あとで選ぶ', key: G.game.boonKey() === 'inventory' ? K('inventory') : '' });
   const peekBtn = () => N.btn({ id: 'bs-inv', label: 'インベントリ', key: K('status') });
   // the reroll: in the middle under the cards, and next to the button that takes one the loudest thing there
   const rollBtn = (r) => `<button class="np-roll${r.free > 0 ? ' free' : ''}" id="bs-reroll"${r.afford ? '' : ' disabled'} tabindex="-1"><i>${N.icon('🎲', 'm')}</i>リロール${r.free > 0 ? `<b>無料</b><em>残り${r.free}回</em>` : `<b>${N.coin()}${U.fmt(r.cost)}</b>`}${N.key(K('reload'))}</button>`;
@@ -91,10 +92,10 @@
   NP.boonPage = function (choices, o) {
     const P = G.player, n = choices.length, r = o.reroll;
     return N.page({
-      id: 'pick-boon', cls: r ? 'np-rolls' : '', title: o.head || HEAD[o.title] || (o.title ? o.title : '加護を選ぶ'), sub: o.step && o.step[1] > 1 ? `<b>${o.step[0]}</b> / ${o.step[1]}` : '', chips: N.chips(), veil: 'live',
+      id: 'pick-boon', cls: (r ? 'np-rolls' : '') + (o.onAway ? ' np-away' : ''), title: o.head || HEAD[o.title] || (o.title ? o.title : '加護を選ぶ'), sub: o.step && o.step[1] > 1 ? `<b>${o.step[0]}</b> / ${o.step[1]}` : '', chips: N.chips(), veil: 'live',
       body: N.cards(choices.map((b) => NP.boonCard(b, P.buffs.get(b.id) || 0)))
         + N.held('持っている加護', boonCells())
-        + (r ? rollBtn(r) : '') + opsRow([peekBtn()]),
+        + (r ? rollBtn(r) : '') + opsRow([o.onAway && awayBtn(), peekBtn()]),
       foot: foot(n, true),
     });
   };
@@ -106,6 +107,7 @@
       setTimeout(() => o.onPick(choices[i]), 300);
     } });
     const rr = s.querySelector('#bs-reroll'); if (rr) rr.onclick = () => { if (pk.done()) return; G.sfx.ui('card'); o.onReroll(); };
+    const aw = s.querySelector('#bs-away'); if (aw) aw.onclick = () => { if (pk.done() || G.InvUI.isOpen()) return; o.onAway(); };
     UI.wirePeek(s, pk.done);
     UI._buffApi = api(pk, choices.length, () => { if (rr && !pk.done()) rr.onclick(); });
     UI._buffKeys = null;

@@ -94,6 +94,7 @@
     S.cleared = !!GM.areaCleared;
     if (GM.ambushReward) S.ambush = 1; // (the beggar's ambush: beaten off, it leaves a chest - areas.js)
     S.rewardPending = GM.rewardPending || null;
+    S.bd = GM.paidDue() || null; // (one paid for and put aside: its coins are gone already)
     // chests first: boss areas need them too (the royal chest dropped by the guardian, road chests)
     const chests = w.interactables.filter((i) => i.type === 'chest');
     const base = w.baseChests || 0;
@@ -214,6 +215,7 @@
       }
       P.invulnT = Math.max(P.invulnT || 0, 1.5);
       if (S.rewardPending) { GM.rewardPending = S.rewardPending; GM.rewardIn(900); }
+      if (S.bd) GM.paidBack(S.bd);
     } finally { GM._restoring = false; }
   };
   function restoreChests(S) {
@@ -245,6 +247,7 @@
         setTimeout(() => { if (GM.stage === 'boss' && GM.areaCleared && !P.dead && !GM.won) G.Rift.open(at, grand); }, 600);
       } else G.Areas.openGates(true, (S.exits || []).map((e) => e.type));
       if (S.rewardPending) { GM.rewardPending = S.rewardPending; GM.rewardIn(900); }
+      if (S.bd) GM.paidBack(S.bd);
     } else {
       // resume on the landing in front of the fortress gate
       const g = w.bossGate; P.pos.set(g.x, 0, g.z1 + 9); P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = 0;

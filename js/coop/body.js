@@ -68,7 +68,7 @@
   const GUN = new WeakMap();
   // what is in the hand: the same display model the shop uses, turned so the barrel (or the blade) points where the figure looks
   function holdModel(B, rp) {
-    const key = (rp.mm ? 'm:' : 'g:') + rp.w, fit = rp.mm ? '' : rp.gx || '';
+    const key = (rp.mm ? 'm:' : 'g:') + rp.w, fit = rp.gx || '';
     if (B.holdKey === key && B.holdFit === fit) return;
     edgeOff(B); // (the model taken out of the hand may be shown elsewhere: nothing of the edge stays on it)
     if (B.holdKey && B.holdKey !== key) B.swapT = 0; // (a change of weapon: the arm drops and brings the next up, swapArm. Something fitted to it or taken off: it stays up)
@@ -78,7 +78,7 @@
     B.gH = null;
     if (rp.mm) {
       // (a hand weapon, and a shield on the other hand, held as your own body holds them: avatar.js - the guard's stance lays them on)
-      const d = G.MELEE_BY_ID[rp.w], H = d ? G.avatar.holdMelee(B.J, d) : null;
+      const d = G.MELEE_BY_ID[rp.w], H = d ? G.avatar.holdMelee(B.J, d, K.attsOf(fit)) : null;
       if (!H) return;
       B.hold = H.w; B.shieldG = H.sg; B.gH = H;
       if (G.MythicStage) G.MythicStage.dressHeld(H.w, d);

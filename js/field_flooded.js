@@ -126,7 +126,8 @@
     for (const b of blk) if (!b.roof && rng.chance(0.4)) P().brazier(w, b.x0 + WT / 2, TOP, b.z0 + WT / 2, 0.8, true);
     for (const b of blk) if (b.roof && rng.chance(0.6)) P().brazier(w, (b.x0 + b.x1) / 2, b.y, (b.z0 + b.z1) / 2, 0.9, true);
     for (let i = 0; i < 8; i++) { const x = rng.range(4, W - 4), z = rng.range(wz0 + 2, wz1 - 2); if (blk.some((b) => x > b.x0 - 1 && x < b.x1 + 1 && z > b.z0 - 1 && z < b.z1 + 1)) continue; if (rng.chance(0.5)) P().barrel(w, x, z, -0.35, rng); else P().crate(w, x, z, -0.3, rng); }
-    for (let x = 10; x < W - 6; x += 12) { LG.pillar(w, x, 6, 0, HT, 1.1); P().torch(w, x, 3.4, 6.7, 'pz'); }
+    // (the pillars before the north wall: one that would stand in the way of a gate stands beside it, its torch lighting the way in)
+    { const gx = LG.gateXs(W, gates || 1); let last = -9; for (let x0 = 10; x0 < W - 6; x0 += 12) { const g = gx.find((q) => Math.abs(q - x0) < 5.6), x = g === undefined ? x0 : g + (x0 < g ? -5.6 : 5.6); if (x - last < 3 || gx.some((q) => Math.abs(q - x) < 5.5)) continue; last = x; LG.pillar(w, x, 6, 0, HT, 1.1); P().torch(w, x, 3.4, 6.7, 'pz'); } }
     for (let z = 10; z < D - 6; z += 9) { if (rng.chance(0.5)) P().vines(w, 0, rng.range(8, 13), z, 'px', rng.range(3, 6), rng); if (rng.chance(0.5)) P().vines(w, W, rng.range(8, 13), z + 4, 'nx', rng.range(3, 6), rng); }
     w.animated.push({ kind: 'uvflow', mat: w.mats.water, sp: [0, -0.05] });
     // the ground of the town for what is laid afterwards: the walls' and roofs' tops (nothing goes into the water)

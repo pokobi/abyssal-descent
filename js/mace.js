@@ -37,7 +37,7 @@
         mpart('iron', [hl([[0.0005, -0.124], [0.013, -0.122], [0.0205, -0.112], [0.0205, -0.102], [0.017, -0.094], [0.0005, -0.094]], 1, 1, 20), ringY(0.07, 0.0168, 0.0032), ringY(0.33, 0.0168, 0.0036), ringY(0.352, 0.0178, 0.0042)].concat(straps(0.2, 0.35, 0.0158, 0.013))),
         mpart('dark', studs([0.216, 0.262, 0.308], 0.018, 0.0032)),
         tint(mpart('head', [lobed([[0.0005, 0.356], [0.021, 0.358], [0.026, 0.37], [0.04, 0.386], [0.0475, 0.408], [0.049, 0.426], [0.045, 0.448], [0.034, 0.466], [0.02, 0.474], [0.0005, 0.475]], 8, 0.13, 96), hl([[0.0005, 0.47], [0.014, 0.471], [0.0155, 0.479], [0.009, 0.486], [0.0095, 0.492], [0.0005, 0.503]], 1, 1, 16), ringY(0.362, 0.0215, 0.0045)]),
-          (x, y, z) => { const r = Math.hypot(x, z), n = Math.abs(Math.cos(Math.atan2(z, x) * 4)); return y > 0.372 && y < 0.468 ? 0.62 + 0.7 * n * n : 0.9 + 0.2 * ramp(0.01, 0.02, r); }),
+          (x, y, z) => { const r = Math.hypot(x, z), n = Math.abs(Math.cos(Math.atan2(z, x) * 4)); return y > 0.372 && y < 0.468 ? 0.5 + 1.5 * Math.pow(n, 5) : 0.8 + 0.7 * ramp(0.012, 0.022, r); }),
       ] }; };
     // the flanged mace: a haft of steel, six wings drawn to a point, a small acorn on top
     MP.flange = () => { const { mpart, hl, ringY, wrapPts } = kit(), w = [[0.008, 0.336], [0.021, 0.342], [0.031, 0.362], [0.0575, 0.396], [0.0605, 0.41], [0.0535, 0.42], [0.036, 0.446], [0.022, 0.468], [0.008, 0.474]];
@@ -200,23 +200,36 @@
   }
   // what the five are made of besides the common ones. mk: a new material; sx: a surface of gfx.js as its maps; castM: cast iron in a colour.
   // Those named head and boss take on a glow as the shield stores what it has stopped (MC.glow): each model has its own
+  // the heat as it lies in the metal: uneven, brighter in veins (a picture multiplied into the glow, so the shape and grain stay to be seen)
+  let HEAT = null;
+  function heat() {
+    if (HEAT) return HEAT;
+    const N = 128, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); let s = 77; const rr = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    g.fillStyle = '#5a5a5a'; g.fillRect(0, 0, N, N);
+    const spot = (x, y, r, q, a) => { for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) { const d = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r); d.addColorStop(0, `rgba(${q},${q},${q},${a})`); d.addColorStop(1, `rgba(${q},${q},${q},0)`); g.fillStyle = d; g.fillRect(x + ox - r, y + oy - r, r * 2, r * 2); } };
+    for (let i = 0; i < 46; i++) spot(rr() * N, rr() * N, 8 + rr() * 22, rr() < 0.5 ? 20 : 235, 0.45);
+    for (let i = 0; i < 9; i++) { let x = rr() * N, y = rr() * N, a = rr() * TAU; for (let j = 0; j < 26; j++) { spot(x, y, 3.4, 255, 0.5); a += (rr() - 0.5) * 1.1; x = (x + Math.cos(a) * 3 + N) % N; y = (y + Math.sin(a) * 3 + N) % N; } }
+    HEAT = new THREE.CanvasTexture(c); HEAT.wrapS = HEAT.wrapT = THREE.RepeatWrapping; HEAT.colorSpace = THREE.SRGBColorSpace; return HEAT;
+  }
   MC.mats = function (def, mk, sx, castM) {
     const st = (n) => sx('steel', n) || {}, k = def.model, n2 = new THREE.Vector2(1, 1);
     const silver = (v) => Object.assign({ color: 0xb6babc, metalness: 0.96, roughness: 0.4 }, st(0.4), v || {}), gilt = (v) => Object.assign({ color: 0xa8823c, metalness: 0.95, roughness: 0.46 }, st(0.35), v || {});
     const o = { silver: mk(silver()), gilt: mk(gilt()), brass: mk(Object.assign({ color: 0x8c6e3a, metalness: 0.9, roughness: 0.5 }, st(0.4))), niello: mk({ color: 0x1a1a1e, metalness: 0.5, roughness: 0.5 }), ivory: mk({ color: 0xb8a888, metalness: 0, roughness: 0.46 }), garnet: mk({ color: 0x4a0c10, metalness: 0.1, roughness: 0.12 }) };
     const vc = { vertexColors: true };
-    o.head = k === 'mace' ? castM(0xc6c8c2) : k === 'mstar' ? mk(Object.assign({ color: 0x9a9da2, metalness: 0.92, roughness: 0.5 }, st(0.6))) : k === 'flange' ? mk(Object.assign({ color: 0xa2a6aa, metalness: 0.95, roughness: 0.4 }, st(0.5))) : k === 'silvermace' ? mk(silver({ color: 0xd0d4d6 })) : mk(gilt({ color: 0xc49a4c }));
+    // (cast iron as it is on a weapon in use: dark, its pits shallow, a dull shine on it - pale and deeply pitted it was taken for stone)
+    const iron = (c) => { const m = castM(c); m.normalScale = new THREE.Vector2(0.32, 0.32); m.map = (sx('steel', 1) || {}).map || m.map; m.metalness = 0.96; m.metalnessMap = null; m.roughnessMap = null; m.roughness = 0.46; m.envMapIntensity = 1.5; return m; };
+    o.head = k === 'mace' ? iron(0x6c7076) : k === 'mstar' ? mk(Object.assign({ color: 0x9a9da2, metalness: 0.92, roughness: 0.5 }, st(0.6))) : k === 'flange' ? mk(Object.assign({ color: 0xa2a6aa, metalness: 0.95, roughness: 0.4 }, st(0.5))) : k === 'silvermace' ? mk(silver({ color: 0xd0d4d6 })) : mk(gilt({ color: 0xc49a4c }));
     Object.assign(o.head, vc);
     const F = surface(k), B = surface({ mace: 'bwood', flange: 'bsteel', mstar: 'bdark', silvermace: 'bblue', crozier: 'bred' }[k]), metalF = k !== 'mace' && k !== 'mstar', drawn = (f, v) => mk(Object.assign({ color: 0xffffff, map: f.map, normalMap: f.normalMap, normalScale: n2 }, v));
     o.S = {
       face: drawn(F, metalF ? { metalness: 0.88, roughness: k === 'flange' ? 0.5 : 0.42 } : { metalness: 0, roughness: k === 'mstar' ? 0.66 : 0.8 }),
       back: drawn(B, k === 'flange' ? { metalness: 0.35, roughness: 0.62 } : { metalness: 0, roughness: 0.86 }),   // (the side held to you, seen in its own shadow: laid lighter)
-      rim: k === 'mace' ? castM(0x90928c) : k === 'mstar' ? mk(Object.assign({ color: 0x34363a, metalness: 0.92, roughness: 0.5 }, st(0.6))) : k === 'flange' ? mk(Object.assign({ color: 0x8e9298, metalness: 0.95, roughness: 0.42 }, st(0.5))) : k === 'silvermace' ? mk(silver({ color: 0xc4c8ca, roughness: 0.36 })) : mk(gilt()),
-      boss: k === 'mace' ? castM(0xa8aaa4) : k === 'mstar' ? mk(Object.assign({ color: 0x5a5d62, metalness: 0.92, roughness: 0.5 }, st(0.6))) : k === 'flange' ? mk(Object.assign({ color: 0x9a9ea2, metalness: 0.95, roughness: 0.4 }, st(0.5))) : k === 'silvermace' ? mk(silver({ color: 0xc8ccce, roughness: 0.34 })) : mk(gilt({ color: 0xb48c42 })),
+      rim: k === 'mace' ? iron(0x63676c) : k === 'mstar' ? mk(Object.assign({ color: 0x34363a, metalness: 0.92, roughness: 0.5 }, st(0.6))) : k === 'flange' ? mk(Object.assign({ color: 0x8e9298, metalness: 0.95, roughness: 0.42 }, st(0.5))) : k === 'silvermace' ? mk(silver({ color: 0xc4c8ca, roughness: 0.36 })) : mk(gilt()),
+      boss: k === 'mace' ? iron(0x73777c) : k === 'mstar' ? mk(Object.assign({ color: 0x5a5d62, metalness: 0.92, roughness: 0.5 }, st(0.6))) : k === 'flange' ? mk(Object.assign({ color: 0x9a9ea2, metalness: 0.95, roughness: 0.4 }, st(0.5))) : k === 'silvermace' ? mk(silver({ color: 0xc8ccce, roughness: 0.34 })) : mk(gilt({ color: 0xb48c42 })),
       batten: k === 'flange' ? castM(0x8a8c8c) : mk(Object.assign({ color: k === 'mstar' ? 0x3a281a : 0x6a4a30, roughness: 1 }, sx('walnut', 0.6) || {})),
       pad: mk(Object.assign({ color: 0x4a3222, roughness: 1 }, sx('leather', 1) || {})), niello: o.niello, brass: o.brass, garnet: o.garnet,
     };
-    o.S.back.color.setScalar(1.8); o.charge = [o.head, o.S.boss]; for (const m of o.charge) m.userData.mcharge = 1;
+    o.S.back.color.setScalar(1.8); o.charge = [o.head, o.S.boss]; for (const m of o.charge) { m.userData.mcharge = 1; m.emissiveMap = heat(); }
     return o;
   };
 
@@ -225,17 +238,22 @@
   // the weapon is changed for another
   const FULL = 0.5, ST = { v: 0, who: null, show: 0, full: false };
   const own = () => { const P = G.player, m = P && P.melee; if (m !== ST.who) { ST.who = m; ST.v = 0; ST.show = 0; ST.full = false; } return !!m && m.def.mcat === 'mace'; };
+  MC.clear = () => { ST.v = 0; ST.show = 0; ST.full = false; };
   MC.stored = () => (own() ? ST.v : 0);
   MC.store = (share) => { if (!own()) return; ST.v = Math.min(1, ST.v + share / FULL); if (ST.v >= 1 && !ST.full) { ST.full = true; G.sfx.maceFull && G.sfx.maceFull(); } };
   MC.take = () => { if (!own()) return 1; const k = 1 + ST.v; ST.v = 0; ST.full = false; return k; };
   // the glow of it on a model (its head and the boss of its shield): the metal lit from within, old gold to white-gold, breathing once full
-  const LIT = new THREE.Color(0xff9a38);
+  const LIT = new THREE.Color(0xff7a22);
   MC.glow = function (root, k) {
     if (!root || !root.userData.charge) return;
-    const v = k <= 0.002 ? 0 : (0.06 + 0.8 * k * k) * (k >= 0.98 ? 1 + 0.22 * Math.sin(G.game.time * 5) : 1);
+    const v = k <= 0.002 ? 0 : (0.05 + 0.6 * k * k) * (k >= 0.98 ? 1 + 0.22 * Math.sin(G.game.time * 5) : 1);
     if (root.userData.lit === v) return; root.userData.lit = v;
     // (by the mark, not by the materials it was made with: a worn weapon carries copies of them - wearlook.js)
-    root.traverse((o) => { const m = o.material; if (m && m.userData && m.userData.mcharge && m.emissive) { m.emissive.copy(LIT); m.emissiveIntensity = v; } });
+    root.traverse((o) => { const m = o.material; if (m && m.userData && m.userData.mcharge && m.emissive) {
+      m.emissive.copy(LIT); m.emissiveIntensity = v;
+      // (the metal's own shine drawn down as it heats: silver and gold, bright already, went pink and flat under the glow)
+      if (m.userData.mcol === undefined) m.userData.mcol = m.color.getHex();
+      m.color.setHex(m.userData.mcol); if (v) m.color.multiplyScalar(1 - 0.6 * Math.min(1, k)); } });
   };
   MC.tick = function (dt, mm, tip) {
     if (!own()) return;
@@ -257,7 +275,7 @@
   MC.slam = function (o, f, targets) {
     const p = ground(o, f), eye = p.clone().setY(p.y + 0.9);
     for (const e of G.enemies.inRadius(p, MC.SLAM + 1)) { if (!e.alive || e.ally || targets.has(e)) continue; if (Math.hypot(e.pos.x - p.x, e.pos.z - p.z) - e.radius > MC.SLAM || Math.abs(e.pos.y - p.y) > 2 || !G.combat.openTo(eye, e)) continue; targets.set(e, false); }
-    if (!p.air) { G.fx.ring(p.clone().setY(p.y + 0.06), MC.SLAM, 0xc8b48c, 0.32); G.fx.dust(p, V(0, 1, 0), 0x8a7a60, 9); G.sfx.impact(p, 'stone'); }
+    if (!p.air) { G.fx.ring(p.clone().setY(p.y + 0.06), MC.SLAM, 0xc8b48c, 0.32); G.fx.dust(p, V(0, 1, 0), 0x8a7a60, 9); G.fx.decal(p.clone().setY(p.y + 0.02), V(0, 1, 0), 'crack', 1.1); if (G.world.mats && G.world.mats.rock) G.fx.debris(p.clone().setY(p.y + 0.05), G.world.mats.rock, 5, 0.06, 3.2); G.sfx.impact(p, 'stone'); }
     G.player.addShake(0.2);
   };
   // the crozier's heavy blow: a wave out to 5 m from you, half as hard as the blow, and the stroke of a bell

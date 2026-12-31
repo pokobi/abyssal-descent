@@ -110,7 +110,7 @@ const OUT = process.env.OUT || '';
     check(F2.length === 2 && F2[0][1] === 13 && F2[1][3] === 1, 'an older save loads where things lay');
 
     // ---- rolled: the odd ones turn up among valuables
-    const R = await ev(`const IV = G.Inv; let odd = 0, all = 0; for (let i = 0; i < 4000; i++) { const it = IV.rollThing('valuable', 0, 1); all++; if (IV.shaped(it)) odd++; } return { share: odd / all };`);
+    const R = await ev(`const IV = G.Inv; let odd = 0, all = 0; for (let i = 0; i < 40000; i++) { const it = IV.rollThing('valuable', 0, 1); all++; if (IV.shaped(it)) odd++; } return { share: odd / all };`);
     check(R.share > 0.08 && R.share < 0.16, `odd relics are about one valuable in eight to ten here (${(R.share * 100).toFixed(1)} %)`);
 
     // ---- the screen
@@ -124,7 +124,7 @@ const OUT = process.env.OUT || '';
         G.game.state = 'playing'; G.InvUI.open(null); return 1; })()`);
       await sleep(500);
     };
-    for (const cl of ['soldier', 'assault', 'sniper', 'blade', 'heavy', 'mage', 'grenadier', 'priest']) { await open(cl); await shot(p, 'inv_' + cl); }
+    for (const cl of ['soldier', 'assault', 'sniper', 'blade', 'heavy', 'mage', 'priest', 'grenadier']) { await open(cl); await shot(p, 'inv_' + cl); }
     const S1 = await ev(`
       const el = document.querySelector('#inv-ui .iv-it.iv-shp[data-where="bag"]'), holes = document.querySelectorAll('#inv-ui .iv-grid[data-grid="bag"] .iv-hole').length;
       return { clip: !!el && /path\\(evenodd/.test(el.style.clipPath), art: !!el && !!el.querySelector('.iv-art path'), holes, g: document.querySelectorAll('#inv-ui .iv-spec[data-spec="g"] .iv-grid').length && document.querySelector('#inv-ui .iv-spec[data-spec="g"] .iv-grid').style.width };`);

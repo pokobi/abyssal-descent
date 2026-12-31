@@ -1185,7 +1185,7 @@
     // enterArea re-ran the area-start effects; put HP back to the checkpoint value
     P.hp = Math.min(P.stats.maxHp, Math.max(P.hp, d.hp || 0));
     if (d.fallen) { // (closed on the soul lantern's prompt: it was spent, the area begins again - GM.saveFallen)
-      P.hp = P.stats.maxHp; P.invulnT = 3; P._cs = null;
+      P.hp = P.stats.maxHp; P.invulnT = 3; G.Classes.fresh();
       GM.toastSeen(`🪔 魂の灯火が燃え尽きた — エリア ${d.area} の入口から再開（残り ${P.revives}灯）`, 'good');
     } else if (mid) {
       G.MidSave.apply(mid);
@@ -3090,7 +3090,7 @@
       cat = `🌟 アルティメット [${G.input.skillKey(0)}] · クールタイム ${ob.cd}秒`;
       const cur = P.skills[0]; note = cur && cur.id === ob.id ? '習得済み' : cur ? `⚠ 現在の ${cur.def.icon} ${cur.def.name} と入れ替え` : `${G.input.skillKey(0)}に装備`;
     } else if (o.kind === 'skill') {
-      cat = `🔮 スキル [${G.input.skillKeys().join('/')}] · クールタイム ${Math.round(ob.cd * G.abilities.SKILL_CD_MUL)}秒`;
+      cat = `🔮 スキル [${G.input.skillKeys().join('/')}] · ${ob.own ? `消費 ${G.Priest.COST}` : `クールタイム ${Math.round(ob.cd * G.abilities.SKILL_CD_MUL)}秒`}`;
       const free = P.freeSkill();
       if (P.skills.some((s) => s && s.id === ob.id)) note = '習得済み';
       else if (!free) note = '⚠ スキル枠が満杯：購入時に交換する枠を選択';
@@ -3263,7 +3263,7 @@
         if (GM.boonGate()) return;
         if (G.Tome && G.Tome.gate(t)) return; // (your 秘伝の書 still lies here: held at the gate and told where it is, tome.js)
         GM.transitioning = true;
-        if (G.Haul) G.Haul.settle(); // (what is still on its way to you comes in now: haul.js)
+        try { if (G.Haul) G.Haul.settle(); } catch (e) { G.fault('戦利品', e); } // (what is still on its way to you comes in now: haul.js. A fault of it does not keep you at the gate)
         G.sfx.whoosh(0.8, 0.8); G.sfx.rumble(1, 0.6);
         document.getElementById('fade').classList.add('on');
         const next = t.exit.type || 'combat';
@@ -3345,6 +3345,8 @@
   GM.playerDied = function () {
     if (G.Haul) G.Haul.settle(); // (what was on its way to you is put away as you fall: haul.js)
     if (G.SkillCast) G.SkillCast.putAway(); if (G.WallAim) G.WallAim.putAway(); G.abilities.flareAway(); // (a skill in hand, and what it showed on the floor; a flare burning in it)
+    // (a wheel held open as you fall, the items' or the rites': it would stay up under the lantern's prompt)
+    { const A = G.abilities; if (A.press) { if (A.press.wheel) G.ui.itemWheelClose(); A.press = null; } if (G.Priest) G.Priest.letGo(); }
     GM.state = 'dead';
     // (felled with the bag open by something off the world's own beat - a body going off: it would stay up under the lantern's prompt)
     if (G.InvUI && G.InvUI.isOpen()) G.InvUI.close();
@@ -3407,7 +3409,7 @@
       GM.run = Object.assign({ coins: 0, coinsTotal: 0, kills: 0, headshots: 0, combo: 0, lastKillT: -10, multi: 0, multiT: -10, dmgTaken: 0, destroyed: 0, startT: 0, areasCleared: 0, shopVisits: 0 }, d.run, { combo: 0, lastKillT: -10, multiT: -10, playT: keepT, selfT: keepS, dmgDealt: keepD, log: keepG, lanterns: keepL }); }
     if (G.Haul) G.Haul.newArea(); // (what the life that ended still had on its way is gone with it: the bag is the checkpoint's)
     GM.applyPlayerSnap(d);
-    P.revives = left; P._cs = null;
+    P.revives = left; G.Classes.fresh();
     P.dead = false; P.deathT = 0; P.st = {}; P.temps = new Map(); G.buffs.emit('onRestore', {});
     for (const sk of P.skills) if (sk) { sk.cd = 0; if (sk.maxCharges) sk.charges = sk.maxCharges; }
     G.weapons.dirty = true;

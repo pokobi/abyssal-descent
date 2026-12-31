@@ -170,7 +170,7 @@
   NC.words = (h) => plain(h);
   function facts(id, st) {
     const d = skDef(id), q = parts(id, st) || { desc: esc(G.abilities.saysOf(d)), rows: '', cd: d.cd * (d.ult ? 1 : G.abilities.SKILL_CD_MUL) };
-    return { d, desc: plain(q.desc), cd: num(q.cd) + '秒', rows: plain(q.rows).replace(/<span><label>/g, '<div class="nc-tr"><span>').replace(/<\/label>/g, '</span>').replace(/<\/span>(?=<div|$)/g, '</div>') };
+    return { d, desc: plain(q.desc), cd: d.own ? G.Priest.COST : num(q.cd) + '秒', rows: plain(q.rows).replace(/<span><label>/g, '<div class="nc-tr"><span>').replace(/<\/label>/g, '</span>').replace(/<\/span>(?=<div|$)/g, '</div>') };
   }
   const skillTip = (id, st) => {
     const f = facts(id, st), d = f.d, w = G.SkillCast && G.SkillCast.way(id), el = G.Elem && G.Elem.tagOf(d), E = el && G.Elem.BY[el];
@@ -185,7 +185,7 @@
   };
   function skillRow(id, st, lv, key) {
     const f = facts(id, st), d = f.d;
-    return `<div class="nc-sk" ${skillTip(id, st)}>${N.cell({ r: d.rarity, icon: d.icon, size: 52 })}<div><p class="nc-sk-h"><b class="nu-m22">${esc(d.name)}</b>${lv ? `<span>Lv${lv + 1}</span>` : ''}<span>${f.cd}</span>${N.key(key)}</p><p class="nc-say">${f.desc}</p></div></div>`;
+    return `<div class="nc-sk" ${skillTip(id, st)}>${N.cell({ r: d.rarity, icon: d.icon, size: 52 })}<div><p class="nc-sk-h"><b class="nu-m22">${esc(d.name)}</b>${lv ? `<span>Lv${lv + 1}</span>` : ''}<span>${d.own ? G.Priest.COST : f.cd}</span>${N.key(key)}</p><p class="nc-say">${f.desc}</p></div></div>`;
   }
   NC.arm = (d, w, h, atts, ax) => (G.BodyView && G.BodyView.gunHTML && G.BodyView.gunHTML({ kind: G.MELEE_BY_ID[d.id] ? 'melee' : 'gun', id: d.from || d.id, rar: d.rarity, atts: atts || {}, view: 'side', w: w * N.u(), h: h * N.u(), ax: ax || 0, ay: ax ? 0.5 : 1 })) || `<i class="nc-armi">${N.icon(d.icon, 'l')}</i>`;
   // the weapons' pictures under el drawn (bodyview.js does them a little each frame, quicker while it is told a page is open)

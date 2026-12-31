@@ -250,7 +250,7 @@
     valuable: (o) => ln('売値', N.money(o.value)) + ln('大きさ', `${o.size[0]}×${o.size[1]}`) + ln('用途', '売却専用'),
     item(o) {
       const K = (a) => N.key(G.input.tagName(a));
-      if (o.kind === 'flask') return ln('使う', K('flask')) + (G.Flask ? ln('回数', G.Flask.BASE) : '') + ln('枠', 'インベントリの枠を使わない');
+      if (o.kind === 'flask') return ln('使う', K('flask')) + (G.Flask ? ln('回数', G.Flask.BASE + '（神官は1）') : '') + ln('枠', 'インベントリの枠を使わない');
       if (o.kind === 'kit') return ln('使う', `${K('flask')} 長押しで薬瓶と持ち替え`) + ln('枠', 'インベントリの枠を使わない') + ln('入手', '功績の台の「救急キット」でラン開始時に1〜3個所持') + ln('補充', '守護者撃破では補充されない');
       return ln('使う', o.cat === 'grenade' ? `${K('grenade')} 構え・左クリック 投擲・右クリック 下投げ` : o.passive ? '所持するだけで常時発動' : o.kit ? `インベントリで${o.data.chisel ? '武器' : '防具'}へドラッグ` : o.slot === 'heal' ? `${K('flask')} 長押しで選択` : `${K('item1')} で使用`) + ln('値段', N.money(o.price));
     },
@@ -258,7 +258,7 @@
       const ult = t === 'ult', cd = sp ? sp.cd : o.cd, w = G.SkillCast && G.SkillCast.way(o.id, true), c = ult && G.Classes && G.Classes.LIST.find((x) => x.ult === o.id);
       const nums = sp && sp.nums ? sp.nums.slice().sort((a, b) => P0.skRank(a) - P0.skRank(b)) : [], txt = (n) => (n.hi != null ? G.StatusUI.span(n.v, n.hi, n.dec) : +n.v.toFixed(n.dec ?? (Math.abs(n.v) < 10 ? 1 : 0))) + (n.unit ? `<small>${n.unit}</small>` : '');
       return `<div class="nx-sts">${nums.filter((n) => n.k !== 'eff').map((n) => st(n.lab, n.v / P0.skMax(ult, n.k), txt(n))).join('')}${o.own ? '' : st('クールタイム', cd / (ult ? 160 : 35), +cd.toFixed(1) + '<small>秒</small>')}</div>` + (o.own ? ln('消費', G.Priest.COST) : '')
-        + nums.filter((n) => n.k === 'eff').map((n) => ln(n.lab, txt(n))).join('') + ln('キー', ult ? N.key(G.input.tagName('skill1')) : G.input.skillKeys().map((_, i) => N.key(G.input.tagName('skill' + (i + 2)))).join(' ')) + (w ? ln(esc(w[0]), esc(w[1])) : '') + (o.p.charges && !sp ? ln('チャージ', o.p.charges) : '') + (c ? ln('初期装備', esc(c.name)) : '') + ln('値段', N.money(o.price));
+        + nums.filter((n) => n.k === 'eff').map((n) => ln(n.lab, txt(n))).join('') + ln('キー', ult ? N.key(G.input.tagName('skill1')) : G.input.skillKeys().map((_, i) => N.key(G.input.tagName('skill' + (i + 2)))).join(' ')) + (w ? ln(esc(w[0]), esc(w[1])) : '') + (o.p.charges && !sp ? ln('チャージ', o.p.charges) : '') + (c ? ln('初期装備', esc(c.name)) : '') + (o.own ? ln('クラス', esc(G.Classes.of(o.own).name) + '専用') : ln('値段', N.money(o.price)));
     },
     buff(o) {
       // (the steps of the same boon, I to V: each leads to its own page)

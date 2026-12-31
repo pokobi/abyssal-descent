@@ -899,6 +899,7 @@
       if (keep !== 'grenade' && G.GrenHold && G.GrenHold.active && G.GrenHold.active()) G.GrenHold.putAway(true);
       if (A) {
         if (!hands && A.press) { if (A.press.wheel && G.ui.itemWheelClose) G.ui.itemWheelClose(); A.press = null; }
+        if (!hands && G.Priest) G.Priest.letGo();
         if (keep !== 'queue' && A.cancelUseQueue) A.cancelUseQueue();
       }
       if (keep !== 'search' && GM.search && GM.cancelSearch) { GM.cancelSearch(); if (hands) cut.push('探索を中断'); }

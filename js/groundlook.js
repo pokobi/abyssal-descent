@@ -1159,12 +1159,14 @@
     b.add('shine', flat(turn([[0.0335, 0.012], [0.0362, 0.012], [0.0392, 0.03], [0.0505, 0.112], [0.0526, 0.1155], [0.0512, 0.118], [0.0482, 0.114], [0.0368, 0.031]], 34)), GOLD_O, { grime: 0.32, n: 0.14, fn: (x, y, z, n, c) => { if (n[0] * x + n[2] * (z + 0.004) < 0) { c[0] *= 0.3; c[1] *= 0.3; c[2] *= 0.3; } } });
     b.add('shine', [ring(0.0375, 0.018), ring(0.0398, 0.033), ring(0.0468, 0.084)].map(flat), GOLD, { grime: 0.1 }); b.add('lea', g0, 0x3a2a1c, { grime: 0.35, n: 0.22 }); b.add('lea', flat(turn([[0.0362, 0.052], [0.0452, 0.053], [0.0466, 0.064], [0.0374, 0.063]], 30)), LEA_D, { grime: 0.3 }); b.add('shine', [K.rbx(0.012, 0.015, 0.0024, 0.0008, 0.006, 0.0585, 0.0285)], BRASS); return yield* cook(b.L);
   }
+  const coreOf = (it) => (it.gun && it.gun.atts && it.gun.atts.core) || '';   // (the core of an element set in a blade)
   function* meleeM(it, key) {
-    const d = G.Inv.def(it), root = G.weapons.meleeDisplayModel(d), r = root.children[0], l = root.children[1], one = function* (o, w) { return lay(yield* melt(o, upright(o)), Object.assign({ true: true }, w)); }, box = (p) => boxOf(p).getSize(V()).multiplyScalar(0.5); root.updateMatrixWorld(true); yield; let P;
+    const d = G.Inv.def(it), root = G.weapons.meleeDisplayModel(d, it.gun && it.gun.atts), r = root.children[0], l = root.children[1], one = function* (o, w) { return lay(yield* melt(o, upright(o)), Object.assign({ true: true }, w)); }, box = (p) => boxOf(p).getSize(V()).multiplyScalar(0.5); root.updateMatrixWorld(true); yield; let P;
     const wg = r.children[0];
     if (key.endsWith(':x') && d.model !== 'fists') { G.WearLook.mangle(root, wg); root.updateMatrixWorld(true); yield; }
     if (d.id === 'm_midas') {   // (a pair, palms down)
-      const a = yield* gauntlet(), P0 = a.map((p) => ({ m: p.m, g: warp(p.g, (v) => { v.x = -v.x; }) })); yield; P = yield* join([{ parts: a, m4: new THREE.Matrix4().makeRotationZ(0.16).setPosition(0.062, 0, 0) }, { parts: P0, m4: new THREE.Matrix4().makeRotationZ(-0.34).setPosition(-0.075, 0.035, 0) }]);
+      const a = yield* gauntlet(); if (coreOf(it)) { const c = G.weapons.coreModel(coreOf(it), 0.9); let z = 0; for (const p of a) { const q = p.g.attributes.position; for (let i = 0; i < q.count; i++) if (Math.hypot(q.getX(i), q.getY(i) + 0.036) < 0.012) z = Math.max(z, q.getZ(i)); } c.rotation.y = -Math.PI / 2; const h = new THREE.Group(); h.add(c); c.position.set(0, -0.036, z - 0.001); a.push(...yield* melt(h, null)); }
+      const P0 = a.map((p) => ({ m: p.m, g: warp(p.g, (v) => { v.x = -v.x; }) })); yield; P = yield* join([{ parts: a, m4: new THREE.Matrix4().makeRotationZ(0.16).setPosition(0.062, 0, 0) }, { parts: P0, m4: new THREE.Matrix4().makeRotationZ(-0.34).setPosition(-0.075, 0.035, 0) }]);
     } else if (d.model === 'fists') {
       const a = yield* one(r), b = yield* one(l), h = box(a), k = box(b); P = yield* join([{ parts: a, m4: at4(0, 0, -h.z * 1.12, 0.12) }, { parts: b, m4: at4(-0.03, k.y - h.y, k.z * 1.12, -0.26) }]);
     } else if (d.model === 'twin') {
@@ -1194,7 +1196,7 @@
     const d = G.Inv.def(it) || {}, n = MANY(it);
     if (it.type === 'armor') return `ar:${d.slot}:${d.mat}:${it.broken ? 'x' : 'o'}`;
     if (it.type === 'gun') { const a = (it.gun && it.gun.atts) || {}; return `gun:${it.id}:${(it.gun && it.gun.rar) || ''}:${Object.keys(a).filter((s) => a[s]).sort().map((s) => a[s]).join('+')}${G.weapons.broken(it) ? ':x' : ''}`; }   // (:x broken, as the armour: bent and bound, wearlook.js)
-    if (it.type === 'melee') return `mel:${it.id}${G.weapons.broken(it) ? ':x' : ''}`;
+    if (it.type === 'melee') return `mel:${it.id}${coreOf(it) && ':' + coreOf(it)}${G.weapons.broken(it) ? ':x' : ''}`;
     return (d.of || d.id || it.id) + (n > 1 ? '*' + n : ''); // (d.of: a part of the starting kit is the part it is, data_weapons.js G.kitAtt)
   }
   function* make(it, key) {

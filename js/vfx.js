@@ -346,18 +346,20 @@
   VX.ringPts = ringPts;
 
   // ================================================================ pillars / beams of light
-  const BEAM_VS = `varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying float vDepth;
-    void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vDepth = -mv.z; gl_Position = projectionMatrix * mv; }`;
+  const BEAM_VS = `varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying vec3 vAx; varying float vDepth;
+    void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vAx = normalize((modelViewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); vDepth = -mv.z; gl_Position = projectionMatrix * mv; }`;
   const BEAM_FS = `uniform float uT; uniform float uA; uniform vec3 uC; uniform vec3 uC2; uniform float uSeed; uniform float uSpeed; uniform float uEnds; ${FOG_U}
-    varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+    varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying vec3 vAx;
     ${NOISE}
     void main() {
-      float facing = abs(dot(normalize(vN), normalize(vV)));
+      vec3 vw = normalize(vV); float along = 0.0;
+      if (uEnds > 1.5) { vec3 ax = normalize(vAx); along = abs(dot(vw, ax)); vw = normalize(vw - ax * dot(vw, ax) + vec3(1e-5)); }   // (a shaft looked along, from its own beginning: bright through its middle all the same)
+      float facing = abs(dot(normalize(vN), vw));
       float core = pow(facing, 3.0);                                  // bright through the middle, thin at the edges
       float streak = fbm(vec2(vUv.x * 8.0 + uSeed * 5.0, vUv.y * 3.0 - uT * uSpeed));
       float ends = uEnds > 0.5 ? smoothstep(0.0, 0.1, vUv.y) * (1.0 - smoothstep(0.9, 1.0, vUv.y)) : smoothstep(0.0, 0.06, vUv.y) * (1.0 - smoothstep(0.7, 1.0, vUv.y));
       vec3 col = mix(uC, uC2, core * 0.45 + streak * 0.15);
-      float a = (core * 0.45 + facing * 0.1 + streak * 0.36 * facing) * ends * uA;   // (light in dusty air: the dust in it shows, drifting)
+      float a = (core * 0.45 + facing * 0.1 + streak * 0.36 * facing) * ends * uA * (1.0 - 0.4 * smoothstep(0.9, 1.0, along));   // (light in dusty air: the dust in it shows, drifting)
       ${fogAdd}
       if (a < 0.01) discard;
       gl_FragColor = vec4(col * fogv, clamp(a, 0.0, 1.0));
@@ -1683,7 +1685,7 @@
   VX.focusBeam = function (a, b, col) {
     const d = b.clone().sub(a), len = d.length() || 0.01, q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize());
     const outer = new THREE.Mesh(cylGeo, beamMat(col, 0xdff0ff, 6)), core = new THREE.Mesh(cylGeo, beamMat(0xffffff, 0xffffff, 10)), halo = new THREE.Mesh(cylGeo, beamMat(col, col, 3));
-    for (const m of [halo, outer, core]) { m.frustumCulled = false; m.renderOrder = 8; m.material.uniforms.uEnds.value = 1; m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.copy(q); scene.add(m); }
+    for (const m of [halo, outer, core]) { m.frustumCulled = false; m.renderOrder = 8; m.material.uniforms.uEnds.value = 2; m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.copy(q); scene.add(m); }
     const R = 0.4, HOLD = 0.07, DUR = 0.5; let t = 0;
     live.push({
       update(dt) {
@@ -1695,6 +1697,29 @@
         return t < DUR;
       },
       dispose() { for (const m of [outer, core, halo]) { scene.remove(m); m.material.dispose(); } },
+    });
+  };
+  // 一閃 from what throws a bolt (a crossbow, a nail, a harpoon): the light goes with the bolt, a shaft drawn out behind it for as long as it
+  // flies, and thins away where it ends
+  VX.focusStreak = function (p, col) {
+    const from = p.pos.clone(), tail = from.clone(), head = from.clone(), d = V(0, 0, 0), up = V(0, 1, 0), LEN = 9, OUT = 0.35; let t = 0, end = 0;
+    const outer = new THREE.Mesh(cylGeo, beamMat(col, 0xdff0ff, 6)), core = new THREE.Mesh(cylGeo, beamMat(0xffffff, 0xffffff, 10));
+    for (const m of [outer, core]) { m.frustumCulled = false; m.renderOrder = 8; m.material.uniforms.uEnds.value = 2; m.visible = false; scene.add(m); }
+    live.push({
+      update(dt) {
+        t += dt; if (p.dead || p.stuck || !G.combat.projectiles.includes(p)) end += dt; else head.copy(p.pos);
+        d.copy(head).sub(tail); const L = d.length(), keep = end ? LEN * Math.max(0, 1 - end / OUT) : LEN;
+        if (L > keep) tail.addScaledVector(d, 1 - keep / L);
+        d.copy(head).sub(tail); const len = d.length(), k = Math.max(0, 1 - end / OUT);
+        for (const m of [outer, core]) m.visible = len > 0.05;
+        if (len > 0.05) {
+          const r = 0.13 * (0.35 + 0.65 * k); outer.scale.set(r, len, r); core.scale.set(r * 0.3, len, r * 0.3); d.multiplyScalar(1 / len);
+          for (const m of [outer, core]) { m.position.copy(tail).addScaledVector(d, len / 2); m.quaternion.setFromUnitVectors(up, d); }
+          outer.material.uniforms.uA.value = 0.9 * k; core.material.uniforms.uA.value = k;
+        }
+        return end < OUT && t < 8;
+      },
+      dispose() { for (const m of [outer, core]) { scene.remove(m); m.material.dispose(); } },
     });
   };
   VX.clear = function () {

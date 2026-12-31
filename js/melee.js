@@ -177,7 +177,7 @@
         // (the glove under it black-brown, so the old gold stands off it; the engraved lines and rivets lit blue-white, the lightning in them: W.stormLine, flickered by mythic_stage.js stormPose)
         if (!buildMelee.midasGlove || buildMelee.midasGlove.map !== mats.glove.map) { const gm = mats.glove.clone(); gm.color.multiplyScalar(0.42); if (G.GFX.Hand && G.GFX.Hand.dress) G.GFX.Hand.dress(gm, 'glove'); buildMelee.midasGlove = gm; buildMelee.midasLine = mk({ color: 0x6a86b8, emissive: 0x7aa4ff, emissiveIntensity: 1.2, metalness: 0.3, roughness: 0.45 }); } W.stormLine = buildMelee.midasLine;
         const hs = G.GFX.hand(right, true), hand = new THREE.Mesh(hs.hand, buildMelee.midasGlove); p.add(hand, new THREE.Mesh(hs.strap, mats.gloveDk));
-        const gm = new THREE.Group(), gp = new THREE.Group(); if (!right) gm.scale.x = -1; gm.add(gp); p.add(gm);
+        const gm = new THREE.Group(), gp = new THREE.Group(); gp.userData.gaunt = true; if (!right) gm.scale.x = -1; gm.add(gp); p.add(gm);
         // (the plates were laid on an older, narrower fist: turned about its knuckles and set out onto the back of hand.js's fist)
         gp.rotation.y = MIDAS_FIT[3]; gp.position.set(MIDAS_FIT[0], MIDAS_FIT[1], MIDAS_FIT[2]);
         for (const q of NPg('midas').parts) { const o = new THREE.Mesh(q.g, q.m === 'gilt' ? gGold : buildMelee.midasLine); o.position.set(q.at[0], q.at[1], q.at[2]); gp.add(o); }
@@ -569,7 +569,7 @@
         if (!buildMelee.midasGlove || buildMelee.midasGlove.map !== mats.glove.map) { const gm = mats.glove.clone(); gm.color.multiplyScalar(0.42); if (G.GFX.Hand && G.GFX.Hand.dress) G.GFX.Hand.dress(gm, 'glove'); buildMelee.midasGlove = gm; buildMelee.midasLine = mk({ color: 0x6a86b8, emissive: 0x7aa4ff, emissiveIntensity: 1.2, metalness: 0.3, roughness: 0.45 }); } W.stormLine = buildMelee.midasLine;
         for (const h of [rh, lh]) {
           const hd = h.userData.hold; hd.hq.children.forEach((o) => { if (o.isMesh && o.geometry === hd.oh.hand) o.material = buildMelee.midasGlove; });
-          const gp = new THREE.Group(); gp.rotation.y = MIDAS_FIT[3]; gp.position.set(MIDAS_FIT[0], MIDAS_FIT[1], MIDAS_FIT[2]); hd.mr.add(gp);
+          const gp = new THREE.Group(); gp.userData.gaunt = true; gp.rotation.y = MIDAS_FIT[3]; gp.position.set(MIDAS_FIT[0], MIDAS_FIT[1], MIDAS_FIT[2]); hd.mr.add(gp);
           for (const q of NPg('midas').parts) { const o = new THREE.Mesh(q.g, q.m === 'gilt' ? gGold : buildMelee.midasLine); o.position.set(q.at[0], q.at[1], q.at[2]); gp.add(o); }
         }
       }
@@ -651,7 +651,25 @@
     mace: [0.29, 0, 0.0145, 0.75], flange: [0.27, 0, 0.0118, 0.7], mstar: [0.225, 0, 0.0145, 0.75], silvermace: [0.26, 0, 0.0128, 0.7], crozier: [0.264, 0, 0.0138, 0.7],
     buckler: [0.1, 0, 0.0028, 0.6], holy: [0.14, 0, 0.003, 0.62], tower: [0.152, 0, 0.0212, 0.7], axe: [0.3, 0, 0.0135, 0.8], hammer: [0.29, 0, 0.0145, 0.85], spear: [0.72, 0, 0.0145, 0.8], scythe: [0.77, 0, 0.0155, 0.85],
   };
+  // (that core by itself, its face to +x)
+  W.coreModel = function (id, k) {
+    const X = G.GFX, h = new THREE.Group(); if (!id || !X || !X.coreParts || !W.coreMats) return h;
+    const el = G.attBase(id).slice(2), cm = W.coreMats(el);
+    for (const q of X.coreParts(el, 0.0045, 1)) { const o = new THREE.Mesh(q.g, cm[q.m] || W.partMat(q.m)); if (q.m === 'glass') o.renderOrder = 2; h.add(o); }
+    h.scale.setScalar(k || 1); return h;
+  };
+  // on the gauntlets of gilt plates: on the back of each hand, upon whatever plate is highest there
+  function coreOnMidas(m, id) {
+    const gps = []; m.group.traverse((o) => { if (o.userData.gaunt) gps.push(o); });
+    for (const gp of gps) {
+      const bx = new THREE.Box3(), v = new THREE.Vector3(), at = W.MIDAS_CORE || [0, 0]; let y = -1;
+      for (const o of gp.children) { const q = o.geometry.attributes.position; for (let i = 0; i < q.count; i++) { v.fromBufferAttribute(q, i).add(o.position); bx.expandByPoint(v); if (Math.hypot(v.x - at[0], v.z - at[1]) < 0.012) y = Math.max(y, v.y); } }
+      W._midasBox = bx; if (y < -0.5) continue;
+      const c = W.coreModel(id, 0.8); c.rotation.z = Math.PI / 2; c.position.set(at[0], y - 0.001, at[1]); gp.add(c);
+    }
+  }
   function coreOn(m, def, id) {
+    if (id && (def.id === 'm_midas' || def.trait === 'stormfist')) return coreOnMidas(m, id);
     const at = CORE_AT[def.model], X = G.GFX; if (!at || !id || !X || !X.coreParts || !W.coreMats) return;
     const el = G.attBase(id).slice(2), L = X.coreParts(el, 0.0045, 1), cm = W.coreMats(el), of = (n) => cm[n] || W.partMat(n);
     for (const w of [m.wg, def.model === 'twin' && m.l.userData.knife]) if (w) {
@@ -1190,7 +1208,7 @@
   // (a mace: chopped as an axe is, from the right and from the left; the third blow raised over the head and brought down before you; held
   // up and ready beside the raised shield)
   MK.mace = Object.assign({}, MK.chop, {
-    guard: key([0.27, -0.13, -0.42, 0.3, 0.9, 0.12, -0.6, 0.2, -0.75]),
+    guard: key([0.27, -0.19, -0.43, 0.04, 0.9, -0.26, -0.6, -0.1, -0.75]),
     light: MK.chop.light.concat([[key([0.2, 0.08, -0.4, 0.05, 0.9, 0.42, 0, 0.42, -0.9]), key([0.12, -0.06, -0.48, -0.1, 0.72, -0.68, -0.1, -0.68, -0.7]), key([0.09, -0.21, -0.46, -0.08, -0.05, -1, 0, -1, 0.1])]]),
   });
   // (a knife: cut as a blade is; its heavy blow a short chop - raised by the right ear, the blade brought down across the middle of the
@@ -1221,7 +1239,9 @@
     buckler: { rest: [-0.5, -0.5, -0.4, 0, 0.45, 0], guard: [-0.08, -0.52, -0.46, 0, 0.05, 0], wind: [-0.36, -0.54, -0.3, 0, 0.5, 0], bash: [-0.05, -0.5, -0.6, 0, -0.1, 0] },
     tower: { rest: [-0.56, -0.8, -0.4, 0, 0.5, 0], guard: [-0.08, -0.78, -0.48, 0, 0.05, 0], wind: [-0.4, -0.82, -0.32, 0, 0.5, 0], bash: [-0.05, -0.77, -0.6, 0, -0.1, 0] },
   };
-  for (const k of ['mace', 'flange', 'mstar', 'silvermace', 'crozier']) SHIELD_POSE[k] = SHIELD_POSE.buckler;
+  // (a mace's shield is half of the weapon: carried higher, more of it in the view; guarded, it stands up to just under the aim)
+  const MACE_POSE = Object.assign({}, SHIELD_POSE.buckler, { rest: [-0.48, -0.445, -0.44, 0.08, 0.48, 0.04], guard: [-0.08, -0.45, -0.46, -0.06, 0.06, 0] });
+  for (const k of ['mace', 'flange', 'mstar', 'silvermace', 'crozier']) SHIELD_POSE[k] = MACE_POSE;
   W.SHIELD_POSE = SHIELD_POSE;
   function animateMelee(dt, s) {
     if (!mm) return;
@@ -1285,7 +1305,8 @@
       if (ms.step || (isMace(def) && ms.ph !== 'idle')) {
         // (a mace: the shield arm drawn in and up as the mace goes back, let out to the left as it comes down)
         const w = ms.ph === 'hwind' ? ease(Math.min(1, t / ms.dur)) : ms.ph === 'hrec' ? 1 - ease(Math.min(1, t / Math.max(0.1, ms.dur * 0.7))) : ms.ph === 'light' ? Math.sin(Math.min(1, t / ms.dur) * Math.PI) * (ms.step === 3 ? 0.8 : 0.4) : 0;
-        Lp[0] += 0.07 * w; Lp[1] += 0.07 * w; Lp[4] += 0.12 * w; Lp[5] -= 0.06 * w;
+        // (the first light blow ends low on the left: the shield makes way for it, out and down)
+        if (isMace(def) && ms.ph === 'light' && ms.step === 1) { Lp[0] -= 0.22 * w; Lp[1] -= 0.32 * w; Lp[4] += 0.3 * w; } else { Lp[0] += 0.07 * w; Lp[1] += 0.07 * w; Lp[4] += 0.12 * w; Lp[5] -= 0.06 * w; }
       } else if (ms.ph === 'hwind' || ms.ph === 'hrec') {
         R = ms.ph === 'hwind' ? blend6(fromR, REST, ease(Math.min(1, t / 0.15))) : REST.slice();
         const H = SHP.wind, E = SHP.bash;   // (E: as far as the arm reaches)

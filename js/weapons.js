@@ -721,11 +721,11 @@
           } else if (def.id === 'y_echo') {
             // Mythic Aria of Echoes: twin cantilevered golden tuning-fork blades & spectral harmonic rings
             for (const sx of [-1, 1]) {
-              box(0.014, 0.014, 0.46, sx * 0.024, 0.046, -0.44, gBright);
-              box(0.010, 0.010, 0.40, sx * 0.020, 0.040, -0.46, gCore);
+              box(0.014, 0.014, 0.40, sx * 0.024, 0.046, -0.40, gBright);   // (all of it stops short of the muzzle)
+              box(0.010, 0.010, 0.36, sx * 0.020, 0.040, -0.41, gCore);
             }
-            box(0.022, 0.014, 0.46, 0, -0.020, -0.44, gBright);
-            for (let i = 0; i < 3; i++) { const r = new THREE.Mesh(PG.torus, gCore); r.scale.set(0.044, 0.044, 0.055); r.position.set(0, 0.016, -0.34 - i * 0.12); g.add(r); }
+            box(0.022, 0.014, 0.40, 0, -0.020, -0.40, gBright);
+            for (let i = 0; i < 3; i++) { const r = new THREE.Mesh(PG.torus, gCore); r.scale.set(0.044, 0.044, 0.055); r.position.set(0, 0.016, -0.34 - i * 0.115); g.add(r); }
           }
           break;
         }
@@ -830,9 +830,17 @@
           break;
         }
         case 'flame': {
+          // (a wing folded back along each side: long feathers of gilt, one over the other, from a shoulder behind the nozzle, enamel between them)
           for (const sx of [-1, 1]) {
-            box(0.016, 0.044, 0.38, sx * 0.038, 0.034, -0.12, gBright, 0.15, sx * 0.16, sx * 0.28);
-            box(0.012, 0.028, 0.30, sx * 0.048, 0.052, -0.08, gCore, 0.22, sx * 0.24, sx * 0.38);
+            const quill = (len, wd, up, out, y, m) => {
+              const f = new THREE.Mesh(PG.cone, m), d = V(sx * out, up, 1).normalize(); f.scale.set(wd, len, 0.0035);
+              f.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, 1, 0).addScaledVector(d, -d.y).normalize(), d, V(0, 1, 0).addScaledVector(d, -d.y).normalize().cross(d)));
+              f.position.set(sx * 0.031, y, -0.27).addScaledVector(d, len / 2); g.add(f);
+            };
+            for (let i = 0; i < 5; i++) quill(0.33 - i * 0.045, 0.0125 - i * 0.0008, -0.02 + i * 0.062, 0.05 + i * 0.022, 0.018 + i * 0.006, i % 2 ? gRoyal : gBright);
+            for (let i = 0; i < 4; i++) quill(0.22 - i * 0.03, 0.008, 0.012 + i * 0.062, 0.075 + i * 0.022, 0.021 + i * 0.006, gCore);
+            const sh = new THREE.Mesh(PG.oct, gBright); sh.scale.set(0.012, 0.026, 0.036); sh.position.set(sx * 0.032, 0.03, -0.262); g.add(sh);
+            crest(sx * 0.044, 0.03, -0.262, 0.9);
           }
           for (const z of [-0.22, -0.12, -0.02]) {
             const r = new THREE.Mesh(PG.torus, z === -0.12 ? gCore : gBright); r.scale.set(0.056, 0.056, 0.08); r.position.set(0, -0.07, z); g.add(r);
@@ -2194,6 +2202,7 @@
     }
     if (hits.length) base.onHitEnemy = (e, hp, info) => { for (const f of hits) f(e, hp, info); };
     const p = base.self = G.combat.spawnProjectile(base);
+    if (s.beam && !rc) { if (G.vfx.focusStreak) G.vfx.focusStreak(p, 0x6ab8ff); G.fx.flash(muzzle, 0x9fd4ff, 70, 0.14, 10); if (G.sfx.focusBeam) G.sfx.focusBeam(); } // 一閃
     // GL rounds explode on enemy contact
     if (pj.kind === 'grenade') { p.onHitEnemy = null; }
   };

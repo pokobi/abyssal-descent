@@ -208,7 +208,7 @@
         sweep(); RL.hits = [];
         const run = GM.run;
         if (keep && run) { const T = { playT: 1, selfT: 1 }; for (const f in run) if (typeof run[f] !== 'object' && !(f in keep.run) && !T[f]) delete run[f]; for (const f in keep.run) if (!T[f]) run[f] = keep.run[f]; run.log = keep.log; GM.areaDamage = keep.areaDamage; P.phoenixUsed = keep.phoenix; P.miserArea = keep.miser; }
-        if (keep) { P.os = keep.os; P.tShields = keep.ts; P._cs = null; if (keep.fa !== undefined && P.cls === 'priest') G.Classes.state().faith = keep.fa; if (W.guardRefill) W.guardRefill(); } // (the shields: as they were before it)
+        if (keep) { P.os = keep.os; P.tShields = keep.ts; G.Classes.fresh(); if (keep.fa !== undefined && P.cls === 'priest') G.Classes.state().faith = keep.fa; if (G.Mace) G.Mace.clear(); if (W.guardRefill) W.guardRefill(); } // (the shields: as they were before it)
         if (P.dead) up(); W.hidden(false);
       }
       try { if (stock) ungift(tallyOf(stock)); } catch (e) { console.error(e); }
@@ -282,7 +282,7 @@
     function refit() {
       restock(); gift = null; throwables(); stock = stacks();
       for (const k of ['wardT', 'bladesT', 'invisT', 'smokeT', 'healZoneT', 'dragT', 'pullT', 'gravFreeAt', 'pileLandT', 'pileCd', 'grappleCd']) P[k] = 0;
-      P.healGauge = null; P.sprintToggle = false; P.sprinting = false; P._spCancel = false; P.temps = new Map(); P.tShields = []; P.os = 0; P.lastGuardT = undefined; P.miserArea = undefined; P.phoenixUsed = false; P._cs = null;
+      P.healGauge = null; P.sprintToggle = false; P.sprinting = false; P._spCancel = false; P.temps = new Map(); P.tShields = []; P.os = 0; P.lastGuardT = undefined; P.miserArea = undefined; P.phoenixUsed = false; G.Classes.fresh(); if (G.Priest) G.Priest.reset(); if (G.Mace) G.Mace.clear();
       try { P.buffState = JSON.parse(keep.bs); } catch (e) { P.buffState = {}; }
       if (P.buffState.d_secondwind) P.buffState.d_secondwind.used = 0;
       if (keep.run.coins !== undefined) GM.run.coins = keep.run.coins;
@@ -312,6 +312,7 @@
     function shut() {
       if (G.InvUI.isOpen()) { const rl = I.requestLock; I.requestLock = () => {}; try { ic0.call(G.InvUI); } finally { I.requestLock = rl; } }
       if (G.ui.itemWheelClose && A.press && A.press.wheel) { G.ui.itemWheelClose(); A.press = null; }
+      if (G.Priest) G.Priest.letGo();
       G.ui.statusOverlay(false); G.ui.clearScreen();
     }
     function prep() {
@@ -628,7 +629,7 @@
     function suffer(c, who) {
       const k = c[0], x = +c[1] || 0, y = +c[2] || 0, z = +c[3] || 0;
       if (k === 'st') return stun(x);
-      if (k === 'fz') { const d = brief(x); if (!d || proof() || P.elFrozen > 0) return true; if (cc.stun > 0 || now() < cc.grace) return cc.stun > 0; if (!EL.freezePlayer()) return false; P.elFrozen = P.frzT0 = d; empty(); tell('凍結', d); return true; }
+      if (k === 'fz') { const d = brief(x); if (!d || proof() || P._immT > GM.time || P.elFrozen > 0) return true; if (cc.stun > 0 || now() < cc.grace) return cc.stun > 0; if (!EL.freezePlayer()) return false; P.elFrozen = P.frzT0 = d; empty(); tell('凍結', d); return true; }
       if (k === 'rt') { if (!proof() && x > cc.root) { cc.root = cc.r0 = Math.min(8, x); cc.re = 0; } return true; }
       if (k === 'tm') { if (proof()) return true; if (x >= 0.85) return stun(y, '時間停止'); const q = cc.slow.find((s) => s.s === x); if (q) { if (y > q.t) { q.t = y; q.t0 = Math.max(q.t0, y); } } else cc.slow.push({ s: x, t: y, t0: y, e: 0 }); return true; }
       if (k === 'kn') {

@@ -1363,7 +1363,7 @@
     heavy: { cuirass: [0.56, 0.55, 0.54], helm: 1, shield: 1 },
     mage: { cape: [0.3, 0.22, 0.4], staff: 1 },
     grenadier: { cuirass: [0.62, 0.6, 0.5], pouch: 1 },
-    priest: { cape: [0.7, 0.63, 0.48], shield: 1 },
+    priest: { cape: [2.5, 2.2, 1.65], shield: 1, stole: 1 },
   };
   // a class's banner: the cloth in the class's colour, darkened and worn, its name across it, a band of old gold at the head and the hem
   const classBannerTex = (c) => canvasTex('lobby_clsban_' + c.id, 192, 384, (g, w, h) => {
@@ -1430,6 +1430,12 @@
         for (let k = 0; k < N; k++) { const a = -1.15 + k / (N - 1) * 2.3, r0 = 0.2 + 0.03 * Math.cos(k * 1.7); cl.push(tube([[ax + Math.sin(a) * 0.17, y0 + yk + 0.02, az - Math.cos(a) * 0.06], [ax + Math.sin(a) * r0, y0 + yk - 0.5, az + Math.cos(a) * 0.14], [ax + Math.sin(a) * (r0 + 0.06), y0 + 0.36, az + Math.cos(a) * 0.18]], 0.05 - Math.abs(a) * 0.008, 6, 8)); }
         cl.push(ball(0.15, [ax, y0 + yk + 0.06, az + 0.1], [1.1, 0.8, 0.9], 10, 7));
         B.geo('cloth2', boxUV(merge(cl), 3), new THREE.Matrix4(), { tint: G0.cape });
+      }
+      // (a stole laid over the yoke: two falls of wine-red cloth, a band of old gold at each end)
+      if (G0.stole) {
+        const st = [], ends = [];
+        for (const sx of [-1, 1]) { const x = ax + sx * 0.115; st.push(cb(0.09, 0.8, 0.012, 0.004, x, y0 + yk - 0.36, az - 0.058), cb(0.09, 0.012, 0.13, 0.004, x, y0 + yk + 0.04, az)); ends.push(cb(0.094, 0.018, 0.016, 0.004, x, y0 + yk - 0.66, az - 0.059), cb(0.094, 0.045, 0.016, 0.004, x, y0 + yk - 0.735, az - 0.059), cb(0.02, 0.1, 0.016, 0.003, x, y0 + yk - 0.55, az - 0.06), cb(0.06, 0.02, 0.016, 0.003, x, y0 + yk - 0.535, az - 0.06)); }
+        B.geo('cloth2', boxUV(merge(st), 3), new THREE.Matrix4(), { tint: [2.2, 0.42, 0.4] }); B.geo('cloth2', boxUV(merge(ends), 3), new THREE.Matrix4(), { tint: [3, 2, 0.7] });
       }
       // (what is set on its post's top and leant against it)
       if (G0.helm) { const hl = foe('helm'); if (hl) borrow(gear, hl, [ax, y0 + yk + 0.12, az + 0.02], [0, Math.PI, 0], 0.9); }

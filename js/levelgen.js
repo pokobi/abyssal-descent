@@ -2565,8 +2565,11 @@
     hard(w, 'trim', x - 4.6, y0 + 8.6, za - 0.15, x + 4.6, y0 + 8.9, zb + 0.15);
     // corbel steps inside the opening
     hard(w, 'block', x - 2.6, y0 + 6.0, za, x - 1.9, y0 + 7.2, zb); hard(w, 'block', x + 1.9, y0 + 6.0, za, x + 2.6, y0 + 7.2, zb);
+    const n0 = w.lightSources.length;
     G.Props.torch(w, x - 3.4, 4.2 + y0, side === 'S' ? za : zb, side === 'S' ? 'nz' : 'pz');
     G.Props.torch(w, x + 3.4, 4.2 + y0, side === 'S' ? za : zb, side === 'S' ? 'nz' : 'pz');
+    // (a way on is found by its two torches: they are lit from farther off than a wall's)
+    if (side !== 'S') for (const l of w.lightSources.slice(n0)) l.prio = (l.prio || 1) * 2.5;
     const k = wallKind(w), style = k === 'cemetery' || k === 'crypt' ? 'portal' : k === 'village' ? 'rustic' : k === 'mine' ? 'mine' : 'arch';
     // (the frame's own coordinates: u across the opening from its middle, y up from its foot, d out from the wall's face)
     const T = (u, y, dd) => [x + u, y0 + y, z + s * dd];

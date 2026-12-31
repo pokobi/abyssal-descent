@@ -216,7 +216,7 @@
       // (the armour worn, a letter a slot: the others' view of the body, armorlook.js)
       ar: G.ArmorLook ? G.ArmorLook.code(P.equip) : '',
       // (what is fitted to the gun in the hand, K.attCode: the others' view of it, body.js)
-      gx: P.weapon && !P.meleeMode ? K.attCode(P.weapon.atts) : undefined,
+      gx: P.meleeMode ? K.attCode(P.melee && P.melee.atts) : P.weapon ? K.attCode(P.weapon.atts) : undefined,
       // (the last push or pull of the host's foes that is in this place and speed already: host.js countFx)
       fq: K._fxq || undefined });
   };

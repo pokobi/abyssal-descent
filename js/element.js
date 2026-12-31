@@ -653,7 +653,7 @@
   // shatter on you: the blows land as they would. What it looks like: pstatus.js (and post.js); on the other screens: coop/body.js.
   EL.PFZ = { T: 2.8, TAP: 0.22, MIN: 0.5, GRACE: 2 };
   const sfx = (k, a, alt) => { const f = G.sfx && G.sfx[k]; if (f) f(a); else if (alt) alt(); }; // (a sound of the ice when audio.js has it, else the plain ice)
-  EL.canFreeze = () => !!P && !P.dead && !(P.elFrozen > 0) && !(P.invulnT > 0) && G.game.time >= (P.frzGrace || 0);
+  EL.canFreeze = () => !!P && !P.dead && !(P.elFrozen > 0) && !(P.invulnT > 0) && G.game.time >= (P.frzGrace || 0) && !(P._immT > G.game.time); // (_immT: 洗礼, priest.js)
   EL.freezePlayer = function () {
     if (!EL.canFreeze() || (G.Arrival && G.Arrival.safe())) return false;
     const F = EL.PFZ;

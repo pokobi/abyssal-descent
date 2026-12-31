@@ -65,6 +65,7 @@
     }
     for (const [id, t] of P.temps) { d['x.' + id] = [t.icon || '', t.label || '', r1(t.max || 0), t.mods && t.mods.hpRegen ? r2(t.mods.hpRegen) : 0]; e['x.' + id] = Math.min(1e5, Math.max(0, t.t)); }
     if (P._cs) d.cs = CS.map((k) => (P._cs[k] === undefined || P._cs[k] === null ? '' : r2(+P._cs[k])));
+    if (P._cs && P._cs.rite) d.rt = P._cs.rite; if (P.praying) d.pr = 1;
     if (P.phoenixUsed) d.px = 1; if (P.miserArea === GM.area) d.mi = 1; if (P.lastGuardT !== undefined) d.lg = r1(P.lastGuardT);
     d.co = Math.round(run.coins || 0); d.ki = run.kills | 0; d.dd = Math.round(run.dmgDealt || 0);
     // what they carry: the flask, the kits, which the key uses; the pocket (what is chosen, then its kinds); the throwables (-1: without end)
@@ -181,6 +182,7 @@
     O.au = G.Elem && G.Elem.BY[D('au')] ? { el: D('au'), t: 0 } : null; O.frzT0 = N('fz', 1); O.bladesUlt = !!N('bl');
     V.A.auras = D('ar') ? [{ follow: true, kind: D('ar'), t: 1 }] : [];
     O._cs = { blade: 0, bladeT: 0, focus: 0, ironT: 0 }; L('cs').forEach((v, i) => { if (v !== '' && CS[i]) O._cs[CS[i]] = v; });
+    O._cs.faithTold = true; if (D('rt')) O._cs.rite = String(D('rt')); O.praying = !!N('pr');
     O.phoenixUsed = !!N('px'); O.miserArea = N('mi') ? G.game.area : -1; O.lastGuardT = S.d.has('lg') ? N('lg') : undefined;
     V.R.coins = N('co'); V.R.kills = N('ki'); V.R.dmgDealt = N('dd');
     const f = L('fl'); O.flask = f[0] | 0; O.kits = f[1] | 0; O.healSel = f[2] || 'flask'; O.grenadeSel = D('gd') || null; V.gh = N('gh');
@@ -338,6 +340,7 @@
       return o0;
     };
     own.weapon = seen(UI, 'refreshWeapon');
+    seen(G.Priest, 'hud');
     seen(UI, 'speedTick'); seen(UI, 'coinSync'); seen(G.HpGuide, 'update');
     // (the ring of an item being used: taken down by the game's own pass over what is in reach, which knows only you)
     own.ring = UI.holdRing.bind(UI); UI.holdRing = function () { return on && !lent ? undefined : own.ring.apply(UI, arguments); };

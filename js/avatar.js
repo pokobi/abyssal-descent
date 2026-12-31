@@ -289,9 +289,9 @@
         if (!o.isMesh || !o.visible) return;
         bx.setFromObject(o); bx.getSize(sz); bx.getCenter(c); if (sz.x < 1e-4 || sz.y < 1e-4) return;
         // (a part drawn with a texture over a light base colour: as dark as the texture makes it)
-        const m = o.material, metal = (m.metalness || 0) >= 0.4 && o !== big, col = m.map || SN ? m.color.clone().multiplyScalar(SN && kind === 'g_frag' && o === big ? 0.2 : m.map ? BDK : 0.5).getHex() : m.color.getHex();   // (the body: painted)
+        const m = o.material, metal = (m.metalness || 0) >= 0.4 && o !== big, egg = kind === 'g_frag' && o === big, col = egg ? 0x2c3024 : m.map || SN ? m.color.clone().multiplyScalar(m.map ? BDK : 0.5).getHex() : m.color.getHex();   // (the body: painted)
         const mt = mat('gl' + (metal ? 'M' : 'P'), col, { roughness: metal ? 0.5 : 0.7, metalness: metal ? 0.8 : 0 });
-        const spoon = o === src.userData.spoon, egg = kind === 'g_frag' && o === big;
+        const spoon = o === src.userData.spoon;
         const q = new THREE.Mesh(spoon ? GE.plate : egg ? GE.ball : GE.c10, mt);
         if (egg) q.scale.set(sz.x / 2, sz.y / 2, sz.z / 2); else if (spoon) q.scale.copy(sz); else q.scale.set(sz.x / 2, sz.y, sz.z / 2);
         q.position.copy(c); q.castShadow = true; q.frustumCulled = false; out.add(q);
@@ -1094,10 +1094,10 @@
     // the side seams
     for (const s of [-1, 1]) mk(gC, KC.memo('kp:seam' + s, () => KC.band((t) => { const q = KC.at(surfT, s * 1.62, 0.36 - t * 0.33); return { p: q.p, n: q.n }; }, 0.003, 0.001, 60, { lift: 0.0003, us: [0, 1], col: stitch(30) })), matte);
     // ---- the mantle: over the shoulders from the neck to the top of the arm
-    const CYs = [[0, 0.56], [0.12, 0.567], [0.25, 0.555], [0.42, 0.526], [0.62, 0.476], [1, 0.368]], CYf = [[0, 0.555], [0.15, 0.535], [0.4, 0.475], [1, 0.355]];
-    const CW = [[0, 0.1], [0.12, 0.165], [0.25, 0.235], [0.42, 0.296], [0.62, 0.328], [1, 0.342]], CF = [[0, 0.095], [0.15, 0.13], [0.4, 0.165], [1, 0.184]], CB = [[0, 0.1], [0.15, 0.138], [0.4, 0.166], [1, 0.182]];
+    const CYs = [[0, 0.56], [0.12, 0.567], [0.25, 0.555], [0.42, 0.519], [0.62, 0.464], [0.8, 0.408], [1, 0.358]], CYf = [[0, 0.555], [0.15, 0.535], [0.4, 0.472], [1, 0.326]];
+    const CW = [[0, 0.1], [0.12, 0.165], [0.25, 0.232], [0.42, 0.288], [0.62, 0.32], [0.8, 0.329], [1, 0.331]], CF = [[0, 0.095], [0.15, 0.13], [0.4, 0.165], [1, 0.184]], CB = [[0, 0.1], [0.15, 0.138], [0.4, 0.166], [1, 0.182]];
     const mantF = (u, v) => { const a = -(u - 0.5) * TAU, s = Math.sin(a), c = Math.cos(a), q = s * s, y = ktab(CYf, v) * (1 - q) + ktab(CYs, v) * q - 0.003 * (0.5 + 0.5 * nz(a * 4, 1, 1)) * ksm(0.85, 1, v);
-      const fold = 0.0065 * Math.pow(v, 1.6) * (0.6 * Math.sin(a * 7 + 1.7) + 0.4 * Math.sin(a * 12 + 0.4)) * (1 - 0.6 * ksm(0.75, 0.97, c)), W = ktab(CW, v) + fold, D = (c >= 0 ? ktab(CF, v) : ktab(CB, v)) + fold;
+      const fold = 0.0105 * Math.pow(v, 1.6) * (0.6 * Math.sin(a * 7 + 1.7) + 0.4 * Math.sin(a * 12 + 0.4)) * (1 - 0.6 * ksm(0.75, 0.97, c)), W = ktab(CW, v) + fold, D = (c >= 0 ? ktab(CF, v) : ktab(CB, v)) + fold;
       return [W * Math.sign(s) * Math.pow(Math.abs(s), 0.9), y, D * Math.sign(c) * Math.pow(Math.abs(c), 0.9)]; };
     mk(gC, KC.memo('kp:mant', () => KC.sheet(mantF, { nu: 60, vs: KC.ends(15, 0.5, 'hi'), closedU: true, th: 0.005, inner: 'full', inCol: 0.42, tile: T6, col: (u, v, p, n) => clc(p, n, MANT, 0.08 * ksm(0.8, 1, v), 1) })), wool);
     bind(gC, mantF, 0.92, 0.021, 160, 'kp:mring', 0.085);
@@ -1146,7 +1146,7 @@
       mk(gC, KC.memo('kp:st' + s, () => {
         const pts = [], on = (a, v, off) => { const q = KC.at(mantF, 0.5 - s * a / TAU, v); q.p.addScaledVector(q.n, off); return q; };
         for (const [a, v] of [[2.9, 0.3], [2.4, 0.28], [1.95, 0.24], [1.57, 0.21], [1.2, 0.21], [0.88, 0.27], [0.62, 0.4], [0.46, 0.58], [0.36, 0.78], [0.295, 0.98]]) pts.push(on(a, v, 0.005));
-        for (const y of [0.31, 0.26, 0.2, 0.14, 0.09, 0.045, 0.01, -0.02]) pts.push(onT(s * (0.074 + 0.026 * ksm(0.1, 0.33, y)), y, 0.005));
+        for (const y of [0.295, 0.255, 0.2, 0.14, 0.09, 0.045, 0.01, -0.02]) pts.push(onT(s * (0.074 + 0.026 * ksm(0.1, 0.33, y)), y, 0.005));
         return KC.band(along(pts), 0.066, 0.0026, 84, { us: SU, col: stCol(0.7, 0), tile: [0.05, 0.05], crown: 0.0012 });
       }), linen);
       const L0 = 0.52, low = () => { const pts = []; for (let i = 0; i <= 12; i++) pts.push(onS(s * (0.072 + 0.014 * i / 12), 0.055 + 0.51 * i / 12, 0.006 + 0.004 * Math.sin(i * 0.5))); return along(pts); };
@@ -1182,7 +1182,9 @@
       for (const y of [-0.036, 0.036]) { pl(LEA, matte, 0.022, 0.011, 0.043, 0.044, y, 0); pl(BRS, metal, 0.01, 0.014, 0.005, 0.05, y, 0.0185); pl(LEA, matte, 0.016, 0.012, 0.005, -0.044, y, 0.017); }
       for (const sx of [-1, 1]) for (const sy of [-1, 1]) pl(BRS, metal, 0.014, 0.014, 0.004, sx * 0.039, sy * 0.056, 0.0205);
       const cr = mk(g, tinted('kp:crs', () => crossGeo().clone(), SLV), metal); cr.position.set(0, -0.004, 0.0195); cr.scale.set(0.056, 0.066, 0.03);
-      for (const x of [-0.026, 0.026]) { pl(LEA, matte, 0.013, 0.06, 0.004, x, 0.08, 0.018); pl(LEA, matte, 0.013, 0.004, 0.05, x, 0.109, -0.005); pl(LEA, matte, 0.013, 0.004, 0.05, x, 0.0655, 0); } }
+      // (each strap: a tab over the front board, back across the head of the book, up the face of the belt and over it, held by a rivet)
+      for (const x of [-0.026, 0.026]) { pl(LEA, hide, 0.014, 0.024, 0.004, x, 0.0545, 0.0225); pl(LEA, hide, 0.014, 0.004, 0.05, x, 0.0665, -0.0005); pl(LEA, hide, 0.014, 0.09, 0.004, x, 0.108, -0.0235); pl(LEA, hide, 0.014, 0.004, 0.026, x, 0.1525, -0.0345);
+        for (const [y, z] of [[0.05, 0.0245], [0.086, -0.021]]) { const rv = mk(g, tinted('kp:rvt', () => new THREE.SphereGeometry(1, 8, 5), BRS), metal); rv.position.set(x, y, z); rv.scale.set(0.0034, 0.0034, 0.0018); } } }
     // the beads: a loop of dark wood hung from the belt, a larger bead at each tenth, a small cross at the end
     { const bd = tinted('kp:bead', () => new THREE.SphereGeometry(1, 9, 7), WOOD), a0 = -0.78, a1 = -1.22, on = (a, y, off) => { const q = beltP(a, Math.max(-0.04, y), off); q.p.y = y; q.p.addScaledVector(KV3(q.n.x, 0, q.n.z).normalize(), 0.12 * Math.max(0, -0.04 - y)); return q; };
       const pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push(on(a0 + (a1 - a0) * t, -0.018 - 0.2 * Math.pow(Math.sin(Math.PI * t), 0.7), 0.031).p); }
@@ -1191,7 +1193,7 @@
       face(gC, tinted('kp:crs', () => crossGeo().clone(), SLV), metal, mid.clone().add(KV3(0, -0.076, 0)).addScaledVector(N, -0.002), N, 0.05, 0.056, 0.06, 0.06); }
 
     // ======== the sleeves: full, to the wrist, turned back in a braided cuff over white linen
-    const upF = (u, v) => { const a = (u - 0.5) * TAU, r = (0.08 - 0.0175 * v + 0.0045 * (1 - ksm(0.6, 0.95, v)) * Math.sin(a * 5 + v * 3 + 1.4)) * Math.sqrt(1 - Math.pow(1 - Math.min(1, v / 0.2 + 0.02), 2)); return [0.004 + r * Math.cos(a), 0.045 - 0.355 * v, r * Math.sin(a)]; };
+    const upF = (u, v) => { const a = (u - 0.5) * TAU, r = (0.08 - 0.0175 * v - 0.007 * ksm(0.5, 0.15, v) + 0.0045 * (1 - ksm(0.6, 0.95, v)) * Math.sin(a * 5 + v * 3 + 1.4)) * Math.sqrt(1 - Math.pow(1 - Math.min(1, v / 0.2 + 0.02), 2)); return [0.004 + r * Math.cos(a), 0.045 - 0.355 * v, r * Math.sin(a)]; };
     const beF = (u, v) => { const a = (u - 0.5) * TAU, yh = -0.262 - 0.035 * (0.5 - 0.5 * Math.sin(a)), y = 0.035 + (yh - 0.035) * v, d = (1 - v) * 0.3;
       const r = 0.066 - 0.006 * Math.sin(Math.PI * v) + 0.022 * Math.pow(v, 1.8) + ksm(0, 0.25, v) * ((0.003 + 0.005 * v) * (1 - 0.7 * ksm(0.75, 0.9, v)) * Math.sin(a * 6 + 1.5 + v * 5) + 0.0022 * Math.sin(a * 11 + v * 9)) + hemR(d, 0.003, 0.006) + 0.0035 * ksm(0.775, 0.79, v); return [r * Math.cos(a), y, r * 0.95 * Math.sin(a)]; };
     const liF = (u, v) => { const a = (u - 0.5) * TAU, r = 0.046 - 0.008 * v + 0.0022 * Math.sin(v * 38 + 1.2 * Math.sin(a * 2)) + 0.001 * Math.sin(a * 7); return [r * 0.92 * Math.cos(a), -0.15 - 0.135 * v, r * Math.sin(a)]; };
@@ -1203,11 +1205,23 @@
       bind(gE[i], beF, 0.9, 0.024, 90, 'kp:bring', 0.09);
       mk(gE[i], KC.memo('kp:li', () => KC.sheet(liF, { nu: 24, nv: 18, closedU: true, th: 0.0025, rim: 0.01, edges: { v0: false }, tile: [0.05, 0.05], col: (u, v, p) => { _c.copy(WHT).multiplyScalar(0.9 + 0.1 * nz(p.x * 30, p.y * 40, p.z * 30)).lerp(GRM, 0.15 + 0.3 * ksm(0.9, 1, v)); return karr(_c); } })), linen);
     }
-    // the suit under the robe is not drawn but on the legs (of the robe's own colour: a knee that comes up under the skirt is its cloth)
-    KC.hide(J, [[Ch, M.suit], [B, M.suit], [A[0].sh, M.suit], [A[1].sh, M.suit], [A[0].el, M.suit], [A[1].el, M.suit]]);
+    // ======== the robe over each leg: a fall of the same cloth on the thigh and from the knee, inside the skirt while he stands or walks,
+    // so that a knee that comes up through the front of it (crouched, knelt) is a knee under a robe
+    const thF = (u, v) => { const a = (u - 0.5) * TAU, r = 0.09 + 0.014 * ksm(0, 0.6, v) + (0.0012 + 0.003 * v) * (Math.sin(a * 5 + 2.2 * v + 0.7) + 0.6 * Math.sin(a * 9 - v * 3)); return [r * Math.cos(a), 0.01 - 0.45 * v, r * 1.02 * Math.sin(a)]; };
+    const knF = (u, v) => { const a = (u - 0.5) * TAU, s = Math.sin(a), w = ksm(0.16, 0.3, v), t = Math.max(0, (v - 0.22) / 0.78), dome = v < 0.22 ? Math.sin(v / 0.22 * Math.PI / 2) : 1;
+      const r = (0.106 + 0.03 * Math.pow(t, 1.2)) * dome + w * (0.002 + 0.0095 * t) * (0.6 * Math.sin(a * 6 + 1.1 + t * 1.4) + 0.4 * Math.sin(a * 11 + 0.3)), y = v < 0.22 ? 0.104 * Math.cos(v / 0.22 * Math.PI / 2) : -0.375 * t - 0.006 * t * Math.sin(a * 3 + 0.8); return [r * Math.cos(a), y, r * s]; };
+    const gT = J.legs.map((l, i) => grp(l.hip, i === 0)), gK = J.legs.map((l, i) => grp(l.kn, i === 0));
+    for (let i = 0; i < 2; i++) {
+      mk(gT[i], KC.memo('kp:th', () => KC.sheet(thF, { nu: 28, nv: 14, closedU: true, tile: T6, col: (u, v, p, n) => clc(p, n, ROBE, 0.12 * v, 1) })), wool);
+      mk(gK[i], KC.memo('kp:kn', () => KC.sheet(knF, { nu: 32, nv: 26, closedU: true, th: 0.004, rim: 0.012, edges: { v0: false }, tile: T6, col: (u, v, p, n) => clc(p, n, ROBE, 0.12 + 0.75 * ksm(0.82, 1, v), 1) })), wool);
+    }
+    // the suit under the robe is not drawn
+    KC.hide(J, [[Ch, M.suit], [B, M.suit], [A[0].sh, M.suit], [A[1].sh, M.suit], [A[0].el, M.suit], [A[1].el, M.suit]].concat(J.legs.flatMap((l) => [[l.hip, M.suit], [l.kn, M.suit]])));
     KC.merge(J, [gC], 'kp:C'); KC.merge(J, [gB], 'kp:B');
     for (const g of gS) KC.merge(J, [g], 'kp:S');
     for (const g of gE) KC.merge(J, [g], 'kp:E');
+    for (const g of gT) KC.merge(J, [g], 'kp:T');
+    for (const g of gK) KC.merge(J, [g], 'kp:K');
   }
 
   // ---- soot and scorch as a thin film over a figure's melted surfaces (the grenadier's): each point of the surface takes a darkness of
@@ -2956,7 +2970,8 @@
     const mel = !!P.meleeMode && !duel, mdef = P.melee && P.melee.def;
     const pray = !duel && !P.pileState && !!(G.PriestFx && G.PriestFx.kneeling(P));   // (祈祷: priestfx.js)
     const mend = pray || !duel && !P.pileState && !!(G.Arena2 && G.Arena2.mending && G.Arena2.mending());   // (both hands on a beacon: arena2.js)
-    if (mel && mdef && J.gDef !== mdef.id) { AV.dropMelee(J.gH); J.gH = AV.holdMelee(J, mdef); J.gDef = mdef.id; }
+    const mcore = P.melee && P.melee.atts && P.melee.atts.core || '', mkey = mdef && mdef.id + ':' + mcore;
+    if (mel && mdef && J.gDef !== mkey) { AV.dropMelee(J.gH); J.gH = AV.holdMelee(J, mdef, P.melee.atts); J.gDef = mkey; }
     if (J.gH) { J.gH.w.visible = mel && !mend; if (J.gH.sg) J.gH.sg.visible = mel && !mend; }
     J.gun.visible = !duel && !mel && !mend;
     J.blade.visible = duel && !!P.melee && P.melee.id !== (G.BARE_MELEE || 'fists');
@@ -3190,10 +3205,10 @@
   };
   // the hand weapon's display model in the weapon hand (as the shop shows it, its blade along the forearm) and a shield on the other
   // hand at its size in the hand (melee.js W.shieldOnHand); null for bare fists. Your own body and a team-mate's (coop/body.js) both
-  AV.holdMelee = function (J, d) {
+  AV.holdMelee = function (J, d, atts) {
     const W = G.weapons;
     let g = null;
-    try { if (d && d.id !== 'fists' && W.meleeDisplayModel) g = W.meleeDisplayModel(d); } catch (e) { g = null; }
+    try { if (d && d.id !== 'fists' && W.meleeDisplayModel) g = W.meleeDisplayModel(d, atts); } catch (e) { g = null; }
     if (!g || !J.hold) return null;
     const w = new THREE.Group();
     w.add(g); w.rotation.set(Math.PI, 0, 0); w.scale.setScalar(0.9);

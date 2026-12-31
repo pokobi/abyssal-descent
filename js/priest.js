@@ -50,7 +50,7 @@
 
   // ---- what a rite does on this page: to you, to those who fight beside you here (a mercenary), or to the foes ----
   const FXS = () => G.PriestFx, snd = (n, at) => { const f = FXS(); if (f && f.snd) f.snd(n, at); };
-  const cleanse = (p) => { p.st = {}; p.elLeak = 0; p.elBrittle = 0; p.au = null; };
+  const cleanse = (p) => { if (p.elFrozen > 0 && G.Elem && G.Elem.thawPlayer) G.Elem.thawPlayer(); p.st = {}; p.elLeak = 0; p.elBrittle = 0; p.au = null; };
   const beside = (pos, r) => (C().allies || []).filter((a) => a.hurt && a.hp > 0 && a.ent && a.ent.pos && a.ent.pos.distanceTo(pos) <= r);
   const mends = (a, k) => { const top = a.info ? a.info().maxHp : a.maxHp || 0; if (top > 0) a.hp = Math.min(top, a.hp + top * k); if (a.st) a.st = {}; };
   const quick = (v) => ({ moveSpeed: v, fireRate: v, reloadSpeed: v, meleeCd: v / 2 });
@@ -92,12 +92,14 @@
     if (whole(e)) strip(e);
     const f = FXS(); if (f && f.ban) f.ban(e, true);
   };
+  // (PR.struck: those the last one of yours took, for the others' pages - js/coop/priestsync.js)
+  PR.struck = [];
   function banAt(at, d) {
-    let n = 0;
+    let n = 0; const L = (PR.struck = []);
     for (const e of G.enemies.inRadius(at, d.r)) {
       if (!e.alive || e.ally) continue;
       const b = G.bosses && G.bosses.ownerOf && G.bosses.ownerOf(e);
-      for (const q of b ? b.parts : [e]) if (q && q.alive) mark(q, d);
+      for (const q of b ? b.parts : [e]) if (q && q.alive) { mark(q, d); L.push(q); }
       n++;
     }
     return n;
@@ -119,6 +121,7 @@
     if (r.id === 'ban') { const q = A.aim(PR.REACH).floorPt; if (q) at = q.clone(); }
     const d = { k: r.id, p: arr(at), r: r.id === 'ban' ? n.banR : n.r, v: r.id === 'heal' ? n.heal : r.id === 'bless' ? n.dmg : r.id === 'cheer' ? n.spd : n.ban, t: r.id === 'ban' ? n.banT : n.t, im: r.id === 'heal' && m().x_baptism ? 1 : 0 };
     A.consume(sk);
+    if (p.cutReload) p.cutReload(); // (as any skill that goes off: a reload going on would take the arms' motion down at once - castanim.js)
     const CA = G.CastAnim, mv = 'pr_' + r.id;
     if (CA && CA.play && (!CA.has || CA.has(mv))) CA.play(mv);
     pend.push({ t: PR.BEAT[r.id], d, area: G.game.area });
@@ -129,7 +132,7 @@
     const p = P();
     // (what goes round you goes from where you stand as the hand opens)
     if (d.k !== 'ban') d.p = arr(p.pos);
-    PR.land(d); PR.show(d, p); if (PR.tell) PR.tell(d);
+    PR.land(d); PR.show(d, p); if (PR.tell) PR.tell(d); PR.struck = [];
   }
   // the picture and the sound of one, here or done by a team-mate (who: its figure)
   PR.show = function (d, who) {
@@ -163,14 +166,23 @@
   const cast0 = A.cast; A.cast = function (sk) { return sk && sk.id === SK ? PR.perform(sk) : cast0.apply(A, arguments); };
   const now0 = A.castNow; A.castNow = function (sk) { return sk && sk.id === SK ? PR.perform(sk) : now0.apply(A, arguments); };
   const key0 = A.key;
-  A.key = function (sk, slot) { if (!sk || sk.id !== SK) return key0.apply(A, arguments); if (!press && !A.press) press = { sk, slot, t: 0, wheel: false }; };
+  A.key = function (sk, slot) { if (!sk || sk.id !== SK) return key0.apply(A, arguments); if (press || A.press) return; if (G.SkillCast && G.SkillCast.now()) G.SkillCast.putAway(); press = { sk, slot, t: 0, wheel: false, f: G.game.frameN | 0 }; };
+  // the key let be with nothing done: the fall, a stagger, a pause, a screen (player.js stopActions, game.js playerDied)
+  PR.letGo = function () { if (press && press.wheel) G.ui.itemWheelClose(); press = null; };
+  G.on('lockchange', (on) => { if (!on) PR.letGo(); });
   const wheel0 = A.wheelOpen; A.wheelOpen = () => !!(press && press.wheel) || wheel0();
   const SHORT = { heal: '味方と自分を回復', bless: '与ダメージ上昇', cheer: '速度上昇', ban: '敵の守りを奪う' };
-  PR.COST = '信仰25〜30';
+  // (what one takes, as the cards say it: with 献身 less)
+  const costs = () => { const k = P() && P().buffs && A.skm ? (m().x_devote ? 0.8 : 1) : 1, L = PR.RITES.map((r) => Math.round(r.cost * k)); return `信仰${Math.min(...L)}〜${Math.max(...L)}`; };
+  Object.defineProperty(PR, 'COST', { get: costs });
   PR.entry = (id) => { const r = PR.BY[id]; if (phone()) return { icon: r.icon, name: r.name, sub: PR.cost(id), desc: SHORT[id] }; return { icon: r.icon, name: r.name, sub: PR.cost(id), desc: `信仰${PR.cost(id)}　${PR.desc(id)}` }; };
   function keyTick(dt) {
     if (!press) return;
-    if (G.game.state !== 'playing' || P().dead) { if (press.wheel) G.ui.itemWheelClose(); press = null; return; }
+    // (an item's wheel come up over this one has the screen now: it is that one's to close)
+    if (A.press && A.press.wheel) { press = null; return; }
+    const fN = G.game.frameN | 0;
+    if (G.game.state !== 'playing' || P().dead || fN - press.f > 2 || !P().skills.includes(press.sk)) return PR.letGo();
+    press.f = fN;
     if (I.down('skill' + (press.slot + 1))) {
       press.t += dt;
       if (press.t > 0.22 && !press.wheel && PR.is()) { press.wheel = true; G.ui.itemWheel('rite', PR.RITES.map((r) => r.id), PR.cur().id, { head: '神聖魔法', entry: PR.entry }); G.sfx.ui('open'); }
@@ -180,13 +192,15 @@
     if (press.wheel) { const id = G.ui.itemWheelClose(); if (id) { PR.choose(id); G.sfx.ui('click'); } } else PR.perform(press.sk);
     press = null;
   }
+  // (how far its rites reach, as its card and the stele tell it: 鐘楼 in, nothing else widens them)
+  const sc0 = A.scaleP; A.scaleP = function (sk, bare) { const p = sc0.apply(this, arguments); if (sk && sk.id === SK && !bare) p.r = PR.nums(sk).r; return p; };
   const up0 = A.update; A.update = function (dt) { const r = up0.apply(A, arguments); keyTick(dt); return r; };
 
   // ---- 祈祷 ----
   let still = 0;
   function busy() {
     const p = P(), W = G.weapons, w = p.weapon;
-    return p.dead || G.game.state !== 'playing' || !p.crouching || p.sliding || !p.grounded || Math.hypot(p.vel.x, p.vel.z) > 0.35 || (p.grapple && p.grapple.state !== 'none') || p.pileState || p.mantle
+    return p.dead || G.game.state !== 'playing' || p.liftLock || p.duelLock || p.rewinding || p.elFrozen > 0 || (p.handsBlocked && p.handsBlocked()) || G.game.search || (G.Tome && G.Tome.reading) || (G.Arena2 && G.Arena2.mending && G.Arena2.mending()) || (W.anim && W.anim.throwT > 0) || !p.crouching || p.sliding || !p.grounded || Math.hypot(p.vel.x, p.vel.z) > 0.35 || (p.grapple && p.grapple.state !== 'none') || p.pileState || p.mantle
       || I.mouse[0] || I.mouse[2] || (W.adsT || 0) > 0.05 || (w && w.reloading && !p.meleeMode) || W.switchT > 0 || (W.guarding && W.guarding()) || (W.meleeBusy && W.meleeBusy())
       || (G.ItemAnim && G.ItemAnim.busy()) || (G.GrenHold && G.GrenHold.active()) || p.castAim || pend.length || A.wheelOpen() || p.handsLow || now() - p.lastHurtT < 0.3;
   }
@@ -248,7 +262,7 @@
     cls(el, 'can', !low); { const l = ((f - c) / mx * 100).toFixed(1) + '%', w = (c / mx * 100).toFixed(1) + '%'; if (el._cost._l !== l + w) { el._cost._l = l + w; el._cost.style.left = l; el._cost.style.width = w; } }
     const h = f >= mx ? '' : pray ? '祈祷中' : how(); if (el._how._h !== h) { el._how._h = h; el._how.innerHTML = h; }
     costTag(c, low);
-    noteT = Math.max(0, noteT - dt);
+    noteT = low ? Math.max(0, noteT - dt) : 0;
     const show = !p.dead && (pray || wk > 0.12 || noteT > 0) && f < mx;
     cls(nt, 'on', show); cls(nt, 'pray', pray); cls(nt, 'wait', !pray && wk > 0.12); cls(nt, 'warn', !pray && wk <= 0.12 && noteT > 0);
     if (!show) return;
@@ -269,6 +283,13 @@
     for (const e of banned) if (!e.alive || !PR.banned(e)) { banned.delete(e); e._ban = null; if (f && f.ban) f.ban(e, false); } else if (e.shield > 0 && whole(e)) e.shield = 0;
     if (f && f.pray && (p.praying || p._prayFx)) { p._prayFx = p.praying; f.pray(p.pos, PR.faith() / PR.max(), p.praying, p); }
     PR.hud(dt);
+  };
+  // a kit dealt anew (classes.js CL.kit), a bout begun: the clock may have begun again, so nothing timed by the one before stays
+  PR.reset = function () {
+    const p = P(), f = FXS();
+    PR.letGo(); pend.length = 0; still = 0; noteT = 0; upK = 0; upT = -1; PR.struck = [];
+    for (const e of banned) { e._ban = null; if (f && f.ban) f.ban(e, false); } banned.clear();
+    if (p) { p._immT = 0; p.praying = false; }
   };
   PR.onKill = () => PR.add(PR.KILL);
   // (罪状: the caster's blows on a foe under 破門)

@@ -96,6 +96,14 @@
         I(stitch([[274, 74], [276, 150], [274, 226]], 13, 11, 6) + stitch([[238, 74], [236, 150], [238, 226]], 13, 11, 6), THREAD), I(O(256, 56, 20), BRASS),
         L(band(arc(256, 150, 176, 112, 20, 160, 14), 44), d), I(stitch(arc(256, 138, 172, 110, 24, 156, 16), 14, 12, 6), THREAD), I(leaf(198, 84, 160, 120, 136, 190, 9), l, { o: 0.7 })];
     }
+    // the same cap of a legend with an ogre's two horns let into its brow (the drawing of one kind of it: icons.js)
+    {
+      const [, d] = K.leather, HORN = '#d6c49a', HD = '#8a7248', TIP = '#54432c';
+      A.horned = [...both((x) => [L(sm([[x(330), 134, 1], [x(384), 116], [x(424), 74], [x(434), -6, 1], [x(488), 62], [x(478), 142], [x(398), 206, 1]]).d, HORN),
+        I(sm([[x(434), -6, 1], [x(488), 62], [x(487), 92, 1], [x(462), 70], [x(436), 58, 1]]).d, TIP), I(leaf(x(478), 104, x(462), 156, x(400), 196, 10), HD),
+        ...[[424, 88, 474, 122], [400, 114, 446, 156], [372, 130, 414, 180]].map(([a, b, e, f]) => I(leaf(x(a), b, x((a + e) / 2 + 6), (b + f) / 2 - 8, x(e), f, 5), HD))]),
+        ...A.head.leather, ...both((x) => [L(band([[x(326), 128], [x(362), 160], [x(396), 214]], 30), d), I(O(x(340), 142, 8) + O(x(366), 168, 8) + O(x(386), 200, 8), BRASS)])];
+    }
     // a tall helm of scales, a brow band and a bar over the nose, a curtain of scales about the neck
     {
       const [c, d] = K.scale, dome = sym([[256, 20], [312, 72], [374, 152], [400, 250, 1], [256, 262]]), nape = sym([[256, 236, 1], [396, 236, 1], [414, 330], [450, 462, 1], [360, 482], [256, 488]]);
@@ -274,6 +282,7 @@
     }
     // (the widest drawn in a little: they lie on a round plate)
     const fit = (Q, k, x, y) => { for (const m in Q) Q[m] = Q[m].map((l) => Object.assign({}, l, { s: (l.s || 1) * k, x: (l.x || 0) * k + x, y: (l.y || 0) * k + y })); };
+    const hd = { horned: A.horned }; fit(hd, 0.86, 36, 50); A.horned = hd.horned;
     fit(A.head, 0.93, 18, 18); fit(A.feet, 0.92, 14, 22); fit(A.chest, 0.96, 10, 8);
     const low = { cloth: A.feet.cloth }; fit(low, 1.16, -64, -86); A.feet.cloth = low.cloth;   // (the low shoe as large as the boots)
     return A;

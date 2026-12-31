@@ -51,7 +51,7 @@
       notes: [] },
     grenadier: { name: '火薬庫', icon: '💣', short: '手榴弾が尽きず爆発が大きい。自分の爆発で傷つかない', rows: [['手榴弾', '減らない（∞）'], ['爆発の半径', '+25%'], ['自分の爆発からの被ダメージ', 'なし']],
       notes: ['手榴弾は持っていなくても投げられる。グレネードランチャーでも撃てる。'] },
-    priest: { name: '信仰', icon: '🙏', short: '祈りと撃破で信仰をため、クールタイムなしで4つの魔法を使う', rows: [['信仰の最大', '100'], ['撃破', '+5'], ['祈祷', '毎秒+1'], ['蘇生の時間', '-40%']],
+    priest: { name: '信仰', icon: '🙏', short: '祈祷と撃破で信仰をため、クールタイムなしで4つの魔法を使う', rows: [['信仰の最大', '100'], ['撃破', '+5'], ['祈祷', '毎秒+1'], ['蘇生の時間', '-40%']],
       notes: ['しゃがんだまま1.5秒静止すると祈祷が始まる。動く・撃つ・構える・被弾で終わる。', '信仰は次のエリアへ持ち越す。', '拾ったスキルとアルティメットは信仰を使わない。'] },
   };
   for (const c of CL.LIST) c.pas = PAS[c.id];
@@ -74,7 +74,7 @@
     grenadier: [[PK('grenadier_1a', '誘導弾', '🦾', '投擲物とグレネードランチャーの弾が近くの敵へ少し曲がる。'), PK('grenadier_1b', '着発信管', '💥', 'グレネードランチャーの弾が着弾で爆発する。')],
       [PK('grenadier_2a', 'クラスター弾', '🎆', '投擲物・グレネードランチャーの弾・アルティメットで投げた投擲物が爆発すると、同じ種類の子爆弾を3個撒く（ダメージ35%・半径55%）。'), PK('grenadier_2b', '爆風', '🧱', '爆発が敵に与えるノックバック+100%。壁に当たった敵は1秒スタン・追加で50%のダメージ。ボスと強敵には無効。')]],
     priest: [[PK('priest_1a', '慈悲', '💗', '治癒の回復量が最大HPの10%から15%になる。'), PK('priest_1b', '異端審問', '🔥', '破門の半径が6mから9m、被ダメージが+20%から+35%になる。')],
-      [PK('priest_2a', '深い信仰', '🙏', '信仰の最大が100から150になる。'), PK('priest_2b', '連祷', '📿', '魔法を使ってから5秒以内に別の魔法を使うと消費が半分になる。')]],
+      [PK('priest_2a', '深い信仰', '🙏', '信仰の最大が100から150になる。'), PK('priest_2b', '連祷', '📿', '魔法を使ってから5秒以内に別の魔法を使うと消費-50%。')]],
   };
   CL.PERKS = PERKS; CL.PERK = {};
   for (const cls in PERKS) PERKS[cls].forEach((pair, t) => pair.forEach((pk, k) => { Object.assign(pk, { cls, tier: t + 1, slot: k ? 'B' : 'A' }); CL.PERK[pk.id] = pk; }));
@@ -99,6 +99,7 @@
     P.skills = [G.abilities.makeSlot(c.ult), G.abilities.makeSlot(c.skill), null, null];
     P.skills[0].kit = true; P.skills[1].kit = true;
     P._cs = null; // (the class effect's stacks and gauges)
+    if (G.Priest && P === G.player) G.Priest.reset();
     if (CL.shells) CL.shells.length = 0; // (追加砲撃's shells on their way)
     P.perks = []; // (秘伝: chosen after the guardians)
   };
@@ -132,6 +133,8 @@
   // the running state (stacks, gauges, timers), kept on the player and cleared with the kit
   const S = () => { const P = G.player; return P._cs || (P._cs = { blade: 0, bladeT: 0, focus: 0, ironT: 0 }); };
   CL.state = S;
+  // all of it as at a start (a lantern's restart, a bout) but what was chosen: the 神官's rite
+  CL.fresh = function () { const P = G.player, r = P._cs && P._cs.rite; P._cs = null; if (r) S().rite = r; };
   // What of it is written down with what the player carries (game.js GM.playerSnap: an area's checkpoint, the save midway, what is kept of
   // a player in a shared game): the seconds left of 不屈's wait and of a broken shield's, and the shield's durability - seconds left and
   // never the moment they are up, the clock begins again with the page. The rest only falls to nothing with a page closed (the stacks and

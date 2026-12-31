@@ -44,7 +44,7 @@
   B.SHARE = 0.6;
   // skills and ultimates that fell nobody by themselves
   B.IDLE = new Set(['dash', 'blink', 'chrono', 'healaura', 'sk_shadow', 'sk_scale', 'berserk', 'barrier', 'cloak', 'overdrive', 'mark', 'ricostorm', 'haste', 'rewind', 'warcry', 'thornarmor', 'flight', 'sk_shieldrush',
-    'ult_armory', 'ult_berserk', 'ult_mark', 'ult_shadow', 'ult_titan', 'ult_bastion']);
+    'ult_armory', 'ult_berserk', 'ult_mark', 'ult_shadow', 'ult_titan', 'ult_bastion', 'sk_sacrament', 'ult_miracle']);
   B.BLUNT = new Set(['gl', 'rocket', 'flame']); // (guns with no head to aim at: a blast, a flame)
 
   // what lies ahead of the player: ordinary areas, foes and chests in them (their share where several play), guardians before the last

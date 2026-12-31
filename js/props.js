@@ -2278,6 +2278,17 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     }
     return o;
   };
+  // On ground of its own a chest lies as the ground does: the lie of it from the drawn height under the four corners (none on a platform, a
+  // floor or a step)
+  const chestLean = (w, C, x, z, y, ry) => {
+    const q = new THREE.Group(), gs = w.groundGrid, T = G.Terrain; if (!gs || !T || !T.surf) return q;
+    const s = Math.sin(ry), c = Math.cos(ry), at = (a, b) => { const px = x + c * a + s * b, pz = z - s * a + c * b; for (const g of gs) { const h = T.surf(g, px, pz); if (h != null) return h; } return null; };
+    const A = C.L / 2, B = C.D / 2, h = [at(-A, -B), at(A, -B), at(-A, B), at(A, B)];
+    if (h.some((v) => v == null || Math.abs(v - y) > 0.45)) return q;
+    q.rotation.set(-Math.atan2(h[2] + h[3] - h[0] - h[1], 2 * C.D), 0, Math.atan2(h[1] + h[3] - h[0] - h[2], 2 * C.L));
+    q.position.y = (h[0] + h[1] + h[2] + h[3]) / 4 - y - 0.012;
+    return q;
+  };
   P.chest = function (w, x, z, y, ry, tier) {
     const T = Math.max(0, Math.min(3, tier || 0)), C = CHD[T];
     const it = { type: 'chest', pos: new THREE.Vector3(x, y + 0.5, z), r: 2.6, tier: tier || 0, opened: false, label: '宝箱を開ける', icon: G.Icons ? G.Icons.ch('chest:' + T, '📦') : '📦' };
@@ -2294,7 +2305,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       const SH = chestShapes(T), PT = SH.parts;
       const meshes = (parent, part) => { for (const k in PT[part] || {}) parent.add(new THREE.Mesh(PT[part][k], G.ChestLook.mat(k))); };
       const joint = (parent, part, px, py, pz) => { const j = new THREE.Group(); j.position.set(px, py, pz); parent.add(j); meshes(j, part); return j; };
-      const inner = new THREE.Group(); g.add(inner); meshes(inner, 'body');
+      const inner = new THREE.Group(), lean = chestLean(w, C, x, z, y, ry); lean.add(inner); g.add(lean); meshes(inner, 'body');
       const pv = SH.piv, lidG = joint(inner, 'lid', pv[0], pv[1], pv[2]), rig = { inner, sh: SH };
       if (SH.hasp) rig.hasp = joint(lidG, 'hasp', SH.hasp[0] - pv[0], SH.hasp[1] - pv[1], SH.hasp[2] - pv[2]);
       for (const j in SH.J || {}) { const q = SH.J[j]; rig[j] = joint(q[3] ? rig[q[3]] : inner, j, q[0], q[1], q[2]); }

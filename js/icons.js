@@ -1346,8 +1346,8 @@
       m.icon = IC.ch(key, m.icon);
     }
     if (G.ARMOR) for (const d of G.ARMOR) {
-      const ly = ARMOR[d.slot] && ARMOR[d.slot][d.mat]; if (!ly) continue;
-      const key = 'armor:' + d.slot + ':' + d.mat;
+      const horned = d.id === 'ar_head_leather_mythic', ly = horned ? ARMOR.horned : ARMOR[d.slot] && ARMOR[d.slot][d.mat]; if (!ly) continue; // (鬼の角兜: with its horns)
+      const key = 'armor:' + d.slot + ':' + d.mat + (horned ? ':horned' : '');
       if (!SPEC[key]) IC.def(key, ly);
       d.icon = IC.ch(key, d.icon);
     }

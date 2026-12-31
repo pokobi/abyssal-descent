@@ -50,6 +50,23 @@ try {
   // ---- 奇跡, the save ----
   set(60); P.hp = 30; P.skills[0].cd = 0; C.curSk = null; PR.miracle(P.skills[0], A.scaleP(P.skills[0]), 1); check(near(P.hp, 70) && near(P.stats.dmg, 0.5) && near(P.stats.moveSpeed, 0.3) && PR.faith() === 60, '奇跡: 40%, +50%, +30%, no 信仰');
   PR.choose('ban'); const o = JSON.parse(JSON.stringify(CL.keep())); P._cs = null; CL.back(o); check(PR.faith() === 60 && PR.cur().id === 'ban', 'the save keeps 信仰 and the rite chosen');
+  // ---- what ends a prayer or keeps it from beginning; the key let be; a new run ----
+  { const ready = () => { set(40); P.crouching = true; P.grounded = true; P.vel.set(0, 0, 0); P.lastHurtT = -99; tick(2); return P.praying; }, stops = (on, off) => { const a = ready(); on(); tick(0.05); const b = P.praying; off(); return a && !b; };
+    check(stops(() => { P.liftLock = true; }, () => { P.liftLock = false; }) && stops(() => { P.elFrozen = 1; }, () => { P.elFrozen = 0; }) && stops(() => { G.game.search = {}; }, () => { G.game.search = null; }) && stops(() => { P.pileState = 'charge'; }, () => { P.pileState = null; }), 'held up, frozen, searching, the pile driver: no prayer');
+    P.lastHurtT = -99; ready(); P.st = { burn: 3 }; P.lastHurtT = G.game.time; tick(0.05); check(!P.praying, "a burn's tick ends it"); P.st = {}; P.crouching = false; tick(0.1); }
+  { const down0 = I.down; let held = true, shut = 0; I.down = (k) => k === 'skill2' && held; const w0 = G.ui.itemWheelClose, wo = G.ui.itemWheel, wm = G.ui.itemWheelMove; G.ui.itemWheel = G.ui.itemWheelMove = () => {}; G.ui.itemWheelClose = () => { shut++; return 'ban'; };
+    set(100, 'heal'); A.key(sk, 1); A.update(0.3); const open = A.wheelOpen(); P.stopActions('freeze'); held = false; A.update(0.02); check(open && !A.wheelOpen() && shut === 1 && PR.cur().id === 'heal' && PR.faith() === 100, 'the wheel put away by a stagger: nothing chosen, nothing cast');
+    held = true; A.key(sk, 1); A.update(0.05); G.game.frameN = (G.game.frameN | 0) + 9; held = false; A.update(0.02); tick(0.3); check(PR.faith() === 100, 'a pause between the press and its letting go: nothing cast');
+    held = true; A.key(sk, 1); A.update(0.05); held = false; A.update(0.02); check(PR.faith() === 75, 'a tap casts'); tick(0.3);
+    P.weapon.reloading = true; set(100, 'heal'); PR.perform(sk); check(!P.weapon.reloading, 'a rite puts down a reload'); tick(0.3); I.down = down0; G.ui.itemWheelClose = w0; G.ui.itemWheel = wo; G.ui.itemWheelMove = wm; }
+  { set(60, 'cheer'); CL.fresh(); check(PR.faith() === 100 && PR.cur().id === 'cheer', 'a restart: 信仰 full, the rite chosen stays');
+    PR.choose('heal'); mod({ x_baptism: 1 }); PR.perform(sk); tick(0.3); const im = P._immT > G.game.time; P._skm = null;
+    e.alive = true; e.pos.set(P.pos.x, P.pos.y, P.pos.z + 5); set(100, 'ban'); PR.perform(sk); tick(0.3); const bn = PR.banned(e); G.game.time = 0; P.resetRun(); P.st = { burn: 3 }; tick(0.05); check(im && bn && P.st.burn === 3 && !PR.banned(e) && PR.allyK() === 1, 'a new run, its clock begun again: no 洗礼 and no 破門 left of the last'); P.st = {}; }
+  {
+    P.cls = 'priest'; P.resetRun(); P.invulnT = 0; P.frzGrace = 0; P.dead = false; const El = G.Elem;
+    P.elFrozen = 2; P.frzT0 = 2; PR.land({ k: 'heal', p: P.pos.toArray(), r: 15, v: 0.1, t: 0, im: 1 }); check(!(P.elFrozen > 0), 'a heal thaws');
+    P.frzGrace = 0; check(!El.canFreeze(), 'no ice under 洗礼'); P._immT = 0; check(El.canFreeze(), 'and ice again without it');
+  }
   P.cls = 'soldier'; P._cs = null; check(!A.ready(sk), "nobody else's"); check(!G.SKILLS.filter((s) => !s.own).some((s) => s.id === 'sk_sacrament'), 'not on any stand');
   A.aim = aim0;
 } catch (e) { console.log('FAIL ' + e.stack); bad++; } finally { console.log(bad ? `${bad} failed` : 'all ok'); process.exit(bad ? 1 : 0); }

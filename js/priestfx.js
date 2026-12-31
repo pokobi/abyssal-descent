@@ -20,7 +20,7 @@
   const MIR_T = (PF.MIR_T = 0.32);
   const live = [];
   // (linear light: beeswax and old gold, a white breath of air, a dried-blood crimson)
-  const WARM = [1.0, 0.72, 0.38], GOLD = [1.0, 0.62, 0.2], AIR = [0.78, 0.9, 1.0], BANE = [0.36, 0.012, 0.05];
+  const WARM = [1.0, 0.72, 0.38], GOLD = [1.0, 0.62, 0.2], AIR = [0.78, 0.9, 1.0], BANE = [0.4, 0.014, 0.022];
   const me = () => G.player, seenFp = (w) => w === G.player && !(G.avatar && G.avatar.tpK > 0.5);
   // (what is asked of the shared kit is this screen's own: the other screens are told of the rite, not of each of its parts)
   const quiet = (fn) => (PF.quiet ? PF.quiet(fn) : fn()); // (js/coop/priestsync.js)
@@ -64,17 +64,17 @@
       } else if (k == 2) {
         float g = fbm(vP * 2.1 + uSeed * 7.0), e = vn(vP * 9.0 + uSeed * 3.0);
         float q = uR * 0.62, burn = smoothstep(uR, uR * 0.7, d + (g - 0.5) * 0.9);
-        mat = burn * (0.32 + 0.38 * g) * ins;
+        mat = burn * (0.46 + 0.42 * g) * ins;
         float lw = 0.035 + uR * 0.006, brk = smoothstep(0.34, 0.5, vn(n * 3.1 + uSeed * 11.0));
         float s = line(d - uR + 0.06, lw * 1.3) + line(d - q, lw) * brk + line(d - q + 0.2, lw * 0.6) * brk * 0.7;
         vec2 c = turn(vP, 0.12); float gap = smoothstep(0.1, 0.34, abs(c.x + c.y * 0.35 - 0.12));
         float bar = (1.0 - smoothstep(q * 0.07, q * 0.085, abs(c.x))) * step(abs(c.y + q * 0.02), q * 0.86) + (1.0 - smoothstep(q * 0.07, q * 0.085, abs(c.y + q * 0.28))) * step(abs(c.x), q * 0.5);
         float edge = smoothstep(q * 0.03, q * 0.075, abs(c.x)) * step(abs(c.y + q * 0.28), q * 0.085) + smoothstep(q * 0.03, q * 0.075, abs(c.y + q * 0.28)) * step(abs(c.x), q * 0.085);
         s += clamp(bar, 0.0, 1.0) * (0.55 + 0.25 * clamp(edge, 0.0, 1.0)) * gap;
-        float cr = pow(1.0 - abs(2.0 * vn(vec2(vP * 1.15) + g * 1.3 + uSeed * 5.0) - 1.0), 14.0) * burn;
-        light = (s * (0.45 + 0.75 * e) + cr * 0.55) * ins * smoothstep(uW - 0.25, uW, g + 0.35 * e);
+        float cr = pow(1.0 - abs(2.0 * vn(vec2(vP * 1.15) + g * 1.3 + uSeed * 5.0) - 1.0), 26.0) * burn;
+        light = (s * (0.45 + 0.75 * e) + cr * 0.4) * ins * smoothstep(uW - 0.25, uW, g + 0.35 * e);
         light += line(behind - 0.05, 0.16) * 1.2 * (1.0 - smoothstep(uR * 0.8, uR, uF));
-        col = mix(uC, vec3(0.75, 0.09, 0.11), pow(e, 3.0) * 0.5);
+        col = mix(uC, vec3(0.8, 0.16, 0.05), pow(e, 3.0) * 0.55);
       } else if (k == 3) {
         float f = fbm(vP * 1.7 + vec2(uT * 0.07, -uT * 0.05)), x = c01x(1.0 - d / uR);
         float ang = atan(vP.x, -vP.y) / 6.28318 + 0.5;
@@ -98,18 +98,19 @@
     varying vec3 vO; varying vec3 vN; varying vec3 vV; varying float vD;
     ${NOISE}
     void main() {
-      vec2 n = normalize(vO.xz); float h = clamp(vO.y + 0.5, 0.0, 1.0), a; int k = int(uK + 0.5); vec3 col = uC;
-      float face = min(1.0, abs(dot(normalize(vN), normalize(vV))));
-      if (k == 0) { float w = fbm(n * 6.0 + vec2(uSeed * 7.0, h * 1.2 - uT * 0.9)); a = pow(1.0 - h, 2.6) * (0.25 + 1.1 * w * w); }
-      else if (k == 1) { float s = vn(vec2(h * 11.0 + n.x * 1.5, 3.0) + turn(n, -uT * 3.0) * 2.2 + uSeed * 5.0); a = pow(1.0 - h, 1.6) * pow(s, 3.0) * 1.7; }
+      vec2 n = normalize(vO.xz); float h = clamp(vO.y + 0.5, 0.0, 1.0), up = max(1.0 - h, 0.0001), a; int k = int(uK + 0.5); vec3 col = uC;
+      float face = clamp(abs(dot(normalize(vN), normalize(vV))), 0.0001, 1.0);
+      if (k == 0) { float w = fbm(n * 6.0 + vec2(uSeed * 7.0, h * 1.2 - uT * 0.9)); a = pow(up, 2.6) * (0.25 + 1.1 * w * w); }
+      else if (k == 1) { float s = vn(vec2(h * 11.0 + n.x * 1.5, 3.0) + turn(n, -uT * 3.0) * 2.2 + uSeed * 5.0); a = pow(up, 1.6) * pow(max(s, 0.0001), 3.0) * 1.7; }
       else {
         float st = fbm(turn(n, uT * 0.05) * 4.2 + uSeed * 6.0), fine = vn(turn(n, -uT * 0.08) * 15.0 + uSeed);
         a = pow(face, 2.4) * (0.2 + 0.95 * st * st + 0.22 * fine) * smoothstep(1.0, 0.55, h) * smoothstep(1.0 - uDrop, 1.0 - uDrop + 0.12, h);
-        a += pow(face, 2.4) * exp(-pow((h - 1.0 + uDrop) * 14.0, 2.0)) * step(uDrop, 0.99) * 0.5;
+        a += pow(face, 2.4) * exp(-(h - 1.0 + uDrop) * (h - 1.0 + uDrop) * 196.0) * step(uDrop, 0.99) * 0.5;
         col = mix(uC, vec3(1.0, 0.95, 0.86), st * 0.6);
       }
-      a *= uA * smoothstep(0.15, 0.9, vD) * ${FOGF};
-      if (a < 0.006) discard;
+      // (nothing at the very rim, where the edge of a multisampled wall would sparkle)
+      a *= uA * smoothstep(0.15, 0.9, vD) * smoothstep(1.0, 0.96, h) * ${FOGF};
+      if (!(a > 0.006)) discard;
       gl_FragColor = vec4(col * a, 1.0);
     }`;
   const LIGHT = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, side: THREE.DoubleSide };
@@ -136,8 +137,18 @@
 
   // ================================================================ light drawn in to someone (祝福, 奇跡)
   // n threads of it set off round him, wind in and close on what he holds; all in one draw. The target is followed as he moves
-  let threadM = null;
-  const threadMat = () => threadM || (threadM = new THREE.MeshBasicMaterial({ map: G.Tex.spr.soft, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide }));
+  let threadM = null, threadT = null;
+  // (a thread of it: bright at the head, running out behind to a hair)
+  function threadTex() {
+    if (threadT) return threadT;
+    const W = 128, H = 32, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), I = g.createImageData(W, H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const u = (x + 0.5) / W, v = Math.abs((y + 0.5) / H * 2 - 1), hd = c01((1 - u) / 0.07), w = 0.1 + 0.55 * Math.pow(u, 1.6), a = Math.pow(u, 1.8) * Math.sqrt(hd) * (0.75 * Math.exp(-v * v / (w * w * 0.09)) + 0.32 * Math.exp(-v * v / (w * w * 0.7))) * (1 - v * v), i = (y * W + x) * 4;
+      I.data[i] = I.data[i + 1] = I.data[i + 2] = 255; I.data[i + 3] = Math.min(255, a * 255);
+    }
+    g.putImageData(I, 0, 0); return (threadT = new THREE.CanvasTexture(c));
+  }
+  const threadMat = () => threadM || (threadM = new THREE.MeshBasicMaterial({ map: threadTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide }));
   const _m = new THREE.Matrix4(), _x = V(), _y = V(), _z = V(), _a = V(), _b = V(), _p = V();
   const fwdOf = (w) => (w === G.player ? w.yaw : w.yaw || 0);
   function heldAt(w, o) {
@@ -158,9 +169,9 @@
       for (const q of S) {
         const u = (t - q.d) / q.T; if (u < 1) left = true; else if (!q.hit) { q.hit = true; mote(to.x + rnd(-0.05, 0.05), to.y + rnd(-0.05, 0.05), to.z + rnd(-0.05, 0.05), rnd(-0.3, 0.3), rnd(0.05, 0.5), rnd(-0.3, 0.3), rnd(0.2, 0.45), fp ? 0.018 : 0.035, c, 1.1, 0, 2); }
         if (u <= 0 || u >= 1) continue;
-        at(q, u, to, _a); at(q, Math.max(0, u - 0.09 - 0.05 * u), to, _b);
-        _x.subVectors(_a, _b); const L = Math.max(q.z, _x.length() * 1.5); _x.normalize(); _z.subVectors(cam, _a).normalize(); _y.crossVectors(_z, _x).normalize(); _z.crossVectors(_x, _y);
-        const w = q.z * Math.min(1, u / 0.2) * (1 - 0.45 * u) * (fp ? 0.36 : 0.8);
+        at(q, u, to, _a); at(q, Math.max(0, u - 0.16 - 0.12 * u), to, _b);
+        _x.subVectors(_a, _b); const L = Math.max(q.z, _x.length() * 1.15); _x.normalize(); _z.subVectors(cam, _a).normalize(); _y.crossVectors(_z, _x).normalize(); _z.crossVectors(_x, _y);
+        const w = q.z * Math.min(1, u / 0.2) * (1 - 0.45 * u) * (fp ? 0.75 : 1.7) * Math.min(1, 0.35 + 0.35 * _a.distanceTo(cam));
         _m.makeBasis(_x.multiplyScalar(L), _y.multiplyScalar(w), _z); _m.setPosition(_a.lerp(_b, 0.5)); M.setMatrixAt(j, _m);
         // (the colours go with the places: they are set by the order drawn, near enough alike)
         j++;
@@ -282,7 +293,7 @@
         for (let i = 0; i < 22; i++) { const a = rnd(0, 6.283), c = Math.cos(a), s = Math.sin(a), d = rnd(0.2, 0.95) * r; G.fx.norm.spawn(p.x + c * d, p.y + 0.1, p.z + s * d, c * 1.4, rnd(0.2, 1), s * 1.4, rnd(0.7, 1.3), 0.35, rnd(1.0, 1.7), 0.09, 0.045, 0.055, 0.3, -0.15, 2.2); }
       }
       const q = t - HT, u = out3(q / 0.2);
-      G0.uF.value = r * u; G0.uA.value = 1.05 * (1 - sm(1.2, D, t)); G0.uW.value = sm(0.7, D, t) * 0.95;
+      G0.uF.value = r * u; G0.uA.value = (0.72 + 0.4 * Math.exp(-q * 6)) * (1 - sm(1.2, D, t)); G0.uW.value = sm(0.7, D, t) * 0.95;
       setWall(w, p, r * u, 0.9, (1 - sm(0.12, 0.4, q)) * 0.9);
       if (t < 1.4 && Math.random() < dt * 40) { const a = rnd(0, 6.283), d = rnd(0.1, 1) * r; mote(p.x + Math.cos(a) * d, p.y + 0.05, p.z + Math.sin(a) * d, 0, rnd(0.4, 1.3), 0, rnd(0.4, 0.9), rnd(0.018, 0.035), BANE, 1.7, 0, 0.6); }
       return t < D;
@@ -430,11 +441,22 @@
   const FOLD = hf([0.86, 0.62, 0.3, 0.02], [0.9, 0.66, 0.32, 0], [0.94, 0.68, 0.33, -0.01], [0.98, 0.7, 0.34, -0.03], [0.34, 0.3, 0.3, 0.12]);
   // (a light in the hand: at the palm, or at the two fingers' tips)
   const glows = {};
+  // (the light in the hand: a small white heart, a glow that thins out to nothing, fine uneven rays in it)
+  let glowT = null;
+  function glowTex() {
+    if (glowT) return glowT;
+    const N = 128, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), I = g.createImageData(N, N);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const X = (x + 0.5) / N * 2 - 1, Y = (y + 0.5) / N * 2 - 1, d = Math.hypot(X, Y), a = Math.atan2(Y, X), ray = 0.5 + 0.28 * Math.sin(a * 7 + 1.3) + 0.22 * Math.sin(a * 12 + 0.4), out = Math.pow(c01(1 - d), 2), i = (y * N + x) * 4;
+      I.data[i] = I.data[i + 1] = I.data[i + 2] = 255; I.data[i + 3] = Math.min(255, 255 * out * (Math.exp(-d * d * 60) + 0.42 * Math.exp(-d * 5.5) + 0.34 * ray * Math.exp(-d * 3.2)));
+    }
+    g.putImageData(I, 0, 0); return (glowT = new THREE.CanvasTexture(c));
+  }
   function glow(name, c, at, s) {
     return () => {
       if (glows[name]) return glows[name];
-      const g = glows[name] = new THREE.Group(), m = (k, sc) => { const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.Tex.spr.soft, color: new THREE.Color(c[0] * k, c[1] * k, c[2] * k), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); q.scale.setScalar(sc); q.userData.s = sc; g.add(q); };
-      m(0.09, s * 2.6); m(0.7, s); for (const q of g.children) q.position.set(at[0], at[1], at[2]); g.visible = false; return g;
+      const g = glows[name] = new THREE.Group(), m = (k, sc) => { const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: new THREE.Color(c[0] * k, c[1] * k, c[2] * k), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); q.scale.setScalar(sc); q.userData.s = sc; g.add(q); };
+      m(0.2, s * 3); m(0.8, s * 1.3); for (const q of g.children) q.position.set(at[0], at[1], at[2]); g.visible = false; return g;
     };
   }
   const lit = (a, b) => (c, t) => { if (!c.prop) return; const k = sm(a - 0.07, a + 0.03, t) * (1 - sm(b - 0.15, b, t)); c.prop.visible = k > 0.01; for (const q of c.prop.children) q.scale.setScalar(q.userData.s * (0.35 + 0.65 * k) * k * (1 + 0.07 * Math.sin(t * 31))); };
@@ -525,7 +547,7 @@
   // (hung in the view's upright, whatever way the hand is turned: its own turn undone each frame, a slow swing left in it)
   function beads() {
     if (beadG) return beadG;
-    beadG = new THREE.Group(); const s = string([V(-0.032, 0.012, 0), V(0, 0.03, -0.008), V(0.032, 0.012, 0), V(0.024, -0.02, 0.016), V(0.01, -0.055, 0.024), V(0, -0.068, 0.026), V(-0.01, -0.055, 0.024), V(-0.024, -0.02, 0.016)], 0.0044, 5);
+    beadG = new THREE.Group(); const s = string([V(-0.032, 0.012, 0), V(0, 0.03, -0.008), V(0.032, 0.012, 0), V(0.024, -0.012, 0.016), V(0.01, -0.03, 0.024), V(0, -0.037, 0.026), V(-0.01, -0.03, 0.024), V(-0.024, -0.012, 0.016)], 0.0044, 5);
     beadG.add(s); beadG.visible = false; return beadG;
   }
   const _hq = new THREE.Quaternion(), _ww = V();
@@ -533,9 +555,12 @@
     // (the middle between the two hands' fingers, in the left hand's own space)
     L.hand.updateWorldMatrix(true, false); R.hand.updateWorldMatrix(true, false);
     _a.set(0, -0.012, -0.045).applyMatrix4(L.hand.matrixWorld); _b.set(0, -0.012, -0.045).applyMatrix4(R.hand.matrixWorld); _ww.copy(_a).lerp(_b, 0.5);
-    o.visible = _a.distanceTo(_b) < 0.17; L.hand.getWorldQuaternion(_hq).invert(); o.quaternion.copy(_hq).multiply(_q.setFromEuler(_e.set(0, me().yaw, 0))); _q.setFromEuler(_e.set(0.1 + 0.05 * Math.sin(t * 1.3), 0.04 * Math.sin(t * 0.9), 0.05 * Math.sin(t * 1.75 + 1))); o.quaternion.multiply(_q);
-    
-    _ww.x += Math.sin(me().yaw) * 0.03; _ww.z += Math.cos(me().yaw) * 0.03; o.position.copy(L.hand.worldToLocal(_ww)); };
+    o.visible = _a.distanceTo(_b) < 0.17; 
+    // (worked out as matrices: the left hand is a mirrored one, and a turn alone cannot be undone from it)
+    const pm = o.parent.matrixWorld, k = _x.setFromMatrixColumn(pm, 1).length() || 1, y = me().yaw;
+    _hq.setFromEuler(_e.set(0, y, 0)); _hq.multiply(_q.setFromEuler(_e.set(0.1 + 0.05 * Math.sin(t * 1.3), 0.04 * Math.sin(t * 0.9), 0.05 * Math.sin(t * 1.75 + 1))));
+    _ww.y += 0.028; _ww.x += Math.sin(y) * 0.03; _ww.z += Math.cos(y) * 0.03;
+    o.matrixAutoUpdate = false; o.matrix.copy(pm).invert().multiply(_m.compose(_ww, _hq, _s.setScalar(k * 0.7))); o.matrixWorldNeedsUpdate = true; };
   const PRQ = [0.62, 0, -1.57], DUR = 90;
   const held = (d) => { const o = []; for (let t = 1.2; t < DUR; t += 3.6) o.push({ t: t + d, p: [0.05, -0.134, -0.46], e: 's' }, { t: t + 1.8 + d, p: [0.05, -0.142, -0.457], e: 's' }); o.push({ t: DUR, p: [0.05, -0.137, -0.46], e: 's' }); return o; };
   const prayBody = (t0) => { const o = t0 ? [{ t: 0 }, { t: t0, d: 0.05, p: -0.05 }] : [{ t: 0, d: 0.05, p: -0.05 }]; for (let t = 1.2; t < DUR; t += 3.6) o.push({ t, d: 0.052, p: -0.052 }, { t: t + 1.8, d: 0.047, p: -0.048 }); return o; };

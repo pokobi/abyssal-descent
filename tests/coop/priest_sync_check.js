@@ -1,0 +1,30 @@
+'use strict';
+// js/coop/priestsync.js with no page: one page of a shared game, its messages caught and handed in by hand. 破門 names the foes it took and no
+// others; a rite heard from a team-mate heals here, not while in a bout, nor from one who stands elsewhere; 奇跡 asks for those down near it.
+//   node tests/coop/priest_sync_check.js
+const H = require('../headless/game.js'), G = H.G, P = H.P, V3 = H.THREE.Vector3;
+{ const Q = H.THREE.Quaternion.prototype; if (!Q.angleTo) Q.angleTo = function (q) { return 2 * Math.acos(Math.min(1, Math.abs(this.x * q.x + this.y * q.y + this.z * q.z + this.w * q.w))); };
+  if (!Q.rotateTowards) Q.rotateTowards = function (q, st) { const a = this.angleTo(q); return a ? this.slerp(q, Math.min(1, st / a)) : this; }; }
+let bad = 0; const check = (ok, t) => { console.log((ok ? 'ok   ' : 'FAIL ') + t); if (!ok) bad++; };
+try {
+  const K = G.Coop, PR = G.Priest;
+  P.cls = 'priest'; H.enter(H.area(2, 'combat', H.keys[0], 7)); G.game.state = 'playing'; P.resetRun(); PR.hud = () => {}; G.PriestFx = null;
+  const sent = []; K.send = (m) => { sent.push(m); }; K.relay = () => {}; K.feed = () => {}; K.msg = () => {};
+  try { K.installFx(); } catch (e) { console.log('FAIL installFx ' + e.stack.split('\n').slice(0, 3).join(' | ')); bad++; }
+  try { K.installTeam(); } catch (e) { console.log('FAIL installTeam ' + e.stack.split('\n').slice(0, 3).join(' | ')); bad++; }
+  K.live = true; K.role = 'host'; K.id = 0; let bout = false; K.boutOn = () => bout;
+  const at = (dx) => P.pos.clone().add(new V3(dx, 0, 0)), rp = { id: 1, name: 'B', cls: 'priest', pos: at(2), to: at(2), dead: false, first: 0, hp: 50, maxHp: 100 }; K.players.clear(); K.players.set(1, rp);
+  G.enemies.list.length = 0; G.enemies.inRadius = (p, r) => G.enemies.list.filter((e) => e.alive && e.pos.distanceTo(p) < r);
+  let nid = 10; const foe = (dx) => { const e = G.enemies.spawn(G.ENEMY_BY_ID.skeleton_normal, 1, at(dx), {}); e.pos.copy(at(dx)); e.centerRef = e.pos; e.radius = 0.5; e.shield = 20; e.alive = true; e._nid = nid++; return e; };
+  const a = foe(6), b = foe(14), tick = (s) => { for (let i = 0; i < s * 60; i++) { G.game.time += 1 / 60; PR.tick(1 / 60); } };
+  const rites = () => sent.filter((m) => m.t === 'prr'), full = () => { G.Classes.state().faith = 100; };
+  let aim = a; G.abilities.aim = () => ({ floorPt: aim.pos.clone() });
+  PR.choose('ban'); full(); PR.perform(P.skills[1]); tick(0.3); aim = b; full(); PR.perform(P.skills[1]); tick(0.3);
+  check(PR.banned(a) && PR.banned(b) && JSON.stringify(rites().map((m) => m.n)) === JSON.stringify([[a._nid], [b._nid]]), 'each 破門 names only the foes it took: ' + JSON.stringify(rites().map((m) => m.n)));
+  const hear = (d, area) => K.handlers.prr({ t: 'prr', i: 1, a: area === undefined ? G.game.area : area, d: Object.assign({ p: rp.pos.toArray(), r: 15, v: 0.1, t: 10 }, d) }, 1);
+  P.hp = 50; hear({ k: 'heal' }); check(Math.abs(P.hp - 60) < 0.01, "a team-mate's 治癒 heals here"); hear({ k: 'heal' }, 9); check(Math.abs(P.hp - 60) < 0.01, 'not from another area');
+  rp.inHall = true; hear({ k: 'heal' }); check(Math.abs(P.hp - 60) < 0.01, 'nor from one in the hall'); rp.inHall = false; bout = true; hear({ k: 'heal' }); sent.length = 0; PR.choose('heal'); full(); PR.perform(P.skills[1]); tick(0.3); check(Math.abs(P.hp - 70) < 0.01 && !rites().length, 'in a bout: your own alone, and nobody is told'); bout = false;
+  const c = foe(3); K.handlers.prr({ t: 'prr', i: 1, a: G.game.area, n: [c._nid], d: { k: 'ban', p: c.pos.toArray(), r: 6, v: 0.2, t: 8 } }, 1); check(PR.banned(c) && c.shield === 0 && Math.abs(PR.banK(c) - 1.2) < 1e-6, "a team-mate's 破門 marks the foe here, its shield gone");
+  rp.dead = true; sent.length = 0; PR.miracle(P.skills[0], G.abilities.scaleP(P.skills[0]), 1); check(sent.some((m) => m.t === 'rv' && m.to === 1 && m.f === 0.5), '奇跡 gets the one down beside it up');
+  P.dead = true; P.hp = 0; rp.dead = false; let rose = 0; K.rise = (p, hp) => { rose = hp; P.dead = false; }; K.handlers.rv({ t: 'rv', to: 0, n: 'B', i: 1, f: 0.5 }, 1); check(rose === P.stats.maxHp * 0.5, "and a team-mate's gets you up at half");
+} catch (e) { console.log('FAIL ' + e.stack); bad++; } finally { console.log(bad ? `${bad} failed` : 'all ok'); process.exit(bad ? 1 : 0); }

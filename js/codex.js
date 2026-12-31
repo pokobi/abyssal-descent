@@ -340,8 +340,8 @@
       html += `<div style="margin-top:8px"><span class="tag">💰 売値 ${U.fmt(o.value)}🪙</span><span class="tag">📐 大きさ ${o.size[0]}×${o.size[1]}</span><span class="tag">⚖️ 売却専用</span></div>`;
     } else if (tab === 'item' && o.kind === 'flask') {
       html += `<div><span class="tag">🔑 ${G.K('flask')} で飲む</span><span class="tag">🎒 インベントリの枠を使わない</span></div>`;
-      // (the draughts: the same at every difficulty and for everyone, js/flask.js F.BASE)
-      { const F = G.Flask; if (F) html += `<div style="margin-top:6px;font-size:12px;color:var(--dim)">回数　<b style="color:var(--text)">${F.BASE}</b></div>`; }
+      // (the draughts: the same at every difficulty, one for the priest, js/flask.js F.max)
+      { const F = G.Flask; if (F) html += `<div style="margin-top:6px;font-size:12px;color:var(--dim)">回数　<b style="color:var(--text)">${F.BASE}（神官は1）</b></div>`; }
     } else if (tab === 'item' && o.kind === 'kit') {
       html += `<div><span class="tag">🔑 ${G.K('flask')} 長押しで薬瓶と持ち替え</span><span class="tag">🎒 インベントリの枠を使わない</span></div>`;
       html += '<div style="margin-top:6px;font-size:12px;color:var(--dim)">功績の台の「救急キット」でラン開始時に1〜3個所持。守護者を倒しても補充されない。</div>';
@@ -353,8 +353,8 @@
       html += `<div><span class="tag">🔑 ${G.input.skillKey(0)}</span>${way(o.id)}${(() => { const c = G.Classes && G.Classes.LIST.find((x) => x.ult === o.id); return c ? `<span class="tag">🎁 ${c.icon}${c.name}の初期装備</span><span class="tag">🪙 ${U.fmt(o.price)}</span>` : `<span class="tag">🪙 ${U.fmt(o.price)}</span>`; })()}</div>`;
     } else if (tab === 'skill') {
       html += skBars(sp, false);
-      { const cd = sp ? sp.cd : o.cd; html += bar('⏳', 'クールタイム', cd, 35, +cd.toFixed(1) + '秒'); }
-      html += `<div><span class="tag">🔑 ${G.input.skillKeys().join(' / ')}</span>${way(o.id)}${o.p.charges && !sp ? `<span class="tag">🔋 チャージ ${o.p.charges}</span>` : ''}<span class="tag">🪙 ${U.fmt(o.price)}</span></div>`;
+      if (o.own) html += `<div style="margin-top:6px;font-size:12px;color:var(--dim)">消費　<b style="color:var(--text)">${G.Priest.COST}</b></div>`; else { const cd = sp ? sp.cd : o.cd; html += bar('⏳', 'クールタイム', cd, 35, +cd.toFixed(1) + '秒'); }
+      html += `<div><span class="tag">🔑 ${G.input.skillKeys().join(' / ')}</span>${way(o.id)}${o.p.charges && !sp ? `<span class="tag">🔋 チャージ ${o.p.charges}</span>` : ''}${o.own ? `<span class="tag">${G.Classes.of(o.own).name}専用</span>` : `<span class="tag">🪙 ${U.fmt(o.price)}</span>`}</div>`;
     } else if (tab === 'buff') {
       html += `<div><span class="tag">${G.ui.catLabel(o.cat)}</span><span class="tag">${o.max > 1 ? '📚 最大' + o.max + '重ね' : '✨ 固有'}</span></div>`;
     }

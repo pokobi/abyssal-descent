@@ -120,6 +120,11 @@
     if (P.bladesT > 0) return [P.bladesUlt ? 'ult_bladestorm' : 'blades', { t: P.bladesT }];
     return [null, null];
   }
+  // (the light a buff gives off, as one number: a team-mate's on the others' screens, coop/body.js. 0: none)
+  PS.glowHex = function (P) {
+    for (const id in PS.LOOKS) if (P.temps.has(id)) { const c = PS.LOOKS[id].rgb; return Math.round(c[0] * 255) << 16 | Math.round(c[1] * 255) << 8 | Math.round(c[2] * 255); }
+    return 0;
+  };
   // ultimate-only particles around the body / weapon hand
   function ultFx(look, P, dt, t) {
     const AV = G.avatar, tp = AV && AV.tpK > 0.4;

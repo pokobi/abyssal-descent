@@ -219,7 +219,7 @@
   function* carve(cls) {
     if (HEADS[cls]) return HEADS[cls];
     const M = G.avatar.Men, P = manOf(cls), S = G.GFX && G.GFX.S; if (!S || !S.meshG) return (HEADS[cls] = { none: true });
-    const geos = yield* M.carve(cls, [P.long ? [[-0.064, -0.082, 0.034], [0.064, 0.16, 0.14], 0.0016] : [[-0.066, 0.02, 0.045], [0.066, 0.16, 0.136], 0.0013], [[-0.105, -0.15, -0.125], [0.105, 0.25, 0.114], 0.0034]], shade);
+    const geos = yield* M.carve(cls, [P.long ? [[-0.064, -0.082, 0.034], [0.064, 0.16, 0.14], 0.0016] : [[-0.066, 0.02, 0.045], [0.066, 0.16, 0.136], 0.0013], [[-0.105, -0.15, -0.125], [0.105, 0.25, 0.114], P.sty ? 0.0024 : 0.0034]], shade);
     return (HEADS[cls] = { geos, eyes: M.eyesGeo(P, 34, 40, [[0.6, 0.8], [0.16, 0.5], [0.36, 0.75]]) });
   }
 
@@ -240,7 +240,7 @@
     const M = G.avatar.Men, P = manOf(cls), g = new THREE.Group(); g.scale.set(P.gs[0] / M.HEAD[0], P.gs[1] / M.HEAD[1], P.gs[2] / M.HEAD[2]);
     if (!SKIN) { SKIN = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.8, envMapIntensity: 0.7 }); BALL = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.22, envMapIntensity: 0.5 }); }
     // (deep in a hood, where no lamp comes, the skin takes more of the light all round)
-    const deep = helm || cls === 'mage', dk = deep ? 1 : /soldier|grenadier|sniper/.test(cls) ? 2 : 0; for (const q of [...H.geos, H.eyes]) q.setAttribute('color', q.userData.sh[dk]); SKIN.envMapIntensity = !deep ? 0.6 : helm ? 0.8 : 2.2; if (deep) SKIN.color.setRGB(1.12, 0.95, 0.82); else SKIN.color.setRGB(1, 1, 1); BALL.envMapIntensity = !deep ? 0.5 : helm ? 0.8 : 1.6; SKIN.roughness = P.gloss;
+    const deep = helm || cls === 'mage', dk = deep ? 1 : /soldier|grenadier|sniper/.test(cls) ? 2 : 0; for (const q of [...H.geos, H.eyes]) q.setAttribute('color', q.userData.sh[dk]); SKIN.envMapIntensity = !deep ? 0.6 : helm ? 0.8 : 2.2; if (deep) SKIN.color.setRGB(1.12, 0.95, 0.82); else SKIN.color.setRGB(1, 1, 1); BALL.envMapIntensity = !deep ? 0.5 : helm ? 0.8 : 1.6; SKIN.roughness = P.gloss; { const map = P.sty ? M.hairMap() : null; if (SKIN.map !== map) { SKIN.map = map; SKIN.needsUpdate = true; } }
     for (const q of H.geos) g.add(new THREE.Mesh(q, SKIN)); g.add(new THREE.Mesh(H.eyes, BALL));
     seen(g); J.head.add(g); F.face = g;
   }

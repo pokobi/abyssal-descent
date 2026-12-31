@@ -284,6 +284,7 @@
     c.vertexShader = '#include <common>\n#include <skinning_pars_vertex>\n' + m.vertexShader.replace(/void\s+main\s*\(\s*\)\s*\{/, 'void main() { vec3 transformed = position; vec3 objectNormal = normal;\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <skinning_vertex>\n').replace(/normalize\(mat3\(modelMatrix\) \* normal\)/g, 'normalize(mat3(modelMatrix) * objectNormal)').replace(/vec4\(position, 1\.0\)/g, 'vec4(transformed, 1.0)');
     boned.set(m, c); return c;
   };
+  if (G.vfx) G.vfx.onBones = onBones;   // (a long skirt's rime: avatar.js Cloth)
   class Hide extends THREE.SkinnedMesh {
     constructor(g, m, rig, ball) {
       super(g, m); this.bindMode = 'detached'; if (!rig) return;

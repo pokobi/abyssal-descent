@@ -44,14 +44,17 @@
     const badge = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(bc), transparent: true, depthTest: false }));
     badge.scale.set(1.6, 0.3, 1); badge.position.y = 2.38; badge.renderOrder = 6; badge.visible = false; root.add(badge);
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.Tex.spr.soft, color: 0xffd27a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
-    glow.scale.set(2.2, 2.8, 1); glow.position.y = 1.0; root.add(glow);
+    glow.scale.set(1.35, 1.95, 1); glow.position.y = 1.08; root.add(glow);
+    // (and the light of it on the ground about the feet: the glow itself ends above the ground, which would cut it in a line)
+    const pool = new THREE.Mesh(G.Props.PG.plane, new THREE.MeshBasicMaterial({ map: G.Tex.spr.soft, color: 0xffd27a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }));
+    pool.rotation.x = -Math.PI / 2; pool.position.y = 0.04; pool.scale.set(1.7, 1.7, 1); pool.visible = false; pool.userData.pool = true; root.add(pool);
     // a small health bar under the name
     const mk = (c, o) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ color: c, transparent: true, opacity: o, depthTest: false })); s.position.y = 1.93; s.renderOrder = 7; root.add(s); return s; };
     const hpBg = mk(0x000000, 0.65), hpFg = mk(0x6fd06f, 1); hpBg.scale.set(0.84, 0.075, 1); hpFg.scale.set(0.8, 0.045, 1);
     if (cls && G.avatar.dress) G.avatar.dress(J, cls);
     if (cls && G.Warm && G.Warm.later) G.Warm.later.want('face ' + cls); // (its face under a helm: ready by the next area)
     root.traverse((o) => { o.frustumCulled = false; });
-    return { root, J, cls, ph: 0, sw: 0, swT: 9, holdKey: '', holdFit: '', hold: null, tag, badge, bc, glow, tbKey: null, hpFg, hpBg };
+    return { root, J, cls, ph: 0, sw: 0, swT: 9, holdKey: '', holdFit: '', hold: null, tag, badge, bc, glow, pool, tbKey: null, hpFg, hpBg };
   };
 
   // a body taken away for good: what was made for it alone - its name's and its badge's canvases and its five sprites' materials - let
@@ -61,7 +64,8 @@
     if (!B || B.freed) return;
     B.freed = true; edgeOff(B); K.shadesOff(B);
     for (const s of [B.tag, B.badge]) if (s && s.material.map) s.material.map.dispose();
-    for (const s of [B.tag, B.badge, B.glow, B.hpBg, B.hpFg]) if (s) s.material.dispose();
+    for (const s of [B.tag, B.badge, B.glow, B.pool, B.hpBg, B.hpFg]) if (s) s.material.dispose();
+    if (B.J.drape) B.J.drape.sk.dispose(); // (its skirt's bones: a picture of its own)
   };
 
   // (the parts of the gun in a hand, by what holdModel hangs there: not on the group itself, which 影分身 copies)
@@ -149,11 +153,12 @@
       B.badge.material.map.needsUpdate = true; B.badge.visible = !!key;
     }
     let col = 0, k = 0;
-    for (const [bit, c] of PSC) if (rp.ps & bit) { col = c; k = 0.4; }
-    if (rp.tb) { col = col || 0xffd27a; k = Math.max(k, 0.35); }
-    if (rp.sf) { col = col || 0xff7a50; k = Math.max(k, 0.25); } // 全力疾走 full (突撃兵): a faint red-orange glow, and on the move a wisp at the heels (below)
-    B.glow.material.opacity += ((rp.dead ? 0 : k) - B.glow.material.opacity) * Math.min(1, dt * 6);
-    if (col) B.glow.material.color.setHex(col);
+    for (const [bit, c] of PSC) if (rp.ps & bit) { col = c; k = 0.1; }
+    if (rp.tb) { col = col || rp.gl || 0xffd27a; k = Math.max(k, 0.1); }
+    if (rp.sf) { col = col || 0xff7a50; k = Math.max(k, 0.08); } // 全力疾走 full (突撃兵): a faint red-orange glow, and on the move a wisp at the heels (below)
+    B.gk = (B.gk || 0) + ((rp.dead ? 0 : k) - (B.gk || 0)) * Math.min(1, dt * 6);
+    B.glow.material.opacity = B.gk * (0.88 + 0.12 * Math.sin(G.game.time * 3)); B.pool.material.opacity = B.gk * 0.9; B.glow.visible = B.pool.visible = B.gk > 0.004;
+    if (col) { B.glow.material.color.setHex(col); B.pool.material.color.setHex(col); }
     const p = rp.pos, R = Math.random;
     if ((rp.ps & 1) && R() < dt * 14) G.fx.flameLick(p.x + U.rand(-0.3, 0.3), p.y + U.rand(0.2, 1.6), p.z + U.rand(-0.3, 0.3), 0.8);
     if ((rp.ps & 2) && R() < dt * 6) G.fx.norm.spawn(p.x, p.y + 1.2, p.z, U.rand(-0.3, 0.3), -0.5, U.rand(-0.3, 0.3), 0.8, 0.12, 0.3, 0.4, 0.8, 0.1, 0.7, 0, 0);

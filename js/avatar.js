@@ -156,8 +156,8 @@
   AV.shadeOf = function (rt, Jr, mat) {
     const of = new Map();
     const cp = (o) => {
-      if (o.isSprite || o.isPoints || o.isLight || o.isLine || (o.material && o.material.isShaderMaterial)) return null;
-      const c = o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh ? new THREE.Mesh(o.geometry, mat) : new THREE.Group();
+      if (o.isSprite || o.isPoints || o.isLight || o.isLine || o.userData.pool || (o.material && o.material.isShaderMaterial)) return null;
+      const c = o.isMesh && !o.isInstancedMesh && (!o.isSkinnedMesh || o.userData.cloth) ? new THREE.Mesh(o.geometry, mat) : new THREE.Group();
       c.position.copy(o.position); c.quaternion.copy(o.quaternion); c.scale.copy(o.scale); c.visible = o.visible; of.set(o, c);
       for (const k of o.children) { const q = cp(k); if (q) c.add(q); }
       return c;
@@ -642,6 +642,139 @@
     if (!skin.vertexColors) { skin.vertexColors = true; skin.needsUpdate = true; }
     KC.undo(J, () => { for (const [o, g0] of undo) if (o.geometry !== g0) { o.geometry.dispose(); o.geometry = g0; } if (skin.vertexColors) { skin.vertexColors = false; skin.needsUpdate = true; } });
   };
+  // ---- a long skirt as cloth (KC.cloth) ----
+  // Twelve falls of cloth round the waist, each a chain of two lengths - waist to knee, knee to hem - that hangs from the belt, trails
+  // behind a run, swings on past a stop or a turn, and is pushed out by the legs under it: thighs, shins and feet are a few balls each,
+  // the same ones the figure's pose puts them at. The skirt's shape is drawn once and shared; its points follow the falls nearest to
+  // them on the graphics card, as skin follows bones, so a figure costs a few sums on 24 points. A figure that is not drawn costs none.
+  const CN = 12, CSUB = [[0, 0.55], [0, 1], [1, 0.4], [1, 0.75], [1, 1]], clothGeo = new WeakMap(), ID4 = new THREE.Matrix4();
+  // (the points of a shape given to the falls: D the skirt's measures, { top, hip, mid, hem: heights, rx, rz: its half-width and depth })
+  function clothSkin(g, D) {
+    let o = clothGeo.get(g); if (o) return o;
+    o = g.clone(); const P = g.attributes.position, n = P.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = ((Math.atan2(x / D.rx, z / D.rz) / (Math.PI * 2)) % 1 + 1) % 1 * CN, k = Math.floor(a) % CN, f = a - Math.floor(a), k2 = (k + 1) % CN;
+      const up = ksm(D.top, D.hip - 0.09, y), lo = ksm(D.mid + 0.13, D.mid - 0.13, y), j = i * 4;
+      const W = up < 1 ? [[0, 1 - up], [1 + k, up * (1 - f)], [1 + k2, up * f]] : [[1 + k, (1 - lo) * (1 - f)], [1 + k2, (1 - lo) * f], [1 + CN + k, lo * (1 - f)], [1 + CN + k2, lo * f]];
+      W.forEach(([b, w], q) => { si[j + q] = b; sw[j + q] = w; });
+    }
+    o.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); o.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+    clothGeo.set(g, o); return o;
+  }
+  class Cloth extends THREE.SkinnedMesh {
+    constructor(g, m, sk) { super(g, m); this.bindMode = 'detached'; this.bind(sk, ID4); this.boundingSphere = g.boundingSphere; this.boundingBox = g.boundingBox; this.raycast = () => {}; this.userData.cloth = true; }
+    computeBoundingSphere() { if (!this.boundingSphere) this.boundingSphere = this.geometry.boundingSphere; }
+    computeBoundingBox() { if (!this.boundingBox) { this.geometry.computeBoundingBox(); this.boundingBox = this.geometry.boundingBox; } }
+    // (shut in ice, AV.ice: the rime takes the shape the cloth has, and the cloth is held in it until the rime is gone)
+    add(o) {
+      if (o && o.userData.rime && G.vfx && G.vfx.onBones) { const c = new Cloth(o.geometry, G.vfx.onBones(o.material), this.skeleton); c.userData.rime = true; c.scale.copy(o.scale); c.frustumCulled = false; o.visible = false; o.userData.on = c; super.add(c); if (this.skeleton.cloth) this.skeleton.cloth.hold = true; }
+      return super.add(o);
+    }
+    remove(o) { if (o && o.userData.on) { super.remove(o.userData.on); o.userData.on = null; if (this.skeleton.cloth) this.skeleton.cloth.hold = false; } return super.remove(o); }
+  }
+  const _q0 = new THREE.Quaternion(), _q1 = new THREE.Quaternion(), _p0 = new THREE.Vector3(), _p1 = new THREE.Vector3(), _m0 = new THREE.Matrix4(), _m1 = new THREE.Matrix4(), _down = new THREE.Vector3(0, -1, 0);
+  const BALL = new Float32Array(26 * 4);
+  // J.drape: { sk, D, u0, W (each fall's top, middle, foot at rest and the way out from the body), X (the 24 points), V (their speeds), t, p0, yaw }
+  KC.cloth = (J, gs, D) => {
+    const bones = Array.from({ length: 1 + CN * 2 }, () => new THREE.Bone()), sk = new THREE.Skeleton(bones), C = { sk, D, F: [], X: new Float32Array(CN * 6), V: new Float32Array(CN * 6), t: 0, p0: null, yaw: 0, hold: false };
+    for (let i = 0; i < CN; i++) {
+      const u = 0.5 - i / CN, at = (y) => { let lo = 0, hi = 1; for (let k = 0; k < 22; k++) { const m = (lo + hi) / 2; if (D.f(u, m)[1] > y) lo = m; else hi = m; } return D.f(u, lo); };
+      const w = at(D.hip), m = at(D.mid), h = D.f(u, 1), l = Math.hypot(m[0] / D.rx, m[2] / D.rz) || 1, nx = m[0] / D.rx / l, nz1 = m[2] / D.rz / l, r = Math.hypot(nx, nz1);
+      C.F.push({ w, m, h, dx: nx / r, dz: nz1 / r, l1: Math.hypot(m[0] - w[0], m[1] - w[1], m[2] - w[2]), l2: Math.hypot(h[0] - m[0], h[1] - m[1], h[2] - m[2]) });
+    }
+    sk.update = function () { try { clothStep(J, C); } catch (e) { /* the skirt as it hung */ } clothBones(C, this.boneMatrices); if (this.boneTexture) this.boneTexture.needsUpdate = true; };
+    sk.cloth = C; clothRest(C);
+    for (const g of gs) for (const o of g.children.slice()) {
+      if (!o.isMesh) continue;
+      // (a surface of its own for each: one kept for both kinds of shape would be set up anew at every turn from one to the other)
+      const mc = J.mc || (J.mc = {}), key = 'cloth:' + o.material.uuid, m = mc[key] || (mc[key] = o.material.clone());
+      const c = new Cloth(clothSkin(o.geometry, D), m, sk); c.castShadow = true; c.frustumCulled = false; g.remove(o); g.add(c);
+    }
+    J.drape = C;
+    KC.undo(J, () => { if (J.drape === C) J.drape = null; sk.dispose(); });
+  };
+  function clothRest(C) { for (let i = 0; i < CN; i++) { const F = C.F[i]; for (let k = 0; k < 3; k++) { C.X[i * 6 + k] = F.m[k]; C.X[i * 6 + 3 + k] = F.h[k]; } } C.V.fill(0); }
+  function clothStep(J, C) {
+    const now = performance.now() / 1000, first = !C.p0; if (C.hold && !first) return;
+    let dt = Math.min(0.05, now - C.t); if (!first && dt < 0.002) return; C.t = now;
+    const B = J.body, F = C.F, X = C.X, V = C.V, D = C.D, S = B.parent; if (!S) return;
+    // the way down, the way it moves and turns, all in the body's own frame
+    B.matrixWorld.decompose(_p1, _q0, _p0); const turned = _p0.x < 0 ? -1 : 1, size = Math.abs(_p0.x) || 1; _q1.copy(_q0).invert();   // (turned: its x the other way round, AV.buildFigure)
+    S.getWorldPosition(_p1);
+    const e = S.matrixWorld.elements, yaw = Math.atan2(e[8], e[10]);
+    if (first) { C.p0 = _p1.clone(); C.v = new THREE.Vector3(); C.yaw = yaw; }
+    _p0.subVectors(_p1, C.p0).divideScalar(size); C.p0.copy(_p1);
+    let dy = yaw - C.yaw; C.yaw = yaw; dy = turned * Math.atan2(Math.sin(dy), Math.cos(dy));
+    const jump = _p0.length() > 1.5; if (jump) { _p0.set(0, 0, 0); dy = 0; }
+    const gx0 = _p0.applyQuaternion(_q1); gx0.x *= turned; const vx = C.v.x, vy = C.v.y, vz = C.v.z, ka = first ? 1 : 1 - Math.exp(-dt * 14);
+    C.v.x += (gx0.x / Math.max(dt, 0.004) - vx) * ka; C.v.y += (gx0.y / Math.max(dt, 0.004) - vy) * ka; C.v.z += (gx0.z / Math.max(dt, 0.004) - vz) * ka;
+    const v = C.v, ax = v.x - vx, az = v.z - vz, sp = Math.hypot(v.x, v.z);
+    const g = _down.set(0, -1, 0).applyQuaternion(_q1); g.x *= turned; const up = -g.y;   // (up: 1 standing, 0 lying down - lying it keeps the shape it has on him)
+    const kg = ksm(0.35, 0.75, up), dr = 0.024 * kg * Math.min(1, 7 / (sp + 1e-3)), hx = kg * g.x - v.x * dr, hz = kg * g.z - v.z * dr, hy = v.y < 0 ? Math.min(0.45, -v.y * 0.05) * kg : 0;
+    // the legs: balls along each thigh and shin and at each foot
+    let nb = 0; const ball = (x, y, z, r) => { const j = nb++ * 4; BALL[j] = x; BALL[j + 1] = y; BALL[j + 2] = z; BALL[j + 3] = r; };
+    for (const l of J.legs) {
+      const H = l.hip.matrix; _m0.multiplyMatrices(H, l.kn.matrix);
+      for (let i = 1; i <= 4; i++) { _p1.set(0, l.kn.position.y * i / 4, i === 4 ? 0.012 : 0).applyMatrix4(H); ball(_p1.x, _p1.y, _p1.z, D.r + (i === 4 ? 0.006 : 0)); }
+      for (let i = 1; i <= 4; i++) { _p1.set(0, -0.1 * i, 0).applyMatrix4(_m0); ball(_p1.x, _p1.y, _p1.z, D.r); }
+      for (let i = 0; i < 3; i++) { _p1.set(0, -0.415, 0.02 + 0.07 * i).applyMatrix4(_m0); ball(_p1.x, _p1.y, _p1.z, D.r + 0.004); }
+    }
+    const steps = first || jump ? 14 : dt > 0.024 ? 2 : 1, h = first || jump ? 0.03 : dt / steps, w1 = 15, w2 = 10.5, dp1 = Math.exp(-h * 9), dp2 = Math.exp(-h * 5), t = now * 7;
+    // (a stop, a start, a turn: the cloth goes on as it went)
+    const cs = Math.cos(-dy * 0.6), sn = Math.sin(-dy * 0.6);
+    if (!first && !jump) for (let i = 0; i < CN * 2; i++) { const j = i * 3, k = i & 1 ? 0.6 : 0.35; V[j] -= ax * k; V[j + 2] -= az * k; if (dy && kg > 0) { const x = X[j], z = X[j + 2]; X[j] = x * cs + z * sn; X[j + 2] = z * cs - x * sn; } }
+    const lift = B.position.y;   // (the floor: the figure's own feet)
+    for (let q = 0; q < steps; q++) {
+      for (let i = 0; i < CN; i++) {
+        const f = F[i], a = i * 6, b = a + 3, w = f.w, fl = Math.min(1, sp / 6) * 0.03 * Math.sin(t + i * 2.4);
+        // where each would hang by itself
+        const out = 1 + 0.25 * hy; let x = (f.m[0] - w[0]) * out + hx * f.l1, y = f.m[1] - w[1], z = (f.m[2] - w[2]) * out + hz * f.l1;
+        for (let k = 0; k < 3; k++) { const T = w[k] + (k === 0 ? x : k === 1 ? y : z); V[a + k] = (V[a + k] + (T - X[a + k]) * w1 * w1 * h) * dp1; X[a + k] += V[a + k] * h; }
+        x = (f.h[0] - f.m[0]) * (1 + hy) + (hx * 1.35 + f.dx * fl) * f.l2; y = (f.h[1] - f.m[1]) * (1 - 0.4 * hy); z = (f.h[2] - f.m[2]) * (1 + hy) + (hz * 1.35 + f.dz * fl) * f.l2;
+        for (let k = 0; k < 3; k++) { const T = X[a + k] + (k === 0 ? x : k === 1 ? y : z); V[b + k] = (V[b + k] + (T - X[b + k]) * w2 * w2 * h) * dp2; X[b + k] += V[b + k] * h; }
+      }
+      // neighbours draw one another along
+      for (let i = 0; i < CN; i++) {
+        const l = (i + CN - 1) % CN, r = (i + 1) % CN;
+        for (let k = 0; k < 2; k++) { const j = i * 6 + k * 3, jl = l * 6 + k * 3, jr = r * 6 + k * 3, R = k ? 'h' : 'm';
+          for (let c = 0; c < 3; c++) X[j + c] += 0.16 * ((X[jl + c] - F[l][R][c] + X[jr + c] - F[r][R][c]) / 2 - (X[j + c] - F[i][R][c])); }
+      }
+      for (let it = 0; it < 3; it++) for (let i = 0; i < CN; i++) {
+        const f = F[i], a = i * 6, b = a + 3, w = f.w;
+        for (const [seg, s] of CSUB) {
+          const o0 = seg ? X[a] : w[0], o1 = seg ? X[a + 1] : w[1], o2 = seg ? X[a + 2] : w[2], e0 = seg ? X[b] : X[a], e1 = seg ? X[b + 1] : X[a + 1], e2 = seg ? X[b + 2] : X[a + 2];
+          const x = o0 + (e0 - o0) * s, y = o1 + (e1 - o1) * s, z = o2 + (e2 - o2) * s; let push = 0;
+          for (let n = 0; n < nb; n++) {
+            const j = n * 4, rx = BALL[j] - x, ry = BALL[j + 1] - y, rz = BALL[j + 2] - z, r = BALL[j + 3], al = rx * f.dx + rz * f.dz, pp = rx * rx + ry * ry + rz * rz - al * al;
+            if (pp < r * r) { const need = al + Math.sqrt(r * r - pp); if (need > push) push = need; }
+          }
+          if (push > 0) {
+            push = Math.min(push, 0.5);
+            if (seg) { const d = (1 - s) * (1 - s) + s * s, p = push * (1 - s) / d, q2 = push * s / d; X[a] += f.dx * p; X[a + 2] += f.dz * p; X[b] += f.dx * q2; X[b + 2] += f.dz * q2; } else { X[a] += f.dx * push / s; X[a + 2] += f.dz * push / s; }
+          }
+        }
+        // each length kept; nothing under the ground he stands on
+        let x = X[a] - w[0], y = X[a + 1] - w[1], z = X[a + 2] - w[2], k = f.l1 / (Math.hypot(x, y, z) || 1); X[a] = w[0] + x * k; X[a + 1] = w[1] + y * k; X[a + 2] = w[2] + z * k;
+        x = X[b] - X[a]; y = X[b + 1] - X[a + 1]; z = X[b + 2] - X[a + 2]; k = f.l2 / (Math.hypot(x, y, z) || 1); X[b] = X[a] + x * k; X[b + 1] = X[a + 1] + y * k; X[b + 2] = X[a + 2] + z * k;
+        // (what would go into the ground gathers on it, a little out from him: the length is shown drawn in, clothBones)
+        if (kg > 0) { const u = (g.x * X[b] + g.y * X[b + 1] + g.z * X[b + 2]) - lift + 0.012; if (u > 0) { X[b] += (f.dx * u * 0.22 - g.x * u) * kg; X[b + 1] -= g.y * u * kg; X[b + 2] += (f.dz * u * 0.22 - g.z * u) * kg; } }
+      }
+    }
+    for (let i = 0; i < V.length; i++) V[i] = V[i] > 6 ? 6 : V[i] < -6 ? -6 : V[i] === V[i] ? V[i] : 0;
+    if (!(X[0] === X[0])) clothRest(C);
+  }
+  // each length's turn from how it hangs at rest, about its upper end
+  function clothBones(C, M) {
+    const X = C.X; ID4.toArray(M, 0);
+    for (let i = 0; i < CN; i++) {
+      const f = C.F[i], a = i * 6;
+      _p0.set(f.m[0] - f.w[0], f.m[1] - f.w[1], f.m[2] - f.w[2]).normalize(); _p1.set(X[a] - f.w[0], X[a + 1] - f.w[1], X[a + 2] - f.w[2]).normalize();
+      _m0.makeRotationFromQuaternion(_q0.setFromUnitVectors(_p0, _p1)); _p0.set(f.w[0], f.w[1], f.w[2]).applyMatrix4(_m0); _m0.setPosition(f.w[0] - _p0.x, f.w[1] - _p0.y, f.w[2] - _p0.z); _m0.toArray(M, (1 + i) * 16);
+      _p0.set(f.h[0] - f.m[0], f.h[1] - f.m[1], f.h[2] - f.m[2]).normalize(); _p1.set(X[a + 3] - X[a], X[a + 4] - X[a + 1], X[a + 5] - X[a + 2]); const s = U.clamp(_p1.length() / f.l2, 0.3, 1); _p1.normalize();
+      _m0.makeRotationFromQuaternion(_q0.setFromUnitVectors(_p0, _p1));
+      if (s < 0.999) { _m1.identity(); const E = _m1.elements, d = [_p0.x, _p0.y, _p0.z]; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) E[c * 4 + r] += (s - 1) * d[r] * d[c]; _m0.multiply(_m1); } _p0.set(f.m[0], f.m[1], f.m[2]).applyMatrix4(_m0); _m0.setPosition(X[a] - _p0.x, X[a + 1] - _p0.y, X[a + 2] - _p0.z); _m0.toArray(M, (1 + CN + i) * 16);
+    }
+  }
   const KCOL = (h) => new THREE.Color(h);
   const karr = (c, k) => [c.r * (k === undefined ? 1 : k), c.g * (k === undefined ? 1 : k), c.b * (k === undefined ? 1 : k)];
 
@@ -1039,6 +1172,7 @@
       return [k, k * 0.96, k * 0.93];
     });
     KC.merge(J, [gHd], 'km:H'); KC.merge(J, [gC], 'km:C'); KC.merge(J, [gB], 'km:B');
+    KC.cloth(J, [gB], { f: skirtF, top: 0.07, hip: 0, mid: -0.42, rx: 0.26, rz: 0.22, r: 0.1 });
     for (const g2 of gS) KC.merge(J, [g2], 'km:S');
     for (const g2 of gE) KC.merge(J, [g2], 'km:E');
   }
@@ -1062,6 +1196,8 @@
   function dressPriest(J, K) {
     const { mat } = K, H = J.head, Ch = J.chest, B = J.body, A = J.arms, M = J.M;
     J.hood.visible = false;
+    // (a man's own breadth of shoulder, a little lower than the plate-wearers')
+    A.forEach((a, i) => a.sh.position.set(i ? 0.182 : -0.182, 0.462, 0));
     const wool = KC.grain(mat('kc_pr_wool', 0xffffff, { roughness: 1 }), 'weave', 0.9), gold = KC.grain(mat('kc_pr_gold', 0xfffffe, { roughness: 0.72, metalness: 0.35 }), 'weave', 0.8, true), hide = KC.grain(mat('kc_pr_hide', 0xfffffc, { roughness: 0.8 }), 'leather', 0.9);
     gold.map = braidTex();
     const linen = KC.grain(mat('kc_pr_linen', 0xfffffd, { roughness: 1 }), 'weave', 0.6);
@@ -1099,7 +1235,7 @@
     const face = (g, geo, m, p, n, sx, sy, sz, roll) => { const Z = n.clone().normalize(), X = KV3().crossVectors(UPY, Z).normalize(), Y = KV3().crossVectors(Z, X), o = mk(g, geo, m); o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z)); if (roll) o.rotateZ(roll); o.position.copy(p); o.scale.set(sx, sy, sz); return o; };
 
     // ======== the vestment over the chest
-    const MW = [[-0.04, 0.192], [0.1, 0.186], [0.22, 0.206], [0.34, 0.22], [0.47, 0.23]], MF = [[-0.04, 0.142], [0.1, 0.14], [0.22, 0.152], [0.32, 0.157], [0.47, 0.13]], MB = [[-0.04, 0.138], [0.15, 0.135], [0.3, 0.147], [0.47, 0.14]];
+    const MW = [[-0.04, 0.162], [0.1, 0.153], [0.22, 0.166], [0.34, 0.176], [0.47, 0.168]], MF = [[-0.04, 0.132], [0.1, 0.129], [0.22, 0.142], [0.32, 0.146], [0.47, 0.115]], MB = [[-0.04, 0.128], [0.15, 0.124], [0.3, 0.138], [0.47, 0.125]];
     const hull = KC.hull(MW, MF, MB, 0.9), aOf = KC.aOf(MW, 0.9);
     const tOff = (a, y) => { const x = ktab(MW, y) * Math.sin(a), f = Math.cos(a) > 0.3 ? 0.0028 * Math.exp(-Math.pow(x / 0.017, 6)) : 0;
       return 0.004 + 0.012 * ksm(0.012, 0.055, y) * ksm(0.18, 0.06, y) + (0.0045 * Math.sin(a * 10 + 2 * Math.sin(y * 7)) + 0.0022 * Math.sin(a * 17 + y * 9)) * ksm(0.24, 0.03, y) * (1 - 0.7 * ksm(0.8, 0.97, Math.cos(a))) + f; };
@@ -1113,29 +1249,29 @@
     // the side seams
     for (const s of [-1, 1]) mk(gC, KC.memo('kp:seam' + s, () => KC.band((t) => { const q = KC.at(surfT, s * 1.62, 0.36 - t * 0.33); return { p: q.p, n: q.n }; }, 0.003, 0.001, 60, { lift: 0.0003, us: [0, 1], col: stitch(30) })), matte);
     // ---- the mantle: over the shoulders from the neck to the top of the arm
-    const CYs = [[0, 0.56], [0.12, 0.567], [0.25, 0.555], [0.42, 0.519], [0.62, 0.464], [0.8, 0.408], [1, 0.358]], CYf = [[0, 0.555], [0.15, 0.535], [0.4, 0.472], [1, 0.326]];
-    const CW = [[0, 0.1], [0.12, 0.165], [0.25, 0.232], [0.42, 0.288], [0.62, 0.32], [0.8, 0.329], [1, 0.331]], CF = [[0, 0.095], [0.15, 0.13], [0.4, 0.165], [1, 0.184]], CB = [[0, 0.1], [0.15, 0.138], [0.4, 0.166], [1, 0.182]];
+    const CYs = [[0, 0.578], [0.12, 0.562], [0.25, 0.541], [0.42, 0.509], [0.62, 0.455], [0.8, 0.396], [1, 0.335]], CYf = [[0, 0.572], [0.15, 0.54], [0.4, 0.468], [1, 0.316]];
+    const CW = [[0, 0.066], [0.12, 0.102], [0.25, 0.145], [0.42, 0.195], [0.62, 0.232], [0.8, 0.246], [1, 0.252]], CF = [[0, 0.063], [0.15, 0.104], [0.4, 0.147], [1, 0.17]], CB = [[0, 0.082], [0.15, 0.12], [0.4, 0.15], [1, 0.166]];
     const mantF = (u, v) => { const a = -(u - 0.5) * TAU, s = Math.sin(a), c = Math.cos(a), q = s * s, y = ktab(CYf, v) * (1 - q) + ktab(CYs, v) * q - 0.003 * (0.5 + 0.5 * nz(a * 4, 1, 1)) * ksm(0.85, 1, v);
       const fold = 0.0105 * Math.pow(v, 1.6) * (0.6 * Math.sin(a * 7 + 1.7) + 0.4 * Math.sin(a * 12 + 0.4)) * (1 - 0.6 * ksm(0.75, 0.97, c)), W = ktab(CW, v) + fold, D = (c >= 0 ? ktab(CF, v) : ktab(CB, v)) + fold;
       return [W * Math.sign(s) * Math.pow(Math.abs(s), 0.9), y, D * Math.sign(c) * Math.pow(Math.abs(c), 0.9)]; };
     mk(gC, KC.memo('kp:mant', () => KC.sheet(mantF, { nu: 60, vs: KC.ends(15, 0.5, 'hi'), closedU: true, th: 0.005, inner: 'full', inCol: 0.42, tile: T6, col: (u, v, p, n) => clc(p, n, MANT, 0.08 * ksm(0.8, 1, v), 1) })), wool);
     bind(gC, mantF, 0.92, 0.021, 160, 'kp:mring', 0.085);
     // ---- the hood lying back on the shoulders: a thick roll round the neck, open at the throat, its bag hanging behind
-    const HR = [[0, 0.079], [0.14, 0.083], [0.28, 0.098], [0.42, 0.122], [0.58, 0.14], [0.75, 0.15], [1, 0.146]], HRb = [[0, 0.084], [0.14, 0.09], [0.28, 0.112], [0.42, 0.146], [0.58, 0.178], [0.75, 0.196], [1, 0.186]];
+    const HR = [[0, 0.068], [0.14, 0.071], [0.28, 0.083], [0.42, 0.102], [0.58, 0.117], [0.75, 0.125], [1, 0.122]], HRb = [[0, 0.073], [0.14, 0.08], [0.28, 0.1], [0.42, 0.13], [0.58, 0.158], [0.75, 0.174], [1, 0.166]];
     const HYf = [[0, 0.52], [0.14, 0.556], [0.28, 0.578], [0.42, 0.576], [0.58, 0.55], [0.75, 0.52], [1, 0.488]], HYb = [[0, 0.52], [0.14, 0.578], [0.28, 0.61], [0.42, 0.608], [0.58, 0.565], [0.75, 0.49], [1, 0.405]];
     const hoodF = (u, v) => {
       const g0 = 0.42 + 0.3 * v, a = -(g0 + u * (TAU - 2 * g0)), c = Math.cos(a), bk = Math.pow(ksm(0.35, -1, c), 1.2), e = Math.min(u, 1 - u), pinch = 1 - 0.4 * Math.exp(-e / 0.035) * ksm(0.15, 0.5, v);
       const crease = -0.011 * bk * Math.exp(-Math.pow((v - 0.5) / 0.055, 2)), fold = (0.0045 * Math.sin(a * 6 + v * 4 + 0.6) + 0.003 * Math.sin(a * 11 - v * 7)) * ksm(0.1, 0.5, v);
-      const r0 = ktab(HR, v) * (1 - bk) + ktab(HRb, v) * bk, r = 0.079 + (r0 - 0.079) * pinch + crease + fold, y = ktab(HYf, v) * (1 - bk) + ktab(HYb, v) * bk - 0.045 * Math.pow(bk, 6) * ksm(0.6, 1, v) - (1 - bk) * 0.035 * Math.exp(-e / 0.09);
+      const r0 = ktab(HR, v) * (1 - bk) + ktab(HRb, v) * bk, r = 0.068 + (r0 - 0.068) * pinch + crease + fold, y = ktab(HYf, v) * (1 - bk) + ktab(HYb, v) * bk - 0.045 * Math.pow(bk, 6) * ksm(0.6, 1, v) - (1 - bk) * 0.035 * Math.exp(-e / 0.09);
       return [r * 1.1 * Math.sin(a), y + 0.4 * fold, -0.012 + r * 0.98 * c]; };
     mk(gC, KC.memo('kp:hood', () => KC.sheet(hoodF, { nu: 64, nv: 26, th: 0.005, rim: 0.012, tile: T6, col: (u, v, p, n) => clc(p, n, MANT, 0, (1 - 0.45 * ksm(0.16, 0, v)) * (1 - 0.4 * Math.exp(-Math.pow((v - 0.5) / 0.05, 2)) * ksm(-0.02, -0.12, p.z))) })), wool);
     mk(gC, KC.memo('kp:hedge', () => KC.band(ringAt(hoodF, 0.33), 0.014, 0.0015, 150, { lift: 0.0008, us: US, col: braid, tile: [0.014, 0.024] })), gold);
     // ---- the collar: white linen, standing close about the neck
-    const colF = (u, v) => { const a = (u - 0.5) * TAU, s = Math.sin(a), c = Math.cos(a), r = 0.068 - 0.007 * v + 0.0012 * Math.sin(a * 3 + 1) + hemR((1 - v) * 0.05, 0.0014, 0.004); return [r * 1.03 * s, 0.53 + 0.066 * v - 0.012 * c * v + 0.0012 * Math.sin(a * 5), -0.006 + r * c]; };
+    const colF = (u, v) => { const a = (u - 0.5) * TAU, s = Math.sin(a), c = Math.cos(a), r = 0.0595 - 0.004 * v + 0.0012 * Math.sin(a * 3 + 1) + hemR((1 - v) * 0.05, 0.0014, 0.004); return [r * 1.03 * s, 0.53 + 0.074 * v - 0.014 * c * v + 0.0012 * Math.sin(a * 5), 0.001 + r * c]; };
     mk(gC, KC.memo('kp:collar', () => KC.sheet(colF, { nu: 40, nv: 8, closedU: true, th: 0.0035, rim: 0.012, tile: [0.05, 0.05], col: (u, v, p) => { _c.copy(WHT).multiplyScalar(0.95 + 0.08 * nz(p.x * 30, p.y * 30, p.z * 30)).lerp(GRM, 0.35 * ksm(0.85, 1, v) + 0.12); return karr(_c); } })), linen);
 
     // ======== the skirt: to the ankles, its folds deepening to a worn hem
-    const SW = [[0, 0.202], [0.12, 0.21], [0.3, 0.222], [0.6, 0.25], [1, 0.288]], SF = [[0, 0.155], [0.15, 0.169], [0.4, 0.194], [1, 0.24]], SB = [[0, 0.15], [0.15, 0.164], [0.4, 0.19], [1, 0.255]];
+    const SW = [[0, 0.17], [0.12, 0.179], [0.3, 0.198], [0.6, 0.236], [1, 0.282]], SF = [[0, 0.143], [0.15, 0.158], [0.4, 0.194], [1, 0.24]], SB = [[0, 0.139], [0.15, 0.154], [0.4, 0.184], [1, 0.252]];
     const skirtF = (u, v) => {
       const a = -(u - 0.5) * TAU, s = Math.sin(a), c = Math.cos(a), yh = -0.872 + 0.02 * Math.pow(Math.max(0, c), 2) + 0.006 * nz(a * 5, 1.1, 2.3) + 0.005 * ksm(0.2, 0.9, nz(a * 31, 2.1, 0.7)), y = 0.135 + (yh - 0.135) * v;
       const calm = 1 - 0.72 * ksm(0.72, 0.95, c) * ksm(1, 0.5, v), fold = (0.003 + 0.0235 * Math.pow(v, 1.15)) * calm * (0.55 * Math.sin(8 * a + 1.6 + 0.8 * Math.sin(v * 2.1)) + 0.3 * Math.sin(13 * a + 0.4 - v * 1.5) + 0.15 * Math.sin(21 * a + 2.1));
@@ -1177,7 +1313,7 @@
 
     // ======== the silver cross on the breast and its chain
     { const zc = mantF(0.5, 1)[2] + 0.009, link = tinted('kp:link', () => new THREE.TorusGeometry(1, 0.3, 4, 8), SLV), cg = tinted('kp:crs', () => crossGeo().clone(), SLV), top = KV3(0, 0.345, zc);
-      const ch = []; for (let i = 0; i <= 10; i++) { const t = i / 10, x = 0.074 * (1 - t) + 0.004 * t, y = 0.55 + (0.357 - 0.55) * Math.pow(t, 0.85); let v = 0, b = 9; for (let k = 0; k <= 40; k++) { const d = Math.abs(mantF(0.5, k / 40)[1] - y); if (d < b) { b = d; v = k / 40; } } const p = mantF(0.5, v); ch.push(KV3(x, y, p[2] - x * x * 2.4 + 0.004 + 0.004 * t)); }
+      const ch = []; for (let i = 0; i <= 10; i++) { const t = i / 10, x = 0.074 * (1 - t) + 0.004 * t, y = 0.55 + (0.357 - 0.55) * Math.pow(t, 0.85); let a = 0, p = null; for (let q = 0; q < 10; q++) { let v = 0, b = 9; for (let k = 0; k <= 80; k++) { const d = Math.abs(mantF(0.5 - a / TAU, k / 80)[1] - y); if (d < b) { b = d; v = k / 80; } } p = mantF(0.5 - a / TAU, v); a = Math.max(0, Math.min(1.4, a + (x - Math.abs(p[0])) * 5)); } ch.push(KV3(x, y, p[2] + 0.0045 + 0.004 * t)); }
       const cv = new THREE.CatmullRomCurve3(ch), N = 26;
       for (const s of [-1, 1]) for (let i = 0; i < N; i++) { const p = cv.getPoint((i + 0.5) / N), d = cv.getTangent((i + 0.5) / N); p.x *= s; d.x *= s; const o = mk(gC, link, metal); o.position.copy(p); o.quaternion.setFromUnitVectors(KV3(0, 1, 0), d); o.rotateY(i % 2 ? Math.PI / 2 : 0); o.scale.set(0.0024, 0.0045, 0.0032); }
       const rg = mk(gC, link, metal); rg.position.copy(top); rg.scale.set(0.006, 0.006, 0.006);
@@ -1212,23 +1348,23 @@
       face(gC, tinted('kp:crs', () => crossGeo().clone(), SLV), metal, mid.clone().add(KV3(0, -0.076, 0)).addScaledVector(N, -0.002), N, 0.05, 0.056, 0.06, 0.06); }
 
     // ======== the sleeves: full, to the wrist, turned back in a braided cuff over white linen
-    const upF = (u, v) => { const a = (u - 0.5) * TAU, r = (0.08 - 0.0175 * v - 0.007 * ksm(0.5, 0.15, v) + 0.0045 * (1 - ksm(0.6, 0.95, v)) * Math.sin(a * 5 + v * 3 + 1.4)) * Math.sqrt(1 - Math.pow(1 - Math.min(1, v / 0.2 + 0.02), 2)); return [0.004 + r * Math.cos(a), 0.045 - 0.355 * v, r * Math.sin(a)]; };
+    const upF = (u, v) => { const a = (u - 0.5) * TAU, r = (0.061 - 0.007 * v - 0.004 * ksm(0.5, 0.15, v) + 0.0035 * (1 - ksm(0.6, 0.95, v)) * Math.sin(a * 5 + v * 3 + 1.4)) * Math.sqrt(1 - Math.pow(1 - Math.min(1, v / 0.2 + 0.02), 2)); return [0.002 + r * Math.cos(a), 0.034 - 0.344 * v, r * Math.sin(a)]; };
     const beF = (u, v) => { const a = (u - 0.5) * TAU, yh = -0.262 - 0.035 * (0.5 - 0.5 * Math.sin(a)), y = 0.035 + (yh - 0.035) * v, d = (1 - v) * 0.3;
-      const r = 0.066 - 0.006 * Math.sin(Math.PI * v) + 0.022 * Math.pow(v, 1.8) + ksm(0, 0.25, v) * ((0.003 + 0.005 * v) * (1 - 0.7 * ksm(0.75, 0.9, v)) * Math.sin(a * 6 + 1.5 + v * 5) + 0.0022 * Math.sin(a * 11 + v * 9)) + hemR(d, 0.003, 0.006) + 0.0035 * ksm(0.775, 0.79, v); return [r * Math.cos(a), y, r * 0.95 * Math.sin(a)]; };
+      const r = 0.053 - 0.003 * Math.sin(Math.PI * v) + 0.017 * Math.pow(v, 1.8) + ksm(0, 0.25, v) * ((0.003 + 0.005 * v) * (1 - 0.7 * ksm(0.75, 0.9, v)) * Math.sin(a * 6 + 1.5 + v * 5) + 0.0022 * Math.sin(a * 11 + v * 9)) + hemR(d, 0.003, 0.006) + 0.0035 * ksm(0.775, 0.79, v); return [r * Math.cos(a), y, r * 0.95 * Math.sin(a)]; };
     const liF = (u, v) => { const a = (u - 0.5) * TAU, r = 0.046 - 0.008 * v + 0.0022 * Math.sin(v * 38 + 1.2 * Math.sin(a * 2)) + 0.001 * Math.sin(a * 7); return [r * 0.92 * Math.cos(a), -0.15 - 0.135 * v, r * Math.sin(a)]; };
     const gS = A.map((a, i) => grp(a.sh, i === 0)), gE = A.map((a, i) => grp(a.el, i === 0));
     for (let i = 0; i < 2; i++) {
       mk(gS[i], KC.memo('kp:up', () => KC.sheet(upF, { nu: 26, vs: KC.ends(14, 0.6, 'lo'), closedU: true, tile: T6, col: (u, v, p, n) => clc(p, n, ROBE, 0, 1) })), wool);
       mk(gE[i], KC.memo('kp:be', () => KC.sheet(beF, { nu: 36, vs: KC.ends(16, 0.4, 'hi'), closedU: true, th: 0.004, inner: 'full', inCol: 0.35, edges: { v0: false }, tile: T6, col: (u, v, p, n) => clc(p, n, ROBE, 0.16 * ksm(0.75, 1, v), 1 - 0.3 * Math.exp(-Math.pow((v - 0.775) / 0.012, 2))) })), wool);
-      mk(gE[i], KC.memo('kp:elb', () => KC.sheet((u, v) => { const a = (u - 0.5) * TAU, b = v * Math.PI, r = 0.0605 * Math.sin(b); return [r * Math.cos(a), 0.06 * Math.cos(b), r * Math.sin(a)]; }, { nu: 22, nv: 12, closedU: true, tile: T6, col: (u, v, p, n) => clc(p, n, ROBE, 0, 1) })), wool);
+      mk(gE[i], KC.memo('kp:elb', () => KC.sheet((u, v) => { const a = (u - 0.5) * TAU, b = v * Math.PI, r = 0.0515 * Math.sin(b); return [r * Math.cos(a), 0.054 * Math.cos(b), r * Math.sin(a)]; }, { nu: 22, nv: 12, closedU: true, tile: T6, col: (u, v, p, n) => clc(p, n, ROBE, 0, 1) })), wool);
       bind(gE[i], beF, 0.9, 0.024, 90, 'kp:bring', 0.09);
       mk(gE[i], KC.memo('kp:li', () => KC.sheet(liF, { nu: 24, nv: 18, closedU: true, th: 0.0025, rim: 0.01, edges: { v0: false }, tile: [0.05, 0.05], col: (u, v, p) => { _c.copy(WHT).multiplyScalar(0.9 + 0.1 * nz(p.x * 30, p.y * 40, p.z * 30)).lerp(GRM, 0.15 + 0.3 * ksm(0.9, 1, v)); return karr(_c); } })), linen);
     }
     // ======== the robe over each leg: a fall of the same cloth on the thigh and from the knee, inside the skirt while he stands or walks,
     // so that a knee that comes up through the front of it (crouched, knelt) is a knee under a robe
-    const thF = (u, v) => { const a = (u - 0.5) * TAU, r = 0.09 + 0.014 * ksm(0, 0.6, v) + (0.0012 + 0.003 * v) * (Math.sin(a * 5 + 2.2 * v + 0.7) + 0.6 * Math.sin(a * 9 - v * 3)); return [r * Math.cos(a), 0.01 - 0.45 * v, r * 1.02 * Math.sin(a)]; };
+    const thF = (u, v) => { const a = (u - 0.5) * TAU, r = 0.086 + 0.006 * ksm(0, 0.6, v) + (0.001 + 0.002 * v) * (Math.sin(a * 5 + 2.2 * v + 0.7) + 0.6 * Math.sin(a * 9 - v * 3)); return [r * Math.cos(a), 0.01 - 0.45 * v, r * 1.02 * Math.sin(a)]; };
     const knF = (u, v) => { const a = (u - 0.5) * TAU, s = Math.sin(a), w = ksm(0.16, 0.3, v), t = Math.max(0, (v - 0.22) / 0.78), dome = v < 0.22 ? Math.sin(v / 0.22 * Math.PI / 2) : 1;
-      const r = (0.106 + 0.03 * Math.pow(t, 1.2)) * dome + w * (0.002 + 0.0095 * t) * (0.6 * Math.sin(a * 6 + 1.1 + t * 1.4) + 0.4 * Math.sin(a * 11 + 0.3)), y = v < 0.22 ? 0.104 * Math.cos(v / 0.22 * Math.PI / 2) : -0.375 * t - 0.006 * t * Math.sin(a * 3 + 0.8); return [r * Math.cos(a), y, r * s]; };
+      const r = (0.094 + 0.004 * Math.pow(t, 1.2)) * dome + w * (0.002 + 0.004 * t) * (0.6 * Math.sin(a * 6 + 1.1 + t * 1.4) + 0.4 * Math.sin(a * 11 + 0.3)), y = v < 0.22 ? 0.104 * Math.cos(v / 0.22 * Math.PI / 2) : -0.375 * t - 0.006 * t * Math.sin(a * 3 + 0.8); return [r * Math.cos(a), y, r * s]; };
     const gT = J.legs.map((l, i) => grp(l.hip, i === 0)), gK = J.legs.map((l, i) => grp(l.kn, i === 0));
     for (let i = 0; i < 2; i++) {
       mk(gT[i], KC.memo('kp:th', () => KC.sheet(thF, { nu: 28, nv: 14, closedU: true, tile: T6, col: (u, v, p, n) => clc(p, n, ROBE, 0.12 * v, 1) })), wool);
@@ -1237,6 +1373,7 @@
     // the suit under the robe is not drawn
     KC.hide(J, [[Ch, M.suit], [B, M.suit], [A[0].sh, M.suit], [A[1].sh, M.suit], [A[0].el, M.suit], [A[1].el, M.suit]].concat(J.legs.flatMap((l) => [[l.hip, M.suit], [l.kn, M.suit]])));
     KC.merge(J, [gC], 'kp:C'); KC.merge(J, [gB], 'kp:B');
+    KC.cloth(J, [gB], { f: skirtF, top: 0.07, hip: 0, mid: -0.42, rx: 0.25, rz: 0.21, r: 0.108 });
     for (const g of gS) KC.merge(J, [g], 'kp:S');
     for (const g of gE) KC.merge(J, [g], 'kp:E');
     for (const g of gT) KC.merge(J, [g], 'kp:T');
@@ -1305,9 +1442,9 @@
       jt: 0.059, jw: 0.0475, jy: 0.037, jr: 0.0122, cy: 0, cz: 0, cw: 1, cr: 1, cleft: 0, dbl: 0, sag: 0, nr: 0.049, es: 1, fold: 1, mar: 0, fwr: 0, crow: 0,
       // his colours: red how much blood shows, frk freckles, age spots, ring dark round the eyes, tan where the sun falls, lip and lk its colour and how much
       skin: 0xb08a74, red: 1, frk: 0, age: 0, ring: 1, tan: 0, lip: 0x8a4a44, lk: 0.3, iris: 0x4a5a4a, white: 0xc4bbae, hair: 0x2c2018, gloss: 0.8, lit: 1,
-      // his hair: line its height on the forehead, rec how far it has gone back at the temples, hv how thick it stands; the brows: bth thick, bar arched,
+      // his hair: line its height on the forehead, rec how far it has gone back at the temples, hv how thick it stands, sty combed back (1); the brows: bth thick, bar arched,
       // bgp from the middle, bln long, btl falling, bk dark; the beard: mo ch ja how dense on the lip, the chin, the jaw, ml cl jl how thick there, bc its colour
-      line: 0.196, rec: 0, hv: 0.0012, bth: 1, bar: 1, bgp: 0.0095, bln: 0.0425, btl: 0, bk: 0.92, bv: 0.0008, mo: 0.4, ch: 0.45, ja: 0.4, ml: 0, cl: 0, jl: 0, bc: null, mus: 0, long: 0, soot: 0, scar: [] };
+      line: 0.196, rec: 0, hv: 0.0012, sty: 0, bth: 1, bar: 1, bgp: 0.0095, bln: 0.0425, btl: 0, bk: 0.92, bv: 0.0008, mo: 0.4, ch: 0.45, ja: 0.4, ml: 0, cl: 0, jl: 0, bc: null, mus: 0, long: 0, soot: 0, scar: [] };
     const WHO = {
       // from the east of Europe, twenty-six: a square jaw, a cleft chin, a nose broken once, thin lips, freckles, ginger
       soldier: { gs: [1.005, 0.975, 1], sw: 0.077, fw: 0.064, br: 1.3, bz: 0.0025, by: -0.002, ex: 0.0312, ez: -0.0015, op: 0.62, ol: 0.72, tilt: -0.03, ckx: 0.0465, cky: 0.096, ckr: 1.02, fl: 1, hol: 0.5, lw: 1.03,
@@ -1337,10 +1474,11 @@
       grenadier: { gs: [1.02, 0.99, 1.015], sw: 0.0775, br: 1.1, ex: 0.032, ez: -0.001, op: 0.74, ol: 0.92, hd: 0.3, bag: 1, ckx: 0.0465, ckr: 1.02, fl: 1.2, hol: 0.2, lw: 1.07,
         nl: 0.004, nb: 0.002, hump: 0.0022, nd: 0.002, nw: 1.12, nt: 1.18, ww: 1.16, wh: 1.12, mw: 1.03, lu: 1.05, ll: 1.15, jw: 0.052, jy: 0.034, jr: 0.0142, cw: 1.12, cr: 1.06, dbl: 0.5, sag: 0.3, nr: 0.055, fold: 1.5, fwr: 0.5,
         skin: 0x865c3e, red: 0.4, ring: 1.6, lip: 0x7e4a42, lk: 0.4, iris: 0x22140c, hair: 0x14100d, lit: 1.12, bth: 1.3, bar: 0.8, bgp: 0.007, bk: 0.95, mo: 0.7, ch: 0.6, ja: 0.55, jl: 0.0004, mus: 1, soot: 1, scar: [[0.05, 0.092, 0.07, 0.07, 0.004]] },
-      // from the highlands of the Andes, thirty-four: a broad calm face, high cheekbones, a straight strong nose, clean-shaven, black hair cut short
-      priest: { gs: [0.985, 1.005, 1], sw: 0.0768, fw: 0.062, fs: 0.06, br: 0.95, by: 0.001, ex: 0.0322, ez: 0.0005, op: 0.62, ol: 0.72, tilt: 0.03, epi: 0.25, hd: 0.2, ckx: 0.048, cky: 0.0985, ckr: 1.06, fl: 1.02, hol: 0.5, lw: 0.99,
-        nl: 0.003, nb: 0.0012, hump: 0.0016, nd: 0.001, nw: 1.04, nt: 1.05, ww: 1.1, mw: 1.02, lu: 0.95, ll: 1.08, crn: 0.0007, jw: 0.0495, jy: 0.0345, jr: 0.0125, cw: 1.08, nr: 0.0495, fold: 0.75, crow: 0.3,
-        skin: 0xa87856, red: 0.7, ring: 0.6, lip: 0x8e5448, lk: 0.34, iris: 0x2c1a10, hair: 0x15110e, lit: 1, line: 0.192, rec: 0.003, hv: 0.0024, gloss: 0.8, bth: 1.05, bar: 0.75, bgp: 0.0105, bk: 0.92, mo: 0.22, ch: 0.22, ja: 0.12 },
+      // from the Alps, thirty-two: a long clean-cut face, deep-set grey-blue eyes under straight brows, a straight narrow nose, a firm jaw a
+      // day unshaven, dark gold hair kept short at the sides and combed back off the forehead
+      priest: { gs: [1, 1.05, 1.045], sw: 0.0758, fw: 0.0608, fz: 0.0008, fs: 0.08, br: 1.15, bz: 0.0044, by: -0.0036, ex: 0.0312, ez: -0.0018, op: 0.72, ol: 0.74, tilt: 0.03, hd: 0.2, ckx: 0.047, cky: 0.0995, ckr: 1, fl: 0.78, hol: 1.3, lw: 0.88,
+        ny: 0.001, nl: 0.0016, nb: 0.0028, hump: 0.0006, nw: 0.88, nt: 0.88, ww: 0.86, wh: 0.9, my: 0.003, mw: 1.1, lu: 0.38, ll: 0.56, lz: -0.0024, crn: 0.0003, jt: 0.0555, jw: 0.042, jy: 0.0372, jr: 0.0102, cy: 0.0058, cz: 0.003, cw: 0.98, cr: 0.92, cleft: 0.3, nr: 0.0432, es: 0.95, fold: 0.6, crow: 0.25,
+        skin: 0xa97f69, red: 1.15, frk: 0.22, ring: 0.25, lip: 0x8a5f50, lk: 0.85, iris: 0x56707c, white: 0xbcb4a8, hair: 0x7c5c34, lit: 1, line: 0.189, rec: 0.005, hv: 0.0066, sty: 1, gloss: 0.78, bth: 1.08, bar: 0.5, bgp: 0.0098, bk: 0.98, bc: 0x4c3624, mo: 0.86, ch: 0.9, ja: 0.8 },
     };
     const MAN = {}, of = (cls) => MAN[cls] || (MAN[cls] = { ...BASE, ...(WHO[cls] || WHO.soldier) });
     // the heights of the lids' edges k metres out from the middle of an eye (+ toward the ear)
@@ -1351,7 +1489,7 @@
     // where the hair grows: out = [the scalp, the beard, the brows, the lips' red]
     const ease = (P) => {
       const kN = 0.053 / (0.053 - P.ny), CY = P.cy;
-      return (ax, y, z, out) => {
+      return (ax, y, z, out, x) => {
         const front = ksm(0.02, 0.05, z), xm = ax / P.mw, ym = y - P.my - P.crn * (xm / 0.023) * (xm / 0.023);
         const lt = Math.sqrt(Math.max(0, 1 - (xm / 0.0222) ** 2)), tl = 0.0076 * (0.35 + 0.65 * P.lu), bl = 0.0108 * (0.35 + 0.65 * P.ll);
         const lip = lt > 0 && y < 0.075 ? ksm(0.0008, -0.0008, ym - 0.0542 - tl * lt * (1 - 0.22 * G2(xm / 0.004))) * ksm(-0.001, 0.001, ym - 0.0545 + bl * lt) * ksm(0.075, 0.083, z) : 0;
@@ -1362,17 +1500,23 @@
           const wm = ksm(0.047, 0.054, ym) * ksm(0.042, 0.029, ax + rg) * ksm(0.07, 0.08, z), wc = (1 - wm) * ksm(0.033, 0.018, ax + rg + (P.jl ? 0 : 0.4 * Math.max(0, 0.036 - y))) * ksm(0.035, 0.05, z), soft = 1 - (P.long ? 0 : 0.55) * G2(hyp((ax - 0.03) / 0.008, (ym - 0.05) / 0.009));
           out[4] = wm * P.ml + wc * P.cl * (1 - (P.long ? 0.3 : 0.7) * ksm(0.041, 0.046, ym)) + (1 - wm - wc) * P.jl; be *= wm * P.mo + (wc * P.ch * (1 - (P.long ? 0 : 0.6) * ksm(0.04, 0.046, ym) * ksm(0.004, 0.01, ax)) + (1 - wm - wc) * P.ja) * soft;
         } else out[4] = 0;
-        const hl = P.line - (0.03 - 0.5 * P.rec) * ksm(0.04, 0.06, ax) - 0.052 * ksm(0.058, 0.07, ax) + P.rec * G2((ax - 0.036) / 0.014) - 0.004 * nz(ax * 60, 1, 1), hy = 0.045 + (hl - 0.045) * ksm(-0.055, 0.01, z);
-        const ear = ksm(P.sw - 0.002, P.sw + 0.001, ax) * ksm(0.15, 0.14, y) * ksm(-0.045, -0.034, z) * ksm(0.012, 0.004, z);
-        out[0] = y > 0.03 ? ksm(hy - 0.005, hy + 0.006, y) * (1 - ear) : 0; out[1] = be; out[3] = lip;
+        const hl = P.line - (0.03 - 0.5 * P.rec) * ksm(0.04, 0.06, ax) - 0.052 * ksm(0.058, 0.07, ax) + P.rec * G2((ax - 0.036) / 0.014) - 0.004 * nz(ax * 60, 1, 1) - P.sty * lockAt(x === undefined ? ax : x) * ksm(0.02, 0.05, z), hy = 0.045 + (hl - 0.045) * ksm(-0.055, 0.01, z);
+        const ear = ksm(P.sw - 0.002, P.sw + 0.001, ax) * ksm(0.15 - 0.014 * P.sty, 0.14 - 0.014 * P.sty, y) * ksm(-0.045, -0.034, z) * ksm(0.012, 0.004, z);
+        out[0] = y > 0.03 ? ksm(hy - 0.005, hy + 0.006, y) * (1 - ear) * (P.sty ? 1 - ksm(0.151, 0.141, y) * ksm(-0.003, 0.004, z - 0.026 + 0.5 * (0.145 - y)) : 1) : 0; out[1] = be; out[3] = lip;
         const bt = (ax - P.bgp) / P.bln, bw = 0.0041 * P.bth * (1 - 0.55 * Math.max(0, bt));
         out[2] = bt > -0.06 && bt < 1.05 && y > 0.12 && y < 0.165 ? ksm(bw + 0.0012, bw - 0.0014, Math.abs(y - 0.1392 - P.by - (0.0062 * P.bar) * Math.sin(clamp(bt, 0, 1) * 2.35) + P.btl * bt)) * ksm(-0.06, 0.08, bt) * ksm(1.05, 0.8, bt) * front : 0;
       };
     };
+    // (how far the locks at the hairline come down over the forehead: small ones all along it, a few longer ones fallen at one side)
+    const lockAt = (x) => 0.004 * Math.abs(sn(x * 105 + 1.2 * sn(x * 41 + 1))) + 0.017 * G2((x + 0.022) / 0.013) * (0.55 + 0.45 * Math.abs(sn(x * 170 + 0.6)));
+    // hair combed back off the forehead: how thick it stands there (full over the forehead, close at the sides), and its locks and strands,
+    // which run from front to back round the head
+    const combed = (x, y, z) => 0.22 + 0.28 * ksm(0.12, 0.165, y) + 0.7 * ksm(0.172, 0.214, y) + 1.15 * G2((z - 0.055) / 0.05) * ksm(0.186, 0.21, y) * (1 + 4 * x);
+    const strand = (x, y, z) => { const u = Math.atan2(x + 0.02, y - 0.03); return 0.5 + 0.3 * sn(u * 33 + 1.7 * sn(z * 27 + u * 4 + 2)) + 0.2 * sn(u * 88 + 2.2 * sn(z * 41 + u * 9)); };
     // (rough: without what is finer than half a millimetre, for a head seen across a room)
     function faceFn(P, rough) {
       const S = G.GFX.S, ell = S.ell, sm = S.smin, cap = S.cap, cut = S.cut, EX = P.ex, EY = 0.122, EZ = 0.0755 + P.ez, ER = 0.0122, kN = 0.053 / (0.053 - P.ny), CH = 0.0165 + P.cy, zn = 0.1085 + P.nl, zb = 0.0868 + P.nb, lw = P.lw, fl = P.fl, nk = P.nr / 0.049;
-      const grow = ease(P), H = [0, 0, 0, 0, 0], thick = Math.max(P.hv, P.bv, P.ml, P.cl, P.jl) + 0.004;
+      const grow = ease(P), H = [0, 0, 0, 0, 0], thick = Math.max(P.hv * (1 + 1.6 * P.sty), P.bv, P.ml, P.cl, P.jl) + 0.004;
       return (x, y, z) => {
         const ax = Math.abs(x), zs = y > 0.15 ? z + P.fs * (y - 0.15) : z;
         // the skull, the forehead, the face under it, the cheekbones and their arches, the flesh of the cheeks
@@ -1384,6 +1528,7 @@
         d = sm(d, cap(ax, y, z, P.ckx + 0.012, P.cky + 0.0045, 0.036, P.sw - 0.0085, 0.108, -0.004, 0.007), 0.03);
         d = sm(d, ell(ax, y, z, 0.039 * lw, 0.068, 0.03, 0.025 * fl, 0.034, 0.04 * (0.6 + 0.4 * fl)), 0.022);
         d = sm(d, ell(ax, y, z, 0.0375 * lw, 0.0785, 0.05, 0.019 * fl, 0.02, 0.0225 * (0.7 + 0.3 * fl)), 0.022);
+        if (P.sty) d = sm(d, ell(ax, y, z, 0.05, 0.077, 0.012, 0.0135, 0.027, 0.034), 0.024);   // (the long muscle of the jaw, from the cheekbone's arch down to its angle)
         // the jaw from under the ear to its angle and on to the chin, the ground of the mouth, the neck and its two cords
         d = sm(d, cap(ax, y, z, P.jt, 0.084, -0.012, P.jw, P.jy, 0.006, P.jr), 0.026);
         d = sm(d, cap(ax, y, z, P.jw, P.jy, 0.006, 0.0155 * P.cw, CH - 0.0015, 0.066 + P.cz, P.jr), 0.026);
@@ -1457,8 +1602,8 @@
         }
         // the hair, the brows, the beard stand off the skin, in strands combed down
         if (d < thick + 0.004 && d > -0.008) {
-          grow(ax, y, z, H); const st = rough ? 0.72 : 0.72 + 0.28 * nz(x * 11, y * 1.6, z * 11);
-          const t = rough ? P.hv * H[0] + P.bv * H[2] + H[4] * H[1] * H[1] * st : P.hv * H[0] * (0.8 + 0.2 * nz(x * 6, y * 6, z * 6)) + P.bv * H[2] * (0.7 + 0.3 * nz(ax * 9 + y * 6, y * 3, 1)) + H[4] * H[1] * H[1] * st; if (t > 0) d -= t;
+          grow(ax, y, z, H, x); const st = rough ? 0.72 : 0.72 + 0.28 * nz(x * 11, y * 1.6, z * 11);
+          const hs = P.sty ? combed(x, y, z) * (rough ? 0.8 + 0.3 * strand(x, y, z) : 0.68 + 0.52 * strand(x, y, z)) : 1, t = rough ? P.hv * hs * H[0] + P.bv * H[2] + H[4] * H[1] * H[1] * st : P.hv * hs * H[0] * (0.8 + 0.2 * nz(x * 6, y * 6, z * 6)) + P.bv * H[2] * (0.7 + 0.3 * nz(ax * 9 + y * 6, y * 3, 1)) + H[4] * H[1] * H[1] * st; if (t > 0) d -= t;
         }
         if (P.mus && y > 0.03 && y < 0.085 && z > 0.05) {
           // (a great moustache: from the groove under the nose out and down past the corners of the mouth, its hairs combed along it)
@@ -1490,7 +1635,7 @@
       const cap = G.GFX.S.cap, SK = lin(P.skin), HR = mul(lin(P.hair), 0.5), BD = lin(P.bc || P.hair), LP = lin(P.lip), DIRT = lin(0x3a2e24), kN = 0.053 / (0.053 - P.ny), grow = ease(P), H = [0, 0, 0, 0, 0], dk = SK[0] + SK[1] + SK[2] < 0.4 ? 0.45 : 1;
       const dot = (x, y, z, f, t) => ksm(t, t + 0.22, nz(x * f, y * f + 1.3, z * f + 0.7));
       return (x, y, z) => {
-        const ax = Math.abs(x), front = ksm(0.02, 0.05, z), yn = 0.13 + (y - 0.13) * (y < 0.13 ? kN : 1), k = ax - P.ex; grow(ax, y, z, H);
+        const ax = Math.abs(x), front = ksm(0.02, 0.05, z), yn = 0.13 + (y - 0.13) * (y < 0.13 ? kN : 1), k = ax - P.ex; grow(ax, y, z, H, x);
         let c = mul(SK, 0.95 + 0.06 * nz(x * 9 + 1, y * 9, z * 9) + 0.06 * nz(x * 31, y * 29 + 2, z * 33) + 0.05 * nz(x * 88 + 3, y * 92, z * 85) + 0.04 * nz(x * 210, y * 230 + 1, z * 200));
         const red = P.red * (0.9 * G2(hyp(ax / (0.014 * P.nt), (yn - 0.086) / 0.013)) * ksm(0.092, 0.102, z) + 0.8 * G2(hyp((ax - 0.042) / 0.018, (y - 0.092) / 0.014)) * front + 0.8 * ksm(P.sw - 0.0045, P.sw + 0.0035, ax) + 0.4 * G2(hyp(ax / 0.02, (y - 0.018) / 0.012)) * front);
         c = [c[0] * (1 + 0.06 * red), c[1] * (1 - 0.13 * red), c[2] * (1 - 0.16 * red)];
@@ -1508,10 +1653,18 @@
         const lg = inLong(P, ax, y, z); if (lg) c = mix(c, mul(BD, 0.42 + 0.68 * locks(x, y, z) + 0.1 * nz(x * 60, y * 9, z * 60)), lg);
         const ms = inMus(P, ax, y, z); if (ms) c = mix(c, mul(BD, 0.8 + 0.4 * Math.sin((y + 0.45 * ax) * 1500 + 2 * Math.sin(ax * 260)) * 0.6 + 0.1 * nz(x * 40, y * 40, z * 40)), ms);
         c = mix(c, mix([c[0] * 0.9, c[1] * 0.62, c[2] * 0.6], LP, P.lk), H[3] * (1 - ms) * 0.85 * (1 - 0.12 * nz(x * 90, y * 20, z * 20)));
-        c = mix(c, HR, clamp(H[0] * (0.84 + 0.16 * nz(x * 130, y * 130, z * 130)), 0, 1));
-        c = mix(c, HR, P.bk * H[2] * (0.88 + 0.12 * Math.sin((ax * 0.8 + y * 0.6) * 4200)));
+        if (P.sty) { const q = strand(x, y, z), e = ksm(0.22, 0.62, H[0] * (0.62 + 0.76 * q)); c = mix(c, mul(HR, (0.95 + 1.35 * q) * (0.92 + 0.16 * nz(x * 60, y * 60, z * 9))), e); } else c = mix(c, HR, clamp(H[0] * (0.84 + 0.16 * nz(x * 130, y * 130, z * 130)), 0, 1));
+        c = mix(c, P.sty ? mul(HR, 0.42) : HR, P.bk * H[2] * (0.88 + 0.12 * Math.sin((ax * 0.8 + y * 0.6) * 4200)));
+        if (P.sty) {
+          // (the light on a deep-cut face, seen from across a room too: the hollow of the cheek, the socket under the brow, beside the nose, under
+          // the lip, the temple; the line the lips meet in and its corners; the fold over the lid; the neck in the jaw's shadow)
+          const xm = ax / P.mw, ym = y - P.my;
+          c = mul(c, (1 - front * Math.min(0.6, 0.1 * G2(hyp((ax - 0.05) / 0.015, (y - 0.066 - 0.5 * (ax - 0.05)) / 0.017)) + 0.34 * G2(hyp((k + 0.004) / 0.018, (y - 0.132) / 0.0048)) + 0.22 * G2(hyp((ax - 0.0135) / 0.004, (y - 0.112) / 0.014)) + 0.2 * G2(hyp(ax / 0.014, (ym - 0.0385) / 0.004)) + 0.12 * G2(hyp((ax - 0.064) / 0.01, (y - 0.15) / 0.02))))
+            * (1 - 0.62 * front * ksm(0.026, 0.021, xm) * G2((ym - 0.0538) / 0.0013)) * (1 - 0.35 * front * G2(hyp((xm - 0.0235) / 0.0035, (ym - 0.0538) / 0.0025))) * (1 - 0.5 * ksm(0.03, 0.004, y - 0.12 * ax) * ksm(0.07, 0.052, z)));
+          if (Math.abs(k) < 0.015 && front) c = mul(c, 1 - 0.4 * G2((y - lids(k, P)[0] - 0.0058) / 0.0011));
+        }
         if (Math.abs(k) < 0.0158 && z > 0.065) {
-          const L = lids(k, P), u = y - L[0], v = L[1] - y; c = mix(c, [0.012, 0.009, 0.008], ksm(0.0019, 0.0003, u) * ksm(-0.004, -0.001, u) * 0.9 * ksm(-0.0158, -0.01, k) * ksm(0.0158, 0.0125, k)); c = mix(c, [c[0] * 0.62, c[1] * 0.42, c[2] * 0.4], ksm(0.0014, 0.0002, v) * ksm(-0.004, -0.001, v) * 0.8);
+          const L = lids(k, P), u = y - L[0], v = L[1] - y; c = mix(c, [0.012, 0.009, 0.008], ksm(P.sty ? 0.0028 : 0.0019, 0.0003, u) * ksm(-0.004, -0.001, u) * 0.9 * ksm(-0.0158, -0.01, k) * ksm(0.0158, 0.0125, k)); c = mix(c, [c[0] * 0.62, c[1] * 0.42, c[2] * 0.4], ksm(0.0014, 0.0002, v) * ksm(-0.004, -0.001, v) * 0.8);
         }
         c = mul(c, 1 - 0.75 * G2(hyp((ax - 0.0068 * (0.5 * P.nt + 0.5 * P.ww)) / 0.0034, (yn - 0.0772 + 0.4 * P.nd) / 0.0026)) * ksm(0.095 + 0.8 * P.nl, 0.1 + 0.8 * P.nl, z));
         return mix(c, DIRT, dk * 0.6 * Math.min(0.5, 0.35 * ksm(0.02, -0.03, y) * (1 - lg) + 0.22 * ksm(0.05, 0.07, ax) * ksm(0.05, 0.02, z) + 0.1 * Math.max(0, nz(x * 24 + 2, y * 23, z * 22 + 1)) + (P.soot ? 0.5 * Math.max(0, nz(x * 8, y * 7 + 1, z * 8)) : 0)));
@@ -1520,9 +1673,9 @@
     // an eye's ball, its rings of corners about the way it looks: the white shaded toward the corners and under the upper lid, the iris dark at
     // its rim and paler within, the pupil, the lamp's small glint in it. dims: the light given it, one set of colours for each ([white, glint])
     function eyesGeo(P, NR, NS, dims) {
-      const EX = P.ex, EZ = 0.0755 + P.ez, ER = 0.0122, pos = [], nor = [], col = [], idx = [], IR = lin(P.iris), WH = lin(P.white), PK = lin(0x9a6a58), g = [0.035, -0.02];
+      const EX = P.ex, EZ = 0.0755 + P.ez, ER = 0.0122, pos = [], nor = [], col = [], idx = [], IR = lin(P.iris), WH = lin(P.white), PK = lin(0x9a6a58), g0 = P.sty ? [0.01, -0.02, 0.035] : [0.035, -0.02, 0];   // (g0: where they look, and how far they turn to one another)
       for (const s of [-1, 1]) {
-        const o = pos.length / 3;
+        const o = pos.length / 3, g = [g0[0] - s * g0[2], g0[1]];
         for (let i = 0; i <= NR; i++) for (let j = 0; j <= NS; j++) {
           const th = (i / NR) * 1.45, a = (j / NS) * 6.28319, q = Math.sin(th); let nx = q * Math.cos(a), ny = q * Math.sin(a), nq = Math.cos(th);
           nx += g[0] * nq; ny += g[1] * nq; const l = hyp(nx, ny, nq); nx /= l; ny /= l; nq /= l;
@@ -1539,6 +1692,20 @@
     }
     // a man's head carved: parts [lo, hi, cell], each coarser one left open where the finer first one lies; shades(x, y, nx, ny, nz): the light
     // given each point, one set of colours for each (userData.sh)
+    // (the hair's single strands are finer than the shape's points: a picture of them laid along the way it is combed; the skin takes the
+    // picture's white edge)
+    let STR = null;
+    const hairMap = () => STR || (STR = (() => {
+      const t = G.Tex.pixTex(512, (u, v, o) => {
+        const w = 6.28319, e = Math.min(v, 1 - v), a = Math.sin(w * (17 * u + 0.5 * Math.sin(w * v * 1.5 + 1))), b = Math.sin(w * (43 * u + 0.7 * Math.sin(w * (v * 2.1 + 2 * u)))), c = Math.sin(w * (89 * u + 0.6 * Math.sin(w * (v * 3.3 + 3 * u) + 2))), d = Math.sin(w * (151 * u + 0.8 * Math.sin(w * (v * 2.7 + 5 * u))));
+        const k = 0.6 + 0.12 * a + 0.13 * b + 0.12 * c + 0.1 * d; o[0] = o[1] = o[2] = 1 + (Math.max(0.12, k) - 1) * ksm(0.06, 0.16, e); o[3] = 1;
+      }); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; return t;
+    })());
+    function hairUV(g, P) {
+      const grow = ease(P), H = [0, 0, 0, 0, 0], ps = g.attributes.position, n = ps.count, uv = new Float32Array(n * 2);
+      for (let i = 0; i < n; i++) { const x = ps.getX(i), y = ps.getY(i), z = ps.getZ(i); grow(Math.abs(x), y, z, H, x); uv[i * 2] = Math.atan2(x + 0.02, y - 0.03 + 0.25 * (1 - H[0]) * ksm(0.01, 0.05, z)) * 5 / 6.28319; uv[i * 2 + 1] = H[0] > 0.3 ? 0.5 + z * 2.5 : 0; }
+      g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    }
     function* carve(cls, parts, shades, rough) {
       const P = of(cls), fn = faceFn(P, rough), tint = skinAt(P), geos = [], F = parts.length > 1 ? parts[0] : null;
       for (const q of parts) {
@@ -1553,7 +1720,7 @@
           const a1 = rough ? 0.9 : fn(x + nx * 0.004, y + ny * 0.004, z + nq * 0.004) / 0.004, a2 = fn(x + nx * 0.011, y + ny * 0.011, z + nq * 0.011) / 0.011, f = 1 - 0.36 * (1 - clamp((a1 + a2) / 2, 0, 1)), sh = shades(x, y, nx, ny, nq, P);
           for (let s = 0; s < sh.length; s++) { const c = cs[s] || (cs[s] = new Float32Array(n * 3)); for (let e = 0; e < 3; e++) c[i * 3 + e] = t[e] * f * sh[s]; } if (i % 700 === 699) yield;
         }
-        g.deleteAttribute('uv'); g.userData.sh = cs.map((a) => new THREE.BufferAttribute(a, 3)); g.setAttribute('color', g.userData.sh[0]); geos.push(g);
+        if (P.sty) hairUV(g, P); else g.deleteAttribute('uv'); g.userData.sh = cs.map((a) => new THREE.BufferAttribute(a, 3)); g.setAttribute('color', g.userData.sh[0]); geos.push(g);
       }
       return geos;
     }
@@ -1565,13 +1732,13 @@
     function game(cls) {
       if (GAME[cls] !== undefined) return GAME[cls];
       if (!G.GFX || !G.GFX.S || !G.GFX.S.meshG) return (GAME[cls] = null);
-      const P = of(cls), it = carve(cls, [[[-0.062, 0.028, 0.045], [0.062, 0.158, 0.135], 0.0032], [[-0.105, P.long ? -0.09 : -0.07, -0.125], [0.105, 0.25, 0.114], 0.0068]], () => [0.72], 1); let r; do r = it.next(); while (!r.done);
+      const P = of(cls), it = carve(cls, [[[-0.062, 0.028, 0.045], [0.062, 0.158, 0.135], P.sty ? 0.0021 : 0.0032], [[-0.105, P.long ? -0.09 : -0.07, -0.125], [0.105, 0.25, 0.114], P.sty ? 0.0034 : 0.0068]], () => [0.72], 1); let r; do r = it.next(); while (!r.done);
       return (GAME[cls] = catB([...r.value, eyesGeo(P, 9, 14, [[0.6, 0.9]])]));
     }
     // a head for a figure, in a skin of its own (a buff lights one figure, not all of its class)
     function mesh(J, cls) {
       const g = game(cls), P = of(cls); if (!g) return null;
-      const m = J.menM || (J.menM = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true })); m.roughness = P.gloss;
+      const m = J.menM || (J.menM = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true })); m.roughness = P.gloss; const map = P.sty ? hairMap() : null; if (m.map !== map) { m.map = map; m.needsUpdate = true; }
       const o = new THREE.Mesh(g, m); o.scale.set(P.gs[0] / HEAD[0], P.gs[1] / HEAD[1], P.gs[2] / HEAD[2]); o.castShadow = true; o.frustumCulled = false; o.userData.al = 1; return o;
     }
     // the common head put away and the man's in its place, what is worn drawn in to it (undone as the figure is dressed again); the
@@ -1586,7 +1753,7 @@
       if (cls === 'heavy' || J.near) return;
       J.menOn = mesh(J, cls); J.head.add(J.menOn); J.dressed.push(J.menOn);
     }
-    return { HEAD, WHO, of, faceFn, eyesGeo, carve, inHead, eyeAt, game, mesh, put };
+    return { HEAD, WHO, of, hairMap, faceFn, eyesGeo, carve, inHead, eyeAt, game, mesh, put };
   })();
   // ==== bodies b: the sniper and the swordsman (AV.dress) ==========================================================================
   // Their cloth is made as cloth: each garment (a hood, a cape, a cloak, a haori and its sleeves, a hakama) a sheet of its own shape
@@ -2881,6 +3048,7 @@
     J.afterFuse = null;
     J.dressed = []; J.orbs = null; J.dressCls = cls;
     if (J.hood) J.hood.visible = true;
+    J.arms.forEach((a, i) => a.sh.position.set(i ? 0.25 : -0.25, 0.48, 0));
     J.chest.scale.setScalar(1);
     const PG = G.Props.PG, GE = geo(), C = G.Classes && G.Classes.BY[cls], P = PAL[cls]; if (!C || !P) return;
     const mc = J.mc || (J.mc = {});

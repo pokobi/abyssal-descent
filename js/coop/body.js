@@ -324,7 +324,7 @@
     }
     if (rp.rvg && !rp.dead) { kneel(B, rp, dt, J, k, t); return; }
     B.rvYaw = null;
-    // (祈祷: down on one knee where they are, nothing else laid on it - priestfx.js)
+    // (祈り: down on one knee where they are, nothing else laid on it - priestfx.js)
     const PX = G.PriestFx; if (PX && rp.praying) { PX.pose(J, rp, dt); return; }
     // (up from kneeling at one down: back to where they stand, the hands to the gun again)
     if (B.kOff && B.kOff.lengthSq() > 1e-6) { B.kOff.multiplyScalar(Math.max(0, 1 - dt * 7)); root.position.add(B.kOff); }

@@ -1,5 +1,5 @@
 'use strict';
-// 日輪 (js/priest.js) with no page: how far it goes and in what time, what it does to those it passes and to those about its end, that a wall
+// サンバースト (js/priest.js) with no page: how far it goes and in what time, what it does to those it passes and to those about its end, that a wall
 // stops it and hides what is behind, that it follows the floor, and that nothing of it is left over.
 //   node tests/sun_check.js
 const H = require('./headless/game.js'), G = H.G, P = H.P, V3 = H.THREE.Vector3, C = G.combat;
@@ -37,9 +37,9 @@ try {
   L.length = 0; { const c = foe(4.5, -8), g = foe(-6, -12), f2 = foe(9.5, -12), wl = foe(0, -19); g.boss = true; walls = []; mod({ x_pull: 1 }); let mn = 99; go(); tick(4.2, () => { const s = PR.suns[0]; if (s) mn = Math.min(mn, s.pos.distanceTo(c.pos)); }); check(c.pos.z < -20 && Math.abs(c.pos.x) < 1.5, `引力: drawn in and taken along to (${c.pos.x.toFixed(1)}, ${c.pos.z.toFixed(1)})`); check(g.pos.x === -6 && f2.pos.x === 9.5, 'a guardian not, nor one beyond 8 m'); tick(2);
     L.length = 0; const h = foe(0, -13); walls = [-10]; go(); tick(4.2); check(h.pos.z === -13, 'nor one behind a wall'); walls = []; tick(1);
     L.length = 0; const rv = foe(3, -10), at = []; rv.rival = true; rv.boss = true; rv.haul = (s, v) => at.push(v); go(); tick(4.2); check(at.length > 3 && at.length < 18 && rv.pos.x === 3, `a rival is told, ${at.length} times, and not moved here`); tick(1); }
-  L.length = 0; { mod({ x_wide: 1 }); const c = foe(6.5, -12); go(); tick(3.7); check(lost(c) > 100, `大輪: one 6.5 m aside burns (${lost(c).toFixed(0)})`); tick(2); }
-  L.length = 0; { mod({ x_long: 1 }); go(); const s = PR.suns[0]; tick(5.4); check(PR.suns.length === 1 && s.pos.z < -20, '長い昼: still there after 5.4 s'); tick(1); check(!PR.suns.length && near(s.pos.z, -26.5, 1.2), `its way no longer (${s.pos.z.toFixed(1)})`); }
-  L.length = 0; { mod({ x_dusk: 1 }); const c = foe(6, -26.5); go(); tick(5); check(near(lost(c), 700, 140), `日没: ${lost(c).toFixed(0)} at its end`); }
+  L.length = 0; { mod({ x_wide: 1 }); const c = foe(6.5, -12); go(); tick(3.7); check(lost(c) > 100, `巨大な太陽: one 6.5 m aside burns (${lost(c).toFixed(0)})`); tick(2); }
+  L.length = 0; { mod({ x_long: 1 }); go(); const s = PR.suns[0]; tick(5.4); check(PR.suns.length === 1 && s.pos.z < -20, '沈まない太陽: still there after 5.4 s'); tick(1); check(!PR.suns.length && near(s.pos.z, -26.5, 1.2), `its way no longer (${s.pos.z.toFixed(1)})`); }
+  L.length = 0; { mod({ x_dusk: 1 }); const c = foe(6, -26.5); go(); tick(5); check(near(lost(c), 700, 140), `ラストバースト: ${lost(c).toFixed(0)} at its end`); }
   L.length = 0; { mod({}); const a0 = foe(0, -8); go(); tick(9); const base = lost(a0); L.length = 0; mod({ x_ember: 1 }); const c = foe(0, -8), n1 = foe(3.4, -8); go(); let cnt = 0; tick(9, () => { cnt = Math.max(cnt, PR.embers.length); }); const x = lost(c) - base; check(x > 90 && x <= 245 && !PR.embers.length, `残り火: ${x.toFixed(0)} more to one on its way, ${cnt} spots, all out in the end`); go(); PR.reset(); check(!PR.embers.length, 'the kit dealt anew: out'); }
   P._skm = null; L.length = 0;
   Math.random = rnd; Object.assign(w, { raycast: o0.rc, floorBelow: o0.fl, los: o0.los });

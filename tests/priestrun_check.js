@@ -1,6 +1,6 @@
 'use strict';
 // Runs of a 神官 (js/priest.js) through area after area with no page: every field and kind of area entered, its foes brought down (some under
-// 破門, the rites and the prayer done on the way), and then the way on - the area cleared, its gates open, the boon's cards up and taken, a
+// アーマーブレイク, the rites and the prayer done on the way), and then the way on - the area cleared, its gates open, the boon's cards up and taken, a
 // guardian's 秘伝の書 fallen, read and one of its two learnt, the gate walked into and the next area begun. What keeps one of them from
 // happening is said, with what threw on the way that does not throw for a 兵士.
 //   node tests/priestrun_check.js [-n 8] [-s 1] [field,field]     -n: how many areas (some ten seconds each)  -s: the first seed     (exit code 0 = all fine)

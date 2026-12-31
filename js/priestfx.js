@@ -2,9 +2,9 @@
 // 神官: what its prayer, its four rites and 奇跡 look and sound like. Nothing here decides anything (js/priest.js does): every call takes
 // positions, numbers and whose it is, so that each screen of a shared game draws them alike.
 //   PF.cast(id, pos, r, caster)   heal / bless / ban, at the feet of the caster (ban: at the spot aimed at), as wide as it reaches
-//   PF.sun(o, caster)            日輪 on its way: o is its own record (priest.js: pos, t, T, f the floor under it, top the roof over it)
+//   PF.sun(o, caster)            サンバースト on its way: o is its own record (priest.js: pos, t, T, f the floor under it, top the roof over it)
 //   PF.sunBurst(p, r, floor)     and the end of it
-//   PF.ban(e, on)                 the brand on a foe while 破門 is on it (its chain bursts as it is put on)
+//   PF.ban(e, on)                 the brand on a foe while アーマーブレイク is on it (its chain bursts as it is put on)
 //   PF.miracle(pos, r, caster)    奇跡: the light stands for MIR_T s over the one who prays, then falls and goes out to r
 //   PF.pray(pos, k, on, caster)   asked every frame of a prayer: the light at the knees (k: how full 信仰 is, 0..1)
 //   PF.snd(name, pos)             heal bless ban sun sunHum sunEnd miracle prayStart prayTick prayFull low deny
@@ -232,7 +232,7 @@
     }
   }
 
-  // ================================================================ the rites that are done where one stands, and 破門
+  // ================================================================ the rites that are done where one stands, and アーマーブレイク
   const RITE = {};
   // 治癒: a warm light opens at the feet and goes out over the floor to its reach, a low glow standing on its front; motes rise out of the
   // ground it has crossed, thicker about each one it mends
@@ -265,7 +265,7 @@
       });
     }
   };
-  // 破門: the sentence falls on the spot (a brand of dried blood, its cross broken through), strikes, and burns there; a ring of chain round
+  // アーマーブレイク: the sentence falls on the spot (a brand of dried blood, its cross broken through), strikes, and burns there; a ring of chain round
   // it flies apart. What it does to each foe it takes is PF.ban
   RITE.ban = function (p, r) {
     const HT = 0.13, D = 2.1, g = ground(p, r, 2, BANE), fall = put(geos().plane, grMat(2, BANE), 8), w = wall(p, 0, BANE); let hit = false;
@@ -290,7 +290,7 @@
     PF.act(caster, id); f(V(pos.x, pos.y, pos.z), Math.max(0.5, r || 1), caster || null);
   };
 
-  // ================================================================ 日輪
+  // ================================================================ サンバースト
   // a small sun: its face boiling gold and white, darker and redder to its limb; tongues of fire standing off it all round, and the
   // glow of them; the ground lit and licked by it as far as it burns; embers drawn up, the grit of its way scorched. Then it draws in,
   // whitens and is let go: a shell of white fire out to where it reaches, the wave of it over the ground
@@ -567,7 +567,7 @@
     { t: 0.78, p: [0.096, -0.142, -0.555], e: 's' },
     GE(1.02)],
     body: [{ t: 0 }, { t: 0.13, p: 0.006 }, { t: 0.32, p: -0.012, d: 0.006 }, { t: 0.57, p: -0.004 }, { t: 0.7, f: 0.022 }, { t: 1.02 }], snd: [[0, 'cl', 0.7], [0.2, 'sw', 0.07, 0.1], [0.44, 'sw', 0.07, 0.12], [0.8, 'cl', 0.5]] }; });
-  // 日輪: a light kindled in the palm, held low and drawn back with the whole of the shoulder behind it, then driven out before the breast, the
+  // サンバースト: a light kindled in the palm, held low and drawn back with the whole of the shoulder behind it, then driven out before the breast, the
   // hand open to what is ahead; it stays out against the heat a while, sinking, before it is let down
   CA.move('pr_sun', () => ({ dur: 1.18, hit: 0.34, release: true, prop: glow('sun', [1, 0.66, 0.26], [0.0, -0.07, -0.06], 0.13), main: [
     ...OFF(0.04, [0.14, -0.38, -0.38]),
@@ -580,7 +580,7 @@
     GE(1.18)],
     body: [{ t: 0 }, { t: 0.14, d: 0.01, p: -0.008 }, { t: 0.25, d: 0.022, f: -0.025, y: 0.014, p: 0.006 }, { t: 0.37, f: 0.062, y: -0.01, p: -0.012, d: 0.01 }, { t: 0.76, f: 0.034, y: -0.004 }, { t: 1.18 }],
     jolt: [[0.34, 0.1]], snd: [[0, 'cl', 1], [0.1, 'sw', 0.08, 0.16], [0.26, 'sw', 0.34, 0.18], [0.86, 'cl', 0.7]] }));
-  // 破門: the finger thrust out at the one named, held on him, then the whole arm flung out to the side, the hand open: put out
+  // アーマーブレイク: the finger thrust out at the one named, held on him, then the whole arm flung out to the side, the hand open: put out
   CA.move('pr_ban', () => ({ dur: 0.92, hit: 0.12, release: true, prop: glow('ban', [1, 0.09, 0.2], [-0.018, -0.006, -0.175], 0.03), main: [
     ...OFF(0.035),
     { t: 0.07, p: [0.17, -0.2, -0.36], q: [0.3, 0.15, -1.1], f: 'point', e: 'o' },

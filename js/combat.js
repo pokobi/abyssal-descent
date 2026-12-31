@@ -421,7 +421,7 @@
     if (e.st.brittle > 0) dmg *= 1 + (e.st.brittleK || 0.25);
     if (e.st.vuln > 0) dmg *= 1.15;
     if (e.st.bane > 0) dmg *= 1 + C.BANE.mul; // (強酸瓶: C.bane)
-    // (破門, and 祝福 / 奇跡 on those who fight beside you: priest.js. A guest's blow comes with it counted already)
+    // (アーマーブレイク, and 祝福 / 奇跡 on those who fight beside you: priest.js. A guest's blow comes with it counted already)
     if (e._ban && info.remote === undefined) dmg *= G.Priest.banK(e);
     if (src === 'ally' && !info.upped && G.Priest) dmg *= G.Priest.allyK();
     // nails left in the foe (nail guns): +3% damage taken each, up to 5, for 8 s

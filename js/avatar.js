@@ -3155,7 +3155,7 @@
     const duel = !!P.duelLock;
     // (a hand weapon out: it is in the hand, not the gun - the one a team-mate sees, AV.holdMelee)
     const mel = !!P.meleeMode && !duel, mdef = P.melee && P.melee.def;
-    const pray = !duel && !P.pileState && !!(G.PriestFx && G.PriestFx.kneeling(P));   // (祈祷: priestfx.js)
+    const pray = !duel && !P.pileState && !!(G.PriestFx && G.PriestFx.kneeling(P));   // (祈り: priestfx.js)
     const mend = pray || !duel && !P.pileState && !!(G.Arena2 && G.Arena2.mending && G.Arena2.mending());   // (both hands on a beacon: arena2.js)
     const mcore = P.melee && P.melee.atts && P.melee.atts.core || '', mkey = mdef && mdef.id + ':' + mcore;
     if (mel && mdef && J.gDef !== mkey) { AV.dropMelee(J.gH); J.gH = AV.holdMelee(J, mdef, P.melee.atts); J.gDef = mkey; }

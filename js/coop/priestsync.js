@@ -1,7 +1,7 @@
 'use strict';
-// Co-op: the priest's rites (js/priest.js). What one does to a player is worked out on that player's own page, and a foe under 破門 is marked
+// Co-op: the priest's rites (js/priest.js). What one does to a player is worked out on that player's own page, and a foe under アーマーブレイク is marked
 // on every page alike (by its number), so that everyone's blows on it count: one message a rite. 奇跡 gets those down near it up as well
-// (the word a revive is told by, with its own share of health: team.js). In a bout nobody is helped: only 日輪 is told, for the other to see it come.
+// (the word a revive is told by, with its own share of health: team.js). In a bout nobody is helped: only サンバースト is told, for the other to see it come.
 (function () {
   const K = G.Coop, PR = G.Priest, V = G.U.V;
   if (!K || !PR) return;

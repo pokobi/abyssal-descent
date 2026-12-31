@@ -1,5 +1,5 @@
 'use strict';
-// 神官 in co-op (js/priest.js, js/coop/priestsync.js): a rite reaches the other page (heal, cleanse, 祝福) and not one too far off; 破門 counts for
+// 神官 in co-op (js/priest.js, js/coop/priestsync.js): a rite reaches the other page (heal, cleanse, 祝福) and not one too far off; アーマーブレイク counts for
 // both players' blows; 奇跡 gets a team-mate up at half health; the prayer is seen; a revive takes a priest 3 s.
 //   node tests/coop/priest_test.js
 const path = require('path');
@@ -36,7 +36,7 @@ const PORT = +process.env.COOP_PORT || 9712;
       await A.eval(rite('bless')); check(await waitJs(B, 'G.player.temps.has("pr_bless") && G.player.stats.dmg >= 0.15'), `${who}: 祝福`);
       await sleep(400);
       const nid = await A.eval(`(() => { const L = G.enemies.list.filter((e) => e.alive && e._nid && !e.boss); if (!L.length) return -1; const e = L[0]; G.abilities.aim0 = G.abilities.aim0 || G.abilities.aim; G.abilities.aim = () => ({ floorPt: e.pos.clone() }); return e._nid; })()`);
-      if (nid > 0) { await A.eval(rite('ban')); const k = `(() => { const e = G.enemies.list.find((x) => x._nid === ${nid}); return !!e && G.Priest.banned(e) && Math.abs(G.Priest.banK(e) - 1.2) < 0.01; })()`; check(await waitJs(A, k, 3000) && await waitJs(B, k, 3000), `${who}: 破門 on both pages`); } else check(false, 'no foe to mark');
+      if (nid > 0) { await A.eval(rite('ban')); const k = `(() => { const e = G.enemies.list.find((x) => x._nid === ${nid}); return !!e && G.Priest.banned(e) && Math.abs(G.Priest.banK(e) - 1.2) < 0.01; })()`; check(await waitJs(A, k, 3000) && await waitJs(B, k, 3000), `${who}: アーマーブレイク on both pages`); } else check(false, 'no foe to mark');
       await A.eval('G.abilities.aim = G.abilities.aim0 || G.abilities.aim; 1');
       await A.eval("G.player.praying = true; G.Priest.tick0 = G.Priest.tick; G.Priest.tick = () => {}; 1"); check(await waitJs(B, '[...G.Coop.players.values()].some((r) => r.praying)'), `${who}: the prayer is seen`); await A.eval('G.Priest.tick = G.Priest.tick0; G.player.praying = false; 1');
       // (the other down, 奇跡 beside it)

@@ -366,7 +366,7 @@
   // id, when(), icon, title, text (one line; each may be a function); keys: the key beside the words; fight: may come while foes are about
   const stage = (kind, icon, title, text) => ({ id: 'room_' + kind, when: () => GM().stage === kind && areaT() > 3, icon, title, text });
   const NOTES = [
-    { id: 'faith', when: () => P().cls === 'priest' && areaT() > 4, icon: '🙏', title: '信仰', text: 'しゃがんで静止すると祈祷で信仰がたまる', keys: ['crouch'] },
+    { id: 'faith', when: () => P().cls === 'priest' && areaT() > 4, icon: '🙏', title: '信仰', text: 'しゃがんで静止すると祈りで信仰がたまる', keys: ['crouch'] },
     { id: 'rites', when: () => P().cls === 'priest' && areaT() > 12 && P().skills.some((s) => s && s.id === 'sk_sacrament'), icon: '📿', title: '神聖魔法', text: '長押しで4つの魔法から選ぶ', get keys() { return ['skill' + (P().skills.findIndex((s) => s && s.id === 'sk_sacrament') + 1)]; } },
     { id: 'shield', fight: true, when: () => !!seenFoe((e) => e.shield > 0), icon: '🛡️', title: 'シールド', text: '爆発と雷がよく効く' },
     { id: 'enrage', fight: true, when: () => { const E = GM().enrage; return !!(E && E.on && E.grace > 0 && E.t > 2); }, icon: '😡', title: '激化', text: '時間をかけると敵が強くなる' },

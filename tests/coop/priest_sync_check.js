@@ -1,5 +1,5 @@
 'use strict';
-// js/coop/priestsync.js with no page: one page of a shared game, its messages caught and handed in by hand. 破門 names the foes it took and no
+// js/coop/priestsync.js with no page: one page of a shared game, its messages caught and handed in by hand. アーマーブレイク names the foes it took and no
 // others; a rite heard from a team-mate heals here, not while in a bout, nor from one who stands elsewhere; 奇跡 asks for those down near it.
 //   node tests/coop/priest_sync_check.js
 const H = require('../headless/game.js'), G = H.G, P = H.P, V3 = H.THREE.Vector3;
@@ -20,12 +20,12 @@ try {
   const rites = () => sent.filter((m) => m.t === 'prr'), full = () => { G.Classes.state().faith = 100; };
   let aim = a; G.abilities.aim = () => ({ floorPt: aim.pos.clone() });
   PR.choose('ban'); full(); PR.perform(P.skills[1]); tick(0.3); aim = b; full(); PR.perform(P.skills[1]); tick(0.3);
-  check(PR.banned(a) && PR.banned(b) && JSON.stringify(rites().map((m) => m.n)) === JSON.stringify([[a._nid], [b._nid]]), 'each 破門 names only the foes it took: ' + JSON.stringify(rites().map((m) => m.n)));
+  check(PR.banned(a) && PR.banned(b) && JSON.stringify(rites().map((m) => m.n)) === JSON.stringify([[a._nid], [b._nid]]), 'each アーマーブレイク names only the foes it took: ' + JSON.stringify(rites().map((m) => m.n)));
   const hear = (d, area) => K.handlers.prr({ t: 'prr', i: 1, a: area === undefined ? G.game.area : area, d: Object.assign({ p: rp.pos.toArray(), r: 15, v: 0.1, t: 10 }, d) }, 1);
   P.hp = 50; hear({ k: 'heal' }); check(Math.abs(P.hp - 60) < 0.01, "a team-mate's 治癒 heals here"); hear({ k: 'heal' }, 9); check(Math.abs(P.hp - 60) < 0.01, 'not from another area');
   rp.inHall = true; hear({ k: 'heal' }); check(Math.abs(P.hp - 60) < 0.01, 'nor from one in the hall'); rp.inHall = false; bout = true; hear({ k: 'heal' }); sent.length = 0; PR.choose('heal'); full(); PR.perform(P.skills[1]); tick(0.3); check(Math.abs(P.hp - 70) < 0.01 && !rites().length, 'in a bout: your own alone, and nobody is told'); bout = false;
-  const c = foe(3); K.handlers.prr({ t: 'prr', i: 1, a: G.game.area, n: [c._nid], d: { k: 'ban', p: c.pos.toArray(), r: 6, v: 0.2, t: 8 } }, 1); check(PR.banned(c) && c.shield === 0 && Math.abs(PR.banK(c) - 1.2) < 1e-6, "a team-mate's 破門 marks the foe here, its shield gone");
-  { P.dead = false; const sun = (d) => hear(Object.assign({ k: 'sun', v: 0, r: 5, t: 4, q: [1, 0, 0], l: 6, n: 120, e: 300 }, d)); PR.suns.length = 0; sun(); check(PR.suns.length === 1 && !PR.suns[0].own, "a team-mate's 日輪: on its way here too"); const f1 = foe(5), h0 = f1.hp; f1.shield = 0; const hh = f1.hp; tick(5); check(!PR.suns.length && f1.hp === hh, 'and does no harm of its own here'); void h0;
+  const c = foe(3); K.handlers.prr({ t: 'prr', i: 1, a: G.game.area, n: [c._nid], d: { k: 'ban', p: c.pos.toArray(), r: 6, v: 0.2, t: 8 } }, 1); check(PR.banned(c) && c.shield === 0 && Math.abs(PR.banK(c) - 1.2) < 1e-6, "a team-mate's アーマーブレイク marks the foe here, its shield gone");
+  { P.dead = false; const sun = (d) => hear(Object.assign({ k: 'sun', v: 0, r: 5, t: 4, q: [1, 0, 0], l: 6, n: 120, e: 300 }, d)); PR.suns.length = 0; sun(); check(PR.suns.length === 1 && !PR.suns[0].own, "a team-mate's サンバースト: on its way here too"); const f1 = foe(5), h0 = f1.hp; f1.shield = 0; const hh = f1.hp; tick(5); check(!PR.suns.length && f1.hp === hh, 'and does no harm of its own here'); void h0;
     sun({ q: [1, 0] }); check(!PR.suns.length, 'one told wrong: not taken'); bout = true; sent.length = 0; PR.choose('sun'); full(); PR.perform(P.skills[1]); tick(0.5); check(rites().length === 1 && rites()[0].d.k === 'sun', 'in a bout the other is told of it'); PR.reset(); check(!PR.suns.length, 'all put away'); bout = false; PR.choose('heal'); }
   rp.dead = true; sent.length = 0; PR.miracle(P.skills[0], G.abilities.scaleP(P.skills[0]), 1); check(sent.some((m) => m.t === 'rv' && m.to === 1 && m.f === 0.5), '奇跡 gets the one down beside it up');
   P.dead = true; P.hp = 0; rp.dead = false; let rose = 0; K.rise = (p, hp) => { rose = hp; P.dead = false; }; K.handlers.rv({ t: 'rv', to: 0, n: 'B', i: 1, f: 0.5 }, 1); check(rose === P.stats.maxHp * 0.5, "and a team-mate's gets you up at half");

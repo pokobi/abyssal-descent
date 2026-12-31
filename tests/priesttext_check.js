@@ -9,7 +9,7 @@ const sk = P.skills[1], card = () => { const F = G.StatusUI.skillFacts(sk); retu
 let c = card(); check(c.cost === '消費信仰25〜60' && !/クールタイム/.test(c.rows) && c.r === 15 && c.left === '', `the card: ${c.cost}, ${c.r} m`);
 G.Classes.state().faith = 0; c = card(); check(c.left === '信仰不足', `with none left: ${c.left}`);
 for (const k of ['x_bell', 'x_devote']) P.buffs.set('sk_sk_sacrament_' + k, 1); P._skm = null; P.recalc();
-c = card(); check(c.cost === '消費信仰20〜48' && Math.abs(c.r - 21) < 0.01, `with 鐘楼 and 献身: ${c.cost}, ${c.r} m`);
+c = card(); check(c.cost === '消費信仰20〜48' && Math.abs(c.r - 21) < 0.01, `with 大聖堂 and 献身: ${c.cost}, ${c.r} m`);
 check(PR.RITES.every((r) => { const v = PR.cost(r.id); return v >= 20 && v <= 48; }), 'and that is what each takes');
 check(!G.Bounty.ahead().skill, 'no poster for kills by a skill that kills nobody');
 let shut = 0, open = 0; G.ui.itemWheel = () => { open++; }; G.ui.itemWheelClose = () => { shut++; return null; }; G.ui.itemWheelMove = () => {};

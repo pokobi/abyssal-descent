@@ -22,7 +22,7 @@
   // ---------------- the four ----------------
   // show(): what G.Prompt.show takes, asked for again when sig() changes; ok(dt): done
   const STEPS = (PD.STEPS = [
-    { id: 'pd_pray', sig: () => (phone() && P().praying ? 1 : 0), show: () => (phone() && P().praying ? { keys: ['crouch'], text: '祈祷中', more: '動くと終わる', el: () => document.getElementById('faith') } : { keys: ['crouch'], text: 'しゃがんで静止', hold: !phone() && !G.save.data.settings.crouchToggle, more: '祈祷で信仰がたまる', el: () => document.getElementById('faith') }),
+    { id: 'pd_pray', sig: () => (phone() && P().praying ? 1 : 0), show: () => (phone() && P().praying ? { keys: ['crouch'], text: '祈り中', more: '動くと終わる', el: () => document.getElementById('faith') } : { keys: ['crouch'], text: 'しゃがんで静止', hold: !phone() && !G.save.data.settings.crouchToggle, more: '祈りで信仰がたまる', el: () => document.getElementById('faith') }),
       ok: (dt) => { if (P().praying) d.pray += dt; return d.pray >= CFG.pray; } },
     { id: 'pd_pick', sig: () => (d.wheel ? 1 : 0), show: () => (d.wheel ? { keys: phone() ? [] : ['mouse:move'], text: '選んで離す', on: 'screen', spot: over } : { keys: [key()], text: '魔法を選ぶ', hold: 0.22, more: '4つの神聖魔法から1つ', el: tile }),
       ok: () => { const w = G.ui._iw; if (w && w.ent === PR().entry) d.wheel = true; else if (d.wheel && !G.abilities.wheelOpen()) { if (d.chose) return true; d.wheel = false; } return false; } },

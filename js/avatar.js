@@ -784,7 +784,7 @@
   // dark wool cape from the shoulders. The plate is dark field steel, rust blooming at its edges; the helm's cross and brow band old brass.
   function dressHeavy(J, K) {
     const { PG, mat } = K, H = J.head, Ch = J.chest, B = J.body, A = J.arms, L = J.legs, M = J.M;
-    J.hood.visible = false; Ch.scale.setScalar(1.1);
+    J.hood.visible = false;
     const steel = KC.grain(mat('kc_hv_steel', 0xffffff, { roughness: 0.62, metalness: 0.6 }), 'steel', 0.12, true);
     const cloth = KC.grain(mat('kc_hv_cloth', 0xffffff, { roughness: 1 }), 'weave', 0.8), wool = KC.grain(mat('kc_hv_wool', 0xffffff, { roughness: 1 }), 'wool', 1);
     const lea = mat('kc_hv_lea', 0xffffff, { roughness: 0.74 }), blk = mat('kc_hv_blk', 0x0b0a09, { roughness: 1 });
@@ -1196,8 +1196,6 @@
   function dressPriest(J, K) {
     const { mat } = K, H = J.head, Ch = J.chest, B = J.body, A = J.arms, M = J.M;
     J.hood.visible = false;
-    // (a man's own breadth of shoulder, a little lower than the plate-wearers')
-    A.forEach((a, i) => a.sh.position.set(i ? 0.182 : -0.182, 0.462, 0));
     const wool = KC.grain(mat('kc_pr_wool', 0xffffff, { roughness: 1 }), 'weave', 0.9), gold = KC.grain(mat('kc_pr_gold', 0xfffffe, { roughness: 0.72, metalness: 0.35 }), 'weave', 0.8, true), hide = KC.grain(mat('kc_pr_hide', 0xfffffc, { roughness: 0.8 }), 'leather', 0.9);
     gold.map = braidTex();
     const linen = KC.grain(mat('kc_pr_linen', 0xfffffd, { roughness: 1 }), 'weave', 0.6);
@@ -2176,14 +2174,14 @@
     };
     const SN = J.near && J.near.cut('sniper') ? J.near.coat(J, 'sniper') : null;
     const cs = SN ? 'capeN' : 'capeS', drape = (u, v, p) => { capeAt(u, v, p); const f = J.near.fall(u, v), r = Math.hypot(p.x, p.z) || 1; p.x += p.x / r * f; p.z += p.z / r * f; p.y += f * 0.3; return p; };
-    put(Ch, SHB[cs] || (SHB[cs] = (() => {
+    const oC = put(Ch, SHB[cs] || (SHB[cs] = (() => {
       const cape = sheetB(SN ? 170 : 50, SN ? 56 : 14, SN ? drape : capeAt, { th: 0.006, kx: 10, ky: 2.5, tint: (u, v, p, n) => { const c = woolTint(true)(u, v, p, n); return mixB(c, c.map((x) => x * 0.8), sstepB(0.8, 1, v)); } });
       const cloak = sheetB(NU, 22, cloakAt, { th: 0.006, kx: 9, ky: 8, tint: (u, v, p, n) => {
         const c = woolTint(false)(u, v, p, n), m = nz2(p.x * 5 + 1, p.y * 3, p.z * 5);
         return mixB(c, MUD.map((x) => x * (0.7 + 0.3 * m)), sstepB(0.55, 1, v) * (0.55 + 0.25 * m));
       } });
       return catB([cape, cloak]);
-    })()), cloth('wool', 0.8));
+    })()), cloth('wool', 0.8)); oC.userData.over = 1;
     // the cape's clasp at the throat: two iron bosses and a short bar
     const iron = metal('iron', 0x4e5052, 0.6), gC = grp(Ch);
     for (const s of [-1, 1]) dr(gC, PG.cyl8, iron, 0.011, 0.005, 0.011, s * 0.024, 0.552, 0.096, Math.PI / 2 - 0.4);
@@ -2396,7 +2394,7 @@
       dr(gC, PG.rbox, hm, 0.074, 0.018, 0.012, 0, 0.008, 0.142); dr(gC, PG.rbox, hm, 0.02, 0.064, 0.013, 0, 0.0, 0.146);
       for (const s of [-1, 1]) dr(gC, PG.sph, hm, 0.024, 0.011, 0.007, s * 0.03, 0.012, 0.15, 0, 0, s * 0.3); }
     // ---- the katana across the back: hilt over the right shoulder, the scabbard down past the left hip; its sageo across the chest
-    { const P0 = V3(0.2, 0.77, -0.17), P1 = V3(-0.3, -0.17, -0.245), d = P1.clone().sub(P0).normalize(), e = V3(0, 0, 0).crossVectors(d, V3(0, 0, 1)).normalize(), f = V3(0, 0, 0).crossVectors(e, d).normalize();
+    { const P0 = V3(0.19, 0.77, -0.165), P1 = V3(-0.27, -0.17, -0.225), d = P1.clone().sub(P0).normalize(), e = V3(0, 0, 0).crossVectors(V3(0, 0, 1), d).normalize(), f = V3(0, 0, 0).crossVectors(d, e).normalize();
       const g = new THREE.Group(); g.position.copy(P0); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(e, d.clone().negate(), f)); gC.add(g);
       const iron = metal('iron', 0x2e2c2a, 0.55), brass = metal('brass', 0x6a5632, 0.5), lac = mat0(K, 'b_lac', { roughness: 0.24 }), same = plain('same', 0x8a8272, 0.95), ito = plain('ito', 0x1c1d24, 0.95);
       lac.color.setHex(0x1d1512);
@@ -2846,7 +2844,7 @@
         }
         dm(gS, PG.cyl8, btn, 0.0058, 0.004, 0.0058, p.clone().addScaledVector(n, 0.015).addScaledVector(UPY, 0.038), n).rotateX(Math.PI / 2);
         if (!i && J.near) { dm(gS, bowed(0.052, 0.04, 0.003), patchD, 1, 1, 1, p.clone().addScaledVector(n, 0.0095).addScaledVector(UPY, -0.006), n); dm(gS, bowed(0.045, 0.033, 0.004), patch, 1, 1, 1, p.clone().addScaledVector(n, 0.0105).addScaledVector(UPY, -0.006), n); } else if (!i) { dm(gS, GE.plate, patchD, 0.052, 0.04, 0.003, p.clone().addScaledVector(n, 0.0095).addScaledVector(UPY, -0.006), n); dm(gS, GE.plate, patch, 0.045, 0.033, 0.004, p.clone().addScaledVector(n, 0.0105).addScaledVector(UPY, -0.006), n); dm(gS, GE.plate, patchD, 0.03, 0.006, 0.005, p.clone().addScaledVector(n, 0.011).addScaledVector(UPY, -0.006), n); }
-        if (!J.near) dr(gS, GE.seam, thr, 0.058, 0.063, 0.2, 0, -0.004, 0, Math.PI / 2);
+        if (!J.near) dr(gS, GE.seam, thr, 0.053, 0.058, 0.2, 0, -0.012, 0, Math.PI / 2);
         const gE = grp(a.el);
         dm(gE, PG.box, jkD, 0.064, 0.1, 0.008, V3(0, -0.035, -0.058), V3(0, -0.1, -1), UPY);
         dm(gE, GE.seam, thr, 0.03, 0.046, 0.25, V3(0, -0.035, -0.063), V3(0, -0.1, -1), UPY);
@@ -2997,7 +2995,7 @@
         add(a.el, PG.sph, skn, 0.044, 0.085, 0.041, 0, -0.08, 0.004); add(a.el, PG.sph, skn, 0.027, 0.09, 0.032, 0, -0.175, 0);
         add(a.el, PG.cyl8, skn, 0.022, 0.05, 0.028, 0, -0.245, 0); add(a.el, PG.sph, skn, 0.008, 0.008, 0.008, 0, -0.238, -0.026);
         const gS = grp(a.sh);
-        if (!J.near) dr(gS, GE.seam, thr, 0.055, 0.059, 0.2, 0, -0.004, 0, Math.PI / 2);
+        if (!J.near) dr(gS, GE.seam, thr, 0.05, 0.054, 0.2, 0, -0.012, 0, Math.PI / 2);
         dr(gS, GE.seam, thr, 0.067, 0.07, 0.25, 0, -0.183, 0.002, Math.PI / 2);
         if (!i) { dr(gS, GE.tube, band, 0.062, 0.036, 0.065, 0, -0.12, 0.002);
           dm(gS, PG.sph, band, 0.014, 0.012, 0.01, V3(-0.064, -0.118, 0.008), V3(-1, 0, 0.1));
@@ -3036,19 +3034,120 @@
   })();
   AV.KA = KA;
   // (what the armour worn over the clothes is shaped and dressed with: armorlook.js)
+  // ==== the build of each class. The figure's joints, its clothes and the armour are all laid out on one broad common frame (shoulders
+  // 0.5 m apart); a man of his height is half a head narrower on each side. So what each bone carries, once it is on, is drawn in to
+  // the man in it: the trunk by its height - its breadth, its depth, the shoulders falling from the neck - and each limb about its own
+  // bone. The shapes drawn in are kept and shared as the ones they are made from ====
+  // at: the shoulder's joint in the chest's frame. The rest: rows of [height in the bone's frame, breadth, depth], what the shape is
+  // drawn in by there; C: the trunk, chest and pelvis in one (height over the pelvis; B: the pelvis by itself); fall: how much lower the shoulder's point comes to
+  // lie, round: and how much its corner is rounded off (the neck and a collar, near the middle, stay as they are). A limb is filled out where it was pinched, at its joints, and
+  // only so far as its own thickness: what is strapped on outside stays. H: what is worn on the head (never an armour's
+  // helm). own: his clothes are cut to him already, only the armour and the suit under it are drawn in.
+  // seat: nothing hangs over his trousers' seat (its shading is made one with the thighs').
+  // under: how much closer the suit's own shoulder lies under a sleeve cut close
+  const LIMBS = { S: [[0.08, 0.84, 0.84], [-0.05, 0.86, 0.84], [-0.17, 0.86, 0.87], [-0.24, 0.98, 0.98], [-0.3, 1.2, 1.16]], E: [[0.04, 1.12, 1.12], [-0.02, 1.02, 1.02], [-0.1, 0.92, 0.94], [-0.2, 0.93, 0.95], [-0.3, 1, 1]],
+    T: [[0.05, 1.2, 1.4], [0, 1.14, 1.3], [-0.07, 1.03, 1.12], [-0.14, 0.96, 0.99], [-0.25, 0.93, 0.94], [-0.34, 1.02, 1], [-0.44, 1.25, 1.2]], K: [[0.04, 1.18, 1.12], [-0.02, 1.08, 1.05], [-0.12, 0.97, 0.97], [-0.24, 0.98, 0.98], [-0.32, 1, 1]] };
+  const TRUNK = [[-0.32, 1, 1], [-0.17, 0.86, 0.84], [-0.08, 0.93, 0.92], [0.06, 0.92, 0.9], [0.2, 0.86, 0.87], [0.36, 0.84, 0.86], [0.48, 0.8, 0.85], [0.6, 0.77, 0.86], [0.7, 0.94, 1]];
+  // (what hangs behind him - a pack, a sword - keeps its own shape: gear(v) moves a point of it and says so)
+  const alongOf = (P, Q, r, dz) => { const d = [0, 1, 2].map((c) => Q[c] - P[c]), l2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2]; return (v) => { const x = v.x - P[0], y = v.y - P[1], z = v.z - P[2], t = Math.min(1, Math.max(0, (x * d[0] + y * d[1] + z * d[2]) / l2)); if (Math.hypot(x - d[0] * t, y - d[1] * t, z - d[2] * t) > r) return false; v.z += dz; return true; }; };
+  const SHAPE = (AV.SHAPE = {
+    soldier: { at: [0.192, 0.462], seat: true, C: TRUNK, fall: 0.035, round: 0.012, gear: (v) => { if (v.z > -0.143 || v.y < 0.12) return false; v.x *= 0.84; v.z += 0.024; return true; } },
+    assault: { at: [0.194, 0.462], seat: true, C: [[-0.32, 1, 1], [-0.17, 0.68, 0.58], [-0.08, 0.88, 0.76], [0.06, 0.88, 0.84], [0.2, 0.83, 0.77], [0.36, 0.84, 0.8], [0.48, 0.81, 0.83], [0.6, 0.78, 0.86], [0.7, 0.94, 1]], fall: 0.035, round: 0.012, T: [[0.05, 1.12, 1.2], [0, 1.1, 1.16], [-0.07, 1.03, 1.07], [-0.14, 0.97, 0.99], [-0.25, 0.93, 0.94], [-0.34, 1.02, 1], [-0.44, 1.25, 1.2]] },
+    sniper: { at: [0.182, 0.45], seat: true, round: 0.01, C: [[-0.7, 0.86, 1], [-0.32, 0.88, 1], [-0.17, 0.84, 0.75], [-0.08, 0.89, 0.83], [0.06, 0.88, 0.88], [0.2, 0.83, 0.86], [0.36, 0.77, 0.88], [0.48, 0.74, 0.92], [0.6, 0.73, 0.92], [0.7, 0.92, 1]], fall: 0.04, S: [[0.08, 0.7, 0.72], [-0.06, 0.78, 0.76], [-0.17, 0.84, 0.86], [-0.24, 0.97, 0.97], [-0.3, 1.2, 1.16]] },
+    blade: { at: [0.186, 0.452], C: [[-0.4, 1.07, 1.12], [-0.2, 0.97, 1.07], [0.06, 0.8, 0.93], [0.3, 0.8, 0.9], [0.48, 0.76, 0.88], [0.6, 0.74, 0.88], [0.7, 0.86, 1]], fall: 0.045, B: [[-0.4, 0.8, 0.86], [-0.2, 0.76, 0.84], [0.06, 0.75, 0.86], [0.3, 0.8, 0.9]], gear: alongOf([0.19, 0.77, -0.165], [-0.27, -0.17, -0.225], 0.042, 0.014), S: [[0.08, 0.8, 0.8], [-0.34, 0.86, 0.86]], E: [[0.06, 0.86, 0.86], [-0.3, 0.88, 0.88]], T: [[0, 0.76, 0.72], [-0.2, 0.79, 0.74], [-0.32, 0.88, 0.86], [-0.46, 0.92, 0.95]], K: [[0.05, 0.92, 0.95], [-0.4, 0.94, 0.96]] },
+    heavy: { at: [0.2, 0.466], C: [[-0.7, 0.9, 0.96], [-0.2, 0.92, 0.95], [0.06, 0.86, 0.86], [0.3, 0.84, 0.84], [0.48, 0.82, 0.84], [0.6, 0.82, 0.86], [0.7, 0.9, 0.94]], fall: 0.02, S: [[0.1, 0.7, 0.74], [-0.1, 0.7, 0.74], [-0.22, 0.76, 0.8], [-0.3, 0.88, 0.9]], E: [[0.06, 0.88, 0.9], [-0.3, 0.92, 0.94]], T: [[0, 0.88, 0.9], [-0.43, 0.94, 0.95]], K: [[0.05, 0.96, 0.98], [-0.4, 0.96, 0.98]], H: [[-0.05, 0.9, 0.9], [0.3, 0.88, 0.88]] },
+    mage: { at: [0.172, 0.44], C: [[-1, 0.92, 0.95], [-0.32, 0.88, 0.94], [0.06, 0.85, 0.92], [0.2, 0.82, 0.9], [0.36, 0.74, 0.88], [0.48, 0.7, 0.88], [0.6, 0.7, 0.88], [0.7, 0.88, 1]], fall: 0.065, round: 0.02, S: [[0.1, 0.16, 0.18], [0.03, 0.38, 0.38], [-0.03, 0.64, 0.64], [-0.15, 0.81, 0.83], [-0.3, 0.84, 0.86]], E: [[0.06, 0.6, 0.62], [-0.02, 0.74, 0.76], [-0.1, 0.83, 0.87], [-0.3, 0.84, 0.88]], H: [[-0.1, 0.9, 0.94], [0.3, 0.88, 0.94]] },
+    grenadier: { at: [0.196, 0.455], C: [[-0.32, 0.92, 1], [-0.1, 0.89, 0.94], [0.06, 0.83, 0.82], [0.2, 0.83, 0.81], [0.36, 0.83, 0.82], [0.48, 0.79, 0.83], [0.6, 0.78, 0.85], [0.7, 0.92, 1]], fall: 0.05, round: 0.035, under: 0.86, T: [[0.05, 0.84, 0.8], [0, 0.85, 0.81], [-0.14, 0.9, 0.86], [-0.25, 0.93, 0.92], [-0.34, 1.02, 1], [-0.44, 1.25, 1.2]], S: [[0.08, 0.76, 0.78], [-0.05, 0.78, 0.78], [-0.17, 0.78, 0.8], [-0.24, 0.94, 0.94], [-0.3, 1.2, 1.2]] },
+    priest: { at: [0.182, 0.462], C: TRUNK, fall: 0.03, own: true },
+  });
+  const NOHIP = new THREE.Vector3(), SHAPED = new WeakMap(), SHV = [0, 1, 2, 3].map(() => new THREE.Vector3());
+  // the way a class's bone (its part, a letter) draws in a point of its frame: a function on a vector, null where nothing is
+  function shapeFn(q, part) {
+    const fns = q.fn || (q.fn = {}); if (fns[part] !== undefined) return fns[part];
+    // (over a coat cut close already, a cape comes in only part of the way)
+    if (part === 'D') { const f = shapeFn(q, 'C'), s = new THREE.Vector3(); return (fns.D = (v) => { s.copy(v); f(v); v.lerp(s, 0.25); }); }
+    // (a leg of the suit under armour: closer, or it shows through the plates)
+    if (part === 'Tu' || part === 'Ku') { const f = shapeFn(q, part[0]); return (fns[part] = (v) => { f(v); v.x *= 0.9; v.z *= 0.9; }); }
+    if (part === 'U') { const f = shapeFn(q, 'S'); return (fns.U = (v) => { f(v); const k = q.under + (1 - q.under) * ksm(-0.12, -0.2, v.y); v.x *= k; v.z *= k; if (v.y > 0) v.y *= k; }); }
+    // (the crown of the head, hair and all, kept inside a helm's: they were made on one common head)
+    if (part === 'P') { const M = MEN.of(q.id), rx = M.sw - 0.001, ry = 0.2385 / M.gs[1] - 0.15, rz = M.sd - 0.004; return (fns.P = (v) => { const x = v.x / rx, y = (v.y - 0.15) / ry, z = (v.z + 0.012) / rz, k = Math.hypot(x, y, z); if (k <= 1 || v.y < 0.165) return; const t = 1 + (1 / k - 1) * ksm(0.165, 0.186, v.y); v.x *= t; v.y = 0.15 + (v.y - 0.15) * t; v.z = -0.012 + (v.z + 0.012) * t; }); }
+    const T = part === 'C' || part === 'B' ? (part === 'B' && q.B) || q.C : q[part] || LIMBS[part]; if (!T || (part === 'H' && !q.H)) return (fns[part] = null);
+    // (its rows read off a table a centimetre fine, smoothly)
+    const up = T[0][0] < T[T.length - 1][0], R = up ? T : T.slice().reverse(), y0 = R[0][0], n = Math.ceil((R[R.length - 1][0] - y0) * 100) + 1, A = new Float32Array(n * 2 + 2);
+    const sl = (i, c) => { const a = R[Math.max(0, i - 1)], b = R[Math.min(R.length - 1, i + 1)]; return (b[c] - a[c]) / (b[0] - a[0]); };
+    for (let k = 0; k < n; k++) { const y = y0 + k / 100; let i = 0; while (i < R.length - 2 && y > R[i + 1][0]) i++; const a = R[i], b = R[i + 1], h = b[0] - a[0], t = Math.min(1, (y - a[0]) / h), t2 = t * t, t3 = t2 * t; for (const c of [1, 2]) A[k * 2 + c - 1] = (2 * t3 - 3 * t2 + 1) * a[c] + (t3 - 2 * t2 + t) * h * sl(i, c) + (3 * t2 - 2 * t3) * b[c] + (t3 - t2) * h * sl(i + 1, c); }
+    A[n * 2] = A[n * 2 - 2]; A[n * 2 + 1] = A[n * 2 - 1];
+    const at = (y, c) => { const f = Math.min(n - 1, Math.max(0, (y - y0) * 100)), i = f | 0; return A[i * 2 + c] + (A[i * 2 + 2 + c] - A[i * 2 + c]) * (f - i); };
+    if (part !== 'C' && part !== 'B') return (fns[part] = (v) => { const y = v.y, kx = at(y, 0), kz = at(y, 1), m = kx > 1 || kz > 1 ? 1 - ksm(0.05, 0.095, Math.hypot(v.x, v.z)) : 0; v.x *= kx > 1 ? 1 + (kx - 1) * m : kx; v.z *= kz > 1 ? 1 + (kz - 1) * m : kz; });
+    const lift = part === 'C' ? 0.12 : 0, fall = q.fall || 0, round = q.round || 0, k0 = 0.045, gear = part === 'C' && q.gear;
+    return (fns[part] = (v) => {
+      if (gear && gear(v)) return;
+      const y = v.y + lift, a = Math.abs(v.x), hi = ksm(0.42, 0.56, y), kx = at(y, 0), m = 1 - hi * (1 - ksm(k0, k0 + 0.09, a));
+      v.x *= 1 + (kx - 1) * m; v.z *= at(y, 1); if (hi) v.y -= hi * (fall * ksm(0.05, 0.25, a) + round * ksm(0.17, 0.3, a));
+    });
+  }
+  // a shape drawn in, m4 its place in the bone's frame
+  function drawnIn(g0, m4, q, part, hip) {
+    let M = SHAPED.get(g0); if (!M) SHAPED.set(g0, (M = new Map()));
+    const key = q.id + part + (hip ? hip.x.toFixed(2) : '') + '|' + m4.elements.map((e) => e.toFixed(4)).join(); let g = M.get(key); if (g) return g;
+    const f = shapeFn(q, part), P = g0.attributes.position, N = g0.attributes.normal, n = P.count, back = m4.clone().invert(), nm = new THREE.Matrix3().getNormalMatrix(m4), nb = new THREE.Matrix3().getNormalMatrix(back), [v, w, d, o] = SHV, h = 0.001, X = new Float32Array(n * 3), Y = N ? new Float32Array(n * 3) : null, E = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+    for (let i = 0; i < n; i++) {
+      v.fromBufferAttribute(P, i).applyMatrix4(m4); w.copy(v); f(w);
+      if (Y) {
+        // (the normal by the inverse of the turn and stretch at the point: the cross products of where its three ways go)
+        for (let c = 0; c < 3; c++) { d.copy(v); d.setComponent(c, d.getComponent(c) + h); f(d); d.sub(w); E[c * 3] = d.x; E[c * 3 + 1] = d.y; E[c * 3 + 2] = d.z; }
+        o.fromBufferAttribute(N, i).applyMatrix3(nm); const a = o.x, b = o.y, c = o.z;
+        d.set(a * (E[4] * E[8] - E[5] * E[7]) + b * (E[7] * E[2] - E[8] * E[1]) + c * (E[1] * E[5] - E[2] * E[4]), a * (E[5] * E[6] - E[3] * E[8]) + b * (E[8] * E[0] - E[6] * E[2]) + c * (E[2] * E[3] - E[0] * E[5]), a * (E[3] * E[7] - E[4] * E[6]) + b * (E[6] * E[1] - E[7] * E[0]) + c * (E[0] * E[4] - E[1] * E[3]));
+        
+        // (trousers are one piece of cloth: where the seat goes over into the thighs both are lit as one round shape)
+        if (hip) {
+          d.normalize(); const x = w.x + hip.x, y = w.y + hip.y, z = w.z, e = Math.hypot(x / 0.175, z / 0.125), k = ksm(1.15, 1, e) * (part === 'B' ? ksm(0.06, -0.04, y) : ksm(-0.32, -0.14, y));
+          if (k > 0) { o.set(x / 0.0306, 0, z / 0.0156).normalize(); d.lerp(o, 0.9 * k * ksm(-0.1, 0.4, o.dot(d))); }
+        }
+        d.applyMatrix3(nb).normalize(); Y[i * 3] = d.x; Y[i * 3 + 1] = d.y; Y[i * 3 + 2] = d.z;
+      }
+      w.applyMatrix4(back); X[i * 3] = w.x; X[i * 3 + 1] = w.y; X[i * 3 + 2] = w.z;
+    }
+    g = new THREE.BufferGeometry(); for (const k in g0.attributes) if (k !== 'position' && k !== 'normal') g.setAttribute(k, g0.attributes[k]);
+    g.setAttribute('position', new THREE.BufferAttribute(X, 3)); if (Y) g.setAttribute('normal', new THREE.BufferAttribute(Y, 3)); g.setIndex(g0.index); g.groups = g0.groups; g.computeBoundingSphere();
+    M.set(key, g); return g;
+  }
+  // everything on a figure drawn in, last of all; and as it was again, before anything on it is changed (AV.dress, armorlook.js)
+  AV.unshape = (J) => { const L = J.shaped; if (!L) return; J.shaped = null; for (let i = L.length; i--;) { const [o, g, s] = L[i]; if (o.geometry === s) o.geometry = g; } };
+  // (a class's head as it is under a helm)
+  AV.hairDown = (cls, g) => { const q = SHAPE[cls]; if (!q) return g; q.id = cls; return drawnIn(g, new THREE.Matrix4(), q, 'P'); };
+  AV.shape = function (J) {
+    AV.unshape(J); const q = SHAPE[J.dressCls]; if (!q || !J.chest) return; q.id = J.dressCls;
+    const L = (J.shaped = []), put = new Set(J.dressed || []), cut = J.near && J.near.cut(q.id), legs = !!J.alCode && J.alCode[2] !== '-';
+    const parts = [['H', J.head], ['C', J.chest], ['B', J.body]]; for (const a of J.arms) parts.push(['S', a.sh], ['E', a.el], ['N', a.hand]); for (const l of J.legs) parts.push(['T', l.hip], ['K', l.kn]);
+    const bones = new Set(parts.map((p) => p[1]));
+    for (const [part, bone] of parts) {
+      if (!shapeFn(q, part)) continue;
+      const go = (o, m4, al, dr) => {
+        for (const c of o.children) {
+          if (bones.has(c) || c === J.gun || c === J.blade || c === J.hold) continue;
+          c.updateMatrix(); const m = m4 ? new THREE.Matrix4().multiplyMatrices(m4, c.matrix) : c.matrix.clone(), a = al || !!c.userData.al, d = dr || put.has(c);
+          if (c.isMesh && (!c.isSkinnedMesh || c.userData.cloth) && c.geometry && c.geometry.attributes.position && c.geometry.attributes.position.count && c !== J.coat && !(d && !a && (q.own || (cut && !c.userData.over))) && !(part === 'H' && (a || !d))) { const g = drawnIn(c.geometry, m, q, part === 'S' && q.under && !d && !a ? 'U' : cut && d && !a && part === 'C' ? 'D' : !d && !a && !cut && (part === 'T' || part === 'K') && legs ? part + 'u' : part, q.seat && !a && (part === 'B' ? NOHIP : part === 'T' ? bone.position : null)); L.push([c, c.geometry, g]); c.geometry = g; }
+          go(c, m, a, d);
+        }
+      };
+      go(bone, null, false, false);
+    }
+    const man = J.menOn; if (man && J.alCode && J.alCode[0] !== '-') { const g = AV.hairDown(q.id, man.geometry); L.push([man, man.geometry, g]); man.geometry = g; }
+  };
   AV.KC = KC; AV.PAL = PAL;
   AV.B = { sheetB, catB, filterB, rayB, gradB, faceFnB, faceB, eyesB, browsB, EYB, nz, nz2 };
   AV.Men = MEN;
   // a class's head carved ahead of its clothes: it is half of what the first dressing takes (warmup.js W.later)
   AV.faceAhead = (cls) => { MEN.game(cls); };
   AV.dress = function (J, cls) {
-    if (G.ArmorLook) G.ArmorLook.strip(J);
+    AV.unshape(J); if (G.ArmorLook) G.ArmorLook.strip(J);
     if (J.sootUndo) { try { J.sootUndo(); } catch (e) { /* as it is */ } J.sootUndo = null; }
     for (const o of J.dressed || []) if (o.parent) o.parent.remove(o);
     J.afterFuse = null;
     J.dressed = []; J.orbs = null; J.dressCls = cls;
     if (J.hood) J.hood.visible = true;
-    J.arms.forEach((a, i) => a.sh.position.set(i ? 0.25 : -0.25, 0.48, 0));
+    { const q = AV.SHAPE[cls], x = q ? q.at[0] : 0.25; J.arms.forEach((a, i) => a.sh.position.set(i ? x : -x, q ? q.at[1] : 0.48, 0)); }
     J.chest.scale.setScalar(1);
     const PG = G.Props.PG, GE = geo(), C = G.Classes && G.Classes.BY[cls], P = PAL[cls]; if (!C || !P) return;
     const mc = J.mc || (J.mc = {});
@@ -3122,6 +3221,7 @@
     if (J.afterFuse) { try { J.afterFuse(); } catch (e) { /* the clothes without their soot */ } J.afterFuse = null; }
     MEN.put(J, cls);
     if (G.ArmorLook) G.ArmorLook.redress(J);
+    AV.shape(J);
     if (J === AV._J) AV.mats = mats(root);
   };
   // the mage's orbs turn and take the colour of the element in hand

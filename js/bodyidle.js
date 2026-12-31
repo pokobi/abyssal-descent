@@ -9,6 +9,7 @@
 (function () {
   const AV = G.avatar; if (!AV || !AV.QM || !AV.reach2) return;
   const QM = AV.QM, BI = (G.BodyIdle = {}), TAU = Math.PI * 2;
+  const EL = { priest: 0.12, mage: 0.16, heavy: 0.34 };   // (how far out the elbows stand: wide sleeves close, plate a little off)
   const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, sm = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
   const damp = (a, b, l, dt) => a + (b - a) * (1 - Math.exp(-l * dt)), wrap = (a) => a - Math.round(a / TAU) * TAU, rnd = (r) => r[0] + Math.random() * (r[1] - r[0]);
   // br: how deep and how quick the breath; sw: how far the hips go over (m), st: every so many s; ft: the feet [x, z, how far the toes
@@ -165,7 +166,7 @@
     const tw = Math.sin(clamp((s.lt - 0.5) / 2.4, 0, 1) * TAU) * lk;   // (looked over: rolled one way, then the other)
     const qbc = QM.mul(qb, qc), qbcI = QM.inv(qbc), toC = (p) => QM.sc(QM.sub(QM.rot(QM.inv(qc), QM.rot(qbI, QM.sub(p, PB))), K.chest), 1 / K.cs);
     const arm = (i, p, k) => {
-      const sh = J.arms[i].sh.position, R = AV.reach2([sh.x, sh.y, sh.z], toC(p), K.L1, K.L2, QM.rot(qbcI, [(i ? 1 : -1) * (o.cls === 'priest' ? 0.12 : 0.55), -1, o.cls === 'priest' ? -0.9 : -0.4]), -1);   // (the priest's elbows close to his sides: his sleeves are wide)
+      const sh = J.arms[i].sh.position, R = AV.reach2([sh.x, sh.y, sh.z], toC(p), K.L1, K.L2, QM.rot(qbcI, [(i ? 1 : -1) * (EL[o.cls] || 0.24), -1, -0.85]), -1);   // (the elbows hang by the sides, a little behind)
       put(J.arms[i].sh, R.q, k); put(J.arms[i].el, QM.eul(R.x, 0, 0), k); return QM.mul(qbc, QM.mul(R.q, QM.eul(R.x, 0, 0)));
     };
     const g = p3(a.g, c.g); g[1] += by; g[0] += sd2 * C.sw * 0.7;
@@ -184,7 +185,7 @@
     }
     // (the left hand: along the weapon, by the pistol's, or on its own)
     let l;
-    if (o.left) l = [o.cls === 'priest' ? -0.26 : -0.3, 0.98 + by, 0.16];
+    if (o.left) l = [o.cls === 'heavy' ? -0.29 : -0.26, 0.98 + by, 0.16];
     else if (mel) { const at = (S) => (S.o && d ? QM.add(QM.add(grip, QM.sc(d, S.o)), [0, -0.02, 0]) : QM.add(S.l || L0, [0, by, 0])); l = p3(at(a), at(c)); }
     else if (a.o && d && o.w) l = QM.add(QM.add(grip, QM.sc(d, clamp(reachOf(o.w) * 0.5, 0.12, 0.34))), [0, -0.035, 0]);
     else l = QM.add(g, [-0.075, -0.02, 0.01]);

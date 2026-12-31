@@ -6,7 +6,7 @@
 //   鉄杭    縫い付け (the foe struck thrown back; at a wall: stunned 2 s), 二本目 (a second charge), 貫通杭 (a foe behind the first is
 //             struck too), 弱点打ち (+20% crit on a foe whose defence is down, not on another), 広がる亀裂 (a foe with his defence down
 //             falls: those within 4 m get it, one further off not)
-//   巻き戻し  満タンのマガジン (the magazine full), 時の加速 (speed +25%), 時の影 (a decoy where you stood), 巻き戻る傷 (what you dealt in
+//   巻き戻し  満タンのマガジン (the magazine full), 時の加速 (speed +30%), 時の影 (a decoy where you stood), 巻き戻る傷 (what you dealt in
 //             the time wound back: 20% of it to the foes round you), 二度目の機会 (a kill soon after: half the cooldown back, once)
 //   node tests/augnew_D_test.js [keys, e.g. x_pin,x_nail]          (COOP_PORT: the port; SHOTS=<dir>: a few pictures, nothing stubbed)
 const path = require('path'), fs = require('fs');
@@ -201,7 +201,7 @@ const T = [
   ['x_weak', (w, o) => w.down > 0.14 && w.down < 0.26 && w.plain === 0 && o.down === 0, '弱点打ち: +20% crit on a foe whose defence is down'],
   ['x_crack', (w, o) => w.killed && o.killed && w.near > 0.3 && Math.abs(w.nearT) < 0.3 && w.far === 0 && o.near === 0, '広がる亀裂: the 防御ダウン runs on to those near'],
   ['rw_ammo', (w, o) => !w.noGun && w.mag === w.full && o.mag === 0, '弾も戻る: the magazine full'],
-  ['rw_haste', (w, o) => Math.abs(w.move - 0.25) < 0.01 && o.move === 0, '時の加速: speed +25%'],
+  ['rw_haste', (w, o) => Math.abs(w.move - 0.3) < 0.01 && o.move === 0, '時の加速: speed +30%'],
   ['x_shade', (w, o) => w.back < 0.5 && w.decoy && w.at < 0.5 && w.t > 1.8 && !o.decoy, '時の影: a decoy where you stood (left as it is pressed)'],
   ['x_wound', (w, o) => w.dealt > 0 && w.near > 0 && w.farAgain === 0 && o.near === 0, '巻き戻る傷: what you dealt comes again to the foes round you'],
   ['x_again', (w, o) => w.killed && o.killed && Math.abs(w.off - w.half) < 0.01 && w.second === 0 && o.off === 0, '二度目の機会: a kill gives back half the cooldown, once'],

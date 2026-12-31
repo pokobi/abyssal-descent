@@ -85,7 +85,7 @@ window.T = {
       return out;`);
     check(near(lg.s_swarm.rico, 0.75) && lg.s_swarm.ricoN === 4 && near(lg.p_twin.dbl, 0.5) && near(lg.b_tempest.sh, 1.8) && near(lg.s_frost.sl, 0.3) && lg.d_saint.pierce === 5 && lg.a_crusader.pierce === 2,
       `legendary traits: 蜂の巣 75% x4, 双子 50%, テンペスト shield x1.8; a rare keeps the default (ブリザード's ice slows 30%, クルセイダー pierce 2; 聖者 ${lg.d_saint.pierce})`);
-    check(/75%/.test(lg.s_swarm.txt) && /4回/.test(lg.s_swarm.txt) && /5体/.test(lg.d_saint.txt) && /80%/.test(lg.b_tempest.txt), `the text tells the gun's own numbers (${lg.s_swarm.txt} / ${lg.d_saint.txt})`);
+    check(/75%/.test(lg.s_swarm.txt) && /4回/.test(lg.s_swarm.txt) && /6体/.test(lg.d_saint.txt) && /80%/.test(lg.b_tempest.txt), `the text tells the gun's own numbers (${lg.s_swarm.txt} / ${lg.d_saint.txt})`);
 
     // ---------------- 撃破で即装填: a kill fills the cylinder
     const kr = await J(p, `const P = T.as('assault'); const W = G.weapons; const out = {};

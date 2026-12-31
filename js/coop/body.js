@@ -473,7 +473,7 @@
     // (a hand put out over a spot: the chest square behind it)
     const qc = QM.eul(0.03 + 0.05 * a - sp * 0.25 * (1 - s.r) + 0.07 * s.r, A.tn * (1 - 0.6 * s.r) * (1 - (B.chN === 4 ? 1.15 * sm(Math.min(1, B.chK || 0)) : 0)), 0), qbc = QM.mul(qb, qc), qbcI = QM.inv(qbc);
     const root = (p) => QM.add(PB, QM.rot(qb, QM.add(S.chest, QM.rot(qc, QM.sc(p, S.cs))))), toC = (p) => QM.sc(QM.sub(QM.rot(QM.inv(qc), QM.rot(QM.inv(qb), QM.sub(p, PB))), S.chest), 1 / S.cs);
-    const mid = QM.sc(QM.add(root(S.sh[0]), root(S.sh[1])), 0.5), tip = A.low ? 0.1 : A.butt ? 0.32 : 0.5, C = CARRY[A.low ? 'low' : A === AIM.short ? 'short' : 'long'], mix = (p, q, m) => QM.add(QM.sc(p, 1 - m), QM.sc(q, m));
+    const mid = root([0, 0.48, 0]), tip = A.low ? 0.1 : A.butt ? 0.32 : 0.5, C = CARRY[A.low ? 'low' : A === AIM.short ? 'short' : 'long'], mix = (p, q, m) => QM.add(QM.sc(p, 1 - m), QM.sc(q, m));
     const aim = QM.eul(-sp * (1 - 0.5 * s.l) - kick * 0.04 - tip * s.l, 0, 0), along = QM.nrm(mix(QM.rot(aim, [0, 0, 1]), C[1], s.r)), up0 = QM.rot(QM.eul(0, 0, 0.3 * s.l), [0, 1, 0]), side0 = QM.nrm(QM.cross(up0, along)), over = QM.cross(along, side0);
     // the grip: from the shoulders, a long gun's as far ahead as its stock is long (one without: clear of the chest)
     const at = (v) => [-v.x * k, v.y * k, v.z * k], grip = at(M.grip), fore = at(M.fore);
@@ -490,7 +490,7 @@
       const c = S.sh[i].slice(), n = i ? w : lw; if (!i) c[2] += s.fw;
       const R = AV.reach2(c, toC(p), S.L1, S.L2, QM.rot(qbcI, pole), -1), ex = QM.eul(R.x, 0, 0); put(J.arms[i].sh, R.q, n); put(J.arms[i].el, ex, n); put(J.arms[i].hand, QM.mul(QM.inv(QM.mul(qbc, QM.mul(R.q, ex))), Q), n);
     };
-    arm(1, wrist, [0.6, -1, -0.3], QH);
+    arm(1, wrist, [0.38, -1, -0.3], QH);
     // the left: the fore-end, or as far towards it as the arm goes, the shoulder brought along a little
     if (M.gw0 && M.bolt && G.GunWork.of(G.WEAPON_BY_ID[rp.w]) === 'pump') fore[2] += (M.bolt.position.z - M.gw0.z) * k;
     s.fw = 0.05 * lw; J.arms[0].sh.position.z += s.fw;
@@ -505,7 +505,7 @@
     const c = S.sh[0].slice(); c[2] += 0.05; const from = root(c), D = QM.sub(F, N), O = QM.sub(N, from), L = (S.L1 + S.L2) * S.cs - 0.012, aa = QM.dot(D, D), bb = QM.dot(D, O), cc = QM.dot(O, O) - L * L, q = bb * bb - aa * cc;
     const u = aa < 1e-8 || QM.len(QM.sub(F, from)) <= L ? 1 : q > 0 ? U.clamp((-bb + Math.sqrt(q)) / aa, 0, 1) : 0;
     const Z = off === 1 ? side : off ? over : QM.sc(over, -1), Y = QM.sc(along, -1);
-    arm(0, QM.add(N, QM.sc(D, u)), [-0.45, -1, -0.2], QM.basis(QM.cross(Y, Z), Y, Z));
+    arm(0, QM.add(N, QM.sc(D, u)), [-0.3, -1, -0.2], QM.basis(QM.cross(Y, Z), Y, Z));
   }
   // a change of weapon (holdModel): the right arm dropped to the hip with what it held and swung up again with the next, the left off
   // the gun meanwhile, a turn of the chest with it, over SWAP s. Laid over the pose as it is drawn and taken off again before the next

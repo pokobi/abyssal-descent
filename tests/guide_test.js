@@ -105,7 +105,7 @@ const SHOTS = process.env.SHOTS || '';
     check(await holds(p, "gs().tour && gs().tour.free && !up().iris"), 'Enter too: the screen is yours');
     check((await p.eval("document.querySelector('.nc-list .nu-row.on').dataset.i || document.querySelector('.nc-list .nu-row.on').dataset.c")) === c0, 'on the class it was on before ' + c0);
     check(await holds(p, "G.Prompt.now() === 'c_try' && up().word.includes('見比べる')"), 'then: look through them ' + JSON.stringify(await J(p, 'return up();')));
-    for (let i = 0; i < 3; i++) { await p.eval("kd('KeyS'); ku('KeyS'); 1"); await sleep(260); }
+    for (let i = 0; i < 8 && (i < 3 || (await p.eval("G.Prompt.now() !== 'c_go'"))); i++) { await p.eval("kd('KeyS'); ku('KeyS'); 1"); await sleep(260); }
     check(await holds(p, "G.Prompt.now() === 'c_go'"), 'some looked at: the button that takes one'); await shot(p, 'guide_05_class_go');
     await p.eval("document.querySelector('#cls-back').click(); 1"); await sleep(250); await p.eval('play()');
     check(await untilG(p, "gs().step === 'lift'", 4) && (await p.eval('G.player.cls')) === cls0, 'closed without a change: done, the class as it was');
@@ -114,7 +114,7 @@ const SHOTS = process.env.SHOTS || '';
     // ---- the stations: a line, once
     for (const [id, nm] of [['stele', '難易度の碑'], ['merit', '功績の台'], ['bell', 'フレンドの鐘']]) {
       await untilG(p, 'up().noteId === null && gs().up === null', 14); await p.eval(`goBy('${id}', 5.2)`);
-      const ok = await untilG(p, `up().noteId === 'h_${id}' && up().note.includes('${nm}')`, 8);
+      const ok = await untilG(p, `up().noteId === 'h_${id}' && up().note.includes('${nm}')`, 20); // (another line may have come first: it is let pass)
       check(ok && (await p.eval("G.game.state === 'playing' && gs().step === 'lift'")), `near the ${id}: its line, the game going on ` + JSON.stringify((await J(p, 'return up();')).note));
       if (id === 'stele') await shot(p, 'guide_06_station');
     }

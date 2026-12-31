@@ -241,7 +241,7 @@
     if (!SKIN) { SKIN = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.8, envMapIntensity: 0.7 }); BALL = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.22, envMapIntensity: 0.5 }); }
     // (deep in a hood, where no lamp comes, the skin takes more of the light all round)
     const deep = helm || cls === 'mage', dk = deep ? 1 : /soldier|grenadier|sniper/.test(cls) ? 2 : 0; for (const q of [...H.geos, H.eyes]) q.setAttribute('color', q.userData.sh[dk]); SKIN.envMapIntensity = !deep ? 0.6 : helm ? 0.8 : 2.2; if (deep) SKIN.color.setRGB(1.12, 0.95, 0.82); else SKIN.color.setRGB(1, 1, 1); BALL.envMapIntensity = !deep ? 0.5 : helm ? 0.8 : 1.6; SKIN.roughness = P.gloss; { const map = P.sty ? M.hairMap() : null; if (SKIN.map !== map) { SKIN.map = map; SKIN.needsUpdate = true; } }
-    for (const q of H.geos) g.add(new THREE.Mesh(q, SKIN)); g.add(new THREE.Mesh(H.eyes, BALL));
+    for (const q of H.geos) g.add(new THREE.Mesh(helm ? G.avatar.hairDown(cls, q) : q, SKIN)); g.add(new THREE.Mesh(H.eyes, BALL));
     seen(g); J.head.add(g); F.face = g;
   }
   let SKIN = null, BALL = null;
@@ -473,7 +473,7 @@
   }
   // a sleeve of a class for an arm as it is held: the shoulder, the elbow, the wrist (in the chest's frame); bare: no armour's sleeve over it
   function* armOf(cls, i, S, E, W, bare) {
-    const o = CUTS[cls], q = o.arm, s = i ? 1 : -1, c = lin3(q.c || o.c), { RS, ks } = TL, to = TL.nrm(TL.sub(E, W)), wr = TL.add(W, to, q.short || 0.03), S1 = [S[0] - s * 0.052, S[1] - 0.038, S[2] - 0.004], C = [s * 0.1, 0.442, -0.012];
+    const o = CUTS[cls], q = o.arm, s = i ? 1 : -1, c = lin3(q.c || o.c), { RS, ks } = TL, to = TL.nrm(TL.sub(E, W)), wr = TL.add(W, to, q.short || 0.03), S1 = [S[0] - s * Math.max(0, Math.abs(S[0]) - 0.192), S[1] - 0.022, S[2] - 0.004], C = [s * 0.1, 0.442, -0.012];
     const pk = (A) => [A.lat, A.sS + 0.105], el = (A) => [Math.PI, A.sE + 0.012], quilt = q.quilt && pad(q.quilt[0], q.quilt[1], 71 + i), band = q.band && !i && q.band, inBand = (A, v) => { const k = A.kOf(v); return ks(band[0], band[0] + 0.012, k) * ks(band[1], band[1] - 0.012, k); };
     const limb = q.bare ? yield* bareArm(cls, i, C, S1, E, TL.add(W, to, 0.012), bare) : null; if (q.end && !bare) return { limb }; yield;
     const G = yield* TL.sleeve({ side: s, C, S: S1, E, W: wr, end: q.end, still: q.still, R: bare ? q.R : q.R.map(([k, r]) => [k, k < 1 ? Math.min(r, 0.05) : r]), F: TL.sleeveF({ g: q.g, seed: i * 7 + (o.seed || 0), cuff: q.cuff, fore: q.end ? 0 : 1 }), seed: 3 + i, lift: (a, v, A) => {
@@ -749,7 +749,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     if (kit.back) { sling(F, kit.back); yield; }
     const w = kit.hand ? gunIn(F, kit.hand, P.gun.one) : kit.blade ? bladeIn(F, { id: kit.blade, wear: 0 }) : null; yield;
     if (w && w.up > 0.5) P.gun.roll = w.up > 0.8 ? -26 : -36;
-    if (w) yield* hold(F, P, w, kind + '|' + (kit.hand ? kit.hand.id + tag(kit.hand.atts) : kit.blade));
+    if (w) yield* hold(F, P, w, F.cls + '|' + kind + '|' + (kit.hand ? kit.hand.id + tag(kit.hand.atts) : kit.blade));
     yield* sleeves(F, kind + '|' + (kit.shield || '') + (kit.hand ? kit.hand.id + tag(kit.hand.atts) : kit.blade || '')); F.yaw = P.yaw; return bodyView(F, kit, px);
   }
   // the whole view in design px (1.5 m of the figure's plane), so that eyes and belt come where the page has them (EYES, BELT)

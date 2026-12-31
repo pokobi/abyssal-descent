@@ -531,7 +531,7 @@
     const K = s.K, on = s.more || s.t < K.b; s.rate += ((on ? 1 + Math.min(QUICK_MAX, QUICK * s.n) : 1) - s.rate) * (1 - Math.exp(-dt / 0.05));
     const t0 = s.t; s.t += dt * s.rate; if (s.n) s.wr += dt;
     if (!s.more || s.t < K.b) return;
-    s.more = 0; s.home = false; s.n++; s.wr = 0; s.wf = Math.max(t0, K.b); s.t = t0 < K.b ? K.a + (s.t - K.b) : K.a;
+    s.more = 0; s.n++; s.wr = 0; s.wf = Math.max(t0, K.b); s.t = t0 < K.b ? K.a + (s.t - K.b) : K.a;
     for (s.si = 0; s.si < K.snd.length && K.snd[s.si][0] < K.a - 0.02; s.si++);
   }
   const carry = (s, f) => (s && s.wf !== undefined && s.wr < 0.4 ? (f(s.wf) - f(s.a)) * Math.exp(-s.wr / FADE) : 0);
@@ -545,7 +545,7 @@
     if (s.swung) return;
     // (set back, the hand looks for its hold from the one it had before: turned round several times it may have found another as good,
     // and the weapon would stay a little askew)
-    if (!s.cut && !s.home && s.t > s.K.dur - 0.18) { s.home = true; for (const h of s.grips) if (h.p0 !== null && h.p0 !== undefined) { h.tp = h.p0; h.tt = h.q0; } }
+    if (!s.cut && s.t > s.K.dur - 0.18) { for (const h of s.grips) if (h.p0 !== null && h.p0 !== undefined) { h.tp = h.p0; h.tt = h.q0; } }
     const K = s.K, k = share(s) + carry(s, (t) => 1 - smooth(K.dur - 0.2, K.dur, t)) * EASE.q(clamp(s.ck, 0, 1)), f = 1 - Math.exp(-dt / (0.03 + 0.03 * s.wt)), raw = K.raw, shield = !raw && mm.def.model !== 'twin';
     let kx = 0, ky = 0, kz = 0, ka = 0;
     for (const [t0, how, a] of K.hits) { const tt = s.t - t0; if (tt < 0 || tt > 0.6) continue; const q = KNOCK[how] || KNOCK.dn, e = Math.exp(-tt * 11) * Math.sin(tt * 34) * (a || 1) * 1.6 * k; kx += q[0] * e; ky += q[1] * e; kz += q[2] * e; ka += (q[3] + q[5]) * e; }

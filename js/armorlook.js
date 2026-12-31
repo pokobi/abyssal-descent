@@ -1091,7 +1091,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     if (!J || !J.chest) return;
     const code = typeof x === 'string' ? (x.length === 5 ? x : '-----') : AL.code(x);
     if (code === (J.alCode || '-----')) return;
-    AL.strip(J); J.alCode = code; wear(J, code); glowMats(J);
+    G.avatar.unshape(J); AL.strip(J); J.alCode = code; wear(J, code); G.avatar.shape(J); glowMats(J);
   };
   // ---- the arms seen in first person (weapons.js W.mats, which every arm of the view models wears): the glove and the bracer from the
   // hands' piece, the sleeve from the chest's. Their shapes stay the view models' own; their colours and surfaces become the piece's

@@ -520,7 +520,7 @@
     if (st) stop();
     const K = { dur: spec.dur, Rk: spec.R || null, Lk: spec.Lp || null, raw: mm.def.model === 'fists', L: spec.L ? handKeys(spec.L, -1, 1) : null, R: spec.R2 ? handKeys(spec.R2, 1, 1) : null, low: spec.low || null, turn: spec.turn || null, face: spec.face || null, open: spec.open || null, a: spec.a, b: spec.b, feel: spec.feel || null, feelL: spec.feelL || null, hits: spec.hits || [], snd: (spec.snd || []).slice().sort((a, b) => a[0] - b[0]) };
     st = { kind, name, K, model: null, mm, melee: true, sc: 1, t: 0, cut: null, ck: 1, si: 0, arms: false, lent: false, wt, shot: G.player.lastShotT, cR: null, cL: null, grips: gripsOf(mm), n: 0, more: 0, rate: 1, a: spec.a, wf: undefined, wr: 0 };
-    for (const h of st.grips) h.slow = 0.1;
+    for (const h of st.grips) { h.slow = 0.1; h.p0 = h.ps ? h.tp : null; h.q0 = h.tt; }
     return true;
   };
   // Pressed again and again: from where the weapon comes round into the hand - or from where it is being set back - straight into the next round,
@@ -531,7 +531,7 @@
     const K = s.K, on = s.more || s.t < K.b; s.rate += ((on ? 1 + Math.min(QUICK_MAX, QUICK * s.n) : 1) - s.rate) * (1 - Math.exp(-dt / 0.05));
     const t0 = s.t; s.t += dt * s.rate; if (s.n) s.wr += dt;
     if (!s.more || s.t < K.b) return;
-    s.more = 0; s.n++; s.wr = 0; s.wf = Math.max(t0, K.b); s.t = t0 < K.b ? K.a + (s.t - K.b) : K.a;
+    s.more = 0; s.home = false; s.n++; s.wr = 0; s.wf = Math.max(t0, K.b); s.t = t0 < K.b ? K.a + (s.t - K.b) : K.a;
     for (s.si = 0; s.si < K.snd.length && K.snd[s.si][0] < K.a - 0.02; s.si++);
   }
   const carry = (s, f) => (s && s.wf !== undefined && s.wr < 0.4 ? (f(s.wf) - f(s.a)) * Math.exp(-s.wr / FADE) : 0);
@@ -543,6 +543,9 @@
     if (s.cut) { s.ck -= dt / s.cutT; if (s.ck <= 0) { stop(); return; } } else { if (s.kind === 'turn') again(s, dt); else s.t += dt; if (s.t >= s.K.dur) { stop(); return; } }
     if (G.weapons.meleePhase() !== 'idle') { if (!s.cut) GL.cut('fire'); s.swung = true; }
     if (s.swung) return;
+    // (set back, the hand looks for its hold from the one it had before: turned round several times it may have found another as good,
+    // and the weapon would stay a little askew)
+    if (!s.cut && !s.home && s.t > s.K.dur - 0.18) { s.home = true; for (const h of s.grips) if (h.p0 !== null && h.p0 !== undefined) { h.tp = h.p0; h.tt = h.q0; } }
     const K = s.K, k = share(s) + carry(s, (t) => 1 - smooth(K.dur - 0.2, K.dur, t)) * EASE.q(clamp(s.ck, 0, 1)), f = 1 - Math.exp(-dt / (0.03 + 0.03 * s.wt)), raw = K.raw, shield = !raw && mm.def.model !== 'twin';
     let kx = 0, ky = 0, kz = 0, ka = 0;
     for (const [t0, how, a] of K.hits) { const tt = s.t - t0; if (tt < 0 || tt > 0.6) continue; const q = KNOCK[how] || KNOCK.dn, e = Math.exp(-tt * 11) * Math.sin(tt * 34) * (a || 1) * 1.6 * k; kx += q[0] * e; ky += q[1] * e; kz += q[2] * e; ka += (q[3] + q[5]) * e; }

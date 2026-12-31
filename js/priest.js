@@ -26,6 +26,10 @@
   PR.is = () => !!P() && P().cls === 'priest';
   PR.max = () => (has('priest_2a') ? 150 : 100);
   PR.faith = () => { const s = S(); return s.faith === undefined ? PR.max() : Math.min(PR.max(), s.faith); };
+  // (its three boons, data_buffs.js: 燭台, ロザリオ, 聖油)
+  PR.rate = () => PR.RATE * (P().has('pr_candle') ? 1.5 : 1);
+  PR.killGain = () => (P().has('pr_beads') ? 8 : PR.KILL);
+  PR.oil = () => (PR.is() ? Math.min(0.3, Math.floor(PR.faith() / 10 + 1e-6) * 0.03) : 0);
   PR.add = function (v) { if (!PR.is()) return; const f = PR.faith(), t = U.clamp(f + v, 0, PR.max()); S().faith = t; if (v > 0 && t >= PR.LOW) S().faithTold = false; };
   PR.cur = () => PR.BY[S().rite] || PR.RITES[0];
   PR.choose = (id) => { if (PR.BY[id]) S().rite = id; };
@@ -214,7 +218,7 @@
     if (PR.faith() >= PR.max()) return stopPray(true);
     still += dt;
     if (!p.praying && still >= PR.WAIT) { p.praying = true; beatT = 0; snd('prayStart'); hideNote(); }
-    if (p.praying) { PR.add(PR.RATE * dt); beatT += dt; if (beatT >= 1) { beatT -= 1; snd('prayTick'); } }
+    if (p.praying) { PR.add(PR.rate() * dt); beatT += dt; if (beatT >= 1) { beatT -= 1; snd('prayTick'); } }
   }
 
   // ---- on the screen: the gauge under the health, and how to pray ----
@@ -291,7 +295,7 @@
     for (const e of banned) { e._ban = null; if (f && f.ban) f.ban(e, false); } banned.clear();
     if (p) { p._immT = 0; p.praying = false; }
   };
-  PR.onKill = () => PR.add(PR.KILL);
+  PR.onKill = () => PR.add(PR.killGain());
   // (罪状: the caster's blows on a foe under 破門)
   const b = G.BUFF_BY_ID['sk_' + SK + '_x_charge']; if (b) b.hooks = { preHit(c) { if (PR.banned(c.e)) c.critAdd = (c.critAdd || 0) + 0.15; } };
 })();

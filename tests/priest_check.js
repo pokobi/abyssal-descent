@@ -24,6 +24,10 @@ try {
   set(100, 'cheer'); PR.perform(sk); tick(0.5); check(near(P.stats.moveSpeed, 0.15) && near(P.stats.fireRate, 0.15) && near(P.stats.reloadSpeed, 0.15), '激励: 15% each');
   set(20, 'heal'); check(!A.ready(sk) && PR.perform(sk) === false && PR.faith() === 20, 'not enough 信仰: nothing spent');
   set(50); CL.onKill({}, {}); check(PR.faith() === 55, 'a kill gives 5'); set(98); CL.onKill({}, {}); check(PR.faith() === 100, 'never past the most');
+  // ---- its three boons ----
+  { const ids = ['pr_candle', 'pr_beads', 'pr_oil'], pool = () => G.game.buffPool().filter((b) => ids.includes(b.id)).length, n0 = pool(); P.cls = 'soldier'; const n1 = pool(); P.cls = 'priest';
+    check(n0 === 3 && n1 === 0, `燭台, ロザリオ, 聖油: offered to a 神官 alone (${n0}, ${n1})`); const with1 = (id, f) => { P.buffs.set(id, 1); P.recalc(); f(); P.buffs.delete(id); P.recalc(); };
+    with1('pr_candle', () => check(near(PR.rate(), 1.5), '燭台: 1.5 a second')); with1('pr_beads', () => { set(50); CL.onKill({}, {}); check(PR.faith() === 58, 'ロザリオ: a kill gives 8'); }); check(near(PR.rate(), 1), 'and 1 without it'); }
   // ---- 破門 ----
   const e = G.enemies.spawn(G.ENEMY_BY_ID.skeleton_normal, 1, P.pos.clone().add(new H.THREE.Vector3(0, 0, 5)), {}); e.centerRef = e.pos; e.radius = 0.5; e.burrowed = e.untargetable = false; e.def = Object.assign({}, e.def, { frontArmor: 0.7 }); e.pos.set(P.pos.x, P.pos.y, P.pos.z + 5); e.shield = 50; e.hp = e.maxHp = 5000; e.yaw = Math.PI;
   G.enemies.inRadius = (p, r) => G.enemies.list.filter((x) => x.alive && x.pos.distanceTo(p) < r); // (the page-less game's finds nobody)
@@ -42,6 +46,9 @@ try {
   mod({ x_devote: 1 }); check(PR.cost('heal') === 20 && PR.cost('bless') === 24, '献身: 20% less'); mod({ x_bell: 1 }); check(near(PR.nums(sk).r, 21), '鐘楼: 21 m'); mod({ x_sermon: 1 }); check(PR.nums(sk).t === 14, '説教: 14 s'); P._skm = null;
   for (const k of ['x_bell', 'x_devote', 'x_baptism', 'x_sermon', 'x_charge']) check(!!G.BUFF_BY_ID['sk_sk_sacrament_' + k], 'boon ' + k);
   check(!G.BUFF_BY_ID.sk_sk_sacrament_cd && !G.BUFF_BY_ID.sk_sk_sacrament_area, 'none for a cooldown it has not');
+  { const hm = () => { const h = e.hp; C.damageEnemy(e, 100, { src: 'melee', armorPierce: true, noCrit: true }); return h - e.hp; }, m0 = P.melee, fill = () => { e.hp = e.maxHp = 1e6; };
+    P.melee = W.makeMelee('m_mace'); P.recalc(); fill(); set(100); hm(); const a = hm(); P.buffs.set('pr_oil', 1); P.recalc(); const b = hm(); set(45); const c = hm(); set(5); const d = hm(); P.melee = W.makeMelee('m_basic'); set(0); const k0 = hm(); set(100); const k1 = hm();
+    check(near(b / a, 1.3, 0.02) && near(c / a, 1.12, 0.02) && near(d / a, 1, 0.02) && near(k1 / k0, 1, 0.02), `聖油: x${(b / a).toFixed(2)} full, x${(c / a).toFixed(2)} at 45, x${(d / a).toFixed(2)} at 5, x${(k1 / k0).toFixed(2)} with a knife`); P.buffs.delete('pr_oil'); P.melee = m0; P.recalc(); }
   // ---- 祈祷 ----
   set(40); P.crouching = true; P.grounded = true; P.vel.set(0, 0, 0); P.lastHurtT = -99; W.adsT = 0; W.switchT = 0; P.meleeMode = false; P.weapon.reloading = false; P.castAim = null;
   tick(1.4); const early = P.praying; tick(0.2); check(!early && P.praying, 'crouched and still for 1.5 s: the prayer begins'); const f0 = PR.faith(); tick(10); check(near(PR.faith() - f0, 10, 0.05), '1 a second');

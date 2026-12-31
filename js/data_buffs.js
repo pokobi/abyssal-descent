@@ -638,6 +638,11 @@
     const e = c.e; if (!e || !(C.defDownOf(e) > 0)) return;
     let n = 0; for (const o of C.inRadius(e.pos, 6)) if (o !== e && o.alive && !o.ally) { C.defDown(o, 'o_collapse', 0.2, 6, { raw: true }); n++; }
     if (n) { const p = e.pos.clone(); p.y += 0.15; G.fx.ring(p, 6, 0xb8a888, 0.45); G.fx.dust(p, G.U.V(0, 1, 0), 0x6a6052, 6); } } } });
+  // the 神官's own (js/priest.js), offered to nobody else
+  { const pr = () => !!P && P.cls === 'priest', ic = (k, f) => (G.Icons && G.Icons.ch ? G.Icons.ch('pr:' + k, f) : f);
+    add('pr_candle', '燭台', ic('candle', '🕯️'), 'uncommon', 'skill', '祈祷でたまる信仰が毎秒1から1.5になる。', { flag: true, need: pr });
+    add('pr_beads', 'ロザリオ', ic('beads', '📿'), 'rare', 'skill', '敵を倒した時にたまる信仰が5から8になる。', { flag: true, need: pr });
+    add('pr_oil', '聖油', ic('oil', '🧴'), 'epic', 'melee', '信仰10につき盾＆メイスのダメージ+3%（最大+30%）。', { need: pr, hooks: { preHit(c) { const d = P.melee && P.melee.def; if (c.src === 'melee' && d && d.mcat === 'mace') c.bonus += G.Priest.oil(); } } }); }
   // 砕きの祈り: offered only at a shrine (祈りの祠, areas.js sets G.Areas.shrineOffer while its choice is up); it lasts through the next
   // area entered (the shrine itself has no foes), then leaves on its own
   add('sh_crush', '砕きの祈り', '🙏', 'rare', 'offense', '次に入るエリアの間、防御無視+20%。', { mods: { defIgnore: 0.2 }, shrine: true, hooks: { onAreaStart(c, n, s) {

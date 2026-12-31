@@ -1398,7 +1398,7 @@
       } else if (gr.state === 'reelEnemy') {
         gr.t += dt;
         const e = gr.enemy;
-        if (!e || !e.alive || gr.t > 0.6) { gr.state = 'retract'; this.grappleCd = this.grappleFree ? 0 : G.grappleCdOf(st); this.grappleFree = false; }
+        if (!e || !e.alive || gr.t > 0.6) { gr.state = 'retract'; this.grappleCd = this.grappleFree ? 0 : G.grappleCdOf(st); this.grappleFree = false; if (!this.dead) G.buffs.emit('onGrappleEnd', {}); }
         else {
           const toMe = this.pos.clone().sub(e.pos); toMe.y = 0;
           if (toMe.length() > 2.2 && !e.haul) e.pos.addScaledVector(toMe.normalize(), 28 * dt);
@@ -1441,7 +1441,7 @@
       if (this.vel.length() > cap) this.vel.setLength(cap);
     }
     detachGrapple(jumpBoost) {
-      const gr = this.grapple, held = gr.state === 'attached';
+      const gr = this.grapple, held = gr.state === 'attached' || gr.state === 'reelEnemy';
       if (gr.state === 'attached' && jumpBoost) { this.vel.y = Math.max(this.vel.y, 0) + 6.5; G.sfx.jump(); }
       gr.state = 'retract'; gr.anchor = null;
       gr.endT = G.game.time;

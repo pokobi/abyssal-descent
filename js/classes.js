@@ -650,7 +650,7 @@
     heavy: [1.3, (b) => b.cat === 'defense' || M(b, ['maxHp', 'armor', 'maxHpPct', 'guardHp'])],
     mage: [1.3, (b) => b.cat === 'attr' || b.cat === 'element' || b.cat === 'skill' || M(b, ['elMastery', 'skillDmg', 'skillCd'])],
     grenadier: [1.5, (b) => M(b, ['explosionDmg', 'explosionRadius', 'grenadeDmg', 'throwPow']) || ['g_cluster', 'g_refund', 'g_radius', 'e_bandolier'].indexOf(b.id) >= 0],
-    priest: [1.4, (b) => b.cat === 'defense' || M(b, ['healMul', 'maxHp', 'maxHpPct', 'guardHp'])],
+    priest: [1.4, (b) => b.cat === 'defense' || b.id.startsWith('pr_') || M(b, ['healMul', 'maxHp', 'maxHpPct', 'guardHp'])],
   };
   CL.boonFav = (b, cls) => { const x = BOON[cls || (G.player && G.player.cls)]; return !!x && !!b && b.cat !== 'curse' && !b.skill && x[1](b); };
   CL.boonW = (b) => (CL.boonFav(b) ? BOON[G.player.cls][0] : 1);

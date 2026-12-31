@@ -1,5 +1,5 @@
 'use strict';
-// Classes (js/classes.js): seven of them, their starting kit at one strength (common gun + melee, an uncommon skill, an epic ultimate; the 擲弾兵's launcher uncommon), their strength and
+// Classes (js/classes.js): eight of them, their starting kit at one strength (common gun + melee, an uncommon skill, an epic ultimate; the 擲弾兵's launcher uncommon), their strength and
 // weakness, the grapple's cooldown, the choice screen after the difficulty, the class kept in a saved run, the records per class, the third-person clothes,
 // 不屈の城塞 (epic, drawing foes in).
 const path = require('path');
@@ -16,7 +16,7 @@ const PORT = +process.env.COOP_PORT || 9995;
     await p.booted();
     await p.eval("G.save.data.settings.volume = 0; G.save.write(); G.sfx.setVolume && G.sfx.setVolume(0); G.renderer.render = () => {}; G.renderer.compile = () => {}; G.Warm = null; G.save.data.settings.askTutorial = false; 1");
     // ---- the data
-    check(await p.eval("G.Classes.LIST.length === 7 && G.Classes.LIST[6].id === 'grenadier'"), 'seven classes (the 擲弾兵 the last)');
+    check(await p.eval("G.Classes.LIST.length === 8 && G.Classes.LIST[7].id === 'priest'"), 'eight classes (the 神官 the last)');
     const kits = JSON.parse(await p.eval("JSON.stringify(G.Classes.LIST.map((c) => [c.id, G.WEAPON_BY_ID[c.gun].rarity, G.MELEE_BY_ID[c.melee].rarity, G.SKILL_BY_ID[c.skill].rarity, G.SKILL_BY_ID[c.ult].rarity, G.WEAPON_BY_ID[c.gun].arch]))"));
     console.log('      ' + JSON.stringify(kits));
     // (the 擲弾兵's gun is the one apart: the grenade launcher サンパー GL, uncommon - there is no common launcher)
@@ -25,7 +25,7 @@ const PORT = +process.env.COOP_PORT || 9995;
     check(await p.eval("G.WEAPON_BY_ID.n_scout.rarity === 'common' && G.WEAPON_BY_ID.n_scout.arch === 'sniper' && G.MELEE_BY_ID.m_woodshield.rarity === 'common' && !!G.MELEE_BY_ID.m_woodshield.guard"), 'new: a common sniper rifle (スカウト SR), a common shield (木の円盾)');
     // ---- the choice at the bench of the hall of descent (lobby.js): the class is put on there, and the lift takes it down
     await p.eval("G.game.debug = true; G.save.data.settings.lobbyAsked = true; G.Lobby.enter({ noAsk: true, quiet: true }); G.Lobby.open('armory'); 1"); await sleep(500);
-    check(await p.eval("document.querySelectorAll('.nc-list .nu-row').length === 7 && !!document.querySelector('.nc-host canvas, .nc-host .nc-noview')"), 'the bench: the list of seven on the left, the preview (a 3D figure) on the right');
+    check(await p.eval("document.querySelectorAll('.nc-list .nu-row').length === 8 && !!document.querySelector('.nc-host canvas, .nc-host .nc-noview')"), 'the bench: the list of eight on the left, the preview (a 3D figure) on the right');
     await p.eval("document.querySelector('.nc-list .nu-row[data-i=\"mage\"]').click(); 1"); await sleep(200);
     const card = await p.eval("((d) => d.textContent + ' ' + [...d.querySelectorAll('[data-tip]')].map((e) => e.dataset.tip.replace(/<[^>]*>/g, ' ')).join(' '))(document.querySelector('.nc-detail')).replace(/\\s+/g, ' ')");
     console.log('      ' + card.slice(0, 260));
@@ -37,11 +37,11 @@ const PORT = +process.env.COOP_PORT || 9995;
     check(await p.eval("G.save.data.settings.lastClass === 'mage' && G.player.cls === 'mage' && G.game.run.cls === 'mage'"), 'the lift takes the class down into the run');
     check(await p.eval("(() => { G.game.saveRun(G.game.area, G.game.stage); const r = G.game.loadRun(G.game.slot); const menu = G.ui.slotText(G.game.slot).label; return !!r && r.cls === 'mage' && /術士/.test(menu); })()"), 'the saved run records its class, and the slot\'s line names it');
     // ---- each kit
-    for (const id of ['soldier', 'assault', 'sniper', 'blade', 'heavy', 'mage', 'grenadier']) {
+    for (const id of ['soldier', 'assault', 'sniper', 'blade', 'heavy', 'mage', 'grenadier', 'priest']) {
       const r = JSON.parse(await p.eval(`(() => { const P = G.player; P.cls = '${id}'; P.resetRun(); const c = G.Classes.BY['${id}']; return JSON.stringify({ w: P.weapons[0].id, m: P.melee.id, s0: P.skills[0].id, s1: P.skills[1].id, cd: G.grappleCdOf(P.stats), hp: P.stats.maxHp, ok: P.weapons[0].id === c.gun && P.melee.id === c.melee && P.skills[0].id === c.ult && P.skills[1].id === c.skill && P.hp === P.stats.maxHp }); })()`));
       check(r.ok, `${id}: ${r.w} / ${r.m} / ${r.s1} / ${r.s0}, grapple ${r.cd} s, HP ${r.hp}`);
     }
-    check(await p.eval("(() => { const P = G.player; const o = {}; for (const id of ['soldier', 'assault', 'blade', 'heavy', 'sniper', 'mage', 'grenadier']) { P.cls = id; P.resetRun(); o[id] = G.grappleCdOf(P.stats); } return o.assault === 15 && o.blade === 15 && o.soldier === 18 && o.sniper === 18 && o.grenadier === 18 && o.mage === 20 && o.heavy === 28; })()"), 'grapple cooldowns: 15 / 15 / 18 / 18 / 18 / 20 / 28 s');
+    check(await p.eval("(() => { const P = G.player; const o = {}; for (const id of ['soldier', 'assault', 'blade', 'heavy', 'sniper', 'mage', 'grenadier', 'priest']) { P.cls = id; P.resetRun(); o[id] = G.grappleCdOf(P.stats); } return o.assault === 15 && o.blade === 15 && o.soldier === 18 && o.sniper === 18 && o.grenadier === 18 && o.priest === 18 && o.mage === 20 && o.heavy === 28; })()"), 'grapple cooldowns: 15 / 15 / 18 / 18 / 18 / 18 / 20 / 28 s');
     check(await p.eval("(() => { const P = G.player; const r = {}; P.cls = 'heavy'; P.resetRun(); r.h = [P.stats.maxHp, P.stats.armor, P.stats.moveSpeed]; P.cls = 'sniper'; P.resetRun(); r.s = [P.stats.maxHp, P.stats.headMul]; P.cls = 'mage'; P.resetRun(); r.m = [P.stats.maxHp, P.stats.elMastery, G.Elem.wEl(P.weapons[0])]; P.cls = 'blade'; P.resetRun(); r.b = [P.stats.meleeDmg, P.stats.guardHp, P.stats.magSize]; return JSON.stringify(r); })()").then((s) => { console.log('      ' + s); const r = JSON.parse(s); return r.h[0] === 150 && Math.abs(r.h[1] - 0.1) < 1e-9 && Math.abs(r.h[2] + 0.2) < 1e-9 && r.s[0] === 80 && !r.s[1] && r.m[0] === 80 && !r.m[1] && r.m[2] === 'water' && !r.b[0] && Math.abs(r.b[2] + 0.25) < 1e-9; }), 'what is left as stats: heavy 基礎HP 150, -10% damage and -20% speed, sniper and mage 基礎HP 80, a water core, blade -25% magazine');
     // 突撃兵 全力疾走: the gauge moves the fire rate, the reload and the spread (none of it at a distance); empty, the guns fire 10% slower; a kill +25%
     {

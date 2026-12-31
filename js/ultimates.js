@@ -36,6 +36,8 @@
     ['ult_bandolier', '絨毯爆撃', '💣', 'epic', 7800, 120, '前方へ扇状にグレネードを8個投げ撒く。所持している投擲物の種類が混ざる。所持数は減らない。', { n: 8 }],
     // (skillnew_a.js: len the line the shells walk along, one every len / n of it)
     ['ult_train', '列車砲', '🚂', 'legendary', 9200, 130, '始点から36mの線に沿って巨大な砲弾を6発落とす。1発ごとに半径6mへ480ダメージ。', { len: 36, r: 6, n: 6, dmg: 480 }],
+    // (神官's: js/priest.js)
+    ['ult_miracle', '奇跡', '👼', 'legendary', 9000, 130, '周囲25mの味方と自分を最大HPの40%回復して状態異常を解除。12秒間、与ダメージ+50%・移動速度・攻撃速度・リロード速度+30%。倒れた仲間はHP50%で起き上がる。', { r: 25, dur: 12, heal: 0.4 }],
   ];
   G.ULTS = UL.map(([id, name, icon, rarity, price, cd, desc, p]) => ({ id, name, icon, rarity, price, cd, desc, p, kind: 'ult', ult: true }));
   for (const u of G.ULTS) G.SKILL_BY_ID[u.id] = u;
@@ -229,6 +231,7 @@
         VX.nova(P.pos.clone(), p.r, 0.35, { style: 'fire', dome: false });
         if (m.x_heal) tmp('ult_inferno_heal', p.dur, { hpRegen: st.maxHp * 0.006 }, '💚');
         G.sfx.fire && G.sfx.fire(P.pos, true); break;
+      case 'ult_miracle': G.Priest.miracle(sk, p, ch.k); break;
       case 'ult_shadow':
         tmp('ult_shadow', p.dur, { invis: 1, critChance: 0.6, critMul: m.x_lethal ? 1.0 : 0.5, moveSpeed: m.x_speed ? 0.3 : 0 }, '🥷', '闇討ち');
         if (A.augB) A.augB.shadow(sk, m, p.dur);

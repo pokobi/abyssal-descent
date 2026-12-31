@@ -89,7 +89,7 @@
     const mel = P.melee && P.melee.def, bladeEl = P.melee ? G.Elem.wEl(P.melee) : null, sk = (P.skills || []).filter(Boolean);
     // at first: the kit, by the class, and more for what your stats already raise
     const cls = P.cls, up = (v) => 1 + 2 * Math.max(0, v || 0), prior = [];
-    const share = cls === 'blade' ? { g: 0.35, m: 0.45, s: 0.15, n: 0.05 } : cls === 'mage' ? { g: 0.4, m: 0.05, s: 0.4, n: 0.05 } : cls === 'grenadier' ? { g: 0.5, m: 0.05, s: 0.15, n: 0.3 } : { g: 0.65, m: 0.12, s: 0.18, n: 0.05 };
+    const share = cls === 'blade' ? { g: 0.35, m: 0.45, s: 0.15, n: 0.05 } : cls === 'mage' ? { g: 0.4, m: 0.05, s: 0.4, n: 0.05 } : cls === 'grenadier' ? { g: 0.5, m: 0.05, s: 0.15, n: 0.3 } : cls === 'priest' ? { g: 0.35, m: 0.45, s: 0.15, n: 0.05 } : { g: 0.65, m: 0.12, s: 0.18, n: 0.05 };
     for (const w of guns) { const o = gunSrc(w, st); o.w = share.g / guns.length * (o.cat === 'blast' ? up(ref.explosionDmg) : 1) * (o.el ? up(ref['elDmg_' + o.el]) : 1); prior.push(o); }
     if (mel) prior.push({ cat: 'melee', el: bladeEl, c: mel.critChance || 0, cyc: null, w: share.m * up(ref.meleeDmg) * (bladeEl ? up(ref['elDmg_' + bladeEl]) : 1) });
     for (const s of sk) { const el = G.Elem.skEl(s.id); prior.push({ cat: 'skill', el, c: 0, cyc: null, w: share.s / sk.length * up(ref.skillDmg) * (el ? up(ref['elDmg_' + el]) : 1) }); }

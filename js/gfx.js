@@ -1980,6 +1980,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       mpart('gold', prism(0.05, 0.03, [0, 0.07, -0.034], [HX, 0, 0], 8)),
     ] };
   };
+  X.armKit = () => ({ MP, SH, mpart, hl, ball, ringY, spike, prism, rbx, tubeR, ext, wrapPts });   // (for weapons shaped in a file of their own: mace.js)
   const sCache = {};
   X.shieldParts = function (kind) { if (sCache[kind] !== undefined) return sCache[kind]; let r = null; try { r = SH[kind] ? SH[kind]() : null; } catch (e) { console.warn('gfx: no shield', kind, e); r = null; } return (sCache[kind] = r); };
   // ---- the rest of the guns (weapons.js), as lists of parts { g, at, m, role }: role says what a part is to the gun - 'bolt' / 'mag' (what

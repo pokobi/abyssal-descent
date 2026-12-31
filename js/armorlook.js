@@ -989,7 +989,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   // the class's clothes under the armour: what each worn slot cuts away (in the bone's frame)
   // The helms with a mantle over the shoulders: what a class wears over its shirt lies as high as it, one through the other. A cape or a
   // haori is raised off it, a jacket is drawn in under it (by so much)
-  const MANTLE = { cloth: 1, chain: 1, plate: 1 }, LIFT = { sniper: 0.02, blade: 0.02, mage: 0.02, grenadier: -0.016 };
+  const MANTLE = { cloth: 1, chain: 1, plate: 1 }, LIFT = { sniper: 0.02, blade: 0.02, mage: 0.02, grenadier: -0.016, priest: 0.02 };
   const overMantle = (up) => (p) => { const k = up * ksm(0.12, 0.26, p.y), y = p.y - 0.18, l = Math.hypot(p.x, y, p.z) || 1; p.x += p.x / l * k; p.y += y / l * k; p.z += p.z / l * k; };
   function cutRules(spec) {
     const on = (sl) => !!spec[SLOTS.indexOf(sl)], R = {};
@@ -1103,10 +1103,26 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     sleeve: { cloth: ['al_quilt', 0x837358, 1, 0, 'quilt'], leather: ['leather', 0x56402c, 0.85, 0, 'lea'], scale: ['al_scale', 0x80807a, 1, 1, 'scale'], chain: ['al_mail', 0x8c9096, 1, 1, 'mail'], plate: ['steel', 0x5c6065, 0.58, 0.8, 'steel'] },
   };
   const FPS = { glove: 'hands', bracer: 'hands', sleeve: 'chest' };
+  // the class's own cloth on the arms where no armour is worn: { sleeve, bracer: [texture, colour, roughness] } ('cuff': braidCuff)
+  const FPC = { priest: { sleeve: ['wool', 0x9a8e74, 1], bracer: ['cuff', 0xb8ac92, 1] } };
+  // the priest's cuffs: wool of the vestment with bands of gold braid woven round them, a line of stitches at each side
+  let cuffTex = null;
+  function braidCuff() {
+    if (cuffTex) return cuffTex;
+    const c = document.createElement('canvas'), n = 256, g = (c.width = c.height = n) && c.getContext('2d'), h = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5; return s - Math.floor(s); };
+    g.fillStyle = '#c9bea4'; g.fillRect(0, 0, n, n);
+    for (let y = 0; y < n; y += 4) for (let x = 0; x < n; x += 4) { const k = h(x, y); g.fillStyle = ((x + y) >> 2) % 2 ? `rgba(70,54,30,${0.1 + 0.16 * k})` : `rgba(255,248,226,${0.05 + 0.13 * k})`; g.fillRect(x, y, 4, 4); }
+    const y0 = 78, w = 100; g.fillStyle = '#5a3e18'; g.fillRect(0, y0, n, w);
+    g.lineCap = 'butt'; g.strokeStyle = '#a87e34'; g.lineWidth = 11; for (const y of [y0 + 7, y0 + w - 7]) { g.beginPath(); g.moveTo(0, y); g.lineTo(n, y); g.stroke(); }
+    g.lineWidth = 8; g.strokeStyle = '#b88e42'; for (let x = 0; x < n; x += 64) { g.beginPath(); g.moveTo(x, y0 + w / 2); g.lineTo(x + 32, y0 + 17); g.lineTo(x + 64, y0 + w / 2); g.lineTo(x + 32, y0 + w - 17); g.closePath(); g.stroke(); g.fillStyle = '#c8a050'; g.beginPath(); g.arc(x + 32, y0 + w / 2, 8, 0, 7); g.fill(); }
+    for (let i = 0; i < 1500; i++) { g.fillStyle = h(i, 3) > 0.5 ? 'rgba(255,226,150,0.2)' : 'rgba(30,18,4,0.26)'; g.fillRect((h(i, 1) * n) | 0, y0 + ((h(i, 2) * w) | 0), 7, 2); }
+    g.fillStyle = '#6e5c3c'; for (let x = 0; x < n; x += 16) for (const y of [y0 - 15, y0 + w + 11]) g.fillRect(x, y, 9, 4);
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return (cuffTex = t);
+  }
   let fpCode = null, fpKeep = null;
   AL.fp = (equip) => {
     const W = G.weapons && G.weapons.mats; if (!W || !W.glove) return;
-    const code = typeof equip === 'string' ? equip : AL.code(equip), sub = code[1] + code[3];
+    const code = typeof equip === 'string' ? equip : AL.code(equip), cls = (G.player && G.player.cls) || '', own = FPC[cls], sub = code[1] + code[3] + (own ? cls : '');
     if (sub === fpCode) return;
     fpCode = sub;
     const spec = AL.decode(code);
@@ -1114,7 +1130,12 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     for (const k in FPL) {
       const m = W[k], o = fpKeep[k]; if (!m || !o) continue;
       m.color.copy(o.color); m.roughness = o.r; m.metalness = o.mt; m.map = o.map; m.normalMap = o.nm; m.roughnessMap = o.rm; m.aoMap = o.ao;
-      const p = spec[SLOTS.indexOf(FPS[k])], L = p && FPL[k][p.mat]; if (!L) continue;
+      const p = spec[SLOTS.indexOf(FPS[k])], L = p && FPL[k][p.mat];
+      if (!L) {
+        const q = !p && own && own[k], t = q && o.map && o.nm && o.rm && o.ao && G.GFX && G.GFX.tex ? G.GFX.tex(q[0] === 'cuff' ? 'wool' : q[0]) : null; if (!q) continue;
+        m.color.setHex(q[1]); m.roughness = q[2]; if (t && t.map && t.normalMap && t.orm) { m.map = q[0] === 'cuff' ? braidCuff() : t.map; m.normalMap = t.normalMap; m.roughnessMap = t.orm; m.aoMap = t.orm; }
+        continue;
+      }
       m.color.setHex(L[1]).multiply(AL.tintOf(L[4], p.rar, p.broken));
       m.roughness = p.broken ? Math.min(1, L[2] * 1.3 + 0.1) : L[2]; m.metalness = L[3] * (p.broken ? 0.55 : 1);
       const t = L[0] && o.map && o.nm && o.rm && o.ao && G.GFX && G.GFX.tex ? G.GFX.tex(L[0]) : null;

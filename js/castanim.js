@@ -1082,7 +1082,7 @@
   CA.gunNow = () => { try { const g = gunPoint(); return g ? [g.x, g.y, g.z] : null; } catch (e) { return null; } };
   // a hand weapon's left hand (melee.js W.meleeLeft): free (nothing in it, or the fists' left fist, which this hand takes the place of),
   // or busy (the twin fangs' second blade, a shield): { free, l, grip }
-  const BUSY_LEFT = { twin: 1, buckler: 1, tower: 1 };
+  const BUSY_LEFT = { twin: 1, buckler: 1, tower: 1, mace: 1, flange: 1, mstar: 1, silvermace: 1, crozier: 1 };
   function meleeLeft() {
     const W = G.weapons, ml = W.meleeLeft && W.meleeLeft(); if (!ml) return { free: false };
     if (BUSY_LEFT[ml.model]) return { free: false };
@@ -1179,12 +1179,12 @@
   // as it gets there), else down out of the view (a melee swing, a weapon switch, a motion of both hands: the gun comes back up as
   // they drop). A switch, an item, a throwable, the view, death: the arms are gone at once. While it is taken back a shot or another
   // reason does not cut it again
-  const BACK_T = 0.13, BACK_HI = 0.17, BACK = { fire: 1, ads: 1, reload: 1, melee: 1, switch: 1 };
+  const BACK_T = 0.13, BACK_HI = 0.17, BACK_PRAY = 0.25, BACK = { fire: 1, ads: 1, reload: 1, melee: 1, switch: 1, pray: 1 };   // (pray: a prayer got up from, priestfx.js - no hurry)
   function back(c, why) {
     if (c.fire && !c.fired) release(c);
     if (c.prop && c.prop.parent) c.prop.parent.remove(c.prop);
     const toGrip = c.oneHand && !c.melee && !!c.grip && why !== 'melee' && why !== 'switch';
-    const from = armsNow(c), fl = from[-1], hi = toGrip && fl && fl.P.y > -0.14, T1 = hi ? BACK_HI : BACK_T;
+    const from = armsNow(c), fl = from[-1], hi = toGrip && fl && fl.P.y > -0.14, T1 = why === 'pray' ? BACK_PRAY : hi ? BACK_HI : BACK_T;
     const b = Object.assign({}, c, { t: 0, dur: T1, rel: Infinity, hit: Infinity, fire: null, fired: true, lower: false, body: null, jolt: [], snd: [], si: 0,
       tick: null, prop: null, back: why, toGrip, arms: [], from, body0: Object.assign({}, BODY) });
     for (const a of c.arms) {

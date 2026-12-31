@@ -254,6 +254,7 @@
   // under a finger still held, and the skill (or the throwable) went off at once, ungathered
   const frameN = () => G.game.frameN | 0;
   const coming = (f) => { const S = G.SkillCast.now(); return frameN() - f.keyN < 3 || !!(S && S.slot === f.slot); };
+  const riteAt = (i) => { const s = G.player.skills[i]; return !!s && s.id === 'sk_sacrament'; };
   function flickTick() {
     const f = F, t = now();
     if (!f) { clearInterval(flickT); flickT = 0; return; }
@@ -266,6 +267,8 @@
         return;
       }
       const i = f.sel ? slotOf(f.sel) : -1;
+      // (神聖魔法: held, the wheel of its rites; the finger turns it)
+      if (i >= 0 && riteAt(i) && t - f.selT >= 200) { f.wheel = true; f.key = bind('skill' + (i + 1)); f.keyT = t; petals(false); kd(f.key); return; }
       if (i >= 0 && holds(i) && t - f.selT >= (f.sel === 'mid' ? 240 : 60)) return take(i);
     } else {
       if (f.sel === 'up' && t - f.selT > 150 && G.abilities.grenOwned().length && G.abilities.grenAny()) { f.wheel = true; f.key = bind('grenade'); f.keyT = t; petals(false); kd(f.key); return; }
@@ -299,6 +302,7 @@
     petals(false); F = null; aimEnd({ pointerId: f.pid });
     btnOf('off').el.classList.remove('on');
     const off = cut || f.off || !e || e.type !== 'pointerup';
+    if (f.wheel && f.b.id === 'tech') { ku(f.key); return; }
     if (f.wheel) {
       // (let go before the wheel came up: the next kind, not one taken in the hand)
       if (now() - f.keyT < 235) { G.abilities.press = null; I.pressed[f.key] = false; ku(f.key); if (!off) tapKey(bind('cycleGrenade')); } else ku(f.key);

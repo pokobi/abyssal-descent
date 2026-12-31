@@ -19,7 +19,8 @@
   F.BASE = 3;
   F.base = () => F.BASE;
   // the most it holds in this run
-  F.max = () => F.base();
+  // (神官: one draught, for the healing it has of its own)
+  F.max = () => (P() && P().cls === 'priest' ? 1 : F.base());
   F.icon = () => (G.Icons && G.Icons.ch ? G.Icons.ch('item:flask', '🧪') : '🧪');
   F.count = () => { const p = P(); return p && p.flask !== undefined ? p.flask : F.max(); };
   // what one draught gives back now (its HP over the 2 s: 回復量 is laid on it as on any healing over time, player.js)

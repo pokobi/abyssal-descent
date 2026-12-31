@@ -1,0 +1,276 @@
+'use strict';
+// 神官 (the priest): 信仰, the prayer that fills it, the four rites of its skill (神聖魔法) and its ultimate (奇跡).
+//  - 信仰: a gauge (0..PR.max()) kept with the class's state (CL.state().faith, saved by CL.keep) and carried from area to area. A kill gives
+//    PR.KILL, prayer PR.RATE a second. Only the class's own skill spends it: what else is held runs on its cooldown as ever.
+//  - 祈祷: no key of its own. Crouched and still for PR.WAIT s, the prayer begins by itself; a step, a shot, the sights, a reload, a hit or any
+//    other work of the hands ends it at once. P.praying tells the figure and the hands (castanim, avatar, js/coop/body.js).
+//  - the rites: a tap of the skill's key performs the one chosen, a hold opens the wheel. No cooldown. Each lands as the hand comes to it
+//    (PR.BEAT); what it does to a player is worked out on that player's own page (PR.land), so a shared game only says that it was done
+//    (PR.tell, filled by js/coop/priestsync.js). A foe under 破門 is marked on every page alike.
+(function () {
+  const PR = (G.Priest = {}), A = G.abilities, U = G.U, V = U.V;
+  const CL = () => G.Classes, C = () => G.combat, P = () => G.player, now = () => G.game.time;
+  const SK = (PR.SK = 'sk_sacrament');
+  PR.KILL = 5; PR.RATE = 1; PR.WAIT = 1.5; PR.R = 15; PR.BAN_R = 6; PR.BAN_T = 8; PR.REACH = 45; PR.CHAIN = 5; PR.IMMUNE = 5; PR.LOW = 25;
+  const IC = (k, e) => (G.Icons && G.Icons.ch ? G.Icons.ch(k, e) : e);
+  PR.RITES = [
+    { id: 'heal', name: '治癒', icon: IC('pr:heal', '💗'), cost: 25, col: '#9be3a8' },
+    { id: 'bless', name: '祝福', icon: IC('pr:bless', '🌅'), cost: 30, col: '#ffd77a' },
+    { id: 'cheer', name: '激励', icon: IC('pr:cheer', '📣'), cost: 25, col: '#cfe6f2' },
+    { id: 'ban', name: '破門', icon: IC('pr:ban', '🚫'), cost: 25, col: '#e0708a' },
+  ];
+  PR.BY = Object.fromEntries(PR.RITES.map((r) => [r.id, r]));
+  // when each one's hand comes to it (s after the key)
+  PR.BEAT = { heal: 0.12, bless: 0.12, cheer: 0.12, ban: 0.12 }; // (the motions' own: priestfx.js)
+  const S = () => CL().state(), has = (id) => CL().has(id), m = () => A.skm(SK), slotOf = () => (P().skills || []).find((s) => s && s.id === SK);
+  PR.is = () => !!P() && P().cls === 'priest';
+  PR.max = () => (has('priest_2a') ? 150 : 100);
+  PR.faith = () => { const s = S(); return s.faith === undefined ? PR.max() : Math.min(PR.max(), s.faith); };
+  PR.add = function (v) { if (!PR.is()) return; const f = PR.faith(), t = U.clamp(f + v, 0, PR.max()); S().faith = t; if (v > 0 && t >= PR.LOW) S().faithTold = false; };
+  PR.cur = () => PR.BY[S().rite] || PR.RITES[0];
+  PR.choose = (id) => { if (PR.BY[id]) S().rite = id; };
+  // 連祷: a rite other than the last, within CHAIN s of it, at half
+  PR.chained = (id) => has('priest_2b') && !!S().lastRite && S().lastRite !== id && now() - (S().lastRiteT || -99) < PR.CHAIN;
+  PR.cost = (id) => Math.round((PR.BY[id] || PR.cur()).cost * (m().x_devote ? 0.8 : 1) * (PR.chained(id) ? 0.5 : 1));
+
+  // ---- the numbers of each (sk: its level) ----
+  const ek = (sk) => (sk ? A.effK(sk) : 1);
+  PR.nums = function (sk) {
+    const k = ek(sk), a = m(), r = PR.R * (a.x_bell ? 1.4 : 1), t = a.x_sermon ? 14 : 10;
+    return { r, t, heal: (has('priest_1a') ? 0.15 : 0.1) * k, dmg: 0.2 * k, spd: 0.15 * k, ban: (has('priest_1b') ? 0.35 : 0.2) * k, banR: has('priest_1b') ? 9 : PR.BAN_R, banT: PR.BAN_T };
+  };
+  const pc = (v) => Math.round(v * 1000) / 10 + '%', md = (v) => Math.round(v * 10) / 10 + 'm';
+  PR.desc = function (id) {
+    const n = PR.nums(slotOf());
+    if (id === 'heal') return `自分と周囲${md(n.r)}の味方を最大HPの${pc(n.heal)}回復。状態異常も解除。`;
+    if (id === 'bless') return `自分と周囲${md(n.r)}の味方が${n.t}秒間、与ダメージ+${pc(n.dmg)}。`;
+    if (id === 'cheer') return `自分と周囲${md(n.r)}の味方が${n.t}秒間、移動・攻撃・リロードの速度+${pc(n.spd)}。`;
+    return `狙った所の半径${md(n.banR)}の敵が${n.banT}秒間、正面装甲とシールドを失い被ダメージ+${pc(n.ban)}。ボスには被ダメージだけ。`;
+  };
+
+  // ---- what a rite does on this page: to you, to those who fight beside you here (a mercenary), or to the foes ----
+  const FXS = () => G.PriestFx, snd = (n, at) => { const f = FXS(); if (f && f.snd) f.snd(n, at); };
+  const cleanse = (p) => { p.st = {}; p.elLeak = 0; p.elBrittle = 0; p.au = null; };
+  const beside = (pos, r) => (C().allies || []).filter((a) => a.hurt && a.hp > 0 && a.ent && a.ent.pos && a.ent.pos.distanceTo(pos) <= r);
+  const mends = (a, k) => { const top = a.info ? a.info().maxHp : a.maxHp || 0; if (top > 0) a.hp = Math.min(top, a.hp + top * k); if (a.st) a.st = {}; };
+  const quick = (v) => ({ moveSpeed: v, fireRate: v, reloadSpeed: v, meleeCd: v / 2 });
+  // d: { k the rite, p where, r how far, v how much, t how long, im: 洗礼 }
+  PR.land = function (d) {
+    const p = P(), c = C(); if (!p) return;
+    const at = V(d.p[0], d.p[1], d.p[2]);
+    if (d.k === 'ban') return banAt(at, d);
+    const near = !p.dead && p.pos.distanceTo(at) <= d.r + 0.6, L = beside(at, d.r);
+    if (d.k === 'heal') {
+      if (near) { c.heal(p.stats.maxHp * d.v); cleanse(p); if (d.im) { p._immT = now() + PR.IMMUNE; c.temp('pr_immune', PR.IMMUNE, {}, '💧', '洗礼'); } }
+      for (const a of L) mends(a, d.v);
+    } else if (d.k === 'bless') { if (near) c.temp('pr_bless', d.t, { dmg: d.v }, PR.BY.bless.icon, '祝福'); if (L.length) allyUp(d.v, d.t); }
+    else if (d.k === 'cheer') { if (near) c.temp('pr_cheer', d.t, quick(d.v), PR.BY.cheer.icon, '激励'); }
+    else if (d.k === 'miracle') {
+      if (near) { c.heal(p.stats.maxHp * d.v); cleanse(p); c.temp('ult_miracle', d.t, Object.assign({ dmg: d.dm }, quick(d.sp)), '👼', '奇跡'); }
+      for (const a of L) mends(a, d.v); if (L.length) allyUp(d.dm, d.t);
+    }
+  };
+  // (those who fight beside you: their blows are counted as src 'ally' in C.damageEnemy)
+  let upK = 0, upT = -1;
+  const allyUp = (v, t) => { if (now() >= upT || v >= upK) { upK = v; upT = now() + t; } };
+  PR.allyK = () => (now() < upT ? 1 + upK : 1);
+
+  // ---- 破門 ----
+  const banned = new Set();
+  PR.banned = (e) => !!(e && e._ban && e._ban.t > now());
+  PR.banK = (e) => (e._ban && e._ban.t > now() ? 1 + e._ban.k : 1);
+  // (front armour and shield go from an ordinary foe only; a guardian, or another player, only takes more)
+  const whole = (e) => !(e.boss || e.rival || e.multiPart);
+  PR.bare = (e) => PR.banned(e) && whole(e);
+  function strip(e) {
+    if (!(e.shield > 0)) return;
+    e.shield = 0; const c = e.centerPos();
+    G.fx.bubble(c, e.radius * G.enemies.shieldK * 1.06, 0xe8b0c0); G.fx.sparks(c, null, 18, 0xe8a0b4, 8); G.sfx.shieldBreak(e.pos); if (e.onShieldBreak) e.onShieldBreak();
+  }
+  const mark = PR.mark = function (e, d) {
+    e._ban = { t: now() + d.t, k: Math.max(d.v, PR.banned(e) ? e._ban.k : 0) }; banned.add(e);
+    if (whole(e)) strip(e);
+    const f = FXS(); if (f && f.ban) f.ban(e, true);
+  };
+  function banAt(at, d) {
+    let n = 0;
+    for (const e of G.enemies.inRadius(at, d.r)) {
+      if (!e.alive || e.ally) continue;
+      const b = G.bosses && G.bosses.ownerOf && G.bosses.ownerOf(e);
+      for (const q of b ? b.parts : [e]) if (q && q.alive) mark(q, d);
+      n++;
+    }
+    return n;
+  }
+
+  // ---- performing one ----
+  const pend = [];
+  const arr = (v) => [v.x, v.y, v.z].map((x) => Math.round(x * 100) / 100);
+  const canNow = () => { const p = P(); return p && !p.dead && !p.rewinding && !p.liftLock && !p.duelLock && G.game.state === 'playing'; };
+  function deny(sk) { G.sfx.ui('deny'); G.ui.abilityDeny(sk); if (PR.is() && PR.faith() < PR.cost(PR.cur().id)) note(true); }
+  PR.perform = function (sk) {
+    const p = P(), r = PR.cur();
+    if (!PR.is()) { G.sfx.ui('deny'); G.ui.abilityDeny(sk); G.ui.toastSmall('📿 神官だけが使える'); return false; }
+    if (!canNow() || pend.length || !A.ready(sk)) { deny(sk); return false; }
+    if (p.handsBlocked && p.handsBlocked()) { deny(sk); return false; }
+    const n = PR.nums(sk);
+    stopPray();
+    let at = p.pos.clone();
+    if (r.id === 'ban') { const q = A.aim(PR.REACH).floorPt; if (q) at = q.clone(); }
+    const d = { k: r.id, p: arr(at), r: r.id === 'ban' ? n.banR : n.r, v: r.id === 'heal' ? n.heal : r.id === 'bless' ? n.dmg : r.id === 'cheer' ? n.spd : n.ban, t: r.id === 'ban' ? n.banT : n.t, im: r.id === 'heal' && m().x_baptism ? 1 : 0 };
+    A.consume(sk);
+    const CA = G.CastAnim, mv = 'pr_' + r.id;
+    if (CA && CA.play && (!CA.has || CA.has(mv))) CA.play(mv);
+    pend.push({ t: PR.BEAT[r.id], d, area: G.game.area });
+    A.lastCastOk = true;
+    return true;
+  };
+  function go(d) {
+    const p = P();
+    // (what goes round you goes from where you stand as the hand opens)
+    if (d.k !== 'ban') d.p = arr(p.pos);
+    PR.land(d); PR.show(d, p); if (PR.tell) PR.tell(d);
+  }
+  // the picture and the sound of one, here or done by a team-mate (who: its figure)
+  PR.show = function (d, who) {
+    const f = FXS(), at = V(d.p[0], d.p[1], d.p[2]); if (!f) return;
+    if (d.k === 'miracle') f.miracle(at, d.r, who); else f.cast(d.k, at, d.r, who);
+    snd(d.k, who === P() && d.k !== 'ban' ? null : at);
+  };
+  // 奇跡 (ultimates.js castUlt): p its numbers as they are now, k how strong
+  PR.miracle = function (sk, p, k) {
+    stopPray();
+    const e = ek(sk) * (k || 1);
+    go({ k: 'miracle', p: arr(P().pos), r: p.r, v: Math.min(1, p.heal * e), t: p.dur, dm: 0.5 * e, sp: 0.3 * e });
+  };
+
+  // ---- the key: a tap performs, a hold opens the wheel (as an item's key: abilities.js) ----
+  let press = null;
+  const I = G.input;
+  const ready0 = A.ready; A.ready = (sk) => (sk && sk.id === SK ? PR.is() && PR.faith() >= PR.cost(PR.cur().id) : ready0(sk));
+  const cd0 = A.cdOf; A.cdOf = function (sk) { return sk && sk.id === SK ? 0 : cd0.apply(A, arguments); };
+  const cons0 = A.consume;
+  A.consume = function (sk) {
+    if (!sk || sk.id !== SK) return cons0.apply(A, arguments);
+    const p = P(), r = PR.cur(), c = PR.cost(r.id);
+    G.buffs.emit('onSkill', { skill: sk });
+    if (p.stats.techShield) C().timedShield(20 * p.stats.techShield, 6, 120);
+    const free = C().skOnCast(SK) || (p.has('s_echo') && Math.random() < 0.25 && (G.ui.toastSmall('🔁 残響詠唱！'), true));
+    if (!free) PR.add(-c);
+    S().lastRite = r.id; S().lastRiteT = now(); sk.cd = 0;
+    G.ui.abilityFlash(sk);
+  };
+  const cast0 = A.cast; A.cast = function (sk) { return sk && sk.id === SK ? PR.perform(sk) : cast0.apply(A, arguments); };
+  const now0 = A.castNow; A.castNow = function (sk) { return sk && sk.id === SK ? PR.perform(sk) : now0.apply(A, arguments); };
+  const key0 = A.key;
+  A.key = function (sk, slot) { if (!sk || sk.id !== SK) return key0.apply(A, arguments); if (!press && !A.press) press = { sk, slot, t: 0, wheel: false }; };
+  const wheel0 = A.wheelOpen; A.wheelOpen = () => !!(press && press.wheel) || wheel0();
+  const SHORT = { heal: '味方と自分を回復', bless: '与ダメージ上昇', cheer: '速度上昇', ban: '敵の守りを奪う' };
+  PR.COST = '信仰25〜30';
+  PR.entry = (id) => { const r = PR.BY[id]; if (phone()) return { icon: r.icon, name: r.name, sub: PR.cost(id), desc: SHORT[id] }; return { icon: r.icon, name: r.name, sub: PR.cost(id), desc: `信仰${PR.cost(id)}　${PR.desc(id)}` }; };
+  function keyTick(dt) {
+    if (!press) return;
+    if (G.game.state !== 'playing' || P().dead) { if (press.wheel) G.ui.itemWheelClose(); press = null; return; }
+    if (I.down('skill' + (press.slot + 1))) {
+      press.t += dt;
+      if (press.t > 0.22 && !press.wheel && PR.is()) { press.wheel = true; G.ui.itemWheel('rite', PR.RITES.map((r) => r.id), PR.cur().id, { head: '神聖魔法', entry: PR.entry }); G.sfx.ui('open'); }
+      if (press.wheel) G.ui.itemWheelMove(I.mx, I.my);
+      return;
+    }
+    if (press.wheel) { const id = G.ui.itemWheelClose(); if (id) { PR.choose(id); G.sfx.ui('click'); } } else PR.perform(press.sk);
+    press = null;
+  }
+  const up0 = A.update; A.update = function (dt) { const r = up0.apply(A, arguments); keyTick(dt); return r; };
+
+  // ---- 祈祷 ----
+  let still = 0;
+  function busy() {
+    const p = P(), W = G.weapons, w = p.weapon;
+    return p.dead || G.game.state !== 'playing' || !p.crouching || p.sliding || !p.grounded || Math.hypot(p.vel.x, p.vel.z) > 0.35 || (p.grapple && p.grapple.state !== 'none') || p.pileState || p.mantle
+      || I.mouse[0] || I.mouse[2] || (W.adsT || 0) > 0.05 || (w && w.reloading && !p.meleeMode) || W.switchT > 0 || (W.guarding && W.guarding()) || (W.meleeBusy && W.meleeBusy())
+      || (G.ItemAnim && G.ItemAnim.busy()) || (G.GrenHold && G.GrenHold.active()) || p.castAim || pend.length || A.wheelOpen() || p.handsLow || now() - p.lastHurtT < 0.3;
+  }
+  function stopPray(full) { still = 0; const p = P(); if (p && p.praying) { p.praying = false; if (full) snd('prayFull'); } }
+  PR.waitK = () => (still > 0 && !P().praying ? Math.min(1, still / PR.WAIT) : 0);
+  let beatT = 0;
+  function prayTick(dt) {
+    const p = P();
+    if (!PR.is()) { if (p.praying) p.praying = false; still = 0; return; }
+    if (busy()) return stopPray();
+    if (PR.faith() >= PR.max()) return stopPray(true);
+    still += dt;
+    if (!p.praying && still >= PR.WAIT) { p.praying = true; beatT = 0; snd('prayStart'); hideNote(); }
+    if (p.praying) { PR.add(PR.RATE * dt); beatT += dt; if (beatT >= 1) { beatT -= 1; snd('prayTick'); } }
+  }
+
+  // ---- on the screen: the gauge under the health, and how to pray ----
+  let el = null, nt = null, noteT = 0;
+  const cls = (e, k, on) => { const c = e._c || (e._c = {}); on = !!on; if (c[k] !== on) { c[k] = on; e.classList.toggle(k, on); } };
+  const txt = (e, v) => { if (e._t !== v) { e._t = v; e.textContent = v; } };
+  const wid = (e, v) => { v = v.toFixed(1) + '%'; if (e._w !== v) { e._w = v; e.style.width = v; } };
+  const phone = () => document.documentElement.classList.contains('m');
+  const how = () => (phone() ? 'しゃがんで静止すると祈祷' : `<span class="fk">${U.esc(G.K('crouch'))}</span>しゃがんで静止すると祈祷`);
+  function build() {
+    const bl = document.getElementById('hud-bl'), hud = document.getElementById('hud'); if (!bl || !hud) return false;
+    if (!el || !el.isConnected) {
+      el = document.createElement('div'); el.id = 'faith';
+      el.innerHTML = '<div class="fa-top"><span class="fa-name">信仰</span><b class="fa-n"></b><span class="fa-mx"></span><span class="fa-how"></span></div><div class="fa-bar"><i class="fa-fill"></i><i class="fa-cost"></i></div>';
+      el._n = el.querySelector('.fa-n'); el._mx = el.querySelector('.fa-mx'); el._how = el.querySelector('.fa-how'); el._fill = el.querySelector('.fa-fill'); el._cost = el.querySelector('.fa-cost');
+      bl.appendChild(el);
+    }
+    if (!nt || !nt.isConnected) {
+      nt = document.createElement('div'); nt.id = 'faith-note';
+      nt.innerHTML = '<div class="fn-t"></div><div class="fn-s"></div><div class="fn-bar"><b class="fn-k"></b></div>';
+      nt._a = nt.children[0]; nt._b = nt.children[1]; nt._f = nt.children[2].firstChild; hud.appendChild(nt);
+    }
+    return true;
+  }
+  function note(again) { if (!again && S().faithTold) return; S().faithTold = true; noteT = 5; snd('low'); }
+  function hideNote() { noteT = 0; }
+  // (what the rite chosen takes, on its tile)
+  let tag = null;
+  function costTag(c, low) {
+    const i = P().skills.findIndex((s) => s && s.id === SK), at = i >= 0 && G.ui.abEls ? G.ui.abEls[i] : null;
+    if (!at) { if (tag) { tag.remove(); tag = null; } return; }
+    if (!tag) { tag = document.createElement('span'); tag.className = 'pr-cost'; }
+    if (tag.parentNode !== at) at.appendChild(tag);
+    txt(tag, String(c)); cls(tag, 'no', low);
+  }
+  PR.hud = function (dt) {
+    const on = PR.is();
+    if (!on) { if (tag) { tag.remove(); tag = null; } if (el) cls(el, 'on', false); if (nt) cls(nt, 'on', false); return; }
+    if (!build()) return;
+    const p = P(), f = PR.faith(), mx = PR.max(), c = PR.cost(PR.cur().id), low = f < c, pray = !!p.praying, wk = PR.waitK();
+    if (low && !p.dead && G.game.state === 'playing') note(false);
+    cls(el, 'on', true); cls(el, 'low', low); cls(el, 'pray', pray); cls(el, 'full', f >= mx);
+    txt(el._n, String(Math.floor(f + 1e-6))); txt(el._mx, '/' + mx); wid(el._fill, f / mx * 100);
+    // (what the rite chosen would take, shown as a darker end of what there is)
+    cls(el, 'can', !low); { const l = ((f - c) / mx * 100).toFixed(1) + '%', w = (c / mx * 100).toFixed(1) + '%'; if (el._cost._l !== l + w) { el._cost._l = l + w; el._cost.style.left = l; el._cost.style.width = w; } }
+    const h = f >= mx ? '' : pray ? '祈祷中' : how(); if (el._how._h !== h) { el._how._h = h; el._how.innerHTML = h; }
+    costTag(c, low);
+    noteT = Math.max(0, noteT - dt);
+    const show = !p.dead && (pray || wk > 0.12 || noteT > 0) && f < mx;
+    cls(nt, 'on', show); cls(nt, 'pray', pray); cls(nt, 'wait', !pray && wk > 0.12); cls(nt, 'warn', !pray && wk <= 0.12 && noteT > 0);
+    if (!show) return;
+    txt(nt._a, pray ? `祈祷中　信仰 ${Math.floor(f + 1e-6)}` : wk > 0.12 ? '祈祷の構え' : '信仰が足りない');
+    const s = pray ? '動くと終わる' : wk > 0.12 ? 'そのまま静止' : how(); if (nt._b._h !== s) { nt._b._h = s; nt._b.innerHTML = s; }
+    wid(nt._f, (pray ? f / mx : wk) * 100);
+  };
+  // (its tile: the rite chosen, and what it takes)
+  PR.face = (sk) => (sk && sk.id === SK && PR.is() ? { icon: PR.cur().icon, n: PR.cost(PR.cur().id) } : null);
+
+  // ---- each frame (classes.js CL.tick) ----
+  PR.tick = function (dt) {
+    const p = P(); if (!p) return;
+    prayTick(dt);
+    for (let i = pend.length - 1; i >= 0; i--) { const q = pend[i]; q.t -= dt; if (p.dead || q.area !== G.game.area) pend.splice(i, 1); else if (q.t <= 0) { pend.splice(i, 1); go(q.d); } }
+    if (p._immT > now()) { p.st = {}; p.elLeak = 0; p.elBrittle = 0; }
+    const f = FXS();
+    for (const e of banned) if (!e.alive || !PR.banned(e)) { banned.delete(e); e._ban = null; if (f && f.ban) f.ban(e, false); } else if (e.shield > 0 && whole(e)) e.shield = 0;
+    if (f && f.pray && (p.praying || p._prayFx)) { p._prayFx = p.praying; f.pray(p.pos, PR.faith() / PR.max(), p.praying, p); }
+    PR.hud(dt);
+  };
+  PR.onKill = () => PR.add(PR.KILL);
+  // (罪状: the caster's blows on a foe under 破門)
+  const b = G.BUFF_BY_ID['sk_' + SK + '_x_charge']; if (b) b.hooks = { preHit(c) { if (PR.banned(c.e)) c.critAdd = (c.critAdd || 0) + 0.15; } };
+})();

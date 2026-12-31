@@ -88,6 +88,7 @@ function setup(OPT) {
   wrap(C, 'skOnCast', function (g, a) { const r = g.apply(this, a); if (r && R && a[0] === cur) R.free++; return r; }); // (now and then an upgrade of a skill gives it for no cooldown: 連撃の雷 and its like)
   wrap(G.buffs, 'emit', function (g, a) { if (a[0] === 'onSkill' && R && a[1] && a[1].skill && a[1].skill.id === cur) R.went++; return g.apply(this, a); });
   wrap(W, 'shoot', function (g, a) { if (R) R.shots++; return g.apply(this, a); });
+  wrap(W, 'rapidShot', function (g, a) { if (R) R.shots++; return g.apply(this, a); }); // (its trigger's rounds are no shots of the gun, but the hand is free)
   const cerr = console.error; console.error = function (...a) { if (R) R.errs.push(a.map((x) => (x && x.stack) || String(x)).join(' ').slice(0, 260)); else cerr.apply(console, a); };
   // (while a try is on, the wall's clock goes with the game's: what is set by it comes in its time, and is known by it)
   const st0 = window.setTimeout; let timers = [], fake = false;

@@ -2527,10 +2527,10 @@
   A.swing = function (heavy, mcat) {
     if (!ctx) return;
     const blade0 = mcat === 'blade' || mcat === 'knife' || mcat === 'scythe' || mcat === 'spear';
-    if (smp('swing', null, heavy ? 0.9 : 0.6, mcat === 'blunt' || mcat === 'axe' ? 0.75 : heavy ? 0.85 : 1)) { if (blade0) smp('swing_blade', null, 0.35, heavy ? 0.9 : 1.05); return; }
+    if (smp('swing', null, heavy ? 0.9 : 0.6, mcat === 'blunt' || mcat === 'axe' || mcat === 'mace' ? 0.75 : heavy ? 0.85 : 1)) { if (blade0) smp('swing_blade', null, 0.35, heavy ? 0.9 : 1.05); return; }
     const t = ctx.currentTime, out = dest(null, 0.15); out.gain.value = heavy ? 0.9 : 0.6;
     const blade = mcat === 'blade' || mcat === 'knife' || mcat === 'scythe' || mcat === 'spear';
-    const f0 = mcat === 'blunt' || mcat === 'axe' ? 380 : mcat === 'fist' ? 600 : 1100;
+    const f0 = mcat === 'blunt' || mcat === 'axe' || mcat === 'mace' ? 380 : mcat === 'fist' ? 600 : 1100;
     nz({ t, buf: 'pink', f: [['bandpass', f0 * 0.6, 1.4, f0 * 1.8, heavy ? 0.22 : 0.12]], g: heavy ? 0.55 : 0.4, a: heavy ? 0.06 : 0.03, d: heavy ? 0.22 : 0.13, to: out });
     if (blade) nz({ t: t + 0.02, buf: 'white', f: [['bandpass', vr(3600, 0.1), 6]], g: 0.12, a: 0.03, d: 0.1, to: out });
   };
@@ -2551,6 +2551,7 @@
   A.meleeHit = function (hit, mcat, heavy) {
     if (!ctx || !hit) return;
     const cut = mcat === 'blade' || mcat === 'knife' || mcat === 'scythe' || mcat === 'spear';
+    if (mcat === 'mace' && voice(0.2)) { const o = dest(null, 0.18); o.gain.value = heavy ? 0.6 : 0.4; strike(ctx.currentTime, o, [[vr(410, 0.08), 0.34, 0.09], [vr(1130, 0.08), 0.22, 0.12], [vr(2420, 0.08), 0.09, 0.08]], { g: 0.25, hp: 1300, d: 0.003 }); }   // (the head's iron ringing short under the blow)
     // (a blade: the steel, and under it the blow landing on a body)
     if (smp(cut ? 'melee_slice' : 'melee_blunt', null, heavy ? 1.1 : 0.8, heavy ? 0.85 : 1)) { if (cut) smp('hit_flesh', null, heavy ? 0.8 : 0.55, heavy ? 0.85 : 0.95, 0.15); hitWeight(cut, heavy); return; }
     const t = ctx.currentTime, out = dest(null, 0.25); out.gain.value = heavy ? 1.1 : 0.8;
@@ -3787,6 +3788,21 @@
     tn({ t, f0: 520, f1: 240, d: 0.09, g: 0.35, to: out, type: 'triangle' });
     [[1240, 0.32, 0.95], [2010, 0.26, 0.82], [2870, 0.2, 0.7], [3960, 0.14, 0.55], [5230, 0.09, 0.42]].forEach(([f, g, d]) => tn({ t: t + 0.004, f0: f * 1.025, f1: f, fd: 0.03, d, g, to: out, type: 'sine' }));
     nz({ t: t + 0.01, f: [['bandpass', 4300, 9]], g: 0.18, d: 0.36, to: out });
+  };
+  // the bishop's staff brought down: a church bell struck once, near, over a dull shock in the floor
+  A.maceToll = function (pos) {
+    if (!ctx) return;
+    const t = ctx.currentTime, out = dest(pos || null, 0.8); out.gain.value = 0.75;
+    tn({ t, f0: 92, f1: 38, d: 0.4, g: 0.8, to: out, type: 'triangle' }); nz({ t, buf: 'brown', f: [['lowpass', 420]], g: 0.7, a: 0.004, d: 0.3, to: out });
+    if (smp('bell', pos || null, 0.6, 1.12, 0.8)) return;
+    const base = 196; [[0.5, 0.16, 1.9], [1, 0.34, 1.5], [1.19, 0.2, 1.1], [1.5, 0.12, 0.9], [2, 0.2, 0.8], [2.74, 0.08, 0.5], [4.07, 0.05, 0.3]].forEach(([m, g, d]) => tn({ t: t + 0.01, f0: base * m, d, g, to: out, type: 'sine' }));
+    nz({ t, f: [['bandpass', 2600, 3]], g: 0.2, d: 0.03, to: out });
+  };
+  // the shield has stopped as much as the next heavy blow can use: a low ring of the metal, once
+  A.maceFull = function () {
+    if (!ctx) return;
+    const t = ctx.currentTime, out = dest(null, 0.4); out.gain.value = 0.3;
+    [[392, 0.3, 0.7], [588, 0.2, 0.55], [1176, 0.1, 0.35]].forEach(([f, g, d]) => tn({ t, f0: f, d, g, a: 0.012, to: out, type: 'sine' }));
   };
   A.bell = function () {
     // deep bronze bell for boss/portal moments
@@ -5275,6 +5291,90 @@
       nz({ t, buf: 'brown', f: [['lowpass', 200]], g: 0.8, a: 0.002, d: 0.3, to: out });
       tn({ t, f0: 70, f1: 38, d: 0.35, g: 0.3, to: out, type: 'sine' });
       for (let i = 0; i < 8; i++) nz({ t: t + 0.02 + Math.random() * 0.35, f: [['highpass', 1500 + Math.random() * 2500]], g: 0.03 + Math.random() * 0.05, a: 0.001, d: 0.012, to: out });
+    }
+  };
+
+  // ---------- 神官 (priestfx.js) ----------
+  // No voice and no choir in any of it: small bronze and glass, cloth, air, iron. heal: a warm low swell and three soft glass notes going
+  // up; bless: a small bell struck and light drawn in to it; cheer: a gust let go, a drum's skin under it; ban: iron struck, a chain torn,
+  // a low stroke; miracle: a great bell far up, the air drawn in and the weight of the light coming down; prayStart: cloth settling, beads
+  // taken up; prayTick: one bead told; prayFull: two quiet strokes, a fifth apart; low: a dull bead, twice; deny: wood knocked, dead
+  A.priest = function (kind, pos) {
+    if (!ctx) return;
+    const t = ctx.currentTime + 0.004, at = pos || null;
+    if (kind === 'heal') {
+      if (!voice(1.8)) return;
+      const out = dest(at, 0.6); out.gain.value *= 0.5;
+      [[147, 0.2], [220, 0.13], [294, 0.08]].forEach(([f, g], i) => tn({ t: t + i * 0.05, f0: f, d: 1.3, a: 0.16, g, to: out, type: i ? 'sine' : 'triangle', lp: 700 }));
+      nz({ t, buf: 'pink', f: [['bandpass', 420, 0.8, 1500, 0.7]], g: 0.16, a: 0.12, d: 0.6, to: out });
+      [[587, 0.1], [880, 0.19], [1175, 0.3]].forEach(([f, d], i) => ping(t + d, out, f, GLASS, 2.2, 0.34 - i * 0.05, 0.03, 4500));
+      return;
+    }
+    if (kind === 'bless') {
+      if (!voice(2)) return;
+      const out = dest(at, 0.65); out.gain.value *= 0.5;
+      ping(t, out, 587, BRONZE, 1.8, 0.8, 0.2, 2400);
+      nz({ t: t + 0.05, f: [['bandpass', 1800, 1.4, 5200, 0.55]], g: 0.1, a: 0.45, d: 0.14, to: out });
+      tn({ t: t + 0.05, f0: 294, f1: 440, fd: 0.6, d: 0.3, a: 0.42, g: 0.08, to: out, type: 'triangle', lp: 1200 });
+      strike(t + 0.62, out, [[1760, 0.26, 1.0], [2637, 0.14, 0.7], [4160, 0.07, 0.4]], { g: 0.06, hp: 3000 });
+      return;
+    }
+    if (kind === 'cheer') {
+      if (!voice(1.1)) return;
+      const out = dest(at, 0.4); out.gain.value *= 0.7;
+      nz({ t, buf: 'pink', f: [['bandpass', 500, 0.8, 2300, 0.28]], g: 0.65, a: 0.05, d: 0.34, to: out });
+      nz({ t: t + 0.1, f: [['bandpass', 2600, 1.1, 900, 0.5]], g: 0.16, a: 0.08, d: 0.5, to: out });
+      tn({ t, f0: 128, f1: 74, d: 0.3, g: 0.5, to: out, type: 'triangle', lp: 420 }); tn({ t: t + 0.14, f0: 146, f1: 88, d: 0.34, g: 0.42, to: out, type: 'triangle', lp: 420 });
+      nz({ t, buf: 'brown', f: [['lowpass', 320]], g: 0.4, a: 0.002, d: 0.09, to: out });
+      return;
+    }
+    if (kind === 'ban') {
+      if (!voice(1.8)) return;
+      const out = dest(at, 0.5), h = t + 0.13; out.gain.value *= 0.62;
+      nz({ t, buf: 'pink', f: [['bandpass', 1500, 1, 300, 0.13]], g: 0.25, a: 0.07, d: 0.07, to: out });
+      nz({ t: h, buf: 'brown', f: [['lowpass', 260]], g: 0.9, a: 0.002, d: 0.26, to: out }); tn({ t: h, f0: 82, f1: 40, d: 0.5, g: 0.5, to: out, type: 'triangle', lp: 300 });
+      strike(h, out, [[196, 0.34, 1.1], [311, 0.22, 0.8], [587, 0.13, 0.5], [1130, 0.08, 0.3]], { g: 0.12, hp: 1400 });
+      const q = [], lv = []; for (let i = 0; i < 13; i++) { q.push(0.03 + Math.pow(Math.random(), 1.5) * 0.65); lv.push(0.3 + Math.random() * 0.7); } q.sort((a, b) => a - b);
+      strike(h, out, [[1480, 0.2, 0.09], [2350, 0.15, 0.08], [3900, 0.08, 0.06]], { g: 0.1, hp: 2200, at: q, lv });
+      return;
+    }
+    if (kind === 'miracle') {
+      if (!voice(5, '', true)) return;
+      const out = dest(at, 1.0), h = t + 0.32; out.gain.value *= 0.6;
+      nz({ t, buf: 'pink', f: [['bandpass', 500, 0.7, 3000, 0.32]], g: 0.3, a: 0.28, d: 0.08, to: out });
+      const f = 147; strike(h, out, [[f * 0.5, 0.46, 5], [f, 0.42, 4], [f * 1.19, 0.2, 3], [f * 1.5, 0.17, 2.6], [f * 2, 0.22, 2.2], [f * 3.01, 0.08, 1.3], [f * 4.18, 0.05, 0.8]], { g: 0.05, hp: 1500, d: 0.006 });
+      nz({ t: h, buf: 'brown', f: [['lowpass', 180, 0.7, 60, 1.2]], g: 0.75, a: 0.01, d: 1.1, to: out }); tn({ t: h, f0: 62, f1: 44, d: 1.1, g: 0.34, to: out, type: 'sine' });
+      nz({ t: h, buf: 'pink', f: [['bandpass', 900, 0.6, 3400, 1.0]], g: 0.2, a: 0.1, d: 1.1, to: out });
+      [[294, 0.08], [440, 0.06], [587, 0.045]].forEach(([q, g], i) => tn({ t: h + 0.1 + i * 0.1, f0: q, d: 2.2, a: 0.5, g, to: out, type: 'sine' }));
+      [1175, 1760, 2349].forEach((q, i) => ping(h + 0.25 + i * 0.16, out, q, GLASS, 2.6, 0.2, 0.02, 5000));
+      return;
+    }
+    if (kind === 'prayStart') {
+      if (!voice(0.7)) return;
+      const out = dest(at, 0.35); out.gain.value *= 0.5;
+      nz({ t, buf: 'pink', f: [['bandpass', 700, 0.8, 380, 0.35]], g: 0.3, a: 0.06, d: 0.32, to: out });
+      const q = [0.22, 0.27, 0.33, 0.4, 0.43, 0.5]; strike(t, out, [[vr(1250, 0.05), 0.12, 0.03], [vr(2500, 0.05), 0.09, 0.025]], { g: 0.05, hp: 1800, at: q, lv: [0.4, 0.8, 0.5, 1, 0.6, 0.35] });
+      tn({ t: t + 0.3, f0: 147, d: 0.6, a: 0.2, g: 0.07, to: out, type: 'triangle', lp: 400 });
+      return;
+    }
+    if (kind === 'prayTick') {
+      if (!voice(0.15)) return;
+      const out = dest(at, 0.3); out.gain.value *= 0.32; strike(t, out, [[vr(1180, 0.06), 0.16, 0.035], [vr(2380, 0.06), 0.1, 0.028]], { g: 0.06, hp: 1700, at: [0, vr(0.045, 0.2)], lv: [1, 0.4] });
+      return;
+    }
+    if (kind === 'prayFull') {
+      if (!voice(1.8)) return;
+      const out = dest(at, 0.7); out.gain.value *= 0.5; ping(t, out, 440, BRONZE, 1.7, 0.7, 0.14, 2200); ping(t + 0.24, out, 659, BRONZE, 2, 0.8, 0.14, 2200);
+      return;
+    }
+    if (kind === 'low') {
+      if (!voice(0.4)) return;
+      const out = dest(at, 0.2); out.gain.value *= 0.42; ping(t, out, 494, BRASS, 0.5, 0.6, 0.1, 2400); ping(t + 0.12, out, 415, BRASS, 0.55, 0.6, 0.1, 2400);
+      return;
+    }
+    if (kind === 'deny') {
+      if (!voice(0.25)) return;
+      const out = dest(at, 0.12); out.gain.value *= 0.55; for (const [d, g] of [[0, 1], [0.085, 0.75]]) { nz({ t: t + d, f: [['bandpass', 520, 2]], g: 0.5 * g, d: 0.04, to: out }); tn({ t: t + d, f0: 190, f1: 120, d: 0.06, g: 0.3 * g, to: out, type: 'triangle' }); }
     }
   };
 

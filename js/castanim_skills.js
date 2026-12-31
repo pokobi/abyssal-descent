@@ -860,7 +860,7 @@
   const shields = {};
   function heldShield() {
     const P = G.player, W = G.weapons, def = P && P.melee && P.melee.def, X = G.GFX;
-    const kind = def && (def.model === 'buckler' || def.model === 'tower') ? def.model : null, key = kind ? def.id : 'iron';
+    const kind = def && W && W.isShield && W.isShield(def.model) ? def.model : null, key = kind ? def.id : 'iron';
     if (shields[key]) return shields[key];
     const g = new THREE.Group(); let sg = null;
     if (kind && W && W.meleeDisplayModel) {

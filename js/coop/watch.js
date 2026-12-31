@@ -22,7 +22,7 @@
 
   // ================================================================ what this page says of itself
   // (of a class's own state what the HUD draws - ui.js UI.clsHud; of a boon's what the guards and the HP bar's guides read)
-  const CS = ['ironT', 'gritT', 'rushT', 'rxN', 'rxT', 'qsT', 'shBrokeT', 'shHp', 'shFlash', 'blade', 'bladeT', 'focus', 'dash', 'dashUp', 'dashHold'];
+  const CS = ['ironT', 'gritT', 'rushT', 'rxN', 'rxT', 'qsT', 'shBrokeT', 'shHp', 'shFlash', 'blade', 'bladeT', 'focus', 'dash', 'dashUp', 'dashHold', 'faith'];
   const GUARD = { d_secondwind: 1, d_lifeline: 1, d_emergency: 1, d_aegis: 1 };
   const ST = ['burn', 'poison', 'shock', 'shellSlow', 'slow'];
   const MOVE = ['sprinting', 'crouching', 'grounded', 'climbing', 'swimming', 'sliding'];

@@ -109,6 +109,7 @@
       L: [lowL(0), lowL(0.12), oL(0.56, 'relax'), oL(1.0, 'wide'), oL(1.25, 'relax'), bL(1.7, 'shut'), bL(1.9, 'relax'), { t: 2.25, on: 'view', at: [-0.03, -0.125, -0.41], d: [0.45, 0.72, -0.52], n: [0.86, -0.2, 0.46], f: 'flat', pt: 'palm' }, { t: 2.42, at: [-0.012, -0.125, -0.41], f: 'claw' }, { t: 2.75, at: [-0.01, -0.12, -0.408] }, bL(3.05, 'relax'), lowL(3.5)],
       snd: [[0.1, 'sw', 0.14, 0.22], [1.45, 'sw', 0.1, 0.2], [2.4, 'click', 0.22], [2.52, 'click', 0.16], [2.7, 'click', 0.2], [3.2, 'sw', 0.12, 0.22]] };
   };
+  const MACES = ['mace', 'flange', 'mstar', 'silvermace', 'crozier']; for (const m of MACES) D[m] = D.buckler;
   D.sknife = D.frostknife = D.knife; D.thunder = D.hammer;
 
   // ------------------------------------------------ idle hands (o: away from how it is carried - x, y, z, and its three turns)
@@ -140,7 +141,7 @@
   R.knife = R.sknife = R.frostknife = [roll, light, sink, turn]; R.kukri = [heft, roll, light]; R.machete = [light, sink, turn, heft];
   R.twin = [two(roll), two(light), two(sink)]; R.katana = R.emberblade = [light, sink, turn]; R.holy = [light, lean, sink, turn];
   R.rapier = [dip, roll, sink]; R.axe = [lean, heft, turn, sink]; R.hammer = R.thunder = [lean, heft, sink]; R.spear = [plant, dip, sink]; R.scythe = [lean, turn, sink];
-  R.buckler = [hitch, knock, both]; R.tower = [hitch, both, heft]; R.fists = [wrists, bump, loose];
+  R.buckler = [hitch, knock, both]; R.tower = [hitch, both, heft]; R.fists = [wrists, bump, loose]; for (const m of MACES) R[m] = [hitch, knock, both, heft];
 
   // ------------------------------------------------ one turn of it, on the move
   // turn.by: [axis in the weapon's space, how far up the blade it turns about, [[t, turns, ease]]]. FL: end over end, the edge leading (-1:
@@ -221,6 +222,11 @@
   S.buckler = (T, REST, SR) => ({ dur: 1.35, R: [[0], [0.24, key([0.24, -0.15, -0.46, 0.05, 0.96, -0.25, -0.3, 0, -0.95])], [0.8, key([0.24, -0.14, -0.46, 0.0, 0.96, -0.25, -0.3, 0, -0.95])], [1.35]],
     Lp: [[0], [0.26, [SR[0] + 0.2, SR[1] + 0.22, SR[2] - 0.16, 0, -0.1, 0]], [0.84, [SR[0] + 0.2, SR[1] + 0.23, SR[2] - 0.16, 0, -0.1, 0]], [1.35]],
     turn: { by: [once(FL, 0.0, 0.3, 0.78, -1)] }, face: { by: [once(FL, 0.0, 0.3, 0.84, -1)], off: [[0, [0, 0, 0]], [0.24, [0, 0, 0]], [0.56, [0.02, 0.05, -0.52], 'o'], [0.84, [0, 0, 0], 'i']] }, open: letgo(0.28, 0.8, 0.8), hits: [[0.84, 'tw', 0.6]], snd: [[0.22, 'sw', 0.26, 0.28], [0.34, 'sw', 0.16, 0.2], [0.84, 'grab', 0.24]] });
+  // a mace: tossed once over by its haft and caught, the shield hitched up on the arm meanwhile (the bishop's is only rolled in the hand)
+  S.mace = S.flange = S.mstar = S.silvermace = (T, REST, SR) => ({ dur: 1.3, R: [[0], [0.24, key([0.24, -0.15, -0.46, 0.05, 0.96, -0.25, -0.3, 0, -0.95])], [0.8, key([0.24, -0.14, -0.46, 0.0, 0.96, -0.25, -0.3, 0, -0.95])], [1.3]],
+    Lp: [[0], [0.3, [SR[0], SR[1] - 0.03, SR[2], SR[3], SR[4], SR[5]]], [0.66, [SR[0] + 0.02, SR[1] + 0.05, SR[2], SR[3] - 0.05, SR[4], SR[5] + 0.03]], [1.3]],
+    turn: { by: [once(FL, 0.1, 0.24, 0.76, -1)] }, open: letgo(0.22, 0.78, 0.8), hits: [[0.78, 'dn', 0.8]], snd: [[0.22, 'sw', 0.26, 0.28], [0.77, 'grab', 0.24]] });
+  S.crozier = (T, REST, SR) => Object.assign(S.mace(T, REST, SR), { turn: { by: [once(LG, 0, 0.26, 0.76, 1)] } });
   // the one of planks: let go to ahead, once about like a door, and caught by its grip
   S.m_woodshield = (T, REST, SR) => ({ dur: 1.35, R: [[0], [0.4, [REST[0] + 0.03, REST[1] - 0.05, REST[2] + 0.02, REST[3], REST[4], REST[5]]], [0.85, [REST[0] + 0.03, REST[1] - 0.05, REST[2] + 0.02, REST[3], REST[4], REST[5]]], [1.35]],
     Lp: [[0], [0.22, [SR[0] + 0.16, SR[1] + 0.14, SR[2] - 0.04, 0, 0, 0]], [0.34, [SR[0] + 0.18, SR[1] + 0.2, SR[2] - 0.14, 0, -0.1, 0], 'o'], [0.88, [SR[0] + 0.18, SR[1] + 0.19, SR[2] - 0.14, 0, -0.1, 0]], [1.35]],
@@ -267,7 +273,7 @@
     heavy: { p: 1.7, c0: 0.28, f: 0.45, g: 2.4, ov: 0.045, om: 18, la: 10, lean: 0.03, dr: 0.01, wr: 0.3, up: 0.03, pull: 0.04, sink: 0.045, sk: 0.075 },
     fists: { p: 1.7, c0: 0.2, f: 0.6, g: 1.2, wr: 0, up: 0, pull: 0, sink: 0.022, sk: 0.045 },
   };
-  const FEEL_OF = { sknife: 'light', knife: 'light', frostknife: 'light', twin: 'light', kukri: 'light', rapier: 'light', axe: 'heavy', hammer: 'heavy', thunder: 'heavy', spear: 'long', scythe: 'long', fists: 'fists' };
+  const FEEL_OF = { sknife: 'light', knife: 'light', frostknife: 'light', twin: 'light', kukri: 'light', rapier: 'light', axe: 'heavy', hammer: 'heavy', thunder: 'heavy', mace: 'heavy', flange: 'heavy', mstar: 'heavy', silvermace: 'heavy', crozier: 'heavy', spear: 'long', scythe: 'long', fists: 'fists' };
   // (how far round at u of the way, 0-1)
   const NC = 32, curve = (F) => { if (F.c) return F.c; const c = [0]; for (let i = 1; i <= NC; i++) { const u = (i - 0.5) / NC; c.push(c[i - 1] + Math.min(1, 0.4 + u / 0.08) * (F.f + (F.p - F.f) * Math.exp(-Math.pow((u - F.c0) / 0.3, 2)) + F.g * Math.pow(u, 9))); } return (F.c = c.map((v) => v / c[NC])); };
   // one plain turn (from a to b, n of them) made such a one
@@ -294,7 +300,7 @@
   GL.turnSpec = (def) => { if (!def || def.model === 'fists') return null; let s = TS.get(def.id); if (!s) { const C = W.meleeRest(def); TS.set(def.id, (s = GL.turnFor(def)(0.4, C.R, C.L, def))); } return s; };
 
   // ------------------------------------------------ in play
-  const wtOf = (m) => { const t = GL.WTM; return m === 'fists' ? t.fists : m === 'twin' ? t.twin : /knife/.test(m) || m === 'kukri' ? t.knife : m === 'rapier' ? t.rapier : m === 'axe' ? t.axe : m === 'hammer' || m === 'thunder' ? t.hammer : m === 'spear' ? t.spear : m === 'scythe' ? t.scythe : m === 'buckler' || m === 'tower' ? t.shield : t.blade; };
+  const wtOf = (m) => { const t = GL.WTM; return m === 'fists' ? t.fists : m === 'twin' ? t.twin : /knife/.test(m) || m === 'kukri' ? t.knife : m === 'rapier' ? t.rapier : m === 'axe' ? t.axe : m === 'hammer' || m === 'thunder' ? t.hammer : m === 'spear' ? t.spear : m === 'scythe' ? t.scythe : W.isShield(m) ? t.shield : t.blade; };
   GL.wtArm = (def) => wtOf(def.model);
   let lastRest = -1;
   GL.startArm = function (kind, i) {

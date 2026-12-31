@@ -85,10 +85,14 @@
     ult_inferno: { ult: true, rgb: [1, 0.35, 0.05], col: '255,90,20', glow: 0.34, mote: [1, 0.45, 0.1], fx: 'flame' },
     ult_bloodstorm: { ult: true, rgb: [0.85, 0.05, 0.12], col: '210,20,40', glow: 0.3, mote: [0.9, 0.1, 0.15], fx: 'blood' },
     ult_bladestorm: { ult: true, rgb: [0.85, 0.9, 1], col: '210,225,255', glow: 0.28, mote: [0.9, 0.95, 1], fx: 'spark' },
+    ult_miracle: { ult: true, rgb: [1, 0.82, 0.5], col: '255,214,140', glow: 0.26, mote: [1, 0.8, 0.46], fx: 'grace' },
     // buff skills: the same idea, toned down
     berserk: { rgb: [1, 0.25, 0.15], col: '255,70,40', glow: 0.18, mote: [1, 0.3, 0.15] },
     overdrive: { rgb: [1, 0.75, 0.25], col: '255,190,70', glow: 0.16, mote: [1, 0.8, 0.35] },
     sk_rapid: { rgb: [0.5, 0.75, 1], col: '130,185,240', glow: 0.1, mote: [0.6, 0.8, 1], body: 0.06 },
+    // 神官's rites: old gold on what is held / a breath of white air
+    pr_bless: { rgb: [1, 0.74, 0.32], col: '236,186,96', glow: 0.18, mote: [1, 0.66, 0.24] },
+    pr_cheer: { rgb: [0.8, 0.92, 1], col: '206,226,244', glow: 0.13, mote: [0.74, 0.86, 1] },
     haste: { rgb: [0.4, 1, 0.75], col: '110,255,190', glow: 0.16, mote: [0.5, 1, 0.8] },
     thornarmor: { rgb: [0.55, 0.85, 0.3], col: '140,215,80', glow: 0.16, mote: [0.6, 0.85, 0.35] },
     ricostorm: { rgb: [1, 0.95, 0.4], col: '255,240,110', glow: 0.15, mote: [1, 0.95, 0.5] },
@@ -129,6 +133,7 @@
       case 'shade': G.fx.norm.spawn(q.x, q.y, q.z, U.rand(-0.2, 0.2), U.rand(0.2, 0.6), U.rand(-0.2, 0.2), 1.2, tp ? 0.2 : 0.06, tp ? 0.6 : 0.2, 0.25, 0.12, 0.45, 0.6, -0.1, 0.5); break;
       case 'spark': G.fx.sparks(q, null, 2, look.fx === 'spark' && look.col === '210,225,255' ? 0xe0ecff : 0xffc050, 2.5); break;
       case 'arc': if (Math.random() < 0.4) { const b = hand(); G.fx.lightning(b, b.clone().add(V(U.rand(-0.3, 0.3), U.rand(-0.2, 0.3), U.rand(-0.3, 0.3))), 0x9fdcff); } break;
+      case 'grace': G.fx.add.spawn(P.pos.x + U.rand(-0.9, 0.9), P.pos.y + U.rand(0, 0.4), P.pos.z + U.rand(-0.9, 0.9), 0, U.rand(0.6, 1.3), 0, 1.2, tp ? 0.05 : 0.026, 0.01, 1, 0.74, 0.4, 0.9, 0, 0.3); break;
       case 'clock': if (Math.random() < 0.15) G.fx.ring(P.pos.clone().setY(P.pos.y + 0.05), 1.6, 0x9fc4ff, 0.5); break;
       case 'blood': G.fx.norm.spawn(q.x, q.y, q.z, U.rand(-0.6, 0.6), U.rand(-0.2, 0.6), U.rand(-0.6, 0.6), 0.8, tp ? 0.06 : 0.025, 0.02, 0.7, 0.03, 0.06, 0.9, 1.5, 0.5); break;
     }

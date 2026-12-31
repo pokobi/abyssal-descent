@@ -421,6 +421,9 @@
     if (e.st.brittle > 0) dmg *= 1 + (e.st.brittleK || 0.25);
     if (e.st.vuln > 0) dmg *= 1.15;
     if (e.st.bane > 0) dmg *= 1 + C.BANE.mul; // (強酸瓶: C.bane)
+    // (破門, and 祝福 / 奇跡 on those who fight beside you: priest.js. A guest's blow comes with it counted already)
+    if (e._ban && info.remote === undefined) dmg *= G.Priest.banK(e);
+    if (src === 'ally' && G.Priest) dmg *= G.Priest.allyK();
     // nails left in the foe (nail guns): +3% damage taken each, up to 5, for 8 s
     if (e.st.nails > 0) dmg *= 1 + 0.03 * e.st.nails;
     if (src === 'bullet' || src === 'explosion' || src === 'melee' || src === 'skill') {
@@ -442,7 +445,7 @@
     { const dk = C.defK(e, info, src, crit); if (dk !== 1) dmg *= dk; }
     // front armour (beetles etc.)
     let armored = false;
-    if (e.def.frontArmor && src !== 'dot' && !e.st.stun && !(src === 'melee' && P.has('k_steel')) && !(tmk && tmk.pierce) && !info.armorPierce) { // (斬鉄: melee ignores front armour)
+    if (e.def.frontArmor && src !== 'dot' && !e.st.stun && !(src === 'melee' && P.has('k_steel')) && !(tmk && tmk.pierce) && !info.armorPierce && !(e._ban && G.Priest.bare(e))) { // (斬鉄: melee ignores front armour)
       const fx = Math.sin(e.yaw), fz = Math.cos(e.yaw);
       const tx = P.pos.x - e.pos.x, tz = P.pos.z - e.pos.z, tl = Math.hypot(tx, tz) || 1;
       if ((fx * tx + fz * tz) / tl > 0.45) { dmg *= 1 - e.def.frontArmor; armored = true; }

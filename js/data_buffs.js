@@ -563,7 +563,7 @@
   add('k_steel', '斬鉄', '⚔️', 'rare', 'melee', '近接攻撃が正面装甲による軽減を無視する。近接攻撃の防御無視+15%。精鋭の「装甲」のシールドへのダメージ+100%。', { hooks: { preHit(c) { if (isM(c) && c.e && c.e.eliteMod && c.e.eliteMod.id === 'armored') c.shieldBonus += 1; } } });
   add('k_weaponway', '武器の真髄', '📜', 'epic', 'melee', '持っている近接武器の種類で効果が変わる。\n刀剣：会心率+20%\n打撃：重撃で1.2秒スタン\n長柄：リーチ+1m\n大鎌：近接ダメージ+20%\nナイフ：近接攻撃の間隔-15%\n斧：重撃の範囲+50%\n格闘：近接ダメージ+30%', { hooks: {
     preHit(c) { if (!isM(c)) return; const k = P.melee && P.melee.def.mcat; if (k === 'blade') c.critAdd = (c.critAdd || 0) + 0.2; if (k === 'fist') c.bonus += 0.3; if (k === 'scythe') c.bonus += 0.2; },
-    onHit(c) { if (c.src !== 'melee' || c.proc || !c.e) return; const k = P.melee && P.melee.def.mcat; if (k === 'blunt' && c.heavy && c.e.alive) C.stun(c.e, 1.2); } } });
+    onHit(c) { if (c.src !== 'melee' || c.proc || !c.e) return; const k = P.melee && P.melee.def.mcat; if ((k === 'blunt' || k === 'mace') && c.heavy && c.e.alive) C.stun(c.e, 1.2); } } });
   add('k_zanshin', '残心', '🧘', 'epic', 'melee', '近接で敵を倒すと、近接武器のガードを全回復・4秒間被ダメージ-25%。', { hooks: {
     onKill(c, n, s) { if (c.src !== 'melee') return; if (G.weapons.guardRefill) G.weapons.guardRefill(); s.until = now() + 4; },
     preDamaged(c, n, s) { if (now() < (s.until || 0)) c.red += 0.25; } } });

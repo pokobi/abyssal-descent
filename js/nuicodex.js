@@ -257,7 +257,7 @@
     skill(o, t, sp) {
       const ult = t === 'ult', cd = sp ? sp.cd : o.cd, w = G.SkillCast && G.SkillCast.way(o.id, true), c = ult && G.Classes && G.Classes.LIST.find((x) => x.ult === o.id);
       const nums = sp && sp.nums ? sp.nums.slice().sort((a, b) => P0.skRank(a) - P0.skRank(b)) : [], txt = (n) => (n.hi != null ? G.StatusUI.span(n.v, n.hi, n.dec) : +n.v.toFixed(n.dec ?? (Math.abs(n.v) < 10 ? 1 : 0))) + (n.unit ? `<small>${n.unit}</small>` : '');
-      return `<div class="nx-sts">${nums.filter((n) => n.k !== 'eff').map((n) => st(n.lab, n.v / P0.skMax(ult, n.k), txt(n))).join('')}${st('クールタイム', cd / (ult ? 160 : 35), +cd.toFixed(1) + '<small>秒</small>')}</div>`
+      return `<div class="nx-sts">${nums.filter((n) => n.k !== 'eff').map((n) => st(n.lab, n.v / P0.skMax(ult, n.k), txt(n))).join('')}${o.own ? '' : st('クールタイム', cd / (ult ? 160 : 35), +cd.toFixed(1) + '<small>秒</small>')}</div>` + (o.own ? ln('消費', G.Priest.COST) : '')
         + nums.filter((n) => n.k === 'eff').map((n) => ln(n.lab, txt(n))).join('') + ln('キー', ult ? N.key(G.input.tagName('skill1')) : G.input.skillKeys().map((_, i) => N.key(G.input.tagName('skill' + (i + 2)))).join(' ')) + (w ? ln(esc(w[0]), esc(w[1])) : '') + (o.p.charges && !sp ? ln('チャージ', o.p.charges) : '') + (c ? ln('初期装備', esc(c.name)) : '') + ln('値段', N.money(o.price));
     },
     buff(o) {

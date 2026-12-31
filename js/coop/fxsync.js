@@ -135,7 +135,7 @@
       push(e);
     };
     const playS = (fn, a, at, near) => { const f = () => G.sfx[fn](...a.map(dec)); const p = K.v3(at); if (p) G.sfx.from(p, near > 0 ? { near: Math.min(GNEAR, near) } : { reach: MINOR[fn] || 0 }, f); else f(); };
-    for (const fn of ['monster', 'magic', 'whoosh', 'attackWind', 'rumble', 'mech', 'shieldBreak', 'thunder', 'bell', 'chain', 'zap', 'fire', 'stoneGrind', 'swing', 'impact', 'spit', 'ice', 'plantFoeNet', 'foeMove', 'artyBoom', 'shellWhistle', 'flareHiss', 'breach', 'mythic']) {
+    for (const fn of ['monster', 'magic', 'whoosh', 'attackWind', 'rumble', 'mech', 'shieldBreak', 'thunder', 'bell', 'chain', 'zap', 'fire', 'stoneGrind', 'swing', 'impact', 'spit', 'ice', 'plantFoeNet', 'foeMove', 'artyBoom', 'shellWhistle', 'flareHiss', 'breach', 'mythic', 'maceToll']) {
       const f = G.sfx[fn]; if (!f) continue;
       G.sfx[fn] = function () {
         if (own() || (K.ownS > 0 && !K._fxNet)) pushS(fn, arguments);

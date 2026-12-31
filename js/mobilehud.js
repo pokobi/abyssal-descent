@@ -46,18 +46,19 @@
     const sk = G.player.skills && G.player.skills[i]; if (!sk) return null;
     const ab = G.ui.abEls && G.ui.abEls[i], has = sk.maxCharges ? sk.charges > 0 : sk.cd <= 0, m = Math.max(0.01, cap(sk.maxCd));
     const again = SCr() ? SCr().left(sk) : null;
-    return { sk, ult: i === 0, ok: G.abilities.ready(sk), cd: has ? 0 : sk.cd, k: has ? 1 : U.clamp(1 - sk.cd / m, 0, 1), n: again ? again.n : sk.maxCharges ? sk.charges : 0, many: !!(again || sk.maxCharges), lock: !!(ab && ab.classList.contains('locked')) };
+    return { sk, ult: i === 0, ok: G.abilities.ready(sk), cd: has ? 0 : sk.cd, k: has ? 1 : U.clamp(1 - sk.cd / m, 0, 1), n: again ? again.n : sk.maxCharges ? sk.charges : G.Priest && G.Priest.face(sk) ? G.Priest.face(sk).n : 0, many: !!(again || sk.maxCharges || (G.Priest && G.Priest.face(sk))), lock: !!(ab && ab.classList.contains('locked')) };
   };
   const wayOf = (id) => { const S = SCr(), k = S ? S.kind(id) : 'tap'; return k === 'charge' ? 'charge' : k === 'place' || k === 'peek' ? 'place' : k === 'finish' ? 'finish' : ''; };
+  const icOf = (sk) => { const f = G.Priest && G.Priest.face(sk); return f ? f.icon : sk.def.icon; }; // (神聖魔法: the rite chosen)
   function techTick(now) {
     for (let i = 0; i < 4; i++) {
       const s = slot(i), w = T.ways[i]; cls(w.g, 'none', !s); cls(w.sat, 'none', !s); if (!s) continue;
-      pic(w.ic, s.sk.def.icon); txt(w.t, secs(s.cd)); cls(w.sat, 'cd', !s.ok || s.lock);
+      pic(w.ic, icOf(s.sk)); txt(w.t, secs(s.cd)); cls(w.sat, 'cd', !s.ok || s.lock);
       att(w.pr, 'stroke-dasharray', (s.k * 100).toFixed(0) + ' 200'); cls(w.g, 'full', s.k >= 1); cls(w.g, 'ult', i === 0);
     }
     const hand = now && now.on, at = hand ? now.slot : MH.midSlot(), m = at >= 0 ? slot(at) : null;
     cls(els.tech, 'hand', hand); cls(T.mid, 'none', !m);
-    if (m) { pic(T.mic, m.sk.def.icon); txt(T.mt, hand ? '' : secs(m.cd)); cls(T.mid, 'cd', !hand && (!m.ok || m.lock)); txt(T.mc, !hand && m.many ? m.n : ''); }
+    if (m) { pic(T.mic, icOf(m.sk)); txt(T.mt, hand ? '' : secs(m.cd)); cls(T.mid, 'cd', !hand && (!m.ok || m.lock)); txt(T.mc, !hand && m.many ? m.n : ''); }
     if (hand) {
       const ch = now.kind === 'charge', p = ch ? U.clamp(now.a || 0, 0, 1) : 1;
       att(T.pr, 'stroke-dasharray', (p * 100).toFixed(1) + ' 200'); att(T.pr, 'class', 'pr ' + (ch ? VC(now.lv) : 'v4')); steps(ch && now.nt && !now.T.track ? now.nt : HALVES);

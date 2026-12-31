@@ -124,7 +124,7 @@
   }
   function skill(d, ult, H, more) {
     const p = P(), I = G.input, own = p.skills.find((s) => s && s.id === d.id), free = ult ? 0 : p.freeSkill(), cur = p.skills[0], k = (i) => key('skill' + (i + 1));
-    return H([ult ? 'アルティメット' : 'スキル']) + band(d.rarity, emb(d.icon, d.rarity)) + desc(words(G.abilities.saysOf(d))) + kvs([kv('クールタイム', ult ? d.cd + sm('秒') : Math.round(d.cd * G.abilities.SKILL_CD_MUL) + sm('秒'))])
+    return H([ult ? 'アルティメット' : 'スキル']) + band(d.rarity, emb(d.icon, d.rarity)) + desc(words(G.abilities.saysOf(d))) + kvs([d.own ? kv('消費', G.Priest.COST) : kv('クールタイム', ult ? d.cd + sm('秒') : Math.round(d.cd * G.abilities.SKILL_CD_MUL) + sm('秒'))])
       + (more !== undefined ? more : own ? ln('習得済み', 'red') : ult ? ln(cur ? `${k(0)}${cut(cur.def.name)}と入れ替え` : `${k(0)}に装備`, 'ash') : free ? ln(`${k(free)}に装備`, 'ash') : ln('スキル枠が満杯　購入時に入れ替える枠を選択', 'ash'));
   }
 

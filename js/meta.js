@@ -93,6 +93,8 @@
       melee: [K('knife', 'ナイフ', ['m_basic', 'm_kukri', 'm_frost'])], skill: ['icespear', 'waterbolt'], core: ['c_fire', 'c_ice', 'c_volt'], optic: OPT, armor: 'cloth' },
     grenadier: { gun: [K('gl', 'グレネードランチャー', [null, 'q_thumper', 'q_frost'])],
       melee: [K('knife', 'ナイフ', ['m_basic', 'm_kukri', 'm_frost'])], skill: ['mines', 'toxic'], gren: ['g_fire', 'g_cryo'], gren_n: 3, optic: OPT, armor: 'leather' },
+    priest: { gun: [K('pistol', 'ハンドガン', ['p_viper', 'p_hornet', 'p_ember']), K('revolver', 'リボルバー', [null, 'r_judge', null])],
+      melee: [K('mace', '盾＆メイス', ['m_mace', 'm_flange', 'm_mstar'])], skill: ['healaura', 'ult_sanctuary'], optic: OPT, armor: 'cloth' },
   };
   const CLS = () => G.Classes;
   const tree = (id) => M.TREE[id] || M.TREE.soldier;

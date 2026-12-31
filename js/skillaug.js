@@ -97,7 +97,7 @@
   // ---- definitions ----
   // generic per-skill upgrades are generated from the skill's parameters; uniques are listed below
   const NODMG = new Set(['dash', 'blink', 'chrono', 'healaura', 'berserk', 'barrier', 'cloak', 'overdrive', 'ricostorm', 'haste', 'rewind', 'warcry', 'thornarmor', 'flight', 'mark', 'harvest',
-    'ult_bastion', 'ult_timestop', 'ult_berserk', 'ult_armory', 'ult_shadow', 'ult_overcharge', 'ult_titan', 'ult_execution', 'ult_mark', 'sk_shadow', 'sk_scale']);
+    'ult_bastion', 'ult_timestop', 'ult_berserk', 'ult_armory', 'ult_shadow', 'ult_overcharge', 'ult_titan', 'ult_execution', 'ult_mark', 'sk_shadow', 'sk_scale', 'sk_sacrament', 'ult_miracle']);
   // (these deal damage only by one of their own boons: 威力強化 comes once you hold one of them)
   const DMG_BY = { ult_bell: ['x_toll'], ult_godfall: ['x_nova', 'x_halo', 'x_ascend'] };
   // [key, name, icon, rarity, sm, desc?]  (desc defaults to the shared description of the sm keys)
@@ -123,6 +123,9 @@
     berserk: [['x_fury', '怒髪天', '😡', 'rare', { x_fury: 1 }, '効果中、与ダメージ+30%。'], ['x_guard', '鋼の怒り', '🛡️', 'rare', { x_guard: 1 }, '効果中、被ダメージ-16%。'], ['oc_heal', '血潮', '💚', 'uncommon', { oc_heal: 1 }], ['x_speed', '猛進', '🏃', 'uncommon', { x_speed: 1 }, '効果中、移動速度+25%。']],
     barrier: [['x_wide', '城壁', '🧱', 'uncommon', { x_wide: 1 }, '壁の幅+60%・高さ+30%。'], ['x_spikes', '棘の壁', '🌵', 'rare', { x_spikes: 1 }, '壁の周囲3mの敵を拘束して毎秒34ダメージ。'], ['x_heal', '癒しの壁', '💚', 'rare', { x_heal: 1 }, '壁の周囲3mにいる間、毎秒HP1.8回復。'], ['oc_shield', '盾の構え', '🛡️', 'uncommon', { oc_shield: 1 }]],
     decoy: [['x_lure', '挑発', '📢', 'rare', { area: 0.4 }, '引きつける範囲+40%。'], ['x_twin', '双子の幻', '🎭', 'epic', { x_twin: 1 }, '囮を2体生み出す。敵は近い方を狙う。'], ['x_nova', '大爆発', '💥', 'rare', { x_nova: 1 }, '消滅時の爆発の範囲+60%・ダメージ+50%。'], ['x_cloak', '身代わり', '👻', 'epic', { x_cloak: 1 }, '使用時、2.5秒間透明になる。'], ['oh_stun', '幻惑', '💫', 'rare', { oh_stun: 1 }]],
+    // (神聖魔法: js/priest.js)
+    sk_sacrament: [['x_bell', '鐘楼', G.Icons && G.Icons.ch ? G.Icons.ch('pr:belfry', '🔔') : '🔔', 'rare', { x_bell: 1 }, '治癒・祝福・激励の範囲が15mから21mになる。'], ['x_devote', '献身', G.Icons && G.Icons.ch ? G.Icons.ch('pr:devote', '🙏') : '🙏', 'epic', { x_devote: 1 }, '魔法の消費-20%。'], ['x_baptism', '洗礼', G.Icons && G.Icons.ch ? G.Icons.ch('pr:baptism', '💧') : '💧', 'uncommon', { x_baptism: 1 }, '治癒の後5秒間、状態異常が付かない。'],
+      ['x_sermon', '説教', G.Icons && G.Icons.ch ? G.Icons.ch('pr:sermon', '📖') : '📖', 'rare', { x_sermon: 1 }, '祝福と激励の効果時間が10秒から14秒になる。'], ['x_charge', '罪状', G.Icons && G.Icons.ch ? G.Icons.ch('pr:charge', '📜') : '📜', 'rare', { x_charge: 1 }, '破門中の敵への会心率+15%。']],
     sk_rapid: [['x_more', '追加弾', '🔫', 'rare', { x_more: 1 }, '撃てる弾+2発。'], ['x_through', '二枚抜き', '🔱', 'rare', { x_through: 1 }, '敵を2体まで貫通する。'], ['x_last', '決め弾', '💥', 'epic', { x_last: 1 }, '最後の1発のダメージ+100%。'], ['x_quick', '引き金さばき', '⏩', 'rare', { x_quick: 1 }, '発射間隔が0.2秒から0.14秒になる。'], ['x_back', '撃破装填', '♻️', 'epic', { x_back: 1 }, 'この弾で敵を倒すと、撃てる弾+1発。']],
     cloak: [['x_assassin', '暗殺術', '🗡️', 'epic', { x_assassin: 1 }, '透明中の最初の一撃の会心ダメージ+100%。'], ['x_speed', '影走り', '🏃', 'uncommon', { x_speed: 1 }, '透明中、移動速度+30%。'], ['x_heal', '影の癒し', '💚', 'rare', { x_heal: 1 }, '透明中、毎秒最大HPの1.2%回復。'], ['x_smoke', '煙幕', '💨', 'rare', { x_smoke: 1 }, '使用時、足元に6秒間の煙幕を張る（半径5m）。']],
     overdrive: [['x_rate', '厚い弾幕', '🔥', 'rare', { x_rate: 1 }, '追加の弾が左右2発ずつになる。'], ['x_dmg', '強装弾', '🎯', 'rare', { x_dmg: 1 }, '追加の弾のダメージが40%から60%になる。'], ['x_reload', '全弾装填', '♻️', 'rare', { x_reload: 1 }, '使用時、全ての武器のマガジンが全回復する。'], ['oc_haste', '突撃', '👟', 'uncommon', { oc_haste: 1 }]],
@@ -216,8 +219,9 @@
     // mastery: +1 level in a separate layer (shown Lv(base+mastery), numbers use the total) - the only way past Lv 15 (up to 15+3)
     mk('mastery', '習熟', '📘', 'rare', {}, 'スキルレベル+1。', 3);
     list[list.length - 1].mastery = true;
-    mk('cd', 'クールタイム短縮', '⏳', 'uncommon', { cd: ult ? 0.12 : 0.15 }, `クールタイム-${ult ? 12 : 15}%。`, 2);
-    if (p.r || p.len || p.range || p.w || ['blades', 'ult_bladestorm'].includes(s.id)) mk('area', '範囲拡張', '⭕', 'uncommon', { area: 0.25 }, s.id === 'decoy' ? '引きつける範囲+25%。' : '範囲・射程+25%。', 2);
+    const rite = s.id === 'sk_sacrament'; // (no cooldown to shorten, and boons of its own for how far and how long)
+    if (!rite) mk('cd', 'クールタイム短縮', '⏳', 'uncommon', { cd: ult ? 0.12 : 0.15 }, `クールタイム-${ult ? 12 : 15}%。`, 2);
+    if (!rite && (p.r || p.len || p.range || p.w || ['blades', 'ult_bladestorm'].includes(s.id))) mk('area', '範囲拡張', '⭕', 'uncommon', { area: 0.25 }, s.id === 'decoy' ? '引きつける範囲+25%。' : '範囲・射程+25%。', 2);
     if (p.dur) mk('dur', '持続延長', '⌛', 'uncommon', { dur: 0.3 }, '効果時間+30%。', 2);
     for (const [key, name, icon, rarity, sm, desc, max] of (UQ[s.id] || []).concat(UQ2[s.id] || [])) mk(key, name, icon, rarity, sm, desc, max || (key === 'charges' ? 2 : 1));
     { const el = G.Elem && G.Elem.skEl(s.id); if (el) { const E = G.Elem.BY[el]; mk('elT', '残留' + E.name, E.icon, 'uncommon', { x_elT: 1 }, `付ける${E.name}属性の時間+4秒。`); mk('elCd', '反応充填', '🔄', 'rare', { x_elCd: 1 }, 'この技で属性反応が起きると、クールタイム-1秒（1秒に1回まで）。'); } }

@@ -137,7 +137,7 @@
     // (held to gather it, js/skillcast.js: what a number of it comes to at the last step, where it grows)
     const SC = G.SkillCast, top = SC ? SC.top(sk.id) : 3, held = SC && SC.kind(sk.id) === 'charge' ? SC.worth(sk, top) : null, pHi = held ? SC.at(sk, top, () => A.scaleP(sk)) : p;
     const hi = (k, v) => { if (!held) return undefined; const x = v * (k === 'dmg' || k === 'dps' ? held.k : 1) * (p[k] ? pHi[k] / p[k] : 1); return x > v * 1.001 ? x : undefined; };
-    const line = [`<span><label>クールタイム</label>${dv(cd, baseCd, { unit: '秒', lowerBetter: true, mid: cdMid })}</span>`], nums = [];
+    const line = [d.id === 'sk_sacrament' ? '<span><label>消費</label>信仰25〜30</span>' : `<span><label>クールタイム</label>${dv(cd, baseCd, { unit: '秒', lowerBetter: true, mid: cdMid })}</span>`], nums = [];
     // the actual numbers (what one hit / one second / one heal really amounts to with the current level and bonuses)
     const ek = A.effK(sk), ekMid = A.effK(sk, true); // heals grow with the effect factor, damage with the power factor
     for (const [k, lab] of [['dmg', 'ダメージ'], ['dps', '毎秒ダメージ']]) if (p0[k] != null && p0[k] > 0) { const f = pow; line.push(`<span><label>${lab}</label>${dv(p0[k] * f, p0[k] * (k === 'heal' || k === 'hps' ? 1 : powBase), { dec: 0, mid: p0[k] * powMid, hi: hi(k, p0[k] * f) })}</span>`); nums.push({ k, lab, v: p0[k] * f, hi: hi(k, p0[k] * f), dec: 0 }); }

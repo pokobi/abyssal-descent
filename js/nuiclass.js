@@ -100,7 +100,7 @@
   }
   // how each stands to its picture: the way it faces, and how high the eye is (the tall ones a little further off)
   // (and how strong the lamp in front is: dark cloth takes more of it)
-  const LOOK = { soldier: [-0.3, 0, 1], assault: [-0.36, 0, 1.1], sniper: [-0.26, 0, 1.1], blade: [-0.3, 0, 1], heavy: [-0.16, 0.16, 1], mage: [-0.12, 0.05, 1.2], grenadier: [-0.26, 0, 1.1] };
+  const LOOK = { soldier: [-0.3, 0, 1], assault: [-0.36, 0, 1.1], sniper: [-0.26, 0, 1.1], blade: [-0.3, 0, 1], heavy: [-0.16, 0.16, 1], mage: [-0.12, 0.05, 1.2], grenadier: [-0.26, 0, 1.1], priest: [-0.24, 0, 0.8] };
   function pose(t, dt) {
     const F = S.fig, l = LOOK[S.cls.id] || [0, 0, 1]; S.key.intensity = 6.4 * l[2]; S.back.material.uniforms.k.value = S.move ? 0.4 : 1; S.key.angle = S.move ? 0.42 : 0.3; S.key.target.position.y = S.move ? 0.95 : 1.3;
     if (S.move) { G.Moves.step(S, dt); return; }
@@ -174,7 +174,7 @@
   }
   const skillTip = (id, st) => {
     const f = facts(id, st), d = f.d, w = G.SkillCast && G.SkillCast.way(id), el = G.Elem && G.Elem.tagOf(d), E = el && G.Elem.BY[el];
-    return N.tip(d.name, `${N.rarName(d.rarity)}　${d.ult ? 'アルティメット' : 'スキル'}${E ? `　${E.name}属性` : ''}`, `${f.desc}${w ? `<div class="nc-tw"><b>${esc(w[0])}</b>${esc(w[1])}</div>` : ''}<div class="nc-trs"><div class="nc-tr"><span>クールタイム</span><b>${f.cd}</b></div>${f.rows}</div>`, d.rarity);
+    return N.tip(d.name, `${N.rarName(d.rarity)}　${d.ult ? 'アルティメット' : 'スキル'}${E ? `　${E.name}属性` : ''}`, `${f.desc}${w ? `<div class="nc-tw"><b>${esc(w[0])}</b>${esc(w[1])}</div>` : ''}<div class="nc-trs"><div class="nc-tr"><span>${d.own ? '消費' : 'クールタイム'}</span><b>${d.own ? G.Priest.COST : f.cd}</b></div>${f.rows}</div>`, d.rarity);
   };
   // (what it does in a line: its first sentence, of a long one what stands before its last pause that fits)
   const wide = (t) => [...t].reduce((n, c) => n + (c < '\u0080' ? 0.5 : 1), 0);
@@ -338,7 +338,7 @@
 
     // ---- the slot chosen ----
     const t = slotAt, w = carried(t), q = SLOT[t][1] && grade(SLOT[t][1]), f = (t === 'skill' || t === 'ult') && facts(w.d.id, st);
-    const say = f ? `<p class="nb-say">${f.desc}</p><p class="nb-cd"><span>クールタイム</span><b>${f.cd}</b></p>` : t === 'armor' || !w.d ? '' : w.sub ? `<p class="nb-say">${esc(w.sub)}</p>` : `<p class="nb-say">${U.descHTML(w.d.desc || '')}</p>`;
+    const say = f ? `<p class="nb-say">${f.desc}</p><p class="nb-cd"><span>${w.d.own ? '消費' : 'クールタイム'}</span><b>${w.d.own ? G.Priest.COST : f.cd}</b></p>` : t === 'armor' || !w.d ? '' : w.sub ? `<p class="nb-say">${esc(w.sub)}</p>` : `<p class="nb-say">${U.descHTML(w.d.desc || '')}</p>`;
     // the kinds to take: a press on one that is mine takes it
     const kind = (x) => { const y = what(x), mine = isMine(x), on = isOn(x), arm = x.t === 'gun' || x.t === 'melee', big = arm || (!f && kinds(x.t).length <= 4);
       return `<div class="nb-kd k-${x.t}${big ? ' arm' : ''}${on ? ' on' : mine && y.able ? ' can' : ''}${mine ? '' : ' shut'}${y.able && !y.no ? '' : ' off'} ${N.r(y.d ? y.d.rarity : 'common')}"${mine && y.able && !on ? ` data-pick="${x.t}" data-k="${x.key || ''}"` : ''} ${y.tip}>${N.LAMP}<div class="nb-kp">${arm ? pic(x.t, y.d, 290, 92) : pic(x.t, y.d, 0, big ? 96 : 52)}</div><div class="nb-kw"><b>${esc(y.name)}</b>${y.sub ? `<p>${y.sub}</p>` : ''}</div>

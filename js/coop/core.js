@@ -59,7 +59,7 @@
   const PEND_SAYS = { ls: 1, lj: 1, bye: 1, ch: 1 }; // (ch: the chat goes both ways while it waits - team.js)
   // What some kinds cannot do without, and what it must be (a: a list, o: an object, s: a word, n: a number): a message without it is let be
   // quietly - a page of another make, or a message cut short, is no reason for an error
-  const SHAPE = { hit: { h: 'a' }, mdh: { to: 'a' }, tsu: { a: 'a' }, rel: { n: 'n' }, cr: { s: 'n', d: 'n' }, crs: { s: 'n', d: 'n' }, dd: { a: 'a' }, mvx: { g: 'a' }, ss: { a: 'a' }, ps: { a: 'a' }, sn: { a: 'a' }, xs: { a: 'a' }, ax: { a: 'a' }, gtq: { gid: 'n' }, gy: { gid: 'n' }, gf: { gid: 'n', n: 'n' }, es: { a: 'a' }, s: { e: 'a' }, kick: { v: 'a' }, pfx: { o: 'o' },
+  const SHAPE = { hit: { h: 'a' }, prr: { d: 'o' }, mdh: { to: 'a' }, tsu: { a: 'a' }, rel: { n: 'n' }, cr: { s: 'n', d: 'n' }, crs: { s: 'n', d: 'n' }, dd: { a: 'a' }, mvx: { g: 'a' }, ss: { a: 'a' }, ps: { a: 'a' }, sn: { a: 'a' }, xs: { a: 'a' }, ax: { a: 'a' }, gtq: { gid: 'n' }, gy: { gid: 'n' }, gf: { gid: 'n', n: 'n' }, es: { a: 'a' }, s: { e: 'a' }, kick: { v: 'a' }, pfx: { o: 'o' },
     zn: { a: 'a' }, bm: { a: 'a' }, tg: { a: 'a' }, tl: { a: 'a' }, tv: { m: 'a', e: 'a' }, bleft: { a: 'a' }, chpay: { l: 'a' }, mc: { i: 'n' }, bstart: { id: 's' }, bo: { d: 'o' }, bn: { r: 'a' }, copen: { id: 's' }, ctake: { id: 's' }, cgive: { id: 's', it: 'a' }, cs: { id: 's', d: 'o' },
     cset: { id: 's', d: 'o' }, ar: { o: 'a' }, sh: { a: 'a', b: 'a' }, fx: { e: 'a' }, dmg: { a: 'n' }, gd: { p: 'a' }, gw: { gid: 'n' }, mk: { p: 'a' }, wv: { w: 'n', n: 'n' }, dcr: { a: 'n' }, aw: { a: 'a' }, dw: { a: 'a', g: 'a' }, ga: { n: 'n', m: 'n' }, czp: { d: 'o' },
     vsg: { ph: 's', n: 'n', w: 'a' }, vsh: { n: 'n', to: 'n', h: 'a', c: 'a' }, vsr: { n: 'n', to: 'n', h: 'a' }, vsd: { n: 'n', i: 'n' }, vst: { i: 'n', d: 'n' }, spv: { i: 'n', n: 'n', d: 'o', e: 'o' }, spq: { i: 'n', w: 'n' }, hm: { r: 'a' }, hmq: { w: 'n' }, vsq: { w: 'n' }, vsy: { n: 'n' }, vsw: { n: 'n', v: 'n' }, vsc: { n: 'n', to: 'n', c: 'a', l: 'n' }, vsp: { i: 'n', n: 'n', h: 'n', m: 'n' }, skb: { k: 'n', a: 'a', v: 'n' }, skw: { n: 'n', d: 'a', l: 'n' }, lnk: { a: 'a' }, udt: { n: 'a', o: 'a', d: 'a' }, cst: { b: 'o' }, csa: { a: 'a' }, evq: { i: 'n' }, evk: { i: 'n' }, evd: { i: 'n', r: 'n' }, evl: { i: 'n', l: 's' }, evt: { h: 'a', u: 'a', c: 'a' }, bch: { l: 'a' }, bfl: { a: 'n', tl: 'a', sg: 'a', sk: 'n' }, grs: { l: 'a' } };
@@ -190,8 +190,8 @@
     const mm = P.meleeMode && P.melee, w = mm ? P.melee.id : P.weapon ? P.weapon.id : '';
     K.send({ t: 'p', i: K.id, x: f(P.pos.x), y: f(P.pos.y), z: f(P.pos.z), vx: +P.vel.x.toFixed(1), vy: +P.vel.y.toFixed(1), vz: +P.vel.z.toFixed(1), yaw: f(P.yaw), pt: f(P.pitch || 0),
       hp: Math.round(P.hp), mx: Math.round(P.stats.maxHp), d: P.dead ? 1 : 0, r: P.revives, dc: P.dead && G.game.lastCause || undefined,
-      g: P.grounded ? 1 : 0, c: P.crouching || P.sliding || P.handsLow ? 1 : 0, rv: K.reviving && K.reviving() ? 1 : 0, s: P.sprinting ? 1 : 0, a: Math.round((W.adsT || 0) * 10), w, m: mm ? 1 : 0,
-      rl: !mm && P.weapon && P.weapon.reloading ? 1 : 0, sw: mm && W.meleeBusy && W.meleeBusy() ? 1 : 0, gd: mm && W.guarding && W.guarding() ? 1 : 0,
+      g: P.grounded ? 1 : 0, c: P.crouching || P.sliding || P.handsLow ? 1 : 0, rv: K.reviving && K.reviving() ? 1 : 0, pr: P.praying ? 1 : undefined, s: P.sprinting ? 1 : 0, a: Math.round((W.adsT || 0) * 10), w, m: mm ? 1 : 0,
+      rl: !mm && P.weapon && P.weapon.reloading ? 1 : 0, sw: mm && W.meleeBusy && W.meleeBusy() ? 1 + (W.ms.step || 0) : 0, mc: mm && G.Mace && G.Mace.stored() ? Math.round(G.Mace.stored() * 9) || undefined : undefined, gd: mm && W.guarding && W.guarding() ? 1 : 0,
       pl: P.pileState === 'charge' ? 1 : P.pileState === 'fall' ? 2 : 0, gr: P.grapple && (P.grapple.state === 'attached' || P.grapple.state === 'firing') ? 1 : 0,
       bl: (P.buffs.get('z_blades') || 0) * 2 + (P.bladesT > 0 ? P.bladesN || 6 : 0),
       // (影分身: how many stand beside it - body.js)
@@ -226,7 +226,7 @@
   K.handlers.p = function (m) {
     const rp = K.players.get(m.i); if (!rp || m.i === K.id) return;
     rp.to.set(m.x, m.y, m.z); rp.vel.set(m.vx, m.vy, m.vz); rp.yaw = m.yaw; rp.pitch = m.pt; rp.hp = m.hp; rp.maxHp = m.mx; rp.dead = !!m.d; rp.rev = m.r; rp.dc = typeof m.dc === 'string' ? m.dc.slice(0, 40) : '';
-    rp.gnd = m.g; rp.cr = m.c; rp.sp = m.s; rp.ads = m.a / 10; rp.w = m.w; rp.mm = m.m; rp.rl = m.rl; rp.sw = m.sw; rp.gd = m.gd; rp.pl = m.pl; rp.gr = m.gr; rp.ps = m.ps | 0; rp.tb = m.tb || ''; rp.hk = m.hk; rp.ha = m.ha || 0; rp.bl = m.bl | 0; rp.cls = m.k || rp.cls; rp.bz = m.bz | 0; rp.sf = m.sf | 0; rp.sz = m.sz || 1;
+    rp.gnd = m.g; rp.cr = m.c; rp.praying = !!m.pr; rp.sp = m.s; rp.ads = m.a / 10; rp.w = m.w; rp.mm = m.m; rp.rl = m.rl; rp.sw = m.sw; rp.mc = m.mc | 0; rp.gd = m.gd; rp.pl = m.pl; rp.gr = m.gr; rp.ps = m.ps | 0; rp.tb = m.tb || ''; rp.hk = m.hk; rp.ha = m.ha || 0; rp.bl = m.bl | 0; rp.cls = m.k || rp.cls; rp.bz = m.bz | 0; rp.sf = m.sf | 0; rp.sz = m.sz || 1;
     if (m.fq && rp.fx && rp.fx.length) rp.fx = rp.fx.filter((f) => f.q > m.fq);
     rp.ub = m.ub | 0; rp.wj = m.wj | 0; rp.wa = m.wa | 0; rp.ch = m.ch | 0; rp.ar = typeof m.ar === 'string' ? m.ar : ''; rp.rvg = m.rv | 0; rp.mb = m.mb | 0; rp.sd = m.sd | 0; rp.lk = m.lk | 0; rp.gx = typeof m.gx === 'string' ? m.gx.slice(0, 16) : '';   // (rv: kneeling at a teammate who is down, getting them up; mb: mending a beacon - body.js)
     if (rp.first === undefined) { rp.first = 1; rp.pos.copy(rp.to); }

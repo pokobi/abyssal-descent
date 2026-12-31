@@ -61,7 +61,7 @@ const OUT = process.env.OUT || '';
       for (const cl of G.Classes.LIST) { const c = IV.makeBag(cl.id); out[cl.id] = [IV.cellsIn(c), c.cols, c.rows, IV.bagShape(cl.id).g || 4]; }
       const was = P.cls; P.cls = 'grenadier'; IV.setupPlayer(P); out.gPocket = P.spec.g.cols; P.cls = was; IV.setupPlayer(P);
       return out;`);
-    check(C.soldier.join() === '84,14,6,4' && C.blade.join() === '84,15,7,4' && C.heavy[0] === 90 && C.sniper[0] === 85 && C.assault[0] === 84 && C.mage[0] === 84 && C.grenadier[0] === 84, 'class bags: 兵士 14x6, the others as chosen (heavy 90, sniper 85, the rest 84)');
+    check(C.soldier.join() === '84,14,6,4' && C.blade.join() === '84,15,7,4' && C.heavy[0] === 90 && C.sniper[0] === 85 && C.assault[0] === 84 && C.mage[0] === 84 && C.grenadier[0] === 84 && C.priest.join() === '84,14,6,4', 'class bags: 兵士 14x6, the others as chosen (heavy 90, sniper 85, the rest 84)');
     check(C.gPocket === 5, 'the 擲弾兵 has five cells for throwables');
     const D = await ev(`
       const IV = G.Inv, c = IV.makeBag('heavy'), gun = IV.make('gun', G.WEAPONS.find((w) => IV.gunSize(w)[0] === 4).id, 1);
@@ -124,7 +124,7 @@ const OUT = process.env.OUT || '';
         G.game.state = 'playing'; G.InvUI.open(null); return 1; })()`);
       await sleep(500);
     };
-    for (const cl of ['soldier', 'assault', 'sniper', 'blade', 'heavy', 'mage', 'grenadier']) { await open(cl); await shot(p, 'inv_' + cl); }
+    for (const cl of ['soldier', 'assault', 'sniper', 'blade', 'heavy', 'mage', 'grenadier', 'priest']) { await open(cl); await shot(p, 'inv_' + cl); }
     const S1 = await ev(`
       const el = document.querySelector('#inv-ui .iv-it.iv-shp[data-where="bag"]'), holes = document.querySelectorAll('#inv-ui .iv-grid[data-grid="bag"] .iv-hole').length;
       return { clip: !!el && /path\\(evenodd/.test(el.style.clipPath), art: !!el && !!el.querySelector('.iv-art path'), holes, g: document.querySelectorAll('#inv-ui .iv-spec[data-spec="g"] .iv-grid').length && document.querySelector('#inv-ui .iv-spec[data-spec="g"] .iv-grid').style.width };`);

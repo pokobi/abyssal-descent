@@ -209,6 +209,7 @@
     heavy: { suit: 0x302a24, main: 0x6a4630, dark: 0x3a261a, accent: 0xa87850, leather: 0x2c241e },
     mage: { suit: 0x211c2c, main: 0x33294a, dark: 0x261e3a, accent: 0x7a64ac, leather: 0x2a2019 },
     grenadier: { suit: 0x2c2a24, main: 0x5e5530, dark: 0x312d1e, accent: 0xb2a84a, leather: 0x3a2a1c },
+    priest: { suit: 0x7e7560, main: 0xb4a78a, dark: 0x6a2a2a, accent: 0xb08a3e, leather: 0x3a281a },
   };
   AV.PAL = PAL;
 
@@ -1023,6 +1024,192 @@
     for (const g2 of gE) KC.merge(J, [g2], 'km:E');
   }
 
+  // ---- the priest (AV.dress): a long vestment of thick undyed wool, a short mantle over its shoulders, the hood thrown back on them, a
+  // white collar; a stole of wine-red cloth edged in gold round the neck and down to the knees, a silver cross on a chain on the breast,
+  // cloth buttons down the front, a cross worked in braid on the back; a leather belt with a small prayer book and a string of beads.
+  // The hems bound in dull gold braid, stitched, frayed and soiled at the foot; white linen at the wrists
+  // the braid as a picture, one lozenge of it: across u, along v
+  let braidT = null;
+  function braidTex() {
+    if (braidT) return braidT;
+    const c = document.createElement('canvas'), g = (c.width = 64, c.height = 112, c.getContext('2d')), h = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5; return s - Math.floor(s); };
+    g.fillStyle = '#4e3212'; g.fillRect(0, 0, 64, 112);
+    for (const x of [0, 54]) { g.fillStyle = '#a67c34'; g.fillRect(x, 0, 10, 112); for (let y = 0; y < 112; y += 7) { g.fillStyle = 'rgba(40,22,4,0.5)'; g.fillRect(x, y, 10, 2); g.fillStyle = 'rgba(255,224,150,0.3)'; g.fillRect(x + 2, y + 3, 6, 2); } }
+    g.lineWidth = 7; g.strokeStyle = '#b88e42'; g.beginPath(); for (const q of [-112, 0, 112]) { g.moveTo(32, q); g.lineTo(52, q + 56); g.lineTo(32, q + 112); g.lineTo(12, q + 56); g.lineTo(32, q); } g.stroke();
+    g.fillStyle = '#caa050'; for (const q of [[32, 56, 6], [32, 0, 5], [32, 112, 5]]) { g.beginPath(); g.arc(q[0], q[1], q[2], 0, 7); g.fill(); }
+    for (let i = 0; i < 420; i++) { g.fillStyle = h(i, 3) > 0.5 ? 'rgba(255,226,150,0.18)' : 'rgba(30,18,4,0.25)'; g.fillRect((h(i, 1) * 62) | 0, (h(i, 2) * 112) | 0, 2, 4); }
+    braidT = new THREE.CanvasTexture(c); braidT.wrapS = braidT.wrapT = THREE.RepeatWrapping; braidT.colorSpace = THREE.SRGBColorSpace; braidT.anisotropy = 4; return braidT;
+  }
+  function dressPriest(J, K) {
+    const { mat } = K, H = J.head, Ch = J.chest, B = J.body, A = J.arms, M = J.M;
+    J.hood.visible = false;
+    const wool = KC.grain(mat('kc_pr_wool', 0xffffff, { roughness: 1 }), 'weave', 0.9), gold = KC.grain(mat('kc_pr_gold', 0xfffffe, { roughness: 0.72, metalness: 0.35 }), 'weave', 0.8, true), hide = KC.grain(mat('kc_pr_hide', 0xfffffc, { roughness: 0.8 }), 'leather', 0.9);
+    gold.map = braidTex();
+    const linen = KC.grain(mat('kc_pr_linen', 0xfffffd, { roughness: 1 }), 'weave', 0.6);
+    const matte = mat('kc_pr_matte', 0xffffff, { roughness: 0.8 }), metal = mat('kc_pr_metal', 0xffffff, { roughness: 0.42, metalness: 0.85 });
+    const ROBE = KCOL(0xb4a78a), MANT = KCOL(0xa99b7c), FADE = KCOL(0xc8c0aa), MUD = KCOL(0x4a3f30), GRM = KCOL(0x6e6048), OCH = KCOL(0xb08a3e), OCHD = KCOL(0x6a4c20), WINE = KCOL(0x6a2a2a), WINED = KCOL(0x451a1c), WHT = KCOL(0xd8d4c8);
+    const LEA = KCOL(0x49301e), LEA2 = KCOL(0x2a1c13), BRS = KCOL(0x9a7c40), SLV = KCOL(0x7c8084), WOOD = KCOL(0x4a2c1a), PAPER = KCOL(0xc4b692), THR = KCOL(0x7c6c4c);
+    const _c = new THREE.Color(), TAU = Math.PI * 2, UPY = KV3(0, 1, 0), T6 = [0.06, 0.06];
+    // wool: dyed by nothing but the sheep - uneven, yellower in places, paler where the weather falls on it, grey with handling, muddy at a hem
+    const clc = (p, n, base, hem, k) => {
+      const n1 = nz2(p.x * 5 + 2.7, p.y * 4 + 0.4, p.z * 5 + 1.9), n2 = nz(p.x * 25, p.y * 21 + 1, p.z * 23 + 3);
+      _c.copy(base).multiplyScalar(0.97 + 0.05 * n1 + 0.03 * n2).lerp(FADE, Math.max(0, n.y) * 0.2).lerp(GRM, 0.16 * ksm(-0.4, 0.9, nz2(p.x * 1.6 + 4, p.y * 1.3, p.z * 1.6 + 2)));
+      if (hem) _c.lerp(MUD, Math.min(0.8, hem * (0.7 + 0.45 * n1))); return karr(_c, k);
+    };
+    // gold braid (braidTex: lozenges between two cords), rubbed and dirty in places
+    const braid = (u, v, p) => { const k = 0.88 + 0.14 * nz(p.x * 40, p.y * 40, p.z * 40) - 0.2 * ksm(0.1, 0.8, nz2(p.x * 6, p.y * 6, p.z * 6)); return [k, k * 0.98, k * 0.95]; }, US = [0, 0.5, 1];
+    // running stitches: a thread now over, now under
+    const stitch = (rep) => (u, v) => karr(THR, (v * rep) % 1 < 0.55 ? 1.15 : 0.5);
+    const grp = (parent, mirror) => { const g = new THREE.Group(); if (mirror) g.scale.x = -1; parent.add(g); J.dressed.push(g); return g; };
+    const mk = (g, geo, m) => { const o = new THREE.Mesh(geo, m); g.add(o); return o; };
+    const hemR = (d, h, w) => h * Math.exp(-Math.pow((d - w) / (w * 0.7), 2));
+    const ringAt = (f, v) => (t) => { const q = KC.at(f, t, v); return { p: q.p, n: q.n }; };
+    // a hem's binding: the braid, a line of stitches above it
+    const bind = (g, f, v, w, n, key, dv) => {
+      mk(g, KC.memo(key, () => KC.band(ringAt(f, v), w, 0.0016, n, { lift: 0.0008, us: US, col: braid, tile: [w, w * 1.7] })), gold);
+      mk(g, KC.memo(key + 's', () => KC.band(ringAt(f, v - dv), 0.0022, 0.0009, n, { lift: 0.0004, us: [0, 1], col: stitch(n / 2) })), matte);
+    };
+    // a strip laid along points { p, n } in a smooth line
+    const along = (pts) => { const c = new THREE.CatmullRomCurve3(pts.map((q) => q.p), false, 'centripetal'), N = pts.length - 1; return (t) => { const x = Math.min(N - 1e-4, Math.max(0, t * N)), i = x | 0; return { p: c.getPoint(t), n: pts[i].n.clone().lerp(pts[i + 1].n, x - i).normalize() }; }; };
+    const crossGeo = () => KC.memo('kp:cross', () => {   // (a cross with its arms a little wider at the ends, 1 tall, its back at z = 0)
+      const s = new THREE.Shape(), a = 0.06, b = 0.105, q = [[-b, 0.5], [b, 0.5], [a, 0.23], [0.34, 0.17 + b], [0.34, 0.17 - b], [a, 0.11], [b, -0.5], [-b, -0.5], [-a, 0.11], [-0.34, 0.17 - b], [-0.34, 0.17 + b], [-a, 0.23]];
+      q.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); s.closePath();
+      return new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.035, bevelSize: 0.028, bevelSegments: 2, steps: 1 });
+    });
+    const tinted = (key, fn, c) => KC.memo(key + c.getHexString(), () => KC.tint(fn(), karr(c)));
+    const face = (g, geo, m, p, n, sx, sy, sz, roll) => { const Z = n.clone().normalize(), X = KV3().crossVectors(UPY, Z).normalize(), Y = KV3().crossVectors(Z, X), o = mk(g, geo, m); o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z)); if (roll) o.rotateZ(roll); o.position.copy(p); o.scale.set(sx, sy, sz); return o; };
+
+    // ======== the vestment over the chest
+    const MW = [[-0.04, 0.192], [0.1, 0.186], [0.22, 0.206], [0.34, 0.22], [0.47, 0.23]], MF = [[-0.04, 0.142], [0.1, 0.14], [0.22, 0.152], [0.32, 0.157], [0.47, 0.13]], MB = [[-0.04, 0.138], [0.15, 0.135], [0.3, 0.147], [0.47, 0.14]];
+    const hull = KC.hull(MW, MF, MB, 0.9), aOf = KC.aOf(MW, 0.9);
+    const tOff = (a, y) => { const x = ktab(MW, y) * Math.sin(a), f = Math.cos(a) > 0.3 ? 0.0028 * Math.exp(-Math.pow(x / 0.017, 6)) : 0;
+      return 0.004 + 0.012 * ksm(0.012, 0.055, y) * ksm(0.18, 0.06, y) + (0.0045 * Math.sin(a * 10 + 2 * Math.sin(y * 7)) + 0.0022 * Math.sin(a * 17 + y * 9)) * ksm(0.24, 0.03, y) * (1 - 0.7 * ksm(0.8, 0.97, Math.cos(a))) + f; };
+    const surfT = (u, v) => hull(u, v, tOff(u, v)), torsoF = (u, v) => surfT((u - 0.5) * TAU, -0.04 + 0.51 * v);
+    const onT = (x, y, off, back) => { let a = aOf(x, y); if (back) a = Math.PI - a; const q = KC.at(surfT, a, y); q.p.addScaledVector(q.n, off || 0); return q; };
+    const gC = grp(Ch);
+    mk(gC, KC.memo('kp:torso', () => KC.sheet(torsoF, { nu: 64, nv: 18, closedU: true, th: 0.003, rim: 0.006, edges: { v1: false }, tile: T6, col: (u, v, p, n) => clc(p, n, ROBE, 0, 1 - 0.2 * ksm(0.1, 0.0, p.y)) })), wool);
+    // the cross on the back, worked in braid
+    mk(gC, KC.memo('kp:bk1', () => KC.band((t) => { const q = onT(0, 0.36 - t * 0.3, 0, true); return { p: q.p, n: q.n }; }, 0.03, 0.0016, 60, { lift: 0.001, us: US, col: braid, tile: [0.03, 0.05] })), gold);
+    mk(gC, KC.memo('kp:bk2', () => KC.band((t) => { const q = onT((t - 0.5) * 0.2, 0.27, 0, true); return { p: q.p, n: q.n }; }, 0.03, 0.0016, 44, { lift: 0.0016, us: US, col: braid, tile: [0.03, 0.05] })), gold);
+    // the side seams
+    for (const s of [-1, 1]) mk(gC, KC.memo('kp:seam' + s, () => KC.band((t) => { const q = KC.at(surfT, s * 1.62, 0.36 - t * 0.33); return { p: q.p, n: q.n }; }, 0.003, 0.001, 60, { lift: 0.0003, us: [0, 1], col: stitch(30) })), matte);
+    // ---- the mantle: over the shoulders from the neck to the top of the arm
+    const CYs = [[0, 0.56], [0.12, 0.567], [0.25, 0.555], [0.42, 0.526], [0.62, 0.476], [1, 0.368]], CYf = [[0, 0.555], [0.15, 0.535], [0.4, 0.475], [1, 0.355]];
+    const CW = [[0, 0.1], [0.12, 0.165], [0.25, 0.235], [0.42, 0.296], [0.62, 0.328], [1, 0.342]], CF = [[0, 0.095], [0.15, 0.13], [0.4, 0.165], [1, 0.184]], CB = [[0, 0.1], [0.15, 0.138], [0.4, 0.166], [1, 0.182]];
+    const mantF = (u, v) => { const a = -(u - 0.5) * TAU, s = Math.sin(a), c = Math.cos(a), q = s * s, y = ktab(CYf, v) * (1 - q) + ktab(CYs, v) * q - 0.003 * (0.5 + 0.5 * nz(a * 4, 1, 1)) * ksm(0.85, 1, v);
+      const fold = 0.0065 * Math.pow(v, 1.6) * (0.6 * Math.sin(a * 7 + 1.7) + 0.4 * Math.sin(a * 12 + 0.4)) * (1 - 0.6 * ksm(0.75, 0.97, c)), W = ktab(CW, v) + fold, D = (c >= 0 ? ktab(CF, v) : ktab(CB, v)) + fold;
+      return [W * Math.sign(s) * Math.pow(Math.abs(s), 0.9), y, D * Math.sign(c) * Math.pow(Math.abs(c), 0.9)]; };
+    mk(gC, KC.memo('kp:mant', () => KC.sheet(mantF, { nu: 60, vs: KC.ends(15, 0.5, 'hi'), closedU: true, th: 0.005, inner: 'full', inCol: 0.42, tile: T6, col: (u, v, p, n) => clc(p, n, MANT, 0.08 * ksm(0.8, 1, v), 1) })), wool);
+    bind(gC, mantF, 0.92, 0.021, 160, 'kp:mring', 0.085);
+    // ---- the hood lying back on the shoulders: a thick roll round the neck, open at the throat, its bag hanging behind
+    const HR = [[0, 0.079], [0.14, 0.083], [0.28, 0.098], [0.42, 0.122], [0.58, 0.14], [0.75, 0.15], [1, 0.146]], HRb = [[0, 0.084], [0.14, 0.09], [0.28, 0.112], [0.42, 0.146], [0.58, 0.178], [0.75, 0.196], [1, 0.186]];
+    const HYf = [[0, 0.52], [0.14, 0.556], [0.28, 0.578], [0.42, 0.576], [0.58, 0.55], [0.75, 0.52], [1, 0.488]], HYb = [[0, 0.52], [0.14, 0.578], [0.28, 0.61], [0.42, 0.608], [0.58, 0.565], [0.75, 0.49], [1, 0.405]];
+    const hoodF = (u, v) => {
+      const g0 = 0.42 + 0.3 * v, a = -(g0 + u * (TAU - 2 * g0)), c = Math.cos(a), bk = Math.pow(ksm(0.35, -1, c), 1.2), e = Math.min(u, 1 - u), pinch = 1 - 0.4 * Math.exp(-e / 0.035) * ksm(0.15, 0.5, v);
+      const crease = -0.011 * bk * Math.exp(-Math.pow((v - 0.5) / 0.055, 2)), fold = (0.0045 * Math.sin(a * 6 + v * 4 + 0.6) + 0.003 * Math.sin(a * 11 - v * 7)) * ksm(0.1, 0.5, v);
+      const r0 = ktab(HR, v) * (1 - bk) + ktab(HRb, v) * bk, r = 0.079 + (r0 - 0.079) * pinch + crease + fold, y = ktab(HYf, v) * (1 - bk) + ktab(HYb, v) * bk - 0.045 * Math.pow(bk, 6) * ksm(0.6, 1, v) - (1 - bk) * 0.035 * Math.exp(-e / 0.09);
+      return [r * 1.1 * Math.sin(a), y + 0.4 * fold, -0.012 + r * 0.98 * c]; };
+    mk(gC, KC.memo('kp:hood', () => KC.sheet(hoodF, { nu: 64, nv: 26, th: 0.005, rim: 0.012, tile: T6, col: (u, v, p, n) => clc(p, n, MANT, 0, (1 - 0.45 * ksm(0.16, 0, v)) * (1 - 0.4 * Math.exp(-Math.pow((v - 0.5) / 0.05, 2)) * ksm(-0.02, -0.12, p.z))) })), wool);
+    mk(gC, KC.memo('kp:hedge', () => KC.band(ringAt(hoodF, 0.33), 0.014, 0.0015, 150, { lift: 0.0008, us: US, col: braid, tile: [0.014, 0.024] })), gold);
+    // ---- the collar: white linen, standing close about the neck
+    const colF = (u, v) => { const a = (u - 0.5) * TAU, s = Math.sin(a), c = Math.cos(a), r = 0.068 - 0.007 * v + 0.0012 * Math.sin(a * 3 + 1) + hemR((1 - v) * 0.05, 0.0014, 0.004); return [r * 1.03 * s, 0.53 + 0.066 * v - 0.012 * c * v + 0.0012 * Math.sin(a * 5), -0.006 + r * c]; };
+    mk(gC, KC.memo('kp:collar', () => KC.sheet(colF, { nu: 40, nv: 8, closedU: true, th: 0.0035, rim: 0.012, tile: [0.05, 0.05], col: (u, v, p) => { _c.copy(WHT).multiplyScalar(0.95 + 0.08 * nz(p.x * 30, p.y * 30, p.z * 30)).lerp(GRM, 0.35 * ksm(0.85, 1, v) + 0.12); return karr(_c); } })), linen);
+
+    // ======== the skirt: to the ankles, its folds deepening to a worn hem
+    const SW = [[0, 0.202], [0.12, 0.21], [0.3, 0.222], [0.6, 0.25], [1, 0.288]], SF = [[0, 0.155], [0.15, 0.169], [0.4, 0.194], [1, 0.24]], SB = [[0, 0.15], [0.15, 0.164], [0.4, 0.19], [1, 0.255]];
+    const skirtF = (u, v) => {
+      const a = -(u - 0.5) * TAU, s = Math.sin(a), c = Math.cos(a), yh = -0.872 + 0.02 * Math.pow(Math.max(0, c), 2) + 0.006 * nz(a * 5, 1.1, 2.3) + 0.005 * ksm(0.2, 0.9, nz(a * 31, 2.1, 0.7)), y = 0.135 + (yh - 0.135) * v;
+      const calm = 1 - 0.72 * ksm(0.72, 0.95, c) * ksm(1, 0.5, v), fold = (0.003 + 0.0235 * Math.pow(v, 1.15)) * calm * (0.55 * Math.sin(8 * a + 1.6 + 0.8 * Math.sin(v * 2.1)) + 0.3 * Math.sin(13 * a + 0.4 - v * 1.5) + 0.15 * Math.sin(21 * a + 2.1));
+      const W = ktab(SW, v), D = c >= 0 ? ktab(SF, v) : ktab(SB, v), f = c > 0.3 ? 0.0028 * Math.exp(-Math.pow(W * s / 0.017, 6)) : 0;
+      return [(W + fold + f) * Math.sign(s) * Math.pow(Math.abs(s), 0.9), y, (D + fold + f) * Math.sign(c) * Math.pow(Math.abs(c), 0.9)];
+    };
+    const onS = (x, v, off) => { let lo = 0, hi = 0.24; const sx = Math.sign(x) || 1, X = Math.abs(x); for (let i = 0; i < 16; i++) { const m = (lo + hi) / 2; if (Math.abs(skirtF(0.5 - m, v)[0]) < X) lo = m; else hi = m; } const q = KC.at(skirtF, 0.5 - sx * lo, v); q.p.addScaledVector(q.n, off || 0); return q; };
+    const gB = grp(B);
+    mk(gB, KC.memo('kp:skirt', () => KC.sheet(skirtF, { nu: 84, vs: KC.ends(24, 0.5, 'hi'), closedU: true, th: 0.004, rim: 0.016, edges: { v0: false }, tile: T6, col: (u, v, p, n) => clc(p, n, ROBE, ksm(0.84, 1, v) * 0.85 + 0.1 * ksm(0.45, 0.85, v), 1 - 0.25 * ksm(0.06, 0, v)) })), wool);
+    bind(gB, skirtF, 0.935, 0.026, 200, 'kp:sring', 0.024);
+    // (threads worked loose from the hem)
+    { const fr = KC.memo('kp:fray', () => KC.tint(new THREE.CylinderGeometry(0.0011, 0.0005, 1, 4, 1).translate(0, -0.5, 0), karr(MUD, 1.7)));
+      for (let i = 0; i < 46; i++) { const h = Math.abs(nz(i * 0.37, 1.3, 0.2)), q = KC.at(skirtF, (i + 0.6 * h) / 46, 1), o = mk(gB, fr, matte); o.position.copy(q.p); o.scale.y = 0.007 + 0.02 * h; o.rotation.set(0.5 * nz(i, 1.1, 2), 0, 0.6 * nz(i * 1.7, 2, 1)); } }
+    // the buttons: cloth-covered, down the fold in front
+    { const bt = tinted('kp:btn', () => new THREE.SphereGeometry(1, 12, 6, 0, TAU, 0, Math.PI / 2), WINED);
+      for (const y of [0.2, 0.158, 0.116, 0.074]) { const q = onT(0, y, 0); KC.put(gC, bt, matte, q.p, q.n, 0.0072, 0.005, 0.0072); }
+      for (let i = 0; i < 10; i++) { const q = KC.at(skirtF, 0.5, 0.2 + i * 0.052); KC.put(gB, bt, matte, q.p, q.n, 0.0072, 0.005, 0.0072); } }
+
+    // ======== the stole: round the neck over the mantle, down both sides of the breast, under the belt and on to the knees
+    const stCol = (len, cross) => (u, v, p) => {
+      const x = Math.abs(u - 0.5) * 2, y = v * len; if (x > 0.8) { _c.copy(x > 0.93 ? OCHD : OCH).multiplyScalar(0.85 + 0.25 * nz(p.x * 45, p.y * 45, p.z * 45)); return karr(_c); }
+      _c.copy(WINE).multiplyScalar(0.92 + 0.2 * nz(p.x * 24, p.y * 24, p.z * 24)).lerp(WINED, 0.5 * ksm(0, 0.8, nz2(p.x * 7, p.y * 7, p.z * 7)));
+      if (cross) { const d = cross - y; if (d > -0.045 && d < 0.045 && x < 0.62 && (x < 0.16 || Math.abs(d - 0.012) < 0.0075)) _c.copy(OCH); if (y > len - 0.016) _c.copy(OCH).multiplyScalar(0.9); }
+      return karr(_c); };
+    const SU = [0, 0.03, 0.035, 0.1, 0.105, 0.2, 0.3, 0.42, 0.425, 0.5, 0.575, 0.58, 0.7, 0.8, 0.895, 0.9, 0.965, 0.97, 1];
+    for (const s of [-1, 1]) {
+      mk(gC, KC.memo('kp:st' + s, () => {
+        const pts = [], on = (a, v, off) => { const q = KC.at(mantF, 0.5 - s * a / TAU, v); q.p.addScaledVector(q.n, off); return q; };
+        for (const [a, v] of [[2.9, 0.3], [2.4, 0.28], [1.95, 0.24], [1.57, 0.21], [1.2, 0.21], [0.88, 0.27], [0.62, 0.4], [0.46, 0.58], [0.36, 0.78], [0.295, 0.98]]) pts.push(on(a, v, 0.005));
+        for (const y of [0.31, 0.26, 0.2, 0.14, 0.09, 0.045, 0.01, -0.02]) pts.push(onT(s * (0.074 + 0.026 * ksm(0.1, 0.33, y)), y, 0.005));
+        return KC.band(along(pts), 0.066, 0.0026, 84, { us: SU, col: stCol(0.7, 0), tile: [0.05, 0.05], crown: 0.0012 });
+      }), linen);
+      const L0 = 0.52, low = () => { const pts = []; for (let i = 0; i <= 12; i++) pts.push(onS(s * (0.072 + 0.014 * i / 12), 0.055 + 0.51 * i / 12, 0.006 + 0.004 * Math.sin(i * 0.5))); return along(pts); };
+      mk(gB, KC.memo('kp:sl' + s, () => KC.band(low(), 0.07, 0.0026, 110, { us: SU, col: stCol(L0, L0 - 0.075), tile: [0.05, 0.05], crown: 0.0012 })), linen);
+      // (its fringe)
+      { const q = low()(1), fg = tinted('kp:fringe', () => new THREE.CylinderGeometry(0.0021, 0.0013, 1, 5, 1).translate(0, -0.5, 0), OCH), X = KV3().crossVectors(UPY, q.n).normalize();
+        for (let i = 0; i < 17; i++) { const o = mk(gB, fg, matte); o.position.copy(q.p).addScaledVector(X, (i / 16 - 0.5) * 0.066).addScaledVector(q.n, 0.0015); o.scale.y = 0.03 + 0.004 * nz(i * 1.3, 1, 1); o.rotation.set(-0.05, 0, 0.1 * nz(i * 2.1, 2, 1)); } }
+    }
+
+    // ======== the silver cross on the breast and its chain
+    { const zc = mantF(0.5, 1)[2] + 0.009, link = tinted('kp:link', () => new THREE.TorusGeometry(1, 0.3, 4, 8), SLV), cg = tinted('kp:crs', () => crossGeo().clone(), SLV), top = KV3(0, 0.345, zc);
+      const ch = []; for (let i = 0; i <= 10; i++) { const t = i / 10, x = 0.074 * (1 - t) + 0.004 * t, y = 0.55 + (0.357 - 0.55) * Math.pow(t, 0.85); let v = 0, b = 9; for (let k = 0; k <= 40; k++) { const d = Math.abs(mantF(0.5, k / 40)[1] - y); if (d < b) { b = d; v = k / 40; } } const p = mantF(0.5, v); ch.push(KV3(x, y, p[2] - x * x * 2.4 + 0.004 + 0.004 * t)); }
+      const cv = new THREE.CatmullRomCurve3(ch), N = 26;
+      for (const s of [-1, 1]) for (let i = 0; i < N; i++) { const p = cv.getPoint((i + 0.5) / N), d = cv.getTangent((i + 0.5) / N); p.x *= s; d.x *= s; const o = mk(gC, link, metal); o.position.copy(p); o.quaternion.setFromUnitVectors(KV3(0, 1, 0), d); o.rotateY(i % 2 ? Math.PI / 2 : 0); o.scale.set(0.0024, 0.0045, 0.0032); }
+      const rg = mk(gC, link, metal); rg.position.copy(top); rg.scale.set(0.006, 0.006, 0.006);
+      const cr = mk(gC, cg, metal); cr.position.set(0, 0.298, zc - 0.002); cr.rotation.x = 0.06; cr.scale.set(0.08, 0.084, 0.075);
+      const st = mk(gC, tinted('kp:gem', () => new THREE.SphereGeometry(1, 10, 6), WINED), metal); st.position.set(0, 0.3125, zc + 0.0035); st.scale.set(0.0055, 0.0055, 0.0035); }
+
+    // ======== the belt: worn leather, a brass buckle; the book on the right, the beads on the left
+    const beltP = (a, y, off) => KC.at((q, w) => hull(q, w, off), a, y);
+    mk(gC, KC.memo('kp:belt', () => KC.band((t) => { const q = beltP((t - 0.5) * TAU, 0.004, 0.0175); return { p: q.p, n: q.n }; }, 0.046, 0.0045, 72, { us: [0, 0.08, 0.12, 0.5, 0.88, 0.92, 1], crown: 0.0015, tile: [0.09, 0.09], col: (u, v, p) => { _c.copy(LEA).multiplyScalar((Math.abs(u - 0.5) > 0.37 ? 0.72 : 1.1) * (0.95 + 0.25 * nz(p.x * 14, p.y * 30, p.z * 14))); return karr(_c); } })), hide);
+    for (const dy of [-0.0165, 0.0165]) mk(gC, KC.memo('kp:bst' + dy, () => KC.band((t) => { const q = beltP((t - 0.5) * TAU, 0.004 + dy, 0.0225); return { p: q.p, n: q.n }; }, 0.0018, 0.0008, 180, { us: [0, 1], col: stitch(90) })), matte);
+    { const q = beltP(0, 0.004, 0.026), bx = (c) => tinted('kp:bx', () => K.PG.rbox.clone(), c), put = (c, m, x, y, z, sx, sy, sz, rz) => { const o = face(gC, bx(c), m, q.p.clone().add(KV3(x, y, z)), q.n, sx, sy, sz, rz); return o; };
+      for (const [x, y, w, h] of [[0, 0.027, 0.056, 0.007], [0, -0.027, 0.056, 0.007], [-0.025, 0, 0.007, 0.06], [0.025, 0, 0.007, 0.06]]) put(BRS, metal, x, y, 0, w, h, 0.007);
+      put(BRS, metal, 0.004, 0, 0.003, 0.044, 0.005, 0.005);
+      // (the belt's end, passed through and hanging)
+      put(LEA, hide, 0.046, -0.002, 0.001, 0.04, 0.036, 0.005); put(LEA2, hide, 0.072, 0, 0.001, 0.012, 0.052, 0.012);
+      const e = beltP(0.52, -0.07, 0.034); face(gC, bx(LEA), hide, e.p, KV3(e.n.x, 0, e.n.z), 0.034, 0.15, 0.005, 0.05);
+      // (the prayer book: black leather with a silver cross, its leaves, two clasps, hung by two straps)
+      const bk = beltP(1.18, -0.115, 0.05), N = KV3(bk.n.x, 0, bk.n.z).normalize(), X = KV3().crossVectors(UPY, N), g = new THREE.Group(); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, UPY, N)); g.position.copy(bk.p); g.rotateZ(-0.05); g.rotateX(-0.08); gC.add(g);
+      const pl = (c, m, sx, sy, sz, x, y, z) => { const o = mk(g, bx(c), m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); return o; };
+      pl(LEA2, hide, 0.092, 0.126, 0.006, 0, 0, 0.0175); pl(LEA2, hide, 0.092, 0.126, 0.006, 0, 0, -0.0175); pl(LEA2, hide, 0.012, 0.126, 0.04, -0.043, 0, 0); pl(PAPER, matte, 0.084, 0.118, 0.03, 0.002, 0, 0);
+      for (const y of [-0.036, 0.036]) { pl(LEA, matte, 0.022, 0.011, 0.043, 0.044, y, 0); pl(BRS, metal, 0.01, 0.014, 0.005, 0.05, y, 0.0185); pl(LEA, matte, 0.016, 0.012, 0.005, -0.044, y, 0.017); }
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) pl(BRS, metal, 0.014, 0.014, 0.004, sx * 0.039, sy * 0.056, 0.0205);
+      const cr = mk(g, tinted('kp:crs', () => crossGeo().clone(), SLV), metal); cr.position.set(0, -0.004, 0.0195); cr.scale.set(0.056, 0.066, 0.03);
+      for (const x of [-0.026, 0.026]) { pl(LEA, matte, 0.013, 0.06, 0.004, x, 0.08, 0.018); pl(LEA, matte, 0.013, 0.004, 0.05, x, 0.109, -0.005); pl(LEA, matte, 0.013, 0.004, 0.05, x, 0.0655, 0); } }
+    // the beads: a loop of dark wood hung from the belt, a larger bead at each tenth, a small cross at the end
+    { const bd = tinted('kp:bead', () => new THREE.SphereGeometry(1, 9, 7), WOOD), a0 = -0.78, a1 = -1.22, on = (a, y, off) => { const q = beltP(a, Math.max(-0.04, y), off); q.p.y = y; q.p.addScaledVector(KV3(q.n.x, 0, q.n.z).normalize(), 0.12 * Math.max(0, -0.04 - y)); return q; };
+      const pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push(on(a0 + (a1 - a0) * t, -0.018 - 0.2 * Math.pow(Math.sin(Math.PI * t), 0.7), 0.031).p); }
+      const cv = new THREE.CatmullRomCurve3(pts), n = 34; for (let i = 0; i <= n; i++) { const o = mk(gC, bd, matte), big = i % 10 === 7; o.position.copy(cv.getPointAt(i / n)); o.scale.setScalar(big ? 0.0088 : 0.0062); }
+      const mid = cv.getPointAt(0.5), q = on((a0 + a1) / 2, -0.24, 0.031), N = KV3(q.n.x, 0, q.n.z).normalize(); for (let i = 1; i <= 3; i++) { const o = mk(gC, bd, matte); o.position.copy(mid).add(KV3(0, -0.0135 * i, 0)); o.scale.setScalar(i === 2 ? 0.0085 : 0.006); }
+      face(gC, tinted('kp:crs', () => crossGeo().clone(), SLV), metal, mid.clone().add(KV3(0, -0.076, 0)).addScaledVector(N, -0.002), N, 0.05, 0.056, 0.06, 0.06); }
+
+    // ======== the sleeves: full, to the wrist, turned back in a braided cuff over white linen
+    const upF = (u, v) => { const a = (u - 0.5) * TAU, r = (0.08 - 0.0175 * v + 0.0045 * (1 - ksm(0.6, 0.95, v)) * Math.sin(a * 5 + v * 3 + 1.4)) * Math.sqrt(1 - Math.pow(1 - Math.min(1, v / 0.2 + 0.02), 2)); return [0.004 + r * Math.cos(a), 0.045 - 0.355 * v, r * Math.sin(a)]; };
+    const beF = (u, v) => { const a = (u - 0.5) * TAU, yh = -0.262 - 0.035 * (0.5 - 0.5 * Math.sin(a)), y = 0.035 + (yh - 0.035) * v, d = (1 - v) * 0.3;
+      const r = 0.066 - 0.006 * Math.sin(Math.PI * v) + 0.022 * Math.pow(v, 1.8) + ksm(0, 0.25, v) * ((0.003 + 0.005 * v) * (1 - 0.7 * ksm(0.75, 0.9, v)) * Math.sin(a * 6 + 1.5 + v * 5) + 0.0022 * Math.sin(a * 11 + v * 9)) + hemR(d, 0.003, 0.006) + 0.0035 * ksm(0.775, 0.79, v); return [r * Math.cos(a), y, r * 0.95 * Math.sin(a)]; };
+    const liF = (u, v) => { const a = (u - 0.5) * TAU, r = 0.046 - 0.008 * v + 0.0022 * Math.sin(v * 38 + 1.2 * Math.sin(a * 2)) + 0.001 * Math.sin(a * 7); return [r * 0.92 * Math.cos(a), -0.15 - 0.135 * v, r * Math.sin(a)]; };
+    const gS = A.map((a, i) => grp(a.sh, i === 0)), gE = A.map((a, i) => grp(a.el, i === 0));
+    for (let i = 0; i < 2; i++) {
+      mk(gS[i], KC.memo('kp:up', () => KC.sheet(upF, { nu: 26, vs: KC.ends(14, 0.6, 'lo'), closedU: true, tile: T6, col: (u, v, p, n) => clc(p, n, ROBE, 0, 1) })), wool);
+      mk(gE[i], KC.memo('kp:be', () => KC.sheet(beF, { nu: 36, vs: KC.ends(16, 0.4, 'hi'), closedU: true, th: 0.004, inner: 'full', inCol: 0.35, edges: { v0: false }, tile: T6, col: (u, v, p, n) => clc(p, n, ROBE, 0.16 * ksm(0.75, 1, v), 1 - 0.3 * Math.exp(-Math.pow((v - 0.775) / 0.012, 2))) })), wool);
+      mk(gE[i], KC.memo('kp:elb', () => KC.sheet((u, v) => { const a = (u - 0.5) * TAU, b = v * Math.PI, r = 0.0605 * Math.sin(b); return [r * Math.cos(a), 0.06 * Math.cos(b), r * Math.sin(a)]; }, { nu: 22, nv: 12, closedU: true, tile: T6, col: (u, v, p, n) => clc(p, n, ROBE, 0, 1) })), wool);
+      bind(gE[i], beF, 0.9, 0.024, 90, 'kp:bring', 0.09);
+      mk(gE[i], KC.memo('kp:li', () => KC.sheet(liF, { nu: 24, nv: 18, closedU: true, th: 0.0025, rim: 0.01, edges: { v0: false }, tile: [0.05, 0.05], col: (u, v, p) => { _c.copy(WHT).multiplyScalar(0.9 + 0.1 * nz(p.x * 30, p.y * 40, p.z * 30)).lerp(GRM, 0.15 + 0.3 * ksm(0.9, 1, v)); return karr(_c); } })), linen);
+    }
+    // the suit under the robe is not drawn but on the legs (of the robe's own colour: a knee that comes up under the skirt is its cloth)
+    KC.hide(J, [[Ch, M.suit], [B, M.suit], [A[0].sh, M.suit], [A[1].sh, M.suit], [A[0].el, M.suit], [A[1].el, M.suit]]);
+    KC.merge(J, [gC], 'kp:C'); KC.merge(J, [gB], 'kp:B');
+    for (const g of gS) KC.merge(J, [g], 'kp:S');
+    for (const g of gE) KC.merge(J, [g], 'kp:E');
+  }
+
   // ---- soot and scorch as a thin film over a figure's melted surfaces (the grenadier's): each point of the surface takes a darkness of
   // its own - grime all over, heavier toward the hem, burned patches with ragged edges; a face sooted all over but cleaner where the
   // goggles sat. Worked out in the figure's own frame (feet at 0, facing +z), so a figure always wears the same marks.
@@ -1061,7 +1248,7 @@
       if (skin && skin.vertexColors) { skin.vertexColors = false; skin.needsUpdate = true; }
     };
   }
-  // ==== the seven: a man for each class, the same one wherever he is seen - in the bag (bodyview.js, finely), on the class screen, among
+  // ==== the eight: a man for each class, the same one wherever he is seen - in the bag (bodyview.js, finely), on the class screen, among
   // team-mates, under a helm (coarsely). A head of true measures, in the head's frame (the neck at 0, facing +z, metres), carved whole
   // from what WHO says of him; what is worn on the head is drawn in to its breadth (HEAD: the common head is too broad) ====
   const MEN = (function () {
@@ -1117,6 +1304,10 @@
       grenadier: { gs: [1.02, 0.99, 1.015], sw: 0.0775, br: 1.1, ex: 0.032, ez: -0.001, op: 0.74, ol: 0.92, hd: 0.3, bag: 1, ckx: 0.0465, ckr: 1.02, fl: 1.2, hol: 0.2, lw: 1.07,
         nl: 0.004, nb: 0.002, hump: 0.0022, nd: 0.002, nw: 1.12, nt: 1.18, ww: 1.16, wh: 1.12, mw: 1.03, lu: 1.05, ll: 1.15, jw: 0.052, jy: 0.034, jr: 0.0142, cw: 1.12, cr: 1.06, dbl: 0.5, sag: 0.3, nr: 0.055, fold: 1.5, fwr: 0.5,
         skin: 0x865c3e, red: 0.4, ring: 1.6, lip: 0x7e4a42, lk: 0.4, iris: 0x22140c, hair: 0x14100d, lit: 1.12, bth: 1.3, bar: 0.8, bgp: 0.007, bk: 0.95, mo: 0.7, ch: 0.6, ja: 0.55, jl: 0.0004, mus: 1, soot: 1, scar: [[0.05, 0.092, 0.07, 0.07, 0.004]] },
+      // from the highlands of the Andes, thirty-four: a broad calm face, high cheekbones, a straight strong nose, clean-shaven, black hair cut short
+      priest: { gs: [0.985, 1.005, 1], sw: 0.0768, fw: 0.062, fs: 0.06, br: 0.95, by: 0.001, ex: 0.0322, ez: 0.0005, op: 0.62, ol: 0.72, tilt: 0.03, epi: 0.25, hd: 0.2, ckx: 0.048, cky: 0.0985, ckr: 1.06, fl: 1.02, hol: 0.5, lw: 0.99,
+        nl: 0.003, nb: 0.0012, hump: 0.0016, nd: 0.001, nw: 1.04, nt: 1.05, ww: 1.1, mw: 1.02, lu: 0.95, ll: 1.08, crn: 0.0007, jw: 0.0495, jy: 0.0345, jr: 0.0125, cw: 1.08, nr: 0.0495, fold: 0.75, crow: 0.3,
+        skin: 0xa87856, red: 0.7, ring: 0.6, lip: 0x8e5448, lk: 0.34, iris: 0x2c1a10, hair: 0x15110e, lit: 1, line: 0.192, rec: 0.003, hv: 0.0024, gloss: 0.8, bth: 1.05, bar: 0.75, bgp: 0.0105, bk: 0.92, mo: 0.22, ch: 0.22, ja: 0.12 },
     };
     const MAN = {}, of = (cls) => MAN[cls] || (MAN[cls] = { ...BASE, ...(WHO[cls] || WHO.soldier) });
     // the heights of the lids' edges k metres out from the middle of an eye (+ toward the ear)
@@ -2706,6 +2897,12 @@
         dressMage(J, { PG, GE, P, mat, add });
         break;
       }
+      case 'priest': {
+        // a long vestment of undyed wool bound in gold braid, a short mantle with the hood thrown back on it, a white collar, a wine-red
+        // stole, a silver cross on the breast, a leather belt with a prayer book and a string of beads (dressPriest)
+        dressPriest(J, { PG, GE, P, mat, add });
+        break;
+      }
       case 'grenadier': {
         // a quilted blast jacket with a high collar, a bandolier of grenade rounds over the left shoulder, grenades on the belt,
         // a padded leather cap with goggles, a sooted face, gauntlet gloves, knee boots, a haversack with a coil of fuse
@@ -2757,7 +2954,8 @@
     const duel = !!P.duelLock;
     // (a hand weapon out: it is in the hand, not the gun - the one a team-mate sees, AV.holdMelee)
     const mel = !!P.meleeMode && !duel, mdef = P.melee && P.melee.def;
-    const mend = !duel && !P.pileState && !!(G.Arena2 && G.Arena2.mending && G.Arena2.mending());   // (both hands on a beacon: arena2.js)
+    const pray = !duel && !P.pileState && !!(G.PriestFx && G.PriestFx.kneeling(P));   // (祈祷: priestfx.js)
+    const mend = pray || !duel && !P.pileState && !!(G.Arena2 && G.Arena2.mending && G.Arena2.mending());   // (both hands on a beacon: arena2.js)
     if (mel && mdef && J.gDef !== mdef.id) { AV.dropMelee(J.gH); J.gH = AV.holdMelee(J, mdef); J.gDef = mdef.id; }
     if (J.gH) { J.gH.w.visible = mel && !mend; if (J.gH.sg) J.gH.sg.visible = mel && !mend; }
     J.gun.visible = !duel && !mel && !mend;
@@ -2817,12 +3015,14 @@
       rot(J.legs[0].hip, 0.5 + sw * 0.25, 0, 0, k); rot(J.legs[0].kn, 0.6 + sw * 0.2, 0, 0, k);
       rot(J.legs[1].hip, -0.2 - sw * 0.25, 0, 0, k); rot(J.legs[1].kn, 1.0 - sw * 0.2, 0, 0, k);
     }
-    if (mend) AV.mendArms(J, t, k);
+    if (mend && !pray) AV.mendArms(J, t, k);
+    if (!duel && !P.pileState && G.PriestFx && G.PriestFx.pose(J, P, dt)) { guardArc(P, 0, 0); return; }
     // the guard over it all (not in a duel, which has its own, nor in the pile driver)
     if (!duel && !P.pileState && !((P.pileLandT || 0) > 0)) {
       const gd = G.weapons.gd || {};
       if (mel) AV.carryShield(J, J.gH);
-      const gk = AV.guardLayer(J, mel ? J.gH : null, { on: !!AV.guardOn && mel, kind: AV.guardKind(mdef), kick: gd.kick, pk: gd.pk, brk: gd.brk, sp: Math.min(1, (P.speedH || 0) / 4), pitch: P.pitch, low: P.crouching, slide: P.sliding, air: !P.grounded && !(P.coyote > 0) }, dt);
+      const gk = AV.guardLayer(J, mel ? J.gH : null, { on: !!AV.guardOn && mel, kind: AV.guardKind(mdef), sw: AV.maceSwing(mdef), kick: gd.kick, pk: gd.pk, brk: gd.brk, sp: Math.min(1, (P.speedH || 0) / 4), pitch: P.pitch, low: P.crouching, slide: P.sliding, air: !P.grounded && !(P.coyote > 0) }, dt);
+      if (J.gH && G.Mace && mdef && mdef.mcat === 'mace') G.Mace.glow(J.gH.w.children[0], G.Mace.shown());
       guardArc(P, G.weapons.guarding && G.weapons.guarding() ? gk : 0, gd.flash || 0);
     } else guardArc(P, 0, 0);
   };
@@ -2905,7 +3105,7 @@
   AV.guardKind = function (def) {
     const m = def && def.model;
     if (!m || m === 'fists') return 'fist';
-    if (m === 'buckler') return 'shield';
+    if (m === 'buckler' || def.mcat === 'mace') return 'shield';
     if (m === 'tower' || m === 'spear') return m;
     if (m === 'scythe') return 'pole';
     if (m === 'katana' || m === 'emberblade') return 'two';
@@ -2913,6 +3113,24 @@
     if (def.mcat === 'axe' || def.mcat === 'blunt') return 'haft';
     return 'one';
   };
+  // A mace's light blow with the guard up, seen from outside. sw: { n (1 from the right, 2 from the left, 3 brought down), k (0..1 through it) }.
+  // Each blow: raised, landing, spent - the grip and the way the weapon points, in the figure's space (it looks along +z, its right at +x as
+  // the stances have it), then how far the chest turns and bends into it -, and back to the stance. Carried high, over the shoulders: the
+  // view is from behind
+  const MACE_SW = {
+    1: [[[0.44, 1.52, 0.0], [0.45, 0.85, -0.3], 0.22, -0.04], [[0.22, 1.5, 0.42], [-0.2, 0.72, 0.68], -0.05, 0.08], [[0.02, 1.36, 0.4], [-0.95, 0.38, 0.25], -0.3, 0.12]],
+    2: [[[0.02, 1.52, 0.32], [-0.75, 0.72, -0.05], -0.28, 0.02], [[0.2, 1.48, 0.44], [0.3, 0.66, 0.7], -0.02, 0.08], [[0.46, 1.3, 0.28], [0.95, 0.2, 0.25], 0.24, 0.1]],
+    3: [[[0.27, 1.8, 0.04], [0.05, 0.85, -0.5], 0.12, -0.16], [[0.24, 1.55, 0.46], [0.02, 0.7, 0.72], 0, 0.14], [[0.22, 1.12, 0.46], [0.05, -0.5, 0.85], -0.08, 0.34]],
+  };
+  AV.maceKey = function (sw) {
+    const S = AV.GSTANCE.shield, K = MACE_SW[sw.n] || MACE_SW[1], R = [S.g, S.d, 0, 0], P = [R, K[0], K[1], K[2], R], T = [0, 0.27, 0.4, 0.5, 1];
+    let i = 0; while (i < 3 && sw.k > T[i + 1]) i++;
+    let u = U.clamp((sw.k - T[i]) / (T[i + 1] - T[i]), 0, 1); if (i === 0 || i === 3) u = u * u * (3 - 2 * u);
+    const mix = (a, b) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+    return { g: mix(P[i][0], P[i + 1][0]), d: QM.nrm(mix(QM.nrm(P[i][1]), QM.nrm(P[i + 1][1]))), t: P[i][2] + (P[i + 1][2] - P[i][2]) * u, c: P[i][3] + (P[i + 1][3] - P[i][3]) * u };
+  };
+  const _sw = { n: 0, k: 0 };
+  AV.maceSwing = (def) => { const ms = G.weapons.ms; if (!def || def.mcat !== 'mace' || !ms || ms.ph !== 'light' || !ms.step) return null; _sw.n = ms.step; _sw.k = U.clamp(ms.t / ms.dur, 0, 1); return _sw; };
   // the figure's measures as a stance needs them (read off it: AV.SKEL is the plain figure's)
   AV.SKEL = { chest: [0, 0.12, 0], cs: 1, sh: [[-0.25, 0.48, 0], [0.25, 0.48, 0]], L1: 0.3, L2: 0.3, hip: [[-0.1, -0.06, 0], [0.1, -0.06, 0]], T1: 0.43, T2: 0.43, hold: [0, -0.02, 0.06] };
   AV.skel = (J) => ({ chest: J.chest.position.toArray(), cs: J.chest.scale.x || 1, sh: J.arms.map((a) => a.sh.position.toArray()), L1: Math.abs(J.arms[0].el.position.y), L2: Math.abs(J.arms[0].hand.position.y), hip: J.legs.map((l) => l.hip.position.toArray()), T1: Math.abs(J.legs[0].kn.position.y), T2: 0.43, hold: J.hold ? J.hold.position.toArray() : AV.SKEL.hold });
@@ -2926,7 +3144,9 @@
     const two = !!S.o, b2 = two ? 0.5 * brk : brk; // (both hands on the weapon: it is knocked up and back with them still on it)
     const sl = U.clamp(o.slide || 0, 0, 1), air = U.clamp(o.air || 0, 0, 1) * (1 - sl), low = U.clamp(o.low || 0, 0, 1) * (1 - sl), cw = low * (o.sp || 0);
     const mixY = (a, b, k) => a + (b - a) * k, y0 = mixY(mixY(S.y, 0.5 + 0.08 * (o.sp || 0), low), 0.3, sl), dY = y0 - S.y;
-    const br = o.br || 0, y = y0 - 0.04 * brk + br, bx = S.b + 0.1 * low - 0.5 * sl - 0.1 * kick - 0.22 * b2, cx = S.c + 0.08 * low + 0.12 * sl - 0.06 * kick - 0.2 * b2 - 3 * br, ty = S.t * (1 - 0.5 * b2);
+    // (a mace swung from behind the shield: its hand and the way it points through the blow, the body turned and bent into it)
+    const bl = o.sw && S === AV.GSTANCE.shield && !(brk > 0) ? AV.maceKey(o.sw) : null;
+    const br = o.br || 0, y = y0 - 0.04 * brk + br, bx = S.b + 0.1 * low - 0.5 * sl - 0.1 * kick - 0.22 * b2, cx = S.c + 0.08 * low + 0.12 * sl - 0.06 * kick - 0.2 * b2 - 3 * br + (bl ? bl.c : 0), ty = S.t * (1 - 0.5 * b2) + (bl ? bl.t : 0);
     const qb = QM.eul(bx, 0, 0), qc = QM.eul(cx, ty, 0), P0 = [0, y, 0], qbc = QM.mul(qb, qc), qbcI = QM.inv(qbc);
     const toC = (p) => QM.sc(QM.sub(QM.rot(QM.inv(qc), QM.rot(QM.inv(qb), QM.sub(p, P0))), K.chest), 1 / K.cs);
     const C2F = (p) => QM.add(P0, QM.rot(qb, QM.add(K.chest, QM.rot(qc, QM.sc(p, K.cs)))));
@@ -2934,13 +3154,13 @@
     // (low down the hands come down with the body; a tower shield only as far as its foot clears the ground)
     const dH = S === AV.GSTANCE.tower ? Math.max(dY, -0.3) : dY, zH = 0.1 * low - 0.14 * sl;
     const at = (p) => { const q = [p[0], p[1] + dH + 1.7 * br + 0.04 * par - 0.02 * kick, p[2] + zH + 0.12 * par - 0.08 * kick]; return brk > 0 ? (two ? [q[0], q[1] + 0.04 * brk, q[2] - 0.1 * brk] : [q[0] * (1 + 0.6 * brk), q[1] - 0.32 * (1 - 0.5 * low) * brk, q[2] - 0.14 * brk]) : q; };
-    let d = S.d ? QM.nrm(S.d) : null;
+    let d = bl ? bl.d : S.d ? QM.nrm(S.d) : null;
     if (d && brk > 0) d = two ? QM.nrm(QM.add(d, [0, 0.6 * brk, 0])) : QM.nrm(QM.add(QM.sc(d, 1 - brk), QM.sc([0.35, -0.55, 0.6], brk)));
     if (d && par > 0) d = QM.nrm(QM.add(d, [0, 0, 0.6 * par]));
     const T = { y, q: { body: qb, chest: qc }, x: {}, w: null, s: null, err: {} };
     const arm = (i, p) => { const R = reach2(K.sh[i], toC(p), K.L1, K.L2, QM.rot(qbcI, [(i ? 1 : -1) * 0.6, -1, -0.35]), -1); T.q['sh' + i] = R.q; T.x['el' + i] = R.x; T.err['arm' + i] = R.err * K.cs; return R; };
     // the weapon hand, then where its grip came to (the hand held straight to the forearm)
-    const R1 = arm(1, at(S.g)), qa = QM.mul(R1.q, QM.eul(R1.x, 0, 0));
+    const R1 = arm(1, at(bl ? bl.g : S.g)), qa = QM.mul(R1.q, QM.eul(R1.x, 0, 0));
     const hand1 = QM.add(QM.add(K.sh[1], QM.rot(R1.q, [0, -K.L1, 0])), QM.rot(qa, [0, -K.L2, 0]));
     T.grip = C2F(QM.add(hand1, QM.rot(qa, K.hold)));
     if (d && H && H.b) {
@@ -2979,7 +3199,7 @@
     w.add(g); w.rotation.set(Math.PI, 0, 0); w.scale.setScalar(0.9);
     J.hold.add(w);
     const H = { w, sg: null, kind: AV.guardKind(d), wq0: w.quaternion.clone() };
-    if (W.shieldOnHand && (d.model === 'buckler' || d.model === 'tower')) H.sg = W.shieldOnHand(g, J.arms[0].hand, d.model);
+    if (W.shieldOnHand && W.isShield(d.model)) H.sg = W.shieldOnHand(g, J.arms[0].hand, d.model);
     if (H.sg) { H.sq0 = H.sg.quaternion.clone(); H.sp0 = H.sg.position.clone(); }
     // (the grip - the weapon's pivot - and its blade's and edge's axes, in the model's own space)
     const wg = g.children[0] && g.children[0].children[0];

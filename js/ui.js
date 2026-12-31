@@ -752,14 +752,15 @@
       const sk = P.skills[i], el = UI.abEls[i];
       if (!sk) { sClass(el, 'empty', true); UI.setIc(el, '·'); UI.setEl(el, null); setCd(el, 0, 0, false); sText(el._cnt || (el._cnt = el.querySelector('.cnt')), ''); if (el.hasAttribute('data-tip')) el.removeAttribute('data-tip'); continue; }
       sClass(el, 'empty', false);
-      UI.setIc(el, sk.def.icon); UI.setEl(el, sk.def);
+      const face = G.Priest && G.Priest.face(sk); // (神聖魔法: the rite chosen)
+      UI.setIc(el, face ? face.icon : sk.def.icon); UI.setEl(el, sk.def);
       const ready = G.abilities.ready(sk);
       sClass(el, 'active-on', !!(G.SkillCast && G.SkillCast.ending(sk))); // (its key again: its last blow - skillcast.js)
       const mcd = Math.max(0.01, cap(sk.maxCd));
       const frac = sk.maxCharges ? (sk.charges > 0 ? 0 : sk.cd / mcd) : sk.cd / mcd;
       setCd(el, Math.max(0, Math.min(1, frac)), sk.maxCharges && sk.charges > 0 ? 0 : sk.cd, ready);
       const again = G.SkillCast ? G.SkillCast.left(sk) : null; // (弔いの鐘: the tolls left, and the time for them)
-      sHtml(el._cnt || (el._cnt = el.querySelector('.cnt')), (again ? again.n + '/' + again.of : sk.maxCharges ? sk.charges + '/' + sk.maxCharges : '') + (G.abilities.lvHTML(sk) ? ' ' + G.abilities.lvHTML(sk) : ''));
+      sHtml(el._cnt || (el._cnt = el.querySelector('.cnt')), (face ? face.n : again ? again.n + '/' + again.of : sk.maxCharges ? sk.charges + '/' + sk.maxCharges : '') + (G.abilities.lvHTML(sk) ? ' ' + G.abilities.lvHTML(sk) : ''));
       const bar = el._bar || (el._bar = el.querySelector('.bar')); sStyle(bar, 'width', again ? (again.t * 100).toFixed(1) + '%' : sk.maxCharges && sk.charges < sk.maxCharges ? ((1 - sk.cd / mcd) * 100).toFixed(1) + '%' : '0');
     }
     const gcd = P.grappleCd, gmax = cap(G.grappleCdOf(st));

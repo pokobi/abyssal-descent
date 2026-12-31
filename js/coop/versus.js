@@ -197,7 +197,7 @@
       const run = GM.run, k = { run: {}, log: run.log ? JSON.parse(JSON.stringify(run.log)) : undefined, bs: '{}' };
       for (const f in run) if (typeof run[f] !== 'object') k.run[f] = run[f];
       try { k.bs = JSON.stringify(P.buffState || {}); } catch (e) { console.error(e); }
-      k.phoenix = P.phoenixUsed; k.miser = P.miserArea; k.kits = P.kits; k.areaDamage = GM.areaDamage; k.os = P.os || 0; k.ts = (P.tShields || []).map((s) => ({ left: s.left, t: s.t }));
+      k.phoenix = P.phoenixUsed; k.miser = P.miserArea; k.kits = P.kits; k.areaDamage = GM.areaDamage; k.os = P.os || 0; k.fa = P._cs && P._cs.faith; k.ts = (P.tShields || []).map((s) => ({ left: s.left, t: s.t }));
       keep = k; GM.bout = true; GM.boutTime = 1; G.ui.hpK = SCALE; stock = null;
       if (GM.clearMarkers) GM.clearMarkers(); GM.objective = null;
     }
@@ -208,7 +208,7 @@
         sweep(); RL.hits = [];
         const run = GM.run;
         if (keep && run) { const T = { playT: 1, selfT: 1 }; for (const f in run) if (typeof run[f] !== 'object' && !(f in keep.run) && !T[f]) delete run[f]; for (const f in keep.run) if (!T[f]) run[f] = keep.run[f]; run.log = keep.log; GM.areaDamage = keep.areaDamage; P.phoenixUsed = keep.phoenix; P.miserArea = keep.miser; }
-        if (keep) { P.os = keep.os; P.tShields = keep.ts; P._cs = null; if (W.guardRefill) W.guardRefill(); } // (the shields: as they were before it)
+        if (keep) { P.os = keep.os; P.tShields = keep.ts; P._cs = null; if (keep.fa !== undefined && P.cls === 'priest') G.Classes.state().faith = keep.fa; if (W.guardRefill) W.guardRefill(); } // (the shields: as they were before it)
         if (P.dead) up(); W.hidden(false);
       }
       try { if (stock) ungift(tallyOf(stock)); } catch (e) { console.error(e); }

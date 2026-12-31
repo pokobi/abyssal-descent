@@ -283,7 +283,7 @@
     holdModel(B, rp);
     // (石壁 in the hands: the gun put away while they are out, wallArms)
     // (down, or both hands on one down: the gun out of the hands too)
-    if (B.hold) B.hold.visible = !(rp.dead || (rp.rvg && !rp.dead) || rp.mb || rp.wa === 1 || (B.waT !== undefined && B.waT < WS_T));
+    if (B.hold) B.hold.visible = !(rp.dead || (G.PriestFx && G.PriestFx.kneeling(rp)) || (rp.rvg && !rp.dead) || rp.mb || rp.wa === 1 || (B.waT !== undefined && B.waT < WS_T));
     if (B.shieldG) B.shieldG.visible = !!(B.hold && B.hold.visible);
     shades(B, rp, dt);
     frozenLook(B, rp, !!(rp.ps & 64) && !rp.dead);
@@ -291,8 +291,8 @@
     if (B.edge && B.edgeA !== rp.ar) edgeOff(B); B.edgeA = rp.ar; // (its parts are about to be made anew)
     if (G.ArmorLook) G.ArmorLook.sync(J, rp.ar || '');
     if (B.frz) { gunKeep(B); return; } // (frozen: held in the pose it had)
-    if (rp.sw && B.sw === 0) {
-      B.sw = 1; B.swT = 0;
+    if (rp.sw && B.sw !== rp.sw) {   // (a mace's three blows run on from one another: rp.sw is 2, 3, 4 in turn, core.js)
+      B.sw = rp.sw; B.swT = 0;
       // the swing itself: the trail one's own swing leaves (melee.js), along a short arc in front of them
       if (G.weapons.remoteSwingTrail) G.weapons.remoteSwingTrail(rp.pos, rp.yaw, rp.w);
     } else if (!rp.sw) B.sw = 0;
@@ -319,6 +319,8 @@
     }
     if (rp.rvg && !rp.dead) { kneel(B, rp, dt, J, k, t); return; }
     B.rvYaw = null;
+    // (祈祷: down on one knee where they are, nothing else laid on it - priestfx.js)
+    const PX = G.PriestFx; if (PX && rp.praying) { PX.pose(J, rp, dt); return; }
     // (up from kneeling at one down: back to where they stand, the hands to the gun again)
     if (B.kOff && B.kOff.lengthSq() > 1e-6) { B.kOff.multiplyScalar(Math.max(0, 1 - dt * 7)); root.position.add(B.kOff); }
     if (B.hRot) { for (const a of J.arms) rot(a.hand, 0, 0, 0, k); if (Math.abs(J.arms[0].hand.rotation.x) < 0.01) { for (const a of J.arms) a.hand.rotation.set(0, 0, 0); B.hRot = false; } }
@@ -355,7 +357,7 @@
       // a melee weapon: held low and ready, a swing when it comes, the free arm up as a guard
       let sh = -0.7 + Math.sin(t * 1.6) * 0.03, el = -1.1;
       if (rp.sw && B.swT < 0.42) { const u = B.swT / 0.42; sh = u < 0.3 ? -0.7 - u / 0.3 * 1.9 : -2.6 + (u - 0.3) / 0.7 * 3.0; el = u < 0.3 ? -1.2 : -0.2; }
-      rot(R.sh, sh, 0, rp.sw ? -0.25 : 0, rp.sw ? 0.5 : k); rot(R.el, el, 0, 0, k);
+      rot(R.sh, sh, 0, rp.sw === 3 ? 0.45 : rp.sw === 4 ? 0 : rp.sw ? -0.25 : 0, rp.sw ? 0.5 : k); rot(R.el, el, 0, 0, k);
       if (rp.gd) { rot(L.sh, -1.4, 0, 0.35, k); rot(L.el, -1.3, 0, 0, k); }
       else if (B.gH && B.gH.kind === 'tower') { rot(L.sh, s1 * 0.08 * a - 0.28, 0, -0.1, k); rot(L.el, -0.8, 0, 0, k); }
       else { rot(L.sh, s1 * 0.5 * a - 0.15, 0, 0.05, k); rot(L.el, -0.25, 0, 0, k); }
@@ -377,12 +379,14 @@
     swapArm(B, dt, J, R, L); workArm(B, rp, dt, J, R, L);
     castArms(B, rp, dt, J, R, L); bandolierArms(B, rp, dt, J, R, L);
     rot(J.head, rp.sp ? -0.2 : -pitch * 0.5, 0, 0, k);
+    if (PX && PX.acting(rp)) { PX.pose(J, rp, dt); up = false; }   // (神官's rites)
     gunUp(B, rp, dt, J, up, pitch);
     standing(B, rp, dt, sp, air);
     turnRound(B, rp, dt);
     // the guard: the stance your own body takes in third person (avatar.js), laid over the pose
+    if (rp.mm && B.gH && G.Mace) G.Mace.glow(B.gH.w.children[0], (rp.mc || 0) / 9);
     if (rp.mm) G.avatar.carryShield(J, B.gH);
-    if (rp.mm || J.gk) G.avatar.guardLayer(J, B.gH, { on: !!(rp.mm && rp.gd), kind: rp.mm ? G.avatar.guardKind(G.MELEE_BY_ID[rp.w]) : 'fist', sp: amp, pitch, low: rp.cr, slide: rp.cr && !air && sp > 6.5, air }, dt);
+    if (rp.mm || J.gk) G.avatar.guardLayer(J, B.gH, { on: !!(rp.mm && rp.gd), sw: rp.mm && rp.sw > 1 && B.swT < 0.5 ? { n: rp.sw - 1, k: B.swT / 0.5 } : null, kind: rp.mm ? G.avatar.guardKind(G.MELEE_BY_ID[rp.w]) : 'fist', sp: amp, pitch, low: rp.cr, slide: rp.cr && !air && sp > 6.5, air }, dt);
   };
   // standing about (bodyidle.js): on its two feet and not a step; at ease - the weapon let down, the head looking round - once it has stood
   // so a while with no shot, no wound and nothing alive near (at once where nothing comes for anyone), not in a bout; looking the weapon
@@ -393,7 +397,7 @@
   const IDLE = { still: false, calm: false, look: false, cls: '', w: null, H: null, kind: null, size: 'long', left: false, yaw: 0, x: 0, z: 0, sc: 1, wide: 0.6 };
   function standing(B, rp, dt, sp, air) {
     const I = G.BodyIdle; if (!I) return;
-    const o = IDLE, GL = G.GunLook, T = G.game.time, busy = air || rp.cr || rp.sp || rp.gr || rp.mb || rp.wa || rp.ch || rp.ub || (rp.mm && rp.gd) || (B.waT !== undefined && B.waT < WS_T);
+    const o = IDLE, GL = G.GunLook, T = G.game.time, busy = air || rp.cr || rp.sp || rp.gr || rp.mb || rp.wa || rp.ch || rp.ub || (G.PriestFx && G.PriestFx.acting(rp)) || (rp.mm && rp.gd) || (B.waT !== undefined && B.waT < WS_T);
     o.still = !busy && sp < 0.35;
     if (!o.still || rp.sw || rp.rl || rp.ads > 0.05 || rp.hp < B.idHp - 0.5 || T - (rp.shT || -9) < 0.3) B.idT = 0; else B.idT = (B.idT || 0) + dt;
     B.idHp = rp.hp;

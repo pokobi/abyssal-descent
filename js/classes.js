@@ -29,6 +29,10 @@
       mods: { explosionRadius: 0.25 }, minus: '基礎HPが低い', favName: 'グレネードランチャー・ロケットランチャー、投擲物、投擲・爆発の加護',
       fav: (o) => (o.kind === 'weapon' && (o.arch === 'gl' || o.arch === 'rocket' || o.trait === 'explosiveRounds' || o.trait === 'cluster')) || (o.kind === 'item' && o.cat === 'grenade'),
       look: '肩から斜めに掛けた弾帯、厚手の防爆の上着、煤けた顔、腰に並べたグレネード', role: '爆発で群れを崩す' },
+    // 神官: 信仰 instead of a cooldown for its own skill's four rites (js/priest.js), shield and mace; one draught of the flask
+    { id: 'priest', name: '神官', icon: '✝', col: '#f0dc9a', gun: 'p_viper', melee: 'm_mace', skill: 'sk_sacrament', ult: 'ult_miracle', grapple: 18, hp: 100, stars: ['heal', 'hp', 'def', 'dmg'],
+      mods: {}, minus: '薬瓶が3回から1回になる', favName: '盾・盾＆メイス、回復・防御・支援の加護',
+      fav: (o) => o.kind === 'melee' && (o.mcat === 'mace' || (!!o.guard && o.guard[0] >= 0.75)), look: '生成りの祭服に金の縁取り、胸に銀の十字、フードと首掛け', role: '味方を癒し敵を弱らせる' },
   ];
   // ---------------- the class's own effect (固有効果): what every run starts with ----------------
   // rows: [what, how much] - what the class gains, at its most where it grows (the notes say so); notes: the rule and its numbers in words
@@ -47,6 +51,8 @@
       notes: [] },
     grenadier: { name: '火薬庫', icon: '💣', short: '手榴弾が尽きず爆発が大きい。自分の爆発で傷つかない', rows: [['手榴弾', '減らない（∞）'], ['爆発の半径', '+25%'], ['自分の爆発からの被ダメージ', 'なし']],
       notes: ['手榴弾は持っていなくても投げられる。グレネードランチャーでも撃てる。'] },
+    priest: { name: '信仰', icon: '🙏', short: '祈りと撃破で信仰をため、クールタイムなしで4つの魔法を使う', rows: [['信仰の最大', '100'], ['撃破', '+5'], ['祈祷', '毎秒+1'], ['蘇生の時間', '-40%']],
+      notes: ['しゃがんだまま1.5秒静止すると祈祷が始まる。動く・撃つ・構える・被弾で終わる。', '信仰は次のエリアへ持ち越す。', '拾ったスキルとアルティメットは信仰を使わない。'] },
   };
   for (const c of CL.LIST) c.pas = PAS[c.id];
   // ---------------- 秘伝: after a guardian falls, one of two. The first guardian: 一の巻 (the numbers of the class grow), the second: 二の巻
@@ -67,6 +73,8 @@
       [PK('mage_2a', '臨界', '🔥', '反応を起こすたびに8秒間与ダメージ+4%（最大+40%）。'), PK('mage_2b', '魔法障壁', '🔷', '反応を起こすたびにオーバーシールド+8（最大80）。')]],
     grenadier: [[PK('grenadier_1a', '誘導弾', '🦾', '投擲物とグレネードランチャーの弾が近くの敵へ少し曲がる。'), PK('grenadier_1b', '着発信管', '💥', 'グレネードランチャーの弾が着弾で爆発する。')],
       [PK('grenadier_2a', 'クラスター弾', '🎆', '投擲物・グレネードランチャーの弾・アルティメットで投げた投擲物が爆発すると、同じ種類の子爆弾を3個撒く（ダメージ35%・半径55%）。'), PK('grenadier_2b', '爆風', '🧱', '爆発が敵に与えるノックバック+100%。壁に当たった敵は1秒スタン・追加で50%のダメージ。ボスと強敵には無効。')]],
+    priest: [[PK('priest_1a', '慈悲', '💗', '治癒の回復量が最大HPの10%から15%になる。'), PK('priest_1b', '異端審問', '🔥', '破門の半径が6mから9m、被ダメージが+20%から+35%になる。')],
+      [PK('priest_2a', '深い信仰', '🙏', '信仰の最大が100から150になる。'), PK('priest_2b', '連祷', '📿', '魔法を使ってから5秒以内に別の魔法を使うと消費が半分になる。')]],
   };
   CL.PERKS = PERKS; CL.PERK = {};
   for (const cls in PERKS) PERKS[cls].forEach((pair, t) => pair.forEach((pk, k) => { Object.assign(pk, { cls, tier: t + 1, slot: k ? 'B' : 'A' }); CL.PERK[pk.id] = pk; }));
@@ -131,6 +139,8 @@
   const r2 = (v) => Math.round(v * 100) / 100;
   CL.keep = function () {
     const s = G.player._cs, t = now(), o = {}; if (!s) return undefined;
+    if (s.faith !== undefined) o.fa = r2(s.faith);
+    if (s.rite) o.ri = s.rite;
     if (s.gritT > t) o.grit = r2(s.gritT - t);
     if (s.shBrokeT > t) o.broke = r2(s.shBrokeT - t); else if (s.shHp != null && s.shHp < CL.shMax()) o.sh = r2(s.shHp);
     return Object.keys(o).length ? o : undefined;
@@ -139,6 +149,8 @@
   CL.back = function (o, gone) {
     if (!o) return;
     const s = S(), t = now(), sec = (v, top) => t + Math.max(0, Math.min(top, +v || 0) - (gone || 0));
+    if (o.fa !== undefined) s.faith = Math.max(0, +o.fa || 0);
+    if (o.ri) s.rite = String(o.ri);
     if (o.grit) s.gritT = sec(o.grit, GRIT);
     if (o.broke) { s.shHp = 0; s.shBrokeT = sec(o.broke, SHUT); } else if (o.sh !== undefined) s.shHp = Math.max(0, +o.sh || 0);
   };
@@ -426,6 +438,7 @@
   CL.onKill = function (e, info) {
     const P = G.player; if (!P || !e || (info && (info.enemy || info.remote !== undefined))) return;
     if (CL.has('soldier_2a') && !(info && info.src === 'clear')) mortarCall(e);
+    if (is('priest') && !(info && info.src === 'clear')) G.Priest.onKill();
     if (is('assault') && !P.dead && !(info && info.src === 'clear')) { const g = CL.has('assault_2b') ? 1 : CL.dash() + DASH.kill; dashFill(g); S().dashHold = now() + DASH.hold; } // 全力疾走, 畳みかけ
     if (CL.has('assault_1b') && !P.dead) {
       const hp0 = P.hp; G.combat.heal(5, true); const healed = Math.round(P.hp - hp0);
@@ -512,6 +525,7 @@
     const P = G.player; if (!P) return;
     slashTick(dt);
     if (is('assault')) dashTick(dt);
+    if (G.Priest) G.Priest.tick(dt);
     if (shells.length) mortarTick(dt);
     qsTick();
     if (CL.has('heavy_2a')) {
@@ -633,6 +647,7 @@
     heavy: [1.3, (b) => b.cat === 'defense' || M(b, ['maxHp', 'armor', 'maxHpPct', 'guardHp'])],
     mage: [1.3, (b) => b.cat === 'attr' || b.cat === 'element' || b.cat === 'skill' || M(b, ['elMastery', 'skillDmg', 'skillCd'])],
     grenadier: [1.5, (b) => M(b, ['explosionDmg', 'explosionRadius', 'grenadeDmg', 'throwPow']) || ['g_cluster', 'g_refund', 'g_radius', 'e_bandolier'].indexOf(b.id) >= 0],
+    priest: [1.4, (b) => b.cat === 'defense' || M(b, ['healMul', 'maxHp', 'maxHpPct', 'guardHp'])],
   };
   CL.boonFav = (b, cls) => { const x = BOON[cls || (G.player && G.player.cls)]; return !!x && !!b && b.cat !== 'curse' && !b.skill && x[1](b); };
   CL.boonW = (b) => (CL.boonFav(b) ? BOON[G.player.cls][0] : 1);
@@ -808,9 +823,9 @@
       const hold = new THREE.Group(); hold.position.set(0, -0.02, 0.06); J.arms[1].hand.add(hold); hold.add(w);
       F.st.w = w; if (G.BodyIdle) F.st.size = G.BodyIdle.gunSize(d);
     } catch (e) { /* the figure without a gun is still worth showing */ }
-    // the heavy's shield / the swordsman's blade in the other hand
+    // the heavy's shield / the swordsman's blade / the priest's mace and shield in the other hand
     try {
-      if (c.id === 'heavy' || c.id === 'blade') {
+      if (c.id === 'heavy' || c.id === 'blade' || c.id === 'priest') {
         const mm = G.weapons.meleeDisplayModel(G.MELEE_BY_ID[c.melee]);
         const w = new THREE.Group(); w.add(mm); w.rotation.set(Math.PI, 0, 0); w.scale.setScalar(0.9);
         const h = new THREE.Group(); h.position.set(0, -0.02, 0.06); J.arms[0].hand.add(h); h.add(w); F.st.left = true;

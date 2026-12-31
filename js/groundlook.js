@@ -1126,7 +1126,7 @@
   // ================================================================================================================
   // ---- what the game has a shape of already: a gun with what is on it, a blade, what is used. Each melted down as it is ----
   const GUNKG = { pistol: 1.1, revolver: 1.3, smg: 2.9, rifle: 3.7, burst: 3.6, dmr: 4.6, sniper: 6, shotgun: 3.5, autoshotgun: 4.4, lmg: 9.5, minigun: 15, crossbow: 3.2, rocket: 7, gl: 5, flame: 9, rail: 8, nail: 3.4, harpoon: 6, tesla: 7 };
-  const MELKG = { sknife: 0.3, knife: 0.35, kukri: 0.6, machete: 0.7, katana: 1.2, rapier: 1.1, axe: 2.6, hammer: 6, spear: 2.2, frostknife: 0.4, emberblade: 1.6, twin: 0.6, scythe: 3, thunder: 6.5, buckler: 3.4, tower: 7.5, holy: 1.8, fists: 1.2 };
+  const MELKG = { sknife: 0.3, knife: 0.35, kukri: 0.6, machete: 0.7, katana: 1.2, rapier: 1.1, axe: 2.6, hammer: 6, spear: 2.2, frostknife: 0.4, emberblade: 1.6, twin: 0.6, scythe: 3, thunder: 6.5, buckler: 3.4, tower: 7.5, mace: 4.6, flange: 5, mstar: 5.2, silvermace: 5.4, crozier: 5.6, holy: 1.8, fists: 1.2 };
   // [kg, what it sounds of, whether it floats]
   const USEKG = { h_troll: [0.6, 'leather', true], h_fairy: [0.2, 'glass'], h_water: [0.35, 'leather', true], h_brew: [0.25, 'glass'], h_snake: [0.4, 'glass'], h_dragon: [0.4, 'glass'], u_plate: [1.5, 'metal'], u_invis: [0.12, 'glass'], u_spirit: [0.4, 'glass'], u_chisel: [0.5, 'stone'], u_repair: [0.8, 'leather'], u_gunoil: [0.3, 'metal'], u_toolbox: [3.2, 'wood'], h_medkit: [0.7, 'cloth', true], g_fire: [0.6, 'glass'], g_water: [0.5, 'leather', true], g_dyna: [0.4, 'paper', true] };
   // (a gun's metal and its furniture are a copy of the common ones, made anew in their colour each time it is built: here one of each kind)
@@ -1169,7 +1169,7 @@
       const a = yield* one(r), b = yield* one(l), h = box(a), k = box(b); P = yield* join([{ parts: a, m4: at4(0, 0, -h.z * 1.12, 0.12) }, { parts: b, m4: at4(-0.03, k.y - h.y, k.z * 1.12, -0.26) }]);
     } else if (d.model === 'twin') {
       const a = yield* one(wg), b = yield* one(l.children[0]), h = box(a), k = box(b); P = yield* join([{ parts: a, m4: at4(0, 0, -h.z * 1.05, 0.05) }, { parts: b, m4: at4(-0.05, k.y - h.y, k.z * 1.25, Math.PI - 0.24) }]);
-    } else if (l && (d.model === 'buckler' || d.model === 'tower')) {   // (the shield on its back, the blade that goes with it beside it)
+    } else if (l && G.weapons.isShield(d.model)) {   // (the shield on its back, the blade that goes with it beside it)
       const s = yield* one(l.children[0], { up: [1, 1, -1] }), b = yield* one(wg), h0 = box(s), big = (d.model === 'tower' ? 0.66 : 0.38) / 2 / h0.x; for (const p of s) p.g.scale(big, big, big); /* (the size it has on the arm, not the one it is held at before the eye) */ const h = box(s), k = box(b); P = yield* join([{ parts: s }, { parts: b, m4: at4(0, k.y - h.y, h.z + k.z * 1.4, 0.1) }]);
     } else P = yield* one(wg);
     if (P.length > CALLS) { const l = fewer(P.map((p) => ({ m: p.m, l: [{ g: p.g }], ro: p.ro || 0 }))); P = []; for (const q of l) { yield; P.push({ g: fuse(q.l), m: q.m, ro: q.ro }); } }

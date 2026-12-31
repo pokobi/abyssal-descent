@@ -1,0 +1,633 @@
+'use strict';
+// 神官: what its prayer, its four rites and 奇跡 look and sound like. Nothing here decides anything (js/priest.js does): every call takes
+// positions, numbers and whose it is, so that each screen of a shared game draws them alike.
+//   PF.cast(id, pos, r, caster)   heal / bless / cheer / ban, at the feet of the caster (ban: at the spot aimed at), as wide as it reaches
+//   PF.ban(e, on)                 the brand on a foe while 破門 is on it (its chain bursts as it is put on)
+//   PF.miracle(pos, r, caster)    奇跡: the light stands for MIR_T s over the one who prays, then falls and goes out to r
+//   PF.pray(pos, k, on, caster)   asked every frame of a prayer: the light at the knees (k: how full 信仰 is, 0..1)
+//   PF.snd(name, pos)             heal bless cheer ban miracle prayStart prayTick prayFull low deny
+//   PF.motion(id, fn)             the arms' motion of a rite; fn run as the hand is in place (PF.HIT s), or at once where no motion can be played
+//   PF.act(who, id)               the same motion on a body seen from outside (cast and miracle ask it themselves)
+//   PF.pose(J, who, dt)           lays the prayer / the rite on a figure (avatar.js, coop/body.js)
+// caster: G.player, or a team-mate of G.Coop.players. The arms' prayer follows G.player.praying by itself.
+(function () {
+  const PF = (G.PriestFx = {});
+  const U = G.U, CA = G.CastAnim, VX = G.vfx, V3 = THREE.Vector3;
+  const V = (x, y, z) => new V3(x || 0, y || 0, z || 0);
+  const rnd = (a, b) => a + Math.random() * (b - a), c01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x), sm = (a, b, x) => { const t = c01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  const out3 = (x) => 1 - Math.pow(1 - c01(x), 3);
+  PF.HIT = 0.12;
+  const MIR_T = (PF.MIR_T = 0.32);
+  const live = [];
+  // (linear light: beeswax and old gold, a white breath of air, a dried-blood crimson)
+  const WARM = [1.0, 0.72, 0.38], GOLD = [1.0, 0.62, 0.2], AIR = [0.78, 0.9, 1.0], BANE = [0.36, 0.012, 0.05];
+  const me = () => G.player, seenFp = (w) => w === G.player && !(G.avatar && G.avatar.tpK > 0.5);
+  // (what is asked of the shared kit is this screen's own: the other screens are told of the rite, not of each of its parts)
+  function quiet(fn) { const K = G.Coop; if (!K) return fn(); K._vxDepth = (K._vxDepth || 0) + 1; try { return fn(); } finally { K._vxDepth--; } }
+  const flash = (p, hex, k, dur, dist) => quiet(() => G.fx.flash(p, hex, k, dur, dist));
+
+  // ================================================================ materials
+  const TIME = { value: 0 }, FOG = { d: { value: 0.02 }, c: { value: new THREE.Color(0) } };
+  { const f0 = VX.setFog; VX.setFog = function (c, d) { FOG.c.value.set(c); FOG.d.value = d; return f0.apply(VX, arguments); }; }
+  const NOISE = `
+    float h21(vec2 p) { p = fract(p * vec2(234.34, 435.345)); p += dot(p, p + 34.23); return fract(p.x * p.y); }
+    float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+    float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 3; i++) { v += a * vn(p); p = p * 2.11 + vec2(1.3, 7.7); a *= 0.5; } return v; }
+    vec2 turn(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(c * v.x - s * v.y, s * v.x + c * v.y); }`;
+  const FOGF = 'exp(-uFogD * uFogD * vD * vD)';
+  const mk = (vs, fs, u, o) => new THREE.ShaderMaterial(Object.assign({ uniforms: Object.assign({ uT: TIME, uFogD: FOG.d, uFogC: FOG.c }, u), vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false }, o || {}));
+  const PRE = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
+  // what lies on the floor. uK: 0 the mending light going out, 1 the breath of wind, 2 the sentence, 3 the light a prayer kneels in,
+  // 4 the light of the wonder. uF: where its front is (m), uR: how far it reaches; light is added, matter (the sentence's burnt ground)
+  // hides what is under it
+  const GR_VS = `uniform float uS; varying vec2 vP; varying float vD; void main() { vP = position.xz * uS; vec4 mv = modelViewMatrix * vec4(position, 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }`;
+  const GR_FS = `uniform float uT; uniform float uK; uniform float uF; uniform float uR; uniform float uA; uniform float uW; uniform float uSeed; uniform vec3 uC; uniform float uFogD; uniform vec3 uFogC;
+    varying vec2 vP; varying float vD;
+    ${NOISE}
+    float line(float x, float w) { return exp(-x * x / (w * w)); }
+    void main() {
+      float d = length(vP); if (d > uR + 0.25) discard;
+      vec2 n = vP / max(d, 0.001); float light = 0.0, mat = 0.0; vec3 col = uC; int k = int(uK + 0.5);
+      float behind = uF - d, ins = step(0.0, behind);
+      if (k == 0) {
+        float w = fbm(vP * 1.5 - n * uT * 0.9 + uSeed * 9.0), veins = pow(1.0 - abs(2.0 * vn(vP * 2.3 + w * 1.6 - n * uT * 0.7) - 1.0), 6.0);
+        light = line(behind - 0.12, 0.13 + uW * 0.12) * (0.75 + 0.5 * w) + ins * exp(-behind * 0.42) * (0.1 + 0.55 * w * w + 0.35 * veins);
+        light += ins * exp(-d * 0.55) * 0.3 * uW;
+        light += line(d - uR + 0.06, 0.055) * smoothstep(0.86, 1.0, uF / uR) * 0.6;
+        col = mix(uC, vec3(1.0, 0.93, 0.78), veins * 0.5);
+      } else if (k == 1) {
+        float s = d * 0.42 - uT * 2.6; vec2 q = turn(n, s);
+        float a = pow(vn(q * 9.0 + d * 0.22 + uSeed * 9.0), 3.2), b = pow(vn(turn(n, d * 0.27 - uT * 1.7) * 21.0 + d * 0.3), 4.0);
+        light = line(behind - 0.1, 0.12) * 0.75 * (0.5 + a) + ins * exp(-behind * 0.42) * (a * 1.5 + b * 0.9);
+        light += line(d - uR + 0.05, 0.045) * smoothstep(0.86, 1.0, uF / uR) * 0.5;
+      } else if (k == 2) {
+        float g = fbm(vP * 2.1 + uSeed * 7.0), e = vn(vP * 9.0 + uSeed * 3.0);
+        float q = uR * 0.62, burn = smoothstep(uR, uR * 0.7, d + (g - 0.5) * 0.9);
+        mat = burn * (0.32 + 0.38 * g) * ins;
+        float lw = 0.035 + uR * 0.006, brk = smoothstep(0.34, 0.5, vn(n * 3.1 + uSeed * 11.0));
+        float s = line(d - uR + 0.06, lw * 1.3) + line(d - q, lw) * brk + line(d - q + 0.2, lw * 0.6) * brk * 0.7;
+        vec2 c = turn(vP, 0.12); float gap = smoothstep(0.1, 0.34, abs(c.x + c.y * 0.35 - 0.12));
+        float bar = (1.0 - smoothstep(q * 0.07, q * 0.085, abs(c.x))) * step(abs(c.y + q * 0.02), q * 0.86) + (1.0 - smoothstep(q * 0.07, q * 0.085, abs(c.y + q * 0.28))) * step(abs(c.x), q * 0.5);
+        float edge = smoothstep(q * 0.03, q * 0.075, abs(c.x)) * step(abs(c.y + q * 0.28), q * 0.085) + smoothstep(q * 0.03, q * 0.075, abs(c.y + q * 0.28)) * step(abs(c.x), q * 0.085);
+        s += clamp(bar, 0.0, 1.0) * (0.55 + 0.25 * clamp(edge, 0.0, 1.0)) * gap;
+        float cr = pow(1.0 - abs(2.0 * vn(vec2(vP * 1.15) + g * 1.3 + uSeed * 5.0) - 1.0), 14.0) * burn;
+        light = (s * (0.45 + 0.75 * e) + cr * 0.55) * ins * smoothstep(uW - 0.25, uW, g + 0.35 * e);
+        light += line(behind - 0.05, 0.16) * 1.2 * (1.0 - smoothstep(uR * 0.8, uR, uF));
+        col = mix(uC, vec3(0.75, 0.09, 0.11), pow(e, 3.0) * 0.5);
+      } else if (k == 3) {
+        float f = fbm(vP * 1.7 + vec2(uT * 0.07, -uT * 0.05)), x = c01x(1.0 - d / uR);
+        float ang = atan(vP.x, -vP.y) / 6.28318 + 0.5;
+        light = x * x * (0.32 + 0.5 * f) * (0.55 + 0.45 * uW);
+        light += line(d - uR * 0.8, 0.022) * (0.1 + 0.4 * step(ang, uW)) * (0.75 + 0.4 * f);
+      } else {
+        float a = pow(vn(n * 7.0 + uSeed * 4.0 + uT * 0.12), 2.2), w = fbm(vP * 0.8 - n * uT * 1.1);
+        light = line(behind - 0.25, 0.3 + uW * 0.3) * (0.8 + 0.4 * w) + ins * exp(-behind * 0.24) * (0.12 + a * 0.75 + w * w * 0.4);
+        light += exp(-d * d * 0.09) * 1.1 * uW + line(d - uR + 0.08, 0.075) * smoothstep(0.86, 1.0, uF / uR) * 0.7;
+        col = mix(uC, vec3(1.0, 0.95, 0.84), c01x(light * 0.5));
+      }
+      light *= uA; mat *= uA; float f = ${FOGF};
+      if (light + mat < 0.006) discard;
+      vec3 soil = vec3(0.012, 0.004, 0.007);
+      gl_FragColor = vec4((col * light + mix(uFogC, soil, f) * mat) * mix(1.0, f, step(mat, 0.001) * 1.0), mat);
+    }`.replace(/c01x/g, 'sat').replace('float line(', 'float sat(float x) { return clamp(x, 0.0, 1.0); }\n    float line(');
+  // what stands up: the wave's own low wall of light (uK 0), wind drawn out along it (1), a shaft of light from above (2: uDrop, how far
+  // down it has come), all fading to nothing at the top
+  const WL_VS = `varying vec3 vO; varying vec3 vN; varying vec3 vV; varying float vD; void main() { vO = position; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vD = -mv.z; gl_Position = projectionMatrix * mv; }`;
+  const WL_FS = `uniform float uT; uniform float uK; uniform float uA; uniform float uDrop; uniform float uSeed; uniform vec3 uC; uniform float uFogD; uniform vec3 uFogC;
+    varying vec3 vO; varying vec3 vN; varying vec3 vV; varying float vD;
+    ${NOISE}
+    void main() {
+      vec2 n = normalize(vO.xz); float h = clamp(vO.y + 0.5, 0.0, 1.0), a; int k = int(uK + 0.5); vec3 col = uC;
+      float face = min(1.0, abs(dot(normalize(vN), normalize(vV))));
+      if (k == 0) { float w = fbm(n * 6.0 + vec2(uSeed * 7.0, h * 1.2 - uT * 0.9)); a = pow(1.0 - h, 2.6) * (0.25 + 1.1 * w * w); }
+      else if (k == 1) { float s = vn(vec2(h * 11.0 + n.x * 1.5, 3.0) + turn(n, -uT * 3.0) * 2.2 + uSeed * 5.0); a = pow(1.0 - h, 1.6) * pow(s, 3.0) * 1.7; }
+      else {
+        float st = fbm(turn(n, uT * 0.05) * 4.2 + uSeed * 6.0), fine = vn(turn(n, -uT * 0.08) * 15.0 + uSeed);
+        a = pow(face, 2.4) * (0.2 + 0.95 * st * st + 0.22 * fine) * smoothstep(1.0, 0.55, h) * smoothstep(1.0 - uDrop, 1.0 - uDrop + 0.12, h);
+        a += pow(face, 2.4) * exp(-pow((h - 1.0 + uDrop) * 14.0, 2.0)) * step(uDrop, 0.99) * 0.5;
+        col = mix(uC, vec3(1.0, 0.95, 0.86), st * 0.6);
+      }
+      a *= uA * smoothstep(0.15, 0.9, vD) * ${FOGF};
+      if (a < 0.006) discard;
+      gl_FragColor = vec4(col * a, 1.0);
+    }`;
+  const LIGHT = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, side: THREE.DoubleSide };
+  const GEO = {};
+  function geos() {
+    if (GEO.plane) return GEO;
+    GEO.plane = new THREE.PlaneGeometry(2, 2); GEO.plane.rotateX(-Math.PI / 2);
+    GEO.wall = new THREE.CylinderGeometry(1, 1, 1, 64, 1, true);
+    GEO.shaft = new THREE.CylinderGeometry(0.72, 1, 1, 40, 1, true);
+    GEO.quad = new THREE.PlaneGeometry(1, 1);
+    return GEO;
+  }
+  const grMat = (k, c) => mk(GR_VS, GR_FS, { uS: { value: 1 }, uK: { value: k }, uF: { value: 0 }, uR: { value: 1 }, uA: { value: 0 }, uW: { value: 0 }, uSeed: { value: Math.random() }, uC: { value: V(...c) } }, PRE);
+  const wlMat = (k, c) => mk(WL_VS, WL_FS, { uK: { value: k }, uA: { value: 0 }, uDrop: { value: 1 }, uSeed: { value: Math.random() }, uC: { value: V(...c) } }, LIGHT);
+  const put = (geo, mat, ro) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = ro; G.scene.add(m); return m; };
+  const drop = (m) => { if (!m) return; if (m.parent) m.parent.remove(m); m.material.dispose(); };
+  const ground = (p, r, k, c) => { const m = put(geos().plane, grMat(k, c), 3), u = m.material.uniforms; m.scale.setScalar(r + 0.3); m.scale.y = 1; m.position.set(p.x, p.y + 0.06, p.z); u.uS.value = r + 0.3; u.uR.value = r; return m; };
+  const wall = (p, k, c) => { const m = put(geos().wall, wlMat(k, c), 7); m.position.copy(p); m.visible = false; return m; };
+  const shaft = (p, r, h, c) => { const m = put(geos().shaft, wlMat(2, c), 8); m.scale.set(r, h, r); m.position.set(p.x, p.y + h / 2, p.z); m.material.uniforms.uDrop.value = 0; return m; };
+  const setWall = (m, p, r, h, a) => { m.visible = a > 0.005; m.scale.set(Math.max(0.05, r), h, Math.max(0.05, r)); m.position.set(p.x, p.y + h / 2, p.z); m.material.uniforms.uA.value = a; };
+  // one effect: step(t, dt) false when it is over, end() takes away what it put down
+  const run = (step, end) => { const o = { t: 0, step, end }; live.push(o); return o; };
+  const mote = (x, y, z, vx, vy, vz, life, s, c, k, grav, drag) => G.fx.add.spawn(x, y, z, vx, vy, vz, life, s, s * 0.3, c[0] * k, c[1] * k, c[2] * k, 0.9, grav || 0, drag || 0);
+
+  // ================================================================ light drawn in to someone (祝福, 奇跡)
+  // n threads of it set off round him, wind in and close on what he holds; all in one draw. The target is followed as he moves
+  let threadM = null;
+  const threadMat = () => threadM || (threadM = new THREE.MeshBasicMaterial({ map: G.Tex.spr.soft, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide }));
+  const _m = new THREE.Matrix4(), _x = V(), _y = V(), _z = V(), _a = V(), _b = V(), _p = V();
+  const fwdOf = (w) => (w === G.player ? w.yaw : w.yaw || 0);
+  function heldAt(w, o) {
+    if (seenFp(w)) { G.camera.updateMatrixWorld(); return G.camera.localToWorld(o.set(0.17, -0.2, -0.62)); }
+    const y = fwdOf(w); return o.set(w.pos.x - Math.sin(y) * 0.42 + Math.cos(y) * 0.2, w.pos.y + 1.22, w.pos.z - Math.cos(y) * 0.42 - Math.sin(y) * 0.2);
+  }
+  function threads(who, n, T, c, delay) {
+    const M = new THREE.InstancedMesh(geos().quad, threadMat(), n), fp = seenFp(who), S = [], y = fwdOf(who), sn = Math.sin(y), cs = Math.cos(y);
+    M.frustumCulled = false; M.renderOrder = 9; M.count = 0; G.scene.add(M);
+    for (let i = 0; i < n; i++) {
+      const a = fp ? rnd(-1.0, 1.0) : rnd(-3.14, 3.14), d = fp ? rnd(1.5, 2.6) : rnd(1.2, 2.1), sd = Math.sin(a) * d, ah = Math.cos(a) * d;
+      S.push({ s: V(-sn * ah + cs * sd, fp ? rnd(0.15, 2.0) : rnd(0.1, 2.3), -cs * ah - sn * sd), d: (delay || 0) + i / n * T * 0.42 + rnd(0, 0.05), T: T * rnd(0.5, 0.6), w: rnd(0.12, 0.34) * (i % 2 ? 1 : -1), z: rnd(0.028, 0.05), hit: false });
+      const k = rnd(0.55, 1); M.setColorAt(i, new THREE.Color(c[0] * k, c[1] * k, c[2] * k));
+    }
+    const at = (q, u, to, o) => { const e = u * u * (1.6 - 0.6 * u), w = Math.sin(u * 3.1416) * q.w; o.set(who.pos.x + q.s.x, who.pos.y + q.s.y, who.pos.z + q.s.z).lerp(to, e); o.x += w * q.s.z * 0.6; o.z -= w * q.s.x * 0.6; o.y += Math.sin(u * 3.1416) * 0.18; return o; };
+    return run((t) => {
+      const to = heldAt(who, _p); let j = 0, left = false; const cam = G.camera.position;
+      for (const q of S) {
+        const u = (t - q.d) / q.T; if (u < 1) left = true; else if (!q.hit) { q.hit = true; mote(to.x + rnd(-0.05, 0.05), to.y + rnd(-0.05, 0.05), to.z + rnd(-0.05, 0.05), rnd(-0.3, 0.3), rnd(0.05, 0.5), rnd(-0.3, 0.3), rnd(0.2, 0.45), fp ? 0.018 : 0.035, c, 1.1, 0, 2); }
+        if (u <= 0 || u >= 1) continue;
+        at(q, u, to, _a); at(q, Math.max(0, u - 0.09 - 0.05 * u), to, _b);
+        _x.subVectors(_a, _b); const L = Math.max(q.z, _x.length() * 1.5); _x.normalize(); _z.subVectors(cam, _a).normalize(); _y.crossVectors(_z, _x).normalize(); _z.crossVectors(_x, _y);
+        const w = q.z * Math.min(1, u / 0.2) * (1 - 0.45 * u) * (fp ? 0.36 : 0.8);
+        _m.makeBasis(_x.multiplyScalar(L), _y.multiplyScalar(w), _z); _m.setPosition(_a.lerp(_b, 0.5)); M.setMatrixAt(j, _m);
+        // (the colours go with the places: they are set by the order drawn, near enough alike)
+        j++;
+      }
+      M.count = j; M.instanceMatrix.needsUpdate = true;
+      return left;
+    }, () => { G.scene.remove(M); M.dispose(); });
+  }
+  // who stands within r of p: each lit by a rite that is for all of them
+  function folk(p, r) {
+    const o = [], P = me(), K = G.Coop, near = (w) => w.pos && Math.hypot(w.pos.x - p.x, w.pos.z - p.z) <= r + 0.3 && Math.abs(w.pos.y - p.y) < 8;
+    if (P && !P.dead && near(P)) o.push(P);
+    if (K && K.live && K.players) for (const w of K.players.values()) if (w !== P && w.id !== K.id && !w.dead && near(w)) o.push(w);
+    return o;
+  }
+
+  // ================================================================ iron let go: links of a chain, pieces of plate
+  // all of them of all foes in two draws, falling, turning, lying a moment and gone
+  const BN = 128, bits = { link: [], plate: [] }, BM = {};
+  function ironTex() {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#6a6468'; g.fillRect(0, 0, 64, 64);
+    for (let i = 0; i < 900; i++) { const v = rnd(50, 150) | 0, w = rnd(0.6, 2.6); g.fillStyle = `rgba(${v + 8},${v},${v + 2},0.35)`; g.fillRect(rnd(0, 64), rnd(0, 64), w * rnd(1, 3), w); }
+    for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(${rnd(80, 120) | 0},46,30,0.4)`; g.beginPath(); g.arc(rnd(0, 64), rnd(0, 64), rnd(1, 4), 0, 7); g.fill(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+  }
+  function bitMesh() {
+    if (BM.link) return BM;
+    const mat = BM.mat = new THREE.MeshStandardMaterial({ map: ironTex(), color: 0xa89ca0, roughness: 0.5, metalness: 0.75, emissive: 0x2a0308 });
+    const lk = new THREE.TorusGeometry(0.052, 0.0145, 7, 14); lk.scale(0.78, 1.32, 1);
+    // (a torn piece of plate: bent, its edge ragged)
+    const pl = new THREE.PlaneGeometry(0.17, 0.2, 4, 4), P = pl.attributes.position;
+    for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), e = Math.max(Math.abs(x) / 0.085, Math.abs(y) / 0.1); if (e > 0.95) P.setXY(i, x * (0.55 + 0.5 * Math.abs(Math.sin(i * 5.1))), y * (0.6 + 0.45 * Math.abs(Math.cos(i * 3.7)))); P.setZ(i, -x * x * 5 - y * y * 1.8 + 0.012 * Math.sin(i * 2.3)); }
+    pl.computeVertexNormals();
+    BM.pmat = mat.clone(); BM.pmat.side = THREE.DoubleSide;
+    for (const [n, g, m] of [['link', lk, mat], ['plate', pl, BM.pmat]]) { const q = BM[n] = new THREE.InstancedMesh(g, m, BN); q.frustumCulled = false; q.count = 0; q.castShadow = false; }
+    return BM;
+  }
+  const _q = new THREE.Quaternion(), _s = V(), _e = new THREE.Euler();
+  function bit(n, p, v, y0, life, s) {
+    const L = bits[n]; if (L.length >= BN) L.shift();
+    L.push({ p: p.clone(), v, y0, t: 0, life, s, e: V(rnd(0, 6.28), rnd(0, 6.28), rnd(0, 6.28)), w: V(rnd(-13, 13), rnd(-13, 13), rnd(-13, 13)) });
+  }
+  function stepBits(dt) {
+    for (const n of ['link', 'plate']) {
+      const L = bits[n]; if (!L.length && !(BM[n] && BM[n].count)) continue;
+      const M = bitMesh()[n]; if (M.parent !== G.scene) G.scene.add(M);
+      let j = 0;
+      for (let i = L.length - 1; i >= 0; i--) {
+        const b = L[i]; b.t += dt; if (b.t > b.life) { L.splice(i, 1); continue; }
+        b.v.y -= 11 * dt; b.p.addScaledVector(b.v, dt); b.e.addScaledVector(b.w, dt);
+        if (b.p.y < b.y0 + 0.03) { b.p.y = b.y0 + 0.03; if (b.v.y < -1) { b.v.y *= -0.28; b.v.x *= 0.55; b.v.z *= 0.55; b.w.multiplyScalar(0.45); } else { b.v.set(0, 0, 0); b.w.set(0, 0, 0); b.e.x += (Math.PI / 2 - b.e.x % 3.1416) * Math.min(1, dt * 10); } }
+        _m.compose(b.p, _q.setFromEuler(_e.set(b.e.x, b.e.y, b.e.z)), _s.setScalar(b.s * Math.min(1, (b.life - b.t) / 0.3))); M.setMatrixAt(j++, _m);
+      }
+      M.count = j; M.instanceMatrix.needsUpdate = true; if (!j && M.parent) M.parent.remove(M);
+    }
+  }
+
+  // ================================================================ the four rites
+  const RITE = {};
+  // 治癒: a warm light opens at the feet and goes out over the floor to its reach, a low glow standing on its front; motes rise out of the
+  // ground it has crossed, thicker about each one it mends
+  RITE.heal = function (p, r, who) {
+    const T = 0.62, D = 1.7, g = ground(p, r, 0, WARM), w = wall(p, 0, WARM), F = folk(p, r); let acc = 0;
+    flash(V(p.x, p.y + 0.9, p.z), 0xffc070, 13, 0.55, Math.min(16, r + 2));
+    run((t, dt) => {
+      const u = out3(t / T), f = r * u, a = Math.min(1, t / 0.06) * (1 - sm(0.75, D, t)), G0 = g.material.uniforms;
+      G0.uF.value = f; G0.uA.value = a * 1.05; G0.uW.value = Math.exp(-t * 2.6);
+      setWall(w, p, f, 0.55 + 0.75 * (1 - u), (1 - sm(0.55, 1, u)) * 0.6 * Math.min(1, t / 0.05));
+      acc += dt * (t < 1.15 ? 85 : 0);
+      for (; acc > 1; acc--) { const an = rnd(0, 6.283), d = Math.sqrt(Math.random()) * f; mote(p.x + Math.cos(an) * d, p.y + 0.06, p.z + Math.sin(an) * d, 0, rnd(0.5, 1.5), 0, rnd(0.6, 1.2), rnd(0.02, 0.045), WARM, 0.9, 0, 0.5); }
+      if (t < 1.3) for (const b of F) if (Math.random() < dt * 38 && Math.hypot(b.pos.x - p.x, b.pos.z - p.z) <= f + 0.1) {
+        const an = rnd(0, 6.283), fp = seenFp(b), d = fp ? rnd(0.7, 1.3) : rnd(0.3, 0.55); mote(b.pos.x + Math.cos(an) * d, b.pos.y + rnd(0.05, 0.9), b.pos.z + Math.sin(an) * d, -Math.sin(an) * 0.5, rnd(0.9, 1.9), Math.cos(an) * 0.5, rnd(0.5, 0.95), fp ? 0.022 : 0.045, WARM, 1.1, 0, 0.8);
+      }
+      return t < D;
+    }, () => { drop(g); drop(w); });
+  };
+  // 祝福: gold out of the air, in to what each of them holds, lit a moment as it closes; its reach drawn once, thin, on the floor
+  RITE.bless = function (p, r, who) {
+    const T = 0.5, D = 1.15, g = ground(p, r, 0, GOLD), F = folk(p, r);
+    run((t) => { const G0 = g.material.uniforms; G0.uF.value = r * out3(t / T); G0.uA.value = 0.62 * Math.min(1, t / 0.08) * (1 - sm(0.5, D, t)); G0.uW.value = 0; return t < D; }, () => drop(g));
+    for (const b of F) {
+      const dl = b === who ? 0 : Math.hypot(b.pos.x - p.x, b.pos.z - p.z) / r * 0.25, fp = seenFp(b); threads(b, fp ? 34 : 26, 0.72, GOLD, dl); let done = false;
+      run((t) => {
+        if (t < dl + 0.62) return true; if (done) return false; done = true;
+        const q = heldAt(b, V()); flash(q, 0xffb84a, 8, 0.4, 6);
+        for (let i = 0; i < 16; i++) mote(q.x + rnd(-0.06, 0.06), q.y + rnd(-0.06, 0.06), q.z + rnd(-0.06, 0.06), rnd(-0.9, 0.9), rnd(-0.2, 1.3), rnd(-0.9, 0.9), rnd(0.3, 0.7), fp ? 0.016 : 0.032, GOLD, 1.2, 0.6, 2.4);
+        return false;
+      });
+    }
+  };
+  // 激励: a breath of white wind let go from the raised fist: a fast ring with its streaks wound after it, drawn past each of them
+  RITE.cheer = function (p, r, who) {
+    const T = 0.36, D = 0.95, g = ground(p, r, 1, AIR), w = wall(p, 1, AIR), w2 = wall(p, 1, AIR), F = folk(p, r);
+    const S = G.fx.streak;
+    for (let i = 0; i < 46; i++) { const a = i / 46 * 6.283 + rnd(-0.06, 0.06), v = rnd(0.8, 1.15) * r / T * 0.55, h = rnd(0.15, 1.5), c = Math.cos(a), s = Math.sin(a); S.spawn(p.x + c * 0.9, p.y + h, p.z + s * 0.9, c * v - s * v * 0.35, rnd(-0.2, 0.5), s * v + c * v * 0.35, rnd(0.22, 0.42), rnd(0.006, 0.014), 0.5, 0.58, 0.66, 0, 1.6, 0.05); }
+    for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, c = Math.cos(a), s = Math.sin(a); G.fx.norm.spawn(p.x + c, p.y + 0.12, p.z + s, c * r * 1.5, 0.25, s * r * 1.5, 0.8, 0.5, 1.8, 0.5, 0.49, 0.46, 0.13, -0.1, 3); }
+    run((t, dt) => {
+      const u = 1 - Math.pow(1 - c01(t / T), 2.2), f = r * u, G0 = g.material.uniforms;
+      G0.uF.value = f; G0.uA.value = 0.6 * Math.min(1, t / 0.04) * (1 - sm(0.32, D, t));
+      const a = (1 - sm(0.5, 1, u)) * Math.min(1, t / 0.03);
+      setWall(w, p, f, 1.5, a * 0.75); setWall(w2, p, f * 0.8, 2.1, a * 0.4);
+      if (t < 0.7) for (const b of F) if (Math.random() < dt * 34 && Math.hypot(b.pos.x - p.x, b.pos.z - p.z) <= f + 0.1) {
+        const an = t * 9 + rnd(0, 6.283), fp = seenFp(b), d = fp ? 1.05 : 0.6, c = Math.cos(an), s = Math.sin(an); S.spawn(b.pos.x + c * d, b.pos.y + rnd(0.1, 1.7), b.pos.z + s * d, -s * 5, rnd(0.6, 1.8), c * 5, rnd(0.16, 0.3), 0.008, 0.6, 0.7, 0.8, 0, 1.5, 0.05);
+      }
+      return t < D;
+    }, () => { drop(g); drop(w); drop(w2); });
+  };
+  // 破門: the sentence falls on the spot (a brand of dried blood, its cross broken through), strikes, and burns there; a ring of chain round
+  // it flies apart. What it does to each foe it takes is PF.ban
+  RITE.ban = function (p, r) {
+    const HT = 0.13, D = 2.1, g = ground(p, r, 2, BANE), fall = put(geos().plane, grMat(2, BANE), 8), w = wall(p, 0, BANE); let hit = false;
+    { const u = fall.material.uniforms; u.uS.value = r * 0.62; u.uR.value = r * 0.58; u.uF.value = r; u.uSeed.value = g.material.uniforms.uSeed.value; fall.scale.set(r * 0.62, 1, r * 0.62); fall.material.polygonOffset = false; fall.material.side = THREE.DoubleSide; }
+    run((t, dt) => {
+      const k = c01(t / HT), G0 = g.material.uniforms; fall.position.set(p.x, p.y + 0.1 + 3.4 * (1 - k * k), p.z); fall.material.uniforms.uA.value = t < HT ? 0.4 + 0.6 * k : 0; fall.visible = t < HT;
+      if (t < HT) return true;
+      if (!hit) {
+        hit = true; flash(V(p.x, p.y + 0.8, p.z), 0xb01830, 20, 0.35, r + 3);
+        const n = Math.round(10 + r); for (let i = 0; i < n; i++) { const a = i / n * 6.283, c = Math.cos(a), s = Math.sin(a), d = r * 0.6; bit('link', V(p.x + c * d, p.y + 0.12, p.z + s * d), V(c * rnd(0.8, 3), rnd(2, 4.6), s * rnd(0.8, 3)), p.y, rnd(1.0, 1.7), rnd(1.0, 1.4)); }
+        for (let i = 0; i < 22; i++) { const a = rnd(0, 6.283), c = Math.cos(a), s = Math.sin(a), d = rnd(0.2, 0.95) * r; G.fx.norm.spawn(p.x + c * d, p.y + 0.1, p.z + s * d, c * 1.4, rnd(0.2, 1), s * 1.4, rnd(0.7, 1.3), 0.35, rnd(1.0, 1.7), 0.09, 0.045, 0.055, 0.3, -0.15, 2.2); }
+      }
+      const q = t - HT, u = out3(q / 0.2);
+      G0.uF.value = r * u; G0.uA.value = 1.05 * (1 - sm(1.2, D, t)); G0.uW.value = sm(0.7, D, t) * 0.95;
+      setWall(w, p, r * u, 0.9, (1 - sm(0.12, 0.4, q)) * 0.9);
+      if (t < 1.4 && Math.random() < dt * 40) { const a = rnd(0, 6.283), d = rnd(0.1, 1) * r; mote(p.x + Math.cos(a) * d, p.y + 0.05, p.z + Math.sin(a) * d, 0, rnd(0.4, 1.3), 0, rnd(0.4, 0.9), rnd(0.018, 0.035), BANE, 1.7, 0, 0.6); }
+      return t < D;
+    }, () => { drop(g); drop(fall); drop(w); });
+  };
+  PF.cast = function (id, pos, r, caster) {
+    const f = RITE[id]; if (!f || !pos || !G.scene) return;
+    PF.act(caster, id); f(V(pos.x, pos.y, pos.z), Math.max(0.5, r || 1), caster || null);
+  };
+
+  // ================================================================ the brand on one shut out
+  let brandT = null;
+  function brandTex() {
+    if (brandT) return brandT;
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.lineCap = 'butt';
+    const all = (w, col) => {
+      g.strokeStyle = g.fillStyle = col; g.lineWidth = w;
+      for (const [a, b] of [[-2.75, -0.5], [-0.28, 1.35], [1.62, 3.3]]) { g.beginPath(); g.arc(64, 64, 47, a, b); g.stroke(); }
+      const bar = (x0, y0, x1, y1) => { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
+      bar(64, 26, 62, 60); bar(68, 70, 65, 102); bar(42, 49, 60, 48); bar(68, 47, 87, 49);
+    };
+    all(15, 'rgba(18,2,6,0.85)'); g.shadowColor = '#d01838'; g.shadowBlur = 9; all(7.5, '#b8142f'); g.shadowBlur = 0; all(2.6, '#ff7a70');
+    g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(0,0,0,${rnd(0.1, 0.55)})`; g.fillRect(rnd(0, 128), rnd(0, 128), rnd(0.6, 2.4), rnd(0.6, 2.4)); }
+    brandT = new THREE.CanvasTexture(c); brandT.colorSpace = THREE.SRGBColorSpace; return brandT;
+  }
+  const brandMat = () => new THREE.SpriteMaterial({ map: brandTex(), transparent: true, depthWrite: false, opacity: 0, fog: true });
+  const marked = new Map();
+  PF.ban = function (e, on) {
+    if (!e) return; const was = marked.get(e);
+    if (!on) { if (was) was.off = true; return; }
+    if (was && !was.off) return; if (was) { was.off = false; return; }
+    const s = new THREE.Sprite(brandMat()), H = e.height || 1.8, R = e.radius || 0.5; s.renderOrder = 6; G.scene.add(s);
+    const at = (o) => { const c = e.centerPos ? e.centerPos() : V(e.pos.x, e.pos.y + H * 0.55, e.pos.z); return o.copy(c); }, sz = Math.min(1.5, Math.max(0.42, H * 0.27)), rec = { off: false };
+    marked.set(e, rec);
+    { // the chain round it drawn tight and burst, its plate split off it
+      const c = at(V()), n = Math.min(14, Math.round(8 + H * 1.5)), k = Math.min(2.2, Math.max(0.9, H / 1.9)), y0 = e.pos.y;
+      for (let i = 0; i < n; i++) { const a = i / n * 6.283, x = Math.cos(a), z = Math.sin(a), v = rnd(1.4, 3.4); bit('link', V(c.x + x * R, c.y + rnd(-0.2, 0.2) * k, c.z + z * R), V(x * v, rnd(1.5, 3.8), z * v), y0, rnd(0.9, 1.5), k * rnd(1.0, 1.25)); }
+      for (let i = 0; i < 7; i++) { const a = rnd(0, 6.283), x = Math.cos(a), z = Math.sin(a), v = rnd(1, 2.8); bit('plate', V(c.x + x * R, c.y + rnd(-0.25, 0.4) * k, c.z + z * R), V(x * v, rnd(1.2, 3.2), z * v), y0, rnd(1.0, 1.6), k * rnd(0.6, 1.1)); }
+      for (let i = 0; i < 12; i++) mote(c.x + rnd(-R, R), c.y + rnd(-0.4, 0.4) * k, c.z + rnd(-R, R), rnd(-1.6, 1.6), rnd(-0.4, 2), rnd(-1.6, 1.6), rnd(0.25, 0.55), rnd(0.025, 0.05), BANE, 2.4, 2, 1.5);
+    }
+    run((t, dt) => {
+      const gone = rec.off || !e.alive || !e.model || !e.model.group || !e.model.group.parent;
+      rec.k = c01((rec.k || 0) + (gone ? -dt / 0.3 : dt / 0.12));
+      if (gone && rec.k <= 0) return false;
+      at(_a); _b.subVectors(G.camera.position, _a); _b.y *= 0.4; const L = _b.length() || 1;
+      // (laid on the front of the body to whoever looks, just clear of it; struck in large and closing to its size)
+      s.position.copy(_a).addScaledVector(_b, Math.min(L * 0.5, R + 0.16) / L); s.position.y += H * 0.08;
+      const ks = 1 + 1.1 * Math.pow(1 - c01(t / 0.16), 2); s.scale.setScalar(sz * ks);
+      s.material.opacity = rec.k * (0.66 + 0.16 * Math.sin(t * 2.4) + 0.3 * (1 - c01(t / 0.35)));
+      if (!gone && Math.random() < dt * 7) { const a = rnd(0, 6.283); mote(_a.x + Math.cos(a) * R, _a.y + rnd(-0.4, 0.3) * H, _a.z + Math.sin(a) * R, 0, rnd(0.25, 0.7), 0, rnd(0.5, 1), rnd(0.02, 0.035), BANE, 1.8, 0, 0.4); }
+      return true;
+    }, () => { if (marked.get(e) === rec) marked.delete(e); if (s.parent) s.parent.remove(s); s.material.dispose(); });
+  };
+
+  // ================================================================ 奇跡
+  // the air over the one who prays brightens and motes are drawn up into it (MIR_T s, the arms going up); the light comes down on him, and
+  // goes out over the ground to its reach; each one it finds stands in a thin shaft of their own a while
+  PF.miracle = function (pos, r, caster) {
+    if (!pos || !G.scene) return; PF.act(caster, 'miracle');
+    const p = V(pos.x, pos.y, pos.z), H = 26, T = 0.95, D = 3.0, g = ground(p, r, 4, WARM), w = wall(p, 0, WARM), own = seenFp(caster);
+    const s1 = shaft(p, 2.5, H, WARM), s2 = shaft(p, 0.95, H, [1, 0.86, 0.62]), F = folk(p, r).filter((b) => b !== caster), shafts = []; let hit = false, acc = 0;
+    run((t, dt) => {
+      const q = t - MIR_T, dn = sm(0.1, MIR_T, t), aS = Math.min(1, t / 0.1) * (1 - sm(1.7, D - 0.2, t)), fl = Math.exp(-Math.max(0, q) * 3.5);
+      s1.material.uniforms.uDrop.value = s2.material.uniforms.uDrop.value = 0.12 + 0.88 * dn;
+      s1.material.uniforms.uA.value = aS * (own ? 0.16 + 0.16 * fl : 0.4 + 0.3 * fl); s2.material.uniforms.uA.value = aS * (own ? 0 : 0.34 + 0.34 * fl);
+      acc += dt * (q < 0 ? 60 : t < 2.1 ? 95 : 0);
+      for (; acc > 1; acc--) {
+        const an = rnd(0, 6.283);
+        if (q < 0) { const d = rnd(0.7, 2.2); mote(p.x + Math.cos(an) * d, p.y + rnd(0, 1.4), p.z + Math.sin(an) * d, -Math.cos(an) * d * 1.4, rnd(3, 6), -Math.sin(an) * d * 1.4, rnd(0.25, 0.45), rnd(0.02, 0.04), WARM, 1.1, 0, 0.4); }
+        else { const d = Math.sqrt(Math.random()) * Math.min(r, 13) * out3(q / T); mote(p.x + Math.cos(an) * d, p.y + rnd(1.2, 5), p.z + Math.sin(an) * d, rnd(-0.12, 0.12), rnd(-1.1, -0.4), rnd(-0.12, 0.12), rnd(0.9, 1.7), rnd(0.02, 0.045), WARM, 0.95, 0, 0.1); }
+      }
+      if (q < 0) return true;
+      if (!hit) {
+        hit = true; flash(V(p.x, p.y + 2.2, p.z), 0xffd890, 26, 0.9, Math.min(26, r));
+        for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, c = Math.cos(a), s = Math.sin(a); G.fx.norm.spawn(p.x + c * 1.6, p.y + 0.12, p.z + s * 1.6, c * rnd(7, 13), rnd(0.2, 0.9), s * rnd(7, 13), rnd(0.9, 1.5), 0.6, rnd(1.6, 2.6), 0.55, 0.5, 0.42, 0.14, -0.1, 2.6); }
+        if (caster) threads(caster, 30, 0.8, WARM, 0.1);
+      }
+      const u = 1 - Math.pow(1 - c01(q / T), 2.4), f = r * u, G0 = g.material.uniforms;
+      G0.uF.value = f; G0.uA.value = Math.min(1, q / 0.05) * (1 - sm(1.3, D - MIR_T, q)) * (own ? 0.42 : 0.7); G0.uW.value = Math.exp(-q * 1.5);
+      setWall(w, p, f, 2.6 - 1.2 * u, (1 - sm(0.6, 1, u)) * 0.6);
+      for (const b of F) if (!b._prMir && Math.hypot(b.pos.x - p.x, b.pos.z - p.z) <= f) { b._prMir = true; const m = shaft(b.pos, 0.95, 14, WARM); shafts.push({ m, b, t: 0 }); threads(b, 20, 0.7, WARM, 0.05); }
+      for (const x of shafts) { x.t += dt; const U0 = x.m.material.uniforms; U0.uDrop.value = sm(0, 0.16, x.t); U0.uA.value = (seenFp(x.b) ? 0.25 : 0.8) * (1 - sm(0.8, 1.7, x.t)); x.m.position.set(x.b.pos.x, x.b.pos.y + 7, x.b.pos.z); }
+      return t < D;
+    }, () => { drop(g); drop(w); drop(s1); drop(s2); for (const x of shafts) { drop(x.m); x.b._prMir = false; } for (const b of F) b._prMir = false; });
+  };
+
+  // ================================================================ the prayer's own light
+  const PRAY = new Map();
+  PF.pray = function (pos, k, on, caster) {
+    const key = caster || me(); let o = PRAY.get(key);
+    if (!on || !pos) { if (o) o.seen = -1; return; }
+    if (!G.scene) return;
+    if (!o) {
+      const g = ground(pos, 1.35, 3, WARM), s = shaft(pos, 0.85, 4.2, WARM); s.material.uniforms.uDrop.value = 1;
+      o = { p: V(), k: 0, w: 0, seen: 0, acc: 0 }; PRAY.set(key, o);
+      run((t, dt) => {
+        o.seen = o.seen < 0 ? -1 : o.seen + dt; const out = o.seen < 0 || o.seen > 0.25;
+        o.w = c01(o.w + (out ? -dt / 0.35 : dt / 0.7)); if (out && o.w <= 0) return false;
+        g.position.set(o.p.x, o.p.y + 0.06, o.p.z); s.position.set(o.p.x, o.p.y + 2.1, o.p.z);
+        const br = 0.92 + 0.08 * Math.sin(t * 1.75), fp = seenFp(key); g.material.uniforms.uA.value = o.w * br * 0.85; g.material.uniforms.uW.value = o.k;
+        s.material.uniforms.uA.value = fp ? 0 : o.w * br * (0.05 + 0.08 * o.k);
+        o.acc += dt * o.w * (out ? 0 : 5 + 13 * o.k);
+        for (; o.acc > 1; o.acc--) { const a = rnd(0, 6.283), d = fp ? rnd(0.75, 1.5) : rnd(0.25, 1.15); mote(o.p.x + Math.cos(a) * d, o.p.y + 0.05, o.p.z + Math.sin(a) * d, rnd(-0.05, 0.05), rnd(0.28, 0.6), rnd(-0.05, 0.05), rnd(1.4, 2.6), fp ? rnd(0.008, 0.016) : rnd(0.016, 0.032), WARM, 0.95, -0.03, 0.1); }
+        return true;
+      }, () => { if (PRAY.get(key) === o) PRAY.delete(key); drop(g); drop(s); });
+    }
+    o.seen = 0; o.p.copy(pos); o.k = c01(k || 0);
+  };
+
+  // ================================================================ its clock
+  PF.step = function (dt) {
+    TIME.value += dt;
+    for (let i = live.length - 1; i >= 0; i--) { const o = live[i]; let ok = false; try { o.t += dt; ok = o.step(o.t, dt); } catch (e) { console.error(e); } if (!ok) { live.splice(i, 1); try { if (o.end) o.end(); } catch (e) { console.error(e); } } }
+    stepBits(dt);
+  };
+  PF.clear = function () { while (live.length) { const o = live.pop(); try { if (o.end) o.end(); } catch (e) { console.error(e); } } bits.link.length = bits.plate.length = 0; stepBits(0); marked.clear(); PRAY.clear(); };
+  PF.count = () => live.length;
+  { const up = VX.update, cl = VX.clear; VX.update = function (dt) { up.call(VX, dt); if (G.scene) PF.step(dt); }; VX.clear = function () { cl.call(VX); PF.clear(); }; }
+  // every shader of it made behind the loading screen, and kept: one of each stands by, never let go
+  let warmG = null; const ws0 = VX.warmShow;
+  VX.warmShow = function () {
+    const back = ws0 ? ws0.apply(VX, arguments) : null;
+    try {
+      if (!warmG && G.scene) {
+        const B = bitMesh(), q = geos(), one = (g, m) => { const i = new THREE.InstancedMesh(g, m, 1); i.setMatrixAt(0, new THREE.Matrix4()); return i; };
+        const th = one(q.quad, threadMat()); th.setColorAt(0, new THREE.Color(1, 1, 1));
+        warmG = new THREE.Group(); warmG.add(new THREE.Mesh(q.plane, grMat(0, WARM)), new THREE.Mesh(q.wall, wlMat(0, WARM)), th, one(B.link.geometry, B.mat), one(B.plate.geometry, B.pmat), new THREE.Sprite(brandMat()));
+        warmG.traverse((o) => { o.frustumCulled = false; });
+      }
+      if (warmG && G.scene) { warmG.position.set(0, -500, 0); warmG.visible = true; G.scene.add(warmG); }
+    } catch (e) { /* made at their first use */ }
+    return () => { if (back) back(); if (warmG && warmG.parent) warmG.parent.remove(warmG); };
+  };
+
+  // ================================================================ sounds (audio.js A.priest)
+  PF.snd = function (name, pos) { if (G.sfx && G.sfx.priest) G.sfx.priest(name, pos || null); };
+
+  // ================================================================ the arms (castanim.js, its keys: the right hand's, mirrored for the left)
+  const GQ = [0.35, 0.35, -2.3], RQ = [-0.4, 0.1, 0.5], G0 = () => ({ t: 0, p: 'grip', q: GQ, f: 'grip' }), GE = (t) => ({ t, p: 'grip', f: 'grip', e: 's' });
+  const OFF = (t, p) => [G0(), { t, p: p || [0.1, -0.36, -0.44], q: [0.4, 0.1, -1.4], f: 'relax', e: 'o' }];
+  const hf = (i, m, r, l, t) => ({ f: [i, m, r, l], t });
+  // an open hand held out to someone: the fingers easy, a little curled, the thumb away
+  const GIVE = hf([0.06, 0.14, 0.08, -0.12], [0.1, 0.18, 0.1, -0.01], [0.16, 0.22, 0.12, 0.07], [0.22, 0.26, 0.14, 0.16], [0.0, 0.08, 0.12, 0.4]);
+  // the fingers of one hand laid between and over the other's, the thumb across the top
+  const FOLD = hf([0.86, 0.62, 0.3, 0.02], [0.9, 0.66, 0.32, 0], [0.94, 0.68, 0.33, -0.01], [0.98, 0.7, 0.34, -0.03], [0.34, 0.3, 0.3, 0.12]);
+  // (a light in the hand: at the palm, or at the two fingers' tips)
+  const glows = {};
+  function glow(name, c, at, s) {
+    return () => {
+      if (glows[name]) return glows[name];
+      const g = glows[name] = new THREE.Group(), m = (k, sc) => { const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.Tex.spr.soft, color: new THREE.Color(c[0] * k, c[1] * k, c[2] * k), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); q.scale.setScalar(sc); q.userData.s = sc; g.add(q); };
+      m(0.09, s * 2.6); m(0.7, s); for (const q of g.children) q.position.set(at[0], at[1], at[2]); g.visible = false; return g;
+    };
+  }
+  const lit = (a, b) => (c, t) => { if (!c.prop) return; const k = sm(a - 0.07, a + 0.03, t) * (1 - sm(b - 0.15, b, t)); c.prop.visible = k > 0.01; for (const q of c.prop.children) q.scale.setScalar(q.userData.s * (0.35 + 0.65 * k) * k * (1 + 0.07 * Math.sin(t * 31))); };
+  // 治癒: the hand brought up open and held out, the palm to the sky, the light lying in it; lifted a little as the light goes out, then let down
+  CA.move('pr_heal', () => ({ dur: 0.92, hit: 0.12, release: true, prop: glow('heal', WARM, [0.0, -0.05, -0.07], 0.075), main: [
+    ...OFF(0.04, [0.12, -0.36, -0.42]),
+    { t: 0.12, p: [0.115, -0.2, -0.47], q: [0.42, -0.05, 2.75], f: GIVE, e: 'o', on: true },
+    { t: 0.28, p: [0.105, -0.165, -0.535], q: [0.34, -0.05, 2.85], e: 's' },
+    { t: 0.55, p: [0.115, -0.155, -0.53], q: [0.4, 0.02, 2.8], e: 's', s: 0.0005 },
+    { t: 0.68, p: [0.14, -0.24, -0.47], q: [0.3, 0.05, 2.5], f: 'relax', e: 's' },
+    GE(0.92)],
+    body: [{ t: 0 }, { t: 0.13, d: 0.008, p: -0.008 }, { t: 0.32, f: 0.03, d: 0.004 }, { t: 0.55, f: 0.022, p: 0.006 }, { t: 0.92 }], snd: [[0, 'cl', 0.8], [0.1, 'sw', 0.07, 0.2], [0.68, 'cl', 0.5]] }));
+  // 祝福: two fingers raised, drawn straight down and then across from the one side to the other, held out a moment over what is blessed
+  CA.move('pr_bless', () => { const q = [0.62, 0.12, -1.1]; return { dur: 1.02, hit: 0.12, release: true, prop: glow('bless', GOLD, [-0.012, -0.006, -0.185], 0.034), main: [
+    ...OFF(0.035),
+    { t: 0.12, p: [0.1, -0.075, -0.5], q, f: 'seal', e: 'o', on: true },
+    { t: 0.17, p: [0.1, -0.07, -0.5], e: 'l' },
+    { t: 0.32, p: [0.1, -0.215, -0.52], q: [0.5, 0.12, -1.1], e: 'q' },
+    { t: 0.42, p: [0.185, -0.135, -0.5], q: [0.55, -0.1, -1.05], e: 'q' },
+    { t: 0.57, p: [0.02, -0.135, -0.51], q: [0.55, 0.32, -1.15], e: 'q' },
+    { t: 0.68, p: [0.095, -0.14, -0.56], q: [0.42, 0.14, -1.05], e: 'o' },
+    { t: 0.78, p: [0.096, -0.142, -0.555], e: 's' },
+    GE(1.02)],
+    body: [{ t: 0 }, { t: 0.13, p: 0.006 }, { t: 0.32, p: -0.012, d: 0.006 }, { t: 0.57, p: -0.004 }, { t: 0.7, f: 0.022 }, { t: 1.02 }], snd: [[0, 'cl', 0.7], [0.2, 'sw', 0.07, 0.1], [0.44, 'sw', 0.07, 0.12], [0.8, 'cl', 0.5]] }; });
+  // 激励: the fist driven up high at the side of the view, shaken once at the top, pulled down
+  CA.move('pr_cheer', () => ({ dur: 0.82, hit: 0.12, release: true, main: [
+    ...OFF(0.035, [0.2, -0.38, -0.34]),
+    { t: 0.12, p: [0.185, -0.03, -0.44], q: [1.32, 0.22, -0.3], f: 'fist', e: 'o', on: true, el: [0.34, -0.2, -0.22] },
+    { t: 0.19, p: [0.185, -0.005, -0.445], e: 'b', s: 0.002 },
+    { t: 0.28, p: [0.183, -0.045, -0.44], e: 'q' },
+    { t: 0.37, p: [0.186, -0.0, -0.445], e: 'o', s: 0.002 },
+    { t: 0.48, p: [0.185, -0.008, -0.445], e: 'l', s: 0.001 },
+    { t: 0.62, p: [0.24, -0.27, -0.34], q: [0.6, 0.15, -1.1], f: 'relax', e: 's' },
+    GE(0.82)],
+    body: [{ t: 0 }, { t: 0.06, d: 0.01, p: -0.008 }, { t: 0.14, p: 0.022, d: -0.012, f: 0.014 }, { t: 0.48, p: 0.016, d: -0.008 }, { t: 0.82 }], jolt: [[0.12, 0.05]], snd: [[0, 'cl', 1.1], [0.05, 'sw', 0.24, 0.12], [0.3, 'sw', 0.1, 0.08], [0.6, 'cl', 0.7]] }));
+  // 破門: the finger thrust out at the one named, held on him, then the whole arm flung out to the side, the hand open: put out
+  CA.move('pr_ban', () => ({ dur: 0.92, hit: 0.12, release: true, prop: glow('ban', [1, 0.09, 0.2], [-0.018, -0.006, -0.175], 0.03), main: [
+    ...OFF(0.035),
+    { t: 0.07, p: [0.17, -0.2, -0.36], q: [0.3, 0.15, -1.1], f: 'point', e: 'o' },
+    { t: 0.12, p: [0.1, -0.115, -0.55], q: [0.14, 0.18, -0.95], e: 'i', on: true },
+    { t: 0.17, p: [0.102, -0.118, -0.538], e: 'b', s: 0.0018 },
+    { t: 0.34, p: [0.1, -0.116, -0.542], e: 'l', s: 0.0014 },
+    { t: 0.41, p: [0.03, -0.13, -0.47], q: [0.2, 0.75, -0.5], f: 'blade', e: 'q' },
+    { t: 0.52, p: [0.33, -0.15, -0.44], q: [0.12, -0.75, -0.25], f: 'splay', e: 'i' },
+    { t: 0.62, p: [0.38, -0.2, -0.34], q: [0.05, -0.85, -0.3], f: 'relax', e: 'o' },
+    { t: 0.74, p: [0.32, -0.36, -0.28], q: [0.35, 0, -1.2], e: 's' },
+    GE(0.92)],
+    body: [{ t: 0 }, { t: 0.07, f: -0.01 }, { t: 0.14, f: 0.045, y: 0.01, p: -0.006 }, { t: 0.36, f: 0.035, y: 0.008 }, { t: 0.42, y: 0.016 }, { t: 0.54, y: -0.022, r: -0.008, f: 0.015 }, { t: 0.92 }],
+    jolt: [[0.12, 0.05], [0.5, 0.04]], snd: [[0, 'cl', 0.9], [0.06, 'sw', 0.2, 0.1], [0.42, 'sw', 0.34, 0.18], [0.7, 'cl', 0.6]] }));
+  // 奇跡: both arms opened out and lifted to the light, the head raised to it; it is taken, brought in and down, and the hands folded over it
+  CA.move('pr_miracle', () => {
+    const k = (d) => [
+      { t: 0, p: [0.15, -0.42, -0.32], q: [0.3, 0, 2.9], f: 'relax' },
+      { t: 0.13 + d, p: [0.17, -0.24, -0.46], q: [0.4, -0.2, 2.85], f: GIVE, e: 'o', el: [0.36, -0.42, -0.04] },
+      { t: MIR_T + d, p: [0.27, -0.01, -0.44], q: [0.85, -0.45, 2.75], e: 's', on: true, el: [0.42, -0.3, 0.03] },
+      { t: 0.44 + d, p: [0.278, 0.012, -0.44], e: 'b', s: 0.001, el: [0.42, -0.3, 0.03] },
+      { t: 0.92, p: [0.282, 0.016, -0.445], e: 's', s: 0.0016, el: [0.42, -0.3, 0.03] },
+      { t: 1.14, p: [0.15, -0.1, -0.5], q: [0.95, 0.05, -1.45], f: 'pray', e: 's' },
+      { t: 1.3 + d * 0.4, p: [0.05, -0.145, -0.47], q: [0.72, 0, -1.57], f: FOLD, e: 's', on: true },
+      { t: 1.62, p: [0.05, -0.16, -0.46], e: 's', s: 0.0004 },
+      { t: 2.0, p: 'rest', q: RQ, f: 'rest', e: 's' }];
+    return { dur: 2.0, hit: MIR_T, both: true, main: k(0), off: k(0.018),
+      body: [{ t: 0 }, { t: 0.14, d: 0.025, p: -0.02 }, { t: 0.38, p: 0.085, d: -0.02 }, { t: 0.92, p: 0.095, d: -0.024 }, { t: 1.32, p: -0.03, d: 0.02 }, { t: 1.62, p: -0.034, d: 0.022 }, { t: 2.0 }],
+      jolt: [[MIR_T, 0.1]], snd: [[0, 'cl', 1.1], [0.08, 'sw', 0.14, 0.25], [0.98, 'cl', 0.8], [1.3, 'cp', 0.5]] };
+  });
+
+  // ---------------- the prayer: the weapon let down, the hands folded before the breast, a string of beads over them
+  // the beads (olive wood, dark cord, a small silver cross), hung from the left hand: its loop over the back of the fingers and down
+  let beadG = null;
+  function woodTex() {
+    const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#6b4527'; g.fillRect(0, 0, 32, 32);
+    for (let i = 0; i < 26; i++) { g.strokeStyle = `rgba(${i % 2 ? '38,20,9' : '150,104,62'},${rnd(0.2, 0.5)})`; g.lineWidth = rnd(0.5, 1.6); g.beginPath(); const y = rnd(0, 32); g.moveTo(0, y); g.bezierCurveTo(10, y + rnd(-3, 3), 20, y + rnd(-3, 3), 32, y); g.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
+  let beadM = null;
+  const beadMats = () => beadM || (beadM = { wood: new THREE.MeshStandardMaterial({ map: woodTex(), roughness: 0.42, metalness: 0 }), cord: new THREE.MeshStandardMaterial({ color: 0x1c130c, roughness: 0.95 }), silver: new THREE.MeshStandardMaterial({ color: 0xb9bdc2, roughness: 0.34, metalness: 0.9, emissive: 0x15161a }) });
+  // pts: the string's way (its last part hangs), k: the size of a bead (m)
+  function string(pts, k, tail) {
+    const g = new THREE.Group(), M = beadMats(), C = new THREE.CatmullRomCurve3(pts, true), n = Math.round(C.getLength() / (k * 2.35)), b = new THREE.InstancedMesh(new THREE.SphereGeometry(k, 10, 8), M.wood, n + 4);
+    let j = 0; for (let i = 0; i < n; i++) { const p = C.getPointAt(i / n); _m.compose(p, _q.setFromEuler(_e.set(i * 1.3, i * 2.1, i * 0.7)), _s.setScalar(i % 9 === 4 ? 1.35 : 1)); b.setMatrixAt(j++, _m); }
+    const bot = pts[tail]; for (let i = 0; i < 4; i++) { _m.compose(_a.set(bot.x, bot.y - k * (2.6 + i * 2.6), bot.z), _q.identity(), _s.setScalar(i === 0 ? 1.35 : 1)); b.setMatrixAt(j++, _m); }
+    b.frustumCulled = false; g.add(b); g.add(new THREE.Mesh(new THREE.TubeGeometry(C, 48, k * 0.28, 5, true), M.cord));
+    const cr = new THREE.Group(), box = (w, h, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, k * 0.9), M.silver); m.position.y = y; cr.add(m); };
+    box(k * 1.5, k * 8, 0); box(k * 5, k * 1.5, k * 1.6); for (const [x, y] of [[0, 4.1], [0, -4.1], [-2.7, 1.6], [2.7, 1.6]]) { const m = new THREE.Mesh(new THREE.SphereGeometry(k * 1.0, 8, 6), M.silver); m.position.set(x * k, y * k, 0); m.scale.z = 0.6; cr.add(m); }
+    cr.position.set(bot.x, bot.y - k * 15.5, bot.z); g.add(cr); g.traverse((o) => { o.frustumCulled = false; });
+    g.userData.cross = cr; return g;
+  }
+  // (hung in the view's upright, whatever way the hand is turned: its own turn undone each frame, a slow swing left in it)
+  function beads() {
+    if (beadG) return beadG;
+    beadG = new THREE.Group(); const s = string([V(-0.032, 0.012, 0), V(0, 0.03, -0.008), V(0.032, 0.012, 0), V(0.024, -0.02, 0.016), V(0.01, -0.055, 0.024), V(0, -0.068, 0.026), V(-0.01, -0.055, 0.024), V(-0.024, -0.02, 0.016)], 0.0044, 5);
+    beadG.add(s); beadG.visible = false; return beadG;
+  }
+  const _hq = new THREE.Quaternion(), _ww = V();
+  const hang = (t, rig) => { const o = beadG, L = rig.L, R = rig.R; if (!o || !o.parent) return;
+    // (the middle between the two hands' fingers, in the left hand's own space)
+    L.hand.updateWorldMatrix(true, false); R.hand.updateWorldMatrix(true, false);
+    _a.set(0, -0.012, -0.045).applyMatrix4(L.hand.matrixWorld); _b.set(0, -0.012, -0.045).applyMatrix4(R.hand.matrixWorld); _ww.copy(_a).lerp(_b, 0.5);
+    o.visible = _a.distanceTo(_b) < 0.17; L.hand.getWorldQuaternion(_hq).invert(); o.quaternion.copy(_hq).multiply(_q.setFromEuler(_e.set(0, me().yaw, 0))); _q.setFromEuler(_e.set(0.1 + 0.05 * Math.sin(t * 1.3), 0.04 * Math.sin(t * 0.9), 0.05 * Math.sin(t * 1.75 + 1))); o.quaternion.multiply(_q);
+    
+    _ww.x += Math.sin(me().yaw) * 0.03; _ww.z += Math.cos(me().yaw) * 0.03; o.position.copy(L.hand.worldToLocal(_ww)); };
+  const PRQ = [0.62, 0, -1.57], DUR = 90;
+  const held = (d) => { const o = []; for (let t = 1.2; t < DUR; t += 3.6) o.push({ t: t + d, p: [0.05, -0.134, -0.46], e: 's' }, { t: t + 1.8 + d, p: [0.05, -0.142, -0.457], e: 's' }); o.push({ t: DUR, p: [0.05, -0.137, -0.46], e: 's' }); return o; };
+  const prayBody = (t0) => { const o = t0 ? [{ t: 0 }, { t: t0, d: 0.05, p: -0.05 }] : [{ t: 0, d: 0.05, p: -0.05 }]; for (let t = 1.2; t < DUR; t += 3.6) o.push({ t, d: 0.052, p: -0.052 }, { t: t + 1.8, d: 0.047, p: -0.048 }); return o; };
+  CA.move('pr_pray', () => {
+    const k = (d) => [
+      { t: 0, p: [0.17, -0.46, -0.3], q: [0.7, 0.1, -1.1], f: 'relax' },
+      { t: 0.28 + d, p: [0.1, -0.19, -0.45], q: [0.75, 0, -1.45], f: 'pray', e: 'o' },
+      { t: 0.5 + d, p: [0.05, -0.135, -0.46], q: PRQ, f: FOLD, e: 's' }].concat(held(d));
+    return { dur: DUR, hit: 0.5, both: true, main: k(0), off: k(0.012), prop: beads, body: prayBody(0.5), snd: [[0, 'cl', 1], [0.12, 'sw', 0.06, 0.2], [0.46, 'cl', 0.7]] };
+  });
+  CA.move('pr_pray_on', () => { const k = (d) => [{ t: 0, p: [0.05, -0.135, -0.46], q: PRQ, f: FOLD }].concat(held(d)); return { dur: DUR, hit: 0.1, both: true, main: k(0), off: k(0.012), prop: beads, body: prayBody(0), snd: [] }; });
+  // (tick: read from the table, castanim.js build)
+  const own = (c, t, rig) => hang(t, rig);
+  CA.table({
+    pr_heal: { m: 'pr_heal', release: true, tick: lit(0.12, 0.62) },
+    pr_bless: { m: 'pr_bless', release: true, tick: lit(0.12, 0.84) },
+    pr_cheer: { m: 'pr_cheer', release: true },
+    pr_ban: { m: 'pr_ban', release: true, tick: lit(0.1, 0.5) },
+    ult_miracle: { m: 'pr_miracle' },
+    pr_pray: { m: 'pr_pray', tick: own }, pr_pray_on: { m: 'pr_pray_on', tick: own },
+  });
+  PF.motion = function (id, fn) {
+    const n = id === 'miracle' ? 'ult_miracle' : 'pr_' + id;
+    if (n !== 'ult_miracle' && fn && CA.hold(n, fn)) return true;
+    const ok = CA.play(n); if (fn) fn(); return ok;
+  };
+  // (abilities.js plays the motion of the skill's own id as the cast goes through: 神聖魔法's is the rite's, under way already)
+  { const cs = CA.cast; CA.cast = function (id) { if (id === 'sk_sacrament') return; return cs.apply(CA, arguments); }; }
+  // the arms' prayer goes by P.praying: taken up as it comes on, let down over 0.25 s as it goes off (castanim.js cut 'pray'), the weapon
+  // coming up under the hands. A shot or a blow takes it down at once by the ways every motion has
+  let was = false, at = 0;
+  const inPray = () => { const c = CA.current(); return !!c && (c.id === 'pr_pray' || c.id === 'pr_pray_on') && c.lower; };
+  { const up = CA.update; CA.update = function (dt) {
+    const P = me(), on = !!(P && P.praying && !P.dead);
+    if (on !== was) { was = on; at = 0; if (!on && inPray()) CA.cut('pray'); }
+    if (on) { at += dt; const c = CA.current(); if (!c ? at < 0.05 || at > 0.35 : inPray() && c.t > DUR - 1) CA.play(at > 0.5 && c ? 'pr_pray_on' : 'pr_pray'); }
+    return up.apply(CA, arguments);
+  }; }
+
+  { const u = G.SKILL_BY_ID && G.SKILL_BY_ID.ult_miracle; if (u && G.Icons && G.Icons.ch) u.icon = G.Icons.ch('item:ult_miracle', u.icon); }
+
+  // ================================================================ the same seen from outside: your own figure in third person, a team-mate's
+  // Each act: [t, the free arm: raised, across (+) or out (-), elbow; the weapon arm: the same (null: left to what holds it); chest, head]
+  const ACT = {
+    heal: [[0, -0.6, 0.1, -1.2, null, 0, 0, 0.05, 0], [0.12, -1.25, 0.12, -0.75, null, 0, 0, 0.08, 0.05], [0.3, -1.5, 0.05, -0.16, null, 0, 0, 0.12, 0.02], [0.6, -1.55, 0.05, -0.2, null, 0, 0, 0.1, 0], [0.92, -1.2, 0.3, -0.7, null, 0, 0, 0, 0]],
+    bless: [[0, -0.8, 0.2, -1.3, null, 0, 0, 0, 0], [0.12, -2.05, 0.35, -1.15, null, 0, 0, 0, 0], [0.32, -1.25, 0.3, -1.1, null, 0, 0, 0.08, 0.12], [0.42, -1.6, -0.12, -0.95, null, 0, 0, 0.05, 0.05], [0.57, -1.6, 0.62, -0.95, null, 0, 0, 0.05, 0.05], [0.7, -1.6, 0.12, -0.25, null, 0, 0, 0.1, 0], [1.02, -1.2, 0.3, -0.7, null, 0, 0, 0, 0]],
+    cheer: [[0, -0.8, 0, -1.6, null, 0, 0, 0.05, 0], [0.12, -2.85, -0.12, -0.35, null, 0, 0, -0.1, -0.15], [0.27, -2.55, -0.12, -0.75, null, 0, 0, -0.06, -0.12], [0.37, -2.9, -0.12, -0.25, null, 0, 0, -0.1, -0.16], [0.52, -2.88, -0.12, -0.28, null, 0, 0, -0.08, -0.12], [0.82, -1.2, 0.3, -0.7, null, 0, 0, 0, 0]],
+    ban: [[0, -0.7, 0, -1.4, null, 0, 0, 0, 0], [0.12, -1.62, 0.08, -0.05, null, 0, 0, 0.12, 0.05], [0.34, -1.6, 0.08, -0.06, null, 0, 0, 0.12, 0.05], [0.41, -1.45, 0.6, -0.7, null, 0, 0, 0.1, 0], [0.54, -1.35, -1.15, -0.1, null, 0, 0, 0.02, 0], [0.66, -0.9, -1.0, -0.2, null, 0, 0, 0, 0], [0.92, -1.2, 0.3, -0.7, null, 0, 0, 0, 0]],
+    miracle: [[0, -0.7, 0.1, -1.4, -0.7, 0.1, -1.4, 0.15, 0.2], [0.14, -1.1, 0.05, -1.2, -1.1, 0.05, -1.2, 0.12, 0.15], [MIR_T, -2.55, -0.5, -0.3, -2.55, -0.5, -0.3, -0.2, -0.45], [0.92, -2.65, -0.55, -0.25, -2.65, -0.55, -0.25, -0.22, -0.5], [1.3, -0.95, 0.5, -1.65, -0.95, 0.5, -1.65, 0.12, 0.4], [1.62, -0.95, 0.5, -1.68, -0.95, 0.5, -1.68, 0.14, 0.42], [2.0, -1.2, 0.2, -0.7, -1.2, 0.1, -0.7, 0, 0]],
+  };
+  PF.act = function (who, id) {
+    if (!who || !ACT[id]) return; const o = who._prA;
+    if (o && o.id === id && o.t < 0.6) return;   // (asked as the hand sets off and again as it lets go: once)
+    who._prA = { id, t: 0 };
+  };
+  PF.acting = (w) => !!(w && (w._prA || w.praying || w._prK > 0.02));
+  PF.kneeling = (w) => !!(w && !w.dead && (w.praying || w._prK > 0.3));
+  const rot = (o, x, y, z, k) => { o.rotation.x += (x - o.rotation.x) * k; o.rotation.y += (y - o.rotation.y) * k; o.rotation.z += (z - o.rotation.z) * k; };
+  // the beads in a figure's hands (made when he first kneels)
+  function beadsOn(J, on) {
+    if (!J._beads) { if (!on) return; const g = J._beads = string([V(-0.045, 0.02, 0), V(0, 0.045, -0.01), V(0.045, 0.02, 0), V(0.04, -0.06, 0.02), V(0.016, -0.15, 0.03), V(0, -0.18, 0.03), V(-0.016, -0.15, 0.03), V(-0.04, -0.06, 0.02)], 0.0085, 5); g.position.set(0, 0.24, 0.46); g.rotation.x = -0.35; J.chest.add(g); }
+    J._beads.visible = on;
+  }
+  // PF.pose: true while the whole body is the prayer's (the caller lays nothing else on it); the rites only lay their arms over what is there
+  PF.pose = function (J, w, dt) {
+    if (!w || !J || !J.chest) return false; const d = Math.max(0, dt), dead = !!w.dead, on = !!w.praying && !dead;
+    w._prK = dead ? 0 : c01((w._prK || 0) + (on ? d / 0.45 : -d / 0.25));
+    beadsOn(J, w._prK > 0.75 && on);
+    if (on) {
+      w._prA = null; kneel(J, d, /^(mage|priest)$/.test(w.cls || '')); return true;
+    }
+    const a = w._prA; if (!a || dead) { w._prA = null; return false; }
+    a.t += d; const K = ACT[a.id], end = K[K.length - 1][0]; if (a.t >= end) { w._prA = null; return false; }
+    let i = 0; while (i < K.length - 2 && a.t > K[i + 1][0]) i++;
+    const A = K[i], B = K[i + 1], u = sm(A[0], B[0], a.t), m = (j) => A[j] + (B[j] - A[j]) * u, k = Math.min(1, d * 30) * (1 - sm(end - 0.25, end, a.t)), L = J.arms[0], R = J.arms[1];
+    rot(L.sh, m(1), 0, m(2), k); rot(L.el, m(3), 0, 0, k);
+    if (A[4] !== null) { rot(R.sh, m(4), 0, -m(5), k); rot(R.el, m(6), 0, 0, k); }
+    rot(J.chest, m(7), 0, 0, k); rot(J.head, m(8), 0, 0, k);
+    return false;
+  };
+  // down on the right knee, the left foot set ahead, the back bent a little, the head bowed over the folded hands; breathing
+  const _sq = new THREE.Quaternion();
+  // (robe: its skirt hangs straight and hides the thigh, so the foot ahead is drawn in under its hem)
+  function kneel(J, dt, robe) {
+    const k = Math.min(1, dt * 9), t = performance.now() / 1000, br = Math.sin(t * 1.75), AV = G.avatar, lean = 0.12;
+    J.body.position.y += (0.55 + 0.006 * br - J.body.position.y) * k;
+    rot(J.body, lean, 0, 0, k); rot(J.chest, 0.24 + 0.012 * br, 0, 0, k); rot(J.head, 0.52 + 0.015 * br, 0, 0, k);
+    rot(J.legs[1].hip, -lean + 0.06, 0, 0.04, k); rot(J.legs[1].kn, 1.62, 0, 0, k);
+    rot(J.legs[0].hip, (robe ? -1.4 : -1.5) - lean, 0, -0.1, k); rot(J.legs[0].kn, robe ? 1.85 : 1.5, 0, 0, k);
+    const S = AV.skel(J); J.arms.forEach((a, i) => {
+      const s = i ? 1 : -1, q = AV.reach2(S.sh[i], [s * 0.03, 0.27 + 0.006 * br, 0.4], S.L1, S.L2, [s * 0.75, -1, -0.1], -1);
+      a.sh.quaternion.slerp(_sq.set(q.q[0], q.q[1], q.q[2], q.q[3]), k); rot(a.el, q.x, 0, 0, k);
+    });
+  }
+})();

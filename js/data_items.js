@@ -120,6 +120,7 @@
     ['spikes', '針の山', '⛰️', 'rare', 3200, 10, '前方一直線に石の棘を突き出して敵を打ち上げる。', { len: 18, dmg: 130 }],
     ['berserk', '狂戦士', '😡', 'epic', 4100, 30, '8秒間、与ダメージ+50%・連射速度+30%。', { dur: 8 }],
     ['barrier', '石壁', '🛡️', 'uncommon', 3000, 20, '照準地点に投射物を防ぐ石壁を10秒間立てる。', { dur: 10 }],
+    ['sk_sacrament', '神聖魔法', '📿', 'uncommon', 2600, 0, '信仰を使って治癒・祝福・激励・破門のどれかを行う。長押しで選ぶ。', { r: 15 }],
     ['decoy', 'デコイ', '🎭', 'uncommon', 2600, 20, '範囲内の敵を10秒間引きつける囮を生み出す。消滅時に爆発。', { dur: 10, dmg: 120, r: 15 }],
     ['sk_rapid', '連続射撃', '🎳', 'uncommon', 2600, 10, '6秒間、構えた銃から専用の弾を5発まで連射できる。残弾を使わず、腰だめでも拡散なし。ヘッドショットは2倍。', { dur: 6, dmg: 88.25, n: 5 }],
     ['cloak', '透明化', '👻', 'rare', 3400, 20, '6秒間透明になる。透明中の最初の一撃は必ず会心・会心ダメージ+50%。その一撃が当たると透明が解ける。', { dur: 6 }],
@@ -162,5 +163,7 @@
     ['sk_rail', '電磁砲', '🪡', 'legendary', 5100, 14, '射程80mの鉄弾を放ち、一直線の敵を全て貫く。', { dmg: 224 }],
   ];
   G.SKILLS = SK.map(([id, name, icon, rarity, price, cd, desc, p]) => ({ id, name, icon, rarity, price, cd, desc, p, kind: 'skill' }));
+  // (own: a class's alone - no stand, shop or stone has it)
+  G.SKILLS.find((s) => s.id === 'sk_sacrament').own = 'priest';
   G.SKILL_BY_ID = Object.fromEntries(G.SKILLS.map((s) => [s.id, s]));
 })();

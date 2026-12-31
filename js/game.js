@@ -2470,7 +2470,7 @@
       else if (k === 'relic') { const pool = G.BUFFS.filter((b) => b.cat === 'relic' && !P.has(b.id)); c = pool.length ? r.pick(pool) : null; }
       else if (k === 'forge') c = GM.SVC_FORGE;
       else if (k === 'tome') c = P.skills.some((s) => s && (s.lv || 0) < G.abilities.MAXLV) ? GM.SVC_TOME : null;
-      else if (k === 'skill') c = pickBy(r, G.SKILLS.filter((x) => !P.skills.some((s) => s && s.id === x.id)), luck);
+      else if (k === 'skill') c = pickBy(r, G.SKILLS.filter((x) => !x.own && !P.skills.some((s) => s && s.id === x.id)), luck);
       else if (k === 'attachment') { const comp = G.ATTACHMENTS.filter((a) => [...P.weapons, P.melee].some((pw) => G.attOk(a, pw))); c = pickBy(r, comp.length ? comp : G.ATTACHMENTS, luck); }
       else if (k === 'grenade') c = pickItem(r, G.ITEMS.filter((x) => x.cat === 'grenade'), luck);
       else if (k === 'armor') c = pickArmor(r, luck);

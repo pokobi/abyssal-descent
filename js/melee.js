@@ -51,6 +51,8 @@
   W.stopSwing = () => { if (ms.ph !== 'idle') { ms.ph = 'idle'; ms.t = 0; ms.lungeT = 0; ms.hitDone = true; } };
   W.endDraw = () => { ms.draw = null; };
   W.dropGuard = () => { if (gd.on) { gd.on = false; gd.lock = true; } };   // (up again once the key is let go and pressed again)
+  // a mace and its shield (mace.js): the guard stays up through its light swings, and can be raised in the middle of one
+  const isMace = (d) => !!d && d.mcat === 'mace';
   function guardTick(dt, blocked) {
     // in a duel (duel.js) the key only parries: no guard is raised, a press shows a quick parry stance
     if (G.Duel && G.Duel.mine()) {
@@ -68,7 +70,7 @@
     // (not while the guard is held up: it refills only once it is lowered)
     if (gd.rest > GUARD_REST && gd.g < 1 && !gd.on) gd.g = Math.min(1, gd.g + el * GUARD_REGEN);
     if (!I.down('reload')) gd.lock = false;
-    const held = !!g && I.down('reload') && !blocked && ms.ph === 'idle' && !P.dead;
+    const held = !!g && I.down('reload') && !blocked && (ms.ph === 'idle' || (ms.ph === 'light' && isMace(P.melee.def))) && !P.dead;
     if (held && !gd.on && !gd.lock && gd.g < GUARD_MIN) { gd.lock = true; gd.flash = 1; G.sfx.ui('deny'); }
     const want = held && !gd.lock;
     if (want && !gd.on) { G.sfx.mech('boltBack', 0, 0.5); P.beginHands('melee'); }
@@ -92,6 +94,7 @@
     if ((dx * f.x + dz * f.z) / (d * fl) < Math.cos(g[2] * Math.PI / 180)) return dmg;
     const pool = g[1] * (1 + (P.stats.guardHp || 0)), cut = Math.min(dmg * (G.Classes && G.Classes.guardFull() ? 1 : g[0]), gd.g * pool); // (剣士: +30% guard; 完全防御 of the 重装兵: all of it)
     gd.g = Math.max(0, gd.g - cut / pool); gd.rest = 0; gd.flash = 1; gd.kick = 1;
+    if (G.Mace) G.Mace.store(cut / pool); // (a mace: into its next heavy blow)
     if (G.Dur) G.Dur.guard(cut / pool); // (it wears by it)
     G.buffs.emit('onGuard', { cut, amount: dmg }); // (受け流し, 金剛)
     const fw = P.forward();
@@ -275,6 +278,8 @@
       }
       if (def.model === 'thunder') MMb.oldCopper = mk(Object.assign({ color: 0xffffff, metalness: 0.62, roughness: 0.68, vertexColors: true }, stl || {}));
     }
+    const maceM = isMace(def) && G.Mace ? G.Mace.mats(def, mk, sx, (c) => { const m = MMb.iron.clone(); m.color.set(c); m.envMapIntensity = 2.4; return m; }) : null;
+    if (maceM) { Object.assign(MMb, maceM); root.userData.charge = maceM.charge; }
     const has = (key) => !!(NP && NP(key));
     const put = (p, key, MM) => { const d = NP(key); for (const q of d.parts) { const o = new THREE.Mesh(q.g, MM[q.m] || dark); o.position.set(q.at[0], q.at[1], q.at[2]); if (q.glow) o.userData.glow = true; p.add(o); } return d.tipY; };
     const knife = (p, len, m) => {
@@ -430,6 +435,11 @@
         flatTip(wg, 0.007, 0.07, 0.044, 0, 0.475, 0, bladeM);
         tipY = 0.51; break;
       }
+      case 'mace': case 'flange': case 'mstar': case 'silvermace': case 'crozier': {
+        if (has(def.model)) { tipY = put(wg, def.model, MMb); break; }
+        cyl(wg, 0.016, 0.44, 0, 0.12, 0, mats.wood); box(wg, 0.09, 0.09, 0.09, 0, 0.4, 0, mats.steel);
+        tipY = 0.47; break;
+      }
       case 'tower': {
         // a short war hammer for the right hand
         if (has('tower')) { tipY = put(wg, 'tower', MMb); break; }
@@ -570,7 +580,7 @@
     } else fist(r, true);
     if (def.model === 'fists' || def.model === 'twin') { if (!IAH) fist(l, false); }
     else if (SHIELDS[def.model]) {
-      const sg = buildShield(l, def.model, mk, mats, PG, box, gold, dark, !!fp);
+      const sg = buildShield(l, def.model, mk, mats, PG, box, gold, dark, !!fp, maceM && maceM.S);
       // (the shield is held: a leather grip upright across the back of it, the left hand closed round it, the arm behind)
       if (IAH) {
         const hg = new THREE.Group(); hg.rotation.y = sg.rotation.y; hg.position.set(0, 0, 0.045); l.add(hg);
@@ -586,7 +596,8 @@
     return { group: root, r, l, wg, tipY, glow, def, hf, hl, rh, lh };
   }
   // the shield on the left arm (its face looks away from you, along -z)
-  const SHIELDS = { buckler: 1, tower: 1 };
+  const SHIELDS = { buckler: 1, tower: 1, mace: 1, flange: 1, mstar: 1, silvermace: 1, crozier: 1 };
+  W.isShield = (model) => !!SHIELDS[model];
   // a shield in the hand at its true size (x, y, z on gfx.js's shapes): the round one some 85 cm across, the tower 135 cm high and 67 cm
   // wide; its face and rim thickened less than they are widened. The models to show (shop, codex, racks) keep the small measure
   W.SHIELD_SIZE = { buckler: [2.04, 2.04, 1.25], tower: [1.8, 2.33, 1.3] };
@@ -600,12 +611,13 @@
     g.position.set(0, -0.05, 0.07); hand.add(g);
     return g;
   };
-  function buildShield(l, kind, mk, mats, PG, box, gold, dark, big) {
+  function buildShield(l, kind, mk, mats, PG, box, gold, dark, big, own) {
     const sg = new THREE.Group(); l.add(sg); l.userData.shield = sg;
-    if (big) W.shieldSize(kind, sg.scale); else sg.scale.setScalar(kind === 'buckler' ? 0.5 : 0.52);
+    if (big) W.shieldSize(kind, sg.scale); else sg.scale.setScalar(kind === 'tower' ? 0.52 : 0.5);
     sg.rotation.y = 0.35; // held a little turned, its face towards the middle of the view
     // (the shield shaped in gfx.js: a domed round one with rim, boss and studs; a tall plate bent round the arm)
     const SP = G.GFX && G.GFX.shieldParts ? G.GFX.shieldParts(kind) : null;
+    if (SP && own) { for (const q of SP.parts) { const o = new THREE.Mesh(q.g, own[q.m] || dark); o.position.set(q.at[0], q.at[1], q.at[2]); sg.add(o); } return sg; }   // (a mace's shield: its surfaces are its own, mace.js)
     if (SP) {
       // (its cloth at the weave's own size on the large one: the texture laid over it three times)
       let cm = G.Tex.tex.cloth.map;
@@ -614,7 +626,7 @@
       for (const q of SP.parts) { const o = new THREE.Mesh(q.g, MM[q.m] || dark); o.position.set(q.at[0], q.at[1], q.at[2]); sg.add(o); }
       return sg;
     }
-    if (kind === 'buckler') {
+    if (kind !== 'tower') {
       const face = mk({ color: 0x6a2a20, metalness: 0.25, roughness: 0.55, map: G.Tex.tex.cloth.map });
       const disk = new THREE.Mesh(PG.cyl, face); disk.scale.set(0.2, 0.03, 0.2); disk.rotation.x = Math.PI / 2; sg.add(disk);
       const rim = new THREE.Mesh(PG.torus, mats.steel); rim.scale.set(0.2, 0.2, 0.25); sg.add(rim);
@@ -636,6 +648,7 @@
   // far out that face is, its size]
   const CORE_AT = {
     sknife: [0.0895, 0, 0.003, 0.56], knife: [0.0885, 0.002, 0.0025, 0.56], kukri: [0.1, 0.004, 0.0025, 0.56], machete: [0.0965, 0, 0.0012, 0.6], katana: [0.147, 0, 0.0022, 0.56], rapier: [0.142, 0, 0.0028, 0.44], twin: [0.108, 0.002, 0.0025, 0.52],
+    mace: [0.29, 0, 0.0145, 0.75], flange: [0.27, 0, 0.0118, 0.7], mstar: [0.225, 0, 0.0145, 0.75], silvermace: [0.26, 0, 0.0128, 0.7], crozier: [0.264, 0, 0.0138, 0.7],
     buckler: [0.1, 0, 0.0028, 0.6], holy: [0.14, 0, 0.003, 0.62], tower: [0.152, 0, 0.0212, 0.7], axe: [0.3, 0, 0.0135, 0.8], hammer: [0.29, 0, 0.0145, 0.85], spear: [0.72, 0, 0.0145, 0.8], scythe: [0.77, 0, 0.0155, 0.85],
   };
   function coreOn(m, def, id) {
@@ -707,7 +720,7 @@
   // green for venom, old gold for the holy blade); its width and its life go by the weapon's weight: the heavy ones (axe, hammers,
   // scythes) broad and short, the light ones (knives, the rapier, the twin fangs) thin and quick. [width at the point (m), life (s), opacity]
   const TRAIL_W = { light: [0.018, 0.065, 0.5], mid: [0.03, 0.09, 0.52], heavy: [0.06, 0.085, 0.55] };
-  const TRAIL_K = { knife: 'light', sknife: 'light', frostknife: 'light', twin: 'light', rapier: 'light', kukri: 'light', axe: 'heavy', hammer: 'heavy', thunder: 'heavy', scythe: 'heavy', tower: 'heavy' };
+  const TRAIL_K = { knife: 'light', sknife: 'light', frostknife: 'light', twin: 'light', rapier: 'light', kukri: 'light', axe: 'heavy', hammer: 'heavy', thunder: 'heavy', scythe: 'heavy', tower: 'heavy', mace: 'heavy', flange: 'heavy', mstar: 'heavy', silvermace: 'heavy', crozier: 'heavy' };
   const TRAIL_C = { hammer: 0x6a6c6a, thunder: 0x6a6c6a, tower: 0x6a6c6a, axe: 0x72757a };
   const TRAIL_T = { fire: 0x7a3a22, ice: 0xb8c0c4, volt: 0x8e9aac, water: 0x52687a, wind: 0x7c867a, earth: 0x7c6a46, poison: 0x58644a, holy: 0x8c7646 };
   W.trailStyle = function (def, el) {
@@ -813,10 +826,10 @@
     if (ms.draw && ms.draw.t > ms.draw.dur * 0.5 && (I.mpressed[0] || I.mpressed[2])) ms.draw = null;
     const blocked = !!ms.draw || W.switchT > 0 || P.mantle || P.pileState || W.anim.throwT > 0 || G.ItemAnim.busy() || G.GrenHold.active() || G.abilities.wheelOpen();
     guardTick(dt, blocked);
-    if (P.duelLock) { /* no attacks in a duel (duel.js) */ } else if (ms.ph === 'idle' && !blocked && !gd.on) {
+    if (P.duelLock) { /* no attacks in a duel (duel.js) */ } else if (ms.ph === 'idle' && !blocked && (!gd.on || isMace(P.melee.def))) {
       if (I.mpressed[2] || (W.heldHeavy && I.mouse[2])) { W.heldHeavy = false; startHeavy(s); }   // (heldHeavy: an item put down by this button, abilities.js tickUseCut)
       else if (I.mouse[0]) startLight(s);
-    } else if (ms.ph === 'light' && !blocked && !gd.on && ms.t >= ms.dur * 0.8 && (I.mouse[0] || I.mpressed[0])) {
+    } else if (ms.ph === 'light' && !blocked && (!gd.on || isMace(P.melee.def)) && ms.t >= ms.dur * 0.8 && (I.mouse[0] || I.mpressed[0])) {
       if (I.mpressed[2]) startHeavy(s); else startLight(s);
     }
     if ((I.mouse[0] || I.mouse[2]) && P.sprinting) { P.sprinting = false; P.lastShotT = G.game.time - 0.1; }
@@ -825,7 +838,7 @@
       ms.t += dt;
       if (ms.ph === 'light') {
         if (!ms.hitDone && ms.t >= ms.hitAt) { ms.hitDone = true; doHit(s, false); }
-        if (ms.t >= ms.dur) ms.ph = 'idle';
+        if (ms.t >= ms.dur) { ms.ph = 'idle'; ms.endT = G.game.time; }
       } else if (ms.ph === 'hwind') {
         if (Math.random() < dt * 30 && mm.glow) spawnGlow(mm.glow, 0.5);
         if (ms.t >= ms.dur) {
@@ -851,6 +864,8 @@
     ms.ph = 'light'; ms.t = 0; ms.dur = s.swing; ms.hitDone = false; ms.combo++;
     const tok = ms.tok = {}; // (this swing's mark, info.tok: every blow that comes of it carries it - doHit, the dagger, the crescent of 飛燕 - for the boons that count a swing once)
     ms.side = ms.combo % 2 ? 1 : -1;
+    // (a mace: from the right, from the left, then brought down - begun again once it has rested a moment)
+    if (isMace(P.melee.def)) { ms.step = ms.step > 0 && ms.step < 3 && G.game.time - (ms.stepT || 0) < s.swing + 0.7 ? ms.step + 1 : 1; ms.stepT = G.game.time; ms.side = ms.step === 2 ? -1 : 1; } else ms.step = 0;
     if (P.has('k_throw') && ms.combo % 3 === 0) setTimeout(() => W.throwDagger(s, tok), 60);
     ms.hitAt = s.swing * (kind === 'jab' ? 0.3 : kind === 'thrust' ? 0.34 : 0.36);
     G.sfx.swing(false, P.melee.def.mcat);
@@ -859,7 +874,7 @@
   function startHeavy(s) {
     P.beginHands('melee');
     ms.fromR = lastR; ms.fromL = lastL;
-    ms.ph = 'hwind'; ms.t = 0; ms.dur = s.heavy[1]; ms.hitDone = false; ms.parried = false; ms.tok = {}; ms.quick = false;
+    ms.ph = 'hwind'; ms.t = 0; ms.dur = s.heavy[1]; ms.hitDone = false; ms.step = 0; ms.parried = false; ms.tok = {}; ms.quick = false;
     if (G.game.time < (W.fastHeavyUntil || 0)) { ms.dur *= 0.5; ms.quick = P.has('k_chainheavy'); W.fastHeavyUntil = 0; } // (溜め返し)
     G.sfx.mech('boltBack', 0, 0.35);
   }
@@ -928,6 +943,7 @@
     G.sfx.magic(pos, 'dark'); G.fx.ring(ground.clone().add(V(0, 0.1, 0)), 4.5, 0x9a6aff, 0.5);
   };
   W.spearTick = function (dt) { if (!W.spear) return; if (W.spear.area !== G.game.area) return W.spearClear(); W.spear.t -= dt; if (W.spear.t <= 0) { G.fx.sparks(W.spear.pos, null, 10, 0x9a6aff, 4); W.spearClear(); } };
+  const MACE_GUARD = 0.6;   // (a mace's light blow with the guard up)
   function doHit(s, heavy) {
     const C = G.combat;
     const o = P.eyePos(), f = P.forward();
@@ -938,6 +954,8 @@
     if (W.meleeReach) range = W.meleeReach(range, heavy, o, f, s.arc); // (a skill's longer reach, shown as it swings: 巨人化's 巨人の腕, ultimates.js)
     const arc = cleave ? -1.1 : heavy ? s.arc - 0.12 : s.arc;
     let dmg = s.dmg * (heavy ? s.heavy[0] : 1) * (def.trait === 'devour' ? 1 + 0.08 * (W.devour || 0) : 1); // (喰魂の大鎌: its own layers, in its own blows)
+    const mace = isMace(def) && !!G.Mace, slam = mace && !heavy && ms.step === 3;
+    if (mace) dmg *= heavy ? G.Mace.take() : W.guarding() ? MACE_GUARD : 1; // (盾＆メイス: what the shield stopped goes into the heavy blow; from behind the raised shield a light one is weaker)
     const maxT = s.trait === 'pierceLine' || cleave ? 99 : s.trait === 'sweep' || s.trait === 'reap' ? 8 : heavy ? 5 : 3;
     const targets = new Map();
     const ray = G.enemies.raycastAll(o, f, range, null, 0.45);
@@ -955,6 +973,7 @@
       if (!G.world.los(o, c)) continue;
       targets.set(e, false);
     }
+    if (slam) G.Mace.slam(o, f, targets);
     let hit = false;
     const ck = W.cloakMark(), tok = ms.tok; // (透明化: the whole of this swing)
     if (targets.size && G.Classes) G.Classes.onMeleeHit(); // 連斬 (剣士): a swing that lands
@@ -965,6 +984,7 @@
       const backstab = !e.boss && ef.dot(toMe) < -0.3;
       const info = { src: 'melee', heavy, backstab, head, headMul: s.headMul, part: head ? 'head' : 'body', dir: f.clone(), knock: s.knock * (heavy ? 1.8 : 1), pos: e.centerPos(), elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(P.melee), elBonus: G.Elem.coreDmg(P.melee), burn: !!s.burn, iceSlow: s.iceSlow || 0, critSlash: s.critSlash || 0, shieldMul: s.shieldMul, critBonus: s.critChance, lifesteal: s.lifesteal, ck, tok };
       let d = dmg;
+      if (s.trait === 'silver' && e.def && e.def.undead) { d *= 1.5; if (!e.boss) G.fx.sparks(info.pos, null, 7, 0xf4f6ff, 4); } // (銀のメイス: silver burns the undead)
       if (heavy && s.trait === 'reap' && !e.boss && e.hp < e.maxHp * 0.25) { d = e.hp + e.shield + 1; info.forceCrit = info.forceExecute = true; }
       C.damageEnemy(e, d, info);
       if (heavy) C.stun(e, s.trait === 'quake' ? 1.2 : s.trait === 'bash' ? 1.4 : 0.5);
@@ -995,6 +1015,8 @@
         C.explode(pos, 4.8, dmg * 0.55, Object.assign({ src: 'melee', noFx: true, knock: 10, proc: true }, own));
         for (const e of G.enemies.inRadius(pos, 5.3)) C.stun(e, 1.2);
         G.fx.ring(pos.clone().setY(pos.y + 0.1), 5, 0xd0b080, 0.5); G.fx.dust(pos, V(0, 1, 0), 0x8a7a60, 16); G.sfx.explosion(pos, 0.5); P.addShake(0.6);
+      } else if (tr === 'toll' && mace) {
+        G.Mace.toll(dmg, own);
       } else if (tr === 'flameWave' || tr === 'beam') {
         const bm = tr === 'beam', len = bm ? 28 : 16, wid = bm ? 2 : 1.4, from = o.clone().addScaledVector(f, 0.8); // (光刃 (the legendary 聖剣) reaches further, wider and harder than 炎波)
         const to = o.clone().addScaledVector(f, len);
@@ -1165,6 +1187,12 @@
       tilt: THRUST_TILT,
     },
   };
+  // (a mace: chopped as an axe is, from the right and from the left; the third blow raised over the head and brought down before you; held
+  // up and ready beside the raised shield)
+  MK.mace = Object.assign({}, MK.chop, {
+    guard: key([0.27, -0.13, -0.42, 0.3, 0.9, 0.12, -0.6, 0.2, -0.75]),
+    light: MK.chop.light.concat([[key([0.2, 0.08, -0.4, 0.05, 0.9, 0.42, 0, 0.42, -0.9]), key([0.12, -0.06, -0.48, -0.1, 0.72, -0.68, -0.1, -0.68, -0.7]), key([0.09, -0.21, -0.46, -0.08, -0.05, -1, 0, -1, 0.1])]]),
+  });
   // (a knife: cut as a blade is; its heavy blow a short chop - raised by the right ear, the blade brought down across the middle of the
   // view point first, its edge into the mark, and on to low on the left. A stab with the blade upright, as it was, put the fist into
   // the mark and the point over it: the blow looked to be struck with the hilt)
@@ -1183,7 +1211,7 @@
   W.meleeKeys = MK;   // (for the tools that look at the motions: docs/tools)
   W.meleeVM = () => mm;
   // which motions a weapon is swung with (the scythe's own, an axe's or a hammer's; otherwise by its kind of blow)
-  W.meleeMotion = (def) => (def.model === 'twin' ? MK.twin : def.model === 'scythe' ? MK.reap : def.mcat === 'axe' || def.mcat === 'blunt' ? MK.chop : W.meleeKind(def) === 'thrust' ? MK.thrust : def.mcat === 'knife' ? MK.knife : MK.slash);
+  W.meleeMotion = (def) => (def.model === 'twin' ? MK.twin : def.model === 'scythe' ? MK.reap : isMace(def) ? MK.mace : def.mcat === 'axe' || def.mcat === 'blunt' ? MK.chop : W.meleeKind(def) === 'thrust' ? MK.thrust : def.mcat === 'knife' ? MK.knife : MK.slash);
   W.meleeTilt = (def) => W.meleeMotion(def).tilt || 0;
   let wasStriking = false, lastR = null, lastL = null;
   // where the shield hand is (the shield's middle: [x, y, z, -, turn about y, -]): carried low at the left, an edge of it in the view;
@@ -1193,6 +1221,7 @@
     buckler: { rest: [-0.5, -0.5, -0.4, 0, 0.45, 0], guard: [-0.08, -0.52, -0.46, 0, 0.05, 0], wind: [-0.36, -0.54, -0.3, 0, 0.5, 0], bash: [-0.05, -0.5, -0.6, 0, -0.1, 0] },
     tower: { rest: [-0.56, -0.8, -0.4, 0, 0.5, 0], guard: [-0.08, -0.78, -0.48, 0, 0.05, 0], wind: [-0.4, -0.82, -0.32, 0, 0.5, 0], bash: [-0.05, -0.77, -0.6, 0, -0.1, 0] },
   };
+  for (const k of ['mace', 'flange', 'mstar', 'silvermace', 'crozier']) SHIELD_POSE[k] = SHIELD_POSE.buckler;
   W.SHIELD_POSE = SHIELD_POSE;
   function animateMelee(dt, s) {
     if (!mm) return;
@@ -1222,12 +1251,12 @@
         if (right) R = P6; else Lp = P6;
       } else {
         // a cut or a thrust (the twin fangs: the right hand and the left in turn, the left's the right's in a mirror)
-        const left = twin && sd < 0, Ks = MV.light[sd > 0 || twin ? 0 : 1], from = left ? mirror(fromL) : fromR;
+        const left = twin && sd < 0, Ks = MV.light[ms.step ? ms.step - 1 : sd > 0 || twin ? 0 : 1], from = left ? mirror(fromL) : fromR;
         const a = kind === 'thrust' ? 0.24 : 0.26, b = kind === 'thrust' ? 0.42 : 0.46;
         let P6;
         if (k < a) P6 = blend6(from, Ks[0], ease(k / a));
         else if (k < b) { P6 = path(Ks, ease((k - a) / (b - a))); striking = true; }
-        else P6 = blend6(Ks[Ks.length - 1], REST, ease((k - b) / (1 - b)));
+        else P6 = blend6(Ks[Ks.length - 1], ms.step && gd.k > 0.001 ? blend6(REST, MV.guard, ease(Math.min(1, gd.k))) : REST, ease((k - b) / (1 - b)));   // (a mace swung with the guard up goes back to the guard)
         if (left) { Lp = mirror(P6); R = blend6(fromR, REST, ease(Math.min(1, k / 0.3))); } else { R = P6; if (twin) Lp = blend6(fromL, LREST, ease(Math.min(1, k / 0.3))); }
       }
     } else if (ms.ph === 'hwind') {
@@ -1253,7 +1282,11 @@
     const shield = !!SHIELDS[def.model], SHP = shield ? SHIELD_POSE[def.model] : null;
     if (shield) {
       Lp = SHP.rest.slice();
-      if (ms.ph === 'hwind' || ms.ph === 'hrec') {
+      if (ms.step || (isMace(def) && ms.ph !== 'idle')) {
+        // (a mace: the shield arm drawn in and up as the mace goes back, let out to the left as it comes down)
+        const w = ms.ph === 'hwind' ? ease(Math.min(1, t / ms.dur)) : ms.ph === 'hrec' ? 1 - ease(Math.min(1, t / Math.max(0.1, ms.dur * 0.7))) : ms.ph === 'light' ? Math.sin(Math.min(1, t / ms.dur) * Math.PI) * (ms.step === 3 ? 0.8 : 0.4) : 0;
+        Lp[0] += 0.07 * w; Lp[1] += 0.07 * w; Lp[4] += 0.12 * w; Lp[5] -= 0.06 * w;
+      } else if (ms.ph === 'hwind' || ms.ph === 'hrec') {
         R = ms.ph === 'hwind' ? blend6(fromR, REST, ease(Math.min(1, t / 0.15))) : REST.slice();
         const H = SHP.wind, E = SHP.bash;   // (E: as far as the arm reaches)
         if (ms.ph === 'hwind') { Lp = lerp6(Lp, H, ease(Math.min(1, t / ms.dur))); R[2] += 0.06 * ease(Math.min(1, t / ms.dur)); }
@@ -1264,9 +1297,9 @@
     // ---- guard: the weapon comes across in front (a shield is lifted to the middle) and is knocked back a little by each blocked hit ----
     if (gd.k > 0.001) {
       const k = ease(Math.min(1, gd.k)), kb = gd.kick * 0.05;
-      const GR = shield ? [0.28, -0.32, -0.34, -1.05, 0.6, 0.35] : fist ? [0.1, -0.06, -0.3, 1.15, 0.25, 0.1] : MV.guard;
+      const GR = isMace(def) ? MV.guard : shield ? [0.28, -0.32, -0.34, -1.05, 0.6, 0.35] : fist ? [0.1, -0.06, -0.3, 1.15, 0.25, 0.1] : MV.guard;
       const GL = shield ? SHP.guard : fist ? [-0.1, -0.06, -0.3, 1.15, -0.25, -0.1] : Lp;
-      R = fist ? lerp6(R, GR, k) : blend6(R, GR, k); Lp = lerp6(Lp, GL, k);
+      if (!(ms.step && ms.ph === 'light')) R = fist ? lerp6(R, GR, k) : blend6(R, GR, k); Lp = lerp6(Lp, GL, k);
       R[2] += kb; Lp[2] += kb; R[1] += kb * 0.4; Lp[1] += kb * 0.4;
     }
     // ---- draw flourish ----
@@ -1384,6 +1417,7 @@
     }
     wasStriking = (striking || turned) && !fist;
     if (mm.glow && Math.random() < dt * (mm.el ? 14 : 6)) spawnGlow(mm.glow, mm.el ? 0.55 : 0.4);
+    if (G.Mace && isMace(def)) G.Mace.tick(dt, mm, tipWorld);   // (what the shield has stopped, seen on the metal: mace.js)
     if (mm.film) mm.film.opacity = 0.12 + Math.sin(G.game.time * 5) * 0.05 + (striking ? 0.12 : 0);
     W.isScoped = false;
     W.vmRoot.visible = G.game.state !== 'dead' && !G.player.dead && G.avatar.tpK < (G.avatar.returning ? 0.55 : 0.3);

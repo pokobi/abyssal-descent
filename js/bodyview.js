@@ -34,7 +34,7 @@
   const clean = (a) => { const o = {}; for (const k of Object.keys(a || {}).sort()) if (a[k]) o[k] = String(a[k]).replace(/~k$/, ''); return o; };
   const tag = (a) => { let s = ''; for (const k in a) s += (s ? ',' : '') + k + ':' + a[k]; return s; };
   const wearOf = (w) => { if (!w || typeof BV.wear !== 'function') return 0; let v = null; try { v = BV.wear(w); } catch (e) { v = null; } return typeof v === 'number' && v > 0 ? Math.round(Math.min(1, v) * 8) : 0; };
-  const SHIELD = { buckler: 1, tower: 1 };
+  const SHIELD = { buckler: 1, tower: 1, mace: 1, flange: 1, mstar: 1, silvermace: 1, crozier: 1 };
   BV.kitOf = (P) => {
     const one = (w) => (w && w.def ? { id: w.def.id, atts: clean(w.atts), wear: wearOf(w) } : null);
     const L = (P && P.weapons) || [], h = (P && P.weapon) || L.find(Boolean) || null, b = L.find((w) => w && w !== h) || null, m = P && P.melee && P.melee.def, s = !!(m && SHIELD[m.model]);

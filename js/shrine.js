@@ -277,7 +277,7 @@
   function rollOffers(n, count) {
     const GM = G.game, P = G.player, r = new G.RNG((GM.seed ^ U.hashStr('ordealoffer' + n)) >>> 0);
     const owned = new Set((P.skills || []).filter(Boolean).map((s) => s.id));
-    const pool = G.SKILLS.filter((s) => s.rarity !== 'mythic' && !s.ult && !owned.has(s.id));
+    const pool = G.SKILLS.filter((s) => s.rarity !== 'mythic' && !s.own && !s.ult && !owned.has(s.id));
     const d = G.Run.depthArea(n) + (G.Run.shopRarityBonus ? G.Run.shopRarityBonus(n) : 0), luck = (P.stats && P.stats.luck) || 0;
     const R = G.RARITY_ORDER.filter((k) => k !== 'mythic');
     const out = [];

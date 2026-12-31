@@ -576,3 +576,20 @@ html.nh #hud #boon-aside > kbd { display: grid; place-items: center; min-width: 
 html.nh body.boss-on #hud > #boon-aside.on { top: calc(214*var(--u)); }
 @keyframes baGlow { from { background: #D9A24A; box-shadow: 0 0 calc(10*var(--u)) rgba(255,196,96,.35); } to { background: #FFD27E; box-shadow: 0 0 calc(38*var(--u)) calc(5*var(--u)) rgba(255,196,96,.8); } }
 html #hud #ammo.own #ammo-mag { color: #9cc8f0; }
+/* 神官: 信仰 under the health, the end the chosen rite would take a shade darker; the word on how to pray in the middle, low (js/priest.js) */
+#faith, #faith-note { display: none; }
+html.nh #hud #faith.on { display: block; order: 5; position: relative; flex: none; width: calc(372*var(--u)); margin-top: calc(9*var(--u)); color: var(--bone); text-shadow: var(--ts, 0 1px 2px #000); pointer-events: none;
+  .fa-top { display: flex; align-items: baseline; gap: calc(7*var(--u)); height: calc(26*var(--u)); white-space: nowrap; font: 600 calc(18*var(--u))/calc(26*var(--u)) 'Zen Kaku Gothic New', 'Noto Sans JP', sans-serif; }
+  .fa-name { color: #F0DC9A; } .fa-n { font: 700 calc(26*var(--u))/calc(26*var(--u)) var(--nu); color: #FFF0C4; } .fa-mx { font: 600 calc(17*var(--u))/1 var(--nu); color: var(--ash); margin-left: calc(-4*var(--u)); }
+  .fa-how { margin-left: auto; font-size: calc(17*var(--u)); color: rgba(244,239,228,.82); }
+  .fa-bar { position: relative; height: calc(8*var(--u)); background: rgba(12,11,10,.62); box-shadow: 0 0 0 1px rgba(244,239,228,.3), 0 0 0 2px rgba(0,0,0,.35); }
+  .fa-fill { position: absolute; left: 0; top: 0; bottom: 0; background: #F0DC9A; transition: width .18s ease-out; } .fa-cost { position: absolute; top: 0; bottom: 0; display: none; background: rgba(96,70,20,.55); transition: left .18s ease-out; }
+  &.can .fa-cost { display: block; } &.low .fa-fill { background: #C98F5A; } &.low .fa-n { color: #FFB98A; } &.low .fa-how { color: #FFE3B0; font-weight: 700; }
+  &.pray .fa-fill { box-shadow: 0 0 calc(12*var(--u)) rgba(255,232,170,.8); } &.pray .fa-how { color: #FFF0C4; } }
+html.nh #hud #faith .fk, #faith-note .fk { display: inline-block; min-width: 1.5em; margin-right: .45em; padding: .08em .4em; border-radius: 3px; background: var(--bone, #f4efe4); color: #16130f; font: 700 .86em/1.35 var(--nu, inherit); text-align: center; text-shadow: none; }
+html.nh #hud #faith-note.on { display: block; position: absolute; left: 50%; top: 66%; transform: translateX(-50%); min-width: calc(340*var(--u)); padding: calc(12*var(--u)) calc(26*var(--u)) calc(14*var(--u)); text-align: center; color: var(--bone); background: linear-gradient(90deg, transparent, rgba(12,10,7,.72) 18% 82%, transparent); text-shadow: 0 1px 2px #000; pointer-events: none; animation: fnIn .22s ease-out;
+  .fn-t { font: 700 calc(26*var(--u))/1.3 'Zen Kaku Gothic New', 'Noto Sans JP', sans-serif; color: #FFF0C4; } .fn-s { margin-top: calc(3*var(--u)); font: 600 calc(20*var(--u))/1.4 'Zen Kaku Gothic New', 'Noto Sans JP', sans-serif; }
+  .fn-bar { display: none; position: relative; width: calc(240*var(--u)); height: calc(5*var(--u)); margin: calc(9*var(--u)) auto 0; background: rgba(244,239,228,.22); > .fn-k { position: absolute; left: 0; top: 0; bottom: 0; background: #F0DC9A; } }
+  &:is(.wait, .pray) .fn-bar { display: block; } &.warn .fn-t { color: #FFB98A; } }
+html.nh #hud #ability-row .ab .pr-cost { position: absolute; left: auto; right: calc(-4*var(--u)); top: auto; bottom: calc(2*var(--u)); width: auto; height: auto; opacity: 1; text-shadow: none; min-width: calc(24*var(--u)); padding: 0 calc(3*var(--u)); font: 700 calc(19*var(--u))/calc(22*var(--u)) var(--nu); text-align: center; color: #2A2010; background: #F0DC9A; z-index: 3; pointer-events: none; } html.nh #hud #ability-row .ab .pr-cost.no { color: #FFE0C8; background: #7A4630; }
+@keyframes fnIn { from { opacity: 0; } }

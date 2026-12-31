@@ -1354,7 +1354,7 @@
   // helm, a shield, a blade or a staff), the class's own gun stood beside it, the class's banner over it on the wall, its name painted
   // on the cloth. The class worn is marked: its banner lit and a glow on the dais at its foot (userData.setCur(id)). Its back to the wall
   // at z = +1.5
-  const ARM = { zb: 1.5, n: 7, dx: 1.0, z: 0.78, yk: 1.4, pier: 3.75, lint: 4.3, dais: 0.16 };
+  const ARM = { zb: 1.5, n: 8, dx: 0.87, z: 0.78, yk: 1.4, pier: 3.75, lint: 4.3, dais: 0.16 };
   const CLASS_GEAR = {
     soldier: { cuirass: [0.74, 0.72, 0.7], helm: 1 },
     assault: { cuirass: [0.6, 0.52, 0.46] },
@@ -1363,6 +1363,7 @@
     heavy: { cuirass: [0.56, 0.55, 0.54], helm: 1, shield: 1 },
     mage: { cape: [0.3, 0.22, 0.4], staff: 1 },
     grenadier: { cuirass: [0.62, 0.6, 0.5], pouch: 1 },
+    priest: { cape: [0.7, 0.63, 0.48], shield: 1 },
   };
   // a class's banner: the cloth in the class's colour, darkened and worn, its name across it, a band of old gold at the head and the hem
   const classBannerTex = (c) => canvasTex('lobby_clsban_' + c.id, 192, 384, (g, w, h) => {
@@ -1420,8 +1421,8 @@
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) wd.push(cb(0.08, 0.05, 0.08, 0.01, ax + sx * 0.21, y0 + 0.025, az + sz * 0.21));
       wd.push(cb(0.52, 0.05, 0.52, 0.012, ax, y0 + 0.075, az));
       wd.push(cb(0.07, 1.5 - 0.1, 0.07, 0.012, ax, y0 + 0.1 + (1.4) / 2, az));
-      wd.push(cb(0.8, 0.065, 0.06, 0.012, ax, y0 + yk, az), cb(0.4, 0.05, 0.05, 0.01, ax, y0 + 0.74, az));
-      for (const sx of [-1, 1]) wd.push(ball(0.036, [ax + sx * 0.42, y0 + yk, az], [1, 1, 1], 10, 7));
+      wd.push(cb(0.74, 0.065, 0.06, 0.012, ax, y0 + yk, az), cb(0.4, 0.05, 0.05, 0.01, ax, y0 + 0.74, az));
+      for (const sx of [-1, 1]) wd.push(ball(0.036, [ax + sx * 0.385, y0 + yk, az], [1, 1, 1], 10, 7));
       if (G0.cuirass) B.geo('iron', cuirassGeo(), M4(ax, y0 + yk - 1.48, az, 0.94, 0, 0, 0), { tint: G0.cuirass });
       if (G0.cape) {
         // (a cloak hung from the yoke: a hood thrown back, its folds falling to the shins)
@@ -1464,7 +1465,7 @@
     // the worn class's candle: a pricket stand of black iron on the dais at its stand's side, a thick candle burning on it - the one flame
     // among the stands, its light on that class's gear and banner, seen across the hall. Moved to the stand of the class worn (setCur);
     // its light is the second of the station's (moved with it)
-    const CAN = { dx: 0.4, z: 0.24, h: 1.12 };
+    const CAN = { dx: 0.32, z: 0.24, h: 1.12 };
     const cand = new THREE.Group(); cand.position.set(xOf(0), A.dais, 0); root.add(cand);
     {
       const C = new G.Batch(), cs = [], x = CAN.dx, z = CAN.z, h = CAN.h;

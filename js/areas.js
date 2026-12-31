@@ -650,7 +650,7 @@
           return { got: wd };
         } else if (r < 0.70) {
           // a skill you don't have yet (an item once you have them all)
-          const sk = kept || r < 0.40 && pick(G.SKILLS.filter((x) => !x.ult && !P.skills.some((s) => s && s.id === x.id)));
+          const sk = kept || r < 0.40 && pick(G.SKILLS.filter((x) => !x.ult && !x.own && !P.skills.some((s) => s && s.id === x.id)));
           // (every slot full: which to give up is asked, the box written down as paid for and saved so at once)
           if (sk && !P.freeSkill()) { const q = run.bx = { n: GM.area, id: sk.id, c }; if (G.MidSave) G.MidSave.tick(); return { sub: () => boxShow(q) }; }
           if (sk) { GM.giveSkill(sk.id); return { got: sk }; }

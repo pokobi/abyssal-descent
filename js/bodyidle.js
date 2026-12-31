@@ -22,6 +22,7 @@
     heavy: { br: [1.7, 1.3], sw: 0.04, st: [6, 10], ft: [[-0.19, 0.04, -0.28], [0.19, -0.04, 0.28]], lk: 0.4, lt: [3, 6], ls: 2.4, ln: 0.04, tn: 0.04, g: ['shrug', 'neck', 'heft'], gt: [6, 11] },
     mage: { br: [0.9, 1.4], sw: 0.016, st: [7, 12], ft: [[-0.1, 0.06, -0.1], [0.1, -0.04, 0.2]], lk: 0.45, lt: [3, 6], ls: 2.2, ln: 0, tn: 0.1, wv: 0.022, g: ['palm', 'tilt', 'scan'], gt: [7, 12] },
     grenadier: { br: [1.2, 1.8], sw: 0.034, st: [3.5, 7], ft: [[-0.16, 0.07, -0.18], [0.16, -0.05, 0.32]], lk: 0.65, lt: [1.8, 4], ls: 6, ln: 0.05, tn: 0.1, g: ['pat', 'roll', 'neck', 'check'], gt: [5, 9] },
+    priest: { br: [0.85, 1.25], sw: 0.014, st: [9, 15], ft: [[-0.11, 0.06, -0.1], [0.11, -0.04, 0.22]], lk: 0.35, lt: [4, 8], ls: 1.9, ln: 0, tn: 0.06, wv: 0.01, g: ['bow', 'palm', 'scan'], gt: [8, 13] },
   };
   BI.CL = CL;
   // How long each small thing lasts and what it does at u (0..1), written into o: the head's and the chest's turns (hx hy hz, cx cy cz),

@@ -157,23 +157,35 @@
   }, { passive: false, capture: true });
   // (the browser's own menu: on no screen of the game's. Only a field to type in keeps it, to paste, and what went wrong, to copy)
   window.addEventListener('contextmenu', (e) => { const t = e.target; if (I.locked || (G.game && G.game.state === 'playing') || !(t && t.closest && t.closest('input, textarea, #fatal'))) e.preventDefault(); });
+  // (a frame's move is many of the mouse's own reports put together: kept for a big one, to be looked at one by one. It comes just before
+  // the mousemove of the same move)
+  let parts = null;
+  window.addEventListener('pointermove', (e) => {
+    parts = null; if (!I.locked || !I.bigMove(e.movementX || 0, e.movementY || 0) || !e.getCoalescedEvents) return;
+    parts = e.getCoalescedEvents().map((q) => ({ x: q.movementX || 0, y: q.movementY || 0, t: q.timeStamp }));
+  }, true);
   window.addEventListener('mousemove', (e) => {
     if (!I.locked) return;
-    const dx = e.movementX || 0, dy = e.movementY || 0;
-    I.takeMove(dx, dy, performance.now());
+    const q = parts; parts = null; I.takeMove(e.movementX || 0, e.movementY || 0, performance.now(), q);
   });
-  // Chromium now and then emits a single huge spike, at the lock or when crossing monitors. A hand's fast swing is as big, but it goes on: a
-  // big move counts when the one before it or after it goes its way at a like size (held back until that one comes); alone, it is dropped
-  const BIG = 350, NEAR = 120, SETTLE = 200;
-  let lastMv = null, heldMv = null, lockedAt = -1e9;
-  const goesOn = (a, b) => { if (!a || b.t - a.t > NEAR) return false; const p = Math.hypot(a.x, a.y), q = Math.hypot(b.x, b.y); return a.x * b.x + a.y * b.y > 0.5 * p * q && Math.min(p, q) >= 0.25 * Math.max(p, q); };
-  I.moveReset = (t) => { lastMv = heldMv = null; lockedAt = t; };
-  I.takeMove = function (x, y, t) {
-    const m = { x, y, t }, big = Math.abs(x) > BIG || Math.abs(y) > BIG, h = heldMv; heldMv = null;
-    if (big && t - lockedAt < SETTLE) { lastMv = null; return; }
-    if (h && goesOn(h, m)) { I.mx += h.x; I.my += h.y; }
-    if (big && !goesOn(lastMv, m)) heldMv = m; else { I.mx += x; I.my += y; }
-    lastMv = m;
+  // Chromium now and then emits a huge spike that no hand made: at the lock, crossing monitors, in the middle of a swing. By its size alone,
+  // or by the moves around it, it cannot be told from a fast swing; by the reports it is made of it can: a swing is many alike, a spike is
+  // one far over the rest. So of a big move only the reports that fit count, and one whose reports are not known (or too few to tell) does not
+  const BIG = 350, SETTLE = 200, ODD = 150, SPAN = 50;
+  let lockedAt = -1e9, toldAt = -1e9;
+  I.bigMove = (x, y) => Math.abs(x) > BIG || Math.abs(y) > BIG;
+  I.moveReset = (t) => { lockedAt = t; };
+  I.takeMove = function (x, y, t, q) {
+    if (!I.bigMove(x, y)) { I.mx += x; I.my += y; return; }
+    let gx = 0, gy = 0;
+    const sum = (k) => q.reduce((n, m) => n + m[k], 0);
+    if (t - lockedAt >= SETTLE && q && q.length >= 3 && Math.abs(sum('x') - x) <= 3 && Math.abs(sum('y') - y) <= 3) {
+      const size = (m) => Math.hypot(m.x, m.y), l = q.map(size).sort((a, b) => a - b), most = Math.min(BIG, Math.max(ODD, 3 * l[(l.length - 1) >> 1])), end = q[q.length - 1].t;
+      // (after a stall: only its last moments, or the view would jump by all of it)
+      for (const m of q) if (size(m) <= most && end - m.t <= SPAN) { gx += m.x; gy += m.y; }
+    }
+    I.mx += gx; I.my += gy;
+    if ((Math.abs(x - gx) > ODD || Math.abs(y - gy) > ODD) && t - toldAt > 1000) { toldAt = t; if (typeof G !== 'undefined' && G.Perf && G.Perf.note) G.Perf.note(`マウスの異常な動きを除外 ${Math.round(x)},${Math.round(y)} → ${Math.round(gx)},${Math.round(gy)}（報告${q ? q.length : 0}回）`); }
   };
   window.addEventListener('wheel', (e) => {
     // while the Tab status sheet is open the wheel scrolls it instead of switching weapons

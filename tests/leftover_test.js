@@ -73,7 +73,7 @@ const PORT = +process.env.COOP_PORT || 9867;
 
     // ---- (d) the small dragon
     await go(4);
-    const d = await J(p, `const GM = G.game, P = G.player; P.hp = P.stats.maxHp; const def = G.BUFF_BY_ID.z_myth, s = P.buffState.z_myth || (P.buffState.z_myth = {}); const tick = () => def.hooks.tick(0.05, 1, s); const mine = () => { let n = 0; G.world.group.traverse((o) => { if (o.geometry && o.geometry.type === 'SphereGeometry' && o.geometry.parameters.radius === 0.16) n++; }); return n; };
+    const d = await J(p, `const GM = G.game, P = G.player; P.hp = P.stats.maxHp; const def = G.BUFF_BY_ID.z_myth, s = P.buffState.z_myth || (P.buffState.z_myth = {}); const tick = () => def.hooks.tick(0.05, 1, s); const mine = () => { let n = 0; G.world.group.traverse((o) => { if (o.name === 'small_dragon') n++; }); return n; };
       tick(); const n0 = mine(); GM.enterArea(4, 'combat'); G.enemies.clear(); GM.state = 'playing'; const n1 = mine(); tick(); return [n0, n1, mine()];`);
     check(d[0] === 1 && d[1] === 0 && d[2] === 1, `(d) the small dragon is in the world it is in now (${d})`);
 

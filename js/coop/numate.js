@@ -21,7 +21,7 @@
     const d = w.def, T = !melee && G.traitInfo ? G.traitInfo(d) : null, fx = melee && G.weapons.meleeFx ? G.weapons.meleeFx(d) : [], B = G.BodyView, u = N.u();
     const pic = B && B.ok && B.ok() ? B.gunHTML({ kind: melee ? 'melee' : 'gun', id: d.id, atts: melee ? undefined : w.atts, rar: d.rarity, view: 'side', w: 300 * u, h: (big ? 160 : 104) * u, ax: 0.5, ay: 0.5 }) + `<span class="nx-sil">${N.icon(d.icon || '⚔️')}</span>` : `<i>${N.icon(d.icon || '⚔️')}</i>`;
     const tip = N.tip(d.name, `${rn(d.rarity)}・${esc(d.cat || '')}`, (T ? `<b>${esc(N.bare(T.name))}</b><br>${U.descHTML(T.desc)}` : fx.map((f) => esc(f)).join('<br>')) + (d.desc ? `<div style="margin-top:6px">${U.descHTML(d.desc)}</div>` : ''), d.rarity);
-    return `<div class="nm-w ${N.r(d.rarity)}" ${tip}><span class="nm-pic">${pic}</span><span class="nm-wt"><b>${esc(d.name)}</b><small><em>${esc(rn(d.rarity))}</em>${esc(d.cat || '')}</small>${T ? `<span class="nm-tr">${esc(N.bare(T.name))}</span>` : fx.length ? `<span class="nm-tr">${esc(N.bare(fx[0]))}</span>` : ''}</span>
+    return `<div class="nm-w ${N.r(d.rarity)}" ${tip}><span class="nm-pic">${pic}</span><span class="nm-wt"><b>${esc(d.name)}</b><small><em>${esc(rn(d.rarity))}</em>${esc(d.cat || '')}</small>${T ? `<span class="nm-tr">${esc(N.bare(T.name))}</span>` : fx.length ? `<span class="nm-tr">${esc(N.bare(fx[0]).split('：')[0])}</span>` : ''}</span>
       <span class="nm-socks">${melee ? sock('core', w.core, w) : G.attSlots(w).map((s) => sock(s, G.ATT_BY_ID[w.atts[s]], w)).join('')}</span><span class="nm-wr">${el(melee ? w.core && w.core.mods && w.core.mods.el : G.Elem.wEl(w))}<span class="nm-dur">${wear(w)}</span></span></div>`;
   }
   function skill(s) {

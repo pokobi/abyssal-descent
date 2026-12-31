@@ -7,31 +7,31 @@
   const CL = (G.Classes = {});
   CL.LIST = [
     { id: 'soldier', name: '兵士', icon: '🪖', col: '#9ab070', gun: 'a_ranger', melee: 'm_basic', skill: 'spear', ult: 'ult_barrage', grapple: 18, hp: 100, stars: ['dmg', 'crit', 'hp', 'reload'],
-      mods: { buffChoices: 1 }, minus: 'なし', favName: 'なし', fav: null,
+      mods: { buffChoices: 1 }, plus: '加護の選択肢+1枚・加護の無料リロール+1回', minus: 'なし', favName: 'なし', fav: null,
       look: 'オリーブ色の戦闘服とヘルメット', role: '何でもこなす' },
     { id: 'assault', name: '突撃兵', icon: '💨', col: '#ff6a50', gun: 's_wasp', melee: 'm_basic', skill: 'dash', ult: 'ult_breach', grapple: 15, hp: 100, stars: ['move', 'dmg', 'reload', 'crit'],
-      mods: { moveSpeed: 0.1 }, minus: '全力疾走のゲージが空の間は連射速度-10%', favName: 'SMG・ショットガン、機動・連射・装填の加護',
+      mods: { moveSpeed: 0.1 }, plus: '移動速度+10%・連射速度 最大+25%・リロード速度 最大+30%', minus: '全力疾走のゲージが空の間は連射速度-10%', favName: 'SMG・ショットガン、機動・連射・装填の加護',
       fav: (o) => o.kind === 'weapon' && (o.arch === 'smg' || o.arch === 'shotgun' || o.arch === 'autoshotgun'), look: '赤いバンダナとゴーグルの軽装', role: '動き続けて撃ち倒す' },
     { id: 'sniper', name: '狙撃手', icon: '🎯', col: '#5aa8ff', gun: 'n_scout', atts: { optic: 'o_x2' }, melee: 'm_basic', skill: 'sk_rapid', ult: 'ult_shadow', grapple: 18, hp: 80, stars: ['crit', 'critd', 'dmg', 'reload'],
-      mods: {}, minus: '腰だめ射撃の拡散+40%', favName: 'スナイパーライフル・マークスマンライフル、会心・ヘッドショットの加護',
+      mods: {}, plus: 'ためた1発の与ダメージ+40%・スナイパー系のADS速度+150%', minus: '腰だめ射撃の拡散+40%・基礎HPが低い', favName: 'スナイパーライフル・マークスマンライフル、会心・ヘッドショットの加護',
       fav: (o) => o.kind === 'weapon' && (o.arch === 'sniper' || o.arch === 'dmr'), look: '青いフード付きマントとマスク、右目の照準鏡', role: '遠くから急所を撃つ' },
     { id: 'blade', name: '剣士', icon: '⚔️', col: '#ffb040', gun: 'p_viper', melee: 'm_machete', skill: 'sk_rushcut', ult: 'ult_bladestorm', grapple: 15, hp: 120, stars: ['melee', 'dmg', 'hp', 'move'],
-      mods: { magSize: -0.25, moveSpeed: 0.1 }, minus: '銃の装弾数-25%', favName: '近接武器、近接の加護',
+      mods: { magSize: -0.25, moveSpeed: 0.1 }, plus: '近接の攻撃速度 最大+30%・移動速度+10%・基礎HPが高い', minus: '銃の装弾数-25%', favName: '近接武器、近接の加護',
       fav: (o) => o.kind === 'melee', look: '橙の羽織と紺の袴、白い鉢巻、背中に鞘', role: '近接で斬り込む' },
     { id: 'heavy', name: '重装兵', icon: '🛡️', col: '#c08a5a', gun: 'g_breacher', melee: 'm_woodshield', skill: 'sk_shieldrush', ult: 'ult_bastion', grapple: 28, hp: 150, stars: ['hp', 'def', 'red', 'heal'],
-      mods: { armor: 0.1, moveSpeed: -0.2, jumpPower: -0.2, slideBoost: -0.4 }, minus: '移動速度-20%・ジャンプ力-20%・スライディングの距離-40%', favName: '防具・盾、防御の加護',
+      mods: { armor: 0.1, moveSpeed: -0.2, jumpPower: -0.2, slideBoost: -0.4 }, plus: '被ダメージ-10%・被弾後3秒間はさらに-10%・基礎HPが高い', minus: '移動速度-20%・ジャンプ力-20%・スライディングの距離-40%', favName: '防具・盾、防御の加護',
       fav: (o) => o.kind === 'armor' || (o.kind === 'melee' && !!o.guard && o.guard[0] >= 0.75), look: '板金の鎧と大きな肩当て、茶色の陣羽織とマント、顔まで覆う兜', role: '前に立って受け止める' },
     { id: 'mage', name: '術士', icon: '🔮', col: '#b07aff', gun: 't_rivet', atts: { core: 'c_water' }, melee: 'm_basic', skill: 'fireball', ult: 'ult_tsunami', grapple: 20, hp: 80, stars: ['elm', 'skill', 'cdr', 'eldmg'],
-      mods: { elIcd: 0.4 }, minus: '基礎HPが低い', favName: '属性コア・属性のスキル、属性・状態異常・スキル強化の加護',
+      mods: { elIcd: 0.4 }, plus: '反応のダメージ+20%・銃の属性付与の間隔-40%', minus: '基礎HPが低い', favName: '属性コア・属性のスキル、属性・状態異常・スキル強化の加護',
       fav: (o) => (o.kind === 'attachment' && o.slot === 'core') || (o.kind === 'skill' && G.Elem && !!G.Elem.skEl(o.id)), look: '紫のフード付きローブ。フードの奥で目が光り、まわりに属性の光球が浮く', role: '属性反応で崩す' },
     // 擲弾兵: the grenade launcher and the fragmentation grenades that never run out (CL.infFrag); low base health
     { id: 'grenadier', name: '擲弾兵', icon: '💣', col: '#d9d05a', gun: 'q_thumper', melee: 'm_basic', skill: 'magnet', ult: 'ult_bandolier', grapple: 18, hp: 80, stars: ['blast', 'dmg', 'hp', 'cdr'],
-      mods: { explosionRadius: 0.25 }, minus: '基礎HPが低い', favName: 'グレネードランチャー・ロケットランチャー、投擲物、投擲・爆発の加護',
+      mods: { explosionRadius: 0.25 }, plus: '手榴弾が減らない・爆発の半径+25%・自分の爆発で傷つかない', minus: '基礎HPが低い', favName: 'グレネードランチャー・ロケットランチャー、投擲物、投擲・爆発の加護',
       fav: (o) => (o.kind === 'weapon' && (o.arch === 'gl' || o.arch === 'rocket' || o.trait === 'explosiveRounds' || o.trait === 'cluster')) || (o.kind === 'item' && o.cat === 'grenade'),
       look: '肩から斜めに掛けた弾帯、厚手の防爆の上着、煤けた顔、腰に並べたグレネード', role: '爆発で群れを崩す' },
     // 神官: 信仰 instead of a cooldown for its own skill's four rites (js/priest.js), shield and mace; one draught of the flask
     { id: 'priest', name: '神官', icon: '✝', col: '#f0dc9a', gun: 'p_viper', melee: 'm_mace', skill: 'sk_sacrament', ult: 'ult_miracle', grapple: 18, hp: 100, stars: ['heal', 'hp', 'def', 'dmg'],
-      mods: {}, minus: '薬瓶が3回から1回になる', favName: '盾・盾＆メイス、回復・防御・支援の加護',
+      mods: {}, plus: '魔法にクールタイムなし・蘇生の時間-40%', minus: '薬瓶が3回から1回になる', favName: '盾・盾＆メイス、回復・防御・支援の加護',
       fav: (o) => o.kind === 'melee' && (o.mcat === 'mace' || (!!o.guard && o.guard[0] >= 0.75)), look: '生成りの祭服に金の縁取り、胸に銀の十字、フードと首掛け', role: '味方を癒し敵を弱らせる' },
   ];
   // ---------------- the class's own effect (固有効果): what every run starts with ----------------
@@ -717,6 +717,7 @@
           ${CL.pasHTML(c)}
           <div class="cls-sec">秘伝 — 守護者撃破ごとに2枚から1枚</div>
           ${CL.perksHTML(c)}
+          <div class="cls-trait up"><span>▲ 長所</span>${esc(c.plus)}</div>
           <div class="cls-trait dn"><span>▼ 短所</span>${esc(c.minus)}</div>
           <div class="cls-sec">能力</div>
           ${bar('基礎HP', n.hp, 70, 150, n.hp, n.hp >= BASE_HP)}

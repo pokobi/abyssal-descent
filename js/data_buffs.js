@@ -510,35 +510,85 @@
       if (P.grappleCd > 0) P.grappleCd = Math.max(0, P.grappleCd - dt * k); } } });
   add('x_myth', '元素の王', '🌐', 'mythic', 'attr', '全ての属性反応のダメージ+60%。反応発生時、その反応の属性を持つスキルのクールタイム-1秒。', { mods: { reactDmg: 0.6, reactAmp: 0.6 } });
   // (its body is kept here, not in the buff's state, which is written into the save: data_buffs h_focus)
-  const drake = { m: null, wl: null, wr: null };
+  const drake = { m: null, wl: null, wr: null, head: null, es: [], at: null, atT: 0, em: 0 };
+  // The little dragon: a scaled body from snout to tail, a ridge of plates, horns, four legs drawn up, and wings of skin on three fingers
+  // each (drake.wl, drake.wr: hinged at the shoulder). Its snout to -z. One mesh for the body, one for a wing's bones and one for its skin
+  const drakeMats = () => {
+    if (drake.mats) return drake.mats;
+    const hide = G.Tex.canvasTex(128, (g, s) => {
+      g.fillStyle = '#5a1810'; g.fillRect(0, 0, s, s);
+      const n = 8, w = s / n; for (let y = -1; y <= n * 2; y++) for (let x = -1; x <= n; x++) {
+        const cx = (x + (y % 2 ? 0.5 : 0) + 0.5) * w, cy = y * w * 0.5, k = 0.85 + 0.3 * Math.abs(Math.sin(x * 12.9 + y * 7.3)), gr = g.createRadialGradient(cx, cy, w * 0.05, cx, cy + w * 0.1, w * 0.62);
+        gr.addColorStop(0, `rgb(${226 * k | 0},${84 * k | 0},${44 * k | 0})`); gr.addColorStop(0.7, `rgb(${168 * k | 0},${42 * k | 0},${26 * k | 0})`); gr.addColorStop(1, '#3c0e0a'); g.fillStyle = gr;
+        g.beginPath(); g.moveTo(cx - w * 0.5, cy - w * 0.25); g.quadraticCurveTo(cx - w * 0.45, cy + w * 0.4, cx, cy + w * 0.62); g.quadraticCurveTo(cx + w * 0.45, cy + w * 0.4, cx + w * 0.5, cy - w * 0.25); g.closePath(); g.fill();
+      }
+    });
+    hide.wrapS = hide.wrapT = THREE.RepeatWrapping;
+    const skin = G.Tex.canvasTex(128, (g, s) => {
+      const gr = g.createLinearGradient(0, 0, s, s * 0.6); gr.addColorStop(0, '#7a2416'); gr.addColorStop(0.6, '#c8542e'); gr.addColorStop(1, '#e88a48'); g.fillStyle = gr; g.fillRect(0, 0, s, s);
+      g.strokeStyle = 'rgba(70,16,10,.5)'; for (let i = 0; i < 26; i++) { g.lineWidth = 0.6 + (i % 3) * 0.5; let x = (i * 37) % s, y = (i * 53) % s; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 4; k++) { x += 8 + (i * 7 + k * 5) % 9; y += ((i * 11 + k * 13) % 15) - 6; g.lineTo(x, y); } g.stroke(); }
+    });
+    const mk = (map, e, o) => new THREE.MeshStandardMaterial(Object.assign({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: e, roughness: 0.55 }, o));
+    return (drake.mats = { hide: mk(hide, 0.1), skin: mk(skin, 0.2, { side: THREE.DoubleSide, roughness: 0.7 }), eye: new THREE.MeshBasicMaterial({ color: 0xffd860 }) });
+  };
+  function drakeBody() {
+    const V = (x, y, z) => new THREE.Vector3(x, y, z), M = drakeMats(), m = new THREE.Group(); m.name = 'small_dragon';
+    const one = (L) => { const p = [], n = [], u = []; for (const g0 of L) { const g = g0.index ? g0.toNonIndexed() : g0; p.push(...g.attributes.position.array); n.push(...g.attributes.normal.array); u.push(...g.attributes.uv.array); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); return g; };
+    // a round thing along z: [radius, how far ahead] from its back end to its front
+    const turned = (pts, seg, ru, rv) => { const g = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg); g.rotateX(-Math.PI / 2); const a = g.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i) * ru, a.getY(i) * rv); return g; };
+    const bone = (a, b, r0, r1) => { const d = b.clone().sub(a), g = new THREE.CylinderGeometry(r1, r0, d.length(), 6); g.translate(0, d.length() / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize())); g.translate(a.x, a.y, a.z); return g; };
+    const L = [turned([[0, -0.52], [0.012, -0.46], [0.02, -0.34], [0.036, -0.22], [0.066, -0.11], [0.086, 0], [0.08, 0.09], [0.054, 0.17], [0.036, 0.23], [0.02, 0.25]], 14, 2, 5)];
+    L.push(bone(V(0, 0.0, -0.19), V(0, 0.075, -0.3), 0.044, 0.034));
+    { const h = turned([[0, -0.07], [0.036, -0.055], [0.046, -0.01], [0.04, 0.04], [0.027, 0.09], [0.022, 0.125], [0, 0.14]], 12, 1.5, 1.6); h.scale(1, 0.78, 1); h.translate(0, 0.092, -0.32); L.push(h); }
+    { const h = turned([[0, -0.04], [0.026, -0.02], [0.024, 0.05], [0.014, 0.1], [0, 0.11]], 10, 1.2, 1.2); h.scale(1, 0.5, 1); h.rotateX(-0.3); h.translate(0, 0.058, -0.32); L.push(h); }
+    for (const x of [-1, 1]) {
+      L.push(bone(V(0.024 * x, 0.115, -0.29), V(0.042 * x, 0.165, -0.235), 0.011, 0.007), bone(V(0.042 * x, 0.165, -0.235), V(0.046 * x, 0.18, -0.17), 0.007, 0.001));
+      L.push(bone(V(0.05 * x, -0.03, -0.1), V(0.075 * x, -0.09, -0.06), 0.02, 0.013), bone(V(0.075 * x, -0.09, -0.06), V(0.07 * x, -0.115, -0.13), 0.012, 0.005));
+      L.push(bone(V(0.05 * x, -0.03, 0.07), V(0.08 * x, -0.085, 0.13), 0.027, 0.015), bone(V(0.08 * x, -0.085, 0.13), V(0.074 * x, -0.12, 0.08), 0.013, 0.006));
+    }
+    for (let i = 0; i < 11; i++) { const z = -0.17 + i * 0.055, r = z < -0.1 ? 0.06 : z < 0.04 ? 0.082 : Math.max(0.014, 0.082 - (z - 0.04) * 0.21), h = 0.036 * (1 - i / 15); L.push(bone(V(0, r - 0.008, z), V(0, r + h, z + 0.024), 0.012, 0.001)); }
+    L.push(bone(V(0, 0, 0.5), V(0, 0.004, 0.56), 0.022, 0.001));
+    m.add(new THREE.Mesh(one(L), M.hide));
+    const ey = [-1, 1].map((x) => { const g = new THREE.SphereGeometry(0.0085, 8, 6); g.translate(0.034 * x, 0.112, -0.342); return g; }); m.add(new THREE.Mesh(one(ey), M.eye));
+    const wing = (x) => {
+      const w = new THREE.Group(), A = V(0, 0, 0), B = V(0.2 * x, 0.075, -0.11), C1 = V(0.48 * x, 0.02, -0.01), D = V(0.4 * x, -0.005, 0.17), E = V(0.24 * x, -0.01, 0.24), F = V(0, -0.02, 0.17), mid = (a, b, k) => a.clone().lerp(b, 0.5).lerp(B, k);
+      const edge = [C1, mid(C1, D, 0.2), D, mid(D, E, 0.2), E, mid(E, F, 0.22), F, A], p = [], u = []; for (let i = 0; i + 1 < edge.length; i++) for (const q of x > 0 ? [B, edge[i + 1], edge[i]] : [B, edge[i], edge[i + 1]]) { p.push(q.x, q.y, q.z); u.push(Math.abs(q.x) * 2, 0.35 + q.z * 2); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.computeVertexNormals();
+      w.add(new THREE.Mesh(g, M.skin), new THREE.Mesh(one([bone(A, B, 0.016, 0.011), bone(B, C1, 0.009, 0.002), bone(B, D, 0.008, 0.002), bone(B, E, 0.007, 0.002), bone(B, B.clone().add(V(0.01 * x, 0.03, -0.035)), 0.007, 0.001)]), M.hide));
+      w.position.set(0.05 * x, 0.045, -0.06); m.add(w); return w;
+    };
+    drake.wl = wing(-1); drake.wr = wing(1);
+    m.traverse((o) => { if (o.isMesh) o.raycast = () => {}; });
+    return m;
+  }
   add('z_myth', '子竜', '🐉', 'mythic', 'summon', '小さな竜が付き従う。14m以内の敵3体へ同時に炎を吐き続けて炎上を付与する。', { hooks: {
     tick(dt, n, s) {
       const w = G.world; if (!w || !w.group || P.dead) return;
       if (s.m !== undefined) { delete s.m; delete s.wl; delete s.wr; }
+      const f = P.forward().setY(0).normalize(), T = now(), bob = Math.sin(T * 2.4) * 0.07;
+      // where it flies: ahead at the right and over the head, so that it is seen; nearer where a wall stands there
+      const eye = P.eyePos(), want = P.pos.clone().add(new THREE.Vector3(-f.z * 1.9, 2.35 + bob, f.x * 1.9)).addScaledVector(f, 2.3);
+      { const d = want.clone().sub(eye), l = d.length(); d.divideScalar(l); const h = w.raycast(eye, d, l + 0.4); if (h) want.copy(eye).addScaledVector(d, Math.max(0.3, h.t - 0.4)); }
       if (!drake.m || s.area !== G.game.area || drake.m.parent !== w.group) {
-        s.area = G.game.area;
-        const m = new THREE.Group(), red = new THREE.MeshStandardMaterial({ color: 0xc8301e, emissive: 0x801808, emissiveIntensity: 0.6, roughness: 0.5 });
-        const body = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), red); body.scale.set(1, 0.8, 1.6); m.add(body);
-        const head = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.24, 8), red); head.rotation.x = -Math.PI / 2; head.position.set(0, 0.06, -0.3); m.add(head);
-        const wmat = new THREE.MeshStandardMaterial({ color: 0xe0603a, emissive: 0x902010, emissiveIntensity: 0.5, side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
-        drake.wl = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.22), wmat); drake.wl.position.set(-0.22, 0.05, 0); m.add(drake.wl);
-        drake.wr = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.22), wmat); drake.wr.position.set(0.22, 0.05, 0); m.add(drake.wr);
-        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.3, 6), red); tail.rotation.x = Math.PI / 2; tail.position.set(0, 0, 0.32); m.add(tail);
-        m.traverse((o) => { if (o.isMesh) o.raycast = () => {}; });
-        w.group.add(m); drake.m = m; s.t = 0;
+        s.area = G.game.area; drake.m = drakeBody(); drake.m.position.copy(want); w.group.add(drake.m); drake.es = []; drake.at = null; s.t = 0;
       }
-      const T = now(), m = drake.m, f = P.forward().setY(0).normalize();
-      const want = P.pos.clone().add(new THREE.Vector3(-f.z * 0.9, 2.1 + Math.sin(T * 2.4) * 0.12, f.x * 0.9)).addScaledVector(f, -0.4);
-      m.position.lerp(want, Math.min(1, dt * 6));
-      drake.wl.rotation.z = Math.sin(T * 12) * 0.6; drake.wr.rotation.z = -Math.sin(T * 12) * 0.6;
+      const m = drake.m; m.position.lerp(want, Math.min(1, dt * 6));
+      const flap = Math.sin(T * 11); drake.wl.rotation.z = -0.12 - flap * 0.62; drake.wr.rotation.z = 0.12 + flap * 0.62; m.position.y -= flap * 0.006;
+      // its head to the foe it breathes at, else the way you look
+      drake.es = drake.es.filter((e) => e.alive); if (drake.es.length) { drake.at = drake.es[0].centerPos(); drake.atT = T; } else if (T - drake.atT > 0.6) drake.at = null;
+      { const q0 = m.quaternion.clone(); m.lookAt(drake.at || m.position.clone().add(f)); m.rotateY(Math.PI); m.quaternion.slerp(q0, Math.exp(-dt * 10)); }
+      // the breath: a stream from the open mouth to each of them, small there and wide where it meets them (thin where it would pass before your eyes)
+      drake.em += dt * 84; const puffs = Math.min(6, Math.floor(drake.em)); drake.em -= Math.floor(drake.em);
+      if (puffs && drake.es.length) {
+        const o = new THREE.Vector3(0, 0.07, -0.46).applyQuaternion(m.quaternion).add(m.position);
+        for (const e of drake.es) {
+          const d = e.centerPos().sub(o), len = d.length(), by = Math.min(1, Math.max(0, eye.clone().sub(o).dot(d) / Math.max(0.01, len * len))), near = o.clone().addScaledVector(d, by).distanceTo(eye) < 1.2, k = near ? 0.35 : 1, life = 0.16 + len * 0.026;
+          for (let i = 0; i < puffs; i++) { const r = () => (Math.random() - 0.5) * 0.09 * len; G.fx.flame.spawn(o.x, o.y, o.z, (d.x + r()) / life, (d.y + r()) / life, (d.z + r()) / life, life * (0.8 + Math.random() * 0.25), 0.12, (0.46 + Math.random() * 0.24) * k, 1.5, 0.7, 0.25, 0.85, 0, 0); }
+        }
+      }
       s.t -= dt; if (s.t > 0) return; s.t = 0.5;
-      const es = some(14, 3, false, m.position); if (!es.length) return;
-      m.lookAt(es[0].centerPos()); m.rotateY(Math.PI);
-      for (const e of es) {
-        const c = e.centerPos();
-        for (let i = 0; i < 8; i++) { const p = m.position.clone().lerp(c, i / 8); G.fx.flame.spawn(p.x, p.y, p.z, 0, 0.3, 0, 0.25, 0.12, 0.4, 1.5, 0.7, 0.25, 0.9, -0.5, 1); }
-        C.damageEnemy(e, sc(16) * n, { src: 'buff', proc: true, noMarker: true, burn: true, el: 'fire' });
-      }
+      const es = (drake.es = some(14, 3, false, P.pos.clone().add(new THREE.Vector3(-f.z * 0.9, 2.1, f.x * 0.9)).addScaledVector(f, -0.4)));
+      for (const e of es) C.damageEnemy(e, sc(16) * n, { src: 'buff', proc: true, noMarker: true, burn: true, el: 'fire' });
     } } });
   add('p_myth', '垂直落下', '☄️', 'mythic', 'pile', 'パイルドライバーの範囲+100%。着弾後に余震が3回起きる（各60%ダメージ）。着弾から1秒間無敵。', { mods: { pileRadius: 1, pileQuake: 1 } });
   add('k_myth', '千刃', '🌸', 'mythic', 'melee', '近接攻撃の命中時、その敵に刃の印（最大5）。5つたまると印が弾けてその一撃の近接ダメージの300%を与える。', { hooks: {

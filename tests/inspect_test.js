@@ -4,6 +4,7 @@
 //  - the keys: Y for it, the fourth skill's on the thumb button and U; named in the key list, not on a phone (nor does the key do anything there)
 //  - every kind of gun and every hand weapon starts it, comes to its end by itself, and is held after as it was before
 //  - the rounds, the reload, the spare grenades: nothing of them changed by it
+//  - on the move the key pressed again and again: a hand weapon goes round and round without a break, quicker each time
 //  - a shot, the sights, a reload, a change of weapon, a run, a blow, a guard: each does what it does without it, in the same frame, and ends it
 //  - not begun during a reload, a change of weapon, with the sights up, with the bag open
 //  - idle hands: nothing while a foe is near, one of the weapon's own once it is quiet, never the same twice running
@@ -79,6 +80,23 @@ const HELP = `
     }
     r = await J("await arm('m_katana'); moving(6); await look(0.2); const k = (G.GunLook.now() || {}).kind, I = G.input; I.mouse[0] = true; I.mpressed[0] = true; let n = 0; while (G.weapons.meleePhase() === 'idle' && n < 30) { await raf(); n++; } I.mouse[0] = false; await wait(0.15); const on = G.GunLook.on(); moving(0); await wait(0.8); return { k, n, on };");
     check(r.k === 'turn' && r.n <= 3 && !r.on, `a blow in the middle of a turn: struck within ${r.n} frames, the turn over`);
+
+    // (left: how far off its place it ends. Not nothing: the hand may come to rest a little further round the hilt than before, and the blade
+    // with it - itemanim.js rollTo has more than one way to hold a sword, some 0.33 rad apart; a round left unfinished would be far more)
+    // (a run holds the weapon lower, and one from the check before may end meanwhile: none here)
+    // ---- the key pressed again and again on the move: round after round without a break, each a little quicker, set back once at the end
+    await J(`window.mash = async (id, n) => { const why = await arm(id), P = G.player, was = [P.sprinting, G.weapons._spr]; Object.defineProperty(P, 'sprinting', { get: () => false, set() {}, configurable: true }); moving(6); await wait(0.3); const wg = G.weapons.meleeVM().wg; let q0 = wg.quaternion.clone(); for (let j = 0; j < 15; j++) { await wait(0.2); const c = wg.quaternion.clone(), still = Math.abs(c.dot(q0)) > 0.99999; q0 = c; if (still) break; } const S = { why, was, gaps: 0, kinds: [], at: [], jump: 0, step: 0 }; let k = 0, last = null, q = null, down = 0, i = 0, tq = 0; const t0 = G.game.time;
+      while (i < 4000) { i++; if (G.game.state !== 'playing') play(); if (S.at.length < n) { down = !down; key('KeyY', !!down); } else if (down) { down = 0; key('KeyY', false); } await raf(); const g = G.GunLook.now(); if (!g) { if (k) break; if (i > 30) { S.gaps++; break; } continue; } k++; if (!S.kinds.includes(g.kind)) S.kinds.push(g.kind);
+        const r = G.GunLook.looking(), c = wg.quaternion.clone(), dt = Math.max(0.004, G.game.time - tq), d = q ? 2 * Math.acos(Math.min(1, Math.abs(c.dot(q)))) / dt : 0; q = c; tq = G.game.time; if (last !== null && r !== last) { S.at.push(+(G.game.time - t0).toFixed(3)); S.jump = Math.max(S.jump, d); } else S.step = Math.max(S.step, d); last = r; }
+      S.all = +(G.game.time - t0).toFixed(3); key('KeyY', false); await wait(0.15); S.on = G.GunLook.on(); S.left = wg.position.length() + 2 * Math.acos(Math.min(1, Math.abs(wg.quaternion.dot(q0)))); moving(0); delete P.sprinting; P.sprinting = false; return S; }; return 1;`);
+    for (const a of ['m_katana', 'm_basic', 'm_hammer', 'm_spear', 'm_mace', 'fists']) {
+      r = await J(`return await mash('${a}', 5);`);
+      const len = r.at.slice(1).map((v, i) => v - r.at[i]);
+      check(!r.why && !r.gaps && r.kinds.join() === 'turn' && r.at.length >= 5 && !r.on, `${a}: the key pressed on and on, it goes round ${r.at.length + 1} times without a break, then ends by itself${r.why ? ' why ' + r.why : ''}`);
+      check(len.length >= 4 && len[len.length - 1] < len[0] && r.jump <= r.step * 1.3 && r.left < 0.4, `${a}: each round quicker (${len.map((v) => v.toFixed(2)).join(' ')} s), no start between two (${r.jump.toFixed(0)} rad/s, ${r.step.toFixed(0)} within one), back as it was held (${r.left.toFixed(3)}; ran before: ${r.was})`);
+    }
+    r = await J("await arm('m_katana'); moving(6); await look(0.05); key('KeyY', true); await raf(); await raf(); key('KeyY', false); let n = 0, last = G.GunLook.looking(); for (let i = 0; i < 900 && G.GunLook.on(); i++) { await raf(); const v = G.GunLook.looking(); if (v && v !== last) { n++; last = v; } } moving(0); return { n, on: G.GunLook.on() };");
+    check(r.n === 1 && !r.on, `pressed twice: round twice, no more (${r.n + 1})`);
 
     // ---- cut short: what is pressed is done as ever, at once
     r = await J("await gun('rifle', 'pistol'); await look(1.2); const w = G.player.weapon, m0 = w.mag, I = G.input; I.mouse[0] = true; I.mpressed[0] = true; let n = 0; while (w.mag === m0 && n < 30) { await raf(); n++; } I.mouse[0] = false; const c = G.GunLook.now(); await wait(0.3); return { n, shot: m0 - w.mag, cut: c && c.cut, end: !G.GunLook.on() };");

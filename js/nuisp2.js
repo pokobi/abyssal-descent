@@ -241,7 +241,7 @@
     // what a class is: its name, numbers and arms stand, the rest on pages
     if (NC && NC.detailHTML) {
       const dh = NC.detailHTML;
-      NC.detailHTML = (c) => { const t = document.createElement('template'); t.innerHTML = `<div>${dh(c)}</div>`; const b = t.content.firstElementChild, sk = q(b, '.nc-sks'), kv = q(b, '.nc-kvs'); if (sk && kv) flow('cls', [...sk.children, ...kv.children], { key: c.id, n: 1, g: 24 }); if (sk) { const w = q(sk, '.sp-pg'), d = q(sk, '.sp-dots'); sk.before(w); sk.before(d); sk.remove(); } if (kv) kv.remove(); return b.innerHTML; };
+      NC.detailHTML = (c) => { const t = document.createElement('template'); t.innerHTML = `<div>${dh(c)}</div>`; const b = t.content.firstElementChild, sk = q(b, '.nc-sks'), kv = q(b, '.nc-kvs'); if (sk && q(b, '.nc-pm')) sk.prepend(q(b, '.nc-pm')); if (sk && kv) flow('cls', [...sk.children, ...kv.children], { key: c.id, n: 1, g: 24 }); if (sk) { const w = q(sk, '.sp-pg'), d = q(sk, '.sp-dots'); sk.before(w); sk.before(d); sk.remove(); } if (kv) kv.remove(); return b.innerHTML; };
     }
     // (what is drawn again by itself inside a screen - the words of the class chosen - is put on its pages before it is seen)
     // (what was said over the game waits behind a screen that comes up: what the screen itself says is all that is over it)

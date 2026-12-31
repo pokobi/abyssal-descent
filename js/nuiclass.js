@@ -187,6 +187,8 @@
     const f = facts(id, st), d = f.d;
     return `<div class="nc-sk" ${skillTip(id, st)}>${N.cell({ r: d.rarity, icon: d.icon, size: 52 })}<div><p class="nc-sk-h"><b class="nu-m22">${esc(d.name)}</b>${lv ? `<span>Lv${lv + 1}</span>` : ''}<span>${d.own ? G.Priest.COST : f.cd}</span>${N.key(key)}</p><p class="nc-say">${f.desc}</p></div></div>`;
   }
+  // what a class is good at and what it pays for it: a green tag and a red one, the numbers in the same colour
+  NC.pm = (c) => { const w = (s) => esc(s).split('・').map((t) => `<span>${t.replace(/[+-]\d+(%|枚|回)/g, '<b>$&</b>')}</span>`).join(''), row = (k, n, s) => `<div class="nc-pm-r ${k}${s === 'なし' ? ' no' : ''}"><span><u class="nu-tri${k === 'dn' ? ' d' : ''}"></u>${n}</span><p>${w(s)}</p></div>`; return `<div class="nc-pm">${row('up', '長所', c.plus)}${row('dn', '短所', c.minus)}</div>`; };
   NC.arm = (d, w, h, atts, ax) => (G.BodyView && G.BodyView.gunHTML && G.BodyView.gunHTML({ kind: G.MELEE_BY_ID[d.id] ? 'melee' : 'gun', id: d.from || d.id, rar: d.rarity, atts: atts || {}, view: 'side', w: w * N.u(), h: h * N.u(), ax: ax || 0, ay: ax ? 0.5 : 1 })) || `<i class="nc-armi">${N.icon(d.icon, 'l')}</i>`;
   // the weapons' pictures under el drawn (bodyview.js does them a little each frame, quicker while it is told a page is open)
   let picT = 0;
@@ -216,11 +218,12 @@
     const arm = (d, w, sub, tip, a) => `<div class="nc-arm ${N.r(d.rarity)}" style="--w:${w}" ${tip}>${NC.arm(d, w - 6, 64, a)}<p><b class="nu-m22">${esc(d.name)}</b>${a ? atts.map((x) => `<i class="nc-att" ${G.ui.tipAttr ? G.ui.tipAttr(x) : ''}>${N.icon(x.icon)}</i>`).join('') : ''}</p><span class="nu-l16">${sub}</span></div>`;
     return `<h2 class="nc-name nu-m60">${esc(c.name)}</h2>
       <div class="nc-nums"><p><span class="nu-l16">HP</span><b class="nu-n30">${n.hp}</b>${tri(n.hp, PLAIN.hp)}</p><p><span class="nu-l16">移動速度</span><b class="nu-n30">${n.move}<small>%</small></b>${tri(n.move, PLAIN.move)}</p><p><span class="nu-l16">グラップル</span><b class="nu-n30">${n.grapple}<small>秒</small></b>${tri(n.grapple, PLAIN.grapple, true)}</p></div>
+      ${NC.pm(c)}
       <div class="nc-arms">${arm(g, 230, esc(g.cat || ''), G.ui.tipAttr ? G.ui.tipAttr(g) : '', k.atts)}${arm(m, 182, esc(catOf(m)), G.ui.tipAttr ? G.ui.tipAttr(m) : '')}</div>
       <div class="nc-sks">${skillRow(k.skill, st, k.lv | 0, key('skill2'))}${skillRow(k.ult, st, k.ulv | 0, key('skill1'))}
         <div class="nc-sk" ${pasTip}>${N.cell({ r: 'common', icon: p.icon, size: 52 })}<div><p class="nc-sk-h"><b class="nu-m22">${esc(p.name)}</b><span>固有</span></p><p class="nc-say">${U.descHTML(p.short)}</p></div></div></div>
       <div class="nc-kvs"><div class="nc-kv"><span class="nu-l16">秘伝</span><div class="nc-pk">${P.map((pair, t) => `<span>${pair.map((pk) => N.cell({ r: 'common', icon: pk.icon, size: 40, tip: N.tip(pk.name, `秘伝 ${CL.TIER[t]}`, G.NuPick ? G.NuPick.words(pk.desc) : esc(pk.desc)) })).join('')}</span>`).join('')}</div></div>${bagRow(c)}
-        <div class="nc-kv"><span class="nu-l16">短所</span><p>${esc(c.minus).split('・').map((t) => `<span>${t}</span>`).join('')}</p></div><div class="nc-kv"><span class="nu-l16">出やすい</span><p class="nc-fav">${esc(c.favName).split('、').map((t) => `<span>${t.replace(/・/g, '$&<wbr>')}</span>`).join('')}</p></div>
+        <div class="nc-kv"><span class="nu-l16">出やすい</span><p class="nc-fav">${esc(c.favName).split('、').map((t) => `<span>${t.replace(/・/g, '$&<wbr>')}</span>`).join('')}</p></div>
         <div class="nc-kv nc-fit"><span class="nu-l16">合う能力</span><p>${c.stars.map((id) => `<span>${esc((G.Inv.starKinds().find((k) => k.id === id) || {}).name || '')}</span>`).join('')}</p></div></div>`;
   };
   // how far this class has been, and what it has cleared

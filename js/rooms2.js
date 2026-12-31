@@ -358,7 +358,7 @@
       // (as over a friend's head: the name after a stroke of its side's colour, a thin line under it)
       const txt = (o && o.txt ? o.txt : `${d.name} Lv${m.lv}`).replace(/^\p{Extended_Pictographic}[\p{M}\p{Cf}]*\s*/u, ''); g.font = TAGF(30); { const w = g.measureText(txt).width; if (w > 290) g.font = TAGF(Math.floor(30 * 290 / w)); } // (a long name: drawn smaller, not cut off at the edge)
       const w = g.measureText(txt).width, l = (320 - w - 13) / 2; g.textAlign = 'left'; g.shadowColor = 'rgba(0,0,0,.9)'; g.shadowBlur = 5;
-      g.fillStyle = o && o.col ? o.col : '#8fe0f5'; g.fillRect(l, 14, 5, 28); g.lineWidth = 4; g.strokeStyle = 'rgba(8,7,6,.8)'; g.strokeText(txt, l + 13, 29); g.shadowBlur = 0; g.fillStyle = '#f4efe4'; g.fillText(txt, l + 13, 29);
+      g.fillStyle = down ? '#ff4a55' : o && o.col ? o.col : '#8fe0f5'; g.fillRect(l, 14, 5, 28); g.lineWidth = 4; g.strokeStyle = 'rgba(8,7,6,.8)'; g.strokeText(txt, l + 13, 29); g.shadowBlur = 0; g.fillStyle = '#f4efe4'; g.fillText(txt, l + 13, 29);
       if (down) { g.font = TAGF(23); g.textAlign = 'center'; const dt2 = downT === Infinity ? '戦闘不能' : `戦闘不能 ${Math.ceil(downT)}秒`; g.strokeText(dt2, 160, 64); g.fillStyle = '#ff7f88'; g.fillText(dt2, 160, 64); }
       else {
         g.fillStyle = 'rgba(12,11,10,.72)'; g.fillRect(64, 54, 192, 10);

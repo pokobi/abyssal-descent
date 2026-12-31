@@ -130,7 +130,7 @@ function setup(OPT) {
   const off = (full, dt) => {
     const k = T && T.k, Q = T && T.pts; dt = dt || HZ;
     if (sk.id === 'ult_barrage') { press(kc, 0.05, dt); run(0.9, dt); btn(0, true); run(0.05, dt); btn(0, false); run(0.15, dt); return; }
-    if (!T || k === 'finish') { key(kc, true); run(0.05, dt); key(kc, false); if (G.WallAim.active()) { run(0.4, dt); btn(0, true); run(0.05, dt); btn(0, false); } return; }
+    if (!T || k === 'finish') { key(kc, true); run(0.05, dt); key(kc, false); if (sk.id === 'sk_sacrament') run(dt, dt); if (G.WallAim.active()) { run(0.4, dt); btn(0, true); run(0.05, dt); btn(0, false); } return; }
     const s = k === 'charge' && full ? SC.steps(sk.id, true) : null, t = s ? s[s.length - 1] + 0.15 : k === 'charge' ? 0.05 : 0.3;
     for (let j = 0, n = Q ? Q.min : 1; j < n; j++) { if (j) { P.yaw += 0.35; run(0.1, dt); } key(kc, true); run(t, dt); key(kc, false); run(dt, dt); }
     if (Q && Q.max > Q.min) run((Q.idle || 0) + 0.1, dt, () => !!SC.now());
@@ -180,7 +180,7 @@ function setup(OPT) {
       const s = stands(); if (s.length) say.push(`${when}: there in the next area: ${s.join(', ')}`);
       const cd = sk.cd; run(0.05); run(2.6, 1 / 30);
       if (R.late.length) (about(id) ? notes : say).push(`${when}: done in the next area: ${uniq(R.late)}`);
-      if (!w && (R.went || paid())) say.push(`${when}: it had not gone off, and its cooldown is begun in the next area`); if (w && !R.free && !(paid() || sk.maxCharges)) say.push(`${when}: no cooldown (${cd})`);
+      if (!w && (R.went || paid())) say.push(`${when}: it had not gone off, and its cooldown is begun in the next area`); if (cur === 'sk_sacrament') { if (!w) say.push(`${when}: it was not begun`); if (when === 'on its way' && paid()) say.push(`${when}: cut short, and its faith is not given back`); } else if (w && !R.free && !(paid() || sk.maxCharges)) say.push(`${when}: no cooldown (${cd})`);
       if (Math.hypot(P.pos.x - home.x, P.pos.z - home.z) > 1.2 && !about(id)) say.push(`${when}: moved ${Math.hypot(P.pos.x - home.x, P.pos.z - home.z).toFixed(1)} m in the next area`);
       tail(id, say, notes, when); hand(say, when);
     }

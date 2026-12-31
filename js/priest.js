@@ -106,7 +106,7 @@
   }
 
   // ---- performing one ----
-  const pend = [];
+  const pend = []; // (c: the faith it took, given back if it is cut short before the hand opens)
   const arr = (v) => [v.x, v.y, v.z].map((x) => Math.round(x * 100) / 100);
   const canNow = () => { const p = P(); return p && !p.dead && !p.rewinding && !p.liftLock && !p.duelLock && G.game.state === 'playing'; };
   function deny(sk) { G.sfx.ui('deny'); G.ui.abilityDeny(sk); if (PR.is() && PR.faith() < PR.cost(PR.cur().id)) note(true); }
@@ -120,11 +120,11 @@
     let at = p.pos.clone();
     if (r.id === 'ban') { const q = A.aim(PR.REACH).floorPt; if (q) at = q.clone(); }
     const d = { k: r.id, p: arr(at), r: r.id === 'ban' ? n.banR : n.r, v: r.id === 'heal' ? n.heal : r.id === 'bless' ? n.dmg : r.id === 'cheer' ? n.spd : n.ban, t: r.id === 'ban' ? n.banT : n.t, im: r.id === 'heal' && m().x_baptism ? 1 : 0 };
-    A.consume(sk);
+    const f0 = PR.faith(); A.consume(sk); const c = Math.max(0, f0 - PR.faith());
     if (p.cutReload) p.cutReload(); // (as any skill that goes off: a reload going on would take the arms' motion down at once - castanim.js)
     const CA = G.CastAnim, mv = 'pr_' + r.id;
     if (CA && CA.play && (!CA.has || CA.has(mv))) CA.play(mv);
-    pend.push({ t: PR.BEAT[r.id], d, area: G.game.area });
+    pend.push({ t: PR.BEAT[r.id], d, c, area: G.game.area });
     A.lastCastOk = true;
     return true;
   };
@@ -277,7 +277,7 @@
   PR.tick = function (dt) {
     const p = P(); if (!p) return;
     prayTick(dt);
-    for (let i = pend.length - 1; i >= 0; i--) { const q = pend[i]; q.t -= dt; if (p.dead || q.area !== G.game.area) pend.splice(i, 1); else if (q.t <= 0) { pend.splice(i, 1); go(q.d); } }
+    for (let i = pend.length - 1; i >= 0; i--) { const q = pend[i]; q.t -= dt; if (p.dead || q.area !== G.game.area) { pend.splice(i, 1); PR.add(q.c); } else if (q.t <= 0) { pend.splice(i, 1); go(q.d); } }
     if (p._immT > now()) { p.st = {}; p.elLeak = 0; p.elBrittle = 0; }
     const f = FXS();
     for (const e of banned) if (!e.alive || !PR.banned(e)) { banned.delete(e); e._ban = null; if (f && f.ban) f.ban(e, false); } else if (e.shield > 0 && whole(e)) e.shield = 0;

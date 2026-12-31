@@ -106,6 +106,7 @@
   const stepRow = (v) => { const l = rowsOf(); if (!l.length) return; let i = row; do i = (i + v + l.length) % l.length; while (l[i].h); click(); pickRow(i); };
   // the prologue again (in the hall, alone); the first run's words from the beginning
   function again() { G.sfx.ui('select'); G.Guide.hints(); UI().toast('次のランからヒントを出す', 'good'); if (slim) leave(); }
+  function drill() { leave(); G.Guide.priest(); }
   function replay() { const b = back; wait = null; window.removeEventListener('keydown', onKey, true); if (b) b(); G.Guide.replay(); }
 
   // ---------------- データのリセット ----------------
@@ -133,7 +134,7 @@
   // where the first press was
   let ask = false; const inHall = () => !!(G.Lobby && G.Lobby.active);
   function outs() {
-    const GD = G.Guide, b = page === 'help' ? (GD.hallActive && GD.hallActive() ? N.btn({ id: 'nz-quit', label: '案内をやめる' }) : '') + (GD.canReplay && GD.canReplay() && inHall() ? N.btn({ id: 'nz-pro', label: '序章をもう一度' }) : '') + N.btn({ id: 'nz-again', label: '最初のランのヒントを最初から' }) : page !== 'keys' ? '' : ask ? `<span class="nz-ask">全てのキーが対象</span>${N.btn({ id: 'kc-yes', label: '初期設定に戻す', cls: 'red' })}${N.btn({ id: 'kc-no', label: 'やめる' })}` : N.btn({ id: 'kc-reset', label: '初期設定に戻す' });
+    const GD = G.Guide, b = page === 'help' ? (GD.hallActive && GD.hallActive() ? N.btn({ id: 'nz-quit', label: '案内をやめる' }) : '') + (GD.canReplay && GD.canReplay() && inHall() ? N.btn({ id: 'nz-pro', label: '序章をもう一度' }) : '') + (GD.canPriest && GD.canPriest() ? N.btn({ id: 'nz-priest', label: '神官の練習' }) : '') + N.btn({ id: 'nz-again', label: '最初のランのヒントを最初から' }) : page !== 'keys' ? '' : ask ? `<span class="nz-ask">全てのキーが対象</span>${N.btn({ id: 'kc-yes', label: '初期設定に戻す', cls: 'red' })}${N.btn({ id: 'kc-no', label: 'やめる' })}` : N.btn({ id: 'kc-reset', label: '初期設定に戻す' });
     UI().put(scr.querySelector('#nz-out'), b + N.btn({ id: EXIT[page], label: G.HallUI ? G.HallUI.leaveWord(back) : '戻る', key: 'Esc' })); scr.querySelector('#' + EXIT[page]).onclick = () => { click(); leave(); };
   }
   function draw() {
@@ -160,7 +161,7 @@
       else if (q('#kc-reset')) { click(); ask = true; outs(); }
       else if (q('#kc-no')) { click(); ask = false; outs(); }
       else if (q('#kc-yes')) { G.sfx.ui('select'); SV().keys = {}; wait = null; ask = false; done(); keys(); outs(); }
-      else if ((b1 = q('[data-tp]'))) pickTopic(+b1.dataset.tp); else if ((b1 = q('[data-op]'))) pickRow(+b1.dataset.op); else if (q('#nz-again')) again(); else if (q('#nz-pro')) replay(); else if (q('#nz-quit')) { click(); G.Guide.quit(); if (slim) leave(); else draw(); }
+      else if ((b1 = q('[data-tp]'))) pickTopic(+b1.dataset.tp); else if ((b1 = q('[data-op]'))) pickRow(+b1.dataset.op); else if (q('#nz-again')) again(); else if (q('#nz-pro')) replay(); else if (q('#nz-priest')) drill(); else if (q('#nz-quit')) { click(); G.Guide.quit(); if (slim) leave(); else draw(); }
       else if ((b1 = q('[data-k].nz-tp'))) { if (kind !== b1.dataset.k) { kind = b1.dataset.k; click(); for (const x of s.querySelectorAll('.nz-tp')) x.classList.toggle('on', x === b1); UI().put(s.querySelector('#nz-erase'), eraseHTML()); } }
       else if (q('#rs-go')) { click(); askReset(); }
     };

@@ -103,12 +103,15 @@ function setup(OPT) {
   const press = (c, sec, dt) => { key(c, true); run(sec || HZ * 2, dt); key(c, false); run(dt || HZ, dt); };
 
   let sk = null, slot = 1, kc = '', T = null, other = 'haste';
+  let cls0;
+  const paid = () => sk.cd > 0 || (cur === 'sk_sacrament' && G.Priest.faith() < G.Priest.max()); // (神聖魔法 has no cooldown: faith is what it takes)
   const clean = (id, o) => {
     o = o || {}; R = null; cur = ''; cut = false; Math.random = seeded(4711);
     I.clear(); SC.putAway(); CA.stop(); if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } if (G.InvUI.isOpen()) G.InvUI.close();
     A.clearUltAuras(); for (const z of C.zones.slice()) { try { G.vfx.zoneEnd(z); } catch (e) { /* none */ } } C.clear(); G.fx.clear(); if (G.GrenHold) G.GrenHold.putAway(true); if (G.ItemAnim && G.ItemAnim.abort) G.ItemAnim.abort(); if (G.Elem) { if (P.elFrozen > 0) G.Elem.thawPlayer(true); }
     GM.slows.length = 0; GM.chronoT = 0; GM.objective = null; GM.waves = null; if (GM.run) GM.run.arrOut = true; GM.transitioning = false; GM.rewardPending = null; GM.areaCleared = false; GM.deathFrozen = false; GM.dev = { god: true, speed: 1 };
     P.dead = false; P.flask = G.Flask.max(); P.bladesT = 0; P.bladesUlt = false; P.leap = P.lunge = null; P.glideT = 0; P.invulnT = 0; P.os = 0; if (P.tShields) P.tShields.length = 0; P.pileState = null; P.elFrozen = 0; P.frzGrace = 0; P.dragT = 0; P.liftLock = P.duelLock = false; P.grapple.state = 'none'; P.st = {};
+    if (cls0 === undefined) cls0 = P.cls; P.cls = id === 'sk_sacrament' ? 'priest' : cls0; if (P.cls === 'priest') G.Priest.add(999); // (神聖魔法 is a priest's alone, and wants faith)
     P.temps.clear(); P.buffs.clear(); for (const [k, n] of buffs0) P.buffs.set(k, n);
     if (o.augs) for (const b of G.SKILL_AUGS || []) if (b.skill === id && !/_(cd|dmg|charges|elCd)$/.test(b.id)) P.buffs.set(b.id, 1);
     P._skm = null; P.recalc(); P._skm = null; P.hp = P.stats.maxHp * 0.6;
@@ -177,7 +180,7 @@ function setup(OPT) {
       const s = stands(); if (s.length) say.push(`${when}: there in the next area: ${s.join(', ')}`);
       const cd = sk.cd; run(0.05); run(2.6, 1 / 30);
       if (R.late.length) (about(id) ? notes : say).push(`${when}: done in the next area: ${uniq(R.late)}`);
-      if (!w && (R.went || sk.cd > 0)) say.push(`${when}: it had not gone off, and its cooldown is begun in the next area`); if (w && !R.free && !(sk.cd > 0 || sk.maxCharges)) say.push(`${when}: no cooldown (${cd})`);
+      if (!w && (R.went || paid())) say.push(`${when}: it had not gone off, and its cooldown is begun in the next area`); if (w && !R.free && !(paid() || sk.maxCharges)) say.push(`${when}: no cooldown (${cd})`);
       if (Math.hypot(P.pos.x - home.x, P.pos.z - home.z) > 1.2 && !about(id)) say.push(`${when}: moved ${Math.hypot(P.pos.x - home.x, P.pos.z - home.z).toFixed(1)} m in the next area`);
       tail(id, say, notes, when); hand(say, when);
     }
@@ -207,7 +210,7 @@ function setup(OPT) {
   K.hands = (id, say, notes) => {
     for (const c in CUTS) for (const [when, go] of WHEN) {
       const what = `${c}, ${when}`; clean(id); const n0 = sk.charges; go(false); const w = R.went; CUTS[c](); run(1.4, 1 / 30);
-      const spent = sk.cd > 0 || (sk.maxCharges && sk.charges < n0);
+      const spent = paid() || (sk.maxCharges && sk.charges < n0);
       if (R.went && !R.free && !spent) say.push(`${what}: went off and no cooldown`); if (!R.went && spent) say.push(`${what}: spent and did not go off`); if (w && R.went > w) say.push(`${what}: twice`);
       tail(id, say, notes, what); hand(say, what);
     }

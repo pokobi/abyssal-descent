@@ -72,6 +72,7 @@
     if (g.fight === undefined) g.fight = !!g.quiet; // (a save from before the fight's hints: as its notes are)
     return g;
   };
+  GD.saved = SAVE; // (js/priestdrill.js keeps its own mark there)
   GD.on = () => !!(G.save && G.save.data && G.save.data.settings && G.save.data.settings.askTutorial !== false);
   const write = () => { try { G.save.write(); } catch (e) { /* ignore */ } };
   const shownScreen = () => { const s = $('screens'); return !!(s && s.childElementCount); };
@@ -450,11 +451,13 @@
       hidden = false; mineTick(dt);
       const inHall = !!(G.Lobby && G.Lobby.active);
       // (from the hall to a run and back: what was up is about the other place)
+      if (!inHall && G.PriestDrill) G.PriestDrill.stop();
       if (inHall !== wasHall) { wasHall = inHall; hallT = 0; if (cur >= 0) stopHall(); unsay(); T.noteHide(); fs = null; }
       if (inHall) {
         hallT += dt;
         // (the guide switched off: that the phone's buttons are new is said once, and where to try them)
         if (!GD.on() && touchDue() && !SAVE().touch.told && hallT > 2 && GM().state === 'playing') { SAVE().touch.told = true; write(); G.ui.toast('スマホの操作を変更　手引きの台で練習できる', 'good'); }
+        if (G.PriestDrill && G.PriestDrill.tick(dt)) return; // (the 神官's own practice: the hall's goals wait for it)
         hallTick(dt); hallNotes(); return;
       }
       if (!inRun()) return;
@@ -465,7 +468,7 @@
   // (game.js calls it where the world stands: G.Prompt keeps its own time there)
   GD.heldTick = function () {};
   // what to hide when the game is not being played (title, a run's end)
-  GD.clear = function () { endTour(); if (cur >= 0) stopHall(); mine = null; T.clear(); C.mark(null); };
+  GD.clear = function () { endTour(); if (G.PriestDrill) G.PriestDrill.stop(); if (cur >= 0) stopHall(); mine = null; T.clear(); C.mark(null); };
   // one of them shown as it would be, for a test or a picture
   GD.preview = function (id) {
     if (!fs) fs = fsNew();
@@ -524,6 +527,9 @@
   // the prologue again, where there is one
   GD.canReplay = () => { const p = PRO(); return !!(p && p.start) && alone(); };
   GD.replay = () => { G.sfx.ui('select'); PRO().start({ again: true }); };
+  // the 神官's practice again: worn, in the hall, alone
+  GD.canPriest = () => !!(G.PriestDrill && G.PriestDrill.can());
+  GD.priest = () => { G.sfx.ui('select'); if (G.PriestDrill.again() && !['playing', 'resuming'].includes(GM().state)) GM().resume(); };
   // a phone's station, in the hall's manner (js/hallui.js): the heading with its drawing, plain cards, one button that leaves at the foot
   // (閉じる back to play, 戻る back to the screen before; Esc presses it)
   const HU = () => G.HallUI;
@@ -537,11 +543,12 @@
   const opt = (a, b) => `<button class="hs-opt one" data-a="${a}"><b>${b}</b></button>`;
   GD.menu = function (close) {
     if (G.NuSys) return void G.NuSys.open('help', close, true); // (the PC's own: js/nuisys.js)
-    const s = sheet('手引き', `<div class="hs-opts gd-two">${GD.canReplay() ? opt('pro', '序章をもう一度') : ''}${opt('list', '操作の一覧')}${opt('touch', '指の操作の練習')}${opt('hints', '最初のランのヒントを最初から')}</div>`, close);
+    const s = sheet('手引き', `<div class="hs-opts gd-two">${GD.canReplay() ? opt('pro', '序章をもう一度') : ''}${opt('list', '操作の一覧')}${opt('touch', '指の操作の練習')}${GD.canPriest() ? opt('priest', '神官の練習') : ''}${opt('hints', '最初のランのヒントを最初から')}</div>`, close);
     const on = (a, f) => { const b = s.querySelector(`[data-a=${a}]`); if (b) b.onclick = f; };
     on('pro', () => { G.ui.clearScreen(); GD.replay(); });
     on('list', () => { G.sfx.ui('click'); listMenu(() => GD.menu(close)); });
     on('touch', () => { G.sfx.ui('select'); GD.practice(); close(); if (!alone()) G.ui.toast('練習は1人の時に始まる', 'good'); });
+    on('priest', () => { close(); GD.priest(); });
     on('hints', () => { G.sfx.ui('select'); GD.hints(); close(); G.ui.toast('次のランからヒントを出す', 'good'); });
   };
   // the phone's 操作: the kinds along the top, the controls at the left, and at the right the finger does the one that is chosen

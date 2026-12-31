@@ -208,13 +208,17 @@
     return `<div class="sg" ${G.statTip(k)}><span>${ic} ${nm}</span><b class="sv ${diff ? (gain ? 'up' : 'dn') : ''}">${txt}</b></div>`;
   }
   const statsBody = () => GROUPS.map(([title, keys]) => `<div class="sgh">${title}</div><div class="sgrid">${keys.map(statRow).join('')}</div>`).join('');
+  // the picture of a boon or of a secret art. In the new looks it is one drawing of one colour whatever it is of: the emoji of an element
+  // (a flame, a bolt) stands for many a thing that is not that element, and one made of two is still one picture
+  SU.pic = (v) => (G.NUI && G.NUI.on ? `<u class="ib-m">${G.NUI.icon(v, 'm')}</u>` : v);
+  const boonPic = (b) => SU.pic(G.NUI && G.NUI.on && G.NuPick ? G.NuPick.art(b) : b.icon);
   function perksBody() {
     const list = [...P.buffs];
     if (!list.length) return '<div class="none">加護なし</div>';
     return `<div class="pgrid">${list.map(([id, n]) => {
       const b = G.BUFF_BY_ID[id]; if (!b) return '';
       const cnt = b.counter ? ` <span class="cnt">[${b.counter(P.buffState[id] || {})}]</span>` : '';
-      return `<div class="bf" style="--rc:${R(b.rarity)}"><div class="bicon" style="--rc:${R(b.rarity)}">${b.icon}${n > 1 ? `<span class="st">${n}</span>` : ''}</div><div class="bt"><b>${esc(b.name)}</b>${cnt}<div>${U.descHTML(b.desc, { inline: !(G.NUI && G.NUI.on) })}</div></div></div>`;
+      return `<div class="bf" style="--rc:${R(b.rarity)}"><div class="bicon" style="--rc:${R(b.rarity)}">${boonPic(b)}${n > 1 ? `<span class="st">${n}</span>` : ''}</div><div class="bt"><b>${esc(b.name)}</b>${cnt}<div>${U.descHTML(b.desc, { inline: !(G.NUI && G.NUI.on) })}</div></div></div>`;
     }).join('')}</div>`;
   }
   function itemsBody() {
@@ -266,13 +270,14 @@
     const run = G.game.run || {}, hall = !!(G.Lobby && G.Lobby.active);
     if (which === 'boon') return `<div class="sw iv-stw boon">${panel(`PERKS・${P.buffs.size}`, '加護', perksBody(), 'perks')}</div>`;
     const CLS = G.Classes, cl = CLS && CLS.of(P.cls);
-    const clsP = cl && cl.pas ? panel('CLASS', `${cl.icon} ${cl.name}`, `<div style="--cc:${cl.col}">${CLS.pasHTML(cl)}${CLS.perksHTML(cl, CLS.perksOf(P))}<div class="cls-pas-n">▼ 短所：${esc(cl.minus)}</div></div>`) : '';
+    const clsP = cl && cl.pas ? panel('CLASS', `${cl.icon} ${cl.name}`, `<div style="--cc:${cl.col}">${CLS.pasHTML(cl)}${CLS.perksHTML(cl, CLS.perksOf(P), SU.pic)}<div class="cls-pas-n">▼ 短所：${esc(cl.minus)}</div></div>`) : '';
     const facts = `<div class="iv-stfacts"><span>🪔 <b>${P.revives || 0}</b></span>${hall ? '' : `<span>撃破 <b>${run.kills || 0}</b></span>`}</div>`;
     return `<div class="sw iv-stw stat"><div class="scols"><div class="col">${facts}${hall ? '' : panel('ROUTE', '道のり', UI.routeHTML()) + bountyP()}${clsP}</div><div class="col">${panel('STATS', '能力値', statsBody())}</div><div class="col">${armorP()}</div></div></div>`;
   }
 
   // hover cards (the weapon / skill boxes on the inventory screen)
   const tipOf = (fn) => { P = G.player; noPv = true; try { return fn(); } finally { noPv = false; } };
+  SU.boonsHTML = () => { P = G.player; return perksBody(); };
   SU.gunTip = (w) => tipOf(() => gunCard(w));
   SU.meleeTip = () => tipOf(() => meleeCard());
   SU.skillTip = (sk, key) => tipOf(() => skillCard(sk, key));

@@ -567,13 +567,13 @@
       <table>${p.rows.map((r) => `<tr><td>${esc(r[0])}</td><td class="on">${esc(r[1])}</td></tr>`).join('')}</table>
       ${p.notes.map((n) => `<div class="cls-pas-n">${esc(n)}</div>`).join('')}</div>`;
   };
-  CL.perksHTML = function (c, taken) {
+  CL.perksHTML = function (c, taken, pic) {
     const pairs = PERKS[c.id]; if (!pairs) return '';
     const got = taken || [];
     return `<div class="cls-pk">${pairs.map((pair, t) => {
       const pick = pair.find((pk) => got.indexOf(pk.id) >= 0), open = !taken || t <= got.length;
       return `<div class="cls-pk-t${taken && !pick && !open ? ' later' : ''}"><div class="cls-pk-h">📜 秘伝 ${CL.TIER[t]}${taken && !pick ? `<em>${t === got.length ? '次の守護者で選ぶ' : 'まだ選べない'}</em>` : ''}</div>
-        ${pair.map((pk) => { const has = got.indexOf(pk.id) >= 0; return `<div class="cls-pk-c${pick ? (has ? ' on' : ' off') : ''}"><span class="cls-pk-ic">${pk.icon}</span><div><b>${esc(pk.name)}</b>${has ? '<i>会得</i>' : ''}<small>${esc(pk.desc)}</small></div></div>`; }).join('')}</div>`;
+        ${pair.map((pk) => { const has = got.indexOf(pk.id) >= 0; return `<div class="cls-pk-c${pick ? (has ? ' on' : ' off') : ''}"><span class="cls-pk-ic">${pic ? pic(pk.icon) : pk.icon}</span><div><b>${esc(pk.name)}</b>${has ? '<i>会得</i>' : ''}<small>${esc(pk.desc)}</small></div></div>`; }).join('')}</div>`;
     }).join('')}</div>`;
   };
   // the perk screen's markup: class c, tier (0 / 1), the perks already learnt; tome: written on the open scroll (tome.js lays .pk-sheet

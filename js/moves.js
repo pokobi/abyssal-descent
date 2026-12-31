@@ -32,7 +32,7 @@
   // A move: s how long, k its places ([when, what has changed since the place before]; 0: the plain stance again), go(o, t, X) what goes
   // on top of them each frame (X: what else stands on the stage; returns the ground's speed), w what is in the hand (gun, mel, none),
   // yaw the way it faces, cam [how high, how far, how far aside] the eye, cut: it does not run into its own beginning (the picture goes dark between)
-  const SIDE = -0.92, FULL = [1.0, 6.1], NEAR = [1.3, 4.1];
+  const SIDE = 0.92, FULL = [1.0, 6.1], NEAR = [1.3, 4.1];
   const LEDGE = 1.12;
   const MOVES = {
     walk: { s: 60, k: [[0, { y: 0.92, f0: [-0.1, 0.05, 0], f1: [0.11, 0.05, 0], t0: 0, t1: 0.15 }]], go: (o, t) => gait(o, t, 6.3, 0.26, 0.09) },
@@ -41,7 +41,7 @@
       [0.8, { b: [0.16, 0, 0], y: 0.9, f0: [-0.13, 0.3, 0.2], f1: [0.14, 0.2, -0.26], g: [0.16, 1.36, 0.28] }], [1.08, { b: [0.08, 0, 0], y: 0.94, f0: [-0.13, 0.05, 0.2], f1: [0.15, 0.03, -0.12] }], [1.2, { y: 0.74, b: [0.3, 0, 0], f0: [-0.13, 0.03, 0.18], f1: [0.15, 0.03, -0.16], g: [0.16, 1.1, 0.28] }], [1.55, 0], [1.9, 0]],
       go: (o, t) => { o.p = [0, arc(t, 0.5, 1.12, 0.62), 0]; return 0; } },
     // (up onto a block that stands before it: the hands on its edge, the chest over them, a knee, and stood up)
-    climb: { s: 2.9, cut: true, w: 'none', yaw: -1.25, cam: [1.35, 7.2, -0.5], k: [[0, { lk: 0, g: [0.27, 1.0, 0.16], l: [-0.27, 1.0, 0.16], c: [0.05, 0, 0] }], [0.2, {}], [0.4, { y: 0.68, b: [0.4, 0, 0], g: [0.3, 0.85, 0.05], l: [-0.3, 0.85, 0.05] }],
+    climb: { s: 2.9, cut: true, w: 'none', yaw: 1.25, cam: [1.35, 7.2, 0.5], k: [[0, { lk: 0, g: [0.27, 1.0, 0.16], l: [-0.27, 1.0, 0.16], c: [0.05, 0, 0] }], [0.2, {}], [0.4, { y: 0.68, b: [0.4, 0, 0], g: [0.3, 0.85, 0.05], l: [-0.3, 0.85, 0.05] }],
       [0.62, { y: 0.93, b: [0.1, 0, 0], h: [-0.35, 0, 0], p: [0, 0.32, 0.06], f0: [-0.12, -0.02, -0.04], f1: [0.13, 0.02, -0.16] }], [0.95, { p: [0, 0.42, 0.13], b: [0.18, 0, 0], f0: [-0.12, 0.14, 0.02], f1: [0.13, 0, -0.12] }],
       [1.4, { p: [0, 0.98, 0.18], b: [0.62, 0, 0], h: [0.1, 0, 0], f0: [-0.13, 0.2, 0.05], f1: [0.13, 0.05, -0.12] }], [1.75, { p: [0, LEDGE, 0.42], y: 0.62, b: [0.75, 0, 0], h: [0.1, 0, 0], f0: [-0.14, 0.03, 0.42], f1: [0.13, 0.08, -0.12] }],
       [2.2, { p: [0, LEDGE, 0.8], y: 0.915, b: [0.05, 0, 0], h: [0, 0, 0], g: [0.27, 0.98, 0.1], l: [-0.27, 0.98, 0.1], f0: [-0.13, 0.03, 0.12], f1: [0.13, 0.03, -0.1] }], [2.9, {}]],
@@ -50,7 +50,7 @@
         const e = (x) => QM.sub([x, LEDGE + 0.05, 0.5], o.p); o.g = mixV(o.g, e(0.24), k); o.l = mixV(o.l, e(-0.24), k); return 0;
       } },
     // (off a wall that stands before it: up at it, a boot planted on it, and pushed back off it, higher)
-    walljump: { s: 2.5, cut: true, yaw: -1.25, cam: [1.45, 7.2, -0.3], k: [[0, {}], [0.2, {}], [0.38, { y: 0.7, b: [0.34, 0, 0], h: [-0.2, 0, 0], g: [0.17, 1.05, 0.3], d: [-0.2, 0.1, 1] }], [0.5, { y: 0.95, b: [0.02, 0, 0], h: [-0.15, 0, 0], g: [0.16, 1.34, 0.26], f0: [-0.12, 0.12, 0.1], f1: [0.14, 0.06, -0.2] }],
+    walljump: { s: 2.5, cut: true, yaw: 1.25, cam: [1.45, 7.2, 0.3], k: [[0, {}], [0.2, {}], [0.38, { y: 0.7, b: [0.34, 0, 0], h: [-0.2, 0, 0], g: [0.17, 1.05, 0.3], d: [-0.2, 0.1, 1] }], [0.5, { y: 0.95, b: [0.02, 0, 0], h: [-0.15, 0, 0], g: [0.16, 1.34, 0.26], f0: [-0.12, 0.12, 0.1], f1: [0.14, 0.06, -0.2] }],
       [0.68, { y: 0.84, b: [-0.12, 0, 0], h: [0.05, 0, 0], f0: [-0.1, 0.44, 0.44], f1: [0.13, 0.3, 0.05] }], [0.78, { y: 0.76, b: [-0.16, 0, 0], g: [0.17, 1.12, 0.3], f0: [-0.1, 0.42, 0.44] }],
       [0.94, { y: 0.93, b: [-0.24, 0, 0], h: [0.18, 0, 0], g: [0.18, 1.36, 0.24], d: [-0.05, 0.12, 1], f0: [-0.11, 0.18, 0.52], f1: [0.14, 0.36, 0.12] }], [1.2, { b: [0.06, 0, 0], h: [0.1, 0, 0], y: 0.92, f0: [-0.13, 0.12, 0.24], f1: [0.15, 0.14, -0.1] }],
       [1.4, { y: 0.72, b: [0.32, 0, 0], h: [0, 0, 0], g: [0.16, 1.08, 0.28], d: [-0.1, -0.05, 1], f0: [-0.13, 0.03, 0.18], f1: [0.15, 0.03, -0.16] }], [1.8, 0], [2.5, 0]],
@@ -162,7 +162,7 @@
     if (F.mvH) return F.mvH; const J = F.J, H = (F.mvH = {}), st = F.st || {};
     if (st.w) H.gun = { w: st.w, q: arr(st.w.quaternion), gun: true };
     if (!J.hold) { J.hold = new THREE.Group(); J.hold.position.set(0, -0.02, 0.06); J.arms[1].hand.add(J.hold); }
-    try { const g = G.weapons.displayModel(G.WEAPON_BY_ID[F.mvGun2 || 'sg_pump'] || Object.values(G.WEAPON_BY_ID).find((d) => d.arch === 'shotgun'), {}), w = new THREE.Group(); g.rotation.set(0, 0, 0); g.position.set(0, 0, 0); w.add(g); if (st.w) w.quaternion.copy(st.w.quaternion); J.hold.add(w); H.gun2 = { w, q: arr(w.quaternion), gun: true }; } catch (e) { /* one gun then */ }
+    try { const g = G.weapons.displayModel(G.WEAPON_BY_ID[F.mvGun2 || 'sg_pump'] || Object.values(G.WEAPON_BY_ID).find((d) => d.arch === 'shotgun'), {}), w = new THREE.Group(); g.rotation.set(0, 0, 0); g.position.set(0, 0, 0); w.add(g); AV.unturn(w); if (st.w) w.quaternion.copy(st.w.quaternion); J.hold.add(w); H.gun2 = { w, q: arr(w.quaternion), gun: true }; } catch (e) { /* one gun then */ }
     const md = G.MELEE_BY_ID.m_machete || G.MELEE_BY_ID[F.mvMel], M = md ? AV.holdMelee(J, md) : null;
     if (M && M.b) { const e = QM.nrm(QM.sub(M.e, QM.sc(M.b, QM.dot(M.e, M.b)))), q = arr(M.w.quaternion), p = QM.rot(q, QM.sc(M.gp, M.w.scale.x)); M.w.position.set(-p[0], -p[1], -p[2]); H.mel = { w: M.w, q, b: M.b, axes: QM.basis(QM.cross(M.b, e), M.b, e) }; }
     F.root.traverse((o) => { o.frustumCulled = false; if (o.isMesh) { o.castShadow = !(o.material && o.material.transparent); o.receiveShadow = true; } });
@@ -183,7 +183,7 @@
     pose(F, o, held, O);
     // the way it faces, turned by the hand too; the ground under it goes by
     const yaw = (D.yaw === undefined ? SIDE : D.yaw) + S.yaw, c = D.cam || FULL, k = X.fresh ? 1 : Math.min(1, dt * 5); X.fresh = false;
-    F.root.rotation.y = yaw; X.g.rotation.y = yaw; X.map.offset.y = X.bump.offset.y = (X.map.offset.y - v * dt * 3.2 / 7.2) % 1;
+    F.root.rotation.y = yaw; X.g.rotation.y = yaw; X.g.scale.x = -1; X.map.offset.y = X.bump.offset.y = (X.map.offset.y - v * dt * 3.2 / 7.2) % 1;
     X.cam[0] = mix(X.cam[0], c[0], k); X.cam[1] = mix(X.cam[1], c[1], k); X.cam[2] = mix(X.cam[2] || 0, c[2] || 0, k); S.cam.position.set(X.cam[2], X.cam[0], X.cam[1]);
     // (everything on the stage is in the figure's own space: the group turns with it)
     const set = (s, p, r, a) => { vis(s, a > 0.004); if (a <= 0.004) return; s.position.set(p[0], p[1], p[2]); s.scale.setScalar(r); s.material.opacity = Math.min(1, a); };

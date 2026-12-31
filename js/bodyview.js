@@ -250,7 +250,7 @@
     if (FIG && FIG.cls !== cls) dropFig();
     const H = yield* carve(cls); yield;
     if (!FIG) {
-      if (CUTS[cls]) { coatOf(cls); yield; } const F = AV.buildFigure(); yield; F.J.near = NEAR; AV.dress(F.J, cls); FIG = Object.assign(F, { cls, code: '', extra: [], p0: F.J.arms.map((a) => a.sh.position.clone()) }); yield;
+      if (CUTS[cls]) { coatOf(cls); yield; } const F = AV.buildFigure(true); yield; F.J.near = NEAR; AV.dress(F.J, cls); FIG = Object.assign(F, { cls, code: '', extra: [], p0: F.J.arms.map((a) => a.sh.position.clone()) }); yield;
       if (F.J.orbs) F.J.orbs.visible = false;
     }
     const F = FIG;

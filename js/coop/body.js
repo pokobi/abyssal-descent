@@ -92,11 +92,11 @@
     if (!g) return;
     const w = new THREE.Group();
     g.rotation.set(0, 0, 0); g.position.set(0, 0, 0);
-    w.add(g); GUN.set(w, W.modelOf ? W.modelOf(g) : null);
+    w.add(g); G.avatar.unturn(w); GUN.set(w, W.modelOf ? W.modelOf(g) : null);
     // the hand's -y runs along the forearm and its +z is the back of the hand: the barrel (the model's -z) lies along the forearm, the top of the gun upwards
     w.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(-1, 0, 0), V(0, 0, 1), V(0, 1, 0)));
     // (its grip in the palm: the model's own middle is ahead of it)
-    const M = GUN.get(w); if (M && M.grip) w.position.set(0, -0.045, 0.005).sub(B.J.hold.position).sub(M.grip.clone().multiplyScalar(g.scale.x).applyQuaternion(w.quaternion));
+    const M = GUN.get(w); if (M && M.grip) w.position.set(0, -0.045, 0.005).sub(B.J.hold.position).sub(M.grip.clone().multiplyScalar(g.scale.x).multiply(w.scale).applyQuaternion(w.quaternion));
     B.hold = w; B.J.hold.add(w);
     if (G.MythicStage) G.MythicStage.dressHeld(w, G.WEAPON_BY_ID[rp.w]); // (a mythic in a friend's hand carries its motes)
   }
@@ -392,8 +392,8 @@
   // so a while with no shot, no wound and nothing alive near (at once where nothing comes for anyone), not in a bout; looking the weapon
   // over while its player does (rp.lk)
   // 壁ジャンプ, by where the wall is (core.js rp.wj: at the left, at the right, ahead, behind): which leg meets it, how its thigh and the body turn
-  // (the figure looks along +z, so its +x is the left of the one it is)
-  const WALL_LEGS = { 1: [1, -0.1, 1.1, 0.05, 0.32], 2: [0, -0.1, -1.1, 0.05, -0.32], 3: [0, -1.35, 0, -0.3, 0], 4: [0, 0.95, 0, 0.4, 0] };
+  // (in the figure's space: its right leg, legs[1], at +x)
+  const WALL_LEGS = { 1: [0, -0.1, -1.1, 0.05, -0.32], 2: [1, -0.1, 1.1, 0.05, 0.32], 3: [0, -1.35, 0, -0.3, 0], 4: [0, 0.95, 0, 0.4, 0] };
   const IDLE = { still: false, calm: false, look: false, cls: '', w: null, H: null, kind: null, size: 'long', left: false, yaw: 0, x: 0, z: 0, sc: 1, wide: 0.6 };
   function standing(B, rp, dt, sp, air) {
     const I = G.BodyIdle; if (!I) return;
@@ -471,7 +471,7 @@
     const mid = QM.sc(QM.add(root(S.sh[0]), root(S.sh[1])), 0.5), tip = A.low ? 0.1 : A.butt ? 0.32 : 0.5, C = CARRY[A.low ? 'low' : A === AIM.short ? 'short' : 'long'], mix = (p, q, m) => QM.add(QM.sc(p, 1 - m), QM.sc(q, m));
     const aim = QM.eul(-sp * (1 - 0.5 * s.l) - kick * 0.04 - tip * s.l, 0, 0), along = QM.nrm(mix(QM.rot(aim, [0, 0, 1]), C[1], s.r)), up0 = QM.rot(QM.eul(0, 0, 0.3 * s.l), [0, 1, 0]), side0 = QM.nrm(QM.cross(up0, along)), over = QM.cross(along, side0);
     // the grip: from the shoulders, a long gun's as far ahead as its stock is long (one without: clear of the chest)
-    const at = (v) => [v.x * k, v.y * k, v.z * k], grip = at(M.grip), fore = at(M.fore);
+    const at = (v) => [-v.x * k, v.y * k, v.z * k], grip = at(M.grip), fore = at(M.fore);
     if (s.g !== g) { s.g = g; const box = new THREE.Box3(); g.updateWorldMatrix(true, true); _gm.copy(g.matrixWorld).invert(); g.traverse((o) => { if (o.isMesh && o.geometry && o.visible) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld.clone().premultiply(_gm))); } }); s.back = box.isEmpty() ? 0.27 : U.clamp(box.max.z * k - grip[2], 0.24, 0.34); }
     const v = [0, 1, 2].map((i) => A.g[i] + (A.a[i] - A.g[i]) * a); if (A.butt) v[2] += s.back; v[2] -= kick * 0.022;
     v[1] -= 0.05 * s.l; v[2] -= (A.butt ? 0.02 : A.low ? 0 : 0.12) * s.l;

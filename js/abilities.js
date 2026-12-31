@@ -154,12 +154,14 @@
     if (S.arm === key) return; S.arm = key;
     let m = null; try { m = !w || w.id === 'fists' ? null : mm ? W.meleeDisplayModel(w.def) : W.displayModel(w.def, w.atts); } catch (e) { m = null; }
     if (m) m.traverse((o) => { if (o.isSprite || o.isPoints || o.isLight) o.visible = false; else if (o.isMesh) { o.material = A.shadowMat(); o.castShadow = o.receiveShadow = false; o.raycast = () => {}; } });
+    if (m && mm) G.avatar.unturnBlade(m);
     S.list.forEach((s, i) => {
       const q = s.g._sh; if (!q || !q.hold) return;
       if (s.arm) q.hold.remove(s.arm); s.arm = null; if (!m) return;
       const c = i ? m.clone(true) : m, h = (s.arm = new THREE.Group()); h.add(c); q.hold.add(h); if (q.gun) { q.gun.visible = false; q.gun = null; }
       // (the hand's -y runs along the forearm: the barrel along it, the top of the gun up; a blade as your own body holds it, avatar.js AV.holdMelee)
       if (mm) { h.rotation.set(Math.PI, 0, 0); h.scale.setScalar(0.9); } else { c.rotation.set(0, 0, 0); c.position.set(0, 0, 0); h.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(-1, 0, 0), V(0, 0, 1), V(0, 1, 0))); }
+      if (!mm) G.avatar.unturn(h);
     });
   };
   A.shadows = null;

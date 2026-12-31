@@ -66,7 +66,11 @@
 
   // the common figure on its own root. The joints (body, chest, head, arms: shoulder / elbow / hand, legs: hip / knee) stay where every pose expects them.
   // (the boxes of a figure and of what it wears have their edges softened, like a foe's: PG.rbox)
-  AV.buildFigure = function () {
+  // The figure's space, in which its joints, its clothes and every pose are laid down, has +z ahead, +y up and the right hand (arms[1],
+  // legs[1]) at +x. Seen from outside, the right of one who looks along +z is -x: the figure stands in a turned space of its own (J.body's
+  // parent, its x the other way round) between the root and the pelvis. What has a hand of its own - a gun, a blade, a shield - is
+  // turned back where it is put in the hand (AV.unturn). plain: without it (bodyview.js, whose poses have the right hand at arms[0])
+  AV.buildFigure = function (plain) {
     const PG = G.Props.PG, GE = geo(), B = base();
     const M = {}; for (const k in B) M[k] = B[k].clone();
     const m = (parent, g, mat, sx, sy, sz, x, y, z, rx, ry, rz) => { const o = new THREE.Mesh((g === PG.box && PG.rbox) || g, mat); o.scale.set(sx, sy, sz); o.position.set(x || 0, y || 0, z || 0); o.rotation.set(rx || 0, ry || 0, rz || 0); o.castShadow = true; parent.add(o); return o; };
@@ -119,7 +123,22 @@
     if (G.GFX && G.GFX.fuse && G.Post && G.Post.active) {
       try { G.GFX.fuse(root, { keep: [J.hood] }, null, 'avatar', { still: true, pick: (c) => c !== J.hood && c.material !== M.eye }); root.traverse((o) => { if (o.isMesh) o.castShadow = true; }); } catch (e) { /* the body stays as it was built */ }
     }
+    if (!plain) { const turned = new THREE.Group(); turned.scale.x = -1; turned.add(J.body); root.add(turned); }
     return { root, J };
+  };
+  // a thing put in a figure's hand shown as it is, not as in a mirror (its x turned once more)
+  AV.unturn = (o) => { o.scale.x *= -1; return o; };
+  // the same for a hand weapon's display model g: across the plane its blade and its edge lie in, so that it points where it did and its
+  // grip stays where it was. Returns the grip (the weapon's pivot) and its blade's and edge's axes in the space g is put in; null: no such parts
+  AV.unturnBlade = function (g) {
+    const wg = g.children[0] && g.children[0].children[0]; if (!wg) { AV.unturn(g); return null; }
+    g.updateMatrixWorld(true);
+    const e = new THREE.Matrix4().copy(g.matrixWorld).invert().multiply(wg.matrixWorld).elements, v = (i) => new THREE.Vector3(e[i], e[i + 1], e[i + 2]);
+    const gp = v(12), b = v(4).normalize(), d = v(8).normalize(), n = b.clone().cross(d).normalize();
+    // (that mirror: the x turned, then half a turn's worth round to the plane)
+    const m = new THREE.Matrix4().set(1 - 2 * n.x * n.x, -2 * n.x * n.y, -2 * n.x * n.z, 0, -2 * n.x * n.y, 1 - 2 * n.y * n.y, -2 * n.y * n.z, 0, -2 * n.x * n.z, -2 * n.y * n.z, 1 - 2 * n.z * n.z, 0, 0, 0, 0, 1);
+    g.quaternion.setFromRotationMatrix(m.scale(new THREE.Vector3(-1, 1, 1))); g.scale.x *= -1; g.position.copy(n).multiplyScalar(2 * n.dot(gp));
+    return { gp: gp.toArray(), b: b.toArray(), e: d.toArray() };
   };
   // A shade of you (combat.js C.addDecoy: the decoy of 囮, 時の影, 闇討ち's 残像): your own figure as it is now - its class's clothes,
   // the armour worn - copied (the shapes shared, nothing made anew) and stood with the gun up at the shoulder, every part of it in the
@@ -3020,10 +3039,10 @@
         const to = gr.hook.clone().sub(P.chestPos());
         const local = to.applyAxisAngle(V(0, 1, 0), -root.rotation.y);
         reachX = -Math.PI / 2 - Math.atan2(local.y, Math.hypot(local.x, local.z));
-        reachZ = Math.atan2(local.x, local.z) * 0.5;
+        reachZ = Math.atan2(-local.x, local.z) * 0.5;   // (the figure's x is the root's the other way round: AV.buildFigure)
       }
       const lean = U.clamp(P.vel.y * 0.02, -0.3, 0.3);
-      rot(J.body, 0.25 - lean, 0, U.clamp(-P.vel.x * 0.005, -0.2, 0.2), k);
+      rot(J.body, 0.25 - lean, 0, U.clamp(P.vel.x * 0.005, -0.2, 0.2), k);
       rot(J.chest, 0.1, 0, 0, k);
       rot(J.arms[0].sh, reachX, 0, reachZ, k); rot(J.arms[0].el, 0, 0, 0, k);
       rot(J.arms[1].sh, -1.2, 0, -0.3, k); rot(J.arms[1].el, -0.9, 0, 0, k);
@@ -3215,14 +3234,9 @@
     J.hold.add(w);
     const H = { w, sg: null, kind: AV.guardKind(d), wq0: w.quaternion.clone() };
     if (W.shieldOnHand && W.isShield(d.model)) H.sg = W.shieldOnHand(g, J.arms[0].hand, d.model);
-    if (H.sg) { H.sq0 = H.sg.quaternion.clone(); H.sp0 = H.sg.position.clone(); }
-    // (the grip - the weapon's pivot - and its blade's and edge's axes, in the model's own space)
-    const wg = g.children[0] && g.children[0].children[0];
-    if (wg && H.kind !== 'fist') {
-      g.updateMatrixWorld(true);
-      const e = new THREE.Matrix4().copy(g.matrixWorld).invert().multiply(wg.matrixWorld).elements;
-      H.gp = [e[12], e[13], e[14]]; H.b = QM.nrm([e[4], e[5], e[6]]); H.e = QM.nrm([e[8], e[9], e[10]]);
-    }
+    if (H.sg) { AV.unturn(H.sg.children[0]); H.sq0 = H.sg.quaternion.clone(); H.sp0 = H.sg.position.clone(); }
+    const ax = AV.unturnBlade(g);
+    if (ax && H.kind !== 'fist') Object.assign(H, ax);
     return H;
   };
   AV.dropMelee = function (H) {

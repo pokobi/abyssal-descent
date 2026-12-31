@@ -821,7 +821,7 @@
     J.legs[0].hip.rotation.x = 0.08; J.legs[1].hip.rotation.x = -0.08;
     try {
       const d = G.WEAPON_BY_ID[c.gun], g = G.weapons.displayModel(d, c.atts || {});
-      const w = new THREE.Group(); g.rotation.set(0, 0, 0); g.position.set(0, 0, 0); w.add(g);
+      const w = G.avatar.unturn(new THREE.Group()); g.rotation.set(0, 0, 0); g.position.set(0, 0, 0); w.add(g);
       w.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V3(-1, 0, 0), V3(0, 0, 1), V3(0, 1, 0)));
       const hold = new THREE.Group(); hold.position.set(0, -0.02, 0.06); J.arms[1].hand.add(hold); hold.add(w);
       F.st.w = w; if (G.BodyIdle) F.st.size = G.BodyIdle.gunSize(d);
@@ -830,7 +830,7 @@
     try {
       if (c.id === 'heavy' || c.id === 'blade' || c.id === 'priest') {
         const mm = G.weapons.meleeDisplayModel(G.MELEE_BY_ID[c.melee]);
-        const w = new THREE.Group(); w.add(mm); w.rotation.set(Math.PI, 0, 0); w.scale.setScalar(0.9);
+        const w = new THREE.Group(); w.add(mm); w.rotation.set(Math.PI, 0, 0); w.scale.setScalar(0.9); G.avatar.unturnBlade(mm);
         const h = new THREE.Group(); h.position.set(0, -0.02, 0.06); J.arms[0].hand.add(h); h.add(w); F.st.left = true;
       }
     } catch (e) { /* likewise */ }

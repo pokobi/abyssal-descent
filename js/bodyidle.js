@@ -123,16 +123,17 @@
     // ---- kept as it was
     s.on = true; for (let i = 0; i < s.L.length; i++) s.sv[i].copy(s.L[i].quaternion); s.bp.copy(J.body.position); s.sp[0].copy(J.arms[0].sh.position); s.sp[1].copy(J.arms[1].sh.position);
     const K = AV.skel(J), b = Math.sin(s.br), b2 = Math.sin(s.br - 0.5), am = C.br[0] * (0.5 + 0.5 * Math.max(r, w * 0.4)) * (1 - 0.35 * A.still), wide = o.wide === undefined ? 1 : o.wide, ease = Math.max(r, lk);
-    // ---- the feet: where the pose has them, then kept on the ground
+    // ---- the feet: where the pose has them, then kept on the ground (dy, lx: the turn and the way gone in the figure's space, its x the
+    // other way round from the root's - avatar.js buildFigure)
     const qb0 = arr(J.body.quaternion), P0 = [J.body.position.x, J.body.position.y, J.body.position.z];
     if (w > 0) {
       if (!s.ft) {
         s.ft = [0, 1].map((i) => { const h = arr(J.legs[i].hip.quaternion), kn = arr(J.legs[i].kn.quaternion), a = QM.add(K.hip[i], QM.rot(h, QM.add([0, -K.T1, 0], QM.rot(kn, [0, -K.T2, 0])))), p = QM.add(P0, QM.rot(qb0, a)); return { x: p[0], z: p[2], a: 0, x0: 0, z0: 0, a0: 0, u: 1, lift: Math.max(0, p[1] - 0.03) }; });
         s.yaw = o.yaw || 0; s.px = o.x || 0; s.pz = o.z || 0;
       }
-      const dy = wrap((o.yaw || 0) - s.yaw), th = o.yaw || 0, sc = o.sc || 1; let mx = ((o.x || 0) - s.px) / sc, mz = ((o.z || 0) - s.pz) / sc; s.yaw = o.yaw || 0; s.px = o.x || 0; s.pz = o.z || 0;
+      const dy = wrap(s.yaw - (o.yaw || 0)), th = o.yaw || 0, sc = o.sc || 1; let mx = ((o.x || 0) - s.px) / sc, mz = ((o.z || 0) - s.pz) / sc; s.yaw = o.yaw || 0; s.px = o.x || 0; s.pz = o.z || 0;
       if (mx * mx + mz * mz > 0.25 * dt * dt) mx = mz = 0;   // (carried along by the floor: the feet with it)
-      const lx = mx * Math.cos(th) - mz * Math.sin(th), lz = mx * Math.sin(th) + mz * Math.cos(th), cd = Math.cos(dy), sd = Math.sin(dy);
+      const lx = mz * Math.sin(th) - mx * Math.cos(th), lz = mx * Math.sin(th) + mz * Math.cos(th), cd = Math.cos(dy), sd = Math.sin(dy);
       const turnIn = (f, x, z, a) => { const X = f[x], Z = f[z]; f[x] = X * cd - Z * sd - lx; f[z] = X * sd + Z * cd - lz; f[a] = wrap(f[a] - dy); };
       for (let i = 0; i < 2; i++) {
         const f = s.ft[i], q = s.ft[1 - i], T = C.ft[i]; turnIn(f, 'x', 'z', 'a'); if (f.u < 1) turnIn(f, 'x0', 'z0', 'a0');

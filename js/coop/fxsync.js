@@ -204,7 +204,7 @@
     A.summonSkeleton = withOwn(A.summonSkeleton);
 
     // ---------------- projectiles ----------------
-    const PJ = ['kind', 'look', 'grav', 'life', 'radius', 'fuse', 'bounce', 'sticky', 'explode', 'pierce', 'homing', 'seek', 'lookS', 'swell']; // (lookS: a grenade launcher's little ones, クラスター弾, drawn as small: combat.js; swell: one held to gather is larger, skillcast.js)
+    const PJ = ['kind', 'look', 'grav', 'life', 'radius', 'fuse', 'bounce', 'sticky', 'explode', 'pierce', 'homing', 'seek', 'lookS', 'swell', 'prox']; // (prox: 近接信管, it ends by the foe it passes; lookS: a grenade launcher's little ones, クラスター弾, drawn as small: combat.js; swell: one held to gather is larger, skillcast.js)
     const sp = C.spawnProjectile;
     C.spawnProjectile = function (o) {
       const p = sp.call(C, o);

@@ -377,7 +377,7 @@
     const g = GM(), run = {};
     ownShop();
     if (g.run) for (const k of Object.keys(g.run)) if (!RUN_OWN.includes(k) && k[0] !== '_') run[k] = g.run[k];
-    // (rp: a boon won and not chosen yet; us: what was used up in the area it stands in - the shrine, the people, the cauldron, the
+    // (rp: a boon won and not chosen yet, with what its cards and the price of a reroll hang on (game.js offerBuffs); us: what was used up in the area it stands in - the shrine, the people, the cauldron, the
     // fountain - and the merchant's hall as it stands for this one: its wares, what is sold, the rerolls)
     const rp = g.rewardPending;
     // (hand: an item in use and not yet in effect, out of the bag already: given back to one who comes back, midsave.js)
@@ -386,7 +386,7 @@
     // (pt: the run's time as this is written, the host's clock: what the waits in it have run down since goes by it - takeMine)
     // (bd: a boon paid for and not chosen yet. The coins still on their way to you are yours: one cut off before they came in has them)
     const air = G.combat.pickups.reduce((n, p) => n + (p.kind === 'coin' ? p.value || 0 : 0), 0);
-    return Object.assign(g.playerSnap(), { bd: (g.paidDue && g.paidDue()) || undefined, hand: G.MidSave && G.MidSave.inHand ? G.MidSave.inHand() : undefined, mc: G.Rooms2.mercKeep(), pt: g.run ? +(g.run.playT || 0).toFixed(2) : undefined, ad: [g.area, g.areaDamage || 0], coins: g.run ? g.run.coins + air : 0, run, rp: rp ? { reward: rp.reward, boss: rp.boss, n: rp.n, k: rp.k, got: rp.got } : null, us: usedHere() });
+    return Object.assign(g.playerSnap(), { bd: (g.paidDue && g.paidDue()) || undefined, hand: G.MidSave && G.MidSave.inHand ? G.MidSave.inHand() : undefined, mc: G.Rooms2.mercKeep(), pt: g.run ? +(g.run.playT || 0).toFixed(2) : undefined, ad: [g.area, g.areaDamage || 0], coins: g.run ? g.run.coins + air : 0, run, rp: rp ? { reward: rp.reward, boss: rp.boss, n: rp.n, k: rp.k, got: rp.got, a: rp.a, sq: rp.sq, ar: rp.ar, rolls: rp.rolls } : null, us: usedHere() });
   };
   const usable = (w) => w.interactables.filter((i) => i.type === 'npc' || i.type === 'shrine');
   function usedHere() {

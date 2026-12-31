@@ -88,6 +88,7 @@
       pos: vec(P.pos), yaw: r2(P.yaw), pitch: r2(P.pitch),
       st: Object.assign({}, P.st),
       temps: [...P.temps].filter(([, t]) => t.t < 9000).map(([id, t]) => [id, { t: t.t, max: t.max, mods: t.mods, icon: t.icon, label: t.label, hold: t.hold }]),
+      rapid: G.weapons.rapidKeep(), cloak: G.weapons.cloakKeep(), // (what 連続射撃 and 透明化 have left to give, beside their time)
       pileFree: !!P.pileFree, meleeMode: !!P.meleeMode, devour: G.weapons.devour || 0, hand: inHand(),
       mc: G.Rooms2 ? G.Rooms2.mercKeep() : undefined,
     });
@@ -158,7 +159,7 @@
       const pl = S.player;
       if (pl.hand && G.ITEM_BY_ID[pl.hand]) G.Inv.give(P, 'item', pl.hand, 1);
       P.st = Object.assign({}, pl.st || {});
-      P.temps = new Map((pl.temps || []).map(([id, t]) => [id, Object.assign({}, t)])); G.buffs.emit('onRestore', {}); P.recalc();
+      P.temps = new Map((pl.temps || []).map(([id, t]) => [id, Object.assign({}, t)])); G.weapons.rapidBack(pl.rapid); G.weapons.cloakBack(pl.cloak); G.buffs.emit('onRestore', {}); P.recalc();
       G.abilities.cdBack(pl); P.pileFree = !!pl.pileFree; G.weapons.devour = pl.devour || 0; // (喰魂の大鎌: its stacks last the area)
       P.hp = Math.min(P.stats.maxHp, pl.hp); P.os = pl.os || 0; P.tShields = (pl.ts || []).map((s) => ({ left: +s.left || 0, t: +s.t || 0 }));
       if (G.Rooms2) G.Rooms2.mercBack(pl.mc); // (it comes up a moment from now: rooms2.js R2.spawnMerc)

@@ -17,7 +17,7 @@ function game(o) {
   if (o.shut) w.triggers.forEach((t) => { t.exit.open = false; });
   w.exits = o.noExits ? [] : w.triggers.map((t) => t.exit);
   const P = { pos: at(5, 50), vel: at(0, 0), lastSafe: at(5, 50), dead: false };
-  const g = Object.assign({ area: 5, stage: 'combat', state: 'playing', run: {}, areaCleared: false, hallSpot: () => { did.push('in'); return at(20, 56); }, engage: () => { did.push('engage'); g.bossEngaged = true; G.bosses.list = [{ id: 'g', dead: false }]; }, onBossDefeated: (b) => { did.push('fell ' + b.id); if (!o.deaf) g.areaCleared = true; }, clearArea: (q) => { did.push('clear' + (q && q.boss ? ' boss' : '')); g.areaCleared = true; }, giveReward: () => { did.push('boon'); if (!o.deaf) g.rewardPending = null; }, enterArea: (n, k) => did.push('enter ' + n + ' ' + k) }, o.g);
+  const g = Object.assign({ boonAway: () => (g.away ? [{}] : []), boonAside: (rp) => !!g.away && rp === g.rewardPending, area: 5, stage: 'combat', state: 'playing', run: {}, areaCleared: false, hallSpot: () => { did.push('in'); return at(20, 56); }, engage: () => { did.push('engage'); g.bossEngaged = true; G.bosses.list = [{ id: 'g', dead: false }]; }, onBossDefeated: (b) => { did.push('fell ' + b.id); if (!o.deaf) g.areaCleared = true; }, clearArea: (q) => { did.push('clear' + (q && q.boss ? ' boss' : '')); g.areaCleared = true; }, giveReward: () => { did.push('boon'); if (!o.deaf) g.rewardPending = null; }, enterArea: (n, k) => did.push('enter ' + n + ' ' + k) }, o.g);
   const G = { game: g, player: P, world: w, sfx: {}, Perf: { note: (s) => notes.push(s) }, Run: { isLast: (n) => n === 21 },
     Areas: { openGates: () => { did.push('gates'); if (!o.deaf) w.exits.forEach((e) => { e.open = true; }); } }, Hunt: { plan: null }, enemies: { list: [] },
     combat: { killEnemy: (e, i) => { did.push('kill ' + e.id + ' ' + i.src + (e.noReward ? ' unpaid' : '')); e.alive = false; } },
@@ -45,6 +45,7 @@ S = game({ g: { areaCleared: true } }); S.P.pos = at(12, 1); acts(S, 9.8, 10.3, 
 S = game({ g: { areaCleared: true } }); S.P.pos = at(12, 5); quiet(S, 200, 'before the gate, not in it: let be');
 S = game({ g: { areaCleared: true } }); S.P.pos = at(12, 1); quiet(S, 200, 'in and out of the gate: let be', (t) => { S.P.pos = Math.floor(t) % 9 === 8 ? at(12, 9) : at(12, 1); });
 S = game({ g: { areaCleared: true } }); S.P.pos = at(12, 1); S.G.Tome = { mustPick: () => true }; quiet(S, 200, 'kept back at the gate, a scroll of one\'s own still lying here: let be');
+S = game({ g: { areaCleared: true, away: true } }); S.P.pos = at(12, 1); quiet(S, 200, 'kept back at the gate, a boon\'s cards put aside: let be');
 const three = (S, L) => { S.US.standing = () => L; S.US.pass = (k) => { S.did.push('pass ' + k); S.g.areaCleared = false; }; S.US.openHall = () => { S.did.push('hall'); S.w.hallShut = false; }; };
 S = game({ g: { areaCleared: true } }); three(S, [{ pos: at(1, 1) }, { pos: at(2, 1) }, { pos: at(3, 2) }]); acts(S, 9.8, 10.3, 'pass combat', 'all three in the same gate for 10 s: through it');
 S = game({ g: { areaCleared: true } }); three(S, [{ pos: at(1, 1) }, { pos: at(2, 1) }, { pos: at(12, 1) }]); quiet(S, 200, 'one of three in another gate: waited for');
@@ -142,6 +143,7 @@ S = game(fight({ area: 21, areaCleared: true })); acts(S, 19.5, 20.5, 'rift', 't
 S = game(fight({ area: 21, areaCleared: true })); S.G.Rift.t = {}; quiet(S, 300, 'the rift is there and nobody goes in: let be');
 
 console.log('-- a boon owed');
+S = game({ g: { areaCleared: true, away: true, rewardPending: { reward: 'buff' } } }); quiet(S, 200, 'its cards put aside by hand: not brought up');
 S = game({ g: { rewardPending: {} } }); acts(S, 19.5, 20.5, 'boon', 'its screen not up for 20 s: brought up');
 S = game({ g: { rewardPending: {} } }); S.US.auth = () => false; acts(S, 19.5, 20.5, 'boon', 'each page its own: a guest\'s too');
 S = game({ g: { rewardPending: {} } }); S.P.dead = true; quiet(S, 300, 'not of one who is down');

@@ -49,6 +49,15 @@ try {
   C.damageEnemy = function (x, d, i) { info.push([d, i.src, i.sk]); return dm0.apply(this, arguments); };
   go({ s: 2 }); G.enemies.raycastAll = all0; C.damageEnemy = dm0;
   check(hits === 5 && e.hp < 1e6 - 370 && info.every((i) => i[1] === 'bullet' && i[2] === 'sk_rapid'), `fired for real: ${hits} hits, ${(1e6 - e.hp).toFixed(0)} dealt`);
+  // a page closed under it and taken up again (js/midsave.js): the rounds left go on
+  { const MS = G.MidSave, w = P.weapon, shut = (over) => { const s = JSON.parse(JSON.stringify(MS.snapshot())); if (over) over(s.player); W.rapidStart({ n: 1, dmg: 1, pierce: 0, iv: 1, last: 1 }); W.cloakOn(9); MS.apply(s); G.game.state = 'playing'; };
+    const fire = (s) => { log.length = 0; clock = 0; I.mouse[0] = true; for (let i = 0; i < s * 60 && W.rapidLeft(); i++) { clock += 1 / 60; G.game.time += 1 / 60; W.update(1 / 60); } I.mouse[0] = false; return log.length; };
+    W.traceShot = (x, s) => { log.push({ d: s.dmg }); }; mod({ x_last: 1 }); sk.cd = 0; P.temps.clear(); A.castNow(sk); W.cool = 0; W.rapidShot(P.weapon, W.stats(P.weapon)); W.rapidShot(P.weapon, W.stats(P.weapon));
+    shut(); const lf = W.rapidLeft(); check(!!lf && lf.n === 3 && lf.max === 5, `taken up again: ${lf ? lf.n + '/' + lf.max : 'none'} left`);
+    const n = fire(3); check(n === 3 && near(log[2].d, 150, 0.4) && !P.temps.has('sk_rapid'), `and they fire: ${n}, the last ${log[2] ? log[2].d.toFixed(0) : '-'}`);
+    P.temps.set('sk_rapid', { t: 4, max: 6, mods: {}, icon: '🎳', label: '連続射撃' }); shut((p) => { delete p.rapid; }); check(!P.temps.has('sk_rapid') && !W.rapidLeft(), 'a save from before that was kept: over, not a badge with nothing under it');
+    P.temps.set('cloak', { t: 4, max: 6, mods: { invis: 1 }, icon: '👻' }); W.cloakOn(0.7); shut(); const m = W.cloakMark(); check(!!m && m.c.add === 0.7, '透明化 likewise: the first blow under it is still the sure crit'); P.temps.clear();
+    shut(); check(!W.cloakMark() && !W.rapidLeft(), 'with neither on: neither comes back'); A.skm = M0; W.traceShot = shot0; void w; }
   const augs = G.SKILL_AUGS.filter((b) => b.skill === 'sk_rapid').map((b) => b.name); check(['追加弾', '二枚抜き', '決め弾', '引き金さばき', '撃破装填'].every((n) => augs.some((a) => a.includes(n))), 'its boons: ' + augs.join('・'));
 } catch (e) { console.log('FAIL', e.stack); bad++; }
 console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0);

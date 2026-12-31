@@ -1912,6 +1912,9 @@
   };
   // what is left of it ({ n, max }), a gun in hand; null: it is not on
   W.rapidLeft = () => (RP0 && RP0.n > 0 && P && P.temps.has('sk_rapid') && P.weapon && !P.meleeMode ? RP0 : null);
+  // (for a save, plain: js/midsave.js. Nothing kept of it, as in a save from before it was: it is over)
+  W.rapidKeep = () => (RP0 && RP0.n > 0 && P.temps.has('sk_rapid') ? Object.assign({}, RP0) : undefined);
+  W.rapidBack = function (o) { RP0 = o && o.n > 0 && P.temps.has('sk_rapid') ? Object.assign({}, o) : null; if (!RP0) P.temps.delete('sk_rapid'); };
   W.rapidRun = function (w, s, trig, due) {
     if (!(trig || W.trigBuf > 0)) { if (W.cool < 0) W.cool = 0; return; }
     if (W.cool > COOL_EPS) return;
@@ -1983,6 +1986,8 @@
   // damageEnemy), and one made before or after it has no part in it
   let ck = null, ckN = 0;
   W.cloakOn = function (add) { ck = { add, by: 0 }; };
+  W.cloakKeep = () => (ck && !ck.by && P.temps.has('cloak') ? ck.add : undefined); // (for a save, as W.rapidKeep)
+  W.cloakBack = function (add) { ck = null; if (typeof add === 'number' && P.temps.has('cloak')) W.cloakOn(add); };
   W.cloakMark = () => (ck && !ck.by && P.temps.has('cloak') ? { c: ck, n: ++ckN } : null);
   W.cloakHit = function (info) {
     const m = info.ck, c = m.c; if (c.by && c.by !== m.n) return;

@@ -49,6 +49,12 @@ GM.rewardPending = null; win('buff'); shown.o.onReroll(); const s1 = ids(); show
 G.world = {}; GM.rewardPending = rp; GM.giveReward(rp); check(ids() === s1 && shown.o.reroll.free === 0, 'saved and taken up again: the same cards, the free reroll used');
 shown.o.onPick(shown.c[0]);
 G.world = {}; GM._boonUp = null; GM.paidBack(due); pass(3000); check(!!shown && !!GM.paidDue(), 'one paid for likewise comes up again'); shown.o.onPick(shown.c[0]);
+// a guest's own things as the host keeps them (js/coop/core.js K.mine): what the cards hang on goes along
+{ const core = fs.readFileSync(path.join(__dirname, '../js/coop/core.js'), 'utf8'), m = core.match(/ rp: rp \? (\{[^}]*\}) : null/);
+  G.world = {}; GM.run.boonN = 40; win('buff'); shown.o.onReroll(); const g1 = ids(), gc = shown.o.reroll.cost; shown.o.onAway();
+  const kept = JSON.parse(JSON.stringify(new Function('rp', 'return ' + m[1])(GM.rewardPending)));
+  G.world = {}; GM.rewardPending = kept; GM.giveReward(kept);
+  check(ids() === g1 && shown.o.reroll.cost === gc && shown.o.reroll.free === 0 && !!shown.o.onAway, "a guest cut off and back: the same cards, the same price, the button still there"); shown.o.onPick(shown.c[0]); }
 // two in a row
 win('double'); const d1 = ids(); shown.o.onAway(); GM.boonBack(); shown.o.onPick(shown.c[0]); pass(1000); check(shown && ids() !== d1 && shown.o.step[0] === 2 && !!shown.o.onAway, 'the second of two comes up, and can be put aside too'); shown.o.onPick(shown.c[0]);
 check(!GM.rewardPending, 'both chosen');

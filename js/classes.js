@@ -12,7 +12,7 @@
     { id: 'assault', name: '突撃兵', icon: '💨', col: '#ff6a50', gun: 's_wasp', melee: 'm_basic', skill: 'dash', ult: 'ult_breach', grapple: 15, hp: 100, stars: ['move', 'dmg', 'reload', 'crit'],
       mods: { moveSpeed: 0.1 }, minus: '全力疾走のゲージが空の間は連射速度-10%', favName: 'SMG・ショットガン、機動・連射・装填の加護',
       fav: (o) => o.kind === 'weapon' && (o.arch === 'smg' || o.arch === 'shotgun' || o.arch === 'autoshotgun'), look: '赤いバンダナとゴーグルの軽装', role: '動き続けて撃ち倒す' },
-    { id: 'sniper', name: '狙撃手', icon: '🎯', col: '#5aa8ff', gun: 'n_scout', atts: { optic: 'o_x2' }, melee: 'm_basic', skill: 'decoy', ult: 'ult_mark', grapple: 18, hp: 80, stars: ['crit', 'critd', 'dmg', 'reload'],
+    { id: 'sniper', name: '狙撃手', icon: '🎯', col: '#5aa8ff', gun: 'n_scout', atts: { optic: 'o_x2' }, melee: 'm_basic', skill: 'sk_rapid', ult: 'ult_shadow', grapple: 18, hp: 80, stars: ['crit', 'critd', 'dmg', 'reload'],
       mods: {}, minus: '腰だめ射撃の拡散+40%', favName: 'スナイパーライフル・マークスマンライフル、会心・ヘッドショットの加護',
       fav: (o) => o.kind === 'weapon' && (o.arch === 'sniper' || o.arch === 'dmr'), look: '青いフード付きマントとマスク、右目の照準鏡', role: '遠くから急所を撃つ' },
     { id: 'blade', name: '剣士', icon: '⚔️', col: '#ffb040', gun: 'p_viper', melee: 'm_machete', skill: 'sk_rushcut', ult: 'ult_bladestorm', grapple: 15, hp: 120, stars: ['melee', 'dmg', 'hp', 'move'],
@@ -257,6 +257,8 @@
     if (!f.head) { f.head = true; st.focus = Math.max(st.focus, 0.5); if (f.full && CL.has('sniper_1b')) mag(1); }
     if (killed && !f.kill) { f.kill = true; st.focus = 1; if (f.full && CL.has('sniper_1b')) mag(1); }
   };
+  // (a head struck by a round of 連続射撃 - weapons.js W.rapidShot, which neither uses the gauge nor is made stronger by it - fills it by v)
+  CL.focusAdd = function (v) { if (is('sniper')) { const st = S(); st.focus = Math.min(1, st.focus + v); } };
   CL.sureCrit = (s, info) => !!(s && s.focusShot && s.focusShot.full && info.head && CL.has('sniper_2a')); // 急所撃ち (a full shot only)
   // 重装兵: a hit opens 3 s of 鉄壁 (-10%)
   CL.ironOn = () => is('heavy') && S().ironT > now();

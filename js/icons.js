@@ -15,6 +15,8 @@
   PATHS['arrow-s'] = 'M198 48h116v206h110L256 464 88 254h110z'; PATHS['arrow-n'] = 'M198 464h116V258h110L256 48 88 258h110z';
   // (the wave of a blow or a bell going out: three crescents)
   PATHS['wave-out'] = 'M110 176A90 90 0 0 1 110 336A130 130 0 0 0 110 176zM190 112A160 160 0 0 1 190 400A210 210 0 0 0 190 112zM290 48A230 230 0 0 1 290 464A290 290 0 0 0 290 48z';
+  // (three rounds one after another, each with its streak: 連続射撃)
+  PATHS['rounds-s'] = [[150, 60], [60, 204], [150, 348]].map(([x, y]) => `M${x + 90} ${y}h130q82 14 108 52q-26 38-108 52h-130zM${x + 14} ${y + 8}h50v32h-50zM${x - 22} ${y + 62}h86v32h-86z`).join('');
   PATHS['arrow-e'] = 'M48 198v116h206v110l210-168L254 88v110z'; PATHS['arrow-w'] = 'M464 198v116H258v110L48 256 258 88v110z';
   // (the skills with no drawing of their own there: 電磁砲's two rails and the slug between them, 投網's net thrown open)
   PATHS['railgun-s'] = 'M209.5 234.9L379.7 101.9L408.8 97L418.6 109.6L227.9 258.6zM252.6 290.1L443.3 141.1L453.1 153.7L441.2 180.7L271 313.7zM124.8 285.8L125 273L142.3 259.4L154.8 262.4L231.1 360.1L231 372.9L213.6 386.5L201.2 383.5zM165.8 253.8L166 241L183.3 227.4L195.8 230.4L272.1 328.1L272 340.9L254.6 354.4L242.2 351.5zM206.8 221.8L206.9 209L224.3 195.4L236.7 198.4L313.1 296.1L312.9 308.9L295.6 322.4L283.1 319.5zM48.4 363.3L122.4 305.4L181.5 381.1L159.5 398.3L190.7 480.5L150.2 496.9L123.2 426.7L107.5 439zM135.8 335.6L254 243.2L273.7 268.5L155.5 360.8zM305.6 211.8L368.7 162.6L401 148.7L379.7 176.7L316.7 226z';
@@ -45,6 +47,7 @@
     '🌀': ['vortex', '#8fb0ff'],
     '♻': ['reload-gun-barrel', '#b8e070'],
     '🔫': ['pistol-gun', '#c9d2dc'],
+    '🎳': ['rounds-s', '#9cc8f0'],
     '💣': ['unlit-bomb', '#9aa4b0'],
     '⚒': ['anvil-impact', '#e89050'],
     '⏳': ['hourglass', '#e8c890'],

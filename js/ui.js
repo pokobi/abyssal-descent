@@ -708,7 +708,7 @@
     if (lowk > 0 && !P.dead) { UI._hb = (UI._hb || 0) - dt; if (UI._hb <= 0) { UI._hb = 0.5 + hpk * 1.6; G.sfx.heartbeat(lowk); UI.beatAt = G.game.time; } }
     // ammo
     const w = P.weapon, ws = G.weapons.curStats;
-    UI.heatHud(w, !P.meleeMode && !!w && !!ws && !!ws.heat); // (無尽: its heat in place of the rounds)
+    UI.heatHud(w, !P.meleeMode && !!w && !!ws && !!ws.heat && !G.weapons.rapidLeft()); // (無尽: its heat in place of the rounds)
     if (P.meleeMode || !w) {
       sText(e.ammoMag, '⚔'); sText(e.ammoMax, '近接');
       sClass(e.ammo, 'low', false); sStyle(e.reloadBar, 'opacity', 0);
@@ -716,9 +716,10 @@
       sStyle(ch[0], 'top', '-13px'); sStyle(ch[1], 'top', '4px'); sStyle(ch[2], 'left', '-13px'); sStyle(ch[3], 'left', '4px');
       sStyle(e.crosshair, 'opacity', P.sprinting ? 0.25 : 0.8); sClass(e.crosshair, 'ads', false); sClass(e.crosshair, 'ring', false);
     } else if (w && ws) {
-      sText(e.ammoMag, st.infAmmo > 0 ? '∞' : w.mag);
-      sText(e.ammoMax, ws.mag);
-      sClass(e.ammo, 'low', !(st.infAmmo > 0) && w.mag <= (ws.mag > 1 ? Math.max(1, ws.mag * 0.25) : 0)); // (∞: never low; a gun of one round: only once it is out)
+      const rp = G.weapons.rapidLeft(); // (連続射撃: its rounds in place of the magazine's)
+      sText(e.ammoMag, rp ? rp.n : st.infAmmo > 0 ? '∞' : w.mag);
+      sText(e.ammoMax, rp ? rp.max : ws.mag);
+      sClass(e.ammo, 'low', !rp && !(st.infAmmo > 0) && w.mag <= (ws.mag > 1 ? Math.max(1, ws.mag * 0.25) : 0)); // (∞: never low; a gun of one round: only once it is out)
       sStyle(e.reloadBar, 'opacity', w.reloading ? 1 : 0);
       if (w.reloading) sStyle(e.reloadBar.firstChild, 'width', ((1 - w.reloadT / w.reloadDur) * 100).toFixed(1) + '%');
       // crosshair spread

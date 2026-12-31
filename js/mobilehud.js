@@ -126,13 +126,13 @@
   function buttonsTick(now) {
     const P = G.player, W = G.weapons, w = P.weapon, ws = W.curStats, st = P.stats || {}, hand = !!(now && now.on), gr = !!(G.GrenHold && G.GrenHold.active()), melee = !!P.meleeMode || !w;
     // the trigger: the rounds left and what the magazine holds; no rounds to count (a blade, a throwable), its sign
-    { const b = B.fire, rd = gr ? null : MH.ready(), heat = !melee && !gr && ws && ws.heat, inf = st.infAmmo > 0, count = !melee && !gr && !rd && !!ws, rl = count && !!w.reloading;
+    { const b = B.fire, rd = gr ? null : MH.ready(), rp = G.weapons.rapidLeft(), heat = !melee && !gr && ws && ws.heat && !rp, inf = st.infAmmo > 0, count = !melee && !gr && !rd && !!ws, rl = count && !!w.reloading;
       sign(b, melee && !gr && !rd ? 'blade' : 'fire'); sign(B.fireL, melee && !gr && !rd ? 'blade' : 'fire');
       cls(b.el, 'num', count); cls(b.el, 'rl', rl); cls(b.el, 'thr', gr || !!rd);
       if (gr) { const it = G.ITEM_BY_ID[P.grenadeSel]; pic(b.pc, it ? it.icon : ''); } else if (rd) pic(b.pc, rd.def.icon);
       if (count) {
         if (heat) { const over = w.overheat > 0; txt(b.n, over ? '過熱' : Math.round(U.clamp(w.heat || 0, 0, 1) * 100)); txt(b.sm, over ? '' : '%'); cls(b.el, 'low', over || w.heat > 0.8); cls(b.el, 'jp', over); }
-        else { txt(b.n, inf ? '∞' : w.mag); txt(b.sm, ws.mag); cls(b.el, 'low', !inf && w.mag <= (ws.mag > 1 ? Math.max(1, ws.mag * 0.25) : 0)); cls(b.el, 'jp', false); }
+        else { txt(b.n, rp ? rp.n : inf ? '∞' : w.mag); txt(b.sm, rp ? rp.max : ws.mag); cls(b.el, 'low', !rp && !inf && w.mag <= (ws.mag > 1 ? Math.max(1, ws.mag * 0.25) : 0)); cls(b.el, 'jp', false); }
       } else cls(b.el, 'low', false);
       if (rl) att(b.pr, 'stroke-dasharray', (U.clamp(1 - w.reloadT / w.reloadDur, 0, 1) * 100).toFixed(0) + ' 200'); }
     // the sights: with a blade the heavy blow, with a throwable the low throw, with a skill that can be turned or set at several spots what it does there

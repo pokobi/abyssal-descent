@@ -413,7 +413,7 @@ function zoneKill() {
       const B = G.Classes.BY, S = G.SKILL_BY_ID, row = (id) => S[id] ? { r: S[id].rarity, cd: S[id].cd, ult: !!S[id].ult, p: S[id].p } : null;
       return { cls: [B.soldier.ult, B.assault.ult, B.sniper.ult], rows: ['ult_barrage', 'ult_breach', 'ult_mark'].map(row), old: ['ult_armory', 'ult_berserk', 'ult_shadow'].map((id) => !!S[id]) };
     })())`));
-    ok(T.cls.join() === 'ult_barrage,ult_breach,ult_mark', `the classes' ultimates: ${T.cls.join(', ')}`);
+    ok(T.cls.join() === 'ult_barrage,ult_breach,ult_shadow', `the classes' ultimates: ${T.cls.join(', ')}`);
     ok(T.rows.every((r) => r && r.ult && r.r === 'epic' && r.cd >= 110 && r.cd <= 125), 'the three are epic ultimates of 110-125 s: ' + T.rows.map((r) => r && `${r.r} ${r.cd}`).join(', '));
     ok(T.old.every(Boolean), 'the ultimates they replaced are still there');
     // a level, open ground under the sky (dusk), as the action test uses

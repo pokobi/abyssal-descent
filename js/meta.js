@@ -84,7 +84,7 @@
     assault: { gun: [K('smg', 'サブマシンガン', ['s_wasp', 's_vector', 's_ghost']), K('shotgun', 'ショットガン', ['g_breacher', 'g_brute', 'g_dragon']), K('autoshotgun', 'オートショットガン', [null, null, 'x_striker'])],
       melee: [K('knife', 'ナイフ', ['m_basic', 'm_kukri', 'm_frost'])], skill: ['toxic', 'ult_berserk'], optic: OPT, armor: 'leather' },
     sniper: { gun: [K('sniper', 'スナイパーライフル', ['n_scout', null, 'n_longbow']), K('dmr', 'マークスマンライフル', [null, 'd_marksman', 'd_sentinel']), K('crossbow', 'クロスボウ', [null, 'c_hunter', 'c_venom'])],
-      melee: [K('knife', 'ナイフ', ['m_basic', 'm_kukri', 'm_frost'])], skill: ['mines', 'ult_shadow'], optic: OPT.concat('o_4x'), armor: 'cloth' },
+      melee: [K('knife', 'ナイフ', ['m_basic', 'm_kukri', 'm_frost'])], skill: ['mines', 'decoy', 'ult_mark'], optic: OPT.concat('o_4x'), armor: 'cloth' },
     blade: { gun: [K('pistol', 'ハンドガン', ['p_viper', 'p_hornet', 'p_ember'])],
       melee: [K('blade', '刀剣', ['m_machete', 'm_kukri', 'm_katana']), K('axe', '斧と鎚', [null, 'm_axe', 'm_hammer']), K('rapier', '細身の刃', ['m_knife', null, 'm_rapier'])], skill: ['haste', 'ult_titan'], optic: OPT, armor: 'leather' },
     heavy: { gun: [K('shotgun', 'ショットガン', ['g_breacher', 'g_widow', 'g_dragon']), K('lmg', 'ライトマシンガン', [null, null, 'l_bulwark'])],
@@ -127,7 +127,7 @@
       for (let i = 0; i < (s.lv | 0); i++) n += P.lv[i] || 0;
       for (let i = 0; i < (s.u | 0); i++) n += P.ult[i] || 0;
       for (let i = 0; i < (s.a | 0); i++) n += P.armor[i] || 0;
-      for (const k in s.k || {}) if (s.k[k]) n += M.kindPrice(id, k);
+      for (const k in s.k || {}) if (s.k[k] && M.kindOf(id, k)) n += M.kindPrice(id, k); // (one no longer on the class's list gives its points back)
     }
     return n;
   };

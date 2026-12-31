@@ -1604,6 +1604,8 @@
       }
     }
     // firing
+    const rapid = W.rapidLeft();
+    if (rapid && w.reloading && (I.mouse[0] || I.mpressed[0])) W.interruptReload(w); // (its rounds need none of the magazine's)
     const busy = W.switchT > 0 || w.reloading || anim.melee > 0 || anim.throwT > 0 || P.mantle || P.pileState || G.ItemAnim.busy() || G.GrenHold.active() || G.abilities.wheelOpen() || !!(G.Arena2 && G.Arena2.mending()); // (mending a beacon: arena2.js)
     const trig = I.mouse[0], press = I.mpressed[0];
     if (press) W.trigBuf = 0.12; else W.trigBuf = Math.max(0, (W.trigBuf || 0) - dt);
@@ -1615,6 +1617,7 @@
     W.cool = Math.max(-0.05, (W.cool || 0) - dt);
     const due = () => (cool0 > COOL_EPS ? Math.max(W.cool, -dt) : 0);
     if ((trig || W.trigBuf > 0) && P.sprinting) { P.lastShotT = t; P.sprinting = false; }
+    if (rapid && !busy) { W.rapidRun(w, s, trig, due); return W.animate(dt, s); }
     // minigun spin / rail charge
     if (s.spinup) {
       if (trig && !busy) { w.spin = Math.min(s.spinup, w.spin + dt); if (!W.spinLoop) W.spinLoop = loopOn('spin'); }
@@ -1774,6 +1777,7 @@
   // 羽根の銃床: the plain knife's moveMul (the top weight tier, 1.00; data_weapons.js MOVE)
   W.GALE_MOVE = (G.MELEE_BY_ID && G.MELEE_BY_ID.m_basic && G.MELEE_BY_ID.m_basic.moveMul) || 1;
   W.currentSpread = function (s) {
+    if (W.rapidLeft()) return 0;
     const st = P.stats;
     const ads = W.adsT;
     let sp = U.lerp(s.spread * Math.max(0.2, 1 + st.hipSpread), s.adsSpread, ads);
@@ -1885,6 +1889,55 @@
     G.WearLook.shot(w, muzzle, fwd);
     if (G.MythicStage && w.def.mythic) G.MythicStage.shot(w, s, muzzle, fwd, tideLock); // (a mythic's own muzzle, trail and sound: mythic_stage.js)
   };
+  // ---- 連続射撃 (abilities.js 'sk_rapid'): while it lasts and rounds are left, the trigger of the gun in hand fires the skill's own rounds
+  // (o: n, dmg, pierce, iv s between them, last: the last one's damage x, back: a kill gives one). They are no rounds of the gun: none
+  // from the magazine, none of its trait, falloff, spread, bolt or charge; your boons and crits, and the element it carries, go with them
+  let RP0 = null;
+  W.rapidStart = function (o) {
+    let i = P.wIdx; if (!P.weapons[i]) i = P.weapons.findIndex((x) => x);
+    if (i < 0 || !P.weapons[i]) return false;
+    if (P.meleeMode || i !== P.wIdx) W.switchTo(i);
+    const w = P.weapons[i]; W.interruptReload(w); w.burstQ = 0; w.charge = 0; w.spin = 0;
+    for (const k of ['flameLoop', 'spinLoop']) if (W[k]) { W[k].stop(); W[k] = null; }
+    RP0 = Object.assign({ max: o.n }, o); W.cool = Math.min(W.cool || 0, 0.2);
+    return true;
+  };
+  // what is left of it ({ n, max }), a gun in hand; null: it is not on
+  W.rapidLeft = () => (RP0 && RP0.n > 0 && P && P.temps.has('sk_rapid') && P.weapon && !P.meleeMode ? RP0 : null);
+  W.rapidRun = function (w, s, trig, due) {
+    if (!(trig || W.trigBuf > 0)) { if (W.cool < 0) W.cool = 0; return; }
+    if (W.cool > COOL_EPS) return;
+    W.trigBuf = 0; W.cool = due() + RP0.iv;
+    W.rapidShot(w, s);
+    if (RP0.n <= 0) { G.combat.untemp('sk_rapid'); W.cool = Math.max(W.cool, 0.25); }
+  };
+  W.rapidShot = function (w, s) {
+    const R = RP0, lastOne = R.n === 1; R.n--;
+    if (G.CastAnim) G.CastAnim.cut('fire');
+    if (G.game.search) G.game.cancelSearch('射撃で探索を中断');
+    P.lastShotT = G.game.time;
+    const o = G.camera.position.clone(), fwd = P.look(), muzzle = W.muzzleWorld(), d = w.def;
+    const own = Object.assign(Object.create(w), { def: Object.assign({}, d, { trait: null, tp: {}, mythic: false, pull: 0 }) }); // (the gun without its trait)
+    const dmg = R.dmg * (lastOne ? R.last : 1), one = {};
+    const r = { dmg, headMul: 2 + (P.stats.headMul || 0), pierce: R.pierce + (P.stats.pierce || 0), ricochet: P.stats.ricochet || 0, critChance: 0, shieldMul: 1, noFall: true, range: 300, sound: 'dmr', tok: {}, sk: 'sk_rapid',
+      onHit: (e, info) => {
+        if (info.head && !one.head) { one.head = true; if (G.Classes) G.Classes.focusAdd(0.2); }
+        if (R.back && R === RP0 && !e.lobbyDummy && G.combat.felled(e)) { R.n++; R.max = Math.max(R.max, R.n); }
+      } };
+    { const m = W.cloakMark(); if (m) r.ck = m; }
+    W.traceShot(own, r, o, fwd, muzzle, 1);
+    G.fx.tracer(muzzle, o.clone().addScaledVector(fwd, 60), 0x9cc8f0, lastOne ? 0.05 : 0.03, 0.07);
+    const silent = !!(model && model.suppressed) || d.trait === 'silent' || !!s.hush;
+    G.sfx.gun('dmr', { id: 'sk_rapid', suppressed: silent, vol: lastOne ? 1 : 0.85 }); G.sfx.mech('boltFwd', 0.05, 0.4);
+    if (G.enemies.heardShot) G.enemies.heardShot(muzzle, d.arch, s.mute ? 2 : silent);
+    if (!silent) G.fx.flash(muzzle, 0xa8ccff, 25, 0.06, 10);
+    anim.flash = silent ? 0.02 : 0.05; anim.flashS = silent ? 0.35 : 1;
+    // (a small even kick whatever the gun: its own profile, brought to about the same climb)
+    W.recoilShot(w, { recoil: ((G.WEAPON_ARCH[d.arch] || d).recoil || 1) * 1.6 / (W.RECOIL[d.arch] || W.RECOIL.rifle).v, rpm: 60 / R.iv });
+    P.addShake(0.03); W.ejectCase(s);
+    G.buffs.emit('onShoot', { weapon: w });
+    if (G.abilities.shadows) G.abilities.shadowCopy(dmg, false, null);
+  };
   // 弾幕 (abilities.js A.FAN): the rounds that go out to the sides of each round of a shot while it lasts. They are rounds of the shot
   // as a ricochet's are (s copied, its damage cut: what a hit sets off, a boon, an element, a burst, goes off as for the shot) and cost
   // nothing from the magazine; turned about the view's up (without the shake's roll), so they spread left and right of where you look; their tracer thinner, amber
@@ -1966,6 +2019,7 @@
         knock: (s.trait === 'knockback' || w.def.trait === 'knockback' ? 8 : 0) + (P.stats.knock ? 3 : 0) + (pellets > 1 ? 0.6 : 0.3),
         lowHit: hp.y < h.e.pos.y + h.e.height * 0.35, tok: s.tok,
       };
+      if (s.sk) info.sk = s.sk;
       if (w.def.trait === 'execute' && !h.e.boss && !h.e.elite && h.e.hp < h.e.maxHp * w.def.tp.hp) info.forceExecute = true; // (処刑: not on guardians nor elites)
       // 暗殺者の消音器: while you are not to be seen (invisible, in smoke), and a foe that is not on to you (cannot see you, or a decoy has it), takes more
       if (s.hush && (P.stats.invis > 0 || P.smokeT > 0 || h.e.hasLOS === false || G.combat.luredBy(h.e))) info.hushMul = 1 + s.hush;
@@ -1974,6 +2028,7 @@
       if (s.ck) info.ck = s.ck;
       sureCrit(s, info, P.adsActive); // (月影 / 魔弾の引き金, 神の眼, 急所撃ち)
       G.combat.damageEnemy(h.e, dmg, info);
+      if (s.onHit) s.onHit(h.e, info);
       if (s.focusShot && G.Classes) G.Classes.focusHit(h.e, info, s); // the gauge back on a head, 一発入魂's rounds (狙撃手)
       if (s.beam) { G.fx.sparks(hp, null, 12, 0x9fd4ff, 8); G.fx.flash(hp, 0x9fd4ff, 30, 0.12, 6); }
       if (s.hitBlast) burstAt(hp, s, fall); // (a round of 全弾発射's 爆ぜる弾: ultimates.js)

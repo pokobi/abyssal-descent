@@ -1255,7 +1255,7 @@
     // host's foes hear a guest's shots too (host.js K.remoteShot). Of the shots between two messages the loudest is sent.
     const hs = G.enemies.heardShot;
     if (hs) G.enemies.heardShot = function (pos, arch, quiet) { if (K.own > 0 || breath) heard = { p: pos.clone(), arch, quiet: quiet === 2 ? 2 : quiet ? 1 : 0 }; return hs.call(this, pos, arch, quiet); };
-    G.weapons.shoot = function (w, st) {
+    const saying = (sh) => function (w, st) {
       K.own++; heard = null;
       let r; try { r = sh.call(G.weapons, w, st); } finally { K.own--; }
       if (heard && (!loud || loud.quiet > heard.quiet)) loud = heard;
@@ -1275,6 +1275,8 @@
       }
       return r;
     };
+    G.weapons.shoot = saying(sh);
+    G.weapons.rapidShot = saying(G.weapons.rapidShot); // (連続射撃's rounds: no W.shoot of the gun's)
     // a flamethrower's breath goes past W.shoot (weapons.js W.fireFlame): the host's foes hear it as they hear a shot, and the others see it
     const ff = G.weapons.fireFlame;
     G.weapons.fireFlame = function (w, st) {

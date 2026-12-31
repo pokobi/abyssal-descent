@@ -52,7 +52,7 @@ const OUT = process.env.TOOLBOX_OUT || '';
     let r = await J(`const IV = G.Inv, d = (id) => { const x = G.ITEM_BY_ID[id]; return [x.rarity, x.price, x.size.join('x'), x.slot, IV.maxStack(IV.make('item', id, 1))].join(); };
       const ut = G.ITEM_BY_ID.u_toolbox; return { chisel: d('u_chisel'), box: d('u_toolbox'), kit: d('u_repair'), hint: [IV.kitHint(ut), IV.kitHint(G.ITEM_BY_ID.u_chisel), IV.kitHint(G.ITEM_BY_ID.u_repair)], desc: ut.desc, icon: ut.icon !== G.ITEM_BY_ID.u_repair.icon && ut.icon !== '🧰', shape: !!G.ItemAnim.display('u_toolbox', { fit: 0.3 }) };`);
     check(r.chisel === 'mythic,1800,1x2,kit,1' && r.box === 'legendary,900,1x2,kit,1' && r.kit === 'epic,380,1x2,kit,3', `1. rarity, price, cells, stack: whetstone ${r.chisel} / box ${r.box} / kit ${r.kit}`);
-    check(new Set(r.hint).size === 3 && /リロール/.test(r.hint[0]) && /全回復/.test(r.desc) && /1回無料/.test(r.desc), `1. the words: ${r.desc} / ${r.hint.join(' / ')}`);
+    check(new Set(r.hint).size === 3 && /リロール/.test(r.hint[0]) && /全回復/.test(r.desc) && /指定/.test(r.desc), `1. the words: ${r.desc} / ${r.hint.join(' / ')}`);
     check(r.icon && r.shape, '1. an icon and a shape of its own');
 
     // ---- 2. held, 3. dropped on a worn piece that is worn down
@@ -64,7 +64,7 @@ const OUT = process.env.TOOLBOX_OUT || '';
     await take(from, { x: (from.x + side.x) / 2, y: from.y + 60 });
     r = await J("return { eq: [...document.querySelectorAll('.iv-eq.iv-glow')].map((n) => n.dataset.eq).sort().join(), bag: !!document.querySelector('.iv-it.iv-glow[data-uid=\"' + C.uid + '\"]'), guide: (document.querySelector('.iv-kitguide') || {}).textContent || '' };");
     check(r.eq === 'chest,head' && r.bag, `2. held: every piece lights up, whole ones too (worn ${r.eq}, the bag's ${r.bag})`);
-    check(/耐久全回復＋リロール1回/.test(r.guide), `2. ... the line by the cursor: ${r.guide.trim()}`);
+    check(/耐久全回復＋能力指定リロール/.test(r.guide), `2. ... the line by the cursor: ${r.guide.trim()}`);
     await shot('1_held');
     for (let i = 1; i <= 8; i++) { await mouse('mouseMoved', (from.x + side.x) / 2 + (chest.x - (from.x + side.x) / 2) * i / 8, from.y + 60 + (chest.y - from.y - 60) * i / 8, 'left', 1); await sleep(16); }
     await p.frames(2);
@@ -80,10 +80,10 @@ const OUT = process.env.TOOLBOX_OUT || '';
     check(/無料/.test(r.t) && !r.dis, `3. ... free (${r.t.trim()})`);
     await shot('3_reroll');
     await p.eval("document.getElementById('fg-roll').click(); 1"); await p.frames(3);
-    r = await J('return Object.assign(__is(A), { cands: document.querySelectorAll(".ns-cand").length });');
-    check(r.cands === 4 && r.rr === 1 && r.coins === a0.coins, `3. ... three candidates and the old one, no coin spent (${r.cands}; ${a0.coins} -> ${r.coins})`);
+    r = await J('return Object.assign(__is(A), { cands: document.querySelectorAll(".ns-cand").length, want: G.Forge.choices(A, 0).length });');
+    check(r.cands === r.want && r.cands > 8 && r.rr === 0 && r.coins === a0.coins, `3. ... every kind it can be made, nothing changed yet (${r.cands})`);
     await shot('4_candidates');
-    await p.eval("{ const k = document.querySelector('[data-cand=\"0\"]'); k.click(); k.click(); } 1"); await p.frames(3);
+    await p.eval("{ const k = [...document.querySelectorAll('[data-aim]')].find((b, i) => G.Forge.choices(A, 0)[i].o.id !== A.ench[0].id); k.click(); k.click(); } 1"); await p.frames(3);
     r = await J("return Object.assign(__is(A), { sel: !!document.querySelector('.iv-eq[data-eq=\"chest\"].iv-sel, .iv-eq[data-eq=\"chest\"] .iv-sel'), card: (document.querySelector('#inv-ui .iv-card') || {}).textContent || '', name: G.ARMOR_BY_ID[A.id].name, said: [...document.querySelectorAll('#toasts > .toast:not(.iv-hush)')].map((n) => n.textContent).join(' | ') });");
     check(r.ench !== a0.ench && r.rr === 1 && r.coins === a0.coins && !r.forge, '3. ... taken: the enchantment is another, the screen gone after the one re-roll');
     check(r.inv && r.state === 'inv' && r.card.includes(r.name), `3. ... back in the bag, the piece's card shown (${r.state})`);
@@ -111,7 +111,7 @@ const OUT = process.env.TOOLBOX_OUT || '';
     const k6 = await p.eval("__cell('bag', K.uid)"), c6 = await p.eval("__cell('bag', A.uid)");
     await take(k6, c6); await drop(c6);
     await p.eval("document.querySelector('[data-slot=\"m\"]').click(); 1"); await p.frames(2);
-    await p.eval("document.getElementById('fg-roll').click(); 1"); await p.frames(3);
+    await p.eval("document.getElementById('fg-roll').click(); 1"); await p.frames(3); await p.eval("{ const k = document.querySelector('[data-aim=\"0\"]'); k.click(); k.click(); } 1"); await p.frames(3);
     r = await J('return __is(A);'); check(r.main !== w0.main && r.rr === 1 && r.box === 0 && r.coins === w0.coins && r.inv && !r.forge, `5. again, its main re-rolled (${w0.main} -> ${r.main}): the box spent with it, no coin, back in the bag`);
     await p.eval('G.InvUI.close(); G.ui.clearScreen(); 1');
 

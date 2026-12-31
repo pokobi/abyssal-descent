@@ -1775,7 +1775,7 @@
   function kitGuide(it) {
     const n = root.querySelectorAll('.iv-glow').length, g = document.createElement('div'); g.className = 'iv-kitguide';
     if (IV.isChisel(it)) g.innerHTML = n ? '<span>⚒️ 光る武器へドラッグで<b>レアリティ+1</b></span>' : '<span>⚒️ レアリティを上げられる武器はない</span>';
-    else if (IV.isToolbox(it)) g.innerHTML = n ? `<span>${boxIcon()} 光る防具へドラッグで<b>耐久全回復＋リロール1回</b></span>` : `<span>${boxIcon()} 防具がない</span>`;
+    else if (IV.isToolbox(it)) g.innerHTML = n ? `<span>${boxIcon()} 光る防具へドラッグで<b>耐久全回復＋能力指定リロール</b></span>` : `<span>${boxIcon()} 防具がない</span>`;
     else if (!isRepair(it)) g.innerHTML = n ? `<span>${IV.def(it).icon} 光る武器へドラッグで<b>耐久+${Math.round(IV.def(it).data.arm * 100)}%</b></span>` : `<span>${IV.def(it).icon} 傷んでいる武器はない</span>`;
     else g.innerHTML = n ? `<span>🛠️ 光る装備へドラッグ　<b>防具+${IV.kitPower(it)}　武器+${Math.round(G.ITEM_BY_ID[it.id].data.arm * 100)}%</b></span>` : '<span>🛠️ 傷んでいる装備はない</span>';
     if (!n) g.classList.add('no');

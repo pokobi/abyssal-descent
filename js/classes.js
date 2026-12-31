@@ -561,10 +561,12 @@
     if (q > q0 && G.sfx && G.sfx.focus) G.sfx.focus(q); // (a quiet blip each quarter, a chime when full)
   };
   // ---- the start effect as a table, the perks as cards (class screen, status screen). taken: the perks chosen (the status screen)
-  CL.pasHTML = function (c) {
+  // live: the status screen's, with what one has now in place of what the class begins with
+  CL.pasHTML = function (c, live) {
     const p = c.pas; if (!p) return '';
+    const now = live && c.id === 'priest' && G.Priest ? G.Priest.now() : {};
     return `<div class="cls-pas"><div class="cls-pas-h">${p.icon} <b>${esc(p.name)}</b></div>
-      <table>${p.rows.map((r) => `<tr><td>${esc(r[0])}</td><td class="on">${esc(r[1])}</td></tr>`).join('')}</table>
+      <table>${p.rows.map((r) => `<tr><td>${esc(r[0])}</td><td class="on">${esc(now[r[0]] || r[1])}</td></tr>`).join('')}</table>
       ${p.notes.map((n) => `<div class="cls-pas-n">${esc(n)}</div>`).join('')}</div>`;
   };
   CL.perksHTML = function (c, taken, pic) {

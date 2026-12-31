@@ -90,6 +90,8 @@
     cdr: 'スキルのクールタイムを短縮（最大60%）。アルティメットには半分だけ効く。',
     coinMul: 'コイン獲得量が増える。',
     skillDmg: 'スキル・アルティメットの与ダメージが増える。',
+    meleeDmg: '近接武器の与ダメージが増える。',
+    grappleCd: 'グラップルのクールタイムを短縮（最大85%）。',
     explosionDmg: '投擲物・爆発する弾・地雷の与ダメージが増える。',
     defense: '防具の防御力。防御力100で被ダメージ半分。',
     weight: '防具の重さ。重いほど移動速度が低下する。布の防具は重さ0。',
@@ -107,7 +109,7 @@
     maxHp: ['❤️', '最大HP', 'n'], armor: ['🛡️', '被ダメージ軽減', 'p'], dmg: ['💪', '与ダメージ', 'p'], fireRate: ['🔁', '連射', 'p'], reloadSpeed: ['♻️', 'リロード', 'p'],
     critChance: ['💢', '会心率', 'p'], critMul: ['💥', '会心ダメージ', 'cd'], headMul: ['🎯', 'ヘッドショット倍率', 'p'], moveSpeed: ['👟', '移動', 'p'], healMul: ['💚', '回復力', 'p'], hpRegen: ['💚', '再生/秒', 'n'], flaskTime: ['🧪', '薬瓶を飲む時間', 'p'],
     cdr: ['⏳', 'スキルクールタイム短縮', 'p'], coinMul: ['🪙', 'コイン獲得', 'p'], skillDmg: ['🔮', 'スキル', 'p'],
-    explosionDmg: ['💣', '爆発', 'p'], defense: ['🛡️', '防御力', 'n'], weight: ['⚖️', '重さ', 'n'], shieldDmg: ['🔨', '対シールド', 'p'], defIgnore: ['⛏️', '防御無視', 'p'], defIgnoreGun: ['🎯', '防御無視（銃）', 'p'], maxJumps: ['🪽', 'ジャンプ回数', 'n'], grappleRange: ['⚓', 'グラップル射程', 'n'], luck: ['🍀', '幸運', 'p'],
+    explosionDmg: ['💣', '爆発', 'p'], meleeDmg: ['⚔️', '近接ダメージ', 'p'], grappleCd: ['🪝', 'グラップルクールタイム短縮', 'p'], defense: ['🛡️', '防御力', 'n'], weight: ['⚖️', '重さ', 'n'], shieldDmg: ['🔨', '対シールド', 'p'], defIgnore: ['⛏️', '防御無視', 'p'], defIgnoreGun: ['🎯', '防御無視（銃）', 'p'], maxJumps: ['🪽', 'ジャンプ回数', 'n'], grappleRange: ['⚓', 'グラップル射程', 'n'], luck: ['🍀', '幸運', 'p'],
   };
 
   // ---- what the grapple's hook is in ----

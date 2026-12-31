@@ -6,8 +6,9 @@
 //    Each player's own screen in co-op, as the other rooms are.
 //  - a shop's stand of kind 'forge' (the merchant's hall, the stall after an area): one re-roll, the same screen and the same price,
 //    closed after it (G.Forge.standReroll)
-//  - the armourer's box (a bag tool, invui.js boxOn): one re-roll of the piece it was used on, for nothing, back to the bag after it
-//    (G.Forge.boxReroll)
+//  - the armourer's box (a bag tool, invui.js boxOn): one re-roll of the piece it was used on, for nothing and to a kind of your own
+//    choosing (its value drawn as ever), back to the bag after it (G.Forge.boxReroll). With one in the bag every screen of re-rolls
+//    has a button for the same (S.pick: the kinds to choose from)
 //  - the status screen's armour panel (worn pieces, their mains, their enchantments added up by group): G.Forge.statusBody
 //  - the HUD chips for a worn piece that is broken or nearly so
 (function () {
@@ -57,13 +58,40 @@
   const mark = (it) => JSON.stringify([it.id, it.rr || 0, it.main ? [it.main.id, it.main.v, it.main.el || 0] : 0, (it.ench || []).map((e) => [e.id, e.v, e.el || 0])]);
   const lot = (it, i) => { const g = new G.RNG((GM().seed ^ U.hashStr(`rr${GM().run.shopOwn || ''}:${i}:${mark(it)}`)) >>> 0); return () => g.next(); };
   // a new main of any kind of the part but the one it has; an enchantment of the new main's kind is drawn again as another kind
-  FG.newMain = function (it, rnd) {
+  FG.newMain = (it, rnd) => setMain(it, G.rollMain(G.ARMOR_BY_ID[it.id].slot, rnd, it.main && it.main.id), rnd);
+  function setMain(it, main, rnd) {
     const d = G.ARMOR_BY_ID[it.id];
-    it.main = G.rollMain(d.slot, rnd, it.main && it.main.id);
+    it.main = main;
     (it.ench || []).forEach((e, i) => { if (G.enchClash(it.main, e)) it.ench[i] = G.rollEnchant(d.rarity, rnd, it.main, it.ench.filter((_, k) => k !== i).map((x) => x.id)); });
     if (isWorn(it)) PL().recalc();
     G.Inv.changed(PL().bag);
     return it.main;
+  }
+  // the armourer's box in the bag, if there is one
+  FG.box = () => (PL().bag ? PL().bag.items.find((o) => G.Inv.isToolbox(o)) : null) || null;
+  // what a slot ('m': the main) can be made with it: { id, el, name, txt } - a main of any other kind of the part, 属性ダメージ once for each
+  // element; an enchantment of any kind the piece's others and its main are not
+  FG.choices = function (it, i) {
+    const d = G.ARMOR_BY_ID[it.id];
+    if (i === 'm') {
+      const now = it.main || {}, out = [];
+      for (const M of G.mainPool(d.slot)) for (const L of M.perEl ? G.Elem.LIST : [null]) {
+        if (M.id === now.id && (!L || L.id === now.el)) continue;
+        const o = L ? { id: M.id, el: L.id } : { id: M.id }, t = G.mainText({ id: it.id, main: o }), k = t.lastIndexOf('+');
+        out.push({ o, name: t.slice(0, k), txt: t.slice(k) });
+      }
+      return out;
+    }
+    const no = (it.ench || []).filter((_, k) => k !== i).map((e) => (G.ENCHANT_BY_ID[e.id] || e).id);
+    return G.ENCHANTS.filter((E) => !no.includes(E.id) && !(it.main && it.main.id === E.id)).map((E) => { const [lo, hi] = G.enchantBand(E, d.rarity); return { o: { id: E.id }, name: E.name, txt: `+${lo}〜${hi}${E.flat ? '' : '%'}` }; });
+  };
+  // slot i made of the kind o (one of FG.choices' own): an enchantment's value drawn from the piece's band as at any re-roll
+  FG.aim = function (it, i, o) {
+    it.rr = (it.rr || 0) + 1;
+    const rnd = lot(it, `${i}:${o.id}`);
+    if (i === 'm') { setMain(it, Object.assign({}, o), rnd); return it.main; }
+    const e = G.rollEnchant(G.ARMOR_BY_ID[it.id].rarity, rnd, it.main, G.ENCHANTS.map((E) => E.id).filter((id) => id !== o.id));
+    return FG.apply(it, i, e) ? e : null;
   };
   // pay and re-roll the main (the piece's count, it.rr, is the enchantments' too); null when the coins are short
   FG.rollMain = function (it, mul) {
@@ -116,7 +144,7 @@
   };
 
   // ---------------- the workshop's screen ----------------
-  let S = null; // { tab, sel (the piece), cands, slot, once (a single re-roll, a stand's or a box's: { o, done, it: only this piece, back: where to go after it }), ws (the merchant's hall's workshop: its price x mul, no repairs) }
+  let S = null; // { tab, sel (the piece), cands, slot, once (a single re-roll, a stand's or a box's: { o, done, it: only this piece, back: where to go after it, box: the armourer's }), pick (the kinds to choose from: FG.choices), ws (the merchant's hall's workshop: its price x mul, no repairs) }
   // the moment of the work: kind 'roll' (a re-roll), 'apply' (a candidate taken), 'fix' (a repair) - the blows, the sparks and the
   // glow on the screen (forgeroom.js FR.strike), a few sparks off the anvil in the room behind it
   const fx = (kind) => {
@@ -139,7 +167,7 @@
   const deny = (msg) => { G.sfx.ui('deny'); if (msg) G.ui.toastSmall(msg); };
   FG.open = function (tab, once, ws, held) {
     const due = !held && GM().run && GM().run.rrl, s0 = due && FG.again(due); if (s0) return s0; // (one paid for and not chosen from yet: that first)
-    S = Object.assign({ tab: once || ws ? 'ench' : tab === 'fix' ? 'fix' : 'ench', sel: null, cands: null, slot: -1, once: once || null, ws: ws || null }, held);
+    S = Object.assign({ tab: once || ws ? 'ench' : tab === 'fix' ? 'fix' : 'ench', sel: null, cands: null, pick: null, slot: -1, once: once || null, ws: ws || null }, held);
     GM().state = 'modal';
     G.input.exitLock();
     const hd = once ? '<b>✦ エンチャントのリロール（1回）</b>' : ws ? '<b>⚒️ エンチャントのリロール</b>' : '<b>⚒️ 防具工房</b>';
@@ -157,7 +185,7 @@
   const close = () => { const back = S && S.once && S.once.back; if (S && S.cands) settled(); S = null; if (back) back(); else GM().resume(); };
 
   // (what the PC's screen of it works with: nuishop.js NS.forge)
-  const PCS = { lockIt: () => lockIt(), roll: () => roll(), take: (k) => takeCand(k), fixOne: () => fixOne(), fixAll: () => fixAll(), close: () => close(), deny: (m) => deny(m), cost: (it) => cost(it), isWorn: (it) => isWorn(it), locked: (it) => wornLock(it), mainTip: (it, d) => mainTip(it, d), range: (e, d) => range(e, d) };
+  const PCS = { aim: () => aimAt(), aimed: (k) => aimed(k), unaim: () => { S.pick = null; render(); }, lockIt: () => lockIt(), roll: () => roll(), take: (k) => takeCand(k), fixOne: () => fixOne(), fixAll: () => fixAll(), close: () => close(), deny: (m) => deny(m), cost: (it) => cost(it), isWorn: (it) => isWorn(it), locked: (it) => wornLock(it), mainTip: (it, d) => mainTip(it, d), range: (e, d) => range(e, d) };
 
   // the rows of the list on the left, by tab: { it, html }
   function rows() {
@@ -201,6 +229,23 @@
       if (G.Meta && !S.once.o.free) G.Meta.useFree('forge');
     } else { S.cands = FG.roll(it, i, S.ws && S.ws.mul); if (!S.cands) return deny(); G.sfx.ui('buy'); }
     owe(it, i); render(); fx('roll');
+  };
+  // the armourer's box: the kinds to choose from put up (nothing used yet), then the one chosen made, the piece whole and the box gone
+  const aimAt = () => {
+    if (!S.sel || S.slot === -1) return deny('リロールする枠を選択');
+    if (!(S.once && S.once.box) && !FG.box()) return deny();
+    S.pick = FG.choices(S.sel, S.slot); G.sfx.ui('open'); render();
+  };
+  const aimed = (k) => {
+    const it = S.sel, i = S.slot, c = S.pick && S.pick[k], own = S.once && S.once.box, kit = own ? null : FG.box(), P = PL();
+    S.pick = null; if (!c || (!own && !kit)) { deny(); return render(); }
+    const was = (it.ench || []).slice();
+    if (!own) { if (G.Inv.repairOne(P, it, 1)) P.recalc(); G.Inv.spendKit(kit, P.bag); }
+    const e = FG.aim(it, i, c.o); if (own) S.once.done();
+    G.sfx.ui('rare'); G.ui.toast(i === 'm' ? `◆ ${G.ARMOR_BY_ID[it.id].name}：${G.mainText(it)}` : `✦ ${G.ARMOR_BY_ID[it.id].name}：${G.enchantText(e)}`, 'good');
+    if (i === 'm') (it.ench || []).forEach((x, n) => { if (x !== was[n]) G.ui.toast(`✦ ${G.enchantText(was[n])} → ${G.enchantText(x)}`, 'warn'); });
+    if (own) { fx('apply'); return close(); }
+    S.hot = it; render(); fx('apply');
   };
   // k: which of the candidates (-1: it stays as it is)
   const takeCand = (k) => {
@@ -317,8 +362,8 @@
     if (!FG.rerollTargets().length) { G.sfx.ui('error'); G.ui.shakeInteract && G.ui.shakeInteract(); G.ui.toastSmall('✦ 防具がない'); return; }
     return FG.open('ench', { o, done });
   };
-  // the armourer's box (invui.js boxOn): one free re-roll of the one piece. done(): it is being made; back(): the screen is left, re-rolled or not
-  FG.boxReroll = (it, done, back) => FG.open('ench', { o: { free: true }, done, it, back });
+  // the armourer's box (invui.js boxOn): one free re-roll of the one piece, to a kind chosen. done(): it is being made; back(): the screen is left, re-rolled or not
+  FG.boxReroll = (it, done, back) => FG.open('ench', { o: { free: true }, done, it, back, box: true });
 
   // ---------------- the status screen: the armour worn, what its enchantments add up to ----------------
   FG.statusBody = function () {

@@ -13,6 +13,8 @@ try {
   P.buffs.set('d_healboost', 3); P.recalc(); check(row('healMul').t === '+30%' && row('healMul').c === 'up' && by(1.3), '治癒の才 x3: +30%, and each heals 1.3 times as much');
   P.buffs.clear(); P.buffs.set('c_thirst', 1); P.recalc(); check(row('healMul').t === '-35%' && row('healMul').c === 'dn' && by(0.65), '渇き: -35%, marked as worse, and each heals 0.65 of it');
   P.buffs.clear(); P.recalc(); C.temp('regen_x', 5, { hpRegen: 4 }, '💉', ''); P.recalc(); check(row('hpRegen') && row('hpRegen').t === '4', '再生 while something mends'); P.temps.clear(); P.recalc();
+  P.stats.meleeDmg = 0.2; P.stats.grappleCd = 0.22; check(row('meleeDmg').t === '+20%' && row('meleeDmg').c === 'up' && row('grappleCd').t === '+22%' && row('grappleCd').c === 'up', '近接ダメージ and グラップルクールタイム短縮, better when more'); P.recalc();
+  { const cl = G.Classes.BY.priest, t = () => /信仰の最大<\/td><td class="on">(\d+)/.exec(G.Classes.pasHTML(cl, true))[1], a = t(), h = G.Classes.has; G.Classes.has = (k) => k === 'priest_2a' || h(k); const b = t(); G.Classes.has = h; check(a === '100' && b === '150' && /信仰の最大<\/td><td class="on">100/.test(G.Classes.pasHTML(cl)), `信仰の最大 as it stands: ${a} -> ${b}`); }
   const keys = Object.keys(G.STAT_NAMES).filter((k) => k !== 'weight' && k !== 'hpRegen' && row(k)), st = P.stats, wrong = [];
   for (const k of keys) { const v = st[k]; st[k] = (v || 0) + (k === 'flaskTime' ? 0.2 : -0.2); if (row(k).c !== 'dn') wrong.push(k); st[k] = v; }
   check(keys.length > 30 && !wrong.length, `less of any of ${keys.length}: marked as worse ${wrong.join(' ')}`);

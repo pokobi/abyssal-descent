@@ -30,6 +30,8 @@
   PR.faith = () => { const s = S(); return s.faith === undefined ? PR.max() : Math.min(PR.max(), s.faith); };
   // (its three boons, data_buffs.js: 燭台, ロザリオ, 聖油)
   PR.rate = () => PR.RATE * (P().has('pr_candle') ? 1.5 : 1);
+  // (the class's own table as things stand with what one has: js/classes.js CL.pasHTML)
+  PR.now = () => ({ '信仰の最大': String(PR.max()), '撃破': '+' + PR.killGain(), '祈祷': '毎秒+' + PR.rate() });
   PR.killGain = () => (P().has('pr_beads') ? 8 : PR.KILL);
   PR.oil = () => (PR.is() ? Math.min(0.3, Math.floor(PR.faith() / 10 + 1e-6) * 0.03) : 0);
   PR.add = function (v) { if (!PR.is()) return; const f = PR.faith(), t = U.clamp(f + v, 0, PR.max()); S().faith = t; if (v > 0 && t >= PR.LOW) S().faithTold = false; };
@@ -54,7 +56,7 @@
     const n = PR.nums(slotOf());
     if (id === 'heal') return `自分と周囲${md(n.r)}の味方を最大HPの${pc(n.heal)}回復。状態異常も解除。${n.os ? `${PR.OS_T}秒間、最大HPの${pc(n.os)}のオーバーシールド。` : ''}`;
     if (id === 'bless') return `自分と周囲${md(n.r)}の味方が${n.t}秒間、与ダメージ+${pc(n.dmg)}。移動・攻撃・リロードの速度+${pc(n.spd)}。`;
-    if (id === 'sun') return `前へ${PR.SUN.len}m進む光球が周囲${PR.SUN.r}mの敵に毎秒${Math.round(n.dps)}ダメージ。最後は半径${PR.SUN.r2}mに${Math.round(n.end)}ダメージの爆発。`;
+    if (id === 'sun') return `前へ${PR.SUN.len}m進む光球が周囲${PR.SUN.r}mの敵に毎秒${Math.round(n.dps)}の炎属性ダメージ。最後は爆発して半径${PR.SUN.r2}mに${Math.round(n.end)}の炎属性ダメージ。`;
     return `照準先の半径${md(n.banR)}の敵が${n.banT}秒間、正面装甲とシールドを失い被ダメージ+${pc(n.ban)}。ボスには被ダメージだけ。`;
   };
 
@@ -157,7 +159,7 @@
     const w = G.world, dmg = o.d.n * PR.SUN.iv;
     for (const e of G.enemies.inRadius(o.pos, PR.SUN.r)) {
       if (!e.alive || e.ally || (G.Shrine && G.Shrine.cut(o.pos, e.pos)) || !w.los(o.pos, e.centerPos())) continue;
-      C().damageEnemy(e, dmg, { src: 'skill', sk: SK, proc: true, noMarker: true });
+      C().damageEnemy(e, dmg, { src: 'skill', sk: SK, el: 'fire', icd: 1, icdKey: 'sun', proc: true, noMarker: true }); // (fire; a reaction on the same foe once a second)
     }
   }
   function sunTick(dt) {
@@ -169,7 +171,7 @@
       if (o.off) { suns.splice(i, 1); continue; } // (its own blow ended the fight)
       if (o.t < o.T) continue;
       o.done = true; suns.splice(i, 1); if (f && f.sunBurst) f.sunBurst(o.pos.clone(), PR.SUN.r2, o.f); snd('sunEnd', o.pos.clone());
-      if (o.own) C().explode(o.pos.clone(), PR.SUN.r2, o.d.e, { src: 'skill', sk: SK, noFx: true, flat: true, los: true, knock: 8 });
+      if (o.own) C().explode(o.pos.clone(), PR.SUN.r2, o.d.e, { src: 'skill', sk: SK, el: 'fire', noFx: true, flat: true, los: true, knock: 8 });
     }
   }
   const sunsOff = () => { for (const o of suns) o.off = true; suns.length = 0; };
@@ -350,9 +352,9 @@
     const p = P(), f = PR.faith(), mx = PR.max(), c = PR.cost(PR.cur().id), low = f < c, pray = !!p.praying, wk = PR.waitK();
     if (low && !p.dead && G.game.state === 'playing') note(false);
     cls(el, 'on', true); cls(el, 'low', low); cls(el, 'pray', pray); cls(el, 'full', f >= mx);
-    txt(el._n, String(Math.floor(f + 1e-6))); txt(el._mx, '/' + mx); wid(el._fill, f / mx * 100);
-    // (what the rite chosen would take, shown as a darker end of what there is)
-    cls(el, 'can', !low); { const l = ((f - c) / mx * 100).toFixed(1) + '%', w = (c / mx * 100).toFixed(1) + '%'; if (el._cost._l !== l + w) { el._cost._l = l + w; el._cost.style.left = l; el._cost.style.width = w; } }
+    txt(el._n, String(Math.floor(f + 1e-6))); txt(el._mx, '/ ' + mx); wid(el._fill, f / mx * 100);
+    // (what the rite chosen takes: a line across the bar, passed once there is enough. All there is stays one bright length)
+    cls(el, 'can', c > 0); { const l = (c / mx * 100).toFixed(1) + '%'; if (el._cost._l !== l) { el._cost._l = l; el._cost.style.left = l; } }
     const h = f >= mx ? '' : pray ? '祈祷中' : how(); if (el._how._h !== h) { el._how._h = h; el._how.innerHTML = h; }
     costTag(c, low);
     upAge += dt;

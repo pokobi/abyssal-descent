@@ -188,10 +188,10 @@
 
   // ---------------- stats, items, perks ----------------
   const GROUPS = [
-    ['攻撃', ['dmg', 'fireRate', 'reloadSpeed', 'critChance', 'critMul', 'headMul', 'skillDmg', 'explosionDmg', 'shieldDmg', 'defIgnore', 'defIgnoreGun']],
+    ['攻撃', ['dmg', 'fireRate', 'reloadSpeed', 'critChance', 'critMul', 'headMul', 'meleeDmg', 'skillDmg', 'explosionDmg', 'shieldDmg', 'defIgnore', 'defIgnoreGun']],
     ['生存', ['maxHp', 'defense', 'armor', 'healMul', 'hpRegen', 'flaskTime']],
     ['属性', ['elMastery', 'elDmg_fire', 'elDmg_water', 'elDmg_ice', 'elDmg_volt', 'elDmg_wind', 'elDmg_earth', 'elRes_fire', 'elRes_water', 'elRes_ice', 'elRes_volt', 'elRes_wind', 'elRes_earth']],
-    ['機動・その他', ['moveSpeed', 'weight', 'maxJumps', 'grappleRange', 'cdr', 'coinMul', 'luck']],
+    ['機動・その他', ['moveSpeed', 'weight', 'maxJumps', 'grappleRange', 'grappleCd', 'cdr', 'coinMul', 'luck']],
   ];
   const LOWER_STATS = new Set(['flaskTime']); // (the flask's time: less is quicker)
   function statRow(k) {
@@ -245,7 +245,7 @@
       <div class="sh-c">${hall ? '<span>降下口</span>' : `<span>エリア <b>${G.game.area}</b></span>`}<span>❤ <b>${G.ui.hpN(P.hp)}</b>/${G.ui.hpN(st.maxHp)}</span>${P.os > 0.5 ? `<span class="os">🛡 <b>+${G.ui.hpN(P.os)}</b></span>` : ''}${hall ? '' : `<span>🪙 <b>${U.fmt(run.coins || 0)}</b></span>`}<span>🪔 <b>${P.revives || 0}</b></span>${hall ? '' : `<span>撃破 <b>${run.kills || 0}</b></span>`}</div></div>`;
     const empty = Math.max(0, st.weaponSlots - P.weapons.length);
     const CLS = G.Classes, cl = CLS && CLS.of(P.cls);
-    const clsP = cl && cl.pas ? panel('CLASS', `${cl.icon} ${cl.name}`, `<div style="--cc:${cl.col}">${CLS.pasHTML(cl)}${CLS.perksHTML(cl, CLS.perksOf(P))}<div class="cls-pas-n">▼ 短所：${esc(cl.minus)}</div></div>`) : '';
+    const clsP = cl && cl.pas ? panel('CLASS', `${cl.icon} ${cl.name}`, `<div style="--cc:${cl.col}">${CLS.pasHTML(cl, true)}${CLS.perksHTML(cl, CLS.perksOf(P))}<div class="cls-pas-n">▼ 短所：${esc(cl.minus)}</div></div>`) : '';
     if (compact) return `<div class="sw cp">${head}<div class="scols"><div class="col">${hall ? '' : panel('ROUTE', '道のり', UI.routeHTML()) + bountyP()}${clsP}${panel('STATS', '能力値', statsBody())}${armorP()}</div></div><div class="srow">${panel(`PERKS・${P.buffs.size}`, '加護', perksBody(), 'perks')}</div></div>`;
     const loadout = panel('LOADOUT', '武器', G.weapons.gunsInOrder().map(gunCard).join('') + Array.from({ length: empty }, () => `<div class="wc empty"><div class="wc-h0"><span class="key">＋</span><span class="nm">武器枠：空き</span></div></div>`).join('') + meleeCard());
     const abil = panel('ABILITIES', 'スキル', P.skills.map((sk, i) => (sk ? skillCard(sk, G.input.skillKey(i)) : `<div class="sc empty"><div class="sc-h"><span class="key">${G.input.skillKey(i)}</span><span class="nm">— 空き —</span></div></div>`)).join('') + pileCard());
@@ -270,7 +270,7 @@
     const run = G.game.run || {}, hall = !!(G.Lobby && G.Lobby.active);
     if (which === 'boon') return `<div class="sw iv-stw boon">${panel(`PERKS・${P.buffs.size}`, '加護', perksBody(), 'perks')}</div>`;
     const CLS = G.Classes, cl = CLS && CLS.of(P.cls);
-    const clsP = cl && cl.pas ? panel('CLASS', `${cl.icon} ${cl.name}`, `<div style="--cc:${cl.col}">${CLS.pasHTML(cl)}${CLS.perksHTML(cl, CLS.perksOf(P), SU.pic)}<div class="cls-pas-n${cl.minus === 'なし' ? '' : ' low'}">▼ 短所：${esc(cl.minus)}</div></div>`) : '';
+    const clsP = cl && cl.pas ? panel('CLASS', `${cl.icon} ${cl.name}`, `<div style="--cc:${cl.col}">${CLS.pasHTML(cl, true)}${CLS.perksHTML(cl, CLS.perksOf(P), SU.pic)}<div class="cls-pas-n${cl.minus === 'なし' ? '' : ' low'}">▼ 短所：${esc(cl.minus)}</div></div>`) : '';
     const facts = `<div class="iv-stfacts"><span>🪔 <b>${P.revives || 0}</b></span>${hall ? '' : `<span>撃破 <b>${run.kills || 0}</b></span>`}</div>`;
     return `<div class="sw iv-stw stat"><div class="scols"><div class="col">${facts}${hall ? '' : panel('ROUTE', '道のり', UI.routeHTML()) + bountyP()}${clsP}</div><div class="col">${panel('STATS', '能力値', statsBody())}</div><div class="col">${armorP()}</div></div></div>`;
   }

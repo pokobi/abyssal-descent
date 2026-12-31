@@ -43,7 +43,7 @@
     // the armourer's box: the repair kit's better - the whole durability, and one re-roll of that piece for nothing (invui.js boxOn)
     ['u_chisel', 'util', '金剛砥石', '⚒️', 'mythic', 1800, 'どんな刃も研ぎ直せる砥石。インベントリで武器にドラッグ＆ドロップするとレアリティが1段階上がる（レジェンダリーまで）。', { chisel: true }],
     ['u_repair', 'util', 'リペアキット', '🛠️', 'epic', 380, '携帯用の修理道具。インベントリで防具か武器にドラッグ＆ドロップする。防具は耐久+150、武器は耐久+30%。', { repair: 150, arm: 0.3 }],
-    ['u_toolbox', 'util', '甲冑師の工具箱', '🧰', 'legendary', 900, 'インベントリで防具にドラッグ＆ドロップすると耐久が全回復し、エンチャントを1回無料でリロールできる。', { repair: 'all', reroll: true }],
+    ['u_toolbox', 'util', '甲冑師の工具箱', '🧰', 'legendary', 900, 'インベントリで防具にドラッグ＆ドロップすると耐久が全回復し、好きな能力を1つ指定して1回リロールできる。防具工房や店のリロールでも使える。', { repair: 'all', reroll: true }],
   ];
   G.ITEMS = IT.map(([id, cat, name, icon, rarity, price, desc, data]) => ({ id, cat, name, icon, rarity, price, desc, data, kind: 'item' }));
   G.ITEM_BY_ID = Object.fromEntries(G.ITEMS.map((i) => [i.id, i]));

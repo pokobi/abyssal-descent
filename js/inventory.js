@@ -101,7 +101,7 @@
   // one of a bag tool used up
   IV.spendKit = function (kit, from) { kit.n--; if (kit.n <= 0 && from) IV.remove(from, kit); else if (from) IV.changed(from); };
   // what the item cards say of a bag tool
-  IV.kitHint = (d) => 'インベントリで' + (d.data.chisel ? '武器へドラッグしてレアリティ+1' : d.data.reroll ? '防具へドラッグして耐久全回復＋リロール' : !d.data.repair ? `武器へドラッグして耐久+${Math.round(d.data.arm * 100)}%` : d.data.arm ? '防具か武器へドラッグして修理' : '防具へドラッグして修理');
+  IV.kitHint = (d) => 'インベントリで' + (d.data.chisel ? '武器へドラッグしてレアリティ+1' : d.data.reroll ? '防具へドラッグして耐久全回復＋能力指定リロール' : !d.data.repair ? `武器へドラッグして耐久+${Math.round(d.data.arm * 100)}%` : d.data.arm ? '防具か武器へドラッグして修理' : '防具へドラッグして修理');
   IV.kitGain = (kit, piece) => (IV.durFrac(piece) >= 0.995 ? 0 : Math.min(IV.kitPower(kit), IV.durMax(piece) - IV.durOf(piece)));
   IV.useKit = function (P, kit, from, piece) {
     if (!IV.isRepairKit(kit) || !piece || piece.type !== 'armor') return -1;
@@ -285,7 +285,7 @@
       // the first repair kit ever picked up: one quiet line on how it is used (the item card keeps its short hint)
       if (it.type === 'item' && it.id === 'u_repair' && !G.save.data.codex.items.u_repair && G.ui && G.ui.toastSmall) G.ui.toastSmall('🛠️ リペアキット：インベントリで防具か武器にドラッグして修理');
       if (it.type === 'item' && it.id === 'u_chisel' && !G.save.data.codex.items.u_chisel && G.ui && G.ui.toastSmall) G.ui.toastSmall('⚒️ 金剛砥石：インベントリで武器にドラッグしてレアリティ+1');
-      if (it.type === 'item' && it.id === 'u_toolbox' && !G.save.data.codex.items.u_toolbox && G.ui && G.ui.toastSmall) G.ui.toastSmall(`${G.ITEM_BY_ID.u_toolbox.icon} 甲冑師の工具箱：インベントリで防具にドラッグして耐久全回復＋リロール`);
+      if (it.type === 'item' && it.id === 'u_toolbox' && !G.save.data.codex.items.u_toolbox && G.ui && G.ui.toastSmall) G.ui.toastSmall(`${G.ITEM_BY_ID.u_toolbox.icon} 甲冑師の工具箱：インベントリで防具にドラッグして耐久全回復＋能力指定リロール`);
       G.save.mark('items', it.id);
     }
     if (it.n <= 0) { IV.changed(c); return 0; }

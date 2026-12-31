@@ -85,7 +85,7 @@
   let was = {};
   NS.forge = function (S, A) {
     const FG = G.Forge, IV = G.Inv, fix = S.tab === 'fix', list = fix ? FG.damagedList() : S.once && S.once.it ? [S.once.it] : FG.rerollTargets(), coins = GM().run.coins, back = S.once && S.once.back;
-    if (!list.includes(S.sel)) { S.sel = list[0] || null; S.cands = null; S.slot = -1; }
+    if (!list.includes(S.sel)) { S.sel = list[0] || null; S.cands = S.pick = null; S.slot = -1; }
     const it = S.sel, d = it && G.ARMOR_BY_ID[it.id], en = (it && it.ench) || [], cur = S.cands && en[S.slot];
     // (its main is ready to be drawn again: nothing to be pressed only to see its price)
     if (it && !fix && S.slot === -1 && !S.cands) S.slot = 'm';
@@ -103,27 +103,32 @@
         card += duo + `<div class="ns-job"><div class="ns-jh">修理</div><div class="ns-step"><span>耐久</span><i class="${f <= 0.2 ? 'nu-red' : ''}">${Math.round(f * 100)}%</i><i class="nu-to">${G.BagCard.SV.to}</i><b>100%</b></div><div class="ns-two"><s style="width:100%"></s><s class="${f <= 0.2 ? 'low' : 'was'}" style="width:${(f * 100).toFixed(1)}%"></s></div>${it.broken ? T.ln('修理するまで防御力・メイン・エンチャントなし', 'red') : ''}</div>`
           + `<div class="ns-act">${N.go({ label: '修理する', id: 'fg-fix1', act: 'fix', off: c > coins, cls: 'pay' }).replace('</button>', `${N.coin()}<b>${fmt(c)}</b></button>`)}${purse(-c)}</div>${list.length > 1 ? `<div class="ns-act more">${N.btn({ label: `全て修理（${list.length}点）`, id: 'fg-fixall', act: 'fixall', val: N.coin() + fmt(all), off: all > coins })}</div>` : ''}`;
       } else {
+        const mine = !!(S.once && S.once.box), kits = mine || S.pick ? 0 : GM().run && G.player.bag ? IV.count(G.player.bag, 'item', 'u_toolbox') : 0;
         const m = S.slot === 'm', c = A.cost(it), free = S.once && S.once.o.free ? 0 : G.Meta ? G.Meta.freeLeft('forge') : 0;
-        const slot = (k, h, tip) => `<button class="ns-slot${k === 'm' ? ' ns-main' : ''}${S.slot === k ? ' on' : S.slot !== -1 ? S.cands ? ' dim far' : ' dim' : ''}" data-slot="${k}"${tip || ''} tabindex="-1">${N.LAMP}${h}</button>`;
+        const slot = (k, h, tip) => `<button class="ns-slot${k === 'm' ? ' ns-main' : ''}${S.slot === k ? ' on' : S.slot !== -1 ? S.cands || S.pick ? ' dim far' : ' dim' : ''}" data-slot="${k}"${tip || ''} tabindex="-1">${N.LAMP}${h}</button>`;
         const big = N.mainCut(it, 'ns-mv');
         card += `${slot('m', `<span class="ns-mh"><u class="nt-dia"></u>メイン<em>${G.mainPool(d.slot).length - 1}種から</em></span><b class="nu-gold">${big}</b>${was.old ? `<span class="ns-mw">リロール前<b>${esc(was.old)}</b></span>` : ''}`, ` data-nu="1" data-tip="${A.mainTip(it, d).replace(/"/g, '&quot;')}"`)}`
           + duo + `<div class="ns-mid nu-scroll"><div class="ns-sh">エンチャント<em>${it.rr ? `リロール ${it.rr}回` : ''}</em></div>${en.map((e, i) => slot(i, '<u class="nt-dot"></u>' + line(e))).join('')}</div>`
           + (S.cands ? `<div class="ns-act">${N.go({ label: '選ぶ', act: 'take', key: ' ', off: true })}</div>`
-            : T.ln(m ? '今の種類以外から1つ　すぐに変わり元に戻せない' : '候補3つから選択　元のままも可', 'ash') + T.ln(`リロールのたびにこの防具の代金+50%${S.once ? '　リロールは1回のみ' : ''}`, 'ash') + (free ? T.ln(`あと${free}回リロール無料`, 'gold') : '')
-              + `<div class="ns-act col">${N.go({ label: (m ? 'メイン' : aim(en[S.slot])) + 'をリロール', id: 'fg-roll', act: 'roll', off: c > coins, cls: 'pay' }).replace('</button>', c ? `${N.coin()}<b>${fmt(c)}</b></button>` : '<b>無料</b></button>')}${c ? purse(-c) : ''}</div>`);
+            : S.pick ? T.ln(m ? 'すぐに変わり元に戻せない' : '数値は表示の範囲から抽選', 'ash') + `<div class="ns-act">${N.go({ label: '決定する', act: 'take', key: ' ', off: true })}</div>`
+            : mine ? T.ln('好きな能力を1つ指定　リロールは1回のみ', 'ash') + `<div class="ns-act col">${N.go({ label: '能力を指定', id: 'fg-roll', act: 'aim', cls: 'pay' }).replace('</button>', '<b>無料</b></button>')}</div>`
+            : T.ln(m ? '今の種類以外から1つ　すぐに変わり元に戻せない' : '候補3つから選択　元のままも可', 'ash') + T.ln(`リロールのたびにこの防具の代金+50%${S.once ? '　リロールは1回のみ' : ''}`, 'ash') + (free && !(kits && G.SP) ? T.ln(`あと${free}回リロール無料`, 'gold') : '')
+              + `<div class="ns-act col">${N.go({ label: (m ? 'メイン' : aim(en[S.slot])) + 'をリロール', id: 'fg-roll', act: 'roll', off: c > coins, cls: 'pay' }).replace('</button>', c ? `${N.coin()}<b>${fmt(c)}</b></button>` : '<b>無料</b></button>')}${c && !(kits && G.SP) ? purse(-c) : ''}${kits ? N.btn({ label: G.SP ? '能力を指定' : '工具箱で能力を指定（無料）', id: 'fg-aim', act: 'aim', cls: 'ns-kit', val: '×' + kits }) : ''}</div>`);
       }
     }
     const row = (x, i) => { const q = G.ARMOR_BY_ID[x.id], f = IV.durFrac(x), n = (x.ench || []).length; return tile({ i, r: q.rarity, icon: q.icon, name: q.name, tip: armTip(x), on: x === it, a: fix ? (x.broken ? '<b class="nu-red">破損</b>' : `耐久 <b class="${f <= 0.2 ? 'nu-red' : ''}">${Math.round(f * 100)}%</b>`) : mainB(x), b: fix ? `${N.coin()} <b>${fmt(FG.repairPrice(x))}</b>` : dots(n) + (x.rr ? `リロール ${x.rr}回` : '') }); };
     const own = list.filter((x) => A.isWorn(x)), bag = list.filter((x) => !A.isWorn(x)), part = (n, l) => (l.length ? `<div class="ns-sh">${n}</div><div class="ns-tiles">${l.map((x) => row(x, list.indexOf(x))).join('')}</div>` : '');
     const cand = (e, k, n) => `<button class="ns-cand${n ? ' keep' : ''}" data-cand="${k}" tabindex="-1">${N.LAMP}${N.key(n ? S.cands.length + 1 : k + 1)}<span><small>${n ? '元のまま' : 'エンチャント'}</small><span class="ns-cl">${line(e)}</span></span></button>`;
-    const nFix = FG.damagedList().length, tabs = S.once || S.ws || S.cands ? '' : `<div class="ns-top">${N.tabs([{ id: 'ench', label: 'リロール', on: !fix }, { id: 'fix', label: '修理', n: nFix || '', on: fix }], { small: 1 })}</div>`;
+    const nFix = FG.damagedList().length, tabs = S.once || S.ws || S.cands || S.pick ? '' : `<div class="ns-top">${N.tabs([{ id: 'ench', label: 'リロール', on: !fix }, { id: 'fix', label: '修理', n: nFix || '', on: fix }], { small: 1 })}</div>`;
+    const opt = (q, k) => `<button class="ns-cand" data-aim="${k}" tabindex="-1">${N.LAMP}${k < 9 ? N.key(k + 1) : ''}<b>${N.phr(q.name)}</b><em>${esc(q.txt)}</em></button>`;
     const s = NS.page('forge', {
-      title: S.once || S.ws ? 'エンチャントのリロール' : '防具工房', sub: S.once && !S.cands ? 'リロール1回' : '', close: back ? 'インベントリに戻る' : S.cands ? '元のまま閉じる' : '閉じる', leave: A.close, closeId: 'c-cancel',
-      foot: S.cands ? [['1–' + (S.cands.length + 1), '選択'], ['もう一度', '決定']] : [['クリック', '選択']],
-      body: `<div class="ns-card nt nu-in">${card}</div><div class="ns-right${tabs ? ' tabbed' : ''}">${tabs}${S.cands ? `<div class="ns-cands"><div class="nu-hd ns-aim"><b>${N.phr(N.bare(G.enchantText(cur)))}</b>をリロール<small>候補を選択</small></div>${S.cands.map((e, k) => cand(e, k)).join('')}${cand(cur, -1, 1)}</div>` : `<div class="ns-lists nu-scroll${fix ? '' : ' mains'}">${part('装備中', own)}${part('インベントリ', bag)}</div>`}</div>`,
+      title: S.once || S.ws ? 'エンチャントのリロール' : '防具工房', sub: S.once && !S.cands && !S.pick ? 'リロール1回' : '', close: S.pick ? '戻る' : back ? 'インベントリに戻る' : S.cands ? '元のまま閉じる' : '閉じる', leave: S.pick ? A.unaim : A.close, closeId: 'c-cancel',
+      foot: S.pick ? [['クリック', '選択'], ['もう一度', '決定']] : S.cands ? [['1–' + (S.cands.length + 1), '選択'], ['もう一度', '決定']] : [['クリック', '選択']],
+      body: `<div class="ns-card nt nu-in">${card}</div><div class="ns-right${tabs ? ' tabbed' : ''}">${tabs}${S.pick ? `<div class="ns-cands"><div class="nu-hd ns-aim"><b>${S.slot === 'm' ? 'メイン' : N.phr(N.bare(G.enchantText(en[S.slot])))}</b>をリロール<small>付ける能力を選択</small></div><div class="ns-opts2">${S.pick.map(opt).join('')}</div></div>` : S.cands ? `<div class="ns-cands"><div class="nu-hd ns-aim"><b>${N.phr(N.bare(G.enchantText(cur)))}</b>をリロール<small>候補を選択</small></div>${S.cands.map((e, k) => cand(e, k)).join('')}${cand(cur, -1, 1)}</div>` : `<div class="ns-lists nu-scroll${fix ? '' : ' mains'}">${part('装備中', own)}${part('インベントリ', bag)}</div>`}</div>`,
       click(e) {
         const q = (l) => e.target.closest(l), a = q('[data-act]'), t = q('[data-tab]'), z = q('[data-slot]'), i = q('[data-i]');
-        if (a) { if (a.disabled) return; const w = a.dataset.act; if (w === 'lock') A.lockIt(); else if (w === 'fix' || w === 'fixall' || w === 'roll') { if (G.ui.quickGuard(w, 1)) A[w === 'fix' ? 'fixOne' : w === 'fixall' ? 'fixAll' : 'roll'](); } else if (w === 'take' && forgeOn) { const k = forgeOn.sel()[0]; if (k !== undefined) forgeOn.press(k); } return; }
+        if (a) { if (a.disabled) return; const w = a.dataset.act; if (w === 'lock') A.lockIt(); else if (w === 'aim') A.aim(); else if (w === 'fix' || w === 'fixall' || w === 'roll') { if (G.ui.quickGuard(w, 1)) A[w === 'fix' ? 'fixOne' : w === 'fixall' ? 'fixAll' : 'roll'](); } else if (w === 'take' && forgeOn) { const k = forgeOn.sel()[0]; if (k !== undefined) forgeOn.press(k); } return; }
+        if (S.pick) { if (z || i) A.deny('能力を選択'); return; }
         if (S.cands) { if (z || i) A.deny('候補を選択'); return; }
         if (t) { if (S.tab === t.dataset.tab) return; S.tab = t.dataset.tab; S.sel = null; S.slot = -1; G.sfx.ui('click'); NS.forge(S, A); return; }
         if (z) { S.slot = z.dataset.slot === 'm' ? 'm' : +z.dataset.slot; G.sfx.ui('click'); NS.forge(S, A); return; }
@@ -131,9 +136,9 @@
       },
     });
     S.root = s; forgeOn = null;
-    if (S.cands) {
+    if (S.cands || S.pick) {
       const el = [...s.querySelectorAll('.ns-cand')], go = s.querySelector('[data-act="take"]');
-      forgeOn = N.picks(s, { cards: el, take: (l) => { forgeOn = null; A.take(+el[l[0]].dataset.cand); }, onSel: (l) => { if (go) { go.disabled = !l.length; const k = go.querySelector('kbd'); if (k) k.textContent = l.length ? l[0] + 1 : ' '; } } });
+      forgeOn = N.picks(s, { cards: el, take: (l) => { forgeOn = null; const b = el[l[0]].dataset; if (b.aim !== undefined) A.aimed(+b.aim); else A.take(+b.cand); }, onSel: (l) => { if (go) { go.disabled = !l.length; const k = go.querySelector('kbd'); if (k) { k.textContent = l.length ? l[0] + 1 : ' '; k.style.display = l[0] > 8 ? 'none' : ''; } } } });
     }
     return s;
   };

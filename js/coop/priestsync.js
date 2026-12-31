@@ -9,6 +9,10 @@
   const fx0 = K.installFx;
   K.installFx = function () {
     const r = fx0.apply(this, arguments);
+    if (G.PriestFx) {
+      G.PriestFx.quiet = (fn) => { K._vxDepth = (K._vxDepth || 0) + 1; try { return fn(); } finally { K._vxDepth--; } };
+      G.PriestFx.mates = () => (K.live ? [...K.players.values()].filter((w) => w.id !== K.id && (!K.samePlace || K.samePlace(w))) : []);
+    }
     // (told by the message below, not mirrored effect by effect)
     const show0 = PR.show;
     PR.show = function () { const q = K._noMirror; K._noMirror = true; try { return show0.apply(PR, arguments); } finally { K._noMirror = q; } };

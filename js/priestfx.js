@@ -9,7 +9,7 @@
 //   PF.motion(id, fn)             the arms' motion of a rite; fn run as the hand is in place (PF.HIT s), or at once where no motion can be played
 //   PF.act(who, id)               the same motion on a body seen from outside (cast and miracle ask it themselves)
 //   PF.pose(J, who, dt)           lays the prayer / the rite on a figure (avatar.js, coop/body.js)
-// caster: G.player, or a team-mate of G.Coop.players. The arms' prayer follows G.player.praying by itself.
+// caster: G.player, or a team-mate's figure. The arms' prayer follows G.player.praying by itself.
 (function () {
   const PF = (G.PriestFx = {});
   const U = G.U, CA = G.CastAnim, VX = G.vfx, V3 = THREE.Vector3;
@@ -23,7 +23,7 @@
   const WARM = [1.0, 0.72, 0.38], GOLD = [1.0, 0.62, 0.2], AIR = [0.78, 0.9, 1.0], BANE = [0.36, 0.012, 0.05];
   const me = () => G.player, seenFp = (w) => w === G.player && !(G.avatar && G.avatar.tpK > 0.5);
   // (what is asked of the shared kit is this screen's own: the other screens are told of the rite, not of each of its parts)
-  function quiet(fn) { const K = G.Coop; if (!K) return fn(); K._vxDepth = (K._vxDepth || 0) + 1; try { return fn(); } finally { K._vxDepth--; } }
+  const quiet = (fn) => (PF.quiet ? PF.quiet(fn) : fn()); // (js/coop/priestsync.js)
   const flash = (p, hex, k, dur, dist) => quiet(() => G.fx.flash(p, hex, k, dur, dist));
 
   // ================================================================ materials
@@ -171,9 +171,9 @@
   }
   // who stands within r of p: each lit by a rite that is for all of them
   function folk(p, r) {
-    const o = [], P = me(), K = G.Coop, near = (w) => w.pos && Math.hypot(w.pos.x - p.x, w.pos.z - p.z) <= r + 0.3 && Math.abs(w.pos.y - p.y) < 8;
+    const o = [], P = me(), near = (w) => w.pos && Math.hypot(w.pos.x - p.x, w.pos.z - p.z) <= r + 0.3 && Math.abs(w.pos.y - p.y) < 8;
     if (P && !P.dead && near(P)) o.push(P);
-    if (K && K.live && K.players) for (const w of K.players.values()) if (w !== P && w.id !== K.id && !w.dead && near(w)) o.push(w);
+    if (PF.mates) for (const w of PF.mates()) if (w !== P && !w.dead && near(w)) o.push(w);
     return o;
   }
 

@@ -216,7 +216,7 @@
       batten: k === 'flange' ? castM(0x8a8c8c) : mk(Object.assign({ color: k === 'mstar' ? 0x3a281a : 0x6a4a30, roughness: 1 }, sx('walnut', 0.6) || {})),
       pad: mk(Object.assign({ color: 0x4a3222, roughness: 1 }, sx('leather', 1) || {})), niello: o.niello, brass: o.brass, garnet: o.garnet,
     };
-    o.S.back.color.setScalar(1.8); o.charge = [o.head, o.S.boss];
+    o.S.back.color.setScalar(1.8); o.charge = [o.head, o.S.boss]; for (const m of o.charge) m.userData.mcharge = 1;
     return o;
   };
 
@@ -231,10 +231,11 @@
   // the glow of it on a model (its head and the boss of its shield): the metal lit from within, old gold to white-gold, breathing once full
   const LIT = new THREE.Color(0xff9a38);
   MC.glow = function (root, k) {
-    const L = root && root.userData.charge; if (!L) return;
+    if (!root || !root.userData.charge) return;
     const v = k <= 0.002 ? 0 : (0.06 + 0.8 * k * k) * (k >= 0.98 ? 1 + 0.22 * Math.sin(G.game.time * 5) : 1);
     if (root.userData.lit === v) return; root.userData.lit = v;
-    for (const m of L) { m.emissive.copy(LIT); m.emissiveIntensity = v; }
+    // (by the mark, not by the materials it was made with: a worn weapon carries copies of them - wearlook.js)
+    root.traverse((o) => { const m = o.material; if (m && m.userData && m.userData.mcharge && m.emissive) { m.emissive.copy(LIT); m.emissiveIntensity = v; } });
   };
   MC.tick = function (dt, mm, tip) {
     if (!own()) return;

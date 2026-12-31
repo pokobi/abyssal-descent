@@ -422,7 +422,7 @@
     yield* ask({ id: 'hit', keys: ['mouse:l'], text: '攻撃', world: at(a) }, () => !a.alive);
     yield 0.8; const b = foe('skeleton_normal', 27, 70.5, { hp: 1.1, speed: 0.6 }); let held = 0;
     yield () => !b.alive || b.pos.distanceTo(P().pos) < 7;
-    yield* when({ id: 'guard', keys: ['reload'], text: '防御', hold: true, world: at(b) }, () => P().meleeMode, () => { if (G.weapons.guarding && G.weapons.guarding()) held += dt0; return !b.alive || held > 1; });
+    yield* when({ id: 'guard', keys: ['reload'], text: '近接防御', hold: true, world: at(b) }, () => P().meleeMode, () => { if (G.weapons.guarding && G.weapons.guarding()) held += dt0; return !b.alive || held > 1; });
     yield () => !b.alive;
   });
 

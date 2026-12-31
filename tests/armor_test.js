@@ -49,7 +49,7 @@ const PORT = +process.env.COOP_PORT || 9991;
     s = await p.eval("(() => { G.Inv.stow(G.player, __mk('ar_head_chain_common', [{ id: 'crit', v: 2 }])); return __st(); })()");
     check(s.equip.head && s.equip.head.startsWith('ar_head_chain_common') && s.bag.length === 1 && s.bag[0].startsWith('ar_head_leather_common'), `(2) chain helm (better): put on, the leather cap goes to the bag (${s.equip.head} / bag ${s.bag.join(',')})`);
     const nt = s.toasts.find((t) => t.includes('→')) || '';
-    check(/→/.test(nt) && /防御\+\d/.test(nt), `(2) ... the notice names both and the difference: 「${nt}」`);
+    check(/→/.test(nt) && /防御力\+\d/.test(nt), `(2) ... the notice names both and the difference: 「${nt}」`);
 
     // (3) under 10% better / worse: not swapped
     s = await p.eval(`(() => { __reset(); const P = G.player, IV = G.Inv; IV.stow(P, __mk('ar_chest_chain_common'));

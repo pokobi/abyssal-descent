@@ -148,9 +148,9 @@
   add('h_synergy', '相乗効果', '🌈', 'rare', 'element', '敵の状態異常1種につき与ダメージ+10%。', { hooks: { preHit(c) { c.bonus += 0.1 * C.statusCount(c.e); } } });
   add('h_inferno', '業火', '🔥', 'uncommon', 'element', '炎上ダメージ+60%。', { mods: { burnDmg: 0.6 }, max: 3 });
   add('h_shatter', '砕氷', '🧊', 'rare', 'element', '凍結中と凍結が解けた後3秒間、敵へのダメージ+50%。', { hooks: { tick() { for (const e of G.enemies.list) if (e.st && e.st.frozen > 0) e._frzT = G.game.time; }, preHit(c) { if (c.e.st && (c.e.st.frozen > 0 || Math.abs(G.game.time - (c.e._frzT ?? -99)) < 3)) c.bonus += 0.5; } } });
-  add('h_corrode', '猛毒', '🧪', 'uncommon', 'element', '毒の最大スタック+5・毒ダメージ+30%。', { mods: { poisonDmg: 0.3, poisonStacks: 5 }, max: 2 });
+  add('h_corrode', '猛毒', '🧪', 'uncommon', 'element', '毒の最大層数+5・毒ダメージ+30%。', { mods: { poisonDmg: 0.3, poisonStacks: 5 }, max: 2 });
   add('h_overcurrent', '過電流', '🔌', 'uncommon', 'element', '雷を付けた時、近くの敵1体にも雷撃が走って雷が付く。', { flag: true });
-  add('h_hemorrhage', '毒抜き', '💉', 'rare', 'element', '毒の敵にヘッドショット時、毒のスタックを全て消費して残りの毒ダメージを一度に与える。', { hooks: { onHit(c) { if (c.head && !c.proc && c.e.hp > 0) C.burstPoison(c.e); } } });
+  add('h_hemorrhage', '毒抜き', '💉', 'rare', 'element', '毒の敵にヘッドショット時、毒の層を全て消費して残りの毒ダメージを一度に与える。', { hooks: { onHit(c) { if (c.head && !c.proc && c.e.hp > 0) C.burstPoison(c.e); } } });
   add('h_critheal', '手応え', '💖', 'uncommon', 'defense', '会心時にHPを0.5回復。1回の攻撃につき1回まで。', { max: 3, hooks: { onHit(c, n, s) { if (c.crit && !c.proc && oncePer(c, s, 'critheal')) C.heal(0.5 * n); } } });
   add('h_critcd', '冴え', '💫', 'rare', 'skill', '会心時、スキルのクールタイム-0.3秒。1回の攻撃につき1回まで。', { hooks: { onHit(c, n, s) { if (c.crit && !c.proc && oncePer(c, s, 'critcd')) C.cdReduce(0.3); } } });
   add('h_hsammo', '精密射撃', '🎯', 'uncommon', 'offense', 'ヘッドショット時30%で弾薬を1発補充。', { hooks: { onHit(c) { if (c.head && isWeapon(c) && Math.random() < 0.3) C.refillN(1); } } });
@@ -278,7 +278,7 @@
   add('rx_permafrost', '永久凍土', '🥶', 'uncommon', 'attr', '凍結時間+1秒。ボスへの鈍化も+1秒。', { mods: { rxFreezeT: 1 } });
   add('rx_chainblast', '誘爆', '🎆', 'uncommon', 'attr', '爆轟の範囲+50%。', { mods: { rxBlastR: 0.5 } });
   add('rx_leakR', '導電', '🔌', 'uncommon', 'attr', '漏電が移る距離+3m・漏電のダメージ+30%。', { mods: { rxLeak: 0.3 } });
-  add('rx_crystalPull', '結晶の守り', '💎', 'uncommon', 'attr', '晶壁のシールド+50%。結晶が自分に引き寄せられる。', { mods: { rxCrystal: 0.5 } });
+  add('rx_crystalPull', '結晶の守り', '💎', 'uncommon', 'attr', '晶壁のオーバーシールド+50%。結晶が自分に引き寄せられる。', { mods: { rxCrystal: 0.5 } });
   add('rx_ward', '属性の守り', '🧿', 'uncommon', 'attr', '自分に付く属性の時間-50%・自分に起きた反応の被ダメージ-30%。', { mods: { elSelfT: 0.5, elSelfRes: 0.3 } });
   add('rx_boilpt', '沸点', '♨️', 'rare', 'attr', '沸騰のダメージボーナス+30%。', { mods: { rx_boil: 0.3 } });
   add('rx_meltpt', '融点', '🌡️', 'rare', 'attr', '熱融のダメージボーナス+30%。', { mods: { rx_thaw: 0.3 } });
@@ -460,7 +460,7 @@
   skTerm('sa_store', '溜め込み', '⏳', 'スキルを8秒使わずにいると、次のスキルのダメージ+40%。', (s, id, now) => s.lastT == null || now - s.lastT >= 8);
   add('sa_shock', '雷の術', '⚡', 'rare', 'skill', 'スキル・アルティメットの命中時、15%で近くの2体へ雷撃が連鎖する。', { mods: { techShock: 0.6 }, max: 2 });
   add('sa_stun', '衝撃の術', '💫', 'uncommon', 'skill', 'スキル・アルティメットの命中時、15%で0.6秒スタン。ボスには無効。', { mods: { techStun: 1 } });
-  add('sa_shield', '術の盾', '🛡️', 'uncommon', 'skill', 'スキル使用時、6秒間持続するシールド+12（最大120）。', { mods: { techShield: 0.6 }, max: 2 });
+  add('sa_shield', '術の盾', '🛡️', 'uncommon', 'skill', 'スキル使用時、6秒間持続するオーバーシールド+12（最大120）。', { mods: { techShield: 0.6 }, max: 2 });
   // ---- the skills and ultimates held to gather (skillcast.js: SC.steps, SC.full, SC.move, SC.worth, SC.early, A.consume ask for these by
   // name). Each is offered only while you have one it does something for (need): f(id, its entry of SC.T, is it an ultimate)
   const casts = (f) => () => !!(G.SkillCast && P.skills.some((s) => s && f(s.id, G.SkillCast.T[s.id] || {}, !!s.def.ult))), heldFor = (f) => casts((id, T, ult) => T.k === 'charge' && (!f || f(id, T, ult)));
@@ -477,7 +477,7 @@
   add('ua_dur', '延長戦', '⌛', 'rare', 'ult', 'アルティメットの効果時間+15%。', { mods: { ultDur: 0.15 }, max: 2 });
   add('ua_charge', '魂の充電', '💠', 'rare', 'ult', '撃破時、アルティメットのクールタイム-1秒。', { max: 3, hooks: { onKill(c, n) { C.ultReduce(1 * n); } } });
   add('ua_heal', '回復の光', '💚', 'uncommon', 'ult', 'アルティメット使用時、最大HPの12%を回復。', { mods: { ultHeal: 0.12 }, max: 2 });
-  add('ua_shield', '光の輪', '🛡️', 'uncommon', 'ult', 'アルティメット使用時、10秒間持続するシールド+40。', { mods: { ultShield: 0.5 }, max: 2 });
+  add('ua_shield', '光の輪', '🛡️', 'uncommon', 'ult', 'アルティメット使用時、10秒間持続するオーバーシールド+40。', { mods: { ultShield: 0.5 }, max: 2 });
   add('ua_over', '覚醒', '⚡', 'rare', 'ult', 'アルティメット使用後20秒間、与ダメージ+30%・連射速度+20%。', { mods: { ultOver: 1 } });
   add('ua_echo', 'アンコール', '🔁', 'epic', 'ult', 'アルティメット使用時、20%でクールタイムが半分になる。', { mods: { ultEcho: 1 } });
   add('ua_tech', '総力戦', '🔗', 'legendary', 'ult', 'アルティメット使用時、全スキルのクールタイムをリセット。', { mods: { ultTech: 1 } });
@@ -489,7 +489,7 @@
     tick(dt, n, s) { const b = G.bosses.active; if (s.area !== G.game.area) { s.area = G.game.area; s.k = 0; s.alive = -1; } if (!b || !b.parts) return; let a = 0; for (const q of G.bosses.all()) a += q.parts.filter((p) => p.alive).length; if (s.alive >= 0 && a < s.alive) s.k = Math.min(6, (s.k || 0) + (s.alive - a)); s.alive = a; },
     preHit(c, n, s) { if (c.e && (c.e.boss || c.e.elite)) c.bonus += 0.5 + 0.05 * (s.k || 0); } } });
   add('h_myth', '追尾弾', '🧭', 'mythic', 'offense', '外れた弾が0.4秒後に20m以内の一番近い敵へ向きを変えて飛ぶ（ダメージ70%）。火炎放射器には無効。', { flag: true });
-  add('d_myth', '鏡の鎧', '🪞', 'mythic', 'defense', '状態異常（炎上・毒・電撃・鈍化）を受けない。防いだ状態異常を周囲8mの敵へ移す（2秒に1回）。', { hooks: {
+  add('d_myth', '鏡の鎧', '🪞', 'mythic', 'defense', '状態異常（炎上・毒・感電・鈍化）を受けない。防いだ状態異常を周囲8mの敵へ移す（2秒に1回）。', { hooks: {
     tick(dt, n, s) { s.cd = Math.max(0, (s.cd || 0) - dt); } } });
   // (taken off before any of it is felt - player.js updateStatuses asks first thing in a frame - and thrown on, once every 2 s)
   G.shedStatus = () => {
@@ -605,19 +605,19 @@
     onAreaClear() { const pool = G.BUFFS.filter((b) => G.RARITY[b.rarity] && G.RARITY[b.rarity].tier <= 3 && b.cat !== 'curse' && b.cat !== 'relic' && !b.skill && (P.buffs.get(b.id) || 0) < b.max && b.rarity !== 'cursed' && G.buffNeedOk(b));
       if (!pool.length) return; const b = pool[Math.floor(Math.random() * pool.length)]; P.addBuff(b.id); G.ui.toast(`🌌 白夜：${b.icon} ${b.name} を入手`, 'good'); } } });
   // 近接 (8)
-  add('k_parryhit', '受け流し', '🗡️', 'rare', 'melee', 'ガードで攻撃を受けると、3秒間近接攻撃が必ず会心になる。', { hooks: {
+  add('k_parryhit', '受け流し', '🗡️', 'rare', 'melee', '近接防御で攻撃を受けると、3秒間近接攻撃が必ず会心になる。', { hooks: {
     onGuard(c, n, s) { s.until = now() + 3; }, preHit(c, n, s) { if (isM(c) && now() < (s.until || 0)) c.forceCrit = true; } } });
-  add('k_shieldbash', '盾打ち', '🛡️', 'rare', 'melee', 'ガード解除後1.5秒以内の近接の通常攻撃で敵を1秒スタン。', { hooks: {
+  add('k_shieldbash', '盾打ち', '🛡️', 'rare', 'melee', '近接防御の解除後1.5秒以内の近接の通常攻撃で敵を1秒スタン。', { hooks: {
     onHit(c) { if (c.src === 'melee' && !c.heavy && c.e && c.e.alive && now() - (G.weapons.guardEndT ?? -9) < 1.5) C.stun(c.e, 1); } } });
   add('k_chainheavy', '溜め返し', '🔁', 'rare', 'melee', '重撃を当てると、4秒以内の次の重撃のため時間-50%・ダメージ+30%。', { hooks: { preHit(c) { if (isM(c) && c.heavy && G.weapons.ms.quick) c.bonus += 0.3; }, onMeleeHit(c) { if (c.heavy) G.weapons.fastHeavyUntil = now() + 4; } } });
   add('k_steel', '斬鉄', '⚔️', 'rare', 'melee', '近接攻撃が正面装甲による軽減を無視する。近接攻撃の防御無視+15%。精鋭の「装甲」のシールドへのダメージ+100%。', { hooks: { preHit(c) { if (isM(c) && c.e && c.e.eliteMod && c.e.eliteMod.id === 'armored') c.shieldBonus += 1; } } });
   add('k_weaponway', '武器の真髄', '📜', 'epic', 'melee', '持っている近接武器の種類で効果が変わる。\n刀剣：会心率+20%\n打撃・盾＆メイス：重撃で1.2秒スタン\n長柄：リーチ+1m\n大鎌：近接ダメージ+20%\nナイフ：近接攻撃の間隔-15%\n斧：重撃の範囲+50%\n格闘：近接ダメージ+30%', { hooks: {
     preHit(c) { if (!isM(c)) return; const k = P.melee && P.melee.def.mcat; if (k === 'blade') c.critAdd = (c.critAdd || 0) + 0.2; if (k === 'fist') c.bonus += 0.3; if (k === 'scythe') c.bonus += 0.2; },
     onHit(c) { if (c.src !== 'melee' || c.proc || !c.e) return; const k = P.melee && P.melee.def.mcat; if ((k === 'blunt' || k === 'mace') && c.heavy && c.e.alive) C.stun(c.e, 1.2); } } });
-  add('k_zanshin', '残心', '🧘', 'epic', 'melee', '近接で敵を倒すと、近接武器のガードを全回復・4秒間被ダメージ-25%。', { hooks: {
+  add('k_zanshin', '残心', '🧘', 'epic', 'melee', '近接で敵を倒すと、近接防御量を全回復・4秒間被ダメージ-25%。', { hooks: {
     onKill(c, n, s) { if (c.src !== 'melee') return; if (G.weapons.guardRefill) G.weapons.guardRefill(); s.until = now() + 4; },
     preDamaged(c, n, s) { if (now() < (s.until || 0)) c.red += 0.25; } } });
-  add('k_kongo', '金剛', '🗿', 'legendary', 'melee', 'ガード中の被ダメージ-40%。ガードで受けたダメージの50%をためて次の近接攻撃に上乗せする。', { hooks: {
+  add('k_kongo', '金剛', '🗿', 'legendary', 'melee', '近接防御中の被ダメージ-40%。近接防御で受けたダメージの50%をためて次の近接攻撃に上乗せする。', { hooks: {
     preDamaged(c) { if (G.weapons.guarding && G.weapons.guarding()) c.red += 0.4; },
     onGuard(c, n, s) { s.store = Math.min(2000, (s.store || 0) + (c.amount || 0) * 0.5); },
     onHit(c, n, s) { if (c.src !== 'melee' || c.proc || !c.e || !(s.store > 0)) return; const v = s.store; s.store = 0; if (c.e.alive) { C.damageEnemy(c.e, v, { src: 'melee', proc: true, pos: c.e.centerPos() }); G.fx.sparks(c.e.centerPos(), null, 12, 0xffe090, 5); } } } });

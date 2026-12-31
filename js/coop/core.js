@@ -166,7 +166,7 @@
     for (const rp of K.players.values()) {
       if (rp.id === K.id) continue;
       const pct = Math.round(Math.max(0, Math.min(1, rp.hp / (rp.maxHp || 1))) * 100), col = K.colOf(rp.id);
-      const tags = (K.boutOn() && !K.boutIn(rp.id) ? '<span class="ch-tag">👁 観戦</span>' : rp.dead ? '<span class="ch-tag" style="color:#ff9a80;border-color:#ff7a60">ダウン</span>' : '') + (rp.at ? '<span class="ch-tag">🚪 門で待機</span>' : '') + (rp.inHall ? '<span class="ch-tag">⬇️ 降下口</span>' : '') + (rp.stats && rp.stats.tr !== undefined ? `<span class="ch-tag">🎯 ${rp.stats.tr}</span>` : '');
+      const tags = (K.boutOn() && !K.boutIn(rp.id) ? '<span class="ch-tag">👁 観戦</span>' : rp.dead ? '<span class="ch-tag" style="color:#ff9a80;border-color:#ff7a60">戦闘不能</span>' : '') + (rp.at ? '<span class="ch-tag">🚪 門で待機</span>' : '') + (rp.inHall ? '<span class="ch-tag">⬇️ 降下口</span>' : '') + (rp.stats && rp.stats.tr !== undefined ? `<span class="ch-tag">🎯 ${rp.stats.tr}</span>` : '');
       if (G.NUI && G.NUI.hud && G.NUI.hud.el && K.boutOn() && K.boutIn(rp.id)) continue; // (in a bout: at the top, across from the other - among the friends it read as one)
       if (G.NUI && G.NUI.hud && G.NUI.hud.el) { h += G.NUI.hud.mate({ name: rp.name || '?', col, hp: rp.hp, max: rp.maxHp, ms: rp.rtt, down: rp.dead && !(K.boutOn() && !K.boutIn(rp.id)), rev: K.boutOn() ? undefined : Math.max(0, rp.rev), tag: K.boutOn() && !K.boutIn(rp.id) ? '観戦' : rp.at ? '門で待機' : rp.inHall ? '降下口' : rp.stats && rp.stats.tr !== undefined ? rp.stats.tr + '点' : '' }); continue; }
       h += `<div class="ch-p${rp.dead && !(K.boutOn() && !K.boutIn(rp.id)) ? ' down' : pct < 30 ? ' low' : ''}" style="--pc:${col}"><div class="ch-top"><div class="ch-ic">${G.U.esc((rp.name || '?').slice(0, 1))}</div><div class="ch-nm">${G.U.esc(rp.name)}</div><div class="ch-ping">${rp.rtt ? rp.rtt + 'ms' : ''}</div></div>`
@@ -302,7 +302,7 @@
   K.lantern = function (forced) {
     const P = G.player;
     if (!K.live || K.boutOn() || !P.dead || !(P.revives > 0) || (!forced && performance.now() - (K._downAt || 0) < 1200)) return false;
-    K.rise(P.pos, P.stats.maxHp, true); K.msg(`${forced ? '全員がダウン　' : ''}魂の灯火で復活（残り ${P.revives}灯）`);
+    K.rise(P.pos, P.stats.maxHp, true); K.msg(`${forced ? '全員が戦闘不能　' : ''}魂の灯火で復活（残り ${P.revives}灯）`);
     return true;
   };
   K.handlers.lan = function () { if (K.role !== 'host') K.lantern(true); };
@@ -583,7 +583,7 @@
     if (lostT > 0.8) { lostT = 0; g.state = 'playing'; G.ui.clearScreen(); g.resume(); }
   }
   // (a phone has neither of those keys; picking a teammate up, while there are teammates)
-  const coopHint = () => (document.documentElement.classList.contains('m') ? '' : G.K('ping') + ' ピン　Enter チャット　') + (K.live && !K.boutOn() ? 'ダウンした仲間の横で ' + G.K('interact') + ' 長押しで蘇生' : '');
+  const coopHint = () => (document.documentElement.classList.contains('m') ? '' : G.K('ping') + ' ピン　Enter チャット　') + (K.live && !K.boutOn() ? '戦闘不能の仲間の横で ' + G.K('interact') + ' 長押しで蘇生' : '');
   function loop(now) { requestAnimationFrame(loop); tick(now); }
   // a tab that is not on screen gets no animation frames: the host still has to run the world for the others
   setInterval(() => {

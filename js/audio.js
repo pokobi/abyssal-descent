@@ -3638,6 +3638,7 @@
   A.ui = function (kind) {
     if (!ctx) return;
     if (kind === 'buy' ? smp('coins', null, 0.6) : kind === 'rare' ? false : smp('ui_' + kind, null, 0.5, 1, 0.08)) return;
+    if (kind === 'back') kind = 'click'; // (its recording not here yet)
     if (NEW() && (kind === 'ok' || kind === 'level' || kind === 'clear')) { SN[kind](); return; }
     const t = ctx.currentTime, out = dest(null, 0.12);
     if (NEW() && UIN[kind]) { UIN[kind](t, out); return; }

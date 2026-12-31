@@ -76,7 +76,7 @@
   const L = (o) => (BC.less ? (o.low ? { main: 32, bar: [80, 116, 152], flow: 186, fh: 182, btn: 382, d: [12, 18, 24, 46] } : { main: 262, bar: [350, 396, 442], flow: 498, fh: 284, btn: 788, d: [10, 16, 22, 38] }) : o.low ? { main: 36, bar: [88, 128, 168], flow: 208, fh: 158, btn: 382, d: [8, 12, 16, 32] } : { main: 316, bar: [402, 446, 490], flow: 546, fh: 236, btn: 788, d: [12, 19, 26, 42] });
   const main = (o, n, lab, d, note) => at(L(o).main, `<b class="ib-n60">${n}</b><div class="ib-md"><div>${d || ''}</div><div class="ib-t15">${lab}</div></div><span class="ib-l16 ib-note">${note || ''}</span>`, 'ib-main');
   // a difference: amber where it is for the better, the arrow by whether the number went up; from: written as + / − of the thing's own number
-  const em = (t, up, good) => `<em class="${good ? '' : 'dn'}"><u class="ib-tri${up ? '' : ' d'}"></u>${t}</em>`;
+  const em = (t, up, good) => `<em class="${good ? 'up' : 'dn'}"><u class="ib-tri${up ? '' : ' d'}"></u>${t}</em>`;
   const own = (f) => (f.diff ? `<em class="${f.good ? '' : 'dn'}">${f.diff}</em>` : '');
   const val = (f) => (f.v == null ? null : f.v * (f.mul || 1));
   // f against the same number of another thing: { t, up, good, rel } or null where they say the same
@@ -149,7 +149,7 @@
     const star = (id) => (IV.starred(id) ? `<i class="ib-star">${SV.star}</i>` : '');
     const y = L(o).main + (o.low ? 50 : 70), low = f <= 0.2 ? ' lo' : '', rec = o.rec ? `<span class="iv-recl"><i class="ib-star">${SV.star}</i> おすすめ</span>　` : '';
     return title(d.name, (o.low ? rec : '') + kind(d.rarity, k, o), o, k) + (o.low ? '' : band(d.rarity, big(d.icon), '', rec))
-      + main(o, d.def, '防御' + star('def'), df ? em(df.t, df.up, df.good) : '', worn === it ? '装備中' : cmp ? `<span class="ib-cut">${esc(wd.name)}</span> との差` : `${S.name}は空き`)
+      + main(o, d.def, '防御力' + star('def'), df ? em(df.t, df.up, df.good) : '', worn === it ? '装備中' : cmp ? `<span class="ib-cut">${esc(wd.name)}</span> との差` : `${S.name}は空き`)
       + flow(o, (it.broken ? grp(line('', '破損：修理するまで防御力・メイン・エンチャントなし', 'no')) : '')
         + grp(G.NUI.main(it, it.main ? star(it.main.id) : '') + (it.ench || []).map((e) => line('<u></u>', G.enchantText(e) + star(e.id), G.NUI.wide(G.enchantText(e)) > 11 ? 'en ln' : 'en')).join('') + (it.rr ? line('', `リロール ${it.rr}回`, 'ash') : ''), 'en')
         + (G.ArmorSet ? grp(G.NUI.setOf(G.player.equip, it, BC.less ? 'less' : ''), 'set') : '') + '<div class="g-end">' + grp((more ? `<div class="ib-kv w"><span class="ib-l16">差</span><b class="ib-t16">${esc(more).split('、').map((x, i, l) => `<span class="nu-nb">${x.replace(/([+-][\d.]+%?)/g, (m) => `<em class="${m[0] === '+' ? '' : 'dn'}">${m}</em>`)}${i < l.length - 1 ? '、' : ''}</span>`).join('')}</b></div>` : ''), 'df')
@@ -211,7 +211,7 @@
   BC.pair = (P, i, j, o) => { const K = (n) => G.input.tagName ? G.input.tagName('skill' + (n + 1)) : G.input.skillKey(n); return half(0, P.skills[i], K(i), j == null ? '' : K(j), o) + (j == null ? '' : half(o.low ? 206 : 488, P.skills[j], K(j), K(i), o)); };
 
   // a question before something is sold (invui.js askOf): its words, then each answer with what it brings, then no
-  BC.ask = (A) => `<div class="ib-ttl"><b class="ivc-nm ib-m22">${A.t}</b></div><div class="ib-ask">${A.h}<div class="ib-ans">${A.go.map(([w, v, , sub], i) => `<button data-pw="a:${i}" class="${i ? '' : 'main'}"><span>${w}${sub ? `<small>${sub}</small>` : ''}</span><b><i class="ib-coin">${coin()}</i>${U.fmt(v)}</b></button>`).join('')}<button data-pw="no" class="no">やめる</button></div></div>`;
+  BC.ask = (A) => `<div class="ib-ttl"><b class="ivc-nm ib-m22">${A.t}</b></div><div class="ib-ask">${A.h}<div class="ib-ans">${A.go.map(([w, v, , sub], i) => `<button data-pw="a:${i}" class="${i ? '' : 'main'}"><span>${w}${sub ? `<small>${sub}</small>` : ''}</span><b><i class="ib-coin">${coin()}</i>${U.fmt(v)}</b></button>`).join('')}<button data-pw="no" class="no">キャンセル</button></div></div>`;
 
   // ---------------- lists and the rest ----------------
   BC.html = (h) => `<div class="ib-html">${h}</div>`;

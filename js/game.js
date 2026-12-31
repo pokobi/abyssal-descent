@@ -1738,7 +1738,7 @@
     if (!on) {
       fireT = 0;
       if (fireLv > 0) { fireCool -= dt; if (fireCool <= 0) { fireCool = 0.35; fireLv--; } }
-      fireEl.classList.toggle('on', fireLv > 0); if (fireLv > 0) fireEl.textContent = `🔥 ${HIGH_FIRE} ${['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ'][fireLv] || 'Lv.' + fireLv}`;
+      fireEl.classList.toggle('on', fireLv > 0); if (fireLv > 0) fireEl.textContent = `🔥 ${HIGH_FIRE} ${['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ'][fireLv] || 'Lv' + fireLv}`;
       return;
     }
     fireT += dt; fireTick -= dt; fireWarnT -= dt; fireCool = 0.35;
@@ -1746,7 +1746,7 @@
     if (fireT < 0.25) return;
     if (fireWarnT <= 0) { fireWarnT = 4; G.ui.toast('🔥 高所は炎に包まれている！ 降りろ！', 'warn'); }
     if (fireTick <= 0) { fireTick = 0.5; fireLv++; G.combat.damagePlayer((4 + GM.area * 0.25) * (1 + (fireLv - 1) * 0.5), { src: 'aoe', elem: 'fire', pos: P.pos.clone(), cause: HIGH_FIRE, tick: true }); }
-    fireEl.classList.add('on'); fireEl.textContent = `🔥 ${HIGH_FIRE} ${['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ'][fireLv] || 'Lv.' + fireLv}`;
+    fireEl.classList.add('on'); fireEl.textContent = `🔥 ${HIGH_FIRE} ${['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ'][fireLv] || 'Lv' + fireLv}`;
     fireEl.style.setProperty('--h', Math.max(0, 40 - fireLv * 4));
   }
   // small reminder under the crosshair while a double jump is available in mid-air (needs the 二段ジャンプ perk)
@@ -2529,7 +2529,7 @@
         G.ui.toast(`📘 ${d.icon} ${d.name} Lv${x.lv + 2}`, 'good'); G.ui.refreshWeapon(); G.ui.buildAbilityRow && G.ui.buildAbilityRow();
         const a = G.world && G.world.workshop && G.world.workshop.tome; if (a) G.fx.sparks(a.clone().setY(a.y + 0.3), V(0, 1, 0), 18, 0x80a0ff, 4);
       } };
-    }).concat([{ icon: '↩', label: 'やめる', out: true, onPick: () => {} }]), { pick: true, raise: list, again: () => (GM.wsTomeTargets().length ? GM.useWorkshop('tome') : GM.resume()) });
+    }).concat([{ icon: '↩', label: 'キャンセル', out: true, onPick: () => {} }]), { pick: true, raise: list, again: () => (GM.wsTomeTargets().length ? GM.useWorkshop('tome') : GM.resume()) });
   };
   // the price tags over the workshops (as a stand's: written again when what you carry changed). The bench's own sign turns red, bigger and
   // bobbing, while a weapon in your hands is below half its wear
@@ -2568,11 +2568,11 @@
     if (G.NuPick) {
       GM.state = 'modal'; I.exitLock();
       const end = (fn) => { if (fn) fn(); if (GM._keepModal) { GM._keepModal = false; return; } GM.resume(); };
-      G.NuPick.relicSwap({ nw: ob, owned: owned.map((id) => G.BUFF_BY_ID[id]), take: (k) => end(() => giveUp(owned[k])), out: { label: o.cancelLabel || 'やめる', sub: o.cancelSub || '', fn: () => end(o.onCancel) }, back: o.onBack });
+      G.NuPick.relicSwap({ nw: ob, owned: owned.map((id) => G.BUFF_BY_ID[id]), take: (k) => end(() => giveUp(owned[k])), out: { label: o.cancelLabel || 'キャンセル', sub: o.cancelSub || '', fn: () => end(o.onCancel) }, back: o.onBack });
       return;
     }
     const opts = owned.map((id) => { const r = G.BUFF_BY_ID[id]; return { icon: r.icon, label: `${r.name} を手放す`, sub: r.desc, onPick: () => giveUp(id) }; });
-    opts.push({ icon: '✖', label: o.cancelLabel || 'やめる', sub: o.cancelSub || '', out: true, onPick: () => { if (o.onCancel) o.onCancel(); } });
+    opts.push({ icon: '✖', label: o.cancelLabel || 'キャンセル', sub: o.cancelSub || '', out: true, onPick: () => { if (o.onCancel) o.onCancel(); } });
     modal('🏺 遺物が満杯 — 入れ替える遺物を選ぶ', `${ob.icon} <b>${ob.name}</b>：${ob.desc}<br>遺物は3つまで。手放す遺物を選んでください。`, opts, { pick: true, note: o.cancelSub });
     // (o.onBack: the button at the foot, and Esc, go back to where the relic was chosen, nothing lost; only the row above turns it down. A
     // phone's one button is that row)
@@ -3139,7 +3139,7 @@
       // asks first: it throws away everything still on the shelves
       return modal('🔄 品揃えを入れ替えますか？', `売れ残りの商品が全て入れ替わります（${U.fmt(c)}🪙）。入れ替えるたびに価格が上がります。`, [
         { icon: '🔄', label: `入れ替える（${U.fmt(c)}🪙）`, onPick: () => { const c2 = GM.rerollCost(); if (run.coins < c2) return deny('🪙 コインが足りない'); run.coins -= c2; GM.shop.rerolls++; GM.fillShop(); G.sfx.ui('rare'); G.sfx.magic(P.pos); G.ui.showInteract(null); } },
-        { icon: '↩', label: 'やめる', onPick: () => {} },
+        { icon: '↩', label: 'キャンセル', onPick: () => {} },
       ]);
     }
     if (t.type === 'offer') {
@@ -3155,7 +3155,7 @@
       if (o.kind === 'buff') { P.addBuff(ob.id); return done(); }
       if (o.kind === 'armor') { G.Inv.give(P, 'armor', ob.id, 1, { ench: (o.inst && o.inst.ench) || [], main: o.inst && o.inst.main }); return done(); }
       if (o.kind === 'revive') { P.revives++; G.sfx.ui('rare'); return done(); }
-      if (o.kind === 'relic') { if (GM.relicCount() >= 3) return GM.relicSwap(ob, { onDone: done, cancelLabel: 'やめる' }); P.addBuff(ob.id); return done(); }
+      if (o.kind === 'relic') { if (GM.relicCount() >= 3) return GM.relicSwap(ob, { onDone: done, cancelLabel: 'キャンセル' }); P.addBuff(ob.id); return done(); }
       if (o.kind === 'forge') return G.Forge.standReroll(o, done);
       if (o.kind === 'tome') {
         const list = GM.wsTomeTargets();
@@ -3185,13 +3185,13 @@
         const cur = P.skills[0]; if (!cur) return give();
         // (there is one ultimate slot: what you have goes for good - asked first, not swapped on one press; turned down, nothing is bought)
         const price = o.free ? '無料' : U.fmt(o.price) + '🪙';
-        return GM.skillSwap(ob.id, { keepLabel: 'やめる', keepSub: `${cur.def.icon} ${cur.def.name} のまま・コインは払わない`, why: `${ob.icon} <b>${ob.name}</b>（${price}）を使うには今の ${cur.def.icon} <b>${cur.def.name}</b> を手放します。手放したアルティメットは戻りません${cur.lv ? '。強化したレベルも失われます' : ''}。`,
+        return GM.skillSwap(ob.id, { keepLabel: 'キャンセル', keepSub: `${cur.def.icon} ${cur.def.name} のまま・コインは払わない`, why: `${ob.icon} <b>${ob.name}</b>（${price}）を使うには今の ${cur.def.icon} <b>${cur.def.name}</b> を手放します。手放したアルティメットは戻りません${cur.lv ? '。強化したレベルも失われます' : ''}。`,
           onPick: () => { P.skills[0].cd = 20; done(); } });
       }
       if (o.kind === 'skill') {
         const free = P.freeSkill();
         if (free) { P.skills[free] = G.abilities.makeSlot(ob.id); return done(); }
-        return GM.skillSwap(ob.id, { trade: true, keepLabel: 'やめる', keepSub: 'コインは払わない', why: `${ob.icon} <b>${ob.name}</b>（${o.free ? '無料' : U.fmt(o.price) + '🪙'}）を覚えるにはスキルを1つ手放します。手放したスキルは換金されます。`, onPick: () => done() });
+        return GM.skillSwap(ob.id, { trade: true, keepLabel: 'キャンセル', keepSub: 'コインは払わない', why: `${ob.icon} <b>${ob.name}</b>（${o.free ? '無料' : U.fmt(o.price) + '🪙'}）を覚えるにはスキルを1つ手放します。手放したスキルは換金されます。`, onPick: () => done() });
       }
       if (o.kind === 'attachment') {
         const ok = G.weapons.gunsInOrder().concat(ob.slot === 'core' && P.melee ? [P.melee] : []).map((pw) => [pw, P.weapons.indexOf(pw)]).filter(([pw]) => G.attOk(ob, pw)); // (a 属性コア fits the melee weapon too)

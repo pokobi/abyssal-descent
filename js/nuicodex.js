@@ -206,12 +206,12 @@
         + (hot ? st('過熱まで', G.weapons.HEAT.FILL / 15, ht.fill) + st('過熱で停止', (6 - G.weapons.HEAT.LOCK) / 6, ht.lock) : st('装弾数', s.mag / 250, Math.round(s.mag)) + st('リロード', (6 - s.reload) / 6, s.reload.toFixed(1) + '<small>秒</small>'))
         + st('精度', (8 - s.spread) / 8, s.spread.toFixed(1) + '°') + (s.proj ? st('弾速', s.proj.speed / 150, Math.round(s.proj.speed) + '<small>m/秒</small>') : st('射程', s.range / 250, U.n1(s.range) + '<small>m</small>')) + st('ズーム', s.zoom / 4.5, '×' + s.zoom.toFixed(2)) + '</div>'
         + (tr ? say(`<b>${esc(tr.name)}</b>${words(tr.desc)}`, 'trait') : '') + G.armPoints(s).map((p) => say(esc(p.t), 'trait')).join('')
-        + ln('撃ち方', some([s.auto ? 'フルオート' : s.burst ? `${s.burst}点バースト` : 'セミオート', s.proj && '投射物', s.element && G.ELEM[s.element] && `${G.ELEM[s.element].name}付与`])) + ln('値段', s.price ? N.money(s.price) : '初期装備');
+        + ln('撃ち方', some([s.auto ? 'フルオート' : s.burst ? `${s.burst}点バースト` : 'セミオート', s.proj && '投射物', s.element && G.ELEM[s.element] && (s.element === 'shock' ? '雷属性' : `${G.ELEM[s.element].name}付与`)])) + ln('値段', s.price ? N.money(s.price) : '初期装備');
     },
     melee(o) {
       const g = o.guard;
       return `<div class="nx-sts">${st('ダメージ', o.dmg / 110, Math.round(o.dmg))}${st('攻撃間隔', 1 / o.swing / 5, o.swing.toFixed(2) + '<small>秒</small>')}${st('DPS', o.dmg / o.swing / 200, Math.round(o.dmg / o.swing))}${st('リーチ', o.range / 4.5, U.n1(o.range) + '<small>m</small>')}${st('重撃ダメージ', o.dmg * o.heavy[0] / 320, Math.round(o.dmg * o.heavy[0]))}${st('重撃倍率', o.heavy[0] / 3.5, Math.round(o.heavy[0] * 100) + '<small>%</small>')}${st('移動速度', (o.moveMul - 0.6) / 0.4, '×' + o.moveMul.toFixed(2))}`
-        + (g ? st('ガード率', g[0], Math.round(g[0] * 100) + '<small>%</small>') + st('ガード量', g[1] / 240, Math.round(g[1])) + st('ガード範囲', g[2] * 2 / 180, Math.round(g[2] * 2) + '°') : '') + '</div>'
+        + (g ? st('近接防御率', g[0], Math.round(g[0] * 100) + '<small>%</small>') + st('近接防御量', g[1] / 240, Math.round(g[1])) + st('近接防御範囲', g[2] * 2 / 180, Math.round(g[2] * 2) + '°') : '') + '</div>'
         + (o.traitDesc ? say(words(o.traitDesc), 'trait') : '') + G.armPoints(o).map((p) => say(esc(p.t), 'trait')).join('') + ln('値段', o.price ? N.money(o.price) : '初期装備');
     },
     enemy(o) {
@@ -219,7 +219,7 @@
       const res = !el || !E.BY[el] ? '' : o.auFix ? `常に${elName(el)}・${elName(el)}に70%耐性` : `${elName(el)}攻撃・${elName(el)}に${Math.round(((o.elRes && o.elRes[el]) || 0) * 100)}%耐性`;
       return `<div class="nx-sts">${st('HP', o.hp / 900, Math.round(o.hp))}${st('攻撃', o.dmg / 60, Math.round(o.dmg))}${st('移動速度', o.speed / 12, o.speed.toFixed(1))}${st('サイズ', o.size / 1.6, '×' + o.size.toFixed(2))}</div>`
         + ln('攻撃', moves.map((m) => esc(m)).join('・') || P0.ATK[o.attack] || '-') + ln('行動', P0.AI[o.ai] || o.ai) + ln('属性', res)
-        + ln('特徴', some([o.shield && `シールド ${Math.round(o.shield * 100)}%`, o.flyer && '飛行', o.elem && { fire: '炎上', frost: '鈍化', poison: '毒', shock: '電撃' }[o.elem] + 'を付与', o.revive && '復活', o.dodge && '回避', o.frontArmor && '正面装甲', o.undead && '不死']))
+        + ln('特徴', some([o.shield && `シールド ${Math.round(o.shield * 100)}%`, o.flyer && '飛行', o.elem && { fire: '炎上', frost: '鈍化', poison: '毒', shock: '感電' }[o.elem] + 'を付与', o.revive && '復活', o.dodge && '回避', o.frontArmor && '正面装甲', o.undead && '不死']))
         + ln('出現', esc(P0.firstSeen(o))) + ln('撃破', U.fmt(G.save.data.codex.kills[o.id] || 0));
     },
     boss(o, t) {
@@ -354,7 +354,7 @@
       else if ((b1 = q('[data-to]'))) jump(b1.dataset.to); else if (q('#nx-x')) { const i = s.querySelector('#cx-q'); i.value = ''; G.sfx.ui('click'); search(); i.focus(); }
     };
     s.onwheel = onWheel;
-    s.querySelector('#cx-back').onclick = () => { G.sfx.ui('click'); close(back); };
+    s.querySelector('#cx-back').onclick = () => { G.sfx.ui('back'); close(back); };
     const q = s.querySelector('#cx-q'); q.oninput = search;
     q.onkeydown = (e) => {
       if (e.key === 'Escape' && !e.isComposing) return; // (Esc leaves the codex from the box too; one that only ends a word being composed stays here)

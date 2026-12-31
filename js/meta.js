@@ -561,7 +561,7 @@
     s.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => { sfx('click'); M.openClass(b.dataset.c, again); }; });
     s.querySelector('#mt-all').onclick = () => {
       sfx('click');
-      UI.choice(`${W.refundAll}？`, `強化を全て払い戻します。${W.pt}は全額戻ります。`, [{ icon: '↺', label: W.refundAll, onPick: () => { M.refundAll(null); sfx('click'); again(); } }, { icon: '↩', label: 'やめる', onPick: again }], again);
+      UI.choice(`${W.refundAll}？`, `強化を全て払い戻します。${W.pt}は全額戻ります。`, [{ icon: '↺', label: W.refundAll, onPick: () => { M.refundAll(null); sfx('click'); again(); } }, { icon: '↩', label: 'キャンセル', onPick: again }], again);
     };
     const bk = () => { sfx('back'); back(); };
     s.querySelector('#mt-back').onclick = bk; keyBack(s, bk);
@@ -650,7 +650,7 @@
     s.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => { M.choose(c.id, b.dataset.pick, b.dataset.k || null); sfx('select'); again(); }; });
     s.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { if (b.dataset.tab === c.id) return; sfx('click'); M.openClass(b.dataset.tab, back, o); }; });
     if (TB) TB.wire(s, 'tree', () => c.id);
-    s.querySelector('#mc-all').onclick = () => { sfx('click'); UI.choice(`${c.name}の強化を払い戻しますか？`, `このクラスの強化を全て払い戻します。${W.pt}は全額戻ります。`, [{ icon: '↺', label: '払い戻す', onPick: () => { M.refundAll(c.id); sfx('click'); again(); } }, { icon: '↩', label: 'やめる', onPick: again }], again); };
+    s.querySelector('#mc-all').onclick = () => { sfx('click'); UI.choice(`${c.name}の強化を払い戻しますか？`, `このクラスの強化を全て払い戻します。${W.pt}は全額戻ります。`, [{ icon: '↺', label: '払い戻す', onPick: () => { M.refundAll(c.id); sfx('click'); again(); } }, { icon: '↩', label: 'キャンセル', onPick: again }], again); };
     // the table: the one this branch was opened from (its own way out kept), or - opened from elsewhere (the bench) - the table with
     // this branch's way out as its own: 戻る from it leaves as the branch would have, never back into this class's branch
     s.querySelector('#mc-table').onclick = () => { sfx('click'); if ('mtTable' in back) back(); else M.openTable(back); };

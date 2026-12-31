@@ -2,7 +2,7 @@
 // Encyclopedia of every buff, weapon, attachment, item, skill, monster and boss (with live 3D previews).
 (function () {
   const CX = (G.codex = {});
-  CX.DEF_NOTE = '敵はみな防御でダメージを抑える。防御ダウン・防御無視の合計100%でダメージ+100%。';
+  CX.DEF_NOTE = '敵はみな防御力でダメージを抑える。防御ダウン・防御無視の合計100%でダメージ+100%。';
   const U = G.U;
   const onPhone = () => document.documentElement.classList.contains('m');
   let view = null, ctx = null, scene = null, cam = null, model = null, raf = 0, canvas = null, animState = null;
@@ -178,7 +178,7 @@
       <div class="mt-foot cx-foot"><span class="hs-sp"></span><button class="btn" id="cx-back">↩ ${HU ? HU.leaveWord(back) : '戻る'}</button></div></div>`, 'dim');
     s.querySelectorAll('.cx-grp').forEach((el) => el.onclick = () => { const g = GROUPS.find((x) => x[0] === el.dataset.g); if (!g || g === gr) return; tab = lastIn[g[0]] || g[2][0]; sel = null; G.sfx.ui('click'); G.ui._noKeep = true; CX.open(back); });
     s.querySelectorAll('.cx-tab').forEach((el) => el.onclick = () => { tab = el.dataset.t; sel = null; G.sfx.ui('click'); G.ui._noKeep = true; CX.open(back); });
-    s.querySelector('#cx-back').onclick = () => { G.sfx.ui('click'); CX.close(); back(); };
+    s.querySelector('#cx-back').onclick = () => { G.sfx.ui('back'); CX.close(); back(); };
     const sq = s.querySelector('#cx-sort');
     if (sq) sq.onchange = () => { G.save.data.settings.cxSort = sq.value; G.save.write(); G.sfx.ui('click'); renderGrid(); };
     const q = s.querySelector('#cx-q');
@@ -301,15 +301,15 @@
       html += bar('🔨', '重撃ダメージ', o.dmg * o.heavy[0], 320, String(Math.round(o.dmg * o.heavy[0])));
       html += bar('🔨', '重撃倍率', o.heavy[0], 3.5, Math.round(o.heavy[0] * 100) + '%');
       html += bar('👟', '移動速度', o.moveMul - 0.6, 0.4, '×' + o.moveMul.toFixed(2)); // (the knife = x1.00, the top; the bar runs from x0.60)
-      if (o.guard) { html += bar('🛡️', 'ガード率', o.guard[0], 1, Math.round(o.guard[0] * 100) + '%'); html += bar('🔧', 'ガード量', o.guard[1], 240, String(Math.round(o.guard[1]))); html += bar('📐', 'ガード範囲', o.guard[2] * 2, 180, o.guard[2] * 2 + '°'); }
+      if (o.guard) { html += bar('🛡️', '近接防御率', o.guard[0], 1, Math.round(o.guard[0] * 100) + '%'); html += bar('🔧', '近接防御量', o.guard[1], 240, String(Math.round(o.guard[1]))); html += bar('📐', '近接防御範囲', o.guard[2] * 2, 180, o.guard[2] * 2 + '°'); }
       html += `<div style="margin-top:8px"><span class="tag">🔑 ${G.K('w3')} で持ち替え / ${onPhone() ? '射撃：連撃 / 構え：重撃' : '左：連撃 / 右：重撃'}</span>${o.traitDesc ? `<span class="tag">✦ ${o.traitDesc}</span>` : ''}${o.el && G.Elem.BY[o.el] ? `<span class="tag" style="color:${G.Elem.BY[o.el].col}">${G.Elem.BY[o.el].icon} ${G.Elem.BY[o.el].name}属性</span>` : ''}${o.critChance ? `<span class="tag">💢 会心率+${Math.round(o.critChance * 100)}%</span>` : ''}<span class="tag">🪙 ${o.price ? U.fmt(o.price) : '初期装備'}</span></div>`;
     } else if (tab === 'enemy') {
       const lv = Math.max(1, o.minArea);
-      html += bar('❤️', 'HP (Lv.1)', o.hp, 900);
-      html += bar('⚔️', '攻撃 (Lv.1)', o.dmg, 60);
+      html += bar('❤️', 'HP (Lv1)', o.hp, 900);
+      html += bar('⚔️', '攻撃 (Lv1)', o.dmg, 60);
       html += bar('👟', '移動速度', o.speed, 12, o.speed.toFixed(1));
       html += bar('📐', 'サイズ', o.size, 1.6, '×' + o.size.toFixed(2));
-      html += `<div style="margin-top:8px"><span class="tag">⚔️ 攻撃：${((G.Blame && G.Blame.moves(o)) || []).join('・') || ATK[o.attack] || '-'}</span><span class="tag">🧠 ${AI[o.ai] || o.ai}</span>${(() => { const E = G.Elem, el = o.auFix || o.el; if (!el || !E.BY[el]) return ''; const L = E.BY[el]; return o.auFix ? `<span class="tag" style="color:${L.col}">${L.icon} 常に${L.name}属性（${L.name}に70%耐性）</span>` : `<span class="tag" style="color:${L.col}">${L.icon} ${L.name}属性の攻撃（${L.name}に${Math.round(((o.elRes && o.elRes[el]) || 0) * 100)}%耐性）</span>`; })()}${o.shield ? `<span class="tag">💠 シールド ${Math.round(o.shield * 100)}%</span>` : ''}${o.flyer ? '<span class="tag">🦇 飛行</span>' : ''}${o.elem ? `<span class="tag">${{ fire: '🔥 炎上', frost: '🐌 鈍化', poison: '☠️ 毒', shock: '⚡ 電撃' }[o.elem]}を付与</span>` : ''}${o.revive ? '<span class="tag">☠ 復活</span>' : ''}${o.dodge ? '<span class="tag">🌫️ 回避</span>' : ''}${o.frontArmor ? '<span class="tag">🛡 正面装甲</span>' : ''}${o.undead ? '<span class="tag">💀 不死</span>' : ''}<span class="tag">🗺️ 出現 ${firstSeen(o)}</span><span class="tag">☠ 撃破 ${G.save.data.codex.kills[o.id] || 0}</span></div>`;
+      html += `<div style="margin-top:8px"><span class="tag">⚔️ 攻撃：${((G.Blame && G.Blame.moves(o)) || []).join('・') || ATK[o.attack] || '-'}</span><span class="tag">🧠 ${AI[o.ai] || o.ai}</span>${(() => { const E = G.Elem, el = o.auFix || o.el; if (!el || !E.BY[el]) return ''; const L = E.BY[el]; return o.auFix ? `<span class="tag" style="color:${L.col}">${L.icon} 常に${L.name}属性（${L.name}に70%耐性）</span>` : `<span class="tag" style="color:${L.col}">${L.icon} ${L.name}属性の攻撃（${L.name}に${Math.round(((o.elRes && o.elRes[el]) || 0) * 100)}%耐性）</span>`; })()}${o.shield ? `<span class="tag">💠 シールド ${Math.round(o.shield * 100)}%</span>` : ''}${o.flyer ? '<span class="tag">🦇 飛行</span>' : ''}${o.elem ? `<span class="tag">${{ fire: '🔥 炎上', frost: '🐌 鈍化', poison: '☠️ 毒', shock: '⚡ 感電' }[o.elem]}を付与</span>` : ''}${o.revive ? '<span class="tag">☠ 復活</span>' : ''}${o.dodge ? '<span class="tag">🌫️ 回避</span>' : ''}${o.frontArmor ? '<span class="tag">🛡 正面装甲</span>' : ''}${o.undead ? '<span class="tag">💀 不死</span>' : ''}<span class="tag">🗺️ 出現 ${firstSeen(o)}</span><span class="tag">☠ 撃破 ${G.save.data.codex.kills[o.id] || 0}</span></div>`;
     } else if (bossy(tab)) {
       // stats from a real instance at its first appearance (same numbers the fight uses)
       // (one of the hunt: as it is there - its size and its blows by hunt.js; its health is a share of the area's foes, so no bar)

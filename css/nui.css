@@ -8,7 +8,7 @@
   word-break: auto-phrase; overflow-wrap: break-word;
   --u: clamp(.5px, min(calc(100vw / 1920), calc(100vh / 1080)), 2px);
   --ox: max(0px, calc((100vw - 1920 * var(--u)) / 2)); --oy: max(0px, calc((100vh - 1080 * var(--u)) / 2));
-  --bone: #F4EFE4; --ash: #DAD4C8; --dim2: #BBB4A8; --lamp: #E9B45C; --lamp2: #FFF0CF; --blood: #DB2A40; --blood-t: #FF8088;
+  --bone: #F4EFE4; --ash: #DAD4C8; --dim2: #BBB4A8; --lamp: #E9B45C; --good: #86D49B; --lamp2: #FFF0CF; --blood: #DB2A40; --blood-t: #FF8088;
   --hair: rgba(244,239,228,.16); --rule: rgba(244,239,228,.42); --cell: rgba(244,239,228,.27); --well: rgba(9,8,7,.34);
   --mi: 'Shippori Mincho', 'Noto Serif JP', serif; --nu: 'Saira Condensed', 'Zen Kaku Gothic New', 'Noto Sans JP', sans-serif;
   --f60: max(38px, calc(60*var(--u))); --f30: max(20px, calc(30*var(--u))); --f22: max(15px, calc(22*var(--u))); --f20: max(14px, calc(20*var(--u))); --f16: max(12px, calc(16*var(--u))); --f15: max(12px, calc(15*var(--u))); --fn: max(11px, calc(16*var(--u)));
@@ -45,7 +45,7 @@
 .nu .nu-gold { color: var(--lamp); }
 .nu .nu-rt { color: color-mix(in srgb, var(--rc) 62%, #fff); font-weight: 700; }
 /* a number against the one it replaces: gold and up for the better, bone and down for the worse (js N.diff) */
-.nu .nu-em { color: var(--lamp); white-space: nowrap; }
+.nu .nu-em { color: var(--good); white-space: nowrap; }
 .nu .nu-em.dn { color: var(--blood-t); }
 .nu .nu-tri { display: inline-block; width: 0; height: 0; margin-right: calc(4*var(--u)); border: calc(5*var(--u)) solid transparent; border-bottom: calc(8*var(--u)) solid currentColor; border-top: 0; vertical-align: calc(2*var(--u)); }
 .nu .nu-tri.d { border-top: calc(8*var(--u)) solid currentColor; border-bottom: 0; }
@@ -55,7 +55,7 @@
 /* the game's own marked-up texts (util.js U.descHTML): a number is brighter, a gain gold, a loss red */
 .nu .cd-line { display: block; margin: 0; line-height: inherit; }
 .nu .cd-n { color: var(--lamp2); font-weight: 700; }
-.nu .cd-n.up { color: var(--lamp); }
+.nu .cd-n.up { color: var(--good); }
 .nu .cd-n.dn { color: var(--blood-t); }
 .nu :is(.cost-tag, .reward-tag) { margin: 0 calc(8*var(--u)) 0 0; padding: 0; border-radius: 0; background: none; box-shadow: none; font-size: 1em; font-weight: 700; letter-spacing: 0; }
 .nu .cost-tag { color: var(--blood-t); } .nu .reward-tag { color: var(--lamp); }
@@ -100,6 +100,7 @@
 .nu .nu-go { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: calc(12*var(--u)); height: calc(44*var(--u)); min-width: calc(210*var(--u)); padding: 0 calc(26*var(--u)); font: 900 max(13px, calc(18*var(--u)))/1 var(--nu); color: #1B1307; white-space: nowrap; transition: opacity .12s linear; }
 .nu .nu-go::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, #F6C878, #E5A84C 52%, #D08F35); clip-path: polygon(calc(9.4*var(--u)) 0, 100% 0, calc(100% - calc(9.4*var(--u))) 100%, 0 100%); }
 .nu .nu-go:hover::before { background: linear-gradient(180deg, #FFDC84, #FCB954 52%, #E59D3A); }
+.nu .nu-go.gone { color: #FFF1EE; } .nu .nu-go.gone::before { background: linear-gradient(180deg, #E5475A, #C92C42 52%, #A92136); } .nu .nu-go.gone:hover::before { background: linear-gradient(180deg, #F25C6E, #DB3A50 52%, #BA2A40); }
 .nu .nu-go > kbd.nu-key { border-color: rgba(27,19,7,.55); color: #1B1307; background: none; }
 .nu .nu-go[disabled] { cursor: default; color: var(--dim2); }
 .nu .nu-go[disabled]::before { background: rgba(244,239,228,.1); filter: none; }

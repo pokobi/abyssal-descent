@@ -240,7 +240,7 @@
       acts: [o.keepSub ? `<span class="nu-l16">${o.keepSub}</span>` : '', keep],
       take: (k) => { if (done) return; done = true; o.pick(o.slots[k]); },
     });
-    r.s.querySelector('#c-cancel').onclick = () => { if (done || r.pk.done()) return; done = true; G.sfx.ui('click'); o.keep(); };
+    r.s.querySelector('#c-cancel').onclick = () => { if (done || r.pk.done()) return; done = true; G.sfx.ui('back'); o.keep(); };
   };
   // o: { owned: [boon], nw: boon, take(i), out: { label, sub, fn }, back: fn or none }
   NP.relicSwap = function (o) {

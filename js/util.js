@@ -190,10 +190,10 @@ window.G = window.G || {};
     return G.RARITY[r].w * Math.pow(1 + prog * 1.6 + (luck || 0) * 0.5, t) * gate;
   };
   G.ELEM = {
-    fire: { name: '炎上', icon: '🔥', color: '#ff8a3a' }, // (statuses: the elements of element.js are their own thing)
-    frost: { name: '冷気', icon: '❄️', color: '#a8dcff' },
-    shock: { name: '電撃', icon: '⚡', color: '#ffe36b' },
-    poison: { name: '毒', icon: '☠️', color: '#9be05a' },
+    fire: { name: '炎上', icon: '🔥', color: '#FF8A2B' }, // (statuses: the elements of element.js are their own thing)
+    frost: { name: '鈍化', icon: '❄️', color: '#6E97FF' },
+    shock: { name: '感電', icon: '⚡', color: '#FFE04A' },
+    poison: { name: '毒', icon: '☠️', color: '#A9D62B' },
     explosive: { name: '爆発', icon: '💥', color: '#ffb050' },
   };
 

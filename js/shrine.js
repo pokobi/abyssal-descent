@@ -777,7 +777,7 @@
     const N = foeCount(st);
     GM.modal('試練の祠', `${def.icon} <b>${def.name}</b>（${RN(def.rarity)}）<br>帳が閉じて敵の波が3回来ます。<b>${st.left}秒</b>以内に全て倒すと刻石を入手、失敗するとこのスキルは入手できません。`, [
       { icon: '🔔', label: '試練を受ける', sub: `制限時間 ${st.left}秒・敵 ${N}体`, onPick: () => SH.request(s.i) },
-      { icon: '✋', label: 'やめる', sub: '今は選ばない', onPick: () => {} },
+      { icon: '✋', label: 'キャンセル', sub: '今は選ばない', onPick: () => {} },
     ]);
   }
   function confirmClaim(s) {
@@ -786,7 +786,7 @@
     G.ui.showInteract(null);
     GM.modal('試練の祠', `${def.icon} <b>${def.name}</b>（${RN(def.rarity)}）<br>選べるのは1人1つ。選び直しはできません。`, [
       { icon: def.icon, label: 'この刻石を選ぶ', sub: '仲間が先に選んだ場合は選べない', onPick: () => SH.claim(s.i) },
-      { icon: '✋', label: 'やめる', sub: '今は選ばない', onPick: () => {} },
+      { icon: '✋', label: 'キャンセル', sub: '今は選ばない', onPick: () => {} },
     ]);
   }
   // one of the stones left, asked for (a guest asks the host) and given (the host / solo: to one who has none, a stone nobody has)

@@ -308,7 +308,7 @@
     };
     const title = `${e.n || show(c)} の所へ`;
     const confirm = (html, yes) => {
-      if (scr()) { G.ui.choice(esc(title), html, [{ icon: '👥', label: yes, onPick: go }, { icon: '↩', label: 'やめる', onPick: () => F.open(back0) }], () => F.open(back0)); return; }
+      if (scr()) { G.ui.choice(esc(title), html, [{ icon: '👥', label: yes, onPick: go }, { icon: '↩', label: 'キャンセル', onPick: () => F.open(back0) }], () => F.open(back0)); return; }
       // (taken from its notice, with this screen not up: asked over whatever is there - a boon to take, the lantern's question, a run's
       // result -, which stays under it as it is and is gone on with when it is turned down. Put in that screen's place, as it was, it
       // took it away for good. A fight stands still for it, the pointer out, as under any other menu)
@@ -535,7 +535,7 @@
     const on = (sel, fn) => s.querySelectorAll(sel).forEach((b) => { b.onclick = (ev) => { ev.stopPropagation(); fn(b); }; });
     on('[data-go]', (b) => F.join(b.dataset.go));
     on('[data-call]', (b) => F.call(b.dataset.call));
-    on('[data-rm]', (b) => { const c = b.dataset.rm, e = entry(c); sfx('click'); G.ui.choice(`${esc((e && e.n) || show(c))} を消す`, e && e.st === 'out' ? '申請を取り消す。' : 'この人との記録も消える。相手の一覧には残る。', [{ icon: '🗑', label: '消す', onPick: () => { F.remove(c); F.open(back0); } }, { icon: '🚫', label: '消して受け付けない', onPick: () => { F.remove(c, true); F.open(back0); } }], () => F.open(back0)); });
+    on('[data-rm]', (b) => { const c = b.dataset.rm, e = entry(c); sfx('click'); G.ui.choice(`${esc((e && e.n) || show(c))} を消す`, e && e.st === 'out' ? '申請を取り消す。' : 'この人との記録も消える。相手の一覧には残る。', [{ icon: '🗑', label: '消す', gone: true, onPick: () => { F.remove(c); F.open(back0); } }, { icon: '🚫', label: '消して受け付けない', onPick: () => { F.remove(c, true); F.open(back0); } }], () => F.open(back0)); });
     on('[data-acc]', (b) => F.accept(b.dataset.acc));
     on('[data-no]', (b) => { sfx('click'); F.remove(b.dataset.no); });
     on('[data-add]', (b) => { const why = F.request(b.dataset.add); if (why) say(why); });
@@ -596,7 +596,7 @@
     v._h = h; wirePlate(v, c);
     const back = () => { sfx('back'); F.open(back0); };
     $('#fr-pback').onclick = back;
-    { const rm = $('#fr-prm'); if (rm) rm.onclick = () => { sfx('click'); G.ui.choice(`${esc((e && e.n) || show(c))} を消す`, 'この人との記録も消える。相手の一覧には残る。', [{ icon: '🗑', label: '消す', onPick: () => { F.remove(c); F.open(back0); } }, { icon: '🚫', label: '消して受け付けない', onPick: () => { F.remove(c, true); F.open(back0); } }], () => F.plate(c)); }; }
+    { const rm = $('#fr-prm'); if (rm) rm.onclick = () => { sfx('click'); G.ui.choice(`${esc((e && e.n) || show(c))} を消す`, 'この人との記録も消える。相手の一覧には残る。', [{ icon: '🗑', label: '消す', gone: true, onPick: () => { F.remove(c); F.open(back0); } }, { icon: '🚫', label: '消して受け付けない', onPick: () => { F.remove(c, true); F.open(back0); } }], () => F.plate(c)); }; }
     const gen = s._gen;
     const k = (ev) => { if (G.ui.gone(s, gen)) { window.removeEventListener('keydown', k, true); return; } if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); window.removeEventListener('keydown', k, true); G.game.escCloseT = performance.now(); back(); } };
     window.addEventListener('keydown', k, true);

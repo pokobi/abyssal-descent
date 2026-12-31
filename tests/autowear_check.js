@@ -129,7 +129,7 @@ try {
     w = B(0.6); o = B(1, crit); set(w, [o]); hit(12); check(P.equip.chest === o, '... and the other way round the one in the bag goes on');
     w = B(0.6); o = B(1, [], 'hp'); set(w, [o]); hit(12); check(P.equip.chest === w, 'another main is another armour: left to what you pick up');
     const isOpen = G.InvUI; G.InvUI = { isOpen: () => true }; w = A(); o = B(1); set(w, [o]); hit(1); check(P.equip.chest === w, '... and nothing moves while the inventory is open'); G.InvUI = isOpen; }
-  check(/防御\+\d/.test(IV.diffText(b, a)), 'the notice names the differences: ' + IV.diffText(b, a));
+  check(/防御力\+\d/.test(IV.diffText(b, a)), 'the notice names the differences: ' + IV.diffText(b, a));
   { P = BUILDS.crit(); let ms = Infinity; for (let k = 0; k < 5; k++) { const t0 = process.hrtime.bigint(); for (let i = 0; i < 40; i++) IV.better(steel, cloth, P); ms = Math.min(ms, Number(process.hrtime.bigint() - t0) / 4e7); } check(ms < 3, `one choice takes ${ms.toFixed(2)} ms`); }
 } catch (e) { check(false, 'crashed: ' + (e && e.stack || e).toString().split('\n').slice(0, 5).join(' | ')); }
 console.log(fails.length ? `AUTOWEAR CHECK FAILED (${fails.length})` : 'AUTOWEAR CHECK PASSED');

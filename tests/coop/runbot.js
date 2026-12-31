@@ -147,7 +147,7 @@ window.__rb = window.__rb || (function () {
     if (st === 'resuming' || st === 'paused') { if (t > 600) { const cl = document.getElementById('cl'); if (cl) cl.parentElement.click(); else { const b = [...document.querySelectorAll('#screens button')].find((q) => /再開|続ける/.test(q.textContent)); if (b) b.click(); else if (t > 2500) G.game.resume(); } } return; }
     if (t < 500 + scrN * 500) return; scrN++; RB.screens++;
     const all = [...document.querySelectorAll('#screens button, #screens .choice, #inv button')].filter((b) => b.offsetParent && !b.disabled && !b.classList.contains('disabled'));
-    const pick = all.filter((b) => b.classList.contains('choice')), shut = all.filter((b) => /閉じる|やめる|立ち去|離れる|戻る|いいえ|完了|終わる|去る|受け取る|決定/.test(b.textContent));
+    const pick = all.filter((b) => b.classList.contains('choice')), shut = all.filter((b) => /閉じる|キャンセル|やめる|立ち去|離れる|戻る|いいえ|完了|終わる|去る|受け取る|決定/.test(b.textContent));
     if (scrN <= 3 && pick.length) { const q = pick[Math.floor(Math.random() * pick.length)]; q.click(); if (q.classList.contains('on')) q.click(); }
     else if (scrN % 2 === 0) { key('keydown', 'Escape'); setTimeout(() => key('keyup', 'Escape'), 60); } else if (shut.length) shut[0].click(); else if (all.length && scrN > 6) all[Math.floor(Math.random() * all.length)].click();
     if (scrN === 16) { say('SCREEN ' + st + ' would not close: ' + (S ? S.textContent.replace(/\s+/g, ' ').slice(0, 260) : '')); RB.badScreen = (RB.badScreen || 0) + 1; G.ui.clearScreen(); if (G.InvUI && G.InvUI.isOpen()) G.InvUI.close(); GM.state = 'playing'; }

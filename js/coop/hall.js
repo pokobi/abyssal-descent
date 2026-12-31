@@ -164,7 +164,7 @@
     const nm = (L) => L.map((n) => `<b>${esc(n)}</b>`).join('・'), df = d.run && d.run.diff && G.Run.DIFFS[d.run.diff.id] ? G.Run.label(d.run.diff) : '';
     G.ui.choice('📜 全員で続きから', `エリア ${d.area}${df ? '・' + esc(df) : ''} の入口から再開${gone.length ? `<br>${nm(gone)} は不在・インベントリは記録に残る` : ''}${fresh.length ? `<br>${nm(fresh)} は初期装備で参加` : ''}`, [
       { icon: '▶', label: '全員で再開', onPick: () => { G.ui.clearScreen(); goDown(i, true); } },
-      { icon: '↩', label: 'やめる', onPick: back },
+      { icon: '↩', label: 'キャンセル', onPick: back },
     ], back);
   }
   // the host takes everyone down: asked first

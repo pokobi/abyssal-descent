@@ -24,7 +24,7 @@
   NS.page = function (id, o) {
     const g = GM(); g.state = 'modal'; g._keepModal = false; G.input.exitLock();
     const s = G.ui.screen(N.page({ id, title: o.title, sub: o.sub, chips: N.chips(), cls: 'ns-page' + (o.cls ? ' ' + o.cls : ''), veil: 'still', body: o.body + (o.close === null ? '' : `<div class="ns-out">${N.btn({ id: o.closeId || 'pw-close', label: o.close || '閉じる', key: 'Esc' })}</div>`), foot: o.foot }), 'nu-scr dim');
-    const x = s.querySelector('.ns-out > button'); if (x) x.onclick = () => { G.sfx.ui('click'); (o.leave || NS.leave)(); };
+    const x = s.querySelector('.ns-out > button'); if (x) x.onclick = () => { G.sfx.ui('back'); (o.leave || NS.leave)(); };
     s.onmousedown = (e) => { if (e.target.closest('button')) e.preventDefault(); };
     s.onclick = (e) => { if (!e.target.closest('.ns-out')) o.click(e, s); };
     hears = o.key || null;
@@ -75,7 +75,7 @@
   // a piece's main in a tile of a list (a long one: smaller, and on two lines where the tile is too narrow for it)
   const mainB = (it) => { const t = G.mainText(it); return `<b class="nu-gold${N.wide(t) > 12 ? ' ln' : ''}">${N.phr(t)}</b>`; };
   // a piece in a list, at the pointer: its numbers, and what its material's set comes to with it on
-  const armTip = (it) => { const d = !G.SP && it && G.ARMOR_BY_ID[it.id]; return d ? N.tip(d.name, `${N.rarName(d.rarity)}・${G.ARMOR_SLOT_BY_ID[d.slot].name}・${esc(G.ARMOR_MAT_BY_ID[d.mat].name)}`, `<div>防御 ${d.def}</div>${it.main ? `<div class="nu-gold">${N.phr(G.mainText(it))}</div>` : ''}${(it.ench || []).map((e) => `<div class="ns-te">${N.phr(G.enchantText(e))}</div>`).join('')}<div class="ns-ts">${N.setOf(G.player.equip, it)}</div>`, d.rarity) : ''; };
+  const armTip = (it) => { const d = !G.SP && it && G.ARMOR_BY_ID[it.id]; return d ? N.tip(d.name, `${N.rarName(d.rarity)}・${G.ARMOR_SLOT_BY_ID[d.slot].name}・${esc(G.ARMOR_MAT_BY_ID[d.mat].name)}`, `<div>防御力 ${d.def}</div>${it.main ? `<div class="nu-gold">${N.phr(G.mainText(it))}</div>` : ''}${(it.ench || []).map((e) => `<div class="ns-te">${N.phr(G.enchantText(e))}</div>`).join('')}<div class="ns-ts">${N.setOf(G.player.equip, it)}</div>`, d.rarity) : ''; };
   const dots = (n) => (n ? `<span class="ns-dots">${'<u></u>'.repeat(n)}</span>` : '');
 
   // ================ the armour's workshop: a main or an enchantment drawn again, and (at the forge on the way) mending ================
@@ -97,10 +97,10 @@
     if (it) {
       const f = IV.durFrac(it), worn1 = A.isWorn(it), locked = A.locked(it), M = G.ARMOR_MAT_BY_ID[d.mat];
       card = T.head({ name: d.name, r: d.rarity, kind: [`${G.ARMOR_SLOT_BY_ID[d.slot].name}・${esc(M.name)}`, worn1 ? '装備中' : 'インベントリ'] }) + T.band(d.rarity, T.pic(d.icon) + (worn1 && !fix ? `<button class="ns-lock${locked ? ' on' : S.hot === it ? ' hot' : ''}" id="fg-lk" data-act="lock" tabindex="-1"><i>${G.InvUI.lockSvg(locked)}</i>${locked ? 'ロック中' : 'ロック'}</button>` : ''), 'low');
-      const duo = fix ? T.kvs([N.kv('防御', d.def)]) : `<div class="ns-duo sm">${N.kv('防御', d.def)}${N.kv('耐久', it.broken ? '<span class="nu-red">破損</span>' : `<span class="${f <= 0.2 ? 'nu-red' : ''}">${Math.round(f * 100)}<small>%</small></span>`)}</div>`;
+      const duo = fix ? T.kvs([N.kv('防御力', d.def)]) : `<div class="ns-duo sm">${N.kv('防御力', d.def)}${N.kv('耐久', it.broken ? '<span class="nu-red">破損</span>' : `<span class="${f <= 0.2 ? 'nu-red' : ''}">${Math.round(f * 100)}<small>%</small></span>`)}</div>`;
       if (fix) {
         const c = FG.repairPrice(it), all = FG.repairTotal(list);
-        card += duo + `<div class="ns-job"><div class="ns-jh">修理</div><div class="ns-step"><span>耐久</span><i class="${f <= 0.2 ? 'nu-red' : ''}">${Math.round(f * 100)}%</i><i class="nu-to">${G.BagCard.SV.to}</i><b>100%</b></div><div class="ns-two"><s style="width:100%"></s><s class="${f <= 0.2 ? 'low' : 'was'}" style="width:${(f * 100).toFixed(1)}%"></s></div>${it.broken ? T.ln('修理するまで防御・メイン・エンチャントなし', 'red') : ''}</div>`
+        card += duo + `<div class="ns-job"><div class="ns-jh">修理</div><div class="ns-step"><span>耐久</span><i class="${f <= 0.2 ? 'nu-red' : ''}">${Math.round(f * 100)}%</i><i class="nu-to">${G.BagCard.SV.to}</i><b>100%</b></div><div class="ns-two"><s style="width:100%"></s><s class="${f <= 0.2 ? 'low' : 'was'}" style="width:${(f * 100).toFixed(1)}%"></s></div>${it.broken ? T.ln('修理するまで防御力・メイン・エンチャントなし', 'red') : ''}</div>`
           + `<div class="ns-act">${N.go({ label: '修理する', id: 'fg-fix1', act: 'fix', off: c > coins, cls: 'pay' }).replace('</button>', `${N.coin()}<b>${fmt(c)}</b></button>`)}${purse(-c)}</div>${list.length > 1 ? `<div class="ns-act more">${N.btn({ label: `全て修理（${list.length}点）`, id: 'fg-fixall', act: 'fixall', val: N.coin() + fmt(all), off: all > coins })}</div>` : ''}`;
       } else {
         const m = S.slot === 'm', c = A.cost(it), free = S.once && S.once.o.free ? 0 : G.Meta ? G.Meta.freeLeft('forge') : 0;
@@ -186,7 +186,7 @@
       + `<div class="ns-bh">練成</div><div class="nt-band ns-made ${N.r(to)}${a ? '' : ' none'}"><i class="nt-glow"></i><i class="nt-line"></i>${a ? T.emb({ armor: '🛡️', weapon: '🔫', att: '🔩', item: '🧪', valuable: '💎' }[a.cat], to) : ''}</div>`
       + (a ? `<div class="ns-res ${N.r(to)}"><b>${N.rarName(to)}</b>の${what}</div>${re ? T.ln(`${N.rarName(to)}同士ではレアリティは上がらない`, 'red') : ''}${T.ln('候補から1つを選択', 'ash')}` : T.ln('同じ種類・同じレアリティの素材を2つ選択', 'ash') + T.ln('1段階上のレアリティの候補から選択', 'ash'))
       + (brew.ask ? `<div class="ns-q">作り変えますか？</div>${T.ln(`素材2つを消費して別の${N.rarName(to)}に作り変えます。`, 'ash')}` : '')
-      + `<div class="ns-act">${N.go({ label: brew.ask ? '作り変える' : '練成する', id: 'alch-go', act: 'go', key: 'Enter', off: !(a && b) || dead })}${brew.ask ? N.btn({ id: 'c-cancel', label: 'やめる', key: 'Esc' }) : ''}</div>`;
+      + `<div class="ns-act">${N.go({ label: brew.ask ? '作り変える' : '練成する', id: 'alch-go', act: 'go', key: 'Enter', off: !(a && b) || dead })}${brew.ask ? N.btn({ id: 'c-cancel', label: 'キャンセル', key: 'Esc' }) : ''}</div>`;
     const no = (t) => { G.sfx.ui('deny'); if (t) G.ui.toastSmall(t); };
     const go = () => { if (!a || !b || dead) return no(); if (re && !brew.ask) { brew.ask = true; brew.t = performance.now(); G.sfx.ui('click'); return again(); } if (brew.ask && performance.now() - brew.t < 300) return; G.sfx.ui('select'); brew.ask = false; d.result(a, b); };
     NS.page('alchemy', {
@@ -195,7 +195,7 @@
         + `<div class="ns-lists far2 nu-scroll">${shown.length ? `<div class="ns-tiles two">${shown.map(row).join('')}</div>` : '<div class="ns-none">練成できるアイテムがない</div>'}</div></div>`,
       click(e, s) {
         const q = (l) => e.target.closest(l), t = q('[data-tab]'), m = q('[data-off]'), i = q('[data-i]');
-        if (q('#c-cancel')) { brew.ask = false; G.sfx.ui('click'); again(); return; }
+        if (q('#c-cancel')) { brew.ask = false; G.sfx.ui('back'); again(); return; }
         if (q('[data-act]')) { if (!q('[data-act]').disabled) go(); return; }
         if (brew.ask) return;
         if (t) { brew.tab = t.dataset.tab; G.sfx.ui('click'); again(); const y = s.querySelector('.ns-lists'); if (y) y.scrollTop = 0; return; }
@@ -251,7 +251,7 @@
     const s = G.ui.screen(N.page({
       id, cls: `ns-page ns-ask${play ? ' play' : ''}`, veil: 'still', chips: play ? N.chips() : o.coins ? `<span class="nu-chip">${N.coin()}<b data-coins>${fmt(g.run ? g.run.coins : 0)}</b></span>` : '',
       body: `<div class="ns-talk"><div class="ns-plate nu-in"${who.t ? ` style="--tk:${who.t}"` : ''}><div class="ns-hd">${who.h}<div><div class="nu-ttl">${N.bare(title)}</div>${lines.length || terms.length ? `<div class="ns-says">${lines.concat(terms).map((t) => `<p${quote(t) ? ' class="q"' : ''}>${coined(t)}</p>`).join('')}</div>` : ''}${lone ? deal(lone) || (lone.sub ? `<div class="ns-says"><p>${coined(lone.sub)}</p></div>` : '') : ''}</div></div>${lone ? '' : l.length ? `<div class="nu-list nu-scroll choice-list${l.length > 6 ? ' many' : ''}">${l.map(row).join('')}</div>` : ''}`
-        + `<div class="ns-act">${many ? N.go({ label: opt.go || '選ぶ', act: 'take', key: ' ', off: true }) : lone ? (sum ? N.go({ label: lone.label.slice(0, -sum.length), cls: 'choice pay', off: lone.disabled }).replace('</button>', `${N.coin()}<b>${sum.slice(1, -3).replace(/^\d{4,}$/, (n) => fmt(+n))}</b></button>`) : N.go({ label: lone.label, cls: 'choice', off: lone.disabled })) : ''}${cancel ? N.btn({ id: 'c-cancel', label: off, key: 'Esc' }) : ''}</div>${opt.note ? `<div class="ns-note">${opt.note}</div>` : ''}</div></div>`,
+        + `<div class="ns-act">${many ? N.go({ label: opt.go || '選ぶ', act: 'take', key: ' ', off: true }) : lone ? (sum ? N.go({ label: lone.label.slice(0, -sum.length), cls: 'choice pay', off: lone.disabled }).replace('</button>', `${N.coin()}<b>${sum.slice(1, -3).replace(/^\d{4,}$/, (n) => fmt(+n))}</b></button>`) : N.go({ label: lone.label, cls: 'choice' + (lone.gone ? ' gone' : ''), off: lone.disabled })) : ''}${cancel ? N.btn({ id: 'c-cancel', label: off, key: 'Esc' }) : ''}</div>${opt.note ? `<div class="ns-note">${opt.note}</div>` : ''}</div></div>`,
     }), 'nu-scr dim');
     const rows = [...s.querySelectorAll('.choice')], go = s.querySelector('[data-act="take"]'), gen = s._gen; let pk = null;
     s.querySelectorAll('.choice-aside').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); G.sfx.ui('click'); const a = l[+el.dataset.i].aside; if (a && a.onPick) a.onPick(); }; });
@@ -265,7 +265,7 @@
     if (go) go.onclick = () => { const k = pk.sel()[0]; if (k !== undefined) pk.press(k); };
     // (a counter that comes back after each deal: what was just taken is still the one chosen)
     if (!fresh && many && said.id === id && l[said.at] && !l[said.at].disabled) pk.press(said.at); said = { id: '', at: -1 };
-    if (cancel) s.querySelector('#c-cancel').onclick = () => { if (pk.done()) return; G.sfx.ui('click'); cancel(); };
+    if (cancel) s.querySelector('#c-cancel').onclick = () => { if (pk.done()) return; G.sfx.ui('back'); cancel(); };
     if (play || o.coins) N.live(s); NT.fill(s);
     return s;
   };

@@ -33,7 +33,7 @@
     leak: { name: '漏電', col: '#7aa8ff', desc: '水と雷。4秒間0.5秒ごとにダメージ。近くの水が付いた敵にも移る。' },
     brittle: { name: '脆化', col: '#d0b8ff', desc: '氷と雷。8秒間その敵の被ダメージ+25%（ボスは+15%）。' },
     swirl: { name: '旋風', col: '#4fd8c0', desc: '風と炎・水・氷・雷。周囲6mの敵に同じ属性をばら撒き、8秒間その属性の耐性-30%（ボスは-15%）。' },
-    crystal: { name: '晶壁', col: '#e0a640', desc: '地と炎・水・氷・雷。結晶が落ちる。拾うとシールドとその属性の耐性を得る。' },
+    crystal: { name: '晶壁', col: '#e0a640', desc: '地と炎・水・氷・雷。結晶が落ちる。拾うとオーバーシールドとその属性の耐性を得る。' },
   };
 
   // the codex page (js/codex.js): the elements are always shown, a reaction once you have set it off
@@ -589,7 +589,7 @@
     C.overshield(sh, Math.max(80, sh * 2)); // (never less than what is on you already)
     C.temp('el_crystal_' + c.el, 10, { ['elRes_' + c.el]: 0.4 }, EL.BY[c.el].icon, `晶壁（${EL.BY[c.el].name}耐性）`);
     G.sfx.ui && G.sfx.ui('ok');
-    G.ui.toastSmall(`💠 晶壁 — シールド+${Math.round(sh)}・${EL.BY[c.el].name}耐性+40%`);
+    G.ui.toastSmall(`💠 晶壁 — オーバーシールド+${Math.round(sh)}・${EL.BY[c.el].name}耐性+40%`);
   };
   EL.update = function (dt) {
     if (!P) return;

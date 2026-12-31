@@ -287,7 +287,7 @@
     ['a_bleed', 'ammo', '破砕弾', '🔨', 'rare', 380, { 'shred+': 1 }, null, '同じ敵に当て続けると、撃つたびに与ダメージ+3%（最大+30%）。連射の遅い武器ほど1発で多く進む。1.5秒当てないとリセット。グレネードランチャーには装着不可。', DIRECT],
     // the enemy's defence (combat.js C.defK / C.defOnHit)
     ['a_hardcore', 'ammo', 'タングステン弾', '🔩', 'legendary', 650, { 'defIgnore+': 0.6 }, null, '防御無視+60%。', GUNLIKE],
-    ['a_drill', 'ammo', '削岩弾', '⛏️', 'epic', 520, { 'gnaw+': 1, 'pierce+': 1 }, null, '当て続けるほど敵の防御が下がる（1射で5%・最大50%・最後の命中から4秒）。連射の遅い武器ほど1発で多く下がる。敵を1体追加で貫通。グレネードランチャーには装着不可。', DIRECT],
+    ['a_drill', 'ammo', '削岩弾', '⛏️', 'epic', 520, { 'gnaw+': 1, 'pierce+': 1 }, null, '当て続けるほど敵の防御力が下がる（1射で5%・最大50%・最後の命中から4秒）。連射の遅い武器ほど1発で多く下がる。敵を1体追加で貫通。グレネードランチャーには装着不可。', DIRECT],
     ['o_reflex', 'optic', 'リフレックスサイト', '🟠', 'common', 190, { adsTime: 0.8 }, 'reflex', '等倍の照準器。ADS速度+20%。', GUNLIKE],
     ['o_marksman', 'optic', 'マークスマンスコープ', '🔍', 'rare', 400, { magnify: 3, headMul: 1.15, adsTime: 1.1 }, 'x3', '3倍。ヘッドショット倍率+15%・ADS速度-10%。ハンドガン・SMG・ショットガン・矢や擲弾などを撃ち出す武器には装着不可。', SCOPE_LONG],
     ['m_amp', 'muzzle', '増幅マズル', '🔊', 'uncommon', 250, { dmg: 1.1, recoil: 1.2 }, 'amp', 'ダメージ+10%・反動+20%。', GUNLIKE],
@@ -421,9 +421,9 @@
     if (d.kind === 'melee') {
       if (d.mcat === 'mace') {
         const M = G.Mace || {};
-        add('🛡️', `ガード中も攻撃できる（ダメージ${Math.round((W.MACE_GUARD || 0) * 100)}%）`);
+        add('🛡️', `近接防御中も攻撃できる（ダメージ${Math.round((W.MACE_GUARD || 0) * 100)}%）`);
         add('🔨', `連撃の3段目は周囲${M.SLAM}mの敵にも当たる`);
-        add('💥', 'ガードで防ぐほど次の重撃のダメージ上昇（最大+100%）');
+        add('💥', '近接防御で防ぐほど次の重撃のダメージ上昇（最大+100%）');
       }
       if (d.shieldMul > 1) add('🛡️', `シールドへのダメージ+${up(d.shieldMul)}%`);
       if (d.critChance) add('🎯', `会心率+${Math.round(d.critChance * 100)}%`);

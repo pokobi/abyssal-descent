@@ -64,7 +64,7 @@ const TEAM = (n) => String.raw`(() => {
   for (const [id, nm, hp, mx, w, rev, st] of ps) {
     const pct = Math.round(hp / mx * 100), col = COLS[id];
     if (G.NUI && G.NUI.hud && G.NUI.hud.el) { h += G.NUI.hud.mate({ name: nm, col, hp, max: mx, down: st === 'dead', rev, tag: id === 2 ? '門で待機' : '' }); continue; }
-    const tags = st === 'dead' ? '<span class="ch-tag" style="color:#ff9a80;border-color:#ff7a60">ダウン</span>' : '';
+    const tags = st === 'dead' ? '<span class="ch-tag" style="color:#ff9a80;border-color:#ff7a60">戦闘不能</span>' : '';
     h += '<div class="ch-p' + (st === 'dead' ? ' down' : pct < 30 ? ' low' : '') + '" style="--pc:' + col + '"><div class="ch-top"><div class="ch-ic">' + nm[0] + '</div><div class="ch-nm">' + nm + '</div><div class="ch-ping">' + (40 + id * 13) + 'ms</div></div>'
       + '<div class="ch-b"><i style="width:' + pct + '%"></i><b>' + hp + ' / ' + mx + '</b></div>'
       + '<div class="ch-row"><span style="flex:1;min-width:0">' + w + '</span><span>🪔×' + rev + '</span></div>' + (tags ? '<div class="ch-row ch-t">' + tags + '</div>' : '') + '</div>';
@@ -74,7 +74,7 @@ const TEAM = (n) => String.raw`(() => {
   return 1;
 })()`;
 const CHAT = String.raw`(() => { const K = G.Coop; G.HudLay.adopt(); const c = document.getElementById('coop-chat'); if (c) c.innerHTML = '';
-  K.feed('Ren がダウン', true); K.feed('<b>Kaito</b> こっちへ', false, 1); K.feed('📍 <b>Mio</b> 宝箱', true, 2); K.feed('<b>Mio</b> 助けて！右の通路に精鋭がいる', false, 2); K.feed('<b>Kaito</b> 了解、向かう', false, 1); return 1; })()`;
+  K.feed('Ren が戦闘不能', true); K.feed('<b>Kaito</b> こっちへ', false, 1); K.feed('📍 <b>Mio</b> 宝箱', true, 2); K.feed('<b>Mio</b> 助けて！右の通路に精鋭がいる', false, 2); K.feed('<b>Kaito</b> 了解、向かう', false, 1); return 1; })()`;
 const MARKS = String.raw`(() => { const K = G.Coop, P = G.player, f = P.forward ? P.forward() : new THREE.Vector3(0, 0, -1);
   const at = (d, s, y) => K.vec(P.pos.clone().addScaledVector(f, d).add(new THREE.Vector3(-f.z * s, y || 1, f.x * s)));
   K.handlers.mk({ t: 'mk', i: 2, n: 'Mio', p: at(6, 30), k: 'item', ic: '📦', lb: '宝箱' });

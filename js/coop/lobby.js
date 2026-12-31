@@ -190,7 +190,7 @@
     // (the parts are put in place, G.ui.put: what stays the same is not built again)
     G.ui.put($('.lb-steps', cp), conn.list.map(([k, t], i) => `<li data-s="${k}"><i>${i + 1}</i>${t}</li>`).join(''));
     G.ui.put($('.lb-next', cp), '');
-    G.ui.put($('.lb-cp-b', cp), '<button class="btn" data-act="cancel">やめる</button>');
+    G.ui.put($('.lb-cp-b', cp), '<button class="btn" data-act="cancel">キャンセル</button>');
     wireActs(cp);
     K.lobbyEl.classList.add('conn-on');
     UI.step(conn.list[0][0]);
@@ -253,7 +253,7 @@
   UI.confirm = function (title, html, yes, onYes, onNo, noWord) {
     const m = $('.lb-modal'), r = K.lobbyEl;
     r.classList.remove('leave'); r.style.display = '';
-    G.ui.put(m, `<div class="lb-dlg small lb-plate lb-great"><div class="lb-dlg-h">${esc(title)}</div><div class="lb-dlg-b"><p>${html}</p></div><div class="lb-dlg-f"><button class="btn primary" data-y="1">${esc(yes)}</button><button class="btn" data-n="1">${esc(noWord || 'やめる')}</button></div></div>`);
+    G.ui.put(m, `<div class="lb-dlg small lb-plate lb-great"><div class="lb-dlg-h">${esc(title)}</div><div class="lb-dlg-b"><p>${html}</p></div><div class="lb-dlg-f"><button class="btn primary" data-y="1">${esc(yes)}</button><button class="btn" data-n="1">${esc(noWord || 'キャンセル')}</button></div></div>`);
     m.classList.add('on');
     // (still: what it was asked over is still there - the game's state, a run with others on, and which menu or result is up, as those all share
     // one state. Looked at every frame, and before an answer is taken)

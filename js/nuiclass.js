@@ -384,7 +384,7 @@
     }
     window.addEventListener('keydown', onKey, true);
     s.onmousedown = (e) => { if (e.target.closest('button')) e.preventDefault(); };
-    s.querySelector('#mc-all').onclick = () => { sfx('click'); done(); UI.choice(`${c.name}の強化を払い戻しますか？`, '功績は全額戻ります。', [{ icon: '↺', label: '払い戻す', onPick: () => { MT.refundAll(c.id); sfx('click'); again(); } }, { icon: '↩', label: 'やめる', onPick: () => again() }], () => again()); };
+    s.querySelector('#mc-all').onclick = () => { sfx('click'); done(); UI.choice(`${c.name}の強化を払い戻しますか？`, '功績は全額戻ります。', [{ icon: '↺', label: '払い戻す', onPick: () => { MT.refundAll(c.id); sfx('click'); again(); } }, { icon: '↩', label: 'キャンセル', onPick: () => again() }], () => again()); };
     NT.cls = c.id;
     if (P2) { NT.wireTabs(s, () => { sfx('click'); done(); MT.openTable(onBack); }); } else s.querySelector('#mc-table').onclick = () => { sfx('click'); done(); if ('mtTable' in onBack) onBack(); else MT.openTable(onBack); };
     s.querySelector('#mc-back').onclick = () => { sfx('back'); done(); onBack(); };

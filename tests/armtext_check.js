@@ -13,7 +13,7 @@ try {
     need(d, d.trait, /：/, 'its trait');
   }
   for (const d of G.MELEE) {
-    need(d, d.mcat === 'mace', /ガード中も攻撃できる（ダメージ60%）/, 'the guard'); need(d, d.mcat === 'mace', /3段目は周囲2m/, 'the third blow'); need(d, d.mcat === 'mace', /最大\+100%/, 'the store');
+    need(d, d.mcat === 'mace', /近接防御中も攻撃できる（ダメージ60%）/, 'the guard'); need(d, d.mcat === 'mace', /3段目は周囲2m/, 'the third blow'); need(d, d.mcat === 'mace', /最大\+100%/, 'the store');
     need(d, d.shieldMul > 1, /シールドへのダメージ\+/, 'against shields'); need(d, d.critChance, /会心率\+/, 'its crits'); need(d, d.headMul > 1.55, /ヘッドショット倍率/, 'the head'); need(d, d.trait, /：/, 'its trait');
   }
   check(!miss.length, 'every number that works is told of' + (miss.length ? ': ' + miss.join(' / ') : ''));

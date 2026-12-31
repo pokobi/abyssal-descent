@@ -5,11 +5,11 @@
   const U = G.U;
   const V = G.U.V;
   PS.DEFS = {
-    burn: { icon: '🔥', name: '炎上', col: '#ff7a20', rgb: [1, 0.45, 0.1] },
-    poison: { icon: '☠️', name: '毒', col: '#6ad040', rgb: [0.35, 0.85, 0.2] },
-    shock: { icon: '⚡', name: '電撃', col: '#ffe060', rgb: [1, 0.9, 0.35] },
-    slow: { icon: '🐌', name: '鈍化', col: '#70b0ff', rgb: [0.45, 0.7, 1] },
-    shellSlow: { icon: '💥', name: '足止め', col: '#d0a060', rgb: [0.72, 0.52, 0.28], noLv: true },   // (a shell of 支援砲撃: combat.js C.selfSlow)
+    burn: { icon: '🔥', name: '炎上', col: '#FF8A2B', rgb: [1, 0.45, 0.1] },
+    poison: { icon: '☠️', name: '毒', col: '#A9D62B', rgb: [0.35, 0.85, 0.2] },
+    shock: { icon: '⚡', name: '感電', col: '#FFE04A', rgb: [1, 0.9, 0.35] },
+    slow: { icon: '🐌', name: '鈍化', col: '#6E97FF', rgb: [0.45, 0.7, 1] },
+    shellSlow: { icon: '💥', name: '足止め', col: '#C99A62', rgb: [0.72, 0.52, 0.28], noLv: true },   // (a shell of 支援砲撃: combat.js C.selfSlow)
   };
   const ORDER = ['burn', 'poison', 'shock', 'shellSlow', 'slow'];
   const ROMAN = ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ'];

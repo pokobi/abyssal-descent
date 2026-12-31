@@ -912,7 +912,7 @@
   function pcTop(def, st) {
     const hall = inHall(), hp = G.ui.hpN, a = tabKey(-1), b = tabKey(1), chip = (l, v, cls) => `<span class="iv-chip${cls ? ' ' + cls : ''}">${l ? `<span class="ib-l16">${l}</span>` : ''}${v}</span>`;
     return `<div class="iv-tabs" role="tablist">${a ? `<span class="iv-tabk"><kbd class="ib-key">${a}</kbd></span>` : ''}${TABS.map(([k, n]) => `<button class="${k === TAB ? 'on' : ''}" data-tab="${k}">${LAMP}${n}${k === 'boon' ? `<b>${P.buffs.size}</b>` : ''}</button>`).join('')}${b && b !== a ? `<span class="iv-tabk"><kbd class="ib-key">${b}</kbd></span>` : ''}</div>`
-      + `<div class="iv-chips">${pcMerc()}${hall ? chip('', '<b class="jp">降下口</b>') : ''}${chip('HP', `<b>${hp(P.hp)}<small> / ${hp(st.maxHp)}</small></b>`)}${P.os > 0.5 ? chip('シールド', `<b>+${hp(P.os)}</b>`, 'os') : ''}${chip('防御', `<b>${Math.round(def)}</b>`)}${chip('重さ', `<b>${(st.weight || 0).toFixed(1)}</b>`)}${hall ? '' : chip('', `<i class="ib-coin">${BC.icon('🪙')}</i><b>${U.fmt((GM.run && GM.run.coins) || 0)}</b>`, 'gold')}</div>`;
+      + `<div class="iv-chips">${pcMerc()}${hall ? chip('', '<b class="jp">降下口</b>') : ''}${chip('HP', `<b>${hp(P.hp)}<small> / ${hp(st.maxHp)}</small></b>`)}${P.os > 0.5 ? chip('オーバーシールド', `<b>+${hp(P.os)}</b>`, 'os') : ''}${chip('防御力', `<b>${Math.round(def)}</b>`)}${chip('重さ', `<b>${(st.weight || 0).toFixed(1)}</b>`)}${hall ? '' : chip('', `<i class="ib-coin">${BC.icon('🪙')}</i><b>${U.fmt((GM.run && GM.run.coins) || 0)}</b>`, 'gold')}</div>`;
   }
   // the armour's sets, at the foot of the body: the two most worn. What a set gives with four is told once two are worn
   function pcSets() {
@@ -946,7 +946,7 @@
     if (isPawn()) {
       if (hold) return show([hold.it ? ['R', '回転'] : null, shut]);
       const s = hov || sel, w = s ? s.where : '', it = s && !/^(w:|sk:|ask)/.test(w) && selItem(s), end = [keyTag('interact') + '・' + keyTag('status'), '閉じる'];
-      if (w.startsWith('ask')) return show([['Enter', '売る'], ['Esc', 'やめる']]);
+      if (w.startsWith('ask')) return show([['Enter', '売る'], ['Esc', 'キャンセル']]);
       if (/^w:/.test(w)) return show([['つかむ', '移動'], menuL, end]);
       if (/^sk:[0-9]/.test(w)) return show([G.Pawn.skillOk(+w.slice(3)) ? ['クリック', '選択'] : null, end]);
       if (it) return show([['ダブルクリック', w === 'cont' ? '戻す' : '置く'], ['Shift+なぞる', w === 'cont' ? 'まとめて戻す' : 'まとめて置く'], ['つかむ', '移動'], menuL, end]);

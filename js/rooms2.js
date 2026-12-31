@@ -196,7 +196,7 @@
         return { icon: l.obj.icon, label: `${l.obj.name}　入札 ${fmt(bid)}🪙`, sub: `${l.kind === 'relic' ? '🏺 遺物' : l.kind === 'buff' ? '🌟 レジェンダリーの加護' : '✴️ 神器'} · 現在値 ${fmt(l.price)}　— ${U.esc(l.obj.desc || '')}${full ? '　⚠ 落札時に手持ちの遺物と入れ替え' : ''}`, brief: `${l.kind === 'relic' ? '遺物' : l.kind === 'buff' ? 'レジェンダリーの加護' : '神器'}　現在値 <b>${fmt(l.price)}</b><br>${U.esc(l.obj.desc || '')}${full ? '<br>落札時に手持ちの遺物と入れ替え' : ''}`, disabled: coins() < bid, run: () => {
           if (bid > l.rival || Math.random() < 0.18) {
             // a 4th relic: close the auction and ask which one to give up - paid for when one is, and not taken when none is
-            if (full) { G.sfx.bell(); setTimeout(() => GM.relicSwap(l.obj, { cancelLabel: 'やめる', onDone: () => { pay(bid); l.sold = true; G.sfx.ui('rare'); } }), 120); return { reopen: false }; }
+            if (full) { G.sfx.bell(); setTimeout(() => GM.relicSwap(l.obj, { cancelLabel: 'キャンセル', onDone: () => { pay(bid); l.sold = true; G.sfx.ui('rare'); } }), 120); return { reopen: false }; }
             pay(bid); l.sold = true; G.ui.toast(`🔨 落札！ ${l.obj.icon} ${l.obj.name}`, 'good'); G.sfx.ui('rare'); G.sfx.bell();
             R2.grant(l);
             return { reopen: lots.some((x) => !x.sold) };
@@ -788,7 +788,7 @@
       } };
     });
     // (worded so that the button at the foot, and Esc, do what this row does: back to the altar - ui.js UI.choice)
-    out.push({ icon: '↩', label: 'やめる', out: true, onPick: () => { GM._keepModal = true; setTimeout(back, 0); } });
+    out.push({ icon: '↩', label: 'キャンセル', out: true, onPick: () => { GM._keepModal = true; setTimeout(back, 0); } });
     // (a PC's screen of it, game.js modal: the row pressed goes back to the altar by itself)
     const raise = list.map((x) => Object.assign({}, x, { cost: Math.round(GM.price(1500 * Math.pow(1.25, x.lv)) * k / 10) * 10 }));
     GM.modal('📘 スキルの献納', `どれを捧げて強化する？　所持 🪙${fmt(coins())}`, out, { pick: true, raise, head: 'スキルの献納', again: () => { GM._keepModal = false; }, leave: back });

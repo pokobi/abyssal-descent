@@ -349,7 +349,7 @@
         // (none left anywhere, and one who was up is cut off: whom everyone waits for, and the hold that gives it up - back.js)
         const wait = bout || lan || theirs ? '' : K.downWaitHTML();
         if (bout || (!lan && !theirs && !wait)) { if (spec.style.display !== 'none') spec.style.display = 'none'; return; }
-        h = wait || `全員がダウン<small>${burn ? burn + '<br>' : ''}${lan ? 'まもなく灯火の多い人の灯火で自動復活' : 'まもなく仲間の魂の灯火で復活'}</small>`;
+        h = wait || `全員が戦闘不能<small>${burn ? burn + '<br>' : ''}${lan ? 'まもなく灯火の多い人の灯火で自動復活' : 'まもなく仲間の魂の灯火で復活'}</small>`;
       } else {
         const at = Math.max(0, list.findIndex((p) => p.id === specId)), rp = list[(at + specI) % list.length];
         K.Watch.at(rp); K.Watch.cam(rp); // (your own HUD with what they have in it, and the view from behind them: watch.js)
@@ -423,7 +423,7 @@
         const d = rp.pos.distanceTo(P.pos), m = rp.mk;
         // (down: a red cross in a ring that keeps sending out a pulse, on the edge of the screen when out of sight; changed only as the state does)
         if (m._dn !== rp.dead) { m._dn = rp.dead; m.classList.toggle('down', rp.dead); if (rp.dead) m.children[0].innerHTML = CROSS; else m.children[0].textContent = '▼'; }
-        m.children[2].textContent = (rp.dead ? 'ダウン ' : '') + Math.round(d) + 'm';
+        m.children[2].textContent = (rp.dead ? '戦闘不能 ' : '') + Math.round(d) + 'm';
         const near = d < 16 && !rp.dead;
         place(m, v.clone().copy(rp.pos).setY(rp.pos.y + (rp.dead ? 0.7 : 2.6)), !near);
         // (one standing where you stand: no mark pinned to the edge of the screen)
@@ -432,7 +432,7 @@
         if (rp._wd !== rp.dead) {
           if (rp._wd !== undefined) {
             // (what brought them down, as their own death screen says it - combat.js G.game.lastCause; unknown: only the fall)
-            K.feed(`${U.esc(rp.name)} ${!rp.dead ? 'が復活した' : !rp.dc ? 'がダウン' : rp.dc === '奈落' ? 'が奈落に落ちた' : `が${U.esc(rp.dc)}でダウン`}`, true);
+            K.feed(`${U.esc(rp.name)} ${!rp.dead ? 'が復活した' : !rp.dc ? 'が戦闘不能' : rp.dc === '奈落' ? 'が奈落に落ちた' : `が${U.esc(rp.dc)}で戦闘不能`}`, true);
             // (the fall heard - its own sound, not the others' - and a ring of red dust thrown out where it fell)
             if (rp.dead) { K.notice('down'); quietFx(() => FX.ring(rp.pos, 2.6, 0xff4a36, 0.7)); }
           }

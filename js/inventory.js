@@ -504,7 +504,7 @@
   IV.diffText = function (a, b, X) {
     X = X || IV.AW.look(G.player); const scoreW = (k) => IV.worthOf(k, X);
     const da = G.ARMOR_BY_ID[a.id], db = b ? G.ARMOR_BY_ID[b.id] : null, out = [];
-    out.push({ v: (da.def - (db ? db.def : 0)), k: scoreW('defense'), t: (x) => `防御${signed(x)}` });
+    out.push({ v: (da.def - (db ? db.def : 0)), k: scoreW('defense'), t: (x) => `防御力${signed(x)}` });
     out.push({ v: Math.round(((db ? db.weight : 0) - da.weight) * 100) / 100, k: 0.022 * scoreW('moveSpeed'), t: (x) => `重さ${signed(-x)}` });
     const ma = IV.pieceMods(a), mb = b ? IV.pieceMods(b) : {};
     for (const k of new Set([...Object.keys(ma), ...Object.keys(mb)])) {

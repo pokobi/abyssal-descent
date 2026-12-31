@@ -6,7 +6,7 @@
    One rule for the looks: a thing stands on the line at its foot, and light rises from that line. The line is bone; a thing's is its
    rarity; the lamp's gold is what is pointed at, chosen or held, and where it would go. Six sizes of type, no others. */
 #inv-ui {
-  --bone: #F4EFE4; --ash: #DAD4C8; --dim2: #BBB4A8; --lamp: #E9B45C; --lamp2: #FFF0CF; --blood: #DB2A40; --blood-t: #FF8088; --rec: #FFD84A;
+  --bone: #F4EFE4; --ash: #DAD4C8; --dim2: #BBB4A8; --lamp: #E9B45C; --good: #86D49B; --lamp2: #FFF0CF; --blood: #DB2A40; --blood-t: #FF8088; --rec: #FFD84A;
   --hair: rgba(244,239,228,.16); --rule: rgba(244,239,228,.42); --cell: rgba(244,239,228,.27); --well: rgba(9,8,7,.34);
   --mi: 'Shippori Mincho', 'Noto Serif JP', serif; --jpn: 'Zen Kaku Gothic New', 'Noto Sans JP', sans-serif; --nu: 'Saira Condensed', 'Zen Kaku Gothic New', 'Noto Sans JP', sans-serif;
   --f60: max(38px, calc(60*var(--u))); --f30: max(20px, calc(30*var(--u))); --f22: max(15px, calc(22*var(--u))); --f20: max(14px, calc(20*var(--u))); --f16: max(12px, calc(16*var(--u))); --f15: max(12px, calc(15*var(--u))); --fn: max(11px, calc(16*var(--u)));
@@ -40,6 +40,7 @@
 #inv-ui .ib-t15 { font: 600 var(--f15)/calc(24*var(--u)) var(--nu); color: var(--ash); white-space: nowrap; }
 #inv-ui small { font: 500 var(--f16)/1 var(--nu); color: var(--ash); margin-left: calc(1*var(--u)); }
 #inv-ui em { color: var(--lamp); }
+#inv-ui em.up { color: var(--good); }
 #inv-ui em.dn { color: var(--blood-t); }
 #inv-ui .ib-tri { display: inline-block; width: 0; height: 0; margin-right: calc(4*var(--u)); border: calc(5*var(--u)) solid transparent; border-bottom: calc(8*var(--u)) solid currentColor; border-top: 0; vertical-align: calc(2*var(--u)); }
 #inv-ui .ib-tri.d { border-top: calc(8*var(--u)) solid currentColor; border-bottom: 0; }
@@ -494,7 +495,7 @@ html:not(.m) #inv-ui .iv-stp .sg .gx { margin: 0 calc(4*var(--u)) 0 calc(2*var(-
 #inv-ui :is(.ib-rows, .ib-two) label { margin-right: auto; font: 500 var(--f16)/calc(24*var(--u)) var(--nu); color: var(--ash); }
 #inv-ui :is(.ib-rows, .ib-two) .sv { font: 700 var(--f20)/calc(24*var(--u)) var(--nu); color: var(--bone); }
 #inv-ui .iv-card .sd { margin-left: calc(12*var(--u)); font: 700 var(--f16)/calc(24*var(--u)) var(--nu); color: var(--bone); }
-#inv-ui .iv-card :is(.sd.up, .sd :is(.sdw, .sdb)) { color: var(--lamp); }
+#inv-ui .iv-card :is(.sd.up, .sd :is(.sdw, .sdb)) { color: var(--good); }
 #inv-ui .iv-card .ib-desc .sv { color: var(--lamp2); }
 #inv-ui .iv-card .ib-desc .sd { margin-left: calc(3*var(--u)); }
 #inv-ui .ib-ft { display: flex; align-items: center; gap: calc(8*var(--u)); margin-bottom: calc(4*var(--u)); }
@@ -635,7 +636,7 @@ html:not(.m) #inv-ui .iv-stp .sg .gx { margin: 0 calc(4*var(--u)) 0 calc(2*var(-
 #inv-ui .iv-stp .sgh:first-child { margin-top: calc(6*var(--u)); }
 #inv-ui .iv-stp .sg { position: relative; display: flex; align-items: center; justify-content: space-between; height: calc(36*var(--u)); border-bottom: 1px solid var(--hair); font: 500 var(--f16)/calc(24*var(--u)) var(--nu); color: var(--ash); cursor: default; }
 #inv-ui .iv-stp .sg b { font: 700 var(--f20)/calc(24*var(--u)) var(--nu); color: var(--bone); }
-#inv-ui .iv-stp .sg b.up { color: var(--lamp); }
+#inv-ui .iv-stp .sg b.up { color: var(--good); }
 #inv-ui .iv-stp .sg:hover { color: var(--bone); border-bottom-color: transparent; }
 #inv-ui .iv-stp .sg:hover::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: calc(26*var(--u)); pointer-events: none; background: linear-gradient(90deg, transparent, var(--lamp) 28%, var(--lamp2) 50%, var(--lamp) 72%, transparent) 0 100%/100% 2px no-repeat, radial-gradient(50% 100% at 50% 100%, rgba(240,182,92,.34), transparent); }
 #inv-ui .iv-stw.boon .sp > header { display: none; }

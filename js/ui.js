@@ -987,7 +987,7 @@
     const ea = au ? `<span class="boss-au" style="--ec:${EL.BY[au].col}" title="付いている属性">${EL.BY[au].icon}</span>` : '';
     const dd = p0 && G.combat.defDownOf && G.combat.defDownOf(p0) > 0 && G.enemies.DD_ICON ? `<span class="boss-dd" title="防御ダウン" style="display:inline-block;width:0;height:21px;overflow:visible;white-space:nowrap;vertical-align:-4px;line-height:0;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000)">${G.enemies.DD_ICON.replace('width="14" height="16"', 'width="18" height="21" style="margin-left:6px"')}</span>` : '';
     const bn = p0 && p0.st && p0.st.bane > 0 ? '<span class="boss-bane" title="強酸：被ダメージ+40%" style="margin-left:6px">🥀</span>' : '';   // (強酸瓶: combat.js C.bane)
-    return `${o.lv ? `<span class="boss-lv">Lv.${UI.bossLv(o.lv)}</span>` : ''}${ew}${noTitle ? `<span class="boss-nm">${U.esc(o.name)}</span>` : `${U.esc(o.name)}  —  ${U.esc(o.title)}`}${ea}${dd}${bn}`;
+    return `${o.lv ? `<span class="boss-lv">Lv${UI.bossLv(o.lv)}</span>` : ''}${ew}${noTitle ? `<span class="boss-nm">${U.esc(o.name)}</span>` : `${U.esc(o.name)}  —  ${U.esc(o.title)}`}${ea}${dd}${bn}`;
   };
   UI.bossBar = function (o) {
     const e = UI.el;
@@ -1367,8 +1367,8 @@
   UI.slotConfirmDelete = function (i, back) {
     const GM = G.game, tx = slotText(i);
     UI.choice('記録を消しますか？', `${tx.label}（${tx.sub}）を消します。元に戻せません。`, [
-      { icon: '🗑', label: '消す', onPick: () => { GM.clearRun(i); if (GM.slot === i) GM.slot = null; back(); } },
-      { icon: '↩', label: 'やめる', onPick: back },
+      { icon: '🗑', label: '消す', gone: true, onPick: () => { GM.clearRun(i); if (GM.slot === i) GM.slot = null; back(); } },
+      { icon: '↩', label: 'キャンセル', onPick: back },
     ], back);
   };
   // a slot for a new run: the first free one, or (all three taken) the one the player chooses to replace
@@ -1380,9 +1380,9 @@
     for (let i = 1; i <= GM.SLOTS; i++) {
       const tx = slotText(i), ic = (G.NuPick && (art.exec(tx.label) || [''])[0].trim()) || '♻'; if (G.NuPick) tx.label = tx.label.replace(art, ''); // (a PC: the class's drawing at the row's left, not in its words)
       if (G.Tabs.busy(i)) { opts.push({ icon: ic, label: tx.label, sub: G.Tabs.WHY, disabled: true }); continue; }
-      opts.push({ icon: ic, label: tx.label, sub: `${tx.sub}　上書きして開始`, onPick: () => UI.choice('この記録を上書きしますか？', `${tx.label}（${tx.sub}）は消えます。`, [{ icon: '⚔️', label: '上書きして始める', onPick: () => cb(i) }, { icon: '↩', label: 'やめる', onPick: () => UI.slotForNew(cb, cancel) }], () => UI.slotForNew(cb, cancel)) });
+      opts.push({ icon: ic, label: tx.label, sub: `${tx.sub}　上書きして開始`, onPick: () => UI.choice('この記録を上書きしますか？', `${tx.label}（${tx.sub}）は消えます。`, [{ icon: '⚔️', label: '上書きして始める', onPick: () => cb(i) }, { icon: '↩', label: 'キャンセル', onPick: () => UI.slotForNew(cb, cancel) }], () => UI.slotForNew(cb, cancel)) });
     }
-    opts.push({ icon: '↩', label: 'やめる', onPick: cancel });
+    opts.push({ icon: '↩', label: 'キャンセル', onPick: cancel });
     UI.choice('記録が満杯です', '新しく始めるにはどれか1つを上書きします。', opts, cancel);
   };
   UI.help = function (back) {
@@ -1394,7 +1394,7 @@
         ${k(['forward', 'left', 'back', 'right'].map(G.K).join(' '), '移動')}${k(G.K('jump'), 'ジャンプ・段差の前で長押しでよじ登り・空中の壁際で壁ジャンプ')}${k('空中で' + G.K('crouch'), 'パイルドライバー')}
         ${k(G.K('sprint'), S.autoSprint ? '押している間 歩く' : S.sprintTap === false ? '押している間 スプリント' : 'スプリント・1回押すと継続')}${k(G.BIND.crouch.map(G.input.codeName).filter((v, i, a) => a.indexOf(v) === i).join(' / '), 'しゃがみ・スプリント中はスライディング')}
         ${k('左クリック', '射撃・近接武器は連撃')}${k('右クリック', 'ADS・近接武器は重撃')}
-        ${k(G.K('reload'), 'リロード・近接武器は長押しで防御')}${k(G.K('w3'), '近接武器に切り替え')}
+        ${k(G.K('reload'), 'リロード・近接武器は長押しで近接防御')}${k(G.K('w3'), '近接武器に切り替え')}
         ${k(G.K('grapple'), `グラップル・長押しで巻き取り・${G.K('jump')}で解除`)}${k(G.K('interact'), 'インタラクト')}
         ${k(G.input.skillKey(0), 'アルティメット（クールタイム約2分）')}${k(G.input.skillKeys().join(' / '), 'スキル')}
         ${k(G.K('grenade'), '投擲物を構える・左クリックで投げる・長押しで選択ホイール')}${k(G.K('cycleGrenade'), '投擲物の切り替え')}
@@ -1404,7 +1404,7 @@
       <h3>流れ</h3>
       <div style="font-size:13.5px;line-height:1.7;color:#ddd3c0">目標を達成すると門が開く・門の上の札が行き先<br>7エリアごとに守護者・その手前はショップ<br>シールドにはEMP・雷・爆発が有効</div>
       <div class="help-ft" style="margin-top:18px;text-align:right"><button class="btn" id="h-back">↩ 戻る</button></div></div>`, 'dim');
-    s.querySelector('#h-back').onclick = () => { G.sfx.ui('click'); back(); };
+    s.querySelector('#h-back').onclick = () => { G.sfx.ui('back'); back(); };
   };
   // words without the picture in front of them (the settings' rows and tabs, the key-binding screen's names)
   const noPic = (t) => String(t).replace(/^(?:[\p{Extended_Pictographic}←-⇿️‍]+\s*)+/u, '');
@@ -1469,7 +1469,7 @@
     for (const id of ['dmgNums', 'crouchToggle', 'autoSprint', 'sprintTap', 'invertY', 'castRelease', 'fullscreen', 'showFps', 'showSpeed', 'askTutorial', 'motionBlur']) { const inp = s.querySelector('#s-' + id); inp.onchange = () => { S[id] = inp.checked; G.save.write(); offRows(); }; }
     s.querySelector('#s-quality').onchange = (e) => { S.quality = e.target.value; G.save.write(); G.game.applyQuality(); offRows(); };
     offRows();
-    s.querySelector('#s-back').onclick = () => { G.sfx.ui('click'); back(); };
+    s.querySelector('#s-back').onclick = () => { G.sfx.ui('back'); back(); };
   };
   // data reset: choose what, then confirm (nothing can be undone); the page reloads afterwards. What each takes: util.js G.save.reset and
   // meta.js. None of them touches the friends' record (coop/friends.js: the name, the code, the list, what was played with each), so all
@@ -1487,13 +1487,13 @@
         <div class="col">${Object.entries(kinds).map(([k, [t, d]]) => `<button class="choice" data-k="${k}" style="display:block;width:100%;text-align:left;color:#e8dcc0;font:inherit"><b>${t}</b><div style="font-size:12px;opacity:.8;margin-top:2px">${d}</div></button>`).join('')}</div>
         <div style="margin-top:14px;text-align:right"><button class="btn" id="rs-back">↩ 戻る</button></div></div>`, 'dim');
       s.querySelectorAll('[data-k]').forEach((b) => b.onclick = () => { G.sfx.ui('click'); confirm(b.dataset.k); });
-      s.querySelector('#rs-back').onclick = () => { G.sfx.ui('click'); back(); };
+      s.querySelector('#rs-back').onclick = () => { G.sfx.ui('back'); back(); };
     };
     const confirm = (k) => {
       const s = UI.screen(`<div class="panel" style="width:min(520px,94vw);text-align:center">${G.HallUI ? G.HallUI.title('warn', '本当にリセットしますか？') : '<h2>⚠ 本当にリセットしますか？</h2>'}
         <div style="font-size:15px;color:#ecdcb8;margin:8px 0"><b>${kinds[k][0]}</b></div>
         <div style="font-size:13px;color:#ddd3c0;line-height:1.6">${kinds[k][1]}<br><b style="color:#ff8a7a">この操作は元に戻せません。</b>${G.game && G.game.run && G.game.state !== 'title' ? '<br>プレイ中のランはそのまま終了します。' : ''}</div>
-        <div style="display:flex;gap:10px;justify-content:center;margin-top:18px"><button class="btn primary" id="rs-yes" style="background:#8a2a2a;color:#fff2e6">リセットする</button><button class="btn" id="rs-no">やめる</button></div></div>`, 'dim');
+        <div style="display:flex;gap:10px;justify-content:center;margin-top:18px"><button class="btn primary" id="rs-yes" style="background:#8a2a2a;color:#fff2e6">リセットする</button><button class="btn" id="rs-no">キャンセル</button></div></div>`, 'dim');
       s.querySelector('#rs-no').onclick = () => { G.sfx.ui('click'); pick(); };
       s.querySelector('#rs-yes').onclick = () => { G.sfx.ui('select'); G.save.reset(k); if (G.game) G.game.state = 'title'; s.querySelector('.panel').innerHTML = '<h2>リセットしました</h2><div style="margin-top:8px">再読み込みします…</div>'; setTimeout(() => location.reload(), 500); };
     };
@@ -1520,7 +1520,7 @@
         b.oncontextmenu = (ev) => { ev.preventDefault(); snap(); S.keys[b.dataset.a][+b.dataset.i] = null; waiting = null; done(); G.sfx.ui('click'); render(); };
       });
       s.querySelector('#kc-reset').onclick = () => { G.sfx.ui('click'); S.keys = {}; waiting = null; done(); render(); };
-      s.querySelector('#kc-back').onclick = () => { G.sfx.ui('click'); waiting = null; I.capturing = false; window.removeEventListener('keydown', onKey, true); back(); };
+      s.querySelector('#kc-back').onclick = () => { G.sfx.ui('back'); waiting = null; I.capturing = false; window.removeEventListener('keydown', onKey, true); back(); };
     };
     const onKey = (e) => {
       // (the screen left by another way than its back button: the listener goes with it)
@@ -1561,7 +1561,7 @@
     s.querySelector('#p-help').onclick = () => { G.sfx.ui('open'); UI.help(() => UI.pause()); };
     { const d = s.querySelector('#p-dev'); if (d) d.onclick = () => { G.sfx.ui('open'); G.ui.clearScreen(); G.Dev.open(() => UI.pause()); }; }
     { const b = s.querySelector('#p-susp'); if (b) b.onclick = () => { G.sfx.ui('click'); G.game.suspend(); }; }
-    s.querySelector('#p-quit').onclick = () => { G.sfx.ui('click'); UI.choice('本当に諦めますか？', 'このランは終了します。戦績は記録に残り、功績も入ります。', [{ icon: '🏳', label: '諦める', onPick: () => G.game.abandon() }], () => UI.pause()); };
+    s.querySelector('#p-quit').onclick = () => { G.sfx.ui('click'); UI.choice('本当に諦めますか？', 'このランは終了します。戦績は記録に残り、功績も入ります。', [{ icon: '🏳', label: '諦める', gone: true, onPick: () => G.game.abandon() }], () => UI.pause()); };
   };
   UI.clickToResume = function () {
     const s = G.NuMenu ? G.NuMenu.click() : UI.screen(`<div class="clicklock" id="cl">🖱️ クリックして再開</div>`);
@@ -1606,7 +1606,7 @@
     if (two && cancel && options.length > 1 && last.out) { cancel = last.onPick; off = last.label; options = options.slice(0, -1); }
     // (one way back is enough: with the button at the foot, the row that says the same is left out - and the button does what the row did:
     // back to the counter the question was asked at, not out of it)
-    if (cancel && options.length > 1 && options[options.length - 1].label === 'やめる') { cancel = options[options.length - 1].onPick; options = options.slice(0, -1); }
+    if (cancel && options.length > 1 && options[options.length - 1].label === 'キャンセル') { cancel = options[options.length - 1].onPick; options = options.slice(0, -1); }
     // the money is shown once, in the framed box at the top right: a "所持 🪙n" written in the text is taken out of it (opt.coins: the box
     // without one - a counter you come back to shows it always)
     const coins = !!(opt && opt.coins) || /所持 🪙/.test(desc || '');
@@ -1624,7 +1624,7 @@
       G.sfx.ui('click'); o.onPick();
     };
     if (two) UI.wireCards(rows, s.querySelector('.pick-go'), take, () => false, ok); else rows.forEach((el, k) => { el.onclick = () => take(k); });
-    if (cancel) s.querySelector('#c-cancel').onclick = () => { G.sfx.ui('click'); cancel(); };
+    if (cancel) s.querySelector('#c-cancel').onclick = () => { G.sfx.ui('back'); cancel(); };
   };
 
   // ---------------- a skill coming with no room for it (game.js GM.skillSwap) ----------------
@@ -1651,7 +1651,7 @@
     const slots = [...s.querySelectorAll('.skp-slot')], go = s.querySelector('.pick-go');
     const take = (k) => { if (done) return; done = true; G.sfx.ui('select'); o.pick(+slots[k].dataset.i); };
     if (go) UI.wireCards(slots, go, take, () => done); else slots.forEach((el, k) => { el.onclick = () => take(k); });
-    s.querySelector('#c-cancel').onclick = () => { if (done) return; done = true; G.sfx.ui('click'); o.keep(); };
+    s.querySelector('#c-cancel').onclick = () => { if (done) return; done = true; G.sfx.ui('back'); o.keep(); };
   };
 
   // ---------------- buff selection ----------------

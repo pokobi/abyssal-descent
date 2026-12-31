@@ -50,7 +50,7 @@
   // another action has is taken from that one
   const ORDER = [['forward', 'back', 'left', 'right', 'jump', 'sprint', 'crouch', 'grapple', 'interact', 'flask', 'item1', 'status', 'inventory'], ['skill1', 'skill2', 'skill3', 'skill4', 'skill5', 'reload', 'grenade', 'cycleGrenade', 'w1', 'w2', 'w3', 'inspect', 'zoom', 'ping']];
   const NAME = { status: 'インベントリ', inventory: 'インベントリ 2・加護の選択', crouch: 'しゃがみ・パイルドライバー', sprint: 'スプリント・歩き', reload: 'リロード・近接防御' };
-  const SUB = { zoom: () => '可変スコープ用・ADS中はスプリントも可', forward: () => '空中で押すと視点の向きへ曲がる', jump: () => '長押しでよじ登る・壁際で壁ジャンプ', sprint: () => (SV().autoSprint ? '押している間 歩く' : SV().sprintTap === false ? '押している間 走る' : '1回押すと走り続ける'), crouch: () => '走行中はスライディング', grapple: () => '長押しで巻き取り・ジャンプで解除', reload: () => '近接武器は長押しで防御', grenade: () => '長押しで選択ホイール', flask: () => '長押しで薬瓶・救急キット・酒を選択', item1: () => '長押しで選択ホイール' };
+  const SUB = { zoom: () => '可変スコープ用・ADS中はスプリントも可', forward: () => '空中で押すと視点の向きへ曲がる', jump: () => '長押しでよじ登る・壁際で壁ジャンプ', sprint: () => (SV().autoSprint ? '押している間 歩く' : SV().sprintTap === false ? '押している間 走る' : '1回押すと走り続ける'), crouch: () => '走行中はスライディング', grapple: () => '長押しで巻き取り・ジャンプで解除', reload: () => '近接武器は長押しで近接防御', grenade: () => '長押しで選択ホイール', flask: () => '長押しで薬瓶・救急キット・酒を選択', item1: () => '長押しで選択ホイール' };
   const nameOf = (a) => NAME[a] || I.bareName((I.BIND_LIST.find((b) => b[0] === a) || [a, a])[1]);
   // (a long one on two lines: ホイールクリック)
   const capOf = (c) => { const n = c ? (/^(Shift|Control|Alt)Right$/.test(c) ? '右 ' : '') + esc(I.codeName(c)) : ''; return n.length > 7 ? `<small>${n.replace(/(?=クリック)/, '<br>')}</small>` : n; };
@@ -119,7 +119,7 @@
   const resetHTML = () => `<div class="nz-kinds">${Object.entries(KIND).map(([k, [t]]) => `<button class="nz-tp${k === kind ? ' on' : ''}" data-k="${k}" tabindex="-1">${N.LAMP}${t}</button>`).join('')}</div><div class="nz-erase" id="nz-erase">${eraseHTML()}</div><div class="nz-act">${N.btn({ id: 'rs-go', label: 'リセットする', cls: 'red' })}</div>`;
   function askReset() {
     const k = kind, b = back, s0 = slim;
-    UI().choice(`${KIND[k][0].replace('のみ', '')}をリセット`, `この操作は元に戻せない${inRun() ? '<br>プレイ中のランはそのまま終了' : ''}`, [{ icon: '⚠', label: 'リセットする', sub: 'リセット後に再読み込み', key: 'reset-yes', onPick: () => {
+    UI().choice(`${KIND[k][0].replace('のみ', '')}をリセット`, `この操作は元に戻せない${inRun() ? '<br>プレイ中のランはそのまま終了' : ''}`, [{ icon: '⚠', label: 'リセットする', gone: true, sub: 'リセット後に再読み込み', key: 'reset-yes', onPick: () => {
       G.sfx.ui('select'); G.save.reset(k); if (G.game) G.game.state = 'title'; UI().screen(N.page({ id: 'reset-done', body: '<div class="nu-ask nu-in"><div class="nu-ttl">リセットしました</div><div class="nu-say">再読み込みします</div></div>', veil: 'still' }), 'nu-scr dim'); setTimeout(() => location.reload(), 500);
     } }], () => Y.open('reset', b, s0));
   }
@@ -134,8 +134,8 @@
   // where the first press was
   let ask = false; const inHall = () => !!(G.Lobby && G.Lobby.active);
   function outs() {
-    const GD = G.Guide, b = page === 'help' ? (GD.hallActive && GD.hallActive() ? N.btn({ id: 'nz-quit', label: '案内をやめる' }) : '') + (GD.canReplay && GD.canReplay() && inHall() ? N.btn({ id: 'nz-pro', label: '序章をもう一度' }) : '') + (GD.canPriest && GD.canPriest() ? N.btn({ id: 'nz-priest', label: '神官の練習' }) : '') + N.btn({ id: 'nz-again', label: '最初のランのヒントを最初から' }) : page !== 'keys' ? '' : ask ? `<span class="nz-ask">全てのキーが対象</span>${N.btn({ id: 'kc-yes', label: '初期設定に戻す', cls: 'red' })}${N.btn({ id: 'kc-no', label: 'やめる' })}` : N.btn({ id: 'kc-reset', label: '初期設定に戻す' });
-    UI().put(scr.querySelector('#nz-out'), b + N.btn({ id: EXIT[page], label: G.HallUI ? G.HallUI.leaveWord(back) : '戻る', key: 'Esc' })); scr.querySelector('#' + EXIT[page]).onclick = () => { click(); leave(); };
+    const GD = G.Guide, b = page === 'help' ? (GD.hallActive && GD.hallActive() ? N.btn({ id: 'nz-quit', label: '案内をやめる' }) : '') + (GD.canReplay && GD.canReplay() && inHall() ? N.btn({ id: 'nz-pro', label: '序章をもう一度' }) : '') + (GD.canPriest && GD.canPriest() ? N.btn({ id: 'nz-priest', label: '神官の練習' }) : '') + N.btn({ id: 'nz-again', label: '最初のランのヒントを最初から' }) : page !== 'keys' ? '' : ask ? `<span class="nz-ask">全てのキーが対象</span>${N.btn({ id: 'kc-yes', label: '初期設定に戻す', cls: 'red' })}${N.btn({ id: 'kc-no', label: 'キャンセル' })}` : N.btn({ id: 'kc-reset', label: '初期設定に戻す' });
+    UI().put(scr.querySelector('#nz-out'), b + N.btn({ id: EXIT[page], label: G.HallUI ? G.HallUI.leaveWord(back) : '戻る', key: 'Esc' })); scr.querySelector('#' + EXIT[page]).onclick = () => { G.sfx.ui('back'); leave(); };
   }
   function draw() {
     const s = scr; I.capturing = false; wait = null; ask = false;

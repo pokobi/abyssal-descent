@@ -182,13 +182,13 @@
     const first = !o.querySelector('#insp-close');
     G.ui.put(o, html + '<button class="btn" id="insp-close">↩ 閉じる</button>'); // (the answer put over the wait in place)
     if (first) o.scrollTop = 0;
-    o.querySelector('#insp-close').onclick = () => { snd('click'); IN.close(); };
+    o.querySelector('#insp-close').onclick = () => { snd('back'); IN.close(); };
     if (G.StatusUI) G.StatusUI.mount(o);
   }
   // (the PC's own look: a screen of its own in place of the empty one, the others of the room to go over to, js/coop/numate.js)
   function paintNu(html) {
     hold = G.ui.screen(html, 'nu-scr dim insp-hold'); K.NuMate.mount(hold);
-    hold.querySelector('#insp-close').onclick = () => { snd('click'); IN.close(); };
+    hold.querySelector('#insp-close').onclick = () => { snd('back'); IN.close(); };
     for (const b of hold.querySelectorAll('[data-mate]')) b.onclick = () => { if (+b.dataset.mate === openFor.id) return; const k = back0; IN.open(+b.dataset.mate, k); };
   }
   const waitHTML = (name, t, bad) => K.NuMate ? K.NuMate.html(openFor.id, name, null, t, bad) : `<div class="sw insp"><div class="sh"><div class="sh-t">EQUIPMENT<span>${esc(name)} の装備</span></div></div><div class="insp-wait${bad ? ' bad' : ''}">${t}</div></div>`;

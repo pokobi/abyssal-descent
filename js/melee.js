@@ -34,7 +34,7 @@
   };
   W.meleeBusy = () => ms.ph !== 'idle';
   // the guard numbers shown on a weapon's hover card: [label, value]
-  W.guardStats = (d) => (d.guard ? [['ガード率', Math.round(d.guard[0] * 100) + '%'], ['ガード量', '' + d.guard[1]], ['ガード範囲', d.guard[2] * 2 + '°']] : [['ガード', '不可']]);
+  W.guardStats = (d) => (d.guard ? [['近接防御率', Math.round(d.guard[0] * 100) + '%'], ['近接防御量', '' + d.guard[1]], ['近接防御範囲', d.guard[2] * 2 + '°']] : [['近接防御', '不可']]);
 
   // ---------------- guard (hold reload with a melee weapon) ----------------
   // While held: walk only, no attacks. Hits from in front (within the weapon's arc) lose part of their damage; what was cut drains the gauge.
@@ -102,7 +102,7 @@
     G.fx.sparks(at, fw.clone().negate(), 10, 0xffe0a0, 6);
     G.sfx.impact(at, 'metal'); G.sfx.mech('boltFwd', 0, 0.6);
     P.addShake(0.12);
-    if (gd.g <= 0) { gd.on = false; gd.lock = true; gd.brk = 1; G.ui.toastSmall('🛡️ ガード量が尽きた'); if (G.sfx.shieldBreak) G.sfx.shieldBreak(at); }
+    if (gd.g <= 0) { gd.on = false; gd.lock = true; gd.brk = 1; G.ui.toastSmall('🛡️ 近接防御量が尽きた'); if (G.sfx.shieldBreak) G.sfx.shieldBreak(at); }
     return dmg - cut;
   };
   let gEl = null;

@@ -546,7 +546,7 @@
     };
 
     // ---------------- what comes back of the blows
-    const MET = { 1: '回避', 2: '見切り', 3: '防御', 4: 'スタン耐性' };
+    const MET = { 1: '回避', 2: '見切り', 3: '近接防御', 4: 'スタン耐性' };
     let metT = 0;
     K.handlers.vsr = function (m, from) {
       if (m.to !== K.id) { if (host() && K.players.has(m.to)) { m.i = from; K.net.send(m.to, m); } return; }

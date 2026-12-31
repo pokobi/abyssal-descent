@@ -90,7 +90,7 @@
     const augs = [...P().buffs.keys()].filter((id) => G.BUFF_BY_ID[id] && G.BUFF_BY_ID[id].skill === sk.id).length;
     ask(`⚠ ${d.ult ? 'アルティメット' : 'スキル'}を売却しますか？`, `<b style="color:${R(d.rarity)}">[${key}] ${d.icon} ${U.esc(d.name)}${G.abilities.lvText(sk) ? ' ' + G.abilities.lvText(sk) : ''}</b> を売却します。${d.ult ? `${key}枠は初期のアルティメット（${G.SKILL_BY_ID[G.Classes ? G.Classes.of(P().cls).ult : G.DEFAULT_ULT].name}）に戻ります。` : key + '枠は空になります。'}${augs ? `<br>このスキル専用の強化（${augs}種）は同じスキルを再び入手するまで効果がありません。` : ''}`, [
       { icon: '💰', label: `売る（+${fmt(PW.skillValue(sk))}🪙）`, onPick: () => { sellSkill(i); again(); } },
-      { icon: '↩', label: 'やめる', onPick: again },
+      { icon: '↩', label: 'キャンセル', onPick: again },
     ]);
   }
   // ---------------- confirmations ----------------
@@ -105,14 +105,14 @@
       opts.push({ icon: '🗃️', label: `武器だけ売る（+${fmt(base)}🪙）`, sub: 'アタッチメントは外してインベントリへ', onPick: () => { sellGun(w, false); again(); } });
       opts.push({ icon: '💰', label: `アタッチメントごと売る（+${fmt(base + extra)}🪙）`, sub: 'アタッチメントも一緒に手放します', onPick: () => { sellGun(w, true); again(); } });
     } else opts.push({ icon: '💰', label: `売る（+${fmt(base)}🪙）`, onPick: () => { sellGun(w, false); again(); } });
-    opts.push({ icon: '↩', label: 'やめる', onPick: again });
+    opts.push({ icon: '↩', label: 'キャンセル', onPick: again });
     ask('⚠ 武器を売却しますか？', `<b style="color:${R(w.def.rarity)}">${G.weapons.keyLabel(w)}${w.def.icon} ${U.esc(w.def.name)}</b> を売却します。売却した武器は戻りません。${attTxt}${P().weapons.length <= 1 ? `<br><b style="color:#ff8a70">⚠ これが最後の銃です。売ると${P().melee && P().melee.id !== (G.BARE_MELEE || 'fists') ? '近接武器' : '素手'}だけで戦うことになります。</b>` : ''}`, opts);
   }
   function confirmMelee() {
     const m = P().melee;
     ask('⚠ 近接武器を売却しますか？', `<b style="color:${R(m.def.rarity)}">${m.def.icon} ${U.esc(m.def.name)}</b> を売却します。売ると近接武器は素手になります。`, [
       { icon: '💰', label: `売る（+${fmt(PW.meleeValue(m))}🪙）`, onPick: () => { sellMelee(); again(); } },
-      { icon: '↩', label: 'やめる', onPick: again },
+      { icon: '↩', label: 'キャンセル', onPick: again },
     ]);
   }
   // a weapon in the bag: asked as one in hand is, always (what is on it goes with it, or into the bag)
@@ -128,7 +128,7 @@
       } });
       opts.push({ icon: '💰', label: `アタッチメントごと売る（+${fmt(all)}🪙）`, sub: 'アタッチメントも一緒に手放します', onPick: () => { if (held()) sellInst(it, 1); again(); } });
     } else opts.push({ icon: '💰', label: `売る（+${fmt(all)}🪙）`, onPick: () => { if (held()) sellInst(it, 1); again(); } });
-    opts.push({ icon: '↩', label: 'やめる', onPick: again });
+    opts.push({ icon: '↩', label: 'キャンセル', onPick: again });
     const attTxt = atts.length ? `<br>装着中のアタッチメント：${atts.map((a) => `${G.ATT_BY_ID[a].icon} ${G.ATT_BY_ID[a].name}`).join('、')}` : '';
     ask(it.type === 'melee' ? '⚠ 近接武器を売却しますか？' : '⚠ 武器を売却しますか？', `インベントリの <b style="color:${R(d.rarity)}">${d.icon} ${U.esc(d.name)}</b> を売却します。売却した武器は戻りません。${attTxt}`, opts);
   }
@@ -136,7 +136,7 @@
     const a = G.ATT_BY_ID[id];
     ask('⚠ 装着中のアタッチメントを売却しますか？', `<b style="color:${R(a.rarity)}">${a.icon} ${U.esc(a.name)}</b> は <b>${G.weapons.keyLabel(w)}${w.def.icon} ${U.esc(w.def.name)}</b> に装着中です。<br>外して売却するとその武器から効果（${U.esc(a.desc)}）が失われます。`, [
       { icon: '💰', label: `外して売る（+${fmt(PW.attValue(id))}🪙）`, onPick: () => { sellAtt(id, w); again(); } },
-      { icon: '↩', label: 'やめる', onPick: again },
+      { icon: '↩', label: 'キャンセル', onPick: again },
     ]);
   }
 
@@ -179,7 +179,7 @@
     GM()._keepModal = true;
     setTimeout(() => ask(title, `${what} <b>（+${fmt(sum)}🪙）</b> を売却します。${warn ? `<br><span style="color:#e080ff">⚠ ${warn} が含まれています。</span>` : ''}`, [
       { icon: '💰', label: `全て売る（+${fmt(sum)}🪙）`, onPick: () => { doSell(); again(); } },
-      { icon: '↩', label: 'やめる', onPick: again },
+      { icon: '↩', label: 'キャンセル', onPick: again },
     ]), 0);
   }
   function getBulk(tab) {
@@ -321,7 +321,7 @@
     wireTabs(s);
     wireRows(s, list);
     wireBulk(s, bulk);
-    s.querySelector('#pw-close').onclick = () => { G.sfx.ui('click'); GM()._keepModal = false; GM().resume(); };
+    s.querySelector('#pw-close').onclick = () => { G.sfx.ui('back'); GM()._keepModal = false; GM().resume(); };
   };
   // one row's thing sold (one, or all of it): that row drawn again - or gone, sold out - and the tabs' counts, the coins and the bulk
   // button; the rest of the screen is left as it is. The counter drawn since by another hand (a confirmation over it): drawn whole

@@ -344,7 +344,8 @@
     _n1.set(h.right ? 0.55 : -0.55, -1, 0.15); _n1.addScaledVector(_ax, -_n1.dot(_ax)).normalize(); _n2.crossVectors(_ax, _n1);
     _C0.copy(_S).addScaledVector(_ax, a); _N1.copy(_n1).multiplyScalar(r); _N2.copy(_n2).multiplyScalar(r);
     toHand(_B0.copy(_ax).multiplyScalar(a), h); toHand(_B1.copy(_N1), h); toHand(_B2.copy(_N2), h);
-    let dp = 0; if (h.ps) { dp = phi - h.phi; dp -= Math.round(dp / TAU) * TAU; }
+    // (h.back: on its way back to a hold it had before (p0, q0: gunlook.js), and weighed by how far it is from that one)
+    let dp = 0; if (h.ps) { dp = phi - (h.back ? h.p0 : h.phi); dp -= Math.round(dp / TAU) * TAU; }
     _rw.cp = 0.3 * (1 - c) + 0.1 * dp * dp;
   }
   // one weighing at (_rw.phi, _rw.th), into _rw.v
@@ -361,7 +362,7 @@
     _hc.set(Math.sin(cD), -cc * Math.sin(cF), cc * Math.cos(cF));
     const past = Math.acos(U.clamp(_hc.dot(_hv), -1, 1)); _pv.past = past; _pv.fx = co ? Math.max(0, past - FIX_IN) : 0;
     let dt = 0;
-    if (h.ps) { dt = th - h.th; dt -= Math.round(dt / TAU) * TAU; }
+    if (h.ps) { dt = th - (h.back ? h.q0 : h.th); dt -= Math.round(dt / TAU) * TAU; }
     _rw.v = 0.35 * ((cF - w0[0]) * (cF - w0[0]) + (cD - w0[1]) * (cD - w0[1])) + 3 * past * past
       + 1.1 * (1 - ct) + _rw.cp + 0.3 * dt * dt;
     seen(_S, _cE); inView(_cE, 2); _rw.v += _rw.sn + _rw.iv;

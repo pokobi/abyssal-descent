@@ -308,7 +308,7 @@
   function stop() {
     if (!st) return; armsOff(); turning = false;
     if (st.faced) { st.faced.position.copy(st.faced.userData.rest.p); st.faced.quaternion.copy(st.faced.userData.rest.q); }
-    if (st.melee) { for (const h of st.grips) { h.slow = 0; if (h.f0) { h.f = h.f0; h.t = h.t0; h.f0 = null; } } } else if (st.model) unwork(st.model);
+    if (st.melee) { for (const h of st.grips) { h.slow = 0; h.back = false; if (h.f0) { h.f = h.f0; h.t = h.t0; h.f0 = null; } } } else if (st.model) unwork(st.model);
     st = null;
   }
   GL.stop = stop;
@@ -541,11 +541,11 @@
     const s = st; if (!s || !s.melee) return;
     if (s.mm !== mm) { stop(); return; }
     if (s.cut) { s.ck -= dt / s.cutT; if (s.ck <= 0) { stop(); return; } } else { if (s.kind === 'turn') again(s, dt); else s.t += dt; if (s.t >= s.K.dur) { stop(); return; } }
-    if (G.weapons.meleePhase() !== 'idle') { if (!s.cut) GL.cut('fire'); s.swung = true; }
+    if (G.weapons.meleePhase() !== 'idle') { if (!s.cut) GL.cut('fire'); s.swung = true; for (const h of s.grips) h.back = false; }
     if (s.swung) return;
-    // (set back, the hand looks for its hold from the one it had before: turned round several times it may have found another as good,
-    // and the weapon would stay a little askew)
-    if (!s.cut && s.t > s.K.dur - 0.18) { for (const h of s.grips) if (h.p0 !== null && h.p0 !== undefined) { h.tp = h.p0; h.tt = h.q0; } }
+    // (set back, or cut short, the hand goes for the hold it had before: it is slow to leave the one it is in, and turned far round it
+    // stayed in a worse one for good, the weapon askew)
+    if (s.cut || s.t > s.K.dur - 0.18) { for (const h of s.grips) if (h.p0 !== null && h.p0 !== undefined) { h.back = true; h.tp = h.p0; h.tt = h.q0; } }
     const K = s.K, k = share(s) + carry(s, (t) => 1 - smooth(K.dur - 0.2, K.dur, t)) * EASE.q(clamp(s.ck, 0, 1)), f = 1 - Math.exp(-dt / (0.03 + 0.03 * s.wt)), raw = K.raw, shield = !raw && mm.def.model !== 'twin';
     let kx = 0, ky = 0, kz = 0, ka = 0;
     for (const [t0, how, a] of K.hits) { const tt = s.t - t0; if (tt < 0 || tt > 0.6) continue; const q = KNOCK[how] || KNOCK.dn, e = Math.exp(-tt * 11) * Math.sin(tt * 34) * (a || 1) * 1.6 * k; kx += q[0] * e; ky += q[1] * e; kz += q[2] * e; ka += (q[3] + q[5]) * e; }

@@ -585,8 +585,8 @@ html.nh #hud #faith.on { display: block; order: 5; position: relative; flex: non
   .fa-name { color: #F0DC9A; } .fa-n { font: 700 calc(26*var(--u))/calc(26*var(--u)) var(--nu); color: #FFF0C4; } .fa-mx { font: 600 calc(17*var(--u))/1 var(--nu); color: var(--ash); margin-left: calc(-2*var(--u)); }
   .fa-how { margin-left: auto; font-size: calc(17*var(--u)); color: rgba(244,239,228,.82); }
   .fa-bar { position: relative; height: calc(8*var(--u)); background: rgba(12,11,10,.62); box-shadow: 0 0 0 1px rgba(244,239,228,.3), 0 0 0 2px rgba(0,0,0,.35); }
-  .fa-fill { position: absolute; left: 0; top: 0; bottom: 0; background: #F0DC9A; transition: width .18s ease-out; } .fa-cost { position: absolute; top: calc(-3*var(--u)); bottom: calc(-3*var(--u)); width: max(2px, calc(2*var(--u))); margin-left: -1px; display: none; background: #FFFDF2; box-shadow: 0 0 0 1px rgba(20,14,4,.7); }
-  &.can .fa-cost { display: block; } &.low .fa-fill { background: #C98F5A; } &.low .fa-n { color: #FFB98A; } &.low .fa-how { color: #FFE3B0; font-weight: 700; }
+  .fa-fill { position: absolute; left: 0; top: 0; bottom: 0; background: #F0DC9A; transition: width .18s ease-out; }
+  &.low .fa-fill { background: #C98F5A; } &.low .fa-n { color: #FFB98A; } &.low .fa-how { color: #FFE3B0; font-weight: 700; }
   .fa-up { position: absolute; left: calc(100% + 12*var(--u)); bottom: calc(-8*var(--u)); opacity: 0; font: 700 calc(24*var(--u))/calc(26*var(--u)) var(--nu); color: #FFF0C4; white-space: nowrap; } .fa-new { position: absolute; top: 0; bottom: 0; opacity: 0; background: #FFFDF2; }
   &.upa .fa-up { animation: faUpA 1.3s ease-out both; } &.upb .fa-up { animation: faUpB 1.3s ease-out both; } &.upa .fa-new { animation: faNewA 1s ease-out both; } &.upb .fa-new { animation: faNewB 1s ease-out both; }
   &.pray .fa-fill { box-shadow: 0 0 calc(12*var(--u)) rgba(255,232,170,.8); } &.pray .fa-how { color: #FFF0C4; } }

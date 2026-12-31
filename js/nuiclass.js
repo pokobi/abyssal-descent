@@ -189,7 +189,7 @@
   }
   // what a class is good at and what it pays for it: a green tag and a red one, the numbers in the same colour
   NC.pm = (c) => { const w = (s) => esc(s).split('・').map((t) => `<span>${t.replace(/[+-]\d+(%|枚|回)/g, '<b>$&</b>')}</span>`).join(''), row = (k, n, s) => `<div class="nc-pm-r ${k}${s === 'なし' ? ' no' : ''}"><span><u class="nu-tri${k === 'dn' ? ' d' : ''}"></u>${n}</span><p>${w(s)}</p></div>`; return `<div class="nc-pm">${row('up', '長所', c.plus)}${row('dn', '短所', c.minus)}</div>`; };
-  NC.arm = (d, w, h, atts, ax) => (G.BodyView && G.BodyView.gunHTML && G.BodyView.gunHTML({ kind: G.MELEE_BY_ID[d.id] ? 'melee' : 'gun', id: d.from || d.id, rar: d.rarity, atts: atts || {}, view: 'side', w: w * N.u(), h: h * N.u(), ax: ax || 0, ay: ax ? 0.5 : 1 })) || `<i class="nc-armi">${N.icon(d.icon, 'l')}</i>`;
+  NC.arm = (d, w, h, atts, ax) => (G.BodyView && G.BodyView.gunHTML && G.BodyView.gunHTML({ kind: G.MELEE_BY_ID[d.id] ? 'melee' : 'gun', id: d.id, rar: d.rarity, atts: atts || {}, view: 'side', w: w * N.u(), h: h * N.u(), ax: ax || 0, ay: ax ? 0.5 : 1 })) || `<i class="nc-armi">${N.icon(d.icon, 'l')}</i>`;
   // the weapons' pictures under el drawn (bodyview.js does them a little each frame, quicker while it is told a page is open)
   let picT = 0;
   NC.pics = function (el) {

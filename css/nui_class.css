@@ -40,6 +40,7 @@
 .nu .nc-detail.tight .nc-pm { gap: calc(4*var(--u)); margin-top: calc(6*var(--u)); } .nu .nc-detail.tight .nc-pm-r { padding-top: calc(2*var(--u)); padding-bottom: calc(2*var(--u)); }
 .nu .nc-arms { display: flex; justify-content: space-between; margin-top: calc(18*var(--u)); }
 .nu .nc-arm { position: relative; width: calc(var(--w) * var(--u)); }
+.nu .nc-armi { display: block; width: calc(72*var(--u)); height: calc(72*var(--u)); max-width: 100%; max-height: 100%; }
 .nu .nc-arm > :is(.bv-gun, .nc-armi) { display: block; height: calc(64*var(--u)); }
 .nu .nc-arm > .nc-armi { width: calc(64*var(--u)); }
 .nu .nc-arm > p { display: flex; align-items: center; gap: calc(6*var(--u)); margin-top: calc(8*var(--u)); padding-top: calc(6*var(--u)); border-top: max(2px, calc(3*var(--u))) solid var(--rc); white-space: nowrap; }

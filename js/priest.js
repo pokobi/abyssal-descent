@@ -14,6 +14,8 @@
   PR.KILL = 5; PR.GRACE = 60; PR.RATE = 1; PR.WAIT = 1.5; PR.R = 15; PR.BAN_R = 6; PR.BAN_T = 8; PR.REACH = 45; PR.IMMUNE = 5; PR.LOW = 25;
   // 日輪: how far it goes and for how long, how far about it burns, how far it bursts, what each does; 守護: the overshield a 治癒 leaves, and for how long
   PR.SUN = { len: 25, t: 4, r: 5, r2: 8, dps: 160, end: 400, iv: 0.25 }; PR.OS = 0.15; PR.OS_T = 8;
+  PR.EMBER = { n: 60, t: 4, r: 2, gap: 1.5 }; // (残り火: a second, how long a spot burns, how far about it, a spot every so many m)
+  PR.PULL = { r: 8, v: 9, rival: 6, stop: 1.2 }; // (引力: how far about it, m a second, a rival, and how near under it)
   const IC = (k, e) => (G.Icons && G.Icons.ch ? G.Icons.ch(k, e) : e);
   PR.RITES = [
     { id: 'heal', name: '治癒', icon: IC('pr:heal', '💗'), cost: 25, col: '#9be3a8' },
@@ -49,14 +51,14 @@
   const ek = (sk) => (sk ? A.effK(sk) : 1);
   PR.nums = function (sk) {
     const k = ek(sk), a = m(), r = PR.R * (a.x_bell ? 1.4 : 1), t = a.x_sermon ? 14 : 10;
-    return { r, t, heal: (has('priest_1a') ? 0.15 : 0.1) * k, dmg: 0.15 * k, spd: 0.1 * k, os: has('priest_2b') ? PR.OS : 0, dps: PR.SUN.dps * k, end: PR.SUN.end * k, ban: (has('priest_1b') ? 0.35 : 0.2) * k, banR: has('priest_1b') ? 9 : PR.BAN_R, banT: PR.BAN_T };
+    return { r, t, heal: (has('priest_1a') ? 0.15 : 0.1) * k, dmg: 0.15 * k, spd: 0.1 * k, os: has('priest_2b') ? PR.OS : 0, dps: PR.SUN.dps * k, end: (a.x_dusk ? 700 : PR.SUN.end) * k, sr: a.x_wide ? 7 : PR.SUN.r, st: a.x_long ? 6 : PR.SUN.t, em: a.x_ember ? PR.EMBER.n * k : 0, ban: (has('priest_1b') ? 0.35 : 0.2) * k, banR: has('priest_1b') ? 9 : PR.BAN_R, banT: PR.BAN_T };
   };
   const pc = (v) => Math.round(v * 1000) / 10 + '%', md = (v) => Math.round(v * 10) / 10 + 'm';
   PR.desc = function (id) {
     const n = PR.nums(slotOf());
     if (id === 'heal') return `自分と周囲${md(n.r)}の味方を最大HPの${pc(n.heal)}回復。状態異常も解除。${n.os ? `${PR.OS_T}秒間、最大HPの${pc(n.os)}のオーバーシールド。` : ''}`;
     if (id === 'bless') return `自分と周囲${md(n.r)}の味方が${n.t}秒間、与ダメージ+${pc(n.dmg)}。移動・攻撃・リロードの速度+${pc(n.spd)}。`;
-    if (id === 'sun') return `前へ${PR.SUN.len}m進む光球が周囲${PR.SUN.r}mの敵に毎秒${Math.round(n.dps)}の炎属性ダメージ。最後は爆発して半径${PR.SUN.r2}mに${Math.round(n.end)}の炎属性ダメージ。`;
+    if (id === 'sun') return `${n.st}秒かけて壁に沿って前へ${PR.SUN.len}m進む光球が周囲${n.sr}mの敵に毎秒${Math.round(n.dps)}の炎属性ダメージ。最後は爆発して半径${PR.SUN.r2}mに${Math.round(n.end)}の炎属性ダメージ。`;
     return `照準先の半径${md(n.banR)}の敵が${n.banT}秒間、正面装甲とシールドを失い被ダメージ+${pc(n.ban)}。ボスには被ダメージだけ。`;
   };
 
@@ -72,7 +74,7 @@
     if (q) { const add = Math.min(Math.max(0, v - q.left), Math.max(0, c.osMax() - p.os)); p.os += add; q.left += add; q.t = PR.OS_T; return; }
     const n = (p.tShields || []).length; c.timedShield(v, PR.OS_T, p.os + v); if (p.tShields && p.tShields.length > n) p.tShields[p.tShields.length - 1].pr = 1;
   }
-  // d: { k the rite, p where, r how far, v how much, t how long, im: 洗礼, s: 祝福's speed, os: 守護; 日輪's: q which way, l how far it gets }
+  // d: { k the rite, p where, r how far, v how much, t how long, im: 洗礼, s: 祝福's speed, os: 守護; 日輪's: q which way }
   PR.land = function (d) {
     const p = P(), c = C(); if (!p) return;
     const at = V(d.p[0], d.p[1], d.p[2]);
@@ -127,10 +129,38 @@
 
   // ---- 日輪: a small sun let go from the hand, on through the foes at a walk, white and burst at the end of its way ----
   // Every page has it going (the way is the same on each: it is worked out from the same place, over the same ground); only the page of the
-  // one who let it go does the harm. It goes over the floor at a man's height, up and down with it, and no further than the first wall.
-  const suns = [], SS = 0.5, UP = V(0, 1, 0);
+  // one who let it go does the harm. It goes over the floor at a man's height, up and down with it. A wall does not end it: it goes on along
+  // it at what is left of its pace, and where there is no way on (a corner, a wall met square) it stays there till its time is up.
+  const suns = [], SS = 0.5, CLR = 1.25, BARS = { bars: true }, UP = V(0, 1, 0);
   function sunWay(at, dir, max) {
     const w = G.world, d = dir.clone(); d.y = U.clamp(d.y, -0.2, 0.3); d.normalize();
+    // (its heading over the ground, the way across it; hit: a wall that way within r, with how far off its face is)
+    const h = V(d.x, 0, d.z), hl = h.length(); if (hl > 1e-4) h.divideScalar(hl); const u = V(), v = V(), n = V(), o = V(), g = V();
+    const hit = (x, z, q, r) => { o.set(c.x + x, c.y, c.z + z); const a = w.raycast(o, q, r, BARS); if (!a || a.normal.y >= 0.5) return null; n.set(a.normal.x, 0, a.normal.z); if (n.lengthSq() < 1e-6) return null; n.normalize(); let k = -q.dot(n); if (k < 0) { n.negate(); k = -k; } return { t: a.t, k, p: a.t * k, x: n.x, z: n.z }; };
+    const go = (x, z) => { const l = Math.hypot(x, z); if (l < 0.01) return false; g.set(x / l, 0, z / l); const a = hit(0, 0, g, l + 0.3); if (a) return false; c.x += x; c.z += z; return true; };
+    let wide = CLR;
+    const step = () => {
+      const x0 = c.x, z0 = c.z; v.copy(h).multiplyScalar(SS * hl);
+      for (let i = 0; i < 3; i++) {
+        const l = v.length(); if (l < 0.02) { v.set(0, 0, 0); break; } u.copy(v).divideScalar(l);
+        let a = hit(0, 0, u, 3); if (a && a.p - l * a.k >= CLR) a = null;
+        if (!a) { // (the way itself is free: a post or a jamb at one side of it is gone round, a gap too small for it is none)
+          const A1 = hit(-u.z * 0.6, u.x * 0.6, u, l + CLR), B1 = hit(u.z * 0.6, -u.x * 0.6, u, l + CLR);
+          if (A1 && B1) a = A1.t < B1.t ? A1 : B1; else if (A1 && A1.k > 0.3) { v.x += u.z * 0.2; v.z -= u.x * 0.2; break; } else if (B1 && B1.k > 0.3) { v.x -= u.z * 0.2; v.z += u.x * 0.2; break; } else break;
+        }
+        const into = l * a.k, may = Math.max(0, Math.min(into, a.p - CLR)); v.x += a.x * (into - may); v.z += a.z * (into - may);
+        if (a.p < CLR - 0.02) go(a.x * Math.min(0.25, CLR - a.p), a.z * Math.min(0.25, CLR - a.p)); // (too near it already: let off it)
+        if (i === 2 && v.dot(h) < 0.02) v.set(0, 0, 0);
+      }
+      if (v.dot(h) < 0) v.set(0, 0, 0); // (never back the way it came)
+      go(v.x, v.z);
+      // (its two sides: off the nearer one, or midway between both)
+      if (v.lengthSq() > 1e-4) u.copy(v).normalize(); else u.copy(h);
+      const s1 = V(-u.z, 0, u.x), s2 = V(u.z, 0, -u.x), a1 = hit(0, 0, s1, CLR), a2 = hit(0, 0, s2, CLR), t1 = a1 ? a1.p : CLR, t2 = a2 ? a2.p : CLR, m = U.clamp((t1 - t2) / 2 * (a1 && a2 ? 1 : 2), -0.25, 0.25);
+      if (Math.abs(m) > 0.02) go(s1.x * m, s1.z * m);
+      wide = CLR; for (const q of [h, u, s1, s2]) { const a = hit(0, 0, q, CLR); if (a) wide = Math.min(wide, a.p); }
+      return Math.min(1, Math.hypot(c.x - x0, c.z - z0) / (SS * Math.max(0.1, hl)));
+    };
     const c = at.clone(), pts = [], rise = d.y > 0.06, room = () => {
       const y0 = c.y, f = w.floorBelow(c.x, c.y + 0.3, c.z), on = f > -50 && c.y - f < 9, up = w.raycast(V(c.x, on ? Math.max(f + 0.4, c.y - 0.6) : c.y, c.z), UP, 6, {}), top = up ? up.point.y : c.y + 6;
       if (on) {
@@ -139,42 +169,76 @@
         if (c.y < lo) c.y = Math.min(lo, y0 + 0.4); else if (!rise) c.y = Math.max(lo, c.y - 0.3);
       }
       const low = on ? f + (top - f) * 0.5 : top - 1.2; if (c.y > top - 1.2) c.y = Math.max(low, top - 1.2);
-      pts.push({ x: c.x, y: c.y, z: c.z, f: on ? f : null, top });
+      pts.push({ x: c.x, y: c.y, z: c.z, f: on ? f : null, top, w: wide });
     };
     room();
-    for (let s = 0; s < max - 1e-6; s += SS) { const h = w.raycast(c, d, SS + 1.0, { bars: true }); if (h && h.normal.y < 0.5) break; c.addScaledVector(d, SS); room(); }
+    for (let s = 0; s < max - 1e-6; s += SS) { const k = hl > 1e-4 ? step() : 0; c.y += d.y * SS * k; room(); }
     return pts;
   }
   function launch(d, who) {
     const s = PR.SUN, at = V(d.p[0], d.p[1], d.p[2]), dir = V(d.q[0], d.q[1], d.q[2]); if (!(dir.lengthSq() > 0.01)) return null;
-    const pts = sunWay(at, dir, d.l >= 0 ? Math.min(s.len, d.l) : s.len), L = (pts.length - 1) * SS;
-    const o = { pts, L, T: Math.max(0.35, L / s.len * s.t), t: 0, nx: s.iv, hum: 0, own: who === P(), d, area: G.game.area, pos: at.clone(), f: null, top: at.y + 3, off: false, done: false };
+    const pts = sunWay(at, dir, s.len);
+    const o = { pts, w: CLR, T: Math.min(12, Math.max(1, +d.t || s.t)), t: 0, nx: s.iv, hum: 0, own: who === P(), d, area: G.game.area, pos: at.clone(), f: null, top: at.y + 3, off: false, done: false };
     sunAt(o); suns.push(o); const f = FXS(); if (f && f.sun) f.sun(o, who); return o;
   }
   function sunAt(o) {
     const u = Math.min(o.pts.length - 1, Math.max(0, o.t / o.T * (o.pts.length - 1))), i = Math.floor(u), a = o.pts[i], b = o.pts[Math.min(o.pts.length - 1, i + 1)], k = u - i, m1 = (p, q) => p + (q - p) * k;
-    o.pos.set(m1(a.x, b.x), m1(a.y, b.y), m1(a.z, b.z)); o.top = Math.min(a.top, b.top); o.f = a.f === null || b.f === null ? a.f : m1(a.f, b.f);
+    o.pos.set(m1(a.x, b.x), m1(a.y, b.y), m1(a.z, b.z)); o.top = Math.min(a.top, b.top); o.w = m1(a.w, b.w); o.f = a.f === null || b.f === null ? a.f : m1(a.f, b.f);
   }
   function sunBurn(o) {
     const w = G.world, dmg = o.d.n * PR.SUN.iv;
-    for (const e of G.enemies.inRadius(o.pos, PR.SUN.r)) {
+    for (const e of G.enemies.inRadius(o.pos, o.d.r)) {
       if (!e.alive || e.ally || (G.Shrine && G.Shrine.cut(o.pos, e.pos)) || !w.los(o.pos, e.centerPos())) continue;
       C().damageEnemy(e, dmg, { src: 'skill', sk: SK, el: 'fire', icd: 1, icdKey: 'sun', proc: true, noMarker: true }); // (fire; a reaction on the same foe once a second)
     }
   }
+  // (引力: those about it are drawn in under it, quicker than it goes itself. Every page draws in the foes it shows; a rival, moved by its own
+  // page, is told so by the one who let it go)
+  function sunPull(o, dt, rival) {
+    const w = G.world, p = o.pos, s = PR.PULL;
+    for (const e of G.enemies.inRadius(p, s.r)) {
+      if (!e.alive || e.ally || !!e.rival !== rival || C().unmoved(e) || (G.Shrine && G.Shrine.cut(p, e.pos)) || !w.los(p, e.centerPos())) continue;
+      if (rival) { if (e.haul) e.haul(s.stop, s.rival, p); continue; }
+      const d = V(p.x - e.pos.x, 0, p.z - e.pos.z), l = d.length(); if (l > s.stop) G.enemies.pullTo(e, d.divideScalar(l), Math.min(l - s.stop, s.v * dt));
+    }
+  }
+  // (残り火: the floor it went over burns on. A foe is burnt once at a time however many spots it stands in, and not by them while the sun
+  // itself burns it)
+  const embers = []; let emT = 0; PR.embers = embers;
+  function ember(o) {
+    if (o.f === null) return; const l = o.em; if (l && Math.hypot(l.pos.x - o.pos.x, l.pos.z - o.pos.z) < PR.EMBER.gap && Math.abs(l.pos.y - o.f) < 0.5) { l.t = PR.EMBER.t; return; }
+    embers.push(o.em = { pos: V(o.pos.x, o.f, o.pos.z), t: PR.EMBER.t, n: +o.d.b || 0, own: o.own, area: o.area });
+  }
+  function emberTick(dt) {
+    if (!embers.length) { emT = 0; return; }
+    const f = FXS(), E = PR.EMBER, w = G.world, hit = new Set();
+    emT += dt; const burn = emT >= PR.SUN.iv; if (burn) emT -= PR.SUN.iv;
+    for (const m of embers.slice()) {
+      m.t -= dt; if (m.t <= 0 || m.area !== G.game.area) { const i = embers.indexOf(m); if (i >= 0) embers.splice(i, 1); continue; }
+      if (f && f.ember) f.ember(m.pos, E.r, dt, Math.min(1, m.t / 0.8));
+      if (!burn || !m.own) continue;
+      const c = m.pos.clone().setY(m.pos.y + 0.6);
+      for (const e of G.enemies.inRadius(m.pos, E.r + 1.5)) {
+        if (!e.alive || e.ally || hit.has(e) || Math.hypot(e.pos.x - m.pos.x, e.pos.z - m.pos.z) > E.r + (e.radius || 0.5) || Math.abs(e.pos.y - m.pos.y) > 1.5 || (G.Shrine && G.Shrine.cut(m.pos, e.pos)) || !w.los(c, e.centerPos())) continue;
+        if (suns.some((o) => o.own && !o.off && o.pos.distanceTo(e.pos) < o.d.r)) continue;
+        hit.add(e); C().damageEnemy(e, m.n * PR.SUN.iv, { src: 'skill', sk: SK, el: 'fire', icd: 1, icdKey: 'sun', proc: true, noMarker: true });
+        if (!embers.length) return; // (its own blow ended the fight)
+      }
+    }
+  }
   function sunTick(dt) {
-    const f = FXS();
+    const f = FXS(); emberTick(dt);
     for (let i = suns.length - 1; i >= 0; i--) {
       const o = suns[i]; if (o.area !== G.game.area) { o.off = true; suns.splice(i, 1); continue; }
-      o.t += dt; sunAt(o); o.hum -= dt; if (o.hum <= 0 && o.T - o.t > 0.3) { o.hum = 0.42; snd('sunHum', o.pos.clone()); }
-      while (o.own && !o.off && o.nx <= Math.min(o.t, o.T) + 1e-6) { o.nx += PR.SUN.iv; sunBurn(o); }
+      o.t += dt; sunAt(o); if (o.d.b) ember(o); if (o.d.g && o.t < o.T) sunPull(o, dt, false); o.hum -= dt; if (o.hum <= 0 && o.T - o.t > 0.3) { o.hum = 0.42; snd('sunHum', o.pos.clone()); }
+      while (o.own && !o.off && o.nx <= Math.min(o.t, o.T) + 1e-6) { o.nx += PR.SUN.iv; if (o.d.g) sunPull(o, 0, true); sunBurn(o); }
       if (o.off) { suns.splice(i, 1); continue; } // (its own blow ended the fight)
       if (o.t < o.T) continue;
       o.done = true; suns.splice(i, 1); if (f && f.sunBurst) f.sunBurst(o.pos.clone(), PR.SUN.r2, o.f); snd('sunEnd', o.pos.clone());
       if (o.own) C().explode(o.pos.clone(), PR.SUN.r2, o.d.e, { src: 'skill', sk: SK, el: 'fire', noFx: true, flat: true, los: true, knock: 8 });
     }
   }
-  const sunsOff = () => { for (const o of suns) o.off = true; suns.length = 0; };
+  const sunsOff = () => { for (const o of suns) o.off = true; suns.length = 0; embers.length = 0; };
   PR.suns = suns;
 
   // ---- performing one ----
@@ -193,7 +257,7 @@
     let at = p.pos.clone();
     if (r.id === 'ban') { const q = to || A.aim(PR.REACH).floorPt; if (q) at = q.clone(); }
     const d = { k: r.id, p: arr(at), r: r.id === 'ban' ? n.banR : n.r, v: r.id === 'heal' ? n.heal : r.id === 'bless' ? n.dmg : r.id === 'sun' ? 0 : n.ban, t: r.id === 'ban' ? n.banT : n.t, im: r.id === 'heal' && m().x_baptism ? 1 : 0 };
-    if (r.id === 'heal' && n.os) d.os = n.os; if (r.id === 'bless') d.s = n.spd; if (r.id === 'sun') { d.r = PR.SUN.r; d.t = PR.SUN.t; d.n = n.dps; d.e = n.end; }
+    if (r.id === 'heal' && n.os) d.os = n.os; if (r.id === 'bless') d.s = n.spd; if (r.id === 'sun') { d.r = n.sr; d.t = n.st; d.n = n.dps; d.e = n.end; if (n.em) d.b = n.em; if (m().x_pull) d.g = 1; }
     const f0 = PR.faith(); A.consume(sk); const c = Math.max(0, f0 - PR.faith());
     if (p.cutReload) p.cutReload(); // (as any skill that goes off: a reload going on would take the arms' motion down at once - castanim.js)
     const CA = G.CastAnim, mv = 'pr_' + r.id;
@@ -206,11 +270,11 @@
     const p = P();
     // (what goes round you goes from where you stand as the hand opens)
     if (d.k !== 'ban') d.p = arr(p.pos);
-    // (日輪: from before the breast, the way one looks; short of a wall one stands against)
+    // (日輪: from before the breast, the way one looks; on this side of a wall one stands against)
     if (d.k === 'sun') {
       const q = p.forward(), h = V(q.x, 0, q.z); if (h.lengthSq() < 1e-4) h.set(-Math.sin(p.yaw), 0, -Math.cos(p.yaw)); h.normalize();
       const o = p.pos.clone().setY(p.pos.y + (p.eyeH || 1.62) - 0.3), w = G.world.raycast(o, h, 2.1, { bars: true }); o.addScaledVector(h, w ? Math.max(0, w.t - 0.6) : 1.5);
-      d.p = arr(o); d.q = [q.x, q.y, q.z].map((x) => Math.round(x * 1000) / 1000); d.l = (sunWay(o, V(q.x, q.y, q.z), PR.SUN.len).length - 1) * SS;
+      d.p = arr(o); d.q = [q.x, q.y, q.z].map((x) => Math.round(x * 1000) / 1000);
     }
     PR.land(d); PR.show(d, p); if (PR.tell) PR.tell(d); PR.struck = [];
   }
@@ -322,8 +386,8 @@
     const bl = document.getElementById('hud-bl'), hud = document.getElementById('hud'); if (!bl || !hud) return false;
     if (!el || !el.isConnected) {
       el = document.createElement('div'); el.id = 'faith';
-      el.innerHTML = '<div class="fa-top"><span class="fa-name">信仰</span><b class="fa-n"></b><span class="fa-mx"></span><span class="fa-how"></span></div><div class="fa-bar"><i class="fa-fill"></i><i class="fa-cost"></i><i class="fa-new"></i></div><b class="fa-up"></b>';
-      el._n = el.querySelector('.fa-n'); el._mx = el.querySelector('.fa-mx'); el._how = el.querySelector('.fa-how'); el._fill = el.querySelector('.fa-fill'); el._cost = el.querySelector('.fa-cost');
+      el.innerHTML = '<div class="fa-top"><span class="fa-name">信仰</span><b class="fa-n"></b><span class="fa-mx"></span><span class="fa-how"></span></div><div class="fa-bar"><i class="fa-fill"></i><i class="fa-new"></i></div><b class="fa-up"></b>';
+      el._n = el.querySelector('.fa-n'); el._mx = el.querySelector('.fa-mx'); el._how = el.querySelector('.fa-how'); el._fill = el.querySelector('.fa-fill');
       el._new = el.querySelector('.fa-new'); el._up = el.querySelector('.fa-up'); el._seq = upSeq;
       bl.appendChild(el);
     }
@@ -353,8 +417,6 @@
     if (low && !p.dead && G.game.state === 'playing') note(false);
     cls(el, 'on', true); cls(el, 'low', low); cls(el, 'pray', pray); cls(el, 'full', f >= mx);
     txt(el._n, String(Math.floor(f + 1e-6))); txt(el._mx, '/ ' + mx); wid(el._fill, f / mx * 100);
-    // (what the rite chosen takes: a line across the bar, passed once there is enough. All there is stays one bright length)
-    cls(el, 'can', c > 0); { const l = (c / mx * 100).toFixed(1) + '%'; if (el._cost._l !== l) { el._cost._l = l; el._cost.style.left = l; } }
     const h = f >= mx ? '' : pray ? '祈祷中' : how(); if (el._how._h !== h) { el._how._h = h; el._how.innerHTML = h; }
     costTag(c, low);
     upAge += dt;

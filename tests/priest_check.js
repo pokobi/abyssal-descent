@@ -51,7 +51,7 @@ try {
   P.perks = [];
   const mod = (o) => { P._skm = { sk_sacrament: new Proxy(o, { get: (t, k) => t[k] || 0 }) }; };
   mod({ x_devote: 1 }); check(PR.cost('heal') === 20 && PR.cost('bless') === 28 && PR.cost('sun') === 48, '献身: 20% less'); mod({ x_bell: 1 }); check(near(PR.nums(sk).r, 21), '鐘楼: 21 m'); mod({ x_sermon: 1 }); check(PR.nums(sk).t === 14, '説教: 14 s'); P._skm = null;
-  for (const k of ['x_bell', 'x_devote', 'x_baptism', 'x_sermon', 'x_charge']) check(!!G.BUFF_BY_ID['sk_sk_sacrament_' + k], 'boon ' + k);
+  for (const k of ['x_bell', 'x_devote', 'x_baptism', 'x_sermon', 'x_charge', 'x_pull', 'x_wide', 'x_long', 'x_ember', 'x_dusk']) check(!!G.BUFF_BY_ID['sk_sk_sacrament_' + k], 'boon ' + k);
   check(!G.BUFF_BY_ID.sk_sk_sacrament_cd && !G.BUFF_BY_ID.sk_sk_sacrament_area, 'none for a cooldown it has not');
   { const hm = () => { const h = e.hp; C.damageEnemy(e, 100, { src: 'melee', armorPierce: true, noCrit: true }); return h - e.hp; }, m0 = P.melee, fill = () => { e.hp = e.maxHp = 1e6; };
     P.melee = W.makeMelee('m_mace'); P.recalc(); fill(); set(100); hm(); const a = hm(); P.buffs.set('pr_oil', 1); P.recalc(); const b = hm(); set(45); const c = hm(); set(5); const d = hm(); P.melee = W.makeMelee('m_basic'); set(0); const k0 = hm(); set(100); const k1 = hm();

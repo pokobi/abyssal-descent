@@ -337,20 +337,25 @@
   const scorch = (x, y, z, s) => quiet(() => G.fx.decal(V(x, y + 0.02, z), V(0, 1, 0), 'scorch', s, true));
   PF.sun = function (o, who) {
     if (!G.scene || !o) return; PF.act(who, 'sun');
-    const R0 = 5, K = 3.6, w = G.world, b = put(ball(), snMat(0), 6), co = put(geos().quad, coMat(), 8), g = ground(o.pos, R0, 1, GOLD), B = b.material.uniforms, Q = co.material.uniforms, G0 = g.material.uniforms;
+    const R0 = (o.d && o.d.r) || 5, K = 3.6, w = G.world, b = put(ball(), snMat(0), 6), co = put(geos().quad, coMat(), 8), g = ground(o.pos, R0, 1, GOLD), B = b.material.uniforms, Q = co.material.uniforms, G0 = g.material.uniforms;
     const lamp = w && w.lightSources ? { pos: o.pos.clone(), color: '#ffc27a', intensity: 0, range: 17, flame: 0, emit: false, ph: 0, prio: 6, steady: true } : null; if (lamp) w.lightSources.push(lamp);
-    let acc = 0, acw = 0, last = null; const F = [];
+    let acc = 0, acw = 0, acp = 0, last = null; const F = [];
     run((t, dt) => {
       if (o.off || o.done) return false;
       const p = o.pos, born = sm(0, 0.5, o.t), left = o.T - o.t, end = c01((0.34 - left) / 0.34), draw = left > 0.1 ? 1 - 0.3 * sm(0.34, 0.1, left) : 0.7 + 1.0 * c01((0.1 - left) / 0.1);
       // (no larger than the room it goes through lets it be)
-      const room = Math.min(1.2, Math.max(0.35, (o.top - (o.f === null ? p.y - 3 : o.f)) * 0.3)), R = room * (0.1 + 0.9 * born) * draw * (1 + 0.025 * Math.sin(o.t * 17) + 0.02 * Math.sin(o.t * 29));
+      const room = Math.min(1.2, Math.max(0.35, (o.w || 1.25) - 0.05), Math.max(0.35, (o.top - (o.f === null ? p.y - 3 : o.f)) * 0.3)), R = room * (0.1 + 0.9 * born) * draw * (1 + 0.025 * Math.sin(o.t * 17) + 0.02 * Math.sin(o.t * 29));
       b.position.copy(p); b.scale.setScalar(R); b.rotation.y = o.t * 0.5; B.uA.value = 1; B.uW.value = Math.max(1 - sm(0, 0.35, o.t), end * end);
       const S = R * K * 2; co.position.copy(p); co.quaternion.copy(G.camera.quaternion); co.scale.setScalar(S); Q.uB.value = 1 / K; Q.uA.value = (0.85 + 0.08 * Math.sin(o.t * 23)) * born * (1 + end); Q.uW.value = end; Q.uLo.value = o.f === null ? -1e3 : o.f; Q.uHi.value = o.top;
       g.visible = o.f !== null; if (g.visible) { g.position.set(p.x, o.f + 0.06, p.z); G0.uO.value.set(p.x, p.z); G0.uF.value = R0; G0.uA.value = 0.62 * born * (0.94 + 0.06 * Math.sin(o.t * 19)) * (1 + 0.8 * end); G0.uW.value = end * 0.6; }
       if (lamp) { lamp.pos.copy(p); lamp.intensity = 26 * born * (0.93 + 0.07 * Math.sin(o.t * 21)) * (1 + end); }
       // embers up from the ground it burns, drawn in a little under it; sparks and rags of fire thrown off its face, left behind it
       acc += dt * 75 * born; for (; acc > 1; acc--) { if (o.f === null) continue; const a = rnd(0, 6.283), d = Math.sqrt(Math.random()) * R0, c = Math.cos(a), s = Math.sin(a); mote(p.x + c * d, o.f + 0.05, p.z + s * d, -c * d * 0.25, rnd(0.8, 2.4), -s * d * 0.25, rnd(0.5, 1.1), rnd(0.018, 0.045), GOLD, 1.5, -0.2, 0.6); }
+      // (引力: streaks of light bent in to it from as far as it draws, quicker the nearer)
+      if (o.d && o.d.g && left > 0.3) for (acp += dt * 90 * born; acp > 1; acp--) {
+        const a = rnd(0, 6.283), D = G.Priest.PULL.r, r = D * rnd(0.45, 1), c = Math.cos(a), s = Math.sin(a), y = (o.f === null ? p.y - 1.2 : o.f) + rnd(0.15, 2.2), tl = rnd(0.32, 0.5), v = (r - R) / tl;
+        G.fx.streak.spawn(p.x + c * r, y, p.z + s * r, -c * v - s * v * 0.28, (p.y - y) / tl, -s * v + c * v * 0.28, tl, rnd(0.012, 0.024), 1.5, 0.86, 0.4, 1.6, 0, 0.09);
+      }
       acw += dt * 34 * born; for (; acw > 1; acw--) {
         const z = rnd(-1, 1), a = rnd(0, 6.283), q = Math.sqrt(1 - z * z), x = q * Math.cos(a), y = q * Math.sin(a), v = rnd(0.8, 2.6);
         if (Math.random() < 0.55) G.fx.streak.spawn(p.x + x * R, p.y + y * R, p.z + z * R, x * v * 1.6, y * v * 1.6 + 0.8, z * v * 1.6, rnd(0.25, 0.55), rnd(0.008, 0.016), 1.4, 0.72, 0.24, 1.5, 1.2, 0.06);
@@ -361,6 +366,11 @@
       if (o.f !== null && born > 0.6 && (!last || last.distanceTo(p) > 1.8)) { last = p.clone(); scorch(p.x, o.f, p.z, 2.6); }
       return true;
     }, () => { drop(b); drop(co); drop(g); if (lamp) { const i = w.lightSources.indexOf(lamp); if (i >= 0) w.lightSources.splice(i, 1); } });
+  };
+  // (残り火: the floor it went over, alight; k: how much of it is left)
+  PF.ember = function (p, r, dt, k) {
+    if (!G.scene) return;
+    for (let n = dt * 24 * k; n > 0; n--) { if (n < 1 && Math.random() > n) break; const a = rnd(0, 6.283), d = Math.sqrt(Math.random()) * r, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; G.fx.flameLick(x, p.y + 0.08, z, rnd(0.6, 1.15) * (0.5 + 0.5 * k)); if (Math.random() < 0.3) mote(x, p.y + 0.1, z, rnd(-0.3, 0.3), rnd(0.7, 1.9), rnd(-0.3, 0.3), rnd(0.5, 1), rnd(0.015, 0.035), GOLD, 1.4, -0.2, 0.6); }
   };
   PF.sunBurst = function (p, r, floor) {
     if (!G.scene || !p) return;

@@ -62,6 +62,7 @@ const T = {
   augnew_B: ['tests/augnew_B_test.js'],
   augnew_D: ['tests/augnew_D_test.js'],
   rewind: ['tests/rewind_test.js'], coop_rewind: ['tests/coop/rewind_test.js'],
+  armpic: ['tests/armpic_check.js'],
   wallaim: ['tests/wallaim_test.js'],
   skillcast: ['tests/skillcast_test.js', 'skills'], skillcast_ult: ['tests/skillcast_test.js', 'ults', 'leak'], skillcast_phone: ['tests/skillcast_test.js', 'phone'], coop_skillcast: ['tests/coop/skillcast_test.js'], castboon: ['tests/castboon_test.js'], castcut: ['tests/castcut_test.js'],
   basin: ['tests/basin_test.js'],
@@ -194,6 +195,7 @@ const MAP = [
   [/^js\/(weapons|abilities|skillaug|midsave|classes|meta)\.js$|^tests\/rapid_check\.js$/, ['rapid']], // (連続射撃, and what a save keeps of it; node only)
   [/^js\/game\.js$|^js\/coop\/core\.js$|^tests\/boonaside_check\.js$/, ['boonaside']], // (a boon's cards put aside, through a save and a lost line; node only)
   [/^js\/(statusui|player|combat|flask|priest)\.js$|^css\/bag\.css$|^tests\/statrow_check\.js$/, ['statrow']], // (the list of what one's numbers are: 回復力 told and at work, what is less in red; node only)
+  [/^js\/(nuiclass|nuitable|data_weapons|bodyview)\.js$|^css\/nui_class\.css$|^tests\/armpic_check\.js$/, ['armpic']], // (a weapon's picture on the class pages; node only)
   [/^js\/(forge|nuishop|data_armor|data_items|inventory)\.js$|^tests\/aim_check\.js$/, ['aim']], // (the armourer's box: a re-roll to a kind chosen; node only)
   [/^js\/(statusui|classes|icons|icondata|nuipick|bagcard|data_buffs|skillaug)\.js$|^tests\/onecolour_check\.js$/, ['onecolour']], // (the pictures of the boons and secret arts: one drawing, one colour each; node only)
   [/^js\/(rooms2|priest|hudextra)\.js$|^tests\/mercup_check\.js$/, ['mercup']], [/^js\/(priest|combat|world)\.js$|^tests\/sun_check\.js$/, ['sun']], // (日輪: its way, what it does, what stops it; node only)

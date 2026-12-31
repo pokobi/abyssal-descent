@@ -361,7 +361,7 @@
       metal.metalness = 0.9; metal.roughness = 0.42;   // (old gilt, worn: the steel's own grain under it, no light of its own to speak of)
       if (def.id === 'y_maw') { metal.color.setHex(0x241a2a); metal.emissive.setHex(0x120618); metal.emissiveIntensity = 0.2; poly.color.setHex(0x8c7036); }
       else if (def.id === 'y_storm') { metal.color.setHex(0xb8c4cc); metal.emissive.setHex(0x16303e); metal.emissiveIntensity = 0.2; poly.color.setHex(0x8c7036); }
-      else if (def.id === 'd_borer') { metal.color.setHex(0x4c4a48); metal.metalness = 0.85; metal.roughness = 0.55; poly.color.setHex(0x3a2a1c); } // 穿岩の長銃: dull dark iron and an old dark stock, no gilt
+      else if (def.id === 'd_borer') { metal.color.setHex(0x4c4a48); metal.metalness = 0.85; metal.roughness = 0.55; poly.color.setHex(0x3a2a1c); } // 対物ライフル: dull dark iron and an old dark stock, no gilt
       else if (def.id === 'm_hell') { metal.color.setHex(0x9a6428); metal.emissive.setHex(0x2c0e02); metal.emissiveIntensity = 0.22; poly.color.setHex(0x220c0a); }
       else { metal.color.setHex(0x86693a); metal.emissive.setHex(0x120a02); metal.emissiveIntensity = 0.12; poly.color.setHex(0x2a1014); poly.emissive.setHex(0x0a0204); poly.emissiveIntensity = 0.1; }
     }
@@ -1217,7 +1217,7 @@
     if (G.sfx.gunPrep) G.sfx.gunPrep(); // (the shots of the guns now in hand made ahead, in spare time: audio.js)
     if (model.pip) { const u = W.pipMaterial().uniforms; u.uKind.value = model.pipKind || 0; u.uRK.value = lensQ() / 0.92; } // (the reticle of this scope, at this scope's size on the screen)
     if (W.melee) W.melee.show(false);
-    // (how long the new one takes to come up: a skill may make it quicker, 全弾発射's 持ち替え無用 - ultimates.js W.switchK)
+    // (how long the new one takes to come up: a skill may make it quicker, フルバースト's 持ち替え無用 - ultimates.js W.switchK)
     W.switchMax = 0.35 * (W.switchK ? W.switchK() : 1);
     W.switchT = immediate ? 0 : W.switchMax;
     W.adsT = 0;
@@ -1570,7 +1570,7 @@
     if (w) {
       const s0 = W.stats(w);
       W.sightFx(s0);
-      // 永久弾倉: no reloads; the rounds come back by themselves
+      // 永久マガジン: no reloads; the rounds come back by themselves
       if (s0.noReload && w.mag < s0.mag) { w.regenAcc = (w.regenAcc || 0) + s0.mag * 0.35 * dt; while (w.regenAcc >= 1 && w.mag < s0.mag) { w.mag++; w.regenAcc -= 1; } }
     } else W.sightFx(null);
     if (!w) { // every gun put away: melee only (1 / 2 / the wheel have nothing else to switch to)
@@ -1693,11 +1693,11 @@
     let t = iv, n = 0; while (t > 0 && n < 100000) { t -= H144; n++; }
     r = n * H144; if (w144.size > 512) w144.clear(); w144.set(iv, r); return r;
   }
-  // a reload that would do nothing now: rounds are not being spent (全弾発射 and the like) and one is still in the gun, or the gun has none
-  // to reload (無尽, 永久弾倉). The R key does nothing then and the phone's button is drawn dim (mobile.js)
+  // a reload that would do nothing now: rounds are not being spent (フルバースト and the like) and one is still in the gun, or the gun has none
+  // to reload (無尽, 永久マガジン). The R key does nothing then and the phone's button is drawn dim (mobile.js)
   W.reloadIdle = function (w, s) { return !!w && !!s && (!!s.noReload || (G.player.stats.infAmmo > 0 && w.mag > 0)); };
   W.startReload = function (w, s) {
-    if (w.reloading || w.mag >= s.mag || s.noReload) return; // (永久弾倉: never)
+    if (w.reloading || w.mag >= s.mag || s.noReload) return; // (永久マガジン: never)
     if (W.reloadIdle(w, s)) return; // (rounds that are not spent: nothing to reload while one is left)
     if (P.handsBlocked()) return;
     P.beginHands('reload');   // (an item, a throwable, a search ... are put down: player.js stopActions)
@@ -1802,7 +1802,7 @@
   };
   // how far a gun is into its last rounds, those that turn the ammo counter red (ui.js): 0 before them, more with each, 1 at the very last.
   // Its shot thins out by it (audio.js A.thin). None while no round is spent, for a gun of heat or of one or two rounds, or for one whose
-  // rounds come back by themselves (永久弾倉: it would fire on at its last one)
+  // rounds come back by themselves (永久マガジン: it would fire on at its last one)
   W.lowK = function (w, s) {
     if (P.stats.infAmmo > 0 || s.heat || s.noReload || !(s.mag >= 3)) return 0;
     const n = Math.floor(Math.max(1, s.mag * 0.25)), m = Math.max(0, w.mag); return m > n ? 0 : (n - m + 1) / (n + 1);
@@ -1834,7 +1834,7 @@
     if (w.def.trait === 'goldrush') { const run = G.game.run; if (run.coins >= 3) { run.coins -= 3; s = Object.assign({}, s, { dmg: s.dmg * 2.2, goldShot: true }); } }
     // 月影 (moon): every 6th round is a sure crit that pierces two and lays ice
     if (w.def.trait === 'moon') { w.moonN = (w.moonN || 0) + 1; if (w.moonN >= 6) { w.moonN = 0; s = Object.assign({}, s, { pierce: (s.pierce || 0) + 2, moonShot: true, elOv: 'ice' }); G.fx.flash(muzzle, 0xbfd8ff, 60, 0.12, 14); } }
-    // 魔弾の引き金: a crit leaves the next shot a sure crit
+    // 魔弾のトリガー: a crit leaves the next shot a sure crit
     if (s.critChain && w.critNext) { w.critNext = false; s = Object.assign({}, s, { forceCrit: true }); }
     if (s.critChain) s = Object.assign({}, s, { crTok: { hit: false } }); // (this shot's: its hits count once among them, critRun)
     s = Object.assign({}, s, { tok: {} }); // (this shot's mark, info.tok: every pellet, every foe it goes through, its blasts and its bounces carry it, for the boons that count a shot once)
@@ -1842,13 +1842,13 @@
     // 蒼海 (tide): aimed at a foe with water on it, every pellet goes to the centre
     let tideLock = false;
     if (w.def.trait === 'tide') { const th = G.enemies.raycast(o, fwd, 45, 0.3); if (th && G.Elem.auraOf(th.e) === 'water') tideLock = true; }
-    const sets = doubled ? 2 : 1, fan = W.fanOf(s), tok2 = {}; // (tok2: 時穿ちの引鉄's second shot has a mark of its own)
+    const sets = doubled ? 2 : 1, fan = W.fanOf(s), tok2 = {}; // (tok2: 時計仕掛けのトリガー's second shot has a mark of its own)
     for (let k = 0; k < sets; k++) for (let i = 0; i < pellets; i++) {
       const dir = tideLock ? coneDir(fwd, THREE.MathUtils.degToRad(0.4)) : coneDir(fwd, THREE.MathUtils.degToRad(spreadDeg + (k ? 0.6 : 0)), pellets > 1 && s.duck);
       if (s.proj) W.fireProjectile(w, s, muzzle, o, dir);
       else W.traceShot(w, s, o, dir, muzzle, pellets);
       if (fan) W.fanRounds(w, fan, o, dir, muzzle, pellets); // (弾幕)
-      // 時穿ちの引鉄: the same round again along the same line, 0.5 s later
+      // 時計仕掛けのトリガー: the same round again along the same line, 0.5 s later
       if (s.echoShot) { const o2 = o.clone(), d2 = dir.clone(), m2 = muzzle.clone(), s2 = Object.assign({}, s, { dmg: s.dmg * 0.6, echoShot: 0, critChain: 0, ck: null, tok: tok2 }), area = G.game.area; setTimeout(() => { if (!G.game || G.game.area !== area || P.dead) return; if (s2.proj) W.fireProjectile(w, s2, m2, o2, d2); else W.traceShot(w, s2, o2, d2, m2, pellets); G.fx.flash(m2, 0xb0a0ff, 20, 0.06, 6); }, 500); }
     }
     // 副砲: every 10th shot, a small grenade goes out towards the aim point
@@ -1976,7 +1976,7 @@
     return fwd.clone().addScaledVector(right, Math.cos(th) * r * kx).addScaledVector(u2, Math.sin(th) * r * ky).normalize();
   }
   W.coneDir = coneDir;
-  // a round that bursts where it strikes (s.hitBlast: { r, k } - k of the round's damage within r; s.burst is a burst rifle's number of rounds; 全弾発射's 爆ぜる弾, ultimates.js)
+  // a round that bursts where it strikes (s.hitBlast: { r, k } - k of the round's damage within r; s.burst is a burst rifle's number of rounds; フルバースト's 爆ぜる弾, ultimates.js)
   const burstAt = (pt, s, fall) => G.combat.explode(pt, s.hitBlast.r, s.dmg * s.hitBlast.k * (fall || 1), { src: 'explosion', small: true, proc: true, color: 0xff9a40 });
   // 魂喰らいの弾: what this arm has taken so far (half of it carries into a new area)
   const soulOf = (w) => { if (w.soulArea !== G.game.area) { w.soul = (w.soul || 0) / 2; w.soulArea = G.game.area; } return w.soul || 0; };
@@ -1994,11 +1994,11 @@
     if (!c.by) { c.by = m.n; if (c === ck) G.combat.untemp('cloak'); }
     info.forceCrit = true; info.cloakAdd = c.add;
   };
-  // a sure crit, whatever kind of round it is: 月影 / 魔弾の引き金, 神の眼 (aimed, on the head), 急所撃ち (透明化's: above)
+  // a sure crit, whatever kind of round it is: 月影 / 魔弾のトリガー, 神の眼 (aimed, on the head), 急所撃ち (透明化's: above)
   const sureCrit = (s, info, ads) => {
     if (s.moonShot || s.forceCrit || (s.godEye && ads && info.head) || (G.Classes && G.Classes.sureCrit(s, info))) { info.forceCrit = true; info.cloakMul = info.cloakMul || 1; }
   };
-  // 魔弾の引き金: a crit leaves the next shot a sure crit, for as many in a row as it allows. A shot counts once, however many of its
+  // 魔弾のトリガー: a crit leaves the next shot a sure crit, for as many in a row as it allows. A shot counts once, however many of its
   // rounds hit (a doubled shot, pellets, a round through two): it is a crit if one of them was, and further hits of it change nothing
   // the crit chance a round takes with it: the gun's, and that of its sight while you look through it (猟師の照準器, 千里眼)
   const critOf = (s, ads) => s.critChance + (ads ? s.adsCrit || 0 : 0);
@@ -2025,7 +2025,7 @@
       const hp = o.clone().addScaledVector(dir, h.t);
       const dist = h.t;
       let fall = W.fallAt(w, s, dist);
-      if (h.e.noFalloff || s.noFall) fall = 1; // the last guardian stands across the void: every gun has to reach it (隕鉄の銃身: always)
+      if (h.e.noFalloff || s.noFall) fall = 1; // the last guardian stands across the void: every gun has to reach it (隕鉄のバレル: always)
       const info = {
         src: 'bullet', head: h.part === 'head', part: h.part, headMul: s.headMul, weapon: w, dir: dir.clone(), pos: hp,
         elem: s.elem, elemChance: s.elemChance, el: s.elOv || G.Elem.wEl(w), elBonus: G.Elem.coreDmg(w), burn: s.burn, iceSlow: s.iceSlow, shieldMul: s.shieldMul, critBonus: critOf(s, P.adsActive), critMulAdd: s.critMul || 0, eliteBonus: s.eliteDmg || 0,
@@ -2039,12 +2039,12 @@
       let dmg = s.dmg * fall * pmul * (info.hushMul || 1) * (1 + (s.soulAmmo ? soulOf(w) : 0)); // (魂喰らい: what the arm has taken so far)
       if (info.forceExecute) dmg = h.e.hp + h.e.shield + 1;
       if (s.ck) info.ck = s.ck;
-      sureCrit(s, info, P.adsActive); // (月影 / 魔弾の引き金, 神の眼, 急所撃ち)
+      sureCrit(s, info, P.adsActive); // (月影 / 魔弾のトリガー, 神の眼, 急所撃ち)
       G.combat.damageEnemy(h.e, dmg, info);
       if (s.onHit) s.onHit(h.e, info);
       if (s.focusShot && G.Classes) G.Classes.focusHit(h.e, info, s); // the gauge back on a head, 一発入魂's rounds (狙撃手)
       if (s.beam) { G.fx.sparks(hp, null, 12, 0x9fd4ff, 8); G.fx.flash(hp, 0x9fd4ff, 30, 0.12, 6); }
-      if (s.hitBlast) burstAt(hp, s, fall); // (a round of 全弾発射's 爆ぜる弾: ultimates.js)
+      if (s.hitBlast) burstAt(hp, s, fall); // (a round of フルバースト's 爆ぜる弾: ultimates.js)
       if (s.explo || w.def.trait === 'explosiveRounds') G.combat.explode(hp, w.def.trait === 'explosiveRounds' ? Math.max(1.6, w.def.tp.r) : 1.6, s.dmg * (w.def.trait === 'explosiveRounds' ? Math.max(0.6, w.def.tp.k) : s.explo) * fall, { src: 'explosion', small: true, proc: true });
       if (w.def.trait === 'chainHit' && Math.random() < w.def.tp.p) { G.combat.chain(h.e, w.def.tp.n, s.dmg * w.def.tp.k, 9, { src: 'bullet', proc: true }); G.fx.strike(h.e.centerPos()); }
       if (s.chain) { G.combat.chain(h.e, s.chain, s.dmg * 0.6, 8, { src: 'bullet', proc: true, icdKey: 'w:' + w.def.id }); if (Math.random() < 0.35) G.fx.strike(h.e.centerPos()); }
@@ -2146,7 +2146,7 @@
     if (pj.explode) { base.explode = pj.explode; base.info = { src: 'explosion', weapon: w, elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(w), elBonus: G.Elem.coreDmg(w), burn: s.burn, iceSlow: s.iceSlow, icd: 2.5, icdKey: 'w:' + w.def.id, shieldMul: s.shieldMul, critBonus: critOf(s, fired.ads), critMulAdd: s.critMul || 0, eliteBonus: s.eliteDmg || 0, shot: true, fired }; if (w.def.trait === 'cluster') { base.cluster = w.def.tp.n; base.clusterK = w.def.tp.k; } }
     if (s.ck) base.info.ck = s.ck; // (透明化)
     base.info.tok = s.tok;
-    // 魔弾の引き金 on one: a sure crit when the last was one, and its own blasts told of (those it scatters are rounds of the same shot)
+    // 魔弾のトリガー on one: a sure crit when the last was one, and its own blasts told of (those it scatters are rounds of the same shot)
     if (pj.explode && s.forceCrit) { base.info.forceCrit = true; base.info.cloakMul = 1; }
     if (pj.explode && s.critChain) base.info.onBlast = (x) => critRun(w, s, x);
     // (a grenade launcher's or a rocket launcher's round throws you too when it goes off near you: combat.js C.selfKnock)
@@ -2178,14 +2178,14 @@
     if (s.pull || w.def.pull) hits.push((e) => { if (!G.combat.ccBoss(e)) { const toMe = P.pos.clone().sub(e.pos).setY(0); e.knockback(toMe.normalize(), Math.min(22, toMe.length() * 2.2)); G.combat.stun(e, 0.8); } G.sfx.chain(0.4, 0.4); });
     if (!pj.explode) {
       const ads = P.adsActive;
-      base.preHitEnemy = (e, info) => sureCrit(s, info, ads); // (魔弾の引き金, 神の眼, 急所撃ち)
-      if (w.def.trait === 'chainHit') hits.push((e) => { if (Math.random() < w.def.tp.p) { G.combat.chain(e, w.def.tp.n, s.dmg * w.def.tp.k, 9, { src: 'bullet', proc: true }); G.fx.strike(e.centerPos()); } }); // 連鎖雷 (雷霆弩)
-      if (s.critChain) hits.push((e, hp, info) => critRun(w, s, info)); // 魔弾の引き金
+      base.preHitEnemy = (e, info) => sureCrit(s, info, ads); // (魔弾のトリガー, 神の眼, 急所撃ち)
+      if (w.def.trait === 'chainHit') hits.push((e) => { if (Math.random() < w.def.tp.p) { G.combat.chain(e, w.def.tp.n, s.dmg * w.def.tp.k, 9, { src: 'bullet', proc: true }); G.fx.strike(e.centerPos()); } }); // 連鎖雷 (雷撃クロスボウ)
+      if (s.critChain) hits.push((e, hp, info) => critRun(w, s, info)); // 魔弾のトリガー
       if (s.headRush) hits.push((e, hp, info) => { if (info.head) w.rushT = G.game.time; }); // 競技用トリガー
       if (s.focusShot && G.Classes) hits.push((e, hp, info) => G.Classes.focusHit(e, info, s)); // 狙撃手: the gauge back on a head
-      if (s.hitBlast) hits.push((e, hp) => burstAt(hp, s, 1)); // (全弾発射's 爆ぜる弾)
+      if (s.hitBlast) hits.push((e, hp) => burstAt(hp, s, 1)); // (フルバースト's 爆ぜる弾)
       // 跳弾, 乱反射: off the foe it struck to the next one within 16 m, 壁跳ね: off a wall to one within 18 m, 追尾弾: one that met no
-      // foe at all, 重弾: how hard it pushes - as often and as hard as a round of any other gun (W.traceShot)
+      // foe at all, 重い弾丸: how hard it pushes - as often and as hard as a round of any other gun (W.traceShot)
       base.info.knock = (s.trait === 'knockback' || w.def.trait === 'knockback' ? 8 : 0) + (P.stats.knock ? 3 : 0) + 0.3;
       const n = rc ? rc.n : 0;
       if (rc) { base.hit = new Set(rc.ex); base.grav = 0; base.life = 1; base.pierce = 0; }

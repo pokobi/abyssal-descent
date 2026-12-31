@@ -12,7 +12,7 @@
     ['ult_blackhole', '重力崩壊', '🌀', 'legendary', 9200, 130, '照準地点に巨大な重力場を5秒間生んで最後に大爆縮させる。', { r: 14, dur: 5, dmg: 800 }],
     ['ult_judgement', '天罰', '🏛️', 'epic', 8200, 120, '周囲40mの全ての敵に落雷してダメージと1.5秒のスタン。スタンはボスには無効。', { r: 40, dmg: 380 }],
     ['ult_phoenix', '鳳凰', '🐦', 'legendary', 9000, 150, '15秒間、炎の衣を纏い周囲を焼く。その間に倒れるとHP50%で復活して爆発を起こす。', { dur: 15, dps: 90, r: 6 }],
-    ['ult_armory', '全弾発射', '♾️', 'epic', 7600, 110, '12秒間、弾薬無限・連射速度+50%。', { dur: 12 }],
+    ['ult_armory', 'フルバースト', '♾️', 'epic', 7600, 110, '12秒間、弾薬無限・連射速度+50%。', { dur: 12 }],
     ['ult_legion', '亡者の軍勢', '🦴', 'epic', 8400, 140, '6体のスケルトンを25秒間召喚して共に戦わせる。', { n: 6, dur: 25, dmg: 55 }],
     ['ult_tsunami', '大津波', '🌊', 'epic', 8000, 120, '前方30mを大波で押し流す。ダメージと大きなノックバック。', { len: 30, w: 14, dmg: 450 }],
     ['ult_cryo', '絶対零度', '🥶', 'epic', 8000, 120, '周囲25mの敵を凍結させてダメージを与える。', { r: 25, dmg: 300 }],
@@ -21,13 +21,13 @@
     ['ult_orbital', '衛星砲', '🛰️', 'legendary', 9400, 130, '6秒間、照準地点を追う天からの光線が地上を焼き払う。', { dur: 6, dps: 360, r: 3.2 }],
     ['ult_sanctuary', '結界', '⛩️', 'epic', 7200, 120, '10秒間、結界を展開。結界内では毎秒最大HPの1.2%回復・敵に継続ダメージと鈍化。', { r: 10, dur: 10, dps: 70 }],
     ['ult_bloodstorm', '血の雨', '🧛', 'epic', 8000, 120, '8秒間、周囲15mの敵からHPを吸い続けて与ダメージの5%を回復する。1回の回復は最大HPの5%まで。', { r: 15, dur: 8, dps: 110 }],
-    ['ult_overcharge', '過充電', '🔋', 'epic', 6800, 95, '全スキル・グラップル・パイルドライバーのクールタイムをリセット。10秒間、スキルのクールタイム-70%。', { dur: 10 }],
+    ['ult_overcharge', 'オーバーチャージ', '🔋', 'epic', 6800, 95, '全スキル・グラップル・パイルドライバーのクールタイムをリセット。10秒間、スキルのクールタイム-70%。', { dur: 10 }],
     ['ult_titan', '巨人化', '🗿', 'epic', 8600, 140, '12秒間、最大HP+80%・近接ダメージ+150%・パイルドライバーのダメージ+100%・被ダメージ-20%。', { dur: 12 }],
     ['ult_bladestorm', '剣舞', '🤺', 'epic', 8200, 120, '10秒間、周囲を刃が高速回転して触れた敵を切り刻む。', { dur: 10, dps: 240 }],
     ['ult_execution', '断罪', '⚖️', 'mythic', 9600, 135, '周囲30mの敵に刻印。2秒後に最大HPの25%（ボス・強敵6%）のダメージ。HP20%以下の敵は即死。即死はボスと強敵には無効。', { r: 30 }],
     ['ult_bell', '弔いの鐘', '🔔', 'mythic', 10000, 150, '鐘を3回鳴らせる。1回ごとに見えている60m以内の敵へ最大HPの10%（ボス・強敵3%）のダメージと2秒のスタン。スタンはボスには無効。', { n: 3 }],
     ['ult_godfall', '神降ろし', '🌟', 'mythic', 10000, 160, '15秒間、与ダメージ・連射速度・リロード速度・移動速度・近接ダメージ・スキルダメージ+50%。被ダメージ-40%・スキルのクールタイムなし。', { dur: 15 }],
-    // (the first ultimates of 兵士 / 突撃兵 / 狙撃手 since 2026-11-29, in place of 全弾発射 / 鬼神化 / 闇討ち, which are still found: their
+    // (the first ultimates of 兵士 / 突撃兵 / 狙撃手 since 2026-11-29, in place of フルバースト / 鬼神化 / 闇討ち, which are still found: their
     // own block at the end of this file)
     ['ult_barrage', '支援砲撃', '🎆', 'epic', 7800, 115, '発煙筒を投げた地点（半径8m）に2秒後から6秒間、敵を狙って砲弾が降る。ボス以外の敵は当たると1秒間移動速度-40%。', { r: 8, dur: 6, dmg: 260, br: 4 }],
     ['ult_breach', '強行突破', '🦏', 'epic', 7800, 115, '5秒間視点の方へ突進してぶつかった敵をノックバックする。突進中は被ダメージ-48%。射撃か時間切れで前へ跳んで地面を叩き、周囲7mに衝撃波を放つ。', { dur: 5, r: 7, dmg: 700, hit: 180 }],
@@ -98,7 +98,7 @@
       }
       case 'ult_bell': {
         // a bell appears above you; at each toll a golden ring runs out to 60 m and every foe in sight is struck as it reaches him
-        // (早鐘: the next toll can follow twice as soon; 余韻: a longer stun; 響き渡る: through walls; 割れ鐘: 防御ダウン; 弔鐘: a foe it kills bursts, A.augB)
+        // (早鐘: the next toll can follow twice as soon; 余韻: a longer stun; 響き渡る: through walls; 割れ鐘: 防御ダウン; 最後の鐘: a foe it kills bursts, A.augB)
         // The first as it goes off, the others each as its key is pressed again (skillcast_d.js), within A.BELL_T s of the first
         const n = p.n + (m.x_four ? 1 : 0), gap = m.x_quick ? 0.45 : 0.9, R = 60, dur = 0.9, stun = m.x_linger ? 3 : 2, toll = m.x_toll ? sc(120) : 0;
         const ring = () => {
@@ -181,7 +181,7 @@
         VX.nova(P.pos.clone(), p.r, 0.3, { style: 'fire' });
         G.sfx.fire && G.sfx.fire(P.pos, true); G.fx.fireBurst(P.pos.clone(), 3); break;
       case 'ult_armory':
-        tmp('ult_armory', p.dur, { infAmmo: 1, fireRate: m.x_rate ? 0.75 : 0.5, dmg: m.x_dmg ? 0.25 : 0, recoil: m.x_cool ? -0.5 : 0, spread: m.x_cool ? -0.5 : 0, pierce: m.x_ap ? 1 : 0 }, '🔫', '全弾発射'); C.refill && C.refill(1, true);
+        tmp('ult_armory', p.dur, { infAmmo: 1, fireRate: m.x_rate ? 0.75 : 0.5, dmg: m.x_dmg ? 0.25 : 0, recoil: m.x_cool ? -0.5 : 0, spread: m.x_cool ? -0.5 : 0, pierce: m.x_ap ? 1 : 0 }, '🔫', 'フルバースト'); C.refill && C.refill(1, true);
         VX.nova(P.pos.clone(), 3.5, 0.3, { style: 'gold', dome: false }); VX.motes(P, 0xffd060, p.dur, 14);
         if (A.ultC) A.ultC.armory(m); // (its upgrades: the block below)
         G.sfx.mech('boltBack'); G.sfx.mech('boltFwd', 0.15); break;
@@ -241,7 +241,7 @@
       case 'ult_sanctuary': { const c = place && place.at && !m.x_follow ? place.at.clone() : P.pos.clone(); A.auras.push({ kind: 'holy', t: p.dur, r: p.r, dps: sc(p.dps), c, heal: (m.x_heal ? 0.02 : 0.012) * A.effK(sk), follow: !!m.x_follow, sk: id }); VX.nova(c, p.r, 0.35, { style: 'holy', dome: false }); G.sfx.magic(P.pos, 'holy'); break; }
       case 'ult_bloodstorm': A.auras.push({ kind: 'drain', t: p.dur, at: G.game.time, r: p.r, dps: sc(p.dps), follow: true, ls: m.x_ls ? 0.08 : 0.05, big: !!m.x_ls, over: !!m.x_over, sk: id }); VX.nova(P.pos.clone(), p.r, 0.4, { style: 'blood', dome: false }); G.sfx.magic(P.pos, 'dark'); break;
       case 'ult_overcharge':
-        P.ocCd = Math.max(0.12, 0.3 * Math.pow(0.95, A.totalLv(sk))); C.cdResetAll(); P.pileCd = 0; tmp('ult_overcharge', p.dur, { skillDmg: m.x_power ? 0.3 : 0, moveSpeed: m.x_volt ? 0.2 : 0 }, '🔋', '過充電');
+        P.ocCd = Math.max(0.12, 0.3 * Math.pow(0.95, A.totalLv(sk))); C.cdResetAll(); P.pileCd = 0; tmp('ult_overcharge', p.dur, { skillDmg: m.x_power ? 0.3 : 0, moveSpeed: m.x_volt ? 0.2 : 0 }, '🔋', 'オーバーチャージ');
         if (A.augB) A.augB.overcharge(sk, m, sc);
         VX.nova(P.pos.clone(), 4, 0.3, { style: 'emp' }); VX.motes(P, 0x80d0ff, p.dur, 16);
         G.sfx.zap && G.sfx.zap(P.pos); G.fx.flash(P.chestPos(), 0x80d0ff, 50, 0.3, 14); break;
@@ -361,7 +361,7 @@
   };
 })();
 
-// ================================================================ 全弾発射・時止め・亡者の軍勢・巨人化・断罪: their upgrades
+// ================================================================ フルバースト・時止め・亡者の軍勢・巨人化・断罪: their upgrades
 // (skillaug.js UQ2, read with A.skm). castUlt above calls A.ultC as each goes off (and puts the ones that are only numbers into its own
 // temp); the rest is hooked here - a hit, a kill, a shot, a melee blow, each frame - and dropped with an area left. The places they
 // reach into: weapons.js (W.switchK, s.hitBlast), melee.js (W.meleeReach, W.onHeavy), abilities.js (summonSkeleton's o), enemies.js
@@ -376,7 +376,7 @@
   const on = (id) => !!(P && P.temps && P.temps.has(id));
   const skm = (id) => A.skm(id);
 
-  // ---------------------------------------------------------------- 全弾発射
+  // ---------------------------------------------------------------- フルバースト
   // 冷えた銃身 (recoil and spread -50%) and 鋼芯弾 (+1 pierce): in its own temp (castUlt). 持ち替え無用 (as it goes off the magazines of the
   // other guns you carry full; while it lasts a gun comes up in SWAP.k of the time: weapons.js W.switchK), 爆ぜる弾 (every BOOM.n-th shot
   // while it lasts a round that bursts where it strikes, a foe or the wall it stops at: BOOM.r m, BOOM.k of its damage - weapons.js
@@ -511,7 +511,7 @@
   // once in STEP.gap s), 投げ飛ばし (a melee blow on a foe, a guardian not: thrown THROW.knock away and THROW.up up; for THROW.t s each other
   // foe it is thrown into takes THROW.k of that blow, once), 巨人の腕 (the melee reach REACH.k as far: melee.js W.meleeReach, its sweep
   // drawn out as far), 踏み潰し (coming down CRUSH.min m or more below where you left the ground: a shock of CRUSH.dmg for every m come down,
-  // CRUSH.r m round where you land), 地裂き (a heavy blow sends a shock along the ground ahead, RIFT.len m, RIFT.w m to either side, at RIFT.v
+  // CRUSH.r m round where you land), 地走り (a heavy blow sends a shock along the ground ahead, RIFT.len m, RIFT.w m to either side, at RIFT.v
   // m/s - a crack opening as it runs, a foe hit as it reaches him - as hard as the blow; not through a wall, not off a drop)
   const STEP = { knock: 12, gap: 0.6 }, THROW = { knock: 40, up: 7, t: 1.0, k: 0.5 }, REACH = { k: 1.5 }, CRUSH = { min: 1, dmg: 40, r: 5 }, RIFT = { len: 12, w: 1.5, v: 24 };
   let TT = null;   // { m, sc, area, from, air }
@@ -1528,7 +1528,7 @@
 })();
 
 // ================================================================ 組B's upgrades (2026-12-11)
-// 絨毯爆撃 / 闇討ち / 弔いの鐘 / 鬼神化 / 神降ろし / 過充電: their upgrades (skillaug.js UQ2) that need more than a number in castUlt.
+// 絨毯爆撃 / 闇討ち / 弔いの鐘 / 鬼神化 / 神降ろし / オーバーチャージ: their upgrades (skillaug.js UQ2) that need more than a number in castUlt.
 // The cases of castUlt hand them here (A.augB.*); what has to be watched while the ultimate lasts is watched from here: a foe killed
 // (combat.js killEnemy, wrapped), a hit (preHit / onHit, hooks put on the upgrades themselves), a skill used (onSkill), a shot heard
 // (enemies.js heardShot, wrapped) and a skill's reach (A.scaleP, wrapped).
@@ -1606,7 +1606,7 @@
       const dmg = info.bdBlast * 0.5;
       A.task(() => { C.explode(pos, K.CHAIN_R, dmg, { src: 'explosion', ult: true, sk: 'ult_bandolier', bdChain: true, small: true, color: 0xffb050 }); G.fx.flash(pos, 0xffa040, 40, 0.15, 10); }, 0.18, 'ult_bandolier');
     }
-    // 弔鐘: a foe the bell killed bursts in a ring of gold
+    // 最後の鐘: a foe the bell killed bursts in a ring of gold
     if (info.bellToll > 0) {
       const dmg = info.bellToll, fl = G.world.floorBelow(pos.x, pos.y + 0.3, pos.z), g = V(pos.x, fl > -50 ? fl : e.pos.y, pos.z);
       A.task(() => {
@@ -1730,7 +1730,7 @@
     G.fx.flash(P.chestPos(), 0xfff0c0, 120, 0.5, 30); G.sfx.magic(P.pos, 'holy'); G.sfx.bell(); P.addShake(0.3);
   }
 
-  // ---- 過充電 ----
+  // ---- オーバーチャージ ----
   B.overcharge = function (sk, m, sc) {
     install();
     if (m.x_burst) {
@@ -1768,7 +1768,7 @@
     G.fx.lightning(top, p, 0xe0ecff); G.fx.flash(p, 0xcfe0ff, 60, 0.15, 20); G.sfx.zap(p);
     C.damageEnemy(best, 60 * pwOf('ult_overcharge'), { src: 'skill', ult: true, sk: 'ult_overcharge', el: 'volt', proc: true });
   }
-  // 過出力: a skill used under it reaches 30% farther (every reach A.scaleP gives it: radius, length, range, width)
+  // 出力全開: a skill used under it reaches 30% farther (every reach A.scaleP gives it: radius, length, range, width)
   const sp = A.scaleP;
   A.scaleP = function (sk, bare) {
     const p = sp.apply(this, arguments);

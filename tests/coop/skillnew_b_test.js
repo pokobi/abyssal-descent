@@ -1,5 +1,5 @@
 'use strict';
-// 投網 (sk_net) and 電磁砲 (sk_rail) thrown by the guest: the host's foes take the blow at its full strength and are held for as long, a
+// 投網 (sk_net) and レールガン (sk_rail) thrown by the guest: the host's foes take the blow at its full strength and are held for as long, a
 // flyer comes down, a guardian's part is slowed; the host sees the net and the slug's way; nothing is left of either afterwards, nor when
 // the guest leaves with a net in the air
 //   node tests/coop/skillnew_b_test.js
@@ -43,8 +43,8 @@ const PORT = +process.env.COOP_PORT || 9929;
     ok(Math.abs(a.hp - 35) < 3, `the host's foe takes ${a.hp.toFixed(1)} (35)`); ok(a.root > 1.4 && a.root <= 2.01, `and is held there (${a.root.toFixed(2)} s to go)`);
     await h.until('!(__e.st.root > 0)', 8000); const held = (Date.now() - t0) / 1000; ok(held > 1.2 && held < 2.9, `for about 2 s (${held.toFixed(1)} by the wall clock)`);
     let v = JSON.parse(await h.eval('JSON.stringify(__vx)')); ok(v.netCast === 1 && v.netThrow === 1, `the host sees one net and hears it thrown (${JSON.stringify(v)})`);
-    // ---- 電磁砲
-    const hp0 = await S('e.hp'); ok(await cast('sk_rail', true), 'the guest lets 電磁砲 go at the third step');
+    // ---- レールガン
+    const hp0 = await S('e.hp'); ok(await cast('sk_rail', true), 'the guest lets レールガン go at the third step');
     await h.until(`__e.hp < ${hp0}`, 8000); await sleep(300); const d = hp0 - await S('e.hp'); ok(Math.abs(d - 450) < 5 || Math.abs(d - 900) < 10, `the host's foe takes ${d.toFixed(0)} (450, twice that on the head)`);
     v = JSON.parse(await h.eval('JSON.stringify(__vx)')); ok(v.railShot === 1 && v.railSnd === 1, `the host sees the slug's way and hears it (${JSON.stringify(v)})`);
     await sleep(2500); ok(await h.eval('G.vfx.liveCount()') === 0 && await g.eval('G.vfx.liveCount()') === 0, 'nothing left of either on both screens');

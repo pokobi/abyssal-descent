@@ -239,7 +239,7 @@
   }
   EL.pair = pair;
 
-  // Fire and ice laid by one stroke of yours (火葬 with 氷葬, 焼けた杭 with 凍った杭): on the same foe the one would only undo the other, so with
+  // Fire and ice laid by one stroke of yours (火葬 with 氷の棺, 焼けた杭 with 凍った杭): on the same foe the one would only undo the other, so with
   // both each foe takes one of them, the next foe the other, and keeps to it. With one alone nobody asks
   const SIDE = new WeakMap(); let sideN = 0;
   EL.side = (e) => { let s = SIDE.get(e); if (!s) SIDE.set(e, s = sideN++ % 2 ? 'ice' : 'fire'); return s; };
@@ -463,7 +463,7 @@
       }
       e._rxBurn = 0;
       EL.netAura(e); if (EL.onNetStatus) EL.onNetStatus(e);
-      // 反応充填: the skill that set it off gets 1 s back (once a second)
+      // 属性チャージ: the skill that set it off gets 1 s back (once a second)
       { const sk = opts.sk || ((opts.src === 'skill' || opts.src === 'explosion') && C.curSk); const now = G.game.time; if (sk && !opts.echo && G.abilities.skm(sk).x_elCd && (EL._cdT || 0) <= now) { EL._cdT = now + 1; const s = P.skills.find((x) => x && x.id === sk); if (s) s.cd = Math.max(0, (s.cd || 0) - 1); } }
       // 共鳴: the nearest other foe suffers the same reaction (never from an echo; the damage-only reactions just echo their burst)
       if (!opts.echo && P.has('rx_echo') && id !== 'crystal') {

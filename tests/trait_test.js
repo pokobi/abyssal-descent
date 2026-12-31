@@ -1,7 +1,7 @@
 'use strict';
 // What an arm's own effect and a part's promise do where the shot lands (weapons.js / combat.js), and what a save keeps of them:
-// 吸血 (ブラッドヴァイパー, 金獅子, 不死鳥の吐息), 撃破で即装填 (ピースメーカー), 暗殺者の消音器's +40%, 連鎖雷 on a bolt (雷霆弩),
-// the parts on rounds that fly (bolts, nails, harpoons: 銀の弾丸, 魂喰らいの弾, the sure crits of 隠密 and 魔弾の引き金, the 狙撃手's
+// 吸血 (ブラッドヴァイパー, 金獅子, 不死鳥の吐息), 撃破で即装填 (ピースメーカー), 暗殺者の消音器's +40%, 連鎖雷 on a bolt (雷撃クロスボウ),
+// the parts on rounds that fly (bolts, nails, harpoons: 銀の弾丸, 魂喰らいの弾, the sure crits of 隠密 and 魔弾のトリガー, the 狙撃手's
 // gauge on a head), 魂喰らい's count through a checkpoint and the bag, 喰魂's layers through a mid-area save, 撃ち始め's five rounds,
 // フラッシュハイダー's smaller flash, and the coins a bank, a bet or a slot hands back (no coin-gain bonus on them, no onCoin).
 //   node tests/trait_test.js
@@ -100,12 +100,12 @@ window.T = {
       return { hush: W.stats(w).hush, da, db, dc, fits: G.attOk(G.ATT_BY_ID.m_hush, w) };`);
     check(hu.fits && hu.hush === 0.5 && hu.db > 0 && near(hu.da / hu.db, 1.5) && near(hu.dc / hu.db, 1.5), `暗殺者の消音器: +50% on a foe that has not seen you (x${r2(hu.da / hu.db)}) and while invisible (x${r2(hu.dc / hu.db)}), nothing on one that has`);
 
-    // ---------------- 連鎖雷 on a bolt: 雷霆弩's lightning (half the hits), none from a plain crossbow
+    // ---------------- 連鎖雷 on a bolt: 雷撃クロスボウ's lightning (half the hits), none from a plain crossbow
     const cl = await J(p, `const P = T.as('assault'); const C = G.combat; let n = 0; const c0 = C.chain; C.chain = function () { n++; return c0.apply(this, arguments); };
       const run = (id) => { n = 0; let hit = 0; const w = T.gun(id); for (let i = 0; i < 24; i++) { T.clean(); const e = T.mk(6); w.mag = 9; T.fire(w); T.step(0.3); if (T.lost(e) > 0) hit++; } return { n, hit }; };
       try { return { storm: run('c_storm'), hunter: run('c_hunter') }; } finally { C.chain = c0; T.clean(); }`);
     check(cl.storm.hit === 24 && cl.hunter.hit === 24 && cl.storm.n >= 4 && cl.storm.n <= 20 && cl.hunter.n === 0,
-      `連鎖雷: 雷霆弩's bolts set the lightning off on about half their hits (${cl.storm.n} of ${cl.storm.hit}); 狩猟クロスボウ's never (${cl.hunter.n} of ${cl.hunter.hit})`);
+      `連鎖雷: 雷撃クロスボウ's bolts set the lightning off on about half their hits (${cl.storm.n} of ${cl.storm.hit}); 狩猟クロスボウ's never (${cl.hunter.n} of ${cl.hunter.hit})`);
 
     // ---------------- parts on a round that flies: 銀の弾丸 (+25% on elites); 吸血弾 is no more (2026-12-04)
     const pr = await J(p, `const P = T.as('soldier');
@@ -121,7 +121,7 @@ window.T = {
       const g0 = shot('s_wasp', {}, {}), g1 = shot('s_wasp', { trigger: 't_magic' }, { next: true, cloak: 4 }), g2 = shot('s_wasp', { trigger: 't_magic' }, { next: true }); T.clean();
       return { cm, cloak: b1.d / b0.d, left: b1.cloak, magic: b2.d / b0.d, next: b2.next, both: b3.d / b0.d, none: b4.d / b0.d, noneNext: b4.next, gBoth: g1.d / g0.d, gMagic: g2.d / g0.d };`);
     check(near(cr.cloak, (cr.cm + 4), 0.02) && !cr.left, `隠密's first shot crits with a bolt too (x${r2(cr.cloak)}), and the cloak ends as the bolt lands`);
-    check(near(cr.magic, cr.cm, 0.02) && cr.next && near(cr.none, 1, 0.02) && !cr.noneNext, `魔弾の引き金 on a bolt: the sure crit (x${r2(cr.magic)}) and the next one armed; a bolt that did not crit arms nothing (x${r2(cr.none)})`);
+    check(near(cr.magic, cr.cm, 0.02) && cr.next && near(cr.none, 1, 0.02) && !cr.noneNext, `魔弾のトリガー on a bolt: the sure crit (x${r2(cr.magic)}) and the next one armed; a bolt that did not crit arms nothing (x${r2(cr.none)})`);
     check(near(cr.both, (cr.cm + 4), 0.02) && near(cr.gBoth, (cr.cm + 4), 0.02) && near(cr.gMagic, cr.cm, 0.02), `隠密 with another sure crit keeps its own multiplier (bolt x${r2(cr.both)}, gun x${r2(cr.gBoth)}; 魔弾 alone x${r2(cr.gMagic)})`);
 
     // ---------------- 狙撃手: a bolt in the head gives the gauge back like any round

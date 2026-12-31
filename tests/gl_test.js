@@ -1,6 +1,6 @@
 'use strict';
 // Grenade launchers (js/weapons.js W.glLoad / W.glGiftTick, js/abilities.js A.grenadeEffect, js/ui.js UI.glRound): every class's launcher
-// (サンパー GL, 霜嵐の擲弾筒, パンデモニウム) fires the throwable chosen with T, one a shot, and with none to hand clicks and fires nothing;
+// (サンパー GL, 冷凍ランチャー, パンデモニウム) fires the throwable chosen with T, one a shot, and with none to hand clicks and fires nothing;
 // the next kind to hand is taken when the chosen one runs out; the round is that kind's (its look, its own effect; damage, radius and
 // fuse in the kind's proportion to the fragmentation grenade's); 投擲 boons count once; the first time a launcher is yours it brings
 // throwables (once a gun, kept in saves and in the bag); the HUD names the round under the magazine (0 in red).
@@ -114,7 +114,7 @@ window.T = {
         T.gl('q_pandemonium', { g_frag: 2 }, 'g_frag'); const b = T.fire(); const n0 = T.pj.length; T.boom(b, P.pos.clone().add(new THREE.Vector3(0, 0.3, -8))); const kids = T.pj.slice(n0).filter((o) => o.kind === 'grenade' && !/^gl_/.test(o.look || '')).length;
         T.clean(); return { el: a && a.info && a.info.el, sl: a && a.info && a.info.iceSlow, kids };`);
       console.log('      ' + JSON.stringify(r));
-      check(r.el === 'ice' && r.sl === 0.3 && r.kids === G_PAND_N, '霜嵐の擲弾筒 still lays its ice, slowing 30% (a fragmentation round), パンデモニウム scatters its little ones (' + r.kids + ', its trait number ' + G_PAND_N + ')');
+      check(r.el === 'ice' && r.sl === 0.3 && r.kids === G_PAND_N, '冷凍ランチャー still lays its ice, slowing 30% (a fragmentation round), パンデモニウム scatters its little ones (' + r.kids + ', its trait number ' + G_PAND_N + ')');
     }
     // ---- the first time a launcher is yours
     {
@@ -128,7 +128,7 @@ window.T = {
         T.step(0.6); const g = G.abilities.grenHave('g_frag');
         return { a, b, c, d, e, f, g };`);
       console.log('      ' + JSON.stringify(r));
-      check(r.a[0] === 18 && r.a[1] && r.a[2] === 'g_cryo' && r.b === 18, '霜嵐の擲弾筒 brings 18 cryo grenades once (chosen, the chosen kind being empty)');
+      check(r.a[0] === 18 && r.a[1] && r.a[2] === 'g_cryo' && r.b === 18, '冷凍ランチャー brings 18 cryo grenades once (chosen, the chosen kind being empty)');
       check(r.c[0] === 18 && r.c[1], 'the mark is kept in a saved run: nothing given twice');
       check(r.d === 12 && r.e === 24, 'サンパー GL brings 12 fragmentation grenades, パンデモニウム 24');
       check(r.f[0] === 24 && r.f[1] && r.g === 24, 'a launcher in the bag brings its own too, once');

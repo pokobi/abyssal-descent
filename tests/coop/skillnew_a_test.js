@@ -1,6 +1,6 @@
 'use strict';
-// 鋼線, 迫撃砲 and 列車砲 (js/skillnew_a.js) in co-op, two pages: used by the guest and by the host in turn, the foe of the host's takes their
-// blows at their right strength, 鋼線 holds it there; what is set and fired is seen on the other's page (VX.shared, js/coop/fxsync.js), once; and
+// ワイヤートラップ, 迫撃砲 and 列車砲 (js/skillnew_a.js) in co-op, two pages: used by the guest and by the host in turn, the foe of the host's takes their
+// blows at their right strength, ワイヤートラップ holds it there; what is set and fired is seen on the other's page (VX.shared, js/coop/fxsync.js), once; and
 // nothing of one who has left stays standing.
 //   COOP_PORT=n node tests/coop/skillnew_a_test.js        Sound off.
 const path = require('path');
@@ -39,12 +39,12 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
     for (const [me, other, who] of [[g, h, 'guest'], [h, g, 'host']]) {
       await wipe();
       await both('for (const k in __s) delete __s[k]; 1');
-      // 鋼線
+      // ワイヤートラップ
       await h.eval('for (const k in __e.st) if (typeof __e.st[k] === "number") __e.st[k] = 0; 1');
       let a = await h.eval('__e.hp'); const cd = await me.eval(cast('sk_wire', '[V(-1.5, 0), V(1.5, 0)]'));
       await h.until('__e.st.root > 0', 4000).catch(() => {}); const root = await h.eval('__e.st.root'); await sleep(700);
       let lost = a - await h.eval('__e.hp'), want = await me.eval("Math.round(G.abilities.power(G.player.skills[1]) * 129)");
-      check(cd > 0 && root > 1.2 && root <= 2.01, `鋼線 of the ${who}: the foe is held on the host (${root && root.toFixed(2)} s)`);
+      check(cd > 0 && root > 1.2 && root <= 2.01, `ワイヤートラップ of the ${who}: the foe is held on the host (${root && root.toFixed(2)} s)`);
       check(Math.abs(lost - want) < want * 0.05, `and cut once (${Math.round(lost)}, its own ${want})`);
       let s = await J(other, 'return __s;'), m = await J(me, 'return __s;'); check(s.wireSet === 1 && s.wireHit === m.wireHit && s.wireBind === m.wireBind, `seen on the other's page, once each (${JSON.stringify(s)})`);
       // 迫撃砲

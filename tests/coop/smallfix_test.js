@@ -1,7 +1,7 @@
 'use strict';
 // Small things mended together, in co-op, two pages:
 //  (a) a guest's flamethrower is heard by the host's foes, and its fire is seen on the host's page (js/coop/core.js), with no tracer drawn
-//  (b) a wire (鋼線) put away by its owner drops on the other's page too (js/skillnew_a.js clearUltAuras)
+//  (b) a wire (ワイヤートラップ) put away by its owner drops on the other's page too (js/skillnew_a.js clearUltAuras)
 //  (c) the host's foes' marks on the floor fill on the foes' clock on a guest's page too (js/coop/host.js 'tg' f, client.js)
 //  (d) 氷槍 of a guest: 永久凍結 (+1 s) and holding it to the full (x longer) last on the host's foe as they do for the host's own
 //  (e) what a fallen guardian left in its hall is there for one who comes back in (js/coop/sync.js bleft)

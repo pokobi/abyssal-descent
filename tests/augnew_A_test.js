@@ -4,7 +4,7 @@
 //   支援砲撃: 即応射撃 (the shells from 1 s after it lands), 大型榴弾 (a blast half as wide again), 制圧 (-60% for 2 s), 焼夷砲弾 (a fire where
 //     each lands), 弾着観測 (a mark on a foe hit), 移動弾幕 (the ring goes on the way it was thrown), 止めの一発 (one shell over the whole
 //     ring at the end, three shells' damage), 無線手 (each foe it kills: the cooldown -2 s)
-//   突破: 轢き潰し (a big foe met stunned 1.5 s too), 駆け込み装填 (the magazine full), 余勢 (faster after the blow), 火の跡 (fires along the
+//   突破: 轢き潰し (a big foe met stunned 1.5 s too), 駆け込みリロード (the magazine full), 余勢 (faster after the blow), 火の跡 (fires along the
 //     run), 勢いのまま (the blow +15% a foe met), 突き上げ (the foes thrown up and marked), 二段叩き (a second blow, 1.5 times as wide, its
 //     own motion), 止まらない (a foe killed: the run 1 s longer)
 //   標的指定: 追加の標的 (+4), 足封じ (-50% for 1.5 s), 弾の回収 (10% of the magazine back), 弱点露出 (crit damage +40%), 狩りの時間 (the
@@ -177,7 +177,7 @@ function breach() {
     return { small: +sm.toFixed(2), big: +bg.toFixed(2) };
   };
   R.runBase = stuns(null); R.run = stuns('x_run');
-  // 駆け込み装填
+  // 駆け込みリロード
   const ammo = (key) => { run(key); const g = P.weapon, m0 = g.mag; u.frame(['KeyQ']); u.frames(3); const m1 = g.mag; u.frame([], 0); u.secs(1.6); return { m0, m1, max: W.stats(g).mag }; };
   R.ammoBase = ammo(null); R.ammo = ammo('oc_ammo');
   // 余勢: after the blow's motion, faster for 3 s
@@ -337,7 +337,7 @@ function mark() {
     console.log('     breach: ' + JSON.stringify(R));
     ok(R.runBase.big === 0 && near(R.runBase.small, 1.2, 0.05), `突破 bare: a big foe met not stunned, a small one 1.2 s (${JSON.stringify(R.runBase)})`);
     ok(near(R.run.big, 1.5, 0.05) && near(R.run.small, 1.5, 0.05), `轢き潰し: both stunned 1.5 s (${JSON.stringify(R.run)})`);
-    ok(R.ammoBase.m1 < R.ammoBase.max && R.ammo.m1 === R.ammo.max, `駆け込み装填: the magazine full (${R.ammo.m0} -> ${R.ammo.m1} of ${R.ammo.max}; bare ${R.ammoBase.m1})`);
+    ok(R.ammoBase.m1 < R.ammoBase.max && R.ammo.m1 === R.ammo.max, `駆け込みリロード: the magazine full (${R.ammo.m0} -> ${R.ammo.m1} of ${R.ammo.max}; bare ${R.ammoBase.m1})`);
     ok(!R.afterBase.temp && R.after.temp && near(R.after.ms, 0.25, 0.01) && !R.after.on && R.after.gone, `余勢: free after the blow, +25% speed (${JSON.stringify(R.after)})`);
     ok(R.trailBase.fires === 0 && R.trail.fires >= 5, `火の跡: fires along the run (${R.trail.fires}; bare ${R.trailBase.fires})`);
     ok(R.momBase.slam > 0 && R.mom.slam > 0 && near(R.mom.slam / R.momBase.slam, 1.45, 0.02), `勢いのまま: three met, the blow x${(R.mom.slam / R.momBase.slam).toFixed(3)}`);

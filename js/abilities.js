@@ -1102,7 +1102,7 @@
     if (G.vfx.rushTrail) G.vfx.rushTrail(a, b, RUSH_COL, { w: 0.3 });
   }
   // one foe cut: its cut flashes across it at once; the blow lands (blood, sparks, the sound of it) a moment after - the later ones a
-  // little later still, so that a line of them falls one after another. k: the share of a full cut (鎌鼬's second one)
+  // little later still, so that a line of them falls one after another. k: the share of a full cut (かまいたち's second one)
   function rushStrike(R, e, c, i, k) {
     const s = R.ms, dly = 0.1 + 0.035 * Math.min(i, 6), d = R.d.clone().setY(0);
     if (d.lengthSq() < 1e-4) d.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); d.normalize();
@@ -1150,7 +1150,7 @@
     if (m.x_wake && R.pts.length > 1) A.task(() => rushWake(R), 0.6);
     if (R.reset) rushReset(R.sk);
   }
-  // 鎌鼬: 0.6 s after the run, a second cut of the torn air down the same way (40%)
+  // かまいたち: 0.6 s after the run, a second cut of the torn air down the same way (40%)
   function rushWake(R) {
     if (G.game.area !== R.area) return;
     const seen = new Set(), q = V();

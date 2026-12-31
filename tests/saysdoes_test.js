@@ -1,7 +1,7 @@
 'use strict';
 // Boons and gear that did not do what their words say (all of it found by reading, 2026-12-23), solo. Each does it now:
 //  (a) 雷の欠片's bolts fall; (b) 火事場の馬鹿力 and 金塊 are on you again after a run taken up or a revival, the health it was saved with kept;
-//  (c) 滑りながら装填: a slide comes out of a run a reload holds up, and ends the reload; (d) a kill on the line frees the grapple once it is let go;
+//  (c) スライドリロード: a slide comes out of a run a reload holds up, and ends the reload; (d) a kill on the line frees the grapple once it is let go;
 //  (e) 闘気 twice heals twice; 突進の勢い is at its most in a slide; (f) 帯電した杭 goes to those outside the blow only;
 //  (g) スキル拡張 and 持続詠唱 on 雄叫び, 回転刃 and 連鎖雷; (h) 金貨の盾 pays nothing for what cannot be taken off; (i) 免疫 on a slow laid by hand;
 //  (j) an execute goes through a shield and plate; (k) the chaos core in a launcher's blast; (l) marks do not shrink; (m) holy water clears a leak.
@@ -12,7 +12,7 @@
 // Rockets and launchers: (w) their blasts crit, one draw a blast, by the gun's parts and yours, a hand's throw as before; (x) they take no part that
 //  does nothing on them, and a save's comes back to the stash; (y) the gun's boons count a blast once, by what it was fired with; (z) range is speed.
 // Boons that undid each other: (A) the pile driver reaches 14 m at most, its ring and its blow alike; (B) 毒爆 bursts at the most stacks there are;
-//  (C) 火葬 with 氷葬, (D) 焼けた杭 with 凍った杭: one or the other on each foe, and as before with one alone.
+//  (C) 火葬 with 氷の棺, (D) 焼けた杭 with 凍った杭: one or the other on each foe, and as before with one alone.
 // Settled with the user on 2026-12-23, evening: (E) a pillar stops 廃都の番兵's ray, 鎖の亡者's chain and 氷の番人's spikes, and nothing in between
 //  they land; (F) 鉄鎖 draws a foe in to just before you, past you never, through a wall never; (G) a shadow shoots half your shot; (H) 透明化's sure
 //  crit is on the whole of one attack, 暗殺術 with it, and on no other; (I) 刃の追加 cuts oftener; (J) 乱反射 on bolts and nails; (K) 鮮血 / 貪食 / 血の奔流
@@ -202,14 +202,14 @@ const PORT = +process.env.COOP_PORT || 9867;
       return { plain: run([['x_toxburst', 1]]), more: run([['x_toxburst', 1], ['h_corrode', 1]]), most: run([['x_toxburst', 1], ['h_corrode', 2]]) };`);
     check(B1.plain[1] === 8 && B1.more[1] === 13 && B1.most[1] === 18 && [B1.plain, B1.more, B1.most].every((q) => q[0] === 1 && q[2] === 0), `(B) bursts at the most it can hold (${JSON.stringify(B1)})`);
 
-    // ---- (C) 火葬 and 氷葬, (D) 焼けた杭 and 凍った杭
+    // ---- (C) 火葬 and 氷の棺, (D) 焼けた杭 and 凍った杭
     const D1 = await J(p, `const C = G.combat, EL = G.Elem, n = (es) => [es.filter((e) => EL.auraOf(e) === 'fire').length, es.filter((e) => EL.auraOf(e) === 'ice').length], six = () => [0, 1, 2, 3, 4, 5].map((i) => T.foe(3, 0, -0.4 + i * 0.16)), r = {};
       const kill = (ids) => { T.clear(ids); const es = six(); G.buffs.emit('onKill', { e: es[0], pos: es[2].pos.clone(), src: 'bullet' }); const v = n(es); G.enemies.clear(); return v; };
       r.ash = kill([['k_ash', 1]]); r.grave = kill([['k_icegrave', 1]]); r.both = kill([['k_ash', 1], ['k_icegrave', 1]]);
       const pile = (ids) => { const P = T.clear(ids); C.zones.length = 0; const es = six(); P.pileStartY = P.pos.y; P.pileImpact(); const v = n(es), z = C.zones.find((q) => q.kind === 'fire'), ice = es.filter((e) => EL.auraOf(e) === 'ice'); const h0 = ice.map((e) => e.hp); if (z) { z.tick = 0; C.update(1 / 60); } const w = n(es), burnt = ice.filter((e) => e.st.burn > 0).length, hurt = ice.filter((e, i) => e.hp < h0[i]).length; C.zones.length = 0; G.enemies.clear(); P.pileLandT = 0; return [v, w, burnt, !!z && hurt === ice.length]; };
       r.pFire = pile([['p_fire', 1]]); r.pFrost = pile([['p_frost', 1]]); r.pBoth = pile([['p_fire', 1], ['p_frost', 1]]); return r;`);
     const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-    check(eq(D1.ash, [6, 0]) && eq(D1.grave, [0, 6]) && eq(D1.both, [3, 3]), `(C) 火葬 and 氷葬, half each (${JSON.stringify([D1.ash, D1.grave, D1.both])})`);
+    check(eq(D1.ash, [6, 0]) && eq(D1.grave, [0, 6]) && eq(D1.both, [3, 3]), `(C) 火葬 and 氷の棺, half each (${JSON.stringify([D1.ash, D1.grave, D1.both])})`);
     check(eq(D1.pFire[0], [6, 0]) && eq(D1.pFrost[0], [0, 6]) && eq(D1.pBoth[0], [3, 3]) && eq(D1.pBoth[1], [3, 3]) && D1.pBoth[2] === 0 && D1.pBoth[3], `(D) 焼けた杭 and 凍った杭, half each, and the fire on the ground keeps to its own (${JSON.stringify([D1.pFire, D1.pFrost, D1.pBoth])})`);
 
     // ---- the ones settled in the evening: up on a floor of their own, high over the area, with nothing else about

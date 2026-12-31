@@ -1,14 +1,14 @@
 'use strict';
-// The new upgrades of 全弾発射 / 時止め / 亡者の軍勢 / 巨人化 / 断罪 (skillaug.js UQ2, ultimates.js - their block, A.ultC): each one taken
+// The new upgrades of フルバースト / 時止め / 亡者の軍勢 / 巨人化 / 断罪 (skillaug.js UQ2, ultimates.js - their block, A.ultC): each one taken
 // alone does what it says, and the bare ultimate does not do it.
-//   全弾発射: 冷えた銃身 (recoil and spread halved), 鋼芯弾 (a round through one foe), 持ち替え無用 (the other gun full; a gun up in half the
+//   フルバースト: 冷えた銃身 (recoil and spread halved), 鋼芯弾 (a round through one foe), 持ち替え無用 (the other gun full; a gun up in half the
 //     time), 爆ぜる弾 (every 5th shot bursts, 2.5 m, half its damage), 尽きぬ弾雨 (a kill: +0.5 s of it)
 //   時止め: 自由な歩み (+30% speed), 余波 (-50% for 2 s after), 砕ける時 (a melee blow a crit), 止まった弾 (a foe's round you walk into
 //     is gone), 溜まる傷 (30% of what was dealt, again as time moves)
 //   亡者の軍勢: 骨の毒 (poison), 弓兵 (half of them bowmen, shooting), 盾持ち (shields; a foe goes for them), 将の号令 (they go for the foe
 //     you shoot, +30%), 死者の列 (a kill: one more)
 //   巨人化: 巨人の一歩 (+20% speed; a foe walked into thrown off), 投げ飛ばし (a foe struck thrown; one it meets takes half the blow),
-//     巨人の腕 (melee reach +50%), 踏み潰し (40 a metre come down, 5 m), 地裂き (a heavy blow's shock along the ground, 12 m)
+//     巨人の腕 (melee reach +50%), 踏み潰し (40 a metre come down, 5 m), 地走り (a heavy blow's shock along the ground, 12 m)
 //   断罪: 即決 (1 s, its motion with it), 見せしめ (the foes round one felled stunned 2 s), 罪の重さ (30% of what they took while marked),
 //     二度目の裁き (the same again 3 s on, its motion)
 //   node tests/augnew_C_test.js            (COOP_PORT: the port)
@@ -104,7 +104,7 @@ function prep() {
   return JSON.stringify({ open: !!open });
 }
 
-// ---- 全弾発射 ----
+// ---- フルバースト ----
 function armory() {
   const u = window.__uc, GM = G.game, P = G.player, W = G.weapons, A = G.abilities, C = G.combat, V = (x, y, z) => new THREE.Vector3(x, y, z);
   const R = {};
@@ -286,7 +286,7 @@ function titan() {
     return { n: n0, per: h[0] ? +(h[0].amt / 3 / A.ultPower(P.skills[0])).toFixed(1) : null, jump: u.dealt(e).filter((d) => d.src === 'skill' && d.ult).length - n0 };
   };
   R.crushBase = crush(null); R.crush = crush('x_crush');
-  // 地裂き: a heavy blow, a foe 9 m ahead (out of the blow's reach)
+  // 地走り: a heavy blow, a foe 9 m ahead (out of the blow's reach)
   const rift = (key) => {
     u.aug(key, ULT); u.slot(ULT); u.put(u.open); u.aug(key, ULT);
     W.setMelee(); u.secs(1.2);
@@ -355,7 +355,7 @@ function execution() {
       ['x_poison:uncommon:1', 'x_bow:epic:1', 'x_shield:rare:1', 'x_cmd:rare:1', 'x_rise:legendary:1'],
       ['x_step:rare:1', 'x_throw:rare:1', 'x_reach:rare:1', 'x_crush:epic:1', 'x_rift:legendary:1'],
       ['x_quick:uncommon:1', 'x_fear:rare:1', 'x_sin:rare:1', 'x_again:legendary:1']];
-    const NM = ['全弾発射', '時止め', '亡者の軍勢', '巨人化', '断罪'];
+    const NM = ['フルバースト', '時止め', '亡者の軍勢', '巨人化', '断罪'];
     for (let i = 0; i < 5; i++) for (const w of want[i]) ok(T[i].includes(w), `the table has ${NM[i]} ${w}`);
     await p.eval("(() => { G.Run.field = () => 'dusk'; G.game.seed = 4242; G.game.area = 1; G.game.transitioning = false; G.ui.clearScreen(); G.game.state = 'playing'; G.game.enterArea(2, 'combat'); })(); 1");
     await p.until("G.world && G.world.field === 'dusk' && G.game.state === 'playing' && !G.game.transitioning", 40000).catch(() => {});
@@ -365,7 +365,7 @@ function execution() {
 
     const Ar = JSON.parse(await p.eval('(' + armory.toString() + ')()'));
     console.log('     armory: ' + JSON.stringify(Ar));
-    ok(near(Ar.base.rec, Ar.base0.rec, 1e-6) && near(Ar.base.sp, Ar.base0.sp, 1e-6) && Ar.base.pierce === Ar.base0.pierce, `全弾発射 bare: recoil ${Ar.base.rec}, spread ${Ar.base.sp}, pierce ${Ar.base.pierce} as without it`);
+    ok(near(Ar.base.rec, Ar.base0.rec, 1e-6) && near(Ar.base.sp, Ar.base0.sp, 1e-6) && Ar.base.pierce === Ar.base0.pierce, `フルバースト bare: recoil ${Ar.base.rec}, spread ${Ar.base.sp}, pierce ${Ar.base.pierce} as without it`);
     ok(near(Ar.cool.rec, Ar.base0.rec * 0.5, 1e-4) && near(Ar.cool.sp, Ar.base0.sp * 0.5, 1e-4) && near(Ar.cool.ads, Ar.base0.ads * 0.5, 1e-4), `冷えた銃身: recoil ${Ar.cool.rec} (was ${Ar.base0.rec}), spread ${Ar.cool.sp} (was ${Ar.base0.sp})`);
     ok(Ar.ap.pierce === Ar.base0.pierce + 1 && Ar.lineBase[0] > 0 && Ar.lineBase[1] === 0 && Ar.line[0] > 0 && Ar.line[1] > 0, `鋼芯弾: pierce ${Ar.ap.pierce}; a line of two hit ${JSON.stringify(Ar.line)} (bare ${JSON.stringify(Ar.lineBase)})`);
     ok(Ar.swapBase.m1 === 1 && near(Ar.swapBase.sw, 0.35, 1e-3) && Ar.swap.m1 === Ar.swap.max && near(Ar.swap.sw, 0.175, 1e-3), `持ち替え無用: the other gun ${Ar.swap.m1}/${Ar.swap.max}, up in ${Ar.swap.sw} s (bare ${Ar.swapBase.m1}, ${Ar.swapBase.sw} s)`);
@@ -395,7 +395,7 @@ function execution() {
     ok(Tt.throwFar > 3 && Tt.throwBase.far < 1 && Tt.throwBase.b === 0 && Tt.throw.b === 1 && near(Tt.throw.amt, 50, 0.01), `投げ飛ばし: thrown ${Tt.throwFar} m (bare ${Tt.throwBase.far}; ${Tt.throw.far} m into the one behind), the one behind took ${Tt.throw.amt} of 100`);
     ok(Tt.reachBase.hit === 0 && Tt.reach.hit === 1 && Tt.reach.slashes > 0 && Tt.reachBase.slashes === 0, `巨人の腕: a foe at 1.25x the reach (${Tt.reach.range} m) hit, its sweep drawn (bare: hit ${Tt.reachBase.hit})`);
     ok(Tt.crushBase.n === 0 && Tt.crush.n === 1 && near(Tt.crush.per, 40, 3) && Tt.crush.jump === 0, `踏み潰し: come down 3 m, ${Tt.crush.per} a metre; a jump on the spot nothing (bare ${Tt.crushBase.n})`);
-    ok(Tt.riftBase.hit === 0 && Tt.rift.hit === 1 && near(Tt.rift.amt, Tt.rift.heavy, 0.5) && Tt.rift.cracks >= 8 && Tt.riftBase.cracks === 0, `地裂き: the foe 9 m off hit for ${Tt.rift.amt} (the heavy blow ${Tt.rift.heavy}), ${Tt.rift.cracks} cracks (bare: hit ${Tt.riftBase.hit})`);
+    ok(Tt.riftBase.hit === 0 && Tt.rift.hit === 1 && near(Tt.rift.amt, Tt.rift.heavy, 0.5) && Tt.rift.cracks >= 8 && Tt.riftBase.cracks === 0, `地走り: the foe 9 m off hit for ${Tt.rift.amt} (the heavy blow ${Tt.rift.heavy}), ${Tt.rift.cracks} cracks (bare: hit ${Tt.riftBase.hit})`);
 
     const Ex = JSON.parse(await p.eval('(' + execution.toString() + ')()'));
     console.log('     execution: ' + JSON.stringify(Ex));

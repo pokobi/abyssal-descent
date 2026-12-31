@@ -1077,7 +1077,7 @@
       }
     }
     if (heavy && G.Classes) G.Classes.onHeavy(o, f, dmg, tok); // 飛燕 (剣士): the heavy blow's crescent flies on
-    if (heavy && W.onHeavy) W.onHeavy(o, f, dmg); // (a skill's on a heavy blow: 巨人化's 地裂き, ultimates.js)
+    if (heavy && W.onHeavy) W.onHeavy(o, f, dmg); // (a skill's on a heavy blow: 巨人化's 地走り, ultimates.js)
     G.sfx.meleeHit(hit, def.mcat, heavy);
     if (hit) {
       P.addShake(heavy ? 0.45 : 0.18);

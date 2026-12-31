@@ -7,7 +7,7 @@
 //                the fists, earth and roots in the joints, an ember of ore far down in the cleft of its breast
 //   レイス        a rotten shroud with nobody in it: thin torn cloth coming undone into shreds toward the floor, a hood with only dark and
 //                the edge of a jaw in it, long hands that are little more than bone
-//   胞子茸        a grave-fungus on its own roots: a slack, rotting cap, wet gills, slime hung in strings off the rim, the mould's threads
+//   胞子キノコ        a grave-fungus on its own roots: a slack, rotting cap, wet gills, slime hung in strings off the rim, the mould's threads
 //                over a split stalk; what it sees with cannot be said
 //   スライム       a wet, clouded jelly: bright at its rim and dark in its depth, bones half eaten, bubbles; it sags, drips and trembles
 // The corners' colours are light and dark and pattern, near grey: the colour of the kind and its variants (def.color) lies over them as
@@ -841,7 +841,7 @@
     };
   };
 
-  // ================================================================ 胞子茸
+  // ================================================================ 胞子キノコ
   // the cap: how high its skin lies at an angle and a part of the way out (q 0..1), and how far out its rim is: it has gone slack and
   // hangs lower on one side; a piece of the rim is eaten away
   const RIM = (a) => 0.7 + 0.045 * sin(a * 3 + 1) + 0.028 * sin(a * 7 + 2.2) + 0.02 * sin(a * 13) - 0.17 * exp(-((((((a - 2.35) % 6.2832) + 9.4248) % 6.2832 - PI) / 0.34) ** 2)) * (0.8 + 0.4 * sin(a * 23));

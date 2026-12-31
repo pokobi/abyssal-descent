@@ -4,7 +4,7 @@
 //              wings one skin each, drawn from the flank over the long finger bones, that bellies out as it beats, torn along its edge
 //   洞窟蜘蛛    a hunting spider: a shield furrowed from its middle, a swollen, sagging abdomen on a stalk, heavy hairy jaws with black
 //              fangs, eight wet eyes; its legs jointed, thick at the thigh and drawn out to two claws, spread before and behind it
-//   甲殻虫      a horned beetle: furrowed wing-cases that shut in a seam, a shield before them with a rolled rim, a low head under a horn,
+//   大甲虫      a horned beetle: furrowed wing-cases that shut in a seam, a shield before them with a rolled rim, a low head under a horn,
 //              toothed jaws, digging legs
 //   大カマキリ  a mantis as tall as a man: a long keeled fore-body, a three-cornered head that is mostly eyes, veined wings laid over the
 //              belly, the raptorial arms folded with their two rows of spines
@@ -534,7 +534,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     };
   };
 
-  // ================================================================ 甲殻虫
+  // ================================================================ 大甲虫
   // where the corners go round its back: two in the seam, four to each furrow of the wing-cases, few underneath
   const FUR_N = 7, FUR_A = 1.5, ringOf = (H) => { const L = H.concat([PI]), T = []; for (let i = L.length - 1; i > 0; i--) T.push(-L[i]); T.push(0); for (const v of L.slice(1)) T.push(v); return T.map((v) => v + PI); };
   const CASE_A = (() => { const H = [0, 0.016, 0.055]; for (let i = 0; i < FUR_N; i++) for (const o of [0.34, 0.5, 0.66, 1]) { const a = (i + o) / FUR_N * FUR_A; if (a > 0.07) H.push(a); } H.push(1.56, 1.66, 1.8, 2.2, 2.7); return ringOf(H); })();

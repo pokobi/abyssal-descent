@@ -1,10 +1,10 @@
 'use strict';
-// 鋼線 (sk_wire), 迫撃砲 (sk_mortar) and 列車砲 (ult_train): js/skillnew_a.js, and setting a skill at several spots one after another (js/skillcast.js
+// ワイヤートラップ (sk_wire), 迫撃砲 (sk_mortar) and 列車砲 (ult_train): js/skillnew_a.js, and setting a skill at several spots one after another (js/skillcast.js
 // pts). By the real keys and buttons, the game's clock stepped by hand:
 //   - their numbers as they are given (price, rarity, cooldown, power), and as they come out: the blow, the reach, the times, the counts
 //   - several spots: put by fire, taken back by the sights' button, put away by its key with nothing spent, set off by its key once there is one
 //     (迫撃砲), held and let go with the setting castRelease (and 2.5 s after the last), the gun not fired by the clicks
-//   - 鋼線: holds a foe 2 s, an elite one 1 s, a guardian not at all; one foe once in 3 s; six cuts; 12 s; not one flying over; three at most
+//   - ワイヤートラップ: holds a foe 2 s, an elite one 1 s, a guardian not at all; one foe once in 3 s; six cuts; 12 s; not one flying over; three at most
 //   - nothing left of any of them once they are over, or when the area is left
 //   node tests/skillnew_a_test.js
 const path = require('path');
@@ -78,7 +78,7 @@ function page() {
 
     // ---- as they are given
     const tb = await X("['sk_wire', 'sk_mortar', 'ult_train'].map((k) => { const d = G.SKILL_BY_ID[k]; return [d.name, d.rarity, d.price, d.cd, d.p.dmg]; })");
-    ok(JSON.stringify(tb) === JSON.stringify([['鋼線', 'rare', 3200, 14, 129], ['迫撃砲', 'epic', 4200, 16, 176], ['列車砲', 'legendary', 9200, 130, 480]]), 'their numbers as they were set');
+    ok(JSON.stringify(tb) === JSON.stringify([['ワイヤートラップ', 'rare', 3200, 14, 129], ['迫撃砲', 'epic', 4200, 16, 176], ['列車砲', 'legendary', 9200, 130, 480]]), 'their numbers as they were set');
     ok(await X("['sk_wire', 'sk_mortar', 'ult_train'].every((k) => G.SKILL_AUGS.filter((b) => b.skill === k).length >= 6 && SC.kind(k) === 'place' && !!SC.way(k))"), 'upgrades of their own, and their cards tell how they are set');
 
     // ---- 迫撃砲: put, taken back, put away
@@ -99,7 +99,7 @@ function page() {
     r = await J("G.save.data.settings.castRelease = true; T.clean('sk_mortar'); T.look(12, 0); T.key(0.3); const a = T.n(); T.key(0.05); const b = T.n(); T.run(2.2); const c = T.n(); T.t = 0; T.run(0.5); const d = T.n(); T.run(2.0); const e = T.boom.length; T.clean('sk_mortar'); T.look(12, 0); T.key(0.3); T.key(0.3); T.key(0.3); T.run(2.5); const f = T.boom.length; G.save.data.settings.castRelease = false; return { a, b, c, d, e, f };");
     ok(r.a === 1 && r.b === 2, `held and let go: each puts one (${r.a}, ${r.b})`); ok(r.c === 2 && r.d === -1 && r.e === 2, `left alone 2.5 s it goes off (${r.c} ${r.d} ${r.e})`); ok(r.f === 3, 'the third sets it off');
 
-    // ---- 鋼線
+    // ---- ワイヤートラップ
     r = await J("T.clean('sk_wire'); T.look(8, -6); T.key(); T.click(); const a = T.n(), c0 = T.sk.cd; T.look(8, 9); const sp = SC.now().spot, L = sp && sp.at ? T.near(sp.at, SC.now().pts[0]) : 0; T.click(2); T.click(2); return { a, c0, L, ok: sp && sp.ok, on: SC.active(), cd: T.sk.cd, w: A.wires().length, live: (T.run(0.3), G.vfx.liveCount() - T.live0) };");
     ok(r.a === 1 && r.c0 === 0 && near(r.L, 10, 0.05), `the second stake at most 10 m from the first (${r.L.toFixed(2)})`); ok(!r.on && r.cd === 0 && r.w === 0 && r.live === 0, 'put away: nothing spent, the first stake gone');
     const set = "T.look(8, -4); T.key(); T.click(); T.look(8, 4); T.t = 0; T.click();";

@@ -10,7 +10,7 @@
 //               and a jump are
 //   place       what it does is where it was shown (0.5 m), the view turned at once after; where it cannot go nothing goes off or is spent;
 //               held and let go with the setting castRelease and on a phone; fire held on after it is not the gun's. One set at several spots
-//               (T.pts: 迫撃砲, 鋼線, 列車砲) is given as many as it needs at the least
+//               (T.pts: 迫撃砲, ワイヤートラップ, 列車砲) is given as many as it needs at the least
 //   peek        a press goes off at once; held and let go you end where it was shown
 //   finish      deaf to its key for 0.6 s; then the key ends it with one last blow, once; left alone it lasts its time. One with several
 //               (T.left: 弔いの鐘) gives one a press, as many as it has

@@ -198,7 +198,7 @@
       jolt: [[0.62, 0.13]], snd: [[0, 'cl', 1], [0.16, 'cl', 1.1], [0.5, 'sw', 0.35, 0.3]] };
   });
 
-  // 全弾発射: the left hand leaves the fore-end, slides back along the left side of the gun's receiver, hooks its handle and racks it
+  // フルバースト: the left hand leaves the fore-end, slides back along the left side of the gun's receiver, hooks its handle and racks it
   // hard back and home (the ultimate's own bolt sounds come at 0 and 0.15 s), slaps it, and goes back to the fore-end - every place set from the
   // gun in hand (castanim.js 'gun', found from each gun's own model). With no gun in that hand (a hand weapon, the gun lowered), a fist
   // raised and clenched hard instead
@@ -376,7 +376,7 @@
       snd: [[0, 'cl', 1], [0.1, 'sw', 0.2, 0.12], [0.22, 'cl', 1], [0.4, 'cl', 1], [0.59, 'cl', 1.2], [0.77, 'cl', 1.2], [0.92, 'cl', 1.5]] };
   });
 
-  // 過充電: the palms pressed together before the chest and rubbed hard and fast, back and forth, faster and harder as the charge
+  // オーバーチャージ: the palms pressed together before the chest and rubbed hard and fast, back and forth, faster and harder as the charge
   // builds; then snapped apart and flung down and out, the fingers spread - the charge let go
   M('u_overcharge', () => {
     const B = [0.03, -0.175, -0.5], RUB = [[0.12, 0], [0.18, -0.03], [0.24, 0.022], [0.29, -0.03], [0.34, 0.022], [0.39, -0.032], [0.44, 0.024], [0.49, -0.032], [0.55, 0]];
@@ -812,7 +812,7 @@
     ult_blackhole: { m: 'u_blackhole' },      // 重力崩壊: the air wrung like a cloth
     ult_judgement: { m: 'u_judgement' },      // 天罰: a hand up, chopped down at the ground
     ult_phoenix: { m: 'u_phoenix' },          // 鳳凰: arms crossed, flung up like wings
-    ult_armory: { m: 'u_armory' },            // 全弾発射: the gun racked
+    ult_armory: { m: 'u_armory' },            // フルバースト: the gun racked
     ult_legion: { m: 'u_legion' },            // 亡者の軍勢: the dead lifted from the ground
     ult_tsunami: { m: 'u_tsunami' },          // 大津波: scooped up low and pushed out
     ult_cryo: { m: 'u_cryo' },                // 絶対零度: both palms slammed down and held
@@ -821,7 +821,7 @@
     ult_orbital: { m: 'u_orbital' },          // 衛星砲: the target pointed and held
     ult_sanctuary: { m: 'u_sanctuary' },      // 結界: a prayer, laid on the ground
     ult_bloodstorm: { m: 'u_bloodstorm' },    // 血の雨: torn in by turns
-    ult_overcharge: { m: 'u_overcharge' },    // 過充電: palms rubbed, flung apart
+    ult_overcharge: { m: 'u_overcharge' },    // オーバーチャージ: palms rubbed, flung apart
     ult_titan: { m: 'u_titan' },              // 巨人化: fists into the ground, rising
     ult_bladestorm: { m: 'u_bladestorm' },    // 剣舞: drawn from the hips, arms laid out
     ult_execution: { m: 'u_execution' },      // 断罪: a lever yanked at 2.0 s (即決: 1.0 s)

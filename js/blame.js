@@ -59,7 +59,7 @@
     ff_rockwarden: { rockfall: '落石', rollrock: '大岩転がし', avalanche: '山崩し' },
     ff_gravecaller: { raise: '骸骨', hands: '足元からの手', bonebomb: '骸骨の爆発' },
     ff_seraph: { smite: '光の柱', cross: '十字の光', judgment: '裁きの光' },
-    ff_rover: { surge: '放電', lowbeam: '低い光線', overcharge: '過充電の放電' },
+    ff_rover: { surge: '放電', lowbeam: '低い光線', overcharge: 'オーバーチャージの放電' },
     ff_jailer: { shove: '体当たり', cage: '檻', callprisoner: '囚人呼び' },
     ff_lost: { clutch: '掴みかかり', topple: '倒れ込み' },
     ff_wiring: { floorarc: '床を走る電気', lash: '電線の足払い' },

@@ -92,7 +92,7 @@ window.T = {
     // ---------------- a gun whose rounds come back by themselves, one of heat
     const e = await J(p, `const o = []; T.give('a_ranger', 'g_eternal'); await T.wait(300); const s = G.weapons.stats(T.w); for (let i = 0; i < 4; i++) o.push((await T.shot(i ? 1 : 2)).thin);
       T.give('y_eternal'); await T.wait(500); const h = []; for (const m of [5, 2, 1]) h.push((await T.shot(m)).thin); return { no: !!s.noReload, heat: !!G.weapons.stats(T.w).heat, o, h };`);
-    check(e.no && e.o.every((x) => !x), `永久弾倉: as it always is (${e.o})`);
+    check(e.no && e.o.every((x) => !x), `永久マガジン: as it always is (${e.o})`);
     check(e.heat && e.h.every((x) => !x), `無尽 (heat, no magazine): as it always is (${e.h})`);
 
     // ---------------- the flamethrower's bed

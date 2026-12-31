@@ -40,7 +40,7 @@ try {
   mod({ x_through: 1 }); go(); check(log[0].p === 2, '二枚抜き: two gone through');
   mod({ x_last: 1 }); go(); check(near(log[4].d, 150, 0.4) && near(log[3].d, 75, 0.2), '決め弾: the last twice as hard');
   mod({ x_quick: 1 }); r = go(); check(near(r.gap, 0.14, 0.01), `引き金さばき: ${r.gap.toFixed(3)} s apart`);
-  mod({ x_back: 1 }); r = go({ kill: true, s: 7 }); check(r.n > 20 && clock < 6.1, `撃破装填: a kill each, ${r.n} rounds in ${clock.toFixed(1)} s`);
+  mod({ x_back: 1 }); r = go({ kill: true, s: 7 }); check(r.n > 20 && clock < 6.1, `撃破リロード: a kill each, ${r.n} rounds in ${clock.toFixed(1)} s`);
   A.skm = M0; W.traceShot = shot0; C.felled = felled0;
   // the real rounds through the real combat, at a foe ahead
   G.enemies.list.length = 0; const def = (Array.isArray(G.ENEMIES) ? G.ENEMIES : Object.values(G.ENEMIES)).find((d) => d.id === 'hound_normal');
@@ -58,6 +58,6 @@ try {
     P.temps.set('sk_rapid', { t: 4, max: 6, mods: {}, icon: '🎳', label: '連続射撃' }); shut((p) => { delete p.rapid; }); check(!P.temps.has('sk_rapid') && !W.rapidLeft(), 'a save from before that was kept: over, not a badge with nothing under it');
     P.temps.set('cloak', { t: 4, max: 6, mods: { invis: 1 }, icon: '👻' }); W.cloakOn(0.7); shut(); const m = W.cloakMark(); check(!!m && m.c.add === 0.7, '透明化 likewise: the first blow under it is still the sure crit'); P.temps.clear();
     shut(); check(!W.cloakMark() && !W.rapidLeft(), 'with neither on: neither comes back'); A.skm = M0; W.traceShot = shot0; void w; }
-  const augs = G.SKILL_AUGS.filter((b) => b.skill === 'sk_rapid').map((b) => b.name); check(['追加弾', '二枚抜き', '決め弾', '引き金さばき', '撃破装填'].every((n) => augs.some((a) => a.includes(n))), 'its boons: ' + augs.join('・'));
+  const augs = G.SKILL_AUGS.filter((b) => b.skill === 'sk_rapid').map((b) => b.name); check(['追加弾', '二枚抜き', '決め弾', '引き金さばき', '撃破リロード'].every((n) => augs.some((a) => a.includes(n))), 'its boons: ' + augs.join('・'));
 } catch (e) { console.log('FAIL', e.stack); bad++; }
 console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0);

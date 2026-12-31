@@ -164,8 +164,9 @@
     const c = at.clone(), pts = [], rise = d.y > 0.06, room = () => {
       const y0 = c.y, f = w.floorBelow(c.x, c.y + 0.3, c.z), on = f > -50 && c.y - f < 9, up = w.raycast(V(c.x, on ? Math.max(f + 0.4, c.y - 0.6) : c.y, c.z), UP, 6, {}), top = up ? up.point.y : c.y + 6;
       if (on) {
-        // (not down into a ditch only to meet its far bank: it keeps to the highest of the ground just ahead)
-        let lo = f + 1.35; for (let i = 1; i < 7; i++) { const q = w.floorBelow(c.x + d.x * i, c.y + 0.3, c.z + d.z * i); if (q > -50) lo = Math.max(lo, q + 1.35); }
+        // (not down into a ditch only to meet its far bank: it keeps to the highest of the ground just ahead, as far as no wall is
+        // in between: a shelf within one is no ground)
+        const wa = hl > 1e-4 ? w.raycast(c, h, 6 * hl, BARS) : null, far = wa ? wa.t : 99; let lo = f + 1.35; for (let i = 1; i < 7 && i * hl < far; i++) { const q = w.floorBelow(c.x + d.x * i, c.y + 0.3, c.z + d.z * i); if (q > -50) lo = Math.max(lo, q + 1.35); }
         if (c.y < lo) c.y = Math.min(lo, y0 + 0.4); else if (!rise) c.y = Math.max(lo, c.y - 0.3);
       }
       const low = on ? f + (top - f) * 0.5 : top - 1.2; if (c.y > top - 1.2) c.y = Math.max(low, top - 1.2);

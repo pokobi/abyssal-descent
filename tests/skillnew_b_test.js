@@ -1,7 +1,7 @@
 'use strict';
-// 投網 (sk_net) and 電磁砲 (sk_rail), js/skillnew_b.js, on a floor of the test's own over the field (nothing on it but what is put there):
+// 投網 (sk_net) and レールガン (sk_rail), js/skillnew_b.js, on a floor of the test's own over the field (nothing on it but what is put there):
 //   - what they cost and wait; both come in the shop and the chests, neither with a class from the start
-//   - 電磁砲: 190 / 300 / 450 to everyone on its line up to 80 m, at 0 / 1 / 2 s; standing still while it is held (a blow still pushes), not on
+//   - レールガン: 190 / 300 / 450 to everyone on its line up to 80 m, at 0 / 1 / 2 s; standing still while it is held (a blow still pushes), not on
 //     a tap; the third step through a wall up to 1 m thick, the others through none; put away it costs nothing
 //   - 投網: 3 / 4 / 5.5 m wide, 2 / 2.5 / 3.2 s held, 35 whatever the step; an elite as long; a guardian not held, 30% slower for as long;
 //     a flyer on the ground until it is over; 25 m at most; none behind a wall; put away it costs nothing
@@ -67,7 +67,7 @@ window.__nb = {
     p = await ch.page(`http://127.0.0.1:${PORT}/index.html?pc=1`);
     await p.until("window.G && G.game && G.game.state === 'title'", 90000); await p.booted();
     const kit = JSON.parse(await p.eval("JSON.stringify({ first: Object.values(G.Classes.BY).map((c) => c.skill), net: G.SKILL_BY_ID.sk_net, rail: G.SKILL_BY_ID.sk_rail, way: ['sk_net', 'sk_rail'].map((i) => G.SkillCast.way(i)) })"));
-    ok(kit.net && kit.net.rarity === 'uncommon' && kit.net.price === 2800 && kit.rail && kit.rail.rarity === 'legendary' && kit.rail.price === 5100, '投網 uncommon at 2800, 電磁砲 legendary at 5100');
+    ok(kit.net && kit.net.rarity === 'uncommon' && kit.net.price === 2800 && kit.rail && kit.rail.rarity === 'legendary' && kit.rail.price === 5100, '投網 uncommon at 2800, レールガン legendary at 5100');
     ok(!kit.first.includes('sk_net') && !kit.first.includes('sk_rail'), 'no class starts with either');
     console.log('      ' + JSON.stringify(kit.way));
     await p.eval("G.save.data.settings.askTutorial = false; G.save.data.settings.volume = 0; G.sfx.setVolume(0); G.game.startRun({ id: 'normal', lv: 0 }, 0); 1");
@@ -75,12 +75,12 @@ window.__nb = {
     await p.eval('window.requestAnimationFrame = () => 0; 1'); await sleep(100);
     await p.eval(PAGE); await p.eval('__nb.init()');
 
-    // ---------------- 電磁砲
+    // ---------------- レールガン
     for (const [hold, want, name] of [[0.05, 190, 'a tap'], [1.1, 300, 'held 1 s'], [2.1, 450, 'held 2 s']]) {
       const r = await J(`T.clean(); const L = [[8, 0], [20, 0.1], [79, 0]].map(([d, s]) => T.foe('brute_normal', d, s)), off = T.foe('brute_normal', 12, 5), far = T.foe('brute_normal', 84, 0); P.pitch = 0;
         for (const e of L.concat(far)) { e.hitW = [{ w: T.V(e.pos.x, P.eyePos().y, e.pos.z), r: 0.5, part: 'body' }]; e.updateHits = () => {}; }
         const sk = T.cast('sk_rail', ${hold}); return JSON.stringify({ h: L.map((e) => T.hits(e)), off: T.hits(off), far: T.hits(far), cd: sk.cd, sk: T.log.every((l) => l.sk === 'sk_rail') });`);
-      ok(r.h.every((h) => h.length === 1 && near(h[0], want, 1.5)), `電磁砲, ${name}: ${want} to each of three on the line, 8 to 79 m off (${JSON.stringify(r.h)})`);
+      ok(r.h.every((h) => h.length === 1 && near(h[0], want, 1.5)), `レールガン, ${name}: ${want} to each of three on the line, 8 to 79 m off (${JSON.stringify(r.h)})`);
       ok(!r.off.length && !r.far.length, `  nothing to one beside the line, nor to one 84 m off (${JSON.stringify([r.off, r.far])})`);
       if (hold < 1) ok(r.cd > 16 && r.cd <= 16.8 && r.sk, `  its cooldown is 16.8 s (${r.cd.toFixed(2)} left), its blows under its own name`);
     }

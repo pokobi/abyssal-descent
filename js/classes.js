@@ -210,7 +210,7 @@
     if (s.dashHot && s.dash < DASH.again) { s.dashHot = false; if (G.sfx && G.sfx.dash) G.sfx.dash(0); } // (let go: the air falls away)
   }
   CL.onDash = function () { if (is('assault')) S().dashT = now() + DASH.dashT; };
-  // 滑り込み: a slide begun reloads the gun in hand at once (once every DASH.slideCd s; a full magazine uses none of it). 滑りながら装填 (a boon)
+  // 滑り込み: a slide begun reloads the gun in hand at once (once every DASH.slideCd s; a full magazine uses none of it). スライドリロード (a boon)
   // finishes a reload under way: it is left to it when this one is not ready (player.js startSlide calls this one first)
   CL.onSlide = function () {
     const P = G.player, w = P.weapon, s = S(), W = G.weapons;

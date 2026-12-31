@@ -1,5 +1,5 @@
 'use strict';
-// The boons on a bullet, on a round that flies (a bolt: weapons.js W.fireProjectile), as on a hitscan one: 重弾 pushes harder, 跳弾 goes on to the
+// The boons on a bullet, on a round that flies (a bolt: weapons.js W.fireProjectile), as on a hitscan one: 重い弾丸 pushes harder, 跳弾 goes on to the
 // next foe, 壁跳ね comes back off a wall to one, 追尾弾 turns to one after it has met none - each once, none without its boon, and 追尾弾 never for a
 // round that struck. And 溢れる生命 gives the health it adds; the rings of 浮かぶ剣 and 回転刃 cut each by its own clock.
 //   node tests/projboon_test.js
@@ -34,7 +34,7 @@ const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 994
       const s = Object.assign({}, G.weapons.stats(w), ${JSON.stringify(over || {})}), e = T.eye(), d = A.centerPos().sub(e).normalize(); G.weapons.fireProjectile(w, s, e, e.clone(), d); await T.wait(900); return { a: Math.round(1e6 - A.hp), b: Math.round(1e6 - B.hp), push: +A.push.toFixed(2), rico: +G.weapons.stats(w).ricochet.toFixed(3) };`);
     const bare = await shot([]), heavy = await shot([['h_heavy', 1]]), rico = await shot([['h_ricochet', 1]], { ricochet: 1 });
     check(bare.a > 0 && bare.b === 0 && bare.rico === 0, `no boon: the one it struck, and it alone (${JSON.stringify(bare)})`);
-    check(heavy.push > bare.push + 2, `重弾 pushes harder (${bare.push} -> ${heavy.push})`);
+    check(heavy.push > bare.push + 2, `重い弾丸 pushes harder (${bare.push} -> ${heavy.push})`);
     check(rico.rico === 0.15 && rico.b > 0, `跳弾 goes on to the next (${JSON.stringify(rico)})`);
     // the round into the wall, a foe out of its way: how often it is struck, and how hard, of n
     const wall = (ids, n) => J(`const P = T.clear(${JSON.stringify(ids)}), w = T.gun(), [x, y, z] = T.wall.at, B = T.foe(x, y, z); await T.wait(250); let k = 0; const s = G.weapons.stats(w), out = [];

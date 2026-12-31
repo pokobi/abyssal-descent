@@ -6,7 +6,7 @@
 //   鉄杭    縫い付け (the foe struck thrown back; at a wall: stunned 2 s), 二本目 (a second charge), 貫通杭 (a foe behind the first is
 //             struck too), 弱点打ち (+20% crit on a foe whose defence is down, not on another), 広がる亀裂 (a foe with his defence down
 //             falls: those within 4 m get it, one further off not)
-//   巻き戻し  満ちる弾倉 (the magazine full), 時の加速 (speed +25%), 時の影 (a decoy where you stood), 巻き戻る傷 (what you dealt in
+//   巻き戻し  満タンのマガジン (the magazine full), 時の加速 (speed +25%), 時の影 (a decoy where you stood), 巻き戻る傷 (what you dealt in
 //             the time wound back: 20% of it to the foes round you), 二度目の機会 (a kill soon after: half the cooldown back, once)
 //   node tests/augnew_D_test.js [keys, e.g. x_pin,x_nail]          (COOP_PORT: the port; SHOTS=<dir>: a few pictures, nothing stubbed)
 const path = require('path'), fs = require('fs');

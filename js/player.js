@@ -56,7 +56,7 @@
     elIcd: 0, elAuraT: 0, elSelfT: 0, elSelfRes: 0, rxFreezeT: 0, rxBlastR: 0, rxLeak: 0, rxCrystal: 0, rxBrittle: 0, rxSwirlR: 0, rxSwirlT: 0, // (the element boons: element.js)
     skillCd: 0, skillRad: 0, skillDur: 0, skillCharges: 0, techShock: 0, techStun: 0, techShield: 0,
     ultDmg: 0, ultCd: 0, ultDur: 0, ultCharge: 0, ultHeal: 0, ultShield: 0, ultOver: 0, ultEcho: 0, ultTech: 0,
-    defIgnore: 0, defIgnoreGun: 0, // the enemy's defence ignored (combat.js C.defK): every attack / the gun's only (貫徹)
+    defIgnore: 0, defIgnoreGun: 0, // the enemy's defence ignored (combat.js C.defK): every attack / the gun's only (装甲貫通)
     pileDmg: 0, pileRadius: 0, pileCd: 0, pileQuick: 0, pileFire: 0, pileShock: 0, pileFrost: 0, pileStun: 0, pileVacuum: 0, pileBounce: 0, pileShield: 0, pileHeal: 0, pileHeight: 0, pileShieldMul: 0, pileMeteor: 0, pileQuake: 0,
   };
   G.PLAYER_BASE = BASE;
@@ -466,7 +466,7 @@
       const useSlow = !!(G.abilities && G.abilities.slowUse && G.abilities.slowUse());
       const runHeld = this.sprintToggle && fwdIn > 0 && !ads && (!this.crouching || this._sjRun) && canSprintAfterShot && !(this.st.shock > 0) && !(G.weapons.guarding && G.weapons.guarding());
       const wantRun = runHeld && !G.weapons.reloadBlocksSprint();
-      // (滑りながら装填: the run a reload holds up is held on to, and a slide comes out of it: the slide ends the reload)
+      // (スライドリロード: the run a reload holds up is held on to, and a slide comes out of it: the slide ends the reload)
       const loadRun = runHeld && !wantRun && this.has('m_slidereload');
       // (a skill held to gather it, skillcast.js: no run, and no slide out of the run held - but with すり足)
       const castSlow = !!(G.SkillCast && G.SkillCast.slows());
@@ -1222,7 +1222,7 @@
       G.sfx.whoosh(0.25, 0.4);
       this.slideLoop = G.sfx.loop('slide');
       this.fovKick = 4;
-      if (G.Classes && G.Classes.onSlide) G.Classes.onSlide(); // (滑り込み of the 突撃兵, before 滑りながら装填: classes.js)
+      if (G.Classes && G.Classes.onSlide) G.Classes.onSlide(); // (滑り込み of the 突撃兵, before スライドリロード: classes.js)
       G.buffs.emit('onSlide', {});
     }
     endSlide() {

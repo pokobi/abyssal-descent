@@ -370,7 +370,7 @@
   // (残り火: the floor it went over, alight; k: how much of it is left)
   PF.ember = function (p, r, dt, k) {
     if (!G.scene) return;
-    for (let n = dt * 24 * k; n > 0; n--) { if (n < 1 && Math.random() > n) break; const a = rnd(0, 6.283), d = Math.sqrt(Math.random()) * r, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; G.fx.flameLick(x, p.y + 0.08, z, rnd(0.6, 1.15) * (0.5 + 0.5 * k)); if (Math.random() < 0.3) mote(x, p.y + 0.1, z, rnd(-0.3, 0.3), rnd(0.7, 1.9), rnd(-0.3, 0.3), rnd(0.5, 1), rnd(0.015, 0.035), GOLD, 1.4, -0.2, 0.6); }
+    for (let n = dt * 40 * k; n > 0; n--) { if (n < 1 && Math.random() > n) break; const a = rnd(0, 6.283), d = Math.sqrt(Math.random()) * r, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; G.fx.flameLick(x, p.y + 0.08, z, rnd(0.55, 1) * (0.5 + 0.5 * k)); if (Math.random() < 0.3) mote(x, p.y + 0.1, z, rnd(-0.3, 0.3), rnd(0.7, 1.9), rnd(-0.3, 0.3), rnd(0.5, 1), rnd(0.015, 0.035), GOLD, 1.4, -0.2, 0.6); }
   };
   PF.sunBurst = function (p, r, floor) {
     if (!G.scene || !p) return;

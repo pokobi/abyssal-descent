@@ -5000,7 +5000,7 @@
 
   // ---------- 居合斬り・盾突進 (abilities.js A.rushCut / A.shieldRush) ----------
   // the run: the blade drawn (steel along the scabbard's mouth, a short rising scrape), then the air torn open (a hiss sweeping down,
-  // the push of air under it). k < 1: 鎌鼬's second cut, the air alone, fainter
+  // the push of air under it). k < 1: かまいたち's second cut, the air alone, fainter
   A.rushCut = function (k, pos) {
     if (!ctx || !voice(0.5)) return;
     k = k ?? 1;

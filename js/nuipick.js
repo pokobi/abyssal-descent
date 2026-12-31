@@ -37,9 +37,9 @@
   const ART = {
     'イージス': 'shield', 'HP強化': 'heart-plus', '鎧': 'scale-mail', '板金鎧': 'breastplate', '鉄の皮膚': 'chain-mail', '術の盾': 'round-shield', '魔力障壁': 'shield', '魂の盾': 'shield', '構え': 'fencer', '低姿勢': 'kneeling',
     '光の輪': 'sunbeams', '属性熟練': 'rainbow-star', '魔力': 'wizard-face', 'スキル強化': 'fairy-wand', '諸刃の剣': 'broadsword', '浮かぶ剣': 'crossed-swords', '大薙ぎ': 'scythe', '血の糧': 'heart-bottle', '追撃': 'run',
-    '破砕衝撃': 'anvil-impact', '過剰治癒': 'heart-plus', '魂の充電': 'battery-75', '不死鳥': 'eagle-emblem', '弾倉拡張': 'ammo-box', '大型弾倉': 'ammo-box', '弾薬強奪': 'ammo-box', '鍵師': 'key', '弾除け': 'kevlar-vest',
+    '破砕衝撃': 'anvil-impact', '過剰治癒': 'heart-plus', '魂の充電': 'battery-75', '不死鳥': 'eagle-emblem', 'マガジン拡張': 'ammo-box', '大型マガジン': 'ammo-box', '弾薬強奪': 'ammo-box', '鍵師': 'key', '弾除け': 'kevlar-vest',
     '打たれ強さ': 'stone-block', '研ぎ師': 'anvil-impact', '連射狂': 'minigun', 'オーバークロック': 'gears', '駆け足': 'running-shoe', 'タクティカルリロード': 'reload-gun-barrel', '抜刀術': 'katana', '準備万端': 'check-mark',
-    '鋼の意志': 'visored-helm', '介錯': 'katana', '処刑人': 'hood', '補給': 'first-aid-kit', '最後の一発': 'revolver', '撃ち始め': 'colt-m1911', '重弾': 'autogun', '貫通': 'arrowhead', '反動利用': 'hook', '弾薬帯': 'grenade',
+    '鋼の意志': 'visored-helm', '介錯': 'katana', '処刑人': 'hood', '補給': 'first-aid-kit', '最後の一発': 'revolver', '撃ち始め': 'colt-m1911', '重い弾丸': 'autogun', '貫通': 'arrowhead', '反動利用': 'hook', '弾薬帯': 'grenade',
     '染料': 'bubbling-flask', '壁跳ね': 'ricochet', '炎の心臓': 'flame', '骨の籠手': 'gauntlet', '毒刃': 'bowie-knife', '衛生兵': 'medical-pack', '疾風の理': 'whirlwind', '隠密': 'hooded-figure', '亡霊の弾': 'ghost',
   };
   const split = (n) => { const m = /^(.*)（(.+)）$/.exec(n); return m ? [m[1], m[2]] : [n, '']; };

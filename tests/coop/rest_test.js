@@ -313,7 +313,7 @@ const openAt = async (ch, url) => { if (!PIN) return ch.page(url); const pg = aw
     // a soul bolt (C.soulBolt: aimed at a foe, homing 9), let go upward and to the side as the game lets it go
     await homing('a soul bolt aimed at the first foe', `G.combat.spawnProjectile({ kind: 'soul', pos: from, vel: s.v, owner: 'player', dmg: 1, homing: 9, target: e, radius: 0.3, life: 3, info: { src: 'buff', proc: true, noMarker: true } });`, { turn: true, tgt: id, aim: { up: 0.4, speed: 22, clear: 3 } });
     // a following gun's round (seek: at the foe it was fired at, combat.js seekTurn), fired slow and 26 degrees off the foe: its straight line passes well wide of it
-    await homing('a following crossbow bolt (森王の長弓)', `G.combat.spawnProjectile({ kind: 'bolt', pos: from, vel: s.v, grav: 0, owner: 'player', dmg: 1, radius: 0.12, life: 6, pierce: 0, seek: Math.PI, target: e, info: { src: 'bullet' } });`, { tgt: id, aim: { side: 0.45, speed: 20, clear: 4 } });
+    await homing('a following crossbow bolt (黄金の長弓)', `G.combat.spawnProjectile({ kind: 'bolt', pos: from, vel: s.v, grav: 0, owner: 'player', dmg: 1, radius: 0.12, life: 6, pierce: 0, seek: Math.PI, target: e, info: { src: 'bullet' } });`, { tgt: id, aim: { side: 0.45, speed: 20, clear: 4 } });
     await homing('a following rocket (流星)', `G.combat.spawnProjectile({ kind: 'rocket', pos: from, vel: s.v, grav: 0, owner: 'player', dmg: 1, radius: 0.25, life: 6, explode: 2, seek: Math.PI, target: e, info: { src: 'explosion' } });`, { tgt: id, aim: { side: 0.45, speed: 20, clear: 4 } });
     // the same, on pages whose world is run in a run of steps at once (core.js, a tab that gets no animation frames): it still finds the
     // nearest foe, turns and ends at it on every step

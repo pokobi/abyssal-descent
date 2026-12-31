@@ -1,5 +1,5 @@
 'use strict';
-// 電磁砲 (sk_rail) and 投網 (sk_net): what each does as it goes off (abilities.js castSkill asks A.railShot, A.netThrow), its way of being
+// レールガン (sk_rail) and 投網 (sk_net): what each does as it goes off (abilities.js castSkill asks A.railShot, A.netThrow), its way of being
 // set off (skillcast.js SC.T), the arms and what they hold (castanim_hold.js CH.move, castanim.js CA.move), what is seen of it in the
 // world (G.vfx.railShot, G.vfx.netCast: coop/fxsync.js replays these by name on the other screens) and its sounds.
 (function () {
@@ -41,7 +41,7 @@
     return o.addScaledVector(d, dist);
   }
 
-  // ================================================================ 電磁砲
+  // ================================================================ レールガン
   // One iron slug in a straight line from the eye, 80 m, through every foe on the way. A wall stops it; let go at the third step it goes on
   // through one up to RAIL_WALL m thick (measured square to its face, through as many as stand in the way), but never through the ground
   const RAIL_LEN = 80, RAIL_WALL = 1.0, RAIL_R = 0.1;

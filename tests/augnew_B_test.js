@@ -5,11 +5,11 @@
 //                 kills bursts again), 二投目 (as many thrown again)
 //   闇討ち        忍び足 (a shot heard by nobody), 影打ち (the first hit on a foe +100%, the next not), 残像 (a decoy left), 影縫い (struck from behind:
 //                 stunned; from the front: not), 影渡り (a kill +1 s)
-//   弔いの鐘      余韻 (a 3 s stun), 早鐘 (the tolls half as far apart), 響き渡る (through a wall), 割れ鐘 (防御ダウン), 弔鐘 (a foe it kills bursts)
+//   弔いの鐘      余韻 (a 3 s stun), 早鐘 (the tolls half as far apart), 響き渡る (through a wall), 割れ鐘 (防御ダウン), 最後の鐘 (a foe it kills bursts)
 //   鬼神化        止まらぬ手 (reload +50%), 踏み荒らし (a foe run into thrown), 鬼の咆哮 (thrown and stunned at the cast), 血気 (a kill +0.5 s),
 //                 羅刹 (more damage at half HP)
 //   神降ろし      神速 (jump, speed), 神威 (a foe near slowed, one far not), 後光 (a skill used: a ring of light), 昇天の一撃 (a blow as it ends)
-//   過充電        迅雷 (speed), 一斉放電 (a foe near struck, and one beyond through him), 余剰電力 (a skill used: a bolt), 過出力 (a skill's
+//   オーバーチャージ        迅雷 (speed), 一斉放電 (a foe near struck, and one beyond through him), 余剰電力 (a skill used: a bolt), 出力全開 (a skill's
 //                 reach x1.3), 急速充電 (a kill by a skill: 2 s off the cooldown)
 //   node tests/augnew_B_test.js [keys, e.g. x_aim,x_pin]          (COOP_PORT: the port; SHOTS=<dir>: a few pictures, nothing stubbed)
 const path = require('path'), fs = require('fs');
@@ -242,7 +242,7 @@ const T = [
   ['x_quick', (w, o) => w.n === 3 && o.n === 3 && Math.abs(w.gap - 0.45) < 0.08 && Math.abs(o.gap - 0.9) < 0.08 && w.plan === 0.45, '早鐘: the next toll twice as soon'],
   ['x_far', (w, o) => w.hit > 0 && o.hit === 0, '響き渡る: through a wall'],
   ['x_crack', (w, o) => w.dd > 0.15 && o.dd === 0, '割れ鐘: 防御ダウン'],
-  ['x_toll', (w, o) => w.killed && o.killed && w.near > 0 && o.near === 0, '弔鐘: the foe killed bursts'],
+  ['x_toll', (w, o) => w.killed && o.killed && w.near > 0 && o.near === 0, '最後の鐘: the foe killed bursts'],
   ['x_reload', (w, o) => w.add >= 0.5 && o.add === 0, '止まらぬ手: reload +50%'],
   ['x_trample', (w, o) => w.thrown > 0 && o.thrown === 0, '踏み荒らし: a foe run into thrown'],
   ['x_roar', (w, o) => w.stun > 1 && w.thrown > 0 && o.stun === 0 && o.thrown === 0, '鬼の咆哮: thrown and stunned'],
@@ -255,7 +255,7 @@ const T = [
   ['x_volt', (w, o) => w.move >= 0.2 && o.move === 0, '迅雷: speed +20%'],
   ['x_burst', (w, o) => w.near > 0 && w.beyond > 0 && w.farOff === 0 && o.near === 0 && o.beyond === 0, '一斉放電: struck near, and beyond through him'],
   ['x_surplus', (w, o) => w.hit > 0 && o.hit === 0, '余剰電力: a bolt as a skill is used'],
-  ['x_amp', (w, o) => Math.abs(w.k - 1.3) < 0.01 && Math.abs(o.k - 1) < 0.01, '過出力: a skill reaches x1.3'],
+  ['x_amp', (w, o) => Math.abs(w.k - 1.3) < 0.01 && Math.abs(o.k - 1) < 0.01, '出力全開: a skill reaches x1.3'],
   ['x_rapid', (w, o) => w.killed && o.killed && Math.abs(w.off - 2) < 0.01 && Math.abs(o.off) < 0.01, '急速充電: a kill by a skill, 2 s off'],
 ];
 

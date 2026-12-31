@@ -1,7 +1,7 @@
 'use strict';
 // 弾幕 (overdrive, abilities.js A.FAN, weapons.js W.fanOf / W.fanRounds): while it lasts every round of a shot has rounds out to its
 // sides, each a part of its damage, none of them taken from the magazine.
-//   1  the table: 弾幕 6 s, its words; its upgrades 厚い弾幕 (x_rate) / 強装弾 (x_dmg) / 全弾装填 / 突撃 at their rarities
+//   1  the table: 弾幕 6 s, its words; its upgrades 厚い弾幕 (x_rate) / 強装弾 (x_dmg) / 全弾リロード / 突撃 at their rarities
 //   2  bare (not cast): no rounds to the sides
 //   3  cast: no fire rate, no endless ammo; one round each side at 6 degrees (left and right of the view), each 40% of the shot;
 //      the magazine one less a shot; the status screen's row 40%
@@ -164,7 +164,7 @@ function checks() {
     // 1
     ok(R.def.dur === 6 && R.def.rar === 'epic' && R.def.cd === 25 && R.def.price === 4300 && /6秒間/.test(R.def.desc) && /40%/.test(R.def.desc) && !/連射|無限/.test(R.def.desc), `弾幕: 6 s, epic, 25 s, 4300, its words (${R.def.desc})`);
     const has = (s) => R.augs.some((a) => a.startsWith(s));
-    ok(has('x_rate:厚い弾幕（') && has('x_dmg:強装弾（') && has('x_reload:全弾装填（') && has('oc_haste:突撃（') && ['x_rate', 'x_dmg', 'x_reload'].every((k) => R.augs.some((a) => a.startsWith(k + ':') && a.includes(':rare:'))) && R.augs.some((a) => a.startsWith('oc_haste:') && a.includes(':uncommon:')) && !R.augs.some((a) => /連射|過熱/.test(a)), `its upgrades: ${R.augs.filter((a) => /^(x_|oc_)/.test(a)).join(' / ')}`);
+    ok(has('x_rate:厚い弾幕（') && has('x_dmg:強装弾（') && has('x_reload:全弾リロード（') && has('oc_haste:突撃（') && ['x_rate', 'x_dmg', 'x_reload'].every((k) => R.augs.some((a) => a.startsWith(k + ':') && a.includes(':rare:'))) && R.augs.some((a) => a.startsWith('oc_haste:') && a.includes(':uncommon:')) && !R.augs.some((a) => /連射|過熱/.test(a)), `its upgrades: ${R.augs.filter((a) => /^(x_|oc_)/.test(a)).join(' / ')}`);
     // 2
     ok(R.bare.main === 1 && R.bare.fan === 0, `bare: no rounds to the sides (${JSON.stringify(R.bare)})`);
     // 3

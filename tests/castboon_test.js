@@ -1,7 +1,7 @@
 'use strict';
 // The eight boons for the skills held to gather (js/data_buffs.js sc_*, asked for in js/skillcast.js), alone, on a floor of the test's own:
 //   - offered only with a skill or an ultimate in the slots that they do something for; none of the eight with neither
-//   - 手早い仕込み: the steps 20% sooner, 40% with two of it; an ultimate's and 電磁砲's as well
+//   - 手早い仕込み: the steps 20% sooner, 40% with two of it; an ultimate's and レールガン's as well
 //   - 身構え: half less taken while one is held or its place looked for, as much as ever before and after
 //   - 長い息: it goes off by itself 3.5 s after its last step, not 1.5
 //   - 抜き打ち: let go before the second step the cooldown starts a quarter shorter; not at the second, not an ultimate's
@@ -9,7 +9,7 @@
 //   - すり足: 90% of the walk while it is held, not 60%, and a slide out of the run held; neither without it
 //   - 引き絞り: x1.25 at the third step alone; not an ultimate's
 //   - もう一息: a fourth step 1 s after the third (A.full still true, x2.2 dealt, 1.4 times as far, a freeze no more than twice as long, the
-//     numbers of the ways of its own), off 1.5 s later; let go at the third it is the third; none for 電磁砲 and the ultimates; every
+//     numbers of the ways of its own), off 1.5 s later; let go at the third it is the third; none for レールガン and the ultimates; every
 //     skill that has one is held to it and set off once
 //   - the skill's card: how long it takes in full and its largest numbers with the boons, the codex's without them
 //   node tests/castboon_test.js        COOP_PORT: the port     Sound off, the game's clock stepped by hand.
@@ -82,7 +82,7 @@ function setup(ALL) {
       [[], [], 'no skill at all'], [['firestorm', 'ult_meteor'], [], 'two that are set down on a spot (火炎嵐, an ultimate)'], [['blink'], [], 'ブリンク alone'],
       [['spear'], no('sc_early'), '投槍'], [['spear', 'ult_inferno'], ALL, '投槍 and an ultimate its key ends'], [['firestorm', 'ult_inferno'], ['sc_early'], 'only an ultimate its key ends'],
       [['ult_judgement'], ['sc_quick', 'sc_brace', 'sc_long', 'sc_light'], 'only an ultimate that is gathered'], [['ult_mark'], ['sc_quick', 'sc_brace', 'sc_light'], '標的指定 (no last step to wait at)'],
-      [['sk_rail'], no('sc_early', 'sc_light', 'sc_fourth'), '電磁砲 (held standing, steps of its own)'], [['harvest'], no('sc_early', 'sc_draw'), '魂の収穫 (no damage to raise)'],
+      [['sk_rail'], no('sc_early', 'sc_light', 'sc_fourth'), 'レールガン (held standing, steps of its own)'], [['harvest'], no('sc_early', 'sc_draw'), '魂の収穫 (no damage to raise)'],
     ]) { const r = await J(`return JSON.stringify(T.offered(${S(have)}));`); ok(S(r.slice().sort()) === S(want.slice().sort()), `with ${what}: ${want.length === ALL.length ? 'all eight' : want.length || 'none'} offered${S(r.slice().sort()) === S(want.slice().sort()) ? '' : ' (' + r.join(' ') + ')'}`); }
 
     // ---------------- 手早い仕込み, 長い息
@@ -91,7 +91,7 @@ function setup(ALL) {
     r = await hold({ sc_quick: 1 }, 'spear', 6); ok(near(r.at[2], 0.4) && near(r.at[3], 0.8) && near(r.off, 2.3, 0.06) && near(r.k, 1.6), `手早い仕込み: 0.4 / 0.8 s, as strong (${S(r.at)}, ${r.off})`);
     r = await hold({ sc_quick: 2 }, 'spear', 6); ok(near(r.at[2], 0.3) && near(r.at[3], 0.6), `  two of it: 0.3 / 0.6 s (${S(r.at)})`);
     r = await hold({ sc_quick: 1 }, 'ult_judgement', 1.4); ok(near(r.at[2], 0.56) && near(r.at[3], 1.12), `  an ultimate: 0.56 / 1.12 s (${S(r.at)})`);
-    r = await hold({ sc_quick: 1 }, 'sk_rail', 1.8); ok(near(r.at[2], 0.8) && near(r.at[3], 1.6), `  電磁砲: 0.8 / 1.6 s (${S(r.at)})`);
+    r = await hold({ sc_quick: 1 }, 'sk_rail', 1.8); ok(near(r.at[2], 0.8) && near(r.at[3], 1.6), `  レールガン: 0.8 / 1.6 s (${S(r.at)})`);
     r = await hold({ sc_long: 1 }, 'spear', 6); ok(near(r.at[3], 1) && near(r.off, 4.5, 0.06), `長い息: off by itself at 4.5 s (${r.off})`);
     r = await hold({ sc_long: 1 }, 'ult_judgement', 7); ok(near(r.off, 4.9, 0.06), `  an ultimate at 4.9 s (${r.off})`);
 

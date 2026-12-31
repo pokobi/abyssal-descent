@@ -1,5 +1,5 @@
 'use strict';
-// 鋼線 (sk_wire), 迫撃砲 (sk_mortar) and the ultimate 列車砲 (ult_train): what they do, what is seen and heard of them, and the arms.
+// ワイヤートラップ (sk_wire), 迫撃砲 (sk_mortar) and the ultimate 列車砲 (ult_train): what they do, what is seen and heard of them, and the arms.
 // All three are set at several spots one after another before they go off (skillcast.js, an entry's pts). Their numbers are in data_items.js
 // and ultimates.js; A.newCast below is asked by castSkill / castUlt for the ids it has.
 //
@@ -241,7 +241,7 @@
     } };
   });
 
-  // ================================================ 鋼線
+  // ================================================ ワイヤートラップ
   // Two iron stakes with two thin steel wires strung between them, one across the shins, one across the ribs. What walks into it is cut and
   // held by the legs; each cut leaves it slacker, and at the last one it parts where it was struck, both ends whipping back
   const WH = [0.27, 1.02], STAKE = 1.2, WREACH = 20, WSET = 0.26, WSAME = 3, WMOST = 3;

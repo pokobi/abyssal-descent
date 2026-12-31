@@ -301,7 +301,7 @@
     const m = h.defDown || (h.defDown = {}), c = m[id];
     if (c && c.t > 0) { c.v = Math.max(c.v, v); c.t = Math.max(c.t, t); } else m[id] = { v, t };
   };
-  // a share that builds a step a hit up to max, held for t s from the last hit (削岩弾, 穿岩の長銃, 削り刃)
+  // a share that builds a step a hit up to max, held for t s from the last hit (削岩弾, 対物ライフル, 削り刃)
   C.defStack = function (e, id, step, max, t) {
     const h = defHolder(e); if (!h || h.dead || (e.alive === false && !e.multiPart)) return;
     const k = ddBoost(), m = h.defDown || (h.defDown = {}), c = m[id];
@@ -340,7 +340,7 @@
     const t = Math.min(1, down + ig);
     return (t > 0 ? 2 / (2 - t) : 1) * C.tracedK(e);
   };
-  // what strips the defence as a blow lands: 削岩弾 (each round), 穿岩の長銃 (each headshot), 破城鎚 (a heavy blow)
+  // what strips the defence as a blow lands: 削岩弾 (each round), 対物ライフル (each headshot), 破城鎚 (a heavy blow)
   C.defOnHit = function (e, info, src) {
     const w = info.weapon;
     if ((src === 'bullet' || info.shot) && w && w.def && w.def.kind === 'weapon') {
@@ -413,7 +413,7 @@
       if (info.forceCrit || ctx.forceCrit || tm || (info.blast ? info.blast.r : Math.random()) < cc) { crit = true; if (info.blast) info.blast.crit = true; dmg *= (info.cloakAdd != null ? cm + info.cloakAdd : info.forceCrit ? Math.max(info.cloakMul || 2.5, cm) : cm) + (tmk ? tmk.critAdd : 0) + (info.critMulAdd || 0); } // (透明化's first blow: your own crit multiplier and its bonus on top - info.cloakAdd)
       if (tmk && tmk.first) dmg *= tmk.first;
     }
-    ctx.crit = crit; info.wasCrit = info0.wasCrit = crit; // (read back by the gun that fired: 月影, 魔弾の引き金)
+    ctx.crit = crit; info.wasCrit = info0.wasCrit = crit; // (read back by the gun that fired: 月影, 魔弾のトリガー)
     if (e.st.mark > 0) dmg *= e.st.markMul || 1.6; // 'mark' skill levels raise it
     // elements (element.js): resistance, the element left on the foe, an amplifying reaction; 脆化 makes every blow land harder
     const er = G.Elem && src !== 'dot' ? G.Elem.onEnemyHit(e, info, src) : null;
@@ -854,7 +854,7 @@
       const dir = e.pos.clone().sub(pos).setY(0); dir.y = 0.5; dir.normalize();
       C.damageEnemy(e, dmg * k, Object.assign({}, info, { pos: e.centerPos(), dir, knock: kb, slam: slam ? dmg * k * 0.5 : 0, noMarker: true }));
     }
-    if (info.blast && info.blast.n && info.onBlast) info.onBlast({ wasCrit: info.blast.crit }); // (told to the gun that fired: 魔弾の引き金)
+    if (info.blast && info.blast.n && info.onBlast) info.onBlast({ wasCrit: info.blast.crit }); // (told to the gun that fired: 魔弾のトリガー)
     for (const ds of G.world.destructibles) if (ds.alive && ds.pos.distanceTo(pos) < r + 0.5) C.damageDestructible(ds, dmg, pos);
     if (G.Strata.doors.length) for (const dr of G.Strata.doorsNear(pos, r + 0.5)) G.Strata.hitDoor(dr, dmg, 'explosion');
     if (G.Gim && G.Gim.list.length) G.Gim.blast(pos, r); // (a field's device in the blast: gimmick.js)
@@ -1217,7 +1217,7 @@
   // whether nothing stands between a and the body of e: its middle, or near its top (a waist-high ledge hides nobody). For your blows that take
   // in what is beside their line (the flamethrower, the waves of a melee weapon)
   C.openTo = function (a, e) { const w = G.world, c = e.centerPos(); return w.los(a, c) || w.los(a, V(c.x, Math.max(c.y, e.pos.y + (e.height || 1.6) * 0.9), c.z)); };
-  // A gun's round that follows (追尾: weapons.js fireProjectile, 流星 and 森王の長弓). seekFoe: the foe nearest the line from from along dir,
+  // A gun's round that follows (追尾: weapons.js fireProjectile, 流星 and 黄金の長弓). seekFoe: the foe nearest the line from from along dir,
   // within deg degrees of it, no farther than r, nothing in between
   C.seekFoe = function (from, dir, deg, r) {
     const l = [], least = Math.cos(deg * Math.PI / 180);

@@ -199,7 +199,7 @@
   add('g_wave', 'グラップル衝撃', '💥', 'rare', 'mobility', 'グラップル使用時と解除時、周囲5mに衝撃波（ダメージ＋ノックバック）。', { max: 2, hooks: { onGrapple(c, n) { gWave(n); }, onGrappleEnd(c, n) { gWave(n); } } });
   function gWave(n) { C.explode(P.pos.clone().setY(P.pos.y + 0.8), 5, sc(120 * n), { src: 'buff', proc: true, knock: 8, color: 0xbfd8ff }); }
   add('g_guard', '鎖の守り', '🛡️', 'rare', 'mobility', 'グラップル使用時、オーバーシールド+40（最大80）。', { hooks: { onGrapple() { C.overshield(40, 80); } } });
-  add('g_aerial', '空中戦の流儀', '🕊️', 'epic', 'mobility', 'グラップル移動中と解除後3秒以内に敵を倒すと、グラップルのクールタイムを即リセット。', { hooks: { onKill() { const g = P.grapple; if (g && (g.state === 'attached' || g.state === 'firing' || g.state === 'retract' || (G.game.time - (g.endT || -10)) < 3)) { P.freeGrapple(); G.ui.toastSmall('⚓ グラップル再使用可能'); } } } });
+  add('g_aerial', '空中戦の流儀', '🕊️', 'epic', 'mobility', 'グラップル移動中と解除後3秒以内に敵を倒すと、グラップルのクールタイムをリセット。', { hooks: { onKill() { const g = P.grapple; if (g && (g.state === 'attached' || g.state === 'firing' || g.state === 'retract' || (G.game.time - (g.endT || -10)) < 3)) { P.freeGrapple(); G.ui.toastSmall('⚓ グラップル再使用可能'); } } } });
   add('g_twin', '双鉤', '⚓', 'legendary', 'mobility', 'グラップルのクールタイム-60%・射程+10m・巻き取り速度+25%。', { mods: { grappleCd: 0.6, grappleRange: 10, grappleSpeed: 0.25 } });
   add('m_grapspeed', '巻上げ機', '⚙️', 'uncommon', 'mobility', 'グラップルの巻き取り速度+35%。', { mods: { grappleSpeed: 0.35 }, max: 2 });
   add('m_grapshield', '吊り盾', '💠', 'uncommon', 'defense', 'グラップル開始時、オーバーシールド+25（最大60）。', { hooks: { onGrapple() { C.overshield(25, 60); } } });
@@ -365,7 +365,7 @@
   add('k_backstab', '背刺し', '🗡️', 'rare', 'melee', '背後からの近接攻撃は与ダメージ+100%かつ必ず会心。', { hooks: { preHit(c) { if (isM(c) && c.backstab) { c.bonus += 1.0; c.forceCrit = true; } } } });
   add('k_killrush', '殺陣', '🏃', 'uncommon', 'melee', '近接で倒すと3秒間、移動速度+25%・近接ダメージ+20%。', { hooks: { onKill(c) { if (c.src === 'melee') C.temp('k_killrush', 3, { moveSpeed: 0.25, meleeDmg: 0.2 }, '🏃'); } } });
   add('k_armorpierce', '鎧通し', '🔩', 'uncommon', 'melee', '近接攻撃のシールドへのダメージ+120%。', { hooks: { preHit(c) { if (isM(c)) c.shieldBonus += 1.2; } } });
-  add('k_parry', '見切り', '🤺', 'epic', 'melee', '重撃の溜め中と重撃を当てた後1秒間、被ダメージ-40%。溜め中に被弾すると、その重撃のダメージ+80%。', { hooks: { onHit(c, n, s) { if (isM(c) && c.heavy) s.until = G.game.time + 1; }, preDamaged(c, n, s) { if (G.weapons.ms.ph !== 'hwind' && G.game.time < (s.until || 0)) c.red += 0.4; if (P.meleeMode && G.weapons.ms.ph === 'hwind') { c.red += 0.4; G.weapons.ms.parried = true; } }, preHit(c) { if (isM(c) && c.heavy && G.weapons.ms.ph === 'hrec' && G.weapons.ms.parried) c.bonus += 0.8; } } });
+  add('k_parry', '見切り', '🤺', 'epic', 'melee', '重撃をためている間と当てた後1秒間、被ダメージ-40%。ためている間に被弾すると、その重撃のダメージ+80%。', { hooks: { onHit(c, n, s) { if (isM(c) && c.heavy) s.until = G.game.time + 1; }, preDamaged(c, n, s) { if (G.weapons.ms.ph !== 'hwind' && G.game.time < (s.until || 0)) c.red += 0.4; if (P.meleeMode && G.weapons.ms.ph === 'hwind') { c.red += 0.4; G.weapons.ms.parried = true; } }, preHit(c) { if (isM(c) && c.heavy && G.weapons.ms.ph === 'hrec' && G.weapons.ms.parried) c.bonus += 0.8; } } });
   add('k_cleave', '大薙ぎ', '🌀', 'rare', 'melee', '重撃が全方位を薙ぎ払う（範囲+0.8m）。', { flag: true });
   add('k_wave', '剣圧', '〰️', 'epic', 'melee', '近接の通常攻撃が7m先まで届く斬撃波を放つ（与ダメージ45%・貫通）。', { flag: true });
   add('k_execute', '介錯', '⚰️', 'rare', 'melee', 'HP30%以下の敵への近接ダメージ+70%。', { hooks: { preHit(c) { if (isM(c) && c.e.hp < c.e.maxHp * 0.3) c.bonus += 0.7; } } });
@@ -388,7 +388,7 @@
   relic('r_mirror', '鏡の盾', '🪞', 4000, '被ダメージ-6%。本来受けるダメージの200%をボス以外の攻撃者へ返す。', { mods: { armor: 0.06 }, hooks: { onDamaged(c) { if (c.attacker && c.attacker.alive && !c.attacker.boss) C.damageEnemy(c.attacker, c.raw * 2, { src: 'buff', proc: true }); } } });
   relic('r_chalice', '血の杯', '🍷', 4500, 'HP50%以下の間、与ダメージ+40%。', { hpGuide: () => [{ kind: 'mark', at: 0.5, side: 'below' }], hooks: { preHit(c) { if (P.hp < P.stats.maxHp * 0.5) c.bonus += 0.4; } } });
   relic('r_compass', '狂った羅針盤', '🧭', 3500, '与ダメージ+15%。異変の起きているエリアではさらに+20%。異変エリアのクリア時にコイン+（300＋エリア×25）。', { hooks: { preHit(c) { c.bonus += 0.15; if (G.Depth.cur && G.Depth.cur.list.length) c.bonus += 0.2; }, onAreaClear() { if (G.Depth.cur && G.Depth.cur.list.length) C.coins(300 + G.game.area * 25, null, '羅針盤'); } } });
-  relic('r_gravity', '鉛の玉', '🕳️', 5500, 'パイルドライバーの着弾後3秒間、半径14mの敵を着弾点へ吸い寄せ続ける。ダメージ+50%。', { mods: { pileVacuum: 2, pileDmg: 0.5 } });
+  relic('r_gravity', '鉛の玉', '🕳️', 5500, 'パイルドライバーの着弾後3秒間、半径14mの敵を着弾点へ引き寄せ続ける。ダメージ+50%。', { mods: { pileVacuum: 2, pileDmg: 0.5 } });
   relic('r_engine', '永久機関', '⚙️', 6500, 'スキルのクールタイム-30%・グラップルのクールタイム-50%。', { rarity: 'mythic', mods: { cdr: 0.3, grappleCd: 0.5 } });
 
   // ---------- hoarding: boons that reward keeping coins ----------
@@ -412,7 +412,7 @@
   add('p_shock', '帯電した杭', '⚡', 'rare', 'pile', '着弾時、範囲外の敵4体へ雷撃が連鎖する。', { mods: { pileShock: 1 } });
   add('p_frost', '凍った杭', '❄️', 'rare', 'pile', '着弾範囲に氷を付ける。', { mods: { pileFrost: 1 } });
   add('p_stun', '大地割り', '💫', 'uncommon', 'pile', '着弾範囲の敵を1.5秒スタンさせる。', { mods: { pileStun: 1 } });
-  add('p_vacuum', '吸い込み', '🌀', 'epic', 'pile', '着弾後2秒間、半径10mの敵を着弾点へ吸い寄せ続ける。', { mods: { pileVacuum: 1 } });
+  add('p_vacuum', '吸い込み', '🌀', 'epic', 'pile', '着弾後2秒間、半径10mの敵を着弾点へ引き寄せ続ける。', { mods: { pileVacuum: 1 } });
   add('p_bounce', '跳ね返り', '🦘', 'epic', 'pile', '着弾後に大きく跳ね上がり、クールタイムなしでもう一度パイルドライバーを放てる。', { mods: { pileBounce: 1 } });
   add('p_shield', '着地の盾', '🛡️', 'uncommon', 'pile', '着弾時にオーバーシールド+30（最大90）。', { mods: { pileShield: 1 }, max: 2 });
   add('p_heal', '血の杭', '💚', 'uncommon', 'pile', '着弾で命中した敵1体につきHPを1回復。', { mods: { pileHeal: 1 }, max: 2 });
@@ -485,7 +485,7 @@
   // ---------- 2026-11: ミシック and the melee additions ----------
   const now = () => G.game.time;
   // ミシック (8)
-  add('o_myth', '神殺し', '🗡️', 'mythic', 'offense', 'ボス・精鋭へのダメージ+50%。ボスの部位破壊ごとにさらに+5%（最大+30%・エリアごとにリセット）。', { hooks: {
+  add('o_myth', '神殺し', '🗡️', 'mythic', 'offense', '精鋭・ボスへのダメージ+50%。ボスの部位破壊ごとにさらに+5%（最大+30%・エリアごとにリセット）。', { hooks: {
     tick(dt, n, s) { const b = G.bosses.active; if (s.area !== G.game.area) { s.area = G.game.area; s.k = 0; s.alive = -1; } if (!b || !b.parts) return; let a = 0; for (const q of G.bosses.all()) a += q.parts.filter((p) => p.alive).length; if (s.alive >= 0 && a < s.alive) s.k = Math.min(6, (s.k || 0) + (s.alive - a)); s.alive = a; },
     preHit(c, n, s) { if (c.e && (c.e.boss || c.e.elite)) c.bonus += 0.5 + 0.05 * (s.k || 0); } } });
   add('h_myth', '追尾弾', '🧭', 'mythic', 'offense', '外れた弾が0.4秒後に20m以内の一番近い敵へ向きを変えて飛ぶ（ダメージ70%）。火炎放射器には無効。', { flag: true });
@@ -609,7 +609,7 @@
     onGuard(c, n, s) { s.until = now() + 3; }, preHit(c, n, s) { if (isM(c) && now() < (s.until || 0)) c.forceCrit = true; } } });
   add('k_shieldbash', '盾打ち', '🛡️', 'rare', 'melee', 'ガード解除後1.5秒以内の近接の通常攻撃で敵を1秒スタン。', { hooks: {
     onHit(c) { if (c.src === 'melee' && !c.heavy && c.e && c.e.alive && now() - (G.weapons.guardEndT ?? -9) < 1.5) C.stun(c.e, 1); } } });
-  add('k_chainheavy', '溜め返し', '🔁', 'rare', 'melee', '重撃を当てると、4秒以内の次の重撃の溜め時間-50%・ダメージ+30%。', { hooks: { preHit(c) { if (isM(c) && c.heavy && G.weapons.ms.quick) c.bonus += 0.3; }, onMeleeHit(c) { if (c.heavy) G.weapons.fastHeavyUntil = now() + 4; } } });
+  add('k_chainheavy', '溜め返し', '🔁', 'rare', 'melee', '重撃を当てると、4秒以内の次の重撃のため時間-50%・ダメージ+30%。', { hooks: { preHit(c) { if (isM(c) && c.heavy && G.weapons.ms.quick) c.bonus += 0.3; }, onMeleeHit(c) { if (c.heavy) G.weapons.fastHeavyUntil = now() + 4; } } });
   add('k_steel', '斬鉄', '⚔️', 'rare', 'melee', '近接攻撃が正面装甲による軽減を無視する。近接攻撃の防御無視+15%。精鋭の「装甲」のシールドへのダメージ+100%。', { hooks: { preHit(c) { if (isM(c) && c.e && c.e.eliteMod && c.e.eliteMod.id === 'armored') c.shieldBonus += 1; } } });
   add('k_weaponway', '武器の真髄', '📜', 'epic', 'melee', '持っている近接武器の種類で効果が変わる。\n刀剣：会心率+20%\n打撃・盾＆メイス：重撃で1.2秒スタン\n長柄：リーチ+1m\n大鎌：近接ダメージ+20%\nナイフ：近接攻撃の間隔-15%\n斧：重撃の範囲+50%\n格闘：近接ダメージ+30%', { hooks: {
     preHit(c) { if (!isM(c)) return; const k = P.melee && P.melee.def.mcat; if (k === 'blade') c.critAdd = (c.critAdd || 0) + 0.2; if (k === 'fist') c.bonus += 0.3; if (k === 'scythe') c.bonus += 0.2; },
@@ -617,11 +617,11 @@
   add('k_zanshin', '残心', '🧘', 'epic', 'melee', '近接で敵を倒すと、近接武器のガードを全回復・4秒間被ダメージ-25%。', { hooks: {
     onKill(c, n, s) { if (c.src !== 'melee') return; if (G.weapons.guardRefill) G.weapons.guardRefill(); s.until = now() + 4; },
     preDamaged(c, n, s) { if (now() < (s.until || 0)) c.red += 0.25; } } });
-  add('k_kongo', '金剛', '🗿', 'legendary', 'melee', 'ガード中の被ダメージ-40%。ガードで受けたダメージの50%を溜めて次の近接攻撃に上乗せする。', { hooks: {
+  add('k_kongo', '金剛', '🗿', 'legendary', 'melee', 'ガード中の被ダメージ-40%。ガードで受けたダメージの50%をためて次の近接攻撃に上乗せする。', { hooks: {
     preDamaged(c) { if (G.weapons.guarding && G.weapons.guarding()) c.red += 0.4; },
     onGuard(c, n, s) { s.store = Math.min(2000, (s.store || 0) + (c.amount || 0) * 0.5); },
     onHit(c, n, s) { if (c.src !== 'melee' || c.proc || !c.e || !(s.store > 0)) return; const v = s.store; s.store = 0; if (c.e.alive) { C.damageEnemy(c.e, v, { src: 'melee', proc: true, pos: c.e.centerPos() }); G.fx.sparks(c.e.centerPos(), null, 12, 0xffe090, 5); } } } });
-  add('k_demon', '剣鬼', '👹', 'legendary', 'melee', '近接の通常攻撃の4回目が溜めなしの重撃になる。近接ダメージ+30%。', { mods: { meleeDmg: 0.3 } });
+  add('k_demon', '剣鬼', '👹', 'legendary', 'melee', '近接の通常攻撃の4回目がためなしの重撃になる。近接ダメージ+30%。', { mods: { meleeDmg: 0.3 } });
   // ---------- the enemy's defence (防御ダウン / 防御無視: combat.js C.defK; a hit is x 2 / (2 - down - ignore), at most x2) ----------
   add('k_breaker', '破甲の重撃', '🔨', 'uncommon', 'melee', '近接の重撃が当たると、その敵に防御ダウン20%（6秒）。', { hooks: { onHit(c) { if (c.src === 'melee' && c.heavy && c.e && c.e.alive) C.defDown(c.e, 'k_breaker', 0.2, 6); } } });
   add('o_penetrate', '貫徹', '🎯', 'epic', 'offense', '銃の攻撃の防御無視+30%。', { mods: { defIgnoreGun: 0.3 } });

@@ -782,6 +782,7 @@
   // the same cards set against what you hold, as the shop does (game.js describeOffer): each number as you would hold the result - with
   // your own stats - with the one in your hand after it in brackets, green where it is better, red where worse
   const cmpLine = (label, a, b, fmt, low) => { const c = b == null || Math.abs(a - b) < 1e-6 ? '' : (low ? a < b : a > b) ? ' cd-up' : ' cd-down'; return `<span class="cd-line">${label} <b class="cd-n${c}">${fmt(a)}</b>${b == null ? '' : ` <span class="cd-was">(${fmt(b)})</span>`}</span>`; };
+  const moreLines = (d) => G.armPoints(d).map((p) => `<span class="cd-line cd-fx">◆ ${U.esc(p.t)}</span>`).join('');
   const gunCmpCard = (d) => {
     const tr = G.traitInfo(d), W = G.weapons;
     // (the numbers come from weapons.js gunView, the same as the shop, inventory and status screens)
@@ -791,7 +792,7 @@
       // (無尽 has no magazine and no reload: its heat instead, and nothing set against it - nor against it in hand)
       + (G.heatGun(d) ? `<span class="cd-line">過熱まで <b class="cd-n">${W.heatText().fill}</b>　過熱で停止 <b class="cd-n">${W.heatText().lock}</b></span>`
         : (() => { const ch = c && !G.heatGun(P.weapon) ? c : null; return cmpLine('装弾', s.mag, ch && ch.mag, R0) + cmpLine('リロード', s.reload, ch && ch.reload, (v) => v.toFixed(1) + '秒', true); })())
-      + (tr ? `<span class="cd-line cd-fx">◆ ${U.esc(tr.name)}：${U.esc(tr.desc)}</span>` : '') + (d.desc ? `<span class="cd-line cd-dim">${U.esc(d.desc)}</span>` : '');
+      + (tr ? `<span class="cd-line cd-fx">◆ ${U.esc(tr.name)}：${U.esc(tr.desc)}</span>` : '') + moreLines(d) + (d.desc ? `<span class="cd-line cd-dim">${U.esc(d.desc)}</span>` : '');
   };
   AR.gunCmpCard = (d) => gunCmpCard(d);
   AR.meleeCmpCard = (d) => meleeCmpCard(d);
@@ -800,7 +801,7 @@
     const W = G.weapons, s = W.meleeView({ id: d.id, def: d, atts: {} }), c = P.melee ? W.meleeView(P.melee) : null, R0 = (v) => Math.round(v);
     return `<span class="cd-line cd-dim">🗡️ 近接武器（${U.esc(d.cat || '')}）</span>` + cmpLine('ダメージ', s.dmg, c && c.dmg, R0) + cmpLine('間隔', s.swing, c && c.swing, (v) => v.toFixed(2) + '秒', true)
       + cmpLine('DPS', s.dps, c && c.dps, R0) + cmpLine('リーチ', s.range, c && c.range, (v) => +v.toFixed(1) + 'm')
-      + (d.traitDesc ? `<span class="cd-line cd-fx">◆ ${U.esc(d.traitDesc)}</span>` : '') + (d.desc ? `<span class="cd-line cd-dim">${U.esc(d.desc)}</span>` : '');
+      + (d.traitDesc ? `<span class="cd-line cd-fx">◆ ${U.esc(d.traitDesc)}</span>` : '') + moreLines(d) + (d.desc ? `<span class="cd-line cd-dim">${U.esc(d.desc)}</span>` : '');
   };
   const meleeCard = (d) => `<span class="cd-line cd-dim">🗡️ 近接武器（${U.esc(d.cat || '')}）</span><span class="cd-line">ダメージ <b class="cd-n">${r1(d.dmg)}</b></span><span class="cd-line">間隔 <b class="cd-n">${r1(d.swing)}</b>秒　リーチ <b class="cd-n">${r1(d.range)}</b>m</span>${d.traitDesc ? `<span class="cd-line cd-fx">◆ ${U.esc(d.traitDesc)}</span>` : ''}${d.desc ? `<span class="cd-line cd-dim">${U.esc(d.desc)}</span>` : ''}`;
   // "A+15%、B+8%、C-15%。" -> one gold line per effect
@@ -1009,7 +1010,7 @@
     if (G.MidSave) G.MidSave.tick();
   }
   const ALCH_WORD = { armor: ['🛡️', '[防具練成]'], weapon: ['🔫', '[武器練成]'], att: ['🔩', '[アタッチメント練成]'], item: ['🧪', '[消耗品練成]'], valuable: ['💎', '[練成した]'] };
-  const alchStash = (it) => { if (G.Inv.stow(P, it) > 0) { G.Inv.dropToGround(it, P.pos.clone().add(V(0, 0.4, 0))); G.ui.toastSmall('🎒 インベントリが満杯 — 足元に置いた'); } };
+  const alchStash = (it) => { if (G.Inv.stow(P, it) > 0) { G.Inv.dropToGround(it, P.pos.clone().add(V(0, 0.4, 0))); G.ui.toastSmall('🎒 インベントリに空きがない — 足元に置いた'); } };
   // the cards of a brew: as it is drawn, and again for one taken up from the book of the run. false: none of its results is in the game any more
   function alchShow(q, worn) {
     const run = GM.run, any = q.cat === 'valuable', [ic, word] = ALCH_WORD[q.cat] || ALCH_WORD.valuable;

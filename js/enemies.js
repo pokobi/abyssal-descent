@@ -2273,7 +2273,7 @@
       if (!e.alive || e.burrowed || e.untargetable) continue;
       if (e.hitW && e.multiPart) { if (e.hitW.some((h) => h.w.distanceTo(pos) < r + h.r)) out.push(e); continue; }
       const c = e.centerRef || e.pos;
-      if (c.distanceTo(pos) < r + e.radius * (e.shield > 0 ? SHIELD_K : 1)) out.push(e);
+      if (c.distanceTo(pos) < r + e.radius * (e.shield > 0 && !e.rival ? SHIELD_K : 1)) out.push(e);
     }
     return out;
   };

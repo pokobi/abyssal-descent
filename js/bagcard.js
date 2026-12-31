@@ -127,7 +127,7 @@
   }
   BC.gun = function (w, o) {
     const SU = G.StatusUI, d = w.def, F = SU.gunFacts(w), V = o.vs ? SU.gunFacts(o.vs) : null, st = o.held === undefined ? strip(w) : '';
-    const T = (F.trait ? line(BC.icon(F.trait.icon), `<b>${esc(F.trait.name)}</b>　${esc(F.trait.desc)}`) : '') + elLine(F.el) + (F.gl ? line(F.gl.n ? BC.icon(F.gl.icon) : '', F.gl.n ? `${esc(F.gl.name)} ×${F.gl.n === Infinity ? '∞' : F.gl.n}` : '投擲物なし', F.gl.n ? '' : 'no') : '');
+    const T = (F.trait ? line(BC.icon(F.trait.icon), `<b>${esc(F.trait.name)}</b>　${esc(F.trait.desc)}`) : '') + F.more.map((p) => line(BC.icon(p.i), esc(p.t))).join('') + elLine(F.el) + (F.gl ? line(F.gl.n ? BC.icon(F.gl.icon) : '', F.gl.n ? `${esc(F.gl.name)} ×${F.gl.n === Infinity ? '∞' : F.gl.n}` : '投擲物なし', F.gl.n ? '' : 'no') : '');
     return title(d.name, kind(d.rarity, d.cat || '', o), o, d.cat || '') + (o.low ? '' : band(d.rarity, gunPic({ kind: 'gun', id: d.id, atts: w.atts, rar: d.rarity }, d.icon), 'gun'))
       + main(o, Math.round(F.dps), 'DPS', dpsD(o, F.dps, V && V.dps), note(o, w))
       + numbers(o, F, V, ['dmg', 'rpm', d.proj ? 'speed' : 'range'], !!o.vs, [F.falloff ? '距離減衰あり' : '距離減衰なし'], T || st ? `<div class="ib-fx${/ lo"/.test(st) ? ' lo' : ''}"><div class="ib-fxt">${T}</div>${st}</div>` : '')

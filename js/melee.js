@@ -128,10 +128,7 @@
     const out = [];
     if (d.traitDesc) out.push('✦ ' + d.traitDesc); // (a status it gives is told in this line too, data_weapons.js mFx)
     if (d.el && G.Elem && G.Elem.BY[d.el]) out.push(`${G.Elem.BY[d.el].icon} ${G.Elem.BY[d.el].name}属性`);
-    if (d.shieldMul && d.shieldMul > 1) out.push(`🛡️ シールド特効 +${Math.round((d.shieldMul - 1) * 100)}%`);
-    if (d.critChance) out.push(`🎯 会心率 +${Math.round(d.critChance * 100)}%`);
-    if (d.headMul && d.headMul > 1.55) out.push(`💀 頭部 ×${d.headMul}`);
-    return out;
+    return out.concat(G.armPoints(d).map((p) => `${p.i} ${p.t}`)); // (what its numbers do, data_weapons.js)
   };
 
   // ---------------- viewmodels ----------------
@@ -961,7 +958,7 @@
     G.sfx.magic(pos, 'dark'); G.fx.ring(ground.clone().add(V(0, 0.1, 0)), 4.5, 0x9a6aff, 0.5);
   };
   W.spearTick = function (dt) { if (!W.spear) return; if (W.spear.area !== G.game.area) return W.spearClear(); W.spear.t -= dt; if (W.spear.t <= 0) { G.fx.sparks(W.spear.pos, null, 10, 0x9a6aff, 4); W.spearClear(); } };
-  const MACE_GUARD = 0.6;   // (a mace's light blow with the guard up)
+  const MACE_GUARD = W.MACE_GUARD = 0.6;   // (a mace's light blow with the guard up)
   function doHit(s, heavy) {
     const C = G.combat;
     const o = P.eyePos(), f = P.forward();

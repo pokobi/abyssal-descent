@@ -119,7 +119,7 @@
     const nFix = FG.damagedList().length, tabs = S.once || S.ws || S.cands ? '' : `<div class="ns-top">${N.tabs([{ id: 'ench', label: 'リロール', on: !fix }, { id: 'fix', label: '修理', n: nFix || '', on: fix }], { small: 1 })}</div>`;
     const s = NS.page('forge', {
       title: S.once || S.ws ? 'エンチャントのリロール' : '防具工房', sub: S.once && !S.cands ? 'リロール1回' : '', close: back ? 'インベントリに戻る' : S.cands ? '元のまま閉じる' : '閉じる', leave: A.close, closeId: 'c-cancel',
-      foot: S.cands ? [['1 – ' + (S.cands.length + 1), '選択'], ['もう一度', '決定']] : [['クリック', '選択']],
+      foot: S.cands ? [['1–' + (S.cands.length + 1), '選択'], ['もう一度', '決定']] : [['クリック', '選択']],
       body: `<div class="ns-card nt nu-in">${card}</div><div class="ns-right${tabs ? ' tabbed' : ''}">${tabs}${S.cands ? `<div class="ns-cands"><div class="nu-hd ns-aim"><b>${N.phr(N.bare(G.enchantText(cur)))}</b>をリロール<small>候補を選択</small></div>${S.cands.map((e, k) => cand(e, k)).join('')}${cand(cur, -1, 1)}</div>` : `<div class="ns-lists nu-scroll${fix ? '' : ' mains'}">${part('装備中', own)}${part('インベントリ', bag)}</div>`}</div>`,
       click(e) {
         const q = (l) => e.target.closest(l), a = q('[data-act]'), t = q('[data-tab]'), z = q('[data-slot]'), i = q('[data-i]');
@@ -190,7 +190,7 @@
     const no = (t) => { G.sfx.ui('deny'); if (t) G.ui.toastSmall(t); };
     const go = () => { if (!a || !b || dead) return no(); if (re && !brew.ask) { brew.ask = true; brew.t = performance.now(); G.sfx.ui('click'); return again(); } if (brew.ask && performance.now() - brew.t < 300) return; G.sfx.ui('select'); brew.ask = false; d.result(a, b); };
     NS.page('alchemy', {
-      title: '練成所', closeId: 'alch-close', sub: `残り <b>${d.left}</b> / ${d.max}回`, cls: brew.ask ? 'asks' : '', close: brew.ask ? null : '立ち去る', foot: [['クリック', '選択・解除'], ['Enter', '練成する']],
+      title: '練成所', closeId: 'alch-close', sub: `残り <b>${d.left}</b> / ${d.max}回`, cls: brew.ask ? 'asks' : '', close: brew.ask ? null : '閉じる', foot: [['クリック', '選択・解除'], ['Enter', '練成する']],
       body: `<div class="ns-card nt nu-in">${card}</div><div class="ns-side"><div class="ns-kinds">${[['all', '全て']].concat(Object.entries(d.cats).map(([k, c]) => [k, c.short])).map(([k, n]) => { const q = k === 'all' ? d.items.length : d.items.filter((x) => x.cat === k).length; return `<button class="${brew.tab === k ? 'on' : ''}${q ? '' : ' none'}" data-tab="${k}" tabindex="-1">${N.LAMP}${n}<b>${q}</b></button>`; }).join('')}</div>`
         + `<div class="ns-lists far2 nu-scroll">${shown.length ? `<div class="ns-tiles two">${shown.map(row).join('')}</div>` : '<div class="ns-none">練成できるアイテムがない</div>'}</div></div>`,
       click(e, s) {

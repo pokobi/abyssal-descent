@@ -247,13 +247,13 @@
   // (the hall is given back to the player with it - hall.js -, but not with closeModal(true))
   UI.closeModal = function () { const m = $('.lb-modal'); m.classList.remove('on'); m.innerHTML = ''; G.ui.over = null; };
   // A question over whatever is up - a boon to take, the lantern's question, a run's result, the fight -, which stays under it as it is and
-  // hears no key meanwhile (ui.js UI.over). onNo: やめる, Esc and a press beside it, once it is gone.
+  // hears no key meanwhile (ui.js UI.over). onNo: the second button (noWord), Esc and a press beside it, once it is gone.
   // With others there the game goes on under it: into the next area, the run won or over, the line cut, a bout at its end. What it was asked
   // over is gone then, and the question goes with it, nothing answered: onNo gives back that, and would take the screen that has come away
-  UI.confirm = function (title, html, yes, onYes, onNo) {
+  UI.confirm = function (title, html, yes, onYes, onNo, noWord) {
     const m = $('.lb-modal'), r = K.lobbyEl;
     r.classList.remove('leave'); r.style.display = '';
-    G.ui.put(m, `<div class="lb-dlg small lb-plate lb-great"><div class="lb-dlg-h">${esc(title)}</div><div class="lb-dlg-b"><p>${html}</p></div><div class="lb-dlg-f"><button class="btn primary" data-y="1">${esc(yes)}</button><button class="btn" data-n="1">やめる</button></div></div>`);
+    G.ui.put(m, `<div class="lb-dlg small lb-plate lb-great"><div class="lb-dlg-h">${esc(title)}</div><div class="lb-dlg-b"><p>${html}</p></div><div class="lb-dlg-f"><button class="btn primary" data-y="1">${esc(yes)}</button><button class="btn" data-n="1">${esc(noWord || 'やめる')}</button></div></div>`);
     m.classList.add('on');
     // (still: what it was asked over is still there - the game's state, a run with others on, and which menu or result is up, as those all share
     // one state. Looked at every frame, and before an answer is taken)

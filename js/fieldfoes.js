@@ -1084,7 +1084,7 @@
   add({ id: 'ff_drowned', fields: ['flooded'], plan: 'drowned', name: '溺れ人', icon: '🫧', hp: 115, dmg: 14, speed: 4.4, size: 1.05, attack: 'grab', range: 2.6, cd: 2.2, ai: 'melee', h: 1.85, undead: true, el: 'water', elRes: { water: 0.5 }, sound: 'groan', pitch: 0.75, unlockK: 2, rarity: 'uncommon',
     desc: '水底から這い上がった溺死者。掴まれると水に引かれ、しばらく移動が遅くなる。離れた獲物には水を吐いて押し戻す。' });
   add({ id: 'ff_slag', fields: ['foundry'], plan: 'brute', name: '溶鉄の巨人', icon: '🌋', hp: 300, dmg: 30, speed: 4.0, size: 1.05, attack: 'slagslam', range: 4.2, cd: 2.8, ai: 'melee', h: 3.0, big: true, frontArmor: 0.35, el: 'fire', elRes: { fire: 0.6 }, elem: 'fire', sound: 'roar', pitch: 0.7, unlockK: 3, rarity: 'rare', color: '#3a3634', eye: '#ff7a20', orn: 'ember',
-    desc: '炉から溢れた鉱滓が固まった巨人。地面を叩き割り、溶けた鉄を撒き散らす。赤熱すると歩いた跡まで燃え上がる。' });
+    desc: '炉からあふれた鉱滓が固まった巨人。地面を叩き割り、溶けた鉄を撒き散らす。赤熱すると歩いた跡まで燃え上がる。' });
   add({ id: 'ff_smith', fields: ['foundry'], plan: 'smith', name: '火吹き職人', icon: '🔥', hp: 130, dmg: 7, speed: 4.6, size: 1, attack: 'flame', range: 9, cd: 3.4, ai: 'ranged', h: 1.8, el: 'fire', elRes: { fire: 0.6 }, elem: 'fire', sound: 'groan', pitch: 0.9, unlockK: 3, rarity: 'uncommon',
     desc: '炉の番を続ける職工の亡霊。背負った筒から火を吹き、炎の帯でゆっくり薙ぐ。離れると油の筒を投げて吹き飛ばす。' });
   add({ id: 'ff_rimewraith', fields: ['frozen'], plan: 'wraith', name: '霜の亡霊', icon: '🥶', hp: 105, dmg: 11, speed: 5.2, size: 1, attack: 'frostfan', range: 26, cd: 2.8, ai: 'ranged', hover: true, blink: true, undead: true, el: 'ice', elRes: { ice: 0.6 }, elem: 'frost', sound: 'wail', pitch: 1.2, unlockK: 4, rarity: 'uncommon', color: '#a8d8f0', eye: '#e8ffff', orn: 'ice',

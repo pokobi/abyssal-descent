@@ -113,7 +113,7 @@
   FR.parts = function (c, name) {
     const s = entry(c) || blank();
     const dp = deepest(s), last = s.h.length ? s.h[0].at : s.t;
-    const nums = [[s.n, '一緒に潜った回数', '', !s.n], [s.c, '一緒にクリア', '', !s.c], [dp.a ? dp.a : '—', '最深のエリア', dp.k ? dkName(dp.k) : '', !dp.a],
+    const nums = [[s.n, '一緒に潜った回数', '', !s.n], [s.c, '一緒にクリア', '', !s.c], [dp.a ? dp.a : '—', '最深エリア', dp.k ? dkName(dp.k) : '', !dp.a],
       [last ? md(last) : '—', '最後に一緒に', '', !last], [s.p ? span(s.p) : '—', '一緒に遊んだ時間', '', !s.p], [s.k, '倒した守護者', '', !s.k]];
     // each difficulty: easy, normal, hard always; the extra levels that have a record; the old record, its difficulty not known
     const row = (lab, x, cls) => `<tr${cls ? ` class="${cls}"` : ''}><th>${lab}</th>${x ? `<td>${x[0]}回</td><td>${x[1] ? 'エリア ' + x[1] : '—'}</td><td>${x[2] !== undefined ? (x[2] ? x[2] + '回' : '—') : ''}</td><td>${x[3] ? U.time(x[3]) : x[2] !== undefined ? '—' : ''}</td>` : '<td>—</td><td>—</td><td>—</td><td>—</td>'}</tr>`;
@@ -121,7 +121,7 @@
     for (const k of ORDER()) { const x = s.b[k]; if (x && x[0] > 0) t += row(dkName(k), x); else if (!/^extra/.test(k)) t += row(dkName(k), null, 'none'); }
     if (s.o && s.o.n > 0) t += `<tr class="old"><th>以前の記録</th><td>${s.o.n}回</td><td>${s.o.a ? 'エリア ' + s.o.a : '—'}</td><td></td><td></td></tr>`;
     t += '</tbody></table>';
-    if (s.o && s.o.n > 0) t += '<div class="fp-foot">以前の記録は回数と最深のエリアのみ</div>';
+    if (s.o && s.o.n > 0) t += '<div class="fp-foot">以前の記録は回数と最深エリアのみ</div>';
     // the two of you
     const clsList = (o) => { const ks = top(o, 3); return ks.length ? ks.map((k) => `${clsName(k)} <i>${o[k]}回</i>`).join('　') : '—'; };
     const line = (lab, v) => `<div class="fp-row"><span>${lab}</span><b>${v}</b></div>`;
@@ -153,7 +153,7 @@
       me += line('クリアした一番上', i.k ? dkName(i.k) : 'まだない');
       me += line('クリアした回数', i.n + ' 回');
       me += line('挑戦した回数', i.r + ' 回');
-      me += line('最深のエリア', i.a ? 'エリア ' + i.a : '—');
+      me += line('最深エリア', i.a ? 'エリア ' + i.a : '—');
       me += line('よく使う', i.c.length ? i.c.map(clsName).join('・') : '—');
       me += `</div>${i.at ? `<div class="fp-foot">${day(i.at)} ${hm(i.at)} の時点</div>` : ''}`;
     }

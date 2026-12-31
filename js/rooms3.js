@@ -399,7 +399,7 @@
   // the stele on a PC: the screen every level is given on (nuishop.js NS.raise); nod: the keeper's nod
   R3.raise = function (nod) {
     const P = G.player, AR = G.Areas, free = !!(G.Meta && G.Meta.free('dojo')), l = P.skills.map((s, i) => s && { s, i, lv: s.lv || 0, cost: AR.skillUpCost(s) }).filter(Boolean).concat({ pile: true, lv: P.pileLevel(), cost: AR.skillUpCost('pile') });
-    G.NuShop.raise(l, (k) => { nod(); G.sfx.ui('select'); R3.opts()[k].run(); R3._flash = null; if (G.game.state === 'modal') R3.raise(nod); }, { title: '修練の碑', sub: free ? '初回は無料' : '', free, close: '立ち去る' });
+    G.NuShop.raise(l, (k) => { nod(); G.sfx.ui('select'); R3.opts()[k].run(); R3._flash = null; if (G.game.state === 'modal') R3.raise(nod); }, { title: '修練の碑', sub: free ? '初回は無料' : '', free, close: '閉じる' });
   };
 
   R3.opts = function () {
@@ -446,7 +446,7 @@
   function stoneEv() {
     return {
       id: 'dojo', npc: '修練の碑', icon: '🤺', repeat: true, cat: '調べる', desc: '刻まれた型をなぞりスキルを鍛える', act: '調べる', rc: '#d8c49a',
-      get text() { addCss(); return `古い型が刻まれた石碑。コインを納めて型をなぞるとスキルLv+1。${G.Meta && G.Meta.free('dojo') ? '<br>初回は無料。' : ''}<br>所持 🪙${fmt(G.game.run.coins)}`; },
+      get text() { addCss(); return `古い型が刻まれた石碑。コインを納めて型をなぞるとスキルのレベル+1。${G.Meta && G.Meta.free('dojo') ? '<br>初回は無料。' : ''}<br>所持 🪙${fmt(G.game.run.coins)}`; },
       opts: () => R3.opts(), raise: (nod) => R3.raise(nod),
     };
   }

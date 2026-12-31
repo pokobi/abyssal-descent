@@ -377,7 +377,7 @@
         // escalation inside a form
         const frac = this.hp / this.maxHp;
         if (this.form === 1 && this.phase === 1 && frac <= 0.5) this.escalate(2, '🌑 王が怒りに震える — 攻撃が激しくなった', 'rings', 3);
-        if (this.form === 2 && this.phase === 3 && frac <= 0.5) this.escalate(4, '🌌 虚無が溢れ出す — 終焉が近い');
+        if (this.form === 2 && this.phase === 3 && frac <= 0.5) this.escalate(4, '🌌 虚無があふれ出す — 終焉が近い');
         this.cd -= dt * this.atkRate();
         this.tearT -= dt;
         if (this.act) { G.fx.teleK = this.atkRate(); try { this.runAct(dt); } finally { G.fx.teleK = 1; } }

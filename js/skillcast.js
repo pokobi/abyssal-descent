@@ -25,7 +25,7 @@
 //     stand while it is held: the move keys, the jump and the grapple do nothing (a blow still pushes you, and you fall)
 //   place, peek: spot(sk, S) => { ok, loops: [loop], marks: [[x, z, r]], ... } (SC.ringAt, SC.bandAt build it), handed on to the cast as its
 //     place. turn: true, the sights' button turns it (S.rot). ghost: () => Object3D, set at sp.at with sp.yaw (made once; fresh: true, anew
-//     each time it is taken in hand). pose, fx, go: as above (go may be a function of S). tally: (n) => a line of words under the crosshair, of
+//     each time it is taken in hand). press: true, never held and let go, whatever the setting; face: () => { icon, name } it is told by. pose, fx, go: as above (go may be a function of S). tally: (n) => a line of words under the crosshair, of
 //     the n its spot counted (sp.n)
 //   place, pts: { min, max, idle, words }: set at several spots, one after another. Each press of fire puts the one shown (sp.pt, else sp.at) into
 //     S.pts; it goes off with the last of them, or, once there are min, by its key again; the sights' button takes the last one back (none
@@ -114,7 +114,7 @@
     if (p.handsBlocked && p.handsBlocked()) return A.cast(sk);   // (the pile driver's fall, 突破: no hand free to hold it, it goes as a press always did)
     if (p.dead || p.rewinding || p.liftLock || p.duelLock || !A.ready(sk)) return deny(sk);
     if (T.can && !T.can(sk)) return deny(sk);
-    S = { kind: T.k, sk, T, slot, t: 0, lv: 1, on: false, rel: T.k !== 'place' || byRelease(), rot: 0, area: G.game.area, weapon: p.weapon, melee: !!p.meleeMode,
+    S = { kind: T.k, sk, T, slot, t: 0, lv: 1, on: false, rel: T.k !== 'place' || (!T.press && byRelease()), rot: 0, area: G.game.area, weapon: p.weapon, melee: !!p.meleeMode,
       free: !I.mouse[0], frame: G.game.frameN | 0, spot: null, pose: poseOf(T, sk.id), pts: T.pts ? [] : null, idle: 0, dn: true, p: 0, q: 0 };
     if (T.k === 'charge') { const st = (S.st = SC.steps(sk.id)); S.nt = st.map((t) => t / st[st.length - 1]); }   // (its steps' times, and where they are on the arc)
     if (T.k === 'place' && !S.rel) engage();
@@ -149,7 +149,9 @@
     hint(false); arc(0); hideShown(); SND.stop();
     const W = G.weapons; if (on && W && W.anim) W.anim.throwT = 0;
   }
-  SC.putAway = () => putAway(false);
+  SC.putAway = (soft) => putAway(!!soft);
+  SC.take = take;
+  SC.loose = () => { if (S && S.on) loose(); };
   // it goes off: the step it had come to, the place it was shown at
   function loose() {
     const s = S, sk = s.sk, o = {};
@@ -319,7 +321,7 @@
   // ---------------- the keys shown (grenhold.js GH.keys) ----------------
   function hint(on) {
     if (!(on && S && S.kind === 'place')) return G.GrenHold.keys(null);
-    const key = I.skillKey(S.slot), d = S.sk.def;
+    const key = I.skillKey(S.slot), d = S.T.face ? S.T.face() : S.sk.def;
     const L = S.pts ? ptsHint(S, key, '右クリック') : [S.rel ? [key, '離すと発動'] : ['左クリック', '発動']];
     if (!S.pts) { if (S.T.turn) L.push(['右クリック', '向きを変える']); else if (S.rel) L.push(['右クリック', '解除']); if (!S.rel) L.push([key, '解除']); }
     G.GrenHold.keys({ icon: d.icon, name: d.name, keys: L });

@@ -21,14 +21,14 @@
     y_midas: ['t', ''], y_echo: ['0', ''], y_maw: ['t', ''], y_hive: ['01', ''], y_ruin: ['01', ''], y_eternal: ['t2', ''], y_moon: ['t', ''], y_crown: ['01', ''], y_tide: ['01', ''], y_storm: ['0', ''],
     v_judgement: ['t0', ''], q_frost: ['t', '02'], q_pandemonium: ['t', '02'], s_ghost: ['t', '0'],
     p_ember: ['t', ''], r_thunder: ['t', ''], r_sun: ['t', ''], s_frost: ['t', ''], a_crusader: ['t', ''], a_inferno: ['t', ''], a_venom: ['t', ''], d_glacier: ['t', ''], d_saint: ['t', ''], n_dragon: ['t', ''], g_dragon: ['t', ''], x_maelstrom: ['t', ''], l_siege: ['t', ''], m_hell: ['t', ''], c_venom: ['t', ''], k_cluster: ['t', ''],
-    m_kukri: ['t', '01'], m_machete: ['1', '0'], m_katana: ['01', ''], m_hammer: ['0', ''], m_spear: ['t', '0'], m_ember: ['t', '0'], m_venom: ['t', '0'], m_scythe: ['t', ''], m_thunder: ['12', '0'], m_devour: ['0', ''], m_midas: ['t', '0'], m_buckler: ['t', '01'], m_tower: ['t', '01'], m_kusanagi: ['t', '0'], m_abyss: ['12', '0'], m_holy: ['t', '0'], m_ram: ['t', '0'],
+    m_kukri: ['t', '0'], m_machete: ['t', '0'], m_katana: ['t', ''], m_hammer: ['t', ''], m_spear: ['t', '0'], m_ember: ['t', '0'], m_venom: ['t', '0'], m_scythe: ['t', ''], m_thunder: ['t', '0'], m_devour: ['t', ''], e_arc: ['', ''], e_zeus: ['t', '1'], v_lance: ['', ''], m_midas: ['t', '0'], m_buckler: ['t', '01'], m_tower: ['t', '01'], m_kusanagi: ['t', '0'], m_abyss: ['12', '0'], m_holy: ['t', '0'], m_ram: ['t', '0'],
   };
   const sent = (t) => (String(t || '').match(/(?:[^。（]|（[^）]*）)+。?/g) || []);
-  // -> { name, icon, text (its effect), desc (what is left to tell) }
+  // -> { name, icon, text (its effect), more (what else its numbers do: G.armPoints), desc (what is left to tell) }
   NT.effect = function (d) {
     const gunT = d.kind === 'melee' ? null : G.traitInfo(d), m = /^([^：。]{1,8})：(.*)$/.exec(d.traitDesc || ''), name = gunT ? gunT.name : m ? m[1] : '', own = gunT ? gunT.desc : m ? m[2] : d.traitDesc || '', S = sent(d.desc), q = SAY[d.id];
     const pick = (l) => [...l].map((c) => (c === 't' ? own.replace(/。?$/, '。') : S[+c] || '')).join('');
-    return { name, icon: gunT ? gunT.icon : '', text: (q ? pick(q[0]) : own).replace(/。$/, ''), desc: q ? pick(q[1]) : d.desc || '' };
+    return { name, icon: gunT ? gunT.icon : '', text: (q ? pick(q[0]) : own).replace(/。$/, ''), desc: q ? pick(q[1]) : d.desc || '', more: G.armPoints(d) };
   };
   const BV = (NT.BV = () => { const B = G.BodyView; return B && B.ok && B.ok() ? B : null; });
 
@@ -55,21 +55,22 @@
   const cellsOf = (l) => `<div class="nu-cells nt-cells">${l.join('')}</div>`;
 
   // ---------------- a weapon: g one as it would be held ({ id, def, atts }), the one in hand beside it ----------------
-  const effect = (tr) => (tr.text ? ln(`${tr.name ? `<b>${esc(tr.name)}</b>` : ''}${esc(tr.text)}`, 'tr', tr.icon ? N.icon(tr.icon) : '<u class="nt-dot"></u>') : '') + desc(words(tr.desc), 1);
+  const effect = (tr, lite) => (tr.text ? ln(`${tr.name ? `<b>${esc(tr.name)}</b>` : ''}${esc(tr.text)}`, 'tr', tr.icon ? N.icon(tr.icon) : '<u class="nt-dot"></u>') : '')
+    + (lite ? (tr.text ? [] : tr.more.slice(0, 1)) : tr.more).map((p) => ln(esc(p.t), 'tr more', '<u class="nt-dot"></u>')).join('') + desc(words(tr.desc), 1);
   // (o.lite: the one number alone; o.mine: it is one of those in hand - nothing to hold it against)
   function gun(g, o) {
     const d = g.def, w = W(), c = P().weapon && !(o && o.mine) ? w.gunView(P().weapon) : null, s = w.gunView(g), v = (k) => (c ? c[k] : null), hot = G.heatGun(d), was = c && G.heatGun(P().weapon), tr = NT.effect(d), kv = c ? N.kv : (l, x) => N.kv(l, x);
     return big(R0(s.dps), 'DPS', N.diff(s.dps, v('dps'), R0), c ? against(P().weapon) : '')
       + (o && o.lite ? '' : kvs([kv('ダメージ', R0(s.shot), N.diff(s.shot, v('shot'), R0)), kv('連射', R0(s.rpm) + sm('/分'), N.diff(s.rpm, v('rpm'), R0))]
         .concat(hot ? [kv('過熱まで', w.heatText().fill), kv('過熱で停止', w.heatText().lock)] : [kv('装弾数', R0(s.mag), was ? '' : N.diff(s.mag, v('mag'), R0)), kv('リロード', f1(s.reload) + sm('秒'), was ? '' : N.diff(s.reload, v('reload'), f1, true))], [kv('拡散', f1(s.spread) + sm('°'), N.diff(s.spread, v('spread'), f1, true))]))
-      + effect(tr));
+      + effect(tr, o && o.lite));
   }
   function blade(m, o) {
     const d = m.def, w = W(), h = P().melee, c = h && !(o && o.mine) ? w.meleeView(h) : null, kv = c ? N.kv : (l, x) => N.kv(l, x), s = w.meleeView(m), v = (k) => (c ? c[k] : null), mv = (x) => Math.round((x - 1) * 100), sg = (n) => (n > 0 ? '+' : '') + n;
     return big(R0(s.dps), 'DPS', N.diff(s.dps, v('dps'), R0), c ? against(h) : '')
       + (o && o.lite ? '' : kvs([kv('ダメージ', R0(s.dmg), N.diff(s.dmg, v('dmg'), R0)), kv('攻撃間隔', f2(s.swing) + sm('秒'), N.diff(s.swing, v('swing'), f2, true)), kv('リーチ', s1(s.range) + sm('m'), N.diff(s.range, v('range'), s1)),
-        kv('重撃ダメージ', R0(s.heavyDmg), N.diff(s.heavyDmg, v('heavyDmg'), R0)), kv('移動速度', sg(mv(s.moveMul)) + sm('%'), c ? N.diff(mv(s.moveMul), mv(c.moveMul), R0) : '')])
-      + effect(NT.effect(d)));
+        kv('重撃ダメージ', R0(s.heavyDmg), N.diff(s.heavyDmg, v('heavyDmg'), R0)), kv('移動速度', sg(mv(s.moveMul)) + sm('%'), c ? N.diff(mv(s.moveMul), mv(c.moveMul), R0) : '')].concat(w.guardStats(d).slice(0, 2).map(([k, x]) => kv(k, x))))
+      + effect(NT.effect(d), o && o.lite));
   }
 
   // ---------------- a piece of armour: what is on that part now beside it, and what its material comes to with it on ----------------
@@ -108,7 +109,7 @@
     if (o.kind === 'attachment') return H([`アタッチメント（${esc(G.ATT_SLOTS[ob.slot].name)}）`]) + band(r, pic(ob.icon)) + N.onlyLine(ob) + desc(d) + att(ob) + free;
     if (o.kind === 'item') {
       const have = ob.cat === 'grenade' ? p.grenades[ob.id] || 0 : p.itemCount(ob.id), how = ob.cat === 'grenade' ? `${key('grenade')}投げる` : ob.slot === 'c' ? `${key('item1')}使う` : ob.slot === 'heal' ? `${key('flask')}回復` : ob.passive ? '常時発動' : ob.kit ? esc(G.Inv.kitHint(ob)) : '';
-      return H([esc(G.ITEM_CAT[ob.cat].name)]) + band(r, pic(ob.icon)) + desc(d) + kvs([kv('所持', have || 0)]) + ln(how, 'ash') + (p.canAddItem(ob.id) ? '' : ln('インベントリが満杯で持てない', 'red')) + free;
+      return H([esc(G.ITEM_CAT[ob.cat].name)]) + band(r, pic(ob.icon)) + desc(d) + kvs([kv('所持', have || 0)]) + ln(how, 'ash') + (p.canAddItem(ob.id) ? '' : ln('インベントリに空きがない', 'red')) + free;
     }
     if (o.kind === 'relic') {
       const held = [...p.buffs.keys()].map((id) => G.BUFF_BY_ID[id]).filter((b) => b && b.cat === 'relic'), n = g.relicCount();

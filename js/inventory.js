@@ -605,7 +605,7 @@
     if (left > 0) {
       const rest = it.n === left && !P.bag.items.includes(it) ? it : IV.make(type, id, left, extra);
       IV.dropToGround(rest, P.pos.clone().add(V(0, 0.4, 0)));
-      G.ui.toastSmall('🎒 インベントリが満杯 — 足元に置いた');
+      G.ui.toastSmall('🎒 インベントリに空きがない — 足元に置いた');
       return false;
     }
     return true;

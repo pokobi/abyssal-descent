@@ -23,7 +23,7 @@
       fav: (o) => o.kind === 'armor' || (o.kind === 'melee' && !!o.guard && o.guard[0] >= 0.75), look: '板金の鎧と大きな肩当て、茶色の陣羽織とマント、顔まで覆う兜', role: '前に立って受け止める' },
     { id: 'mage', name: '術士', icon: '🔮', col: '#b07aff', gun: 't_rivet', atts: { core: 'c_water' }, melee: 'm_basic', skill: 'fireball', ult: 'ult_tsunami', grapple: 20, hp: 80, stars: ['elm', 'skill', 'cdr', 'eldmg'],
       mods: { elIcd: 0.4 }, plus: '反応のダメージ+20%・銃の属性付与の間隔-40%', minus: '基礎HPが低い', favName: '属性コア・属性のスキル、属性・状態異常・スキル強化の加護',
-      fav: (o) => (o.kind === 'attachment' && o.slot === 'core') || (o.kind === 'skill' && G.Elem && !!G.Elem.skEl(o.id)), look: '紫のフード付きローブ。フードの奥で目が光り、まわりに属性の光球が浮く', role: '属性反応で崩す' },
+      fav: (o) => (o.kind === 'attachment' && o.slot === 'core') || (o.kind === 'skill' && G.Elem && !!G.Elem.skEl(o.id)), look: '紫のフード付きローブ。フードの奥で目が光り、周りに属性の光球が浮く', role: '属性反応で崩す' },
     // 擲弾兵: the grenade launcher and the fragmentation grenades that never run out (CL.infFrag); low base health
     { id: 'grenadier', name: '擲弾兵', icon: '💣', col: '#d9d05a', gun: 'q_thumper', melee: 'm_basic', skill: 'magnet', ult: 'ult_bandolier', grapple: 18, hp: 80, stars: ['blast', 'dmg', 'hp', 'cdr'],
       mods: { explosionRadius: 0.25 }, plus: '手榴弾が減らない・爆発の半径+25%・自分の爆発で傷つかない', minus: '基礎HPが低い', favName: 'グレネードランチャー・ロケットランチャー、投擲物、投擲・爆発の加護',
@@ -65,7 +65,7 @@
       [PK('assault_2a', '滑り込み', '🛷', 'スライディングを始めると銃のリロードが終わる（4秒に1回）。スライディングの距離+30%。スライディング中は拡散なし。'), PK('assault_2b', '畳みかけ', '🤜', '撃破時、全力疾走のゲージが満タンになる。満タンの間、与ダメージ+35%。')]],
     sniper: [[PK('sniper_1a', '鷹の目', '🦅', '遠い敵ほど銃の与ダメージ上昇（30mで最大+40%）。'), PK('sniper_1b', '一発入魂', '🔂', 'ゲージのたまる速さ+100%。満タンの1発のヘッドショットで残弾+1。倒すとさらに+1。火炎放射器には無効。')],
       [PK('sniper_2a', '急所撃ち', '💀', '満タンの1発のヘッドショットが必ず会心になる。火炎放射器には無効。'), PK('sniper_2b', '一閃', '⚡', '満タンの1発が太い光の筋になり線上の敵を全て貫く。貫通でダメージが落ちない。火炎放射器には無効。')]],
-    blade: [[PK('blade_1a', '乱れ斬り', '🌀', '連斬の層1つにつき近接ダメージ+3%。'), PK('blade_1b', '間合い', '🍃', '近接攻撃の届く距離+30%。')],
+    blade: [[PK('blade_1a', '乱れ斬り', '🌀', '連斬の層1つにつき近接ダメージ+3%。'), PK('blade_1b', '間合い', '🍃', '近接攻撃のリーチ+30%。')],
       [PK('blade_2a', '見切り', '👁️', '近接武器を持っている間、被弾直前にリロードでガードするとパリィ。近接攻撃には重撃の200%のダメージを返す。遠距離攻撃は防ぐだけ。'), PK('blade_2b', '飛燕', '🕊️', '重撃で前へ斬撃を飛ばす。斬撃は敵を貫いて重撃の60%のダメージを与える。')]],
     heavy: [[PK('heavy_1a', '不動の城', '🏯', '常時の被ダメージが-10%から-20%になる。'), PK('heavy_1b', '完全防御', '🌳', '近接防御のガード率100%。')],
       [PK('heavy_2a', '防弾盾', '🔰', 'ADS中、正面からの攻撃を防ぐ盾を構える。耐久は最大HPの60%。構えていない間に回復する。壊れると20秒で復活。'), PK('heavy_2b', '不屈', '💢', 'HPが0になる攻撃を受けてもHP1で耐えて2秒間無敵になる（90秒に1回）。')]],

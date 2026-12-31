@@ -37,6 +37,12 @@ try {
   set(100, 'ban'); PR.perform(sk); tick(0.5); const d1 = hit();
   check(e.shield === 0 && da < d0 * 0.5 && near(d1 / d0, 1.2, 0.02), `破門: the shield gone, the front armour passed, x${(d1 / d0).toFixed(2)}`);
   tick(8); check(!PR.banned(e) && near(hit() / d0, da / d0, 0.02), 'over after 8 s');
+  { const SC = G.SkillCast, r0 = PR.cur().id; e.shield = 50; e._ban = null; set(100, 'ban'); sk.cd = 0; const aim1 = SC.aimAt; SC.aimAt = () => ({ p: e.pos.clone(), ok: true });
+    const page = PR.perform.constructor('return globalThis')(), doc = page.document; page.document = new Proxy(doc, { get: (t, k) => (k === 'documentElement' ? { classList: { contains: () => false } } : t[k]) }); // (a PC's)
+    const tap = () => { A.key(sk, 1); A.update(0); PR.tick(1 / 60); }; tap();
+    check(SC.active() && PR.faith() === 100 && !PR.banned(e), '破門, its key: in hand, nothing spent yet'); tap(); check(!SC.active() && PR.faith() === 100, 'the key again: put away');
+    tap(); SC.loose(); tick(0.5); check(!SC.active() && PR.faith() === 75 && PR.banned(e) && e.shield === 0, 'fire: it falls where the ring was'); tick(9);
+    page.document = doc; set(100, 'ban'); sk.cd = 0; tap(); tap(); tick(0.5); check(PR.faith() === 75 && PR.banned(e), 'on a phone its button again sets it off'); SC.aimAt = aim1; tick(9); PR.choose(r0); }
   P.perks = ['priest_1b']; set(100, 'ban'); PR.perform(sk); tick(0.5); check(near(hit() / d0, 1.35, 0.02) && PR.nums(sk).banR === 9, '異端審問: +35%, 9 m'); tick(9);
   P.perks = ['priest_1a']; set(100, 'heal'); P.hp = 50; PR.perform(sk); tick(0.5); check(near(P.hp, 65), '慈悲: 15%');
   P.perks = ['priest_2a']; set(140); check(PR.max() === 150 && PR.faith() === 140, '深い信仰: up to 150');

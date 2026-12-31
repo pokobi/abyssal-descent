@@ -78,7 +78,7 @@
         <div class="nb-art${n ? ' own on' : ''}${nx ? '' : ' full'}" style="${hue(c)};--k:${(n / c.price.length).toFixed(2)}"><u class="nb-glow"></u>${N.emblem(c.icon, { size: 320, tone: n ? 'gold' : 'iron' })}<u class="nb-floor"></u></div>
         <div class="nc-back">${N.btn({ label: HU ? HU.leaveWord(back) : '戻る', key: 'Esc', id: 'mt-back', tip: 'data-esc' })}</div>
         <div class="nu-ops nc-ops">${N.btn({ label: '全て払い戻す', id: 'mt-all', off: !used })}</div>`,
-      foot: [['W・A・S・D', '選ぶ']] }), 'nu-scr dim');
+      foot: [['W・A・S・D', '選択']] }), 'nu-scr dim');
     N.bake(s);
     s.onmousedown = (e) => { if (e.target.closest('button')) e.preventDefault(); };
     if (up.length) { const a = s.querySelector('.nb-art'); a.classList.remove('pop'); void a.offsetWidth; a.classList.add('pop'); }

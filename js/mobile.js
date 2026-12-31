@@ -242,7 +242,7 @@
     if (F) flickEnd(null, true);
     F = { b, pid: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t0: now(), sel: 'mid', selT: now(), out: false, key: null, held: false, off: false, dead: false, pets: false, wind: 0 };
     // (one set down at several spots is still in the hand between two of them: the finger goes on with it at once)
-    if (b.id === 'tech' && castOn()) take(G.SkillCast.now().slot);
+    if (b.id === 'tech' && castOn() && !G.SkillCast.now().T.press) take(G.SkillCast.now().slot);
     if (!flickT) flickT = setInterval(flickTick, 16);
   }
   function take(i) { F.slot = i; F.key = bind('skill' + (i + 1)); F.keyT = now(); F.keyN = frameN(); kd(F.key); }
@@ -687,7 +687,7 @@
   // the difficulty, the time, the way walked and to come, the skills and the boons held (css/mobile.css .m-pinfo)
   const runPlate = () => {
     const GM = G.game, r = GM.run, P = G.player, R = G.Run; if (!r || r.lobby || !P || !R) return '';
-    const lk = R.look(), box = (o, n) => `<div class="bicon" style="--rc:${(G.RARITY[o.rarity] || {}).color || '#aaa'}" ${G.ui.tipAttr(o)}>${o.icon}${n > 1 ? `<span class="st">${n}</span>` : ''}</div>`;
+    const lk = R.look(), box = (o, n) => `<div class="bicon" style="--rc:${G.ui.R(o.rarity)}" ${G.ui.tipAttr(o)}>${o.icon}${n > 1 ? `<span class="st">${n}</span>` : ''}</div>`;
     const sk = (P.skills || []).filter(Boolean).map((s) => box(s.def, 0)), bn = [...P.buffs].map(([id, n]) => box(G.BUFF_BY_ID[id], n));
     return `<div class="panel m-pinfo"><div class="mp-h"><b>エリア ${GM.area}<small> / ${R.areas()}</small></b><span class="mp-d" style="--dc:${lk.col}">${lk.label}</span><span class="mp-t">⏱ ${G.U.time(r.playT !== undefined ? r.playT : GM.time - r.startT)}</span></div>
       <div class="mp-w">${G.ui.routeHTML()}</div>

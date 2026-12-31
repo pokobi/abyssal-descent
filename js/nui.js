@@ -98,7 +98,7 @@
 
   // ---------------- the words at the pointer (ui.js shows what stands in data-tip; .nu on it: the new looks) ----------------
   N.tipHTML = (name, kind, desc) => `<div class="tt-name">${esc(name)}</div>${kind ? `<div class="tt-cat">${kind}</div>` : ''}${desc ? `<div style="margin-top:6px">${desc}</div>` : ''}`;
-  N.tip = (name, kind, desc, r) => { const c = { common: '#A9A297', uncommon: '#70B563', rare: '#5B9CDB', epic: '#AC74DC', legendary: '#EE9A2E', mythic: '#FF6B35' }[r]; return `data-nu="1" data-tip="${attr(N.tipHTML(name, kind, desc))}"${c ? ` data-rc="${c}"` : ''}`; };
+  N.tip = (name, kind, desc, r) => { const c = (G.RARITY[r] || {}).ui; return `data-nu="1" data-tip="${attr(N.tipHTML(name, kind, desc))}"${c ? ` data-rc="${c}"` : ''}`; };
 
   // ---------------- a drawing struck in metal, lit by the lamp at its foot (only for what a screen is about) ----------------
   // N.emblem(v, o) gives the place for it, N.bake(root) fills every such place under root: in a worker, each drawing once for its size

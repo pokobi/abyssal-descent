@@ -391,6 +391,16 @@
           const q = K.players.get(this.rid); if (!q) return c; const k = K.FOLLOW, E = 1 - Math.exp(-k * t), on = (a) => (q.to[a] - this.pos[a]) * E + this._v[a] * (t - E / k);
           c.x += on('x'); c.z += on('z'); if (!q.gnd) c.y += on('y') - 11 * t * t; return c;
         },
+        // its overshield is its shield here: how much of it there is comes with its health ('vsp'), a blow takes of it at once and the next word
+        // sets it right (a word on its way as the blow fell knows nothing of it: for a moment only what was gained since is added)
+        shieldTold(v) {
+          const was = this._shTold || 0; this._shTold = v; this.maxShield = Math.max(v, v > 0 ? this.maxShield : 0);
+          if (now() - (this._shT || -1e9) > 300) this.shield = v; else if (v > was + 0.5) this.shield += v - was; else this.shield = Math.min(this.shield, v);
+          if (this._bare > now()) this.shield = 0;
+        },
+        // (a blow as it meets the shield: how hard, how much harder it bites into a shield, and whether it goes past one. The rest is for the other's page)
+        struckAs(d, k, p) { this._raw = d; this._sk = k; this._sp = p; this._shT = now(); },
+        unshield(sec) { this.shield = 0; this._bare = now() + sec * 1000; ccQ.push(['ns', r2(sec)]); },
         remove() { this.removed = true; this.alive = false; if (rv === this) rv = null; },
         update(dt) { if (!this.removed && this.alive) rivalTick(this, dt); },
       };
@@ -483,7 +493,7 @@
       if (s.poison > 0 && gone('poison') && !(ps & 2)) { s.poison = 0; s.poisonStacks = 0; }
       for (const k of LIVE) e._was[k] = s[k] || 0;
       e.flinch = Math.max(0, e.flinch - dt * 3);
-      if (e._acc > 0) { const d = e._acc / tough(); e._acc = 0; if (live) blow(d, { src: 'skill' }); }
+      if (e._acc > 0) { const d = e._acc / tough(); e._acc = 0; if (live) blow(d, { src: 'skill' }, 1, 0); }
       cutDown(rp, live);
       // (whether it could see you from where it stands, as a foe's: what strikes one not on to you asks it)
       if ((e.losT -= dt) <= 0) { e.losT = 0.2; e.hasLOS = G.world.los(V(e.pos.x, e.pos.y + e.height * 0.9, e.pos.z), P.chestPos()); }
@@ -506,16 +516,17 @@
       } else { o.pon = 0; o.pv = 0; }
     }
     // a blow that landed on the rival here: sent over with the frame's others
-    function blow(d, info) {
+    // (k, p: against its overshield, C.damagePlayer's osK and osP)
+    function blow(d, info, k, p) {
       const src = info.src || 'bullet';
-      pend.push([r1(d), src, String(RL.key(info, src) || 'o:').slice(0, 40), (src !== 'dot' && src !== 'react' && EL.hitEl(info, src)) || 0, info.head ? 1 : 0, info.proc ? 1 : 0]);
+      pend.push([r1(d), src, String(RL.key(info, src) || 'o:').slice(0, 40), (src !== 'dot' && src !== 'react' && EL.hitEl(info, src)) || 0, info.head ? 1 : 0, info.proc ? 1 : 0, Math.round((k || 1) * 1000) / 1000, p || 0]);
       last = info;
     }
     function flush(e) {
       if (!pend.length && !ccQ.length) return;
       let h = pend; const c = ccQ; pend = []; ccQ = [];
       // (a frame with more blows than this has the rest as one)
-      if (h.length > 24) { const rest = h.slice(23), one = rest[0].slice(); one[0] = r1(rest.reduce((a, q) => a + q[0], 0)); h = h.slice(0, 23).concat([one]); }
+      if (h.length > 24) { const rest = h.slice(23), one = rest[0].slice(), d = rest.reduce((a, q) => a + q[0], 0); one[0] = r1(d); one[6] = r2(rest.reduce((a, q) => a + q[0] * q[6], 0) / d); h = h.slice(0, 23).concat([one]); }
       K.send({ t: 'vsh', n: S.n, to: e.rid, i: K.id, h, c }, host() ? e.rid : undefined);
     }
     // (諸刃の剣: the foes of one who holds it have more health. The other's own stays as it is: what is dealt to it is less by as much)
@@ -525,11 +536,11 @@
       if (!e || !e.rival) return de0.apply(this, arguments);
       if (e.lure) { e.lure.t -= 1; G.fx.sparks(e.centerPos(), null, 6, 0x9ab0c8, 3); return 0; }
       if (e !== rv || S.ph !== 'fight' || !e.alive || (P.dead && now() - fellAt > 300)) return 0;
-      const a0 = e._acc; e._acc = 0;
+      const a0 = e._acc, w0 = [e._raw, e._sk, e._sp]; e._acc = 0; e._raw = 0; e._sk = 1; e._sp = 0;
       let r = 0;
       try { r = de0.apply(this, arguments); } finally {
-        const d = e._acc / tough(); e._acc = a0;
-        if (d > 0) { const f = info || {}; if (e._tick && f.src === 'dot') e._dot[f.elem === 'poison' ? 'p' : 'f'] = d; else blow(d, f); }
+        const d = (e._raw || e._acc) / tough(), k = e._sk, p = e._sp; e._acc = a0; [e._raw, e._sk, e._sp] = w0;
+        if (d > 0) { const f = info || {}; if (e._tick && f.src === 'dot') e._dot[f.elem === 'poison' ? 'p' : 'f'] = d; else blow(d, f, k, p); }
       }
       return r;
     };
@@ -548,7 +559,7 @@
       if (host()) { m.i = id; K.relay(m, from); }
       if (m.n !== S.n) return;
       rp._vh = +m.h || 0; rp._vm = +m.m || 1; rp._vo = +m.o || 0; rp._vc = +m.s || 0; rp._vn = m.n;
-      if (rv && rv.rid === id) { rv._h = Math.max(1, rp._vh * SCALE); rv.maxHp = Math.max(1, rp._vm * SCALE); }
+      if (rv && rv.rid === id) { rv._h = Math.max(1, rp._vh * SCALE); rv.maxHp = Math.max(1, rp._vm * SCALE); rv.shieldTold(rp._vo * SCALE); }
     };
 
     // ================================================================ the one it is dealt to
@@ -590,7 +601,7 @@
       for (const h of m.h.slice(0, 32)) {
         if (!Array.isArray(h) || !(+h[0] > 0) || P.dead) continue;
         const key = typeof h[2] === 'string' ? h[2] : 'o:', n = RL.nameOf(key), src = h[5] && h[1] !== 'dot' && h[1] !== 'react' ? 'aoe' : SRC[h[1]] || 'skill', el = typeof h[3] === 'string' && EL.BY[h[3]] ? h[3] : null;
-        const info = { src, pos: at.clone(), blW: who, blA: n ? n[1] : '攻撃', rawK: SCALE };
+        const info = { src, pos: at.clone(), blW: who, blA: n ? n[1] : '攻撃', rawK: SCALE, osK: U.clamp(+h[6] || 1, 0.01, 1000), osP: h[7] | 0 };
         // (what goes off by itself - a chain, a reaction, thorns - is not answered in kind: two of them would answer each other for ever)
         if (!h[5] && src !== 'dot' && src !== 'react' && rv) info.attacker = rv;
         const dodge = P.invulnT > 0 || P.rewinding; seen.par = seen.grd = 0; taking = key;
@@ -608,7 +619,7 @@
     const brief = (sec) => (sec >= 0.3 ? Math.max(0.1, Math.min(8, sec) * 0.1) : 0);
     const cc = {
       stun: 0, t0: 0, root: 0, r0: 0, re: 0, slow: [], grace: 0, mv: V(), hl: null, why: '', toldT: 0, got: null, // (got: the last that held you, and for how long)
-      clear() { this.stun = this.t0 = this.root = this.r0 = this.re = 0; this.slow.length = 0; this.grace = this.toldT = 0; this.mv.set(0, 0, 0); this.hl = null; if (GM.bout) GM.boutTime = 1; ccDraw(); },
+      clear() { this.stun = this.t0 = this.root = this.r0 = this.re = 0; this.slow.length = 0; this.grace = this.toldT = 0; this.mv.set(0, 0, 0); this.hl = null; this.bare = 0; if (GM.bout) GM.boutTime = 1; ccDraw(); },
     };
     const TAP = 0.22, MIN = 0.5, GRACE = 2;
     const proof = () => P.invulnT > 0 || P.rewinding;
@@ -642,6 +653,8 @@
       if (k === 'hl') { if (!proof() && (cc.hl = towed(c, foeId(), P.pos))) { P.vel.y = Math.max(P.vel.y, cc.hl.up); P.grounded = false; P.coyote = 0; } return true; }
       const cl = P.has('d_cleanse') ? 0.4 : 1, st = P.st;
       if (proof()) return true;
+      // (破門: what overshield there is gone, and none to be had for as long)
+      if (k === 'ns') { cc.bare = now() + Math.min(20, x) * 1000; if (P.os > 0 && G.sfx.shieldBreak) G.sfx.shieldBreak(P.pos); bared(); G.ui.toastSmall('🚫 破門：オーバーシールド無効'); return true; }
       if (k === 'sl') { st.slowLv = x >= 0.55 ? 4 : x >= 0.45 ? 3 : x >= 0.35 ? 2 : 1; st.slow = Math.max(st.slow || 0, Math.min(8, y)); return true; } // (免疫 on a slow: player.js updateStatuses)
       const ar = 1 + 0.1 * (GM.area - 1), dm = C.ENEMY_DMG || 1;
       if (k === 'bn') { const lv = Math.max(1, x | 0); if (st.burn > 0 && st.burnBy !== who && (st.burnLv || 1) > lv) return true; st.burnLv = lv; st.placeT = undefined; st.burnMul = y / SCALE / (1.6 * ar * C.burnK(lv) * dm); st.burn = Math.max(0.05, Math.min(20, z) * cl); st.burnBy = who; return true; }
@@ -664,7 +677,9 @@
     // the keys of a move held back this frame, jump taken as a tap at what holds you
     const tapped = () => { let t = false; for (const k of G.BIND.jump || []) if (I.pressed[k]) { t = true; delete I.pressed[k]; } return t; };
     const cut = (l, t0, el) => Math.max(l - TAP, t0 * MIN - el, 0);
+    const bared = () => { if (now() < cc.bare && P.os > 0) { P.os = 0; P.tShields = []; } };
     function held(dt) {
+      bared();
       if (cc.stun > 0) {
         I.hold(); cc.stun -= dt;
         if (cc.stun <= 0) { cc.stun = 0; cc.grace = now() + GRACE * 1000; P.frzGrace = Math.max(P.frzGrace || 0, GM.time + GRACE); }

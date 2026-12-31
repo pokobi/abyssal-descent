@@ -93,8 +93,8 @@
     ['f_phoenix', 'flame', '不死鳥の吐息', 'legendary', { dmg: 0.96, range: 1.3 }, 'wildfire', 'gold', '黄金の火炎放射器。ヘッドショットなし。'],
     ['v_lance', 'rail', 'ランス RG', 'epic', { dmg: 1.06 }, null, 'steel', '全てを貫く電磁投射砲。'],
     ['v_judgement', 'rail', '雷罰', 'legendary', { dmg: 1.03, charge: 0.7 }, 'chainHit', 'gold', '貫いた敵それぞれから雷撃が連鎖する。'],
-    ['t_rivet', 'nail', 'リベッター', 'common', { dmg: 0.83 }, null, 'rust', '工業用ネイルガンを改造した銃。当たった釘は刺さったまま残って敵の被ダメージを上げる（1本+3%・最大5本）。'],
-    ['t_impaler', 'nail', 'インペイラー', 'rare', { dmg: 1.05 }, 'pierce', 'black', '釘が敵を串刺しにする。刺さった釘は残って敵の被ダメージを上げる（1本+3%・最大5本）。'],
+    ['t_rivet', 'nail', 'リベッター', 'common', { dmg: 0.83 }, null, 'rust', '工業用ネイルガンを改造した銃。当たった釘は刺さったまま残る。'],
+    ['t_impaler', 'nail', 'インペイラー', 'rare', { dmg: 1.05 }, 'pierce', 'black', '釘が敵を串刺しにする。'],
     ['h_whaler', 'harpoon', 'ホエーラー', 'uncommon', { dmg: 0.83 }, null, 'wood', '敵を引き寄せる銛撃ち銃。'],
     ['h_leviathan', 'harpoon', 'リヴァイアサン', 'epic', { dmg: 1.03, mag: 3 }, 'shock', 'steel', '3連装の電撃銛。'],
     ['e_arc', 'tesla', 'アークスロワー', 'rare', { dmg: 1.05 }, null, 'brass', '近くの敵へ電撃が連鎖する。'],
@@ -110,7 +110,7 @@
     ['y_echo', 'rifle', '神器「残響のアリア」', 'mythic', { dmg: 0.85, rpm: 1.1, mag: 1.3 }, 'echo', 'gold', '4発ごとに周囲の敵3体へ亡霊の弾が追撃する。'],
     ['y_maw', 'shotgun', '神器「虚喰らい」', 'mythic', { dmg: 0.715, pellets: 1.2 }, 'voidmaw', 'black', '命中した敵を手元へ引き寄せて被ダメージ+60%の刻印を刻む。ボスには無効。'],
     ['y_hive', 'smg', '神器「女王蜂の羽音」', 'mythic', { dmg: 0.83, rpm: 1.1, mag: 1.5 }, 'hive', 'gold', '撃ち込んだ弾が敵に「蜂」を残す。蜂は3秒ごとに近くの別の敵へ飛び移って刺す（同時に最大12匹）。'],
-    ['y_ruin', 'rocket', '神器「終末の砲声」', 'mythic', { dmg: 1.11 }, 'ruin', 'black', '着弾点に3秒間ブラックホールを残す。敵を吸い寄せて最後に再び爆発する。装弾数は1発で固定。アタッチメントは装着不可。'],
+    ['y_ruin', 'rocket', '神器「終末の砲声」', 'mythic', { dmg: 1.11 }, 'ruin', 'black', '着弾点に3秒間ブラックホールを残す。敵を引き寄せて最後に再び爆発する。装弾数は1発で固定。アタッチメントは装着不可。'],
     ['y_eternal', 'lmg', '神器「無尽蔵」', 'mythic', { dmg: 1, rpm: 1.1 }, 'eternal', 'gold', 'マガジンもリロードもない。10秒撃ち続けると過熱して3秒撃てなくなる。指を離せば4秒で冷める。'],
     ['y_moon', 'pistol', '神器「六文銭」', 'mythic', { dmg: 0.89, rpm: 1.1, mag: 1.5 }, 'moon', 'steel', '6発目ごとに必ず会心・2体貫通・氷を付ける弾になる。会心で倒すと6発目までのカウントが2進む。'],
     ['y_crown', 'dmr', '神器「王の印章」', 'mythic', { dmg: 0.96, rpm: 1.15 }, 'crown', 'gold', 'ヘッドショットした敵に被ダメージが増える「王印」を刻む。王印の敵が倒れると、周囲10mの敵全員に王印が移る。'],
@@ -134,8 +134,8 @@
     lifesteal: { icon: '🩸', name: '吸血', txt: (t) => `与ダメージの${+(t.ls * 100).toFixed(1)}%を回復` },
     wildfire: { icon: '🔥', name: '野火', txt: (t) => `この武器で付けた炎上は燃え移る距離+${t.r}m・燃え移る数+${t.n}` },
     ricochet: { icon: '↪️', name: '跳弾', txt: (t) => `命中時${pc(t.p)}で近くの敵へ跳ねる（${t.n}回まで）` },
-    pierce: { icon: '➶', name: '貫通', txt: (t) => `敵を${t.n + 1}体まで貫通する` },
-    execute: { icon: '⚰️', name: '処刑', txt: (t) => `ボス・精鋭以外のHP${pc(t.hp)}未満の敵を即死させる` },
+    pierce: { icon: '➶', name: '貫通', txt: (t, d) => `敵を${(d && d.pierce ? d.pierce : 1 + t.n) + 1}体まで貫通する` },
+    execute: { icon: '⚰️', name: '処刑', txt: (t) => `精鋭・ボス以外のHP${pc(t.hp)}未満の敵を即死させる` },
     double: { icon: '👯', name: '二重射撃', txt: (t) => `${pc(t.p)}で弾が2発発射される` },
     killReload: { icon: '♻️', name: '即装填', txt: () => '撃破時、即座に全弾装填' },
     explosiveRounds: { icon: '💥', name: '炸裂弾', txt: (t) => `敵に命中すると爆発する（半径${t.r}m・弾のダメージの${pc(t.k)}）` },
@@ -175,7 +175,7 @@
   // { icon, name, desc } of the trait of this gun (or definition), its desc told with the gun's own numbers; null without a trait
   G.traitInfo = function (d) {
     d = d && (d.def || d); const T = d && d.trait && TRAITS[d.trait]; if (!T) return null;
-    return { icon: T.icon, name: T.name, desc: T.txt ? T.txt(d.tp || TP[d.trait] || {}) : T.desc };
+    return { icon: T.icon, name: T.name, desc: T.txt ? T.txt(d.tp || TP[d.trait] || {}, d) : T.desc };
   };
   for (const [id, arch, name, rarity, mods, trait, finish, desc] of V) {
     const A = ARCH[arch];
@@ -380,11 +380,11 @@
     // bare hands when no melee weapon is held (weaker than the starting knife)
     ['fists', '素手', '👊', 'common', 'fist', { guard: [0.3, 25, 40], dmg: 12, swing: 0.38, range: 2.0, arc: 0.6, heavy: [2.2, 0.38, 0.45], moveMul: MOVE.light, knock: 3 }, null, 'fists', '近接武器を持たない素手。リーチが短く威力も控えめ。重撃でストレートを放てる。'],
     ['m_knife', 'コンバットナイフ', '🔪', 'common', 'knife', { guard: [0.3, 30, 45], dmg: 36, swing: 0.3, range: 2.5, arc: 0.62, heavy: [2.8, 0.32, 0.4], moveMul: MOVE.light, knock: 3, critChance: 0.1 }, null, 'knife', '軍用の頑丈なナイフ。素早い連撃と高い機動力。'],
-    ['m_kukri', 'ククリ', '🗡️', 'uncommon', 'knife', { guard: [0.4, 35, 50], dmg: 41, swing: 0.36, range: 2.6, arc: 0.55, heavy: [2.8, 0.36, 0.45], moveMul: MOVE.light, knock: 4, critChance: 0.15, critSlash: 0.5 }, null, 'kukri', '湾曲した刃で急所を裂く。会心率が高い。会心時はもう一度斬りつける（ダメージ50%）。'],
+    ['m_kukri', 'ククリ', '🗡️', 'uncommon', 'knife', { guard: [0.4, 35, 50], dmg: 41, swing: 0.36, range: 2.6, arc: 0.55, heavy: [2.8, 0.36, 0.45], moveMul: MOVE.light, knock: 4, critChance: 0.15, critSlash: 0.5 }, null, 'kukri', '湾曲した刃で急所を裂く。会心時はもう一度斬りつける（ダメージ50%）。'],
     ['m_machete', 'マチェーテ', '🗡️', 'common', 'blade', { guard: [0.5, 50, 60], dmg: 50, swing: 0.44, range: 2.8, arc: 0.35, heavy: [2.6, 0.42, 0.5], moveMul: MOVE.normal, knock: 5 }, 'sweep', 'machete', '幅広の山刀。横薙ぎで複数の敵を巻き込む。'],
     ['m_katana', '打刀「時雨」', '⚔️', 'rare', 'blade', { guard: [0.65, 50, 55], dmg: 51, swing: 0.4, range: 3.0, arc: 0.5, heavy: [3.0, 0.3, 0.55], moveMul: MOVE.normal, knock: 4, critChance: 0.12 }, 'lunge', 'katana', '重撃は踏み込みの居合。一瞬で間合いを詰めて斬り抜ける。'],
-    ['m_rapier', 'レイピア', '🤺', 'rare', 'blade', { guard: [0.45, 40, 40], dmg: 32, swing: 0.27, range: 3.2, arc: 0.75, heavy: [3.2, 0.3, 0.4], moveMul: MOVE.light, knock: 2, critChance: 0.3, headMul: 2.2 }, null, 'rapier', '細身の刺突剣。会心率+30%・頭部への突きは2.2倍。'],
-    ['m_axe', '戦斧', '🪓', 'uncommon', 'axe', { guard: [0.55, 60, 60], dmg: 69, swing: 0.62, range: 2.8, arc: 0.45, heavy: [3.0, 0.55, 0.65], moveMul: MOVE.heavy, knock: 9, shieldMul: 1.8 }, null, 'axe', '重い斧刃でシールドを叩き割る（シールドへのダメージ+80%）。'],
+    ['m_rapier', 'レイピア', '🤺', 'rare', 'blade', { guard: [0.45, 40, 40], dmg: 32, swing: 0.27, range: 3.2, arc: 0.75, heavy: [3.2, 0.3, 0.4], moveMul: MOVE.light, knock: 2, critChance: 0.3, headMul: 2.2 }, null, 'rapier', '細身の刺突剣。急所への突きに優れる。'],
+    ['m_axe', '戦斧', '🪓', 'uncommon', 'axe', { guard: [0.55, 60, 60], dmg: 69, swing: 0.62, range: 2.8, arc: 0.45, heavy: [3.0, 0.55, 0.65], moveMul: MOVE.heavy, knock: 9, shieldMul: 1.8 }, null, 'axe', '重い斧刃でシールドを叩き割る。'],
     ['m_hammer', '戦鎚', '🔨', 'rare', 'blunt', { guard: [0.6, 75, 65], dmg: 71, swing: 0.72, range: 2.7, arc: 0.4, heavy: [2.6, 0.62, 0.7], moveMul: MOVE.vheavy, knock: 14, shieldMul: 1.4 }, 'quake', 'hammer', '重撃で地面を叩いて周囲に衝撃波とスタンを起こす。'],
     ['m_spear', '長槍', '🔱', 'uncommon', 'spear', { guard: [0.5, 60, 50], dmg: 52, swing: 0.5, range: 4.3, arc: 0.82, heavy: [2.7, 0.45, 0.5], moveMul: MOVE.normal, knock: 7 }, 'pierceLine', 'spear', '長いリーチの刺突。直線上の敵をまとめて貫く。'],
     ['m_frost', '氷牙の短剣', '❄️', 'rare', 'knife', { guard: [0.3, 30, 45], dmg: 31, swing: 0.3, range: 2.5, arc: 0.6, heavy: [2.8, 0.32, 0.4], moveMul: MOVE.light, knock: 3, el: 'ice', iceSlow: 0.3 }, null, 'frostknife', '冷気の刃。斬るたびに敵を凍てつかせる。'],
@@ -410,9 +410,40 @@
     ['m_ram', '破城鎚', '🔨', 'legendary', 'blunt', { guard: [0.6, 85, 65], dmg: 65, swing: 0.76, range: 2.8, arc: 0.4, heavy: [2.8, 0.64, 0.7], moveMul: MOVE.vheavy, knock: 16, shieldMul: 1.6 }, 'breach', 'hammer', '城門を打ち破るための鉄の大槌。重撃が当たると、その敵に防御ダウン60%（8秒）。'],
   ];
   const MTRAIT = {
-    sweep: '横薙ぎ：攻撃範囲が広い', lunge: '居合：重撃で前方へ踏み込む', quake: '地震：重撃で周囲に衝撃波＋スタン', pierceLine: '貫通：直線上の敵をまとめて貫く',
-    flameWave: '炎波：重撃で炎の斬撃波を放つ', bash: '盾撃：重撃で盾を叩きつけて長くスタンさせる', devour: '喰魂：変異体を倒すほど強化', stormfist: '刻印：殴ると刻印（6秒）。5層で落雷。刻印の敵に拳の1000%・周囲5mに500%の雷ダメージ。ボス以外は0.6秒スタン', reap: '刈取：ほぼ全方位攻撃・与ダメージの1%を回復。重撃はボス以外のHP25%以下の敵を即死', thunder: '落雷：連鎖雷・重撃で落雷', beam: '光刃：重撃で前方28mまで貫く光の斬撃を飛ばす（重撃の120%のダメージ）',
+    sweep: '横薙ぎ：一度に8体まで当たる', lunge: '居合：重撃で前方へ踏み込む。踏み込みの間は無敵', quake: '地震：重撃で周囲5mに衝撃波（重撃の55%のダメージ・1.2秒スタン）', pierceLine: '貫通：直線上の敵をまとめて貫く',
+    flameWave: '炎波：重撃で前方16mまで炎の斬撃波を放つ（重撃の70%のダメージ）', bash: '盾撃：重撃のスタンが1.4秒に延びる', devour: '喰魂：変異した敵を倒すたびにダメージ+8%・HP1.5%回復（エリア内で最大10層）', stormfist: '刻印：殴ると刻印（6秒）。5層で落雷。刻印の敵に拳の1000%・周囲5mに500%の雷ダメージ。ボス以外は0.6秒スタン', reap: '刈取：ほぼ全方位攻撃・与ダメージの1%を回復。重撃はボス以外のHP25%以下の敵を即死', thunder: '落雷：命中時40%で雷撃が近くの敵2体へ連鎖（重撃は必ず）。重撃で前方の敵4体に落雷', beam: '光刃：重撃で前方28mまで貫く光の斬撃を飛ばす（重撃の120%のダメージ）',
     iai: '居合：重撃で前方20mを斬り抜けて0.6秒後にまとめて大ダメージ', breach: '破城：重撃が当たった敵に防御ダウン60%（8秒）', silver: '銀：不死の敵へのダメージ+50%', toll: '鐘：重撃で周囲5mに衝撃波（ダメージは重撃の50%）', abyssSpear: '深淵の槍：重撃で投げて重力場・もう一度重撃で呼び戻して貫く',
+  };
+  // What else the numbers of a weapon do, beside its trait: a line each ({ i: its picture, t }), read from the same numbers the fight uses. Every
+  // screen that tells of a weapon tells these (tests/armtext_check.js: no number that works goes unsaid)
+  G.armPoints = function (d) {
+    d = d && (d.def || d); if (!d) return []; const L = [], W = G.weapons || {}, up = (v) => Math.round((v - 1) * 100), add = (i, t) => L.push({ i, t });
+    if (d.kind === 'melee') {
+      if (d.mcat === 'mace') {
+        const M = G.Mace || {};
+        add('🛡️', `ガード中も攻撃できる（ダメージ${Math.round((W.MACE_GUARD || 0) * 100)}%）`);
+        add('🔨', `連撃の3段目は周囲${M.SLAM}mの敵にも当たる`);
+        add('💥', 'ガードで防ぐほど次の重撃のダメージ上昇（最大+100%）');
+      }
+      if (d.shieldMul > 1) add('🛡️', `シールドへのダメージ+${up(d.shieldMul)}%`);
+      if (d.critChance) add('🎯', `会心率+${Math.round(d.critChance * 100)}%`);
+      if (d.headMul > 1.55) add('💀', `ヘッドショット倍率${d.headMul}倍`);
+      return L;
+    }
+    if (d.pierce && d.trait !== 'pierce') add('➶', d.pierce >= 90 ? '当たった敵を全て貫通する' : `敵を${d.pierce + 1}体まで貫通する`);
+    if (d.chain) add('⛓️', `命中時に雷撃が近くの敵${d.chain}体へ連鎖（弾のダメージの60%）`);
+    if (d.charge) add('🔋', `${+d.charge.toFixed(2)}秒ためて発射する`);
+    if (d.spinup) add('🌀', `撃ち始めるまで${d.spinup}秒`);
+    if (d.shieldMul > 1) add('🛡️', `シールドへのダメージ+${up(d.shieldMul)}%`);
+    if (d.pull) add('🪝', '当てた敵を引き寄せて0.8秒スタン。ボスには無効');
+    if (d.arch === 'nail') add('📌', '刺さった釘1本につき敵の被ダメージ+3%（最大5本・8秒）');
+    if (d.arch === 'rocket') add('💥', `爆発半径${d.proj.explode}m`);
+    return L;
+  };
+  // all of it as lines of text, the trait first
+  G.armSays = function (d) {
+    d = d && (d.def || d); if (!d) return []; const T = d.kind === 'melee' ? null : G.traitInfo(d);
+    return (T ? [`${T.icon} ${T.name}：${T.desc}`] : d.traitDesc ? ['✦ ' + d.traitDesc] : []).concat(G.armPoints(d).map((p) => `${p.i} ${p.t}`));
   };
   // (a row's dmg is the weapon at common strength; its rarity's step is multiplied in here, nums.js G.Nums.ARMS)
   // the effect line: the trait's text, then what a row's own numbers do on a hit (追い斬り, a status) - read from those numbers

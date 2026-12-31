@@ -77,7 +77,8 @@
   // the skill's own drawing stands large for a boon of a skill, the boon's own small in its corner
   const artOf = (b) => { const s = skillOf(b), v = s ? s.icon : NP.art(b); return N.emblem(v, { cls: 'nu-card-art', tone: toneOf(b.rarity, bad(b)), in: s && b.icon !== s.icon && G.Icons.keyOf(String(b.icon).replace(/\uFE0F/g, '')) ? `<i class="nu-sub">${N.icon(b.icon, 'l')}</i>` : '' }); };
   NP.boonCard = (b, n) => { const d = words(NP.descOf(b)); return { r: b.rarity, cls: b.cat === 'curse' ? 'np-curse' : '', dull: b.cat === 'curse', art: artOf(b), kind: NP.kindOf(b), name: esc(NP.nameOf(b)), desc: d, foot: stackOf(b, n), long: longOf(d), hi: tierOf(b.rarity) >= 4 }; };
-  const boonTip = (b, n) => N.tip(NP.nameOf(b), `${N.rarName(b.rarity)}　${ownOf(b) ? esc(ownOf(b)) + '専用' : esc((G.BUFF_CAT[b.cat] || {}).name || '')}${n > 1 ? `　×${n}` : ''}`, words(NP.descOf(b)), b.rarity);
+  NP.kindWord = (b) => (ownOf(b) ? ownOf(b) + '専用' : (G.BUFF_CAT[b.cat] || {}).name || '');
+  const boonTip = (b, n) => N.tip(NP.nameOf(b), `${N.rarName(b.rarity)}・${esc(NP.kindWord(b))}${n > 1 ? `　×${n}` : ''}`, words(NP.descOf(b)), b.rarity);
   NP.boonTip = boonTip;
   const boonCells = () => [...G.player.buffs].map(([id, n]) => { const b = G.BUFF_BY_ID[id]; return b && { r: b.rarity, icon: NP.art(b), n: n > 1 ? '×' + n : '', tip: boonTip(b, n) }; }).filter(Boolean);
 
@@ -127,13 +128,13 @@
     if (o.inst) return { kind: `${G.ARMOR_SLOT_BY_ID[d.slot].name}（${G.ARMOR_MAT_BY_ID[d.mat].name}）`, desc: kv('防御力', d.def) + N.main(o.inst) + (o.inst.ench || []).map((e) => say(N.phr(G.enchantText(e)), 'ench')).join('') + setLine(o.inst, o.worn) };
     if (d.kind === 'melee') {
       const s = W.meleeView({ id: d.id, def: d, atts: {} }), c = P.melee ? W.meleeView(P.melee) : {}, f2 = (v) => v.toFixed(2), f1 = (v) => String(+v.toFixed(1));
-      return { kind: esc(d.cat || '近接武器'), desc: kv('ダメージ', R0(s.dmg), N.diff(s.dmg, c.dmg, R0)) + kv('間隔', f2(s.swing) + '<small>秒</small>', N.diff(s.swing, c.swing, f2, true)) + kv('DPS', R0(s.dps), N.diff(s.dps, c.dps, R0)) + kv('リーチ', f1(s.range) + '<small>m</small>', N.diff(s.range, c.range, f1)) + (d.traitDesc ? say(esc(d.traitDesc)) : '') + (d.desc ? say(esc(d.desc), 'dim') : '') };
+      return { kind: esc(d.cat || '近接武器'), desc: kv('ダメージ', R0(s.dmg), N.diff(s.dmg, c.dmg, R0)) + kv('間隔', f2(s.swing) + '<small>秒</small>', N.diff(s.swing, c.swing, f2, true)) + kv('DPS', R0(s.dps), N.diff(s.dps, c.dps, R0)) + kv('リーチ', f1(s.range) + '<small>m</small>', N.diff(s.range, c.range, f1)) + (d.traitDesc ? say(esc(d.traitDesc)) : '') + G.armPoints(d).map((p) => say(esc(p.t))).join('') + (d.desc ? say(esc(d.desc), 'dim') : '') };
     }
     if (d.kind === 'weapon' || d.rpm) {
       const s = W.gunView({ id: d.id, def: d, atts: {}, ver: 0 }), c = P.weapon ? W.gunView(P.weapon) : {}, hot = G.heatGun(d), ch = P.weapon && !G.heatGun(P.weapon) ? c : {}, tr = G.traitInfo(d), f1 = (v) => v.toFixed(1);
       return { kind: esc(d.cat || ''), desc: kv('ダメージ', R0(s.shot), N.diff(s.shot, c.shot, R0)) + kv('連射', R0(s.rpm), N.diff(s.rpm, c.rpm, R0)) + kv('DPS', R0(s.dps), N.diff(s.dps, c.dps, R0))
         + (hot ? kv('過熱まで', W.heatText().fill) + kv('過熱で停止', W.heatText().lock) : kv('装弾', R0(s.mag), N.diff(s.mag, ch.mag, R0)) + kv('リロード', f1(s.reload) + '<small>秒</small>', N.diff(s.reload, ch.reload, f1, true)))
-        + (tr ? say(`<b>${esc(tr.name)}</b>${esc(tr.desc)}`) : '') + (d.desc ? say(esc(d.desc), 'dim') : '') };
+        + (tr ? say(`<b>${esc(tr.name)}</b>${esc(tr.desc)}`) : '') + G.armPoints(d).map((p) => say(esc(p.t))).join('') + (d.desc ? say(esc(d.desc), 'dim') : '') };
     }
     if (G.ATT_SLOTS[d.slot]) return { kind: esc(G.ATT_SLOTS[d.slot].name), desc: N.onlyLine(d) + String(d.desc || '').split('。').map((t) => t.trim()).filter(Boolean).map((t) => say(words(t))).join('') };
     return { kind: '', desc: words(d.desc || '') };

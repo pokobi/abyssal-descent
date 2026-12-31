@@ -370,7 +370,7 @@
     if (e.ordeal && G.Shrine && G.Shrine.blockHit(e, info)) return 0;
     // no weak spot while a shield holds (the shot is an ordinary hit; see also enemies.js raycastAll)
     const info0 = info; // (the caller's: what it reads back, wasCrit, goes on it too)
-    if (info.head && e.shield > 0) info = Object.assign({}, info, { head: false, part: 'body' });
+    if (info.head && e.shield > 0 && !e.rival) info = Object.assign({}, info, { head: false, part: 'body' });
     const src = info.src || 'bullet';
     const pos = info.pos || e.centerPos();
     if (e.invuln || (e.isInvuln && e.isInvuln(info)) || (e.multiPart && G.bosses.held && G.bosses.held(e))) {
@@ -455,9 +455,13 @@
     if (exe) { e.shield = 0; dmg = e.hp + 1; }
     // ---- shields ----
     let shieldDealt = 0;
+    // (another player's overshield: a plain blow takes of it what it is worth; all that makes a blow worth more against a shield does there
+    // too. The other's own page parts the blow between it and the health: js/coop/versus.js)
+    const shEff = (info.shieldMul || 1) * (e.rival ? 1 : SHIELD_BASE[src] ?? 0.6) * (1 + st.shieldDmg + (ctx.shieldBonus || 0)) * (hel === 'volt' ? 1.5 : 1);
+    if (e.struckAs) e.struckAs(dmg, shEff, info.armorPierce || exe ? 1 : P.has('o_shieldpierce') ? 2 : 0);
     if (e.shield > 0 && !info.armorPierce) { // (info.armorPierce: past the front armour and the shield both, 貫く矢)
       // (a blow of volt bites into a shield half again as hard)
-      const eff = (info.shieldMul || 1) * (SHIELD_BASE[src] ?? 0.6) * (1 + st.shieldDmg + (ctx.shieldBonus || 0)) * (hel === 'volt' ? 1.5 : 1);
+      const eff = shEff;
       const sd = dmg * eff;
       if (sd >= e.shield) {
         shieldDealt = e.shield;
@@ -1067,7 +1071,11 @@
     if (G.Classes && !info.fixed) G.Classes.onHurt();
     if (G.ArmorSet) G.ArmorSet.onHurt(ctx.src);
     let osHit = 0;
-    if (P.os > 0 && !fall) { osHit = Math.min(P.os, dmg); P.os -= osHit; dmg -= osHit; C.spendOs(osHit); }
+    // (info.osK: how much harder it bites into the overshield than into the health; osP 1: past it, 2: six tenths of it go through)
+    if (P.os > 0 && !fall && info.osP !== 1) {
+      const k = info.osK || 1, can = dmg * k; osHit = Math.min(P.os, can); P.os -= osHit; C.spendOs(osHit);
+      dmg = can > osHit ? dmg - osHit / k : info.osP === 2 ? dmg * 0.6 : 0;
+    }
     // lethal-blow protection (buffs: 踏みとどまり / 不死身): from high HP a single hit can't kill you outright
     const und = P.has('d_undying');
     if ((und || P.has('d_grit')) && dmg >= P.hp && P.hp >= P.stats.maxHp * (und ? 0.5 : 0.6) && G.game.time - (P.lastGuardT ?? -99) > (und ? 30 : 45)) {

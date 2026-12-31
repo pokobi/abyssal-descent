@@ -166,13 +166,14 @@ window.G = window.G || {};
   G.on = (n, f) => { (listeners[n] = listeners[n] || []).push(f); };
   G.emit = (n, a) => { const l = listeners[n]; if (l) for (const f of l) f(a); };
 
+  // (color: the light a thing gives off in the world; ui: its colour on every screen, the same as css/nui.css .nu-r-*)
   G.RARITY = {
-    common: { name: 'コモン', color: '#b8b2a7', w: 60, tier: 0 },
-    uncommon: { name: 'アンコモン', color: '#6fbf62', w: 32, tier: 1 },
-    rare: { name: 'レア', color: '#4d9be6', w: 15, tier: 2 },
-    epic: { name: 'エピック', color: '#b06be0', w: 6, tier: 3 },
-    legendary: { name: 'レジェンダリー', color: '#f0a030', w: 2, tier: 4 },
-    mythic: { name: 'ミシック', color: '#ff4a1a', w: 0.3, tier: 5 }, // above legendary: a red-orange, set apart from legendary's yellow-orange
+    common: { name: 'コモン', color: '#b8b2a7', ui: '#A9A297', w: 60, tier: 0 },
+    uncommon: { name: 'アンコモン', color: '#6fbf62', ui: '#70B563', w: 32, tier: 1 },
+    rare: { name: 'レア', color: '#4d9be6', ui: '#5B9CDB', w: 15, tier: 2 },
+    epic: { name: 'エピック', color: '#b06be0', ui: '#AC74DC', w: 6, tier: 3 },
+    legendary: { name: 'レジェンダリー', color: '#f0a030', ui: '#EE9A2E', w: 2, tier: 4 },
+    mythic: { name: 'ミシック', color: '#ff4a1a', ui: '#FF6B35', w: 0.3, tier: 5 }, // above legendary: a red-orange, set apart from legendary's yellow-orange
     cursed: { name: '呪い', color: '#d0405a', w: 0, tier: 0 },
   };
   G.RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'];

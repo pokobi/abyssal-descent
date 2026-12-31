@@ -52,7 +52,7 @@
     if (id === 'heal') return `自分と周囲${md(n.r)}の味方を最大HPの${pc(n.heal)}回復。状態異常も解除。`;
     if (id === 'bless') return `自分と周囲${md(n.r)}の味方が${n.t}秒間、与ダメージ+${pc(n.dmg)}。`;
     if (id === 'cheer') return `自分と周囲${md(n.r)}の味方が${n.t}秒間、移動・攻撃・リロードの速度+${pc(n.spd)}。`;
-    return `狙った所の半径${md(n.banR)}の敵が${n.banT}秒間、正面装甲とシールドを失い被ダメージ+${pc(n.ban)}。ボスには被ダメージだけ。`;
+    return `照準先の半径${md(n.banR)}の敵が${n.banT}秒間、正面装甲とシールドを失い被ダメージ+${pc(n.ban)}。ボスには被ダメージだけ。`;
   };
 
   // ---- what a rite does on this page: to you, to those who fight beside you here (a mercenary), or to the foes ----
@@ -86,8 +86,8 @@
   const banned = new Set();
   PR.banned = (e) => !!(e && e._ban && e._ban.t > now());
   PR.banK = (e) => (e._ban && e._ban.t > now() ? 1 + e._ban.k : 1);
-  // (front armour and shield go from an ordinary foe only; a guardian, or another player, only takes more)
-  const whole = (e) => !(e.boss || e.rival || e.multiPart);
+  // (front armour and shield go from an ordinary foe, the overshield from another player; a guardian only takes more)
+  const whole = (e) => e.rival || !(e.boss || e.multiPart);
   PR.bare = (e) => PR.banned(e) && whole(e);
   function strip(e) {
     if (!(e.shield > 0)) return;
@@ -96,7 +96,7 @@
   }
   const mark = PR.mark = function (e, d) {
     e._ban = { t: now() + d.t, k: Math.max(d.v, PR.banned(e) ? e._ban.k : 0) }; banned.add(e);
-    if (whole(e)) strip(e);
+    if (whole(e)) { strip(e); if (e.unshield) e.unshield(d.t); }
     const f = FXS(); if (f && f.ban) f.ban(e, true);
   };
   // (PR.struck: those the last one of yours took, for the others' pages - js/coop/priestsync.js)
@@ -117,7 +117,8 @@
   const arr = (v) => [v.x, v.y, v.z].map((x) => Math.round(x * 100) / 100);
   const canNow = () => { const p = P(); return p && !p.dead && !p.rewinding && !p.liftLock && !p.duelLock && G.game.state === 'playing'; };
   function deny(sk) { G.sfx.ui('deny'); G.ui.abilityDeny(sk); if (PR.is() && PR.faith() < PR.cost(PR.cur().id)) note(true); }
-  PR.perform = function (sk) {
+  // (to: where 破門 was shown to land)
+  PR.perform = function (sk, to) {
     const p = P(), r = PR.cur();
     if (!PR.is()) { G.sfx.ui('deny'); G.ui.abilityDeny(sk); G.ui.toastSmall('📿 神官だけが使える'); return false; }
     if (!canNow() || pend.length || !A.ready(sk)) { deny(sk); return false; }
@@ -125,7 +126,7 @@
     const n = PR.nums(sk);
     stopPray();
     let at = p.pos.clone();
-    if (r.id === 'ban') { const q = A.aim(PR.REACH).floorPt; if (q) at = q.clone(); }
+    if (r.id === 'ban') { const q = to || A.aim(PR.REACH).floorPt; if (q) at = q.clone(); }
     const d = { k: r.id, p: arr(at), r: r.id === 'ban' ? n.banR : n.r, v: r.id === 'heal' ? n.heal : r.id === 'bless' ? n.dmg : r.id === 'cheer' ? n.spd : n.ban, t: r.id === 'ban' ? n.banT : n.t, im: r.id === 'heal' && m().x_baptism ? 1 : 0 };
     const f0 = PR.faith(); A.consume(sk); const c = Math.max(0, f0 - PR.faith());
     if (p.cutReload) p.cutReload(); // (as any skill that goes off: a reload going on would take the arms' motion down at once - castanim.js)
@@ -171,10 +172,22 @@
     S().lastRite = r.id; S().lastRiteT = now(); sk.cd = 0;
     G.ui.abilityFlash(sk);
   };
-  const cast0 = A.cast; A.cast = function (sk) { return sk && sk.id === SK ? PR.perform(sk) : cast0.apply(A, arguments); };
+  const cast0 = A.cast; A.cast = function (sk, o) { return sk && sk.id === SK ? PR.perform(sk, o && o.place && o.place.at) : cast0.apply(A, arguments); };
   const now0 = A.castNow; A.castNow = function (sk) { return sk && sk.id === SK ? PR.perform(sk) : now0.apply(A, arguments); };
+  // 破門 is set down as any skill of a place is (skillcast.js): its key takes it in hand and shows on the floor where it will be, fire sets
+  // it off there, the key again or the sights' button puts it away. Held, the key is the wheel's, so it is never held and let go instead;
+  // a phone sets it off with the button again, or with the trigger
+  const SC = () => G.SkillCast, mine = () => { const s = SC() && SC().now(); return !!s && s.sk.id === SK; };
+  const AIMED = { k: 'place', press: true, face: () => { const r = PR.BY.ban; return { icon: r.icon, name: r.name }; },
+    spot: (sk) => { const a = SC().aimAt(PR.REACH), o = SC().ringAt(a.p, PR.nums(sk).banR); o.ok = a.ok; return o; } };
+  function tapped(sk, slot) {
+    if (mine()) return phone() ? SC().loose() : SC().putAway(true);
+    if (PR.cur().id !== 'ban' || !PR.is() || !SC()) return PR.perform(sk);
+    if (!canNow() || pend.length || !A.ready(sk)) return deny(sk);
+    SC().take(sk, slot, AIMED);
+  }
   const key0 = A.key;
-  A.key = function (sk, slot) { if (!sk || sk.id !== SK) return key0.apply(A, arguments); if (press || A.press) return; if (G.SkillCast && G.SkillCast.now()) G.SkillCast.putAway(); press = { sk, slot, t: 0, wheel: false, f: G.game.frameN | 0 }; };
+  A.key = function (sk, slot) { if (!sk || sk.id !== SK) return key0.apply(A, arguments); if (press || A.press) return; if (G.SkillCast && G.SkillCast.now() && !mine()) G.SkillCast.putAway(); press = { sk, slot, t: 0, wheel: false, f: G.game.frameN | 0 }; };
   // the key let be with nothing done: the fall, a stagger, a pause, a screen (player.js stopActions, game.js playerDied)
   PR.letGo = function () { if (press && press.wheel) G.ui.itemWheelClose(); press = null; };
   G.on('lockchange', (on) => { if (!on) PR.letGo(); });
@@ -193,11 +206,11 @@
     press.f = fN;
     if (I.down('skill' + (press.slot + 1))) {
       press.t += dt;
-      if (press.t > 0.22 && !press.wheel && PR.is()) { press.wheel = true; G.ui.itemWheel('rite', PR.RITES.map((r) => r.id), PR.cur().id, { head: '神聖魔法', entry: PR.entry }); G.sfx.ui('open'); }
+      if (press.t > 0.22 && !press.wheel && PR.is()) { press.wheel = true; if (mine()) SC().putAway(); G.ui.itemWheel('rite', PR.RITES.map((r) => r.id), PR.cur().id, { head: '神聖魔法', entry: PR.entry }); G.sfx.ui('open'); }
       if (press.wheel) G.ui.itemWheelMove(I.mx, I.my);
       return;
     }
-    if (press.wheel) { const id = G.ui.itemWheelClose(); if (id) { PR.choose(id); G.sfx.ui('click'); } } else PR.perform(press.sk);
+    if (press.wheel) { const id = G.ui.itemWheelClose(); if (id) { PR.choose(id); G.sfx.ui('click'); } } else tapped(press.sk, press.slot);
     press = null;
   }
   // (how far its rites reach, as its card and the stele tell it: 鐘楼 in, nothing else widens them)

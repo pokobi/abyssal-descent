@@ -102,10 +102,10 @@
     cls(layer, 'inhand', hand || wind); cls(layer, 'ready', !!fl || (gr && !wind)); cls(hl, 'on', hand || gr || !!fl); cls(els.nade, 'hand', wind);
     if (hand) {
       const ch = now.kind === 'charge', pts = now.T.pts, n = now.pts ? now.pts.length : 0;
-      txt(HL.nm, now.sk.def.name); cls(HL.pips, 'no', !ch && !pts);
+      txt(HL.nm, now.T.face ? now.T.face().name : now.sk.def.name); cls(HL.pips, 'no', !ch && !pts);
       const N = pts ? pts.max : now.st ? now.st.length + 1 : 3, on = pts ? n : now.lv;
       for (let i = 0; i < 4; i++) { const d = HL.pips.children[i]; cls(d, 'no', i >= N); att(d, 'class', (i < on ? VC(pts ? 1 : now.lv) : '') + (i >= N ? ' no' : '')); }
-      txt(HL.how, ch ? '離すと発動' : pts ? `離すと設置　${n}/${pts.max}` : now.kind === 'peek' ? '離すと終了' : '動かして狙う　離すと発動');
+      txt(HL.how, ch ? '離すと発動' : pts ? `離すと設置　${n}/${pts.max}` : now.kind === 'peek' ? '離すと終了' : now.T.press ? '射撃で発動' : '動かして狙う　離すと発動');
     } else if (gr) { const it = G.ITEM_BY_ID[G.player.grenadeSel]; txt(HL.nm, it ? it.name : ''); cls(HL.pips, 'no', true); txt(HL.how, wind ? '離すと投げる' : '射撃で投げる'); }
     else if (fl) { txt(HL.nm, fl.def.name); cls(HL.pips, 'no', true); txt(HL.how, fl.wall ? '射撃で置く　構えで向きを変える' : '射撃で投げる　構えで下投げ'); }
   }

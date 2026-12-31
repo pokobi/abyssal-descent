@@ -2082,7 +2082,7 @@
   // a weapon handed over for free (the peddler's mystery box, an auction won): it never pushes out a weapon you hold.
   // with every gun slot taken (or a melee weapon already in hand) it goes into the bag, and with the bag full it is set down at your feet.
   const keepNew = (it, d) => {
-    if (G.Inv.stow(P, it) > 0) { G.Inv.dropToGround(it, P.pos.clone().add(V(0, 0.4, 0)).addScaledVector(P.forward().setY(0).normalize(), 0.9)); G.ui.toast(`🎒 インベントリが満杯 — ${d.icon} ${d.name} を足元に置いた`, 'warn'); }
+    if (G.Inv.stow(P, it) > 0) { G.Inv.dropToGround(it, P.pos.clone().add(V(0, 0.4, 0)).addScaledVector(P.forward().setY(0).normalize(), 0.9)); G.ui.toast(`🎒 インベントリに空きがない — ${d.icon} ${d.name} を足元に置いた`, 'warn'); }
     else G.ui.toast(`🎒 武器枠が満杯 — ${d.icon} ${d.name} をインベントリへ`, 'good');
   };
   // (what is in the hands may be put down at any moment: what it looks like on the ground is made ready behind the game, a little a frame)
@@ -3052,7 +3052,7 @@
       // (the numbers come from weapons.js gunView, the same as the inventory and status screens)
       const sh = G.weapons.gunView({ id: ob.id, def: ob, atts: {}, ver: 0 });
       stats = cmp('💥ダメージ', sh.shot, cur.shot, (v) => Math.round(v)) + cmp('🔁連射', sh.rpm, cur.rpm, (v) => Math.round(v)) + cmp('📊DPS', sh.dps, cur.dps, (v) => Math.round(v)) + (G.heatGun(ob) ? `<div>🔥過熱まで <b>${G.weapons.heatText().fill}</b> · 過熱で停止 <b>${G.weapons.heatText().lock}</b></div>` : G.heatGun(P.weapon) ? `<div>📦装弾数 <b>${sh.mag}</b></div><div>♻️リロード <b>${sh.reload.toFixed(1)}s</b></div>` : cmp('📦装弾数', sh.mag, cur.mag, (v) => v) + cmp('♻️リロード', sh.reload, cur.reload, (v) => v.toFixed(1) + 's', 'low')) + cmp('🎯拡散', sh.spread, cur.spread, (v) => v.toFixed(1) + '°', 'low');
-      if (G.traitInfo(ob)) { const t = G.traitInfo(ob); note += `${t.icon} ${t.name}: ${t.desc}　`; }
+      note += G.armSays(ob).map((t) => t + '　').join('');
       if (P.weapons.length >= P.stats.weaponSlots) note += '⚠ 武器枠が満杯：購入時に交換する武器を選択・旧武器は下取り';
     } else if (o.kind === 'melee') {
       cat = `🗡️ 近接武器（${ob.cat}） · ${G.RARITY[ob.rarity].name}`;
@@ -3061,7 +3061,7 @@
       const curD = P.melee.def, cur = G.weapons.meleeView(P.melee), sm = G.weapons.meleeView({ id: ob.id, def: ob, atts: {} });
       const cmp = (label, a, b, fmt, better) => { const up = better === 'low' ? a < b : a > b; const cls = Math.abs(a - b) < 1e-6 ? '' : up ? 'up' : 'down'; return `<div>${label} <b class="${cls}">${fmt(a)}</b> <span style="opacity:.6">(${fmt(b)})</span></div>`; };
       stats = cmp('💥ダメージ', sm.dmg, cur.dmg, (v) => Math.round(v)) + cmp('⚡攻撃間隔', sm.swing, cur.swing, (v) => v.toFixed(2) + 's', 'low') + cmp('📊DPS', sm.dps, cur.dps, (v) => Math.round(v)) + cmp('📏リーチ', sm.range, cur.range, (v) => +v.toFixed(1) + 'm') + cmp('🔨重撃', sm.heavyDmg, cur.heavyDmg, (v) => Math.round(v)) + cmp('👟移動', sm.moveMul, cur.moveMul, (v) => '×' + v.toFixed(2));
-      if (ob.traitDesc) note += '✦ ' + ob.traitDesc + '　';
+      note += G.armSays(ob).map((t) => t + '　').join('');
       { const tv = G.Pawn.tradeValue(P.melee, true); if (tv > 0) note += `♻️ 今の${P.melee.def.name}は下取り +${U.fmt(tv)}🪙　`; }
       note += `⚠ 現在の ${curD.icon}${curD.name} と交換`;
     } else if (o.kind === 'forge') {
@@ -3082,7 +3082,7 @@
       else note = '購入時に装着する武器を選択';
     } else if (o.kind === 'item') {
       cat = `${G.ITEM_CAT[ob.cat].icon} ${G.ITEM_CAT[ob.cat].name}`;
-      if (!P.canAddItem(ob.id)) note = '⚠ インベントリが満杯で持てない';
+      if (!P.canAddItem(ob.id)) note = '⚠ インベントリに空きがない';
       const have = ob.cat === 'grenade' ? P.grenades[ob.id] || 0 : P.itemCount(ob.id);
       if (ob.slot === 'c') cat += `　[${G.K('item1')}キー: 消耗品]`; else if (ob.slot === 'heal') cat += `　[${G.K('flask')}キー: 回復]`; else if (ob.passive) cat += '　[常時発動]'; else if (ob.kit) cat += `　[${G.Inv.kitHint(ob)}]`;
       if (have) note += ` 所持 ×${have}`;
@@ -3174,7 +3174,7 @@
       // (off the rack: the right hand reaches for it and takes it; the weapon comes into your hands when the move is done - arsenal.js)
       const fin = (eq) => { if (rack) G.Arsenal.rackTake(o.kind, ob, o.mesh, eq); else eq(); };
       if (o.kind === 'melee') { const oldCore = P.melee && P.melee.atts && P.melee.atts.core; if (oldCore) { delete P.melee.atts.core; P.melee.ver++; GM.attOffNote(oldCore, 400); } G.Pawn.tradeIn(P.melee, true); P.melee = G.weapons.makeMelee(ob.id); done(); fin(() => { if (P.meleeMode) G.weapons.melee.equip(false); else G.weapons.setMelee(); }); return; }
-      if (o.kind === 'item') { if (!P.canAddItem(ob.id)) return deny('インベントリが満杯'); P.addItem(ob.id, 1); return done(); }
+      if (o.kind === 'item') { if (!P.canAddItem(ob.id)) return deny('インベントリに空きがない'); P.addItem(ob.id, 1); return done(); }
       if (o.kind === 'weapon') {
         const mkW = () => { const nw = G.weapons.make(ob.id); nw.ver++; nw.mag = G.weapons.stats(nw).mag; return nw; };
         if (P.weapons.length < P.stats.weaponSlots) { const nw = mkW(); P.weapons.push(nw); done(); fin(() => GM._toHand(nw)); return; }

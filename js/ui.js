@@ -8,7 +8,7 @@
   const U = G.U;
   const $ = (id) => document.getElementById(id);
   let P;
-  const R = (r) => (G.RARITY[r] ? G.RARITY[r].color : '#aaa');
+  const R = (r) => (G.RARITY[r] ? G.RARITY[r].ui || G.RARITY[r].color : '#aaa');
   UI.R = R;
 
   // ---- a question standing over whatever is up (coop/lobby.js UI.confirm: an invitation taken over a choice, a result, the fight) ----
@@ -55,7 +55,7 @@
       if (G.input.locked) { tt.style.display = 'none'; return; }
       const t = e.target.closest && e.target.closest('[data-tip]');
       if (!t) { tt.style.display = 'none'; return; }
-      tt.classList.toggle('nu', !!t.closest('.nu'));
+      tt.classList.toggle('nu', t.hasAttribute('data-nu') || !!t.closest('.nu'));
       tt.innerHTML = t.getAttribute('data-tip');
       tt.style.setProperty('--rc', t.getAttribute('data-rc') || 'var(--line)');
       tt.style.display = 'block';
@@ -96,15 +96,25 @@
   // ---------------- small helpers ----------------
   // the category of a boon as a label; the trade-off ("代償") and curse categories are marked as warnings so the player notices them
   UI.catLabel = (cat, suffix) => { const c = G.BUFF_CAT[cat]; if (!c) return ''; const t = `${c.icon} ${c.name}${suffix || ''}`; return cat === 'trade' || cat === 'curse' ? `<b class="cat-warn">${t}</b>` : t; };
+  // (the new screens': what every other tip of theirs has - the name, its rarity and kind, what it does, a skill's recharge)
+  function nuTip(N, o, extra) {
+    const NP = G.NuPick, E = G.Elem, el = E && (o.kind === 'weapon' || o.kind === 'melee') && E.BY[o.el], tg = !el && E && E.tagOf(o);
+    const kind = o.kind === 'buff' ? NP.kindWord(o) : o.kind === 'attachment' ? `アタッチメント（${G.ATT_SLOTS[o.slot].name}）` : o.kind === 'skill' ? (o.ult ? 'アルティメット' : 'スキル') : o.kind === 'item' ? G.ITEM_CAT[o.cat].name : G.ARMOR_BY_ID[o.id] ? G.ARMOR_SLOT_BY_ID[o.slot].name : o.cat || '';
+    const cd = o.kind !== 'skill' ? '' : o.own ? `<div>消費 ${G.Priest.COST}</div>` : `<div>クールタイム ${Math.round(o.cd * (o.ult ? 1 : G.abilities.SKILL_CD_MUL))}秒</div>`;
+    const tr = o.kind === 'weapon' || o.kind === 'melee' ? G.NuTag.effect(o) : null, own = tr && tr.text ? `<div>${tr.name ? `<b>${U.esc(tr.name)}</b>　` : ''}${U.descHTML(tr.text)}</div>` : '', more = tr ? tr.more.map((p) => `<div>${U.descHTML(p.t)}</div>`).join('') : '';
+    const say = o.kind === 'skill' ? G.abilities.saysOf(o) : o.kind === 'buff' ? NP.descOf(o) : tr ? tr.desc : o.desc;
+    return N.tipHTML(o.name, [N.rarName(o.rarity), kind, el ? `${el.name}属性` : ''].filter(Boolean).join('・'), own + more + (say ? U.descHTML(say) : '') + (tg ? `<div>${E.chip(tg)}</div>` : '') + cd + (extra || ''));
+  }
   UI.tipFor = function (o, extra) {
     if (!o) return '';
+    const N = G.NUI; if (N && N.on) return nuTip(N, o, extra);
     const rar = G.RARITY[o.rarity];
     const cat = o.kind === 'buff' ? (G.BUFF_CAT[o.cat] ? UI.catLabel(o.cat, '加護') : '加護') : o.kind === 'weapon' ? '🔫 ' + o.cat : o.kind === 'attachment' ? G.ATT_SLOTS[o.slot].icon + ' アタッチメント / ' + G.ATT_SLOTS[o.slot].name : o.kind === 'skill' ? '🔮 スキル（CT ' + Math.round(o.cd * G.abilities.SKILL_CD_MUL) + '秒）' : o.kind === 'item' ? G.ITEM_CAT[o.cat].icon + ' ' + G.ITEM_CAT[o.cat].name : '';
     const elL = (o.kind === 'weapon' || o.kind === 'melee') && o.el && G.Elem && G.Elem.BY[o.el] ? `<div style="margin-top:4px;color:${G.Elem.BY[o.el].col}">${G.Elem.BY[o.el].icon} ${G.Elem.BY[o.el].name}属性</div>` : '';
     const tg = !elL && G.Elem && G.Elem.tagOf(o), tgL = tg ? `<div style="margin-top:4px">${G.Elem.chip(tg)} <span style="color:var(--dim);font-size:12px">${o.kind === 'attachment' && o.slot === 'core' ? '装着した武器の攻撃に付く' : o.kind === 'attachment' || o.kind === 'weapon' ? '状態異常と一緒に付く' : '当たった敵に付く'}</span></div>` : '';
     return `<div class="tt-name">${o.icon || ''} ${U.esc(o.name)}</div><div class="tt-cat">${rar ? rar.name + ' · ' : ''}${cat}</div>${elL}${tgL}<div style="margin-top:6px">${U.descHTML(o.kind === 'skill' ? G.abilities.saysOf(o) : o.desc)}</div>${extra || ''}`;
   };
-  UI.tipAttr = (o, extra) => `data-tip="${UI.tipFor(o, extra).replace(/"/g, '&quot;')}" data-rc="${R(o.rarity)}"`;
+  UI.tipAttr = (o, extra) => `data-tip="${UI.tipFor(o, extra).replace(/"/g, '&quot;')}" data-rc="${R(o.rarity)}"${G.NUI && G.NUI.on ? ' data-nu="1"' : ''}`;
   UI.toast = function (text, cls) {
     const d = document.createElement('div'); d.className = 'toast ' + (cls || ''); d.textContent = text;
     UI.el.toasts.appendChild(d);

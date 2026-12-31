@@ -174,7 +174,7 @@
   }
   const skillTip = (id, st) => {
     const f = facts(id, st), d = f.d, w = G.SkillCast && G.SkillCast.way(id), el = G.Elem && G.Elem.tagOf(d), E = el && G.Elem.BY[el];
-    return N.tip(d.name, `${N.rarName(d.rarity)}　${d.ult ? 'アルティメット' : 'スキル'}${E ? `　${E.name}属性` : ''}`, `${f.desc}${w ? `<div class="nc-tw"><b>${esc(w[0])}</b>${esc(w[1])}</div>` : ''}<div class="nc-trs"><div class="nc-tr"><span>${d.own ? '消費' : 'クールタイム'}</span><b>${d.own ? G.Priest.COST : f.cd}</b></div>${f.rows}</div>`, d.rarity);
+    return N.tip(d.name, `${N.rarName(d.rarity)}・${d.ult ? 'アルティメット' : 'スキル'}${E ? `・${E.name}属性` : ''}`, `${f.desc}${w ? `<div class="nc-tw"><b>${esc(w[0])}</b>${esc(w[1])}</div>` : ''}<div class="nc-trs"><div class="nc-tr"><span>${d.own ? '消費' : 'クールタイム'}</span><b>${d.own ? G.Priest.COST : f.cd}</b></div>${f.rows}</div>`, d.rarity);
   };
   // (what it does in a line: its first sentence, of a long one what stands before its last pause that fits)
   const wide = (t) => [...t].reduce((n, c) => n + (c < '\u0080' ? 0.5 : 1), 0);
@@ -246,7 +246,7 @@
     const s = UI.screen(N.page({ id: T ? 'nc-bench' : 'nc-select', cls: 'nc-page', title: T ? '' : 'クラスを選択', chips: '<span class="nc-rec"></span>',
       body: `<div class="nc-model"><div class="nc-host"></div></div>${T ? `<div class="nc-tabs">${NC.tabs('select')}</div>` : ''}${NC.list(cur)}<div class="nc-detail"></div>
         <div class="nc-back">${back(onBack)}</div><div class="nu-ops nc-ops">${opts.extra ? N.btn({ label: opts.extra.label, id: 'cls-extra' }) : ''}${N.go({ label: opts.goText ? '決定' : '始める', key: 'Enter', id: 'cls-go' })}</div>`,
-      foot: [['W・S・クリック', '選ぶ'], ['ドラッグ', '回す'], ['カーソルを合わせる', 'スキルと秘伝の詳細']] }), 'nu-scr dim');
+      foot: [['W・S・クリック', '選択'], ['ドラッグ', '回す'], ['カーソルを合わせる', 'スキルと秘伝の詳細']] }), 'nu-scr dim');
     const gen = s._gen, list = s.querySelector('.nc-list'), det = s.querySelector('.nc-detail'), host = s.querySelector('.nc-host'), rec = s.querySelector('.nc-rec');
     const show = () => {
       const c = CL.of(cur);
@@ -296,7 +296,7 @@
   // NT.ladder / NT.deal, css/nui_table.css nb-).
   // o.tabs: the second tab of the hall's bench; o.table: the second page of the 功績の台, back out of it as from the first
   let slotAt = 'gun', had = null; // (the slot chosen, kept from class to class; the steps as last drawn, so that one just bought is seen to light up)
-  const SLOT = { gun: ['銃', 'g', '使う銃'], melee: ['近接', 'm', '使う近接武器'], skill: ['スキル', 'lv', '使うスキル'], ult: ['アルティメット', 'u', '使うアルティメット'], armor: ['防具', 'a', ''], optic: ['照準器', '', '付ける照準器'], core: ['属性コア', '', '付ける属性コア'], gren: ['投擲物', '', '持って行く投擲物'] };
+  const SLOT = { gun: ['銃', 'g', '使う銃'], melee: ['近接', 'm', '使う近接武器'], skill: ['スキル', 'lv', '使うスキル'], ult: ['アルティメット', 'u', '使うアルティメット'], armor: ['防具', 'a', ''], optic: ['照準器', '', '装着する照準器'], core: ['属性コア', '', '装着する属性コア'], gren: ['投擲物', '', '持って行く投擲物'] };
   const GP = { g: 'gun', m: 'melee', lv: 'lv', u: 'ult', a: 'armor' };
   NC.tree = function (cls, onBack, o) {
     if (!onBack) { onBack = () => M().openTable(); onBack.mtTable = null; }

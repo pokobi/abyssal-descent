@@ -112,7 +112,7 @@
       <div class="wc-top"><div class="wc-pv">${SU().preview('gun', d, w.atts)}</div>
         <div class="wc-info"><div class="nm">${esc(d.name)}</div><div class="cat">${esc(d.cat || '')}・${G.RARITY[d.rarity].name}</div>
           ${trait ? `<div class="tr">${trait.icon} ${esc(trait.name)}</div>` : ''}${el ? `<div class="tr" style="color:${G.Elem.BY[el].col}">${G.Elem.BY[el].icon} ${G.Elem.BY[el].name}属性</div>` : ''}${wear(w)}</div></div>
-      <div class="wc-att">${atts}</div>${trait ? `<div class="wc-attd"><div><span>${trait.icon} ${esc(trait.name)}</span>${esc(trait.desc)}</div></div>` : ''}${on.length ? `<div class="wc-attd">${on.map((a) => `<div><span>${a.icon} ${esc(a.name)}</span>${esc(a.desc || '')}</div>`).join('')}</div>` : ''}</div>`;
+      <div class="wc-att">${atts}</div>${trait ? `<div class="wc-attd"><div><span>${trait.icon} ${esc(trait.name)}</span>${esc(trait.desc)}</div></div>` : ''}${G.armPoints(d).length ? `<div class="wc-attd"><div>${G.armPoints(d).map((p) => `${p.i} ${esc(p.t)}`).join('<br>')}</div></div>` : ''}${on.length ? `<div class="wc-attd">${on.map((a) => `<div><span>${a.icon} ${esc(a.name)}</span>${esc(a.desc || '')}</div>`).join('')}</div>` : ''}</div>`;
   }
   function meleeCard(m) {
     const d = m.def, L = m.core && G.Elem.BY[m.core.mods && m.core.mods.el];

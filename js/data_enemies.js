@@ -100,7 +100,7 @@
   const born = (base, id, name, el, o) => { const b = ENEMIES.find((e) => e.id === base); const d = Object.assign({}, b, { id, variant: 'el_' + el, name, vicon: '', auFix: el, el, elRes: { [el]: 0.7 }, color: ELC[el][0], eye: ELC[el][1] }, o); d.desc = d.desc.split('\n')[0] + `\n【${ELN[el]}】常に${ELN[el]}属性を帯び、上書きされない。ほかの属性を当てると必ず反応する。${ELN[el]}属性はほとんど効かない。`; ENEMIES.push(d); return d; };
   for (const el of ['fire', 'water', 'ice', 'volt']) {
     born('slime_normal', 'slime_el' + el, ELN[el] + 'のスライム', el, { unlockK: 0, fromArea: 3, rarity: 'uncommon' });
-    born('wraith_normal', 'core_' + el, ELN[el] + 'の元素核', el, { plan: 'wraith', hp: 90, dmg: 10, size: 0.8, h: 2.1 * 0.8, orn: 'crystal', undead: false, blink: false, attack: 'orb', range: 26, cd: 2.4, unlockK: 1, coreBurst: true, rarity: 'uncommon', desc: '宙に浮く結晶の核。まわりを属性が渦巻き、遠くから属性の弾を撃つ。近づくと足元へ属性の波を広げる。倒すと周囲5mの敵にその属性をばらまく。' });
+    born('wraith_normal', 'core_' + el, ELN[el] + 'の元素核', el, { plan: 'wraith', hp: 90, dmg: 10, size: 0.8, h: 2.1 * 0.8, orn: 'crystal', undead: false, blink: false, attack: 'orb', range: 26, cd: 2.4, unlockK: 1, coreBurst: true, rarity: 'uncommon', desc: '宙に浮く結晶の核。周りを属性が渦巻き、遠くから属性の弾を撃つ。近づくと足元へ属性の波を広げる。倒すと周囲5mの敵にその属性をばらまく。' });
   }
   born('golem_normal', 'golem_lava', '溶岩ゴーレム', 'fire', { hp: Math.round(380 * 1.6), unlockK: 3, rarity: 'rare', big: true });
   born('golem_normal', 'golem_glacier', '氷河ゴーレム', 'ice', { hp: Math.round(380 * 1.6), unlockK: 3, rarity: 'rare', big: true });

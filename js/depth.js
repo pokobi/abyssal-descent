@@ -561,7 +561,7 @@
 
   // codex entries (mutations & anomalies are "discovered" when first met)
   D.CODEX = [
-    { id: 'mut_pileres', name: '衝撃耐性 Ⅰ〜Ⅲ', icon: '🪨', rarity: 'epic', desc: 'パイルドライバーの衝撃を受け流す。Ⅰ: -30% / Ⅱ: -55% / Ⅲ: -75%。', cat: '耐性' },
+    { id: 'mut_pileres', name: '衝撃耐性 Ⅰ〜Ⅲ', icon: '🪨', rarity: 'epic', desc: 'パイルドライバーの衝撃を受け流す。Ⅰ -30%・Ⅱ -55%・Ⅲ -75%。', cat: '耐性' },
     ...D.MUTS.map((m) => ({ id: 'mut_' + m.id, name: '変異：' + m.name, icon: m.icon, rarity: 'epic', desc: m.desc, cat: '変異' })),
     ...D.ANOMS.map((a) => ({ id: 'anom_' + a.id, name: '異変：' + a.name, icon: a.icon, rarity: 'legendary', desc: a.desc + '\n深層の戦闘エリアで発生することがある。', cat: '異変' })),
   ];

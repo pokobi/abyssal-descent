@@ -63,7 +63,7 @@
 
   // ---------------- the screen ----------------
   const liftHTML = () => `<span class="nu-l16">昇降機</span>${crowns(R.cur)}<b style="color:${R.look().col}">${R.label()}</b>`;
-  const footHTML = () => (Q.locked() ? '' : `<span><b>↑・↓</b>難易度</span>${seen().id === 'extra' ? '<span><b>←・→</b>段</span>' : ''}`);
+  const footHTML = () => (Q.locked() ? '' : `<span><b>W・S</b>難易度</span>${seen().id === 'extra' ? '<span><b>A・D</b>段</span>' : ''}`);
   Z.draw = function (first) {
     let s = up(); if (!s && !first) return; const note = L.hooks.diffNote && L.hooks.diffNote();
     if (!s) {

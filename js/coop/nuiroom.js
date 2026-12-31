@@ -47,7 +47,7 @@
 
   // ---------------- the view let go in the middle of a shared run ----------------
   R.mini = () => `<div class="nu nr-mini"><b>${window.G_MOBILE ? 'タップ' : 'クリック'}で戦闘に戻る</b><span>仲間といる間は時間が止まらない</span><button class="nu-btn" id="coop-quit" tabindex="-1">抜ける</button></div>`;
-  R.askQuit = () => UI.confirm('抜けますか？', '自分の降下口へ戻る', '抜ける', () => K.quit());
+  R.askQuit = () => UI.confirm('抜けますか？', '自分の降下口へ戻る', '抜ける', () => K.quit(), null, 'キャンセル');
 
   // ---------------- the room, at the left of the hall: its people, where each one is, what the lift waits for ----------------
   // The panel up (html.nr-room, nui_room.css: the task's line at the top left, which is of one going down alone, is put away) or not; and

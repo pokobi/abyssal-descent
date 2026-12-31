@@ -10,9 +10,9 @@
 
   // ---------------- a team-mate's equipment ----------------
   // (a weapon's wear: the words of js/durability.js, a line under them)
-  const wear = (w) => { const o = { id: w.def.id, dur: w.dur }; if (!G.Dur.wears(o)) return ''; const n = G.weapons.durInfo(o); return `<span class="nm-wear"${n.pct < 30 ? ' data-low' : ''}>${n.text}</span>${N.bar(n.pct / 100)}`; };
+  const wear = (w) => { const o = { id: w.def.id, dur: w.dur }; if (!G.Dur.wears(o)) return ''; const n = G.weapons.durInfo(o); return `<span class="nm-wear"${n.pct <= 20 ? ' data-low' : ''}>${n.text}</span>${N.bar(n.pct / 100)}`; };
   // (a piece of armour says its wear only once it has any, small and without a line: it is not what the piece is looked up for)
-  const wearA = (it) => { const p = Math.ceil(G.Inv.durFrac(it) * 100 - 1e-6); return p >= 100 ? '' : `<span class="nm-wear sm"${p < 30 ? ' data-low' : ''}>耐久 ${p}%</span>`; };
+  const wearA = (it) => { const p = Math.ceil(G.Inv.durFrac(it) * 100 - 1e-6); return p >= 100 ? '' : `<span class="nm-wear sm"${p <= 20 ? ' data-low' : ''}>耐久 ${p}%</span>`; };
   const el = (e) => { const L = ED(e); return L ? `<span class="nm-el" style="color:${L.col}"><i>${N.icon(L.icon)}</i>${L.name}</span>` : ''; };
   const sock = (s, a, w) => { const q = a ? null : N.ownCore(w, s); return q ? `<span class="nm-s" ${N.tip(q.name, G.ATT_SLOTS[s].name, q.desc)}><span class="nu-cell nu-own" style="--ec:${q.col}"><i class="nu-cell-i">${q.html}</i></span></span>` : sockOf(s, a); };
   const sockOf = (s, a) => `<span class="nm-s" ${N.tip(a ? a.name : G.ATT_SLOTS[s].name, a ? G.ATT_SLOTS[s].name : '', a ? U.descHTML(a.desc || '') : '', a && a.rarity)}>${cell({ r: a ? a.rarity : 'common', icon: a ? a.icon : G.ATT_SLOTS[s].icon, how: a ? '' : 'l', no: !a })}</span>`;
@@ -20,14 +20,14 @@
   function arm(w, melee, big) {
     const d = w.def, T = !melee && G.traitInfo ? G.traitInfo(d) : null, fx = melee && G.weapons.meleeFx ? G.weapons.meleeFx(d) : [], B = G.BodyView, u = N.u();
     const pic = B && B.ok && B.ok() ? B.gunHTML({ kind: melee ? 'melee' : 'gun', id: d.id, atts: melee ? undefined : w.atts, rar: d.rarity, view: 'side', w: 300 * u, h: (big ? 160 : 104) * u, ax: 0.5, ay: 0.5 }) + `<span class="nx-sil">${N.icon(d.icon || '⚔️')}</span>` : `<i>${N.icon(d.icon || '⚔️')}</i>`;
-    const tip = N.tip(d.name, `${rn(d.rarity)}・${esc(d.cat || '')}`, (T ? `<b>${esc(N.bare(T.name))}</b><br>${U.descHTML(T.desc)}` : fx.map((f) => esc(f)).join('<br>')) + (d.desc ? `<div style="margin-top:6px">${U.descHTML(d.desc)}</div>` : ''), d.rarity);
-    return `<div class="nm-w ${N.r(d.rarity)}" ${tip}><span class="nm-pic">${pic}</span><span class="nm-wt"><b>${esc(d.name)}</b><small><em>${esc(rn(d.rarity))}</em>${esc(d.cat || '')}</small>${T ? `<span class="nm-tr">${esc(N.bare(T.name))}</span>` : fx.length ? `<span class="nm-tr">${esc(N.bare(fx[0]).split('：')[0])}</span>` : ''}</span>
+    const tip = N.tip(d.name, `${rn(d.rarity)}・${esc(d.cat || '')}`, [T && `<b>${esc(N.bare(T.name))}</b><br>${U.descHTML(T.desc)}`].concat(melee ? fx.map((f) => esc(N.bare(f))) : G.armPoints(d).map((p) => esc(p.t))).filter(Boolean).join('<br>') + (d.desc ? `<div style="margin-top:6px">${U.descHTML(d.desc)}</div>` : ''), d.rarity);
+    return `<div class="nm-w ${N.r(d.rarity)}" ${tip}><span class="nm-pic">${pic}</span><span class="nm-wt"><b>${esc(d.name)}</b><small><em>${esc(rn(d.rarity))}</em>${esc(d.cat || '')}</small>${T ? `<span class="nm-tr">${esc(N.bare(T.name))}</span>` : fx.length && fx[0].includes('：') ? `<span class="nm-tr">${esc(N.bare(fx[0]).split('：')[0])}</span>` : ''}</span>
       <span class="nm-socks">${melee ? sock('core', w.core, w) : G.attSlots(w).map((s) => sock(s, G.ATT_BY_ID[w.atts[s]], w)).join('')}</span><span class="nm-wr">${el(melee ? w.core && w.core.mods && w.core.mods.el : G.Elem.wEl(w))}<span class="nm-dur">${wear(w)}</span></span></div>`;
   }
   function skill(s) {
     if (!s) return '';
     const d = s.def, lv = s.lv + 1;
-    return `<div class="nm-k ${N.r(d.rarity)}${d.ult ? ' ult' : ''}" ${N.tip(d.name, `${rn(d.rarity)}・${d.ult ? 'アルティメット' : 'スキル'}`, U.descHTML(d.desc || ''), d.rarity)}>${cell({ r: d.rarity, icon: d.icon })}<b>${esc(d.name)}</b><small>${d.ult ? 'アルティメット' : `Lv ${lv}${s.m ? ` <em class="nu-gold">+${s.m}</em>` : ''}`}</small></div>`;
+    return `<div class="nm-k ${N.r(d.rarity)}${d.ult ? ' ult' : ''}" ${N.tip(d.name, `${rn(d.rarity)}・${d.ult ? 'アルティメット' : 'スキル'}`, U.descHTML(d.desc || ''), d.rarity)}>${cell({ r: d.rarity, icon: d.icon })}<b>${esc(d.name)}</b><small>${d.ult ? 'アルティメット' : `Lv${lv}${s.m ? ` <em class="nu-gold">+${s.m}</em>` : ''}`}</small></div>`;
   }
   // the armour: the pieces worn, then what they come to together (as js/forge.js's own panel adds them up: a broken piece gives nothing)
   function armour(pieces) {

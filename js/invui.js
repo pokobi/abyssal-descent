@@ -965,7 +965,7 @@
   }
   const backB = () => `<button class="ib-btn" id="iv-peekback">↩ 選択画面に戻る</button>`;
   const opsList = () => [['つかむ', '移動・入れ替え'], ['R', 'つかんだまま回転'], ['クリック', '選択'], ['ダブルクリック', '装備・使う・取る'], ['Shift+なぞる', 'まとめて移す'], ['右クリック', 'メニュー'], noDrop() ? null : ['右クリック長押し', '武器を捨てる'], noDrop() ? null : ['枠の外へつかむ', '捨てる'],
-    ['1〜4', '絞り込み'], tabKey(-1) ? [tabKey(-1) + (tabKey(1) !== tabKey(-1) ? '・' + tabKey(1) : ''), 'タブの切り替え'] : null, [`${keyTag('status')}・Esc`, '閉じる']].filter(Boolean);
+    ['1–4', '絞り込み'], tabKey(-1) ? [tabKey(-1) + (tabKey(1) !== tabKey(-1) ? '・' + tabKey(1) : ''), 'タブの切り替え'] : null, [`${keyTag('status')}・Esc`, '閉じる']].filter(Boolean);
   const contRar = (C) => (C.kind !== 'chest' ? 'common' : C.cols >= 8 ? 'mythic' : C.cols >= 6 ? 'legendary' : C.cols >= 5 ? 'rare' : 'common'); // (a chest by its kind, as its cells tell: the colours its name has before it is opened, game.js)
   function pcContHead(C) {
     if (isPawn()) return `<b class="ib-m22">${U.esc(C.name)}</b><small>${C.items.length || ''}</small><span class="ib-gap"></span><button class="ib-btn ib-undo" data-pw="back"${C.items.length ? '' : ' disabled'}>全て戻す</button>`;
@@ -1604,7 +1604,7 @@
     if (it.type === 'att' && isMine(f.from)) { equipAtt(it); return; }
     if (!isMine(f.from)) { quickMove(f); return; }
     if (IV.isToolbox(it)) { G.sfx.ui('deny'); G.ui.toastSmall(`${boxIcon()} 使いたい防具へドラッグして使う`); return; }
-    if (isRepair(it) || IV.isArmKit(it)) { const w = isRepair(it) && worstWorn(), a = !w && G.Dur.kitWorst(); if (w) mend(f, it, w); else if (a) { G.Dur.useKit(a, it, f.from); render(); } else { G.sfx.ui('deny'); G.ui.toastSmall(isRepair(it) ? '🛠️ 修理が必要な装備がない' : `${IV.def(it).icon} 修理が必要な武器がない`); } return; }
+    if (isRepair(it) || IV.isArmKit(it)) { const w = isRepair(it) && worstWorn(), a = !w && G.Dur.kitWorst(); if (w) mend(f, it, w); else if (a) { G.Dur.useKit(a, it, f.from); render(); } else { G.sfx.ui('deny'); G.ui.toastSmall(isRepair(it) ? '🛠️ 傷んでいる装備はない' : `${IV.def(it).icon} 傷んでいる武器はない`); } return; }
     if (IV.isChisel(it)) { G.sfx.ui('deny'); G.ui.toastSmall('⚒️ レアリティを上げたい武器へドラッグして使う'); return; }
     if (usable(it)) { if (noUse()) return; UIV.close(); G.abilities.useItemId(it.id); return; }
     if (IV.openCont) quickMove(f);
@@ -2144,7 +2144,7 @@
       return G.StatusUI.gunTip(gunOf(it)) + `<div class="ivt-v">ダブルクリック／武器枠へドラッグで装備　売値 ${U.fmt(IV.value(it))}🪙</div>`;
     }
     const rar = G.RARITY[d.rarity];
-    let out = body ? '' : `<div class="ivt-h" style="color:${R(d.rarity)}">${it.type === 'armor' ? G.armorIcon(d) : d.icon} ${U.esc(d.name)}</div><div class="ivt-s">${rar ? rar.name : ''} · ${{ item: d.cat === 'grenade' ? '投擲物' : d.passive ? '所持品 · 常時効果' : d.kit ? (d.data.chisel ? '道具 · 武器へドラッグで使用' : '補修具 · 防具へドラッグで使用') : '消耗品', armor: '防具', valuable: '金品 · 売却専用', att: 'アタッチメント', melee: `近接武器（${d.cat}）` }[it.type]}${it.n > 1 ? ` · ×${it.n}` : ''}</div>`;
+    let out = body ? '' : `<div class="ivt-h" style="color:${R(d.rarity)}">${it.type === 'armor' ? G.armorIcon(d) : d.icon} ${U.esc(d.name)}</div><div class="ivt-s">${rar ? rar.name : ''} · ${{ item: d.cat === 'grenade' ? '投擲物' : d.passive ? '所持品 · 常時発動' : d.kit ? (d.data.chisel ? '道具 · 武器へドラッグで使用' : '補修具 · 防具へドラッグで使用') : '消耗品', armor: '防具', valuable: '金品 · 売却専用', att: 'アタッチメント', melee: `近接武器（${d.cat}）` }[it.type]}${it.n > 1 ? ` · ×${it.n}` : ''}</div>`;
     { const tg = G.Elem.itemTag(it), core = it.gun && it.gun.atts && it.gun.atts.core && G.ATT_BY_ID[it.gun.atts.core];
       if (tg) out += `<div class="ivt-r">${G.Elem.chip(tg)} <span style="color:var(--dim)">${core && !d.el ? `${core.icon} ${U.esc(core.name)}を装着中` : it.type === 'item' ? '当たった敵に付く' : it.type === 'att' && d.slot === 'core' ? '装着した武器の攻撃に付く' : it.type === 'att' ? '状態異常と一緒に付く' : '攻撃に付く'}</span></div>`; }
     if (it.type === 'armor') {
@@ -2170,6 +2170,7 @@
       const T = d.kind === 'weapon' ? G.traitInfo(d) : null;
       if (T && it.type !== 'melee') out += `<div class="ivt-fx">${T.icon} ${T.name}：${T.desc}</div>`;
       else if (d.traitDesc) out += `<div class="ivt-fx">✦ ${d.traitDesc}</div>`;
+      if (d.kind === 'weapon' || d.kind === 'melee') out += G.armPoints(d).map((p) => `<div class="ivt-fx">${p.i} ${p.t}</div>`).join('');
     }
     if (it.type === 'melee' && G.Dur.wears(it)) { const n = G.weapons.durInfo(it); out += `<div class="ivt-r">🔧 <b style="color:${n.col}">${n.text}</b></div>`; }
     if (it.type === 'melee') out += `<div class="ivt-r">${G.weapons.guardStats(d).map(([k, v]) => `${k} <b>${v}</b>`).join('　')}</div>${body ? '' : '<div class="ivt-r">ダブルクリック／近接枠へドラッグで装備</div>'}`;

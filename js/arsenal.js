@@ -730,8 +730,7 @@
     // (its own effect on a line of its own, then where it goes and what becomes of the other two: each on its line, as the shop's
     // notes are put under what it says of the ware - game.js withShopNote)
     const lines = [];
-    if (o.kind === 'weapon' && G.traitInfo(ob)) { const t = G.traitInfo(ob); lines.push(`${t.icon} ${t.name}: ${t.desc}`); }
-    if (o.kind === 'melee' && ob.traitDesc) lines.push('✦ ' + ob.traitDesc);
+    if (o.kind === 'weapon' || o.kind === 'melee') lines.push(...G.armSays(ob));
     if (!room) lines.push('⚠ インベントリに空きがない');
     else if (free) lines.push(o.kind === 'melee' ? '素手の代わりにそのまま持つ' : '空いている武器枠にそのまま持つ');
     else lines.push(`インベントリへ入れる`);

@@ -205,14 +205,14 @@
       return `<div class="nx-sts">${st('ダメージ', s.dmg * n / 320, Math.round(s.dmg) + (n > 1 ? '×' + n : ''))}${st('連射', s.rpm / 1500, Math.round(s.rpm) + '<small>/分</small>')}${st('DPS', dps / 450, Math.round(dps))}`
         + (hot ? st('過熱まで', G.weapons.HEAT.FILL / 15, ht.fill) + st('過熱で停止', (6 - G.weapons.HEAT.LOCK) / 6, ht.lock) : st('装弾数', s.mag / 250, Math.round(s.mag)) + st('リロード', (6 - s.reload) / 6, s.reload.toFixed(1) + '<small>秒</small>'))
         + st('精度', (8 - s.spread) / 8, s.spread.toFixed(1) + '°') + (s.proj ? st('弾速', s.proj.speed / 150, Math.round(s.proj.speed) + '<small>m/秒</small>') : st('射程', s.range / 250, U.n1(s.range) + '<small>m</small>')) + st('ズーム', s.zoom / 4.5, '×' + s.zoom.toFixed(2)) + '</div>'
-        + (tr ? say(`<b>${esc(tr.name)}</b>${words(tr.desc)}`, 'trait') : '')
-        + ln('撃ち方', some([s.auto ? 'フルオート' : s.burst ? `${s.burst}点バースト` : 'セミオート', s.proj && '投射物', s.pierce && `貫通${s.pierce}`, s.element && G.ELEM[s.element] && `${G.ELEM[s.element].name}付与`])) + ln('値段', s.price ? N.money(s.price) : '初期装備');
+        + (tr ? say(`<b>${esc(tr.name)}</b>${words(tr.desc)}`, 'trait') : '') + G.armPoints(s).map((p) => say(esc(p.t), 'trait')).join('')
+        + ln('撃ち方', some([s.auto ? 'フルオート' : s.burst ? `${s.burst}点バースト` : 'セミオート', s.proj && '投射物', s.element && G.ELEM[s.element] && `${G.ELEM[s.element].name}付与`])) + ln('値段', s.price ? N.money(s.price) : '初期装備');
     },
     melee(o) {
       const g = o.guard;
       return `<div class="nx-sts">${st('ダメージ', o.dmg / 110, Math.round(o.dmg))}${st('攻撃間隔', 1 / o.swing / 5, o.swing.toFixed(2) + '<small>秒</small>')}${st('DPS', o.dmg / o.swing / 200, Math.round(o.dmg / o.swing))}${st('リーチ', o.range / 4.5, U.n1(o.range) + '<small>m</small>')}${st('重撃ダメージ', o.dmg * o.heavy[0] / 320, Math.round(o.dmg * o.heavy[0]))}${st('重撃倍率', o.heavy[0] / 3.5, Math.round(o.heavy[0] * 100) + '<small>%</small>')}${st('移動速度', (o.moveMul - 0.6) / 0.4, '×' + o.moveMul.toFixed(2))}`
         + (g ? st('ガード率', g[0], Math.round(g[0] * 100) + '<small>%</small>') + st('ガード量', g[1] / 240, Math.round(g[1])) + st('ガード範囲', g[2] * 2 / 180, Math.round(g[2] * 2) + '°') : '') + '</div>'
-        + (o.traitDesc ? say(words(o.traitDesc), 'trait') : '') + ln('会心率', o.critChance ? `+${Math.round(o.critChance * 100)}%` : '') + ln('値段', o.price ? N.money(o.price) : '初期装備');
+        + (o.traitDesc ? say(words(o.traitDesc), 'trait') : '') + G.armPoints(o).map((p) => say(esc(p.t), 'trait')).join('') + ln('値段', o.price ? N.money(o.price) : '初期装備');
     },
     enemy(o) {
       const E = G.Elem, el = o.auFix || o.el, moves = (G.Blame && G.Blame.moves(o)) || [];

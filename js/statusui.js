@@ -49,7 +49,7 @@
   const wear = (w) => { if (!G.Dur.wears(w)) return ''; const n = G.weapons.durInfo(w); return `<div class="cat" style="color:${n.col}">${n.text}</div>`; };
   function gunCard(w) {
     const d = w.def, s = G.weapons.stats(w), st = P.stats, cur = w === P.weapon && !P.meleeMode;
-    const trait = G.traitInfo(d);
+    const trait = G.traitInfo(d), more = G.armPoints(d);
     const crit = st.critChance + (s.critChance || 0), B = G.PLAYER_BASE;
     const dmgMul = G.weapons.dmgMul(); // 与ダメージ (boons, enchantments ...) counts in the shown damage and DPS
     const s0 = bareStats(w); // the weapon by itself (none of your stats or attachments)
@@ -72,7 +72,7 @@
           <div class="nm">${esc(d.name)}</div>
           <div class="cat">${esc(d.cat || '')}・${G.RARITY[d.rarity].name}</div>
           <div class="dps"><b>${Math.round(G.weapons.gunDps(w))}</b><span>DPS</span></div>${wear(w)}
-          ${trait ? `<div class="tr">${trait.icon} ${esc(trait.name)}</div>` : ''}
+          ${trait ? `<div class="tr">${trait.icon} ${esc(trait.name)}</div>` : ''}${more.map((p) => `<div class="tr">${p.i} ${esc(p.t)}</div>`).join('')}
           ${(() => { const el = G.Elem.wEl(w); const cb = G.Elem.coreDmg(w); return el ? `<div class="tr" style="color:${G.Elem.BY[el].col}">${G.Elem.BY[el].icon} ${G.Elem.BY[el].name}属性${cb ? ` ダメージ+${Math.round(cb * 100)}%` : ''}</div>` : ''; })()}
           ${(() => { if (d.arch !== 'gl') return ''; const id = P.grenadeSel, it = G.ITEM_BY_ID[id], n = it ? G.abilities.grenHave(id) : 0; return `<div class="tr">💣 弾：${it && n > 0 ? `${it.icon} ${esc(it.name)} ×${n === Infinity ? '∞' : n}` : '<span style="color:#ff6a4d">投擲物なし</span>'}</div>`; })()}
         </div>
@@ -302,7 +302,7 @@
       fact('head', 'ヘッドショット', s.headMul, s0.headMul, { unit: '倍' })];
     let gl = null;
     if (d.arch === 'gl') { const it = G.ITEM_BY_ID[P.grenadeSel], c = it ? G.abilities.grenHave(it.id) : 0; gl = it && c > 0 ? { icon: it.icon, name: it.name, n: c } : { icon: '', name: '', n: 0 }; }
-    return { dps: W.gunDps(w), list, trait: G.traitInfo(d), el: elemOf(w), gl, falloff: !!(W.FALLOFF[d.arch] && !d.proj) };
+    return { dps: W.gunDps(w), list, trait: G.traitInfo(d), more: G.armPoints(d), el: elemOf(w), gl, falloff: !!(W.FALLOFF[d.arch] && !d.proj) };
   });
   SU.meleeFacts = (m) => valOf(() => {
     const W = G.weapons, d = m.def, s = W.meleeStats(m), st = P.stats, B = G.PLAYER_BASE, mul = W.meleeDmgMul();

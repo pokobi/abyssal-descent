@@ -374,7 +374,7 @@
   // (core.js start, with everything in place: what the last page of this tab left to go on with. true: the page has somewhere to go)
   K.comeBack = function (go) {
     const b = K._back;
-    if (b) { K.cut({ code: b.c, until: b.u, boot: true, title: b.r ? 'ランに戻る' : '仲間の降下口に戻る' }); return; }
+    if (b) { K.cut({ code: b.c, until: b.u, boot: true, title: b.r ? 'ランに戻る' : '仲間の降下口へ戻る' }); return; }
     const d = readMark(); if (!d) { go(); return; }
     // (another tab has that address: it is the host's page still, this one is not it)
     K._gaWait = 1;

@@ -177,7 +177,7 @@
     if (K.hudEl._h !== h) { G.ui.put(K.hudEl, h); K.hudEl._h = h; } // (in place: a card being pointed at stays the same node)
   }
   // 不屈の城塞 on a team-mate within 8 m: a quarter off what you suffer (G.Classes.allyGuard, read by C.damagePlayer)
-  G.Classes.allyGuard = function () { if ((!K.live && !K.players.size) || K.boutOn()) return false; for (const rp of K.players.values()) { if (rp.id === K.id || rp.dead || !rp.bz) continue; if (rp.to.distanceTo(G.player.pos) < 8) return true; } return false; };
+  G.Classes.allyGuard = function (at) { if ((!K.live && !K.players.size) || K.boutOn()) return false; for (const rp of K.players.values()) { if (rp.id === K.id || rp.dead || !rp.bz) continue; if (rp.to.distanceTo(at || G.player.pos) < 8) return true; } return false; };
   // what the hook is in, once it holds (player.js grapple.anchor): the collider (by its number, the same on every screen) and the point in
   // it - in the drawing that moves with it (1: a sliding door, a falling pillar), or off the collider's corner (0: a moving plate). The
   // others draw the line to that point of their own copy of it, so the line's end goes with it there (body.js K.hookEnd)

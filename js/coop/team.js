@@ -556,7 +556,7 @@
         const e = a.ent;
         mcOn = true;
         const inf = a.info(); // (for its tag: type, level, HP, this area's downs; d = seconds left down, -1 = out for this area)
-        K.send({ t: 'mc', i: K.id, ty: m.type, lv: m.lv, h: r2(a.hp / Math.max(1, inf.maxHp)), dn: inf.downs || 0, p: K.vec(e.pos), y: r2(e.yaw), b: e.blows, s: e.to ? [e.shots, ...K.vec(e.to)] : 0, n: e.tends, a: a.foe ? K.vec(e.aim) : 0, d: a.down === Infinity ? -1 : a.down > 0 ? Math.ceil(a.down) : 0, f: e.flinches, st: inf.ail || undefined, tg: a.targetable() ? 1 : 0, tn: a.taunt || undefined, ar: GM.area });
+        K.send({ t: 'mc', i: K.id, ty: m.type, lv: m.lv, h: r2(a.hp / Math.max(1, inf.maxHp)), dn: inf.downs || 0, p: K.vec(e.pos), y: r2(e.yaw), b: e.blows, s: e.to ? [e.shots, ...K.vec(e.to)] : 0, n: e.tends, a: a.foe ? K.vec(e.aim) : 0, d: a.down === Infinity ? -1 : a.down > 0 ? Math.ceil(a.down) : 0, f: e.flinches, st: inf.ail || undefined, u: R2.upBits(inf.ups || []) || undefined, tg: a.targetable() ? 1 : 0, tn: a.taunt || undefined, ar: GM.area });
       } else if (mcOn) { mcOn = false; K.send({ t: 'mc', i: K.id, x: 1 }); }
     }
     function dropMerc(id) { const s = mercs.get(id); if (!s) return; G.scene.remove(s.mdl.group); s.mdl.fig.dispose(); if (s.fx) s.fx.dispose(); mercs.delete(id); }
@@ -582,7 +582,7 @@
           const who = rp ? rp.name : '仲間';
           s.d = d; s.who = who; s.o = { txt: `${d.icon} ${who}の${d.name} Lv${s.ml.lv}`, col: colOf(m.i) };
           s.fx = R2.allyFx(mdl, d, s.ml, s.o);
-          s.a = { ent: { pos: s.at }, get hp() { return s.hp; }, get down() { return s.downT; }, info: () => ({ maxHp: 1, downs: s.dn, ail: s.ail }) };
+          s.a = { ent: { pos: s.at }, get hp() { return s.hp; }, get down() { return s.downT; }, info: () => ({ maxHp: 1, downs: s.dn, ail: s.ail, ups: R2.upList(s.u | 0) }) };
         }
         mercs.set(m.i, s);
       }
@@ -594,7 +594,7 @@
       s.down = !!m.d; s.downT = m.d === -1 ? Infinity : m.d || 0; s.t = performance.now();
       s.aim = Array.isArray(m.a) && m.a.every(Number.isFinite) ? (s.aim || V()).set(m.a[0], m.a[1], m.a[2]) : null;
       if (up && m.f > s.f) fig.flinch(); s.f = m.f;
-      s.ail = m.st | 0; s.tg = !!m.tg; s.tn = +m.tn || 0;
+      s.ail = m.st | 0; s.u = m.u | 0; s.tg = !!m.tg; s.tn = +m.tn || 0;
       if (up && m.b > s.b) fig.blow(); s.b = m.b;
       if (up && m.n > s.n) fig.tend(); s.n = m.n;
       if (Array.isArray(m.s) && m.s.length === 4 && m.s.every(Number.isFinite)) {

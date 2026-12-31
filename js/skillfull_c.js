@@ -368,7 +368,7 @@
   samples.push(() => new THREE.Mesh(rayG(1), rayMat()));
   VX.sunrise = function (c, r, f) {
     // (another's does as much for you; not the one you fight in a bout)
-    { const p = P(); if (p && !p.dead && (mine || !G.game.bout) && p.pos.distanceTo(c) <= Math.min(r, 40) + 0.4) { p.st = {}; C.timedShield(DAWN.os, DAWN.t, 150); VX.motes(p, 0xffc890, 1.8, 8); } }
+    { const p = P(); if (p && !p.dead && (mine || !G.game.bout) && p.pos.distanceTo(c) <= Math.min(r, 40) + 0.4) { p.st = {}; C.timedShield(DAWN.os, DAWN.t, 150); VX.motes(p, 0xffc890, 1.8, 8); } const a = !G.game.bout && G.Rooms2 && G.Rooms2.mercNear(c, Math.min(r, 40) + 0.4, 40); if (a && a.down <= 0) { a.cleanse(); a.cover(DAWN.os, DAWN.t); } }
     const o = take('rays', () => { const m = new THREE.Mesh(rayG(RAYS), rayMat()); m.frustumCulled = false; m.renderOrder = 8; m.raycast = () => {}; return m; }), g = o.geometry, u = o.material.uniforms, N = low() ? 9 : RAYS, dur = 2.9, w = G.world;
     // (the sun low ahead of whoever called it, a little to one side; all of it falls the same way)
     const side = V(-f.z, 0, f.x), D = f.clone().addScaledVector(side, 0.35).normalize().multiplyScalar(0.9); D.y = 0.44; D.normalize(); u.uD.value.copy(D); u.uAge.value = 0; u.uA.value = 0;

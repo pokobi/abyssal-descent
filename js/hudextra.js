@@ -61,7 +61,7 @@
     return `<div class="pa ${inf.merc ? 'merc' : ''} ${down ? 'down' : ''}"><span class="pa-ic">${inf.icon}</span><div class="pa-body"><div class="pa-name">${inf.merc ? '<em>契約</em>' : ''}${U.esc(inf.name)}${inf.lv ? ` <b>Lv${inf.lv}</b>` : ''}${inf.left ? ` <small>残${inf.left}エリア</small>` : ''}</div>`
       + (hpK !== null ? `<div class="pa-hp"><div style="width:${(hpK * 100).toFixed(1)}%"></div>${lockK ? `<i class="pa-lock" style="width:${(lockK * 100).toFixed(0)}%"></i>` : ''}<span>${down ? (inf.down === Infinity ? '戦闘不能' : `戦闘不能 ${Math.ceil(inf.down)}秒`) : `${Math.ceil(inf.hp)}/${Math.round(inf.cap || inf.maxHp)}`}</span></div>${xpBar}` : '')
       + (tK !== null ? `<div class="pa-t"><div style="width:${(tK * 100).toFixed(1)}%"></div><span>${Math.ceil(inf.t)}秒</span></div>` : '')
-      + '</div>' + (inf.ail ? `<div class="pa-ail">${G.PStatus.marks(inf.ail).map((q) => `<span style="color:${q.col}">${q.icon}<b>${q.rm}</b></span>`).join('')}</div>` : '') + '</div>';
+      + '</div>' + (inf.ail || (inf.ups && inf.ups.length) ? `<div class="pa-ail">${(inf.ups || []).map((q) => `<span class="pa-up">${q.icon}${q.s ? `<b>${q.s}</b>` : ''}</span>`).join('')}${G.PStatus.marks(inf.ail | 0).map((q) => `<span style="color:${q.col}">${q.icon}<b>${q.rm}</b></span>`).join('')}</div>` : '') + '</div>';
   }
 
   HX.update = function (dt) {

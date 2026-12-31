@@ -435,6 +435,7 @@
       G.vfx.auraTick(a, c, dt); // (the same look as the caster's own: vfx.js)
       // the sanctuary heals everyone inside it
       if (a.k === 'holy' && a.heal && !P.dead && !K.boutOn() && Math.hypot(P.pos.x - c.x, P.pos.z - c.z) < a.r) C.heal(P.stats.maxHp * a.heal * dt, true);
+      if (a.k === 'holy' && a.heal && dt > 0 && !K.boutOn()) G.Rooms2.mercBathe('sanct', c, a.r, 0, a.heal * dt);
       if (a.k === 'stomp') { a.tick = (a.tick || 0) - dt; if (a.tick <= 0) { a.tick = 1.5; G.vfx.nova(c.clone(), a.r, 0.25, { style: 'shock', dome: false }); } }
     };
 
@@ -553,6 +554,7 @@
         if (gdt > 0 && K.role === 'host' && K.live && !K.boutOn()) C.zoneHold(z, gdt, true);
         // a healing field heals whoever stands in it
         if (z.hps && !P.dead && !K.boutOn() && Math.hypot(P.pos.x - z.pos.x, P.pos.z - z.pos.z) < z.r) C.heal(z.hps * gdt, true);
+        if (z.hps && gdt > 0 && !K.boutOn()) G.Rooms2.mercBathe('spring', z.pos, z.r, z.hps * gdt);
         // a friend's smoke can hides whoever stands in it, as one's own does: smokeT here goes out with this player's state (ps 16), and the
         // host's foes lose them by it (host.js). (A cloak's smoke, 煙幕 - no can - is left hiding its own maker only.)
         if (z.kind === 'smoke' && z.can && !z.gone && !P.dead && !K.boutOn() && C.inSmoke && C.inSmoke(z, P.pos)) P.smokeT = Math.max(P.smokeT || 0, 0.6);

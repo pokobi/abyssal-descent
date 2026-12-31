@@ -31,6 +31,9 @@
   PR.killGain = () => (P().has('pr_beads') ? 8 : PR.KILL);
   PR.oil = () => (PR.is() ? Math.min(0.3, Math.floor(PR.faith() / 10 + 1e-6) * 0.03) : 0);
   PR.add = function (v) { if (!PR.is()) return; const f = PR.faith(), t = U.clamp(f + v, 0, PR.max()); S().faith = t; if (v > 0 && t >= PR.LOW) S().faithTold = false; };
+  // (what comes in at one stroke - a foe felled, 奇跡 - is shown beside the gauge; several within a second as one number)
+  let upN = 0, upFrom = 0, upAge = 9, upSeq = 0;
+  PR.gain = function (v) { const f = PR.faith(); PR.add(v); const g = PR.faith() - f; if (!(g > 0.01)) return; if (upAge > 0.9) { upN = 0; upFrom = f; } upN += g; upAge = 0; upSeq++; };
   PR.cur = () => PR.BY[S().rite] || PR.RITES[0];
   PR.choose = (id) => { if (PR.BY[id]) S().rite = id; };
   // 連祷: a rite other than the last, within CHAIN s of it, at half
@@ -69,16 +72,18 @@
     const near = !p.dead && p.pos.distanceTo(at) <= d.r + 0.6, L = beside(at, d.r);
     if (d.k === 'heal') {
       if (near) { c.heal(p.stats.maxHp * d.v); cleanse(p); if (d.im) { p._immT = now() + PR.IMMUNE; c.temp('pr_immune', PR.IMMUNE, {}, '💧', '洗礼'); } }
-      for (const a of L) mends(a, d.v);
-    } else if (d.k === 'bless') { if (near) c.temp('pr_bless', d.t, { dmg: d.v }, PR.BY.bless.icon, '祝福'); if (L.length) allyUp(d.v, d.t); }
-    else if (d.k === 'cheer') { if (near) c.temp('pr_cheer', d.t, quick(d.v), PR.BY.cheer.icon, '激励'); }
+      for (const a of L) { mends(a, d.v); if (a.up) { a.cleanse(); G.MercFigs.mend(a.ent.pos.clone().setY(a.ent.pos.y + 1.2)); } }
+    } else if (d.k === 'bless') { if (near) c.temp('pr_bless', d.t, { dmg: d.v }, PR.BY.bless.icon, '祝福'); for (const a of mercs(L)) a.up('bless', d.t, { dmg: d.v }); if (others(L).length) allyUp(d.v, d.t); }
+    else if (d.k === 'cheer') { if (near) c.temp('pr_cheer', d.t, quick(d.v), PR.BY.cheer.icon, '激励'); for (const a of mercs(L)) a.up('cheer', d.t, quick(d.v)); }
     else if (d.k === 'miracle') {
       if (near) { c.heal(p.stats.maxHp * d.v); cleanse(p); c.temp('ult_miracle', d.t, Object.assign({ dmg: d.dm }, quick(d.sp)), '👼', '奇跡'); }
-      for (const a of L) mends(a, d.v); if (L.length) allyUp(d.dm, d.t);
+      for (const a of (c.allies || [])) if (a.raise && a.down > 0 && a.ent.pos.distanceTo(at) <= d.r) a.raise();
+      for (const a of L) { mends(a, d.v); if (a.up) { a.cleanse(); G.MercFigs.mend(a.ent.pos.clone().setY(a.ent.pos.y + 1.2)); a.up('miracle', d.t, Object.assign({ dmg: d.dm }, quick(d.sp))); } } if (others(L).length) allyUp(d.dm, d.t);
     }
   };
   // (those who fight beside you: their blows are counted as src 'ally' in C.damageEnemy)
   let upK = 0, upT = -1;
+  const mercs = (L) => L.filter((a) => a.up), others = (L) => L.filter((a) => !a.up); // (a mercenary keeps what is done for it by itself: rooms2.js)
   const allyUp = (v, t) => { if (now() >= upT || v >= upK) { upK = v; upT = now() + t; } };
   PR.allyK = () => (now() < upT ? 1 + upK : 1);
 
@@ -153,7 +158,7 @@
     stopPray();
     const e = ek(sk) * (k || 1);
     go({ k: 'miracle', p: arr(P().pos), r: p.r, v: Math.min(1, p.heal * e), t: p.dur, dm: 0.35 * e, sp: 0.2 * e });
-    PR.add(PR.GRACE);
+    PR.gain(PR.GRACE);
   };
 
   // ---- the key: a tap performs, a hold opens the wheel (as an item's key: abilities.js) ----
@@ -249,8 +254,9 @@
     const bl = document.getElementById('hud-bl'), hud = document.getElementById('hud'); if (!bl || !hud) return false;
     if (!el || !el.isConnected) {
       el = document.createElement('div'); el.id = 'faith';
-      el.innerHTML = '<div class="fa-top"><span class="fa-name">信仰</span><b class="fa-n"></b><span class="fa-mx"></span><span class="fa-how"></span></div><div class="fa-bar"><i class="fa-fill"></i><i class="fa-cost"></i></div>';
+      el.innerHTML = '<div class="fa-top"><span class="fa-name">信仰</span><b class="fa-n"></b><span class="fa-mx"></span><span class="fa-how"></span></div><div class="fa-bar"><i class="fa-fill"></i><i class="fa-cost"></i><i class="fa-new"></i></div><b class="fa-up"></b>';
       el._n = el.querySelector('.fa-n'); el._mx = el.querySelector('.fa-mx'); el._how = el.querySelector('.fa-how'); el._fill = el.querySelector('.fa-fill'); el._cost = el.querySelector('.fa-cost');
+      el._new = el.querySelector('.fa-new'); el._up = el.querySelector('.fa-up'); el._seq = upSeq;
       bl.appendChild(el);
     }
     if (!nt || !nt.isConnected) {
@@ -283,6 +289,11 @@
     cls(el, 'can', !low); { const l = ((f - c) / mx * 100).toFixed(1) + '%', w = (c / mx * 100).toFixed(1) + '%'; if (el._cost._l !== l + w) { el._cost._l = l + w; el._cost.style.left = l; el._cost.style.width = w; } }
     const h = f >= mx ? '' : pray ? '祈祷中' : how(); if (el._how._h !== h) { el._how._h = h; el._how.innerHTML = h; }
     costTag(c, low);
+    upAge += dt;
+    if (el._seq !== upSeq) { // (its motion begun again: the one of two that is not running)
+      el._seq = upSeq; txt(el._up, '+' + Math.round(upN)); el._new.style.left = (upFrom / mx * 100).toFixed(1) + '%'; el._new.style.width = ((f - upFrom) / mx * 100).toFixed(1) + '%';
+      const a = !el._alt; el._alt = a; cls(el, 'upa', a); cls(el, 'upb', !a);
+    } else if (upAge > 1.4) { cls(el, 'upa', false); cls(el, 'upb', false); }
     noteT = low ? Math.max(0, noteT - dt) : 0;
     const show = !p.dead && (pray || wk > 0.12 || noteT > 0) && f < mx;
     cls(nt, 'on', show); cls(nt, 'pray', pray); cls(nt, 'wait', !pray && wk > 0.12); cls(nt, 'warn', !pray && wk <= 0.12 && noteT > 0);
@@ -308,11 +319,11 @@
   // a kit dealt anew (classes.js CL.kit), a bout begun: the clock may have begun again, so nothing timed by the one before stays
   PR.reset = function () {
     const p = P(), f = FXS();
-    PR.letGo(); pend.length = 0; still = 0; noteT = 0; upK = 0; upT = -1; PR.struck = [];
+    PR.letGo(); pend.length = 0; still = 0; noteT = 0; upK = 0; upT = -1; upAge = 9; PR.struck = [];
     for (const e of banned) { e._ban = null; if (f && f.ban) f.ban(e, false); } banned.clear();
     if (p) { p._immT = 0; p.praying = false; }
   };
-  PR.onKill = () => PR.add(PR.killGain());
+  PR.onKill = () => PR.gain(PR.killGain());
   // (罪状: the caster's blows on a foe under 破門)
   const b = G.BUFF_BY_ID['sk_' + SK + '_x_charge']; if (b) b.hooks = { preHit(c) { if (PR.banned(c.e)) c.critAdd = (c.critAdd || 0) + 0.15; } };
 })();

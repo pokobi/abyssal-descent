@@ -423,7 +423,7 @@
     if (e.st.bane > 0) dmg *= 1 + C.BANE.mul; // (強酸瓶: C.bane)
     // (破門, and 祝福 / 奇跡 on those who fight beside you: priest.js. A guest's blow comes with it counted already)
     if (e._ban && info.remote === undefined) dmg *= G.Priest.banK(e);
-    if (src === 'ally' && G.Priest) dmg *= G.Priest.allyK();
+    if (src === 'ally' && !info.upped && G.Priest) dmg *= G.Priest.allyK();
     // nails left in the foe (nail guns): +3% damage taken each, up to 5, for 8 s
     if (e.st.nails > 0) dmg *= 1 + 0.03 * e.st.nails;
     if (src === 'bullet' || src === 'explosion' || src === 'melee' || src === 'skill') {
@@ -1675,6 +1675,7 @@
           }
           G.RunLog.cur = rk0;
           if (z.kind === 'heal' && Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < r) { C.heal(z.hps * iv, true); pl.healZoneT = 0.6; }
+          if (z.kind === 'heal' && G.Rooms2) G.Rooms2.mercBathe(z.sk === 'barrier' ? 'wall' : 'spring', p, r, z.hps * iv);
           if (z.kind === 'smoke' && C.inSmoke(z, pl.pos)) pl.smokeT = 0.6;
         }
       }

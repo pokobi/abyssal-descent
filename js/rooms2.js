@@ -239,6 +239,16 @@
   // (the medic's slice of an HP bar, a tenth more of it a level)
   R2.mercMend = (d, lv) => (d.heal ? d.heal * (1 + ((lv || 1) - 1) * 0.1) : 0);
   R2.MEND_R = 25; R2.mendHook = null; // (how far the medic tends; { any(at), give(at) } for the others in the room: team.js)
+  // ---- what is done for those round you reaches it as well: a healing ground, a rite, the bastion's guard ----
+  // Each by its name, in this order (js/coop/team.js sends them as bits), with the picture of the skill it is from
+  const UPS = ['bless', 'cheer', 'miracle', 'bast', 'spring', 'wall', 'sanct', 'dawn'], UP_OF = { miracle: 'ult_miracle', bast: 'ult_bastion', spring: 'healaura', wall: 'barrier', sanct: 'ult_sanctuary', dawn: 'holynova' };
+  R2.upIcon = (k) => { const r = G.Priest && G.Priest.BY[k], s = r || (G.SKILL_BY_ID && G.SKILL_BY_ID[UP_OF[k]]); return s ? s.icon : '✨'; };
+  R2.upBits = (L) => L.reduce((n, q) => n | 1 << UPS.indexOf(q.k), 0);
+  R2.upList = (n) => UPS.filter((k, i) => n >> i & 1).map((k) => ({ k, icon: R2.upIcon(k), s: 0 }));
+  // yours, if it is up and within r of pos (h: and no further above or below it)
+  R2.mercNear = function (pos, r, h) { const a = R2.mercAlly; return a && !a.dead && a.up && C.allies.includes(a) && Math.hypot(a.ent.pos.x - pos.x, a.ent.pos.z - pos.z) <= r && Math.abs(a.ent.pos.y - pos.y) <= (h || 4) ? a : null; };
+  // a healing ground's: hp by the number, or k of its own full HP
+  R2.mercBathe = function (name, pos, r, hp, k) { const a = R2.mercNear(pos, r); if (a && a.down <= 0) { a.mend(hp || 0, k || 0); a.up(name, 0.7, null, true); } };
   // everything a mercenary is worth right now: full HP, the HP cap after this area's downs, damage, dps
   R2.mercStats = function (m) {
     const d = MERCS[m.type], gr = 1 + MERC.grow * (m.lv - 1), downs = Math.min(MERC.downMax, m.downs || 0);
@@ -323,11 +333,12 @@
   }
   // (o: an optional { txt, col } for the tag's line and its colour; left out, it reads "<name> Lv")
   const TAGF = (px) => `700 ${px}px 'Saira Condensed','Zen Kaku Gothic New','Noto Sans JP',sans-serif`;
+  const UP_COL = 0xffcf6a; // (its ring on the floor, while something is done for it)
   function allyFx(mdl, d, m, o) {
     const outline = new THREE.MeshBasicMaterial({ color: ALLY_COL, side: THREE.BackSide, transparent: true, opacity: 0.95, depthWrite: false });
     // silhouette through walls: only switched on while a wall blocks your line of sight to the mercenary
     const xray = new THREE.MeshBasicMaterial({ color: ALLY_COL, transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending });
-    let losT = 0, hidden = false, xk = 0, wasDn = false;
+    let losT = 0, hidden = false, xk = 0, wasDn = false, wasUp = false;
     const extra = [];
     if (mdl.hulls) for (const q of mdl.hulls) { // (one with an outline of its own, an even hand's breadth off its body: mercfigs.js)
       const h = new THREE.Mesh(q.g, outline); h.userData.allyFx = true; h.castShadow = false; q.o.add(h);
@@ -346,13 +357,16 @@
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.75, 0.9, 32), new THREE.MeshBasicMaterial({ color: ALLY_COL, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     ring.rotation.x = -Math.PI / 2; G.scene.add(ring);
     let last = '', host = null, el = null;
-    const draw = (hpK, down, downT, downs, ail) => {
-      const key = `${m.lv}|${Math.round(hpK * 40)}|${down ? (downT === Infinity ? 'x' : Math.ceil(downT)) : -1}|${downs}|${ail}`;
+    const draw = (hpK, down, downT, downs, ail, ups) => {
+      const key = `${m.lv}|${Math.round(hpK * 40)}|${down ? (downT === Infinity ? 'x' : Math.ceil(downT)) : -1}|${downs}|${ail}|${R2.upBits(ups)}`;
       if (key === last) return; last = key;
       const g = tagC.getContext('2d'); g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, 320, 132); g.lineJoin = 'round'; g.textBaseline = 'middle';
-      const L = G.PStatus.marks(ail); if (L.length) {
+      // (over its name: what is done for it, then what the foes have left on it)
+      const L = G.PStatus.marks(ail), n = L.length, u = ups.length, x0 = 160 - (n * 62 + u * 34) / 2;
+      if (u) { g.font = TAGF(26); g.textAlign = 'left'; g.fillStyle = '#ffe9b0'; ups.forEach((q, i) => G.Icons.fillText(g, q.icon, x0 + i * 34, 18)); }
+      if (n) {
         g.font = TAGF(24); g.textAlign = 'left'; g.lineWidth = 4; g.strokeStyle = 'rgba(8,7,6,.85)';
-        L.forEach((q, i) => { const x = 160 + (i - L.length / 2) * 62; g.fillStyle = q.col; G.Icons.fillText(g, q.icon, x, 18); g.strokeText(q.rm, x + 31, 19); g.fillText(q.rm, x + 31, 19); });
+        L.forEach((q, i) => { const x = x0 + u * 34 + i * 62; g.fillStyle = q.col; G.Icons.fillText(g, q.icon, x, 18); g.strokeText(q.rm, x + 31, 19); g.fillText(q.rm, x + 31, 19); });
       }
       g.translate(0, 36);
       // (as over a friend's head: the name after a stroke of its side's colour, a thin line under it)
@@ -374,12 +388,13 @@
         // (one standing before you: no larger on the screen than from 6 m off)
         { const k = U.clamp(tag.position.distanceTo(G.camera.position) / 6, 0.15, 1); tag.scale.set(2.0 * k, 0.825 * k, 1); }
         ring.position.set(p.x, p.y + 0.05, p.z); ring.rotation.z += dt * 1.2; ring.scale.setScalar(1 + 0.08 * Math.sin(t * 3));
-        const dn = a.down > 0; if (dn !== wasDn) { wasDn = dn; for (const q of [outline, xray, ring.material]) q.color.setHex(dn ? DOWN_COL : ALLY_COL); }
+        const dn = a.down > 0, inf = a.info(), ups = (!dn && inf.ups) || [], lit = ups.length > 0; if (lit !== wasUp) { wasUp = lit; ring.material.color.setHex(lit ? UP_COL : dn ? DOWN_COL : ALLY_COL); ring.material.opacity = lit ? 0.95 : 0.7; }
+        if (dn !== wasDn) { wasDn = dn; for (const q of [outline, xray, ring.material]) q.color.setHex(dn ? DOWN_COL : ALLY_COL); }
         if (dn) ring.scale.setScalar(1.5 + 0.22 * Math.sin(t * 5));
         outline.opacity = 0.75 + 0.2 * Math.sin(t * 3);
         losT -= dt; if (losT <= 0) { losT = 0.2; hidden = !G.world.los(G.camera.position, p.clone().setY(p.y + 1.2)); }
         xk = U.damp(xk, hidden ? 1 : 0, 8, dt); xray.opacity = 0.32 * xk; xray.visible = xk > 0.01;
-        { const inf = a.info(), ail = inf.ail | 0; draw(a.hp / Math.max(1, inf.maxHp), a.down > 0, a.down, inf.downs, ail); if (ail) ailFx(p, ail, dt); }
+        { const ail = inf.ail | 0; draw(a.hp / Math.max(1, inf.maxHp), dn, a.down, inf.downs, ail, ups); if (ail) ailFx(p, ail, dt); }
         // off-screen pointer
         if (!host) { host = document.getElementById('ally-markers'); if (!host) { host = document.createElement('div'); host.id = 'ally-markers'; G.ui.el.hud.appendChild(host); } el = document.createElement('div'); el.className = 'am'; host.appendChild(el); }
         const v = _tv.set(p.x, p.y + 1.6, p.z).project(G.camera), Wd = window.innerWidth, Hd = window.innerHeight;
@@ -456,7 +471,11 @@
     const ent = { pos: pos.clone(), vel: V(), yaw: 0, radius: 0.5, height: 2, cd: 0, blows: 0, shots: 0, tends: 0, flinches: 0, aim: V(), to: null }; // (blows begun, landed, tendings, blows it reeled under: counted for the others' screens, team.js)
     // the down penalty lasts for one area only: a new area starts with a clean slate
     if (m.dArea !== GM.area) { m.dArea = GM.area; m.downs = 0; delete m.lies; }
-    const dmg = () => R2.mercStats(m).dmg;
+    const ups = new Map(); // what is done for it now: name -> { t: seconds left, m: { dmg, fireRate, moveSpeed }, on: no end told (a ground it stands on) }
+    const upBy = (k) => { let v = 0; for (const u of ups.values()) if (u.m && u.m[k]) v += u.m[k]; return v; };
+    const guarded = () => (P.temps.has('ult_bastion') && !P.dead && P.pos.distanceTo(ent.pos) < 8) || !!(G.Classes && G.Classes.allyGuard(ent.pos)); // 不屈の城塞, yours or a team-mate's
+    let osh = 0;
+    const dmg = () => R2.mercStats(m).dmg * (1 + upBy('dmg'));
     const maxHp = () => R2.mercStats(m).cap; // the HP that is not locked by this area's downs
     const eyeP = () => V(ent.pos.x, ent.pos.y + 1.5, ent.pos.z);
     let healT = d.healCd || 0, mending = false;
@@ -509,7 +528,7 @@
     }
     const mayStep = (x, z) => (layered() ? G.world.walkerSafe(ent.pos, x, z) : G.world.edgeSafe(ent.pos, x, z)); // never over the lava, off a slab's edge or into the void
     // how much of its speed is left: slowed as you would be; under a shock it cannot run (run: false for a mere step)
-    const pace = (run) => (ally.st.slow > 0 ? C.slowK(ally.st) : 1) * (run !== false && ally.st.shock > 0 ? G.MOVE_BASE.walk / G.MOVE_BASE.sprint : 1);
+    const pace = (run) => (1 + upBy('moveSpeed')) * (ally.st.slow > 0 ? C.slowK(ally.st) : 1) * (run !== false && ally.st.shock > 0 ? G.MOVE_BASE.walk / G.MOVE_BASE.sprint : 1);
     // ---- what the foes leave on the floor (fire, acid, webs) ----
     // It steps out of one it stands in and goes round one in its way, but for MIND seconds in all (given back at half the rate while none
     // is in its way): then, or with nowhere to step to, it goes on as if they were not there for BEAR seconds. It neither stands about at
@@ -645,7 +664,7 @@
       let e = blow.e; blow = null; const can = (x) => R2.mercFoe(x) && reaches(x, 1) && (!d.ranged || sight(x));
       if (!can(e)) { e = null; let bs = Infinity; for (const x of G.enemies.list) if (R2.mercFoe(x)) { const g = R2.mercSpan(x, ent.pos, S).gap; if (g < bs && g < d.range + 1 && can(x)) { bs = g; e = x; } } }
       if (!e) { fig.cut(); return; }
-      ent.cd = d.cd; strike(e);
+      ent.cd = d.cd / (1 + upBy('fireRate')); strike(e);
     }
     // one blow, per type (melee: sword / shield; arrow: bow; a discharge with a splash: mage; a pistol shot: medic)
     function strike(e) {
@@ -654,11 +673,11 @@
       let from = fig.tip(V()); if (d.ranged && !(G.world.los(eyeP(), from) && G.world.los(from, to))) from = eyeP(); // (the tip through a wall it stands close to: from where it looks)
       const o = { r: d.splash || 0 }; if (d.splash) o.floor = G.world.groundAt(V(to.x, to.y + 0.3, to.z), 0.2, 14);
       ent.aim.copy(to); ent.to = to; ent.shots++;
-      if (m.type === 'bow') { const dir = to.clone().sub(from).normalize(); C.spawnProjectile({ kind: 'arrow', pos: from, vel: dir.multiplyScalar(60), grav: 2, owner: 'player', dmg: dmg(), radius: 0.12, info: { src: 'ally', noMarker: true } }); MF.shot('bow', from, to); return; }
+      if (m.type === 'bow') { const dir = to.clone().sub(from).normalize(); C.spawnProjectile({ kind: 'arrow', pos: from, vel: dir.multiplyScalar(60), grav: 2, owner: 'player', dmg: dmg(), radius: 0.12, info: { src: 'ally', upped: true, noMarker: true } }); MF.shot('bow', from, to); return; }
       MF.shot(m.type, from, to, o);
-      C.damageEnemy(e, dmg(), { src: 'ally', noMarker: true, pos: to });
+      C.damageEnemy(e, dmg(), { src: 'ally', upped: true, noMarker: true, pos: to });
       const c = h ? to : e.pos; // (round the place it lands: of a great one, the body struck)
-      if (d.splash) for (const x of G.enemies.list) if (x !== e && x.alive && !x.ally && !x.rival && Math.hypot(x.pos.x - c.x, x.pos.z - c.z) < d.splash && Math.abs(x.pos.y - (h ? e.pos.y : c.y)) < 3) C.damageEnemy(x, dmg() * 0.5, { src: 'ally', noMarker: true, pos: x.centerPos() });
+      if (d.splash) for (const x of G.enemies.list) if (x !== e && x.alive && !x.ally && !x.rival && Math.hypot(x.pos.x - c.x, x.pos.z - c.z) < d.splash && Math.abs(x.pos.y - (h ? e.pos.y : c.y)) < 3) C.damageEnemy(x, dmg() * 0.5, { src: 'ally', upped: true, noMarker: true, pos: x.centerPos() });
     }
     // the lift chamber's doorway: its veil stops whatever walks but you, so once you are out it comes out after you - to the middle of
     // the doorway, then straight through to just outside the gate
@@ -678,16 +697,26 @@
       st: {}, // (what the foes' blows have left on it, as your own P.st)
       taunt: d.taunt || 0,
       get foe() { return tgt; },
-      info() { const s = R2.mercStats(m); return { merc: true, icon: d.icon, name: d.name, lv: m.lv, hp: this.hp, maxHp: s.full, cap: s.cap, downs: s.downs, down: this.down, left: m.left, xp: m.xp || 0, need: mercNeed(m.lv), ail: G.PStatus.pack(this.st) }; },
+      info() { const s = R2.mercStats(m); return { merc: true, icon: d.icon, name: d.name, lv: m.lv, hp: this.hp, maxHp: s.full, cap: s.cap, downs: s.downs, down: this.down, left: m.left, xp: m.xp || 0, need: mercNeed(m.lv), ail: G.PStatus.pack(this.st), ups: this.upsNow() }; },
+      upsNow() { const L = this.down > 0 ? [] : UPS.filter((k) => (k === 'bast' ? guarded() : ups.has(k))); return L.map((k) => { const u = ups.get(k); return { k, icon: R2.upIcon(k), s: u && !u.on ? Math.ceil(u.t) : 0 }; }); },
+      // something done for it: mods for t seconds (the same again: the longer and the stronger of the two)
+      up(k, t, mods, on) { if (this.down > 0) return; const u = ups.get(k); if (!u) ups.set(k, { t, m: mods || null, on: !!on }); else { u.t = Math.max(u.t, t); if (mods) for (const q in mods) u.m[q] = Math.max(u.m[q] || 0, mods[q]); } },
+      mend(hp, k) { if (this.down <= 0) this.hp = Math.min(maxHp(), this.hp + (hp || 0) + (k || 0) * R2.mercStats(m).full); },
+      cleanse() { this.st = {}; jolt = null; },
+      cover(v, t) { if (this.down <= 0) { osh = Math.max(osh, v); this.up('dawn', t, null); } },
+      // (those that are only down for a while; one out for this area stays out)
+      raise() { if (this.down > 0 && this.down !== Infinity) this.down = 1e-4; },
       targetable() { return this.down <= 0 && !(G.Arrival && G.Arrival.mine()); }, // (waits with you in the lift chamber: arrival.js)
       // elem: the blow's element, which leaves on it what it leaves on you; soft: a burn's, a poison's, a field's tick - it does not reel under it
       hurt(v, elem, soft) {
         if (this.down > 0) return;
         if (d.reduce) v *= 1 - d.reduce;
+        if (guarded()) v *= 0.75;
+        if (osh > 0) { const q = Math.min(osh, v); osh -= q; v -= q; if (osh <= 0) ups.delete('dawn'); if (v <= 0) { G.fx.sparks(ent.pos.clone().add(V(0, 1.2, 0)), null, 3, 0xffe0a0, 2); return; } }
         if (!soft && v > this.hp * 0.02) { ent.flinches++; fig.flinch(); }
         this.hp -= v; this.lastHurt = G.game.time; if (!soft) G.fx.sparks(ent.pos.clone().add(V(0, 1.2, 0)), null, 4, 0xff3030, 2);
         if (this.hp > 0) { if (elem && v > 0) C.layStatus(this.st, elem, 1, ''); } else {
-          this.hp = 0; this.st = {}; jolt = null; blow = null; m.downs = (m.downs || 0) + 1; m.lies = 1; G.fx.dust(ent.pos.clone().setY(ent.pos.y + 0.1), V(0, 1, 0), 0x6a645a, 5);
+          this.hp = 0; this.st = {}; ups.clear(); osh = 0; jolt = null; blow = null; m.downs = (m.downs || 0) + 1; m.lies = 1; G.fx.dust(ent.pos.clone().setY(ent.pos.y + 0.1), V(0, 1, 0), 0x6a645a, 5);
           if (m.downs >= MERC.downMax) { this.down = Infinity; G.ui.toast(`${d.icon} ${d.name}が戦闘不能 — このエリアでは復帰しない`, 'bad'); }
           else { this.down = MERC.downT; G.ui.toast(`${d.icon} ${d.name}が戦闘不能（${MERC.downT}秒後に復帰・最大HP ${Math.round(100 - MERC.lock * 100 * m.downs)}%）`, 'bad'); }
           G.sfx.mercDown();
@@ -708,6 +737,7 @@
           if (this.down <= 0) { delete m.lies; this.hp = maxHp() * 0.5; G.ui.toastSmall(`${d.icon} ${d.name}が復帰した`); G.sfx.mercUp(); }
           return;
         }
+        for (const [k, u] of ups) if ((u.t -= dt) <= 0) { ups.delete(k); if (k === 'dawn') osh = 0; }
         C.wearStatus(this.st, dt, dt, 1, 1, tick);
         if (jolt) { jolt.t += dt; while (jolt && jolt.t >= jolt.c - 1e-6) { const j = jolt; j.t -= j.c; if (--j.n <= 0) jolt = null; this.hurt(j.dmg, 'shock', true); } }
         if (this.down > 0) return; // (that was the end of it)

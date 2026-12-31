@@ -1414,7 +1414,7 @@
       else if (x && PATHS[x[0]]) { IC.def('item:' + it.id, [big(x[0], x[1])]); it.icon = IC.ch('item:' + it.id, it.icon); }
     }
     for (const k in CHEST) IC.def('chest:' + k, CHEST[k], '📦');
-    for (const [k, fb] of Object.entries({ heal: '💚', bless: '🗡', ban: '⛓', sun: '☀️', belfry: '🔔', devote: '🕯', baptism: '💧', sermon: '📖', charge: '📜', candle: '🕯', beads: '📿', oil: '🧴' })) IC.def('pr:' + k, II['pr:' + k], fb);
+    for (const [k, fb] of Object.entries({ heal: '💚', bless: '🗡', ban: '⛓', sun: '☀️', belfry: '🔔', devote: '🕯', baptism: '💧', sermon: '📖', charge: '📜', candle: '🕯', beads: '📿', oil: '🧴', pull: '🌀', wide: '☀️', long: '☀️', ember: '🔥', dusk: '🌅' })) IC.def('pr:' + k, II['pr:' + k], fb);
     // (the ultimates are read later than this file: 奇跡 takes its icon in priestfx.js)
     IC.def('item:sk_sacrament', II.sk_sacrament, '📿'); IC.def('item:ult_miracle', II.ult_miracle, '👼');
     { const it = (G.SKILLS || []).find((x) => x.id === 'sk_sacrament'); if (it) it.icon = IC.ch('item:sk_sacrament', it.icon); }

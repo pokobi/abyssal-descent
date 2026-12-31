@@ -101,7 +101,7 @@
     const NP = G.NuPick, E = G.Elem, el = E && (o.kind === 'weapon' || o.kind === 'melee') && E.BY[o.el], tg = !el && E && E.tagOf(o);
     const kind = o.kind === 'buff' ? NP.kindWord(o) : o.kind === 'attachment' ? `アタッチメント（${G.ATT_SLOTS[o.slot].name}）` : o.kind === 'skill' ? (o.ult ? 'アルティメット' : 'スキル') : o.kind === 'item' ? G.ITEM_CAT[o.cat].name : G.ARMOR_BY_ID[o.id] ? G.ARMOR_SLOT_BY_ID[o.slot].name : o.cat || '';
     const cd = o.kind !== 'skill' ? '' : o.own ? `<div>消費 ${G.Priest.COST}</div>` : `<div>クールタイム ${Math.round(o.cd * (o.ult ? 1 : G.abilities.SKILL_CD_MUL))}秒</div>`;
-    const tr = o.kind === 'weapon' || o.kind === 'melee' ? G.NuTag.effect(o) : null, own = tr && tr.text ? `<div>${tr.name ? `<b>${U.esc(tr.name)}</b>　` : ''}${U.descHTML(tr.text)}</div>` : '', more = tr ? tr.more.map((p) => `<div>${U.descHTML(p.t)}</div>`).join('') : '';
+    const tr = o.kind === 'weapon' || o.kind === 'melee' ? (G.NuTag || G.SP.NT).effect(o) : null, own = tr && tr.text ? `<div>${tr.name ? `<b>${U.esc(tr.name)}</b>　` : ''}${U.descHTML(tr.text)}</div>` : '', more = tr ? tr.more.map((p) => `<div>${U.descHTML(p.t)}</div>`).join('') : '';
     const say = o.kind === 'skill' ? G.abilities.saysOf(o) : o.kind === 'buff' ? NP.descOf(o) : tr ? tr.desc : o.desc;
     return N.tipHTML(o.name, [N.rarName(o.rarity), kind, el ? `${el.name}属性` : ''].filter(Boolean).join('・'), own + more + (say ? U.descHTML(say) : '') + (tg ? `<div>${E.chip(tg)}</div>` : '') + cd + (extra || ''));
   }

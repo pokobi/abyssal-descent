@@ -55,8 +55,8 @@ try {
   I.mouse[2] = true; tick(0.02); check(!P.praying, 'the sights end it'); I.mouse[2] = false; tick(1); P.lastHurtT = G.game.time; tick(0.4); check(PR.waitK() < 0.1, 'a hit starts the wait again'); tick(1.7); check(P.praying, 'and it begins again');
   P.vel.set(3, 0, 0); tick(0.02); check(!P.praying, 'a step ends it'); P.vel.set(0, 0, 0); set(100); tick(3); check(!P.praying, 'full: no prayer'); P.crouching = false;
   // ---- 奇跡, the save ----
-  set(60); P.hp = 30; P.skills[0].cd = 0; C.curSk = null; PR.miracle(P.skills[0], A.scaleP(P.skills[0]), 1); check(near(P.hp, 70) && near(P.stats.dmg, 0.5) && near(P.stats.moveSpeed, 0.3) && PR.faith() === 60, '奇跡: 40%, +50%, +30%, no 信仰');
-  PR.choose('ban'); const o = JSON.parse(JSON.stringify(CL.keep())); P._cs = null; CL.back(o); check(PR.faith() === 60 && PR.cur().id === 'ban', 'the save keeps 信仰 and the rite chosen');
+  set(60); P.hp = 30; P.skills[0].cd = 0; C.curSk = null; PR.miracle(P.skills[0], A.scaleP(P.skills[0]), 1); check(near(P.hp, 70) && near(P.stats.dmg, 0.35) && near(P.stats.moveSpeed, 0.2) && PR.faith() === 100, '奇跡: 40%, +35%, +20%, no 信仰');
+  set(60); PR.choose('ban'); const o = JSON.parse(JSON.stringify(CL.keep())); P._cs = null; CL.back(o); check(PR.faith() === 60 && PR.cur().id === 'ban', 'the save keeps 信仰 and the rite chosen');
   // ---- what ends a prayer or keeps it from beginning; the key let be; a new run ----
   { const ready = () => { set(40); P.crouching = true; P.grounded = true; P.vel.set(0, 0, 0); P.lastHurtT = -99; tick(2); return P.praying; }, stops = (on, off) => { const a = ready(); on(); tick(0.05); const b = P.praying; off(); return a && !b; };
     check(stops(() => { P.liftLock = true; }, () => { P.liftLock = false; }) && stops(() => { P.elFrozen = 1; }, () => { P.elFrozen = 0; }) && stops(() => { G.game.search = {}; }, () => { G.game.search = null; }) && stops(() => { P.pileState = 'charge'; }, () => { P.pileState = null; }), 'held up, frozen, searching, the pile driver: no prayer');
@@ -74,6 +74,11 @@ try {
     P.elFrozen = 2; P.frzT0 = 2; PR.land({ k: 'heal', p: P.pos.toArray(), r: 15, v: 0.1, t: 0, im: 1 }); check(!(P.elFrozen > 0), 'a heal thaws');
     P.frzGrace = 0; check(!El.canFreeze(), 'no ice under 洗礼'); P._immT = 0; check(El.canFreeze(), 'and ice again without it');
   }
+  // ---- the hall: クールタイムなし spends nothing, every target felled gives 信仰 ----
+  { const t0 = G.game.time, last = G.Classes.last; G.game.time = Math.max(100, t0); G.Classes.last = () => 'priest'; P.temps.clear(); G.Lobby.enter({ quiet: true }); G.game.state = 'playing'; const s2 = P.skills[1], T = G.Lobby.dummies()[0];
+    const fell = (o) => { S().faith = 50; T.update(1 / 60); T.hp = 1; C.damageEnemy(T, 1e4, o); return PR.faith(); };
+    check([{ src: 'bullet', weapon: P.weapon }, { src: 'melee', weapon: P.melee }, { src: 'explosion' }, { src: 'melee', proc: true }].every((o) => fell(o) === 55), 'a target felled gives 5'); G.game.time += 20; check(fell({ src: 'dot' }) === 55, 'and one that a fire fells long after');
+    tick(0.5); S().faith = 10; PR.choose('heal'); check(!A.ready(s2), 'too little 信仰 in the hall as in a run'); G.Lobby.setRange({ nocd: true }); const r = PR.perform(s2); tick(0.5); check(r && PR.faith() === 10 && PR.cost('bless') === 0, 'クールタイムなし: performed, nothing spent'); G.Lobby.setRange({ nocd: false }); check(PR.cost('bless') === 30, 'and spent again without it'); G.Classes.last = last; }
   P.cls = 'soldier'; P._cs = null; check(!A.ready(sk), "nobody else's"); check(!G.SKILLS.filter((s) => !s.own).some((s) => s.id === 'sk_sacrament'), 'not on any stand');
   A.aim = aim0;
 } catch (e) { console.log('FAIL ' + e.stack); bad++; } finally { console.log(bad ? `${bad} failed` : 'all ok'); process.exit(bad ? 1 : 0); }

@@ -37,7 +37,7 @@
     // (skillnew_a.js: len the line the shells walk along, one every len / n of it)
     ['ult_train', '列車砲', '🚂', 'legendary', 9200, 130, '始点から36mの線に沿って巨大な砲弾を6発落とす。1発ごとに半径6mへ480ダメージ。', { len: 36, r: 6, n: 6, dmg: 480 }],
     // (神官's: js/priest.js)
-    ['ult_miracle', '奇跡', '👼', 'epic', 8200, 130, '自分と周囲25mの味方を最大HPの40%回復して状態異常を解除。12秒間、与ダメージ+50%・移動速度・攻撃速度・リロード速度+30%。倒れた仲間はHP50%で起き上がる。', { r: 25, dur: 12, heal: 0.4 }],
+    ['ult_miracle', '奇跡', '👼', 'epic', 8200, 130, '自分と周囲25mの味方を最大HPの40%回復して状態異常を解除。12秒間、与ダメージ+35%・移動速度・攻撃速度・リロード速度+20%。倒れた仲間はHP50%で起き上がる。神官は信仰60回復。', { r: 25, dur: 12, heal: 0.4 }],
   ];
   G.ULTS = UL.map(([id, name, icon, rarity, price, cd, desc, p]) => ({ id, name, icon, rarity, price, cd, desc, p, kind: 'ult', ult: true }));
   for (const u of G.ULTS) G.SKILL_BY_ID[u.id] = u;

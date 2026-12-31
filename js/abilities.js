@@ -84,7 +84,7 @@
       case 'healaura': return [row('被ダメージ軽減', 'armor', 0.16, m.x_armor ? 0.28 : 0.16)];
       case 'warcry': return [row('与ダメージ', 'dmg', 0.25, m.x_rally ? 0.45 : 0.25)];
       case 'sk_sacrament': { const n = G.Priest.nums(sk), b = G.Priest.nums(null), w = (lab, key) => [lab, pc(b[key]), pc(n[key]), '%', undefined, false, pc(b[key] * k0)]; return [w('治癒の回復量（最大HP比）', 'heal'), w('祝福の与ダメージ', 'dmg'), w('激励の速度', 'spd'), w('破門の被ダメージ', 'ban')]; }
-      case 'ult_miracle': return [['回復量（最大HP比）', 40, 40 * k, '%', 0, false, 40 * k0], row('与ダメージ', 'dmg', 0.5), row('移動・攻撃・リロードの速度', 'moveSpeed', 0.3)];
+      case 'ult_miracle': return [['回復量（最大HP比）', 40, 40 * k, '%', 0, false, 40 * k0], row('与ダメージ', 'dmg', 0.35), row('移動・攻撃・リロードの速度', 'moveSpeed', 0.2)];
       case 'cloak': return [['最初の一撃の会心ダメージ', 50, 50 * k, '%', 0, false, 50 * k0]];
       case 'chrono': { const b = m.x_deep ? 0.2 : 0.4; return [['減速量', 60, pc(1 - Math.max(0.08, b * Math.pow(0.93, L))), '%', 0, false, pc(1 - Math.max(0.08, 0.4 * Math.pow(0.93, L0)))]]; }
       case 'mark': return [['被ダメージ増加', 40, 40 * (1 + 0.5 * (k - 1)), '%', 0, false, 40 * (1 + 0.5 * (k0 - 1))]];

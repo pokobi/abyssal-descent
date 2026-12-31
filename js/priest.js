@@ -11,7 +11,7 @@
   const PR = (G.Priest = {}), A = G.abilities, U = G.U, V = U.V;
   const CL = () => G.Classes, C = () => G.combat, P = () => G.player, now = () => G.game.time;
   const SK = (PR.SK = 'sk_sacrament');
-  PR.KILL = 5; PR.RATE = 1; PR.WAIT = 1.5; PR.R = 15; PR.BAN_R = 6; PR.BAN_T = 8; PR.REACH = 45; PR.CHAIN = 5; PR.IMMUNE = 5; PR.LOW = 25;
+  PR.KILL = 5; PR.GRACE = 60; PR.RATE = 1; PR.WAIT = 1.5; PR.R = 15; PR.BAN_R = 6; PR.BAN_T = 8; PR.REACH = 45; PR.CHAIN = 5; PR.IMMUNE = 5; PR.LOW = 25;
   const IC = (k, e) => (G.Icons && G.Icons.ch ? G.Icons.ch(k, e) : e);
   PR.RITES = [
     { id: 'heal', name: '治癒', icon: IC('pr:heal', '💗'), cost: 25, col: '#9be3a8' },
@@ -35,7 +35,10 @@
   PR.choose = (id) => { if (PR.BY[id]) S().rite = id; };
   // 連祷: a rite other than the last, within CHAIN s of it, at half
   PR.chained = (id) => has('priest_2b') && !!S().lastRite && S().lastRite !== id && now() - (S().lastRiteT || -99) < PR.CHAIN;
-  PR.cost = (id) => Math.round((PR.BY[id] || PR.cur()).cost * (m().x_devote ? 0.8 : 1) * (PR.chained(id) ? 0.5 : 1));
+  // (nothing is spent where nothing waits: the hall's クールタイムなし, the developer's)
+  PR.free = () => !!((G.Lobby && G.Lobby.active && G.Lobby.range().nocd) || (G.game.dev && G.game.dev.noCd));
+  PR.cost = (id) => (PR.free() ? 0 : PR.price(id));
+  PR.price = (id) => Math.round((PR.BY[id] || PR.cur()).cost * (m().x_devote ? 0.8 : 1) * (PR.chained(id) ? 0.5 : 1));
 
   // ---- the numbers of each (sk: its level) ----
   const ek = (sk) => (sk ? A.effK(sk) : 1);
@@ -148,7 +151,8 @@
   PR.miracle = function (sk, p, k) {
     stopPray();
     const e = ek(sk) * (k || 1);
-    go({ k: 'miracle', p: arr(P().pos), r: p.r, v: Math.min(1, p.heal * e), t: p.dur, dm: 0.5 * e, sp: 0.3 * e });
+    go({ k: 'miracle', p: arr(P().pos), r: p.r, v: Math.min(1, p.heal * e), t: p.dur, dm: 0.35 * e, sp: 0.2 * e });
+    PR.add(PR.GRACE);
   };
 
   // ---- the key: a tap performs, a hold opens the wheel (as an item's key: abilities.js) ----

@@ -515,7 +515,7 @@
         this.hp = this.maxHp; this.shield = this.maxShield; this.last = this.hp + this.shield; this.fallT = 0.9;
         G.fx.dmgNum(this.centerPos().add(V(0, 0.9, 0)), '撃破', 'shield');
         G.sfx.impact && G.sfx.impact(this.centerPos(), 'wood');
-        if (GM().time - Math.max(DUMMY_DEF[0].blowT || -99, DUMMY_DEF[1].blowT || -99) > CHAIN_T) return false;
+        if (GM().time - Math.max(DUMMY_DEF[0].blowT || -99, DUMMY_DEF[1].blowT || -99) > CHAIN_T) { if (G.Priest && G.Priest.is()) G.Priest.onKill(); return false; } // (信仰 hands nothing on: every fall gives it)
         this.alive = false;
         return true;
       },

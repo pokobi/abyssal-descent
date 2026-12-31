@@ -568,9 +568,11 @@ html.nh:not(#_):not(#_):not(#_) {
   #hp-wrap.rush-heal #hp-fill::after { content: ""; position: absolute; inset: 0; background: #FFF3D2; box-shadow: 0 0 calc(10*var(--u)) calc(1*var(--u)) rgba(255,226,160,.9); animation: nhGlow .6s ease-out both; } #hud .flask.fl-fill::after { content: ""; position: absolute; left: calc(43*var(--u)); top: 50%; width: calc(70*var(--u)); height: calc(52*var(--u)); margin: calc(-26*var(--u)) 0 0 calc(-35*var(--u)); background: radial-gradient(50% 50% at 50% 50%, rgba(255,226,160,.8), transparent); animation: nhGlow 1.2s ease-out both; } #coins.bump { transform-origin: 100% 50%; animation: bump .2s; }
   #duel-ov .dv-low.arrive { animation: nhIn0 .2s linear; } #tome-marks .tm.nag span { animation: nhBeat .45s linear infinite alternate; }
 }
-/* a boon's cards put aside: under the purse as long as they wait (ui.js UI.asideTick); a phone has a button for it */
+/* a boon's cards put aside: a lit plate in the middle under the compass as long as they wait (ui.js UI.asideTick); a phone has a button for it */
 #boon-aside { display: none; }
-html.nh #hud #hud-tr > #boon-aside.on { display: flex; align-items: center; gap: calc(9*var(--u)); margin-top: calc(10*var(--u)); font: 900 var(--h18)/calc(28*var(--u)) var(--jp); color: var(--lamp); white-space: nowrap; }
-html.nh #hud #boon-aside > s { font: 700 var(--h17)/calc(28*var(--u)) var(--nu); color: var(--lamp); text-decoration: none; }
-html.nh #hud #boon-aside > kbd { display: inline-block; min-width: max(18px, calc(24*var(--u))); height: max(18px, calc(24*var(--u))); margin: 0; padding: 0 calc(5*var(--u)); box-sizing: border-box; border: 1px solid var(--lamp); border-radius: 0; background: rgba(8,7,6,.5); box-shadow: none; color: var(--bone); font: 600 var(--h15)/calc(max(18px, calc(24*var(--u))) - 2px) var(--nu); text-align: center; }
-html.m #hud #hud-tr > #boon-aside { display: none; }
+html.nh #hud > #boon-aside.on { position: absolute; z-index: 7; left: 50%; top: calc(104*var(--u)); translate: -50% 0; display: flex; align-items: center; gap: calc(16*var(--u)); height: calc(58*var(--u)); padding: 0 calc(20*var(--u)) 0 calc(28*var(--u)); font: 900 calc(29*var(--u))/1 var(--jp); color: #1b1408; background: #F2C06A; text-shadow: none; white-space: nowrap; animation: nhIn0 .2s linear, baGlow 1.1s ease-in-out .2s infinite alternate; }
+html.nh #hud #boon-aside > s { font: 700 calc(25*var(--u))/1 var(--nu); color: #1b1408; text-decoration: none; }
+html.nh #hud #boon-aside > kbd { display: grid; place-items: center; min-width: calc(38*var(--u)); height: calc(38*var(--u)); margin: 0; padding: 0 calc(8*var(--u)); box-sizing: border-box; border: 0; border-radius: 0; background: #1b1408; box-shadow: none; color: #FFE7B5; font: 700 calc(25*var(--u))/1 var(--nu); }
+html.nh body.boss-on #hud > #boon-aside.on { top: calc(214*var(--u)); }
+@keyframes baGlow { from { background: #D9A24A; box-shadow: 0 0 calc(10*var(--u)) rgba(255,196,96,.35); } to { background: #FFD27E; box-shadow: 0 0 calc(38*var(--u)) calc(5*var(--u)) rgba(255,196,96,.8); } }
+html #hud #ammo.own #ammo-mag { color: #9cc8f0; }

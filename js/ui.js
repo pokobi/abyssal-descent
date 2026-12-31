@@ -711,7 +711,7 @@
     UI.heatHud(w, !P.meleeMode && !!w && !!ws && !!ws.heat && !G.weapons.rapidLeft()); // (無尽: its heat in place of the rounds)
     if (P.meleeMode || !w) {
       sText(e.ammoMag, '⚔'); sText(e.ammoMax, '近接');
-      sClass(e.ammo, 'low', false); sStyle(e.reloadBar, 'opacity', 0);
+      sClass(e.ammo, 'low', false); sClass(e.ammo, 'own', false); sStyle(e.reloadBar, 'opacity', 0);
       const ch = e.crosshair.children;
       sStyle(ch[0], 'top', '-13px'); sStyle(ch[1], 'top', '4px'); sStyle(ch[2], 'left', '-13px'); sStyle(ch[3], 'left', '4px');
       sStyle(e.crosshair, 'opacity', P.sprinting ? 0.25 : 0.8); sClass(e.crosshair, 'ads', false); sClass(e.crosshair, 'ring', false);
@@ -719,6 +719,7 @@
       const rp = G.weapons.rapidLeft(); // (連続射撃: its rounds in place of the magazine's)
       sText(e.ammoMag, rp ? rp.n : st.infAmmo > 0 ? '∞' : w.mag);
       sText(e.ammoMax, rp ? rp.max : ws.mag);
+      sClass(e.ammo, 'own', !!rp);
       sClass(e.ammo, 'low', !rp && !(st.infAmmo > 0) && w.mag <= (ws.mag > 1 ? Math.max(1, ws.mag * 0.25) : 0)); // (∞: never low; a gun of one round: only once it is out)
       sStyle(e.reloadBar, 'opacity', w.reloading ? 1 : 0);
       if (w.reloading) sStyle(e.reloadBar.firstChild, 'width', ((1 - w.reloadT / w.reloadDur) * 100).toFixed(1) + '%');
@@ -2223,13 +2224,13 @@
     wgRaf = requestAnimationFrame(wgFrame);
   };
   UI.waitTick = function () { if (!wgRaf && (wgOn || wgPick())) wgRaf = requestAnimationFrame(wgFrame); };
-  // a boon's cards put aside (game.js GM.boonAway): a line under the purse as long as they wait, with the key that brings them back. A
+  // a boon's cards put aside (game.js GM.boonAway): a lit plate under the compass as long as they wait, with the key that brings them back. A
   // phone has a button for it instead (mobile.js)
   let asEl = null, asKey = '';
   UI.asideTick = function () {
-    const GM = G.game, n = GM.bout ? 0 : GM.boonAway().length, k = n ? n + '|' + G.K(GM.boonKey()) : '';
+    const GM = G.game, n = GM.bout || document.documentElement.classList.contains('m') ? 0 : GM.boonAway().length, k = n ? n + '|' + G.K(GM.boonKey()) : '';
     if (k === asKey) return; asKey = k;
-    if (!asEl) { asEl = document.createElement('div'); asEl.id = 'boon-aside'; (document.getElementById('hud-tr') || UI.el.hud).appendChild(asEl); }
+    if (!asEl) { asEl = document.createElement('div'); asEl.id = 'boon-aside'; UI.el.hud.appendChild(asEl); }
     asEl.classList.toggle('on', n > 0);
     if (n) asEl.innerHTML = `<b>加護を選ぶ</b>${n > 1 ? `<s>×${n}</s>` : ''}<kbd>${U.esc(G.K(GM.boonKey()))}</kbd>`;
   };
@@ -2242,7 +2243,7 @@
   // its edge past them, to the nearer side that has room. (The middle's boxes are read at most 5 times a second; a frame is told by the
   // game's clock or a pause between calls)
   let mkObs = [], mkObsAt = -1e9, mkPlaced = [], mkFrameT = -1, mkLast = 0;
-  const MK_OBS = ['#gain-host > *', '#anom-alert', '#wait-gauge.on', '#toasts > .toast', '#bossbar:not(.hidden)', '#interact-panel:not(.hidden)', '#tu.on', '#tu-note.on'];
+  const MK_OBS = ['#gain-host > *', '#anom-alert', '#wait-gauge.on', '#toasts > .toast', '#bossbar:not(.hidden)', '#interact-panel:not(.hidden)', '#tu.on', '#tu-note.on', '#boon-aside.on'];
   UI.markObs = MK_OBS; // (the PC's own screen adds its compass: nuihud.js)
   // (read where the page's layout is still clean - the head of the game's frame, UI.markPre, before the frame writes anything - not in
   // the middle of the frame's writes, where each read laid the page out on the spot. Only a first read after a while is taken at once)

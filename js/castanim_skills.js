@@ -783,14 +783,14 @@
   });
   // ---- 連続射撃: the free hand runs back along the gun's side to its action, throws it open and shut, and takes the gun again
   mv('sk_rack', () => {
-    const at = (z, x) => ['gun', x || 0.042, -0.035, z], Q = [0.15, 0.1, -1.35];
+    const at = (z, x) => ['gun', x || 0.044, -0.065, z], Q = [0.1, 0.1, -1.4];
     return { dur: 0.5, hit: 0.1, main: [
       G0(),
-      { t: 0.07, p: at(-0.04, 0.07), q: Q, f: 'relax', e: 'o' },
-      { t: 0.1, p: at(-0.02), q: Q, f: 'fist', e: 'i', on: true },
-      { t: 0.18, p: at(0.075), q: Q, e: 'o' },
-      { t: 0.25, p: at(-0.03), q: Q, e: 'i' },
-      { t: 0.31, p: at(-0.05, 0.065), q: Q, f: 'relax', e: 'o' },
+      { t: 0.07, p: at(-0.12, 0.07), q: Q, f: 'relax', e: 'o' },
+      { t: 0.1, p: at(-0.1), q: Q, f: 'fist', e: 'i', on: true },
+      { t: 0.18, p: at(-0.035), q: Q, e: 'o' },
+      { t: 0.25, p: at(-0.12), q: Q, e: 'i' },
+      { t: 0.31, p: at(-0.13, 0.065), q: Q, f: 'relax', e: 'o' },
       GE(0.5)],
       body: [{ t: 0 }, { t: 0.18, d: 0.004, f: -0.012, p: 0.012 }, { t: 0.25, f: 0.012, p: -0.012 }, { t: 0.5 }],
       jolt: [[0.18, 0.02], [0.25, 0.04]], snd: [[0, 'cl', 0.7]] };

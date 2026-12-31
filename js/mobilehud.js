@@ -128,7 +128,7 @@
     // the trigger: the rounds left and what the magazine holds; no rounds to count (a blade, a throwable), its sign
     { const b = B.fire, rd = gr ? null : MH.ready(), rp = G.weapons.rapidLeft(), heat = !melee && !gr && ws && ws.heat && !rp, inf = st.infAmmo > 0, count = !melee && !gr && !rd && !!ws, rl = count && !!w.reloading;
       sign(b, melee && !gr && !rd ? 'blade' : 'fire'); sign(B.fireL, melee && !gr && !rd ? 'blade' : 'fire');
-      cls(b.el, 'num', count); cls(b.el, 'rl', rl); cls(b.el, 'thr', gr || !!rd);
+      cls(b.el, 'num', count); cls(b.el, 'own', count && !!rp); cls(b.el, 'rl', rl); cls(b.el, 'thr', gr || !!rd);
       if (gr) { const it = G.ITEM_BY_ID[P.grenadeSel]; pic(b.pc, it ? it.icon : ''); } else if (rd) pic(b.pc, rd.def.icon);
       if (count) {
         if (heat) { const over = w.overheat > 0; txt(b.n, over ? '過熱' : Math.round(U.clamp(w.heat || 0, 0, 1) * 100)); txt(b.sm, over ? '' : '%'); cls(b.el, 'low', over || w.heat > 0.8); cls(b.el, 'jp', over); }

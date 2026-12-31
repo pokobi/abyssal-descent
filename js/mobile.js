@@ -172,7 +172,7 @@
     { id: 'off', ic: 'x', t: '解除', s: 54, side: 'r', x: 66, by: 286, cls: 'off mv', sh: () => MH.offOn, d: () => putOff(), in: '<em>解除</em>' },
     { id: 'use', ic: 'use', t: '調べる', s: 46, side: 'r', x: 302, by: 92, cls: 'mv', sh: () => !!((G.mHoldUse && G.mHoldUse()) || (opts().mUseBtn && lastUse)), d: () => kd(bind('interact')), u: () => ku(bind('interact')) },
     // a boon's cards put aside: brought back (game.js GM.boonBack)
-    { id: 'boon', t: '加護を選ぶ', s: 38, side: 'r', x: 32, ty: 70, cls: 'mv', sh: () => { const g = GMr(); return !!(g && g.boonAway && !g.bout && g.boonAway().length); }, d: () => { asPlaying(); GMr().boonBack(); }, in: '<svg class="md" viewBox="0 0 38 38"><path d="M19 8 L22 16 L30 19 L22 22 L19 30 L16 22 L8 19 L16 16 Z" fill="#E9B45C"/></svg>' },
+    { id: 'boon', t: '加護を選ぶ', s: 38, side: 'r', x: 32, ty: 70, cls: 'mv', sh: () => { const g = GMr(); return !!(g && g.boonAway && !g.bout && g.boonAway().length); }, d: () => { asPlaying(); GMr().boonBack(); }, in: '<svg class="md" viewBox="0 0 38 38"><path d="M19 8 L22 16 L30 19 L22 22 L19 30 L16 22 L8 19 L16 16 Z" fill="#1b1408"/></svg><em class="ba">加護を選ぶ</em>' },
     // (a ping: two taps on the view do it too, wherever the game has its key)
     { id: 'ping', ic: 'ping', t: 'ピン', s: 40, side: 'r', x: 40, by: 214, only: () => !!bind('ping') && !!opts().mPing, d: () => { const k = bind('ping'); if (k) tapKey(k); } },
     { id: 'pause', ic: 'pause', t: 'ポーズ', s: 46, side: 'r', x: 40, ty: 26, cls: 'sys', bare: true, d: () => { asPlaying(); tapKey('KeyI'); } },

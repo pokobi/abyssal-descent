@@ -13,7 +13,7 @@
   const SK = (PR.SK = 'sk_sacrament');
   PR.KILL = 5; PR.GRACE = 60; PR.RATE = 1; PR.WAIT = 1.5; PR.R = 15; PR.BAN_R = 6; PR.BAN_T = 8; PR.REACH = 45; PR.IMMUNE = 5; PR.LOW = 25;
   // 日輪: how far it goes and for how long, how far about it burns, how far it bursts, what each does; 守護: the overshield a 治癒 leaves, and for how long
-  PR.SUN = { len: 25, t: 4, r: 5, r2: 8, dps: 120, end: 300, iv: 0.25 }; PR.OS = 0.15; PR.OS_T = 8;
+  PR.SUN = { len: 25, t: 4, r: 5, r2: 8, dps: 160, end: 400, iv: 0.25 }; PR.OS = 0.15; PR.OS_T = 8;
   const IC = (k, e) => (G.Icons && G.Icons.ch ? G.Icons.ch(k, e) : e);
   PR.RITES = [
     { id: 'heal', name: '治癒', icon: IC('pr:heal', '💗'), cost: 25, col: '#9be3a8' },

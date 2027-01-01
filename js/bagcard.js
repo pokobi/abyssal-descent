@@ -22,7 +22,7 @@
   function soft(h) {
     const n = parseInt(h, 16), c = [n >> 16, (n >> 8) & 255, n & 255].map((x) => x / 255), hi = Math.max(...c), lo = Math.min(...c), d = hi - lo, l = (hi + lo) / 2;
     const hue = !d ? 40 : hi === c[0] ? ((c[1] - c[2]) / d + 6) % 6 * 60 : hi === c[1] ? ((c[2] - c[0]) / d + 2) * 60 : ((c[0] - c[1]) / d + 4) * 60, s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
-    return `hsl(${Math.round(hue)},${Math.round(8 + s * 52)}%,${Math.round(44 + 46 * Math.min(1, l * 1.15))}%)`;
+    return `hsl(${Math.round(hue)},${Math.round(Math.min(78, 4 + s * 92))}%,${Math.round(30 + 54 * Math.pow(Math.min(1, l), 0.9))}%)`;
   }
   function symbol(key, how) {
     const k0 = how + key; if (SYM[k0]) return SYM[k0];

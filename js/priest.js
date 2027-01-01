@@ -65,7 +65,7 @@
     const n = PR.nums(slotOf());
     if (id === 'heal') return `自分と周囲${md(n.r)}の味方を最大HPの${pc(n.heal)}回復。状態異常も解除。${n.os ? `${PR.OS_T}秒間、最大HPの${pc(n.os)}のオーバーシールド。` : ''}`;
     if (id === 'bless') return `自分と周囲${md(n.r)}の味方が${n.t}秒間、与ダメージ+${pc(n.dmg)}。移動・攻撃・リロードの速度+${pc(n.spd)}。`;
-    if (id === 'cross') return `照準先に光の十字架を落とし半径${CR.r}mの敵に${Math.round(n.hit)}ダメージ。${CR.t}秒間立ち続け、光の中の敵に毎秒${Math.round(n.dps)}ダメージ・与ダメージ-${CR.dim * 100}%。アンデッドへのダメージ+${(CR.undead - 1) * 100}%。`;
+    if (id === 'cross') return `照準先に光の十字架を落とし半径${CR.r}mの敵に${Math.round(n.hit)}ダメージ。${CR.t}秒間立ち続け、光の中の敵に毎秒${Math.round(n.dps)}ダメージ。光の中の敵の与ダメージ-${CR.dim * 100}%。アンデッドへのダメージ+${(CR.undead - 1) * 100}%。`;
     return `照準先の半径${md(n.banR)}の敵が${n.banT}秒間、正面装甲とシールドを失い被ダメージ+${pc(n.ban)}。ボスと強敵には被ダメージだけ。`;
   };
 

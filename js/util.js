@@ -98,7 +98,7 @@ window.G = window.G || {};
     const clause = bits.pop().replace(/[+\-−＋]?\d+(?:\.\d+)?[^\d（]*（[^）]*$/, '').replace(/^.*を消費して/, '');
     const near = clause.slice(-10);
     // a foe's own stat: "敵の" followed straight by the stat name (not "敵の状態異常ごとに与ダメージ+10%", not "敵が3体以下で与ダメージ+40%")
-    const enemy = /敵(の|全体の)[^、・。]{0,12}$/.test(clause) && !/与ダメージ|へのダメージ/.test(clause);
+    const enemy = /敵(の|全体の)[^、・。]{0,12}$/.test(clause) && (!/与ダメージ|へのダメージ/.test(clause) || /敵の与ダメージ\s*$/.test(clause));
     // how fast a thing runs down: a cooldown's is a gain, ammunition's is a loss ("クールタイムの減る速さ…+50%")
     if (/減る速さ/.test(clause)) return /クールタイム|CT/.test(clause) ? 'higher' : 'lower';
     if (/(落ちる|遅くな|下がる|低下|減る)/.test(clause)) return 'bad';

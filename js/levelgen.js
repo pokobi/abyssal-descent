@@ -1772,7 +1772,7 @@
     sky: { style: 'alpine', rock: '#8a8478', veg: '#7a8a6a', vegK: 0.6, vegY: 45, snowY: 999, snowK: 0, con: 0, dead: 0 },
     crimson: { style: 'jagged', rock: '#40283a', veg: '#2a1626', vegK: 0.2, vegY: 20, snowY: 999, snowK: 0, con: 0, dead: 1 },
   };
-  const farLook = (w) => FARLOOK[w.biome] || FARLOOK[w.field] || { style: 'alpine', rock: w.mats.biome.rock || '#6a6660', veg: w.mats.biome.grassTint || '#3a4a2c', vegK: 0.6, vegY: 45, snowY: 88, snowK: 0.6, con: 0.2, dead: 0.2 };
+  const farLook = (w) => w.mats.biome.far || FARLOOK[w.biome] || FARLOOK[w.field] || { style: 'alpine', rock: w.mats.biome.rock || '#6a6660', veg: w.mats.biome.grassTint || '#3a4a2c', vegK: 0.6, vegY: 45, snowY: 88, snowK: 0.6, con: 0.2, dead: 0.2 };
 
   // ---- the mountains: one height field over a ring R0..R1 m out from the middle, made once a build and kept. Not a wall of range
   // round the field: a country of peaks laid out over the ground (noise over x and z, not along the ring), some nearer, some farther,

@@ -822,6 +822,7 @@
       // the last guardian's second form: the same set piece runs here (the fall of the crown, the climb to the sky floor), carried by its own code
       if (m.st === 'transform' && b.state !== 'transform' && !b._bT && b.beginTransform) { b._bT = true; b.beginTransform(); }
       if (m.tl) for (const [i, s, tm] of m.tl) applyFloor(BS.terrain.tiles()[i], s, tm, -0.5);
+      if (m.po) G.FinalFloor.apply(G.world, m.po); // (the field's pillars: broken, up again)
       if (m.sg && b.stg) for (const [i, s, tm] of m.sg) applyFloor(b.stg.segs[i], s, tm, 0);
       for (const a of m.nodes) b._kPose[a[0]] = a;
       b.parts.forEach((p, i) => {
@@ -876,6 +877,7 @@
       const b = BS.active && !BS.active.dead ? BS.active : null;
       const lay = (L, rows, y0) => { for (const [i, s, tm] of rows) { if (s !== 'warn') applyFloor(L[i], 'down', 0, y0); if (s !== 'down') applyFloor(L[i], s, +tm || 0, y0); } };
       lay(T.tiles(), m.tl, -0.5);
+      if (Array.isArray(m.po)) G.FinalFloor.apply(w, m.po.map((i) => [i, 0]), true);
       if (m.sk > 0 && !(T.stage && T.stage.w === w)) { T.sky(w, b && b.buildSky ? b : null, m.sk); if (b) b._bT = true; }
       if (b && b.stg) lay(b.stg.segs, m.sg, 0);
       let at = null;
@@ -890,7 +892,7 @@
       // (its warning still running here, this page having stood still a while: it is gone first, or it would be there to stand on till it rises)
       else if (s === 'wait') { if (t.state === 'up' || t.state === 'warn') applyFloor(t, 'down', 0, y0); t.state = 'wait'; t.timer = tm; }
       else if (s === 'down') { t.state = 'down'; t.dy = 0; t.mesh.visible = false; for (const c of t.col ? [t.col] : t.cols || []) G.world.removeCollider(c); }
-      else if (s === 'up') { t.state = 'up'; t.dy = 0; t.mesh.visible = true; t.mesh.position.y = y0; t.mesh.material.emissive.setRGB(0, 0, 0); if (t.col) t.col.alive = true; for (const c of t.cols || []) c.alive = true; }
+      else if (s === 'up') { t.state = 'up'; t.dy = 0; t.mesh.visible = true; t.mesh.position.y = y0; t.mesh.rotation.set(0, 0, 0); t.said = false; if (t.mesh.ffU) G.FinalFloor.show(t, 0, 0, 0); else t.mesh.material.emissive.setRGB(0, 0, 0); if (t.col) t.col.alive = true; for (const c of t.cols || []) c.alive = true; }
     }
     function puppet(dt) {
       const b = BS.active, k = Math.min(1, dt * 14);

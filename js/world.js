@@ -1416,6 +1416,7 @@
         for (const c of a) {
           if (c.st === this.stamp || !c.alive) continue; c.st = this.stamp;
           if (c.enemyOnly && this.pp) continue; // this.pp: set while the player moves
+          if (c.post && this.bp) continue; // (a pillar of the last field asked about by a guardian: it goes through and breaks it, finalfloor.js)
           if (c.veil && this.pp && this.veilPass) continue; // (the shrine's veil, shrine.js: walked through from outside, never from inside)
           if (c.arrVeil && this.pp && this.arrPass && this.arrPass()) continue; // (the lift chamber's veil, arrival.js: walked through from inside, never from outside)
           if (c.shotOnly) continue; // (something hanging in the air that only shots strike: a bell, a crucible; nobody walks into it)

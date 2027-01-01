@@ -818,7 +818,8 @@
     const k = GM.dread;
     const t = GM.time;
     // fog only tints slightly (keep the road readable); darkness and colour do the work
-    const last = !!(GM.bossDef && GM.bossDef.final), own = last ? null : w.mats.biome.mood || null, DC = last ? DREAD_F : own ? tmpD.set(own.dread) : DREAD;
+    const own = w.mats.biome.mood || null, last = !own && !!(GM.bossDef && GM.bossDef.final), lv = own && own.live, quiet = own && !lv, // (live: a field of one colour that still burns and stirs, in that colour)
+       DC = last ? DREAD_F : own ? tmpD.set(own.dread) : DREAD;
     scene.fog.color.copy(b.fog).lerp(DC, k * 0.45);
     scene.fog.density = b.fogD * (1 + k * 0.45) * (GM.bossEngaged && w.fogK ? w.fogK : 1);
     if (scene.background && scene.background.isColor && b.bg) scene.background.copy(b.bg).lerp(DC, k * 0.55);
@@ -840,16 +841,16 @@
     const cp = camera.position;
     // falling ash, embers, dark wisps creeping up from the ground (a field of one colour: dust alone, and nothing looks out of its walls)
     for (let n = spawnN(dt * (4 + k * 30)); n > 0; n--) G.fx.norm.spawn(cp.x + U.rand(-12, 12), cp.y + U.rand(3, 8), cp.z + U.rand(-14, 6), U.rand(-0.3, 0.3), -U.rand(0.4, 0.9), U.rand(-0.3, 0.3), 7, 0.05, 0.05, 0.25, 0.22, 0.2, 0.8, 0, 0);
-    if (!own && k > 0.25 && Math.random() < dt * k * 22) G.fx.add.spawn(cp.x + U.rand(-10, 10), cp.y + U.rand(-1.5, 1), cp.z + U.rand(-12, 4), U.rand(-0.3, 0.3), U.rand(0.5, 1.4), U.rand(-0.3, 0.3), 2.2, 0.06, 0.01, 1, 0.35, 0.1, 0.9, 0, 0);
-    if (!own && k > 0.35 && Math.random() < dt * k * 14) G.fx.norm.spawn(cp.x + U.rand(-8, 8), P.pos.y + 0.05, cp.z + U.rand(-10, 3), U.rand(-0.1, 0.1), U.rand(0.3, 0.7), U.rand(-0.1, 0.1), 2.5, 0.35, 1.2, 0.06, 0.0, 0.05, 0.55, -0.1, 1);
+    if (!quiet && k > 0.25 && Math.random() < dt * k * 22) G.fx.add.spawn(cp.x + U.rand(-10, 10), cp.y + U.rand(-1.5, 1), cp.z + U.rand(-12, 4), U.rand(-0.3, 0.3), U.rand(0.5, 1.4), U.rand(-0.3, 0.3), 2.2, 0.06, 0.01, lv ? lv[0] : 1, lv ? lv[1] : 0.35, lv ? lv[2] : 0.1, 0.9, 0, 0);
+    if (!quiet && k > 0.35 && Math.random() < dt * k * 14) G.fx.norm.spawn(cp.x + U.rand(-8, 8), P.pos.y + 0.05, cp.z + U.rand(-10, 3), U.rand(-0.1, 0.1), U.rand(0.3, 0.7), U.rand(-0.1, 0.1), 2.5, 0.35, 1.2, lv ? 0.03 : 0.06, lv ? 0.03 : 0, lv ? 0.03 : 0.05, 0.55, -0.1, 1);
     if (!GM.bossEngaged) {
       // eyes watching from the canyon walls
       GM._eyeT = (GM._eyeT ?? 3) - dt;
-      if (!own && GM._eyeT <= 0 && k > 0.3) {
+      if (!quiet && GM._eyeT <= 0 && k > 0.3) {
         GM._eyeT = U.rand(2.5, 6) * (1.3 - k * 0.6);
         const side = Math.random() < 0.5 ? -1 : 1;
         const ez = P.pos.z - U.rand(4, 16), ex = w.W / 2 + side * U.rand(7.2, 8.8), ey = U.rand(2.5, 7);
-        for (const o of [-0.13, 0.13]) G.fx.add.spawn(ex, ey, ez + o, 0, 0, 0, U.rand(0.9, 1.6), 0.07, 0.07, 1, 0.08, 0.05, 1, 0, 0);
+        for (const o of [-0.13, 0.13]) G.fx.add.spawn(ex, ey, ez + o, 0, 0, 0, U.rand(0.9, 1.6), 0.07, 0.07, lv ? lv[0] : 1, lv ? lv[1] : 0.08, lv ? lv[2] : 0.05, 1, 0, 0);
         if (Math.random() < 0.5) G.sfx.whisper && G.sfx.whisper(V(ex, ey, ez));
       }
       // red lightning over the fortress towers
@@ -858,8 +859,8 @@
         GM._boltT = U.rand(5, 11) * (1.3 - k * 0.6);
         const tx = w.W / 2 + (Math.random() < 0.5 ? -1 : 1) * U.rand(5, 11), tz = w.arenaD + U.rand(1, 6);
         const top = V(tx + U.rand(-6, 6), 46, tz - U.rand(4, 14)), hit = V(tx, 23, tz);
-        G.fx.lightning(top, hit, 0xff6050); G.fx.lightning(top, hit, 0xffd0c0);
-        G.fx.flash(hit, 0xff5040, 90, 0.25, 40);
+        G.fx.lightning(top, hit, lv ? own.bolt : 0xff6050); G.fx.lightning(top, hit, lv ? own.bolt2 : 0xffd0c0);
+        G.fx.flash(hit, lv ? own.bolt : 0xff5040, 90, 0.25, 40);
         GM._flashK = 1; GM._pulse = 1;
         G.sfx.thunder && G.sfx.thunder(U.rand(0.3, 0.9));
       }

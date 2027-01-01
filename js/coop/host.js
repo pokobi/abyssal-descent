@@ -1094,7 +1094,7 @@
       const w = G.world, T = BS.terrain; if (!T || !w.final || !w.tiles) return;
       const b = BS.all().find((q) => !q.dead), sk = b && b.state === 'transform' && !b.stage2 ? Math.max(0.01, r2(b.trT)) : T.stage && T.stage.w === w ? 99 : 0;
       if (!b && !sk) return;
-      K.send({ t: 'bfl', a: GM.area, tl: b ? floorRows(T.tiles()) : [], sg: b && b.stg ? floorRows(b.stg.segs) : [], sk }, to);
+      K.send({ t: 'bfl', a: GM.area, tl: b ? floorRows(T.tiles()) : [], po: G.FinalFloor.down(w), sg: b && b.stg ? floorRows(b.stg.segs) : [], sk }, to);
       if (!b) return;
       for (const c of b.constructs || []) if (c._sent) K.send(conOf(b, c), to);
       for (const h of b.holes || []) if (h._sent) K.send(Object.assign(holeOf(h), { k: r2(h.t) }), to);
@@ -1134,7 +1134,7 @@
       K.send({ t: 'b', bi, pa: b.phase, gt: b.gates && b.gated() ? 1 : undefined, cs: b.constructs ? b.constructs.map((c) => [b.parts.indexOf(c.p), r2(c.pos.x), r2(c.pos.y), r2(c.pos.z)]) : undefined, hp: Math.round(b.hp), sh: Math.round(b.shield || 0), mxs: Math.round(b.maxShield || 0), pos: K.vec(b.pos), yaw: r2(b.yaw), ph: b.phaseText ? b.phaseText() : '', nodes, parts,
         mu: mulRow(b), dd: K.ddRow(b), ds: b.duelSt && b.duelSt.stunT > 0 ? r2(b.duelSt.stunT) : 0, nl: b.parts.some((p) => p.st && p.st.nails > 0) ? b.parts.map((p) => (p.st && p.st.nails) | 0) : 0, sr: b.hu && b.parts.some(holdRow) ? b.parts.map(holdRow) : 0, lu: b.hu && b.parts.some(C.luredBy) ? 1 : undefined,
         lk: b.K ? (b.linked ? 1 : 0) : undefined, kn: b.K ? b.K.map((q) => [q.down ? 1 : 0, r2(q.reviveT || 0), q.enraged ? 1 : 0]) : undefined,
-        st: typeof b.state === 'string' ? b.state : '', tl:BS.terrain && G.world.final ? scan(BS.terrain.tiles()) : undefined, sg: b.stg ? scan(b.stg.segs) : undefined });
+        st: typeof b.state === 'string' ? b.state : '', tl:BS.terrain && G.world.final ? scan(BS.terrain.tiles()) : undefined, po: G.world.posts ? G.FinalFloor.scan(G.world) : undefined, sg: b.stg ? scan(b.stg.segs) : undefined });
     }
     // the objective panel as it stands here (rs: the last foes are being pointed at, enemies.js E.restSet - a guest's page runs no waves to tell)
     function objSnap() {

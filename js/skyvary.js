@@ -53,6 +53,7 @@
   const BLOOD = ['#040203', '#120708', '#3a1810'];
   const D = (id, name, w, o) => Object.assign({ id, name, w }, o || {});
   S.V = {
+    crimson: [D('last', '終焉の空', 1, { cl: CL.thin })],   // (the last guardian's field: its own table, finalfloor.js)
     // 地上
     grave: [
       D('clear', '月夜', 4, { cl: CL.night }),

@@ -24,19 +24,20 @@
   TR.collapse = function (list, warn) {
     let n = 0;
     for (const t of list) if (t.state === 'up') { t.state = 'warn'; t.warn = t.timer = warn + Math.random() * 0.25; t.rot = Math.random() < 0.5 ? 1 : -1; n++; }
-    if (n) { G.sfx.rumble && G.sfx.rumble(1.2, 0.9); }
-    return n;
+    return n; // (said and heard as its warning begins, TR.update: on the others' pages too)
   };
   TR.restore = function (list, delay) {
     for (const t of list) if (t.state === 'down' || t.state === 'fall') { t.state = 'wait'; t.timer = (delay || 0) + Math.random() * 0.9; }
   };
-  const whole = (t) => { t.state = 'up'; t.dy = 0; t.mesh.visible = true; t.mesh.position.y = -0.5; t.mesh.rotation.set(0, 0, 0); t.mesh.material.emissive.setRGB(0, 0, 0); if (t.col) t.col.alive = true; };
+  const show = (t, fill, edge, flash, pulse) => G.FinalFloor.show(t, fill, edge, flash, pulse);
+  const whole = (t) => { t.state = 'up'; t.dy = 0; t.flash = 0; t.said = false; t.mesh.visible = true; t.mesh.position.y = -0.5; t.mesh.rotation.set(0, 0, 0); show(t, 0, 0, 0); if (t.col) t.col.alive = true; };
   TR.restoreAll = function (instant) {
     for (const t of TR.tiles()) {
       if (instant) whole(t);
       else if (t.state === 'down' || t.state === 'fall') { t.state = 'wait'; t.timer = Math.random() * 0.8; }
-      else if (t.state === 'warn') { t.state = 'up'; t.mesh.position.y = -0.5; t.mesh.material.emissive.setRGB(0, 0, 0); }
+      else if (t.state === 'warn') whole(t);
     }
+    if (instant) G.FinalFloor.mend(G.world);
   };
   // after a fall: the whole tile nearest to where you went over (one that is not about to go)
   TR.nearestSafe = function (p) {
@@ -64,40 +65,60 @@
     const dx = p.x - S.c.x, dz = p.z - S.c.z, d = Math.hypot(dx, dz) || 1, r = Math.min(d, S.R - 3);
     return V(S.c.x + dx / d * r, Y2 + 0.1, S.c.z + dz / d * r);
   };
-  // once the fight starts the entrance ledge is closed off by a wall of crimson light (no safe spot outside the tiles)
+  // once the fight starts the entrance ledge is closed off by a wall of light in the field's colour (no safe spot outside the tiles)
   TR.seal = function (w) {
     if (w.ledgeWall || !w.ledgeZ) return;
     const z = w.ledgeZ;
     w.addCollider(0, -40, z - 0.3, w.W, 80, z + 0.3, { surf: 'metal', noGrapple: true });
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w.W, 30), new THREE.MeshBasicMaterial({ color: G.fx.tone(0xa84a28), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, map: G.Tex.spr.soft }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w.W, 30), new THREE.MeshBasicMaterial({ color: G.fx.tone(w.tier ? w.tier.num : 0xa84a28), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, map: G.Tex.spr.soft }));
     m.position.set(w.W / 2, 6, z); w.group.add(m);
     w.ledgeWall = { m, t: 0 };
     G.sfx.magic && G.sfx.magic(V(w.W / 2, 1, z), 'dark'); G.sfx.rumble && G.sfx.rumble(1, 0.8);
     for (let x = 2; x < w.W; x += 3) G.fx.smoke(V(x, 0.3, z), 2, 1.2, 0x4a3a38, 2, 1.2);
-    G.ui.toastSmall('🔒 背後の足場が紅い光の壁に閉ざされた');
+    G.ui.toastSmall('🔒 背後が光の壁で閉ざされた');
   };
+  // what is heard and said of slabs about to go: once for all that go together, from the nearest of them - a rumble, then the stone
+  // cracking quicker and quicker until they drop
+  const near = (L) => { const p = Pl().pos; let b = null, bd = 1e9; for (const t of L) { const d = Math.hypot(t.cx - p.x, t.cz - p.z); if (d < bd) { bd = d; b = t; } } return b; };
+  let tickT = 0;
+  function voices(dt) {
+    const L = TR.tiles().filter((t) => t.state === 'warn'); if (!L.length) { tickT = 0; return; }
+    const S = G.sfx, b = near(L), at = V(b.cx, 0, b.cz), fresh = L.filter((t) => !t.said);
+    for (const t of fresh) t.said = true;
+    if (fresh.length) { S.rumble && S.rumble(1.2, 0.9); S.stoneGrind && S.stoneGrind(at, 0.6); G.ui.toastSmall('⚠ 床が崩れる！'); tickT = 0.4; }
+    if ((tickT -= dt) <= 0) { const k = U.clamp(1 - b.timer / b.warn, 0, 1); tickT = U.lerp(0.5, 0.1, k); S.impact && S.impact(at, 'stone'); if (k > 0.6 && Math.random() < 0.3) S.breakObj && S.breakObj(at, 'stone'); }
+  }
   TR.update = function (dt) {
-    const w = G.world, gt = G.game.time;
-    if (w.ledgeWall) { const L = w.ledgeWall; L.t += dt; L.m.material.opacity = Math.min(0.32, L.t * 0.4) * (0.75 + 0.25 * Math.sin(gt * 2.2)); if (Math.random() < dt * 14) G.fx.add.spawn(U.rand(1, w.W - 1), U.rand(0, 2), w.ledgeZ, 0, U.rand(1.5, 3.5), 0, 1.6, 0.12, 0.03, 1, 0.3, 0.6, 0.9, -0.2, 0.3); }
+    const w = G.world, gt = G.game.time, rgb = (w.tier && w.tier.rgb) || [1, 0.4, 0.3]; let fell = null, rose = null, back = null;
+    voices(dt);
+    if (w.ledgeWall) { const L = w.ledgeWall; L.t += dt; L.m.material.opacity = Math.min(0.32, L.t * 0.4) * (0.75 + 0.25 * Math.sin(gt * 2.2)); if (Math.random() < dt * 14) G.fx.add.spawn(U.rand(1, w.W - 1), U.rand(0, 2), w.ledgeZ, 0, U.rand(1.5, 3.5), 0, 1.6, 0.12, 0.03, rgb[0], rgb[1], rgb[2], 0.9, -0.2, 0.3); }
     for (const t of TR.tiles()) {
       const m = t.mesh;
       if (t.state === 'warn') {
-        t.timer -= dt; const k = 1 - t.timer / t.warn, pulse = 0.55 + 0.45 * Math.sin(gt * 18);
-        m.material.emissive.setRGB((0.28 + 0.62 * k) * pulse, (0.05 + 0.2 * k) * pulse, 0.01);
-        m.position.y = -0.5 + Math.sin(gt * 45 + t.i * 2) * 0.03 * k;
-        if (Math.random() < dt * 8) G.fx.dust(V(t.x0 + Math.random() * (t.x1 - t.x0), 0.2, t.z0 + Math.random() * (t.z1 - t.z0)), V(0, 1, 0), 0x8a3a5a, 2);
-        if (t.timer <= 0) { t.state = 'fall'; t.vy = 0.5; w.removeCollider(t.col); m.material.emissive.setRGB(0.45, 0.12, 0.02); G.sfx.stoneGrind && Math.random() < 0.5 && G.sfx.stoneGrind(V(t.cx, 0, t.cz), 0.5); }
+        t.timer -= dt; const k = U.clamp(1 - t.timer / t.warn, 0, 1), late = U.clamp((k - 0.62) / 0.38, 0, 1), S = t.x1 - t.x0;
+        show(t, Math.max(0.001, k), 0, 0, 1 - 0.28 * late * (0.5 + 0.5 * Math.sin(gt * 26)));
+        m.position.y = -0.5 + Math.sin(gt * 47 + t.i * 2) * (0.008 * k + 0.045 * late); m.rotation.z = Math.sin(gt * 31 + t.j) * 0.0035 * late; m.rotation.x = Math.sin(gt * 37 + t.i) * 0.0035 * late;
+        if (Math.random() < dt * (3 + 11 * late)) { // (dust off the line as it runs in)
+          const e = (1 - k) * S / 2, o = U.rand(-e, e), s = Math.random() < 0.5 ? -1 : 1, ax = Math.random() < 0.5; G.fx.dust(V(t.cx + (ax ? o : s * e), 0.15, t.cz + (ax ? s * e : o)), V(0, 1, 0), 0x9a8a6a, 2);
+        }
+        if (late > 0 && Math.random() < dt * 5 * late && Math.hypot(Pl().pos.x - t.cx, Pl().pos.z - t.cz) < 26) G.fx.debris(V(U.rand(t.x0 + 0.5, t.x1 - 0.5), 0.15, U.rand(t.z0 + 0.5, t.z1 - 0.5)), w.mats.block, 1, 0.16, 2.6);
+        if (t.timer <= 0) { t.state = 'fall'; t.said = false; t.vy = 0.5; w.removeCollider(t.col); show(t, 1, 0, 0); (fell = fell || []).push(t); }
       } else if (t.state === 'fall') {
         t.vy += 30 * dt; t.dy -= t.vy * dt; m.position.y = -0.5 + t.dy; m.rotation.x += dt * 0.9 * t.rot; m.rotation.z += dt * 0.5 * t.rot;
         if (t.dy < -28) { t.state = 'down'; m.visible = false; }
       } else if (t.state === 'wait') {
         t.timer -= dt;
-        if (t.timer <= 0) { t.state = 'rise'; t.dy = -11; m.visible = true; m.rotation.set(0, 0, 0); m.material.emissive.setRGB(0.18, 0.06, 0.02); m.position.y = -0.5 + t.dy; }
+        if (t.timer <= 0) { t.state = 'rise'; t.dy = -11; m.visible = true; m.rotation.set(0, 0, 0); show(t, 0, 1, 0); m.position.y = -0.5 + t.dy; (rose = rose || []).push(t); }
       } else if (t.state === 'rise') {
         t.dy += 10 * dt; m.position.y = -0.5 + Math.min(0, t.dy);
-        if (t.dy >= 0) { t.dy = 0; t.state = 'up'; m.position.y = -0.5; m.material.emissive.setRGB(0, 0, 0); if (t.col) t.col.alive = true; G.fx.dust(V(t.cx, 0.1, t.cz), V(0, 1, 0), 0x6a5e54, 6); }
-      }
+        if (t.dy >= 0) { t.dy = 0; t.state = 'up'; m.position.y = -0.5; if (t.col) t.col.alive = true; t.flash = 1; show(t, 0, 0, 1); G.fx.dust(V(t.cx, 0.1, t.cz), V(0, 1, 0), 0x6a5e54, 6); (back = back || []).push(t); }
+      } else if (t.flash > 0) { t.flash = Math.max(0, t.flash - dt / 0.7); show(t, 0, 0, t.flash * t.flash); }
     }
+    const snd = (L, f) => { if (!L) return; const t = near(L); f(V(t.cx, 0, t.cz)); };
+    snd(fell, (p) => { G.sfx.breakObj && G.sfx.breakObj(p, 'stone'); G.sfx.stoneGrind && G.sfx.stoneGrind(p, 0.5); });
+    snd(rose, (p) => G.sfx.stoneGrind && G.sfx.stoneGrind(p, 1));
+    snd(back, (p) => G.sfx.impact && G.sfx.impact(p, 'stone'));
+    G.FinalFloor.tick(w, dt, G.game.bossEngaged && !G.game.areaCleared);
   };
   TR.spare = null; // (set by a guardian that must keep some tiles: those it gives true for are never torn away - bossabyss.js, the tiles it stands on)
   const ups = () => TR.tiles().filter((t) => t.state === 'up' && !(TR.spare && TR.spare(t)));
@@ -124,9 +145,9 @@
   ];
   TR.run = function (b, name, arg) {
     const p = PAT[name](arg); if (!p.list.length) return 0;
-    const warn = [2.1, 1.9, 1.6, 1.4][Math.min(3, b.phase - 1)];
+    const warn = [2.5, 2.3, 2, 1.8][Math.min(3, b.phase - 1)];
     const n = TR.collapse(p.list, warn);
-    if (n) { G.ui.toastSmall('⚠ 足元が赤く光る — 床が崩れる！'); b._restoreQ = (b._restoreQ || []).concat([{ list: p.list, t: warn + 0.6 + p.hold }]); }
+    if (n) b._restoreQ = (b._restoreQ || []).concat([{ list: p.list, t: warn + 0.6 + p.hold }]);
     return n;
   };
   TR.runPhase = function (b) { const set = PHASE_PAT[Math.min(3, b.phase - 1)], pick = set[Math.floor(Math.random() * set.length)]; return TR.run(b, pick[0], pick[1]); };

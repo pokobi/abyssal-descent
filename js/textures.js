@@ -501,7 +501,7 @@
   T.BIOMES.halls = { name: '大回廊', stone: '#8a8074', stone2: '#72695e', floor: '#6c6458', trim: '#a0968a', rock: '#564e46', wood: '#7a6046', fog: '#120e0a', fogD: 0.02, hemiS: '#6a6070', hemiG: '#241a12', amb: 0.3, moon: '#d0b890', moonI: 0.5, torch: '#ff8a40', cloth: '#4a2a12', accent: 'bones', storeys: true };
   // 4: the ruined depths: the same vertical build, collapsed, lit by blue flames (braziers, torches and the patches of blue fire in the floor)
   T.BIOMES.ruin = { name: '廃墟', stone: '#666e82', stone2: '#545c70', floor: '#4e566a', trim: '#8690a8', rock: '#40485a', wood: '#403a4e', fog: '#070d19', fogD: 0.018, hemiS: '#5e76ad', hemiG: '#151c30', amb: 0.33, moon: '#7a9ee8', moonI: 0.58, torch: '#4a9cff', flame: 0x4a9cff, cloth: '#142450', accent: 'bones', storeys: true, ruined: true };
-  // the very last guardian's field: a crimson-violet sky and stone over a bottomless dark (not a fire / blue-fire place like the others)
+  // the very last guardian's field: its colours here are those of no difficulty - finalfloor.js makes one table of each from it
   T.BIOMES.crimson = { name: '終焉の紅月', stone: '#6a5250', stone2: '#544240', floor: '#463634', trim: '#a88870', rock: '#382a28', wood: '#3e2e28', fog: '#1e1214', fogD: 0.011, hemiS: '#94786a', hemiG: '#241816', amb: 0.62, moon: '#c08060', moonI: 1.9, torch: '#d06a3a', flame: 0xd06a3a, cloth: '#5a1a16', accent: 'bones', outdoor: 'ruins', sky: ['#080606', '#2a1612', '#6a3a2a'], sunDir: [0.15, 0.32, -0.92], sunCol: [0.9, 0.5, 0.36], stars: true, mtnCol: 0x221614, leaf: 0x1e1410, night: true };
   // ---- the eight new fields (two per depth tier; see runplan.js R.TIERS). catacombs / flooded / frozen keep their old tables above ----
   // 地上: a deserted village at night in the mist, and a fallen city at sundown on the rim of the abyss
@@ -749,7 +749,7 @@ float mN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     M.lava = new THREE.MeshStandardMaterial({ color: 0x2a0800, emissive: 0xff5a10, emissiveIntensity: 1.6, emissiveMap: LV.map, roughness: 0.9, normalMap: LV.normalMap });
     M.bluefire = new THREE.MeshStandardMaterial({ color: 0x06102a, emissive: 0x2a86ff, emissiveIntensity: 1.7, emissiveMap: LV.map, roughness: 0.9, normalMap: LV.normalMap });
     boil(M.lava, false); boil(M.bluefire, true);
-    M.voidglow = new THREE.MeshStandardMaterial({ color: 0x16020f, emissive: 0xff2a8a, emissiveIntensity: 1.1, emissiveMap: t.rock.map, roughness: 0.9, normalMap: t.rock.normalMap });
+    M.voidglow = new THREE.MeshStandardMaterial({ color: B.voidC || 0x16020f, emissive: B.voidE || 0xff2a8a, emissiveIntensity: B.voidK || 1.1, emissiveMap: t.rock.map, roughness: 0.9, normalMap: t.rock.normalMap });
     M.ice = new THREE.MeshStandardMaterial({ color: 0xbfe0f0, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.85, normalMap: t.rock.normalMap });
     M.ice.normalScale.set(0.4, 0.4);
     { const it = G.GFX && G.GFX.tex ? G.GFX.tex('ice') : null; if (it) { M.ice.map = it.map; M.ice.normalMap = it.normalMap; M.ice.roughnessMap = it.orm; M.ice.color.setHex(0xdfe8ee); M.ice.roughness = 1; M.ice.opacity = 0.88; M.ice.normalScale.set(0.8, 0.8); } }   // (old ice with its cracks and rime: gfx.js)

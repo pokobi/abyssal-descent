@@ -1,6 +1,6 @@
 'use strict';
 // The deep form of a guardian (2026-12-11, in the game 2026-12-12): the last guardian of the extra mode (every level) is whatever guardian
-// the draw gives its area (runplan.js R.bossSetFor) made bigger, sunk dark, wrapped in a red-violet light - and fought on the last field
+// the draw gives its area (runplan.js R.bossSetFor) made bigger, sunk dark, wrapped in a light of the difficulty's colour - and fought on the last field
 // (fieldgen.js F.finalArena: the 7x7 floating tiles that fall away and come back, bosses6.js BS.terrain). A group (extra 5 and up:
 // R.bossCount) stands there in it too, every one of them deep, sharing one guardian's health as any group does (multiboss.js).
 // The other difficulties, and every guardian met before the last area, are as they were. The dev menu (devmode.js) and ?abyss=<id> still
@@ -54,7 +54,7 @@
       // a dim glow of its colour on the floor under it (kept faint: the warnings laid on the floor are read through it)
       // (one for each guardian of the hall)
       w.abyssPools = ids.map(() => {
-        const pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: A.GLOW, map: G.Tex.spr.soft, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+        const pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: A.glowCol(w), map: G.Tex.spr.soft, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
         pool.rotation.x = -Math.PI / 2; pool.position.set(w.arenaCenter.x, 0.03, w.arenaCenter.z); pool.renderOrder = 1; w.group.add(pool);
         return pool;
       });
@@ -69,7 +69,7 @@
         for (const ps of [w.abyssFlame, w.abyssGlow]) { ps.pts.renderOrder = 55; w.group.add(ps.pts); }
       }
       // (a sample of its light shell, drawn with nothing in it, under the floor: its shader made with the field's)
-      const ws = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), shellMat());
+      const ws = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), shellMat(w));
       ws.position.set(w.arenaCenter.x, -3, w.arenaCenter.z); ws.renderOrder = 56; ws.frustumCulled = false; w.group.add(ws);
       w.abyssShellWarm = ws;
       return w;
@@ -188,19 +188,23 @@
     });
     // the world's questions: walls, floors, lines of sight - asked in the world's measure, answered in the guardian's
     if (W) {
+      // (the field's pillars are in the way of what it throws and of its sight, never of its body: what it asks about room and floor is
+      // answered as if they were not there, and a level look along the floor farther than a step - how far a charge can go - goes past them)
+      const thru = (fn) => { const o = W.bp; W.bp = true; try { return fn(); } finally { W.bp = o; } };
       put(W, 'los', (f) => wrap(f, 'pp', 'los'));
       put(W, 'raycast', (f) => function (o, d, maxT, opts) {
         if (!cur || depth || !d) return f.apply(this, arguments);
         const k = cur.k, m = V(d.x * k, d.y, d.z * k), l = m.length() || 1; m.divideScalar(l);
+        if (W.posts && Math.abs(m.y) < 0.01 && o.y < 1.75 && maxT > 3) { const g = opts && opts.filter; opts = Object.assign({}, opts, { filter: (c) => !c.post && (!g || g(c)) }); }
         const self = this, r = real(() => f.call(self, Rp(o), m, (maxT || 0) * l, opts));
         if (!r) return r;
         return Object.assign({}, r, { t: r.t / l, point: r.point ? toV(r.point.clone()) : r.point });
       });
-      put(W, 'floorBelow', (f) => function (x, y, z) { if (!cur || depth) return f.apply(this, arguments); const self = this; return real(() => f.call(self, Rx(x), y, Rz(z))); });
-      put(W, 'boxFree', (f) => function (x0, y0, z0, x1, y1, z1) { if (!cur || depth) return f.apply(this, arguments); const self = this; return real(() => f.call(self, Rx(x0), y0, Rz(z0), Rx(x1), y1, Rz(z1))); });
+      put(W, 'floorBelow', (f) => function (x, y, z) { if (!cur || depth) return f.apply(this, arguments); const self = this; return real(() => thru(() => f.call(self, Rx(x), y, Rz(z)))); });
+      put(W, 'boxFree', (f) => function (x0, y0, z0, x1, y1, z1) { if (!cur || depth) return f.apply(this, arguments); const self = this; return real(() => thru(() => f.call(self, Rx(x0), y0, Rz(z0), Rx(x1), y1, Rz(z1)))); });
       put(W, 'query', (f) => function (x0, y0, z0, x1, y1, z1, out) {
         if (!cur || depth) return f.apply(this, arguments);
-        const self = this, r = real(() => f.call(self, Rx(x0), y0, Rz(z0), Rx(x1), y1, Rz(z1))), c = cur, res = out || [];
+        const self = this, r = real(() => thru(() => f.call(self, Rx(x0), y0, Rz(z0), Rx(x1), y1, Rz(z1)))), c = cur, res = out || [];
         for (const q of r) res.push(Object.assign({}, q, { x0: c.ox + (q.x0 - c.ox) / c.k, x1: c.ox + (q.x1 - c.ox) / c.k, z0: c.oz + (q.z0 - c.oz) / c.k, z1: c.oz + (q.z1 - c.oz) / c.k }));
         return res;
       });
@@ -270,6 +274,7 @@
         if (best) { p.x = best.cx; p.z = best.cz; }
       }
     }
+    if (!b.dead && G.game.bossEngaged && G.world.posts) G.FinalFloor.touch(G.world, p, ab.rr * 0.8 + 0.25, b.root.position.y);
     L.set(p.x, 0, p.z);
     if (p.x !== x0 || p.z !== z0) { b.root.position.x += p.x - x0; b.root.position.z += p.z - z0; b.updateHits(); }
     // (what it put about itself stays over the floor's square too: a ward crystal is never out over the dark where no blade reaches it)
@@ -330,11 +335,14 @@
       A.stat.dark++;
     }
   }
-  // its aura: one red-violet light wrapping its whole body, unbroken from limb to limb - each part of it drawn again a little swollen, in
+  // its aura: one light, the field's own colour, wrapping its whole body, unbroken from limb to limb - each part of it drawn again a little swollen, in
   // light only (added to what is behind), brightest where its face turns away from you (the outline), and flowing upward in slow waves.
   // Three such shells, each wider and fainter, give it depth; a few faint motes rise off it. Over its front the light only tints it, so
   // its shape and the warnings on the floor are read through it
-  A.GLOW = 0xb0206a;
+  // (the colour the run's difficulty is shown in, finalfloor.js; off the last field - the codex - the extra's first)
+  A.GLOW = 0.5; // (how strong its strongest part is)
+  A.glowRGB = (w) => ((w && w.tier) || G.FinalFloor.tone({ id: 'extra', lv: 1 })).rgb.map((v) => v * A.GLOW);
+  A.glowCol = (w) => { const c = A.glowRGB(w); return new THREE.Color(c[0], c[1], c[2]); };
   A.AURA = true; // (off: its body without the light - for measuring what the light costs)
   const SHELL_V = `
 uniform float uPush; uniform vec3 uC; varying vec3 vN; varying vec3 vV; varying vec3 vW;
@@ -366,12 +374,13 @@ void main() {
   gl_FragColor = vec4(uCol * a, 1.0);
 }`;
   let shellT = null;
-  function shellMat() {
+  function shellMat(w) {
     if (!shellT) {
       shellT = new THREE.ShaderMaterial({ name: 'abyssShell', vertexShader: SHELL_V, fragmentShader: SHELL_F, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, lights: false,
-        uniforms: { uPush: { value: 0 }, uC: { value: new THREE.Vector3() }, uCol: { value: new THREE.Color(A.GLOW) }, uA: { value: 0 }, uT: { value: 0 }, uPow: { value: 2 }, uBase: { value: 0.05 }, uFreq: { value: 0.3 }, uSoft: { value: 0 } } });
+        uniforms: { uPush: { value: 0 }, uC: { value: new THREE.Vector3() }, uCol: { value: new THREE.Color() }, uA: { value: 0 }, uT: { value: 0 }, uPow: { value: 2 }, uBase: { value: 0.05 }, uFreq: { value: 0.3 }, uSoft: { value: 0 } } });
     }
-    return shellT.clone(); // (the same shader: one program for all of them)
+    const m = shellT.clone(); m.uniforms.uCol.value.copy(A.glowCol(w || (G.world && G.world.final ? G.world : null))); // (the same shader: one program for all of them)
+    return m;
   }
   // the three shells: how far out (of its radius), how sharp the outline, how bright, how much over its front
   A.SHELLS = [{ push: 0.03, pow: 2.6, a: 0.55, base: 0.012, soft: 0.25 }, { push: 0.09, pow: 1.6, a: 0.3, base: 0.004, soft: 1 }, { push: 0.18, pow: 1.3, a: 0.17, base: 0, soft: 1 }];
@@ -422,7 +431,7 @@ void main() {
         b.root.updateMatrixWorld(true);
         const gp = ab.shells.length && ab.shells[0].sh.parent; if (gp) { gp.updateMatrixWorld(); tmpM.copy(gp.matrixWorld).invert(); }
         const t = G.game.time, pulse = 0.9 + 0.1 * Math.sin(t * 2.4);
-        // (close by, its whole front fills the view: the light eased, so the screen is not all red-violet and its moves are still read)
+        // (close by, its whole front fills the view: the light eased, so the screen is not all of one colour and its moves are still read)
         const cam = G.camera ? G.camera.position : G.player.pos, dc = Math.hypot(cam.x - b.pos.x, cam.z - b.pos.z), near = 0.4 + 0.6 * U.clamp((dc - ab.rr * 1.5) / (ab.rr * 3.5), 0, 1);
         for (const s2 of ab.shells) {
           const on = A.AURA && fade > 0 && onIt(s2.src, b.root);
@@ -435,7 +444,7 @@ void main() {
     }
     // a few faint motes rising off it (the light is the shells': these only show it flows upward)
     if (!FX || fade <= 0 || !A.AURA) return;
-    const S = ab.samples || (ab.samples = samplesOf(b)), PG = ab.pg || FX.add, rnd = U.rand;
+    const S = ab.samples || (ab.samples = samplesOf(b)), PG = ab.pg || FX.add, rnd = U.rand, mc = ab.mc || (ab.mc = A.glowRGB(G.world).map((v) => v * 0.5));
     ab.acc += dt * 45 * fade;
     for (; ab.acc >= 1; ab.acc--) {
       if (!S.length) break;
@@ -443,7 +452,7 @@ void main() {
       sp.fromBufferAttribute(m.geometry.attributes.position, vi).applyMatrix4(m.matrixWorld);
       if (hasN) { sn.fromBufferAttribute(m.geometry.attributes.normal, vi).transformDirection(m.matrixWorld); sp.addScaledVector(sn, ab.rr * 0.12); }
       const r = ab.rr * rnd(0.12, 0.22);
-      PG.spawn(sp.x, sp.y, sp.z, rnd(-0.15, 0.15), rnd(1.2, 2.4), rnd(-0.15, 0.15), rnd(0.8, 1.4), r, r * 1.6, 0.22, 0.02, 0.13, 0.7, -0.2, 0.5);
+      PG.spawn(sp.x, sp.y, sp.z, rnd(-0.15, 0.15), rnd(1.2, 2.4), rnd(-0.15, 0.15), rnd(0.8, 1.4), r, r * 1.6, mc[0], mc[1], mc[2], 0.7, -0.2, 0.5);
     }
   }
   // points on its surface for the motes, taken once from its own meshes (a vertex and its normal, by index): every limb has its share

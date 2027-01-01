@@ -418,7 +418,7 @@
       const x = cx + sx * (hw - 0.6);
       if (ruined && rng.chance(0.3)) { LG.pillar(w, x, z, 0, rng.range(2, 6), 1.0, null, { broken: true }); P().rubble(w, x - sx * 1.2, 0, z, rng, 1); continue; }
       LG.pillar(w, x, z, 0, HC, 1.0);
-      if ((z / 6) % 2 < 1) P().torch(w, x - sx * 0.65, 3.6, z, sx < 0 ? 'px' : 'nx'); else if (rng.chance(0.5)) P().banner(w, cx + sx * hw, 9, z + 3, sx < 0 ? 'px' : 'nx', 5, ruined ? 0x101a3a : 0x4a0e0e);
+      if ((z / 6) % 2 < 1) P().torch(w, x - sx * 0.65, 3.6, z, sx < 0 ? 'px' : 'nx'); else if (rng.chance(0.5)) P().banner(w, cx + sx * hw, 9, z + 3, sx < 0 ? 'px' : 'nx', 5, w.tier ? new THREE.Color(w.tier.bg).getHex() : ruined ? 0x101a3a : 0x4a0e0e);
     }
     P().rug(w, cx - hw - 3, nz, 0, 5, 8, [0.18, 0.12, 0.08]);
     for (let z = gz1 + 2; z < D; z += 14) P().chandelier(w, cx, HC - 4, z + 5, HC);
@@ -429,14 +429,14 @@
     w.solid('block', cx - gate, dh, gz0, cx + gate, HC + 2, gz1, { uv: 4 });
     w.visual('trim', cx - gate - 0.6, 0, gz1, cx - gate, dh + 0.6, gz1 + 0.3, { uv: 1 }); w.visual('trim', cx + gate, 0, gz1, cx + gate + 0.6, dh + 0.6, gz1 + 0.3, { uv: 1 });
     w.visual('trim', cx - gate - 0.6, dh, gz1, cx + gate + 0.6, dh + 0.6, gz1 + 0.3, { uv: 1 });
-    for (const sx of [-1, 1]) w.addLight(cx + sx * (gate + 1.2), 5, gz1 + 1.2, { flame: 0.3, intensity: 7, range: 10, color: ruined ? '#4a8aff' : '#ff9a50', prio: 1.2 });
+    for (const sx of [-1, 1]) w.addLight(cx + sx * (gate + 1.2), 5, gz1 + 1.2, { flame: 0.3, intensity: 7, range: 10, color: w.tier ? w.tier.col : ruined ? '#4a8aff' : '#ff9a50', prio: 1.2 });
     const col = w.addCollider(cx - gate, 0, gz0 + 1.2, cx + gate, dh, gz1 - 0.6, { surf: 'stone' });
     const door = { x: cx, gate, dh, z: (gz0 + gz1) / 2 + 0.3, col, k: 0, mesh: null, state: 'closed' };
     col.follow = () => door.mesh;   // (a grapple's hook in it slides away with the door, player.js)
     w.deferred.push((grp) => {
       const g = new THREE.Group();
       const slab = new THREE.Mesh(PG().box, w.mats.block); slab.scale.set(gate * 2, dh, 1.0); slab.position.y = dh / 2; g.add(slab);
-      const rune = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.25, 6), new THREE.MeshBasicMaterial({ color: 0xff7040, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      const rune = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.25, 6), new THREE.MeshBasicMaterial({ color: w.tier ? w.tier.num : 0xff7040, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
       rune.position.set(0, dh / 2, 0.52); g.add(rune);
       for (const y of [1.2, dh - 1.2]) { const band = new THREE.Mesh(PG().box, w.mats.iron); band.scale.set(gate * 2 + 0.02, 0.25, 1.05); band.position.y = y; g.add(band); }
       g.position.set(cx, 0, door.z); grp.add(g); door.mesh = g; door.rune = rune;
@@ -471,17 +471,19 @@
   };
 
   // ---------------------------------------------------------------- the last guardian's field (extra, the last area)
-  // A floating arena of 7x7 stone tiles over a bottomless dark, under a crimson sky. The guardian tears tiles away and raises them again
-  // (see bosses6.js); whoever falls takes a heavy hit and is put back on the ledge at the entrance.
-  F.TILE_N = 7; F.TILE_S = 8;
+  // A floating arena of 7x7 stone slabs over a bottomless dark, in the colours of the run's difficulty (finalfloor.js: the slabs' look, the
+  // four pillars). The guardian tears slabs away and raises them again (bosses6.js); whoever falls takes a heavy hit and is put back.
+  // (TILE_S: with 9.2 no seam runs through the middle of a cell of the walkers' grid, and a slab that is gone can be leapt at a slide)
+  F.TILE_N = 7; F.TILE_S = 9.2;
   F.finalArena = function (area, seed) {
     const rng = new G.RNG(seed);
-    const W = 76, AD = 76, ROAD = 82, D = AD + ROAD;
-    const w = new G.World(W, D, 'crimson');
+    const W = 84, AD = 84, ROAD = 82, D = AD + ROAD, FF = G.FinalFloor, tier = FF.tone();
+    const w = new G.World(W, D, FF.biome(tier));
+    w.biome = 'crimson'; w.tier = tier; // (its stone, light and air are the difficulty's; to everything else it is the one last field)
     w.arenaD = AD; w.bossStyle = { arena: 'void', facade: 'ruin' }; w.field = 'ruin'; w.final = true;
     w._fmask = new Uint8Array(W * D); w._floorDone = {}; w.platTops = [];
-    const cx = W / 2, cz = AD / 2 - 2, N = F.TILE_N, S = F.TILE_S;
-    const LEDGE = 64; // the entrance ledge (never collapses) starts here
+    const LEDGE = AD - 12; // the entrance ledge (never collapses) starts here
+    const N = F.TILE_N, S = F.TILE_S, cx = W / 2, cz = LEDGE - 0.02 - N * S / 2;
     // no floor at all in the arena: only the ledge and the road
     const pit = new Uint8Array(W * (AD + 3));
     for (let z = 0; z < LEDGE; z++) for (let x = 0; x < W; x++) pit[z * W + x] = 1;
@@ -492,28 +494,27 @@
     w.npcSpots = [];
     w.killY = -24; // deep: you watch yourself fall a while before the void takes you
     w.arenaCenter = V(cx, 0, cz);
-    w.bossPillars = [];
+    w.bossPillars = []; // (the four on the slabs are w.posts: no guardian's own pillar)
     w.fallSpot = V(cx, 0.1, AD - 4); // (a fall costs 30% of max HP, as everywhere: player.js fellInPit)
     // once the fight is on you come back on the whole tile nearest to where you fell (the ledge is sealed then, see bosses6.js TR.fallSpot, TR.seal)
     w.fallSpotAt = (p) => G.bosses.terrain.fallSpot(w, p);
     w.ledgeZ = LEDGE;
-    w.bossHome = V(cx, 0, -16); // the guardian stands across the void, north of the tiles, out of reach
+    w.bossHome = V(cx, 0, cz - N * S / 2 - 24); // the guardian stands across the void, north of the tiles, out of reach
     w.fogK = 0.5; // thinner fog during the fight: the giant must be readable 30-80 m away
     // the tiles: one slab + one collider each, so a tile can be taken away and given back
     w.tiles = [];
     const x0 = cx - N * S / 2, z0 = cz - N * S / 2;
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const tx0 = x0 + i * S, tz0 = z0 + j * S;
-      const m = new THREE.Mesh(PG().box, w.mats[(i + j) % 2 ? 'block' : 'floor'].clone());
-      m.scale.set(S - 0.08, 1, S - 0.08); m.position.set(tx0 + S / 2, -0.5, tz0 + S / 2); m.receiveShadow = true;
-      m.material.emissive = new THREE.Color(0x000000);
-      w.group.add(m);
+      const m = FF.slab(w, S, i, j);
+      m.position.set(tx0 + S / 2, -0.5, tz0 + S / 2); w.group.add(m);
       const col = w.addCollider(tx0 + 0.04, -1, tz0 + 0.04, tx0 + S - 0.04, 0, tz0 + S - 0.04, { surf: 'stone', noGrapple: false });
       w.tiles.push({ i, j, x0: tx0, z0: tz0, x1: tx0 + S, z1: tz0 + S, cx: tx0 + S / 2, cz: tz0 + S / 2, mesh: m, col, state: 'up', timer: 0, dy: 0, vy: 0 });
     }
-    // the dark below, glowing violet-red far down
+    w.posts = FF.AT.map(([i, j], n) => FF.post(w, w.tiles[j * N + i], n));
+    // the dark below, a faint glow of the field's colour far down
     w.visual('voidglow', -40, -34, -60, W + 40, -33.9, LEDGE, { uv: 6, grad: false }); // (on past the open north side, under the guardian)
-    for (let z = 8; z < LEDGE; z += 18) for (let x = 8; x < W; x += 20) w.addLight(x, -20, z, { flame: 0, intensity: 14, range: 20, color: '#9a4a30', emit: false, prio: 0.6, steady: true });
+    for (let z = 8; z < LEDGE; z += 20) for (let x = 9; x < W; x += 22) w.addLight(x, -20, z, { flame: 0, intensity: 14, range: 20, color: tier.col, emit: false, prio: 0.6, steady: true });
     // the entrance ledge: braziers and a low parapet
     for (const sx of [-1, 1]) { P().brazier(w, cx + sx * 12, 0, LEDGE + 3, 1.2); LG.pillar(w, cx + sx * 20, LEDGE + 2, 0, 9, 1.4); }
     w.visual('trim', 4, 0, LEDGE - 0.3, W - 4, 0.3, LEDGE, { uv: 1 });

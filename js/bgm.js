@@ -43,6 +43,7 @@
       flooded: 'yd_insistent', frozen: 'yd_insistent', // water and ice
       plant: 'yd_factory', foundry: 'yd_factory', mine: 'tg_machines', // machines
       sanctum: 'tg_drone', pillars: 'tg_drone', ruin: 'tg_drone', spire: 'tg_drone', // the abyss
+      mall: 'yd_insistent', // a mall with nobody in it
       backroom: null, // (the tubes' hum alone: audio.js A.tubes)
     },
     fieldOther: 'yd_insistent', // a field not in the list above

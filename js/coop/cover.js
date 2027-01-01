@@ -960,6 +960,36 @@
     M(q) { const w = this.arm; for (const t of [0, 2]) this.low(q.sub(0, 0, t, 4), 0.5, 2.75, -w, w); this.run(q, -0.5, 0.5, -w - 0.06, w + 0.06, [[-0.5, 0.5, 2.1]], { whole: 1, ends: ['p', 'p'] }); },
   });
 
+  // ---------------- the shopping mall: the white partitions it closes a shop with, set in steel, on a dark foot; a clad column; counters;
+  // a stand of shelves, its goods on it (field_mall.js has their make: ML.T)
+  const MW = [0.96, 0.95, 0.93], panel = (q, a0, a1, b0, b1, h, i) => {
+    const n = Math.max(1, Math.round((a1 - a0) / 1.1)), w = (a1 - a0) / n, plain = { n: 0, chip: 0, uv: 2.4 }; q.box('mlDark', a0, -0.01, b0, a1, 0.12, b1, 0, Object.assign({ tint: q.t(i + 3, 0.95) }, plain));
+    for (let k = 0; k < n; k++) q.box('mlWall', a0 + k * w + 0.004, 0.12, b0 + 0.012, a0 + (k + 1) * w - 0.004, h - 0.05, b1 - 0.012, 0.004, Object.assign({ tint: q.t(i * 5 + k + 20, 1, MW) }, plain));
+    q.box('mlSteel', a0, h - 0.05, b0, a1, h, b1, 0.004, Object.assign({ tint: [0.86, 0.87, 0.9] }, plain)); for (const a of [a0, a1 - 0.03]) q.box('mlSteel', a, 0.12, b0, a + 0.03, h - 0.05, b1, 0, Object.assign({ tint: [0.8, 0.81, 0.84] }, plain));
+    q.hit(a0, 0, b0, a1, h, b1, 'wood');
+  };
+  field('mall', {
+    st: { mk: 'mlWall', tr: 'mlSteel' }, arm: 0.2, edge: 0.6,
+    run(q, a0, a1, b0, b1, S) { S.forEach((s, i) => { const l = Math.max(a0, s[0]), r = Math.min(a1, s[1]); if (r - l > 0.05) panel(q, l, r, b0, b1, s[2], i * 7); }); },
+    // (a counter: boards down its front, a dark top)
+    low(q, a0, a1, b0, b1) {
+      const o = { n: 0, chip: 0 }, n = Math.max(1, Math.round((a1 - a0) / 0.9)), w = (a1 - a0) / n; q.box('mlDark', a0, -0.01, b0, a1, 0.1, b1, 0, o); for (let k = 0; k < n; k++) q.box('mlWood', a0 + k * w + 0.003, 0.1, b0 + 0.01, a0 + (k + 1) * w - 0.003, LOW - 0.05, b1 - 0.01, 0.004, { n: 0, chip: 0, uv: 2, tint: q.t(k + 50, 1.02) });
+      q.box('mlDark', a0, LOW - 0.05, b0, a1, LOW, b1, 0.006, { n: 0, chip: 0, uv: 2.4, tint: [1.2, 1.2, 1.25] }); q.hit(a0, 0, b0, a1, LOW, b1, 'wood');
+    },
+    P(q) {
+      const o = { n: 0, chip: 0, uv: 2.4 }; q.sq('mlDark', 0, 0, 0.62, -0.01, 0.62, 0.24, 0.006, o); q.sq('mlWall', 0, 0, 0.6, 0.24, 0.6, 1.2, 0.006, Object.assign({ tint: q.t(1, 1, MW) }, o)); q.sq('mlSteel', 0, 0, 0.61, 1.2, 0.61, 1.26, 0, Object.assign({ tint: [0.86, 0.87, 0.9] }, o));
+      q.sq('mlWall', 0, 0, 0.6, 1.26, 0.6, 3.48, 0.006, Object.assign({ tint: q.t(2, 1, MW) }, o)); q.sq('mlSteel', 0, 0, 0.62, 3.48, 0.62, 3.6, 0.004, Object.assign({ tint: [0.86, 0.87, 0.9] }, o)); q.hit(-0.61, 0, -0.61, 0.61, 3.6, 0.61);
+    },
+    W(q) { this.run(q, -2.2, 2.2, -0.2, 0.2, [[-2.2, 2.2, H3]]); },
+    B(q) { this.run(q, -2.6, 2.6, -0.2, 0.2, [[-2.6, -1.1, 2.6], [-1.1, 0.4, 2.0], [0.4, 1.6, 1.5], [1.6, 2.6, 0.9]]); },
+    L(q) { this.low(q, -1.75, 1.75, -0.3, 0.3); },
+    // (parcels off a stand: three wide, two high, a lid on each)
+    U(q) {
+      const C = [[0.86, 0.4, 0.36], [0.34, 0.5, 0.66], [0.9, 0.76, 0.46], [0.42, 0.6, 0.48], [0.88, 0.86, 0.82]], put = (a0, y, b0, a1, h, b1, k) => { const c = C[Math.floor(q.h(k + 60) * 5)], o = { n: 0, chip: 0, uv: 2 }; q.box('mlPaint', a0 + 0.012, y, b0 + 0.012, a1 - 0.012, y + h - 0.12, b1 - 0.012, 0.004, Object.assign({ tint: c.map((v) => v * 0.92) }, o)); q.box('mlPaint', a0, y + h - 0.12, b0, a1, y + h, b1, 0.004, Object.assign({ tint: c }, o)); q.hit(a0, y, b0, a1, y + h, b1, 'wood'); };
+      for (const [i, a0, a1] of [[0, -1.18, -0.4], [1, -0.4, 0.42], [2, 0.42, 1.18]]) { put(a0, 0, -0.66, a1, 0.64, 0, i); put(a0, 0, 0, a1, 0.64, 0.66, i + 4); } put(-1, 0.64, -0.5, 0.1, 0.58, 0.5, 9); put(0.1, 0.64, -0.5, 0.95, 0.4, 0.5, 11);
+    },
+  });
+
   // ================================================================ made, stood up, taken away
   // cur: what stands in the room. nxt: what is being made for the next bout, a piece a frame, not in the room yet. word, word2: the host's own
   // (this bout's and the next one's), as they go out in 'vsg'. CV.n goes up whenever the room changes: whoever keeps places of it (vsbot.js)

@@ -6,13 +6,13 @@
 // up there too; and from the highest ledge something still reaches you.
 //   node tests/boss_height_test.js [guardian ...]     (mine gate ...; all twelve: some 35 minutes, one: two to four)
 const path = require('path');
-const ALL = ['backroom', 'battlefield', 'castle', 'catacombs', 'dusk', 'foundry', 'frozen', 'gate', 'grave', 'hamlet', 'mine', 'plant', 'shaft'];
+const ALL = ['backroom', 'battlefield', 'castle', 'catacombs', 'dusk', 'foundry', 'frozen', 'gate', 'grave', 'hamlet', 'mine', 'plant', 'shaft', 'mall'];
 
 // in the page. step(dt, you, vy): one step of the game, you held there; rest(): a breath for the page between two moves
 async function probe(G, step, field, rest) {
   // the moves to jump; ring: only what runs out from where it lands (it lands on you, and is left by walking: here it comes down 6 m short)
-  const JUMP = { backroom: ['swipe', 'slam', 'wires', 'lurk'], battlefield: ['sweep'], castle: ['sweep'], catacombs: ['lash'], dusk: ['drop'], foundry: ['swipe', 'wave'], frozen: ['sweep', 'pulse'], gate: ['sweep'], grave: ['slam', 'whirl'], hamlet: ['furrow'], mine: ['burrow', 'dive'], plant: ['swipe', 'hook', 'stomp', 'overload'], shaft: ['rings'] }[field];
-  const RING = { backroom: ['lurk'], dusk: ['drop'], plant: ['hook'], mine: ['burrow', 'dive'] }[field] || [], FAR = ['slam', 'furrow', 'wave', 'rings', 'overload', 'pulse'];
+  const JUMP = { backroom: ['swipe', 'slam', 'wires', 'lurk'], battlefield: ['sweep'], castle: ['sweep'], catacombs: ['lash'], dusk: ['drop'], foundry: ['swipe', 'wave'], frozen: ['sweep', 'pulse'], gate: ['sweep'], grave: ['slam', 'whirl'], hamlet: ['furrow'], mine: ['burrow', 'dive'], plant: ['swipe', 'hook', 'stomp', 'overload'], shaft: ['rings'], mall: ['swipe', 'slam', 'leap'] }[field];
+  const RING = { backroom: ['lurk'], dusk: ['drop'], plant: ['hook'], mine: ['burrow', 'dive'], mall: ['leap'] }[field] || [], FAR = ['slam', 'furrow', 'wave', 'rings', 'overload', 'pulse'];
   // what hurts by what it leaves or calls up, or not at all: not counted as a blow here
   const SOFT = ['horn', 'summon', 'eggs', 'dispatch', 'pits', 'river', 'cable'];
   // a foundry's heap keeps its list by itself: from which stage each of its moves comes
@@ -64,14 +64,14 @@ async function probe(G, step, field, rest) {
   // the same one jumped `lead` s before it lands (as measured standing: a move that went another way round this time is measured again)
   const leap = (id, t, s, ring, hit, first, lead, after, v0) => { for (let n = 0; n < 6; n++) { const at = Math.max(first, hit - lead), k = run(id, t, s, ring, at, hit + after, v0).hit; if (k === null || k > at) return k === null ? null : k - hit; hit = run(id, t, s, ring).hit ?? hit; } return 0; };
   // (the backroom's comes down no farther than 6.6 m off and is 3.3 m round: from 10 m one stood right on its edge, and was struck by the
-  // hands themselves in one of two goes)
+  // hands themselves in one of two goes; the mall's board comes down 9 m off at the most, and is 2.5 m round)
   const list = field === 'foundry' ? Object.keys(HEAP).map((id) => [id, HEAP[id]]) : b.S.attacks.map((a) => [a.id || a.k, a.phase || (a.m === 2 ? 2 : 1), a.m === 1 || a.p1]);
   const rows = []; let late = null;
   for (const p of [1, 2, 3]) {
     const L = list.filter((q) => q[1] === p && !(q[2] && p > 1)); if (!L.length) continue; if (p > 1 && !stage(p, [ground.x, 0, ground.z])) { late = p; break; }
     for (const [id] of L) for (const [name, t] of floors) {
       if (rest) await rest();
-      const jumps = JUMP.includes(id), ring = RING.includes(id), S = (field === 'backroom' && id === 'slam' ? from(t, [10.8, 11.6, 12.4]) : from(t)).filter((s) => (ring || (jumps && FAR.includes(id)) ? s.d >= (id === 'slam' ? 8 : 6) : true)), r = { id, p, name, y: t.y, n: 0, hit: 0, marked: 0, jumps, over: 0, heavy: 0, tried: 0, lead: null, bad: [] };
+      const jumps = JUMP.includes(id), ring = RING.includes(id), S = (field === 'backroom' && id === 'slam' ? from(t, [10.8, 11.6, 12.4]) : field === 'mall' && id === 'slam' ? from(t, [12.2, 13, 14]) : from(t)).filter((s) => (ring || (jumps && FAR.includes(id)) ? s.d >= (id === 'slam' ? 8 : 6) : true)), r = { id, p, name, y: t.y, n: 0, hit: 0, marked: 0, jumps, over: 0, heavy: 0, tried: 0, lead: null, bad: [] };
       for (const s of S) { const q = run(id, t, s, ring); r.n++; if (q.hit === null) continue; r.hit++; if (q.mark) r.marked++; const w0 = q.warn ?? 0; r.lead = Math.min(r.lead ?? 99, q.hit - w0); if (jumps) { r.tried++; const g = leap(id, t, s, ring, q.hit, w0 + 0.3, 0.35, 0.1), h = leap(id, t, s, ring, q.hit, 0, 0.24, 0.16, VH); if (g === null) r.over++; else r.bad.push('jump ' + s.d + ' m, ' + g.toFixed(2)); if (h === null) r.heavy++; else r.bad.push('low jump ' + s.d + ' m, ' + h.toFixed(2)); } if (!q.mark) r.bad.push('no mark ' + s.d + ' m by ' + q.by + ' {' + q.why + '}'); }
       rows.push(r);
     }

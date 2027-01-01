@@ -187,8 +187,8 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       g.strokeStyle = '#8a2a1a'; g.lineWidth = 7; g.beginPath(); g.arc(ox, oy, R * 0.74, a1 - 0.5, a1); g.stroke();
       for (let i = 0; i <= 50; i++) { const a = a0 + (a1 - a0) * i / 50, L = i % 10 === 0 ? 16 : i % 5 === 0 ? 11 : 6; g.lineWidth = i % 10 === 0 ? 3 : 1.5; g.beginPath(); g.moveTo(ox + Math.cos(a) * R * 0.78, oy + Math.sin(a) * R * 0.78); g.lineTo(ox + Math.cos(a) * (R * 0.78 - L), oy + Math.sin(a) * (R * 0.78 - L)); g.stroke(); }
       g.fillStyle = '#26221c'; g.font = 'bold 17px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      for (let i = 0; i <= 5; i++) { const a = a0 + (a1 - a0) * i / 5; g.fillText(String(i * [2, 20, 5, 100][k]), ox + Math.cos(a) * R * 0.52, oy + Math.sin(a) * R * 0.52); }
-      g.font = 'bold 22px serif'; g.fillText(['kV', 'A', 'MW', 'V'][k], ox, oy + R * 0.42);
+      for (let i = 0; i <= 5; i++) { const a = a0 + (a1 - a0) * i / 5; G.Odd.text(g, 'dial' + i, ox + Math.cos(a) * R * 0.52, oy + Math.sin(a) * R * 0.52, 15, { n: 1, col: '#26221c' }); }
+      G.Odd.text(g, 'unit' + k, ox, oy + R * 0.42, 19, { n: 2, col: '#26221c' });
       const na = a0 + (a1 - a0) * (0.05 + r() * 0.5); g.strokeStyle = '#111'; g.lineWidth = 4; g.beginPath(); g.moveTo(ox - Math.cos(na) * 14, oy - Math.sin(na) * 14); g.lineTo(ox + Math.cos(na) * R * 0.74, oy + Math.sin(na) * R * 0.74); g.stroke();
       g.fillStyle = '#222'; g.beginPath(); g.arc(ox, oy, 9, 0, 7); g.fill();
       for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(${70 + r() * 30},${50 + r() * 20},${20 + r() * 10},${0.08 + r() * 0.14})`; g.beginPath(); g.arc(ox + (r() - 0.5) * R * 1.6, oy + (r() - 0.5) * R * 1.6, 4 + r() * 22, 0, 7); g.fill(); }
@@ -206,7 +206,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     g.fillStyle = '#141414'; g.beginPath(); g.moveTo(140, 58); g.lineTo(108, 118); g.lineTo(130, 116); g.lineTo(112, 156); g.lineTo(152, 100); g.lineTo(130, 102); g.lineTo(148, 58); g.closePath(); g.fill();
     lines(0, 0, 186, 3, '#1a1a1a');
     plate(256, 0, '#ece6d4'); g.fillStyle = '#a82418'; g.fillRect(262, 6, 244, 74); lines(256, 0, 26, 2, '#f0e8d8'); lines(256, 0, 104, 6, '#1a1a1a');
-    for (const [k, t] of [[2, '1'], [3, '2']]) { const ox = (k % 2) * 256, oy = 256; plate(ox, oy, '#d9b41c'); g.fillStyle = '#141414'; g.font = 'bold 150px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('No.' === t ? t : t, ox + 128, oy + 140); g.font = 'bold 44px sans-serif'; g.fillText('No.', ox + 128, oy + 44); }
+    for (const [k, t] of [[2, '1'], [3, '2']]) { const ox = (k % 2) * 256, oy = 256; plate(ox, oy, '#d9b41c'); g.fillStyle = '#141414'; G.Odd.text(g, 'tag' + t, ox + 128, oy + 148, 132, { n: 1, w: 0.15, col: '#141414' }); G.Odd.text(g, 'no', ox + 128, oy + 44, 34, { n: 3, col: '#141414' }); }
     // the years: yellowing, grime, chips to the iron, rust bleeding down from the holes
     for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(${90 + r() * 40},${70 + r() * 30},${30 + r() * 20},${0.05 + r() * 0.12})`; g.beginPath(); g.arc(r() * 512, r() * 512, 3 + r() * 30, 0, 7); g.fill(); }
     for (let i = 0; i < 120; i++) { g.fillStyle = r() < 0.5 ? '#1b1a19' : '#3a2416'; g.beginPath(); const x = r() * 512, y = r() * 512, s = 1 + r() * 5; g.ellipse(x, y, s * (1 + r()), s, r() * 3, 0, 7); g.fill(); }

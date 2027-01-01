@@ -840,6 +840,8 @@
       MV.mirror = (fn) => { if (!(K.live && K.role === 'host')) return fn(); const s0 = K.src; if (!s0) K.src = {}; K.own++; try { return fn(); } finally { K.own--; K.src = s0; } };
       MV.net = (m) => { if (K.live && K.role === 'host') K.send(m); };
       MV.most = () => (K.live && K.players.size > 1 ? 2 : 1);
+      // (nffoes_mall.js: a マネキン stands still while anyone looks at it. This page's own player by the screen, the others by what each sends of where he looks)
+      const MALL = G.FieldFoes && G.FieldFoes.MALL; if (MALL) { MALL.SEE.self = () => !(K.live && K.swap ? K.swapDead : G.player.dead); MALL.SEE.others = () => { const L = []; if (K.live) for (const rp of K.players.values()) if (rp.id !== K.id && !rp.dead && rp.to) L.push({ id: rp.id, p: { x: rp.to.x, y: rp.to.y + (rp.cr ? 1.1 : 1.6), z: rp.to.z }, yaw: rp.yaw, pitch: rp.pitch, ads: rp.ads }); return L; }; }
       K.handlers.mvx = function (m) { if (K.role !== 'host') MV.unmark(m.g); };
     }
     if (G.Shrine) {

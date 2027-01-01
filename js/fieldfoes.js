@@ -707,15 +707,15 @@
     for (let i = 0; i < 1400; i++) { const v = rnd(); g.fillStyle = `rgba(${v < 0.5 ? '40,32,18' : '170,150,100'},${0.05 + rnd() * 0.12})`; g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 3, 1); }
     g.strokeStyle = 'rgba(30,24,14,0.85)'; g.lineWidth = 3; g.strokeRect(9, 9, W - 18, H - 18);
     g.fillStyle = 'rgba(28,22,12,0.92)'; g.font = 'bold 22px sans-serif'; g.textBaseline = 'middle';
-    g.fillText('保守点検車  TK-3', 22, 33); g.font = '17px sans-serif'; g.fillText('製造番号  0412', 22, 62); g.fillText('DC 48V    1973', 22, 88);
-    g.fillStyle = 'rgba(255,240,200,0.12)'; g.fillText('DC 48V    1973', 23, 89);
+    G.Odd.mark(g, 'bolt', 36, 36, 26, 'rgba(28,22,12,0.92)'); for (const [w, n, x, y, z] of [['cart', 6, 124, 36, 20], ['serial', 5, 76, 66, 14], ['made', 4, 176, 66, 14], ['volts', 7, 92, 92, 14]]) G.Odd.text(g, w, x, y, z, { n, col: 'rgba(28,22,12,0.92)' });
+    G.Odd.text(g, 'volts', 93, 93, 14, { n: 7, col: 'rgba(255,240,200,0.12)' });
     for (const [x, y] of [[16, 16], [W - 16, 16], [16, H - 16], [W - 16, H - 16]]) { g.fillStyle = '#4a3c22'; g.beginPath(); g.arc(x, y, 5, 0, 6.3); g.fill(); }
     const gr = g.createRadialGradient(W * 0.4, H * 0.5, 10, W * 0.5, H * 0.5, W * 0.6); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(30,20,8,0.45)'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   });
   const stencilTex = () => canv('rv_sten', 256, 128, (g, W, H) => {
     const rnd = rng0(53);
-    g.fillStyle = 'rgba(22,20,18,0.72)'; g.font = 'bold 60px sans-serif'; g.textBaseline = 'middle'; g.fillText('点検3', 14, 60);
-    g.font = 'bold 20px sans-serif'; g.fillText('高電圧  注意', 16, 116);
+    g.fillStyle = 'rgba(22,20,18,0.72)'; G.Odd.text(g, 'check', 126, 54, 62, { n: 4, w: 0.17, col: 'rgba(22,20,18,0.72)' });
+    G.Odd.mark(g, 'bolt', 30, 110, 24, 'rgba(22,20,18,0.72)'); G.Odd.text(g, 'high', 124, 111, 18, { n: 6, col: 'rgba(22,20,18,0.72)' });
     g.globalCompositeOperation = 'destination-out';
     for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(0,0,0,${0.3 + rnd() * 0.7})`; g.beginPath(); g.ellipse(rnd() * W, rnd() * H, 1 + rnd() * 6, 0.6 + rnd() * 2.5, rnd() * 3, 0, 6.3); g.fill(); }
     for (let i = 0; i < 12; i++) { g.fillRect(0, (i / 12) * H + rnd() * 4, W, 1); }   // (the stencil's bridges)

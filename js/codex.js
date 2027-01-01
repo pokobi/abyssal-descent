@@ -385,6 +385,17 @@
   // (the rarity of a field is its depth: the surface uncommon, the eight of the middle tiers one pool and rare, the deep epic; the backrooms,
   // met at any depth, rare)
   const FIELD_INFO = {
+    mall: { icon: '🛍️', rarity: 'uncommon', desc: '明かりのついたままの無人のショッピングモール。エスカレーターと動く歩道が止まらずに動き続ける。' },
+    neon: { icon: '🌃', rarity: 'uncommon', desc: '看板の光に埋もれた夜の高層街。高架の線路を無人の電車が走り抜け、当たると敵もろとも大ダメージを受ける。' },
+    jukai: { icon: '🌲', rarity: 'uncommon', desc: '塔のような枯れ木と絡み合う根の森。低い所には濃い霧がたまり、枝の上は見通しがいい。' },
+    library: { icon: '📚', rarity: 'rare', desc: '天井まで本棚の続く大図書館。大きな本棚がレールの上を往復し、道と隠れる場所が変わる。' },
+    fightpit: { icon: '🏟️', rarity: 'rare', desc: '骸骨の観客が見下ろす砂の闘技場。床の溝を回る刃が動き続ける。' },
+    snowpeak: { icon: '🏔️', rarity: 'rare', desc: '切り立った雪山の頂。強い風が一方向に吹き続け、風下へは遠くまで跳べる。' },
+    twister: { icon: '🌪️', rarity: 'rare', desc: '巨大な竜巻の内側。巻き上げられた家や道の足場がゆっくり回り、外側の風は上へ吹き飛ばす。' },
+    highrise: { icon: '🏗️', rarity: 'rare', desc: '雲より高い骨組みだけのビル。吊られた鉄骨と昇降機が決まった道を動き続ける。' },
+    glitch: { icon: '👾', rarity: 'epic', desc: '作りかけの床と貼り間違えた壁が宙に浮く、壊れた場所。足場の一部が一定の間隔で消えては現れる。' },
+    station: { icon: '🛰️', rarity: 'epic', desc: '青い惑星を見下ろす捨てられた宇宙ステーション。重力が弱く、高く遠くまで跳べる。' },
+    shroom: { icon: '🍄', rarity: 'epic', desc: '家より大きなキノコが青く光る地底の森。傘を踏むと高く跳ねる。' },
     grave: { icon: '🪦', rarity: 'uncommon', desc: '月明かりの下の屋外の墓地。墓石・鉄柵・枯れ木・霊廟が並ぶ。守護者は長い墓道の先で待つ。' },
     gate: { icon: '🚪', rarity: 'rare', desc: '迷宮の入口。鉄格子の窓から月明かりが差し込む。守護者の間の石の扉をくぐると戻れない。' },
     halls: { icon: '🏛️', rarity: 'rare', desc: '溶岩の谷で東西に分かれた3階建ての迷宮の中層。谷には板の橋と細い鎖が渡る。鉄格子の部屋の「湧き墓」に近づくと敵が這い出る。' },

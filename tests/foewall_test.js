@@ -28,12 +28,14 @@ const LIST = [
   ['ff_pikeman', 'lancecharge', 6, { h: 1 }], ['ff_pikeman', 'thrusts', 2.6], ['ff_prisoner', 'sweep', 2], ['ff_prisoner', 'ball', 6, { at: 'spot' }], ['ff_orebeetle', 'oreroll', 7],
   ['ff_orebeetle', 'oreshed', 2.8, { at: 'spot' }], ['ff_icewarden', 'fists', 2.2, { h: 0.2 }], ['ff_knight', 'shieldpush', 2.6], ['ff_knight', 'wheel', 2.6, { turned: true }], ['ff_rockwarden', 'rollrock', 9], ['ff_jailer', 'shove', 1.35],
   ['ff_lost', 'clutch', 1.6], ['ff_lost', 'topple', 4], ['ff_wiring', 'floorarc', 6], ['ff_wiring', 'lash', 2],
+  ['ff_mannequin', 'chop', 1.7], ['ff_mannequin', 'hug', 3.6], ['ff_guard', 'taser', 7], ['ff_guard', 'baton', 1.8],
 ];
 
 function setup(off) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z), GM = G.game, P = G.player, MV = G.FoeMoves, H = MV.H, E = G.enemies, C = G.combat;
   window.requestAnimationFrame = () => 0; G.renderer.render = () => {}; G.renderer.compile = () => {};
   GM.dev = { god: true, speed: 1 };
+  if (G.FieldFoes && G.FieldFoes.MALL) G.FieldFoes.MALL.SEE.self = () => false;   // (a マネキン moves only while it is not looked at: nffoes_mall.js)
   if (off) E.open = E.openAt = E.reaches = () => true;
   const FT = (window.FT = {}), step = (n) => { for (let i = 0; i < n; i++) { GM.step(1 / 60, 1); if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } } };
   // an open flat place, L long the way of an axis (the walls are boxes), and some room about it

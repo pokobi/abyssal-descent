@@ -11,17 +11,17 @@
     hard: { name: 'ハード', en: 'HARD', icon: '🔥', col: '#e07040', areas: 21, mul: 1.5, segs: [['gate', 3], ['halls', 6], ['ruin', 9]], draw: [[0, 1], [1, 2], [2, 3]], depth: [0, 8, 16], desc: '手強い敵・深層の変異体・異変が現れる。' },
     extra: { name: 'エクストラ', en: 'EXTRA', icon: '☠️', col: '#78b0f0', areas: 21, mul: 3, segs: [['ruin', 6], ['ruin', 10], ['ruin', 10]], draw: [[0, 1], [2, 3], [3]], depth: [6, 22, 34], desc: '最も過酷な難易度。ラン中に魂の灯火は増えない。' },
   };
-  R.FIELD_NAME = { grave: '墓地', gate: '城門', halls: '大回廊', ruin: '廃墟', hamlet: '廃村', dusk: '夕暮れの都', catacombs: '地下墓所', castle: '古城', flooded: '水没回廊', foundry: '溶鉱炉', frozen: '氷窟', sanctum: '天空の神殿', battlefield: '古戦場', shaft: '大縦坑', mine: '廃坑', pillars: '石柱の海', spire: '逆さの尖塔', plant: '廃発電所', backroom: 'バックルーム' };
+  R.FIELD_NAME = { mall: 'ショッピングモール', neon: 'ネオン街', jukai: '霧の樹海', library: '沈黙の図書館', fightpit: '地下闘技場', snowpeak: '吹雪の山頂', twister: '竜巻の中', highrise: '建設中の高層ビル', glitch: '壊れた世界', station: '宇宙ステーション', shroom: '光るキノコの森', grave: '墓地', gate: '城門', halls: '大回廊', ruin: '廃墟', hamlet: '廃村', dusk: '夕暮れの都', catacombs: '地下墓所', castle: '古城', flooded: '水没回廊', foundry: '溶鉱炉', frozen: '氷窟', sanctum: '天空の神殿', battlefield: '古戦場', shaft: '大縦坑', mine: '廃坑', pillars: '石柱の海', spire: '逆さの尖塔', plant: '廃発電所', backroom: 'バックルーム' };
   // ---- the fields of a run: four depth tiers of three fields each. A difficulty's segments name the tier (by its first field, as above);
   // every run draws one field of that tier per segment (never the same one twice in a run while there is another to take), so the
   // depth, foe numbers and strength of each segment stay exactly what they were and only the place changes.
   // The backrooms belong to no depth: they stand in all four tiers, so that every segment of every difficulty may draw them, at the odds of
   // any other field there (tiersOf takes a field once; whoever goes through every tier's fields takes each once too).
   R.TIERS = [
-    ['grave', 'hamlet', 'dusk', 'battlefield', 'backroom'], // 地上
+    ['grave', 'hamlet', 'dusk', 'battlefield', 'backroom', 'mall', 'neon', 'jukai'], // 地上
     ['gate', 'catacombs', 'castle', 'shaft', 'backroom'], // 入口
-    ['halls', 'flooded', 'frozen', 'mine', 'backroom'], // 中層
-    ['ruin', 'foundry', 'sanctum', 'pillars', 'spire', 'plant', 'backroom'], // 深層
+    ['halls', 'flooded', 'frozen', 'mine', 'backroom', 'library', 'fightpit', 'snowpeak', 'twister', 'highrise'], // 中層
+    ['ruin', 'foundry', 'sanctum', 'pillars', 'spire', 'plant', 'backroom', 'glitch', 'station', 'shroom'], // 深層
   ];
   R.tierOf = (f) => R.TIERS.findIndex((t) => t.includes(f));
   R.baseOf = (f) => { const t = R.TIERS[R.tierOf(f)]; return t ? t[0] : f; };

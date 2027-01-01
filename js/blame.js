@@ -63,6 +63,7 @@
     ff_jailer: { shove: '体当たり', cage: '檻', callprisoner: '囚人呼び' },
     ff_lost: { clutch: '掴みかかり', topple: '倒れ込み' },
     ff_wiring: { floorarc: '床を走る電気', lash: '電線の足払い' },
+    ff_mannequin: { chop: '打ち下ろし', hug: '抱きつき' }, ff_guard: { taser: '電気銃', baton: '警棒' },
   };
   B.FOE = FOE;
   // the names of all a foe of this kind does, in its list's order, once each (the codex)
@@ -159,7 +160,7 @@
   // a place that hurts with nobody behind it, or a foe's that says nothing of itself (combat.js C.zone's kinds)
   const ZONE = { fire: '炎', acid: '酸', poison: '毒の霧', shock: '感電', arrowrain: '矢の雨', gravity: '重力場', whirl: '渦', grasp: '亡者の手', ink: '墨', fbmelt: '溶鉄' };
   B.zone = (kind) => ZONE[kind];
-  const BARREL = { plant: '爆発したドラム缶', backroom: '爆発した洗剤缶' };
+  const BARREL = { plant: '爆発したドラム缶', mall: '破裂したヘリウムボンベ', backroom: '爆発した洗剤缶' };
   B.barrel = (d) => (G.Run && G.game.run && BARREL[G.Run.field(G.game.area)]) || '爆発した樽';
   // yours, or a friend's: what a throwable, a launcher's round or a skill is called (runlog.js keys it)
   B.own = function (info) { const n = G.RunLog.nameOf(G.RunLog.key(info, 'explosion')); return n ? n[1] : '爆発'; };

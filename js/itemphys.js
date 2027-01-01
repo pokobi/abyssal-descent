@@ -37,7 +37,7 @@
       mass: o.mass || 1, m: MAT[o.mat] || MAT.metal, mat: MAT[o.mat] ? o.mat : 'metal', float: !!o.float, g: o.grav || GRAV, ball: !!o.ball, light: !!o.light, quiet: !!o.quiet,
       px: 0, py: 0, pz: 0, pa: 0, pb: 0, pc: 0, pd: 1, ex: hx, ey: hy, ez: hz,
       awake: true, acc: 0, n: 0, t: 0, tc: 0, still: 0, near: null, nextG: 0, gx: 0, gy: 0, gz: 0, grids: null, sup: null, inner: false,
-      lvl: NaN, wd: 0, wet: false, adrift: false, hit: 0, backs: 0, tips: 0, tries: 0, home: o.home || null, rev: 0, fin: null, guest: false, alone: false, lost: 0, gr: null, belt: false, pts: null,
+      lvl: NaN, wd: 0, wet: false, adrift: false, hit: 0, backs: 0, tips: 0, tries: 0, home: o.home || null, rev: 0, fin: null, guest: false, alone: false, lost: 0, gr: null, belt: false, lift: null, pts: null,
       broad: !o.ball && hz > hx * 0.4 && hy < hz * 0.42, grip: 1, // (a coat of mail, a shield: it does not stay standing against a wall as a gun does)
     };
     // (the points of it felt for against uneven ground, besides its corners: along its length and across its breadth)
@@ -307,8 +307,8 @@
     if (b.grids.length) onGround(b, mar);
     for (const e of b.near) onBox(b, e, mar, rem);
     // (a belt under it carries it on)
-    b.belt = false;
-    if (w.belts && w.belts.length) for (const q of w.belts) if (b.x > q.x0 && b.x < q.x1 && b.z > q.z0 && b.z < q.z1 && abs(b.y - b.ey - q.y) < 0.15) { b.belt = true; for (let i = 0; i < nC; i++) if (NY[i] > 0.6) { CVX[i] += q.dx * q.sp; CVZ[i] += q.dz * q.sp; } }
+    b.belt = false; b.lift = null;
+    if (w.belts && w.belts.length) for (const q of w.belts) if (b.x > q.x0 && b.x < q.x1 && b.z > q.z0 && b.z < q.z1 && abs(b.y - b.ey - q.y) < (q.dy ? 0.32 : 0.15)) { b.belt = true; if (q.dy > 0) b.lift = q; for (let i = 0; i < nC; i++) if (NY[i] > 0.6) { CVX[i] += q.dx * q.sp; CVY[i] += (q.dy || 0) * q.sp; CVZ[i] += q.dz * q.sp; } }
   }
 
   // ------------------------------------------------------------------------------------------------ a step
@@ -369,6 +369,8 @@
     if (b.gr && !b.quiet && b.tc > 0 && b.tc < 1.7 && (b.n & 3) === 0) part(b);
     const sp = sqrt(b.vx * b.vx + b.vy * b.vy + b.vz * b.vz), om = sqrt(b.wx * b.wx + b.wy * b.wy + b.wz * b.wz);
     touch(b, w, (sp + om * b.r) * DT * 1.15 + 0.012, rem);
+    // (on stairs that climb: once it lies on them they take it up as it lies)
+    if (b.lift && nC && b.tc > 0.4) { const q = b.lift, v = q.sp * DT; b.x += q.dx * v; b.y += q.dy * v; b.z += q.dz * v; b.vx = b.vy = b.vz = b.wx = b.wy = b.wz = 0; b.still = 0; b.t = min(b.t, 2); return; }
     if (nC) solve(b);
     // (a broad one leaning on something: its foot slides away from under it)
     if (b.broad) { b.grip = 1; if (AR[4] < 0.7) for (let i = 0; i < nC; i++) if (CL[i] > 0 && abs(NY[i]) < 0.8) { b.grip = 0.15; break; } }

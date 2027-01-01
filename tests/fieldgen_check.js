@@ -9,7 +9,7 @@
 // 石壁 set down on somebody by a wall leaves nobody in it (abilities.js).
 //   node tests/fieldgen_check.js [-n 2] [field,field]     -n: how many more of each field     (exit code 0 = all fine)
 const { spawnSync } = require('child_process');
-const FIELDS = ['grave', 'gate', 'halls', 'sanctum', 'battlefield', 'plant', 'shaft', 'mine', 'pillars', 'catacombs', 'castle', 'backroom', 'hamlet', 'dusk', 'flooded', 'foundry', 'frozen'];
+const FIELDS = ['grave', 'gate', 'halls', 'sanctum', 'battlefield', 'plant', 'shaft', 'mine', 'pillars', 'catacombs', 'castle', 'backroom', 'mall', 'hamlet', 'dusk', 'flooded', 'foundry', 'frozen'];
 const KNOWN = [ // (each fell short of one of these before: 2026-12-26)
   ['combat', 'halls', 10, 623017234], ['elite', 'plant', 12, 242698642], ['combat', 'shaft', 10, 1353790670], ['elite', 'hamlet', 3, 1973822454],
   ['combat', 'flooded', 8, 1358493883], ['feast', 'flooded', 19, 1358420157], ['combat', 'foundry', 2, 1541759135], ['combat', 'foundry', 8, 1541868075], ['elite', 'mine', 19, 1113142804],
@@ -67,14 +67,14 @@ function area(kind, f, n, seed) {
   if (kind === 'defense' && B.length < 3) bad(B.length + ' beacons');
   if (SH.st && SH.st.w === w && SH.st.fence) trial(w, SH.st, seed, bad);
 }
-// a body's own way over the square, a quarter of a metre at a time, from the middle; then where the trial's foes come out
+// a body's own way over the square, a quarter of a metre at a time, from the middle (a stair and the floor under it both); then where the trial's foes come out
 function trial(w, st, seed, bad) {
-  shrines++; const { C, FH } = st.spot, Q = 0.25, M = Math.ceil(FH / Q), key = (a, b) => (a + 500) * 1000 + b + 500, seen = new Map([[key(0, 0), C.y]]), q = [[0, 0, C.y]], cut = [], inn = [];
+  shrines++; const { C, FH } = st.spot, Q = 0.25, M = Math.ceil(FH / Q), key = (a, b, y) => ((a + 500) * 1000 + b + 500) * 16 + Math.max(0, Math.min(15, Math.floor(y / 2.4) + 4)), seen = new Map([[key(0, 0, C.y), C.y]]), q = [[0, 0, C.y]], cut = [], inn = [];
   st.rng = new G.RNG(seed ^ 77); P.pos.set(C.x, C.y, C.z); SH._walls(st, true);
-  while (q.length) { const [a, b, y] = q.pop(); for (const [da, db] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a2 = a + da, b2 = b + db, x = C.x + a2 * Q, z = C.z + b2 * Q; if (Math.abs(a2) > M || Math.abs(b2) > M || seen.has(key(a2, b2)) || Math.abs(x - C.x) > FH - 0.2 || Math.abs(z - C.z) > FH - 0.2) continue; const g = w.groundAt(new V3(x, y + 0.55, z), 0.3, 3.2); if (!(g > y - 2.6) || g > y + 0.56 || !w.bodyFree(new V3(x, g + 0.03, z), 0.3, 1.7)) continue; seen.set(key(a2, b2), g); q.push([a2, b2, g]); } }
+  while (q.length) { const [a, b, y] = q.pop(); for (const [da, db] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a2 = a + da, b2 = b + db, x = C.x + a2 * Q, z = C.z + b2 * Q; if (Math.abs(a2) > M || Math.abs(b2) > M || Math.abs(x - C.x) > FH - 0.2 || Math.abs(z - C.z) > FH - 0.2) continue; const g = w.groundAt(new V3(x, y + 0.55, z), 0.3, 3.2); if (!(g > y - 2.6) || g > y + 0.56 || seen.has(key(a2, b2, g)) || !w.bodyFree(new V3(x, g + 0.03, z), 0.3, 1.7)) continue; seen.set(key(a2, b2, g), g); q.push([a2, b2, g]); } }
   for (let r = 0; r < 4; r++) for (const p of SH._points(st, 5)) {
     const a = Math.round((p.x - C.x) / Q), b = Math.round((p.z - C.z) / Q); let ok = false;
-    for (let da = -2; da <= 2 && !ok; da++) for (let db = -2; db <= 2; db++) { const y = seen.get(key(a + da, b + db)); if (y !== undefined && Math.abs(y - p.y) < 1.1) { ok = true; break; } }
+    for (let da = -2; da <= 2 && !ok; da++) for (let db = -2; db <= 2; db++) { for (const h of [-2.4, 0, 2.4]) { const y = seen.get(key(a + da, b + db, p.y + h)); if (y !== undefined && Math.abs(y - p.y) < 1.1) ok = true; } if (ok) break; }
     if (!ok) cut.push(p); if (w.query(p.x - 0.15, p.y + 0.6, p.z - 0.15, p.x + 0.15, p.y + 1.5, p.z + 0.15).some((c) => !c.navIgnore && !c.enemyOnly && !c.dest)) inn.push(p);
   }
   SH._walls(st, false);

@@ -79,6 +79,7 @@
     ff_turnkey: ['groundpound', 'spear'], ff_stoker: ['fireball', 'firestorm'],
     ff_robber: ['fireball', 'firestorm'], ff_dog: ['dash', 'lunge'], ff_jailer: ['grasp', 'sk_shieldrush'], ff_prisoner: ['groundpound', 'spikes'],
     ff_lost: ['dash', 'lunge'], ff_wiring: ['chain'],
+    ff_mannequin: ['dash', 'lunge'], ff_guard: ['chain'],
   };
   const BY_VARIANT = { fire: ['fireball', 'firestorm', 'meteor'], frost: ['icespear', 'frostnova'], venom: ['toxic', 'sk_acid'], storm: ['chain', 'leap'], tide: ['waterbolt', 'whirlpool'], shadow: ['grasp', 'gravity'], bone: ['spikes', 'spear'], crystal: ['icespear', 'spikes'], abyss: ['gravity', 'meteor'] };
   // a foe's name with what it uses (as 覇者・ is written): 火球使い・…

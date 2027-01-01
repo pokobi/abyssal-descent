@@ -44,6 +44,7 @@ const only = process.argv.slice(2);
         for (let k = 0; k < 600 && GM._warming; k++) await sl(50);
         G.enemies.clear(); await sl(300);
         GM.dev = { speed: 1 };
+        if (G.FieldFoes && G.FieldFoes.MALL) G.FieldFoes.MALL.SEE.self = () => false;   // (a マネキン moves only while it is not looked at: nffoes_mall.js)
         const e0 = window.__errs = (window.__errs || 0);
         const def = G.ENEMY_BY_ID['${id}'];
         const w = G.world;

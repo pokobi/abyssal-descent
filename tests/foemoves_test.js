@@ -17,6 +17,7 @@ function setup() {
   const V = (x, y, z) => new THREE.Vector3(x, y, z), GM = G.game, P = G.player, MV = G.FoeMoves, H = MV.H, E = G.enemies, C = G.combat;
   window.requestAnimationFrame = () => 0; G.renderer.render = () => {}; G.renderer.compile = () => {};
   GM.dev = { god: true, speed: 1 };
+  if (G.FieldFoes && G.FieldFoes.MALL) G.FieldFoes.MALL.SEE.self = () => false;   // (a マネキン moves only while it is not looked at: nffoes_mall.js)
   const FT = (window.FT = {}), FIRST = { 'ff_gravecaller bonebomb': 'raise' };
   // an open flat place, L long
   const place = (L) => {

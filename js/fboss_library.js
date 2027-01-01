@@ -67,7 +67,7 @@
   }
   // a line of writing: how dark at (u across the line 0..1, v up the line 0..1), its own words by seed
   const script = (u, v, line, s, dens) => { const x = u * dens, w = Math.floor(x / 5 + h2(line, 1, s) * 3), gap = h2(w, line, s + 3) < 0.16 || (x / 5 + h2(line, 1, s) * 3) % 1 > 0.86; if (gap) return 0; const c = Math.floor(x), f = x - c, k = h2(c, line, s + 5), up = 0.3 + 0.55 * k, st = Math.abs(f - 0.5 - (v - 0.4) * 0.3) < 0.2 && v < up + 0.15 && v > 0.12, bar = Math.abs(v - 0.2 - 0.25 * h2(c, line, s + 7)) < 0.09; return st || bar ? 0.75 + 0.25 * k : 0; };
-  // the writing itself is the signs' own script of no land (oddscript.js), laid out in lines once (rows: [y, size, x0, x1] of the square, y from its top);
+  // the writing itself is the signs' own (oddscript.js), laid out in lines once (rows: [y, size, x0, x1] of the square, y from its top);
   // where there is no canvas to draw on, strokes of the same weight
   function inked(name, n, rows, w) {
     let d = null; try { const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true }); g.strokeStyle = g.fillStyle = '#000';

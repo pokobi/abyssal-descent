@@ -18,7 +18,7 @@
   const FUEL = (PA.FUEL = { max: 100, rise: 40, hold: 20, burst: 15, back: 20, wait: 1.5, kill: 30 }); // (wait: s on the ground after the last of it was spent before any comes back)
   PA.HIGH = 30; PA.UP = 5.5; PA.UP2 = 11; PA.AIR = 0.2;
   // (急加速: off at v0 + out, dying away towards out with no step in it, over len m; the push holds the height for push s, then the fall comes back bit by bit)
-  const BURST = (PA.BURST = { len: 7, v0: 4, out: 13.5, fade: 0.18, push: 0.18, T: 0.5, turn: 2, cd: 3 });
+  const BURST = (PA.BURST = { len: 9, v0: 2, out: 17, fade: 0.25, push: 0.2, T: 0.5, turn: 2, cd: 3, run: 11, air: 1.8, slide: 0.45 });
   const EMERG = (PA.EMERG = { hp: 0.3, t: 3, red: 0.4, cd: 60 });
   const S = () => CL().state(), has = (id) => CL().has(id), boon = (id) => !!P() && P().has(id), FX = () => G.ParaFx;
   PA.phone = () => document.documentElement.classList.contains('m');
@@ -92,6 +92,7 @@
     const down = I.down('jump'); if (down) J.h += dt;
     // ---- 急加速
     const air = !p.grounded && !(p.coyote > 0);
+    if (J.burst) J.run = 2.5; else if (J.run > 0) runOut(p, dt, wx, wz, wl, ok);
     if (J.burst) {
       const b = J.burst, hs = Math.hypot(p.vel.x, p.vel.z);
       // (over: on the ground, held by something, run into a wall, steered back against - what speed there is stays with you)
@@ -123,6 +124,17 @@
     if (p.grounded || p.swimming) { if (J.rest < FUEL.wait) J.rest += dt; else PA.add(PA.backRate() * dt); } // (a plain jump stops the count, it does not begin it anew)
     p.jet = mode;
   };
+  // what speed the burst left: in the air what is over a run wears off slowly (BURST.air); come down on the ground it runs out over BURST.slide s,
+  // where the legs would have had it back at a run, or at a stand, within a stride. A wall, or steering back against it, ends it
+  function runOut(p, dt, wx, wz, wl, ok) {
+    J.run -= dt; const hs = Math.hypot(p.vel.x, p.vel.z), g = p.grounded && !p.sliding;
+    if (!ok || p.sliding || (p.grounded && p.vel.y > 2)) { J.run = 0; J.gv = 0; return; }
+    if (!g) { J.gv = 0; if (hs > BURST.run) { const k = (BURST.run + (hs - BURST.run) * Math.exp(-dt / BURST.air)) / hs; p.vel.x *= k; p.vel.z *= k; J.ax = p.vel.x; J.az = p.vel.z; J.av = hs * k; } else J.av = 0; return; }
+    if (!J.gv) { if (!(J.av > BURST.run)) { J.run = 0; return; } J.gv = J.av; J.gx = J.ax / J.av; J.gz = J.az / J.av; J.av = 0; J.run = 1.2; }
+    J.gv *= Math.exp(-dt / BURST.slide); const on = p.vel.x * J.gx + p.vel.z * J.gz;
+    if (J.gv < 1.5 || on >= J.gv || on < J.gv * 0.3 || (wl > 0 && wx * J.gx + wz * J.gz < -0.3)) { J.run = 0; J.gv = 0; return; }
+    p.vel.x += J.gx * (J.gv - on); p.vel.z += J.gz * (J.gv - on); if (p._corr) p._corr.x = p._corr.z = 0;
+  }
   function startBurst(p, wx, wz, wl) {
     const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), d = V();
     // (the way one steers, or not at all: the way one faces. Always level: it does not lift)

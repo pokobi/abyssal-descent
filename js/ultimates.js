@@ -41,7 +41,7 @@
     // (技師's: js/engrobot.js)
     ['ult_robot', '作業用ロボット', '🤖', 'epic', 8200, 130, '12秒間、HP250のロボットに乗り込んで被ダメージを肩代わりさせる。射撃で毎秒10発の機関砲（16ダメージ・ヘッドショットは1.8倍）、照準で半径4mへ叩きつけ（140ダメージ）。HPが尽きるか、もう一度使うと降りる。', { dur: 12, r: 4, dmg: 140, gun: 16, hp: 250 }],
     // (空挺兵's: js/para.js)
-    ['ult_bombrun', '爆撃', '🧨', 'epic', 7800, 120, '8秒間空中に浮き、射撃でロケットを12発まで撃てる。1発ごとに半径4mへ220ダメージ。ジャンプで上昇、しゃがみで下降。', { dur: 8, n: 12, r: 4, dmg: 220 }],
+    ['ult_bombrun', '爆撃', '🧨', 'epic', 7800, 120, '12秒間空中に浮き、射撃でロケットを12発まで撃てる。1発ごとに半径4mへ220ダメージ。ジャンプで上昇、しゃがみで下降。', { dur: 12, n: 12, r: 4, dmg: 220 }],
   ];
   G.ULTS = UL.map(([id, name, icon, rarity, price, cd, desc, p]) => ({ id, name, icon, rarity, price, cd, desc, p, kind: 'ult', ult: true }));
   for (const u of G.ULTS) G.SKILL_BY_ID[u.id] = u;

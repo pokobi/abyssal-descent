@@ -102,8 +102,8 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   const GC = {}, gk = (k, f) => GC[k] || (GC[k] = f());
   const canvasTex = (wd, ht, draw) => { const c = document.createElement('canvas'); c.width = wd; c.height = ht; const g = c.getContext('2d'); draw(g, wd, ht); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4; return t; };
   const prand = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-  // the shops' signs, four across and five down: [a word, a small line, ground, ink, figure]. The words only pick the letters: they are drawn in the
-  // script of no land all the signs of the world are in (oddscript.js); what is sold is told by the figure
+  // the shops' signs, four across and five down: [a word, a small line, ground, ink, figure]. Drawn in the
+  // writing all the signs of the world are in (oddscript.js), beside a figure of what is sold
   const SIGN = [
     ['a', 'WEAR', '#f4f1ea', '#1d1d22', 'hanger'], ['b', 'SHOES', '#23314a', '#f6efe0', 'shoe'], ['c', 'BOOKS', '#1f5a48', '#fff4d8', 'book'], ['d', 'CAFE', '#4a2c1c', '#ffe3b4', 'cup'],
     ['e', 'TOYS', '#ffcf3a', '#c2263a', 'star'], ['f', 'ELECTRIC', '#1458c8', '#ffffff', 'plug'], ['g', 'DRUG', '#ffffff', '#12906a', 'cross'], ['h', 'HOME', '#8c5a38', '#fff6e6', 'chair'],
@@ -189,7 +189,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     const green = (r) => { const c = r(); return r() < 0.22 ? `rgb(${92 + c * 40 | 0},${74 + c * 26 | 0},${34 + c * 12 | 0})` : `rgb(${40 + c * 32 | 0},${62 + c * 40 | 0},${28 + c * 18 | 0})`; };
     cell(13, (r) => { for (let k = 0; k < 5; k++) { let x = 120 + k * 66 + r() * 20, y = 0, t = 1.57; const L = 260 + r() * 240; g.lineCap = 'round'; while (y < L) { const nx = x + Math.cos(t) * 20, ny = y + Math.sin(t) * 20; g.strokeStyle = '#3a2f1d'; g.lineWidth = 6 - 3.4 * y / L; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke(); x = nx; y = ny; t = 1.57 + (r() - 0.5) * 0.7; for (const s of [-1, 1]) if (r() < 0.85) leaf(x, y, 1.57 + s * (0.5 + r() * 0.8), 30 + r() * 26, 12 + r() * 8, green(r)); } } });
     cell(14, (r) => { const grow = (x, y, t, L, d) => { const n = Math.floor(L / 22); for (let i = 0; i < n; i++) { t += (r() - 0.5) * 0.5; t += (-1.57 - t) * 0.06; const nx = x + Math.cos(t) * 22, ny = y + Math.sin(t) * 22; g.strokeStyle = '#33291a'; g.lineWidth = Math.max(2, (7 - d * 2) * (1 - i / n)); g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke(); x = nx; y = ny; for (let q = 0; q < 2; q++) leaf(x + (r() - 0.5) * 16, y + (r() - 0.5) * 16, r() * 6.28, 24 + r() * 20, 12 + r() * 7, green(r)); if (d < 2 && r() < 0.22) grow(x, y, t + (r() < 0.5 ? -1 : 1) * (0.5 + r() * 0.5), L * 0.55, d + 1); } }; for (let k = 0; k < 6; k++) grow(90 + k * 66, 512, -1.57 + (r() - 0.5) * 0.7, 260 + r() * 220, 0); });
-    // (sprayed on by someone who got in, in the script of no land, and run)
+    // (sprayed on by someone who got in, and run)
     cell(15, (r) => { G.Odd.text(g, 'nobody', 256, 226, 150, { n: 4, col: 'rgba(30,44,60,0.80)', w: 0.16, max: 440 }); G.Odd.mark(g, 'ring', 256, 400, 120, 'rgba(30,44,60,0.72)'); for (let i = 0; i < 16; i++) { const x = 70 + r() * 372, y = 210 + r() * 80, L = 30 + r() * 130, q = g.createLinearGradient(0, y, 0, y + L); q.addColorStop(0, 'rgba(30,44,60,0.6)'); q.addColorStop(1, 'rgba(30,44,60,0)'); g.fillStyle = q; g.fillRect(x, y, 3 + r() * 3, L); } });
   });
   const DUV = (k) => { const u = (k % 4) / 4, v = 1 - ((k >> 2) + 1) / 4, e = 0.0025; return [[u + e, v + e], [u + 0.25 - e, v + e], [u + 0.25 - e, v + 0.25 - e], [u + e, v + 0.25 - e]]; };

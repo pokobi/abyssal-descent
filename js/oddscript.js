@@ -1,35 +1,48 @@
 'use strict';
-// The writing of the signs in the world: a script of no land, so that no sign says anything one can read. Twenty-four letters, all of them
-// round: a bow open on one side, with a dot, a smaller bow or a ring within it, and a curl or a dot outside (grid of 4 by 6), drawn on a
-// canvas. No straight hooks and no letter standing on its corner: such shapes bring real emblems to mind. The same word (any string, or a
-// number) always gives the same letters.
+// The writing of the signs in the world: plain English in one condensed face, drawn on a canvas. A sign asks for its line by a key (SAY below);
+// capitals are written as they stand; a key the table does not know gives an everyday word, always the same one (lines too small to read: pages, notices).
 //   G.Odd.text(ctx, word, x, y, size, o)  the middle of the line at x, y; size = the height of a letter.
-//     o: { n: how many letters (2 to 7 by the word), col, w: stroke as a part of the size (0.13), down: letters under one another, max: the longest it may be }
+//     o: { n: about how many letters there is room for, col, w: how heavy (0.13; under 0.1: the thin core of a tube), down: letters under one another, max: the longest it may be }
 //   G.Odd.len(word, size, o)              how long that line will be
+//   G.Odd.say(word, o)                    what will stand there
 //   G.Odd.mark(ctx, kind, x, y, size, col) a sign of shapes: 'up' 'down' 'left' 'right' 'stop' 'ring' 'star' 'bolt' 'cup' 'drop' 'gate' 'cross'
 window.G = window.G || {};
 (() => {
-  // the bow: the side it is open on (0 right, 1 down, 2 left, 3 up); within: 0 a dot, 1 a smaller bow turned the other way, 2 a small ring;
-  // outside: 0 nothing, 1 a curl over it, 2 a curl under it, 3 a dot over it, 4 two dots under it
-  const L = [
-    [0, 0, 1], [1, 1, 3], [2, 2, 2], [3, 0, 4], [0, 1, 4], [1, 2, 2], [2, 0, 3], [3, 1, 2], [0, 2, 3], [1, 0, 2], [2, 1, 1], [3, 2, 4],
-    [0, 1, 2], [1, 1, 1], [2, 2, 4], [3, 1, 4], [0, 0, 4], [1, 2, 4], [2, 1, 4], [3, 0, 2], [0, 2, 1], [1, 0, 4], [2, 0, 1], [3, 2, 2],
-  ];
-  const hash = (s) => { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
-  const letters = (word, n) => { let h = hash(word); const out = [], k = n || 2 + (h >>> 5) % 6; let last = -1; for (let i = 0; i < k; i++) { h = Math.imul(h ^ (h >>> 13), 1540483477) + i >>> 0; let c = (h >>> 8) % L.length; if (c === last) c = (c + 7) % L.length; last = c; out.push(c); } return out; };
-  const stroke = (c, i, x, y, u) => {
-    const [open, within, out] = L[i], X = x + 2 * u, Y = y + 3 * u, q = Math.PI / 2;
-    const bow = (cx, cy, r, a0, a1) => { c.beginPath(); c.arc(cx, cy, r * u, a0, a1); c.stroke(); }, dot = (cx, cy, r) => { c.beginPath(); c.arc(cx, cy, r * u, 0, 7); c.fill(); };
-    bow(X, Y, 1.75, open * q + 0.72, open * q - 0.72 + 4 * q);
-    if (within === 0) dot(X, Y, 0.55); else if (within === 1) bow(X + Math.cos(open * q) * 0.5 * u, Y + Math.sin(open * q) * 0.5 * u, 0.75, open * q - 1.5, open * q + 1.5); else bow(X, Y, 0.55, 0, 7);
-    if (out === 1) bow(X, Y - 2.5 * u, 1.3, 3.5, 5.6); else if (out === 2) bow(X, Y + 2.5 * u, 1.3, 0.35, 2.45); else if (out === 3) dot(X, Y - 2.75 * u, 0.42); else if (out === 4) { dot(X - 0.75 * u, Y + 2.8 * u, 0.4); dot(X + 0.75 * u, Y + 2.8 * u, 0.4); }
+  const SAY = {
+    // the mall
+    nobody: 'GET OUT', WEARb: 'CLOTHING', SHOESb: 'SINCE 1974', BOOKSb: 'BOOKS & MAGAZINES', CAFEb: 'COFFEE & TEA', TOYSb: 'GAMES & HOBBIES', ELECTRICb: 'TV & AUDIO', DRUGb: 'PHARMACY', HOMEb: 'FURNITURE', WATCHb: 'REPAIRS', FLOWERSb: 'FRESH DAILY', MUSICb: 'RECORDS & CDS', GLASSESb: 'EYE TESTS', NOODLESb: 'HOT & FRESH', CURRYb: 'EAT IN', BAKERYb: 'BAKED DAILY', SWEETSb: 'ICE CREAM',
+    EXITb: 'WAY OUT', 'EVENT SQUAREb': 'LIVE SHOWS', INFORMATIONb: 'CUSTOMER SERVICE', RESTROOMb: '1F - 3F', sheet0: 'GRAND SALE', sheet1: 'COLD DRINKS', sheet2: 'OPEN DAILY', sheet3: 'SPRING FAIR', sheet4: 'SUMMER SALE', sheet5: 'AUTUMN FAIR', sheet6: 'WINTER SALE', sheet7: 'COFFEE BREAK', plan: 'FLOOR GUIDE', plan2: 'YOU ARE HERE', 'the lost children': 'LOST CHILDREN', 'the one who minds them': 'STAFF',
+    // the power plant, the mine's iron
+    dial0: '0', dial1: '2', dial2: '4', dial3: '6', dial4: '8', dial5: '10', unit0: 'BAR', unit1: 'kW', unit2: 'PSI', unit3: 'kV', tag1: '1', tag2: '2', no: 'UNIT', cart: 'MODEL 4', serial: 'NO. 217', made: '1968', volts: '440 VOLTS', check: 'TESTED', high: 'HIGH VOLTAGE',
+    // the station
+    stlab: 'LAB', stlabb: 'RESEARCH', stgreen: 'GARDEN', stgreenb: 'HYDROPONICS', sthangar: 'HANGAR', sthangarb: 'SHUTTLE BAY', stlive: 'CREW', stliveb: 'QUARTERS', ststore: 'STORAGE', ststoreb: 'CARGO', stpower: 'POWER', stpowerb: 'REACTOR', sthub: 'HUB', sthubb: 'CENTRAL', stdock: 'DOCK', stdockb: 'AIRLOCK', stgate: 'GATE', stgateb: 'EXIT', string: 'RING', stringb: 'OUTER DECK', stspine: 'SPINE', stspineb: 'MAIN CORRIDOR', stshop: 'SHOP', stshopb: 'SUPPLIES', stvolt: 'DANGER', stlow: 'LOW G', stlowb: 'HOLD RAIL', stcrate0: 'CARGO', stcrate1: 'FOOD', stcrate2: 'PARTS', stcrate3: 'WATER', watch: 'SECURITY',
+    // the neon streets
+    late: 'BAR', open: 'OPEN', guard: 'SECURITY', unit: '7',
   };
-  const ADV = 5.7;
-  const len = (word, size, o) => { const n = letters(word, o && o.n).length, u = size / 6; return ((o && o.down ? 7.7 : ADV) * (n - 1) + (o && o.down ? 6 : 4)) * u; };
+  const WIDE = ['CAFE', 'HOTEL', 'KARAOKE', 'PIZZA', 'LAUNDRY', 'RAMEN', 'ARCADE', 'RECORDS', 'DINER', 'CINEMA', 'PAWN SHOP', 'COCKTAILS', 'BILLIARDS', 'GUITARS', 'MASSAGE', 'NIGHT CLUB', 'TATTOO', 'JAZZ BAR', 'PARKING', 'MOTEL', 'BARBER', 'CAMERAS', 'NOODLES', 'REPAIRS', 'LIVE MUSIC', 'PHARMACY', 'BOWLING', 'TEA HOUSE', 'SUSHI', 'GAMES', 'LIQUOR', 'TAXI'];
+  const TALL = ['BAR', 'HOTEL', 'CLUB', 'PUB', 'SAUNA', 'GRILL', 'FOOD', 'MUSIC', 'BOOKS', 'JAZZ', 'OPEN', 'SUSHI', 'CAFE', 'DISCO', 'DRUGS', 'POOL'], ROAD = ['MOTEL', 'GAS', 'DINER', 'GARAGE', 'FARM', 'CHURCH', 'FEED', 'BARN'], SCR = ['ON AIR', 'NEW', 'WATER', 'POWER'], BILL = ['LIVE', 'SALE', 'NEW', 'OPEN'];
+  const MANY = { wide: WIDE, tall: TALL, twister: ROAD, screen: SCR, neon: BILL };
+  const PLAIN = ['A', 'I', 'OF', 'TO', 'IN', 'IT', 'THE', 'AND', 'NOT', 'ALL', 'WAS', 'THAT', 'WITH', 'FROM', 'THEY', 'ONCE', 'DOWN', 'UNDER', 'LIGHT', 'WATER', 'STONE', 'NIGHT', 'BEFORE', 'WITHIN', 'SILENT', 'RETURN', 'NOTHING', 'THROUGH', 'BETWEEN', 'DARKNESS', 'FORGOTTEN'];
+  const hash = (s) => { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h ^ h >>> 13) >>> 0; };
+  function say(word, o) {
+    word = String(word); if (Object.prototype.hasOwnProperty.call(SAY, word)) return SAY[word];
+    const m = /^([a-z]+)(\d+)$/.exec(word); if (m && MANY[m[1]]) return MANY[m[1]][m[2] % MANY[m[1]].length];
+    if (/^[A-Z0-9][A-Z0-9 .,&'-]*$/.test(word)) return word;
+    const n = o && o.n, L = n ? PLAIN.filter((q) => Math.abs(q.length - Math.min(9, n)) < 2) : PLAIN; return L[hash(word) % L.length];
+  }
+  let own = null;
+  const FACE = (thin, px) => `${thin ? 500 : 800} ${px.toFixed(2)}px "Arial Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif`, CAP = 0.72;
+  const wide = (t, size) => { if (!own) own = document.createElement('canvas').getContext('2d'); let w = 0; if (own && own.measureText) { own.font = FACE(false, 100); w = own.measureText(t).width; } return (w > 0 ? w : t.length * 62) / 100 * size / CAP; };
+  const STEP = 1.28;
+  const len = (word, size, o) => { const t = say(word, o); return o && o.down ? ((t.length - 1) * STEP + 1) * size : wide(t, size); };
   function text(c, word, x, y, size, o) {
-    o = o || {}; const ls = letters(word, o.n), l0 = len(word, size, o); if (o.max && l0 > o.max) size *= o.max / l0;
-    const u = size / 6, l = len(word, size, o); c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = size * (o.w || 0.13); if (o.col) c.strokeStyle = c.fillStyle = o.col;
-    ls.forEach((i, k) => (o.down ? stroke(c, i, x - 2 * u, y - l / 2 + k * 7.7 * u, u) : stroke(c, i, x - l / 2 + k * ADV * u, y - size / 2, u)));
+    o = o || {}; const t = say(word, o); let l = len(word, size, o), sx = 1;
+    // (no room named: the room its letters were counted for)
+    const room = o.max || (o.n ? Math.max(1.2, o.n * 1.02) * size : 0);
+    if (room && l > room) { const k = room / l; if (o.down) { size *= k; } else { sx = Math.max(0.74, k); size *= k / sx; } l = room; }
+    const wt = o.w || 0.13, thin = wt < 0.1; c.save(); if (o.col) c.strokeStyle = c.fillStyle = o.col; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.font = FACE(thin, size / CAP); c.lineWidth = Math.max(0, wt - 0.15) * size;
+    const put = (q, px, py, k) => { c.save(); c.translate(px, py + size / 2); c.scale(k, 1); if (!thin && c.lineWidth > 0.2 && wt > 0.155) c.strokeText(q, 0, 0); c.fillText(q, 0, 0); c.restore(); };
+    if (o.down) [...t].forEach((q, k) => put(q, x, y - l / 2 + (k * STEP + 0.5) * size, 1)); else put(t, x, y, sx * (thin ? wide(t, size) / Math.max(1, c.measureText(t).width || 1) : 1));
     c.restore(); return l;
   }
   const M = {
@@ -45,5 +58,5 @@ window.G = window.G || {};
     else (M[kind] || M.up)((...ls) => { for (const l of ls) { c.beginPath(); l.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](q[0] * size, q[1] * size)); c.stroke(); } });
     c.restore();
   }
-  G.Odd = { text, len, mark, letters };
+  G.Odd = { text, len, mark, say };
 })();

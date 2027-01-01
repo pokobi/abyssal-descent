@@ -99,6 +99,10 @@ html.nh #hud #loot-feed {
 html.nh #hud #feed { flex: none; margin-top: calc(12*var(--u)); display: flex; flex-direction: column; align-items: flex-end; gap: calc(4*var(--u)); font: 700 var(--h16)/calc(22*var(--u)) var(--jp); color: var(--ash); } html.nh #hud #feed > div { animation: nhFeed 3s linear both; } html.nh #hud #feed > .big { color: var(--bone); font-weight: 900; }
 @keyframes nhFeed { 0% { opacity: 0; } 5% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
 
+/* Alt held: what each picture at the left's foot is (js/nuihud.js tell) */
+html.nh #hud #hud-L .nh-tell { display: none; position: absolute; left: calc(56*var(--u)); width: calc(640*var(--u)); gap: calc(7*var(--u)); } html.nh #hud #hud-L .nh-tell.on { display: grid; }
+html.nh #hud #hud-L .nh-tl { display: flex; align-items: flex-start; gap: calc(12*var(--u)); font: 600 var(--h16)/calc(26*var(--u)) var(--jp); color: #D5CDBF; > u { text-decoration: none; flex: none; width: calc(28*var(--u)); height: calc(28*var(--u)); } > u .gx { display: block; width: 100%; height: 100%; margin: 0; } > div { min-width: 0; } b { font: 700 var(--h18)/calc(26*var(--u)) var(--jp); color: var(--bone); margin-right: calc(12*var(--u)); } s { text-decoration: none; font: 700 var(--h18)/calc(26*var(--u)) var(--nu); color: var(--lamp); margin-right: calc(12*var(--u)); } s:empty { display: none; } &.bad b { color: #FF6B78; } &.off { > u { opacity: .45; } b { color: var(--ash); } } }
+
 /* ---- the body: the figure stands on its line; the shield a broken line over it, blue ---- */
 html.nh #hud #hud-bl {
   flex: none; display: flex; flex-wrap: wrap; align-items: flex-end; align-content: flex-end; column-gap: calc(22*var(--u)); row-gap: calc(10*var(--u)); width: calc(372*var(--u)); margin-top: calc(16*var(--u));
@@ -390,7 +394,7 @@ html.nh:not(#_):not(#_):not(#_) {
     #run-meta { display: grid; justify-items: end; gap: calc(2*var(--u)); margin-top: calc(14*var(--u)); font: 700 var(--h16)/calc(28*var(--u)) var(--jp); color: var(--ash); p { display: flex; gap: calc(14*var(--u)); } b { min-width: calc(74*var(--u)); font: 700 var(--h22)/calc(28*var(--u)) var(--nu); color: var(--bone); text-align: right; } > span { display: none; } }
     #weapon-slots { opacity: 1; .wn { display: block; font: 700 var(--h16)/calc(26*var(--u)) var(--jp); } }
     .nh-under [data-nm]:not(.nh-fl, .fl-kit)::after { content: attr(data-nm); order: 2; font: 700 var(--h16)/calc(28*var(--u)) var(--jp); } .nh-under .ab .cnt { order: 3; } .nh-under .fl-kit { order: 4; } .nh-under :is(.nh-fl, .fl-kit) { &::before { content: attr(data-nm); order: 1; font: 700 var(--h16)/calc(28*var(--u)) var(--jp); } > b { order: 2; } > small { order: 3; } &::after { content: none !important; } } .nh-under .revives b { order: 3; } .nh-under .revives > b { order: 3; }
-    .nh-under { gap: calc(18*var(--u)); }
+    .nh-under { gap: calc(18*var(--u)); } .nh-g.bl { width: calc(900*var(--u)); height: calc(700*var(--u)); background: radial-gradient(60% 62% at 28% 62%, rgba(7,6,6,.78), rgba(7,6,6,.5) 50%, transparent); }
     .fp-btn { outline: none; filter: none; } .fp-btn:hover { filter: brightness(1.2); }
     #ability-row .fp-btn .cd, #ability-row .fp-btn .nh-cg s { box-shadow: 0 0 0 1px rgba(0,0,0,.3), 0 0 calc(8*var(--u)) rgba(240,182,92,.75); } #ability-row .fp-btn:not(.ult) .cd { background: linear-gradient(90deg, var(--lamp) calc(100% - var(--p, 0%)), rgba(233,180,92,.4) 0); } #ability-row .fp-btn .nh-cg s.on { background: var(--lamp); }
     :is(.wslot, .nh-under .ab).fp-btn::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(-4*var(--u)); height: max(2px, calc(3*var(--u))); background: var(--lamp); } .wslot.fp-btn { position: relative; }

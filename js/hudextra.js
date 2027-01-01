@@ -26,25 +26,26 @@
   // each: { icon, name, n (count badge), ready (bool), frac (cooldown progress 0..1, 1 = ready), note }
   function guards() {
     const out = [], t = G.game.time, mx = P.stats.maxHp, run = G.game.run;
-    if (P.revives > 0 && !G.game.bout) out.push({ kind: 'revive', icon: '🪔', name: '魂の灯火', n: P.revives, ready: true, frac: 1, note: '死亡時に復活できる' });
+    if (P.revives > 0 && !G.game.bout) out.push({ id: '_lamp', kind: 'revive', icon: '🪔', name: '魂の灯火', n: P.revives, ready: true, frac: 1, note: '死亡時に復活できる' });
     const fairy = P.itemCount && !G.game.bout ? P.itemCount('h_fairy') : 0; // (nor does it work in a bout: player.js onLethal)
-    if (fairy > 0) out.push({ kind: 'revive', icon: '🧚', name: '妖精の小瓶', n: fairy > 1 ? fairy : 0, ready: true, frac: 1, note: '死亡時にHP全回復で自動復活' });
-    if (P.has('d_phoenix') && !P.phoenixUsed) out.push({ kind: 'revive', icon: '🐦', name: '不死鳥', ready: true, frac: 1, note: '1回だけHP全回復で復活＋大爆発' });
-    if (P.has('d_secondwind') && !(P.buffState.d_secondwind && P.buffState.d_secondwind.used)) out.push({ kind: 'revive', icon: '💗', name: '不屈', ready: true, frac: 1, note: '倒れてもHP50%で復活・守護者撃破で再使用可' });
-    if (P.has('e_miser') && P.miserArea !== G.game.area) { const ok = run && run.coins >= 5000; out.push({ kind: 'revive', icon: '🧳', name: '命の値段', ready: ok, frac: ok ? 1 : Math.min(0.99, (run ? run.coins : 0) / 5000), note: ok ? 'コイン半分で復活' : '5,000🪙以上で有効' }); }
+    if (fairy > 0) out.push({ id: 'h_fairy', kind: 'revive', icon: '🧚', name: '妖精の小瓶', n: fairy > 1 ? fairy : 0, ready: true, frac: 1, note: '死亡時にHP全回復で自動復活' });
+    if (P.has('d_phoenix') && !P.phoenixUsed) out.push({ id: 'd_phoenix', kind: 'revive', icon: '🐦', name: '不死鳥', ready: true, frac: 1, note: '1回だけHP全回復で復活＋大爆発' });
+    if (P.has('d_secondwind') && !(P.buffState.d_secondwind && P.buffState.d_secondwind.used)) out.push({ id: 'd_secondwind', kind: 'revive', icon: '💗', name: '不屈', ready: true, frac: 1, note: '倒れてもHP50%で復活・守護者撃破で再使用可' });
+    if (P.has('e_miser') && P.miserArea !== G.game.area) { const ok = run && run.coins >= 5000; out.push({ id: 'e_miser', kind: 'revive', icon: '🧳', name: '命の値段', ready: ok, frac: ok ? 1 : Math.min(0.99, (run ? run.coins : 0) / 5000), note: ok ? 'コイン半分で復活' : '5,000🪙以上で有効' }); }
     const und = P.has('d_undying'), grit = P.has('d_grit');
     if (und || grit) {
       const cd = und ? 30 : 45, th = und ? 0.5 : 0.6, el = t - (P.lastGuardT ?? -99);
       const cdOk = el > cd, hpOk = P.hp >= mx * th;
-      out.push({ kind: 'endure', icon: und ? '♾️' : '💢', name: und ? '不死身' : '踏みとどまり', ready: cdOk && hpOk, frac: cdOk ? 1 : el / cd, cd: cdOk ? 0 : cd - el, note: !cdOk ? 'クールタイム中' : hpOk ? '致死の一撃を耐える' : `HP${th * 100}%以上で有効` });
+      out.push({ id: und ? 'd_undying' : 'd_grit', kind: 'endure', icon: und ? '♾️' : '💢', name: und ? '不死身' : '踏みとどまり', ready: cdOk && hpOk, frac: cdOk ? 1 : el / cd, cd: cdOk ? 0 : cd - el, note: !cdOk ? 'クールタイム中' : hpOk ? '致死の一撃を耐える' : `HP${th * 100}%以上で有効` });
     }
-    if (P.has('d_lifeline')) { const s = P.buffState.d_lifeline || {}, el = t - (s.last ?? -99); out.push({ icon: '🪢', name: '命綱', ready: el > 40, frac: Math.min(1, el / 40), cd: el > 40 ? 0 : 40 - el, note: 'HP30%未満で11%回復' }); }
-    if (P.has('d_emergency')) { const s = P.buffState.d_emergency || {}, el = t - (s.last ?? -99); out.push({ icon: '🚨', name: '緊急障壁', ready: el > 15, frac: Math.min(1, el / 15), cd: el > 15 ? 0 : 15 - el, note: '大きな被弾でオーバーシールド' }); }
-    if (P.has('d_aegis')) { const s = P.buffState.d_aegis || {}; out.push({ icon: '🔰', name: 'イージス', ready: !!s.ready, frac: s.ready ? 1 : (s.t || 0) / 20, cd: s.ready ? 0 : 20 - (s.t || 0), note: '次の攻撃を完全に防ぐ' }); }
+    if (P.has('d_lifeline')) { const s = P.buffState.d_lifeline || {}, el = t - (s.last ?? -99); out.push({ id: 'd_lifeline', icon: '🪢', name: '命綱', ready: el > 40, frac: Math.min(1, el / 40), cd: el > 40 ? 0 : 40 - el, note: 'HP30%未満で11%回復' }); }
+    if (P.has('d_emergency')) { const s = P.buffState.d_emergency || {}, el = t - (s.last ?? -99); out.push({ id: 'd_emergency', icon: '🚨', name: '緊急障壁', ready: el > 15, frac: Math.min(1, el / 15), cd: el > 15 ? 0 : 15 - el, note: '大きな被弾でオーバーシールド' }); }
+    if (P.has('d_aegis')) { const s = P.buffState.d_aegis || {}; out.push({ id: 'd_aegis', icon: '🔰', name: 'イージス', ready: !!s.ready, frac: s.ready ? 1 : (s.t || 0) / 20, cd: s.ready ? 0 : 20 - (s.t || 0), note: '次の攻撃を完全に防ぐ' }); }
     // revives first, then the "survive at 1 HP" guards, then the rest
     const ord = { revive: 0, endure: 1 };
     return out.sort((a, b) => (ord[a.kind] ?? 2) - (ord[b.kind] ?? 2));
   }
+  HX.guards = () => { if (!P) P = G.player; return guards(); };
   const KIND_TAG = { revive: '復活', endure: '耐える' };
   function guardHTML(g) {
     const pct = (U.clamp(g.frac, 0, 1) * 100).toFixed(1);

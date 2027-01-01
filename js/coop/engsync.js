@@ -65,7 +65,7 @@
         return;
       }
       // (a foe struck someone's fence, told by the host: its builder's page gives the blow back, the rest see it)
-      if (m.k === 'bite') { if (K.role === 'host' || by !== 0) return; const e = G.enemies.list.find((q) => q.alive && q._nid === m.n), q = m.o === K.id ? mine(m.id) : theirs(m.o, m.id); if (!e || !q || q.k !== 'fence') return; if (q.own) EN.bite(q, e); else if (FX.zap) FX.zap(q, e, true); return; }
+      if (m.k === 'bite') { if (K.role === 'host' || by !== 0) return; const e = G.enemies.list.find((q) => q.alive && q._nid === m.n), q = m.o === K.id ? mine(m.id) : theirs(m.o, m.id); if (!e || !q || !EN.live(q)) return; if (q.own) EN.bite(q, e); else if (FX.zap) FX.zap(q, e, true); return; }
       if (m.k === 'boom') { if (vec(m.p) && m.v > 0 && m.v < 20 && FX.burst) FX.burst(V(...m.p), m.v, !!m.c); return; }
       if (m.k === 'act') { if (FX.act) FX.act(rp, m.w); return; }
       const q = theirs(by, m.id); if (!q) return;

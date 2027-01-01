@@ -102,7 +102,7 @@
     if (typeof document === 'undefined') return null; const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); if (!g) return null; draw(g, w, h);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
   }
-  // its own board: the desk it minds, a rabbit's face and an arrow, a word in the script of no land (oddscript.js), rained on and scraped
+  // its own board: the desk it minds, a rabbit's face and an arrow, its word (oddscript.js), rained on and scraped
   const wear = (g, w, h, n, s) => { for (let i = 0; i < n; i++) { const a = h3(i, 1, s), b = h3(i, 2, s), c = h3(i, 3, s), d = h3(i, 4, s); g.fillStyle = `rgba(${40 + c * 50},${30 + c * 30},${22},${0.05 + d * 0.3})`; g.fillRect(a * w, b * h, 1 + c * c * w * 0.06, 1 + d * d * h * 0.03); } for (let i = 0; i < 9; i++) { const x = h3(i, 5, s) * w, l = h3(i, 6, s) * h * 0.6, q = g.createLinearGradient(0, 0, 0, l); q.addColorStop(0, 'rgba(70,40,20,0.4)'); q.addColorStop(1, 'rgba(70,40,20,0)'); g.fillStyle = q; g.fillRect(x, 0, 3 + h3(i, 7, s) * 9, l); } };
   function signs() {
     if (TX.sign !== undefined) return TX;

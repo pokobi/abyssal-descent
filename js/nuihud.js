@@ -539,6 +539,37 @@
     nm(E.fl, on ? '薬瓶' : ''); { const kc = UI.flEl._kc; nm(kc, !on || !kc ? '' : G.Medkit && kc._ic === G.Medkit.ID ? G.Medkit.NAME : it(kc._ic)); } nm(UI.el.hpText._n && UI.el.hpText._n.rev, on ? '灯火' : ''); nm(UI.gnEl, on ? it(p.grenadeSel) : ''); G.ITEM_SLOTS.forEach((S, i) => nm(UI.itEls[i], on ? it(p.selItem(S.id)) : ''));
     if (on) for (const [id, a] of [['bag', 'status'], ['pause', 'pause']]) { const x = document.querySelector('#lbar .lb-i[data-id=' + id + ']'); if (x && !x.dataset.k) x.dataset.k = id === 'pause' ? 'Esc' : G.K(a); }
   }
+  // Alt held: what each picture at the left's foot is - its name, what it does, and how long it lasts or when it is ready again - a line for
+  // each over the health. What lasts a while first, then what hinders, then the row under the health, in its order
+  const SAY = { moveSpeed: '移動速度', fireRate: '連射速度', reloadSpeed: 'リロード速度', skillDmg: 'スキル威力', explosionDmg: '爆発ダメージ', grenadeDmg: '投擲物ダメージ', jumpPower: 'ジャンプ力', coinMul: 'コイン獲得量', hpRegen: '毎秒HP回復', meleeSpeed: '近接の攻撃速度', bulletSpeed: '弾速' };
+  const INT = { maxHp: 1, defense: 1, hpRegen: 1, elMastery: 1 };
+  const does = (m) => { const o = []; for (const k in m || {}) { const v = m[k]; if (!v || typeof v !== 'number') continue; if (k === 'armor') { o.push(`被ダメージ${v > 0 ? '-' : '+'}${Math.round(Math.abs(v) * 100)}%`); continue; } const n = SAY[k] || (G.STAT_NAMES[k] || [])[1]; if (n) o.push(`${n}${v > 0 ? '+' : '-'}${INT[k] ? Math.round(Math.abs(v) * 10) / 10 : Math.round(Math.abs(v) * 1000) / 10 + '%'}`); } return o.join('　'); };
+  const OTHER = { bard: '吟遊詩人の歌', invis_item: '透明', hush: '透明', item_resist: '状態異常耐性', decoy_cloak: '透明', chrono_fx: 'スローモーション', frost_armor: '氷の鎧', flight_sky: '飛翔' };
+  H.tellRows = function () {
+    const p = P(), out = [], sec = (t) => `${Math.ceil(t)}秒`, B = G.BUFF_BY_ID, S = G.SKILL_BY_ID, I = G.ITEM_BY_ID;
+    { const h = $('arm-hud'); for (const c of h ? h.children : []) { const nm = (c.querySelector('.ah-p') || {}).textContent, q = G.ARMOR_SLOTS.find((x) => x.name === nm), f = c.querySelector('[style*="--f"]'); if (q) out.push({ k: '@' + q.id, icon: q.icon, name: nm + 'の防具', desc: f ? `耐久 ${Math.round(parseFloat(f.style.getPropertyValue('--f')) * 100)}%` : '破損', bad: !f }); } }
+    for (const [id, t] of p.temps) { if (t.t >= 999 || id.startsWith('regen_')) continue; const b = B[id] || S[id] || {}, d = does(t.mods) || (t.mods && t.mods.invis ? '敵に見つからない' : b.desc || ''); out.push({ k: id, icon: t.icon, name: OTHER[id] || b.name || t.label || '', desc: d, left: t.aura ? '' : sec(t.t) }); }
+    { const D = G.PStatus.DEFS, s = p.st || {}, W = { burn: '継続ダメージ', poison: '継続ダメージ', shock: 'スプリント不可', slow: `移動速度-${Math.round((1 - G.combat.slowK(s)) * 100)}%`, shellSlow: '移動速度低下' }; for (const k in D) if (s[k] > 0) out.push({ k: '!' + k, icon: D[k].icon, name: D[k].name, desc: W[k], left: sec(s[k]), bad: 1 }); }
+    if (G.Flask && p.flasks !== 0) out.push({ k: '_flask', icon: '🧪', name: '薬瓶', desc: `HPを${Math.round(G.Flask.amount(p))}回復` });
+    if (G.Medkit && G.Medkit.count() > 0) out.push({ k: '_kit', icon: '🧰', name: G.Medkit.NAME, desc: `HPを${Math.round(G.Flask.amount(p))}回復` });
+    for (const g of G.HudX.guards()) { const b = B[g.id] || I[g.id]; out.push({ k: g.id, icon: g.icon, name: g.name, desc: g.id === '_lamp' ? '戦闘不能時に復活' : (b && b.desc) || g.note, left: g.cd > 0 ? `あと${sec(g.cd)}` : '', off: !g.ready }); }
+    return out;
+  };
+  const tellEls = new Map();
+  function tell() {
+    const on = !!G.input.free && !!GM().run && !P().dead; if (!E.tell) { if (!on) return; E.tell = mk('nh-tell', $('hud-L')); }
+    cls(E.tell, 'on', on); if (!on) return;
+    { const L = $('hud-L').getBoundingClientRect(), r = $('hud-rmid'), h = r && r.offsetHeight ? r.getBoundingClientRect().top : $('hud-bl').getBoundingClientRect().top; sty(E.tell, 'bottom', Math.round(L.bottom - h + 8 * N.u()) + 'px'); }
+    const seen = new Set(); let prev = null;
+    for (const r of H.tellRows()) {
+      let el = tellEls.get(r.k); seen.add(r.k);
+      if (!el) { el = mk('nh-tl', E.tell); el.innerHTML = '<u></u><div><b></b><s></s><span></span></div>'; el._i = el.firstChild; [el._n, el._l, el._d] = el.lastChild.children; tellEls.set(r.k, el); }
+      if (el._v !== r.icon) { el._v = r.icon; el._i.innerHTML = N.icon(r.icon, 'm'); }
+      if (!r.name) { r.name = r.desc; r.desc = ''; } txt(el._n, r.name); txt(el._l, r.left || ''); txt(el._d, r.desc || ''); cls(el, 'bad', r.bad); cls(el, 'off', r.off);
+      if (prev ? prev.nextSibling !== el : E.tell.firstChild !== el) { if (prev) prev.after(el); else E.tell.prepend(el); } prev = el;
+    }
+    for (const [k, el] of tellEls) if (!seen.has(k)) { tellEls.delete(k); el.remove(); }
+  }
   // (the wear's line in the new screens' colours: bone, amber under half, red near its end)
   function wear() { const d = E.dur && E.dur.isConnected ? E.dur : (E.dur = $('arm-dur')); if (!d) return; const k = parseFloat(d.style.getPropertyValue('--dk')); sty(d, '--nd', !(k <= 0.5) ? '#DAD4C8' : k > 0.2 ? '#E9B45C' : '#FF5668'); }
 
@@ -583,7 +614,7 @@
     rounds(); charges(); stir(now, slow);
     const hk = Math.max(0, p.hp) / p.stats.maxHp; cls(E.hud, 'nh-low', hk <= 0.3); ailment(p); coming(p); beat(p, hk);
     if (!slow) return;
-    effects(); silTick(now); names(); lit(); aside();
+    effects(); silTick(now); names(); tell(); lit(); aside();
     // (the lanterns and what holds off a death, once they have been made: into the row under the health)
     const n = UI.el.hpText._n; if (n && n.rev.parentNode !== E.ul) { n.rev.insertAdjacentHTML('afterbegin', `<i>${N.icon('🪔', 'm')}</i>`); for (const x of [...n.rev.childNodes]) if (x.nodeType === 3) x.remove(); UI.flEl.after(n.rev); }
     if (n && E.fc.parentNode !== UI.el.hpText) n.max.before(E.fc);

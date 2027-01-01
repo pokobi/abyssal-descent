@@ -112,6 +112,18 @@
     }),
     wallEnd: () => ({ iron: [rb(0.09, 2.08, 0.12, [0, 1.04, 0], null, 0.016), rb(0.2, 0.06, 0.4, [0, 0.03, 0.08], null, 0.015), rod([0, 0.7, 0.05], [0, 0.05, 0.27], 0.02, 8)], paint: [rb(0.12, 0.5, 0.15, [0, 0.4, 0], null, 0.014)], brass: [cyl(0.05, 2.08, 2.13, null, 16), tor(0.05, 0.008, [0, 1.0, -0.065], null, 16), ...[1.25, 1.55, 1.85].map((y) => rb(0.1, 0.035, 0.13, [0, y, 0], null, 0.008))], copper: [1.1, 1.4, 1.7].map((y) => coil(0.074, 0.008, 0, 0.09, 4, [0, y, 0])) }),
     wallUp1: () => ({ steel: [rb(0.9, 0.2, 0.02, [0, 0.27, -0.075], [-0.05, 0, 0], 0.006)] }), wallUp2: () => ({ steel: [rb(0.9, 0.19, 0.02, [0, 0.69, -0.09], [0.05, 0, 0], 0.006)] }),
+    // (on each length of a wall joined with one: a live rail before it, a sprung bumper, a horseshoe with its windings)
+    wallRail: () => ({ copper: [0.3, 0.72].map((y) => rod([-0.5, y, -0.15], [0.5, y, -0.15], 0.014, 8)).concat([coil(0.05, 0.009, 1.0, 1.16, 5, [0.25, 0, -0.03]), coil(0.05, 0.009, 1.0, 1.16, 5, [-0.25, 0, -0.03])]), clay: [0.3, 0.72].flatMap((y) => [-0.25, 0.25].map((x) => la([[0.0004, 0], [0.034, 0], [0.042, 0.015], [0.026, 0.03], [0.038, 0.045], [0.022, 0.065], [0.0004, 0.075]], [x, y, -0.06], [-Math.PI / 2, 0, 0], 12))), brass: [-0.25, 0.25].map((x) => Ge.xf(new THREE.SphereGeometry(0.042, 12, 9), [x, 1.2, -0.03])) }),
+    wallBump: () => ({ steel: [-0.3, 0.3].flatMap((x) => [0.3, 0.68].map((y) => coil(0.062, 0.012, 0, 0.2, 4, [x, y, -0.07], [-Math.PI / 2, 0, 0]))), paint: [rb(0.9, 0.62, 0.045, [0, 0.49, -0.29], null, 0.016)], rubber: [0.3, 0.49, 0.68].map((y) => rb(0.84, 0.07, 0.03, [0, y, -0.32], null, 0.012)), iron: [-0.4, 0.4].map((x) => rb(0.05, 0.66, 0.03, [x, 0.49, -0.322], null, 0.008)) }),
+    wallMag: () => ({ paint: [Ge.xf(new THREE.TorusGeometry(0.2, 0.05, 10, 22, Math.PI), [0, 0.42, -0.16], [0, 0, Math.PI]), ...[-1, 1].map((s) => cyl(0.05, 0.4, 0.62, [s * 0.2, 0, -0.16], 14))], steel: [-1, 1].map((s) => cyl(0.057, 0.62, 0.76, [s * 0.2, 0, -0.16], 14)), copper: [-1, 1].map((s) => coil(0.06, 0.0105, 0.42, 0.58, 6, [s * 0.2, 0, -0.16])), iron: [rb(0.5, 0.06, 0.1, [0, 0.5, -0.1], null, 0.012)] }),
+    // (the mast a gun is lifted on, 2 m: two tubes one in the other and a great spring about them)
+    gunYoke: () => ({ iron: [-1, 1].flatMap((s) => [rod([s * 0.19, -0.07, 0.1], [s * 0.19, 0.13, 0.1], 0.016, 8), rod([s * 0.19, 0.13, 0.1], [0, 0.19, 0.1], 0.016, 8)]).concat([cyl(0.06, 0.15, 0.22, [0, 0, 0.1], 16)]), brass: [tor(0.062, 0.009, [0, 0.215, 0.1], FLAT, 20)] }),
+    gunMast: () => ({ iron: [cyl(0.085, 0.4, 1.5, null, 18), cyl(0.15, 0.4, 0.47, null, 22)], steel: [cyl(0.056, 1.45, 2.46, null, 16), coil(0.13, 0.018, 0.5, 2.36, 11)], brass: [tor(0.088, 0.013, [0, 1.5, 0], FLAT, 24), tor(0.15, 0.014, [0, 2.38, 0], FLAT, 26)], rubber: [curve([[0.1, 0.5, 0.1], [0.2, 1.1, 0.12], [0.16, 1.8, 0.14], [0.08, 2.45, 0.12]], 0.014)] }),
+    // (a coil as tall as the machine again, its ring and its ball)
+    supCoil: () => ({ copper: [coil(0.1, 0.0115, 0.06, 0.62, 20), tor(0.235, 0.05, [0, 0.72, 0], FLAT, 32)], clay: [cyl(0.085, 0, 0.66, null, 18)], brass: [la([[0.0004, 0], [0.15, 0], [0.16, 0.02], [0.12, 0.05], [0.0004, 0.06]], null, null, 22), Ge.xf(new THREE.SphereGeometry(0.085, 16, 12), [0, 0.86, 0]), cyl(0.03, 0.66, 0.8, null, 12)], steel: round(3, (c, s) => rod([c * 0.06, 0.72, s * 0.06], [c * 0.2, 0.72, s * 0.2], 0.012, 6)) }),
+    jumpTank: () => ({ brass: [-1, 1].map((s) => rod([-0.24, 0.16, s * 0.93], [0.24, 0.16, s * 0.93], 0.1, 20)), iron: [-1, 1].flatMap((s) => [-0.15, 0.15].map((x) => tor(0.102, 0.012, [x, 0.16, s * 0.93], [0, Math.PI / 2, 0], 22))).concat([-1, 1].map((s) => rb(0.44, 0.05, 0.2, [0, 0.03, s * 0.92], null, 0.012))), rubber: [-1, 1].map((s) => curve([[0.24, 0.16, s * 0.93], [0.42, 0.2, s * 0.84], [0.4, 0.1, s * 0.62]], 0.02)) }),
+    magTank: () => ({ brass: round(3, (c, s) => la([[0.0004, 0.1], [0.085, 0.1], [0.09, 0.12], [0.09, 0.5], [0.07, 0.55], [0.0004, 0.57]], [c * 0.4, 0, s * 0.4], null, 18), 0.3), iron: round(3, (c, s) => tor(0.092, 0.011, [c * 0.4, 0.24, s * 0.4], FLAT, 20), 0.3), rubber: round(3, (c, s) => curve([[c * 0.4, 0.57, s * 0.4], [c * 0.34, 0.74, s * 0.34], [c * 0.16, 0.62, s * 0.16]], 0.017), 0.3) }),
+    magPlate: () => ({ paint: [la([[0.56, 0], [0.86, 0], [0.88, 0.015], [0.86, 0.045], [0.58, 0.045], [0.56, 0.03], [0.56, 0]], null, null, 44)], steel: round(10, (c, s) => bolt(c * 0.72, 0.05, s * 0.72, 0.015)), rubber: [tor(0.875, 0.015, [0, 0.022, 0], FLAT, 48)] }),
     wallTank: () => ({ brass: [cyl(0.1, 0.1, 0.62, [0, 0, 0.24], 20)], iron: [tor(0.102, 0.012, [0, 0.2, 0.24], FLAT, 22), tor(0.102, 0.012, [0, 0.52, 0.24], FLAT, 22), rb(0.24, 0.05, 0.24, [0, 0.07, 0.24], null, 0.012)], rubber: [curve([[0, 0.62, 0.24], [0.02, 0.78, 0.2], [0, 0.84, 0.05]], 0.02)] }),
     // ---- 引き寄せ機
     magBase: () => ({
@@ -183,12 +195,14 @@
     const W = G.weapons, w = m.w && m.w.real; if (!w || !W.displayModel) return null; let g = null; try { g = W.displayModel(w.def, w.atts || {}); } catch (e) { return null; }
     const D = W.modelOf && W.modelOf(g); g.rotation.set(0, 0, 0); g.position.set(0, 0.015, 0.04); g.scale.setScalar(1.18); g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); return { g, mz: D && D.muzzle ? V(D.muzzle.x, D.muzzle.y, D.muzzle.z) : V(0, 0.04, -0.4), D };
   }
+  const SEG = { fence: 'wallRail', jump: 'wallBump', magnet: 'wallMag' };
   const MAKE = {
     gun(o, m) {
-      const foe = m.foe; o.base = put(o.in, new THREE.Group()); o.base.add(part('gunBase', foe)); o.stand = put(o.in, part('legs')); o.lamps = [-0.05, 0, 0.05].map((x) => lamp(o.base, x, 0.835, 0.2, 0.011));
+      const foe = m.foe; const up = m.f === 'jump' ? EN().MIX.up : 0; if (up) { o.mast = put(o.in, part('gunMast')); o.rise = put(o.in, new THREE.Group(), 0, up, 0); } o.base = put(o.rise || o.in, new THREE.Group()); o.base.add(part('gunBase', foe)); o.stand = put(o.in, part('legs')); o.lamps = [-0.05, 0, 0.05].map((x) => lamp(o.base, x, 0.835, 0.2, 0.011));
       o.head = put(o.base, new THREE.Group(), 0, 1.2, 0); o.head.add(part('gunHead', foe)); o.lid = put(o.head, part('gunLid', foe), 0.3, -0.043, 0.17); o.crank = put(o.head, part('gunCrank'), -0.335, -0.06, 0.03); o.belt = put(o.head, part('gunBelt'));
       o.cr = put(o.head, new THREE.Group()); o.slide = put(o.cr, new THREE.Group()); o.cr.add(part('gunCradle')); o.eye = lamp(o.cr, -0.125, 0.093, -0.06, 0.012); o.gun = mount(m); if (o.gun) o.slide.add(o.gun.g);
       o.u1 = put(o.head, part('gunUp1', foe)); o.u2 = put(o.head, part('gunUp2')); if (m.f === 'fence') { o.volt = put(o.cr, part('gunVolt')); } if (m.f === 'supply') { o.head.add(part('gunFeed', foe)); o.belt.visible = false; [-0.09, 0, 0.09].forEach((x) => { const q = lamp(o.head, x, 0.125, 0.3, 0.018); q.material = mats().blue; }); } if (m.f === 'wall') o.plate = put(o.head, part('gunPlate', foe));
+      if (m.f === 'magnet') { o.head.add(part('gunYoke')); o.mag = put(o.head, part('magHead', foe), 0, 0.46, 0.1); o.mag.scale.setScalar(0.56); o.r1 = put(o.in, part('magRing'), 0, 0.68, 0); o.ringC = [1.5, 0.7, 0.3]; o.rr = 8; }
       // (the flame at its muzzle: two crossed cards and a disc, for one or two frames)
       const T = G.Tex && G.Tex.spr; o.fl = put(o.slide, new THREE.Group()); if (T && T.soft) { const mt = EF._fl || (EF._fl = new THREE.MeshBasicMaterial({ map: T.soft, color: new THREE.Color(3, 1.7, 0.7), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide })), g = EF._flG || (EF._flG = Object.assign(new THREE.PlaneGeometry(1, 1), { userData: { shared: true } })); for (const [r, s] of [[[0, 0, 0], [0.2, 0.2]], [[0, Math.PI / 2, 0], [0.4, 0.13]], [[Math.PI / 2, 0, Math.PI / 2], [0.4, 0.13]]]) { const q = new THREE.Mesh(g, mt); q.rotation.set(...r); q.scale.set(s[0], s[1], 1); if (r[0] || r[1]) q.position.z = -0.12; o.fl.add(q); } }
       o.fl.visible = false; if (o.gun) o.fl.position.copy(o.gun.mz).multiplyScalar(1.18).add(o.gun.g.position);
@@ -205,18 +219,22 @@
       const foe = m.foe; o.in.add(part('supBase', foe)); o.rot = put(o.in, part('supRotor'), 0, 0.66, 0); o.needle = put(o.in, part('supNeedle'), 0, 0.262, -0.268); o.lamps = [-0.07, 0.07].map((x) => lamp(o.in, x, 0.32, -0.258, 0.013)); o.pumps = [];
       for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + 0.35, x = Math.cos(a) * 0.36, z = Math.sin(a) * 0.36; put(o.in, part('supCup'), x, 0.09, z); o.pumps.push(put(o.in, part('supPump'), x, 0.1, z)); }
       o.top = put(o.in, part('supTop'), 0, 1.03, 0); o.core = lamp(o.top, 0, 0.215, 0, 0.034); o.core.material = mats().blue; o.u1 = put(o.in, part('supUp1')); o.u2 = put(o.in, part('supUp2')); o.ringC = [0.5, 0.95, 1.5];
+      if (m.f === 'fence') { o.top.visible = false; o.coil = put(o.in, part('supCoil'), 0, 1.02, 0); o.ringC = [0.62, 0.8, 1.7]; }
     },
     jump(o, m) {
       o.in.add(part('jumpBase', m.foe)); o.plate = put(o.in, part('jumpPlate', m.foe), 0, 0.1, 0); o.spr = round(5, (c, s) => { const g = part('jumpSpring'); put(o.in, g, c * 0.4, 0.05, s * 0.4); return g; }); o.lamps = round(3, (c, s) => lamp(o.in, c * 0.86, 0.137, s * 0.86, 0.016), 0.5); o.u1 = put(o.plate, part('jumpUp1')); o.u2 = put(o.plate, part('jumpUp2')); if (m.f === 'fence') o.volt = put(o.in, part('jumpVolt'));
+      if (m.f === 'supply') { o.in.add(part('jumpTank')); for (const s of [-1, 1]) lamp(o.in, 0, 0.275, s * 0.93, 0.024).material = mats().blue; }
     },
     wall(o, m) {
       const n = Math.max(1, Math.round(m.len)), w = m.len / n, c = Math.cos(m.yaw), s = -Math.sin(m.yaw); o.segs = []; o.lamps = [];
-      for (let i = 0; i < n; i++) { const x = (i + 0.5) * w - m.len / 2, g = put(o.in, new THREE.Group(), x, fy(m, m.pos.x + c * x, m.pos.z + s * x), 0); g.scale.x = w; g.add(part('wallSeg', m.foe)); const u1 = put(g, part('wallUp1')), u2 = put(g, part('wallUp2')); o.segs.push({ g, u1, u2, y: g.position.y, i }); }
+      for (let i = 0; i < n; i++) { const x = (i + 0.5) * w - m.len / 2, g = put(o.in, new THREE.Group(), x, fy(m, m.pos.x + c * x, m.pos.z + s * x), 0); g.scale.x = w; g.add(part('wallSeg', m.foe)); const ex = SEG[m.f] && put(g, part(SEG[m.f], m.foe)); const u1 = put(g, part('wallUp1')), u2 = put(g, part('wallUp2')); o.segs.push({ g, u1, u2, ex, y: g.position.y, i }); }
       for (const e of [-1, 1]) { const x = e * m.len / 2, g = put(o.in, part('wallEnd', m.foe), x, fy(m, m.pos.x + c * x, m.pos.z + s * x), 0); (o.ends = o.ends || []).push(g); o.lamps.push(lamp(g, 0, 2.145, 0, 0.026)); if (e > 0 && m.f === 'supply') put(g, part('wallTank'), -0.28, 0, 0); }
       const pg = new THREE.PlaneGeometry(m.len, 1.12); o.own = [pg]; o.pane = new THREE.Mesh(pg, o.pm = paneMat(m.foe)); o.pane.position.set(0, 1.5, -0.01); o.pane.renderOrder = 3; o.in.add(o.pane); o.pm.uniforms.uL.value = m.len; o.hits = 0;
     },
     magnet(o, m) {
       o.in.add(part('magBase', m.foe)); o.head = put(o.in, new THREE.Group(), 0, 1.2, 0); o.head.add(part('magHead', m.foe)); o.core = lamp(o.head, 0, 0.02, 0, 0.1); o.r1 = put(o.in, part('magRing'), 0, 1.2, 0); o.u1 = put(o.in, part('magRing2'), 0, 1.2, 0); o.u2 = put(o.in, part('magRing3'), 0, 1.2, 0); o.lamps = round(4, (c, s) => lamp(o.in, c * 0.43, 0.125, s * 0.43, 0.014)); if (m.f === 'fence') o.stakes = round(3, (c, s) => put(o.in, part('stake'), c * 0.62, 0, s * 0.62), 0.9); o.ringC = [1.5, 0.7, 0.3]; o.rr = 8;
+      if (m.f === 'supply') { o.in.add(part('magTank')); round(3, (c, s) => (lamp(o.in, c * 0.4, 0.585, s * 0.4, 0.022).material = mats().blue), 0.3); }
+      if (m.f === 'jump') { o.plate = put(o.in, part('magPlate', m.foe), 0, 0.12, 0); o.spr = round(6, (c, s) => { const g = part('jumpSpring'); put(o.in, g, c * 0.7, 0.02, s * 0.7); return g; }); }
     },
   };
   function assemble(m) { const o = { g: new THREE.Group(), in: new THREE.Group(), t: 0, w: 0 }; o.g.add(o.in); o.in.rotation.y = m.yaw; MAKE[m.k](o, m); o.up = -1; stage(o, m); return o; }
@@ -249,7 +267,7 @@
       const lm = low || m.foe ? (low && Math.sin(t * 14) < 0 ? S.dark : S.red) : S.lamp; if (o.lm !== lm) { o.lm = lm; for (const l of o.lamps || []) l.material = lm; if (o.eye) o.eye.material = lm; }
       if (near && low && Math.random() < dt * 5) { _p.set(m.pos.x + rs(0.2 + (m.len || 0) * 0.4) * Math.cos(m.yaw), m.pos.y + 0.7, m.pos.z - rs(0.2 + (m.len || 0) * 0.4) * Math.sin(m.yaw)); F.smoke(_p, 1, 0.45, 0x2c2a28, 1.2); if (Math.random() < 0.4) F.sparks(_p, null, 4, 0xffb060, 3.5); }
       o.w = Math.max(0, o.w - dt * 1.6);
-      const R = m.k === 'supply' ? m.n.r : m.k === 'magnet' ? o.rr : 0;
+      const R = m.k === 'supply' ? m.n.r : o.rr || 0;
       if (R && !m.foe && (o.R !== R || (o.at && o.at.distanceToSquared(m.pos) > 0.04))) { if (o.ring) { o.ring.geometry.dispose(); o.ring.geometry = ringGeo(m.pos, R); } else { o.ring = new THREE.Mesh(ringGeo(m.pos, R), ringMat(0)); o.ring.material.uniforms.uC.value.setRGB(...o.ringC); o.ring.renderOrder = 2; o.ring.position.copy(m.pos); G.scene.add(o.ring); } o.R = R; o.at = m.pos.clone(); }
       if (o.ring) { o.ring.material.uniforms.uA.value = grow; o.ring.material.uniforms.uW.value = o.w; }
       ANIM[m.k](m, o, dt, t, near, F, grow);
@@ -257,10 +275,16 @@
   };
   // a small arc between two points of a machine, now and then (k: how many a second)
   const arc = (F, a, b, w, br) => F.arcBolt(a, b, { col: ARC, w: w || 0.022, life: 0.06 + Math.random() * 0.05, branches: br || 0, minSeg: 0.07, rough: 0.26, restrike: 0 });
+  // (how far a sprung plate is thrown up or out, s after it went off: 1 and back, swinging)
+  const flung = (m, t) => { const s = m.sT !== undefined && t >= m.sT ? t - m.sT : 9; return s < 0.06 ? s / 0.06 : s < 0.9 ? Math.exp(-(s - 0.06) * 6) * Math.cos((s - 0.06) * 26) * 0.9 : 0; };
+  function drawIn(m, o, dt, F) { // (dust and shreds of light drawn in along the floor)
+    o.ac = (o.ac || 0) + dt * 90; for (; o.ac > 1; o.ac--) { const a = Math.random() * TAU, r = 2.5 + Math.random() * (o.rr - 2.5), c = Math.cos(a), s = Math.sin(a), v = r / 0.32; F.streak.spawn(m.pos.x + c * r, m.pos.y + 0.15 + Math.random() * 1.5, m.pos.z + s * r, -c * v, 1.0 + rs(0.6), -s * v, 0.26, 0.018, 0.95, 0.62, 0.34, 0, 0); if (Math.random() < 0.3) F.norm.spawn(m.pos.x + c * r, m.pos.y + 0.12, m.pos.z + s * r, -c * v * 0.5, 0.3, -s * v * 0.5, 0.5, 0.25, 0.9, 0.5, 0.46, 0.41, 0.2, 0, 1.5); }
+  }
   const ANIM = {
     gun(m, o, dt, t, near, F) {
       const walk = !!(m.n && m.n.walk); if (walk !== !!o.legs) { if (walk) { o.legs = legs4(o.in); o.stand.visible = false; } else { for (const l of o.legs) o.in.remove(l.a, l.b, l.f); o.legs = null; o.stand.visible = true; o.base.position.y = 0; } }
       if (o.legs) stepLegs(o, m, dt);
+      if (o.rise) { const h = EN().high(m); o.up2 = o.up2 === undefined ? h : o.up2 + (h - o.up2) * Math.min(1, dt * 6); o.rise.position.y = o.up2; o.mast.scale.y = (o.up2 + 0.42) / 2.42; o.mast.position.y = 0.4 * (1 - o.mast.scale.y) + o.base.position.y; }
       m.kick = Math.max(0, (m.kick || 0) - dt * 11); const rel = m.rel > 0 ? 1 - m.rel / (m.rel0 || 1) : -1; if (!m.own && m.rel > 0) m.rel -= dt;
       const open = rel >= 0 ? sm(0, 0.16, rel) * (1 - sm(0.82, 0.96, rel)) : 0;
       o.head.rotation.y = m.ay - m.yaw; o.cr.rotation.x = m.ap - open * 0.32 + (o.t > 1 && !m.tg && m.own && !m.go ? Math.sin(t * 0.9) * 0.03 : 0); o.slide.position.z = m.kick * 0.035; o.lid.rotation.x = open * 1.9; o.belt.visible = m.f !== 'supply' && open < 0.4;
@@ -268,6 +292,7 @@
       const D = o.gun && o.gun.D; if (D && D.barrels && m.spin) { o.sp = (o.sp || 0) + dt * m.spin * 40; D.barrels.rotation.z = o.sp; }
       if (o.fl.visible && (o.flT -= dt) <= 0) o.fl.visible = false;
       if (o.volt && near && Math.random() < dt * 5) { o.cr.updateWorldMatrix(true, false); arc(F, wp(o.cr, -0.15, 0.02, -0.28, _p), wp(o.cr, 0.15, 0.02, -0.28, _r), 0.014); }
+      if (o.mag) { const on = m.pull > 0; o.ms = (o.ms || 1) + ((on ? 14 : 1.5) - (o.ms || 1)) * Math.min(1, dt * 6); o.mag.rotation.y += dt * o.ms * 0.5; o.r1.rotation.y -= dt * o.ms; if (on && near) { if (Math.random() < dt * 20) { o.mag.updateWorldMatrix(true, false); arc(F, wp(o.mag, 0.33, 0.3, 0, _p), wp(o.mag, -0.33, 0.3, 0, _r), 0.018); } drawIn(m, o, dt, F); } }
     },
     fence(m, o, dt, t, near, F, grow) {
       const n = o.posts.length - 1, k = 1 - Math.pow(1 - grow, 3); o.posts.forEach((p) => { p.g.position.y = p.y - (1 - k) * 1.3; }); const on = o.t > 0.34; o.wire.visible = o.hot.visible = on; for (const w of o.wheels) w.rotation.z += dt * 16;
@@ -275,9 +300,10 @@
       if (Math.random() < dt * (3 + n * 1.5 + m.up * 3)) { const i = Math.floor(Math.random() * n), y = [0.42, 0.78, 1.14][Math.floor(Math.random() * 3)], u = Math.random() * 0.6, a = o.posts[i], b = o.posts[i + 1]; o.in.updateWorldMatrix(true, false); arc(F, wp(o.in, a.x + (b.x - a.x) * u, a.y + y, 0, _p), wp(o.in, a.x + (b.x - a.x) * (u + 0.3 + Math.random() * 0.1), b.y + (Math.random() < 0.25 ? 0.42 + Math.random() * 0.7 : y), 0, _r), 0.02, Math.random() < 0.3 ? 1 : 0); }
       if (Math.random() < dt * 1.2) { const a = o.posts[Math.floor(Math.random() * (n + 1))]; o.in.updateWorldMatrix(true, false); wp(o.in, a.x, a.y + 1.41, 0, _p); arc(F, _p, wp(o.in, a.x + rs(0.25), a.y + 1.5 + Math.random() * 0.2, rs(0.25), _r), 0.012); F.sparks(_p, null, 2, 0xcfe0ff, 2.5); }
     },
-    supply(m, o, dt, t) {
+    supply(m, o, dt, t, near, F) {
       const P = G.player, on = !m.foe && P && !P.dead && Math.hypot(P.pos.x - m.pos.x, P.pos.z - m.pos.z) <= m.n.r; o.sp = (o.sp || 1.5) + ((on ? 7 : 2) - (o.sp || 1.5)) * Math.min(1, dt * 2); o.rot.rotation.y += dt * o.sp; o.top.rotation.y -= dt * o.sp * 0.4;
       o.pumps.forEach((p, i) => { p.position.y = 0.1 + 0.05 * Math.sin((o.ph = o.ph || 0) + i * TAU / 3); }); o.ph += dt * o.sp * 1.1; o.needle.rotation.z = -(-0.9 + 0.22 * o.sp + Math.sin(t * 17) * 0.03); o.core.scale.setScalar(0.034 + 0.008 * Math.sin(t * (on ? 9 : 3)));
+      if (o.coil && near && Math.random() < dt * 7) { const a = Math.random() * TAU, r = 0.35 + Math.random() * 0.35; arc(F, _p.set(m.pos.x + Math.cos(a) * 0.26, m.pos.y + 1.74, m.pos.z + Math.sin(a) * 0.26), _r.set(m.pos.x + Math.cos(a + rs(0.5)) * (0.26 + r), m.pos.y + 1.74 + rs(0.35), m.pos.z + Math.sin(a + rs(0.5)) * (0.26 + r)), 0.016); }
     },
     jump(m, o, dt, t, near, F) {
       const s = m.sT !== undefined && t >= m.sT ? t - m.sT : 9, k = s < 0.06 ? s / 0.06 : s < 0.9 ? Math.exp(-(s - 0.06) * 6) * Math.cos((s - 0.06) * 26) * 0.9 : 0, y = 0.1 + Math.max(-0.035, k * 0.34) + (s > 0.9 ? Math.sin(t * 2.2) * 0.003 : 0); o.plate.position.y = y; for (const q of o.spr) q.scale.y = Math.max(0.1, (y - 0.05) / 0.1);
@@ -286,12 +312,15 @@
     wall(m, o, dt, t, near, F, grow) {
       const u = o.pm.uniforms; for (const s of o.segs) { const k = c01(grow * 1.5 - (s.i % 2) * 0.3); s.g.position.y = s.y - (1 - (1 - Math.pow(1 - k, 3))) * 0.95; } for (const e of o.ends) e.scale.y = 0.35 + 0.65 * (1 - Math.pow(1 - grow, 3));
       u.uUp.value = sm(0.2, 0.62, o.t) * 1.02; u.uHp.value = c01(m.hp / m.max); for (const h of u.uH.value) h.z = Math.max(0, h.z - dt * 2.6);
+      if (m.f === 'jump') { const k = flung(m, t); for (const s of o.segs) s.ex.position.z = -Math.max(-0.1, k * 0.32); }
+      if (m.f === 'fence' && near && o.t > 0.5 && Math.random() < dt * 8) { const q = o.segs[Math.floor(Math.random() * o.segs.length)], y = Math.random() < 0.5 ? 0.3 : 0.72, x = rs(0.3); q.g.updateWorldMatrix(true, false); arc(F, wp(q.g, x - 0.2, y, -0.16, _p), wp(q.g, x + 0.2, Math.random() < 0.3 ? 1.02 - y : y, -0.17, _r), 0.018); }
     },
     magnet(m, o, dt, t, near, F) {
       const iv = m.n.iv || 5, on = m.pull > 0, w = m.idle ? 0.25 : c01(1 - m.t / iv), sp = on ? 16 : 1.2 + w * w * 9; o.sp = (o.sp || 1) + (sp - (o.sp || 1)) * Math.min(1, dt * (on ? 14 : 3)); o.head.rotation.y += dt * o.sp * 0.5;
       o.r1.rotation.x = Math.sin(t * 0.7) * 0.18; o.r1.rotation.y -= dt * o.sp; o.u1.rotation.set(1.05 + Math.sin(t * 0.9) * 0.1, o.u1.rotation.y + dt * o.sp * 0.8, 0); o.u2.rotation.set(-0.8, o.u2.rotation.y - dt * o.sp * 0.6, 0.3);
       o.core.scale.setScalar(0.055 + 0.05 * w + (on ? 0.05 + rs(0.012) : 0)); o.core.material = m.foe ? mats().red : on ? mats().blue : mats().lamp;
       if (near && (on ? Math.random() < dt * 26 : w > 0.6 && Math.random() < dt * 5)) { const a = Math.random() * TAU; arc(F, _p.set(m.pos.x + Math.cos(a) * 0.33, m.pos.y + 1.5, m.pos.z + Math.sin(a) * 0.33), _r.set(m.pos.x, m.pos.y + 1.22, m.pos.z), 0.02); }
+      if (o.plate) { const y = 0.1 + Math.max(-0.05, flung(m, t) * 0.4); o.plate.position.y = y; for (const q of o.spr) q.scale.y = Math.max(0.1, (y - 0.02) / 0.1); }
       if (on && near) { // (dust and shreds of light drawn in along the floor)
         o.ac = (o.ac || 0) + dt * 90; for (; o.ac > 1; o.ac--) { const a = Math.random() * TAU, r = 2.5 + Math.random() * (o.rr - 2.5), c = Math.cos(a), s = Math.sin(a), v = r / 0.32; F.streak.spawn(m.pos.x + c * r, m.pos.y + 0.15 + Math.random() * 1.5, m.pos.z + s * r, -c * v, 1.0 + rs(0.6), -s * v, 0.26, 0.018, 0.95, 0.62, 0.34, 0, 0); if (Math.random() < 0.3) F.norm.spawn(m.pos.x + c * r, m.pos.y + 0.12, m.pos.z + s * r, -c * v * 0.5, 0.3, -s * v * 0.5, 0.5, 0.25, 0.9, 0.5, 0.46, 0.41, 0.2, 0, 1.5); }
       }
@@ -335,10 +364,13 @@
   EF.zap = function (m, e, first) {
     const F = FX(), o = m.fx; if (!e || !e.centerPos) return; const c = e.centerPos(), t = performance.now(); if (t - zT > 60) { zT = t; zN = 0; } if (++zN > 5) return; if (o) o.w = first ? 1 : Math.max(o.w, 0.4);
     if (o && o.posts) { const s = Math.cos(m.yaw), q = -Math.sin(m.yaw), x = (c.x - m.pos.x) * s + (c.z - m.pos.z) * q; const L = o.posts.slice().sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x)).slice(0, first ? 2 : 1); for (const p of L) arc(F, V(m.pos.x + s * p.x, m.pos.y + p.y + 0.42 + Math.floor(Math.random() * 3) * 0.36, m.pos.z + q * p.x), c, first ? 0.05 : 0.026, first ? 2 : 0); }
-    else arc(F, V(m.pos.x, m.pos.y + (m.k === 'magnet' ? 1.2 : 0.2), m.pos.z), c, 0.045, 1);
+    else if (m.k === 'wall') { const s = Math.cos(m.yaw), q = -Math.sin(m.yaw), x = Math.max(-m.len / 2, Math.min(m.len / 2, (c.x - m.pos.x) * s + (c.z - m.pos.z) * q)); arc(F, V(m.pos.x + s * x, m.pos.y + (Math.random() < 0.5 ? 0.3 : 0.72), m.pos.z + q * x), c, first ? 0.05 : 0.026, first ? 2 : 0); }
+    else arc(F, V(m.pos.x, m.pos.y + (m.k === 'magnet' ? 1.2 : m.k === 'supply' ? 1.8 : 0.2), m.pos.z), c, 0.045, 1);
     if (F.arcsOn) F.arcsOn(c, 0.4, (e.height || 1.7) * 0.8, first ? 4 : 2, ARC); if (first) { F.sparks(c, null, 8, 0xcfe0ff, 5); F.flash(c, 0xa8c4ff, 20, 0.1, 7); EF.snd('zap', c); } else EF.snd('buzz', c);
   };
   EF.spring = function (m) { const F = FX(); F.dust(_p.set(m.pos.x, m.pos.y + 0.12, m.pos.z), Y, 0x8a8070, 8); F.ring(m.pos, 1.5, 0xffc890, 0.25); if (m.f === 'fence') for (let i = 0; i < 4; i++) { const a = Math.random() * TAU; arc(F, V(m.pos.x + Math.cos(a) * 0.9, m.pos.y + 0.15, m.pos.z + Math.sin(a) * 0.9), V(m.pos.x + rs(0.3), m.pos.y + 1.1, m.pos.z + rs(0.3)), 0.03, 1); } };
+  // (a shot caught by the pull of a wall)
+  EF.draw = function (m, p) { arc(FX(), _p.copy(p), _r.set(m.pos.x, m.pos.y + 1, m.pos.z), 0.02); EF.snd('draw', p); };
   EF.pull = function (m, r) { const o = m.fx; if (o) { o.w = 1; o.ac = 0; } FX().flash(_p.set(m.pos.x, m.pos.y + 1.3, m.pos.z), 0xffb070, 24, 0.25, r + 3); };
   EF.hop = function (m) { FX().dust(_p.set(m.pos.x, m.pos.y + 0.05, m.pos.z), Y, 0x8a8070, 5); EF.snd('hop', m.pos); };
   EF.stepDown = function (m) { FX().dust(_p.set(m.pos.x, m.pos.y + 0.05, m.pos.z), Y, 0x8a8070, 6); EF.snd('step', m.pos); };
@@ -356,6 +388,7 @@
     zap: [0.35, 0.5, (k) => { for (let i = 0; i < 6; i++) k.nz({ t: k.t + i * 0.028 + Math.random() * 0.01, f: [['bandpass', 2600 + Math.random() * 3200, 1.6]], g: 0.45, d: 0.014 }); k.tn({ type: 'sawtooth', f0: 104, g: 0.22, a: 0.002, d: 0.2, lp: 1800 }); k.nz({ f: [['highpass', 2500]], g: 0.25, d: 0.1 }); }],
     buzz: [0.16, 0.22, (k) => { k.tn({ type: 'sawtooth', f0: 100, g: 0.3, a: 0.01, d: 0.12, lp: 1500 }); k.nz({ f: [['bandpass', 3400, 1.2]], g: 0.2, d: 0.05 }); }],
     reload: [0.6, 0.4, (k) => { k.nz({ f: [['bandpass', 1800, 2]], g: 0.35, d: 0.03 }); ring(k, 420, 0.12, 0.1); for (let i = 0; i < 6; i++) k.nz({ t: k.t + 0.16 + i * 0.06, f: [['bandpass', 3000, 5]], g: 0.2, d: 0.012 }); }], loaded: [0.3, 0.45, (k) => { k.nz({ f: [['bandpass', 1500, 1.5]], g: 0.5, d: 0.035 }); ring(k, 380, 0.16, 0.1); k.nz({ t: k.t + 0.07, f: [['bandpass', 2600, 2]], g: 0.4, d: 0.025 }); }],
+    charge: [0.6, 0.5, (k) => { k.nz({ buf: 'pink', f: [['bandpass', 900, 1.2, 3600, 0.22]], g: 0.35, a: 0.03, d: 0.24 }); k.tn({ type: 'triangle', f0: 260, f1: 620, fd: 0.2, g: 0.22, a: 0.01, d: 0.26 }); ring(k, 620, 0.16, 0.22, 0.2); }], draw: [0.3, 0.3, (k) => { k.tn({ type: 'sawtooth', f0: 420, f1: 150, fd: 0.14, g: 0.16, a: 0.005, d: 0.16, lp: 1200 }); k.nz({ f: [['bandpass', 1800, 1.4, 700, 0.12]], g: 0.2, d: 0.1 }); }],
     spring: [0.7, 0.6, (k) => { k.nz({ buf: 'pink', f: [['lowpass', 1400, 0.8, 300, 0.12]], g: 0.7, d: 0.12 }); k.tn({ type: 'triangle', f0: 150, f1: 420, fd: 0.12, g: 0.4, d: 0.3 }); for (let i = 0; i < 5; i++) k.tn({ t: k.t + 0.04 + i * 0.045, type: 'triangle', f0: 620 - i * 40, g: 0.13 * (1 - i / 6), a: 0.002, d: 0.045 }); }],
     pull: [1.0, 0.6, (k) => { k.tn({ type: 'sawtooth', f0: 70, f1: 190, fd: 0.5, g: 0.28, a: 0.03, d: 0.55, lp: 700 }); k.tn({ f0: 52, g: 0.5, a: 0.02, d: 0.6 }); k.nz({ buf: 'pink', f: [['bandpass', 420, 1, 1900, 0.5]], g: 0.4, a: 0.12, d: 0.4 }); k.nz({ t: k.t + 0.56, buf: 'brown', f: [['lowpass', 380]], g: 0.7, d: 0.12 }); ring(k, 170, 0.2, 0.3, 0.56); }],
     mirror: [0.35, 0.5, (k) => { ring(k, 980, 0.28, 0.24); k.nz({ f: [['bandpass', 3000, 1, 1200, 0.16]], g: 0.3, d: 0.14 }); }], deny: [0.25, 0.35, (k) => { k.nz({ f: [['bandpass', 900, 2]], g: 0.4, d: 0.03 }); k.nz({ t: k.t + 0.08, f: [['bandpass', 760, 2]], g: 0.4, d: 0.03 }); }],
@@ -373,13 +406,13 @@
   // (f: as it is once joined with that one)
   function still(id, len, f) {
     const key = id + (f ? '+' + f : ''); if (GG[key]) return GG[key]; const m = Object.assign({}, IDENT, { k: id, len, f: f || null, w: null, ay: 0, ap: 0 }), w = G.world, o = { g: new THREE.Group(), in: new THREE.Group() }; o.g.add(o.in);
-    if (id === 'fence') o.in.add(part('post')); else if (id === 'wall') o.in.add(part('wallSeg')); else { const f0 = w.floorBelow; MAKE[id](o, m); }
+    if (id === 'fence') o.in.add(part('post')); else if (id === 'wall') { o.in.add(part('wallSeg')); if (SEG[f]) o.in.add(part(SEG[f])); } else { const f0 = w.floorBelow; MAKE[id](o, m); }
     if (id === 'gun') { o.fl.visible = false; o.u1.visible = o.u2.visible = false; o.slide.add(new THREE.Mesh(Ge.merge([rb(0.05, 0.1, 0.34, [0, 0.03, 0]), rod([0, 0.045, -0.15], [0, 0.045, -0.5], 0.016, 8), rb(0.04, 0.12, 0.05, [0, -0.05, -0.06])]), mats().dark)); } if (o.u1) o.u1.visible = o.u2.visible = false;
     o.g.updateMatrixWorld(true); const L = []; o.g.traverse((q) => { if (!q.isMesh) return; for (let p = q; p; p = p.parent) if (!p.visible) return; const g = q.geometry.index ? q.geometry.toNonIndexed() : q.geometry.clone(); g.applyMatrix4(q.matrixWorld); L.push(g); });
     const g = Ge.weld(Ge.merge(L)); g.userData.shared = true; return (GG[key] = g);
   }
-  EF.ghost = function (id) {
-    const g = new THREE.Group(), A = SC().ghostMat(false); if (id === 'fence' || id === 'wall') { for (let i = 0; i < 9; i++) { const q = new THREE.Mesh(still(id), A); q.visible = false; g.add(q); } g.userData.bar = new THREE.Mesh(EF._bar || (EF._bar = Object.assign(new THREE.BoxGeometry(1, 1, 1), { userData: { shared: true } })), A); g.add(g.userData.bar); } else g.add(new THREE.Mesh(still(id), A));
+  EF.ghost = function (id, f) {
+    const g = new THREE.Group(), A = SC().ghostMat(false); if (id === 'fence' || id === 'wall') { for (let i = 0; i < 9; i++) { const q = new THREE.Mesh(still(id, 0, f), A); q.visible = false; g.add(q); } g.userData.bar = new THREE.Mesh(EF._bar || (EF._bar = Object.assign(new THREE.BoxGeometry(1, 1, 1), { userData: { shared: true } })), A); g.add(g.userData.bar); } else g.add(new THREE.Mesh(still(id), A));
     return g;
   };
   // (laid over one it can be joined with: that one is taken out of sight, and what the two would be stands there)
@@ -388,7 +421,7 @@
     if (s.fuse) s.fuse.veil = now();
     if (u.as !== key) {
       u.as = key; if (u.one) { g.remove(u.one); u.one = null; }
-      if (q) { const A = SC().ghostMat(!s.ok), o = (u.one = new THREE.Group()); if (q[0] === 'wall') { const b = EF.ghost('wall'); o.add(b); if (q[1] === 'supply') o.add((b.userData.end = new THREE.Mesh(melted('wallTank'), A))); o.userData.band = b; } else o.add(new THREE.Mesh(still(q[0], 0, q[1]), A)); o.traverse((x) => { if (x.isMesh) x.material = A; }); g.add(o); }
+      if (q) { const A = SC().ghostMat(!s.ok), o = (u.one = new THREE.Group()); if (q[0] === 'wall') { const b = EF.ghost('wall', SEG[q[1]] && q[1]); o.add(b); if (q[1] === 'supply') o.add((b.userData.end = new THREE.Mesh(melted('wallTank'), A))); o.userData.band = b; } else o.add(new THREE.Mesh(still(q[0], 0, q[1]), A)); o.traverse((x) => { if (x.isMesh) x.material = A; }); g.add(o); }
       for (const c of g.children) if (c !== u.one) c.visible = !q;
     }
     if (q) { const b = u.one.userData.band; if (b) { fit(b, 'wall', s); if (b.userData.end) b.userData.end.position.set(s.len / 2 - 0.28, 0, 0); } return; }

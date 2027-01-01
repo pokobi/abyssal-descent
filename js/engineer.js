@@ -27,9 +27,22 @@
   ];
   EN.BY = Object.fromEntries(EN.KINDS.map((k) => [k.id, k]));
   // 合体: which of the two it stays, and what the other gives it
-  const PAIR = { 'gun+fence': 'gun', 'gun+supply': 'gun', 'gun+wall': 'gun', 'magnet+fence': 'magnet', 'jump+fence': 'jump', 'wall+supply': 'wall' };
+  const PAIR = { 'gun+fence': 'gun', 'gun+supply': 'gun', 'gun+wall': 'gun', 'magnet+fence': 'magnet', 'jump+fence': 'jump', 'wall+supply': 'wall',
+    'gun+jump': 'gun', 'gun+magnet': 'gun', 'supply+fence': 'supply', 'wall+fence': 'wall', 'jump+supply': 'jump', 'magnet+supply': 'magnet', 'wall+jump': 'wall', 'magnet+jump': 'magnet', 'wall+magnet': 'wall' };
   EN.pairOf = (a, b) => (PAIR[a + '+' + b] ? [a, b] : PAIR[b + '+' + a] ? [b, a] : null);
-  EN.FUSED = { 'gun+fence': '弾に雷属性', 'gun+supply': 'リロードなし', 'gun+wall': '正面からの弾を防ぐ', 'magnet+fence': '引き寄せた敵に電気柵2秒分のダメージ', 'jump+fence': '踏んだ敵に電気柵2秒分のダメージ', 'wall+supply': '後ろにいる間リロード速度+20%' };
+  EN.FUSED = { 'gun+fence': '弾に雷属性', 'gun+supply': 'リロードなし', 'gun+wall': '正面からの弾を防ぐ', 'magnet+fence': '引き寄せた敵に電気柵2秒分のダメージ', 'jump+fence': '踏んだ敵に電気柵2秒分のダメージ', 'wall+supply': '後ろにいる間リロード速度+20%',
+    'gun+jump': '2m高くなり射程+10m', 'gun+magnet': '周囲8mの敵を引き寄せながら撃つ', 'supply+fence': '範囲内の敵に感電と電気柵の半分のダメージ', 'wall+fence': '触れた敵に感電と電気柵と同じダメージ', 'jump+supply': '跳ぶと銃を即リロード。補給機の効果が8秒続く',
+    'magnet+supply': '引き寄せた敵1体につき周囲の味方のクールタイムが0.5秒進む', 'wall+jump': '触れた敵を6m吹き飛ばす。ボスには無効', 'magnet+jump': '引き寄せた敵を4m打ち上げる', 'wall+magnet': '周囲8mの敵の弾を引き寄せて受ける' };
+  // (up: how much higher the gun stands and far how much further it shoots; hop: s what a pad gives stays; cut: s a foe drawn in takes off the
+  // cooldowns, never more than most of the time between two pulls; off: the speed a wall throws at, again: s until the same foe is thrown anew;
+  // top: m a foe drawn in goes up; reach: m from which a wall draws shots)
+  const MIX = (EN.MIX = { up: 2, far: 10, hop: 8, cut: 0.5, most: 0.6, off: 44, again: 3, top: 4, reach: 8 });
+  const high = (m) => (m.k === 'gun' && m.f === 'jump' ? (m.hi === undefined ? MIX.up : m.hi) : 0), tall = (m) => EN.BY[m.k].h + high(m), live = (m) => m.k === 'fence' || (m.k === 'wall' && m.f === 'fence'), pulls = (m) => m.k === 'magnet' || (m.k === 'gun' && m.f === 'magnet');
+  EN.rangeOf = (m) => EN.GUN.r + (m.f === 'jump' ? MIX.far : 0); EN.tall = tall; EN.live = live;
+  // (under a low roof it goes up only as far as there is room)
+  const lift = (m) => { if (m.k !== 'gun' || m.f !== 'jump' || !G.world || !G.world.raycast) return; const h = G.world.raycast(V(m.pos.x, m.pos.y + 1.3, m.pos.z), V(0, 1, 0), MIX.up + 0.5); m.hi = h ? U.clamp(h.t - 0.5, 0, MIX.up) : MIX.up; };
+  EN.high = high;
+  const cutMost = (iv) => r2(Math.min(3, iv * MIX.most));
   // (the kinds id can be joined with, and what each of those pairs does)
   EN.pairsOf = (id) => EN.KINDS.filter((k) => k.id !== id && EN.pairOf(id, k.id)).map((k) => ({ k, say: EN.FUSED[EN.pairOf(id, k.id).join('+')] }));
   const list = (EN.list = []);
@@ -74,7 +87,8 @@
     const sk = slotOf(), n = { up: m.up };
     if (m.k === 'supply') { const q = EN.supply(sk, m.up); n.r = q.r; n.rel = r3(q.rel); n.cd = r3(q.cd); }
     if (m.k === 'jump') { n.h = EN.jumpH(m.up); n.run = skm().x_run ? 1 : 0; }
-    if (m.k === 'magnet') n.iv = EN.pullIv(m.up);
+    if (m.k === 'jump' && m.f === 'supply') { const q = EN.supply(sk, m.up); n.rel = r3(q.rel); n.cd = r3(q.cd); }
+    if (pulls(m)) n.iv = EN.pullIv(m.up);
     if (m.k === 'gun') { n.walk = has('engineer_2a') ? 1 : 0; n.big = has('engineer_1b') ? 1 : 0; }
     m.n = n;
     const top = Math.round(EN.hpOf(m.k, sk, m.up) + (m.f ? EN.hpOf(m.f, sk, m.up) : 0));
@@ -147,7 +161,7 @@
   const looked = (m) => {
     const ey = G.camera.position, f = P().forward(), l = Math.hypot(f.x, f.z); if (l < 0.05) return false;
     const q = nearPt(m, ey), dx = q.x - ey.x, dz = q.z - ey.z, d = (dx * f.x + dz * f.z) / l, y = ey.y + (f.y / l) * d;
-    return d > 0 && d < EN.REACH && Math.abs(dx * f.z - dz * f.x) / l < (band(m) ? 0.45 : EN.BY[m.k].r + 0.15) && y > m.pos.y - 0.1 && y < m.pos.y + EN.BY[m.k].h + 0.1;
+    return d > 0 && d < EN.REACH && Math.abs(dx * f.z - dz * f.x) / l < (band(m) ? 0.45 : EN.BY[m.k].r + 0.15) && y > m.pos.y - 0.1 && y < m.pos.y + tall(m) + 0.1;
   };
   // (rot: how far it is turned from the way you face, in radians) { ok, at, yaw, len, fuse: the machine it would become one with }
   EN.spot = function (id, rot, aim) {
@@ -188,7 +202,7 @@
     seq = Math.max(seq, typeof m.id === 'number' && m.own ? m.id : 0);
     if (m.own) { numbers(m); m.hp = d.h > 0 ? Math.min(m.max, d.h) : m.max; } else { m.max = Math.max(1, +d.m || 1); m.hp = U.clamp(+d.h || m.max, 1, m.max); }
     if (m.k === 'gun') { m.w = copyGun(m.gun); if (!m.w) return null; m.ay = m.yaw; m.ap = 0; const s = gunStats(m); m.mag = s.mag; m.cool = 0.4; m.q = []; }
-    if (m.k === 'magnet') m.t = 1.2;
+    if (pulls(m)) m.t = 1.2; lift(m);
     list.push(m); if (FX().build) FX().build(m);
     return m;
   };
@@ -286,10 +300,10 @@
 
   // ---- 銃座 ----
   const gunStats = (m) => G.weapons.stats(m.w.real);
-  const eye = (m, out) => (out || V()).set(m.pos.x, m.pos.y + 1.2, m.pos.z);
+  const eye = (m, out) => (out || V()).set(m.pos.x, m.pos.y + 1.2 + high(m), m.pos.z);
   EN.eye = eye;
   function pick(m) {
-    const o = eye(m), w = G.world, r = EN.GUN.r, f = EN.focus(), can = (e) => e.alive && !e.ally && !e.untargetable && !e.unseen && !e.burrowed && e.centerPos().distanceTo(o) - (e.radius || 0) <= r && !(G.Shrine && G.Shrine.cut(o, e.pos)) && w.los(o, e.centerPos());
+    const o = eye(m), w = G.world, r = EN.rangeOf(m), f = EN.focus(), can = (e) => e.alive && !e.ally && !e.untargetable && !e.unseen && !e.burrowed && e.centerPos().distanceTo(o) - (e.radius || 0) <= r && !(G.Shrine && G.Shrine.cut(o, e.pos)) && w.los(o, e.centerPos());
     if (f && can(f)) return f;
     if (m.tg && can(m.tg) && m.tg.centerPos().distanceTo(o) < r * 0.6) return m.tg;
     const not = new Set(); for (let i = 0; i < 6; i++) { const e = E.nearest(o, r + 1, not); if (!e) return null; if (can(e)) return e; not.add(e); }
@@ -455,7 +469,7 @@
   const back1 = (m, e) => { const t = now(), z = e._enZ; if (z && t >= z.t && t - z.t < 1) return; e._enZ = { t, n: t + 1 }; zap(e, EN.fenceDps(slotOf(), m.up), true, m); };
   EN.bite = (m, e) => { if (m && m.own && !m.gone && e && e.alive) back1(m, e); };
   EN.bitten = function (m, e) {
-    if (m.k !== 'fence' || m.gone || m.foe || !e || !e.alive || e.ally || distTo(m, e.pos) > (e.radius || 0.4) + 3.2) return;
+    if (!live(m) || m.gone || m.foe || !e || !e.alive || e.ally || distTo(m, e.pos) > (e.radius || 0.4) + 3.2) return;
     const t = now(); if (e._enH !== undefined && t >= e._enH && t - e._enH < 1) return; e._enH = t;
     if (m.own) back1(m, e); else if (FX().zap) FX().zap(m, e, true);
     if (EN.tell) EN.tell('bite', m, e);
@@ -463,8 +477,8 @@
   let fenceT = 0;
   function fences(dt) {
     fenceT += dt; const beat = fenceT >= 0.25; if (beat) fenceT = Math.min(0.25, fenceT - 0.25);
-    if (beat && FX().zap) for (const m of list) if (m.k === 'fence' && !m.own && !m.foe) for (const e of E.inRadius(m.pos, m.len / 2 + 1)) if (e.alive && !e.ally && inBand(m, e, 0.3)) FX().zap(m, e, false);
-    const L = list.filter((m) => m.k === 'fence' && m.own); if (!L.length) return;
+    if (beat && FX().zap) for (const m of list) if (live(m) && !m.own && !m.foe) for (const e of E.inRadius(m.pos, m.len / 2 + 1)) if (e.alive && !e.ally && inBand(m, e, 0.3)) FX().zap(m, e, false);
+    const L = list.filter((m) => live(m) && m.own); if (!L.length) return;
     const t = now();
     for (const e of E.list.slice()) {
       if (!e.alive || e.ally || e.untargetable || e.burrowed) continue;
@@ -476,7 +490,26 @@
     }
   }
 
+  // 補給機＋電気柵: all within its reach and in its sight, once a second
+  function coil(m, dt) {
+    m.coil = (m.coil === undefined ? 0.5 : m.coil) - dt; if (m.coil > 0) return;
+    const o = V(m.pos.x, m.pos.y + 1.8, m.pos.z), t = now(); let n = 0;
+    for (const e of E.inRadius(m.pos, m.n.r || 6)) {
+      if (!e.alive || e.ally || e.untargetable || e.burrowed || (e._enC !== undefined && t >= e._enC && t - e._enC < 0.9) || (G.Shrine && G.Shrine.cut(m.pos, e.pos)) || !G.world.los(o, e.centerPos())) continue;
+      n++; if (!m.own) { if (FX().zap) FX().zap(m, e, n < 4); continue; }
+      e._enC = t; zap(e, EN.fenceDps(slotOf(), m.up) * 0.5, n < 4, m);
+    }
+    m.coil = n ? 1 : 0.2;
+  }
+
   // ---- 補給機 ----
+  // (補給機＋ジャンプ台: what one carries away from it: { rel, cd, t })
+  let hop = null;
+  function topUp(m) {
+    const p = P(), W = G.weapons, w = p.weapon; hop = { rel: m.n.rel || 0, cd: m.n.cd || 0, t: MIX.hop };
+    if (w && !w.def.melee && !(W.standIn && W.standIn())) { const s = W.stats(w); if (W.isHeat(w)) W.heatVent(w, 1e9); else if (w.mag < s.mag) { if (p.cutReload) p.cutReload(); w.mag = s.mag; w.reloading = false; w.reloadT = 0; } W.dirty = true; }
+    snd('charge', m.pos);
+  }
   let supOn = null;
   function supplies(dt) {
     const p = P(); let best = null, cd = 0, shelter = false;
@@ -485,7 +518,8 @@
       if (m.k === 'supply' && distTo(m, p.pos) <= m.n.r && Math.abs(m.pos.y - p.pos.y) < 4) { if (!best || m.n.rel > best.n.rel) best = m; cd = Math.max(cd, m.n.cd || 0); }
       if (m.k === 'wall' && m.f === 'supply') { const q = local(m, p.pos); if (Math.abs(q.a) < m.len / 2 + 0.6 && Math.abs(q.c) < 4 && Math.abs(m.pos.y - p.pos.y) < 2) shelter = true; }
     }
-    const rel = (best ? best.n.rel : 0) + (shelter ? 0.2 : 0);
+    if (hop && ((hop.t -= dt) <= 0 || p.dead)) hop = null; if (hop) cd = Math.max(cd, hop.cd);
+    const rel = Math.max(best ? best.n.rel : 0, hop ? hop.rel : 0) + (shelter ? 0.2 : 0);
     if (rel > 0) { const T = p.temps.get('en_supply'); if (!T || T.en !== rel) { C.temp('en_supply', 1, { reloadSpeed: rel }, EN.BY.supply.icon, '補給機'); const q = p.temps.get('en_supply'); if (q) { q.en = rel; q.aura = 1; } } else T.t = 1; supOn = true; } else if (supOn) { supOn = false; C.untemp('en_supply'); }
     if (cd > 0) for (const sk of p.skills) if (sk && sk.cd > 0) sk.cd = Math.max(0.0001, sk.cd - dt * cd);
   }
@@ -502,6 +536,7 @@
         if (far) { const k = Math.max(sl, EN.JUMP.far) / sl; p.endSlide(); p.vel.x *= k; p.vel.z *= k; p.fovKick = 9; G.sfx.whoosh(0.35, 0.5); }
         m.pT = t + 0.35; p.pos.y += 0.05; p.grounded = false; p.launchY ? p.launchY(vy, dt) : (p.vel.y = vy); p.fallFrom = p.pos.y;
         if (m.n.run) C.temp('en_run', 5, { dmg: 0.15 }, EN.BY.jump.icon, '助走台');
+        if (m.f === 'supply') topUp(m);
         spring(m); if (EN.tell && !m.own) EN.tell('pad', m);
       }
       for (const e of E.inRadius(m.pos, EN.JUMP.r + 1.2)) {
@@ -515,10 +550,23 @@
   }
   const spring = (m) => { if (m.sT !== undefined && now() - m.sT < 0.12 && now() >= m.sT) return; m.sT = now(); if (FX().spring) FX().spring(m); snd('spring', m.pos); };
   EN.spring = spring;
+  // 防壁＋ジャンプ台: what touches it is thrown off, to the side it stands on
+  function bumps() {
+    const t = now();
+    for (const m of list) {
+      if (m.k !== 'wall' || m.f !== 'jump' || m.foe) continue; const f = front(m);
+      for (const e of E.inRadius(m.pos, m.len / 2 + 2)) {
+        if (!e.alive || e.ally || e.rival || e.flyer || e.boss || e.untargetable || e.burrowed || (e._enR !== undefined && t >= e._enR && t - e._enR < MIX.again) || !inBand(m, e, 0.35)) continue;
+        e._enR = t; const sg = Math.sign(local(m, e.pos).c) || 1; m.side = sg; spring(m);
+        if (!EN.host() || C.ccBoss(e)) continue;
+        e.knockback(V(f.x * sg, 0, f.z * sg), MIX.off); e.vel.y = Math.max(e.vel.y, 5 * Math.sqrt(G.gravK()));
+      }
+    }
+  }
 
   // ---- 引き寄せ機 ----
   function magnetTick(m, dt) {
-    m.t -= dt; const q = EN.PULL;
+    m.t -= dt; const q = EN.PULL, drawn = (e) => e.alive && !e.ally && !C.unmoved(e) && !C.ccBoss(e) && !(G.Shrine && G.Shrine.cut(m.pos, e.pos)) && G.world.los(V(m.pos.x, m.pos.y + 1, m.pos.z), e.centerPos());
     if (m.pull > 0) {
       m.pull -= dt; const c = V(m.pos.x, m.pos.y + 1, m.pos.z), w = G.world;
       for (const e of E.inRadius(m.pos, q.r)) {
@@ -528,12 +576,17 @@
         const d = V(m.pos.x - e.pos.x, 0, m.pos.z - e.pos.z), l = d.length(); if (l > q.stop + (e.radius || 0)) E.pullTo(e, d.divideScalar(l), Math.min(l - q.stop, q.v * dt));
       }
       if (m.pull <= 0 && m.own && m.f === 'fence') { let n = 0; for (const e of E.inRadius(m.pos, 3)) if (e.alive && !e.ally) { zap(e, EN.fenceDps(slotOf(), m.up) * 2, true, m); n++; } if (n) snd('zap', m.pos); }
+      if (m.pull <= 0 && m.f === 'jump') { let n = 0; for (const e of E.inRadius(m.pos, q.stop + 2)) if (!e.flyer && !e.rival && drawn(e)) { n++; if (EN.host()) e.vel.y = Math.max(e.vel.y, VJ(MIX.top) * Math.sqrt(G.gravK())); } if (n) spring(m); }
       return;
     }
     if (m.t > 0) return;
     // (it waits, wound up, for something to draw)
     if (!E.inRadius(m.pos, q.r).some((e) => e.alive && !e.ally)) { m.t = 0; m.idle = true; return; }
     m.idle = false; m.t = m.n.iv || q.iv; m.pull = q.t; if (FX().pull) FX().pull(m, q.r, q.t); snd('pull', m.pos);
+    if (m.f === 'supply') {
+      const p = P(), n = E.inRadius(m.pos, q.r).filter(drawn).length, v = Math.min(n * MIX.cut, cutMost(m.t));
+      if (v > 0 && !p.dead && Math.hypot(p.pos.x - m.pos.x, p.pos.z - m.pos.z) <= q.r && Math.abs(p.pos.y - m.pos.y) < 4) { for (const sk of p.skills) if (sk && sk.cd > 0) sk.cd = Math.max(0.0001, sk.cd - v); snd('charge', p.pos); }
+    }
   }
 
   // ---- 防壁 (and the plate of a 銃座 joined with one): what crosses it ----
@@ -550,8 +603,17 @@
     for (const m of list) { if (!!m.foe !== !!foe) continue; const pl = m.k === 'gun' && m.f === 'wall'; if (m.k !== 'wall' && !pl) continue; const k = crosses(m, a, b, pl); if (k >= 0 && k < bk) { bk = k; best = { m, k, plate: pl }; } }
     return best;
   };
+  // 防壁＋引き寄せ機: a shot that comes within its reach is bent to it, harder the nearer it is; its speed stays
+  function bend(p, step) {
+    let b = null, bd = MIX.reach; for (const m of list) if (!m.foe && m.k === 'wall' && m.f === 'magnet') { const c = nearPt(m, p.pos), d = Math.hypot(c.x - p.pos.x, c.z - p.pos.z); if (d < bd && Math.abs(m.pos.y + 1 - p.pos.y) < MIX.reach) { bd = d; b = m; } }
+    if (!b || !p.vel) return; const v = p.vel.length(); if (v < 0.5) return;
+    const q = local(b, p.pos), s = side(b), f = front(b), a = U.clamp(q.a, 0.3 - b.len / 2, b.len / 2 - 0.3), past = -(Math.sign(q.c) || 1) * 0.3, to = V(b.pos.x + s.x * a + f.x * past, b.pos.y + U.clamp(p.pos.y - b.pos.y, 0.4, 1.9), b.pos.z + s.z * a + f.z * past).sub(p.pos).normalize();
+    p.vel.divideScalar(v).lerp(to, bd < 2.5 ? 1 : Math.min(1, step * 0.45)); if (p.vel.lengthSq() < 1e-4) p.vel.copy(to); p.vel.normalize().multiplyScalar(v);
+    if (b.fx && !p._enP) { p._enP = 1; if (FX().draw) FX().draw(b, p.pos); }
+  }
   const mine = function (p, step, dir, detonate) {
     if (!list.length) return false;
+    bend(p, step);
     const a = p.pos, b = V(a.x + dir.x * step, a.y + dir.y * step, a.z + dir.z * step), v = (p.dmg || 0) * (C.ENEMY_DMG || 1), h = EN.shield(a, b, false);
     if (h) {
       a.lerp(b, h.k); if (FX().stop) FX().stop(h.m, a, dir, h.plate);
@@ -564,7 +626,7 @@
       const c = nearPt(m, a), k = EN.BY[m.k]; if (Math.abs(c.x - a.x) > step + 1 || Math.abs(c.z - a.z) > step + 1) continue;
       for (let i = 0; i <= 3; i++) {
         const s = step * i / 3, x = a.x + dir.x * s, y = a.y + dir.y * s, z = a.z + dir.z * s;
-        if (y < m.pos.y || y > m.pos.y + k.h || (band(m) ? distTo(m, { x, z }) > 0.12 || Math.abs((local(m, { x, z }).a / m.len + 0.5) * Math.max(1, Math.round(m.len / 2)) % 1 - 0.5) < 0.42 : Math.hypot(x - m.pos.x, z - m.pos.z) > k.r * 0.8 + (p.radius || 0.1))) continue;
+        if (y < m.pos.y || y > m.pos.y + tall(m) || (band(m) ? distTo(m, { x, z }) > 0.12 || Math.abs((local(m, { x, z }).a / m.len + 0.5) * Math.max(1, Math.round(m.len / 2)) % 1 - 0.5) < 0.42 : Math.hypot(x - m.pos.x, z - m.pos.z) > k.r * 0.8 + (p.radius || 0.1))) continue;
         a.set(x, y, z); if (p.explode && detonate) detonate(p); else if (EN.host()) EN.hurt(m, v);
         G.fx.sparks(a, null, 6, 0xffd090, 4); return true;
       }
@@ -593,7 +655,7 @@
   const ex0 = C.explode;
   C.explode = function (pos, r, dmg, info) {
     const res = ex0.apply(C, arguments);
-    if (info && info.enemy && list.length && EN.host()) for (const m of list.slice()) { if (m.foe) continue; const d = Math.hypot(distTo(m, pos), Math.max(0, pos.y - m.pos.y - EN.BY[m.k].h, m.pos.y - pos.y)); if (d < r) EN.hurt(m, dmg * (C.ENEMY_DMG || 1) * (1 - 0.5 * d / r)); }
+    if (info && info.enemy && list.length && EN.host()) for (const m of list.slice()) { if (m.foe) continue; const d = Math.hypot(distTo(m, pos), Math.max(0, pos.y - m.pos.y - tall(m), m.pos.y - pos.y)); if (d < r) EN.hurt(m, dmg * (C.ENEMY_DMG || 1) * (1 - 0.5 * d / r)); }
     if (info && !info.enemy && !info.remoteViz && !info.engX && list.length) for (const m of list.slice()) if (m.foe) { const d = distTo(m, pos); if (d < r && Math.abs(m.pos.y - pos.y) < r + 1) EN.hurt(m, dmg * (1 - 0.5 * d / r)); }
     return res;
   };
@@ -745,7 +807,7 @@
   EN.consider = function (consider) {
     if (!EN.is() || P().dead) return;
     const ey = G.camera.position, tn = Math.tan(U.clamp(P().pitch, -1.3, 1.3));
-    for (const m of list) if (m.own) { nearPt(m, ey, cP); const k = EN.BY[m.k], d = Math.hypot(ey.x - cP.x, ey.z - cP.z); cP.y = U.clamp(ey.y + tn * d, m.pos.y + 0.1, m.pos.y + k.h); consider(cP, band(m) ? 0.5 : k.r + 0.25, { type: 'machine', m, prompt: EN.prompt }, 3.4); if (aimedAt(m)) consider(eyeLine(), 1, { type: 'machine', m, prompt: EN.prompt }, 3.4); }
+    for (const m of list) if (m.own) { nearPt(m, ey, cP); const k = EN.BY[m.k], d = Math.hypot(ey.x - cP.x, ey.z - cP.z); cP.y = U.clamp(ey.y + tn * d, m.pos.y + 0.1, m.pos.y + tall(m)); consider(cP, band(m) ? 0.5 : k.r + 0.25, { type: 'machine', m, prompt: EN.prompt }, 3.4); if (aimedAt(m)) consider(eyeLine(), 1, { type: 'machine', m, prompt: EN.prompt }, 3.4); }
   };
   // the machine that would come of laying id over m: as EN.land makes it, but not made
   const blend = (id, m) => { const q = EN.pairOf(id, m.k), g = id === 'gun' ? gunNow() : m.gun; return { k: q[0], f: q[1], up: Math.max(m.up, skm().x_ready ? 1 : 0), len: q[0] === 'wall' ? (m.k === 'wall' ? m.len : EN.BY.wall.len) : m.len, w: q[0] !== 'gun' ? null : id === 'gun' ? g && copyGun(plainGun(g)) : m.w }; };
@@ -763,12 +825,16 @@
     if (m.k === 'gun') {
       const s = gunStats(m), n = s.pellets || 1;
       row('1発のダメージ', (q) => { const v = s.dmg * EN.share(sk, q); return (v < 10 ? Math.round(v * 10) / 10 : Math.round(v)) + (n > 1 ? `×${n}` : ''); });
-      row('元の銃に対する割合', (q) => pc(EN.share(sk, q))); row('射程', () => EN.GUN.r + 'm');
+      row('元の銃に対する割合', (q) => pc(EN.share(sk, q))); row('射程', () => EN.rangeOf(m) + 'm');
     } else if (m.k === 'fence') { row('毎秒ダメージ', (q) => String(Math.round(EN.fenceDps(sk, q)))); row('長さ', () => md(m.len)); }
     else if (m.k === 'supply') { row('リロード速度', (q) => '+' + pc(EN.supply(sk, q).rel)); row('クールタイムの進み', (q) => '+' + pc(EN.supply(sk, q).cd)); row('範囲', (q) => EN.supply(sk, q).r + 'm'); }
     else if (m.k === 'jump') row('跳ぶ高さ', (q) => md(EN.jumpH(q)));
     else if (m.k === 'magnet') { row('引き寄せの間隔', (q) => sec(EN.pullIv(q))); row('範囲', () => EN.PULL.r + 'm'); }
-    if (m.f === 'fence' && m.k !== 'gun') row('電気柵のダメージ', (q) => String(Math.round(EN.fenceDps(sk, q) * 2)));
+    if (m.f === 'fence' && (m.k === 'wall' || m.k === 'supply')) row('毎秒ダメージ', (q) => String(Math.round(EN.fenceDps(sk, q) * (m.k === 'wall' ? 1 : 0.5))));
+    else if (m.f === 'fence' && m.k !== 'gun') row('電気柵のダメージ', (q) => String(Math.round(EN.fenceDps(sk, q) * 2)));
+    if (m.k === 'gun' && m.f === 'magnet') row('引き寄せの間隔', (q) => sec(EN.pullIv(q)));
+    if (m.k === 'jump' && m.f === 'supply') { row('リロード速度', (q) => '+' + pc(EN.supply(sk, q).rel)); row('クールタイムの進み', (q) => '+' + pc(EN.supply(sk, q).cd)); }
+    if (m.k === 'magnet' && m.f === 'supply') row('1回に進む最大', (q) => sec(cutMost(EN.pullIv(q))));
     row('最大HP', (q) => String(Math.round(EN.hpOf(m.k, sk, q) + (m.f ? EN.hpOf(m.f, sk, q) : 0))));
     return L;
   };
@@ -862,17 +928,17 @@
     if (list.length) {
       numT -= dt; const re = numT <= 0; if (re) numT = 0.5;
       for (const m of list.slice()) {
-        if (m.gone) continue; if (re && m.own) numbers(m);
+        if (m.gone) continue; if (re && m.own) numbers(m); if (re) lift(m);
         ride(m, dt); if (m.gone) continue; if (m.own && skm().x_mend && m.hp < m.max) m.hp = Math.min(m.max, m.hp + m.max * 0.02 * dt);
-        if (m.k === 'gun') gunTick(m, dt); else if (m.k === 'magnet' && !m.foe) magnetTick(m, dt); else if (m.k === 'magnet') m.t -= dt;
+        if (m.k === 'gun') gunTick(m, dt); if (m.k === 'supply' && m.f === 'fence' && !m.foe) coil(m, dt); if (pulls(m) && !m.foe) magnetTick(m, dt); else if (m.k === 'magnet') m.t -= dt;
       }
-      fences(dt); pads(dt); block();
+      fences(dt); pads(dt); block(); bumps();
     }
     supplies(dt);
     if (FX().tick) FX().tick(dt, list);
     if (EN.sync) EN.sync(dt);
     EN.hud(dt);
   };
-  EN.reset = function () { EN.letGo(); pend.length = 0; for (const m of list.slice()) if (m.own) drop(m, 'gone'); backL = null; upAge = 9; noteT = 0; hold = null; EN._foc = null; };
+  EN.reset = function () { EN.letGo(); pend.length = 0; hop = null; for (const m of list.slice()) if (m.own) drop(m, 'gone'); backL = null; upAge = 9; noteT = 0; hold = null; EN._foc = null; };
   // (助走台 and the rest hold their own: nothing to undo)
 })();

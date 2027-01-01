@@ -132,7 +132,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){ 
     g.fillStyle = '#10161e'; g.fillRect(0, 0, 1024, 1024);
     const at = (i, fn) => { g.save(); g.translate((i % 4) * 256, ((i / 4) | 0) * 128); g.beginPath(); g.rect(0, 0, 256, 128); g.clip(); fn(); g.restore(); };
     const bg = (c, a) => { g.fillStyle = c; g.fillRect(0, 0, 256, 128); if (a) { g.fillStyle = a; g.fillRect(0, 0, 14, 128); } };
-    // (nothing on a wall is in a tongue one can read: a picture of what the place is, and the letters of no land, oddscript.js)
+    // (a picture of what the place is, and its name: oddscript.js)
     const odd = (t, x, y, s, c, max, n) => G.Odd.text(g, 'st' + t, x, y, s, { col: c, max, n });
     const ln = (...ls) => { for (const l of ls) { g.beginPath(); l.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](q[0], q[1])); g.stroke(); } }, ci = (x, y, r, fill) => { g.beginPath(); g.arc(x, y, r, 0, 7); g[fill ? 'fill' : 'stroke'](); };
     const PIC = {

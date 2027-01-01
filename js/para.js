@@ -4,10 +4,10 @@
 //    from the air gives some at once. Only the pack spends it: up FUEL.rise a second, held up at its height FUEL.hold, a 滑走 FUEL.glide, a 急加速
 //    FUEL.burst at a stroke.
 //  - the pack: the jump key held in the air (PA.move, from Player.update: after the jump, the wall jump, the water and the ladders have had
-//    their say). It lifts to PA.HIGH m over the floor under the feet and holds there. Where there is no floor below (the void) the height is
-//    counted from the last floor there was. Walls, ceilings and the bounds of the map are the player's own (Player.physics).
+//    their say). It lifts as long as there is fuel, however high: to keep a height, the key is let go and
+//    pressed again. Only where no fuel is spent does it stop, PA.HIGH m over the last floor. Walls, ceilings and the bounds of the map are the player's own (Player.physics).
 //  - 滑走 (para_2b): the run on the ground, on the pack's thrust. It is no run to the weapons: they stay up and fire.
-//  - 急加速 (para_2a): the run key in the air (a phone: the jump button tapped there): BURST.len m the way one steers and looks.
+//  - 急加速 (para_2a): the run key in the air (a phone: the jump button tapped there): BURST.len m level, the way one steers.
 //  - in the air every blow taken is harder (PA.takenK, asked by combat.js damagePlayer).
 //  - P.jet tells the figure, the hands and the other screens what the pack does: 0 nothing, 1 lifting, 2 held up, 3 gliding, 4 a burst.
 // What is seen and heard is parafx.js's (G.ParaFx), told by js/coop/parasync.js to the others.
@@ -16,7 +16,7 @@
   const CL = () => G.Classes, P = () => G.player, now = () => G.game.time;
   const SK = (PA.SK = 'sk_missile'), UL = (PA.UL = 'ult_bombrun');
   const FUEL = (PA.FUEL = { max: 100, rise: 40, hold: 20, glide: 20, burst: 15, back: 40, kill: 30, dry: 30 }); // (dry: run out in a glide, it glides again from here)
-  PA.HIGH = 8; PA.HIGH2 = 14; PA.UP = 5.5; PA.UP2 = 11; PA.AIR = 0.2;
+  PA.HIGH = 30; PA.UP = 5.5; PA.UP2 = 11; PA.AIR = 0.2;
   const BURST = (PA.BURST = { len: 14, v: 50, out: 11, cd: 0.35 }), GLIDE = (PA.GLIDE = 1.6);
   const EMERG = (PA.EMERG = { hp: 0.3, t: 3, red: 0.4, cd: 60 });
   const S = () => CL().state(), has = (id) => CL().has(id), boon = (id) => !!P() && P().has(id), FX = () => G.ParaFx;
@@ -38,8 +38,10 @@
     if (upAge > 0.9) { upN = 0; upFrom = f; } upN += g; upAge = 0; upSeq++;
     if (FX()) FX().snd('fuel');
   };
-  PA.now = () => ({ '燃料の最大': String(PA.max()), '地上での回復': '毎秒' + Math.round(PA.backRate()), '上昇の消費': '毎秒' + Math.round(FUEL.rise * PA.useK()), '上昇できる高さ': PA.high() + 'm', '空中での撃破': '+' + FUEL.kill });
-  PA.high = () => (has('para_1b') ? PA.HIGH2 : PA.HIGH);
+  PA.now = () => ({ '燃料の最大': String(PA.max()), '地上での回復': '毎秒' + Math.round(PA.backRate()), '上昇の消費': '毎秒' + Math.round(FUEL.rise * PA.useK()), '上昇できる高さ': '約' + Math.round(PA.reach()) + 'm', '空中での撃破': '+' + FUEL.kill });
+  // (how high it goes is what the fuel gives; only where no fuel is spent - the range in the hall - it stops somewhere)
+  PA.high = () => (free() ? PA.HIGH : Infinity);
+  PA.reach = () => (PA.max() / (FUEL.rise * PA.useK())) * PA.upV();
   PA.upV = () => (has('para_1b') ? PA.UP2 : PA.UP);
 
   // ---------------- in the air ----------------
@@ -90,9 +92,8 @@
       const b = J.burst;
       if (!ok || b.left <= 0.02 || (b.t += dt) > 0.6) endBurst(p);
       else {
-        const v = Math.min(BURST.v, b.left / dt), top = PA.base(p) + PA.high();
-        const vy = b.d.y > 0 ? Math.min(b.d.y * v, Math.max(0, (top - p.pos.y) / dt)) : b.d.y * v;
-        p.vel.set(b.d.x * v, vy, b.d.z * v); if (p._corr) p._corr.set(0, 0, 0); p._ay = 0; b.left -= v * dt; b.last = v * dt; p.jet = 4; return;
+        const v = Math.min(BURST.v, b.left / dt);
+        p.vel.set(b.d.x * v, 0, b.d.z * v); if (p._corr) p._corr.set(0, 0, 0); p._ay = 0; b.left -= v * dt; b.last = v * dt; p.jet = 4; return;
       }
     }
     const asked = PA.phone() ? J.tap && !down && J.h > 0 && J.h < 0.18 : I.hit('sprint'); if (!down) J.tap = false;
@@ -116,11 +117,9 @@
     p.jet = mode;
   };
   function startBurst(p, wx, wz, wl) {
-    const f = p.forward(), fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), d = V();
-    // (steered ahead, or not at all: the way one looks. To a side or back: level)
-    if (!(wl > 0) || wx * fx + wz * fz > 0.9) d.copy(f); else { d.set(wx, 0, wz); if (wx * fx + wz * fz > 0.3) d.y = f.y * 0.7; }
-    if (I.down('jump')) d.y = Math.max(d.y, 0.45);
-    if (d.lengthSq() < 1e-4) d.set(fx, 0, fz); d.normalize();
+    const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), d = V();
+    // (the way one steers, or not at all: the way one faces. Always level: it does not lift)
+    if (wl > 0) d.set(wx, 0, wz); if (d.lengthSq() < 1e-4) d.set(fx, 0, fz); d.normalize();
     J.burst = { d, left: BURST.len, t: 0 }; J.burstT = now(); spend(FUEL.burst);
     p.sprintToggle = true; p._spCancel = false; p.fovKick = Math.max(p.fovKick || 0, 9); if (p.sliding) p.endSlide();
     if (p.wj) p.wj = null; if (p.cutUse) p.cutUse();

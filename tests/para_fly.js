@@ -1,7 +1,6 @@
 'use strict';
 // The 空挺兵's flights with no page: over every field, the jump key held down with fuel without end, this way and that, against the walls and
-// under the ceilings, with 全開噴射 and with 急加速. Nowhere in a solid, never out of the bounds, never higher than the pack goes over the last
-// floor, and never let down on a roof (the ground of it closed off under it) or where no floor of the area is.
+// under the ceilings, with 全開噴射 and with 急加速. Nowhere in a solid, never out of the bounds, and never let down on a roof (the ground of it closed off under it) or where no floor of the area is.
 //   node tests/para_fly.js [field ...]     (SEC=30: seconds of each flight)
 const cp = require('child_process'), path = require('path');
 const ONE = process.env.PF_FIELD;

@@ -1306,7 +1306,7 @@
     }
     // the choice is made once per attack, when it begins
     const has = !!b.act;
-    if (has && !b._hadAct) b.onMerc = !!BS.mercOf() && Math.random() < BS.MERC_P;
+    if (has && !b._hadAct) b.onMerc = !!BS.mercOf() && !G.enemies.taunted(b) && Math.random() < BS.MERC_P;
     if (!has) b.onMerc = false;
     b._hadAct = has;
     const mc = b.onMerc && BS.mercOf();

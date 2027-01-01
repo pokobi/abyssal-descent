@@ -1062,6 +1062,10 @@
     { id: 'fast', name: '俊足', icon: '💨' }, { id: 'bomb', name: '爆死', icon: '💥' },
     { id: 'vamp', name: '吸血', icon: '🩸' }, { id: 'armored', name: '装甲', icon: '🛡️' }, { id: 'rage', name: '狂暴', icon: '😡' },
   ];
+  // whether 不屈の城塞 draws e: yours (taunted), anybody's (tauntAny: coop/host.js)
+  E.TAUNT = 15;
+  E.taunted = (e) => !P.dead && !!P.temps && P.temps.has('ult_bastion') && e.pos.distanceTo(P.pos) < E.TAUNT;
+  E.tauntAny = (e) => E.taunted(e);
   class Enemy {
     constructor(def, level, pos, opts) {
       opts = opts || {};
@@ -1286,20 +1290,21 @@
         this.spotT = 0;
         return { pos: P.pos, eye: P.chestPos(), vel: P.vel, invisible: true, isPlayer: true, sheltered: true };
       }
+      // 不屈の城塞 draws every foe within E.TAUNT m to you, over all else that draws one: a beacon, shots that gave somebody away, a decoy,
+      // the mercenary, a machine (engineer.js), however unseen you are
+      if (E.taunted(this)) { this.aggroM = false; return { pos: P.pos, eye: P.chestPos(), vel: P.vel, invisible: false, isPlayer: true, taunted: true }; }
       // a beacon of a defense it goes for (arena2.js A2.aim: the nearest standing, unless you shot it a moment ago or stand at its side)
       { const ab = E.aimAt ? E.aimAt(this) : null; if (ab) return ab; }
       // given away (E.heardShot: shots from one place, again and again): it goes for you for a few seconds, invisible or not, decoy or not
       if (this.spotT > 0 && !P.dead) { if (C.decoys.length) C.decoyDrop(this); return { pos: P.pos, eye: P.chestPos(), vel: P.vel, invisible: false, isPlayer: true, spotted: true }; }
-      // 不屈の城塞 draws every foe within 15 m to you (over a decoy or the mercenary)
-      const taunted = P.temps && P.temps.has('ult_bastion') && !P.dead && this.pos.distanceTo(P.pos) < 15;
-      const d = taunted ? null : C.decoyFor(this, true);
+      const d = C.decoyFor(this, true);
       if (d) return { pos: d.pos, eye: V(d.pos.x, d.pos.y + 1.4, d.pos.z), vel: V(), invisible: false, isPlayer: false, decoy: d };
       // a summoned ally that draws the foes round it (亡者の軍勢's 盾持ち: ultimates.js C.tauntOf)
-      { const tn = !taunted && C.tauntOf ? C.tauntOf(this) : null; if (tn) return tn; }
+      { const tn = C.tauntOf ? C.tauntOf(this) : null; if (tn) return tn; }
       // the mercenary draws aggro like you do: every foe goes for whichever of you is nearer
       // (a little hysteresis so it doesn't flip back and forth between two equally distant targets)
       const mc = G.Rooms2 && G.Rooms2.mercAlly;
-      if (mc && !taunted && !mc.dead && mc.targetable && mc.targetable() && !this.stalker) {
+      if (mc && !mc.dead && mc.targetable && mc.targetable() && !this.stalker) {
         const dm = mc.ent.pos.distanceTo(this.pos), dp = this.pos.distanceTo(P.pos);
         const pInvis = P.stats.invis > 0 || P.smokeT > 0;
         const wantM = (mc.taunt && dm < mc.taunt) || (pInvis ? dm < 30 : this.aggroM ? dm < dp * 1.2 : dm < dp * 0.85); // a shield bearer pulls every foe within its taunt range

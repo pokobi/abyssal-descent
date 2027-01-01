@@ -288,7 +288,17 @@
     // (one in the lift chamber who has never stepped out of it is nobody's to go for: coop/arrival.js, arrival.js)
     const arrSafe = (rp) => !!(K.arrSafe && K.arrSafe(rp)), hostSafe = () => !!(G.Arrival && G.Arrival.mine());
     const UNSEEN = 1e4; // (added to the distance of one who is unseen: farther than anyone seen, nearer than nobody)
+    // (不屈の城塞, before all else: the nearest of those whose it is)
+    const E0 = G.enemies, mineT = E0.taunted, by = (e, rp) => !!rp.bz && !rp.dead && !arrSafe(rp) && e.pos.distanceTo(rp.to) < E0.TAUNT;
+    const tauntOf = (e) => {
+      let r = !hostSafe() && mineT(e) ? 0 : null, bd = r === 0 ? e.pos.distanceTo(P.pos) * (e._cp === 0 ? 0.8 : 1) : Infinity;
+      for (const rp of alivePlayers()) if (by(e, rp)) { const d = e.pos.distanceTo(rp.to) * (e._cp === rp.id ? 0.8 : 1); if (d < bd) { bd = d; r = rp; } }
+      return r;
+    };
+    E0.taunted = (e) => (K.live && K.swap ? by(e, K.swap) : mineT(e));
+    E0.tauntAny = (e) => (K.live && !K.swap ? tauntOf(e) !== null : E0.taunted(e));
     function pick(e) {
+      const tb = tauntOf(e); if (tb !== null) { e._cp = tb ? tb.id : 0; return tb || null; }
       // given away by someone's shots (E.heardShot / K.remoteShot): it goes for the one who fired, while that lasts
       if (e.spotT > 0 && e._spotBy !== undefined) {
         if (e._spotBy === 0) { if (!P.dead) { e._cp = 0; return null; } }
@@ -297,13 +307,12 @@
       const hs = P.dead || hostSafe();
       let best = hs ? null : 0, bd = hs ? 1e9 : e.pos.distanceTo(P.pos);
       if (e._cp === 0) bd *= 0.8;
-      if (!P.dead && bd < 15 && P.temps.has('ult_bastion')) bd *= 0.01; // (不屈の城塞 draws them in)
       // one who is unseen (the skill, the potion, the boon, smoke: core.js ps 16) is gone for only when nobody it can see is left: a foe
       // nearest to an unseen player goes for the nearest one it sees instead of wandering by the unseen one (solo: the mercenary, enemies.js target)
       if (!hs && (P.stats.invis > 0 || P.smokeT > 0)) bd += UNSEEN;
       for (const rp of alivePlayers()) {
         if (arrSafe(rp)) continue;
-        let d = e.pos.distanceTo(rp.to); if (e._cp === rp.id) d *= 0.8; if (rp.bz && d < 15) d *= 0.01;
+        let d = e.pos.distanceTo(rp.to); if (e._cp === rp.id) d *= 0.8;
         if (rp.ps & 16) d += UNSEEN;
         if (d < bd) { bd = d; best = rp.id; }
       }
@@ -385,7 +394,7 @@
       if (has && !b._cpHad) {
         const all = alivePlayers().map((p) => p.id); if (!P.dead) all.push(0);
         b._cpT = all.length ? all[Math.floor(Math.random() * all.length)] : 0;
-        { const tz = alivePlayers().find((p) => p.bz && b.pos.distanceTo(p.to) < 15); if (!P.dead && P.temps.has('ult_bastion') && b.pos.distanceTo(P.pos) < 15) b._cpT = 0; else if (tz) b._cpT = tz.id; }
+        { const tb = tauntOf(b); if (tb !== null) b._cpT = tb ? tb.id : 0; }
       }
       if (!has) { const near = alivePlayers(); let bi = P.dead ? -1 : 0, bd = P.dead ? 1e9 : b.pos.distanceTo(P.pos); for (const p of near) { const d = b.pos.distanceTo(p.to); if (d < bd) { bd = d; bi = p.id; } } b._cpT = bi; }
       b._cpHad = has;

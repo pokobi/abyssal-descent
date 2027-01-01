@@ -631,7 +631,7 @@
     const dp = this.pos.distanceTo(r.pos); let best = null, bd = Infinity;
     // (one a wall holds up goes for the wall, whatever it was after)
     if (this._enB && !this._enB.gone && now() - this._enBT < 0.6 && now() >= this._enBT) best = this._enB;
-    else if (r.spotted) { this._enM = null; return r; }
+    else if (r.spotted || r.taunted) { this._enM = null; return r; }
     else for (const m of list) { if (m.foe || m.gone || Math.abs(m.pos.y - this.pos.y) > 4) continue; const d = distTo(m, this.pos); if (d > EN.BY[m.k].draw || d >= bd) continue; if (!(r.invisible ? true : this._enM === m ? d < dp * 1.2 : d < dp * 0.85)) continue; best = m; bd = d; }
     this._enM = best; if (!best) return r;
     const q = nearPt(best, this.pos), k = EN.BY[best.k];

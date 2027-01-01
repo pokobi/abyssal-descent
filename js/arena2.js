@@ -255,6 +255,7 @@
   // by anyone, and for one blow (SWING_T s, then not again for SWING_CD) when you come within SWING m.
   function aim(e) {
     const now = GM.time;
+    if (E.tauntAny(e)) return null;
     if (now - (e.hitByT ?? -99) < DEF.SHOT) return null;
     if (e._a2sw > now) return null;
     if (!P.dead && Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) < DEF.SWING && Math.abs(e.pos.y - P.pos.y) < 2.5 && !(e._a2cd > now)) { e._a2sw = now + DEF.SWING_T; e._a2cd = now + DEF.SWING_CD; return null; }

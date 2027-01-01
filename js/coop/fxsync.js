@@ -483,7 +483,7 @@
       };
       Ep.target = function () {
         const r = tg.call(this);
-        if (!K.live || !r.isPlayer) return r;
+        if (!K.live || !r.isPlayer || r.taunted) return r;
         let best = null, bd = this.pos.distanceTo(r.pos) * 0.85;
         let who = 0;
         for (const [id, t] of K.mercs || []) { if (!t.tg || t.world !== G.world) continue; const d = t.to.distanceTo(this.pos); if (d < bd || (!best && d < t.tn)) { bd = d; best = t; who = id; } }

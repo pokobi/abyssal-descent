@@ -38,6 +38,7 @@ const CASES = {
   halls: { ease: 'b.setFlag(2, false)', list: [['body', part.main, 'body'], ['helm', part.main, 'head'], ['shield arm', P('ARM.part'), 'body'], ['shield arm, shield up', P('ARM.part'), 'body', 'b.setFlag(2, true)'], ['another arm', P("b.arms.find((a) => a.key !== 'D').part"), 'body']] },
   library: { ease: 'b.stunT = 0; b.bookOut = 0', list: [['body', part.main, 'body'], ['head', part.main, 'head'], ['arm', part.main, 'leg'], ['blindfold off', part.main, 'body', 'b.phase = 3'], ['catalogue', P('b.book'), 'core'], ['catalogue, wide open', P('b.book'), 'core', "b.act = { k: 'volley', t: 0, wind: 9 }"], ['staggered', part.main, 'body', "b.state = 'stun'; b.stunT = 9"]] },
   hamlet: { ease: '0', list: [['body', part.main, 'body'], ['the split in its chest', part.main, 'heart'], ['a crow', part.main, 'crow']] },
+  jukai: { ease: "b.state = 'fight'; b.stuckT = 0", list: [['body', part.main, 'body'], ['the knot in its chest', part.main, 'core'], ['its side', part.main, 'side'], ['its side, torn open', part.main, 'side', 'b.J.flap.visible = false'], ['antler', part.main, 'antler'], ['leg', part.main, 'leg'], ['the knot, its antlers stuck', part.main, 'core', "b.state = 'stuck'; b.stuckT = 9"], ['body, stuck', part.main, 'body', "b.state = 'stuck'; b.stuckT = 9"]] },
 };
 function TONGUE() { return 'b.tongueHp = 1; b.tg.alive = true; b.J.tongue.forEach((n) => { n.visible = true; })'; }
 const ARM = "const ARM = b.arms && (b.arms.find((a) => a.key === 'D') || b.arms.find((a) => !a.well && !a.hidden));";

@@ -308,7 +308,7 @@ const FIELDS_ALL = ['grave', 'gate', 'halls', 'ruin', ...FIELDS];
   const seeds = +(process.argv[4] || 2);
   // (a tree's leaves and its thin twigs are not stood on nor walked into: drawn only, as they are meant to be. Its wood, tree_bark /
   // tree_dead, is looked at along its trunk - what every tree's collider stands for - not along its boughs: see TREEWOOD in the page)
-  const skipMats = (process.env.AUDIT_SKIP || 'water,lava,glow,web,fire,flame,vine,tree_leaf,tree_twig').split(',');
+  const skipMats = (process.env.AUDIT_SKIP || 'water,lava,glow,web,fire,flame,vine,tree_leaf,tree_twig,jkCard').split(',');
   const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1000);
   const out = OUT ? fs.createWriteStream(OUT) : null;
   let total = 0, serious = 0;

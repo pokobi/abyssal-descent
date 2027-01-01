@@ -43,6 +43,7 @@
       flooded: 'yd_insistent', frozen: 'yd_insistent', // water and ice
       plant: 'yd_factory', foundry: 'yd_factory', mine: 'tg_machines', // machines
       sanctum: 'tg_drone', pillars: 'tg_drone', ruin: 'tg_drone', spire: 'tg_drone', // the abyss
+      jukai: 'tg_drone', // the mist under the great trees
       library: 'yd_insistent',
       station: 'tg_drone', // (above the air)
       mall: 'yd_insistent', // a mall with nobody in it

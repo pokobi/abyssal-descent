@@ -6,13 +6,13 @@
 // up there too; and from the highest ledge something still reaches you.
 //   node tests/boss_height_test.js [guardian ...]     (mine gate ...; all twelve: some 35 minutes, one: two to four)
 const path = require('path');
-const ALL = ['backroom', 'battlefield', 'castle', 'catacombs', 'dusk', 'foundry', 'frozen', 'gate', 'grave', 'hamlet', 'library', 'mine', 'plant', 'shaft', 'station', 'mall'];
+const ALL = ['backroom', 'battlefield', 'castle', 'catacombs', 'dusk', 'foundry', 'frozen', 'gate', 'grave', 'hamlet', 'library', 'mine', 'plant', 'shaft', 'station', 'jukai', 'mall'];
 
 // in the page. step(dt, you, vy): one step of the game, you held there; rest(): a breath for the page between two moves
 async function probe(G, step, field, rest) {
   // the moves to jump; ring: only what runs out from where it lands (it lands on you, and is left by walking: here it comes down 6 m short)
-  const JUMP = { backroom: ['swipe', 'slam', 'wires', 'lurk'], battlefield: ['sweep'], castle: ['sweep'], catacombs: ['lash'], dusk: ['drop'], foundry: ['swipe', 'wave'], frozen: ['sweep', 'pulse'], gate: ['sweep'], grave: ['slam', 'whirl'], hamlet: ['furrow'], library: ['swipe', 'slam'], mine: ['burrow', 'dive'], plant: ['swipe', 'hook', 'stomp', 'overload'], shaft: ['rings'], station: ['swipe', 'wire', 'drop', 'cross'], mall: ['swipe', 'slam', 'leap'] }[field];
-  const RING = { backroom: ['lurk'], dusk: ['drop'], plant: ['hook'], mine: ['burrow', 'dive'], station: ['drop'], mall: ['leap'] }[field] || [], FAR = ['slam', 'furrow', 'wave', 'rings', 'overload', 'pulse'];
+  const JUMP = { backroom: ['swipe', 'slam', 'wires', 'lurk'], battlefield: ['sweep'], castle: ['sweep'], catacombs: ['lash'], dusk: ['drop'], foundry: ['swipe', 'wave'], frozen: ['sweep', 'pulse'], gate: ['sweep'], grave: ['slam', 'whirl'], hamlet: ['furrow'], library: ['swipe', 'slam'], mine: ['burrow', 'dive'], plant: ['swipe', 'hook', 'stomp', 'overload'], shaft: ['rings'], station: ['swipe', 'wire', 'drop', 'cross'], jukai: ['sweep', 'stomp'], mall: ['swipe', 'slam', 'leap'] }[field];
+  const RING = { backroom: ['lurk'], dusk: ['drop'], plant: ['hook'], mine: ['burrow', 'dive'], jukai: ['stomp'], station: ['drop'], mall: ['leap'] }[field] || [], FAR = ['slam', 'furrow', 'wave', 'rings', 'overload', 'pulse'];
   // what hurts by what it leaves or calls up, or not at all: not counted as a blow here
   const SOFT = ['horn', 'summon', 'eggs', 'dispatch', 'pits', 'river', 'cable', 'hush'];
   // a foundry's heap keeps its list by itself: from which stage each of its moves comes
@@ -46,7 +46,7 @@ async function probe(G, step, field, rest) {
   const floors = [['floor', ground], ['cover', pick(0.95, 1.35, 0)], ['ledge', pick(1.6, 8, 100)]].filter((f) => f[1]);
   // one move, from s against one at t; jump: when they do (seconds from its start), v0: how fast off the floor
   const run = (id, t, s, ring, jump, upto, v0 = V0) => {
-    drop(); for (let i = 0; i < 24 || (i < 240 && (b._ringL || []).some((q) => q.r > 0)); i++) { b.pos.x = s.x; b.pos.z = s.z; b.yaw = s.yaw; b.cd = 1e9; b.act = null; step(DT, [t.x, t.y, t.z]); } hits = 0; novas.length = 0; now = 0; b._low = null; sd = 1; Math.random = roll;
+    drop(); for (let i = 0; i < 24 || (i < 240 && (b._ringL || []).some((q) => q.r > 0)); i++) { b.pos.x = s.x; b.pos.z = s.z; b.yaw = s.yaw + (id === 'kick' ? Math.PI : 0); b.cd = 1e9; b.act = null; step(DT, [t.x, t.y, t.z]); } hits = 0; novas.length = 0; now = 0; b._low = null; sd = 1; Math.random = roll;
     if (field === 'foundry') b.forceAttack(b.attackList().indexOf(id)); else { const q = b.S.attacks.find((a) => (a.id || a.k) === id); if (b.startAct) b.startAct(q); else { const a = Object.assign({ t: 0, step: 0 }, q); if (q.winds) a.wind = q.winds[Math.min(b.phase, q.winds.length) - 1]; b.act = BS.fair(a, b); if (b.last !== undefined && !Array.isArray(b.last)) b.last = id; } }
     const top = t.y > 0.2 ? BS.topBox(t.x, t.y, t.z) : null, a = b.act, out = { hit: null, warn: null, mark: false }; let end = null, moved = !ring, on = -9;
     for (; now < (upto || 9); now += DT) {

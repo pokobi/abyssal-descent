@@ -989,6 +989,43 @@
     M(q) { const w = this.arm; for (const t of [0, 2]) this.low(q.sub(0, 0, t, 4), 0.5, 2.75, -w, w); this.run(q, -0.5, 0.5, -w - 0.06, w + 0.06, [[-0.5, 0.5, 2.1]], { whole: 1, ends: ['p', 'p'] }); },
   });
 
+  // ---------------- the wood in the mist: trunks set close in a row, beams hewn square and laid on each other, a broken tree, a stump. Drawn
+  // with the field's own hand (field_jukai.js, G.Jukai.T): its light lies in the colours of what is drawn
+  function jukai(q) {
+    if (q.jk) return q.jk;
+    const J = G.Jukai.T, T = G.Backroom.T, M = q.M, w = M.w || G.world, y0 = q.y0, B = { _grp: (k) => M.g[k] || (M.g[k] = { p: [], n: [], u: [], c: [], i: [] }), geo: (k, g, m, o) => M.geo(k, g, m, Object.assign({ gy: y0 - 9 }, o)) }, m = T.MM(q.X(0, 0), y0, q.Z(0, 0), 0, -q.r * PI / 2, 0);
+    const lit = (a, y, b) => (w && w._jk ? w._jk.light(q.X(a, b), y0 + y, q.Z(a, b)) : [0.9, 0.95, 0.9]);
+    const box = (mk, a0, ya, b0, a1, yb, b1, c, o) => { const n = Math.max(1, Math.round((a1 - a0) / 1.2)); for (let i = 0; i < n; i++) { const u0 = lerp(a0, a1, i / n), u1 = lerp(a0, a1, (i + 1) / n), L = lit((u0 + u1) / 2, (ya + yb) / 2, (b0 + b1) / 2); T.bxm(B, m, mk, u0, ya, b0, u1, yb, b1, { uv: (o && o.uv) || 2, g: 0, tint: c.map((v, k) => v * L[k]), uo: (o && o.uo) || 0 }); } };
+    // a trunk that stands: its bark with the ridges of its kind, its broken top the rings
+    const pole = (a, b, r, h, k, N, c) => {
+      const x = q.X(a, b), z = q.Z(a, b), ys = [0, 0.35, 1, 2, h].filter((v, i, L) => i === L.length - 1 || v < h - 0.2), ph = q.h(k) * 6, L0 = lit(a, 1, b), R = (an, y) => r * (1 + 0.014 * Math.sin(an * 3 + ph) + 0.01 * Math.sin(an * 7 + ph * 2)) * (1 + 0.03 * Math.exp(-y / 0.4)), g = B._grp('jkBark'), at = g.p.length / 3, rep = Math.max(1, Math.round(r * 2.1));
+      for (let j = 0; j < ys.length; j++) for (let i = 0; i <= N; i++) { const an = (i % N) / N * 2 * PI, e = R(an, ys[j]), t = J.greened(c.map((v) => v * (0.62 + 0.38 * Math.min(1, ys[j] / 1.2))), Math.max(0, 0.8 - ys[j] * 0.3)); g.p.push(x + Math.cos(an) * e, y0 + ys[j], z + Math.sin(an) * e); g.n.push(Math.cos(an), 0, Math.sin(an)); g.u.push(i / N * rep + ph, ys[j] / 3); g.c.push(t[0] * L0[0], t[1] * L0[1], t[2] * L0[2]); }
+      for (let j = 0; j < ys.length - 1; j++) for (let i = 0; i < N; i++) { const p = at + j * (N + 1) + i; g.i.push(p, p + N + 1, p + 1, p + 1, p + N + 1, p + N + 2); }
+      const t = B._grp('jkRing'), o = t.p.length / 3; t.p.push(x, y0 + h, z); t.n.push(0, 1, 0); t.u.push(0.5, 0.5); t.c.push(...L0); for (let i = 0; i <= N; i++) { const an = (i % N) / N * 2 * PI, e = R(an, h); t.p.push(x + Math.cos(an) * e, y0 + h, z + Math.sin(an) * e); t.n.push(0, 1, 0); t.u.push(0.5 + 0.44 * Math.cos(an), 0.5 + 0.44 * Math.sin(an)); t.c.push(...L0); if (i < N) t.i.push(o, o + i + 2, o + i + 1); }
+    };
+    const round = (a, b, r, h) => { for (const [u, v] of [[0.98, 0.26], [0.89, 0.5], [0.71, 0.71], [0.5, 0.89], [0.26, 0.98]]) q.hit(a - r * u, 0, b - r * v, a + r * u, h, b + r * v, 'wood'); };
+    return (q.jk = { J, T, B, box, pole, round });
+  }
+  const HW = [0.8, 0.74, 0.66], BK = [[1, 0.97, 0.9], [0.9, 0.9, 0.86], [1.05, 0.98, 0.88]];
+  field('jukai', {
+    st: { mk: 'jkWood', tr: 'jkWood' }, arm: 0.36, edge: 0.56,
+    // trunks side by side
+    run(q, a0, a1, b0, b1, S) {
+      const p = jukai(q), r0 = (b1 - b0) / 2, m = (b0 + b1) / 2; S = S.map((s) => [Math.max(a0, s[0]), Math.min(a1, s[1]), s[2]]).filter((s) => s[1] - s[0] > 0.04);
+      S.forEach((s, i) => { const n = Math.max(1, Math.round((s[1] - s[0]) / (r0 * 1.9))), e = (s[1] - s[0]) / n; if (n > 1) q.hit(s[0] + 0.02, 0, m - r0 * 0.6, s[1] - 0.02, s[2] - 0.05, m + r0 * 0.6, 'wood'); for (let k = 0; k < n; k++) { const h = s[2] - 0.05 * q.h(i * 7 + k + 60), a = s[0] + (k + 0.5) * e, r = Math.max(r0 * 0.97, e / 2 * 0.99); p.pole(a, m, r, h, i * 5 + k + 20, 14, BK[Math.floor(q.h(k + i * 3 + 90) * 3)]); q.hit(a - r * 0.62, 0, m - r * 0.9, a + r * 0.62, h, m + r * 0.9, 'wood'); } });
+    },
+    // three beams on each other, moss along the topmost
+    low(q, a0, a1, b0, b1) { const p = jukai(q), h = (LOW - 0.05) / 3; for (let k = 0; k < 3; k++) { const d = 0.03 * (k % 2); p.box('jkWood', a0 + d, k * h + 0.005, b0 + d, a1 - d, (k + 1) * h - 0.01, b1 - d, HW.map((v) => v * (0.72 + 0.14 * k + 0.12 * q.h(k + 40))), { uo: q.h(k + 44) }); } p.box('jkMoss', a0 - 0.01, LOW - 0.065, b0 - 0.01, a1 + 0.01, LOW, b1 + 0.01, [1, 1, 0.95]); q.hit(a0, 0, b0, a1, LOW, b1, 'wood'); },
+    // a broken tree, a rope about it
+    P(q) { const p = jukai(q), r = 0.74, H = 3.3; p.pole(0, 0, r, H, 7, 22, BK[0]); p.round(0, 0, r, H); const g = new THREE.TorusGeometry(r * 1.02 + 0.01, 0.055, 6, 24); q.geo('jkRope', g, [0, 1.95, 0], [1, 1, 1], [PI / 2, 0, 0], { tint: [1, 1.0, 0.86] }); },
+    W(q) { this.run(q, -2.2, 2.2, -0.38, 0.38, [[-2.2, 2.2, H3]]); },
+    B(q) { this.run(q, -2.6, 2.6, -0.38, 0.38, [[-2.6, -1.0, 2.6], [-1.0, 0.9, 1.75], [0.9, 2.6, 0.95]]); },
+    L(q) { this.low(q, -1.75, 1.75, -0.34, 0.34); },
+    U(q) { const p = jukai(q), r = 0.86; p.pole(0, 0, r, LOW, 9, 22, BK[2]); p.round(0, 0, r, LOW); },
+    C(q) { this.P(q.sub(0, 0, 0, 5)); for (const t of [0, 2]) { const h = q.sub(0, 0, t, 9), w = this.arm; this.run(h, -3.65, -0.7, -w, w, [[-3.65, -2.95, 1.8], [-2.95, -0.7, 2.6]]); this.low(h.sub(-3.65 + w, w + (2.85 - w) / 2, 1, 3), -(2.85 - w) / 2, (2.85 - w) / 2, -w, w); } },
+    M(q) { const w = 0.34; for (const t of [0, 2]) this.low(q.sub(0, 0, t, 4), 0.5, 2.75, -w, w); const p = jukai(q); p.pole(0, 0, 0.56, 2.16, 6, 18, BK[1]); p.round(0, 0, 0.56, 2.16); },
+  });
+
   // ---------------- the station: bulkheads in white panels on a dark foot, an orange edge along the tops one can stand on; racks, a padded
   // column, crates (field_station.js: its own surfaces, all of them square to the room)
   const S_W = [0.93, 0.94, 0.95], S_G = [0.55, 0.57, 0.6], S_D = [0.3, 0.31, 0.33], S_O = [0.8, 0.25, 0.03], S_L = [0.5, 0.95, 1.5];

@@ -75,6 +75,12 @@
       D('storm', '雷雲', 2, { fog: '#4a4458', k: 0.6, fogD: 1.3, amb: 0.78, moonI: 0.55, sky: ['#1a1c2c', '#4a4454', '#8a6a5c'], sunK: 0.2, p: [P.drizzle], flash: true, el: 'water', bolt: true, cl: CL.storm }),
       D('sand', '砂塵', 1, { fog: '#c89a68', k: 0.55, fogD: 2.4, sunK: 0.5, p: [P.dust], cl: [0.2, 0.2, 0.3, 0, 1.4, 1, 0.4], haze: 2.5 }),
     ],
+    jukai: [
+      D('clear', '薄曇り', 4, { cl: CL.mist }),
+      D('mist', '深い霧', 2, { fogD: 1.3, k: 0.3, fog: '#a8b6ae', amb: 1.02, sunK: 0.5, cl: CL.mist }),
+      D('rain', '静かな雨', 2, { fogD: 1.12, fog: '#7e8e88', k: 0.45, moonI: 0.7, amb: 0.95, sky: ['#5a6a6c', '#84938f', '#a4b0a8'], sunK: 0.2, p: [P.rain], el: 'water', cl: CL.rain }),
+      D('ray', '木漏れ日', 2, { fogD: 0.85, fog: '#b4c0a4', k: 0.35, moonI: 1.25, sunK: 1.2, cl: CL.mist }),
+    ],
     battlefield: [
       D('clear', '夜明け前', 4, { cl: CL.dawn }),
       D('mist', '朝霧', 3, { fogD: 2.6, fog: '#8a9098', k: 0.65, amb: 1.05, sunK: 0.5, cl: CL.mist, haze: 1.5 }),

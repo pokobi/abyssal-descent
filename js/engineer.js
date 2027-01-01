@@ -22,7 +22,7 @@
     { id: 'fence', name: '電気柵', icon: IC('en:fence', '⚡'), cost: 30, hp: 150, r: 0.25, h: 1.5, draw: 4, len: 8, min: 2, short: '触れた敵に雷属性ダメージ' },
     { id: 'supply', name: '補給機', icon: IC('en:supply', '🔋'), cost: 40, hp: 150, r: 0.5, h: 1.3, draw: 4, short: 'リロードとクールタイムを加速' },
     { id: 'jump', name: 'ジャンプ台', icon: IC('en:jump', '🦘'), cost: 20, hp: 150, r: 0.85, h: 0.4, draw: 4, short: '乗ると高く跳ぶ' },
-    { id: 'wall', name: '防壁', icon: IC('en:wall', '🛡️'), cost: 30, hp: 300, r: 0.3, h: 2.1, draw: 8, len: 4, min: 1.6, short: '敵の弾だけを止める' },
+    { id: 'wall', name: '防壁', icon: IC('en:wall', '🛡️'), cost: 30, hp: 300, r: 0.3, h: 2.1, draw: 8, len: 4, min: 1.6, short: '敵の弾と歩く敵を止める' },
     { id: 'magnet', name: '引き寄せ機', icon: IC('en:magnet', '🧲'), cost: 40, hp: 150, r: 0.55, h: 1.9, draw: 4, short: '周囲の敵を中心へ集める' },
   ];
   EN.BY = Object.fromEntries(EN.KINDS.map((k) => [k.id, k]));

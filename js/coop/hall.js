@@ -571,7 +571,7 @@
       // the stele's screen (js/lobby_stele.js): a guest, or one waiting to come into a run under way, sees it but is told why it is not
       // theirs to change; the host is told the others' stele and sign follow; the host's records are taken up with everyone (resumeTogether)
       H.diffWhy = on ? () => (K.lateInfo ? 'ランの途中からは難易度を変えられない' : `難易度は ${esc((K.players.get(0) || {}).name || '')} が決める`) : null;
-      H.diffNote = on ? () => (K.role === 'host' ? '仲間全員の碑と昇降機の札も変わる' : '') : null;
+      H.diffNote = on ? () => (K.role === 'host' ? '' : '') : null;
       H.canResume = on ? () => K.role === 'host' && !K.lateInfo : null;
       H.resume = on ? resumeTogether : null;
       if (LB().refreshSign) LB().refreshSign();

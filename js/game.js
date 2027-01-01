@@ -1441,7 +1441,7 @@
     } else if (pick === 'survive') {
       O.title = '生存'; O.icon = '⏳'; O.dur = 30 + Math.min(15, n * 0.8); O.t = 0;
       O.text = () => `生き延びろ — 残り <b>${Math.ceil(Math.max(0, O.dur - O.t))}</b>秒`;
-      O.sub = () => `${wavePips()} 時間まで耐えろ・敵は倒さなくてもよい`;
+      O.sub = () => `${wavePips()} 敵は倒さなくてもよい`;
       O.progress = () => Math.min(1, O.t / O.dur);
     } else if (pick === 'hunt') {
       O.title = '狩猟'; O.icon = '🎯';
@@ -2574,7 +2574,7 @@
     }
     const opts = owned.map((id) => { const r = G.BUFF_BY_ID[id]; return { icon: r.icon, label: `${r.name} を手放す`, sub: r.desc, onPick: () => giveUp(id) }; });
     opts.push({ icon: '✖', label: o.cancelLabel || 'キャンセル', sub: o.cancelSub || '', out: true, onPick: () => { if (o.onCancel) o.onCancel(); } });
-    modal('🏺 遺物が満杯 — 入れ替える遺物を選ぶ', `${ob.icon} <b>${ob.name}</b>：${ob.desc}<br>遺物は3つまで。手放す遺物を選んでください。`, opts, { pick: true, note: o.cancelSub });
+    modal('🏺 遺物が満杯 — 入れ替える遺物を選ぶ', `${ob.icon} <b>${ob.name}</b>：${ob.desc}`, opts, { pick: true, note: o.cancelSub });
     // (o.onBack: the button at the foot, and Esc, go back to where the relic was chosen, nothing lost; only the row above turns it down. A
     // phone's one button is that row)
     const foot = o.onBack && !window.G_MOBILE && document.querySelector('#screens #c-cancel');
@@ -2927,7 +2927,7 @@
     } else if (best.type === 'fountain') {
       const F = GM.FOUNTAIN, used = !!GM.shop.fountUsed, cost = GM.fountainCost(), full = P.hp >= P.stats.maxHp;
       G.ui.showInteract({ key: 'fount' + coins + Math.round(P.hp) + (used ? 'u' : full ? 'f' : ''), icon: '⛲', name: '癒しの泉', rc: '#a8e8ff', cat: used ? 'もう涸れている' : `最大HPの${Math.round(F.frac * 100)}%（${Math.round(GM.fountainHeal())}）回復する`,
-        desc: used ? 'ここではもう飲めない' : `1回のみ · ${full ? 'HPは最大' : `現在 HP ${Math.ceil(P.hp)} / ${P.stats.maxHp}`}`, price: used ? undefined : cost, afford: coins >= cost, action: used || full ? null : '飲む' });
+        desc: used ? '' : `1回のみ · ${full ? 'HPは最大' : `現在 HP ${Math.ceil(P.hp)} / ${P.stats.maxHp}`}`, price: used ? undefined : cost, afford: coins >= cost, action: used || full ? null : '飲む' });
     } else if (best.type === 'sell') {
       G.ui.showInteract({ key: 'sell' + coins, icon: '⚖️', name: '買取屋', rc: '#e0c070', cat: `アイテムを売却（買値の${Math.round(G.Pawn.RATE * 100)}%）`, desc: '', action: '売る' });
     } else if (best.type === 'workshop') {
@@ -2944,7 +2944,7 @@
       }
     } else if (best.type === 'reroll') {
       const cost = GM.rerollCost();
-      G.ui.showInteract({ key: 'reroll' + coins, icon: '🎲', name: '運命の祭壇', cat: 'ショップの品揃えを入れ替える', desc: '売れ残りの商品を全て入れ替える。使うたびに価格が上がる。', note: withShopNote('', 'reroll'), price: cost, afford: coins >= cost, action: 'リロール' });
+      G.ui.showInteract({ key: 'reroll' + coins, icon: '🎲', name: '運命の祭壇', cat: 'ショップの品揃えを入れ替える', desc: '使うたびに価格が上がる。', note: withShopNote('', 'reroll'), price: cost, afford: coins >= cost, action: 'リロール' });
     } else if (best.type === 'npc') {
       const ev = best.it.ev, no = G.Areas.folkNote(best.it); // (no: why they cannot be spoken to just now - someone else is, or one's deals are made)
       G.ui.showInteract({ key: 'npc' + ev.id + no, icon: ev.icon, name: ev.npc, rc: ev.rc || '#b080e0', cat: no ? U.esc(no) : ev.cat || '話しかける', desc: no ? '' : ev.desc || '何か用があるようだ…', action: no ? null : ev.act || '話す' }); // (a thing rather than a person - the training hall's stele - says so: ev.cat / desc / act)
@@ -3139,7 +3139,7 @@
     if (t.type === 'reroll') {
       const c = GM.rerollCost(); if (run.coins < c) return deny('🪙 コインが足りない');
       // asks first: it throws away everything still on the shelves
-      return modal('🔄 品揃えを入れ替えますか？', `売れ残りの商品が全て入れ替わります（${U.fmt(c)}🪙）。入れ替えるたびに価格が上がります。`, [
+      return modal('🔄 品揃えを入れ替えますか？', `入れ替えるたびに価格が上がります。`, [
         { icon: '🔄', label: `入れ替える（${U.fmt(c)}🪙）`, onPick: () => { const c2 = GM.rerollCost(); if (run.coins < c2) return deny('🪙 コインが足りない'); run.coins -= c2; GM.shop.rerolls++; GM.fillShop(); G.sfx.ui('rare'); G.sfx.magic(P.pos); G.ui.showInteract(null); } },
         { icon: '↩', label: 'キャンセル', onPick: () => {} },
       ]);
@@ -3180,20 +3180,20 @@
       if (o.kind === 'weapon') {
         const mkW = () => { const nw = G.weapons.make(ob.id); nw.ver++; nw.mag = G.weapons.stats(nw).mag; return nw; };
         if (P.weapons.length < P.stats.weaponSlots) { const nw = mkW(); P.weapons.push(nw); done(); fin(() => GM._toHand(nw)); return; }
-        return modal('交換する武器を選択', G.NuShop ? `${ob.icon} <b>${ob.name}</b>　手放す武器は買値の${Math.round(G.Pawn.RATE * 100)}%${P.has('e_salvage') ? '＋鉄屑回収30%' : ''}で下取り（初期装備は0🪙）` : `${ob.icon} <b>${ob.name}</b> と交換する武器を選んでください。手放す武器は<b>下取り</b>されます（買値の${Math.round(G.Pawn.RATE * 100)}%${P.has('e_salvage') ? '＋鉄屑回収30%' : ''}・初期装備は0🪙）。`, G.weapons.gunsInOrder().map((pw) => [pw, P.weapons.indexOf(pw)]).map(([pw, i]) => ({ icon: pw.def.icon, arm: pw, label: `${G.weapons.keyLabel(pw)}${pw.def.name}　→ 下取り +${U.fmt(G.Pawn.tradeValue(pw))}🪙`, sub: G.RARITY[pw.def.rarity].name + (Object.keys(pw.atts).length ? ' · アタッチメント' + Object.keys(pw.atts).length + '個はインベントリへ' : ''), brief: G.RARITY[pw.def.rarity].name + (Object.keys(pw.atts).length ? '　アタッチメント' + Object.keys(pw.atts).length + '個' : ''), terms: Object.keys(pw.atts).length ? 'アタッチメントは外してインベントリへ' : '', onPick: () => { G.Pawn.tradeIn(pw); GM.stashAtts(pw); P.weapons[i] = mkW(); P.wIdx = i; done(); fin(() => G.weapons.equip(false)); } })), { pick: true });
+        return modal('交換する武器を選択', G.NuShop ? `${ob.icon} <b>${ob.name}</b>　手放す武器は買値の${Math.round(G.Pawn.RATE * 100)}%${P.has('e_salvage') ? '＋鉄屑回収30%' : ''}で下取り（初期装備は0🪙）` : `${ob.icon} <b>${ob.name}</b> 　手放す武器は<b>下取り</b>されます（買値の${Math.round(G.Pawn.RATE * 100)}%${P.has('e_salvage') ? '＋鉄屑回収30%' : ''}・初期装備は0🪙）。`, G.weapons.gunsInOrder().map((pw) => [pw, P.weapons.indexOf(pw)]).map(([pw, i]) => ({ icon: pw.def.icon, arm: pw, label: `${G.weapons.keyLabel(pw)}${pw.def.name}　→ 下取り +${U.fmt(G.Pawn.tradeValue(pw))}🪙`, sub: G.RARITY[pw.def.rarity].name + (Object.keys(pw.atts).length ? ' · アタッチメント' + Object.keys(pw.atts).length + '個はインベントリへ' : ''), brief: G.RARITY[pw.def.rarity].name + (Object.keys(pw.atts).length ? '　アタッチメント' + Object.keys(pw.atts).length + '個' : ''), terms: Object.keys(pw.atts).length ? 'アタッチメントは外してインベントリへ' : '', onPick: () => { G.Pawn.tradeIn(pw); GM.stashAtts(pw); P.weapons[i] = mkW(); P.wIdx = i; done(); fin(() => G.weapons.equip(false)); } })), { pick: true });
       }
       if (o.kind === 'ult') {
         const give = () => { P.skills[0] = G.abilities.makeSlot(ob.id); P.skills[0].cd = 20; G.ui.buildAbilityRow && G.ui.buildAbilityRow(); done(); };
         const cur = P.skills[0]; if (!cur) return give();
         // (there is one ultimate slot: what you have goes for good - asked first, not swapped on one press; turned down, nothing is bought)
         const price = o.free ? '無料' : U.fmt(o.price) + '🪙';
-        return GM.skillSwap(ob.id, { keepLabel: 'キャンセル', keepSub: `${cur.def.icon} ${cur.def.name} のまま・コインは払わない`, why: `${ob.icon} <b>${ob.name}</b>（${price}）を使うには今の ${cur.def.icon} <b>${cur.def.name}</b> を手放します。手放したアルティメットは戻りません${cur.lv ? '。強化したレベルも失われます' : ''}。`,
+        return GM.skillSwap(ob.id, { keepLabel: 'キャンセル', keepSub: `${cur.def.icon} ${cur.def.name} のまま`, why: `${ob.icon} <b>${ob.name}</b>（${price}）を使うには今の ${cur.def.icon} <b>${cur.def.name}</b> を手放します。手放したアルティメットは戻りません${cur.lv ? '。強化したレベルも失われます' : ''}。`,
           onPick: () => { P.skills[0].cd = 20; done(); } });
       }
       if (o.kind === 'skill') {
         const free = P.freeSkill();
         if (free) { P.skills[free] = G.abilities.makeSlot(ob.id); return done(); }
-        return GM.skillSwap(ob.id, { trade: true, keepLabel: 'キャンセル', keepSub: 'コインは払わない', why: `${ob.icon} <b>${ob.name}</b>（${o.free ? '無料' : U.fmt(o.price) + '🪙'}）を覚えるにはスキルを1つ手放します。手放したスキルは換金されます。`, onPick: () => done() });
+        return GM.skillSwap(ob.id, { trade: true, keepLabel: 'キャンセル', keepSub: '', why: `${ob.icon} <b>${ob.name}</b>（${o.free ? '無料' : U.fmt(o.price) + '🪙'}）を覚えるにはスキルを1つ手放します。手放したスキルは換金されます。`, onPick: () => done() });
       }
       if (o.kind === 'attachment') {
         const ok = G.weapons.gunsInOrder().concat(ob.slot === 'core' && P.melee ? [P.melee] : []).map((pw) => [pw, P.weapons.indexOf(pw)]).filter(([pw]) => G.attOk(ob, pw)); // (a 属性コア fits the melee weapon too)

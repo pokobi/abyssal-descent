@@ -31,7 +31,7 @@
     { id: 'frenzy', name: '狂乱', icon: '😈', col: 0xff3030, desc: 'HPが40%を切ると速くなり攻撃間隔も短くなる。' },
     { id: 'nullify', name: '無効化', icon: '🚫', col: 0xb0b0b0, desc: '状態異常・属性とスタンを一切受けない。' },
     { id: 'hardshell', name: '硬い殻', icon: '🐚', col: 0xc8b89a, desc: '最大HPの60%にあたる硬いシールドを纏っている。' },
-    { id: 'ironface', name: '鉄面', icon: '⛓️', col: 0x8a8c90, desc: '防御ダウンと防御無視が半分しか効かない。' }, // (combat.js C.defK)
+    { id: 'ironface', name: '鉄面', icon: '⛓️', col: 0x8a8c90, desc: '防御ダウンと防御無視の効果-50%。' }, // (combat.js C.defK)
   ];
   // the one-character chip each shows on the HP bar (enemies.js)
   const CHIP = { blink: '瞬', warden: '盾', volatile: '爆', undying: '復', haste: '速', leech: '吸', gravity: '重', mirror: '反', splitter: '分', frenzy: '狂', nullify: '無', hardshell: '硬', ironface: '鉄' };
@@ -443,7 +443,7 @@
     { id: 'darkness', name: '暗黒', icon: '🌑', desc: '光が奪われる。手元の灯りだけが頼り。' },
     { id: 'meteor', name: '隕石雨', icon: '☄️', desc: '頭上から火球が降り注ぐ。落下地点に赤い円が出る。' },
     { id: 'stalker', name: '追跡者', icon: '👁️‍🗨️', desc: 'しばらくすると倒せない追跡者が現れ、ゆっくり追ってくる。エリアを片付けると消える。' },
-    { id: 'miasma', name: '毒ガス', icon: '☁️', desc: '毒の霧が漂って寄ってくる。中にいるとHPが削れる。' },
+    { id: 'miasma', name: '毒ガス', icon: '☁️', desc: '毒の霧が漂って寄ってくる。' },
   ];
   D.ANOM_BY_ID = Object.fromEntries(D.ANOMS.map((a) => [a.id, a]));
   const COMBAT_KINDS = ['combat', 'elite', 'cursed', 'vault', 'trial', 'defense', 'feast'];
@@ -543,7 +543,7 @@
           A.stalker = e; e.stalker = true; e.invuln = true; e.ignoreCount = true; e.noReward = true; e.champion = true;
           e.speed = 3.0; e.dmg = P.stats.maxHp * 0.35; e.def = Object.assign({}, e.def, { name: '深淵の追跡者', flyer: true });
           e.model.group.scale.setScalar(1.6); e.makeCurseRing(0x400010);
-          G.ui.toast('👁️‍🗨️ 追跡者が現れた — 倒せない。急いでエリアを片付けろ！', 'warn'); G.sfx.monster(e.pos, 'roar', 0.35, 1.3);
+          G.ui.toast('👁️‍🗨️ 追跡者が現れた — 倒せない！ 急いでエリアを片付けろ！', 'warn'); G.sfx.monster(e.pos, 'roar', 0.35, 1.3);
         } else A.stalkT = 5;
       }
     }

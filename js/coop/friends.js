@@ -143,7 +143,7 @@
       // (one line that got no answer - a slow moment of the network, the friend's page busy - does not make a friend who was there a
       // moment ago gone: asked once more at once, and gone at the second)
       if (what === 'none' && why !== 'req' && (pres.get(c) || {}).on && !pres.get(c).x && !pres.get(c).miss) { pres.get(c).miss = 1; asked.set(c, -1e9); }
-      else if (what === 'none') { const p = pres.get(c) || {}; p.on = false; p.miss = 0; p.t = performance.now(); pres.set(c, p); if (why === 'req') say(`📨 ${show(c)} は今ゲームを開いていない。開いた時に届ける`); }
+      else if (what === 'none') { const p = pres.get(c) || {}; p.on = false; p.miss = 0; p.t = performance.now(); pres.set(c, p); if (why === 'req') say(`📨 ${show(c)} は今ゲームを開いていない　開いた時に届ける`); }
       repaint();
     };
     const tm = setTimeout(() => end('none'), Q_WAIT);
@@ -292,7 +292,7 @@
   F.join = function (c) {
     const e = entry(c), p = pres.get(c) || {};
     if (!e || e.st !== 'ok') return;
-    if (p.ver) { say(p.ver === 'me' ? '版が違う。ページを読み込み直してください' : p.ver === 'you' ? '版が違う。相手のページが古い' : '版が違う'); return; }
+    if (p.ver) { say(p.ver === 'me' ? '版が違う。ページを読み込み直してください' : p.ver === 'you' ? '版が違う・相手が古い' : '版が違う'); return; }
     if (withHost(c)) { say('すでに一緒にいる'); return; }
     unnote('call' + c);
     const g = G.game;

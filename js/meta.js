@@ -50,7 +50,7 @@
     // bought there is the same step here, one kit or two)
     { id: 'flask', get icon() { return G.Medkit ? G.Medkit.icon() : '🧰'; }, name: '救急キット', desc: '救急キットを1／2／3個持って出発。1個で最大HPの40%を回復。最大3個まで所持', steps: ['1個', '2個', '3個'], amount: [0, 1, 2, 3], price: [150, 300, 450] },
     { id: 'cd', icon: '⏳', name: '練達', desc: 'スキル・アルティメットのクールタイム -3%／-6%／-10%', steps: ['-3%', '-6%', '-10%'], amount: [0, 0.03, 0.06, 0.1], price: [40, 80, 120] },
-    { id: 'coins', icon: '🪙', name: '最初のコイン', desc: 'コインを持って出発する', steps: ['+150', '+300', '+1,000'], amount: [0, 150, 300, 1000], price: [80, 160, 1000] },
+    { id: 'coins', icon: '🪙', name: '最初のコイン', desc: 'コインを持って出発', steps: ['+150', '+300', '+1,000'], amount: [0, 150, 300, 1000], price: [80, 160, 1000] },
     // (the step is the number of free ones an area: M.freeLeft)
     { id: 'freeForge', icon: '⚒️', name: '防具工房のリロール', desc: 'エリアごとに防具のリロールが1／2／3回無料', steps: ['1回', '2回', '3回'], amount: [0, 1, 2, 3], price: [120, 500, 1500] },
     // (the lanterns a run starts with, on top of the difficulty's own: runplan.js R.startRevives -> M.lanterns)
@@ -565,7 +565,7 @@
     s.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => { sfx('click'); M.openClass(b.dataset.c, again); }; });
     s.querySelector('#mt-all').onclick = () => {
       sfx('click');
-      UI.choice(`${W.refundAll}？`, `強化を全て払い戻します。${W.pt}は全額戻ります。`, [{ icon: '↺', label: W.refundAll, onPick: () => { M.refundAll(null); sfx('click'); again(); } }, { icon: '↩', label: 'キャンセル', onPick: again }], again);
+      UI.choice(`${W.refundAll}？`, `${W.pt}は全額戻ります。`, [{ icon: '↺', label: W.refundAll, onPick: () => { M.refundAll(null); sfx('click'); again(); } }, { icon: '↩', label: 'キャンセル', onPick: again }], again);
     };
     const bk = () => { sfx('back'); back(); };
     s.querySelector('#mt-back').onclick = bk; keyBack(s, bk);
@@ -654,7 +654,7 @@
     s.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => { M.choose(c.id, b.dataset.pick, b.dataset.k || null); sfx('select'); again(); }; });
     s.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { if (b.dataset.tab === c.id) return; sfx('click'); M.openClass(b.dataset.tab, back, o); }; });
     if (TB) TB.wire(s, 'tree', () => c.id);
-    s.querySelector('#mc-all').onclick = () => { sfx('click'); UI.choice(`${c.name}の強化を払い戻しますか？`, `このクラスの強化を全て払い戻します。${W.pt}は全額戻ります。`, [{ icon: '↺', label: '払い戻す', onPick: () => { M.refundAll(c.id); sfx('click'); again(); } }, { icon: '↩', label: 'キャンセル', onPick: again }], again); };
+    s.querySelector('#mc-all').onclick = () => { sfx('click'); UI.choice(`${c.name}の強化を払い戻しますか？`, `${W.pt}は全額戻ります。`, [{ icon: '↺', label: '払い戻す', onPick: () => { M.refundAll(c.id); sfx('click'); again(); } }, { icon: '↩', label: 'キャンセル', onPick: again }], again); };
     // the table: the one this branch was opened from (its own way out kept), or - opened from elsewhere (the bench) - the table with
     // this branch's way out as its own: 戻る from it leaves as the branch would have, never back into this class's branch
     s.querySelector('#mc-table').onclick = () => { sfx('click'); if ('mtTable' in back) back(); else M.openTable(back); };

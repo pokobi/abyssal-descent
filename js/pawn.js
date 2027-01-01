@@ -99,11 +99,11 @@
   function confirmGun(w) {
     const atts = Object.values(w.atts || {}).filter((a) => G.ATT_BY_ID[a]);
     const base = PW.weaponValue(w), extra = atts.reduce((s, a) => s + PW.attValue(a), 0);
-    const attTxt = atts.length ? `<br>装着中のアタッチメント：${atts.map((a) => `${G.ATT_BY_ID[a].icon} ${G.ATT_BY_ID[a].name}`).join('、')}` : '';
+    const attTxt = atts.length ? `<br>装着中のアタッチメント：${atts.map((a) => `${G.ATT_BY_ID[a].icon} ${G.ATT_BY_ID[a].name}`).join('・')}` : '';
     const opts = [];
     if (atts.length) {
       opts.push({ icon: '🗃️', label: `武器だけ売る（+${fmt(base)}🪙）`, sub: 'アタッチメントは外してインベントリへ', onPick: () => { sellGun(w, false); again(); } });
-      opts.push({ icon: '💰', label: `アタッチメントごと売る（+${fmt(base + extra)}🪙）`, sub: 'アタッチメントも一緒に手放します', onPick: () => { sellGun(w, true); again(); } });
+      opts.push({ icon: '💰', label: `アタッチメントごと売る（+${fmt(base + extra)}🪙）`, onPick: () => { sellGun(w, true); again(); } });
     } else opts.push({ icon: '💰', label: `売る（+${fmt(base)}🪙）`, onPick: () => { sellGun(w, false); again(); } });
     opts.push({ icon: '↩', label: 'キャンセル', onPick: again });
     ask('⚠ 武器を売却しますか？', `<b style="color:${R(w.def.rarity)}">${G.weapons.keyLabel(w)}${w.def.icon} ${U.esc(w.def.name)}</b> を売却します。売却した武器は戻りません。${attTxt}${P().weapons.length <= 1 ? `<br><b style="color:#ff8a70">⚠ これが最後の銃です。売ると${P().melee && P().melee.id !== (G.BARE_MELEE || 'fists') ? '近接武器' : '素手'}だけで戦うことになります。</b>` : ''}`, opts);
@@ -126,10 +126,10 @@
         if (held()) { it.gun = Object.assign({}, it.gun, { atts: {} }); sellInst(it, 1); const kept = atts.filter((a) => GM().attOff(a)).length; if (kept) G.ui.toastSmall(`🗃️ アタッチメント${kept}個をインベントリへ移した`); }
         again();
       } });
-      opts.push({ icon: '💰', label: `アタッチメントごと売る（+${fmt(all)}🪙）`, sub: 'アタッチメントも一緒に手放します', onPick: () => { if (held()) sellInst(it, 1); again(); } });
+      opts.push({ icon: '💰', label: `アタッチメントごと売る（+${fmt(all)}🪙）`, onPick: () => { if (held()) sellInst(it, 1); again(); } });
     } else opts.push({ icon: '💰', label: `売る（+${fmt(all)}🪙）`, onPick: () => { if (held()) sellInst(it, 1); again(); } });
     opts.push({ icon: '↩', label: 'キャンセル', onPick: again });
-    const attTxt = atts.length ? `<br>装着中のアタッチメント：${atts.map((a) => `${G.ATT_BY_ID[a].icon} ${G.ATT_BY_ID[a].name}`).join('、')}` : '';
+    const attTxt = atts.length ? `<br>装着中のアタッチメント：${atts.map((a) => `${G.ATT_BY_ID[a].icon} ${G.ATT_BY_ID[a].name}`).join('・')}` : '';
     ask(it.type === 'melee' ? '⚠ 近接武器を売却しますか？' : '⚠ 武器を売却しますか？', `インベントリの <b style="color:${R(d.rarity)}">${d.icon} ${U.esc(d.name)}</b> を売却します。売却した武器は戻りません。${attTxt}`, opts);
   }
   function confirmAtt(id, w) {
@@ -214,7 +214,7 @@
           const w = [];
           if (ench.length) w.push(`エンチャント付き <b>${ench.length}点</b>`);
           if (epics.length) w.push(`エピック以上 <b>${epics.length}点</b>`);
-          confirmBulk('🛡️ 防具を一括売却しますか？', `未装備の防具 <b>${count}点</b>`, sum, w.join('、'), () => {
+          confirmBulk('🛡️ 防具を一括売却しますか？', `未装備の防具 <b>${count}点</b>`, sum, w.join('・'), () => {
             for (const o of armors.slice()) IV.remove(p.bag, o);
             pay(sum, `防具${count}点`);
           });
@@ -529,7 +529,7 @@
     if (near && h.t > 2) h.done = true;
     const T0 = 1.5, T1 = 11, k = h.done ? 0 : h.t < T0 ? 0 : h.t > T1 ? 0 : Math.min(1, (h.t - T0) / 0.6, (T1 - h.t) / 1.2);
     if (h.t > T1 || (h.done && h.t > 2)) { PW.hintEnd(); return; }
-    if (!h.toasted && h.t >= T0) { h.toasted = true; G.ui.toast('💰 買取屋 — 武器やアイテムをコインで売却', 'good'); G.sfx.ui && G.sfx.ui('select'); }
+    if (!h.toasted && h.t >= T0) { h.toasted = true; G.ui.toast('💰 買取屋', 'good'); G.sfx.ui && G.sfx.ui('select'); }
     const pulse = 0.55 + 0.45 * Math.sin(GM.time * 5);
     h.glowM.opacity = k * (0.16 + 0.16 * pulse); h.beamM.opacity = k * 0.16;
     // the screen marker: over the counter, at the screen edge when it is out of view

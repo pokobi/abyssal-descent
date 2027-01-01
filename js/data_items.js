@@ -41,8 +41,8 @@
     // repair kit: not a pocket item - it is dragged onto an armour piece or a weapon on the inventory screen (see js/invui.js)
     // the chisel: a bag tool as the repair kit is, dropped on a weapon - one rarity up (chisel.js)
     // the armourer's box: the repair kit's better - the whole durability, and one re-roll of that piece for nothing (invui.js boxOn)
-    ['u_chisel', 'util', '金剛砥石', '⚒️', 'mythic', 1800, 'どんな刃も研ぎ直せる砥石。インベントリで武器にドラッグ＆ドロップするとレアリティが1段階上がる（レジェンダリーまで）。', { chisel: true }],
-    ['u_repair', 'util', 'リペアキット', '🛠️', 'epic', 380, '携帯用の修理道具。インベントリで防具か武器にドラッグ＆ドロップする。防具は耐久+150、武器は耐久+30%。', { repair: 150, arm: 0.3 }],
+    ['u_chisel', 'util', '金剛砥石', '⚒️', 'mythic', 1800, 'インベントリで武器にドラッグ＆ドロップするとレアリティが1段階上がる（レジェンダリーまで）。', { chisel: true }],
+    ['u_repair', 'util', 'リペアキット', '🛠️', 'epic', 380, 'インベントリで防具か武器にドラッグ＆ドロップする。防具は耐久+150、武器は耐久+30%。', { repair: 150, arm: 0.3 }],
     ['u_toolbox', 'util', '甲冑師の工具箱', '🧰', 'legendary', 900, 'インベントリで防具にドラッグ＆ドロップすると耐久が全回復し、好きな能力を1つ指定して1回リロールできる。防具工房や店のリロールでも使える。', { repair: 'all', reroll: true }],
   ];
   G.ITEMS = IT.map(([id, cat, name, icon, rarity, price, desc, data]) => ({ id, cat, name, icon, rarity, price, desc, data, kind: 'item' }));
@@ -114,8 +114,8 @@
     ['meteor', '隕石落とし', '☄️', 'legendary', 4900, 22, '1.2秒後、照準地点に巨大な隕石が落下する。', { r: 9, dmg: 520 }],
     // ミシック (2026-11)
     ['sk_rift', '次元斬', '🌌', 'mythic', 9000, 24, '視線の先の空間を12m裂く。裂け目は6秒残り、触れた通常の敵と敵の投射物を消し去る。精鋭・強敵・ボスには毎秒300ダメージ。', { len: 12, dur: 6, dmg: 300 }],
-    ['sk_shadow', '影分身', '👥', 'mythic', 9000, 30, '10秒間、自分の動きをまねる分身を2体出す。分身は本体と一緒に撃って斬る（攻撃は本体の50%）。', { dur: 10, n: 2 }],
-    ['sk_scale', '生贄', '🙏', 'mythic', 9000, 35, '8秒間、被ダメージを周囲12mの敵（最大3体）に肩代わりさせる。それぞれに被ダメージの300%のダメージ。敵がいない間は肩代わりなし。', { dur: 8, r: 12 }],
+    ['sk_shadow', '影分身', '👥', 'mythic', 9000, 30, '10秒間、自分の動きをまねる分身を2体出す。分身の攻撃は本体の50%。', { dur: 10, n: 2 }],
+    ['sk_scale', '生贄', '🙏', 'mythic', 9000, 35, '8秒間、被ダメージを周囲12mの敵（最大3体）に肩代わりさせる。それぞれに被ダメージの300%のダメージ。', { dur: 8, r: 12 }],
     ['spear', '投槍', '🔱', 'uncommon', 2600, 6, '全てを貫く槍を投げる。シールドへのダメージ+200%。', { dmg: 200, shieldMul: 3 }],
     ['spikes', '針の山', '⛰️', 'rare', 3200, 10, '前方一直線に石の棘を突き出して敵を打ち上げる。', { len: 18, dmg: 130 }],
     ['berserk', '狂戦士', '😡', 'epic', 4100, 30, '8秒間、与ダメージ+50%・連射速度+30%。', { dur: 8 }],

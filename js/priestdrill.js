@@ -26,7 +26,7 @@
       ok: (dt) => { if (P().praying) d.pray += dt; return d.pray >= CFG.pray; } },
     { id: 'pd_pick', sig: () => (d.wheel ? 1 : 0), show: () => (d.wheel ? { keys: phone() ? [] : ['mouse:move'], text: '選んで離す', on: 'screen', spot: over } : { keys: [key()], text: '魔法を選ぶ', hold: 0.22, more: '4つの神聖魔法から1つ', el: tile }),
       ok: () => { const w = G.ui._iw; if (w && w.ent === PR().entry) d.wheel = true; else if (d.wheel && !G.abilities.wheelOpen()) { if (d.chose) return true; d.wheel = false; } return false; } },
-    { id: 'pd_cast', sig: () => PR().cur().id, show: () => ({ keys: [key()], text: PR().cur().name + 'を使う', more: PR().cur().id === 'ban' ? (phone() ? '押して狙い、射撃で発動' : '押して狙い、左クリックで発動') : '短く押すと信仰を使って発動', el: tile }),
+    { id: 'pd_cast', sig: () => PR().cur().id, show: () => ({ keys: [key()], text: PR().cur().name + 'を使う', more: PR().cur().id === 'ban' ? (phone() ? '押して狙う　射撃で発動' : '押して狙う　左クリックで発動') : '短く押すと信仰を使って発動', el: tile }),
       ok: () => P()._cs.lastRiteT !== d.cast },
     { id: 'pd_mace', need: () => !!P().melee && P().melee.def.mcat === 'mace', sig: () => (P().meleeMode ? 1 : 0), show: () => ({ keys: (P().meleeMode ? [] : ['w3', '>']).concat(['reload', '+', 'mouse:l']), text: '構えたまま殴れる', more: '防ぐと重撃が強くなる', spot: phone() && !P().meleeMode ? { x: innerWidth * (innerWidth < 760 ? 0.37 : 0.42), b: innerHeight * 0.5, w: 520 } : null }) /* (its long row of buttons: under the line at the left) */,
       ok: (dt) => { if (T.now() === 'pd_mace' && !T.waits()) d.t += dt; return d.t > CFG.last || (d.t > 3 && P().meleeMode && I.down('reload') && G.weapons.ms.ph === 'light'); } },

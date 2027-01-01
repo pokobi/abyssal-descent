@@ -212,7 +212,7 @@
     },
     melee(o) {
       const g = o.guard;
-      return `<div class="nx-sts">${st('ダメージ', o.dmg / 110, Math.round(o.dmg))}${st('攻撃間隔', 1 / o.swing / 5, o.swing.toFixed(2) + '<small>秒</small>')}${st('DPS', o.dmg / o.swing / 200, Math.round(o.dmg / o.swing))}${st('リーチ', o.range / 4.5, U.n1(o.range) + '<small>m</small>')}${st('重撃ダメージ', o.dmg * o.heavy[0] / 320, Math.round(o.dmg * o.heavy[0]))}${st('重撃倍率', o.heavy[0] / 3.5, Math.round(o.heavy[0] * 100) + '<small>%</small>')}${st('移動速度', (o.moveMul - 0.6) / 0.4, '×' + o.moveMul.toFixed(2))}`
+      return `<div class="nx-sts">${st('ダメージ', o.dmg / 110, Math.round(o.dmg))}${st('攻撃間隔', 1 / o.swing / 5, o.swing.toFixed(2) + '<small>秒</small>')}${st('DPS', o.dmg / o.swing / 200, Math.round(o.dmg / o.swing))}${st('リーチ', o.range / 4.5, U.n1(o.range) + '<small>m</small>')}${st('重撃ダメージ', o.dmg * o.heavy[0] / 320, Math.round(o.dmg * o.heavy[0]))}${st('重撃倍率', o.heavy[0] / 3.5, Math.round(o.heavy[0] * 100) + '<small>%</small>')}${st('移動速度', (o.moveMul - 0.6) / 0.4, Math.round(o.moveMul * 100) + '<small>%</small>')}`
         + (g ? st('近接防御率', g[0], Math.round(g[0] * 100) + '<small>%</small>') + st('近接防御量', g[1] / 240, Math.round(g[1])) + st('近接防御範囲', g[2] * 2 / 180, Math.round(g[2] * 2) + '°') : '') + '</div>'
         + (o.traitDesc ? say(words(o.traitDesc), 'trait') : '') + G.armPoints(o).map((p) => say(esc(p.t), 'trait')).join('') + ln('値段', o.price ? N.money(o.price) : '初期装備');
     },
@@ -254,7 +254,7 @@
       const K = (a) => N.key(G.input.tagName(a));
       if (o.kind === 'flask') return ln('使う', K('flask')) + (G.Flask ? ln('回数', G.Flask.BASE + '（神官は1）') : '') + ln('枠', 'インベントリの枠を使わない');
       if (o.kind === 'kit') return ln('使う', `${K('flask')} 長押しで薬瓶と持ち替え`) + ln('枠', 'インベントリの枠を使わない') + ln('入手', '功績の台の「救急キット」でラン開始時に1〜3個所持') + ln('補充', '守護者撃破では補充されない');
-      return ln('使う', o.cat === 'grenade' ? `${K('grenade')} 構え・左クリック 投擲・右クリック 下投げ` : o.passive ? '所持するだけで常時発動' : o.kit ? `インベントリで${o.data.chisel ? '武器' : '防具'}へドラッグ` : o.slot === 'heal' ? `${K('flask')} 長押しで選択` : `${K('item1')} で使用`) + ln('値段', N.money(o.price));
+      return ln('使う', o.cat === 'grenade' ? `${K('grenade')} 構え・左クリック 投擲・右クリック 下投げ` : o.passive ? '所持するだけで常時発動' : o.kit ? `インベントリで${o.data.chisel ? '武器' : o.data.arm ? (o.data.repair ? '防具か武器' : '武器') : '防具'}へドラッグ` : o.slot === 'heal' ? `${K('flask')} 長押しで選択` : `${K('item1')} で使用`) + ln('値段', N.money(o.price));
     },
     skill(o, t, sp) {
       const ult = t === 'ult', cd = sp ? sp.cd : o.cd, w = G.SkillCast && G.SkillCast.way(o.id, true), c = ult && G.Classes && G.Classes.LIST.find((x) => x.ult === o.id);

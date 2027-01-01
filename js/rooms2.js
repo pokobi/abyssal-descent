@@ -141,7 +141,7 @@
   R2.basinPrompt = function (best, I) {
     const F = GM.FOUNTAIN, used = R2.basinUsed(), cost = GM.fountainCost(), full = P.hp >= P.stats.maxHp, c = coins();
     G.ui.showInteract({ key: 'basin' + c + Math.round(P.hp) + (used ? 'u' : full ? 'f' : ''), icon: '⛲', name: '癒しの水盆', rc: '#a8e8ff', cat: used ? 'もう涸れている' : `最大HPの${Math.round(F.frac * 100)}%（${Math.round(GM.fountainHeal())}）回復する`,
-      desc: used ? 'ここではもう飲めない' : `1回のみ · ${full ? 'HPは最大' : `現在 HP ${Math.ceil(P.hp)} / ${P.stats.maxHp}`}`, price: used ? undefined : cost, afford: c >= cost, action: used || full ? null : '飲む' });
+      desc: used ? '' : `1回のみ · ${full ? 'HPは最大' : `現在 HP ${Math.ceil(P.hp)} / ${P.stats.maxHp}`}`, price: used ? undefined : cost, afford: c >= cost, action: used || full ? null : '飲む' });
     if (I.hit('interact')) R2.useBasin();
   };
   R2.useBasin = function () {
@@ -219,8 +219,8 @@
     sword: { name: '傭兵剣士', icon: '🗡️', base: 1400, role: '前衛', hp: 420, dmg: 45, cd: 0.8, range: 1.4, ranged: false, desc: '敵に斬り込む前衛。' },
     bow: { name: '傭兵弓兵', icon: '🏹', base: 1700, role: '後衛', hp: 260, dmg: 36, cd: 1.1, range: 16, ranged: true, desc: '後方から矢を射る。' },
     shield: { name: '傭兵盾兵', icon: '🛡️', base: 1600, role: '壁役', hp: 780, dmg: 28, cd: 1.0, range: 1.4, ranged: false, reduce: 0.3, taunt: 14, desc: '被ダメージ-30%。14m以内の敵を引きつける。' },
-    mage: { name: '傭兵術士', icon: '🔮', base: 2000, role: '後衛', hp: 220, dmg: 30, cd: 1.6, range: 18, ranged: true, splash: 3.5, desc: '着弾点の半径3.5mに範囲ダメージ（外側は半分）。HPが低い。' },
-    medic: { name: '傭兵衛生兵', icon: '➕', base: 1800, role: '支援', hp: 300, dmg: 14, cd: 1.4, range: 10, ranged: true, heal: 0.02, healCd: 4, desc: '自分のHPが90%以下の時、4秒ごとに最大HPの2%を回復してくれる。協力プレイでは仲間も回復する。攻撃は弱い。' },
+    mage: { name: '傭兵術士', icon: '🔮', base: 2000, role: '後衛', hp: 220, dmg: 30, cd: 1.6, range: 18, ranged: true, splash: 3.5, desc: '着弾点の半径3.5mに範囲ダメージ（外側は-50%）。' },
+    medic: { name: '傭兵衛生兵', icon: '➕', base: 1800, role: '支援', hp: 300, dmg: 14, cd: 1.4, range: 10, ranged: true, heal: 0.02, healCd: 4, desc: '自分のHPが90%以下の時、4秒ごとに最大HPの2%を回復する。協力プレイでは仲間も回復する。' },
   };
   R2.MERCS = MERCS;
   // contract / growth / down rules (see mercStats and spawnMerc)
@@ -286,7 +286,7 @@
     const s = R2.mercStats(m), d = s.d, a = R2.mercAlly, hp = a ? a.hp : s.cap;
     const row = (k, v) => `<div class="ivt-r">${k}　<b>${v}</b></div>`;
     const lockTxt = s.downs >= MERC.downMax ? '<b style="color:#ff9090">このエリアでは復帰しない</b>' : s.downs ? `${s.downs}/${MERC.downMax}回　最大HP ${100 - MERC.lock * 100 * s.downs}%（このエリアのみ）` : 'なし（4回で復帰不可）';
-    const sp = [d.reduce ? `被ダメージ-${d.reduce * 100}%` : '', d.taunt ? `${d.taunt}m以内の敵を引きつける` : '', d.splash ? `範囲 半径${d.splash}m（外側は半分）` : '', d.heal ? `${d.healCd}秒ごとに最大HPの${(s.healPct * 100).toFixed(1)}%を回復` : ''].filter(Boolean);
+    const sp = [d.reduce ? `被ダメージ-${d.reduce * 100}%` : '', d.taunt ? `${d.taunt}m以内の敵を引きつける` : '', d.splash ? `範囲 半径${d.splash}m（外側は-50%）` : '', d.heal ? `${d.healCd}秒ごとに最大HPの${(s.healPct * 100).toFixed(1)}%を回復` : ''].filter(Boolean);
     return `<div class="ivt-h">${d.icon} ${U.esc(d.name)} <b style="color:#ffd890">Lv${m.lv}</b></div><div class="ivt-s">${d.role}・契約 残り${m.left}エリア</div>`
       + row('経験値', `${m.xp || 0} / ${mercNeed(m.lv)}`)
       + row('HP', `${Math.ceil(hp)} / ${s.cap}（最大 ${s.full}）`)

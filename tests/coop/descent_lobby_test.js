@@ -108,7 +108,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     const gs = await J(g, "const w = document.querySelector('#screens .nd-shut'); const b = document.querySelector('#screens [data-d=hard]'); if (b) b.click(); const o = { open: !!document.querySelector('#screens .nd'), why: w ? w.textContent : '', recs: !!document.querySelector('#screens .nd-recs') || !!document.querySelector('#screens [data-go]'), d: G.Coop.diff.id, run: G.Run.cur.id }; document.querySelector('#ls-close').click(); return o;");
     check(gs.open && /ホスト が決める/.test(gs.why) && !gs.recs && gs.d === 'normal' && gs.run === 'normal', 'the guest at the stele sees it, is told the host chooses, and cannot change it (no solo records offered) ' + JSON.stringify(gs));
     await h.eval("play(); G.Lobby.open('stele'); 1"); await sleep(300);
-    check(await h.eval("!document.querySelector('#screens .nd-shut') && /仲間全員の碑と昇降機の札も変わる/.test(document.getElementById('screens').textContent)"), 'the host at the stele can choose (told the others follow)');
+    check(await h.eval("!document.querySelector('#screens .nd-shut')"), 'the host at the stele can choose');
     await h.eval("document.querySelector('#screens [data-d=hard]').click(); document.querySelector('#ls-close').click(); play(); 1");
     await g.until("G.Coop.diff.id === 'hard' && G.Run.cur.id === 'hard'", 8000).catch(() => {});
     const gd = await J(g, "return { diff: G.Coop.diff.id, run: G.Run.cur.id, hall: G.game.run && G.game.run.diff && G.game.run.diff.id, hp: G.Lobby.dummies()[0] && G.Lobby.dummies()[0].maxHp, hp1: G.Lobby.dummyHp(G.Lobby.range().power) };");

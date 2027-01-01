@@ -905,7 +905,7 @@
     let took = null;
     const lostLast = () => S.wn >= 0 && S.wn !== K.id && K.boutIn(K.id);
     function bag() { if (S.ph !== 'rest' || GM.state !== 'modal') return; G.ui.clearScreen(); GM.state = 'playing'; G.InvUI.open(null); }
-    const askEnd = (back) => G.ui.choice('対戦モードを終了しますか？', '次の試合は始まりません。全員が最終結果に移り、降下口へ戻ります。', [{ icon: '🏁', label: '終了して最終結果へ', onPick: () => { if (host() && ON[H.ph]) finish(); } }], back);
+    const askEnd = (back) => G.ui.choice('対戦モードを終了しますか？', '全員が最終結果に移り、降下口へ戻ります。', [{ icon: '🏁', label: '終了して最終結果へ', onPick: () => { if (host() && ON[H.ph]) finish(); } }], back);
     function overShow(sc) {
       restUp = false;
       const s = G.NuEnd ? G.NuEnd.scores(table(sc)) : G.ui.screen(`<div class="panel vs-panel"><div class="vs-ttl">対戦終了<small>最終結果</small></div>${table(sc)}<div class="vs-btns"><button class="btn primary" id="vs-home">⬇️ 降下口へ戻る</button></div></div>`, 'dim');

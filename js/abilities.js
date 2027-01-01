@@ -109,7 +109,7 @@
     if (P.has('s_echo') && Math.random() < 0.25) { G.ui.toastSmall('🔁 残響詠唱！'); return; }
     if (sk.maxCharges) { sk.charges--; if (sk.cd <= 0) sk.cd = A.cdOf(sk); }
     else sk.cd = A.cdOf(sk);
-    if (sk.halfCd) { sk.cd *= 0.5; sk.halfCd = false; G.ui.toastSmall('🌾 豊作：クールタイム半減'); }
+    if (sk.halfCd) { sk.cd *= 0.5; sk.halfCd = false; G.ui.toastSmall('🌾 豊作：クールタイム-50%'); }
     sk.maxCd = A.cdOf(sk);
     G.ui.abilityFlash(sk);
   };

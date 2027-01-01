@@ -763,7 +763,7 @@
     const T = st.left, own = have(s.id), cat = `試練の祠 — スキル（${RN(def.rarity)}）`;
     if (maxed(s.id)) { G.ui.showInteract({ sk: s.id, key: 'ordealm' + s.id, icon: def.icon, name: def.name, rc: G.ui.R(def.rarity), cat, desc: `${G.abilities.saysOf(def)}<br><small>習得済み：最大レベル</small>`, action: null }); return; }
     if (best.claim) {
-      G.ui.showInteract({ sk: s.id, key: 'ordealc' + s.id, icon: def.icon, name: def.name, rc: G.ui.R(def.rarity), cat, desc: `${G.abilities.saysOf(def)}<br><small>台に残った刻石から1つ選択（1人1つ・早い者勝ち）${own ? '・習得済み：入手で Lv+1' : ''}</small>`, action: '選ぶ' });
+      G.ui.showInteract({ sk: s.id, key: 'ordealc' + s.id, icon: def.icon, name: def.name, rc: G.ui.R(def.rarity), cat, desc: `${G.abilities.saysOf(def)}<br><small>台に残った刻石から1つ選択・早い者勝ち${own ? '・習得済み：入手で Lv+1' : ''}</small>`, action: '選ぶ' });
       if (I.hit('interact')) confirmClaim(s);
       return;
     }
@@ -776,8 +776,8 @@
     G.ui.showInteract(null);
     const N = foeCount(st);
     GM.modal('試練の祠', `${def.icon} <b>${def.name}</b>（${RN(def.rarity)}）<br>帳が閉じて敵の波が3回来ます。<b>${st.left}秒</b>以内に全て倒すと刻石を入手、失敗するとこのスキルは入手できません。`, [
-      { icon: '🔔', label: '試練を受ける', sub: `制限時間 ${st.left}秒・敵 ${N}体`, onPick: () => SH.request(s.i) },
-      { icon: '✋', label: 'キャンセル', sub: '今は選ばない', onPick: () => {} },
+      { icon: '🔔', label: '試練を受ける', sub: `敵 ${N}体`, onPick: () => SH.request(s.i) },
+      { icon: '✋', label: 'キャンセル', onPick: () => {} },
     ]);
   }
   function confirmClaim(s) {
@@ -786,7 +786,7 @@
     G.ui.showInteract(null);
     GM.modal('試練の祠', `${def.icon} <b>${def.name}</b>（${RN(def.rarity)}）<br>選べるのは1人1つ。選び直しはできません。`, [
       { icon: def.icon, label: 'この刻石を選ぶ', sub: '仲間が先に選んだ場合は選べない', onPick: () => SH.claim(s.i) },
-      { icon: '✋', label: 'キャンセル', sub: '今は選ばない', onPick: () => {} },
+      { icon: '✋', label: 'キャンセル', onPick: () => {} },
     ]);
   }
   // one of the stones left, asked for (a guest asks the host) and given (the host / solo: to one who has none, a stone nobody has)
@@ -918,7 +918,7 @@
       else if (!st.resumeWon) {
         G.ui.banner('試練を越えた', as[me] ? '— 台の刻石を手に取れ —' : '— 台に残った刻石から1つ選べ —');
         if (G.sfx.ordeal) G.sfx.ordeal('win', st.spot.S);
-        if (!as[me]) G.ui.toast('🔔 台に残った刻石から1つ選べる — 1人1つ・早い者勝ち', 'good');
+        if (!as[me]) G.ui.toast('🔔 台に残った刻石から1つ選べる — 早い者勝ち', 'good');
       }
       const GM2 = G.game; if (GM2.run && SH.role() !== 'guest' && as[me]) GM2.run.ordeal = { a: st.n, s: 'won', k: as[me], o: st.offers.slice() };
     } else if (ph === 'lost') {

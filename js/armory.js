@@ -284,7 +284,7 @@
     let h = `<div class="ar-list"><div class="ar-note">${c.icon} ${esc(c.name)}の秘伝</div>`;
     pairs.forEach((pair, t) => {
       const cur = d.p[t];
-      h += `<div class="ar-pk"><i>${C.TIER[t]}</i>${pair.map((pk) => card(pk, 'perk:' + pk.id, { rc: c.col, on: cur === pk.id, r: false, sub: pk.desc, mark: cur === pk.id ? '会得' : '' })).join('')}${card({ icon: '—', name: 'なし', rarity: 'common' }, 'pkoff:' + (t + 1), { on: !cur, r: false, sub: 'この巻の秘伝を持たない' })}</div>`;
+      h += `<div class="ar-pk"><i>${C.TIER[t]}</i>${pair.map((pk) => card(pk, 'perk:' + pk.id, { rc: c.col, on: cur === pk.id, r: false, sub: pk.desc, mark: cur === pk.id ? '会得' : '' })).join('')}${card({ icon: '—', name: 'なし', rarity: 'common' }, 'pkoff:' + (t + 1), { on: !cur, r: false, sub: '' })}</div>`;
     });
     return h + '</div>';
   }

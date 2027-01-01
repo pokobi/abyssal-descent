@@ -564,7 +564,7 @@ html.m #duel-ov .dv-low.me .dv-key { font-size: 1.3em; }
       OV.innerHTML = '<div class="dv-frame"></div><div class="dv-bar t"></div><div class="dv-bar b"></div><div class="dv-flash"></div><div class="dv-banner"></div><div class="dv-pop"></div><div class="dv-low"><div class="dv-lt"></div><div class="dv-time"><i></i></div></div>'
         + '<div class="dv-guide"><div class="dg-h"><b>決闘</b></div><div class="dg-row"><div class="dg-main"><span><em>金色</em>に光った瞬間に</span><span class="dg-k"></span><span>でパリィ</span></div>'
         + '<div class="dg-cd"><small>開始まで</small><span><b class="dg-n"></b><small>秒</small></span></div></div><div class="dg-bar"><i></i></div>'
-        + '<div class="dg-more"><div><b>押しっぱなしは効かない</b> — 光る前から押していると失敗する</div><div>パリィのたびにブレイクゲージが削れる。削り切ると<b>ブレイク</b> — 総攻撃の好機</div><div>失敗すると一撃を受ける。時間切れならブレイクゲージが盾として残る</div></div></div>'
+        + '<div class="dg-more"><div><b>押しっぱなしは効かない</b></div><div>パリィのたびにブレイクゲージが削れる。削り切ると<b>ブレイク</b> — 総攻撃の好機</div><div>失敗すると一撃を受ける。時間切れならブレイクゲージが盾として残る</div></div></div>'
         + '<svg class="dv-arrow"><path class="da-p"></path><path class="da-h"></path></svg><div class="dv-ring"></div>';
       document.body.appendChild(OV);
     }

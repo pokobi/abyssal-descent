@@ -10,7 +10,7 @@
       mods: { buffChoices: 1 }, plus: '加護の選択肢+1枚・加護の無料リロール+1回', minus: 'なし', favName: 'なし', fav: null,
       look: 'オリーブ色の戦闘服とヘルメット', role: '何でもこなす' },
     { id: 'assault', name: '突撃兵', icon: '💨', col: '#ff6a50', gun: 's_wasp', melee: 'm_basic', skill: 'dash', ult: 'ult_breach', grapple: 15, hp: 100, stars: ['move', 'dmg', 'reload', 'crit'],
-      mods: { moveSpeed: 0.1 }, plus: '移動速度+10%・連射速度 最大+25%・リロード速度 最大+30%', minus: '全力疾走のゲージが空の間は連射速度-10%', favName: 'SMG・ショットガン、機動・連射・装填の加護',
+      mods: { moveSpeed: 0.1 }, plus: '移動速度+10%・連射速度 最大+25%・リロード速度 最大+30%', minus: '全力疾走のゲージが空の間は連射速度-10%', favName: 'サブマシンガン・ショットガン、機動・連射・リロードの加護',
       fav: (o) => o.kind === 'weapon' && (o.arch === 'smg' || o.arch === 'shotgun' || o.arch === 'autoshotgun'), look: '赤いバンダナとゴーグルの軽装', role: '動き続けて撃ち倒す' },
     { id: 'sniper', name: '狙撃手', icon: '🎯', col: '#5aa8ff', gun: 'n_scout', atts: { optic: 'o_x2' }, melee: 'm_basic', skill: 'sk_rapid', ult: 'ult_shadow', grapple: 18, hp: 80, stars: ['crit', 'critd', 'dmg', 'reload'],
       mods: {}, plus: 'ためた1発の与ダメージ+40%・スナイパー系のADS速度+150%', minus: '腰だめ射撃の拡散+40%・基礎HPが低い', favName: 'スナイパーライフル・マークスマンライフル、会心・ヘッドショットの加護',
@@ -39,26 +39,26 @@
       fav: (o) => (o.kind === 'weapon' && o.arch === 'smg') || (o.kind === 'melee' && o.id === 'm_wrench'), look: '油の染みた作業服に革の前掛け、額にゴーグル、背中に道具箱', role: '機械を置いて陣地を築く' },
     // 空挺兵: the jet pack and its fuel (js/para.js), the rocket carbine (js/carbine.js)
     { id: 'para', name: '空挺兵', icon: '🪂', col: '#3fcfe0', gun: 'para_carbine', melee: 'm_basic', skill: 'sk_missile', ult: 'ult_bombrun', grapple: 18, hp: 100, stars: ['dmg', 'reload', 'crit', 'move'],
-      mods: {}, plus: '空中に長くとどまり、隠れた敵を上から撃てる', minus: '空中にいる間、被ダメージ+20%・天井の低い場所では高く飛べない', favName: 'ロケットカービン・グレネードランチャー、機動とリロードの加護',
+      mods: {}, plus: '空中に長くとどまれる', minus: '空中にいる間、被ダメージ+20%', favName: 'ロケットカービン・グレネードランチャー、機動とリロードの加護',
       fav: (o) => o.kind === 'weapon' && (o.arch === 'carbine' || o.arch === 'gl'), look: '軽い飛行服に胸の固定帯、背中に2本の筒のジェットパック', role: '空から敵を撃つ' },
   ];
   // ---------------- the class's own effect (固有効果): what every run starts with ----------------
   // rows: [what, how much] - what the class gains, at its most where it grows (the notes say so); notes: the rule and its numbers in words
   const PAS = {
-    soldier: { name: '目利き', icon: '🃏', short: '加護の選択肢が1枚多く、無料リロールも1回多い', rows: [['加護の選択肢', '+1枚'], ['加護の無料リロール', '+1回']],
+    soldier: { name: '目利き', icon: '🃏', short: '加護の選択肢と無料リロールが多い', rows: [['加護の選択肢', '+1枚'], ['加護の無料リロール', '+1回']],
       notes: [] },
-    assault: { name: '全力疾走', icon: '💨', short: '速く動き続けるほど撃つ手が速くなる', rows: [['連射速度', '+25%'], ['リロード速度', '+30%'], ['拡散', '-40%']],
-      notes: ['表は満タン時の値。効果はゲージの量に比例する。', '走るより速く動くとたまる。止まると約2秒で空になる。', 'スライディング・ダッシュ・グラップルでたまる。移動速度が高いほどたまりやすい。', '敵を倒すとゲージ+25%。倒した後と満タンの後は3秒減らない。'] },
+    assault: { name: '全力疾走', icon: '💨', short: '速く動き続けるほど連射とリロードが速くなる', rows: [['連射速度', '+25%'], ['リロード速度', '+30%'], ['拡散', '-40%']],
+      notes: ['表は満タン時の値。効果はゲージの量に比例する。', '走るより速く動くとたまる。止まると約2秒で空になる。', 'スライディング・ダッシュ・グラップルでたまる。', '敵を倒すとゲージ+25%。倒した後と満タンの後は3秒減らない。'] },
     sniper: { name: '一点集中', icon: '🎯', short: 'スナイパー系の構えが速い。ためるほど強い1発', rows: [['与ダメージ', '+40%'], ['弾の貫通', '1体'], ['スナイパー系のADS速度', '+150%']],
-      notes: ['与ダメージは満タン時の値。ゲージの量に比例する。', 'ADS中にゲージがたまる（1.5秒で満タン）。撃つと0。ADSを解除すると1秒で半分減る。', 'ヘッドショットでゲージ50%回復。ヘッドショットで倒すと全回復。', '腰だめ射撃には乗らない。火炎放射器には無効。', 'スナイパー系はスナイパーライフルとマークスマンライフル。'] },
+      notes: ['与ダメージは満タン時の値。ゲージの量に比例する。', 'ADS中にゲージがたまる（1.5秒で満タン）。撃つと0。ADSを解除すると1秒で半分減る。', 'ヘッドショットでゲージ50%回復。ヘッドショットで倒すと全回復。', '腰だめ射撃と火炎放射器には無効。', 'スナイパー系はスナイパーライフルとマークスマンライフル。'] },
     blade: { name: '連斬', icon: '⚔️', short: '近接を当て続けるほど攻撃も移動も速くなる', rows: [['近接の攻撃速度', '+30%'], ['移動速度', '+20%']],
       notes: ['表は10層の値。近接を当てると層がたまる（上限10層）。', '1層につき近接の攻撃速度+3%・移動速度+2%。', '当てるたびに7.5秒続く。切れると全てなくなる。'] },
     heavy: { name: '鉄壁', icon: '🛡️', short: '被弾するとしばらく硬くなる', rows: [['被弾後3秒間の被ダメージ', '-10%'], ['常に被ダメージ', '-10%']],
       notes: [] },
     mage: { name: '反応強化', icon: '🔮', short: '属性反応のダメージが大きい', rows: [['反応のダメージ・凍結の時間', '+20%'], ['沸騰・熱融のダメージボーナス', '+10%'], ['銃の属性付与の間隔', '-40%']],
       notes: [] },
-    grenadier: { name: '火薬庫', icon: '💣', short: '手榴弾が尽きず爆発が大きい。自分の爆発で傷つかない', rows: [['手榴弾', '減らない（∞）'], ['爆発の半径', '+25%'], ['自分の爆発からの被ダメージ', 'なし']],
-      notes: ['手榴弾は持っていなくても投げられる。グレネードランチャーでも撃てる。'] },
+    grenadier: { name: '火薬庫', icon: '💣', short: '手榴弾が尽きず爆発が大きい。自分の爆発で傷つかない', rows: [['手榴弾', '減らない'], ['爆発の半径', '+25%'], ['自分の爆発からの被ダメージ', 'なし']],
+      notes: ['グレネードランチャーでも撃てる。'] },
     priest: { name: '信仰', icon: '🙏', short: '祈りと撃破で信仰をため、クールタイムなしで4つの魔法を使う', rows: [['信仰の最大', '100'], ['撃破', '+5'], ['祈り', '毎秒+1'], ['蘇生の時間', '-40%']],
       notes: ['しゃがんだまま1.5秒静止すると祈りが始まる。動く・撃つ・構える・被弾で終わる。', '信仰は次のエリアへ持ち越す。', '拾ったスキルとアルティメットは信仰を使わない。'] },
     engineer: { name: 'スクラップ', icon: '⚙️', short: '撃破でスクラップを集め、クールタイムなしで6種の機械を設置する', rows: [['スクラップの最大', '200'], ['開始時', '100'], ['撃破', '+10'], ['精鋭・強敵の撃破', '+30'], ['樽・箱の破壊', '+2']],
@@ -89,8 +89,8 @@
       [PK('priest_2a', '深い信仰', '🙏', '信仰の最大が100から150になる。'), PK('priest_2b', '守護', '🛡️', '治癒した全員が8秒間、最大HPの15%のオーバーシールドを得る。')]],
     engineer: [[PK('engineer_1a', '量産', '⚙️', '銃座を2台まで置ける。銃座1台のダメージは-25%。'), PK('engineer_1b', '最高傑作', '🏆', '銃座のダメージ+40%・HP+100%。')],
       [PK('engineer_2a', '自走式', '🚶', '銃座が歩いて付いてくる。'), PK('engineer_2b', '合体', '🔗', '機械を別の機械に重ねて置くと1台に合体する。組み合わせは6種。')]],
-    para: [[PK('para_1a', '大型タンク', '🔋', '燃料の最大が100から150になる。'), PK('para_1b', '全開噴射', '🚀', '上昇の速さが2倍、上昇できる高さが8mから14mになる。')],
-      [PK('para_2a', '急加速', '💨', '空中でダッシュすると、燃料15を使って入力した方向へ14m突き進む。'), PK('para_2b', '滑走', '🏃', '地上のダッシュが、床すれすれを滑る滑走になる。速さはダッシュの1.6倍で、滑りながら撃てる。燃料を毎秒20消費。')]],
+    para: [[PK('para_1a', '大型タンク', '🔋', '燃料の最大が100から150になる。'), PK('para_1b', '全開噴射', '🚀', '上昇の速さ+100%。上昇できる高さが8mから14mになる。')],
+      [PK('para_2a', '急加速', '💨', '空中でダッシュすると、燃料15を使って入力した方向へ14m突き進む。'), PK('para_2b', '滑走', '🏃', '地上のダッシュが滑走になる。速さ+60%・滑走中も射撃可能。燃料を毎秒20消費。')]],
   };
   CL.PERKS = PERKS; CL.PERK = {};
   for (const cls in PERKS) PERKS[cls].forEach((pair, t) => pair.forEach((pk, k) => { Object.assign(pk, { cls, tier: t + 1, slot: k ? 'B' : 'A' }); CL.PERK[pk.id] = pk; }));
@@ -616,7 +616,7 @@
       ${pk.tier !== tier + 1 ? `<span class="pk-other">${CL.TIER[pk.tier - 1]}</span>` : ''}<div class="pk-ic">${pk.icon}</div><div class="pk-name">${esc(pk.name)}</div><div class="pk-desc">${esc(pk.desc)}</div></div>`;
     const foot = (mine.length ? `<div class="pk-f"><span>会得した秘伝</span>${mine.map((pk) => `<b>${pk.icon} ${esc(pk.name)}</b>`).join('')}</div>` : '')
       + (nextPair ? `<div class="pk-f dim"><span>次の守護者で（${CL.TIER[tier + 1]}）</span>${nextPair.map((pk) => `<b>${pk.icon} ${esc(pk.name)}</b>`).join('<i>／</i>')}</div>` : '');
-    const keys = `<div class="pk-keys">クリック／${pair.map((p, i) => i + 1).join('・')}：選択 ／ ←→・ホイール：切替 → Enter：決定（選び直しはできません）</div>`;
+    const keys = `<div class="pk-keys">クリック／${pair.map((p, i) => i + 1).join('・')}：選択 ／ ←→・ホイール：切替 → Enter：決定 ／ 選び直し不可</div>`;
     const cards = `<div class="pk-cards${pair.length > 2 ? ' n3' : ''}">${pair.map(card).join('')}</div>`;
     return tome ? `<div class="pk-wrap tome" style="--cc:${c.col}"><div class="pk-sheet">
       <div class="pk-head"><div class="pk-title">秘伝 ${CL.TIER[tier]}</div><div class="pk-cls">${c.icon} ${esc(c.name)}「${esc(c.pas.name)}」</div></div>

@@ -308,7 +308,7 @@
     if (P.cutReload) P.cutReload(); // (an ultimate that went off puts down a reload under way: player.js cutReload)
     sk.cd = A.cdOf(sk); sk.maxCd = sk.cd;
     if (C.skOnCast(id)) sk.cd = 0;
-    if (st.ultEcho && Math.random() < 0.2) { sk.cd *= 0.5; G.ui.toastSmall('🔁 アンコール：アルティメットのクールタイム半減'); }
+    if (st.ultEcho && Math.random() < 0.2) { sk.cd *= 0.5; G.ui.toastSmall('🔁 アンコール：アルティメットのクールタイム-50%'); }
     if (st.ultHeal) C.heal(st.maxHp * st.ultHeal);
     if (st.ultShield) C.timedShield(80 * st.ultShield, 10, 200);
     if (st.ultOver) C.temp('ua_over', 20, { dmg: 0.3, fireRate: 0.2 }, '⚡', '覚醒');

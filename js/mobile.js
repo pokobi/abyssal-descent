@@ -163,7 +163,7 @@
     // (only with a scope of two powers on the gun in hand: 可変スコープ)
     { id: 'zoom', t: '倍率', s: 38, side: 'r', x: 138, by: 28, sh: () => { const P = G.player, W = G.weapons; return !!(P && !P.meleeMode && P.weapon && W.curStats && W.curStats.vario && !grenOn() && !castOn()); }, d: () => G.weapons.varioFlip(), in: '<span class="t"></span>' },
     { id: 'tech', t: 'スキル', s: 68, side: 'r', x: 194, by: 144, cls: 'art', flick: true, bare: true },
-    { id: 'jump', ic: 'jump', t: 'ジャンプ', s: 50, side: 'r', x: 40, by: 160, cls: 'mv', d: () => kd(bind('jump')), u: () => ku(bind('jump')) },
+    { id: 'jump', ic: 'jump', t: 'ジャンプ', s: 50, side: 'r', x: 40, by: 160, cls: 'mv', d: () => kd(bind('jump')), u: () => ku(bind('jump')), in: '<span class="t"></span>' },
     { id: 'crouch', ic: 'crouch', t: 'しゃがみ', s: 48, side: 'r', x: 38, by: 48, cls: 'mv', d: () => kd(bind('crouch')), u: () => ku(bind('crouch')), in: '<span class="t"></span>' },
     { id: 'hook', t: 'グラップル', s: 50, side: 'r', x: 114, by: 194, cls: 'mv art', d: () => kd(bind('grapple')), u: () => ku(bind('grapple')), in: '<i class="pc"></i><span class="t"></span>' },
     { id: 'nade', t: '投擲', s: 44, side: 'r', x: 188, by: 233, cls: 'art', to: ['up'], flick: true, in: '<i class="pc"></i><span class="c"></span>' },

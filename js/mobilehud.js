@@ -121,7 +121,7 @@
 
   // ---------------- the other buttons ----------------
   const B = {};
-  for (const id of ['fire', 'fireL', 'ads', 'zoom', 'reload', 'crouch', 'hook', 'nade', 'end']) { const e = els[id]; B[id] = { el: e, mi: e.querySelector('.mi'), pc: e.querySelector('.pc'), t: e.querySelector('.t'), c: e.querySelector('.c'), n: e.querySelector('.n'), sm: e.querySelector('small'), pr: e.querySelector('.pr') }; }
+  for (const id of ['fire', 'fireL', 'ads', 'zoom', 'reload', 'crouch', 'jump', 'hook', 'nade', 'end']) { const e = els[id]; B[id] = { el: e, mi: e.querySelector('.mi'), pc: e.querySelector('.pc'), t: e.querySelector('.t'), c: e.querySelector('.c'), n: e.querySelector('.n'), sm: e.querySelector('small'), pr: e.querySelector('.pr') }; }
   const sign = (b, k) => { if (b.k !== k) { b.k = k; b.mi.innerHTML = ICON[k]; } };
   sign(B.fire, 'fire');
   pic(B.hook.pc, '⚓');
@@ -145,6 +145,8 @@
     // to crouch; in a run, to slide; in the air, the pile driver (its wait on it)
     { const air = !P.grounded && !P.climbing && !P.swimming, lock = !!(G.ui.pileEl && G.ui.pileEl.classList.contains('locked')), t = air && !P.pileFree ? P.pileCd || 0 : 0;
       sign(B.crouch, air ? 'pile' : P.sprinting ? 'slide' : 'crouch'); txt(B.crouch.t, secs(t)); cls(B.crouch.el, 'cd', air && (t > 0 || lock)); cls(B.crouch.el, 'lit2', !!P.pileState || !!P.crouching); }
+    // (急加速 is a tap of it in the air: its wait on it)
+    { const D = G.Para && !P.grounded ? G.Para.dash() : null, t = D ? D.left : 0; txt(B.jump.t, secs(t)); cls(B.jump.el, 'cd', t > 0); }
     { const cd = P.grappleCd || 0; txt(B.hook.t, secs(cd)); cls(B.hook.el, 'cd', cd > 0); cls(B.hook.el, 'can', cd <= 0 && !!G.ui._grOk); cls(B.hook.el, 'on', P.grapple && P.grapple.state === 'attached'); }
     { const id = P.grenadeSel, n = G.abilities.grenHave(id), it = G.ITEM_BY_ID[id]; pic(B.nade.pc, it ? it.icon : ''); txt(B.nade.c, n === Infinity ? '∞' : n || ''); cls(B.nade.el, 'one', G.abilities.grenOwned().length < 2); cls(B.nade.el, 'hold', gr); cls(B.nade.el, 'noitem', !G.abilities.grenAny()); }
     if (MH.endSlot >= 0) {

@@ -18,7 +18,7 @@
   const FUEL = (PA.FUEL = { max: 100, rise: 40, hold: 20, glide: 20, burst: 15, back: 40, wait: 1.5, kill: 30, dry: 30 }); // (wait: s on the ground after the last of it was spent before any comes back. dry: run out in a glide, it glides again from here)
   PA.HIGH = 30; PA.UP = 5.5; PA.UP2 = 11; PA.AIR = 0.2;
   // (急加速: off at v0 + out, dying away towards out with no step in it, over len m; the push holds the height for push s, then the fall comes back bit by bit)
-  const BURST = (PA.BURST = { len: 14, v0: 27, out: 13, fade: 0.2, push: 0.22, T: 0.68, turn: 2, cd: 3 }), GLIDE = (PA.GLIDE = 1.6);
+  const BURST = (PA.BURST = { len: 7, v0: 17, out: 8.5, fade: 0.16, push: 0.18, T: 0.5, turn: 2, cd: 3 }), GLIDE = (PA.GLIDE = 1.6);
   const EMERG = (PA.EMERG = { hp: 0.3, t: 3, red: 0.4, cd: 60 });
   const S = () => CL().state(), has = (id) => CL().has(id), boon = (id) => !!P() && P().has(id), FX = () => G.ParaFx;
   PA.phone = () => document.documentElement.classList.contains('m');
@@ -102,7 +102,7 @@
     }
     const asked = PA.phone() ? J.tap && !down && J.h > 0 && J.h < 0.18 : I.hit('sprint'); if (!down) J.tap = false;
     if (asked && air && ok && has('para_2a')) {
-      if (PA.dashLeft() > 0) { if (now() - J.burstT > 0.3) { J.dashNo = now(); if (FX()) FX().snd('dry'); } } else if (PA.fuel() < FUEL.burst * PA.useK() && !free()) { if (FX()) FX().snd('dry'); G.ui.toastSmall(CL().PERK.para_1a.icon + ' 燃料が足りない'); } else { startBurst(p, wx, wz, wl); p.jet = 4; return; }
+      if (PA.dashLeft() > 0) { if (now() - J.burstT > 0.3) { if (FX()) FX().snd('dry'); } } else if (PA.fuel() < FUEL.burst * PA.useK() && !free()) { if (FX()) FX().snd('dry'); G.ui.toastSmall(CL().PERK.para_1a.icon + ' 燃料が足りない'); } else { startBurst(p, wx, wz, wl); p.jet = 4; return; }
     }
     // ---- the pack
     if (ok && air && down && J.h >= J.need) {
@@ -335,7 +335,7 @@
     } else if (!B) p.jet = 0;
     if (p.dead) { p.jet = 0; J.burst = null; J.glide = false; }
     if (FX()) FX().tick(dt);
-    PA.hud(dt); PA.rack(); dashHud();
+    PA.hud(dt); PA.rack();
   };
   PA.onKill = function () { if (PA.airborne()) PA.gain(FUEL.kill, true); };
   PA.reset = function () { B = null; Object.assign(J, { rest: 9, h: 9, need: 0.05, base: null, burst: null, burstT: -9, glide: false, dry: false, told: false, tap: false, got: 0 }); upAge = 9; const p = P(); if (p) { p.jet = 0; if (p.temps) p.temps.delete(UL); } };
@@ -352,7 +352,7 @@
       el.innerHTML = '<div class="jf-top"><span class="jf-name">燃料</span><b class="jf-n"></b><span class="jf-mx"></span></div><div class="jf-bar"><b class="jf-fill"></b><b class="jf-new"></b></div><b class="jf-up"></b>';
       const q = (c) => el.querySelector(c); el._n = q('.jf-n'); el._mx = q('.jf-mx'); el._fill = q('.jf-fill'); el._new = q('.jf-new'); el._up = q('.jf-up'); el._seq = upSeq; bl.appendChild(el);
     }
-    if (!eg || !eg.isConnected) { eg = document.createElement('div'); eg.id = 'jetgauge'; eg.innerHTML = '<b class="jg-fill"></b><b class="jg-new"></b><b class="jg-up"></b><span class="jg-ic"></span>'; eg.lastChild.innerHTML = G.Icons && G.Icons.of ? G.Icons.of(CL().BY.para.pas.icon) : ''; eg.style.setProperty('--jc', CL().BY.para.col); eg._f = eg.firstChild; eg._new = eg.children[1]; eg._up = eg.children[2]; eg._seq = upSeq; hud.appendChild(eg); }
+    if (!eg || !eg.isConnected) { eg = document.createElement('div'); eg.id = 'jetgauge'; eg.innerHTML = '<svg viewBox="-120 -60 240 120" class="ja-svg"><path class="ja-edge" d="M86.6 50.0 A100 100 0 0 0 86.6 -50.0" pathLength="100"/><path class="ja-bed" d="M86.6 50.0 A100 100 0 0 0 86.6 -50.0" pathLength="100"/><path class="jg-fill" d="M86.6 50.0 A100 100 0 0 0 86.6 -50.0" pathLength="100"/><path class="jg-new" d="M86.6 50.0 A100 100 0 0 0 86.6 -50.0" pathLength="100"/></svg><b class="jg-n"></b><b class="jg-up"></b>'; eg.style.setProperty('--jc', CL().BY.para.col); const g = (c) => eg.querySelector(c); eg._f = g('.jg-fill'); eg._new = g('.jg-new'); eg._n = g('.jg-n'); eg._up = g('.jg-up'); eg._seq = upSeq; hud.appendChild(eg); }
     return true;
   }
   PA.hud = function (dt) {
@@ -366,51 +366,45 @@
       el._seq = upSeq; txt(el._up, '+' + Math.round(upN)); el._new.style.left = (upFrom / mx * 100).toFixed(1) + '%'; el._new.style.width = (Math.max(0, f - upFrom) / mx * 100).toFixed(1) + '%';
       const a = !el._alt; el._alt = a; cls(el, 'upa', a); cls(el, 'upb', !a);
     } else if (upAge > 1.4) { cls(el, 'upa', false); cls(el, 'upb', false); }
-    seenT = f >= mx - 0.01 || (p.grounded && !work) ? Math.min(seenT, Math.max(0, seenT - dt * 3)) : 0.7; // (full, or on the ground: gone in a moment)
+    seenT = f >= mx - 0.01 ? Math.max(0, seenT - dt) : 0.5; // (there until it is full again)
     // (what came in at one stroke is told where one looks: the piece it added lights up, its number beside it)
     if (eg._seq !== upSeq) {
-      eg._seq = upSeq; txt(eg._up, '+' + Math.round(upN)); eg._new.style.bottom = (upFrom / mx * 100).toFixed(1) + '%'; eg._new.style.height = (Math.max(0, f - upFrom) / mx * 100).toFixed(1) + '%';
+      eg._seq = upSeq; txt(eg._up, '+' + Math.round(upN)); eg._new.style.strokeDasharray = `0 ${(upFrom / mx * 100).toFixed(1)} ${(Math.max(0, f - upFrom) / mx * 100).toFixed(1)} 200`;
       const a = !eg._alt; eg._alt = a; cls(eg, 'upa', a); cls(eg, 'upb', !a);
     } else if (upAge > 1.2) { cls(eg, 'upa', false); cls(eg, 'upb', false); }
     if (upAge < 1.2) seenT = Math.max(seenT, 0.1);
-    const show = seenT > 0 && !p.dead; cls(eg, 'on', show); if (!show) return;
-    cls(eg, 'low', low); const h = (f / mx * 100).toFixed(1) + '%'; if (eg._h !== h) { eg._h = h; eg._f.style.height = h; }
+    // (爆撃 has its own sign there, and burns none of it)
+    const show = seenT > 0 && !p.dead && !B; cls(eg, 'on', show); if (!show) return;
+    cls(eg, 'low', low); cls(eg, 'wait', !work && J.rest < FUEL.wait && f < mx - 0.01); txt(eg._n, String(Math.floor(f + 1e-6)));
+    const h = (f / mx * 100).toFixed(1) + ' 200'; if (eg._h !== h) { eg._h = h; eg._f.style.strokeDasharray = h; }
   };
 
-  // ---------------- 急加速's own sign: a round face left of the sights while you are off the ground or it is not ready, and a line of its own under the fuel ----------------
-  let dg = null, dl = null, readyT = 9, wasLeft = 0;
-  function dashHud() {
-    const p = P(), on = PA.is() && has('para_2a') && !p.dead;
-    if (!on) { if (dg) cls(dg, 'on', false); if (dl) cls(dl, 'on', false); wasLeft = 0; return; }
-    const hud = document.getElementById('hud'), bl = document.getElementById('hud-bl'); if (!hud || !bl) return;
-    const ic = () => (G.Icons && G.Icons.of ? G.Icons.of(CL().PERK.para_2a.icon) : '💨');
-    if (!dg || !dg.isConnected) { dg = document.createElement('div'); dg.id = 'jetdash'; dg.innerHTML = `<span class="jd-disc"><span class="jd-ic">${ic()}</span></span><b class="jd-n"></b>`; dg._n = dg.querySelector('.jd-n'); dg._d = dg.firstChild; hud.appendChild(dg); }
-    if (!dl || !dl.isConnected) { dl = document.createElement('div'); dl.id = 'jetdash-l'; dl.innerHTML = `<div class="jl-top"><span class="jl-ic">${ic()}</span><span class="jl-name">急加速</span><span class="jl-key"></span><b class="jl-n"></b></div><div class="jl-bar"><b class="jl-fill"></b></div>`; dl._k = dl.querySelector('.jl-key'); dl._n = dl.querySelector('.jl-n'); dl._f = dl.querySelector('.jl-fill'); bl.appendChild(dl); }
-    const left = PA.dashLeft(), k = 1 - left / BURST.cd, poor = PA.fuel() < FUEL.burst * PA.useK() && !free(), t = now();
-    if (wasLeft > 0 && left <= 0) { readyT = t; if (FX()) FX().snd('ready'); } wasLeft = left;
-    const fresh = t - readyT < 0.5 && t >= readyT, sec = left > 0 ? left.toFixed(1) : '', no = t - (J.dashNo || -9) < 0.25;
-    txt(dg._n, sec); const a = Math.round(k * 120) * 3 + 'deg'; if (dg._a !== a) { dg._a = a; dg._d.style.setProperty('--a', a); }
-    cls(dg, 'cool', left > 0); cls(dg, 'poor', poor && left <= 0); cls(dg, 'fresh', fresh); cls(dg, 'no', no); cls(dg, 'on', !p.grounded || left > 0 || fresh);
-    txt(dl._k, PA.phone() ? '' : G.K('sprint')); txt(dl._n, left > 0 ? sec + '秒' : poor ? '燃料不足' : '使用可'); wid(dl._f, k * 100); cls(dl, 'cool', left > 0); cls(dl, 'poor', poor && left <= 0); cls(dl, 'fresh', fresh); cls(dl, 'on', true);
-  }
+  // 急加速 as the row of keys tells it (ui.js, mobilehud.js): null for who has none, else the s left of cd, and whether the fuel is short of it
+  PA.dash = () => (PA.is() && has('para_2a') ? { left: PA.dashLeft(), cd: BURST.cd, poor: PA.fuel() < FUEL.burst * PA.useK() && !free() } : null);
 
-  // ---------------- the rockets left in 爆撃: a rack of them under the sights, each gone up out of it as it is fired, and their number ----------------
-  // (the pieces are made once for a rack of that many; a shot only marks one of them)
-  const RKT = '<svg viewBox="0 0 26 66" class="bk-r"><path class="bk-fl" d="M8 54 L13 66 L18 54 Z"/><path d="M7 40 L1 53 L1 57 L7 53 Z M19 40 L25 53 L25 57 L19 53 Z" fill="#8f5a2c"/><path d="M7 18 H19 V53 H7 Z" fill="#dfe3e0"/><path d="M14.5 18 H19 V53 H14.5 Z" fill="#aab1b0"/><path d="M13 1 C17.5 6 19 12 19 18 H7 C7 12 8.5 6 13 1 Z" fill="#ff8a34"/><path d="M13 1 C17.5 6 19 12 19 18 H14.5 C14.5 11 14 6 13 1 Z" fill="#d9651c"/><path d="M7 24 H19 V28 H7 Z" fill="#ff8a34"/><path d="M9 53 H17 V56 H9 Z" fill="#4a4540"/></svg>';
-  const GONE = '<svg viewBox="0 0 26 66" class="bk-g"><path d="M13 2 C17.5 7 19 12 19 18 V40 L25 53 V57 L19 53 H7 L1 57 V53 L7 40 V18 C7 12 8.5 7 13 2 Z" fill="rgba(12,11,10,.5)" stroke="rgba(244,239,228,.5)" stroke-width="1.6"/></svg>';
+  // ---------------- 爆撃's own sign: the rockets left stand one by one in a curve left of the sights, the time left is a thin arc on the right ----------------
+  // (noses to the sights, the uppermost goes next: it leaves towards them and its place stays as a shade. The pieces are made once for a rack of that many)
+  const ARC = 'M140.6 105.9 A176 176 0 0 0 140.6 -105.9', arc = (k) => `<path class="bk-arc ${k}" d="${ARC}" pathLength="100"/>`;
+  const ROCKET = 'M18 0 C14.5 -2.9 10.5 -4 6 -4 H-8 V4 H6 C10.5 4 14.5 2.9 18 0 Z M-10.5 -4 H-16 V4 H-10.5 Z';
+  const rockets = (n) => Array.from({ length: n }, (q, i) => { const a = (36 - 72 * (n > 1 ? i / (n - 1) : 0.5)) * Math.PI / 180, k = Math.min(1, 13.5 / n); return `<g transform="translate(${(-184 * Math.cos(a)).toFixed(1)} ${(184 * Math.sin(a)).toFixed(1)}) rotate(${(-a * 180 / Math.PI).toFixed(1)}) scale(${(0.5 + k * 0.5).toFixed(2)} ${k.toFixed(2)})"><path class="bk-gone" d="${ROCKET}"/><g class="bk-r"><path d="${ROCKET}"/></g></g>`; }).join('');
   let rk = null;
   PA.rack = function () {
-    const b = PA.bombing() ? B : null; if (!b) { if (rk) cls(rk, 'on', false); return; }
+    const b = PA.bombing() ? B : null; if (!b) { if (rk) { cls(rk, 'on', false); rk._b = null; } return; }
     const hud = document.getElementById('hud'); if (!hud) return;
-    if (!rk || !rk.isConnected) { rk = document.createElement('div'); rk.id = 'bombrack'; rk.innerHTML = '<div class="bk-num"><b class="bk-n"></b><span class="bk-mx"></span></div><div class="bk-body"><div class="bk-row"></div><div class="bk-life"><div class="bk-time"><b class="bk-left"></b></div><span class="bk-sec"><b class="bk-s1"></b><small>秒</small></span></div></div>'; hud.appendChild(rk); rk._n = rk.querySelector('.bk-n'); rk._mx = rk.querySelector('.bk-mx'); rk._row = rk.querySelector('.bk-row'); rk._left = rk.querySelector('.bk-left'); rk._s1 = rk.querySelector('.bk-s1'); }
-    if (rk._max !== b.max) { rk._max = b.max; rk._row.innerHTML = Array.from({ length: b.max }, (q, i) => `<span class="bk-s" style="--i:${i}">${GONE}${RKT}</span>`).join(''); rk._row.style.setProperty('--n', b.max); txt(rk._mx, '/ ' + b.max); rk._at = null; }
+    if (!rk || !rk.isConnected) {
+      rk = document.createElement('div'); rk.id = 'bombrack';
+      rk.innerHTML = `<svg viewBox="-210 -130 420 260" class="bk-svg"><g class="bk-row"></g>${arc('bk-edge') + arc('bk-bed') + arc('bk-time')}</svg><div class="bk-l"><b class="bk-n"></b><span class="bk-w">ロケット</span></div><div class="bk-rt"><span class="bk-sec"><b class="bk-s1"></b><small>秒</small></span><span class="bk-w">残り時間</span></div>`;
+      hud.appendChild(rk); const q = (c) => rk.querySelector(c); rk._n = q('.bk-n'); rk._s1 = q('.bk-s1'); rk._row = q('.bk-row'); rk._time = q('.bk-time');
+    }
+    const max = Math.max(b.max, b.n); if (rk._max !== max) { rk._max = max; rk._row.innerHTML = rockets(max); rk._at = null; }
     if (rk._b !== b || rk._at !== b.n) {
-      const shot = rk._b === b && rk._at !== null && b.n < rk._at, S = rk._row.children;
-      for (let i = 0; i < S.length; i++) { const out = i >= b.n; cls(S[i], 'out', out); cls(S[i], 'fly', out && (S[i].classList.contains('fly') || (shot && i < rk._at))); cls(S[i], 'next', i === b.n - 1); if (!out) cls(S[i], 'fly', false); }
+      const shot = rk._b === b && rk._at !== null && b.n < rk._at, G1 = rk._row.children;
+      for (let i = 0; i < G1.length; i++) { const e = G1[i], out = i >= b.n; cls(e, 'out', out); cls(e, 'fly', out && shot && i < rk._at); cls(e, 'next', i === b.n - 1); }
       if (shot) { const a = !rk._alt; rk._alt = a; cls(rk, 'sha', a); cls(rk, 'shb', !a); } else { cls(rk, 'sha', false); cls(rk, 'shb', false); }
       rk._b = b; rk._at = b.n; txt(rk._n, String(b.n)); cls(rk, 'low', b.n <= 3); cls(rk, 'none', b.n === 0);
     }
-    wid(rk._left, U.clamp(b.t / b.T, 0, 1) * 100); txt(rk._s1, Math.max(0, b.t).toFixed(1)); cls(rk, 'late', b.t <= 2.5); cls(rk, 'on', true);
+    const t = (U.clamp(b.t / b.T, 0, 1) * 100).toFixed(1) + ' 200'; if (rk._t0 !== t) { rk._t0 = t; rk._time.style.strokeDasharray = t; }
+    txt(rk._s1, Math.max(0, b.t).toFixed(1)); cls(rk, 'late', b.t <= 2.5); cls(rk, 'on', true);
   };
 
   // ---------------- its drawings (parafx.js) on the class's own things ----------------

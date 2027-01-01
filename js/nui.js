@@ -287,13 +287,19 @@
     const was = o.was == null ? n : o.was, mark = (i) => `<u class="nu-pip${i <= Math.min(n, was) ? ' on' : i <= n ? ' new' : i <= was ? ' off' : ''}"></u>`, lit = n >= 2 ? 2 : 0;
     const tier = (k, t) => { const on = n == null || n >= k, up = !!o.gain && o.gain.some((g) => g.mat === mat && g.n === k); return `<p class="nu-set-t${n == null ? ' all' : on ? ' on' : ''}${up ? ' up' : ''}"><b>${k}部位</b><span>${on ? '' : `<u class="nu-set-s">あと${k - n}部位</u>`}${esc(t).replace(/（[^（）]{1,10}）。?/g, '<u class="nu-set-p">$&</u>')}</span></p>`; };
     return `<div class="nu-set${n >= 4 ? ' four' : lit ? ' two' : ''}" data-set="${mat}" style="--mc:${M.col}">`
-      + (n == null ? '' : `<div class="nu-set-h"><u class="nu-set-d"></u><b>${esc(M.name)}</b>${o.name ? '<span class="nu-set-w">セット効果</span>' : ''}<span class="nu-pips">${[1, 2, 3, 4].map(mark).join('')}</span><span class="nu-set-n">${was !== n ? `${was}<i class="nu-to">${G.BagCard.SV.to}</i>` : ''}<b>${n}</b>部位</span></div>`)
+      + (n == null ? '' : `<div class="nu-set-h"><u class="nu-set-d"></u><b>${esc(M.name)}</b>${o.name ? '<span class="nu-set-w">セット効果</span>' : ''}<span class="nu-pips">${[1, 2, 3, 4].map(mark).join('')}</span><span class="nu-set-n">${was !== n ? `${was}<i class="nu-to">${G.BagCard.SV.to}</i>` : ''}${o.have ? '<small>装備中</small>' : ''}<b>${n}</b>部位</span></div>`)
       + (o.gain || []).map((g) => `<p class="nu-set-v"><b>${g.mat === mat ? '' : esc(G.ARMOR_MAT_BY_ID[g.mat].name) + 'の'}${g.n}部位の効果が発動</b></p>`).join('')
       + (o.lose || []).map((g) => `<p class="nu-set-v no"><b>${esc(G.ARMOR_MAT_BY_ID[g.mat].name)}の${g.n}部位が解除</b>${g.n === 2 ? `<span>${esc(AS.BY[g.mat].twoText)}</span>` : ''}</p>`).join('')
       + (o.tiers || [2, 4]).map((k) => tier(k, k === 2 ? D.twoText : D.fourText)).join('') + '</div>';
   };
   // a piece looked at: what its material comes to with it on, and what goes with the one it replaces. how: 'short' (no word of the effects
   // themselves), 'less' (only the one that comes on, or the next)
+  // a piece not put on by being taken (a transmutation's cards): its set's effects and how many of it are worn now, nothing of what wearing it would change
+  N.setHave = function (equip, it, less) {
+    const AS = G.ArmorSet, mat = G.ARMOR_BY_ID[it.id].mat; if (!AS || !AS.BY[mat]) return '';
+    const h = AS.held(equip, 1).find((s) => s.mat === mat), n = h ? h.n : 0;
+    return N.set(mat, n, { have: 1, tiers: less ? [n < 2 ? 2 : 4] : [2, 4] });
+  };
   N.setOf = function (equip, it, how) {
     const AS = G.ArmorSet, c = AS && AS.BY[G.ARMOR_BY_ID[it.id].mat] ? AS.change(equip, it) : null; if (!c) return '';
     const own = c.gain.find((g) => g.mat === c.mat), next = own ? own.n : c.now < 2 ? 2 : 4;

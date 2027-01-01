@@ -34,7 +34,7 @@
       mods: {}, plus: '魔法にクールタイムなし・蘇生の時間-40%', minus: '薬瓶が3回から1回になる', favName: '盾・盾＆メイス、回復・防御・支援の加護',
       fav: (o) => o.kind === 'melee' && (o.mcat === 'mace' || (!!o.guard && o.guard[0] >= 0.75)), look: '生成りの祭服に金の縁取り、胸に銀の十字、フードと首掛け', role: '味方を癒し敵を弱らせる' },
     // 技師: スクラップ instead of a cooldown for the six machines it sets up (js/engineer.js), the great wrench (js/wrench.js)
-    { id: 'engineer', name: '技師', icon: '🔧', col: '#d8893a', gun: 's_wasp', melee: 'm_wrench', skill: 'sk_build', ult: 'ult_robot', grapple: 18, hp: 100, stars: ['dmg', 'hp', 'reload', 'skill'],
+    { id: 'engineer', name: '技師', icon: G.Icons && G.Icons.ch ? G.Icons.ch('cls:engineer', '🔧') : '🔧', col: '#d8893a', gun: 's_wasp', melee: 'm_wrench', skill: 'sk_build', ult: 'ult_robot', grapple: 18, hp: 100, stars: ['dmg', 'hp', 'reload', 'skill'],
       mods: {}, plus: '機械を設置できる・スクラップを次のエリアへ持ち越せる', minus: '不意打ちと機械の届かない遠くの敵に弱い', favName: 'サブマシンガン・大型レンチ、リロードと防御の加護',
       fav: (o) => (o.kind === 'weapon' && o.arch === 'smg') || (o.kind === 'melee' && o.id === 'm_wrench'), look: '油の染みた作業服に革の前掛け、額にゴーグル、背中に道具箱', role: '機械を置いて陣地を築く' },
     // 空挺兵: the jet pack and its fuel (js/para.js), the rocket carbine (js/carbine.js)
@@ -90,7 +90,7 @@
     engineer: [[PK('engineer_1a', '量産', '⚙️', '銃座を2台まで置ける。銃座1台のダメージは-25%。'), PK('engineer_1b', '最高傑作', '🏆', '銃座のダメージ+40%・HP+100%。')],
       [PK('engineer_2a', '自走式', '🚶', '銃座が歩いて付いてくる。'), PK('engineer_2b', '合体', '🔗', '機械を別の機械に重ねて置くと1台に合体する。組み合わせは6種。')]],
     para: [[PK('para_1a', '大型タンク', '🔋', '燃料の最大が100から150になる。'), PK('para_1b', '全開噴射', '🚀', '上昇の速さ+100%。')],
-      [PK('para_2a', '急加速', '💨', '空中でダッシュすると、燃料15を使って入力した方向へ水平に14m突き進む。クールタイム3秒。'), PK('para_2b', '滑走', '🏃', '地上のダッシュが滑走になる。速さ+60%・滑走中も射撃可能。燃料を毎秒20消費。')]],
+      [PK('para_2a', '急加速', '💨', '空中でダッシュすると、燃料15を使って入力した方向へ水平に7m突き進む。クールタイム3秒。'), PK('para_2b', '滑走', '🏃', '地上のダッシュが滑走になる。速さ+60%・滑走中も射撃可能。燃料を毎秒20消費。')]],
   };
   CL.PERKS = PERKS; CL.PERK = {};
   for (const cls in PERKS) PERKS[cls].forEach((pair, t) => pair.forEach((pk, k) => { Object.assign(pk, { cls, tier: t + 1, slot: k ? 'B' : 'A' }); CL.PERK[pk.id] = pk; }));

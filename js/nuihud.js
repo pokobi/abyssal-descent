@@ -101,7 +101,7 @@
   // Alt held, the pointer over a skill: its name, its level, its wait, what it does
   function tipOn(e) {
     const el = e.target.closest && e.target.closest('#ability-row .ab'); if (!el || !G.input.free) return; const i = UI.abEls.indexOf(el), sk = P().skills[i], d = sk && sk.def;
-    const nm = d ? d.name : el === UI.pileEl ? 'パイルドライバー' : el === UI.grEl ? 'グラップル' : '空き枠'; let ds = d ? d.desc : '';
+    const nm = d ? d.name : el === UI.pileEl ? 'パイルドライバー' : el === UI.grEl ? 'グラップル' : el === UI.dsEl ? '急加速' : '空き枠'; let ds = d ? d.desc : '';
     if (d && G.InvUI.skillText) ds = G.InvUI.skillText(sk);
     htm(E.tip, `<div class="tp-h"><b>${esc(nm)}</b>${d ? `<small>Lv${(sk.lv || 0) + 1}</small><em>クールタイム ${Math.round(sk.maxCd)}秒</em>` : ''}</div>${ds ? `<p>${U.hpText(ds)}</p>` : ''}`);
     const r = el.getBoundingClientRect(); E.tip.style.left = r.left + r.width / 2 + 'px'; cls(E.tip, 'on', true);

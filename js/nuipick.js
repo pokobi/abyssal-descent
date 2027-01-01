@@ -124,7 +124,7 @@
   const kv = (l, v, d) => N.kv(l, v, d === undefined ? '' : d), R0 = (v) => String(Math.round(v));
   const say = (t, cls) => `<span class="np-say${cls ? ' ' + cls : ''}">${t}</span>`;
   // a piece of armour: what its material's set comes to with it on (a phone's narrow card: the effect that comes on, or the next)
-  const setLine = (it, worn) => { const h = N.setOf(worn || G.player.equip, it, G.SP ? 'less' : ''); return h && `<span class="np-set"><small>セット効果</small>${h}</span>`; };
+  const setLine = (it, worn) => { const h = N.setHave(worn || G.player.equip, it, !!G.SP); return h && `<span class="np-set"><small>セット効果</small>${h}</span>`; };
   function facts(o) {
     const d = o.d, W = G.weapons, P = G.player; if (!d) return null;
     if (o.inst) return { kind: `${G.ARMOR_SLOT_BY_ID[d.slot].name}（${G.ARMOR_MAT_BY_ID[d.mat].name}）`, desc: kv('防御力', d.def) + N.main(o.inst) + (o.inst.ench || []).map((e) => say(N.phr(G.enchantText(e)), 'ench')).join('') + setLine(o.inst, o.worn) };

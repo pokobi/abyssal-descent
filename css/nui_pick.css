@@ -96,8 +96,7 @@
 /* what a made piece's set comes to: the effect that comes on is lit in its own line, so only what goes off has a line more */
 .nu .nu-card .np-set { display: block; margin-top: calc(8*var(--u)); padding-top: calc(6*var(--u)); border-top: 1px solid var(--rule); }
 .nu .nu-card .np-set > small { display: block; font: 500 var(--f16)/calc(24*var(--u)) var(--nu); color: var(--ash); }
-.nu .np-set .nu-set-w, .nu .np-set .nu-set-v:not(.no), .nu .nu-card:not(.on) .nu-set-v > span { display: none; }
-.nu .np-set .nu-set-v.no { margin: calc(3*var(--u)) 0; padding: 0 calc(8*var(--u)); font: 700 var(--f16)/calc(24*var(--u)) var(--nu); }
+.nu .np-set .nu-set-n > small { margin-right: .4em; font: 500 var(--f16)/1 var(--nu); color: var(--ash); }
 .nu .np-set .nu-pip { width: calc(17*var(--u)); }
 .nu .nu-card.np-arm:not(.on) > .nu-card-art, .nu .nu-cards.tall .nu-card.np-arm.on > .nu-card-art { width: calc(80*var(--u)); height: calc(80*var(--u)); margin-bottom: calc(8*var(--u)); }
 /* the boon's cards can be put aside: that button over the bag's, clear of the boons held */

@@ -699,7 +699,7 @@
     lockSkills(on) {
       const P = Pl(); if (!P || (!on && !P.liftLock)) return;
       P.liftLock = on;
-      const UI = G.ui; for (const el of [...(UI.abEls || []), UI.grEl, UI.pileEl]) if (el) el.classList.toggle('locked', on);
+      const UI = G.ui; for (const el of [...(UI.abEls || []), UI.grEl, UI.dsEl, UI.pileEl]) if (el) el.classList.toggle('locked', on);
     }
     col() { return this.form === 2 ? VIO : PINK; }
     // ---------------------------------------------------------------- the constructs (something to break for builds that cannot shoot across)

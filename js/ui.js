@@ -399,6 +399,8 @@
     // Q = ultimate (big, gold), then the four skills (X/Z/V and the thumb button) and the pile driver (also a skill), then the grapple
     for (let i = 0; i < n; i++) { const d = mk(keys[i]); if (i === 0) { d.classList.add('ult'); d.insertAdjacentHTML('beforeend', '<span class="ulttag">ULT</span>'); } row.appendChild(d); UI.abEls.push(d); if (i === 0) row.insertAdjacentHTML('beforeend', '<span class="ab-sep"></span>'); }
     UI.pileEl = mk(G.input.tagName('crouch')); UI.pileEl.classList.add('pileab'); UI.pileEl.title = `パイルドライバー：空中で${G.input.keyName('crouch')}`; UI.setIc(UI.pileEl, '🔨'); row.appendChild(UI.pileEl);
+    // (急加速, for who has it: js/para.js)
+    UI.dsEl = mk(G.input.tagName('sprint')); UI.dsEl.classList.add('dashab'); UI.dsEl.style.display = 'none'; if (G.Classes && G.Classes.PERK.para_2a) UI.setIc(UI.dsEl, G.Classes.PERK.para_2a.icon); row.appendChild(UI.dsEl);
     row.insertAdjacentHTML('beforeend', '<span class="ab-sep"></span>');
     UI.grEl = mk(G.input.tagName('grapple')); UI.setIc(UI.grEl, '⚓'); row.appendChild(UI.grEl);
     const irow = UI.el.itemRow; irow.innerHTML = '';
@@ -776,6 +778,7 @@
     const gcd = P.grappleCd, gmax = cap(G.grappleCdOf(st));
     setCd(UI.grEl, gcd / Math.max(0.01, gmax), gcd, gcd <= 0);
     sClass(UI.grEl, 'active-on', P.grapple.state === 'attached');
+    { const D = G.Para && G.Para.dash(); sStyle(UI.dsEl, 'display', D ? '' : 'none'); if (D) { setCd(UI.dsEl, D.left / D.cd, D.left, D.left <= 0 && !D.poor); sClass(UI.dsEl, 'active-on', P.jet === 4); } }
     const pmax = cap(P.pileCdMax());
     setCd(UI.pileEl, P.pileFree ? 0 : (P.pileCd || 0) / pmax, P.pileFree ? 0 : P.pileCd || 0, P.pileReady());
     sClass(UI.pileEl, 'active-on', !!P.pileState);

@@ -201,7 +201,7 @@
     if (OV) { OV.className = 'fx'; clearTimeout(OV._t); OV._t = setTimeout(() => { if (OV.className === 'fx') OV.className = ''; }, 1400); }
   }
   function lockHud(on) {
-    const UI = G.ui; for (const el of [...(UI.abEls || []), UI.grEl, UI.pileEl]) if (el) el.classList.toggle('locked', on || !!(G.player && G.player.liftLock));
+    const UI = G.ui; for (const el of [...(UI.abEls || []), UI.grEl, UI.dsEl, UI.pileEl]) if (el) el.classList.toggle('locked', on || !!(G.player && G.player.liftLock));
     document.documentElement.classList.toggle('duel-me', on);
   }
   // the key that parries
